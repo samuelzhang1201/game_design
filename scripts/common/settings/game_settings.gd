@@ -14,6 +14,10 @@ signal changed(kind: String)
 static var path := "user://settings.cfg"
 
 const KINDS: Array[String] = ["music", "quality", "frame_cap", "fps", "dev", "language"]
+## A switch row's meta: whether it is on.
+const ON_META := &"on"
+## The Quit row's kind: a row of the menu, not a setting.
+const QUIT := "quit"
 const BUTTON_NAMES := {"music": "MusicToggle", "quality": "GraphicsQuality", "frame_cap": "FrameCap",
 	"fps": "FpsToggle", "dev": "DevMode", "language": "Language"}
 ## The language the game starts in, the translations' fallback
@@ -142,6 +146,8 @@ func label(kind: String) -> String:
 			return FrameCap.label(frame_cap())
 		"fps":
 			return Words.say(null, null, "ui.settings.fps_on") if __show_fps else Words.say(null, null, "ui.settings.fps_off")
+		QUIT:
+			return Words.say(null, null, "ui.menu.quit")
 	return Words.say(null, null, "ui.settings.dev_on") if __dev_mode else Words.say(null, null, "ui.settings.dev_off")
 
 ## A row pressed: a switch turns, a choice moves to the next.
@@ -167,10 +173,23 @@ func buttons() -> Array[Button]:
 	var out: Array[Button] = []
 	for kind: String in KINDS:
 		var b := menu_button(label(kind), press.bind(kind), BUTTON_NAMES[kind])
+		__mark(b, kind)
 		b.name = BUTTON_NAMES[kind]
 		__rows.append({"button": b, "kind": kind})
 		out.append(b)
 	return out
+
+## The menu's Quit row, beside the settings rows and relabelled with them
+## (`reword`); `handler` is what quitting does where the menu stands.
+func quit_button(handler: Callable) -> Button:
+	var b := menu_button(label(QUIT), handler, "Quit")
+	__rows.append({"button": b, "kind": QUIT})
+	return b
+
+## Every row made so far, labelled again in the current language (GameRoot
+## calls it when the language changes).
+func reword() -> void:
+	__relabel()
 
 ## A menu row in the game's command look.
 ## Its node is named `node_name` (a row's name never follows its words, which
@@ -190,12 +209,21 @@ func __remember(section: String, key: String, value: Variant) -> void:
 	cfg.set_value(section, key, value)
 	cfg.save(path)
 
+## The Music row carries whether the music plays, for the title's speaker.
+func __mark(b: Button, kind: String) -> void:
+	if kind == "music":
+		b.set_meta(ON_META, __music_on)
+
 func __turned(kind: String) -> void:
+	__relabel()
+	changed.emit(kind)
+
+func __relabel() -> void:
 	var live: Array = []
 	for e: Dictionary in __rows:
 		var b: Variant = e["button"]
 		if is_instance_valid(b):
 			(b as Button).text = label(String(e["kind"]))
+			__mark(b as Button, String(e["kind"]))
 			live.append(e)
 	__rows = live
-	changed.emit(kind)

@@ -17,7 +17,8 @@ var session: Session
 signal manor_chosen(cell: int)
 signal manor_activated(cell: int)
 
-const COLUMNS := ["Manor", "House", "Value"]
+## The columns' codes, each headed ui.manors.column.<code>.
+const COLUMNS := ["manor", "house", "value"]
 const TABLE_HEIGHT := 330.0
 ## The house column's arms, design px (the table's 13 px text).
 const ARMS_PX := 16
@@ -59,9 +60,9 @@ func _ready() -> void:
 		set_house(String(_house.get_item_metadata(index))))
 	_tree = $Table
 	for i in COLUMNS.size():
-		_tree.set_column_title(i, COLUMNS[i])
 		_tree.set_column_expand(i, i != 2)
 		_tree.set_column_clip_content(i, true)
+	__title_columns()
 	_tree.set_column_custom_minimum_width(2, 52)
 	_tree.column_title_clicked.connect(func(column: int, _mouse: int) -> void: sort_by(column))
 	_tree.item_selected.connect(func() -> void:
@@ -106,6 +107,16 @@ func sort_by(column: int) -> void:
 	else:
 		_sort_column = column
 		_sort_descending = column == 2
+	refresh()
+
+func __title_columns() -> void:
+	for i in COLUMNS.size():
+		_tree.set_column_title(i, Words.word("ui.manors.column", COLUMNS[i]))
+
+## The columns and the rows in the current language.
+func reword() -> void:
+	__title_columns()
+	_sig = []
 	refresh()
 
 ## Rebuild the rows from the live state — only when something the table

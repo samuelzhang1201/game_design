@@ -11,17 +11,18 @@ extends RefCounted
 static func town_note(b: Dictionary) -> String:
 	var feats := String(b.get("features", "")).split("|")
 	var works := "citadel" if "citadel" in feats else ("walls" if "walls" in feats else "open")
-	return "%s · %s · %s souls · %s m" % [String(b.get("group", "")), works,
-		Intel.num(int(float(b.get("population", "0")))), String(b.get("elevation_m", "0"))]
+	return Words.say(null, null, "ui.war.town_note", {"kind_lower": Msg.make("map.town_group." + String(b.get("group", ""))),
+		"works_name": Msg.make("map.town_works." + works),
+		"people": Intel.num(int(float(b.get("population", "0")))), "metres": String(b.get("elevation_m", "0"))})
 
 
 ## "works: artillery, coal, bronze" — a works town's three largest strategic
 ## goods, the slip's own list (spec 2026-10-07-war-room-p3 §1.3).
 static func works_note(repo: DataRepository, w: Dictionary) -> String:
-	var names: Array[String] = []
+	var names: Array = []
 	for g: Dictionary in (w["goods"] as Array).slice(0, 3):
-		names.append(WarEconomy.good_label(repo, String(g["good"])).to_lower())
-	return "works: " + ", ".join(names)
+		names.append(MapEconomy.good_label(repo, String(g["good"])))
+	return Words.say(repo, null, "ui.war.works_note", {"items_lower": names})
 
 static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, tex_px: int, bake: WarBake) -> Dictionary:
 	var r: Rect2 = sheet["rect"]

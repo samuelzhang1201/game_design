@@ -50,6 +50,33 @@ msgstr "补给 — {held}，约可支撑 {in_hand} 天；最多携带 {carry} �
 msgid "army.card.supplies_tip_living"
 msgstr "补给 — {held}，约可支撑 {in_hand} 天；最多携带 {carry} 天；不足 {low} 天时士气每日下降；{living}"
 
+msgid "army.compass.e"
+msgstr "东"
+
+msgid "army.compass.n"
+msgstr "北"
+
+msgid "army.compass.ne"
+msgstr "东北"
+
+msgid "army.compass.nw"
+msgstr "西北"
+
+msgid "army.compass.s"
+msgstr "南"
+
+msgid "army.compass.se"
+msgstr "东南"
+
+msgid "army.compass.sw"
+msgstr "西南"
+
+msgid "army.compass.w"
+msgstr "西"
+
+msgid "army.facing"
+msgstr "{point}（{bearing}°）"
+
 msgid "army.folio.heading_for"
 msgstr "{mark} — 将士{band}"
 
@@ -174,6 +201,15 @@ msgstr "对方指挥官接受投降；所有幸存的健全与负伤人员均被
 
 msgid "army.personnel.wound_recovery"
 msgstr "每月伤员归队：{regiment}"
+
+msgid "army.strength.average"
+msgstr "一般"
+
+msgid "army.strength.strong"
+msgstr "强"
+
+msgid "army.strength.weak"
+msgstr "弱"
 
 msgid "army.task.awaits_delivery"
 msgstr "部队任务正等待实际送达。"
@@ -646,6 +682,9 @@ msgstr "已拒绝"
 msgid "battle.warrant_status.unreported"
 msgstr "未回报"
 
+msgid "calendar.date"
+msgstr "第 {year} 年{Season}第 {day} 日"
+
 msgid "calendar.season.autumn"
 msgstr "秋季"
 
@@ -657,6 +696,9 @@ msgstr "夏季"
 
 msgid "calendar.season.winter"
 msgstr "冬季"
+
+msgid "calendar.season_year"
+msgstr "第 {year} 年 · {Season}"
 
 msgid "campaign.day_stopped"
 msgstr "当日结算中止：{why}"
@@ -733,7 +775,7 @@ msgid "card.changed_hands_province"
 msgstr "由{kingdom_from}归于{kingdom_to}，第 {tick} 月（{reason}）"
 
 msgid "card.chief_good"
-msgstr "{focus_label} — 每月 {units} {good_label}{settling}"
+msgstr "{Focus} — 每月 {units} {good}{settling}"
 
 msgid "card.chief_good_none"
 msgstr "土地不产任何物产"
@@ -988,11 +1030,17 @@ msgstr "无人"
 msgid "card.none"
 msgstr "无"
 
+msgid "card.of_hundred"
+msgstr "{count}/100"
+
 msgid "card.order.build"
 msgstr "建造{building_upper} — {civil} 民用物资，{days} 天"
 
 msgid "card.order.buy_purse"
 msgstr "买下 — 从你的私库支付 {gold} 金"
+
+msgid "card.order.buy_short"
+msgstr "买入 — {gold} 金"
 
 msgid "card.order.buy_treasury"
 msgstr "买下 — 从国库支付 {gold} 金"
@@ -1014,6 +1062,9 @@ msgstr "经营{focus_upper} — {gold} 金"
 
 msgid "card.people_town"
 msgstr "{people}（{town}坐落其中）"
+
+msgid "card.per_month"
+msgstr "{count}/月"
 
 msgid "card.population_towns"
 msgstr "{people} — 其中 {in_towns} 在城镇"
@@ -1088,6 +1139,9 @@ msgstr[0] "货车 {n} 天后到"
 msgid "card.supply.riding_tip"
 msgid_plural "card.supply.riding_tip"
 msgstr[0] "来自{town}的首批货车 {n} 天后抵达"
+
+msgid "card.terrain_coast"
+msgstr "{terrain} · 海岸"
 
 msgid "card.the_crown"
 msgstr "王室"
@@ -6528,6 +6582,15 @@ msgstr "雪"
 msgid "data.weather.snow.road_words"
 msgstr "道路又慢又冷"
 
+msgid "data.workshop_rate.0.word"
+msgstr "停工"
+
+msgid "data.workshop_rate.1000.word"
+msgstr "全力运转"
+
+msgid "data.workshop_rate.500.word"
+msgstr "半速运转"
+
 msgid "data.world_field.attribute___health.label"
 msgstr "健康"
 
@@ -7486,7 +7549,7 @@ msgid "letter.label.enemy"
 msgstr "敌军"
 
 msgid "letter.label.good_a_month"
-msgstr "每月{good}"
+msgstr "每月{Good}"
 
 msgid "letter.label.ground"
 msgstr "地面"
@@ -7796,6 +7859,303 @@ msgstr "被{by}夺取：{town}之围"
 
 msgid "manor.reason.work_stopped"
 msgstr "工程被王室叫停"
+
+msgid "map.biome.0.label"
+msgstr "海洋"
+
+msgid "map.biome.1.label"
+msgstr "热带荒漠"
+
+msgid "map.biome.10.label"
+msgstr "苔原"
+
+msgid "map.biome.11.label"
+msgstr "冰川"
+
+msgid "map.biome.12.label"
+msgstr "湿地"
+
+msgid "map.biome.2.label"
+msgstr "寒带荒漠"
+
+msgid "map.biome.3.label"
+msgstr "稀树草原"
+
+msgid "map.biome.4.label"
+msgstr "草原"
+
+msgid "map.biome.5.label"
+msgstr "热带季雨林"
+
+msgid "map.biome.6.label"
+msgstr "温带落叶林"
+
+msgid "map.biome.7.label"
+msgstr "热带雨林"
+
+msgid "map.biome.8.label"
+msgstr "温带雨林"
+
+msgid "map.biome.9.label"
+msgstr "针叶林"
+
+msgid "map.good.amber.label"
+msgstr "琥珀"
+
+msgid "map.good.arms.label"
+msgstr "兵器"
+
+msgid "map.good.artillery.label"
+msgstr "火炮"
+
+msgid "map.good.barrels.label"
+msgstr "木桶"
+
+msgid "map.good.beer.label"
+msgstr "啤酒"
+
+msgid "map.good.books.label"
+msgstr "书籍"
+
+msgid "map.good.boots.label"
+msgstr "靴子"
+
+msgid "map.good.bronze.label"
+msgstr "青铜"
+
+msgid "map.good.camels.label"
+msgstr "骆驼"
+
+msgid "map.good.candles.label"
+msgstr "蜡烛"
+
+msgid "map.good.cattle.label"
+msgstr "牛"
+
+msgid "map.good.ceramics.label"
+msgstr "陶器"
+
+msgid "map.good.cheese.label"
+msgstr "奶酪"
+
+msgid "map.good.clay.label"
+msgstr "黏土"
+
+msgid "map.good.cloth.label"
+msgstr "布匹"
+
+msgid "map.good.coal.label"
+msgstr "煤"
+
+msgid "map.good.coins.label"
+msgstr "钱币"
+
+msgid "map.good.copper.label"
+msgstr "铜"
+
+msgid "map.good.dates.label"
+msgstr "椰枣"
+
+msgid "map.good.dyes.label"
+msgstr "染料"
+
+msgid "map.good.elephants.label"
+msgstr "大象"
+
+msgid "map.good.fish.label"
+msgstr "鱼"
+
+msgid "map.good.furs.label"
+msgstr "毛皮"
+
+msgid "map.good.game.label"
+msgstr "野味"
+
+msgid "map.good.garments.label"
+msgstr "成衣"
+
+msgid "map.good.gemstones.label"
+msgstr "宝石"
+
+msgid "map.good.glass.label"
+msgstr "玻璃"
+
+msgid "map.good.gold.label"
+msgstr "金矿"
+
+msgid "map.good.grain.label"
+msgstr "谷物"
+
+msgid "map.good.gunpowder.label"
+msgstr "火药"
+
+msgid "map.good.harnesses.label"
+msgstr "马具"
+
+msgid "map.good.hemp.label"
+msgstr "大麻纤维"
+
+msgid "map.good.honey.label"
+msgstr "蜂蜜"
+
+msgid "map.good.horses.label"
+msgstr "马匹"
+
+msgid "map.good.incense.label"
+msgstr "熏香"
+
+msgid "map.good.ink.label"
+msgstr "墨水"
+
+msgid "map.good.iron.label"
+msgstr "铁"
+
+msgid "map.good.jewelry.label"
+msgstr "珠宝"
+
+msgid "map.good.leather.label"
+msgstr "皮革"
+
+msgid "map.good.liquor.label"
+msgstr "烈酒"
+
+msgid "map.good.mahogany.label"
+msgstr "桃花心木"
+
+msgid "map.good.marble.label"
+msgstr "大理石"
+
+msgid "map.good.oil.label"
+msgstr "油"
+
+msgid "map.good.olives.label"
+msgstr "橄榄"
+
+msgid "map.good.paper.label"
+msgstr "纸"
+
+msgid "map.good.pearls.label"
+msgstr "珍珠"
+
+msgid "map.good.perfume.label"
+msgstr "香水"
+
+msgid "map.good.preserved_food.label"
+msgstr "腌制食品"
+
+msgid "map.good.ropes.label"
+msgstr "绳索"
+
+msgid "map.good.sails.label"
+msgstr "船帆"
+
+msgid "map.good.salt.label"
+msgstr "盐"
+
+msgid "map.good.saltpeter.label"
+msgstr "硝石"
+
+msgid "map.good.sheep.label"
+msgstr "绵羊"
+
+msgid "map.good.ships.label"
+msgstr "船舶"
+
+msgid "map.good.silk.label"
+msgstr "丝绸"
+
+msgid "map.good.silver.label"
+msgstr "银"
+
+msgid "map.good.slaves.label"
+msgstr "奴隶"
+
+msgid "map.good.soap.label"
+msgstr "肥皂"
+
+msgid "map.good.spices.label"
+msgstr "香料"
+
+msgid "map.good.stone.label"
+msgstr "石料"
+
+msgid "map.good.sugarcane.label"
+msgstr "甘蔗"
+
+msgid "map.good.tar.label"
+msgstr "焦油"
+
+msgid "map.good.tea.label"
+msgstr "茶叶"
+
+msgid "map.good.tin.label"
+msgstr "锡"
+
+msgid "map.good.tobacco.label"
+msgstr "烟草"
+
+msgid "map.good.tools.label"
+msgstr "工具"
+
+msgid "map.good.vinegar.label"
+msgstr "醋"
+
+msgid "map.good.whales.label"
+msgstr "鲸"
+
+msgid "map.good.white_sand.label"
+msgstr "白沙"
+
+msgid "map.good.wine.label"
+msgstr "葡萄酒"
+
+msgid "map.good.wood.label"
+msgstr "木材"
+
+msgid "map.town_group.capital"
+msgstr "都城"
+
+msgid "map.town_group.city"
+msgstr "城市"
+
+msgid "map.town_group.fort"
+msgstr "要塞"
+
+msgid "map.town_group.town"
+msgstr "镇"
+
+msgid "map.town_group.village"
+msgstr "村"
+
+msgid "map.town_type.generic"
+msgstr "普通"
+
+msgid "map.town_type.highland"
+msgstr "高地"
+
+msgid "map.town_type.hunting"
+msgstr "狩猎"
+
+msgid "map.town_type.lake"
+msgstr "湖畔"
+
+msgid "map.town_type.naval"
+msgstr "海港"
+
+msgid "map.town_type.nomadic"
+msgstr "游牧"
+
+msgid "map.town_type.river"
+msgstr "河畔"
+
+msgid "map.town_works.citadel"
+msgstr "城堡"
+
+msgid "map.town_works.open"
+msgstr "不设防"
+
+msgid "map.town_works.walls"
+msgstr "城墙"
 
 msgid "model.text"
 msgstr "{text}"
@@ -9426,6 +9786,9 @@ msgstr "兵力不明"
 msgid "ui.battle.the_field"
 msgstr "战场"
 
+msgid "ui.battle.troops"
+msgstr "部队"
+
 msgid "ui.battle.unit"
 msgstr "{who} — {commander}\n健全 {fit}，负伤 {wounded}；士气 {morale}；补给 {supplies}。第 {day} 天观察所得。"
 
@@ -9450,6 +9813,9 @@ msgstr "宫廷重新议事。"
 msgid "ui.dashboard.account"
 msgstr "总管的账目\n第 {year} 年{Season}"
 
+msgid "ui.dashboard.country"
+msgstr "乡村"
+
 msgid "ui.dashboard.no_souls"
 msgstr "王室自己的土地上没有人口记录。"
 
@@ -9458,6 +9824,18 @@ msgstr "每一百人中，{towns} 人住在城镇，{rural} 人耕守土地。"
 
 msgid "ui.dashboard.the_realm"
 msgstr "王国"
+
+msgid "ui.dashboard.towns"
+msgstr "城镇"
+
+msgid "ui.dossier.tab.bio"
+msgstr "生平"
+
+msgid "ui.dossier.tab.skills"
+msgstr "能力"
+
+msgid "ui.dossier.tab.ties"
+msgstr "关系"
 
 msgid "ui.dossier.title"
 msgstr "人物档案 — {name}"
@@ -9474,8 +9852,20 @@ msgstr "教会好感"
 msgid "ui.info.crown"
 msgstr "王室"
 
+msgid "ui.info.house"
+msgstr "家族"
+
+msgid "ui.info.members"
+msgstr "成员"
+
 msgid "ui.info.preacher_line"
 msgstr "{name}（{opinion}）"
+
+msgid "ui.info.seats"
+msgstr "席位"
+
+msgid "ui.info.standing"
+msgstr "声望"
 
 msgid "ui.info.street_preacher"
 msgstr "街头布道者"
@@ -9492,6 +9882,15 @@ msgstr "王国"
 
 msgid "ui.manors.all_realms"
 msgstr "所有王国"
+
+msgid "ui.manors.column.house"
+msgstr "家族"
+
+msgid "ui.manors.column.manor"
+msgstr "庄园"
+
+msgid "ui.manors.column.value"
+msgstr "价值"
 
 msgid "ui.manors.crown_short"
 msgstr "王室"
@@ -9629,6 +10028,15 @@ msgstr "选择"
 msgid "ui.map.army_group.slowest"
 msgstr "最慢"
 
+msgid "ui.map.bars.estimate"
+msgstr "密探的估计"
+
+msgid "ui.map.bars.gold"
+msgstr "每月收入（金）"
+
+msgid "ui.map.bars.people"
+msgstr "人口"
+
 msgid "ui.map.build"
 msgstr "建造"
 
@@ -9651,6 +10059,9 @@ msgid "ui.map.days"
 msgid_plural "ui.map.days"
 msgstr[0] "{n} 天"
 
+msgid "ui.map.king.cancel"
+msgstr "取消"
+
 msgid "ui.map.king.confirm"
 msgstr "确认 · {gold} 金"
 
@@ -9662,6 +10073,9 @@ msgstr "向军团下令…"
 
 msgid "ui.map.king.leave"
 msgstr "离开军团 · {gold} 金"
+
+msgid "ui.map.king.observe"
+msgstr "观察"
 
 msgid "ui.map.king.pause_to_choose"
 msgstr "请先暂停时间，再选择目的地。"
@@ -9827,8 +10241,14 @@ msgstr "王言之外"
 msgid "ui.military.awaiting"
 msgstr "不明；等待报告"
 
+msgid "ui.military.equipment"
+msgstr " · {count} 件装备"
+
 msgid "ui.military.guard_captain"
 msgstr "卫队长：{name}"
+
+msgid "ui.military.hostile"
+msgstr "{realm}：敌对（{opinion}）"
 
 msgid "ui.military.latest_readings"
 msgstr "；最近收到的数据"
@@ -9847,6 +10267,9 @@ msgstr " · 第 {day} 天观察"
 
 msgid "ui.military.people"
 msgstr "{count} 人"
+
+msgid "ui.military.ships"
+msgstr " · {count} 艘船"
 
 msgid "ui.military.spy_seen"
 msgstr "在{place}附近发现 {count} 名外国士兵（密探 · {date}）"
@@ -9893,6 +10316,9 @@ msgstr "{manor}的{building}已完成 {pct}%。"
 
 msgid "ui.news.built"
 msgstr "{where}的{what}已建成。"
+
+msgid "ui.news.stands_idle"
+msgstr "{where}的{what}{how}。"
 
 msgid "ui.prisoner.accepted"
 msgstr "已接受"
@@ -10101,6 +10527,9 @@ msgstr "后续结算 — 与战斗总数分开计算"
 
 msgid "ui.report.settlement"
 msgstr "{kind}。{why}"
+
+msgid "ui.report.settlement_kind"
+msgstr "和解"
 
 msgid "ui.report.snapshot"
 msgstr "历史战斗快照；此后的释放不会改写这些总数。"
@@ -10897,6 +11326,9 @@ msgstr "进入议会"
 msgid "ui.seal.has_matter"
 msgstr "有事要向您禀报"
 
+msgid "ui.seal.tip"
+msgstr "{name} — {office}\n好感 {opinion}"
+
 msgid "ui.seal.waiting"
 msgstr "等候觐见：{items}"
 
@@ -10955,10 +11387,43 @@ msgid "ui.shell.month_closes"
 msgstr "本月结算：王室金库 {crown_signed} 金，你的私库 {lord_signed} 金。"
 
 msgid "ui.shell.report_in"
-msgstr "{month}的总管报告已送达。"
+msgstr "第 {year} 年{Season} {month} 的总管报告已送达。"
 
 msgid "ui.shell.waits"
 msgstr "{name}等着向您禀报一件事。"
+
+msgid "ui.skill.sk_admin"
+msgstr "行政"
+
+msgid "ui.skill.sk_diplomacy"
+msgstr "外交"
+
+msgid "ui.skill.sk_intrigue"
+msgstr "谋略"
+
+msgid "ui.skill.sk_martial"
+msgstr "军事"
+
+msgid "ui.skill.sk_steward"
+msgstr "管理"
+
+msgid "ui.skill_short.sk_admin"
+msgstr "行政"
+
+msgid "ui.skill_short.sk_diplomacy"
+msgstr "外交"
+
+msgid "ui.skill_short.sk_intrigue"
+msgstr "谋略"
+
+msgid "ui.skill_short.sk_martial"
+msgstr "军事"
+
+msgid "ui.skill_short.sk_steward"
+msgstr "管理"
+
+msgid "ui.speaker.clerk"
+msgstr "宫廷书记"
 
 msgid "ui.speaker.council"
 msgstr "议会"
@@ -10966,8 +11431,17 @@ msgstr "议会"
 msgid "ui.speaker.herald"
 msgstr "传令官"
 
+msgid "ui.speaker.ledger"
+msgstr "账簿"
+
+msgid "ui.speaker.you"
+msgstr "你"
+
 msgid "ui.talk.continue"
 msgstr "继续"
+
+msgid "ui.talk.costs"
+msgstr "花费 {gold} 金"
 
 msgid "ui.talk.elsewhere"
 msgstr "（你身在别处；{name}的建言在议会等你。）"
@@ -11002,6 +11476,9 @@ msgstr "我准备好了。让统治开始吧。"
 msgid "ui.talk.so_noted"
 msgstr "记下了。"
 
+msgid "ui.talk.stay"
+msgstr "留下"
+
 msgid "ui.talk.to_everyone"
 msgstr "对这里所有人说……"
 
@@ -11032,6 +11509,9 @@ msgstr "尚未结算"
 
 msgid "ui.top.play"
 msgstr "播放：每 {seconds} 秒一天"
+
+msgid "ui.war.deploy.gold"
+msgstr "{gold} 金"
 
 msgid "ui.war.deploy.halt"
 msgstr "{who}就地停下"
@@ -11115,6 +11595,9 @@ msgstr "放置"
 
 msgid "ui.war.form.the_supposed_host"
 msgstr "该假想敌军"
+
+msgid "ui.war.hazard_left"
+msgstr "{name} · 还有 {count} 个月"
 
 msgid "ui.war.input.choose_side"
 msgstr "请先选择阵营：按 Tab，或选红方（敌方）、蓝方（我方）一行"
@@ -11308,8 +11791,26 @@ msgstr "这张图页上没有我方军团。"
 msgid "ui.war.screen.route_longer"
 msgstr "请把行军路线画得再长一些。"
 
+msgid "ui.war.sheet"
+msgstr "图幅 {id} · {name}"
+
+msgid "ui.war.sheet_plain"
+msgstr "图幅 {id}"
+
+msgid "ui.war.supply_from"
+msgstr "来自{name} · {sheet}"
+
+msgid "ui.war.supposed"
+msgstr "设想 · {men} {arm_word}"
+
+msgid "ui.war.town_note"
+msgstr "{kind_lower} · {works_name} · {people} 人 · {metres} m"
+
 msgid "ui.war.view.study_board"
 msgstr "细看桌面"
+
+msgid "ui.war.works_note"
+msgstr "产业：{items_lower}"
 
 msgid "war.folio.arm_heads"
 msgstr "{arm_label} {heads}"
@@ -11606,10 +12107,10 @@ msgid "war.ground.weather"
 msgstr "天气：{weather}"
 
 msgid "war.ground.works"
-msgstr "产业：{items}（每月 {gold} 金）"
+msgstr "产业：{items_lower}（每月 {gold} 金）"
 
 msgid "war.ground.works_live"
-msgstr "产业：{items}（每月 {gold} 金）（本月：{live}）"
+msgstr "产业：{items_lower}（每月 {gold} 金）（本月：{live}）"
 
 msgid "war.plan.against"
 msgstr "{regiment}与之对阵"
@@ -11731,6 +12232,9 @@ msgstr[0] "补给 {supplies}（≈ {n} 天）"
 msgid "war.tag.stores"
 msgstr "{heads} · 储备 {months} 个月"
 
+msgid "words.and"
+msgstr "{items}和{last}"
+
 msgid "words.clauses"
 msgstr "{clauses}"
 
@@ -11740,6 +12244,9 @@ msgstr "、"
 msgid "words.days"
 msgid_plural "words.days"
 msgstr[0] "{n} 天"
+
+msgid "words.items"
+msgstr "{items}"
 
 msgid "words.list"
 msgstr "{parts}"

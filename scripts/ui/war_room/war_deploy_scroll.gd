@@ -122,8 +122,10 @@ func unroll() -> void:
 			lab.text += "\n" + Words.text(session.kernel.data, session.kernel.state, l["refusal"])   # no price: it cannot run
 			lab.theme_type_variation = &"DeployBad"
 		else:
-			fig.text = ("%d day%s · " % [days, "" if days == 1 else "s"] if days > 0 else "") \
-				+ "%s gold" % WarRoom.group(int(l["gold"]))
+			var price: Array = [Msg.make("ui.war.deploy.gold", {"gold": WarRoom.group(int(l["gold"]))})]
+			if days > 0:
+				price.push_front(Msg.make("words.days", {"n": days}))
+			fig.text = Words.say(session.kernel.data, session.kernel.state, "words.list", {"parts": price})
 			lab.theme_type_variation = &"DeployText"
 		fig.theme_type_variation = &"DeployText"
 		row.add_child(lab)

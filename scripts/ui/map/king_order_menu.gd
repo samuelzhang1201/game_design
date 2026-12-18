@@ -59,7 +59,7 @@ func _open(at: Vector2) -> void:
 	_rows.clear()
 	_at = at
 	_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.king.travel", {"gold": int(OrderCosts.gold_of(session.kernel.data, "KING_MOVE"))}), {"mode": "move"}, session.clock.speed > 0)
-	_row("Observe", {"mode": "observe"})
+	_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.king.observe"), {"mode": "observe"})
 	_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.king.issue_orders"), {"mode": "orders"}, session.clock.speed > 0)
 	for code: String in session.kernel.state.regiments:
 		var reg := Units.row(session.kernel.data, code, session.kernel.state)
@@ -131,7 +131,7 @@ func _confirm(row: Dictionary, at: Vector2) -> void:
 	var why := ActionSystem.new(session.kernel.data).validate(ActionRequest.make(action, row["params"]), session.kernel.state)
 	_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.king.confirm", {"gold": int(OrderCosts.gold_of(session.kernel.data, action))}), {"confirm": true}, Words.refuses(why))
 	if Words.refuses(why): set_item_tooltip(0, Words.text(session.kernel.data, session.kernel.state, why))
-	_row("Cancel", {"mode": "cancel"})
+	_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.king.cancel"), {"mode": "cancel"})
 	_pop(at)
 
 func _pop(at: Vector2) -> void:

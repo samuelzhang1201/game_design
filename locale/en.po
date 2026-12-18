@@ -54,6 +54,33 @@ msgstr "Supplies — {held}, about {in_hand} days in hand; it carries {carry} da
 msgid "army.card.supplies_tip_living"
 msgstr "Supplies — {held}, about {in_hand} days in hand; it carries {carry} days; under {low} days morale falls every day; {living}"
 
+msgid "army.compass.e"
+msgstr "E"
+
+msgid "army.compass.n"
+msgstr "N"
+
+msgid "army.compass.ne"
+msgstr "NE"
+
+msgid "army.compass.nw"
+msgstr "NW"
+
+msgid "army.compass.s"
+msgstr "S"
+
+msgid "army.compass.se"
+msgstr "SE"
+
+msgid "army.compass.sw"
+msgstr "SW"
+
+msgid "army.compass.w"
+msgstr "W"
+
+msgid "army.facing"
+msgstr "{point} ({bearing}°)"
+
 msgid "army.folio.heading_for"
 msgstr "{mark} — the ranks are {band}"
 
@@ -186,6 +213,15 @@ msgstr "The opposing commander accepts surrender; all surviving fit and wounded 
 
 msgid "army.personnel.wound_recovery"
 msgstr "Monthly wound recovery: {regiment}"
+
+msgid "army.strength.average"
+msgstr "Average"
+
+msgid "army.strength.strong"
+msgstr "Strong"
+
+msgid "army.strength.weak"
+msgstr "Weak"
 
 #. a unit task's, a battlefield warrant's or an assembly's transition reason (army_tasks / unit_tasks / battle_orders history, a recruitment pause; I18N step 19d)
 msgid "army.task.awaits_delivery"
@@ -664,6 +700,9 @@ msgstr "Refused"
 msgid "battle.warrant_status.unreported"
 msgstr "Unreported"
 
+msgid "calendar.date"
+msgstr "{Season} {day}, Year {year}"
+
 msgid "calendar.season.autumn"
 msgstr "autumn"
 
@@ -676,6 +715,9 @@ msgstr "summer"
 
 msgid "calendar.season.winter"
 msgstr "winter"
+
+msgid "calendar.season_year"
+msgstr "{Season} · Year {year}"
 
 msgid "campaign.day_stopped"
 msgstr "The day's resolution stopped: {why}"
@@ -756,7 +798,7 @@ msgid "card.changed_hands_province"
 msgstr "from {kingdom_from} to {kingdom_to}, tick {tick} ({reason})"
 
 msgid "card.chief_good"
-msgstr "{focus_label} — {units} {good_label} a month{settling}"
+msgstr "{Focus} — {units} {good} a month{settling}"
 
 msgid "card.chief_good_none"
 msgstr "none the land allows"
@@ -1013,11 +1055,17 @@ msgstr "no one"
 msgid "card.none"
 msgstr "none"
 
+msgid "card.of_hundred"
+msgstr "{count} of 100"
+
 msgid "card.order.build"
 msgstr "BUILD {building_upper} — {civil} civil, {days}d"
 
 msgid "card.order.buy_purse"
 msgstr "BUY — {gold} gold from your purse"
+
+msgid "card.order.buy_short"
+msgstr "BUY — {gold} gold"
 
 msgid "card.order.buy_treasury"
 msgstr "BUY — {gold} gold from the crown's treasury"
@@ -1039,6 +1087,9 @@ msgstr "WORK {focus_upper} — {gold}g"
 
 msgid "card.people_town"
 msgstr "{people} ({town} stands in it)"
+
+msgid "card.per_month"
+msgstr "{count}/mo"
 
 msgid "card.population_towns"
 msgstr "{people} — {in_towns} in towns"
@@ -1115,6 +1166,9 @@ msgid "card.supply.riding_tip"
 msgid_plural "card.supply.riding_tip"
 msgstr[0] "The first wagons from {town} arrive in {n} day"
 msgstr[1] "The first wagons from {town} arrive in {n} days"
+
+msgid "card.terrain_coast"
+msgstr "{terrain} · coast"
 
 msgid "card.the_crown"
 msgstr "the crown"
@@ -4532,13 +4586,13 @@ msgid "data.icon.army_height.label"
 msgstr "Height"
 
 msgid "data.icon.army_height.tooltip"
-msgstr "The height the regiment stands at and how much faster it uses supplies there; in a fight the higher side gains (2026-09-19)."
+msgstr "The height the regiment stands at and how much faster it uses supplies there; in a fight the higher side gains."
 
 msgid "data.icon.army_march.label"
 msgstr "March"
 
 msgid "data.icon.army_march.tooltip"
-msgstr "How far the regiment marches in a day: its slowest arm's pace, slowed by short supplies, low morale and little training (2026-09-19)."
+msgstr "How far the regiment marches in a day: its slowest arm's pace, slowed by short supplies, low morale and little training."
 
 msgid "data.icon.army_morale.label"
 msgstr "Morale"
@@ -4568,7 +4622,7 @@ msgid "data.icon.army_supply_line.label"
 msgstr "Supply line"
 
 msgid "data.icon.army_supply_line.tooltip"
-msgstr "The road the regiment's supplies travel from the capital and the share they lose on the way; a garrison in the crown's own province draws on its town (spec 2026-09-30-ledger-supply-design)."
+msgstr "The road the regiment's supplies travel from the capital and the share they lose on the way; a garrison in the crown's own province draws on its town."
 
 msgid "data.icon.army_terrain.label"
 msgstr "Terrain"
@@ -4586,7 +4640,7 @@ msgid "data.icon.army_weather.label"
 msgstr "Weather"
 
 msgid "data.icon.army_weather.tooltip"
-msgstr "The weather where the regiment stands today: it slows the march (data/weather.csv), and the base pace beside it is the clear-weather pace (spec 2026-09-27-courier-core)."
+msgstr "The weather where the regiment stands today: it slows the march, and the base pace beside it is the clear-weather pace."
 
 msgid "data.icon.army_wounded.label"
 msgstr "Wound recovery"
@@ -5151,7 +5205,7 @@ msgid "data.icon.weather_rain.label"
 msgstr "Rain"
 
 msgid "data.icon.weather_rain.tooltip"
-msgstr "Rain: marches and couriers slowed (data/weather.csv)"
+msgstr "Rain: marches and couriers slowed"
 
 msgid "data.icon.weather_snow.label"
 msgstr "Snow"
@@ -6605,6 +6659,16 @@ msgstr "Snow"
 msgid "data.weather.snow.road_words"
 msgstr "the roads are slow and cold"
 
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.workshop_rate.0.word"
+msgstr "cold"
+
+msgid "data.workshop_rate.1000.word"
+msgstr "in full"
+
+msgid "data.workshop_rate.500.word"
+msgstr "at half"
+
 msgid "data.world_field.attribute___health.label"
 msgstr "Health"
 
@@ -6833,6 +6897,15 @@ msgstr "tax incidence"
 
 msgid "intel.about"
 msgstr "≈ {figure}"
+
+msgid "intel.wealth.poor"
+msgstr "poor"
+
+msgid "intel.wealth.middling"
+msgstr "middling"
+
+msgid "intel.wealth.rich"
+msgstr "rich"
 
 msgid "intel.magnitude.handful"
 msgstr "a handful"
@@ -7147,6 +7220,63 @@ msgstr "Laws"
 
 msgid "law.units_in_the_field"
 msgstr "units in the field"
+
+msgid "law.value_market"
+msgstr "Market"
+
+msgid "law.value_ration"
+msgstr "Ration"
+
+msgid "law.value_release"
+msgstr "Release"
+
+msgid "law.value_none"
+msgstr "None"
+
+msgid "law.value_endow"
+msgstr "Endow"
+
+msgid "law.value_tithe"
+msgstr "Tithe"
+
+msgid "law.value_forbid"
+msgstr "Forbid"
+
+msgid "law.value_allow"
+msgstr "Allow"
+
+msgid "law.value_fine"
+msgstr "Fine"
+
+msgid "law.value_lenient"
+msgstr "Lenient"
+
+msgid "law.value_hanging"
+msgstr "Hanging"
+
+msgid "law.value_give"
+msgstr "Give"
+
+msgid "law.value_refuse"
+msgstr "Refuse"
+
+msgid "law.value_ransom"
+msgstr "Ransom"
+
+msgid "law.value_bombards"
+msgstr "Bombards"
+
+msgid "law.value_scholars"
+msgstr "Scholars"
+
+msgid "law.value_court"
+msgstr "Court"
+
+msgid "law.value_granted"
+msgstr "Granted"
+
+msgid "law.value_edict"
+msgstr "Edict"
 
 msgid "law.value_deny"
 msgstr "Deny"
@@ -7585,7 +7715,7 @@ msgid "letter.label.enemy"
 msgstr "The enemy"
 
 msgid "letter.label.good_a_month"
-msgstr "{good} a month"
+msgstr "{Good} a month"
 
 msgid "letter.label.ground"
 msgstr "Ground"
@@ -7897,6 +8027,305 @@ msgstr "taken by {by}: siege of {town}"
 
 msgid "manor.reason.work_stopped"
 msgstr "the work stopped by the crown"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "map.biome.0.label"
+msgstr "Marine"
+
+msgid "map.biome.1.label"
+msgstr "Hot desert"
+
+msgid "map.biome.10.label"
+msgstr "Tundra"
+
+msgid "map.biome.11.label"
+msgstr "Glacier"
+
+msgid "map.biome.12.label"
+msgstr "Wetland"
+
+msgid "map.biome.2.label"
+msgstr "Cold desert"
+
+msgid "map.biome.3.label"
+msgstr "Savanna"
+
+msgid "map.biome.4.label"
+msgstr "Grassland"
+
+msgid "map.biome.5.label"
+msgstr "Tropical seasonal forest"
+
+msgid "map.biome.6.label"
+msgstr "Temperate deciduous forest"
+
+msgid "map.biome.7.label"
+msgstr "Tropical rainforest"
+
+msgid "map.biome.8.label"
+msgstr "Temperate rainforest"
+
+msgid "map.biome.9.label"
+msgstr "Taiga"
+
+msgid "map.good.amber.label"
+msgstr "Amber"
+
+msgid "map.good.arms.label"
+msgstr "Arms"
+
+msgid "map.good.artillery.label"
+msgstr "Artillery"
+
+msgid "map.good.barrels.label"
+msgstr "Barrels"
+
+msgid "map.good.beer.label"
+msgstr "Beer"
+
+msgid "map.good.books.label"
+msgstr "Books"
+
+msgid "map.good.boots.label"
+msgstr "Boots"
+
+msgid "map.good.bronze.label"
+msgstr "Bronze"
+
+msgid "map.good.camels.label"
+msgstr "Camels"
+
+msgid "map.good.candles.label"
+msgstr "Candles"
+
+msgid "map.good.cattle.label"
+msgstr "Cattle"
+
+msgid "map.good.ceramics.label"
+msgstr "Ceramics"
+
+msgid "map.good.cheese.label"
+msgstr "Cheese"
+
+msgid "map.good.clay.label"
+msgstr "Clay"
+
+msgid "map.good.cloth.label"
+msgstr "Cloth"
+
+msgid "map.good.coal.label"
+msgstr "Coal"
+
+msgid "map.good.coins.label"
+msgstr "Coins"
+
+msgid "map.good.copper.label"
+msgstr "Copper"
+
+msgid "map.good.dates.label"
+msgstr "Dates"
+
+msgid "map.good.dyes.label"
+msgstr "Dyes"
+
+msgid "map.good.elephants.label"
+msgstr "Elephants"
+
+msgid "map.good.fish.label"
+msgstr "Fish"
+
+msgid "map.good.furs.label"
+msgstr "Furs"
+
+msgid "map.good.game.label"
+msgstr "Game"
+
+msgid "map.good.garments.label"
+msgstr "Garments"
+
+msgid "map.good.gemstones.label"
+msgstr "Gemstones"
+
+msgid "map.good.glass.label"
+msgstr "Glass"
+
+msgid "map.good.gold.label"
+msgstr "Gold"
+
+msgid "map.good.grain.label"
+msgstr "Grain"
+
+msgid "map.good.gunpowder.label"
+msgstr "Gunpowder"
+
+msgid "map.good.harnesses.label"
+msgstr "Harnesses"
+
+msgid "map.good.hemp.label"
+msgstr "Hemp"
+
+msgid "map.good.honey.label"
+msgstr "Honey"
+
+msgid "map.good.horses.label"
+msgstr "Horses"
+
+msgid "map.good.incense.label"
+msgstr "Incense"
+
+msgid "map.good.ink.label"
+msgstr "Ink"
+
+msgid "map.good.iron.label"
+msgstr "Iron"
+
+msgid "map.good.jewelry.label"
+msgstr "Jewelry"
+
+msgid "map.good.leather.label"
+msgstr "Leather"
+
+msgid "map.good.liquor.label"
+msgstr "Liquor"
+
+msgid "map.good.mahogany.label"
+msgstr "Mahogany"
+
+msgid "map.good.marble.label"
+msgstr "Marble"
+
+msgid "map.good.oil.label"
+msgstr "Oil"
+
+msgid "map.good.olives.label"
+msgstr "Olives"
+
+msgid "map.good.paper.label"
+msgstr "Paper"
+
+msgid "map.good.pearls.label"
+msgstr "Pearls"
+
+msgid "map.good.perfume.label"
+msgstr "Perfume"
+
+msgid "map.good.preserved_food.label"
+msgstr "Preserved food"
+
+msgid "map.good.ropes.label"
+msgstr "Ropes"
+
+msgid "map.good.sails.label"
+msgstr "Sails"
+
+msgid "map.good.salt.label"
+msgstr "Salt"
+
+msgid "map.good.saltpeter.label"
+msgstr "Saltpeter"
+
+msgid "map.good.sheep.label"
+msgstr "Sheep"
+
+msgid "map.good.ships.label"
+msgstr "Ships"
+
+msgid "map.good.silk.label"
+msgstr "Silk"
+
+msgid "map.good.silver.label"
+msgstr "Silver"
+
+msgid "map.good.slaves.label"
+msgstr "Slaves"
+
+msgid "map.good.soap.label"
+msgstr "Soap"
+
+msgid "map.good.spices.label"
+msgstr "Spices"
+
+msgid "map.good.stone.label"
+msgstr "Stone"
+
+msgid "map.good.sugarcane.label"
+msgstr "Sugarcane"
+
+msgid "map.good.tar.label"
+msgstr "Tar"
+
+msgid "map.good.tea.label"
+msgstr "Tea"
+
+msgid "map.good.tin.label"
+msgstr "Tin"
+
+msgid "map.good.tobacco.label"
+msgstr "Tobacco"
+
+msgid "map.good.tools.label"
+msgstr "Tools"
+
+msgid "map.good.vinegar.label"
+msgstr "Vinegar"
+
+msgid "map.good.whales.label"
+msgstr "Whales"
+
+msgid "map.good.white_sand.label"
+msgstr "White sand"
+
+msgid "map.good.wine.label"
+msgstr "Wine"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "map.good.wood.label"
+msgstr "Wood"
+
+msgid "map.town_group.capital"
+msgstr "Capital"
+
+msgid "map.town_group.city"
+msgstr "City"
+
+msgid "map.town_group.fort"
+msgstr "Fort"
+
+msgid "map.town_group.town"
+msgstr "Town"
+
+msgid "map.town_group.village"
+msgstr "Village"
+
+msgid "map.town_type.generic"
+msgstr "Generic"
+
+msgid "map.town_type.highland"
+msgstr "Highland"
+
+msgid "map.town_type.hunting"
+msgstr "Hunting"
+
+msgid "map.town_type.lake"
+msgstr "Lake"
+
+msgid "map.town_type.naval"
+msgstr "Naval"
+
+msgid "map.town_type.nomadic"
+msgstr "Nomadic"
+
+msgid "map.town_type.river"
+msgstr "River"
+
+msgid "map.town_works.citadel"
+msgstr "citadel"
+
+msgid "map.town_works.open"
+msgstr "open"
+
+msgid "map.town_works.walls"
+msgstr "walls"
 
 msgid "model.text"
 msgstr "{text}"
@@ -9567,6 +9996,9 @@ msgstr "Strength unknown"
 msgid "ui.battle.the_field"
 msgstr "the field"
 
+msgid "ui.battle.troops"
+msgstr "Troops"
+
 msgid "ui.battle.unit"
 msgstr "{who} — {commander}\n{fit} fit, {wounded} wounded; morale {morale}; supplies {supplies}. Observed on day {day}."
 
@@ -9591,6 +10023,9 @@ msgstr "The court reconvenes."
 msgid "ui.dashboard.account"
 msgstr "The steward's account\n{Season} of year {year}"
 
+msgid "ui.dashboard.country"
+msgstr "Country"
+
 msgid "ui.dashboard.no_souls"
 msgstr "No souls are counted in the crown's own land."
 
@@ -9599,6 +10034,18 @@ msgstr "Of every hundred souls, {towns} live in towns and {rural} keep the land.
 
 msgid "ui.dashboard.the_realm"
 msgstr "The realm"
+
+msgid "ui.dashboard.towns"
+msgstr "Towns"
+
+msgid "ui.dossier.tab.bio"
+msgstr "BIO"
+
+msgid "ui.dossier.tab.skills"
+msgstr "SKILLS"
+
+msgid "ui.dossier.tab.ties"
+msgstr "TIES"
 
 #. the other screens' own lines (the dossier, the info screen, the dashboard, the missives, the court; I18N step 22d4)
 msgid "ui.dossier.title"
@@ -9616,8 +10063,20 @@ msgstr "Church opinion"
 msgid "ui.info.crown"
 msgstr "Crown"
 
+msgid "ui.info.house"
+msgstr "House"
+
+msgid "ui.info.members"
+msgstr "Members"
+
 msgid "ui.info.preacher_line"
 msgstr "{name} ({opinion})"
+
+msgid "ui.info.seats"
+msgstr "Seats"
+
+msgid "ui.info.standing"
+msgstr "Standing"
 
 msgid "ui.info.street_preacher"
 msgstr "Street preacher"
@@ -9636,6 +10095,15 @@ msgstr "Realm"
 #. the manor master panel's own lines (ManorMasterPanel; I18N step 22d4)
 msgid "ui.manors.all_realms"
 msgstr "ALL REALMS"
+
+msgid "ui.manors.column.house"
+msgstr "House"
+
+msgid "ui.manors.column.manor"
+msgstr "Manor"
+
+msgid "ui.manors.column.value"
+msgstr "Value"
 
 msgid "ui.manors.crown_short"
 msgstr "Crown"
@@ -9781,6 +10249,15 @@ msgstr "Select"
 msgid "ui.map.army_group.slowest"
 msgstr "Slowest"
 
+msgid "ui.map.bars.estimate"
+msgstr "A spy's estimate"
+
+msgid "ui.map.bars.gold"
+msgstr "Gold a month"
+
+msgid "ui.map.bars.people"
+msgstr "People"
+
 msgid "ui.map.build"
 msgstr "BUILD"
 
@@ -9804,6 +10281,9 @@ msgid_plural "ui.map.days"
 msgstr[0] "{n} day"
 msgstr[1] "{n} days"
 
+msgid "ui.map.king.cancel"
+msgstr "Cancel"
+
 msgid "ui.map.king.confirm"
 msgstr "Confirm · {gold} gold"
 
@@ -9815,6 +10295,9 @@ msgstr "Issue regiment orders…"
 
 msgid "ui.map.king.leave"
 msgstr "Leave regiment · {gold} gold"
+
+msgid "ui.map.king.observe"
+msgstr "Observe"
 
 msgid "ui.map.king.pause_to_choose"
 msgstr "Pause the clock to choose a destination."
@@ -9986,8 +10469,14 @@ msgstr "Beyond the King's Words"
 msgid "ui.military.awaiting"
 msgstr "Unknown; awaiting a report"
 
+msgid "ui.military.equipment"
+msgstr " · {count} equipment"
+
 msgid "ui.military.guard_captain"
 msgstr "Guard captain: {name}"
+
+msgid "ui.military.hostile"
+msgstr "{realm}: hostile ({opinion})"
 
 msgid "ui.military.latest_readings"
 msgstr "; latest received readings"
@@ -10006,6 +10495,9 @@ msgstr " · observed day {day}"
 
 msgid "ui.military.people"
 msgstr "{count} people"
+
+msgid "ui.military.ships"
+msgstr " · {count} ships"
 
 msgid "ui.military.spy_seen"
 msgstr "{count} foreign troops seen near {place} (spy · {date})"
@@ -10054,6 +10546,9 @@ msgstr "The {building} at {manor} is {pct}% done."
 
 msgid "ui.news.built"
 msgstr "The {what} at {where} is complete."
+
+msgid "ui.news.stands_idle"
+msgstr "The {what} at {where} stands {how}."
 
 msgid "ui.prisoner.accepted"
 msgstr "accepted"
@@ -10266,6 +10761,9 @@ msgstr "LATER SETTLEMENTS — separate from the battle totals"
 
 msgid "ui.report.settlement"
 msgstr "{kind}. {why}"
+
+msgid "ui.report.settlement_kind"
+msgstr "Settlement"
 
 msgid "ui.report.snapshot"
 msgstr "Historical battle snapshot; later releases do not rewrite these totals."
@@ -11063,6 +11561,9 @@ msgstr "Enter the Council"
 msgid "ui.seal.has_matter"
 msgstr "Has a matter to put before you"
 
+msgid "ui.seal.tip"
+msgstr "{name} — {office}\nOpinion {opinion}"
+
 msgid "ui.seal.waiting"
 msgstr "Waiting to be heard: {items}"
 
@@ -11122,11 +11623,44 @@ msgid "ui.shell.month_closes"
 msgstr "The month closes: the crown's treasury {crown_signed} gold, your purse {lord_signed} gold."
 
 msgid "ui.shell.report_in"
-msgstr "The steward's report for {month} is in."
+msgstr "The steward's report for {Season} {month}, Year {year} is in."
 
 #. the shell's own news lines (GameShell; I18N step 22d5)
 msgid "ui.shell.waits"
 msgstr "{name} waits to put a matter before you."
+
+msgid "ui.skill.sk_admin"
+msgstr "Admin"
+
+msgid "ui.skill.sk_diplomacy"
+msgstr "Diplomacy"
+
+msgid "ui.skill.sk_intrigue"
+msgstr "Intrigue"
+
+msgid "ui.skill.sk_martial"
+msgstr "Martial"
+
+msgid "ui.skill.sk_steward"
+msgstr "Steward"
+
+msgid "ui.skill_short.sk_admin"
+msgstr "ADM"
+
+msgid "ui.skill_short.sk_diplomacy"
+msgstr "DIP"
+
+msgid "ui.skill_short.sk_intrigue"
+msgstr "INT"
+
+msgid "ui.skill_short.sk_martial"
+msgstr "MAR"
+
+msgid "ui.skill_short.sk_steward"
+msgstr "STW"
+
+msgid "ui.speaker.clerk"
+msgstr "The court clerk"
 
 msgid "ui.speaker.council"
 msgstr "The Council"
@@ -11135,8 +11669,17 @@ msgstr "The Council"
 msgid "ui.speaker.herald"
 msgstr "Herald"
 
+msgid "ui.speaker.ledger"
+msgstr "Ledger"
+
+msgid "ui.speaker.you"
+msgstr "You"
+
 msgid "ui.talk.continue"
 msgstr "Continue"
+
+msgid "ui.talk.costs"
+msgstr "Costs {gold} gold"
 
 msgid "ui.talk.elsewhere"
 msgstr "(You are elsewhere; {name}'s counsel waits with the council.)"
@@ -11172,6 +11715,9 @@ msgstr "I am ready. Let the reign begin."
 msgid "ui.talk.so_noted"
 msgstr "So noted."
 
+msgid "ui.talk.stay"
+msgstr "Stay"
+
 msgid "ui.talk.to_everyone"
 msgstr "Talk to everyone here..."
 
@@ -11203,6 +11749,9 @@ msgstr "not yet settled"
 
 msgid "ui.top.play"
 msgstr "Play: a day every {seconds} s"
+
+msgid "ui.war.deploy.gold"
+msgstr "{gold} gold"
 
 msgid "ui.war.deploy.halt"
 msgstr "{who} halts where it stands"
@@ -11289,6 +11838,9 @@ msgstr "Place"
 
 msgid "ui.war.form.the_supposed_host"
 msgstr "The supposed host"
+
+msgid "ui.war.hazard_left"
+msgstr "{name} · {count} mo"
 
 msgid "ui.war.input.choose_side"
 msgstr "Choose a side first: Tab, or the red (theirs) or blue (ours) row"
@@ -11486,8 +12038,26 @@ msgstr "No regiment of ours on this sheet."
 msgid "ui.war.screen.route_longer"
 msgstr "Draw the march's route a little longer."
 
+msgid "ui.war.sheet"
+msgstr "Sheet {id} · {name}"
+
+msgid "ui.war.sheet_plain"
+msgstr "Sheet {id}"
+
+msgid "ui.war.supply_from"
+msgstr "from {name} · {sheet}"
+
+msgid "ui.war.supposed"
+msgstr "supposed · {men} {arm_word}"
+
+msgid "ui.war.town_note"
+msgstr "{kind_lower} · {works_name} · {people} souls · {metres} m"
+
 msgid "ui.war.view.study_board"
 msgstr "Study the board"
+
+msgid "ui.war.works_note"
+msgstr "works: {items_lower}"
 
 msgid "war.folio.arm_heads"
 msgstr "{arm_label} {heads}"
@@ -11792,10 +12362,10 @@ msgid "war.ground.weather"
 msgstr "Weather: {weather}"
 
 msgid "war.ground.works"
-msgstr "Works: {items} ({gold} gold a month)"
+msgstr "Works: {items_lower} ({gold} gold a month)"
 
 msgid "war.ground.works_live"
-msgstr "Works: {items} ({gold} gold a month) (this month: {live})"
+msgstr "Works: {items_lower} ({gold} gold a month) (this month: {live})"
 
 msgid "war.plan.against"
 msgstr "{regiment} against it"
@@ -11922,6 +12492,9 @@ msgstr[1] "Supplies {supplies} (≈ {n} days)"
 msgid "war.tag.stores"
 msgstr "{heads} · stores {months} mo"
 
+msgid "words.and"
+msgstr "{items} and {last}"
+
 #. clauses of one sentence, joined by words.semi
 msgid "words.clauses"
 msgstr "{clauses}"
@@ -11933,6 +12506,9 @@ msgid "words.days"
 msgid_plural "words.days"
 msgstr[0] "{n} day"
 msgstr[1] "{n} days"
+
+msgid "words.items"
+msgstr "{items}"
 
 #. parts said one after another, joined by words.sep
 msgid "words.list"

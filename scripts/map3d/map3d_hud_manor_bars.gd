@@ -200,9 +200,10 @@ func _draw_key() -> void:
 	var font := UiPalette.display_font()
 	if font == null:
 		return
-	var rows_: Array = [["People", people_color, false], ["Gold a month", worth_color, false]]
+	var rows_: Array = [[Words.say(null, null, "ui.map.bars.people"), people_color, false],
+		[Words.say(null, null, "ui.map.bars.gold"), worth_color, false]]
 	if _rows.any(func(r: Dictionary) -> bool: return bool(r["estimate"])):
-		rows_.append(["A spy's estimate", worth_color, true])
+		rows_.append([Words.say(null, null, "ui.map.bars.estimate"), worth_color, true])
 	var line_h := float(key_font_px) + 6.0
 	var y := size.y - key_inset.y - line_h * float(rows_.size())
 	var halo := Color((get_parent() as Map3DHud).halo_color, 0.85) if get_parent() is Map3DHud \

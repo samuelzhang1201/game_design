@@ -33,7 +33,7 @@ func _selected(index: int) -> void:
 	if index < 0 or index >= _reports.size(): return
 	_report = _reports[index]
 	var lines: PackedStringArray = [Words.say(session.kernel.data, session.kernel.state, "ui.report.head", {"place": _report.get("place", ""), "days": _number(_report.get("duration_days")), "from": _number(_report.get("start_day")), "to": _number(_report.get("end_day"))}), Words.say(session.kernel.data, session.kernel.state, "ui.report.snapshot")]
-	if _report.has("received_day"): lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.received", {"date": CourierCard.date_of(int(_report.received_day))}))
+	if _report.has("received_day"): lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.received", {"date": Calendar.date_of_day(int(_report.received_day))}))
 	var personnel: Dictionary = _report.get("personnel", {})
 	var own: Dictionary = personnel.get("own", {})
 	if not own.is_empty():
@@ -70,7 +70,7 @@ func _selected(index: int) -> void:
 	for change: Dictionary in _report.get("family_changes", []): lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.family_change", {"name": change.get("name", Words.say(session.kernel.data, session.kernel.state, "ui.report.family_standing")), "delta": _number(change.get("delta")), "why": change.get("reason", "")}))
 	lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.section.settlements"))
 	for settlement: Dictionary in _report.get("settlements", []):
-		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.settlement", {"kind": _label(session.kernel.data.prisoner_terms, String(settlement.get("kind", ""))), "why": settlement.get("reason", "")}))
+		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.settlement", {"kind": __settlement(String(settlement.get("kind", ""))), "why": settlement.get("reason", "")}))
 		if settlement.has("released"): lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.released", {"count": _number(settlement.released)}))
 		if settlement.has("strategic"): lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.spoils", {"count": _number(settlement.strategic)}))
 		for payment: Dictionary in settlement.get("payments", []): lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.payment", {"who": _unit(String(payment.get("holder_code", ""))), "captor": _number(payment.get("captor_gold")), "crown": _number(payment.get("crown_gold")), "why": payment.get("reason", "")}))
@@ -93,6 +93,10 @@ func _said(reason: Variant) -> String:
 ## A code's mirrored label from its table, the code as words for one it does not hold.
 func _label(rows: Dictionary, code: String) -> String:
 	return Words.data_line(session.kernel.data, rows[code], "label") if rows.has(code) else _words(code)
+
+## A settlement's kind: its term's label, "Settlement" for one that names none.
+func __settlement(kind: String) -> String:
+	return _label(session.kernel.data.prisoner_terms, kind) if kind != "" else Words.say(session.kernel.data, session.kernel.state, "ui.report.settlement_kind")
 
 func _words(value: String) -> String:
 	return value.replace("_", " ").capitalize()

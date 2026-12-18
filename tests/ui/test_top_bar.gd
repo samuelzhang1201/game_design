@@ -75,12 +75,12 @@ func test_the_clock_buttons_set_the_speed_and_the_date_reads_the_day() -> void:
 		var dial: BrassDial = t.find_child("DateDial", true, false)
 		assert_not_null(dial, "the date is a brass dial")
 		assert_eq(dial.day, session.kernel.state.day)
-		assert_eq(dial.tooltip_text, Calendar.date_string(session.kernel.state.tick, session.kernel.state.day))
+		assert_eq(dial.tooltip_text, Words.text(null, null, Calendar.date(session.kernel.state.tick, session.kernel.state.day)))
 		assert_string_contains(t.find_child("DateLabel", true, false).text,
 			Calendar.season_name(session.kernel.state.tick))
 	else:
 		assert_eq(t.find_child("DateLabel", true, false).text,
-			Calendar.date_string(session.kernel.state.tick, session.kernel.state.day))
+			Words.text(null, null, Calendar.date(session.kernel.state.tick, session.kernel.state.day)))
 	assert_not_null(t.clock_button(0))
 	assert_not_null(t.clock_button(1))
 	assert_not_null(t.clock_button(2))
