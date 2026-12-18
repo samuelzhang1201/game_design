@@ -40,7 +40,7 @@ uniform float tint_k = 0.5;          // how far the instance tint colours the ph
 uniform float alpha_far_gain = 0.6;  // per mip level the cut-out's alpha is raised, so a far crown stays full
 uniform float far_value = 0.8;       // the brightness a crown keeps once a texel is a whole crown (far away)
 #include "res://scripts/map3d/wind_gust.gdshaderinc"
-uniform float edge_aa = 0.3;         // the smooth shader: the alpha band under alpha_cut spread over the MSAA samples
+uniform float edge_aa = 0.0;         // the smooth shader: added to alpha_cut where coverage starts (above 0 the crowns thin)
 group_uniforms wind;
 uniform float lean_m = 3.2;          // a 30 m tree's top, any weather but rain and storm
 uniform float branch_m = 0.7;        // how far a limb moves inside the picture, m
