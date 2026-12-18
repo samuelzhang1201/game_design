@@ -4827,6 +4827,12 @@ msgstr "正统性"
 msgid "data.icon.legitimacy.tooltip"
 msgstr "宫廷有多坚信王冠理应属于你。"
 
+msgid "data.icon.letter.label"
+msgstr "信函"
+
+msgid "data.icon.letter.tooltip"
+msgstr "一封封缄的信：信使正带着你的话上路。"
+
 msgid "data.icon.lord_civil.label"
 msgstr "你的民用物资"
 
@@ -6852,6 +6858,15 @@ msgstr "{source} · {date}"
 msgid "intel.unclear"
 msgstr "不明"
 
+msgid "intel.wealth.middling"
+msgstr "中等"
+
+msgid "intel.wealth.poor"
+msgstr "贫穷"
+
+msgid "intel.wealth.rich"
+msgstr "富庶"
+
 msgid "law.all_told"
 msgstr "各地均已告知。"
 
@@ -7121,11 +7136,50 @@ msgstr "法律"
 msgid "law.units_in_the_field"
 msgstr "支野战部队"
 
+msgid "law.value_allow"
+msgstr "允许"
+
+msgid "law.value_bombards"
+msgstr "射石炮"
+
+msgid "law.value_court"
+msgstr "宫廷"
+
 msgid "law.value_deny"
 msgstr "拒绝"
 
+msgid "law.value_edict"
+msgstr "颁布敕令"
+
+msgid "law.value_endow"
+msgstr "捐赠"
+
 msgid "law.value_execute"
 msgstr "处死"
+
+msgid "law.value_fine"
+msgstr "罚款"
+
+msgid "law.value_forbid"
+msgstr "禁止"
+
+msgid "law.value_give"
+msgstr "饶恕"
+
+msgid "law.value_granted"
+msgstr "授予"
+
+msgid "law.value_hanging"
+msgstr "绞刑"
+
+msgid "law.value_lenient"
+msgstr "宽大"
+
+msgid "law.value_market"
+msgstr "任由市场"
+
+msgid "law.value_none"
+msgstr "无"
 
 msgid "law.value_off"
 msgstr "关"
@@ -7136,8 +7190,26 @@ msgstr "开"
 msgid "law.value_protect"
 msgstr "保护"
 
+msgid "law.value_ransom"
+msgstr "索取赎金"
+
+msgid "law.value_ration"
+msgstr "配给"
+
+msgid "law.value_refuse"
+msgstr "不饶"
+
+msgid "law.value_release"
+msgstr "开仓放粮"
+
 msgid "law.value_restrained"
 msgstr "不冲锋、不追击"
+
+msgid "law.value_scholars"
+msgstr "学者"
+
+msgid "law.value_tithe"
+msgstr "什一税"
 
 msgid "law.value_unrestricted"
 msgstr "不受限制"

@@ -77,9 +77,50 @@
 [ext_resource type="Texture2D" path="res://assets/2D/icons/buildings/bld_harbour.png" id="75_j4oxf"]
 [ext_resource type="Texture2D" path="res://assets/2D/icons/buildings/bld_armoury.png" id="76_ckbty"]
 
+[ext_resource type="Texture2D" path="res://assets/2D/icons/resources/army_terrain.png" id="icon_army_terrain"]
+[ext_resource type="Texture2D" path="res://assets/2D/icons/resources/army_height.png" id="icon_army_height"]
+[ext_resource type="Texture2D" path="res://assets/2D/icons/resources/army_morale.png" id="icon_army_morale"]
+[ext_resource type="Texture2D" path="res://assets/2D/icons/resources/army_wounded.png" id="icon_army_wounded"]
+[ext_resource type="Texture2D" path="res://assets/2D/icons/resources/army_supply.png" id="icon_army_supply"]
+[ext_resource type="Texture2D" path="res://assets/2D/icons/resources/army_training.png" id="icon_army_training"]
+[ext_resource type="Texture2D" path="res://assets/2D/icons/resources/army_strength.png" id="icon_army_strength"]
+[ext_resource type="Texture2D" path="res://assets/2D/icons/resources/army_march.png" id="icon_army_march"]
+[ext_resource type="Texture2D" path="res://assets/2D/icons/resources/weather_clear.png" id="icon_weather_clear"]
+[ext_resource type="Texture2D" path="res://assets/2D/icons/resources/weather_rain.png" id="icon_weather_rain"]
+[ext_resource type="Texture2D" path="res://assets/2D/icons/resources/weather_mud.png" id="icon_weather_mud"]
+[ext_resource type="Texture2D" path="res://assets/2D/icons/resources/weather_snow.png" id="icon_weather_snow"]
+[ext_resource type="Texture2D" path="res://assets/2D/icons/resources/weather_blizzard.png" id="icon_weather_blizzard"]
+[ext_resource type="Texture2D" path="res://assets/2D/icons/resources/army_weather.png" id="icon_army_weather"]
+[ext_resource type="Texture2D" path="res://assets/2D/icons/resources/army_supply_line.png" id="icon_army_supply_line"]
+[ext_resource type="Texture2D" path="res://assets/2D/icons/resources/bld_war_workshop.png" id="icon_bld_war_workshop"]
+[ext_resource type="Texture2D" path="res://assets/2D/icons/resources/axemen.png" id="icon_axemen"]
+[ext_resource type="Texture2D" path="res://assets/2D/icons/resources/heavy_infantry.png" id="icon_heavy_infantry"]
+[ext_resource type="Texture2D" path="res://assets/2D/icons/resources/militia.png" id="icon_militia"]
+[ext_resource type="Texture2D" path="res://assets/2D/icons/resources/letter.png" id="icon_letter"]
+
 [resource]
 script = ExtResource("1_sap2h")
 textures = Dictionary[String, Texture2D]({
+"army_terrain": ExtResource("icon_army_terrain"),
+"army_height": ExtResource("icon_army_height"),
+"army_morale": ExtResource("icon_army_morale"),
+"army_wounded": ExtResource("icon_army_wounded"),
+"army_supply": ExtResource("icon_army_supply"),
+"army_training": ExtResource("icon_army_training"),
+"army_strength": ExtResource("icon_army_strength"),
+"army_march": ExtResource("icon_army_march"),
+"weather_clear": ExtResource("icon_weather_clear"),
+"weather_rain": ExtResource("icon_weather_rain"),
+"weather_mud": ExtResource("icon_weather_mud"),
+"weather_snow": ExtResource("icon_weather_snow"),
+"weather_blizzard": ExtResource("icon_weather_blizzard"),
+"army_weather": ExtResource("icon_army_weather"),
+"army_supply_line": ExtResource("icon_army_supply_line"),
+"bld_war_workshop": ExtResource("icon_bld_war_workshop"),
+"axemen": ExtResource("icon_axemen"),
+"heavy_infantry": ExtResource("icon_heavy_infantry"),
+"militia": ExtResource("icon_militia"),
+"letter": ExtResource("icon_letter"),
 "archers": ExtResource("13_0so4y"),
 "army": ExtResource("6_mmcf5"),
 "army_quality": ExtResource("7_poper"),

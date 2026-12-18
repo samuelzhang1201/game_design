@@ -120,7 +120,7 @@ def install_ui() -> int:
     done = 0
     for art_id, key in sorted(codes.items()):
         # post.py names its cut-outs <ID>_<model>.png; the newest model wins.
-        hits = sorted((HERE / "out" / "game" / "icon").glob("%s_*.png" % art_id))
+        hits = sorted((HERE / "out" / "game" / "icon").glob("%s_*.png" % art_id)) or sorted((HERE / "out" / "game" / "icon").glob("%s.png" % art_id))
         if not hits:
             print("  (no cut-out for %s / %s — run post.py --tier icon first)" % (art_id, key))
             continue
@@ -670,7 +670,7 @@ def _install_icon_cutouts(codes: dict, dest: Path, name: str, size: int) -> int:
     dest.mkdir(parents=True, exist_ok=True)
     done = 0
     for art_id, code in sorted(codes.items()):
-        hits = sorted((HERE / "out" / "game" / "icon").glob("%s_*.png" % art_id))
+        hits = sorted((HERE / "out" / "game" / "icon").glob("%s_*.png" % art_id)) or sorted((HERE / "out" / "game" / "icon").glob("%s.png" % art_id))
         if not hits:
             print("  (no cut-out for %s / %s — run post.py --tier icon first)" % (art_id, code))
             continue

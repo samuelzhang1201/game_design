@@ -47,8 +47,7 @@ jobs:
           sh -n run_tests.sh
           python3 - <<'PY'
           import pathlib, re
-          for name in ['AGENTS.md', 'CLAUDE.md']:
-              assert len(pathlib.Path(name).read_text()) < 20000, name
+          assert len(pathlib.Path('CLAUDE.md').read_text()) < 20000, 'CLAUDE.md'
           for name in re.findall(r'`(docs/design/[A-Za-z0-9_]+\.md)`', pathlib.Path('CLAUDE.md').read_text()):
               assert pathlib.Path(name).is_file(), name
           PY

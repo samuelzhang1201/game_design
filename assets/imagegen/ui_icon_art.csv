@@ -52,3 +52,23 @@ I-96,tag_ritual,goods category (2026-09-15)
 I-97,tag_storage,goods category (2026-09-15)
 I-98,tag_aquatic,goods category (2026-09-15)
 I-99,tag_educational,goods category (2026-09-15)
+I-100,army_terrain,UI audit 2026-12-17: replaces the drawn glyph
+I-101,army_height,UI audit 2026-12-17: replaces the drawn glyph
+I-102,army_morale,UI audit 2026-12-17: replaces the drawn glyph
+I-103,army_wounded,UI audit 2026-12-17: replaces the drawn glyph
+I-104,army_supply,UI audit 2026-12-17: replaces the drawn glyph
+I-105,army_training,UI audit 2026-12-17: replaces the drawn glyph
+I-106,army_strength,UI audit 2026-12-17: replaces the drawn glyph
+I-107,army_march,UI audit 2026-12-17: replaces the drawn glyph
+I-108,weather_clear,UI audit 2026-12-17: replaces the drawn glyph
+I-109,weather_rain,UI audit 2026-12-17: replaces the drawn glyph
+I-110,weather_mud,UI audit 2026-12-17: replaces the drawn glyph
+I-111,weather_snow,UI audit 2026-12-17: replaces the drawn glyph
+I-112,weather_blizzard,UI audit 2026-12-17: replaces the drawn glyph
+I-113,army_weather,UI audit 2026-12-17: replaces the drawn glyph
+I-114,army_supply_line,UI audit 2026-12-17: replaces the drawn glyph
+I-115,bld_war_workshop,UI audit 2026-12-17: replaces the drawn glyph
+I-116,axemen,UI audit 2026-12-17: replaces the drawn glyph
+I-117,heavy_infantry,UI audit 2026-12-17: replaces the drawn glyph
+I-118,militia,UI audit 2026-12-17: replaces the drawn glyph
+I-119,letter,UI audit 2026-12-17: replaces the drawn glyph

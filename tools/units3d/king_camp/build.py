@@ -6,7 +6,7 @@ import numpy as np
 from pathlib import Path
 from mathutils import Vector, Quaternion
 ROOT = Path(__file__).resolve().parents[3]
-SKILL = Path.home()/'.agents/skills/3d-model-build-up/scripts/quadkit.py'
+SKILL = Path.home()/'.claude/skills/3d-model-build-up/scripts/quadkit.py'
 spec = importlib.util.spec_from_file_location('quadkit', SKILL)
 qk = importlib.util.module_from_spec(spec); spec.loader.exec_module(qk)
 KING = ROOT/'assets/3D/characters/king'
