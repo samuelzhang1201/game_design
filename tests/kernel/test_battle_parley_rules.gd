@@ -57,12 +57,15 @@ func test_odds_follow_skill_boldness_health_and_are_held() -> void:
 func test_champions_are_the_side_commanders_never_the_king() -> void:
 	var f := _battle()
 	var crown := BattleParley.crown_side(f.state, f.battle)
+	var foe := "def" if crown == "att" else "att"
 	var mine := BattleParley.champions(f.repo, f.state, f.battle, crown)
-	assert_false(mine.is_empty())
-	assert_false(mine.has("you"))
-	for code: String in f.battle[crown]:
-		if String(Units.row(f.repo, code, f.state).get("is_royal", "0")) == "1":
-			assert_false(mine.has(UnitRoster.commander_of(f.state, code)))
+	assert_true(mine.has(UnitRoster.commander_of(f.state, f.battle[crown][0])))
+	var royal: String = f.battle[foe][0]
+	var man := UnitRoster.commander_of(f.state, royal)
+	assert_true(BattleParley.champions(f.repo, f.state, f.battle, foe).has(man))
+	Units.row(f.repo, royal, f.state)["is_royal"] = "1"
+	assert_eq(String(Units.row(f.repo, royal, f.state).get("is_royal")), "1")
+	assert_false(BattleParley.champions(f.repo, f.state, f.battle, foe).has(man))
 
 
 func test_no_champion_no_call() -> void:
@@ -74,8 +77,8 @@ func test_no_champion_no_call() -> void:
 	f.repo.balance["parley_min_fit_men"] = 0
 	assert_eq(BattleParley.champions(f.repo, f.state, f.battle, foe), [])
 	assert_eq(BattleParley.calls(f.repo, f.state, f.battle, crown), "")
-	assert_eq(BattleParley.due(f.repo, f.state, f.battle),
-		not BattleParley.champions(f.repo, f.state, f.battle, crown).is_empty())
+	assert_false(BattleParley.champions(f.repo, f.state, f.battle, crown).is_empty())
+	assert_true(BattleParley.due(f.repo, f.state, f.battle))
 
 
 func test_a_bold_man_calls_a_cautious_one_does_not() -> void:
