@@ -2,7 +2,8 @@ class_name Map3DDustGround
 extends Resource
 ## What the ground gives a march, by what the column treads — a road, the ground's own texture,
 ## water — and by the weather lying on it: the dust that rises (Map3DLayerDust), how much and how
-## white, and the name its footsteps sound by (Map3DUnitSound). Edited on the world's Dust node.
+## white, and the name its footsteps sound by (Map3DUnitSound). What each ground texture gives is
+## its row of map3d_ground_kinds.csv (`dust`, `tread`); the rest is edited on the world's Dust node.
 ## Presentation only: read from the map's drawn ground, never from the rules.
 
 ## The grounds a foot sounds on (the keys of GameArt.UNIT_SOUNDS' foot table).
@@ -16,19 +17,6 @@ const TREADS := [ROAD, GRASS, EARTH, ROCK, MUD, SNOW]
 
 ## How much a road or a trail gives, 0..1; it wins over the ground it crosses.
 @export_range(0.0, 1.0) var road := 1.0
-## How much each ground texture gives, IN THE ORDER of its Terrain3D id (tools/map3d/
-## build_terrain.gd TEXTURES; Terrain3D frees its own list of names once it draws): bare earth
-## whole, stubble and corn less, grass and the woods' floor about half.
-@export var by_texture: Dictionary[String, float] = {
-	"p3_rock_face": 0.6, "g2_meadow_a": 0.55, "dry_decay_leaves": 0.55, "dirt_floor": 1.0,
-	"aerial_upland": 0.65, "excavated_soil_wall": 1.0, "sand_03": 0.9, "aerial_canopy": 0.55,
-	"p2_snow": 0.7, "g2_crop_a": 0.85, "g2_meadow_b": 0.55, "g2_meadow_c": 0.55,
-	"g2_upturf_a": 0.55, "g2_upturf_b": 0.55, "g2_crop_b": 0.85, "p2_scree": 0.7, "p2_ridge": 0.65}
-## What each ground texture sounds like underfoot (TREADS); one not listed is grass.
-@export var tread_by_texture: Dictionary[String, String] = {
-	"p3_rock_face": ROCK, "p2_scree": ROCK, "p2_ridge": ROCK, "aerial_upland": ROCK,
-	"dirt_floor": EARTH, "excavated_soil_wall": EARTH, "sand_03": EARTH, "g2_crop_a": EARTH, "g2_crop_b": EARTH,
-	SNOW_TEXTURE: SNOW}
 ## Lying snow, and wet or mud, past this much (0..1) is what the foot hears.
 @export_range(0.0, 1.0) var tread_weather := 0.5
 ## The share of it left on ground wet through or deep in mud.
@@ -36,8 +24,6 @@ const TREADS := [ROAD, GRASS, EARTH, ROCK, MUD, SNOW]
 ## How much lying snow gives, whatever is under it.
 @export_range(0.0, 1.0) var snow := 0.7
 
-## The texture that is snow the year round.
-const SNOW_TEXTURE := "p2_snow"
 ## A ground with no terrain to read (a map not built): grass.
 const PLAIN := 0.55
 
@@ -47,16 +33,22 @@ var _weather: Map3DLayerWeather
 ## road), and those a river runs through.
 var _roads: BitMap
 var _water: BitMap
-## `by_texture` by id: (share, 1 for snow).
+## By terrain texture id: (share, 1 for snow), and the tread.
 var _of_id := PackedVector2Array()
+var _tread_of_id := PackedStringArray()
 
 
 func bind(ctx: Map3DContext, weather: Map3DLayerWeather) -> void:
 	_ctx = ctx
 	_weather = weather
 	_of_id.clear()
-	for key: String in by_texture:
-		_of_id.append(Vector2(by_texture[key], 1.0 if key == SNOW_TEXTURE else 0.0))
+	_tread_of_id.clear()
+	var kinds := ctx.repo.map3d_ground_kinds
+	for id in kinds.size():
+		var row: Dictionary = kinds.get(id, {})
+		var tread := String(row.get("tread", GRASS))
+		_of_id.append(Vector2(float(row.get("dust", PLAIN)), 1.0 if tread == SNOW else 0.0))
+		_tread_of_id.append(tread)
 	var land := ctx.repo.routes.values().filter(func(r: Dictionary) -> bool: return String(r["group"]) in ["roads", "trails"])
 	_roads = _crossed(land)
 	_roads.grow_mask(1, Rect2i(Vector2i.ZERO, _roads.get_size()))
@@ -84,9 +76,8 @@ func tread_at(xz: Vector2) -> String:
 	if look.b >= tread_weather:
 		return SNOW
 	var id := _ids_at(xz)
-	var keys := by_texture.keys()
 	var top := int(id.y if id.z > 0.5 else id.x)
-	var tread := ROAD if _on(_roads, xz) else String(tread_by_texture.get(keys[top], GRASS)) if top >= 0 and top < keys.size() else GRASS
+	var tread := ROAD if _on(_roads, xz) else _tread_of_id[top] if top >= 0 and top < _tread_of_id.size() else GRASS
 	return MUD if maxf(look.r, look.g) >= tread_weather and tread not in [ROCK, SNOW] else tread
 
 

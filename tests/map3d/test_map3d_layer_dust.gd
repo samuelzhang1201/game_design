@@ -277,20 +277,22 @@ func test_the_ground_names_what_the_foot_sounds_on() -> void:
 	assert_eq(at.call(20.5, 0.5), "MUD", "a road in the rain")
 	_weather.now = Color(0, 0, 1, 0.6)
 	assert_eq(at.call(20.5, 10.5), "SNOW")
-	var g := _dust.ground
-	for texture: String in g.tread_by_texture:
-		assert_true(g.by_texture.has(texture), texture + " is one the ground wears")
-		assert_has(Map3DDustGround.TREADS, g.tread_by_texture[texture])
 
 
-## The shares go by Terrain3D's ids: the table is the build's list, in its order.
-func test_every_ground_texture_has_its_share() -> void:
-	var g := Map3DDustGround.new()
-	var built: Array = preload("res://tools/map3d/build_terrain.gd").TEXTURES
-	assert_eq(g.by_texture.keys(), built.map(func(t: Array) -> String: return t[0]))
-	assert_true(g.by_texture.has(Map3DDustGround.SNOW_TEXTURE))
-	assert_gt(g.by_texture["dirt_floor"], g.by_texture["g2_crop_a"])
-	assert_gt(g.by_texture["g2_crop_a"], g.by_texture["g2_meadow_a"])
+## Every ground texture's row says what it gives a march (map3d_ground_kinds.csv; that the rows
+## are the build's textures in its order is test_map3d_ground_grain's).
+func test_every_ground_texture_has_its_share_and_tread() -> void:
+	var kinds := SuiteData.repo().map3d_ground_kinds
+	var by_name := {}
+	for id: int in kinds:
+		var row: Dictionary = kinds[id]
+		var share := float(row["dust"])
+		assert_true(share >= 0.0 and share <= 1.0, "%s: a share" % row["texture"])
+		assert_has(Map3DDustGround.TREADS, String(row["tread"]), String(row["texture"]))
+		by_name[String(row["texture"])] = row
+	assert_eq(by_name["p2_snow"]["tread"], Map3DDustGround.SNOW)
+	assert_gt(float(by_name["dirt_floor"]["dust"]), float(by_name["g2_crop_a"]["dust"]))
+	assert_gt(float(by_name["g2_crop_a"]["dust"]), float(by_name["g2_meadow_a"]["dust"]))
 
 
 ## A see-through pass of a figure drawn after the dust stands bright in it while his body fades.

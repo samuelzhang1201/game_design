@@ -73,7 +73,8 @@ var map3d_settlements: Dictionary = {}
 ## kind a burg group gets; `map3d_houses.apron` 1 marks the types that wear one.
 var map3d_aprons: Dictionary = {}
 ## data/screens/map3d/map3d_ground_kinds.csv rows keyed by terrain texture id: what each
-## ground wears up close, its relief (Map3DGroundGrain) and its blades (Map3DLayerSward).
+## ground wears up close, its relief (Map3DGroundGrain) and its blades (Map3DLayerSward), and
+## what it gives a march: the dust that rises and the tread its footsteps sound (Map3DDustGround).
 var map3d_ground_kinds: Dictionary = {}
 ## data/screens/map3d/map3d_sward.csv rows, nearest first: the blades' levels by distance.
 var map3d_sward: Array = []
