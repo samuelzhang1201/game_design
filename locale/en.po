@@ -4942,6 +4942,12 @@ msgstr "Legitimacy"
 msgid "data.icon.legitimacy.tooltip"
 msgstr "How firmly the court believes the crown is yours by right."
 
+msgid "data.icon.letter.label"
+msgstr "Letter"
+
+msgid "data.icon.letter.tooltip"
+msgstr "A sealed letter: a courier carrying your word."
+
 msgid "data.icon.lord_civil.label"
 msgstr "Your civil goods"
 
@@ -6979,15 +6985,6 @@ msgstr "tax incidence"
 msgid "intel.about"
 msgstr "≈ {figure}"
 
-msgid "intel.wealth.poor"
-msgstr "poor"
-
-msgid "intel.wealth.middling"
-msgstr "middling"
-
-msgid "intel.wealth.rich"
-msgstr "rich"
-
 msgid "intel.magnitude.handful"
 msgstr "a handful"
 
@@ -7024,6 +7021,15 @@ msgstr "{source} · {date}"
 #. what the crown has been told, and from where (Intel; I18N step 21d2)
 msgid "intel.unclear"
 msgstr "unclear"
+
+msgid "intel.wealth.middling"
+msgstr "middling"
+
+msgid "intel.wealth.poor"
+msgstr "poor"
+
+msgid "intel.wealth.rich"
+msgstr "rich"
 
 msgid "law.all_told"
 msgstr "Every place has been told."
@@ -7302,68 +7308,50 @@ msgstr "Laws"
 msgid "law.units_in_the_field"
 msgstr "units in the field"
 
-msgid "law.value_market"
-msgstr "Market"
-
-msgid "law.value_ration"
-msgstr "Ration"
-
-msgid "law.value_release"
-msgstr "Release"
-
-msgid "law.value_none"
-msgstr "None"
-
-msgid "law.value_endow"
-msgstr "Endow"
-
-msgid "law.value_tithe"
-msgstr "Tithe"
-
-msgid "law.value_forbid"
-msgstr "Forbid"
-
 msgid "law.value_allow"
 msgstr "Allow"
-
-msgid "law.value_fine"
-msgstr "Fine"
-
-msgid "law.value_lenient"
-msgstr "Lenient"
-
-msgid "law.value_hanging"
-msgstr "Hanging"
-
-msgid "law.value_give"
-msgstr "Give"
-
-msgid "law.value_refuse"
-msgstr "Refuse"
-
-msgid "law.value_ransom"
-msgstr "Ransom"
 
 msgid "law.value_bombards"
 msgstr "Bombards"
 
-msgid "law.value_scholars"
-msgstr "Scholars"
-
 msgid "law.value_court"
 msgstr "Court"
-
-msgid "law.value_granted"
-msgstr "Granted"
-
-msgid "law.value_edict"
-msgstr "Edict"
 
 msgid "law.value_deny"
 msgstr "Deny"
 
+msgid "law.value_edict"
+msgstr "Edict"
+
+msgid "law.value_endow"
+msgstr "Endow"
+
 msgid "law.value_execute"
 msgstr "Execute"
+
+msgid "law.value_fine"
+msgstr "Fine"
+
+msgid "law.value_forbid"
+msgstr "Forbid"
+
+msgid "law.value_give"
+msgstr "Give"
+
+msgid "law.value_granted"
+msgstr "Granted"
+
+msgid "law.value_hanging"
+msgstr "Hanging"
+
+msgid "law.value_lenient"
+msgstr "Lenient"
+
+msgid "law.value_market"
+msgstr "Market"
+
+msgid "law.value_none"
+msgstr "None"
 
 msgid "law.value_off"
 msgstr "Off"
@@ -7375,8 +7363,26 @@ msgstr "On"
 msgid "law.value_protect"
 msgstr "Protect"
 
+msgid "law.value_ransom"
+msgstr "Ransom"
+
+msgid "law.value_ration"
+msgstr "Ration"
+
+msgid "law.value_refuse"
+msgstr "Refuse"
+
+msgid "law.value_release"
+msgstr "Release"
+
 msgid "law.value_restrained"
 msgstr "No charge or pursuit"
+
+msgid "law.value_scholars"
+msgstr "Scholars"
+
+msgid "law.value_tithe"
+msgstr "Tithe"
 
 msgid "law.value_unrestricted"
 msgstr "Unrestricted"
