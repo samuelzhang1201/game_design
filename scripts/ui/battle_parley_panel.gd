@@ -34,10 +34,10 @@ func fit_to(map_rect: Rect2) -> void:
 	if map_rect.size == Vector2.ZERO:
 		return
 	var margin := 16.0
+	var map := get_global_transform().affine_inverse() * map_rect   # in this panel's own units
 	var window: Control = %Window
-	window.size = Vector2(minf(map_rect.size.x - 2.0 * margin, 980.0), floorf(map_rect.size.y / 3.0) - margin)
-	window.position = map_rect.position - global_position \
-		+ Vector2((map_rect.size.x - window.size.x) / 2.0, map_rect.size.y - window.size.y - margin)
+	window.size = Vector2(minf(map.size.x - 2.0 * margin, 980.0), floorf(map.size.y / 3.0) - margin)
+	window.position = map.position + Vector2((map.size.x - window.size.x) / 2.0, map.size.y - window.size.y - margin)
 
 ## The waiting choice (BattlePresentation.decision for kind "parley", worded).
 func show_parley(view: Dictionary) -> void:
@@ -67,7 +67,7 @@ func show_parley(view: Dictionary) -> void:
 		else:
 			button.text = Words.say(d, s, "ui.battle.parley.send", {"name": man["name"]})
 			detail.text = Words.say(d, s, "ui.battle.parley.man", {"house": man["house"], "martial": int(man["martial"]),
-				"boldness": int(man["boldness"]), "odds": option["odds_word"], "worst": option["worst"]})
+				"boldness": int(man["boldness"]), "odds": option["odds_word"], "worst_lower": option["worst"]})
 			button.mouse_entered.connect(_show_man.bind(%Ours, man))
 			button.focus_entered.connect(_show_man.bind(%Ours, man))
 			if first.is_empty():

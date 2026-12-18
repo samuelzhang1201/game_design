@@ -49,6 +49,9 @@ var _battle_raise := ""
 var _battle_foe := ""
 var _battle_skip := 0  ## --battle-skip N: the field battle stands on the N-th next usable ground (BattleStage.stage)
 var _battle_frame := false
+## --battle-king: the king rides beside the staged unit, so the parley stops for him and
+## its window opens over the field (BATTLE_PARLEY.md §6) instead of the commander answering.
+var _battle_king := false
 var _battle_save := ""
 var _battle_reinforce := -1  ## --battle-reinforce F: at frame F a late unit for each side (BattleStage.reinforce)
 var _battle_own := ""
@@ -407,6 +410,8 @@ func _ready() -> void:
 			_battle_raise = args[i + 1]
 		elif args[i] == "--battle-foe":
 			_battle_foe = args[i + 1]
+		elif args[i] == "--battle-king":
+			_battle_king = true
 		elif args[i] == "--battle-skip":
 			_battle_skip = int(args[i + 1])
 		elif args[i] == "--battle-reinforce":
@@ -1027,7 +1032,7 @@ func _process(_delta: float) -> void:
 		_battle_frame = false  # the world is loaded: frame the staged battle
 		frame_camera(_root.current_screen.map3d_view())
 		print("battle framed at frame %d: %s" % [_frames, _at3d])
-	if _battle_case == "field" and _frames >= 24 and not session.kernel.query(&"pending_decision").is_empty():
+	if _battle_case == "field" and _frames >= 24 and String(session.kernel.query(&"pending_decision").get("kind", "")) == "encounter":
 		session.run(&"resolve_battle_decision", [String(session.kernel.query(&"pending_decision")["token"]), "continue"])
 		if _battle_arm != "" and _speed >= 0:
 			_start_clock()  # the encounter stopped the clock: play the battle on
@@ -2151,6 +2156,11 @@ func _stage_battle_encounter() -> void:
 	var militia := _battle_case in ["militia", "militia_fight"]  # the siege that raises a town militia, framed on it
 	var own := BattleStage.stage_militia(session, _battle_case == "militia_fight") if militia else BattleStage.stage(session, _battle_arm, _battle_foe, _battle_skip)
 	_battle_own = own
+	if _battle_king and own != "":
+		var at := Units.at_m(session.kernel.data, session.kernel.state, own)
+		session.fixture(func(s: GameState) -> void:
+			s.king_state["x_m"] = at.x
+			s.king_state["y_m"] = at.y)
 	# the staged unit was put on its ground, it did not march there: its piece is built anew, or its
 	# figures (and its commander with them) would walk in from its camp for the whole stand-off
 	var staged := _root.current_screen.map3d_view().component("units") as Map3DLayerUnits \

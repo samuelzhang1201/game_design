@@ -114,7 +114,11 @@ func test_parley_opens_in_the_lower_third_without_dimming() -> void:
 	assert_eq(parley.mouse_filter, Control.MOUSE_FILTER_IGNORE, "the field takes the clicks around it")
 	assert_null(parley.get_node_or_null("Dim"), "the map is not dimmed")
 	assert_false((root.get_node("BattleEncounterPanel") as Control).visible)
-	assert_not_null(_first_champion(parley), "a champion of the crown may ride")
+	var champion := _first_champion(parley)
+	assert_not_null(champion, "a champion of the crown may ride")
+	if champion != null:
+		var detail := String((champion.get_parent().get_child(1) as Label).text)
+		assert_false(detail.contains("{"), "his odds and worst fate are filled in: " + detail)
 
 
 func test_choosing_a_champion_shows_the_result_and_holds_the_clock() -> void:
