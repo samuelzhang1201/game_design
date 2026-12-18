@@ -4,7 +4,7 @@ const SuiteData := preload("res://tests/suite_data.gd")
 
 func _fixture() -> Dictionary:
 	var repo := SuiteData.repo()
-	var state := SuiteData.campaign(repo, 944)
+	var state := SuiteData.summoned(repo, SuiteData.campaign(repo, 944))
 	var codes := state.regiments.keys()
 	codes.sort()
 	var enemy := String(state.foes.keys()[0])

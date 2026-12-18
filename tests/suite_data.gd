@@ -114,6 +114,21 @@ static func campaign(data: DataRepository, seed_value: int) -> GameState:
 	return snapshot.copy()
 
 
+## `state` with every house regiment of the player's realm summoned and come
+## today (ECONOMY_SYSTEM.md §5.4), as an answered summons leaves them: for a
+## test of an order's own rules that gives the order to a house's regiment.
+## A plain campaign state only; a kernel's state takes it inside `fixture`.
+## Returns `state`.
+static func summoned(data: DataRepository, state: GameState) -> GameState:
+	HouseLevies.ensure(data, state)
+	var player := data.resolve_realm("player_realm")
+	for code: String in state.regiments:
+		if ArmySystem.realm_of(data, code, state) == player \
+				and not HouseLevies.is_kings(data, state, code):
+			state.regiments[code]["service"] = {"from_day": state.absolute_day()}
+	return state
+
+
 ## How many campaigns the cache holds (tests of the cache itself).
 static func cached_campaign_count() -> int:
 	return _campaigns.size()

@@ -9,7 +9,7 @@ var engine: TickEngine
 
 func before_each() -> void:
 	repo = SuiteData.repo()
-	s = SuiteData.campaign(repo, 42)
+	s = SuiteData.summoned(repo, SuiteData.campaign(repo, 42))
 	actions = ActionSystem.new(repo)
 	engine = TickEngine.new(repo)
 	s.metrics["treasury"] = 1000.0

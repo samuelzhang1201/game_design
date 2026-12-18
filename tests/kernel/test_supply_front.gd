@@ -21,7 +21,7 @@ func before_each() -> void:
 	repo = SuiteData.repo()
 	repo.balance["supply_ahead_km"] = 5.0
 	repo.balance["supply_front_resume_km"] = 1.0
-	s = SuiteData.campaign(repo, 42)
+	s = SuiteData.summoned(repo, SuiteData.campaign(repo, 42))
 	code = ""
 	town = ""
 	var m: Character = s.characters[String(s.council["marshal"])]

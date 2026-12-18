@@ -1,4 +1,5 @@
 extends SessionTest
+const SuiteData := preload("res://tests/suite_data.gd")
 ## Several units selected at once on the 3D map (spec 2026-10-07-army-split-and-ground
 ## §5.6; spec 2026-11-27-map3d-rts-drag-bindings: a left drag boxes, Shift adds,
 ## a right drag pans), and the
@@ -38,6 +39,7 @@ func after_all() -> void:
 
 func before_each() -> void:
 	session.run(&"start_campaign", [42])
+	session.fixture(func(s: GameState) -> void: SuiteData.summoned(session.kernel.data, s))
 	session.kernel.data.balance.merge(FIGURES, true)
 	session.clock.set_speed(0)
 

@@ -38,7 +38,7 @@ func _land_near(s: GameState, r: Dictionary) -> Vector2:
 
 
 func test_the_order_rides_and_the_regiment_waits() -> void:
-	var s := SuiteData.campaign(repo, 7)
+	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var actions := ActionSystem.new(repo)
 	var r := _marcher()
 	var code := String(r["regiment_code"])
@@ -67,7 +67,7 @@ func test_the_order_rides_and_the_regiment_waits() -> void:
 
 
 func test_king_in_command_range_delivers_army_order_without_a_courier_or_fee() -> void:
-	var s := SuiteData.campaign(repo, 70)
+	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 70))
 	var actions := ActionSystem.new(repo)
 	var r := _marcher()
 	var code := String(r["regiment_code"])
@@ -110,7 +110,7 @@ func test_king_in_command_range_delivers_army_order_without_a_courier_or_fee() -
 
 
 func test_garrison_rides_too() -> void:
-	var s := SuiteData.campaign(repo, 7)
+	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var actions := ActionSystem.new(repo)
 	var r := _marcher()
 	var code := String(r["regiment_code"])
@@ -128,7 +128,7 @@ func test_garrison_rides_too() -> void:
 ## cost, and clear exactly at it — the same pattern MANOR_BUY already uses
 ## (price + needs).
 func test_the_garrison_window_is_the_fee_and_the_orders_own_cost() -> void:
-	var s := SuiteData.campaign(repo, 7)
+	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var actions := ActionSystem.new(repo)
 	var req := ActionRequest.make("ARMY_GARRISON", {"regiment": String(_marcher()["regiment_code"])})
 	var needs := OrderCosts.gold_of(repo, "ARMY_GARRISON") + float(CourierSystem.fee_gold(repo, CourierSystem.ORDINARY))
@@ -139,7 +139,7 @@ func test_the_garrison_window_is_the_fee_and_the_orders_own_cost() -> void:
 
 
 func test_the_march_window_is_the_fee_and_the_orders_own_cost() -> void:
-	var s := SuiteData.campaign(repo, 7)
+	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var actions := ActionSystem.new(repo)
 	var r := _marcher()
 	var dest := _land_near(s, r)
@@ -153,7 +153,7 @@ func test_the_march_window_is_the_fee_and_the_orders_own_cost() -> void:
 
 
 func test_a_fleets_orders_apply_at_once() -> void:
-	var s := SuiteData.campaign(repo, 7)
+	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var actions := ActionSystem.new(repo)
 	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if String(r.get("is_naval", "0")) == "1":
