@@ -295,3 +295,11 @@ func test_no_battle_state_is_read() -> void:
 	show.apply([_row(f, "killed")], {f["own"]: layer.built_piece(f["own"]), f["foe"]: layer.built_piece(f["foe"])})
 	assert_true(show.playing())
 	assert_gt(_play_out(show, func(_riders: Array) -> void: pass), 10)
+
+
+## BATTLE_PARLEY.md §6: a horn opens the parley, and a cheer or a groan from the crown's side ends the duel.
+## The local packs (Soundza's Game SFX Starter, Ovani's Sound FX Starter Pack Vol. 1) hold no war horn (only
+## comic "wah-wah" fail horns), no crowd's cheer, no groan and no drum, so the parley is silent until those
+## sounds are sourced into assets/audio/battle/ (with a SOURCES.md, as assets/audio/units/SOURCES.md).
+func test_the_parley_sounds() -> void:
+	pending("no war horn, cheer or groan in the local sound packs")
