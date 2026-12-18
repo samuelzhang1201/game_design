@@ -133,13 +133,19 @@ func test_march_validates_the_complete_path_before_publishing_its_entry() -> voi
 	var enemy: Dictionary = f.battle.groups[f.enemy][0]
 	entry.dest_x_m = int(entry.x_m) + int(enemy.x_m) - int(own.x_m)
 	entry.dest_y_m = int(entry.y_m) + int(enemy.y_m) - int(own.y_m)
-	var before := SaveLoad.state_hash(f.state)
+	var origin := Vector2i(int(entry.x_m), int(entry.y_m))
 	var travelled: Array = []
 	assert_false(ArmyMarch.march_one(f.repo, f.state, f.a, entry, f.state.absolute_day(),
 		{}, [], 1, 0, 10000, 10000, travelled))
-	assert_eq(SaveLoad.state_hash(f.state), before)
-	assert_eq(travelled, [], "Rejected motion cannot earn pursuit metres")
-	var origin := Vector2i(int(entry.x_m), int(entry.y_m))
+	var at := Units.at_m(f.repo, f.state, f.a)
+	var walked := at - origin
+	assert_gt(Vector2(walked).length(), 0.0, "it creeps on toward the enemy's row")
+	assert_true(BattleGroups.placement(f.repo, f.state, f.battle).ok, "what is published is a placement the rows allow")
+	assert_lt(Vector2(walked).length(), Vector2(Vector2i(int(enemy.x_m) - int(own.x_m), int(enemy.y_m) - int(own.y_m))).length(),
+		"it stops short of the enemy's row")
+	assert_eq(int(travelled[0]), ceili(Vector2(walked).length()), "pursuit metres count only the step it took")
+	entry = f.state.regiments[f.a]
+	origin = at
 	entry.dest_x_m = origin.x - 100
 	entry.dest_y_m = origin.y
 	assert_true(ArmyMarch.march_one(f.repo, f.state, f.a, entry, f.state.absolute_day(), {}, [], 1, 0, 100, 100))
@@ -1023,3 +1029,34 @@ func test_motion_in_a_large_field_costs_a_fraction_of_every_row_blocking() -> vo
 		BattleGroups.motion(repo, state, f.big, code, from, Vector2i(-200, 0), 8000)
 	var now := Time.get_ticks_usec() - t0
 	assert_lt(now * 3, every, "10 legs %d us, every row blocking %d us" % [now, every])
+
+
+## A withdrawing column whose whole step would carry its rows into an enemy
+## row is not held where it stands: it takes the longest shorter step the rows
+## allow, along its own road, and creeps on.
+func test_a_held_withdrawal_takes_the_longest_step_its_rows_allow() -> void:
+	var f := _fixture()
+	f.repo = SuiteData.no_clearance(f.repo)
+	for code: String in [f.a, f.enemy]: Personnel.replace(f.repo, f.state, code, 100)
+	f.state.foes[f.enemy].x_m = 1300
+	f.state.foes[f.enemy].y_m = 2000
+	assert_true(BattleGroups.refresh(f.repo, f.state, f.battle))
+	assert_eq([f.battle.groups[f.enemy][0].x_m, f.battle.groups[f.enemy][0].y_m], [1300, 2000])
+	var entry: Dictionary = f.state.regiments[f.a]
+	entry.order = ArmySystem.ORDER_MARCH
+	entry.battle_retreat = true
+	entry.camp_state = {"phase": CampSystem.NONE}
+	entry.erase("departure")
+	entry.dest_x_m = 1400
+	entry.dest_y_m = 2000
+	entry.erase("route_m")
+	var whole: Vector2i = Vector2i(400, 0)
+	assert_false(BattleGroups.motion(f.repo, f.state, f.battle, f.a, Vector2i(1000, 2000), whole, 400),
+		"the whole step runs into the enemy's row")
+	var held: Array = []
+	ArmyMarch.march_one(f.repo, f.state, f.a, entry, f.state.absolute_day(), {}, [], 1, 0, 400, 400, [], held)
+	var at := Units.at_m(f.repo, f.state, f.a)
+	assert_gt(at.x, 1000, "it moves on along its road")
+	assert_true(BattleGroups.motion(f.repo, f.state, f.battle, f.a, Vector2i(1000, 2000), at - Vector2i(1000, 2000),
+		at.x - 1000), "by a step the rows allow")
+	assert_eq(held, [], "a column that moves is not held")

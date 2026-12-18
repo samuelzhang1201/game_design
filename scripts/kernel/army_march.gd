@@ -424,7 +424,8 @@ static func march_one(repo: DataRepository, state: GameState, code: String, entr
 		substep_index := 0, daily_budget := -1, step_budget := -1, travelled_out: Array = [],
 		held_out: Array = []) -> bool:
 	# held_out gets `true` when the BATTLE holds the column (a pending round, old
-	# geometry, a refused rigid step): no later day of a forecast can lift that
+	# geometry, a rigid step refused down to battle_held_step_min_m): no later
+	# day of a forecast can lift that
 	var battle := BattleSystem.battle_of(state, code)
 	if not (battle.get("pending_round", {}) as Dictionary).is_empty():
 		held_out.append(true)
@@ -435,19 +436,39 @@ static func march_one(repo: DataRepository, state: GameState, code: String, entr
 	if int(battle.get("geometry_version", 0)) != 1:
 		held_out.append(true)
 		return false
-	var proposed := entry.duplicate(true)
-	var passed: Array = []
-	var travelled: Array = []
-	var arrived := _walk_one(repo, state, code, proposed, abs_day, blockers, passed, pace_divisor,
-		substep_index, daily_budget, step_budget, travelled)
-	var from := Vector2i(int(entry.x_m), int(entry.y_m))
-	var points: Array = passed + [Vector2i(int(proposed.x_m), int(proposed.y_m))]
-	for point: Vector2i in points:
-		var delta := point - from
-		if not BattleGroups.motion(repo, state, battle, code, from, delta, ceili(Vector2(delta).length())):
+	# A step that would carry a row into another piece is halved, and halved
+	# again, down to battle_held_step_min_m: the column creeps on along its own
+	# road. Under that it is held where it stands.
+	var start := Vector2i(int(entry.x_m), int(entry.y_m))
+	var floor_m := int(repo.bal("battle_held_step_min_m"))
+	var step := step_budget
+	var proposed: Dictionary
+	var passed: Array
+	var travelled: Array
+	var arrived := false
+	while true:
+		proposed = entry.duplicate(true)
+		passed = []
+		travelled = []
+		arrived = _walk_one(repo, state, code, proposed, abs_day, blockers, passed, pace_divisor,
+			substep_index, daily_budget, step, travelled)
+		var points: Array = passed + [Vector2i(int(proposed.x_m), int(proposed.y_m))]
+		var from := start
+		var walked := 0
+		var fits := true
+		for point: Vector2i in points:
+			var delta := point - from
+			walked += ceili(Vector2(delta).length())
+			if fits and not BattleGroups.motion(repo, state, battle, code, from, delta, ceili(Vector2(delta).length())):
+				fits = false
+			from = point
+		if fits:
+			break
+		@warning_ignore("integer_division")  # whole metres
+		step = walked / 2
+		if step < floor_m:
 			held_out.append(true)
 			return false
-		from = point
 	entry.clear()
 	entry.merge(proposed)
 	passed_out.append_array(passed)
