@@ -76,9 +76,10 @@ static func home_town(repo: DataRepository, state: GameState, code: String) -> S
 ## The day of the house regiments (ECONOMY_SYSTEM.md §5.4), after ArmyPay's
 ## day, so the day a regiment spends its last free day is still its house's.
 ## On the first day of spring every regiment not serving gets house_free_days.
-## A regiment going home that stands in its home town (home_town), not
-## marching, stops serving; when a spring began since it was summoned it gets
-## its free days then. A serving regiment that has come spends a free day.
+## A regiment going home stops serving once it no longer marches and is not
+## engaged: in its home town, or wherever its march home ended (halted on the
+## road, or no known home town to march to); when a spring began since it was
+## summoned it gets its free days then. A serving regiment that has come spends a free day.
 static func step_day(repo: DataRepository, state: GameState) -> void:
 	var today := state.absolute_day()
 	var spring := today - (today - 1) % Calendar.DAYS_PER_YEAR
@@ -92,8 +93,7 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 				entry["free_days"] = free
 			continue
 		if bool(entry.get("going_home", false)):
-			if String(entry.get("order", "")) != ArmySystem.ORDER_MARCH \
-					and ArmyTerrain.town_of(repo, Units.row(repo, code, state), state) == home_town(repo, state, code):
+			if String(entry.get("order", "")) != ArmySystem.ORDER_MARCH and not engaged(repo, state, code):
 				if int(entry["service"]["from_day"]) < spring:
 					entry["free_days"] = free
 				entry.erase("service")

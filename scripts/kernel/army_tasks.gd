@@ -130,7 +130,8 @@ static func _note(state: GameState, task: Dictionary, revision: int, status: Str
 		"status": status, "unit": unit, "reason": reason})
 
 
-## The next revision `snap`, pending on every unit it still has to reach.
+## The next revision `snap`, pending on every unit it still has to reach
+## (never a released one).
 static func _revise(state: GameState, task: Dictionary, snap: Dictionary, why: Variant) -> void:
 	var sequence := 0
 	for record: Dictionary in state.army_tasks.values():
@@ -142,7 +143,7 @@ static func _revise(state: GameState, task: Dictionary, snap: Dictionary, why: V
 	(task["revisions"] as Dictionary)[str(revision)] = snap
 	for code: String in task["unit_codes"]:
 		var u: Dictionary = task["units"][code]
-		if String(u["status"]) == "cancelled" and bool(snap["cancel"]):
+		if bool(u.get("released", false)) or (String(u["status"]) == "cancelled" and bool(snap["cancel"])):
 			continue
 		u["status"] = "pending"
 		_note(state, task, revision, "pending", code, why)
@@ -150,6 +151,13 @@ static func _revise(state: GameState, task: Dictionary, snap: Dictionary, why: V
 
 static func task_of(state: GameState, id: String) -> Dictionary:
 	return state.army_tasks.get(id, {})
+
+
+## The units a task still has, recalled or not: every unit but those it
+## released, sorted. A revision names exactly these.
+static func held_units(task: Dictionary) -> Array:
+	return (task.get("unit_codes", []) as Array).filter(func(code: String) -> bool:
+		return not bool(task["units"][code].get("released", false)))
 
 
 ## The units a task still holds (not yet recalled), sorted.
@@ -172,7 +180,7 @@ static func request_of(state: GameState, rid: String) -> Dictionary:
 	return {}
 
 
-## A new task (no `id`) or the next revision of task `task.id` (same units).
+## A new task (no `id`) or the next revision of task `task.id` (its held_units).
 ## Runs the free preview first; a refusal changes nothing. Returns {ok, id,
 ## revision, units (sorted codes now pending)} or {ok: false, reason}.
 static func issue(repo: DataRepository, state: GameState, task: Dictionary, request_id := "") -> Dictionary:
@@ -191,7 +199,7 @@ static func issue(repo: DataRepository, state: GameState, task: Dictionary, requ
 		rec = task_of(state, id)
 		if rec.is_empty():
 			return {"ok": false, "reason": Msg.make("order.refused.task_no_task")}
-		if (rec["unit_codes"] as Array) != codes:
+		if held_units(rec) != codes:
 			return {"ok": false, "reason": Msg.make("order.refused.task_task_units")}
 		if live_units(rec).is_empty():
 			return {"ok": false, "reason": Msg.make("order.refused.task_task_over")}

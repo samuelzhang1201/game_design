@@ -3,6 +3,7 @@ extends GutTest
 ## service and free days stored on its record.
 
 const SuiteData := preload("res://tests/suite_data.gd")
+const Play := preload("res://tests/invasion_play.gd")
 
 var data: DataRepository
 var s: GameState
@@ -440,3 +441,102 @@ func test_a_month_owed_pay_costs_eight_once() -> void:
 	var memory := int(s.houses["Harrow"]["memory"])
 	HouseLevies.settle_month(data, s)
 	assert_eq(int(s.houses["Harrow"]["memory"]), memory - 8)
+
+## Stands `code` at the realm's capital, away from its home town.
+func _away(code: String) -> void:
+	var capital := String(data.kingdoms[data.resolve_realm("player_realm")]["capital_burg"])
+	assert_ne(capital, HouseLevies.home_town(data, s, code))
+	var m := ArmyRoute.pack_to_metres(data, SupplyLines.burg_px(data, capital))
+	s.regiments[code]["x_m"] = m.x
+	s.regiments[code]["y_m"] = m.y
+
+func test_a_regiment_halted_on_its_way_home_is_the_houses_where_it_stands() -> void:
+	var code := String(_serving(s.absolute_day(), 30)[0])
+	_away(code)
+	HouseLevies.send_home(data, s, "Harrow", [code], false)
+	BattleContacts.halt(s, code)   # caught on the road: a battle over, a road blocked
+	assert_false(HouseLevies.engaged(data, s, code))
+	HouseLevies.step_day(data, s)
+	assert_false(s.regiments[code].has("service"))
+	assert_false(s.regiments[code].has("going_home"))
+
+func test_a_regiment_with_no_known_home_town_is_the_houses_where_it_stands() -> void:
+	var code := String(_serving(s.absolute_day(), 30)[0])
+	var row := Units.row(data, code, s)
+	row["camp_town"] = "nowhere"
+	assert_eq(HouseLevies.home_town(data, s, code), "nowhere")
+	HouseLevies.send_home(data, s, "Harrow", [code], false)
+	HouseLevies.step_day(data, s)
+	assert_false(s.regiments[code].has("service"))
+
+func test_a_regiment_halted_in_a_battle_on_its_way_home_waits_for_it() -> void:
+	var code := String(_serving(s.absolute_day(), 30)[0])
+	_away(code)
+	HouseLevies.send_home(data, s, "Harrow", [code], false)
+	BattleContacts.halt(s, code)
+	s.battles.append({"id": 901, "att": [code], "def": []})
+	HouseLevies.step_day(data, s)
+	assert_true(bool(s.regiments[code].get("going_home", false)), "still fighting")
+
+func test_a_regiment_defending_a_besieged_town_is_refused_and_not_sent() -> void:
+	var repo := SuiteData.open_country(Play.open_on_invasion(SuiteData.repo()))
+	var st := SuiteData.campaign(repo, 7)
+	HouseLevies.ensure(repo, st)
+	var code := String(HouseLevies.regiments_of(repo, st, "Harrow")[0])
+	st.regiments[code]["service"] = {"from_day": st.absolute_day()}
+	var host := Play.host(repo, "main")
+	var town := HouseLevies.home_town(repo, st, code)
+	var at := Play.town_m(repo, town)
+	Play.place(repo, st, code, at, ArmySystem.ORDER_GARRISON)
+	for c: String in EnemyAi.regiments_of(st, host):
+		Play.place(repo, st, c, at, ArmySystem.ORDER_GARRISON)
+	var mind: Dictionary = st.ai_hosts[host]
+	mind["mode"] = "SIEGE"
+	mind["target_kind"] = "town"
+	mind["target_id"] = town
+	EnemyHostMarch.ensure_deployments(repo, st)
+	assert_true(SiegeSystem.besieged(repo, st, town), "besieged")
+	assert_eq(ArmyGround.garrison_town(repo, st, code), town)
+	var req := ActionRequest.make("HOUSE_SEND_HOME", {"house": "Harrow", "regiments": [code]})
+	assert_eq(ActionSystem.new(repo).validate(req, st), Msg.make("order.refused.regiment_engaged", {"regiment": code}))
+	assert_eq(HouseLevies.send_home(repo, st, "Harrow", [code], true), [])
+
+## An area task of `code` and `other`, received by both.
+func _task_of_two(code: String, other: String) -> void:
+	s.army_tasks["AT90"] = {"id": "AT90", "kind": "search", "unit_codes": [code, other], "revision": 1,
+		"center_x_m": 0, "center_y_m": 0, "radius_m": 1000, "known_target_id": "", "encounter_policy": "",
+		"revisions": {"1": {"kind": "search", "cancel": false, "sequence": 1, "issued_day": 1}},
+		"units": {code: {"status": "received", "received_revision": 1, "received_day": 1},
+			other: {"status": "received", "received_revision": 1, "received_day": 1}},
+		"history": [], "requests": {}, "return_target": {}}
+
+func test_a_task_revision_names_only_the_units_it_still_holds() -> void:
+	var two := _serving(s.absolute_day(), 40)
+	var code := String(two[0])
+	var other := String(two[1])
+	_task_of_two(code, other)
+	HouseLevies.send_home(data, s, "Harrow", [code], false)
+	var sys := ActionSystem.new(data)
+	var at: Dictionary = s.regiments[other]
+	var req := ActionRequest.make("ARMY_TASK", {"request_id": "rv1", "task_id": "AT90", "kind": "search",
+		"unit_codes": [other], "center_x_m": int(at["x_m"]), "center_y_m": int(at["y_m"]), "radius_m": 5000})
+	assert_ne(Msg.key_of(sys.validate(req, s)), "order.refused.task_task_units")
+	var all := ActionRequest.make("ARMY_TASK", {"request_id": "rv2", "task_id": "AT90", "kind": "search",
+		"unit_codes": [code, other], "center_x_m": int(at["x_m"]), "center_y_m": int(at["y_m"]), "radius_m": 5000})
+	assert_ne(sys.validate(all, s), Msg.ok(), "the unit sent home is no longer the task's")
+
+func test_a_revision_after_a_new_summons_leaves_the_released_unit_out() -> void:
+	var two := _serving(s.absolute_day(), 40)
+	var code := String(two[0])
+	var other := String(two[1])
+	_task_of_two(code, other)
+	HouseLevies.send_home(data, s, "Harrow", [code], false)
+	s.regiments[code].erase("going_home")   # summoned again
+	var at: Dictionary = s.regiments[other]
+	var issued := ArmyTasks.issue(data, s, {"id": "AT90", "kind": "search", "unit_codes": [other],
+		"center_x_m": int(at["x_m"]), "center_y_m": int(at["y_m"]), "radius_m": 5000})
+	assert_true(bool(issued["ok"]), str(issued))
+	assert_eq(issued["units"], [other])
+	var u: Dictionary = s.army_tasks["AT90"]["units"][code]
+	assert_eq(String(u["status"]), "cancelled", "not pending again")
+	assert_eq(ArmyTasks.live_units(s.army_tasks["AT90"]), [other])

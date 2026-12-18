@@ -175,7 +175,7 @@ static func validate_army_task(data: DataRepository, req: ActionRequest, state: 
 			sorted.sort()
 			if task.is_empty():
 				return Msg.make("order.refused.task_no_task")
-			if sorted != task["unit_codes"]:
+			if sorted != ArmyTasks.held_units(task):
 				return Msg.make("order.refused.task_task_units")
 			if ArmyTasks.live_units(task).is_empty():
 				return Msg.make("order.refused.task_task_over")
