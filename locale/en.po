@@ -437,6 +437,37 @@ msgstr "Battles merged: {character} commands the {side} side by {by}."
 msgid "battle.reason.commander_chose"
 msgstr "Commander {character} chose {choice} from lawful affordable options using own morale, skills and personality. {reason}"
 
+#. the duel before a field battle (BattleParley, docs/design/BATTLE_PARLEY.md §5.2)
+msgid "battle.duel.champion_gone"
+msgstr "That champion no longer commands a unit on this field."
+
+msgid "battle.duel.order"
+msgstr "single combat"
+
+msgid "battle.reason.duel_won"
+msgstr "{person} won the single combat before the lines."
+
+msgid "battle.reason.duel_lost"
+msgstr "{person} lost the single combat before the lines."
+
+msgid "battle.reason.duel_refused"
+msgstr "The crown refused the challenge of {person}."
+
+msgid "battle.reason.duel_declined"
+msgstr "{person} declined the crown's challenge."
+
+msgid "battle.reason.duel_sent_to_lose"
+msgstr "{person} was sent against a better lance while a better man could have ridden."
+
+msgid "battle.reason.duel_chosen"
+msgstr "{person} was chosen to ride out as the crown's champion."
+
+msgid "battle.reason.duel_passed_over"
+msgstr "{person} was passed over when the enemy called for a champion."
+
+msgid "battle.reason.duel_fate"
+msgstr "{person} fell in single combat: {fate}."
+
 msgid "battle.reason.defend_engagement"
 msgstr "Defend saved active engagement"
 

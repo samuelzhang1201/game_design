@@ -1,8 +1,9 @@
 class_name BattleParley
 extends RefCounted
 ## The parley before a field battle (docs/design/BATTLE_PARLEY.md): when it is due,
-## who may ride out as champion, the odds of a duel and what each side's commander
-## does. Pure reads: no random draw is made here.
+## who may ride out as champion, the odds of a duel, what each side's commander does,
+## the offer, the choice and the duel. The rules above `offer` are pure reads; `offer`
+## and `choose` write the battle's `rites` and the duel's effects.
 
 const KIND := "parley"
 
@@ -127,3 +128,273 @@ static func due(repo: DataRepository, state: GameState, battle: Dictionary) -> b
 		if fit < int(repo.bal("parley_min_fit_men")) or not any_formed:
 			return false
 	return not champions(repo, state, battle, "att").is_empty() or not champions(repo, state, battle, "def").is_empty()
+
+
+## Today's parley for `battle_id`: `{status: "none"}`; `{status: "blocked", decision}` while
+## the king, present, has the choice (saved as `battle.rites.pending` until answered); or
+## `{status: "resolved", duel}` when the crown's commander answered for an absent king.
+static func offer(repo: DataRepository, state: GameState, battle_id: int) -> Dictionary:
+	var battle := BattleSystem.battle_by_id(state, battle_id)
+	if battle.is_empty():
+		return {"status": "none"}
+	var rites: Dictionary = battle.get("rites", {})
+	if rites.has("pending"):
+		return {"status": "blocked", "decision": (rites["pending"] as Dictionary).duplicate(true)}
+	if rites.has("duel"):
+		if int(rites.get("day", -1)) == state.absolute_day():
+			return {"status": "resolved", "duel": (rites["duel"] as Dictionary).duplicate(true)}
+		return {"status": "none"}
+	if not due(repo, state, battle):
+		return {"status": "none"}
+	var crown := crown_side(state, battle)
+	var foe := __other(crown)
+	var called := calls(repo, state, battle, foe)
+	var mine := champions(repo, state, battle, crown)
+	# a side with no man is never asked, and the crown never calls a side that has none
+	if mine.is_empty() or (called == "" and champions(repo, state, battle, foe).is_empty()):
+		return {"status": "none"}
+	var choices: Array = []
+	for man: String in mine:
+		choices.append("champion:" + man)
+	choices.append("refuse" if called != "" else "pass")
+	var id := int(battle["id"])
+	var decision := {"token": "parley:%d:%d" % [id, state.absolute_day()], "kind": KIND, "battle_id": id,
+		"step": "duel", "called": called, "choices": choices, "selected": ""}
+	if king_present(repo, state, battle):
+		battle["rites"] = {"pending": decision}
+		return {"status": "blocked", "decision": decision.duplicate(true)}
+	var duel := __settle(repo, state, battle, decision, commander_choice(repo, state, battle, decision), false)
+	return {"status": "resolved", "duel": duel.duplicate(true)}
+
+
+## What the crown's commander answers: a call is met by his best man when that man
+## accepts the odds, else refused; unasked, he calls when `calls` says he would.
+static func commander_choice(repo: DataRepository, state: GameState, battle: Dictionary, decision: Dictionary) -> String:
+	var crown := crown_side(state, battle)
+	var called := String(decision.get("called", ""))
+	if called != "":
+		var mine := best_against(repo, state, battle, crown, called)
+		if mine != "" and accepts(repo, state, mine, odds_permille(repo, state.characters[mine], state.characters[called])):
+			return "champion:" + mine
+		return "refuse"
+	var caller := calls(repo, state, battle, crown)
+	return "champion:" + caller if caller != "" else "pass"
+
+
+## The king's answer to a waiting parley: `accepted` with the duel, `duplicate` once it is
+## answered, `stale` when no battle waits on `token`, `invalid` (with a reason) for a
+## choice not offered or a champion who no longer commands in the battle.
+static func choose(repo: DataRepository, state: GameState, token: String, choice: String) -> Dictionary:
+	for battle: Dictionary in state.battles:
+		var rites: Dictionary = battle.get("rites", {})
+		if String(rites.get("token", "")) == token:
+			return {"status": "duplicate", "duel": (rites["duel"] as Dictionary).duplicate(true)}
+		var decision: Dictionary = rites.get("pending", {})
+		if String(decision.get("token", "")) != token:
+			continue
+		if not choice in decision.get("choices", []):
+			return {"status": "invalid", "reason": Msg.make("battle.choice.not_this_event")}
+		if choice.begins_with("champion:") \
+				and not champions(repo, state, battle, crown_side(state, battle)).has(choice.trim_prefix("champion:")):
+			return {"status": "invalid", "reason": Msg.make("battle.duel.champion_gone")}
+		return {"status": "accepted", "duel": __settle(repo, state, battle, decision, choice, true).duplicate(true)}
+	return {"status": "stale"}
+
+
+static func __other(side: String) -> String:
+	return "def" if side == "att" else "att"
+
+
+## The answer's consequences: a refusal and its price, or the fight and its fate. Writes
+## `battle.rites`, the report's line and the enemy hosts' cooldown; returns the duel.
+static func __settle(repo: DataRepository, state: GameState, battle: Dictionary, decision: Dictionary, choice: String, by_king: bool) -> Dictionary:
+	var crown := crown_side(state, battle)
+	var foe := __other(crown)
+	var token := String(decision["token"])
+	var called := String(decision.get("called", ""))
+	var effects: Array = []
+	var duel := {"called_by": "", "crown": "", "enemy": "", "crown_code": "", "enemy_code": "",
+		"refused_by": "", "winner": "", "fate": "", "passes": 0, "effects": effects}
+	var mine := choice.trim_prefix("champion:") if choice.begins_with("champion:") else ""
+	# a caller who has left the field leaves the crown's man to challenge in his own right
+	var theirs := called if champions(repo, state, battle, foe).has(called) else ""
+	if called != "" and by_king:
+		for id: String in champions(repo, state, battle, crown):
+			if id != mine and "wrathful" in (state.characters[id] as Character).traits:
+				__opinion(state, id, -int(repo.bal("duel_passed_over_opinion")), Msg.make("battle.reason.duel_passed_over", {"person": id}), effects)
+	if choice == "refuse":
+		duel.called_by = foe
+		duel.enemy = called
+		duel.refused_by = crown
+		var reason := Msg.make("battle.reason.duel_refused", {"person": called})
+		__morale(state, battle, crown, -int(repo.bal("duel_refuse_morale")), reason, effects)
+		if by_king:
+			__king_refused(repo, state, token, reason, effects)
+	elif mine != "":
+		duel.crown = mine
+		duel.crown_code = __unit_of(state, battle, crown, mine)
+		duel.called_by = foe if theirs != "" else crown
+		if theirs == "":
+			theirs = best_against(repo, state, battle, foe, mine)
+			if theirs != "" and __in_cooldown(state, battle, foe):
+				duel.refused_by = foe
+			elif theirs != "" and not accepts(repo, state, theirs, odds_permille(repo, state.characters[theirs], state.characters[mine])):
+				duel.refused_by = foe
+				__morale(state, battle, foe, -int(repo.bal("duel_refuse_morale")), Msg.make("battle.reason.duel_declined", {"person": theirs}), effects)
+		duel.enemy = theirs
+		duel.enemy_code = __unit_of(state, battle, foe, theirs)
+		if theirs != "" and duel.refused_by == "":
+			__fight(repo, state, battle, token, duel, by_king)
+	battle["rites"] = {"day": state.absolute_day(), "token": token, "duel": duel}
+	if duel.called_by != "":
+		var line := duel.duplicate(true)
+		line["kind"] = "duel"
+		line["battle_id"] = int(battle["id"])
+		BattleReport.note(battle, [line])
+	for code: String in battle.get(foe, []):
+		var host := String((state.foes.get(code, {}) as Dictionary).get("host", ""))
+		if state.ai_hosts.has(host):
+			state.ai_hosts[host]["parley_after_day"] = state.absolute_day() + int(repo.bal("parley_cooldown_days"))
+	return duel
+
+
+## The king's price for refusing a call: legitimacy by the Chivalry tier, and the bold
+## councillors' opinion.
+static func __king_refused(repo: DataRepository, state: GameState, token: String, reason: Dictionary, effects: Array) -> void:
+	var realm := repo.resolve_realm("player_realm")
+	var cost := int(repo.bal("duel_refuse_legitimacy")) \
+		+ int(repo.bal("duel_refuse_legitimacy_per_tier")) * DevelopmentSystem.tier(state, realm, "chivalry")
+	var line := WorldLedger.apply(repo, state, "metrics.legitimacy", -cost, reason, token)
+	if not line.has("error"):
+		effects.append({"kind": "legitimacy", "who": realm, "delta": float(line["delta"]), "reason": reason})
+	var seats: Array = state.council.keys()
+	seats.sort()
+	for seat: String in seats:
+		var id := String(state.council[seat])
+		var c: Character = state.characters.get(id) as Character
+		if c != null and __stat(c.attributes, "boldness") >= int(repo.bal("council_bold_min")):
+			__opinion(state, id, -int(repo.bal("duel_refuse_bold_opinion")), reason, effects)
+
+
+## Two draws: the winner (and the passes shown), then the loser's fate.
+static func __fight(repo: DataRepository, state: GameState, battle: Dictionary, token: String, duel: Dictionary, by_king: bool) -> void:
+	var crown := crown_side(state, battle)
+	var foe := __other(crown)
+	var mine: Character = state.characters[duel.crown]
+	var theirs: Character = state.characters[duel.enemy]
+	var odds := odds_permille(repo, mine, theirs)
+	var w := state.rng.randi_range(0, 999)
+	duel.passes = 1 + w % 3
+	duel.winner = crown if w < odds else foe
+	var total := 0
+	for row: Dictionary in repo.duel_fates:
+		total += int(row["weight"])
+	var f := state.rng.randi_range(0, total - 1)
+	var fate := ""
+	for row: Dictionary in repo.duel_fates:
+		f -= int(row["weight"])
+		if f < 0:
+			fate = String(row["fate"])
+			break
+	var won: bool = duel.winner == crown
+	var winner := String(duel.crown if won else duel.enemy)
+	var loser := String(duel.enemy if won else duel.crown)
+	var winner_code := String(duel.crown_code if won else duel.enemy_code)
+	var loser_code := String(duel.enemy_code if won else duel.crown_code)
+	duel.fate = __fate(repo, state, battle, token, loser, loser_code, winner_code, fate, duel.effects)
+	__after(repo, state, battle, duel, winner, loser, by_king, odds)
+
+
+## The fate acts on the loser's own named cohort; returns the fate that befell him: no
+## quarter under the victor's law turns capture into death, and a story character is
+## only ever wounded.
+static func __fate(repo: DataRepository, state: GameState, battle: Dictionary, token: String, loser: String,
+		loser_code: String, winner_code: String, fate: String, effects: Array) -> String:
+	if fate == "captured" and String(LawSystem.received(repo, state, "quarter", winner_code)["value"]) == "refuse":
+		fate = "killed"
+	if fate in ["captured", "killed"] and String((repo.commanders.get(loser, {}) as Dictionary).get("story_cast", "0")) == "1":
+		fate = "wounded"
+	if fate == "unhorsed":
+		return fate
+	var reason := Msg.make("battle.reason.duel_fate", {"person": loser, "fate": fate})
+	var to := {"wounded": "wounded", "killed": "dead", "captured": "captured_current"}[fate] as String
+	var changes := [{"cohort_id": (state.military_rosters[loser_code] as UnitRoster).commander_cohort_id, "from": "fit", "to": to, "count": 1}]
+	var houses := (battle.get("family_changes", []) as Array).size()
+	var result: Dictionary
+	if fate == "captured":
+		# the capture charges the house itself (PrisonerSystem.capture → FamilyLosses.consume)
+		result = PrisonerSystem.capture(repo, state, {"capture_id": token + ":capture", "battle_id": int(battle["id"]), "round": 0,
+			"participants": {winner_code: 1}, "changes": changes, "named_holders": {loser: winner_code}, "reason": reason})
+	else:
+		result = MilitaryRoster.transition(repo, state, token + ":fate", changes, reason)
+	if result.has("error"):
+		return "unhorsed"  # the roster or the custody refused the change: he rode off unhurt
+	effects.append({"kind": fate, "who": loser, "delta": -1, "reason": reason})
+	if fate == "killed":
+		var loss_id := token + ":family"
+		var rows: Variant = FamilyLosses.consume(repo, state, loss_id, changes,
+			{"place": BattleSystem.place_label(repo, state, battle), "order": Msg.make("battle.duel.order")})
+		if rows is Array and not (battle.get("family_loss_ids", []) as Array).has(loss_id):
+			battle["family_loss_ids"] = battle.get("family_loss_ids", []) + [loss_id]
+			battle["family_changes"] = battle.get("family_changes", []) + rows
+	for row: Dictionary in (battle.get("family_changes", []) as Array).slice(houses):
+		effects.append({"kind": "opinion", "who": String(row["person"]), "delta": int(row["delta"]), "reason": row["reason"]})
+	return fate
+
+
+## Morale and prestige to the winner and from the loser; what the king's choice of man
+## means to the man.
+static func __after(repo: DataRepository, state: GameState, battle: Dictionary, duel: Dictionary, winner: String,
+		loser: String, by_king: bool, odds: int) -> void:
+	var effects: Array = duel.effects
+	var won := Msg.make("battle.reason.duel_won", {"person": winner})
+	var lost := Msg.make("battle.reason.duel_lost", {"person": loser})
+	var morale := int(repo.bal("duel_win_morale"))
+	__morale(state, battle, String(duel.winner), morale, won, effects)
+	__morale(state, battle, __other(String(duel.winner)), -morale, lost, effects)
+	var prestige := int(repo.bal("duel_win_prestige"))
+	(state.characters[winner] as Character).change_attribute("prestige", prestige, won, state.tick)
+	effects.append({"kind": "prestige", "who": winner, "delta": prestige, "reason": won})
+	(state.characters[loser] as Character).change_attribute("prestige", -prestige, lost, state.tick)
+	effects.append({"kind": "prestige", "who": loser, "delta": -prestige, "reason": lost})
+	if not by_king:
+		return
+	var mine := String(duel.crown)
+	var man: Character = state.characters[mine]
+	var floor_odds := int(repo.bal("duel_sent_to_lose_permille"))
+	var others := champions(repo, state, battle, crown_side(state, battle)).filter(func(id: String) -> bool: return id != mine)
+	if odds < floor_odds:
+		for id: String in others:
+			if odds_permille(repo, state.characters[id], state.characters[duel.enemy]) >= floor_odds:
+				__opinion(state, mine, -int(repo.bal("duel_sent_to_lose_opinion")), Msg.make("battle.reason.duel_sent_to_lose", {"person": mine}), effects)
+				break
+	if not others.is_empty() and ("vain" in man.traits or __stat(man.attributes, "boldness") >= int(repo.bal("council_bold_min"))):
+		__opinion(state, mine, int(repo.bal("duel_chosen_proud_opinion")), Msg.make("battle.reason.duel_chosen", {"person": mine}), effects)
+
+
+## Every unit of `side` in the battle moves morale by `delta`, held 0–100.
+static func __morale(state: GameState, battle: Dictionary, side: String, delta: int, reason: Dictionary, effects: Array) -> void:
+	var codes: Array = battle.get(side, []).duplicate()
+	codes.sort()
+	for code: String in codes:
+		var entry := Units.record(state, code)
+		if entry.is_empty():
+			continue
+		var before := int(entry.get("morale", 0))
+		entry["morale"] = clampi(before + delta, 0, 100)
+		effects.append({"kind": "morale", "who": code, "delta": int(entry["morale"]) - before, "reason": reason})
+
+
+static func __opinion(state: GameState, id: String, delta: int, reason: Dictionary, effects: Array) -> void:
+	(state.characters[id] as Character).change_opinion(delta, reason, state.tick)
+	effects.append({"kind": "opinion", "who": id, "delta": delta, "reason": reason})
+
+
+## The unit `person` commands on `side`, first by code; "" for none.
+static func __unit_of(state: GameState, battle: Dictionary, side: String, person: String) -> String:
+	var codes: Array = battle.get(side, []).duplicate()
+	codes.sort()
+	for code: String in codes:
+		if person != "" and UnitRoster.commander_of(state, code) == person:
+			return code
+	return ""
