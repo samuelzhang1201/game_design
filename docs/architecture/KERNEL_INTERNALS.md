@@ -199,7 +199,7 @@ The month (`TickEngine._settle_month`) settles, in order: manor economy
 (`RealmEconomy.purses` split by holder, the houses' purses and unpaid dues by
 `HouseContract.settle_month`, `IndustrySystem`, `WorkshopSystem`, `MarketSystem`), wealth tiers,
 town stores, the monthly letter, the Steward's letter on the houses that began to
-withhold their dues, the houses' regiments passing with their provinces
+withhold their dues, regiments passing with their raising provinces
 (`HouseLevies.settle_owners`), army wages and recovery (`ArmySystem.settle_month`),
 conduct, law and development effects, supply lines, the marshal's report, hazards,
 relationship drift, due claims, opinion drift, and the concern scan

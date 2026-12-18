@@ -603,3 +603,28 @@ func test_a_regiment_the_crown_recruits_is_the_kings_for_good() -> void:
 	assert_true(HouseLevies.is_kings(repo, state, code))
 	HouseLevies.settle_owners(repo, state)
 	assert_eq(HouseLevies.house_of(repo, state, code), MapManors.crown(state))
+
+func test_a_regiment_the_crown_recruits_in_a_houses_province_is_the_kings() -> void:
+	var system := _system()
+	if system == null: return
+	var realm := repo.resolve_realm("player_realm")
+	var harrow := HouseContract.provinces_of(repo, state, "Harrow")
+	var towns := repo.burgs.keys()
+	towns.sort()
+	town = ""
+	for code: String in towns:
+		if String(repo.burgs[code]["kingdom_code"]) == realm and String(repo.burgs[code]["province_code"]) in harrow:
+			town = code
+			break
+	assert_ne(town, "")
+	province = String(repo.burgs[town]["province_code"])
+	assert_eq(MapManors.controller_of(repo, state, province), "Harrow")
+	state.world[MilitaryPopulation.path(province, "rural_population")] = 1000
+	request["source_province"] = province
+	request["assembly_town"] = town
+	var code := _ready_unit(system)
+	assert_ne(code, "")
+	assert_eq(HouseLevies.house_of(repo, state, code), MapManors.crown(state))
+	HouseLevies.settle_owners(repo, state)
+	assert_eq(HouseLevies.house_of(repo, state, code), MapManors.crown(state))
+	assert_true(HouseLevies.is_kings(repo, state, code))

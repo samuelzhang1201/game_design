@@ -182,7 +182,7 @@ flowchart TD
   C --> D["MarketSystem.settle_month<br/>贸易关税进国库"]
   D --> E["Intel.settle_wealth_tiers<br/>定格各省贫富档"]
   E --> F["TownStores.reconcile + MissiveLog：管家月报、欠缴信"]
-  F --> F2["HouseLevies.settle_owners<br/>家族部队归其征召省份当前的控制者（王室或本国家族）"]
+  F --> F2["HouseLevies.settle_owners<br/>非王室固定的部队归其征召省份当前的控制者（王室或本国家族）"]
   F2 --> G["ArmySystem.settle_month<br/>伤员归队、士气向存粮天数决定的目标漂移、训练"]
   G --> H["SupplyLines.settle_month<br/>元帅月报、克扣入账、月计数清零"]
   H --> I["tick += 1，day = 1<br/>新月第一天：工程、信使、行军、吃饭"]

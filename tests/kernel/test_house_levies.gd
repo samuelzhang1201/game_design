@@ -171,3 +171,46 @@ func test_a_save_keeps_house_service_and_free_days() -> void:
 	assert_eq(back.regiments, s.regiments)
 	assert_eq(typeof(back.regiments[code]["free_days"]), TYPE_INT)
 	assert_eq(typeof(back.regiments[code]["service"]["from_day"]), TYPE_INT)
+
+func test_a_crown_regiment_passes_to_the_house_that_comes_to_control_its_province() -> void:
+	var code := ""
+	var province := ""
+	for p: String in MapManors.controlled_provinces(data, s):
+		code = _raised_in(p)
+		if code != "":
+			province = p
+			break
+	assert_eq(HouseLevies.house_of(data, s, code), MapManors.crown(s))
+	_give_province(province, "Harrow")
+	assert_eq(MapManors.controller_of(data, s, province), "Harrow")
+	HouseLevies.settle_owners(data, s)
+	assert_eq(HouseLevies.house_of(data, s, code), "Harrow")
+	assert_false(HouseLevies.is_kings(data, s, code))
+
+func test_a_pinned_regiment_stays_the_crowns_when_its_province_passes() -> void:
+	var royal := _first(func(r: Dictionary) -> bool: return String(r.get("is_royal", "0")) == "1")
+	var province := String(Units.row(data, royal, s)["province_code"])
+	_give_province(province, "Harrow")
+	HouseLevies.settle_owners(data, s)
+	assert_eq(HouseLevies.house_of(data, s, royal), MapManors.crown(s))
+
+func test_ensure_counts_a_captured_or_placeless_house_regiment_at_home() -> void:
+	var code := _harrow_regiment()
+	var crown_reg := _first(func(r: Dictionary) -> bool: return String(r.get("is_royal", "0")) == "1")
+	s.regiments[code].erase("house")
+	s.regiments[code]["captured"] = true
+	s.regiments[code]["x_m"] = s.regiments[crown_reg]["x_m"]
+	s.regiments[code]["y_m"] = s.regiments[crown_reg]["y_m"]
+	HouseLevies.ensure(data, s)
+	assert_false(s.regiments[code].has("service"), "a captured regiment is at home")
+	s.regiments[code].erase("house")
+	s.regiments[code].erase("captured")
+	s.regiments[code]["x_m"] = -100000000
+	s.regiments[code]["y_m"] = -100000000
+	assert_eq(String(LedgerLinks.regiment_provinces(data, s)[code]["province"]), "")
+	HouseLevies.ensure(data, s)
+	assert_false(s.regiments[code].has("service"), "one in no province is at home")
+	s.regiments[code].erase("house")
+	s.regiments[code]["order"] = ArmySystem.ORDER_MARCH
+	HouseLevies.ensure(data, s)
+	assert_eq(s.regiments[code]["service"], {"from_day": s.absolute_day()}, "unless it marches")
