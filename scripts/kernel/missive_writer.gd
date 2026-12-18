@@ -147,24 +147,32 @@ const SUMMONS_ANSWER_WORDS := {"all": "letter.summons.all", "all_late": "letter.
 ## A house's reply to a summons (HouseSummons.answer's `result`), filed the day
 ## it arrives: each part of its score exactly (`summons_<part>@<family>`), the
 ## answer in words (`answer@<family>`), the shield money it pays
-## (`shield@<family>`) and the points to the next better answer (`gap@<family>`).
+## (`shield@<family>`) and the points to the next better answer (`gap@<family>`);
+## while the king may counter it, the counter-offers (HouseSummons.counter_offers).
 static func summons_answer(repo: DataRepository, state: GameState, family: String, result: Dictionary) -> Dictionary:
 	var house := {"house": family}
 	var facts: Array = []
 	for p: Dictionary in result["score"]["parts"]:
 		facts.append(MissiveLog.exact("summons_%s@%s" % [String(p["key"]), family],
 			Msg.make(String(SUMMONS_PART_LABELS[String(p["key"])]), house), int(p["value"])))
-	var said := {"house": family, "n": (result["sent"] as Array).size(), "gold": int(result["shield_gold"]),
-		"day": Calendar.date_of_day(state.absolute_day() + int(result["delay_days"]))}
 	facts.append(MissiveLog.words("answer@" + family, Msg.make("letter.label.summons_answer", house),
-		Msg.make(String(SUMMONS_ANSWER_WORDS[String(result["answer"])]), said)))
+		summons_said(state, family, result)))
 	facts.append(MissiveLog.exact("shield@" + family, Msg.make("letter.label.summons_shield", house), int(result["shield_gold"])))
 	facts.append(MissiveLog.exact("gap@" + family, Msg.make("letter.label.summons_gap", house), int(result["next_gap"])))
 	var subject := house_province(repo, state, family)
 	var prov: Dictionary = repo.provinces.get(subject, {})
 	var centre := Vector2(float(prov.get("center_x", 0)), float(prov.get("center_y", 0)))
+	var actions: Array = HouseSummons.counter_offers(repo, state, family, int(result["next_gap"])) \
+		if Msg.is_ok(HouseSummons.counter_refusal(repo, state, family)) else []
 	return MissiveLog.make("summons", "truth", state.absolute_day(),
-		MissiveLog.subject("province", subject, -1, centre), Msg.make("letter.title.summons", house), facts)
+		MissiveLog.subject("province", subject, -1, centre), Msg.make("letter.title.summons", house), facts, actions)
+
+
+## A house's answer to a summons (HouseSummons.answer's `result`) in words.
+static func summons_said(state: GameState, family: String, result: Dictionary) -> Dictionary:
+	return Msg.make(String(SUMMONS_ANSWER_WORDS[String(result["answer"])]), {"house": family,
+		"n": (result["sent"] as Array).size(), "gold": int(result["shield_gold"]),
+		"day": Calendar.date_of_day(state.absolute_day() + int(result["delay_days"]))})
 
 
 ## The first (sorted) province of the realm the house controls, else the first
@@ -610,13 +618,21 @@ static func _arm_word(repo: DataRepository, code: String) -> Dictionary:
 ## The border rumour (EnemyAi.warnings): men gathering beyond the border near
 ## `at_m` (a host's assembly point, whole metres), under the raider realm's
 ## banners — no figure, column and source `rumour`. Fixed prose, the
-## `letter.battle.raid_rumour*` lines.
+## `letter.battle.raid_rumour*` lines. It offers the summons of the house that
+## controls the threatened march: the province of the realm's town nearest
+## `at_m`; none when the crown controls it.
 static func raid_rumour(repo: DataRepository, state: GameState, at_m: Vector2i) -> Dictionary:
 	var at := ArmyRoute.metres_to_pack(repo, at_m)
 	var place: Variant = Intel.place_label(repo, state, at)
+	var town := TownStores.nearest(repo, at, TownStores.realm_towns(repo, state))
+	var march := MapManors.controller_of(repo, state, String((repo.burgs.get(town, {}) as Dictionary).get("province_code", "")))
+	var actions: Array = [{"action_code": HouseSummons.ACTION, "params": {"house": march},
+		"label": Msg.make("letter.order.summon", {"house": march})}] \
+		if march in HouseContract.houses(repo, state) else []
 	return MissiveLog.make("rumour", "rumour", state.absolute_day(), MissiveLog.subject("point", "", -1, at),
 		letter_words("raid_rumour_title", {}),
-		[MissiveLog.words("word", Msg.make("letter.label.border_word"), letter_words("raid_rumour", {"place": place}))])
+		[MissiveLog.words("word", Msg.make("letter.label.border_word"), letter_words("raid_rumour", {"place": place}))],
+		actions)
 
 
 ## The hosts' day (EnemyAi.step_day / think_day events) in ONE letter, a line

@@ -818,6 +818,9 @@ msgstr "size {tier} of {of}"
 msgid "card.field.area"
 msgstr "Area"
 
+msgid "card.field.army_house"
+msgstr "Whose"
+
 msgid "card.field.arrives"
 msgstr "Arrives"
 
@@ -860,6 +863,9 @@ msgstr "Estate"
 msgid "card.field.features"
 msgstr "Features"
 
+msgid "card.field.free_days"
+msgstr "Free days left"
+
 msgid "card.field.ground"
 msgstr "Ground"
 
@@ -890,6 +896,9 @@ msgstr "Manors"
 
 msgid "card.field.memory"
 msgstr "Memory"
+
+msgid "card.field.men"
+msgstr "Men"
 
 msgid "card.field.opinion"
 msgstr "Opinion"
@@ -929,6 +938,9 @@ msgstr "Seat"
 
 msgid "card.field.sells_for"
 msgstr "Sells for"
+
+msgid "card.field.serving"
+msgstr "Serving you"
 
 msgid "card.field.sighted"
 msgstr "Sighted"
@@ -980,6 +992,11 @@ msgstr "{Focus}"
 
 msgid "card.focus_none"
 msgstr "none"
+
+msgid "card.free_days"
+msgid_plural "card.free_days"
+msgstr[0] "{n} this year"
+msgstr[1] "{n} this year"
 
 msgid "card.gold"
 msgstr "{gold} gold"
@@ -1071,8 +1088,16 @@ msgstr "{items}"
 msgid "card.log.dues"
 msgstr "owes {change_signed} · {Season} {month}, Year {year}"
 
+msgid "card.log.pay"
+msgstr "purse {change_signed} · {Season} {month}, Year {year}"
+
 msgid "card.log.regard"
 msgstr "regard {change_signed} · {Season} {month}, Year {year}"
+
+msgid "card.men"
+msgid_plural "card.men"
+msgstr[0] "{men} in {n} regiment"
+msgstr[1] "{men} in {n} regiments"
 
 msgid "card.months_left"
 msgid_plural "card.months_left"
@@ -1121,6 +1146,12 @@ msgstr "SEIZE BY FORCE"
 msgid "card.order.sell"
 msgstr "SELL — {gold} gold to your purse"
 
+msgid "card.order.send_home"
+msgstr "SEND ITS MEN HOME"
+
+msgid "card.order.summon"
+msgstr "SUMMON ITS MEN"
+
 msgid "card.order.work"
 msgstr "WORK {focus_upper} — {gold}g"
 
@@ -1144,6 +1175,11 @@ msgstr "rich"
 
 msgid "card.purse.sound"
 msgstr "sound"
+
+msgid "card.serving"
+msgid_plural "card.serving"
+msgstr[0] "{n} serving"
+msgstr[1] "{n} serving"
 
 msgid "card.settling"
 msgstr " (settling in, {pct}%)"
@@ -1232,6 +1268,12 @@ msgstr "The crown"
 
 msgid "card.tip.area"
 msgstr "Area — {area} {unit}²"
+
+msgid "card.tip.army_crown"
+msgstr "The crown's own: it takes your orders"
+
+msgid "card.tip.army_house"
+msgstr "Raised in the land of House {house}: it takes your orders only while it serves you"
 
 msgid "card.tip.arrives"
 msgid_plural "card.tip.arrives"
@@ -2961,6 +3003,9 @@ msgstr "What We Know"
 
 msgid "data.card_section.land.label"
 msgstr "The Land"
+
+msgid "data.card_section.men.label"
+msgstr "The Men"
 
 msgid "data.card_section.military.label"
 msgstr "Under Arms"
@@ -6980,6 +7025,9 @@ msgstr "forgiven {gold} gold of unpaid dues"
 msgid "house.reason.kept_late"
 msgstr "its men kept past their free days"
 
+msgid "house.reason.paid_men"
+msgstr "paid its men {gold} gold"
+
 msgid "house.reason.pressed"
 msgstr "pressed for {gold} gold of unpaid dues"
 
@@ -8018,6 +8066,15 @@ msgstr "{town} · {times}× · {km} km"
 msgid "letter.order.carry"
 msgstr "Carry {days} days"
 
+msgid "letter.order.counter_forgive"
+msgstr "Strike out its dues — then: {answer}"
+
+msgid "letter.order.counter_gold"
+msgstr "Offer {gold} gold — then: {answer}"
+
+msgid "letter.order.counter_manor"
+msgstr "Offer {manor} — then: {answer}"
+
 msgid "letter.order.march"
 msgstr "March"
 
@@ -8035,6 +8092,9 @@ msgstr "Stance: {stance_label} on arrival, facing {compass}"
 
 msgid "letter.order.stand"
 msgstr "Stand"
+
+msgid "letter.order.summon"
+msgstr "Summon House {house}"
 
 msgid "letter.order.supply_from"
 msgstr "Supply from {town} at {times}×"
@@ -8943,6 +9003,9 @@ msgstr "Only a councillor can govern {flow}"
 msgid "order.refused.house_cannot_pay"
 msgstr "House {house} cannot pay {price} gold for the manor"
 
+msgid "order.refused.house_keeps_province"
+msgstr "House {house} will not sell {manor}: it would lose {province}, and its soldiers stand there."
+
 msgid "order.refused.house_purse_empty"
 msgstr "House {house} has nothing in its purse to give"
 
@@ -9035,12 +9098,6 @@ msgstr "{manor} lies in a province the crown does not control"
 
 msgid "order.refused.manor_purse_short"
 msgstr "Your own purse cannot afford {manor} (House {house} asks {price} gold)"
-
-msgid "order.refused.house_keeps_province"
-msgstr "House {house} will not sell {manor}: it would lose {province}, and its soldiers stand there."
-
-msgid "order.refused.recruit_house_regard"
-msgstr "House {house} does not think well enough of you to let you raise men in {province}."
 
 msgid "order.refused.manor_treasury_short"
 msgstr "The crown's treasury cannot afford {manor} (House {house} asks {price} gold)"
@@ -9303,6 +9360,9 @@ msgstr "The receiving fleet must be at the assembly port's water berth."
 
 msgid "order.refused.recruit_has_no_target"
 msgstr "Recruitment has no separate target character."
+
+msgid "order.refused.recruit_house_regard"
+msgstr "House {house} does not think well enough of you to let you raise men in {province}."
 
 msgid "order.refused.recruit_identity_in_use"
 msgstr "The new unit identity is already in use."

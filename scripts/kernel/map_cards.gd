@@ -131,7 +131,7 @@ static func burg_card(repo: DataRepository, state: GameState, code: String) -> D
 	if known == "full":
 		houses["controlled_by"] = MapManors.controller_of(repo, state, String(b["province_code"]))
 		fields.append(["controlled_by", _holder(state, houses["controlled_by"])])
-	card["links"] = __links(repo, state, houses)
+	card["links"] = house_links(repo, state, houses)
 	if not card.has("actions"):
 		card["actions"] = []
 	(card["actions"] as Array).append(MapObjects.spy_send_action(repo, state, center))
@@ -167,7 +167,7 @@ static func province_card(repo: DataRepository, state: GameState, code: String) 
 	}
 	var urban: Variant = WorldLedger.value_of(repo, state, "economy.provinces.%s.urban_population" % code)
 	var rural: Variant = WorldLedger.value_of(repo, state, "economy.provinces.%s.rural_population" % code)
-	card["links"] = __links(repo, state, {"held_by": MapManors.province_house(repo, state, code)})
+	card["links"] = house_links(repo, state, {"held_by": MapManors.province_house(repo, state, code)})
 	if card["known"] != "full":
 		var true_people := (int(urban) + int(rural)) if (urban != null and rural != null) \
 			else int(float(prov.get("population", 0)))
@@ -195,7 +195,7 @@ static func province_card(repo: DataRepository, state: GameState, code: String) 
 	fields.append(["manors", holdings_text(repo, state, code)])
 	var controller := MapManors.controller_of(repo, state, code)
 	fields.append(["controlled_by", _holder(state, controller)])
-	(card["links"] as Dictionary).merge(__links(repo, state, {"controlled_by": controller}))
+	(card["links"] as Dictionary).merge(house_links(repo, state, {"controlled_by": controller}))
 	if urban != null and rural != null:
 		fields.append(["population", Msg.make("card.population_towns", {"people": MapRegiments.grouped(int(urban) + int(rural)), "in_towns": MapRegiments.grouped(int(urban))})])
 	else:
@@ -287,7 +287,7 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 	# of it in its tooltip. `fields` stays for tools and tests.
 	var stats: Array = []
 	card["stats"] = stats
-	card["links"] = __links(repo, state, {"manor_owner": house})
+	card["links"] = house_links(repo, state, {"manor_owner": house})
 	card["rates"] = []
 	card["estate"] = estate_key(repo, state, cell)
 	var wx := Weather.of(repo, state, province, state.absolute_day()) if state != null else Weather.CLEAR
@@ -684,9 +684,10 @@ static func _holder(state: GameState, h: String) -> Dictionary:
 ## A house's page (docs/design/ECONOMY_SYSTEM.md §9): who speaks for it, its
 ## regard of the crown and what makes it up, its purse as far as it is known
 ## (HouseContract.purse_known), its dues a month and what it owes, both exact;
-## then the newest entries of its log, each a row named by its reason. {} for a
-## family with no record. With no report of the purse, no figure of it or of its
-## change is on the card.
+## its men, exact (__men_fields); then the newest entries of its log, each a
+## row named by its reason; its orders press, forgive, summon and send home,
+## each validated. {} for a family with no record. With no report of the purse,
+## no figure of it or of its change is on the card.
 static func house_card(repo: DataRepository, state: GameState, family: String) -> Dictionary:
 	if not __has_record(repo, state, family):
 		return {}
@@ -707,16 +708,19 @@ static func house_card(repo: DataRepository, state: GameState, family: String) -
 		["dues_month", Msg.make("card.gold", {"gold": MapRegiments.grouped(int(month["dues"]))})],
 		["owes_you", Msg.make("card.gold", {"gold": MapRegiments.grouped(int(h["unpaid"]))})],
 	]
+	fields.append_array(__men_fields(repo, state, family))
 	var log: Array = h["log"]
 	for i in mini(log.size(), int(repo.bal("house_card_max_log"))):
 		var e: Dictionary = log[log.size() - 1 - i]
 		var tick := int(e["tick"])
-		fields.append([e["reason"], Msg.make("card.log.dues" if String(e["kind"]) == "dues" else "card.log.regard", {
+		fields.append([e["reason"], Msg.make(String(LOG_WORDS.get(String(e["kind"]), "card.log.regard")), {
 			"change_signed": int(e["delta"]), "season": Calendar.season_name(tick),
 			"month": Calendar.MONTH_ORDINALS[Calendar.month_ordinal_in_season(tick) - 1], "year": Calendar.year_of(tick)})])
 	var actions: Array = [
 		{"action_code": "DUES_PRESS", "params": {"house": family}, "label": Msg.make("card.order.dues_press")},
-		{"action_code": "DUES_FORGIVE", "params": {"house": family}, "label": Msg.make("card.order.dues_forgive")}]
+		{"action_code": "DUES_FORGIVE", "params": {"house": family}, "label": Msg.make("card.order.dues_forgive")},
+		{"action_code": "HOUSE_SUMMON", "params": {"house": family}, "label": Msg.make("card.order.summon")},
+		{"action_code": "HOUSE_SEND_HOME", "params": {"house": family}, "label": Msg.make("card.order.send_home")}]
 	var system := ActionSystem.new(repo)
 	for a: Dictionary in actions:
 		a["error"] = system.validate(ActionRequest.make(String(a["action_code"]), a["params"]), state)
@@ -725,6 +729,27 @@ static func house_card(repo: DataRepository, state: GameState, family: String) -
 		"kingdom_code": repo.resolve_realm("player_realm"), "initial": family.substr(0, 1),
 		"fields": fields, "actions": actions, "known": "full",
 		"ask": Msg.make("card.ask.what_known", {"name": title})}
+
+
+## The words of a log entry's change, by its kind (HouseContract.log_line).
+const LOG_WORDS := {"memory": "card.log.regard", "dues": "card.log.dues", "pay": "card.log.pay"}
+
+
+## A house's men on its page: its living land regiments and their men
+## (HouseLevies.regiments_of), how many of them serve the king (summoned
+## included), and the fewest free days any of them has left this year.
+static func __men_fields(repo: DataRepository, state: GameState, family: String) -> Array:
+	var own := HouseLevies.regiments_of(repo, state, family)
+	var men := 0
+	var free := -1
+	for code: String in own:
+		men += ArmySystem.living_count(repo, state, code)
+		var left := int((state.regiments[code] as Dictionary).get("free_days", int(repo.bal("house_free_days"))))
+		free = left if free < 0 else mini(free, left)
+	return [
+		["men", Msg.make("card.men", {"men": MapRegiments.grouped(men), "n": own.size()})],
+		["serving", Msg.make("card.serving", {"n": HouseLevies.serving(repo, state, family).size()})],
+		["free_days", Msg.make("card.free_days", {"n": free}) if free >= 0 else Msg.make("card.none")]]
 
 
 ## The words for a purse nobody has reported (HouseContract.purse_known's bands).
@@ -737,7 +762,7 @@ static func __has_record(repo: DataRepository, state: GameState, family: String)
 
 
 ## A card's `links`: of {field or stat code: family}, those whose family has a page.
-static func __links(repo: DataRepository, state: GameState, families: Dictionary) -> Dictionary:
+static func house_links(repo: DataRepository, state: GameState, families: Dictionary) -> Dictionary:
 	var out := {}
 	for code: String in families:
 		if __has_record(repo, state, families[code]):

@@ -140,6 +140,37 @@ static func counter_preview(repo: DataRepository, state: GameState, family: Stri
 	result["memory"] = worth
 	return result
 
+## The words of each counter-offer's order.
+const COUNTER_WORDS := {"gold": "letter.order.counter_gold", "manor": "letter.order.counter_manor",
+	"forgive": "letter.order.counter_forgive"}
+
+## The counter-offers the king may make to a short answer `gap` points short
+## of the next better one, one order an offer, each label saying the answer it
+## would bring (counter_preview): [{action_code, params, label}]. The gold is
+## the fewest whole gold worth `gap` points, the manor the crown's least
+## valuable manor outside a town that is worth them, each as far as its cap
+## goes (the crown's most valuable when none is); forgiving is the third. With
+## no such manor there is no manor offer.
+@warning_ignore("integer_division")  # whole gold, rounded up once
+static func counter_offers(repo: DataRepository, state: GameState, family: String, gap: int) -> Array:
+	var year := int((RealmEconomy.purses(repo, state)["houses"] as Dictionary).get(family, {}).get("tax", 0)) \
+		* Calendar.TICKS_PER_YEAR
+	var points := mini(gap, int(repo.bal("summons_counter_gold_max")))
+	var offers: Array = [{"offer": "gold", "gold": maxi((points * year + 99) / 100, 1)}]
+	var manor := __manor_worth(repo, state, family, mini(gap, int(repo.bal("summons_counter_manor_max"))))
+	if manor >= 0:
+		offers.append({"offer": "manor", "manor": manor})
+	offers.append({"offer": "forgive"})
+	var out: Array = []
+	for offer: Dictionary in offers:
+		var params := offer.duplicate()
+		params["house"] = family
+		var said := offer.duplicate()
+		said["answer"] = MissiveWriter.summons_said(state, family, counter_preview(repo, state, family, offer))
+		out.append({"action_code": "HOUSE_COUNTER", "params": params,
+			"label": Msg.make(String(COUNTER_WORDS[String(offer["offer"])]), said)})
+	return out
+
 ## Why the king may not counter the house's answer, Msg.ok() for nothing: it
 ## gave no short answer (none yet, or all now), he countered already, or it
 ## answered more than summons_counter_days ago.
@@ -244,3 +275,20 @@ static func __keep_exact(repo: DataRepository, state: GameState, codes: Array) -
 		var days := int((state.regiments[code] as Dictionary).get("free_days", int(repo.bal("house_free_days"))))
 		sum += ArmyPay.exact(repo, int(MilitaryQuality.profile(repo, state, code)["wage_milli"]), 0, days)
 	return sum
+
+## The crown's manor outside a town of least base value worth `points` to
+## `family` as a counter-offer (counter_worth), else its most valuable; -1
+## when the crown holds none. Ties to the lower cell.
+static func __manor_worth(repo: DataRepository, state: GameState, family: String, points: int) -> int:
+	var cells: Array = MapManors.manors_of_house(repo, state, MapManors.crown(state)).filter(
+		func(c: int) -> bool: return MapManors.burg_of(repo, c) == "")
+	if cells.is_empty():
+		return -1
+	var value := {}
+	for c: int in cells:
+		value[c] = MapManors.base_value_of(repo, state, c)
+	cells.sort_custom(func(a: int, b: int) -> bool: return a < b if value[a] == value[b] else value[a] < value[b])
+	for c: int in cells:
+		if counter_worth(repo, state, family, {"offer": "manor", "manor": c}) >= points:
+			return c
+	return int(cells.back())

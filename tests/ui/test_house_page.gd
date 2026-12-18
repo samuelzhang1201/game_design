@@ -123,7 +123,7 @@ func test_the_page_says_how_the_house_stands() -> void:
 	var data := session.kernel.data
 	var rows: Array = p.fields().get_children().filter(func(c: Node) -> bool: return c.name.begins_with("Field_")).map(
 		func(c: Node) -> String: return String(c.name).trim_prefix("Field_"))
-	assert_eq(rows, ["voice", "regard", "opinion", "memory", "purse", "dues_month", "owes_you"])
+	assert_eq(rows, ["voice", "regard", "opinion", "memory", "purse", "dues_month", "owes_you", "men", "serving", "free_days"])
 	assert_not_null(p.fields().get_node_or_null("Section_contract"))
 	assert_false(p.rows().visible, "nothing of late, so no heading")
 	assert_eq(_value(p, "voice"), _state().characters[MapManors.house_voice(data, _state(), HOUSE)].display_name)
@@ -133,6 +133,107 @@ func test_the_page_says_how_the_house_stands() -> void:
 	var month: Dictionary = RealmEconomy.purses(data, _state())["houses"][HOUSE]
 	assert_eq(_value(p, "dues_month"), "%d gold" % int(month["dues"]))
 	assert_eq(_value(p, "owes_you"), "0 gold")
+
+
+## Its men, exact (ECONOMY_SYSTEM.md §9): how many in how many regiments, how
+## many of those serve the king, and the fewest free days any of them has left.
+func test_the_page_counts_the_houses_men() -> void:
+	var p := await _panel()
+	var data := session.kernel.data
+	var own := HouseLevies.regiments_of(data, _state(), HOUSE)
+	var men := 0
+	for code: String in own:
+		men += ArmySystem.living_count(data, _state(), code)
+	session.fixture(func(s: GameState) -> void:
+		s.regiments[own[0]]["service"] = {"from_day": s.absolute_day()}
+		s.regiments[own[1]]["free_days"] = 12)
+	p.show_house(HOUSE)
+	await wait_process_frames(1)
+	assert_not_null(p.fields().get_node_or_null("Section_men"))
+	assert_eq(_value(p, "men"), "%s in %d regiments" % [UiPalette.format_int(men), own.size()])
+	assert_eq(_value(p, "serving"), "1 serving")
+	assert_eq(_value(p, "free_days"), "12 this year")
+
+
+## SUMMON goes through the session to the kernel; a summons riding greys it,
+## with the refusal as its tooltip. SEND HOME is grey while none serve.
+func test_the_summons_from_the_page() -> void:
+	var p := await _panel()
+	var data := session.kernel.data
+	p.show_house(HOUSE)
+	await wait_process_frames(1)
+	var home := _order(p, "HOUSE_SEND_HOME")
+	assert_not_null(home)
+	assert_true(home.disabled)
+	assert_eq(home.tooltip_text, Words.say(data, null, "order.refused.none_serving", {"house": HOUSE}))
+	var summon := _order(p, "HOUSE_SUMMON")
+	assert_not_null(summon)
+	assert_false(summon.disabled)
+	summon.pressed.emit()
+	await wait_process_frames(2)
+	assert_eq(String(_state().houses[HOUSE]["summons"]["answer"]), "", "its courier rides")
+	assert_eq(p.shown_house(), HOUSE, "the page drawn again")
+	summon = _order(p, "HOUSE_SUMMON")
+	assert_true(summon.disabled, "one summons at a time")
+	assert_eq(summon.tooltip_text, Words.text(data, _state(), HouseSummons.refusal(data, _state(), HOUSE)))
+
+
+func test_send_home_from_the_page() -> void:
+	var p := await _panel()
+	var code := String(HouseLevies.regiments_of(session.kernel.data, _state(), HOUSE)[0])
+	session.fixture(func(s: GameState) -> void: s.regiments[code]["service"] = {"from_day": s.absolute_day() + 5})
+	p.show_house(HOUSE)
+	await wait_process_frames(1)
+	var home := _order(p, "HOUSE_SEND_HOME")
+	assert_false(home.disabled)
+	home.pressed.emit()
+	await wait_process_frames(2)
+	assert_false((_state().regiments[code] as Dictionary).has("service"), "not yet come: it stays home")
+	assert_eq(_value(p, "serving"), "0 serving")
+
+
+## What the house paid its men is a line of its log, so the page explains its purse.
+func test_the_pay_of_its_men_stands_in_the_log() -> void:
+	var p := await _panel()
+	session.fixture(func(s: GameState) -> void:
+		s.tick = 2
+		HouseContract.log_line(session.kernel.data, s, HOUSE, "pay", -25, Msg.make("house.reason.paid_men", {"gold": 25})))
+	p.show_house(HOUSE)
+	await wait_process_frames(1)
+	assert_eq(_log(p)[0], ["paid its men 25 gold", "purse −25 · Spring II, Year 1"])
+
+
+## A regiment's card says whose it is; a house's leads to its page and offers
+## the summons of that regiment from its house.
+func test_a_house_regiments_card_names_its_house_and_offers_its_summons() -> void:
+	var p := await _panel()
+	var data := session.kernel.data
+	var code := String(HouseLevies.regiments_of(data, _state(), HOUSE)[0])
+	p.show_entry({"obj": {"kind": "army", "code": code}})
+	await wait_process_frames(1)
+	var link := p.find_child("HouseLink_army_house", true, false) as Button
+	assert_not_null(link, "its house is a way to its page")
+	assert_eq(link.text, "House " + HOUSE)
+	var summon := _order(p, "HOUSE_SUMMON")
+	assert_not_null(summon)
+	assert_false(summon.disabled)
+	summon.pressed.emit()
+	await wait_process_frames(2)
+	assert_eq(_state().houses[HOUSE]["summons"]["regiments"], [code], "that regiment only")
+	link.pressed.emit()
+	await wait_process_frames(1)
+	assert_eq(p.shown_house(), HOUSE)
+
+
+func test_the_crowns_regiment_is_the_crowns_and_offers_no_summons() -> void:
+	var p := await _panel()
+	var data := session.kernel.data
+	var code := String(HouseLevies.regiments_of(data, _state(), MapManors.crown(_state()))[0])
+	p.show_entry({"obj": {"kind": "army", "code": code}})
+	await wait_process_frames(1)
+	assert_null(p.find_child("HouseLink_army_house", true, false))
+	assert_null(_order(p, "HOUSE_SUMMON"))
+	assert_eq(_value(p, "army_house"), "the crown")
 
 
 func test_a_house_without_a_member_has_no_voice() -> void:

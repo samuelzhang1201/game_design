@@ -34,9 +34,9 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 ## falls to the regiment that completes a whole gold. What the crown cannot pay
 ## is owed and the regiment's owed_months grows by one; a regiment paid in full
 ## has owed_months 0. Each house pays its men from its purse, never below zero,
-## and owes nothing. Idempotent by the `military_wages:<tick>` event:
-## {status, crown, houses: {family: gold}, owed, monthly_wages (the crown's),
-## breakdown, lines, reason}.
+## and owes nothing; what it paid is a "pay" line of its log. Idempotent by the
+## `military_wages:<tick>` event: {status, crown, houses: {family: gold}, owed,
+## monthly_wages (the crown's), breakdown, lines, reason}.
 @warning_ignore("integer_division")  # whole gold, floored once per payer
 static func settle_month(repo: DataRepository, state: GameState) -> Dictionary:
 	var event_id := "military_wages:%d" % state.tick
@@ -98,6 +98,9 @@ static func settle_month(repo: DataRepository, state: GameState) -> Dictionary:
 	families.sort()
 	for family: String in families:
 		houses[family] = HouseContract.pay_out(repo, state, family, int(house_exact[family]) / DIVISOR)
+		if int(houses[family]) > 0:
+			HouseContract.log_line(repo, state, family, "pay", -int(houses[family]),
+				Msg.make("house.reason.paid_men", {"gold": int(houses[family])}))
 	var result := {"status": "applied", "crown": gold, "houses": houses, "owed": owed, "monthly_wages": gold,
 		"breakdown": breakdown, "lines": lines, "reason": reason}
 	state.military_events[event_id] = {"request": {"kind": "military_wages", "tick": state.tick}, "result": result.duplicate(true)}

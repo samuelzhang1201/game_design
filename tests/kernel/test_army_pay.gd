@@ -347,3 +347,18 @@ func test_a_regiment_in_a_battle_leaves_when_the_battle_ends() -> void:
 	assert_true(bool(s.regiments[harrow_reg].get("going_home", false)), "the battle over, it goes")
 	ArmyPay.unpaid_leave(data, s)
 	assert_eq(_letters("left_unpaid").size(), 1)
+
+## The purse a house pays its men from is explained on its page: the pay is a
+## line of its log, named by its reason.
+func test_a_houses_pay_to_its_men_is_a_line_of_its_log() -> void:
+	_men(harrow_reg, 1000)
+	_place(harrow_reg, harrow_home)
+	s.houses["Harrow"]["purse"] = 500
+	_month()
+	var line: Dictionary = (s.houses["Harrow"]["log"] as Array).back()
+	assert_eq([String(line["kind"]), int(line["delta"]), int(line["tick"])], ["pay", -25, 2])
+	assert_eq(line["reason"], Msg.make("house.reason.paid_men", {"gold": 25}))
+	s.houses["Harrow"]["purse"] = 0
+	var before := (s.houses["Harrow"]["log"] as Array).size()
+	_month()
+	assert_eq((s.houses["Harrow"]["log"] as Array).size(), before, "nothing paid, no line")

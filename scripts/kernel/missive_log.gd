@@ -76,10 +76,28 @@ static func words(key: String, label: Variant, text: Variant) -> Dictionary:
 	return {"key": key, "label": label, "text": text}
 
 
+## A letter. `actions` are the orders it offers, each {action_code, params,
+## label: Msg}; a letter that offers none has no `actions` field.
 static func make(kind: String, col: String, day: int, subj: Dictionary, title: Variant,
-		facts: Array) -> Dictionary:
-	return {"kind": kind, "column": col, "day": day, "subject": subj, "title": title,
+		facts: Array, actions: Array = []) -> Dictionary:
+	var m := {"kind": kind, "column": col, "day": day, "subject": subj, "title": title,
 		"facts": facts.duplicate(true)}
+	if not actions.is_empty():
+		m["actions"] = actions.duplicate(true)
+	return m
+
+
+## A letter's orders as the screen draws them, each validated against the
+## state now: [{action_code, params, label, error}], error Msg.ok() for one
+## the crown may give.
+static func actions_of(repo: DataRepository, state: GameState, m: Dictionary) -> Array:
+	var system := ActionSystem.new(repo)
+	var out: Array = []
+	for a: Dictionary in m.get("actions", []):
+		var spec := a.duplicate(true)
+		spec["error"] = system.validate(ActionRequest.make(String(a["action_code"]), (a["params"] as Dictionary).duplicate()), state)
+		out.append(spec)
+	return out
 
 
 ## File a letter: a fresh id, unread, then the column's cap. Returns the id.

@@ -323,3 +323,56 @@ func test_a_bad_offer_is_refused() -> void:
 	var sys := ActionSystem.new(data)
 	for p: Dictionary in [{"offer": "gold", "gold": 0}, {"offer": "land"}, {"offer": "manor", "manor": -5}]:
 		assert_eq(Msg.key_of(sys.validate(_counter(p), s)), "order.refused.counter_bad_offer", str(p))
+
+## --- the letters' orders ---
+
+func _summons_letters() -> Array:
+	return s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "summons")
+
+## A short answer's letter carries the counter-offer, one order an offer, each
+## worth the points to the next better answer as far as it goes, and the screen
+## reads each one's refusal from the live state.
+@warning_ignore("integer_division")
+func test_a_short_answers_letter_offers_one_counter_an_offer() -> void:
+	_answered(-10)
+	var letter: Dictionary = _summons_letters().back()
+	var actions: Array = letter["actions"]
+	assert_eq(actions.map(func(a: Dictionary) -> String: return String(a["action_code"])),
+		["HOUSE_COUNTER", "HOUSE_COUNTER", "HOUSE_COUNTER"])
+	assert_eq(actions.map(func(a: Dictionary) -> String: return String(a["params"]["offer"])), ["gold", "manor", "forgive"])
+	for a: Dictionary in actions:
+		assert_eq(String(a["params"]["house"]), "Harrow")
+		assert_true(Msg.is_message(a["label"]), "a message the screen words")
+	var gap := 10   # half at -10: 10 points short of all_late
+	assert_eq(int(actions[0]["params"]["gold"]), (gap * _year_tax() + 99) / 100)
+	assert_eq(HouseSummons.counter_worth(data, s, "Harrow", actions[0]["params"]), gap)
+	var cell := int(actions[1]["params"]["manor"])
+	assert_true(MapManors.is_crowns(data, s, cell), "a manor of the crown's")
+	assert_eq(MapManors.burg_of(data, cell), "", "never a town's")
+	assert_gte(HouseSummons.counter_worth(data, s, "Harrow", actions[1]["params"]), gap)
+	var shown := MissiveLog.actions_of(data, s, letter)
+	assert_eq(shown.map(func(a: Dictionary) -> String: return Msg.key_of(a["error"])),
+		["", "", "order.refused.nothing_owed"], "nothing owed, nothing to forgive")
+	ActionSystem.new(data).execute(_counter(actions[0]["params"]), s)
+	for a: Dictionary in MissiveLog.actions_of(data, s, letter):
+		assert_eq(Msg.key_of(a["error"]), "order.refused.counter_not_open", "the answer stands")
+	assert_false(_summons_letters().back().has("actions"), "the counter's own letter offers nothing")
+
+func test_an_answer_of_all_offers_no_counter() -> void:
+	_answered(25)
+	assert_false(_summons_letters().back().has("actions"))
+
+## The border rumour offers the summons of the house that holds the march the
+## host gathers before: the realm's town nearest the rumour's point.
+func test_the_raid_rumour_offers_the_summons_of_the_threatened_march() -> void:
+	var host := ""
+	for row: Dictionary in data.raid_hosts:
+		if String(row["role"]) == EnemyAi.ROLE_RAIDER:
+			host = String(row["host_code"])
+	var letter := MissiveWriter.raid_rumour(data, s, EnemyAi.home_m(data, host))
+	var actions: Array = letter["actions"]
+	assert_eq(actions.size(), 1)
+	assert_eq(String(actions[0]["action_code"]), "HOUSE_SUMMON")
+	assert_eq(actions[0]["params"], {"house": "Harrow"})
+	assert_eq(actions[0]["label"], Msg.make("letter.order.summon", {"house": "Harrow"}))
+	assert_eq(Msg.key_of(MissiveLog.actions_of(data, s, letter)[0]["error"]), "")

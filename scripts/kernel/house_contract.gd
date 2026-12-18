@@ -3,7 +3,7 @@ extends RefCounted
 ## The houses of the player's realm and what each owes the crown
 ## (docs/design/ECONOMY_SYSTEM.md §4): GameState.houses, family ->
 ## {purse, unpaid, memory, enemy_days, log}. The crown's own house keeps no
-## record. A log entry is {tick, kind: "memory"|"dues", delta, reason: Msg}.
+## record. A log entry is {tick, kind: "memory"|"dues"|"pay", delta, reason: Msg} (log_line).
 
 ## The families of the provinces the player's realm holds now, sorted, without
 ## the crown's house.
@@ -61,8 +61,16 @@ static func remember(repo: DataRepository, state: GameState, family: String, del
 		reason: Dictionary) -> void:
 	var h: Dictionary = state.houses[family]
 	h["memory"] = clampi(int(h["memory"]) + delta, -100, 100)
+	log_line(repo, state, family, "memory", delta, reason)
+
+## Adds an entry to a house's log, {tick, kind, delta, reason}, keeping the
+## newest house_log_keep. Kinds: "memory" (delta in points), "dues" (gold
+## withheld) and "pay" (gold it paid its men, negative).
+static func log_line(repo: DataRepository, state: GameState, family: String, kind: String, delta: int,
+		reason: Dictionary) -> void:
+	var h: Dictionary = state.houses[family]
 	var log: Array = h["log"]
-	log.append({"tick": state.tick, "kind": "memory", "delta": delta, "reason": reason})
+	log.append({"tick": state.tick, "kind": kind, "delta": delta, "reason": reason})
 	var keep := maxi(int(repo.bal("house_log_keep")), 1)
 	if log.size() > keep:
 		h["log"] = log.slice(log.size() - keep)
@@ -103,12 +111,8 @@ static func settle_month(repo: DataRepository, state: GameState, months: Diction
 			if int(h["unpaid"]) == 0:
 				began.append(family)
 			h["unpaid"] = int(h["unpaid"]) + withheld
-			(h["log"] as Array).append({"tick": state.tick, "kind": "dues", "delta": withheld,
-				"reason": Msg.make("house.reason.withheld",
-					{"gold": withheld, "regard_signed": regard(repo, state, family)})})
-			var keep := maxi(int(repo.bal("house_log_keep")), 1)
-			if (h["log"] as Array).size() > keep:
-				h["log"] = (h["log"] as Array).slice((h["log"] as Array).size() - keep)
+			log_line(repo, state, family, "dues", withheld, Msg.make("house.reason.withheld",
+				{"gold": withheld, "regard_signed": regard(repo, state, family)}))
 		h["purse"] = int(h["purse"]) + int(m["change"])
 		h["memory"] = int(h["memory"]) - clampi(int(h["memory"]), -fade, fade)
 	return began

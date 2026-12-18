@@ -12746,3 +12746,60 @@ msgstr "{house}家 — 回乡的部队"
 
 msgid "letter.label.left_owed"
 msgstr "{house}家 — 王室欠他们的军饷"
+
+msgid "house.reason.paid_men"
+msgstr "付给其兵员 {gold} 金币军饷"
+
+msgid "card.log.pay"
+msgstr "钱袋 {change_signed} · {Season} {month}, Year {year}"
+
+msgid "card.field.men"
+msgstr "兵员"
+
+msgid "card.field.serving"
+msgstr "为你效力"
+
+msgid "card.field.free_days"
+msgstr "剩余免费服役日"
+
+msgid "card.field.army_house"
+msgstr "所属"
+
+msgid "card.men"
+msgid_plural "card.men"
+msgstr[0] "{n} 个团，共 {men} 人"
+
+msgid "card.serving"
+msgid_plural "card.serving"
+msgstr[0] "{n} 个团在役"
+
+msgid "card.free_days"
+msgid_plural "card.free_days"
+msgstr[0] "今年还剩 {n} 天"
+
+msgid "card.order.summon"
+msgstr "召集其兵员"
+
+msgid "card.order.send_home"
+msgstr "遣其兵员回乡"
+
+msgid "card.tip.army_house"
+msgstr "征自{house}家族的领地：只在为你效力时听你号令"
+
+msgid "card.tip.army_crown"
+msgstr "王室自己的兵：听你号令"
+
+msgid "letter.order.summon"
+msgstr "召集{house}家族"
+
+msgid "letter.order.counter_gold"
+msgstr "出 {gold} 金币 — 之后：{answer}"
+
+msgid "letter.order.counter_manor"
+msgstr "割让{manor} — 之后：{answer}"
+
+msgid "letter.order.counter_forgive"
+msgstr "免去其欠税 — 之后：{answer}"
+
+msgid "data.card_section.men.label"
+msgstr "兵员"
