@@ -65,7 +65,7 @@ func show_view(view: Dictionary, for_battle := -1) -> void:
 	else:
 		%Order.clear()
 		for row: Dictionary in chosen.get("orders", []):
-			%Order.add_item(String(row["label"]))
+			%Order.add_item(Words.text(session.kernel.data, session.kernel.state, row["label"]))
 			%Order.set_item_metadata(%Order.item_count - 1, row)
 		if %Order.item_count > 0:
 			%Order.select(0)
@@ -73,9 +73,14 @@ func show_view(view: Dictionary, for_battle := -1) -> void:
 	%Status.text = ""
 	show()
 
+## A code's mirrored label from its table, the code for one the table does not hold.
+func __label(rows: Dictionary, code: String) -> String:
+	return Words.data_line(session.kernel.data, rows[code], "label") if rows.has(code) else code
+
+
 func _summary(battle: Dictionary) -> String:
 	if battle.is_empty(): return Words.say(session.kernel.data, session.kernel.state, "ui.battle.none")
-	var lines: PackedStringArray = [Words.say(session.kernel.data, session.kernel.state, "ui.battle.current", {"order": battle.get("action", "hold"), "formation": String(battle.get("formation", "")).replace("_", " ")})]
+	var lines: PackedStringArray = [Words.say(session.kernel.data, session.kernel.state, "ui.battle.current", {"order": __label(session.kernel.data.battle_orders, String(battle.get("action", "hold"))), "formation": __label(session.kernel.data.battle_formations, String(battle.get("formation", "")))})]
 	for unit: Dictionary in battle.get("units", []):
 		if not bool(unit.get("known", true)):
 			lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.battle.unit_unknown", {"who": unit["label"], "commander": unit["commander"]}))
@@ -83,7 +88,7 @@ func _summary(battle: Dictionary) -> String:
 		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.battle.unit", {"who": unit["label"], "commander": unit["commander"], "fit": UiPalette.format_int(int(unit["fit"])), "wounded": UiPalette.format_int(int(unit["wounded"])), "morale": int(unit["morale"]), "supplies": UiPalette.format_int(int(unit["supplies"])), "day": int(unit.get("observed_day", 0))}))
 	lines.append(String(battle.get("agreements", "")))
 	for row: Dictionary in battle.get("warrants", []):
-		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.battle.warrant", {"kind": row["kind"], "status": row["status"], "gold": int(row["reserved_gold"]),
+		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.battle.warrant", {"kind": __label(session.kernel.data.battle_orders, String(row["kind"])), "status_lower": Words.word("battle.warrant_status", String(row["status"])), "gold": int(row["reserved_gold"]),
 			"why": row["reason"]}))
 	for report: Dictionary in _view.get("reports", []):
 		if int(report.get("battle_id", -1)) == _battle_id:

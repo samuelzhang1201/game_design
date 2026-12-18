@@ -108,7 +108,7 @@ same rule as opinion deltas). At campaign start they are copied into the save
 - **Healing** — each tick every edge drifts `relationship_drift_per_tick`
   (balance.csv) back toward its founding baseline: grudges cool, honeymoons fade.
 - **LLM feed** — `PromptBuilder.persona_context(id, …)` serializes a role's
-  current strongest edges (via `RelationshipGraph.describe_for`) into that
+  current strongest edges (via `RelationshipGraph.ties_for`, worded) into that
   role's context window, so what the model roleplays always matches live state.
 - **In-game visual** — the bottom bar's RELATIONSHIP toggle opens the live
   node-edge overlay (`RelationshipGraphScreen`): the king at center, the court ringed

@@ -75,7 +75,7 @@ func refresh() -> void:
 	add_child(banner)
 	var label := Label.new()
 	label.name = "Gen_Label"
-	label.text = String(row.get("label", location_code.capitalize()))
+	label.text = Words.data_line(session.kernel.data, row, "label") if not row.is_empty() else location_code.capitalize()
 	label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -83,7 +83,7 @@ func refresh() -> void:
 	# banner's own height so the name fits whatever room the slot gave.
 	UiPalette.style_header(label, 16 if _band >= 40.0 else 12)
 	add_child(label)
-	tooltip_text = String(row.get("notes", ""))
+	tooltip_text = Words.data_line(session.kernel.data, row, "notes") if not row.is_empty() else ""
 
 func data_row() -> Dictionary:
 	if session.kernel.data != null:

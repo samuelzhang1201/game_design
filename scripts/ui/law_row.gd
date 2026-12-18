@@ -23,6 +23,9 @@ signal decree_pressed(law: String, value: String)
 signal places_pressed(law: String)
 
 var _law := ""
+## The row's group heading as setup last placed it (reword places it again).
+var __titled := false
+var __gapped := false
 ## The value chosen in the menu (a law's String); the decreed one until the
 ## player picks another.
 var _chosen := ""
@@ -50,6 +53,8 @@ func _ready() -> void:
 ## cannot be authored; MapDetailPanel's build menu does the same).
 func setup(law_id: String, titled: bool, gapped := false) -> void:
 	_law = law_id
+	__titled = titled
+	__gapped = gapped
 	var repo := session.kernel.data
 	var d := LawSystem.def(repo, law_id)
 	%Label.text = Words.law_label(repo, law_id)
@@ -65,6 +70,17 @@ func setup(law_id: String, titled: bool, gapped := false) -> void:
 	for v: String in _values(d):
 		menu.add_item(Words.value_word(v))
 		menu.set_item_metadata(menu.item_count - 1, v)
+
+
+## The row's words in the current language, the chosen value kept (GameRoot
+## calls it when the language changes).
+func reword() -> void:
+	if _law == "":
+		return
+	setup(_law, __titled, __gapped)
+	_delivery_key = ""
+	_preview_key = ""
+	refresh()
 
 
 ## A law's values as Strings: a range's levels from min to max by its step

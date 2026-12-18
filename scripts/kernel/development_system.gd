@@ -407,7 +407,7 @@ static func month_lines(repo: DataRepository, state: GameState) -> Array:
 			continue
 		var delta := roundf(LawEffects.amount_of(repo, String(r["amount"])) * 10.0) / 10.0
 		if delta != 0.0:
-			out.append({"metric": String(r["channel"]), "delta": delta, "reason": String(r["reason"])})
+			out.append({"metric": String(r["channel"]), "delta": delta, "reason": DataRepository.authored(r, "reason")})
 	var heads := cavalry_heads(repo, state)
 	if heads > 0:
 		var rows := effect_rows(repo, state, player, "cavalry_upkeep_permille")
@@ -418,5 +418,6 @@ static func month_lines(repo: DataRepository, state: GameState) -> Array:
 		var gold := (absi(num) + 500) / 1000 * (1 if num >= 0 else -1)
 		if gold != 0:
 			out.append({"metric": "treasury", "delta": -float(gold),
-				"reason": "%s (%d horse)" % [String(rows[0]["reason"]), heads]})
+				"reason": Msg.make("development.reason.cavalry_upkeep",
+					{"why": DataRepository.authored(rows[0], "reason"), "heads": heads})})
 	return out

@@ -54,6 +54,33 @@ msgstr "Supplies — {held}, about {in_hand} days in hand; it carries {carry} da
 msgid "army.card.supplies_tip_living"
 msgstr "Supplies — {held}, about {in_hand} days in hand; it carries {carry} days; under {low} days morale falls every day; {living}"
 
+msgid "army.compass.e"
+msgstr "E"
+
+msgid "army.compass.n"
+msgstr "N"
+
+msgid "army.compass.ne"
+msgstr "NE"
+
+msgid "army.compass.nw"
+msgstr "NW"
+
+msgid "army.compass.s"
+msgstr "S"
+
+msgid "army.compass.se"
+msgstr "SE"
+
+msgid "army.compass.sw"
+msgstr "SW"
+
+msgid "army.compass.w"
+msgstr "W"
+
+msgid "army.facing"
+msgstr "{point} ({bearing}°)"
+
 msgid "army.folio.heading_for"
 msgstr "{mark} — the ranks are {band}"
 
@@ -140,7 +167,7 @@ msgid "army.personnel.awaiting_noble"
 msgstr "Awaiting a qualified existing noble identity after reorganization"
 
 msgid "army.personnel.battle_round"
-msgstr "{outcome} at {place}, battle day {day}; attacker {attacker}, defender {defender}"
+msgstr "{outcome} at {place}, battle day {day}; attacker {attacker_lower}, defender {defender_lower}"
 
 msgid "army.personnel.desertion"
 msgstr "Desertion into civilian life: {regiment}"
@@ -186,6 +213,15 @@ msgstr "The opposing commander accepts surrender; all surviving fit and wounded 
 
 msgid "army.personnel.wound_recovery"
 msgstr "Monthly wound recovery: {regiment}"
+
+msgid "army.strength.average"
+msgstr "Average"
+
+msgid "army.strength.strong"
+msgstr "Strong"
+
+msgid "army.strength.weak"
+msgstr "Weak"
 
 #. a unit task's, a battlefield warrant's or an assembly's transition reason (army_tasks / unit_tasks / battle_orders history, a recruitment pause; I18N step 19d)
 msgid "army.task.awaits_delivery"
@@ -262,6 +298,36 @@ msgstr "search travel is waiting"
 
 msgid "army.task.task_reached"
 msgstr "the {kind} task reached the unit (revision {revision})"
+
+msgid "army.terrain.desert"
+msgstr "Desert"
+
+msgid "army.terrain.forest"
+msgstr "Forest"
+
+msgid "army.terrain.hills"
+msgstr "Hills"
+
+msgid "army.terrain.jungle"
+msgstr "Jungle"
+
+msgid "army.terrain.marsh"
+msgstr "Marsh"
+
+msgid "army.terrain.mountains"
+msgstr "Mountains"
+
+msgid "army.terrain.peak"
+msgstr "Peak"
+
+msgid "army.terrain.plains"
+msgstr "Plains"
+
+msgid "army.terrain.sea"
+msgstr "Sea"
+
+msgid "army.terrain.tundra"
+msgstr "Tundra"
 
 msgid "army.warrant.battle_ended"
 msgstr "Battle ended: {end}"
@@ -397,6 +463,21 @@ msgstr "If accepted, surrender all surviving troops and their equipment. Rejecti
 #. a battle's words (BattlePresentation; I18N step 21c)
 msgid "battle.field_officers"
 msgstr "The field officers"
+
+msgid "battle.outcome.attacker_checked"
+msgstr "attacker checked"
+
+msgid "battle.outcome.attacker_routed"
+msgstr "attacker routed"
+
+msgid "battle.outcome.defender_checked"
+msgstr "defender checked"
+
+msgid "battle.outcome.defender_routed"
+msgstr "defender routed"
+
+msgid "battle.outcome.stalemate"
+msgstr "stalemate"
 
 msgid "battle.prisoner.holding"
 msgstr "The holding regiment"
@@ -567,6 +648,9 @@ msgstr "the {works} of {place} at {integrity}/1000"
 msgid "battle.refused.commander_unavailable"
 msgstr "The nominated battlefield commander is unavailable or absent"
 
+msgid "battle.report.ended"
+msgstr "The battle ended"
+
 msgid "battle.report.event"
 msgstr "Battlefield event"
 
@@ -601,6 +685,24 @@ msgstr "Battlefield decision"
 msgid "battle.title.report"
 msgstr "Battlefield report"
 
+msgid "battle.warrant_status.delivered"
+msgstr "Delivered"
+
+msgid "battle.warrant_status.invalid"
+msgstr "Invalid"
+
+msgid "battle.warrant_status.pending"
+msgstr "Pending"
+
+msgid "battle.warrant_status.refused"
+msgstr "Refused"
+
+msgid "battle.warrant_status.unreported"
+msgstr "Unreported"
+
+msgid "calendar.date"
+msgstr "{Season} {day}, Year {year}"
+
 msgid "calendar.season.autumn"
 msgstr "autumn"
 
@@ -613,6 +715,9 @@ msgstr "summer"
 
 msgid "calendar.season.winter"
 msgstr "winter"
+
+msgid "calendar.season_year"
+msgstr "{Season} · Year {year}"
 
 msgid "campaign.day_stopped"
 msgstr "The day's resolution stopped: {why}"
@@ -693,7 +798,7 @@ msgid "card.changed_hands_province"
 msgstr "from {kingdom_from} to {kingdom_to}, tick {tick} ({reason})"
 
 msgid "card.chief_good"
-msgstr "{focus_label} — {units} {good_label} a month{settling}"
+msgstr "{Focus} — {units} {good} a month{settling}"
 
 msgid "card.chief_good_none"
 msgstr "none the land allows"
@@ -743,6 +848,9 @@ msgstr "Culture"
 msgid "card.field.defence"
 msgstr "Defence"
 
+msgid "card.field.dues_month"
+msgstr "Dues a month"
+
 msgid "card.field.estate"
 msgstr "Estate"
 
@@ -777,8 +885,17 @@ msgstr "Last known near"
 msgid "card.field.manors"
 msgstr "Manors"
 
+msgid "card.field.memory"
+msgstr "Memory"
+
+msgid "card.field.opinion"
+msgstr "Opinion"
+
 msgid "card.field.ordered"
 msgstr "Ordered"
+
+msgid "card.field.owes_you"
+msgstr "Owes you"
 
 msgid "card.field.people"
 msgstr "People"
@@ -792,8 +909,14 @@ msgstr "Production"
 msgid "card.field.province"
 msgstr "Province"
 
+msgid "card.field.purse"
+msgstr "Purse"
+
 msgid "card.field.quartered_in"
 msgstr "Quartered in"
+
+msgid "card.field.regard"
+msgstr "Regard"
 
 msgid "card.field.regiments"
 msgstr "Regiments"
@@ -809,6 +932,9 @@ msgstr "Sighted"
 
 msgid "card.field.slots"
 msgstr "Slots"
+
+msgid "card.field.stance"
+msgstr "Stance"
 
 msgid "card.field.stores_last"
 msgstr "Stores last"
@@ -837,6 +963,9 @@ msgstr "Under arms"
 msgid "card.field.value"
 msgstr "Value"
 
+msgid "card.field.voice"
+msgstr "Voice"
+
 msgid "card.field.wealth"
 msgstr "Wealth"
 
@@ -858,6 +987,9 @@ msgstr "{gold} gold a month"
 msgid "card.hazard"
 msgstr "{hazard} ({hazard_kind}, {left})"
 
+msgid "card.height_line"
+msgstr "{terrain} {metres} m"
+
 msgid "card.holding"
 msgstr "{who} {count}"
 
@@ -869,6 +1001,24 @@ msgstr "{count}, all {who}'s"
 
 msgid "card.house"
 msgstr "House {house}"
+
+msgid "card.king.travel.following"
+msgstr "Following"
+
+msgid "card.king.travel.rendezvous"
+msgstr "Rendezvous"
+
+msgid "card.king.travel.safe_departure"
+msgstr "Safe departure"
+
+msgid "card.king.travel.stationary"
+msgstr "Stationary"
+
+msgid "card.king.travel.travelling"
+msgstr "Travelling"
+
+msgid "card.king.with"
+msgstr "With {who}"
 
 msgid "card.kingdom.capital"
 msgstr "Capital: {town}"
@@ -904,13 +1054,22 @@ msgid "card.landmark.below"
 msgstr "{metres} m below the land around — −{pct}% fighting up out of it"
 
 msgid "card.landmark.garrison"
-msgstr "Garrison: supplies ×{times} ({tier})"
+msgstr "Garrison: supplies ×{times} ({tier_lower})"
+
+msgid "card.landmark.ground"
+msgstr "{metres} m · {terrain} · {biome}"
 
 msgid "card.lasting"
 msgstr "lasting"
 
 msgid "card.list"
 msgstr "{items}"
+
+msgid "card.log.dues"
+msgstr "owes {change_signed} · {Season} {month}, Year {year}"
+
+msgid "card.log.regard"
+msgstr "regard {change_signed} · {Season} {month}, Year {year}"
 
 msgid "card.months_left"
 msgid_plural "card.months_left"
@@ -920,8 +1079,14 @@ msgstr[1] "{n} months left"
 msgid "card.no_one"
 msgstr "no one"
 
+msgid "card.no_voice"
+msgstr "no voice at court"
+
 msgid "card.none"
 msgstr "none"
+
+msgid "card.of_hundred"
+msgstr "{count} of 100"
 
 msgid "card.order.build"
 msgstr "BUILD {building_upper} — {civil} civil, {days}d"
@@ -929,11 +1094,20 @@ msgstr "BUILD {building_upper} — {civil} civil, {days}d"
 msgid "card.order.buy_purse"
 msgstr "BUY — {gold} gold from your purse"
 
+msgid "card.order.buy_short"
+msgstr "BUY — {gold} gold"
+
 msgid "card.order.buy_treasury"
 msgstr "BUY — {gold} gold from the crown's treasury"
 
 msgid "card.order.demolish"
 msgstr "Pull down the {building} — {civil} civil goods back"
+
+msgid "card.order.dues_forgive"
+msgstr "FORGIVE THE DUES"
+
+msgid "card.order.dues_press"
+msgstr "PRESS FOR THE DUES"
 
 msgid "card.order.hurry"
 msgstr "HURRY {building_upper} — {gold}g"
@@ -950,11 +1124,29 @@ msgstr "WORK {focus_upper} — {gold}g"
 msgid "card.people_town"
 msgstr "{people} ({town} stands in it)"
 
+msgid "card.per_month"
+msgstr "{count}/mo"
+
 msgid "card.population_towns"
 msgstr "{people} — {in_towns} in towns"
 
+msgid "card.purse.poor"
+msgstr "poor"
+
+msgid "card.purse.report"
+msgstr "{figure}\n{change_signed} gold a month\nas of {date} · {column}"
+
+msgid "card.purse.rich"
+msgstr "rich"
+
+msgid "card.purse.sound"
+msgstr "sound"
+
 msgid "card.settling"
 msgstr " (settling in, {pct}%)"
+
+msgid "card.signed"
+msgstr "{figure_signed}"
 
 msgid "card.slots_taken"
 msgstr "{used} of {of} taken"
@@ -1026,6 +1218,9 @@ msgid_plural "card.supply.riding_tip"
 msgstr[0] "The first wagons from {town} arrive in {n} day"
 msgstr[1] "The first wagons from {town} arrive in {n} days"
 
+msgid "card.terrain_coast"
+msgstr "{terrain} · coast"
+
 msgid "card.the_crown"
 msgstr "the crown"
 
@@ -1059,7 +1254,7 @@ msgid "card.tip.headcount"
 msgstr "Headcount — {value}"
 
 msgid "card.tip.height"
-msgstr "Height — {metres} m, {tier}: supplies are used ×{times} here. In a fight each 100 m above the foe is +{pct}% (at most +{cap}%), and below it as much less"
+msgstr "Height — {metres} m, {tier_lower}: supplies are used ×{times} here. In a fight each 100 m above the foe is +{pct}% (at most +{cap}%), and below it as much less"
 
 msgid "card.tip.held_by"
 msgstr "Held by — {who}"
@@ -1135,6 +1330,9 @@ msgstr "Weather here — {what}"
 
 msgid "card.tip.wound_return"
 msgstr "{count} wounded return to the ranks each month"
+
+msgid "card.weather_roads"
+msgstr "{weather} — {roads}"
 
 msgid "card.work"
 msgstr "{Building} ({days} days to go{artisans})"
@@ -2243,7 +2441,10 @@ msgid "court.effect_reason"
 msgstr "{what} {num}: {reason}"
 
 msgid "court.effect_what.attribute"
-msgstr "{character} {attribute}"
+msgstr "{character} {attribute_lower}"
+
+msgid "court.effect_what.field"
+msgstr "{field_lower}"
 
 msgid "court.effect_what.opinion"
 msgstr "{character} opinion"
@@ -2257,6 +2458,170 @@ msgstr "{items}"
 #. a typed order's ledger (OrderPipeline): the order's notes, then what it did
 msgid "court.ledger_line"
 msgstr "{notes} — {line}"
+
+msgid "data.action.army_garrison.label"
+msgstr "Halt a regiment where it stands"
+
+msgid "data.action.army_march.label"
+msgstr "Send a regiment to march"
+
+msgid "data.action.army_recruit.label"
+msgstr "Recruit and equip a unit"
+
+msgid "data.action.army_seat.label"
+msgstr "Put a unit into its town's seat"
+
+msgid "data.action.army_stance.label"
+msgstr "Set a regiment's battle stance"
+
+msgid "data.action.army_task.label"
+msgstr "Send units on an area task"
+
+msgid "data.action.army_task_cancel.label"
+msgstr "Recall an area task"
+
+msgid "data.action.battle_formation.label"
+msgstr "Change a battlefield formation"
+
+msgid "data.action.battle_order.label"
+msgstr "Issue a battlefield warrant"
+
+msgid "data.action.battle_task.label"
+msgstr "Assign a unit task"
+
+msgid "data.action.battle_task_cancel.label"
+msgstr "Cancel a unit task"
+
+msgid "data.action.build_economic.label"
+msgstr "Commission a public work"
+
+msgid "data.action.character_confide.label"
+msgstr "Confide in a courtier"
+
+msgid "data.action.character_investigate.label"
+msgstr "Investigate a courtier"
+
+msgid "data.action.character_punish.label"
+msgstr "Punish a courtier"
+
+msgid "data.action.character_reward.label"
+msgstr "Reward a courtier"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.action.council_consult.label"
+msgstr "Ask the council for advice"
+
+msgid "data.action.council_debate_rule.label"
+msgstr "Rule on a council dispute"
+
+msgid "data.action.court_marriage.label"
+msgstr "Arrange a marriage at court"
+
+msgid "data.action.dues_forgive.label"
+msgstr "Forgive a house its unpaid dues"
+
+msgid "data.action.dues_press.label"
+msgstr "Press a house for its unpaid dues"
+
+msgid "data.action.faction_negotiate.label"
+msgstr "Negotiate with a faction"
+
+msgid "data.action.faction_split.label"
+msgstr "Buy off part of a faction"
+
+msgid "data.action.goods_buy.label"
+msgstr "Buy goods"
+
+msgid "data.action.goods_sell.label"
+msgstr "Sell goods"
+
+msgid "data.action.governor_set.label"
+msgstr "Give a flow to a councillor"
+
+msgid "data.action.guard_adjust.label"
+msgstr "Adjust your personal guard"
+
+msgid "data.action.king_follow.label"
+msgstr "Join a regiment"
+
+msgid "data.action.king_move.label"
+msgstr "Move the king"
+
+msgid "data.action.king_safe_departure.label"
+msgstr "Withdraw the king safely"
+
+msgid "data.action.law_set.label"
+msgstr "Decree a law"
+
+msgid "data.action.ledger_audit.label"
+msgstr "Audit a flow"
+
+msgid "data.action.levy_raise.label"
+msgstr "Train the standing army"
+
+msgid "data.action.manor_build.label"
+msgstr "Build on a manor"
+
+msgid "data.action.manor_buy.label"
+msgstr "Buy a manor"
+
+msgid "data.action.manor_demolish.label"
+msgstr "Pull down a building"
+
+msgid "data.action.manor_focus.label"
+msgstr "Set a manor's chief good"
+
+msgid "data.action.manor_rush.label"
+msgstr "Hurry a work on a manor"
+
+msgid "data.action.manor_seize.label"
+msgstr "Seize a manor by force"
+
+msgid "data.action.manor_sell.label"
+msgstr "Sell a manor"
+
+msgid "data.action.prisoner_propose.label"
+msgstr "Propose a prisoner disposition"
+
+msgid "data.action.prisoner_respond.label"
+msgstr "Respond to a prisoner proposal"
+
+msgid "data.action.prisoner_settle.label"
+msgstr "Fulfill a prisoner agreement"
+
+msgid "data.action.recruit_courtier.label"
+msgstr "Recruit someone to court"
+
+msgid "data.action.seat_unlock.label"
+msgstr "Establish a new council seat"
+
+msgid "data.action.spy_mission.label"
+msgstr "Send out the whisperers"
+
+msgid "data.action.spy_send.label"
+msgstr "Send a spy"
+
+msgid "data.action.supply_carry_set.label"
+msgstr "Set how many days a regiment carries"
+
+msgid "data.action.supply_point_clear.label"
+msgstr "Withdraw a regiment's supply point"
+
+msgid "data.action.supply_point_set.label"
+msgstr "Give a regiment a supply point"
+
+msgid "data.action.trade_route_set.label"
+msgstr "Open or close a trade route"
+
+msgid "data.action.workshop_rate.label"
+msgstr "Set a war workshop's rate"
+
+msgid "data.army_order.army_march.hint"
+msgstr "Then click where on the map to send it"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.army_order.army_march.label"
+msgstr "March…"
 
 msgid "data.battle_choice.ev_31.commit.effects_text"
 msgstr "Commit actual reserve personnel to the line; gain 3 morale."
@@ -2457,6 +2822,44 @@ msgstr "Stop the dangerous work"
 msgid "data.battle_choice.ev_36.stop.reason"
 msgstr "The crew abandons the unsafe tunnel."
 
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.battle_order.attack.label"
+msgstr "All-out attack"
+
+msgid "data.battle_order.hold.label"
+msgstr "Hold position"
+
+msgid "data.battle_order.inspire.label"
+msgstr "Reward and inspire"
+
+msgid "data.battle_order.retreat.label"
+msgstr "Organized retreat"
+
+msgid "data.battle_order.surrender.label"
+msgstr "Request surrender"
+
+msgid "data.battle_task.advance.label"
+msgstr "Steady advance"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.battle_task.charge.label"
+msgstr "Frontal charge"
+
+msgid "data.battle_task.defend.label"
+msgstr "Steady defence"
+
+msgid "data.battle_task.flank.label"
+msgstr "Flank attack"
+
+msgid "data.battle_task.guard_flank.label"
+msgstr "Flank defence"
+
+msgid "data.battle_task.pursue.label"
+msgstr "Pursuit"
+
+msgid "data.battle_task.retreat.label"
+msgstr "Withdraw"
+
 msgid "data.building.abbey.label"
 msgstr "Abbey"
 
@@ -2527,6 +2930,9 @@ msgstr "War workshop"
 msgid "data.building.winepress.label"
 msgstr "Winepress"
 
+msgid "data.card_section.contract.label"
+msgstr "The Contract"
+
 msgid "data.card_section.ground.label"
 msgstr "The Ground"
 
@@ -2562,38 +2968,147 @@ msgid "data.card_section.trade.label"
 msgstr "Trade"
 
 #. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.carry_load.10.label"
+msgstr "10 days"
+
+msgid "data.carry_load.15.label"
+msgstr "15 days"
+
+msgid "data.carry_load.20.label"
+msgstr "20 days"
+
+msgid "data.carry_load.25.label"
+msgstr "25 days"
+
+msgid "data.carry_load.30.label"
+msgstr "30 days"
+
+msgid "data.chapter_choice.c0_01.hear.effects.1"
+msgstr "heard before the throne spoke"
+
+msgid "data.chapter_choice.c0_01.hear.effects.2"
+msgstr "heard before the throne spoke"
+
+msgid "data.chapter_choice.c0_01.hear.effects.3"
+msgstr "heard before the throne spoke"
+
+msgid "data.chapter_choice.c0_01.hear.effects.4"
+msgstr "heard before the throne spoke"
+
+msgid "data.chapter_choice.c0_01.hear.effects.5"
+msgstr "heard before the throne spoke"
+
+msgid "data.chapter_choice.c0_01.hear.effects.6"
+msgstr "a king who listened first"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
 msgid "data.chapter_choice.c0_01.hear.label"
 msgstr "Let every office speak before I do"
+
+msgid "data.chapter_choice.c0_01.oath.effects.0"
+msgstr "an oath before a word"
+
+msgid "data.chapter_choice.c0_01.oath.effects.1"
+msgstr "an oath before a word"
+
+msgid "data.chapter_choice.c0_01.oath.effects.2"
+msgstr "the king noted who hesitated"
+
+msgid "data.chapter_choice.c0_01.oath.effects.3"
+msgstr "the council sworn anew"
 
 msgid "data.chapter_choice.c0_01.oath.label"
 msgstr "Swear them to the crown, then let them talk"
 
+msgid "data.chapter_choice.c0_01.purse.effects.0"
+msgstr "the books opened before the speeches"
+
+msgid "data.chapter_choice.c0_01.purse.effects.1"
+msgstr "the books opened before he could dress them"
+
+msgid "data.chapter_choice.c0_01.purse.effects.2"
+msgstr "a king who counted first"
+
 msgid "data.chapter_choice.c0_01.purse.label"
 msgstr "Show me the books before the speeches"
+
+msgid "data.chapter_choice.c0_02.investigate.effects.1"
+msgstr "paid out to the informers"
 
 msgid "data.chapter_choice.c0_02.investigate.label"
 msgstr "Quill — find out who feeds them"
 
+msgid "data.chapter_choice.c0_02.summon.effects.1"
+msgstr "a safe conduct offered unasked"
+
+msgid "data.chapter_choice.c0_02.summon.effects.2"
+msgstr "the crown sent for them instead of soldiers"
+
 msgid "data.chapter_choice.c0_02.summon.label"
 msgstr "Bring their voice to me under safe conduct"
+
+msgid "data.chapter_choice.c0_02.summon_searched.effects.2"
+msgstr "a safe conduct offered unasked"
+
+msgid "data.chapter_choice.c0_02.summon_searched.effects.3"
+msgstr "the hall his to search"
+
+msgid "data.chapter_choice.c0_02.summon_searched.effects.4"
+msgstr "the crown sent for them instead of soldiers"
 
 msgid "data.chapter_choice.c0_02.summon_searched.label"
 msgstr "Bring him — and let Captain Hale strip the hall first"
 
+msgid "data.chapter_choice.c0_02.suppress.effects.1"
+msgstr "the Wickleby mills burned"
+
+msgid "data.chapter_choice.c0_02.suppress.effects.2"
+msgstr "the Wickleby mills burned"
+
+msgid "data.chapter_choice.c0_02.suppress.effects.3"
+msgstr "the mills and their stores burned with them"
+
+msgid "data.chapter_choice.c0_02.suppress.effects.4"
+msgstr "the riders had their orders"
+
+msgid "data.chapter_choice.c0_02.suppress.effects.5"
+msgstr "mills burned before the sowing"
+
+msgid "data.chapter_choice.c0_02.suppress.effects.6"
+msgstr "the mills of Wickleby"
+
 msgid "data.chapter_choice.c0_02.suppress.label"
 msgstr "Send the Marshal's riders to Wickleby"
+
+msgid "data.chapter_choice.c0_03a.go_around.effects.1"
+msgstr "a clerk of the crown's own sent to the valley"
+
+msgid "data.chapter_choice.c0_03a.go_around.effects.2"
+msgstr "a clerk sent around him"
 
 msgid "data.chapter_choice.c0_03a.go_around.label"
 msgstr "I will send my own clerk"
 
+msgid "data.chapter_choice.c0_03a.take_offer.effects.1"
+msgstr "the king let him keep it"
+
 msgid "data.chapter_choice.c0_03a.take_offer.label"
 msgstr "Keep it in your strongbox — I may want it"
+
+msgid "data.chapter_choice.c0_03l.rebuke.effects.1"
+msgstr "three years under his own watch"
 
 msgid "data.chapter_choice.c0_03l.rebuke.label"
 msgstr "Three years, and you saw nothing"
 
+msgid "data.chapter_choice.c0_03l.thank.effects.1"
+msgstr "thanked for an unwelcome truth"
+
 msgid "data.chapter_choice.c0_03l.thank.label"
 msgstr "Thank him for bringing it"
+
+msgid "data.chapter_choice.c0_03s.burn_it.effects.1"
+msgstr "the ashes stayed ashes"
 
 msgid "data.chapter_choice.c0_03s.burn_it.label"
 msgstr "Burn it with the rest"
@@ -2601,104 +3116,425 @@ msgstr "Burn it with the rest"
 msgid "data.chapter_choice.c0_03s.read_it.label"
 msgstr "Read it"
 
+msgid "data.chapter_choice.c0_04a.seal_the_town.effects.2"
+msgstr "Wickleby sealed after the knife"
+
+msgid "data.chapter_choice.c0_04a.seal_the_town.effects.3"
+msgstr "Wickleby sealed after the knife"
+
+msgid "data.chapter_choice.c0_04a.seal_the_town.effects.4"
+msgstr "the town sealed"
+
 msgid "data.chapter_choice.c0_04a.seal_the_town.label"
 msgstr "Close Wickleby until the payer is found"
+
+msgid "data.chapter_choice.c0_04a.spare_the_hall.effects.2"
+msgstr "the hunt for the man who paid the knife"
+
+msgid "data.chapter_choice.c0_04a.spare_the_hall.effects.3"
+msgstr "given the hunt instead of the gallows"
+
+msgid "data.chapter_choice.c0_04a.spare_the_hall.effects.4"
+msgstr "no reprisals for a knife"
 
 msgid "data.chapter_choice.c0_04a.spare_the_hall.label"
 msgstr "No reprisals — find who paid him"
 
+msgid "data.chapter_choice.c0_04s.hear_him.effects.1"
+msgstr "heard out to the end"
+
+msgid "data.chapter_choice.c0_04s.hear_him.effects.2"
+msgstr "the valley's own voice was heard at court"
+
 msgid "data.chapter_choice.c0_04s.hear_him.label"
 msgstr "Hear him out"
+
+msgid "data.chapter_choice.c0_04s.hold_him.effects.2"
+msgstr "a safe conduct broken"
+
+msgid "data.chapter_choice.c0_04s.hold_him.effects.3"
+msgstr "a safe conduct broken"
+
+msgid "data.chapter_choice.c0_04s.hold_him.effects.4"
+msgstr "a safe conduct broken"
+
+msgid "data.chapter_choice.c0_04s.hold_him.effects.5"
+msgstr "a safe conduct broken"
 
 msgid "data.chapter_choice.c0_04s.hold_him.label"
 msgstr "Safe conduct ends at my door — hold him"
 
+msgid "data.chapter_choice.c0_05.confront.effects.1"
+msgstr "named before the whole council"
+
+msgid "data.chapter_choice.c0_05.confront.effects.2"
+msgstr "named before the whole council"
+
+msgid "data.chapter_choice.c0_05.confront.effects.3"
+msgstr "the books read aloud at last"
+
+msgid "data.chapter_choice.c0_05.confront.effects.4"
+msgstr "the crown named its own thief"
+
 msgid "data.chapter_choice.c0_05.confront.label"
 msgstr "Put it before the whole council"
+
+msgid "data.chapter_choice.c0_05.lock_it.effects.1"
+msgstr "the book went into the dark"
 
 msgid "data.chapter_choice.c0_05.lock_it.label"
 msgstr "The strongbox — not a word"
 
+msgid "data.chapter_choice.c0_05.ysolde.effects.1"
+msgstr "asked before she was accused"
+
+msgid "data.chapter_choice.c0_05.ysolde.effects.2"
+msgstr "the notes in the margin, between them"
+
 msgid "data.chapter_choice.c0_05.ysolde.label"
 msgstr "Send for my cousin first"
+
+msgid "data.chapter_choice.c0_06.accept.effects.1"
+msgstr "the keys stayed in his hand"
+
+msgid "data.chapter_choice.c0_06.accept.effects.2"
+msgstr "the warden's own cut of the valley"
 
 msgid "data.chapter_choice.c0_06.accept.label"
 msgstr "Keep the wardenship — show me a better ledger next autumn"
 
+msgid "data.chapter_choice.c0_06.revoke.effects.1"
+msgstr "the crown's own officers installed in the valley"
+
+msgid "data.chapter_choice.c0_06.revoke.effects.2"
+msgstr "the granary keys taken back"
+
+msgid "data.chapter_choice.c0_06.revoke.effects.3"
+msgstr "the crown's own officers in the valley"
+
+msgid "data.chapter_choice.c0_06.revoke.effects.4"
+msgstr "the crown counted its own sacks"
+
 msgid "data.chapter_choice.c0_06.revoke.label"
 msgstr "The granaries answer to the crown from today"
+
+msgid "data.chapter_choice.c0_06.split.effects.1"
+msgstr "a second set of keys cut and a clerk sent with them"
+
+msgid "data.chapter_choice.c0_06.split.effects.2"
+msgstr "half the keys in her own hand"
+
+msgid "data.chapter_choice.c0_06.split.effects.3"
+msgstr "half the keys gone"
 
 msgid "data.chapter_choice.c0_06.split.label"
 msgstr "Half the keys — the Steward holds the other half"
 
+msgid "data.chapter_choice.c0_06p.accept.effects.1"
+msgstr "the keys stayed in his hand"
+
+msgid "data.chapter_choice.c0_06p.accept.effects.2"
+msgstr "the keys left with a man the council had heard named"
+
+msgid "data.chapter_choice.c0_06p.accept.effects.3"
+msgstr "the warden's own cut of the valley"
+
 msgid "data.chapter_choice.c0_06p.accept.label"
 msgstr "Keep the wardenship — show me a better ledger next autumn"
+
+msgid "data.chapter_choice.c0_06p.revoke.effects.1"
+msgstr "the crown's own officers installed in the valley"
+
+msgid "data.chapter_choice.c0_06p.revoke.effects.2"
+msgstr "the granary keys taken back"
+
+msgid "data.chapter_choice.c0_06p.revoke.effects.3"
+msgstr "the crown's own officers in the valley"
+
+msgid "data.chapter_choice.c0_06p.revoke.effects.4"
+msgstr "the crown counted its own sacks"
 
 msgid "data.chapter_choice.c0_06p.revoke.label"
 msgstr "The granaries answer to the crown from today"
 
+msgid "data.chapter_choice.c0_06p.split.effects.1"
+msgstr "a second set of keys cut and a clerk sent with them"
+
+msgid "data.chapter_choice.c0_06p.split.effects.2"
+msgstr "half the keys in her own hand"
+
+msgid "data.chapter_choice.c0_06p.split.effects.3"
+msgstr "half the keys gone"
+
 msgid "data.chapter_choice.c0_06p.split.label"
 msgstr "Half the keys — the Steward holds the other half"
+
+msgid "data.chapter_choice.c0_07.lend.effects.1"
+msgstr "relief grain carried down to the Louthton"
+
+msgid "data.chapter_choice.c0_07.lend.effects.2"
+msgstr "relief grain carried down to the Louthton"
+
+msgid "data.chapter_choice.c0_07.lend.effects.3"
+msgstr "relief grain carried down to the Louthton"
+
+msgid "data.chapter_choice.c0_07.lend.effects.4"
+msgstr "a loan against the harvest, not alms"
 
 msgid "data.chapter_choice.c0_07.lend.label"
 msgstr "Open the stores — a valley that cannot stand cannot reap"
 
+msgid "data.chapter_choice.c0_07.refuse.effects.0"
+msgstr "the stores shut in the hungry gap"
+
+msgid "data.chapter_choice.c0_07.refuse.effects.1"
+msgstr "the stores shut in the hungry gap"
+
+msgid "data.chapter_choice.c0_07.refuse.effects.2"
+msgstr "the stores shut in the hungry gap"
+
 msgid "data.chapter_choice.c0_07.refuse.label"
 msgstr "The stores are the crown's"
+
+msgid "data.chapter_choice.c0_07.sell.effects.0"
+msgstr "relief grain sold to the valley at market price"
+
+msgid "data.chapter_choice.c0_07.sell.effects.1"
+msgstr "the stores sold, not opened"
+
+msgid "data.chapter_choice.c0_07.sell.effects.2"
+msgstr "the stores sold, not opened"
+
+msgid "data.chapter_choice.c0_07.sell.effects.3"
+msgstr "the stores sold, not given"
 
 msgid "data.chapter_choice.c0_07.sell.label"
 msgstr "They may buy it at the market price"
 
+msgid "data.chapter_choice.c0_08.deny.effects.0"
+msgstr "the charter refused"
+
+msgid "data.chapter_choice.c0_08.deny.effects.1"
+msgstr "the charter refused"
+
+msgid "data.chapter_choice.c0_08.deny.effects.2"
+msgstr "no charter granted over his head"
+
 msgid "data.chapter_choice.c0_08.deny.label"
 msgstr "Refuse — they are a society, not a guild"
+
+msgid "data.chapter_choice.c0_08.grant.effects.1"
+msgstr "the Louthton weavers chartered"
+
+msgid "data.chapter_choice.c0_08.grant.effects.2"
+msgstr "the Louthton weavers chartered"
+
+msgid "data.chapter_choice.c0_08.grant.effects.3"
+msgstr "a charter granted over his head"
+
+msgid "data.chapter_choice.c0_08.grant.effects.4"
+msgstr "a new guild under the crown's seal"
 
 msgid "data.chapter_choice.c0_08.grant.label"
 msgstr "Grant the charter"
 
+msgid "data.chapter_choice.c0_08.grant_tithe.effects.1"
+msgstr "the crown's tenth of the new guild"
+
+msgid "data.chapter_choice.c0_08.grant_tithe.effects.2"
+msgstr "the Louthton weavers chartered, at a price"
+
+msgid "data.chapter_choice.c0_08.grant_tithe.effects.3"
+msgstr "the Louthton weavers chartered, at a price"
+
 msgid "data.chapter_choice.c0_08.grant_tithe.label"
 msgstr "A charter, and a tenth of it to the crown"
+
+msgid "data.chapter_choice.c0_08s.keep.effects.0"
+msgstr "the preacher kept in the cells"
+
+msgid "data.chapter_choice.c0_08s.keep.effects.1"
+msgstr "the preacher kept in the cells"
 
 msgid "data.chapter_choice.c0_08s.keep.label"
 msgstr "Grant nothing; he stays where he is"
 
+msgid "data.chapter_choice.c0_08s.release.effects.2"
+msgstr "the preacher let out to sign his own charter"
+
+msgid "data.chapter_choice.c0_08s.release.effects.3"
+msgstr "the preacher let out to sign his own charter"
+
+msgid "data.chapter_choice.c0_08s.release.effects.4"
+msgstr "let out to sign his own charter"
+
 msgid "data.chapter_choice.c0_08s.release.label"
 msgstr "Release him, and grant the charter"
+
+msgid "data.chapter_choice.c0_08s.try_him.effects.1"
+msgstr "a preacher tried for preaching"
+
+msgid "data.chapter_choice.c0_08s.try_him.effects.2"
+msgstr "a preacher tried for preaching"
+
+msgid "data.chapter_choice.c0_08s.try_him.effects.3"
+msgstr "a preacher tried for preaching"
+
+msgid "data.chapter_choice.c0_08s.try_him.effects.4"
+msgstr "a preacher tried for preaching"
 
 msgid "data.chapter_choice.c0_08s.try_him.label"
 msgstr "Try him for sedition"
 
+msgid "data.chapter_choice.c0_09.accept.effects.1"
+msgstr "the northern marriage portion"
+
+msgid "data.chapter_choice.c0_09.accept.effects.2"
+msgstr "sent north for a coffer"
+
+msgid "data.chapter_choice.c0_09.accept.effects.3"
+msgstr "a northern friendship"
+
 msgid "data.chapter_choice.c0_09.accept.label"
 msgstr "Accept the match and the coffer"
+
+msgid "data.chapter_choice.c0_09.refuse.effects.1"
+msgstr "the crown's kin not for sale"
+
+msgid "data.chapter_choice.c0_09.refuse.effects.2"
+msgstr "not a coin to be spent"
+
+msgid "data.chapter_choice.c0_09.refuse.effects.3"
+msgstr "the offer declined in open court"
 
 msgid "data.chapter_choice.c0_09.refuse.label"
 msgstr "Refuse — she is not a coin"
 
+msgid "data.chapter_choice.c0_09.turn_it.effects.1"
+msgstr "a treaty signed on the crown's terms"
+
+msgid "data.chapter_choice.c0_09.turn_it.effects.2"
+msgstr "the northern grain road closed"
+
+msgid "data.chapter_choice.c0_09.turn_it.effects.3"
+msgstr "the sickle named aloud"
+
+msgid "data.chapter_choice.c0_09.turn_it.effects.4"
+msgstr "the sickle named aloud"
+
 msgid "data.chapter_choice.c0_09.turn_it.label"
 msgstr "Take the treaty, and name the sickle at the foot of the tallies"
+
+msgid "data.chapter_choice.c0_10.copies.effects.1"
+msgstr "the valley's own lords opened the road"
+
+msgid "data.chapter_choice.c0_10.copies.effects.2"
+msgstr "the book read in every hall of the valley"
+
+msgid "data.chapter_choice.c0_10.copies.effects.3"
+msgstr "the book in every lord's hand"
+
+msgid "data.chapter_choice.c0_10.copies.effects.4"
+msgstr "the book in every lord's hand"
 
 msgid "data.chapter_choice.c0_10.copies.label"
 msgstr "Send a fair copy of the ledger to every lord in the valley"
 
+msgid "data.chapter_choice.c0_10.march.effects.0"
+msgstr "the muster that opened the valley road"
+
+msgid "data.chapter_choice.c0_10.march.effects.1"
+msgstr "the withheld tax grain, taken in"
+
+msgid "data.chapter_choice.c0_10.march.effects.2"
+msgstr "spears on the valley road"
+
+msgid "data.chapter_choice.c0_10.march.effects.3"
+msgstr "spears on his own road"
+
+msgid "data.chapter_choice.c0_10.march.effects.4"
+msgstr "the carts moved"
+
 msgid "data.chapter_choice.c0_10.march.label"
 msgstr "The Marshal rides"
+
+msgid "data.chapter_choice.c0_10.treat.effects.0"
+msgstr "the price of an open road"
+
+msgid "data.chapter_choice.c0_10.treat.effects.1"
+msgstr "part of the withheld tax grain released"
+
+msgid "data.chapter_choice.c0_10.treat.effects.2"
+msgstr "bought off in the autumn"
 
 msgid "data.chapter_choice.c0_10.treat.label"
 msgstr "Treat with him"
 
+msgid "data.chapter_choice.c0_11h.read.effects.0"
+msgstr "the Louthton harvest, cut by hands the crown fed"
+
+msgid "data.chapter_choice.c0_11h.read.effects.1"
+msgstr "a heavy harvest in the valley"
+
+msgid "data.chapter_choice.c0_11h.read.effects.2"
+msgstr "the year counted in open council"
+
 msgid "data.chapter_choice.c0_11h.read.label"
 msgstr "Read it out — every column"
+
+msgid "data.chapter_choice.c0_11h.steward.effects.0"
+msgstr "the Louthton harvest, cut by hands the crown fed"
+
+msgid "data.chapter_choice.c0_11h.steward.effects.1"
+msgstr "a heavy harvest in the valley"
+
+msgid "data.chapter_choice.c0_11h.steward.effects.2"
+msgstr "the tallies hers to read"
+
+msgid "data.chapter_choice.c0_11h.steward.effects.3"
+msgstr "the king absent from his own reckoning"
 
 msgid "data.chapter_choice.c0_11h.steward.label"
 msgstr "Let the Steward read it to the council without me"
 
+msgid "data.chapter_choice.c0_11h.walk.effects.0"
+msgstr "the Louthton harvest, cut by hands the crown fed"
+
+msgid "data.chapter_choice.c0_11h.walk.effects.1"
+msgstr "a heavy harvest in the valley"
+
+msgid "data.chapter_choice.c0_11h.walk.effects.2"
+msgstr "the king walked the stubble before he read the tallies"
+
 msgid "data.chapter_choice.c0_11h.walk.label"
 msgstr "Walk the fields first; the figures will keep"
+
+msgid "data.chapter_choice.c0_11t.read.effects.0"
+msgstr "the Louthton harvest, thin"
+
+msgid "data.chapter_choice.c0_11t.read.effects.1"
+msgstr "the year counted in open council"
 
 msgid "data.chapter_choice.c0_11t.read.label"
 msgstr "Read it out — every column"
 
+msgid "data.chapter_choice.c0_11t.steward.effects.0"
+msgstr "the Louthton harvest, thin"
+
+msgid "data.chapter_choice.c0_11t.steward.effects.1"
+msgstr "the tallies hers to read"
+
+msgid "data.chapter_choice.c0_11t.steward.effects.2"
+msgstr "the king absent from his own reckoning"
+
 msgid "data.chapter_choice.c0_11t.steward.label"
 msgstr "Let the Steward read it to the council without me"
+
+msgid "data.chapter_choice.c0_11t.walk.effects.0"
+msgstr "the Louthton harvest, thin"
+
+msgid "data.chapter_choice.c0_11t.walk.effects.1"
+msgstr "the king walked the stubble before he read the tallies"
 
 msgid "data.chapter_choice.c0_11t.walk.label"
 msgstr "Walk the fields first; the figures will keep"
@@ -2706,83 +3542,321 @@ msgstr "Walk the fields first; the figures will keep"
 msgid "data.chapter_choice.c0_12.nothing.label"
 msgstr "There is nothing left to settle"
 
+msgid "data.chapter_choice.c0_12.settle.effects.2"
+msgstr "paid for the book and his silence"
+
+msgid "data.chapter_choice.c0_12.settle.effects.3"
+msgstr "settled between brothers"
+
+msgid "data.chapter_choice.c0_12.settle.effects.4"
+msgstr "a reckoning settled in the dark"
+
 msgid "data.chapter_choice.c0_12.settle.label"
 msgstr "Settle it between us"
+
+msgid "data.chapter_choice.c0_12.show.effects.1"
+msgstr "the book on the council table"
+
+msgid "data.chapter_choice.c0_12.show.effects.2"
+msgstr "the book on the council table"
+
+msgid "data.chapter_choice.c0_12.show.effects.3"
+msgstr "the crown named its own thief"
+
+msgid "data.chapter_choice.c0_12.show.effects.4"
+msgstr "he did not wait for the book to reach the table"
 
 msgid "data.chapter_choice.c0_12.show.label"
 msgstr "Put it on the table in the morning"
 
+msgid "data.chapter_choice.c0_12p.break_him.effects.1"
+msgstr "called to answer before the council"
+
+msgid "data.chapter_choice.c0_12p.break_him.effects.2"
+msgstr "the crown judged its own thief"
+
+msgid "data.chapter_choice.c0_12p.break_him.effects.3"
+msgstr "his chair taken when the harvest was counted"
+
+msgid "data.chapter_choice.c0_12p.break_him.effects.4"
+msgstr "the harvest was counted and the book was his"
+
 msgid "data.chapter_choice.c0_12p.break_him.label"
 msgstr "You will answer for it before the council"
+
+msgid "data.chapter_choice.c0_12p.nothing.effects.0"
+msgstr "the book was read and the king said nothing"
+
+msgid "data.chapter_choice.c0_12p.nothing.effects.1"
+msgstr "his chair taken when the harvest was counted"
+
+msgid "data.chapter_choice.c0_12p.nothing.effects.2"
+msgstr "the harvest was counted and the book was his"
 
 msgid "data.chapter_choice.c0_12p.nothing.label"
 msgstr "Say nothing"
 
+msgid "data.chapter_choice.c0_12p.resign.effects.0"
+msgstr "let go with his lands"
+
+msgid "data.chapter_choice.c0_12p.resign.effects.1"
+msgstr "a known thief let go with his lands"
+
+msgid "data.chapter_choice.c0_12p.resign.effects.2"
+msgstr "his chair taken when the harvest was counted"
+
+msgid "data.chapter_choice.c0_12p.resign.effects.3"
+msgstr "the harvest was counted and the book was his"
+
 msgid "data.chapter_choice.c0_12p.resign.label"
 msgstr "Resign, and keep your lands"
+
+msgid "data.chapter_choice.c0_13.on.effects.2"
+msgstr "the valley saw the crown break its own kin"
+
+msgid "data.chapter_choice.c0_13.on.effects.3"
+msgstr "the valley saw the crown break its own kin"
+
+msgid "data.chapter_choice.c0_13.on.effects.4"
+msgstr "deposed before the council"
 
 msgid "data.chapter_choice.c0_13.on.label"
 msgstr "The reign goes on"
 
+msgid "data.chapter_choice.c0_13k.on.effects.2"
+msgstr "the valley saw the crown break its own kin"
+
+msgid "data.chapter_choice.c0_13k.on.effects.3"
+msgstr "the valley saw the crown break its own kin"
+
+msgid "data.chapter_choice.c0_13k.on.effects.4"
+msgstr "put out of his chair before the council"
+
 msgid "data.chapter_choice.c0_13k.on.label"
 msgstr "The reign goes on"
+
+msgid "data.chapter_choice.c0_14.on.effects.2"
+msgstr "a quiet winter bought with a quiet truth"
 
 msgid "data.chapter_choice.c0_14.on.label"
 msgstr "The reign goes on"
 
+msgid "data.chapter_choice.c0_14l.on.effects.2"
+msgstr "a quiet winter and a valley sent home with its list"
+
 msgid "data.chapter_choice.c0_14l.on.label"
 msgstr "The reign goes on"
+
+msgid "data.chapter_choice.c0_14lh.on.effects.2"
+msgstr "a quiet winter and a preacher still not answered for"
 
 msgid "data.chapter_choice.c0_14lh.on.label"
 msgstr "The reign goes on"
 
+msgid "data.chapter_choice.c0_14p.on.effects.2"
+msgstr "a theft the whole hall agreed to forget"
+
 msgid "data.chapter_choice.c0_14p.on.label"
 msgstr "The reign goes on"
+
+msgid "data.chapter_choice.c0_15.on.effects.2"
+msgstr "the sheaf scratched again, lower down the wall"
+
+msgid "data.chapter_choice.c0_15.on.effects.3"
+msgstr "a valley as quiet as a church"
 
 msgid "data.chapter_choice.c0_15.on.label"
 msgstr "The reign goes on"
 
+msgid "data.chapter_choice.c0_15p.on.effects.2"
+msgstr "the sheaf scratched again, lower down the wall"
+
+msgid "data.chapter_choice.c0_15p.on.effects.3"
+msgstr "a valley as quiet as a church"
+
 msgid "data.chapter_choice.c0_15p.on.label"
 msgstr "The reign goes on"
+
+msgid "data.chapter_choice.c0_16.on.effects.2"
+msgstr "four figures, and the crown short of all of them"
+
+msgid "data.chapter_choice.c0_16.on.effects.3"
+msgstr "three riders out in the snow"
 
 msgid "data.chapter_choice.c0_16.on.label"
 msgstr "The reign goes on"
 
+msgid "data.chapter_choice.c0_16p.on.effects.2"
+msgstr "four figures, and the crown short of all of them"
+
+msgid "data.chapter_choice.c0_16p.on.effects.3"
+msgstr "three riders out in the snow"
+
 msgid "data.chapter_choice.c0_16p.on.label"
 msgstr "The reign goes on"
+
+msgid "data.chapter_choice.war_01.blame.effects.0"
+msgstr "blamed before the council for the fall of a town"
+
+msgid "data.chapter_choice.war_01.blame.effects.1"
+msgstr "the crown blamed its own captain"
 
 msgid "data.chapter_choice.war_01.blame.label"
 msgstr "Blame the Marshal for the fall"
 
+msgid "data.chapter_choice.war_01.rally.effects.0"
+msgstr "riders and pay for the towns that still stand"
+
+msgid "data.chapter_choice.war_01.rally.effects.1"
+msgstr "the king stood by his captains after the fall"
+
+msgid "data.chapter_choice.war_01.rally.effects.2"
+msgstr "the king faced his council after the fall"
+
 msgid "data.chapter_choice.war_01.rally.label"
 msgstr "Rally the council — the towns that stand will be held"
+
+msgid "data.chapter_choice.war_02e.lords.effects.0"
+msgstr "the western manors left to mend themselves"
+
+msgid "data.chapter_choice.war_02e.lords.effects.1"
+msgstr "the crown sent the march's losses back to the march"
+
+msgid "data.chapter_choice.war_02e.lords.effects.2"
+msgstr "the march left to pay for its own keeping"
 
 msgid "data.chapter_choice.war_02e.lords.label"
 msgstr "The lords of the march keep the march"
 
+msgid "data.chapter_choice.war_02e.patrols.effects.0"
+msgstr "riders and remounts for the border road"
+
+msgid "data.chapter_choice.war_02e.patrols.effects.1"
+msgstr "the crown's riders seen on the border road"
+
+msgid "data.chapter_choice.war_02e.patrols.effects.2"
+msgstr "patrols on the border road"
+
+msgid "data.chapter_choice.war_02e.patrols.effects.3"
+msgstr "riders paid for and the manors not"
+
 msgid "data.chapter_choice.war_02e.patrols.label"
 msgstr "Spend it on patrols along the border road"
+
+msgid "data.chapter_choice.war_02e.pay.effects.0"
+msgstr "paid to the manors of the western march"
+
+msgid "data.chapter_choice.war_02e.pay.effects.1"
+msgstr "the crown paid for a few broken doors"
+
+msgid "data.chapter_choice.war_02e.pay.effects.2"
+msgstr "the western manors paid what they were owed"
+
+msgid "data.chapter_choice.war_02e.pay.effects.3"
+msgstr "gold for the manors and no riders for the road"
 
 msgid "data.chapter_choice.war_02e.pay.label"
 msgstr "Pay the manors what they lost"
 
+msgid "data.chapter_choice.war_02l.lords.effects.0"
+msgstr "the western manors left to mend themselves"
+
+msgid "data.chapter_choice.war_02l.lords.effects.1"
+msgstr "the crown sent the march's losses back to the march"
+
+msgid "data.chapter_choice.war_02l.lords.effects.2"
+msgstr "the march left to pay for its own keeping"
+
 msgid "data.chapter_choice.war_02l.lords.label"
 msgstr "The lords of the march keep the march"
+
+msgid "data.chapter_choice.war_02l.patrols.effects.0"
+msgstr "riders and remounts for the border road"
+
+msgid "data.chapter_choice.war_02l.patrols.effects.1"
+msgstr "the crown's riders seen on the border road"
+
+msgid "data.chapter_choice.war_02l.patrols.effects.2"
+msgstr "patrols on the border road"
+
+msgid "data.chapter_choice.war_02l.patrols.effects.3"
+msgstr "riders paid for and the manors not"
 
 msgid "data.chapter_choice.war_02l.patrols.label"
 msgstr "Spend it on patrols along the border road"
 
+msgid "data.chapter_choice.war_02l.pay.effects.0"
+msgstr "paid to the manors of the western march"
+
+msgid "data.chapter_choice.war_02l.pay.effects.1"
+msgstr "the crown made good what the riders took"
+
+msgid "data.chapter_choice.war_02l.pay.effects.2"
+msgstr "the western manors paid what they were owed"
+
+msgid "data.chapter_choice.war_02l.pay.effects.3"
+msgstr "gold for the manors and no riders for the road"
+
 msgid "data.chapter_choice.war_02l.pay.label"
 msgstr "Pay the manors what they lost"
+
+msgid "data.chapter_choice.war_02t.lords.effects.1"
+msgstr "the western manors left to mend themselves"
+
+msgid "data.chapter_choice.war_02t.lords.effects.2"
+msgstr "the crown sent the march's losses back to the march"
+
+msgid "data.chapter_choice.war_02t.lords.effects.3"
+msgstr "the march left to pay for its own keeping"
 
 msgid "data.chapter_choice.war_02t.lords.label"
 msgstr "The lords of the march keep the march"
 
+msgid "data.chapter_choice.war_02t.patrols.effects.1"
+msgstr "riders and remounts for the border road"
+
+msgid "data.chapter_choice.war_02t.patrols.effects.2"
+msgstr "the crown's riders seen on the border road"
+
+msgid "data.chapter_choice.war_02t.patrols.effects.3"
+msgstr "patrols on the border road"
+
+msgid "data.chapter_choice.war_02t.patrols.effects.4"
+msgstr "riders paid for and the manors not"
+
 msgid "data.chapter_choice.war_02t.patrols.label"
 msgstr "Spend it on patrols along the border road"
 
+msgid "data.chapter_choice.war_02t.pay.effects.1"
+msgstr "paid to the manors of the western march"
+
+msgid "data.chapter_choice.war_02t.pay.effects.2"
+msgstr "the crown paid for the barley its own battle trampled"
+
+msgid "data.chapter_choice.war_02t.pay.effects.3"
+msgstr "the western manors paid what they were owed"
+
+msgid "data.chapter_choice.war_02t.pay.effects.4"
+msgstr "gold for the manors and no riders for the road"
+
 msgid "data.chapter_choice.war_02t.pay.label"
 msgstr "Pay the manors what they lost"
+
+msgid "data.drill.attack.label"
+msgstr "Charge"
+
+msgid "data.drill.defend.label"
+msgstr "Hold fast"
+
+msgid "data.drill.garrison.label"
+msgstr "On guard"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.drill.march.label"
+msgstr "On the march"
+
+msgid "data.drill.standby.label"
+msgstr "At ease"
 
 msgid "data.estate.cattle.1.label"
 msgstr "Cow croft"
@@ -2893,9 +3967,18 @@ msgstr "Timber yard"
 msgid "data.estate.wood.3.label"
 msgstr "Great woods"
 
+msgid "data.event_choice.ev_01.accept.effects.1"
+msgstr "touched by plain gratitude"
+
 #. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
 msgid "data.event_choice.ev_01.accept.label"
 msgstr "Accept them with thanks"
+
+msgid "data.event_choice.ev_01.feast.effects.1"
+msgstr "a merry table"
+
+msgid "data.event_choice.ev_01.feast.effects.2"
+msgstr "a merry table"
 
 msgid "data.event_choice.ev_01.feast.label"
 msgstr "Feast the court on them tonight"
@@ -2903,41 +3986,98 @@ msgstr "Feast the court on them tonight"
 msgid "data.event_choice.ev_01.refuse.label"
 msgstr "Decline curtly"
 
+msgid "data.event_choice.ev_02.compliment.effects.0"
+msgstr "a compliment costs nothing and buys goodwill"
+
 msgid "data.event_choice.ev_02.compliment.label"
 msgstr "Compliment it publicly"
 
 msgid "data.event_choice.ev_02.ignore.label"
 msgstr "Say nothing"
 
+msgid "data.event_choice.ev_02.investigate.effects.1"
+msgstr "accused before the whole court"
+
 msgid "data.event_choice.ev_02.investigate.label"
 msgstr "Have the Steward investigated"
+
+msgid "data.event_choice.ev_03.allow.effects.1"
+msgstr "approves a fair duel fought clean"
 
 msgid "data.event_choice.ev_03.allow.label"
 msgstr "Allow it"
 
+msgid "data.event_choice.ev_03.forbid.effects.1"
+msgstr "a duel forbidden feels like honor denied"
+
 msgid "data.event_choice.ev_03.forbid.label"
 msgstr "Forbid it"
+
+msgid "data.event_choice.ev_03.wrestle.effects.0"
+msgstr "order kept without bloodshed"
+
+msgid "data.event_choice.ev_03.wrestle.effects.1"
+msgstr "the court still tells the story fondly"
 
 msgid "data.event_choice.ev_03.wrestle.label"
 msgstr "Decree it be settled by wrestling before the whole court"
 
+msgid "data.event_choice.ev_04.church.effects.0"
+msgstr "a curiosity, not a threat"
+
+msgid "data.event_choice.ev_04.church.effects.1"
+msgstr "prudent"
+
 msgid "data.event_choice.ev_04.church.label"
 msgstr "Give it to the church as a curiosity"
+
+msgid "data.event_choice.ev_04.keep.effects.0"
+msgstr "his gift is the toast of the hall"
+
+msgid "data.event_choice.ev_04.keep.effects.1"
+msgstr "court delight is good for morale"
+
+msgid "data.event_choice.ev_04.keep.effects.2"
+msgstr "wanted it strangled, not adored"
 
 msgid "data.event_choice.ev_04.keep.label"
 msgstr "Keep it"
 
+msgid "data.event_choice.ev_04.strangle.effects.0"
+msgstr "the bird is silenced"
+
+msgid "data.event_choice.ev_04.strangle.effects.1"
+msgstr "his gift, throttled"
+
+msgid "data.event_choice.ev_04.strangle.effects.2"
+msgstr "a needlessly cruel end"
+
+msgid "data.event_choice.ev_04.strangle.effects.3"
+msgstr "appalled at needless cruelty"
+
 msgid "data.event_choice.ev_04.strangle.label"
 msgstr "Strangle it"
+
+msgid "data.event_choice.ev_05.channels.effects.0"
+msgstr "proper process honored"
 
 msgid "data.event_choice.ev_05.channels.label"
 msgstr "Send it through channels"
 
+msgid "data.event_choice.ev_05.hang.effects.1"
+msgstr "no trial was held"
+
 msgid "data.event_choice.ev_05.hang.label"
 msgstr "Hang the reeve by sundown, unexamined"
 
+msgid "data.event_choice.ev_05.hear.effects.2"
+msgstr "process bypassed"
+
 msgid "data.event_choice.ev_05.hear.label"
 msgstr "Hear her now"
+
+msgid "data.event_choice.ev_06.borrow.effects.1"
+msgstr "a debt the church will remember"
 
 msgid "data.event_choice.ev_06.borrow.label"
 msgstr "Borrow from church stores"
@@ -2947,6 +4087,12 @@ msgstr "Buy grain abroad"
 
 msgid "data.event_choice.ev_06.ration.label"
 msgstr "Ration through winter"
+
+msgid "data.event_choice.ev_07.hire.effects.2"
+msgstr "admires the realpolitik"
+
+msgid "data.event_choice.ev_07.hire.effects.3"
+msgstr "appalled at brigands in office"
 
 msgid "data.event_choice.ev_07.hire.label"
 msgstr "Hire the bandits as toll-keepers"
@@ -2963,11 +4109,20 @@ msgstr "Burn it publicly"
 msgid "data.event_choice.ev_08.eat.label"
 msgstr "Eat it at a feast to show contempt for superstition"
 
+msgid "data.event_choice.ev_08.scholars.effects.1"
+msgstr "omen indulged, faith set aside"
+
 msgid "data.event_choice.ev_08.scholars.label"
 msgstr "Send it to the scholars"
 
+msgid "data.event_choice.ev_09.builder_pays.effects.1"
+msgstr "no trial, no justice"
+
 msgid "data.event_choice.ev_09.builder_pays.label"
 msgstr "Make the builder eat the cost"
+
+msgid "data.event_choice.ev_09.inquiry.effects.1"
+msgstr "the books did not lie"
 
 msgid "data.event_choice.ev_09.inquiry.label"
 msgstr "Order a full inquiry"
@@ -2975,8 +4130,20 @@ msgstr "Order a full inquiry"
 msgid "data.event_choice.ev_09.rebuild.label"
 msgstr "Rebuild quietly, ask nothing"
 
+msgid "data.event_choice.ev_10.arrest.effects.1"
+msgstr "the crown defends the faith"
+
+msgid "data.event_choice.ev_10.arrest.effects.2"
+msgstr "arrested for preaching"
+
 msgid "data.event_choice.ev_10.arrest.label"
 msgstr "Arrest him"
+
+msgid "data.event_choice.ev_10.debate.effects.1"
+msgstr "you spoke for the crown and the faith both"
+
+msgid "data.event_choice.ev_10.debate.effects.2"
+msgstr "answered sermon for sermon"
 
 msgid "data.event_choice.ev_10.debate.label"
 msgstr "Debate him yourself, in public"
@@ -2987,20 +4154,38 @@ msgstr "Ignore him"
 msgid "data.event_choice.ev_11.half.label"
 msgstr "Keep half as a salvage fee"
 
+msgid "data.event_choice.ev_11.keep_all.effects.1"
+msgstr "the wronged man walked away with nothing"
+
 msgid "data.event_choice.ev_11.keep_all.label"
 msgstr "Keep it all"
+
+msgid "data.event_choice.ev_11.return.effects.0"
+msgstr "honestly done"
 
 msgid "data.event_choice.ev_11.return.label"
 msgstr "Return it"
 
+msgid "data.event_choice.ev_12.claim.effects.1"
+msgstr "land seized rankles the nobly-born"
+
 msgid "data.event_choice.ev_12.claim.label"
 msgstr "Crown claims the mine"
+
+msgid "data.event_choice.ev_12.split.effects.1"
+msgstr "fair dealing with one's own"
 
 msgid "data.event_choice.ev_12.split.label"
 msgstr "Split the proceeds"
 
+msgid "data.event_choice.ev_12.waive.effects.0"
+msgstr "generosity noted among his own"
+
 msgid "data.event_choice.ev_12.waive.label"
 msgstr "Waive the crown's share entirely"
+
+msgid "data.event_choice.ev_13.endorse.effects.0"
+msgstr "endorsed before the whole hierarchy"
 
 msgid "data.event_choice.ev_13.endorse.label"
 msgstr "Endorse it publicly"
@@ -3008,17 +4193,35 @@ msgstr "Endorse it publicly"
 msgid "data.event_choice.ev_13.laugh.label"
 msgstr "Laugh it off at dinner"
 
+msgid "data.event_choice.ev_13.suppress.effects.0"
+msgstr "censored"
+
 msgid "data.event_choice.ev_13.suppress.label"
 msgstr "Suppress it"
+
+msgid "data.event_choice.ev_14.arrange.effects.1"
+msgstr "blood cheapened for coin"
+
+msgid "data.event_choice.ev_14.arrange.effects.2"
+msgstr "merchant favor well earned"
 
 msgid "data.event_choice.ev_14.arrange.label"
 msgstr "Arrange it"
 
+msgid "data.event_choice.ev_14.counter.effects.1"
+msgstr "a smaller insult, still an insult"
+
 msgid "data.event_choice.ev_14.counter.label"
 msgstr "Counter-offer a lesser cousin"
 
+msgid "data.event_choice.ev_14.decline.effects.0"
+msgstr "the snub is noted"
+
 msgid "data.event_choice.ev_14.decline.label"
 msgstr "Decline gracefully"
+
+msgid "data.event_choice.ev_15.hire.effects.0"
+msgstr "a clever economy of the king's own time"
 
 msgid "data.event_choice.ev_15.hire.label"
 msgstr "Hire him for the ceremonies you hate"
@@ -3032,6 +4235,9 @@ msgstr "Punish him"
 msgid "data.event_choice.ev_16.prayers.label"
 msgstr "Call for prayers"
 
+msgid "data.event_choice.ev_16.scholars.effects.0"
+msgstr "mutters about faithlessness"
+
 msgid "data.event_choice.ev_16.scholars.label"
 msgstr "Commission the scholars to chart it"
 
@@ -3041,11 +4247,23 @@ msgstr "Say nothing and let it pass"
 msgid "data.event_choice.ev_17.huntsmen.label"
 msgstr "Let the huntsmen handle it"
 
+msgid "data.event_choice.ev_17.paperwork.effects.0"
+msgstr "sensible, if unglamorous"
+
+msgid "data.event_choice.ev_17.paperwork.effects.1"
+msgstr "disapproves the softness"
+
 msgid "data.event_choice.ev_17.paperwork.label"
 msgstr "You were never in danger, because you skipped the hunt for paperwork"
 
+msgid "data.event_choice.ev_17.stand.effects.1"
+msgstr "approves the courage"
+
 msgid "data.event_choice.ev_17.stand.label"
 msgstr "Stand and take it"
+
+msgid "data.event_choice.ev_18.default.effects.0"
+msgstr "despairs at the ledger"
 
 msgid "data.event_choice.ev_18.default.label"
 msgstr "Default"
@@ -3056,47 +4274,110 @@ msgstr "Pay in full"
 msgid "data.event_choice.ev_18.renegotiate.label"
 msgstr "Renegotiate the terms"
 
+msgid "data.event_choice.ev_19.exile.effects.2"
+msgstr "the story will not die abroad"
+
 msgid "data.event_choice.ev_19.exile.label"
 msgstr "Exile the child abroad"
+
+msgid "data.event_choice.ev_19.monastery.effects.1"
+msgstr "prudent"
+
+msgid "data.event_choice.ev_19.monastery.effects.2"
+msgstr "cold comfort"
 
 msgid "data.event_choice.ev_19.monastery.label"
 msgstr "Leave him to the monastery watched"
 
+msgid "data.event_choice.ev_19.ward.effects.2"
+msgstr "mercy remembered"
+
+msgid "data.event_choice.ev_19.ward.effects.3"
+msgstr "a claimant under our roof"
+
 msgid "data.event_choice.ev_19.ward.label"
 msgstr "Take the child as a ward"
+
+msgid "data.event_choice.ev_20.cancel.effects.0"
+msgstr "a working day, well spent"
+
+msgid "data.event_choice.ev_20.cancel.effects.1"
+msgstr "a custom missed"
+
+msgid "data.event_choice.ev_20.cancel.effects.2"
+msgstr "a custom missed"
 
 msgid "data.event_choice.ev_20.cancel.label"
 msgstr "Cancel the custom"
 
+msgid "data.event_choice.ev_20.hold.effects.2"
+msgstr "a merry, forgivable expense"
+
 msgid "data.event_choice.ev_20.hold.label"
 msgstr "Hold it"
+
+msgid "data.event_choice.ev_20.hold_throne.effects.2"
+msgstr "pride, even in small things"
 
 msgid "data.event_choice.ev_20.hold_throne.label"
 msgstr "Hold it, but you stay on the throne"
 
+msgid "data.event_choice.ev_21.fire.effects.2"
+msgstr "saw the wall-breaker fired"
+
 msgid "data.event_choice.ev_21.fire.label"
 msgstr "Fire it before the court"
+
+msgid "data.event_choice.ev_21.found.effects.2"
+msgstr "the sum was not in the ledger"
 
 msgid "data.event_choice.ev_21.found.label"
 msgstr "Fund a second foundry"
 
+msgid "data.event_choice.ev_21.shelve.effects.0"
+msgstr "a weapon left to rust"
+
 msgid "data.event_choice.ev_21.shelve.label"
 msgstr "Call it a costly toy"
+
+msgid "data.event_choice.ev_22.dismiss.effects.1"
+msgstr "good minds turned away"
 
 msgid "data.event_choice.ev_22.dismiss.label"
 msgstr "Send them on their way"
 
+msgid "data.event_choice.ev_22.patron.effects.2"
+msgstr "finds the scholars useful"
+
+msgid "data.event_choice.ev_22.patron.effects.3"
+msgstr "learning without the Church"
+
 msgid "data.event_choice.ev_22.patron.label"
 msgstr "Take them under your patronage"
+
+msgid "data.event_choice.ev_22.school.effects.2"
+msgstr "learning kept under the bell"
 
 msgid "data.event_choice.ev_22.school.label"
 msgstr "Let them teach at the cathedral school"
 
+msgid "data.event_choice.ev_23.grant.effects.2"
+msgstr "the guilds will pay for it"
+
+msgid "data.event_choice.ev_23.grant.effects.3"
+msgstr "a seal that is not yours"
+
 msgid "data.event_choice.ev_23.grant.label"
 msgstr "Grant the charter"
 
+msgid "data.event_choice.ev_23.refuse.effects.2"
+msgstr "the guilds' gold turned away"
+
 msgid "data.event_choice.ev_23.refuse.label"
 msgstr "Refuse; the seal is the crown's"
+
+msgid "data.event_choice.ev_23.terms.effects.2"
+msgstr "a hard bargain"
 
 msgid "data.event_choice.ev_23.terms.label"
 msgstr "Grant it at a price"
@@ -3107,59 +4388,131 @@ msgstr "Open the granaries"
 msgid "data.event_choice.ev_24.wait.label"
 msgstr "Say it will pass"
 
+msgid "data.event_choice.ev_24.watch.effects.2"
+msgstr "order kept"
+
 msgid "data.event_choice.ev_24.watch.label"
 msgstr "Send the watch in"
+
+msgid "data.event_choice.ev_25.forbid.effects.0"
+msgstr "forbade the sport of lances"
+
+msgid "data.event_choice.ev_25.forbid.effects.1"
+msgstr "the pantry spared"
 
 msgid "data.event_choice.ev_25.forbid.label"
 msgstr "Forbid it as idle waste"
 
+msgid "data.event_choice.ev_25.host.effects.3"
+msgstr "the lances tried and cheered"
+
 msgid "data.event_choice.ev_25.host.label"
 msgstr "Host it and give the prize"
+
+msgid "data.event_choice.ev_25.small.effects.1"
+msgstr "no charge to the treasury"
 
 msgid "data.event_choice.ev_25.small.label"
 msgstr "Allow it, at their own cost"
 
+msgid "data.event_choice.ev_26.haggle.effects.1"
+msgstr "the ransom beaten down"
+
+msgid "data.event_choice.ev_26.haggle.effects.2"
+msgstr "honour treated as a price"
+
 msgid "data.event_choice.ev_26.haggle.label"
 msgstr "Haggle, as one gentleman to another"
+
+msgid "data.event_choice.ev_26.leave.effects.1"
+msgstr "left a sworn man to his fate"
 
 msgid "data.event_choice.ev_26.leave.label"
 msgstr "Let him stay where he is"
 
+msgid "data.event_choice.ev_26.pay.effects.2"
+msgstr "a captive redeemed"
+
 msgid "data.event_choice.ev_26.pay.label"
 msgstr "Pay the ransom in full"
+
+msgid "data.event_choice.ev_27.charge.effects.2"
+msgstr "the rolls kept"
+
+msgid "data.event_choice.ev_27.charge.effects.3"
+msgstr "oaths written down"
 
 msgid "data.event_choice.ev_27.charge.label"
 msgstr "Bind them to the muster-roll"
 
+msgid "data.event_choice.ev_27.gifts.effects.3"
+msgstr "knights well mounted"
+
 msgid "data.event_choice.ev_27.gifts.label"
 msgstr "Give each a gift of harness"
+
+msgid "data.event_choice.ev_27.words.effects.1"
+msgstr "no gifts promised"
 
 msgid "data.event_choice.ev_27.words.label"
 msgstr "Take the oaths and give your thanks"
 
+msgid "data.event_choice.ev_28.accept.effects.1"
+msgstr "the host allowed to thin"
+
 msgid "data.event_choice.ev_28.accept.label"
 msgstr "Accept a lighter host"
+
+msgid "data.event_choice.ev_28.horse.effects.2"
+msgstr "a heavy horse bill"
 
 msgid "data.event_choice.ev_28.horse.label"
 msgstr "Subsidise the heavy horse"
 
+msgid "data.event_choice.ev_28.pay.effects.2"
+msgstr "the bowmen paid"
+
 msgid "data.event_choice.ev_28.pay.label"
 msgstr "Pay the archers their arrears"
+
+msgid "data.event_choice.ev_29.accept.effects.2"
+msgstr "an easy courtesy returned"
+
+msgid "data.event_choice.ev_29.accept.effects.3"
+msgstr "a gift taken without a look"
 
 msgid "data.event_choice.ev_29.accept.label"
 msgstr "Accept the gift and the friendship"
 
+msgid "data.event_choice.ev_29.decline.effects.1"
+msgstr "a courtesy refused"
+
 msgid "data.event_choice.ev_29.decline.label"
 msgstr "Thank them and send it back"
+
+msgid "data.event_choice.ev_29.inspect.effects.0"
+msgstr "a gift looked over"
+
+msgid "data.event_choice.ev_29.inspect.effects.1"
+msgstr "the press learned"
 
 msgid "data.event_choice.ev_29.inspect.label"
 msgstr "Accept it, and take it apart"
 
+msgid "data.event_choice.ev_30.challenge.effects.2"
+msgstr "honour answered at the border"
+
 msgid "data.event_choice.ev_30.challenge.label"
 msgstr "Meet the challenge at the border"
 
+msgid "data.event_choice.ev_30.ransom.effects.1"
+msgstr "a quarrel settled by a ransom"
+
 msgid "data.event_choice.ev_30.ransom.label"
 msgstr "Offer a ransom for the captive"
+
+msgid "data.event_choice.ev_30.refuse.effects.1"
+msgstr "a herald slighted"
 
 msgid "data.event_choice.ev_30.refuse.label"
 msgstr "Send the herald away unanswered"
@@ -3214,6 +4567,69 @@ msgstr "Vineyards"
 msgid "data.focus.wood.label"
 msgstr "Timber"
 
+msgid "data.folio_section.arms.label"
+msgstr "Arms and armour"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.folio_section.composition.label"
+msgstr "Composition"
+
+msgid "data.folio_section.ground.label"
+msgstr "Ground"
+
+msgid "data.folio_section.march.label"
+msgstr "March"
+
+msgid "data.folio_section.morale.label"
+msgstr "Morale"
+
+msgid "data.folio_section.supply.label"
+msgstr "Supply"
+
+msgid "data.formation.diamond.label"
+msgstr "Diamond guard"
+
+msgid "data.formation.double_rank.label"
+msgstr "Compact double rank"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.formation.line.label"
+msgstr "Extended line"
+
+msgid "data.formation.wedge.label"
+msgstr "Wedge"
+
+msgid "data.hazard_kind.avalanche.label"
+msgstr "avalanche"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.hazard_kind.disease.label"
+msgstr "plague"
+
+msgid "data.hazard_kind.eruption.label"
+msgstr "eruption"
+
+msgid "data.hazard_kind.fault.label"
+msgstr "fault line"
+
+msgid "data.hazard_kind.flood.label"
+msgstr "flood"
+
+msgid "data.hazard_kind.invasion.label"
+msgstr "raiders"
+
+msgid "data.hazard_kind.proselytism.label"
+msgstr "preaching"
+
+msgid "data.hazard_kind.raided.label"
+msgstr "raided land"
+
+msgid "data.hazard_kind.rebels.label"
+msgstr "rebels"
+
+msgid "data.hazard_kind.tsunami.label"
+msgstr "old tsunami"
+
 msgid "data.icon.archers.label"
 msgstr "Archers"
 
@@ -3230,13 +4646,13 @@ msgid "data.icon.army_height.label"
 msgstr "Height"
 
 msgid "data.icon.army_height.tooltip"
-msgstr "The height the regiment stands at and how much faster it uses supplies there; in a fight the higher side gains (2026-09-19)."
+msgstr "The height the regiment stands at and how much faster it uses supplies there; in a fight the higher side gains."
 
 msgid "data.icon.army_march.label"
 msgstr "March"
 
 msgid "data.icon.army_march.tooltip"
-msgstr "How far the regiment marches in a day: its slowest arm's pace, slowed by short supplies, low morale and little training (2026-09-19)."
+msgstr "How far the regiment marches in a day: its slowest arm's pace, slowed by short supplies, low morale and little training."
 
 msgid "data.icon.army_morale.label"
 msgstr "Morale"
@@ -3266,7 +4682,7 @@ msgid "data.icon.army_supply_line.label"
 msgstr "Supply line"
 
 msgid "data.icon.army_supply_line.tooltip"
-msgstr "The road the regiment's supplies travel from the capital and the share they lose on the way; a garrison in the crown's own province draws on its town (spec 2026-09-30-ledger-supply-design)."
+msgstr "The road the regiment's supplies travel from the capital and the share they lose on the way; a garrison in the crown's own province draws on its town."
 
 msgid "data.icon.army_terrain.label"
 msgstr "Terrain"
@@ -3284,7 +4700,7 @@ msgid "data.icon.army_weather.label"
 msgstr "Weather"
 
 msgid "data.icon.army_weather.tooltip"
-msgstr "The weather where the regiment stands today: it slows the march (data/weather.csv), and the base pace beside it is the clear-weather pace (spec 2026-09-27-courier-core)."
+msgstr "The weather where the regiment stands today: it slows the march, and the base pace beside it is the clear-weather pace."
 
 msgid "data.icon.army_wounded.label"
 msgstr "Wound recovery"
@@ -3536,7 +4952,7 @@ msgid "data.icon.lord_gold.label"
 msgstr "Your gold"
 
 msgid "data.icon.lord_gold.tooltip"
-msgstr "Gold in your OWN house's purse, apart from the crown's treasury. Your own provinces' manors fill it each month; it buys and builds manors inside the realm."
+msgstr "Gold in your OWN house's purse, apart from the crown's treasury. The manors your house holds fill it each month; it buys and builds manors inside the realm."
 
 msgid "data.icon.lord_strategic.label"
 msgstr "Your strategic goods"
@@ -3807,7 +5223,7 @@ msgid "data.icon.treasury.label"
 msgstr "Crown gold"
 
 msgid "data.icon.treasury.tooltip"
-msgstr "Gold in the CROWN's treasury — the realm's, not your house's. The crown's share of the realm's taxes fills it; salaries, the court and your orders empty it; it alone buys land across the border."
+msgstr "Gold in the CROWN's treasury — the realm's, not your house's. The dues of the realm's houses fill it; salaries, the court and your orders empty it; it alone buys land across the border."
 
 msgid "data.icon.unrest.label"
 msgstr "Unrest"
@@ -3849,7 +5265,7 @@ msgid "data.icon.weather_rain.label"
 msgstr "Rain"
 
 msgid "data.icon.weather_rain.tooltip"
-msgstr "Rain: marches and couriers slowed (data/weather.csv)"
+msgstr "Rain: marches and couriers slowed"
 
 msgid "data.icon.weather_snow.label"
 msgstr "Snow"
@@ -3857,11 +5273,223 @@ msgstr "Snow"
 msgid "data.icon.weather_snow.tooltip"
 msgstr "Snow: slow going on every road"
 
+msgid "data.intel_fact.foe_columns.label"
+msgstr "Enemy columns nearby"
+
+msgid "data.intel_fact.foe_losses.label"
+msgstr "Enemy losses"
+
+msgid "data.intel_fact.foe_troops.label"
+msgstr "Enemy men nearby"
+
+msgid "data.intel_fact.holder.label"
+msgstr "Held by"
+
+msgid "data.intel_fact.output.label"
+msgstr "Goods a month"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.intel_fact.people.label"
+msgstr "People"
+
+msgid "data.intel_fact.purse.label"
+msgstr "Purse"
+
+msgid "data.intel_fact.stance.label"
+msgstr "Stance"
+
+msgid "data.intel_fact.tax.label"
+msgstr "Tax a month"
+
+msgid "data.intel_fact.town_people.label"
+msgstr "Town people"
+
+msgid "data.intel_fact.troops_foreign.label"
+msgstr "Foreign troops nearby"
+
+msgid "data.intel_fact.troops_own.label"
+msgstr "Our troops nearby"
+
+msgid "data.intel_fact.wealth.label"
+msgstr "Wealth"
+
+msgid "data.intel_fact.worth.label"
+msgstr "Worth a month"
+
+msgid "data.kit.archers.cuirass.label"
+msgstr "Jack"
+
+msgid "data.kit.archers.cuirass.note"
+msgstr "a quilted jack with a steel plate at the breast"
+
+msgid "data.kit.archers.helmet.label"
+msgstr "Sallet"
+
+msgid "data.kit.archers.helmet.note"
+msgstr "an open sallet, the face left bare to sight along a shaft"
+
+msgid "data.kit.archers.shield.label"
+msgstr "Buckler"
+
+msgid "data.kit.archers.shield.note"
+msgstr "a small painted target slung at the back"
+
+msgid "data.kit.axemen.axe.label"
+msgstr "Hand axe"
+
+msgid "data.kit.axemen.axe.note"
+msgstr "a bearded head on a short ash haft"
+
+msgid "data.kit.axemen.helmet.label"
+msgstr "Kettle helm"
+
+msgid "data.kit.axemen.helmet.note"
+msgstr "round steel cap with a narrow brim"
+
+msgid "data.kit.axemen.mail.label"
+msgstr "Mail hauberk"
+
+msgid "data.kit.axemen.mail.note"
+msgstr "mail to the knee under a green tabard"
+
+msgid "data.kit.axemen.shield.label"
+msgstr "Round shield"
+
+msgid "data.kit.axemen.shield.note"
+msgstr "planked wood with an iron boss"
+
+msgid "data.kit.cavalry.cuirass.label"
+msgstr "Plate harness"
+
+msgid "data.kit.cavalry.cuirass.note"
+msgstr "full plate over mail"
+
+msgid "data.kit.cavalry.helmet.label"
+msgstr "Great helm"
+
+msgid "data.kit.cavalry.helmet.note"
+msgstr "a knight's helm, the visor down"
+
+msgid "data.kit.cavalry.horse.label"
+msgstr "Destrier"
+
+msgid "data.kit.cavalry.horse.note"
+msgstr "the horse under him"
+
+msgid "data.kit.cavalry.lance.label"
+msgstr "Lance"
+
+msgid "data.kit.cavalry.lance.note"
+msgstr "ash with a vamplate; 3.3 m"
+
+msgid "data.kit.cavalry.shield.label"
+msgstr "Heater shield"
+
+msgid "data.kit.cavalry.shield.note"
+msgstr "green with a white pale; carried on his back, taken to the arm on guard"
+
+msgid "data.kit.heavy_infantry.clothes.label"
+msgstr "Sleeves and breeches"
+
+msgid "data.kit.heavy_infantry.clothes.note"
+msgstr "puffed and slashed cloth under the plate"
+
+msgid "data.kit.heavy_infantry.cuirass.label"
+msgstr "Breastplate"
+
+msgid "data.kit.heavy_infantry.cuirass.note"
+msgstr "plate with pauldrons at the shoulders and tassets over the thighs"
+
+msgid "data.kit.heavy_infantry.helmet.label"
+msgstr "Morion"
+
+msgid "data.kit.heavy_infantry.helmet.note"
+msgstr "a crested steel morion with a swept brim"
+
+msgid "data.kit.heavy_infantry.shield.label"
+msgstr "Round shield"
+
+msgid "data.kit.heavy_infantry.shield.note"
+msgstr "a steel-faced round shield"
+
+msgid "data.kit.heavy_infantry.sword.label"
+msgstr "Short sword"
+
+msgid "data.kit.heavy_infantry.sword.note"
+msgstr "a broad short blade for the press"
+
+msgid "data.kit.infantry.arms.label"
+msgstr "Arm harness"
+
+msgid "data.kit.infantry.arms.note"
+msgstr "vambraces, couters and gauntlets"
+
+msgid "data.kit.infantry.cuirass.label"
+msgstr "Breastplate"
+
+msgid "data.kit.infantry.cuirass.note"
+msgstr "riveted plate over a padded coat"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.kit.infantry.helmet.label"
+msgstr "Close helm"
+
+msgid "data.kit.infantry.helmet.note"
+msgstr "steel, with an eye slit and a pointed visor"
+
+msgid "data.kit.infantry.legs.label"
+msgstr "Leg harness"
+
+msgid "data.kit.infantry.legs.note"
+msgstr "cuisses and knee plates over leather"
+
+msgid "data.kit.infantry.shield.label"
+msgstr "Heater shield"
+
+msgid "data.kit.infantry.shield.note"
+msgstr "painted wood, green with a white pale"
+
+msgid "data.kit.infantry.spear.label"
+msgstr "Spear"
+
+msgid "data.kit.infantry.spear.note"
+msgstr "ash shaft, steel head; 2.6 m"
+
+msgid "data.kit.militia.helmet.label"
+msgstr "Kettle hat"
+
+msgid "data.kit.militia.helmet.note"
+msgstr "a broad-brimmed iron hat over a linen coif"
+
+msgid "data.kit.militia.shield.label"
+msgstr "Round shield"
+
+msgid "data.kit.militia.shield.note"
+msgstr "planked wood with an iron boss"
+
+msgid "data.kit.militia.sword.label"
+msgstr "Short sword"
+
+msgid "data.kit.militia.sword.note"
+msgstr "a plain short blade"
+
+msgid "data.kit.militia.tunic.label"
+msgstr "Tunic"
+
+msgid "data.kit.militia.tunic.note"
+msgstr "belted wool to the knee, dyed in the realm's colour; trousers and leg wraps under it"
+
+msgid "data.law.arsenal_decree.cost_ops.0"
+msgstr "the arsenal is re-ordered"
+
 msgid "data.law.arsenal_decree.label"
 msgstr "Arsenal decree"
 
 msgid "data.law.battle_tactics.label"
 msgstr "Permitted tactics"
+
+msgid "data.law.church_policy.cost_ops.0"
+msgstr "the church dislikes being managed"
 
 msgid "data.law.church_policy.label"
 msgstr "Church policy"
@@ -3872,17 +5500,32 @@ msgstr "Desertion penalty"
 msgid "data.law.envoys.label"
 msgstr "Inviolable envoys"
 
+msgid "data.law.grain_ration.cost_ops.0"
+msgstr "the granary clerks grumble at new orders"
+
 msgid "data.law.grain_ration.label"
 msgstr "Grain policy"
+
+msgid "data.law.guild_charter.cost_ops.0"
+msgstr "the chartered guilds hold the steward to account"
 
 msgid "data.law.guild_charter.label"
 msgstr "Guild charter"
 
+msgid "data.law.heavy_levy.cost_ops.0"
+msgstr "the marshal frets at the weight of the levy"
+
 msgid "data.law.heavy_levy.label"
 msgstr "Heavy levy"
 
+msgid "data.law.justice_severity.cost_ops.0"
+msgstr "the courts resent being retuned"
+
 msgid "data.law.justice_severity.label"
 msgstr "Severity of justice"
+
+msgid "data.law.knightly_orders.cost_ops.0"
+msgstr "the marshal is wary of sworn brotherhoods"
 
 msgid "data.law.knightly_orders.label"
 msgstr "Knightly orders"
@@ -3898,6 +5541,9 @@ msgstr "Obey command"
 
 msgid "data.law.own_surrender.label"
 msgstr "Own surrender"
+
+msgid "data.law.patronage.cost_ops.0"
+msgstr "the treasury frets over the pensions"
 
 msgid "data.law.patronage.label"
 msgstr "Patronage"
@@ -3929,15 +5575,27 @@ msgstr "Register prisoners"
 msgid "data.law.safe_withdrawal.label"
 msgstr "Agreed safe withdrawal"
 
+msgid "data.law.tariff_rate.cost_ops.0"
+msgstr "the guilds re-price their wares"
+
 msgid "data.law.tariff_rate.label"
 msgstr "Tariff rate"
+
+msgid "data.law.tax_rate.cost_ops.0"
+msgstr "re-cutting the tax rolls"
 
 #. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
 msgid "data.law.tax_rate.label"
 msgstr "Tax rate"
 
+msgid "data.law.tolerance.cost_ops.0"
+msgstr "the church hears the edict from the pulpit"
+
 msgid "data.law.tolerance.label"
 msgstr "Tolerance"
+
+msgid "data.law.tournaments.cost_ops.0"
+msgstr "the steward counts the cost of the lists"
 
 msgid "data.law.tournaments.label"
 msgstr "Tournaments"
@@ -4389,6 +6047,67 @@ msgstr "War workshops"
 msgid "data.ledger_type.workshop.label_one"
 msgstr "War workshop"
 
+msgid "data.location.ashvale_parlor.label"
+msgstr "Ashvale Parlor"
+
+msgid "data.location.ashvale_parlor.notes"
+msgstr "Where the nobility trades favors over wine."
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.location.council_chamber.label"
+msgstr "Council Chamber"
+
+msgid "data.location.council_chamber.notes"
+msgstr "Where the council convenes; the default scene of a reign."
+
+msgid "data.location.envoy_wing.label"
+msgstr "Envoys' Wing"
+
+msgid "data.location.envoy_wing.notes"
+msgstr "Foreign ambassadors kept close enough to watch."
+
+msgid "data.location.guildhall.label"
+msgstr "The Guildhall"
+
+msgid "data.location.guildhall.notes"
+msgstr "Ledgers, looms, and guild politics."
+
+msgid "data.location.high_street.label"
+msgstr "The High Street"
+
+msgid "data.location.high_street.notes"
+msgstr "The crowd's voice — sermons and ballads."
+
+msgid "data.location.malvern_study.label"
+msgstr "Malvern's Study"
+
+msgid "data.location.malvern_study.notes"
+msgstr "The old kingmaker receives few visitors now."
+
+msgid "data.location.mustering_field.label"
+msgstr "The Mustering Field"
+
+msgid "data.location.mustering_field.notes"
+msgstr "Where Princess Nora drills with the levies."
+
+msgid "data.location.royal_apartments.label"
+msgstr "Falconspire Keep"
+
+msgid "data.location.royal_apartments.notes"
+msgstr "The royal family's home above the court."
+
+msgid "data.location.tomas_manor.label"
+msgstr "Duke Tomas's Manor"
+
+msgid "data.location.tomas_manor.notes"
+msgstr "Your half-brother's court within your capital."
+
+msgid "data.location.war_room.label"
+msgstr "War Room"
+
+msgid "data.location.war_room.notes"
+msgstr "Maps, musters, and the men who read them."
+
 #. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
 msgid "data.manor_section.holding.label"
 msgstr "The Holding"
@@ -4402,7 +6121,772 @@ msgstr "Each Month"
 msgid "data.manor_section.works.label"
 msgstr "Works and Worth"
 
+msgid "data.order_cost.army_garrison.cost.0"
+msgstr "the quartermaster's billets"
+
+msgid "data.order_cost.army_march.cost.0"
+msgstr "the column's provisions on the road"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.order_cost.army_recruit.cost.0"
+msgstr "military recruitment filing"
+
+msgid "data.order_cost.army_seat.cost.0"
+msgstr "the change of the watch"
+
+msgid "data.order_cost.army_stance.cost.0"
+msgstr "the marshal's standing orders"
+
+msgid "data.order_cost.army_task.cost.0"
+msgstr "the marshal prepares an area task warrant"
+
+msgid "data.order_cost.army_task_cancel.cost.0"
+msgstr "the marshal prepares an area task recall"
+
+msgid "data.order_cost.battle_formation.cost.0"
+msgstr "the marshal prepares a formation warrant"
+
+msgid "data.order_cost.battle_order.cost.0"
+msgstr "the marshal prepares a battlefield warrant"
+
+msgid "data.order_cost.battle_task.cost.0"
+msgstr "the marshal prepares a unit task warrant"
+
+msgid "data.order_cost.battle_task_cancel.cost.0"
+msgstr "the marshal prepares a unit task cancellation"
+
+msgid "data.order_cost.build_economic.cost.0"
+msgstr "the treasury frets over the outlay"
+
+msgid "data.order_cost.character_confide.cost.0"
+msgstr "a king who confides shows his need"
+
+msgid "data.order_cost.character_investigate.cost.0"
+msgstr "the spymaster's informants are paid"
+
+msgid "data.order_cost.character_punish.cost.0"
+msgstr "the punished nurse the grudge"
+
+msgid "data.order_cost.character_reward.cost.0"
+msgstr "the privy purse thins"
+
+msgid "data.order_cost.council_debate_rule.cost.0"
+msgstr "a ruling spends the crown's authority"
+
+msgid "data.order_cost.court_marriage.cost.0"
+msgstr "the dowry"
+
+msgid "data.order_cost.dues_forgive.cost.0"
+msgstr "the letter under the great seal"
+
+msgid "data.order_cost.dues_press.cost.0"
+msgstr "the letter under the great seal"
+
+msgid "data.order_cost.faction_negotiate.cost.0"
+msgstr "bargaining with subjects spends authority"
+
+msgid "data.order_cost.faction_split.cost.0"
+msgstr "silver for the waverers"
+
+msgid "data.order_cost.generic_order.cost.0"
+msgstr "the chancery's clerks and couriers"
+
+msgid "data.order_cost.goods_buy.cost.0"
+msgstr "the factor's fee"
+
+msgid "data.order_cost.goods_sell.cost.0"
+msgstr "the factor's fee"
+
+msgid "data.order_cost.governor_set.cost.0"
+msgstr "the chancery's letters of appointment"
+
+msgid "data.order_cost.guard_adjust.cost.0"
+msgstr "the guard's wages"
+
+msgid "data.order_cost.king_follow.cost.0"
+msgstr "the king's road provisions"
+
+msgid "data.order_cost.king_move.cost.0"
+msgstr "the king's road provisions"
+
+msgid "data.order_cost.law_set.cost.0"
+msgstr "the chancery drafts the decree"
+
+msgid "data.order_cost.ledger_audit.cost.0"
+msgstr "the clerks' fees"
+
+msgid "data.order_cost.levy_raise.cost.0"
+msgstr "supplies for training the standing ranks"
+
+msgid "data.order_cost.manor_build.cost.0"
+msgstr "the surveyor"
+
+msgid "data.order_cost.manor_buy.cost.0"
+msgstr "the notary and the seal"
+
+msgid "data.order_cost.manor_demolish.cost.0"
+msgstr "the wreckers' ale"
+
+msgid "data.order_cost.manor_focus.cost.0"
+msgstr "the reeve's ledger"
+
+msgid "data.order_cost.manor_rush.cost.0"
+msgstr "the foreman's bonus"
+
+msgid "data.order_cost.manor_seize.cost.0"
+msgstr "the men-at-arms' pay"
+
+msgid "data.order_cost.manor_sell.cost.0"
+msgstr "the notary and the seal"
+
+msgid "data.order_cost.prisoner_propose.cost.0"
+msgstr "the prisoner agreement clerk"
+
+msgid "data.order_cost.prisoner_respond.cost.0"
+msgstr "the prisoner agreement clerk"
+
+msgid "data.order_cost.prisoner_settle.cost.0"
+msgstr "the prisoner agreement clerk"
+
+msgid "data.order_cost.recruit_courtier.cost.0"
+msgstr "a courtier's retainer"
+
+msgid "data.order_cost.seat_unlock.cost.0"
+msgstr "a new seat's furnishings and stipend"
+
+msgid "data.order_cost.spy_mission.cost.0"
+msgstr "whispers about the crown's whisperers"
+
+msgid "data.order_cost.spy_send.cost.0"
+msgstr "the spy's purse for the road"
+
+msgid "data.order_cost.supply_carry_set.cost.0"
+msgstr "the wagon-master's tally"
+
+msgid "data.order_cost.supply_point_clear.cost.0"
+msgstr "the quartermaster's letter recalling the wagons"
+
+msgid "data.order_cost.supply_point_set.cost.0"
+msgstr "the quartermaster's warrant to the town"
+
+msgid "data.order_cost.trade_route_set.cost.0"
+msgstr "the harbour-masters' letters"
+
+msgid "data.order_cost.workshop_rate.cost.0"
+msgstr "the workshop's reeve re-sets his fires"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.parley_clause.herald_safety.label"
+msgstr "Herald safety"
+
+msgid "data.parley_clause.noble_ransom.label"
+msgstr "Noble ransom"
+
+msgid "data.parley_clause.ordinary_prisoners.label"
+msgstr "Ordinary prisoners"
+
+msgid "data.parley_clause.safe_withdrawal.label"
+msgstr "Agreed safe withdrawal"
+
+msgid "data.parley_clause.surrender.label"
+msgstr "Surrender acceptance"
+
+msgid "data.parley_clause.tactics.label"
+msgstr "Permitted tactics"
+
+msgid "data.parley_clause.wounded_evacuation.label"
+msgstr "Wounded evacuation"
+
+msgid "data.prisoner_term.exchange.label"
+msgstr "Exchange"
+
+msgid "data.prisoner_term.exchange.reason"
+msgstr "The family welcomes the fulfilled exchange and return to civilian life."
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.prisoner_term.ransom.label"
+msgstr "Ransom"
+
+msgid "data.prisoner_term.ransom.reason"
+msgstr "The family welcomes the fulfilled ransom and return to civilian life."
+
+msgid "data.prisoner_term.release.label"
+msgstr "Release"
+
+msgid "data.prisoner_term.release.reason"
+msgstr "The family thanks the captor for release and forgone ransom."
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.region.crown_district.label"
+msgstr "The Crown District"
+
+msgid "data.stance.evade.label"
+msgstr "Evade"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.stance.hold.label"
+msgstr "Hold"
+
+msgid "data.stance.steady.label"
+msgstr "Steady"
+
+msgid "data.tie.char_bard_corvin.char_lady_ysolde.reason"
+msgstr "composes ballads for her salons"
+
+msgid "data.tie.char_captain_hale.char_marshal.reason"
+msgstr "served under him at the border"
+
+msgid "data.tie.char_captain_hale.you.reason"
+msgstr "sworn to your person before the old king died"
+
+msgid "data.tie.char_chancellor.char_duke_tomas.reason"
+msgstr "the Warden's keys open the granaries; his seal lets the barges pass"
+
+msgid "data.tie.char_chancellor.char_envoy_petra.reason"
+msgstr "{neighbor_realm} gold spends like any other"
+
+msgid "data.tie.char_chancellor.char_queen.reason"
+msgstr "the queen's audits circle ever closer"
+
+msgid "data.tie.char_chancellor.char_steward.reason"
+msgstr "she holds the ledger that could hang him"
+
+msgid "data.tie.char_chaplain.char_prophet_cassian.reason"
+msgstr "a barefoot heretic who empties his pews"
+
+msgid "data.tie.char_duke_tomas.char_chancellor.reason"
+msgstr "partner in the valley's grain and the river road north"
+
+msgid "data.tie.char_duke_tomas.char_lady_corina.reason"
+msgstr "every parlor she rules leans his way"
+
+msgid "data.tie.char_duke_tomas.char_lord_malvern.reason"
+msgstr "the old man who cost him a crown and is finally dying"
+
+msgid "data.tie.char_duke_tomas.char_princess.reason"
+msgstr "the girl-general stands between him and the succession"
+
+msgid "data.tie.char_duke_tomas.you.reason"
+msgstr "the half-blood who took the crown he was born beside"
+
+msgid "data.tie.char_emperor.char_queen_isabeau.reason"
+msgstr "the regent who reduced him to a seal and a chair"
+
+msgid "data.tie.char_envoy_petra.char_chancellor.reason"
+msgstr "a greedy minister makes a fine listening post"
+
+msgid "data.tie.char_envoy_petra.char_queen_isabeau.reason"
+msgstr "her ambassador at your court"
+
+msgid "data.tie.char_guildmaster_tessa.char_queen.reason"
+msgstr "the Weighhouse squeezes guilds that will not kneel"
+
+msgid "data.tie.char_guildmaster_tessa.char_steward.reason"
+msgstr "the one courtier who reads a ledger before signing it"
+
+msgid "data.tie.char_king_osric.you.reason"
+msgstr "sharpening spears in {raider_realm} for a raid eastward"
+
+msgid "data.tie.char_lady_corina.char_duke_tomas.reason"
+msgstr "the duke promises the nobility a looser leash"
+
+msgid "data.tie.char_lady_corina.char_lord_edgar.reason"
+msgstr "Harrow cattle graze Ashvale meadows and pay nothing"
+
+msgid "data.tie.char_lady_ysolde.char_bard_corvin.reason"
+msgstr "keeps him fashionable at court"
+
+msgid "data.tie.char_lady_ysolde.char_prophet_cassian.reason"
+msgstr "her dowry has paid for the millers' grain he speaks for"
+
+msgid "data.tie.char_lady_ysolde.you.reason"
+msgstr "a royal cousin who has never asked what she does with her dowry"
+
+msgid "data.tie.char_lord_edgar.char_lady_corina.reason"
+msgstr "an old border feud between Harrow and Ashvale"
+
+msgid "data.tie.char_lord_edgar.char_marshal.reason"
+msgstr "his brother carries the family sword at council"
+
+msgid "data.tie.char_lord_malvern.char_duke_tomas.reason"
+msgstr "blocked the duke's road to the throne once already"
+
+msgid "data.tie.char_lord_malvern.you.reason"
+msgstr "he set the crown on this king's head and means to keep it there"
+
+msgid "data.tie.char_marshal.char_lord_edgar.reason"
+msgstr "elder brother and head of House Harrow"
+
+msgid "data.tie.char_marshal.char_princess.reason"
+msgstr "his fiercest young general"
+
+msgid "data.tie.char_princess.char_captain_hale.reason"
+msgstr "the man who first put a sword in her hand"
+
+msgid "data.tie.char_princess.char_duke_tomas.reason"
+msgstr "she knows exactly what her uncle wants"
+
+msgid "data.tie.char_princess.char_marshal.reason"
+msgstr "the marshal gives her commands, not compliments"
+
+msgid "data.tie.char_princess.char_queen.reason"
+msgstr "the woman who sits in her mother's place"
+
+msgid "data.tie.char_princess.you.reason"
+msgstr "a father who was king before he was family"
+
+msgid "data.tie.char_prophet_cassian.char_chancellor.reason"
+msgstr "names him thief from the market square, and the crowd repeats it"
+
+msgid "data.tie.char_prophet_cassian.char_chaplain.reason"
+msgstr "a fat shepherd grown comfortable among wolves"
+
+msgid "data.tie.char_prophet_cassian.you.reason"
+msgstr "demands grain relief and the heads of corrupt officials"
+
+msgid "data.tie.char_queen.char_princess.reason"
+msgstr "a stepdaughter who counts Weighhouse coin with suspicion"
+
+msgid "data.tie.char_queen.char_steward.reason"
+msgstr "her cousin at the treasury, the clan's steady hand"
+
+msgid "data.tie.char_queen.you.reason"
+msgstr "a king whose treasury her family keeps"
+
+msgid "data.tie.char_queen_isabeau.char_emperor.reason"
+msgstr "the emperor signs what she writes"
+
+msgid "data.tie.char_queen_isabeau.you.reason"
+msgstr "her annexations creep toward your northern border"
+
+msgid "data.tie.char_spymaster.char_chancellor.reason"
+msgstr "keeps a file on the chancellor's appetites"
+
+msgid "data.tie.char_steward.char_chancellor.reason"
+msgstr "his greed stains every budget she signs"
+
+msgid "data.tie.char_steward.char_guildmaster_tessa.reason"
+msgstr "guild credit has saved the treasury more than once"
+
+msgid "data.tie.char_steward.char_queen.reason"
+msgstr "her kinswoman the queen, the Weighhouse's proudest coup"
+
+msgid "data.tie.you.char_duke_tomas.reason"
+msgstr "a half-brother who covets the throne and does not hide it"
+
+msgid "data.tie.you.char_king_osric.reason"
+msgstr "burned two of your border granaries unavenged"
+
+msgid "data.tie.you.char_lady_ysolde.reason"
+msgstr "his cousin, the one Valorin the crowds love"
+
+msgid "data.tie.you.char_lord_malvern.reason"
+msgstr "the one voice he trusts entire"
+
+msgid "data.tie.you.char_princess.reason"
+msgstr "his only child, grown distant since her mother died"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.tie.you.char_queen.reason"
+msgstr "a marriage that merged crown and counting-house"
+
+msgid "data.tie.you.char_queen_isabeau.reason"
+msgstr "the regent who swallows city-states whole"
+
+msgid "data.tier_effect.chivalry.1.adopt_permille.any.reason"
+msgstr "Chivalry tier 1: new things are adopted more dearly"
+
+msgid "data.tier_effect.chivalry.1.arm_power_permille.archers.reason"
+msgstr "Chivalry tier 1: contempt for the archers"
+
+msgid "data.tier_effect.chivalry.1.arm_power_permille.artillery.reason"
+msgstr "Chivalry tier 1: contempt for the artillery"
+
+msgid "data.tier_effect.chivalry.1.arm_power_permille.cavalry.reason"
+msgstr "Chivalry tier 1: knightly drill and honour in the cavalry"
+
+msgid "data.tier_effect.chivalry.1.arm_power_permille.infantry.reason"
+msgstr "Chivalry tier 1: knightly drill and honour in the infantry"
+
+msgid "data.tier_effect.chivalry.1.cavalry_upkeep_permille.any.reason"
+msgstr "Chivalry tier 1: knights and warhorses cost more"
+
+msgid "data.tier_effect.chivalry.1.church_opinion.any.reason"
+msgstr "Chivalry tier 1: the church blesses the knights"
+
+msgid "data.tier_effect.chivalry.1.peasant_contentment.any.reason"
+msgstr "Chivalry tier 1: the old order comforts the people"
+
+msgid "data.tier_effect.chivalry.1.treasury.any.reason"
+msgstr "Chivalry tier 1: dues are collected in good faith"
+
+msgid "data.tier_effect.chivalry.2.adopt_permille.any.reason"
+msgstr "Chivalry tier 2: new things are adopted more dearly"
+
+msgid "data.tier_effect.chivalry.2.arm_power_permille.archers.reason"
+msgstr "Chivalry tier 2: contempt for the archers"
+
+msgid "data.tier_effect.chivalry.2.arm_power_permille.artillery.reason"
+msgstr "Chivalry tier 2: contempt for the artillery"
+
+msgid "data.tier_effect.chivalry.2.arm_power_permille.cavalry.reason"
+msgstr "Chivalry tier 2: knightly drill and honour in the cavalry"
+
+msgid "data.tier_effect.chivalry.2.arm_power_permille.infantry.reason"
+msgstr "Chivalry tier 2: knightly drill and honour in the infantry"
+
+msgid "data.tier_effect.chivalry.2.cavalry_upkeep_permille.any.reason"
+msgstr "Chivalry tier 2: knights and warhorses cost more"
+
+msgid "data.tier_effect.chivalry.2.church_opinion.any.reason"
+msgstr "Chivalry tier 2: the church blesses the knights"
+
+msgid "data.tier_effect.chivalry.2.flag.honour_bound.reason"
+msgstr "Chivalry tier 2: the knights are honour bound"
+
+msgid "data.tier_effect.chivalry.2.peasant_contentment.any.reason"
+msgstr "Chivalry tier 2: the old order comforts the people"
+
+msgid "data.tier_effect.chivalry.2.treasury.any.reason"
+msgstr "Chivalry tier 2: dues are collected in good faith"
+
+msgid "data.tier_effect.chivalry.3.adopt_permille.any.reason"
+msgstr "Chivalry tier 3: new things are adopted more dearly"
+
+msgid "data.tier_effect.chivalry.3.arm_power_permille.archers.reason"
+msgstr "Chivalry tier 3: contempt for the archers"
+
+msgid "data.tier_effect.chivalry.3.arm_power_permille.artillery.reason"
+msgstr "Chivalry tier 3: contempt for the artillery"
+
+msgid "data.tier_effect.chivalry.3.arm_power_permille.cavalry.reason"
+msgstr "Chivalry tier 3: knightly drill and honour in the cavalry"
+
+msgid "data.tier_effect.chivalry.3.arm_power_permille.infantry.reason"
+msgstr "Chivalry tier 3: knightly drill and honour in the infantry"
+
+msgid "data.tier_effect.chivalry.3.cavalry_upkeep_permille.any.reason"
+msgstr "Chivalry tier 3: knights and warhorses cost more"
+
+msgid "data.tier_effect.chivalry.3.church_opinion.any.reason"
+msgstr "Chivalry tier 3: the church blesses the knights"
+
+msgid "data.tier_effect.chivalry.3.peasant_contentment.any.reason"
+msgstr "Chivalry tier 3: the old order comforts the people"
+
+msgid "data.tier_effect.chivalry.3.treasury.any.reason"
+msgstr "Chivalry tier 3: dues are collected in good faith"
+
+msgid "data.tier_effect.renaissance.1.adopt_permille.any.reason"
+msgstr "Renaissance tier 1: new things are adopted more cheaply"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.tier_effect.renaissance.1.arm_power_permille.artillery.reason"
+msgstr "Renaissance tier 1: cannon founders and gunnery manuals"
+
+msgid "data.tier_effect.renaissance.1.church_opinion.any.reason"
+msgstr "Renaissance tier 1: new learning chafes the church"
+
+msgid "data.tier_effect.renaissance.1.peasant_contentment.any.reason"
+msgstr "Renaissance tier 1: the old customs are loosened"
+
+msgid "data.tier_effect.renaissance.1.treasury.any.reason"
+msgstr "Renaissance tier 1: a freer market fills the coffers"
+
+msgid "data.tier_effect.renaissance.1.unlock.bombard.reason"
+msgstr "Renaissance tier 1: the bombard is cast"
+
+msgid "data.tier_effect.renaissance.2.adopt_permille.any.reason"
+msgstr "Renaissance tier 2: new things are adopted more cheaply"
+
+msgid "data.tier_effect.renaissance.2.arm_power_permille.artillery.reason"
+msgstr "Renaissance tier 2: cannon founders and gunnery manuals"
+
+msgid "data.tier_effect.renaissance.2.church_opinion.any.reason"
+msgstr "Renaissance tier 2: new learning chafes the church"
+
+msgid "data.tier_effect.renaissance.2.peasant_contentment.any.reason"
+msgstr "Renaissance tier 2: the old customs are loosened"
+
+msgid "data.tier_effect.renaissance.2.treasury.any.reason"
+msgstr "Renaissance tier 2: a freer market fills the coffers"
+
+msgid "data.tier_effect.renaissance.2.unlock.arquebus.reason"
+msgstr "Renaissance tier 2: the arquebus is issued"
+
+msgid "data.tier_effect.renaissance.2.unrest.any.reason"
+msgstr "Renaissance tier 2: novelty unsettles the villages"
+
+msgid "data.tier_effect.renaissance.3.adopt_permille.any.reason"
+msgstr "Renaissance tier 3: new things are adopted more cheaply"
+
+msgid "data.tier_effect.renaissance.3.arm_power_permille.artillery.reason"
+msgstr "Renaissance tier 3: cannon founders and gunnery manuals"
+
+msgid "data.tier_effect.renaissance.3.church_opinion.any.reason"
+msgstr "Renaissance tier 3: new learning chafes the church"
+
+msgid "data.tier_effect.renaissance.3.peasant_contentment.any.reason"
+msgstr "Renaissance tier 3: the old customs are loosened"
+
+msgid "data.tier_effect.renaissance.3.treasury.any.reason"
+msgstr "Renaissance tier 3: a freer market fills the coffers"
+
+msgid "data.tier_effect.renaissance.3.unrest.any.reason"
+msgstr "Renaissance tier 3: novelty unsettles the villages"
+
+msgid "data.training_grade.30.label"
+msgstr "Recruits"
+
+msgid "data.training_grade.50.label"
+msgstr "Well drilled"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.training_grade.80.label"
+msgstr "Elite"
+
+msgid "data.training_grade._1.label"
+msgstr "Militia"
+
+msgid "data.war_mark.battlefields.note"
+msgstr "an old battlefield"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.war_mark.brigands.note"
+msgstr "a gang of brigands on the roads"
+
+msgid "data.war_mark.caves.note"
+msgstr "a cave"
+
+msgid "data.war_mark.encounters.note"
+msgstr "people on the road"
+
+msgid "data.war_mark.fairs.note"
+msgstr "a fair"
+
+msgid "data.war_mark.hot_springs.note"
+msgstr "a bathhouse over a hot spring"
+
+msgid "data.war_mark.inns.note"
+msgstr "a roadside inn"
+
+msgid "data.war_mark.lighthouses.note"
+msgstr "a lighthouse"
+
+msgid "data.war_mark.mines.note"
+msgstr "a mine head"
+
+msgid "data.war_mark.necropolises.note"
+msgstr "a burial ground"
+
+msgid "data.war_mark.pirates.note"
+msgstr "pirate ships in these waters"
+
+msgid "data.war_mark.ruins.note"
+msgstr "old ruins"
+
+msgid "data.war_mark.sacred_forests.note"
+msgstr "a sacred grove"
+
+msgid "data.war_mark.sacred_pineries.note"
+msgstr "a sacred grove"
+
+msgid "data.war_mark.statues.note"
+msgstr "a wayside monument"
+
+msgid "data.war_mark.water_sources.note"
+msgstr "a spring"
+
+msgid "data.war_mark.waterfalls.note"
+msgstr "a waterfall"
+
+msgid "data.weather.blizzard.label"
+msgstr "Blizzard"
+
+msgid "data.weather.blizzard.road_words"
+msgstr "the roads all but shut"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.weather.clear.label"
+msgstr "Clear"
+
+msgid "data.weather.mud.label"
+msgstr "Mud"
+
+msgid "data.weather.mud.road_words"
+msgstr "the roads are heavy going"
+
+msgid "data.weather.rain.label"
+msgstr "Rain"
+
+msgid "data.weather.rain.road_words"
+msgstr "the roads run slow"
+
+msgid "data.weather.snow.label"
+msgstr "Snow"
+
+msgid "data.weather.snow.road_words"
+msgstr "the roads are slow and cold"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.workshop_rate.0.word"
+msgstr "cold"
+
+msgid "data.workshop_rate.1000.word"
+msgstr "in full"
+
+msgid "data.workshop_rate.500.word"
+msgstr "at half"
+
+msgid "data.world_field.attribute___health.label"
+msgstr "Health"
+
+msgid "data.world_field.attribute___influence.label"
+msgstr "Influence"
+
+msgid "data.world_field.attribute___prestige.label"
+msgstr "Prestige"
+
+msgid "data.world_field.attribute___wealth.label"
+msgstr "Wealth"
+
+msgid "data.world_field.economy_burgs___product.label"
+msgstr "Town product"
+
+msgid "data.world_field.economy_burgs___treasury.label"
+msgstr "Town treasury"
+
+msgid "data.world_field.economy_kingdoms___poll_tax.label"
+msgstr "Poll tax"
+
+msgid "data.world_field.economy_kingdoms___rural_population.label"
+msgstr "Rural population"
+
+msgid "data.world_field.economy_kingdoms___sales_tax.label"
+msgstr "Sales tax"
+
+msgid "data.world_field.economy_kingdoms___treasury.label"
+msgstr "Treasury"
+
+msgid "data.world_field.economy_kingdoms___urban_population.label"
+msgstr "Urban population"
+
+msgid "data.world_field.economy_kingdoms_player_realm_civil.label"
+msgstr "Civil goods"
+
+msgid "data.world_field.economy_kingdoms_player_realm_poll_tax.label"
+msgstr "Poll tax"
+
+msgid "data.world_field.economy_kingdoms_player_realm_sales_tax.label"
+msgstr "Sales tax"
+
+msgid "data.world_field.economy_kingdoms_player_realm_strategic.label"
+msgstr "Strategic goods"
+
+msgid "data.world_field.economy_kingdoms_player_realm_treasury.label"
+msgstr "Treasury"
+
+msgid "data.world_field.economy_provinces___rural_population.label"
+msgstr "Rural population"
+
+msgid "data.world_field.economy_provinces___urban_population.label"
+msgstr "Urban population"
+
+msgid "data.world_field.metrics_admin_capacity.label"
+msgstr "Admin capacity"
+
+msgid "data.world_field.metrics_army_quality.label"
+msgstr "Army quality"
+
+msgid "data.world_field.metrics_church_opinion.label"
+msgstr "Church opinion"
+
+msgid "data.world_field.metrics_civil.label"
+msgstr "Civil goods"
+
+msgid "data.world_field.metrics_grain.label"
+msgstr "Civil goods"
+
+msgid "data.world_field.metrics_grain_ration.label"
+msgstr "Grain rationing"
+
+msgid "data.world_field.metrics_legitimacy.label"
+msgstr "Legitimacy"
+
+msgid "data.world_field.metrics_lord_gold.label"
+msgstr "Your gold"
+
+msgid "data.world_field.metrics_peasant_contentment.label"
+msgstr "Peasant contentment"
+
+msgid "data.world_field.metrics_road_income_bonus.label"
+msgstr "Road income"
+
+msgid "data.world_field.metrics_strategic.label"
+msgstr "Strategic goods"
+
+msgid "data.world_field.metrics_tariff_rate.label"
+msgstr "Tariff rate"
+
+msgid "data.world_field.metrics_tax_income.label"
+msgstr "Tax income"
+
+msgid "data.world_field.metrics_tax_rate.label"
+msgstr "Tax rate"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.world_field.metrics_treasury.label"
+msgstr "Treasury"
+
+msgid "data.world_field.metrics_unrest.label"
+msgstr "Unrest"
+
+msgid "data.world_field.military_kingdoms___alert.label"
+msgstr "Alert"
+
+msgid "data.world_field.military_kingdoms___archers.label"
+msgstr "Archers"
+
+msgid "data.world_field.military_kingdoms___artillery.label"
+msgstr "Artillery"
+
+msgid "data.world_field.military_kingdoms___axemen.label"
+msgstr "Axemen"
+
+msgid "data.world_field.military_kingdoms___cavalry.label"
+msgstr "Cavalry"
+
+msgid "data.world_field.military_kingdoms___fleet.label"
+msgstr "Fleet"
+
+msgid "data.world_field.military_kingdoms___heavy_infantry.label"
+msgstr "Heavy infantry"
+
+msgid "data.world_field.military_kingdoms___infantry.label"
+msgstr "Infantry"
+
+msgid "data.world_field.military_kingdoms___militia.label"
+msgstr "Militia"
+
+msgid "data.world_field.opinion__.label"
+msgstr "Opinion of the ruler"
+
+msgid "data.world_field.political_diplomacy___stance.label"
+msgstr "Stance"
+
+msgid "data.world_field.political_provinces___kingdom_code.label"
+msgstr "Owner"
+
+msgid "data.world_field.society_religions___rural_population.label"
+msgstr "Rural faithful"
+
+msgid "data.world_field.society_religions___urban_population.label"
+msgstr "Urban faithful"
+
 #. why a development axis moved (development_log, DevelopmentSystem; I18N step 19a)
+msgid "development.reason.cavalry_upkeep"
+msgstr "{why} ({heads} horse)"
+
 msgid "development.reason.ruler_favours"
 msgstr "{character} favours {dev_axis}"
 
@@ -4462,6 +6946,18 @@ msgstr "The {regiment} loses {lost} to {what}."
 msgid "hazard.trouble_on_the_road"
 msgstr "trouble on the road"
 
+msgid "house.reason.forgiven"
+msgstr "forgiven {gold} gold of unpaid dues"
+
+msgid "house.reason.pressed"
+msgstr "pressed for {gold} gold of unpaid dues"
+
+msgid "house.reason.undefended"
+msgstr "an enemy stood in its province and no king's regiment with it"
+
+msgid "house.reason.withheld"
+msgstr "withheld dues of {gold} gold (regard {regard_signed})"
+
 msgid "ideology.axis.centralism"
 msgstr "centralism"
 
@@ -4482,6 +6978,15 @@ msgstr "tax incidence"
 
 msgid "intel.about"
 msgstr "≈ {figure}"
+
+msgid "intel.wealth.poor"
+msgstr "poor"
+
+msgid "intel.wealth.middling"
+msgstr "middling"
+
+msgid "intel.wealth.rich"
+msgstr "rich"
 
 msgid "intel.magnitude.handful"
 msgstr "a handful"
@@ -4796,6 +7301,63 @@ msgstr "Laws"
 
 msgid "law.units_in_the_field"
 msgstr "units in the field"
+
+msgid "law.value_market"
+msgstr "Market"
+
+msgid "law.value_ration"
+msgstr "Ration"
+
+msgid "law.value_release"
+msgstr "Release"
+
+msgid "law.value_none"
+msgstr "None"
+
+msgid "law.value_endow"
+msgstr "Endow"
+
+msgid "law.value_tithe"
+msgstr "Tithe"
+
+msgid "law.value_forbid"
+msgstr "Forbid"
+
+msgid "law.value_allow"
+msgstr "Allow"
+
+msgid "law.value_fine"
+msgstr "Fine"
+
+msgid "law.value_lenient"
+msgstr "Lenient"
+
+msgid "law.value_hanging"
+msgstr "Hanging"
+
+msgid "law.value_give"
+msgstr "Give"
+
+msgid "law.value_refuse"
+msgstr "Refuse"
+
+msgid "law.value_ransom"
+msgstr "Ransom"
+
+msgid "law.value_bombards"
+msgstr "Bombards"
+
+msgid "law.value_scholars"
+msgstr "Scholars"
+
+msgid "law.value_court"
+msgstr "Court"
+
+msgid "law.value_granted"
+msgstr "Granted"
+
+msgid "law.value_edict"
+msgstr "Edict"
 
 msgid "law.value_deny"
 msgstr "Deny"
@@ -5233,8 +7795,20 @@ msgstr "Decree"
 msgid "letter.label.enemy"
 msgstr "The enemy"
 
+msgid "letter.label.good_a_month"
+msgstr "{Good} a month"
+
 msgid "letter.label.ground"
 msgstr "Ground"
+
+msgid "letter.label.house_purse"
+msgstr "House {house} — purse"
+
+msgid "letter.label.house_regard"
+msgstr "House {house} — regard of the crown"
+
+msgid "letter.label.house_withheld"
+msgstr "House {house} — dues withheld"
 
 msgid "letter.label.joined"
 msgstr "Joined"
@@ -5453,6 +8027,9 @@ msgstr "Decree reached {reached} of {total} — {law_label}"
 msgid "letter.title.decree_sent"
 msgstr "Decree sent — {law_label}"
 
+msgid "letter.title.dues"
+msgstr "Steward's letter — dues withheld"
+
 msgid "letter.title.king_report"
 msgstr "Battle report"
 
@@ -5544,6 +8121,305 @@ msgstr "taken by {by}: siege of {town}"
 msgid "manor.reason.work_stopped"
 msgstr "the work stopped by the crown"
 
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "map.biome.0.label"
+msgstr "Marine"
+
+msgid "map.biome.1.label"
+msgstr "Hot desert"
+
+msgid "map.biome.10.label"
+msgstr "Tundra"
+
+msgid "map.biome.11.label"
+msgstr "Glacier"
+
+msgid "map.biome.12.label"
+msgstr "Wetland"
+
+msgid "map.biome.2.label"
+msgstr "Cold desert"
+
+msgid "map.biome.3.label"
+msgstr "Savanna"
+
+msgid "map.biome.4.label"
+msgstr "Grassland"
+
+msgid "map.biome.5.label"
+msgstr "Tropical seasonal forest"
+
+msgid "map.biome.6.label"
+msgstr "Temperate deciduous forest"
+
+msgid "map.biome.7.label"
+msgstr "Tropical rainforest"
+
+msgid "map.biome.8.label"
+msgstr "Temperate rainforest"
+
+msgid "map.biome.9.label"
+msgstr "Taiga"
+
+msgid "map.good.amber.label"
+msgstr "Amber"
+
+msgid "map.good.arms.label"
+msgstr "Arms"
+
+msgid "map.good.artillery.label"
+msgstr "Artillery"
+
+msgid "map.good.barrels.label"
+msgstr "Barrels"
+
+msgid "map.good.beer.label"
+msgstr "Beer"
+
+msgid "map.good.books.label"
+msgstr "Books"
+
+msgid "map.good.boots.label"
+msgstr "Boots"
+
+msgid "map.good.bronze.label"
+msgstr "Bronze"
+
+msgid "map.good.camels.label"
+msgstr "Camels"
+
+msgid "map.good.candles.label"
+msgstr "Candles"
+
+msgid "map.good.cattle.label"
+msgstr "Cattle"
+
+msgid "map.good.ceramics.label"
+msgstr "Ceramics"
+
+msgid "map.good.cheese.label"
+msgstr "Cheese"
+
+msgid "map.good.clay.label"
+msgstr "Clay"
+
+msgid "map.good.cloth.label"
+msgstr "Cloth"
+
+msgid "map.good.coal.label"
+msgstr "Coal"
+
+msgid "map.good.coins.label"
+msgstr "Coins"
+
+msgid "map.good.copper.label"
+msgstr "Copper"
+
+msgid "map.good.dates.label"
+msgstr "Dates"
+
+msgid "map.good.dyes.label"
+msgstr "Dyes"
+
+msgid "map.good.elephants.label"
+msgstr "Elephants"
+
+msgid "map.good.fish.label"
+msgstr "Fish"
+
+msgid "map.good.furs.label"
+msgstr "Furs"
+
+msgid "map.good.game.label"
+msgstr "Game"
+
+msgid "map.good.garments.label"
+msgstr "Garments"
+
+msgid "map.good.gemstones.label"
+msgstr "Gemstones"
+
+msgid "map.good.glass.label"
+msgstr "Glass"
+
+msgid "map.good.gold.label"
+msgstr "Gold"
+
+msgid "map.good.grain.label"
+msgstr "Grain"
+
+msgid "map.good.gunpowder.label"
+msgstr "Gunpowder"
+
+msgid "map.good.harnesses.label"
+msgstr "Harnesses"
+
+msgid "map.good.hemp.label"
+msgstr "Hemp"
+
+msgid "map.good.honey.label"
+msgstr "Honey"
+
+msgid "map.good.horses.label"
+msgstr "Horses"
+
+msgid "map.good.incense.label"
+msgstr "Incense"
+
+msgid "map.good.ink.label"
+msgstr "Ink"
+
+msgid "map.good.iron.label"
+msgstr "Iron"
+
+msgid "map.good.jewelry.label"
+msgstr "Jewelry"
+
+msgid "map.good.leather.label"
+msgstr "Leather"
+
+msgid "map.good.liquor.label"
+msgstr "Liquor"
+
+msgid "map.good.mahogany.label"
+msgstr "Mahogany"
+
+msgid "map.good.marble.label"
+msgstr "Marble"
+
+msgid "map.good.oil.label"
+msgstr "Oil"
+
+msgid "map.good.olives.label"
+msgstr "Olives"
+
+msgid "map.good.paper.label"
+msgstr "Paper"
+
+msgid "map.good.pearls.label"
+msgstr "Pearls"
+
+msgid "map.good.perfume.label"
+msgstr "Perfume"
+
+msgid "map.good.preserved_food.label"
+msgstr "Preserved food"
+
+msgid "map.good.ropes.label"
+msgstr "Ropes"
+
+msgid "map.good.sails.label"
+msgstr "Sails"
+
+msgid "map.good.salt.label"
+msgstr "Salt"
+
+msgid "map.good.saltpeter.label"
+msgstr "Saltpeter"
+
+msgid "map.good.sheep.label"
+msgstr "Sheep"
+
+msgid "map.good.ships.label"
+msgstr "Ships"
+
+msgid "map.good.silk.label"
+msgstr "Silk"
+
+msgid "map.good.silver.label"
+msgstr "Silver"
+
+msgid "map.good.slaves.label"
+msgstr "Slaves"
+
+msgid "map.good.soap.label"
+msgstr "Soap"
+
+msgid "map.good.spices.label"
+msgstr "Spices"
+
+msgid "map.good.stone.label"
+msgstr "Stone"
+
+msgid "map.good.sugarcane.label"
+msgstr "Sugarcane"
+
+msgid "map.good.tar.label"
+msgstr "Tar"
+
+msgid "map.good.tea.label"
+msgstr "Tea"
+
+msgid "map.good.tin.label"
+msgstr "Tin"
+
+msgid "map.good.tobacco.label"
+msgstr "Tobacco"
+
+msgid "map.good.tools.label"
+msgstr "Tools"
+
+msgid "map.good.vinegar.label"
+msgstr "Vinegar"
+
+msgid "map.good.whales.label"
+msgstr "Whales"
+
+msgid "map.good.white_sand.label"
+msgstr "White sand"
+
+msgid "map.good.wine.label"
+msgstr "Wine"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "map.good.wood.label"
+msgstr "Wood"
+
+msgid "map.town_group.capital"
+msgstr "Capital"
+
+msgid "map.town_group.city"
+msgstr "City"
+
+msgid "map.town_group.fort"
+msgstr "Fort"
+
+msgid "map.town_group.town"
+msgstr "Town"
+
+msgid "map.town_group.village"
+msgstr "Village"
+
+msgid "map.town_type.generic"
+msgstr "Generic"
+
+msgid "map.town_type.highland"
+msgstr "Highland"
+
+msgid "map.town_type.hunting"
+msgstr "Hunting"
+
+msgid "map.town_type.lake"
+msgstr "Lake"
+
+msgid "map.town_type.naval"
+msgstr "Naval"
+
+msgid "map.town_type.nomadic"
+msgstr "Nomadic"
+
+msgid "map.town_type.river"
+msgstr "River"
+
+msgid "map.town_works.citadel"
+msgstr "citadel"
+
+msgid "map.town_works.open"
+msgstr "open"
+
+msgid "map.town_works.walls"
+msgstr "walls"
+
 msgid "model.text"
 msgstr "{text}"
 
@@ -5575,7 +8451,7 @@ msgid "news.courier.seat_lapsed"
 msgstr "Orders for {regiment} to take the seat lapsed: it no longer camps by the town."
 
 msgid "news.courier.slow"
-msgstr "The courier to {regiment} is held up by {weather}."
+msgstr "The courier to {regiment} is held up by {weather_lower}."
 
 msgid "news.courier.spy_fuse"
 msgstr "The spy sent to {place} never got there."
@@ -5591,7 +8467,7 @@ msgid "news.courier.spy_rides"
 msgstr "A spy rides for {place}."
 
 msgid "news.courier.spy_slow"
-msgstr "The spy riding for {place} is held up by {weather}."
+msgstr "The spy riding for {place} is held up by {weather_lower}."
 
 msgid "news.courier.stale"
 msgstr "Older orders to {regiment} came after newer ones and were set aside."
@@ -5648,7 +8524,7 @@ msgid "news.decree.set_aside_or_lost"
 msgstr "{count} couriers of the decree on {law_label} were set aside or lost."
 
 msgid "news.decree.slow"
-msgstr "The courier with the decree on {law_label} for {place} is held up by {weather}."
+msgstr "The courier with the decree on {law_label} for {place} is held up by {weather_lower}."
 
 msgid "news.decree.stale"
 msgstr "An older decree on {law_label} reached {place} after a newer one and was set aside."
@@ -5684,6 +8560,9 @@ msgstr "{delta}: {family} lost {heads} {part} ({kind}) at {place} under {order}"
 msgid "opinion.reason.given_to_govern"
 msgstr "given {flow_lower} to govern"
 
+msgid "opinion.reason.lied"
+msgstr "lied about {subject}"
+
 msgid "opinion.reason.manor_bought"
 msgstr "the crown paid well for {manor}"
 
@@ -5707,6 +8586,9 @@ msgstr "publicly reprimanded"
 
 msgid "opinion.reason.rewarded"
 msgstr "rewarded with gold"
+
+msgid "opinion.reason.told_truth"
+msgstr "told the truth about {subject}"
 
 msgid "opinion.reason.tone"
 msgstr "tone: {tone}"
@@ -5931,6 +8813,12 @@ msgstr "The {pool} stock holds only {have} gold of goods"
 msgid "order.refused.governor_not_councillor"
 msgstr "Only a councillor can govern {flow}"
 
+msgid "order.refused.house_cannot_pay"
+msgstr "House {house} cannot pay {price} gold for the manor"
+
+msgid "order.refused.house_purse_empty"
+msgstr "House {house} has nothing in its purse to give"
+
 msgid "order.refused.king_coord_not_whole"
 msgstr "{field} must be a whole metre coordinate"
 
@@ -6067,6 +8955,9 @@ msgstr "No such regiment: {code}"
 msgid "order.refused.no_stance"
 msgstr "No such stance: {stance}"
 
+msgid "order.refused.no_such_house"
+msgstr "No such house in the realm: {house}"
+
 msgid "order.refused.no_supply_point"
 msgstr "{regiment} has no supply point"
 
@@ -6087,6 +8978,9 @@ msgstr "That is no town of the realm"
 
 msgid "order.refused.not_yours"
 msgstr "{regiment} is not yours to command"
+
+msgid "order.refused.nothing_owed"
+msgstr "House {house} owes no dues"
 
 msgid "order.refused.off_map"
 msgstr "That is off the map"
@@ -6888,6 +9782,12 @@ msgid_plural "outcome.decree.couriers"
 msgstr[0] "{n} courier rides with the decree on {law}"
 msgstr[1] "{n} couriers ride with the decree on {law}"
 
+msgid "outcome.dues.forgiven"
+msgstr "The crown strikes {gold} gold from House {house}'s dues"
+
+msgid "outcome.dues.pressed"
+msgstr "House {house} pays {gold} gold of its dues"
+
 msgid "outcome.event_changed_law"
 msgstr "an event changed the law"
 
@@ -7038,6 +9938,27 @@ msgstr "The frozen prisoner holder is no longer available."
 msgid "prisoner.ransom_too_high"
 msgstr "The ransom exceeds the frozen asking price or current funds."
 
+msgid "prisoner.status.accepted"
+msgstr "Accepted"
+
+msgid "prisoner.status.failed"
+msgstr "Failed"
+
+msgid "prisoner.status.fulfilled"
+msgstr "Fulfilled"
+
+msgid "prisoner.status.fulfilling"
+msgstr "Fulfilling"
+
+msgid "prisoner.status.proposed"
+msgstr "Proposed"
+
+msgid "prisoner.status.rejected"
+msgstr "Rejected"
+
+msgid "prisoner.status.unconfirmed"
+msgstr "Unconfirmed"
+
 msgid "prisoner.terms_accepted"
 msgstr "The lawful prisoner terms are accepted."
 
@@ -7186,6 +10107,9 @@ msgstr "Strength unknown"
 msgid "ui.battle.the_field"
 msgstr "the field"
 
+msgid "ui.battle.troops"
+msgstr "Troops"
+
 msgid "ui.battle.unit"
 msgstr "{who} — {commander}\n{fit} fit, {wounded} wounded; morale {morale}; supplies {supplies}. Observed on day {day}."
 
@@ -7193,7 +10117,7 @@ msgid "ui.battle.unit_unknown"
 msgstr "{who} — {commander}\nPersonnel, morale and supplies unknown; awaiting a report."
 
 msgid "ui.battle.warrant"
-msgstr "{kind}: {status}; {gold} gold reserved. {why}"
+msgstr "{kind}: {status_lower}; {gold} gold reserved. {why}"
 
 msgid "ui.court.cannot"
 msgstr "The council cannot: {why}"
@@ -7210,6 +10134,9 @@ msgstr "The court reconvenes."
 msgid "ui.dashboard.account"
 msgstr "The steward's account\n{Season} of year {year}"
 
+msgid "ui.dashboard.country"
+msgstr "Country"
+
 msgid "ui.dashboard.no_souls"
 msgstr "No souls are counted in the crown's own land."
 
@@ -7218,6 +10145,18 @@ msgstr "Of every hundred souls, {towns} live in towns and {rural} keep the land.
 
 msgid "ui.dashboard.the_realm"
 msgstr "The realm"
+
+msgid "ui.dashboard.towns"
+msgstr "Towns"
+
+msgid "ui.dossier.tab.bio"
+msgstr "BIO"
+
+msgid "ui.dossier.tab.skills"
+msgstr "SKILLS"
+
+msgid "ui.dossier.tab.ties"
+msgstr "TIES"
 
 #. the other screens' own lines (the dossier, the info screen, the dashboard, the missives, the court; I18N step 22d4)
 msgid "ui.dossier.title"
@@ -7232,8 +10171,23 @@ msgstr "{name} (piety {piety})"
 msgid "ui.info.church_opinion"
 msgstr "Church opinion"
 
+msgid "ui.info.crown"
+msgstr "Crown"
+
+msgid "ui.info.house"
+msgstr "House"
+
+msgid "ui.info.members"
+msgstr "Members"
+
 msgid "ui.info.preacher_line"
 msgstr "{name} ({opinion})"
+
+msgid "ui.info.seats"
+msgstr "Seats"
+
+msgid "ui.info.standing"
+msgstr "Standing"
 
 msgid "ui.info.street_preacher"
 msgstr "Street preacher"
@@ -7252,6 +10206,15 @@ msgstr "Realm"
 #. the manor master panel's own lines (ManorMasterPanel; I18N step 22d4)
 msgid "ui.manors.all_realms"
 msgstr "ALL REALMS"
+
+msgid "ui.manors.column.house"
+msgstr "House"
+
+msgid "ui.manors.column.manor"
+msgstr "Manor"
+
+msgid "ui.manors.column.value"
+msgstr "Value"
 
 msgid "ui.manors.crown_short"
 msgstr "Crown"
@@ -7397,11 +10360,26 @@ msgstr "Select"
 msgid "ui.map.army_group.slowest"
 msgstr "Slowest"
 
+msgid "ui.map.bars.estimate"
+msgstr "A spy's estimate"
+
+msgid "ui.map.bars.gold"
+msgstr "Gold a month"
+
+msgid "ui.map.bars.people"
+msgstr "People"
+
 msgid "ui.map.build"
 msgstr "BUILD"
 
+msgid "ui.map.card.house_page"
+msgstr "{what}\nClick to open the house's page."
+
 msgid "ui.map.card.little_known"
 msgstr "Little more is known of foreign land."
+
+msgid "ui.map.card.of_late"
+msgstr "Of Late"
 
 msgid "ui.map.card.output_month"
 msgstr "Output a month"
@@ -7420,6 +10398,9 @@ msgid_plural "ui.map.days"
 msgstr[0] "{n} day"
 msgstr[1] "{n} days"
 
+msgid "ui.map.king.cancel"
+msgstr "Cancel"
+
 msgid "ui.map.king.confirm"
 msgstr "Confirm · {gold} gold"
 
@@ -7431,6 +10412,9 @@ msgstr "Issue regiment orders…"
 
 msgid "ui.map.king.leave"
 msgstr "Leave regiment · {gold} gold"
+
+msgid "ui.map.king.observe"
+msgstr "Observe"
 
 msgid "ui.map.king.pause_to_choose"
 msgstr "Pause the clock to choose a destination."
@@ -7602,8 +10586,14 @@ msgstr "Beyond the King's Words"
 msgid "ui.military.awaiting"
 msgstr "Unknown; awaiting a report"
 
+msgid "ui.military.equipment"
+msgstr " · {count} equipment"
+
 msgid "ui.military.guard_captain"
 msgstr "Guard captain: {name}"
+
+msgid "ui.military.hostile"
+msgstr "{realm}: hostile ({opinion})"
 
 msgid "ui.military.latest_readings"
 msgstr "; latest received readings"
@@ -7622,6 +10612,9 @@ msgstr " · observed day {day}"
 
 msgid "ui.military.people"
 msgstr "{count} people"
+
+msgid "ui.military.ships"
+msgstr " · {count} ships"
 
 msgid "ui.military.spy_seen"
 msgstr "{count} foreign troops seen near {place} (spy · {date})"
@@ -7670,6 +10663,9 @@ msgstr "The {building} at {manor} is {pct}% done."
 
 msgid "ui.news.built"
 msgstr "The {what} at {where} is complete."
+
+msgid "ui.news.stands_idle"
+msgstr "The {what} at {where} stands {how}."
 
 msgid "ui.prisoner.accepted"
 msgstr "accepted"
@@ -7726,6 +10722,9 @@ msgstr "Promise not to fight: indefinitely."
 
 msgid "ui.prisoner.promise_until"
 msgstr "Promise not to fight through {date}."
+
+msgid "ui.prisoner.proposal_item"
+msgstr "{kind} — {gold} gold ({status})"
 
 msgid "ui.prisoner.recorded"
 msgstr "Request recorded."
@@ -7879,6 +10878,9 @@ msgstr "LATER SETTLEMENTS — separate from the battle totals"
 
 msgid "ui.report.settlement"
 msgstr "{kind}. {why}"
+
+msgid "ui.report.settlement_kind"
+msgstr "Settlement"
 
 msgid "ui.report.snapshot"
 msgstr "Historical battle snapshot; later releases do not rewrite these totals."
@@ -8676,6 +11678,9 @@ msgstr "Enter the Council"
 msgid "ui.seal.has_matter"
 msgstr "Has a matter to put before you"
 
+msgid "ui.seal.tip"
+msgstr "{name} — {office}\nOpinion {opinion}"
+
 msgid "ui.seal.waiting"
 msgstr "Waiting to be heard: {items}"
 
@@ -8713,6 +11718,18 @@ msgstr "Music: Off"
 msgid "ui.settings.music_on"
 msgstr "Music: On"
 
+msgid "ui.settings.quality.high"
+msgstr "High"
+
+msgid "ui.settings.quality.low"
+msgstr "Low"
+
+msgid "ui.settings.quality.medium"
+msgstr "Medium"
+
+msgid "ui.settings.quality.ultra"
+msgstr "Ultra"
+
 msgid "ui.settings.unlimited"
 msgstr "Unlimited"
 
@@ -8723,11 +11740,44 @@ msgid "ui.shell.month_closes"
 msgstr "The month closes: the crown's treasury {crown_signed} gold, your purse {lord_signed} gold."
 
 msgid "ui.shell.report_in"
-msgstr "The steward's report for {month} is in."
+msgstr "The steward's report for {Season} {month}, Year {year} is in."
 
 #. the shell's own news lines (GameShell; I18N step 22d5)
 msgid "ui.shell.waits"
 msgstr "{name} waits to put a matter before you."
+
+msgid "ui.skill.sk_admin"
+msgstr "Admin"
+
+msgid "ui.skill.sk_diplomacy"
+msgstr "Diplomacy"
+
+msgid "ui.skill.sk_intrigue"
+msgstr "Intrigue"
+
+msgid "ui.skill.sk_martial"
+msgstr "Martial"
+
+msgid "ui.skill.sk_steward"
+msgstr "Steward"
+
+msgid "ui.skill_short.sk_admin"
+msgstr "ADM"
+
+msgid "ui.skill_short.sk_diplomacy"
+msgstr "DIP"
+
+msgid "ui.skill_short.sk_intrigue"
+msgstr "INT"
+
+msgid "ui.skill_short.sk_martial"
+msgstr "MAR"
+
+msgid "ui.skill_short.sk_steward"
+msgstr "STW"
+
+msgid "ui.speaker.clerk"
+msgstr "The court clerk"
 
 msgid "ui.speaker.council"
 msgstr "The Council"
@@ -8736,8 +11786,17 @@ msgstr "The Council"
 msgid "ui.speaker.herald"
 msgstr "Herald"
 
+msgid "ui.speaker.ledger"
+msgstr "Ledger"
+
+msgid "ui.speaker.you"
+msgstr "You"
+
 msgid "ui.talk.continue"
 msgstr "Continue"
+
+msgid "ui.talk.costs"
+msgstr "Costs {gold} gold"
 
 msgid "ui.talk.elsewhere"
 msgstr "(You are elsewhere; {name}'s counsel waits with the council.)"
@@ -8773,6 +11832,9 @@ msgstr "I am ready. Let the reign begin."
 msgid "ui.talk.so_noted"
 msgstr "So noted."
 
+msgid "ui.talk.stay"
+msgstr "Stay"
+
 msgid "ui.talk.to_everyone"
 msgstr "Talk to everyone here..."
 
@@ -8804,6 +11866,9 @@ msgstr "not yet settled"
 
 msgid "ui.top.play"
 msgstr "Play: a day every {seconds} s"
+
+msgid "ui.war.deploy.gold"
+msgstr "{gold} gold"
 
 msgid "ui.war.deploy.halt"
 msgstr "{who} halts where it stands"
@@ -8864,8 +11929,14 @@ msgstr ". Rides with the courier already waiting."
 msgid "ui.war.folio.take_apart"
 msgstr "Take apart"
 
+msgid "ui.war.folio.task_against"
+msgstr "{task} against {target}"
+
 msgid "ui.war.folio.task_failed"
 msgstr "Failed: {task} — {why}"
+
+msgid "ui.war.folio.task_formed"
+msgstr "{task} in {formation}"
 
 msgid "ui.war.folio.task_pending"
 msgstr "Pending: {task} — courier riding."
@@ -8884,6 +11955,9 @@ msgstr "Place"
 
 msgid "ui.war.form.the_supposed_host"
 msgstr "The supposed host"
+
+msgid "ui.war.hazard_left"
+msgstr "{name} · {count} mo"
 
 msgid "ui.war.input.choose_side"
 msgstr "Choose a side first: Tab, or the red (theirs) or blue (ours) row"
@@ -9081,8 +12155,26 @@ msgstr "No regiment of ours on this sheet."
 msgid "ui.war.screen.route_longer"
 msgstr "Draw the march's route a little longer."
 
+msgid "ui.war.sheet"
+msgstr "Sheet {id} · {name}"
+
+msgid "ui.war.sheet_plain"
+msgstr "Sheet {id}"
+
+msgid "ui.war.supply_from"
+msgstr "from {name} · {sheet}"
+
+msgid "ui.war.supposed"
+msgstr "supposed · {men} {arm_word}"
+
+msgid "ui.war.town_note"
+msgstr "{kind_lower} · {works_name} · {people} souls · {metres} m"
+
 msgid "ui.war.view.study_board"
 msgstr "Study the board"
+
+msgid "ui.war.works_note"
+msgstr "works: {items_lower}"
 
 msgid "war.folio.arm_heads"
 msgstr "{arm_label} {heads}"
@@ -9108,7 +12200,7 @@ msgid "war.folio.hazard_toll"
 msgstr "{pct}% to the {hazard}"
 
 msgid "war.folio.height"
-msgstr "{metres} m, {tier}"
+msgstr "{metres} m, {tier_lower}"
 
 msgid "war.folio.holds_against"
 msgstr "holds against {items}"
@@ -9387,10 +12479,10 @@ msgid "war.ground.weather"
 msgstr "Weather: {weather}"
 
 msgid "war.ground.works"
-msgstr "Works: {items} ({gold} gold a month)"
+msgstr "Works: {items_lower} ({gold} gold a month)"
 
 msgid "war.ground.works_live"
-msgstr "Works: {items} ({gold} gold a month) (this month: {live})"
+msgstr "Works: {items_lower} ({gold} gold a month) (this month: {live})"
 
 msgid "war.plan.against"
 msgstr "{regiment} against it"
@@ -9399,7 +12491,7 @@ msgid "war.plan.attacks"
 msgstr "Attacks as {men} (×{times})"
 
 msgid "war.plan.defends"
-msgstr "Defends as {men} (×{times} {terrain})"
+msgstr "Defends as {men} (×{times} {terrain_lower})"
 
 msgid "war.plan.from_above"
 msgstr "It attacks from {metres} m above (×{times})"
@@ -9414,7 +12506,7 @@ msgid "war.plan.ground_trail"
 msgstr "{terrain} · {metres} m · on a trail"
 
 msgid "war.plan.heads"
-msgstr "{heads} {arm_label} · assumed {grade}"
+msgstr "{heads} {arm_label} · assumed {grade_lower}"
 
 msgid "war.plan.level"
 msgstr "It attacks level with them"
@@ -9517,6 +12609,9 @@ msgstr[1] "Supplies {supplies} (≈ {n} days)"
 msgid "war.tag.stores"
 msgstr "{heads} · stores {months} mo"
 
+msgid "words.and"
+msgstr "{items} and {last}"
+
 #. clauses of one sentence, joined by words.semi
 msgid "words.clauses"
 msgstr "{clauses}"
@@ -9528,6 +12623,9 @@ msgid "words.days"
 msgid_plural "words.days"
 msgstr[0] "{n} day"
 msgstr[1] "{n} days"
+
+msgid "words.items"
+msgstr "{items}"
 
 #. parts said one after another, joined by words.sep
 msgid "words.list"
@@ -9556,7 +12654,7 @@ msgid "world.month.crown_strategic"
 msgstr "the crown's share of the realm's strategic goods"
 
 msgid "world.month.crown_tax"
-msgstr "the crown's share of the realm's taxes"
+msgstr "the dues of the realm's houses"
 
 msgid "world.month.drills_lapse"
 msgstr "drills lapse"
@@ -9578,7 +12676,7 @@ msgstr "your own provinces' strategic goods"
 
 #. a month's reason for a metric's change (TickEngine: the economy, the court, the drift; I18N step 24a)
 msgid "world.month.lord_tax"
-msgstr "taxes of your own provinces"
+msgstr "taxes of the manors your house holds"
 
 msgid "world.month.lords_in_residence"
 msgstr "lords in residence"

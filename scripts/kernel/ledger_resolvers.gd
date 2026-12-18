@@ -23,7 +23,7 @@ extends RefCounted
 const NAMES := ["works", "part_of", "yields_civil", "yields_strategic", "taxed", "trade_gold",
 	"rations", "stands_on", "holds", "member", "sits", "based_in", "carries", "spies_on",
 	"describes", "court_relations", "converts_in", "converts_out", "stocks", "dispatches", "sells_to", "supplies_out", "garrisons",
-	"governs", "skims", "builds", "consumes", "trades", "routes", "static"]
+	"governs", "skims", "builds", "consumes", "trades", "routes", "dues", "static"]
 const INSTANCE_LISTS := ["peasants", "manors", "provinces", "regiments", "characters", "houses",
 	"seats", "reports", "couriers", "workshops", "supply_lines", "artisans", "markets", "trade_routes", "static"]
 const REPORT_KINDS := {"describes_province": "province", "describes_manor": "manor",
@@ -180,6 +180,15 @@ static func routes(repo: DataRepository, state: GameState) -> Array:
 	return memo_value("routes")
 
 
+## RealmEconomy.purses()["houses"], read once per memo: a galaxy asks once per house.
+static func house_months(repo: DataRepository, state: GameState) -> Dictionary:
+	if not memo_active():
+		return RealmEconomy.purses(repo, state)["houses"]
+	if not memo_has("house_months"):
+		memo_put("house_months", RealmEconomy.purses(repo, state)["houses"])
+	return memo_value("house_months")
+
+
 static func has(name: String) -> bool:
 	return name in NAMES
 
@@ -253,6 +262,8 @@ static func run(row: Dictionary, repo: DataRepository, state: GameState, focus: 
 			return LedgerFlows.trades(repo, state, id, to_t)
 		"routes":
 			return LedgerFlows.routes_to_gold(repo, state, id)
+		"dues":
+			return LedgerFlows.dues(repo, state, id)
 		"static":
 			return LedgerLinks.static_links(row, repo, id, all)
 	return []

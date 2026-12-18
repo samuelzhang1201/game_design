@@ -35,7 +35,7 @@ func ticks() -> Array:
 		var metres := Elevation.metres_of_height(repo, float(r["min_height"]))
 		if metres <= 0 or top_m <= 0.0:
 			continue
-		out.append({"label": "%s %d m" % [String(r["tier"]).capitalize(), metres],
+		out.append({"label": Words.say(repo, null, "card.height_line", {"terrain": ArmyTerrain.word(String(r["tier"])), "metres": metres}),
 			"y": box.end.y - box.size.y * clampf(float(metres) / top_m, 0.0, 1.0)})
 	return out
 

@@ -209,6 +209,7 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String) -> Dictiona
 			journal["conduct"] = day_conduct.duplicate(true)
 		"DAILY_ECONOMY":
 			RealmEconomy.step_day(data, state)
+			HouseContract.step_day(data, state)
 		"REPORTS":
 			var host_news := MissiveWriter.host_news(data, state, day_ai)
 			if not host_news.is_empty():
@@ -507,6 +508,7 @@ func _after_battles(state: GameState) -> void:
 	day_supply.append_array(SupplyLines.warn_day(data, state))
 	# The month's economy is computed a bucket a day (spec §11.2).
 	RealmEconomy.step_day(data, state)
+	HouseContract.step_day(data, state)
 	# The day's supply news goes out as ONE letter, when there is any (spec
 	# 2026-10-07-army-supply-lines §5.5): day_supply holds all of the day now.
 	if not day_supply.is_empty():
@@ -594,6 +596,11 @@ var day_ai: Array = []
 ## by the session for the news bar, ONCE per spell idle; never in the TickReport.
 var newly_idle: Array = []
 
+## The families that began to withhold dues in the month last settled
+## (HouseContract.settle_month), read by _settle_month after the tick has moved;
+## never saved.
+var began_withholding: Array = []
+
 ## The month's hazard news (Hazards: the toll, then the endings), for the news bar.
 var month_hazard_news: Array = []
 
@@ -662,6 +669,10 @@ func _settle_month(state: GameState) -> TickReport:
 	# every later settled month has already been incremented past it.
 	if state.tick > 0:
 		MissiveLog.add(data, state, MissiveWriter.monthly(data, state, state.tick))
+	# The houses that began to withhold are told in ONE letter, the opening
+	# tick's too: a house may open the reign ill-disposed.
+	if not began_withholding.is_empty():
+		MissiveLog.add(data, state, MissiveWriter.dues_withheld(data, state, began_withholding))
 	# The regiments' month (morale, spec 2026-09-30-ledger-
 	# supply-design §4): wounded return, morale drifts toward what the stores
 	# just refilled allow, training grows (the supplies are eaten daily).
@@ -718,22 +729,28 @@ func _settle_month(state: GameState) -> TickReport:
 	r.event = events.roll(state).duplicate(true)
 	return r
 
-## The month's settlement (spec §5): the crown's provinces in full, the
-## crown's share of the rest, less the ministers' salaries and the court's
-## ration; the harvest in autumn. Whole gold, from RealmEconomy's sums.
+## The month's settlement: the tax of the crown's own manors to the lord's
+## purse, the dues of every house of the realm to the crown's treasury
+## (HouseContract.settle_month moves the houses' purses), the crown's share of
+## the other goods, less the ministers' salaries and the court's ration; the
+## harvest in autumn. Whole gold, from RealmEconomy's sums. Fills
+## `began_withholding` with the families that began to withhold this month.
 func _settle_economy(state: GameState, r: TickReport) -> void:
 	# Every key is there: CampaignFactory.default_metrics is the one place a
 	# metric's presence is settled, for a fresh campaign and an old save alike.
 	var m := state.metrics
+	HouseContract.ensure(data, state)
 	var p := RealmEconomy.purses(data, state)
+	began_withholding = HouseContract.settle_month(data, state, p["houses"])
 	var lord: Dictionary = p["lord"]
 	var crown_share: Dictionary = p["realm_share"]
-	# Two purses. The LORD's: the provinces the player's
-	# house controls pay into it in full — gold, strategic and civil goods.
+	# Two purses. The LORD's: the tax of the manors the player's house holds and
+	# the goods of the provinces it controls, in full.
 	_apply(r, m, "lord_gold", float(int(lord["tax"])), Msg.make("world.month.lord_tax"))
 	_apply(r, m, "lord_strategic", float(int(lord["strategic"])), Msg.make("world.month.lord_strategic"))
 	_apply(r, m, "lord_civil", float(int(lord["civil"])), Msg.make("world.month.lord_civil"))
-	# The CROWN's treasury and stores: its share of every other province.
+	# The CROWN's treasury and stores: the houses' dues, and its share of every
+	# other province's goods.
 	_apply(r, m, "treasury", float(int(crown_share["tax"])), Msg.make("world.month.crown_tax"))
 	_apply(r, m, "strategic", float(int(crown_share["strategic"])),
 		Msg.make("world.month.crown_strategic"))

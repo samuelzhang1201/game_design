@@ -47,7 +47,7 @@ static func carrying_words(repo: DataRepository, state: GameState, c: Dictionary
 		var said := Msg.make("courier.order.march") if order == "ARMY_MARCH" else Msg.make("courier.order.stand")
 		if order == "ARMY_STANCE":
 			var stance := String(o.get("stance", ""))
-			said = Msg.make("courier.order.stance", {"stance_label": String((repo.battle_stances.get(stance, {}) as Dictionary).get("label", stance))})
+			said = Msg.make("courier.order.stance", {"stance_label": BattleSystem.stance_label(repo, stance)})
 		elif order == "ARMY_SEAT":
 			said = Msg.make("courier.order.seat")
 		elif order == "SUPPLY_CARRY_SET":
@@ -65,13 +65,6 @@ static func carrying_words(repo: DataRepository, state: GameState, c: Dictionary
 static func decree_words(order: Dictionary) -> Dictionary:
 	return Msg.make("courier.decree", {"law_label": String(order.get("law", "")),
 		"value_word": String(order.get("value", ""))})
-
-
-## Calendar's date of an absolute day.
-static func date_of(abs_day: int) -> String:
-	var d := maxi(abs_day, 1) - 1
-	@warning_ignore("integer_division")  # whole months
-	return Calendar.date_string(d / Calendar.DAYS_PER_TICK + 1, d % Calendar.DAYS_PER_TICK + 1)
 
 
 ## "Rain ×0.85", or just "Clear": the province and manor cards say what the
@@ -119,7 +112,7 @@ static func card(repo: DataRepository, state: GameState, id: int) -> Dictionary:
 			# short: the fixed left column wraps a long value line by line, and
 			# the title already names the regiment (fix round 1)
 			["carrying", Msg.make("courier.card.spy_errand") if is_spy else carrying],
-			["ordered", date_of(int(c["issued"]))],
+			["ordered", Calendar.date_of_day(int(c["issued"]))],
 			["arrives", Msg.make("courier.card.arrives", {"n": days})],
 			["ground", Msg.make(String(GROUND[ground])) if GROUND.has(ground) else ground],
 			["weather", weather_short(repo, wx)],

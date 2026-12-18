@@ -237,7 +237,7 @@ func test_the_selected_note_stands_out_and_its_date_never_breaks() -> void:
 	assert_true(ps is ScaledNineSlice and os is ScaledNineSlice, "both are slips")
 	assert_ne((ps as ScaledNineSlice).texture, (os as ScaledNineSlice).texture,
 		"the note on the desk is ruled in gold")
-	var date := CourierCard.date_of(3)
+	var date := Words.text(null, null, Calendar.date_of_day(3))
 	assert_string_contains(picked.text, date.replace(" ", "\u00a0"), "the date is one unbreakable unit")
 	# ...and a long one still fits a column's note (at the body's 18 px the
 	# date overflowed and was clipped)

@@ -100,7 +100,7 @@ func _build(code: String, at: Vector2, status: String, issued: int, why := "") -
 		push_warning("WarPennants: no pennant model set in the scene; the slip stands alone")
 	var slip := Label3D.new()
 	slip.name = "Slip"
-	slip.text = Words.say(_repo, null, "ui.war.pennant." + status, {"why": why, "date": CourierCard.date_of(issued)})
+	slip.text = Words.say(_repo, null, "ui.war.pennant." + status, {"why": why, "date": Calendar.date_of_day(issued)})
 	slip.font_size = int(_repo.bal("war_pennant_font_px"))
 	slip.pixel_size = h / _repo.bal("war_pennant_pixel_ratio")
 	slip.billboard = BaseMaterial3D.BILLBOARD_ENABLED

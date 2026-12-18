@@ -732,7 +732,7 @@ func _exit_mark(town: String, town_px: Vector2, first: PackedVector2Array) -> Di
 	var d := first[0] - first[1]
 	if d.length() < 0.001:
 		return {}   # a zero-length first segment has no direction
-	return {"at": first[0], "dir": d.normalized(), "text": "from %s · %s" % [name, sheet_id]}
+	return {"at": first[0], "dir": d.normalized(), "text": Words.say(_repo, null, "ui.war.supply_from", {"name": name, "sheet": sheet_id})}
 
 
 ## The march pending on the confirm (the view's aim_group, set by the order

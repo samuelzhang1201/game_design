@@ -14,7 +14,7 @@ static func _speaker_for_seat(seat: String, state: GameState) -> Dictionary:
 	if state.council.has(seat):
 		var c: Character = state.characters[state.council[seat]]
 		return {"name": c.display_name, "traits": c.traits}
-	return {"name": "The court clerk", "traits": []}
+	return {"name": Words.say(null, null, "ui.speaker.clerk"), "traits": []}
 
 ## A template line for `key` in the current language (data/council/templates.csv,
 ## mirrored into the translation table: Words.data_line): a row tinted by one of

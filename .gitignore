@@ -38,6 +38,8 @@ assets/3D/terrain/*/bake/color.rgba8
 assets/audio/units/source/
 # purchased audio pack, not yet used by the game
 assets/audio/Sound FX Starter Pack Vol. 1/
+# the pack the marching foot's loops are mixed from; its licence forbids redistributing the files
+addons/soundza_game_sfx_starter/
 # The houses' and the units' textures are NOT ignored: since 2026-10-04 each
 # house type and each unit model is a scene (scenes/models/, inheriting its .glb)
 # whose surface materials reference the textures Godot's glTF importer EXTRACTS

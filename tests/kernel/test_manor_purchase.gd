@@ -151,3 +151,35 @@ func test_an_annexation_survives_a_save() -> void:
 	var loaded := GameState.from_dict(s.to_dict())
 	assert_eq(MapManors.province_of(data, cell, loaded), target)
 	assert_eq(loaded.manor_province, s.manor_province)
+
+
+func test_a_bought_manor_pays_its_house() -> void:
+	var cell := _manor_of_kind("domestic")
+	var seller := MapManors.owner_of(data, s, cell)
+	var price := int(MapManors.price_of(data, s, cell))
+	s.metrics["lord_gold"] = price + 100.0
+	var before := int(s.houses[seller]["purse"])
+	sys.execute(ActionRequest.make("MANOR_BUY", {"manor": cell}), s)
+	assert_eq(int(s.houses[seller]["purse"]), before + price)
+
+func test_a_manor_bought_across_the_border_moves_no_realm_purse() -> void:
+	var cell := _manor_of_kind("foreign", 0)
+	assert_gt(cell, -1)
+	s.metrics["treasury"] = 1000000.0
+	var before := s.houses.duplicate(true)
+	sys.execute(ActionRequest.make("MANOR_BUY", {"manor": cell}), s)
+	assert_eq(s.houses, before)
+
+func test_a_house_buys_back_only_what_it_can_pay() -> void:
+	var cell := _manor_of_kind("domestic")
+	s.metrics["lord_gold"] = MapManors.price_of(data, s, cell) + 1000.0
+	sys.execute(ActionRequest.make("MANOR_BUY", {"manor": cell}), s)
+	var buyer := MapManors.default_owner(data, s, cell)
+	var price := int(MapManors.sell_price_of(data, s, cell))
+	var sell := ActionRequest.make("MANOR_SELL", {"manor": cell})
+	s.houses[buyer]["purse"] = price - 1
+	assert_eq(Msg.key_of(sys.validate(sell, s)), "order.refused.house_cannot_pay")
+	s.houses[buyer]["purse"] = price
+	assert_eq(sys.validate(sell, s), Msg.ok())
+	sys.execute(sell, s)
+	assert_eq(int(s.houses[buyer]["purse"]), 0)

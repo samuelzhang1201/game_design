@@ -3495,3 +3495,169 @@ read the state and the components (`view.st.nodes`, `view.names.drawn_name(id)`)
 
 - A manor card's `estate_label` and a regiment card's unit name may be messages: word
   them with `Words.text`. Read an icon's label with `Words.icon_label`.
+
+## Per-language text 9 — the war room's labels
+
+**Date:** 2026-12-12. Issue #596 (step 3f; plan recorded there first).
+
+| Before | After |
+|---|---|
+| `war_marks.csv`'s `note`, `war_equipment.csv`'s `label` and `note`, `war_folio_sections.csv`'s and `war_drills.csv`'s `label`: English in every language | mirrored (`data.war_mark.*`, `data.kit.*`, `data.folio_section.*`, `data.drill.*`) |
+| `WarMarks.inked`'s `note`, `WarFolio.sections`, `drills_for` and the arms rows handed the English label | `DataRepository.authored`; the folio panel's section heads and drill tabs word it with `Words.text`, the exploded figure's tags and notes with `Words.data_line` |
+| `test_message_guard`'s mirrored reads | also the four war room tables |
+
+`war_plan_kinds.csv`'s `label` reaches no screen, and its `name_default` patterns name a stroke the player may rename (the name is saved as text), so neither is mirrored.
+
+### Breaking changes for anyone with work in progress
+
+- A folio section's and a drill's `label` and an inked mark's `note` are messages: word them with `Words.text`.
+
+## Per-language text 10 — the army's and the battle's labels
+
+**Date:** 2026-12-17. Issue #596 (step 3g).
+
+| Before | After |
+|---|---|
+| the labels of the training grades, carried loads, army orders (and their `hint`), battle stances, formations, battle orders, unit tasks and parley clauses, and `prisoner_terms.csv`'s `reason`: English in every language | mirrored (`data.training_grade.*`, `data.carry_load.*`, `data.army_order.*`, `data.stance.*`, `data.formation.*`, `data.battle_order.*`, `data.battle_task.*`, `data.parley_clause.*`, `data.prisoner_term.*`) |
+| four lookups of a stance's English label | `BattleSystem.stance_label(repo, stance)`, a message |
+| `ArmySystem.training_grade` returned the English label | its mirrored cell (a message); a supposed piece's line takes `grade_lower` |
+| the folio joined a unit task with " against " and " in " | `ui.war.folio.task_against`, `ui.war.folio.task_formed` |
+| `test_message_guard`'s mirrored reads | also the seven tables the kernel reads |
+
+Not mirrored: `army_group_names.csv` (the name is saved as text and tells the armies apart), and the labels of `task_kinds.csv`, `prisoner_terms.csv`, `game_arms.csv` and `unit_models.csv`, which no screen shows.
+
+### Breaking changes for anyone with work in progress
+
+- `ArmySystem.training_grade`, and the `label`, `task` and `formation` of a march's load,
+  a battle order or a unit task, are messages: word them with `Words.text`, and type the
+  variable (`var grade: Variant = …`). Name a stance with `BattleSystem.stance_label`.
+
+## Per-language text 11 — the weather, the hazards and the spies' facts
+
+**Date:** 2026-12-17. Issue #596 (step 3h).
+
+| Before | After |
+|---|---|
+| `weather.csv`'s `label` and `road_words`, `hazard_kinds.csv`'s and `intel_facts.csv`'s `label`: English in every language | mirrored (`data.weather.*`, `data.hazard_kind.*`, `data.intel_fact.*`) |
+| `Weather.label_of`, `describe_kind` and `describe` returned English text | messages; the roads' words are joined by `card.weather_roads` |
+| the courier news took the weather's lower-cased label as `weather` | `weather_lower`, the label's message |
+| a fogged card's rows were labelled "People", "Tax", … in code, the chief good's row "<Good> a month" | `card.field.*`, `letter.label.good_a_month` |
+| `test_message_guard`'s mirrored reads | also the three tables |
+
+Not mirrored: `claim_types.csv`'s `label`, which nothing reads, and the map pack's own names (`zones.csv`).
+
+### Breaking changes for anyone with work in progress
+
+- `Weather.label_of`, `describe_kind` and `describe`, and the labels of a spy's facts and
+  of a fogged card's rows, are messages: word them with `Words.text`.
+
+## Per-language text 12 — the actions, the development tiers and the court's places
+
+**Date:** 2026-12-17. Issue #596 (step 3i).
+
+| Before | After |
+|---|---|
+| the `label` of `policy_actions_court_additions.csv` and `policy_actions_domain.csv`, `development_tier_effects.csv`'s `reason`, `locations.csv`'s `label` and `notes`, `regions.csv`'s `label`: English in every language | mirrored (`data.action.*`, `data.tier_effect.*`, `data.location.*`, `data.region.*`) |
+| an outcome's `notes`, the opinion reasons and the courtiers' tools took the action's English label | its mirrored cell (a message) |
+| the cavalry's upkeep line joined its reason and the horse count in code | `development.reason.cavalry_upkeep` |
+| `test_message_guard`'s mirrored reads | also the actions |
+
+Not mirrored, because nothing shows them: the `label` of `claim_types.csv`, `development_axes.csv`, `faction_escalation.csv` and `world_schema.csv`.
+
+### Breaking changes for anyone with work in progress
+
+- An outcome's `notes`, the `label` of `CharacterTools`' rows and a development month
+  line's `reason` are messages: word them with `Words.text`.
+
+## Per-language text 13 — the reasons in effect ops and the ties
+
+**Date:** 2026-12-17. Issue #596 (step 3j).
+
+| Before | After |
+|---|---|
+| the reason an op carries in `event_choices.csv`, `chapter_event_choices.csv` (`effects`), `laws.csv` (`cost_ops`) and `order_costs.csv` (`cost`): English in the opinion log, the world log and the outcomes | a message, `<row key>.<column>.<n>`; `words.csv` has a column `ops` naming the column, and `EventEffects.apply` takes the key as `line` |
+| `relationships.csv`'s `reason` and every reason a tie logs: a String | mirrored (`data.tie.*`), and `RelationshipGraph.adjust` takes a message |
+| a resolved claim's reason: "lied about …", "told the truth about …" in code | `opinion.reason.lied`, `opinion.reason.told_truth` |
+| `RelationshipGraph.describe_for` built the prompt's ties beside `ties_for`'s | removed: the prompt words `ties_for` |
+| the battle panel and the battle report showed an order's and a formation's code | their mirrored labels |
+
+### Breaking changes for anyone with work in progress
+
+- A tie's and a trust entry's logged `reason`, and the `reason` in `EventEffects.apply`'s
+  results for a mirrored row, are messages: word them with `Words.text`.
+- `RelationshipGraph.describe_for` is gone: word `ties_for`.
+- `words.csv` has a sixth column, `ops`.
+
+## Per-language text 14 — the codes a screen showed as words
+
+**Date:** 2026-12-17. Issue #596 (step 3k).
+
+| Before | After |
+|---|---|
+| a terrain and a height tier: the code capitalised in the kernel and on the map | `army.terrain.*` (`ArmyTerrain.word`) |
+| a battle round's outcome: the code with its underscores removed | `battle.outcome.*` (`BattleSystem.outcome_word`); the sides' orders by their mirrored labels |
+| the realm's fields in an order's ledger line and a battle choice's effects: parts of the path | `world_schema.csv`'s `label`, mirrored (`data.world_field.*`, `WorldLedger.label_of`) |
+| a warrant's and a proposal's status, the king's travel, the graphics quality, a letter's column on the war room's ink: the code capitalised | `battle.warrant_status.*`, `prisoner.status.*`, `card.king.travel.*`, `ui.settings.quality.*`, `ui.missive.column.*` |
+| a proposal's and a settlement's kind, a battle choice in the report: the code capitalised | `prisoner_terms.csv`'s and `battle_event_choices.csv`'s mirrored labels |
+
+The English follows the authored labels, so a few lines read otherwise than the code did:
+`metrics.grain` is "civil goods", a realm's population line no longer opens with the
+path's "kingdoms".
+
+### Breaking changes for anyone with work in progress
+
+- `OrderPipeline.describe_effects(effects, data)` takes the repository, not the state.
+- `ArmyTerrain.terrain_label` always returns a message.
+
+## Per-language text 15 — no English left on the screens
+
+**Date:** 2026-12-18. Issue #596.
+
+| Before | After |
+|---|---|
+| `Calendar.date_string` / `date_of_day`, `CourierCard.date_of`, `Ledger._date_words`, `Calendar.month_label`: English dates built in the kernel | `Calendar.date(tick, day)` and `Calendar.date_of_day(day)` return a `calendar.date` message; `CourierCard.date_of`, `Ledger._date_words` and `month_label` are gone |
+| a good's and a biome's label read from the map pack's rows as English | mirrored: `words.csv` rows `economy/goods`, `geography/biomes` (a map pack's table, keyed by `load_map`); `MapEconomy.good_label` hands the message; a `good` param words a good's code; `WarEconomy.good_label` is gone |
+| a workshop rate's word, a compass point, a regiment's strength, a town's group and type, `MapObjects.house_of` | `data.workshop_rate.*` (mirrored), `army.compass.*` / `army.facing`, `army.strength.*`, `map.town_group.*` / `map.town_type.*`, `card.house`: all messages |
+| lists joined with `", "` and `" and "` in the kernel and the screens | `words.items`, `words.and`, `words.comma` |
+| a manor's `"%d/mo"` stat, trimmed by the card | `MapCards.month_row`: the `card.per_month` message and its `bare` figure |
+| the BUY button sliced its label on `" from "`; the steward's report news sliced its title on `" — "` | the card action's `short` message; the title's own params |
+| words the screens and views glued on (`MENU`, `LOG`, `/mo`, `Sheet`, `Observe`, `Cancel`, `Stay`, the skills, the dossier tabs, the manor table's columns, the families' headers, `You` / `Ledger`, the map's bar key, a day count, a town's fine print) | lines of the table, re-worded on a language change (`reword()`) |
+| `UiPalette.SKILL_NAMES`, `SKILL_SHORT` | `ui.skill.*`, `ui.skill_short.*` |
+| a wealth tier and a law choice without a line shown as the data's code, capitalised | `intel.wealth.*` (`Intel.wealth_word` returns a message), a `law.value_*` line for every choice and toggle value |
+| nodes that word themselves when built (law rows, resource icons, the settings rows, Quit, the title's sound button) kept the language they were built in; `load_look`'s rows had no line keys | `GameRoot.reword_all` calls `GameSettings.reword` and each node's `reword()`; `GameSettings.quit_button` makes the Quit row; `load_look` keys its rows |
+| `test_words` required every table to hold every line | a table may hold some lines; the rest read in English |
+| the Chinese table held 134 lines; one event's prose | every line of the English table, every event, the prologue and the opening narration |
+
+`test_marked_language` shows the screens in a language whose lines are marked, and fails
+on a word outside the marks.
+
+### Breaking changes for anyone with work in progress
+
+- `Calendar.date_string`, `Calendar.month_label`, `CourierCard.date_of` and
+  `WarEconomy.good_label` are gone: `Calendar.date`, `Calendar.date_of_day`,
+  `MapEconomy.good_label`, worded with `Words.text`.
+- `ArmySystem.strength_grade`, `WarFront.compass_words`, `WorkshopSystem.rate_word` and
+  `MapObjects.house_of` return messages.
+- `DataRepository.key_words(pack)` takes whether to key the map pack's tables, not a folder.
+- `Intel.wealth_word` returns a message; `GameRoot.quit_button` makes its row through
+  `GameSettings.quit_button`.
+
+## House purses — `GameState.houses` and `HouseContract`
+
+**Date:** 2026-12-18. Issue #691, stage 1 (`docs/design/ECONOMY_SYSTEM.md` §4).
+
+| Before | After |
+|---|---|
+| a house was a name with no state; the tax it did not pay the crown went nowhere | `GameState.houses`: family → `{purse, unpaid, memory, enemy_days, log}`, written by `HouseContract` (`scripts/kernel/house_contract.gd`, new) alone |
+| `RealmEconomy.purses` split the tax by the house that controls the province | the tax is split by the house that holds each manor (`RealmEconomy.realm`'s `by_house`), each house's month under `houses`; the goods are split as before |
+| gold paid for land or for the army's goods, and a raid's take, touched the player's purses alone | the other side is a house's purse: `HouseContract.pay_in`, `pay_out` |
+| `MapManors.house_opinion` took the first member in the order of `state.council` and `state.characters`, which a load changes | `MapManors.house_voice` picks who speaks, in the order of the seats and the roles tables, then by id |
+
+`SAVE_VERSION` stays: a save without `houses` is seeded on load (`HouseContract.ensure`).
+
+### Breaking changes for anyone with work in progress
+
+- `MapManors.house_voice(repo, state, family)` takes the repository, as `house_opinion` does.
+- `RealmEconomy.purses`' `lord.tax` is the tax of the manors the crown's house holds, not of
+  the provinces it controls, and `realm_share.tax` is the dues paid, not a flat share.
+- `MANOR_SELL` is refused when the buying house's purse does not hold the price.

@@ -262,6 +262,27 @@ func test_a_road_gives_whole_dust_and_a_river_none() -> void:
 	assert_eq(_dust.ground.at(_ctx.to_world(px + Vector2(20.5, 40.5))).x, 0.0, "a ford")
 
 
+func test_the_ground_names_what_the_foot_sounds_on() -> void:
+	var px := _ctx.to_pack(Vector2(1000, 1000))
+	var at := func(dx: float, dy: float) -> String: return _dust.ground.tread_at(_ctx.to_world(px + Vector2(dx, dy)))
+	_ctx.repo.routes = {"a": {"group": "trails", "polyline": PackedVector2Array([px, px + Vector2(40, 0)])},
+		"b": {"group": "roads", "polyline": PackedVector2Array([px + Vector2(10, 0), px + Vector2(10, 40)])}}
+	_ctx.repo.rivers = {"w": {"polyline": PackedVector2Array([px + Vector2(0, 30), px + Vector2(40, 30)])}}
+	_dust.ground.bind(_ctx, _weather)
+	assert_eq(at.call(20.5, 0.5), "ROAD")
+	assert_eq(at.call(20.5, 10.5), "GRASS", "open ground")
+	assert_eq(at.call(10.5, 30.5), "ROCK", "a stone bridge")
+	assert_eq(at.call(30.5, 30.5), "MUD", "a ford")
+	_weather.now = Color(1, 0, 0, 0.7)
+	assert_eq(at.call(20.5, 0.5), "MUD", "a road in the rain")
+	_weather.now = Color(0, 0, 1, 0.6)
+	assert_eq(at.call(20.5, 10.5), "SNOW")
+	var g := _dust.ground
+	for texture: String in g.tread_by_texture:
+		assert_true(g.by_texture.has(texture), texture + " is one the ground wears")
+		assert_has(Map3DDustGround.TREADS, g.tread_by_texture[texture])
+
+
 ## The shares go by Terrain3D's ids: the table is the build's list, in its order.
 func test_every_ground_texture_has_its_share() -> void:
 	var g := Map3DDustGround.new()

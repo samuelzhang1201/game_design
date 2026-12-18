@@ -174,7 +174,7 @@ func _note(m: Dictionary) -> Button:
 	var b := Button.new()
 	b.name = "Note%d" % int(m["id"])
 	# the date is one unbreakable unit: a narrow column broke it "Year / 1"
-	b.text = "%s\n%s" % [Words.text(session.kernel.data, session.kernel.state, m["title"]), CourierCard.date_of(int(m["day"])).replace(" ", "\u00a0")]
+	b.text = "%s\n%s" % [Words.text(session.kernel.data, session.kernel.state, m["title"]), Words.text(session.kernel.data, session.kernel.state, Calendar.date_of_day(int(m["day"]))).replace(" ", "\u00a0")]
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.custom_minimum_size.x = NOTE_WIDTH
@@ -233,7 +233,7 @@ func _fill_desk() -> void:
 	var about_books := String((m.get("subject", {}) as Dictionary).get("kind", "")) == "ledger"
 	%ShowOnMap.text = Words.say(session.kernel.data, session.kernel.state, "ui.missive.open_ledger") if about_books else Words.say(session.kernel.data, session.kernel.state, "ui.missive.show_on_map")
 	%LetterTitle.text = Words.text(session.kernel.data, session.kernel.state, m["title"])
-	%LetterMeta.text = "%s · %s" % [CourierCard.date_of(int(m["day"])), Words.say(session.kernel.data, session.kernel.state, "ui.missive.column." + String(m["column"]))]
+	%LetterMeta.text = "%s · %s" % [Words.text(session.kernel.data, session.kernel.state, Calendar.date_of_day(int(m["day"]))), Words.say(session.kernel.data, session.kernel.state, "ui.missive.column." + String(m["column"]))]
 	var tex: Texture2D = GameArt.table(GameArt.COURIER_PAINTINGS).of("delivered") as Texture2D \
 		if String(m.get("kind", "")) == "receipt" else null
 	%DeskPainting.texture = tex

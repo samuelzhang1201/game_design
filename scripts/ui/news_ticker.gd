@@ -56,6 +56,11 @@ func _ready() -> void:
 	if not UiPalette.war_table():
 		_dress_leather()
 
+## The glass bar's LOG in the current language: the scene's word, in capitals.
+func reword() -> void:
+	if not UiPalette.war_table():
+		_log_button.text = Words.say(session.kernel.data, session.kernel.state, "ui.scene.hud.news_ticker.row.logbutton.text").to_upper()
+
 ## The glass bar (`ui_war_table` 0): translucent and
 ## rounded, a gold hairline while the nav is grouped (LOG
 ## sat alone in an unmarked dark gap), LOG a compact chip.
@@ -72,7 +77,7 @@ func _dress_leather() -> void:
 		_log_button.remove_theme_stylebox_override(state)
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
 		_log_button.remove_theme_color_override(state)
-	_log_button.text = "LOG"
+	reword()
 	UiPalette.compact_button(_log_button, STRIP_HEIGHT - 8.0, 12, 8.0)
 	UiPalette.command_button(_log_button)
 	_label.remove_theme_font_override("font")
@@ -101,7 +106,7 @@ func place_on_table(band: Rect2) -> void:
 func add_item(text: String) -> void:
 	if text.strip_edges() == "":
 		return
-	var date := Calendar.date_of_day(NewsDate.day(session.kernel.state, session.news_day)) if session.kernel.state != null else ""
+	var date := Words.text(session.kernel.data, session.kernel.state, Calendar.date_of_day(NewsDate.day(session.kernel.state, session.news_day))) if session.kernel.state != null else ""
 	_items.append(text)
 	while _items.size() > MAX_ITEMS:
 		_items.pop_front()

@@ -28,7 +28,7 @@ func test_actions_and_impacts_apply_and_print() -> void:
 	assert_eq(out["world_effects"].size(), 1)
 	assert_true(out["cost_effects"].is_empty(), "the action's own gold was the cost")
 	var joined := "\n".join(Words.each(data, state, out["ledger"]))
-	assert_string_contains(joined, "grain +10")
+	assert_string_contains(joined, "civil goods +10")
 	assert_string_contains(joined, "a gift of grain")
 	assert_string_contains(joined, "treasury")
 

@@ -25,7 +25,7 @@ func test_the_right_page_lays_out_every_section_and_row() -> void:
 	var nodes := panel.section_nodes()
 	assert_eq(nodes.size(), secs.size())
 	var first: Node = nodes[0]
-	assert_eq((first.get_node("Header") as Label).text, String(secs[0]["label"]).to_upper())
+	assert_eq((first.get_node("Header") as Label).text, Words.text(session.kernel.data, session.kernel.state, secs[0]["label"]).to_upper())
 	assert_eq(first.get_node("Rows").get_child_count(), (secs[0]["rows"] as Array).size())
 
 

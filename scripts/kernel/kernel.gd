@@ -285,6 +285,7 @@ func __load_campaign(path: String) -> Result:
 	ArmySystem.ensure(data, state)  # a save from before the carried load: its load and cap now
 	EnemyHostMarch.ensure_deployments(data, state)  # restore actual siege deployment without replaying the day
 	TownStores.ensure(data, state)  # a save from before the town stores
+	HouseContract.ensure(data, state)  # a save from before the house purses
 	Hazards.ensure(data, state)
 	LawSystem.ensure(data, state)  # a save from before the laws
 	DevelopmentSystem.ensure(data, state)  # a save from before the development axes

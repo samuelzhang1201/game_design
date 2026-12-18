@@ -296,7 +296,8 @@ func lay_sheet(index: int) -> void:
 ## the margin of the regiments standing on the others.
 func _on_laid(index: int) -> void:
 	var s: Dictionary = _view.laid_sheet() if not _view.laid_sheet().is_empty() else WarSheets.series(session.kernel.data)[index]
-	%Title.text = "Sheet %s · %s" % [s["id"], s["name"]] if String(s["name"]) != "" else "Sheet %s" % s["id"]
+	%Title.text = Words.say(session.kernel.data, session.kernel.state, "ui.war.sheet", {"id": s["id"], "name": s["name"]}) if String(s["name"]) != "" \
+		else Words.say(session.kernel.data, session.kernel.state, "ui.war.sheet_plain", {"id": s["id"]})
 	_fill_margin()
 	%Key.queue_redraw()   # a new sheet, a new scale
 

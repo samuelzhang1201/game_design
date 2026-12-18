@@ -195,6 +195,7 @@ func leave(done: Callable, to: GameState = null) -> bool:
 func reword() -> void:
 	if _preview == null:
 		return
+	_show_sound()
 	var n := session.kernel.data.seats.size()
 	(%Tagline as Label).text = Words.say(session.kernel.data, session.kernel.state, "ui.menu.tagline", {"count": Words.say(session.kernel.data, session.kernel.state, "ui.menu.number.%d" % n) if n <= 12 else str(n)})
 	var cap := TitleRealm.caption_of(session.kernel.data, _preview)
@@ -360,7 +361,7 @@ func _on_sound_pressed() -> void:
 
 func _show_sound() -> void:
 	var sound := %Sound as Button
-	var on := _music == null or not _music.text.ends_with("Off")
+	var on := _music == null or bool(_music.get_meta(GameSettings.ON_META, true))
 	sound.icon = speaker_on if on else speaker_off
 	sound.tooltip_text = _music.text if _music != null else ""
 
