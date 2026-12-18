@@ -482,7 +482,9 @@ const ENDS := {"town_fallen": "army.warrant.end.town_fallen", "called_off": "arm
 ## stand-off and a unit withdrawing: the first such day is kept on the battle
 ## (`quiet_since`); once battle_quiet_end_days have passed so, the battle ends
 ## ("withdrawn") and every withdrawing unit is let go, keeping its march order
-## and `disengaging`. Any other day forgets it. The exception to "withdrawing
+## and `disengaging`, marked `let_go` (the battle's id): BattleContacts.detect
+## draws it into no new battle until its march ends, still within reach of
+## those it left. Any other day forgets it. The exception to "withdrawing
 ## units stay contactable until actually apart" (GAME_RULES.md): two sides
 ## that will not fight cannot hold a withdrawal for ever.
 static func __quiet_day_ends(repo: DataRepository, state: GameState, b: Dictionary, members: Dictionary,
@@ -506,6 +508,7 @@ static func __quiet_day_ends(repo: DataRepository, state: GameState, b: Dictiona
 				continue
 			entry.erase("battle_retreat")
 			entry.erase("withdrawal_cause")
+			entry["let_go"] = int(b["id"])
 			BattleReport.leave(state, b, code)
 			left.append({"code": code, "side": side, "why": "withdrawn"})
 	close(repo, state, b, "withdrawn", events, left)

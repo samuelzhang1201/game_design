@@ -150,16 +150,18 @@ static func detect_contacts(repo: DataRepository, state: GameState) -> void:
 
 static func detect(repo: DataRepository, state: GameState, events: Array) -> void:
 	ArmySystem.ensure(repo, state)
-	# a column that fell back is fair game again once its march has ended
+	# a column that fell back is fair game again once its march has ended; one
+	# a quiet battle let go (`let_go`, BattleSystem) meets no one until then
 	for table: Dictionary in [state.regiments, state.foes]:
 		for code: Variant in table:
 			var e: Dictionary = table[code]
-			if e.has("disengaging") and String(e.get("order", "")) != ArmySystem.ORDER_MARCH:
+			if String(e.get("order", "")) != ArmySystem.ORDER_MARCH:
 				e.erase("disengaging")
+				e.erase("let_go")
 	var mine: Array = state.regiments.keys().filter(func(c: Variant) -> bool:
-		return Units.can_fight(repo, state, String(c)))
+		return Units.can_fight(repo, state, String(c)) and not (state.regiments[c] as Dictionary).has("let_go"))
 	var theirs: Array = state.foes.keys().filter(func(c: Variant) -> bool:
-		return Units.can_fight(repo, state, String(c)))
+		return Units.can_fight(repo, state, String(c)) and not (state.foes[c] as Dictionary).has("let_go"))
 	mine.sort()
 	theirs.sort()
 	var reach := int(round(repo.bal("battle_contact_km") * 1000.0))

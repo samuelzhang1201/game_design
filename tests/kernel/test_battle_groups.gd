@@ -103,6 +103,7 @@ func test_a_battle_nobody_attacks_for_a_full_day_lets_the_withdrawal_go() -> voi
 	assert_eq(String(entry.order), ArmySystem.ORDER_MARCH, "the column keeps its march home")
 	assert_eq([entry.dest_x_m, entry.dest_y_m], [1000, -20000])
 	assert_false(bool(entry.get("battle_retreat", false)), "it has left the battle")
+	assert_eq(int(entry.get("let_go", 0)), int(f.battle.id), "kept out of new contacts while it marches")
 	assert_eq(f.state.rng.to_dict(), rng, "no round was fought")
 	var ends: Array = (out.events as Array).filter(func(e: Dictionary) -> bool: return e.kind == "end")
 	assert_eq(ends.size(), 1)
