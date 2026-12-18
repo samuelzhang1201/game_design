@@ -22,11 +22,14 @@ func run() -> void:
 	gut.end_script.connect(free_finished)
 
 
-## Frees the test file that has just finished. GUT keeps every file's instance
-## until the run ends, and with it the repository and the campaign in its
-## fields (~35 MB a file, gigabytes over a whole run); nothing reads a
-## finished instance (tests/test_suite_memory.gd).
+## Frees the test file that has just finished, at the end of the frame. GUT
+## keeps every file's instance until the run ends, and with it the repository
+## and the campaign in its fields (~35 MB a file, gigabytes over a whole run);
+## nothing reads a finished instance (tests/test_suite_memory.gd). Not at once:
+## a file whose last test ended in an await is still inside the signal that
+## woke it (GUT's awaiter), and freeing it there leaves the engine returning
+## into freed memory, which crashes the next file.
 func free_finished() -> void:
 	var finished: Variant = gut.get_current_script_object()   # untyped: it may be freed already
 	if is_instance_valid(finished):
-		finished.free()
+		(finished as Object).free.call_deferred()

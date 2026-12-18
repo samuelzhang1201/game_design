@@ -146,8 +146,7 @@ func __lay_for(gap: float, min_h: float, slots: int, row_m: float) -> Map3DSward
 		"wood_m_per_texel": __ground_value(ground, "wood_m_per_texel"), "bare_m": Map3DSwardBare.SIDE}
 	var maps := {"height": data.call("get_height_maps_rid"), "control": data.call("get_control_maps_rid"),
 		"color": data.call("get_color_maps_rid"), "albedo": (ctx.terrain.get("assets") as Object).call("get_albedo_array_rid"),
-		"field_edges": (__ground_value(ground, "field_edges") as Texture2D).get_rid(),
-		"wood": (__ground_value(ground, "wood_map") as Texture2D).get_rid(),
+		"field_edges": __rid_of(__ground_value(ground, "field_edges")), "wood": __rid_of(__ground_value(ground, "wood_map")),
 		"bare": _bare.texture.get_rid() if _bare.texture != null else RID()}  # else handed over when it is drawn
 	return Map3DSwardLay.new(ROWS, slots, params, maps)
 
@@ -156,6 +155,10 @@ func __lay_for(gap: float, min_h: float, slots: int, row_m: float) -> Map3DSward
 static func __ground_value(ground: Object, key: String) -> Variant:
 	var got: Variant = ground.call("get_shader_param", key)
 	return got if got != null else RenderingServer.shader_get_parameter_default(ground.call("get_shader_rid"), key)
+
+
+static func __rid_of(tex: Variant) -> RID:
+	return (tex as Texture2D).get_rid() if tex is Texture2D else RID()
 
 
 func __pack_origin() -> Vector2:

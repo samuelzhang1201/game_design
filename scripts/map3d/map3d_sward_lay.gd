@@ -8,8 +8,8 @@ extends RefCounted
 ## nothing grows; here they are paid once in the tile's life.
 ##
 ## A level holds one slot for each tile it can show at once, in four textures ROWS x ROWS texels a
-## slot. The work runs on the main rendering device; where there is none (a headless run) nothing
-## is laid and nothing grows.
+## slot. The work runs on the main rendering device; where there is none (a headless run), or
+## a map it reads is missing, nothing is laid and nothing grows.
 
 const SHADER := preload("res://scripts/map3d/sward_lay.glsl")
 const COLS := 16  ## slots a row in the textures
@@ -47,7 +47,9 @@ func _init(rows: int, slots: int, params: Dictionary, maps: Dictionary) -> void:
 		_free.append(slots - 1 - i)
 	for f: int in FORMATS:
 		textures.append(Texture2DRD.new())
-	if _rd != null:
+	# a map not built (no bake beside it, a test's fixture) has nothing to read: nothing grows
+	var missing := MAPS.filter(func(m: String) -> bool: return m != "bare" and not (_maps.get(m, RID()) as RID).is_valid())
+	if _rd != null and missing.is_empty():
 		__make(Vector2i(COLS, ceili(float(slots) / COLS)) * rows, params)
 
 
@@ -73,7 +75,7 @@ func set_bare(map: RID) -> void:
 ## Lay `tiles`, each [corner: Vector2, base y, slot, the bare square's corner: Vector2], before
 ## the frame that draws them.
 func lay(tiles: Array) -> void:
-	if not ok() or tiles.is_empty():
+	if not ok() or tiles.is_empty() or not (_maps["bare"] as RID).is_valid():
 		return
 	var uniforms: Array[RDUniform] = []
 	for i in FORMATS.size():
