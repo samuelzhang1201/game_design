@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://cpt1f0t75oc81"
+path="res://.godot/imported/sward_lay.glsl-c35440cba656adf366be202ca217aa03.res"
+
+[deps]
+
+source_file="res://scripts/map3d/sward_lay.glsl"
+dest_files=["res://.godot/imported/sward_lay.glsl-c35440cba656adf366be202ca217aa03.res"]
+
+[params]
+

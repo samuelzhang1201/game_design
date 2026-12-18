@@ -1,11 +1,15 @@
 class_name Map3DLayerWind
 extends Node3D
-## The wind (草缓缓的随风摇摆…麦穗摇曳; node Viewport/Wind):
-## one clock for the waves rolling over the crops and grass (Map3DGroundTint's
-## wind stage) and the woods' sway (tree_sway.gdshader), and the ONE wind the
-## clouds drift and the rain slants down (`direction`). It runs only while the
-## game's clock does, like the clouds and the falling rain, at real time (a 4x
-## clock does not make a gale). Presentation only: nothing here is read by the
+## The wind (node Viewport/Wind): grass and corn swaying slowly, the ears nodding.
+## It keeps two clocks and the ONE wind the clouds drift and the rain slants
+## down (`direction`). `time()`, handed to the shaders as `wind_time`, drives
+## the waves rolling over the crops and grass (Map3DGroundTint's wind stage)
+## and the woods' sway (tree_sway.gdshader); it runs only while the game's
+## clock does, like the clouds and the falling rain. `live_time()` drives the
+## blades that stand on the ground near the eye (Map3DLayerSward); it runs
+## whenever the map is shown, the game paused or not, so a player who stops
+## time to look still sees the grass move. Both run at real time (a 4x clock
+## does not make a gale). Presentation only: nothing here is read by the
 ## kernel. Takes everything from Map3DContext — never the session.
 ##
 ## Its look is edited on this node: the ground's wind stage
@@ -47,7 +51,7 @@ const GROUND := ["speed_mps", "wave_m", "field_amp", "grass_amp", "tilt", "near_
 @export var storm_gain := 1.2
 
 @export_group("Gusts far")
-## From here the broad gusts alone, full strength (我并没有看到麦浪和树摇 — the waves were gone by 9 km, the opening view stands at ~24 km).
+## From here the broad gusts alone, full strength (nearer, the waves would be gone long before the opening view, which stands at ~24 km).
 @export var mid_m := 5000.0
 ## ...fading out by here.
 @export var far_m := 40000.0
@@ -57,7 +61,7 @@ const GROUND := ["speed_mps", "wave_m", "field_amp", "grass_amp", "tilt", "near_
 @export var far_amp := 0.9
 
 @export_group("Crests")
-## A crest's rise, the share of a wavelength over which the grass lays over at the wave's front (看上去就像是雾气飘过一下，不像是草地的起伏 — round soft blobs read as mist).
+## A crest's rise, the share of a wavelength over which the grass lays over at the wave's front (round soft blobs read as mist, not as grass rising and falling).
 @export var band_rise := 0.12
 ## How slowly the grass rises again behind a crest (higher is a thinner crest).
 @export var band_fall := 3.5
@@ -100,6 +104,7 @@ const GROUND := ["speed_mps", "wave_m", "field_amp", "grass_amp", "tilt", "near_
 var ctx: Map3DContext
 var _trees: Map3DLayerTrees
 var _time := 0.0
+var _live := 0.0
 var _shown := true
 ## The values last handed to the ground material (_look()).
 var _pushed := PackedFloat32Array()
@@ -108,6 +113,12 @@ var _pushed := PackedFloat32Array()
 func bind(p_ctx: Map3DContext) -> void:
 	ctx = p_ctx
 	_trees = get_node_or_null("../Trees") as Map3DLayerTrees
+
+
+## Seconds of wind while the map is shown, the game's clock paused or not: what stands close to
+## the eye goes on moving when the player stops time to look (Map3DLayerSward).
+func live_time() -> float:
+	return _live
 
 
 ## Seconds of wind so far (a test seam, and what the shaders are handed).
@@ -132,6 +143,7 @@ func direction() -> Vector2:
 func _process(delta: float) -> void:
 	if ctx == null or not wind_on:
 		return
+	_live += delta
 	if ctx.clock_speed() > 0:
 		_time += delta
 	var dir := direction()

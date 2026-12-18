@@ -72,6 +72,12 @@ var map3d_settlements: Dictionary = {}
 ## round a house's foot. `map3d_settlements.apron` names the
 ## kind a burg group gets; `map3d_houses.apron` 1 marks the types that wear one.
 var map3d_aprons: Dictionary = {}
+## data/screens/map3d/map3d_ground_kinds.csv rows keyed by terrain texture id: what each
+## ground wears up close, its relief (Map3DGroundGrain) and its blades (Map3DLayerSward), and
+## what it gives a march: the dust that rises and the tread its footsteps sound (Map3DDustGround).
+var map3d_ground_kinds: Dictionary = {}
+## data/screens/map3d/map3d_sward.csv rows, nearest first: the blades' levels by distance.
+var map3d_sward: Array = []
 ## data/screens/map3d/map3d_houses.csv rows keyed by type: the 3D MAP's house types, their
 ## role, weight, size and roof colour (spec 2026-09-20 §2); the mesh each is
 ## drawn with is GameArt's HOUSE_MODELS.

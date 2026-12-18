@@ -36,6 +36,7 @@
 [ext_resource type="Script" uid="uid://dhabdrg0que1d" path="res://scripts/map3d/map3d_king.gd" id="30_qhspj"]
 [ext_resource type="PackedScene" uid="uid://pa5wk7nmifln" path="res://scenes/models/characters/king.tscn" id="31_jxnve"]
 [ext_resource type="Script" uid="uid://dr8olypfhyuiu" path="res://scripts/map3d/map3d_city_flags.gd" id="43_bftpa"]
+[ext_resource type="Script" path="res://scripts/map3d/map3d_layer_sward.gd" id="44_sward"]
 
 [sub_resource type="QuadMesh" id="QuadMesh_qhspj"]
 material = ExtResource("24_kme1k")
@@ -102,6 +103,9 @@ brick_material = ExtResource("16_jxnve")
 
 [node name="Trees" type="Node3D" parent="." unique_id=1359289300]
 script = ExtResource("14_n42ie")
+
+[node name="Sward" type="Node3D" parent="." unique_id=1359289377]
+script = ExtResource("44_sward")
 
 [node name="Wind" type="Node3D" parent="." unique_id=1359289301]
 script = ExtResource("15_mih2w")

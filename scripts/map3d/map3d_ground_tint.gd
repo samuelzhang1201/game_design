@@ -2,7 +2,7 @@ class_name Map3DGroundTint
 extends RefCounted
 ## The ground's own look and its themes, spliced into the shader Terrain3D
 ## generates (specs 2026-09-19-map3d-manor-themes-design, -heights): patch()
-## rewrites its one ALBEDO line — fields, woods, wind, relief, weather, then
+## rewrites its one ALBEDO line — fields, woods, grain, wind, relief, weather, then
 ## the MANORS tint (cell id from world_cell_index.png, colour from a LUT) or
 ## the HEIGHTS ramp — so the relief, sun and cloud shadows still light it.
 ## An addon update that changes the line makes patch() return "" (tested).
@@ -128,7 +128,7 @@ const TINTED_ALBEDO := """vec3 base_albedo = mat.albedo_height.rgb * color_map.r
 		base_albedo = mix(base_albedo, canopy, w_k);
 		canopy_k = clamp(wd.r, 0.0, 1.0);
 	}
-	// @WIND (Map3DGroundWind.STAGE, then Map3DGroundRelief.STAGE)
+	// @WIND (Map3DGroundBalk, Grain, Wind and Relief .STAGE)
 	// The weather under the themes: the ground's own look, which a theme's
 	// tint then mixes over, like the relief and the sun.
 	if (weather_on > 0.0) {
@@ -179,8 +179,8 @@ const TINTED_ALBEDO := """vec3 base_albedo = mat.albedo_height.rgb * color_map.r
 	}
 	vec4 tint = vec4(0.0);
 	if (tint_mix > 0.0) {
-		// The manor under the point, its edge SMOOTH (2026-10-04: 拉近尽头
-		// manor交界处会有很明显的锯齿形): the four index texels round the point,
+		// The manor under the point, its edge SMOOTH (zoomed in, a stepped
+		// edge between two manors shows plainly): the four index texels round the point,
 		// each id's bilinear weight summed, the heaviest id's colour against the
 		// next one's, the line where their weights meet anti-aliased over one
 		// screen px — the index's 50 m staircase becomes the curve it stands for.
@@ -259,11 +259,11 @@ static func patch(code: String) -> String:
 	if at < 0:
 		return ""
 	lines.insert(at + 1, UNIFORMS + Map3DGroundWind.UNIFORMS + Map3DGroundRelief.UNIFORMS + Map3DGroundBalk.UNIFORMS
-		+ Map3DGroundStrips.UNIFORMS)
-	return "\n".join(lines).replace(ALBEDO_LINE, Map3DGroundBalk.RIM + TINTED_ALBEDO.replace(
+		+ Map3DGroundStrips.UNIFORMS + Map3DGroundGrain.UNIFORMS)
+	return Map3DGroundGrain.patch("\n".join(lines)).replace(ALBEDO_LINE, Map3DGroundBalk.RIM + TINTED_ALBEDO.replace(
 		"\t\t// @STRIPS\n", Map3DGroundStrips.STAGE).replace(
-		"\t// @WIND (Map3DGroundWind.STAGE, then Map3DGroundRelief.STAGE)\n",
-		Map3DGroundBalk.STAGE + Map3DGroundWind.STAGE + Map3DGroundRelief.STAGE))
+		"\t// @WIND (Map3DGroundBalk, Grain, Wind and Relief .STAGE)\n",
+		Map3DGroundBalk.STAGE + Map3DGroundGrain.STAGE + Map3DGroundWind.STAGE + Map3DGroundRelief.STAGE))
 
 
 ## Whether `code` already carries the tint (a view loaded the world before).

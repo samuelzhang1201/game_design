@@ -1,7 +1,7 @@
 extends Node
 ## Frame time of the 3D MAP as the player sees it (spec 2026-09-18 §5): the
 ## real GameRoot, the court, the 3D tab lit, the clock at 4x — at the near,
-## mid and far zoom with every layer on, then each layer off in turn to price
+## close (300 m, where the ground fills the view), mid and far zoom with every layer on, then each layer off in turn to price
 ## it. Vsync off, so the numbers are the real cost. Exits 3 over budget.
 ##
 ## The clock is held short of the month's end (GameRoot.hold_clock_before_
@@ -87,7 +87,7 @@ extends Node
 const FRAMES := 120
 const WARM := 30
 const BUDGET_MS := 8.0
-const STOPS := [["near", "map3d_zoom_min_m"], ["mid", "map3d_bench_mid_m"],
+const STOPS := [["near", "map3d_zoom_min_m"], ["close", "map3d_bench_close_m"], ["mid", "map3d_bench_mid_m"],
 	["far", "map3d_zoom_max_m"]]
 ## --pan: screen px of ground moved per frame, and how many frames each way
 ## before it turns back (so 120 frames end roughly where they began).

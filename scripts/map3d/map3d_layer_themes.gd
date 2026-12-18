@@ -80,6 +80,8 @@ func prepare(scene_path: String) -> void:
 	Map3DGroundRelief.apply(_tint_mat, scene_path, look)
 	Map3DGroundEdge.apply(_tint_mat, look)
 	Map3DGroundBalk.apply(_tint_mat, scene_path, look)
+	Map3DGroundGrain.apply(_tint_mat, repo, look)
+	apply_quality(ctx.q())
 	# the bake's field map: furrows up close, the crops'
 	# colour eased back far out; without it both stay off
 	var fields := load_field_map(scene_path)
@@ -93,6 +95,11 @@ func prepare(scene_path: String) -> void:
 				"strip_far_shade", "field_fade", "field_far_value",
 				"field_fade_near_m", "field_fade_far_m"]:
 			mat.call("set_shader_param", key, float(look.get(key)))
+
+
+## A graphics tier's ground up close (Map3DGroundGrain).
+func apply_quality(row: Dictionary) -> void:
+	Map3DGroundGrain.set_quality(_tint_mat, look, row)
 
 
 ## The bake's field map beside a built scene (bake/fields.png — the bake dir

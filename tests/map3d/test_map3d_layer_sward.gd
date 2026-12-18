@@ -1,0 +1,130 @@
+extends GutTest
+const SuiteData := preload("res://tests/suite_data.gd")
+## The blades up close (Map3DLayerSward), their levels, the ground kept bare (Map3DSwardBare).
+
+const WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0],
+	"pack_px": [2560, 929], "sea_y": 5.0}
+
+
+## Wherever the eye stands on its tile, no ground within the reach is without one.
+func test_the_tiles_cover_the_reach() -> void:
+	var side := 56.0
+	var to := 330.0
+	for eye: Vector2 in [Vector2(0.1, 0.1), Vector2(55.9, 0.1), Vector2(-28.0, 55.9), Vector2(-64011.0, 23007.0)]:
+		var want := Map3DLayerSward.wanted(eye, side, to)
+		for i in 64:
+			var p := eye + Vector2.from_angle(TAU * i / 64.0) * to
+			assert_has(want, Vector2i((p / side).floor()))
+		assert_eq(want[0], Vector2i((eye / side).floor()), "nearest first")
+
+
+## A zoom passes from one level to the next: the farther one stands whole before the nearer goes.
+func test_the_levels_overlap() -> void:
+	var rows: Array = SuiteData.repo().map3d_sward
+	assert_gt(rows.size(), 1)
+	assert_eq(float(rows[0]["from_m"]), 0.0)
+	for i in range(1, rows.size()):
+		assert_lt(float(rows[i]["from_m"]), float(rows[i - 1]["to_m"]))
+		assert_gt(float(rows[i]["gap_m"]), float(rows[i - 1]["gap_m"]))
+		assert_lte(float(rows[i]["min_grain"]), float(rows[i - 1]["min_grain"]), "a lighter tier drops the nearest first")
+
+
+func test_a_tile_is_the_triangles_its_level_says() -> void:
+	for pair: Array in [[5, 2, 15], [5, 1, 5], [4, 1, 4]]:
+		var arrays := Map3DLayerSward.carpet(pair[0], pair[1], 0.2).surface_get_arrays(0)
+		@warning_ignore("integer_division")  # three corners a triangle
+		assert_eq((arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3, int(pair[2]) * Map3DLayerSward.ROWS ** 2)
+		var feet: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+		assert_eq((feet[-1] * 0.5).round(), Vector2.ONE * (Map3DLayerSward.ROWS - 1), "the last tuft's cell can be told from its foot")
+
+
+func test_a_road_is_bare_and_the_field_beside_it_is_not() -> void:
+	var from := Map3DSwardBare.corner_for(Vector2(1000.0, -3000.0))
+	var spots := {Vector2i(1, -6): PackedVector3Array([Vector3(1000.0, -3000.0, 19.0)])}
+	var img := Map3DSwardBare.drawn(spots, from)
+	var px := func(p: Vector2) -> float:
+		var q := Vector2i(((p - from) / Map3DSwardBare.M_PER_PX).floor())
+		return img.get_pixelv(q).r
+	assert_eq(px.call(Vector2(1000.0, -3000.0)), 1.0)
+	assert_eq(px.call(Vector2(1014.0, -2990.0)), 1.0)
+	assert_eq(px.call(Vector2(1040.0, -3000.0)), 0.0)
+
+
+## The square moves by whole texels, so a road's edge never crawls under a pan.
+func test_the_bare_square_keeps_its_grid() -> void:
+	for eye: Vector2 in [Vector2(3.3, 7.9), Vector2(-64001.7, 22999.1)]:
+		var c := Map3DSwardBare.corner_for(eye) / Map3DSwardBare.M_PER_PX
+		assert_eq(c, c.round())
+
+
+## A world without a Terrain3D (a map not built) grows nothing and says nothing.
+func test_no_terrain_no_grass() -> void:
+	var ctx := Map3DContext.new(SuiteData.repo(), WORLD)
+	ctx.camera = Camera3D.new()
+	add_child_autofree(ctx.camera)
+	var themes := Map3DLayerThemes.new()
+	var sward := Map3DLayerSward.new()
+	add_child_autofree(sward)
+	sward.build(ctx, themes, null)
+	sward._process(0.1)
+	assert_eq(sward.tile_count(), 0)
+
+
+## The grass goes on moving while the player has stopped time to look.
+func test_the_wind_blows_on_a_paused_clock() -> void:
+	var wind := Map3DLayerWind.new()
+	add_child_autofree(wind)
+	wind.bind(Map3DContext.new(SuiteData.repo(), WORLD))
+	wind._process(0.5)
+	assert_eq(wind.time(), 0.0, "the far waves wait for the clock")
+	assert_almost_eq(wind.live_time(), 0.5, 0.0001)
+
+
+## The look is the material's (sward.tres): the layer hands over only the world, the level, the
+## wind and the weather, never a number of the look's groups.
+func test_the_look_is_the_materials() -> void:
+	var code := FileAccess.get_file_as_string("res://scripts/map3d/sward.gdshader")
+	var looks := []
+	for block: String in [code.get_slice("group_uniforms look;", 1).get_slice("group_uniforms;", 0)]:
+		for m: RegExMatch in RegEx.create_from_string("uniform \\w+ (\\w+)").search_all(block):
+			looks.append(m.get_string(1))
+	assert_gt(looks.size(), 10)
+	for path: String in ["res://scripts/map3d/map3d_layer_sward.gd", "res://scripts/map3d/map3d_sward_lay.gd"]:
+		var layer := FileAccess.get_file_as_string(path)
+		for key: String in looks:
+			assert_false(layer.contains('set_shader_parameter("%s"' % key), key + " is set in code")
+
+
+## Without a rendering device (a headless run) a level lays nothing, and its slots still come and go.
+func test_a_lay_without_a_device_lays_nothing() -> void:
+	var lay := Map3DSwardLay.new(Map3DLayerSward.ROWS, 2, {}, {})
+	if RenderingServer.get_rendering_device() != null:
+		pass_test("a device here: the map's own run lays")
+		return
+	assert_false(lay.ok())
+	var a := lay.take()
+	var b := lay.take()
+	assert_eq([a, b], [0, 1])
+	assert_eq(lay.take(), -1, "two tiles at once, no more")
+	lay.give_back(a)
+	assert_eq(lay.take(), a)
+	lay.lay([[Vector2.ZERO, 0.0, a, Vector2.ZERO]])
+	assert_eq(lay.textures.size(), Map3DSwardLay.FORMATS.size())
+
+
+## A tuft's texels hold what the vertex shader reads, in the order it reads them.
+func test_the_lay_and_the_blades_agree_on_the_texels() -> void:
+	var lay_code := FileAccess.get_file_as_string("res://scripts/map3d/sward_lay.glsl")
+	var blade_code := FileAccess.get_file_as_string("res://scripts/map3d/sward.gdshader")
+	for i in Map3DSwardLay.FORMATS.size():
+		assert_true(lay_code.contains("binding = %d" % i) and lay_code.contains("image2D d%d;" % i), "d%d written" % i)
+		assert_true(blade_code.contains("uniform sampler2D d%d" % i) or blade_code.contains("uniform highp sampler2D d%d" % i), "d%d read" % i)
+
+
+## Low draws today's ground; every other tier draws at least one level, the nearest reaching the eye.
+func test_every_tier_draws_its_levels() -> void:
+	var rows: Array = SuiteData.repo().map3d_sward
+	for tier: String in Map3DQuality.TIERS:
+		var grain := Map3DQuality.num(Map3DQuality.row(SuiteData.repo(), tier), "ground_grain", 1.0)
+		var drawn := rows.filter(func(r: Dictionary) -> bool: return grain > 0.0 and grain >= float(r["min_grain"]))
+		assert_eq(drawn.is_empty(), tier == "low", tier)
