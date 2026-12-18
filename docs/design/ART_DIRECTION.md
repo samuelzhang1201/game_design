@@ -23,6 +23,14 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   pictures: the painted ground under them goes calm. What grows takes the
   ground's own colour, so a field keeps its hue from far to near, and it stays
   calmer than the figures who stand on it.
+- **One wind moves the land, and it blows while the game is paused.** A gust
+  crossing a meadow goes on into the wood: the trees lean as it reaches them,
+  their feet still, and their limbs stir; stones stand still. The grass, the
+  waves over the fields and the woods move at real time whatever the game's
+  speed, and go on moving when the player stops time to look; marching, dust,
+  clouds, rain and snow keep to the game's clock. Weather makes the motion
+  larger, never faster, and it stays gentle enough never to draw the eye from
+  the armies.
 - **Nature clusters.** Woods, ranges, fields and towns gather and follow a
   logic; an even scatter reads as random and unreasonable.
 - **Places are systems, not decorations.** A town grows round its centre with

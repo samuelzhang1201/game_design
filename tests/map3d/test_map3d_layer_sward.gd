@@ -76,7 +76,6 @@ func test_the_wind_blows_on_a_paused_clock() -> void:
 	add_child_autofree(wind)
 	wind.bind(Map3DContext.new(SuiteData.repo(), WORLD))
 	wind._process(0.5)
-	assert_eq(wind.time(), 0.0, "the far waves wait for the clock")
 	assert_almost_eq(wind.live_time(), 0.5, 0.0001)
 
 

@@ -35,13 +35,9 @@ uniform float glow = 0.18;         // light through a blade
 group_uniforms wind;
 uniform float sway = 0.55;         // how far a gust lays a blade over
 uniform float sheen = 0.4;         // and how much lighter it turns
-uniform vec2 swell_m = vec2(52.0, 90.0);   // the broad gusts along and across the wind
-uniform vec2 ripple_m = vec2(19.0, 27.0);  // the ripples in them
-uniform float swell_mps = 11.0;
-uniform float ripple_mps = 8.0;
 group_uniforms;
-uniform float wind_time = 0.0;
-uniform vec2 wind_dir = vec2(1.0, 0.0);
+// the gust, wind_time and wind_dir, and the noise the weather's warp uses too
+#include "res://scripts/map3d/wind_gust.gdshaderinc"
 
 // the weather, as the ground wears it (Map3DLayerWeather.dress)
 uniform highp sampler2D weather_now : filter_linear, repeat_disable;
@@ -61,34 +57,11 @@ uniform vec4 weather_snow_color = vec4(0.91, 0.93, 0.94, 1.0);
 varying vec3 v_tone;
 varying vec3 v_up;
 
-float wx_hash(vec2 p) {
-	p = fract(p * vec2(123.34, 456.21));
-	p += dot(p, p + 45.32);
-	return fract(p.x * p.y);
-}
-
-float wx_noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	vec2 u = f * f * (3.0 - 2.0 * f);
-	return mix(mix(wx_hash(i), wx_hash(i + vec2(1.0, 0.0)), u.x),
-		mix(wx_hash(i + vec2(0.0, 1.0)), wx_hash(i + vec2(1.0, 1.0)), u.x), u.y);
-}
-
 vec3 wx_linear(vec3 c) {
 	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
 }
 
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
-
-// The wind at a place now, 0..1: broad swells with ripples in them, travelling down the wind.
-float gust(vec2 p) {
-	float down = dot(p, wind_dir);
-	float side = dot(p, vec2(-wind_dir.y, wind_dir.x));
-	float swell = wx_noise(vec2((down - wind_time * swell_mps) / swell_m.x, side / swell_m.y)) * 0.62
-		+ wx_noise(vec2((down - wind_time * ripple_mps) / ripple_m.x, side / ripple_m.y + 4.0)) * 0.38;
-	return smoothstep(0.22, 0.8, swell);
-}
 
 void vertex() {
 	vec2 corner = MODEL_MATRIX[3].xz;

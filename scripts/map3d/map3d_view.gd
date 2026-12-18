@@ -254,7 +254,7 @@ func _load_world() -> bool:
 	return true
 
 func _load_lines() -> void:
-	($Viewport/World/Wind as Map3DLayerWind).bind(_ctx)  # the waves and the sway; steps itself
+	($Viewport/World/Wind as Map3DLayerWind).bind(_ctx, _weather)  # the waves and the sway; steps itself
 	_sea.build(_ctx)
 	# The sky and sun are the world scene's, edited in the editor;
 	# the environment is this view's own copy of the shared .tres.
