@@ -218,6 +218,23 @@ func test_killed_noble_costs_his_house() -> void:
 	assert_eq(duel.effects.filter(func(e: Dictionary) -> bool: return e.kind == "opinion").size(), rows.size() + kin.size())
 
 
+func test_an_enemy_champions_death_costs_the_king_nothing_more() -> void:
+	var f := _battle()
+	_king_on_field(f)
+	_odds(f, 1000)
+	f.repo.duel_fates = [{"fate": "killed", "weight": 1}]
+	(f.state.characters[f.foe] as Character).attributes["boldness"] = 80
+	# a kinsman of the foe at the crown's court, so his death is charged to someone
+	(f.state.characters["char_marshal"] as Character).family_name = _cohort(f, String(f.battle["att"][0])).family_name
+	var token := String(BattleParley.offer(f.repo, f.state, int(f.battle["id"])).decision.token)
+	var duel: Dictionary = BattleParley.choose(f.repo, f.state, token, "champion:" + String(f.crown[0])).duel
+	assert_eq(duel.winner, "def")
+	assert_eq(duel.fate, "killed")
+	assert_false(f.battle.get("family_changes", []).is_empty(), "his kin at court are charged")
+	assert_eq(duel.effects.filter(func(e: Dictionary) -> bool:
+		return e.kind == "opinion" and e.reason.key == "battle.reason.duel_killed_chosen"), [])
+
+
 func test_killed_by_the_commanders_choice_is_no_worse() -> void:
 	var f := _battle()
 	var at := Units.at_m(f.repo, f.state, String(f.battle["def"][0]))

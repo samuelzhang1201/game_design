@@ -308,15 +308,15 @@ static func __fight(repo: DataRepository, state: GameState, battle: Dictionary, 
 	var loser := String(duel.enemy if won else duel.crown)
 	var winner_code := String(duel.crown_code if won else duel.enemy_code)
 	var loser_code := String(duel.enemy_code if won else duel.crown_code)
-	duel.fate = __fate(repo, state, battle, token, loser, loser_code, winner_code, fate, by_king, duel.effects)
+	duel.fate = __fate(repo, state, battle, token, loser, loser_code, winner_code, fate, by_king and not won, duel.effects)
 	__after(repo, state, battle, duel, winner, loser, by_king, odds)
 
 
 ## The fate acts on the loser's own named cohort; returns the fate that befell him: no
 ## quarter under the victor's law turns capture into death, and a story character is
-## only ever wounded.
+## only ever wounded. `kings_man`: the loser is the champion the king himself chose.
 static func __fate(repo: DataRepository, state: GameState, battle: Dictionary, token: String, loser: String,
-		loser_code: String, winner_code: String, fate: String, by_king: bool, effects: Array) -> String:
+		loser_code: String, winner_code: String, fate: String, kings_man: bool, effects: Array) -> String:
 	if fate == "captured" and String(LawSystem.received(repo, state, "quarter", winner_code)["value"]) == "refuse":
 		fate = "killed"
 	if fate in ["captured", "killed"] and String((repo.commanders.get(loser, {}) as Dictionary).get("story_cast", "0")) == "1":
@@ -347,7 +347,7 @@ static func __fate(repo: DataRepository, state: GameState, battle: Dictionary, t
 	var mourners: Array = (battle.get("family_changes", []) as Array).slice(houses)
 	for row: Dictionary in mourners:
 		effects.append({"kind": "opinion", "who": String(row["person"]), "delta": int(row["delta"]), "reason": row["reason"]})
-	if fate == "killed" and by_king:
+	if fate == "killed" and kings_man:
 		# the house takes it a little worse, because the king chose him
 		var worse := Msg.make("battle.reason.duel_killed_chosen", {"person": loser})
 		var charged: Array = []
