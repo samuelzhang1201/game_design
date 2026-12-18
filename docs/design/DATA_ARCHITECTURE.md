@@ -120,7 +120,7 @@ erDiagram
 | `idle_buildings` | cell → [building] | 本月缺原料停工的建筑，每月整体重写 | `IndustrySystem.settle_month` | 是 |
 | `workshop_rate`、`closed_routes` | — | 军工坊开工率、被关闭的贸易路线 | 命令 | 是 |
 | `governors`、`skims`、`caught`、`records` | — | 谁管哪条流、贪了多少（真相）、被审计抓到的记录、永久档案 | `Governance`、`LEDGER_AUDIT` | 是 |
-| `regiments` | code → {位置（整米）、目的地、命令、士气、伤员、补给（整单位）、`carry_days`（携带天数命令）、训练} | 玩家的部队 | `ArmySystem`、信使送达的命令 | 是 |
+| `regiments` | code → {位置（整米）、目的地、命令、士气、伤员、补给（整单位）、`carry_days`（携带天数命令）、训练；`house`（所属家族，王室的为 `MapManors.crown`）、`free_days`（本年剩余免费服役天数）、受召期间的 `service: {from_day}`、回乡行军中的 `going_home`、王室招募的 `crown_raised`} | 玩家的部队；归属规则见 `ECONOMY_SYSTEM.md` §5.1、§5.4 | `ArmySystem`、信使送达的命令、`HouseLevies`（归属与服役；旧存档缺 `house` 时由 `HouseLevies.ensure` 补上，在外或有行军命令的家族部队当天算作受召） | 是 |
 | `forage_stripped`、`grievance`、`conduct_marks` | 省 → ‰ / 王国 → 点数 / 键 → 月份 | 被就地征粮刮薄的省、劫掠积下的怨恨（目前只显示）、每月一次的标记；部队另有 `forage`、`forage_days`、`deserted`、`desert_rem` | `ArmyConduct` | 是 |
 | `town_stock` | burg → {crown, lord, house}（整补给单位） | 各己方城镇自己的战略物资库存；`metrics.strategic` / `lord_strategic` 是 crown / lord 两项之和折成的金 | `TownStores`（月末存入、`reconcile`）、`SupplyLines`（每日扣减） | 是 |
 | `supply_lines` | regiment code → {town, rate, state, 月计数…} | 每支部队至多一条补给线（ordered / riding / flowing / cut） | `SupplyLines`、补给命令送达 | 是 |
@@ -182,7 +182,8 @@ flowchart TD
   C --> D["MarketSystem.settle_month<br/>贸易关税进国库"]
   D --> E["Intel.settle_wealth_tiers<br/>定格各省贫富档"]
   E --> F["TownStores.reconcile + MissiveLog：管家月报、欠缴信"]
-  F --> G["ArmySystem.settle_month<br/>伤员归队、士气向存粮天数决定的目标漂移、训练"]
+  F --> F2["HouseLevies.settle_owners<br/>家族部队归其征召省份当前的控制者（王室或本国家族）"]
+  F2 --> G["ArmySystem.settle_month<br/>伤员归队、士气向存粮天数决定的目标漂移、训练"]
   G --> H["SupplyLines.settle_month<br/>元帅月报、克扣入账、月计数清零"]
   H --> I["tick += 1，day = 1<br/>新月第一天：工程、信使、行军、吃饭"]
   I --> J["_drift：正统等指标回归<br/>RelationshipGraph.drift<br/>ClaimLedger.resolve_due<br/>过期承诺 → 好感 -、记仇"]

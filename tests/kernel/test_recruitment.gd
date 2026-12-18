@@ -591,3 +591,15 @@ func test_pending_new_save_requires_the_original_paid_contract_and_unique_cohort
 		var before := SaveLoad.state_hash(state)
 		assert_true(MilitaryBootstrap.migrate(repo, state).has("error"), str(patch))
 		assert_eq(SaveLoad.state_hash(state), before)
+
+func test_a_regiment_the_crown_recruits_is_the_kings_for_good() -> void:
+	var system := _system()
+	if system == null: return
+	var code := _ready_unit(system)
+	assert_ne(code, "")
+	var entry: Dictionary = state.regiments[code]
+	assert_eq(String(entry["house"]), MapManors.crown(state))
+	assert_true(bool(entry["crown_raised"]))
+	assert_true(HouseLevies.is_kings(repo, state, code))
+	HouseLevies.settle_owners(repo, state)
+	assert_eq(HouseLevies.house_of(repo, state, code), MapManors.crown(state))

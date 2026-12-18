@@ -676,6 +676,8 @@ func _settle_month(state: GameState) -> TickReport:
 	# The regiments' month (morale, spec 2026-09-30-ledger-
 	# supply-design §4): wounded return, morale drifts toward what the stores
 	# just refilled allow, training grows (the supplies are eaten daily).
+	# A house's regiments pass with the province they were raised from (ECONOMY_SYSTEM.md §5.1).
+	HouseLevies.settle_owners(data, state)
 	ArmySystem.settle_month(data, state)
 	# The columns that lived off the land settle their month right after it
 	# (spec 2026-10-10-foraging-and-desertion §3.3 step 8, ruling R8), so the

@@ -1,0 +1,98 @@
+class_name HouseLevies
+extends RefCounted
+## Whose a regiment of the player's realm is (docs/design/ECONOMY_SYSTEM.md
+## §5.1, §5.4), stored on its record in GameState.regiments: `house` (a
+## family; the crown's is MapManors.crown), `free_days` (its free days left
+## this year), `service: {from_day}` while summoned, `going_home` while it
+## marches home, and `crown_raised` on a regiment the crown recruited.
+
+## The house a regiment belongs to: the one stored on its record, else the one
+## it would be given (__house_for).
+static func house_of(repo: DataRepository, state: GameState, code: String) -> String:
+	var entry: Dictionary = state.regiments.get(code, {})
+	if entry.has("house"):
+		return String(entry["house"])
+	return __house_for(repo, state, code)
+
+## Whether the regiment takes the king's orders: the crown's own, or serving
+## from its service's first day and not marching home.
+static func is_kings(repo: DataRepository, state: GameState, code: String) -> bool:
+	if house_of(repo, state, code) == MapManors.crown(state):
+		return true
+	var entry: Dictionary = state.regiments.get(code, {})
+	if not entry.has("service") or bool(entry.get("going_home", false)):
+		return false
+	return state.absolute_day() >= int(entry["service"]["from_day"])
+
+## The living, uncaptured land regiments of `family`, in ArmySystem.ordered order.
+static func regiments_of(repo: DataRepository, state: GameState, family: String) -> Array:
+	var out: Array = []
+	for code: String in state.regiments:
+		var entry: Dictionary = state.regiments[code]
+		if house_of(repo, state, code) == family and not bool(entry.get("captured", false)) \
+				and String(Units.row(repo, code, state).get("is_naval", "0")) != "1" \
+				and ArmySystem.living_count(repo, state, code) > 0:
+			out.append(code)
+	return ArmySystem.ordered(repo, state, out)
+
+## Gives every regiment without a house its house and its free days. A house's
+## regiment that stands outside its house's provinces or has a march order
+## starts serving today: an old save's regiments already in the field count as
+## summoned that day.
+static func ensure(repo: DataRepository, state: GameState) -> void:
+	var codes: Array = state.regiments.keys()
+	codes.sort()
+	var crown := MapManors.crown(state)
+	var at: Dictionary = {}
+	for code: String in codes:
+		var entry: Dictionary = state.regiments[code]
+		if not entry.has("free_days"):
+			entry["free_days"] = int(repo.bal("house_free_days"))
+		if entry.has("house"):
+			continue
+		var family := __house_for(repo, state, code)
+		entry["house"] = family
+		if family == crown:
+			continue
+		if at.is_empty():
+			at = LedgerLinks.regiment_provinces(repo, state)
+		var here := String((at.get(code, {}) as Dictionary).get("province", ""))
+		if String(entry.get("order", "")) == ArmySystem.ORDER_MARCH \
+				or not here in HouseContract.provinces_of(repo, state, family):
+			entry["service"] = {"from_day": state.absolute_day()}
+
+## The month's end: each house's regiment passes to whoever now controls the
+## province it was raised from, when that is the crown or a house of the realm.
+## Its service and free days stay. A regiment the crown recruited never moves.
+static func settle_owners(repo: DataRepository, state: GameState) -> void:
+	ensure(repo, state)
+	var crown := MapManors.crown(state)
+	var houses := HouseContract.houses(repo, state)
+	var codes: Array = state.regiments.keys()
+	codes.sort()
+	for code: String in codes:
+		var entry: Dictionary = state.regiments[code]
+		if String(entry["house"]) == crown or bool(entry.get("crown_raised", false)):
+			continue
+		var holder := MapManors.controller_of(repo, state,
+			String(Units.row(repo, code, state).get("province_code", "")))
+		if holder == crown or holder in houses:
+			entry["house"] = holder
+
+## The house a regiment is given (ECONOMY_SYSTEM.md §5.1): the crown's for a
+## militia, a fleet, the royal household, the royal train and a regiment the
+## crown recruited; else the controller of the province it was raised from,
+## and when that is no house of the realm, the province's own house.
+static func __house_for(repo: DataRepository, state: GameState, code: String) -> String:
+	var crown := MapManors.crown(state)
+	var entry: Dictionary = state.regiments.get(code, {})
+	var r := Units.row(repo, code, state)
+	if TownMilitia.town_of(state, code) != "" or bool(entry.get("crown_raised", false)) \
+			or String(r.get("is_royal", "0")) == "1" or String(r.get("is_naval", "0")) == "1" \
+			or String(r.get("parent_code", "")) == "":
+		return crown
+	var province := String(r.get("province_code", ""))
+	var holder := MapManors.controller_of(repo, state, province)
+	if holder == crown or holder in HouseContract.houses(repo, state):
+		return holder
+	return MapManors.province_house(repo, state, province)

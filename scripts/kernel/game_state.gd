@@ -278,8 +278,9 @@ var houses: Dictionary = {}
 ## x_m / y_m / dest_x_m / dest_y_m / order, the battle stance (a
 ## battle_stances.csv key) with a delivered stance_next / stance_order_id, and
 ## disengaging while it falls back from a battle, disengaged_until (the
-## last absolute day of a pause with no contact) after a drawn battle}, whole numbers but the
-## stance and order names. Only the
+## last absolute day of a pause with no contact) after a drawn battle, and the
+## house fields of HouseLevies: house, free_days, service {from_day}, going_home,
+## crown_raised}, whole numbers but the stance, order and house names. Only the
 ## player's realm's regiments; the pack's arms stay the headcount.
 var regiments: Dictionary = {}
 ## The raider realm's regiments in the field (spec 2026-10-07-enemy-ai-and-

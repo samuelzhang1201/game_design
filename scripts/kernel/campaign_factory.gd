@@ -69,6 +69,7 @@ static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 		last_error = personnel["error"]
 		return null
 	ArmySystem.ensure(data, s)
+	HouseLevies.ensure(data, s)
 	# The raid hosts stand at their assembly points until their day (spec
 	# 2026-10-07-enemy-ai-and-battle §2): foes, not regiments.
 	for host: Dictionary in data.raid_hosts:
