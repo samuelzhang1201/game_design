@@ -69,7 +69,7 @@ only what differs from the map pack, plus a log for each kind of change.
 | Events and promises | `event_state`, `pending_event`, `cooldowns`, `promises`, `recent_outcomes` |
 | Territory | `province_owner` + `territory_log`, `occupations`, `town_losses`, `town_takes` |
 | World ledger | `world` + `world_log` (paths from `world_schema.csv`) |
-| Manors and economy | `manor_owner`, `manor_province`, `manor_buildings`, `manor_works`, `manor_focus`, `manor_log`, `workshop_rate`, `idle_buildings`, `closed_routes`, `wealth_tiers`, `town_stock` |
+| Manors and economy | `manor_owner`, `manor_province`, `manor_buildings`, `manor_works`, `manor_focus`, `manor_log`, `houses` (family → purse, unpaid dues, memory, log), `workshop_rate`, `idle_buildings`, `closed_routes`, `wealth_tiers`, `town_stock` |
 | Governance | `governors`, `skims`, `caught`, `records` |
 | Laws and development | `law_decree`, `law_in_force`, `law_cooldown`, `development`, `development_log` |
 | Armies (records) | `army_roster` (every realm's units: what they are), `regiments` (the crown's records: where, order, stance, supplies), `foes` (the raiders' records), `ai_hosts`, `town_seat`, `army_groups` (+ id, log) |
@@ -190,18 +190,21 @@ fifth.
 | `RAIDS` | `RaidSystem.settle_day`, `WarBeats.settle_day` |
 | `CAMPS_AND_SIGHTING` | `CampSystem.finish_day`, `Sighting.update` |
 | `SUPPLY_AND_CONDUCT` | `SupplyLines.day_step`, `ArmyStores.eat_day`, `EnemyHostMarch.eat_day`, `ArmyStores.hunger_day`, `ArmyConduct.day_step`, `RecruitmentSystem.step_day`, `SupplyLines.warn_day` |
-| `DAILY_ECONOMY` | `RealmEconomy.step_day` |
+| `DAILY_ECONOMY` | `RealmEconomy.step_day`, `HouseContract.step_day` (the days a house's province holds a foe and no regiment of the crown's) |
 | `REPORTS` | the day's letters: host news, battle/siege/raid reports, supply and conduct dispatches (`MissiveWriter`, `MissiveLog.add`) |
 | `MONTH_END_IF_NEEDED` | on the 30th: `_settle_month` (below) |
 | `CALENDAR` | `day += 1`; on the 30th the month's close has already set `tick += 1`, `day = 1` |
 
 The month (`TickEngine._settle_month`) settles, in order: manor economy
-(`RealmEconomy`, `IndustrySystem`, `WorkshopSystem`, `MarketSystem`), wealth tiers,
-town stores, the monthly letter, army wages and recovery (`ArmySystem.settle_month`),
+(`RealmEconomy.purses` split by holder, the houses' purses and unpaid dues by
+`HouseContract.settle_month`, `IndustrySystem`, `WorkshopSystem`, `MarketSystem`), wealth tiers,
+town stores, the monthly letter, the Steward's letter on the houses that began to
+withhold their dues, army wages and recovery (`ArmySystem.settle_month`),
 conduct, law and development effects, supply lines, the marshal's report, hazards,
 relationship drift, due claims, opinion drift, and the concern scan
 (`ConcernScanner.scan`) that feeds the council's suggestions. Each metric change carries
-a reason in the `TickReport`.
+a reason in the `TickReport`. `TickEngine.began_withholding` carries those houses from the
+settlement to their letter within the one call, so it is never saved.
 
 ## 7. Subsystems
 
@@ -216,6 +219,7 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 | Events and story | `event_system`, `event_effects`, `trigger_dsl`, `story_source`, `location_system` | random events (`RANDOM_EVENTS.md`), locations |
 | Territory and map | `map_ownership`, `map_geometry`, `map_terrain`, `map_index`, `map_coords`, `elevation`, `road_graph`, `name_forge`, `azgaar_json`, `map_objects` (labels, descriptions), `map_cards` (the info cards), `map_regiments` (the regiments as the map shows them) | who holds what; map math |
 | Manors and economy | `map_manors` (identity, ownership, land and people, price), `manor_buildings` (buildings, slots, works), `manor_focus` (the chief good, rent, defence, output), `manor_names`, `manor_economy`, `manor_bars`, `realm_economy`, `map_economy`, `industry_system`, `workshop_system`, `market_system`, `town_stores` | production, taxes, trade, stores |
+| Houses | `house_contract` | the houses of the player's realm: purse, dues, regard and memory, press and forgive, what is known of a purse (`ECONOMY_SYSTEM.md` §4) |
 | Governance and LEDGER | `governance`, `audit_writer`, `ledger`, `ledger_resolvers` (the readers' dispatch, memo, properties, instances and names), `ledger_links` (the links), `ledger_flows` (supply, industry and trade), `ledger_cards` | who runs a flow, skims, audits; the ledger's ontology |
 | Laws and development | `law_system`, `law_effects`, `development_system` | decrees, their effects, development axes |
 | Armies | `army_system` (the roster, the month), `army_stores` (supplies, morale), `army_terrain` (where a unit stands), `army_power`, `army_route` (place, order, route, pace), `army_march` (the march day), `units`, `army_split`, `army_ground`, `army_groups`, `army_conduct`, `forage`, `desertion`, `hazards`, `camp_system`, `march_route`, `march_path`, `march_plan`, `march_clearance`, `unit_gait`, `king_system` | units, marching, camps, conduct, the king |

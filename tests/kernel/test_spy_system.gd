@@ -415,3 +415,23 @@ func test_the_key_at_zero_lifts_the_refusal() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	repo.balance["spy_refuse_controlled"] = 0.0
 	assert_eq(_validate_at(s, _at(_home_plain(s))), Msg.ok())
+
+
+func test_a_spy_estimates_the_purse_of_the_house_whose_land_he_is_in() -> void:
+	var s := SuiteData.campaign(repo, 44)
+	var cell := int(MapManors.manors_of_house(repo, s, "Harrow", repo.resolve_realm("player_realm"))[0])
+	var m := SpySystem.report(repo, s, _at(cell), 1000, 0)
+	var f := _fact(m, "purse@Harrow")
+	var purse := int(s.houses["Harrow"]["purse"])
+	assert_true(int(f["lo"]) <= purse and purse <= int(f["hi"]), "true value inside")
+	assert_eq(int(f["lo"]) % 10, 0, "rounded to the purse row")
+	var far := _foreign_manor(s)
+	for fact: Dictionary in SpySystem.report(repo, s, _at(far), 1000, 0)["facts"]:
+		assert_false(String(fact["key"]).begins_with("purse@"), "no purse on foreign land")
+
+
+func test_a_manor_of_the_crowns_own_house_has_no_purse_fact() -> void:
+	var s := SuiteData.campaign(repo, 44)
+	var cell := int(MapManors.manors_of_house(repo, s, MapManors.crown(s), repo.resolve_realm("player_realm"))[0])
+	for fact: Dictionary in SpySystem.report(repo, s, _at(cell), 1000, 0)["facts"]:
+		assert_false(String(fact["key"]).begins_with("purse@"))

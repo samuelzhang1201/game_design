@@ -12391,3 +12391,120 @@ msgstr "{path} 不是数值"
 
 msgid "world.refused.reserved_personnel"
 msgstr "该人口变动会移走预留的军事人员。"
+
+msgid "card.field.dues_month"
+msgstr "每月税额"
+
+msgid "card.field.memory"
+msgstr "旧账"
+
+msgid "card.field.opinion"
+msgstr "个人好感"
+
+msgid "card.field.owes_you"
+msgstr "欠王室"
+
+msgid "card.field.purse"
+msgstr "家财"
+
+msgid "card.field.regard"
+msgstr "对王室态度"
+
+msgid "card.field.voice"
+msgstr "代言人"
+
+msgid "card.log.dues"
+msgstr "欠税 {change_signed} · {Season} {month}, Year {year}"
+
+msgid "card.log.regard"
+msgstr "态度 {change_signed} · {Season} {month}, Year {year}"
+
+msgid "card.no_voice"
+msgstr "宫廷中无人代言"
+
+msgid "card.order.dues_forgive"
+msgstr "免除欠税"
+
+msgid "card.order.dues_press"
+msgstr "催缴欠税"
+
+msgid "card.purse.poor"
+msgstr "拮据"
+
+msgid "card.purse.report"
+msgstr "{figure}\n每月 {change_signed} 金币\n截至 {date} · {column}"
+
+msgid "card.purse.rich"
+msgstr "富裕"
+
+msgid "card.purse.sound"
+msgstr "殷实"
+
+msgid "card.signed"
+msgstr "{figure_signed}"
+
+msgid "data.action.dues_forgive.label"
+msgstr "免除某家的欠税"
+
+msgid "data.action.dues_press.label"
+msgstr "向某家催缴欠税"
+
+msgid "data.card_section.contract.label"
+msgstr "封臣之约"
+
+msgid "data.intel_fact.purse.label"
+msgstr "家财"
+
+msgid "data.order_cost.dues_forgive.cost.0"
+msgstr "盖上玉玺的信函"
+
+msgid "data.order_cost.dues_press.cost.0"
+msgstr "盖上玉玺的信函"
+
+msgid "house.reason.forgiven"
+msgstr "被免除 {gold} 金币的欠税"
+
+msgid "house.reason.pressed"
+msgstr "被催缴 {gold} 金币的欠税"
+
+msgid "house.reason.undefended"
+msgstr "敌军进入其领地而国王的军团不在"
+
+msgid "house.reason.withheld"
+msgstr "扣留了 {gold} 金币的税（对王室态度 {regard_signed}）"
+
+msgid "letter.label.house_purse"
+msgstr "{house}家 — 家财"
+
+msgid "letter.label.house_regard"
+msgstr "{house}家 — 对王室态度"
+
+msgid "letter.label.house_withheld"
+msgstr "{house}家 — 扣留的税"
+
+msgid "letter.title.dues"
+msgstr "总管的信 — 税被扣留"
+
+msgid "order.refused.house_cannot_pay"
+msgstr "{house} 家付不起 {price} 金币的庄园价款"
+
+msgid "order.refused.house_purse_empty"
+msgstr "{house} 家的家财已空，拿不出金币"
+
+msgid "order.refused.no_such_house"
+msgstr "王国中没有这个家族：{house}"
+
+msgid "order.refused.nothing_owed"
+msgstr "{house} 家并不欠税"
+
+msgid "outcome.dues.forgiven"
+msgstr "王室免去了 {house} 家 {gold} 金币的欠税"
+
+msgid "outcome.dues.pressed"
+msgstr "{house} 家交纳了 {gold} 金币的税"
+
+msgid "ui.map.card.house_page"
+msgstr "{what}\n点击查看该家族的页面。"
+
+msgid "ui.map.card.of_late"
+msgstr "近事"

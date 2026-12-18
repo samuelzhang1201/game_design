@@ -86,9 +86,9 @@ Known UI/map/ledger/war-room source paths select their functional consumers and 
 
 A test that times code asserts it in units of a fixed reference workload timed in the same run (`tests/time_budget.gd`), never in milliseconds: a shared or slow runner moves both sides alike, and the specs' millisecond budgets stay measured on a quiet machine.
 
-PR and manual runs exclude `simulation` and `gameplay` unless they are requested (below); the daily run includes them. The 24-month conduct replay is in `tests/simulation/test_conduct_replay.gd`; the original file retains all ten unit tests. The year-long supply-garrison campaign also requires simulation opt-in.
+PR and manual runs exclude `simulation` and `gameplay` unless they are requested (below); the daily run includes them. The 24-month conduct replay is in `tests/simulation/test_conduct_replay.gd`; the original file retains all ten unit tests. The year-long supply-garrison campaign and the 36-month run of the houses' purses (`tests/simulation/test_house_contract_run.gd`) also require simulation opt-in.
 
-PR 和手动运行默认不包含长模拟和玩法情景类别（可显式请求，见下），每天的定时运行包含。24 个月军纪重放单独存放，原文件的十个单元测试全部保留；全年驻军补给模拟同样需显式选择。
+PR 和手动运行默认不包含长模拟和玩法情景类别（可显式请求，见下），每天的定时运行包含。24 个月军纪重放单独存放，原文件的十个单元测试全部保留；全年驻军补给模拟和 36 个月的家族钱袋模拟（`tests/simulation/test_house_contract_run.gd`）同样需显式选择。
 
 ## Explicit expensive checks 显式请求
 

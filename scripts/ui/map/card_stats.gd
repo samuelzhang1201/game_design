@@ -11,8 +11,10 @@ const ICON_PX := 20.0
 var host: MapDetailPanel
 var grid_node: GridContainer
 var rates_node: VBoxContainer
-## key -> the value Label of each fact shown.
+## key -> the value of each fact shown, a Label or a house's link.
 var cells: Dictionary = {}
+## The shown card's `links` (MapCards): fact key -> the house its value leads to.
+var links: Dictionary = {}
 
 
 func _init(panel: MapDetailPanel, grid: GridContainer, rates: VBoxContainer) -> void:
@@ -23,11 +25,11 @@ func _init(panel: MapDetailPanel, grid: GridContainer, rates: VBoxContainer) -> 
 
 ## A fact's value as shown; "" when the card shows no such fact.
 func text_of(key: String) -> String:
-	return String((cells[key] as Label).text) if cells.has(key) else ""
+	return String((cells[key] as Control).get("text")) if cells.has(key) else ""
 
 
 func tooltip_of(key: String) -> String:
-	return String((cells[key] as Label).tooltip_text) if cells.has(key) else ""
+	return (cells[key] as Control).tooltip_text if cells.has(key) else ""
 
 
 ## Two facts a row: an icon (its tooltip the whole fact) and a short value
@@ -43,6 +45,11 @@ func fill_grid(stats: Array) -> void:
 		# is the fuller one, so it goes on after.
 		icon.ready.connect(func() -> void: icon.tooltip_text = tip, CONNECT_ONE_SHOT)
 		icon.tooltip_text = tip
+		grid_node.add_child(icon)
+		if links.has(key):
+			cells[key] = host.house_link(key, Words.text(host.session.kernel.data, host.session.kernel.state, st["text"]), links[key], tip)
+			grid_node.add_child(cells[key])
+			continue
 		var value := Label.new()
 		value.name = "Stat_" + key
 		value.text = Words.text(host.session.kernel.data, host.session.kernel.state, st["text"])
@@ -54,7 +61,6 @@ func fill_grid(stats: Array) -> void:
 		value.custom_minimum_size = Vector2(56, 0)
 		value.mouse_filter = Control.MOUSE_FILTER_PASS
 		value.tooltip_text = tip
-		grid_node.add_child(icon)
 		grid_node.add_child(value)
 		cells[key] = value
 
@@ -151,6 +157,12 @@ func __row(st: Dictionary, per_month := false) -> HBoxContainer:
 	name_l.mouse_filter = Control.MOUSE_FILTER_PASS
 	name_l.tooltip_text = tip
 	row.add_child(name_l)
+	if links.has(key):
+		var link := host.house_link(key, Words.text(host.session.kernel.data, host.session.kernel.state, st["text"]), links[key], tip)
+		link.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		row.add_child(link)
+		cells[key] = link
+		return row
 	var value := Label.new()
 	value.name = "Stat_" + key
 	value.text = String(st["bare"]) if per_month and st.has("bare") \

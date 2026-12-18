@@ -3641,3 +3641,23 @@ on a word outside the marks.
 - `DataRepository.key_words(pack)` takes whether to key the map pack's tables, not a folder.
 - `Intel.wealth_word` returns a message; `GameRoot.quit_button` makes its row through
   `GameSettings.quit_button`.
+
+## House purses — `GameState.houses` and `HouseContract`
+
+**Date:** 2026-12-18. Issue #691, stage 1 (`docs/design/ECONOMY_SYSTEM.md` §4).
+
+| Before | After |
+|---|---|
+| a house was a name with no state; the tax it did not pay the crown went nowhere | `GameState.houses`: family → `{purse, unpaid, memory, enemy_days, log}`, written by `HouseContract` (`scripts/kernel/house_contract.gd`, new) alone |
+| `RealmEconomy.purses` split the tax by the house that controls the province | the tax is split by the house that holds each manor (`RealmEconomy.realm`'s `by_house`), each house's month under `houses`; the goods are split as before |
+| gold paid for land or for the army's goods, and a raid's take, touched the player's purses alone | the other side is a house's purse: `HouseContract.pay_in`, `pay_out` |
+| `MapManors.house_opinion` took the first member in the order of `state.council` and `state.characters`, which a load changes | `MapManors.house_voice` picks who speaks, in the order of the seats and the roles tables, then by id |
+
+`SAVE_VERSION` stays: a save without `houses` is seeded on load (`HouseContract.ensure`).
+
+### Breaking changes for anyone with work in progress
+
+- `MapManors.house_voice(repo, state, family)` takes the repository, as `house_opinion` does.
+- `RealmEconomy.purses`' `lord.tax` is the tax of the manors the crown's house holds, not of
+  the provinces it controls, and `realm_share.tax` is the dues paid, not a flat share.
+- `MANOR_SELL` is refused when the buying house's purse does not hold the price.

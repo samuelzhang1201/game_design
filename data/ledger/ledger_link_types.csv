@@ -43,6 +43,7 @@ consumes_strategic,building,strategic_goods,eats,economy|war|all,live,consumes,m
 trades,market,civil_goods,trades,economy|all,live,trades,steward,seat,,,flow,
 trades_strategic,market,strategic_goods,trades,economy|war|all,live,trades,steward,seat,,,flow,
 routes,trade_route,gold,pays tolls,economy|all,live,routes,steward,seat,,,flow,
+pays_dues,house,gold,pays dues to,economy|all,live,dues,,,,,flow,
 governs,character,workshop,governs,economy|war|court|all,live,governs,,,,,structure,
 governs_supply,character,supply_line,governs,war|court|all,live,governs,,,,,structure,
 skims,character,workshop,skims,intelligence|economy|all,live,skims,,,,,flow,drawn only once an audit has caught him

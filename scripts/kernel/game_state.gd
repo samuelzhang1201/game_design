@@ -270,6 +270,9 @@ var manor_province: Dictionary = {}
 ## One entry per transfer {tick, cell, from, to, reason} or building
 ## {tick, cell, building, reason}: a manor that changed must say why.
 var manor_log: Array = []
+## The player's realm's houses (HouseContract): family -> {purse, unpaid,
+## memory, enemy_days, log}; the crown's house has no record.
+var houses: Dictionary = {}
 ## The player's regiments (ArmySystem): code ->
 ## {morale, wounded, dead, supplies, training, carry_days, the march fields
 ## x_m / y_m / dest_x_m / dest_y_m / order, the battle stance (a
@@ -507,6 +510,7 @@ func to_dict() -> Dictionary:
 		"records": encode_values(records.duplicate(true)),
 		"manor_works": encode_values(manor_works.duplicate(true)),
 		"manor_log": encode_values(manor_log.duplicate(true)),
+		"houses": encode_values(houses.duplicate(true)),
 		"regiments": encode_values(regiments.duplicate(true)),
 		"foes": encode_values(foes.duplicate(true)),
 		"ai_hosts": encode_values(ai_hosts.duplicate(true)),
@@ -746,6 +750,8 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.manor_log = decode_values(d.get("manor_log", []))
 	if s.loaded_save_version < 10:
 		wrap_old_reasons(s.manor_log)
+	# Saves from before the house purses carry none: HouseContract.ensure seeds them on load.
+	s.houses = decode_values(d.get("houses", {}))
 	s.regiments = decode_values(d.get("regiments", {}))
 	# Saves from before the raiders carry none of these: no foe in the field.
 	s.foes = decode_values(d.get("foes", {}))
