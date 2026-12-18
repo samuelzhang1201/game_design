@@ -4827,6 +4827,12 @@ msgstr "正统性"
 msgid "data.icon.legitimacy.tooltip"
 msgstr "宫廷有多坚信王冠理应属于你。"
 
+msgid "data.icon.letter.label"
+msgstr "信函"
+
+msgid "data.icon.letter.tooltip"
+msgstr "一封封缄的信：信使正带着你的话上路。"
+
 msgid "data.icon.lord_civil.label"
 msgstr "你的民用物资"
 

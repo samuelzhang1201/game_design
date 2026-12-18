@@ -44,7 +44,7 @@ static func layout(repo: DataRepository, points: Array, h: float, obstacles: Arr
 			colors[kingdom] = count_color(repo, kingdom)
 		out.append({"code": code, "pos": sp, "size": strength, "text": text, "font_px": font_px,
 			"rect": Rect2(sp - Vector2(w, h) / 2.0, Vector2(w, h)),
-			"glyph": "waves" if naval else ("crown" if royal else "swords"),
+			"glyph": "fleet" if naval else ("crown" if royal else "army"),
 			"piece": MapRegiments.army_piece(repo, r),
 			"color": colors[kingdom],
 			"naval": naval, "royal": royal})
@@ -124,7 +124,7 @@ static func draw(ci: CanvasItem, repo: DataRepository, markers: Array, selected:
 		ci.draw_rect(count, token if table else m["color"])
 		ci.draw_line(Vector2(icon.end.x, icon.position.y), Vector2(icon.end.x, icon.end.y),
 			outline, line)
-		ResourceIcon.draw_glyph(ci, String(m["glyph"]), icon.get_center(),
+		ResourceIcon.draw_icon(ci, String(m["glyph"]), icon.get_center(),
 			icon.size.y * glyph_frac, glyph_ink)
 		ManorBadges.draw_centered_text(ci, font, count, String(m["text"]), int(m["font_px"]), count_ink)
 		if selected.has(String(m["code"])):
