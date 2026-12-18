@@ -379,6 +379,55 @@ msgstr "This reinforcement has already been committed or retained."
 msgid "battle.choice.unit_gone"
 msgstr "The affected regiment is no longer on this battlefield."
 
+#. the duel before a field battle (BattleParley, docs/design/BATTLE_PARLEY.md §5.2)
+msgid "battle.duel.champion_gone"
+msgstr "That champion no longer commands a unit on this field."
+
+msgid "battle.duel.fate.captured"
+msgstr "taken prisoner"
+
+msgid "battle.duel.fate.killed"
+msgstr "slain"
+
+msgid "battle.duel.fate.unhorsed"
+msgstr "thrown from his horse"
+
+msgid "battle.duel.fate.wounded"
+msgstr "carried off wounded"
+
+msgid "battle.duel.odds.better"
+msgstr "The better lance"
+
+msgid "battle.duel.odds.even"
+msgstr "An even match"
+
+msgid "battle.duel.odds.worse"
+msgstr "The worse lance"
+
+msgid "battle.duel.order"
+msgstr "single combat"
+
+msgid "battle.duel.price.bold_opinion"
+msgstr "The bold at court think {amount} less of you."
+
+msgid "battle.duel.price.legitimacy"
+msgstr "The crown loses {amount} legitimacy."
+
+msgid "battle.duel.price.morale"
+msgstr "Your men lose {amount} morale."
+
+msgid "battle.duel.worst.captured"
+msgstr "Taken prisoner."
+
+msgid "battle.duel.worst.killed"
+msgstr "May die of the blow."
+
+msgid "battle.duel.worst.unhorsed"
+msgstr "Thrown from the saddle."
+
+msgid "battle.duel.worst.wounded"
+msgstr "Carried off wounded."
+
 msgid "battle.effect.attack"
 msgstr "Attack {attack}‰; defence {defence}‰; extra carried supplies {supply}‰ each attack day. Commits available reserves."
 
@@ -437,82 +486,6 @@ msgstr "Battles merged: {character} commands the {side} side by {by}."
 msgid "battle.reason.commander_chose"
 msgstr "Commander {character} chose {choice} from lawful affordable options using own morale, skills and personality. {reason}"
 
-#. the duel before a field battle (BattleParley, docs/design/BATTLE_PARLEY.md §5.2)
-msgid "battle.duel.champion_gone"
-msgstr "That champion no longer commands a unit on this field."
-
-msgid "battle.duel.order"
-msgstr "single combat"
-
-msgid "battle.duel.price.morale"
-msgstr "Your men lose {amount} morale."
-
-msgid "battle.duel.price.legitimacy"
-msgstr "The crown loses {amount} legitimacy."
-
-msgid "battle.duel.price.bold_opinion"
-msgstr "The bold at court think {amount} less of you."
-
-msgid "battle.duel.worst.unhorsed"
-msgstr "Thrown from the saddle."
-
-msgid "battle.duel.worst.wounded"
-msgstr "Carried off wounded."
-
-msgid "battle.duel.worst.captured"
-msgstr "Taken prisoner."
-
-msgid "battle.duel.worst.killed"
-msgstr "May die of the blow."
-
-msgid "battle.duel.odds.better"
-msgstr "The better lance"
-
-msgid "battle.duel.odds.even"
-msgstr "An even match"
-
-msgid "battle.duel.odds.worse"
-msgstr "The worse lance"
-
-msgid "battle.duel.fate.unhorsed"
-msgstr "thrown from his horse"
-
-msgid "battle.duel.fate.wounded"
-msgstr "carried off wounded"
-
-msgid "battle.duel.fate.captured"
-msgstr "taken prisoner"
-
-msgid "battle.duel.fate.killed"
-msgstr "slain"
-
-msgid "battle.reason.duel_won"
-msgstr "{character} won the single combat before the lines."
-
-msgid "battle.reason.duel_lost"
-msgstr "{character} lost the single combat before the lines."
-
-msgid "battle.reason.duel_refused"
-msgstr "The crown refused the challenge of {character}."
-
-msgid "battle.reason.duel_declined"
-msgstr "{character} declined the crown's challenge."
-
-msgid "battle.reason.duel_sent_to_lose"
-msgstr "{character} was sent against a better lance while a better man could have ridden."
-
-msgid "battle.reason.duel_chosen"
-msgstr "{character} was chosen to ride out as the crown's champion."
-
-msgid "battle.reason.duel_passed_over"
-msgstr "{character} was passed over when the enemy called for a champion."
-
-msgid "battle.reason.duel_fate"
-msgstr "{character} fell in single combat: {fate}."
-
-msgid "battle.reason.duel_killed_chosen"
-msgstr "The king chose {character} to ride out, and he died of it."
-
 msgid "battle.reason.defend_engagement"
 msgstr "Defend saved active engagement"
 
@@ -524,6 +497,33 @@ msgstr "Discipline of active fit personnel by identity"
 
 msgid "battle.reason.doctrine"
 msgstr "Commander follows received doctrine and visible opposition"
+
+msgid "battle.reason.duel_chosen"
+msgstr "{character} was chosen to ride out as the crown's champion."
+
+msgid "battle.reason.duel_declined"
+msgstr "{character} declined the crown's challenge."
+
+msgid "battle.reason.duel_fate"
+msgstr "{character} fell in single combat: {fate}."
+
+msgid "battle.reason.duel_killed_chosen"
+msgstr "The king chose {character} to ride out, and he died of it."
+
+msgid "battle.reason.duel_lost"
+msgstr "{character} lost the single combat before the lines."
+
+msgid "battle.reason.duel_passed_over"
+msgstr "{character} was passed over when the enemy called for a champion."
+
+msgid "battle.reason.duel_refused"
+msgstr "The crown refused the challenge of {character}."
+
+msgid "battle.reason.duel_sent_to_lose"
+msgstr "{character} was sent against a better lance while a better man could have ridden."
+
+msgid "battle.reason.duel_won"
+msgstr "{character} won the single combat before the lines."
 
 msgid "battle.reason.engaged"
 msgstr "{contact} of {of} in contact with the enemy line"
@@ -5094,15 +5094,6 @@ msgstr "{att} and {def} met at {place} but could not draw up their lines there, 
 msgid "letter.battle.battle_end_draw"
 msgstr "The battle at {place} is broken off on its day {rounds}: neither side has the field, and both draw breath."
 
-msgid "letter.battle.duel_fought"
-msgstr "Before the lines at {place}, {character} bested {character_to} in single combat; {character_to} was {fate}."
-
-msgid "letter.battle.duel_refused_crown"
-msgstr "At {place}, {character} called for a champion and the crown refused him."
-
-msgid "letter.battle.duel_refused_foe"
-msgstr "At {place}, {character} declined the challenge of {character_to}."
-
 msgid "letter.battle.battle_end_lost"
 msgstr "The battle at {place} is over on its day {rounds}: {raider_realm}'s host holds the field and ours is driven off."
 
@@ -5168,6 +5159,15 @@ msgstr "The fall of {town} costs the crown {gold} gold from its treasury."
 
 msgid "letter.battle.defeat_town_lost_people"
 msgstr "The fall of {town} empties no treasury that had anything in it, but the people's contentment falls by {morale}."
+
+msgid "letter.battle.duel_fought"
+msgstr "Before the lines at {place}, {character} bested {character_to} in single combat; {character_to} was {fate}."
+
+msgid "letter.battle.duel_refused_crown"
+msgstr "At {place}, {character} called for a champion and the crown refused him."
+
+msgid "letter.battle.duel_refused_foe"
+msgstr "At {place}, {character} declined the challenge of {character_to}."
 
 msgid "letter.battle.host_news_advance"
 msgstr "{raider_realm}'s men have crossed the border near {place}."
@@ -5315,6 +5315,9 @@ msgstr "Days on the road"
 msgid "letter.label.decree"
 msgstr "Decree"
 
+msgid "letter.label.duel"
+msgstr "Single combat"
+
 msgid "letter.label.enemy"
 msgstr "The enemy"
 
@@ -5326,9 +5329,6 @@ msgstr "Joined"
 
 msgid "letter.label.last_days"
 msgstr "The last arrives in (days)"
-
-msgid "letter.label.duel"
-msgstr "Single combat"
 
 msgid "letter.label.left_field"
 msgstr "Left the field"
@@ -7268,6 +7268,43 @@ msgstr "{effects}\n{courier} gold courier; {warrant} gold warrant; {reserved} go
 msgid "ui.battle.order_issued"
 msgstr "Order issued."
 
+#. the parley's window (BattleParleyPanel; BATTLE_PARLEY.md §6)
+msgid "ui.battle.parley.called"
+msgstr "{name} of House {house} rides out between the lines and calls for a champion."
+
+msgid "ui.battle.parley.effect_legitimacy"
+msgstr "Legitimacy {delta_signed} — {reason}"
+
+msgid "ui.battle.parley.effect_morale"
+msgstr "{regiment}: morale {delta_signed} — {reason}"
+
+msgid "ui.battle.parley.effect_opinion"
+msgstr "{character}: opinion {delta_signed} — {reason}"
+
+msgid "ui.battle.parley.effect_prestige"
+msgstr "{character}: prestige {delta_signed} — {reason}"
+
+msgid "ui.battle.parley.man"
+msgstr "House {house}, martial {martial}, boldness {boldness}. {odds}. At worst: {worst_lower}"
+
+msgid "ui.battle.parley.no_duel"
+msgstr "No champion rides out; the lines go forward."
+
+msgid "ui.battle.parley.pass"
+msgstr "Let the lines go forward"
+
+msgid "ui.battle.parley.refuse"
+msgstr "Refuse the challenge"
+
+msgid "ui.battle.parley.send"
+msgstr "Send {name}"
+
+msgid "ui.battle.parley.title"
+msgstr "The lines stand at {place}"
+
+msgid "ui.battle.parley.uncalled"
+msgstr "The lines stand formed and no one has ridden out. You may send a champion to call theirs out."
+
 msgid "ui.battle.strength_unknown"
 msgstr "Strength unknown"
 
@@ -8217,6 +8254,21 @@ msgstr "Received reports and orders appear here."
 
 msgid "ui.scene.panels.battle_panel.panel.body.title.text"
 msgstr "Battlefield command"
+
+msgid "ui.scene.panels.battle_parley_panel.window.body.middle.scroll.facts.call.text"
+msgstr "The enemy's champion rides out between the lines."
+
+msgid "ui.scene.panels.battle_parley_panel.window.body.middle.title.text"
+msgstr "The lines stand"
+
+msgid "ui.scene.panels.battle_parley_panel.window.body.middle.tobattle.text"
+msgstr "To battle"
+
+msgid "ui.scene.panels.battle_parley_panel.window.body.ours.name.text"
+msgstr "Our champion"
+
+msgid "ui.scene.panels.battle_parley_panel.window.body.theirs.name.text"
+msgstr "Their champion"
 
 msgid "ui.scene.panels.battle_report_panel.panel.body.close.text"
 msgstr "Close"

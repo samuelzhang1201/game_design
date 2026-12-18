@@ -125,12 +125,14 @@ static func detailed_reports(state: GameState, realm: String) -> Array:
 			if not duplicate: reports[id].settlements.append(settlement)
 	return reports.values()
 
-## The battle's duel for the result: who rode, who won, the fate and its effects; {} while none stands.
+## The battle's duel for the result: who rode, which side won and which is the crown's, the
+## fate and its effects; {} while none stands.
 static func duel_view(repo: DataRepository, state: GameState, battle: Dictionary) -> Dictionary:
 	var duel: Dictionary = (battle.get("rites", {}) as Dictionary).get("duel", {})
 	if duel.is_empty():
 		return {}
-	return {"winner": String(duel["winner"]), "called_by": String(duel["called_by"]), "refused_by": String(duel["refused_by"]),
+	return {"winner": String(duel["winner"]), "crown_side": BattleParley.crown_side(state, battle),
+		"called_by": String(duel["called_by"]), "refused_by": String(duel["refused_by"]),
 		"lapsed": bool(duel["lapsed"]), "crown": man_view(repo, state, String(duel["crown"])),
 		"enemy": man_view(repo, state, String(duel["enemy"])), "fate": String(duel["fate"]),
 		"effects": (duel["effects"] as Array).duplicate(true)}

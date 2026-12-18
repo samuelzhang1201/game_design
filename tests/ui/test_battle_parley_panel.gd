@@ -1,0 +1,174 @@
+extends SessionTest
+## The parley's window through a real GameRoot (docs/design/BATTLE_PARLEY.md §6): the day
+## stops once the lines stand, the window opens in the lower third of the map without
+## dimming it and turns the camera to the field, a champion's button answers it, the
+## result stays up with the clock stopped, and "To battle" runs the clock on.
+
+const SuiteData := preload("res://tests/suite_data.gd")
+const Scenario := preload("res://tests/fixtures/battle_scenario.gd")
+const Play := preload("res://tests/invasion_play.gd")
+const RunDir := preload("res://tests/run_dir.gd")
+
+## A world the size of the pack, empty: the map view loads it headless.
+const WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0], "pack_px": [2560, 929], "sea_y": 5.0}
+var _fixture := RunDir.dir("battle_parley_panel").path_join("world.tscn")
+var old_data: DataRepository
+
+
+func before_all() -> void:
+	var root := Node3D.new()
+	root.name = "Fixture"
+	root.set_meta("map3d_world", WORLD)
+	var packed := PackedScene.new()
+	packed.pack(root)
+	ResourceSaver.save(packed, _fixture)
+	root.free()
+	Map3DView.world_override = _fixture
+
+
+func after_all() -> void:
+	Map3DView.world_override = ""
+	Map3DWorldCache.clear()
+
+
+## The stand-off on, the king beside the crown's line (his command radius takes in the
+## line it deploys to), so the parley stops for the player.
+func before_each() -> void:
+	old_data = session.kernel.data
+	var repo := SuiteData.with_standoff(SuiteData.open_country(SuiteData.repo()))
+	repo.balance["king_command_radius_m"] = 10000
+	repo.balance["map3d_default"] = 1.0
+	repo.balance["time_day_seconds"] = 8.0
+	session.use_data(repo)
+	session.run(&"restart")
+	session.run(&"adopt_state", [Scenario.contact(repo, 10)])
+	session.run(&"adopt_state", [session.kernel.state])
+	var at := Units.at_m(repo, session.kernel.state, String(Play.land_regiments(repo, 400)[0]))
+	session.fixture(func(s: GameState) -> void:
+		s.king_state["x_m"] = at.x
+		s.king_state["y_m"] = at.y)
+
+
+func after_each() -> void:
+	session.run(&"restart")
+	session.use_data(old_data)
+
+
+## A GameRoot on the court whose clock runs at `speed` until the parley opens: every
+## face-off notice is answered with its Continue button, as the player would.
+func _to_parley(speed: int) -> GameRoot:
+	var root: GameRoot = load("res://scenes/game_root.tscn").instantiate()
+	add_child_autofree(root)
+	await wait_process_frames(2)
+	root.set_process(false)
+	root.force_map3d_scene(true)
+	root._switch_to(GameShell.State.COURT)
+	await wait_process_frames(2)
+	session.clock.set_speed(speed)
+	var parley := _parley(root)
+	var encounter: BattleEncounterPanel = root.get_node("BattleEncounterPanel")
+	for i: int in 12:
+		if parley == null:
+			break
+		if parley.visible:
+			break
+		if encounter.visible:
+			(encounter.find_child("Continue", true, false) as Button).pressed.emit()
+		root._process(8.0)
+	return root
+
+
+## The shell's parley window; null (and a failed assert) when it has none.
+func _parley(root: GameRoot) -> BattleParleyPanel:
+	var parley := root.get_node_or_null("BattleParleyPanel") as BattleParleyPanel
+	assert_not_null(parley, "the shell makes the parley's window")
+	return parley
+
+
+func _pending() -> Dictionary:
+	return BattlePresentation.decision(session.kernel.data, session.kernel.state, session.kernel.query(&"pending_decision"))
+
+
+func _first_champion(parley: BattleParleyPanel) -> Button:
+	if parley == null:
+		return null
+	for button: Node in parley.find_children("champion_*", "Button", true, false):
+		return button as Button
+	return null
+
+
+func test_parley_opens_in_the_lower_third_without_dimming() -> void:
+	var root: GameRoot = await _to_parley(1)
+	var parley := _parley(root)
+	assert_true(parley != null and parley.visible, "the parley opens once the lines stand")
+	if parley == null or not parley.visible:
+		return
+	assert_eq(String(_pending()["kind"]), "parley")
+	await wait_process_frames(1)
+	var window := (parley.get_node("Window") as Control).get_global_rect()
+	var map := (root.current_screen.map_panel() as Control).get_global_rect()
+	assert_gte(window.position.y, map.position.y + map.size.y * 2.0 / 3.0 - 0.5, "the window stands in the map's lower third")
+	assert_lte(window.end.y, map.end.y)
+	assert_gte(window.position.x, map.position.x)
+	assert_lte(window.end.x, map.end.x)
+	assert_eq(parley.mouse_filter, Control.MOUSE_FILTER_IGNORE, "the field takes the clicks around it")
+	assert_null(parley.get_node_or_null("Dim"), "the map is not dimmed")
+	assert_false((root.get_node("BattleEncounterPanel") as Control).visible)
+	assert_not_null(_first_champion(parley), "a champion of the crown may ride")
+
+
+func test_choosing_a_champion_shows_the_result_and_holds_the_clock() -> void:
+	var root: GameRoot = await _to_parley(1)
+	var parley := _parley(root)
+	var button := _first_champion(parley)
+	assert_not_null(button)
+	if button == null:
+		return
+	var battle_id := int(_pending()["battle_id"])
+	button.pressed.emit()
+	var to_battle: Button = parley.find_child("ToBattle", true, false)
+	await wait_until(func() -> bool: return to_battle.visible, 3.0)
+	assert_true(parley.visible, "the window stays for the result")
+	assert_true(to_battle.visible)
+	var duel: Dictionary = {}
+	for battle: Dictionary in session.kernel.query(&"battle_view")["battles"]:
+		if int(battle["id"]) == battle_id:
+			duel = battle["duel"]
+	assert_ne(String(duel.get("winner", "")), "", "the fixture's champions fight")
+	if String(duel.get("winner", "")) == "":
+		return
+	var winner: Dictionary = duel["crown"] if String(duel["winner"]) == String(duel["crown_side"]) else duel["enemy"]
+	var text := String((parley.find_child("Call", true, false) as Label).text)
+	assert_string_contains(text, String(winner["name"]), "the result names the winner")
+	assert_string_contains(text, tr("battle.duel.fate." + String(duel["fate"])), "and the loser's fate")
+	assert_eq(session.clock.speed, 0, "the clock waits on the result")
+
+
+func test_to_battle_resumes_at_the_remembered_speed() -> void:
+	var root: GameRoot = await _to_parley(4)
+	var parley := _parley(root)
+	var button := _first_champion(parley)
+	assert_not_null(button)
+	if button == null:
+		return
+	assert_eq(session.clock.speed, 0, "the parley stopped the clock")
+	button.pressed.emit()
+	var to_battle: Button = parley.find_child("ToBattle", true, false)
+	await wait_until(func() -> bool: return to_battle.visible, 3.0)
+	assert_eq(session.clock.speed, 0)
+	to_battle.pressed.emit()
+	assert_false(parley.visible, "To battle closes the window")
+	assert_eq(session.clock.speed, 4, "and runs the clock on at the speed it had")
+
+
+func test_opening_frames_the_field() -> void:
+	var root: GameRoot = await _to_parley(1)
+	var parley := _parley(root)
+	assert_true(parley != null and parley.visible)
+	if parley == null or not parley.visible:
+		return
+	var view: Map3DView = root.current_screen.map3d_view()
+	assert_true(view.is_loaded(), "the fixture world loads")
+	var want := Map3DGeometry.pack_to_world(WORLD, _pending()["place_pack"])
+	assert_almost_eq(view.target(), want, Vector2(1.0, 1.0), "the camera looks at the field between the lines")
+	assert_almost_eq(view.distance(), session.kernel.data.bal("map3d_parley_camera_m"), 1.0, "from the parley's distance")

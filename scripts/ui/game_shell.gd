@@ -32,6 +32,8 @@ var current_screen: Node
 var _pending_report: TickReport
 var _pause_menu: Control
 var _battle_encounter: BattleEncounterPanel
+## The parley's window (BATTLE_PARLEY.md §6): the champion's choice, then its result.
+var _battle_parley: BattleParleyPanel
 var _battle_panel: BattlePanel
 var _prisoner_panel: Control
 var _battle_report_panel: Control
@@ -171,7 +173,7 @@ func __shown_off_title(o: CanvasItem) -> Callable:
 ## The overlays bottom to top: the stacking order every raise restores.
 func _overlays_in_order() -> Array[Node]:
 	return [_bottom_bar, _news_ticker, _info_screen, _ledger_screen, _war_room_screen,
-		_missive_screen, _laws_screen, _recruitment_panel, _battle_encounter, _battle_panel, _battle_report_panel, _prisoner_panel, _character_dossier, _report_popup, _pause_menu]
+		_missive_screen, _laws_screen, _recruitment_panel, _battle_encounter, _battle_parley, _battle_panel, _battle_report_panel, _prisoner_panel, _character_dossier, _report_popup, _pause_menu]
 
 ## Puts the overlays back in their stacking order, topmost last.
 func _raise_overlays() -> void:
@@ -277,6 +279,10 @@ func _make_fps_counter() -> void:
 ## The last step: what needs several overlays, the music, the canonical order.
 func _finish_overlays() -> void:
 	_make_battle_encounter()
+	_battle_parley = __new_overlay("res://scenes/panels/battle_parley_panel.tscn", "BattleParleyPanel")
+	_battle_parley.decision_selected.connect(_on_parley_selected)
+	_battle_parley.to_battle.connect(_on_to_battle)
+	place_overlay(_battle_parley, func(new_state: State) -> void: if new_state == State.MENU: _battle_parley.hide())
 	_battle_panel = __new_overlay("res://scenes/panels/battle_panel.tscn")
 	add_child(_battle_panel)
 	__on_switch[_battle_panel] = __battle_panel_on_switch
@@ -300,14 +306,17 @@ func _make_battle_encounter() -> void:
 	if not get_viewport().size_changed.is_connected(_fit_battle_encounter):
 		get_viewport().size_changed.connect(_fit_battle_encounter)
 
+## The encounter and the parley stand over the active map: fitted to its bounds.
 func _fit_battle_encounter() -> void:
-	if _battle_encounter == null or not _battle_encounter.visible \
-			or current_screen == null or not current_screen.has_method("map_panel"):
+	if _battle_encounter == null or current_screen == null or not current_screen.has_method("map_panel"):
 		return
 	var map: Control = current_screen.map_panel()
 	if not map.item_rect_changed.is_connected(_fit_battle_encounter):
 		map.item_rect_changed.connect(_fit_battle_encounter)
-	_battle_encounter.center_on(map.get_global_rect())
+	if _battle_encounter.visible:
+		_battle_encounter.center_on(map.get_global_rect())
+	if _battle_parley != null and _battle_parley.visible:
+		_battle_parley.fit_to(map.get_global_rect())
 
 func _on_battle_deployment() -> void:
 	if not session.kernel.query(&"pending_decision").is_empty():
@@ -319,18 +328,52 @@ func _show_battle_decision(decision: Dictionary) -> void:
 	# the session hands the raw pending decision; its title may be a message, worded here
 	decision = Words.worded(session.kernel.data, session.kernel.state, BattlePresentation.decision(session.kernel.data, session.kernel.state, decision))
 	var view: Dictionary = session.kernel.query(&"battle_view")
-	if String(decision.get("kind", "")) == "battle_event":
+	if String(decision.get("kind", "")) == BattleParley.KIND:
 		_battle_encounter.hide()
+		_battle_panel.hide()
+		_open_parley(decision)
+	elif String(decision.get("kind", "")) == "battle_event":
+		_battle_encounter.hide()
+		_battle_parley.hide()
 		_battle_panel.show_view(view, int(decision["battle_id"]))
 	else:
 		for battle: Dictionary in view["battles"]:
 			if int(battle["id"]) == int(decision["battle_id"]):
 				_battle_panel.hide()
+				_battle_parley.hide()
 				_battle_encounter.open(session.kernel.data, session.kernel.state, decision)
 				_fit_battle_encounter()
 	_raise_overlays()
 
-func _on_battle_decision_selected(token: String, choice: String) -> void:
+## A new parley turns the camera to the field between the lines (the player may move it
+## after: showing the same parley again leaves the camera where he put it).
+func _open_parley(decision: Dictionary) -> void:
+	var view: Map3DView = current_screen.map3d_view() if current_screen != null and current_screen.has_method("map3d_view") else null
+	if view != null and _battle_parley.token() != String(decision["token"]):
+		view.look_at_pack(decision["place_pack"], session.kernel.data.bal("map3d_parley_camera_m"))
+	_battle_parley.show_parley(decision)
+	_fit_battle_encounter()
+
+## The parley answered: an accepted answer keeps the window and shows the duel's result.
+func _on_parley_selected(token: String, choice: String) -> void:
+	var battle_id := -1
+	var pending: Dictionary = session.kernel.query(&"pending_decision")
+	if String(pending.get("token", "")) == token:
+		battle_id = int(pending["battle_id"])
+	var result: Dictionary = await _on_battle_decision_selected(token, choice)
+	if result["status"] != "accepted":
+		return
+	for battle: Dictionary in session.kernel.query(&"battle_view")["battles"]:
+		if int(battle["id"]) == battle_id:
+			_battle_parley.show_result(Words.worded(session.kernel.data, session.kernel.state, battle["duel"]))
+			_fit_battle_encounter()
+
+## "To battle": the window closes and the clock runs on at the speed the player had.
+func _on_to_battle() -> void:
+	_battle_parley.hide()
+	session.clock.set_speed(session.clock.resume_speed)
+
+func _on_battle_decision_selected(token: String, choice: String) -> Dictionary:
 	var result: Dictionary = await session.ask(&"resolve_battle_decision", [token, choice])
 	var view: Dictionary = session.kernel.query(&"battle_view")
 	var pending: Dictionary = view["decision"]
@@ -340,6 +383,7 @@ func _on_battle_decision_selected(token: String, choice: String) -> void:
 	else:
 		_battle_encounter.hide()
 		_battle_panel.hide()
+	return result
 
 func _open_battle_for(code: String) -> void:
 	var view: Dictionary = session.kernel.query(&"battle_view")
@@ -489,6 +533,8 @@ func _refresh_battle_encounter() -> void:
 	if state == State.MENU or decision.is_empty() \
 			or (_war_room_screen != null and _war_room_screen.visible):
 		_battle_encounter.hide()
+		if not decision.is_empty() and _battle_parley != null:
+			_battle_parley.hide()
 		return
 	_show_battle_decision(decision)
 

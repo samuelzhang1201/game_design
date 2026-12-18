@@ -1,0 +1,140 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" uid="uid://b4xbt0npqul2u" path="res://assets/2D/ui/theme/game_theme.tres" id="1_theme"]
+[ext_resource type="Script" uid="uid://d3mabtcqbp6lu" path="res://scripts/ui/battle_parley_panel.gd" id="2_script"]
+[ext_resource type="Texture2D" uid="uid://p1jqgjgkq1pm" path="res://assets/2D/ui/panels/leather_grain_light.png" id="3_grain"]
+[ext_resource type="Texture2D" uid="uid://cnctm0nndn0qh" path="res://assets/2D/ui/panels/leather_grain_dark.png" id="4_grain_dark"]
+[ext_resource type="Script" uid="uid://c44j2v837vlnv" path="res://scripts/common/theme/vellum_panel_style.gd" id="5_vellum"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_leather"]
+bg_color = Color(0.12156863, 0.101960786, 0.08235294, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.65882355, 0.5411765, 0.29803923, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 8
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="StyleBox" id="StyleBox_window"]
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 12.0
+script = ExtResource("5_vellum")
+base = SubResource("StyleBoxFlat_leather")
+grain = ExtResource("3_grain")
+grain_dark = ExtResource("4_grain_dark")
+grain_alpha = 0.1
+shade_top = 0.05
+shade_bottom = 0.14
+inner_rule = Color(1, 1, 1, 0)
+
+[node name="BattleParleyPanel" type="Control"]
+editor_description = "Editor owns layout and theme; runtime fills the parley's men, its answers and its result, and stands the window in the lower third of the map."
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("1_theme")
+script = ExtResource("2_script")
+
+[node name="Window" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+editor_description = "GameRoot stands this in the lower third of the active map (fit_to)."
+layout_mode = 0
+offset_left = 150.0
+offset_top = 500.0
+offset_right = 1130.0
+offset_bottom = 700.0
+theme_override_styles/panel = SubResource("StyleBox_window")
+
+[node name="Body" type="HBoxContainer" parent="Window"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Ours" type="VBoxContainer" parent="Window/Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+
+[node name="Portrait" type="TextureRect" parent="Window/Body/Ours"]
+custom_minimum_size = Vector2(88, 110)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Name" type="Label" parent="Window/Body/Ours"]
+layout_mode = 2
+theme_type_variation = &"CardSection"
+text = "Our champion"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Middle" type="VBoxContainer" parent="Window/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Window/Body/Middle"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+text = "The lines stand"
+
+[node name="Scroll" type="ScrollContainer" parent="Window/Body/Middle"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Facts" type="VBoxContainer" parent="Window/Body/Middle/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Call" type="Label" parent="Window/Body/Middle/Scroll/Facts"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CardText"
+text = "The enemy's champion rides out between the lines."
+autowrap_mode = 3
+
+[node name="Options" type="VBoxContainer" parent="Window/Body/Middle/Scroll/Facts"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ToBattle" type="Button" parent="Window/Body/Middle"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 8
+theme_type_variation = &"Command"
+text = "To battle"
+
+[node name="Theirs" type="VBoxContainer" parent="Window/Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+
+[node name="Portrait" type="TextureRect" parent="Window/Body/Theirs"]
+custom_minimum_size = Vector2(88, 110)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Name" type="Label" parent="Window/Body/Theirs"]
+layout_mode = 2
+theme_type_variation = &"CardSection"
+text = "Their champion"
+horizontal_alignment = 1
+autowrap_mode = 3
