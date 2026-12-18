@@ -282,6 +282,10 @@ func _finish_overlays() -> void:
 	_battle_parley = __new_overlay("res://scenes/panels/battle_parley_panel.tscn", "BattleParleyPanel")
 	_battle_parley.decision_selected.connect(_on_parley_selected)
 	_battle_parley.to_battle.connect(_on_to_battle)
+	# the result holds the clock while it stands; however it closes, the hold goes with it
+	_battle_parley.visibility_changed.connect(func() -> void:
+		if not _battle_parley.visible:
+			session.clock.release("parley_result"))
 	place_overlay(_battle_parley, func(new_state: State) -> void: if new_state == State.MENU: _battle_parley.hide())
 	_battle_panel = __new_overlay("res://scenes/panels/battle_panel.tscn")
 	add_child(_battle_panel)
@@ -354,21 +358,24 @@ func _open_parley(decision: Dictionary) -> void:
 	_battle_parley.show_parley(decision)
 	_fit_battle_encounter()
 
-## The parley answered: an accepted answer keeps the window and shows the duel's result.
+## The parley answered: an accepted answer (or one already given) keeps the window, shows
+## the duel's result and holds the clock until "To battle"; a refused one says why.
 func _on_parley_selected(token: String, choice: String) -> void:
-	var battle_id := -1
-	var pending: Dictionary = session.kernel.query(&"pending_decision")
-	if String(pending.get("token", "")) == token:
-		battle_id = int(pending["battle_id"])
+	var battle_id := _battle_parley.battle_id()
 	var result: Dictionary = await _on_battle_decision_selected(token, choice)
-	if result["status"] != "accepted":
+	if result["status"] == "invalid":
+		_battle_parley.show_status(Words.text(session.kernel.data, session.kernel.state, result.get("reason", "")))
+		return
+	if not result["status"] in ["accepted", "duplicate"]:
 		return
 	for battle: Dictionary in session.kernel.query(&"battle_view")["battles"]:
 		if int(battle["id"]) == battle_id:
 			_battle_parley.show_result(Words.worded(session.kernel.data, session.kernel.state, battle["duel"]))
+			session.clock.hold("parley_result")
 			_fit_battle_encounter()
 
-## "To battle": the window closes and the clock runs on at the speed the player had.
+## "To battle": the window closes (letting the result's hold go) and the clock runs on at
+## the speed the player had.
 func _on_to_battle() -> void:
 	_battle_parley.hide()
 	session.clock.set_speed(session.clock.resume_speed)
@@ -379,7 +386,7 @@ func _on_battle_decision_selected(token: String, choice: String) -> Dictionary:
 	var pending: Dictionary = view["decision"]
 	if not pending.is_empty():
 		_show_battle_decision(pending)
-		if result["status"] == "invalid": _battle_panel.show_result(result)
+		if result["status"] == "invalid" and _battle_panel.visible: _battle_panel.show_result(result)
 	else:
 		_battle_encounter.hide()
 		_battle_panel.hide()
@@ -700,6 +707,8 @@ func toggle_war_room() -> void:
 		leave_war_room(Callable())
 		return
 	__step_aside_for(_war_room_screen)
+	# the parley's window does not stand over the room: a pending choice opens again as it closes
+	_battle_parley.hide()
 	if current_screen == null or not current_screen.has_method("map_panel"):
 		return
 	var map: Control = current_screen.map_panel()

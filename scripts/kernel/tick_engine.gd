@@ -131,7 +131,7 @@ func _offer_parley(state: GameState, tx: Dictionary, id: int) -> Dictionary:
 		var journal: Dictionary = tx["journal"]
 		if BattleParley.is_news(offer.duel) and not journal["battles"].any(func(prior: Dictionary) -> bool: return prior.get("token", "") == token):
 			var line: Dictionary = offer.duel
-			line.merge({"kind": "duel", "battle_id": id, "token": token,
+			line.merge({"kind": "duel", "battle_id": id, "token": token, "crown_side": BattleParley.crown_side(state, battle),
 				"att": battle.get("att", []).duplicate(), "def": battle.get("def", []).duplicate(),
 				"town": battle.get("town", ""), "place_x_m": battle.get("place_x_m", 0), "place_y_m": battle.get("place_y_m", 0)}, true)
 			journal["battles"].append(line)

@@ -89,6 +89,7 @@ func test_an_absent_kings_commander_answers_and_the_day_tells_it() -> void:
 	if news and told.size() == 1:
 		assert_eq(String(told[0]["token"]), String(battle["rites"]["token"]))
 		assert_eq(String(told[0]["winner"]), String(duel["winner"]))
+		assert_eq(String(told[0].get("crown_side", "")), BattleParley.crown_side(s, battle), "the report's line knows the crown's side")
 
 
 func test_answer_after_a_load_matches_answer_before() -> void:

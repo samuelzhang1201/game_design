@@ -14,6 +14,8 @@ signal to_battle
 var session: Session
 var _token := ""
 var _battle_id := -1
+## The first champion offered: the left column shows him when no other is hovered.
+var _first_man: Dictionary = {}
 var _map_rect := Rect2()
 
 func _enter_tree() -> void:
@@ -27,6 +29,14 @@ func _ready() -> void:
 ## The token of the parley shown last.
 func token() -> String:
 	return _token
+
+## The battle of the parley shown last.
+func battle_id() -> int:
+	return _battle_id
+
+## A line under the answers: why an answer was refused.
+func show_status(text: String) -> void:
+	%Status.text = text
 
 ## Stands the window in the lower third of `map_rect` (global), centred.
 func fit_to(map_rect: Rect2) -> void:
@@ -50,7 +60,8 @@ func show_parley(view: Dictionary) -> void:
 	%Call.text = Words.say(d, s, "ui.battle.parley.called", {"name": enemy["name"], "house": enemy["house"]}) \
 		if not enemy.is_empty() else Words.say(d, s, "ui.battle.parley.uncalled")
 	_clear_options()
-	var first: Dictionary = {}
+	%Status.text = ""
+	_first_man = {}
 	for option: Dictionary in view.get("options", []):
 		var choice := String(option["choice"])
 		var man: Dictionary = option.get("man", {})
@@ -70,15 +81,17 @@ func show_parley(view: Dictionary) -> void:
 				"boldness": int(man["boldness"]), "odds": option["odds_word"], "worst_lower": option["worst"]})
 			button.mouse_entered.connect(_show_man.bind(%Ours, man))
 			button.focus_entered.connect(_show_man.bind(%Ours, man))
-			if first.is_empty():
-				first = man
+			button.mouse_exited.connect(_show_first)
+			button.focus_exited.connect(_show_first)
+			if _first_man.is_empty():
+				_first_man = man
 		button.pressed.connect(func() -> void: decision_selected.emit(_token, choice))
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		row.add_child(button)
 		row.add_child(detail)
 		%Options.add_child(row)
-	_show_man(%Ours, first)
+	_show_first()
 	_show_man(%Theirs, enemy)
 	%ToBattle.hide()
 	show()
@@ -106,6 +119,7 @@ func show_result(duel: Dictionary) -> void:
 	for e: Dictionary in duel.get("effects", []):
 		lines.append(_effect_line(e))
 	%Call.text = "\n".join(lines)
+	%Status.text = ""
 	_clear_options()
 	_show_man(%Ours, crown)
 	_show_man(%Theirs, enemy)
@@ -131,6 +145,9 @@ func _effect_line(e: Dictionary) -> String:
 			return Words.say(d, s, "ui.battle.parley.effect_legitimacy", p)
 	# a fate: its reason names the man and what befell him
 	return Words.text(d, s, e["reason"])
+
+func _show_first() -> void:
+	_show_man(%Ours, _first_man)
 
 func _show_man(column: Control, man: Dictionary) -> void:
 	column.modulate.a = 0.0 if man.is_empty() else 1.0
