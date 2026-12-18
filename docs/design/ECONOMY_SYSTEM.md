@@ -81,7 +81,7 @@ Rounding: each payment is a whole number, rounded once, and the remainder stays 
 | What the king does | Memory *(tune)* |
 |---|---|
 | Presses for unpaid dues | −10 |
-| Forgives unpaid dues | +8 |
+| Forgives unpaid dues | +8 for each month of its dues, in proportion, at most +16 *(tune)* |
 | Keeps its men past the free days | −3 a month |
 | Leaves its men unpaid | −8 a month |
 | Sends its men home before the free days end | +5 |
@@ -96,7 +96,7 @@ Only a regiment of the king's with living men, and not captured, defends a provi
 A house owes the crown 200‰ of its tax, today's `crown_share_permille`. At regard 0 or better it pays in full. Below 0 it withholds 6‰ of the dues for each point, at most 600‰ *(tune)*. What it withholds is recorded as **unpaid dues**, with its reason, and the king may:
 
 - **press**: the house pays what it can of them at once; memory falls;
-- **forgive**: they are struck out; memory rises;
+- **forgive**: they are struck out; memory rises with what was owed, so a small debt buys little goodwill;
 - **do nothing**: they stand. This is the default and asks nothing of the player.
 
 ## 5. Men

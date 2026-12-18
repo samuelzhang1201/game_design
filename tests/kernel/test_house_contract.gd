@@ -161,8 +161,17 @@ func test_press_takes_what_the_purse_holds() -> void:
 func test_forgive_strikes_the_debt_out() -> void:
 	var sys := ActionSystem.new(data)
 	s.houses["Harrow"]["unpaid"] = 90
+	var dues := int(RealmEconomy.purses(data, s)["houses"]["Harrow"]["dues"])
 	sys.execute(ActionRequest.make("DUES_FORGIVE", {"house": "Harrow"}), s)
-	assert_eq([int(s.houses["Harrow"]["unpaid"]), int(s.houses["Harrow"]["memory"])], [0, 8])
+	assert_eq([int(s.houses["Harrow"]["unpaid"]), int(s.houses["Harrow"]["memory"])], [0, 8 * 90 / dues])
+
+func test_forgiveness_is_worth_what_was_owed() -> void:
+	var dues := int(RealmEconomy.purses(data, s)["houses"]["Harrow"]["dues"])
+	for c: Array in [[dues, 8], [dues / 2, 4], [dues / 9, 0], [dues * 5, 16]]:
+		s.houses["Harrow"]["unpaid"] = c[0]
+		s.houses["Harrow"]["memory"] = 0
+		HouseContract.forgive(data, s, "Harrow")
+		assert_eq(int(s.houses["Harrow"]["memory"]), c[1], "forgiving %d of %d a month" % [c[0], dues])
 
 func test_what_cannot_be_pressed() -> void:
 	var sys := ActionSystem.new(data)
