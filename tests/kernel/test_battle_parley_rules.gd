@@ -21,3 +21,129 @@ func test_the_duel_data_loads() -> void:
 	for k: String in want:
 		assert_eq(int(repo.bal(k)), want[k], k)
 	assert_gt(repo.bal("map3d_parley_camera_m"), 0.0)
+
+const Scenario := preload("res://tests/fixtures/battle_scenario.gd")
+
+
+func _char(martial: int, bold: int, health: int = 50) -> Character:
+	var c := Character.new()
+	c.skills["sk_martial"] = martial
+	c.attributes["boldness"] = bold
+	c.attributes["health"] = health
+	return c
+
+
+## A formed contact battle with a named commander on each side.
+func _battle() -> Dictionary:
+	var repo := SuiteData.with_standoff(SuiteData.loaded())
+	var s := Scenario.contact(repo, 10)
+	BattleContacts.detect_contacts(repo, s)
+	var b: Dictionary = s.battles[0]
+	var formed := {}
+	for side: String in ["att", "def"]:
+		for code: String in b[side]:
+			formed[code] = s.absolute_day()
+	b["formed_day"] = formed
+	return {"repo": repo, "state": s, "battle": b}
+
+
+func test_odds_follow_skill_boldness_health_and_are_held() -> void:
+	var repo := SuiteData.loaded()
+	assert_eq(BattleParley.odds_permille(repo, _char(12, 70), _char(8, 50)), 640)
+	assert_eq(BattleParley.odds_permille(repo, _char(20, 50), _char(0, 50)), 900)
+	assert_eq(BattleParley.odds_permille(repo, _char(0, 50), _char(20, 50)), 100)
+
+
+func test_champions_are_the_side_commanders_never_the_king() -> void:
+	var f := _battle()
+	var crown := BattleParley.crown_side(f.state, f.battle)
+	var mine := BattleParley.champions(f.repo, f.state, f.battle, crown)
+	assert_false(mine.is_empty())
+	assert_false(mine.has("you"))
+	for code: String in f.battle[crown]:
+		if String(Units.row(f.repo, code, f.state).get("is_royal", "0")) == "1":
+			assert_false(mine.has(UnitRoster.commander_of(f.state, code)))
+
+
+func test_no_champion_no_call() -> void:
+	var f := _battle()
+	var crown := BattleParley.crown_side(f.state, f.battle)
+	var foe := "def" if crown == "att" else "att"
+	for code: String in f.battle[foe]:
+		(f.state.military_rosters[code] as UnitRoster).vacate(Msg.make("test"))
+	f.repo.balance["parley_min_fit_men"] = 0
+	assert_eq(BattleParley.champions(f.repo, f.state, f.battle, foe), [])
+	assert_eq(BattleParley.calls(f.repo, f.state, f.battle, crown), "")
+	assert_eq(BattleParley.due(f.repo, f.state, f.battle),
+		not BattleParley.champions(f.repo, f.state, f.battle, crown).is_empty())
+
+
+func test_a_bold_man_calls_a_cautious_one_does_not() -> void:
+	var f := _battle()
+	var foe_side := "def" if BattleParley.crown_side(f.state, f.battle) == "att" else "att"
+	var man := BattleParley.champions(f.repo, f.state, f.battle, foe_side)[0]
+	var c: Character = f.state.characters[man]
+	c.skills["sk_martial"] = 20
+	c.attributes["boldness"] = 90
+	c.attributes["temper"] = 90
+	assert_eq(BattleParley.calls(f.repo, f.state, f.battle, foe_side), man)
+	c.attributes["boldness"] = 10
+	c.attributes["temper"] = 10
+	assert_eq(BattleParley.calls(f.repo, f.state, f.battle, foe_side), "")
+
+
+func test_no_enemy_call_in_its_cooldown() -> void:
+	var f := _battle()
+	var foe_side := "def" if BattleParley.crown_side(f.state, f.battle) == "att" else "att"
+	var man := BattleParley.champions(f.repo, f.state, f.battle, foe_side)[0]
+	var c: Character = f.state.characters[man]
+	c.skills["sk_martial"] = 20
+	c.attributes["boldness"] = 90
+	c.attributes["temper"] = 90
+	var host := "host_test"
+	f.state.foes[f.battle[foe_side][0]]["host"] = host
+	f.state.ai_hosts[host] = {}
+	f.state.ai_hosts[host]["parley_after_day"] = f.state.absolute_day() + 5
+	assert_eq(BattleParley.calls(f.repo, f.state, f.battle, foe_side), "")
+	f.state.ai_hosts[host]["parley_after_day"] = f.state.absolute_day()
+	assert_eq(BattleParley.calls(f.repo, f.state, f.battle, foe_side), man)
+
+
+func test_due_only_once_formed_large_field_and_unfought() -> void:
+	var f := _battle()
+	assert_true(BattleParley.due(f.repo, f.state, f.battle))
+	var b: Dictionary = f.battle
+	b["rounds"] = 1
+	assert_false(BattleParley.due(f.repo, f.state, b))
+	b["rounds"] = 0
+	b["town"] = "x"
+	assert_false(BattleParley.due(f.repo, f.state, b))
+	b["town"] = ""
+	b["rites"] = {}
+	assert_false(BattleParley.due(f.repo, f.state, b))
+	b.erase("rites")
+	b["routed_side"] = "att"
+	assert_false(BattleParley.due(f.repo, f.state, b))
+	b.erase("routed_side")
+	var formed: Dictionary = b["formed_day"]
+	b["formed_day"] = {}
+	assert_false(BattleParley.due(f.repo, f.state, b))
+	b["formed_day"] = formed
+	f.repo.balance["parley_min_fit_men"] = 10000000
+	assert_false(BattleParley.due(f.repo, f.state, b))
+	f.repo.balance["parley_min_fit_men"] = 500
+	f.repo.balance["battle_standoff_days"] = 0
+	assert_false(BattleParley.due(f.repo, f.state, b))
+
+
+func test_present_near_any_own_unit_not_the_battle_place() -> void:
+	var f := _battle()
+	var crown := BattleParley.crown_side(f.state, f.battle)
+	var at := Units.at_m(f.repo, f.state, f.battle[crown][0])
+	var radius := int(f.repo.bal("king_command_radius_m"))
+	f.battle["place_x_m"] = at.x + 50000
+	f.state.king_state["x_m"] = at.x + radius - 100
+	f.state.king_state["y_m"] = at.y
+	assert_true(BattleParley.king_present(f.repo, f.state, f.battle))
+	f.state.king_state["x_m"] = at.x + radius + 100
+	assert_false(BattleParley.king_present(f.repo, f.state, f.battle))
