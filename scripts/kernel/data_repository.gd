@@ -152,6 +152,8 @@ var battle_outcomes: Array[Dictionary] = []
 ## morale_decay_permille, retreat_odds_permille, retreats_on_contact (bool)}.
 var battle_stances: Dictionary = {}
 var parley_clauses: Dictionary = {}
+## Duel fates for the loser, in file order: {fate, weight}.
+var duel_fates: Array = []
 var prisoner_terms: Dictionary = {}
 var battle_formations: Dictionary = {}
 var battle_orders: Dictionary = {}

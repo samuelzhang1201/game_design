@@ -430,6 +430,9 @@ static func intel_and_battle(repo: DataRepository, dir: String) -> bool:
 			["clause", "label", "law", "scope", "policy_map"],
 			func(r): repo.parley_clauses[String(r["clause"])] = r.duplicate()):
 		return false
+	if not repo.load_if_present(DataCsv.table_path(dir, "duel_fates"), ["fate", "weight"],
+			func(r): repo.duel_fates.append({"fate": String(r["fate"]), "weight": int(r["weight"])})):
+		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "battle_stances"),
 			["stance", "label", "defence_permille", "morale_decay_permille",
 			"retreat_odds_permille", "retreats_on_contact"],
