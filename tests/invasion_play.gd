@@ -44,23 +44,31 @@ static func open_on_invasion(repo: DataRepository) -> DataRepository:
 
 
 ## One day, exactly as the kernel's advance_day plays it: the thirtieth is the tick.
-## Unattended (`acknowledge_encounters`), every face-off goes on and a parley is
-## answered as the crown's commander would answer it (BattleParley.commander_choice).
+## Unattended (`acknowledge_encounters`), each decision is answered by unattended_choice.
 static func day(engine: TickEngine, s: GameState, acknowledge_encounters := false) -> Dictionary:
 	var out := engine.resolve_day(s)
 	while out["status"] == "blocked" and acknowledge_encounters:
 		var decision: Dictionary = out["decision"]
-		var choice := ""
-		if decision["kind"] == "encounter":
-			choice = "continue"
-		elif decision["kind"] == BattleParley.KIND:
-			var battle := BattleSystem.battle_by_id(s, int(decision["battle_id"]))
-			choice = BattleParley.commander_choice(engine.data, s, battle, decision)
-		else:
+		var choice := unattended_choice(engine.data, s, decision)
+		if choice == "":
 			break
 		engine.resolve_decision(s, String(decision["token"]), choice)
 		out = engine.resolve_day(s)
 	return out
+
+
+## The answer a run with nobody giving orders gives `decision` (the day's pending one):
+## a face-off goes on, a parley is answered as the crown's commander would answer it
+## (BattleParley.commander_choice); "" for any other kind, which the caller answers.
+## The tools that play unattended (sim_invasion, chapter0_numbers, battle_stage, the
+## map bench) answer through it too.
+static func unattended_choice(repo: DataRepository, s: GameState, decision: Dictionary) -> String:
+	match String(decision.get("kind", "")):
+		"encounter":
+			return "continue"
+		BattleParley.KIND:
+			return BattleParley.commander_choice(repo, s, BattleSystem.battle_by_id(s, int(decision["battle_id"])), decision)
+	return ""
 
 
 ## The caller explicitly chooses whether these unattended trials acknowledge encounters.
