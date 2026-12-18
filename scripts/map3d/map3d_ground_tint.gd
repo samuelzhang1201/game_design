@@ -179,8 +179,8 @@ const TINTED_ALBEDO := """vec3 base_albedo = mat.albedo_height.rgb * color_map.r
 	}
 	vec4 tint = vec4(0.0);
 	if (tint_mix > 0.0) {
-		// The manor under the point, its edge SMOOTH (2026-10-04: 拉近尽头
-		// manor交界处会有很明显的锯齿形): the four index texels round the point,
+		// The manor under the point, its edge SMOOTH (zoomed in, a stepped
+		// edge between two manors shows plainly): the four index texels round the point,
 		// each id's bilinear weight summed, the heaviest id's colour against the
 		// next one's, the line where their weights meet anti-aliased over one
 		// screen px — the index's 50 m staircase becomes the curve it stands for.
