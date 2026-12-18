@@ -296,6 +296,9 @@ msgstr "no passable ground in the circle is reachable from the unit"
 msgid "army.task.search_waiting"
 msgstr "search travel is waiting"
 
+msgid "army.task.sent_home"
+msgstr "sent home to House {house}"
+
 msgid "army.task.task_reached"
 msgstr "the {kind} task reached the unit (revision {revision})"
 
@@ -2406,6 +2409,7 @@ msgstr "Supply orders for {regiment}"
 msgid "courier.said.no_commander"
 msgstr "Departure requires an eligible commander"
 
+
 msgid "courier.said.stale"
 msgstr "Newer orders stand: this one is set aside"
 
@@ -2540,6 +2544,12 @@ msgstr "Give a flow to a councillor"
 
 msgid "data.action.guard_adjust.label"
 msgstr "Adjust your personal guard"
+
+msgid "data.action.house_counter.label"
+msgstr "Bargain with a house over its answer"
+
+msgid "data.action.house_send_home.label"
+msgstr "Send a house's regiments home"
 
 msgid "data.action.house_summon.label"
 msgstr "Summon a house's regiments"
@@ -6955,14 +6965,29 @@ msgstr "The {regiment} loses {lost} to {what}."
 msgid "hazard.trouble_on_the_road"
 msgstr "trouble on the road"
 
+msgid "house.reason.counter_gold"
+msgstr "offered {gold} gold for its men"
+
+msgid "house.reason.counter_manor"
+msgstr "offered {manor} for its men"
+
 msgid "house.reason.forgiven"
 msgstr "forgiven {gold} gold of unpaid dues"
+
+msgid "house.reason.kept_late"
+msgstr "its men kept past their free days"
 
 msgid "house.reason.pressed"
 msgstr "pressed for {gold} gold of unpaid dues"
 
+msgid "house.reason.sent_early"
+msgstr "its men sent home before their free days ran out"
+
 msgid "house.reason.undefended"
 msgstr "an enemy stood in its province and no king's regiment with it"
+
+msgid "house.reason.unpaid"
+msgstr "its men left unpaid"
 
 msgid "house.reason.withheld"
 msgstr "withheld dues of {gold} gold (regard {regard_signed})"
@@ -8145,6 +8170,9 @@ msgstr "bought across the border for {gold} gold"
 msgid "manor.reason.bought_joined"
 msgstr "bought from House {family} for {gold} gold and joined to {province}"
 
+msgid "manor.reason.counter_offer"
+msgstr "given to House {house} for its men"
+
 msgid "manor.reason.finished"
 msgstr "finished after {days} days"
 
@@ -8825,6 +8853,12 @@ msgstr "{reason} (through absolute day {day}, inclusive)."
 msgid "order.refused.cooldown"
 msgstr "{action} is on cooldown until tick {tick}"
 
+msgid "order.refused.counter_bad_offer"
+msgstr "Offer House {house} gold, a manor of the crown's, or its unpaid dues"
+
+msgid "order.refused.counter_not_open"
+msgstr "House {house} gave you no short answer to bargain over, or its answer already stands"
+
 msgid "order.refused.courier_fee"
 msgstr "The chancery cannot pay a courier to ride for {regiment}"
 
@@ -9045,11 +9079,17 @@ msgstr "{regiment} has no one under arms to march"
 msgid "order.refused.no_workshop"
 msgstr "{manor} has no war workshop"
 
+msgid "order.refused.none_serving"
+msgstr "No regiment of House {house}'s serves you"
+
 msgid "order.refused.not_house_regiment"
 msgstr "{regiment} is not House {house}'s to send"
 
 msgid "order.refused.not_realm_town"
 msgstr "That is no town of the realm"
+
+msgid "order.refused.not_serving"
+msgstr "{regiment} is not House {house}'s serving you"
 
 msgid "order.refused.not_yours"
 msgstr "{regiment} is not yours to command"
@@ -9311,6 +9351,9 @@ msgstr "The receiving unit is still in battle."
 
 msgid "order.refused.recruit_wrong_arm"
 msgstr "Reinforcements must match the unit's arm."
+
+msgid "order.refused.regiment_engaged"
+msgstr "{regiment} is in a fight and cannot leave until it is over"
 
 msgid "order.refused.regiment_surrendered"
 msgstr "This regiment has surrendered and is no longer yours to command."
@@ -9828,6 +9871,14 @@ msgstr "{character} caught skimming {flow_lower} ({gold} gold)"
 msgid "outcome.council.now_governs"
 msgstr "{character} now governs {flow_lower}"
 
+msgid "outcome.counter.answered"
+msgid_plural "outcome.counter.answered"
+msgstr[0] "House {house} answers again and sends {n} more regiment"
+msgstr[1] "House {house} answers again and sends {n} more regiments"
+
+msgid "outcome.counter.gold"
+msgstr "{gold} gold offered to House {house}"
+
 msgid "outcome.courier.carries_too"
 msgid_plural "outcome.courier.carries_too"
 msgstr[0] "The courier for {regiment} carries this too, {what}; about {n} day"
@@ -9883,6 +9934,11 @@ msgstr "{pool} goods sold"
 
 msgid "outcome.goods.sold"
 msgstr "sold {gold} gold of {pool} goods{market}"
+
+msgid "outcome.house.sent_home"
+msgid_plural "outcome.house.sent_home"
+msgstr[0] "{n} regiment of House {house}'s marches home"
+msgstr[1] "{n} regiments of House {house}'s march home"
 
 msgid "outcome.king.cannot_follow"
 msgstr "The king cannot follow that regiment."

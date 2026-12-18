@@ -260,6 +260,23 @@ static func invalidate_task(state: GameState, id: String, reason: Variant) -> vo
 		_transition(state, record, "invalid", reason)
 
 
+## The unit's battle tasks end (its house sent it home): its current task is
+## cancelled with `reason` and one still riding to it is invalid.
+static func clear(state: GameState, unit: String, reason: Variant) -> void:
+	var ledger: Dictionary = state.unit_tasks.get(unit, {})
+	if ledger.is_empty():
+		return
+	var ids: Array = (ledger["orders"] as Dictionary).keys()
+	ids.sort()
+	for id: String in ids:
+		var record: Dictionary = ledger["orders"][id]
+		if record["status"] == "pending":
+			_transition(state, record, "invalid", reason)
+		elif id == String(ledger["current_id"]):
+			_transition(state, record, "cancelled", reason)
+	ledger["current_id"] = ""
+
+
 static func issue_task(repo: DataRepository, state: GameState, raw: Dictionary) -> Dictionary:
 	var why := _format_error(raw)
 	if not Msg.is_ok(why):

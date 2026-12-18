@@ -279,3 +279,164 @@ func test_a_house_regiment_at_home_stands_in_no_army_group() -> void:
 	assert_false(ArmyGroups.eligible(data, s, code))
 	s.regiments[code]["service"] = {"from_day": s.absolute_day()}
 	assert_true(ArmyGroups.eligible(data, s, code))
+
+## --- service, free days and sending home (§5.4) ---
+
+func _next_day() -> void:
+	s.day += 1
+	if s.day > Calendar.DAYS_PER_TICK:
+		s.day = 1
+		s.tick += 1
+
+## Two of Harrow's regiments serving since `since`, with `free` free days left.
+func _serving(since: int, free: int) -> Array:
+	var two: Array = HouseLevies.regiments_of(data, s, "Harrow").slice(0, 2)
+	assert_eq(two.size(), 2)
+	for code: String in two:
+		s.regiments[code]["service"] = {"from_day": since}
+		s.regiments[code]["free_days"] = free
+	return two
+
+## Stands `code` in its home town, not marching.
+func _at_home(code: String) -> void:
+	var m := ArmyRoute.pack_to_metres(data, SupplyLines.burg_px(data, HouseLevies.home_town(data, s, code)))
+	s.regiments[code]["x_m"] = m.x
+	s.regiments[code]["y_m"] = m.y
+	s.regiments[code]["order"] = ArmySystem.ORDER_GARRISON
+
+func test_forty_days_served_leave_no_free_days() -> void:
+	var code := String(_serving(s.absolute_day(), 40)[0])
+	for i in 39:
+		HouseLevies.step_day(data, s)
+		_next_day()
+	assert_eq(int(s.regiments[code]["free_days"]), 1)
+	HouseLevies.step_day(data, s)
+	assert_eq(int(s.regiments[code]["free_days"]), 0)
+	HouseLevies.step_day(data, s)
+	assert_eq(int(s.regiments[code]["free_days"]), 0, "never below zero")
+
+func test_the_days_before_a_late_regiment_comes_do_not_count() -> void:
+	var code := String(_serving(s.absolute_day() + 15, 40)[0])
+	for i in 15:
+		HouseLevies.step_day(data, s)
+		_next_day()
+	assert_eq(int(s.regiments[code]["free_days"]), 40)
+	HouseLevies.step_day(data, s)
+	assert_eq(int(s.regiments[code]["free_days"]), 39)
+
+func test_the_march_home_does_not_count_and_home_ends_the_service() -> void:
+	var code := String(_serving(s.absolute_day(), 30)[0])
+	s.regiments[code]["going_home"] = true
+	s.regiments[code]["order"] = ArmySystem.ORDER_MARCH
+	HouseLevies.step_day(data, s)
+	assert_eq(int(s.regiments[code]["free_days"]), 30)
+	assert_true(s.regiments[code].has("service"), "still on the road")
+	_at_home(code)
+	HouseLevies.step_day(data, s)
+	assert_false(s.regiments[code].has("service"))
+	assert_false(s.regiments[code].has("going_home"))
+	assert_eq(int(s.regiments[code]["free_days"]), 30, "no spring since it was summoned")
+
+func test_spring_gives_forty_days_at_home_and_to_one_serving_when_it_is_home() -> void:
+	var two := _serving(s.absolute_day(), 5)
+	var home := String(HouseLevies.regiments_of(data, s, "Harrow")[2])
+	s.regiments[home]["free_days"] = 10
+	s.tick = Calendar.TICKS_PER_YEAR + 1
+	s.day = 1
+	HouseLevies.step_day(data, s)
+	assert_eq(int(s.regiments[home]["free_days"]), 40)
+	assert_eq(int(s.regiments[String(two[0])]["free_days"]), 4, "serving: it spends a day, gets none")
+	s.regiments[String(two[0])]["going_home"] = true
+	_at_home(String(two[0]))
+	_next_day()
+	HouseLevies.step_day(data, s)
+	assert_eq(int(s.regiments[String(two[0])]["free_days"]), 40, "home after the spring")
+
+func test_sending_home_on_day_ten_gives_five_once() -> void:
+	var two := _serving(s.absolute_day() - 10, 30)
+	HouseContract.ensure(data, s)
+	var memory := int(s.houses["Harrow"]["memory"])
+	var sys := ActionSystem.new(data)
+	var req := ActionRequest.make("HOUSE_SEND_HOME", {"house": "Harrow", "regiments": two})
+	assert_eq(sys.validate(req, s), Msg.ok())
+	sys.execute(req, s)
+	assert_eq(int(s.houses["Harrow"]["memory"]), memory + 5)
+	for code: String in two:
+		assert_true(bool(s.regiments[code]["going_home"]), code)
+		assert_eq(String(s.regiments[code]["order"]), ArmySystem.ORDER_MARCH, code)
+		assert_false(HouseLevies.is_kings(data, s, code), code)
+	assert_eq(Msg.key_of(sys.validate(req, s)), "order.refused.none_serving", "all gone")
+
+func test_sending_home_past_the_free_days_gives_nothing() -> void:
+	var two := _serving(s.absolute_day() - 50, 0)
+	HouseContract.ensure(data, s)
+	var memory := int(s.houses["Harrow"]["memory"])
+	assert_eq(HouseLevies.send_home(data, s, "Harrow", two, true), two)
+	assert_eq(int(s.houses["Harrow"]["memory"]), memory)
+
+func test_a_regiment_sent_home_carries_no_task_supply_or_carry_order() -> void:
+	var two := _serving(s.absolute_day(), 40)
+	var code := String(two[0])
+	var other := String(two[1])
+	var town := HouseLevies.home_town(data, s, code)
+	s.supply_lines[code] = SupplyLines.new_record(town, 1000, 1)
+	s.regiments[code]["carry_days"] = 5
+	s.army_tasks["AT90"] = {"id": "AT90", "kind": "patrol", "unit_codes": [code, other], "revision": 1,
+		"revisions": {"1": {"kind": "patrol", "cancel": false, "sequence": 1, "issued_day": 1}},
+		"units": {code: {"status": "received", "received_revision": 1, "received_day": 1},
+			other: {"status": "received", "received_revision": 1, "received_day": 1}},
+		"history": [], "requests": {}}
+	s.unit_tasks[code] = {"current_id": "bt1", "issued_sequence": 2, "received_sequence": 1,
+		"player_received_sequence": 1, "orders": {
+			"bt1": {"request": {"source": "player"}, "sequence": 1, "status": "received", "history": []},
+			"bt2": {"request": {"source": "player"}, "sequence": 2, "status": "pending", "history": []}}}
+	HouseLevies.send_home(data, s, "Harrow", [code], false)
+	assert_false(s.supply_lines.has(code), "supply point")
+	assert_eq(int(s.regiments[code]["carry_days"]), int(data.bal("army_carry_default_days")), "carry order")
+	assert_eq(ArmyTasks.live_units(s.army_tasks["AT90"]), [other], "area task, the other still on it")
+	assert_true(ArmyTasks.acting(s, "AT90", code).is_empty())
+	assert_true(BattleTaskSystem.current(s, code).is_empty(), "battle task")
+	assert_eq(String(s.unit_tasks[code]["orders"]["bt2"]["status"]), "invalid", "a battle task riding")
+
+func test_an_order_riding_to_a_regiment_gone_home_is_set_aside() -> void:
+	var code := String(_serving(s.absolute_day(), 40)[0])
+	var sys := ActionSystem.new(data)
+	var capital := String(data.kingdoms[data.resolve_realm("player_realm")]["capital_burg"])
+	var to := SupplyLines.burg_px(data, capital)
+	var req := ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": to.x, "y": to.y})
+	assert_eq(sys.validate(req, s), Msg.ok())
+	sys.execute(req, s)
+	assert_false(s.couriers.is_empty(), "a courier rides with the march")
+	HouseLevies.send_home(data, s, "Harrow", [code], false)
+	var dest := Vector2i(int(s.regiments[code]["dest_x_m"]), int(s.regiments[code]["dest_y_m"]))
+	for i in 60:
+		if s.couriers.is_empty():
+			break
+		CourierSystem.ride_day(data, s)
+	assert_eq(Vector2i(int(s.regiments[code]["dest_x_m"]), int(s.regiments[code]["dest_y_m"])), dest, "still marching home")
+
+func test_a_regiment_in_a_battle_is_refused_and_not_sent() -> void:
+	var code := String(_serving(s.absolute_day(), 40)[0])
+	s.battles.append({"id": 900, "att": [code], "def": []})
+	var req := ActionRequest.make("HOUSE_SEND_HOME", {"house": "Harrow", "regiments": [code]})
+	assert_eq(ActionSystem.new(data).validate(req, s),
+		Msg.make("order.refused.regiment_engaged", {"regiment": code}))
+	assert_eq(HouseLevies.send_home(data, s, "Harrow", [code], true), [])
+	assert_false(s.regiments[code].has("going_home"))
+
+func test_a_month_kept_past_the_free_days_costs_three_once() -> void:
+	_serving(s.absolute_day() - 45, 0)
+	HouseContract.ensure(data, s)
+	var memory := int(s.houses["Harrow"]["memory"])
+	HouseLevies.settle_month(data, s)
+	assert_eq(int(s.houses["Harrow"]["memory"]), memory - 3)
+
+func test_a_month_owed_pay_costs_eight_once() -> void:
+	var two := _serving(s.absolute_day() - 10, 30)
+	for code: String in two:
+		s.regiments[code]["owed"] = 4
+		s.regiments[code]["owed_months"] = 1
+	HouseContract.ensure(data, s)
+	var memory := int(s.houses["Harrow"]["memory"])
+	HouseLevies.settle_month(data, s)
+	assert_eq(int(s.houses["Harrow"]["memory"]), memory - 8)

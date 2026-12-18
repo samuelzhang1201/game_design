@@ -56,6 +56,122 @@ static func order_refusal(repo: DataRepository, state: GameState, req: ActionReq
 		return Msg.make("order.refused.house_regiment", {"regiment": code, "house": family})
 	return Msg.ok()
 
+## Whether the regiment may not leave where it fights: it is in a battle, or
+## defends a town under siege (ECONOMY_SYSTEM.md §5.4).
+static func engaged(repo: DataRepository, state: GameState, code: String) -> bool:
+	if not BattleSystem.battle_of(state, code).is_empty():
+		return true
+	var town := ArmyGround.garrison_town(repo, state, code)
+	return town != "" and SiegeSystem.besieged(repo, state, town)
+
+## The town a house's regiment goes home to: its row's camp_town, else the
+## town of the province it was raised from.
+static func home_town(repo: DataRepository, state: GameState, code: String) -> String:
+	var r := Units.row(repo, code, state)
+	var town := String(r.get("camp_town", ""))
+	if town == "":
+		town = String((repo.provinces.get(String(r.get("province_code", "")), {}) as Dictionary).get("capital_burg", ""))
+	return town
+
+## The day of the house regiments (ECONOMY_SYSTEM.md §5.4), after ArmyPay's
+## day, so the day a regiment spends its last free day is still its house's.
+## On the first day of spring every regiment not serving gets house_free_days.
+## A regiment going home that stands in its home town (home_town), not
+## marching, stops serving; when a spring began since it was summoned it gets
+## its free days then. A serving regiment that has come spends a free day.
+static func step_day(repo: DataRepository, state: GameState) -> void:
+	var today := state.absolute_day()
+	var spring := today - (today - 1) % Calendar.DAYS_PER_YEAR
+	var free := int(repo.bal("house_free_days"))
+	var codes: Array = state.regiments.keys()
+	codes.sort()
+	for code: String in codes:
+		var entry: Dictionary = state.regiments[code]
+		if not entry.has("service"):
+			if today == spring:
+				entry["free_days"] = free
+			continue
+		if bool(entry.get("going_home", false)):
+			if String(entry.get("order", "")) != ArmySystem.ORDER_MARCH \
+					and ArmyTerrain.town_of(repo, Units.row(repo, code, state), state) == home_town(repo, state, code):
+				if int(entry["service"]["from_day"]) < spring:
+					entry["free_days"] = free
+				entry.erase("service")
+				entry.erase("going_home")
+			continue
+		if today >= int(entry["service"]["from_day"]) and int(entry.get("free_days", 0)) > 0 \
+				and not bool(entry.get("captured", false)):
+			entry["free_days"] = int(entry["free_days"]) - 1
+
+## The king sends regiments of `family` home (ECONOMY_SYSTEM.md §5.4): each
+## of `codes` that serves and is not engaged. One summoned but not yet come
+## stops serving where it is; one that has come drops its area task, its
+## battle task and its supply line, carries the default days' load again and
+## marches to its home town going home, where step_day ends its service. Its
+## newest-order marks (order_id, stance_order_id, carry_order_id) pass every
+## courier sent so far, so an order still riding to it is set aside. With `early_ok` the
+## house remembers house_memory_sent_early once when any sent still had free
+## days. Returns the codes sent, in their order.
+static func send_home(repo: DataRepository, state: GameState, family: String, codes: Array, early_ok: bool) -> Array:
+	var sent: Array = []
+	var early := false
+	for code: String in codes:
+		var entry: Dictionary = state.regiments.get(code, {})
+		if not entry.has("service") or bool(entry.get("going_home", false)) or engaged(repo, state, code):
+			continue
+		sent.append(code)
+		early = early or int(entry.get("free_days", 0)) > 0
+		if state.absolute_day() < int(entry["service"]["from_day"]):
+			entry.erase("service")
+			continue
+		var why := Msg.make("army.task.sent_home", {"house": family})
+		ArmyTasks.release(state, code, why)
+		BattleTaskSystem.clear(state, code, why)
+		SupplyLines.retire(state, code)
+		entry["carry_days"] = int(repo.bal("army_carry_default_days"))
+		for mark: String in ["order_id", "stance_order_id", "carry_order_id"]:
+			entry[mark] = state.next_courier_id + 1
+		var town := home_town(repo, state, code)
+		if repo.burgs.has(town):
+			ArmyRoute.set_march(repo, state, code, SupplyLines.burg_px(repo, town))
+		entry["going_home"] = true
+	if early_ok and early:
+		HouseContract.ensure(repo, state)
+		HouseContract.remember(repo, state, family, int(repo.bal("house_memory_sent_early")),
+			Msg.make("house.reason.sent_early"))
+	return sent
+
+## The month's end, after ArmyPay's: each house with a serving regiment that
+## has come and has no free days left remembers house_memory_kept_late once,
+## and each with a regiment the crown owes pay (owed_months > 0)
+## house_memory_unpaid once.
+static func settle_month(repo: DataRepository, state: GameState) -> void:
+	var late: Dictionary = {}
+	var unpaid: Dictionary = {}
+	for code: String in state.regiments:
+		var entry: Dictionary = state.regiments[code]
+		var family := String(entry.get("house", ""))
+		if is_kings(repo, state, code) and entry.has("service") and int(entry.get("free_days", 0)) <= 0:
+			late[family] = true
+		if int(entry.get("owed_months", 0)) > 0:
+			unpaid[family] = true
+	var houses := HouseContract.houses(repo, state)
+	HouseContract.ensure(repo, state)
+	for family: String in houses:
+		if late.has(family):
+			HouseContract.remember(repo, state, family, int(repo.bal("house_memory_kept_late")),
+				Msg.make("house.reason.kept_late"))
+		if unpaid.has(family):
+			HouseContract.remember(repo, state, family, int(repo.bal("house_memory_unpaid")),
+				Msg.make("house.reason.unpaid"))
+
+## The regiments of `family` serving now and not going home, summoned and
+## not yet come included, in regiments_of's order.
+static func serving(repo: DataRepository, state: GameState, family: String) -> Array:
+	return regiments_of(repo, state, family).filter(func(c: String) -> bool:
+		var entry: Dictionary = state.regiments[c]
+		return entry.has("service") and not bool(entry.get("going_home", false)))
+
 ## The living, uncaptured land regiments of `family`, in ArmySystem.ordered order.
 static func regiments_of(repo: DataRepository, state: GameState, family: String) -> Array:
 	var out: Array = []

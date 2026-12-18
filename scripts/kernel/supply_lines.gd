@@ -334,7 +334,7 @@ const MONTH_KEYS := ["m_drawn", "m_arrived", "m_claimed", "m_skim", "m_fee", "m_
 ## A line leaves state.supply_lines (cleared, cancelled, purged): its month's
 ## counters are folded into the regiment's entry under the same keys, so the
 ## marshal's report still tells of its cartage and its skim is still banked.
-static func _retire(state: GameState, code: String) -> void:
+static func retire(state: GameState, code: String) -> void:
 	var ln := line(state, code)
 	var entry: Dictionary = state.regiments.get(code, {})
 	if not ln.is_empty() and not entry.is_empty():
@@ -428,7 +428,7 @@ static func deliver(repo: DataRepository, state: GameState, c: Dictionary, order
 				# a newer SET is still riding: the wagons stop, the new point waits
 				state.supply_lines[code] = _renewed(ln, held)
 			else:
-				_retire(state, code)
+				retire(state, code)
 	return ev
 
 
@@ -700,17 +700,17 @@ static func day_step(repo: DataRepository, state: GameState) -> Array:
 		var ln: Dictionary = state.supply_lines[code]
 		var reg := Units.row(repo, code, state)
 		if reg.is_empty() or not state.regiments.has(code):
-			_retire(state, code)
+			retire(state, code)
 			continue
 		var town := String(ln["town"])
 		if String(ln["state"]) == ORDERED and TownStores.is_realm_town(repo, state, town):
 			ln = _still_ordered(state, code, ln, riding)
 			if ln.is_empty():   # its courier was lost: the town never heard of it
-				_retire(state, code)
+				retire(state, code)
 				events.append({"type": "order_lost", "regiment": code, "town": town})
 				continue
 		if not TownStores.is_realm_town(repo, state, String(ln["town"])):
-			_retire(state, code)
+			retire(state, code)
 			events.append({"type": "cancelled", "regiment": code, "town": town})
 			continue
 		town = String(ln["town"])

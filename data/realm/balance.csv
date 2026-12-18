@@ -61,7 +61,7 @@ summons_enemy_house,20,SUMMONS: score added again when the enemy is on the house
 summons_owed,-20,SUMMONS: score added while the crown owes its men pay (spec 5.3)
 summons_cooldown_days,90,SUMMONS: days before the same house is summoned again unless an enemy enters the realm (spec 5.3)
 summons_shield_permille,1500,SUMMONS: per mille of a man's field pay a house pays for each man it does not send (spec 5.3)
-summons_counter_days,30,SUMMONS: days of the house's field pay a counter-offer is weighed against (spec 5.3)
+summons_counter_days,30,SUMMONS: days after a short answer within which the king may counter it once (spec 5.3)
 summons_counter_gold_max,20,SUMMONS: the most memory a gold counter-offer earns (spec 5.3)
 summons_counter_manor_max,30,SUMMONS: the most memory a manor counter-offer earns (spec 5.3)
 house_engage_odds_permille,600,HOUSE SERVICE: odds per mille at which a house's regiments march on an enemy in its provinces (spec 5.2)

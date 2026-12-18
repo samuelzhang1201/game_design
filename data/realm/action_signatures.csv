@@ -61,3 +61,5 @@ ARMY_TASK_CANCEL,,0,5,0,0,0,the crown recalls an area task
 DUES_PRESS,,10,0,0,0,0,the crown's due is taken
 DUES_FORGIVE,,-10,0,0,0,0,the crown lets its due go
 HOUSE_SUMMON,,10,10,0,0,0,the crown calls on its houses' men
+HOUSE_COUNTER,,-10,10,0,0,0,the crown bargains for its houses' men
+HOUSE_SEND_HOME,,0,-10,0,0,0,the crown sends its houses' men home

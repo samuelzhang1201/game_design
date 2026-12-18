@@ -211,6 +211,7 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String) -> Dictiona
 			RealmEconomy.step_day(data, state)
 			HouseContract.step_day(data, state)
 			ArmyPay.step_day(data, state)
+			HouseLevies.step_day(data, state)
 		"REPORTS":
 			var host_news := MissiveWriter.host_news(data, state, day_ai)
 			if not host_news.is_empty():
@@ -511,6 +512,8 @@ func _after_battles(state: GameState) -> void:
 	RealmEconomy.step_day(data, state)
 	HouseContract.step_day(data, state)
 	ArmyPay.step_day(data, state)
+	# after the day's pay, so the last free day is still the house's
+	HouseLevies.step_day(data, state)
 	# The day's supply news goes out as ONE letter, when there is any (spec
 	# 2026-10-07-army-supply-lines §5.5): day_supply holds all of the day now.
 	if not day_supply.is_empty():
@@ -679,6 +682,8 @@ func _settle_month(state: GameState) -> TickReport:
 	# supply-design §4): wounded return, morale drifts toward what the stores
 	# just refilled allow, training grows (the supplies are eaten daily).
 	ArmySystem.settle_month(data, state)
+	# What a house remembers of the month's service and pay, after the pay.
+	HouseLevies.settle_month(data, state)
 	# A house's regiments pass with the province they were raised from
 	# (ECONOMY_SYSTEM.md §5.1), after the month's pay, so the days a house kept
 	# a regiment are charged to that house.

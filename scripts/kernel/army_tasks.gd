@@ -237,14 +237,15 @@ static func cancel(repo: DataRepository, state: GameState, id: String, request_i
 
 
 ## A delivery of `revision` to `unit`: {status: received|cancelled|superseded|invalid, reason}.
-## Only a revision newer than the unit's own is taken; a recall sets it cancelled.
+## Only a revision newer than the unit's own is taken, never by a released
+## unit (release); a recall sets it cancelled.
 static func receive(repo: DataRepository, state: GameState, id: String, revision: int, unit: String) -> Dictionary:
 	var task := task_of(state, id)
 	if task.is_empty() or not (task["units"] as Dictionary).has(unit) \
 			or not (task["revisions"] as Dictionary).has(str(revision)):
 		return {"status": "invalid", "reason": Msg.make("order.refused.task_no_task")}
 	var u: Dictionary = task["units"][unit]
-	if revision <= int(u["received_revision"]):
+	if revision <= int(u["received_revision"]) or bool(u.get("released", false)):
 		var why := Msg.make("army.task.revision_set_aside", {"revision": revision, "after": int(u["received_revision"])})
 		_note(state, task, revision, "superseded", unit, why)
 		return {"status": "superseded", "reason": why}
@@ -262,14 +263,32 @@ static func receive(repo: DataRepository, state: GameState, id: String, revision
 	return {"status": status, "reason": said}
 
 
-## The task revision `unit` is acting on ({} when none received, or recalled).
+## The task revision `unit` is acting on ({} when none received, recalled or released).
 static func acting(state: GameState, id: String, unit: String) -> Dictionary:
 	var task := task_of(state, id)
-	if task.is_empty() or not (task["units"] as Dictionary).has(unit):
+	if task.is_empty() or not (task["units"] as Dictionary).has(unit) \
+			or bool(task["units"][unit].get("released", false)):
 		return {}
 	var snap: Dictionary = (task["revisions"] as Dictionary).get(str(int(task["units"][unit]["received_revision"])), {})
 	return {} if snap.is_empty() or bool(snap["cancel"]) else snap
 
+
+## The unit leaves every task it still holds (its house sent it home): it is
+## cancelled there with `reason` and `released`, acts on none of them, takes
+## no revision still riding to it, and stops travelling. The task goes on for
+## its other units.
+static func release(state: GameState, unit: String, reason: Variant) -> void:
+	var ids: Array = state.army_tasks.keys()
+	ids.sort()
+	for id: String in ids:
+		var task: Dictionary = state.army_tasks[id]
+		var u: Dictionary = (task["units"] as Dictionary).get(unit, {})
+		if u.is_empty() or String(u["status"]) == "cancelled":
+			continue
+		u["status"] = "cancelled"
+		u["released"] = true
+		_note(state, task, int(task["revision"]), "cancelled", unit, reason)
+	_stop_travel(state, unit)
 
 ## A courier that will never arrive: the unit stays as it was, with the reason.
 static func lapse(state: GameState, id: String, revision: int, unit: String, reason: Variant) -> void:
@@ -279,8 +298,9 @@ static func lapse(state: GameState, id: String, revision: int, unit: String, rea
 		_note(state, task, revision, "lapsed", unit, reason)
 
 
-## Latest received task owns the unit, including a received recall. An old
-## task must not wake again when a newer task ends or changes kind.
+## Latest received task owns the unit, including a received recall; a task
+## that released it owns it no more. An old task must not wake again when a
+## newer task ends or changes kind.
 static func _current_task(state: GameState, code: String) -> Dictionary:
 	var current: Dictionary = {}
 	var newest := -1
@@ -288,8 +308,9 @@ static func _current_task(state: GameState, code: String) -> Dictionary:
 	var latest_id := -1
 	for task: Dictionary in state.army_tasks.values():
 		var number := String(task["id"]).trim_prefix("AT").to_int()
-		var revision := int(task.get("units", {}).get(code, {}).get("received_revision", 0))
-		if revision <= 0:
+		var u: Dictionary = task.get("units", {}).get(code, {})
+		var revision := int(u.get("received_revision", 0))
+		if revision <= 0 or bool(u.get("released", false)):
 			continue
 		var snap: Dictionary = task["revisions"][str(revision)]
 		var sequence := int(snap.get("sequence", 0))

@@ -39,18 +39,20 @@ static func ensure(repo: DataRepository, state: GameState) -> void:
 			"unpaid": 0, "memory": 0, "enemy_days": 0, "log": []}
 
 ## How the house feels about the crown, -100..100: its voice's opinion plus
-## what it remembers.
-static func regard(repo: DataRepository, state: GameState, family: String) -> int:
-	return regards(repo, state, [family])[family]
+## what it remembers, with its memory moved by `memory_delta` (within ±100)
+## for a regard it would have.
+static func regard(repo: DataRepository, state: GameState, family: String, memory_delta := 0) -> int:
+	return regards(repo, state, [family], memory_delta)[family]
 
 ## The regard of each of `families`, in their order, from one reading of who
-## speaks for them: family -> -100..100.
-static func regards(repo: DataRepository, state: GameState, families: Array) -> Dictionary:
+## speaks for them, each memory moved by `memory_delta` within ±100: family -> -100..100.
+static func regards(repo: DataRepository, state: GameState, families: Array, memory_delta := 0) -> Dictionary:
 	var voices := MapManors.house_voices(repo, state, families)
 	var out := {}
 	for family: String in families:
 		var opinion: int = state.characters[voices[family]].opinion if voices.has(family) else 0
-		var memory := int((state.houses.get(family, {}) as Dictionary).get("memory", 0))
+		var memory := clampi(int((state.houses.get(family, {}) as Dictionary).get("memory", 0)) + memory_delta,
+			-100, 100)
 		out[family] = clampi(opinion + memory, -100, 100)
 	return out
 
@@ -154,23 +156,29 @@ static func press(repo: DataRepository, state: GameState, family: String) -> int
 		Msg.make("house.reason.pressed", {"gold": gold}))
 	return gold
 
-## The king forgives a house its unpaid dues. Its memory rises by
-## house_memory_forgive for each month of its dues struck out, in proportion
-## and floored, at most house_memory_forgive_max: a small debt buys little.
-## A house with no dues this month (it holds no land) is owed the most.
-## Returns the gold struck out.
+## The king forgives a house its unpaid dues: they are struck out and its
+## memory rises by forgive_worth. Returns the gold struck out.
 static func forgive(repo: DataRepository, state: GameState, family: String) -> int:
 	ensure(repo, state)
+	var worth := forgive_worth(repo, state, family)
 	var h: Dictionary = state.houses[family]
 	var gold := int(h["unpaid"])
 	h["unpaid"] = 0
+	remember(repo, state, family, worth, Msg.make("house.reason.forgiven", {"gold": gold}))
+	return gold
+
+## What forgiving the house's unpaid dues now adds to its memory:
+## house_memory_forgive for each month of its dues struck out, in proportion
+## and floored, at most house_memory_forgive_max: a small debt buys little.
+## A house with no dues this month (it holds no land) is owed the most.
+@warning_ignore("integer_division")  # whole points, floored once
+static func forgive_worth(repo: DataRepository, state: GameState, family: String) -> int:
+	var gold := int((state.houses.get(family, {}) as Dictionary).get("unpaid", 0))
 	var month_dues := int((RealmEconomy.purses(repo, state)["houses"] as Dictionary)
 		.get(family, {}).get("dues", 0))
 	var most := int(repo.bal("house_memory_forgive_max"))
-	var worth := most if month_dues <= 0 \
+	return most if month_dues <= 0 \
 		else mini(int(repo.bal("house_memory_forgive")) * gold / month_dues, most)
-	remember(repo, state, family, worth, Msg.make("house.reason.forgiven", {"gold": gold}))
-	return gold
 
 ## The day's count of enemy days, once per house: a day counts when a province
 ## of the house's (__house_left) holds a foe and no regiment of the king's

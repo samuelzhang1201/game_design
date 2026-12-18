@@ -194,6 +194,44 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 			var fee := needs + float(CourierSystem.fee_gold(data, CourierSystem.ORDINARY))
 			if BattleOrders.available_gold(state) < fee:
 				return Msg.make("order.refused.no_gold", {"action": req.action_code, "gold": int(fee)})
+		"HOUSE_COUNTER":
+			var family := HouseContract.find(data, state, str(req.params.get("house", "")))
+			if family == "":
+				return Msg.make("order.refused.no_such_house", {"house": str(req.params.get("house", ""))})
+			var shut := HouseSummons.counter_refusal(data, state, family)
+			if not Msg.is_ok(shut):
+				return shut
+			match str(req.params.get("offer", "")):
+				"gold":
+					var gold: Variant = req.params.get("gold", 0)
+					if not (gold is int or gold is float) or int(gold) <= 0:
+						return Msg.make("order.refused.counter_bad_offer", {"house": family})
+					if BattleOrders.available_gold(state) < needs + int(gold):
+						return Msg.make("order.refused.no_gold", {"action": req.action_code, "gold": int(needs) + int(gold)})
+				"manor":
+					var cell := int(req.params.get("manor", -1)) if (req.params.get("manor") is int or req.params.get("manor") is float) else -1
+					if not MapManors.is_manor(data, cell) or not MapManors.is_crowns(data, state, cell):
+						return Msg.make("order.refused.counter_bad_offer", {"house": family})
+				"forgive":
+					if int((state.houses.get(family, {}) as Dictionary).get("unpaid", 0)) <= 0:
+						return Msg.make("order.refused.nothing_owed", {"house": family})
+				_:
+					return Msg.make("order.refused.counter_bad_offer", {"house": family})
+		"HOUSE_SEND_HOME":
+			var family := HouseContract.find(data, state, str(req.params.get("house", "")))
+			if family == "":
+				return Msg.make("order.refused.no_such_house", {"house": str(req.params.get("house", ""))})
+			var named: Variant = req.params.get("regiments", [])
+			if not named is Array:
+				return Msg.make("order.refused.not_serving", {"regiment": str(named), "house": family})
+			var serving := HouseLevies.serving(data, state, family)
+			if serving.is_empty():
+				return Msg.make("order.refused.none_serving", {"house": family})
+			for code: Variant in (named as Array if not (named as Array).is_empty() else serving):
+				if not str(code) in serving:
+					return Msg.make("order.refused.not_serving", {"regiment": str(code), "house": family})
+				if HouseLevies.engaged(data, state, str(code)):
+					return Msg.make("order.refused.regiment_engaged", {"regiment": str(code)})
 		"GOODS_BUY", "GOODS_SELL":
 			var pool := String(req.params.get("pool", ""))
 			if not pool in ["strategic", "civil"]:
@@ -739,6 +777,23 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 				Msg.make("outcome.summons.fee", {"house": family}))
 			effects.append({"metric": "army", "delta": 0.0, "reason": Msg.make("outcome.summons.rides",
 				{"house": family, "n": CourierSystem.days_left(data, state, c)})})
+		"HOUSE_COUNTER":
+			var family := HouseContract.find(data, state, str(req.params["house"]))
+			var offer := str(req.params["offer"])
+			if offer == "gold":
+				_apply(state, effects, "treasury", -float(int(req.params["gold"])),
+					Msg.make("outcome.counter.gold", {"house": family, "gold": int(req.params["gold"])}))
+			var again := HouseSummons.counter(data, state, family, req.params)
+			effects.append({"metric": "regard", "delta": float(int(again["memory"])),
+				"reason": Msg.make("outcome.counter.answered", {"house": family,
+					"n": (again["sent"] as Array).size()})})
+		"HOUSE_SEND_HOME":
+			var family := HouseContract.find(data, state, str(req.params["house"]))
+			var asked: Array = req.params.get("regiments", [])
+			var sent := HouseLevies.send_home(data, state, family,
+				asked if not asked.is_empty() else HouseLevies.serving(data, state, family), true)
+			effects.append({"metric": "army", "delta": 0.0,
+				"reason": Msg.make("outcome.house.sent_home", {"house": family, "n": sent.size()})})
 		"GOODS_BUY":
 			var pool := String(req.params["pool"])
 			var gold := int(req.params["gold"])
