@@ -1,4 +1,5 @@
 extends "res://tests/ui/war_room_court.gd"
+const SuiteData := preload("res://tests/suite_data.gd")
 ## The WAR ROOM tab opens the plotting room over the map (spec 2026-10-01 §1, §5):
 ## its sheets, its pieces, the margin, the board on the easel.
 
@@ -89,6 +90,8 @@ func test_after_the_room_the_courts_own_card_still_lands_in_the_column() -> void
 
 func test_opening_the_room_withdraws_an_aim_armed_on_the_map() -> void:
 	var r: GameRoot = await _court()
+	# the first piece may be a house's: summoned, it takes the king's orders
+	session.fixture(func(s: GameState) -> void: SuiteData.summoned(session.kernel.data, s))
 	var map_orders := r.current_screen.find_child("ArmyOrders", true, false) as ArmyOrderMenu
 	var code := String(WarRoom.pieces(session.kernel.data, session.kernel.state)[0]["code"])
 	session.clock.set_speed(0)

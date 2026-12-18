@@ -11,7 +11,7 @@ func _fixture() -> Dictionary:
 	for row: Dictionary in repo.unit_footprints.values():
 		row.radius_m = 20
 		row.pitch_m = 80
-	var state := SuiteData.campaign(repo, 9445)
+	var state := SuiteData.summoned(repo, SuiteData.campaign(repo, 9445))
 	var codes := state.regiments.keys()
 	codes.sort()
 	var a := String(codes[0])
@@ -803,7 +803,7 @@ func _many_rows(wide: int, far: int) -> Dictionary:
 	for row: Dictionary in repo.unit_footprints.values():
 		row.radius_m = 20
 		row.pitch_m = 80
-	var state := SuiteData.campaign(repo, 9445)
+	var state := SuiteData.summoned(repo, SuiteData.campaign(repo, 9445))
 	state.town_seat.clear()
 	var land := func(code: String) -> bool: return not ArmyRoute.is_naval(repo, state, code)
 	var mine := state.regiments.keys().filter(land)

@@ -164,11 +164,11 @@ static func wound_recovery(repo: DataRepository, wounded: int) -> int:
 	return maxi(1, wounded * int(repo.bal("army_wound_recovery_permille")) / 1000)
 
 ## The month's end for every regiment of the player's realm, in code order:
-## wounded return, morale drifts toward what its stores allow, training
+## the month's pay (ArmyPay.settle_month), wounded return, morale drifts toward what its stores allow, training
 ## grows. The supplies are not spent here: eat_day eats the month a day at a
 ## time, so the stores fall under the player's eyes.
 static func settle_month(repo: DataRepository, state: GameState) -> void:
-	Quality.settle_month(repo, state)
+	ArmyPay.settle_month(repo, state)
 	recover_month(repo, state)
 	ensure(repo, state)
 	var codes := state.regiments.keys()

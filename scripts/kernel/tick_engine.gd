@@ -210,6 +210,7 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String) -> Dictiona
 		"DAILY_ECONOMY":
 			RealmEconomy.step_day(data, state)
 			HouseContract.step_day(data, state)
+			ArmyPay.step_day(data, state)
 		"REPORTS":
 			var host_news := MissiveWriter.host_news(data, state, day_ai)
 			if not host_news.is_empty():
@@ -509,6 +510,7 @@ func _after_battles(state: GameState) -> void:
 	# The month's economy is computed a bucket a day (spec §11.2).
 	RealmEconomy.step_day(data, state)
 	HouseContract.step_day(data, state)
+	ArmyPay.step_day(data, state)
 	# The day's supply news goes out as ONE letter, when there is any (spec
 	# 2026-10-07-army-supply-lines §5.5): day_supply holds all of the day now.
 	if not day_supply.is_empty():

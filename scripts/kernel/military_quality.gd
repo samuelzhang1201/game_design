@@ -49,34 +49,3 @@ static func from_counts(repo: DataRepository, commoner_fit: int, noble_fit: int,
 		"living": int(living["commoner"]) + int(living["noble"]), "power_permille": power_permille,
 		"discipline_permille": discipline_permille, "supply_milli": supply_milli,
 		"wage_milli": wage_milli, "monthly_wages": monthly_wages, "breakdown": breakdown}
-
-## Whole gold rounded once over the crown's actual active personnel, even
-## reserves with no deployed regiment. The saved event consumes empty months.
-static func settle_month(repo: DataRepository, state: GameState) -> Dictionary:
-	var event_id := "military_wages:%d" % state.tick
-	if state.military_events.has(event_id):
-		return (state.military_events[event_id]["result"] as Dictionary).duplicate(true)
-	var wage_milli := 0
-	var breakdown: Array = []
-	var codes := state.military_rosters.keys()
-	codes.sort()
-	for code: String in codes:
-		if ArmySystem.realm_of(repo, code, state) != repo.resolve_realm("player_realm"):
-			continue
-		var quality := profile(repo, state, code)
-		wage_milli += int(quality["wage_milli"])
-		breakdown.append({"unit_code": code, "wage_milli": int(quality["wage_milli"]), "breakdown": quality["breakdown"]})
-	@warning_ignore("integer_division")
-	var gold := wage_milli / 1000
-	var reason := Msg.make("world.reason.military_wages")
-	var lines: Array = []
-	if gold > 0:
-		var line := WorldLedger.apply(repo, state, "metrics.treasury", -gold, reason, event_id)
-		if line.has("error"):
-			return line
-		line["delta"] = int(line["delta"])
-		line["value"] = int(line["value"])
-		lines.append(line)
-	var result := {"status": "applied", "monthly_wages": gold, "breakdown": breakdown, "lines": lines, "reason": reason}
-	state.military_events[event_id] = {"request": {"kind": "military_wages", "tick": state.tick}, "result": result.duplicate(true)}
-	return result

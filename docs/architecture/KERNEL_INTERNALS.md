@@ -190,7 +190,7 @@ fifth.
 | `RAIDS` | `RaidSystem.settle_day`, `WarBeats.settle_day` |
 | `CAMPS_AND_SIGHTING` | `CampSystem.finish_day`, `Sighting.update` |
 | `SUPPLY_AND_CONDUCT` | `SupplyLines.day_step`, `ArmyStores.eat_day`, `EnemyHostMarch.eat_day`, `ArmyStores.hunger_day`, `ArmyConduct.day_step`, `RecruitmentSystem.step_day`, `SupplyLines.warn_day` |
-| `DAILY_ECONOMY` | `RealmEconomy.step_day`, `HouseContract.step_day` (the days a house's province holds a foe and no regiment of the crown's) |
+| `DAILY_ECONOMY` | `RealmEconomy.step_day`, `HouseContract.step_day` (the days a house's province holds a foe and no regiment of the crown's), `ArmyPay.step_day` (each living land regiment's day of pay, by payer and by home or field) |
 | `REPORTS` | the day's letters: host news, battle/siege/raid reports, supply and conduct dispatches (`MissiveWriter`, `MissiveLog.add`) |
 | `MONTH_END_IF_NEEDED` | on the 30th: `_settle_month` (below) |
 | `CALENDAR` | `day += 1`; on the 30th the month's close has already set `tick += 1`, `day = 1` |
@@ -200,7 +200,7 @@ The month (`TickEngine._settle_month`) settles, in order: manor economy
 `HouseContract.settle_month`, `IndustrySystem`, `WorkshopSystem`, `MarketSystem`), wealth tiers,
 town stores, the monthly letter, the Steward's letter on the houses that began to
 withhold their dues, regiments passing with their raising provinces
-(`HouseLevies.settle_owners`), army wages and recovery (`ArmySystem.settle_month`),
+(`HouseLevies.settle_owners`), army pay by the days counted, the crown's arrears and the houses' purses (`ArmyPay.settle_month`, from `ArmySystem.settle_month`), recovery,
 conduct, law and development effects, supply lines, the marshal's report, hazards,
 relationship drift, due claims, opinion drift, and the concern scan
 (`ConcernScanner.scan`) that feeds the council's suggestions. Each metric change carries
@@ -223,7 +223,7 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 | Houses | `house_contract` | the houses of the player's realm: purse, dues, regard and memory, press and forgive, what is known of a purse (`ECONOMY_SYSTEM.md` §4) |
 | Governance and LEDGER | `governance`, `audit_writer`, `ledger`, `ledger_resolvers` (the readers' dispatch, memo, properties, instances and names), `ledger_links` (the links), `ledger_flows` (supply, industry and trade), `ledger_cards` | who runs a flow, skims, audits; the ledger's ontology |
 | Laws and development | `law_system`, `law_effects`, `development_system` | decrees, their effects, development axes |
-| Armies | `army_system` (the roster, the month), `army_stores` (supplies, morale), `army_terrain` (where a unit stands), `army_power`, `army_route` (place, order, route, pace), `army_march` (the march day), `units`, `army_split`, `army_ground`, `army_groups`, `army_conduct`, `forage`, `desertion`, `hazards`, `camp_system`, `march_route`, `march_path`, `march_plan`, `march_clearance`, `unit_gait`, `king_system` | units, marching, camps, conduct, the king |
+| Armies | `army_system` (the roster, the month), `army_pay` (pay by the day and by payer, arrears), `army_stores` (supplies, morale), `army_terrain` (where a unit stands), `army_power`, `army_route` (place, order, route, pace), `army_march` (the march day), `units`, `army_split`, `army_ground`, `army_groups`, `army_conduct`, `forage`, `desertion`, `hazards`, `camp_system`, `march_route`, `march_path`, `march_plan`, `march_clearance`, `unit_gait`, `king_system` | units, marching, camps, conduct, the king |
 | Personnel | `military_cohort`, `unit_roster`, `military_roster`, `military_commanders`, `military_population`, `military_quality`, `military_index`, `military_bootstrap`, `military_reorganization`, `military_migration`, `recruitment_system`, `town_militia` | the personnel ledger: cohorts, rosters, commanders, enlistment, the living cap |
 | Battles | `battle_system` (a battle's life), `battle_rounds` (the arithmetic), `battle_contacts` (how battles begin), `battle_retreat` (how a side leaves), `battle_groups` (groups laid out and moved), `battle_deployment` (how the sides stand), `battle_group_migration` (older saves' groups, groups put onto ground), `battle_group_geometry`, `battle_formation`, `battle_strength`, `battle_matchup`, `battle_charge`, `battle_ranged`, `battle_rules`, `battle_merge`, `battle_command`, `battle_orders`, `battle_events`, `battle_report`, `battle_presentation`, `battle_task_system`, `army_tasks`, `task_coverage` | contact, rounds, losses, orders and tasks, reports |
 | Prisoners | `prisoner_system`, `prisoner_disposition`, `prisoner_communications`, `prisoner_burden` | custody, proposals, ransom and release |
