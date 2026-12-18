@@ -5,9 +5,11 @@ extends Node3D
 ##
 ## The blades are drawn in levels by distance from the EYE (data/screens/map3d/map3d_sward.csv):
 ## dense near, wider and fewer beyond, then nothing. A level is a grid of square tiles fixed in
-## the world, and every tile is the SAME mesh, one tuft over and over: sward.gdshader finds
-## each tuft's own cell, height and colour, so a tuft is always the same tuft, a pan only places
-## the tiles it uncovers, and a zoom passes from level to level by blades growing and shrinking.
+## the world, and every tile is the SAME mesh, one tuft over and over. When a tile is laid,
+## Map3DSwardLay works out once where each of its tufts stands, how tall and in what colour, from
+## Terrain3D's maps; sward.gdshader reads that back and adds the wind and the weather. So a tuft
+## is always the same tuft, a pan only lays the tiles it uncovers, and a zoom passes from level to
+## level by blades growing and shrinking.
 ##
 ## Nothing is drawn under a theme (its colours are the ground's) or where the tier's ground_grain
 ## is 0. Presentation only: nothing is saved or read by the kernel. Never the session.
@@ -19,6 +21,7 @@ const BLADE_M := 12.0     ## over the ground's highest point in a tile: the tall
 const TILES_A_FRAME := 12
 const JUMP_M := 400.0     ## the eye moved this far in a frame: another place, laid at once
 const PROBES := 6         ## a tile's ground is read at this many points a side
+const REGION_MAP_SIZE := 32  ## Terrain3D's regions a side (its shader's _region_map_size)
 
 var ctx: Map3DContext
 var _themes: Map3DLayerThemes
@@ -27,8 +30,9 @@ var _wind: Map3DLayerWind
 var _bare: Map3DSwardBare
 var _kinds := PackedVector4Array()
 var _grain := -1.0
-## The levels drawn, nearest first: {node, mat, mesh, min_h, side, from, to, tiles: Vector2i -> its
-## MeshInstance3D, null where nothing grows; at: the eye's tile, whole: every tile laid}
+## The levels drawn, nearest first: {node, mat, mesh, lay: Map3DSwardLay, min_h, side, from, to,
+## tiles: Vector2i -> its MeshInstance3D, null where nothing grows; at: the eye's tile, whole: every
+## tile laid; new: the tiles to lay this frame}
 var _levels: Array[Dictionary] = []
 var _eye := Vector3.INF
 var _turns := -1
@@ -83,14 +87,20 @@ func _process(_delta: float) -> void:
 	for level: Dictionary in _levels:
 		left = __lay(level, Vector2(eye.x, eye.z), left)
 		var mat: ShaderMaterial = level["mat"]
-		if bare_moved:
-			mat.set_shader_parameter("bare_map", _bare.texture)
-			mat.set_shader_parameter("bare_at", _bare.at)
 		if _wind != null:
 			mat.set_shader_parameter("wind_time", _wind.live_time() if _wind.wind_on else 0.0)
 			mat.set_shader_parameter("wind_dir", _wind.direction())
 		for key: String in weather:
 			mat.set_shader_parameter(key, weather[key])
+		var lay: Map3DSwardLay = level["lay"]
+		if bare_moved:  # every tile standing is laid again on the new square
+			lay.set_bare(_bare.texture.get_rid())
+			level["new"] = []
+			for node: Variant in (level["tiles"] as Dictionary).values():
+				if node != null:
+					(level["new"] as Array).append(__job(node))
+		lay.lay(level["new"])
+		(level["new"] as Array).clear()
 
 
 ## The tier's levels, empty of tiles; the nearest one drawn comes right up to the eye.
@@ -105,40 +115,52 @@ func __make_levels() -> void:
 			continue
 		var mat := MATERIAL.duplicate() as ShaderMaterial
 		var gap := float(r["gap_m"])
+		var to := float(r["to_m"])
 		mat.set_shader_parameter("gap", gap)
 		mat.set_shader_parameter("from_m", 0.0 if _levels.is_empty() else float(r["from_m"]))
-		mat.set_shader_parameter("to_m", float(r["to_m"]))
+		mat.set_shader_parameter("to_m", to)
 		var min_h := 0.0 if _levels.is_empty() else float(r["min_blade_h"])
-		mat.set_shader_parameter("min_h", min_h)
-		__dress(mat)
+		var lay := __lay_for(gap, min_h, wanted(Vector2.ZERO, gap * ROWS, to).size(), float(mat.get_shader_parameter("row_m")))
+		for i in lay.textures.size():
+			mat.set_shader_parameter("d%d" % i, lay.textures[i])
+		mat.set_shader_parameter("cols", Map3DSwardLay.COLS)
+		mat.set_shader_parameter("pack_origin", __pack_origin())
+		mat.set_shader_parameter("m_per_px", float(ctx.meta.get("m_per_px", 50.0)))
 		var mesh := carpet(int(r["blades"]), int(r["segments"]), float(r["half_m"]))
 		var node := Node3D.new()
 		add_child(node)
-		_levels.append({"node": node, "mat": mat, "mesh": mesh, "min_h": min_h, "side": gap * ROWS,
-			"from": 0.0 if _levels.is_empty() else float(r["from_m"]) * 0.8, "to": float(r["to_m"]), "tiles": {}})
-	if not _levels.is_empty() and _bare.texture != null:
-		_bare.at = Vector2.INF  # handed to the new materials on the next frame
+		_levels.append({"node": node, "mat": mat, "mesh": mesh, "lay": lay, "min_h": min_h, "side": gap * ROWS,
+			"from": 0.0 if _levels.is_empty() else float(r["from_m"]) * 0.8, "to": to, "tiles": {}, "new": []})
 
 
-## What every level's material reads of the world: Terrain3D's maps, the table, the fields' strips.
-func __dress(mat: ShaderMaterial) -> void:
+## A level's lay: what it reads of the world (Terrain3D's maps, the table, the fields' strips,
+## the woods, the bare square) and its own numbers; `slots` tiles at once.
+func __lay_for(gap: float, min_h: float, slots: int, row_m: float) -> Map3DSwardLay:
 	var data: Object = ctx.terrain.get("data")
 	var look := _themes.look
 	var ground := _themes.tint_material()
+	var params := {"kinds": _kinds, "pack_origin": __pack_origin(), "region_map": data.call("get_region_map"),
+		"gap": gap, "min_h": min_h, "row_m": row_m, "sea_y": float(ctx.meta.get("sea_y", 0.0)),
+		"region_size": float(ctx.terrain.get("region_size")), "region_map_size": REGION_MAP_SIZE,
+		"vertex_spacing": float(ctx.terrain.get("vertex_spacing")), "strip_m": look.strip_m, "strip_shade": look.strip_shade,
+		"wood_m_per_texel": __ground_value(ground, "wood_m_per_texel"), "bare_m": Map3DSwardBare.SIDE}
+	var maps := {"height": data.call("get_height_maps_rid"), "control": data.call("get_control_maps_rid"),
+		"color": data.call("get_color_maps_rid"), "albedo": (ctx.terrain.get("assets") as Object).call("get_albedo_array_rid"),
+		"field_edges": (__ground_value(ground, "field_edges") as Texture2D).get_rid(),
+		"wood": (__ground_value(ground, "wood_map") as Texture2D).get_rid(),
+		"bare": _bare.texture.get_rid() if _bare.texture != null else RID()}  # else handed over when it is drawn
+	return Map3DSwardLay.new(ROWS, slots, params, maps)
+
+
+## A uniform of the ground's material (Terrain3D's, patched): its value, else its shader's default.
+static func __ground_value(ground: Object, key: String) -> Variant:
+	var got: Variant = ground.call("get_shader_param", key)
+	return got if got != null else RenderingServer.shader_get_parameter_default(ground.call("get_shader_rid"), key)
+
+
+func __pack_origin() -> Vector2:
 	var origin: Array = ctx.meta.get("pack_origin", [0.0, 0.0])
-	var values := {"kinds": _kinds, "bare_m": Map3DSwardBare.SIDE, "sea_y": float(ctx.meta.get("sea_y", 0.0)),
-		"pack_origin": Vector2(float(origin[0]), float(origin[1])), "m_per_px": float(ctx.meta.get("m_per_px", 50.0)),
-		"_region_size": float(ctx.terrain.get("region_size")), "_region_map": data.call("get_region_map"),
-		"_vertex_spacing": float(ctx.terrain.get("vertex_spacing")), "strip_m": look.strip_m, "strip_shade": look.strip_shade}
-	for key: String in ["field_edges", "wood_map"]:
-		values[key] = ground.call("get_shader_param", key)
-	for key: String in values:
-		mat.set_shader_parameter(key, values[key])
-	# Terrain3D hands its maps over as RIDs, which a ShaderMaterial has no type for
-	for pair: Array in [["_height_maps", data.call("get_height_maps_rid")], ["_control_maps", data.call("get_control_maps_rid")],
-			["_color_maps", data.call("get_color_maps_rid")],
-			["_texture_array_albedo", (ctx.terrain.get("assets") as Object).call("get_albedo_array_rid")]]:
-		RenderingServer.material_set_param(mat.get_rid(), pair[0], pair[1])
+	return Vector2(float(origin[0]), float(origin[1]))
 
 
 ## Lay the `level`'s tiles within its reach of `eye` (world XZ), nearest first and `left` new ones
@@ -157,6 +179,7 @@ func __lay(level: Dictionary, eye: Vector2, left: int) -> int:
 	for key: Vector2i in tiles.keys():
 		if not keep.has(key):
 			if tiles[key] != null:
+				(level["lay"] as Map3DSwardLay).give_back(int((tiles[key] as Node).get_meta("slot")))
 				(tiles[key] as Node).queue_free()
 			tiles.erase(key)
 	level["whole"] = true
@@ -209,9 +232,12 @@ func __tile(level: Dictionary, key: Vector2i) -> MeshInstance3D:
 					continue
 				var kind := _kinds[int(id.x)].lerp(_kinds[int(id.y)], id.z)
 				grows = kind.x > maxf(float(level["min_h"]), 0.15) and kind.y > 0.02
-	if not grows or high < float(ctx.meta.get("sea_y", 0.0)):
+	var slot := (level["lay"] as Map3DSwardLay).take() if grows and high >= float(ctx.meta.get("sea_y", 0.0)) else -1
+	if slot < 0:
 		return null
 	var node := MeshInstance3D.new()
+	node.set_meta("slot", slot)
+	node.set_instance_shader_parameter("slot", slot)
 	node.mesh = level["mesh"]
 	node.material_override = level["mat"]
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -225,7 +251,13 @@ func __tile(level: Dictionary, key: Vector2i) -> MeshInstance3D:
 	node.visibility_range_begin = maxf(float(level["from"]) - half, 0.0)
 	node.visibility_range_end = float(level["to"]) + half
 	(level["node"] as Node3D).add_child(node)
+	(level["new"] as Array).append(__job(node))
 	return node
+
+
+## What laying the tile `node` takes (Map3DSwardLay.lay).
+func __job(node: MeshInstance3D) -> Array:
+	return [Vector2(node.position.x, node.position.z), node.position.y, int(node.get_meta("slot")), _bare.at]
 
 
 ## The mesh every tile is: ROWS x ROWS of one tuft, `blades` of `segments` bends, `half` metres

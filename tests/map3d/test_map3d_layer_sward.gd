@@ -89,11 +89,36 @@ func test_the_look_is_the_materials() -> void:
 		for m: RegExMatch in RegEx.create_from_string("uniform \\w+ (\\w+)").search_all(block):
 			looks.append(m.get_string(1))
 	assert_gt(looks.size(), 10)
-	var layer := FileAccess.get_file_as_string("res://scripts/map3d/map3d_layer_sward.gd")
-	for key: String in looks:
-		if key in ["strip_m", "strip_shade"]:
-			continue  # the ground's own (ground_look.tres), so the strips agree
-		assert_false(layer.contains('"%s"' % key), key + " is set in code")
+	for path: String in ["res://scripts/map3d/map3d_layer_sward.gd", "res://scripts/map3d/map3d_sward_lay.gd"]:
+		var layer := FileAccess.get_file_as_string(path)
+		for key: String in looks:
+			assert_false(layer.contains('set_shader_parameter("%s"' % key), key + " is set in code")
+
+
+## Without a rendering device (a headless run) a level lays nothing, and its slots still come and go.
+func test_a_lay_without_a_device_lays_nothing() -> void:
+	var lay := Map3DSwardLay.new(Map3DLayerSward.ROWS, 2, {}, {})
+	if RenderingServer.get_rendering_device() != null:
+		pass_test("a device here: the map's own run lays")
+		return
+	assert_false(lay.ok())
+	var a := lay.take()
+	var b := lay.take()
+	assert_eq([a, b], [0, 1])
+	assert_eq(lay.take(), -1, "two tiles at once, no more")
+	lay.give_back(a)
+	assert_eq(lay.take(), a)
+	lay.lay([[Vector2.ZERO, 0.0, a, Vector2.ZERO]])
+	assert_eq(lay.textures.size(), Map3DSwardLay.FORMATS.size())
+
+
+## A tuft's texels hold what the vertex shader reads, in the order it reads them.
+func test_the_lay_and_the_blades_agree_on_the_texels() -> void:
+	var lay_code := FileAccess.get_file_as_string("res://scripts/map3d/sward_lay.glsl")
+	var blade_code := FileAccess.get_file_as_string("res://scripts/map3d/sward.gdshader")
+	for i in Map3DSwardLay.FORMATS.size():
+		assert_true(lay_code.contains("binding = %d" % i) and lay_code.contains("image2D d%d;" % i), "d%d written" % i)
+		assert_true(blade_code.contains("uniform sampler2D d%d" % i) or blade_code.contains("uniform highp sampler2D d%d" % i), "d%d read" % i)
 
 
 ## Low draws today's ground; every other tier draws at least one level, the nearest reaching the eye.
