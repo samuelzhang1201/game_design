@@ -440,3 +440,25 @@ func test_absent_king_commander_decides_without_a_stop() -> void:
 	assert_ne(result.duel.winner, "")
 	assert_false(f.battle["rites"].has("pending"))
 	assert_eq(float(f.state.metrics.legitimacy), legitimacy, "the king pays nothing for a choice not his")
+
+
+## A fate that takes the loser from his line leaves the battle's groups in step with
+## his unit's fit men, as every other change of a unit's fit count does.
+func test_a_fate_keeps_the_groups_in_step_with_the_fit_men() -> void:
+	for fate: String in ["killed", "wounded", "captured"]:
+		var f := _battle()
+		_king_on_field(f)
+		_odds(f, 0)
+		f.repo.duel_fates = [{"fate": fate, "weight": 1}]
+		(f.state.characters[f.foe] as Character).attributes["boldness"] = 80  # he takes the fight
+		var code := String(f.battle["def"][0])
+		var fit_before := ArmySystem.fit_count(f.repo, f.state, code)
+		var token := String(BattleParley.offer(f.repo, f.state, int(f.battle["id"])).decision.token)
+		var duel: Dictionary = BattleParley.choose(f.repo, f.state, token, "champion:" + String(f.crown[0])).duel
+		assert_eq(duel.fate, fate)
+		var fit := ArmySystem.fit_count(f.repo, f.state, code)
+		assert_lt(fit, fit_before, fate + ": the loser leaves his line")
+		var total := 0
+		for row: Dictionary in f.battle["groups"][code]:
+			total += int(row["count"])
+		assert_eq(total, fit, fate + ": the groups count the fit men")

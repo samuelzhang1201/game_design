@@ -264,6 +264,7 @@ static func __settle(repo: DataRepository, state: GameState, battle: Dictionary,
 		duel.lapsed = theirs == ""
 		if theirs != "" and duel.refused_by == "":
 			__fight(repo, state, battle, token, duel, by_king)
+			BattleGroups.refresh(repo, state, battle)   # the loser's fate changes his unit's fit men
 	battle["rites"] = {"day": state.absolute_day(), "token": token, "duel": duel}
 	if is_news(duel):
 		var line := duel.duplicate(true)
