@@ -43,7 +43,8 @@ house_hoard_permille,120,HOUSE PURSE: per mille of the purse above house_hoard_m
 house_hoard_months,6,HOUSE PURSE: months of its income a house's purse may hold before the hoard rate applies
 house_memory_fade,1,HOUSE MEMORY: points a house's memory moves toward 0 each month
 house_memory_press,-10,HOUSE MEMORY: the memory a house keeps of being pressed for dues
-house_memory_forgive,8,HOUSE MEMORY: the memory a house keeps of dues forgiven
+house_memory_forgive,8,HOUSE MEMORY: the memory a house keeps of a month of its dues forgiven; less or more in proportion
+house_memory_forgive_max,16,HOUSE MEMORY: the most memory one forgiveness earns
 house_memory_undefended,-5,HOUSE MEMORY: the memory a house keeps of a month an enemy stood in its province with no king's regiment
 house_undefended_days,30,HOUSE MEMORY: days an enemy stays in a house's province with no king's regiment before the house remembers it
 house_log_keep,24,HOUSE RECORD: the newest log entries kept per house

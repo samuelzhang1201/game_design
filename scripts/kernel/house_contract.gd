@@ -155,14 +155,21 @@ static func press(repo: DataRepository, state: GameState, family: String) -> int
 	return gold
 
 ## The king forgives a house its unpaid dues. Its memory rises by
-## house_memory_forgive. Returns the gold struck out.
+## house_memory_forgive for each month of its dues struck out, in proportion
+## and floored, at most house_memory_forgive_max: a small debt buys little.
+## A house with no dues this month (it holds no land) is owed the most.
+## Returns the gold struck out.
 static func forgive(repo: DataRepository, state: GameState, family: String) -> int:
 	ensure(repo, state)
 	var h: Dictionary = state.houses[family]
 	var gold := int(h["unpaid"])
 	h["unpaid"] = 0
-	remember(repo, state, family, int(repo.bal("house_memory_forgive")),
-		Msg.make("house.reason.forgiven", {"gold": gold}))
+	var month_dues := int((RealmEconomy.purses(repo, state)["houses"] as Dictionary)
+		.get(family, {}).get("dues", 0))
+	var most := int(repo.bal("house_memory_forgive_max"))
+	var worth := most if month_dues <= 0 \
+		else mini(int(repo.bal("house_memory_forgive")) * gold / month_dues, most)
+	remember(repo, state, family, worth, Msg.make("house.reason.forgiven", {"gold": gold}))
 	return gold
 
 ## The day's count of enemy days, once per house: a day counts when a province
