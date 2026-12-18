@@ -63,6 +63,25 @@ static func mesh_of(height_at: Callable, at: Vector2, yaw: float, radius: float,
 
 
 ## The codes whose fan stands (tests).
+## The fans wanted now, {code: {at, yaw, r_m, arc_deg}}: one for each crown unit with a shown
+## piece that is marching with men (`Sighting.scout_shape` says which; a foe, a ghost, a fleet
+## has none), at `shown_xz` (where it is drawn, world XZ), turned to its `yaw`.
+static func wanted(repo: DataRepository, st: GameState, pieces: Dictionary, shown_xz: Dictionary, yaw: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	if st == null:
+		return out
+	for code: String in pieces:
+		if code.begins_with(Sighting.GHOST_CODE) or not shown_xz.has(code) \
+				or not (pieces[code]["node"] as Node3D).visible:
+			continue
+		var shape := Sighting.scout_shape(repo, st, code)
+		if shape.is_empty():
+			continue
+		out[code] = {"at": shown_xz[code], "yaw": float(yaw.get(code, 0.0)),
+			"r_m": shape["r_m"], "arc_deg": shape["arc_deg"]}
+	return out
+
+
 func codes() -> Array:
 	var out := _fans.keys()
 	out.sort()

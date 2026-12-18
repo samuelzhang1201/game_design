@@ -1,0 +1,30 @@
+class_name Map3DFeed
+extends RefCounted
+## What a 3D map's screen hands its view (#513: a view reads no session; MapScreen.feed_from,
+## the title): the reign, the clock's speed, the share of the day run and the kernel's revision,
+## each a Callable, kept until the world loads and then set on its Map3DContext.
+## Fed nothing, the view draws no reign on a paused clock.
+
+var state_fn: Callable = func() -> GameState: return null
+var clock_fn: Callable = func() -> int: return 0
+var day_fn: Callable = func() -> float: return 0.0
+var revision_fn := Callable()  ## unset: no kernel behind the state (Map3DContext.revision_fn)
+
+
+## The screen's Callables; an invalid one leaves the one before (the state is always taken).
+func take(state: Callable, clock := Callable(), day := Callable(), revision := Callable()) -> void:
+	state_fn = state
+	if clock.is_valid():
+		clock_fn = clock
+	if day.is_valid():
+		day_fn = day
+	if revision.is_valid():
+		revision_fn = revision
+
+
+## Set on `ctx`, the context the view's layers read.
+func apply(ctx: Map3DContext) -> void:
+	ctx.state_fn = state_fn
+	ctx.clock_fn = clock_fn
+	ctx.day_fn = day_fn
+	ctx.revision_fn = revision_fn

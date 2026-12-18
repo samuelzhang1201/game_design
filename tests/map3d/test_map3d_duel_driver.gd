@@ -290,9 +290,9 @@ func test_the_step_rate_is_its_ground_over_its_stride() -> void:
 
 func test_a_duel_step_lasts_its_paced_seconds() -> void:
 	# at scale 0.5 the walk covers 0.5 * 1.4838 / 1.1 = 0.674454 world m/s: 1 m takes 1.482679 s
-	assert_almost_eq(Map3DBattleGroups.paced_s(1.0, 0.5, CLIP_S, STRIDE, 1.6), 1.482679, 0.00001)
-	assert_eq(Map3DBattleGroups.paced_s(1.0, 0.5, CLIP_S, 0.0, 1.6), 1.6, "no stride: the battle walk's seconds")
-	assert_eq(Map3DBattleGroups.paced_s(0.0, 0.5, CLIP_S, STRIDE, 1.6), 1.6, "standing still it only turns")
+	assert_almost_eq(Map3DBattleWalk.paced_s(1.0, 0.5, CLIP_S, STRIDE, 1.6), 1.482679, 0.00001)
+	assert_eq(Map3DBattleWalk.paced_s(1.0, 0.5, CLIP_S, 0.0, 1.6), 1.6, "no stride: the battle walk's seconds")
+	assert_eq(Map3DBattleWalk.paced_s(0.0, 0.5, CLIP_S, STRIDE, 1.6), 1.6, "standing still it only turns")
 
 
 func _stepper(code: String, xz: Vector2) -> Dictionary:

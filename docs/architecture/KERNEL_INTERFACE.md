@@ -302,7 +302,11 @@ and the month settlement are listed in `KERNEL_INTERNALS.md` §6. For a caller:
 ### 6.3 Change keys
 
 A new `revision` says only that something changed. A view rebuilds when its key changes:
-`[state, state.absolute_day(), state.regiments.hash(), ...]`. For the typed tables:
+`[state, state.absolute_day(), state.regiments.hash(), ...]`, and works the key out only
+when the revision moved: hashing the tables is the dearer part. The 3D map is fed the
+revision with the state (`MapScreen.feed_from`) and keeps its keys through
+`Map3DContext.per_revision`; a state with no kernel behind it (a test's, the title's
+preview) is fed none, and its keys are worked out on every read. For the typed tables:
 
 - `military_cohorts.hash()` sees every change: a stored cohort is replaced, never
   edited in place.

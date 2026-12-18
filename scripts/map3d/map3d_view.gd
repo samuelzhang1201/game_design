@@ -116,23 +116,16 @@ static func create(repo: DataRepository, scene_path: String = "") -> Map3DView:
 	v._scene_path = scene_path if scene_path != "" else (world_override if world_override != "" else scene_path_for(repo.map_id))
 	return v
 
-## The reign, clock speed and day progress, handed in by the view's screen (#513:
-## a view reads no session); fed nothing, it draws no reign on a paused clock.
-var __state_fn: Callable = func() -> GameState: return null
-var __clock_fn: Callable = func() -> int: return 0
-var __day_fn: Callable = func() -> float: return 0.0
+## What the view's screen hands in (#513: a view reads no session): Map3DFeed.
+var __feed := Map3DFeed.new()
+
+
 ## Feed the view (MapScreen.feed_from, the title) before its world loads; after,
 ## this sets the context's fields too.
-func feed(state_fn: Callable, clock_fn := Callable(), day_fn := Callable()) -> Map3DView:
-	__state_fn = state_fn
-	if clock_fn.is_valid():
-		__clock_fn = clock_fn
-	if day_fn.is_valid():
-		__day_fn = day_fn
+func feed(state_fn: Callable, clock_fn := Callable(), day_fn := Callable(), revision_fn := Callable()) -> Map3DView:
+	__feed.take(state_fn, clock_fn, day_fn, revision_fn)
 	if _ctx != null:
-		_ctx.state_fn = __state_fn
-		_ctx.clock_fn = __clock_fn
-		_ctx.day_fn = __day_fn
+		__feed.apply(_ctx)
 	return self
 
 func _ready() -> void:
@@ -229,9 +222,7 @@ func _load_world() -> bool:
 	_ctx = Map3DContext.new(_repo, _meta, _world)
 	_ctx.viewport = _viewport
 	_ctx.view_size = size
-	_ctx.state_fn = __state_fn   # fed by the screen (feed)
-	_ctx.clock_fn = __clock_fn
-	_ctx.day_fn = __day_fn
+	__feed.apply(_ctx)  # fed by the screen (feed)
 	_ctx.window_scale_fn = _window_scale
 	_tier = Map3DQuality.resolve_here(GameSettings.path) if _tier == "" else _tier
 	_ctx.quality = Map3DQuality.merged(_repo, _tier, _overrides)  # the layers read the steps
@@ -611,6 +602,7 @@ func line_mesh(line_name: String) -> ArrayMesh: return _lines.line_mesh(line_nam
 func marker_counts() -> Dictionary: return _markers.counts() if _loaded else {}
 func house_counts() -> Dictionary: return _houses.counts() if _loaded else {}
 
+
 ## Copied presentation data from the UI bridge, safe before a world loads.
 func apply_snapshot(snapshot: Dictionary) -> void:
 	_snapshot = snapshot
@@ -625,6 +617,7 @@ func apply_battle_snapshot(snapshot: Dictionary) -> void:
 	if _units != null:
 		_units.apply_battle_snapshot(_battle_snapshot)
 
+
 func king_rect() -> Rect2: return _king.screen_rect() if _king != null else Rect2()
 
 func select_king(on: bool) -> void:
@@ -634,6 +627,7 @@ func select_king(on: bool) -> void:
 func observe_king() -> void:
 	if _king != null:
 		_king.observe()
+
 
 func king_entry() -> Dictionary:
 	return Map3DKing.entry(_snapshot, _repo, _ctx.state() if _ctx != null else null)

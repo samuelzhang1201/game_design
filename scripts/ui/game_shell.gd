@@ -421,7 +421,7 @@ func _refresh_king_map() -> void:
 	if int(view.get_meta("battle_snapshot_revision", -1)) != _battle_view_revision:
 		view.apply_battle_snapshot(BattlePresentation.map_snapshot(session.kernel.data, session.kernel.state, session.kernel.data.resolve_realm("player_realm")))
 		view.set_meta("battle_snapshot_revision", _battle_view_revision)
-	var snapshot := _king_bridge.make(session.kernel.data, session.kernel.state, game_settings.dev_mode())
+	var snapshot := _king_bridge.make(session.kernel.data, session.kernel.state, game_settings.dev_mode(), session.kernel.revision)
 	if int(view.get_meta("king_snapshot_revision", -1)) != _king_bridge.revision:
 		view.call("apply_snapshot", snapshot)
 		view.set_meta("king_snapshot_revision", _king_bridge.revision)
