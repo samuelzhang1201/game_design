@@ -130,7 +130,7 @@ func _effect_line(e: Dictionary) -> String:
 		"legitimacy":
 			return Words.say(d, s, "ui.battle.parley.effect_legitimacy", p)
 	# a fate: its reason names the man and what befell him
-	return String(e["reason"])
+	return Words.text(d, s, e["reason"])
 
 func _show_man(column: Control, man: Dictionary) -> void:
 	column.modulate.a = 0.0 if man.is_empty() else 1.0
