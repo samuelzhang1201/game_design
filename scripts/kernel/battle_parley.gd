@@ -214,15 +214,20 @@ static func __settle(repo: DataRepository, state: GameState, battle: Dictionary,
 	var called := String(decision.get("called", ""))
 	var effects: Array = []
 	var duel := {"called_by": "", "crown": "", "enemy": "", "crown_code": "", "enemy_code": "",
-		"refused_by": "", "winner": "", "fate": "", "passes": 0, "effects": effects}
+		"refused_by": "", "winner": "", "fate": "", "passes": 0, "lapsed": false, "effects": effects}
 	var mine := choice.trim_prefix("champion:") if choice.begins_with("champion:") else ""
 	# a caller who has left the field leaves the crown's man to challenge in his own right
 	var theirs := called if champions(repo, state, battle, foe).has(called) else ""
-	if called != "" and by_king:
+	if theirs != "" and by_king:
 		for id: String in champions(repo, state, battle, crown):
 			if id != mine and "wrathful" in (state.characters[id] as Character).traits:
 				__opinion(state, id, -int(repo.bal("duel_passed_over_opinion")), Msg.make("battle.reason.duel_passed_over", {"person": id}), effects)
-	if choice == "refuse":
+	if choice == "refuse" and theirs == "":
+		# the caller has left the field: his call lapses, and refusing it costs nothing
+		duel.called_by = foe
+		duel.enemy = called
+		duel.lapsed = true
+	elif choice == "refuse":
 		duel.called_by = foe
 		duel.enemy = called
 		duel.refused_by = crown
@@ -243,10 +248,12 @@ static func __settle(repo: DataRepository, state: GameState, battle: Dictionary,
 				__morale(state, battle, foe, -int(repo.bal("duel_refuse_morale")), Msg.make("battle.reason.duel_declined", {"person": theirs}), effects)
 		duel.enemy = theirs
 		duel.enemy_code = __unit_of(state, battle, foe, theirs)
+		# nobody is left to answer the crown's call: it lapses
+		duel.lapsed = theirs == ""
 		if theirs != "" and duel.refused_by == "":
 			__fight(repo, state, battle, token, duel, by_king)
 	battle["rites"] = {"day": state.absolute_day(), "token": token, "duel": duel}
-	if duel.called_by != "":
+	if duel.called_by != "" and not duel.lapsed:
 		var line := duel.duplicate(true)
 		line["kind"] = "duel"
 		line["battle_id"] = int(battle["id"])
@@ -301,7 +308,7 @@ static func __fight(repo: DataRepository, state: GameState, battle: Dictionary, 
 	var loser := String(duel.enemy if won else duel.crown)
 	var winner_code := String(duel.crown_code if won else duel.enemy_code)
 	var loser_code := String(duel.enemy_code if won else duel.crown_code)
-	duel.fate = __fate(repo, state, battle, token, loser, loser_code, winner_code, fate, duel.effects)
+	duel.fate = __fate(repo, state, battle, token, loser, loser_code, winner_code, fate, by_king, duel.effects)
 	__after(repo, state, battle, duel, winner, loser, by_king, odds)
 
 
@@ -309,7 +316,7 @@ static func __fight(repo: DataRepository, state: GameState, battle: Dictionary, 
 ## quarter under the victor's law turns capture into death, and a story character is
 ## only ever wounded.
 static func __fate(repo: DataRepository, state: GameState, battle: Dictionary, token: String, loser: String,
-		loser_code: String, winner_code: String, fate: String, effects: Array) -> String:
+		loser_code: String, winner_code: String, fate: String, by_king: bool, effects: Array) -> String:
 	if fate == "captured" and String(LawSystem.received(repo, state, "quarter", winner_code)["value"]) == "refuse":
 		fate = "killed"
 	if fate in ["captured", "killed"] and String((repo.commanders.get(loser, {}) as Dictionary).get("story_cast", "0")) == "1":
@@ -337,8 +344,17 @@ static func __fate(repo: DataRepository, state: GameState, battle: Dictionary, t
 		if rows is Array and not (battle.get("family_loss_ids", []) as Array).has(loss_id):
 			battle["family_loss_ids"] = battle.get("family_loss_ids", []) + [loss_id]
 			battle["family_changes"] = battle.get("family_changes", []) + rows
-	for row: Dictionary in (battle.get("family_changes", []) as Array).slice(houses):
+	var mourners: Array = (battle.get("family_changes", []) as Array).slice(houses)
+	for row: Dictionary in mourners:
 		effects.append({"kind": "opinion", "who": String(row["person"]), "delta": int(row["delta"]), "reason": row["reason"]})
+	if fate == "killed" and by_king:
+		# the house takes it a little worse, because the king chose him
+		var worse := Msg.make("battle.reason.duel_killed_chosen", {"person": loser})
+		var charged: Array = []
+		for row: Dictionary in mourners:
+			if not String(row["person"]) in charged:
+				charged.append(String(row["person"]))
+				__opinion(state, String(row["person"]), -int(repo.bal("duel_killed_chosen_opinion")), worse, effects)
 	return fate
 
 

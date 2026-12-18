@@ -468,6 +468,9 @@ msgstr "{person} was passed over when the enemy called for a champion."
 msgid "battle.reason.duel_fate"
 msgstr "{person} fell in single combat: {fate}."
 
+msgid "battle.reason.duel_killed_chosen"
+msgstr "The king chose {person} to ride out, and he died of it."
+
 msgid "battle.reason.defend_engagement"
 msgstr "Defend saved active engagement"
 
