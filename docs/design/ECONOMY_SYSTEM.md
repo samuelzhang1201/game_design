@@ -1,6 +1,6 @@
 # Economy System: the feudal contract
 
-**Status: stage 1 of §11 is built** (§4, and the house page of §9 without the men, the summons and the loans); stages 2 and 3 are design. What the game does today is `MANOR_SYSTEM.md` (manors, the purses) and `GAME_RULES.md`. When a stage lands, its PR updates those documents. Numbers marked *(tune)* are starting values for `data/`, not rules.
+**Status: stages 1 and 2 of §11 are built** (§4, §5, steps 1 to 4 of §8, and the house page of §9 without the loans); stage 3 is design. What the game does today is `MANOR_SYSTEM.md` (manors, the purses) and `GAME_RULES.md`. When a stage lands, its PR updates those documents. Numbers marked *(tune)* are starting values for `data/`, not rules.
 
 ## 1. Intent
 
@@ -62,7 +62,7 @@ Each month, in this order:
 ```
 + tax of the manors it holds
 − dues paid to the crown            (§4.3)
-− its soldiers' pay                 (§5.5)
+− its soldiers' pay                 (§5.5; settled after the household)
 − its household: 500‰ of what is left of the month, and 120‰ of the
   purse above six months' income    (tune; the second part stops hoards
                                      growing without end)
@@ -105,7 +105,7 @@ A house owes the crown 200‰ of its tax, today's `crown_share_permille`. At reg
 
 ### 5.1 Whose regiment it is
 
-A regiment belongs to the house that **controls the province it was raised from** (`MapManors.controller_of`). So soldiers follow land: a king who comes to control a province has its regiments. The owner is stored on the regiment and moves at the month's end, and only to another house of the realm.
+A regiment belongs to the house that **controls the province it was raised from** (`MapManors.controller_of`). So soldiers follow land: a king who comes to control a province has its regiments. The house is stored on the regiment and moves at the month's end, and only to another house of the realm.
 
 - Militia, fleets, the royal household and the royal train are always the king's, wherever they were raised. So is every regiment raised in a crown province and every regiment the crown recruited.
 - A regiment the crown recruits and pays for (`ARMY_RECRUIT`) is the king's. The crown may recruit in its own provinces, and in another house's only at regard 0 or better.
@@ -114,17 +114,17 @@ A regiment belongs to the house that **controls the province it was raised from*
 
 ### 5.2 At home
 
-A house's regiments that are not summoned stand in its own provinces and hold its towns' seats. The king sees them and can give them **no order**; the refusal says whose they are and offers the summons.
+A house's regiments that are not summoned stand in its own provinces and hold its towns' seats. The king sees them and can give them **no order**, a cancel or a clear included; the refusal says whose they are and offers the summons. He may ride with any regiment of his realm, summoned or not: the king follows it, it takes no order.
 
-They eat their house's own stock in its towns first, at no cost to the crown. When its towns have none, they draw as every regiment does. Summoned, they are fed like the king's own.
+They eat their house's own stock first, at no cost to the crown, but only in a town of the house's provinces. When that town has none, or the regiment stands in another house's town or the crown's, they draw as every regiment does. Summoned, they are fed like the king's own.
 
-They defend their land without being asked: a garrison holds its town, a regiment fights whoever attacks it, and when an enemy the realm can see is in its house's provinces and the odds are good enough it marches on him, inside those provinces only. "Good enough" reads the same strength comparison the enemy's thinking uses (`BattleRounds.side_power` and `odds_permille`, as `EnemyAi.engages` does) against `house_engage_odds_permille`, 600‰.
+They defend their land without being asked: a garrison holds its town, a regiment fights whoever attacks it, and when enemies the realm can see are in its house's provinces and the odds are good enough, its free regiments standing inside those provinces march together on the nearest of them. The odds weigh those regiments against every seen enemy in the house's provinces. "Good enough" reads the same strength comparison the enemy's thinking uses (`BattleRounds.side_power` and `odds_permille`, as `EnemyAi.engages` does) against `house_engage_odds_permille`, 600‰. A house lets an enemy turning for home go: levies defend their land, they do not pursue.
 
-A house's regiment standing outside its house's provinces, its march home cut short, is the house's where it stands: it marches home by itself, defends the house's land only from inside it, and eats its house's stock free only in a town of the house's provinces.
+A house's regiment standing outside its house's provinces, its march home cut short, is the house's where it stands. It does not count toward the house's odds and does not march on an enemy from there: it marches home by itself and defends the house's land only from inside it.
 
 ### 5.3 The summons
 
-The king names the regiments he wants; by default all of the house's except those on a town's seat. The summons rides by courier. The house answers the day it arrives and its letter is filed that day: the reply needs no ride back. When it arrives the house answers at once, by a formula with no dice:
+The king names the regiments he wants; by default all of the house's except those on a town's seat. A summons asks only for regiments not already serving or on their way. It rides by an ordinary courier, one summons per house at a time. The house answers the day it arrives, by a formula with no dice, and its letter is filed that day: the reply needs no ride back.
 
 ```
 score = regard
@@ -144,13 +144,17 @@ A house also sends only as many regiments as its purse can keep for the free day
 
 The king may answer a short reply once: accept it, or offer something, and the house answers again by the same score. Gold or a manor raises memory by 1 for each hundredth of the house's yearly tax it is worth, at most 20 for gold and 30 for a manor; striking out unpaid dues gives the 8 of §4.2 *(tune)*. A counter-offer is answered at once, with no ride back. The new answer is shown before he pays. After that the answer stands: the same house is not summoned again for 90 days unless an enemy enters the realm.
 
-**Shield money**: for each man not sent the house pays 1.5 times his field pay for the free days *(tune)*, as far as its purse goes.
+The 90 days count from the day of the answer. A regiment summoned again keeps the free days it has left this year.
+
+The counter-offer covers only the men not yet sent. An "all, 15 days late" answer may be countered too; men sent but not yet come arrive no later than the new answer's day. A manor counts at its base value. The offers' amounts are fixed when the letter is filed; its buttons are checked against the realm as it stands when the letter is read.
+
+**Shield money**: only on a half or a money answer, for each man not sent the house pays 1.5 times his field pay for that regiment's own free days left *(tune)*, as far as its purse goes once it has kept the men it sends for their free days. When a counter-offer changes the answer, the shield money settles both ways: the house pays the more it now owes, or the treasury refunds what it no longer owes, as far as the treasury holds.
 
 ### 5.4 Service
 
 - From the day a regiment comes it takes the king's orders like his own, from where it stands.
 - **Forty days a year are free**: its house pays it. The count is each regiment's own and runs from the day it comes to the day it is sent home; a late arrival and the march home do not count. After that the crown pays. Each spring gives forty new days only to a regiment that is at home; one still serving gets them when it has been home.
-- The king may send regiments home at any time. They march home by themselves and then are the house's again.
+- The king may send regiments home at any time. They march home by themselves and then are the house's again. A regiment whose march home is cut short is the house's where it stands (§5.2).
 - A regiment in a battle or a besieged town never leaves until that is over.
 
 ### 5.5 Pay
@@ -215,9 +219,9 @@ At the month's end the crown pays in this order: loans due, ministers, its own m
 | 5 | A loan falls due unpaid: the security is taken | the lender's letters, two months and one month before |
 | 6 | The houses' purses and regiments are there for a faction to use | the faction system's own warnings |
 
-- Step 1 weighs today's month of the crown's pay against the month's income (the houses' dues and the crown's share, less the ministers' salaries).
+- Step 1 weighs a month of the crown's pay at today's state (each regiment it pays today, for thirty days where it stands, arrears left out) against the month's income: the houses' dues that reach the treasury, less the ministers' salaries; trade tolls are not counted. When the difference empties the treasury within three months, the Steward warns.
 - Steps 2 to 4 count a regiment's months in a row unpaid. From the first, its morale drifts toward a mark 15 lower, and the marshal writes each month while any pay is owed.
-- A house's regiment in a battle or a besieged town goes home the first day it is free. A house leaves through the same send-home as the king's, with no +5. Its memory takes only the month's −8 of §4.2, once a month, not a second line for leaving.
+- A house's regiment in a battle or a besieged town goes home the first day it is free. A house leaves through the same send-home as the king's, with no +5. Its memory takes only the month's −8 of §4.2, once a month, not a second line for leaving. The arrears outlive the leaving: a house summoned again while its men are still three months owed takes them home again.
 
 None of these ends the campaign. Being deposed stays the faction's business (PRD Step 7), which will read a house's purse, men and regard from here.
 
@@ -251,7 +255,7 @@ New orders: summon, send home, press, forgive, counter-offer, borrow, repay, ask
 - All of it is kernel code, deterministic, with no dice and no model calls. House purses, regard, loans and standing are engine-only: the model may not move them.
 - It settles where the month settles today, and the summons uses today's couriers. No new phase of the day.
 - State is sparse: per house `purse`, `unpaid`, `memory` with its log, and free days used; per summoned regiment its service; the list of loans; per realm its standing; what the crown owes. Everything in §4.1's tax split and §5.1 is derived. Old saves load: purses are seeded as at a new campaign, regiments already in the field count as summoned that day.
-- A regiment's owner is asked in one place, and every order to a regiment passes through it.
+- A regiment's house is asked in one place, and every order to a regiment passes through it.
 - `RealmEconomy.purses` stays the one split of the month, now by holding house. `TownStores` deposits must keep equal to it.
 - All numbers and bands are rows in `data/`.
 - Letters and reasons are message codes in both word tables.
@@ -263,10 +267,10 @@ Left to the builder: class and file names, table layout, the sorting of regiment
 Each is playable and mergeable by itself. Place in the build order: stages 1 and 2 before PRD Step 5 (factions), because a faction lives on its houses' money and men; stage 3 after it. PRD §6 holds that order.
 
 1. **Purses and dues** (built): §4 and the house page. Outcome: the player sees who is rich, who withholds and why.
-2. **Service and pay**: §5 and steps 1 to 4 of §8. Outcome: war has to be asked for and paid for.
+2. **Service and pay** (built): §5 and steps 1 to 4 of §8. Outcome: war has to be asked for and paid for.
 3. **Credit and diplomacy**: §6, §7, step 5 of §8. Outcome: money can be found, at a price.
 
-**The prologue moves with them.** The bond's lines (`treasury>12000` and the rest, `CHAPTER_0.md` §6) were set for an economy without these costs. They are set again from measured runs at the end of stages 1 and 2, under the conditions `PROLOGUE_ACTS.md` §3.4 already lists. Stage 1 checks the gold line only, and the rest waits for that section's hungry year. With no order given the treasury at month 12 (beria, seed 44) is 17,896 gold with the houses' dues and 18,015 with a flat fifth of their provinces' tax, so the gold line stands: it moves only for a difference of more than 500. The player must have learned the summons before the foray of day 105: the border rumour a week earlier carries a summon button for the threatened march's house, and a run must show that the king's own regiments alone can beat the foray.
+**The prologue moves with them.** The bond's lines (`treasury>15500` and the rest, `CHAPTER_0.md` §6) are set from measured runs at the end of each stage, under the conditions `PROLOGUE_ACTS.md` §3.4 already lists; the gold line moves only for a difference of more than 500. The gold line is checked so far, and the rest waits for that section's hungry year. With no order given the treasury at month 12 (beria, seed 44) is 21,522 gold, the houses paying their own men at home, so the line leaves about 6,000 to spend in the chapter. The foray of day 105 is met by the houses (`PROLOGUE_ACTS.md` §3.5): the march's house defends its own land unsummoned and turns it back, and the border rumour a week earlier carries a summon button for the threatened march's house. The king's own regiments stand at the capital and cannot reach it in time.
 
 ## 12. How we know it works
 
@@ -279,4 +283,4 @@ Measured with scripted runs of the 36 months, beside the unit tests:
 - No house's purse passes twelve months of its income except by a manor sold, a plot or a loan repaid, and no house is broke at home in peace.
 - Two runs of one save give the same state.
 
-Stage 1's share of this list is `tests/simulation/test_house_contract_run.gd`.
+Stage 1's share of this list is `tests/simulation/test_house_contract_run.gd`; stage 2's is `tests/simulation/test_house_service_run.gd`. On beria, seed 44, the crown summoning every house in month 4 falls one month behind in month 13 and the first house takes its men home in month 15; at regard 20 the king holds 23,028 of the realm's 27,430 men, at −30 only his own 5,039.

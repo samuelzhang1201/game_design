@@ -14,6 +14,7 @@ How the game plays as built: the rules a player meets, at design level. Council 
 - The player is the king of the realm and the lord of ONE province (the house holding most of a province's manors controls it). The king has a position on the map and can travel or follow an army.
 - An order to a regiment within the king's command radius is received at once. Beyond it, a **courier** rides the fastest route (roads, trails, rivers; around scarps; across water at sea pace) and the order takes effect only when he reaches the column. Weather and terrain set his pace; he charges a fee. A newer order supersedes an older one still riding; several orders to one unit issued the same day ride together for one fee.
 - The arrival day shown for an order is one number: the ride plus the march.
+- **Whose regiments**: a regiment belongs to the house that controls the province it was raised from; the militia, the fleets, the royal household and train, and what the crown recruited are the king's. A house's regiments take his orders only once summoned and come, and go home when sent, or when their pay is three months behind (`ECONOMY_SYSTEM.md` §5, §8). The king may ride with any regiment of his realm.
 
 ## Weather
 
@@ -36,7 +37,7 @@ Each province has weather in spells, by season and terrain. It slows couriers an
 - **Stances**: each regiment has a battle stance (default steady), changed by order and courier.
 - **Armies** are named selection groups of regiments — bookkeeping only; each regiment keeps its own march, supply and battle.
 - **Area tasks**: units can be sent to search, raid, destroy or besiege inside a circle; a preview shows cost and couriers before issuing. Arrival is never evidence the area was searched.
-- **Recruitment**: raised in a held province from rural or urban people, assembled at a town over time, paid once; reinforcement fills spare gear first. Officers are real named nobles; one person commands one unit. Wages are paid monthly.
+- **Recruitment**: raised in a held province from rural or urban people, assembled at a town over time, paid once; reinforcement fills spare gear first. Officers are real named nobles; one person commands one unit. The crown recruits in its own provinces, and in a house's only while that house's regard is 0 or better; what it recruits is its own. Pay is counted by the day and paid at the month's end (`ECONOMY_SYSTEM.md` §5.5).
 
 ## Supply, hunger and conduct
 
@@ -84,6 +85,7 @@ Each province has weather in spells, by season and terrain. It slows couriers an
 - The player has two purses: the crown's (the dues of the other houses, and a share of their goods) and the lord's (the tax of the manors his house holds, and his province's goods). Land can be bought inside the realm or across the border where it touches. Buildings take time and slots and yield goods or effects; transforming buildings consume inputs or stand idle.
 - **Every other house of the realm has a purse** of its own (`ECONOMY_SYSTEM.md` §4): its manors' tax fills it; its dues to the crown and its household empty it. Gold for land moves between purses, and what the crown buys for its army is paid to the house.
 - **Regard** is what a house feels about the crown: the opinion of the one who speaks for it, plus its own memory of what the crown did to it, which fades. Below zero a house withholds part of its dues. What it withholds stays owed until the king **presses** (the house pays what it can and remembers it) or **forgives** (the debt is struck out, and remembered in proportion to what was owed); left alone, it stands. An enemy left for a month in a house's province with no king's regiment there lowers its memory, whether or not he has taken its manors; a town's militia does not count. The Steward writes when a house begins to withhold.
+- **The houses' men** (`ECONOMY_SYSTEM.md` §5): a house pays its men at home and for the first forty days of a summons each year; after that the crown pays them at the field rate. What the crown cannot pay is owed per regiment and costs morale, then men, then the houses' regiments.
 - Governors run governed flows (workshops, supply lines, works, trade) and may skim; an audit can catch them.
 - Industry and trade: markets buy and sell; tariffs apply at towns.
 

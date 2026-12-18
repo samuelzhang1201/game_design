@@ -34,6 +34,13 @@
 - From the card: **BUY** / **SELL** land, **BUILD** from the dropdown (buildings take days and slots; the × on a slot pulls one down), **WORK** to change its chief good, **HURRY** a building, or **SEIZE BY FORCE**. These orders run at once, without the model. You may build only in provinces you control; you buy in your own province or a neighbouring one, and across the border only land touching the realm, paid from the treasury.
 - Click a **house's name** on a card for its page: what it thinks of you and why, how rich it is as far as you know, and what it owes. A house that thinks ill of you withholds part of its dues. **PRESS** takes what it owes and is resented; **FORGIVE** strikes the debt out and is remembered kindly.
 
+## The houses' men
+
+- Most of the realm's soldiers belong to the houses, not to you. A house's regiments stand in its own land, defend it by themselves, and take **no order** from you until you **SUMMON** them, from the house's page, a regiment's card, or a letter that offers it.
+- The summons rides by courier. The house answers on its arrival: all its men now, all of them late, half and money for the rest, money only, or nothing. Its letter shows the score behind the answer. A short answer may be met once with a **counter-offer** (gold, a manor, or striking out its unpaid dues), and the letter shows what each would bring before you pay.
+- Each regiment serves **forty days a year free**; after that you pay it, at the field rate. **SEND HOME** returns them; sent before the free days are spent, the house remembers it kindly. Kept past them, it remembers that too.
+- Men you cannot pay lose heart in the first month, start to desert in the second, and in the third their house takes them home. The Steward warns when the treasury will not last three months.
+
 ## The tabs
 
 `3D MAP` | `HEIGHTS` | `ECONOMY` | `MANORS` | `REALM` | `MILITARY` | `WAR ROOM` | `FAMILIES` | `LAWS` | `RELIGION` | `RELATIONSHIP`
