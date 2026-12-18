@@ -44,11 +44,15 @@ The stand-off should be the tense, ceremonious moment before a medieval battle, 
 - **Once per field battle**, when at least one unit of each side has formed on its line and before any round. It is the stand-off's own day: `battle_standoff_days` stays 1. The clock is stopped while a choice waits, as for every battle decision.
 - Only when each side has at least 500 fit men *(tune)*. Smaller fights go as today.
 - Never when a side is withdrawing or routed, or is a town's militia; never at a siege or a storm.
-- The same enemy host offers talks and a duel again only after 10 days *(tune)*. The king's rite is not bound by this.
+- The same enemy host offers talks or calls a duel again only after 10 days *(tune)*. Within them the king may still call its men out, and the host may decline without paying for it. The king's rite is not bound by this.
 - Battles that merge keep what is done: a merged battle that has had its parley does not open another.
 - The notice at first contact stays as it is (forces, "Review deployment", "Continue"). The parley is the second stop, when the lines stand.
 
-**Who decides.** As for battlefield events: the king if he is present (`KingSystem.present`), else the side's battle commander, by his traits, with no stop. A commander without the king may make or answer a challenge. He may not spend crown gold or give up the field, so the talk ends in nothing, and there is no rite. His choice and its result reach the king in the battle's report. The enemy's side is always decided by its battle commander.
+**Who decides.** As for battlefield events: the king if he is present, else the side's battle commander, by his traits, with no stop. A commander without the king may make or answer a challenge. He may not spend crown gold or give up the field, so the talk ends in nothing, and there is no rite. His choice and its result reach the king in the battle's report. The enemy's side is always decided by its battle commander.
+
+**Present, for the parley**, means within `king_command_radius_m` of any of the crown's units in this battle. `KingSystem.present` measures from the battle's place, and at the stand-off each line stands about 3.4 km from it, so a king riding with his army would never count. The other readers of `present` (battlefield events, orders, morale support, safe departure) are not changed here.
+
+**Whom terms bind.** The terms bind every enemy host with a unit in the battle, and the crown's units in it. Where hosts of different roles share the field, the strictest sets what may be offered: main, then reserve, then raider.
 
 ## 5. The three steps
 
@@ -60,11 +64,13 @@ One rider from each side meets in the middle. The enemy commander makes ONE offe
 
 | Terms | Who may offer | What happens if agreed |
 |---|---|---|
-| **Pay** | the enemy asks it; the king may name half as a counter *(tune)* | Crown gold goes to the host's plunder. The foray goes home; a main or reserve host grants a truce only |
-| **Truce** | either | Both sides draw off; neither may start a battle with the other for 5 days *(tune)*. The host keeps its target |
-| **Leave with honour** | either, asked of the weaker side | That side withdraws with no pursuit, no morale or supply loss. If it is the crown's, the king loses prestige. An enemy host goes home |
+| **Pay** | the enemy asks it; the king may name half as a counter *(tune)* | Crown gold goes into the host's plunder. The foray goes home; a main or reserve host grants a truce only |
+| **Truce** | either | The battle ends with no winner. The bound hosts halt where they stand and camp for 5 days *(tune)*, eating their own supplies; they neither march, besiege, assault nor raid. No unit of the crown may start a battle with them, and they with none of the crown's. After it the host goes on to its target |
+| **Leave with honour** | either, asked of the weaker side | That side leaves with no pursuit and no morale or supply loss. For the crown: its units march to their nearest held town, and the king pays the price in §5.4. For the foray: it goes home. A main or reserve host is never asked this |
 | **Defiance** | either | No terms; on to the champions |
 
+- **The talk**: the enemy opens with one of the four. The king answers with acceptance, refusal, or one term of his own from the list (a lower price, a truce, or asking the foray to leave); the enemy scores that term and accepts or refuses it. An enemy who opens with Defiance still hears one proposal.
+- **Neither side leaves beaten**: a truce or an agreed departure is not a lost field. It marks no column `disengaging` and records no field lost for the story (`EnemyAi.beaten`). The foray's story beat reads a bought-off foray as **gone home loaded** (the payment is plunder) and a foray asked to leave as **gone home with little**.
 - **The price** is a share of what that host could expect to take from its target, never a flat sum. Payment is refused if the treasury cannot cover it. A main or reserve host sells time, never its departure, so gold cannot buy off the invasion.
 - **What the enemy accepts** is a score, no dice: the odds (the strength comparison the enemy already uses to decide whether to engage), the host's morale and days of supply, its doctrine's greed, and its commander's boldness, greed-like traits and temper. A host that would win easily does not leave; a hungry one may.
 - **Prisoner, ransom, quarter and wounded terms** stay decided by law as today. The window shows them as the customs both sides keep, in one line each.
@@ -96,10 +102,10 @@ Only with the king present, after the duel, and only ONE:
 
 | Rite | Gain | Price |
 |---|---|---|
-| **Knight a man** | the chosen noble and his house gain opinion and he gains prestige; his unit's morale rises | a rival house in the host takes it ill |
+| **Raise a banneret** | the king cuts the tails from a knight's pennon, making it a square banner: the chosen noble and his house gain opinion, he gains prestige, his unit's morale rises. Once in a man's life | every other noble commander in the host of equal or higher prestige loses a little opinion |
 | **Kneel and pray** | morale to every unit, more in a pious realm; church opinion | the enemy gets the first blow: his side fights the first round stronger |
 | **Unfurl the royal banner** | the largest morale gain; units break later for this battle | a lost battle costs the king double prestige |
-| **Strike now** | the crown's formed units may fight at once while the enemy still stands off, for the first round | prestige and Chivalry; barred to an honour-bound realm; every noble of the enemy remembers: no talks with this host again |
+| **Strike now** | the crown's units skip what is left of the stand-off and advance at once; the enemy, caught unready, fights the first round at 800 per mille of its defence *(tune)* | Chivalry and the price in §5.4; barred to an honour-bound realm; that host never parleys with the crown again |
 | **Nothing** | — | — |
 
 No rite is best everywhere: the banner suits a battle you will win, prayer a weary army, knighting a house to be won over, the strike a weaker army with nothing to lose. The enemy has no rite.
@@ -124,7 +130,7 @@ No rite is best everywhere: the banner suits a battle you will win, prayer a wea
 - **Opening it moves the camera** to see both lines and the ground between; the player may move it freely after.
 - **The envoys** ride out from each commander's corner with a banner, meet, and ride back.
 - **The duel**: both champions ride out, salute, make one to three passes, and the fate is shown: a fall, a man led away, a man helped off, a body. The lines raise their weapons for the winner. At most about 15 seconds *(tune)*; one click ends it.
-- **The rite**: the men of the front rank kneel and rise; the king dubs a kneeling noble; the royal banner goes up beside him; or the line simply goes forward.
+- **The rite**: the men of the front rank kneel and rise; the king cuts a kneeling knight's pennon into a banner; the royal banner goes up beside him; or the line simply goes forward.
 - **Sound**: a horn opens the parley, drums under it, a cheer or a groan at the end of the duel.
 - The kernel has already decided everything when the show begins. Skipping, reloading or looking away changes nothing.
 - The field keeps its rule, "a battle reads as a diagram you could sketch": only the envoys, the champions and the king ever leave their places.
@@ -135,7 +141,7 @@ No rite is best everywhere: the banner suits a battle you will win, prayer a wea
 |---|---|
 | 1 Duel | A champion on horseback: crest, surcoat and horse cloth in his house's or realm's arms, on the existing cavalry body and its attack, block, hit and fall clips; new clips for the salute and for being led away; a cheer for each foot arm; a cheer and groan sound |
 | 2 Envoys | A herald with a tabard and a parley banner, replacing the courier figure that stands in for him today; a horn |
-| 3 Rites | Kneel and rise for each foot arm; the king's dubbing and a kneeling noble; the royal banner with its bearer; drums |
+| 3 Rites | Kneel and rise for each foot arm; the king cutting the pennon and a kneeling knight; a pennon and a banneret's banner; the royal banner with its bearer; drums |
 
 House rules hold: game-budget models, dress that is real for about 1450, portraits from the existing cast. No painted event picture is needed.
 
