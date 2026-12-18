@@ -80,7 +80,7 @@ One rider from each side meets in the middle. The enemy commander makes ONE offe
 Either side may call for single combat: the enemy by his traits (bold or wrathful men call often, cautious ones seldom), the player whenever he likes. One duel a battle.
 
 - **Who may ride**: a fit noble commanding a unit of that side in this battle. The king may not. The window shows each man's portrait, house, martial skill, boldness, the odds in words ("he is the better man", "an even match", "he will likely fall") and what his house will feel if he falls.
-- **Refusing** costs the refuser's side morale −5 and, for the crown, prestige −2, with −2 more for each Chivalry tier *(tune)*. An enemy who refuses pays the morale too.
+- **Refusing** costs the refuser's side morale −5 and, for the crown, the price in §5.4. An enemy who refuses pays the morale too.
 - **The odds**, per mille for one side: 500, +25 per point of martial skill above the other, +2 per point of boldness and +2 per point of health, held between 100 and 900 *(tune)*. One draw from the kernel's seeded stream decides the winner, a second the loser's fate.
 - **The loser's fate** *(tune)*:
 
@@ -104,11 +104,27 @@ Only with the king present, after the duel, and only ONE:
 |---|---|---|
 | **Raise a banneret** | the king cuts the tails from a knight's pennon, making it a square banner: the chosen noble and his house gain opinion, he gains prestige, his unit's morale rises. Once in a man's life | every other noble commander in the host of equal or higher prestige loses a little opinion |
 | **Kneel and pray** | morale to every unit, more in a pious realm; church opinion | the enemy gets the first blow: his side fights the first round stronger |
-| **Unfurl the royal banner** | the largest morale gain; units break later for this battle | a lost battle costs the king double prestige |
+| **Unfurl the royal banner** | the largest morale gain; units break later for this battle | if this battle is lost, the price in §5.4 |
 | **Strike now** | the crown's units skip what is left of the stand-off and advance at once; the enemy, caught unready, fights the first round at 800 per mille of its defence *(tune)* | Chivalry and the price in §5.4; barred to an honour-bound realm; that host never parleys with the crown again |
 | **Nothing** | — | — |
 
 No rite is best everywhere: the banner suits a battle you will win, prayer a weary army, knighting a house to be won over, the strike a weaker army with nothing to lose. The enemy has no rite.
+
+### 5.4 What the king pays
+
+The king's prices are paid in legitimacy and in the council's opinion, which already move the game: low legitimacy raises the Spymaster's concern, and every opinion change carries its reason. The king's own prestige is not used, because nothing reads it yet.
+
+"Bold councillors" are council members with boldness 60 or more; "pious" and "honest" likewise read piety and integrity *(tune)*.
+
+| What the king does | Legitimacy | Opinion |
+|---|---:|---|
+| Pays an enemy host | −2 | bold councillors −2 |
+| Refuses a duel | −1, and −1 more for each Chivalry tier | bold councillors −3 |
+| Leaves the field with honour | −3 | bold councillors −5; cautious councillors +2 |
+| Strikes now | −2 | pious and honest councillors −4 |
+| Raises the royal banner and loses the battle | −6 | every councillor −3 |
+
+All values *(tune)*. A champion's own gain or loss of prestige (§5.2) stays: it is his, not the king's.
 
 ## 6. What the player sees
 
