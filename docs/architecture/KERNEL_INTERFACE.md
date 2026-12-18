@@ -226,6 +226,7 @@ council feels about it, which drives opinion drift).
 | Battle | `BATTLE_ORDER`, `BATTLE_FORMATION`, `BATTLE_TASK`, `BATTLE_TASK_CANCEL` |
 | Prisoners | `PRISONER_PROPOSE`, `PRISONER_RESPOND`, `PRISONER_SETTLE` |
 | King | `KING_MOVE`, `KING_FOLLOW`, `KING_SAFE_DEPARTURE` |
+| Houses' men | `HOUSE_SUMMON` (`house`, optional `regiments`: rides by courier, answered on arrival by `HouseSummons`) |
 | Manors and economy | `MANOR_BUY`, `MANOR_SELL`, `MANOR_BUILD`, `MANOR_SEIZE`, `MANOR_FOCUS`, `MANOR_DEMOLISH`, `MANOR_RUSH`, `BUILD_ECONOMIC`, `GOODS_BUY`, `GOODS_SELL`, `TRADE_ROUTE_SET`, `DUES_PRESS`, `DUES_FORGIVE` |
 | Governance and law | `GOVERNOR_SET`, `LEDGER_AUDIT`, `LAW_SET` |
 | Court | `COUNCIL_CONSULT`, `CHARACTER_REWARD`, `CHARACTER_PUNISH`, `CHARACTER_CONFIDE` |

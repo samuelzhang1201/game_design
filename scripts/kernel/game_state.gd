@@ -271,7 +271,8 @@ var manor_province: Dictionary = {}
 ## {tick, cell, building, reason}: a manor that changed must say why.
 var manor_log: Array = []
 ## The player's realm's houses (HouseContract): family -> {purse, unpaid,
-## memory, enemy_days, log}; the crown's house has no record.
+## memory, enemy_days, log, and from its first summons `summons` (HouseSummons)};
+## the crown's house has no record.
 var houses: Dictionary = {}
 ## The player's regiments (ArmySystem): code ->
 ## {morale, wounded, dead, supplies, training, carry_days, the march fields

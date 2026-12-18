@@ -1,0 +1,206 @@
+extends GutTest
+## HouseSummons (ECONOMY_SYSTEM.md §5.3): the summons, the house's score and
+## its answer, and the HOUSE_SUMMON order riding to the house.
+
+const SuiteData := preload("res://tests/suite_data.gd")
+
+var data: DataRepository
+var s: GameState
+
+func before_each() -> void:
+	data = SuiteData.repo()
+	s = SuiteData.campaign(data, 44)
+	HouseLevies.ensure(data, s)
+	s.houses["Harrow"]["purse"] = 100000
+
+func _regard(r: int) -> void:
+	s.houses["Harrow"]["memory"] = r - MapManors.house_opinion(data, s, "Harrow")
+	assert_eq(HouseContract.regard(data, s, "Harrow"), r)
+
+func _four() -> Array:
+	var own := HouseLevies.regiments_of(data, s, "Harrow")
+	assert_gte(own.size(), 4)
+	return own.slice(0, 4)
+
+## The field pay of `codes` for 40 days, in ArmyPay.DIVISORths of a gold.
+func _keep(codes: Array) -> int:
+	var sum := 0
+	for code: String in codes:
+		sum += ArmyPay.exact(data, int(MilitaryQuality.profile(data, s, code)["wage_milli"]), 0, 40)
+	return sum
+
+## Puts one foe column in the middle of `province`.
+func _foe_in(province: String) -> void:
+	var prov: Dictionary = data.provinces[province]
+	var m := ArmyRoute.pack_to_metres(data, Vector2(float(prov["center_x"]), float(prov["center_y"])))
+	var host: Dictionary = data.raid_hosts[0]
+	host["appear_day"] = s.absolute_day() - 10
+	EnemyAi.spawn(data, s, host)
+	for c: String in s.foes:
+		s.foes[c]["x_m"] = m.x
+		s.foes[c]["y_m"] = m.y
+
+func _part(result: Dictionary, key: String) -> int:
+	for p: Dictionary in result["score"]["parts"]:
+		if String(p["key"]) == key:
+			return int(p["value"])
+	return -999
+
+func test_regard_25_sends_all_now() -> void:
+	_regard(25)
+	var r := HouseSummons.answer(data, s, "Harrow", _four())
+	assert_eq([r["answer"], r["delay_days"], r["sent"], r["shield_gold"]], ["all", 0, _four(), 0])
+	assert_eq(int(r["score"]["total"]), 25)
+
+func test_regard_5_sends_all_fifteen_days_late() -> void:
+	_regard(5)
+	var r := HouseSummons.answer(data, s, "Harrow", _four())
+	assert_eq([r["answer"], r["delay_days"], r["sent"], r["next_gap"]], ["all_late", 15, _four(), 15])
+
+func test_an_enemy_in_the_realm_adds_twenty() -> void:
+	_regard(5)
+	_foe_in(String(MapManors.controlled_provinces(data, s)[0]))
+	var r := HouseSummons.answer(data, s, "Harrow", _four())
+	assert_eq([_part(r, "enemy_realm"), _part(r, "enemy_house"), int(r["score"]["total"])], [20, 0, 25])
+	assert_eq([r["answer"], r["delay_days"]], ["all", 0])
+
+func test_an_enemy_on_the_houses_land_adds_twenty_more() -> void:
+	_regard(5)
+	_foe_in(String(HouseContract.provinces_of(data, s, "Harrow")[0]))
+	var r := HouseSummons.answer(data, s, "Harrow", _four())
+	assert_eq([_part(r, "enemy_realm"), _part(r, "enemy_house"), int(r["score"]["total"])], [20, 20, 45])
+
+func test_pay_the_crown_owes_takes_twenty() -> void:
+	_regard(25)
+	s.regiments[String(s.regiments.keys()[0])]["owed"] = 5
+	var r := HouseSummons.answer(data, s, "Harrow", _four())
+	assert_eq([_part(r, "owed"), int(r["score"]["total"]), r["answer"]], [-20, 5, "all_late"])
+
+@warning_ignore("integer_division")
+func test_regard_minus_10_sends_half_and_shield_money_for_the_rest() -> void:
+	_regard(-10)
+	var four := _four()
+	var r := HouseSummons.answer(data, s, "Harrow", four)
+	assert_eq([r["answer"], r["sent"]], ["half", four.slice(0, 2)])
+	var shield := _keep(four.slice(2)) * 1500 / 1000 / ArmyPay.DIVISOR
+	assert_gt(shield, 0)
+	assert_eq(int(r["shield_gold"]), shield)
+	s.houses["Harrow"]["purse"] = _keep(four.slice(0, 2)) / ArmyPay.DIVISOR + 3
+	assert_eq(int(HouseSummons.answer(data, s, "Harrow", four)["shield_gold"]), 3, "capped by the purse")
+
+@warning_ignore("integer_division")
+func test_regard_minus_40_sends_money_for_all() -> void:
+	_regard(-40)
+	var four := _four()
+	var r := HouseSummons.answer(data, s, "Harrow", four)
+	assert_eq([r["answer"], r["sent"], int(r["shield_gold"])], ["money", [], _keep(four) * 1500 / 1000 / ArmyPay.DIVISOR])
+
+func test_regard_minus_70_refuses_and_pays_nothing() -> void:
+	_regard(-70)
+	var r := HouseSummons.answer(data, s, "Harrow", _four())
+	assert_eq([r["answer"], r["sent"], r["shield_gold"]], ["refuse", [], 0])
+
+@warning_ignore("integer_division")
+func test_a_purse_that_keeps_one_regiment_sends_one() -> void:
+	_regard(25)
+	var four := _four()
+	s.houses["Harrow"]["purse"] = _keep(four.slice(0, 1)) / ArmyPay.DIVISOR
+	assert_eq(HouseSummons.answer(data, s, "Harrow", four)["sent"], four.slice(0, 1))
+
+func test_an_empty_purse_still_sends_one() -> void:
+	_regard(25)
+	s.houses["Harrow"]["purse"] = 0
+	assert_eq(HouseSummons.answer(data, s, "Harrow", _four())["sent"], _four().slice(0, 1))
+
+func test_by_default_a_regiment_on_a_towns_seat_stays() -> void:
+	_regard(25)
+	var code := String(_four()[0])
+	var town := String(data.provinces[String(HouseContract.provinces_of(data, s, "Harrow")[0])]["capital_burg"])
+	s.town_seat[town] = code
+	assert_eq(ArmyGround.seated_in(data, s, code), town)
+	var sent: Array = HouseSummons.answer(data, s, "Harrow", [])["sent"]
+	assert_false(code in sent)
+	assert_eq(sent.size(), HouseLevies.regiments_of(data, s, "Harrow").filter(
+		func(c: String) -> bool: return ArmyGround.seated_in(data, s, c) == "").size())
+
+## --- the order ---
+
+func _ride() -> void:
+	for i in 200:
+		if s.couriers.is_empty():
+			return
+		CourierSystem.ride_day(data, s)
+
+func test_the_summons_rides_and_is_answered_on_arrival() -> void:
+	_regard(25)
+	var sys := ActionSystem.new(data)
+	var req := ActionRequest.make("HOUSE_SUMMON", {"house": "Harrow"})
+	assert_eq(sys.validate(req, s), Msg.ok())
+	var gold: float = s.metrics["treasury"]
+	sys.execute(req, s)
+	assert_eq(s.metrics["treasury"], gold - float(CourierSystem.fee_gold(data, CourierSystem.ORDINARY)))
+	assert_eq(s.couriers.size(), 1)
+	assert_eq(String(s.couriers[0]["target"]), "")
+	assert_eq(String(s.houses["Harrow"]["summons"]["answer"]), "")
+	_ride()
+	assert_true(s.couriers.is_empty(), "delivered")
+	var rec: Dictionary = s.houses["Harrow"]["summons"]
+	assert_eq(String(rec["answer"]), "all")
+	assert_eq(int(rec["answered_day"]), s.absolute_day())
+	for code: String in HouseLevies.regiments_of(data, s, "Harrow"):
+		if ArmyGround.seated_in(data, s, code) == "":
+			assert_true(HouseLevies.is_kings(data, s, code), code)
+	var letters := s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "summons")
+	assert_eq(letters.size(), 1)
+	var keys: Array = (letters[0]["facts"] as Array).map(func(f: Dictionary) -> String: return String(f["key"]))
+	for k: String in ["summons_regard@Harrow", "summons_enemy_realm@Harrow", "summons_enemy_house@Harrow",
+			"summons_owed@Harrow", "answer@Harrow", "gap@Harrow"]:
+		assert_true(k in keys, k)
+
+func test_a_late_answer_starts_service_on_its_day() -> void:
+	_regard(5)
+	ActionSystem.new(data).execute(ActionRequest.make("HOUSE_SUMMON", {"house": "Harrow", "regiments": _four()}), s)
+	_ride()
+	assert_eq(s.regiments[String(_four()[0])]["service"], {"from_day": s.absolute_day() + 15})
+
+func test_shield_money_moves_from_the_purse_to_the_treasury() -> void:
+	_regard(-40)
+	ActionSystem.new(data).execute(ActionRequest.make("HOUSE_SUMMON", {"house": "Harrow", "regiments": _four()}), s)
+	var gold: float = s.metrics["treasury"]
+	var shield := int(HouseSummons.answer(data, s, "Harrow", _four())["shield_gold"])
+	_ride()
+	assert_eq(int(s.houses["Harrow"]["purse"]), 100000 - shield)
+	assert_eq(s.metrics["treasury"], gold + float(shield))
+
+func test_a_second_summons_within_ninety_days_is_refused_unless_an_enemy_is_in() -> void:
+	var sys := ActionSystem.new(data)
+	var req := ActionRequest.make("HOUSE_SUMMON", {"house": "Harrow"})
+	sys.execute(req, s)
+	assert_eq(Msg.key_of(sys.validate(req, s)), "order.refused.summons_too_soon", "one still riding")
+	_ride()
+	assert_eq(Msg.key_of(sys.validate(req, s)), "order.refused.summons_too_soon")
+	_foe_in(String(MapManors.controlled_provinces(data, s)[0]))
+	assert_eq(sys.validate(req, s), Msg.ok())
+
+func test_a_summons_to_an_unknown_house_is_refused() -> void:
+	var req := ActionRequest.make("HOUSE_SUMMON", {"house": "Nobody"})
+	assert_eq(Msg.key_of(ActionSystem.new(data).validate(req, s)), "order.refused.no_such_house")
+
+func test_a_regiment_not_the_houses_is_refused() -> void:
+	var req := ActionRequest.make("HOUSE_SUMMON", {"house": "Harrow", "regiments": ["nobody"]})
+	assert_eq(Msg.key_of(ActionSystem.new(data).validate(req, s)), "order.refused.not_house_regiment")
+
+func test_a_house_that_lost_its_land_refuses_with_its_score() -> void:
+	_regard(25)
+	ActionSystem.new(data).execute(ActionRequest.make("HOUSE_SUMMON", {"house": "Harrow"}), s)
+	for province: String in HouseContract.provinces_of(data, s, "Harrow"):
+		for cell: int in MapManors.manors_of_province(data, province, s):
+			MapManors.set_owner(data, s, cell, MapManors.crown(s), "a test conquest")
+	_ride()
+	assert_eq(String(s.houses["Harrow"]["summons"]["answer"]), "refuse")
+	var letter: Dictionary = s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "summons")[0]
+	for f: Dictionary in letter["facts"]:
+		if String(f["key"]) == "summons_regard@Harrow":
+			assert_eq(int(f["exact"]), HouseContract.regard(data, s, "Harrow"), "the score at its arrival")
+		if String(f["key"]) == "answer@Harrow":
+			assert_eq(Msg.key_of(f["text"]), "letter.summons.refuse")

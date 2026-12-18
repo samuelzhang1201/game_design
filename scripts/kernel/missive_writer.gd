@@ -100,7 +100,7 @@ static func dues_withheld(repo: DataRepository, state: GameState, families: Arra
 		facts.append(MissiveLog.exact("regard@" + family, Msg.make("letter.label.house_regard", house), HouseContract.regard(repo, state, family)))
 		facts.append(MissiveLog.exact("purse@" + family, Msg.make("letter.label.house_purse", house), HouseContract.purse_of(state, family)))
 		if subject == "":
-			subject = __house_province(repo, state, family)
+			subject = house_province(repo, state, family)
 	var prov: Dictionary = repo.provinces.get(subject, {})
 	var centre := Vector2(float(prov.get("center_x", 0)), float(prov.get("center_y", 0)))
 	return MissiveLog.make("dues", "truth", state.absolute_day(),
@@ -108,9 +108,40 @@ static func dues_withheld(repo: DataRepository, state: GameState, families: Arra
 		Msg.make("letter.title.dues"), facts)
 
 
+## The label of each part of a summons score (HouseSummons.score).
+const SUMMONS_PART_LABELS := {"regard": "letter.label.summons_regard",
+	"enemy_realm": "letter.label.summons_enemy_realm", "enemy_house": "letter.label.summons_enemy_house",
+	"owed": "letter.label.summons_owed"}
+## The words of each answer of data/realm/summons_answers.csv.
+const SUMMONS_ANSWER_WORDS := {"all": "letter.summons.all", "all_late": "letter.summons.all_late",
+	"half": "letter.summons.half", "money": "letter.summons.money", "refuse": "letter.summons.refuse"}
+
+## A house's reply to a summons (HouseSummons.answer's `result`), filed the day
+## it arrives: each part of its score exactly (`summons_<part>@<family>`), the
+## answer in words (`answer@<family>`), the shield money it pays
+## (`shield@<family>`) and the points to the next better answer (`gap@<family>`).
+static func summons_answer(repo: DataRepository, state: GameState, family: String, result: Dictionary) -> Dictionary:
+	var house := {"house": family}
+	var facts: Array = []
+	for p: Dictionary in result["score"]["parts"]:
+		facts.append(MissiveLog.exact("summons_%s@%s" % [String(p["key"]), family],
+			Msg.make(String(SUMMONS_PART_LABELS[String(p["key"])]), house), int(p["value"])))
+	var said := {"house": family, "n": (result["sent"] as Array).size(), "gold": int(result["shield_gold"]),
+		"day": Calendar.date_of_day(state.absolute_day() + int(result["delay_days"]))}
+	facts.append(MissiveLog.words("answer@" + family, Msg.make("letter.label.summons_answer", house),
+		Msg.make(String(SUMMONS_ANSWER_WORDS[String(result["answer"])]), said)))
+	facts.append(MissiveLog.exact("shield@" + family, Msg.make("letter.label.summons_shield", house), int(result["shield_gold"])))
+	facts.append(MissiveLog.exact("gap@" + family, Msg.make("letter.label.summons_gap", house), int(result["next_gap"])))
+	var subject := house_province(repo, state, family)
+	var prov: Dictionary = repo.provinces.get(subject, {})
+	var centre := Vector2(float(prov.get("center_x", 0)), float(prov.get("center_y", 0)))
+	return MissiveLog.make("summons", "truth", state.absolute_day(),
+		MissiveLog.subject("province", subject, -1, centre), Msg.make("letter.title.summons", house), facts)
+
+
 ## The first (sorted) province of the realm the house controls, else the first
 ## (sorted) that carries its name.
-static func __house_province(repo: DataRepository, state: GameState, family: String) -> String:
+static func house_province(repo: DataRepository, state: GameState, family: String) -> String:
 	var held := HouseContract.provinces_of(repo, state, family)
 	if not held.is_empty():
 		return String(held[0])

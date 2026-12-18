@@ -178,7 +178,7 @@ static func forgive(repo: DataRepository, state: GameState, family: String) -> i
 ## house_undefended_days counted days the house's memory falls by
 ## house_memory_undefended and the count starts again.
 static func step_day(repo: DataRepository, state: GameState) -> void:
-	var foes := __foe_provinces(repo, state)
+	var foes := foe_provinces(repo, state)
 	var stood: Dictionary = {}
 	if not foes.is_empty():
 		var held := __guarded_provinces(repo, state)
@@ -253,7 +253,7 @@ static func __house_left(repo: DataRepository, state: GameState, province: Strin
 
 ## The provinces of the player's realm that hold a foe column with men under
 ## arms; an enemy garrison holding a town of the realm counts.
-static func __foe_provinces(repo: DataRepository, state: GameState) -> Array:
+static func foe_provinces(repo: DataRepository, state: GameState) -> Array:
 	var out: Array = []
 	for code: String in state.foes:
 		if ArmySystem.living_count(repo, state, code) <= 0:

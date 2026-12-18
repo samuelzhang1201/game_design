@@ -12589,3 +12589,73 @@ msgstr "{what}\n点击查看该家族的页面。"
 
 msgid "ui.map.card.of_late"
 msgstr "近事"
+
+msgid "order.refused.summons_too_soon"
+msgstr "{house}家族刚被召集过；{day}起才能再召"
+
+msgid "order.refused.not_house_regiment"
+msgstr "{regiment}不是{house}家族能派出的兵"
+
+msgid "outcome.summons.fee"
+msgstr "一名信使带着召集令前往{house}家族"
+
+msgid "outcome.summons.rides"
+msgid_plural "outcome.summons.rides"
+msgstr[0] "召集令送往{house}家族；约 {n} 天"
+
+msgid "news.courier.summons_rides"
+msgstr "一名信使带着召集令前往{house}家族。"
+
+msgid "news.courier.summons_delivered"
+msgstr "{house}家族收到召集令并作答。"
+
+msgid "news.courier.summons_fuse"
+msgstr "给{house}家族的召集令始终没有送到。"
+
+msgid "world.reason.shield_money"
+msgstr "{house}家族为未派出的兵交的代役金"
+
+msgid "letter.title.summons"
+msgstr "{house}家族对召集令的答复"
+
+msgid "letter.label.summons_regard"
+msgstr "{house}家 — 对王室态度"
+
+msgid "letter.label.summons_enemy_realm"
+msgstr "敌军在王国境内"
+
+msgid "letter.label.summons_enemy_house"
+msgstr "敌军在{house}家的领地上"
+
+msgid "letter.label.summons_owed"
+msgstr "王室拖欠军饷"
+
+msgid "letter.label.summons_answer"
+msgstr "{house}家 — 答复"
+
+msgid "letter.label.summons_shield"
+msgstr "{house}家 — 未派兵的代役金"
+
+msgid "letter.label.summons_gap"
+msgstr "离更好的答复还差的分数"
+
+msgid "letter.summons.all"
+msgid_plural "letter.summons.all"
+msgstr[0] "立即派出全部 {n} 个团"
+
+msgid "letter.summons.all_late"
+msgid_plural "letter.summons.all_late"
+msgstr[0] "派出全部 {n} 个团，{day}才到"
+
+msgid "letter.summons.half"
+msgid_plural "letter.summons.half"
+msgstr[0] "派出 {n} 个团，其余的交 {gold} 金币"
+
+msgid "letter.summons.money"
+msgstr "不派兵，交 {gold} 金币代替"
+
+msgid "letter.summons.refuse"
+msgstr "拒绝召集"
+
+msgid "data.action.house_summon.label"
+msgstr "召集某家族的军团"

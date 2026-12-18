@@ -2541,6 +2541,9 @@ msgstr "Give a flow to a councillor"
 msgid "data.action.guard_adjust.label"
 msgstr "Adjust your personal guard"
 
+msgid "data.action.house_summon.label"
+msgstr "Summon a house's regiments"
+
 msgid "data.action.king_follow.label"
 msgstr "Join a regiment"
 
@@ -7873,6 +7876,27 @@ msgstr "Scouts"
 msgid "letter.label.siege"
 msgstr "The siege"
 
+msgid "letter.label.summons_answer"
+msgstr "House {house} — its answer"
+
+msgid "letter.label.summons_enemy_house"
+msgstr "An enemy on House {house}'s land"
+
+msgid "letter.label.summons_enemy_realm"
+msgstr "An enemy on the realm's land"
+
+msgid "letter.label.summons_gap"
+msgstr "Points short of a better answer"
+
+msgid "letter.label.summons_owed"
+msgstr "The crown owes its men pay"
+
+msgid "letter.label.summons_regard"
+msgstr "House {house} — regard of the crown"
+
+msgid "letter.label.summons_shield"
+msgstr "House {house} — money for the men not sent"
+
 msgid "letter.label.supplies"
 msgstr "Supplies"
 
@@ -7975,6 +7999,27 @@ msgstr "Supply point withdrawn"
 msgid "letter.places"
 msgstr "{items}"
 
+msgid "letter.summons.all"
+msgid_plural "letter.summons.all"
+msgstr[0] "It sends its {n} regiment now"
+msgstr[1] "It sends all {n} regiments now"
+
+msgid "letter.summons.all_late"
+msgid_plural "letter.summons.all_late"
+msgstr[0] "It sends its {n} regiment, to come on {day}"
+msgstr[1] "It sends all {n} regiments, to come on {day}"
+
+msgid "letter.summons.half"
+msgid_plural "letter.summons.half"
+msgstr[0] "It sends {n} regiment and {gold} gold for the rest"
+msgstr[1] "It sends {n} regiments and {gold} gold for the rest"
+
+msgid "letter.summons.money"
+msgstr "It sends no men, and {gold} gold in their place"
+
+msgid "letter.summons.refuse"
+msgstr "It refuses the summons"
+
 msgid "letter.supply.cancelled"
 msgstr "{town} is no longer ours: the line to {regiment} is gone."
 
@@ -8047,6 +8092,9 @@ msgstr "Receipt — {regiment}"
 
 msgid "letter.title.spy"
 msgstr "Spy report — {place}"
+
+msgid "letter.title.summons"
+msgstr "House {house}'s answer to the summons"
 
 msgid "letter.title.supply"
 msgstr "Supply dispatch"
@@ -8478,6 +8526,15 @@ msgstr "The spy riding for {place} is held up by {weather_lower}."
 msgid "news.courier.stale"
 msgstr "Older orders to {regiment} came after newer ones and were set aside."
 
+msgid "news.courier.summons_delivered"
+msgstr "House {house} has the summons and answers."
+
+msgid "news.courier.summons_fuse"
+msgstr "The summons to House {house} never arrived."
+
+msgid "news.courier.summons_rides"
+msgstr "A courier rides with the summons to House {house}."
+
 msgid "news.courier.supply_delivered"
 msgstr "Supply orders for {regiment} delivered at {town}."
 
@@ -8807,6 +8864,9 @@ msgstr "Units hold one compact block; tactical formations are retired."
 msgid "order.refused.formation_unit_gone"
 msgstr "The unit is no longer available on this battlefield."
 
+msgid "order.refused.going_home"
+msgstr "{regiment} is marching home to House {house} and takes no more orders"
+
 msgid "order.refused.goods_no_gold"
 msgstr "Cannot afford {gold} gold of {pool} goods ({price} with the factor's cut)"
 
@@ -8822,17 +8882,14 @@ msgstr "Only a councillor can govern {flow}"
 msgid "order.refused.house_cannot_pay"
 msgstr "House {house} cannot pay {price} gold for the manor"
 
-msgid "order.refused.going_home"
-msgstr "{regiment} is marching home to House {house} and takes no more orders"
+msgid "order.refused.house_purse_empty"
+msgstr "House {house} has nothing in its purse to give"
 
 msgid "order.refused.house_regiment"
 msgstr "{regiment} is House {house}'s, not yours to command; summon the house to have it"
 
 msgid "order.refused.house_regiment_late"
 msgstr "{regiment} is House {house}'s and comes to you on {day}; it takes your orders from then"
-
-msgid "order.refused.house_purse_empty"
-msgstr "House {house} has nothing in its purse to give"
 
 msgid "order.refused.king_coord_not_whole"
 msgstr "{field} must be a whole metre coordinate"
@@ -8987,6 +9044,9 @@ msgstr "{regiment} has no one under arms to march"
 
 msgid "order.refused.no_workshop"
 msgstr "{manor} has no war workshop"
+
+msgid "order.refused.not_house_regiment"
+msgstr "{regiment} is not House {house}'s to send"
 
 msgid "order.refused.not_realm_town"
 msgstr "That is no town of the realm"
@@ -9290,6 +9350,9 @@ msgstr "The crown's own lands need no spy"
 
 msgid "order.refused.spy_too_far"
 msgstr "No spy could get there within {max_days} days (about {days})"
+
+msgid "order.refused.summons_too_soon"
+msgstr "House {house} was summoned lately; summon it again from {day}"
 
 msgid "order.refused.supply_ahead"
 msgstr "{town}: on the frontier side of the column"
@@ -9922,6 +9985,14 @@ msgstr[1] "A spy rides for {place}; about {n} days"
 
 msgid "outcome.spy.rumours_answered"
 msgstr "rumors quietly answered"
+
+msgid "outcome.summons.fee"
+msgstr "a courier rides with the summons to House {house}"
+
+msgid "outcome.summons.rides"
+msgid_plural "outcome.summons.rides"
+msgstr[0] "The summons rides to House {house}; about {n} day"
+msgstr[1] "The summons rides to House {house}; about {n} days"
 
 msgid "outcome.supply.wagons_leave"
 msgstr "{regiment}'s wagons leave {town} and need {days} days"
@@ -12740,6 +12811,9 @@ msgstr "paid personnel and equipment for {regiment}"
 
 msgid "world.reason.sacked"
 msgstr "sacked {town}"
+
+msgid "world.reason.shield_money"
+msgstr "House {house}'s money for the men it did not send"
 
 msgid "world.reason.siege_engine"
 msgstr "siege engine before {town}"

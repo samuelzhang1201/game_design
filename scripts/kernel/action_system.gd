@@ -177,6 +177,23 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 				return Msg.make("order.refused.nothing_owed", {"house": family})
 			if req.action_code == "DUES_PRESS" and int(h.get("purse", 0)) <= 0:
 				return Msg.make("order.refused.house_purse_empty", {"house": family})
+		"HOUSE_SUMMON":
+			var family := HouseContract.find(data, state, str(req.params.get("house", "")))
+			if family == "":
+				return Msg.make("order.refused.no_such_house", {"house": str(req.params.get("house", ""))})
+			var wanted: Variant = req.params.get("regiments", [])
+			if not wanted is Array:
+				return Msg.make("order.refused.not_house_regiment", {"regiment": str(wanted), "house": family})
+			var own := HouseLevies.regiments_of(data, state, family)
+			for code: Variant in wanted:
+				if not String(code) in own or HouseLevies.is_kings(data, state, String(code)):
+					return Msg.make("order.refused.not_house_regiment", {"regiment": String(code), "house": family})
+			var soon := HouseSummons.refusal(data, state, family)
+			if not Msg.is_ok(soon):
+				return soon
+			var fee := needs + float(CourierSystem.fee_gold(data, CourierSystem.ORDINARY))
+			if BattleOrders.available_gold(state) < fee:
+				return Msg.make("order.refused.no_gold", {"action": req.action_code, "gold": int(fee)})
 		"GOODS_BUY", "GOODS_SELL":
 			var pool := String(req.params.get("pool", ""))
 			if not pool in ["strategic", "civil"]:
@@ -715,6 +732,13 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			var struck := HouseContract.forgive(data, state, family)
 			effects.append({"metric": "regard", "delta": data.bal("house_memory_forgive"),
 				"reason": Msg.make("outcome.dues.forgiven", {"house": family, "gold": struck})})
+		"HOUSE_SUMMON":
+			var family := HouseContract.find(data, state, str(req.params["house"]))
+			var c := HouseSummons.send(data, state, family, req.params.get("regiments", []))
+			_apply(state, effects, "treasury", -float(CourierSystem.fee_gold(data, CourierSystem.ORDINARY)),
+				Msg.make("outcome.summons.fee", {"house": family}))
+			effects.append({"metric": "army", "delta": 0.0, "reason": Msg.make("outcome.summons.rides",
+				{"house": family, "n": CourierSystem.days_left(data, state, c)})})
 		"GOODS_BUY":
 			var pool := String(req.params["pool"])
 			var gold := int(req.params["gold"])
