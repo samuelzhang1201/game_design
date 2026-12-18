@@ -139,6 +139,7 @@ func test_riders_meet_between_the_lines_and_never_leave_that_ground() -> void:
 	var f := _field()
 	var ctx: Map3DContext = f["ctx"]
 	var layer: Map3DLayerUnits = f["layer"]
+	# the fronts come from the same front_of / stand_xz path the show takes, over the real drawn pieces
 	var own := _block(ctx, layer.built_piece(f["own"]))
 	var foe := _block(ctx, layer.built_piece(f["foe"]))
 	var from: Vector2 = own["front"]
@@ -148,7 +149,7 @@ func test_riders_meet_between_the_lines_and_never_leave_that_ground() -> void:
 	var half := minf(float(own["half"]), float(foe["half"]))
 	assert_gt(span, 0.0)
 	var show := _show(layer)
-	for fate: String in ["unhorsed", "wounded"]:
+	for fate: String in ["killed", "unhorsed", "wounded", "captured"]:
 		show.apply([_row(f, fate, 3, "", "duel:" + fate)], {f["own"]: layer.built_piece(f["own"]), f["foe"]: layer.built_piece(f["foe"])})
 		assert_true(show.playing(), fate)
 		var flank := 2.0 * _half((show.riders()[0] as Node3D).global_basis.get_scale().x).x
@@ -181,6 +182,13 @@ func test_the_fate_is_shown() -> void:
 		var lost: Node3D = show.riders()[0 if foe_wins else 1]
 		var won: Node3D = show.riders()[1 if foe_wins else 0]
 		var anim := Map3DUnits.find_anim(lost)
+		var skeleton := Map3DLocomotionPolicy.skeleton(anim)
+		var bones := Map3DRiderFall.rider(skeleton)
+		assert_false(bones.is_empty(), "the champion's rider and horse are separate bones")
+		# the rider's seat and the horse's saddle, high over the figure's feet
+		var heights := func() -> Vector2: return Vector2(skeleton.get_bone_global_pose(bones["roots"][0]).origin.y,
+			skeleton.get_bone_global_pose(int(bones["saddle"])).origin.y)
+		var first: Vector2 = heights.call()
 		var reach := 3.0 * 2.0 * _half(won.global_basis.get_scale().x).y  # three horse lengths
 		var seen: Array = []
 		var last := {}
@@ -192,17 +200,17 @@ func test_the_fate_is_shown() -> void:
 				seen.append(clip)
 			near[0] = minf(near[0], maxf(_xz(lost).distance_to(fronts[home]), _xz(won).distance_to(fronts[home])))
 			last["alpha"] = 1.0 - (Map3DUnits.meshes(lost)[0] as MeshInstance3D).transparency
+			last["heights"] = heights.call()
 			last["clip"] = clip)
 		assert_has(seen, "HIT", fate + ": the last blow lands")
 		match fate:
 			"killed":
 				assert_eq(last["clip"], "DEATH", "the dead man lies")
 				assert_lt(float(last["alpha"]), 1.0, "and fades")
-			"unhorsed":
-				var hit := seen.find("HIT_3")
-				assert_gt(hit, -1, "knocked about")
-				assert_gt(seen.find("STANDBY", hit), hit, "then stands")
-				assert_false("DEATH" in seen)
+			"unhorsed":  # unlike a plain halt, the man is down and his horse is not
+				assert_lt(last["heights"].x, 0.25 * first.x, "thrown from the saddle to the ground")
+				assert_gt(last["heights"].y, 0.8 * first.y, "his horse still stands")
+				assert_eq(float(last["alpha"]), 1.0, "and he does not fade")
 			_:
 				assert_false("DEATH" in seen, fate)
 				assert_lt(float(near[0]), reach,
@@ -259,16 +267,16 @@ func test_runs_on_a_stopped_clock_and_ends_on_a_click() -> void:
 	show._process(0.5)
 	assert_ne(_xz(riders[0]), was, "real seconds ride him on with the clock stopped")
 	var motion := InputEventMouseMotion.new()
-	assert_false(layer.skip_duel_show(motion), "a mouse move is no click")
+	assert_false(show.take_click(motion), "a mouse move is no click")
 	assert_true(show.playing())
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
-	assert_true(layer.skip_duel_show(click), "the click is the show's")
+	assert_true(show.take_click(click), "the click is the show's")
 	assert_false(show.playing(), "a click ends it")
 	for rider: Node3D in riders:
 		assert_true(not is_instance_valid(rider) or rider.is_queued_for_deletion(), "both riders freed")
-	assert_false(layer.skip_duel_show(click), "with no show a click is the map's")
+	assert_false(show.take_click(click), "with no show a click is the map's")
 
 
 func test_no_battle_state_is_read() -> void:

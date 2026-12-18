@@ -6,8 +6,9 @@ extends Node3D
 ## the kernel recorded is a wheel about, a gallop in, a strike and its reply met at the blade's
 ## contact (Map3DDuel.timing) where the two halt flank to flank (Map3DDuel.pair_axis), and a gallop
 ## out; the last blow is the winner's and lands, and the loser's fate follows: killed (he falls and
-## fades), unhorsed (knocked about, then he stands), captured (both ride to the winner's line) or
-## wounded (both ride to the loser's). The survivors ride back to their fronts and are freed.
+## fades), unhorsed (thrown from the saddle, he lies beside his standing horse: Map3DRiderFall),
+## captured (both ride to the winner's line) or wounded (both ride to the loser's). The winner, and
+## a wounded loser, ride back to their fronts; every rider is freed as the show ends.
 ##
 ## It plays the battle snapshot's copied `duel_shows` rows (BattlePresentation.map_snapshot) over the
 ## Units layer's live pieces and reads no battle state: the kernel decided all of it before the show
@@ -28,7 +29,8 @@ var __shown: Dictionary = {}  ## key -> true: every duel shown
 var __t := 0.0  ## real seconds into the duel
 var __end := 0.0  ## when it ends
 ## The two champions, the crown's first: {node, anim, art, fig (a Map3DDuel figure), k, length,
-## pace (his gallop, world metres a second), keys: [[t, xz]], acts: [[t, clip, held]], clip, still, fade, look}.
+## pace (his gallop, world metres a second), keys: [[t, xz]], acts: [[t, clip, held]], clip, still, fade,
+## thrown (when he is thrown from the saddle), skeleton, bones (Map3DRiderFall.rider), look}.
 var __riders: Array = []
 var __blows: Array = []  ## [[t, striker, struck, kind]]: the blows still to land, in time order
 
@@ -175,11 +177,13 @@ func __rider(piece: Dictionary) -> Dictionary:
 	Map3DFigureFront.apply(node)  # drawn over houses and woods
 	Map3DUnitGround.shade(repo, {"figs": [node]})
 	var anim := Map3DUnits.find_anim(node)
+	var skeleton := Map3DLocomotionPolicy.skeleton(anim) if anim != null else null
 	var extent := Map3DUnits.stand_extent(node)
 	return {"node": node, "anim": anim, "art": art, "k": k, "length": 2.0 * extent.y * k, "width": extent.x * k,
 		"pace": float(art.get("stride_m", 0.0)) / maxf(__clip_s(anim, "MARCH"), 0.0001) * k,
 		"fig": {"art": art, "h": model_h * k, "child": {"node": node, "height_m": model_h, "extent": extent}},
-		"keys": [], "acts": [], "clip": [], "still": INF, "fade": INF, "look": {"node": node}}
+		"keys": [], "acts": [], "clip": [], "still": INF, "fade": INF, "look": {"node": node},
+		"thrown": INF, "skeleton": skeleton, "bones": Map3DRiderFall.rider(skeleton) if skeleton != null else {}}
 
 
 ## A battle block's first-rank front, at its middle, world XZ: where its figures stand.
@@ -227,8 +231,10 @@ func __fate(fate: String, won: int, t: float, fronts: Array[Vector2], u: Vector2
 			__riders[lost]["still"] = t
 			__riders[lost]["fade"] = t + __clip_s(__riders[lost]["anim"], "DEATH")
 			back = [won]
-		"unhorsed":
-			__act(__riders[lost], t, "HIT_3")
+		"unhorsed":  # he lies where he fell until the show ends
+			__riders[lost]["thrown"] = t
+			__riders[lost]["still"] = t
+			back = [won]
 		"captured", "wounded":  # the prisoner led to the winner's line; the wounded man seen back to his own
 			var line := won if fate == "captured" else lost
 			var to: Array[Vector2] = [home[line] - lane.call(line), home[line] - lane.call(line) + inward[line] * clear]
@@ -272,7 +278,10 @@ func __pose() -> void:
 		node.transform = Transform3D(Basis(Vector3.UP, __yaw(r, minf(__t, float(r["still"])))).scaled(Vector3.ONE * float(r["k"])),
 			Vector3(xz.x, 0.0, xz.y))
 		Map3DUnitRig.plant(repo, __ctx.height_at, {"node": self, "height_m": float(r["fig"]["h"]), "figs": [node]})
-		__play(r, (at[1] as Vector2).length())
+		if __t >= float(r["thrown"]):
+			Map3DRiderFall.pose(r["anim"], r["skeleton"], r["bones"], "STANDBY", __t - float(r["thrown"]), __t - float(r["thrown"]))
+		else:
+			__play(r, (at[1] as Vector2).length())
 		if __t >= float(r["fade"]):
 			Map3DCourierRide.apply(r["look"], Map3DFall.alpha(__t - float(r["fade"]), repo.bal("map3d_fall_hold_s"), repo.bal("map3d_fall_fade_s")))
 	while not __blows.is_empty() and float(__blows[0][0]) <= __t:

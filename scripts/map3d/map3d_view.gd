@@ -237,7 +237,7 @@ func _load_world() -> bool:
 	_ctx.quality = Map3DQuality.merged(_repo, _tier, _overrides)  # the layers read the steps
 	_world_slot.add_child(_world)
 	_rig.bind(_ctx)
-	_input.bind(self, _rig, _repo)
+	_input.bind(self, _rig, _repo, _units.duel_show)
 	_markers.bind(_ctx)
 	_houses.bind(_ctx)
 	_ctx.dev = _dev
@@ -610,7 +610,6 @@ func set_layer_visible(layer: String, on: bool) -> void:
 func line_mesh(line_name: String) -> ArrayMesh: return _lines.line_mesh(line_name) if _loaded else null
 func marker_counts() -> Dictionary: return _markers.counts() if _loaded else {}
 func house_counts() -> Dictionary: return _houses.counts() if _loaded else {}
-func skip_duel_show(event: InputEvent) -> bool: return _units != null and _units.skip_duel_show(event)  ## a click ends the champions' duel
 
 ## Copied presentation data from the UI bridge, safe before a world loads.
 func apply_snapshot(snapshot: Dictionary) -> void:
