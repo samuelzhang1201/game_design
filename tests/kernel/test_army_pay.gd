@@ -242,3 +242,108 @@ func test_house_days_are_charged_to_the_house_that_kept_the_regiment() -> void:
 	assert_eq(HouseLevies.house_of(data, s, harrow_reg), MapManors.crown(s), "the regiment passed at the month's end")
 	var paid: Dictionary = s.military_events["military_wages:1"]["result"]
 	assert_eq(int(paid["houses"].get("Harrow", 0)), 125, "the month's house days are Harrow's")
+
+## --- When the pay runs out (ECONOMY_SYSTEM.md §8 steps 2 and 4) ---------------
+
+func _letters(kind: String) -> Array:
+	return s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == kind)
+
+## The facts of a letter by key.
+func _facts(letter: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for f: Dictionary in letter["facts"]:
+		out[String(f["key"])] = f
+	return out
+
+## The month's end as the kernel runs it: the regiments' month, then the houses'.
+func _settle() -> void:
+	_days(30)
+	ArmySystem.settle_month(data, s)
+	HouseLevies.settle_month(data, s)
+	s.tick += 1
+
+## How many of Harrow's log lines of this tick carry `reason`.
+func _memory_lines(reason: String) -> int:
+	return (s.houses["Harrow"]["log"] as Array).filter(func(e: Dictionary) -> bool:
+		return int(e["tick"]) == s.tick and Msg.key_of(e["reason"]) == reason).size()
+
+func test_a_month_unpaid_lowers_the_morale_mark_by_fifteen() -> void:
+	_men(crown_reg, 1000)
+	var mark := ArmySystem.month_mark(data, s, crown_reg)
+	assert_gte(mark, 15, "the mark has room to fall")
+	s.regiments[crown_reg]["owed"] = 10
+	s.regiments[crown_reg]["owed_months"] = 1
+	assert_eq(ArmySystem.month_mark(data, s, crown_reg), mark - 15)
+
+func test_the_marshal_writes_when_pay_is_missed_naming_the_day_the_houses_go_home() -> void:
+	_men(crown_reg, 1000)
+	_place(crown_reg, harrow_home)
+	_men(harrow_reg, 1000)
+	_serve(harrow_reg, 0)
+	s.metrics["treasury"] = 0.0
+	var first_tick := s.tick
+	_days(30)
+	ArmySystem.settle_month(data, s)
+	ArmySystem.settle_month(data, s)
+	var letters := _letters("pay_missed")
+	assert_eq(letters.size(), 1, "one letter a month")
+	var facts := _facts(letters[0])
+	assert_eq(int(facts["owed"]["exact"]), 250)
+	assert_eq(int(facts["regiments"]["exact"]), 2)
+	var home_day: Dictionary = Calendar.date(first_tick + 2)
+	assert_eq(facts["home_day"]["text"], home_day, "the end of the third month unpaid")
+	s.tick += 1
+	_days(30)
+	ArmySystem.settle_month(data, s)
+	letters = _letters("pay_missed")
+	assert_eq(letters.size(), 2)
+	assert_eq(_facts(letters[1])["home_day"]["text"], home_day, "the same day, a month nearer")
+	assert_false(bool(s.regiments[harrow_reg].get("going_home", false)), "two months: still serving")
+
+func test_three_months_unpaid_send_the_houses_regiments_home() -> void:
+	_men(crown_reg, 1000)
+	_men(harrow_reg, 1000)
+	_serve(harrow_reg, 0)
+	s.metrics["treasury"] = 0.0
+	HouseContract.ensure(data, s)
+	_settle()
+	_settle()
+	assert_true(_letters("left_unpaid").is_empty())
+	_days(30)
+	ArmySystem.settle_month(data, s)
+	var memory := int(s.houses["Harrow"]["memory"])
+	HouseLevies.settle_month(data, s)
+	assert_eq(int(s.regiments[harrow_reg]["owed_months"]), 3)
+	assert_true(bool(s.regiments[harrow_reg].get("going_home", false)), "Harrow takes its men home")
+	assert_eq(int(s.houses["Harrow"]["memory"]), memory - 8, "the month's unpaid line, once, and no +5")
+	assert_eq(_memory_lines("house.reason.unpaid"), 1)
+	assert_eq(_memory_lines("house.reason.sent_early"), 0)
+	var letters := _letters("left_unpaid")
+	assert_eq(letters.size(), 1)
+	var facts := _facts(letters[0])
+	assert_eq(int(facts["regiments@Harrow"]["exact"]), 1)
+	assert_eq(int(facts["owed@Harrow"]["exact"]), int(s.regiments[harrow_reg]["owed"]))
+	assert_false(bool(s.regiments[crown_reg].get("going_home", false)), "the crown's own stay")
+	s.tick += 1
+	_settle()
+	assert_eq(_letters("left_unpaid").size(), 1, "a house leaves once")
+	assert_true(s.regiments.has(harrow_reg) and s.regiments.has(crown_reg), "the campaign goes on")
+
+func test_a_regiment_in_a_battle_leaves_when_the_battle_ends() -> void:
+	_men(harrow_reg, 1000)
+	_serve(harrow_reg, 0)
+	s.regiments[harrow_reg]["owed"] = 300
+	s.regiments[harrow_reg]["owed_months"] = 2
+	s.metrics["treasury"] = 0.0
+	s.battles.append({"id": 900, "att": [harrow_reg], "def": []})
+	_days(30)
+	ArmySystem.settle_month(data, s)
+	assert_eq(int(s.regiments[harrow_reg]["owed_months"]), 3)
+	assert_false(bool(s.regiments[harrow_reg].get("going_home", false)), "it fights on")
+	ArmyPay.unpaid_leave(data, s)
+	assert_true(_letters("left_unpaid").is_empty())
+	s.battles.clear()
+	ArmyPay.unpaid_leave(data, s)
+	assert_true(bool(s.regiments[harrow_reg].get("going_home", false)), "the battle over, it goes")
+	ArmyPay.unpaid_leave(data, s)
+	assert_eq(_letters("left_unpaid").size(), 1)

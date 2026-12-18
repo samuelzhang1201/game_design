@@ -1458,6 +1458,9 @@ msgstr "There are whispers about the crown itself, my lord. Best answered before
 msgid "council.template.concern_treasury.any.0.text"
 msgstr "The treasury holds {value} gold. Our obligations do not shrink to match."
 
+msgid "council.template.concern_treasury_months.any.0.text"
+msgstr "At this rate the men's pay empties the treasury by {day}, my lord. What comes in does not cover it."
+
 msgid "council.template.concern_unrest.any.0.text"
 msgstr "There is talk in the villages, my lord. Unrest stands at {value} and climbs."
 
@@ -7856,6 +7859,12 @@ msgstr "The last arrives in (days)"
 msgid "letter.label.left_field"
 msgstr "Left the field"
 
+msgid "letter.label.left_owed"
+msgstr "House {house} — pay the crown owes them"
+
+msgid "letter.label.left_regiments"
+msgstr "House {house} — regiments going home"
+
 msgid "letter.label.losses"
 msgstr "Losses"
 
@@ -7870,6 +7879,15 @@ msgstr "Not reached"
 
 msgid "letter.label.orders"
 msgstr "Orders"
+
+msgid "letter.label.pay_home_day"
+msgstr "The houses take their men home"
+
+msgid "letter.label.pay_owed"
+msgstr "Pay the crown owes its men"
+
+msgid "letter.label.pay_regiments"
+msgstr "Regiments owed pay"
 
 msgid "letter.label.province_civil"
 msgstr "{province} — civil goods"
@@ -8112,8 +8130,14 @@ msgstr "Steward's letter — dues withheld"
 msgid "letter.title.king_report"
 msgstr "Battle report"
 
+msgid "letter.title.left_unpaid"
+msgstr "House {house} takes its unpaid men home"
+
 msgid "letter.title.monthly"
 msgstr "Steward's report — {Season} {month}, Year {year}"
+
+msgid "letter.title.pay_missed"
+msgstr "The marshal: the men's pay is behind"
 
 msgid "letter.title.receipt"
 msgstr "Receipt — {regiment}"

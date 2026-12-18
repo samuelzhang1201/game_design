@@ -215,6 +215,10 @@ At the month's end the crown pays in this order: loans due, ministers, its own m
 | 5 | A loan falls due unpaid: the security is taken | the lender's letters, two months and one month before |
 | 6 | The houses' purses and regiments are there for a faction to use | the faction system's own warnings |
 
+- Step 1 weighs today's month of the crown's pay against the month's income (the houses' dues and the crown's share, less the ministers' salaries).
+- Steps 2 to 4 count a regiment's months in a row unpaid. From the first, its morale drifts toward a mark 15 lower, and the marshal writes each month while any pay is owed.
+- A house's regiment in a battle or a besieged town goes home the first day it is free. A house leaves through the same send-home as the king's, with no +5. Its memory takes only the month's −8 of §4.2, once a month, not a second line for leaving.
+
 None of these ends the campaign. Being deposed stays the faction's business (PRD Step 7), which will read a house's purse, men and regard from here.
 
 ## 9. What the player sees and does

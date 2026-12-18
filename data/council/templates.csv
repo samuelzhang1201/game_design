@@ -2,6 +2,7 @@ key,trait,text
 concern_grain,,"Grain stores stand at {value} — thinner than I would like with winter ahead."
 concern_grain,cynical,"We have {value} Grain. Prayers will not refill a granary, whatever the Chaplain says."
 concern_treasury,,"The treasury holds {value} gold. Our obligations do not shrink to match."
+concern_treasury_months,,"At this rate the men's pay empties the treasury by {day}, my lord. What comes in does not cover it."
 concern_unrest,,"There is talk in the villages, my lord. Unrest stands at {value} and climbs."
 concern_army_quality,,"The levies grow soft. Quality stands at {value} — I would not march them far."
 concern_church_opinion,,"The pulpits grow cold toward us. The church's regard stands at {value}."

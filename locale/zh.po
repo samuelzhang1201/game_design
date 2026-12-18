@@ -1372,6 +1372,9 @@ msgstr "陛下，有人在私下议论王冠本身。最好趁流言尚未坐实
 msgid "council.template.concern_treasury.any.0.text"
 msgstr "国库里有 {value} 金，而我们的开支并不会随之缩减。"
 
+msgid "council.template.concern_treasury_months.any.0.text"
+msgstr "照这样下去，陛下，到{day}国库就会被军饷掏空。进账抵不上这笔开销。"
+
 msgid "council.template.concern_unrest.any.0.text"
 msgstr "陛下，村子里已有议论。动荡已到 {value}，还在上升。"
 
@@ -12716,3 +12719,24 @@ msgstr "就家族的答复讨价还价"
 
 msgid "data.action.house_send_home.label"
 msgstr "遣回某家族的军团"
+
+msgid "letter.title.pay_missed"
+msgstr "元帅：军饷拖欠了"
+
+msgid "letter.label.pay_owed"
+msgstr "王室欠下的军饷"
+
+msgid "letter.label.pay_regiments"
+msgstr "欠饷的部队"
+
+msgid "letter.label.pay_home_day"
+msgstr "各家族带兵回乡之日"
+
+msgid "letter.title.left_unpaid"
+msgstr "{house}家族带着欠饷的兵回乡"
+
+msgid "letter.label.left_regiments"
+msgstr "{house}家 — 回乡的部队"
+
+msgid "letter.label.left_owed"
+msgstr "{house}家 — 王室欠他们的军饷"

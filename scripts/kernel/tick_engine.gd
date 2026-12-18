@@ -213,6 +213,7 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String) -> Dictiona
 			HouseContract.step_day(data, state)
 			ArmyPay.step_day(data, state)
 			HouseLevies.step_day(data, state)
+			ArmyPay.unpaid_leave(data, state)
 		"REPORTS":
 			var host_news := MissiveWriter.host_news(data, state, day_ai)
 			if not host_news.is_empty():
@@ -515,6 +516,8 @@ func _after_battles(state: GameState) -> void:
 	ArmyPay.step_day(data, state)
 	# after the day's pay, so the last free day is still the house's
 	HouseLevies.step_day(data, state)
+	# a house's unpaid regiment held by a battle goes home the day it is free
+	ArmyPay.unpaid_leave(data, state)
 	# The day's supply news goes out as ONE letter, when there is any (spec
 	# 2026-10-07-army-supply-lines §5.5): day_supply holds all of the day now.
 	if not day_supply.is_empty():
@@ -606,6 +609,11 @@ var newly_idle: Array = []
 ## (HouseContract.settle_month), read by _settle_month after the tick has moved;
 ## never saved.
 var began_withholding: Array = []
+
+## What the month last settled put into the treasury from the houses' dues and
+## the crown's share, less the ministers' salaries: the month's income the
+## Steward weighs the pay against (ConcernScanner.treasury_months); never saved.
+var treasury_income := 0
 
 ## The month's hazard news (Hazards: the toll, then the endings), for the news bar.
 var month_hazard_news: Array = []
@@ -736,7 +744,7 @@ func _settle_month(state: GameState) -> TickReport:
 					c.flags.append("grudge")
 			r.promise_events.append({"character_id": who,
 				"promise_code": String(pr["promise_code"]), "status": "broken"})
-	r.concerns = ConcernScanner.scan(state, data)
+	r.concerns = ConcernScanner.scan(state, data, treasury_income)
 	r.suggestions = suggestions.generate(state, r.concerns)
 	r.event = events.roll(state).duplicate(true)
 	return r
@@ -776,6 +784,7 @@ func _settle_economy(state: GameState, r: TickReport) -> void:
 	for seat: String in state.council:
 		salaries += int(float((data.seats.get(seat, {}) as Dictionary).get("salary_gold", 0)))
 	_apply(r, m, "treasury", float(-salaries), Msg.make("world.month.salaries"))
+	treasury_income = int(crown_share["tax"]) - salaries
 	var people := court_people(data, state)
 	var ration := ration_of(data, state)
 	_apply(r, m, "grain", float(-ration), Msg.make("world.month.ration"))

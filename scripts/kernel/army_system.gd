@@ -164,11 +164,13 @@ static func wound_recovery(repo: DataRepository, wounded: int) -> int:
 	return maxi(1, wounded * int(repo.bal("army_wound_recovery_permille")) / 1000)
 
 ## The month's end for every regiment of the player's realm, in code order:
-## the month's pay (ArmyPay.settle_month), wounded return, morale drifts toward what its stores allow, training
-## grows. The supplies are not spent here: eat_day eats the month a day at a
+## the month's pay (ArmyPay.settle_month) and its arrears (ArmyPay.settle_arrears),
+## wounded return, morale drifts toward its month_mark, training grows. The
+## supplies are not spent here: eat_day eats the month a day at a
 ## time, so the stores fall under the player's eyes.
 static func settle_month(repo: DataRepository, state: GameState) -> void:
 	ArmyPay.settle_month(repo, state)
+	ArmyPay.settle_arrears(repo, state)
 	recover_month(repo, state)
 	ensure(repo, state)
 	var codes := state.regiments.keys()
@@ -183,18 +185,24 @@ static func settle_month(repo: DataRepository, state: GameState) -> void:
 			continue
 		var entry: Dictionary = state.regiments[code]
 		state.conduct_marks[marker] = state.tick
-		var use := ArmyStores.supply_use(repo, reg, state)
 		if String(reg.get("is_naval", "0")) != "1":
-			# Morale reads the stores in hand as the month turns, after the
-			# supply lines refilled them and before the month is eaten. Only
-			# the unit holding a town's seat earns the garrison's bonus; one
-			# camped round the town is fed by it but is not behind its walls
-			# (spec 2026-10-07-army-split-and-ground §4.1).
-			# the camp laws it follows add their mark (laws spec §4.1)
-			var mark := clampi(ArmyStores.morale_mark(repo, ArmyStores.supply_score(repo, int(entry["supplies"]), use),
-				ArmyGround.seated_in(repo, state, code) != "") + LawEffects.unit_mark(repo, state, code), 0, 100)
-			entry["morale"] = ArmyStores.drift_morale(int(entry["morale"]), mark, int(repo.bal("army_morale_drift_per_month")))
+			entry["morale"] = ArmyStores.drift_morale(int(entry["morale"]), month_mark(repo, state, code),
+				int(repo.bal("army_morale_drift_per_month")))
 		entry["training"] = mini(100, int(entry["training"]) + int(repo.bal("army_training_per_month")))
+
+## The morale a land regiment drifts toward this month, 0..100. It reads the
+## stores in hand as the month turns, after the supply lines refilled them and
+## before the month is eaten. Only the unit holding a town's seat earns the
+## garrison's bonus; one camped round the town is fed by it but is not behind
+## its walls (spec 2026-10-07-army-split-and-ground §4.1). The camp laws it
+## follows add their mark (laws spec §4.1), and a regiment the crown left
+## unpaid (owed_months > 0) army_morale_unpaid_mark (ECONOMY_SYSTEM.md §8).
+static func month_mark(repo: DataRepository, state: GameState, code: String) -> int:
+	var entry: Dictionary = state.regiments[code]
+	var use := ArmyStores.supply_use(repo, Units.row(repo, code, state), state)
+	var unpaid := int(repo.bal("army_morale_unpaid_mark")) if int(entry.get("owed_months", 0)) > 0 else 0
+	return clampi(ArmyStores.morale_mark(repo, ArmyStores.supply_score(repo, int(entry["supplies"]), use),
+		ArmyGround.seated_in(repo, state, code) != "") + LawEffects.unit_mark(repo, state, code) + unpaid, 0, 100)
 
 ## Recovery includes personnel not deployed into regiments/foes. A zero-wound
 ## month is consumed too, so later wounds cannot be healed by replaying it.

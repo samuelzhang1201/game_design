@@ -108,6 +108,34 @@ static func dues_withheld(repo: DataRepository, state: GameState, families: Arra
 		Msg.make("letter.title.dues"), facts)
 
 
+## The marshal's letter while the crown owes its men pay (ArmyPay.settle_arrears):
+## the gold owed, the regiments owed it and, when given, the day the houses
+## take theirs home (`home_day`, a date). About the realm's home province.
+static func pay_missed(repo: DataRepository, state: GameState, owed: int, regiments: int,
+		home_day: Dictionary) -> Dictionary:
+	var facts: Array = [MissiveLog.exact("owed", Msg.make("letter.label.pay_owed"), owed),
+		MissiveLog.exact("regiments", Msg.make("letter.label.pay_regiments"), regiments)]
+	if not home_day.is_empty():
+		facts.append(MissiveLog.words("home_day", Msg.make("letter.label.pay_home_day"), home_day))
+	return MissiveLog.make("pay_missed", "truth", state.absolute_day(), _law_subject(repo, state),
+		Msg.make("letter.title.pay_missed"), facts)
+
+## A house's letter as it takes home the regiments the crown left unpaid
+## (ArmyPay.unpaid_leave): how many go and the pay the crown owes them.
+static func left_unpaid(repo: DataRepository, state: GameState, family: String, sent: Array) -> Dictionary:
+	var house := {"house": family}
+	var owed := 0
+	for code: String in sent:
+		owed += int((state.regiments[code] as Dictionary).get("owed", 0))
+	var subject := house_province(repo, state, family)
+	var prov: Dictionary = repo.provinces.get(subject, {})
+	var centre := Vector2(float(prov.get("center_x", 0)), float(prov.get("center_y", 0)))
+	return MissiveLog.make("left_unpaid", "truth", state.absolute_day(),
+		MissiveLog.subject("province", subject, -1, centre), Msg.make("letter.title.left_unpaid", house),
+		[MissiveLog.exact("regiments@" + family, Msg.make("letter.label.left_regiments", house), sent.size()),
+		MissiveLog.exact("owed@" + family, Msg.make("letter.label.left_owed", house), owed)])
+
+
 ## The label of each part of a summons score (HouseSummons.score).
 const SUMMONS_PART_LABELS := {"regard": "letter.label.summons_regard",
 	"enemy_realm": "letter.label.summons_enemy_realm", "enemy_house": "letter.label.summons_enemy_house",
