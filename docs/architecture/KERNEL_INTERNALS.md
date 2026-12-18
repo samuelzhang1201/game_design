@@ -190,7 +190,7 @@ fifth.
 | `RAIDS` | `RaidSystem.settle_day`, `WarBeats.settle_day` |
 | `CAMPS_AND_SIGHTING` | `CampSystem.finish_day`, `Sighting.update` |
 | `SUPPLY_AND_CONDUCT` | `SupplyLines.day_step`, `ArmyStores.eat_day`, `EnemyHostMarch.eat_day`, `ArmyStores.hunger_day`, `ArmyConduct.day_step`, `RecruitmentSystem.step_day`, `SupplyLines.warn_day` |
-| `DAILY_ECONOMY` | `RealmEconomy.step_day`, `HouseContract.step_day` (the days a house's province holds a foe and no regiment of the crown's), `ArmyPay.step_day` (each living land regiment's day of pay, by payer and by home or field) |
+| `DAILY_ECONOMY` | `RealmEconomy.step_day`, `HouseContract.step_day` (the days a house's province holds a foe and no regiment of the crown's), `ArmyPay.step_day` (each living regiment's and fleet's day of pay, by payer and by home or field) |
 | `REPORTS` | the day's letters: host news, battle/siege/raid reports, supply and conduct dispatches (`MissiveWriter`, `MissiveLog.add`) |
 | `MONTH_END_IF_NEEDED` | on the 30th: `_settle_month` (below) |
 | `CALENDAR` | `day += 1`; on the 30th the month's close has already set `tick += 1`, `day = 1` |
@@ -199,9 +199,9 @@ The month (`TickEngine._settle_month`) settles, in order: manor economy
 (`RealmEconomy.purses` split by holder, the houses' purses and unpaid dues by
 `HouseContract.settle_month`, `IndustrySystem`, `WorkshopSystem`, `MarketSystem`), wealth tiers,
 town stores, the monthly letter, the Steward's letter on the houses that began to
-withhold their dues, regiments passing with their raising provinces
-(`HouseLevies.settle_owners`), army pay by the days counted, the crown's arrears and the houses' purses (`ArmyPay.settle_month`, from `ArmySystem.settle_month`), recovery,
-conduct, law and development effects, supply lines, the marshal's report, hazards,
+withhold their dues, army pay by the days counted, the crown's arrears and the houses' purses (`ArmyPay.settle_month`, from `ArmySystem.settle_month`), recovery,
+regiments passing with their raising provinces (`HouseLevies.settle_owners`, after the pay, so a
+house is charged for the days it kept a regiment), conduct, law and development effects, supply lines, the marshal's report, hazards,
 relationship drift, due claims, opinion drift, and the concern scan
 (`ConcernScanner.scan`) that feeds the council's suggestions. Each metric change carries
 a reason in the `TickReport`. `TickEngine.began_withholding` carries those houses from the

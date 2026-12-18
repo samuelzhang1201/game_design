@@ -171,7 +171,7 @@ flowchart TD
 3. `CourierSystem.ride_day`：信使在部队行军之后走，当天送到的命令从次日起执行。
 4. `SupplyLines.day_step`：城镇给驻扎的部队补满携带量；补给线的状态、截断、送达与运费。
 5. `ArmyStores.eat_day`：部队吃掉一天的补给；`hunger_day`：存粮不足 5 天则每天掉士气；`SupplyLines.warn_day`：低粮、断粮、城镇库存告急的警告。
-6. `RealmEconomy.step_day`：把本月的经济计算分摊到当天的省份桶里；`HouseContract.step_day`：数各家族的省份被敌军占据而无王军的天数；`ArmyPay.step_day`：每支活着的陆军记一天军饷，按谁付、在家还是在外（`ECONOMY_SYSTEM.md` §5.5）。当天的补给消息合成**一封**快报（`MissiveWriter.supply_dispatch`）。
+6. `RealmEconomy.step_day`：把本月的经济计算分摊到当天的省份桶里；`HouseContract.step_day`：数各家族的省份被敌军占据而无王军的天数；`ArmyPay.step_day`：每支活着的部队和舰队记一天军饷，按谁付、在家还是在外（舰队在海上算在外）（`ECONOMY_SYSTEM.md` §5.5）。当天的补给消息合成**一封**快报（`MissiveWriter.supply_dispatch`）。
 
 **月末**（`TickEngine.advance`），先结算刚结束的月，再翻月：
 
@@ -182,9 +182,9 @@ flowchart TD
   C --> D["MarketSystem.settle_month<br/>贸易关税进国库"]
   D --> E["Intel.settle_wealth_tiers<br/>定格各省贫富档"]
   E --> F["TownStores.reconcile + MissiveLog：管家月报、欠缴信"]
-  F --> F2["HouseLevies.settle_owners<br/>非王室固定的部队归其征召省份当前的控制者（王室或本国家族）"]
-  F2 --> G["ArmySystem.settle_month<br/>ArmyPay.settle_month 按天数发饷：王室先付自己的，再付免费天数已满的家族部队，不够的记欠饷；家族从钱袋付<br/>伤员归队、士气向存粮天数决定的目标漂移、训练"]
-  G --> H["SupplyLines.settle_month<br/>元帅月报、克扣入账、月计数清零"]
+  F --> G["ArmySystem.settle_month<br/>ArmyPay.settle_month 按天数发饷，每个付款方每月只取整一次：王室先付自己的（含舰队），再付免费天数已满的家族部队，不够的记欠饷；家族从钱袋付<br/>伤员归队、士气向存粮天数决定的目标漂移、训练"]
+  G --> F2["HouseLevies.settle_owners<br/>发饷之后：非王室固定的部队归其征召省份当前的控制者（王室或本国家族）"]
+  F2 --> H["SupplyLines.settle_month<br/>元帅月报、克扣入账、月计数清零"]
   H --> I["tick += 1，day = 1<br/>新月第一天：工程、信使、行军、吃饭"]
   I --> J["_drift：正统等指标回归<br/>RelationshipGraph.drift<br/>ClaimLedger.resolve_due<br/>过期承诺 → 好感 -、记仇"]
   J --> K["ConcernScanner.scan → 大臣建议<br/>EventSystem.roll → 本月事件"]

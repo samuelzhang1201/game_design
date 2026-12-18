@@ -48,12 +48,13 @@ func _raised_in(province: String) -> String:
 			return code
 	return ""
 
-## `n` commoners and `nobles` nobles under `code`'s banner.
-func _men(code: String, n: int, nobles := 0) -> void:
+## `n` commoners and `nobles` nobles under `code`'s banner, in `arm`.
+func _men(code: String, n: int, nobles := 0, arm := "infantry") -> void:
 	var row: Dictionary = s.army_roster[code]
-	for arm: String in data.world_table("military", "unit_types"):
-		row[arm] = "0"
-	row["infantry"] = str(n + nobles)
+	for a: String in data.world_table("military", "unit_types"):
+		row[a] = "0"
+	data.world_table("military", "unit_types")[arm]["crew"] = "1"
+	row[arm] = str(n + nobles)
 	s.world["economy.provinces.%s.rural_population" % crown_home] = 100000
 	var result := MilitaryRoster.mobilize(data, s, "raise:" + code, [{"id": "c_" + code, "unit_code": code,
 		"source_province": crown_home, "source_population_field": "rural_population", "identity": "commoner",
@@ -175,10 +176,69 @@ func test_the_month_is_settled_once_and_survives_a_save() -> void:
 	assert_eq(ArmyPay.settle_month(data, s), first)
 	assert_eq(SaveLoad.state_hash(s), before)
 
-func test_a_fleet_and_a_regiment_with_no_men_count_no_days() -> void:
+func test_a_regiment_with_no_men_counts_no_days() -> void:
 	_men(crown_reg, 1000)
 	_days(3)
 	for code: String in s.regiments:
 		if code != crown_reg:
 			assert_false(s.regiments[code].has("pay_days"), code)
 	assert_eq(int(s.regiments[crown_reg]["pay_days"]["crown_home"]) + int(s.regiments[crown_reg]["pay_days"]["crown_field"]), 3)
+
+func test_a_crown_fleet_at_sea_costs_the_field_rate() -> void:
+	var fleet := ""
+	for code: String in s.regiments:
+		if String(Units.row(data, code, s).get("is_naval", "0")) == "1":
+			fleet = code
+			break
+	assert_ne(fleet, "")
+	_men(fleet, 1000, 0, "fleet")
+	for i: Variant in data.cells:
+		var cell: Dictionary = data.cells[i]
+		if MapTerrain.is_sea(cell):
+			var m := ArmyRoute.pack_to_metres(data, MapTerrain.cell_center(data, cell))
+			s.regiments[fleet]["x_m"] = m.x
+			s.regiments[fleet]["y_m"] = m.y
+			break
+	assert_eq(LedgerLinks.province_now(data, s, Units.row(data, fleet, s)), "", "the fleet is at sea")
+	s.metrics["treasury"] = 1000.0
+	assert_eq(int(_month()["crown"]), 125)
+
+func test_one_payer_is_floored_once_a_month() -> void:
+	var second := ""
+	var codes: Array = s.regiments.keys()
+	codes.sort()
+	for code: String in codes:
+		var r := Units.row(data, code, s)
+		if code != crown_reg and HouseLevies.house_of(data, s, code) == MapManors.crown(s) \
+				and String(r.get("is_naval", "0")) == "0" and String(r.get("parent_code", "")) != "":
+			second = code
+			break
+	assert_ne(second, "")
+	_men(crown_reg, 100)
+	_men(second, 100)
+	_place(crown_reg, harrow_home)
+	_place(second, harrow_home)
+	s.metrics["treasury"] = 1000.0
+	var out := _month()
+	assert_eq(int(out["crown"]), 25, "12.5 and 12.5 gold are 25 together, floored once")
+	s.metrics["treasury"] = 10.0
+	out = _month()
+	assert_eq(int(out["crown"]), 10)
+	assert_eq(int(s.regiments[crown_reg].get("owed", 0)) + int(s.regiments[second].get("owed", 0)), 15,
+		"what was paid and what is owed add up to the month's one charge")
+
+func test_house_days_are_charged_to_the_house_that_kept_the_regiment() -> void:
+	_men(harrow_reg, 1000)
+	_place(harrow_reg, crown_home)
+	s.houses["Harrow"]["purse"] = 500
+	s.metrics["treasury"] = 1000.0
+	s.tick = 1
+	s.day = Calendar.DAYS_PER_TICK
+	_days(Calendar.DAYS_PER_TICK - 1)
+	var raised := String(Units.row(data, harrow_reg, s).get("province_code", ""))
+	for cell: int in MapManors.manors_of_province(data, raised, s):
+		MapManors.set_owner(data, s, cell, MapManors.crown(s), "a test conquest")
+	TickEngine.new(data).advance(s)
+	assert_eq(HouseLevies.house_of(data, s, harrow_reg), MapManors.crown(s), "the regiment passed at the month's end")
+	var paid: Dictionary = s.military_events["military_wages:1"]["result"]
+	assert_eq(int(paid["houses"].get("Harrow", 0)), 125, "the month's house days are Harrow's")
