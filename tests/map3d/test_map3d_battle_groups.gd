@@ -838,4 +838,5 @@ func test_glow_follows_each_figure() -> void:
 		assert_true(glow != null and glow.visible, "slot %d is lit" % int(group["slot"]))
 		assert_almost_eq(Vector2(glow.global_position.x, glow.global_position.z).distance_to(
 			Vector2(node.global_position.x, node.global_position.z)), 0.0, 1e-3, "under its own soldier as drawn")
+	Map3DBattleGroups.boxes(ctx, piece)
 	assert_eq((piece["figure_rects"] as Array).size(), (piece["groups"] as Array).size(), "one pick box per drawn soldier")
