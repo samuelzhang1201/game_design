@@ -74,6 +74,41 @@ func test_withdrawal_waits_for_actual_rows_when_anchors_are_far_apart() -> void:
 	assert_eq(f.state.rng.to_dict(), rng, "A quiet withdrawal creates no combat roll")
 
 
+## A battle where nobody attacks, one side withdrawing and the other holding,
+## ends once it has stood a full day so: the withdrawing column is let go,
+## leaves the battle and keeps its march order home.
+func test_a_battle_nobody_attacks_for_a_full_day_lets_the_withdrawal_go() -> void:
+	var f := _fixture()
+	for code: String in [f.a, f.enemy]: Personnel.replace(f.repo, f.state, code, 100)
+	var reach := int(f.repo.bal("battle_contact_km") * 1000)
+	f.state.foes[f.enemy].y_m = 2000 + reach + 1000
+	assert_true(BattleGroups.refresh(f.repo, f.state, f.battle))
+	f.battle.groups[f.enemy][0].x_m = 1000
+	f.battle.groups[f.enemy][0].y_m = 2100
+	assert_true(BattleGroups.placement(f.repo, f.state, f.battle).ok)
+	var entry: Dictionary = f.state.regiments[f.a]
+	entry.battle_retreat = true
+	entry.order = ArmySystem.ORDER_MARCH
+	entry.dest_x_m = 1000
+	entry.dest_y_m = -20000
+	f.battle.actions = {"att": {"kind": "retreat"}, "def": {"kind": "hold"}}
+	var rng: Dictionary = f.state.rng.to_dict()
+	assert_eq(BattleSystem.step_battle(f.repo, f.state, int(f.battle.id)).status, "complete")
+	assert_eq(f.state.battles.size(), 1, "a first quiet day keeps the battle: the rows are still in contact")
+	f.state.day += 1
+	var out := BattleSystem.step_battle(f.repo, f.state, int(f.battle.id))
+	assert_eq(out.status, "complete")
+	assert_eq(f.state.battles, [], "a full day with nobody attacking ends it")
+	assert_true(BattleSystem.battle_of(f.state, f.a).is_empty())
+	assert_eq(String(entry.order), ArmySystem.ORDER_MARCH, "the column keeps its march home")
+	assert_eq([entry.dest_x_m, entry.dest_y_m], [1000, -20000])
+	assert_false(bool(entry.get("battle_retreat", false)), "it has left the battle")
+	assert_eq(f.state.rng.to_dict(), rng, "no round was fought")
+	var ends: Array = (out.events as Array).filter(func(e: Dictionary) -> bool: return e.kind == "end")
+	assert_eq(ends.size(), 1)
+	assert_eq(String(ends[0].why), "withdrawn")
+
+
 func test_bent_march_synchronizes_rows_along_its_admitted_legs() -> void:
 	for saved: bool in [false, true]:
 		var f := _fixture()
