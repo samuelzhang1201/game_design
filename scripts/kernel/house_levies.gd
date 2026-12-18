@@ -28,6 +28,31 @@ static func is_kings(repo: DataRepository, state: GameState, code: String) -> bo
 		return false
 	return state.absolute_day() >= int(entry["service"]["from_day"])
 
+## Why the king may not give `req` (§5.2, §5.4): the refusal for the first
+## regiment it names (`regiment`, or each of `unit_codes`) that is his realm's
+## but not his: at home, summoned but not yet come, or marching home. A foe's
+## or another realm's regiment passes here and meets the order's own refusal.
+static func order_refusal(repo: DataRepository, state: GameState, req: ActionRequest) -> Dictionary:
+	var codes: Array = [req.params.get("regiment", "")]
+	var units: Variant = req.params.get("unit_codes", [])
+	if units is Array:
+		codes.append_array(units)
+	for c: Variant in codes:
+		var code := String(c)
+		if not state.regiments.has(code) or ArmySystem.is_foe(state, code) \
+				or ArmySystem.realm_of(repo, code, state) != repo.resolve_realm("player_realm") \
+				or is_kings(repo, state, code):
+			continue
+		var entry: Dictionary = state.regiments[code]
+		var family := house_of(repo, state, code)
+		if bool(entry.get("going_home", false)):
+			return Msg.make("order.refused.going_home", {"regiment": code, "house": family})
+		if entry.has("service"):
+			return Msg.make("order.refused.house_regiment_late", {"regiment": code, "house": family,
+				"day": Calendar.date_of_day(int(entry["service"]["from_day"]))})
+		return Msg.make("order.refused.house_regiment", {"regiment": code, "house": family})
+	return Msg.ok()
+
 ## The living, uncaptured land regiments of `family`, in ArmySystem.ordered order.
 static func regiments_of(repo: DataRepository, state: GameState, family: String) -> Array:
 	var out: Array = []

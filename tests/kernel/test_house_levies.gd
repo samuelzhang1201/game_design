@@ -214,3 +214,68 @@ func test_ensure_counts_a_captured_or_placeless_house_regiment_at_home() -> void
 	s.regiments[code]["order"] = ArmySystem.ORDER_MARCH
 	HouseLevies.ensure(data, s)
 	assert_eq(s.regiments[code]["service"], {"from_day": s.absolute_day()}, "unless it marches")
+
+## The orders the king gives a regiment, each naming `code` (§5.2): the house
+## check runs before each order's own checks, so the rest of its params do not matter.
+func _orders_to(code: String) -> Array:
+	var out: Array = []
+	for action: String in ["ARMY_MARCH", "ARMY_GARRISON", "ARMY_SEAT", "ARMY_STANCE",
+			"BATTLE_FORMATION", "SUPPLY_POINT_SET"]:
+		out.append(ActionRequest.make(action, {"regiment": code}))
+	out.append(ActionRequest.make("BATTLE_ORDER", {"regiment": code, "request_id": "t1", "battle_id": 1, "kind": "hold"}))
+	out.append(ActionRequest.make("BATTLE_TASK", {"regiment": code, "request_id": "t2", "battle_id": 1, "task": "hold"}))
+	out.append(ActionRequest.make("ARMY_TASK", {"request_id": "t3", "kind": "patrol", "unit_codes": [code],
+		"center_x_m": 0, "center_y_m": 0, "radius_m": 1000}))
+	return out
+
+func _march(code: String) -> ActionRequest:
+	return ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": 10.0, "y": 10.0})
+
+func test_every_order_to_a_house_regiment_at_home_is_refused() -> void:
+	var code := _harrow_regiment()
+	var actions := ActionSystem.new(data)
+	var want := Msg.make("order.refused.house_regiment", {"regiment": code, "house": "Harrow"})
+	for req: ActionRequest in _orders_to(code):
+		assert_eq(actions.validate(req, s), want, req.action_code)
+	assert_eq(actions.validate_place(_march(code), s), want, "a war-room pencil too")
+
+func test_a_summoned_regiment_that_has_come_takes_his_orders() -> void:
+	var code := _harrow_regiment()
+	s.regiments[code]["service"] = {"from_day": s.absolute_day()}
+	var actions := ActionSystem.new(data)
+	for req: ActionRequest in _orders_to(code):
+		assert_ne(Msg.key_of(actions.validate(req, s)), "order.refused.house_regiment", req.action_code)
+		assert_ne(Msg.key_of(actions.validate(req, s)), "order.refused.house_regiment_late", req.action_code)
+	assert_false(Msg.key_of(actions.validate_place(_march(code), s)).begins_with("order.refused.house_regiment"))
+
+func test_a_late_regiment_is_refused_until_its_day() -> void:
+	var code := _harrow_regiment()
+	var day := s.absolute_day() + 15
+	s.regiments[code]["service"] = {"from_day": day}
+	var actions := ActionSystem.new(data)
+	var want := Msg.make("order.refused.house_regiment_late",
+		{"regiment": code, "house": "Harrow", "day": Calendar.date_of_day(day)})
+	for req: ActionRequest in _orders_to(code):
+		assert_eq(actions.validate(req, s), want, req.action_code)
+	assert_eq(actions.validate_place(_march(code), s), want)
+
+func test_a_regiment_going_home_is_refused() -> void:
+	var code := _harrow_regiment()
+	s.regiments[code]["service"] = {"from_day": s.absolute_day()}
+	s.regiments[code]["going_home"] = true
+	var actions := ActionSystem.new(data)
+	var want := Msg.make("order.refused.going_home", {"regiment": code, "house": "Harrow"})
+	for req: ActionRequest in _orders_to(code):
+		assert_eq(actions.validate(req, s), want, req.action_code)
+	assert_eq(actions.validate_place(_march(code), s), want)
+
+func test_a_foe_keeps_its_own_refusal() -> void:
+	var foe := String(EnemyAi.host_units(data, null, data.raid_hosts[0])[0])
+	var key := Msg.key_of(ActionSystem.new(data).validate(_march(foe), s))
+	assert_false(key.begins_with("order.refused.house_regiment"), key)
+
+func test_a_house_regiment_at_home_stands_in_no_army_group() -> void:
+	var code := _harrow_regiment()
+	assert_false(ArmyGroups.eligible(data, s, code))
+	s.regiments[code]["service"] = {"from_day": s.absolute_day()}
+	assert_true(ArmyGroups.eligible(data, s, code))

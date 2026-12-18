@@ -59,6 +59,9 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 	var regiment := String(req.params.get("regiment", ""))
 	if bool(state.regiments.get(regiment, {}).get("captured", false)):
 		return Msg.make("order.refused.regiment_surrendered")
+	var not_his := HouseLevies.order_refusal(data, state, req)
+	if not Msg.is_ok(not_his):
+		return not_his
 	if state.cooldowns.get(req.action_code, 0) > state.tick:
 		return Msg.make("order.refused.cooldown", {"action": req.action_code, "tick": int(state.cooldowns[req.action_code])})
 	# The cost row's gold counts too (RECRUIT_COURTIER's retainer, the dowry...),
@@ -226,6 +229,9 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 ## (spec 2026-10-02-war-room-v2 §3.1), so a pencil is refused only for a
 ## place no seal could ever send it to.
 func validate_place(req: ActionRequest, state: GameState) -> Dictionary:
+	var not_his := HouseLevies.order_refusal(data, state, req)
+	if not Msg.is_ok(not_his):
+		return not_his
 	return ActionValidators.validate_army(data, req, state, false)
 
 const ARMY_TASK_CODES := ["ARMY_TASK", "ARMY_TASK_CANCEL"]

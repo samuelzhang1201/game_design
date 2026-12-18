@@ -12560,6 +12560,15 @@ msgstr "总管的信 — 税被扣留"
 msgid "order.refused.house_cannot_pay"
 msgstr "{house} 家付不起 {price} 金币的庄园价款"
 
+msgid "order.refused.going_home"
+msgstr "{regiment}正开回{house}家族的领地，不再听你号令"
+
+msgid "order.refused.house_regiment"
+msgstr "{regiment}是{house}家族的兵，不归你指挥；要用它，先召集该家族"
+
+msgid "order.refused.house_regiment_late"
+msgstr "{regiment}是{house}家族的兵，{day}才到；到了才听你号令"
+
 msgid "order.refused.house_purse_empty"
 msgstr "{house} 家的家财已空，拿不出金币"
 
