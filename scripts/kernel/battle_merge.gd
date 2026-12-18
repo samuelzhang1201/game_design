@@ -208,6 +208,8 @@ static func absorb(repo: DataRepository, state: GameState, survivor: Dictionary,
 		if side != "":
 			cache["side"] = side
 	fold_standoff(survivor, gone, moved)
+	if not survivor.has("rites") and gone.has("rites"):   # one parley a battle: a survivor without one takes the absorbed's
+		survivor["rites"] = _copy(gone["rites"])
 	survivor["start_day"] = mini(int(survivor.get("start_day", 0)), int(gone.get("start_day", 0)))
 	survivor["rounds"] = maxi(int(survivor.get("rounds", 0)), int(gone.get("rounds", 0)))
 	if survivor.has("last_resolved_day") or gone.has("last_resolved_day"):

@@ -44,13 +44,21 @@ static func open_on_invasion(repo: DataRepository) -> DataRepository:
 
 
 ## One day, exactly as the kernel's advance_day plays it: the thirtieth is the tick.
+## Unattended (`acknowledge_encounters`), every face-off goes on and a parley is
+## answered as the crown's commander would answer it (BattleParley.commander_choice).
 static func day(engine: TickEngine, s: GameState, acknowledge_encounters := false) -> Dictionary:
 	var out := engine.resolve_day(s)
 	while out["status"] == "blocked" and acknowledge_encounters:
 		var decision: Dictionary = out["decision"]
-		if decision["kind"] != "encounter":
+		var choice := ""
+		if decision["kind"] == "encounter":
+			choice = "continue"
+		elif decision["kind"] == BattleParley.KIND:
+			var battle := BattleSystem.battle_by_id(s, int(decision["battle_id"]))
+			choice = BattleParley.commander_choice(engine.data, s, battle, decision)
+		else:
 			break
-		engine.resolve_decision(s, String(decision["token"]), "continue")
+		engine.resolve_decision(s, String(decision["token"]), choice)
 		out = engine.resolve_day(s)
 	return out
 
