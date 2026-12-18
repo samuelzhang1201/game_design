@@ -140,3 +140,112 @@ func test_later_received_settlements_and_fulfilled_receipts_join_by_battle_witho
 	assert_eq(reports[0].settlements[1].released, 10)
 	reports[0].settlements[0].strategic = 0
 	assert_eq(SaveLoad.state_hash(state), before)
+
+
+## A formed contact battle with named commanders and the king on the field, for the parley's views.
+func _parley_battle() -> Dictionary:
+	repo = SuiteData.with_standoff(SuiteData.loaded())
+	state = Scenario.contact(repo, 10)
+	BattleContacts.detect_contacts(repo, state)
+	var b: Dictionary = state.battles[0]
+	var formed := {}
+	for side: String in ["att", "def"]:
+		for code: String in b[side]:
+			formed[code] = state.absolute_day()
+	b["formed_day"] = formed
+	var at := Units.at_m(repo, state, String(b["def"][0]))
+	state.king_state["x_m"] = at.x
+	state.king_state["y_m"] = at.y
+	return b
+
+
+func test_parley_decision_view_names_men_odds_and_worst() -> void:
+	var b := _parley_battle()
+	var pending: Dictionary = BattleParley.offer(repo, state, int(b["id"])).decision
+	var view := BattlePresentation.decision(repo, state, pending)
+	assert_eq(view.kind, "parley")
+	assert_eq(view.step, "duel")
+	assert_eq(view.enemy, {}, "no call: no enemy man")
+	assert_eq(view.place_pack, ArmyRoute.metres_to_pack(repo, Vector2i(int(b["place_x_m"]), int(b["place_y_m"]))))
+	var man: Dictionary = view.options[0].man
+	var id := String(pending.choices[0]).trim_prefix("champion:")
+	assert_eq(man.id, id)
+	assert_eq(man.name, state.characters[id].display_name)
+	assert_eq(man.house, state.characters[id].family_name)
+	assert_true(man.has("portrait_id") and man.has("martial") and man.has("boldness"))
+	assert_true(Msg.key_of(view.options[0].odds_word) in ["battle.duel.odds.better", "battle.duel.odds.even", "battle.duel.odds.worse"])
+	assert_true(Msg.is_message(view.options[0].worst))
+	assert_eq(view.options.back().choice, "pass")
+	assert_eq(view.options.back().price, [])
+	# a called offer names the enemy and prices the refusal
+	var called := BattleParley.champions(repo, state, b, "att")[0]
+	pending["called"] = called
+	pending["choices"] = ["champion:" + id, "refuse"]
+	view = BattlePresentation.decision(repo, state, pending)
+	assert_eq(view.enemy.id, called)
+	assert_eq(view.options.back().choice, "refuse")
+	assert_eq(view.options.back().price, BattleParley.refusal_price(repo, state))
+	assert_eq(view.options.back().price.size(), 3)
+
+
+func test_story_cast_worst_is_wounded() -> void:
+	var b := _parley_battle()
+	var pending: Dictionary = BattleParley.offer(repo, state, int(b["id"])).decision
+	var id := String(pending.choices[0]).trim_prefix("champion:")
+	repo.commanders[id]["story_cast"] = "1"
+	assert_eq(Msg.key_of(BattlePresentation.decision(repo, state, pending).options[0].worst), "battle.duel.worst.wounded")
+	repo.commanders[id]["story_cast"] = "0"
+	assert_eq(Msg.key_of(BattlePresentation.decision(repo, state, pending).options[0].worst), "battle.duel.worst.killed")
+
+
+func test_map_snapshot_carries_the_duel_only_on_its_day() -> void:
+	var b := _parley_battle()
+	var realm := repo.resolve_realm("player_realm")
+	assert_eq(BattlePresentation.map_snapshot(repo, state, realm).duel_shows, [])
+	b["rites"] = {"day": state.absolute_day(), "token": "t", "duel": {"called_by": "def", "crown": "a", "enemy": "b",
+		"crown_code": String(b["def"][0]), "enemy_code": String(b["att"][0]), "refused_by": "", "winner": "def", "fate": "wounded",
+		"passes": 2, "lapsed": false, "effects": []}}
+	var shows: Array = BattlePresentation.map_snapshot(repo, state, realm).duel_shows
+	assert_eq(shows.size(), 1)
+	assert_eq(shows[0], {"key": "duel:%d" % int(b["id"]), "crown_code": String(b["def"][0]), "enemy_code": String(b["att"][0]),
+		"crown_side": "def", "winner": "def", "fate": "wounded", "passes": 2})
+	b["rites"]["day"] = state.absolute_day() - 1
+	assert_eq(BattlePresentation.map_snapshot(repo, state, realm).duel_shows, [])
+	b["rites"]["day"] = state.absolute_day()
+	b["rounds"] = 1
+	assert_eq(BattlePresentation.map_snapshot(repo, state, realm).duel_shows, [])
+
+
+func test_snapshot_battle_carries_the_duel_with_names() -> void:
+	var b := _parley_battle()
+	assert_eq(BattlePresentation.snapshot(repo, state, repo.resolve_realm("player_realm")).battles[0].duel, {})
+	var mine := String(BattleParley.champions(repo, state, b, "def")[0])
+	var theirs := String(BattleParley.champions(repo, state, b, "att")[0])
+	b["rites"] = {"day": state.absolute_day(), "token": "t", "duel": {"called_by": "def", "crown": mine, "enemy": theirs,
+		"crown_code": "", "enemy_code": "", "refused_by": "", "winner": "def", "fate": "wounded", "passes": 1, "lapsed": false, "effects": []}}
+	var duel: Dictionary = BattlePresentation.snapshot(repo, state, repo.resolve_realm("player_realm")).battles[0].duel
+	assert_eq(duel.crown.name, state.characters[mine].display_name)
+	assert_eq(duel.enemy.name, state.characters[theirs].display_name)
+	assert_eq(duel.winner, "def")
+	assert_eq(duel.fate, "wounded")
+
+
+func test_a_duel_reaches_the_kings_report() -> void:
+	var b := _parley_battle()
+	var mine := String(BattleParley.champions(repo, state, b, "def")[0])
+	var theirs := String(BattleParley.champions(repo, state, b, "att")[0])
+	var line := {"kind": "duel", "battle_id": int(b["id"]), "called_by": "def", "crown": mine, "enemy": theirs, "crown_side": "def",
+		"crown_code": String(b["def"][0]), "enemy_code": String(b["att"][0]), "refused_by": "", "winner": "def", "fate": "killed",
+		"passes": 1, "lapsed": false, "effects": []}
+	var keys: Array = []
+	for fact: Dictionary in MissiveWriter.king_report_payload(repo, state, [line]).get("facts", []):
+		keys.append(Msg.key_of(fact.get("text", {})))
+	assert_has(keys, "letter.battle.duel_fought")
+	line["refused_by"] = "def"
+	keys.clear()
+	for fact: Dictionary in MissiveWriter.king_report_payload(repo, state, [line]).get("facts", []):
+		keys.append(Msg.key_of(fact.get("text", {})))
+	assert_has(keys, "letter.battle.duel_refused_crown")
+	var words := Words.text(repo, state, Msg.make("battle.reason.duel_fate", {"character": mine, "fate": "killed"}))
+	assert_string_contains(words, "slain")
+	assert_string_contains(words, state.characters[mine].display_name)

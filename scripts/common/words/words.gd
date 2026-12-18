@@ -245,7 +245,7 @@ static func args(data: DataRepository, state: GameState, params: Dictionary) -> 
 ## takes another name (test_words checks the UI's own lines).
 const RESERVED: Array[String] = ["regiment", "character", "manor", "building", "prereq", "land", "focus", "flow",
 	"kingdom", "market", "town", "province", "law", "arm", "law_label", "value_word", "channel", "law_phrase",
-	"band", "stance", "axis", "pool", "season", "rate", "rates", "seat", "trait", "story_title", "story_scene"]
+	"band", "stance", "axis", "pool", "season", "rate", "rates", "seat", "trait", "story_title", "story_scene", "fate"]
 
 
 static func __shown(data: DataRepository, state: GameState, name: String, value: Variant) -> String:
@@ -318,6 +318,8 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 			return String(TranslationServer.translate("calendar.season." + id.to_lower()))
 		"rate":
 			return WorkshopSystem.rate_word(data, int(value))
+		"fate":
+			return String(TranslationServer.translate("battle.duel.fate." + id))
 		"story_title":
 			return story_title(data, id)
 		"story_scene":

@@ -444,32 +444,74 @@ msgstr "That champion no longer commands a unit on this field."
 msgid "battle.duel.order"
 msgstr "single combat"
 
+msgid "battle.duel.price.morale"
+msgstr "Your men lose {amount} morale."
+
+msgid "battle.duel.price.legitimacy"
+msgstr "The crown loses {amount} legitimacy."
+
+msgid "battle.duel.price.bold_opinion"
+msgstr "The bold at court think {amount} less of you."
+
+msgid "battle.duel.worst.unhorsed"
+msgstr "Thrown from the saddle."
+
+msgid "battle.duel.worst.wounded"
+msgstr "Carried off wounded."
+
+msgid "battle.duel.worst.captured"
+msgstr "Taken prisoner."
+
+msgid "battle.duel.worst.killed"
+msgstr "May die of the blow."
+
+msgid "battle.duel.odds.better"
+msgstr "The better lance"
+
+msgid "battle.duel.odds.even"
+msgstr "An even match"
+
+msgid "battle.duel.odds.worse"
+msgstr "The worse lance"
+
+msgid "battle.duel.fate.unhorsed"
+msgstr "thrown from his horse"
+
+msgid "battle.duel.fate.wounded"
+msgstr "carried off wounded"
+
+msgid "battle.duel.fate.captured"
+msgstr "taken prisoner"
+
+msgid "battle.duel.fate.killed"
+msgstr "slain"
+
 msgid "battle.reason.duel_won"
-msgstr "{person} won the single combat before the lines."
+msgstr "{character} won the single combat before the lines."
 
 msgid "battle.reason.duel_lost"
-msgstr "{person} lost the single combat before the lines."
+msgstr "{character} lost the single combat before the lines."
 
 msgid "battle.reason.duel_refused"
-msgstr "The crown refused the challenge of {person}."
+msgstr "The crown refused the challenge of {character}."
 
 msgid "battle.reason.duel_declined"
-msgstr "{person} declined the crown's challenge."
+msgstr "{character} declined the crown's challenge."
 
 msgid "battle.reason.duel_sent_to_lose"
-msgstr "{person} was sent against a better lance while a better man could have ridden."
+msgstr "{character} was sent against a better lance while a better man could have ridden."
 
 msgid "battle.reason.duel_chosen"
-msgstr "{person} was chosen to ride out as the crown's champion."
+msgstr "{character} was chosen to ride out as the crown's champion."
 
 msgid "battle.reason.duel_passed_over"
-msgstr "{person} was passed over when the enemy called for a champion."
+msgstr "{character} was passed over when the enemy called for a champion."
 
 msgid "battle.reason.duel_fate"
-msgstr "{person} fell in single combat: {fate}."
+msgstr "{character} fell in single combat: {fate}."
 
 msgid "battle.reason.duel_killed_chosen"
-msgstr "The king chose {person} to ride out, and he died of it."
+msgstr "The king chose {character} to ride out, and he died of it."
 
 msgid "battle.reason.defend_engagement"
 msgstr "Defend saved active engagement"
@@ -5052,6 +5094,15 @@ msgstr "{att} and {def} met at {place} but could not draw up their lines there, 
 msgid "letter.battle.battle_end_draw"
 msgstr "The battle at {place} is broken off on its day {rounds}: neither side has the field, and both draw breath."
 
+msgid "letter.battle.duel_fought"
+msgstr "Before the lines at {place}, {character} bested {character_to} in single combat; {character_to} was {fate}."
+
+msgid "letter.battle.duel_refused_crown"
+msgstr "At {place}, {character} called for a champion and the crown refused him."
+
+msgid "letter.battle.duel_refused_foe"
+msgstr "At {place}, {character} declined the challenge of {character_to}."
+
 msgid "letter.battle.battle_end_lost"
 msgstr "The battle at {place} is over on its day {rounds}: {raider_realm}'s host holds the field and ours is driven off."
 
@@ -5275,6 +5326,9 @@ msgstr "Joined"
 
 msgid "letter.label.last_days"
 msgstr "The last arrives in (days)"
+
+msgid "letter.label.duel"
+msgstr "Single combat"
 
 msgid "letter.label.left_field"
 msgstr "Left the field"

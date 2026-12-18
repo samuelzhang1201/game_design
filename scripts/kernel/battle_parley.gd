@@ -64,7 +64,7 @@ static func calls(repo: DataRepository, state: GameState, battle: Dictionary, si
 	var other := "def" if side == "att" else "att"
 	if side != crown_side(state, battle) and __in_cooldown(state, battle, side):
 		return ""
-	var foe := __best_fighter(state, champions(repo, state, battle, other))
+	var foe := best_fighter(state, champions(repo, state, battle, other))
 	if foe == "":
 		return ""
 	var mine := best_against(repo, state, battle, side, foe)
@@ -76,7 +76,8 @@ static func calls(repo: DataRepository, state: GameState, battle: Dictionary, si
 	return mine if __stat(chief.attributes, "boldness") + __stat(chief.attributes, "temper") >= int(repo.bal("duel_call_spirit")) else ""
 
 
-static func __best_fighter(state: GameState, ids: Array[String]) -> String:
+## The one of highest martial skill among `ids` (ties by id order given), "" for none.
+static func best_fighter(state: GameState, ids: Array[String]) -> String:
 	var best := ""
 	for id: String in ids:
 		if best == "" or __stat((state.characters[id] as Character).skills, "sk_martial") > __stat((state.characters[best] as Character).skills, "sk_martial"):
@@ -227,7 +228,7 @@ static func __settle(repo: DataRepository, state: GameState, battle: Dictionary,
 	if theirs != "" and by_king:
 		for id: String in champions(repo, state, battle, crown):
 			if id != mine and "wrathful" in (state.characters[id] as Character).traits:
-				__opinion(state, id, -int(repo.bal("duel_passed_over_opinion")), Msg.make("battle.reason.duel_passed_over", {"person": id}), effects)
+				__opinion(state, id, -int(repo.bal("duel_passed_over_opinion")), Msg.make("battle.reason.duel_passed_over", {"character": id}), effects)
 	if choice == "refuse" and theirs == "":
 		# the caller has left the field: his call lapses, and refusing it costs nothing
 		duel.called_by = foe
@@ -237,7 +238,7 @@ static func __settle(repo: DataRepository, state: GameState, battle: Dictionary,
 		duel.called_by = foe
 		duel.enemy = called
 		duel.refused_by = crown
-		var reason := Msg.make("battle.reason.duel_refused", {"person": called})
+		var reason := Msg.make("battle.reason.duel_refused", {"character": called})
 		__morale(state, battle, crown, -int(repo.bal("duel_refuse_morale")), reason, effects)
 		if by_king:
 			__king_refused(repo, state, token, reason, effects)
@@ -251,7 +252,7 @@ static func __settle(repo: DataRepository, state: GameState, battle: Dictionary,
 				duel.refused_by = foe
 			elif theirs != "" and not accepts(repo, state, theirs, odds_permille(repo, state.characters[theirs], state.characters[mine])):
 				duel.refused_by = foe
-				__morale(state, battle, foe, -int(repo.bal("duel_refuse_morale")), Msg.make("battle.reason.duel_declined", {"person": theirs}), effects)
+				__morale(state, battle, foe, -int(repo.bal("duel_refuse_morale")), Msg.make("battle.reason.duel_declined", {"character": theirs}), effects)
 		duel.enemy = theirs
 		duel.enemy_code = __unit_of(state, battle, foe, theirs)
 		# nobody is left to answer the crown's call: it lapses
@@ -263,6 +264,7 @@ static func __settle(repo: DataRepository, state: GameState, battle: Dictionary,
 		var line := duel.duplicate(true)
 		line["kind"] = "duel"
 		line["battle_id"] = int(battle["id"])
+		line["crown_side"] = crown
 		BattleReport.note(battle, [line])
 	for code: String in battle.get(foe, []):
 		var host := String((state.foes.get(code, {}) as Dictionary).get("host", ""))
@@ -275,9 +277,7 @@ static func __settle(repo: DataRepository, state: GameState, battle: Dictionary,
 ## councillors' opinion.
 static func __king_refused(repo: DataRepository, state: GameState, token: String, reason: Dictionary, effects: Array) -> void:
 	var realm := repo.resolve_realm("player_realm")
-	var cost := int(repo.bal("duel_refuse_legitimacy")) \
-		+ int(repo.bal("duel_refuse_legitimacy_per_tier")) * DevelopmentSystem.tier(state, realm, "chivalry")
-	var line := WorldLedger.apply(repo, state, "metrics.legitimacy", -cost, reason, token)
+	var line := WorldLedger.apply(repo, state, "metrics.legitimacy", -refusal_legitimacy(repo, state), reason, token)
 	if not line.has("error"):
 		effects.append({"kind": "legitimacy", "who": realm, "delta": float(line["delta"]), "reason": reason})
 	var seats: Array = state.council.keys()
@@ -287,6 +287,20 @@ static func __king_refused(repo: DataRepository, state: GameState, token: String
 		var c: Character = state.characters.get(id) as Character
 		if c != null and __stat(c.attributes, "boldness") >= int(repo.bal("council_bold_min")):
 			__opinion(state, id, -int(repo.bal("duel_refuse_bold_opinion")), reason, effects)
+
+
+## The legitimacy the king loses by refusing a call: the base and the Chivalry tier's share.
+static func refusal_legitimacy(repo: DataRepository, state: GameState) -> int:
+	return int(repo.bal("duel_refuse_legitimacy")) \
+		+ int(repo.bal("duel_refuse_legitimacy_per_tier")) * DevelopmentSystem.tier(state, repo.resolve_realm("player_realm"), "chivalry")
+
+
+## What refusing a call costs the crown, as messages: its men's morale, the king's
+## legitimacy and the bold councillors' regard (what `choose` charges).
+static func refusal_price(repo: DataRepository, state: GameState) -> Array:
+	return [Msg.make("battle.duel.price.morale", {"amount": int(repo.bal("duel_refuse_morale"))}),
+		Msg.make("battle.duel.price.legitimacy", {"amount": refusal_legitimacy(repo, state)}),
+		Msg.make("battle.duel.price.bold_opinion", {"amount": int(repo.bal("duel_refuse_bold_opinion"))})]
 
 
 ## Two draws: the winner (and the passes shown), then the loser's fate.
@@ -329,7 +343,7 @@ static func __fate(repo: DataRepository, state: GameState, battle: Dictionary, t
 		fate = "wounded"
 	if fate == "unhorsed":
 		return fate
-	var reason := Msg.make("battle.reason.duel_fate", {"person": loser, "fate": fate})
+	var reason := Msg.make("battle.reason.duel_fate", {"character": loser, "fate": fate})
 	var to := {"wounded": "wounded", "killed": "dead", "captured": "captured_current"}[fate] as String
 	var changes := [{"cohort_id": (state.military_rosters[loser_code] as UnitRoster).commander_cohort_id, "from": "fit", "to": to, "count": 1}]
 	var houses := (battle.get("family_changes", []) as Array).size()
@@ -355,7 +369,7 @@ static func __fate(repo: DataRepository, state: GameState, battle: Dictionary, t
 		effects.append({"kind": "opinion", "who": String(row["person"]), "delta": int(row["delta"]), "reason": row["reason"]})
 	if fate == "killed" and kings_man:
 		# the house takes it a little worse, because the king chose him
-		var worse := Msg.make("battle.reason.duel_killed_chosen", {"person": loser})
+		var worse := Msg.make("battle.reason.duel_killed_chosen", {"character": loser})
 		var charged: Array = []
 		for row: Dictionary in mourners:
 			if not String(row["person"]) in charged:
@@ -369,8 +383,8 @@ static func __fate(repo: DataRepository, state: GameState, battle: Dictionary, t
 static func __after(repo: DataRepository, state: GameState, battle: Dictionary, duel: Dictionary, winner: String,
 		loser: String, by_king: bool, odds: int) -> void:
 	var effects: Array = duel.effects
-	var won := Msg.make("battle.reason.duel_won", {"person": winner})
-	var lost := Msg.make("battle.reason.duel_lost", {"person": loser})
+	var won := Msg.make("battle.reason.duel_won", {"character": winner})
+	var lost := Msg.make("battle.reason.duel_lost", {"character": loser})
 	var morale := int(repo.bal("duel_win_morale"))
 	__morale(state, battle, String(duel.winner), morale, won, effects)
 	__morale(state, battle, __other(String(duel.winner)), -morale, lost, effects)
@@ -388,10 +402,10 @@ static func __after(repo: DataRepository, state: GameState, battle: Dictionary, 
 	if odds < floor_odds:
 		for id: String in others:
 			if odds_permille(repo, state.characters[id], state.characters[duel.enemy]) >= floor_odds:
-				__opinion(state, mine, -int(repo.bal("duel_sent_to_lose_opinion")), Msg.make("battle.reason.duel_sent_to_lose", {"person": mine}), effects)
+				__opinion(state, mine, -int(repo.bal("duel_sent_to_lose_opinion")), Msg.make("battle.reason.duel_sent_to_lose", {"character": mine}), effects)
 				break
 	if not others.is_empty() and ("vain" in man.traits or __stat(man.attributes, "boldness") >= int(repo.bal("council_bold_min"))):
-		__opinion(state, mine, int(repo.bal("duel_chosen_proud_opinion")), Msg.make("battle.reason.duel_chosen", {"person": mine}), effects)
+		__opinion(state, mine, int(repo.bal("duel_chosen_proud_opinion")), Msg.make("battle.reason.duel_chosen", {"character": mine}), effects)
 
 
 ## Every unit of `side` in the battle moves morale by `delta`, held 0–100.
