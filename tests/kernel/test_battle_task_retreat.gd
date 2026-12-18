@@ -125,6 +125,8 @@ func test_receipt_starts_only_recipient_real_route_and_preserves_packing() -> vo
 
 func test_cancel_and_replacement_do_not_reverse_physical_withdrawal_or_repeat_losses() -> void:
 	var f := _fixture()
+	# the second day is quiet too: the battle is kept so the withdrawal is read inside it
+	f.repo.balance["battle_quiet_end_days"] = 99
 	_issue(f, "withdraw")
 	_receive(f, "withdraw")
 	_fight(f)
