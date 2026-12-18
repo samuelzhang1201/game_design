@@ -216,10 +216,10 @@ func test_no_days_bank_behind_a_waiting_report() -> void:
 	var a := _spy_letter()
 	var b := _spy_letter()
 	session.clock.set_speed(1)
-	r.play_clock().set_banked(session.kernel.data.bal("time_day_seconds") * 3.0)
+	r.play_clock().set_banked(3.0)
 	r.reports.on_new_missives([a, b])
 	assert_eq(session.clock.speed, 0)
-	assert_eq(r.play_clock().banked(), 0.0, "the stop zeroes the day's accumulator")
+	assert_eq(r.play_clock().banked(), 0.0, "a report puts the day back to its dawn")
 	var day0 := session.kernel.state.absolute_day()
 	r.report_popup().seal_button().pressed.emit()   # a flies; b waits
 	assert_false(r.report_popup().visible)

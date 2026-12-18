@@ -125,20 +125,19 @@ func bind(p_ctx: Map3DContext, p_view: Map3DView) -> void:
 
 ## Redraw every piece, the wheel and the needle (queue_redraw itself cannot
 ## be overridden — the kernel refuses to call a script's override of a
-## native CanvasItem method). On every camera move and state change — at
-## most `hz` times a second: a move inside the interval waits for _process.
+## native CanvasItem method). On every camera move and state change, asked for
+## here and done once in _process, after the view has moved its pieces: a drag
+## that also steps a battle draws the HUD once a frame, not twice. At most `hz`
+## times a second.
 func refresh() -> void:
-	if hz <= 0.0 or _since >= 1.0 / hz:
-		_redraw()
-	else:
-		_dirty = true
-		set_process(true)
+	_dirty = true
+	set_process(true)
 
 
 ## Runs only while a throttled redraw waits or its interval is still open.
 func _process(delta: float) -> void:
 	_since += delta
-	if _dirty and hz > 0.0 and _since >= 1.0 / hz:
+	if _dirty and (hz <= 0.0 or _since >= 1.0 / hz):
 		_redraw()
 	if not _dirty and (hz <= 0.0 or _since >= 1.0 / hz):
 		set_process(false)

@@ -94,6 +94,12 @@ var _tab := -1
 ## --manor <code|label|cell id> opens that manor's card in the left column
 ## (its fields and order buttons) and centres the map on it.
 var _manor := ""
+## --house FAMILY opens that house's page in the left column; with --house-dues GOLD it
+## owes that much first, the Steward has written of it, and its log holds several entries.
+var _house := ""
+var _house_dues := 0
+## --lang zh draws the shot in that language, whatever the player's settings say.
+var _lang := ""
 ## --town CODE selects that settlement as a click on the map does and opens
 ## its card in the left column; --hover-icon N then rests the pointer, by
 ## real mouse-motion events, on the Nth control of that card that carries a
@@ -431,6 +437,12 @@ func _ready() -> void:
 			_tab = int(args[i + 1])
 		elif args[i] == "--manor":
 			_manor = args[i + 1]
+		elif args[i] == "--lang":
+			_lang = args[i + 1]
+		elif args[i] == "--house":
+			_house = args[i + 1]
+		elif args[i] == "--house-dues":
+			_house_dues = int(args[i + 1])
 		elif args[i] == "--town":
 			_town = args[i + 1]
 		elif args[i] == "--regiment":
@@ -702,7 +714,7 @@ func _ready() -> void:
 		session.run(&"start_campaign", [_seed])
 	# the news bar's lines, so a run shows what the player was told
 	session.news_published.connect(func(t: String) -> void:
-		print("news [%s]: %s" % [Calendar.date_of_day(NewsDate.day(session.kernel.state)) if session.kernel.state != null else "", t]))
+		print("news [%s]: %s" % [Words.text(null, null, Calendar.date_of_day(NewsDate.day(session.kernel.state))) if session.kernel.state != null else "", t]))
 	for key: String in _bal:
 		session.kernel.data.balance[key] = _bal[key]
 	for key: String in _pal:
@@ -1065,6 +1077,8 @@ func _process(_delta: float) -> void:
 		session.clock.set_day_progress(_day_share)
 	# GameRoot boots into the menu; step it into the court so the shot shows
 	# the gameplay chrome (top bar, bottom tabs, ticker) around a real screen.
+	if _lang != "" and _frames == 4:   # after the game's settings have set theirs
+		TranslationServer.set_locale(_lang)
 	if _root != null and _frames == 4 and not _title:
 		_root._switch_to(GameShell.State.COURT)
 		_root.current_screen.enter_court(null)
@@ -1094,6 +1108,16 @@ func _process(_delta: float) -> void:
 					MapTerrain.cell_center(session.kernel.data, session.kernel.data.cells[cell]))
 				_root.current_screen.map3d_view().select_object({"kind": "manor", "cell": cell})
 				_root.current_screen.detail_panel().show_manor(cell)
+		if _house != "" and _root.current_screen.has_method("detail_panel"):
+			if _house_dues > 0:
+				session.fixture(func(s: GameState) -> void:
+					HouseContract.remember(session.kernel.data, s, _house, int(session.kernel.data.bal("house_memory_press")),
+						Msg.make("house.reason.pressed", {"gold": _house_dues}))
+					HouseContract.remember(session.kernel.data, s, _house, int(session.kernel.data.bal("house_memory_undefended")),
+						Msg.make("house.reason.undefended"))
+					HouseContract.settle_month(session.kernel.data, s, {_house: {"withheld": _house_dues, "change": 0}})
+					MissiveLog.add(session.kernel.data, s, MissiveWriter.dues_withheld(session.kernel.data, s, [_house])))
+			_root.current_screen.detail_panel().show_entry({"obj": {"kind": "house", "family": _house}})
 		# A march is given on a PAUSED clock: with --march3d
 		# the clock starts only once the order is in, as the player's play would.
 		if _speed >= 0 and _march3d.x < 0.0 and _spy3d.is_empty():

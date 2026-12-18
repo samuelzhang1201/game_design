@@ -152,9 +152,9 @@ func test_the_march_stride_is_one_turn_of_the_wheel() -> void:
 	assert_eq(Map3DUnitSettle.steps_of(art), [0.1625, 0.6625], "the left and the right foot down (README)")
 
 
-## The shot is a chain of the three shot clips; the duel row names only the fall, so the guns are
-## never gathered into the mixed fight; no contact share (a contact ATTACK share looses the
-## archers' arrows, Map3DVolleys).
+## The shot is a chain of the three shot clips; the duel row names the HIT an
+## arrow plays and the fall; no contact share, so the guns are never gathered into the mixed fight
+## (and a contact ATTACK share looses the archers' arrows, Map3DVolleys).
 func test_the_shot_is_chained_and_nothing_else_is_claimed() -> void:
 	var art: Dictionary = SuiteData.repo().army_art["artillery"]
 	var chain: Array = Map3DClipChain.of_art(art).get("ATTACK", [])
@@ -162,8 +162,8 @@ func test_the_shot_is_chained_and_nothing_else_is_claimed() -> void:
 	var anim := Map3DUnits.find_anim(_piece())
 	for clip: String in chain:
 		assert_eq(anim.get_animation(clip).loop_mode, Animation.LOOP_NONE, clip + " plays once, then the guard pause")
-	assert_eq(Map3DClipChain.of_column(art, "duel"), {"DEATH": ["DEATH"]}, "a lost crew falls")
-	assert_false(Map3DDuel.duels(art, anim), "with no STRIKE or HIT the guns never join the mixed fight")
+	assert_eq(Map3DClipChain.of_column(art, "duel"), {"HIT": ["HIT"], "DEATH": ["DEATH"]}, "an arrow strikes a crew, a lost one falls")
+	assert_false(Map3DDuel.duels(art, anim), "with no contact share the guns never join the mixed fight")
 	assert_true(Map3DDuel.contact_of(art).is_empty(), "no contact share: no arrow leaves a gun")
 
 

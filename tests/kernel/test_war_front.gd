@@ -52,10 +52,10 @@ func test_facing_round_trips_and_reads_as_a_compass_point() -> void:
 	assert_almost_eq(WarFront.facing_vector(90).y, 1.0, 0.0001)
 	assert_almost_eq(WarFront.facing_vector(180).x, -1.0, 0.0001)
 	assert_eq(WarFront.facing_deg(Vector2(0, -1)), 270)
-	assert_eq(WarFront.compass_words(90), "S (180°)")
-	assert_eq(WarFront.compass_words(270), "N (0°)")
-	assert_eq(WarFront.compass_words(0), "E (90°)")
-	assert_eq(WarFront.compass_words(135), "SW (225°)")
+	assert_eq(Words.text(null, null, WarFront.compass_words(90)), "S (180°)")
+	assert_eq(Words.text(null, null, WarFront.compass_words(270)), "N (0°)")
+	assert_eq(Words.text(null, null, WarFront.compass_words(0)), "E (90°)")
+	assert_eq(Words.text(null, null, WarFront.compass_words(135)), "SW (225°)")
 
 
 func test_assign_takes_the_stroke_in_pack_px_and_orders_by_place_along_it() -> void:

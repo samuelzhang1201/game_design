@@ -150,7 +150,7 @@ func test_words_and_numbers() -> void:
 	assert_eq(Words.text(repo, null, Intel.magnitude(repo, 500)), "hundreds")
 	assert_eq(Words.text(repo, null, Intel.magnitude(repo, 2500)), "thousands")
 	assert_eq(Words.text(repo, null, Intel.magnitude(repo, 9000)), "many thousands")
-	assert_eq(Intel.wealth_word(repo, 0), "poor")
+	assert_eq(Words.text(repo, null, Intel.wealth_word(repo, 0)), "poor")
 
 
 func test_the_stance_comes_from_the_packs_diplomacy() -> void:
@@ -455,5 +455,5 @@ func test_a_foreign_kingdoms_card_gives_its_wealth() -> void:
 		if k == realm or MapOwnership.provinces_of(repo, s, k).is_empty():
 			continue
 		var lines: Array = Words.worded(repo, s, MapObjects.kingdom_lines(repo, repo.kingdoms[k], s))
-		assert_has(lines, "Wealth: " + Intel.wealth_word(repo, Intel.kingdom_wealth_tier(repo, s, k)))
+		assert_has(lines, "Wealth: " + Words.text(repo, s, Intel.wealth_word(repo, Intel.kingdom_wealth_tier(repo, s, k))))
 		return

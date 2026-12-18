@@ -79,7 +79,7 @@ func test_the_months_end_settles_the_three_pools() -> void:
 	var reasons: Array = []
 	for d in r.metric_deltas:
 		reasons.append(_reason(d["reason"]))
-	for want in ["taxes of your own provinces", "the crown's share of the realm's taxes",
+	for want in ["taxes of the manors your house holds", "the dues of the realm's houses",
 			"ministers' salaries", "the court's ration"]:
 		assert_true(want in reasons, want)
 	for m in ["treasury", "strategic", "grain", "lord_gold", "lord_strategic", "lord_civil"]:
@@ -166,10 +166,10 @@ func test_the_crowns_provinces_pay_their_taxes_each_month() -> void:
 	var r2 := engine.advance(s)
 	var found := false
 	for d in r2.metric_deltas:
-		if d["metric"] == "lord_gold" and _reason(d["reason"]) == "taxes of your own provinces":
+		if d["metric"] == "lord_gold" and _reason(d["reason"]) == "taxes of the manors your house holds":
 			found = true
 			assert_eq(int(d["delta"]), grown)
-	assert_true(found, "your own provinces' taxes are a line of the lord's purse")
+	assert_true(found, "your manors' taxes are a line of the lord's purse")
 
 ## The day: advance_day steps the works and the day;
 ## the thirtieth day's end is a tick, which resets the day and steps the

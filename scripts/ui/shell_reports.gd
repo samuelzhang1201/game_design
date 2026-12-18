@@ -38,13 +38,12 @@ func on_new_missives(ids: Array) -> void:
 			continue
 		if String(m["kind"]) == "spy":
 			host.session.clock.set_speed(0)
-			host.session.clock.forget_banked()  # a stop banks no time (final review M6)
+			host.session.clock.forget_banked()  # no day runs in a burst behind the report
 			pending.append(id)
 		else:
 			if String(m["kind"]) == "monthly":
-				# The writer titles it "Steward's report — <month>, Year N" (letter.title.monthly).
-				var title := Words.text(host.session.kernel.data, host.session.kernel.state, m["title"])
-				host.session.publish_news(Words.say(host.session.kernel.data, host.session.kernel.state, "ui.shell.report_in", {"month": title.get_slice(" — ", 1)}))
+				# its title carries the month's parts (letter.title.monthly)
+				host.session.publish_news(Words.say(host.session.kernel.data, host.session.kernel.state, "ui.shell.report_in", (m["title"] as Dictionary)["params"]))
 			var from: Rect2 = host.news_ticker().get_global_rect() if host.news_ticker() != null \
 				else Rect2(host.get_viewport_rect().size * 0.5, Vector2.ZERO)
 			EnvelopeFlight.fly(host, from, __tab_rect(), false, host.session.kernel.data) \
@@ -69,8 +68,8 @@ func __next() -> void:
 			# finding 4) — the active screen's own %MapPanel rect.
 			if host.current_screen != null and host.current_screen.has_method("map_panel"):
 				host.report_popup().center_on(host.current_screen.map_panel().get_global_rect())
-			# Play may have been pressed while the last one flew to the tab
-			# (final review M6): a report always opens on a stopped clock.
+			# Play may have been pressed while the last one flew to the tab:
+			# a report always opens on a stopped clock.
 			host.session.clock.set_speed(0)
 			host.session.clock.forget_banked()
 			host.report_popup().open(m)

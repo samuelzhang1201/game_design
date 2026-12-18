@@ -6,7 +6,8 @@ extends RefCounted
 ## speech's room while one is open. ConversationScene and CharacterDossier make
 ## one in _ready over their own nodes (`host`).
 
-## Dossier tabs: tabbed info about whoever you're talking with.
+## Dossier tabs: tabbed info about whoever you're talking with. The codes of the
+## pages; a tab's words are ui.dossier.tab.<code>.
 const TAB_NAMES := ["BIO", "SKILLS", "TIES"]
 ## Tall figure art is cut to its upper part — head to waist, CK3's framing —
 ## rather than showing the whole figure small; these are shares of its height.
@@ -18,6 +19,9 @@ var host: ConversationScene
 var plate_arms: HeraldicShield
 var skill_bars: Dictionary = {}
 var skill_values: Dictionary = {}
+## Each skill's name in its row and its badge under the portrait.
+var skill_names: Dictionary = {}
+var skill_badges: Dictionary = {}
 var tab_pages: Array = []
 var tab_buttons: Array = []
 ## Which page is open, or -1 when they are all closed — the resting state,
@@ -36,6 +40,17 @@ func _init(scene: ConversationScene) -> void:
 func build() -> void:
 	__build_skill_rows()
 	__build_tabs()
+	reword()
+
+
+## The skills' and the tabs' names in the current language.
+func reword() -> void:
+	for sk: String in skill_names:
+		(skill_names[sk] as Label).text = Words.word("ui.skill", sk).to_upper()
+		(skill_badges[sk] as Control).tooltip_text = Words.word("ui.skill", sk)
+		((skill_badges[sk] as Control).find_child("Abbr", true, false) as Label).text = Words.word("ui.skill_short", sk)
+	for i in tab_buttons.size():
+		(tab_buttons[i] as Button).text = Words.word("ui.dossier.tab", String(TAB_NAMES[i]).to_lower())
 
 
 func __build_skill_rows() -> void:
@@ -43,11 +58,11 @@ func __build_skill_rows() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
 		var name_l := Label.new()
-		name_l.text = String(UiPalette.SKILL_NAMES[sk]).to_upper()
 		name_l.add_theme_color_override("font_color", UiPalette.TEXT_MUTED)
 		name_l.add_theme_font_size_override("font_size", 16)
 		name_l.custom_minimum_size = Vector2(110, 0)
 		row.add_child(name_l)
+		skill_names[sk] = name_l
 		var bar := ProgressBar.new()
 		bar.max_value = UiPalette.SKILL_MAX
 		bar.show_percentage = false
@@ -84,7 +99,7 @@ func __build_skill_rows() -> void:
 			chip.border_color = Color(UiPalette.EDGE, 0.9)
 			chip.border_width_left = 1
 		badge.add_theme_stylebox_override("panel", chip)
-		badge.tooltip_text = String(UiPalette.SKILL_NAMES[sk])
+		skill_badges[sk] = badge
 		badge.mouse_filter = Control.MOUSE_FILTER_STOP
 		var pair := VBoxContainer.new()
 		pair.add_theme_constant_override("separation", -3)
@@ -92,7 +107,6 @@ func __build_skill_rows() -> void:
 		badge.add_child(pair)
 		var abbr := Label.new()
 		abbr.name = "Abbr"
-		abbr.text = String(UiPalette.SKILL_SHORT[sk])
 		abbr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		abbr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		UiPalette.style_header(abbr, 11, UiPalette.skill_color(sk).lightened(0.15))
@@ -114,7 +128,6 @@ func __build_tabs() -> void:
 	for i in TAB_NAMES.size():
 		var btn := Button.new()
 		btn.name = "Tab" + TAB_NAMES[i]
-		btn.text = TAB_NAMES[i]
 		btn.focus_mode = Control.FOCUS_NONE
 		# Words with an underline, like the bottom bar's tabs 
 		# (a boxed tab inside the window was a frame in a frame).
@@ -265,9 +278,9 @@ func show_speaker(b: Dictionary) -> void:
 	# be asked to make, by their human-readable labels — seat-bound kingdom
 	# operations in gold, person-to-person tools in teal (CharacterTools).
 	for entry in CharacterTools.kingdom_tools(host.session.kernel.data, c):
-		host.get_node("%ToolsList").add_child(__tool_row(String(entry["label"]), UiPalette.TOOL_KINGDOM))
+		host.get_node("%ToolsList").add_child(__tool_row(Words.text(host.session.kernel.data, host.session.kernel.state, entry["label"]), UiPalette.TOOL_KINGDOM))
 	for entry in CharacterTools.personal_tools(host.session.kernel.data, c):
-		host.get_node("%ToolsList").add_child(__tool_row(String(entry["label"]), UiPalette.TOOL_PERSONAL))
+		host.get_node("%ToolsList").add_child(__tool_row(Words.text(host.session.kernel.data, host.session.kernel.state, entry["label"]), UiPalette.TOOL_PERSONAL))
 
 
 func __tool_row(label_text: String, color: Color) -> Label:

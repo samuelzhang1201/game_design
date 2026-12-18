@@ -457,6 +457,8 @@ static func _draw(repo: DataRepository, state: GameState, town: String, units: i
 		acc["buy_milli"] = milli % 1000
 		if paid > 0:
 			state.metrics["treasury"] = float(state.metrics["treasury"]) - float(paid)
+			HouseContract.pay_in(repo, state, MapManors.controller_of(repo, state,
+				String(repo.burgs[town]["province_code"])), paid)
 	return {"got": got + bought, "house": bought, "house_gold": paid}
 
 

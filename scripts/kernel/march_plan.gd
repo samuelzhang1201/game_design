@@ -31,7 +31,7 @@ static func carry_rows(repo: DataRepository, state: GameState, code: String, des
 		var units := (use * days + Calendar.DAYS_PER_TICK - 1) / Calendar.DAYS_PER_TICK
 		var lasts := ArmyStores.days_in_hand(units, use)
 		var set_out := ArmyStores.days_in_hand(units if topped else held, use)
-		out.append({"days": days, "label": String(row["label"]), "pace_permille": int(row["pace_permille"]),
+		out.append({"days": days, "label": DataRepository.authored(row, "label"), "pace_permille": int(row["pace_permille"]),
 			"arrive": arrive, "march": march, "units": units, "lasts": lasts, "set_out": set_out,
 			"short": maxi(0, march - set_out)})
 	return out

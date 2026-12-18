@@ -643,17 +643,10 @@ static func _audit_figure(state: GameState, flow: String, node: String, claim: i
 			if String(f["key"]) == node and f.has("exact"):
 				if int(f.get("claimed", -1)) != claim:
 					return {}
-				return {"value": int(f["exact"]), "source": Msg.make("ledger.source.audit", {"date": _date_words(int(m["day"]))}),
+				return {"value": int(f["exact"]), "source": Msg.make("ledger.source.audit", {"date": Calendar.date_of_day(int(m["day"]))}),
 					"day": int(m["day"])}
 		return {}
 	return {}
-
-
-## "Spring 5, Year 1" for an absolute day (Calendar.date_string's words).
-static func _date_words(abs_day: int) -> String:
-	var d := maxi(abs_day, 1) - 1
-	@warning_ignore("integer_division")  # whole months
-	return Calendar.date_string(d / Calendar.DAYS_PER_TICK + 1, d % Calendar.DAYS_PER_TICK + 1)
 
 
 ## The truth turned into what the crown has been told (Intel is the one

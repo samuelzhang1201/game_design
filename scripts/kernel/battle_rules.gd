@@ -160,7 +160,8 @@ static func summary(repo: DataRepository, battle: Dictionary) -> Variant:
 	var agreed: Array = []
 	var rejected: Array = []
 	for id: String in repo.parley_clauses:
-		var label := String(repo.parley_clauses[id]["label"])
+		var row: Dictionary = repo.parley_clauses[id]
+		var label: Variant = DataRepository.authored(row, "label")
 		var a: Dictionary = parley.get("received", {}).get("att", {}).get(id, {})
 		var d: Dictionary = parley.get("received", {}).get("def", {}).get(id, {})
 		if a.is_empty() or d.is_empty():

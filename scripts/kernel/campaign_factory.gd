@@ -60,6 +60,7 @@ static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 	# roster, because the chest is the crown's own provinces'
 	# and the crown is the player character's house.
 	WorldLedger.seed_metrics(data, s)
+	HouseContract.ensure(data, s)
 	# The validated army as its units (spec 2026-10-07-army-split-and-ground §3).
 	s.army_roster = split["roster"]
 	s.town_seat = split["seats"]

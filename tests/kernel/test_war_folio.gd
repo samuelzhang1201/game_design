@@ -240,7 +240,7 @@ func test_the_readiness_row_gives_its_four_parts_and_hides_training() -> void:
 	@warning_ignore("integer_division")
 	var pct := score / 10
 	assert_eq(rows["Readiness parts"], "arm 100%%, supplies %d%%, morale %d%%, training %s" % [
-		pct, int(st["morale"]), ArmySystem.training_grade(repo, int(st["training"]))])
+		pct, int(st["morale"]), _said(ArmySystem.training_grade(repo, int(st["training"])))])
 	assert_eq(rows["Supplies score"], "%d%%" % pct, "a percentage, not per mille")
 	assert_false(rows["Readiness parts"].contains(str(int(st["training"])) + "%"), "training stays a word")
 

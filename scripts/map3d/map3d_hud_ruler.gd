@@ -96,7 +96,7 @@ func _draw_aim() -> void:
 			ArmyRoute.position_of(repo, st, reg), to_px, st.absolute_day() + ride, Array(wps))
 	var text := MapRuler.reading(total, view.map_unit())
 	if days > 0:
-		text += " · %d day%s" % [days, "" if days == 1 else "s"]
+		text += " · " + Words.say(repo, null, "words.days", {"n": days})
 	var ink := MapPalette.color_of(repo, String(reg.get("kingdom_code", "")))
 	MapRuler.draw(self, repo, path[0], path[path.size() - 1], ticks, text, 1.0, ink, true, path)
 	var r := repo.bal("map3d_route_handle_px")

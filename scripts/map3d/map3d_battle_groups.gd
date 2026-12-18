@@ -283,8 +283,7 @@ static func sync(repo: DataRepository, reg: Dictionary, piece: Dictionary, sampl
 		var child: Dictionary = previous.get(row["slot"], {})
 		if child.is_empty():
 			child = Map3DFormation.of_regiment(repo, reg, {"figures": 1, "slots": [Vector2.ZERO]}, 1.0)
-			if child.is_empty():
-				continue
+			if child.is_empty(): continue
 			child["reference_height_m"] = child["height_m"]
 			var bounds := model_bounds(child["node"])
 			child["bounds_model"] = bounds
@@ -320,21 +319,20 @@ static func sync(repo: DataRepository, reg: Dictionary, piece: Dictionary, sampl
 	if not piece.has("action"): piece["action"] = ""
 
 
-static func place(ctx: Map3DContext, piece: Dictionary, anchor: Vector2, _gap: float, selected: bool) -> Rect2:
+## Stands every figure of `piece` where it is drawn now. A figure that has not moved keeps its
+## seat: only a step, a turn, a close-in or a resize samples the ground again. Its boxes on
+## screen are `boxes`' own, cut when they are asked for.
+static func place(ctx: Map3DContext, piece: Dictionary, anchor: Vector2, _gap: float, selected: bool) -> void:
 	var root: Node3D = piece["node"]
 	root.global_transform = Transform3D(Basis.IDENTITY, Vector3(anchor.x, ctx.height_at(anchor), anchor.y))
 	var repo := ctx.repo
 	var ref_piece := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), ctx.view_size.y)
 	piece["camp_scale"] = Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.view_size.y, ref_piece,
 		piece["reference_height_m"], piece["reference_size"])
-	if piece.has("gap"):
-		piece["close"] = close_of(ctx, piece, float(piece["gap"]))
-	var box := Rect2()
-	var has_box := false
+	if piece.has("gap"): piece["close"] = close_of(ctx, piece, float(piece["gap"]))
 	var extent := Vector2.ZERO
 	var height := 0.0
 	var easing := false
-	var figure_rects: Array[Rect2] = []  ## each drawn soldier's box: a click on one picks its unit in a scrum (Map3DPicker.figure_at)
 	if piece.has("starts"):
 		var targets: Array = piece["groups"].map(func(group: Dictionary) -> Dictionary: return _target(ctx, piece, group))
 		var heading := WarFront.facing_vector(int(piece["facing_deg"]))
@@ -356,49 +354,67 @@ static func place(ctx: Map3DContext, piece: Dictionary, anchor: Vector2, _gap: f
 		easing = easing or bool(child["walking"])
 		Map3DUnitTurn.step_figure(repo, piece, child)  # its turn in place is stepped
 		pace_walk(piece, child, k)
-		xz += child.get("knock_offset", Vector2.ZERO)  # a blow's knock-back (Map3DDuelDriver), drawn at once, never walked
-		# seated as a marching piece is (Map3DUnitRig.seat): tilted with its own ground, never
-		# raised to the highest point under its footprint (2026-12-01: 飘在地图上)
-		var sit := Map3DUnits.seat_at(repo, ctx.height_at, xz, child["extent"], yaw, k)
-		var y := float(sit["y"]) + float(child["height_m"]) * k * repo.bal("map3d_unit_seat_clear") - repo.bal("map3d_unit_sink_m")
-		node.global_transform = Transform3D(seat_basis(sit["normal"], yaw).scaled(Vector3.ONE * k), Vector3(xz.x, y, xz.y))
-		child["ground"] = node.position
-		child["lift"] = y - ctx.height_at(xz)
+		xz += child.get("close_offset", Vector2.ZERO)  # its turn's close-in (Map3DDuelMelee.lay), drawn at once, never walked
+		var stand := [xz, yaw, k]
+		if child.get("stand_key", []) != stand or not group.has("bounds_world"):
+			child["stand_key"] = stand
+			# seated as a marching piece is (Map3DUnitRig.seat): tilted with its own ground, never
+			# raised to the highest point under its footprint (2026-12-01: 飘在地图上)
+			var sit := Map3DUnits.seat_at(repo, ctx.height_at, xz, child["extent"], yaw, k)
+			var y := float(sit["y"]) + float(child["height_m"]) * k * repo.bal("map3d_unit_seat_clear") - repo.bal("map3d_unit_sink_m")
+			node.global_transform = Transform3D(seat_basis(sit["normal"], yaw).scaled(Vector3.ONE * k), Vector3(xz.x, y, xz.y))
+			child["ground"] = node.position
+			child["lift"] = y - ctx.height_at(xz)
+			var round_it := Rect2(xz, Vector2.ZERO)
+			for i in 8:
+				var point: Vector3 = node.global_transform * (child["bounds_model"] as AABB).get_endpoint(i)
+				round_it = round_it.expand(Vector2(point.x, point.z))
+			group["bounds_world"] = [round_it.position.x, round_it.position.y, round_it.size.x, round_it.size.y]
 		Map3DUnitGlow.place(repo, ctx.height_at, child, selected, k)
-		var bounds := Rect2(xz, Vector2.ZERO)
-		var model_box: AABB = child["bounds_model"]
-		for i in 8:
-			var point := node.global_transform * model_box.get_endpoint(i)
-			bounds = bounds.expand(Vector2(point.x, point.z))
-		group["bounds_world"] = [bounds.position.x, bounds.position.y, bounds.size.x, bounds.size.y]
+		var b: Array = group["bounds_world"]
+		var bounds := Rect2(b[0], b[1], b[2], b[3])
 		extent.x = maxf(extent.x, maxf(absf(bounds.position.x - anchor.x), absf(bounds.end.x - anchor.x)))
 		extent.y = maxf(extent.y, maxf(absf(bounds.position.y - anchor.y), absf(bounds.end.y - anchor.y)))
 		height = maxf(height, float(child["height_m"]) * k)
-		if ctx.camera != null and not ctx.camera.is_position_behind(node.global_position):
-			var child_box := Map3DUnits.screen_box(ctx.camera, node.global_position,
-				float(child["height_m"]) * k, float(child["half_w_m"]) * k, ctx.viewport_px_scale())
-			for i in 8:
-				var point := node.global_transform * model_box.get_endpoint(i)
-				if not ctx.camera.is_position_behind(point):
-					child_box = child_box.expand(ctx.camera.unproject_position(point) / ctx.viewport_px_scale())
-			group["screen_bounds"] = [child_box.position.x, child_box.position.y, child_box.size.x, child_box.size.y]
-			figure_rects.append(child_box)
-			box = box.merge(child_box) if has_box else child_box
-			has_box = true
 	var begun: Array = piece["groups"].map(func(group: Dictionary) -> Dictionary: return group["piece"].get("walk", {})) \
 		.filter(func(walk: Dictionary) -> bool: return walk.has("need"))
 	var walk_s: float = begun.reduce(func(s: float, walk: Dictionary) -> float: return maxf(s, float(walk["need"])), repo.bal("map3d_battle_walk_s"))
 	for walk: Dictionary in begun:
 		walk["s"] = walk_s  # begun this frame, still on its first step: every walk of the block ends together
 		walk.erase("need")
-	piece["figure_rects"] = figure_rects
 	piece["height_m"] = height
 	piece["extent"] = extent
 	piece["half_w_m"] = maxf(extent.x, extent.y)
 	piece["ground"] = root.position
 	piece["easing"] = easing
 	Map3DUnits.show_piece(piece, not (piece["groups"] as Array).is_empty())
+
+
+## The box `piece` covers on screen, design px (no area: none of it before the camera), and
+## its `figure_rects`, each drawn soldier's own: a click on one picks its unit in a scrum
+## (Map3DPicker.figure_at). Read off where `place` stood the figures.
+static func boxes(ctx: Map3DContext, piece: Dictionary) -> Rect2:
+	var box := Rect2()
+	var figure_rects: Array[Rect2] = []
+	var px := ctx.viewport_px_scale()
+	for group: Dictionary in piece["groups"]:
+		var child: Dictionary = group["piece"]
+		var node: Node3D = child["node"]
+		if ctx.camera == null or ctx.camera.is_position_behind(node.global_position):
+			continue
+		var at := node.global_transform
+		var k := at.basis.get_scale().x
+		var child_box := Map3DUnits.screen_box(ctx.camera, at.origin, float(child["height_m"]) * k, float(child["half_w_m"]) * k, px)
+		for i in 8:
+			var point: Vector3 = at * (child["bounds_model"] as AABB).get_endpoint(i)
+			if not ctx.camera.is_position_behind(point):
+				child_box = child_box.expand(ctx.camera.unproject_position(point) / px)
+		group["screen_bounds"] = [child_box.position.x, child_box.position.y, child_box.size.x, child_box.size.y]
+		box = child_box if figure_rects.is_empty() else box.merge(child_box)
+		figure_rects.append(child_box)
+	piece["figure_rects"] = figure_rects
 	return box
+
 
 ## A figure's turn `yaw` tilted so its up is `normal`, as Euler YXZ: its global_rotation.y
 ## stays `yaw` exactly (starts_of, evidence read it back as its facing).
@@ -470,8 +486,7 @@ static func model_bounds(root: Node3D) -> AABB:
 	var bounds := AABB()
 	var found := false
 	for mesh: MeshInstance3D in Map3DUnits.meshes(root):
-		if mesh.mesh == null:
-			continue
+		if mesh.mesh == null: continue
 		var transform := Map3DUnitRig.local_to(root, mesh)
 		var box := mesh.mesh.get_aabb()
 		for i in 8:

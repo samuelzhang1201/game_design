@@ -24,7 +24,7 @@ static func receipt(repo: DataRepository, state: GameState, c: Dictionary, said:
 		facts.append(MissiveLog.exact("morale", Msg.make("letter.label.morale"), int(st["morale"])))
 		facts.append(MissiveLog.exact("supplies", Msg.make("letter.label.supplies"), int(st["supplies"])))
 		facts.append(MissiveLog.exact("wounded", Msg.make("letter.label.wounded"), ArmySystem.wounded_count(repo, state, code)))
-		facts.append(MissiveLog.words("ground", Msg.make("letter.label.ground"), ArmyTerrain.terrain_of(repo, reg, state).capitalize()))
+		facts.append(MissiveLog.words("ground", Msg.make("letter.label.ground"), ArmyTerrain.word(ArmyTerrain.terrain_of(repo, reg, state))))
 		facts.append(MissiveLog.words("weather", Msg.make("letter.label.weather"),
 			Weather.label_of(repo, Weather.at(repo, state, at, state.absolute_day()))))
 	# the crown's own orders received: ground truth
@@ -41,7 +41,7 @@ static func order_said(repo: DataRepository, order: Dictionary) -> Dictionary:
 			return Msg.make("letter.order.seat")
 		"ARMY_STANCE":
 			var stance := String(order.get("stance", ""))
-			var label := String((repo.battle_stances.get(stance, {}) as Dictionary).get("label", stance))
+			var label: Variant = BattleSystem.stance_label(repo, stance)
 			if order.has("facing"):
 				return Msg.make("letter.order.stance_facing_arrival" if bool(order.get("on_arrival", false)) else "letter.order.stance_facing",
 					{"stance_label": label, "compass": WarFront.compass_words(int(order["facing"]))})
@@ -83,6 +83,43 @@ static func monthly(repo: DataRepository, state: GameState, tick: int) -> Dictio
 		# Titled by the MONTH (fix round 1 finding 3), not just the season —
 		# three months a season shared "Steward's report — Spring, Year 1".
 		Msg.make("letter.title.monthly", {"season": Calendar.season_name(tick), "month": Calendar.MONTH_ORDINALS[Calendar.month_ordinal_in_season(tick) - 1], "year": Calendar.year_of(tick)}), facts)
+
+
+## The houses that began to withhold their dues this month, one letter: for
+## each, what it withheld, its regard of the crown and its purse, all exact.
+static func dues_withheld(repo: DataRepository, state: GameState, families: Array) -> Dictionary:
+	var facts: Array = []
+	var subject := ""
+	for family: String in families:
+		var withheld := 0
+		for e: Dictionary in state.houses[family]["log"]:
+			if String(e["kind"]) == "dues":
+				withheld = int(e["delta"])
+		var house := {"house": family}
+		facts.append(MissiveLog.exact("withheld@" + family, Msg.make("letter.label.house_withheld", house), withheld))
+		facts.append(MissiveLog.exact("regard@" + family, Msg.make("letter.label.house_regard", house), HouseContract.regard(repo, state, family)))
+		facts.append(MissiveLog.exact("purse@" + family, Msg.make("letter.label.house_purse", house), HouseContract.purse_of(state, family)))
+		if subject == "":
+			subject = __house_province(repo, state, family)
+	var prov: Dictionary = repo.provinces.get(subject, {})
+	var centre := Vector2(float(prov.get("center_x", 0)), float(prov.get("center_y", 0)))
+	return MissiveLog.make("dues", "truth", state.absolute_day(),
+		MissiveLog.subject("province", subject, -1, centre),
+		Msg.make("letter.title.dues"), facts)
+
+
+## The first (sorted) province of the realm the house controls, else the first
+## (sorted) that carries its name.
+static func __house_province(repo: DataRepository, state: GameState, family: String) -> String:
+	var held := HouseContract.provinces_of(repo, state, family)
+	if not held.is_empty():
+		return String(held[0])
+	var codes: Array = repo.provinces.keys()
+	codes.sort()
+	for code: String in codes:
+		if MapObjects.house_name_of(repo, code) == family:
+			return String(code)
+	return ""
 
 
 static func _last_total(state: GameState) -> int:
@@ -347,7 +384,7 @@ static func battle_report(repo: DataRepository, state: GameState, events: Array)
 				var text: Variant = receipt_row.get("reason", "")
 				for effect: Dictionary in receipt_row.get("effects", []):
 					if effect.has("metric"):
-						text = Msg.make("letter.battle_event.metric", {"text": text, "metric": String(effect.metric).capitalize(), "delta_signed": int(effect.get("delta", 0))})
+						text = Msg.make("letter.battle_event.metric", {"text": text, "metric": __metric_word(repo, String(effect.metric)), "delta_signed": int(effect.get("delta", 0))})
 				facts.append(MissiveLog.words(String(e.token), StorySource.title_of(repo, String(e.event_id), Msg.make("letter.label.battlefield_decision")), text))
 			"start":
 				facts.append(MissiveLog.words("start@%d" % id, Msg.make("letter.label.contact"), letter_words("battle_start",
@@ -488,7 +525,7 @@ static func _sighting_letter(repo: DataRepository, state: GameState, rows: Array
 				doing = letter_words("scout_doing_march",
 					{"compass": WarFront.compass_words(WarFront.facing_deg(heading))})
 		facts.append(MissiveLog.words("%s@%s" % [kind, foe], label, letter_words(kind + "_line", {
-			"unit": _unit_label(repo, unit), "arm": _arm_word(repo, unit),
+			"unit": _unit_label(repo, unit),
 			"foe": _unit_label(repo, foe), "foe_arm": _arm_word(repo, foe), "realm": _realm_word(repo, foe),
 			"place": Intel.place_label(repo, state, at), "doing": doing,
 			"men": Intel.num(Sighting.about(repo, Sighting.men_of(repo, state, foe), q, 0))})))
@@ -504,14 +541,9 @@ static func _realm_word(repo: DataRepository, code: String) -> String:
 	return String((repo.kingdoms.get(k, {}) as Dictionary).get("label", k))
 
 
-## A unit's arm as a word: army_split.csv's label_word, lower case ("foot", "horse");
-## the pooled train's "guns".
-static func _arm_word(repo: DataRepository, code: String) -> String:
-	var arm := MapRegiments.regiment_arm(repo, Units.row(repo, code))
-	for row: Dictionary in repo.army_split:
-		if String(row["arm"]) == arm:
-			return "guns" if bool(row["pooled"]) else String(row["label_word"]).to_lower()
-	return arm
+## A unit's arm as a word ("foot", "horse", "guns"), a message.
+static func _arm_word(repo: DataRepository, code: String) -> Dictionary:
+	return Msg.make("army.arm." + MapRegiments.regiment_arm(repo, Units.row(repo, code)))
 
 
 ## --- Word of the enemy (spec 2026-10-07-enemy-ai-and-battle §2) ---------------
@@ -603,7 +635,7 @@ static func _round_facts(repo: DataRepository, state: GameState, e: Dictionary, 
 	var span := SpySystem.estimate(repo, foe_men, int(repo.bal("battle_foe_estimate_quality")), 0,
 		int((repo.intel_facts.get("foe_losses", {}) as Dictionary).get("round_to", 1)))
 	facts.append(MissiveLog.words("round@%d.%d" % [id, n], Msg.make("letter.label.battle_day", {"day": n}), letter_words("battle_round", {
-		"round": n, "place": place, "tier": String(e["tier"]).replace("_", " "),
+		"round": n, "place": place, "tier": BattleSystem.outcome_word(repo, String(e["tier"])),
 		"ours": _battle_names(repo, ours), "theirs": _battle_names(repo, theirs),
 		"own_dead": own[0], "own_wounded": own[1], "foe_lo": int(span[0]), "foe_hi": int(span[1])})))
 	var codes: Array = results.keys()
@@ -657,10 +689,17 @@ static func _unit_label(repo: DataRepository, code: String) -> String:
 
 
 ## "A", "A and B", "A, B and C", in code order.
-static func _battle_names(repo: DataRepository, codes: Array) -> String:
+static func _battle_names(repo: DataRepository, codes: Array) -> Variant:
 	var sorted: Array = codes.duplicate()
 	sorted.sort()
 	var labels: Array = sorted.map(func(c: Variant) -> String: return _unit_label(repo, String(c)))
 	if labels.size() <= 1:
 		return "" if labels.is_empty() else String(labels[0])
-	return ", ".join(labels.slice(0, labels.size() - 1)) + " and " + String(labels[labels.size() - 1])
+	return Msg.make("words.and", {"items": labels.slice(0, labels.size() - 1), "last": String(labels[labels.size() - 1])})
+
+
+## What a battle choice moved: a regiment's morale or supplies, or a metric of the realm.
+static func __metric_word(repo: DataRepository, metric: String) -> Variant:
+	if metric in ["morale", "supplies"]:
+		return Msg.make("letter.label." + metric)
+	return WorldLedger.label_of(repo, "metrics." + metric)

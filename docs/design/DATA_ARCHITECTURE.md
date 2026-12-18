@@ -116,6 +116,7 @@ erDiagram
 | `province_owner` + `territory_log` | province → kingdom（只存易主的） | 领土变化，经 `MapOwnership.set_owner`（必须带理由） | 征服、事件 | 是 |
 | `world` + `world_log` | path → value（只存变过的） | 世界账本：LLM 和事件能改的字段，受 `world_schema.csv` 限幅 | `WorldLedger.apply` | 是 |
 | `manor_owner`、`manor_province`、`manor_buildings`、`manor_works`、`manor_focus` + `manor_log` | cell id（字符串）→ … | 庄园易主、跨境并入、已建建筑、在建工程、选定产业 | `MapManors`、庄园命令 | 是 |
+| `houses` | family → {`purse`, `unpaid`, `memory`, `enemy_days`, `log`}（整金；`log` 条目 `{tick, kind, delta, reason}`） | 本国除王室外每个家族的钱袋、欠缴、对王室的记忆（规则见 `ECONOMY_SYSTEM.md` §4）。王室家族没有记录。LLM 不能改。旧存档缺此字段时由 `HouseContract.ensure` 补种 | `HouseContract` | 是 |
 | `idle_buildings` | cell → [building] | 本月缺原料停工的建筑，每月整体重写 | `IndustrySystem.settle_month` | 是 |
 | `workshop_rate`、`closed_routes` | — | 军工坊开工率、被关闭的贸易路线 | 命令 | 是 |
 | `governors`、`skims`、`caught`、`records` | — | 谁管哪条流、贪了多少（真相）、被审计抓到的记录、永久档案 | `Governance`、`LEDGER_AUDIT` | 是 |
@@ -170,17 +171,17 @@ flowchart TD
 3. `CourierSystem.ride_day`：信使在部队行军之后走，当天送到的命令从次日起执行。
 4. `SupplyLines.day_step`：城镇给驻扎的部队补满携带量；补给线的状态、截断、送达与运费。
 5. `ArmyStores.eat_day`：部队吃掉一天的补给；`hunger_day`：存粮不足 5 天则每天掉士气；`SupplyLines.warn_day`：低粮、断粮、城镇库存告急的警告。
-6. `RealmEconomy.step_day`：把本月的经济计算分摊到当天的省份桶里。当天的补给消息合成**一封**快报（`MissiveWriter.supply_dispatch`）。
+6. `RealmEconomy.step_day`：把本月的经济计算分摊到当天的省份桶里；`HouseContract.step_day`：数各家族的省份被敌军占据而无王军的天数。当天的补给消息合成**一封**快报（`MissiveWriter.supply_dispatch`）。
 
 **月末**（`TickEngine.advance`），先结算刚结束的月，再翻月：
 
 ```mermaid
 flowchart TD
-  A["_settle_economy<br/>庄园账目 → 两个钱袋<br/>俸禄、宫廷口粮、秋收、建筑收益"] --> B["IndustrySystem.settle_month<br/>加工建筑买原料，买不起就停工"]
+  A["_settle_economy<br/>庄园账目 → 两个钱袋、各家族钱袋<br/>俸禄、宫廷口粮、秋收、建筑收益"] --> B["IndustrySystem.settle_month<br/>加工建筑买原料，买不起就停工"]
   B --> C["WorkshopSystem.settle_month<br/>领主民用物资 → 战略物资"]
   C --> D["MarketSystem.settle_month<br/>贸易关税进国库"]
   D --> E["Intel.settle_wealth_tiers<br/>定格各省贫富档"]
-  E --> F["TownStores.reconcile + MissiveLog：管家月报"]
+  E --> F["TownStores.reconcile + MissiveLog：管家月报、欠缴信"]
   F --> G["ArmySystem.settle_month<br/>伤员归队、士气向存粮天数决定的目标漂移、训练"]
   G --> H["SupplyLines.settle_month<br/>元帅月报、克扣入账、月计数清零"]
   H --> I["tick += 1，day = 1<br/>新月第一天：工程、信使、行军、吃饭"]
@@ -208,7 +209,8 @@ flowchart LR
   end
   PPL & FOC & PROD & GE & BLD & RATE & BAL --> LINE["ManorEconomy.line_of<br/>{people, tax, tariff, strategic, civil, units, fed}<br/>★ 唯一取整"]
   LINE --> PROV["RealmEconomy 省份合计<br/>（缓存，键 = province_key）"]
-  PROV --> PURSE["RealmEconomy.purses<br/>受控省份 → 领主钱袋（全额）<br/>其他省份 → 王室（crown_share_permille 200‰）"]
+  PROV --> PURSE["RealmEconomy.purses<br/>税按庄园持有家族：王室家族 → 领主钱袋（全额）<br/>其他家族 → 家族钱袋，再向王室缴贡（200‰，减去扣留）<br/>物资按省份控制：受控省份 → 领主，其他省份的 200‰ → 王室"]
+  PURSE --> HOUSES["state.houses：purse / unpaid"]
   PURSE --> MET["metrics：lord_* / treasury / strategic / grain"]
   MET --> DOWN["城镇库存 → 补给线 → 存粮天数 → 士气 → 战备<br/>建筑、买地、命令费用"]
   MET --> UI2["顶栏钱袋、庄园卡、LEDGER 星图"]
@@ -264,7 +266,7 @@ LEDGER 星图（`Ledger.galaxy`）同样只画认知：官员报给你的数字�
 - **怎么传导**：
   - `tax_rate` 是每个省缓存键的一部分，所以**全部省份**的缓存失效，按天分摊重算。
   - 每个庄园的税 × 6/5。一个 1,500 人、无建筑的庄园：1.5 × 2 × 5/5 = 3 金 → 1.5 × 2 × 6/5 = 3.6，取整 4 金。
-  - 月末受控省份的税全额进 `lord_gold`，其他省份的 200‰ 进 `treasury`，`tax_income` 记下两者之和。
+  - 月末王室家族所持庄园的税全额进 `lord_gold`，其他家族的税进各自的钱袋，其中 200‰（减去扣留）作为贡赋进 `treasury`；`tax_income` 记下进入前后两个王室钱袋的税之和。
 - **最后看到**：顶栏两个钱袋的月增量变大；庄园卡的税额变化；LEDGER 上缴税流的卡片数字变化。
 - **额外操作**：无。
 

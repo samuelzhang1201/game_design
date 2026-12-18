@@ -173,9 +173,10 @@ clock is the player's pacing and lives outside it, in `PlayClock` (`session.cloc
 
 | Member | Meaning |
 |---|---|
-| `speed`, `set_speed(speed) -> bool` | 0 paused, 1, `time_speed_fast`, `time_speed_faster`; refused while held. A stop forgets the banked seconds |
+| `speed`, `set_speed(speed) -> bool` | 0 paused, 1, `time_speed_fast`, `time_speed_faster`; refused while held. A change of speed or a stop keeps the share of the day already gone; a stop forgets whole days banked (a long frame's), so none runs in a burst after it |
 | `resume_speed`, `set_resume_speed(speed)` | the speed Space resumes at; saved with the campaign |
-| `day_progress`, `set_day_progress(share)` | share of the current day gone, 0..1; presentation only |
+| `day_progress`, `set_day_progress(share)` | share of the current day gone, 0..1; presentation only. A stopped clock holds it, so all the map draws from it stands still |
+| `banked()`, `forget_banked()` | the days banked toward the next one: `day_progress` is this number. Forgetting it puts the day back to its dawn: a report, a battle decision, a day that stops short and a new reign do |
 | `hold(who)`, `release(who, force := false)`, `is_holding(who)`, `held` | named holds ("ledger", "war_room", "recruitment", "battle_decision", "simulation_error"); a held clock does not start |
 | `speed_changed(speed)`, `held_changed(held)` | its own signals |
 
@@ -225,7 +226,7 @@ council feels about it, which drives opinion drift).
 | Battle | `BATTLE_ORDER`, `BATTLE_FORMATION`, `BATTLE_TASK`, `BATTLE_TASK_CANCEL` |
 | Prisoners | `PRISONER_PROPOSE`, `PRISONER_RESPOND`, `PRISONER_SETTLE` |
 | King | `KING_MOVE`, `KING_FOLLOW`, `KING_SAFE_DEPARTURE` |
-| Manors and economy | `MANOR_BUY`, `MANOR_SELL`, `MANOR_BUILD`, `MANOR_SEIZE`, `MANOR_FOCUS`, `MANOR_DEMOLISH`, `MANOR_RUSH`, `BUILD_ECONOMIC`, `GOODS_BUY`, `GOODS_SELL`, `TRADE_ROUTE_SET` |
+| Manors and economy | `MANOR_BUY`, `MANOR_SELL`, `MANOR_BUILD`, `MANOR_SEIZE`, `MANOR_FOCUS`, `MANOR_DEMOLISH`, `MANOR_RUSH`, `BUILD_ECONOMIC`, `GOODS_BUY`, `GOODS_SELL`, `TRADE_ROUTE_SET`, `DUES_PRESS`, `DUES_FORGIVE` |
 | Governance and law | `GOVERNOR_SET`, `LEDGER_AUDIT`, `LAW_SET` |
 | Court | `COUNCIL_CONSULT`, `CHARACTER_REWARD`, `CHARACTER_PUNISH`, `CHARACTER_CONFIDE` |
 | Spies | `SPY_SEND`, `SPY_MISSION` |
@@ -292,7 +293,7 @@ and the month settlement are listed in `KERNEL_INTERNALS.md` §6. For a caller:
 | Battles | `BattleSystem.battle_of(state, code)`, `BattleSystem.battle_by_id`, `BattlePresentation.snapshot` |
 | Land and towns | `MapManors.province_of`, `MapManors.owner_of`, `MapManors.label_of`, `MapManors.crown`, `MapOwnership.owner_of`, `MapTerrain.is_water`, `MapTerrain.cell_center` |
 | Supply | `SupplyLines.line`, `SupplyLines.road_between_px`, `SupplySystem` |
-| Letters | `MissiveLog.find`, `CourierCard.date_of` |
+| Letters | `MissiveLog.find`, `Calendar.date_of_day` |
 | World ledger | `WorldLedger.value_of(repo, state, path)` |
 | Laws | `LawSystem.def`, `LawSystem.received` |
 | War room | `WarDrafts.of`, `WarDrafts.any`, `WarPlans.*`, `WarSheets.series`, `WarRoom.on_sheet`, `WarFront.*` |

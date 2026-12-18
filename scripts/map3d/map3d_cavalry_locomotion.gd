@@ -2,7 +2,8 @@ class_name Map3DCavalryLocomotion
 extends RefCounted
 ## The cavalry's pivot for ANY committed turn, leaving and rejoining MARCH (LOCO-CAV-PROVIDER;
 ## rulings R-A / R-C 2026-11-10; coordinator ruling 2026-11-11: stop, start and hold only at
-## the admitted MARCH phase, PLAN.march_phase). Candidate only, no ordinary caller; its interface is
+## the admitted MARCH phase, PLAN.march_phase). data/army/unit_locomotion.csv names it as the
+## cavalry's provider (Map3DLocomotionPolicy, Map3DUnitTurn); its interface is
 ## the shared Map3DPivotProvider `solve`, so the body's yaw is the caller's and the root never moves.
 ## The installed PIVOT clips are 180-degree source fixtures whose ends lie 0.26 m from any MARCH
 ## pose, so they are never played: the operation is solved by the royal horse's solver
@@ -18,9 +19,9 @@ const Provider = preload("res://scripts/map3d/map3d_pivot_provider.gd")
 const Kernel = preload("res://scripts/map3d/map3d_cavalry_pivot.gd")
 const Limb = preload("res://scripts/map3d/map3d_cavalry_pivot_math.gd")
 const PLAN_PATH: String = "res://assets/3D/units/cavalry/cavalry_pivot_plan.json"
+const BOUND: StringName = &"cavalry_pivot_bound"  # the skeleton's meta that keeps its binding (bind)
 
 static var _plan: Dictionary = {}
-static var _bound_by_id: Dictionary = {}  # skeleton instance id -> {ok, reason, rest, patches, stand, turns}
 
 
 ## One phase of a `turn_udeg` pivot: {ok, reason, pose: {bone: local Transform3D}}. Exactly
@@ -117,10 +118,9 @@ static func plan() -> Dictionary:
 
 
 ## {ok, reason, rest, patches, stand, turns}: the kernel rest, hoof patches and seated stand of this
-## figure, built once per skeleton (never evicted).
+## figure, built once per skeleton and kept on it (meta BOUND), so it is freed with the figure.
 static func bind(player: AnimationPlayer, skeleton: Skeleton3D) -> Dictionary:
-	var id: int = skeleton.get_instance_id()
-	if not _bound_by_id.has(id):
+	if not skeleton.has_meta(BOUND):
 		var meshes: Array[Node] = skeleton.find_children("*", "MeshInstance3D", true, false)
 		var mesh: MeshInstance3D = null
 		for node: Node in meshes:
@@ -140,6 +140,6 @@ static func bind(player: AnimationPlayer, skeleton: Skeleton3D) -> Dictionary:
 		var stand: Dictionary = Horse.seat(rest, Provider.locals(player, skeleton, stand_clip, stand_at, rest.bones), hooves)
 		if stand.is_empty():
 			return {"ok": false, "reason": "cavalry stand could not be seated"}
-		_bound_by_id[id] = {"ok": true, "reason": "", "rest": rest, "patches": hooves, "stand": stand,
-			"turns": {}}
-	return _bound_by_id[id]
+		skeleton.set_meta(BOUND, {"ok": true, "reason": "", "rest": rest, "patches": hooves, "stand": stand,
+			"turns": {}})
+	return skeleton.get_meta(BOUND)

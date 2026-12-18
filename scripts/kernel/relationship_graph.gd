@@ -7,8 +7,8 @@ extends RefCounted
 ##    envoy|patron|admires|acquaintance, "sentiment": float -100..100,
 ##    "baseline": float (founding value drift heals toward),
 ##    "log": [{"tick", "delta", "reason"}]}
-## Every discrete sentiment change carries a reason string (architecture
-## invariant 4); per-tick drift is ambient and intentionally unlogged so a
+## Every discrete sentiment change carries a reason, a message
+## (architecture invariant 4); per-tick drift is ambient and intentionally unlogged so a
 ## 60-year campaign's save does not balloon.
 
 ## Builds the starting graph from data/council/relationships.csv rows.
@@ -18,7 +18,7 @@ static func init_from_data(data: DataRepository) -> Array:
 		var s := clampf(float(row["sentiment"]), -100.0, 100.0)
 		out.append({"from": String(row["from_id"]), "to": String(row["to_id"]),
 			"type": String(row["rel_type"]), "sentiment": s, "baseline": s,
-			"log": [{"tick": 0, "delta": 0.0, "reason": String(row["reason"])}]})
+			"log": [{"tick": 0, "delta": 0.0, "reason": DataRepository.authored(row, "reason")}]})
 	return out
 
 ## The directed edge from_id -> to_id, or {} when none exists.
@@ -40,8 +40,8 @@ static func edges_for(state: GameState, id: String) -> Array:
 ## baseline 0) when the pair has none. A reason is mandatory — no silent
 ## relationship changes, same rule as Character.change_opinion.
 static func adjust(state: GameState, from_id: String, to_id: String,
-		delta: float, reason: String, tick: int) -> void:
-	assert(reason != "", "relationship change requires a reason")
+		delta: float, reason: Variant, tick: int) -> void:
+	assert(not Msg.is_blank(reason), "relationship change requires a reason")
 	var e := edge(state, from_id, to_id)
 	if e.is_empty():
 		e = {"from": from_id, "to": to_id, "type": MET,
@@ -69,27 +69,10 @@ static func drift(state: GameState, data: DataRepository) -> Array:
 const MET := "acquaintance"
 
 
-## One role's relationships as prompt-ready text, strongest feelings first,
-## capped — this is what feeds the role's LLM context window, in English as
-## every prompt line is. Outgoing edges read as how the role feels; incoming
-## as how others regard them. The dossier shows the same ties as messages
-## (ties_for).
-static func describe_for(state: GameState, id: String, cap: int = 6) -> String:
-	var lines: Array = []
-	for e: Dictionary in strongest(state, id, cap):
-		var other: Character = state.characters[e["to"] if e["from"] == id else e["from"]]
-		var s := int(float(e["sentiment"]))
-		if e["from"] == id:
-			lines.append("%s (%s, %+d): %s" % [other.display_name, e["type"], s, _latest_reason(e)])
-		else:
-			lines.append("%s regards them (%s, %+d): %s" % [other.display_name,
-				e["type"], s, _latest_reason(e)])
-	return "\n".join(lines)
-
-
-## The same ties as describe_for, as messages the dossier words: opinion.tie.feels
-## for an outgoing edge, opinion.tie.regarded for an incoming one, the other
-## person by id, the type as its word, the latest reason as it was logged.
+## One role's relationships as messages, strongest feelings first, capped at `cap`:
+## opinion.tie.feels for an outgoing edge, opinion.tie.regarded for an incoming one,
+## the other person by id, the type as its word, the latest reason as it was logged.
+## The dossier and the role's prompt (PromptBuilder) word the same lines.
 static func ties_for(state: GameState, id: String, cap: int = 6) -> Array:
 	var out: Array = []
 	for e: Dictionary in strongest(state, id, cap):
@@ -116,6 +99,6 @@ static func strongest(state: GameState, id: String, cap: int) -> Array:
 			out.append(e)
 	return out
 
-static func _latest_reason(e: Dictionary) -> String:
+static func _latest_reason(e: Dictionary) -> Variant:
 	var entries: Array = e["log"]
-	return String(entries[entries.size() - 1]["reason"]) if not entries.is_empty() else ""
+	return entries[entries.size() - 1]["reason"] if not entries.is_empty() else ""

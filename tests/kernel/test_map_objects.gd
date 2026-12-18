@@ -91,11 +91,11 @@ func test_house_of_uses_the_binding_then_the_capital_town() -> void:
 	session.run(&"start_campaign", [42])
 	assert_false(session.kernel.data.house_bindings.is_empty(), "the pack binds houses to land")
 	var bound: String = session.kernel.data.house_bindings.keys()[0]
-	assert_eq(MapObjects.house_of(session.kernel.data, bound),
+	assert_eq(Words.text(session.kernel.data, null, MapObjects.house_of(session.kernel.data, bound)),
 		"House " + String(session.kernel.data.house_bindings[bound]))
 	var unbound := _foreign_province()
 	var cap: Dictionary = session.kernel.data.burgs[String(session.kernel.data.provinces[unbound]["capital_burg"])]
-	assert_eq(MapObjects.house_of(session.kernel.data, unbound), "House " + String(cap["label"]),
+	assert_eq(Words.text(session.kernel.data, null, MapObjects.house_of(session.kernel.data, unbound)), "House " + String(cap["label"]),
 		"an unbound province is held by the house of its seat")
 
 # --- info cards after Azgaar's burg editor (user request 2026-09-09) --------
@@ -216,7 +216,7 @@ func test_a_regiment_card_names_its_battle_stance() -> void:
 	s.regiments[code]["stance"] = "hold"
 	var fields := {}
 	for f: Array in MapRegiments.army_card(session.kernel.data, code, s)["fields"]:
-		fields[String(f[0])] = String(f[1])
+		fields[String(f[0])] = Words.text(session.kernel.data, s, f[1])
 	assert_eq(fields.get("battle_stance", ""), String(session.kernel.data.battle_stances["hold"]["label"]))
 	assert_false(fields.has("Stance"), "the diplomatic word is not used")
 	s.regiments[code]["stance_next"] = "steady"
@@ -269,9 +269,9 @@ func test_a_regiment_card_shows_its_state() -> void:
 		if String(st["key"]) == "army_supply":
 			supply_tip = Words.text(session.kernel.data, s, st["tooltip"])
 	assert_string_contains(supply_tip, "it carries %d days" % ArmyStores.carry_of(session.kernel.data, s.regiments[code]))
-	assert_eq(text["army_training"], ArmySystem.training_grade(session.kernel.data, int(s.regiments[code]["training"])))
+	assert_eq(text["army_training"], Words.text(session.kernel.data, s, ArmySystem.training_grade(session.kernel.data, int(s.regiments[code]["training"]))))
 	assert_true(text["army_strength"] in ["Strong", "Average", "Weak"])
-	assert_eq(text["army_terrain"], ArmyTerrain.terrain_label(session.kernel.data, r))
+	assert_eq(text["army_terrain"], Words.text(session.kernel.data, s, ArmyTerrain.terrain_label(session.kernel.data, r)))
 	# No number leaks for the hidden values.
 	assert_false(text["army_training"].is_valid_int())
 

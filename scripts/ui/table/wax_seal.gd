@@ -276,7 +276,8 @@ func _get_tooltip(at_position: Vector2) -> String:
 	var c: Character = session.kernel.state.characters[id]
 	var seat := Words.data_line(session.kernel.data, session.kernel.data.seats[c.seat], "label") \
 		if session.kernel.data.seats.has(c.seat) else c.seat.capitalize()
-	var line := "%s — %s\nOpinion %s" % [c.display_name, seat, UiPalette.format_delta(c.opinion)]
+	var line := Words.say(session.kernel.data, session.kernel.state, "ui.seal.tip",
+		{"name": c.display_name, "office": seat, "opinion": UiPalette.format_delta(c.opinion)})
 	if id in _waiting:
 		line += "\n" + Words.say(session.kernel.data, session.kernel.state, "ui.seal.has_matter")
 	return line

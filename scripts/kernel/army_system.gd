@@ -238,20 +238,23 @@ static func recover_month(repo: DataRepository, state: GameState) -> void:
 static func realm_of(repo: DataRepository, code: String, state: GameState = null) -> String:
 	return String(Units.row(repo, code, state).get("kingdom_code", ""))
 
-## The training grade a hidden training value shows as.
-static func training_grade(repo: DataRepository, training: int) -> String:
+## The training grade a hidden training value shows as: its mirrored cell (a message).
+static func training_grade(repo: DataRepository, training: int) -> Variant:
 	for g: Dictionary in repo.army_training_grades:
 		if training > int(g["above"]):
-			return String(g["label"])
-	return "" if repo.army_training_grades.is_empty() else String(repo.army_training_grades.back()["label"])
+			return DataRepository.authored(g, "label")
+	if repo.army_training_grades.is_empty():
+		return ""
+	var lowest: Dictionary = repo.army_training_grades.back()
+	return DataRepository.authored(lowest, "label")
 
 ## Strong, Average or Weak: the regiment's defending power over the mean of
 ## the player's regiments of the same kind (land or fleet). A kind of one is
 ## Average.
-static func strength_grade(repo: DataRepository, state: GameState, code: String) -> String:
+static func strength_grade(repo: DataRepository, state: GameState, code: String) -> Dictionary:
 	var reg := Units.row(repo, code, state)
 	if reg.is_empty():
-		return ""
+		return Msg.ok()
 	var naval := String(reg.get("is_naval", "0")) == "1"
 	var sum := 0
 	var n := 0
@@ -261,14 +264,14 @@ static func strength_grade(repo: DataRepository, state: GameState, code: String)
 		sum += ArmyPower.power(repo, state, String(r["regiment_code"]), "defend")
 		n += 1
 	if n <= 1 or sum <= 0:
-		return "Average"
+		return Msg.make("army.strength.average")
 	@warning_ignore("integer_division")  # whole per-mille ratio against the mean
 	var ratio := ArmyPower.power(repo, state, code, "defend") * 1000 * n / sum
 	if ratio >= int(repo.bal("army_strong_ratio_permille")):
-		return "Strong"
+		return Msg.make("army.strength.strong")
 	if ratio <= int(repo.bal("army_weak_ratio_permille")):
-		return "Weak"
-	return "Average"
+		return Msg.make("army.strength.weak")
+	return Msg.make("army.strength.average")
 
 
 ## Readiness per mille: the weighted mean (balance army_speed_w_*) of the arm

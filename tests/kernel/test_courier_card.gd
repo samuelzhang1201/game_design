@@ -49,7 +49,7 @@ func test_the_card_says_what_he_carries_and_when() -> void:
 	assert_string_contains(_field(card, "arrives"), "day")
 	assert_ne(_field(card, "weather"), "")
 	assert_ne(_field(card, "ground"), "")
-	assert_eq(_field(card, "ordered"), Calendar.date_string(s.tick, s.day))
+	assert_eq(_field(card, "ordered"), Words.text(repo, s, Calendar.date(s.tick, s.day)))
 
 
 ## The card's values stay short in the fixed left column (fix round 1,
@@ -64,7 +64,7 @@ func test_the_weather_reads_short_on_his_card() -> void:
 	var card: Dictionary = Words.worded(repo, s, CourierCard.card(repo, s, int(c["id"])))
 	assert_eq(_field(card, "weather"), "Rain ×0.85")
 	assert_eq(_field(card, "carrying"), "Orders to march")
-	assert_eq(CourierCard.weather_short(repo, "clear"), "Clear")
+	assert_eq(Words.text(repo, null, CourierCard.weather_short(repo, "clear")), "Clear")
 	assert_eq(Words.text(repo, null, CourierCard.weather_short(repo, "blizzard")), "Blizzard ×0.40")
 
 

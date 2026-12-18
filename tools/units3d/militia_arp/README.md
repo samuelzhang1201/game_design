@@ -54,7 +54,9 @@ for the tunic:
 - Sole grounding by the foot vertices (`ground.py`) and gear clearance (`solve_clear.py`; the sword and shield
   may brush the free lower skirt).
 
-Then the front-rank duel's BLOCK, BLOCK_2, BLOCK_3, BLOCK_4, HIT, HIT_2, HIT_3 (spec
+HIT and HIT_2 are authored on this rig (`tools/units3d/soldier_arp/README.md`, "Hit reactions"), then the
+skirt is baked and `repair`ed under them (`p6_skirt`). The rest of the front-rank duel's clips, BLOCK, BLOCK_2, BLOCK_3,
+BLOCK_4, HIT_3 (spec
 2026-11-26-militia-figure-wiring-design (in git history) step 1), in the source
 `militia_parts_12_duel.blend` (a copy of `_11_hem`; that folder's `PLAN_parts_rebuild.md`, script
 `scripts/p11_duel.py`): the infantry's actions transferred by `s12_transfer.py`, narrowed by `narrow_duel`
@@ -62,7 +64,8 @@ Then the front-rank duel's BLOCK, BLOCK_2, BLOCK_3, BLOCK_4, HIT, HIT_2, HIT_3 (
 travel, the raise weighted by how upright the trunk is), the skirt baked and `repair`ed, the shield cleared by
 `solve_clear`, the sword cleared out of the crouching blocks' spread skirt by `solve_sword_cloth` (the skirt
 counted for the sword hand only). Their `contact` shares in `army_art.csv` are the infantry's: the transfer keeps
-the timing. The exporter takes BLOCK..BLOCK_3's steps out, as the infantry's.
+the timing. The four BLOCK clips are then stood on the guard's footprints (`tools/units3d/soldier_arp/README.md`,
+"Blocks") and the skirt baked and `repair`ed again under the new legs; `exposure` must stay at no crossing.
 
 Then the falls DEATH and DEATH_2 (step 1b, `militia_parts_13_falls.blend`, script `scripts/p12_falls.py`),
 narrowed as the duel's. The drape hangs columns round a VERTICAL axis, which a body on the ground breaks (face
@@ -128,7 +131,7 @@ bare GLB as the pair and checked the same way). A new MARCH, or new skirt keys, 
 `UNIT = "militia"`, `RIG_NAME = "mil_rig"`, `BODY = "Militia_body"`, `BODY_CLASSES = False`, the first ten
 clips, the seven duel clips and the two falls, and the scene at 30 frames a second (the source's scene sits at Blender's 24, and the glTF exporter times
 keys by the scene). From the infantry's export it keeps: rest = GARRISON frame 1, loops closed by their seam
-residual, ATTACK_VAR1 / ATTACK_2 in place, MARCH's contact lock with the infantry's authored stances, the
+residual (a one-shot keeps its own last pose: a fallen man stays down), ATTACK_VAR1 / ATTACK_2 in place, MARCH's contact lock with the infantry's authored stances, the
 shield thumb folded, the shield wood toned, metal at `GAME_METAL` of the authored map. The body has no authored
 material classes, so no mail calming. The realm tint's mask `militia_tunic_mask.png` is drawn here from the
 body's `part_id`: the tunic's and the skirt's faces where the body sits in the atlas, grown by the bake's

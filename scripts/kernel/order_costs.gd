@@ -79,7 +79,8 @@ static func charge(data: DataRepository, state: GameState, action_code: String,
 		return []
 	if target != "":
 		ops = ops.replace(":target:", ":%s:" % target)
-	return EventEffects.apply(ops, state, data, "")
+	return EventEffects.apply(ops, state, data, "",
+		DataRepository.ops_line(data.order_costs[action_code], "cost"))
 
 ## The guarantee: charge the row when the order carried no cost of its own
 ## (always rows are charged by ActionSystem regardless). Charged results are

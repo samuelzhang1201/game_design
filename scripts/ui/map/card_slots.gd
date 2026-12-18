@@ -187,7 +187,7 @@ static func building_tooltip(data: DataRepository, code: String) -> String:
 	var good := String(row.get("produce_good", ""))
 	if units > 0 and good != "":
 		parts.append(Msg.make("ui.map.yield.produce", {"units": units,
-			"good": String(data.world_row("economy", "goods", good).get("label", good)).to_lower()}))
+			"good": good}))
 	var pct := func(key: String) -> int: return roundi(float(row.get(key, 0)) * 100.0)
 	if pct.call("tax_bonus") != 0:
 		parts.append(Msg.make("ui.map.yield.tax", {"pct_signed": pct.call("tax_bonus")}))
