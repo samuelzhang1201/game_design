@@ -178,10 +178,11 @@ static func __parley_view(repo: DataRepository, state: GameState, pending: Dicti
 			continue
 		var id := choice.trim_prefix("champion:")
 		var word := "even"
+		var even := int(repo.bal("duel_odds_base_permille"))
 		if foe != "":
 			var odds := BattleParley.odds_permille(repo, state.characters[id], state.characters[foe])
-			word = "better" if odds > 500 + margin else ("worse" if odds < 500 - margin else "even")
-		var story := String((repo.commanders.get(id, {}) as Dictionary).get("story_cast", "0")) == "1"
+			word = "better" if odds > even + margin else ("worse" if odds < even - margin else "even")
+		var story := BattleParley.is_story_cast(repo, id)
 		options.append({"choice": choice, "man": man_view(repo, state, id), "odds_word": Msg.make("battle.duel.odds." + word),
 			"worst": Msg.make("battle.duel.worst." + ("wounded" if story else "killed"))})
 	out["options"] = options

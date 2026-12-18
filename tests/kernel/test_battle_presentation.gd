@@ -249,3 +249,24 @@ func test_a_duel_reaches_the_kings_report() -> void:
 	var words := Words.text(repo, state, Msg.make("battle.reason.duel_fate", {"character": mine, "fate": "killed"}))
 	assert_string_contains(words, "slain")
 	assert_string_contains(words, state.characters[mine].display_name)
+
+
+func test_the_odds_word_follows_the_odds_against_the_enemys_best_fighter() -> void:
+	var b := _parley_battle()
+	var pending: Dictionary = BattleParley.offer(repo, state, int(b["id"])).decision
+	var id := String(pending.choices[0]).trim_prefix("champion:")
+	var foe := BattleParley.best_fighter(state, BattleParley.champions(repo, state, b, "att"))
+	var me: Character = state.characters[id]
+	var them: Character = state.characters[foe]
+	for c: Character in [me, them]:
+		c.attributes["boldness"] = 50
+		c.attributes["health"] = 50
+	them.skills["sk_martial"] = 40
+	me.skills["sk_martial"] = 80
+	assert_eq(Msg.key_of(BattlePresentation.decision(repo, state, pending).options[0].odds_word), "battle.duel.odds.better")
+	me.skills["sk_martial"] = 10
+	them.skills["sk_martial"] = 70
+	assert_eq(Msg.key_of(BattlePresentation.decision(repo, state, pending).options[0].odds_word), "battle.duel.odds.worse")
+	me.skills["sk_martial"] = 40
+	them.skills["sk_martial"] = 40
+	assert_eq(Msg.key_of(BattlePresentation.decision(repo, state, pending).options[0].odds_word), "battle.duel.odds.even")

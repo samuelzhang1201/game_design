@@ -58,6 +58,11 @@ static func best_against(repo: DataRepository, state: GameState, battle: Diction
 	return best
 
 
+## A story character (`story_cast` in commanders.csv) is only ever wounded in a duel.
+static func is_story_cast(repo: DataRepository, id: String) -> bool:
+	return String((repo.commanders.get(id, {}) as Dictionary).get("story_cast", "0")) == "1"
+
+
 ## The champion `side`'s commander sends out unasked, "" for none. The foe's best man is
 ## the one of highest martial skill (ties by id).
 static func calls(repo: DataRepository, state: GameState, battle: Dictionary, side: String) -> String:
@@ -339,7 +344,7 @@ static func __fate(repo: DataRepository, state: GameState, battle: Dictionary, t
 		loser_code: String, winner_code: String, fate: String, kings_man: bool, effects: Array) -> String:
 	if fate == "captured" and String(LawSystem.received(repo, state, "quarter", winner_code)["value"]) == "refuse":
 		fate = "killed"
-	if fate in ["captured", "killed"] and String((repo.commanders.get(loser, {}) as Dictionary).get("story_cast", "0")) == "1":
+	if fate in ["captured", "killed"] and is_story_cast(repo, loser):
 		fate = "wounded"
 	if fate == "unhorsed":
 		return fate
