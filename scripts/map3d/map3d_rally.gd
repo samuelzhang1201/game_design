@@ -31,14 +31,14 @@ static func begin(piece: Dictionary, starts: Array) -> void:
 
 ## The figures still on their way stood where they have got to, on the ground under them: after
 ## every seating or trail of the piece, which put them in their places. The first call pairs
-## them with their starts (Map3DBattleGroups.lanes: no two ways cross).
+## them with their starts (Map3DBattleWalk.lanes: no two ways cross).
 static func lay(repo: DataRepository, piece: Dictionary, height_at: Callable) -> void:
 	var rally: Dictionary = piece.get("rally", {})
 	if rally.is_empty() or not piece.has("seat_key"):
 		return
 	if rally.has("starts"):
 		var ahead := _forward(float(piece["seat_key"][1]))
-		rally["men"] = Map3DBattleGroups.lanes(rally["starts"], range((piece["figs"] as Array).size()).map(
+		rally["men"] = Map3DBattleWalk.lanes(rally["starts"], range((piece["figs"] as Array).size()).map(
 			func(i: int) -> Dictionary: return {"xz": _place_of(piece, i)}), Vector2(-ahead.y, ahead.x))
 		rally.erase("starts")
 	var node: Node3D = piece["node"]

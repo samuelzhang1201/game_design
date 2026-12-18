@@ -6,8 +6,14 @@ var revision := 0
 var _key: Array = []
 var _snapshot: Dictionary = {}
 var _sight := Map3DSight.new()
+var _revised: Array = []  ## the [state, kernel revision, dev] the snapshot was last checked at
 
-func make(repo: DataRepository, state: GameState, dev: bool = false) -> Dictionary:
+## The king's map snapshot; with the kernel's revision, checked only when it moved (KERNEL_INTERFACE §6.3).
+func make(repo: DataRepository, state: GameState, dev: bool = false, kernel_revision := -1) -> Dictionary:
+	var revised := [state, kernel_revision, dev]
+	if kernel_revision >= 0 and revised == _revised:
+		return _snapshot
+	_revised = revised
 	var journal: Dictionary = state.day_resolution.get("journal", {})
 	var phase := String(state.day_resolution.get("phase", ""))
 	var committed := bool(journal.get("king_advanced", false)) or phase in ["encounters", "battles", "finish"] \

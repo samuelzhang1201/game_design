@@ -3661,3 +3661,27 @@ on a word outside the marks.
 - `RealmEconomy.purses`' `lord.tax` is the tax of the manors the crown's house holds, not of
   the provinces it controls, and `realm_share.tax` is the dues paid, not a flat share.
 - `MANOR_SELL` is refused when the buying house's purse does not hold the price.
+
+## The 3D map keys on the kernel revision; three map scripts split by job
+
+**Date:** 2026-12-18. Issue #679, after PR #680.
+
+| Before | After |
+|---|---|
+| the units layer, the army counters and the king's map snapshot hashed the state's tables every frame to see whether it changed | they work their key out once a kernel revision: `Map3DContext.per_revision` (the screen feeds `Kernel.revision`), `KingMapBridge.make(..., kernel_revision)`; a state with no kernel behind it is keyed on every read, as before |
+| `Map3DContext.regiments()` worked the drawn units out on each call, several times a frame | once a revision, through `per_revision` |
+| `Map3DView` kept the state, clock and day Callables itself | `Map3DFeed` (`scripts/map3d/map3d_feed.gd`, new) keeps what the screen hands in, the revision with them, and sets it on the context |
+| `Map3DBattleGroups` held the walk into place: the lanes, the turn-walk-turn shape and its seconds | `Map3DBattleWalk` (`scripts/map3d/map3d_battle_walk.gd`, new); `Map3DBattleGroups` keeps sampling, building, syncing, placing and boxing the groups |
+| `Map3DLayerUnits` checked the battle blocks' size for their signals, chose which pieces stand a scouting fan and looked up a piece's action clips | `Map3DBattleSignals.follow`, `Map3DUnitScout.wanted`, `Map3DUnitRig.play_piece` |
+
+PR #680, #657 and #660 had put early returns on one line, removed blank lines and joined
+statements to keep these files under their line bounds; they are written out again, and
+the files got room under their bounds by the splits above.
+
+### Breaking changes for anyone with work in progress
+
+- `Map3DBattleGroups.lanes`, `eased`, `turn_share`, `walk_share`, `paced_s`, `walk_in_s`,
+  `TURN_SHARE` and `FILE_OUT` are `Map3DBattleWalk`'s.
+- `Map3DView.feed` takes a fourth Callable, the kernel's revision; `MapScreen.feed_from` passes it.
+- Code that hands a map view a state edited outside the kernel, with the session's revision
+  fed, sees the edit only on the next revision: feed such a state without one.

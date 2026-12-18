@@ -18,6 +18,26 @@ func action_for(code: String, fallback: String) -> String:
 	return action if action in ["ATTACK", "DEFEND", "GARRISON", "MARCH"] else fallback
 
 
+## Once a frame: `sync`, a battle block that changed its size (`height_m`, `extent`) first
+## taken down, so its signals stand again off its new edge.
+func follow(pieces: Dictionary, scenes: Dictionary, height_ratio: float, gap: float,
+		repo: DataRepository, height_at: Callable) -> void:
+	var unchanged := pieces.duplicate()
+	var resized := false
+	for code: String in pieces:
+		var piece: Dictionary = pieces[code]
+		if piece.get("layout", "") != "physical_groups":
+			continue
+		var dimensions := [piece["height_m"], piece["extent"]]
+		if piece.get("signal_dimensions", dimensions) != dimensions:
+			unchanged.erase(code)
+			resized = true
+		piece["signal_dimensions"] = dimensions
+	if resized:
+		sync(unchanged, scenes, height_ratio, gap, repo, height_at)
+	sync(pieces, scenes, height_ratio, gap, repo, height_at)
+
+
 ## Signals accompany real, currently drawn pieces; ghosts never acquire live signals.
 func sync(pieces: Dictionary, scenes: Dictionary, height_ratio: float, gap: float,
 		repo: DataRepository, height_at: Callable) -> void:
