@@ -1,0 +1,6 @@
+min_score,answer,delay_days,men_permille
+20,all,0,1000
+0,all_late,15,1000
+-25,half,0,500
+-60,money,0,0
+-100,refuse,0,0

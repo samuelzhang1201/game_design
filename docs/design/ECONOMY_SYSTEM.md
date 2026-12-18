@@ -69,6 +69,8 @@ Each month, in this order:
 = change of the purse; never below zero
 ```
 
+A house pays its men after its household. Pay is counted by the day and known only at the month's end, while the month's split of the purse (`RealmEconomy.purses`) is what the house page and `TownStores` read. So the dues and the household settle as above, and the pay is then taken from the purse, never below 0. A house whose purse cannot pay its men owes nothing: the purse stops at 0.
+
 Rounding: each payment is a whole number, rounded once, and the remainder stays with the payer, so no gold appears or vanishes. Manor income is still rounded only at the manor (invariant 11).
 
 ### 4.2 Regard
@@ -105,7 +107,7 @@ A house owes the crown 200‰ of its tax, today's `crown_share_permille`. At reg
 
 A regiment belongs to the house that **controls the province it was raised from** (`MapManors.controller_of`). So soldiers follow land: a king who comes to control a province has its regiments. The owner is stored on the regiment and moves at the month's end, and only to another house of the realm.
 
-- The royal household and the royal train are always the king's, wherever they were raised.
+- Militia, fleets, the royal household and the royal train are always the king's, wherever they were raised. So is every regiment raised in a crown province and every regiment the crown recruited.
 - A regiment the crown recruits and pays for (`ARMY_RECRUIT`) is the king's. The crown may recruit in its own provinces, and in another house's only at regard 0 or better.
 - Because soldiers follow land, a house does not sell the manor that would cost it control of its province, unless its regard is 50 or more or its unpaid dues pass a year's dues. Without this, a three-manor province with 1,655 men could be bought for two manors. The rule starts with stage 2, where soldiers follow land; until then a house sells as it does today.
 - An enemy who takes a town takes its manors, and their tax leaves the realm with them; the regiments keep the house they had.
@@ -114,13 +116,13 @@ A regiment belongs to the house that **controls the province it was raised from*
 
 A house's regiments that are not summoned stand in its own provinces and hold its towns' seats. The king sees them and can give them **no order**; the refusal says whose they are and offers the summons.
 
-They eat their house's stock in its towns, at no cost to the crown. Summoned, they are fed like the king's own.
+They eat their house's own stock in its towns first, at no cost to the crown. When its towns have none, they draw as every regiment does. Summoned, they are fed like the king's own.
 
-They defend their land without being asked: a garrison holds its town, a regiment fights whoever attacks it, and when an enemy the realm can see is in its house's provinces and the odds are good enough it marches on him, inside those provinces only. "Good enough" reads the same strength comparison the enemy's thinking uses.
+They defend their land without being asked: a garrison holds its town, a regiment fights whoever attacks it, and when an enemy the realm can see is in its house's provinces and the odds are good enough it marches on him, inside those provinces only. "Good enough" reads the same strength comparison the enemy's thinking uses (`BattleRounds.side_power` and `odds_permille`, as `EnemyAi.engages` does) against `house_engage_odds_permille`, 600‰.
 
 ### 5.3 The summons
 
-The king names the regiments he wants; by default all of the house's except those on a town's seat. The summons rides by courier. When it arrives the house answers at once, by a formula with no dice:
+The king names the regiments he wants; by default all of the house's except those on a town's seat. The summons rides by courier. The house answers the day it arrives and its letter is filed that day: the reply needs no ride back. When it arrives the house answers at once, by a formula with no dice:
 
 ```
 score = regard
@@ -132,13 +134,13 @@ score = regard
 |---|---|
 | 20 and over | all of them, now |
 | 0 to 19 | all of them, 15 days late |
-| −25 to −1 | half of them (whole regiments, rounded up), and money for the rest |
+| −25 to −1 | half of them (whole regiments, in `ArmySystem.ordered` order, rounded up), and money for the rest |
 | −60 to −26 | money for all of them |
 | under −60 | refusal |
 
-A house also sends only as many regiments as its purse can keep for the free days, and at least one if its answer is men. The letter of reply states the answer, every part of the score, and what would have moved it to the next line.
+A house also sends only as many regiments as its purse can keep for the free days, and at least one if its answer is men: the half takes whole regiments in `ArmySystem.ordered` order, the first half rounded up, then trims from the end while the purse cannot keep them for the free days. The letter of reply states the answer, every part of the score, and what would have moved it to the next line.
 
-The king may answer a short reply once: accept it, or offer something, and the house answers again by the same score. Gold or a manor raises memory by 1 for each hundredth of the house's yearly tax it is worth, at most 20 for gold and 30 for a manor; striking out unpaid dues gives the 8 of §4.2 *(tune)*. The new answer is shown before he pays. After that the answer stands: the same house is not summoned again for 90 days unless an enemy enters the realm.
+The king may answer a short reply once: accept it, or offer something, and the house answers again by the same score. Gold or a manor raises memory by 1 for each hundredth of the house's yearly tax it is worth, at most 20 for gold and 30 for a manor; striking out unpaid dues gives the 8 of §4.2 *(tune)*. A counter-offer is answered at once, with no ride back. The new answer is shown before he pays. After that the answer stands: the same house is not summoned again for 90 days unless an enemy enters the realm.
 
 **Shield money**: for each man not sent the house pays 1.5 times his field pay for the free days *(tune)*, as far as its purse goes.
 
@@ -158,7 +160,7 @@ One rate for every man, whoever pays him:
 | At home, in his own house's provinces, not summoned | 25 gold |
 | In the field, or summoned | 125 gold |
 
-Nobles keep today's ratio, five times a common soldier. The king's own men cost the home rate in the crown's own provinces and the field rate elsewhere. Days are counted, so half a month is half the pay. The target: keeping the **whole host** in the field past the free days costs about 3,500 gold a month against 1,850 of income, and empties a chest of 6,000 in three to four months. How long a war lasts then matters as much as whether it is won.
+Nobles keep today's ratio, five times a common soldier. The king's own men cost the home rate in the crown's own provinces and the field rate elsewhere. Days are counted, so half a month is half the pay. Each regiment counts its days at home and in the field, and who paid them. The month's pay is its men at the month's end times the rate times those days over 30, floored once per payer. The target: keeping the **whole host** in the field past the free days costs about 3,500 gold a month against 1,850 of income, and empties a chest of 6,000 in three to four months. How long a war lasts then matters as much as whether it is won.
 
 ## 6. Credit and custom
 
