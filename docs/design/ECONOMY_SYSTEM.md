@@ -109,7 +109,7 @@ A regiment belongs to the house that **controls the province it was raised from*
 
 - Militia, fleets, the royal household and the royal train are always the king's, wherever they were raised. So is every regiment raised in a crown province and every regiment the crown recruited.
 - A regiment the crown recruits and pays for (`ARMY_RECRUIT`) is the king's. The crown may recruit in its own provinces, and in another house's only at regard 0 or better.
-- Because soldiers follow land, a house does not sell the manor that would cost it control of its province, unless its regard is 50 or more or its unpaid dues pass a year's dues. Without this, a three-manor province with 1,655 men could be bought for two manors. The rule starts with stage 2, where soldiers follow land; until then a house sells as it does today.
+- Because soldiers follow land, a house does not sell the manor that would cost it control of its province, unless its regard is 50 or more or its unpaid dues pass a year's dues. Without this, a three-manor province with 1,655 men could be bought for two manors.
 - An enemy who takes a town takes its manors, and their tax leaves the realm with them; the regiments keep the house they had.
 
 ### 5.2 At home
@@ -270,7 +270,7 @@ Each is playable and mergeable by itself. Place in the build order: stages 1 and
 2. **Service and pay** (built): §5 and steps 1 to 4 of §8. Outcome: war has to be asked for and paid for.
 3. **Credit and diplomacy**: §6, §7, step 5 of §8. Outcome: money can be found, at a price.
 
-**The prologue moves with them.** The bond's lines (`treasury>15500` and the rest, `CHAPTER_0.md` §6) are set from measured runs at the end of each stage, under the conditions `PROLOGUE_ACTS.md` §3.4 already lists; the gold line moves only for a difference of more than 500. The gold line is checked so far, and the rest waits for that section's hungry year. With no order given the treasury at month 12 (beria, seed 44) is 21,522 gold, the houses paying their own men at home, so the line leaves about 6,000 to spend in the chapter. The foray of day 105 is met by the houses (`PROLOGUE_ACTS.md` §3.5): the march's house defends its own land unsummoned and turns it back, and the border rumour a week earlier carries a summon button for the threatened march's house. The king's own regiments stand at the capital and cannot reach it in time.
+**The prologue moves with them.** The bond's lines (`treasury>12000` and the rest, `CHAPTER_0.md` §6) are set from measured runs at the end of each stage, under the conditions `PROLOGUE_ACTS.md` §3.4 already lists. The gold line is the no-order treasury at the check, less the 6,000 the chapter is meant to spend, rounded to 500; it moves only for a difference of more than 500. The gold line is checked so far, and the rest waits for that section's hungry year. With no order given (beria, seed 44; `tools/chapter0_numbers.gd`) the treasury at the check is 18,297 gold at tick 10, or 19,909 at tick 11 when the tax carts are held; the lower less 6,000 is 12,500, so the line stands at 12,000 and leaves about 6,300 to spend. The foray of day 105 is met by the houses (`PROLOGUE_ACTS.md` §3.5): the march's house defends its own land unsummoned and turns it back, and the border rumour a week earlier carries a summon button for the threatened march's house. The king's own regiments stand at the capital and cannot reach it in time.
 
 ## 12. How we know it works
 
