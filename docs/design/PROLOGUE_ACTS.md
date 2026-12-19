@@ -283,7 +283,7 @@ The laws were built after the prologue was written and no beat uses them; as the
 ### 7.4 The invasion
 - *(Built)* **Dates and units** of the two waves in the pack's `raid_hosts.csv`.
 - *(Built)* **Target kinds** a host may take, as a doctrine column read by `EnemyTargets` (§3.5), and a leave-by limit for the foray.
-- **A condition on a host's row**: the reserve does not cross when `c0_smuggling_cut` is set (§4.1).
+- *(Built)* **A condition on a host's row**: the reserve does not cross when `c0_smuggling_cut` is set (§4.1): the row's `stays_if_flag`, read by `ForeignCourts.keeps_home`, which also keeps the reserve home after three months of tribute (`ECONOMY_SYSTEM.md` §7).
 - *(Built)* **A rumour for each wave**: `EnemyAi.rumoured_host` names the host that opens each wave.
 - A revolt (PRD FS-3) can take a character's units with her: Nora's, under `nora_defected` (twist 3).
 - **The pack's diplomacy** has {raider_realm} hostile to the player's realm and {neighbor_realm} an independent kingdom; the pack's `diplomacy.csv` does not yet (#712).

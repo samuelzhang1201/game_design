@@ -9800,6 +9800,13 @@ msgstr "{kingdom}的国库按月回补"
 msgid "realm.reason.tribute"
 msgstr "向{kingdom}纳贡一月"
 
+msgid "realm.tribute.keeps_reserve"
+msgid_plural "realm.tribute.keeps_reserve"
+msgstr[0] "若在{date}之前连续足额纳贡 {n} 个月，{kingdom}的后备军便留在国内；其主力仍会来犯"
+
+msgid "realm.tribute.road_already_closed"
+msgstr "封闭的河道已使{kingdom}的后备军留在国内：纳贡对这场战事再无所得"
+
 msgid "record.caught_skimming"
 msgstr "第 {year} 年{season}，私吞{flow}被抓（{gold} 金）"
 

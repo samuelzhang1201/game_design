@@ -198,6 +198,55 @@ static func __pay_tribute(repo: DataRepository, state: GameState, kingdom: Strin
 	if int(t["months_left"]) <= 0:
 		r["tribute"] = {}
 
+## Why the host stays home on its appear_day, "" when it comes:
+## "road_closed" when its row's stays_if_flag is a story flag that is set;
+## "tribute" when it is a reserve and its realm has had
+## tribute_keeps_reserve_months of tribute paid in full in a row. The main host
+## and the foray always come.
+static func keeps_home(repo: DataRepository, state: GameState, host_code: String) -> String:
+	var row := EnemyAi.row_of(repo, host_code)
+	var flag := String(row.get("stays_if_flag", ""))
+	if flag != "" and flag in state.event_state["flags"]:
+		return "road_closed"
+	if String(row.get("role", "")) != EnemyAi.ROLE_RESERVE:
+		return ""
+	var t: Dictionary = (state.realms.get(__realm_of_host(repo, state, host_code), {}) as Dictionary).get("tribute", {})
+	if int(t.get("paid_in_row", 0)) >= int(repo.bal("tribute_keeps_reserve_months")):
+		return "tribute"
+	return ""
+
+## What a tribute to the kingdom buys against its hosts, said before the king
+## pays: for a realm with a reserve host still assembled, the first such host
+## (by appear_day, then code) whose closed road does not already keep it home
+## gives realm.tribute.keeps_reserve (its crossing date and the months it
+## takes); when the road keeps every one home, realm.tribute.road_already_closed.
+## Msg.ok() for a realm with no such host.
+static func tribute_buys(repo: DataRepository, state: GameState, kingdom: String) -> Dictionary:
+	var first := {}
+	var any := false
+	for code: String in EnemyAi.host_codes(state):
+		var row := EnemyAi.row_of(repo, code)
+		if String(row.get("role", "")) != EnemyAi.ROLE_RESERVE \
+				or String(state.ai_hosts[code]["mode"]) != EnemyAi.MODE_ASSEMBLE \
+				or __realm_of_host(repo, state, code) != kingdom:
+			continue
+		any = true
+		if keeps_home(repo, state, code) == "road_closed":
+			continue
+		if first.is_empty() or int(row["appear_day"]) < int(first["appear_day"]):
+			first = row
+	if not any:
+		return Msg.ok()
+	if first.is_empty():
+		return Msg.make("realm.tribute.road_already_closed", {"kingdom": kingdom})
+	return Msg.make("realm.tribute.keeps_reserve", {"kingdom": kingdom,
+		"date": Calendar.date_of_day(int(first["appear_day"])), "n": int(repo.bal("tribute_keeps_reserve_months"))})
+
+## The kingdom a host's columns serve, "" for a host with none.
+static func __realm_of_host(repo: DataRepository, state: GameState, host_code: String) -> String:
+	var codes := EnemyAi.regiments_of(state, host_code)
+	return "" if codes.is_empty() else ArmySystem.realm_of(repo, String(codes[0]), state)
+
 static func __gifts_in_last_year(state: GameState, kingdom: String) -> int:
 	var ticks: Array = (state.realms.get(kingdom, {}) as Dictionary).get("gifts", [])
 	return ticks.filter(func(t: Variant) -> bool: return state.tick - int(t) < Calendar.TICKS_PER_YEAR).size()

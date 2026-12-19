@@ -116,7 +116,9 @@ static func host_units(repo: DataRepository, state: GameState, host: Dictionary)
 
 ## One day of the hosts' minds, in host-code order (spec §3.1, §3.4, §3.5).
 ## A host assembled until its appear_day (the campaign's absolute day, the
-## pack's row) sets out on that day's end: ASSEMBLE becomes ADVANCE. A host in
+## pack's row) sets out on that day's end: ASSEMBLE becomes ADVANCE, unless
+## ForeignCourts.keeps_home keeps it home that day; then its mind keeps the
+## reason (kept_home) and it stays assembled for good. A host in
 ## the field then
 ##  1. reserves its day-end meal (assembling and town-holding hosts are fed locally);
 ##  2. in a TARGETING mode, turns to RETREAT when should_retreat gives a reason,
@@ -141,8 +143,12 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 		var mind: Dictionary = state.ai_hosts[code]
 		var mode := String(mind["mode"])
 		if mode == MODE_ASSEMBLE:
-			var row := _row_of(repo, code)
-			if row.is_empty() or today < int(row["appear_day"]):
+			var row := row_of(repo, code)
+			if row.is_empty() or today < int(row["appear_day"]) or mind.has("kept_home"):
+				continue
+			var kept := ForeignCourts.keeps_home(repo, state, code)
+			if kept != "":
+				mind["kept_home"] = kept
 				continue
 			mind["mode"] = MODE_ADVANCE
 			events.append({"type": "host_advance", "host": code, "day": today})
@@ -258,7 +264,7 @@ static func live_regiments(repo: DataRepository, state: GameState, host_code: St
 
 ## The host's role (raid_hosts.csv: main / raider / reserve), "" for none.
 static func role_of(repo: DataRepository, host_code: String) -> String:
-	return String(_row_of(repo, host_code).get("role", ""))
+	return String(row_of(repo, host_code).get("role", ""))
 
 
 ## The host's doctrine: its role's row of data/battle/ai_doctrines.csv.
@@ -269,7 +275,7 @@ static func doctrine_of(repo: DataRepository, host_code: String) -> Dictionary:
 ## Where the host goes home to: its start point (raid_hosts.csv start_x /
 ## start_y, PACK px), in whole metres.
 static func home_m(repo: DataRepository, host_code: String) -> Vector2i:
-	var row := _row_of(repo, host_code)
+	var row := row_of(repo, host_code)
 	return ArmyRoute.pack_to_metres(repo,
 		Vector2(float(row.get("start_x", 0)), float(row.get("start_y", 0))))
 
@@ -364,7 +370,7 @@ static func rumoured_host(repo: DataRepository, state: GameState) -> String:
 	var crossing := state.absolute_day() + lead
 	var opens := ""
 	for h: String in host_codes(state):
-		var row := _row_of(repo, h)
+		var row := row_of(repo, h)
 		if row.is_empty():
 			continue
 		var day := int(row["appear_day"])
@@ -444,7 +450,7 @@ static func plunder_of(repo: DataRepository, state: GameState, role: String) -> 
 ## (0: it never leaves on that account).
 static func _overstayed(repo: DataRepository, host_code: String, today: int) -> bool:
 	var days := int(doctrine_of(repo, host_code).get("leave_after_days", 0))
-	return days > 0 and today >= int(_row_of(repo, host_code).get("appear_day", today)) + days
+	return days > 0 and today >= int(row_of(repo, host_code).get("appear_day", today)) + days
 
 
 ## --- arrival (Ruling 5) --------------------------------------------------------------
@@ -523,7 +529,8 @@ static func garrison_of(repo: DataRepository, state: GameState, town: String) ->
 
 ## --- inside ------------------------------------------------------------------------
 
-static func _row_of(repo: DataRepository, host_code: String) -> Dictionary:
+## The host's row of repo.raid_hosts, {} for none.
+static func row_of(repo: DataRepository, host_code: String) -> Dictionary:
 	for row: Dictionary in repo.raid_hosts:
 		if String(row["host_code"]) == host_code:
 			return row

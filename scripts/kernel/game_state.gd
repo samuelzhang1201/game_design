@@ -297,8 +297,9 @@ var regiments: Dictionary = {}
 ## map) never see a foe. Units.record_or_start reads both.
 var foes: Dictionary = {}
 ## The enemy hosts' minds (§2, EnemyAi): host code -> {mode, target_kind,
-## target_id, think_day, plunder, siege_id (the record in `sieges` it is in)},
-## ints and strings.
+## target_id, think_day, plunder, siege_id (the record in `sieges` it is in),
+## kept_home (why it stayed home on its appear_day: "tribute" / "road_closed",
+## ForeignCourts.keeps_home)}, ints and strings.
 var ai_hosts: Dictionary = {}
 ## One record per besieged town (SiegeRecord, player siege spec §3): id "s<n>"
 ## -> {town, attacker, defender, hosts, task_id, opened_day, days, integrity,

@@ -123,7 +123,8 @@ static func load_map(repo: DataRepository, id: String) -> bool:
 				repo.raid_hosts.append({"host_code": String(r["host_code"]),
 					"regiments": Array(String(r["regiments"]).split("|", false)),
 					"appear_day": int(r["appear_day"]), "role": String(r["role"]),
-					"start_x": int(float(r["start_x"])), "start_y": int(float(r["start_y"]))})):
+					"start_x": int(float(r["start_x"])), "start_y": int(float(r["start_y"])),
+					"stays_if_flag": String(r.get("stays_if_flag", ""))})):
 		return false
 	if not repo.load_if_present(dir + "/realm_bindings.csv", ["slot", "kingdom_code"],
 			func(r): repo.realm_bindings[r["slot"]] = r["kingdom_code"]):

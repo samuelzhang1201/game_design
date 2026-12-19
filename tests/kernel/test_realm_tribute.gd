@@ -155,3 +155,76 @@ func _run(k: Kernel, kind: StringName, args: Array = []) -> Variant:
 		if int(out["id"]) == id:
 			return out["reply"]
 	return null
+
+## --- the reserve stays home (ECONOMY_SYSTEM.md §7 War; PROLOGUE_ACTS.md §4.1) ---
+
+func _host_row(code: String) -> Dictionary:
+	for row: Dictionary in data.raid_hosts:
+		if String(row["host_code"]) == code:
+			return row
+	return {}
+
+## Steps the hosts' minds on the host's appear_day.
+func _on_crossing_day(code: String) -> void:
+	var day := int(_host_row(code)["appear_day"])
+	s.tick = (day - 1) / Calendar.DAYS_PER_TICK + 1
+	s.day = day - (s.tick - 1) * Calendar.DAYS_PER_TICK
+	assert_eq(s.absolute_day(), day)
+	EnemyAi.step_day(data, s)
+
+func _paid_in_row(n: int) -> void:
+	ForeignCourts.set_tribute(data, s, "corwyn", 100, 6)
+	s.realms["corwyn"]["tribute"]["paid_in_row"] = n
+
+func _flags() -> Array:
+	return s.event_state["flags"]
+
+func test_three_months_of_tribute_before_the_crossing_keep_the_reserve_home() -> void:
+	_paid_in_row(3)
+	assert_eq(ForeignCourts.keeps_home(data, s, "raid_reserve"), "tribute")
+	assert_eq(ForeignCourts.keeps_home(data, s, "raid_main"), "", "the main host always comes")
+	_on_crossing_day("raid_reserve")
+	assert_eq(String(s.ai_hosts["raid_reserve"]["mode"]), EnemyAi.MODE_ASSEMBLE)
+	assert_ne(String(s.ai_hosts["raid_main"]["mode"]), EnemyAi.MODE_ASSEMBLE, "raid_main advances")
+	_paid_in_row(0)
+	s.day += 1
+	EnemyAi.step_day(data, s)
+	assert_eq(String(s.ai_hosts["raid_reserve"]["mode"]), EnemyAi.MODE_ASSEMBLE,
+		"a host kept home on its day stays home for good")
+	for code: String in EnemyAi.regiments_of(s, "raid_reserve"):
+		assert_eq(String(s.foes[code]["order"]), ArmySystem.ORDER_STANDBY, "%s never sets out" % code)
+
+func test_two_months_are_not_enough() -> void:
+	_paid_in_row(2)
+	assert_eq(ForeignCourts.keeps_home(data, s, "raid_reserve"), "")
+	_on_crossing_day("raid_reserve")
+	assert_ne(String(s.ai_hosts["raid_reserve"]["mode"]), EnemyAi.MODE_ASSEMBLE)
+
+func test_the_closed_road_keeps_the_reserve_home_and_tribute_says_so() -> void:
+	assert_eq(Msg.key_of(ForeignCourts.tribute_buys(data, s, "corwyn")), "realm.tribute.keeps_reserve")
+	_flags().append("c0_smuggling_cut")
+	assert_eq(ForeignCourts.keeps_home(data, s, "raid_reserve"), "road_closed")
+	assert_eq(Msg.key_of(ForeignCourts.tribute_buys(data, s, "corwyn")), "realm.tribute.road_already_closed")
+	_on_crossing_day("raid_reserve")
+	assert_eq(String(s.ai_hosts["raid_reserve"]["mode"]), EnemyAi.MODE_ASSEMBLE)
+	var other := ""
+	for k: String in s.realms:
+		if k != "corwyn":
+			other = k
+	assert_eq(ForeignCourts.tribute_buys(data, s, other), Msg.ok(), "no host of it to keep home")
+
+func test_the_tribute_order_says_what_it_buys() -> void:
+	_flags().append("c0_smuggling_cut")
+	var out: Dictionary = sys.execute(ActionRequest.make("TRIBUTE_SET",
+		{"kingdom": "corwyn", "gold": 100, "months": 3}), s)
+	var keys: Array = []
+	for e: Dictionary in out.get("effects", []):
+		keys.append(Msg.key_of(e["reason"]))
+	assert_has(keys, "realm.tribute.road_already_closed")
+
+func test_a_pack_without_the_column_loads() -> void:
+	assert_eq(String(_host_row("raid_reserve")["stays_if_flag"]), "c0_smuggling_cut")
+	assert_eq(String(_host_row("raid_main")["stays_if_flag"]), "")
+	_host_row("raid_reserve").erase("stays_if_flag")
+	_flags().append("c0_smuggling_cut")
+	assert_eq(ForeignCourts.keeps_home(data, s, "raid_reserve"), "", "a row without the column always comes")

@@ -808,6 +808,9 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			effects.append({"metric": "standing", "delta": 0.0, "reason": Msg.make("outcome.realm.tribute",
 				{"kingdom": k, "gold": gold, "n": months}) if gold > 0
 				else Msg.make("outcome.realm.tribute_ended", {"kingdom": k})})
+			var buys := ForeignCourts.tribute_buys(data, state, k)
+			if gold > 0 and not Msg.is_ok(buys):
+				effects.append({"metric": "standing", "delta": 0.0, "reason": buys})
 		"HOUSE_SEND_HOME":
 			var family := HouseContract.find(data, state, str(req.params["house"]))
 			var asked: Array = req.params.get("regiments", [])

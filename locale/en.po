@@ -10303,6 +10303,14 @@ msgstr "the treasury of {kingdom} refills with its month"
 msgid "realm.reason.tribute"
 msgstr "a month of tribute to {kingdom}"
 
+msgid "realm.tribute.keeps_reserve"
+msgid_plural "realm.tribute.keeps_reserve"
+msgstr[0] "Paid in full for {n} month in a row by {date}, the tribute keeps {kingdom}'s reserve host at home; their main host comes all the same"
+msgstr[1] "Paid in full for {n} months in a row by {date}, the tribute keeps {kingdom}'s reserve host at home; their main host comes all the same"
+
+msgid "realm.tribute.road_already_closed"
+msgstr "The closed river road already keeps {kingdom}'s reserve host at home: the tribute buys nothing more against this war"
+
 #. a line of a man's record (GameState.records, the ledger card; I18N step 19a)
 msgid "record.caught_skimming"
 msgstr "Caught skimming {flow}, {season} of year {year} ({gold} gold)"
