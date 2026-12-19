@@ -6,11 +6,10 @@ extends RefCounted
 ## sown share) and, fainter, open level grass away from the woods — near, the
 ## crop's own waves; far out, broad gusts the Wind node's far_scale times as big
 ## and as fast, so the wind still reads at the opening zoom, ~24 km out.
-## `wind_time` is Map3DLayerWind.time(): it runs only while the game's clock
-## does. The blades standing on the ground near the eye sway on the wind's
-## other clock, Map3DLayerWind.live_time(), which runs while the game is paused
-## too: those are Map3DLayerSward's, not this stage's. Runs after the woods'
-## stage and before the weather's, whose uniforms it reads.
+## `wind_time` is Map3DLayerWind.live_time(): it runs whenever the map is shown, the
+## game paused or not, the same clock as the blades standing near the eye
+## (Map3DLayerSward) and the woods, so the far waves and the near blades never part on
+## a pause. Runs after the woods' stage and before the weather's, whose uniforms it reads.
 ##
 ## The SHEEN: the turf as a whole answering the wind, over
 ## the ground's own colour, and giving way near the camera to the blades that stand on it (Map3DLayerSward): a crest is grass
@@ -23,8 +22,8 @@ extends RefCounted
 const UNIFORMS := """
 // The WIND: waves of light and shade rolling down the wind over the crops
 // (bake/fields.png's sown share) and, fainter, the open grass; stalks bent by
-// a gust show their lighter side. wind_time runs only while the game's clock
-// does (the near blades' clock is Map3DLayerSward's); a wet or
+// a gust show their lighter side. wind_time runs while the map is shown, paused
+// or not (Map3DLayerWind.live_time()); a wet or
 // overcast province blows harder; it fades out with the camera's distance.
 uniform float wind_on = 0.0;
 uniform float wind_time = 0.0;

@@ -1,16 +1,16 @@
 class_name Map3DLayerWind
 extends Node3D
-## The wind (node Viewport/Wind): grass and corn swaying slowly, the ears nodding.
-## It keeps two clocks and the ONE wind the clouds drift and the rain slants
-## down (`direction`). `time()`, handed to the shaders as `wind_time`, drives
-## the waves rolling over the crops and grass (Map3DGroundTint's wind stage)
-## and the woods' sway (tree_sway.gdshader); it runs only while the game's
-## clock does, like the clouds and the falling rain. `live_time()` drives the
-## blades that stand on the ground near the eye (Map3DLayerSward); it runs
-## whenever the map is shown, the game paused or not, so a player who stops
-## time to look still sees the grass move. Both run at real time (a 4x clock
-## does not make a gale). Presentation only: nothing here is read by the
-## kernel. Takes everything from Map3DContext — never the session.
+## The wind (node Viewport/Wind): grass and corn swaying, the woods leaning and
+## their limbs moving. It keeps the wind's clock and the ONE wind the clouds drift
+## and the rain slants down (`direction`). `live_time()`, handed to the shaders as
+## `wind_time`, drives the waves rolling over the crops and grass (Map3DGroundTint's
+## wind stage), the blades that stand near the eye (Map3DLayerSward) and the woods
+## (tree_card.gdshaderinc); it runs whenever the map is shown, the game paused or not,
+## so a player who stops time to look still sees the land move. It runs at real
+## time at every game speed (a 4x clock does not make a gale). Marching, dust, clouds
+## and the falling rain and snow keep to the game's clock instead (ART_DIRECTION.md).
+## Presentation only: nothing here is read by the kernel. Takes everything from
+## Map3DContext and the weather's look — never the session.
 ##
 ## Its look is edited on this node: the ground's wind stage
 ## is spliced into the shader Terrain3D generates, so it has no material of
@@ -22,6 +22,9 @@ const GROUND := ["speed_mps", "wave_m", "field_amp", "grass_amp", "tilt", "near_
 	"trough_sat", "streak_amp", "streak_m", "streak_across", "sheen_warm", "band_rise", "band_fall",
 	"band_warp", "gust_len", "gust_width", "gust_cover", "dash_len", "dash_cover"]
 
+## The woods' uniforms, each the export `tree_<name>`.
+const WOODS := ["lean_m", "branch_m", "storm_lean_m", "storm_branch_m", "rain_storm", "beat_hz"]
+
 ## Off: nothing waves or sways.
 @export var wind_on := true
 ## The wind, degrees from east toward south — the waves', the clouds' and the
@@ -29,9 +32,22 @@ const GROUND := ["speed_mps", "wave_m", "field_amp", "grass_amp", "tilt", "near_
 @export var deg := 12.0
 
 @export_group("Woods")
-## How far a crown's top leans down the wind (world metres at full height).
+## How far a 30 m tree's top leans down the wind in a gust, in any weather but rain and
+## storm (world metres; a smaller tree by its height, issue #646's "mid").
+@export var tree_lean_m := 3.2
+## How far a limb moves inside its crown's picture (world metres).
+@export var tree_branch_m := 0.7
+## The same two in a blizzard (the falling weather's gust 1).
+@export var tree_storm_lean_m := 6.0
+@export var tree_storm_branch_m := 1.3
+## How far toward the blizzard's strengths full rain blows (0.5: 4.6 m and 1.0 m).
+@export var tree_rain_storm := 0.5
+## How many times a second a tree sways on its own beat (each tree 0.85..1.15 of it);
+## the weather never changes it.
+@export var tree_beat_hz := 0.4
+## The procedural 3D crowns (balance map3d_tree_cards 0): how far a crown's top leans
+## (world metres at full height), and how many times a second.
 @export var tree_sway_m := 2.2
-## How many times a second a tree sways.
 @export var tree_hz := 0.22
 
 @export_group("Waves near")
@@ -103,27 +119,27 @@ const GROUND := ["speed_mps", "wave_m", "field_amp", "grass_amp", "tilt", "near_
 
 var ctx: Map3DContext
 var _trees: Map3DLayerTrees
-var _time := 0.0
+var _weather: Map3DLayerWeather
 var _live := 0.0
 var _shown := true
+## The falling weather last handed to the woods: at which of its turns, to which material.
+var _fall_turns := -1
+var _fall_mat: ShaderMaterial
+var _fall_pushed := false
 ## The values last handed to the ground material (_look()).
 var _pushed := PackedFloat32Array()
 
 
-func bind(p_ctx: Map3DContext) -> void:
+func bind(p_ctx: Map3DContext, weather: Map3DLayerWeather = null) -> void:
 	ctx = p_ctx
+	_weather = weather
 	_trees = get_node_or_null("../Trees") as Map3DLayerTrees
 
 
-## Seconds of wind while the map is shown, the game's clock paused or not: what stands close to
-## the eye goes on moving when the player stops time to look (Map3DLayerSward).
+## Seconds of wind while the map is shown, the game's clock paused or not (what the
+## shaders are handed as `wind_time`).
 func live_time() -> float:
 	return _live
-
-
-## Seconds of wind so far (a test seam, and what the shaders are handed).
-func time() -> float:
-	return _time
 
 
 ## The ground's uniforms as they stand: GROUND's exports, then `deg`.
@@ -144,8 +160,6 @@ func _process(delta: float) -> void:
 	if ctx == null or not wind_on:
 		return
 	_live += delta
-	if ctx.clock_speed() > 0:
-		_time += delta
 	var dir := direction()
 	var mat: Resource = ctx.terrain.get("material") if ctx.terrain != null else null
 	if mat != null:
@@ -167,10 +181,34 @@ func _process(delta: float) -> void:
 			for i: int in GROUND.size():
 				mat.call("set_shader_param", "wind_" + GROUND[i], look[i])
 			_pushed = look
-		mat.call("set_shader_param", "wind_time", _time)
+		mat.call("set_shader_param", "wind_time", _live)
 	if _trees != null and _trees.material != null:
-		var tm := _trees.material
-		tm.set_shader_parameter("wind_time", _time)
-		tm.set_shader_parameter("wind_dir", dir)
+		__push_woods(_trees.material, dir)
+
+
+## The woods' wind: the clock, the way, the eye the fades go by, the look, and the
+## falling weather that strengthens it.
+func __push_woods(tm: ShaderMaterial, dir: Vector2) -> void:
+	tm.set_shader_parameter("wind_time", _live)
+	tm.set_shader_parameter("wind_dir", dir)
+	if tm.shader == Map3DLayerTrees.SWAY_MAT.shader:
 		tm.set_shader_parameter("sway_m", tree_sway_m)
 		tm.set_shader_parameter("sway_hz", tree_hz)
+		return
+	if ctx.camera != null:
+		tm.set_shader_parameter("eye", ctx.camera.global_position)
+	for key: String in WOODS:
+		tm.set_shader_parameter(key, get("tree_" + key))
+	if _weather == null:
+		return
+	# the maps only when the weather has turned (or the material is new): a texture set
+	# every frame rebuilt the material's uniform set and held each frame for the GPU, ~30 ms
+	var fall := _weather.fall_uniforms()
+	if _weather.turns() != _fall_turns or tm != _fall_mat or not _fall_pushed:
+		_fall_turns = _weather.turns()
+		_fall_mat = tm
+		_fall_pushed = not fall.is_empty()
+		for key: String in fall:
+			tm.set_shader_parameter(key, fall[key])
+	elif fall.has("fall_blend"):
+		tm.set_shader_parameter("fall_blend", fall["fall_blend"])

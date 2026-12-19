@@ -82,6 +82,18 @@ func ground_uniforms() -> Dictionary:
 	return out
 
 
+## The falling weather (rainfall, snowfall, gust) by uniform, as the woods wear it: its
+## maps, where they lie, and the blend now ({} before the first field). The woods lean
+## harder in rain and a storm (tree_card.gdshaderinc).
+func fall_uniforms() -> Dictionary:
+	if _tex.is_empty():
+		return {}
+	var origin: Array = ctx.meta.get("pack_origin", [0.0, 0.0])
+	return {"fall_on": 1.0, "fall_now": _tex["fall_now"], "fall_next": _tex["fall_next"], "fall_blend": _blend,
+		"pack_origin": Vector2(float(origin[0]), float(origin[1])), "m_per_px": float(ctx.meta.get("m_per_px", 50.0)),
+		"step_px": float(field.step_px)}
+
+
 ## Counts up each time ground_uniforms() has changed.
 func turns() -> int:
 	return _turns

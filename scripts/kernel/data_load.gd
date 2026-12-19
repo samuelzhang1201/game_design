@@ -195,7 +195,7 @@ static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 			func(r): repo.map3d_tree_crowns.append(r)):
 		return false
 	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_tree_species"),
-			["kind", "enabled", "form", "cells", "crowns", "spread_m", "size", "tint_lo", "tint_hi"],
+			["kind", "enabled", "form", "cells", "crowns", "spread_m", "size", "tint_lo", "tint_hi", "sway"],
 			func(r): repo.map3d_tree_species.append(r)):
 		return false
 	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_bake"), ["key", "value"],
