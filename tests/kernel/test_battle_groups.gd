@@ -645,8 +645,39 @@ func test_new_contact_on_a_closed_reserve_row_starts_the_battle() -> void:
 	assert_true(BattleGroups.placement(f.repo, f.state, f.state.battles[0]).ok)
 	MarchPath.forget()
 
+# The real pack: a contact beside blocked ground, where the march grid's 4000 m cell is
+# wider than the shift could once reach (2 pitches of 1954 m), so the foe's rear rows had no
+# open point and the contact was declined forever (#716). It is fought, every row on open
+# ground its unit can walk to.
+func test_a_contact_beside_blocked_ground_on_the_real_pack_is_fought() -> void:
+	var repo := SuiteData.repo()
+	var grid := MarchPath.of_pack(repo)
+	var state := SuiteData.summoned(repo, SuiteData.campaign(repo, 9445))
+	state.town_seat.clear()
+	state.battles.clear()
+	var codes := state.regiments.keys()
+	codes.sort()
+	var a := String(codes[0])
+	var enemy := String(state.foes.keys()[0])
+	state.regiments[a].x_m = 382000
+	state.regiments[a].y_m = 382000
+	state.foes[enemy].x_m = 385000
+	state.foes[enemy].y_m = 382000
+	var events: Array = []
+	BattleContacts.start_battle(repo, state, a, enemy, "", events)
+	assert_eq(events.map(func(e: Dictionary) -> String: return String(e.kind)), ["start"])
+	assert_eq(state.battles.size(), 1)
+	for code: String in [a, enemy]:
+		var home := Units.at_m(repo, state, code)
+		for row: Dictionary in state.battles[0].groups[code]:
+			var at := Vector2i(int(row.x_m), int(row.y_m))
+			assert_false(grid.is_closed(grid.cell_of(at)), "%s row at %s on open ground" % [code, str(at)])
+			assert_true(grid.joins(home, at), "%s row at %s on its unit's ground" % [code, str(at)])
+	MarchPath.forget()
+
 # 10 m cells, only the anchors' own cells open: a's rear (1000,1920) has no clear lattice
-# point within 2 pitches but (1000,2000), which its front holds.
+# point on its anchor's ground within the search (2 cells = 20 m, at least 1 pitch) but
+# (1000,2000), which its front holds.
 func test_contact_with_no_lawful_deployment_is_declined_once_per_standoff() -> void:
 	var f := _fixture()
 	f.state.town_seat.clear()
@@ -671,7 +702,7 @@ func test_contact_with_no_lawful_deployment_is_declined_once_per_standoff() -> v
 	assert_eq(events.size(), 1)
 	assert_eq(events[0].kind, "declined")
 	assert_eq(int(events[0].battle_id), -1)
-	assert_eq(events[0].reason, Msg.diag("battle_groups.no_open_ground", {"pitches": 2, "regiment_code": f.a, "at": "(1000, 1920)"}))
+	assert_eq(events[0].reason, Msg.diag("battle_groups.no_open_ground", {"pitches": 1, "regiment_code": f.a, "at": "(1000, 1920)"}))
 	var letter := MissiveWriter.battle_report(f.repo, f.state, events)
 	assert_string_contains(Words.text(f.repo, f.state, letter.facts[0].text), "could not draw up their lines")
 	var again: Array = []
