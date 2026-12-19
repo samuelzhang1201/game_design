@@ -2,9 +2,8 @@
 
 The running log of the architecture cleanup that started on 2026-12-03. Every step
 records what structure was **removed**, what was **moved** and **where to**, which
-files changed, and what to run. Read this before working in `scripts/engine/` or on the
-3D map's unit pieces: when an older guide, spec or comment still names a class listed
-here as removed, this log wins.
+files changed, and what to run. Read it before changing structure: when an older guide,
+spec or comment still names a class listed here as removed, this log wins.
 
 Decisions: Tommy, the architecture lead. Each step is one PR.
 
@@ -25,26 +24,14 @@ pinned the SHA-256 of five engine files to certify the king's horse placement. P
 never ran it (no campaign carries `military_migration.body_version`), but the battle and
 army code borrowed its helpers. The whole layer is removed.
 
-## Status
+## How to read it
 
-| Step | What | Status |
-| --- | --- | --- |
-| 1 | Cut the 3D map off the body layer; delete the 3D candidate renderer and the royal proof chain | committed (branch `claude/arch-step1-map3d-off-body-layer`); GUT not run |
-| 2 | Delete the engine body layer, its candidate functions and their tests | written to the working tree; import parses clean; GUT not run |
-| 3 | Delete the body fields and markers from the save format, the day transaction and the tick guard; the body-only data tables and balance keys | written to the working tree; GUT not run |
-| 4 | Update the nested `CLAUDE.md` files and topic guides; delete the bearer leftovers | written to the working tree; GUT not run |
-| 5 | `Game` becomes the kernel | written to the working tree; GUT not run |
-| 6 | `GameRoot` launch and reign entry in one place | written to the working tree; GUT not run |
-| 7 | The play clock leaves `GameRoot._process` | written to the working tree; GUT not run |
-| 8 | Each overlay carries its own switch rule | written to the working tree; GUT not run |
-| 9 | Settings to `GameSettings`; one door for the map tools | written to the working tree; GUT not run |
-| 10 | No cross-class private calls; unit lookups in `Units`; guard test | written to the working tree; GUT not run |
-| 11 | Art, colours, arms and terrain paint out of the engine into `scripts/common/`; engine cards carry keys, `CardArt` finds the art | written to the working tree; GUT not run |
-| 12 | The kernel (`Game`) keeps only kernel work: war-room and court logic to the engine, the LLM seam to `CourtVoice`, words to the screens, one reign reset, one signal per write | 13 commits, delivered as patches; GUT not run |
-| 13 | `ActionSystem.validate` returns a message `{key, params}`; `OrderWords` words it through `locale/en.po` | one PR; see its section |
-| 14 | The five word tables of `data/` move into `locale/en.po`; what the engine built from them becomes events; `OrderWords` is `Words` | one PR on top of 13; see its section |
-
----
+Each section below is one structural step, in the order it landed, with its issue and
+its breaking changes. The rules those steps set are stated in `CLAUDE.md` and the
+architecture documents (`KERNEL_INTERFACE.md`, `KERNEL_INTERNALS.md`); this log keeps
+why they changed and what a branch in progress must do. The first sections, up to step
+14, were written on the first architecture branch and keep its folder names
+(`scripts/engine/` is `scripts/kernel/`, `Game` is the kernel).
 
 ## Step 1 — the 3D map no longer reads the body layer
 
@@ -3725,6 +3712,21 @@ The month's end runs `ArmySystem.settle_month` (which pays) before `HouseLevies.
 
 - The prisoner panel's third kind reads "Release" (its `prisoner_terms.csv` label), not
   the scene's "Unconditional release".
+
+## The flow's last two classes move to `scripts/app/`
+
+**Date:** 2026-12-19. Issue #734 (the loose ends of #513 step 5).
+
+| Before | After |
+|---|---|
+| `scripts/ui/boot_loads.gd`, `scripts/ui/user_dir_migration.gd` (layer 3), though only the flow starts them | `scripts/app/` (layer 4), with `GameRoot` |
+| `MainMenu` asked `BootLoads.title_ready()` | the flow hands the title `world_ready` (`GameRoot._wire_title`); a title with none makes its map at once |
+| the log opened with a status table of steps 1–14 from the first architecture branch | "How to read it": what the log keeps and where the rules live |
+
+### Breaking changes for anyone with work in progress
+
+- `BootLoads` and `UserDirMigration` are at `scripts/app/`; their class names are unchanged.
+- A layer-3 script cannot name `BootLoads`: the title reads `MainMenu.world_ready`.
 
 ## Split 16 — `data_repository.gd`: the map pack's loading
 

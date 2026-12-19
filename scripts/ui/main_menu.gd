@@ -36,10 +36,14 @@ var _preview: GameState
 var _starting := false
 ## The launch (点击游戏图标后有一个短暂的黑屏加载时间，游戏主界面仍然是
 ## 近景首都旋转的视角): the scene's Curtain holds the window black while the
-## boot's threaded loads (BootLoads.title_ready) come in and the living map is
+## boot's threaded loads come in (`world_ready`) and the living map is
 ## made behind it a step a frame; then the black lifts off the turning capital
 ## and the words come in one by one (data/screens/ui/title_entrance.csv, `_enter`).
 var _realm_waiting := false
+## Whether the boot's threaded loads the living map reads are in: the flow
+## hands its own check (GameRoot._wire_title); with none, the title reads them
+## as it makes the map.
+var world_ready: Callable = func() -> bool: return true
 var _frames_shown := 0
 var _waited := 0.0
 var _entered := false
@@ -248,7 +252,7 @@ func _process(delta: float) -> void:
 	_frames_shown += 1
 	_waited += delta
 	var frames_ok := _frames_shown >= int(session.kernel.data.bal("ui_title_reveal_frames"))
-	if _realm_waiting and frames_ok and BootLoads.title_ready():
+	if _realm_waiting and frames_ok and world_ready.call():
 		_realm_waiting = false
 		_realm = TitleRealm.new()
 		_realm.name = "LivingRealm"
