@@ -13268,3 +13268,15 @@ msgstr "The houses have given their aid for this already: {occasion}"
 
 msgid "order.refused.aid_not_yet"
 msgstr "The houses cannot be asked for this aid yet: {occasion}"
+
+msgid "aid.occasion.knight"
+msgstr "the knighting of the heir"
+
+msgid "aid.occasion.ransom"
+msgstr "the king's ransom"
+
+msgid "aid.occasion.marriage"
+msgstr "the marriage of the eldest daughter"
+
+msgid "aid.occasion.other"
+msgstr "a cause outside custom"

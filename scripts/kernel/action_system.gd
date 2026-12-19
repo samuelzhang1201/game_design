@@ -837,7 +837,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			var occasion := str(req.params["occasion"])
 			var gold := HouseContract.ask_aid(data, state, occasion)
 			effects.append({"metric": "treasury", "delta": 0.0,
-				"reason": Msg.make("outcome.aid.asked", {"occasion": occasion, "gold": gold})})
+				"reason": Msg.make("outcome.aid.asked", {"occasion": HouseContract.aid_occasion_word(occasion), "gold": gold})})
 		"HOUSE_SEND_HOME":
 			var family := HouseContract.find(data, state, str(req.params["house"]))
 			var asked: Array = req.params.get("regiments", [])

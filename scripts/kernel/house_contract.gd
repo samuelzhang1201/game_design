@@ -143,6 +143,10 @@ static func pay_out(repo: DataRepository, state: GameState, family: String, gold
 ## §6.2): the three of custom and "other", outside it.
 const AID_OCCASIONS := ["knight", "ransom", "marriage", "other"]
 
+## The occasion as the screens name it, a message.
+static func aid_occasion_word(occasion: String) -> Dictionary:
+	return Msg.make("aid.occasion." + occasion)
+
 ## Why the crown may not ask an aid for `occasion` now, or Msg.ok(): not an
 ## occasion; a custom one asked already this reign; the knighting before
 ## aid_knight_from_tick; ransom and marriage, which the game has no event for yet.
@@ -150,10 +154,10 @@ static func aid_refusal(repo: DataRepository, state: GameState, occasion: String
 	if not occasion in AID_OCCASIONS:
 		return Msg.make("order.refused.bad_occasion", {"occasion": occasion})
 	if occasion in state.aids_asked:
-		return Msg.make("order.refused.aid_asked", {"occasion": occasion})
+		return Msg.make("order.refused.aid_asked", {"occasion": aid_occasion_word(occasion)})
 	if occasion == "ransom" or occasion == "marriage" \
 			or (occasion == "knight" and state.tick < int(repo.bal("aid_knight_from_tick"))):
-		return Msg.make("order.refused.aid_not_yet", {"occasion": occasion})
+		return Msg.make("order.refused.aid_not_yet", {"occasion": aid_occasion_word(occasion)})
 	return Msg.ok()
 
 ## Each house pays aid_permille of its year's tax (Calendar.TICKS_PER_YEAR
@@ -166,7 +170,7 @@ static func ask_aid(repo: DataRepository, state: GameState, occasion: String) ->
 	var by_house: Dictionary = RealmEconomy.realm(repo, state)["by_house"]
 	var total := 0
 	for family: String in houses(repo, state):
-		var why := Msg.make("world.reason.aid", {"house": family, "occasion": occasion})
+		var why := Msg.make("world.reason.aid", {"house": family, "occasion": aid_occasion_word(occasion)})
 		var year := int(by_house.get(family, 0)) * Calendar.TICKS_PER_YEAR
 		var gold := pay_out(repo, state, family, year * int(repo.bal("aid_permille")) / 1000)
 		if gold > 0:
@@ -175,7 +179,7 @@ static func ask_aid(repo: DataRepository, state: GameState, occasion: String) ->
 			total += gold
 		if occasion == "other":
 			remember(repo, state, family, int(repo.bal("aid_memory_outside")),
-				Msg.make("house.reason.aid_outside", {"occasion": occasion}))
+				Msg.make("house.reason.aid_outside", {"occasion": aid_occasion_word(occasion)}))
 	if occasion != "other":
 		state.aids_asked.append(occasion)
 	return total

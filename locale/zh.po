@@ -13027,3 +13027,15 @@ msgstr "各家族已为此献过援助：{occasion}"
 
 msgid "order.refused.aid_not_yet"
 msgstr "尚不能为此向各家族征收援助：{occasion}"
+
+msgid "aid.occasion.knight"
+msgstr "册封王嗣"
+
+msgid "aid.occasion.ransom"
+msgstr "赎回国王"
+
+msgid "aid.occasion.marriage"
+msgstr "长公主出嫁"
+
+msgid "aid.occasion.other"
+msgstr "惯例之外的缘由"
