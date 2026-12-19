@@ -13063,3 +13063,71 @@ msgstr "本月所付金币"
 
 msgid "letter.plot.paid_house"
 msgstr "{house}家族"
+
+msgid "card.field.you_owe"
+msgstr "王室欠其"
+
+msgid "card.field.due"
+msgstr "到期"
+
+msgid "card.loan_due"
+msgstr "{date}"
+
+msgid "card.field.standing"
+msgstr "邦交"
+
+msgid "card.field.band"
+msgstr "立场"
+
+msgid "card.field.toll"
+msgstr "本月关税"
+
+msgid "card.field.tribute"
+msgstr "岁贡"
+
+msgid "card.field.tribute_buys"
+msgstr "岁贡之效"
+
+msgid "card.field.owed"
+msgstr "王室共欠"
+
+msgid "card.field.loan"
+msgstr "借款"
+
+msgid "card.field.guild_stock"
+msgstr "行会尚可借出"
+
+msgid "card.realm.tribute"
+msgid_plural "card.realm.tribute"
+msgstr[0] "每月 {gold} 金，尚余 {n} 月"
+
+msgid "card.realm.loan"
+msgstr "{lender}：{gold} 金，{date} 到期，以{security}为押"
+
+msgid "card.order.loan_borrow"
+msgstr "借 {gold} 金"
+
+msgid "card.order.loan_repay"
+msgstr "还 {gold} 金"
+
+msgid "card.order.realm_gift"
+msgstr "赠礼 {gold} 金"
+
+msgid "card.order.tribute_set"
+msgid_plural "card.order.tribute_set"
+msgstr[0] "纳贡：每月 {gold} 金，共 {n} 月"
+
+msgid "card.order.tribute_end"
+msgstr "停止纳贡"
+
+msgid "card.order.aid_ask"
+msgstr "为{occasion}征收协助金"
+
+msgid "data.card_section.realm.label"
+msgstr "邦国"
+
+msgid "data.card_section.credit.label"
+msgstr "王室借贷"
+
+msgid "ui.map.card.realm_page"
+msgstr "{what}\n点击查看该国的页面。"

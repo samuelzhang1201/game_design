@@ -123,7 +123,7 @@ func test_the_page_says_how_the_house_stands() -> void:
 	var data := session.kernel.data
 	var rows: Array = p.fields().get_children().filter(func(c: Node) -> bool: return c.name.begins_with("Field_")).map(
 		func(c: Node) -> String: return String(c.name).trim_prefix("Field_"))
-	assert_eq(rows, ["voice", "regard", "opinion", "memory", "purse", "dues_month", "owes_you", "men", "serving", "free_days"])
+	assert_eq(rows, ["voice", "regard", "opinion", "memory", "purse", "dues_month", "owes_you", "you_owe", "men", "serving", "free_days"])
 	assert_not_null(p.fields().get_node_or_null("Section_contract"))
 	assert_false(p.rows().visible, "nothing of late, so no heading")
 	assert_eq(_value(p, "voice"), _state().characters[MapManors.house_voice(data, _state(), HOUSE)].display_name)
@@ -133,6 +133,7 @@ func test_the_page_says_how_the_house_stands() -> void:
 	var month: Dictionary = RealmEconomy.purses(data, _state())["houses"][HOUSE]
 	assert_eq(_value(p, "dues_month"), "%d gold" % int(month["dues"]))
 	assert_eq(_value(p, "owes_you"), "0 gold")
+	assert_eq(_value(p, "you_owe"), "0 gold", "and no term with no loan")
 
 
 ## Its men, exact (ECONOMY_SYSTEM.md §9): how many in how many regiments, how
@@ -445,7 +446,9 @@ func test_a_foreign_house_is_no_link() -> void:
 	p.show_province(String(MapOwnership.provinces_of(session.kernel.data, _state(), raiders)[0]))
 	await wait_process_frames(1)
 	assert_true(p.has_content())
-	assert_eq(p.fields().find_children("*", "Button", true, false), [])
+	assert_eq(p.fields().find_children("HouseLink_*", "Button", true, false), [], "a foreign house has no page")
+	assert_eq(p.fields().find_children("*", "Button", true, false).map(func(b: Node) -> String: return String(b.name)),
+		["RealmLink_stance"], "only its realm's stance leads anywhere")
 
 
 func test_the_crowns_house_is_no_link_and_has_no_page() -> void:
@@ -503,3 +506,46 @@ func test_the_page_fits_the_left_column() -> void:
 	p.show_house(HOUSE)
 	await wait_process_frames(1)
 	assert_lte(p.get_combined_minimum_size().x, ScreenLayout.LEFT_WIDTH)
+
+
+## What the crown owes the house, its term, and the two orders on it
+## (ECONOMY_SYSTEM.md §9): [Borrow] against the crown's least valuable manor
+## worth the sum, [Repay] once a loan stands.
+func test_the_page_shows_what_the_crown_owes_and_offers_borrow_and_repay() -> void:
+	var p := await _panel()
+	session.fixture(func(s: GameState) -> void: s.houses[HOUSE]["purse"] = 100000)
+	p.show_house(HOUSE)
+	await wait_process_frames(1)
+	assert_null(_order(p, "LOAN_REPAY"), "nothing to repay")
+	var borrow := _order(p, "LOAN_BORROW")
+	assert_not_null(borrow)
+	assert_false(borrow.disabled, borrow.tooltip_text)
+	borrow.pressed.emit()
+	await wait_process_frames(2)
+	assert_eq(_state().loans.size(), 1)
+	var loan: Dictionary = _state().loans[0]
+	assert_eq(String(loan["lender"]), HOUSE)
+	assert_eq(String(loan["security"]["kind"]), "manor", "a house takes a manor")
+	assert_eq(p.shown_house(), HOUSE, "the page is drawn again")
+	assert_eq(_value(p, "you_owe"), "%s gold" % MapRegiments.grouped(int(loan["repay"])))
+	assert_eq(_value(p, "due"), Words.say(session.kernel.data, _state(), "card.loan_due",
+		{"date": Calendar.date(int(loan["due_tick"]))}))
+	var repay := _order(p, "LOAN_REPAY")
+	assert_not_null(repay)
+	session.fixture(func(s: GameState) -> void: s.metrics["treasury"] = 1000000.0)
+	repay.pressed.emit()
+	await wait_process_frames(2)
+	assert_eq(_state().loans, [])
+	assert_eq(_value(p, "you_owe"), "0 gold")
+	assert_eq(_value(p, "due"), "")
+
+
+## A house that has nothing to lend greys the order with its refusal.
+func test_a_house_with_nothing_to_lend_greys_borrow() -> void:
+	var p := await _panel()
+	session.fixture(func(s: GameState) -> void: s.houses[HOUSE]["purse"] = 0)
+	p.show_house(HOUSE)
+	await wait_process_frames(1)
+	var borrow := _order(p, "LOAN_BORROW")
+	assert_true(borrow.disabled)
+	assert_ne(borrow.tooltip_text, "")

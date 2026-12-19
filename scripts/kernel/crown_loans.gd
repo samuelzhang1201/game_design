@@ -118,6 +118,44 @@ static func tariff_of(repo: DataRepository, state: GameState, burg: String) -> i
 		return 0
 	return int(ManorEconomy.line_of(repo, state, cell, state.tick)["tariff"])
 
+## The securities the lender would take that no loan holds, as an order names
+## them, each {security: {manor: cell} or {tariff: burg}, worth}: for a house
+## the crown's manors outside a town, then the tariffs of its towns; for the
+## guilds and a foreign realm the tariffs only (refusal). Each group by worth,
+## ties to the lower cell or burg code; a security worth nothing is left out.
+static func securities(repo: DataRepository, state: GameState, lender: String) -> Array:
+	var manors: Array = []
+	if lender_kind(repo, state, lender) == "house":
+		var cells: Array = MapManors.manors_of_house(repo, state, MapManors.crown(state)).filter(
+			func(c: int) -> bool: return MapManors.burg_of(repo, c) == "")
+		cells.sort()
+		for c: int in cells:
+			manors.append({"security": {"manor": c}, "worth": security_worth(repo, state, {"kind": "manor", "cell": c})})
+	var burgs: Array = repo.burgs.keys()
+	burgs.sort()
+	var tariffs: Array = []
+	for b: String in burgs:
+		tariffs.append({"security": {"tariff": b}, "worth": security_worth(repo, state, {"kind": "tariff", "burg": b})})
+	var out: Array = []
+	for group: Array in [manors, tariffs]:
+		var free := group.filter(func(e: Dictionary) -> bool:
+			return int(e["worth"]) > 0 and not pledged(state, security_of(e["security"])))
+		free.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			if int(a["worth"]) != int(b["worth"]):
+				return int(a["worth"]) < int(b["worth"])
+			return (a["security"] as Dictionary).values()[0] < (b["security"] as Dictionary).values()[0])
+		out.append_array(free)
+	return out
+
+## The security a page offers for borrowing `gold` from the lender: the first
+## of securities() worth at least `gold` (a house's least valuable manor
+## outside a town before any tariff), as an order names it; {} for none.
+static func default_security(repo: DataRepository, state: GameState, lender: String, gold: int) -> Dictionary:
+	for e: Dictionary in securities(repo, state, lender):
+		if int(e["worth"]) >= gold:
+			return e["security"]
+	return {}
+
 ## Whether a loan not yet repaid holds the security.
 static func pledged(state: GameState, security: Dictionary) -> bool:
 	for loan: Dictionary in state.loans:

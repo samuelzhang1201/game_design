@@ -130,7 +130,7 @@ static func loan_due(repo: DataRepository, state: GameState, loan: Dictionary, m
 	var facts: Array = [MissiveLog.exact("owed", Msg.make("letter.label.loan_owed"), gold),
 		MissiveLog.words("due", Msg.make("letter.label.loan_due_date"), Calendar.date(int(loan["due_tick"]))),
 		MissiveLog.exact("months", Msg.make("letter.label.loan_months_left"), months),
-		MissiveLog.words("security", Msg.make("letter.label.loan_security"), __security_said(loan["security"]))]
+		MissiveLog.words("security", Msg.make("letter.label.loan_security"), security_said(loan["security"]))]
 	var actions: Array = [{"action_code": "LOAN_REPAY", "params": {"loan": int(loan["id"])},
 		"label": Msg.make("letter.order.loan_repay", {"gold": gold})}]
 	return MissiveLog.make("loan", "truth", state.absolute_day(), __lender_subject(repo, state, lender),
@@ -166,7 +166,7 @@ static func plot_found(repo: DataRepository, state: GameState, kingdom: String, 
 		Msg.make("letter.title.plot_found", {"kingdom": kingdom}), facts)
 
 ## A loan's security as a letter names it.
-static func __security_said(security: Dictionary) -> Dictionary:
+static func security_said(security: Dictionary) -> Dictionary:
 	if String(security["kind"]) == "manor":
 		return Msg.make("letter.loan.security_manor", {"manor": int(security["cell"])})
 	return Msg.make("letter.loan.security_tariff", {"town": String(security["burg"])})

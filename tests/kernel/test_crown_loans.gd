@@ -199,3 +199,20 @@ func test_an_old_save_has_no_loans() -> void:
 	var old := GameState.from_dict(d)
 	assert_eq(old.loans, [])
 	assert_eq(old.loan_next_id, 0)
+
+
+## The security a page offers (CrownLoans.default_security): for a house the
+## crown's least valuable manor outside a town worth the sum; for the guilds
+## and a realm a tariff only; {} when nothing is worth it; a pledged one is
+## passed over.
+func test_the_default_security_follows_the_lender() -> void:
+	var manor := _manor_worth(100)
+	assert_eq(CrownLoans.default_security(data, s, "Harrow", 100), {"manor": manor})
+	var town := CrownLoans.default_security(data, s, CrownLoans.GUILDS, 1)
+	assert_true(town.has("tariff"), "the guilds take a tariff: %s" % str(town))
+	var realm := String(s.realms.keys()[0])
+	assert_eq(CrownLoans.default_security(data, s, realm, 1), town, "a realm likewise")
+	assert_eq(CrownLoans.default_security(data, s, CrownLoans.GUILDS, 1000000000), {})
+	s.loans.append({"id": 99, "lender": "Harrow", "sum": 1, "repay": 1, "from_tick": 0, "due_tick": 12,
+		"security": {"kind": "manor", "cell": manor}, "warned": 0, "defaulted": false, "left": 0})
+	assert_ne(CrownLoans.default_security(data, s, "Harrow", 100), {"manor": manor}, "one security backs one loan")

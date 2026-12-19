@@ -13304,3 +13304,73 @@ msgstr "Gold paid this month"
 
 msgid "letter.plot.paid_house"
 msgstr "House {house}"
+
+msgid "card.field.you_owe"
+msgstr "You owe it"
+
+msgid "card.field.due"
+msgstr "Due"
+
+msgid "card.loan_due"
+msgstr "{date}"
+
+msgid "card.field.standing"
+msgstr "Standing"
+
+msgid "card.field.band"
+msgstr "Stance"
+
+msgid "card.field.toll"
+msgstr "Toll this month"
+
+msgid "card.field.tribute"
+msgstr "Tribute"
+
+msgid "card.field.tribute_buys"
+msgstr "What tribute buys"
+
+msgid "card.field.owed"
+msgstr "The crown owes"
+
+msgid "card.field.loan"
+msgstr "Loan"
+
+msgid "card.field.guild_stock"
+msgstr "The guilds can lend"
+
+msgid "card.realm.tribute"
+msgid_plural "card.realm.tribute"
+msgstr[0] "{gold} gold a month, {n} month left"
+msgstr[1] "{gold} gold a month, {n} months left"
+
+msgid "card.realm.loan"
+msgstr "{lender}: {gold} gold, due {date}, against {security}"
+
+msgid "card.order.loan_borrow"
+msgstr "BORROW {gold} GOLD"
+
+msgid "card.order.loan_repay"
+msgstr "REPAY {gold} GOLD"
+
+msgid "card.order.realm_gift"
+msgstr "SEND A GIFT OF {gold} GOLD"
+
+msgid "card.order.tribute_set"
+msgid_plural "card.order.tribute_set"
+msgstr[0] "PAY TRIBUTE: {gold} GOLD A MONTH FOR {n} MONTH"
+msgstr[1] "PAY TRIBUTE: {gold} GOLD A MONTH FOR {n} MONTHS"
+
+msgid "card.order.tribute_end"
+msgstr "END THE TRIBUTE"
+
+msgid "card.order.aid_ask"
+msgstr "ASK AN AID FOR {occasion}"
+
+msgid "data.card_section.realm.label"
+msgstr "The Realm"
+
+msgid "data.card_section.credit.label"
+msgstr "The Crown's Credit"
+
+msgid "ui.map.card.realm_page"
+msgstr "{what}\nClick to open the realm's page."
