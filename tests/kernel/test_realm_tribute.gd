@@ -118,6 +118,15 @@ func test_the_orders_are_refused_as_they_should_be() -> void:
 	assert_true(Msg.is_ok(sys.validate(ActionRequest.make("REALM_GIFT", {"kingdom": "corwyn", "gold": 500}), s)))
 
 
+func test_ending_a_tribute_pleases_the_militarists() -> void:
+	var ending := OpinionDrift.signature_for(data, "TRIBUTE_SET", {"kingdom": "corwyn", "gold": 0})
+	assert_eq(float(ending["militarism"]), 30.0)
+	assert_eq(float(ending["expansionism"]), 10.0)
+	var paying := OpinionDrift.signature_for(data, "TRIBUTE_SET", {"kingdom": "corwyn", "gold": 100, "months": 3})
+	assert_eq(float(paying["militarism"]), -30.0)
+	var typed := OpinionDrift.signature_for(data, "TRIBUTE_SET", {"kingdom": "corwyn", "gold": 0.0})
+	assert_eq(float(typed["militarism"]), 30.0, "a typed order's 0.0 ends it too")
+
 ## A whole month on a kernel: a tribute larger than the chest takes only what
 ## the men's pay leaves.
 func test_tribute_is_paid_after_the_mens_pay() -> void:
