@@ -129,7 +129,7 @@ static func piece(repo: DataRepository, scene: PackedScene, art: Dictionary, tie
 	var node := build(scene, offs, one)
 	var anims := anims_of(node)
 	var half := half_extent(offs, ext)
-	var clip := Map3DUnits.clip_named(anims[0], "MARCH") if not anims.is_empty() else ""
+	var clip := Map3DAnimator.clip_named(anims[0], "MARCH") if not anims.is_empty() else ""
 	return {"node": node, "anims": anims, "height_m": span.y,
 		"figs": node.get_children(), "slots": Array(Array(offs).map(func(o: Vector2) -> Vector3: return Vector3(o.x, 0.0, o.y))),
 		"head_m": Map3DUnitRig.head_m(repo, one, span.y),

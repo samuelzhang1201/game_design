@@ -98,7 +98,7 @@ func fall(child: Dictionary, art: Dictionary, _tune: Dictionary) -> void:
 	var clip := ""
 	if is_instance_valid(anim) and not deaths.is_empty():
 		var pick := mini(int(Map3DMarchLag.unit("%d|death" % anim.get_instance_id()) * deaths.size()), deaths.size() - 1)
-		clip = Map3DUnits.clip_named(anim, String(deaths[pick]))
+		clip = Map3DAnimator.clip_named(anim, String(deaths[pick]))
 	if clip == "":
 		(child["node"] as Node3D).queue_free()
 		return
@@ -106,8 +106,7 @@ func fall(child: Dictionary, art: Dictionary, _tune: Dictionary) -> void:
 	anim.set_meta("fallen", true)  # nor does a release give it back its piece's action
 	Map3DClipChain.stop(anim)
 	anim.speed_scale = 1.0
-	anim.play(clip, 0.1)
-	anim.seek(0.0, true)
+	Map3DAnimator.play_at(anim, clip, 0.1, 0.0)
 	var key := ""
 	for p: Dictionary in _pairs.values():
 		for f: Dictionary in p["figs"]:
@@ -330,7 +329,7 @@ static func hand_back(f: Dictionary, tune: Dictionary) -> void:
 		_start(anim, "GARRISON", 0.0)
 		return
 	var clips: Array = ((f["piece"] as Dictionary).get("chains", {}) as Dictionary).get(action, [])
-	Map3DUnitRig.play([anim], action, 0.2, String(f["key"]),
+	Map3DAnimator.act([anim], action, 0.2, String(f["key"]),
 		{} if clips.is_empty() else {"clips": clips, "lo": tune["chain_lo"], "hi": tune["chain_hi"]})
 
 
@@ -349,7 +348,7 @@ static func step_rate(moved: Vector2, yaw: float, dt: float, k: float, clip_s: f
 static func _pace(f: Dictionary, delta: float, running: bool) -> bool:
 	var child: Dictionary = f["child"]
 	var anim: AnimationPlayer = f["anim"]
-	var march := Map3DUnits.clip_named(anim, "MARCH")
+	var march := Map3DAnimator.clip_named(anim, "MARCH")
 	if not child.get("walking", false):
 		child.erase("paced_at")
 		if march != "" and anim.current_animation == march:
@@ -372,7 +371,7 @@ static func _pace(f: Dictionary, delta: float, running: bool) -> bool:
 		_start(anim, "GARRISON", 0.0)  # held back (or no MARCH): it stands its guard
 		return true
 	if anim.current_animation != march:
-		anim.play(march, 0.15)
+		Map3DAnimator.play(anim, march, 0.15)
 	anim.speed_scale = rate
 	return true
 
@@ -479,15 +478,14 @@ func _advance(p: Dictionary, key: String, delta: float, running: bool, tune: Dic
 
 
 static func _length(anim: AnimationPlayer, clip: String) -> float:
-	return anim.get_animation(Map3DUnits.clip_named(anim, clip)).length
+	return anim.get_animation(Map3DAnimator.clip_named(anim, clip)).length
 
 
 static func _start(anim: AnimationPlayer, clip: String, at: float) -> void:
-	var name := Map3DUnits.clip_named(anim, clip) if is_instance_valid(anim) else ""
+	var name := Map3DAnimator.clip_named(anim, clip) if is_instance_valid(anim) else ""
 	if name == "" or clip == "GARRISON" and anim.current_animation == name:
 		return  # a guard already held is not restarted
-	anim.play(name, 0.15)
-	anim.seek(at, true)
+	Map3DAnimator.play_at(anim, name, 0.15, at)
 
 
 ## Whether a figure can duel, worked out once per AnimationPlayer and kept on its group child.

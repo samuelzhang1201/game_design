@@ -85,7 +85,7 @@ func test_every_walking_and_resting_clip_loops() -> void:
 		assert_gt(players.size(), 0, path + " has an AnimationPlayer")
 		for player: AnimationPlayer in players:
 			for clip in ["MARCH", "GARRISON", "STANDBY", "GALLOP", "IDLE"]:
-				var named := Map3DUnits.clip_named(player, clip)
+				var named := Map3DAnimator.clip_named(player, clip)
 				if named != "":
 					assert_eq(player.get_animation(named).loop_mode, Animation.LOOP_LINEAR,
 						"%s's %s loops (its .glb.import)" % [path, clip])

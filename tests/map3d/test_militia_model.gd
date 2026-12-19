@@ -119,14 +119,14 @@ func test_the_militia_duels_and_falls() -> void:
 	var player: AnimationPlayer = node.find_child("AnimationPlayer", true, false)
 	assert_eq(Map3DClipChain.of_art(art).get("ATTACK"), STRIKES, "in the ranks it strikes its six clips by turns")
 	for clip in STRIKES + DUEL + FALLS:
-		assert_ne(Map3DUnits.clip_named(player, clip), "", clip)
+		assert_ne(Map3DAnimator.clip_named(player, clip), "", clip)
 	assert_true(Map3DDuel.duels(art, player), "its STRIKE, BLOCK and HIT clips are installed, each with a contact share")
 	var duel := Map3DClipChain.of_column(art, "duel")
 	assert_eq(duel.get("BLOCK"), ["BLOCK", "BLOCK_2", "BLOCK_3", "BLOCK_4"])
 	assert_eq(duel.get("HIT"), ["HIT", "HIT_2", "HIT_3"])
 	assert_eq(duel.get("DEATH"), FALLS, "a loss falls (Map3DDuelDriver.fall) instead of being freed at once")
 	for clip: String in ["PIVOT_LEFT", "PIVOT_RIGHT"]:
-		assert_ne(Map3DUnits.clip_named(player, clip), "", clip + ": the arm's locomotion pivots")
+		assert_ne(Map3DAnimator.clip_named(player, clip), "", clip + ": the arm's locomotion pivots")
 	var tint := GameArt.table(GameArt.UNIT_REALM_TINT).of("militia") as ShaderMaterial
 	assert_not_null(tint, "its tunic and skirt wear the realm's colour")
 	assert_eq((tint.get_shader_parameter("tunic_mask") as Texture2D).resource_path,

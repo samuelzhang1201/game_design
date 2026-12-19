@@ -81,10 +81,9 @@ static func step(repo: DataRepository, piece: Dictionary, code: String, delta: f
 				{"chain_lo": repo.bal("map3d_unit_chain_rest_min_s"), "chain_hi": repo.bal("map3d_unit_chain_rest_max_s")})
 			piece["pace_key"] = []  # he takes the piece's own pace again (Map3DUnitRig.keep_pace)
 			continue
-		var march := Map3DUnits.clip_named(anim, "MARCH")
+		var march := Map3DAnimator.clip_named(anim, "MARCH")
 		if march != "" and bool(piece.get("running", true)) and anim.current_animation != march:
-			anim.play(march, 0.15)
-			anim.seek(Map3DMarchLag.phase(code, i) * anim.current_animation_length, true)
+			Map3DAnimator.play_from(anim, march, 0.15, Map3DMarchLag.phase(code, i))
 		var stature := (piece["figs"][i] as Node3D).scale.x
 		anim.speed_scale = maxf(TREAD, float(man["moved"]) / delta / (own * stature)) if own > 0.0 else 1.0
 	if (rally["men"] as Array).all(func(man: Dictionary) -> bool: return man.is_empty()):
@@ -122,7 +121,7 @@ static func _set_off(leaving: Array, code: String, node: Node3D, anim: Animation
 	Map3DClipChain.stop(anim)
 	anim.set_meta("duel", true)
 	anim.set_meta("fallen", true)  # no duel claims, steps or releases him any more (Map3DDuelDriver._release)
-	leaving.append({"code": code, "node": node, "anim": anim, "clip": Map3DUnits.clip_named(anim, clip), "rate": rate,
+	leaving.append({"code": code, "node": node, "anim": anim, "clip": Map3DAnimator.clip_named(anim, clip), "rate": rate,
 		"speed": speed, "yaw": yaw, "t": 0.0})
 
 
@@ -139,7 +138,7 @@ static func step_leaving(repo: DataRepository, leaving: Array, pieces: Dictionar
 			continue
 		var anim: AnimationPlayer = man["anim"]
 		if man["clip"] != "" and anim.current_animation != man["clip"]:
-			anim.play(man["clip"], 0.15)
+			Map3DAnimator.play(anim, man["clip"], 0.15)
 		var yaw := node.global_rotation.y
 		var now := rotate_toward(yaw, float(man["yaw"]), deg_to_rad(repo.bal("map3d_rally_turn_deg_per_s")) * delta)
 		node.global_rotate(Vector3.UP, now - yaw)

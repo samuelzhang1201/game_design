@@ -284,17 +284,6 @@ static func screen_box(camera: Camera3D, ground: Vector3, high: float, wide: flo
 	return box
 
 
-## The clip on `anim` whose name ENDS in `action` (the glTF importer may prefix a library), else a stand-in
-## (no ATTACK: DRAW; no STANDBY: GARRISON, 2026-09-29; no DEFEND: GARRISON, front-line §2; no guard: STANDBY); "" if none.
-static func clip_named(anim: AnimationPlayer, action: String) -> String:
-	var tries: Dictionary = {"ATTACK": ["ATTACK", "DRAW"], "STANDBY": ["STANDBY", "GARRISON"], "DEFEND": ["DEFEND", "GARRISON", "STANDBY"], "GARRISON": ["GARRISON", "STANDBY"]}
-	for want: String in tries.get(action, [action]):
-		for n: String in anim.get_animation_list():
-			if n.to_upper().ends_with(want):
-				return n
-	return ""
-
-
 ## Every mesh at or under `node`, in tree order. The engine's own search: a hover asks it of
 ## every drawn piece, and a walk in script cost 2 ms a frame.
 static func meshes(node: Node) -> Array:

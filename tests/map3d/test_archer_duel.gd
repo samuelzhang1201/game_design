@@ -44,7 +44,7 @@ func test_the_installed_archer_takes_blows_and_falls() -> void:
 	assert_true(Map3DDuel.duels(art, anim), "every HIT clip installed with its contact share")
 	assert_false(Map3DDuel.strikes(art), "an archer has no melee blow")
 	assert_false(Map3DClipChain.of_column(art, "duel").has("BLOCK"), "no parry: DODGE is not a BLOCK")
-	assert_ne(Map3DUnits.clip_named(anim, "DEATH"), "", "a lost archer falls")
+	assert_ne(Map3DAnimator.clip_named(anim, "DEATH"), "", "a lost archer falls")
 	for clip: String in Map3DDuel.contact_of(art):
 		var share := float(Map3DDuel.contact_of(art)[clip])
 		assert_true(share > 0.0 and share < 1.0, "%s lands inside its clip" % clip)

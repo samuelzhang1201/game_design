@@ -48,7 +48,7 @@ func test_hashed_shares_spread_over_the_range() -> void:
 
 func test_play_march_starts_now_at_its_phase() -> void:
 	var anims: Array = [_anim(), _anim(), _anim()]
-	Map3DUnitRig.play(anims, "MARCH", 0.0, "reg_a")
+	Map3DAnimator.act(anims, "MARCH", 0.0, "reg_a")
 	for i in 3:
 		var anim: AnimationPlayer = anims[i]
 		assert_eq(anim.current_animation, "MARCH", "no waiting on a timer")
@@ -149,7 +149,7 @@ func test_lag_spring_by_hand() -> void:
 
 func test_blended_play_still_seeks_march_phase() -> void:
 	var anims: Array = [_anim(), _anim()]
-	Map3DUnitRig.play(anims, "MARCH", 0.2, "reg_a")
+	Map3DAnimator.act(anims, "MARCH", 0.2, "reg_a")
 	for i in 2:
 		var anim: AnimationPlayer = anims[i]
 		assert_almost_eq(anim.current_animation_position, Map3DMarchLag.phase("reg_a", i) * 2.0, 0.001)
@@ -212,7 +212,7 @@ func test_lone_bodies_start_a_loop_at_their_own_phase() -> void:
 	for slot in 6:
 		var anim := _anim()
 		var code := "reg_a:%d" % slot
-		Map3DUnitRig.play([anim], "STANDBY", 0.0, code)
+		Map3DAnimator.act([anim], "STANDBY", 0.0, code)
 		var want := Map3DMarchLag.unit("%s|STANDBY|0" % code) * 2.0
 		assert_almost_eq(anim.current_animation_position, want, 0.001)
 		seen[snappedf(want, 0.01)] = true

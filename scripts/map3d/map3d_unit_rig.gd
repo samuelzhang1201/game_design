@@ -99,37 +99,9 @@ static func play_piece(repo: DataRepository, piece: Dictionary, code: String, ac
 		"lo": repo.bal("map3d_unit_chain_rest_min_s"), "hi": repo.bal("map3d_unit_chain_rest_max_s")}
 	if piece.get("layout", "") == "physical_groups":
 		for group: Dictionary in piece["groups"]:
-			play(group["piece"]["anims"], action, blend_s, code + ":" + str(group["slot"]), chain)
+			Map3DAnimator.act(group["piece"]["anims"], action, blend_s, code + ":" + str(group["slot"]), chain)
 	else:
-		play(piece["anims"], action, blend_s, code, chain)
-
-
-## Puts a piece's figures (`anims`) into an action by name, blended over
-## `blend_s`; one without it keeps its own (play_piece). No figure is
-## a clone: a MARCH starts at the figure's hashed phase of the clip
-## (Map3DMarchLag.phase, `code` + index), any other action at its own seek. An
-## action the piece's `chain` names ({"clips", "lo", "hi"}, Map3DClipChain) plays
-## its clips one after another instead.
-static func play(anims: Array, action: String, blend_s: float, code: String = "",
-		chain: Dictionary = {}) -> void:
-	for i in anims.size():
-		var anim: AnimationPlayer = anims[i]
-		anim.set_meta("want_action", action)
-		if anim.has_meta("duel"):
-			continue  # its pair's turns play it (Map3DDuelDriver); it takes `action` when released
-		if not chain.is_empty():
-			Map3DClipChain.start(anim, action, chain["clips"], code, i, chain["lo"], chain["hi"], blend_s)
-			continue
-		Map3DClipChain.stop(anim)
-		var clip := Map3DUnits.clip_named(anim, action)
-		if clip == "" or anim.current_animation == clip:
-			continue
-		anim.play(clip, blend_s)  # blended, never a snap
-		# hashed per figure AND action: a lone body (index 0 under its own code) never
-		# starts a loop at the same frame as its neighbours
-		var share := Map3DMarchLag.phase(code, i) if action == "MARCH" \
-			else Map3DMarchLag.unit("%s|%s|%d" % [code, action, i])
-		anim.seek(share * anim.current_animation_length, true)
+		Map3DAnimator.act(piece["anims"], action, blend_s, code, chain)
 
 
 ## Each figure trails its slot by a lag spring in the piece's own frame: the
@@ -303,6 +275,6 @@ static func _keep_phase(piece: Dictionary, knots: PackedFloat64Array, walking: b
 ## from `start_p` (the phase Map3DUnitRig.play seeks MARCH to) before the clip switched.
 static func mapped_rate(anim: AnimationPlayer, knots: PackedFloat64Array, clip_s: float,
 		model_speed: float, dt: float, start_p: float) -> float:
-	var marching := anim.current_animation == Map3DUnits.clip_named(anim, "MARCH")
+	var marching := anim.current_animation == Map3DAnimator.clip_named(anim, "MARCH")
 	var p := fposmod(anim.current_animation_position / clip_s, 1.0) if marching else start_p
 	return Map3DMarchPhase.rate(knots, p, model_speed, dt, clip_s)

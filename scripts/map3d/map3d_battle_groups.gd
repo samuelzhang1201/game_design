@@ -89,7 +89,7 @@ static func starts_of(old: Dictionary) -> Array:
 ## lane it stands its guard, arrived its clips play at their own speed. A duellist's driver paces it.
 static func pace_walk(piece: Dictionary, child: Dictionary, k: float) -> void:
 	var anim: AnimationPlayer = (child["anims"] as Array)[0]
-	var march := Map3DUnits.clip_named(anim, "MARCH")
+	var march := Map3DAnimator.clip_named(anim, "MARCH")
 	if anim.has_meta("duel") or march == "" or String(piece.get("action", "")) != "MARCH" or not child["walking"]:
 		if child.has("paced") and not anim.has_meta("duel"):
 			anim.speed_scale = 1.0
@@ -106,10 +106,10 @@ static func pace_walk(piece: Dictionary, child: Dictionary, k: float) -> void:
 	if absf(rate) < 0.05:
 		anim.speed_scale = 1.0
 		if anim.current_animation == march:
-			anim.play(Map3DUnits.clip_named(anim, "GARRISON"), 0.15)
+			Map3DAnimator.play(anim, Map3DAnimator.clip_named(anim, "GARRISON"), 0.15)
 		return
 	if anim.current_animation != march:
-		anim.play(march, 0.15)
+		Map3DAnimator.play(anim, march, 0.15)
 	anim.speed_scale = rate
 
 
@@ -205,7 +205,7 @@ static func sync(repo: DataRepository, reg: Dictionary, piece: Dictionary, sampl
 			(piece["node"] as Node3D).add_child(child["node"])
 			(child["node"] as Node3D).top_level = true
 			if not String(piece.get("action", "")).is_empty():
-				Map3DUnitRig.play(child["anims"], piece["action"], 0.0, String(reg["regiment_code"]) + ":" + str(row["slot"]))
+				Map3DAnimator.act(child["anims"], piece["action"], 0.0, String(reg["regiment_code"]) + ":" + str(row["slot"]))
 		previous.erase(row["slot"])
 		var group := row.duplicate(true)
 		group["piece"] = child

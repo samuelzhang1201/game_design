@@ -9,7 +9,7 @@ extends RefCounted
 
 ## `root` (instantiated in the tree, its AnimationPlayer `anim`) posed at `share` of `clip`.
 static func at(root: Node3D, anim: AnimationPlayer, clip: String, share: float) -> Vector3:
-	var name := Map3DUnits.clip_named(anim, clip)
+	var name := Map3DAnimator.clip_named(anim, clip)
 	anim.play(name)
 	anim.seek(anim.get_animation(name).length * share, true)
 	anim.advance(0.0)

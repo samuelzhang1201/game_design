@@ -235,12 +235,12 @@ func _sync(piece: Dictionary, action: String, pace: float) -> void:
 	var anim: AnimationPlayer = piece.get("anim")
 	if anim == null:
 		return
-	var clip := Map3DUnits.clip_named(anim, action)
+	var clip := Map3DAnimator.clip_named(anim, action)
 	if clip == "":
 		return
 	if String(piece["action"]) != action:
 		var units := get_node_or_null("../Units") as Map3DLayerUnits
-		anim.play(clip, units.blend_s if units != null else 0.3)
+		Map3DAnimator.play(anim, clip, units.blend_s if units != null else 0.3)
 		piece["action"] = action
 	anim.speed_scale = pace if action == GALLOP else 1.0
 
@@ -260,7 +260,7 @@ func _piece_of(c: Dictionary) -> Dictionary:
 	Map3DFigureFront.apply(node)  # drawn over houses and woods
 	var span := Map3DUnits.model_size(node)
 	var anims := Map3DUnits.find_anim(node)
-	var gallop := Map3DUnits.clip_named(anims, GALLOP) if anims != null else ""
+	var gallop := Map3DAnimator.clip_named(anims, GALLOP) if anims != null else ""
 	var clip_s := anims.get_animation(gallop).length if gallop != "" else 1.0
 	# span.x is already a HALF-width (model_size measures from the node's own
 	# origin); a courier has no formation, so it is used as-is, like half_w_m.

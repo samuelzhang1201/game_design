@@ -65,9 +65,9 @@ func test_runtime_king_scene_has_all_actions_without_capture_or_death() -> void:
 	assert_not_null(anim)
 	if anim == null: return
 	for clip: String in ["MARCH", "STANDBY", "OBSERVE", "COMMAND", "INSPIRE"]:
-		assert_ne(Map3DUnits.clip_named(anim, clip), "", clip)
+		assert_ne(Map3DAnimator.clip_named(anim, clip), "", clip)
 	for clip: String in ["MARCH", "STANDBY", "OBSERVE"]:
-		assert_eq(anim.get_animation(Map3DUnits.clip_named(anim, clip)).loop_mode, Animation.LOOP_LINEAR, clip + " loops in Godot")
+		assert_eq(anim.get_animation(Map3DAnimator.clip_named(anim, clip)).loop_mode, Animation.LOOP_LINEAR, clip + " loops in Godot")
 	for clip: String in anim.get_animation_list():
 		assert_false("CAPTURE" in clip.to_upper() or "DEATH" in clip.to_upper(), clip)
 

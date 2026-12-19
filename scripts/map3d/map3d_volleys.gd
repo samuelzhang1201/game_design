@@ -89,7 +89,7 @@ func shots_of(ctx: Map3DContext, pieces: Dictionary, tune: Dictionary, running: 
 			if anim.has_meta("fallen") or (anim.has_meta("duel") and not mine) or child.get("walking", false):
 				continue  # a body, a duellist, a figure walking in
 			# firing: loose; told to fight but the kernel has it not firing: hold the aim (no empty release)
-			var clip := Map3DUnits.clip_named(anim, "ATTACK" if fires else "GARRISON")
+			var clip := Map3DAnimator.clip_named(anim, "ATTACK" if fires else "GARRISON")
 			if clip == "":
 				continue
 			held[anim] = true
@@ -98,8 +98,7 @@ func shots_of(ctx: Map3DContext, pieces: Dictionary, tune: Dictionary, running: 
 				anim.set_meta("duel", true)
 				Map3DClipChain.stop(anim)
 			if anim.current_animation != clip:
-				anim.play(clip, 0.2)
-				anim.seek(Map3DMarchLag.unit("%s|volley" % key) * anim.current_animation_length, true)
+				Map3DAnimator.play_from(anim, clip, 0.2, Map3DMarchLag.unit("%s|volley" % key))
 			anim.speed_scale = (float(tune["rate"]) if fires else 1.0) if running else 0.0  # a quicker shot, not more arrows
 			var shot := {"key": key, "share": -1.0, "release": share_at, "targets": foe["at"], "figs": foe["figs"]}
 			if fires and near:
@@ -133,7 +132,7 @@ func _hand_back(anim: Variant, piece: Dictionary) -> void:
 	(anim as AnimationPlayer).remove_meta("duel")
 	(anim as AnimationPlayer).speed_scale = 1.0
 	var action := String(piece.get("action", ""))
-	Map3DUnitRig.play([anim], action if action != "" else "GARRISON", 0.2)
+	Map3DAnimator.act([anim], action if action != "" else "GARRISON", 0.2)
 
 
 ## The nearest drawn foe piece among `foes` to `at`: {at: where its figures are drawn now,
@@ -276,12 +275,12 @@ func _strike(f: Dictionary, tune: Dictionary) -> void:
 	if player.has_meta("fallen") or (player.has_meta("duel") and not _claimed.has(player)):
 		return
 	var clips: Array = f["clips"]
-	var clip := Map3DUnits.clip_named(player, String(clips[mini(int(float(f["pick"]) * clips.size()), clips.size() - 1)]))
+	var clip := Map3DAnimator.clip_named(player, String(clips[mini(int(float(f["pick"]) * clips.size()), clips.size() - 1)]))
 	if clip == "":
 		return
 	player.set_meta("duel", true)
 	Map3DClipChain.stop(player)
-	player.play(clip, 0.1)
+	Map3DAnimator.play(player, clip, 0.1)
 	player.speed_scale = 1.0
 	_hits[player] = {"left": player.current_animation_length, "piece": f["piece"]}
 	_cool[player] = float(tune["hit_cool_s"])

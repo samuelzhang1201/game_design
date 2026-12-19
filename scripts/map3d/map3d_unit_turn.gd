@@ -119,7 +119,7 @@ static func _pose(piece: Dictionary, turn: Dictionary, phase: float) -> void:
 		if anim.has_meta("duel"):
 			continue
 		var skeleton := Map3DLocomotionPolicy.skeleton(anim)
-		var name := Map3DUnits.clip_named(anim, String(turn["clip"]))
+		var name := Map3DAnimator.clip_named(anim, String(turn["clip"]))
 		if skeleton == null or name.is_empty():
 			continue
 		var made := _solve(key, turn["solve"], anim, skeleton, name)
@@ -167,7 +167,7 @@ static func step_figure(repo: DataRepository, piece: Dictionary, child: Dictiona
 		_release(child, anim, rule, repo.bal("map3d_battle_pivot_blend_s"))
 		return
 	var clip := "PIVOT_RIGHT" if degs < 0 else "PIVOT_LEFT"
-	var name := Map3DUnits.clip_named(anim, clip)
+	var name := Map3DAnimator.clip_named(anim, clip)
 	var skeleton := Map3DLocomotionPolicy.skeleton(anim)
 	if name.is_empty() or skeleton == null:
 		return
@@ -212,19 +212,17 @@ static func _release(child: Dictionary, anim: AnimationPlayer, rule: Dictionary,
 	child.erase("ease")
 	if anim.has_meta("duel"):
 		return
-	var march := Map3DUnits.clip_named(anim, "MARCH")
+	var march := Map3DAnimator.clip_named(anim, "MARCH")
 	if child.get("walking", false) and not march.is_empty():
-		anim.play(march, 0.0)
-		anim.seek(float(rule.get("phase", 0.0)) * anim.current_animation_length, true)
+		Map3DAnimator.play_from(anim, march, 0.0, float(rule.get("phase", 0.0)))
 		return
-	anim.play(pivot, 0.0)
-	anim.seek(anim.current_animation_length, true)
-	anim.play(Map3DUnits.clip_named(anim, "GARRISON"), blend_s)
+	Map3DAnimator.play_from(anim, pivot, 0.0, 1.0)
+	Map3DAnimator.play(anim, Map3DAnimator.clip_named(anim, "GARRISON"), blend_s)
 
 
 static func clip_s(piece: Dictionary, clip: String) -> float:
 	var anims: Array = piece.get("anims", [])
 	if anims.is_empty():
 		return 0.0
-	var name := Map3DUnits.clip_named(anims[0], clip)
+	var name := Map3DAnimator.clip_named(anims[0], clip)
 	return (anims[0] as AnimationPlayer).get_animation(name).length if not name.is_empty() else 0.0

@@ -66,9 +66,9 @@ static func _on(anim: AnimationPlayer, action: String) -> bool:
 
 
 static func _guard(anim: AnimationPlayer, blend_s: float, wait_s: float) -> void:
-	var guard := Map3DUnits.clip_named(anim, "GARRISON")
+	var guard := Map3DAnimator.clip_named(anim, "GARRISON")
 	if guard != "" and anim.current_animation != guard:
-		anim.play(guard, blend_s)
+		Map3DAnimator.play(anim, guard, blend_s)
 	var action := String(anim.get_meta("chain")["action"])
 	if not anim.is_inside_tree():
 		return
@@ -80,11 +80,10 @@ static func _guard(anim: AnimationPlayer, blend_s: float, wait_s: float) -> void
 static func _strike(anim: AnimationPlayer) -> void:
 	var c: Dictionary = anim.get_meta("chain")
 	var clips: Array = c["clips"]
-	var clip := Map3DUnits.clip_named(anim, String(clips[pick(c["code"], c["i"], c["n"], clips.size())]))
+	var clip := Map3DAnimator.clip_named(anim, String(clips[pick(c["code"], c["i"], c["n"], clips.size())]))
 	c["n"] = int(c["n"]) + 1
 	if clip != "":
-		anim.play(clip, 0.2)
-		anim.seek(0.0, true)
+		Map3DAnimator.play_at(anim, clip, 0.2, 0.0)
 
 
 ## A strike played out: its guard, then the next after this figure's pause.
