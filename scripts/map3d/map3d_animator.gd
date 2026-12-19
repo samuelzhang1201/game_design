@@ -55,7 +55,7 @@ static func pose(anim: AnimationPlayer, clip: String, time_s: float) -> void:
 ## (its pair's turns play it, Map3DDuelDriver) and takes `action` when released.
 ## No figure is a clone: a MARCH starts at the figure's hashed phase of the clip
 ## (Map3DMarchLag.phase, `code` + index), any other action at its own seek. An
-## action the piece's `chain` names ({"clips", "lo", "hi"}, Map3DClipChain)
+## action the piece's `chain` names ({"clips", "lo", "hi", "guard"}, Map3DClipChain)
 ## plays its clips one after another instead.
 static func act(anims: Array, action: String, blend_s: float, code: String = "",
 		chain: Dictionary = {}) -> void:
@@ -65,7 +65,7 @@ static func act(anims: Array, action: String, blend_s: float, code: String = "",
 		if anim.has_meta("duel"):
 			continue
 		if not chain.is_empty():
-			Map3DClipChain.start(anim, action, chain["clips"], code, i, chain["lo"], chain["hi"], blend_s)
+			Map3DClipChain.start(anim, action, chain, code, i, blend_s)
 			continue
 		Map3DClipChain.stop(anim)
 		var clip := clip_named(anim, action)

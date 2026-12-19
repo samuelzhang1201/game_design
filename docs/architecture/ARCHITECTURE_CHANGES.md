@@ -3861,3 +3861,41 @@ rally and the turn are #742.
 - `Map3DBattleGroups.pace_walk` takes the rows first; `Map3DDuelDriver.fall` and the
   volleys read `tune["rows"]` (`tune_of` puts them there). A hand-built tune passes
   `"rows": repo.map3d_animation`.
+
+## The rest of the 3D map's figures pick their clip from the table
+
+**Date:** 2026-12-19. Issue #742 (part 3 of #739).
+
+The figures #741 left out now read `map3d_animation.csv` as well. Each one below gets
+situations in `Map3DSituations` and rows in the table:
+
+| Figure | Situations | Was |
+|---|---|---|
+| the king (`Map3DKing`) | `king_riding`, `king_commanding`, `king_observing`, `king_standing` (`Map3DSituations.king`) | `Map3DKing.action_for`, its `blend_s` export |
+| a courier (`Map3DLayerCouriers`) | `courier_galloping`, `courier_waiting` (`Map3DSituations.courier`) | `Map3DLayerCouriers.action_for`, `GALLOP` / `IDLE`, the units layer's blend |
+| a mounted commander (`Map3DCommanderRider`) | `commander_gallop`, `commander_walk`, `commander_fighting`, `commander_standing` (`Map3DSituations.commander`) | `Map3DCommanderRider.clip_for`, `WALK`, the units layer's blend |
+| a rallying man, a beaten unit leaving | `rally_closing`, `leaving_field` | `"MARCH"` and 0.15 in `Map3DRally` |
+| a battle figure's turn ending | `turn_walking_off`, `turn_settled` (`Map3DSituations.turn_end`) | `Map3DUnitTurn._release`'s MARCH / GARRISON, its blend from `map3d_battle_pivot_blend_s` |
+| a ghost piece, a battle's herald and standard-bearer | `ghost_standing`, `signal_herald`, `signal_standard` | `STANDBY`, `"IDLE"` / `"GARRISON"` in code |
+| a duellist's guard, a chain's guard, a figure let go | `duel_guard`, `chain_guard`, `figure_released` | `"GARRISON"` with 0.15, 0.25 or 0.2 in `Map3DDuelDriver`, `Map3DClipChain` and `Map3DVolleys` |
+
+Rows reproduce the old choices and blends. `map3d_battle_pivot_blend_s` stays: it times
+the bone ease into a turn, which is a pose and not a clip. Settling out of the turn is the
+`turn_settled` row. The guard test now looks for each action among every figure the map
+draws (`scenes/models/units`, `characters`, `signals`), not only the army's models.
+
+Three things still name a clip in code, and stay. A duel's strike and reply (#741). A
+chain's strike blend, because its clips are the art's list and their timing is the
+chain's. A clip read to measure something, not to choose it: a MARCH's length for a
+stride, the pose solvers' sampled clips, or an "is it marching" check.
+
+### Breaking changes for anyone with work in progress
+
+- `Map3DKing.action_for(moving)` is `row_for(moving)` (a row), and its `blend_s` export is
+  gone.
+- `Map3DLayerCouriers.action_for`, `GALLOP` and `IDLE` are gone: `Map3DSituations.courier`.
+- `Map3DCommanderRider.clip_for` and `WALK` are gone: `Map3DSituations.commander`. Its
+  `_gait` and `_clip_s` take situation codes.
+- `Map3DClipChain.start(anim, action, chain, code, index, blend_s)` takes the chain
+  dictionary, which carries its `guard` row. `Map3DVolleys._hand_back` takes the rows.
+- `Map3DUnitTurn._release` takes the rows in place of a blend.

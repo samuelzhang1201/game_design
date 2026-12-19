@@ -50,7 +50,8 @@ func _player() -> AnimationPlayer:
 
 func test_a_figure_strikes_by_turns_and_leaves_the_chain_on_a_new_action() -> void:
 	var anim := _player()
-	var chain := {"clips": ["ATTACK", "SLASH"], "lo": 0.05, "hi": 0.1}
+	var chain := {"clips": ["ATTACK", "SLASH"], "lo": 0.05, "hi": 0.1,
+		"guard": Map3DAnimator.row_of(preload("res://tests/suite_data.gd").repo().map3d_animation, Map3DSituations.CHAIN_GUARD)}
 	Map3DAnimator.act([anim], "ATTACK", 0.0, "REG_T", chain)
 	assert_eq(anim.current_animation, "GARRISON", "it stands its guard before its first strike")
 	await wait_until(func() -> bool: return int(anim.get_meta("chain")["n"]) >= 3, 5.0)

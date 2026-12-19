@@ -3,7 +3,7 @@ extends RefCounted
 ## An action that names SEVERAL clips (army_art.csv `chains`, e.g. the infantry's
 ## `ATTACK:ATTACK;SLASH;ATTACK_VAR1`) is a chain (士兵的动作能够
 ## 根据实际情况做出自动的选择): each figure plays one of its clips ONCE, stands
-## in its guard (GARRISON) for a pause, then plays the next. Which clip and how
+## in its guard (map3d_animation.csv's chain_guard row: GARRISON) for a pause, then plays the next. Which clip and how
 ## long a pause are hashed from the regiment, the figure and the strike's count
 ## (Map3DMarchLag.unit), so a rank never strikes in step and a replay looks the
 ## same. View-only: the kernel never sees it.
@@ -39,14 +39,15 @@ static func rest_s(code: String, index: int, n: int, lo: float, hi: float) -> fl
 	return lo + Map3DMarchLag.unit("%s|rest|%d|%d" % [code, index, n]) * (hi - lo)
 
 
-## Puts `anim` on the chain `clips` for `action` (already on it: left alone). The
-## figure first stands its guard for its own pause, so the rank starts staggered.
-static func start(anim: AnimationPlayer, action: String, clips: Array, code: String, index: int,
-		lo: float, hi: float, blend_s: float) -> void:
+## Puts `anim` on `chain` ({clips, lo, hi, guard: the chain_guard row}) for `action` (already
+## on it: left alone). The figure first stands its guard for its own pause, so the rank starts staggered.
+static func start(anim: AnimationPlayer, action: String, chain: Dictionary, code: String, index: int,
+		blend_s: float) -> void:
 	if anim.has_meta("chain") and String(anim.get_meta("chain")["action"]) == action:
 		return
-	anim.set_meta("chain", {"action": action, "clips": clips, "code": code, "i": index, "n": 0,
-		"lo": lo, "hi": hi})
+	var hi := float(chain["hi"])
+	anim.set_meta("chain", {"action": action, "clips": chain["clips"], "code": code, "i": index, "n": 0,
+		"lo": float(chain["lo"]), "hi": hi, "guard": chain.get("guard", {})})
 	if not anim.has_meta("chain_hooked"):
 		anim.animation_finished.connect(_finished.bind(anim))
 		anim.set_meta("chain_hooked", true)
@@ -66,7 +67,7 @@ static func _on(anim: AnimationPlayer, action: String) -> bool:
 
 
 static func _guard(anim: AnimationPlayer, blend_s: float, wait_s: float) -> void:
-	var guard := Map3DAnimator.clip_named(anim, "GARRISON")
+	var guard := Map3DAnimator.clip_named(anim, String((anim.get_meta("chain")["guard"] as Dictionary).get("action", "")))
 	if guard != "" and anim.current_animation != guard:
 		Map3DAnimator.play(anim, guard, blend_s)
 	var action := String(anim.get_meta("chain")["action"])
@@ -91,4 +92,4 @@ static func _finished(_clip: StringName, anim: AnimationPlayer) -> void:
 	if not anim.has_meta("chain"):
 		return
 	var c: Dictionary = anim.get_meta("chain")
-	_guard(anim, 0.25, rest_s(c["code"], c["i"], c["n"], c["lo"], c["hi"]))
+	_guard(anim, float((c["guard"] as Dictionary).get("blend_s", 0.0)), rest_s(c["code"], c["i"], c["n"], c["lo"], c["hi"]))

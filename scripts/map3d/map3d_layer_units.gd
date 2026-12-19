@@ -185,7 +185,9 @@ func _roster() -> void:
 		if not _pieces.has(key) and not _build(key, Units.row(ctx.repo, Sighting.model_unit(
 				ctx.state(), g), ctx.state()), Map3DFormation.tier_of(ctx.repo, 1000)).is_empty():
 			Map3DCourierRide.apply(_pieces[key], ghost_alpha)
-			play(key, STANDBY)
+			var ghost := Map3DAnimator.row_of(ctx.repo.map3d_animation, Map3DSituations.GHOST_STANDING)
+			_pieces[key]["blend_s"] = float(ghost["blend_s"])
+			play(key, String(ghost["action"]))
 		if _pieces.has(key):
 			live[key] = true
 			_shown_xz[key] = ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo, Vector2i(int(g["x_m"]), int(g["y_m"]))))
@@ -446,7 +448,7 @@ func _sync_action(code: String) -> void:
 	var picked := Map3DAnimator.pick(ctx.repo.map3d_animation,
 		Map3DSituations.regiment(walking or bool(_pieces[code].get("easing", false)), order, stance, _battle.action_of(code)),
 		String(_pieces[code].get("model", "")))
-	var action := String(picked.get("action", "STANDBY"))
+	var action := String(picked.get("action", ""))
 	var piece: Dictionary = _pieces[code]
 	piece["blend_s"] = float(picked.get("blend_s", blend_s))
 	if String(piece.get("action", "")) == action:

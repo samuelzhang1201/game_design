@@ -113,7 +113,7 @@ func shots_of(ctx: Map3DContext, pieces: Dictionary, tune: Dictionary, running: 
 			out.append(shot)
 	for anim: Variant in _claimed.keys():
 		if not held.get(anim, false) and not _hits.has(anim):
-			_hand_back(anim, _claimed[anim])
+			_hand_back(anim, _claimed[anim], tune.get("rows", {}))
 	return out
 
 
@@ -128,14 +128,15 @@ func _fires(ctx: Map3DContext, battle: Dictionary, code: String, day: int) -> bo
 
 
 ## A figure no longer firing takes its piece's action again (unless it fell meanwhile).
-func _hand_back(anim: Variant, piece: Dictionary) -> void:
+func _hand_back(anim: Variant, piece: Dictionary, rows: Dictionary) -> void:
 	_claimed.erase(anim)
 	if not is_instance_valid(anim) or (anim as AnimationPlayer).has_meta("fallen"):
 		return
 	(anim as AnimationPlayer).remove_meta("duel")
 	(anim as AnimationPlayer).speed_scale = 1.0
+	var released := Map3DAnimator.row_of(rows, Map3DSituations.FIGURE_RELEASED)
 	var action := String(piece.get("action", ""))
-	Map3DAnimator.act([anim], action if action != "" else "GARRISON", 0.2)
+	Map3DAnimator.act([anim], action if action != "" else String(released.get("action", "")), float(released.get("blend_s", 0.0)))
 
 
 ## The nearest drawn foe piece among `foes` to `at`: {at: where its figures are drawn now,
@@ -303,7 +304,7 @@ func _tick_hits(delta: float, tune: Dictionary) -> void:
 			continue
 		_hits.erase(anim)
 		if not _claimed.has(anim):
-			_hand_back(anim, h["piece"])
+			_hand_back(anim, h["piece"], tune.get("rows", {}))
 
 
 ## The arrow's tip and its shaft's way at its age; stuck, its tip `sink_h` heights into the ground
