@@ -55,9 +55,9 @@ static func preview(repo: DataRepository, state: GameState, realm: String, task:
 	if codes.is_empty():
 		return _refuse(repo, "order.refused.task_no_units")
 	for c: Variant in codes:
-		if not _own_land_unit(repo, state, realm, String(c)):
+		if not _own_land_unit(repo, state, realm, str(c)):
 			return _refuse(repo, "order.refused.task_bad_unit")
-		if TownMilitia.town_of(state, String(c)) != "":
+		if TownMilitia.town_of(state, str(c)) != "":
 			return _refuse(repo, "order.refused.militia_stays")
 	if not repo.task_kinds.has(kind):
 		return _refuse(repo, "order.refused.task_bad_kind")

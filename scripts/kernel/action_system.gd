@@ -56,7 +56,7 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 		if not previous.is_empty():
 			return Msg.legacy(previous["error"]) if previous.get("error") is String else previous.get("error", Msg.ok())
 	var row: Dictionary = data.actions[req.action_code]
-	var regiment := String(req.params.get("regiment", ""))
+	var regiment := str(req.params.get("regiment", ""))
 	if bool(state.regiments.get(regiment, {}).get("captured", false)):
 		return Msg.make("order.refused.regiment_surrendered")
 	var not_his := HouseLevies.order_refusal(data, state, req)
@@ -186,8 +186,8 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 				return Msg.make("order.refused.not_house_regiment", {"regiment": str(wanted), "house": family})
 			var own := HouseLevies.regiments_of(data, state, family)
 			for code: Variant in wanted:
-				if not String(code) in own or HouseLevies.is_kings(data, state, String(code)):
-					return Msg.make("order.refused.not_house_regiment", {"regiment": String(code), "house": family})
+				if not str(code) in own or HouseLevies.is_kings(data, state, str(code)):
+					return Msg.make("order.refused.not_house_regiment", {"regiment": str(code), "house": family})
 			var soon := HouseSummons.refusal(data, state, family)
 			if not Msg.is_ok(soon):
 				return soon

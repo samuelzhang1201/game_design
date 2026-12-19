@@ -41,7 +41,7 @@ static func order_refusal(repo: DataRepository, state: GameState, req: ActionReq
 	if units is Array:
 		codes.append_array(units)
 	for c: Variant in codes:
-		var code := String(c)
+		var code := str(c)
 		if not state.regiments.has(code) or ArmySystem.is_foe(state, code) \
 				or ArmySystem.realm_of(repo, code, state) != repo.resolve_realm("player_realm") \
 				or is_kings(repo, state, code):

@@ -376,3 +376,9 @@ func test_the_raid_rumour_offers_the_summons_of_the_threatened_march() -> void:
 	assert_eq(actions[0]["params"], {"house": "Harrow"})
 	assert_eq(actions[0]["label"], Msg.make("letter.order.summon", {"house": "Harrow"}))
 	assert_eq(Msg.key_of(MissiveLog.actions_of(data, s, letter)[0]["error"]), "")
+
+func test_a_number_among_the_regiments_is_refused_not_a_crash() -> void:
+	var sys := ActionSystem.new(data)
+	for bad: Variant in [3, 2.5]:
+		var req := ActionRequest.make("HOUSE_SUMMON", {"house": "Harrow", "regiments": [bad]})
+		assert_eq(Msg.key_of(sys.validate(req, s)), "order.refused.not_house_regiment", str(bad))

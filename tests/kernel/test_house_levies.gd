@@ -707,3 +707,10 @@ func test_a_foe_turning_for_home_is_let_go() -> void:
 	HouseLevies.defend_day(data, s)
 	for c: String in free:
 		assert_ne(String(s.regiments[c]["order"]), ArmySystem.ORDER_MARCH, c)
+
+func test_a_number_among_the_unit_codes_is_refused_not_a_crash() -> void:
+	var actions := ActionSystem.new(data)
+	for bad: Variant in [3, 2.5]:
+		var req := ActionRequest.make("ARMY_TASK", {"request_id": "tn", "kind": "patrol", "unit_codes": [bad],
+			"center_x_m": 0, "center_y_m": 0, "radius_m": 1000})
+		assert_false(Msg.is_ok(actions.validate(req, s)), str(bad))
