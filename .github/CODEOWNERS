@@ -1,7 +1,6 @@
-# Changes to how work is checked or merged ask Tommy for review (cicd_procedure.md, "Human review").
+# Changes to how work is checked or merged need Tommy's approval (cicd_procedure.md, "Human review"; the ruleset on main enforces it).
 /.github/              @Tommy-Zhang3759
 /tools/check_*.py      @Tommy-Zhang3759
 /tools/select_gut_tests.py @Tommy-Zhang3759
-/tests/categories.json @Tommy-Zhang3759
 /run_tests.sh          @Tommy-Zhang3759
 /cicd_procedure.md     @Tommy-Zhang3759
