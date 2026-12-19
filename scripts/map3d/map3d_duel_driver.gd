@@ -258,6 +258,7 @@ func run(battles: Array, delta: float, running: bool, tune: Dictionary) -> Array
 			_stepping.erase(f)  # freed with its piece
 		elif not _pace(f, delta, running, tune):
 			_stepping.erase(f)
+			(f["child"] as Dictionary).erase("paced_at")  # what it walks off the duel is not `_pace`'s
 			hand_back(f, tune)
 	_fade(delta, running, tune)
 	scrum.keep(battles.map(func(b: Dictionary) -> int: return int(b["id"])))
@@ -326,7 +327,6 @@ static func hand_back(f: Dictionary, tune: Dictionary) -> void:
 	var anim: AnimationPlayer = f["anim"]
 	anim.remove_meta("duel")
 	anim.speed_scale = 1.0
-	(f["child"] as Dictionary).erase("paced_at")  # what it walks off the duel is not `_pace`'s
 	var action := String((f["piece"] as Dictionary).get("action", ""))
 	if action == "":
 		_start(anim, "GARRISON", 0.0)
