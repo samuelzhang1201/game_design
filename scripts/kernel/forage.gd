@@ -79,8 +79,9 @@ static func stripped_capacity(repo: DataRepository, state: GameState, province: 
 		* (1000 - clampi(int(state.forage_stripped.get(province, 0)), 0, 1000)) / 1000
 
 
-## "home" (the crown's own), "enemy", "grey" (neutral, wary, unknown) or "none"
-## (a friend's land, a province nobody holds, or no province at all).
+## "home" (the crown's own), "enemy", "grey" (friendly, neutral, wary, rival,
+## unknown) or "none" (a treaty realm's land, a province nobody holds, or no
+## province at all).
 static func land_kind(repo: DataRepository, state: GameState, province: String) -> String:
 	if province == "":
 		return NONE
@@ -92,7 +93,7 @@ static func land_kind(repo: DataRepository, state: GameState, province: String) 
 	match Intel.stance_of(repo, state, holder):
 		"Enemy":
 			return ENEMY
-		"Neutral", "Suspicion", "Unknown":
+		"Neutral", "Suspicion", "Rival", "Friendly", "Unknown":
 			return GREY
 	return NONE
 

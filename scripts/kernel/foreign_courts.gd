@@ -29,8 +29,9 @@ static func band(state: GameState, kingdom: String) -> String:
 	return String((state.realms.get(kingdom, {}) as Dictionary).get("band", ""))
 
 ## Moves the realm's standing by delta, within ±100, and logs it with its
-## reason; while the realm is locked a rise applies nothing. Then the band
-## follows (__reband). Returns the delta that applied.
+## reason; while the realm is locked a rise applies nothing, and a move that
+## applies nothing logs nothing. Then the band follows (__reband). Returns the
+## delta that applied.
 static func move(repo: DataRepository, state: GameState, kingdom: String, delta: int,
 		reason: Dictionary) -> int:
 	var r: Dictionary = state.realms[kingdom]
@@ -39,6 +40,8 @@ static func move(repo: DataRepository, state: GameState, kingdom: String, delta:
 	var was := int(r["standing"])
 	r["standing"] = clampi(was + delta, -100, 100)
 	var applied := int(r["standing"]) - was
+	if applied == 0:
+		return 0
 	var log: Array = r["log"]
 	log.append({"tick": state.tick, "delta": applied, "reason": reason})
 	var keep := maxi(int(repo.bal("house_log_keep")), 1)
@@ -55,6 +58,69 @@ static func locked(repo: DataRepository, state: GameState, kingdom: String) -> b
 		return false
 	return state.absolute_day() < host_day + int(repo.bal("standing_lock_days")) \
 		or __host_in_realm(repo, state, kingdom)
+
+## The day's border (§7): a foreign realm whose host stands in the player's
+## realm falls to standing_host_cross on the first such day (no lock running),
+## and every such day restarts its lock: host_day is today.
+static func step_day(repo: DataRepository, state: GameState) -> void:
+	var today := state.absolute_day()
+	var kingdoms: Array = state.realms.keys()
+	kingdoms.sort()
+	for kingdom: String in kingdoms:
+		if not __host_in_realm(repo, state, kingdom):
+			continue
+		var r: Dictionary = state.realms[kingdom]
+		var host_day := int(r["host_day"])
+		if host_day < 0 or today >= host_day + int(repo.bal("standing_lock_days")):
+			move(repo, state, kingdom, int(repo.bal("standing_host_cross")) - int(r["standing"]),
+				Msg.make("realm.reason.host_crossed", {"kingdom": kingdom}))
+		r["host_day"] = today
+
+## A foreign realm's month of crown income, whole gold: its people (urban and
+## rural) × its poll tax × foreign_income_per_head_milli / 1000, floored once.
+static func month_income(repo: DataRepository, state: GameState, kingdom: String) -> int:
+	var base := "economy.kingdoms.%s." % kingdom
+	var people := int(WorldLedger.value_of(repo, state, base + "urban_population")) \
+		+ int(WorldLedger.value_of(repo, state, base + "rural_population"))
+	var poll := float(WorldLedger.value_of(repo, state, base + "poll_tax"))
+	return int(floorf(float(people) * poll * repo.bal("foreign_income_per_head_milli") / 1000.0))
+
+## The month abroad, per kingdom in code order: an open trade route raises the
+## standing by standing_trade_open up to standing_trade_cap; then the treasury
+## moves foreign_treasury_refill_permille of the way toward
+## foreign_treasury_months of its month_income, the step cut to whole gold
+## toward zero.
+static func settle_month(repo: DataRepository, state: GameState) -> void:
+	var open: Dictionary = {}
+	for route: Dictionary in MarketSystem.routes(repo, state):
+		if bool(route["open"]):
+			open[String(route["kingdom"])] = true
+	var cap := int(repo.bal("standing_trade_cap"))
+	var kingdoms: Array = state.realms.keys()
+	kingdoms.sort()
+	for kingdom: String in kingdoms:
+		var standing_now := standing(state, kingdom)
+		if open.has(kingdom) and standing_now < cap:
+			move(repo, state, kingdom, mini(int(repo.bal("standing_trade_open")), cap - standing_now),
+				Msg.make("realm.reason.trade_open", {"kingdom": kingdom}))
+		__refill(repo, state, kingdom)
+
+## The kingdom's toll on the crown's trade, per mille of the full toll: its
+## band's toll_permille; a treaty, or a kingdom without a record, reads Neutral.
+static func toll_permille(repo: DataRepository, state: GameState, kingdom: String) -> int:
+	var row := __band_row(repo, band(state, kingdom))
+	if row.is_empty():
+		row = __band_row(repo, "Neutral")
+	return int(row["toll_permille"])
+
+static func __refill(repo: DataRepository, state: GameState, kingdom: String) -> void:
+	var path := "economy.kingdoms.%s.treasury" % kingdom
+	var target := int(repo.bal("foreign_treasury_months")) * month_income(repo, state, kingdom)
+	var gap := float(target) - float(WorldLedger.value_of(repo, state, path))
+	var step := int(gap * repo.bal("foreign_treasury_refill_permille") / 1000.0)
+	if step != 0:
+		WorldLedger.apply(repo, state, path, float(step),
+			Msg.make("realm.reason.treasury_refill", {"kingdom": kingdom}), "realm:" + kingdom)
 
 ## The band moves only past an edge by standing_band_margin: down, when the
 ## standing is below the current band's min_standing less the margin, into the

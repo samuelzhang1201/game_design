@@ -754,8 +754,10 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 				state.closed_routes.sort()
 				effects.append({"metric": "trade", "delta": 0.0,
 					"reason": Msg.make("outcome.trade.closed", {"kingdom": k})})
-				# The merchants' goodwill (spec M6); the kingdom's own
-				# relationship waits for diplomacy to be state (a no-op hook).
+				# The merchants' goodwill (spec M6) and the kingdom's standing
+				# (ECONOMY_SYSTEM.md §7).
+				ForeignCourts.move(data, state, k, int(data.bal("standing_trade_closed")),
+					Msg.make("realm.reason.route_closed", {"kingdom": k}))
 				if state.characters.has(GUILDMASTER):
 					(state.characters[GUILDMASTER] as Character).change_opinion(
 						int(data.bal("trade_close_opinion")), Msg.make("opinion.reason.trade_closed", {"kingdom": k}), state.tick)

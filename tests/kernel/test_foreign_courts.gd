@@ -71,3 +71,76 @@ func test_the_realms_read_back_bit_exact() -> void:
 	ForeignCourts.move(data, s, "corwyn", -7, why)
 	var d := s.to_dict()
 	assert_eq(GameState.from_dict(d).to_dict(), d)
+
+func test_a_treaty_band_does_not_move() -> void:
+	s.realms["corwyn"]["band"] = "Vassal"
+	ForeignCourts.move(data, s, "corwyn", -110, why)
+	assert_eq(ForeignCourts.standing(s, "corwyn"), -100)
+	assert_eq(ForeignCourts.band(s, "corwyn"), "Vassal")
+
+func test_an_open_route_raises_standing_one_a_month_up_to_25() -> void:
+	_to("irongate", 30)
+	for i in 20:
+		ForeignCourts.settle_month(data, s)
+	assert_eq(ForeignCourts.standing(s, "corwyn"), 25)
+	ForeignCourts.settle_month(data, s)
+	assert_eq(ForeignCourts.standing(s, "corwyn"), 25)
+	assert_eq(ForeignCourts.standing(s, "irongate"), 30, "a realm above the cap keeps its standing")
+
+func test_closing_a_route_costs_ten() -> void:
+	ActionSystem.new(data).execute(ActionRequest.make("TRADE_ROUTE_SET", {"kingdom": "irongate", "open": 0}), s)
+	assert_eq(ForeignCourts.standing(s, "irongate"), -35)
+
+func _foe_in(province: String) -> void:
+	var prov: Dictionary = data.provinces[province]
+	var m := ArmyRoute.pack_to_metres(data, Vector2(float(prov["center_x"]), float(prov["center_y"])))
+	var host: Dictionary = data.raid_hosts[0]
+	host["appear_day"] = s.absolute_day() - 10
+	EnemyAi.spawn(data, s, host)
+	for c: String in s.foes:
+		s.foes[c]["x_m"] = m.x
+		s.foes[c]["y_m"] = m.y
+
+func test_a_host_across_the_border_drops_standing_to_minus_100_and_locks_it() -> void:
+	_foe_in(String(MapManors.controlled_provinces(data, s)[0]))
+	var kingdom := ArmySystem.realm_of(data, String(s.foes.keys()[0]), s)
+	ForeignCourts.step_day(data, s)
+	assert_eq(ForeignCourts.standing(s, kingdom), -100)
+	assert_eq(ForeignCourts.band(s, kingdom), "Enemy")
+	var logged := (s.realms[kingdom]["log"] as Array).size()
+	assert_eq(ForeignCourts.move(data, s, kingdom, 20, why), 0)
+	assert_eq((s.realms[kingdom]["log"] as Array).size(), logged, "a move that applies nothing logs nothing")
+	s.foes.clear()
+	s.realms[kingdom]["host_day"] = s.absolute_day() - int(data.bal("standing_lock_days"))
+	assert_eq(ForeignCourts.move(data, s, kingdom, 20, why), 20)
+
+func test_the_treasury_moves_a_tenth_toward_six_months() -> void:
+	var path := "economy.kingdoms.corwyn.treasury"
+	var t := float(WorldLedger.value_of(data, s, path))
+	var g := int(data.bal("foreign_treasury_months")) * ForeignCourts.month_income(data, s, "corwyn")
+	ForeignCourts.settle_month(data, s)
+	assert_almost_eq(float(WorldLedger.value_of(data, s, path)), t + floorf((float(g) - t) / 10.0), 0.001)
+
+func _route(kingdom: String) -> Dictionary:
+	for r: Dictionary in MarketSystem.routes(data, s):
+		if String(r["kingdom"]) == kingdom:
+			return r
+	return {}
+
+func test_tolls_follow_the_band() -> void:
+	_to("corwyn", -100)
+	assert_eq(int(_route("corwyn")["toll"]), 0, "an Enemy pays no toll")
+	_to("corwyn", 70)
+	assert_eq(ForeignCourts.band(s, "corwyn"), "Friendly")
+	var r := _route("corwyn")
+	var eff := int(Governance.factors(data, s, "trade_route")["efficiency"])
+	@warning_ignore("integer_division")
+	var want := int(r["value"]) * int(data.bal("trade_toll_permille")) * eff * 1200 / 1000000000
+	assert_eq(int(r["claimed"]), want)
+
+func test_the_opening_tolls_are_unchanged() -> void:
+	var sum := 0
+	for r: Dictionary in MarketSystem.routes(data, s):
+		sum += int(r["toll"])
+	# the opening on beria, seed 44, measured on the code before tolls followed the band
+	assert_eq(sum, 240)

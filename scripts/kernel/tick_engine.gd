@@ -211,6 +211,7 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String) -> Dictiona
 		"DAILY_ECONOMY":
 			RealmEconomy.step_day(data, state)
 			HouseContract.step_day(data, state)
+			ForeignCourts.step_day(data, state)
 			ArmyPay.step_day(data, state)
 			HouseLevies.step_day(data, state)
 			ArmyPay.unpaid_leave(data, state)
@@ -513,6 +514,8 @@ func _after_battles(state: GameState) -> void:
 	# The month's economy is computed a bucket a day (spec §11.2).
 	RealmEconomy.step_day(data, state)
 	HouseContract.step_day(data, state)
+	# a foreign host across the border drops its realm's standing
+	ForeignCourts.step_day(data, state)
 	ArmyPay.step_day(data, state)
 	# after the day's pay, so the last free day is still the house's
 	HouseLevies.step_day(data, state)
@@ -697,6 +700,9 @@ func _settle_month(state: GameState) -> TickReport:
 	# (ECONOMY_SYSTEM.md §5.1), after the month's pay, so the days a house kept
 	# a regiment are charged to that house.
 	HouseLevies.settle_owners(data, state)
+	# The month abroad (ECONOMY_SYSTEM.md §7): trade moves each foreign realm's
+	# standing and its treasury refills, after the men's pay (§8).
+	ForeignCourts.settle_month(data, state)
 	# The columns that lived off the land settle their month right after it
 	# (spec 2026-10-10-foraging-and-desertion §3.3 step 8, ruling R8), so the
 	# drift and the wound recovery above do not undo the foraging's gain and

@@ -74,5 +74,11 @@ house_sell_keep_regard,50,HOUSE SERVICE: regard at which a house sells a manor t
 house_sell_keep_dues_months,12,HOUSE SERVICE: months of unpaid dues past which a house sells such a manor (spec 5.1)
 recruit_house_min_regard,0,HOUSE SERVICE: lowest regard at which the crown recruits in a house's province (spec 5.1)
 standing_band_margin,5,FOREIGN STANDING: points past a band's edge a realm's standing must go before the stance it shows changes (spec 7, plan)
-standing_lock_days,180,FOREIGN STANDING: days after a realm's host is gone from the realm before its standing can rise again (spec 7)
+standing_lock_days,180,FOREIGN STANDING: days after the last day a realm's host stood in the realm (ForeignCourts.step_day sets host_day to each such day) before its standing can rise again (spec 7)
 standing_host_cross,-100,FOREIGN STANDING: the standing a realm falls to when its host crosses the crown's border (spec 7)
+standing_trade_open,1,FOREIGN STANDING: a month of an open trade route raises the buyer realm's standing by this (spec 7)
+standing_trade_cap,25,FOREIGN STANDING: an open trade route raises a realm's standing no higher than this (spec 7)
+standing_trade_closed,-10,FOREIGN STANDING: closing a trade route moves the buyer realm's standing by this (spec 7)
+foreign_treasury_months,6,FOREIGN TREASURY: months of its crown income a foreign treasury refills toward (spec 7)
+foreign_treasury_refill_permille,100,FOREIGN TREASURY: share of the gap to its target a foreign treasury closes each month (spec 7)
+foreign_income_per_head_milli,3,"FOREIGN TREASURY: a foreign realm's month of crown income per head per poll tax, in thousandths of a gold (plan, tune): calibrated on the player's realm (beria seed 44, opening): 4102027 people x poll tax 0.13889 = 569726, against a measured month of 1587 dues + 240 tolls = 1827, so 1827000 / 569726 = 3.2, floored to 3 (the formula then gives 1709)"

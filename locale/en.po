@@ -10253,6 +10253,18 @@ msgstr "the field"
 msgid "prisoner.unequal_exchange"
 msgstr "Only equal reciprocal prisoner counts are accepted."
 
+msgid "realm.reason.host_crossed"
+msgstr "the host of {kingdom} crossed our border"
+
+msgid "realm.reason.route_closed"
+msgstr "the trade route to {kingdom} closed"
+
+msgid "realm.reason.trade_open"
+msgstr "a month of open trade with {kingdom}"
+
+msgid "realm.reason.treasury_refill"
+msgstr "the treasury of {kingdom} refills with its month"
+
 #. a line of a man's record (GameState.records, the ledger card; I18N step 19a)
 msgid "record.caught_skimming"
 msgstr "Caught skimming {flow}, {season} of year {year} ({gold} gold)"

@@ -9751,6 +9751,18 @@ msgstr "战场"
 msgid "prisoner.unequal_exchange"
 msgstr "只接受双方人数相等的战俘交换。"
 
+msgid "realm.reason.host_crossed"
+msgstr "{kingdom}的军队越过了我们的边境"
+
+msgid "realm.reason.route_closed"
+msgstr "通往{kingdom}的商路关闭"
+
+msgid "realm.reason.trade_open"
+msgstr "与{kingdom}通商一月"
+
+msgid "realm.reason.treasury_refill"
+msgstr "{kingdom}的国库按月回补"
+
 msgid "record.caught_skimming"
 msgstr "第 {year} 年{season}，私吞{flow}被抓（{gold} 金）"
 
