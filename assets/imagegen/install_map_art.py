@@ -11,7 +11,7 @@
     python3 assets/imagegen/install_map_art.py arms       # A-xxx -> assets/2D/arms/<pack>/<key>.png (ARMS_PACK=id, default maps.csv) (house and kingdom arms)
     python3 assets/imagegen/install_map_art.py army_paintings  # B-37..42 -> assets/2D/paintings/armies/<piece>.png (army card)
     python3 assets/imagegen/install_map_art.py app_icon   # X-01 -> icon.png (the game's application icon)
-    python3 assets/imagegen/install_map_art.py events     # V-35..V-56 (event_art.csv) -> assets/2D/events/illustrations/<event_id>.png (the audience window's event band)
+    python3 assets/imagegen/install_map_art.py events     # V-35..V-57 (event_art.csv) -> assets/2D/events/illustrations/<event_id>.png (the audience window's event band)
     python3 assets/imagegen/install_map_art.py courier_paintings  # B-43..47 -> assets/2D/paintings/couriers/<key>.png (courier card, the desk's receipt)
     python3 assets/imagegen/install_map_art.py missive  # U-20..26 -> assets/2D/ui/missive_board/<key>.png (the Missive board)
 
@@ -547,7 +547,7 @@ def install_paintings(size: tuple = PAINT_SIZE, table: str = "estate_paint_art.c
 
 
 ## The audience window's event band (chapter 0): library
-## V-35..V-56 on the wide [C-EVENT] canvas, mapped to an event_id by
+## V-35..V-57 on the wide [C-EVENT] canvas, mapped to an event_id by
 ## event_art.csv. Drawn across the top of the audience window as a band about
 ## 740 x 170 design px (EventArt in conversation.tscn), so EVENT_SIZE is that
 ## band's shape at roughly 1.7x — the art is a painting, not a crisp icon, and
