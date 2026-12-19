@@ -13050,7 +13050,7 @@ msgid "card.log.plot"
 msgstr "钱袋 {change_signed} · {Season} {month}, Year {year}"
 
 msgid "card.log.plot_unknown"
-msgstr "钱袋 {change_signed}，朝廷不知缘由 · {Season} {month}, Year {year}"
+msgstr "钱袋 {change_signed} · {Season} {month}, Year {year}"
 
 msgid "letter.title.plot_found"
 msgstr "{kingdom}一直在暗中资助一个家族"

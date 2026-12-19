@@ -13291,7 +13291,7 @@ msgid "card.log.plot"
 msgstr "purse {change_signed} · {Season} {month}, Year {year}"
 
 msgid "card.log.plot_unknown"
-msgstr "purse {change_signed}, for no reason the court knows · {Season} {month}, Year {year}"
+msgstr "purse {change_signed} · {Season} {month}, Year {year}"
 
 msgid "letter.title.plot_found"
 msgstr "{kingdom} has been paying a house"

@@ -293,7 +293,7 @@ static func __plot(repo: DataRepository, state: GameState, kingdom: String) -> v
 	HouseContract.pay_in(repo, state, family, gold)
 	var h: Dictionary = state.houses[family]
 	h["memory"] = clampi(int(h["memory"]) + int(repo.bal("plot_memory")), -100, 100)
-	HouseContract.log_line(repo, state, family, "plot", int(repo.bal("plot_memory")), why)
+	HouseContract.log_line(repo, state, family, "plot", gold, why)
 	var spy: String = String(state.council.get("spymaster", ""))
 	var found: bool = state.characters.has(spy) \
 		and int(state.characters[spy].skills.get("sk_intrigue", 0)) >= int(repo.bal("plot_find_skill"))

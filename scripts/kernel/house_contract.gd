@@ -3,7 +3,7 @@ extends RefCounted
 ## The houses of the player's realm and what each owes the crown
 ## (docs/design/ECONOMY_SYSTEM.md §4): GameState.houses, family ->
 ## {purse, unpaid, memory, enemy_days, log}. The crown's own house keeps no
-## record. A log entry is {tick, kind: "memory"|"dues"|"pay", delta, reason: Msg} (log_line).
+## record. A log entry is {tick, kind: "memory"|"dues"|"pay"|"loan"|"aid"|"plot", delta, reason: Msg, found?: bool} (log_line; `found` only on a "plot").
 
 ## The families of the provinces the player's realm holds now, sorted, without
 ## the crown's house.
@@ -66,7 +66,9 @@ static func remember(repo: DataRepository, state: GameState, family: String, del
 ## Adds an entry to a house's log, {tick, kind, delta, reason}, keeping the
 ## newest house_log_keep. Kinds: "memory" (delta in points), "dues" (gold
 ## withheld), "pay" (gold it paid its men, negative), "loan" (gold it lent
-## the crown, negative, or was paid back) and "aid" (gold it gave the crown, negative).
+## the crown, negative, or was paid back), "aid" (gold it gave the crown, negative)
+## and "plot" (gold a hostile realm paid it, positive; ForeignCourts adds `found`,
+## whether the spymaster learned who paid).
 static func log_line(repo: DataRepository, state: GameState, family: String, kind: String, delta: int,
 		reason: Dictionary) -> void:
 	var h: Dictionary = state.houses[family]

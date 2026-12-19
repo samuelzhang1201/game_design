@@ -56,6 +56,7 @@ func test_an_enemy_with_money_pays_the_house_with_the_lowest_regard() -> void:
 	var plots := _plots()
 	assert_eq(plots.size(), 1)
 	assert_eq(plots[0][0], low)
+	assert_eq(int(plots[0][1]["delta"]), gold, "the line shows the purse's gold, not the memory")
 
 func test_a_skilled_spymaster_finds_it_and_names_both() -> void:
 	var low := _enemy_with_money(1000)
