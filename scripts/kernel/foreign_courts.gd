@@ -2,7 +2,10 @@ class_name ForeignCourts
 extends RefCounted
 ## Each foreign realm's standing toward the crown (docs/design/ECONOMY_SYSTEM.md
 ## §7): GameState.realms, kingdom -> {standing, band, host_day, gifts, tribute,
-## log}. The standing is -100..100; the band is the stance the screens show,
+## tribute_row, log}. tribute is {gold, months_left} or {} for none;
+## tribute_row is {paid, last_tick}: the months of tribute paid in full in a
+## row and the tick of the last of them (-1 for none), which outlive the
+## tribute's term until a month passes without a full payment. The standing is -100..100; the band is the stance the screens show,
 ## a row of repo.standing_bands, or a treaty (a pack stance that is no band),
 ## which never changes. host_day is the absolute day the realm's host last
 ## crossed the border, -1 for none. A log entry is {tick, delta, reason: Msg}.
@@ -18,7 +21,7 @@ static func ensure(repo: DataRepository, state: GameState) -> void:
 		var stance := Intel.stance_of(repo, null, kingdom)
 		var row := __band_row(repo, stance)
 		state.realms[kingdom] = {"standing": int(row.get("seed", 0)), "band": stance, "host_day": -1,
-			"gifts": [], "tribute": {}, "log": []}
+			"gifts": [], "tribute": {}, "tribute_row": {"paid": 0, "last_tick": -1}, "log": []}
 
 ## The realm's standing, -100..100; 0 for a kingdom without a record.
 static func standing(state: GameState, kingdom: String) -> int:
@@ -167,20 +170,24 @@ static func tribute_refusal(_repo: DataRepository, state: GameState, kingdom: St
 		return Msg.make("order.refused.bad_tribute", {"kingdom": kingdom})
 	return Msg.ok()
 
-## Sets the realm's tribute: gold a month for months; gold 0 ends it.
+## Sets the realm's tribute: gold a month for months; gold 0 ends it. The
+## tribute_row is left as it is: the next settled month decides it.
 static func set_tribute(_repo: DataRepository, state: GameState, kingdom: String, gold: int, months: int) -> void:
 	state.realms[kingdom]["tribute"] = {} if gold <= 0 \
-		else {"gold": gold, "months_left": months, "paid_in_row": 0}
+		else {"gold": gold, "months_left": months}
 
 ## The month's tribute (§8: the last payment of the month, after the men's
 ## pay): the treasury pays what it holds of it, never below zero, into the
-## realm's treasury. Paid in full, the row grows, the standing rises by
-## tribute_standing and legitimacy moves by tribute_legitimacy; short, the row
-## breaks and the shortfall is not owed. At the end of its months it ends.
+## realm's treasury. Paid in full, the tribute_row grows and keeps the tick,
+## the standing rises by tribute_standing and legitimacy moves by
+## tribute_legitimacy; short, or with no tribute set, the row breaks, and a
+## shortfall is not owed. At the end of its months the tribute ends; the row
+## stays.
 static func __pay_tribute(repo: DataRepository, state: GameState, kingdom: String) -> void:
 	var r: Dictionary = state.realms[kingdom]
 	var t: Dictionary = r["tribute"]
 	if t.is_empty():
+		r["tribute_row"] = {"paid": 0, "last_tick": tribute_row(state, kingdom)["last_tick"]}
 		return
 	var gold := int(t["gold"])
 	var paid := mini(gold, maxi(int(state.metrics.get("treasury", 0.0)), 0))
@@ -189,20 +196,21 @@ static func __pay_tribute(repo: DataRepository, state: GameState, kingdom: Strin
 		WorldLedger.apply(repo, state, "metrics.treasury", -float(paid), why, "realm:" + kingdom)
 		WorldLedger.apply(repo, state, "economy.kingdoms.%s.treasury" % kingdom, float(paid), why, "realm:" + kingdom)
 	if paid == gold:
-		t["paid_in_row"] = int(t["paid_in_row"]) + 1
+		r["tribute_row"] = {"paid": int(tribute_row(state, kingdom)["paid"]) + 1, "last_tick": state.tick}
 		move(repo, state, kingdom, int(repo.bal("tribute_standing")), why)
 		WorldLedger.apply(repo, state, "metrics.legitimacy", repo.bal("tribute_legitimacy"), why, "realm:" + kingdom)
 	else:
-		t["paid_in_row"] = 0
+		r["tribute_row"] = {"paid": 0, "last_tick": tribute_row(state, kingdom)["last_tick"]}
 	t["months_left"] = int(t["months_left"]) - 1
 	if int(t["months_left"]) <= 0:
 		r["tribute"] = {}
 
 ## Why the host stays home on its appear_day, "" when it comes:
 ## "road_closed" when its row's stays_if_flag is a story flag that is set;
-## "tribute" when it is a reserve and its realm has had
-## tribute_keeps_reserve_months of tribute paid in full in a row. The main host
-## and the foray always come.
+## "tribute" when it is a reserve and its realm's tribute_row reaches
+## tribute_keeps_reserve_months with its last full payment in the month
+## settled last before the host's appear_day (no month boundary between
+## them). The main host and the foray always come.
 static func keeps_home(repo: DataRepository, state: GameState, host_code: String) -> String:
 	var row := EnemyAi.row_of(repo, host_code)
 	var flag := String(row.get("stays_if_flag", ""))
@@ -210,10 +218,19 @@ static func keeps_home(repo: DataRepository, state: GameState, host_code: String
 		return "road_closed"
 	if String(row.get("role", "")) != EnemyAi.ROLE_RESERVE:
 		return ""
-	var t: Dictionary = (state.realms.get(__realm_of_host(repo, state, host_code), {}) as Dictionary).get("tribute", {})
-	if int(t.get("paid_in_row", 0)) >= int(repo.bal("tribute_keeps_reserve_months")):
+	var row_now := tribute_row(state, __realm_of_host(repo, state, host_code))
+	@warning_ignore("integer_division")
+	var settled_before := (maxi(int(row.get("appear_day", 1)), 1) - 1) / Calendar.DAYS_PER_TICK
+	if int(row_now["paid"]) >= int(repo.bal("tribute_keeps_reserve_months")) \
+			and int(row_now["last_tick"]) == settled_before:
 		return "tribute"
 	return ""
+
+## The realm's run of tribute paid in full: {paid, last_tick}; {0, -1} for a
+## realm without one.
+static func tribute_row(state: GameState, kingdom: String) -> Dictionary:
+	var row: Dictionary = (state.realms.get(kingdom, {}) as Dictionary).get("tribute_row", {})
+	return {"paid": int(row.get("paid", 0)), "last_tick": int(row.get("last_tick", -1))}
 
 ## What a tribute to the kingdom buys against its hosts, said before the king
 ## pays: for a realm with a reserve host still assembled, the first such host

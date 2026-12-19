@@ -72,7 +72,7 @@ only what differs from the map pack, plus a log for each kind of change.
 | Territory | `province_owner` + `territory_log`, `occupations`, `town_losses`, `town_takes` |
 | World ledger | `world` + `world_log` (paths from `world_schema.csv`) |
 | Manors and economy | `manor_owner`, `manor_province`, `manor_buildings`, `manor_works`, `manor_focus`, `manor_log`, `houses` (family → purse, unpaid dues, memory, log), `workshop_rate`, `idle_buildings`, `closed_routes`, `wealth_tiers`, `town_stock` |
-| Abroad | `realms` (kingdom → standing, band, host_day, gifts, tribute, log) |
+| Abroad | `realms` (kingdom → standing, band, host_day, gifts, tribute, tribute_row, log) |
 | Governance | `governors`, `skims`, `caught`, `records` |
 | Laws and development | `law_decree`, `law_in_force`, `law_cooldown`, `development`, `development_log` |
 | Armies (records) | `army_roster` (every realm's units: what they are), `regiments` (the crown's records: where, order, stance, supplies), `foes` (the raiders' records), `ai_hosts`, `town_seat`, `army_groups` (+ id, log) |

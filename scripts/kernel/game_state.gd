@@ -275,7 +275,8 @@ var manor_log: Array = []
 ## the crown's house has no record.
 var houses: Dictionary = {}
 ## Each foreign realm's standing toward the crown (ForeignCourts): kingdom ->
-## {standing, band, host_day, gifts, tribute, log}; the player's realm has no record.
+## {standing, band, host_day, gifts, tribute, tribute_row, log}; the player's
+## realm has no record.
 var realms: Dictionary = {}
 ## The player's regiments (ArmySystem): code ->
 ## {morale, wounded, dead, supplies, training, carry_days, the march fields
