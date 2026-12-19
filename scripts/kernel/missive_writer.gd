@@ -127,13 +127,28 @@ static func left_unpaid(repo: DataRepository, state: GameState, family: String, 
 	var owed := 0
 	for code: String in sent:
 		owed += int((state.regiments[code] as Dictionary).get("owed", 0))
-	var subject := house_province(repo, state, family)
-	var prov: Dictionary = repo.provinces.get(subject, {})
-	var centre := Vector2(float(prov.get("center_x", 0)), float(prov.get("center_y", 0)))
 	return MissiveLog.make("left_unpaid", "truth", state.absolute_day(),
-		MissiveLog.subject("province", subject, -1, centre), Msg.make("letter.title.left_unpaid", house),
+		__house_subject(repo, state, family), Msg.make("letter.title.left_unpaid", house),
 		[MissiveLog.exact("regiments@" + family, Msg.make("letter.label.left_regiments", house), sent.size()),
 		MissiveLog.exact("owed@" + family, Msg.make("letter.label.left_owed", house), owed)])
+
+## The marshal's letter as a house's serving regiments near the end of their
+## free days (HouseLevies.step_day): the fewest free days any has left and
+## how many serve. About the house's province (house_province).
+static func free_days_ending(repo: DataRepository, state: GameState, family: String, fewest: int,
+		regiments: int) -> Dictionary:
+	var house := {"house": family}
+	return MissiveLog.make("free_days", "truth", state.absolute_day(),
+		__house_subject(repo, state, family), Msg.make("letter.title.free_days_ending", house),
+		[MissiveLog.exact("free_days@" + family, Msg.make("letter.label.free_days_left", house), fewest),
+		MissiveLog.exact("regiments@" + family, Msg.make("letter.label.free_days_regiments", house), regiments)])
+
+## A letter's subject for a house: its province (house_province) at its centre.
+static func __house_subject(repo: DataRepository, state: GameState, family: String) -> Dictionary:
+	var subject := house_province(repo, state, family)
+	var prov: Dictionary = repo.provinces.get(subject, {})
+	return MissiveLog.subject("province", subject, -1,
+		Vector2(float(prov.get("center_x", 0)), float(prov.get("center_y", 0))))
 
 
 ## The label of each part of a summons score (HouseSummons.score).

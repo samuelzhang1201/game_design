@@ -1,6 +1,6 @@
 # Economy System: the feudal contract
 
-**Status: stages 1 and 2 of §11 are built** (§4, §5, steps 1 to 4 of §8, and the house page of §9 without the loans); stage 3 is design. What the game does today is `MANOR_SYSTEM.md` (manors, the purses) and `GAME_RULES.md`. When a stage lands, its PR updates those documents. Numbers marked *(tune)* are starting values for `data/`, not rules.
+**Status: stages 1 and 2 of §11 are built** (§4, §5, steps 1 to 4 of §8, and §9's house page and letters, without the loans and the plots); stage 3 is design. What the game does today is `MANOR_SYSTEM.md` (manors, the purses) and `GAME_RULES.md`. When a stage lands, its PR updates those documents. Numbers marked *(tune)* are starting values for `data/`, not rules.
 
 ## 1. Intent
 
@@ -227,7 +227,7 @@ None of these ends the campaign. Being deposed stays the faction's business (PRD
 
 ## 9. What the player sees and does
 
-Dues, pay, household and free days settle by themselves. The council or a letter raises only: dues first withheld, an answer to a summons, free days about to end, pay missed, a loan near its term, a plot found.
+Dues, pay, household and free days settle by themselves. The council or a letter raises only: dues first withheld, an answer to a summons, free days about to end (the marshal writes once a summons, when the fewest free days left of a house's serving men reach 7 *(tune)*), pay missed, a loan near its term, a plot found.
 
 Clicking a house anywhere opens its page in the LEFT column, with each order as a button:
 

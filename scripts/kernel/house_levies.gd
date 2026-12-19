@@ -80,6 +80,7 @@ static func home_town(repo: DataRepository, state: GameState, code: String) -> S
 ## engaged: in its home town, or wherever its march home ended (halted on the
 ## road, or no known home town to march to); when a spring began since it was
 ## summoned it gets its free days then. A serving regiment that has come spends a free day.
+## Then the marshal warns of each house's free days running out (__warn_free_days).
 static func step_day(repo: DataRepository, state: GameState) -> void:
 	var today := state.absolute_day()
 	var spring := today - (today - 1) % Calendar.DAYS_PER_YEAR
@@ -102,6 +103,31 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 		if today >= int(entry["service"]["from_day"]) and int(entry.get("free_days", 0)) > 0 \
 				and not bool(entry.get("captured", false)):
 			entry["free_days"] = int(entry["free_days"]) - 1
+	__warn_free_days(repo, state)
+
+## The marshal's letter (MissiveWriter.free_days_ending), once a summons (the
+## `free_days_warned` mark on its record): when the fewest free days left of a
+## house's regiments that serve and have come reach house_free_days_warn. A
+## house with no summons on record is not warned.
+static func __warn_free_days(repo: DataRepository, state: GameState) -> void:
+	var today := state.absolute_day()
+	var warn := int(repo.bal("house_free_days_warn"))
+	var families: Array = state.houses.keys()
+	families.sort()
+	for family: String in families:
+		var rec: Dictionary = (state.houses[family] as Dictionary).get("summons", {})
+		if rec.is_empty() or bool(rec.get("free_days_warned", false)):
+			continue
+		var came: Array = serving(repo, state, family).filter(func(c: String) -> bool:
+			return today >= int(state.regiments[c]["service"]["from_day"]))
+		if came.is_empty():
+			continue
+		var fewest := int(state.regiments[came[0]].get("free_days", 0))
+		for c: String in came:
+			fewest = mini(fewest, int(state.regiments[c].get("free_days", 0)))
+		if fewest <= warn:
+			rec["free_days_warned"] = true
+			MissiveLog.add(repo, state, MissiveWriter.free_days_ending(repo, state, family, fewest, came.size()))
 
 ## The king sends regiments of `family` home (ECONOMY_SYSTEM.md §5.4): each
 ## of `codes` that serves and is not engaged. One summoned but not yet come

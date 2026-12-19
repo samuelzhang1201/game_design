@@ -782,3 +782,37 @@ func test_a_crown_regiment_standing_outside_its_new_houses_land_serves_too() -> 
 	HouseLevies.settle_owners(data, s)
 	assert_eq(HouseLevies.house_of(data, s, code), "Harrow")
 	assert_true(HouseLevies.is_kings(data, s, code))
+
+func _free_days_letters() -> Array:
+	return s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "free_days")
+
+func test_the_marshal_writes_once_when_a_houses_free_days_run_low() -> void:
+	var warn := int(data.bal("house_free_days_warn"))
+	var two := _serving(s.absolute_day() - 10, warn + 3)
+	s.regiments[String(two[1])]["free_days"] = warn + 2
+	_summoned(10)
+	HouseLevies.step_day(data, s)
+	assert_true(_free_days_letters().is_empty(), "the fewest left is one above the warning")
+	_next_day()
+	HouseLevies.step_day(data, s)
+	var letters := _free_days_letters()
+	assert_eq(letters.size(), 1, "the fewest left reaches the warning")
+	var facts: Dictionary = {}
+	for f: Dictionary in letters[0]["facts"]:
+		facts[String(f["key"])] = f
+	assert_eq(int(facts["free_days@Harrow"]["exact"]), warn)
+	assert_eq(int(facts["regiments@Harrow"]["exact"]), 2)
+	for i in 3:
+		_next_day()
+		HouseLevies.step_day(data, s)
+	assert_eq(_free_days_letters().size(), 1, "once a summons")
+	_summoned(0)
+	_next_day()
+	HouseLevies.step_day(data, s)
+	assert_eq(_free_days_letters().size(), 2, "a new summons may warn again")
+
+func test_a_regiment_not_yet_come_raises_no_free_days_letter() -> void:
+	_serving(s.absolute_day() + 5, 1)
+	_summoned(0)
+	HouseLevies.step_day(data, s)
+	assert_true(_free_days_letters().is_empty())

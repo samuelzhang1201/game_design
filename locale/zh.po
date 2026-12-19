@@ -12750,6 +12750,15 @@ msgstr "{house}家 — 回乡的部队"
 msgid "letter.label.left_owed"
 msgstr "{house}家 — 王室欠他们的军饷"
 
+msgid "letter.title.free_days_ending"
+msgstr "元帅：{house}家族的免费服役日将尽"
+
+msgid "letter.label.free_days_left"
+msgstr "{house}家 — 最少的剩余免费日"
+
+msgid "letter.label.free_days_regiments"
+msgstr "{house}家 — 服役中的部队"
+
 msgid "house.reason.paid_men"
 msgstr "付给其兵员 {gold} 金币军饷"
 

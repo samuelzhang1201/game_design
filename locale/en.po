@@ -7883,6 +7883,12 @@ msgstr "Decree"
 msgid "letter.label.enemy"
 msgstr "The enemy"
 
+msgid "letter.label.free_days_left"
+msgstr "House {house} — fewest free days left"
+
+msgid "letter.label.free_days_regiments"
+msgstr "House {house} — regiments serving"
+
 msgid "letter.label.good_a_month"
 msgstr "{Good} a month"
 
@@ -8186,6 +8192,9 @@ msgstr "Decree sent — {law_label}"
 
 msgid "letter.title.dues"
 msgstr "Steward's letter — dues withheld"
+
+msgid "letter.title.free_days_ending"
+msgstr "The marshal: House {house}'s free days run out"
 
 msgid "letter.title.king_report"
 msgstr "Battle report"
