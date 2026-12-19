@@ -13,6 +13,18 @@ Every number marked *(tune)* is a starting value for `data/`, not a rule.
 - **A beat never contradicts an earlier choice.** Where a choice changes what a scene can say, the scene has a variant and a branch rule (§3.6).
 - Every word is authored, never model-written. Forks sit on choices, never on hidden dice. An arc is telegraphed before it turns dangerous. No single event cripples a campaign. Prose never names a kingdom (invariant 5).
 
+## 1a. The three arcs
+
+The prologue carries the three arcs of PRD §7. Each opens, escalates through beats and state, and resolves in one of its outcomes; any mix of outcomes closes the chapter (§2).
+
+| Arc | Opens | Escalates through | Resolves |
+|---|---|---|---|
+| **1 · The Half-Brother**: Duke Tomas covets the throne | the coronation narration; his faction founded at C0-20 from the Act I close (§3.3) | the faction's stages, grumbling → petition → obstruction → conspiracy → revolt (PRD Steps 5 and 7); C0-23, C0-24, C0-27, C0-32 | **reconciled** (C0-36), **marginalized** (C0-37), **crushed** (the conspiracy exposed and punished in C0-32, or the revolt won in C0-34), or the king **deposed**: game over (C0-35) |
+| **2 · The Hungry Crowd**: the food crisis and Cassian's crowds | the hungry year of Act I (§3.4) | grain and contentment, Cassian's chain (C0-25, C0-26, EV-10), the grain, church and justice laws (§6c) | C0-38: **fed**, **suppressed** (its scars carried into the close) or **co-opted** |
+| **3 · Spears in the West**: {raider_realm}'s invasion | the foray (§3.5); Quill's muster report (C0-21, `fact_raider_muster`) | the warnings and the player's readiness on the map; the second wave (§4.1), C0-28 | C0-29, read from the war as it was fought (§4.1): **the border lost**, **the border burned**, **the spears turned**, **they never came on** |
+
+What the prologue leaves for the next chapter: {neighbor_realm} and {empire_realm} (Isabeau's designs), the Emperor's fate and succession are seeded, referenced and left loaded (C0-39 is the hook); so is the Chancellor's graft file on the paths where he keeps his seat. Malvern's death (C0-30) and the Chancellor's fall over the Louthton grain (§3.2) belong to the prologue.
+
 ## 2. Structure and calendar
 
 A tick is a month. The chapter is 36 months.
@@ -155,7 +167,7 @@ C0-29 reads what happened since they crossed. The first row that holds wins:
 | **The spears turned** | no town fell, and a battle was fought or a manor plundered | Glory, and whose it is: Nora's, the Marshal's or the king's, by who commanded. Tomas is held in check |
 | **They never came on** | the hosts went home with no battle and no plunder | The hardest outcome and the quietest. The Steward has the cost of it |
 
-- **Every outcome is survivable.** A town still held when C0-29 plays stays held, and can be retaken in Act III; the arc is resolved as *lost*, and the chapter's close says so.
+- **Every outcome is survivable.** A town still held when C0-29 plays stays held, and can be retaken in Act III; the arc is resolved as *lost*, and the chapter's close says so (whether Act III can carry that beside a revolt is #710).
 - **Readiness is what the player does on the map**: recruiting, garrisons, works, supply, laws. The story asks for no `FORTIFY_BORDER` or `MUSTER_DRILL` order.
 - **The reserve is the north's silver.** Where the king closed the river road (`c0_smuggling_cut`) the reserve host does not come. This is how twist 1 makes the second wave weaker, and C0-28 says it: one column short of the muster Quill counted.
 - The second wave is over, or C0-29 has played, before Malvern dies. If the faction has reached obstruction, Tomas's lords are slow to answer, but their revolt cannot come before Act III.
@@ -175,7 +187,7 @@ C0-29 reads what happened since they crossed. The first row that holds wins:
 | C0-37 | The Duke Alone | faction split or dissolved | Arc 1 **marginalized**: Tomas without allies, out of politics | Tomas, Corina, Edgar |
 | C0-38 | The Valley's Answer | arc 2's resolution conditions | Arc 2 resolves in three variants: **fed** (grain and contentment held above their lines for a run of months; the lines and the run are `chapter_arcs.csv` data), **suppressed** (scars carried into the close), **co-opted** (Cassian inside the crown's order) | Cassian, Chaplain, Tessa, Ysolde |
 | C0-39 | A Letter from the North | m33 · anchor | {neighbor_realm}'s queen writes; Petra takes her leave. The hook for the chapter after the MVP; the Emperor's plight is in the letter | Petra; Isabeau and the Emperor in the letter |
-| C0-40 | The Chapter's Close | all arcs resolved, or m36 | One paragraph for the Act I close, one per arc outcome, one hook; the chapter-close card | all |
+| C0-40 | The Chapter's Close | all arcs resolved, or m36 | Authored prose keyed by outcome: one paragraph for the Act I close, one per arc outcome, one hook ({neighbor_realm} and the puppet Emperor are watching); the chapter-close card | all |
 
 ### 5.2 The deadline rule
 - **From month 33, forced escalation**: a faction standing at obstruction or conspiracy makes its move — C0-34 is forced, so the chapter ends on its climax rather than trailing off.
@@ -266,7 +278,7 @@ The laws were built after the prologue was written and no beat uses them; as the
 
 ### 7.3 Factions (PRD Steps 5 and 7)
 - An event effect can **found a faction** with a starting stage and members (C0-20), including a member hidden from the player (the Queen under `coup_pending`).
-- Dwell times re-set in months so the story's windows hold: petition no earlier than m15, obstruction no earlier than m18, **conspiracy no earlier than m25**, revolt no earlier than m28. The numbers belong to the faction design.
+- Dwell times re-set in months (#711) so the story's windows hold: petition no earlier than m15, obstruction no earlier than m18, **conspiracy no earlier than m25**, revolt no earlier than m28. The numbers belong to the faction design.
 
 ### 7.4 The invasion
 - *(Built)* **Dates and units** of the two waves in the pack's `raid_hosts.csv`.
@@ -274,6 +286,7 @@ The laws were built after the prologue was written and no beat uses them; as the
 - **A condition on a host's row**: the reserve does not cross when `c0_smuggling_cut` is set (§4.1).
 - *(Built)* **A rumour for each wave**: `EnemyAi.rumoured_host` names the host that opens each wave.
 - A revolt (PRD FS-3) can take a character's units with her: Nora's, under `nora_defected` (twist 3).
+- **The pack's diplomacy** has {raider_realm} hostile to the player's realm and {neighbor_realm} an independent kingdom; the pack's `diplomacy.csv` does not yet (#712).
 - *(Built)* The tests that fight the opening invasion set their own host rows (`tests/invasion_play.gd`, `open_on_invasion`) rather than lean on the pack's.
 
 ### 7.5 Content and art
@@ -305,11 +318,3 @@ PRD §6's order stands; this is the content its steps deliver.
 - no path loses the chapter on Nora's defection alone;
 - the balance statements of §3.4;
 - same save and same inputs, same chapter.
-
-## 10. Open questions
-
-- **How the revolt is fought** (C0-34). PRD FS-3 settles it by a formula: faction power against legitimacy and army. The invasion turned out better fought on the map than by a formula, and the rebels' units will be standing on that map. To decide before the faction work of stage 5.
-- **The player who loses the west.** An occupied town in Act III and a revolt in the same year may be more than a first campaign can carry. To judge from play once the second wave exists.
-- **Cooldowns**: the ambient events' cooldowns and the factions' dwell times were written for a half-month tick.
-- **Diplomacy**: the pack's `diplomacy.csv` has the raider realm neutral to the player's and the northern realm a vassal; the story needs them hostile and independent. The importer writes the table, so the fix is at its source or in an override table.
-- **EV-19** hints that the Valorin line replaced an older one; nothing here uses it.

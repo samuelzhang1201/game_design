@@ -60,7 +60,7 @@ Everyone in the chapter is a character the game already has (`data/council/roles
 | The Chancellor | `char_chancellor` — Aldwin Reeve | `venal`, `schemer`: the internal-affairs minister with something hanging over him |
 | The Steward | `char_steward` — Mirella of the Weighhouse | `blunt`, `shrewd_trader`: the one who knows what Reeve did, and detests him for it |
 | The captain at the door | `char_captain_hale` — Captain Hale Fenwick | his `veteran` trait is what offers "let Hale strip the hall first" at C0-02; taking it is what makes C0-04S rather than C0-04A |
-| The old counsellor | `char_lord_malvern` — Lord Malvern, 71 | `sickly`, opinion 70: the tutor who will not see chapter 2 |
+| The old counsellor | `char_lord_malvern` — Lord Malvern, 71 | `sickly`, opinion 70: the tutor who will not see Act III (he dies in C0-30) |
 | The northern envoy | `char_envoy_petra` — Envoy Petra Kolev | already `{neighbor_realm}`'s envoy; `schemer`, `silver_tongued` |
 
 Places are the pack's own: **Bineterston Department**, the small grain-and-river department that borders the capital's Walbover; the **Louthton**, the river through it; **Wickleby** and **Mandfow**, its two grain manors; **Bineterston**, its walled river port. The grain went north to `{neighbor_realm}`, whose arms are a silver sickle on red — the same mark that seals the smuggler's tallies.
@@ -264,7 +264,7 @@ Walked exhaustively by `tests/kernel/test_chapter_zero.gd`, twice over — once 
 
 ## What the chapter leaves behind
 
-Every flag the chapter sets, and who may read it. The ones the chain reads itself are marked; the rest are the record of what the player did, for chapter 1, for the random pool (`trigger: flag=...`) and for the endings' own prose.
+Every flag the chapter sets, and who may read it. The ones the chain reads itself are marked; the rest are the record of what the player did, for Acts II and III, for the random pool (`trigger: flag=...`) and for the endings' own prose.
 
 | flag | set by | meaning |
 |---|---|---|

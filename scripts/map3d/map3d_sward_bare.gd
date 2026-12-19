@@ -1,0 +1,121 @@
+class_name Map3DSwardBare
+extends RefCounted
+## Where nothing grows up close (Map3DLayerSward): the roads, the trails, the rivers and the
+## houses with their yards, drawn into a small square of the map round the view. A whole-map
+## picture as sharp as a trail needs would be 60 MB; this is redrawn on a worker thread each time
+## the view has moved on, and the old one is right until the new one lands.
+
+const PX := 1024          ## the square's side, texels
+const M_PER_PX := 4.0     ## a trail is 16 m wide
+const SIDE := PX * M_PER_PX
+const BUCKET_M := 512.0   ## the spots are filed by squares of this
+const STEP_M := 8.0       ## a road or a river is a row of spots this far apart
+
+var texture: ImageTexture
+## The square's corner, world XZ.
+var at := Vector2.INF
+var _spots: Dictionary = {}  # Vector2i bucket -> PackedVector3Array (x, z, half width)
+var _job_id := -1
+var _job: Dictionary = {}
+
+
+func _init(ctx: Map3DContext) -> void:
+	var repo := ctx.repo
+	for pair: Array in [["roads", "map3d_road_width_m"], ["trails", "map3d_trail_width_m"]]:
+		for line: PackedVector2Array in Map3DBorders.route_lines(repo, ctx.meta, pair[0], STEP_M):
+			for p: Vector2 in line:
+				__file(p, repo.bal(pair[1]) * 0.5)
+	var rivers := Map3DWorldLoader.data_dir(repo.map3d_scene()).path_join("rivers.json")
+	if FileAccess.file_exists(rivers):
+		for course: Dictionary in Map3DRivers.parse(FileAccess.get_file_as_string(rivers)):
+			var pos: PackedVector3Array = course["pos"]
+			var width: PackedFloat32Array = course["width"]
+			for i in pos.size() - 1:
+				var n := maxi(ceili(pos[i].distance_to(pos[i + 1]) / STEP_M), 1)
+				for s in n:
+					var q := pos[i].lerp(pos[i + 1], float(s) / n)
+					__file(Vector2(q.x, q.z), width[i] * 0.5 + repo.bal("map3d_sward_bank_m"))
+	var houses := ctx.houses()
+	for code: String in houses:
+		var paved := Map3DHouseApron.kind_of(String(repo.burgs.get(code, {}).get("group", "")), repo) == "brick"
+		var yard := repo.bal("map3d_sward_yard_paved_m" if paved else "map3d_sward_yard_m")
+		for h: Dictionary in houses[code]:
+			var row: Dictionary = repo.map3d_houses.get(h["type"], {})
+			if String(row.get("role", "")) == "wall":
+				continue  # it grows up to the stone
+			__file(h["at"], float(row.get("footprint_m", 0.0)) * float(h["scale"]) * 0.5 + yard)
+
+
+func __file(p: Vector2, half: float) -> void:
+	var key := Vector2i((p / BUCKET_M).floor())
+	var got: PackedVector3Array = _spots.get(key, PackedVector3Array())
+	got.append(Vector3(p.x, p.y, half))
+	_spots[key] = got  # a packed array is a value
+
+
+## Follow the view's `eye` (world XZ): true when the square changed. `reach` is how far from the
+## eye it must hold; a jump out of it is drawn at once, a drift on a worker.
+func follow(eye: Vector2, reach: float) -> bool:
+	var landed := false
+	if _job_id >= 0 and WorkerThreadPool.is_task_completed(_job_id):
+		landed = __take()
+	var d := (eye - at - Vector2.ONE * SIDE * 0.5).abs()  # infinite before the first
+	var off := maxf(d.x, d.y)
+	if off > SIDE * 0.5 - reach:
+		__wait()
+		_job = {"at": corner_for(eye)}
+		_job["image"] = drawn(_spots, _job["at"])
+		return __show()
+	if _job_id < 0 and off > (SIDE * 0.5 - reach) * 0.5:
+		var job := {"at": corner_for(eye)}
+		var spots := _spots  # filled once, only read from here on
+		_job = job
+		_job_id = WorkerThreadPool.add_task(func() -> void: job["image"] = drawn(spots, job["at"]), false, "map3d sward bare")
+	return landed
+
+
+## The corner of the square round `eye`, on whole texels so a road's edge never crawls.
+static func corner_for(eye: Vector2) -> Vector2:
+	return ((eye / M_PER_PX).round() - Vector2.ONE * PX * 0.5) * M_PER_PX
+
+
+## The square with its corner at `from`: white where nothing grows.
+static func drawn(spots: Dictionary, from: Vector2) -> Image:
+	var img := Image.create(PX, PX, false, Image.FORMAT_L8)
+	var lo := Vector2i((from / BUCKET_M).floor()) - Vector2i.ONE
+	var hi := Vector2i(((from + Vector2.ONE * SIDE) / BUCKET_M).floor()) + Vector2i.ONE
+	for x in range(lo.x, hi.x + 1):
+		for z in range(lo.y, hi.y + 1):
+			for s: Vector3 in spots.get(Vector2i(x, z), PackedVector3Array()):
+				var a := ((Vector2(s.x, s.y) - from - Vector2.ONE * s.z) / M_PER_PX).round()
+				var b := ((Vector2(s.x, s.y) - from + Vector2.ONE * s.z) / M_PER_PX).round()
+				img.fill_rect(Rect2i(Vector2i(a), Vector2i(b - a)), Color.WHITE)  # clipped to the image
+	return img
+
+
+func __take() -> bool:
+	__wait()
+	return __show()
+
+
+func __show() -> bool:
+	if not _job.has("image"):
+		return false
+	at = _job["at"]
+	if texture == null:
+		texture = ImageTexture.create_from_image(_job["image"])
+	else:
+		texture.update(_job["image"])
+	_job = {}
+	return true
+
+
+func __wait() -> void:
+	if _job_id >= 0:
+		WorkerThreadPool.wait_for_task_completion(_job_id)
+		_job_id = -1
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _job_id >= 0:
+		WorkerThreadPool.wait_for_task_completion(_job_id)

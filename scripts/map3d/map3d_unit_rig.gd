@@ -90,8 +90,22 @@ static func local_to(root: Node3D, child: Node3D) -> Transform3D:
 	return t
 
 
+## Put a piece's figures into `action` (each group's in a battle block); a figure without
+## that clip keeps its own. An action its model chains (army_art.csv `chains`) plays its clips by turns.
+static func play_piece(repo: DataRepository, piece: Dictionary, code: String, action: String, blend_s: float) -> void:
+	piece["action"] = action
+	var clips: Array = (piece.get("chains", {}) as Dictionary).get(action, [])
+	var chain := {} if clips.is_empty() else {"clips": clips,
+		"lo": repo.bal("map3d_unit_chain_rest_min_s"), "hi": repo.bal("map3d_unit_chain_rest_max_s")}
+	if piece.get("layout", "") == "physical_groups":
+		for group: Dictionary in piece["groups"]:
+			play(group["piece"]["anims"], action, blend_s, code + ":" + str(group["slot"]), chain)
+	else:
+		play(piece["anims"], action, blend_s, code, chain)
+
+
 ## Puts a piece's figures (`anims`) into an action by name, blended over
-## `blend_s`; one without it keeps its own (Map3DLayerUnits.play). No figure is
+## `blend_s`; one without it keeps its own (play_piece). No figure is
 ## a clone: a MARCH starts at the figure's hashed phase of the clip
 ## (Map3DMarchLag.phase, `code` + index), any other action at its own seek. An
 ## action the piece's `chain` names ({"clips", "lo", "hi"}, Map3DClipChain) plays

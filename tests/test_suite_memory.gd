@@ -1,5 +1,5 @@
 extends GutTest
-## A finished test file is freed at once (tests/pre_run.gd), so a run does not
+## A finished test file is freed at the end of its frame (tests/pre_run.gd), so a run does not
 ## hold every file's repository and campaign until its end.
 
 const PreRun := preload("res://tests/pre_run.gd")
@@ -26,5 +26,7 @@ func test_the_finished_file_is_freed() -> void:
 	var hook := PreRun.new()
 	hook.gut = ended
 	hook.free_finished()
+	assert_true(is_instance_id_valid(id), "not inside the signal that ended it")
+	await get_tree().process_frame
 	assert_false(is_instance_id_valid(id), "the file is freed with what its fields hold")
 	hook.free_finished()   # a file already gone is left alone

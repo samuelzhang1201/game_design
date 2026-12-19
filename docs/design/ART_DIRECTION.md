@@ -17,6 +17,12 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   and every shore follows the land, never a grid.
 - **Each material is seen from where the player looks.** Art made at another
   angle or scale reads false from above.
+- **The ground is alive up close.** From a few hundred metres down, grass stands
+  on it and leans in soft travelling gusts, corn stands in its rows, and bare
+  earth shows ridges, clods and stones. Real shapes carry this, not sharper
+  pictures: the painted ground under them goes calm. What grows takes the
+  ground's own colour, so a field keeps its hue from far to near, and it stays
+  calmer than the figures who stand on it.
 - **Nature clusters.** Woods, ranges, fields and towns gather and follow a
   logic; an even scatter reads as random and unreasonable.
 - **Places are systems, not decorations.** A town grows round its centre with

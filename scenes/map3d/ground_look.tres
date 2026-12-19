@@ -1,6 +1,8 @@
 [gd_resource type="Resource" script_class="Map3DGroundLook" format=3 uid="uid://cs74mcvj2ptpn"]
 
 [ext_resource type="Script" uid="uid://geuiuq5r858u" path="res://scripts/map3d/map3d_ground_look.gd" id="1_sj1ad"]
+[ext_resource type="Texture2D" path="res://assets/3D/terrain/textures/ground_stones.png" id="2_stones"]
+[ext_resource type="Texture2D" path="res://assets/3D/terrain/textures/ground_clods.png" id="3_clods"]
 
 [resource]
 script = ExtResource("1_sj1ad")
@@ -22,6 +24,8 @@ edge_warp_far_m = 25000.0
 balk = 0.6
 balk_color = Color(0.37, 0.41, 0.21, 1)
 field_rim = 1.0
+grain_stones = ExtResource("2_stones")
+grain_clods = ExtResource("3_clods")
 wood_broadleaf = Color(0.18, 0.24, 0.11, 1)
 relief_ao = 0.7
 relief_ao_gamma = 2.5

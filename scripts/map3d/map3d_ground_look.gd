@@ -86,6 +86,23 @@ const PATH := "res://scenes/map3d/ground_look.tres"
 ## (Map3DGroundBalk.RIM; 0 off, 1 full).
 @export var field_rim := 0.0
 
+@export_group("Grain")
+## The bare ground's relief up close (Map3DGroundGrain): the wrapping tiles of stones and of
+## clods (tools/map3d/make_ground_lumps.py; null: the ground keeps its pictures) and their
+## sides (metres), the plough ridges' spacing, and how deep all of it reads.
+@export var grain_stones: Texture2D
+@export var grain_clods: Texture2D
+@export var grain_stones_m := 56.0
+@export var grain_clods_m := 40.0
+@export var grain_ridge_m := 3.4
+@export var grain_depth := 1.3
+## The relief is whole to this camera distance and gone by that one (metres).
+@export var grain_near_m := 500.0
+@export var grain_far_m := 1300.0
+## The pictures are calmed to this distance, and their own again from that one.
+@export var grain_calm_near_m := 800.0
+@export var grain_calm_far_m := 1800.0
+
 @export_group("Woods")
 ## How far the ground under the woods (bake/woods.png) goes toward the canopy
 ## colour where clumps are drawn — the dark floor between the crowns — and far
