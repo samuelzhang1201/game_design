@@ -243,6 +243,18 @@ func riding() -> bool:
 	return _moving
 
 
+## Where the ground under him is kept clear (Map3DUnitGround.boxes), world XZ: where he stands;
+## on the frame his piece is rebuilt, before he is seated and seen, where the rider he replaces
+## stood, so the crown he stands on never shows for that frame; [] when he is not drawn.
+func clear_at() -> Array:
+	if is_visible_in_tree():
+		return [Vector2(global_position.x, global_position.z)]
+	var root := get_parent() as Node3D
+	if not _from.is_empty() and root != null and root.is_visible_in_tree():
+		return [_from[0]]
+	return []
+
+
 ## Sets the gait he rides at (`_gait`: MARCH, the gallop, or the walk) and returns its own pace,
 ## model metres a second: its measured stride over its clip's length.
 func _gait_m(gallop: bool) -> float:
