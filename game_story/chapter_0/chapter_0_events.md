@@ -276,7 +276,8 @@ Every flag the chapter sets, and who may read it. The ones the chain reads itsel
 | `c0_ledger_burned` / `c0_ledger_quill` | C0-03S ①, C0-03A ① | the two roads that never open it |
 | `c0_ledger_public` / `c0_ledger_secret` / `c0_ysolde_told` | C0-05 | **the first is read by `c0_br_offer` and `c0_br_reckoning`** — what was done with the truth in summer |
 | `c0_cassian_held` | C0-04S ②, cleared by C0-08S ① | **read by `c0_br_charter`, `c0_br_ending`, `c0_br_spared` and EV-10** — the preacher is in the cells |
-| `c0_attempt` | C0-04A | someone paid for a knife |
+| `c0_attempt` | C0-04S, C0-04A | someone paid for a knife: set on both summons paths, and on no other (`docs/design/PROLOGUE_ACTS.md` §3.7) |
+| `c0_knife_hunt` | C0-04A ① | the king paid Quill to find who paid for it; C0-20 reads it for his answer |
 | `c0_warden_tomas` | C0-06 ①, C0-06P ① | **read by `c0_br_tax`** — the granary keys stayed in his hand |
 | `c0_warden_crown` / `c0_warden_split` | C0-06 ②③, C0-06P ②③ | **the first is read by `c0_br_ending`** — who holds them instead |
 | `c0_seed_lent` | C0-07 ① | **read by `c0_br_harvest` and `c0_br_tax`** — the valley was fed through the gap |

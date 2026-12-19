@@ -13,6 +13,9 @@ const SuiteData := preload("res://tests/suite_data.gd")
 const ENDINGS := ["c0_13", "c0_13k", "c0_14", "c0_14p", "c0_14l", "c0_14lh", "c0_15", "c0_15p", "c0_16", "c0_16p"]
 
 var data: DataRepository
+## The beats whose scene, choices or outcome lines speak of the knife (§3.7),
+## filled by the path walk before it starts.
+var knife_beats := {}
 
 func before_each() -> void:
 	data = SuiteData.repo()
@@ -478,6 +481,12 @@ func test_every_path_terminates_in_an_ending_and_no_scene_is_false() -> void:
 		endings[id] = 0
 	var visited := {}
 	var paths := 0
+	knife_beats = {}
+	for id: String in _ids():
+		if __speaks_of_knife(id):
+			knife_beats[id] = true
+	assert_true(knife_beats.has("c0_04s") and knife_beats.has("c0_04a"),
+		"both summons beats show the knife")
 	for bond_kept: bool in [true, false]:
 		paths += _walk("c0_01", {}, bond_kept, s, endings, visited, 0)
 	assert_gt(paths, 100, "the chain really does branch")
@@ -495,8 +504,14 @@ func _walk(event_id: String, flags: Dictionary, bond_kept: bool, s: GameState,
 	var says := _false_for(event_id, flags)
 	if says != "":
 		fail_test("%s says %s, after %s" % [event_id, says, flags.keys()])
+	if knife_beats.has(event_id) and not (flags.has("c0_attempt")
+			or event_id in ["c0_04s", "c0_04a"]):
+		fail_test("%s speaks of the knife, after %s" % [event_id, flags.keys()])
 	if endings.has(event_id):
 		endings[event_id] = int(endings[event_id]) + 1
+		var knife := __knife_left_wrong(flags)
+		if knife != "":
+			fail_test("%s, after %s" % [knife, flags.keys()])
 		return 1
 	var closed := 0
 	var offered := 0
@@ -584,6 +599,38 @@ func _false_for(event_id: String, flags: Dictionary) -> String:
 			return "" if judged else "the book was on the council table"
 	return ""
 
+## What the chapter leaves of the knife that this path denies, or "" (§3.7):
+## `c0_attempt` on both summons paths and no other, `c0_knife_hunt` only
+## where C0-04A's hunt was paid for.
+func __knife_left_wrong(flags: Dictionary) -> String:
+	var summoned: bool = flags.has("did:c0_02/summon") or flags.has("did:c0_02/summon_searched")
+	if flags.has("c0_attempt") != summoned:
+		return "c0_attempt is %s on a path that %s Cassian" % [
+			"set" if flags.has("c0_attempt") else "not set", "summoned" if summoned else "never summoned"]
+	if summoned and not (flags.has("did:c0_04s/hear_him") or flags.has("did:c0_04s/hold_him")
+			or flags.has("did:c0_04a/spare_the_hall") or flags.has("did:c0_04a/seal_the_town")):
+		return "a summons path that played neither C0-04S nor C0-04A"
+	if flags.has("c0_knife_hunt") != flags.has("did:c0_04a/spare_the_hall"):
+		return "c0_knife_hunt is %s without the paid hunt" % [
+			"set" if flags.has("c0_knife_hunt") else "not set"]
+	return ""
+
+## Whether an event's scene, a choice's label or an outcome line speaks of the
+## knife (C0-04A's scene calls it the blade), in any case.
+func __speaks_of_knife(event_id: String) -> bool:
+	var texts: Array = [String(data.event_scenes_authored.get(event_id, ""))]
+	for c in data.event_choices_all():
+		if String(c["event_id"]) == event_id:
+			texts.append(String(c["label"]))
+	for line: Dictionary in data.templates:
+		if String(line["key"]).begins_with("event_%s_" % event_id):
+			texts.append(String(line["text"]))
+	for text: String in texts:
+		for word: String in ["knife", "blade"]:
+			if text.to_lower().contains(word):
+				return true
+	return false
+
 ## Whether a beat's scene says `words`.
 func __names(event_id: String, words: String) -> bool:
 	return String(data.event_scenes_authored.get(event_id, "")).contains(words)
@@ -618,6 +665,21 @@ func test_a_released_preacher_is_no_longer_held() -> void:
 		sys.apply_choice(answer, s)
 		assert_eq("c0_cassian_held" in s.event_state["flags"], answer != "release", answer)
 
+## Both summons beats leave the knife on the record, and only the paid hunt
+## leaves the hunt (§3.7), as the kernel applies them.
+func test_both_summons_beats_leave_the_knife() -> void:
+	for beat: Array in [["c0_04s", "hear_him"], ["c0_04s", "hold_him"],
+			["c0_04a", "spare_the_hall"], ["c0_04a", "seal_the_town"]]:
+		var s := SuiteData.campaign(data, 9)
+		s.tick = 4
+		s.event_state["scheduled"] = [{"event_id": beat[0], "due_tick": 4}]
+		var sys := EventSystem.new(data)
+		assert_eq(String(sys.roll(s)["event_id"]), beat[0])
+		sys.apply_choice(beat[1], s)
+		var flags: Array = s.event_state["flags"]
+		assert_has(flags, "c0_attempt", "%s/%s" % beat)
+		assert_eq("c0_knife_hunt" in flags, beat[1] == "spare_the_hall", "%s/%s" % beat)
+
 ## The random pool keeps to what the chapter left: no sermon in the market
 ## towns from a man in the cells, and no word from an empty chair.
 func test_the_pool_respects_what_the_chapter_left() -> void:
@@ -638,6 +700,9 @@ func test_the_pool_respects_what_the_chapter_left() -> void:
 				says = says or String(line["text"]).contains("Chancellor")
 		if says:
 			assert_string_contains(String(row["trigger"]), "seat_filled=chancellor", id + " speaks of the Chancellor")
+		# A king who never summoned Cassian never saw the knife (§3.7).
+		if __speaks_of_knife(id):
+			assert_string_contains(String(row["trigger"]), "flag=c0_attempt", id + " speaks of the knife")
 
 ## The branch/requires clauses this chapter actually uses, over a flag set:
 ## always, flag=, !flag=, trait_of= and the four metric comparisons of the
