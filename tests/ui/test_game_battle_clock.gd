@@ -136,6 +136,6 @@ func test_local_battle_order_can_be_reissued_after_a_different_order() -> void:
 	await wait_process_frames(2)
 	root.set_process(false)
 	for kind: String in ["attack", "hold", "attack"]:
-		root._on_battle_order(code, int(battle["id"]), kind)
+		root.battles.on_order(code, int(battle["id"]), kind)
 		assert_eq(BattleOrders.kind(battle, "def"), kind)
 	assert_eq(session.kernel.state.battle_orders.size(), 3, "Three player commands need three durable warrant IDs")

@@ -3751,3 +3751,41 @@ member. `test_message_guard` treats `map_pack_loader.gd` as part of the loader.
 - `repo.load_map(id)` is `MapPackLoader.load_map(repo, id)`.
 - `repo._register_table(...)` is `repo.register_table(...)`; `_resolve_realm_slots` is
   `resolve_realm_slots`.
+
+## Split 17 — `game_shell.gd`: the battles, the day and the tools
+
+**Date:** 2026-12-19. Issue #743.
+
+`GameShell` had grown to 1,098 lines. Besides its own job (making and stacking the
+overlays, switching screens, the bottom bar, the map view switches, audiences) it held
+three others, which become components on the `ShellReports` pattern (Split 13): a
+`RefCounted` with `host: GameShell`, made as a field of the shell.
+
+| Component | Field | Lines | What it holds |
+|---|---|---|---|
+| `ShellBattles` | `battles` | 189 | the encounter and battle panels, prisoners, battle reports, a man's record |
+| `ShellDay` | `day` | 176 | the waiting matter, the king's map, the clock's gate, the day's end, works, milestones, the month |
+| `ShellTools` | `tools` | 296 | ledger, war room (door, leave prompt), missives (badge, seen), laws |
+
+552 lines are left in `GameShell`. What the components need from it became public:
+`pending_report`, `new_overlay`, `raise_overlays`, `sync_map_view`, `set_switch_rule`
+and `pause_menu()` (moved down from `GameRoot`, since `ShellDay.time_may_run` reads it and
+layer 3 does not name the flow). The move was made by a script attached to #743; every
+caller in the flow, the screens, tests and tools is rewritten, with no shims.
+
+### Breaking changes for anyone with work in progress
+
+- Battle members are on `battles`, without the `battle` in their names:
+  `_battle_encounter` → `battles.encounter`, `_show_battle_decision` →
+  `battles.show_decision`, `open_battle_reports` → `battles.open_reports`,
+  `_open_character_record` → `battles.open_character_record`, `_on_battle_order` →
+  `battles.on_order`, and so on.
+- `time_may_run`, `on_day_ended`, `on_day_stopped`, `announce_milestones`,
+  `announce_month`, `works_progress`, `hold_clock_before_month_end`,
+  `_announce_waiting_matter`, `_refresh_king_map` are on `day` (public, no underscore).
+- `toggle_ledger`, `toggle_war_room`, `toggle_missives`, `toggle_laws`,
+  `leave_war_room`, `refresh_missive_badge`, `open_missive_over_war_room`,
+  `missive_board_shown`, `war_room_rect` and the `_fit_*` / `_on_*_show` handlers are on
+  `tools`.
+- `_pending_report`, `__new_overlay`, `_raise_overlays`, `_sync_map_view` are public
+  without the underscore.

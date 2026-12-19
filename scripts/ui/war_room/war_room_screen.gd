@@ -184,7 +184,7 @@ func _show_board_chrome(on: bool) -> void:
 
 
 ## Whether the camera faces the easel's board (or is flying to it): the
-## letters on it count as seen (GameRoot.missive_board_shown).
+## letters on it count as seen (ShellTools.missive_board_shown).
 func facing_board() -> bool:
 	return visible and _view != null and _view.board.mode in ["to_board", "board"]
 
@@ -244,7 +244,7 @@ func _push_board_hover(uv: Vector2) -> void:
 func _on_note(id: int) -> void:
 	var root := get_parent() as GameShell
 	if root != null:
-		root.open_missive_over_war_room(id)
+		root.tools.open_missive_over_war_room(id)
 
 
 func refresh_board() -> void:
@@ -356,7 +356,7 @@ func _fill_margin() -> void:
 	scroll.custom_minimum_size.y = height
 
 
-## Where to go once the room is left by its leave prompt (GameRoot.leave_war_room).
+## Where to go once the room is left by its leave prompt (ShellTools.leave_war_room).
 var _leave_then := Callable()
 ## Deploy… was chosen on the way out: once the resolutions are sent the room
 ## is left, and `_deploy_then` (where the player was going) runs.
@@ -368,7 +368,7 @@ var _deploy_then := Callable()
 func request_close() -> void:
 	var root := get_parent() as GameShell
 	if root != null:
-		root.leave_war_room(Callable())
+		root.tools.leave_war_room(Callable())
 	else:
 		close()
 

@@ -47,7 +47,7 @@ func on_new_missives(ids: Array) -> void:
 			var from: Rect2 = host.news_ticker().get_global_rect() if host.news_ticker() != null \
 				else Rect2(host.get_viewport_rect().size * 0.5, Vector2.ZERO)
 			EnvelopeFlight.fly(host, from, __tab_rect(), false, host.session.kernel.data) \
-				.landed.connect(host.refresh_missive_badge)
+				.landed.connect(host.tools.refresh_missive_badge)
 	if not host.report_popup().visible:
 		__next()
 
@@ -82,7 +82,7 @@ func __next() -> void:
 func on_sealed(from: Rect2) -> void:
 	var f := EnvelopeFlight.fly(host, from, __tab_rect(), true, host.session.kernel.data)
 	f.landed.connect(func() -> void:
-		host.refresh_missive_badge()
+		host.tools.refresh_missive_badge()
 		__next())
 
 

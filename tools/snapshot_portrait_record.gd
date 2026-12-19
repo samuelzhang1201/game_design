@@ -7,8 +7,8 @@ func _process(delta: float) -> void:
 	assert(_root != null and not _speaker.is_empty(), "Use --screen root --speaker CHARACTER")
 	assert(session.kernel.state.characters.has(_speaker), "Unknown character")
 	var before: Dictionary = session.kernel.state.to_dict()
-	_root._open_character_record(_speaker)
-	var dossier := _root._character_dossier as CharacterDossier
+	_root.battles.open_character_record(_speaker)
+	var dossier := _root.battles.dossier as CharacterDossier
 	assert(dossier.inspected_id == _speaker and dossier.visible)
 	assert(CharacterPortrait.texture_for(_speaker) != null, "Missing chip")
 	assert(CharacterPortrait.full_texture_for(_speaker) != null, "Missing full portrait")

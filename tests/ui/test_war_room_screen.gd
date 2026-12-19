@@ -305,7 +305,7 @@ func test_show_on_map_from_the_board_over_the_room_leaves_the_room() -> void:
 		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter", [])))
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
-	r.open_missive_over_war_room(id)
+	r.tools.open_missive_over_war_room(id)
 	r.missive_screen().show_requested.emit(MissiveLog.find(session.kernel.state, id)["subject"])
 	await wait_process_frames(1)
 	assert_false(r.war_room_screen().visible, "the map the letter points at is shown, not hidden under the room")
