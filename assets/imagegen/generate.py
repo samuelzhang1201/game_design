@@ -165,6 +165,14 @@ MODEL_PRESETS = {
     "qwenedit_desk": {"template": "qwen_edit2511_desktop_template.json",
                       "unet": "qwen_image_edit_2511_int8_convrot.safetensors",
                       "steps": 4, "guidance": 0.0, "cfg": 1.0, "lora_strength": 1.0, "edit": True, "remote": True},
+    # The desktop graphs at full quality, no LoRA: the painted event art
+    # (README, "Painted event art") is drawn and repainted with these.
+    "qwen2512deskfull": {"template": "qwen2512_desktop_template.json", "unet": "qwen_image_2512_fp8_e4m3fn.safetensors",
+                         "lora": "Qwen-Image-2512-Lightning-4steps-V1.0-fp32.safetensors",
+                         "steps": 50, "guidance": 0.0, "cfg": 4.0, "lora_strength": 0.0, "remote": True},
+    "qwenedit_deskfull": {"template": "qwen_edit2511_desktop_template.json",
+                          "unet": "qwen_image_edit_2511_int8_convrot.safetensors",
+                          "steps": 40, "guidance": 0.0, "cfg": 4.0, "lora_strength": 0.0, "edit": True, "remote": True},
 }
 # Qwen runs on the Windows desktop by default (after a same-seed
 # bench: ~8x faster than the Mac at matching quality); the Mac's GGUF presets

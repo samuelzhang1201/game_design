@@ -396,11 +396,14 @@ def paper_margins(w: int, h: int, px: bytearray, share: float = 0.9) -> tuple:
     return x0, y0, x1, y1
 
 
-def scene_box(w: int, h: int, px: bytearray, aspect: float, cover: bool = False) -> tuple:
+def scene_box(w: int, h: int, px: bytearray, aspect: float, cover: bool = False,
+              focus_y: float = 0.5) -> tuple:
     """The crop (x0, y0, x1, y1) that holds everything not paper, padded and
     widened to `aspect`, clamped to the image. With `cover` the box is cut
     INTO the scene instead — no pad, the longer side trimmed to `aspect` —
-    so a full-bleed picture drawn with a paper margin loses the margin."""
+    so a full-bleed picture drawn with a paper margin loses the margin; a
+    height trim keeps the band at `focus_y` (0 the top, 0.5 the middle, 1
+    the bottom)."""
     if cover:
         # Step inside the paper margin (and a few px past its soft edge),
         # then trim the longer side to `aspect`.
@@ -412,7 +415,8 @@ def scene_box(w: int, h: int, px: bytearray, aspect: float, cover: bool = False)
             cut = bw - int(bh * aspect)
             return x0 + cut // 2, y0, x1 - (cut - cut // 2), y1
         cut = bh - int(bw / aspect)
-        return x0, y0 + cut // 2, x1, y1 - (cut - cut // 2)
+        top = int(round(cut * min(max(focus_y, 0.0), 1.0)))
+        return x0, y0 + top, x1, y1 - (cut - top)
     corners = [(4, 4), (w - 5, 4), (4, h - 5), (w - 5, h - 5)]
     ref = [sum(px[(y * w + x) * 4 + c] for x, y in corners) // 4 for c in range(3)]
     x0, y0, x1, y1 = w, h, -1, -1
@@ -532,7 +536,8 @@ def install_paintings(size: tuple = PAINT_SIZE, table: str = "estate_paint_art.c
         w, h, ch, px = decode_png(hits[-1])
         rgba = to_rgba(w, h, ch, bytearray(px))
         tw, th = size
-        box = scene_box(w, h, rgba, tw / th, cover)
+        focus = r.get("focus_y", "").strip()
+        box = scene_box(w, h, rgba, tw / th, cover, float(focus) if focus else 0.5)
         cw, chh, scene = crop_rgba(w, rgba, box)
         small = resize_rgba(cw, chh, scene, tw, th)
         encode_png(dest / ("%s.png" % key), tw, th, 4, bytes(small))
@@ -543,11 +548,14 @@ def install_paintings(size: tuple = PAINT_SIZE, table: str = "estate_paint_art.c
 
 ## The audience window's event band (chapter 0): library
 ## V-35..V-56 on the wide [C-EVENT] canvas, mapped to an event_id by
-## event_art.csv. Drawn across the top of the 760-design-px audience window,
-## so EVENT_SIZE is that band at roughly 1.8x — the art is a painting, not a
-## crisp icon, and the render is only 1536 wide to begin with. They keep
-## their colour, like the portraits: an illustration is looked at, not tinted.
-EVENT_SIZE = (1280, 533)
+## event_art.csv. Drawn across the top of the audience window as a band about
+## 740 x 170 design px (EventArt in conversation.tscn), so EVENT_SIZE is that
+## band's shape at roughly 1.7x — the art is a painting, not a crisp icon, and
+## the render is only 1536 wide to begin with. The band is far flatter than
+## the 2.4:1 render, so each row's `focus_y` says which height of the picture
+## the band keeps (the faces). They keep their colour, like the portraits: an
+## illustration is looked at, not tinted.
+EVENT_SIZE = (1280, 294)
 
 
 def install_events(size: tuple = EVENT_SIZE) -> int:
