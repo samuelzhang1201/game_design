@@ -154,7 +154,7 @@ Full design in `RANDOM_EVENTS.md`.
 - **EV-3** Fairness rule: no single event may cripple a campaign; severe outcomes only arrive at the end of a visible, chosen-into chain. Trait-gated options are shown/hidden deterministically — never hidden dice.
 - **EV-4** Event scene prose is **authored, never model-written** (`StorySource` reads `RANDOM_EVENTS.md` verbatim); events therefore cost no API calls to present.
 
-*Status: EV-1–EV-4 built (`EventSystem`, `TriggerDsl`, `EventEffects`), with 30 ambient events in `data/story/events.csv` and six battle events (EV-31–EV-36) in `RANDOM_EVENTS.md`. An event stops the clock and is shown in the audience window on the council stage.*
+*Status: EV-1–EV-4 built (`EventSystem`, `TriggerDsl`, `EventEffects`), with 30 ambient events in `data/story/events.csv` and six battle events (EV-31–EV-36) in `RANDOM_EVENTS.md`. An event stops the clock and is shown on the talk sheet on the council stage.*
 
 ### Step 6 — Chapter framework
 

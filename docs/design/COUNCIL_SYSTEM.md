@@ -20,7 +20,7 @@ the clock runs day by day; the 30th day's end is the tick (the month's settlemen
   → [KERNEL] event roll — an event stops the clock and opens the council
   → [TEMPLATES] ministers voice their concerns and pitch their suggestions
        (trait-tinted lines from data/council/templates.csv, no API call)
-  → PLAYER responds in the audience window — click a suggestion, or type freely
+  → PLAYER responds on the talk sheet — click a suggestion, or type freely
   → [LLM] a typed order is ONE call returning {narrative, impacts}
   → [KERNEL] validate + execute + court reaction pass; the screen prints the
        narrative, then the ledger lines that actually applied
@@ -237,6 +237,6 @@ Steps 1–3 give you a council that feels alive. Steps 5–6 give you the drama,
 
 **Advisor tyranny.** If suggestions are always optimal, players stop thinking and just click. Deliberately make advisors give *ideologically biased* advice rather than optimal advice — a militarist Marshal genuinely over-recommends war. The player's job is to weigh conflicting counsel, not to obey.
 
-**Unreadable causality.** If loyalty drops for reasons the player can't see, the system feels arbitrary. Every opinion change needs a hover-inspectable reason string: "−8: revoked noble tax exemption (opposes, centralism)". Build this from day one, not as polish. (Built: the audience window's opinion tooltip lists the last reasons, `CharacterPortrait.opinion_summary`.)
+**Unreadable causality.** If loyalty drops for reasons the player can't see, the system feels arbitrary. Every opinion change needs a hover-inspectable reason string: "−8: revoked noble tax exemption (opposes, centralism)". Build this from day one, not as polish. (Built: the opinion's tooltip, on the talk sheet and on the person card, lists the last reasons, `CharacterPortrait.opinion_summary`.)
 
 **Frustration spikes.** Obstruction at stage 3 means orders start failing. Some players will read this as a bug rather than a mechanic. It needs loud, explicit in-fiction signalling.
