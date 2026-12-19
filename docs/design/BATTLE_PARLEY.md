@@ -1,6 +1,6 @@
 # Before the battle: envoys, champions and the king's rite
 
-What happens between two armies once their lines stand and before they fight. **Nothing here is built; everything is design.** What is built today is the stand-off itself (`GAME_RULES.md`, "Battles").
+What happens between two armies once their lines stand and before they fight. **Batch 1, the champions (§5.2, with the window, the camera and "To battle"), is built and is described as it plays in `GAME_RULES.md`, "Battles". The envoys (§5.1) and the king's rite (§5.3) are design; where this document and the game differ in the duel, the game's rule is in `GAME_RULES.md`.**
 
 Every number marked *(tune)* is a starting value for `data/`, not a rule.
 
@@ -147,7 +147,7 @@ All values *(tune)*. A champion's own gain or loss of prestige (§5.2) stays: it
 - **The envoys** ride out from each commander's corner with a banner, meet, and ride back.
 - **The duel**: both champions ride out, salute, make one to three passes, and the fate is shown: a fall, a man led away, a man helped off, a body. The lines raise their weapons for the winner. At most about 15 seconds *(tune)*; one click ends it.
 - **The rite**: the men of the front rank kneel and rise; the king cuts a kneeling knight's pennon into a banner; the royal banner goes up beside him; or the line simply goes forward.
-- **Sound**: a horn opens the parley, drums under it, a cheer or a groan at the end of the duel.
+- **Sound**: the horn sounds as the champions ride out (not when the window opens), and the crown's line cheers or groans at the end of the duel by its champion's fate. There is no drum yet; drums belong to the king's rite (batch 3).
 - The kernel has already decided everything when the show begins. Skipping, reloading or looking away changes nothing.
 - The field keeps its rule, "a battle reads as a diagram you could sketch": only the envoys, the champions and the king ever leave their places.
 
@@ -155,8 +155,8 @@ All values *(tune)*. A champion's own gain or loss of prestige (§5.2) stays: it
 
 | Batch | Art |
 |---|---|
-| 1 Duel | A champion on horseback: crest, surcoat and horse cloth in his house's or realm's arms, on the existing cavalry body and its attack, block, hit and fall clips; new clips for the salute and for being led away; a cheer for each foot arm; a cheer and groan sound |
-| 2 Envoys | A herald with a tabard and a parley banner, replacing the courier figure that stands in for him today; a horn |
+| 1 Duel | A champion on horseback: crest, surcoat and horse cloth in his house's or realm's arms, on the existing cavalry body and its attack, block, hit and fall clips; new clips for the salute and for being led away; a cheer for each foot arm; a horn, a cheer and a groan sound |
+| 2 Envoys | A herald with a tabard and a parley banner, replacing the courier figure that stands in for him today |
 | 3 Rites | Kneel and rise for each foot arm; the king cutting the pennon and a kneeling knight; a pennon and a banneret's banner; the royal banner with its bearer; drums |
 
 House rules hold: game-budget models, dress that is real for about 1450, portraits from the existing cast. No painted event picture is needed.

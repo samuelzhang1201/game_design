@@ -85,6 +85,11 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
 - **Pieces are miniatures, not monuments.** They grow and shrink with the
   table, findable but never the biggest thing on the map.
 - **Kinds of the same family part at a glance**, even with the clock paused.
+- **A champion is marked by his helm, not by a banner.** A man who rides out
+  alone for his side wears a crest, a rigid torse and plume of about 1450 that
+  stands on the helm and does not drift like a veil, in his realm's colour
+  through the same dye as his surcoat and horse cloth; every other horseman's
+  crest is hidden.
 - **Motion must be seen, and be the right motion.** Wind is a travelling
   crest, not a drifting veil; a shimmer too small to see is stillness.
 - **A struck figure answers with its own action, never with a slide.** Whoever
