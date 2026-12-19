@@ -72,10 +72,8 @@ jobs:
       - name: Check the PR's record
         if: ${{ github.event_name == 'pull_request' }}
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_BRANCH: ${{ github.head_ref }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: python3 tools/check_pr_gate.py
 
   gut-selected:

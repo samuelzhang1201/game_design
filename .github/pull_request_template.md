@@ -1,6 +1,6 @@
 <!-- One PR = one complete feature, from a <name>/<topic> branch; its issue holds the whole plan
      (cicd_procedure.md, "Issues, pull requests and commits"). harness-checks fails a PR without the
-     issue line, the three sections or the product lines. -->
+     issue line. -->
 
 issue: #
 
@@ -19,11 +19,3 @@ What breaks for other work in progress, and how to migrate. "None" when nothing 
 ## Verification on the current HEAD
 
 Commands / test categories and results; remaining risks.
-
-prd_step:
-player_outcome:
-wired:
-
-<!-- prd_step: a PRD step (Step 5, CS-5.1, AR-2, M3 ...) or harness for a PR that changes only harness files.
-     wired: true only if merging this PR alone changes ordinary campaign play; tools, proofs and contracts are false.
-     scope_reason: <why> — only when the PR changes more than two folders under scripts/. -->
