@@ -256,11 +256,14 @@ func __fate(fate: String, won: int, t: float, fronts: Array[Vector2], u: Vector2
 		"captured", "wounded":  # the prisoner led to the winner's line; the wounded man seen back to his own
 			var line := won if fate == "captured" else lost
 			var to: Array[Vector2] = [home[line] - lane.call(line), home[line] - lane.call(line) + inward[line] * clear]
-			if fate == "captured":  # led at a walk: as long as the farther of the two takes at his walk's pace
+			if fate == "captured":  # led at a walk: as long as the farther of the two takes at his walk's pace,
+				# but no longer than the show leaves before its stand at the line (wider ground walks faster:
+				# the walk's clip plays at the ground covered, so the hooves still keep it)
 				for i in 2:
 					var who := lost if i == 0 else won
 					var walk_s := __last(__riders[who]).distance_to(to[i] + lane.call(who)) / maxf(float(__riders[who]["walk"]), 0.0001)
 					after = maxf(after, t + turn + walk_s)
+				after = minf(after, maxf(repo.bal("map3d_duel_show_s") - repo.bal("map3d_duel_return_s"), t + repo.bal("map3d_duel_fate_s")))
 			for i in 2:
 				var who := lost if i == 0 else won
 				__key(__riders[who], t + turn, __last(__riders[who]))
