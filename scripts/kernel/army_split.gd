@@ -6,7 +6,7 @@ extends RefCounted
 static var _cache: Dictionary = {}
 
 
-## Forget the per-pack splits (DataRepository.load_map, as the town grid is).
+## Forget the per-pack splits (MapPackLoader.load_map, as the town grid is).
 static func forget() -> void:
 	_cache.clear()
 

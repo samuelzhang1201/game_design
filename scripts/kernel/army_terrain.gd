@@ -35,7 +35,7 @@ static func terrain_at(repo: DataRepository, at: Vector2) -> String:
 static var _town_grid_cache: Dictionary = {}
 static var _road_grid_cache: Dictionary = {}
 
-## Forget the per-pack grids (DataRepository.load_map, like MapEconomy's).
+## Forget the per-pack grids (MapPackLoader.load_map, like MapEconomy's).
 static func forget_grids() -> void:
 	_town_grid_cache.clear()
 	_road_grid_cache.clear()

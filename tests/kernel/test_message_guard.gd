@@ -291,7 +291,7 @@ const MIRRORED_READS := ["manor_buildings", "manor_focus", "ledger_governance", 
 func test_the_kernel_never_reads_a_mirrored_label() -> void:
 	var offences: Array = []
 	for path: String in DirAccess.get_files_at(ENGINE_DIR):
-		if not path.ends_with(".gd") or path in ["data_repository.gd", "data_load.gd"]:
+		if not path.ends_with(".gd") or path in ["data_repository.gd", "data_load.gd", "map_pack_loader.gd"]:
 			continue
 		var n := 0
 		for line: String in FileAccess.get_file_as_string(ENGINE_DIR + "/" + path).split("\n"):

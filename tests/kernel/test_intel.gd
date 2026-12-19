@@ -394,7 +394,7 @@ func test_opening_a_card_mid_month_never_changes_a_report() -> void:
 	MapCards.province_card(repo, a, prov)  # the player looks, early in the month
 	_mid_month_change(a)
 	var report_a := JSON.stringify(SpySystem.report(repo, a, at, 900, 0))
-	repo.load_map(repo.map_id)  # the game is reloaded mid-month
+	MapPackLoader.load_map(repo, repo.map_id)  # the game is reloaded mid-month
 	_mid_month_change(b)
 	var report_b := JSON.stringify(SpySystem.report(repo, b, at, 900, 0))
 	assert_eq(report_a, report_b, "what a spy files never depends on when a card was opened")

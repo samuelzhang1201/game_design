@@ -19,7 +19,7 @@ func _init() -> void:
 		if args[i] == "--ticks":
 			ticks = int(args[i + 1])
 	var repo := DataRepository.load_all("res://data")
-	if repo == null or (repo.map_id != map and not repo.load_map(map)):
+	if repo == null or (repo.map_id != map and not MapPackLoader.load_map(repo, map)):
 		push_error("chapter0_numbers: cannot load pack %s: %s" % [map, DataRepository.last_error])
 		quit(1)
 		return

@@ -48,6 +48,8 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
 `DataRepository` holds the tables and the lookups; `DataCsv` reads the files and the
 index, and `DataLoad`'s five steps fill the repository in `_load`'s order (court and
 story; cards and ground; laws and the LEDGER; intelligence and battle; army and world).
+`MapPackLoader.load_map(repo, id)` loads a map pack into it, after the definition tables
+and again whenever the pack changes (a save of another pack).
 
 The repository is read-only during play. Its fields ending in `_cache` are memos
 (`commander_order_cache`, `schema_cache`, ...), filled on first use; tests skip them

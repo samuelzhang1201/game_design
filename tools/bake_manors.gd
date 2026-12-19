@@ -19,7 +19,7 @@ func _init() -> void:
 	var t0 := Time.get_ticks_msec()
 	var repo := DataRepository.load_all("res://data")
 	if repo == null or repo.map_id != map:
-		if repo == null or not repo.load_map(map):
+		if repo == null or not MapPackLoader.load_map(repo, map):
 			push_error("bake_manors: cannot load pack %s: %s" % [map, DataRepository.last_error])
 			quit(1)
 			return
