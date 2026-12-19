@@ -58,3 +58,5 @@ HOUSE_COUNTER,none,0,"the offer itself is the cost: its gold, the manor or the d
 HOUSE_SEND_HOME,none,0,the house's men leave the king's hand
 REALM_GIFT,none,0,the gift itself is the cost: its gold
 TRIBUTE_SET,gold:-2:the letter under the great seal,1,the tribute's own gold is paid each month at the month's end
+LOAN_BORROW,gold:-2:the letter under the great seal,1,the loan itself is repaid with the lender's gift at its term
+LOAN_REPAY,none,0,the sum repaid is the cost: its gold

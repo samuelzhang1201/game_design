@@ -94,7 +94,7 @@ const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "o
 	"ui.dossier.tab.", "ui.manors.column.", "intel.wealth.",
 	"law.value_", "law.channel_", "law.phrase_", "law.group_", "law.page_", "law.refusal_"]
 ## The domains a key literal starts with.
-const DOMAINS := "(?:ui|order|outcome|prisoner|siege|army|battle|news|sighting|supply|intel|diplomacy|hazard|campaign|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter|story|map|house|realm)"
+const DOMAINS := "(?:ui|order|outcome|prisoner|siege|army|battle|news|sighting|supply|intel|diplomacy|hazard|campaign|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter|story|map|house|realm|loan)"
 
 
 func _table() -> Dictionary:

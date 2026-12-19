@@ -88,3 +88,14 @@ gift_repeat_cut_permille,250,FOREIGN STANDING: each gift a realm had in the last
 tribute_standing,3,FOREIGN STANDING: a month of tribute paid in full raises the realm's standing by this (spec 7)
 tribute_legitimacy,-1,FOREIGN STANDING: a month of tribute paid in full moves the crown's legitimacy by this (spec 7)
 tribute_keeps_reserve_months,3,FOREIGN STANDING: months of tribute paid in full in a row to a realm by its reserve host's appear_day that keep that host at home for good; its main host always comes (spec 7)
+loan_term_months,12,LOANS: months from a loan to its term (spec 6.1)
+loan_min_regard,-25,LOANS: the lowest regard at which a lender lends (spec 6.1)
+loan_gift_permille_at_100,100,LOANS: the lender's gift per mille of the sum at regard 100 (spec 6.1)
+loan_gift_permille_at_min,300,LOANS: the lender's gift per mille of the sum at loan_min_regard; linear between (spec 6.1)
+guild_loan_stock,6000,"LOANS: the gold the guilds can lend the crown, less what it owes them; it refills only by repayment (spec 6.1, plan, tune)"
+loan_tariff_worth_months,12,LOANS: months of a town's tariff its tariff is worth as a loan's security (spec 6.1)
+loan_memory_repaid,10,LOANS: a house's memory and the guildmaster's opinion when a loan is repaid (spec 6.1)
+loan_memory_default,-25,LOANS: a house's memory and the guildmaster's opinion when a loan defaults (spec 6.1)
+loan_standing_repaid,10,LOANS: a foreign lender's standing when a loan is repaid (spec 6.1)
+loan_standing_default,-30,LOANS: a foreign lender's standing when a loan defaults (spec 6.1)
+loan_default_legitimacy,-5,"LOANS: the crown's legitimacy when a loan defaults (spec 6.1, plan, tune)"

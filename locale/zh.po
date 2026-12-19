@@ -2469,6 +2469,12 @@ msgstr "审计一项流动"
 msgid "data.action.levy_raise.label"
 msgstr "操练常备军"
 
+msgid "data.action.loan_borrow.label"
+msgstr "以庄园或城镇关税为抵押借款"
+
+msgid "data.action.loan_repay.label"
+msgstr "偿还借款"
+
 msgid "data.action.manor_build.label"
 msgstr "在庄园建造"
 
@@ -6099,6 +6105,9 @@ msgstr "书记官的酬金"
 msgid "data.order_cost.levy_raise.cost.0"
 msgstr "操练常备军的物资"
 
+msgid "data.order_cost.loan_borrow.cost.0"
+msgstr "盖上玉玺的信函"
+
 msgid "data.order_cost.manor_build.cost.0"
 msgstr "测量师"
 
@@ -7887,6 +7896,24 @@ msgstr "补给急报"
 msgid "letter.title.supply_month"
 msgstr "元帅的补给报告 — 第 {year} 年{Season} {month}"
 
+msgid "loan.lender.guilds"
+msgstr "行会"
+
+msgid "loan.lender.house"
+msgstr "{house}家族"
+
+msgid "loan.lender.realm"
+msgstr "{kingdom}"
+
+msgid "loan.reason.defaulted"
+msgstr "向{lender}的借款未能偿还"
+
+msgid "loan.reason.lent"
+msgstr "{lender}借给王室 {gold} 金"
+
+msgid "loan.reason.repaid"
+msgstr "向{lender}的借款已全数偿还"
+
 msgid "manor.bars.estimate"
 msgstr "≈ {people_lo}–{people_hi} 人（密探估计）"
 
@@ -8553,6 +8580,9 @@ msgstr "mode 必须为 gold（第 1 阶段）"
 msgid "order.refused.bad_rush_days"
 msgstr "天数必须是大于零的整数"
 
+msgid "order.refused.bad_security"
+msgstr "须抵押王室的庄园，或王室所控行省中一座城镇的关税；外国只接受关税"
+
 msgid "order.refused.bad_supply_rate"
 msgstr "大车按 0.8×、1× 或 1.2× 运行"
 
@@ -8703,6 +8733,12 @@ msgstr "{law_label}已是{value}"
 msgid "order.refused.law_unknown"
 msgstr "没有这条法律：{law_id}"
 
+msgid "order.refused.lender_short"
+msgstr "{lender}最多只能借出 {gold} 金"
+
+msgid "order.refused.loan_short"
+msgstr "偿还此借款需 {gold} 金，超过国库所有"
+
 msgid "order.refused.manor_abroad_not_touching"
 msgstr "{Manor}位于境外，且不与王国边境相接"
 
@@ -8735,6 +8771,12 @@ msgstr "你的私库买不起{manor}（{house}家族要价 {price} 金）"
 
 msgid "order.refused.house_keeps_province"
 msgstr "{house}家族不肯出让{manor}：那会使它失去{province}，而它的兵就驻在那里。"
+
+msgid "order.refused.no_such_lender"
+msgstr "没有名为此的家族、行会或外国可以借款：{lender}"
+
+msgid "order.refused.no_such_loan"
+msgstr "王室没有未结的借款 {loan}"
 
 msgid "order.refused.no_such_realm"
 msgstr "没有这个外国：{kingdom}"
@@ -9099,6 +9141,12 @@ msgstr "{regiment}没有可以进驻的城镇"
 msgid "order.refused.seat_not_camped"
 msgstr "{regiment}没有在王国的城镇旁扎营"
 
+msgid "order.refused.security_pledged"
+msgstr "这份抵押已担保了另一笔借款"
+
+msgid "order.refused.security_short"
+msgstr "这份抵押只值 {gold} 金"
+
 msgid "order.refused.seize_disabled"
 msgstr "不准强夺庄园"
 
@@ -9311,6 +9359,9 @@ msgstr "未知的战场命令：{kind}"
 
 msgid "order.refused.waypoint_off_map"
 msgstr "该途经点超出地图"
+
+msgid "order.refused.will_not_lend"
+msgstr "{lender}不肯借钱给王室"
 
 msgid "order.refused.workshop_rate_already"
 msgstr "{manor}的军工作坊已是{rate}"
@@ -9638,6 +9689,12 @@ msgstr "新征召兵操练完毕"
 
 msgid "outcome.levy.resented"
 msgstr "村庄对征召不满"
+
+msgid "outcome.loan.borrowed"
+msgstr "向{lender}借得 {gold} 金，须于{date}前偿还 {repay} 金"
+
+msgid "outcome.loan.repaid"
+msgstr "向{lender}偿还 {gold} 金"
 
 msgid "outcome.manor.bought"
 msgstr "从{family}家族买下{manor}"

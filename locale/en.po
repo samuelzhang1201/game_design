@@ -2620,6 +2620,12 @@ msgstr "Audit a flow"
 msgid "data.action.levy_raise.label"
 msgstr "Train the standing army"
 
+msgid "data.action.loan_borrow.label"
+msgstr "Borrow gold against a manor or a town's tariff"
+
+msgid "data.action.loan_repay.label"
+msgstr "Repay a loan"
+
 msgid "data.action.manor_build.label"
 msgstr "Build on a manor"
 
@@ -6294,6 +6300,9 @@ msgstr "the clerks' fees"
 msgid "data.order_cost.levy_raise.cost.0"
 msgstr "supplies for training the standing ranks"
 
+msgid "data.order_cost.loan_borrow.cost.0"
+msgstr "the letter under the great seal"
+
 msgid "data.order_cost.manor_build.cost.0"
 msgstr "the surveyor"
 
@@ -8244,6 +8253,24 @@ msgstr "Supply dispatch"
 msgid "letter.title.supply_month"
 msgstr "Marshal's supply report — {Season} {month}, Year {year}"
 
+msgid "loan.lender.guilds"
+msgstr "the guilds"
+
+msgid "loan.lender.house"
+msgstr "House {house}"
+
+msgid "loan.lender.realm"
+msgstr "{kingdom}"
+
+msgid "loan.reason.defaulted"
+msgstr "a loan from {lender} left unpaid"
+
+msgid "loan.reason.lent"
+msgstr "{gold} gold lent to the crown by {lender}"
+
+msgid "loan.reason.repaid"
+msgstr "a loan from {lender} repaid in full"
+
 msgid "manor.bars.estimate"
 msgstr "≈ {people_lo}–{people_hi} people (a spy's estimate)"
 
@@ -8956,6 +8983,9 @@ msgstr "mode must be gold (slice 1)"
 msgid "order.refused.bad_rush_days"
 msgstr "days must be a whole number above zero"
 
+msgid "order.refused.bad_security"
+msgstr "Pledge a manor of the crown's, or the tariff of a town in a province the crown controls; a foreign realm takes a tariff only"
+
 msgid "order.refused.bad_supply_rate"
 msgstr "The wagons run at 0.8×, 1× or 1.2×"
 
@@ -9130,6 +9160,12 @@ msgstr "{law_label} is already {value}"
 msgid "order.refused.law_unknown"
 msgstr "No such law: {law_id}"
 
+msgid "order.refused.lender_short"
+msgstr "{lender} can lend no more than {gold} gold"
+
+msgid "order.refused.loan_short"
+msgstr "Repaying the loan takes {gold} gold, more than the treasury holds"
+
 msgid "order.refused.manor_abroad_not_touching"
 msgstr "{Manor} lies abroad and does not touch the realm's border"
 
@@ -9214,6 +9250,12 @@ msgstr "No such stance: {stance}"
 
 msgid "order.refused.no_such_house"
 msgstr "No such house in the realm: {house}"
+
+msgid "order.refused.no_such_lender"
+msgstr "No house, guild or foreign realm by that name lends: {lender}"
+
+msgid "order.refused.no_such_loan"
+msgstr "The crown owes no open loan {loan}"
 
 msgid "order.refused.no_such_realm"
 msgstr "No foreign realm by that name: {kingdom}"
@@ -9545,6 +9587,12 @@ msgstr "{regiment} has no town to enter"
 msgid "order.refused.seat_not_camped"
 msgstr "{regiment} does not camp by a town of the realm"
 
+msgid "order.refused.security_pledged"
+msgstr "That security already backs a loan"
+
+msgid "order.refused.security_short"
+msgstr "That security is worth only {gold} gold"
+
 msgid "order.refused.seize_disabled"
 msgstr "Seizing manors is not permitted"
 
@@ -9775,6 +9823,9 @@ msgstr "Unknown battle order: {kind}"
 
 msgid "order.refused.waypoint_off_map"
 msgstr "That waypoint is off the map"
+
+msgid "order.refused.will_not_lend"
+msgstr "{lender} will not lend to the crown"
 
 msgid "order.refused.workshop_rate_already"
 msgstr "The war workshop at {manor} already runs {rate}"
@@ -10129,6 +10180,12 @@ msgstr "fresh levies drilled"
 
 msgid "outcome.levy.resented"
 msgstr "villages resent the levy"
+
+msgid "outcome.loan.borrowed"
+msgstr "{gold} gold borrowed from {lender}, {repay} gold owed by {date}"
+
+msgid "outcome.loan.repaid"
+msgstr "{gold} gold repaid to {lender}"
 
 msgid "outcome.manor.bought"
 msgstr "bought {manor} from House {family}"

@@ -278,6 +278,11 @@ var houses: Dictionary = {}
 ## {standing, band, host_day, gifts, tribute, tribute_row, log}; the player's
 ## realm has no record.
 var realms: Dictionary = {}
+## The crown's open loans (CrownLoans), by id order: {id, lender, sum, repay,
+## from_tick, due_tick, security: {kind: "manor", cell} | {kind: "tariff",
+## burg}, warned, defaulted, left}; loan_next_id is the id the next one takes.
+var loans: Array = []
+var loan_next_id: int = 0
 ## The player's regiments (ArmySystem): code ->
 ## {morale, wounded, dead, supplies, training, carry_days, the march fields
 ## x_m / y_m / dest_x_m / dest_y_m / order, the battle stance (a
@@ -523,6 +528,8 @@ func to_dict() -> Dictionary:
 		"manor_log": encode_values(manor_log.duplicate(true)),
 		"houses": encode_values(houses.duplicate(true)),
 		"realms": encode_values(realms.duplicate(true)),
+		"loans": encode_values(loans.duplicate(true)),
+		"loan_next_id": loan_next_id,
 		"regiments": encode_values(regiments.duplicate(true)),
 		"foes": encode_values(foes.duplicate(true)),
 		"ai_hosts": encode_values(ai_hosts.duplicate(true)),
@@ -766,6 +773,9 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.houses = decode_values(d.get("houses", {}))
 	# Saves from before the foreign standing carry none: ForeignCourts.ensure seeds them on load.
 	s.realms = decode_values(d.get("realms", {}))
+	# Saves from before the crown's loans carry none: it owes nothing.
+	s.loans = decode_values(d.get("loans", []))
+	s.loan_next_id = int(d.get("loan_next_id", 0))
 	s.regiments = decode_values(d.get("regiments", {}))
 	# Saves from before the raiders carry none of these: no foe in the field.
 	s.foes = decode_values(d.get("foes", {}))

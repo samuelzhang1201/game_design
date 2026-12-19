@@ -222,6 +222,13 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 		"TRIBUTE_SET":
 			return ForeignCourts.tribute_refusal(data, state, str(req.params.get("kingdom", "")),
 				req.params.get("gold"), req.params.get("months"))
+		"LOAN_BORROW":
+			var named := str(req.params.get("lender", ""))
+			var lender := CrownLoans.find_lender(data, state, named)
+			return CrownLoans.refusal(data, state, lender if lender != "" else named,
+				req.params.get("gold"), req.params.get("security"))
+		"LOAN_REPAY":
+			return CrownLoans.repay_refusal(data, state, req.params.get("loan"))
 		"HOUSE_SEND_HOME":
 			var family := HouseContract.find(data, state, str(req.params.get("house", "")))
 			if family == "":
@@ -811,6 +818,18 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			var buys := ForeignCourts.tribute_buys(data, state, k)
 			if gold > 0 and not Msg.is_ok(buys):
 				effects.append({"metric": "standing", "delta": 0.0, "reason": buys})
+		"LOAN_BORROW":
+			var lender := CrownLoans.find_lender(data, state, str(req.params["lender"]))
+			var gold := int(req.params["gold"])
+			var loan := CrownLoans.borrow(data, state, lender, gold, req.params["security"])
+			_apply(state, effects, "treasury", float(gold), Msg.make("outcome.loan.borrowed",
+				{"lender": CrownLoans.lender_word(data, state, lender), "gold": gold, "repay": int(loan["repay"]),
+				"date": Calendar.date(int(loan["due_tick"]))}))
+		"LOAN_REPAY":
+			var loan := CrownLoans.repay(data, state, int(req.params["loan"]))
+			var lender := String(loan["lender"])
+			_apply(state, effects, "treasury", -float(int(loan["repay"])), Msg.make("outcome.loan.repaid",
+				{"lender": CrownLoans.lender_word(data, state, lender), "gold": int(loan["repay"])}))
 		"HOUSE_SEND_HOME":
 			var family := HouseContract.find(data, state, str(req.params["house"]))
 			var asked: Array = req.params.get("regiments", [])
