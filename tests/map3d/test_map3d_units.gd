@@ -379,17 +379,18 @@ func test_the_chip_hangs_at_the_head() -> void:
 
 
 ## The clip a held piece plays (spec 2026-10-11-war-room-front-line-design
-## §2, the architect's T2.3 / T2.4): DEFEND standing in hold, GARRISON when
-## the model has no DEFEND, and the held facing's yaw.
+## §2): DEFEND standing in hold (map3d_animation.csv's stance_hold row),
+## GARRISON when the model has no DEFEND.
 func test_the_action_for_a_held_piece_is_its_standing_clip() -> void:
-	var hold := {"stand_clip": "DEFEND"}
-	var steady := {"stand_clip": ""}
-	assert_eq(Map3DUnitRig.action_for(true, ArmySystem.ORDER_MARCH, hold), "MARCH")
-	assert_eq(Map3DUnitRig.action_for(false, ArmySystem.ORDER_GARRISON, hold), "DEFEND")
-	assert_eq(Map3DUnitRig.action_for(false, ArmySystem.ORDER_MARCH, hold), "GARRISON" if false else "STANDBY", "a stopped column under a march order, not walking")
-	assert_eq(Map3DUnitRig.action_for(false, ArmySystem.ORDER_GARRISON, steady), "GARRISON")
-	assert_eq(Map3DUnitRig.action_for(false, ArmySystem.ORDER_STANDBY, steady), "STANDBY")
-	assert_eq(Map3DUnitRig.action_for(false, ArmySystem.ORDER_STANDBY, {}), "STANDBY")
+	var rows: Dictionary = SuiteData.repo().map3d_animation
+	var act := func(walking: bool, order: String, stance: String) -> String:
+		return String(Map3DAnimator.pick(rows, Map3DSituations.regiment(walking, order, stance, ""))["action"])
+	assert_eq(act.call(true, ArmySystem.ORDER_MARCH, "hold"), "MARCH")
+	assert_eq(act.call(false, ArmySystem.ORDER_GARRISON, "hold"), "DEFEND")
+	assert_eq(act.call(false, ArmySystem.ORDER_MARCH, "hold"), "STANDBY", "a stopped column under a march order, not walking")
+	assert_eq(act.call(false, ArmySystem.ORDER_GARRISON, "steady"), "GARRISON")
+	assert_eq(act.call(false, ArmySystem.ORDER_STANDBY, "steady"), "STANDBY")
+	assert_eq(act.call(false, ArmySystem.ORDER_STANDBY, ""), "STANDBY")
 	var anim := AnimationPlayer.new()
 	var lib := AnimationLibrary.new()
 	lib.add_animation("GARRISON", Animation.new())

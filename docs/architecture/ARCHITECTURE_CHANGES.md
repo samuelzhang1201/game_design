@@ -3820,3 +3820,44 @@ to #740.
 - `Map3DUnits.clip_named` is `Map3DAnimator.clip_named`; `Map3DUnitRig.play` is
   `Map3DAnimator.act`.
 - A new `anim.play(...)` in `scripts/map3d/` fails the guard: call `Map3DAnimator`.
+
+## The 3D map's figures pick their clip from `map3d_animation.csv`
+
+**Date:** 2026-12-19. Issue #741 (part 2 of #739).
+
+Which clip a regiment's figures played was decided in code in several places:
+`Map3DUnitRig.action_for` (MARCH, then the stance's `stand_clip`, then GARRISON or STANDBY),
+`Map3DBattleSignals.action_for`'s whitelist of battle actions, the battle groups' and the
+duel's step-or-halt, the volleys' loose-or-aim, and the struck and fallen figures' clip
+kinds, each with its blend written in code. Now:
+
+- **Situations.** `Map3DSituations` (layer 2) lists every situation code and holds the
+  resolvers: `regiment` (walking, the battle projection's action, the stance, the
+  order), `figure` (a battle figure stepping or halted), `volley`; a struck or fallen
+  figure is in `arrow_struck` or `fallen`.
+- **The table.** `data/screens/map3d/map3d_animation.csv` (situation, arm, action,
+  priority, blend_s), read once into `DataRepository.map3d_animation`.
+  `Map3DAnimator.pick(rows, situations, arm)` takes the row of highest priority, the arm's
+  own before `all`; `row_of` reads one situation's.
+- **The guard.** `tests/map3d/test_map3d_animation_table.gd`: every required situation
+  has an `all` row, every row is a situation a resolver emits, and every action is a clip
+  a model carries or a clip kind its art lists.
+
+Rows reproduce the old choices and blends exactly. `battle_stances.csv` loses
+`stand_clip`: Hold's DEFEND is the `stance_hold` row. The duel's strikes, replies and
+their timing stay with its schedule (`Map3DDuel`). Who strikes and whether a blow is
+blocked are schedule logic, the `hit` share is already in `balance.csv`, and each clip's
+contact timing is tied to its kind. The king, the couriers, the commander rider, the
+rally and the turn are #742.
+
+### Breaking changes for anyone with work in progress
+
+- `Map3DUnitRig.action_for` is gone: `Map3DAnimator.pick(repo.map3d_animation,
+  Map3DSituations.regiment(...))`.
+- `Map3DBattleSignals.action_for(code, fallback)` is `action_of(code)`: the projection's
+  raw action, "" outside a battle.
+- `battle_stances.csv` has no `stand_clip` column, and `repo.battle_stances[...]` no
+  `stand_clip` key.
+- `Map3DBattleGroups.pace_walk` takes the rows first; `Map3DDuelDriver.fall` and the
+  volleys read `tune["rows"]` (`tune_of` puts them there). A hand-built tune passes
+  `"rows": repo.map3d_animation`.

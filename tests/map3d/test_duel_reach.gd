@@ -9,11 +9,13 @@ extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Tip := preload("res://tests/map3d/weapon_tip.gd")
 const ARMS := ["infantry", "axemen", "heavy_infantry", "militia", "archers", "cavalry"]
-const TUNE := {"steal": 0.15, "double": 0.15, "hit": 0.75, "rest_min": 0.3, "rest_max": 0.9,
+const TUNE_DATA := {"steal": 0.15, "double": 0.15, "hit": 0.75, "rest_min": 0.3, "rest_max": 0.9,
 	"reach_h": 30.0, "close_h": 1.0, "step_max_h": 1.0, "chain_lo": 0.1, "chain_hi": 0.2, "open_max": 0.0,
 	"fall_hold": 2.0, "fall_fade": 1.5, "hitstop": 0.12, "close_back": 0.45,
 	 "near_m": 1000.0, "at_h": 0.6,
 	"depth_h": 3.0, "space_h": 1.0, "press_h": 0.04, "skin_m": 0.12, "push_h": 0.2, "settle_h": 0.1, "settle_passes": 60.0, "pass_rate": 60.0, "turn_deg": 15.0, "cross": 0.5, "spread_h": 2.0, "pair_h": 6.0}
+## TUNE_DATA with the game's map3d_animation.csv rows (which clip a step, a halt and a fall play).
+var TUNE: Dictionary = TUNE_DATA.merged({"rows": preload("res://tests/suite_data.gd").repo().map3d_animation})
 const DT := 0.05
 
 var _body: Dictionary = {}  ## arm -> {height_m, extent}: the installed model's rest box, as Map3DBattleGroups measures it

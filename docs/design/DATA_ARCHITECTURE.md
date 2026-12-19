@@ -63,9 +63,11 @@ flowchart TB
 | 治理（LEDGER） | `ledger_governance`（4）及 `ledger_*` 其余 9 张 | `flow_type` / `type_id` / `link_id` | `Governance`、`Ledger`、`LedgerResolvers` |
 | 军事、信使、天气 | `army_*`（11 张）、`unit_models`、`courier_kinds`、`road_speed`、`spy_difficulty`、`weather`、`weather_odds` | `arm` / `tier` / `kind` | `ArmySystem`、`SupplySystem`、`CourierSystem`、`SpySystem`、`Weather` |
 | 法律 | `laws`（18）、`law_effects` | `law_code` | `LawSystem`（状态：`law_decree`、`law_in_force`、`law_cooldown`） |
-| 3D 地图外观 | `map3d_bake`（150）、`map3d_fields`（37）、`map3d_farm_zones`、`map3d_houses`（17）、`map3d_house_variants`、`map3d_trees`、`map3d_tree_crowns`、`map3d_settlements`、`graphics_quality`（4）、`terrain_palette`（68） | `key` / `type` / `tier` | 构建脚本 `tools/map3d/` 和 `scripts/map3d/` |
+| 3D 地图外观 | `map3d_bake`（150）、`map3d_fields`（37）、`map3d_farm_zones`、`map3d_houses`（17）、`map3d_house_variants`、`map3d_trees`、`map3d_tree_crowns`、`map3d_settlements`、`map3d_animation`（情境 → 动作，见下）、`graphics_quality`（4）、`terrain_palette`（68） | `key` / `type` / `tier` | 构建脚本 `tools/map3d/` 和 `scripts/map3d/` |
 | 界面外观 | `political_palette`（62）、`chart_palette`、`ui_table_palette`、`ui_bookmarks`、`ui_fonts`、`resource_icons`（104）、`manor_card_sections`、`goods_palette`、`goods_art`、`*_art.csv` | `key` | `UiPalette`、`MapPalette`、各面板 |
 | 地图包注册 | `maps.csv`（1） | `map_id` | `DataRepository.default_pack_id()`、`tools/packs.py` |
+
+`map3d_animation.csv` 决定 3D 地图上的小人在每种情境下播哪个动作：每行是一个情境（`Map3DSituations` 里列出的代码，如 `marching`、`stance_hold`、`volley_loose`）、适用的兵种（`all` 或 `army_art` 的一个 piece）、动作（片段名，或 `army_art` duel 列里的一类片段，如 `HIT`、`DEATH`）、优先级（同时成立时高者胜）和混合时间。代码只算出情境，`Map3DAnimator.pick` 查表；`test_map3d_animation_table.gd` 检查表和解析器、模型两边对得上。
 
 `data/` holds design values and the labels of data rows. Player text looked up by key (screen words, refusals, the words of events and reasons) is not here: it is in `locale/<lang>.po`, by the rule in `docs/design/I18N.md`.
 

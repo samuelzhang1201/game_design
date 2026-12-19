@@ -12,10 +12,11 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 	_signals = snapshot.get("battle_signals", []).duplicate(true)
 
 
-func action_for(code: String, fallback: String) -> String:
-	if fallback == "MARCH": return fallback
-	var action := String(_units.get(code, {}).get("action", ""))
-	return action if action in ["ATTACK", "DEFEND", "GARRISON", "MARCH"] else fallback
+## The battle projection's action for `code` (ATTACK, DEFEND, …), or "" outside a
+## battle. Which clip it plays is map3d_animation.csv's `battle_<action>` row
+## (Map3DSituations.regiment); an action with no row plays nothing of its own.
+func action_of(code: String) -> String:
+	return String(_units.get(code, {}).get("action", ""))
 
 
 ## Once a frame: `sync`, a battle block that changed its size (`height_m`, `extent`) first
