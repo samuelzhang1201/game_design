@@ -3893,6 +3893,7 @@ stride, the pose solvers' sampled clips, or an "is it marching" check.
 
 - `Map3DKing.action_for(moving)` is `row_for(moving)` (a row), and its `blend_s` export is
   gone.
+- `Map3DLayerUnits.blend_s` (the export) is gone: every piece plays at its row's blend.
 - `Map3DLayerCouriers.action_for`, `GALLOP` and `IDLE` are gone: `Map3DSituations.courier`.
 - `Map3DCommanderRider.clip_for` and `WALK` are gone: `Map3DSituations.commander`. Its
   `_gait` and `_clip_s` take situation codes.

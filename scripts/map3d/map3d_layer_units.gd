@@ -15,9 +15,6 @@ const MARCH := "MARCH"
 ## Figure spacing, × a figure's footprint.
 @export var formation_gap := 1.6
 @export var figure_footprint_gap := 1.6  ## legacy serialized setting: no effect
-## Seconds a clip blends into the next where no map3d_animation.csv row says (a
-## piece's own blend is its row's); the couriers and the commander rider read it.
-@export var blend_s := 0.3
 ## Degrees a second a piece turns (instant turning read as a glitch).
 @export var turn_deg_per_s := 220.0
 ## How far behind a held line its camp is pitched, in the model's own metres
@@ -346,7 +343,7 @@ func drawn_count() -> int:
 ## Put a regiment's figures into an action by name (Map3DUnitRig.play_piece).
 func play(code: String, action: String) -> void:
 	if _pieces.has(code):
-		Map3DUnitRig.play_piece(ctx.repo, _pieces[code], code, action, float(_pieces[code].get("blend_s", blend_s)))
+		Map3DUnitRig.play_piece(ctx.repo, _pieces[code], code, action, float(_pieces[code].get("blend_s", 0.0)))
 
 
 ## The piece for a regiment, built on first sight; {} for an arm with no model (a fleet).
@@ -450,7 +447,7 @@ func _sync_action(code: String) -> void:
 		String(_pieces[code].get("model", "")))
 	var action := String(picked.get("action", ""))
 	var piece: Dictionary = _pieces[code]
-	piece["blend_s"] = float(picked.get("blend_s", blend_s))
+	piece["blend_s"] = float(picked.get("blend_s", 0.0))  # its row's blend (map3d_animation.csv)
 	if String(piece.get("action", "")) == action:
 		_settle.cancel(code, piece)  # marching on: a held halt is dropped
 	elif piece.get("layout", "") == "physical_groups" or not _settle.holds(ctx.repo, code, piece, action):  # a halt into GARRISON waits for the footfall
