@@ -205,7 +205,7 @@ func test_the_pack_builds_a_mesh_inside_the_canvas_that_covers_the_land() -> voi
 	# the terrain tables and the cache with them.
 	var before := TerrainPaint.shared_mesh(repo)
 	assert_not_null(before)
-	assert_true(repo.load_map(repo.map_id), DataRepository.last_error)
+	assert_true(MapPackLoader.load_map(repo, repo.map_id), DataRepository.last_error)
 	var after := TerrainPaint.shared_mesh(repo)
 	assert_not_null(after)
 	assert_false(before == after, "the mesh was rebuilt after load_map")

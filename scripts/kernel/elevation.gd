@@ -5,7 +5,7 @@ extends RefCounted
 ## CELL height in metres, the supply tier it falls in, and (§3) the named
 ## high and low points. Pure and deterministic; the 3D mesh's synthesized
 ## ridges are look only and never enter here. Caches are per pack, forgotten
-## by DataRepository.load_map.
+## by MapPackLoader.load_map.
 
 static var _landmarks: Array = []
 static var _landmarks_map := ""

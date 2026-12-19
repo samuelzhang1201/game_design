@@ -50,10 +50,10 @@ func test_every_way_out_of_the_room_lets_the_clock_go() -> void:
 		"the LEDGER tab": func(r: GameRoot) -> void: r.bottom_bar().button("LEDGER").pressed.emit(),
 		"Show on map from the board over the room": func(r: GameRoot) -> void:
 			var id: int = id_of.call()
-			r.open_missive_over_war_room(id)
+			r.tools.open_missive_over_war_room(id)
 			r.missive_screen().show_requested.emit(MissiveLog.find(session.kernel.state, id)["subject"]),
 		"an event's switch": func(r: GameRoot) -> void: r._switch_to(GameShell.State.COURT),
-		"Quit's door": func(r: GameRoot) -> void: r.leave_war_room(func() -> void: pass),
+		"Quit's door": func(r: GameRoot) -> void: r.tools.leave_war_room(func() -> void: pass),
 	}
 	for door: String in doors:
 		var r: GameRoot = await _court()
@@ -81,7 +81,7 @@ func test_the_board_over_the_room_keeps_the_clock_held() -> void:
 	await wait_process_frames(2)
 	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", 3,
 		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter", [])))
-	r.open_missive_over_war_room(id)
+	r.tools.open_missive_over_war_room(id)
 	await wait_process_frames(1)
 	assert_true(r.war_room_screen().visible)
 	assert_true(session.clock.is_holding("war_room"))

@@ -1,6 +1,6 @@
 extends SessionTest
 ## Show on map (spec 2026-09-28-missive-board-and-spies §2, Task 7 fix round 1):
-## GameRoot._on_missive_show re-emits the 3D view's own object_selected /
+## ShellTools.on_missive_show re-emits the 3D view's own object_selected /
 ## province_selected signals for a manor / province / burg subject, and does
 ## nothing (but never crashes) for a subject kind it does not know — a spy
 ## report's "point" or a regiment. A live view is needed to see the left
@@ -52,7 +52,7 @@ func _own_province() -> String:
 
 
 func _show(r: GameRoot, id: int) -> void:
-	r.toggle_missives()
+	r.tools.toggle_missives()
 	var ms := r.missive_screen()
 	ms.select(id)
 	ms.show_on_map_button().pressed.emit()

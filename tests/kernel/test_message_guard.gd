@@ -291,7 +291,7 @@ const MIRRORED_READS := ["manor_buildings", "manor_focus", "ledger_governance", 
 func test_the_kernel_never_reads_a_mirrored_label() -> void:
 	var offences: Array = []
 	for path: String in DirAccess.get_files_at(ENGINE_DIR):
-		if not path.ends_with(".gd") or path in ["data_repository.gd", "data_load.gd"]:
+		if not path.ends_with(".gd") or path in ["data_repository.gd", "data_load.gd", "map_pack_loader.gd"]:
 			continue
 		var n := 0
 		for line: String in FileAccess.get_file_as_string(ENGINE_DIR + "/" + path).split("\n"):
@@ -348,7 +348,7 @@ const WORDED_UI_DIRS := ["res://scripts/ui", "res://scripts/app", "res://scripts
 	"res://scripts/common/words", "res://scripts/common/settings"]
 const WORDED_UI_FILES := ["res://scripts/map3d/map3d_king.gd", "res://scripts/map3d/map3d_picker.gd"]
 const NOT_WORDED := {
-	"res://scripts/ui/user_dir_migration.gd": "names an old user folder on disk",
+	"res://scripts/app/user_dir_migration.gd": "names an old user folder on disk",
 	"res://scripts/common/settings/map3d_quality.gd": "matches graphics adapters by their names",
 }
 

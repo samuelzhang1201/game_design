@@ -148,7 +148,7 @@ func select(id: int) -> void:
 	refresh()
 	var root := get_parent() as GameShell
 	if root != null:
-		root.refresh_missive_badge(false)
+		root.tools.refresh_missive_badge(false)
 
 
 func selected() -> int:

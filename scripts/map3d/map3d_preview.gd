@@ -32,7 +32,7 @@ static func repo(pack_id: String) -> DataRepository:
 		return _repos[pack_id]
 	var r := DataRepository.load_all("res://data")
 	if r != null and pack_id != "":
-		r.load_map(pack_id)
+		MapPackLoader.load_map(r, pack_id)
 	_repos[pack_id] = r
 	return r
 

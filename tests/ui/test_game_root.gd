@@ -33,9 +33,9 @@ func _battle_root(two := false, day := 10, real_panel := false) -> GameRoot:
 	var root := _root()
 	root.set_process(false)
 	if not real_panel:
-		root._battle_encounter = load("res://scenes/panels/battle_encounter_panel.tscn").instantiate()
-		root._battle_encounter.set_script(EncounterPanelDouble)
-		root._make_battle_encounter()
+		root.battles.encounter = load("res://scenes/panels/battle_encounter_panel.tscn").instantiate()
+		root.battles.encounter.set_script(EncounterPanelDouble)
+		root.battles.make_encounter()
 	root._switch_to(GameShell.State.COURT)
 	return root
 
@@ -261,7 +261,7 @@ func test_encounter_controller_routes_requests_and_restores_confirmation() -> vo
 	var root := _battle_root()
 	session.clock.set_speed(4)
 	root._process(2.0)
-	var panel := root._battle_encounter as EncounterPanelDouble
+	var panel := root.battles.encounter as EncounterPanelDouble
 	var pending := BattlePresentation.decision(session.kernel.data, session.kernel.state, session.kernel.query(&"pending_decision"))
 	assert_true(panel.visible)
 	assert_eq(panel.shown_decision, pending)

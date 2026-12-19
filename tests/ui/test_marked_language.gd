@@ -177,8 +177,8 @@ func test_the_rooms_and_panels_write_no_english_of_their_own() -> void:
 	r.current_screen.enter_court(null)
 	await wait_process_frames(2)
 	var found: Array = []
-	var opens := {"WAR ROOM": r.toggle_war_room, "LEDGER": r.toggle_ledger, "PRISONERS": r.open_prisoners,
-		"REPORTS": r.open_battle_reports, "RECRUIT": r.open_recruitment, "PAUSE": r.toggle_pause_menu}
+	var opens := {"WAR ROOM": r.tools.toggle_war_room, "LEDGER": r.tools.toggle_ledger, "PRISONERS": r.battles.open_prisoners,
+		"REPORTS": r.battles.open_reports, "RECRUIT": r.open_recruitment, "PAUSE": r.toggle_pause_menu}
 	for name: String in opens:
 		(opens[name] as Callable).call()
 		await wait_process_frames(3)

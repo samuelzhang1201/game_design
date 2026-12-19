@@ -127,7 +127,7 @@ func test_the_laws_screen_keeps_its_scenes_look() -> void:
 	_start(r)
 	r._switch_to(GameShell.State.COURT)
 	r.current_screen.enter_court(null)
-	r.toggle_laws()
+	r.tools.toggle_laws()
 	await wait_process_frames(3)
 	var laws := r.laws_screen()
 	assert_true(laws.visible)

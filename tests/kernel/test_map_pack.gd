@@ -61,7 +61,7 @@ func test_no_authored_csv_names_a_map_kingdom_directly() -> void:
 ## realms.
 func test_reloading_a_pack_re_resolves_from_the_authored_slot() -> void:
 	var repo := _fresh()
-	assert_true(repo.load_map(repo.map_id), "same pack reloads")
+	assert_true(MapPackLoader.load_map(repo, repo.map_id), "same pack reloads")
 	var player := {}
 	for r in repo.roles:
 		if String(r["id"]) == "you":
@@ -126,7 +126,7 @@ func test_maps_csv_rows_parse_to_the_full_header() -> void:
 func test_unknown_map_fails_loudly() -> void:
 	var repo := _fresh()
 	var before := repo.map_id
-	assert_false(repo.load_map("no_such_map"), "refuses an uninstalled pack")
+	assert_false(MapPackLoader.load_map(repo, "no_such_map"), "refuses an uninstalled pack")
 	assert_ne(DataRepository.last_error, "", "and says why")
 	assert_eq(repo.map_id, before, "leaving the loaded pack untouched")
 
