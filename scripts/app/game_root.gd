@@ -389,5 +389,6 @@ func _on_menu_save() -> void:
 
 ## The title's two doors into a reign (the shell's hook, called as it shows the title).
 func _wire_title(menu: Node) -> void:
+	(menu as MainMenu).world_ready = BootLoads.title_ready
 	menu.start_requested.connect(begin_new_reign)
 	menu.load_requested.connect(continue_saved_reign)
