@@ -29,7 +29,7 @@ func _init() -> void:
 	var map_id := _map_id()
 	BuildTerrain.map_id = map_id
 	var repo := DataRepository.load_all("res://data")
-	repo.load_map(map_id)
+	MapPackLoader.load_map(repo, map_id)
 	var scene: Node3D = Map3DWorldLoader.instance(_scene_path(map_id))
 	root.add_child(scene)
 	scene.add_child(Map3DEnvironment.make_environment(repo))

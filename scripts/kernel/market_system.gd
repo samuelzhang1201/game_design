@@ -19,7 +19,7 @@ static var _goods_by_market: Dictionary = {}
 static var _goods_key := ""
 
 
-## Drop the per-pack goods table (a pack swap: DataRepository.load_map).
+## Drop the per-pack goods table (a pack swap: MapPackLoader.load_map).
 static func forget() -> void:
 	_goods_by_market.clear()
 	_goods_key = ""

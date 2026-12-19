@@ -3727,3 +3727,27 @@ The month's end runs `ArmySystem.settle_month` (which pays) before `HouseLevies.
 
 - `BootLoads` and `UserDirMigration` are at `scripts/app/`; their class names are unchanged.
 - A layer-3 script cannot name `BootLoads`: the title reads `MainMenu.world_ready`.
+
+## Split 16 — `data_repository.gd`: the map pack's loading
+
+**Date:** 2026-12-19. Issue #734, item 2 (the `MapPackLoader` of #595's design note).
+
+`DataRepository` had grown back to 1,127 lines. Loading a map pack is its own job: it
+clears what the last pack left and reads the new one's tables, bindings and manors.
+
+| Before | After |
+|---|---|
+| `repo.load_map(id)` and its helpers (`_add_province`, `_add_province_border_loop`, `_add_border_loop`, `_with_polyline`, `_typed_cell`, `_id_list`) on `DataRepository` | `MapPackLoader.load_map(repo, id)` (static, `repo` first); the helpers are its privates (921 lines left in `DataRepository`, 214 in `MapPackLoader`) |
+| `_register_table`, `_resolve_realm_slots` | public (`register_table`, `resolve_realm_slots`), since the loader calls them |
+
+The move was made by a script (attached to #734): each moved function becomes static
+with the repository first, each bare member gets `repo.`, the 16 callers in the kernel,
+the map preview, tests and tools are rewritten, and it refuses a local named like a
+member. `test_message_guard` treats `map_pack_loader.gd` as part of the loader.
+`tools/state_golden.gd -- --days 20` prints the same hashes before and after.
+
+### Breaking changes for anyone with work in progress
+
+- `repo.load_map(id)` is `MapPackLoader.load_map(repo, id)`.
+- `repo._register_table(...)` is `repo.register_table(...)`; `_resolve_realm_slots` is
+  `resolve_realm_slots`.

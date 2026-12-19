@@ -261,20 +261,20 @@ func __load_campaign(path: String) -> Result:
 	# than the one they saved in. Pre-map_id saves ("") keep the default.
 	var previous_map := data.map_id
 	if loaded.map_id != "" and loaded.map_id != data.map_id:
-		if not data.load_map(loaded.map_id):
+		if not MapPackLoader.load_map(data, loaded.map_id):
 			push_error("load_campaign: save needs map '%s' which is not installed" % loaded.map_id)
 			__last_error_detail = loaded.map_id
 			return Result.MAP_MISSING
 	var personnel := MilitaryBootstrap.migrate(data, loaded)
 	if personnel.has("error"):
 		if data.map_id != previous_map:
-			data.load_map(previous_map)
+			MapPackLoader.load_map(data, previous_map)
 		__last_error_detail = personnel["error"]
 		return Result.PERSONNEL
 	var organization := MilitaryReorganization.reconcile(data, loaded)
 	if organization.get("status", "error") == "error":
 		if data.map_id != previous_map:
-			data.load_map(previous_map)
+			MapPackLoader.load_map(data, previous_map)
 		__last_error_detail = organization.get("error", Msg.make("campaign.invalid_organization"))
 		return Result.ORGANIZATION
 	KingSystem.ensure(data, loaded)

@@ -54,13 +54,13 @@ func _repo() -> DataRepository:
 			"max": "100000000", "enum_values": "", "good_direction": "1", "llm_cap": "1000",
 			"alias_to": "", "alias_scale_key": ""},
 	]
-	r._register_table("economy", "provinces", {
+	r.register_table("economy", "provinces", {
 		"p": {"province_code": "p", "rural_population": "3000", "urban_population": "1000"}})
-	r._register_table("economy", "goods", {
+	r.register_table("economy", "goods", {
 		"grain": {"good_code": "grain", "label": "Grain", "tags": "food"},
 		"wood": {"good_code": "wood", "label": "Wood", "tags": "construction|fuel"},
 		"iron": {"good_code": "iron", "label": "Iron", "tags": "ore|military"}})
-	r._register_table("economy", "production", {
+	r.register_table("economy", "production", {
 		"shole:wood": {"burg_code": "shole", "good_code": "wood", "units": "7"},
 		"shole:iron": {"burg_code": "shole", "good_code": "iron", "units": "2"}})
 	MapManors.invalidate()

@@ -72,11 +72,11 @@ func _repo() -> DataRepository:
 			"max": "100000000", "enum_values": "", "good_direction": "1", "llm_cap": "1000",
 			"alias_to": "", "alias_scale_key": ""},
 	]
-	r._register_table("economy", "provinces", {
+	r.register_table("economy", "provinces", {
 		"p": {"province_code": "p", "rural_population": "3000", "urban_population": "1000"},
 		"q": {"province_code": "q", "rural_population": "800", "urban_population": "0"},
 	})
-	r._register_table("economy", "production", {})
+	r.register_table("economy", "production", {})
 	MapManors.invalidate()
 	MapEconomy.forget()
 	return r
@@ -603,7 +603,7 @@ func test_work_days_left_follows_the_artisans_pace() -> void:
 	# LEDGER's) — bind it to the crown's own family, so every manor there
 	# defaults to the crown's house, exactly as house_bindings.csv would.
 	r.house_bindings["p"] = "Rex"
-	r._register_table("economy", "provinces", {
+	r.register_table("economy", "provinces", {
 		"p": {"province_code": "p", "rural_population": "3000", "urban_population": "30"},
 		"q": {"province_code": "q", "rural_population": "800", "urban_population": "0"},
 	})

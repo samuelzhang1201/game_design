@@ -47,7 +47,7 @@ func test_the_deals_are_loaded() -> void:
 
 func test_the_deals_are_cleared_with_the_pack() -> void:
 	var n := data.deals.size()
-	assert_true(data.load_map(data.map_id))
+	assert_true(MapPackLoader.load_map(data, data.map_id))
 	assert_eq(data.deals.size(), n, "reloading the pack does not double its deals")
 
 func test_the_realms_markets_are_those_its_towns_centre() -> void:
