@@ -387,7 +387,7 @@ func _stand_in() -> float:
 ## The length of his `clip`, seconds (0 with none).
 func _clip_s(clip: String) -> float:
 	if not _clips.has(clip):
-		_clips[clip] = Map3DUnits.clip_named(_anim, clip)  # looked up once, not every frame
+		_clips[clip] = Map3DAnimator.clip_named(_anim, clip)  # looked up once, not every frame
 	return _anim.get_animation(_clips[clip]).length if _clips[clip] != "" else 0.0
 
 
@@ -396,6 +396,5 @@ func _play(clip: String, rate: float) -> void:
 		return
 	var named: String = _clips[clip]
 	if _anim.current_animation != named:
-		_anim.play(named, _blend_s)
-		_anim.seek(Map3DMarchLag.unit(_code + "|commander|" + clip) * _anim.current_animation_length, true)
+		Map3DAnimator.play_from(_anim, named, _blend_s, Map3DMarchLag.unit(_code + "|commander|" + clip))
 	_anim.speed_scale = rate

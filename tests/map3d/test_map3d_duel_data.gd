@@ -50,7 +50,7 @@ func test_every_duelling_arm_has_its_rows_clips_installed() -> void:
 		assert_false((kinds.get("HIT", []) as Array).is_empty(), "%s takes a blow with a HIT clip" % arm)
 		for kind: String in ["STRIKE", "BLOCK", "HIT", "DEATH"]:
 			for clip: String in kinds.get(kind, []):
-				assert_eq(Map3DUnits.clip_named(anim, clip), clip, "%s %s is in the model" % [arm, clip])
+				assert_eq(Map3DAnimator.clip_named(anim, clip), clip, "%s %s is in the model" % [arm, clip])
 				if anim.has_animation(clip):
 					assert_eq(anim.get_animation(clip).loop_mode, Animation.LOOP_NONE, "%s %s plays once" % [arm, clip])
 				if kind != "DEATH":

@@ -55,7 +55,7 @@ func _run() -> void:
 	world.add_child(fig)
 	await process_frame  # the AnimationPlayer resolves its root only once in the tree
 	var anim := Map3DUnits.find_anim(fig)
-	var clip := Map3DUnits.clip_named(anim, "MARCH")
+	var clip := Map3DAnimator.clip_named(anim, "MARCH")
 	anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	anim.play(clip)
 	anim.seek(0.0, true)

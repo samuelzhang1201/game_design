@@ -53,7 +53,7 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 		_origin_m = position_m(ctx.day_share())
 		_start_share = ctx.day_share()
 		var anim: AnimationPlayer = _piece.get("anim")
-		var command := Map3DUnits.clip_named(anim, "COMMAND") if anim != null else ""
+		var command := Map3DAnimator.clip_named(anim, "COMMAND") if anim != null else ""
 		_command_s = anim.get_animation(command).length if command != "" else 0.0
 	elif day != _day or key.slice(0, 2) != _route_key.slice(0, 2):
 		_start_share = 0.0
@@ -117,10 +117,10 @@ func step(delta: float) -> void:
 	var anim: AnimationPlayer = _piece["anim"]
 	if anim != null:
 		var action := action_for(moving)
-		var clip := Map3DUnits.clip_named(anim, action)
+		var clip := Map3DAnimator.clip_named(anim, action)
 		if clip != "":
 			if _piece["action"] != action:
-				anim.play(clip, blend_s)
+				Map3DAnimator.play(anim, clip, blend_s)
 				_piece["action"] = action
 			var length := anim.get_animation(clip).length
 			anim.speed_scale = Map3DUnitRig.gait_rate(at.distance_to(_previous) / maxf(delta, 0.001),

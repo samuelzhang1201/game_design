@@ -53,7 +53,7 @@ func test_real_unit_rigs_supply_attack_defend_garrison_and_march() -> void:
 		if anim == null:
 			continue
 		for action: String in ["ATTACK", "DEFEND", "GARRISON", "MARCH"]:
-			assert_ne(Map3DUnits.clip_named(anim, action), "", arm + " " + action)
+			assert_ne(Map3DAnimator.clip_named(anim, action), "", arm + " " + action)
 
 func test_real_march_precedes_stationary_battle_pose() -> void:
 	var signals := Map3DBattleSignals.new()

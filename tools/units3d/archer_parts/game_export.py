@@ -28,7 +28,7 @@ spec.loader.exec_module(inf)
 FPS = 30
 inf.UNIT = "archers"
 inf.BODY_CLASSES = False
-# source action -> game clip. The map plays MARCH, GARRISON, STANDBY and ATTACK (Map3DUnits.clip_named; DEFEND
+# source action -> game clip. The map plays MARCH, GARRISON, STANDBY and ATTACK (Map3DAnimator.clip_named; DEFEND
 # falls back to GARRISON); the rest ship for the battle hooks still to come.
 inf.GAME = {"WALK": "MARCH", "AIM": "GARRISON", "IDLE": "STANDBY", "SHOOT": "ATTACK", "DRAW": "DRAW",
             "RUN": "SPRINT", "HIT": "HIT", "HIT_2": "HIT_2", "HIT_3": "HIT_3", "DODGE": "DODGE",

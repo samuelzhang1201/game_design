@@ -70,12 +70,12 @@ func test_the_installed_infantry_duels_and_falls() -> void:
 	var anim := Map3DUnits.find_anim(root)
 	assert_true(Map3DDuel.duels(repo.army_art["infantry"], anim), "every STRIKE / BLOCK / HIT clip installed with its contact")
 	for clip: String in Map3DClipChain.of_column(repo.army_art["infantry"], "duel")["DEATH"]:
-		assert_ne(Map3DUnits.clip_named(anim, clip), "", "%s is installed: a lost duellist falls" % clip)
+		assert_ne(Map3DAnimator.clip_named(anim, clip), "", "%s is installed: a lost duellist falls" % clip)
 	for clip: String in Map3DDuel.contact_of(repo.army_art["infantry"]):
 		var share := float(Map3DDuel.contact_of(repo.army_art["infantry"])[clip])
 		assert_true(share > 0.0 and share < 1.0, "%s meets inside its clip" % clip)
 	# its steps in, out and up walk the installed MARCH at its measured stride, backing away backwards
-	var march := Map3DUnits.clip_named(anim, "MARCH")
+	var march := Map3DAnimator.clip_named(anim, "MARCH")
 	assert_ne(march, "", "the combat walk is installed")
 	assert_gt(float(repo.army_art["infantry"]["stride_m"]), 0.0, "with its stride, so a step is paced")
 	anim.play(march)

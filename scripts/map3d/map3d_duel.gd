@@ -172,7 +172,7 @@ static func duels(art: Dictionary, anim: AnimationPlayer) -> bool:
 		return false
 	for kind: String in ["STRIKE", "BLOCK", "HIT"]:
 		for clip: String in kinds.get(kind, []):
-			if not contact.has(clip) or Map3DUnits.clip_named(anim, clip) == "":
+			if not contact.has(clip) or Map3DAnimator.clip_named(anim, clip) == "":
 				return false
 	return true
 

@@ -22,7 +22,7 @@ func _figure(arm: String) -> Array:
 	var model := (load("res://scenes/models/units/%s.tscn" % arm) as PackedScene).instantiate() as Node3D
 	add_child_autofree(model)
 	var anim := Map3DUnits.find_anim(model)
-	anim.play(Map3DUnits.clip_named(anim, "GARRISON"))
+	anim.play(Map3DAnimator.clip_named(anim, "GARRISON"))
 	anim.seek(0.2, true)
 	var child := {"node": model, "anims": [anim], "stand_deg": 0.0, "walking": true}
 	return [{"model": arm, "anims": [anim], "action": "MARCH", "running": true}, child, anim]
@@ -79,7 +79,7 @@ func test_a_quarter_turn_is_posed_by_the_provider_and_ends_on_its_saved_facing()
 		child["walking"] = false
 		Map3DUnitTurn.step_figure(_repo, f[0], child)
 		assert_almost_eq(float(child["at"]["yaw"]), PI / 2, 1e-5, "%s ends on its saved facing" % arm)
-		assert_eq(anim.current_animation, Map3DUnits.clip_named(anim, "GARRISON"), "%s stands its guard again" % arm)
+		assert_eq(anim.current_animation, Map3DAnimator.clip_named(anim, "GARRISON"), "%s stands its guard again" % arm)
 		assert_false(child.has("pivot"))
 
 
@@ -96,7 +96,7 @@ func test_a_standing_figure_is_back_in_its_guard_after_the_blend() -> void:
 	for frame in 15:
 		anim.advance(1.0 / 30.0)
 	var guard := _figure("infantry")
-	(guard[2] as AnimationPlayer).play(Map3DUnits.clip_named(anim, "GARRISON"))
+	(guard[2] as AnimationPlayer).play(Map3DAnimator.clip_named(anim, "GARRISON"))
 	(guard[2] as AnimationPlayer).seek(0.5, true)
 	assert_lt(_apart(_locals(anim), _locals(guard[2])), 0.01, "every bone is its guard's")
 
@@ -134,7 +134,7 @@ func test_a_small_turn_and_an_arm_with_no_provider_turn_plainly() -> void:
 	f[1]["at"] = Map3DBattleWalk.eased(Vector2.ZERO, 0.0, Vector2.ZERO, deg_to_rad(_repo.bal("map3d_unit_pivot_min_deg") - 5.0), 0.5)
 	Map3DUnitTurn.step_figure(_repo, f[0], f[1])
 	assert_true(Map3DUnitTurn.solved.is_empty(), "a small turn solves nothing")
-	assert_eq(anim.current_animation, Map3DUnits.clip_named(anim, "GARRISON"), "and keeps its clip")
+	assert_eq(anim.current_animation, Map3DAnimator.clip_named(anim, "GARRISON"), "and keeps its clip")
 	var fleet := _figure("infantry")
 	fleet[0]["model"] = "fleet"  # no locomotion policy
 	fleet[1]["at"] = Map3DBattleWalk.eased(Vector2.ZERO, 0.0, Vector2.ZERO, PI / 2, 0.5)
@@ -160,10 +160,10 @@ func test_a_figure_off_screen_or_in_a_duel_is_left_alone() -> void:
 	Map3DUnitTurn.step_figure(_repo, f[0], f[1])
 	assert_true(f[1].has("pivot"))
 	anim.set_meta("duel", true)
-	anim.play(Map3DUnits.clip_named(anim, "ATTACK"))
+	anim.play(Map3DAnimator.clip_named(anim, "ATTACK"))
 	Map3DUnitTurn.step_figure(_repo, f[0], f[1])
 	assert_false(f[1].has("pivot"))
-	assert_eq(anim.current_animation, Map3DUnits.clip_named(anim, "ATTACK"), "the driver's clip is not replaced")
+	assert_eq(anim.current_animation, Map3DAnimator.clip_named(anim, "ATTACK"), "the driver's clip is not replaced")
 
 
 ## Six figures on six different turns in ONE frame: at most `map3d_battle_pivot_solves` are

@@ -3789,3 +3789,34 @@ caller in the flow, the screens, tests and tools is rewritten, with no shims.
   `tools`.
 - `_pending_report`, `__new_overlay`, `_raise_overlays`, `_sync_map_view` are public
   without the underscore.
+
+## The 3D map starts every clip through `Map3DAnimator`
+
+**Date:** 2026-12-19. Issue #740 (part 1 of #739).
+
+The map's figures were put into clips in about twenty places across thirteen scripts,
+each with its own `AnimationPlayer.play` / `seek` / `stop`. What a figure does is now
+started in one static class, `Map3DAnimator` (`scripts/map3d/`, layer 2), so #739's
+situation table has one seam to drive:
+
+| Before | After |
+|---|---|
+| `Map3DUnits.clip_named(anim, action)` | `Map3DAnimator.clip_named(anim, action)` |
+| `Map3DUnitRig.play(anims, action, blend_s, code, chain)` | `Map3DAnimator.act(...)`, same arguments; `Map3DUnitRig.play_piece` calls it |
+| `anim.play(clip, blend)` | `Map3DAnimator.play(anim, clip, blend)` |
+| `anim.play(clip, blend)` then `anim.seek(t, true)` | `Map3DAnimator.play_at(anim, clip, blend, t)` |
+| `anim.play(clip, blend)` then `anim.seek(share * length, true)` | `Map3DAnimator.play_from(anim, clip, blend, share)` |
+| `Map3DPivotProvider.seek`'s play, seek and stop | `Map3DAnimator.pose(anim, clip, time_s)` |
+
+Callers still decide when a figure changes clip; blends, seeks and fallbacks are
+unchanged, so nothing plays differently. A figure's pace (`speed_scale`) stays with the
+clock and the gait. `tests/map3d/test_map3d_animator.gd` scans `scripts/map3d/` and fails
+on a player's `play`, `seek` or `stop` anywhere but the animator. The war room's figures
+(`scripts/war_room/`) are not in this move. The rewrite was made by a script attached
+to #740.
+
+### Breaking changes for anyone with work in progress
+
+- `Map3DUnits.clip_named` is `Map3DAnimator.clip_named`; `Map3DUnitRig.play` is
+  `Map3DAnimator.act`.
+- A new `anim.play(...)` in `scripts/map3d/` fails the guard: call `Map3DAnimator`.

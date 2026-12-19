@@ -527,7 +527,7 @@ func _pose(state: GameState, code: String, node: Node3D) -> void:
 	var action := WarRoom.pose_action(ArmyRoute.order_of(_repo, state, code))
 	var frame := _repo.bal("war_pose_frame_" + action.to_lower())
 	for a: AnimationPlayer in Map3DFormation.anims_of(form):
-		var clip := Map3DUnits.clip_named(a, action)
+		var clip := Map3DAnimator.clip_named(a, action)
 		if clip != "":
 			a.play(clip)
 			a.seek(a.get_animation(clip).length * frame, true)
