@@ -289,6 +289,7 @@ static func _slots(slot: RegEx, forms: Array) -> Array:
 ## each with its reason). A plain value under a reserved name is looked up
 ## and shown wrong (#593).
 const CODE_PARAMS := {
+	"ui.recruit.reinforce|regiment": "the regiment's code, shown by its name",
 	"ui.dashboard.account|season": "the season's code, worded and capitalised by {Season}",
 	"ui.war.deploy.supplied_from|town": "the supply town's code",
 	"ui.news.build_milestone|building": "the work's building code",

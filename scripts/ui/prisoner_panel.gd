@@ -4,6 +4,8 @@ extends Control
 ## This view's session: the nearest provider above it, found once as the view
 ## enters the tree (Session.of). A node used before it enters is handed it.
 var session: Session
+## The Kind menu's entries in order: prisoner_terms.csv kinds.
+const KINDS := ["ransom", "exchange", "release"]
 
 signal action_requested(code: String, params: Dictionary)
 signal character_selected(id: String)
@@ -19,6 +21,7 @@ func _ready() -> void:
 	%Batch.item_selected.connect(_batch_selected)
 	%Reciprocal.item_selected.connect(_reciprocal_selected)
 	%Kind.item_selected.connect(_kind_selected)
+	reword()
 	%Proposal.item_selected.connect(_proposal_selected)
 	%People.meta_clicked.connect(func(meta: Variant) -> void: character_selected.emit(String(meta)))
 	for list: ItemList in [%Names, %OtherNames]:
@@ -134,7 +137,7 @@ func _restore(previous: Dictionary, picker: OptionButton, count: SpinBox, wounde
 func _propose() -> void:
 	if %Propose.disabled: return
 	var batch := _selected(%Batch)
-	var kind := ["ransom", "exchange", "release"][%Kind.selected] as String
+	var kind := KINDS[%Kind.selected] as String
 	var reason := String(%Reason.text).strip_edges()
 	if reason.is_empty():
 		%Status.text = Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.give_reason")
@@ -193,6 +196,13 @@ func show_result(result: Dictionary) -> void:
 
 static func _people(count: int) -> String:
 	return Words.say(null, null, "ui.prisoner.people", {"n": count, "count": UiPalette.format_int(count)})
+
+## The Kind menu's entries by their terms' labels, in the current language
+## (GameRoot calls it again when the language changes).
+func reword() -> void:
+	for i: int in KINDS.size():
+		%Kind.set_item_text(i, _kind_label(String(KINDS[i])))
+
 
 ## A proposal's kind by its authored label (prisoner_terms.csv).
 func _kind_label(kind: String) -> String:

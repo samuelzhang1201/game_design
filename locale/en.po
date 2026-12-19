@@ -8601,6 +8601,31 @@ msgstr "open"
 msgid "map.town_works.walls"
 msgstr "walls"
 
+msgid "map.unit_type.archers.label"
+msgstr "Archers"
+
+msgid "map.unit_type.artillery.label"
+msgstr "Artillery"
+
+msgid "map.unit_type.axemen.label"
+msgstr "Axemen"
+
+msgid "map.unit_type.cavalry.label"
+msgstr "Cavalry"
+
+msgid "map.unit_type.fleet.label"
+msgstr "Fleet"
+
+msgid "map.unit_type.heavy_infantry.label"
+msgstr "Heavy infantry"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "map.unit_type.infantry.label"
+msgstr "Infantry"
+
+msgid "map.unit_type.militia.label"
+msgstr "Militia"
+
 msgid "model.text"
 msgstr "{text}"
 
@@ -9184,6 +9209,9 @@ msgstr "{manor} has no war workshop"
 msgid "order.refused.none_serving"
 msgstr "No regiment of House {house}'s serves you"
 
+msgid "order.refused.none_to_summon"
+msgstr "Every regiment of House {house}'s already serves you or is on its way; there is no one to summon"
+
 msgid "order.refused.not_house_regiment"
 msgstr "{regiment} is not House {house}'s to send"
 
@@ -9498,9 +9526,6 @@ msgstr "The crown's own lands need no spy"
 
 msgid "order.refused.spy_too_far"
 msgstr "No spy could get there within {max_days} days (about {days})"
-
-msgid "order.refused.none_to_summon"
-msgstr "Every regiment of House {house}'s already serves you or is on its way; there is no one to summon"
 
 msgid "order.refused.summons_too_soon"
 msgstr "House {house} was summoned lately; summon it again from {day}"
@@ -11024,6 +11049,9 @@ msgstr "{name} · {status} · {worked} / {days} days"
 
 msgid "ui.recruit.quote"
 msgstr "{gold} gold · paid once, in full\n{people} people: {commoners} commoners · {nobles} noble troops · {commander} commander included\nFood: {food} / month · {daily} / day\nMilitary wages: {wages} gold / month\nCombat quality {power_tenths}% · discipline {discipline_tenths}%\nAssembly: {days} effective days · earliest {date}, if uninterrupted\nNo grain is included in this purchase."
+
+msgid "ui.recruit.reinforce"
+msgstr "Reinforce · {regiment}"
 
 #. the recruitment panel's own lines (ArmyRecruitmentPanel; I18N step 22d4)
 msgid "ui.recruit.rural"

@@ -3709,3 +3709,19 @@ The month's end runs `ArmySystem.settle_month` (which pays) before `HouseLevies.
 - `MilitaryQuality.settle_month` is gone; the month's wages are `ArmyPay.settle_month`'s result (`{crown, houses, owed}`) under the same `military_wages:<tick>` event.
 - Made public: `HouseContract.foe_provinces`, `MissiveWriter.house_province`, `TownStores.nearest`; new `MapManors.controller_among` (`controller_of` delegates to it), `ArmyTasks.held_units`.
 - `ArmyMarch.march_one` halves a refused step down to `battle_held_step_min_m` instead of holding the column whole.
+
+## Per-language text 16 — the rooms and panels, and the I18N document as it stands
+
+**Date:** 2026-12-19. Issue #596.
+
+| Before | After |
+|---|---|
+| the recruitment panel's arms read the map pack's `unit_types` label as English; its targets glued `"Reinforce · "` to a regiment | `words.csv` mirrors `military/unit_types` (`map.unit_type.*`), read with `Words.data_line`; `ui.recruit.reinforce` with the regiment's code |
+| the prisoner panel's Kind menu kept the scene's English entries | `PrisonerPanel.KINDS`, worded by `prisoner_terms.csv`'s labels, again on a language change (`reword()`) |
+| `test_marked_language` read the cards and the court's tabs | also the war room, the ledger, the prisoner, report and recruitment panels, the pause menu, and 3D labels |
+| I18N.md opened with the migration's progress and held a step-by-step inventory of the kernel's English | it states the current state; §10 lists the English the kernel may still write and why |
+
+### Breaking changes for anyone with work in progress
+
+- The prisoner panel's third kind reads "Release" (its `prisoner_terms.csv` label), not
+  the scene's "Unconditional release".
