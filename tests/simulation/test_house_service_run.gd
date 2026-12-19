@@ -1,9 +1,10 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-const Play := preload("res://tests/invasion_play.gd")
 ## Explicit opt-in: the houses' men over the campaign's first years (beria,
-## seed 44; docs/design/ECONOMY_SYSTEM.md §12, stage 2), the days played as
-## test_house_contract_run plays them.
+## seed 44; docs/design/ECONOMY_SYSTEM.md §12, stage 2), each day played on a
+## Kernel by its advance_day command. Every write goes through the kernel's
+## queue: orders by try_execute, a test's own arrangement by the fixture
+## command (docs/architecture/KERNEL_INTERFACE.md §2.2, §2.5).
 
 const FIRST_YEAR := 12
 ## The month every house is summoned in, and the most months after it the
@@ -27,10 +28,10 @@ func before_each() -> void:
 
 
 func test_a_king_who_does_nothing_owes_no_pay_in_year_one() -> void:
-	var engine := TickEngine.new(repo)
-	var s := SuiteData.campaign(repo, 44)
+	var k := _kernel(SuiteData.campaign(repo, 44))
 	for month in range(1, FIRST_YEAR + 1):
-		_month(engine, s)
+		_month(k)
+		var s := k.state
 		for code: String in s.regiments:
 			var entry: Dictionary = s.regiments[code]
 			assert_eq([int(entry.get("owed", 0)), int(entry.get("owed_months", 0))], [0, 0],
@@ -41,16 +42,16 @@ func test_a_king_who_does_nothing_owes_no_pay_in_year_one() -> void:
 
 
 func test_summoned_and_kept_the_houses_go_home_unpaid() -> void:
-	var engine := TickEngine.new(repo)
-	var s := SuiteData.campaign(repo, 44)
+	var k := _kernel(SuiteData.campaign(repo, 44))
 	var behind := -1
 	var left := -1
 	var saved := ""
 	for month in range(1, LAST + 1):
 		if month == SUMMONED_IN:
-			var asked := _summon_all(s)
+			var asked := _summon_all(k)
 			assert_gt(asked, 0, "houses were summoned")
-		_month(engine, s)
+		_month(k)
+		var s := k.state
 		var owed_months := 0
 		for code: String in s.regiments:
 			owed_months = maxi(owed_months, int((s.regiments[code] as Dictionary).get("owed_months", 0)))
@@ -66,23 +67,23 @@ func test_summoned_and_kept_the_houses_go_home_unpaid() -> void:
 	assert_between(behind, SUMMONED_IN, SUMMONED_IN + BEHIND_WITHIN, "the crown falls behind within nine months")
 	assert_between(left, behind, behind + LEAVE_WITHIN, "the houses take their men home soon after")
 
-	var again := GameState.from_dict(JSON.parse_string(saved))
-	engine = TickEngine.new(repo)
+	var again := _kernel(GameState.from_dict(JSON.parse_string(saved)))
 	for i in (LAST - SAVED_AT):
-		_month(engine, again)
-	assert_eq(again.tick, s.tick)
-	assert_eq(SaveLoad.state_hash(again), SaveLoad.state_hash(s), "the save plays on as the run it was taken from")
+		_month(again)
+	assert_eq(again.state.tick, k.state.tick)
+	assert_eq(SaveLoad.state_hash(again.state), SaveLoad.state_hash(k.state),
+		"the save plays on as the run it was taken from")
 
 
 func test_at_regard_twenty_a_summons_of_all_gives_the_king_four_fifths() -> void:
-	var s := _summoned_at(20)
+	var s := _summoned_at(20).state
 	var share := _kings_share(s)
 	gut.p("at regard 20 the king holds %d of %d men" % [share.x, share.y])
 	assert_gte(share.x * 1000, share.y * 800, "at least 80% of the realm's men")
 
 
 func test_at_regard_minus_thirty_a_summons_of_all_gives_only_his_own() -> void:
-	var s := _summoned_at(-30)
+	var s := _summoned_at(-30).state
 	var share := _kings_share(s)
 	var own := 0
 	for code: String in HouseLevies.regiments_of(repo, s, MapManors.crown(s)):
@@ -91,46 +92,64 @@ func test_at_regard_minus_thirty_a_summons_of_all_gives_only_his_own() -> void:
 	assert_eq(share.x, own, "only the crown's own")
 
 
+## A kernel running `s`, adopted as a load would.
+func _kernel(s: GameState) -> Kernel:
+	var k := Kernel.new(repo)
+	_run(k, &"adopt_state", [s])
+	return k
+
+
+## Posts one command, steps the kernel and returns the command's reply.
+func _run(k: Kernel, kind: StringName, args: Array = []) -> Variant:
+	var id := k.post(kind, args)
+	k.step()
+	for out: Dictionary in k.drain_outbox():
+		if int(out["id"]) == id:
+			return out["reply"]
+	return null
+
+
 ## A campaign whose every house is summoned on the first day and played until
 ## every answer is in and every regiment sent has come. Until its answer each
 ## house's memory is set every morning so that its regard is `regard`, as a
 ## voice's opinion drifts from day to day.
-func _summoned_at(regard: int) -> GameState:
-	var engine := TickEngine.new(repo)
-	var s := SuiteData.campaign(repo, 44)
-	HouseLevies.ensure(repo, s)
-	_hold(s, regard)
-	assert_gt(_summon_all(s), 0, "houses were summoned")
+func _summoned_at(regard: int) -> Kernel:
+	var k := _kernel(SuiteData.campaign(repo, 44))
+	_run(k, &"fixture", [func(s: GameState) -> void: HouseLevies.ensure(repo, s)])
+	_hold(k, regard)
+	assert_gt(_summon_all(k), 0, "houses were summoned")
 	for i in RIDE_DAYS:
-		if _all_come(s):
+		if _all_come(k.state):
 			break
-		_hold(s, regard)
-		_day(engine, s)
-	assert_true(_all_come(s), "every answer is in by day %d" % s.absolute_day())
-	return s
+		_hold(k, regard)
+		_day(k)
+	assert_true(_all_come(k.state), "every answer is in by day %d" % k.state.absolute_day())
+	return k
 
 
-## Sets the memory of every house not yet answering a summons so that its
-## regard is `regard`.
-func _hold(s: GameState, regard: int) -> void:
-	for family: String in HouseContract.houses(repo, s):
-		var rec: Dictionary = (s.houses[family] as Dictionary).get("summons", {})
-		if not rec.is_empty() and String(rec["answer"]) != "":
-			continue
-		s.houses[family]["memory"] = int(s.houses[family]["memory"]) + regard - HouseContract.regard(repo, s, family)
-		assert_eq(HouseContract.regard(repo, s, family), regard, family)
+## Sets, by the fixture command, the memory of every house not yet answering
+## a summons so that its regard is `regard`.
+func _hold(k: Kernel, regard: int) -> void:
+	_run(k, &"fixture", [func(s: GameState) -> void:
+		for family: String in HouseContract.houses(repo, s):
+			var rec: Dictionary = (s.houses[family] as Dictionary).get("summons", {})
+			if rec.is_empty() or String(rec["answer"]) == "":
+				s.houses[family]["memory"] = int(s.houses[family]["memory"]) + regard \
+					- HouseContract.regard(repo, s, family)])
+	for family: String in HouseContract.houses(repo, k.state):
+		var rec: Dictionary = (k.state.houses[family] as Dictionary).get("summons", {})
+		if rec.is_empty() or String(rec["answer"]) == "":
+			assert_eq(HouseContract.regard(repo, k.state, family), regard, family)
 
 
 ## Summons every house of the realm with men, by the order; returns how many.
-func _summon_all(s: GameState) -> int:
-	var sys := ActionSystem.new(repo)
+func _summon_all(k: Kernel) -> int:
 	var asked := 0
-	for family: String in HouseContract.houses(repo, s):
-		if HouseLevies.regiments_of(repo, s, family).is_empty():
+	for family: String in HouseContract.houses(repo, k.state):
+		if HouseLevies.regiments_of(repo, k.state, family).is_empty():
 			continue
-		var req := ActionRequest.make("HOUSE_SUMMON", {"house": family})
-		assert_eq(sys.validate(req, s), Msg.ok(), family)
-		sys.execute(req, s)
+		var result: Dictionary = _run(k, &"try_execute", [ActionRequest.make("HOUSE_SUMMON", {"house": family})])
+		assert_eq(result["error"], Msg.ok(), family)
 		asked += 1
 	return asked
 
@@ -166,19 +185,24 @@ func _serving(s: GameState) -> int:
 	return s.regiments.values().filter(func(e: Dictionary) -> bool: return e.has("service")).size()
 
 
-## One month of days; the month's beat is left unanswered, as nobody is at the table.
-func _month(engine: TickEngine, s: GameState) -> void:
+## One month of days; the month's beat is left unanswered, as nobody is at the
+## table (the fixture command clears it).
+func _month(k: Kernel) -> void:
 	for d in Calendar.DAYS_PER_TICK:
-		_day(engine, s)
-	s.pending_event = {}
+		_day(k)
+	_run(k, &"fixture", [func(s: GameState) -> void: s.pending_event = {}])
 
 
-## One whole day: every encounter goes on, a battle's decision is the commander's own.
-func _day(engine: TickEngine, s: GameState) -> void:
-	var out := Play.day(engine, s, true)
+## One whole day: an encounter's notice is acknowledged, a battle's decision
+## is the commander's own.
+func _day(k: Kernel) -> void:
+	var out: Dictionary = _run(k, &"advance_day")
 	while out["status"] == "blocked":
-		var token := String(out["decision"]["token"])
-		engine.resolve_decision(s, token, BattleEvents.commander_choice(repo, s, s.battle_events[token]))
-		out = Play.day(engine, s, true)
+		var decision: Dictionary = out["decision"]
+		var token := String(decision["token"])
+		var choice := "continue" if String(decision["kind"]) == "encounter" \
+			else BattleEvents.commander_choice(repo, k.state, k.state.battle_events[token])
+		_run(k, &"resolve_battle_decision", [token, choice])
+		out = _run(k, &"advance_day")
 	if out["status"] != "complete":
-		fail_test("day %d stopped: %s" % [s.absolute_day(), out])
+		fail_test("day %d stopped: %s" % [k.state.absolute_day(), out])
