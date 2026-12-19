@@ -110,8 +110,9 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 ## marches to its home town going home, where step_day ends its service. Its
 ## newest-order marks (order_id, stance_order_id, carry_order_id) pass every
 ## courier sent so far, so an order still riding to it is set aside. With `early_ok` the
-## house remembers house_memory_sent_early once when any sent still had free
-## days. Returns the codes sent, in their order.
+## house remembers house_memory_sent_early once per summons (the `sent_early`
+## mark on its record), when any sent had come and still had free days; with
+## no summons on record there is none. Returns the codes sent, in their order.
 static func send_home(repo: DataRepository, state: GameState, family: String, codes: Array, early_ok: bool) -> Array:
 	var sent: Array = []
 	var early := false
@@ -120,10 +121,10 @@ static func send_home(repo: DataRepository, state: GameState, family: String, co
 		if not entry.has("service") or bool(entry.get("going_home", false)) or engaged(repo, state, code):
 			continue
 		sent.append(code)
-		early = early or int(entry.get("free_days", 0)) > 0
 		if state.absolute_day() < int(entry["service"]["from_day"]):
 			entry.erase("service")
 			continue
+		early = early or int(entry.get("free_days", 0)) > 0
 		var why := Msg.make("army.task.sent_home", {"house": family})
 		ArmyTasks.release(state, code, why)
 		BattleTaskSystem.clear(state, code, why)
@@ -135,8 +136,9 @@ static func send_home(repo: DataRepository, state: GameState, family: String, co
 		if repo.burgs.has(town):
 			ArmyRoute.set_march(repo, state, code, SupplyLines.burg_px(repo, town))
 		entry["going_home"] = true
-	if early_ok and early:
-		HouseContract.ensure(repo, state)
+	var rec: Dictionary = (state.houses.get(family, {}) as Dictionary).get("summons", {})
+	if early_ok and early and not rec.is_empty() and not bool(rec.get("sent_early", false)):
+		rec["sent_early"] = true
 		HouseContract.remember(repo, state, family, int(repo.bal("house_memory_sent_early")),
 			Msg.make("house.reason.sent_early"))
 	return sent

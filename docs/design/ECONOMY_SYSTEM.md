@@ -86,7 +86,7 @@ Rounding: each payment is a whole number, rounded once, and the remainder stays 
 | Forgives unpaid dues | +8 for each month of its dues, in proportion, at most +16 *(tune)* |
 | Keeps its men past the free days | −3 a month |
 | Leaves its men unpaid | −8 a month |
-| Sends its men home before the free days end | +5 |
+| Sends its men home before the free days end | +5, once a summons, for men that had come |
 | Repays its loan on time / defaults on it | +10 / −25 |
 | Asks an aid outside custom (§6.2) | −15, every house |
 | Leaves an enemy in its province for a month with no king's regiment there | −5 |
@@ -154,7 +154,7 @@ The counter-offer covers only the men not yet sent. An "all, 15 days late" answe
 
 - From the day a regiment comes it takes the king's orders like his own, from where it stands.
 - **Forty days a year are free**: its house pays it. The count is each regiment's own and runs from the day it comes to the day it is sent home; a late arrival and the march home do not count. After that the crown pays. Each spring gives forty new days only to a regiment that is at home; one still serving gets them when it has been home.
-- The king may send regiments home at any time. They march home by themselves and then are the house's again. A regiment whose march home is cut short is the house's where it stands (§5.2).
+- The king may send regiments home at any time. They march home by themselves and then are the house's again. The +5 of §4.2 comes once a summons, the first time he sends home a regiment that had come with free days left; men sent home before they come give nothing. A regiment whose march home is cut short is the house's where it stands (§5.2).
 - A regiment in a battle or a besieged town never leaves until that is over.
 
 ### 5.5 Pay

@@ -6,7 +6,8 @@ extends RefCounted
 ## arrives (arrive) and files its letter that day. The record is
 ## GameState.houses[family]["summons"]: {sent_day, regiments (the ones the king
 ## named, [] for the default), answer ("" while the courier rides),
-## answered_day, shield_gold (what the house paid), countered}. The king may
+## answered_day, shield_gold (what the house paid), countered, sent_early (the
+## +5 of an early send-home given, HouseLevies.send_home)}. The king may
 ## counter a short answer once (counter).
 
 const ACTION := "HOUSE_SUMMON"

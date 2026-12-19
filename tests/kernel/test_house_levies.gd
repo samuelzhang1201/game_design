@@ -353,9 +353,15 @@ func test_spring_gives_forty_days_at_home_and_to_one_serving_when_it_is_home() -
 	HouseLevies.step_day(data, s)
 	assert_eq(int(s.regiments[String(two[0])]["free_days"]), 40, "home after the spring")
 
+## Harrow's summons, answered `ago` days ago.
+func _summoned(ago: int) -> void:
+	HouseContract.ensure(data, s)
+	s.houses["Harrow"]["summons"] = {"sent_day": s.absolute_day() - ago - 5, "regiments": [], "answer": "all",
+		"answered_day": s.absolute_day() - ago, "shield_gold": 0, "countered": false}
+
 func test_sending_home_on_day_ten_gives_five_once() -> void:
 	var two := _serving(s.absolute_day() - 10, 30)
-	HouseContract.ensure(data, s)
+	_summoned(10)
 	var memory := int(s.houses["Harrow"]["memory"])
 	var sys := ActionSystem.new(data)
 	var req := ActionRequest.make("HOUSE_SEND_HOME", {"house": "Harrow", "regiments": two})
@@ -714,3 +720,21 @@ func test_a_number_among_the_unit_codes_is_refused_not_a_crash() -> void:
 		var req := ActionRequest.make("ARMY_TASK", {"request_id": "tn", "kind": "patrol", "unit_codes": [bad],
 			"center_x_m": 0, "center_y_m": 0, "radius_m": 1000})
 		assert_false(Msg.is_ok(actions.validate(req, s)), str(bad))
+
+func test_sending_home_one_at_a_time_gives_five_once() -> void:
+	var two := _serving(s.absolute_day() - 10, 30)
+	_summoned(10)
+	var memory := int(s.houses["Harrow"]["memory"])
+	var sys := ActionSystem.new(data)
+	for code: String in two:
+		var req := ActionRequest.make("HOUSE_SEND_HOME", {"house": "Harrow", "regiments": [code]})
+		assert_eq(sys.validate(req, s), Msg.ok(), code)
+		sys.execute(req, s)
+	assert_eq(int(s.houses["Harrow"]["memory"]), memory + 5)
+
+func test_sending_home_before_they_come_gives_nothing() -> void:
+	var two := _serving(s.absolute_day() + 15, 40)
+	_summoned(0)
+	var memory := int(s.houses["Harrow"]["memory"])
+	assert_eq(HouseLevies.send_home(data, s, "Harrow", two, true), two)
+	assert_eq(int(s.houses["Harrow"]["memory"]), memory)
