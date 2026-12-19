@@ -190,19 +190,19 @@ func test_a_walking_figure_marches_at_its_ground_pace() -> void:
 	for i in 3:
 		piece["clock"] = 0.1 * i
 		child["at"] = {"xz": Vector2(0, 50 - 2.0 * i), "yaw": 0.0}
-		Groups.pace_walk(piece, child, 10.0)
+		Groups.pace_walk(SuiteData.repo().map3d_animation, piece, child, 10.0)
 	assert_eq(anim.current_animation, "MARCH")
 	assert_almost_eq(anim.speed_scale, 1.482679, 0.0001, "its feet keep the ground")
 	for i in 2:  # its lane held back: it stands where it is
 		piece["clock"] = 0.3 + 0.1 * i
-		Groups.pace_walk(piece, child, 10.0)
+		Groups.pace_walk(SuiteData.repo().map3d_animation, piece, child, 10.0)
 	assert_eq(anim.current_animation, "GARRISON", "held back, it stands its guard, never marches on the spot")
 	piece["clock"] = 0.5
 	child["at"] = {"xz": Vector2(0, 42), "yaw": 0.0}
-	Groups.pace_walk(piece, child, 10.0)
+	Groups.pace_walk(SuiteData.repo().map3d_animation, piece, child, 10.0)
 	assert_eq(anim.current_animation, "MARCH", "and steps off again")
 	child["walking"] = false
-	Groups.pace_walk(piece, child, 10.0)
+	Groups.pace_walk(SuiteData.repo().map3d_animation, piece, child, 10.0)
 	assert_eq(anim.speed_scale, 1.0, "arrived, its clips play at their own speed")
 
 
@@ -214,7 +214,7 @@ func test_a_duellist_is_left_to_its_driver() -> void:
 	for i in 2:
 		w[0]["clock"] = 0.1 * i
 		w[1]["at"] = {"xz": Vector2(0, 50 - 2.0 * i), "yaw": 0.0}
-		Groups.pace_walk(w[0], w[1], 10.0)
+		Groups.pace_walk(SuiteData.repo().map3d_animation, w[0], w[1], 10.0)
 	assert_almost_eq(anim.speed_scale, 0.7, 0.0001, "the duel driver paces its own steps")
 
 

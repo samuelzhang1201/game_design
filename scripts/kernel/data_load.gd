@@ -191,6 +191,12 @@ static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 			["type", "role", "weight", "footprint_m", "height_m", "roof", "min_group"],
 			func(r): repo.map3d_houses[String(r["type"])] = r):
 		return false
+	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_animation"),
+			["situation", "arm", "action", "priority", "blend_s"],
+			func(r): (repo.map3d_animation.get_or_add(String(r["situation"]), []) as Array).append({
+				"situation": String(r["situation"]), "arm": String(r["arm"]), "action": String(r["action"]),
+				"priority": int(r["priority"]), "blend_s": float(r["blend_s"])})):
+		return false
 	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_tree_crowns"), ["cell", "kind"],
 			func(r): repo.map3d_tree_crowns.append(r)):
 		return false
@@ -451,9 +457,8 @@ static func intel_and_battle(repo: DataRepository, dir: String) -> bool:
 				"morale_decay_permille": int(r["morale_decay_permille"]),
 				"retreat_odds_permille": int(r["retreat_odds_permille"]),
 				"retreats_on_contact": int(r["retreats_on_contact"]) == 1,
-				# the 3D piece's layout and standing clip (front-line §2; optional)
-				"formation": String(r.get("formation", "")) if String(r.get("formation", "")) != "" else "block",
-				"stand_clip": String(r.get("stand_clip", ""))}):
+				# the 3D piece's layout (front-line §2; optional); its standing clip is map3d_animation's stance_<stance> row
+				"formation": String(r.get("formation", "")) if String(r.get("formation", "")) != "" else "block"}):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "ai_doctrines"),
 			["role", "greed_permille", "caution_permille", "dist_cost", "engage_odds_permille",

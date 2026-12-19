@@ -113,9 +113,7 @@ func test_the_nine_figure_line_is_one_rank_abreast() -> void:
 
 func test_the_layout_is_the_stance_s_once_the_column_stands() -> void:
 	assert_eq(String(repo.battle_stances["hold"]["formation"]), "line")
-	assert_eq(String(repo.battle_stances["hold"]["stand_clip"]), "DEFEND")
 	assert_eq(String(repo.battle_stances["steady"]["formation"]), "block")
-	assert_eq(String(repo.battle_stances["steady"]["stand_clip"]), "")
 	var s := SuiteData.campaign(repo, 7)
 	var code := ""
 	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):

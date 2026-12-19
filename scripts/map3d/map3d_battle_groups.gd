@@ -87,7 +87,8 @@ static func starts_of(old: Dictionary) -> Array:
 ## One frame of a walking figure's MARCH at its ground over its stride (Map3DDuelDriver.step_rate,
 ## on the walks' clock), so its feet keep the ground at any length of walk; held back on a late
 ## lane it stands its guard, arrived its clips play at their own speed. A duellist's driver paces it.
-static func pace_walk(piece: Dictionary, child: Dictionary, k: float) -> void:
+## Its clip and blend are map3d_animation.csv's (`rows`): figure_stepping, figure_halted.
+static func pace_walk(rows: Dictionary, piece: Dictionary, child: Dictionary, k: float) -> void:
 	var anim: AnimationPlayer = (child["anims"] as Array)[0]
 	var march := Map3DAnimator.clip_named(anim, "MARCH")
 	if anim.has_meta("duel") or march == "" or String(piece.get("action", "")) != "MARCH" or not child["walking"]:
@@ -103,13 +104,16 @@ static func pace_walk(piece: Dictionary, child: Dictionary, k: float) -> void:
 		return
 	var rate := Map3DDuelDriver.step_rate((at["xz"] as Vector2) - (was[0] as Vector2), float(at["yaw"]), clock - float(was[1]),
 		k, float(child.get("clip_s", 0.0)), float(child.get("stride_m", 0.0)))
-	if absf(rate) < 0.05:
+	var situation := Map3DSituations.figure(true, rate)
+	var row := Map3DAnimator.row_of(rows, situation)
+	var clip := Map3DAnimator.clip_named(anim, String(row.get("action", "")))
+	if situation == Map3DSituations.FIGURE_HALTED:
 		anim.speed_scale = 1.0
-		if anim.current_animation == march:
-			Map3DAnimator.play(anim, Map3DAnimator.clip_named(anim, "GARRISON"), 0.15)
+		if anim.current_animation == march and clip != "":
+			Map3DAnimator.play(anim, clip, float(row["blend_s"]))
 		return
-	if anim.current_animation != march:
-		Map3DAnimator.play(anim, march, 0.15)
+	if clip != "" and anim.current_animation != clip:
+		Map3DAnimator.play(anim, clip, float(row["blend_s"]))
 	anim.speed_scale = rate
 
 
@@ -263,7 +267,7 @@ static func place(ctx: Map3DContext, piece: Dictionary, anchor: Vector2, _gap: f
 		yaw = drawn["yaw"]
 		easing = easing or bool(child["walking"])
 		Map3DUnitTurn.step_figure(repo, piece, child)  # its turn in place is stepped
-		pace_walk(piece, child, k)
+		pace_walk(repo.map3d_animation, piece, child, k)
 		xz += child.get("close_offset", Vector2.ZERO)  # its turn's close-in (Map3DDuelMelee.lay), drawn at once, never walked
 		var stand := [xz, yaw, k]
 		if child.get("stand_key", []) != stand or not group.has("bounds_world"):

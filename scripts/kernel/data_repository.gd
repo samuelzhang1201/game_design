@@ -85,6 +85,10 @@ var map3d_sward: Array = []
 ## role, weight, size and roof colour (spec 2026-09-20 §2); the mesh each is
 ## drawn with is GameArt's HOUSE_MODELS.
 var map3d_houses: Dictionary = {}
+## data/screens/map3d/map3d_animation.csv rows by situation, each an Array of
+## {situation, arm, action, priority, blend_s}: which clip the 3D map's figures
+## play in each situation it resolves (Map3DSituations, Map3DAnimator.pick).
+var map3d_animation: Dictionary = {}
 ## data/screens/map3d/map3d_tree_crowns.csv rows (cell, kind, ...): which cell of the woods'
 ## crown atlas shows which kind of tree (0 broadleaf, 1 conifer, 2 lone) —
 ## the photo cards (tree_card.gdshader).

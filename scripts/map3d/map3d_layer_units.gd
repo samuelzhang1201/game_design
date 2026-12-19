@@ -15,7 +15,8 @@ const MARCH := "MARCH"
 ## Figure spacing, × a figure's footprint.
 @export var formation_gap := 1.6
 @export var figure_footprint_gap := 1.6  ## legacy serialized setting: no effect
-## Seconds a clip blends into the next.
+## Seconds a clip blends into the next where no map3d_animation.csv row says (a
+## piece's own blend is its row's); the couriers and the commander rider read it.
 @export var blend_s := 0.3
 ## Degrees a second a piece turns (instant turning read as a glitch).
 @export var turn_deg_per_s := 220.0
@@ -343,7 +344,7 @@ func drawn_count() -> int:
 ## Put a regiment's figures into an action by name (Map3DUnitRig.play_piece).
 func play(code: String, action: String) -> void:
 	if _pieces.has(code):
-		Map3DUnitRig.play_piece(ctx.repo, _pieces[code], code, action, blend_s)
+		Map3DUnitRig.play_piece(ctx.repo, _pieces[code], code, action, float(_pieces[code].get("blend_s", blend_s)))
 
 
 ## The piece for a regiment, built on first sight; {} for an arm with no model (a fleet).
@@ -434,16 +435,20 @@ func _day_of(code: String) -> Dictionary:
 	return _days[code]
 
 
-## The action follows the ORDER: MARCH while the clock runs and it walks;
-## a held stance's standing clip (DEFEND, front-line §2); GARRISON under that
-## order; else STANDBY (the start, on arrival, ready on a stopped clock).
+## The piece's situations (Map3DSituations.regiment: it walks, the battle's
+## projection, its stance, its order) pick its clip and blend from
+## map3d_animation.csv (Map3DAnimator.pick).
 func _sync_action(code: String) -> void:
 	var walking: bool = _pieces[code].get("layout", "") != "physical_groups" and _days.has(code) and Map3DUnits.walking(_days[code], ctx.day_share()) and ctx.clock_speed() > 0
 	var st := ctx.state()
 	var order := ArmyRoute.order_of(ctx.repo, st, code) if st != null else ArmySystem.ORDER_STANDBY
-	var row: Dictionary = ctx.repo.battle_stances.get(BattleSystem.stance_of(st, code), {}) if st != null else {}
-	var action := _battle.action_for(code, Map3DUnitRig.action_for(walking or bool(_pieces[code].get("easing", false)), order, row))
+	var stance := BattleSystem.stance_of(st, code) if st != null else ""
+	var picked := Map3DAnimator.pick(ctx.repo.map3d_animation,
+		Map3DSituations.regiment(walking or bool(_pieces[code].get("easing", false)), order, stance, _battle.action_of(code)),
+		String(_pieces[code].get("model", "")))
+	var action := String(picked.get("action", "STANDBY"))
 	var piece: Dictionary = _pieces[code]
+	piece["blend_s"] = float(picked.get("blend_s", blend_s))
 	if String(piece.get("action", "")) == action:
 		_settle.cancel(code, piece)  # marching on: a held halt is dropped
 	elif piece.get("layout", "") == "physical_groups" or not _settle.holds(ctx.repo, code, piece, action):  # a halt into GARRISON waits for the footfall
