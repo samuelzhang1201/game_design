@@ -400,3 +400,21 @@ func test_a_summons_with_no_one_to_ask_is_refused() -> void:
 func _unseated() -> String:
 	return String(HouseLevies.regiments_of(data, s, "Harrow").filter(
 		func(c: String) -> bool: return ArmyGround.seated_in(data, s, c) == "")[0])
+
+func test_while_the_summons_rides_the_refusal_names_the_day_it_reopens() -> void:
+	var sys := ActionSystem.new(data)
+	var req := ActionRequest.make("HOUSE_SUMMON", {"house": "Harrow"})
+	sys.execute(req, s)
+	var said: Dictionary = sys.validate(req, s)
+	assert_eq(Msg.key_of(said), "order.refused.summons_too_soon")
+	for i in 200:
+		CourierSystem.ride_day(data, s)
+		if String(s.houses["Harrow"]["summons"]["answer"]) != "":
+			break
+		s.day += 1
+		if s.day > Calendar.DAYS_PER_TICK:
+			s.day = 1
+			s.tick += 1
+	var answered := int(s.houses["Harrow"]["summons"]["answered_day"])
+	assert_gt(answered, int(s.houses["Harrow"]["summons"]["sent_day"]), "the courier rode some days")
+	assert_eq(said["params"]["day"], Calendar.date_of_day(answered + int(data.bal("summons_cooldown_days"))))

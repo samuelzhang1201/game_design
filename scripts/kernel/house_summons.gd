@@ -236,7 +236,8 @@ static func counter(repo: DataRepository, state: GameState, family: String, offe
 ## nothing: the last summons is still riding (no answer, sent within
 ## courier_max_days), or was answered fewer than summons_cooldown_days ago
 ## while no enemy is on the realm's land, and the refusal names the first day
-## he may summon again; or it would ask for no one (__asked), every regiment
+## he may summon again (while the courier rides, the day he will arrive, his
+## days_left, plus the cooldown); or it would ask for no one (__asked), every regiment
 ## wanted already serving, on its way or going home.
 static func refusal(repo: DataRepository, state: GameState, family: String, wanted: Array = []) -> Dictionary:
 	var rec: Dictionary = (state.houses.get(family, {}) as Dictionary).get("summons", {})
@@ -246,6 +247,10 @@ static func refusal(repo: DataRepository, state: GameState, family: String, want
 	var answered := String(rec["answer"]) != ""
 	var riding := not answered and today - int(rec["sent_day"]) <= int(repo.bal("courier_max_days"))
 	var again := int(rec["answered_day"] if answered else rec["sent_day"]) + int(repo.bal("summons_cooldown_days"))
+	if riding:
+		for c: Dictionary in state.couriers:
+			if CourierSystem.house_bound(c) and String(CourierSystem.first_order(c).get("house", "")) == family:
+				again = today + CourierSystem.days_left(repo, state, c) - 1 + int(repo.bal("summons_cooldown_days"))
 	if riding or (answered and today < again and HouseContract.foe_provinces(repo, state).is_empty()):
 		return Msg.make("order.refused.summons_too_soon", {"house": family, "day": Calendar.date_of_day(again)})
 	return __none_asked(repo, state, family, wanted)
