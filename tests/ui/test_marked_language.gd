@@ -79,7 +79,7 @@ func _unmarked(text: String) -> String:
 	return left
 
 
-## The texts under `root` with a word outside the marks: "<node>: <text>".
+## The texts under `root` (a control's, a 3D label's) with a word outside the marks: "<node>: <text>".
 func _offences(root: Node) -> Array:
 	var word := RegEx.create_from_string("[a-z]{3,}")
 	var out := {}
@@ -97,6 +97,9 @@ func _offences(root: Node) -> Array:
 		for text: String in shown:
 			if word.search(_unmarked(text)) != null:
 				out["%s: %s" % [n.name, text.left(160)]] = true
+	for n: Node in root.find_children("*", "Label3D", true, false):
+		if (n as Label3D).is_visible_in_tree() and word.search(_unmarked((n as Label3D).text)) != null:
+			out["%s: %s" % [n.name, (n as Label3D).text.left(160)]] = true
 	return out.keys()
 
 
@@ -161,6 +164,29 @@ func test_the_screens_write_no_english_of_their_own() -> void:
 		found.append_array(_offences(r).map(func(o: String) -> String: return tab + " / " + o))
 	_print(found)
 	assert_eq(found, [], "a screen's words are lines of the table")
+
+
+func test_the_rooms_and_panels_write_no_english_of_their_own() -> void:
+	session.run(&"next_tick")
+	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
+	add_child_autofree(r)
+	await wait_process_frames(2)
+	TranslationServer.set_locale(MARKED)
+	r.reword_all()
+	r._switch_to(GameShell.State.COURT)
+	r.current_screen.enter_court(null)
+	await wait_process_frames(2)
+	var found: Array = []
+	var opens := {"WAR ROOM": r.toggle_war_room, "LEDGER": r.toggle_ledger, "PRISONERS": r.open_prisoners,
+		"REPORTS": r.open_battle_reports, "RECRUIT": r.open_recruitment, "PAUSE": r.toggle_pause_menu}
+	for name: String in opens:
+		(opens[name] as Callable).call()
+		await wait_process_frames(3)
+		found.append_array(_offences(r).map(func(o: String) -> String: return name + " / " + o))
+		(opens[name] as Callable).call() if name in ["WAR ROOM", "LEDGER", "PAUSE"] else null
+		await wait_process_frames(2)
+	_print(found)
+	assert_eq(found, [], "a room's and a panel's words are lines of the table")
 
 
 ## Each offence on its own line, so a long list reads whole.

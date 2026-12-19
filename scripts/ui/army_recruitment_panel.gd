@@ -49,9 +49,9 @@ func open() -> void:
 			_add(%Town, String(session.kernel.data.burgs[code]["label"]), code)
 	_add(%Target, Words.say(session.kernel.data, session.kernel.state, "ui.recruit.new_unit"), "")
 	for row: Dictionary in MapRegiments.regiments_of(session.kernel.data, realm, session.kernel.state):
-		_add(%Target, "Reinforce · " + String(row["label"]), String(row["regiment_code"]))
+		_add(%Target, Words.say(session.kernel.data, session.kernel.state, "ui.recruit.reinforce", {"regiment": String(row["regiment_code"])}), String(row["regiment_code"]))
 	for arm: String in session.kernel.data.recruitment:
-		_add(%Arm, String(session.kernel.data.world_table("military", "unit_types")[arm]["label"]), arm)
+		_add(%Arm, Words.data_line(session.kernel.data, session.kernel.data.world_table("military", "unit_types")[arm], "label"), arm)
 	%People.value = session.kernel.data.bal("army_split_cap_men")
 	%Nobles.max_value = session.kernel.data.bal("army_noble_cap_permille")
 	%Nobles.value = 0
