@@ -475,7 +475,7 @@ static func combat_context(repo: DataRepository, state: GameState, battle: Dicti
 ## A battle's end, by its code: the key of its words.
 const ENDS := {"town_fallen": "army.warrant.end.town_fallen", "called_off": "army.warrant.end.called_off",
 	"rout_attacker": "army.warrant.end.rout_attacker", "rout_defender": "army.warrant.end.rout_defender",
-	"emptied": "army.warrant.end.emptied"}
+	"emptied": "army.warrant.end.emptied", "withdrawn": "army.warrant.end.withdrawn"}
 
 
 ## A day with no round and nobody attacking, both sides clear of the

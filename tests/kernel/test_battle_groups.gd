@@ -97,9 +97,14 @@ func test_a_battle_nobody_attacks_for_a_full_day_lets_the_withdrawal_go() -> voi
 	assert_eq(BattleSystem.step_battle(f.repo, f.state, int(f.battle.id)).status, "complete")
 	assert_eq(f.state.battles.size(), 1, "a first quiet day keeps the battle: the rows are still in contact")
 	f.state.day += 1
+	var warrant := {"id": "wq", "battle_id": int(f.battle.id), "side": "def", "kind": "hold",
+		"issued_day": f.state.absolute_day(), "params": {"regiment": f.enemy}}
+	assert_eq(BattleOrders.issue(f.repo, f.state, warrant).status, "pending")
 	var out := BattleSystem.step_battle(f.repo, f.state, int(f.battle.id))
 	assert_eq(out.status, "complete")
 	assert_eq(f.state.battles, [], "a full day with nobody attacking ends it")
+	assert_eq(f.state.battle_orders["wq"].reason, Msg.make("army.warrant.battle_ended",
+		{"end": Msg.make("army.warrant.end.withdrawn")}), "a warrant still pending says how it ended")
 	assert_true(BattleSystem.battle_of(f.state, f.a).is_empty())
 	assert_eq(String(entry.order), ArmySystem.ORDER_MARCH, "the column keeps its march home")
 	assert_eq([entry.dest_x_m, entry.dest_y_m], [1000, -20000])

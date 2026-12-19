@@ -337,6 +337,9 @@ msgstr "守方溃败"
 msgid "army.warrant.end.town_fallen"
 msgstr "城镇已陷落"
 
+msgid "army.warrant.end.withdrawn"
+msgstr "双方已脱离接触"
+
 msgid "army.warrant.executed"
 msgstr "战场军令仅执行一次：{action}。"
 

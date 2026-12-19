@@ -353,6 +353,9 @@ msgstr "the defenders are routed"
 msgid "army.warrant.end.town_fallen"
 msgstr "the town has fallen"
 
+msgid "army.warrant.end.withdrawn"
+msgstr "both sides drew apart"
+
 msgid "army.warrant.executed"
 msgstr "The battlefield warrant is executed once: {action}."
 
