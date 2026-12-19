@@ -61,6 +61,17 @@ static func metric_cost_of(data: DataRepository, action_code: String, metric: St
 			cost += maxf(-float(p[2]), 0.0)
 	return cost
 
+## Whose opinion an action's cost row takes: the seats (or "target") its
+## opinion ops name, in row order, so a screen can mark an option that costs
+## the goodwill of the one proposing it.
+static func opinion_seats_of(data: DataRepository, action_code: String) -> Array[String]:
+	var out: Array[String] = []
+	for raw in _ops(data, action_code).split(";", false):
+		var p := raw.strip_edges().split(":")
+		if p[0] == "opinion" and p.size() > 2 and float(p[2]) < 0.0 and not p[1] in out:
+			out.append(p[1])
+	return out
+
 static func _ops(data: DataRepository, action_code: String) -> String:
 	var row: Dictionary = data.order_costs.get(action_code, {})
 	var ops := String(row.get("cost", EXEMPT)).strip_edges()

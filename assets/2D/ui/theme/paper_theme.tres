@@ -125,6 +125,83 @@ bg_color = Color(0, 0, 0, 0)
 border_width_bottom = 2
 border_color = Color(0.16862746, 0.12156863, 0.08235294, 1)
 
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_talkopt"]
+content_margin_left = 22.0
+content_margin_top = 3.0
+content_margin_bottom = 1.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_talkopth"]
+content_margin_left = 22.0
+content_margin_top = 3.0
+content_margin_bottom = 1.0
+bg_color = Color(0.47843137, 0.10980392, 0.09019608, 0.06)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_talkcost"]
+content_margin_left = 22.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_talkorder"]
+content_margin_left = 2.0
+content_margin_top = 3.0
+content_margin_right = 2.0
+content_margin_bottom = 3.0
+bg_color = Color(0, 0, 0, 0)
+border_width_bottom = 1
+border_color = Color(0.3529412, 0.27450982, 0.19607843, 0.7)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_talkorderf"]
+content_margin_left = 2.0
+content_margin_top = 3.0
+content_margin_right = 2.0
+content_margin_bottom = 3.0
+bg_color = Color(0, 0, 0, 0)
+border_width_bottom = 1
+border_color = Color(0.47843137, 0.10980392, 0.09019608, 0.9)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dtab"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0, 0, 0, 0)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dtabh"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0, 0, 0, 0)
+border_width_bottom = 1
+border_color = Color(0.47843137, 0.10980392, 0.09019608, 0.45)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dtabp"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0, 0, 0, 0)
+border_width_bottom = 2
+border_color = Color(0.47843137, 0.10980392, 0.09019608, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_trait"]
+content_margin_left = 6.0
+content_margin_top = 1.0
+content_margin_right = 6.0
+content_margin_bottom = 1.0
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.3529412, 0.27450982, 0.19607843, 0.45)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
 [resource]
 CardCommand/base_type = &"Button"
 CardCommand/colors/font_disabled_color = Color(0.49019608, 0.41568628, 0.32156864, 1)
@@ -215,6 +292,18 @@ DeployBad/base_type = &"Label"
 DeployBad/colors/font_color = Color(0.65882355, 0.19607843, 0.11764706, 1)
 DeployText/base_type = &"Label"
 DeployText/colors/font_color = Color(0.16862746, 0.12156863, 0.08235294, 1)
+DossierTab/base_type = &"Button"
+DossierTab/colors/font_color = Color(0.3529412, 0.27450982, 0.19607843, 1)
+DossierTab/colors/font_hover_color = Color(0.47843137, 0.10980392, 0.09019608, 1)
+DossierTab/colors/font_hover_pressed_color = Color(0.47843137, 0.10980392, 0.09019608, 1)
+DossierTab/colors/font_pressed_color = Color(0.47843137, 0.10980392, 0.09019608, 1)
+DossierTab/font_sizes/font_size = 12
+DossierTab/fonts/font = ExtResource("6_4dp6i")
+DossierTab/styles/focus = SubResource("StyleBoxEmpty_pd6rl")
+DossierTab/styles/hover = SubResource("StyleBoxFlat_dtabh")
+DossierTab/styles/hover_pressed = SubResource("StyleBoxFlat_dtabp")
+DossierTab/styles/normal = SubResource("StyleBoxFlat_dtab")
+DossierTab/styles/pressed = SubResource("StyleBoxFlat_dtabp")
 Label/colors/font_color = Color(0.16862746, 0.12156863, 0.08235294, 1)
 LinkButton/colors/font_color = Color(0.47843137, 0.10980392, 0.09019608, 1)
 ManorTable/base_type = &"Tree"
@@ -239,7 +328,78 @@ ResolutionTitle/colors/font_color = Color(0.47843137, 0.10980392, 0.09019608, 1)
 ResolutionTitle/font_sizes/font_size = 24
 ResolutionTitle/fonts/font = ExtResource("4_fqusy")
 RichTextLabel/colors/default_color = Color(0.16862746, 0.12156863, 0.08235294, 1)
+TalkCost/base_type = &"Label"
+TalkCost/colors/font_color = Color(0.3529412, 0.27450982, 0.19607843, 1)
+TalkCost/font_sizes/font_size = 13
+TalkCost/fonts/font = ExtResource("3_jte7e")
+TalkCost/styles/normal = SubResource("StyleBoxEmpty_talkcost")
+TalkCostRubric/base_type = &"TalkCost"
+TalkCostRubric/colors/font_color = Color(0.60784316, 0.17254902, 0.12156863, 1)
+TalkInitial/base_type = &"Label"
+TalkInitial/colors/font_color = Color(0.47843137, 0.10980392, 0.09019608, 1)
+TalkInitial/font_sizes/font_size = 23
+TalkInitial/fonts/font = ExtResource("2_urc0g")
+TalkMark/base_type = &"Label"
+TalkMark/colors/font_color = Color(0.47843137, 0.10980392, 0.09019608, 1)
+TalkMark/font_sizes/font_size = 16
+TalkMark/fonts/font = ExtResource("5_166tr")
+TalkName/base_type = &"Label"
+TalkName/colors/font_color = Color(0.16862746, 0.12156863, 0.08235294, 1)
+TalkName/font_sizes/font_size = 23
+TalkName/fonts/font = ExtResource("2_urc0g")
+TalkOpinion/base_type = &"Label"
+TalkOpinion/colors/font_color = Color(0.3529412, 0.27450982, 0.19607843, 1)
+TalkOpinion/font_sizes/font_size = 14
+TalkOpinion/fonts/font = ExtResource("3_jte7e")
+TalkOpinionLow/base_type = &"TalkOpinion"
+TalkOpinionLow/colors/font_color = Color(0.60784316, 0.17254902, 0.12156863, 1)
+TalkOption/base_type = &"Button"
+TalkOption/colors/font_color = Color(0.16862746, 0.12156863, 0.08235294, 1)
+TalkOption/colors/font_disabled_color = Color(0.49019608, 0.41568628, 0.32156864, 1)
+TalkOption/colors/font_focus_color = Color(0.16862746, 0.12156863, 0.08235294, 1)
+TalkOption/colors/font_hover_color = Color(0.47843137, 0.10980392, 0.09019608, 1)
+TalkOption/colors/font_hover_pressed_color = Color(0.47843137, 0.10980392, 0.09019608, 1)
+TalkOption/colors/font_pressed_color = Color(0.47843137, 0.10980392, 0.09019608, 1)
+TalkOption/font_sizes/font_size = 17
+TalkOption/fonts/font = ExtResource("5_166tr")
+TalkOption/styles/disabled = SubResource("StyleBoxEmpty_talkopt")
+TalkOption/styles/focus = SubResource("StyleBoxEmpty_pd6rl")
+TalkOption/styles/hover = SubResource("StyleBoxFlat_talkopth")
+TalkOption/styles/hover_pressed = SubResource("StyleBoxFlat_talkopth")
+TalkOption/styles/normal = SubResource("StyleBoxEmpty_talkopt")
+TalkOption/styles/pressed = SubResource("StyleBoxFlat_talkopth")
+TalkOrder/base_type = &"LineEdit"
+TalkOrder/colors/caret_color = Color(0.16862746, 0.12156863, 0.08235294, 1)
+TalkOrder/colors/font_color = Color(0.16862746, 0.12156863, 0.08235294, 1)
+TalkOrder/colors/font_placeholder_color = Color(0.49019608, 0.41568628, 0.32156864, 0.85)
+TalkOrder/colors/font_uneditable_color = Color(0.49019608, 0.41568628, 0.32156864, 1)
+TalkOrder/colors/selection_color = Color(0.47843137, 0.10980392, 0.09019608, 0.2)
+TalkOrder/font_sizes/font_size = 16
+TalkOrder/fonts/font = ExtResource("5_166tr")
+TalkOrder/styles/focus = SubResource("StyleBoxFlat_talkorderf")
+TalkOrder/styles/normal = SubResource("StyleBoxFlat_talkorder")
+TalkOrder/styles/read_only = SubResource("StyleBoxFlat_talkorder")
+TalkOrderCaption/base_type = &"Label"
+TalkOrderCaption/colors/font_color = Color(0.3529412, 0.27450982, 0.19607843, 1)
+TalkOrderCaption/font_sizes/font_size = 14
+TalkOrderCaption/fonts/font = ExtResource("6_4dp6i")
+TalkSeat/base_type = &"Label"
+TalkSeat/colors/font_color = Color(0.3529412, 0.27450982, 0.19607843, 1)
+TalkSeat/font_sizes/font_size = 15
+TalkSeat/fonts/font = ExtResource("6_4dp6i")
+TalkSpeech/base_type = &"RichTextLabel"
+TalkSpeech/colors/default_color = Color(0.16862746, 0.12156863, 0.08235294, 1)
+TalkSpeech/constants/line_separation = 4
+TalkSpeech/font_sizes/bold_font_size = 18
+TalkSpeech/font_sizes/italics_font_size = 18
+TalkSpeech/font_sizes/normal_font_size = 18
+TalkSpeech/fonts/italics_font = ExtResource("3_jte7e")
+TalkSpeech/fonts/normal_font = ExtResource("5_166tr")
 TooltipLabel/colors/font_color = Color(0.93333334, 0.8901961, 0.79607844, 1)
+TraitChip/base_type = &"Label"
+TraitChip/colors/font_color = Color(0.16862746, 0.12156863, 0.08235294, 1)
+TraitChip/font_sizes/font_size = 13
+TraitChip/styles/normal = SubResource("StyleBoxFlat_trait")
 WarHoverLine/base_type = &"Label"
 WarHoverLine/colors/font_color = Color(0.16862746, 0.12941177, 0.09411765, 1)
 WarHoverLine/constants/line_spacing = -2

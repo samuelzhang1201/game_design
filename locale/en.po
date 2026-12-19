@@ -11656,17 +11656,17 @@ msgstr "¶ TEMPER OF THE REALM"
 msgid "ui.scene.panels.realm_dashboard.scroll.body.title.text"
 msgstr "The realm"
 
-msgid "ui.scene.screens.conversation.audiencelayer.audiencecenter.audiencewindow.audiencecol.audiencebody.portraitside.dossierhead.opinionrow.opinioncaption.text"
-msgstr "Opinion"
-
-msgid "ui.scene.screens.conversation.audiencelayer.audiencecenter.audiencewindow.audiencecol.audiencebody.wordsside.dossierpages.pagesbox.skillstab.toolstitle.text"
-msgstr "TOOLS"
-
-msgid "ui.scene.screens.conversation.audiencelayer.audiencecenter.audiencewindow.audiencecol.audiencebody.wordsside.talkrow.continuebutton.text"
+msgid "ui.scene.screens.conversation.audiencelayer.stage.talksheet.sheetrow.choicesside.continuebutton.text"
 msgstr "Wave them on"
 
-msgid "ui.scene.screens.conversation.audiencelayer.audiencecenter.audiencewindow.audiencecol.audiencebody.wordsside.talkrow.freetext.placeholder_text"
+msgid "ui.scene.screens.conversation.audiencelayer.stage.talksheet.sheetrow.wordsside.namerow.nameline.tooltip_text"
+msgstr "Their record, in the left column"
+
+msgid "ui.scene.screens.conversation.audiencelayer.stage.talksheet.sheetrow.wordsside.talkrow.freetext.placeholder_text"
 msgstr "Speak your mind..."
+
+msgid "ui.scene.screens.conversation.audiencelayer.stage.talksheet.sheetrow.wordsside.talkrow.ordercaption.text"
+msgstr "In your own hand"
 
 msgid "ui.scene.screens.conversation.dialoguepanel.col.leavebutton.text"
 msgstr "Leave the Council"
@@ -11676,6 +11676,12 @@ msgstr "Move"
 
 msgid "ui.scene.screens.conversation.dialoguepanel.col.recordtitle.text"
 msgstr "The Record"
+
+msgid "ui.scene.screens.conversation.ministerpanel.mvbox.personcard.dossierhead.opinionrow.opinioncaption.text"
+msgstr "Opinion"
+
+msgid "ui.scene.screens.conversation.ministerpanel.mvbox.personcard.dossierpages.pagesbox.skillstab.toolstitle.text"
+msgstr "TOOLS"
 
 msgid "ui.scene.screens.court.sidepanel.svbox.freetext.placeholder_text"
 msgstr "Give an order..."
@@ -12098,8 +12104,27 @@ msgstr "Nothing is set down yet; what is said here is written when it has passed
 msgid "ui.talk.opinion"
 msgstr "Opinion of you: {opinion_signed}"
 
+#. the talk sheet's one line for the speaker's opinion of the crown: its value and its word (ui.talk.opinion_word.*)
+msgid "ui.talk.opinion_line"
+msgstr "Opinion {opinion_signed} · {word}"
+
 msgid "ui.talk.opinion_still"
 msgstr "Nothing has moved it lately."
+
+msgid "ui.talk.opinion_word.civil"
+msgstr "civil"
+
+msgid "ui.talk.opinion_word.cold"
+msgstr "cold"
+
+msgid "ui.talk.opinion_word.devoted"
+msgstr "devoted"
+
+msgid "ui.talk.opinion_word.hostile"
+msgstr "hostile"
+
+msgid "ui.talk.opinion_word.warm"
+msgstr "warm"
 
 msgid "ui.talk.place"
 msgstr "{name} ({count} here)"

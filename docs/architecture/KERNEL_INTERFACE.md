@@ -299,7 +299,7 @@ and the month settlement are listed in `KERNEL_INTERNALS.md` §6. For a caller:
 | World ledger | `WorldLedger.value_of(repo, state, path)` |
 | Laws | `LawSystem.def`, `LawSystem.received` |
 | War room | `WarDrafts.of`, `WarDrafts.any`, `WarPlans.*`, `WarSheets.series`, `WarRoom.on_sheet`, `WarFront.*` |
-| Costs | `OrderCosts.gold_of` |
+| Costs | `OrderCosts.gold_of`, `OrderCosts.opinion_seats_of` |
 
 ### 6.3 Change keys
 
