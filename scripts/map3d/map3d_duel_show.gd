@@ -8,7 +8,9 @@ extends Node3D
 ## out; the last blow is the winner's and lands, and the loser's fate follows: killed (he falls and
 ## fades), unhorsed (thrown from the saddle, he lies beside his standing horse: Map3DRiderFall),
 ## captured (both ride to the winner's line) or wounded (both ride to the loser's). The winner, and
-## a wounded loser, ride back to their fronts; every rider is freed as the show ends.
+## a wounded loser, ride back to their fronts; every rider is freed as the show ends. A horn sounds
+## from the crown's line as the champions ride out, and at the fate that line cheers its man's win or
+## groans at his fall (Map3DUnitSound.parley_call).
 ##
 ## It plays the battle snapshot's copied `duel_shows` rows (BattlePresentation.map_snapshot) over the
 ## Units layer's live pieces and reads no battle state: the kernel decided all of it before the show
@@ -33,6 +35,8 @@ var __end := 0.0  ## when it ends
 ## thrown (when he is thrown from the saddle), skeleton, bones (Map3DRiderFall.rider), look}.
 var __riders: Array = []
 var __blows: Array = []  ## [[t, striker, struck, kind]]: the blows still to land, in time order
+var __calls: Array = []  ## [[t, kind]]: the parley's calls still to sound (HORN, then CHEER or GROAN)
+var __crown: Node3D  ## the crown's block, where its calls sound from
 
 
 func _init() -> void:
@@ -68,6 +72,7 @@ func finish() -> void:
 		(r["node"] as Node3D).queue_free()
 	__riders.clear()
 	__blows.clear()
+	__calls.clear()
 
 
 ## A left click while a duel plays ends it; whether the click was the show's.
@@ -158,6 +163,8 @@ func __begin(row: Dictionary, crown: Dictionary, enemy: Dictionary) -> void:
 			__key(__riders[i], start + leg + halt + leg, meet[i] + way * half)
 		t = start + leg + halt + leg
 	__fate(String(row.get("fate", "")), won, t, fronts, u, clear)
+	__crown = crown["node"]
+	__calls = [[0.0, "HORN"], [t, "CHEER" if won == 0 else "GROAN"]]  # at the fate: his man won, or fell
 	__end = minf(__end, repo.bal("map3d_duel_show_s"))
 	__pose()
 
@@ -287,6 +294,10 @@ func __pose() -> void:
 	while not __blows.is_empty() and float(__blows[0][0]) <= __t:
 		var blow: Array = __blows.pop_front()
 		__land(__riders[blow[1]]["fig"], __riders[blow[2]]["fig"], String(blow[3]))
+	while not __calls.is_empty() and float(__calls[0][0]) <= __t:
+		var kind := String(__calls.pop_front()[1])
+		if is_instance_valid(__crown):
+			Map3DUnitSound.parley_call(repo, __ctx.camera, __crown, kind)
 
 
 ## Where `r` is at `t` and his velocity there (world metres a second): along his keys, halted

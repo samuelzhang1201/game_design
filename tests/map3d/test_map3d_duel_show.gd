@@ -297,9 +297,39 @@ func test_no_battle_state_is_read() -> void:
 	assert_gt(_play_out(show, func(_riders: Array) -> void: pass), 10)
 
 
-## BATTLE_PARLEY.md §6: a horn opens the parley, and a cheer or a groan from the crown's side ends the duel.
-## The local packs (Soundza's Game SFX Starter, Ovani's Sound FX Starter Pack Vol. 1) hold no war horn (only
-## comic "wah-wah" fail horns), no crowd's cheer, no groan and no drum, so the parley is silent until those
-## sounds are sourced into assets/audio/battle/ (with a SOURCES.md, as assets/audio/units/SOURCES.md).
-func test_the_parley_sounds() -> void:
-	pending("no war horn, cheer or groan in the local sound packs")
+## BATTLE_PARLEY.md §6: the parley's horn, cheer and groan are installed, each a short one-shot.
+func test_the_parley_sounds_load() -> void:
+	for kind: String in ["HORN", "CHEER", "GROAN"]:
+		var stream := GameArt.table(GameArt.PARLEY_SOUNDS).of(kind) as AudioStream
+		assert_not_null(stream, kind)
+		if stream != null:
+			assert_between(stream.get_length(), 1.0, 8.0, kind + ": a one-shot of a few seconds")
+
+
+## The horn sounds from the crown's line as the champions ride out; at the fate that line cheers if
+## its man won and groans if he lost, and nothing else sounds from it.
+func test_the_horn_opens_and_the_crowns_line_cheers_or_groans() -> void:
+	var f := _field()
+	var repo: DataRepository = f["repo"]
+	var layer: Map3DLayerUnits = f["layer"]
+	var pieces := {f["own"]: layer.built_piece(f["own"]), f["foe"]: layer.built_piece(f["foe"])}
+	var crown: Node3D = pieces[f["own"]]["node"]
+	var table := GameArt.table(GameArt.PARLEY_SOUNDS)
+	var show := _show(layer)
+	for winner: String in ["def", "att"]:  # the crown is "def"
+		var cry := "CHEER" if winner == "def" else "GROAN"
+		show.apply([_row(f, "wounded", 2, winner, "duel:cry:" + winner)], pieces)
+		var at := {}  # stream -> the second it was first heard from the crown's line
+		var frames := [0]
+		var look := func(_riders: Array) -> void:
+			for player: AudioStreamPlayer3D in crown.find_children("*", "AudioStreamPlayer3D", false, false):
+				if not at.has(player.stream):  # a call's player is renamed when an earlier one still rings
+					at[player.stream] = frames[0] * STEP
+			frames[0] += 1
+		_play_out(show, look)
+		assert_eq(at.keys().size(), 2, winner + ": the horn and one cry")
+		assert_eq(float(at.get(table.of("HORN"), -1.0)), 0.0, winner + ": the horn as the champions ride out")
+		assert_gt(float(at.get(table.of(cry), -1.0)), repo.bal("map3d_duel_ride_s") + repo.bal("map3d_duel_pass_s"),
+			winner + ": the " + cry + " at the fate, after the passes")
+		for player: Node in crown.find_children("*", "AudioStreamPlayer3D", false, false):
+			player.free()
