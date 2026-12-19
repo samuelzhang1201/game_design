@@ -90,7 +90,8 @@ static func month_income(repo: DataRepository, state: GameState, kingdom: String
 
 ## The month abroad, per kingdom in code order: an open trade route raises the
 ## standing by standing_trade_open up to standing_trade_cap; then the tribute
-## is paid (__pay_tribute); then the treasury
+## is paid (__pay_tribute); then a hostile realm with money to spare plots
+## (__plot); then the treasury
 ## moves foreign_treasury_refill_permille of the way toward
 ## foreign_treasury_months of its month_income, the step cut to whole gold
 ## toward zero.
@@ -108,6 +109,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> void:
 			move(repo, state, kingdom, mini(int(repo.bal("standing_trade_open")), cap - standing_now),
 				Msg.make("realm.reason.trade_open", {"kingdom": kingdom}))
 		__pay_tribute(repo, state, kingdom)
+		__plot(repo, state, kingdom)
 		__refill(repo, state, kingdom)
 
 ## The kingdom's toll on the crown's trade, per mille of the full toll: its
@@ -263,6 +265,41 @@ static func tribute_buys(repo: DataRepository, state: GameState, kingdom: String
 static func __realm_of_host(repo: DataRepository, state: GameState, host_code: String) -> String:
 	var codes := EnemyAi.regiments_of(state, host_code)
 	return "" if codes.is_empty() else ArmySystem.realm_of(repo, String(codes[0]), state)
+
+## A plot (§7): a Rival or Enemy realm whose treasury holds more than
+## plot_spare_months of its month_income pays plot_permille of the excess,
+## floored, to the house of the realm with the lowest regard (ties to the lower
+## family name). The house's memory moves by plot_memory; its log keeps one
+## "plot" line with the true reason, and `found` says whether the spymaster
+## (plot_find_skill of intrigue) learns it, in which case a letter names payer
+## and paid.
+static func __plot(repo: DataRepository, state: GameState, kingdom: String) -> void:
+	if not band(state, kingdom) in ["Rival", "Enemy"]:
+		return
+	var path := "economy.kingdoms.%s.treasury" % kingdom
+	var line := int(repo.bal("plot_spare_months")) * month_income(repo, state, kingdom)
+	@warning_ignore("integer_division")
+	var gold := (int(WorldLedger.value_of(repo, state, path)) - line) * int(repo.bal("plot_permille")) / 1000
+	var families := HouseContract.houses(repo, state)
+	if gold <= 0 or families.is_empty():
+		return
+	var regards := HouseContract.regards(repo, state, families)
+	var family: String = families[0]
+	for f: String in families:
+		if int(regards[f]) < int(regards[family]):
+			family = f
+	var why := Msg.make("house.reason.plot", {"kingdom": kingdom, "gold": gold})
+	WorldLedger.apply(repo, state, path, -float(gold), why, "realm:" + kingdom)
+	HouseContract.pay_in(repo, state, family, gold)
+	var h: Dictionary = state.houses[family]
+	h["memory"] = clampi(int(h["memory"]) + int(repo.bal("plot_memory")), -100, 100)
+	HouseContract.log_line(repo, state, family, "plot", int(repo.bal("plot_memory")), why)
+	var spy: String = String(state.council.get("spymaster", ""))
+	var found: bool = state.characters.has(spy) \
+		and int(state.characters[spy].skills.get("sk_intrigue", 0)) >= int(repo.bal("plot_find_skill"))
+	(h["log"].back() as Dictionary)["found"] = found
+	if found:
+		MissiveLog.add(repo, state, MissiveWriter.plot_found(repo, state, kingdom, family, gold))
 
 static func __gifts_in_last_year(state: GameState, kingdom: String) -> int:
 	var ticks: Array = (state.realms.get(kingdom, {}) as Dictionary).get("gifts", [])

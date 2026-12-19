@@ -104,3 +104,7 @@ loan_church_opinion,-2,"LOANS: the chaplain's opinion each month the crown owes 
 aid_permille,100,ECONOMY: the share of a house's year of tax it gives the crown for an aid (spec 6.2)
 aid_memory_outside,-15,ECONOMY: the memory every house keeps of an aid asked outside custom (spec 6.2)
 aid_knight_from_tick,12,ECONOMY: the tick the knighting aid opens: Act II opens in month 13 (PROLOGUE_ACTS.md)
+plot_spare_months,6,"PLOTS: a Rival or Enemy realm plots only with more than this many months of its crown income in its treasury (spec 7)"
+plot_permille,50,"PLOTS: the share per mille of the treasury above that line a realm pays the most aggrieved house each month (spec 7, plan, tune)"
+plot_memory,-5,"PLOTS: the house's memory of the crown moves by this when a hostile realm pays it (spec 7, plan, tune)"
+plot_find_skill,15,"PLOTS: the intrigue a spymaster needs to find who paid and who was paid (spec 7, plan, tune): the founding council's intrigue runs 3 to 13 (Quill, the opening spymaster, has 13), so the opening seat does not find a plot and a more skilled man in it does"

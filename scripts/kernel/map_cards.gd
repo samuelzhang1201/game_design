@@ -713,7 +713,12 @@ static func house_card(repo: DataRepository, state: GameState, family: String) -
 	for i in mini(log.size(), int(repo.bal("house_card_max_log"))):
 		var e: Dictionary = log[log.size() - 1 - i]
 		var tick := int(e["tick"])
-		fields.append([e["reason"], Msg.make(String(LOG_WORDS.get(String(e["kind"]), "card.log.regard")), {
+		var reason: Variant = e["reason"]
+		var words := String(LOG_WORDS.get(String(e["kind"]), "card.log.regard"))
+		if String(e["kind"]) == "plot" and not bool(e.get("found", false)):
+			reason = Msg.make("house.reason.unknown")
+			words = "card.log.plot_unknown"
+		fields.append([reason, Msg.make(words, {
 			"change_signed": int(e["delta"]), "season": Calendar.season_name(tick),
 			"month": Calendar.MONTH_ORDINALS[Calendar.month_ordinal_in_season(tick) - 1], "year": Calendar.year_of(tick)})])
 	var actions: Array = [
@@ -733,7 +738,7 @@ static func house_card(repo: DataRepository, state: GameState, family: String) -
 
 ## The words of a log entry's change, by its kind (HouseContract.log_line).
 const LOG_WORDS := {"memory": "card.log.regard", "dues": "card.log.dues", "pay": "card.log.pay",
-	"loan": "card.log.loan", "aid": "card.log.aid"}
+	"loan": "card.log.loan", "aid": "card.log.aid", "plot": "card.log.plot"}
 
 
 ## A house's men on its page: its living land regiments and their men

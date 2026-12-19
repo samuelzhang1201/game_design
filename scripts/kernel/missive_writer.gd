@@ -155,6 +155,16 @@ static func loan_defaulted(repo: DataRepository, state: GameState, loan: Diction
 	return MissiveLog.make("loan", "truth", state.absolute_day(), __lender_subject(repo, state, lender),
 		Msg.make("letter.title.loan_defaulted", {"lender": CrownLoans.lender_word(repo, state, lender)}), facts)
 
+## The spymaster's letter as he learns a hostile realm paid a house
+## (ForeignCourts.settle_month): who paid, who was paid and how much.
+static func plot_found(repo: DataRepository, state: GameState, kingdom: String, family: String,
+		gold: int) -> Dictionary:
+	var facts: Array = [MissiveLog.words("paid", Msg.make("letter.label.plot_paid"),
+			Msg.make("letter.plot.paid_house", {"house": family})),
+		MissiveLog.exact("gold", Msg.make("letter.label.plot_gold"), gold)]
+	return MissiveLog.make("plot", "truth", state.absolute_day(), __house_subject(repo, state, family),
+		Msg.make("letter.title.plot_found", {"kingdom": kingdom}), facts)
+
 ## A loan's security as a letter names it.
 static func __security_said(security: Dictionary) -> Dictionary:
 	if String(security["kind"]) == "manor":

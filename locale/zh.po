@@ -13039,3 +13039,27 @@ msgstr "长公主出嫁"
 
 msgid "aid.occasion.other"
 msgstr "惯例之外的缘由"
+
+msgid "house.reason.plot"
+msgstr "{kingdom}暗中资助：{gold}金"
+
+msgid "house.reason.unknown"
+msgstr "朝廷不知缘由"
+
+msgid "card.log.plot"
+msgstr "钱袋 {change_signed} · {Season} {month}, Year {year}"
+
+msgid "card.log.plot_unknown"
+msgstr "钱袋 {change_signed}，朝廷不知缘由 · {Season} {month}, Year {year}"
+
+msgid "letter.title.plot_found"
+msgstr "{kingdom}一直在暗中资助一个家族"
+
+msgid "letter.label.plot_paid"
+msgstr "受资助者"
+
+msgid "letter.label.plot_gold"
+msgstr "本月所付金币"
+
+msgid "letter.plot.paid_house"
+msgstr "{house}家族"
