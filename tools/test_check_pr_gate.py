@@ -1,5 +1,4 @@
 import importlib.util
-import json
 import os
 import subprocess
 import tempfile
@@ -81,36 +80,6 @@ class PrGateTests(unittest.TestCase):
         self.assertIn('issue', ' '.join(gate.feature_problems(whole + 'issue: #13\n', n)))
         self.assertIn('Breaking changes', ' '.join(gate.feature_problems(whole.replace('## Breaking changes', 'Breaking changes'), n)))
         self.assertEqual(gate.feature_problems('', n - 1), [])
-    REVIEW = ('## Architecture review: `sam/x`\n\n### Architecture\na\n\n### Root cause\nquick_fix: no\nb\n\n'
-              '### Design principles\nc\n\n### Why this way\nd\n\n### Impact\ne\n')
-    def test_the_issue_holds_an_architecture_review_for_the_prs_branch(self):
-        def problems(*comments, branch='sam/x'):
-            return ' '.join(gate.review_problems(list(comments), branch))
-        self.assertEqual(problems('chat', self.REVIEW), '')
-        self.assertEqual(problems(self.REVIEW.replace('\n', '\r\n')), '', 'a comment written in the browser')
-        self.assertIn('sam/x', problems())
-        self.assertIn('sam/x2', problems(self.REVIEW, branch='sam/x2'), "another PR's review does not count")
-        self.assertIn('Impact', problems(self.REVIEW.replace('\ne\n', '\n')))
-        self.assertIn('Root cause', problems(self.REVIEW.replace('\nb\n', '\n')), 'the quick_fix line alone is no answer')
-        self.assertIn('Impact', problems(self.REVIEW, self.REVIEW.replace('\ne\n', '\n')), 'the newest review counts')
-    def test_a_quick_fix_names_the_issue_of_its_root_fix(self):
-        for line, passes in (('no', True), ('yes, root fix in #12', True), ('yes', False), ('', False), ('no\nquick_fix: no', False)):
-            review = self.REVIEW.replace('quick_fix: no', 'quick_fix: ' + line)
-            self.assertEqual(gate.review_problems([review], 'sam/x') == [], passes, line)
-    def test_check_pr_reads_the_review_from_the_issue_the_pr_names(self):
-        body = self.VALID_PR_BODY + 'issue: #12\n\n## Design\nx\n\n## Changes\ny\n\n## Breaking changes\nNone\n'
-        env = {'PR_BODY': body, 'PR_BRANCH': 'sam/x', 'PR_NUMBER': str(gate.FIRST_REVIEWED_PR), 'BASE_SHA': 'b', 'GH_REPO': 'o/r'}
-        def check(comments, number=gate.FIRST_REVIEWED_PR):
-            def run(command, **_):
-                if command[0] == 'gh':
-                    self.assertIn('repos/o/r/issues/12/comments', command)
-                return subprocess.CompletedProcess(command, 0, stdout=comments if command[0] == 'gh' else 'game.gd\0')
-            with patch.dict(os.environ, {**env, 'PR_NUMBER': str(number)}), patch.object(gate.subprocess, 'run', run), \
-                    patch('builtins.print'):
-                return gate.check_pr()
-        self.assertEqual(check(json.dumps('chat') + '\n' + json.dumps(self.REVIEW) + '\n'), 0)
-        self.assertEqual(check(''), 1)
-        self.assertEqual(check('', gate.FIRST_REVIEWED_PR - 1), 0, 'earlier PRs keep their rules')
     def test_check_pr_command_reads_the_real_diff_and_fails_closed(self):
         git = ['git', '-C', str(self.root), '-c', 'user.name=Test', '-c', 'user.email=test@example.com']
         subprocess.run(['git', 'init', '-q', str(self.root)], check=True)

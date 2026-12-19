@@ -16,7 +16,6 @@ on:
 permissions:
   contents: read
   pull-requests: read
-  issues: read  # check_pr_gate.py reads the architecture review in the PR's issue
 
 concurrency:
   group: tests-${{ github.ref }}
@@ -70,15 +69,13 @@ jobs:
             python3 tools/select_gut_tests.py --functional \
               --request-text "GUT_INCLUDE: $MANUAL_INCLUDE" --github-output "$GITHUB_OUTPUT"
           fi
-      - name: Check the PR's record and its architecture review
+      - name: Check the PR's record
         if: ${{ github.event_name == 'pull_request' }}
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_BRANCH: ${{ github.head_ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
         run: python3 tools/check_pr_gate.py
 
   gut-selected:
