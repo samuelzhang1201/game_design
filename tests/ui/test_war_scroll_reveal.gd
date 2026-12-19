@@ -8,10 +8,12 @@ func test_coming_down_goes_from_rolled_to_hanging_and_frees_itself() -> void:
 	var s := WarScrollReveal.play(host, Rect2(0, 0, 900, 600), null, true, 0.2, 16.0)
 	assert_almost_eq(s.share(), 0.0, 0.0001, "starts rolled at the rod")
 	assert_eq(s.mouse_filter, Control.MOUSE_FILTER_IGNORE)
-	await wait_process_frames(2)
-	assert_gt(s.share(), 0.0, "coming down")
-	assert_lt(s.share(), 1.0, "not yet down")
-	await wait_seconds(0.4)
+	# stepped by hand with a known delta, so a slow frame cannot finish it early
+	s.set_process(false)
+	s._process(0.05)
+	assert_almost_eq(s.share(), 1.0 - pow(0.75, 3.0), 0.0001, "a quarter of the way, eased out")
+	s._process(0.2)
+	await wait_process_frames(1)
 	assert_false(is_instance_valid(s), "freed when done")
 
 
