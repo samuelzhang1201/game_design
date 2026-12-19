@@ -146,27 +146,18 @@ static func migrate_geometry(repo: DataRepository, state: GameState, battle: Dic
 
 ## Moves every `fresh` row (code -> {slot: true}) of `battle` standing on
 ## blocked ground to the nearest clear point of its unit's own pitch lattice
-## (across and back from its facing) within `battle_deploy_ground_rings` pitches,
-## reached by an open line from where it stood, that overlaps no other row of
-## this or any other field; rows go in unit-code then row order, candidates
-## nearest first, then same rank, rear before front, across ascending. A clear
-## or admitted row never moves. Returns "" or the reason no lawful deployment
-## exists (callers then discard the candidate).
+## (across and back from its facing) that overlaps no other row of this or any
+## other field and stands on the same piece of open ground as its unit's anchor
+## (MarchPath.joins: never across a river or scarp to the other side). The
+## search reaches `battle_deploy_ground_cells` march-grid cells, as whole
+## pitches: blocked ground comes in grid cells, so a reach counted in pitches
+## alone would stop inside one cell wider than it. Rows go in unit-code then row
+## order, candidates nearest first, then same rank, rear before front, across
+## ascending. A clear or admitted row never moves. Returns "" or the reason no
+## lawful deployment exists (callers then discard the candidate).
 static func onto_ground(repo: DataRepository, state: GameState, battle: Dictionary, fresh: Dictionary) -> Variant:
 	var grid := MarchPath.of_pack(repo)
 	if grid == null: return ""
-	var rings := int(repo.bal("battle_deploy_ground_rings"))
-	var offsets: Array = []
-	for j: int in range(-rings, rings + 1):
-		for i: int in range(-rings, rings + 1):
-			if i != 0 or j != 0: offsets.append(Vector2i(i, j))
-	offsets.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
-		var da := a.length_squared()
-		var db := b.length_squared()
-		if da != db: return da < db
-		if absi(a.y) != absi(b.y): return absi(a.y) < absi(b.y)
-		if a.y != b.y: return a.y > b.y
-		return a.x < b.x)
 	var groups: Dictionary = battle.get("groups", {})
 	var codes: Array = groups.keys()
 	codes.sort()
@@ -185,16 +176,20 @@ static func onto_ground(repo: DataRepository, state: GameState, battle: Dictiona
 		for row: Dictionary in groups[code]: discs.append([row, int(footprint.radius_m)])
 	for code: String in codes:
 		var pitch := float(radius[code].pitch_m)
+		var rings := maxi(1, ceili(float(repo.bal("battle_deploy_ground_cells")) * float(grid.cell_m) / maxf(pitch, 1.0)))
+		var offsets := _ring_offsets(rings)
 		var face := WarFront.facing_vector(int(battle.get("group_facing", {}).get(code, 0)))
 		var across := Vector2(-face.y, face.x) * pitch
 		var back := -face * pitch
+		var home: Array = battle.get("group_anchor_m", {}).get(code, [])
+		var anchor := Vector2i(int(home[0]), int(home[1])) if home.size() == 2 else Units.at_m(repo, state, code)
 		for row: Dictionary in groups[code]:
 			var at := Vector2i(int(row.x_m), int(row.y_m))
 			if not fresh.get(code, {}).has(int(row.slot)) or grid.clear(at, at): continue
 			var moved := false
 			for offset: Vector2i in offsets:
 				var point := at + Vector2i((across * offset.x + back * offset.y).round())
-				if not grid.clear(point, point) or not grid.clear(at, point, [grid.cell_of(at)]) or _crowded(discs, row, point, int(radius[code].radius_m)): continue
+				if not grid.clear(point, point) or not grid.joins(anchor, point) or _crowded(discs, row, point, int(radius[code].radius_m)): continue
 				row.x_m = point.x
 				row.y_m = point.y
 				moved = true
@@ -202,6 +197,23 @@ static func onto_ground(repo: DataRepository, state: GameState, battle: Dictiona
 			if not moved:
 				return Msg.diag("battle_groups.no_open_ground", {"pitches": rings, "regiment_code": code, "at": str(at)})
 	return ""
+
+
+## The lattice steps (across, back) within `rings` of a row, nearest first,
+## then same rank, rear before front, across ascending.
+static func _ring_offsets(rings: int) -> Array:
+	var offsets: Array = []
+	for j: int in range(-rings, rings + 1):
+		for i: int in range(-rings, rings + 1):
+			if i != 0 or j != 0: offsets.append(Vector2i(i, j))
+	offsets.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		var da := a.length_squared()
+		var db := b.length_squared()
+		if da != db: return da < db
+		if absi(a.y) != absi(b.y): return absi(a.y) < absi(b.y)
+		if a.y != b.y: return a.y > b.y
+		return a.x < b.x)
+	return offsets
 
 
 static func _crowded(discs: Array, own: Dictionary, point: Vector2i, own_radius: int) -> bool:
