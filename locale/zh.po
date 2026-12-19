@@ -13000,3 +13000,30 @@ msgstr "免去其欠税 — 之后：{answer}"
 
 msgid "data.card_section.men.label"
 msgstr "兵员"
+
+msgid "data.action.aid_ask.label"
+msgstr "向各家族征收援助金"
+
+msgid "data.order_cost.aid_ask.cost.0"
+msgstr "盖上玉玺的信函"
+
+msgid "card.log.aid"
+msgstr "援助 {change_signed} · {Season} {month}, Year {year}"
+
+msgid "world.reason.aid"
+msgstr "{house}家族的援助（{occasion}）"
+
+msgid "house.reason.aid_outside"
+msgstr "非惯例的援助（{occasion}）"
+
+msgid "outcome.aid.asked"
+msgstr "各家族献上 {gold} 金（{occasion}）"
+
+msgid "order.refused.bad_occasion"
+msgstr "没有这样的援助事由：{occasion}"
+
+msgid "order.refused.aid_asked"
+msgstr "各家族已为此献过援助：{occasion}"
+
+msgid "order.refused.aid_not_yet"
+msgstr "尚不能为此向各家族征收援助：{occasion}"

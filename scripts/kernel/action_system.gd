@@ -229,6 +229,8 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 				req.params.get("gold"), req.params.get("security"))
 		"LOAN_REPAY":
 			return CrownLoans.repay_refusal(data, state, req.params.get("loan"))
+		"AID_ASK":
+			return HouseContract.aid_refusal(data, state, str(req.params.get("occasion", "")))
 		"HOUSE_SEND_HOME":
 			var family := HouseContract.find(data, state, str(req.params.get("house", "")))
 			if family == "":
@@ -831,6 +833,11 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			var gold := CrownLoans.owed(loan)
 			_apply(state, effects, "treasury", -float(gold), Msg.make("outcome.loan.repaid",
 				{"lender": CrownLoans.lender_word(data, state, lender), "gold": gold}))
+		"AID_ASK":
+			var occasion := str(req.params["occasion"])
+			var gold := HouseContract.ask_aid(data, state, occasion)
+			effects.append({"metric": "treasury", "delta": 0.0,
+				"reason": Msg.make("outcome.aid.asked", {"occasion": occasion, "gold": gold})})
 		"HOUSE_SEND_HOME":
 			var family := HouseContract.find(data, state, str(req.params["house"]))
 			var asked: Array = req.params.get("regiments", [])

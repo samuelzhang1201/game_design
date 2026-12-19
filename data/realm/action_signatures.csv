@@ -68,3 +68,4 @@ TRIBUTE_SET,gold=0,0,30,0,0,10,ending tribute pleases the militarists
 TRIBUTE_SET,,0,-30,0,0,-10,the crown pays a foreign realm for its peace
 LOAN_BORROW,,-10,0,0,0,0,the crown pledges its land to its creditors
 LOAN_REPAY,,0,0,0,0,0,
+AID_ASK,,20,0,0,10,0,the crown asks its houses for gold

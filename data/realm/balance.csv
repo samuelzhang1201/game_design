@@ -101,3 +101,6 @@ loan_standing_default,-30,LOANS: a foreign lender's standing when a loan default
 loan_default_legitimacy,-5,"LOANS: the crown's legitimacy when a loan defaults (spec 6.1, plan, tune)"
 loan_church_months,3,LOANS: the months of the crown's income it may owe before the church frowns (spec 6.1)
 loan_church_opinion,-2,"LOANS: the chaplain's opinion each month the crown owes more than loan_church_months of its income (spec 6.1, plan, tune)"
+aid_permille,100,ECONOMY: the share of a house's year of tax it gives the crown for an aid (spec 6.2)
+aid_memory_outside,-15,ECONOMY: the memory every house keeps of an aid asked outside custom (spec 6.2)
+aid_knight_from_tick,12,ECONOMY: the tick the knighting aid opens: Act II opens in month 13 (PROLOGUE_ACTS.md)

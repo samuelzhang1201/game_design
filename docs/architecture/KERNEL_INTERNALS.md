@@ -71,7 +71,7 @@ only what differs from the map pack, plus a log for each kind of change.
 | Events and promises | `event_state`, `pending_event`, `cooldowns`, `promises`, `recent_outcomes` |
 | Territory | `province_owner` + `territory_log`, `occupations`, `town_losses`, `town_takes` |
 | World ledger | `world` + `world_log` (paths from `world_schema.csv`) |
-| Manors and economy | `manor_owner`, `manor_province`, `manor_buildings`, `manor_works`, `manor_focus`, `manor_log`, `houses` (family → purse, unpaid dues, memory, log), `workshop_rate`, `idle_buildings`, `closed_routes`, `wealth_tiers`, `town_stock` |
+| Manors and economy | `manor_owner`, `manor_province`, `manor_buildings`, `manor_works`, `manor_focus`, `manor_log`, `houses` (family → purse, unpaid dues, memory, log), `aids_asked` (the custom occasions the houses have given an aid for this reign), `workshop_rate`, `idle_buildings`, `closed_routes`, `wealth_tiers`, `town_stock` |
 | Abroad | `realms` (kingdom → standing, band, host_day, gifts, tribute, tribute_row, log) |
 | Governance | `governors`, `skims`, `caught`, `records` |
 | Laws and development | `law_decree`, `law_in_force`, `law_cooldown`, `development`, `development_log` |

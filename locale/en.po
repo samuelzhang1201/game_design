@@ -13241,3 +13241,30 @@ msgstr "{path} is not numeric"
 
 msgid "world.refused.reserved_personnel"
 msgstr "Population change would remove reserved military personnel."
+
+msgid "data.action.aid_ask.label"
+msgstr "Ask the houses for an aid"
+
+msgid "data.order_cost.aid_ask.cost.0"
+msgstr "the letter under the great seal"
+
+msgid "card.log.aid"
+msgstr "aid {change_signed} · {Season} {month}, Year {year}"
+
+msgid "world.reason.aid"
+msgstr "aid of House {house} ({occasion})"
+
+msgid "house.reason.aid_outside"
+msgstr "an aid asked outside custom ({occasion})"
+
+msgid "outcome.aid.asked"
+msgstr "The houses give {gold} gold ({occasion})"
+
+msgid "order.refused.bad_occasion"
+msgstr "No such occasion for an aid: {occasion}"
+
+msgid "order.refused.aid_asked"
+msgstr "The houses have given their aid for this already: {occasion}"
+
+msgid "order.refused.aid_not_yet"
+msgstr "The houses cannot be asked for this aid yet: {occasion}"

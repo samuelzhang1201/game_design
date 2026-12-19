@@ -283,6 +283,9 @@ var realms: Dictionary = {}
 ## burg}, warned, defaulted, left}; loan_next_id is the id the next one takes.
 var loans: Array = []
 var loan_next_id: int = 0
+## The custom occasions the crown has asked the houses for an aid on this
+## reign (HouseContract.ask_aid), once each.
+var aids_asked: Array = []
 ## The player's regiments (ArmySystem): code ->
 ## {morale, wounded, dead, supplies, training, carry_days, the march fields
 ## x_m / y_m / dest_x_m / dest_y_m / order, the battle stance (a
@@ -530,6 +533,7 @@ func to_dict() -> Dictionary:
 		"realms": encode_values(realms.duplicate(true)),
 		"loans": encode_values(loans.duplicate(true)),
 		"loan_next_id": loan_next_id,
+		"aids_asked": aids_asked.duplicate(),
 		"regiments": encode_values(regiments.duplicate(true)),
 		"foes": encode_values(foes.duplicate(true)),
 		"ai_hosts": encode_values(ai_hosts.duplicate(true)),
@@ -776,6 +780,8 @@ static func from_dict(d: Dictionary) -> GameState:
 	# Saves from before the crown's loans carry none: it owes nothing.
 	s.loans = decode_values(d.get("loans", []))
 	s.loan_next_id = int(d.get("loan_next_id", 0))
+	# Saves from before the aids carry none: nothing has been asked.
+	s.aids_asked = decode_values(d.get("aids_asked", []))
 	s.regiments = decode_values(d.get("regiments", {}))
 	# Saves from before the raiders carry none of these: no foe in the field.
 	s.foes = decode_values(d.get("foes", {}))

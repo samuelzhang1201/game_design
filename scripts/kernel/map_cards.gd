@@ -733,7 +733,7 @@ static func house_card(repo: DataRepository, state: GameState, family: String) -
 
 ## The words of a log entry's change, by its kind (HouseContract.log_line).
 const LOG_WORDS := {"memory": "card.log.regard", "dues": "card.log.dues", "pay": "card.log.pay",
-	"loan": "card.log.loan"}
+	"loan": "card.log.loan", "aid": "card.log.aid"}
 
 
 ## A house's men on its page: its living land regiments and their men

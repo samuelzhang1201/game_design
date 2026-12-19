@@ -65,8 +65,8 @@ static func remember(repo: DataRepository, state: GameState, family: String, del
 
 ## Adds an entry to a house's log, {tick, kind, delta, reason}, keeping the
 ## newest house_log_keep. Kinds: "memory" (delta in points), "dues" (gold
-## withheld), "pay" (gold it paid its men, negative) and "loan" (gold it lent
-## the crown, negative, or was paid back).
+## withheld), "pay" (gold it paid its men, negative), "loan" (gold it lent
+## the crown, negative, or was paid back) and "aid" (gold it gave the crown, negative).
 static func log_line(repo: DataRepository, state: GameState, family: String, kind: String, delta: int,
 		reason: Dictionary) -> void:
 	var h: Dictionary = state.houses[family]
@@ -138,6 +138,47 @@ static func pay_out(repo: DataRepository, state: GameState, family: String, gold
 	var took := mini(gold, int(state.houses[family]["purse"]))
 	state.houses[family]["purse"] = int(state.houses[family]["purse"]) - took
 	return took
+
+## The occasions the king may ask the houses for an aid on (ECONOMY_SYSTEM.md
+## §6.2): the three of custom and "other", outside it.
+const AID_OCCASIONS := ["knight", "ransom", "marriage", "other"]
+
+## Why the crown may not ask an aid for `occasion` now, or Msg.ok(): not an
+## occasion; a custom one asked already this reign; the knighting before
+## aid_knight_from_tick; ransom and marriage, which the game has no event for yet.
+static func aid_refusal(repo: DataRepository, state: GameState, occasion: String) -> Dictionary:
+	if not occasion in AID_OCCASIONS:
+		return Msg.make("order.refused.bad_occasion", {"occasion": occasion})
+	if occasion in state.aids_asked:
+		return Msg.make("order.refused.aid_asked", {"occasion": occasion})
+	if occasion == "ransom" or occasion == "marriage" \
+			or (occasion == "knight" and state.tick < int(repo.bal("aid_knight_from_tick"))):
+		return Msg.make("order.refused.aid_not_yet", {"occasion": occasion})
+	return Msg.ok()
+
+## Each house pays aid_permille of its year's tax (Calendar.TICKS_PER_YEAR
+## months of the tax CrownLoans reads), floored, as far as its purse goes, into
+## the treasury: one ledger line and one "aid" log line per house. A custom
+## occasion is recorded in aids_asked; "other" costs every house
+## aid_memory_outside. Returns the gold.
+@warning_ignore("integer_division")  # whole gold, floored once
+static func ask_aid(repo: DataRepository, state: GameState, occasion: String) -> int:
+	var by_house: Dictionary = RealmEconomy.realm(repo, state)["by_house"]
+	var total := 0
+	for family: String in houses(repo, state):
+		var why := Msg.make("world.reason.aid", {"house": family, "occasion": occasion})
+		var year := int(by_house.get(family, 0)) * Calendar.TICKS_PER_YEAR
+		var gold := pay_out(repo, state, family, year * int(repo.bal("aid_permille")) / 1000)
+		if gold > 0:
+			WorldLedger.apply(repo, state, "metrics.treasury", float(gold), why, "aid:" + family)
+			log_line(repo, state, family, "aid", -gold, why)
+			total += gold
+		if occasion == "other":
+			remember(repo, state, family, int(repo.bal("aid_memory_outside")),
+				Msg.make("house.reason.aid_outside", {"occasion": occasion}))
+	if occasion != "other":
+		state.aids_asked.append(occasion)
+	return total
 
 ## The house of the realm that `text` names, ignoring case, spaces and a
 ## leading "House "; "" when none (the crown's own house is none).
