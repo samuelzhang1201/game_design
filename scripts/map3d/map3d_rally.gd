@@ -78,12 +78,14 @@ static func step(repo: DataRepository, piece: Dictionary, code: String, delta: f
 			(piece["figs"][i] as Node3D).rotation.y = 0.0
 			(piece["figs"][i] as Node3D).position = piece["slots"][i] + _trail(piece, i)
 			Map3DDuelDriver.hand_back({"anim": anim, "piece": piece, "key": "%s:%d" % [code, i]},
-				{"chain_lo": repo.bal("map3d_unit_chain_rest_min_s"), "chain_hi": repo.bal("map3d_unit_chain_rest_max_s")})
+				{"chain_lo": repo.bal("map3d_unit_chain_rest_min_s"), "chain_hi": repo.bal("map3d_unit_chain_rest_max_s"),
+				"rows": repo.map3d_animation})
 			piece["pace_key"] = []  # he takes the piece's own pace again (Map3DUnitRig.keep_pace)
 			continue
-		var march := Map3DAnimator.clip_named(anim, "MARCH")
+		var closing := Map3DAnimator.row_of(repo.map3d_animation, Map3DSituations.RALLY_CLOSING)
+		var march := Map3DAnimator.clip_named(anim, String(closing.get("action", "")))
 		if march != "" and bool(piece.get("running", true)) and anim.current_animation != march:
-			Map3DAnimator.play_from(anim, march, 0.15, Map3DMarchLag.phase(code, i))
+			Map3DAnimator.play_from(anim, march, float(closing["blend_s"]), Map3DMarchLag.phase(code, i))
 		var stature := (piece["figs"][i] as Node3D).scale.x
 		anim.speed_scale = maxf(TREAD, float(man["moved"]) / delta / (own * stature)) if own > 0.0 else 1.0
 	if (rally["men"] as Array).all(func(man: Dictionary) -> bool: return man.is_empty()):
@@ -108,7 +110,8 @@ static func leave(layer: Node3D, leaving: Array, piece: Dictionary, code: String
 			continue
 		child["walking"] = false  # a duel's step he was on is over
 		var k := (child["node"] as Node3D).global_basis.get_scale().x
-		_set_off(leaving, code, child["node"], child["anims"][0], "MARCH", hurry,
+		_set_off(leaving, code, child["node"], child["anims"][0],
+			String(Map3DAnimator.row_of(repo.map3d_animation, Map3DSituations.LEAVING_FIELD).get("action", "")), hurry,
 			hurry * float(child["stride_m"]) * k / maxf(float(child["clip_s"]), 0.0001), away)
 	var rider := Map3DCommanderRider.of_piece(piece)
 	if rider != null and rider.visible:
@@ -138,7 +141,7 @@ static func step_leaving(repo: DataRepository, leaving: Array, pieces: Dictionar
 			continue
 		var anim: AnimationPlayer = man["anim"]
 		if man["clip"] != "" and anim.current_animation != man["clip"]:
-			Map3DAnimator.play(anim, man["clip"], 0.15)
+			Map3DAnimator.play(anim, man["clip"], float(Map3DAnimator.row_of(repo.map3d_animation, Map3DSituations.LEAVING_FIELD)["blend_s"]))
 		var yaw := node.global_rotation.y
 		var now := rotate_toward(yaw, float(man["yaw"]), deg_to_rad(repo.bal("map3d_rally_turn_deg_per_s")) * delta)
 		node.global_rotate(Vector3.UP, now - yaw)

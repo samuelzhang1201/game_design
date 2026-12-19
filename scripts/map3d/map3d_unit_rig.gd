@@ -96,7 +96,8 @@ static func play_piece(repo: DataRepository, piece: Dictionary, code: String, ac
 	piece["action"] = action
 	var clips: Array = (piece.get("chains", {}) as Dictionary).get(action, [])
 	var chain := {} if clips.is_empty() else {"clips": clips,
-		"lo": repo.bal("map3d_unit_chain_rest_min_s"), "hi": repo.bal("map3d_unit_chain_rest_max_s")}
+		"lo": repo.bal("map3d_unit_chain_rest_min_s"), "hi": repo.bal("map3d_unit_chain_rest_max_s"),
+		"guard": Map3DAnimator.row_of(repo.map3d_animation, Map3DSituations.CHAIN_GUARD)}
 	if piece.get("layout", "") == "physical_groups":
 		for group: Dictionary in piece["groups"]:
 			Map3DAnimator.act(group["piece"]["anims"], action, blend_s, code + ":" + str(group["slot"]), chain)

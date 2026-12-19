@@ -37,9 +37,9 @@ func test_the_length_of_what_is_left() -> void:
 
 
 func test_a_moving_rider_gallops_and_a_paused_one_idles() -> void:
-	assert_eq(Map3DLayerCouriers.action_for(true, true), "GALLOP")
-	assert_eq(Map3DLayerCouriers.action_for(true, false), "IDLE", "a paused clock holds him still")
-	assert_eq(Map3DLayerCouriers.action_for(false, true), "IDLE", "not yet set out")
+	assert_eq(Map3DSituations.courier(true, true), Map3DSituations.COURIER_GALLOPING)
+	assert_eq(Map3DSituations.courier(true, false), Map3DSituations.COURIER_WAITING, "a paused clock holds him still")
+	assert_eq(Map3DSituations.courier(false, true), Map3DSituations.COURIER_WAITING, "not yet set out")
 
 
 ## (信使送到信息后要立即淡化消失): he fades the moment he

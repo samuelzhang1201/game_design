@@ -10,7 +10,6 @@ extends Node3D
 ## the kernel nor the save knows him. Never reaches for the session.
 
 const NAME := "Commander"
-const WALK := "MARCH_WALK"  ## the march ahead of foot; MARCH is the gallop
 const BATTLE := "physical_groups"
 const PICK_TOP := &"commander_pick_top"  ## on his meshes: the height (mesh metres) a click's ray tests him to
 
@@ -19,20 +18,19 @@ var _ctx: Map3DContext
 var _piece: Dictionary  ## the unit's live piece (Map3DLayerUnits._pieces[code])
 var _code := ""
 var _gallops := false  ## his unit's arm rides (army_art.csv commander_gallops)
-var _blend_s := 0.0
 var _figure: Node3D
 var _anim: AnimationPlayer
 var _half := Vector2.ZERO  ## his own half extents, model metres
 var _height := 1.0  ## his model box's height, banner tip included
 var _stood: Array = []  ## what he was last stood from
-var _clips: Dictionary = {}  ## action -> his clip's name on the player
+var _clips: Dictionary = {}  ## situation -> {action, blend_s, clip}: his row and its clip on the player
 var _turn := 0.0  ## radians a second he turns on a ride (the Units node's turn_deg_per_s)
 var _at := Vector2.ZERO  ## where he is drawn, in his piece's flat frame (x, z)
 var _yaw := 0.0  ## the way he is turned there
 var _route := PackedVector2Array()  ## the corners still ahead of him on a ride, the last his place
 var _moving := false  ## on a ride, or still turning to his facing at its end
 var _keeping := false  ## he covered a walk's ground last frame: he keeps with a place that moves
-var _gait := WALK  ## the clip he rides on this frame
+var _gait := Map3DSituations.COMMANDER_WALK  ## the gait he rides on this frame: its situation (map3d_animation.csv)
 var _hurry := false  ## on a long way round while his men walk in, galloped and timed to them (Map3DCommanderWay.hurry_speed)
 var _pace := 0.0  ## that gait's own pace, model metres a second
 var _drawn := false  ## he stands somewhere: a new place is RIDDEN to, never appeared at
@@ -48,17 +46,6 @@ static func leads(reg: Dictionary, state: GameState) -> bool:
 	if state == null or String(reg.get("is_royal", "0")) == "1":
 		return false
 	return UnitRoster.commander_of(state, String(reg.get("regiment_code", ""))) != ""
-
-
-## The clip he plays for his unit's `action`: his march only while an ordinary piece marches
-## (the gallop ahead of an arm that rides, else the walk); standing, and in a battle block before
-## its first round, STANDBY; in the `fight`, COMMAND.
-static func clip_for(action: String, layout: String, gallops: bool, fight := false) -> String:
-	if layout == BATTLE and fight:
-		return "COMMAND"
-	if action != "MARCH" or layout == BATTLE:
-		return "STANDBY"
-	return "MARCH" if gallops else WALK
 
 
 ## How far ahead of the first rank's front his centre stands, world metres at his scale `k`:
@@ -154,7 +141,6 @@ static func sync(repo: DataRepository, piece: Dictionary, reg: Dictionary, flags
 	rider._code = String(reg.get("regiment_code", ""))
 	rider._turn = deg_to_rad(layer.turn_deg_per_s)
 	rider._gallops = String(repo.army_art.get(String(piece.get("model", "")), {}).get("commander_gallops", "")) == "1"
-	rider._blend_s = layer.blend_s
 	rider._stood = []
 	Map3DCommanderFigure.set_flag(rider._figure,
 		Map3DNationalFlag.texture_for(repo, flags, String(reg.get("kingdom_code", ""))))
@@ -218,11 +204,11 @@ func stand(delta := 0.0) -> void:
 			_play(_gait, clampf(Vector2(global_position.x - was.x, global_position.z - was.z).length() / delta / (_pace * k),
 				_repo.bal("map3d_unit_anim_min"), _repo.bal("map3d_unit_anim_max")) if measured else _repo.bal("map3d_commander_ride_pace"))
 		elif Map3DUnitTurn.turning(_piece):  # his men step round where they stand: his horse walks round with them
-			_play(WALK, 1.0)
+			_play(Map3DSituations.COMMANDER_WALK, 1.0)
 		else:
-			var clip := clip_for(String(_piece.get("action", "")), String(_piece.get("layout", "")), _gallops, fight)
+			var clip := Map3DSituations.commander(String(_piece.get("action", "")), String(_piece.get("layout", "")), _gallops, fight)
 			var pace_key: Array = _piece.get("pace_key", [])
-			_play(clip, 1.0 if clip in ["STANDBY", "COMMAND"] or pace_key.size() != 2 or not bool(pace_key[1]) else march_rate(
+			_play(clip, 1.0 if clip in [Map3DSituations.COMMANDER_STANDING, Map3DSituations.COMMANDER_FIGHTING] or pace_key.size() != 2 or not bool(pace_key[1]) else march_rate(
 				float(pace_key[0]), float(_piece.get("stride_m", 0.0)), float(_piece.get("clip_s", 0.0)), root_k,
 				_repo.bal("map3d_commander_gallop_stride_m" if _gallops else "map3d_commander_walk_stride_m"),
 				_clip_s(clip), k))
@@ -235,7 +221,7 @@ func let_go(layer: Node3D) -> Dictionary:
 	set_process(false)
 	var pace := _gait_m(_gallops)
 	_figure.reparent(layer)
-	return {"node": _figure, "anim": _anim, "clip": _gait, "speed": pace * _figure.global_basis.get_scale().x}
+	return {"node": _figure, "anim": _anim, "clip": String(Map3DAnimator.row_of(_repo.map3d_animation, _gait).get("action", "")), "speed": pace * _figure.global_basis.get_scale().x}
 
 
 ## Whether he is on a ride (or still turning to his facing at its end).
@@ -258,7 +244,7 @@ func clear_at() -> Array:
 ## Sets the gait he rides at (`_gait`: MARCH, the gallop, or the walk) and returns its own pace,
 ## model metres a second: its measured stride over its clip's length.
 func _gait_m(gallop: bool) -> float:
-	_gait = "MARCH" if gallop else WALK
+	_gait = Map3DSituations.COMMANDER_GALLOP if gallop else Map3DSituations.COMMANDER_WALK
 	return _repo.bal("map3d_commander_gallop_stride_m" if gallop else "map3d_commander_walk_stride_m") / maxf(_clip_s(_gait), 0.0001)
 
 
@@ -352,7 +338,7 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 		_drawn = true
 	var before := _at
 	var speed := _repo.bal("map3d_commander_ride_pace") * _pace * k / root_k  # his gait's ride, this frame's metres a second
-	if battle and not fight and _gait == WALK:
+	if battle and not fight and _gait == Map3DSituations.COMMANDER_WALK:
 		# a long way round while his men walk in: at the walk he would lap
 		# them and stand after they do, so he gallops it and takes his place as they take theirs
 		var left_m := 0.0
@@ -370,7 +356,7 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 		if _hurry:
 			speed = fast
 	else:  # galloping in beside an arm that gallops: if they stand before him he comes on at the gallop
-		_hurry = battle and not fight and _gait != WALK
+		_hurry = battle and not fight and _gait != Map3DSituations.COMMANDER_WALK
 	var rode := Map3DCommanderWay.ride(_at, _yaw, _route, goal_yaw, speed * delta, _turn * delta)
 	_at = rode[0]
 	_yaw = rode[1]
@@ -396,17 +382,21 @@ func _stand_in() -> float:
 	return left
 
 
-## The length of his `clip`, seconds (0 with none).
-func _clip_s(clip: String) -> float:
-	if not _clips.has(clip):
-		_clips[clip] = Map3DAnimator.clip_named(_anim, clip)  # looked up once, not every frame
-	return _anim.get_animation(_clips[clip]).length if _clips[clip] != "" else 0.0
+## The length of his clip for `situation` (map3d_animation.csv), seconds (0 with none).
+func _clip_s(situation: String) -> float:
+	if not _clips.has(situation):  # looked up once, not every frame
+		var row := Map3DAnimator.row_of(_repo.map3d_animation, situation)
+		_clips[situation] = {"action": String(row.get("action", "")), "blend_s": float(row.get("blend_s", 0.0)),
+			"clip": Map3DAnimator.clip_named(_anim, String(row.get("action", "")))}
+	var clip: String = _clips[situation]["clip"]
+	return _anim.get_animation(clip).length if clip != "" else 0.0
 
 
-func _play(clip: String, rate: float) -> void:
-	if _clip_s(clip) <= 0.0:
+## Plays his clip for `situation` at `rate`, from his own hashed phase of it.
+func _play(situation: String, rate: float) -> void:
+	if _clip_s(situation) <= 0.0:
 		return
-	var named: String = _clips[clip]
-	if _anim.current_animation != named:
-		Map3DAnimator.play_from(_anim, named, _blend_s, Map3DMarchLag.unit(_code + "|commander|" + clip))
+	var c: Dictionary = _clips[situation]
+	if _anim.current_animation != c["clip"]:
+		Map3DAnimator.play_from(_anim, c["clip"], float(c["blend_s"]), Map3DMarchLag.unit(_code + "|commander|" + String(c["action"])))
 	_anim.speed_scale = rate
