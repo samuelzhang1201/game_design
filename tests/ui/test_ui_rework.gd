@@ -50,7 +50,7 @@ func test_the_window_fits_with_an_illustration_and_four_choices() -> void:
 	# Stand in for the installed render at the size install_map_art.py writes.
 	var band: TextureRect = scene.find_child("EventArt", true, false)
 	var stand_in := PlaceholderTexture2D.new()
-	stand_in.size = Vector2(1280, 533)
+	stand_in.size = Vector2(1280, 294)
 	band.texture = stand_in
 	band.visible = true
 	for btn in scene.reply_buttons():

@@ -189,6 +189,22 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
 - **The map is the subject.** Interface pieces sit at its edges, small and
   ordered, never over what the player is looking at.
 
+## Event illustrations
+- **An event is a hand-painted illustration, never a render.** Confident
+  visible brushwork over a careful drawing, solid and weighty, in the manner of
+  painted key art for a gritty, realistic medieval game; anything glossy,
+  airbrushed or evenly finished reads as machine-made.
+- **The finish follows the eye.** Faces and hands are painted with care; the
+  clothes in clear deliberate strokes; the surroundings loosen as they go
+  towards the edges of the picture.
+- **People are real people cast for a historical film**: each exactly the age
+  the story gives, believable and good-looking in a natural way, never rounded,
+  plump or idealised, and never haggard, scarred or ugly for grit. They are
+  dressed by rank: the poor in coarse faded cloth, the great in good wool that
+  is whole and well kept.
+- **Only the people the scene names are in it.** Nobody looks out at the
+  player, and a wide scene keeps its figures small and far off.
+
 ## How art is judged
 - Show two or three options side by side and ask for a choice; never
   queue new art without asking.
