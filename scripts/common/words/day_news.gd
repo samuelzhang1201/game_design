@@ -4,7 +4,7 @@ extends RefCounted
 ## the kernel's advance_day result, in the order they are said: works completed, the
 ## columns that arrived (they march before the couriers ride, TickEngine),
 ## the couriers, the supply lines, buildings newly idle, the month's hazards,
-## the raids. The works' milestones are GameRoot's (announce_milestones).
+## the raids. The works' milestones are ShellDay's (announce_milestones).
 
 static func lines(data: DataRepository, state: GameState, out: Dictionary) -> Array[String]:
 	var said: Array[String] = []

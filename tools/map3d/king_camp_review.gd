@@ -40,7 +40,7 @@ func _seed_hold_line() -> void:
 	view._units._days.clear()
 	view._units._shown_xz.clear()
 	view._units.refresh()
-	_root._refresh_king_map()
+	_root.day.refresh_king_map()
 	_at3d = at + Vector2(0, 5)
 	session.fixture()
 	print("p33 fixture case=%s phase=%s share=%.2f site=%s king=%s" % [case, phase, share, at, king_at])

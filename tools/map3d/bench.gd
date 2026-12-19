@@ -94,7 +94,7 @@ const STOPS := [["near", "map3d_zoom_min_m"], ["close", "map3d_bench_close_m"], 
 const PAN_PX := 8.0
 const PAN_PERIOD := 15
 ## Kept below Calendar.DAYS_PER_TICK (30), with room to spare — see the
-## GameRoot.hold_clock_before_month_end note at the top of this file.
+## ShellDay.hold_clock_before_month_end note at the top of this file.
 const DAY_CEILING := 25
 ## --switch: how many on / off pairs, and the frames timed in each half
 ## (after as many as a marching column takes to raise its whole cloud of dust again at 4x).
@@ -289,7 +289,7 @@ func _measure(plain_label: String) -> float:
 		+ ("  [battle]" if _battle != "" else "")
 	for i in WARM:
 		await get_tree().process_frame
-		_root.hold_clock_before_month_end(DAY_CEILING)
+		_root.day.hold_clock_before_month_end(DAY_CEILING)
 		_stir(i)
 	var view_rid := _view.viewport().get_viewport_rid()
 	var root_rid := get_viewport().get_viewport_rid()
@@ -302,7 +302,7 @@ func _measure(plain_label: String) -> float:
 	var t_prev := Time.get_ticks_usec()
 	for i in FRAMES:
 		await get_tree().process_frame
-		_root.hold_clock_before_month_end(DAY_CEILING)
+		_root.day.hold_clock_before_month_end(DAY_CEILING)
 		_stir(i)
 		var t_now := Time.get_ticks_usec()
 		frame_ms.append(float(t_now - t_prev) / 1000.0)
@@ -340,7 +340,7 @@ func _measure_switch(stop: String) -> void:
 		var t_prev := 0
 		for i in SWITCH_WARM + SWITCH_FRAMES:
 			await get_tree().process_frame
-			_root.hold_clock_before_month_end(DAY_CEILING)
+			_root.day.hold_clock_before_month_end(DAY_CEILING)
 			_stir(i + half * (SWITCH_WARM + SWITCH_FRAMES))
 			var t_now := Time.get_ticks_usec()
 			if i >= SWITCH_WARM:

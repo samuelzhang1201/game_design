@@ -134,7 +134,7 @@ func _a_land_piece(view: WarRoomView) -> Node3D:
 func _measure(view: WarRoomView, label: String, moved: Node3D = null) -> float:
 	for i in WARM:
 		await get_tree().process_frame
-		_root.hold_clock_before_month_end(DAY_CEILING)
+		_root.day.hold_clock_before_month_end(DAY_CEILING)
 	var view_rid: RID = view.get_node("%Viewport").get_viewport_rid()
 	var root_rid := get_viewport().get_viewport_rid()
 	var frame_ms := PackedFloat64Array()
@@ -147,7 +147,7 @@ func _measure(view: WarRoomView, label: String, moved: Node3D = null) -> float:
 		if moved != null:   # a push: a few millimetres along the table, every frame
 			moved.position = home + Vector3(PUSH_M * sin(float(i) * PUSH_STEP), 0.0, PUSH_M * cos(float(i) * PUSH_STEP))
 		await get_tree().process_frame
-		_root.hold_clock_before_month_end(DAY_CEILING)
+		_root.day.hold_clock_before_month_end(DAY_CEILING)
 		var t_now := Time.get_ticks_usec()
 		frame_ms.append(float(t_now - t_prev) / 1000.0)
 		t_prev = t_now
