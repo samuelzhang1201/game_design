@@ -188,7 +188,7 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 			for code: Variant in wanted:
 				if not str(code) in own or HouseLevies.is_kings(data, state, str(code)):
 					return Msg.make("order.refused.not_house_regiment", {"regiment": str(code), "house": family})
-			var soon := HouseSummons.refusal(data, state, family)
+			var soon := HouseSummons.refusal(data, state, family, wanted)
 			if not Msg.is_ok(soon):
 				return soon
 			var fee := needs + float(CourierSystem.fee_gold(data, CourierSystem.ORDINARY))

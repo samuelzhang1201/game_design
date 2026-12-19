@@ -9487,6 +9487,9 @@ msgstr "The crown's own lands need no spy"
 msgid "order.refused.spy_too_far"
 msgstr "No spy could get there within {max_days} days (about {days})"
 
+msgid "order.refused.none_to_summon"
+msgstr "Every regiment of House {house}'s already serves you or is on its way; there is no one to summon"
+
 msgid "order.refused.summons_too_soon"
 msgstr "House {house} was summoned lately; summon it again from {day}"
 

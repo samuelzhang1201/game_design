@@ -124,7 +124,7 @@ A house's regiment standing outside its house's provinces, its march home cut sh
 
 ### 5.3 The summons
 
-The king names the regiments he wants; by default all of the house's except those on a town's seat. A summons asks only for regiments not already serving or on their way. It rides by an ordinary courier, one summons per house at a time. The house answers the day it arrives, by a formula with no dice, and its letter is filed that day: the reply needs no ride back.
+The king names the regiments he wants; by default all of the house's except those on a town's seat. A summons asks only for regiments not already serving, on their way or going home; one that would ask for no one is refused before it rides, and its button is grey. It rides by an ordinary courier, one summons per house at a time. The house answers the day it arrives, by a formula with no dice, and its letter is filed that day: the reply needs no ride back.
 
 ```
 score = regard

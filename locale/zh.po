@@ -12602,6 +12602,9 @@ msgstr "{what}\n点击查看该家族的页面。"
 msgid "ui.map.card.of_late"
 msgstr "近事"
 
+msgid "order.refused.none_to_summon"
+msgstr "{house}家族的军团都已在为你效力或在路上，无人可召"
+
 msgid "order.refused.summons_too_soon"
 msgstr "{house}家族刚被召集过；{day}起才能再召"
 

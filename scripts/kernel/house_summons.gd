@@ -231,20 +231,28 @@ static func counter(repo: DataRepository, state: GameState, family: String, offe
 	MissiveLog.add(repo, state, MissiveWriter.summons_answer(repo, state, family, result))
 	return result
 
-## Why the king may not summon `family` now, Msg.ok() for nothing: the last
-## summons is still riding (no answer, sent within courier_max_days), or was
-## answered fewer than summons_cooldown_days ago while no enemy is on the
-## realm's land. The refusal names the first day he may summon again.
-static func refusal(repo: DataRepository, state: GameState, family: String) -> Dictionary:
+## Why the king may not summon `family` for `wanted` now, Msg.ok() for
+## nothing: the last summons is still riding (no answer, sent within
+## courier_max_days), or was answered fewer than summons_cooldown_days ago
+## while no enemy is on the realm's land, and the refusal names the first day
+## he may summon again; or it would ask for no one (__asked), every regiment
+## wanted already serving, on its way or going home.
+static func refusal(repo: DataRepository, state: GameState, family: String, wanted: Array = []) -> Dictionary:
 	var rec: Dictionary = (state.houses.get(family, {}) as Dictionary).get("summons", {})
 	if rec.is_empty():
-		return Msg.ok()
+		return __none_asked(repo, state, family, wanted)
 	var today := state.absolute_day()
 	var answered := String(rec["answer"]) != ""
 	var riding := not answered and today - int(rec["sent_day"]) <= int(repo.bal("courier_max_days"))
 	var again := int(rec["answered_day"] if answered else rec["sent_day"]) + int(repo.bal("summons_cooldown_days"))
 	if riding or (answered and today < again and HouseContract.foe_provinces(repo, state).is_empty()):
 		return Msg.make("order.refused.summons_too_soon", {"house": family, "day": Calendar.date_of_day(again)})
+	return __none_asked(repo, state, family, wanted)
+
+## The refusal of a summons that would ask for no one, Msg.ok() for one that asks.
+static func __none_asked(repo: DataRepository, state: GameState, family: String, wanted: Array) -> Dictionary:
+	if __asked(repo, state, family, wanted).is_empty():
+		return Msg.make("order.refused.none_to_summon", {"house": family})
 	return Msg.ok()
 
 ## The regiments an answer sends start serving from today plus its delay,

@@ -178,6 +178,21 @@ func test_the_summons_from_the_page() -> void:
 	assert_eq(summon.tooltip_text, Words.text(data, _state(), HouseSummons.refusal(data, _state(), HOUSE)))
 
 
+## With every regiment serving or on its way there is no one to summon: the
+## button is grey with that reason.
+func test_a_house_with_no_one_to_summon_greys_the_summons() -> void:
+	var p := await _panel()
+	var data := session.kernel.data
+	session.fixture(func(s: GameState) -> void:
+		for code: String in HouseLevies.regiments_of(data, s, HOUSE):
+			s.regiments[code]["service"] = {"from_day": s.absolute_day() + 5})
+	p.show_house(HOUSE)
+	await wait_process_frames(1)
+	var summon := _order(p, "HOUSE_SUMMON")
+	assert_true(summon.disabled)
+	assert_eq(summon.tooltip_text, Words.say(data, null, "order.refused.none_to_summon", {"house": HOUSE}))
+
+
 func test_send_home_from_the_page() -> void:
 	var p := await _panel()
 	var code := String(HouseLevies.regiments_of(session.kernel.data, _state(), HOUSE)[0])

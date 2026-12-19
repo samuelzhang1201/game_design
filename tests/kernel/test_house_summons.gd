@@ -180,6 +180,8 @@ func test_a_second_summons_within_ninety_days_is_refused_unless_an_enemy_is_in()
 	_ride()
 	assert_eq(Msg.key_of(sys.validate(req, s)), "order.refused.summons_too_soon")
 	_foe_in(String(MapManors.controlled_provinces(data, s)[0]))
+	assert_eq(Msg.key_of(sys.validate(req, s)), "order.refused.none_to_summon", "all of them serve")
+	s.regiments[_unseated()].erase("service")
 	assert_eq(sys.validate(req, s), Msg.ok())
 
 func test_a_summons_to_an_unknown_house_is_refused() -> void:
@@ -382,3 +384,19 @@ func test_a_number_among_the_regiments_is_refused_not_a_crash() -> void:
 	for bad: Variant in [3, 2.5]:
 		var req := ActionRequest.make("HOUSE_SUMMON", {"house": "Harrow", "regiments": [bad]})
 		assert_eq(Msg.key_of(sys.validate(req, s)), "order.refused.not_house_regiment", str(bad))
+
+func test_a_summons_with_no_one_to_ask_is_refused() -> void:
+	var today := s.absolute_day()
+	for code: String in HouseLevies.regiments_of(data, s, "Harrow"):
+		s.regiments[code]["service"] = {"from_day": today + 15}
+	var sys := ActionSystem.new(data)
+	var want := Msg.make("order.refused.none_to_summon", {"house": "Harrow"})
+	assert_eq(sys.validate(ActionRequest.make("HOUSE_SUMMON", {"house": "Harrow"}), s), want)
+	var code := _unseated()
+	s.regiments[code].erase("service")
+	assert_eq(sys.validate(ActionRequest.make("HOUSE_SUMMON", {"house": "Harrow"}), s), Msg.ok(), "one to ask")
+
+## Harrow's first regiment on no town's seat.
+func _unseated() -> String:
+	return String(HouseLevies.regiments_of(data, s, "Harrow").filter(
+		func(c: String) -> bool: return ArmyGround.seated_in(data, s, c) == "")[0])
