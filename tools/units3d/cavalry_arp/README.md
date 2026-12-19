@@ -49,10 +49,12 @@ import, then the pivot steps below.
   (0.875, 0.25) - outside the horse's region, so `tunic_luminance` (cloth_mask.py's anchor) never reads it. The
   image's dye half is the trapper's red, so `tools/units3d/helpers/cloth_mask.py`'s cavalry recipe masks it and
   `Map3DUnitDress.paint` tints it in the realm's colour; the silver half is left bare. Re-run `cloth_mask.py` after
-  an export. `scenes/models/units/cavalry.tscn` hides it on every figure; `Map3DDuelShow` shows it on its two
-  champions. `crest.gates()` measures it over every shipped clip: at least 0.10 m from the spear and 0.079 m from
-  the horse (the rearing ATTACK); its only vertices sunk into the helm are the plumes' roots; in DEATH the plume
-  tips go at most 57 mm under the ground as the rider lies down.
+  an export (`test_the_cavalry_crest_is_masked` fails until it is). `scenes/models/units/cavalry.tscn` hides it on
+  every figure, and it raises no figure's box (`test_the_hidden_crest_never_raises_the_cavalry_box`);
+  `Map3DDuelShow` shows it on its two champions. `crest.gates()` measures it over every shipped clip: at least
+  0.10 m from the spear and 0.079 m from the horse (the rearing ATTACK); in REST its only vertices sunk into the
+  helm are the plumes' roots. Measured apart from the gates, in DEATH the plume tips go at most 57 mm under the
+  ground as the rider lies down.
 - **Decimation** (blender-decimate-quality skill, its `decikit`): knight 47,122 → 12,000 tris COLLAPSE
   (two passes, symmetry X, the face, hands, couter wings and every part under 120 vertices protected
   at weight 0.25; normals transferred from the source, which carries `k6_plate_normals.py`'s smoothed
