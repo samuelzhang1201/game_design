@@ -225,15 +225,17 @@ def _world(name):
 
 
 def gates(step=2):
-    """Per shipped clip, every `step` frames: the crest's nearest approach to the spear and to the horse (m), its
-    vertices sunk deeper than the torse's embed into the knight (count) - and in REST the gap under the torse."""
+    """Measures, and asserts no limit: per shipped clip but the PIVOT ones, every `step` frames, the crest's
+    nearest approach to the spear and to the horse (`spear_m`, `horse_m`, m); and in REST only, how many crest
+    vertices sink into the knight deeper than the torse's embed (`rest_sunk_verts`). The ground and any gap
+    under the torse are not measured."""
     out = {}
     for game, src in _X["GAME"].items():
         if game.startswith("PIVOT"):
             continue
         act = bpy.data.actions[src]
         lo, hi = (int(v) for v in act.frame_range)
-        spear, horse, sunk = 9.0, 9.0, 0
+        spear, horse = 9.0, 9.0
         _X["use"](src)
         for f in range(lo, hi + 1, step):
             _X["_frame"](f)
