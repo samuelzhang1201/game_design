@@ -1,0 +1,148 @@
+extends GutTest
+## Gifts and tribute (ECONOMY_SYSTEM.md §7, §8): REALM_GIFT and TRIBUTE_SET,
+## and the tribute ForeignCourts.settle_month pays after the men's pay.
+
+const SuiteData := preload("res://tests/suite_data.gd")
+
+var data: DataRepository
+var s: GameState
+var sys: ActionSystem
+
+func before_each() -> void:
+	data = SuiteData.repo()
+	s = SuiteData.campaign(data, 44)
+	ForeignCourts.ensure(data, s)
+	sys = ActionSystem.new(data)
+
+func _realm_treasury(kingdom: String) -> float:
+	return float(WorldLedger.value_of(data, s, "economy.kingdoms.%s.treasury" % kingdom))
+
+func _gift(kingdom: String, gold: int) -> void:
+	var req := ActionRequest.make("REALM_GIFT", {"kingdom": kingdom, "gold": gold})
+	assert_true(Msg.is_ok(sys.validate(req, s)), "the gift is allowed")
+	sys.execute(req, s)
+
+func test_a_gift_of_one_months_income_is_worth_ten() -> void:
+	var gold := ForeignCourts.month_income(data, s, "corwyn")
+	assert_gt(gold, 0)
+	s.metrics["treasury"] = float(gold * 3)
+	var was := ForeignCourts.standing(s, "corwyn")
+	var theirs := _realm_treasury("corwyn")
+	assert_eq(ForeignCourts.gift_worth(data, s, "corwyn", gold), 10)
+	_gift("corwyn", gold)
+	assert_eq(ForeignCourts.standing(s, "corwyn"), was + 10)
+	assert_eq(int(s.metrics["treasury"]), gold * 2)
+	assert_almost_eq(_realm_treasury("corwyn"), theirs + gold, 0.001)
+
+func test_a_gift_is_worth_no_more_than_twenty() -> void:
+	var gold := ForeignCourts.month_income(data, s, "corwyn")
+	assert_eq(ForeignCourts.gift_worth(data, s, "corwyn", gold * 5), 20)
+
+func test_a_second_gift_in_the_year_is_worth_less() -> void:
+	var gold := ForeignCourts.month_income(data, s, "corwyn")
+	s.metrics["treasury"] = float(gold * 3)
+	_gift("corwyn", gold)
+	var was := ForeignCourts.standing(s, "corwyn")
+	_gift("corwyn", gold)
+	assert_eq(ForeignCourts.standing(s, "corwyn"), was + 7, "floor(10 x 750 / 1000)")
+	s.tick += Calendar.TICKS_PER_YEAR
+	assert_eq(ForeignCourts.gift_worth(data, s, "corwyn", gold), 10, "a year on, the gifts are forgotten")
+
+func _tribute(kingdom: String, gold: int, months: int) -> void:
+	var req := ActionRequest.make("TRIBUTE_SET", {"kingdom": kingdom, "gold": gold, "months": months})
+	assert_true(Msg.is_ok(sys.validate(req, s)), "the tribute is allowed")
+	sys.execute(req, s)
+
+func _no_route_drift() -> void:
+	s.closed_routes = data.kingdoms.keys()
+
+func test_tribute_paid_raises_standing_three_and_costs_legitimacy() -> void:
+	_no_route_drift()
+	s.metrics["treasury"] = 1000.0
+	_tribute("corwyn", 100, 3)
+	var treasury := int(s.metrics["treasury"])
+	var legit := float(s.metrics["legitimacy"])
+	var was := ForeignCourts.standing(s, "corwyn")
+	ForeignCourts.settle_month(data, s)
+	assert_eq(ForeignCourts.standing(s, "corwyn"), was + 3)
+	assert_almost_eq(float(s.metrics["legitimacy"]), legit - 1.0, 0.001)
+	assert_eq(int(s.metrics["treasury"]), treasury - 100)
+	var t: Dictionary = s.realms["corwyn"]["tribute"]
+	assert_eq([int(t["paid_in_row"]), int(t["months_left"])], [1, 2])
+
+func test_tribute_ends_after_its_term() -> void:
+	s.metrics["treasury"] = 1000.0
+	_tribute("corwyn", 100, 3)
+	for i in 3:
+		ForeignCourts.settle_month(data, s)
+	assert_eq(s.realms["corwyn"]["tribute"], {})
+
+func test_a_short_month_pays_what_it_can_and_breaks_the_row() -> void:
+	_no_route_drift()
+	s.metrics["treasury"] = 1000.0
+	_tribute("corwyn", 100, 3)
+	ForeignCourts.settle_month(data, s)
+	s.metrics["treasury"] = 40.0
+	var theirs := _realm_treasury("corwyn")
+	var was := ForeignCourts.standing(s, "corwyn")
+	ForeignCourts.settle_month(data, s)
+	assert_eq(int(s.metrics["treasury"]), 0)
+	assert_eq(int(s.realms["corwyn"]["tribute"]["paid_in_row"]), 0)
+	assert_eq(int(s.realms["corwyn"]["tribute"]["months_left"]), 1)
+	assert_eq(ForeignCourts.standing(s, "corwyn"), was)
+	var refill := int((float(int(data.bal("foreign_treasury_months")) * ForeignCourts.month_income(data, s, "corwyn"))
+		- (theirs + 40.0)) * data.bal("foreign_treasury_refill_permille") / 1000.0)
+	assert_almost_eq(_realm_treasury("corwyn"), theirs + 40.0 + refill, 0.001, "the 40 paid reach their treasury")
+
+func test_tribute_zero_ends_it() -> void:
+	_tribute("corwyn", 100, 3)
+	_tribute("corwyn", 0, 0)
+	assert_eq(s.realms["corwyn"]["tribute"], {})
+
+func test_the_orders_are_refused_as_they_should_be() -> void:
+	s.metrics["treasury"] = 500.0
+	var own := data.resolve_realm("player_realm")
+	var cases := [
+		["REALM_GIFT", {"kingdom": "nowhere", "gold": 10}, "order.refused.no_such_realm"],
+		["REALM_GIFT", {"kingdom": own, "gold": 10}, "order.refused.no_such_realm"],
+		["REALM_GIFT", {"kingdom": "corwyn", "gold": 0}, "order.refused.bad_gold"],
+		["REALM_GIFT", {"kingdom": "corwyn", "gold": 501}, "order.refused.bad_gold"],
+		["REALM_GIFT", {"kingdom": "corwyn", "gold": "ten"}, "order.refused.bad_gold"],
+		["TRIBUTE_SET", {"kingdom": "nowhere", "gold": 10, "months": 3}, "order.refused.no_such_realm"],
+		["TRIBUTE_SET", {"kingdom": "corwyn", "gold": -1, "months": 3}, "order.refused.bad_tribute"],
+		["TRIBUTE_SET", {"kingdom": "corwyn", "gold": 10, "months": 0}, "order.refused.bad_tribute"],
+		["TRIBUTE_SET", {"kingdom": "corwyn", "gold": 0, "months": 0}, "order.refused.no_tribute"],
+	]
+	for c: Array in cases:
+		assert_eq(Msg.key_of(sys.validate(ActionRequest.make(c[0], c[1]), s)), c[2], str(c[1]))
+	assert_true(Msg.is_ok(sys.validate(ActionRequest.make("REALM_GIFT", {"kingdom": "corwyn", "gold": 500}), s)))
+
+
+## A whole month on a kernel: a tribute larger than the chest takes only what
+## the men's pay leaves.
+func test_tribute_is_paid_after_the_mens_pay() -> void:
+	var repo := SuiteData.loaded()
+	var k := Kernel.new(repo)
+	_run(k, &"adopt_state", [SuiteData.campaign(repo, 44)])
+	_run(k, &"fixture", [func(st: GameState) -> void:
+		ForeignCourts.set_tribute(repo, st, "corwyn", 100000000, 3)])
+	for d in Calendar.DAYS_PER_TICK:
+		var out: Dictionary = _run(k, &"advance_day")
+		assert_eq(out["status"], "complete", "the day %d plays through" % d)
+	var wages := 0
+	for id: String in k.state.military_events:
+		if id.begins_with("military_wages:"):
+			wages += int(k.state.military_events[id]["result"]["crown"])
+	assert_gt(wages, 0, "the crown paid its men this month")
+	for code: String in k.state.regiments:
+		assert_eq(int((k.state.regiments[code] as Dictionary).get("owed", 0)), 0, "%s is paid" % code)
+	var t: Dictionary = k.state.realms["corwyn"]["tribute"]
+	assert_eq([int(t["paid_in_row"]), int(t["months_left"])], [0, 2], "the tribute month is short")
+
+func _run(k: Kernel, kind: StringName, args: Array = []) -> Variant:
+	var id := k.post(kind, args)
+	k.step()
+	for out: Dictionary in k.drain_outbox():
+		if int(out["id"]) == id:
+			return out["reply"]
+	return null

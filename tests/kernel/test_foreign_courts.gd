@@ -121,6 +121,17 @@ func test_the_treasury_moves_a_tenth_toward_six_months() -> void:
 	ForeignCourts.settle_month(data, s)
 	assert_almost_eq(float(WorldLedger.value_of(data, s, path)), t + floorf((float(g) - t) / 10.0), 0.001)
 
+func test_a_treasury_above_its_target_steps_down_toward_it() -> void:
+	var path := "economy.kingdoms.corwyn.treasury"
+	var g := int(data.bal("foreign_treasury_months")) * ForeignCourts.month_income(data, s, "corwyn")
+	var t := float(WorldLedger.value_of(data, s, path))
+	WorldLedger.apply(data, s, path, float(g) * 2.0 - t + 7.0, why, "test")
+	t = float(WorldLedger.value_of(data, s, path))
+	ForeignCourts.settle_month(data, s)
+	# the step is cut to whole gold toward zero: -(g + 7) / 10, truncated
+	assert_almost_eq(float(WorldLedger.value_of(data, s, path)), t + float(int((float(g) - t) / 10.0)), 0.001)
+	assert_lt(float(WorldLedger.value_of(data, s, path)), t)
+
 func _route(kingdom: String) -> Dictionary:
 	for r: Dictionary in MarketSystem.routes(data, s):
 		if String(r["kingdom"]) == kingdom:

@@ -86,7 +86,8 @@ static func month_income(repo: DataRepository, state: GameState, kingdom: String
 	return int(floorf(float(people) * poll * repo.bal("foreign_income_per_head_milli") / 1000.0))
 
 ## The month abroad, per kingdom in code order: an open trade route raises the
-## standing by standing_trade_open up to standing_trade_cap; then the treasury
+## standing by standing_trade_open up to standing_trade_cap; then the tribute
+## is paid (__pay_tribute); then the treasury
 ## moves foreign_treasury_refill_permille of the way toward
 ## foreign_treasury_months of its month_income, the step cut to whole gold
 ## toward zero.
@@ -103,6 +104,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> void:
 		if open.has(kingdom) and standing_now < cap:
 			move(repo, state, kingdom, mini(int(repo.bal("standing_trade_open")), cap - standing_now),
 				Msg.make("realm.reason.trade_open", {"kingdom": kingdom}))
+		__pay_tribute(repo, state, kingdom)
 		__refill(repo, state, kingdom)
 
 ## The kingdom's toll on the crown's trade, per mille of the full toll: its
@@ -112,6 +114,93 @@ static func toll_permille(repo: DataRepository, state: GameState, kingdom: Strin
 	if row.is_empty():
 		row = __band_row(repo, "Neutral")
 	return int(row["toll_permille"])
+
+## The worth in standing of a gift of gold: gold x gift_points_per_month over
+## the realm's month_income, at most gift_points_max (a realm with no income
+## takes the most), cut by gift_repeat_cut_permille for each gift it took in
+## the last year, never below nothing; floored once at each division.
+static func gift_worth(repo: DataRepository, state: GameState, kingdom: String, gold: int) -> int:
+	var income := month_income(repo, state, kingdom)
+	var cap := int(repo.bal("gift_points_max"))
+	@warning_ignore("integer_division")
+	var points := cap if income <= 0 else mini(gold * int(repo.bal("gift_points_per_month")) / income, cap)
+	var keep := maxi(1000 - int(repo.bal("gift_repeat_cut_permille")) * __gifts_in_last_year(state, kingdom), 0)
+	@warning_ignore("integer_division")
+	return points * keep / 1000
+
+## Why a gift of gold to the kingdom cannot be sent, Msg.ok() when it can.
+static func gift_refusal(_repo: DataRepository, state: GameState, kingdom: String, gold: Variant) -> Dictionary:
+	if not state.realms.has(kingdom):
+		return Msg.make("order.refused.no_such_realm", {"kingdom": kingdom})
+	var have := BattleOrders.available_gold(state)
+	if not (gold is int or gold is float) or int(gold) <= 0 or int(gold) > have:
+		return Msg.make("order.refused.bad_gold", {"gold": maxi(have, 0)})
+	return Msg.ok()
+
+## The gift arrives: the gold enters the realm's treasury, the realm keeps the
+## tick, and its standing moves by gift_worth. The crown's treasury line is the
+## order's own. Returns the points that applied.
+static func gift(repo: DataRepository, state: GameState, kingdom: String, gold: int) -> int:
+	var points := gift_worth(repo, state, kingdom, gold)
+	var why := Msg.make("realm.reason.gift", {"kingdom": kingdom, "gold": gold})
+	WorldLedger.apply(repo, state, "economy.kingdoms.%s.treasury" % kingdom, float(gold), why, "realm:" + kingdom)
+	var r: Dictionary = state.realms[kingdom]
+	var ticks: Array = (r["gifts"] as Array).filter(func(t: Variant) -> bool:
+		return state.tick - int(t) < Calendar.TICKS_PER_YEAR)
+	ticks.append(state.tick)
+	r["gifts"] = ticks
+	return move(repo, state, kingdom, points, why)
+
+## Why a tribute cannot be set, Msg.ok() when it can: gold is whole and not
+## below zero, months at least one while gold is above zero; gold 0 ends a
+## tribute, so it needs one to end.
+static func tribute_refusal(_repo: DataRepository, state: GameState, kingdom: String, gold: Variant, months: Variant) -> Dictionary:
+	if not state.realms.has(kingdom):
+		return Msg.make("order.refused.no_such_realm", {"kingdom": kingdom})
+	if not (gold is int or gold is float) or int(gold) < 0:
+		return Msg.make("order.refused.bad_tribute", {"kingdom": kingdom})
+	if int(gold) == 0:
+		if (state.realms[kingdom]["tribute"] as Dictionary).is_empty():
+			return Msg.make("order.refused.no_tribute", {"kingdom": kingdom})
+		return Msg.ok()
+	if not (months is int or months is float) or int(months) < 1:
+		return Msg.make("order.refused.bad_tribute", {"kingdom": kingdom})
+	return Msg.ok()
+
+## Sets the realm's tribute: gold a month for months; gold 0 ends it.
+static func set_tribute(_repo: DataRepository, state: GameState, kingdom: String, gold: int, months: int) -> void:
+	state.realms[kingdom]["tribute"] = {} if gold <= 0 \
+		else {"gold": gold, "months_left": months, "paid_in_row": 0}
+
+## The month's tribute (§8: the last payment of the month, after the men's
+## pay): the treasury pays what it holds of it, never below zero, into the
+## realm's treasury. Paid in full, the row grows, the standing rises by
+## tribute_standing and legitimacy moves by tribute_legitimacy; short, the row
+## breaks and the shortfall is not owed. At the end of its months it ends.
+static func __pay_tribute(repo: DataRepository, state: GameState, kingdom: String) -> void:
+	var r: Dictionary = state.realms[kingdom]
+	var t: Dictionary = r["tribute"]
+	if t.is_empty():
+		return
+	var gold := int(t["gold"])
+	var paid := mini(gold, maxi(int(state.metrics.get("treasury", 0.0)), 0))
+	var why := Msg.make("realm.reason.tribute", {"kingdom": kingdom})
+	if paid > 0:
+		WorldLedger.apply(repo, state, "metrics.treasury", -float(paid), why, "realm:" + kingdom)
+		WorldLedger.apply(repo, state, "economy.kingdoms.%s.treasury" % kingdom, float(paid), why, "realm:" + kingdom)
+	if paid == gold:
+		t["paid_in_row"] = int(t["paid_in_row"]) + 1
+		move(repo, state, kingdom, int(repo.bal("tribute_standing")), why)
+		WorldLedger.apply(repo, state, "metrics.legitimacy", repo.bal("tribute_legitimacy"), why, "realm:" + kingdom)
+	else:
+		t["paid_in_row"] = 0
+	t["months_left"] = int(t["months_left"]) - 1
+	if int(t["months_left"]) <= 0:
+		r["tribute"] = {}
+
+static func __gifts_in_last_year(state: GameState, kingdom: String) -> int:
+	var ticks: Array = (state.realms.get(kingdom, {}) as Dictionary).get("gifts", [])
+	return ticks.filter(func(t: Variant) -> bool: return state.tick - int(t) < Calendar.TICKS_PER_YEAR).size()
 
 static func __refill(repo: DataRepository, state: GameState, kingdom: String) -> void:
 	var path := "economy.kingdoms.%s.treasury" % kingdom

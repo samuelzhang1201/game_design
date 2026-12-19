@@ -2499,6 +2499,9 @@ msgstr "答复战俘提议"
 msgid "data.action.prisoner_settle.label"
 msgstr "履行战俘协议"
 
+msgid "data.action.realm_gift.label"
+msgstr "向外国赠送金币"
+
 msgid "data.action.recruit_courtier.label"
 msgstr "招揽人才入朝"
 
@@ -2522,6 +2525,9 @@ msgstr "为军团指定补给点"
 
 msgid "data.action.trade_route_set.label"
 msgstr "开放或关闭商路"
+
+msgid "data.action.tribute_set.label"
+msgstr "设定或终止对外国的纳贡"
 
 msgid "data.action.workshop_rate.label"
 msgstr "设定军工作坊的开工率"
@@ -6147,6 +6153,9 @@ msgstr "军需官给城镇的凭令"
 msgid "data.order_cost.trade_route_set.cost.0"
 msgstr "给各港务长的信"
 
+msgid "data.order_cost.tribute_set.cost.0"
+msgstr "盖上玉玺的信函"
+
 msgid "data.order_cost.workshop_rate.cost.0"
 msgstr "作坊管事重新调整炉火"
 
@@ -8523,6 +8532,9 @@ msgstr "辎重队可携带 10、15、20、25 或 30 天的补给"
 msgid "order.refused.bad_facing"
 msgstr "没有这个朝向：{facing}"
 
+msgid "order.refused.bad_gold"
+msgstr "金额须为大于零的整数，且不超过国库的 {gold} 金"
+
 msgid "order.refused.bad_gold_amount"
 msgstr "金额必须是大于零的整数"
 
@@ -8543,6 +8555,9 @@ msgstr "天数必须是大于零的整数"
 
 msgid "order.refused.bad_supply_rate"
 msgstr "大车按 0.8×、1× 或 1.2× 运行"
+
+msgid "order.refused.bad_tribute"
+msgstr "向{kingdom}纳贡须为零或以上的整数金额，且至少一个月"
 
 msgid "order.refused.bad_workshop_rate"
 msgstr "军工作坊的开工方式为{rates}"
@@ -8720,6 +8735,12 @@ msgstr "你的私库买不起{manor}（{house}家族要价 {price} 金）"
 
 msgid "order.refused.house_keeps_province"
 msgstr "{house}家族不肯出让{manor}：那会使它失去{province}，而它的兵就驻在那里。"
+
+msgid "order.refused.no_such_realm"
+msgstr "没有这个外国：{kingdom}"
+
+msgid "order.refused.no_tribute"
+msgstr "并未向{kingdom}纳贡"
 
 msgid "order.refused.recruit_house_regard"
 msgstr "{house}家族对你的好感不够，不许你在{province}征兵。"
@@ -9681,6 +9702,16 @@ msgstr "支付{action_label}的费用"
 msgid "outcome.promise_kept"
 msgstr "兑现了承诺：{action_label}"
 
+msgid "outcome.realm.gift"
+msgstr "向{kingdom}赠送 {gold} 金"
+
+msgid "outcome.realm.tribute"
+msgid_plural "outcome.realm.tribute"
+msgstr[0] "向{kingdom}纳贡：每月 {gold} 金，共 {n} 个月"
+
+msgid "outcome.realm.tribute_ended"
+msgstr "对{kingdom}的纳贡结束"
+
 msgid "outcome.spy.fee"
 msgstr "一名密探前往{place}"
 
@@ -9751,6 +9782,9 @@ msgstr "战场"
 msgid "prisoner.unequal_exchange"
 msgstr "只接受双方人数相等的战俘交换。"
 
+msgid "realm.reason.gift"
+msgstr "赠予{kingdom}的 {gold} 金"
+
 msgid "realm.reason.host_crossed"
 msgstr "{kingdom}的军队越过了我们的边境"
 
@@ -9762,6 +9796,9 @@ msgstr "与{kingdom}通商一月"
 
 msgid "realm.reason.treasury_refill"
 msgstr "{kingdom}的国库按月回补"
+
+msgid "realm.reason.tribute"
+msgstr "向{kingdom}纳贡一月"
 
 msgid "record.caught_skimming"
 msgstr "第 {year} 年{season}，私吞{flow}被抓（{gold} 金）"

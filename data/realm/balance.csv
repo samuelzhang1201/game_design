@@ -82,3 +82,8 @@ standing_trade_closed,-10,FOREIGN STANDING: closing a trade route moves the buye
 foreign_treasury_months,6,FOREIGN TREASURY: months of its crown income a foreign treasury refills toward (spec 7)
 foreign_treasury_refill_permille,100,FOREIGN TREASURY: share of the gap to its target a foreign treasury closes each month (spec 7)
 foreign_income_per_head_milli,3,"FOREIGN TREASURY: a foreign realm's month of crown income per head per poll tax, in thousandths of a gold (plan, tune): calibrated on the player's realm (beria seed 44, opening): 4102027 people x poll tax 0.13889 = 569726, against a measured month of 1587 dues + 240 tolls = 1827, so 1827000 / 569726 = 3.2, floored to 3 (the formula then gives 1709)"
+gift_points_per_month,10,FOREIGN STANDING: a gift of one month of a realm's crown income raises its standing by this (spec 7, plan)
+gift_points_max,20,FOREIGN STANDING: the most one gift raises a realm's standing (spec 7, plan)
+gift_repeat_cut_permille,250,FOREIGN STANDING: each gift a realm had in the last year cuts the next one's worth by this per mille (spec 7, plan)
+tribute_standing,3,FOREIGN STANDING: a month of tribute paid in full raises the realm's standing by this (spec 7)
+tribute_legitimacy,-1,FOREIGN STANDING: a month of tribute paid in full moves the crown's legitimacy by this (spec 7)

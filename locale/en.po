@@ -2650,6 +2650,9 @@ msgstr "Respond to a prisoner proposal"
 msgid "data.action.prisoner_settle.label"
 msgstr "Fulfill a prisoner agreement"
 
+msgid "data.action.realm_gift.label"
+msgstr "Send a gift of gold to a foreign realm"
+
 msgid "data.action.recruit_courtier.label"
 msgstr "Recruit someone to court"
 
@@ -2673,6 +2676,9 @@ msgstr "Give a regiment a supply point"
 
 msgid "data.action.trade_route_set.label"
 msgstr "Open or close a trade route"
+
+msgid "data.action.tribute_set.label"
+msgstr "Set or end a tribute to a foreign realm"
 
 msgid "data.action.workshop_rate.label"
 msgstr "Set a war workshop's rate"
@@ -6342,6 +6348,9 @@ msgstr "the quartermaster's warrant to the town"
 msgid "data.order_cost.trade_route_set.cost.0"
 msgstr "the harbour-masters' letters"
 
+msgid "data.order_cost.tribute_set.cost.0"
+msgstr "the letter under the great seal"
+
 msgid "data.order_cost.workshop_rate.cost.0"
 msgstr "the workshop's reeve re-sets his fires"
 
@@ -8926,6 +8935,9 @@ msgstr "A train carries 10, 15, 20, 25 or 30 days"
 msgid "order.refused.bad_facing"
 msgstr "No such facing: {facing}"
 
+msgid "order.refused.bad_gold"
+msgstr "Give whole gold above zero, no more than the treasury's {gold}"
+
 msgid "order.refused.bad_gold_amount"
 msgstr "gold must be a whole number above zero"
 
@@ -8946,6 +8958,9 @@ msgstr "days must be a whole number above zero"
 
 msgid "order.refused.bad_supply_rate"
 msgstr "The wagons run at 0.8×, 1× or 1.2×"
+
+msgid "order.refused.bad_tribute"
+msgstr "A tribute to {kingdom} needs whole gold of zero or more, and at least one month"
 
 msgid "order.refused.bad_workshop_rate"
 msgstr "A war workshop runs {rates}"
@@ -9200,6 +9215,9 @@ msgstr "No such stance: {stance}"
 msgid "order.refused.no_such_house"
 msgstr "No such house in the realm: {house}"
 
+msgid "order.refused.no_such_realm"
+msgstr "No foreign realm by that name: {kingdom}"
+
 msgid "order.refused.no_supply_point"
 msgstr "{regiment} has no supply point"
 
@@ -9208,6 +9226,9 @@ msgstr "No such target character for {action}"
 
 msgid "order.refused.no_trade_route"
 msgstr "The realm has no trade route to {kingdom}"
+
+msgid "order.refused.no_tribute"
+msgstr "No tribute is paid to {kingdom}"
 
 msgid "order.refused.no_troops"
 msgstr "{regiment} has no one under arms to march"
@@ -10173,6 +10194,17 @@ msgstr "paid for {action_label}"
 msgid "outcome.promise_kept"
 msgstr "a promise kept: {action_label}"
 
+msgid "outcome.realm.gift"
+msgstr "{gold} gold sent as a gift to {kingdom}"
+
+msgid "outcome.realm.tribute"
+msgid_plural "outcome.realm.tribute"
+msgstr[0] "Tribute to {kingdom}: {gold} gold a month for {n} month"
+msgstr[1] "Tribute to {kingdom}: {gold} gold a month for {n} months"
+
+msgid "outcome.realm.tribute_ended"
+msgstr "The tribute to {kingdom} ends"
+
 msgid "outcome.spy.fee"
 msgstr "a spy rides for {place}"
 
@@ -10253,6 +10285,9 @@ msgstr "the field"
 msgid "prisoner.unequal_exchange"
 msgstr "Only equal reciprocal prisoner counts are accepted."
 
+msgid "realm.reason.gift"
+msgstr "a gift of {gold} gold to {kingdom}"
+
 msgid "realm.reason.host_crossed"
 msgstr "the host of {kingdom} crossed our border"
 
@@ -10264,6 +10299,9 @@ msgstr "a month of open trade with {kingdom}"
 
 msgid "realm.reason.treasury_refill"
 msgstr "the treasury of {kingdom} refills with its month"
+
+msgid "realm.reason.tribute"
+msgstr "a month of tribute to {kingdom}"
 
 #. a line of a man's record (GameState.records, the ledger card; I18N step 19a)
 msgid "record.caught_skimming"

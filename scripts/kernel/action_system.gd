@@ -217,6 +217,11 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 						return Msg.make("order.refused.nothing_owed", {"house": family})
 				_:
 					return Msg.make("order.refused.counter_bad_offer", {"house": family})
+		"REALM_GIFT":
+			return ForeignCourts.gift_refusal(data, state, str(req.params.get("kingdom", "")), req.params.get("gold"))
+		"TRIBUTE_SET":
+			return ForeignCourts.tribute_refusal(data, state, str(req.params.get("kingdom", "")),
+				req.params.get("gold"), req.params.get("months"))
 		"HOUSE_SEND_HOME":
 			var family := HouseContract.find(data, state, str(req.params.get("house", "")))
 			if family == "":
@@ -789,6 +794,20 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			effects.append({"metric": "regard", "delta": float(int(again["memory"])),
 				"reason": Msg.make("outcome.counter.answered", {"house": family,
 					"n": (again["sent"] as Array).size()})})
+		"REALM_GIFT":
+			var k := str(req.params["kingdom"])
+			var gold := int(req.params["gold"])
+			_apply(state, effects, "treasury", -float(gold), Msg.make("outcome.realm.gift", {"kingdom": k, "gold": gold}))
+			effects.append({"metric": "standing", "delta": float(ForeignCourts.gift(data, state, k, gold)),
+				"reason": Msg.make("realm.reason.gift", {"kingdom": k, "gold": gold})})
+		"TRIBUTE_SET":
+			var k := str(req.params["kingdom"])
+			var gold := int(req.params["gold"])
+			var months := int(req.params.get("months", 0)) if gold > 0 else 0
+			ForeignCourts.set_tribute(data, state, k, gold, months)
+			effects.append({"metric": "standing", "delta": 0.0, "reason": Msg.make("outcome.realm.tribute",
+				{"kingdom": k, "gold": gold, "n": months}) if gold > 0
+				else Msg.make("outcome.realm.tribute_ended", {"kingdom": k})})
 		"HOUSE_SEND_HOME":
 			var family := HouseContract.find(data, state, str(req.params["house"]))
 			var asked: Array = req.params.get("regiments", [])
