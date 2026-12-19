@@ -56,6 +56,9 @@ var _battle_king := false
 ## duel_fates.csv weighs nothing this run, as --bal overrides a balance value), and the parley window's
 ## first champion is sent by a real click, so the duel is fought and its show plays on the field.
 var _duel_fate := ""
+## --duel-at F (with --duel-fate): the click waits until frame F, so --also can shoot the choice window
+## standing before it is answered (default 0: as soon as its options stand).
+var _duel_at := 0
 var _duel_sent := false
 var _battle_save := ""
 var _battle_reinforce := -1  ## --battle-reinforce F: at frame F a late unit for each side (BattleStage.reinforce)
@@ -419,6 +422,8 @@ func _ready() -> void:
 			_battle_king = true
 		elif args[i] == "--duel-fate":
 			_duel_fate = args[i + 1]
+		elif args[i] == "--duel-at":
+			_duel_at = int(args[i + 1])
 		elif args[i] == "--battle-skip":
 			_battle_skip = int(args[i + 1])
 		elif args[i] == "--battle-reinforce":
@@ -1046,7 +1051,8 @@ func _process(_delta: float) -> void:
 		session.run(&"resolve_battle_decision", [String(session.kernel.query(&"pending_decision")["token"]), "continue"])
 		if _battle_arm != "" and _speed >= 0:
 			_start_clock()  # the encounter stopped the clock: play the battle on
-	if _duel_fate != "" and not _duel_sent and _root != null and String(session.kernel.query(&"pending_decision").get("kind", "")) == BattleParley.KIND:
+	if _duel_fate != "" and not _duel_sent and _frames >= _duel_at and _root != null \
+			and String(session.kernel.query(&"pending_decision").get("kind", "")) == BattleParley.KIND:
 		_send_champion()
 	if _root != null and _pause_menu and _frames == 20:
 		_root.toggle_pause_menu()
