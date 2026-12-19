@@ -117,7 +117,7 @@ func _draw() -> void:
 		draw_polyline(tri + PackedVector2Array([tri[0]]), halo, 1.5, true)
 		if font != null:
 			var at := p + Vector2(h + 3.0, font_px * 0.35)
-			draw_string_outline(font, at, String(mk["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1,
+			DrawText.halo(self, font, at, String(mk["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1,
 				font_px, 3, halo)
-			draw_string(font, at, String(mk["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1,
+			DrawText.line(self, font, at, String(mk["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1,
 				font_px, text_ink)

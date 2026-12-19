@@ -33,7 +33,7 @@ func _draw() -> void:
 		var px := int(session.kernel.data.bal("war_formation_label_px"))
 		var word := "FRONT ▲"
 		var w := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-		draw_string(font, Vector2((size.x - w) * 0.5, top - session.kernel.data.bal("war_formation_label_gap_px")),
+		DrawText.line(self, font, Vector2((size.x - w) * 0.5, top - session.kernel.data.bal("war_formation_label_gap_px")),
 			word, HORIZONTAL_ALIGNMENT_LEFT, -1, px, rubric)
 		return
 

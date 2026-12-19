@@ -59,5 +59,5 @@ func _draw() -> void:
 		return
 	var px := int(h * 0.5)
 	var tw := font.get_string_size(initial, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x
-	font.draw_string(get_canvas_item(), Vector2((w - tw) / 2.0, h * 0.62), initial,
+	DrawText.on_item(font, get_canvas_item(), Vector2((w - tw) / 2.0, h * 0.62), initial,
 		HORIZONTAL_ALIGNMENT_LEFT, -1.0, px, UiPalette.PANEL_BG)

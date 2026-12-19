@@ -5,6 +5,8 @@ extends SessionTest
 ## offence. It catches a word a screen glues to a line, which the source scans
 ## (test_message_guard) see only when it is two words long.
 
+const BattleScenario := preload("res://tests/fixtures/battle_scenario.gd")
+const SuiteData := preload("res://tests/suite_data.gd")
 const MARKED := "qq"
 ## Words a screen shows as they are, each with its reason.
 const AS_THEY_ARE := {
@@ -14,6 +16,13 @@ const AS_THEY_ARE := {
 
 var _marked: Translation
 var _names: Array = []
+## The story's titles and scenes, lower case: prose of its own documents per language
+## (I18N.md §4, "Prose"; test_story_languages), shown whole or typed out in part.
+var _story: Array = []
+## How many drawn strings the guard has read, so a run that drew nothing shows.
+var _drawn := 0
+## The session's data before a test swapped it, put back after.
+var _original_data: DataRepository
 
 
 func before_each() -> void:
@@ -33,9 +42,22 @@ func before_each() -> void:
 	TranslationServer.set_locale(MARKED)
 	session.run(&"start_campaign", [42])
 	_names = _pack_names()
+	_story = []
+	var data := session.kernel.data
+	for rows: Dictionary in [data.event_titles, data.event_scenes]:
+		for id: String in rows:
+			_story.append(data.fill_realms(String(rows[id])).to_lower().strip_edges())
+	DrawText.heard.clear()
+	DrawText.listening = true
 
 
 func after_each() -> void:
+	if _original_data != null:
+		session.run(&"restart")
+		session.use_data(_original_data)
+		_original_data = null
+	DrawText.listening = false
+	DrawText.heard.clear()
 	TranslationServer.set_locale("en")
 	TranslationServer.remove_translation(_marked)
 
@@ -72,6 +94,10 @@ func _unmarked(text: String) -> String:
 	while inner.search(left) != null:
 		left = inner.sub(left, "", true)
 	left = left.to_lower()
+	var said := left.strip_edges()
+	# the story's own prose: whole, typed out so far, or a title past its drop capital
+	if said != "" and _story.any(func(s: String) -> bool: return s.begins_with(said) or (said.length() >= 12 and s.contains(said))):
+		return ""
 	for name: String in _names:
 		left = left.replace(name, "")
 	for word: String in AS_THEY_ARE:
@@ -79,7 +105,8 @@ func _unmarked(text: String) -> String:
 	return left
 
 
-## The texts under `root` (a control's, a 3D label's) with a word outside the marks: "<node>: <text>".
+## The texts under `root` (a control's, a 3D label's) and the strings drawn since the last
+## call (DrawText) with a word outside the marks: "<node>: <text>", "drawn: <text>".
 func _offences(root: Node) -> Array:
 	var word := RegEx.create_from_string("[a-z]{3,}")
 	var out := {}
@@ -100,6 +127,11 @@ func _offences(root: Node) -> Array:
 	for n: Node in root.find_children("*", "Label3D", true, false):
 		if (n as Label3D).is_visible_in_tree() and word.search(_unmarked((n as Label3D).text)) != null:
 			out["%s: %s" % [n.name, (n as Label3D).text.left(160)]] = true
+	_drawn += DrawText.heard.size()
+	for text: String in DrawText.heard:
+		if word.search(_unmarked(text)) != null:
+			out["drawn: %s" % text.left(160)] = true
+	DrawText.heard.clear()
 	return out.keys()
 
 
@@ -186,7 +218,87 @@ func test_the_rooms_and_panels_write_no_english_of_their_own() -> void:
 		(opens[name] as Callable).call() if name in ["WAR ROOM", "LEDGER", "PAUSE"] else null
 		await wait_process_frames(2)
 	_print(found)
+	assert_gt(_drawn, 0, "the guard reads the rooms' drawn text (DrawText)")
 	assert_eq(found, [], "a room's and a panel's words are lines of the table")
+
+
+## The windows the rooms leave shut: an event in the audience window, a man's record,
+## the missive board over the war room and a battle's panel.
+func test_the_windows_write_no_english_of_their_own() -> void:
+	for i in 60:
+		if not session.kernel.state.pending_event.is_empty() and not session.kernel.state.missives.is_empty():
+			break
+		session.run(&"next_tick")
+	assert_false(session.kernel.state.pending_event.is_empty(), "an event waits within two months")
+	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
+	add_child_autofree(r)
+	await wait_process_frames(2)
+	TranslationServer.set_locale(MARKED)
+	r.reword_all()
+	r._switch_to(GameShell.State.COURT)
+	r.current_screen.enter_court(null)
+	await wait_process_frames(2)
+	_offences(r)  # the court is test_the_screens_write_no_english_of_their_own's
+	var found: Array = []
+	r.audience_with(ConversationBeats.event_presenter(session.kernel.state, session.kernel.data))
+	await wait_process_frames(3)
+	found.append_array(_offences(r).map(func(o: String) -> String: return "EVENT / " + o))
+	r._switch_to(GameShell.State.COURT)
+	r.current_screen.enter_court(null)
+	await wait_process_frames(2)
+	_offences(r)
+	r.battles.open_character_record(String(session.kernel.state.characters.keys()[0]))
+	await wait_process_frames(3)
+	found.append_array(_offences(r).map(func(o: String) -> String: return "RECORD / " + o))
+	r.battles.dossier.hide()
+	if not session.kernel.state.missives.is_empty():
+		r.tools.toggle_war_room()
+		await wait_process_frames(2)
+		_offences(r)
+		r.tools.open_missive_over_war_room(int(session.kernel.state.missives[0]["id"]))
+		await wait_process_frames(3)
+		found.append_array(_offences(r).map(func(o: String) -> String: return "MISSIVE OVER WAR ROOM / " + o))
+	_print(found)
+	assert_eq(found, [], "a window's words are lines of the table")
+
+
+func test_a_battle_writes_no_english_of_its_own() -> void:
+	_original_data = session.kernel.data
+	session.run(&"restart")
+	session.use_data(SuiteData.open_country(SuiteData.repo()))  # the encounter needs open ground
+	session.kernel.data.balance["map3d_default"] = 0.0
+	session.run(&"adopt_state", [BattleScenario.contact(session.kernel.data, 10)])
+	session.fixture(func(s: GameState) -> void: SuiteData.summoned(session.kernel.data, s))
+	_names = _pack_names()
+	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
+	add_child_autofree(r)
+	await wait_process_frames(2)
+	TranslationServer.set_locale(MARKED)
+	r.reword_all()
+	r._switch_to(GameShell.State.COURT)
+	r.current_screen.enter_court(null)
+	await wait_process_frames(2)
+	_offences(r)
+	var found: Array = []
+	session.clock.set_speed(1)
+	r._process(8.0)  # the day runs into the contact: the encounter's choice comes up
+	await wait_process_frames(3)
+	var pending: Dictionary = session.kernel.state.day_resolution.get("pending_decision", {})
+	assert_false(pending.is_empty(), "the fixture meets the enemy")
+	found.append_array(_offences(r).map(func(o: String) -> String: return "ENCOUNTER / " + o))
+	if not pending.is_empty():
+		session.run(&"resolve_battle_decision", [String(pending["token"]), "continue"])
+	r._process(8.0)
+	await wait_process_frames(2)
+	_offences(r)
+	var view: Dictionary = session.kernel.query(&"battle_view")
+	assert_false((view["battles"] as Array).is_empty(), "the fixture fights a battle")
+	if not (view["battles"] as Array).is_empty():
+		r.battles.open_for(String(view["battles"][0]["units"][0]["code"]))
+		await wait_process_frames(3)
+		found.append_array(_offences(r).map(func(o: String) -> String: return "BATTLE / " + o))
+	_print(found)
+	assert_eq(found, [], "a battle's words are lines of the table")
 
 
 ## Each offence on its own line, so a long list reads whole.

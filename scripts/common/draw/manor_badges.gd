@@ -123,4 +123,4 @@ static func draw_centered_text(ci: CanvasItem, font: Font, rect: Rect2, text: St
 	var desc := font.get_descent(font_px)
 	var base := Vector2(rect.position.x + (rect.size.x - text_width(font, text, font_px)) * 0.5,
 		rect.position.y + (rect.size.y - asc - desc) * 0.5 + asc)
-	ci.draw_string(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_px, color)
+	DrawText.line(ci, font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_px, color)
