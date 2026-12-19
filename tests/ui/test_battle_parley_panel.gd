@@ -284,3 +284,27 @@ func test_a_refusal_and_a_passed_parley_each_have_their_line() -> void:
 	panel.show_result({"winner": "", "crown_side": "def", "called_by": "", "refused_by": "", "lapsed": false,
 		"crown": crown, "enemy": {}, "fate": "", "effects": []})
 	assert_eq(call.text, tr("ui.battle.parley.no_duel"), "a passed parley sends the lines on")
+
+
+func test_a_long_result_fits_its_window_without_scrolling() -> void:
+	var root: GameRoot = await _to_result(1)
+	var parley := _parley(root)
+	if parley == null:
+		return
+	var effects: Array = []
+	for i: int in 6:
+		effects.append({"kind": "legitimacy", "who": "", "delta": -1.0,
+			"reason": Msg.make("battle.reason.duel_refused", {"character": "char_lady_corina"})})
+	parley.show_result({"crown_side": "att", "winner": "", "refused_by": "", "crown": {}, "enemy": {}, "effects": effects})
+	await wait_process_frames(3)
+	var scroll := parley.find_child("Scroll", true, false) as ScrollContainer
+	var call := parley.find_child("Call", true, false) as Label
+	assert_gte(call.get_line_count(), 7, "the result has the fight's line and six effect lines")
+	assert_lte(scroll.get_v_scroll_bar().max_value, scroll.get_v_scroll_bar().page + 0.5, "nothing is left to scroll to")
+	var visible := scroll.get_global_rect()
+	assert_lte(call.get_global_rect().end.y, visible.end.y + 0.5, "the last line is inside the visible rect")
+	var window := (parley.get_node("Window") as Control).get_global_rect()
+	var map := (root.current_screen.map_panel() as Control).get_global_rect()
+	assert_lte(window.end.y, map.end.y, "the grown window stays on the map")
+	var to_battle := parley.find_child("ToBattle", true, false) as Control
+	assert_true(to_battle.visible and window.encloses(to_battle.get_global_rect()), "To battle stays inside the window")

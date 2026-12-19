@@ -25,6 +25,7 @@ func _ready() -> void:
 	%ToBattle.pressed.connect(func() -> void: to_battle.emit())
 	# new lines wrap only once laid out: the window is fitted again as its content settles
 	%Window.minimum_size_changed.connect(func() -> void: fit_to(_map_rect))
+	%Facts.minimum_size_changed.connect(func() -> void: fit_to(_map_rect))
 
 ## The token of the parley shown last.
 func token() -> String:
@@ -46,7 +47,14 @@ func fit_to(map_rect: Rect2) -> void:
 	var margin := 16.0
 	var map := get_global_transform().affine_inverse() * map_rect   # in this panel's own units
 	var window: Control = %Window
-	window.size = Vector2(minf(map.size.x - 2.0 * margin, 980.0), floorf(map.size.y / 3.0) - margin)
+	# the window is a third of the map tall at least and grows to hold every line of the call and the
+	# result, up to the map's height less its margins (then the lines scroll)
+	var ceiling := map.size.y - 2.0 * margin
+	var scroll: ScrollContainer = %Scroll
+	var chrome := window.get_combined_minimum_size().y - scroll.custom_minimum_size.y
+	scroll.custom_minimum_size.y = clampf(%Facts.get_combined_minimum_size().y, 0.0, maxf(ceiling - chrome, 0.0))
+	var height := clampf(maxf(floorf(map.size.y / 3.0) - margin, chrome + scroll.custom_minimum_size.y), 0.0, ceiling)
+	window.size = Vector2(minf(map.size.x - 2.0 * margin, 980.0), height)
 	window.position = map.position + Vector2((map.size.x - window.size.x) / 2.0, map.size.y - window.size.y - margin)
 
 ## The waiting choice (BattlePresentation.decision for kind "parley", worded).

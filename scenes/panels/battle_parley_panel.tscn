@@ -92,11 +92,13 @@ theme_type_variation = &"TitleLabel"
 text = "The lines stand"
 
 [node name="Scroll" type="ScrollContainer" parent="Window/Body/Middle"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
 [node name="Facts" type="VBoxContainer" parent="Window/Body/Middle/Scroll"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
