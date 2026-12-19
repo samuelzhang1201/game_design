@@ -335,7 +335,7 @@ func test_a_walking_figure_keeps_its_way_through_small_pushes() -> void:
 	assert_true(scrum.aim(f, [foe], tune), "a long change re-aims at once")
 
 
-func test_a_figure_left_waiting_in_its_close_in_stands_back() -> void:
+func test_a_figure_left_waiting_at_its_reach_steps_back() -> void:
 	# final review: under the scrum a figure whose partner went mid-turn waited displaced for good
 	var a := _piece(10, 0, 0, -1)
 	var b := _piece(10, 0, 8, 1)
@@ -345,11 +345,13 @@ func test_a_figure_left_waiting_in_its_close_in_stands_back() -> void:
 	var key: String = driver._pairs.keys()[0]
 	var x: Dictionary = driver._pairs[key]["figs"][0]
 	var foe_slot := int(driver._pairs[key]["figs"][1]["slot"])
-	(x["child"] as Dictionary)["close_offset"] = Vector2(0.3, 0.0)  # closed in on its turn
+	(x["child"] as Dictionary)["reach_offset"] = Vector2(0.3, 0.0)  # stepped to its blow's reach
+	(x["child"] as Dictionary)["walking"] = false
 	b["groups"] = (b["groups"] as Array).filter(func(g: Dictionary) -> bool: return int(g["slot"]) != foe_slot)
 	driver.run(Map3DDuelDriver.gather(ctx, pieces), DT, true, tune)
 	assert_true(driver.is_duelling(x["anim"]), "its foe gone, it waits in the scrum")
-	assert_false((x["child"] as Dictionary).has("close_offset"), "and stands back: no close-in left on it")
+	assert_false((x["child"] as Dictionary).has("reach_offset"), "back on its point: no reach left on it")
+	assert_true((x["child"] as Dictionary).get("walking", false), "walked there, never slid")
 
 
 func test_a_wide_battle_fights_where_its_units_stand() -> void:
@@ -374,8 +376,8 @@ func test_a_wide_battle_fights_where_its_units_stand() -> void:
 
 
 ## A crowd moves a pair whole: the separation pass pushed its two figures in on each other
-## (riders 43 m apart by their blows stood at 15), and every turn's close-in then slid both
-## out to the blow's reach and back on planted feet.
+## (riders 43 m apart by their blows stood at 15), and every turn then moved both out to the
+## blow's reach and back.
 func test_a_crowd_never_presses_a_pair_together() -> void:
 	tune["close_h"] = 0.5  # a pair closer than `space_h`, as the riders' is
 	tune["space_h"] = 4.0  # more men than the zone has room for
@@ -394,9 +396,9 @@ func test_a_crowd_never_presses_a_pair_together() -> void:
 	assert_eq(pairs, 10)
 
 
-## A turn measures its close-in from where its figures stand NOW: a stand that moves under a
-## running turn (the line closes up, a day turns) left the turn reading the old one, and both
-## figures slid a whole figure height (`step_max_h`) in the guard.
+## A turn measures its step to its blow's reach from where its figures stand NOW: a stand that
+## moves under a running turn (the line closes up, a day turns) left the turn reading the old
+## one, and both figures were moved a whole figure height (`step_max_h`) in the guard.
 func test_a_running_turn_follows_its_figures_stands() -> void:
 	var a := _piece(1, 0, 0, -1)
 	var b := _piece(1, 0, 8, 1)

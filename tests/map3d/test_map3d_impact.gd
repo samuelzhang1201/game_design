@@ -14,7 +14,5 @@ func test_held_is_the_hitstop_window() -> void:
 func test_tune_reads_the_keys() -> void:
 	var repo := SuiteData.repo()
 	repo.balance["map3d_melee_hitstop_s"] = 0.1
-	repo.balance["map3d_melee_close_back_s"] = 0.5
 	var tune := Map3DImpact.tune_of(repo)
 	assert_eq(float(tune["hitstop"]), 0.1)
-	assert_eq(float(tune["close_back"]), 0.5)
