@@ -65,7 +65,8 @@ static func remember(repo: DataRepository, state: GameState, family: String, del
 
 ## Adds an entry to a house's log, {tick, kind, delta, reason}, keeping the
 ## newest house_log_keep. Kinds: "memory" (delta in points), "dues" (gold
-## withheld) and "pay" (gold it paid its men, negative).
+## withheld), "pay" (gold it paid its men, negative) and "loan" (gold it lent
+## the crown, negative, or was paid back).
 static func log_line(repo: DataRepository, state: GameState, family: String, kind: String, delta: int,
 		reason: Dictionary) -> void:
 	var h: Dictionary = state.houses[family]

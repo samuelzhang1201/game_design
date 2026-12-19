@@ -200,7 +200,10 @@ fifth.
 
 The month (`TickEngine._settle_month`) settles, in order: manor economy
 (`RealmEconomy.purses` split by holder, the houses' purses and unpaid dues by
-`HouseContract.settle_month`, `IndustrySystem`, `WorkshopSystem`, `MarketSystem`), wealth tiers,
+`HouseContract.settle_month`, then the loans due before the ministers' salaries
+(`CrownLoans.settle_month`: the lender's letters, payment or default and its security,
+a tariff in default paid down, the church's frown at debt),
+`IndustrySystem`, `WorkshopSystem`, `MarketSystem`), wealth tiers,
 town stores, the monthly letter, the Steward's letter on the houses that began to
 withhold their dues, army pay by the days counted, the crown's arrears and the houses' purses (`ArmyPay.settle_month`, from `ArmySystem.settle_month`), the marshal's letter on pay owed and the houses leaving unpaid (`ArmyPay.settle_arrears`), recovery,
 the houses' memory of men kept late or unpaid (`HouseLevies.settle_month`), regiments passing with their raising provinces (`HouseLevies.settle_owners`, after the pay, so a

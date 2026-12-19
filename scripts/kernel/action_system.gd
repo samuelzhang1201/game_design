@@ -828,8 +828,9 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 		"LOAN_REPAY":
 			var loan := CrownLoans.repay(data, state, int(req.params["loan"]))
 			var lender := String(loan["lender"])
-			_apply(state, effects, "treasury", -float(int(loan["repay"])), Msg.make("outcome.loan.repaid",
-				{"lender": CrownLoans.lender_word(data, state, lender), "gold": int(loan["repay"])}))
+			var gold := CrownLoans.owed(loan)
+			_apply(state, effects, "treasury", -float(gold), Msg.make("outcome.loan.repaid",
+				{"lender": CrownLoans.lender_word(data, state, lender), "gold": gold}))
 		"HOUSE_SEND_HOME":
 			var family := HouseContract.find(data, state, str(req.params["house"]))
 			var asked: Array = req.params.get("regiments", [])

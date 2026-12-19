@@ -1091,6 +1091,9 @@ msgstr "{items}"
 msgid "card.log.dues"
 msgstr "owes {change_signed} · {Season} {month}, Year {year}"
 
+msgid "card.log.loan"
+msgstr "loan {change_signed} · {Season} {month}, Year {year}"
+
 msgid "card.log.pay"
 msgstr "purse {change_signed} · {Season} {month}, Year {year}"
 
@@ -7949,6 +7952,27 @@ msgstr "House {house} — pay the crown owes them"
 msgid "letter.label.left_regiments"
 msgstr "House {house} — regiments going home"
 
+msgid "letter.label.loan_due_date"
+msgstr "Due"
+
+msgid "letter.label.loan_left"
+msgstr "Left unpaid"
+
+msgid "letter.label.loan_months_left"
+msgstr "Months to the term"
+
+msgid "letter.label.loan_owed"
+msgstr "Gold the crown owes"
+
+msgid "letter.label.loan_paid"
+msgstr "Paid at the term"
+
+msgid "letter.label.loan_security"
+msgstr "Pledged for it"
+
+msgid "letter.label.loan_taken"
+msgstr "Taken for it"
+
 msgid "letter.label.losses"
 msgstr "Losses"
 
@@ -8087,6 +8111,21 @@ msgstr "Weather"
 msgid "letter.label.wounded"
 msgstr "Wounded"
 
+msgid "letter.loan.security_manor"
+msgstr "the manor of {manor}"
+
+msgid "letter.loan.security_tariff"
+msgstr "the tariff of {town}"
+
+msgid "letter.loan.taken_manor"
+msgstr "the manor of {manor}"
+
+msgid "letter.loan.taken_nothing"
+msgstr "nothing: the pledge is not the crown's to give"
+
+msgid "letter.loan.taken_tariff"
+msgstr "the tariff of {town}, each month until the debt is cleared"
+
 msgid "letter.marshal.loss"
 msgstr " · {lost}% lost on the road"
 
@@ -8110,6 +8149,9 @@ msgstr "Offer {gold} gold — then: {answer}"
 
 msgid "letter.order.counter_manor"
 msgstr "Offer {manor} — then: {answer}"
+
+msgid "letter.order.loan_repay"
+msgstr "Repay {gold} gold"
 
 msgid "letter.order.march"
 msgstr "March"
@@ -8232,6 +8274,12 @@ msgstr "Battle report"
 msgid "letter.title.left_unpaid"
 msgstr "House {house} takes its unpaid men home"
 
+msgid "letter.title.loan_defaulted"
+msgstr "{lender}: a loan left unpaid"
+
+msgid "letter.title.loan_due"
+msgstr "{lender}: a loan nears its term"
+
 msgid "letter.title.monthly"
 msgstr "Steward's report — {Season} {month}, Year {year}"
 
@@ -8268,8 +8316,14 @@ msgstr "a loan from {lender} left unpaid"
 msgid "loan.reason.lent"
 msgstr "{gold} gold lent to the crown by {lender}"
 
+msgid "loan.reason.paid_short"
+msgstr "{gold} gold paid to {lender} at the term, short of the sum"
+
 msgid "loan.reason.repaid"
 msgstr "a loan from {lender} repaid in full"
+
+msgid "loan.reason.tariff_paid"
+msgstr "{gold} gold of the tariff of {town} paid to {lender}"
 
 msgid "manor.bars.estimate"
 msgstr "≈ {people_lo}–{people_hi} people (a spy's estimate)"
@@ -8328,6 +8382,9 @@ msgstr "hurried by the crown"
 
 msgid "manor.reason.liberated"
 msgstr "liberated: {by} retook {town} from {occupier}"
+
+msgid "manor.reason.loan_default"
+msgstr "taken by House {house} for a loan left unpaid"
 
 msgid "manor.reason.occupier_left"
 msgstr "liberated: {by} left {town}"
@@ -8807,6 +8864,9 @@ msgstr "caught skimming {flow_lower}"
 
 msgid "opinion.reason.confided"
 msgstr "you confided in them"
+
+msgid "opinion.reason.crown_in_debt"
+msgstr "the crown owes {gold} gold"
 
 msgid "opinion.reason.decreed_development"
 msgstr "decreed {law} ({stance} {dev_axis} development)"

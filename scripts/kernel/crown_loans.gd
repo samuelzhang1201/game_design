@@ -10,14 +10,18 @@ extends RefCounted
 const GUILDS := "guilds"
 
 ## The lender a player or the model named: a house of the realm by its family
-## (HouseContract.find), "guilds", or a foreign kingdom with a record; "" for none.
+## (HouseContract.find), "guilds", or a foreign kingdom with a record, each
+## ignoring case; "" for none.
 static func find_lender(repo: DataRepository, state: GameState, text: String) -> String:
 	var family := HouseContract.find(repo, state, text)
 	if family != "":
 		return family
-	var want := text.strip_edges()
-	if want == GUILDS or state.realms.has(want):
-		return want
+	var want := text.strip_edges().to_lower()
+	if want == GUILDS:
+		return GUILDS
+	for kingdom: String in state.realms:
+		if kingdom.to_lower() == want:
+			return kingdom
 	return ""
 
 ## "house", "guilds", "realm", or "" for a lender that is none of them.
@@ -67,8 +71,8 @@ static func gift_permille(repo: DataRepository, regard: int) -> int:
 
 ## What the lender can lend now, whole gold, never below 0: a house what its
 ## purse holds above house_hoard_months of its month's tax; the guilds
-## guild_loan_stock less the sum of every loan of theirs not yet repaid; a
-## realm its treasury.
+## guild_loan_stock less the sum of every loan of theirs not yet repaid (what
+## is left of one in default); a realm its treasury.
 static func can_lend(repo: DataRepository, state: GameState, lender: String) -> int:
 	match lender_kind(repo, state, lender):
 		"house":
@@ -78,7 +82,7 @@ static func can_lend(repo: DataRepository, state: GameState, lender: String) -> 
 			var lent := 0
 			for loan: Dictionary in state.loans:
 				if String(loan["lender"]) == GUILDS:
-					lent += int(loan["sum"])
+					lent += int(loan["left"]) if bool(loan["defaulted"]) else int(loan["sum"])
 			return maxi(int(repo.bal("guild_loan_stock")) - lent, 0)
 		"realm":
 			return maxi(int(WorldLedger.value_of(repo, state, __treasury_path(lender))), 0)
@@ -156,12 +160,13 @@ static func refusal(repo: DataRepository, state: GameState, lender: String, gold
 static func borrow(repo: DataRepository, state: GameState, lender: String, gold: int,
 		named: Variant) -> Dictionary:
 	var gift := gift_permille(repo, lender_regard(repo, state, lender))
+	var why := Msg.make("loan.reason.lent", {"lender": lender_word(repo, state, lender), "gold": gold})
 	match lender_kind(repo, state, lender):
 		"house":
 			HouseContract.pay_out(repo, state, lender, gold)
+			HouseContract.log_line(repo, state, lender, "loan", -gold, why)
 		"realm":
-			WorldLedger.apply(repo, state, __treasury_path(lender), -float(gold),
-				Msg.make("loan.reason.lent", {"lender": lender_word(repo, state, lender), "gold": gold}), "loan:" + lender)
+			WorldLedger.apply(repo, state, __treasury_path(lender), -float(gold), why, "loan:" + lender)
 	var loan := {"id": state.loan_next_id, "lender": lender, "sum": gold, "repay": gold * (1000 + gift) / 1000,
 		"from_tick": state.tick, "due_tick": state.tick + int(repo.bal("loan_term_months")),
 		"security": security_of(named), "warned": 0, "defaulted": false, "left": 0}
@@ -176,32 +181,33 @@ static func loan_of(state: GameState, id: int) -> Dictionary:
 			return loan
 	return {}
 
+## What the crown still owes on the loan, whole gold: its repay, or what is
+## left of it in default.
+static func owed(loan: Dictionary) -> int:
+	return int(loan["left"]) if bool(loan["defaulted"]) else int(loan["repay"])
+
 ## Why the loan cannot be repaid now, Msg.ok() when it can: it must be open
-## (not defaulted) and the treasury must hold the whole sum.
+## (a loan in default is open while its tariff pays it down) and the treasury
+## must hold all the crown owes on it.
 static func repay_refusal(_repo: DataRepository, state: GameState, id: Variant) -> Dictionary:
 	var loan := loan_of(state, int(id)) if ArmySplit.is_whole_count(id) else {}
-	if loan.is_empty() or bool(loan["defaulted"]):
+	if loan.is_empty():
 		return Msg.make("order.refused.no_such_loan", {"loan": str(id)})
-	if BattleOrders.available_gold(state) < int(loan["repay"]):
-		return Msg.make("order.refused.loan_short", {"gold": int(loan["repay"])})
+	if BattleOrders.available_gold(state) < owed(loan):
+		return Msg.make("order.refused.loan_short", {"gold": owed(loan)})
 	return Msg.ok()
 
-## The crown repays the loan in full: the whole repay goes to the lender (a
-## house's purse, a realm's treasury; the guilds' stock refills by the record
-## going), the record goes, and the lender remembers it (settle_good). The
-## crown's treasury line is the order's own. Returns the record.
+## The crown repays the loan in full: all it owes on it goes to the lender
+## (__pay_lender), and the record goes. A loan repaid on its terms is
+## remembered (settle_good); a loan in default was remembered at its default.
+## The crown's treasury line is the order's own. Returns the record.
 static func repay(repo: DataRepository, state: GameState, id: int) -> Dictionary:
 	var loan := loan_of(state, id)
-	var lender := String(loan["lender"])
-	var gold := int(loan["repay"])
-	match lender_kind(repo, state, lender):
-		"house":
-			HouseContract.pay_in(repo, state, lender, gold)
-		"realm":
-			WorldLedger.apply(repo, state, __treasury_path(lender), float(gold),
-				Msg.make("loan.reason.repaid", {"lender": lender_word(repo, state, lender)}), "loan:" + lender)
+	__pay_lender(repo, state, String(loan["lender"]), owed(loan),
+		Msg.make("loan.reason.repaid", {"lender": lender_word(repo, state, String(loan["lender"]))}))
 	state.loans.erase(loan)
-	settle_good(repo, state, loan)
+	if not bool(loan["defaulted"]):
+		settle_good(repo, state, loan)
 	return loan
 
 ## The lender remembers a loan repaid on its terms: a house's memory by
@@ -225,11 +231,120 @@ static func settle_bad(repo: DataRepository, state: GameState, loan: Dictionary)
 ## What the crown owes the lender, whole gold: the repay of each of its open
 ## loans, or what is left of one after a default.
 static func owed_to(state: GameState, lender: String) -> int:
-	var owed := 0
+	var sum := 0
 	for loan: Dictionary in state.loans:
 		if String(loan["lender"]) == lender:
-			owed += int(loan["left"]) if bool(loan["defaulted"]) else int(loan["repay"])
-	return owed
+			sum += owed(loan)
+	return sum
+
+## What the crown owes on every open loan, whole gold.
+static func owed_total(state: GameState) -> int:
+	var sum := 0
+	for loan: Dictionary in state.loans:
+		sum += owed(loan)
+	return sum
+
+## The month's loans (§6.1, §8 step 5), settled after the crown's dues are in
+## and before the ministers are paid, in id order:
+## - two months and one month before its term, the lender writes
+##   (MissiveWriter.loan_due), once each;
+## - at its term the treasury pays what it holds of the repay, never below
+##   zero, to the lender. Paid whole, the loan closes (settle_good). Short, it
+##   defaults (settle_bad, MissiveWriter.loan_defaulted): a manor the crown
+##   still holds passes to a house that lent on it and the rest is struck out
+##   (any other lender takes nothing for it); a tariff stays pledged for what
+##   is left;
+## - a tariff in default pays the lender the town's month of tariff each
+##   month, as far as the treasury holds and while the crown controls the
+##   town, until nothing is left.
+## Then the church: while the crown owes more than loan_church_months of
+## `income`, the chaplain's opinion moves by loan_church_opinion. Returns the
+## treasury's lines, for the month's report.
+static func settle_month(repo: DataRepository, state: GameState, income: int) -> Array:
+	var lines: Array = []
+	for loan: Dictionary in state.loans.duplicate():
+		var months := int(loan["due_tick"]) - state.tick
+		if bool(loan["defaulted"]):
+			__collect(repo, state, loan, lines)
+		elif months <= 0:
+			__fall_due(repo, state, loan, lines)
+		elif months <= 2 and int(loan["warned"]) != months:
+			loan["warned"] = months
+			MissiveLog.add(repo, state, MissiveWriter.loan_due(repo, state, loan, months))
+	var debt := owed_total(state)
+	var chaplain := String(state.council.get("chaplain", ""))
+	if debt > 0 and debt > int(repo.bal("loan_church_months")) * income and state.characters.has(chaplain):
+		(state.characters[chaplain] as Character).change_opinion(int(repo.bal("loan_church_opinion")),
+			Msg.make("opinion.reason.crown_in_debt", {"gold": debt}), state.tick)
+	return lines
+
+## The loan at its term: paid whole and closed, or defaulted on.
+static func __fall_due(repo: DataRepository, state: GameState, loan: Dictionary, lines: Array) -> void:
+	var lender := String(loan["lender"])
+	var word := lender_word(repo, state, lender)
+	var due := int(loan["repay"])
+	var paid := mini(due, __treasury(state))
+	var why := Msg.make("loan.reason.repaid", {"lender": word}) if paid == due \
+		else Msg.make("loan.reason.paid_short", {"lender": word, "gold": paid})
+	__take(repo, state, lender, paid, why, lines)
+	if paid == due:
+		state.loans.erase(loan)
+		settle_good(repo, state, loan)
+		return
+	loan["defaulted"] = true
+	loan["left"] = due - paid
+	settle_bad(repo, state, loan)
+	var security: Dictionary = loan["security"]
+	var taken := {}
+	if String(security["kind"]) == "manor":
+		var cell := int(security["cell"])
+		if lender_kind(repo, state, lender) == "house" and __crowns(repo, state, security) \
+				and MapManors.set_owner(repo, state, cell, lender, Msg.make("manor.reason.loan_default", {"house": lender})):
+			taken = {"manor": cell}
+		state.loans.erase(loan)
+	else:
+		taken = {"tariff": String(security["burg"])}
+	MissiveLog.add(repo, state, MissiveWriter.loan_defaulted(repo, state, loan, paid, taken))
+
+## A month of a tariff in default: the town's tariff, as far as the treasury
+## holds, to the lender; the loan closes when nothing is left.
+static func __collect(repo: DataRepository, state: GameState, loan: Dictionary, lines: Array) -> void:
+	var security: Dictionary = loan["security"]
+	var tariff := tariff_of(repo, state, String(security["burg"])) if __crowns(repo, state, security) else 0
+	var gold := mini(mini(int(loan["left"]), tariff), __treasury(state))
+	var lender := String(loan["lender"])
+	__take(repo, state, lender, gold, Msg.make("loan.reason.tariff_paid",
+		{"lender": lender_word(repo, state, lender), "town": String(security["burg"]), "gold": gold}), lines)
+	loan["left"] = int(loan["left"]) - gold
+	if int(loan["left"]) <= 0:
+		state.loans.erase(loan)
+
+## Takes `gold` from the treasury for the lender, its line kept for the
+## month's report.
+static func __take(repo: DataRepository, state: GameState, lender: String, gold: int, why: Dictionary,
+		lines: Array) -> void:
+	if gold <= 0:
+		return
+	var line := WorldLedger.apply(repo, state, "metrics.treasury", -float(gold), why, "loan:" + lender)
+	lines.append({"metric": "treasury", "delta": float(line["delta"]), "reason": why})
+	__pay_lender(repo, state, lender, gold, why)
+
+## The lender is paid `gold`: a house into its purse, with a "loan" line of its
+## log; a realm into its treasury; the guilds' stock refills by the record
+## shrinking or going.
+static func __pay_lender(repo: DataRepository, state: GameState, lender: String, gold: int,
+		why: Dictionary) -> void:
+	if gold <= 0:
+		return
+	match lender_kind(repo, state, lender):
+		"house":
+			HouseContract.pay_in(repo, state, lender, gold)
+			HouseContract.log_line(repo, state, lender, "loan", gold, why)
+		"realm":
+			WorldLedger.apply(repo, state, __treasury_path(lender), float(gold), why, "loan:" + lender)
+
+static func __treasury(state: GameState) -> int:
+	return maxi(int(state.metrics.get("treasury", 0.0)), 0)
 
 static func __remember(repo: DataRepository, state: GameState, lender: String, memory: int, standing: int,
 		why: Dictionary) -> void:

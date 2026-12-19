@@ -480,10 +480,13 @@ static func _migration_part(source: Dictionary, arm: String, count: int, crew: i
 	return {"regiment_code": String(source["regiment_code"]), "province_code": String(source.get("province_code", "")),
 		"arm": arm, "equipment_count": count, "crew_per_element": crew}
 
-## Whether a value is a whole number of 0 or more: an int, a finite float with
-## no fraction, or the String of an int. The kernel's one check of a whole
-## count, an order's gold and months included (a typed 10.5 is refused, never
-## cut to 10).
+## The largest number is_whole_count takes: a float above it does not fit an int.
+const MAX_WHOLE_FLOAT := 9.0e18
+
+## Whether a value is a whole number of 0 or more, at most MAX_WHOLE_FLOAT: an
+## int, a finite float with no fraction, or the String of an int. The kernel's
+## one check of a whole count, an order's gold and months included (a typed
+## 10.5 is refused, never cut to 10).
 static func is_whole_count(value: Variant) -> bool:
 	if value is String:
 		if not value.is_valid_int():
@@ -491,4 +494,5 @@ static func is_whole_count(value: Variant) -> bool:
 		return int(value) >= 0
 	if not (value is int or value is float):
 		return false
-	return is_finite(float(value)) and float(value) >= 0 and float(value) == floor(float(value))
+	return is_finite(float(value)) and float(value) >= 0 and float(value) <= MAX_WHOLE_FLOAT \
+		and float(value) == floor(float(value))

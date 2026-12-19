@@ -99,3 +99,5 @@ loan_memory_default,-25,LOANS: a house's memory and the guildmaster's opinion wh
 loan_standing_repaid,10,LOANS: a foreign lender's standing when a loan is repaid (spec 6.1)
 loan_standing_default,-30,LOANS: a foreign lender's standing when a loan defaults (spec 6.1)
 loan_default_legitimacy,-5,"LOANS: the crown's legitimacy when a loan defaults (spec 6.1, plan, tune)"
+loan_church_months,3,LOANS: the months of the crown's income it may owe before the church frowns (spec 6.1)
+loan_church_opinion,-2,"LOANS: the chaplain's opinion each month the crown owes more than loan_church_months of its income (spec 6.1, plan, tune)"
