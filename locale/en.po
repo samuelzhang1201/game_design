@@ -6966,8 +6966,14 @@ msgstr "{character} turns from {dev_axis}"
 msgid "development.reason.untended"
 msgstr "untended: the old ways return"
 
+msgid "diplomacy.stance.ally"
+msgstr "Ally"
+
 msgid "diplomacy.stance.enemy"
 msgstr "Enemy"
+
+msgid "diplomacy.stance.friendly"
+msgstr "Friendly"
 
 msgid "diplomacy.stance.neutral"
 msgstr "Neutral"
@@ -6975,6 +6981,9 @@ msgstr "Neutral"
 #. a diplomatic stance's word, by its code (Intel.stance_word; I18N step 21d2)
 msgid "diplomacy.stance.ours"
 msgstr "Our realm"
+
+msgid "diplomacy.stance.rival"
+msgstr "Rival"
 
 msgid "diplomacy.stance.suspicion"
 msgstr "Suspicion"

@@ -75,6 +75,7 @@ func test_a_hostile_regiment_on_the_road_cuts_it() -> void:
 	foe_reg["x"] = mid.x
 	foe_reg["y"] = mid.y
 	repo.world_table("political", "diplomacy")["%s>%s" % [realm, String(foe_reg["kingdom_code"])]] = {"stance": "Enemy"}
+	s.realms[String(foe_reg["kingdom_code"])]["band"] = "Enemy"
 	var cut := SupplyLines.cut_point(repo, s, route)
 	assert_false(cut.is_empty())
 	assert_eq(String(cut["by"]), String(foe_reg["kingdom_code"]))

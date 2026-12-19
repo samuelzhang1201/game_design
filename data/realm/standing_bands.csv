@@ -1,0 +1,6 @@
+band,min_standing,seed,toll_permille
+Friendly,31,65,1200
+Neutral,-10,10,1000
+Suspicion,-40,-25,1000
+Rival,-60,-50,600
+Enemy,-100,-80,0

@@ -6759,14 +6759,23 @@ msgstr "{character}背离{dev_axis}"
 msgid "development.reason.untended"
 msgstr "疏于照管：旧习回潮"
 
+msgid "diplomacy.stance.ally"
+msgstr "盟友"
+
 msgid "diplomacy.stance.enemy"
 msgstr "敌对"
+
+msgid "diplomacy.stance.friendly"
+msgstr "友好"
 
 msgid "diplomacy.stance.neutral"
 msgstr "中立"
 
 msgid "diplomacy.stance.ours"
 msgstr "本国"
+
+msgid "diplomacy.stance.rival"
+msgstr "对立"
 
 msgid "diplomacy.stance.suspicion"
 msgstr "猜疑"

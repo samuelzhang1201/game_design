@@ -99,7 +99,7 @@ func test_engine_files_one_letter_a_day() -> void:
 	var units := H.land_units(repo, state)
 	var a := String(units[0])
 	var prov := H.foreign_province(repo, state)
-	H.set_stance(repo, MapOwnership.owner_of(repo, state, prov), "Enemy")
+	H.set_stance(repo, state, MapOwnership.owner_of(repo, state, prov), "Enemy")
 	state.day = 1
 	for c: String in units:
 		_fed(c)

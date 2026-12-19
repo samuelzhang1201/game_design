@@ -274,6 +274,9 @@ var manor_log: Array = []
 ## memory, enemy_days, log, and from its first summons `summons` (HouseSummons)};
 ## the crown's house has no record.
 var houses: Dictionary = {}
+## Each foreign realm's standing toward the crown (ForeignCourts): kingdom ->
+## {standing, band, host_day, gifts, tribute, log}; the player's realm has no record.
+var realms: Dictionary = {}
 ## The player's regiments (ArmySystem): code ->
 ## {morale, wounded, dead, supplies, training, carry_days, the march fields
 ## x_m / y_m / dest_x_m / dest_y_m / order, the battle stance (a
@@ -517,6 +520,7 @@ func to_dict() -> Dictionary:
 		"manor_works": encode_values(manor_works.duplicate(true)),
 		"manor_log": encode_values(manor_log.duplicate(true)),
 		"houses": encode_values(houses.duplicate(true)),
+		"realms": encode_values(realms.duplicate(true)),
 		"regiments": encode_values(regiments.duplicate(true)),
 		"foes": encode_values(foes.duplicate(true)),
 		"ai_hosts": encode_values(ai_hosts.duplicate(true)),
@@ -758,6 +762,8 @@ static func from_dict(d: Dictionary) -> GameState:
 		wrap_old_reasons(s.manor_log)
 	# Saves from before the house purses carry none: HouseContract.ensure seeds them on load.
 	s.houses = decode_values(d.get("houses", {}))
+	# Saves from before the foreign standing carry none: ForeignCourts.ensure seeds them on load.
+	s.realms = decode_values(d.get("realms", {}))
 	s.regiments = decode_values(d.get("regiments", {}))
 	# Saves from before the raiders carry none of these: no foe in the field.
 	s.foes = decode_values(d.get("foes", {}))

@@ -40,6 +40,10 @@ var order_costs: Dictionary = {}
 ## data/realm/summons_answers.csv in file order: {min_score, answer, delay_days, men_permille}.
 ## The first row whose min_score a house's score reaches is its answer (HouseSummons).
 var summons_answers: Array[Dictionary] = []
+## data/realm/standing_bands.csv in file order, highest min_standing first:
+## {band, min_standing, seed, toll_permille}. A foreign realm's standing lies
+## in the first band whose min_standing it reaches (ForeignCourts).
+var standing_bands: Array[Dictionary] = []
 ## data/screens/ui/political_palette.csv: key -> "#rrggbb". Realm slots, other_N for the
 ## unbound kingdoms, and the named line colours (MapPalette). The render is
 ## terrain only; the game paints every political colour from this table.

@@ -92,7 +92,7 @@ static func burg_card(repo: DataRepository, state: GameState, code: String) -> D
 		var facts: Array = [
 			["town_people", Msg.make("card.field.people"), true_pop],
 			["wealth", Msg.make("card.field.wealth"), Intel.wealth_tier(repo, state, String(b["province_code"]))],
-			["stance", Msg.make("card.field.stance"), Intel.stance_of(repo, owner)]]
+			["stance", Msg.make("card.field.stance"), Intel.stance_of(repo, state, owner)]]
 		card["intel"] = _intel_rows(repo, state, subj, facts)
 	if state != null and TownStores.is_realm_town(repo, state, code):
 		var held := TownStores.stock_of(state, code)
@@ -174,7 +174,7 @@ static func province_card(repo: DataRepository, state: GameState, code: String) 
 		var facts: Array = [
 			["people", Msg.make("card.field.people"), true_people],
 			["wealth", Msg.make("card.field.wealth"), Intel.wealth_tier(repo, state, code)],
-			["stance", Msg.make("card.field.stance"), Intel.stance_of(repo, owner)]]
+			["stance", Msg.make("card.field.stance"), Intel.stance_of(repo, state, owner)]]
 		card["intel"] = _intel_rows(repo, state, subj, facts)
 		return card
 	var towns: Array = []
@@ -327,7 +327,7 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 			["tax", Msg.make("card.field.tax"), int(line["tax"])],
 			["output", made["label"], int(made["units"])],
 			["wealth", Msg.make("card.field.wealth"), Intel.wealth_tier(repo, state, province)],
-			["stance", Msg.make("card.field.stance"), Intel.stance_of(repo, owner)]]
+			["stance", Msg.make("card.field.stance"), Intel.stance_of(repo, state, owner)]]
 		card["intel"] = _intel_rows(repo, state, subj, facts)
 		(card["actions"] as Array).append(MapObjects.spy_send_action(repo, state, center))
 		return card

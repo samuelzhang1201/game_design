@@ -48,18 +48,23 @@ const OUR_REALM := "ours"
 ## SupplyLines' hostile stances), the word is what a screen shows.
 const STANCE_WORDS := {OUR_REALM: "diplomacy.stance.ours", "Enemy": "diplomacy.stance.enemy",
 	"Neutral": "diplomacy.stance.neutral", "Suspicion": "diplomacy.stance.suspicion",
+	"Rival": "diplomacy.stance.rival", "Friendly": "diplomacy.stance.friendly", "Ally": "diplomacy.stance.ally",
 	"Suzerain": "diplomacy.stance.suzerain", "Vassal": "diplomacy.stance.vassal",
 	"Unknown": "diplomacy.stance.unknown"}
 ## A saved letter's fact from before step 21d2 says "unclear" as a String.
 const UNCLEAR_LEGACY := "unclear"
 
 
-## A kingdom's diplomatic stance toward the crown, as a code (a diplomacy
-## row's `stance`, OUR_REALM, or "Unknown"); its words are stance_word's.
-static func stance_of(repo: DataRepository, kingdom: String) -> String:
+## A kingdom's diplomatic stance toward the crown, as a code: OUR_REALM; with
+## a state that keeps the kingdom's record, the band of its standing
+## (ForeignCourts.band); else the pack's diplomacy row's `stance`, or
+## "Unknown". Its words are stance_word's.
+static func stance_of(repo: DataRepository, state: GameState, kingdom: String) -> String:
 	var realm := repo.resolve_realm("player_realm")
 	if kingdom == realm:
 		return OUR_REALM
+	if state != null and state.realms.has(kingdom):
+		return ForeignCourts.band(state, kingdom)
 	var row: Dictionary = repo.world_table("political", "diplomacy").get("%s>%s" % [realm, kingdom], {})
 	return String(row.get("stance", "Unknown"))
 

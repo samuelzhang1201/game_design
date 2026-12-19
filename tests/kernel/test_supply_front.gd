@@ -261,6 +261,7 @@ func test_a_cut_road_wins_and_clears_into_front() -> void:
 		if String(army[c]["kingdom_code"]) != realm:
 			foe = army[c]
 			dip["%s>%s" % [realm, String(foe["kingdom_code"])]] = {"stance": "Enemy"}
+			s.realms[String(foe["kingdom_code"])]["band"] = "Enemy"
 			break
 	assert_false(foe.is_empty(), "the pack has a foreign regiment")
 	var was := [foe["x"], foe["y"]]

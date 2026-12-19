@@ -20,7 +20,7 @@ func before_each() -> void:
 	b = String(two[1])
 	home = H.home_province(repo, state)
 	foreign = H.foreign_province(repo, state)
-	H.set_stance(repo, MapOwnership.owner_of(repo, state, foreign), "Enemy")
+	H.set_stance(repo, state, MapOwnership.owner_of(repo, state, foreign), "Enemy")
 	state.tick = 5
 	for t in range(0, 12):
 		state.tick = t

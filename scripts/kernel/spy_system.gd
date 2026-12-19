@@ -133,7 +133,7 @@ static func report(repo: DataRepository, state: GameState, at: Vector2, q: int, 
 		facts.append(MissiveLog.words("holder", _label(repo, "holder"),
 			Msg.make("letter.house", {"house": holder}) if sees_words and holder != "" else Intel.unclear()))
 		facts.append(MissiveLog.words("stance", _label(repo, "stance"),
-			Intel.stance_word(Intel.stance_of(repo, MapOwnership.owner_of(repo, state, prov))) if sees_words else Intel.unclear()))
+			Intel.stance_word(Intel.stance_of(repo, state, MapOwnership.owner_of(repo, state, prov))) if sees_words else Intel.unclear()))
 		facts.append(MissiveLog.words("wealth", _label(repo, "wealth"),
 			Intel.wealth_word(repo, Intel.wealth_tier(repo, state, prov)) if sees_words else Intel.unclear()))
 	var troops := troops_near(repo, state, at)

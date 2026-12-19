@@ -207,7 +207,7 @@ func test_kingdom_card_grievance_only_when_above_nothing() -> void:
 # --- the hover slip
 
 func test_slip_in_enemy_land() -> void:
-	H.set_stance(repo, MapOwnership.owner_of(repo, state, foreign), "Enemy")
+	H.set_stance(repo, state, MapOwnership.owner_of(repo, state, foreign), "Enemy")
 	assert_eq(Forage.land_kind(repo, state, foreign), Forage.ENEMY)
 	assert_has(_slip(foreign, ""), Msg.make("conduct.slip_forage", {"word": "rich", "day": 100}))
 	state.forage_stripped[foreign] = 500   # c = 1500, 50 a day, 500 per mille: fair
@@ -215,7 +215,7 @@ func test_slip_in_enemy_land() -> void:
 
 
 func test_slip_in_grey_land() -> void:
-	H.set_stance(repo, MapOwnership.owner_of(repo, state, foreign), "Neutral")
+	H.set_stance(repo, state, MapOwnership.owner_of(repo, state, foreign), "Neutral")
 	assert_eq(Forage.land_kind(repo, state, foreign), Forage.GREY)
 	assert_has(_slip(foreign, ""), Msg.make("conduct.slip_forage", {"word": "rich", "day": 100}))
 
@@ -227,7 +227,7 @@ func test_slip_at_home() -> void:
 
 
 func test_slip_with_a_unit_chosen() -> void:
-	H.set_stance(repo, MapOwnership.owner_of(repo, state, foreign), "Enemy")
+	H.set_stance(repo, state, MapOwnership.owner_of(repo, state, foreign), "Enemy")
 	for c: String in state.regiments:
 		(state.regiments[c] as Dictionary)["supplies"] = 0
 	# a host whose need is far above the 100 a day: the whole day is its share

@@ -265,7 +265,7 @@ static func hostiles(repo: DataRepository, state: GameState) -> Array:
 		return String(a["regiment_code"]) < String(b["regiment_code"]))
 	for r: Dictionary in rows:
 		var k := String(r["kingdom_code"])
-		if k == realm or not Intel.stance_of(repo, k) in repo.army_hostile_stances:
+		if k == realm or not Intel.stance_of(repo, state, k) in repo.army_hostile_stances:
 			continue
 		out.append([ArmyRoute.position_of(repo, state, r), k])
 	return out
