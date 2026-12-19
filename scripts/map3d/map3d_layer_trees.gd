@@ -46,6 +46,18 @@ func set_preview(on: bool) -> void:
 	Map3DPreview.sync_viewport(self)
 
 
+## The clearing reads where every piece and commander stands THIS frame, so the layer
+## steps after all of them: the Units layer comes after it in the world scene, and a
+## commander places himself in his own _process. Read before him, on a frame his
+## block's root moves he still stands at his old offset from it, a hundred metres off,
+## and the crown he stands on shows for that one frame.
+const AFTER_PIECES := 1
+
+
+func _init() -> void:
+	process_priority = AFTER_PIECES
+
+
 func counts() -> Dictionary:
 	return {"clumps": _count, "nodes": _nodes}
 
@@ -55,8 +67,7 @@ func woods_shown() -> bool:
 	return _woods != null and _woods.visible
 
 
-## Per frame, after the pieces have stepped (the view steps them, and a parent's
-## _process runs first): the cards' edge for the view's MSAA, and the crowns under the
+## Per frame, after the pieces and their commanders have stepped (AFTER_PIECES): the cards' edge for the view's MSAA, and the crowns under the
 ## drawn regiments go.
 func _process(delta: float) -> void:
 	if material != null and ctx != null and material.shader in [CARD_SHADER, SMOOTH_SHADER]:
