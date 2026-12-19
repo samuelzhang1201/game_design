@@ -198,6 +198,8 @@ func test_killed_noble_costs_his_house() -> void:
 	for id: String in f.state.characters:
 		before[id] = _opinion(f, id)
 	var token := String(BattleParley.offer(f.repo, f.state, int(f.battle["id"])).decision.token)
+	var shown := BattleParley.fall_price(f.repo, f.state, f.battle, String(f.crown[0]))
+	assert_eq(shown.size(), 1, "the window says what his house will feel")
 	var duel: Dictionary = BattleParley.choose(f.repo, f.state, token, "champion:" + String(f.crown[0])).duel
 	assert_eq(duel.fate, "killed")
 	assert_eq((f.state.military_cohorts[cohort_id] as MilitaryCohort).count_of("dead"), 1)
@@ -212,6 +214,7 @@ func test_killed_noble_costs_his_house() -> void:
 	# the king chose him: each of his kin takes it a little worse
 	for person: String in kin:
 		assert_eq(_opinion(f, person), int(before[person]) + int(kin[person]) - 5, person)
+		assert_eq(_opinion(f, person) - int(before[person]), -int(shown[0].params.amount), person + ": as the window said")
 	var worse: Array = duel.effects.filter(func(e: Dictionary) -> bool:
 		return e.kind == "opinion" and e.reason.key == "battle.reason.duel_killed_chosen")
 	assert_eq(worse.size(), kin.size())
@@ -409,6 +412,35 @@ func test_chosen_proud_and_wrathful_passed_over() -> void:
 	assert_eq(_opinion(f, other), theirs - 2)
 
 
+## What the window shows for a man is what sending him charges: each charge's man, amount and
+## reason, then what his house will feel if he falls (docs/design/BATTLE_PARLEY.md §8).
+func test_the_price_shown_is_the_price_charged() -> void:
+	var f := _battle(true)
+	_king_on_field(f)
+	_foe_calls(f)
+	var weak := String(f.crown[0])
+	var strong := String(f.crown[1])
+	(f.state.characters[f.foe] as Character).skills["sk_martial"] = 40  # odds 580 on the best of the crown: he calls
+	_arm(f.state, weak, 0, 50)  # 100 against him: sent to lose
+	_arm(f.state, strong, 40, 50)  # 420: the better man who could ride
+	(f.state.characters[weak] as Character).traits = ["vain"]
+	(f.state.characters[strong] as Character).traits = ["wrathful"]
+	var pending: Dictionary = BattleParley.offer(f.repo, f.state, int(f.battle["id"])).decision
+	assert_eq(String(pending.called), f.foe)
+	var charges := BattleParley.passed_over(f.repo, f.state, f.battle, f.foe, weak) \
+		+ BattleParley.chosen_regard(f.repo, f.state, f.battle, weak, f.foe)
+	var keys := ["battle.reason.duel_passed_over", "battle.reason.duel_sent_to_lose", "battle.reason.duel_chosen"]
+	assert_eq(charges.map(func(e: Dictionary) -> String: return Msg.key_of(e.reason)), keys)
+	var view := BattlePresentation.decision(f.repo, f.state, pending)
+	assert_eq(view.options[0].choice, "champion:" + weak)
+	assert_eq(view.options[0].price, charges.map(func(e: Dictionary) -> Dictionary: return e.price)
+		+ BattleParley.fall_price(f.repo, f.state, f.battle, weak), "every charge is shown, then the house's grief")
+	var duel: Dictionary = BattleParley.choose(f.repo, f.state, String(pending.token), "champion:" + weak).duel
+	var charged: Array = duel.effects.filter(func(e: Dictionary) -> bool: return e.kind == "opinion" and Msg.key_of(e.reason) in keys)
+	assert_eq(charged, charges.map(func(e: Dictionary) -> Dictionary:
+		return {"kind": "opinion", "who": e.who, "delta": e.delta, "reason": e.reason}), "what was shown is what was charged")
+
+
 func test_champion_gone_is_invalid_refuse_still_legal() -> void:
 	var f := _battle()
 	_king_on_field(f)
@@ -418,6 +450,7 @@ func test_champion_gone_is_invalid_refuse_still_legal() -> void:
 	var gone: Dictionary = BattleParley.choose(f.repo, f.state, token, "champion:" + String(f.crown[0]))
 	assert_eq(gone.status, "invalid")
 	assert_eq(gone.reason, Msg.make("battle.duel.champion_gone"))
+	assert_eq(BattleParley.fall_price(f.repo, f.state, f.battle, String(f.crown[0])), [], "a man gone from his unit is priced no fall")
 	assert_true(f.battle["rites"].has("pending"), "the choice still waits")
 	assert_eq(BattleParley.choose(f.repo, f.state, token, "nonsense").status, "invalid")
 	assert_eq(BattleParley.choose(f.repo, f.state, token, "refuse").status, "accepted")

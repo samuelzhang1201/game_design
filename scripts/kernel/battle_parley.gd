@@ -230,10 +230,8 @@ static func __settle(repo: DataRepository, state: GameState, battle: Dictionary,
 	var mine := choice.trim_prefix("champion:") if choice.begins_with("champion:") else ""
 	# a caller who has left the field leaves the crown's man to challenge in his own right
 	var theirs := called if champions(repo, state, battle, foe).has(called) else ""
-	if theirs != "" and by_king:
-		for id: String in champions(repo, state, battle, crown):
-			if id != mine and "wrathful" in (state.characters[id] as Character).traits:
-				__opinion(state, id, -int(repo.bal("duel_passed_over_opinion")), Msg.make("battle.reason.duel_passed_over", {"character": id}), effects)
+	if by_king:
+		__charge(state, passed_over(repo, state, battle, called, mine), effects)
 	if choice == "refuse" and theirs == "":
 		# the caller has left the field: his call lapses, and refusing it costs nothing
 		duel.called_by = foe
@@ -251,13 +249,12 @@ static func __settle(repo: DataRepository, state: GameState, battle: Dictionary,
 		duel.crown = mine
 		duel.crown_code = __unit_of(state, battle, crown, mine)
 		duel.called_by = foe if theirs != "" else crown
-		if theirs == "":
-			theirs = best_against(repo, state, battle, foe, mine)
-			if theirs != "" and __in_cooldown(state, battle, foe):
-				duel.refused_by = foe
-			elif theirs != "" and not accepts(repo, state, theirs, odds_permille(repo, state.characters[theirs], state.characters[mine])):
-				duel.refused_by = foe
-				__morale(state, battle, foe, -int(repo.bal("duel_refuse_morale")), Msg.make("battle.reason.duel_declined", {"character": theirs}), effects)
+		var met := opponent(repo, state, battle, called, mine)
+		theirs = String(met["enemy"])
+		if String(met["declined"]) != "":
+			duel.refused_by = foe
+		if String(met["declined"]) == "odds":
+			__morale(state, battle, foe, -int(repo.bal("duel_refuse_morale")), Msg.make("battle.reason.duel_declined", {"character": theirs}), effects)
 		duel.enemy = theirs
 		duel.enemy_code = __unit_of(state, battle, foe, theirs)
 		# nobody is left to answer the crown's call: it lapses
@@ -301,12 +298,110 @@ static func refusal_legitimacy(repo: DataRepository, state: GameState) -> int:
 		+ int(repo.bal("duel_refuse_legitimacy_per_tier")) * DevelopmentSystem.tier(state, repo.resolve_realm("player_realm"), "chivalry")
 
 
-## What refusing a call costs the crown, as messages: its men's morale, the king's
-## legitimacy and the bold councillors' regard (what `choose` charges).
-static func refusal_price(repo: DataRepository, state: GameState) -> Array:
-	return [Msg.make("battle.duel.price.morale", {"amount": int(repo.bal("duel_refuse_morale"))}),
+## What refusing `called`'s call costs the crown, as messages: its men's morale, the king's
+## legitimacy, the bold councillors' regard and each wrathful man's passed over (what `choose`
+## charges the king).
+static func refusal_price(repo: DataRepository, state: GameState, battle: Dictionary, called: String) -> Array:
+	var out: Array = [Msg.make("battle.duel.price.morale", {"amount": int(repo.bal("duel_refuse_morale"))}),
 		Msg.make("battle.duel.price.legitimacy", {"amount": refusal_legitimacy(repo, state)}),
 		Msg.make("battle.duel.price.bold_opinion", {"amount": int(repo.bal("duel_refuse_bold_opinion"))})]
+	for e: Dictionary in passed_over(repo, state, battle, called, ""):
+		out.append(e["price"])
+	return out
+
+
+## What the king's sending `mine` costs, as messages (what `choose` charges him): each wrathful man
+## passed over; when the two ride, what being chosen means to the man (`chosen_regard`); and, when
+## he may die of it, what his house will feel if he falls (`fall_price`).
+static func champion_price(repo: DataRepository, state: GameState, battle: Dictionary, called: String, mine: String) -> Array:
+	var out: Array = []
+	var met := opponent(repo, state, battle, called, mine)
+	var charges := passed_over(repo, state, battle, called, mine)
+	if String(met["enemy"]) != "" and String(met["declined"]) == "":
+		charges += chosen_regard(repo, state, battle, mine, String(met["enemy"]))
+	for e: Dictionary in charges:
+		out.append(e["price"])
+	return out + fall_price(repo, state, battle, mine)
+
+
+## Whom the crown's `mine` meets: `called` while he is on the field, else the foe's best man
+## against him, who `declined` the call ("cooldown": his host's runs, free; "odds": he will not
+## take them up, and his side pays morale; "" he rides). {enemy, declined}; enemy "" for nobody.
+static func opponent(repo: DataRepository, state: GameState, battle: Dictionary, called: String, mine: String) -> Dictionary:
+	var foe := __other(crown_side(state, battle))
+	if called != "" and champions(repo, state, battle, foe).has(called):
+		return {"enemy": called, "declined": ""}
+	var theirs := best_against(repo, state, battle, foe, mine)
+	var declined := ""
+	if theirs != "" and __in_cooldown(state, battle, foe):
+		declined = "cooldown"
+	elif theirs != "" and not accepts(repo, state, theirs, odds_permille(repo, state.characters[theirs], state.characters[mine])):
+		declined = "odds"
+	return {"enemy": theirs, "declined": declined}
+
+
+## The crown's wrathful champions the king passes over when he answers `called` with `mine`
+## ("" for a refusal): each holds it against him. None when no caller stands on the field.
+## Charges [{who, delta, reason, price}].
+static func passed_over(repo: DataRepository, state: GameState, battle: Dictionary, called: String, mine: String) -> Array:
+	var crown := crown_side(state, battle)
+	var out: Array = []
+	if called == "" or not champions(repo, state, battle, __other(crown)).has(called):
+		return out
+	var amount := int(repo.bal("duel_passed_over_opinion"))
+	for id: String in champions(repo, state, battle, crown):
+		if id != mine and "wrathful" in (state.characters[id] as Character).traits:
+			out.append({"who": id, "delta": -amount, "reason": Msg.make("battle.reason.duel_passed_over", {"character": id}),
+				"price": Msg.make("battle.duel.price.passed_over", {"character": id, "amount": amount})})
+	return out
+
+
+## What the king's choice of `mine` to ride against `enemy` means to the man, charged once they
+## have ridden: sent at odds under `duel_sent_to_lose_permille` while another of the crown's men
+## had them, he holds it against the king; vain or bold and chosen over another, he is proud of it.
+## Charges [{who, delta, reason, price}].
+static func chosen_regard(repo: DataRepository, state: GameState, battle: Dictionary, mine: String, enemy: String) -> Array:
+	var out: Array = []
+	var man: Character = state.characters[mine]
+	var floor_odds := int(repo.bal("duel_sent_to_lose_permille"))
+	var others := champions(repo, state, battle, crown_side(state, battle)).filter(func(id: String) -> bool: return id != mine)
+	if odds_permille(repo, man, state.characters[enemy]) < floor_odds:
+		for id: String in others:
+			if odds_permille(repo, state.characters[id], state.characters[enemy]) >= floor_odds:
+				var lost := int(repo.bal("duel_sent_to_lose_opinion"))
+				out.append({"who": mine, "delta": -lost, "reason": Msg.make("battle.reason.duel_sent_to_lose", {"character": mine}),
+					"price": Msg.make("battle.duel.price.sent_to_lose", {"character": mine, "amount": lost})})
+				break
+	if not others.is_empty() and ("vain" in man.traits or __stat(man.attributes, "boldness") >= int(repo.bal("council_bold_min"))):
+		var proud := int(repo.bal("duel_chosen_proud_opinion"))
+		out.append({"who": mine, "delta": proud, "reason": Msg.make("battle.reason.duel_chosen", {"character": mine}),
+			"price": Msg.make("battle.duel.price.chosen", {"character": mine, "amount": proud})})
+	return out
+
+
+## What `mine`'s house will feel toward the king, each kinsman in the realm, if he dies in the
+## duel the king sent him to: the house's grief (FamilyLosses.rows_for, as the fate charges it) and
+## `duel_killed_chosen_opinion` besides. None for a story character (only ever wounded), a man
+## with no kin in the realm, or one who no longer commands in the battle (he cannot be sent).
+static func fall_price(repo: DataRepository, state: GameState, battle: Dictionary, mine: String) -> Array:
+	var code := __unit_of(state, battle, crown_side(state, battle), mine)
+	if is_story_cast(repo, mine) or code == "":
+		return []
+	var rows := FamilyLosses.rows_for(repo, state, __fall_changes(state, code, "dead"), {})
+	if rows.is_empty():
+		return []
+	var amount := -int((rows[0] as Dictionary)["delta"]) + int(repo.bal("duel_killed_chosen_opinion"))
+	return [Msg.make("battle.duel.price.house", {"house": String(rows[0]["family"]), "amount": amount})]
+
+
+## The roster change of a fate `to` on the named cohort of the unit `code`.
+static func __fall_changes(state: GameState, code: String, to: String) -> Array:
+	return [{"cohort_id": (state.military_rosters[code] as UnitRoster).commander_cohort_id, "from": "fit", "to": to, "count": 1}]
+
+
+static func __charge(state: GameState, charges: Array, effects: Array) -> void:
+	for e: Dictionary in charges:
+		__opinion(state, String(e["who"]), int(e["delta"]), e["reason"], effects)
 
 
 ## Two draws: the winner (and the passes shown), then the loser's fate.
@@ -335,7 +430,7 @@ static func __fight(repo: DataRepository, state: GameState, battle: Dictionary, 
 	var winner_code := String(duel.crown_code if won else duel.enemy_code)
 	var loser_code := String(duel.enemy_code if won else duel.crown_code)
 	duel.fate = __fate(repo, state, battle, token, loser, loser_code, winner_code, fate, by_king and not won, duel.effects)
-	__after(repo, state, battle, duel, winner, loser, by_king, odds)
+	__after(repo, state, battle, duel, winner, loser, by_king)
 
 
 ## The fate acts on the loser's own named cohort; returns the fate that befell him: no
@@ -351,7 +446,7 @@ static func __fate(repo: DataRepository, state: GameState, battle: Dictionary, t
 		return fate
 	var reason := Msg.make("battle.reason.duel_fate", {"character": loser, "fate": fate})
 	var to := {"wounded": "wounded", "killed": "dead", "captured": "captured_current"}[fate] as String
-	var changes := [{"cohort_id": (state.military_rosters[loser_code] as UnitRoster).commander_cohort_id, "from": "fit", "to": to, "count": 1}]
+	var changes := __fall_changes(state, loser_code, to)
 	var houses := (battle.get("family_changes", []) as Array).size()
 	var result: Dictionary
 	if fate == "captured":
@@ -387,7 +482,7 @@ static func __fate(repo: DataRepository, state: GameState, battle: Dictionary, t
 ## Morale and prestige to the winner and from the loser; what the king's choice of man
 ## means to the man.
 static func __after(repo: DataRepository, state: GameState, battle: Dictionary, duel: Dictionary, winner: String,
-		loser: String, by_king: bool, odds: int) -> void:
+		loser: String, by_king: bool) -> void:
 	var effects: Array = duel.effects
 	var won := Msg.make("battle.reason.duel_won", {"character": winner})
 	var lost := Msg.make("battle.reason.duel_lost", {"character": loser})
@@ -399,19 +494,8 @@ static func __after(repo: DataRepository, state: GameState, battle: Dictionary, 
 	effects.append({"kind": "prestige", "who": winner, "delta": prestige, "reason": won})
 	(state.characters[loser] as Character).change_attribute("prestige", -prestige, lost, state.tick)
 	effects.append({"kind": "prestige", "who": loser, "delta": -prestige, "reason": lost})
-	if not by_king:
-		return
-	var mine := String(duel.crown)
-	var man: Character = state.characters[mine]
-	var floor_odds := int(repo.bal("duel_sent_to_lose_permille"))
-	var others := champions(repo, state, battle, crown_side(state, battle)).filter(func(id: String) -> bool: return id != mine)
-	if odds < floor_odds:
-		for id: String in others:
-			if odds_permille(repo, state.characters[id], state.characters[duel.enemy]) >= floor_odds:
-				__opinion(state, mine, -int(repo.bal("duel_sent_to_lose_opinion")), Msg.make("battle.reason.duel_sent_to_lose", {"character": mine}), effects)
-				break
-	if not others.is_empty() and ("vain" in man.traits or __stat(man.attributes, "boldness") >= int(repo.bal("council_bold_min"))):
-		__opinion(state, mine, int(repo.bal("duel_chosen_proud_opinion")), Msg.make("battle.reason.duel_chosen", {"character": mine}), effects)
+	if by_king:
+		__charge(state, chosen_regard(repo, state, battle, String(duel.crown), String(duel.enemy)), effects)
 
 
 ## Every unit of `side` in the battle moves morale by `delta`, held 0–100.

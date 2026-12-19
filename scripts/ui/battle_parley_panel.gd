@@ -3,7 +3,7 @@ extends Control
 ## The parley's window (docs/design/BATTLE_PARLEY.md §6): it stands in the lower third of
 ## the map and leaves the field in view, undimmed. The crown's man is on the left, the
 ## enemy's on the right; between them the call and one button per answer, each with its
-## odds, its worst fate or its price. After the answer it shows the duel and every effect
+## odds, its worst fate and its price. After the answer it shows the duel and every effect
 ## with its reason, and "To battle" sends the player on. It asks and shows; the kernel
 ## decides.
 
@@ -87,6 +87,8 @@ func show_parley(view: Dictionary) -> void:
 			button.text = Words.say(d, s, "ui.battle.parley.send", {"name": man["name"]})
 			detail.text = Words.say(d, s, "ui.battle.parley.man", {"house": man["house"], "martial": int(man["martial"]),
 				"boldness": int(man["boldness"]), "odds": option["odds_word"], "worst_lower": option["worst"]})
+			if not (option.get("price", []) as Array).is_empty():
+				detail.text += " " + " ".join(PackedStringArray(option["price"]))
 			button.mouse_entered.connect(_show_man.bind(%Ours, man))
 			button.focus_entered.connect(_show_man.bind(%Ours, man))
 			button.mouse_exited.connect(_show_first)

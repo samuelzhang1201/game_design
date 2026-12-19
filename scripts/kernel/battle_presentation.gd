@@ -162,8 +162,9 @@ static func decision(repo: DataRepository, state: GameState, pending: Dictionary
 
 
 ## The parley's choice for the king: where the lines stand, the enemy's champion when he
-## called, each of the crown's men with his odds in words and his worst fate, and what a
-## refusal costs.
+## called, each of the crown's men with his odds in words, his worst fate and his price, and
+## what a refusal costs. Every price is the charge's own rule (BattleParley.champion_price,
+## refusal_price).
 static func __parley_view(repo: DataRepository, state: GameState, pending: Dictionary, out: Dictionary) -> void:
 	var battle := BattleSystem.battle_by_id(state, int(out["battle_id"]))
 	var crown := BattleParley.crown_side(state, battle)
@@ -176,7 +177,7 @@ static func __parley_view(repo: DataRepository, state: GameState, pending: Dicti
 	var options: Array = []
 	for choice: String in pending.get("choices", []):
 		if not choice.begins_with("champion:"):
-			options.append({"choice": choice, "price": BattleParley.refusal_price(repo, state) if choice == "refuse" else []})
+			options.append({"choice": choice, "price": BattleParley.refusal_price(repo, state, battle, called) if choice == "refuse" else []})
 			continue
 		var id := choice.trim_prefix("champion:")
 		var word := "even"
@@ -186,7 +187,8 @@ static func __parley_view(repo: DataRepository, state: GameState, pending: Dicti
 			word = "better" if odds > even + margin else ("worse" if odds < even - margin else "even")
 		var story := BattleParley.is_story_cast(repo, id)
 		options.append({"choice": choice, "man": man_view(repo, state, id), "odds_word": Msg.make("battle.duel.odds." + word),
-			"worst": Msg.make("battle.duel.worst." + ("wounded" if story else "killed"))})
+			"worst": Msg.make("battle.duel.worst." + ("wounded" if story else "killed")),
+			"price": BattleParley.champion_price(repo, state, battle, called, id)})
 	out["options"] = options
 
 

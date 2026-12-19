@@ -35,11 +35,23 @@ msgstr "阵前单挑"
 msgid "battle.duel.price.bold_opinion"
 msgstr "朝中勇武之士对你的好感减少 {amount}。"
 
+msgid "battle.duel.price.chosen"
+msgstr "{character}以入选为荣，对你的好感增加 {amount}。"
+
+msgid "battle.duel.price.house"
+msgstr "若他阵亡，{house}家族在国中每人对你的好感减少 {amount}。"
+
 msgid "battle.duel.price.legitimacy"
 msgstr "王权正统性减少 {amount}。"
 
 msgid "battle.duel.price.morale"
 msgstr "我军士气减少 {amount}。"
+
+msgid "battle.duel.price.passed_over"
+msgstr "{character}未被选中，对你的好感减少 {amount}。"
+
+msgid "battle.duel.price.sent_to_lose"
+msgstr "明有更强者可以出阵，{character}却被派去迎战胜过自己的对手：对你的好感减少 {amount}。"
 
 msgid "battle.duel.worst.captured"
 msgstr "被俘。"

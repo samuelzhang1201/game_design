@@ -410,11 +410,23 @@ msgstr "single combat"
 msgid "battle.duel.price.bold_opinion"
 msgstr "The bold at court think {amount} less of you."
 
+msgid "battle.duel.price.chosen"
+msgstr "{character} is proud to be chosen: {amount} more regard for you."
+
+msgid "battle.duel.price.house"
+msgstr "If he falls, each of House {house} in the realm thinks {amount} less of you."
+
 msgid "battle.duel.price.legitimacy"
 msgstr "The crown loses {amount} legitimacy."
 
 msgid "battle.duel.price.morale"
 msgstr "Your men lose {amount} morale."
+
+msgid "battle.duel.price.passed_over"
+msgstr "{character}, passed over, thinks {amount} less of you."
+
+msgid "battle.duel.price.sent_to_lose"
+msgstr "{character} is sent against the better lance while a better man could ride: {amount} less regard for you."
 
 msgid "battle.duel.worst.captured"
 msgstr "Taken prisoner."

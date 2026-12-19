@@ -184,8 +184,9 @@ func test_parley_decision_view_names_men_odds_and_worst() -> void:
 	view = BattlePresentation.decision(repo, state, pending)
 	assert_eq(view.enemy.id, called)
 	assert_eq(view.options.back().choice, "refuse")
-	assert_eq(view.options.back().price, BattleParley.refusal_price(repo, state))
+	assert_eq(view.options.back().price, BattleParley.refusal_price(repo, state, b, called))
 	assert_eq(view.options.back().price.size(), 3)
+	assert_eq(view.options[0].price, BattleParley.champion_price(repo, state, b, called, id), "each man carries his price")
 
 
 func test_story_cast_worst_is_wounded() -> void:

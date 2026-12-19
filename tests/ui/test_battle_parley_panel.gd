@@ -119,6 +119,11 @@ func test_parley_opens_in_the_lower_third_without_dimming() -> void:
 	if champion != null:
 		var detail := String((champion.get_parent().get_child(1) as Label).text)
 		assert_false(detail.contains("{"), "his odds and worst fate are filled in: " + detail)
+		# his price, as the kernel's view carries it, worded before the choice
+		for option: Dictionary in _pending()["options"]:
+			if "champion_" + String(option["choice"]).trim_prefix("champion:") == String(champion.name):
+				for price: Variant in option.get("price", []):
+					assert_string_contains(detail, Words.text(session.kernel.data, session.kernel.state, price), "his price is shown")
 
 
 func test_choosing_a_champion_shows_the_result_and_holds_the_clock() -> void:
