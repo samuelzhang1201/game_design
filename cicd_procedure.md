@@ -27,7 +27,7 @@ These rules hold for everyone who changes this repository, people and agents ali
 - **The PR body is the feature's record**: an `issue: #N` line naming the issue it belongs to, then `## Design` (what was built, how it fits the architecture, and why this way and not another), `## Changes` (what changed, by area) and `## Breaking changes` (what breaks for other work in progress, and how to migrate; "None" when nothing breaks). The product lines follow. The PR points to its issue for the wider plan instead of copying it.
 - **A quick fix keeps its root fix in sight.** A fix that cannot wait for the root fix may land first, as long as it breaks no architecture rule. Before its PR opens, an open issue holds the root fix: what the root cause is, what the real fix is, and what the quick fix leaves behind. That issue carries the `root-fix` label and stays open until the root fix merges; the quick fix's `## Design` says it is a quick fix and names it. Then `label:root-fix` lists every shortcut still standing.
 - **Scope.** In a clean architecture most features touch one or two subsystems. A PR that changes more folders under `scripts/` than `MAX_SUBSYSTEMS` says why in a `scope_reason:` line: a large feature, or a structural change across layers.
-- PRs merge with a merge commit, which keeps the feature's commits on `main`.
+- PRs merge with a merge commit, which keeps the feature's commits on `main`. The branch is deleted once its PR merges (the repository does this by itself); a branch that is no longer needed without merging is deleted by its author.
 
 ### Human review
 
