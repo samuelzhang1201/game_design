@@ -119,6 +119,34 @@ func test_the_champion_rides_with_a_salute_and_a_walk() -> void:
 	assert_eq(anim.get_animation("MARCH_WALK").loop_mode, Animation.LOOP_LINEAR, "a loop")
 
 
+## A champion wears his crest in his realm's colour (BATTLE_PARLEY.md §6): the cavalry's crest is hidden on
+## every figure of the arm and shown on the two champions, each painted by the dress's overlay and tint.
+func test_the_champion_wears_a_crest_in_his_realms_colour() -> void:
+	var root := (load(GameArt.path(GameArt.ARMY_MODELS, Map3DDuelShow.ARM)) as PackedScene).instantiate() as Node3D
+	add_child_autofree(root)
+	var hidden := root.find_child(Map3DDuelShow.CREST, true, false) as MeshInstance3D
+	assert_not_null(hidden, "the cavalry carries the crest")
+	if hidden != null:
+		assert_false(hidden.visible, "hidden on a cavalryman")
+	var f := _field()
+	var layer: Map3DLayerUnits = f["layer"]
+	var show := _show(layer)
+	layer.apply_battle_snapshot({"duel_shows": [_row(f, "killed")]})
+	var overlay := GameArt.table(GameArt.UNIT_REALM_TINT).of(Map3DDuelShow.ARM) as Material
+	for rider: Node3D in show.riders():
+		var crest := rider.find_child(Map3DDuelShow.CREST, true, false) as MeshInstance3D
+		assert_not_null(crest, "a champion's crest")
+		if crest == null:
+			continue
+		var body := rider.find_child(Map3DDuelShow.ARM, true, false) as MeshInstance3D
+		assert_true(crest.is_visible_in_tree(), "shown on the champion")
+		assert_eq(crest.material_overlay, overlay, "the dress paints it")
+		assert_eq(crest.get_instance_shader_parameter("realm_tint"), body.get_instance_shader_parameter("realm_tint"),
+			"in the colour of his surcoat")
+	show.finish()
+	layer.apply_battle_snapshot({})
+
+
 ## Every foot arm's line can raise its weapons for its champion (BATTLE_PARLEY.md §6): its row names a
 ## CHEER (army_art.csv `duel`) that its model has, played once.
 func test_every_foot_arm_has_its_cheer() -> void:

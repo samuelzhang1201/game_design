@@ -20,6 +20,7 @@ extends Node3D
 
 const NAME := "DuelShow"
 const ARM := "cavalry"  ## the champions' model (army_art.csv): the cavalry's knight, his horse the commander's
+const CREST := "cavalry_crest"  ## the champion's helm crest in the model, hidden on every other figure (cavalry.tscn)
 const STRIKE := "ATTACK_THRUST"
 
 var __ctx: Map3DContext
@@ -189,6 +190,9 @@ func __rider(piece: Dictionary) -> Dictionary:
 		Map3DUnitDress.paint({"model": ARM, "figs": [node]}, piece["tint"], GameArt.table(GameArt.UNIT_REALM_TINT))
 	Map3DFigureFront.apply(node)  # drawn over houses and woods
 	Map3DUnitGround.shade(repo, {"figs": [node]})
+	var crest := node.find_child(CREST, true, false) as Node3D
+	if crest != null:
+		crest.visible = true  # its dye is the tunic mask's, so the dress above paints it in his realm's colour
 	var anim := Map3DUnits.find_anim(node)
 	var skeleton := Map3DLocomotionPolicy.skeleton(anim) if anim != null else null
 	var extent := Map3DUnits.stand_extent(node)

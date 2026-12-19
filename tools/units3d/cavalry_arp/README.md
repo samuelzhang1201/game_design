@@ -42,6 +42,17 @@ import, then the pivot steps below.
   lance upright; the map sizes a piece from its rest mesh). ONE material `cavalry_atlas` on a
   4096 x 2048 atlas: knight (0, 0)-(0.5, 1) 2048 px, horse (0.5, 0.25) 1536 px, spear (0.875, 0.75)
   512 px; metallic x `GAME_METAL` 0.45 as the infantry's (a near-pure metal mirrors the dark map).
+- **Crest** `cavalry_crest`: the duel champion's (BATTLE_PARLEY.md §6), a second mesh on the same material and
+  atlas, rigid on the rider's `head`. `crest.py` beside this file builds it on the source as object `Crest`: a torse of
+  six links in two tinctures round the armet's crown and a panache of five rigid ostrich plumes rising from inside it
+  and sweeping back (1,368 tris), on its own 512 px image `crest_tex`, which the export lays into the atlas at
+  (0.875, 0.25) - outside the horse's region, so `tunic_luminance` (cloth_mask.py's anchor) never reads it. The
+  image's dye half is the trapper's red, so `tools/units3d/helpers/cloth_mask.py`'s cavalry recipe masks it and
+  `Map3DUnitDress.paint` tints it in the realm's colour; the silver half is left bare. Re-run `cloth_mask.py` after
+  an export. `scenes/models/units/cavalry.tscn` hides it on every figure; `Map3DDuelShow` shows it on its two
+  champions. `crest.gates()` measures it over every shipped clip: at least 0.10 m from the spear and 0.079 m from
+  the horse (the rearing ATTACK); its only vertices sunk into the helm are the plumes' roots; in DEATH the plume
+  tips go at most 57 mm under the ground as the rider lies down.
 - **Decimation** (blender-decimate-quality skill, its `decikit`): knight 47,122 → 12,000 tris COLLAPSE
   (two passes, symmetry X, the face, hands, couter wings and every part under 120 vertices protected
   at weight 0.25; normals transferred from the source, which carries `k6_plate_normals.py`'s smoothed

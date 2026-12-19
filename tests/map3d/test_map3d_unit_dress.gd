@@ -156,4 +156,6 @@ func test_every_installed_model_dresses_its_body_and_not_its_props() -> void:
 				assert_same(m.material_overlay, tints.of(key), key + ": the body wears the tint")
 			else:
 				assert_null(m.material_overlay, key + ": a prop keeps its own colours (" + m.name + ")")
-		assert_eq(dressed, 1, key + ": one body mesh on the tinted atlas")
+		var crests := 1 if fig.find_child(Map3DDuelShow.CREST, true, false) != null else 0   # the champion's (Map3DDuelShow)
+		assert_eq(dressed, 1 + crests, key + ": one body mesh on the tinted atlas, and the cavalry's crest")
+		assert_eq(crests, 1 if key == Map3DDuelShow.ARM else 0, key + ": only the champions' model has a crest")

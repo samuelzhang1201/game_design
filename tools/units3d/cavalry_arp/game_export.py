@@ -10,7 +10,8 @@ act["horse"]). Headless, nothing saved:
 
 What the map needs of the cavalry GLB (README beside this file):
 - armature `cavalry_rig`, one skinned mesh `cavalry` (knight + horse + spear, ONE material on one
-  atlas whose files keep the old names `cavalry_cavalry_atlas{,_mr,_n}.jpg`);
+  atlas whose files keep the old names `cavalry_cavalry_atlas{,_mr,_n}.jpg`), and the duel champion's crest as a
+  second mesh `cavalry_crest` on that material, rigid on the rider's `head` (crest.py beside this file);
 - the bones the royal pivot solver binds by name (Map3DRoyalPivot._CHAINS): the horse's legs renamed
   FrontScapula / FrontUpperArm / FrontForearm / FrontCannon / FrontHoof .L/.R and HindThigh /
   HindShin / HindCannon / HindHoof .L/.R, and the rider (every knight bone, the stirrups) under a
@@ -74,7 +75,7 @@ SEAM_FRAMES = 6
 # on the ground for a third of the loop: unlocked, that part skated 0.4 m through the planting band).
 DENSE = 8
 LOCK = {"stance_m": 0.025, "ease": 16, "max_offset_m": 0.05, "min_keys": 8, "clear_m": 0.025, "ramp_m": 0.004}
-KNIGHT, HORSE, SPEAR = "Knight_body", "Horse_armored", "Spear"
+KNIGHT, HORSE, SPEAR, CREST = "Knight_body", "Horse_armored", "Spear", "Crest"
 SIDES = {".l": ".L", ".r": ".R"}
 # horse bone (ARP horse preset) -> game name. The front legs are ARP's `_dupli_001` leg. ARP cuts each
 # long bone in two consecutive halves (twist above, stretch below, or stretch above, twist below); the
@@ -92,9 +93,10 @@ KNIGHT_RENAME = {"head.x": "head"}
 SADDLE_ON = "spine_02.x"       # the horse bone the saddle (and the stirrups) ride
 ATLAS = (4096, 2048)           # w, h
 # (u0, v0, du, dv) of each part in the atlas, v up as in Blender's UVs and image rows; each region is
-# square in pixels: knight 2048, horse 1536, spear 512
+# square in pixels: knight 2048, horse 1536, spear 512, the champion's crest 512 (crest.py; outside the horse's
+# region, so cloth_mask.py's anchor for tunic_luminance never reads it)
 REGION = {"knight": (0.0, 0.0, 0.5, 1.0), "horse": (0.5, 0.25, 0.375, 0.75),
-          "spear": (0.875, 0.75, 0.125, 0.25)}
+          "spear": (0.875, 0.75, 0.125, 0.25), "crest": (0.875, 0.25, 0.125, 0.25)}
 GAME_METAL = float(os.environ.get("CAVALRY_GAME_METAL", "0.45"))  # as the infantry: near-pure metal mirrors the dark map and reads black
 BUDGET = {"knight": 12000, "spear_ends": 1200}
 SHAFT = (-0.53, 1.69, 8, 14)   # spear-local y of the tube's ends, sides, rings (head and butt kept)
@@ -615,6 +617,23 @@ def _mesh(rig, knight, spear):
     return body, mat
 
 
+def _crest(rig, mat):
+    """The champion's crest (crest.py) as the second mesh `cavalry_crest`, rigid on the rider's `head`, on the
+    body's material and atlas: the cavalry scene hides it, Map3DDuelShow shows it on its champions."""
+    crest = _copy(CREST, "cavalry_crest")
+    _posed(crest, KNIGHT_RENAME, "")
+    _region_uv(crest, "crest")
+    crest.name = crest.data.name = "cavalry_crest"
+    crest.data.materials.clear()
+    crest.data.materials.append(mat)
+    crest.modifiers.clear()
+    m = crest.modifiers.new("Skin", "ARMATURE")
+    m.object = rig
+    crest.parent = rig
+    crest.matrix_parent_inverse.identity()
+    return crest
+
+
 def _pixels(img, w, h):
     c = img.copy()
     c.scale(w, h)
@@ -648,7 +667,7 @@ def _maps(name):
 
 def _atlases(mat, out_dir):
     W, H = ATLAS
-    parts = {"knight": _maps(KNIGHT), "horse": _maps(HORSE), "spear": _maps(SPEAR)}
+    parts = {"knight": _maps(KNIGHT), "horse": _maps(HORSE), "spear": _maps(SPEAR), "crest": _maps(CREST)}
     files = {}
     for kind in ("albedo", "mr", "n"):
         atlas = np.zeros((H, W, 4), np.float32)
@@ -1021,6 +1040,7 @@ def install(root):
     rest = _pose(order, src)
     rig = _skeleton(order, par, rest, src)
     body, mat = _mesh(rig, knight, spear)
+    crest = _crest(rig, mat)
     report["files"] = _atlases(mat, out)
     # each hoof's patch for the stride: its vertices weighted > 0.8 on it, within 5 mm of its lowest
     me = body.data
@@ -1050,7 +1070,7 @@ def install(root):
     bpy.context.view_layer.update()
     for o in bpy.context.selected_objects:
         o.select_set(False)
-    rig.select_set(True); body.select_set(True)
+    rig.select_set(True); body.select_set(True); crest.select_set(True)
     bpy.context.view_layer.objects.active = rig
     kw = dict(export_format="GLB", use_selection=True, export_yup=True, export_skins=True,
               export_animations=True, export_animation_mode="NLA_TRACKS", export_force_sampling=True,
@@ -1075,7 +1095,9 @@ def install(root):
     tmp.unlink()
     me.calc_loop_triangles()
     lo = min(v.co.z for v in me.vertices); hi = max(v.co.z for v in me.vertices)
+    crest.data.calc_loop_triangles()
     report.update(tris=len(me.loop_triangles), verts=len(me.vertices), bones=len(rig.data.bones),
+                  crest_tris=len(crest.data.loop_triangles),
                   height_m=round(hi - lo, 3), bone_parents={n: par[n] for n in order})
     return report
 
