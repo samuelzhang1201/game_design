@@ -7,7 +7,8 @@ const SuiteData := preload("res://tests/suite_data.gd")
 var tune := {"near_m": 300.0, "from_h": 0.75, "speed_m": 50.0, "min_s": 1.0, "max_s": 3.0, "apex": 0.3,
 	"scatter_h": 1.0, "sink_h": 0.2, "stick_s": 4.0, "fade_s": 1.0, "max": 3, "rate": 2.0,
 	"hit": 0.0, "hit_h": 1.0, "hit_cool_s": 2.0, "body_h": 0.6, "body_sink_h": 0.25, "body_stick_s": 10.0,
-	"body_max": 2, "pierce_m": 60.0, "pierce_s": 0.3}
+	"body_max": 2, "pierce_m": 60.0, "pierce_s": 0.3,
+	"rows": preload("res://tests/suite_data.gd").repo().map3d_animation}
 var flat := func(_xz: Vector2) -> float: return 0.0
 
 
@@ -122,6 +123,9 @@ func test_write_draws_one_instance_each() -> void:
 func test_balance_keys_exist() -> void:
 	var t := Map3DVolleys.tune_of(SuiteData.repo())
 	for key: String in tune:
+		if key == "rows":
+			assert_false((t[key] as Dictionary).is_empty(), "the animation rows come with the balance")
+			continue
 		assert_gt(float(t[key]), 0.0, key)
 
 

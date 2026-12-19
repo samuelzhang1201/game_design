@@ -104,7 +104,7 @@ static func leave(layer: Node3D, leaving: Array, piece: Dictionary, code: String
 		var child: Dictionary = group["piece"]
 		(child["node"] as Node3D).reparent(layer)
 		if dead:
-			duels.fall(child, art, {})
+			duels.fall(child, art, {"rows": repo.map3d_animation})
 			continue
 		child["walking"] = false  # a duel's step he was on is over
 		var k := (child["node"] as Node3D).global_basis.get_scale().x

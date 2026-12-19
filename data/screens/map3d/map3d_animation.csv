@@ -1,0 +1,15 @@
+situation,arm,action,priority,blend_s,notes
+marching,all,MARCH,100,0.3,"a regiment's piece walks while the clock runs (or eases in after a halt); wins over a battle's pose, so a withdrawing army walks its route"
+battle_attack,all,ATTACK,80,0.3,the kernel's battle projection has the regiment attacking (map_units action)
+battle_defend,all,DEFEND,80,0.3,the battle projection has it defending; a rig with no DEFEND holds in GARRISON (Map3DAnimator.clip_named)
+battle_garrison,all,GARRISON,80,0.3,the battle projection has it holding
+battle_march,all,MARCH,80,0.3,the battle projection has it marching though its piece stands
+stance_hold,all,DEFEND,60,0.3,"standing under the Hold stance (battle_stances.csv), not under a march order; a stance with no row plays its order's clip"
+garrisoned,all,GARRISON,40,0.3,standing under a garrison order
+standby,all,STANDBY,20,0.3,"standing otherwise: the start, on arrival, ready on a stopped clock"
+figure_stepping,all,MARCH,100,0.15,"one figure of a battle group (or a duellist) steps to its place, at its ground's rate"
+figure_halted,all,GARRISON,50,0.15,"that figure is held back on a late lane, or its step is too slow to show: it stands its guard"
+volley_loose,all,ATTACK,100,0.2,an archer group's figure looses while its regiment fires
+volley_aim,all,GARRISON,90,0.2,"told to fight but the kernel has it not firing: it holds the aim, no empty release"
+arrow_struck,all,HIT,100,0.1,a figure a landed arrow strikes plays one of its arm's HIT clips (army_art.csv duel column)
+fallen,all,DEATH,100,0.1,a figure taken out of its group plays one of its arm's DEATH clips (army_art.csv duel column) then holds and fades

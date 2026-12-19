@@ -5,10 +5,11 @@ extends RefCounted
 ## so what a figure is doing changes in one class; `test_map3d_animator.gd`
 ## scans the folder and fails on a call anywhere else.
 ##
-## The callers still decide WHEN a figure changes clip (a march starts, a duel
-## strikes, a courier gallops); this class decides HOW: the action name to clip
-## lookup, the blend and where in the clip it starts. A figure's pace
-## (`speed_scale`) is the clock's and the gait's, and stays with its caller.
+## Which clip a figure plays, and its blend, is a row of map3d_animation.csv
+## for the situation a resolver says it is in (Map3DSituations; `pick`). This
+## class turns that into a clip: the action name to clip lookup, the blend and
+## where in the clip it starts. A figure's pace (`speed_scale`) is the clock's
+## and the gait's, and stays with its caller.
 
 
 ## The figure's clip for `action`, or "". A clip answers to an action whose
@@ -75,3 +76,26 @@ static func act(anims: Array, action: String, blend_s: float, code: String = "",
 		var share := Map3DMarchLag.phase(code, i) if action == "MARCH" \
 			else Map3DMarchLag.unit("%s|%s|%d" % [code, action, i])
 		play_from(anim, clip, blend_s, share)  # blended, never a snap
+
+
+## The row of `rows` (DataRepository.map3d_animation) for the situation of
+## highest priority in `situations` that has one, `arm`'s own before an `all`
+## row; {} if none has. A row: {situation, arm, action, priority, blend_s}.
+static func pick(rows: Dictionary, situations: Array, arm: String = "") -> Dictionary:
+	var best := {}
+	for situation: String in situations:
+		var row := row_of(rows, situation, arm)
+		if not row.is_empty() and (best.is_empty() or int(row["priority"]) > int(best["priority"])):
+			best = row
+	return best
+
+
+## `situation`'s row for `arm` (its own, else `all`), or {}.
+static func row_of(rows: Dictionary, situation: String, arm: String = "") -> Dictionary:
+	var fallback := {}
+	for row: Dictionary in rows.get(situation, []):
+		if arm != "" and row["arm"] == arm:
+			return row
+		if row["arm"] == "all":
+			fallback = row
+	return fallback
