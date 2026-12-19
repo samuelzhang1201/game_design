@@ -36,7 +36,7 @@ func test_the_infantry_row_names_the_new_infantrys_clips() -> void:
 
 ## Every arm that duels has what its row names (2026-12-05, the cavalry: 被击中时就是模型
 ## 僵硬的移动一下 — a row naming a clip the model lacks leaves him standing frozen): each
-## STRIKE, BLOCK, HIT and DEATH clip is in the installed model and plays once, each
+## STRIKE, BLOCK, HIT, DEATH and CHEER clip is in the installed model and plays once, each
 ## STRIKE, BLOCK and HIT has its `contact` share, and each arm that strikes takes a
 ## blow with a HIT clip of its own.
 func test_every_duelling_arm_has_its_rows_clips_installed() -> void:
@@ -48,12 +48,12 @@ func test_every_duelling_arm_has_its_rows_clips_installed() -> void:
 		var anim := Map3DUnits.find_anim(root)
 		assert_true(Map3DDuel.duels(art, anim), "%s duels" % arm)
 		assert_false((kinds.get("HIT", []) as Array).is_empty(), "%s takes a blow with a HIT clip" % arm)
-		for kind: String in ["STRIKE", "BLOCK", "HIT", "DEATH"]:
+		for kind: String in ["STRIKE", "BLOCK", "HIT", "DEATH", "CHEER"]:
 			for clip: String in kinds.get(kind, []):
 				assert_eq(Map3DUnits.clip_named(anim, clip), clip, "%s %s is in the model" % [arm, clip])
 				if anim.has_animation(clip):
 					assert_eq(anim.get_animation(clip).loop_mode, Animation.LOOP_NONE, "%s %s plays once" % [arm, clip])
-				if kind != "DEATH":
+				if kind in ["STRIKE", "BLOCK", "HIT"]:
 					var share := float(Map3DDuel.contact_of(art).get(clip, -1.0))
 					assert_true(share > 0.0 and share < 1.0, "%s %s has its contact share" % [arm, clip])
 		root.free()

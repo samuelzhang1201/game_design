@@ -119,6 +119,22 @@ func test_the_champion_rides_with_a_salute_and_a_walk() -> void:
 	assert_eq(anim.get_animation("MARCH_WALK").loop_mode, Animation.LOOP_LINEAR, "a loop")
 
 
+## Every foot arm's line can raise its weapons for its champion (BATTLE_PARLEY.md §6): its row names a
+## CHEER (army_art.csv `duel`) that its model has, played once.
+func test_every_foot_arm_has_its_cheer() -> void:
+	var repo := SuiteData.repo()
+	for arm: String in ["infantry", "archers", "axemen", "heavy_infantry", "militia"]:
+		var clips: Array = Map3DClipChain.of_column(repo.army_art[arm], "duel").get("CHEER", [])
+		assert_false(clips.is_empty(), arm + " names a CHEER")
+		var root := (load(GameArt.path(GameArt.ARMY_MODELS, arm)) as PackedScene).instantiate() as Node3D
+		add_child_autofree(root)
+		var anim := Map3DUnits.find_anim(root)
+		for clip: String in clips:
+			assert_true(anim.has_animation(clip), "%s %s is in the model" % [arm, clip])
+			if anim.has_animation(clip):
+				assert_eq(anim.get_animation(clip).loop_mode, Animation.LOOP_NONE, "%s %s plays once" % [arm, clip])
+
+
 func test_the_phases_fit_the_show() -> void:
 	var repo := SuiteData.repo()
 	assert_lte(repo.bal("map3d_duel_ride_s") + 3.0 * repo.bal("map3d_duel_pass_s") + repo.bal("map3d_duel_fate_s")
@@ -346,3 +362,38 @@ func test_the_horn_opens_and_the_crowns_line_cheers_or_groans() -> void:
 			winner + ": the " + cry + " at the fate, after the passes")
 		for player: Node in crown.find_children("*", "AudioStreamPlayer3D", false, false):
 			player.free()
+
+
+## At the fate the winner's line raises its weapons (BATTLE_PARLEY.md §6): every figure of it plays
+## its arm's CHEER, each in its own time after the passes; the loser's line never does.
+func test_the_winners_line_cheers_at_the_fate() -> void:
+	var f := _field()
+	var repo: DataRepository = f["repo"]
+	var layer: Map3DLayerUnits = f["layer"]
+	var pieces := {f["own"]: layer.built_piece(f["own"]), f["foe"]: layer.built_piece(f["foe"])}
+	var show := _show(layer)
+	for winner: String in ["def", "att"]:  # the crown is "def"
+		var won: Dictionary = pieces[f["own"] if winner == "def" else f["foe"]]
+		var lost: Dictionary = pieces[f["foe"] if winner == "def" else f["own"]]
+		var cheers := not (Map3DClipChain.of_column(repo.army_art[won["model"]], "duel").get("CHEER", []) as Array).is_empty()
+		show.apply([_row(f, "wounded", 2, winner, "duel:cheer:" + winner)], pieces)
+		var began := {}  # figure index -> the second its CHEER began
+		var lost_cheered := [false]
+		var frames := [0]
+		var look := func(_riders: Array) -> void:
+			for i in (won["anims"] as Array).size():
+				if String((won["anims"][i] as AnimationPlayer).current_animation).get_file() == "CHEER" and not began.has(i):
+					began[i] = frames[0] * STEP
+			for anim: AnimationPlayer in lost["anims"]:
+				lost_cheered[0] = lost_cheered[0] or String(anim.current_animation).get_file() == "CHEER"
+			frames[0] += 1
+		_play_out(show, look)
+		assert_false(lost_cheered[0], winner + ": the loser's line never cheers")
+		if not cheers:
+			assert_true(began.is_empty(), winner + ": an arm with no CHEER stands its guard")
+			continue
+		assert_eq(began.size(), (won["anims"] as Array).size(), winner + ": every figure of the winner's line cheers")
+		var times: Array = began.values()
+		assert_gt(float(times.min()), repo.bal("map3d_duel_ride_s") + repo.bal("map3d_duel_pass_s"), winner + ": at the fate, after the passes")
+		assert_lte(float(times.max()) - float(times.min()), repo.bal("map3d_duel_cheer_spread_s") + STEP, winner + ": within the spread")
+		assert_gt(float(times.max()), float(times.min()), winner + ": never all in step")

@@ -10,7 +10,7 @@ extends Node3D
 ## captured (both ride to the winner's line) or wounded (both ride to the loser's). The winner, and
 ## a wounded loser, ride back to their fronts; every rider is freed as the show ends. A horn sounds
 ## from the crown's line as the champions ride out, and at the fate that line cheers its man's win or
-## groans at his fall (Map3DUnitSound.parley_call).
+## groans at his fall (Map3DUnitSound.parley_call); the winner's line raises its weapons (CHEER).
 ##
 ## It plays the battle snapshot's copied `duel_shows` rows (BattlePresentation.map_snapshot) over the
 ## Units layer's live pieces and reads no battle state: the kernel decided all of it before the show
@@ -38,6 +38,7 @@ var __riders: Array = []
 var __blows: Array = []  ## [[t, striker, struck, kind]]: the blows still to land, in time order
 var __calls: Array = []  ## [[t, kind]]: the parley's calls still to sound (HORN, then CHEER or GROAN)
 var __crown: Node3D  ## the crown's block, where its calls sound from
+var __cheers: Array = []  ## [[t, anim, clip]]: the winner's line's figures still to raise their weapons, in time order
 
 
 func _init() -> void:
@@ -74,6 +75,7 @@ func finish() -> void:
 	__riders.clear()
 	__blows.clear()
 	__calls.clear()
+	__cheers.clear()
 
 
 ## A left click while a duel plays ends it; whether the click was the show's.
@@ -168,6 +170,7 @@ func __begin(row: Dictionary, crown: Dictionary, enemy: Dictionary) -> void:
 	__fate(String(row.get("fate", "")), won, t, fronts, u, clear)
 	__crown = crown["node"]
 	__calls = [[0.0, "HORN"], [t, "CHEER" if won == 0 else "GROAN"]]  # at the fate: his man won, or fell
+	__cheers = __cheering(crown if won == 0 else enemy, String(row.get("crown_code" if won == 0 else "enemy_code", "")), t)
 	__end = minf(__end, repo.bal("map3d_duel_show_s"))
 	__pose()
 
@@ -310,6 +313,38 @@ func __pose() -> void:
 		var kind := String(__calls.pop_front()[1])
 		if is_instance_valid(__crown):
 			Map3DUnitSound.parley_call(repo, __ctx.camera, __crown, kind)
+	while not __cheers.is_empty() and float(__cheers[0][0]) <= __t:
+		__cheer(__cheers.pop_front())
+
+
+## The winner's line raises its weapons at the fate `t` (BATTLE_PARLEY.md §6): each figure of `piece`
+## (block `code`) whose arm has a CHEER (army_art.csv `duel`) from its own hashed share of
+## map3d_duel_cheer_spread_s after `t`, so the line never moves as one; in time order.
+func __cheering(piece: Dictionary, code: String, t: float) -> Array:
+	var clips: Array = Map3DClipChain.of_column(__ctx.repo.army_art.get(String(piece.get("model", "")), {}), "duel").get("CHEER", [])
+	var out: Array = []
+	if clips.is_empty():
+		return out
+	var anims: Array = piece.get("anims", [])
+	for i in anims.size():
+		var after := Map3DMarchLag.unit("%s|CHEER|%d" % [code, i]) * __ctx.repo.bal("map3d_duel_cheer_spread_s")
+		out.append([t + after, anims[i], clips[Map3DClipChain.pick(code + "|CHEER", i, 0, clips.size())]])
+	out.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	return out
+
+
+## A figure of the winner's line plays its CHEER once, then the clip it was playing (its block's action).
+func __cheer(row: Array) -> void:
+	var anim: AnimationPlayer = row[1]
+	if not is_instance_valid(anim) or anim.has_meta("duel"):
+		return  # a front-rank duellist's pair plays it (Map3DDuelDriver)
+	var clip := Map3DUnits.clip_named(anim, String(row[2]))
+	if clip == "":
+		return
+	var back := anim.current_animation
+	anim.play(clip, __blend_s)
+	if back != "" and back != clip:
+		anim.queue(back)
 
 
 ## Where `r` is at `t` and his velocity there (world metres a second): along his keys, halted
