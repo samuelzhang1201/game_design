@@ -137,8 +137,9 @@ static func loan_due(repo: DataRepository, state: GameState, loan: Dictionary, m
 		Msg.make("letter.title.loan_due", {"lender": word}), facts, actions)
 
 ## The lender's letter as a loan defaults (CrownLoans.settle_month): what the
-## crown paid at the term, what it still owes and what was taken for it
-## (`taken`: {manor: cell}, {tariff: burg}, or {} for nothing).
+## crown paid at the term, what it still owes on a tariff (a manor's default
+## strikes the rest out) and what was taken for it (`taken`: {manor: cell},
+## {tariff: burg}, or {} for nothing).
 static func loan_defaulted(repo: DataRepository, state: GameState, loan: Dictionary, paid: int,
 		taken: Dictionary) -> Dictionary:
 	var lender := String(loan["lender"])
@@ -147,9 +148,10 @@ static func loan_defaulted(repo: DataRepository, state: GameState, loan: Diction
 		said = Msg.make("letter.loan.taken_manor", {"manor": int(taken["manor"])})
 	elif taken.has("tariff"):
 		said = Msg.make("letter.loan.taken_tariff", {"town": String(taken["tariff"])})
-	var facts: Array = [MissiveLog.exact("paid", Msg.make("letter.label.loan_paid"), paid),
-		MissiveLog.exact("left", Msg.make("letter.label.loan_left"), int(loan["repay"]) - paid),
-		MissiveLog.words("taken", Msg.make("letter.label.loan_taken"), said)]
+	var facts: Array = [MissiveLog.exact("paid", Msg.make("letter.label.loan_paid"), paid)]
+	if String(loan["security"]["kind"]) == "tariff":
+		facts.append(MissiveLog.exact("left", Msg.make("letter.label.loan_left"), int(loan["repay"]) - paid))
+	facts.append(MissiveLog.words("taken", Msg.make("letter.label.loan_taken"), said))
 	return MissiveLog.make("loan", "truth", state.absolute_day(), __lender_subject(repo, state, lender),
 		Msg.make("letter.title.loan_defaulted", {"lender": CrownLoans.lender_word(repo, state, lender)}), facts)
 

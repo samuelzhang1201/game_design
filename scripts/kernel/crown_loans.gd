@@ -126,8 +126,8 @@ static func pledged(state: GameState, security: Dictionary) -> bool:
 	return false
 
 ## Why the crown cannot borrow `gold` from the lender against the security an
-## order names, Msg.ok() when it can. A foreign lender takes a tariff only,
-## so a loan never moves a border.
+## order names, Msg.ok() when it can. Only a house takes a manor: the guilds
+## and a foreign lender take a tariff only, so a loan never moves a border.
 static func refusal(repo: DataRepository, state: GameState, lender: String, gold: Variant,
 		named: Variant) -> Dictionary:
 	var kind := lender_kind(repo, state, lender)
@@ -143,7 +143,7 @@ static func refusal(repo: DataRepository, state: GameState, lender: String, gold
 		return Msg.make("order.refused.lender_short", {"lender": word, "gold": have})
 	var security := security_of(named)
 	if security.is_empty() or not __crowns(repo, state, security) \
-			or (kind == "realm" and String(security["kind"]) != "tariff"):
+			or (kind != "house" and String(security["kind"]) != "tariff"):
 		return Msg.make("order.refused.bad_security")
 	if pledged(state, security):
 		return Msg.make("order.refused.security_pledged")
@@ -251,9 +251,9 @@ static func owed_total(state: GameState) -> int:
 ## - at its term the treasury pays what it holds of the repay, never below
 ##   zero, to the lender. Paid whole, the loan closes (settle_good). Short, it
 ##   defaults (settle_bad, MissiveWriter.loan_defaulted): a manor the crown
-##   still holds passes to a house that lent on it and the rest is struck out
-##   (any other lender takes nothing for it); a tariff stays pledged for what
-##   is left;
+##   still holds passes to the house that lent on it (only a house takes a
+##   manor) and the rest is struck out; a tariff stays pledged for what is
+##   left;
 ## - a tariff in default pays the lender the town's month of tariff each
 ##   month, as far as the treasury holds and while the crown controls the
 ##   town, until nothing is left.

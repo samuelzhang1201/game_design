@@ -119,7 +119,10 @@ func test_a_loan_due_unpaid_takes_the_manor() -> void:
 	assert_eq(int(s.houses["Harrow"]["memory"]), memory - 25)
 	assert_almost_eq(float(s.metrics["legitimacy"]), legit + data.bal("loan_default_legitimacy"), 0.001)
 	assert_eq(s.loans, [])
-	assert_eq(_letters("letter.title.loan_defaulted").size(), 1)
+	var letters := _letters("letter.title.loan_defaulted")
+	assert_eq(letters.size(), 1)
+	assert_true(letters[0]["facts"].all(func(f: Dictionary) -> bool: return f["key"] != "left"),
+		"a manor's default strikes the rest out")
 
 ## The crown's town whose tariff is worth the most.
 func _richest_town() -> String:
@@ -152,7 +155,9 @@ func test_a_tariff_in_default_is_paid_until_cleared() -> void:
 	var town := String(loan["security"]["burg"])
 	var stock := int(data.bal("guild_loan_stock"))
 	assert_eq(CrownLoans.can_lend(data, s, "guilds"), stock - int(loan["left"]), "the stock counts what is left")
-	assert_eq(_letters("letter.title.loan_defaulted").size(), 1)
+	var letter: Dictionary = _letters("letter.title.loan_defaulted")[0]
+	assert_eq(letter["facts"].filter(func(f: Dictionary) -> bool: return f["key"] == "left")[0]["exact"],
+		int(loan["left"]), "a tariff's letter says what is left")
 	var months := 0
 	while not s.loans.is_empty():
 		months += 1

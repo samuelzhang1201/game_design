@@ -145,6 +145,10 @@ func test_a_realm_lends_from_its_treasury() -> void:
 	assert_eq(String(CrownLoans.refusal(data, s, "corwyn", 1, {"manor": _manor_worth(1)})["key"]),
 		"order.refused.bad_security", "a foreign lender takes a tariff only")
 
+func test_the_guilds_take_no_manor() -> void:
+	assert_eq(_refused(ActionRequest.make("LOAN_BORROW", {"lender": "guilds", "gold": 1,
+		"security": {"manor": _manor_worth(1)}})), "order.refused.bad_security")
+
 func test_repaying_early_pays_the_whole_sum_and_is_remembered() -> void:
 	_rich_harrow()
 	_ok(ActionRequest.make("LOAN_BORROW", {"lender": "Harrow", "gold": 400, "security": {"manor": _manor_worth(400)}}))
