@@ -218,9 +218,10 @@ func _fill_desk() -> void:
 	# leaves the old label in the tree (and in get_children()) until the
 	# deferred free actually runs, so get_child(0) right after a re-fill can
 	# still read the PREVIOUS call's label.
-	for c in %LetterFacts.get_children():
-		%LetterFacts.remove_child(c)
-		c.queue_free()
+	for box: Control in [%LetterFacts, %LetterOrders]:
+		for c in box.get_children():
+			box.remove_child(c)
+			c.queue_free()
 	var m := MissiveLog.find(session.kernel.state, _selected)
 	%ShowOnMap.visible = not m.is_empty()
 	if m.is_empty():
@@ -245,6 +246,37 @@ func _fill_desk() -> void:
 		l.text = "%s: %s" % [Words.text(session.kernel.data, session.kernel.state, f["label"]), Words.text(session.kernel.data, session.kernel.state, Intel.text_of(f))]
 		l.theme_type_variation = &"MissiveFact"
 		%LetterFacts.add_child(l)
+	_fill_orders(m)
+
+
+## The letter's orders (MissiveLog.actions_of), a button each, as a card's
+## orders are drawn (MapDetailPanel._fill_orders): grey with the refusal as its
+## tooltip when the kernel would refuse it now.
+func _fill_orders(m: Dictionary) -> void:
+	var data := session.kernel.data
+	var state := session.kernel.state
+	var actions := MissiveLog.actions_of(data, state, m)
+	for i in actions.size():
+		var a: Dictionary = actions[i]
+		var b := Button.new()
+		b.name = "LetterOrder_%d" % i
+		b.text = UiPalette.command_label(Words.text(data, state, a["label"]))
+		b.focus_mode = Control.FOCUS_NONE
+		b.theme_type_variation = &"Command"
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.disabled = Words.refuses(a["error"])
+		b.tooltip_text = Words.text(data, state, a["error"])
+		var request := ActionRequest.make(String(a["action_code"]), (a["params"] as Dictionary).duplicate(true))
+		b.pressed.connect(func() -> void: _give_order(request))
+		%LetterOrders.add_child(b)
+
+
+## A letter's order: through the session to the kernel, which validates and
+## executes it; then the desk is drawn again, so an order now refused is grey
+## with its reason.
+func _give_order(request: ActionRequest) -> void:
+	await session.ask(&"try_execute", [request])
+	refresh()
 
 
 func _show_on_map() -> void:

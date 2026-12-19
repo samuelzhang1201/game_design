@@ -1,4 +1,5 @@
 extends SessionTest
+const SuiteData := preload("res://tests/suite_data.gd")
 ## The folio opens on a chosen piece and closes on ×, Escape or a click outside (spec §4).
 
 const RunDir := preload("res://tests/run_dir.gd")
@@ -9,6 +10,7 @@ var code := ""
 
 func before_each() -> void:
 	session.run(&"start_campaign", [42])
+	session.fixture(func(s: GameState) -> void: SuiteData.summoned(session.kernel.data, s))
 	panel = load("res://scenes/war_room/war_folio.tscn").instantiate()
 	panel.size = Vector2(1000, 640)
 	add_child_autofree(panel)
@@ -131,6 +133,7 @@ func test_the_close_cross_closes_it_and_it_opens_docked_again() -> void:
 ## opening narration's screen, which no test here needs.
 func _court() -> GameRoot:
 	session.run(&"start_campaign", [44])   # the seed Start Game begins
+	session.fixture(func(s: GameState) -> void: SuiteData.summoned(session.kernel.data, s))
 	session.run(&"next_tick")
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)

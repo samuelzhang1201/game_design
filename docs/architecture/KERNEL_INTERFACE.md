@@ -81,6 +81,7 @@ The `kind` is the name; `args` the parameters in order. Replies:
 | War room | `plant_draft`, `plant_front`, `strike_draft`, `discard_drafts`, `restore_drafts`, `deploy_drafts` | the pencilled orders |
 | | `place_plan_piece`, `move_plan_piece`, `edit_plan_piece`, `remove_plan`, `clear_plans`, `draw_plan`, `reshape_plan`, `shift_plan`, `restyle_plan`, `restore_plans` | the annotations: a new id, `true`, or a count when the write landed (`Kernel.landed`) |
 | Letters | `mark_missive_read(id)`, `mark_missives_seen(id := -1)` | — / whether any was unseen |
+| | a letter's offered orders (its `actions`): read with `MissiveLog.actions_of`, each checked against the state now; a button sends one by `try_execute` | — |
 | Tests, tools | `fixture(edit: Callable)` | — ; `edit(state)` runs inside the step. `scripts/` never posts it |
 | | `hold_day_before_month_end(day_ceiling)` | whether the day rolled back (`tools/map3d/bench.gd`) |
 
@@ -226,6 +227,7 @@ council feels about it, which drives opinion drift).
 | Battle | `BATTLE_ORDER`, `BATTLE_FORMATION`, `BATTLE_TASK`, `BATTLE_TASK_CANCEL` |
 | Prisoners | `PRISONER_PROPOSE`, `PRISONER_RESPOND`, `PRISONER_SETTLE` |
 | King | `KING_MOVE`, `KING_FOLLOW`, `KING_SAFE_DEPARTURE` |
+| Houses' men | `HOUSE_SUMMON` (`house`, optional `regiments`: rides by courier, answered on arrival by `HouseSummons`), `HOUSE_COUNTER` (`house`, `offer` = `gold`\|`manor`\|`forgive`, `gold` or `manor`: answered at once, once per short answer), `HOUSE_SEND_HOME` (`house`, optional `regiments`: they march home, `HouseLevies.send_home`) |
 | Manors and economy | `MANOR_BUY`, `MANOR_SELL`, `MANOR_BUILD`, `MANOR_SEIZE`, `MANOR_FOCUS`, `MANOR_DEMOLISH`, `MANOR_RUSH`, `BUILD_ECONOMIC`, `GOODS_BUY`, `GOODS_SELL`, `TRADE_ROUTE_SET`, `DUES_PRESS`, `DUES_FORGIVE` |
 | Governance and law | `GOVERNOR_SET`, `LEDGER_AUDIT`, `LAW_SET` |
 | Court | `COUNCIL_CONSULT`, `CHARACTER_REWARD`, `CHARACTER_PUNISH`, `CHARACTER_CONFIDE` |

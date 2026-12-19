@@ -8,7 +8,7 @@ var presentation: GDScript
 
 func before_each() -> void:
 	repo = SuiteData.no_clearance(SuiteData.open_country(SuiteData.repo()))
-	state = Scenario.contact(repo, 10)
+	state = SuiteData.summoned(repo, Scenario.contact(repo, 10))
 	BattleContacts.detect_contacts(repo, state)
 	presentation = load("res://scripts/kernel/battle_presentation.gd") if ResourceLoader.exists("res://scripts/kernel/battle_presentation.gd") else null
 

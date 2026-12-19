@@ -13,7 +13,7 @@ func before_each() -> void:
 	repo = SuiteData.flat_ground(SuiteData.repo())
 	repo.balance["army_clearance_on"] = 0.0
 	repo.map_info.merge({"width": "3000", "height": "3000", "distance_scale": "1", "distance_unit": "km"}, true)
-	s = SuiteData.campaign(repo, 61041)
+	s = SuiteData.summoned(repo, SuiteData.campaign(repo, 61041))
 	s.tick = 1
 	s.day = 10
 	s.battles.clear()

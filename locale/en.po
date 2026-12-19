@@ -296,6 +296,9 @@ msgstr "no passable ground in the circle is reachable from the unit"
 msgid "army.task.search_waiting"
 msgstr "search travel is waiting"
 
+msgid "army.task.sent_home"
+msgstr "sent home to House {house}"
+
 msgid "army.task.task_reached"
 msgstr "the {kind} task reached the unit (revision {revision})"
 
@@ -349,6 +352,9 @@ msgstr "the defenders are routed"
 
 msgid "army.warrant.end.town_fallen"
 msgstr "the town has fallen"
+
+msgid "army.warrant.end.withdrawn"
+msgstr "both sides drew apart"
 
 msgid "army.warrant.executed"
 msgstr "The battlefield warrant is executed once: {action}."
@@ -815,6 +821,9 @@ msgstr "size {tier} of {of}"
 msgid "card.field.area"
 msgstr "Area"
 
+msgid "card.field.army_house"
+msgstr "Whose"
+
 msgid "card.field.arrives"
 msgstr "Arrives"
 
@@ -857,6 +866,9 @@ msgstr "Estate"
 msgid "card.field.features"
 msgstr "Features"
 
+msgid "card.field.free_days"
+msgstr "Free days left"
+
 msgid "card.field.ground"
 msgstr "Ground"
 
@@ -887,6 +899,9 @@ msgstr "Manors"
 
 msgid "card.field.memory"
 msgstr "Memory"
+
+msgid "card.field.men"
+msgstr "Men"
 
 msgid "card.field.opinion"
 msgstr "Opinion"
@@ -926,6 +941,9 @@ msgstr "Seat"
 
 msgid "card.field.sells_for"
 msgstr "Sells for"
+
+msgid "card.field.serving"
+msgstr "Serving you"
 
 msgid "card.field.sighted"
 msgstr "Sighted"
@@ -977,6 +995,11 @@ msgstr "{Focus}"
 
 msgid "card.focus_none"
 msgstr "none"
+
+msgid "card.free_days"
+msgid_plural "card.free_days"
+msgstr[0] "{n} this year"
+msgstr[1] "{n} this year"
 
 msgid "card.gold"
 msgstr "{gold} gold"
@@ -1068,8 +1091,16 @@ msgstr "{items}"
 msgid "card.log.dues"
 msgstr "owes {change_signed} · {Season} {month}, Year {year}"
 
+msgid "card.log.pay"
+msgstr "purse {change_signed} · {Season} {month}, Year {year}"
+
 msgid "card.log.regard"
 msgstr "regard {change_signed} · {Season} {month}, Year {year}"
+
+msgid "card.men"
+msgid_plural "card.men"
+msgstr[0] "{men} in {n} regiment"
+msgstr[1] "{men} in {n} regiments"
 
 msgid "card.months_left"
 msgid_plural "card.months_left"
@@ -1118,6 +1149,12 @@ msgstr "SEIZE BY FORCE"
 msgid "card.order.sell"
 msgstr "SELL — {gold} gold to your purse"
 
+msgid "card.order.send_home"
+msgstr "SEND ITS MEN HOME"
+
+msgid "card.order.summon"
+msgstr "SUMMON ITS MEN"
+
 msgid "card.order.work"
 msgstr "WORK {focus_upper} — {gold}g"
 
@@ -1141,6 +1178,11 @@ msgstr "rich"
 
 msgid "card.purse.sound"
 msgstr "sound"
+
+msgid "card.serving"
+msgid_plural "card.serving"
+msgstr[0] "{n} serving"
+msgstr[1] "{n} serving"
 
 msgid "card.settling"
 msgstr " (settling in, {pct}%)"
@@ -1229,6 +1271,12 @@ msgstr "The crown"
 
 msgid "card.tip.area"
 msgstr "Area — {area} {unit}²"
+
+msgid "card.tip.army_crown"
+msgstr "The crown's own: it takes your orders"
+
+msgid "card.tip.army_house"
+msgstr "Raised in the land of House {house}: it takes your orders only while it serves you"
 
 msgid "card.tip.arrives"
 msgid_plural "card.tip.arrives"
@@ -1454,6 +1502,9 @@ msgstr "There are whispers about the crown itself, my lord. Best answered before
 
 msgid "council.template.concern_treasury.any.0.text"
 msgstr "The treasury holds {value} gold. Our obligations do not shrink to match."
+
+msgid "council.template.concern_treasury_months.any.0.text"
+msgstr "At this rate the men's pay empties the treasury by {day}, my lord. What comes in does not cover it."
 
 msgid "council.template.concern_unrest.any.0.text"
 msgstr "There is talk in the villages, my lord. Unrest stands at {value} and climbs."
@@ -2406,6 +2457,7 @@ msgstr "Supply orders for {regiment}"
 msgid "courier.said.no_commander"
 msgstr "Departure requires an eligible commander"
 
+
 msgid "courier.said.stale"
 msgstr "Newer orders stand: this one is set aside"
 
@@ -2540,6 +2592,15 @@ msgstr "Give a flow to a councillor"
 
 msgid "data.action.guard_adjust.label"
 msgstr "Adjust your personal guard"
+
+msgid "data.action.house_counter.label"
+msgstr "Bargain with a house over its answer"
+
+msgid "data.action.house_send_home.label"
+msgstr "Send a house's regiments home"
+
+msgid "data.action.house_summon.label"
+msgstr "Summon a house's regiments"
 
 msgid "data.action.king_follow.label"
 msgstr "Join a regiment"
@@ -2945,6 +3006,9 @@ msgstr "What We Know"
 
 msgid "data.card_section.land.label"
 msgstr "The Land"
+
+msgid "data.card_section.men.label"
+msgstr "The Men"
 
 msgid "data.card_section.military.label"
 msgstr "Under Arms"
@@ -6952,14 +7016,32 @@ msgstr "The {regiment} loses {lost} to {what}."
 msgid "hazard.trouble_on_the_road"
 msgstr "trouble on the road"
 
+msgid "house.reason.counter_gold"
+msgstr "offered {gold} gold for its men"
+
+msgid "house.reason.counter_manor"
+msgstr "offered {manor} for its men"
+
 msgid "house.reason.forgiven"
 msgstr "forgiven {gold} gold of unpaid dues"
+
+msgid "house.reason.kept_late"
+msgstr "its men kept past their free days"
+
+msgid "house.reason.paid_men"
+msgstr "paid its men {gold} gold"
 
 msgid "house.reason.pressed"
 msgstr "pressed for {gold} gold of unpaid dues"
 
+msgid "house.reason.sent_early"
+msgstr "its men sent home before their free days ran out"
+
 msgid "house.reason.undefended"
 msgstr "an enemy stood in its province and no king's regiment with it"
+
+msgid "house.reason.unpaid"
+msgstr "its men left unpaid"
 
 msgid "house.reason.withheld"
 msgstr "withheld dues of {gold} gold (regard {regard_signed})"
@@ -7595,6 +7677,9 @@ msgstr "The battle at {place} is over on its day {rounds}: no one is left standi
 msgid "letter.battle.battle_end_withdrawn"
 msgstr "The battle at {place} is broken off on its day {rounds}: {raider_realm}'s host draws off for home, and {player_realm}'s men are left holding the field."
 
+msgid "letter.battle.battle_end_withdrawn_ours"
+msgstr "The battle at {place} is broken off on its day {rounds}: {player_realm}'s men draw off, and {raider_realm}'s host is left holding the field."
+
 msgid "letter.battle.battle_end_won"
 msgstr "The battle at {place} is over on its day {rounds}: {player_realm}'s banners hold the field."
 
@@ -7801,6 +7886,12 @@ msgstr "Decree"
 msgid "letter.label.enemy"
 msgstr "The enemy"
 
+msgid "letter.label.free_days_left"
+msgstr "House {house} — fewest free days left"
+
+msgid "letter.label.free_days_regiments"
+msgstr "House {house} — regiments serving"
+
 msgid "letter.label.good_a_month"
 msgstr "{Good} a month"
 
@@ -7825,6 +7916,12 @@ msgstr "The last arrives in (days)"
 msgid "letter.label.left_field"
 msgstr "Left the field"
 
+msgid "letter.label.left_owed"
+msgstr "House {house} — pay the crown owes them"
+
+msgid "letter.label.left_regiments"
+msgstr "House {house} — regiments going home"
+
 msgid "letter.label.losses"
 msgstr "Losses"
 
@@ -7839,6 +7936,15 @@ msgstr "Not reached"
 
 msgid "letter.label.orders"
 msgstr "Orders"
+
+msgid "letter.label.pay_home_day"
+msgstr "The houses take their men home"
+
+msgid "letter.label.pay_owed"
+msgstr "Pay the crown owes its men"
+
+msgid "letter.label.pay_regiments"
+msgstr "Regiments owed pay"
 
 msgid "letter.label.province_civil"
 msgstr "{province} — civil goods"
@@ -7872,6 +7978,27 @@ msgstr "Scouts"
 
 msgid "letter.label.siege"
 msgstr "The siege"
+
+msgid "letter.label.summons_answer"
+msgstr "House {house} — its answer"
+
+msgid "letter.label.summons_enemy_house"
+msgstr "An enemy on House {house}'s land"
+
+msgid "letter.label.summons_enemy_realm"
+msgstr "An enemy on the realm's land"
+
+msgid "letter.label.summons_gap"
+msgstr "Points short of a better answer"
+
+msgid "letter.label.summons_owed"
+msgstr "The crown owes its men pay"
+
+msgid "letter.label.summons_regard"
+msgstr "House {house} — regard of the crown"
+
+msgid "letter.label.summons_shield"
+msgstr "House {house} — money for the men not sent"
 
 msgid "letter.label.supplies"
 msgstr "Supplies"
@@ -7948,6 +8075,15 @@ msgstr "{town} · {times}× · {km} km"
 msgid "letter.order.carry"
 msgstr "Carry {days} days"
 
+msgid "letter.order.counter_forgive"
+msgstr "Strike out its dues — then: {answer}"
+
+msgid "letter.order.counter_gold"
+msgstr "Offer {gold} gold — then: {answer}"
+
+msgid "letter.order.counter_manor"
+msgstr "Offer {manor} — then: {answer}"
+
 msgid "letter.order.march"
 msgstr "March"
 
@@ -7966,6 +8102,9 @@ msgstr "Stance: {stance_label} on arrival, facing {compass}"
 msgid "letter.order.stand"
 msgstr "Stand"
 
+msgid "letter.order.summon"
+msgstr "Summon House {house}"
+
 msgid "letter.order.supply_from"
 msgstr "Supply from {town} at {times}×"
 
@@ -7974,6 +8113,27 @@ msgstr "Supply point withdrawn"
 
 msgid "letter.places"
 msgstr "{items}"
+
+msgid "letter.summons.all"
+msgid_plural "letter.summons.all"
+msgstr[0] "It sends its {n} regiment now"
+msgstr[1] "It sends all {n} regiments now"
+
+msgid "letter.summons.all_late"
+msgid_plural "letter.summons.all_late"
+msgstr[0] "It sends its {n} regiment, to come on {day}"
+msgstr[1] "It sends all {n} regiments, to come on {day}"
+
+msgid "letter.summons.half"
+msgid_plural "letter.summons.half"
+msgstr[0] "It sends {n} regiment and {gold} gold for the rest"
+msgstr[1] "It sends {n} regiments and {gold} gold for the rest"
+
+msgid "letter.summons.money"
+msgstr "It sends no men, and {gold} gold in their place"
+
+msgid "letter.summons.refuse"
+msgstr "It refuses the summons"
 
 msgid "letter.supply.cancelled"
 msgstr "{town} is no longer ours: the line to {regiment} is gone."
@@ -8036,17 +8196,29 @@ msgstr "Decree sent — {law_label}"
 msgid "letter.title.dues"
 msgstr "Steward's letter — dues withheld"
 
+msgid "letter.title.free_days_ending"
+msgstr "The marshal: House {house}'s free days run out"
+
 msgid "letter.title.king_report"
 msgstr "Battle report"
 
+msgid "letter.title.left_unpaid"
+msgstr "House {house} takes its unpaid men home"
+
 msgid "letter.title.monthly"
 msgstr "Steward's report — {Season} {month}, Year {year}"
+
+msgid "letter.title.pay_missed"
+msgstr "The marshal: the men's pay is behind"
 
 msgid "letter.title.receipt"
 msgstr "Receipt — {regiment}"
 
 msgid "letter.title.spy"
 msgstr "Spy report — {place}"
+
+msgid "letter.title.summons"
+msgstr "House {house}'s answer to the summons"
 
 msgid "letter.title.supply"
 msgstr "Supply dispatch"
@@ -8096,6 +8268,9 @@ msgstr "bought across the border for {gold} gold"
 
 msgid "manor.reason.bought_joined"
 msgstr "bought from House {family} for {gold} gold and joined to {province}"
+
+msgid "manor.reason.counter_offer"
+msgstr "given to House {house} for its men"
 
 msgid "manor.reason.finished"
 msgstr "finished after {days} days"
@@ -8478,6 +8653,15 @@ msgstr "The spy riding for {place} is held up by {weather_lower}."
 msgid "news.courier.stale"
 msgstr "Older orders to {regiment} came after newer ones and were set aside."
 
+msgid "news.courier.summons_delivered"
+msgstr "House {house} has the summons and answers."
+
+msgid "news.courier.summons_fuse"
+msgstr "The summons to House {house} never arrived."
+
+msgid "news.courier.summons_rides"
+msgstr "A courier rides with the summons to House {house}."
+
 msgid "news.courier.supply_delivered"
 msgstr "Supply orders for {regiment} delivered at {town}."
 
@@ -8768,6 +8952,12 @@ msgstr "{reason} (through absolute day {day}, inclusive)."
 msgid "order.refused.cooldown"
 msgstr "{action} is on cooldown until tick {tick}"
 
+msgid "order.refused.counter_bad_offer"
+msgstr "Offer House {house} gold, a manor of the crown's, or its unpaid dues"
+
+msgid "order.refused.counter_not_open"
+msgstr "House {house} gave you no short answer to bargain over, or its answer already stands"
+
 msgid "order.refused.courier_fee"
 msgstr "The chancery cannot pay a courier to ride for {regiment}"
 
@@ -8807,6 +8997,9 @@ msgstr "Units hold one compact block; tactical formations are retired."
 msgid "order.refused.formation_unit_gone"
 msgstr "The unit is no longer available on this battlefield."
 
+msgid "order.refused.going_home"
+msgstr "{regiment} is marching home to House {house} and takes no more orders"
+
 msgid "order.refused.goods_no_gold"
 msgstr "Cannot afford {gold} gold of {pool} goods ({price} with the factor's cut)"
 
@@ -8822,8 +9015,17 @@ msgstr "Only a councillor can govern {flow}"
 msgid "order.refused.house_cannot_pay"
 msgstr "House {house} cannot pay {price} gold for the manor"
 
+msgid "order.refused.house_keeps_province"
+msgstr "House {house} will not sell {manor}: it would lose {province}, and its soldiers stand there."
+
 msgid "order.refused.house_purse_empty"
 msgstr "House {house} has nothing in its purse to give"
+
+msgid "order.refused.house_regiment"
+msgstr "{regiment} is House {house}'s, not yours to command; summon the house to have it"
+
+msgid "order.refused.house_regiment_late"
+msgstr "{regiment} is House {house}'s and comes to you on {day}; it takes your orders from then"
 
 msgid "order.refused.king_coord_not_whole"
 msgstr "{field} must be a whole metre coordinate"
@@ -8979,8 +9181,17 @@ msgstr "{regiment} has no one under arms to march"
 msgid "order.refused.no_workshop"
 msgstr "{manor} has no war workshop"
 
+msgid "order.refused.none_serving"
+msgstr "No regiment of House {house}'s serves you"
+
+msgid "order.refused.not_house_regiment"
+msgstr "{regiment} is not House {house}'s to send"
+
 msgid "order.refused.not_realm_town"
 msgstr "That is no town of the realm"
+
+msgid "order.refused.not_serving"
+msgstr "{regiment} is not House {house}'s serving you"
 
 msgid "order.refused.not_yours"
 msgstr "{regiment} is not yours to command"
@@ -9162,6 +9373,9 @@ msgstr "The receiving fleet must be at the assembly port's water berth."
 msgid "order.refused.recruit_has_no_target"
 msgstr "Recruitment has no separate target character."
 
+msgid "order.refused.recruit_house_regard"
+msgstr "House {house} does not think well enough of you to let you raise men in {province}."
+
 msgid "order.refused.recruit_identity_in_use"
 msgstr "The new unit identity is already in use."
 
@@ -9243,6 +9457,9 @@ msgstr "The receiving unit is still in battle."
 msgid "order.refused.recruit_wrong_arm"
 msgstr "Reinforcements must match the unit's arm."
 
+msgid "order.refused.regiment_engaged"
+msgstr "{regiment} is in a fight and cannot leave until it is over"
+
 msgid "order.refused.regiment_surrendered"
 msgstr "This regiment has surrendered and is no longer yours to command."
 
@@ -9281,6 +9498,12 @@ msgstr "The crown's own lands need no spy"
 
 msgid "order.refused.spy_too_far"
 msgstr "No spy could get there within {max_days} days (about {days})"
+
+msgid "order.refused.none_to_summon"
+msgstr "Every regiment of House {house}'s already serves you or is on its way; there is no one to summon"
+
+msgid "order.refused.summons_too_soon"
+msgstr "House {house} was summoned lately; summon it again from {day}"
 
 msgid "order.refused.supply_ahead"
 msgstr "{town}: on the frontier side of the column"
@@ -9756,6 +9979,14 @@ msgstr "{character} caught skimming {flow_lower} ({gold} gold)"
 msgid "outcome.council.now_governs"
 msgstr "{character} now governs {flow_lower}"
 
+msgid "outcome.counter.answered"
+msgid_plural "outcome.counter.answered"
+msgstr[0] "House {house} answers again and sends {n} more regiment"
+msgstr[1] "House {house} answers again and sends {n} more regiments"
+
+msgid "outcome.counter.gold"
+msgstr "{gold} gold offered to House {house}"
+
 msgid "outcome.courier.carries_too"
 msgid_plural "outcome.courier.carries_too"
 msgstr[0] "The courier for {regiment} carries this too, {what}; about {n} day"
@@ -9811,6 +10042,11 @@ msgstr "{pool} goods sold"
 
 msgid "outcome.goods.sold"
 msgstr "sold {gold} gold of {pool} goods{market}"
+
+msgid "outcome.house.sent_home"
+msgid_plural "outcome.house.sent_home"
+msgstr[0] "{n} regiment of House {house}'s marches home"
+msgstr[1] "{n} regiments of House {house}'s march home"
 
 msgid "outcome.king.cannot_follow"
 msgstr "The king cannot follow that regiment."
@@ -9913,6 +10149,14 @@ msgstr[1] "A spy rides for {place}; about {n} days"
 
 msgid "outcome.spy.rumours_answered"
 msgstr "rumors quietly answered"
+
+msgid "outcome.summons.fee"
+msgstr "a courier rides with the summons to House {house}"
+
+msgid "outcome.summons.rides"
+msgid_plural "outcome.summons.rides"
+msgstr[0] "The summons rides to House {house}; about {n} day"
+msgstr[1] "The summons rides to House {house}; about {n} days"
 
 msgid "outcome.supply.wagons_leave"
 msgstr "{regiment}'s wagons leave {town} and need {days} days"
@@ -12731,6 +12975,9 @@ msgstr "paid personnel and equipment for {regiment}"
 
 msgid "world.reason.sacked"
 msgstr "sacked {town}"
+
+msgid "world.reason.shield_money"
+msgstr "House {house}'s money for the men it did not send"
 
 msgid "world.reason.siege_engine"
 msgstr "siege engine before {town}"

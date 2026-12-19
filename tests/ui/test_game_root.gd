@@ -29,6 +29,7 @@ func _battle_root(two := false, day := 10, real_panel := false) -> GameRoot:
 	session.kernel.data.balance["map3d_default"] = 0.0
 	session.run(&"adopt_state", [BattleScenario.two_battles(session.kernel.data, day) if two else BattleScenario.contact(session.kernel.data, day)])
 	session.run(&"adopt_state", [session.kernel.state])
+	session.fixture(func(s: GameState) -> void: SuiteData.summoned(session.kernel.data, s))
 	var root := _root()
 	root.set_process(false)
 	if not real_panel:

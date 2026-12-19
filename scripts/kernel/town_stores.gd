@@ -64,7 +64,9 @@ static func _burg_px(b: Dictionary) -> Vector2:
 	return Vector2(float(b.get("x", 0)), float(b.get("y", 0)))
 
 
-static func _nearest(repo: DataRepository, at: Vector2, towns: Array) -> String:
+## Of `towns`, the one nearest `at` (pack px, straight line; ties by burg code);
+## "" for none.
+static func nearest(repo: DataRepository, at: Vector2, towns: Array) -> String:
 	var best := ""
 	var best_d := INF
 	for code: String in towns:
@@ -125,7 +127,7 @@ static func catchment(repo: DataRepository, state: GameState) -> Dictionary:
 		if pool.is_empty():
 			continue
 		for cell: int in MapManors.manors_of_province(repo, prov, state):
-			out[cell] = _nearest(repo, MapTerrain.cell_center(repo, repo.cells[cell]), pool)
+			out[cell] = nearest(repo, MapTerrain.cell_center(repo, repo.cells[cell]), pool)
 	caught[key] = out
 	return out
 

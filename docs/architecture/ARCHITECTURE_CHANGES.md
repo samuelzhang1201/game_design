@@ -3685,3 +3685,27 @@ the files got room under their bounds by the splits above.
 - `Map3DView.feed` takes a fourth Callable, the kernel's revision; `MapScreen.feed_from` passes it.
 - Code that hands a map view a state edited outside the kernel, with the session's revision
   fed, sees the edit only on the next revision: feed such a state without one.
+
+## House levies, summons and army pay — `HouseLevies`, `HouseSummons`, `ArmyPay`
+
+**Date:** 2026-12-19. Issue #691, stage 2 (`docs/design/ECONOMY_SYSTEM.md` §5, §8 steps 1–4).
+
+| Before | After |
+|---|---|
+| every regiment of the realm took the king's orders | a regiment belongs to the house that controls the province it was raised from, or to the crown (`state.regiments[code].house`); `HouseLevies` (`scripts/kernel/house_levies.gd`, new) alone writes `house`, `free_days`, `service` and moves them with the land both ways at the month's end |
+| `ActionSystem.validate` checked an order's own rules only | `HouseLevies.order_refusal` runs first for every request naming `regiment` or `unit_codes`: a house regiment takes orders only while it serves; `ArmyGroups.eligible` lists only the king's |
+| `MilitaryQuality.settle_month` paid every rostered man a month's wage from the treasury | `ArmyPay` (`scripts/kernel/army_pay.gd`, new) counts each regiment's days at home and in the field and who kept it (`pay_days`), and settles them at the month's end, floored once per payer, the crown's shortfall kept as `owed` / `owed_months` per regiment |
+| a house had no men to give | `HouseSummons` (`scripts/kernel/house_summons.gd`, new): `HOUSE_SUMMON` rides an ordinary courier and is answered by the house's regard and the danger (`data/realm/summons_answers.csv`); `HOUSE_COUNTER` and `HOUSE_SEND_HOME` are new orders |
+| letters were text | a letter may carry `actions` (`MissiveLog`), validated live through `ActionSystem.validate` and issued from the missive desk through the session, as the map panel's orders are |
+| a house's log had no writer of its own | `HouseContract.log_line` is the one writer, and soldiers' pay is a line in it |
+
+The month's end runs `ArmySystem.settle_month` (which pays) before `HouseLevies.settle_owners`, so a house pays for the days it kept a regiment that passes to the crown that night; in the day, `ArmyPay.step_day` runs before `HouseLevies.step_day` (`KERNEL_INTERNALS.md` §7). Three battle rules changed with this work (`GAME_RULES.md`, battles): a held column takes the longest shorter step its rows allow, a battle nobody attacks while someone withdraws ends after `battle_quiet_end_days`, and a column so let go is out of new contacts with those it left until it is apart from them.
+
+`SAVE_VERSION` stays: a save without `house` on its regiments is seeded on load (`HouseLevies.ensure`), the regiments in the field counted as summoned that day.
+
+### Breaking changes for anyone with work in progress
+
+- An order to a house regiment that does not serve is refused (`order.refused.house_regiment`, `_late`, `going_home`); tests that order one put it in service first (`SuiteData.summoned`, through `fixture` on a session).
+- `MilitaryQuality.settle_month` is gone; the month's wages are `ArmyPay.settle_month`'s result (`{crown, houses, owed}`) under the same `military_wages:<tick>` event.
+- Made public: `HouseContract.foe_provinces`, `MissiveWriter.house_province`, `TownStores.nearest`; new `MapManors.controller_among` (`controller_of` delegates to it), `ArmyTasks.held_units`.
+- `ArmyMarch.march_one` halves a refused step down to `battle_held_step_min_m` instead of holding the column whole.

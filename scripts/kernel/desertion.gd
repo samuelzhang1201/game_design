@@ -1,8 +1,9 @@
 class_name Desertion
 extends RefCounted
 ## Desertion (spec 2026-10-10-foraging-and-desertion §3.2): a land unit that is
-## broken, untrained or unfed loses men each day. Whole men, integers only: the
-## rate is per 100000 of the fit men and the fraction carries in `desert_rem`.
+## broken, untrained, unfed or unpaid (ECONOMY_SYSTEM.md §8 step 3) loses men
+## each day. Whole men, integers only: the rate is per 100000 of the fit men
+## and the fraction carries in `desert_rem`.
 
 const SCALE := 100000
 
@@ -11,8 +12,9 @@ static func _is_fleet(repo: DataRepository, state: GameState, code: String) -> b
 	return String(Units.row(repo, code, state).get("is_naval", "0")) == "1"
 
 
-## How many of the three lines hold: morale and training under their marks, the
-## days in hand at or under the supply mark. 0 for a unit that eats nothing.
+## How many of the four lines hold: morale and training under their marks, the
+## days in hand at or under the supply mark, and pay owed for
+## army_unpaid_desert_months or more. 0 for a unit that eats nothing.
 static func conditions(repo: DataRepository, state: GameState, code: String) -> int:
 	var entry: Dictionary = state.regiments.get(code, {})
 	var reg := Units.row(repo, code, state)
@@ -27,6 +29,8 @@ static func conditions(repo: DataRepository, state: GameState, code: String) -> 
 	if int(entry.get("training", 0)) < int(repo.bal("desert_training")):
 		n += 1
 	if ArmyStores.days_in_hand(int(entry.get("supplies", 0)), use) <= int(repo.bal("desert_supply_days")):
+		n += 1
+	if int(entry.get("owed_months", 0)) >= int(repo.bal("army_unpaid_desert_months")):
 		n += 1
 	return n
 

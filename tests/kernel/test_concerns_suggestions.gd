@@ -55,3 +55,22 @@ func test_suggestions_carry_their_source() -> void:
 		if String(sug["source"]) == "concern":
 			found_concern = true
 	assert_true(found_concern, "a raised concern yields concern-tagged suggestions")
+
+## The Steward warns when the crown's month of pay, against the month's
+## income, empties the treasury within steward_treasury_warn_months, with the
+## month's end it runs dry (ECONOMY_SYSTEM.md §8 step 1).
+func test_a_treasury_the_pay_empties_within_three_months_raises_the_steward() -> void:
+	var s := SuiteData.campaign(data, 42)
+	s.metrics["treasury"] = 1000.0
+	var bill := ArmyPay.month_bill(data, s)
+	var found: Array = ConcernScanner.scan(s, data, bill - 400).filter(func(c: Dictionary) -> bool:
+		return String(c["metric"]) == "treasury_months")
+	assert_eq(found.size(), 1)
+	assert_eq(String(found[0]["seat"]), "steward")
+	assert_eq(int(found[0]["value"]), 3)
+	assert_eq(found[0]["day"], Calendar.date(s.tick + 2))
+	for income: int in [bill - 300, bill]:
+		assert_true(ConcernScanner.scan(s, data, income).filter(func(c: Dictionary) -> bool:
+			return String(c["metric"]) == "treasury_months").is_empty(), "%d months or more" % income)
+	assert_true(ConcernScanner.scan(s, data).filter(func(c: Dictionary) -> bool:
+		return String(c["metric"]) == "treasury_months").is_empty(), "no income known, no warning")

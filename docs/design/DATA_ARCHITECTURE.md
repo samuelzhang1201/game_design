@@ -58,6 +58,7 @@ flowchart TB
 | 命令与成本 | `policy_actions_court_additions`（28）、`policy_actions_domain`（8）、`action_signatures`（34）、`order_costs`（38）、`metric_polarity`（17） | `action_code` / `metric` | `ActionSystem`、`OrderCosts`、`OrderPipeline` |
 | 世界账本与认知 | `world_schema`（44）、`world_rules`（8）、`claim_types`（7）、`facts`（9）、`intel_facts`（9） | `path` / `fact_code` | `WorldLedger`（LLM 能改什么、改多少）、`ClaimLedger`、`Intel` |
 | 事件 | `events`（30）、`event_choices`（90）、`chapter_events`（31）、`chapter_event_choices`（72）、`chapter_branches`（32）、`faction_escalation`（6） | `event_id` / `choice_id` / `branch_id` | `EventSystem`、`EventEffects`、`TriggerDsl` |
+| 家族的兵 | `summons_answers`（5） | 行序（第一行 `min_score` 被分数达到的即为回答） | `HouseSummons` |
 | 庄园与经济 | `manor_focus`（12）、`manor_buildings`（23）、`building_inputs`（8）、`manor_estates`（36）、`goods_economy`（71）、`goods_economy_defaults`（16）、`workshop_rates`（3） | `focus_code` / `building_code` / `good_code` | `MapManors`、`ManorEconomy`、`RealmEconomy`、`IndustrySystem`、`WorkshopSystem` |
 | 治理（LEDGER） | `ledger_governance`（4）及 `ledger_*` 其余 9 张 | `flow_type` / `type_id` / `link_id` | `Governance`、`Ledger`、`LedgerResolvers` |
 | 军事、信使、天气 | `army_*`（11 张）、`unit_models`、`courier_kinds`、`road_speed`、`spy_difficulty`、`weather`、`weather_odds` | `arm` / `tier` / `kind` | `ArmySystem`、`SupplySystem`、`CourierSystem`、`SpySystem`、`Weather` |
@@ -116,16 +117,17 @@ erDiagram
 | `province_owner` + `territory_log` | province → kingdom（只存易主的） | 领土变化，经 `MapOwnership.set_owner`（必须带理由） | 征服、事件 | 是 |
 | `world` + `world_log` | path → value（只存变过的） | 世界账本：LLM 和事件能改的字段，受 `world_schema.csv` 限幅 | `WorldLedger.apply` | 是 |
 | `manor_owner`、`manor_province`、`manor_buildings`、`manor_works`、`manor_focus` + `manor_log` | cell id（字符串）→ … | 庄园易主、跨境并入、已建建筑、在建工程、选定产业 | `MapManors`、庄园命令 | 是 |
-| `houses` | family → {`purse`, `unpaid`, `memory`, `enemy_days`, `log`}（整金；`log` 条目 `{tick, kind, delta, reason}`） | 本国除王室外每个家族的钱袋、欠缴、对王室的记忆（规则见 `ECONOMY_SYSTEM.md` §4）。王室家族没有记录。LLM 不能改。旧存档缺此字段时由 `HouseContract.ensure` 补种 | `HouseContract` | 是 |
+| `houses` | family → {`purse`, `unpaid`, `memory`, `enemy_days`, `log`, 召集后的 `summons: {sent_day, regiments, answer, answered_day, shield_gold, countered, sent_early, free_days_warned}`}（整金；`log` 条目 `{tick, kind, delta, reason}`，kind 为 `memory`、`dues` 或 `pay`（付给自家兵员的军饷）；`answer` 在信使未到时为空；`sent_early` 在本次召集的提前遣返 +5 记过之后为真，`free_days_warned` 在元帅为本次召集写过免费日将尽的信之后为真） | 本国除王室外每个家族的钱袋、欠缴、对王室的记忆（规则见 `ECONOMY_SYSTEM.md` §4），以及最近一次召集与回答（§5.3，`HouseSummons`）。王室家族没有记录。LLM 不能改。旧存档缺此字段时由 `HouseContract.ensure` 补种 | `HouseContract` | 是 |
 | `idle_buildings` | cell → [building] | 本月缺原料停工的建筑，每月整体重写 | `IndustrySystem.settle_month` | 是 |
 | `workshop_rate`、`closed_routes` | — | 军工坊开工率、被关闭的贸易路线 | 命令 | 是 |
 | `governors`、`skims`、`caught`、`records` | — | 谁管哪条流、贪了多少（真相）、被审计抓到的记录、永久档案 | `Governance`、`LEDGER_AUDIT` | 是 |
-| `regiments` | code → {位置（整米）、目的地、命令、士气、伤员、补给（整单位）、`carry_days`（携带天数命令）、训练} | 玩家的部队 | `ArmySystem`、信使送达的命令 | 是 |
+| `regiments` | code → {位置（整米）、目的地、命令、士气、伤员、补给（整单位）、`carry_days`（携带天数命令）、训练；`house`（所属家族，王室的为 `MapManors.crown`）、`free_days`（本年剩余免费服役天数）、受召期间的 `service: {from_day}`、回乡行军中的 `going_home`、王室招募的 `crown_raised`；`ArmyPay` 的 `pay_days: {crown_home, crown_field, house_home, house_field}`（本月按日计、月末清掉）、王室欠饷 `owed`（整金）与连续欠饷月数 `owed_months`；无人进攻而结束的战斗放走的撤退部队带 `let_go`（它离开的那一方的部队，分开或行军结束时清掉；敌军 `foes` 的记录同样）} | 玩家的部队；归属规则见 `ECONOMY_SYSTEM.md` §5.1、§5.4 | `ArmySystem`、信使送达的命令、`ArmyPay`（军饷天数与欠饷）、`HouseLevies`（归属与服役；旧存档缺 `house` 时由 `HouseLevies.ensure` 补上，在外或有行军命令的家族部队当天算作受召） | 是 |
+| `battles` | 数组，每场战斗一条 {`id`、双方 `att` / `def`、编组与回合…；无人进攻且有部队撤退的那天起记 `quiet_since`（日），过 `battle_quiet_end_days` 天战斗结束} | 进行中的战斗（规则见 `GAME_RULES.md` 的 Battles；`data/battle/balance.csv` 的 `battle_held_step_min_m`、`battle_quiet_end_days`） | `BattleSystem` | 是 |
 | `forage_stripped`、`grievance`、`conduct_marks` | 省 → ‰ / 王国 → 点数 / 键 → 月份 | 被就地征粮刮薄的省、劫掠积下的怨恨（目前只显示）、每月一次的标记；部队另有 `forage`、`forage_days`、`deserted`、`desert_rem` | `ArmyConduct` | 是 |
 | `town_stock` | burg → {crown, lord, house}（整补给单位） | 各己方城镇自己的战略物资库存；`metrics.strategic` / `lord_strategic` 是 crown / lord 两项之和折成的金 | `TownStores`（月末存入、`reconcile`）、`SupplyLines`（每日扣减） | 是 |
 | `supply_lines` | regiment code → {town, rate, state, 月计数…} | 每支部队至多一条补给线（ordered / riding / flowing / cut） | `SupplyLines`、补给命令送达 | 是 |
 | `couriers` / `next_courier_id` | 数组 | 路上的信使（编号越大命令越新） | `CourierSystem` | 是 |
-| `missives` / `next_missive_id` | 数组 | 收到的信：回执、月报、密探报告、审计 | `MissiveLog` | 是 |
+| `missives` / `next_missive_id` | 数组 | 收到的信：回执、月报、密探报告、审计；一封信可带 `actions`（它提供的命令 `{action_code, params, label}`，屏幕按当时的状态校验后画成按钮） | `MissiveLog` | 是 |
 | `wealth_tiers` | province → 0/1/2 | 各省贫富三档，每月结算后定格 | `Intel.settle_wealth_tiers` | 是 |
 | `event_state`、`pending_event`、`cooldowns`、`promises`、`recent_outcomes` | — | 事件调度、冷却、承诺 | `EventSystem`、`ActionSystem` | 是 |
 
@@ -171,7 +173,7 @@ flowchart TD
 3. `CourierSystem.ride_day`：信使在部队行军之后走，当天送到的命令从次日起执行。
 4. `SupplyLines.day_step`：城镇给驻扎的部队补满携带量；补给线的状态、截断、送达与运费。
 5. `ArmyStores.eat_day`：部队吃掉一天的补给；`hunger_day`：存粮不足 5 天则每天掉士气；`SupplyLines.warn_day`：低粮、断粮、城镇库存告急的警告。
-6. `RealmEconomy.step_day`：把本月的经济计算分摊到当天的省份桶里；`HouseContract.step_day`：数各家族的省份被敌军占据而无王军的天数。当天的补给消息合成**一封**快报（`MissiveWriter.supply_dispatch`）。
+6. `RealmEconomy.step_day`：把本月的经济计算分摊到当天的省份桶里；`HouseContract.step_day`：数各家族的省份被敌军占据而无王军的天数；`ArmyPay.step_day`：每支活着的部队和舰队记一天军饷，按谁付、在家还是在外（舰队在海上算在外）（`ECONOMY_SYSTEM.md` §5.5）。当天的补给消息合成**一封**快报（`MissiveWriter.supply_dispatch`）。
 
 **月末**（`TickEngine.advance`），先结算刚结束的月，再翻月：
 
@@ -182,8 +184,9 @@ flowchart TD
   C --> D["MarketSystem.settle_month<br/>贸易关税进国库"]
   D --> E["Intel.settle_wealth_tiers<br/>定格各省贫富档"]
   E --> F["TownStores.reconcile + MissiveLog：管家月报、欠缴信"]
-  F --> G["ArmySystem.settle_month<br/>伤员归队、士气向存粮天数决定的目标漂移、训练"]
-  G --> H["SupplyLines.settle_month<br/>元帅月报、克扣入账、月计数清零"]
+  F --> G["ArmySystem.settle_month<br/>ArmyPay.settle_month 按天数发饷，每个付款方每月只取整一次：王室先付自己的（含舰队），再付免费天数已满的家族部队，不够的记欠饷；家族从钱袋付<br/>伤员归队、士气向存粮天数决定的目标漂移、训练"]
+  G --> F2["HouseLevies.settle_owners<br/>发饷之后：非王室固定的部队归其征召省份当前的控制者（王室或本国家族）"]
+  F2 --> H["SupplyLines.settle_month<br/>元帅月报、克扣入账、月计数清零"]
   H --> I["tick += 1，day = 1<br/>新月第一天：工程、信使、行军、吃饭"]
   I --> J["_drift：正统等指标回归<br/>RelationshipGraph.drift<br/>ClaimLedger.resolve_due<br/>过期承诺 → 好感 -、记仇"]
   J --> K["ConcernScanner.scan → 大臣建议<br/>EventSystem.roll → 本月事件"]

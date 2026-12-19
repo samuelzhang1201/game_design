@@ -107,3 +107,17 @@ func test_broken_promise_becomes_minister_beat_before_concerns() -> void:
 	assert_eq(beats[0]["kind"], "minister")
 	assert_eq(beats[0]["portrait_id"], "char_marshal")
 	assert_gt(String(beats[0]["text"]).length(), 0, "promise beat is spoken")
+
+## The Steward's warning that the pay empties the treasury names the day it
+## runs dry, worded from the concern's date.
+func test_the_treasury_months_concern_names_the_day_it_runs_dry() -> void:
+	var s := SuiteData.campaign(data, 42)
+	var r := TickReport.new()
+	r.concerns = [{"seat": "steward", "metric": "treasury_months", "value": 3,
+		"day": Calendar.date(5), "severity": 0.5}]
+	var text := ""
+	for b in ConversationBeats.build(r, s, data):
+		if b["kind"] == "minister" and b["portrait_id"] == "char_steward":
+			text = String(b["text"])
+	assert_string_contains(text, Words.text(data, s, Calendar.date(5)))
+	assert_false(text.contains("missing template"), text)

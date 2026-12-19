@@ -28,7 +28,7 @@ func before_each() -> void:
 	for key in repo.weather_odds:
 		repo.weather_odds[key] = {"clear": 1, "rain": 0, "mud": 0, "snow": 0, "blizzard": 0}
 	Weather.forget()
-	s = SuiteData.campaign(repo, 11)
+	s = SuiteData.summoned(repo, SuiteData.campaign(repo, 11))
 	s.tick = 1
 	s.day = 5
 	Intel.dev_all = false

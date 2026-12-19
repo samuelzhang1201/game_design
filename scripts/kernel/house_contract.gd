@@ -3,7 +3,7 @@ extends RefCounted
 ## The houses of the player's realm and what each owes the crown
 ## (docs/design/ECONOMY_SYSTEM.md §4): GameState.houses, family ->
 ## {purse, unpaid, memory, enemy_days, log}. The crown's own house keeps no
-## record. A log entry is {tick, kind: "memory"|"dues", delta, reason: Msg}.
+## record. A log entry is {tick, kind: "memory"|"dues"|"pay", delta, reason: Msg} (log_line).
 
 ## The families of the provinces the player's realm holds now, sorted, without
 ## the crown's house.
@@ -39,18 +39,20 @@ static func ensure(repo: DataRepository, state: GameState) -> void:
 			"unpaid": 0, "memory": 0, "enemy_days": 0, "log": []}
 
 ## How the house feels about the crown, -100..100: its voice's opinion plus
-## what it remembers.
-static func regard(repo: DataRepository, state: GameState, family: String) -> int:
-	return regards(repo, state, [family])[family]
+## what it remembers, with its memory moved by `memory_delta` (within ±100)
+## for a regard it would have.
+static func regard(repo: DataRepository, state: GameState, family: String, memory_delta := 0) -> int:
+	return regards(repo, state, [family], memory_delta)[family]
 
 ## The regard of each of `families`, in their order, from one reading of who
-## speaks for them: family -> -100..100.
-static func regards(repo: DataRepository, state: GameState, families: Array) -> Dictionary:
+## speaks for them, each memory moved by `memory_delta` within ±100: family -> -100..100.
+static func regards(repo: DataRepository, state: GameState, families: Array, memory_delta := 0) -> Dictionary:
 	var voices := MapManors.house_voices(repo, state, families)
 	var out := {}
 	for family: String in families:
 		var opinion: int = state.characters[voices[family]].opinion if voices.has(family) else 0
-		var memory := int((state.houses.get(family, {}) as Dictionary).get("memory", 0))
+		var memory := clampi(int((state.houses.get(family, {}) as Dictionary).get("memory", 0)) + memory_delta,
+			-100, 100)
 		out[family] = clampi(opinion + memory, -100, 100)
 	return out
 
@@ -59,8 +61,16 @@ static func remember(repo: DataRepository, state: GameState, family: String, del
 		reason: Dictionary) -> void:
 	var h: Dictionary = state.houses[family]
 	h["memory"] = clampi(int(h["memory"]) + delta, -100, 100)
+	log_line(repo, state, family, "memory", delta, reason)
+
+## Adds an entry to a house's log, {tick, kind, delta, reason}, keeping the
+## newest house_log_keep. Kinds: "memory" (delta in points), "dues" (gold
+## withheld) and "pay" (gold it paid its men, negative).
+static func log_line(repo: DataRepository, state: GameState, family: String, kind: String, delta: int,
+		reason: Dictionary) -> void:
+	var h: Dictionary = state.houses[family]
 	var log: Array = h["log"]
-	log.append({"tick": state.tick, "kind": "memory", "delta": delta, "reason": reason})
+	log.append({"tick": state.tick, "kind": kind, "delta": delta, "reason": reason})
 	var keep := maxi(int(repo.bal("house_log_keep")), 1)
 	if log.size() > keep:
 		h["log"] = log.slice(log.size() - keep)
@@ -101,12 +111,8 @@ static func settle_month(repo: DataRepository, state: GameState, months: Diction
 			if int(h["unpaid"]) == 0:
 				began.append(family)
 			h["unpaid"] = int(h["unpaid"]) + withheld
-			(h["log"] as Array).append({"tick": state.tick, "kind": "dues", "delta": withheld,
-				"reason": Msg.make("house.reason.withheld",
-					{"gold": withheld, "regard_signed": regard(repo, state, family)})})
-			var keep := maxi(int(repo.bal("house_log_keep")), 1)
-			if (h["log"] as Array).size() > keep:
-				h["log"] = (h["log"] as Array).slice((h["log"] as Array).size() - keep)
+			log_line(repo, state, family, "dues", withheld, Msg.make("house.reason.withheld",
+				{"gold": withheld, "regard_signed": regard(repo, state, family)}))
 		h["purse"] = int(h["purse"]) + int(m["change"])
 		h["memory"] = int(h["memory"]) - clampi(int(h["memory"]), -fade, fade)
 	return began
@@ -154,23 +160,29 @@ static func press(repo: DataRepository, state: GameState, family: String) -> int
 		Msg.make("house.reason.pressed", {"gold": gold}))
 	return gold
 
-## The king forgives a house its unpaid dues. Its memory rises by
-## house_memory_forgive for each month of its dues struck out, in proportion
-## and floored, at most house_memory_forgive_max: a small debt buys little.
-## A house with no dues this month (it holds no land) is owed the most.
-## Returns the gold struck out.
+## The king forgives a house its unpaid dues: they are struck out and its
+## memory rises by forgive_worth. Returns the gold struck out.
 static func forgive(repo: DataRepository, state: GameState, family: String) -> int:
 	ensure(repo, state)
+	var worth := forgive_worth(repo, state, family)
 	var h: Dictionary = state.houses[family]
 	var gold := int(h["unpaid"])
 	h["unpaid"] = 0
+	remember(repo, state, family, worth, Msg.make("house.reason.forgiven", {"gold": gold}))
+	return gold
+
+## What forgiving the house's unpaid dues now adds to its memory:
+## house_memory_forgive for each month of its dues struck out, in proportion
+## and floored, at most house_memory_forgive_max: a small debt buys little.
+## A house with no dues this month (it holds no land) is owed the most.
+@warning_ignore("integer_division")  # whole points, floored once
+static func forgive_worth(repo: DataRepository, state: GameState, family: String) -> int:
+	var gold := int((state.houses.get(family, {}) as Dictionary).get("unpaid", 0))
 	var month_dues := int((RealmEconomy.purses(repo, state)["houses"] as Dictionary)
 		.get(family, {}).get("dues", 0))
 	var most := int(repo.bal("house_memory_forgive_max"))
-	var worth := most if month_dues <= 0 \
+	return most if month_dues <= 0 \
 		else mini(int(repo.bal("house_memory_forgive")) * gold / month_dues, most)
-	remember(repo, state, family, worth, Msg.make("house.reason.forgiven", {"gold": gold}))
-	return gold
 
 ## The day's count of enemy days, once per house: a day counts when a province
 ## of the house's (__house_left) holds a foe and no regiment of the king's
@@ -178,7 +190,7 @@ static func forgive(repo: DataRepository, state: GameState, family: String) -> i
 ## house_undefended_days counted days the house's memory falls by
 ## house_memory_undefended and the count starts again.
 static func step_day(repo: DataRepository, state: GameState) -> void:
-	var foes := __foe_provinces(repo, state)
+	var foes := foe_provinces(repo, state)
 	var stood: Dictionary = {}
 	if not foes.is_empty():
 		var held := __guarded_provinces(repo, state)
@@ -253,7 +265,7 @@ static func __house_left(repo: DataRepository, state: GameState, province: Strin
 
 ## The provinces of the player's realm that hold a foe column with men under
 ## arms; an enemy garrison holding a town of the realm counts.
-static func __foe_provinces(repo: DataRepository, state: GameState) -> Array:
+static func foe_provinces(repo: DataRepository, state: GameState) -> Array:
 	var out: Array = []
 	for code: String in state.foes:
 		if ArmySystem.living_count(repo, state, code) <= 0:

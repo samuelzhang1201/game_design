@@ -269,11 +269,12 @@ static func order_with(c: Dictionary, codes: Array) -> Dictionary:
 ## The courier an order for `code` rides with instead of a courier of its own
 ## ({} for none): the NEWEST courier for that regiment, of
 ## the same kind, not yet set out (issued today, no day ridden), riding to the
-## column — never a spy, a decree, or a supply order riding to its town, and
-## never for a decree or an order bound for a town itself. The newest only,
-## so the orders a column receives keep the order they were given in.
+## column — never a spy, a decree, a summons or a supply order riding to its
+## town, and never for a decree, a summons or an order bound for a town
+## itself. The newest only, so the orders a column receives keep the order
+## they were given in.
 static func joinable(state: GameState, kind: String, code: String, order: Dictionary) -> Dictionary:
-	if kind == SPY or String(order.get("action_code", "")) == LawSystem.ACTION \
+	if kind == SPY or String(order.get("action_code", "")) in [LawSystem.ACTION, HouseSummons.ACTION] \
 			or String(order.get("to_town", "")) != "":
 		return {}
 	var newest: Dictionary = {}
@@ -288,7 +289,7 @@ static func joinable(state: GameState, kind: String, code: String, order: Dictio
 	latest_id = maxi(latest_id, maxi(int(supply.get("order_id", 0)), int(pending.get("order_id", 0))))
 	if newest.is_empty() or PrisonerCommunications.is_letter(newest) or int(newest["id"]) < latest_id or not (newest.get("recipient_queue", []) as Array).is_empty() or String(newest.get("kind", "")) != kind or _is_spy(newest) \
 			or int(newest.get("days", 0)) != 0 or int(newest.get("issued", -1)) != state.absolute_day() \
-			or not order_with(newest, [LawSystem.ACTION]).is_empty() \
+			or not order_with(newest, [LawSystem.ACTION, HouseSummons.ACTION]).is_empty() \
 			or String(first_order(newest).get("to_town", "")) != "":
 		return {}
 	return newest
@@ -502,9 +503,16 @@ static func _is_spy(c: Dictionary) -> bool:
 
 
 ## A courier bound for a fixed point, never re-aimed at a column: a spy, a
-## supply order riding to its town, or a decree riding to a place.
+## supply order riding to its town, a decree riding to a place, or a summons.
 static func _fixed_point(c: Dictionary) -> bool:
-	return _is_spy(c) or _is_king_report(c) or place_bound(c) or String(first_order(c).get("to_town", "")) != ""
+	return _is_spy(c) or _is_king_report(c) or place_bound(c) or house_bound(c) \
+		or String(first_order(c).get("to_town", "")) != ""
+
+
+## A summons (HouseSummons) riding to its house's town: his target is "", he
+## is never lost for want of a regiment and never re-aimed.
+static func house_bound(c: Dictionary) -> bool:
+	return String(first_order(c).get("action_code", "")) == HouseSummons.ACTION
 
 
 ## A decree (LAW_SET) riding to a place — a province or a camp's town — not
@@ -518,9 +526,10 @@ static func place_bound(c: Dictionary) -> bool:
 
 
 ## Whether a courier rides for a unit, and so is lost when it is gone: every
-## courier but a spy and a decree to a place.
+## courier but a spy, a decree to a place and a summons.
 static func _chases(c: Dictionary) -> bool:
-	return not PrisonerCommunications.is_letter(c) and not _is_spy(c) and not _is_king_report(c) and not place_bound(c)
+	return not PrisonerCommunications.is_letter(c) and not _is_spy(c) and not _is_king_report(c) \
+		and not place_bound(c) and not house_bound(c)
 
 
 static func _is_king_report(c: Dictionary) -> bool:
@@ -746,6 +755,10 @@ static func deliver(repo: DataRepository, state: GameState, c: Dictionary) -> Di
 	# a decree writes its place's law and touches no order of the column
 	if String(first_order(c).get("action_code", "")) == LawSystem.ACTION:
 		return LawSystem.deliver(repo, state, c)
+	# a summons is answered by its house the day it arrives
+	if house_bound(c):
+		HouseSummons.arrive(repo, state, String(first_order(c)["house"]))
+		return event_of("delivered", c)
 	var said: Array = []
 	var types: Array = []
 	var rolling: Array = []
@@ -878,6 +891,8 @@ static func event_of(type: String, c: Dictionary, weather: String = "") -> Dicti
 		e["law"] = String(order.get("law", ""))
 		e["value"] = String(order.get("value", ""))
 		e["decree_id"] = int(order.get("decree_id", 0))
+	if String(order.get("action_code", "")) == HouseSummons.ACTION:
+		e["house"] = String(order.get("house", ""))
 	return e
 
 
@@ -917,6 +932,15 @@ static func _town_label(repo: DataRepository, town: String) -> String:
 static func headline(repo: DataRepository, e: Dictionary) -> Variant:
 	if e.has("law"):
 		return _law_headline(repo, e)
+	if e.has("house"):
+		match String(e.get("type", "")):
+			"set_out":
+				return Msg.make("news.courier.summons_rides", {"house": String(e["house"])})
+			"delivered":
+				return Msg.make("news.courier.summons_delivered", {"house": String(e["house"])})
+			"fuse":
+				return Msg.make("news.courier.summons_fuse", {"house": String(e["house"])})
+		return ""
 	var regiment := String(e.get("regiment", ""))
 	match String(e.get("type", "")):
 		"set_out":

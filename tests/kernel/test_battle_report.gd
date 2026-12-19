@@ -49,7 +49,7 @@ func _spot(_s: GameState, code: String) -> Vector2i:
 ## A suite campaign with the player's army parked out of the way
 ## (Play.park_army): a camp round the tests' ground would join their battles.
 func _campaign(seed_value: int) -> GameState:
-	var s := SuiteData.campaign(repo, seed_value)
+	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, seed_value))
 	Play.park_army(repo, s, _spot(s, _mine()[0]))
 	return s
 
@@ -208,7 +208,7 @@ func test_two_remote_battles_send_separate_letters_on_actual_arrival() -> void:
 
 
 func test_calm_day_writes_nothing() -> void:
-	var s := SuiteData.campaign(repo, 7)
+	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var engine := TickEngine.new(repo)
 	var before := s.missives.size()
 	_day(engine, s)
@@ -222,7 +222,7 @@ func test_a_delivered_stance_takes_hold_the_day_the_courier_lands() -> void:
 	# settle_day runs AFTER ride_day inside the one day: the day he lands the
 	# battles still run on the old stance, but stance_next is the stance by
 	# the day's end
-	var s := SuiteData.campaign(repo, 7)
+	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var code: String = _mine()[0]
 	var actions := ActionSystem.new(repo)
 	actions.execute(ActionRequest.make("ARMY_STANCE", {"regiment": code, "stance": "hold"}), s)
@@ -436,7 +436,7 @@ func test_the_ending_is_told_from_the_players_side() -> void:
 func test_battle_letters_are_capped_apart() -> void:
 	repo.balance["missive_keep_battle"] = 3.0
 	repo.balance["missive_keep_per_column"] = 2.0
-	var s := SuiteData.campaign(repo, 7)
+	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	s.missives.clear()
 	var first := MissiveLog.add(repo, s, MissiveLog.make("receipt", "credible", 1, {}, "r", []))
 	for i in 5:
@@ -466,7 +466,7 @@ func test_the_cap_key_exists() -> void:
 ## --- Under arms (Task 3 review) --------------------------------------------------
 
 func test_under_arms_does_not_count_the_dead() -> void:
-	var s := SuiteData.campaign(repo, 7)
+	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var code: String = _mine()[0]
 	var heads := MilitaryRoster.living(s, code)
 	assert_false(People.move(repo, s, code, "fit", "dead", 123, "reported_dead").has("error"))
@@ -489,7 +489,7 @@ func test_under_arms_does_not_count_the_dead() -> void:
 func test_delivered_battle_reports_share_battle_cap_and_preserve_general_letters() -> void:
 	repo.balance["missive_keep_battle"] = 3
 	repo.balance["missive_keep_per_column"] = 2
-	var s := SuiteData.campaign(repo, 7)
+	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	s.missives.clear()
 	s.couriers.clear()
 	var spy := MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", s.absolute_day(), {}, "Spy report", []))
@@ -524,3 +524,27 @@ static func _battle_lines() -> Dictionary:
 		if String(k).begins_with("letter.battle."):
 			out[String(k).trim_prefix("letter.battle.")] = String(table.get_message(k))
 	return out
+
+
+## The words of a quiet battle's end ("withdrawn"): who drew off.
+func _withdrawn_key(left: Array) -> String:
+	var s := SuiteData.campaign(repo, 7)
+	var mine := String(_mine()[0])
+	var foe := String(_theirs()[0])
+	s.foes[foe] = ArmySystem.starting_state(repo, Units.row(repo, foe, s))
+	var departures: Array = []
+	for code: String in left:
+		var c := mine if code == "mine" else foe
+		departures.append({"code": c, "side": "att" if code == "mine" else "def", "why": "withdrawn"})
+	var letter := MissiveWriter.battle_report(repo, s, [{"kind": "end", "battle_id": 77, "why": "withdrawn",
+		"winner": "", "att": [mine], "def": [foe], "rounds": 3, "town": "", "place_x_m": 1000, "place_y_m": 1000,
+		"left": departures}])
+	for f: Dictionary in letter["facts"]:
+		if String(f["key"]) == "end@77":
+			return Msg.key_of(f["text"])
+	return ""
+
+func test_a_quiet_end_says_which_side_drew_off() -> void:
+	assert_eq(_withdrawn_key(["foe"]), "letter.battle.battle_end_withdrawn", "the enemy drew off")
+	assert_eq(_withdrawn_key(["mine"]), "letter.battle.battle_end_withdrawn_ours", "the king's men drew off")
+	assert_eq(_withdrawn_key(["mine", "foe"]), "letter.battle.battle_end_draw", "both drew off")

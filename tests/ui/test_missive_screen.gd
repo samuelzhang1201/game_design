@@ -394,3 +394,39 @@ func test_an_audit_letter_opens_the_ledger() -> void:
 	r.ledger_screen().close()
 	ms.select(_letter("credible"))
 	assert_eq(ms.show_on_map_button().text, "Show on map", "a letter about a place keeps its words")
+
+
+## A letter's orders (MissiveLog `actions`) are buttons on the desk: each
+## validated against the live state, a refused one grey with its refusal as
+## its tooltip; a press goes through the session to the kernel and the desk is
+## drawn again.
+func test_a_letters_orders_go_through_the_session() -> void:
+	session.run(&"start_campaign", [44])
+	var data := session.kernel.data
+	var id: int = session.fixture(func(st: GameState) -> Variant:
+		var m := MissiveLog.make("rumour", "rumour", 3, MissiveLog.subject("point", "", -1, Vector2(500, 300)),
+			"Riders", [], [
+				{"action_code": "HOUSE_SUMMON", "params": {"house": "Harrow"}, "label": Msg.make("letter.order.summon", {"house": "Harrow"})},
+				{"action_code": "DUES_PRESS", "params": {"house": "Harrow"}, "label": Msg.make("card.order.dues_press")}])
+		return MissiveLog.add(data, st, m))
+	var r := _root()
+	await _enter(r)
+	r.toggle_missives()
+	var ms := r.missive_screen()
+	(ms.find_child("Note%d" % id, true, false) as Button).pressed.emit()
+	await wait_process_frames(1)
+	var summon := ms.find_child("LetterOrder_0", true, false) as Button
+	var press := ms.find_child("LetterOrder_1", true, false) as Button
+	assert_not_null(summon)
+	assert_not_null(press)
+	assert_eq(summon.text, UiPalette.command_label(Words.say(data, null, "letter.order.summon", {"house": "Harrow"})))
+	assert_false(summon.disabled)
+	assert_true(press.disabled, "Harrow owes nothing")
+	assert_eq(press.tooltip_text, Words.say(data, null, "order.refused.nothing_owed", {"house": "Harrow"}))
+	summon.pressed.emit()
+	await wait_process_frames(3)
+	assert_true((session.kernel.state.houses["Harrow"] as Dictionary).has("summons"), "the kernel sent the summons")
+	summon = ms.find_child("LetterOrder_0", true, false) as Button
+	assert_true(summon.disabled, "drawn again: one summons at a time")
+	assert_ne(summon.tooltip_text, "")
+	assert_false("SUMMON" in ms.desk_text(), "an order is not one of the letter's facts")

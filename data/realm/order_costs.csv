@@ -53,3 +53,6 @@ ARMY_TASK,gold:-1:the marshal prepares an area task warrant,1,"Each new area tas
 ARMY_TASK_CANCEL,gold:-1:the marshal prepares an area task recall,1,"A recall is a new revision: filing once plus a courier fee per unit it must ride to"
 DUES_PRESS,gold:-2:the letter under the great seal,1,
 DUES_FORGIVE,gold:-2:the letter under the great seal,1,
+HOUSE_SUMMON,none,0,the ordinary courier's fee (courier_kinds) is charged by the order itself
+HOUSE_COUNTER,none,0,"the offer itself is the cost: its gold, the manor or the dues struck out"
+HOUSE_SEND_HOME,none,0,the house's men leave the king's hand

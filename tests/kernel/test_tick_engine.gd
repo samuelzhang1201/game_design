@@ -26,19 +26,11 @@ func test_the_months_end_settles_the_three_pools() -> void:
 	for seat: String in s.council:
 		salaries += int(float(data.seats[seat].get("salary_gold", 0)))
 	assert_gt(salaries, 0, "ministers are paid")
-	# Wages pay every active fit or wounded person of the player's realm,
-	# including reserves. Sum milli-gold from the source cohorts and round
-	# once over the realm, independently of MilitaryQuality.profile.
-	var wage_milli := 0
-	for cohort: MilitaryCohort in s.military_cohorts.values():
-		if cohort.stage != "active":
-			continue
-		if ArmySystem.realm_of(data, String(cohort.unit_code), s) != data.resolve_realm("player_realm"):
-			continue
-		var living := int(cohort.fit) + int(cohort.wounded)
-		wage_milli += living * int(data.noble_quality[String(cohort.identity)]["wage_per_1000_per_month"])
-	@warning_ignore("integer_division")
-	var military_wages := wage_milli / 1000
+	# A month of pay counted a day at a time (ArmyPay.step_day): the crown pays
+	# its own men where they stand, the houses theirs from their purses.
+	for i in Calendar.DAYS_PER_TICK:
+		ArmyPay.step_day(data, s)
+	var military_wages := ArmyPay.month_bill(data, s)
 	assert_gt(military_wages, 0, "active military personnel are paid separately from ministers")
 	var people := 0
 	for code: String in MapManors.controlled_provinces(data, s):

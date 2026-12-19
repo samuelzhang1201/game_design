@@ -241,13 +241,38 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 		# the word alone; its tooltip says what it does to the roads (no ×0.85 on the card)
 		stats.append(MapCards.stat_row("army_weather", Weather.label_of(repo, wx),
 			Msg.make("card.tip.weather_here", {"what": Weather.describe_kind(repo, wx)})))
+	var house := __house_row(repo, state, code)
+	if not house.is_empty():
+		stats.push_front(house["stat"])
 	return {
 		"kind": "army", "code": code, "title": label,
 		"subtitle": Msg.make("card.army.fleet_of" if naval else "card.army.regiment_of", {"kingdom": kingdom}),
 		"kingdom_code": kingdom, "initial": label.substr(0, 1), "piece": piece,
 		"stats": stats, "rates": [], "fields": fields, "features": [], "production": [],
-		"actions": [], "known": "army", "center": ArmyRoute.position_of(repo, state, r),
+		"actions": house.get("actions", []), "links": house.get("links", {}),
+		"known": "army", "center": ArmyRoute.position_of(repo, state, r),
 		"ask": Msg.make("card.ask.army_state", {"name": label}),
 		# its army, a selection group (spec 2026-11-27-army-groups): {} for none
 		"group": ArmyGroups.summary(repo, state, ArmyGroups.group_of(state, code)) if state != null else {},
 	}
+
+
+## Whose a land regiment of the player's realm is, for its card
+## (ECONOMY_SYSTEM.md §5.1): {stat: the row `army_house`, links: its house's
+## page, actions: the summons of this regiment from its house, validated}; the
+## crown's own has the row alone. {} for any other regiment.
+static func __house_row(repo: DataRepository, state: GameState, code: String) -> Dictionary:
+	if state == null or not state.regiments.has(code) or ArmySystem.is_foe(state, code) \
+			or String(Units.row(repo, code, state).get("is_naval", "0")) == "1" \
+			or ArmySystem.realm_of(repo, code, state) != repo.resolve_realm("player_realm"):
+		return {}
+	var family := HouseLevies.house_of(repo, state, code)
+	if family == MapManors.crown(state):
+		return {"stat": MapCards.stat_row("army_house", Msg.make("card.the_crown"), Msg.make("card.tip.army_crown"),
+			"", "army_house")}
+	var action := {"action_code": HouseSummons.ACTION, "params": {"house": family, "regiments": [code]},
+		"label": Msg.make("card.order.summon")}
+	action["error"] = ActionSystem.new(repo).validate(ActionRequest.make(HouseSummons.ACTION, action["params"].duplicate(true)), state)
+	return {"stat": MapCards.stat_row("army_house", Msg.make("card.house", {"house": family}),
+			Msg.make("card.tip.army_house", {"house": family}), "", "army_house"),
+		"links": MapCards.house_links(repo, state, {"army_house": family}), "actions": [action]}

@@ -260,7 +260,13 @@ static func set_owner(repo: DataRepository, state: GameState, cell_id: int, fami
 ## that is the royal house), else to the first by name. The crown starts
 ## with the capital's province and gains or loses others manor by manor.
 static func controller_of(repo: DataRepository, state: GameState, province_code: String) -> String:
-	var counts := holdings_of_province(repo, state, province_code)
+	return controller_among(repo, state, province_code, holdings_of_province(repo, state, province_code))
+
+## The controller of a province whose manors are held as `counts` ({family:
+## count}), by the rule of controller_of: the live holdings, or a holding as it
+## would be after a sale.
+static func controller_among(repo: DataRepository, state: GameState, province_code: String,
+		counts: Dictionary) -> String:
 	if counts.is_empty():
 		return ""
 	var best := ""

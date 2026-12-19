@@ -337,7 +337,7 @@ func test_a_column_on_a_road_marches_faster_than_one_off_it() -> void:
 ## over a road and the open country and every day's weather on the way (a
 ## march short enough that its stores, which also set its pace, stay full).
 func test_the_days_out_are_the_days_it_takes() -> void:
-	var s := SuiteData.campaign(repo, 7)
+	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	# the forecast is "if the road is clear" (guide/regiments.md, Clearance): no unit stands in the way
 	var clearance: Variant = repo.balance["army_clearance_on"]
 	SuiteData.no_clearance(repo)

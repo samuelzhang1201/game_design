@@ -56,9 +56,12 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 		if not previous.is_empty():
 			return Msg.legacy(previous["error"]) if previous.get("error") is String else previous.get("error", Msg.ok())
 	var row: Dictionary = data.actions[req.action_code]
-	var regiment := String(req.params.get("regiment", ""))
+	var regiment := str(req.params.get("regiment", ""))
 	if bool(state.regiments.get(regiment, {}).get("captured", false)):
 		return Msg.make("order.refused.regiment_surrendered")
+	var not_his := HouseLevies.order_refusal(data, state, req)
+	if not Msg.is_ok(not_his):
+		return not_his
 	if state.cooldowns.get(req.action_code, 0) > state.tick:
 		return Msg.make("order.refused.cooldown", {"action": req.action_code, "tick": int(state.cooldowns[req.action_code])})
 	# The cost row's gold counts too (RECRUIT_COURTIER's retainer, the dowry...),
@@ -174,6 +177,61 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 				return Msg.make("order.refused.nothing_owed", {"house": family})
 			if req.action_code == "DUES_PRESS" and int(h.get("purse", 0)) <= 0:
 				return Msg.make("order.refused.house_purse_empty", {"house": family})
+		"HOUSE_SUMMON":
+			var family := HouseContract.find(data, state, str(req.params.get("house", "")))
+			if family == "":
+				return Msg.make("order.refused.no_such_house", {"house": str(req.params.get("house", ""))})
+			var wanted: Variant = req.params.get("regiments", [])
+			if not wanted is Array:
+				return Msg.make("order.refused.not_house_regiment", {"regiment": str(wanted), "house": family})
+			var own := HouseLevies.regiments_of(data, state, family)
+			for code: Variant in wanted:
+				if not str(code) in own or HouseLevies.is_kings(data, state, str(code)):
+					return Msg.make("order.refused.not_house_regiment", {"regiment": str(code), "house": family})
+			var soon := HouseSummons.refusal(data, state, family, wanted)
+			if not Msg.is_ok(soon):
+				return soon
+			var fee := needs + float(CourierSystem.fee_gold(data, CourierSystem.ORDINARY))
+			if BattleOrders.available_gold(state) < fee:
+				return Msg.make("order.refused.no_gold", {"action": req.action_code, "gold": int(fee)})
+		"HOUSE_COUNTER":
+			var family := HouseContract.find(data, state, str(req.params.get("house", "")))
+			if family == "":
+				return Msg.make("order.refused.no_such_house", {"house": str(req.params.get("house", ""))})
+			var shut := HouseSummons.counter_refusal(data, state, family)
+			if not Msg.is_ok(shut):
+				return shut
+			match str(req.params.get("offer", "")):
+				"gold":
+					var gold: Variant = req.params.get("gold", 0)
+					if not (gold is int or gold is float) or int(gold) <= 0:
+						return Msg.make("order.refused.counter_bad_offer", {"house": family})
+					if BattleOrders.available_gold(state) < needs + int(gold):
+						return Msg.make("order.refused.no_gold", {"action": req.action_code, "gold": int(needs) + int(gold)})
+				"manor":
+					var cell := int(req.params.get("manor", -1)) if (req.params.get("manor") is int or req.params.get("manor") is float) else -1
+					if not MapManors.is_manor(data, cell) or not MapManors.is_crowns(data, state, cell):
+						return Msg.make("order.refused.counter_bad_offer", {"house": family})
+				"forgive":
+					if int((state.houses.get(family, {}) as Dictionary).get("unpaid", 0)) <= 0:
+						return Msg.make("order.refused.nothing_owed", {"house": family})
+				_:
+					return Msg.make("order.refused.counter_bad_offer", {"house": family})
+		"HOUSE_SEND_HOME":
+			var family := HouseContract.find(data, state, str(req.params.get("house", "")))
+			if family == "":
+				return Msg.make("order.refused.no_such_house", {"house": str(req.params.get("house", ""))})
+			var named: Variant = req.params.get("regiments", [])
+			if not named is Array:
+				return Msg.make("order.refused.not_serving", {"regiment": str(named), "house": family})
+			var serving := HouseLevies.serving(data, state, family)
+			if serving.is_empty():
+				return Msg.make("order.refused.none_serving", {"house": family})
+			for code: Variant in (named as Array if not (named as Array).is_empty() else serving):
+				if not str(code) in serving:
+					return Msg.make("order.refused.not_serving", {"regiment": str(code), "house": family})
+				if HouseLevies.engaged(data, state, str(code)):
+					return Msg.make("order.refused.regiment_engaged", {"regiment": str(code)})
 		"GOODS_BUY", "GOODS_SELL":
 			var pool := String(req.params.get("pool", ""))
 			if not pool in ["strategic", "civil"]:
@@ -226,6 +284,9 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 ## (spec 2026-10-02-war-room-v2 §3.1), so a pencil is refused only for a
 ## place no seal could ever send it to.
 func validate_place(req: ActionRequest, state: GameState) -> Dictionary:
+	var not_his := HouseLevies.order_refusal(data, state, req)
+	if not Msg.is_ok(not_his):
+		return not_his
 	return ActionValidators.validate_army(data, req, state, false)
 
 const ARMY_TASK_CODES := ["ARMY_TASK", "ARMY_TASK_CANCEL"]
@@ -709,6 +770,30 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			var struck := HouseContract.forgive(data, state, family)
 			effects.append({"metric": "regard", "delta": data.bal("house_memory_forgive"),
 				"reason": Msg.make("outcome.dues.forgiven", {"house": family, "gold": struck})})
+		"HOUSE_SUMMON":
+			var family := HouseContract.find(data, state, str(req.params["house"]))
+			var c := HouseSummons.send(data, state, family, req.params.get("regiments", []))
+			_apply(state, effects, "treasury", -float(CourierSystem.fee_gold(data, CourierSystem.ORDINARY)),
+				Msg.make("outcome.summons.fee", {"house": family}))
+			effects.append({"metric": "army", "delta": 0.0, "reason": Msg.make("outcome.summons.rides",
+				{"house": family, "n": CourierSystem.days_left(data, state, c)})})
+		"HOUSE_COUNTER":
+			var family := HouseContract.find(data, state, str(req.params["house"]))
+			var offer := str(req.params["offer"])
+			if offer == "gold":
+				_apply(state, effects, "treasury", -float(int(req.params["gold"])),
+					Msg.make("outcome.counter.gold", {"house": family, "gold": int(req.params["gold"])}))
+			var again := HouseSummons.counter(data, state, family, req.params)
+			effects.append({"metric": "regard", "delta": float(int(again["memory"])),
+				"reason": Msg.make("outcome.counter.answered", {"house": family,
+					"n": (again["sent"] as Array).size()})})
+		"HOUSE_SEND_HOME":
+			var family := HouseContract.find(data, state, str(req.params["house"]))
+			var asked: Array = req.params.get("regiments", [])
+			var sent := HouseLevies.send_home(data, state, family,
+				asked if not asked.is_empty() else HouseLevies.serving(data, state, family), true)
+			effects.append({"metric": "army", "delta": 0.0,
+				"reason": Msg.make("outcome.house.sent_home", {"house": family, "n": sent.size()})})
 		"GOODS_BUY":
 			var pool := String(req.params["pool"])
 			var gold := int(req.params["gold"])

@@ -337,6 +337,9 @@ msgstr "守方溃败"
 msgid "army.warrant.end.town_fallen"
 msgstr "城镇已陷落"
 
+msgid "army.warrant.end.withdrawn"
+msgstr "双方已脱离接触"
+
 msgid "army.warrant.executed"
 msgstr "战场军令仅执行一次：{action}。"
 
@@ -1371,6 +1374,9 @@ msgstr "陛下，有人在私下议论王冠本身。最好趁流言尚未坐实
 
 msgid "council.template.concern_treasury.any.0.text"
 msgstr "国库里有 {value} 金，而我们的开支并不会随之缩减。"
+
+msgid "council.template.concern_treasury_months.any.0.text"
+msgstr "照这样下去，陛下，到{day}国库就会被军饷掏空。进账抵不上这笔开销。"
 
 msgid "council.template.concern_unrest.any.0.text"
 msgstr "陛下，村子里已有议论。动荡已到 {value}，还在上升。"
@@ -7416,6 +7422,9 @@ msgstr "{place}之战在第 {rounds} 天结束：再没有人站着去争夺战�
 msgid "letter.battle.battle_end_withdrawn"
 msgstr "{place}之战在第 {rounds} 天中止：{raider_realm}的大军撤兵回国，战场留在了{player_realm}的人手中。"
 
+msgid "letter.battle.battle_end_withdrawn_ours"
+msgstr "{place}之战在第 {rounds} 天中止：{player_realm}的人马撤离，战场留在了{raider_realm}的大军手中。"
+
 msgid "letter.battle.battle_end_won"
 msgstr "{place}之战在第 {rounds} 天结束：{player_realm}的旗帜占据了战场。"
 
@@ -8699,6 +8708,12 @@ msgstr "{manor}所在的省份不受王室控制"
 
 msgid "order.refused.manor_purse_short"
 msgstr "你的私库买不起{manor}（{house}家族要价 {price} 金）"
+
+msgid "order.refused.house_keeps_province"
+msgstr "{house}家族不肯出让{manor}：那会使它失去{province}，而它的兵就驻在那里。"
+
+msgid "order.refused.recruit_house_regard"
+msgstr "{house}家族对你的好感不够，不许你在{province}征兵。"
 
 msgid "order.refused.manor_treasury_short"
 msgstr "王室国库买不起{manor}（{house}家族要价 {price} 金）"
@@ -12560,6 +12575,15 @@ msgstr "总管的信 — 税被扣留"
 msgid "order.refused.house_cannot_pay"
 msgstr "{house} 家付不起 {price} 金币的庄园价款"
 
+msgid "order.refused.going_home"
+msgstr "{regiment}正开回{house}家族的领地，不再听你号令"
+
+msgid "order.refused.house_regiment"
+msgstr "{regiment}是{house}家族的兵，不归你指挥；要用它，先召集该家族"
+
+msgid "order.refused.house_regiment_late"
+msgstr "{regiment}是{house}家族的兵，{day}才到；到了才听你号令"
+
 msgid "order.refused.house_purse_empty"
 msgstr "{house} 家的家财已空，拿不出金币"
 
@@ -12580,3 +12604,217 @@ msgstr "{what}\n点击查看该家族的页面。"
 
 msgid "ui.map.card.of_late"
 msgstr "近事"
+
+msgid "order.refused.none_to_summon"
+msgstr "{house}家族的军团都已在为你效力或在路上，无人可召"
+
+msgid "order.refused.summons_too_soon"
+msgstr "{house}家族刚被召集过；{day}起才能再召"
+
+msgid "order.refused.not_house_regiment"
+msgstr "{regiment}不是{house}家族能派出的兵"
+
+msgid "outcome.summons.fee"
+msgstr "一名信使带着召集令前往{house}家族"
+
+msgid "outcome.summons.rides"
+msgid_plural "outcome.summons.rides"
+msgstr[0] "召集令送往{house}家族；约 {n} 天"
+
+msgid "news.courier.summons_rides"
+msgstr "一名信使带着召集令前往{house}家族。"
+
+msgid "news.courier.summons_delivered"
+msgstr "{house}家族收到召集令并作答。"
+
+msgid "news.courier.summons_fuse"
+msgstr "给{house}家族的召集令始终没有送到。"
+
+msgid "world.reason.shield_money"
+msgstr "{house}家族为未派出的兵交的代役金"
+
+msgid "letter.title.summons"
+msgstr "{house}家族对召集令的答复"
+
+msgid "letter.label.summons_regard"
+msgstr "{house}家 — 对王室态度"
+
+msgid "letter.label.summons_enemy_realm"
+msgstr "敌军在王国境内"
+
+msgid "letter.label.summons_enemy_house"
+msgstr "敌军在{house}家的领地上"
+
+msgid "letter.label.summons_owed"
+msgstr "王室拖欠军饷"
+
+msgid "letter.label.summons_answer"
+msgstr "{house}家 — 答复"
+
+msgid "letter.label.summons_shield"
+msgstr "{house}家 — 未派兵的代役金"
+
+msgid "letter.label.summons_gap"
+msgstr "离更好的答复还差的分数"
+
+msgid "letter.summons.all"
+msgid_plural "letter.summons.all"
+msgstr[0] "立即派出全部 {n} 个团"
+
+msgid "letter.summons.all_late"
+msgid_plural "letter.summons.all_late"
+msgstr[0] "派出全部 {n} 个团，{day}才到"
+
+msgid "letter.summons.half"
+msgid_plural "letter.summons.half"
+msgstr[0] "派出 {n} 个团，其余的交 {gold} 金币"
+
+msgid "letter.summons.money"
+msgstr "不派兵，交 {gold} 金币代替"
+
+msgid "letter.summons.refuse"
+msgstr "拒绝召集"
+
+msgid "data.action.house_summon.label"
+msgstr "召集某家族的军团"
+
+msgid "order.refused.counter_not_open"
+msgstr "{house}家族没有可讨价还价的答复，或其答复已定"
+
+msgid "order.refused.counter_bad_offer"
+msgstr "可向{house}家族提出的只有金币、王室的庄园或免除其欠税"
+
+msgid "order.refused.not_serving"
+msgstr "{regiment}不是正在为你效力的{house}家族军团"
+
+msgid "order.refused.none_serving"
+msgstr "{house}家族没有军团在为你效力"
+
+msgid "order.refused.regiment_engaged"
+msgstr "{regiment}正在交战，战事未了不能离开"
+
+msgid "house.reason.counter_gold"
+msgstr "为其兵员获赠 {gold} 金币"
+
+msgid "house.reason.counter_manor"
+msgstr "为其兵员获赠{manor}"
+
+msgid "house.reason.sent_early"
+msgstr "其兵员在免费服役期满前被遣回"
+
+msgid "house.reason.kept_late"
+msgstr "其兵员被留用超过免费服役期"
+
+msgid "house.reason.unpaid"
+msgstr "其兵员被拖欠军饷"
+
+msgid "manor.reason.counter_offer"
+msgstr "为其兵员赠予{house}家族"
+
+msgid "army.task.sent_home"
+msgstr "遣回{house}家族"
+
+
+msgid "outcome.counter.gold"
+msgstr "向{house}家族提出 {gold} 金币"
+
+msgid "outcome.counter.answered"
+msgid_plural "outcome.counter.answered"
+msgstr[0] "{house}家族重新答复，再派出 {n} 个团"
+
+msgid "outcome.house.sent_home"
+msgid_plural "outcome.house.sent_home"
+msgstr[0] "{house}家族的 {n} 个团开拔回乡"
+
+msgid "data.action.house_counter.label"
+msgstr "就家族的答复讨价还价"
+
+msgid "data.action.house_send_home.label"
+msgstr "遣回某家族的军团"
+
+msgid "letter.title.pay_missed"
+msgstr "元帅：军饷拖欠了"
+
+msgid "letter.label.pay_owed"
+msgstr "王室欠下的军饷"
+
+msgid "letter.label.pay_regiments"
+msgstr "欠饷的部队"
+
+msgid "letter.label.pay_home_day"
+msgstr "各家族带兵回乡之日"
+
+msgid "letter.title.left_unpaid"
+msgstr "{house}家族带着欠饷的兵回乡"
+
+msgid "letter.label.left_regiments"
+msgstr "{house}家 — 回乡的部队"
+
+msgid "letter.label.left_owed"
+msgstr "{house}家 — 王室欠他们的军饷"
+
+msgid "letter.title.free_days_ending"
+msgstr "元帅：{house}家族的免费服役日将尽"
+
+msgid "letter.label.free_days_left"
+msgstr "{house}家 — 最少的剩余免费日"
+
+msgid "letter.label.free_days_regiments"
+msgstr "{house}家 — 服役中的部队"
+
+msgid "house.reason.paid_men"
+msgstr "付给其兵员 {gold} 金币军饷"
+
+msgid "card.log.pay"
+msgstr "钱袋 {change_signed} · {Season} {month}, Year {year}"
+
+msgid "card.field.men"
+msgstr "兵员"
+
+msgid "card.field.serving"
+msgstr "为你效力"
+
+msgid "card.field.free_days"
+msgstr "剩余免费服役日"
+
+msgid "card.field.army_house"
+msgstr "所属"
+
+msgid "card.men"
+msgid_plural "card.men"
+msgstr[0] "{n} 个团，共 {men} 人"
+
+msgid "card.serving"
+msgid_plural "card.serving"
+msgstr[0] "{n} 个团在役"
+
+msgid "card.free_days"
+msgid_plural "card.free_days"
+msgstr[0] "今年还剩 {n} 天"
+
+msgid "card.order.summon"
+msgstr "召集其兵员"
+
+msgid "card.order.send_home"
+msgstr "遣其兵员回乡"
+
+msgid "card.tip.army_house"
+msgstr "征自{house}家族的领地：只在为你效力时听你号令"
+
+msgid "card.tip.army_crown"
+msgstr "王室自己的兵：听你号令"
+
+msgid "letter.order.summon"
+msgstr "召集{house}家族"
+
+msgid "letter.order.counter_gold"
+msgstr "出 {gold} 金币 — 之后：{answer}"
+
+msgid "letter.order.counter_manor"
+msgstr "割让{manor} — 之后：{answer}"
+
+msgid "letter.order.counter_forgive"
+msgstr "免去其欠税 — 之后：{answer}"
+
+msgid "data.card_section.men.label"
+msgstr "兵员"

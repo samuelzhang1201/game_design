@@ -271,15 +271,21 @@ var manor_province: Dictionary = {}
 ## {tick, cell, building, reason}: a manor that changed must say why.
 var manor_log: Array = []
 ## The player's realm's houses (HouseContract): family -> {purse, unpaid,
-## memory, enemy_days, log}; the crown's house has no record.
+## memory, enemy_days, log, and from its first summons `summons` (HouseSummons)};
+## the crown's house has no record.
 var houses: Dictionary = {}
 ## The player's regiments (ArmySystem): code ->
 ## {morale, wounded, dead, supplies, training, carry_days, the march fields
 ## x_m / y_m / dest_x_m / dest_y_m / order, the battle stance (a
 ## battle_stances.csv key) with a delivered stance_next / stance_order_id, and
-## disengaging while it falls back from a battle, disengaged_until (the
-## last absolute day of a pause with no contact) after a drawn battle}, whole numbers but the
-## stance and order names. Only the
+## disengaging while it falls back from a battle, let_go (the
+## other side's units) while it marches on, still near them, from a battle
+## that ended quiet, disengaged_until (the
+## last absolute day of a pause with no contact) after a drawn battle, and the
+## house fields of HouseLevies: house, free_days, service {from_day}, going_home,
+## crown_raised, and ArmyPay's pay_days {crown_home, crown_field, house_home,
+## house_field}, owed and owed_months}, whole numbers but the stance, order
+## and house names. Only the
 ## player's realm's regiments; the pack's arms stay the headcount.
 var regiments: Dictionary = {}
 ## The raider realm's regiments in the field (spec 2026-10-07-enemy-ai-and-

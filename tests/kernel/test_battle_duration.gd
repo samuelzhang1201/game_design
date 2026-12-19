@@ -106,7 +106,7 @@ func test_morale_collapse_ends_without_a_round_cap() -> void:
 	assert_eq(BattleOrders.kind(b, "att"), "retreat")
 
 func test_continue_acknowledges_contact_without_issuing_attack() -> void:
-	var state := Scenario.contact(repo, 10)
+	var state := SuiteData.summoned(repo, Scenario.contact(repo, 10))
 	for entry: Dictionary in state.foes.values():
 		entry.erase("battle_plan")
 	var engine := TickEngine.new(repo)
@@ -387,3 +387,61 @@ func test_a_blocked_withdrawal_replans_without_charging_its_cost_again() -> void
 	assert_eq(String(entry["order"]), ArmySystem.ORDER_MARCH, "a clearance halt must not permanently strand a withdrawal")
 	assert_eq(int(entry["supplies"]), food)
 	assert_eq(int(entry["morale"]), morale)
+
+
+## A column a quiet battle let go (BattleSystem: `let_go`, `disengaging`)
+## marches on past the enemy that held the field, within battle_contact_km of
+## it: no new battle starts until its march has ended, and then the mark goes.
+func test_a_column_let_go_from_a_quiet_battle_is_not_drawn_into_a_new_one_on_its_march() -> void:
+	var state := SuiteData.summoned(repo, Scenario.contact(repo, 10))
+	state.town_seat.clear()
+	var code := String(Play.land_regiments(repo, 400)[0])
+	var foe := String(state.foes.keys()[0])
+	state.foes[foe]["battle_plan"] = "hold"
+	var entry: Dictionary = state.regiments[code]
+	var at := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
+	var foe_at := Vector2i(int(state.foes[foe]["x_m"]), int(state.foes[foe]["y_m"]))
+	assert_true(Units.within(at, foe_at, int(repo.bal("battle_contact_km") * 1000)), "the holder is inside contact reach")
+	ArmyRoute.set_march_m(repo, state, code, at - Vector2i(15000, 0))
+	entry["disengaging"] = 1
+	entry["let_go"] = [foe]
+	var engine := TickEngine.new(repo)
+	var days := 0
+	while String(entry.get("order", "")) == ArmySystem.ORDER_MARCH and days < 20:
+		var out := Play.day(engine, state, true)
+		assert_eq(String(out["status"]), "complete")
+		assert_eq(state.battles, [], "day %d: no new battle" % days)
+		entry = state.regiments[code]
+		days += 1
+	assert_ne(String(entry.get("order", "")), ArmySystem.ORDER_MARCH, "it reaches its march's end")
+	assert_false(entry.has("let_go"), "the mark goes when the march ends")
+
+
+## The mark lasts only while the column is within battle_contact_km of those
+## it left (BattleRetreat.separated): once apart, a fresh enemy it meets on
+## its march draws it into a battle.
+func test_a_column_let_go_and_apart_from_its_old_battle_meets_a_fresh_enemy() -> void:
+	var state := SuiteData.summoned(repo, Scenario.contact(repo, 10))
+	state.town_seat.clear()
+	var code := String(Play.land_regiments(repo, 400)[0])
+	var old := String(state.foes.keys()[0])
+	var entry: Dictionary = state.regiments[code]
+	var at := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
+	Play.place(repo, state, old, at + Vector2i(20000, 0), ArmySystem.ORDER_STANDBY)
+	var fresh := ""
+	for host: Dictionary in repo.raid_hosts:
+		for c: String in EnemyAi.host_units(repo, state, host):
+			if fresh == "" and not state.foes.has(c):
+				fresh = c
+	state.foes[fresh] = ArmySystem.starting_state(repo, Units.row(repo, fresh, state))
+	state.foes[fresh]["battle_plan"] = "attack"
+	Play.place(repo, state, fresh, at + Vector2i(0, 1000), ArmySystem.ORDER_STANDBY)
+	ArmyRoute.set_march_m(repo, state, code, at - Vector2i(15000, 0))
+	entry["disengaging"] = 1
+	entry["let_go"] = [old]
+	var out := Play.day(TickEngine.new(repo), state, true)
+	assert_eq(String(out["status"]), "complete")
+	var met := state.battles.filter(func(b: Dictionary) -> bool:
+		return code in (b["att"] as Array) + (b["def"] as Array) and fresh in (b["att"] as Array) + (b["def"] as Array))
+	assert_eq(met.size(), 1, "it meets the fresh enemy")
+	assert_false((state.regiments[code] as Dictionary).has("let_go"), "apart from its old battle, the mark is gone")

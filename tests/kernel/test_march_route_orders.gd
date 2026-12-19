@@ -49,7 +49,7 @@ func _march(code: String, to: Vector2, wps: Array) -> ActionRequest:
 
 
 func test_waypoints_are_checked_as_the_end_is() -> void:
-	var s := SuiteData.campaign(repo, 7)
+	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var actions := ActionSystem.new(repo)
 	var r := _marcher()
 	var code := String(r["regiment_code"])
@@ -74,7 +74,7 @@ func test_waypoints_are_checked_as_the_end_is() -> void:
 
 
 func test_the_courier_carries_the_waypoints_and_delivers_the_route() -> void:
-	var s := SuiteData.campaign(repo, 7)
+	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var actions := ActionSystem.new(repo)
 	var r := _marcher()
 	var code := String(r["regiment_code"])
@@ -98,7 +98,7 @@ func test_the_courier_carries_the_waypoints_and_delivers_the_route() -> void:
 
 
 func test_a_march_without_waypoints_carries_none() -> void:
-	var s := SuiteData.campaign(repo, 7)
+	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var actions := ActionSystem.new(repo)
 	var r := _marcher()
 	var code := String(r["regiment_code"])
@@ -108,7 +108,7 @@ func test_a_march_without_waypoints_carries_none() -> void:
 
 
 func test_a_draft_keeps_its_waypoints_and_its_load() -> void:
-	var s := SuiteData.campaign(repo, 7)
+	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var r := _marcher()
 	var code := String(r["regiment_code"])
 	var rt := _route(s, r)

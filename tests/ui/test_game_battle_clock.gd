@@ -9,7 +9,7 @@ func before_each() -> void:
 	old_data = session.kernel.data
 	session.use_data(SuiteData.open_country(SuiteData.repo())) # Clock/decision fixtures need legal open ranks.
 	session.run(&"restart")
-	session.run(&"adopt_state", [Scenario.contact(session.kernel.data, 10)])
+	session.run(&"adopt_state", [SuiteData.summoned(session.kernel.data, Scenario.contact(session.kernel.data, 10))])
 	session.run(&"adopt_state", [session.kernel.state])
 func after_each() -> void:
 	session.run(&"restart")
@@ -109,7 +109,7 @@ func test_loaded_encounter_restores_named_hold_and_notice() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 func test_duplicate_old_confirmation_does_not_hide_the_next_encounter() -> void:
-	session.run(&"adopt_state", [Scenario.two_battles(session.kernel.data, 10)])
+	session.run(&"adopt_state", [SuiteData.summoned(session.kernel.data, Scenario.two_battles(session.kernel.data, 10))])
 	var root: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(root)
 	await wait_process_frames(2)

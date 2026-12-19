@@ -10,7 +10,7 @@ var town := ""
 
 func before_each() -> void:
 	repo = SuiteData.repo()
-	s = SuiteData.campaign(repo, 42)
+	s = SuiteData.summoned(repo, SuiteData.campaign(repo, 42))
 	code = ""   # GUT keeps one instance for the script's tests
 	town = ""
 	# an able, honest marshal: efficiency 1000, no skim, so the arithmetic is plain

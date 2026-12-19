@@ -28,8 +28,12 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 		if id == "":
 			continue
 		var entry: Dictionary = per_minister.get_or_add(id, {"texts": [], "suggestions": []})
+		# a concern that carries a date (treasury_months) names it as {day}
+		var vars := {"value": int(c["value"])}
+		if c.has("day"):
+			vars["day"] = Words.text(data, state, c["day"])
 		entry["texts"].append(TemplateVoicer.line_for(data, "concern_" + String(c["metric"]),
-			state.characters[id].traits, report.tick, {"value": int(c["value"])}))
+			state.characters[id].traits, report.tick, vars))
 	for sug in report.suggestions:
 		# Standing-menu fillers raise no topic of their own, so they neither
 		# speak a pitch line nor render a reply option here (user request);

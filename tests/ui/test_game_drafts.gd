@@ -1,4 +1,5 @@
 extends SessionTest
+const SuiteData := preload("res://tests/suite_data.gd")
 ## The session's drafts (spec 2026-10-02-war-room-v2 §3): planted, reviewed, sealed —
 ## each draft runs as the real order, in code order; what the chest cannot pay
 ## stays a draft with its reason.
@@ -8,6 +9,7 @@ var codes: Array = []
 
 func before_each() -> void:
 	session.run(&"start_campaign", [44])
+	session.fixture(func(s: GameState) -> void: SuiteData.summoned(session.kernel.data, s))
 	codes.clear()
 	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if String(r.get("is_naval", "0")) != "1" and ArmyRoute.base_pace_km(session.kernel.data, r) > 0:

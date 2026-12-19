@@ -1,4 +1,5 @@
 extends SessionTest
+const SuiteData := preload("res://tests/suite_data.gd")
 ## The supply rows of the regiment's menu (spec 2026-10-07-army-supply-lines §5.1–5.2),
 ## driven in the kernel's real order: right click, row, click on the ground, rate.
 
@@ -20,6 +21,7 @@ var _map: FakeMap
 
 func before_each() -> void:
 	session.run(&"start_campaign", [42])
+	session.fixture(func(s: GameState) -> void: SuiteData.summoned(session.kernel.data, s))
 	session.clock.set_speed(0)
 	_menu = ArmyOrderMenu.new()
 	add_child_autofree(_menu)

@@ -7,7 +7,7 @@ func test_orders_reserve_and_execute_once() -> void:
 	if orders == null:
 		return
 	var repo := SuiteData.repo()
-	var state := SuiteData.campaign(repo, 924)
+	var state := SuiteData.summoned(repo, SuiteData.campaign(repo, 924))
 	var mine := state.regiments.keys()
 	mine.sort()
 	var code := String(mine[0])
@@ -51,7 +51,7 @@ func _thousand(state: GameState, code: String) -> void:
 
 func _fixture() -> Dictionary:
 	var repo := SuiteData.repo()
-	var state := SuiteData.campaign(repo, 925)
+	var state := SuiteData.summoned(repo, SuiteData.campaign(repo, 925))
 	var mine := state.regiments.keys()
 	mine.sort()
 	var code := String(mine[0])

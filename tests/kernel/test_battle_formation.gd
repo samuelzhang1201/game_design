@@ -17,7 +17,7 @@ func test_four_shapes_preserve_figures() -> void:
 
 func test_distant_opposite_columns_do_not_flank_without_group_contact() -> void:
 	var repo := SuiteData.repo()
-	var state := SuiteData.campaign(repo, 97)
+	var state := SuiteData.summoned(repo, SuiteData.campaign(repo, 97))
 	var ours := state.regiments.keys()
 	ours.sort()
 	var foes := state.foes.keys()
@@ -35,7 +35,7 @@ func test_distant_opposite_columns_do_not_flank_without_group_contact() -> void:
 
 func _unit_fixture() -> Dictionary:
 	var repo := SuiteData.repo()
-	var state := SuiteData.campaign(repo, 981)
+	var state := SuiteData.summoned(repo, SuiteData.campaign(repo, 981))
 	var codes := state.regiments.keys()
 	codes.sort()
 	var battle := {"id": 981, "att": [codes[0], codes[1]], "def": [state.foes.keys()[0]],

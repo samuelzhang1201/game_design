@@ -10,7 +10,7 @@ var code := ""
 
 func before_each() -> void:
 	repo = SuiteData.repo()
-	state = SuiteData.campaign(repo, 42)
+	state = SuiteData.summoned(repo, SuiteData.campaign(repo, 42))
 	code = ""
 	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if String(r.get("is_naval", "0")) != "1" and ArmyRoute.base_pace_km(repo, r) > 0:
