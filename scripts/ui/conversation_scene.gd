@@ -7,13 +7,16 @@ extends Control
 ## MOVE, and the full record of what was said) opens from the ENTER THE
 ## COUNCIL handle on the right edge.
 ##
-## The AUDIENCE WINDOW (after Crusader Kings III) stands
-## centred over the map while a beat holds the stage: the person on the left
-## before the room they are met in — portrait, name plate, opinion with its
-## reasons on hover, traits, skills — and on the right their words, this
-## beat's exchange, the options and the talk box. Events and the opening
-## narration use the same window. It replaces the dossier standing over the
-## talk in the right column.
+## The AUDIENCE WINDOW is a sheet on the table: while a beat holds the stage a
+## sheet of paper lies along the foot of the map, and the speaker stands at its
+## left behind it, cut at the waist by its top edge, with no frame. On the
+## sheet: their name (its first letter in rubric) with seat and house, one ink
+## line for their opinion (its reasons on hover), their words, the options as
+## written ¶ lines each with its cost under it, and the typed order as a ruled
+## line in the king's own hand. Their record (traits, skills, the BIO / SKILLS /
+## TIES pages) is the LEFT column's person card, opened by a click on the name.
+## An event's illustration is a painting laid above the sheet beside its
+## presenter; the opening narration's two busts stand over its two ends.
 ## Beats advance on Continue / reply / choice.
 
 ## This view's session: the nearest provider above it, found once as the view
@@ -27,11 +30,11 @@ signal audience_requested(id: String)
 
 var _beats: Array = []
 var _index := -1
-## The opening narration's two busts: Lord Malvern's in the
-## window's upper left, the player's in the upper right. Each is a frame the
-## editor places in the scene (shown only while the narration is up) holding a
-## box Control that _fill_portrait cuts the art to; unset, the pages still read,
-## just without the busts. The text is the narrator's, not a speaker's, so BOTH
+## The opening narration's two busts: Lord Malvern's over the
+## sheet's left end, the player's over its right. Each is a holder the editor
+## places in the scene (shown only while the narration is up) holding a box
+## Control that SpeakerDossier.fill_figure lays the figure into; unset, the
+## pages still read, just without the busts. The text is the narrator's, not a speaker's, so BOTH
 ## are lit (R2); `narration_dim` is the tint of the side that is not speaking and
 ## is white by default (an editor choice, never a colour in code).
 @export var narration_left_frame: Control
@@ -53,7 +56,9 @@ const HISTORY_CAP := 60
 var _said := 0
 var _beat_start := 0
 var _report: TickReport
-var _name_label: Label
+## Who the sheet's name line names (a speaker's name or code, as said lines
+## carry it): their lines on the sheet need no name before them.
+var _sheet_speaker := ""
 var _text_label: RichTextLabel
 var _speech_label: RichTextLabel
 var _replies_box: VBoxContainer
@@ -79,18 +84,23 @@ var _continue_btn: Button
 var _panel: PanelContainer
 var _scroll: ScrollContainer
 var _resolved_event := false
-## The person in the window: plate, skills and the BIO / SKILLS / TIES pages.
+## The person on the sheet: the left column's card (plate, skills and the
+## BIO / SKILLS / TIES pages).
 var dossier: SpeakerDossier
+## Whether the player opened that card (a click on the name on the sheet).
+var _person_view := false
 
 ## Seconds between reply buttons appearing (user ruling 2026-08-30: orders
 ## and suggestions surface in sequence, not all at once).
 const REPLY_REVEAL_STEP := 0.3
-## The audience window's largest size, in design px; a narrower map gets a
-## window that fits it less AUDIENCE_MARGIN on every side.
-const AUDIENCE_MAX := Vector2(780.0, 520.0)
-const AUDIENCE_MARGIN := 16.0
-## True while the opening narration is on stage (its window is shorter).
-var _narrating := false
+## How tall the sheet lies, design px: a minister's beat and the narration
+## (one height, so the sheet never jumps between pages), and an event, whose
+## authored prose runs longer. The scene's values (the layout is edited in the
+## editor).
+@export var sheet_height := 224.0
+@export var event_sheet_height := 330.0
+## Seconds the sheet takes to be laid down when the stage opens.
+const SHEET_LAY_TIME := 0.2
 
 func _enter_tree() -> void:
 	session = Session.of(self)
@@ -98,10 +108,10 @@ func _enter_tree() -> void:
 
 ## The screen's look lives in scenes/screens/conversation.tscn and is edited in the
 ## editor: THE WAR TABLE's oak, sheet, report and seal
-## as on the court, the audience window's leather, banner, gilt portrait
-## frame and name plate, the label kinds, the council column. _ready fetches
-## the nodes and wires signals; dynamic content (portraits, trait chips,
-## reply buttons) is spawned at runtime below. Under balance ui_war_table 0
+## as on the court, the talk's sheet and its ink kinds (paper_theme.tres), the
+## person card, the council column. _ready fetches
+## the nodes and wires signals; dynamic content (the figure, trait chips,
+## options) is spawned at runtime below. Under balance ui_war_table 0
 ## it puts the 2026-09-28 leather on instead (_dress_leather).
 func _ready() -> void:
 	# The council column is hidden until the player enters it (user ruling):
@@ -155,10 +165,11 @@ func _ready() -> void:
 		WarTable.ink_column(%MinisterPanel)
 		WarTable.fit_report(%MinisterPanel, _dashboard)
 	dossier = SpeakerDossier.new(self)
+	dossier.pages_take_speech = false
 	dossier.show(false)
 	dossier.build()
+	%NameLine.gui_input.connect(_on_name_input)
 	_panel = %DialoguePanel
-	_name_label = %NameLabel
 	_scroll = %DialogueScroll
 	_text_label = %TextLabel
 	_speech_label = %SpeechLabel
@@ -169,7 +180,6 @@ func _ready() -> void:
 	_continue_btn = %ContinueButton
 	_continue_btn.pressed.connect(_on_continue)
 	%MoveButton.pressed.connect(_open_move_popup)
-	%AudienceLayer.resized.connect(_fit_audience)
 	%AudienceLayer.visible = false
 	%AudienceLayer.visibility_changed.connect(_render_history)
 	session.on(&"revision", func() -> void:
@@ -220,32 +230,58 @@ func _set_right(mode: String) -> void:
 	_layout()
 
 ## Who holds the left column, highest claim first: the card of a clicked
-## object, the country under the cursor, the host while the military layer
-## is on, then the realm's card the Crown asked for. With none of them chosen
-## the column is hidden and the map shows whole; a hover
-## alone never opens it. A person is never among them: they stand in the
-## audience window, with their words.
+## object, the person on the sheet once their name is clicked, the country
+## under the cursor, the host while the military layer is on, then the realm's
+## card the Crown asked for. With none of them chosen the column is hidden and
+## the map shows whole; a hover alone never opens it. A map click puts the
+## person's card away again.
 func _refresh_left() -> void:
 	if _detail == null:
 		return
 	var card := _detail.has_content()
-	var open := card or _military_view or _realm_view
+	if card:
+		_person_view = false
+	var person := _person_view and dossier != null and dossier.up
+	var open := card or person or _military_view or _realm_view
 	if not open and %MinisterPanel.visible:
 		# laid back off the map: what it showed stays on it until it is out
 		if _left_shown != null and is_instance_valid(_left_shown):
 			_left_shown.visible = true
 		ScreenLayout.slide_column(%MinisterPanel, false, _refresh_left)
 		return
-	var country := open and not card and _country_panel.has_content()
+	var country := open and not card and not person and _country_panel.has_content()
 	_detail.visible = card
+	%PersonCard.visible = person and not card
 	_country_panel.visible = country
-	_military.visible = _military_view and not card and not country
-	_dashboard.visible = _realm_view and not (card or country or _military_view)
+	_military.visible = _military_view and not (card or person or country)
+	_dashboard.visible = _realm_view and not (card or person or country or _military_view)
 	_left_shown = null
-	for c: Control in [_detail, _country_panel, _military, _dashboard]:
+	for c: Control in [_detail, %PersonCard, _country_panel, _military, _dashboard]:
 		if c.visible:
 			_left_shown = c
 	ScreenLayout.slide_column(%MinisterPanel, open)
+	# the column lies over the place the speaker stands: they step out of it
+	# rather than show a sliver at its edge
+	%FigureArt.visible = not open
+
+## The person on the sheet's card in the left column, opened and put away by a
+## click on their name.
+func toggle_person_card() -> void:
+	show_person_card(not _person_view)
+
+func show_person_card(on: bool) -> void:
+	_person_view = on and dossier.up
+	if _person_view and _detail.has_content():
+		_detail.show_card({})
+	_refresh_left()
+
+func person_card_open() -> bool:
+	return %PersonCard.is_visible_in_tree()
+
+func _on_name_input(event: InputEvent) -> void:
+	var click := event as InputEventMouseButton
+	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+		toggle_person_card()
 
 ## The realm's card in the column, opened and closed by the top bar's Crown.
 func toggle_realm_card() -> void:
@@ -287,8 +323,8 @@ func map3d_view() -> Map3DView:
 
 ## Columns, map, and whichever panel holds the right slot (ScreenLayout). The
 ## council column is narrower here than on the court (TALK_WIDTH): the talk
-## itself moved into the audience window, so the map — and the window over
-## it — gets the room back. The audience layer lies exactly over the map.
+## itself lies on the sheet, so the map — and the sheet over it — gets the
+## room back. The audience layer lies exactly over the map.
 func _layout() -> void:
 	if _leather:
 		var top: float = %TopBar.bar_height() + 3.0
@@ -310,22 +346,23 @@ func _layout() -> void:
 	layer.offset_top = map.offset_top
 	layer.offset_right = map.offset_right
 	layer.offset_bottom = map.offset_bottom
-	_fit_audience()
 
-## The window takes AUDIENCE_MAX, or what the map leaves it when the map is
-## narrower (the council column open, a small window).
-## The opening narration holds one short page under two busts: its window is
-## the narration's own height (`ui_narration_window_h`, the same on every page
-## so the box never jumps), not an event's, which would leave most of it empty.
-func _fit_audience() -> void:
-	var room: Vector2 = %AudienceLayer.size - Vector2.ONE * AUDIENCE_MARGIN * 2.0
-	if room.x <= 0.0 or room.y <= 0.0:
-		return
-	var tall := AUDIENCE_MAX.y
-	if _narrating and session.kernel.data != null and session.kernel.data.bal("ui_narration_window_h") > 0.0:
-		tall = session.kernel.data.bal("ui_narration_window_h")
-	%AudienceWindow.custom_minimum_size = Vector2(
-		minf(AUDIENCE_MAX.x, room.x), minf(tall, room.y))
+## The sheet's height for a beat of `kind`: an event's prose gets the taller
+## sheet; everything else the one height, the same on every page.
+func _fit_sheet(kind: String) -> void:
+	%TalkSheet.custom_minimum_size = Vector2(0.0,
+		event_sheet_height if kind == "event" else sheet_height)
+
+## The sheet is laid down when the stage opens: it settles from a breath
+## above its place as it comes into full view (no cut-in, no bounce).
+func _lay_sheet() -> void:
+	var sheet: Control = %TalkSheet
+	sheet.modulate.a = 0.0
+	sheet.pivot_offset = Vector2(sheet.size.x * 0.5, sheet.size.y)
+	sheet.scale = Vector2(1.01, 1.01)
+	var tw := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sheet, "modulate:a", 1.0, SHEET_LAY_TIME)
+	tw.tween_property(sheet, "scale", Vector2.ONE, SHEET_LAY_TIME)
 
 func enter_council() -> void:
 	_set_right("council")
@@ -375,15 +412,18 @@ func start(beats: Array, report: TickReport) -> void:
 
 ## Appends one line to the transcript and re-renders it, scrolled to the
 ## newest line. Every piece of dialogue routes through here. Speaker names
-## render in per-speaker colors (user ruling 2026-08-30).
+## render in per-speaker colors in the record (user ruling 2026-08-30); on the
+## sheet, which is paper, in its rubric.
 func _say(speaker: String, text: String) -> void:
 	if text.strip_edges() == "":
 		return
 	var escaped := text.replace("[", "[lb]")
+	var who := speaker_name(session.kernel.data, session.kernel.state, speaker)
 	var line := "[i]%s[/i]" % escaped if speaker == "" else \
-		"[color=#%s]%s:[/color] %s" % [
-			speaker_color(speaker).to_html(false), speaker_name(session.kernel.data, session.kernel.state, speaker), escaped]
-	_history.append({"speaker": speaker, "line": line, "n": _said,
+		"[color=#%s]%s:[/color] %s" % [speaker_color(speaker).to_html(false), who, escaped]
+	var sheet := "[i]%s[/i]" % escaped if speaker == "" else \
+		"[color=#%s]%s:[/color] %s" % [UiPalette.ink("rubric").to_html(false), who, escaped]
+	_history.append({"speaker": speaker, "line": line, "sheet": sheet, "n": _said,
 		"plain": escaped if speaker != "" else ""})
 	_said += 1
 	while _history.size() > HISTORY_CAP:
@@ -417,10 +457,11 @@ func _render_history() -> void:
 		if not (window_up and int(e["n"]) >= _beat_start):
 			shown.append(e["line"])
 		if int(e["n"]) >= _beat_start:
-			# The window already names who speaks (the plate, or the event's
-			# heading): the speech does not say it again.
+			# The sheet already names who speaks (its name line, or the
+			# event's title): the speech does not say it again.
 			var plain := String(e.get("plain", ""))
-			speech.append(plain if plain != "" and _names_shown().has(String(e["speaker"])) else e["line"])
+			speech.append(plain if plain != "" and String(e["speaker"]) == _sheet_speaker \
+				else String(e.get("sheet", e["line"])))
 	# An empty record says why, in the game's voice (the first beat is still
 	# on the stage).
 	_text_label.text = "\n".join(shown) if not shown.is_empty() else \
@@ -473,9 +514,10 @@ func continue_button() -> Button:
 	return _continue_btn
 
 func reply_buttons() -> Array:
-	# The beat's options and an event's choices live in the audience window;
-	# the MOVE list lives in the small centred popup — one seam covers both.
-	return _replies_box.get_children() + %PopupChoices.get_children()
+	# The beat's options and an event's choices are written on the sheet, each
+	# a line with its cost under it; the MOVE list lives in the small centred
+	# popup — one seam covers both.
+	return _replies_box.find_children("*", "Button", true, false) + %PopupChoices.get_children()
 
 ## The record as drawn: what has passed, not this beat while the window shows it.
 func dialogue_text() -> String:
@@ -486,21 +528,21 @@ func dialogue_text() -> String:
 func said_text() -> String:
 	return _text_label.get_parsed_text() + "\n" + _speech_label.get_parsed_text()
 
-## Events and the opening narration share the audience window 
-##CK3's events and interactions wear one frame.
+## Events and the opening narration lie on the same sheet as a person's talk.
 func event_popup() -> Control:
-	return %AudienceWindow
+	return %TalkSheet
 
 func audience_window() -> PanelContainer:
-	return %AudienceWindow
+	return %TalkSheet
 
-## Whoever the window names over the speech right now.
-func _names_shown() -> Array:
-	var out: Array = []
-	for l: Label in [%MinisterName, _name_label]:
-		if l != null and l.is_visible_in_tree() and l.text != "":
-			out.append(l.text)
-	return out
+## The cost line written under the option `btn` ("" when it has none).
+func option_cost(btn: Button) -> String:
+	var under := btn.get_parent().get_node_or_null("Cost") as Label
+	return under.text if under != null else ""
+
+## The name line as the sheet writes it ("" when it names nobody).
+func sheet_name() -> String:
+	return (%NameInitial.text + %NameRest.text) if %NameRow.visible else ""
 
 func speech_scroll() -> ScrollContainer:
 	return %SpeechScroll
@@ -536,8 +578,7 @@ func _refresh_location() -> void:
 		# and restores the beat's reply options.
 		_render_history()
 		_update_reply_relevance()
-	%Backdrop.location_code = session.kernel.state.current_location
-	_refresh_banner()
+	_refresh_heading()
 	# Same rename-then-free dance as _show_speaker: replacements arrive this
 	# frame while the outgoing nodes are still pending delete, and a name
 	# collision would permanently auto-rename the new nodes.
@@ -569,43 +610,124 @@ func _refresh_location() -> void:
 		%OccupantsRow.add_child(btn)
 	_refresh_target_hint()
 
-## The banner over the window names the scene: the room for a person or the
-## council, the event's own title for an event, nothing for the narration.
-func _refresh_banner() -> void:
+## The sheet's name line: the person who speaks, their name's first letter
+## in rubric, seat and house after it and their opinion of the crown in one ink
+## line (its reasons on hover); an event's own title, its presenter's name and
+## seat after it; the council or the herald by name; nothing for the
+## narration.
+func _refresh_heading() -> void:
 	var b := current_beat()
 	var kind := String(b.get("kind", ""))
-	var text := ""
+	var data := session.kernel.data
+	var state := session.kernel.state
+	var heading := ""
+	var seat := ""
+	var who := _sheet_person()
 	match kind:
 		"event":
 			# The title is the story document's own heading (StorySource),
 			# not a template key: templates.csv deliberately carries no
 			# event_<id> row — a scene and its title must not be able to
 			# drift from the document the game reads them out of.
-			text = Words.story_title(session.kernel.data, String(b["event"]["event_id"]))
-			if text == "":
-				text = TemplateVoicer.line_for(session.kernel.data,
-					String(b["event"]["title_key"]), [], session.kernel.state.tick)
+			heading = Words.story_title(data, String(b["event"]["event_id"]))
+			if heading == "":
+				heading = TemplateVoicer.line_for(data, String(b["event"]["title_key"]), [], state.tick)
+			if who != null:
+				seat = _seat_and_house(who, true)
+			who = null
 		"narration":
-			text = ""
+			heading = ""
 		_:
-			if session.kernel.state != null:
-				text = Words.data_line(session.kernel.data, LocationSystem.location(session.kernel.data,
-					session.kernel.state.current_location), "label")
-	%AudienceTitle.text = text
-	%AudienceBanner.visible = text != ""
+			heading = who.display_name if who != null else speaker_name(data, state, String(b.get("speaker", "")))
+			if who != null:
+				seat = _seat_and_house(who, false)
+	%NameRow.visible = heading != ""
+	%NameInitial.text = heading.left(1)
+	%NameRest.text = heading.substr(1)
+	%NameLine.mouse_filter = Control.MOUSE_FILTER_STOP if who != null else Control.MOUSE_FILTER_IGNORE
+	%NameSeat.text = seat
+	%NameSeat.visible = seat != ""
+	_refresh_opinion_line(who)
 
-## The event's own illustration, across the top of the audience window
-## (chapter 0): assets/2D/events/illustrations/<event_id>.png, installed from the
-## art library's V- chapter by install_map_art.py events. An event with no
-## art installed simply has no band — the window is complete without it, so
-## a fresh checkout is never broken by a missing render.
+## One ink line for the person's opinion of the crown, its value and its word,
+## in rubric when it runs cold; its reasons on hover (readable causality,
+## invariant 4). Empty when nobody stands at the sheet.
+func _refresh_opinion_line(who: Character) -> void:
+	var line: Label = %OpinionLine
+	if who == null:
+		line.text = ""
+		line.tooltip_text = ""
+		return
+	var data := session.kernel.data
+	var state := session.kernel.state
+	var band := opinion_band(data, who.opinion)
+	line.text = Words.say(data, state, "ui.talk.opinion_line", {"opinion_signed": who.opinion,
+		"word": Words.say(data, state, "ui.talk.opinion_word." + band)})
+	line.theme_type_variation = &"TalkOpinionLow" if band in ["cold", "hostile"] else &"TalkOpinion"
+	var reasons := CharacterPortrait.opinion_summary(who, data, state)
+	line.tooltip_text = Words.say(data, state, "ui.talk.opinion", {"opinion_signed": who.opinion}) + \
+		(reasons if reasons != "" else "\n" + Words.say(data, state, "ui.talk.opinion_still"))
+
+## The person the sheet stands up: for an event its presenter; otherwise the
+## one the player singled out, else the beat's speaker; null for the round
+## table, the herald and the narration.
+func _sheet_person() -> Character:
+	var state := session.kernel.state
+	if state == null:
+		return null
+	var b := current_beat()
+	var kind := String(b.get("kind", ""))
+	var id := ""
+	match kind:
+		"narration", "":
+			return null
+		"event":
+			id = ConversationBeats.event_presenter(state, session.kernel.data)
+		_:
+			id = focused_id()
+			if id == "":
+				id = String(b.get("portrait_id", ""))
+	return state.characters.get(id) as Character
+
+## "Chancellor · House Reeve": the seat they hold and their house.
+## `name_first` puts their own name before the seat instead of the house (an
+## event's presenter, under the event's title).
+func _seat_and_house(c: Character, name_first: bool) -> String:
+	var data := session.kernel.data
+	var parts: Array = []
+	if name_first:
+		parts.append(c.display_name)
+	if data.seats.has(c.seat):
+		parts.append(Words.data_line(data, data.seats[c.seat], "label"))
+	if c.family_name != "" and not name_first:
+		parts.append(Words.say(data, session.kernel.state, "card.house", {"house": c.family_name}))
+	return " · ".join(parts)
+
+## The opinion bands the sheet names, coldest first (ui.talk.opinion_word.<band>).
+const OPINION_BANDS := ["hostile", "cold", "civil", "warm", "devoted"]
+
+## The word for an opinion on the sheet: one of OPINION_BANDS, by the bands
+## in data/screens/ui/balance.csv (ui_opinion_*).
+static func opinion_band(data: DataRepository, opinion: int) -> String:
+	if opinion <= int(data.bal("ui_opinion_hostile_max")):
+		return "hostile"
+	if opinion <= int(data.bal("ui_opinion_cold_max")):
+		return "cold"
+	if opinion >= int(data.bal("ui_opinion_devoted_min")):
+		return "devoted"
+	if opinion >= int(data.bal("ui_opinion_warm_min")):
+		return "warm"
+	return "civil"
+
+## The event's own illustration, a painting laid above the sheet beside its
+## presenter (chapter 0): assets/2D/events/illustrations/<event_id>.png,
+## installed from the art library's V- chapter by install_map_art.py events. An
+## event with no art installed simply has none — the sheet is complete without
+## it, so a fresh checkout is never broken by a missing render.
 const EVENT_ART_DIR := "res://assets/2D/events/illustrations/"
 
 func _show_narration_busts(b: Dictionary) -> void:
 	var on := String(b.get("kind", "")) == "narration" and b.has("side")
-	if on != _narrating:
-		_narrating = on
-		_fit_audience()
 	for pair: Array in [[narration_left, narration_left_frame, "left", "left_id"],
 			[narration_right, narration_right_frame, "right", "right_id"]]:
 		var box := pair[0] as Control
@@ -616,7 +738,7 @@ func _show_narration_busts(b: Dictionary) -> void:
 			continue
 		box.visible = on
 		if on:
-			SpeakerDossier.fill_portrait(box, String(b[pair[3]]))
+			SpeakerDossier.fill_figure(box, String(b[pair[3]]))
 			box.modulate = Color.WHITE if String(b["side"]) == pair[2] else narration_dim
 
 func _show_event_art(b: Dictionary) -> void:
@@ -626,13 +748,16 @@ func _show_event_art(b: Dictionary) -> void:
 		if ResourceLoader.exists(path):
 			art = load(path) as Texture2D
 	%EventArt.texture = art
-	%EventArt.visible = art != null
-	# The illustration IS the event's face. With one in the window the
-	# round-table portrait beside it is a second picture of the same room and
-	# a dossier for a speaker who is "council", so it stands down and the
-	# prose takes the full width; an event with no render installed keeps it.
-	if art != null:
-		%PortraitSide.visible = false
+	%EventPainting.visible = art != null
+
+## The person standing over the sheet's left end (_sheet_person), head to
+## waist; nobody for the round table, the herald and the narration.
+func _show_figure() -> void:
+	var who := _sheet_person()
+	var shown := who != null and SpeakerDossier.fill_figure(%FigureArt, who.id)
+	if not shown:
+		SpeakerDossier.fill_figure(%FigureArt, "")
+	%Figure.visible = shown
 
 ## Adds or removes someone from the address list. Selecting nobody means the
 ## whole room, so deselecting the last target quietly returns to addressing
@@ -673,12 +798,17 @@ func _toggle_target(id: String) -> void:
 		var focus := String(_selected_ids[_selected_ids.size() - 1])
 		var c: Character = session.kernel.state.characters[focus]
 		dossier.show_speaker({"portrait_id": focus, "speaker": c.display_name})
-		_name_label.text = c.display_name
+		_sheet_speaker = c.display_name
 	else:
 		var b := current_beat()
 		if not b.is_empty():
 			dossier.show_speaker(b)
-			_name_label.text = speaker_name(session.kernel.data, session.kernel.state, String(b.get("speaker", "")))
+			_sheet_speaker = String(b.get("speaker", ""))
+	# the sheet turns to who was picked out (an event keeps its presenter)
+	if String(current_beat().get("kind", "")) not in ["event", "narration"]:
+		_show_figure()
+		_refresh_heading()
+	_refresh_left()
 	_refresh_target_hint()
 	_render_history()
 	_update_reply_relevance()
@@ -816,13 +946,12 @@ func _advance() -> void:
 			String(b["speaker"])}))
 		_advance()
 		return
-	# A new beat opens a new exchange in the window; the record keeps the old.
+	# A new beat opens a new exchange on the sheet; the record keeps the old.
 	_beat_start = _said
+	_sheet_speaker = String(b["speaker"])
 	_render_history()
 	dossier.show_speaker(b)
-	_name_label.text = speaker_name(session.kernel.data, session.kernel.state, String(b["speaker"]))
 	_continue_btn.text = Words.say(session.kernel.data, session.kernel.state, "ui.talk.wave_on")
-	UiPalette.command_button(_continue_btn)
 	# Deviation from the brief (pre-approved): the brief's literal `child.free()`
 	# here frees while iterating the container's own get_children() snapshot -
 	# a crash hazard idiom. queue_free() defers the actual removal to end of
@@ -834,15 +963,19 @@ func _advance() -> void:
 	for child in %PopupChoices.get_children():
 		child.queue_free()
 	%EventPopup.visible = false
-	%AudienceLayer.visible = true
-	_next_reply_letter = 0
+	var kind := String(b["kind"])
+	_fit_sheet(kind)
+	if not %AudienceLayer.visible:
+		%AudienceLayer.visible = true
+		_lay_sheet()
 	_resolved_event = false
 	_replies_box.visible = true
-	var kind := String(b["kind"])
-	# The narration has nobody to stand before you; everything else does.
-	%PortraitSide.visible = kind != "narration"
+	# The narration has nobody standing at the sheet; a person or an event's
+	# presenter does.
+	_show_figure()
 	_show_narration_busts(b)
-	_refresh_banner()
+	_refresh_heading()
+	_refresh_left()
 	# The move popup is no place to be while an event or narration is on stage
 	# (resolve or continue first).
 	%MoveButton.disabled = kind in ["event", "narration"]
@@ -871,16 +1004,15 @@ func _advance() -> void:
 			_say("", String(b["text"]))
 			# one page a topic, a Continue turns it; the last one begins the reign
 			var last := int(b.get("page", 1)) >= int(b.get("pages", 1))
-			# a lone advance button is not a choice: no letter
-			_add_reply(Words.say(session.kernel.data, session.kernel.state, "ui.talk.ready") if last else Words.say(session.kernel.data, session.kernel.state, "ui.talk.continue"), _advance,
-				"", null, false)
+			_add_reply(Words.say(session.kernel.data, session.kernel.state, "ui.talk.ready") if last else Words.say(session.kernel.data, session.kernel.state, "ui.talk.continue"), _advance)
 		"minister":
 			_continue_btn.visible = true
 			_say(String(b["speaker"]), String(b["text"]))
 			for sug in b["suggestions"]:
 				var label := TemplateVoicer.line_for(session.kernel.data,
 					"reply_" + String(sug["pitch_key"]), [], session.kernel.state.tick)
-				_add_reply(label, _on_quick_reply.bind(sug), _option_tooltip(sug))
+				_add_reply(label, _on_quick_reply.bind(sug), _option_cost(sug),
+					_costs_their_goodwill(sug))
 		"summary":
 			_continue_btn.visible = true
 			_say(String(b["speaker"]),
@@ -896,16 +1028,15 @@ func _advance() -> void:
 	# stays available on EVERY beat where people can be spoken to — minister,
 	# event and summary alike. Only the opening narration, which has its own
 	# continue option and no one to talk to, hides it.
-	_free_text.visible = kind != "narration"
 	%TalkRow.visible = kind != "narration"
 	# The transcript keeps growing; a fresh beat reads from its newest line.
 	_scroll.set_deferred("scroll_vertical", 1000000)
 
-## What an option costs and trades, on hover — CK3 shows an option's effects
-## before it is taken. The trade-off is the pitch's own words; the gold is
-## OrderCosts' price for the action, or for a decree LawSystem.preview's whole
-## charge (the order, the law's own gold and one fee a courier).
-func _option_tooltip(sug: Dictionary) -> String:
+## What an option costs and trades, written under it on the sheet so it is
+## read before it is taken. The trade-off is the pitch's own words; the gold
+## is OrderCosts' price for the action, or for a decree LawSystem.preview's
+## whole charge (the order, the law's own gold and one fee a courier).
+func _option_cost(sug: Dictionary) -> String:
 	var lines: Array = []
 	var tradeoff := Words.text(session.kernel.data, session.kernel.state, sug.get("tradeoff", ""))
 	if tradeoff != "":
@@ -919,26 +1050,52 @@ func _option_tooltip(sug: Dictionary) -> String:
 			gold = float(int(pv["gold"]) + int(pv["fee"]))
 		if gold > 0.0:
 			lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.talk.costs", {"gold": int(gold)}))
-	return "\n".join(lines)
+	return " · ".join(lines)
 
-## Mock-style lettered responses ("A. Distribute reserves"), left-aligned,
-## wrapping inside their column, drawn as CK3 options. Buttons start hidden;
-## _reveal_replies_staggered surfaces them one by one.
-func _add_reply(label: String, handler: Callable, tooltip: String = "",
-		into: Container = null, lettered: bool = true) -> void:
+## Whether the option's cost row takes the opinion of the one who proposes it
+## (their seat's opinion op): that cost line is written in rubric.
+func _costs_their_goodwill(sug: Dictionary) -> bool:
+	var request = sug.get("request")
+	return request != null and String(sug.get("seat", "")) in \
+		OrderCosts.opinion_seats_of(session.kernel.data, String(request.action_code))
+
+## An option written on the sheet: a ¶ in rubric, the words in ink, and its
+## cost in a small line under it when it has one, in rubric when `rubric`
+## (it costs the speaker's goodwill). The look is the sheet's theme
+## (TalkOption, TalkMark, TalkCost, TalkCostRubric in paper_theme.tres). The option
+## starts hidden; _reveal_replies_staggered surfaces them one by one, and the
+## cost line shows with its option.
+func _add_reply(label: String, handler: Callable, cost: String = "", rubric := false) -> void:
+	var line := VBoxContainer.new()
+	line.name = "Option%d" % _replies_box.get_child_count()
+	line.add_theme_constant_override("separation", 0)
 	var btn := Button.new()
+	btn.name = "Pick"
 	btn.text = label
-	if lettered:
-		btn.text = "%s.  %s" % [char(65 + _next_reply_letter), label]
-		_next_reply_letter += 1
+	btn.theme_type_variation = &"TalkOption"
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.tooltip_text = tooltip
-	UiPalette.option_button(btn)
 	btn.visible = false
 	btn.pressed.connect(handler)
-	(into if into != null else _replies_box).add_child(btn)
+	line.add_child(btn)
+	var mark := Label.new()
+	mark.name = "Mark"
+	mark.text = "¶"
+	mark.theme_type_variation = &"TalkMark"
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mark.position = Vector2(2.0, 2.0)
+	btn.add_child(mark)
+	if cost != "":
+		var under := Label.new()
+		under.name = "Cost"
+		under.text = cost
+		under.theme_type_variation = &"TalkCostRubric" if rubric else &"TalkCost"
+		under.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		under.visible = false
+		line.add_child(under)
+		btn.visibility_changed.connect(func() -> void: under.visible = btn.visible)
+	_replies_box.add_child(line)
 
 ## Replies surface in sequence (REPLY_REVEAL_STEP apart), not all at once.
 ## Buttons stay clickable-by-signal for tests even while hidden; a freed
@@ -957,7 +1114,6 @@ func _reveal_replies_staggered() -> void:
 						b.visible = true)
 			i += 1
 
-var _next_reply_letter := 0
 
 
 func _on_quick_reply(sug: Dictionary) -> void:

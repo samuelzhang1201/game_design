@@ -8,7 +8,7 @@ layers, both canonical in CSV:
    ([COUNCIL_SYSTEM.md](COUNCIL_SYSTEM.md)). As built, only the
    Chancellor's `sk_admin` enters a formula (admin capacity, `admin_base` +
    `sk_admin` × `council_seats.csv` `capacity_bonus_per_skill`); all five
-   reach the persona prompt ("admin 12/20") and the audience window's row of
+   reach the persona prompt ("admin 12/20") and the person card's row of
    skill badges. The other uses in the table below are design intent.
 2. **Skill traits** — `ability`/`background` rows in
    `data/council/character_traits.csv` that shift stats at build time

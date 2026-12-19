@@ -1,5 +1,10 @@
 extends "res://tools/snapshot_screen.gd"
 ## Existing GameRoot record path; use --screen root --speaker CHARACTER.
+
+## --speaker names the record to open here, not a talk to stage.
+func _wants_talk() -> bool:
+	return false
+
 func _process(delta: float) -> void:
 	if _frames != 20:
 		super._process(delta)

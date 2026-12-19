@@ -7,6 +7,12 @@ track,#5A463238,a bar's empty track drawn on paper (with alpha)
 fill,#9A7433,a bar's fill on paper (old gold one shade deeper than on leather)
 good,#3E6B2F,a gain written on paper
 bad,#A8321E,a loss written on paper
+skill_sk_admin,#32567B,"a council skill's colour written on paper (the person card's badges and SKILLS page, #760): chart_palette's skill colour, taken down to ink depth"
+skill_sk_martial,#873926,
+skill_sk_steward,#8D6A21,
+skill_sk_intrigue,#543D71,
+skill_sk_diplomacy,#557439,
+tool_personal,#2E6B62,"a personal tool (one only this person can be asked for) on the person card's SKILLS page, written on paper (#760)"
 paper,#E6D6B0,the colour a paper surface multiplies its texture by
 paper_rule,#3B2A1B,the ink rules drawn round the map on the sheet
 brass_light,#F4DB9A,brass (dial / studs / pin / nails): the lit side

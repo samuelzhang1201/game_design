@@ -80,16 +80,24 @@ var _laws_page := ""
 ## --laws-decree LAW=VALUE@DAYS (with --layer laws): decree that law, then run DAYS days, so the
 ## screen shows a decree part-way home (spec 2026-10-08-laws-tab §5).
 var _laws_decree := ""
-## --speaker <portrait_id> opens the council on the conversation screen and
-## stands that courtier up in it, which is the only way a shot can show the
-## dossier and the full-body art — the screen otherwise boots to the map.
+## --speaker <portrait_id> stands that courtier up at the talk sheet on the
+## conversation screen (their beat of this month's report when they have one,
+## else a stand-in line), which is the only way a shot can show the sheet and
+## the figure over it — the screen otherwise boots to the map.
 var _speaker := ""
-## --event <event_id> fires that event by id and opens the conversation
-## screen on it, which is the only way to look at a chapter beat — its
-## banner, its illustration band and its choices — as the game draws it.
+## --event <event_id> fires that event by id, as the pending event its
+## presenter brings, and opens the conversation screen on it, which is the only
+## way to look at a chapter beat — its title, its painting and its choices —
+## as the game draws it.
 var _event := ""
-## --tab 0|1|2 opens the dossier's BIO / SKILLS / TIES page over the talk,
-## which is where the full-body art is shown at size.
+## --narration N opens the conversation screen on page N (1 the first) of the
+## opening narration, its two busts over the sheet.
+var _narration := 0
+## --council also opens the council column beside the talk (the map, and the
+## sheet over it, narrower).
+var _council := false
+## --tab 0|1|2 (with --speaker) opens the person's card in the left column on
+## its BIO / SKILLS / TIES page, as a click on their name and then the tab does.
 var _tab := -1
 ## --manor <code|label|cell id> opens that manor's card in the left column
 ## (its fields and order buttons) and centres the map on it.
@@ -435,6 +443,10 @@ func _ready() -> void:
 			_event = args[i + 1]
 		elif args[i] == "--tab":
 			_tab = int(args[i + 1])
+		elif args[i] == "--narration":
+			_narration = int(args[i + 1])
+		elif args[i] == "--council":
+			_council = true
 		elif args[i] == "--manor":
 			_manor = args[i + 1]
 		elif args[i] == "--lang":
@@ -781,22 +793,9 @@ func _ready() -> void:
 		_root.fps_counter().visible = false
 	elif screen.has_method("enter_court"):
 		screen.call("enter_court", null)
-	if _event != "" and screen.has_method("enter_council"):
-		screen.call("enter_council")
-		var sys := EventSystem.new(session.kernel.data)
-		session.fixture(func(s: GameState) -> void: s.pending_event = {})
-		var ev := sys._fire(_event, session.kernel.state)
-		if ev.is_empty():
-			push_error("snapshot_screen: no such event, or every choice gated off: " + _event)
-		elif screen.has_method("start"):
-			screen.call("start", [{"kind": "event", "portrait_id": "round_table",
-				"speaker": "The Council", "event": ev.duplicate(true)}], TickReport.new())
-	elif _speaker != "" and screen.has_method("enter_council"):
-		screen.call("enter_council")
-		if screen.has_method("start"):
-			screen.call("start", [_minister_beat(_speaker)], null)
-		if _tab >= 0 and screen.get("dossier") != null:
-			screen.dossier.select_tab(_tab)
+	if screen.has_method("start"):
+		_stage_talk(screen)
+
 
 
 ## The middle of a planned route's last leg, pack px, on the curve it walks
@@ -1016,14 +1015,81 @@ func _real_move(c: Control, local: Vector2) -> void:
 	c.get_viewport().push_input(m, true)
 
 
-## One standing minister beat, enough for _advance to raise the dossier.
+## The talk the shot asks for (--speaker, --event, --narration), put on the
+## conversation screen `screen`; with --screen root, GameRoot switches to that
+## screen first (TALK_FRAME), so the shot has the 3D map and the bottom tab
+## strip under the sheet.
+const TALK_FRAME := 20
+
+func _wants_talk() -> bool:
+	return _event != "" or _speaker != "" or _narration > 0
+
+func _stage_talk(screen: Node) -> void:
+	if not _wants_talk():
+		return
+	if _council and screen.has_method("enter_council"):
+		screen.call("enter_council")
+	if _event != "":
+		var sys := EventSystem.new(session.kernel.data)
+		session.fixture(func(s: GameState) -> void: s.pending_event = {})
+		var ev := sys._fire(_event, session.kernel.state)
+		if ev.is_empty():
+			push_error("snapshot_screen: no such event, or every choice gated off: " + _event)
+			return
+		# the event waits on the table, as its presenter brings it
+		session.fixture(func(s: GameState) -> void: s.pending_event = ev.duplicate(true))
+		screen.call("start", [{"kind": "event", "portrait_id": "round_table",
+			"speaker": "council", "event": ev.duplicate(true)}], TickReport.new())
+	elif _speaker != "":
+		# a reign's first day has no month behind it: run one, so the courtier
+		# speaks this month's matters and offers its options
+		if session.kernel.current_report == null:
+			session.run(&"next_tick")
+		screen.call("start", [_minister_beat(_speaker)], session.kernel.current_report)
+		if _tab >= 0 and screen.has_method("show_person_card"):
+			screen.call("show_person_card", true)
+			screen.dossier.select_tab(_tab)
+	else:
+		var pages := OpeningNarration.beats(session.kernel.data)
+		screen.call("start", pages.slice(clampi(_narration, 1, pages.size()) - 1), null)
+
+
+## The courtier's own beat of this month's report (their words and the
+## options they raise), else one standing stand-in beat.
 func _minister_beat(id: String) -> Dictionary:
+	if session.kernel.current_report != null:
+		var speakers: Array[String] = []
+		for b: Dictionary in ConversationBeats.build(session.kernel.current_report, session.kernel.state, session.kernel.data):
+			if String(b.get("kind", "")) != "minister":
+				continue
+			if String(b.get("portrait_id", "")) == id:
+				return b
+			speakers.append(String(b.get("portrait_id", "")))
+		var seats: Array[String] = []
+		for sug: Dictionary in session.kernel.current_report.suggestions:
+			seats.append(String(sug.get("seat", "")))
+		print("snapshot: %s has no beat this month; these do: %s; options by seat: %s"
+			% [id, ", ".join(speakers), ", ".join(seats)])
+	var st := session.kernel.state
 	var who := id
-	if session.kernel.state != null and session.kernel.state.characters.has(id):
-		who = session.kernel.state.characters[id].display_name
+	var texts: Array[String] = []
+	var sugs: Array = []
+	if st != null and st.characters.has(id):
+		var pc: Character = st.characters[id]
+		who = pc.display_name
+		# the stand-in raises the courtier's standing options, so the sheet
+		# shows its options and their costs even in a quiet month
+		var report: TickReport = session.kernel.current_report
+		for sug: Dictionary in (report.suggestions if report != null else []):
+			if String(st.council.get(String(sug["seat"]), "")) != id or sugs.size() >= 3:
+				continue
+			sugs.append(sug)
+			texts.append(TemplateVoicer.line_for(session.kernel.data, "pitch_" + String(sug["pitch_key"]),
+				pc.traits, report.tick, {"tradeoff": Words.text(session.kernel.data, st, sug["tradeoff"])}))
 	return {
 		"kind": "minister", "portrait_id": id, "speaker": who,
-		"text": "Your Grace, the accounts are before you.", "suggestions": [],
+		"text": " ".join(texts) if not texts.is_empty() else "Your Grace, the accounts are before you.",
+		"suggestions": sugs,
 	}
 
 
@@ -1256,6 +1322,9 @@ func _process(_delta: float) -> void:
 		get_viewport().push_input(ev)
 	if _trace_couriers and _root != null:
 		_trace_courier_frame()
+	if _root != null and _frames == TALK_FRAME and _wants_talk():
+		_root._switch_to(GameShell.State.CONVERSATION)
+		_stage_talk(_root.current_screen)
 	if _title and _shot_on == "" and _frames == _shot_frame and _title_click == "" and _root != null \
 			and _root.current_screen is MainMenu and (_root.current_screen as MainMenu).realm_pending():
 		_shot_frame += 1   # the title is still coming in (the black, the map, the entrance)
