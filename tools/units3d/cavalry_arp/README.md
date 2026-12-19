@@ -60,8 +60,14 @@ import, then the pivot steps below.
   `Map3DDuelDriver.fall`): the source's `c10_clips.py` DEATH on the horse action `Death_fall`
   (`d1_death_fall.py`: the Death drawn in toward the origin) and `d2_death_arms.py` (the rider's arms
   relaxed, the lance let go) - rider and horse go down together and the whole fall stays inside the
-  run's body envelope (cf01 tilt rule in the source: MARCH 2.197 m, DEATH 2.186). Not shipped: KICK, HEAD_BUT, GRAZE,
-  RIDE_WALK / RIDE_TROT, ATTACK / ATTACK_STAB / ATTACK_REAR, STAND_REST / STAND_RISE.
+  run's body envelope (cf01 tilt rule in the source: MARCH 2.197 m, DEATH 2.186). The duel of champions'
+  two (BATTLE_PARLEY.md §6, `Map3DDuelShow`): SALUTE (`melee_clips.py`, 40 frames on the horse's `Idle_salute`:
+  the fist carried out from the thigh, the lance dipped forward to 36 deg over level with the trunk and head bowed
+  after it, held, raised past upright into the carry; from and back to STANDBY's upright carry, played once,
+  scaled to fill the halt before the first pass) and MARCH_WALK ← RIDE_WALK (the horse's Walk, lance upright,
+  29 frames, its hooves planted in the source; a captured man and his captor led to the winner's line at
+  `map3d_duel_walk_stride_m`, measured off the installed clip). Not shipped: KICK, HEAD_BUT, GRAZE,
+  RIDE_TROT, ATTACK / ATTACK_STAB / ATTACK_REAR, STAND_REST / STAND_RISE.
 - **The melee's replies and two more strikes** (2026-12-05: the mounted melee was one motion over and over, and a
   struck rider only slid; `melee_clips.py` beside this file authors them on the source, `-- HIT …` per clip, `-- MERGE`
   to bring parallel builds into `rider_clips.blend`): HIT (the frontal blow: the horse knocked up off its forehand —
@@ -107,7 +113,7 @@ import, then the pivot steps below.
   finishes and the chain would stand on it; `test_map3d_clip_chain.gd`). The cleave cants and slides the
   lance in the fist: `cc_weapon.r` is exported as a bone, so its keys ride along. Known wart (2026-11-28: keep all three): ATTACK is in the reverse grip, so the blend in and out of it turns the lance
   end for end in about 0.2 s; it goes when the rearing strike is re-authored in the usual grip.
-- **`cavalry.glb.import`**: MARCH, STANDBY, GARRISON and DEFEND loop;
+- **`cavalry.glb.import`**: MARCH, MARCH_WALK, STANDBY, GARRISON and DEFEND loop;
   `animation/remove_immutable_tracks=false` (the reverse grip keys `cc_weapon.r` turned half round,
   constant over ATTACK: dropped, the lance would show the usual grip); the import script
   (`archer_arp/pivot_import.gd`) still re-keys the PIVOT pair exactly.

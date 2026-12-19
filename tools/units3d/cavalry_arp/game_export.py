@@ -49,13 +49,16 @@ from mathutils.bvhtree import BVHTree
 # back), HIT_2 (struck from the left), HIT_3 (struck from the right, the horse shying a step), BLOCK (the shaft
 # laid across his front: the crossing guard), BLOCK_2 (the shaft beaten out low to the right), ATTACK_THRUST (a low thrust on
 # the horse's lunge), ATTACK_CHOP (the tip raised high as the horse comes up off its forehand, struck down as it
-# comes down).  Appended after the first ten, so those keep their order.
+# comes down).  Appended after the first ten, so those keep their order.  Then the duel of champions' two
+# (BATTLE_PARLEY.md 6): SALUTE (melee_clips.py: the lance dipped to the foe at the halt before the first pass, from
+# and back to the upright carry, played once) and MARCH_WALK <- RIDE_WALK (the horse's Walk, lance upright: a
+# captured man led to the winner's line, and his captor; a loop, its hooves planted in the source).
 GAME = {"MARCH": "MARCH", "STANDBY": "STANDBY", "GARRISON": "GARRISON", "DEFEND": "DEFEND",
         "ATTACK": "ATTACK_REAR_LOOP", "ATTACK_CLEAVE": "ATTACK_CLEAVE", "ATTACK_ARC": "ATTACK_ARC",
         "PIVOT_LEFT": "PIVOT_LEFT", "PIVOT_RIGHT": "PIVOT_RIGHT", "DEATH": "DEATH",
         "ATTACK_THRUST": "ATTACK_THRUST", "ATTACK_CHOP": "ATTACK_CHOP", "BLOCK": "BLOCK", "BLOCK_2": "BLOCK_2",
-        "HIT": "HIT", "HIT_2": "HIT_2", "HIT_3": "HIT_3"}
-LOOPS = {"MARCH", "STANDBY", "GARRISON", "DEFEND", "ATTACK"}
+        "HIT": "HIT", "HIT_2": "HIT_2", "HIT_3": "HIT_3", "SALUTE": "SALUTE", "MARCH_WALK": "RIDE_WALK"}
+LOOPS = {"MARCH", "STANDBY", "GARRISON", "DEFEND", "ATTACK", "MARCH_WALK"}
 REST = ("STANDBY", 1)
 SEAM_FRAMES = 6
 # MARCH contacts (the source run: the left hind never comes nearer the ground than 44 mm, the right hind

@@ -109,6 +109,16 @@ func _play_out(show: Map3DDuelShow, look: Callable) -> int:
 	return frames
 
 
+func test_the_champion_rides_with_a_salute_and_a_walk() -> void:
+	var root := (load(GameArt.path(GameArt.ARMY_MODELS, Map3DDuelShow.ARM)) as PackedScene).instantiate() as Node3D
+	add_child_autofree(root)
+	var anim := Map3DUnits.find_anim(root)
+	assert_true(anim.has_animation("SALUTE"), "the salute before the first pass")
+	assert_eq(anim.get_animation("SALUTE").loop_mode, Animation.LOOP_NONE, "played once")
+	assert_true(anim.has_animation("MARCH_WALK"), "the walk a prisoner is led at")
+	assert_eq(anim.get_animation("MARCH_WALK").loop_mode, Animation.LOOP_LINEAR, "a loop")
+
+
 func test_the_phases_fit_the_show() -> void:
 	var repo := SuiteData.repo()
 	assert_lte(repo.bal("map3d_duel_ride_s") + 3.0 * repo.bal("map3d_duel_pass_s") + repo.bal("map3d_duel_fate_s")
@@ -203,6 +213,9 @@ func test_the_fate_is_shown() -> void:
 			last["heights"] = heights.call()
 			last["clip"] = clip)
 		assert_has(seen, "HIT", fate + ": the last blow lands")
+		var acted := seen.filter(func(clip: String) -> bool: return not clip in ["STANDBY", "MARCH"])
+		assert_eq(acted[0], "SALUTE", fate + ": the champions salute before the first pass")
+		assert_eq(seen.has("MARCH_WALK"), fate == "captured", fate + ": only a prisoner is led away at a walk")
 		match fate:
 			"killed":
 				assert_eq(last["clip"], "DEATH", "the dead man lies")

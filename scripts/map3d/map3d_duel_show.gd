@@ -31,7 +31,8 @@ var __shown: Dictionary = {}  ## key -> true: every duel shown
 var __t := 0.0  ## real seconds into the duel
 var __end := 0.0  ## when it ends
 ## The two champions, the crown's first: {node, anim, art, fig (a Map3DDuel figure), k, length,
-## pace (his gallop, world metres a second), keys: [[t, xz]], acts: [[t, clip, held]], clip, still, fade,
+## pace (his gallop, world metres a second), walk (his walk's), walks (from when he rides at a walk,
+## MARCH_WALK: a prisoner led away and his captor), keys: [[t, xz]], acts: [[t, clip, held, rate]], clip, still, fade,
 ## thrown (when he is thrown from the saddle), skeleton, bones (Map3DRiderFall.rider), look}.
 var __riders: Array = []
 var __blows: Array = []  ## [[t, striker, struck, kind]]: the blows still to land, in time order
@@ -151,6 +152,8 @@ func __begin(row: Dictionary, crown: Dictionary, enemy: Dictionary) -> void:
 			var way := d if i == 0 else -d
 			__key(__riders[i], start, meet[i] - way * half, p > 0)  # wheeled about onto this pass's lane
 			__key(__riders[i], start + leg, meet[i])
+			if p == 0:  # the salute fills the halt
+				__act(__riders[i], start + leg, "SALUTE", false, __clip_s(__riders[i]["anim"], "SALUTE") / maxf(halt, 0.0001))
 		if p > 0:
 			var striker := won if p == passes else (0 if Map3DMarchLag.unit("%s|%d" % [row.get("key", ""), p]) < 0.5 else 1)
 			halt = __strike(start + leg, striker, "HIT" if p == passes else "BLOCK")
@@ -188,6 +191,7 @@ func __rider(piece: Dictionary) -> Dictionary:
 	var extent := Map3DUnits.stand_extent(node)
 	return {"node": node, "anim": anim, "art": art, "k": k, "length": 2.0 * extent.y * k, "width": extent.x * k,
 		"pace": float(art.get("stride_m", 0.0)) / maxf(__clip_s(anim, "MARCH"), 0.0001) * k,
+		"walk": repo.bal("map3d_duel_walk_stride_m") / maxf(__clip_s(anim, "MARCH_WALK"), 0.0001) * k, "walks": INF,
 		"fig": {"art": art, "h": model_h * k, "child": {"node": node, "height_m": model_h, "extent": extent}},
 		"keys": [], "acts": [], "clip": [], "still": INF, "fade": INF, "look": {"node": node},
 		"thrown": INF, "skeleton": skeleton, "bones": Map3DRiderFall.rider(skeleton) if skeleton != null else {}}
@@ -245,10 +249,17 @@ func __fate(fate: String, won: int, t: float, fronts: Array[Vector2], u: Vector2
 		"captured", "wounded":  # the prisoner led to the winner's line; the wounded man seen back to his own
 			var line := won if fate == "captured" else lost
 			var to: Array[Vector2] = [home[line] - lane.call(line), home[line] - lane.call(line) + inward[line] * clear]
+			if fate == "captured":  # led at a walk: as long as the farther of the two takes at his walk's pace
+				for i in 2:
+					var who := lost if i == 0 else won
+					var walk_s := __last(__riders[who]).distance_to(to[i] + lane.call(who)) / maxf(float(__riders[who]["walk"]), 0.0001)
+					after = maxf(after, t + turn + walk_s)
 			for i in 2:
 				var who := lost if i == 0 else won
 				__key(__riders[who], t + turn, __last(__riders[who]))
 				__key(__riders[who], after, to[i] + lane.call(who))
+				if fate == "captured":  # led away at a walk, his captor beside him
+					__riders[who]["walks"] = t + turn
 			back = [] if fate == "captured" else [won]
 	var end := after + repo.bal("map3d_duel_return_s")
 	for i: int in back:
@@ -262,8 +273,9 @@ func __key(r: Dictionary, t: float, xz: Vector2, wheel := false) -> void:
 	(r["keys"] as Array).append([t, xz, wheel])
 
 
-func __act(r: Dictionary, t: float, clip: String, held := false) -> void:
-	(r["acts"] as Array).append([t, clip, held])
+## `r` plays `clip` from `t`, at `rate` times its own speed; a `held` one stays on its last frame.
+func __act(r: Dictionary, t: float, clip: String, held := false, rate := 1.0) -> void:
+	(r["acts"] as Array).append([t, clip, held, rate])
 
 
 static func __last(r: Dictionary) -> Vector2:
@@ -343,7 +355,7 @@ func __yaw(r: Dictionary, t: float) -> float:
 	return lerp_angle(from, Map3DUnits.facing_yaw(next), clampf(1.0 - (sets_off - t) / maxf(turn, 0.0001), 0.0, 1.0))
 
 
-## `r`'s clip now: his last act while it lasts (a held one for good), else the gallop paced to his
+## `r`'s clip now: his last act while it lasts (a held one for good), else his gait paced to his
 ## `speed` on the ground, else STANDBY.
 func __play(r: Dictionary, speed: float) -> void:
 	var anim: AnimationPlayer = r["anim"]
@@ -352,17 +364,19 @@ func __play(r: Dictionary, speed: float) -> void:
 	var want: Array = ["STANDBY", -1.0]
 	var rate := 1.0
 	for act: Array in r["acts"]:
-		if float(act[0]) <= __t and (bool(act[2]) or __t < float(act[0]) + __clip_s(anim, act[1])):
+		if float(act[0]) <= __t and (bool(act[2]) or __t < float(act[0]) + __clip_s(anim, act[1]) / float(act[3])):
 			want = [act[1], act[0]]
+			rate = float(act[3])
 	if want[0] == "STANDBY" and speed > 0.001:
-		want = ["MARCH", -1.0]
-		rate = clampf(speed / maxf(float(r["pace"]), 0.0001), __ctx.repo.bal("map3d_unit_anim_min"), __ctx.repo.bal("map3d_unit_anim_max"))
+		var walks := __t >= float(r["walks"])
+		want = ["MARCH_WALK" if walks else "MARCH", -1.0]
+		rate = clampf(speed / maxf(float(r["walk" if walks else "pace"]), 0.0001), __ctx.repo.bal("map3d_unit_anim_min"), __ctx.repo.bal("map3d_unit_anim_max"))
 	var named := Map3DUnits.clip_named(anim, want[0])
 	if r["clip"] != want and named != "":
 		r["clip"] = want
 		anim.play(named, __blend_s)
 		if float(want[1]) >= 0.0:
-			anim.seek(__t - float(want[1]), true)
+			anim.seek((__t - float(want[1])) * rate, true)
 	anim.speed_scale = rate
 
 
