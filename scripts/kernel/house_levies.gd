@@ -186,9 +186,8 @@ static func regiments_of(repo: DataRepository, state: GameState, family: String)
 	return ArmySystem.ordered(repo, state, out)
 
 ## Gives every regiment without a house its house and its free days. A house's
-## regiment that stands outside its house's provinces or has a march order
-## starts serving today: an old save's regiments already in the field count as
-## summoned that day.
+## regiment in the field (__in_field) starts serving today: an old save's
+## regiments already in the field count as summoned that day.
 static func ensure(repo: DataRepository, state: GameState) -> void:
 	var codes: Array = state.regiments.keys()
 	codes.sort()
@@ -206,31 +205,50 @@ static func ensure(repo: DataRepository, state: GameState) -> void:
 			continue
 		if at.is_empty():
 			at = LedgerLinks.regiment_provinces(repo, state)
-		# a captured regiment, or one standing in no province, counts as at home
-		var here := String((at.get(code, {}) as Dictionary).get("province", ""))
-		var away := here != "" and not bool(entry.get("captured", false)) \
-			and not here in HouseContract.provinces_of(repo, state, family)
-		if String(entry.get("order", "")) == ArmySystem.ORDER_MARCH or away:
-			entry["service"] = {"from_day": state.absolute_day()}
+		__serve_if_in_field(repo, state, code, family, at)
 
 ## The month's end: each regiment not pinned to the crown passes to whoever
 ## now controls the province it was raised from, when that is the crown or a
 ## house of the realm: the crown's to a house, a house's to the crown or to
-## another house. Its service and free days stay.
+## another house. Its service and free days stay; a crown's regiment passing
+## to a house while in the field (__in_field) serves it from that day with
+## full free days, as an old save's does on load, so the king keeps a column
+## at the front.
 static func settle_owners(repo: DataRepository, state: GameState) -> void:
 	ensure(repo, state)
 	var crown := MapManors.crown(state)
 	var houses := HouseContract.houses(repo, state)
 	var codes: Array = state.regiments.keys()
 	codes.sort()
+	var at: Dictionary = {}
 	for code: String in codes:
 		var entry: Dictionary = state.regiments[code]
 		if __pinned(repo, state, code):
 			continue
 		var holder := MapManors.controller_of(repo, state,
 			String(Units.row(repo, code, state).get("province_code", "")))
-		if holder == crown or holder in houses:
-			entry["house"] = holder
+		if not (holder == crown or holder in houses):
+			continue
+		var was := String(entry.get("house", ""))
+		entry["house"] = holder
+		if was == crown and holder != crown:
+			if at.is_empty():
+				at = LedgerLinks.regiment_provinces(repo, state)
+			__serve_if_in_field(repo, state, code, holder, at)
+
+## A regiment of `family` in the field starts serving today with full free
+## days: it has a march order, is engaged, or stands outside the house's
+## provinces (`at`: LedgerLinks.regiment_provinces). A captured regiment, or
+## one standing in no province, counts as at home.
+static func __serve_if_in_field(repo: DataRepository, state: GameState, code: String, family: String,
+		at: Dictionary) -> void:
+	var entry: Dictionary = state.regiments[code]
+	var here := String((at.get(code, {}) as Dictionary).get("province", ""))
+	var away := here != "" and not bool(entry.get("captured", false)) \
+		and not here in HouseContract.provinces_of(repo, state, family)
+	if String(entry.get("order", "")) == ArmySystem.ORDER_MARCH or away or engaged(repo, state, code):
+		entry["service"] = {"from_day": state.absolute_day()}
+		entry["free_days"] = int(repo.bal("house_free_days"))
 
 ## The house a regiment is given (ECONOMY_SYSTEM.md §5.1): the crown's for a
 ## militia, a fleet, the royal household, the royal train and a regiment the

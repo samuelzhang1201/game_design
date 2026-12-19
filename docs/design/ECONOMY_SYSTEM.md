@@ -105,9 +105,9 @@ A house owes the crown 200‰ of its tax, today's `crown_share_permille`. At reg
 
 ### 5.1 Whose regiment it is
 
-A regiment belongs to the house that **controls the province it was raised from** (`MapManors.controller_of`). So soldiers follow land: a king who comes to control a province has its regiments. The house is stored on the regiment and moves at the month's end, and only to another house of the realm.
+A regiment belongs to the house that **controls the province it was raised from** (`MapManors.controller_of`). So soldiers follow land: a king who comes to control a province has its regiments. The house is stored on the regiment and moves at the month's end, both ways: from the crown to a house, from a house to the crown, and from one house of the realm to another; never to a foreign holder. It keeps its service and free days, except that a crown's regiment passing to a house while in the field (marching, engaged, or standing outside its new house's provinces) serves that house from that day with full free days, as an old save's regiments in the field do on load: the king does not lose a column at the front.
 
-- Militia, fleets, the royal household and the royal train are always the king's, wherever they were raised. So is every regiment raised in a crown province and every regiment the crown recruited.
+- Militia, fleets, the royal household and the royal train are always the king's, wherever they were raised. So is every regiment the crown recruited.
 - A regiment the crown recruits and pays for (`ARMY_RECRUIT`) is the king's. The crown may recruit in its own provinces, and in another house's only at regard 0 or better.
 - Because soldiers follow land, a house does not sell the manor that would cost it control of its province, unless its regard is 50 or more or its unpaid dues pass a year's dues. Without this, a three-manor province with 1,655 men could be bought for two manors.
 - An enemy who takes a town takes its manors, and their tax leaves the realm with them; the regiments keep the house they had.

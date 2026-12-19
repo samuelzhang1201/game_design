@@ -738,3 +738,47 @@ func test_sending_home_before_they_come_gives_nothing() -> void:
 	var memory := int(s.houses["Harrow"]["memory"])
 	assert_eq(HouseLevies.send_home(data, s, "Harrow", two, true), two)
 	assert_eq(int(s.houses["Harrow"]["memory"]), memory)
+
+## A crown regiment raised in a crown province: [code, province].
+func _crown_raised() -> Array:
+	for p: String in MapManors.controlled_provinces(data, s):
+		var code := _raised_in(p)
+		if code != "":
+			return [code, p]
+	return []
+
+func test_a_crown_column_on_campaign_whose_province_is_sold_keeps_his_orders() -> void:
+	var found := _crown_raised()
+	assert_false(found.is_empty())
+	var code := String(found[0])
+	s.regiments[code]["order"] = ArmySystem.ORDER_MARCH
+	s.regiments[code]["free_days"] = 3
+	_give_province(String(found[1]), "Harrow")
+	HouseLevies.settle_owners(data, s)
+	assert_eq(HouseLevies.house_of(data, s, code), "Harrow")
+	assert_eq(s.regiments[code]["service"], {"from_day": s.absolute_day()}, "it serves from that day")
+	assert_eq(int(s.regiments[code]["free_days"]), int(data.bal("house_free_days")), "with full free days")
+	assert_true(HouseLevies.is_kings(data, s, code))
+	assert_eq(HouseLevies.order_refusal(data, s, _march(code)), Msg.ok())
+
+func test_a_crown_regiment_standing_outside_its_new_houses_land_serves_too() -> void:
+	var found := _crown_raised()
+	var code := String(found[0])
+	_give_province(String(found[1]), "Harrow")
+	var elsewhere := ""
+	var provinces: Array = data.provinces.keys()
+	provinces.sort()
+	for p: String in provinces:
+		if MapObjects.province_is_players(data, s, p) and not p in HouseContract.provinces_of(data, s, "Harrow"):
+			elsewhere = p
+			break
+	assert_ne(elsewhere, "")
+	var prov: Dictionary = data.provinces[elsewhere]
+	var m := ArmyRoute.pack_to_metres(data, Vector2(float(prov["center_x"]), float(prov["center_y"])))
+	s.regiments[code]["x_m"] = m.x
+	s.regiments[code]["y_m"] = m.y
+	s.regiments[code]["order"] = ArmySystem.ORDER_GARRISON
+	assert_eq(LedgerLinks.province_now(data, s, {"regiment_code": code}), elsewhere)
+	HouseLevies.settle_owners(data, s)
+	assert_eq(HouseLevies.house_of(data, s, code), "Harrow")
+	assert_true(HouseLevies.is_kings(data, s, code))
