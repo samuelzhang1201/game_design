@@ -56,8 +56,13 @@ func woods_shown() -> bool:
 
 
 ## Per frame, after the pieces have stepped (the view steps them, and a parent's
-## _process runs first): the crowns under the drawn regiments go.
+## _process runs first): the cards' edge for the view's MSAA, and the crowns under the
+## drawn regiments go.
 func _process(delta: float) -> void:
+	if material != null and ctx != null and material.shader in [CARD_SHADER, SMOOTH_SHADER]:
+		var want := SMOOTH_SHADER if smooth_edge(ctx.repo, ctx.q(), ctx.distance) else CARD_SHADER
+		if material.shader != want:
+			material.shader = want
 	if _units == null or material == null or ctx.camera == null or not woods_shown():
 		return
 	var eye := Vector2(ctx.camera.global_position.x, ctx.camera.global_position.z)
@@ -210,9 +215,11 @@ func _plan(data: PackedFloat32Array, density: float, cards: bool) -> Dictionary:
 	var lods := 2
 	var thin := repo.bal("map3d_tree_card_thin")
 	var tints := {}   # kind -> [lo, hi]
+	var sways := {}   # kind -> how far it moves in the wind (the cards' COLOR.a)
 	for r: Dictionary in repo.map3d_tree_species:
 		var kind := int(r["kind"])
 		tints[kind] = [Color(String(r["tint_lo"])), Color(String(r["tint_hi"]))]
+		sways[kind] = clampf(float(r["sway"]), 0.0, 1.0)
 		var form := Map3DTreeMesh.CONIFER if String(r["form"]) == "conifer" else Map3DTreeMesh.BROADLEAF
 		for v in variants:
 			for lod in lods:
@@ -237,7 +244,10 @@ func _plan(data: PackedFloat32Array, density: float, cards: bool) -> Dictionary:
 			var turn := Basis(Vector3.UP, data[i * ROW + 3]).scaled(Vector3(sz, sz, sz))
 			var at := Vector3(data[i * ROW], data[i * ROW + 1], data[i * ROW + 2]) - centre
 			mm.set_instance_transform(j, Transform3D(turn, at))
-			mm.set_instance_color(j, tint_of(tints.get(int(data[i * ROW + 5]), [Color.WHITE, Color.WHITE]), i))
+			var of_kind := int(data[i * ROW + 5])
+			var tint := tint_of(tints.get(of_kind, [Color.WHITE, Color.WHITE]), i)
+			tint.a = sways.get(of_kind, 1.0)
+			mm.set_instance_color(j, tint)
 		return mm
 	for key: Vector2i in groups:
 		var g: Dictionary = groups[key]
@@ -293,6 +303,16 @@ var material: ShaderMaterial
 const SWAY_MAT := preload("res://scenes/map3d/materials/tree_sway.tres")
 ## The photo cards' look over the crown atlas, edited in the inspector.
 const CARD_MAT := preload("res://scenes/map3d/materials/tree_card.tres")
+## The cards' two shaders: the hard cut, and the same smoothed through MSAA.
+const CARD_SHADER := preload("res://scripts/map3d/tree_card.gdshader")
+const SMOOTH_SHADER := preload("res://scripts/map3d/tree_card_smooth.gdshader")
+
+
+## Whether the cards smooth their cut-out edges (alpha to coverage): only where the view
+## wears MSAA, a high or ultra tier nearer than map3d_close_effects_m; with none the
+## smoothing has no samples to spread over, so low and medium keep the hard cut.
+static func smooth_edge(repo: DataRepository, quality: Dictionary, distance_m: float) -> bool:
+	return Map3DCloseEffects.msaa(repo, quality, distance_m) > 1
 
 
 func _material() -> ShaderMaterial:

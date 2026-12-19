@@ -1,6 +1,6 @@
 extends SessionTest
-## Map3DLayerWind: the wind's clock runs only while the
-## game's clock does, like the clouds and the falling rain.
+## Map3DLayerWind: the wind's one clock runs whenever the map is shown, the game
+## paused or not, at real time at every game speed.
 
 
 func _layer(speed: Array) -> Map3DLayerWind:
@@ -12,10 +12,10 @@ func _layer(speed: Array) -> Map3DLayerWind:
 	return wind
 
 
-func test_a_paused_clock_holds_the_wind() -> void:
+func test_a_paused_clock_does_not_hold_the_wind() -> void:
 	var wind := _layer([0])
 	wind._process(0.5)
-	assert_eq(wind.time(), 0.0)
+	assert_almost_eq(wind.live_time(), 0.5, 0.0001, "the land moves while the player stops time to look")
 
 
 func test_a_running_clock_blows_at_real_time_whatever_its_speed() -> void:
@@ -24,7 +24,7 @@ func test_a_running_clock_blows_at_real_time_whatever_its_speed() -> void:
 	wind._process(0.5)
 	speed[0] = 4
 	wind._process(0.5)
-	assert_almost_eq(wind.time(), 1.0, 0.0001, "a 4x clock is not a gale")
+	assert_almost_eq(wind.live_time(), 1.0, 0.0001, "a 4x clock is not a gale")
 
 
 func test_tilt_reaches_the_ground_shader() -> void:
@@ -68,6 +68,7 @@ func test_a_changed_export_reaches_the_ground_after_the_first_push() -> void:
 	terrain.material = mat
 	wind.ctx.terrain = terrain
 	wind._process(0.1)
+	assert_almost_eq(float(mat.params.get("wind_time")), wind.live_time(), 0.0001, "the waves run on the live clock")
 	assert_almost_eq(float(mat.params.get("wind_tilt")), wind.tilt, 0.0001, "the first push")
 	wind.tilt = 0.3 if wind.tilt != 0.3 else 0.2
 	wind.deg = 90.0
