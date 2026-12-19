@@ -1,7 +1,6 @@
 <!-- One PR = one complete feature, from a <name>/<topic> branch; its issue holds the whole plan
      (cicd_procedure.md, "Issues, pull requests and commits"). harness-checks fails a PR without the
-     issue line, the three sections or the product lines, or without its "## Architecture review: `<branch>`"
-     comment in the issue, posted before the PR opens. -->
+     issue line, the three sections or the product lines. -->
 
 issue: #
 

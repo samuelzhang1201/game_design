@@ -20,7 +20,7 @@ class SelectionTests(unittest.TestCase):
         return selector.select(paths, self.catalog, include)
 
     def test_docs_and_harness_need_no_godot(self):
-        self.assertEqual(self.select('README.md', '.github/pull_request_template.md')['files'], [])
+        self.assertEqual(self.select('README.md', '.github/pull_request_template.md', '.github/CODEOWNERS')['files'], [])
 
     def test_repository_plumbing_needs_no_godot(self):
         self.assertEqual(self.select('.gitignore', '.superpowers/session-handovers/a.json')['files'], [])
