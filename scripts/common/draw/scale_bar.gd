@@ -50,8 +50,8 @@ static func draw(ci: CanvasItem, data: DataRepository, bar: Dictionary, area: Ve
 	var text_w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px).x
 	var pos := Vector2(right - text_w, brow - 6.0)
 	if glow.a > 0.0:
-		ci.draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px, 4, glow)
-	ci.draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px, color)
+		DrawText.halo(ci, font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px, 4, glow)
+	DrawText.line(ci, font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px, color)
 
 
 ## A bracket stroke, haloed 2 px wider first when `glow` has alpha.

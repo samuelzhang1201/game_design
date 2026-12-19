@@ -73,7 +73,7 @@ func _draw() -> void:
 	closed.append(shape[0])
 	draw_polyline(closed, edge, edge_px, true)
 	var f := font if font != null else get_theme_default_font()
-	draw_string(f, Vector2(pad.x, box.position.y + pad.y + f.get_ascent(font_px)), text,
+	DrawText.line(self, f, Vector2(pad.x, box.position.y + pad.y + f.get_ascent(font_px)), text,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, font_px, ink)
 
 ## The bubble's outline: a rounded box with the tail rising from its top edge

@@ -3900,3 +3900,28 @@ stride, the pose solvers' sampled clips, or an "is it marching" check.
 - `Map3DClipChain.start(anim, action, chain, code, index, blend_s)` takes the chain
   dictionary, which carries its `guard` row. `Map3DVolleys._hand_back` takes the rows.
 - `Map3DUnitTurn._release` takes the rows in place of a blend.
+
+## Drawn text goes through `DrawText`, and the language guard reads it
+
+**Date:** 2026-12-19. Issue #729 (part of #596).
+
+The language guard (`test_marked_language`) could read a control's text and a 3D label,
+but not text a view draws itself. 54 calls in 21 scripts drew it directly
+(`draw_string`, `draw_string_outline`, `draw_char`, a font's own `draw_string`). Each
+now calls `DrawText` (`scripts/common/draw/draw_text.gd`, layer 1), whose functions take
+the canvas item (or the font and its RID) and then the engine call's own arguments.
+While a test sets `DrawText.listening`, the strings drawn are kept in `DrawText.heard`.
+Lettering laid out glyph by glyph (`MapLettering.draw_tracked`, the war room's river
+names) passes its whole word to `DrawText.note`. The two static vars are listed as
+instruments in `test_static_state`.
+
+`tests/ui/test_drawn_text.gd` refuses a direct draw of text under `scripts/`. The guard
+now also opens an event in the audience window, a man's record, the missive board over
+the war room and a battle's encounter and panel. It reads the strings drawn there, and
+treats the story's prose as its own documents'. It found no new offence.
+
+### Breaking changes for anyone with work in progress
+
+- A view that draws text calls `DrawText.line` / `halo` / `glyph` / `glyph_halo` /
+  `on_item` / `halo_on_item` in place of the engine's draw (the arguments after the
+  canvas item are unchanged); a direct call fails `test_drawn_text`.
