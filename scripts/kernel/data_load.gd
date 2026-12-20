@@ -145,6 +145,19 @@ static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 				"label": String(r["label"]), "fields": String(r["fields"]).split("|", false),
 				"list": int(float(r["list"])) == 1, "cards": String(r["cards"]).split("|", false)})):
 		return false
+	if not repo.load_if_present(DataCsv.table_path(dir, "talk_poses"),
+			["pose", "falls_back_to", "shift_x_px", "shift_y_px"],
+			func(r): repo.talk_poses[String(r["pose"])] = {"falls_back_to": String(r["falls_back_to"]),
+				"shift": Vector2(float(r["shift_x_px"]), float(r["shift_y_px"]))}):
+		return false
+	if not repo.load_if_present(DataCsv.table_path(dir, "talk_pose_bands"), ["pose", "min_change", "max_change"],
+			func(r): repo.talk_pose_bands.append({"pose": String(r["pose"]),
+				"min_change": int(r["min_change"]), "max_change": int(r["max_change"])})):
+		return false
+	if not repo.load_if_present(DataCsv.table_path(dir, "talk_pose_traits"), ["trait_code", "pose", "becomes"],
+			func(r): repo.talk_pose_traits.append({"trait_code": String(r["trait_code"]),
+				"pose": String(r["pose"]), "becomes": String(r["becomes"])})):
+		return false
 	if not repo.load_if_present(DataCsv.table_path("res://data", "goods_palette"), ["tag", "color"],
 			func(r): repo.goods_palette[String(r["tag"])] = String(r["color"])):
 		return false

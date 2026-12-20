@@ -750,14 +750,104 @@ func _show_event_art(b: Dictionary) -> void:
 	%EventArt.texture = art
 	%EventPainting.visible = art != null
 
+## Who stands at the sheet (_sheet_person's id as the beat opened, "" for
+## nobody), the pose the beat gives them (TalkPose) and the pose whose
+## picture is drawn (that pose, or where its fallback led).
+var _figure_id := ""
+var _figure_pose := ""
+var _figure_drawn := ""
+
 ## The person standing over the sheet's left end (_sheet_person), head to
-## waist; nobody for the round table, the herald and the narration.
+## waist, speaking as their beat opens (TalkPose.opening); nobody for the
+## round table, the herald and the narration.
 func _show_figure() -> void:
 	var who := _sheet_person()
-	var shown := who != null and SpeakerDossier.fill_figure(%FigureArt, who.id)
-	if not shown:
-		SpeakerDossier.fill_figure(%FigureArt, "")
+	_figure_id = who.id if who != null else ""
+	_figure_pose = ""
+	_figure_drawn = ""
+	SpeakerDossier.fill_figure(%FigureArt, "")
+	var shown := who != null and pose_figure(TalkPose.opening(session.kernel.data, who), false)
 	%Figure.visible = shown
+
+## Stands the person at the sheet in `pose` (TalkPose): its picture, or the one
+## its fallback leads to, cross-fades in over ui_talk_pose_fade_s while both
+## pictures move to the new pose's place (a bow sinks, a lean comes in) when
+## `fade`, else cuts in. False when they have no picture to stand in.
+func pose_figure(pose: String, fade := true) -> bool:
+	var data := session.kernel.data
+	var pic := TalkPose.picture(data, _figure_id, pose)
+	_figure_pose = pose
+	var tex := pic["texture"] as Texture2D
+	if tex == null:
+		return false
+	var drawn := String(pic["pose"])
+	if drawn == _figure_drawn:
+		return true
+	var box: Control = %FigureArt
+	var outgoing := box.get_children()
+	for child in outgoing:
+		child.name = "OutgoingPortrait"
+	var art := SpeakerDossier.figure_rect(tex)
+	var to := TalkPose.shift(data, drawn)
+	var from := TalkPose.shift(data, _figure_drawn) if _figure_drawn != "" else to
+	_figure_drawn = drawn
+	var secs := data.bal("ui_talk_pose_fade_s")
+	if not fade or outgoing.is_empty() or secs <= 0.0:
+		for child in outgoing:
+			child.queue_free()
+		_place_figure(to, art)
+		box.add_child(art)
+		return true
+	_place_figure(from, art)
+	art.modulate.a = 0.0
+	box.add_child(art)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(art, "modulate:a", 1.0, secs)
+	tw.tween_method(_place_figure.bind(art), from, to, secs)
+	for child: Control in outgoing:
+		tw.tween_property(child, "modulate:a", 0.0, secs)
+		tw.tween_method(_place_figure.bind(child), from, to, secs)
+	tw.chain().tween_callback(func() -> void:
+		for child: Node in outgoing:
+			if is_instance_valid(child):
+				child.queue_free())
+	return true
+
+## Sets a figure picture `by` its pose's shift off its box (design px).
+func _place_figure(by: Vector2, art: Control) -> void:
+	if not is_instance_valid(art):
+		return
+	art.offset_left = by.x
+	art.offset_right = by.x
+	art.offset_top = by.y
+	art.offset_bottom = by.y
+
+## The pose the beat gives the person at the sheet, and the pose drawn.
+func figure_pose() -> String:
+	return _figure_pose
+
+func figure_drawn_pose() -> String:
+	return _figure_drawn
+
+## How long the person at the sheet has their opinion log, taken before the
+## player answers so the answer's own changes can be read off it after.
+func _opinion_mark() -> int:
+	var who := session.kernel.state.characters.get(_figure_id) as Character
+	return who.opinion_log.size() if who != null else 0
+
+## The person at the sheet answers the player's answer with their face first
+## (TalkPose.after: the choice's `authored` pose, else the change of
+## opinion it applied since `since`); returns once the cross-fade is done, so
+## the caller's ledger line follows the face. Returns at once when the drawn
+## picture does not change.
+func _react(since: int, authored := "") -> void:
+	var who := session.kernel.state.characters.get(_figure_id) as Character
+	if who == null or not %Figure.visible:
+		return
+	var was := _figure_drawn
+	pose_figure(TalkPose.after(session.kernel.data, who, since, authored))
+	if _figure_drawn != was:
+		await get_tree().create_timer(session.kernel.data.bal("ui_talk_pose_fade_s")).timeout
 
 ## Adds or removes someone from the address list. Selecting nobody means the
 ## whole room, so deselecting the last target quietly returns to addressing
@@ -1117,12 +1207,14 @@ func _reveal_replies_staggered() -> void:
 
 
 func _on_quick_reply(sug: Dictionary) -> void:
+	var since := _opinion_mark()
 	var result: Dictionary = await session.ask(&"try_execute", [sug["request"]])
 	if not result["ok"]:
 		_say("herald", Words.text(session.kernel.data, session.kernel.state, result["error"]))
 		return
 	for child in _replies_box.get_children():
 		child.queue_free()
+	await _react(since)
 	_say("herald", TemplateVoicer.line_for(session.kernel.data,
 		"outcome_" + String(sug["request"].action_code), [], session.kernel.state.tick) \
 		+ _promise_kept_suffix(result["outcome"]["effects"]))
@@ -1140,17 +1232,20 @@ func _promise_kept_suffix(effects: Array) -> String:
 	return suffix
 
 func _on_event_choice(choice_id: String) -> void:
+	var since := _opinion_mark()
 	var out: Dictionary = await session.ask(&"apply_event_choice", [choice_id])
 	if out.is_empty():
 		return
-	_resolve_event(String(out["event_id"]), String(out["choice_id"]))
+	_resolve_event(String(out["event_id"]), String(out["choice_id"]), String(out["pose"]), since)
 
 ## Shared by the choice-button path (_on_event_choice) and the free-text path
 ## (_on_free_text, F1 final-review fix wave) so both resolve an event
 ## identically: clear the choice buttons, mark resolved (also guards the
 ## in-flight voice callback - see F2 above), re-enable Continue, and speak
-## the same per-choice outcome line.
-func _resolve_event(event_id: String, choice_id: String) -> void:
+## the same per-choice outcome line, after the presenter's face has answered
+## (the choice's `authored` pose, else the change of opinion since
+## `since`: _react).
+func _resolve_event(event_id: String, choice_id: String, authored: String, since: int) -> void:
 	for child in _replies_box.get_children():
 		child.queue_free()
 	for child in %PopupChoices.get_children():
@@ -1161,13 +1256,14 @@ func _resolve_event(event_id: String, choice_id: String) -> void:
 	# can keep talking to the room before waving the council on.
 	%EventPopup.visible = false
 	%MoveButton.disabled = false
-	_say("herald", TemplateVoicer.line_for(session.kernel.data,
-		"event_%s_%s" % [event_id, choice_id], [], session.kernel.state.tick))
 	# A war beat the answer opened is the same council's next matter.
 	var next: Dictionary = session.kernel.state.pending_event
 	if not next.is_empty():
 		_beats.insert(_index + 1, {"kind": "event", "portrait_id": "round_table",
 			"speaker": "council", "event": next.duplicate(true)})
+	await _react(since, authored)
+	_say("herald", TemplateVoicer.line_for(session.kernel.data,
+		"event_%s_%s" % [event_id, choice_id], [], session.kernel.state.tick))
 
 func _on_free_text(text: String) -> void:
 	if text.strip_edges() == "":
@@ -1190,6 +1286,7 @@ func _on_free_text(text: String) -> void:
 	# can go stale (a button click resolving it while the parse flies).
 	var aimed_at_open_event := String(beat.get("kind", "")) == "event" \
 		and not _resolved_event
+	var since := _opinion_mark()
 	session.submit_free_text(text, func(res: Dictionary):
 		_free_text.editable = true
 		_free_text.clear()
@@ -1212,7 +1309,8 @@ func _on_free_text(text: String) -> void:
 		# pending and the free-text box visible.
 		for outcome in res["executed"]:
 			if String(outcome["action_code"]) == "EVENT_CHOICE":
-				_resolve_event(String(outcome["event_id"]), String(outcome["choice_id"]))
+				_resolve_event(String(outcome["event_id"]), String(outcome["choice_id"]),
+					String(outcome["pose"]), since)
 				return
 		var spoken := ""
 		for outcome in res["executed"]:
@@ -1223,6 +1321,9 @@ func _on_free_text(text: String) -> void:
 			spoken += TemplateVoicer.line_for(session.kernel.data,
 				"outcome_" + String(outcome["action_code"]), [], session.kernel.state.tick)
 			spoken += _promise_kept_suffix(outcome["effects"]) + " "
+		# The face answers first: the kernel's changes of opinion, else the
+		# words' tone (TalkPose.after).
+		await _react(since)
 		if spoken != "":
 			_say("herald", spoken)
 		# Conversational text ("who are you", "how is my army?") gets the

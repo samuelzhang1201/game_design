@@ -170,6 +170,12 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   cost written under them, and a ruled line to write an order in your own
   hand. The person's record (traits, skills, the opinion bar, the pages) is a
   fact, so it is the left column's card, opened by a click on the name.
+- **The face answers first.** The speaker has one whole picture per pose,
+  head to waist, the motion and the face drawn together (listening, speaking,
+  pleased, displeased, angry, afraid, scheming), never a face pasted on a
+  body. A change of pose is a short cross-fade with a small real move (a bow
+  sinks a few px, a lean comes toward the king), no bounce and no scale; after
+  a choice the face changes before its ledger line appears.
 - **Material over ornament.** One ornament per layer; everything else is
   material and light. A frame inside a frame is noise.
 - **Things arrive the way their object would** — a sheet is laid down, a
