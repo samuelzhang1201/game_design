@@ -63,12 +63,15 @@ func test_the_hud_is_one_child_per_job_in_paint_order() -> void:
 	assert_true(v.get_node("Hud/Needle") is Map3DHudNeedle)
 
 
-func test_the_views_seams_read_the_pieces() -> void:
+func test_the_huds_getters_are_its_pieces() -> void:
 	var v := _hud_view()
 	var hud := v.get_node("Hud") as Map3DHud
-	assert_eq(v.label_entries(), (hud.piece("Labels") as Map3DHudLabels).entries())
-	assert_eq(v.army_markers(), (hud.piece("Armies") as Map3DHudArmies).markers())
-	assert_eq(v.heat_legend_rect(), (hud.piece("HeatLegend") as Map3DHudHeatLegend).rect())
+	assert_same(hud.labels(), hud.piece("Labels"))
+	assert_same(hud.landmarks(), hud.piece("Landmarks"))
+	assert_same(hud.heat_legend(), hud.piece("HeatLegend"))
+	assert_same(hud.manor_bars(), hud.piece("ManorBars"))
+	assert_same(hud.badges(), hud.piece("Badges"))
+	assert_same(hud.armies(), hud.piece("Armies"))
 
 
 ## The kept world (Map3DWorldCache) must not leak into the next file.

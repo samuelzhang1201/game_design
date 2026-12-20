@@ -16,9 +16,11 @@ class CountedSight extends Map3DContext:
 		return super.regiments()
 
 
-class CountedPositionsView extends Map3DView:
+## The regiments as drawn, counting how often the HUD asks where they stand.
+@warning_ignore("missing_tool")
+class CountedPositionsUnits extends Map3DLayerUnits:
 	var position_calls := 0
-	func unit_positions() -> Dictionary:
+	func drawn_positions() -> Dictionary:
 		position_calls += 1
 		return {}
 
@@ -94,9 +96,9 @@ func test_one_mode_swaps_models_legend_and_unit_rectangles_without_state_changes
 	var st := view._ctx.state()
 	var before := SaveLoad.state_hash(st)
 	var geometry := st.battles.duplicate(true)
-	assert_false(view.get("unit_symbol_mode"))
-	assert_eq(view.unit_count(), 2)
-	var layer := view.world().get_node("Units") as Map3DLayerUnits
+	assert_false(view._mode.symbols)
+	assert_eq(view._units.drawn_count(), 2)
+	var layer := view._world.get_node("Units") as Map3DLayerUnits
 	var figures := 0
 	for piece: Dictionary in layer._pieces.values():
 		figures += int(piece["figures"])
@@ -104,28 +106,28 @@ func test_one_mode_swaps_models_legend_and_unit_rectangles_without_state_changes
 	var legend := view.get_node("Hud/LegendScroll/MilitaryLegend") as Control
 	assert_same((view.get_node("Hud/Armies") as Map3DHudArmies).symbols, legend.get("symbols"), "one Resource supplies map and legend")
 	assert_false(legend.visible)
-	view.look_at_pack(view._ctx.to_pack(view.target()), 2000)
-	assert_true(view.get("unit_symbol_mode"))
-	assert_eq(view.unit_count(), 0)
+	view.look_at_pack(view._ctx.to_pack(view.context().target), 2000)
+	assert_true(view._mode.symbols)
+	assert_eq(view._units.drawn_count(), 0)
 	assert_true(legend.visible, "legend changes in the same update")
-	assert_eq(view.army_markers().size(), 2)
-	assert_eq(view.unit_rects().size(), 2)
+	assert_eq(view._hud.armies().markers().size(), 2)
+	assert_eq(view._hud.armies().unit_rects().size(), 2)
 	view._selection.select_box(Rect2(Vector2(-10000,-10000), Vector2(20000,20000)))
 	assert_eq(view.selected_armies().size(), 2, "one selection per actual unit, not per soldier")
-	for marker: Dictionary in view.army_markers():
+	for marker: Dictionary in view._hud.armies().markers():
 		assert_false(marker.has("text"), "no private strength metadata")
 		assert_eq(Map3DPicker.army_pick(marker)["code"], marker["code"])
 		assert_eq(view.pick_at((marker["rect"] as Rect2).get_center()), {"kind": "army", "code": marker["code"]})
 	view.set_military(false)
-	assert_eq(view.army_markers(), [])
-	assert_eq(view.unit_rects(), {})
+	assert_eq(view._hud.armies().markers(), [])
+	assert_eq(view._hud.armies().unit_rects(), {})
 	assert_false(legend.visible)
 	view.set_military(true)
 	assert_true(legend.visible)
-	view.look_at_pack(view._ctx.to_pack(view.target()), 1600)
-	assert_false(view.get("unit_symbol_mode"))
+	view.look_at_pack(view._ctx.to_pack(view.context().target), 1600)
+	assert_false(view._mode.symbols)
 	assert_false(legend.visible)
-	assert_eq(view.unit_count(), 2)
+	assert_eq(view._units.drawn_count(), 2)
 	assert_eq(SaveLoad.state_hash(st), before)
 	assert_eq(st.battles, geometry)
 
@@ -135,8 +137,8 @@ func test_wounded_only_unit_remains_one_symbol_and_never_reads_strength() -> voi
 	var st := view._ctx.state()
 	var code := String(MapRegiments.regiments_of(view._repo, view._repo.resolve_realm("player_realm"), st)[0]["regiment_code"])
 	assert_false(Personnel.move(view._repo, st, code, "fit", "wounded", 1000).has("error"))
-	view.look_at_pack(view._ctx.to_pack(view.target()), 2000)
-	var markers := view.army_markers()
+	view.look_at_pack(view._ctx.to_pack(view.context().target), 2000)
+	var markers := view._hud.armies().markers()
 	assert_eq(markers.filter(func(m: Dictionary) -> bool: return m["code"] == code).size(), 1)
 	for marker: Dictionary in markers:
 		assert_false(marker.has("text"))
@@ -271,48 +273,48 @@ func _own_codes(view: Map3DView) -> Array:
 func test_a_click_opens_a_stack_and_a_card_selects_its_unit() -> void:
 	var view := _stacked_view()
 	var codes := _own_codes(view)
-	assert_eq(view.army_markers().size(), 1)
-	var at := (view.army_markers()[0]["rect"] as Rect2).get_center()
+	assert_eq(view._hud.armies().markers().size(), 1)
+	var at := (view._hud.armies().markers()[0]["rect"] as Rect2).get_center()
 	assert_eq(view.pick_at(at)["kind"], "stack")
-	assert_eq(view.unit_rects().size(), 2, "each unit of a stack is under its symbol")
-	view.select_at(at)
+	assert_eq(view._hud.armies().unit_rects().size(), 2, "each unit of a stack is under its symbol")
+	view._selection.select_at(at)
 	assert_eq(view.selected_armies(), [], "opening a stack chooses nothing")
-	var cards := view.army_markers()
+	var cards := view._hud.armies().markers()
 	assert_eq(cards.size(), 2)
-	view.select_at((cards[0]["rect"] as Rect2).get_center())
+	view._selection.select_at((cards[0]["rect"] as Rect2).get_center())
 	assert_has(view.selected_armies(), cards[0]["code"])
-	assert_eq(view.army_markers().size(), 2, "still open after a card is chosen")
+	assert_eq(view._hud.armies().markers().size(), 2, "still open after a card is chosen")
 	view.select_armies([cards[0]["code"]])
-	view.toggle_at((cards[1]["rect"] as Rect2).get_center())
+	view._selection.toggle_at((cards[1]["rect"] as Rect2).get_center())
 	assert_eq(view.selected_armies().size(), 2, "Shift adds")
-	view.select_at(Vector2(60, 400))
-	assert_eq(view.army_markers().size(), 1, "a click elsewhere closes it")
-	view.toggle_at(at)
-	assert_eq(view.army_markers().size(), 2)
-	view.look_at_pack(view._ctx.to_pack(view.target()), 2100)
-	assert_eq(view.army_markers().size(), 1, "a change of zoom closes it")
-	assert_true(view.right_click((view.army_markers()[0]["rect"] as Rect2).get_center()))
-	assert_eq(view.army_markers().size(), 2, "a right click opens it too")
-	Play.place(view._repo, view._ctx.state(), codes[1], ArmyRoute.pack_to_metres(view._repo, view._ctx.to_pack(view.target())) + Vector2i(900000, 0), ArmySystem.ORDER_STANDBY)
-	for m: Dictionary in view.army_markers(): assert_eq(m["codes"].size(), 1, "a unit that marched out leaves no fan behind")
+	view._selection.select_at(Vector2(60, 400))
+	assert_eq(view._hud.armies().markers().size(), 1, "a click elsewhere closes it")
+	view._selection.toggle_at(at)
+	assert_eq(view._hud.armies().markers().size(), 2)
+	view.look_at_pack(view._ctx.to_pack(view.context().target), 2100)
+	assert_eq(view._hud.armies().markers().size(), 1, "a change of zoom closes it")
+	assert_true(view._selection.right_click((view._hud.armies().markers()[0]["rect"] as Rect2).get_center()))
+	assert_eq(view._hud.armies().markers().size(), 2, "a right click opens it too")
+	Play.place(view._repo, view._ctx.state(), codes[1], ArmyRoute.pack_to_metres(view._repo, view._ctx.to_pack(view.context().target)) + Vector2i(900000, 0), ArmySystem.ORDER_STANDBY)
+	for m: Dictionary in view._hud.armies().markers(): assert_eq(m["codes"].size(), 1, "a unit that marched out leaves no fan behind")
 
 
 func test_a_drag_box_over_a_stack_takes_every_unit_in_it() -> void:
 	var view := _stacked_view()
-	view.select_box(view.army_markers()[0]["rect"])
+	view._selection.select_box(view._hud.armies().markers()[0]["rect"])
 	assert_eq(view.selected_armies().size(), 2)
 	var hud := view.get_node("Hud/Armies") as Map3DHudArmies
-	hud._sync_symbol_nodes(view.army_markers())
+	hud._sync_symbol_nodes(view._hud.armies().markers())
 	assert_true((hud._symbol_nodes.values()[0] as Node2D).get_meta("look")[3], "a stack holding a selected unit shows it")
 
 
 func test_an_aimed_order_goes_to_the_ground_under_a_stack() -> void:
 	var view := _stacked_view()
 	watch_signals(view)
-	view.aiming = true
-	view.select_at((view.army_markers()[0]["rect"] as Rect2).get_center())
+	view.aim.aiming = true
+	view._selection.select_at((view._hud.armies().markers()[0]["rect"] as Rect2).get_center())
 	assert_signal_emitted(view, "ground_clicked")
-	assert_eq(view.army_markers().size(), 1, "the stack stays shut")
+	assert_eq(view._hud.armies().markers().size(), 1, "the stack stays shut")
 
 
 func test_the_legend_is_folded_until_its_tab_is_pressed() -> void:
@@ -320,13 +322,13 @@ func test_the_legend_is_folded_until_its_tab_is_pressed() -> void:
 	var tab := view.get_node("Hud/LegendTab") as Button
 	var scroll := view.get_node("Hud/LegendScroll") as Control
 	assert_false(tab.visible)
-	view.look_at_pack(view._ctx.to_pack(view.target()), 2000)
+	view.look_at_pack(view._ctx.to_pack(view.context().target), 2000)
 	assert_true(tab.visible)
 	assert_ne(tab.text, "")
 	assert_false(scroll.visible)
 	tab.button_pressed = true
 	assert_true(scroll.visible)
-	view.look_at_pack(view._ctx.to_pack(view.target()), 1500)
+	view.look_at_pack(view._ctx.to_pack(view.context().target), 1500)
 	assert_false(scroll.visible)
 	assert_false(tab.visible)
 
@@ -336,7 +338,7 @@ func test_legend_stays_in_the_map_below_council_controls_at_both_windows() -> vo
 	var scroll := view.get_node("Hud/LegendScroll") as Control
 	for window: Vector2 in [Vector2(1920, 1080), Vector2(2560, 1600)]:
 		view.size = window / (window.x / 1280) - Vector2(280, 140)
-		view.look_at_pack(view._ctx.to_pack(view.target()), 2000)
+		view.look_at_pack(view._ctx.to_pack(view.context().target), 2000)
 		await wait_process_frames(2)
 		var rect := Rect2(scroll.position, scroll.size)
 		assert_true(Rect2(Vector2.ZERO, view.size).encloses(rect))
@@ -355,20 +357,20 @@ func test_hidden_mutation_keeps_one_stale_unknown_symbol_and_no_unseen_symbol() 
 	for code: String in foes: Play.place(repo, st, code, at + Vector2i(0, 5000000), ArmySystem.ORDER_STANDBY)
 	Play.place(repo, st, foes[0], at + Vector2i(100, 0), ArmySystem.ORDER_STANDBY)
 	view.look_at_pack(ArmyRoute.metres_to_pack(repo, at), 2000)
-	assert_has(view.army_markers().map(func(m: Dictionary) -> String: return m["code"]), foes[0])
+	assert_has(view._hud.armies().markers().map(func(m: Dictionary) -> String: return m["code"]), foes[0])
 	Sighting.update(repo, st)
 	Play.place(repo, st, foes[0], at + Vector2i(0, 5000000), ArmySystem.ORDER_STANDBY)
-	var markers := view.army_markers()
+	var markers := view._hud.armies().markers()
 	var codes: Array = markers.map(func(m: Dictionary) -> String: return m["code"])
 	assert_has(codes, Sighting.GHOST_CODE + String(foes[0]))
 	assert_does_not_have(codes, foes[0])
 	assert_does_not_have(codes, foes[1])
 	var before := SaveLoad.state_hash(st)
-	view.army_markers()
+	view._hud.armies().markers()
 	assert_eq(SaveLoad.state_hash(st), before, "drawing never publishes sightings")
 	st.army_roster[foes[0]]["organization_arm"] = "cavalry"
 	st.army_roster[foes[0]]["is_royal"] = "1"
-	assert_eq(view.army_markers(), markers, "stale symbols never sample hidden live arm or royal metadata")
+	assert_eq(view._hud.armies().markers(), markers, "stale symbols never sample hidden live arm or royal metadata")
 
 
 func test_fleet_counter_and_symbol_are_mutually_exclusive() -> void:
@@ -378,11 +380,11 @@ func test_fleet_counter_and_symbol_are_mutually_exclusive() -> void:
 	var code := String(reg["regiment_code"])
 	st.army_roster[code] = reg
 	view.look_at_pack(ArmyRoute.position_of(view._repo, st, reg), 1500)
-	var near := view.army_markers().filter(func(m: Dictionary) -> bool: return m["code"] == code)
+	var near := view._hud.armies().markers().filter(func(m: Dictionary) -> bool: return m["code"] == code)
 	assert_eq(near.size(), 1)
 	assert_true(near[0].has("text"), "near retains the fleet counter")
 	view.look_at_pack(ArmyRoute.position_of(view._repo, st, reg), 2000)
-	var far := view.army_markers().filter(func(m: Dictionary) -> bool: return m["code"] == code)
+	var far := view._hud.armies().markers().filter(func(m: Dictionary) -> bool: return m["code"] == code)
 	assert_eq(far.size(), 1)
 	assert_eq(far[0]["arm"], "fleet")
 	assert_false(far[0].has("text"))
@@ -393,29 +395,29 @@ func test_camera_jitter_and_json_reload_preserve_full_campaign_and_physical_grou
 	var st := view._ctx.state()
 	var before := SaveLoad.state_hash(st)
 	var groups := st.battles.duplicate(true)
-	var target := view._ctx.to_pack(view.target())
+	var target := view._ctx.to_pack(view.context().target)
 	for sample: Array in [[2000.0, true], [1790.0, true], [1810.0, true], [1600.0, false], [1790.0, false], [1810.0, false]]:
 		view.look_at_pack(target, sample[0])
-		assert_eq(view.unit_symbol_mode, sample[1])
+		assert_eq(view._mode.symbols, sample[1])
 		assert_eq(SaveLoad.state_hash(st), before)
 		assert_eq(st.battles, groups)
 	var reloaded := GameState.from_dict(JSON.parse_string(JSON.stringify(st.to_dict())))
 	view._ctx.state_fn = func() -> GameState: return reloaded
 	view.look_at_pack(target, 2000)
 	assert_eq(SaveLoad.state_hash(reloaded), before)
-	assert_eq(view.unit_count(), 0)
+	assert_eq(view._units.drawn_count(), 0)
 	view.look_at_pack(target, 1600)
-	assert_eq(view.unit_count(), 2)
+	assert_eq(view._units.drawn_count(), 2)
 	assert_eq(SaveLoad.state_hash(reloaded), before)
 
 
 ## The camera moves no figure: a pan neither places a battle's men again nor leaves their boxes behind.
 func test_a_pan_places_no_figure_and_their_boxes_follow() -> void:
 	var view := _view()
-	var target := view._ctx.to_pack(view.target())
+	var target := view._ctx.to_pack(view.context().target)
 	var repo := view._ctx.repo
 	var st := view._ctx.state()
-	var units := view.component("units") as Map3DLayerUnits
+	var units := view._units
 	var code := String(units.shown_positions().keys()[0])
 	var at := ArmyRoute.pack_to_metres(repo, target)
 	var rows: Array = []
@@ -426,13 +428,13 @@ func test_a_pan_places_no_figure_and_their_boxes_follow() -> void:
 	units.refresh()
 	var piece := units.built_piece(code)
 	assert_eq(piece.get("layout", ""), "physical_groups")
-	var was: Rect2 = view.unit_rects()[code]
+	var was: Rect2 = view._hud.armies().unit_rects()[code]
 	var root: Node3D = piece["node"]
 	root.position.x += 1.0  # placed again, it would stand back on its point
 	var stood := root.position
 	view.look_at_pack(target + Vector2(1, 0), 1600)
 	assert_eq(root.position, stood, "a pan places nothing")
-	assert_ne(view.unit_rects()[code], was, "the pick box is where he is seen now")
+	assert_ne(view._hud.armies().unit_rects()[code], was, "the pick box is where he is seen now")
 	assert_eq((piece["figure_rects"] as Array).size(), (piece["groups"] as Array).size())
 
 
@@ -494,11 +496,11 @@ func test_symbol_admission_cache_is_independent_of_camera_and_refreshes_same_day
 
 func test_offscreen_near_piece_stops_animation_and_returns_with_same_identity() -> void:
 	var view := _view()
-	var units := view.world().get_node("Units") as Map3DLayerUnits
+	var units := view._world.get_node("Units") as Map3DLayerUnits
 	var code: String = units._pieces.keys()[0]
 	var piece: Dictionary = units._pieces[code]
 	var node: Node3D = piece["node"]
-	var target := view._ctx.to_pack(view.target())
+	var target := view._ctx.to_pack(view.context().target)
 	var before := SaveLoad.state_hash(view._ctx.state())
 	view.look_at_pack(target + Vector2(100, 0), 100)
 	assert_true(node.visible, "clip culling preserves scouting fans, sound and render culling")
@@ -512,22 +514,22 @@ func test_offscreen_near_piece_stops_animation_and_returns_with_same_identity() 
 
 func test_symbol_ink_is_retained_while_projection_moves() -> void:
 	var view := _view()
-	view.look_at_pack(view._ctx.to_pack(view.target()), 2000)
+	view.look_at_pack(view._ctx.to_pack(view.context().target), 2000)
 	var hud := view.get_node("Hud/Armies") as Map3DHudArmies
 	assert_true(hud.has_method("_sync_symbol_nodes"))
 	if not hud.has_method("_sync_symbol_nodes"): return
-	hud.call("_sync_symbol_nodes", view.army_markers())
+	hud.call("_sync_symbol_nodes", view._hud.armies().markers())
 	var nodes: Dictionary = hud.get("_symbol_nodes")
 	var code: String = nodes.keys()[0]
 	var ink: Node2D = nodes[code]
 	var before := ink.position
-	view.look_at_pack(view._ctx.to_pack(view.target()) + Vector2(0.1, 0), 2000)
-	hud.call("_sync_symbol_nodes", view.army_markers())
+	view.look_at_pack(view._ctx.to_pack(view.context().target) + Vector2(0.1, 0), 2000)
+	hud.call("_sync_symbol_nodes", view._hud.armies().markers())
 	assert_same((hud.get("_symbol_nodes") as Dictionary)[code], ink)
 	assert_ne(ink.position, before, "pan moves the retained ink without rebuilding it")
 	view.set_military(false)
 	assert_true((hud.get("_symbol_nodes") as Dictionary).is_empty(), "mode commit clears retained ink immediately")
-	hud.call("_sync_symbol_nodes", view.army_markers())
+	hud.call("_sync_symbol_nodes", view._hud.armies().markers())
 	assert_true((hud.get("_symbol_nodes") as Dictionary).is_empty())
 	assert_true(ink.is_queued_for_deletion(), "military off removes retained commands")
 
@@ -537,13 +539,14 @@ func test_standing_units_do_not_build_march_route_origins() -> void:
 	var st := view.context().state()
 	for code: String in st.regiments: st.regiments[code]["order"] = ArmySystem.ORDER_STANDBY
 	for code: String in st.foes: st.foes[code]["order"] = ArmySystem.ORDER_STANDBY
-	var counted := CountedPositionsView.new()
+	var counted := CountedPositionsUnits.new()
 	autofree(counted)
 	var hud := view.get_node("Hud/Armies") as Map3DHudArmies
-	hud.view = counted
+	var real := hud.src
+	hud.src = Map3DHudSources.new(real.mode, counted, real.selection, real.couriers, real.aim)
 	hud._draw_routes(hud.ctx.regiments())
 	assert_eq(counted.position_calls, 0, "route-origin projection is unnecessary when every admitted unit stands")
-	hud.view = view
+	hud.src = real
 
 
 func test_route_draw_reuses_the_admitted_units_from_symbol_layout() -> void:
@@ -573,7 +576,7 @@ func test_camera_pan_does_not_reapply_an_unchanged_legend_mode() -> void:
 	old.queue_free()
 	legend.name = "MilitaryLegend"
 	scroll.add_child(legend)
-	var target := view.context().to_pack(view.target())
+	var target := view.context().to_pack(view.context().target)
 	view.look_at_pack(target, 2000)
 	var calls := legend.mode_calls
 	assert_true(legend.visible)
@@ -596,7 +599,7 @@ func test_default_symbol_entry_follows_the_scale_bar_at_each_window_size() -> vo
 	for height: float in [720.0, 1600.0]:
 		view._ctx.view_size.y = height
 		for span: float in [15.0, 19.9, 20.0, 25.0, 19.9]:
-			view.unit_symbol_mode = false
+			view._mode.symbols = false
 			view._ctx.distance = Map3DGeometry.distance_for_bar(view._repo, view._ctx.meta, span, height)
 			view._sync_unit_mode()
-			assert_eq(view.unit_symbol_mode, span >= 20.0, "entry follows the visible 20 km rung")
+			assert_eq(view._mode.symbols, span >= 20.0, "entry follows the visible 20 km rung")

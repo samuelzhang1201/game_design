@@ -13,7 +13,7 @@ extends Map3DHudPiece
 
 ## The legend's box, bottom-left, in design px (Rect2() off HEIGHTS).
 func rect() -> Rect2:
-	if ctx == null or view == null or not view.heat_on():
+	if ctx == null or src == null or not src.mode.heat_on():
 		return Rect2()
 	var w := ramp_w_px
 	var h := ramp_h_px

@@ -47,6 +47,8 @@ var _settle := Map3DUnitSettle.new()  ## a halt into GARRISON held to the next f
 @export_range(0.0, 1.0) var ghost_alpha := 0.35
 
 var ctx: Map3DContext
+## How the map shows itself (Map3DView's): symbols far out.
+var mode := Map3DDisplayMode.new()
 ## Whether the pieces show; Map3DView sets it from set_military.
 var shown := false
 ## code -> {node, anims, height_m, half_w_m, extent, figures, ...} — model metres.
@@ -303,6 +305,8 @@ func show_piece(piece: Dictionary, on: bool, animate := true) -> void: Map3DUnit
 
 ## Where each piece is DRAWN, {code: world XZ} — where its road ahead starts.
 func shown_positions() -> Dictionary: return _shown_xz
+## Where each regiment is drawn, world XZ: its symbol far out, else its piece.
+func drawn_positions() -> Dictionary: return symbol_positions() if mode.symbols else shown_positions()
 
 
 ## Strategic routes use the live admitted anchor while models are hidden.

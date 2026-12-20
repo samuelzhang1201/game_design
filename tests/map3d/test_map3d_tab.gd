@@ -57,12 +57,12 @@ func test_heights_stays_on_the_3d_map_and_reaches_it() -> void:
 	var r: GameRoot = await _court()
 	r.set_height_view(true)
 	assert_true(_shows_3d(r))
-	assert_eq(r.current_screen.map3d_view().manor_theme(), "heights")
+	assert_eq(r.current_screen.map3d_view()._mode.theme, "heights")
 	r.set_manor_view(true)
-	assert_eq(r.current_screen.map3d_view().manor_theme(), "manors", "MANORS put HEIGHTS out")
+	assert_eq(r.current_screen.map3d_view()._mode.theme, "manors", "MANORS put HEIGHTS out")
 	assert_false(r.height_view())
 	r.set_manor_view(false)
-	assert_eq(r.current_screen.map3d_view().manor_theme(), "")
+	assert_eq(r.current_screen.map3d_view()._mode.theme, "")
 
 
 ## MANORS draws on the 3D map too, and ECONOMY is gone — folded into it.
@@ -72,13 +72,13 @@ func test_the_manors_theme_stays_on_the_3d_map_and_reaches_it() -> void:
 	assert_false(r.has_method("set_economy_view"))
 	r.set_manor_view(true)
 	assert_true(_shows_3d(r))
-	assert_eq(r.current_screen.map3d_view().manor_theme(), "manors")
+	assert_eq(r.current_screen.map3d_view()._mode.theme, "manors")
 	r.set_manor_view(false)
-	assert_eq(r.current_screen.map3d_view().manor_theme(), "")
+	assert_eq(r.current_screen.map3d_view()._mode.theme, "")
 	r.set_manor_view(true)
 	r.set_height_view(true)
 	assert_true(_shows_3d(r), "HEIGHTS stays on 3D")
-	assert_eq(r.current_screen.map3d_view().manor_theme(), "heights")
+	assert_eq(r.current_screen.map3d_view()._mode.theme, "heights")
 
 
 func test_the_bottom_tab_routes_through_the_rule() -> void:
@@ -115,7 +115,7 @@ func test_the_choice_follows_the_player_to_the_next_screen() -> void:
 	r._switch_to(GameShell.State.COURT)
 	await wait_process_frames(2)
 	assert_true(_shows_3d(r), "HEIGHTS keeps the new screen 3D")
-	assert_eq(r.current_screen.map3d_view().manor_theme(), "heights")
+	assert_eq(r.current_screen.map3d_view()._mode.theme, "heights")
 
 
 func test_the_real_scene_check_reads_the_pack() -> void:
@@ -151,7 +151,7 @@ func test_the_court_loads_the_packs_built_world() -> void:
 	var v: Map3DView = r.current_screen.map3d_view()
 	assert_true(v.is_loaded(), "the pack's build opened")
 	assert_not_null(v.context().terrain, "with its Terrain3D")
-	assert_gt(v.house_counts().size(), 0, "and its settlements")
+	assert_gt(v._houses.counts().size(), 0, "and its settlements")
 
 
 ## The kept world (Map3DWorldCache) must not leak into the next file, nor the fixture.

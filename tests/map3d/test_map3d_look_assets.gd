@@ -117,9 +117,9 @@ func test_a_views_materials_are_its_own_copies() -> void:
 		v.size = Vector2(800, 450)
 		add_child_autofree(v)
 		v.activate()
-	assert_ne(a.sea_material(), b.sea_material())
-	assert_eq(a.sea_material().shader, b.sea_material().shader, "one compiled shader")
-	var road := a.line_mesh("Roads").surface_get_material(0) as ShaderMaterial
+	assert_ne(a._sea.material(), b._sea.material())
+	assert_eq(a._sea.material().shader, b._sea.material().shader, "one compiled shader")
+	var road := a._lines.line_mesh("Roads").surface_get_material(0) as ShaderMaterial
 	assert_eq(road.get_shader_parameter("tile_m"), Map3DLayerRoads.ROAD_MAT.get_shader_parameter("tile_m"))
 	assert_not_null(road.get_shader_parameter("surface"), "a texture always: full or preview")
 

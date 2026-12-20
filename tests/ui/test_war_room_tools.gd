@@ -354,7 +354,7 @@ func test_a_shift_drawn_blue_arrow_marches_straight() -> void:
 		_motion(view, (from + (to - from) * 0.5 + away).lerp(to, float(i) / 6.0))
 	_button(view, to, false, MOUSE_BUTTON_LEFT, true)
 	assert_ne(screen.orders().aiming(), "", "the march was armed")
-	assert_eq(view.aim_waypoints.size(), 0, "a Shift-drawn arrow has no bend")
+	assert_eq(view.aim.waypoints.size(), 0, "a Shift-drawn arrow has no bend")
 	screen.orders().withdraw_aim()
 
 
@@ -619,8 +619,8 @@ func test_a_supply_road_inside_the_sheet_has_no_exit_mark() -> void:
 	var screen := await _room()
 	var view := screen.view()
 	var c := view.sheet_rect().get_center()
-	view.aiming = true
-	view.supply_preview = PackedVector2Array([c, c + Vector2(40, 20)])
+	view.aim.aiming = true
+	view.aim.supply_road = PackedVector2Array([c, c + Vector2(40, 20)])
 	view.plan_input().redraw_live()
 	var hud := view.get_node("%PlanHud") as WarPlanHud
 	assert_eq(hud.runs().size(), 1)
@@ -634,9 +634,9 @@ func test_a_supply_road_from_off_the_sheet_ends_at_its_edge_with_the_towns_name(
 	assert_ne(town, "")
 	var b: Dictionary = session.kernel.data.burgs[town]
 	var from := Vector2(float(b["x"]), float(b["y"]))
-	view.aiming = true
-	view.supply_town = town
-	view.supply_preview = PackedVector2Array([from, view.sheet_rect().get_center()])
+	view.aim.aiming = true
+	view.aim.supply_town = town
+	view.aim.supply_road = PackedVector2Array([from, view.sheet_rect().get_center()])
 	view.plan_input().redraw_live()
 	var hud := view.get_node("%PlanHud") as WarPlanHud
 	assert_gt(hud.runs().size(), 0, "the part on the sheet is drawn")

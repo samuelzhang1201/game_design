@@ -5,7 +5,8 @@ extends Control
 ## never from the session. It draws nothing until bound.
 
 var ctx: Map3DContext
-var view: Map3DView
+## The parts beside the context this piece reads (Map3DHud.bind).
+var src: Map3DHudSources
 
 
 func _ready() -> void:
@@ -13,9 +14,9 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
-func bind(p_ctx: Map3DContext, p_view: Map3DView) -> void:
+func bind(p_ctx: Map3DContext, p_src: Map3DHudSources) -> void:
 	ctx = p_ctx
-	view = p_view
+	src = p_src
 	queue_redraw()
 
 
@@ -28,6 +29,10 @@ func bound() -> bool:
 func sibling(piece_name: String) -> Map3DHudPiece:
 	var hud := get_parent() as Map3DHud
 	return hud.piece(piece_name) if hud != null else null
+
+
+## The HUD this piece belongs to.
+func hud() -> Map3DHud: return get_parent() as Map3DHud
 
 
 ## A world XZ point on the ground, projected into design px; null behind the camera.

@@ -87,9 +87,9 @@ func _is_land(code: String) -> bool:
 ## fleet's counter); (-1, -1) when it is not on screen.
 func _point_of(v: Map3DView, code: String) -> Vector2:
 	var tries: Array = []
-	if v.unit_rects().has(code):
-		tries.append((v.unit_rects()[code] as Rect2).get_center())
-	for m: Dictionary in v.army_markers():
+	if v._hud.armies().unit_rects().has(code):
+		tries.append((v._hud.armies().unit_rects()[code] as Rect2).get_center())
+	for m: Dictionary in v._hud.armies().markers():
 		if String(m["code"]) == code:
 			tries.append((m["rect"] as Rect2).get_center())
 	for p: Vector2 in tries:
@@ -193,8 +193,8 @@ func test_shift_click_adds_and_removes() -> void:
 ## Every land unit of the realm whose piece touches the box.
 func _touched(v: Map3DView, box: Rect2) -> Array:
 	var out: Array = []
-	for code: String in v.unit_rects():
-		if (v.unit_rects()[code] as Rect2).intersects(box) and not out.has(code):
+	for code: String in v._hud.armies().unit_rects():
+		if (v._hud.armies().unit_rects()[code] as Rect2).intersects(box) and not out.has(code):
 			out.append(code)
 	return out.filter(func(c: String) -> bool:
 		return String(Units.row(session.kernel.data, c, session.kernel.state).get("kingdom_code", "")) == _realm() \
@@ -203,7 +203,7 @@ func _touched(v: Map3DView, box: Rect2) -> Array:
 
 ## Two land units whose joint box touches no third: [box, [codes sorted]].
 func _box_of_two(v: Map3DView) -> Array:
-	var rects: Dictionary = v.unit_rects()
+	var rects: Dictionary = v._hud.armies().unit_rects()
 	var marks: Array = rects.keys().filter(func(c: String) -> bool: return _is_land(c))
 	marks.sort()
 	for i in marks.size():
@@ -222,10 +222,10 @@ func _box_drag(v: Map3DView, box: Rect2, shift: bool, lit: Array = []) -> void:
 	var before := v.selected_armies().duplicate()
 	_mouse(v, MOUSE_BUTTON_LEFT, box.position, true, shift)
 	_drag_motion(v, box.position, box.position + box.size * 0.5, shift)
-	assert_true(v.box_rect.has_area(), "the box is drawn while dragging")
+	assert_true(v._selection.box_rect.has_area(), "the box is drawn while dragging")
 	_drag_motion(v, box.position + box.size * 0.5, box.end, shift)
 	if not lit.is_empty():
-		assert_eq(v.lit_armies(), lit, "the held box lights what its release will select")
+		assert_eq(v._selection.lit(), lit, "the held box lights what its release will select")
 		assert_eq(v.selected_armies(), before, "and selects nothing until release")
 		var lit_glows := 0
 		for c: String in lit:
@@ -237,7 +237,7 @@ func _box_drag(v: Map3DView, box: Rect2, shift: bool, lit: Array = []) -> void:
 					else v._repo.bal("map3d_unit_glow_preview"), "the ones it would add glow fainter: " + c)
 		assert_gt(lit_glows, 0, "the preview glows under the pieces")
 	_mouse(v, MOUSE_BUTTON_LEFT, box.end, false, shift)
-	assert_false(v.box_rect.has_area(), "the box goes on release")
+	assert_false(v._selection.box_rect.has_area(), "the box goes on release")
 
 
 func test_a_plain_left_drag_boxes_the_units_inside_replacing_the_selection() -> void:
@@ -253,12 +253,12 @@ func test_a_plain_left_drag_boxes_the_units_inside_replacing_the_selection() -> 
 	for c: String in _marchers():
 		if not pair.has(c):
 			other = c
-	var target := v.target()
+	var target := v.context().target
 	if other != "":
 		v.select_armies([other])
 	_box_drag(v, found[0], false, pair)
 	assert_eq(v.selected_armies(), pair, "exactly the units inside, sorted, the old one gone")
-	assert_eq(v.target(), target, "the camera did not pan")
+	assert_eq(v.context().target, target, "the camera did not pan")
 
 
 func test_shift_drag_adds_the_units_inside_to_the_selection() -> void:
@@ -276,12 +276,12 @@ func test_shift_drag_adds_the_units_inside_to_the_selection() -> void:
 			other = c
 	assert_ne(other, "", "a third unit to keep")
 	v.select_armies([other])
-	var target := v.target()
+	var target := v.context().target
 	var want := pair + [other]
 	want.sort()
 	_box_drag(v, found[0], true, want)
 	assert_eq(v.selected_armies(), want, "the box's units join the one already chosen")
-	assert_eq(v.target(), target, "the camera did not pan")
+	assert_eq(v.context().target, target, "the camera did not pan")
 
 
 func test_a_right_drag_from_a_unit_pans_and_opens_no_menu() -> void:
@@ -294,11 +294,11 @@ func test_a_right_drag_from_a_unit_pans_and_opens_no_menu() -> void:
 	if two.is_empty():
 		return
 	var at: Vector2 = two[0][1]
-	var target := v.target()
+	var target := v.context().target
 	_mouse(v, MOUSE_BUTTON_RIGHT, at, true)
 	_drag_motion(v, at, at + Vector2(60, 20), false, MOUSE_BUTTON_MASK_RIGHT)
 	_mouse(v, MOUSE_BUTTON_RIGHT, at + Vector2(60, 20), false)
-	assert_ne(v.target(), target, "the camera panned")
+	assert_ne(v.context().target, target, "the camera panned")
 	assert_false(menu.visible, "a drag is not a click: no order menu")
 	assert_eq(v.selected_armies(), [], "nothing was selected")
 
@@ -396,8 +396,8 @@ func test_mixed_selection_sends_what_it_can() -> void:
 	_choose(menu, ArmyOrderMenu.SUPPLY_ADD)
 	assert_eq(menu.supply_picking(), land)
 	var town := ""
-	for t: String in v.supply_pick:
-		if Msg.is_ok(v.supply_pick[t]):
+	for t: String in v.aim.supply_towns:
+		if Msg.is_ok(v.aim.supply_towns[t]):
 			town = t
 			break
 	assert_ne(town, "", "a lit town")
@@ -445,7 +445,7 @@ func test_an_empty_shift_box_closes_the_card() -> void:
 		return
 	var p: Vector2 = spot[0]
 	_click(v, p)
-	assert_true(v.selected_province() != "" or v.selected_burg() != "", "the click selected the ground")
+	assert_true(v._selection.province != "" or v._selection.burg != "", "the click selected the ground")
 	watch_signals(v)
 	var a := p - Vector2.ONE * half
 	var b := p + Vector2.ONE * half
@@ -453,8 +453,8 @@ func test_an_empty_shift_box_closes_the_card() -> void:
 	_drag_motion(v, a, b)
 	_mouse(v, MOUSE_BUTTON_LEFT, b, false, true)
 	assert_eq(v.selected_armies(), [], "nothing in the box")
-	assert_eq(v.selected_province(), "")
-	assert_eq(v.selected_burg(), "")
+	assert_eq(v._selection.province, "")
+	assert_eq(v._selection.burg, "")
 	assert_signal_emitted_with_parameters(v, "object_selected", [{}])
 
 
@@ -466,7 +466,7 @@ func test_a_plain_drag_after_a_lost_shift_release_boxes() -> void:
 	await wait_process_frames(2)
 	var mid := v.size * 0.5
 	_mouse(v, MOUSE_BUTTON_LEFT, mid, true, true)   # its release never comes
-	var target := v.target()
+	var target := v.context().target
 	_mouse(v, MOUSE_BUTTON_LEFT, mid, true)
 	var m := InputEventMouseMotion.new()
 	m.position = mid + Vector2(80, 30)
@@ -474,7 +474,7 @@ func test_a_plain_drag_after_a_lost_shift_release_boxes() -> void:
 	m.button_mask = MOUSE_BUTTON_MASK_LEFT
 	v._gui_input(m)
 	await wait_process_frames(2)
-	assert_true(v.box_rect.has_area(), "a box is drawn")
-	assert_eq(v.target(), target, "the camera did not pan")
+	assert_true(v._selection.box_rect.has_area(), "a box is drawn")
+	assert_eq(v.context().target, target, "the camera did not pan")
 	_mouse(v, MOUSE_BUTTON_LEFT, mid + Vector2(80, 30), false)
-	assert_false(v.box_rect.has_area(), "the box goes on release")
+	assert_false(v._selection.box_rect.has_area(), "the box goes on release")

@@ -351,7 +351,7 @@ func _release(mb: InputEventMouseButton) -> bool:
 				return true
 			order_drawn.emit(marching, (dr["samples"] as PackedVector2Array) if not mb.shift_pressed \
 				else PackedVector2Array([dr["samples"][0], dr["samples"][dr["samples"].size() - 1]]), _repo.bal("war_order_fit_px") / maxf(per, 0.0001))
-			if _view.aiming:
+			if _view.aim.aiming:
 				tool.put_down()   # the blue arrow is laid down once its march is drawn
 				tool_changed.emit()
 		else:
@@ -685,8 +685,8 @@ func redraw_live() -> void:
 	var look := WarRoomInk.plan_look(_repo, WarRoomInk.tooth(), mm, _view.lettering(), _view.caps_font())
 	var runs: Array = []   # the supply road under the pending march (ruling 14), screen px
 	var exit_mark: Dictionary = {}
-	if _view.aiming and not _view.rolling():
-		var pack := _view.supply_preview
+	if _view.aim.aiming and not _view.rolling():
+		var pack := _view.aim.supply_road
 		var rect := _view.sheet_rect()
 		var clipped := WarPlanGeometry.clip_to_rect(pack, rect)
 		# decided in pack px, before any projection: does the first run start AT the town?
@@ -710,7 +710,7 @@ func redraw_live() -> void:
 			else:
 				runs.remove_at(0)
 		elif not starts_at_town and not runs.is_empty():
-			exit_mark = _exit_mark(_view.supply_town, pack[0], runs[0])
+			exit_mark = _exit_mark(_view.aim.supply_town, pack[0], runs[0])
 	if ink["crayon"].is_empty() and ink["pen"].is_empty() and handles.is_empty() and facing.is_empty() and runs.is_empty():
 		_hud.clear_live()
 		return
@@ -739,16 +739,16 @@ func _exit_mark(town: String, town_px: Vector2, first: PackedVector2Array) -> Di
 ## menu): each regiment's walked curve in blue crayon, the lead's an arrow
 ## with its head, the others a plain crayon line joining it (WarOrderArrows).
 func _pending_order(ink: Dictionary, mm: float) -> void:
-	if not _view.aiming or _view.aim_dest.x < 0.0 or _view.aim_code == "" or _view.rolling():
+	if not _view.aim.aiming or _view.aim.dest.x < 0.0 or _view.aim.code == "" or _view.rolling():
 		return
-	var group: Dictionary = _view.aim_group
+	var group: Dictionary = _view.aim.group
 	var codes: Array = group.keys()
-	codes.erase(_view.aim_code)
+	codes.erase(_view.aim.code)
 	codes.sort()
-	codes.push_front(_view.aim_code)
+	codes.push_front(_view.aim.code)
 	var lines: Array = []
 	for code: String in codes:
-		var wps: Array = Array(_view.aim_waypoints) if code == _view.aim_code else Array(group[code])
-		lines.append(WarOrderArrows.screen_line(_repo, _view, code, _view.position_of(code), wps, _view.aim_dest))
+		var wps: Array = Array(_view.aim.waypoints) if code == _view.aim.code else Array(group[code])
+		lines.append(WarOrderArrows.screen_line(_repo, _view, code, _view.position_of(code), wps, _view.aim.dest))
 	# the crayon starts at the plinth's edge: a mark on the sheet never lies on a standing piece
 	WarOrderArrows.add(_repo, ink, lines, "blue", _repo.bal("war_pick_px") * 0.85, mm)

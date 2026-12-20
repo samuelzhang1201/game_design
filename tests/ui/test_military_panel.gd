@@ -57,15 +57,15 @@ func test_the_host_opens_from_a_regiments_card_and_closes_back() -> void:
 	assert_false(panel.visible)
 	assert_false(screen.dashboard().visible, "nothing chosen: the column is hidden again")
 	assert_false(column.visible)
-	assert_true(screen.map3d_view().military(), "and the regiments stay on the map")
+	assert_true(screen.map3d_view()._mode.military, "and the regiments stay on the map")
 
 ## The regiments are on every screen's map, with no tab to light.
 func test_the_regiments_are_on_every_screens_map() -> void:
 	var r: GameRoot = await _court()
-	assert_true(r.current_screen.map3d_view().military())
+	assert_true(r.current_screen.map3d_view()._mode.military)
 	r._switch_to(GameShell.State.CONVERSATION)
 	await wait_process_frames(2)
-	assert_true(r.current_screen.map3d_view().military(),
+	assert_true(r.current_screen.map3d_view()._mode.military,
 		"the council stage's map draws the regiments too")
 
 ## The bars read the ledger when the host opens, and — as the table it

@@ -49,7 +49,7 @@ func on_left(mb: InputEventMouseButton) -> void:
 	if not mb.pressed and _bend >= 0:
 		_bend = -1
 		_pressed = false
-		_view.route_bent.emit(_view.aim_waypoints)
+		_view.route_bent.emit(_view.aim.waypoints)
 		_view.accept_event()
 		return
 	if mb.pressed:
@@ -77,15 +77,15 @@ func click(at: Vector2, shift: bool) -> bool:
 	# what stands ON the sheet (a pennant, a piece) is picked before the flat
 	# chart its top may be drawn over (v2 B: a piece at a sheet's north edge
 	# throws its pennant's head over the index chart)
-	if pennant != "" and not _view.aiming:
+	if pennant != "" and not _view.aim.aiming:
 		_view.route_clicked.emit(pennant, at)
-	elif piece != "" and not _view.aiming:
+	elif piece != "" and not _view.aim.aiming:
 		_view.select(piece, shift)
 	elif arrow >= 0:
 		_view.shift_toward(arrow)   # an edge arrow moves every marker one cell and lays at once
 	elif chart >= 0:
 		_view.toss_to(chart)                # a chart cell: the marker is tossed first
-	elif _view.aiming and _view.pack_at(at).x >= 0.0:
+	elif _view.aim.aiming and _view.pack_at(at).x >= 0.0:
 		_view.ground_clicked.emit(_view.pack_at(at), at)
 	elif _view.has_selection():
 		_view.clear_selection()
@@ -98,10 +98,10 @@ func on_motion(mm: InputEventMouseMotion) -> void:
 	if _bend < 0:
 		return
 	var px := _view.pack_at(mm.position)
-	var wps := _view.aim_waypoints
+	var wps := _view.aim.waypoints
 	if px.x >= 0.0 and _bend < wps.size():
 		wps[_bend] = px
-		_view.aim_waypoints = wps   # redraws
+		_view.aim.waypoints = wps   # redraws
 
 
 ## The selection's marks (the pieces' glow, a hint's ring), the marquee, the
@@ -139,7 +139,7 @@ func redraw() -> void:
 		_plan_hud.show_orders(_order_ink(groups, mm),
 			WarRoomInk.plan_look(_repo, WarRoomInk.tooth(), mm, _view.lettering(), _view.caps_font()))
 	_plan_hud.show_slope(_slope_bars(groups), _slope_look())
-	_hud.set_route(_handles(_view.aim_code if _view.aiming else ""), pal["plan_blue"])
+	_hud.set_route(_handles(_view.aim.code if _view.aim.aiming else ""), pal["plan_blue"])
 	_hud.set_supply(_supply_rings(), pal["supply_route"])
 
 
@@ -156,11 +156,11 @@ func _slope_bars(groups: Array) -> Array:
 	for g: Dictionary in groups:   # drafts only: a sealed march is the courier's now (R12)
 		if g.has("chain") and String(g["kind"]) == WarOrderArrows.DRAFT:
 			marches.append({"chain": g["chain"], "shown": spots.get(String(g["lead"]), Vector2(-1, -1))})
-	if _view.aiming and _view.aim_code != "" and _view.aim_dest.x >= 0.0:
-		var pend: Array = [_view.position_of(_view.aim_code)]
-		pend.append_array(Array(_view.aim_waypoints))
-		pend.append(_view.aim_dest)
-		marches.append({"chain": pend, "shown": spots.get(_view.aim_code, Vector2(-1, -1))})
+	if _view.aim.aiming and _view.aim.code != "" and _view.aim.dest.x >= 0.0:
+		var pend: Array = [_view.position_of(_view.aim.code)]
+		pend.append_array(Array(_view.aim.waypoints))
+		pend.append(_view.aim.dest)
+		marches.append({"chain": pend, "shown": spots.get(_view.aim.code, Vector2(-1, -1))})
 	var out: Array = []
 	var rect := _view.sheet_rect()
 	var gap := _repo.bal("war_slope_hatch_gap_px")
@@ -246,7 +246,7 @@ func _selected_spots(input: WarPlanInput) -> Array:
 ## The towns that may supply the pending march, on the screen: [{at, lit}].
 func _supply_rings() -> Array:
 	var out: Array = []
-	var pick: Dictionary = _view.supply_pick
+	var pick: Dictionary = _view.aim.supply_towns
 	var towns: Array = pick.keys()
 	towns.sort()
 	for t: String in towns:
@@ -286,7 +286,7 @@ func orders() -> Array:
 			rows.append({"code": code, "kind": WarOrderArrows.SEALED, "dest": pen["at"], "wps": _pennant_waypoints(code, pen)})
 		var d := WarDrafts.of(state, code)
 		if String(d.get("order", "")) != WarDrafts.MARCH \
-				or (_view.aiming and (code == _view.aim_code or _view.aim_group.has(code))):
+				or (_view.aim.aiming and (code == _view.aim.code or _view.aim.group.has(code))):
 			continue   # a draft being drawn again shows only as the pending arrow
 		var to := WarDrafts.dest_px(_repo, d)
 		if rect.has_point(to):
@@ -333,9 +333,9 @@ func _pennant_waypoints(code: String, pen: Dictionary) -> Array:
 ## The planned waypoints' rings in screen px, for the regiment being aimed.
 func _handles(who: String) -> PackedVector2Array:
 	var out := PackedVector2Array()
-	if who == "" or who != _view.aim_code:
+	if who == "" or who != _view.aim.code:
 		return out
-	for w: Vector2 in _view.aim_waypoints:
+	for w: Vector2 in _view.aim.waypoints:
 		var at: Variant = _view.screen_pos_of_px(w)
 		if at != null:
 			out.append(at)
@@ -346,22 +346,22 @@ func _handles(who: String) -> PackedVector2Array:
 ## ruling 9): within war_route_grab_px of a waypoint takes it; of the line,
 ## inserts one there on the leg it lies on. True when a waypoint is in hand.
 func _press_bend(at: Vector2) -> bool:
-	if not _view.aiming or _view.aim_dest.x < 0.0 or _view.aim_code == "" or _view.rolling():
+	if not _view.aim.aiming or _view.aim.dest.x < 0.0 or _view.aim.code == "" or _view.rolling():
 		return false
 	for t: Dictionary in _supply_rings():
 		if bool(t["lit"]) and (t["at"] as Vector2).distance_to(at) <= _repo.bal("war_supply_lit_px"):
 			return false   # a lit town is chosen to supply the march, never a bend
 	var grab := _repo.bal("war_route_grab_px")
-	var wps := _view.aim_waypoints
+	var wps := _view.aim.waypoints
 	for i in wps.size():
 		var s: Variant = _view.screen_pos_of_px(wps[i])
 		if s != null and (s as Vector2).distance_to(at) <= grab:
 			_bend = i
 			return true
-	var pts_m: Array = [ArmyRoute.pack_to_metres(_repo, _view.position_of(_view.aim_code))]
+	var pts_m: Array = [ArmyRoute.pack_to_metres(_repo, _view.position_of(_view.aim.code))]
 	for w: Vector2 in wps:
 		pts_m.append(ArmyRoute.pack_to_metres(_repo, w))
-	pts_m.append(ArmyRoute.pack_to_metres(_repo, _view.aim_dest))
+	pts_m.append(ArmyRoute.pack_to_metres(_repo, _view.aim.dest))
 	var legs := MarchRoute.legs(pts_m, int(_repo.bal("army_route_sample_m")))
 	var best := -1
 	var best_d := grab
@@ -380,7 +380,7 @@ func _press_bend(at: Vector2) -> bool:
 		return false
 	wps.insert(best, px)
 	_bend = best
-	_view.aim_waypoints = wps
+	_view.aim.waypoints = wps
 	return true
 
 

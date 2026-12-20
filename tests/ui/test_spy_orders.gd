@@ -1,7 +1,8 @@
 extends SessionTest
 
-class FakeMap extends Node:
-	signal ground_menu_requested(pack_px: Vector2, at: Vector2)
+class FakeMap extends "res://tests/ui/fake_order_map.gd":
+	pass
+
 
 var _menu: SpyOrderMenu
 var _map: FakeMap
@@ -57,16 +58,9 @@ func test_every_land_card_offers_a_spy() -> void:
 		assert_has(codes, "SPY_SEND", String(card["kind"]))
 
 
-class AimMap extends Node:
-	signal ground_menu_requested(pack_px: Vector2, at: Vector2)
-	signal army_menu_requested(code: String, at: Vector2)
-	@warning_ignore("unused_signal")
-	signal ground_clicked(pack_px: Vector2)
-	@warning_ignore("unused_signal")
-	signal route_clicked(code: String, at: Vector2)
-	var aiming := false
-	var aim_code := ""
-	var aim_dest := Vector2(-1, -1)
+class AimMap extends "res://tests/ui/fake_order_map.gd":
+	pass
+
 
 
 ## M14 (final review): while a march is being AIMED, a right click on the
@@ -88,6 +82,6 @@ func test_a_right_click_while_aiming_withdraws_the_aim_not_a_spy() -> void:
 	map.ground_menu_requested.emit(_land(), Vector2(20, 20))
 	assert_false(spies.visible, "no spy is offered mid-aim")
 	assert_eq(army.aiming(), "", "the aim is given up")
-	assert_false(map.aiming)
+	assert_false(map.aim.aiming)
 	map.ground_menu_requested.emit(_land(), Vector2(20, 20))
 	assert_true(spies.visible, "with no aim, the ground offers a spy again")

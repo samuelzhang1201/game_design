@@ -57,8 +57,8 @@ func test_create_instances_the_authored_scene() -> void:
 	assert_true(v.get_node("Viewport/World/Markers/Capital") is MultiMeshInstance3D)
 	assert_true(v.get_node("Viewport/World/Clouds") is MultiMeshInstance3D)
 	assert_true(v.get_node("Hud") is Map3DHud)
-	assert_eq(String(v.camera().name), "RigCamera")
-	assert_true(v.viewport().is_ancestor_of(v.camera()))
+	assert_eq(String(v._rig.camera().name), "RigCamera")
+	assert_true(v._viewport.is_ancestor_of(v._rig.camera()))
 
 
 func test_the_hud_waits_for_a_world() -> void:
@@ -66,7 +66,7 @@ func test_the_hud_waits_for_a_world() -> void:
 	add_child_autofree(v)
 	v.activate()
 	assert_false((v.get_node("Hud") as Control).visible, "an unbuilt map shows only its notice")
-	assert_true(v.notice().visible)
+	assert_true(v._notice.visible)
 
 
 func test_nothing_generated_is_saved_in_the_scene() -> void:
@@ -111,14 +111,14 @@ func test_an_old_builds_sun_sky_sea_and_cameras_step_aside() -> void:
 	v.size = Vector2(800, 450)
 	add_child_autofree(v)
 	v.activate()
-	var vp := v.viewport()
+	var vp := v._viewport
 	var lights := vp.find_children("*", "DirectionalLight3D", true, false)
 	assert_eq(lights.map(func(n: Node) -> String: return String(n.name)), ["Sun", "FillLight"],
 		"the scene's sun and its shadowless fill light only")
-	assert_false((v.world().get_node("FillLight") as DirectionalLight3D).shadow_enabled)
+	assert_false((v._world.get_node("FillLight") as DirectionalLight3D).shadow_enabled)
 	assert_eq(vp.find_children("*", "WorldEnvironment", true, false).size(), 1, "one sky")
 	assert_eq(vp.find_children("*", "Camera3D", true, false).size(), 1, "the rig's camera only")
-	var world := v.world().get_node("WorldSlot").get_child(0)
+	var world := v._world.get_node("WorldSlot").get_child(0)
 	for n: String in Map3DWorldLoader.OLD_BUILD_NODES:
 		assert_null(world.get_node_or_null(n), n + " of the old build is gone")
 	assert_true("Sea" in v.layer_names())
@@ -145,7 +145,7 @@ func test_the_sky_and_sun_are_the_scenes() -> void:
 	# SSAO is spent up close: on at a zoom inside
 	# map3d_close_effects_m, else as the tier's far_ssao says (blank: as near)
 	var row: Dictionary = v.context().quality
-	var far := v.distance() > session.kernel.data.bal("map3d_close_effects_m")
+	var far := v.context().distance > session.kernel.data.bal("map3d_close_effects_m")
 	assert_eq(env.ssao_enabled, authored.ssao_enabled and Map3DQuality.num(row, "ssao", 1.0) > 0.0
 		and (not far or Map3DQuality.num(row, "far_ssao", 1.0) > 0.0))
 	var sun := v.get_node("Viewport/World/Sun") as Map3DSun

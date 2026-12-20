@@ -9,16 +9,39 @@ const WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0],
 	"pack_px": [2560, 929], "sea_y": 5.0}
 
 
-class CountedSymbolView extends Map3DView:
+## The HUD's counters, counting how often the picker reads their geometry.
+class CountedArmies extends Map3DHudArmies:
 	var marker_calls := 0
 	var marks: Array = [{"code": "sample", "pos": Vector2(25, 25), "rect": Rect2(20, 20, 10, 10)}]
-	func army_markers() -> Array:
+	func markers() -> Array:
 		marker_calls += 1
 		return marks
 	func unit_rects() -> Dictionary:
 		var out: Dictionary = {}
-		for marker: Dictionary in army_markers(): out[marker["code"]] = marker["rect"]
+		for marker: Dictionary in markers(): out[marker["code"]] = marker["rect"]
 		return out
+
+
+## A HUD whose counters are the counted ones; its other pieces are the real view's.
+class CountedHud extends Map3DHud:
+	var counted := CountedArmies.new()
+	var real: Map3DHud
+	func armies() -> Map3DHudArmies: return counted
+	func badges() -> Map3DHudBadges: return real.badges()
+	func landmarks() -> Map3DHudLandmarks: return real.landmarks()
+
+
+## The picker reading the counted HUD with the regiments far out (symbols).
+func _counted_picker(real_view: Map3DView) -> CountedArmies:
+	var hud := CountedHud.new()
+	hud.real = real_view._hud
+	autofree(hud)
+	autofree(hud.counted)
+	var mode := Map3DDisplayMode.new()
+	mode.symbols = true
+	real_view._picker.hud = hud
+	real_view._picker.mode = mode
+	return hud.counted
 
 
 class NoGroundContext extends Map3DContext:
@@ -53,7 +76,7 @@ func _capital() -> String:
 
 func test_the_picker_picks_what_the_view_picks() -> void:
 	var v := _view()
-	var picker := v.component("picker") as Map3DPicker
+	var picker := v._picker
 	assert_not_null(picker)
 	# the units' pieces stand round their towns and one may cover
 	# the view's middle: this asks about the town, so the layer is off
@@ -63,31 +86,31 @@ func test_the_picker_picks_what_the_view_picks() -> void:
 	assert_eq(picker.pick_at(at), {"kind": "burg", "code": _capital()}, "the capital sits mid-view")
 	var pick := {"kind": "burg", "code": _capital()}
 	assert_eq(Map3DPicker.kingdom_of_pick(session.kernel.data, session.kernel.state, pick),
-		Map3DView.kingdom_of_pick(session.kernel.data, session.kernel.state, pick))
+		Map3DPicker.kingdom_of_pick(session.kernel.data, session.kernel.state, pick))
 
 
 func test_the_selection_speaks_through_the_views_signals() -> void:
 	var v := _view()
-	var sel := v.component("selection") as Map3DSelection
+	var sel := v._selection
 	assert_not_null(sel)
 	watch_signals(v)
 	var province := String(session.kernel.data.burgs[_capital()]["province_code"])
 	sel.select({"kind": "province", "code": province})
 	assert_signal_emitted_with_parameters(v, "province_selected", [province])
-	assert_eq(v.selected_province(), province)
-	assert_not_null(v.line_mesh("Selection"))
+	assert_eq(v._selection.province, province)
+	assert_not_null(v._lines.line_mesh("Selection"))
 	v.clear_selection()
 	assert_signal_emitted_with_parameters(v, "object_selected", [{}])
-	assert_null(v.line_mesh("Selection"))
+	assert_null(v._lines.line_mesh("Selection"))
 
 
 func test_the_hover_signals_through_the_view() -> void:
 	var v := _view()
 	watch_signals(v)
-	v.hover_pick({"kind": "burg", "code": _capital()}, v.size * 0.5)
+	v._picker.hover_pick({"kind": "burg", "code": _capital()}, v.size * 0.5)
 	assert_signal_emitted(v, "country_hovered")
-	assert_ne(v.hover_tooltip(), "")
-	assert_eq(v.hovered_kingdom(), (v.component("picker") as Map3DPicker).hovered_kingdom())
+	assert_ne(v._picker.hover_tooltip(), "")
+	assert_eq(v._picker.hovered_kingdom(), v._picker.hovered_kingdom())
 
 
 ## A town is still clickable inside the no-dot gap (change 3,):
@@ -140,7 +163,7 @@ func test_a_waiting_courier_yields_the_click_to_the_town_under_him() -> void:
 	for days in [0, 1]:
 		session.fixture(func(_st: GameState) -> void: c["days"] = days)   # c is the state's own courier
 		layer.refresh()
-		var entry: Dictionary = v.courier_rects()[int(c["id"])]
+		var entry: Dictionary = v._couriers.screen_rects()[int(c["id"])]
 		assert_eq(bool(entry["waiting"]), days == 0)
 		var box := entry["rect"] as Rect2
 		entry["rect"] = Rect2(at - box.size * 0.5, box.size)
@@ -156,11 +179,8 @@ func after_all() -> void:
 
 func test_one_symbol_pick_reads_marker_geometry_once() -> void:
 	var real_view := _view()
-	var counted := CountedSymbolView.new()
-	autofree(counted)
-	counted.unit_symbol_mode = true
-	var picker := real_view.component("picker") as Map3DPicker
-	picker.view = counted
+	var counted := _counted_picker(real_view)
+	var picker := real_view._picker
 	var result := picker.pick_at(real_view.size * 0.5)
 	assert_eq(counted.marker_calls, 1, "one hover reuses the same admitted marker geometry")
 	assert_eq(String(result.get("kind", "")), "burg")
@@ -170,15 +190,12 @@ func test_overlapping_symbols_pick_the_top_painted_unit_on_land_and_off_terrain(
 	var real_view := _view()
 	var at := real_view.size * 0.5
 	assert_not_null(real_view.context().ground_at(at), "first probe is over terrain")
-	var counted := CountedSymbolView.new()
-	autofree(counted)
-	counted.unit_symbol_mode = true
+	var counted := _counted_picker(real_view)
 	counted.marks = [
 		{"code": "covered", "pos": at, "rect": Rect2(at - Vector2(10, 10), Vector2(20, 20))},
 		{"code": "top", "pos": at, "rect": Rect2(at - Vector2(5, 5), Vector2(20, 20))},
 	]
-	var picker := real_view.component("picker") as Map3DPicker
-	picker.view = counted
+	var picker := real_view._picker
 	assert_eq(picker.pick_at(at), {"kind": "army", "code": "top"}, "later ink covers earlier ink")
 	assert_eq(counted.marker_calls, 1, "overlap resolution reads geometry only once")
 	var sky := NoGroundContext.new(session.kernel.data, WORLD)
@@ -191,7 +208,8 @@ func test_overlapping_symbols_pick_the_top_painted_unit_on_land_and_off_terrain(
 	assert_eq(sky.ground_calls, 0, "symbol hit precedes terrain lookup")
 	assert_eq(counted.marks[0]["code"], "covered", "picking must not reorder the paint list")
 	picker.ctx = real_view.context()
-	picker.view = real_view
+	picker.hud = real_view._hud
+	picker.mode = real_view._mode
 
 
 ## (有时候我无法选择一个我方军队): round a town the camps' pieces
@@ -228,7 +246,7 @@ func test_a_figure_clicked_picks_its_own_regiment_round_a_town() -> void:
 
 ## [camped pieces, figures clicked] of kingdom `me`'s in the current frame.
 func _click_figures(v: Map3DView, me: String, cam: Camera3D, sc: float, units: Map3DLayerUnits) -> Array:
-	var rects := v.unit_rects()
+	var rects := v._hud.armies().unit_rects()
 	var camped := 0
 	var clicked := 0
 	for code: String in rects:

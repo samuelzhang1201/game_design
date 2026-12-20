@@ -53,7 +53,7 @@ func _water_cell() -> int:
 
 
 func _texel(v: Map3DView, id: int) -> Color:
-	return v.lut_color(id)
+	return v._themes.lut_color(id)
 
 
 func _close(a: Color, b: Color) -> bool:
@@ -69,7 +69,7 @@ func test_the_manors_lut_holds_each_houses_colour() -> void:
 	var id := _crown_cell()
 	assert_true(_close(_texel(v, id), ManorPalette.house_color(session.kernel.data, session.kernel.state, id)))
 	assert_eq(_texel(v, _water_cell()).a, 0.0, "water wears nothing")
-	assert_not_null(v.cell_lut(), "the texture the terrain shader reads")
+	assert_not_null(v._themes.cell_lut(), "the texture the terrain shader reads")
 
 
 func test_a_conquest_recolours_the_lut() -> void:
@@ -86,7 +86,7 @@ func test_a_conquest_recolours_the_lut() -> void:
 # --- the edges ------------------------------------------------------------------
 
 func _edges_node(v: Map3DView) -> MeshInstance3D:
-	return v.world().get_node_or_null("Lines/ManorEdges") as MeshInstance3D
+	return v._world.get_node_or_null("Lines/ManorEdges") as MeshInstance3D
 
 
 func test_the_edges_are_ruled_only_under_a_theme() -> void:
@@ -96,7 +96,7 @@ func test_the_edges_are_ruled_only_under_a_theme() -> void:
 	assert_not_null(edges)
 	assert_true(edges.visible)
 	var mat := edges.mesh.surface_get_material(0) as ShaderMaterial
-	assert_eq(mat.render_priority, Map3DView.PRIORITY_MANOR_EDGES)
+	assert_eq(mat.render_priority, Map3DPriority.MANOR_EDGES)
 	assert_eq(mat.get_shader_parameter("colour_a"), Map3DLayerLines.MANOR_EDGE.get_shader_parameter("colour_a"))
 	v.set_manor_theme("")
 	assert_false(edges.visible)
@@ -144,7 +144,7 @@ func test_under_a_theme_a_click_on_land_opens_the_manor() -> void:
 	var cell := int(spot["cell"])
 	assert_signal_emitted_with_parameters(v, "object_selected",
 		[{"title": MapManors.label_of(session.kernel.data, cell), "obj": {"kind": "manor", "cell": cell}}])
-	assert_not_null(v.line_mesh("Selection"), "the manor is outlined in gold")
+	assert_not_null(v._lines.line_mesh("Selection"), "the manor is outlined in gold")
 
 
 func test_without_a_theme_the_same_click_names_the_province() -> void:
@@ -161,10 +161,10 @@ func test_hovering_a_manor_names_it_and_its_holder() -> void:
 	var v := _view()
 	v.set_manor_theme("manors")
 	var cell := _crown_cell()
-	v.hover_pick({"kind": "manor", "cell": cell}, Vector2(100, 100))
-	assert_eq(v.hover_tooltip(), MapManors.label_of(session.kernel.data, cell))
-	assert_eq(v.hovered_kingdom(), session.kernel.data.resolve_realm("player_realm"))
-	assert_eq(Map3DView.kingdom_of_pick(session.kernel.data, session.kernel.state, {"kind": "manor", "cell": cell}),
+	v._picker.hover_pick({"kind": "manor", "cell": cell}, Vector2(100, 100))
+	assert_eq(v._picker.hover_tooltip(), MapManors.label_of(session.kernel.data, cell))
+	assert_eq(v._picker.hovered_kingdom(), session.kernel.data.resolve_realm("player_realm"))
+	assert_eq(Map3DPicker.kingdom_of_pick(session.kernel.data, session.kernel.state, {"kind": "manor", "cell": cell}),
 		session.kernel.data.resolve_realm("player_realm"))
 
 
@@ -204,9 +204,9 @@ func test_output_badges_stand_over_the_working_manors() -> void:
 	var v := _view()
 	var cell := _busiest_manor()
 	_look_at_manor(v, cell, 12000.0)
-	assert_eq(v.manor_badges().size(), 0, "no badges without the MANORS theme")
+	assert_eq(v._hud.badges().badges().size(), 0, "no badges without the MANORS theme")
 	v.set_manor_theme("manors")
-	var badges := v.manor_badges()
+	var badges := v._hud.badges().badges()
 	assert_gt(badges.size(), 0)
 	var mine: Dictionary = {}
 	for b: Dictionary in badges:
@@ -228,13 +228,13 @@ func test_badges_never_overlap() -> void:
 	var cell := _busiest_manor()
 	var dist := 15000.0
 	_look_at_manor(v, cell, dist)
-	while v.manor_badges().size() < 2 and dist < 300000.0:
+	while v._hud.badges().badges().size() < 2 and dist < 300000.0:
 		dist *= 1.6
 		_look_at_manor(v, cell, dist)
 	# So this can never pass without actually checking anything.
-	assert_gte(v.manor_badges().size(), 2, "need at least two badges in view to test overlap")
+	assert_gte(v._hud.badges().badges().size(), 2, "need at least two badges in view to test overlap")
 	var rects: Array = []
-	for b: Dictionary in v.manor_badges():
+	for b: Dictionary in v._hud.badges().badges():
 		for r: Rect2 in rects:
 			assert_false(r.intersects(b["rect"]), "badges overlap")
 		rects.append(b["rect"])
@@ -246,7 +246,7 @@ func test_a_click_on_a_badge_opens_its_town() -> void:
 	var cell := _busiest_manor()
 	_look_at_manor(v, cell, 12000.0)
 	var mine: Dictionary = {}
-	for b: Dictionary in v.manor_badges():
+	for b: Dictionary in v._hud.badges().badges():
 		if int(b["cell"]) == cell:
 			mine = b
 	watch_signals(v)
@@ -261,7 +261,7 @@ func test_the_hud_draws_the_badges() -> void:
 	v.set_manor_theme("manors")
 	_look_at_manor(v, _busiest_manor(), 12000.0)
 	await wait_process_frames(2)
-	assert_gt(v.drawn_badge_count(), 0)
+	assert_gt(v._hud.badges().drawn_count(), 0)
 
 
 ## The badges are cut once per camera pose (final review 2026-09-20): the HUD's
@@ -273,11 +273,11 @@ func test_badges_are_cut_once_per_pose() -> void:
 	v.set_manor_theme("manors")
 	var cell := _busiest_manor()
 	_look_at_manor(v, cell, 12000.0)
-	var a := v.manor_badges()
+	var a := v._hud.badges().badges()
 	assert_gt(a.size(), 0)
-	assert_true(is_same(a, v.manor_badges()), "the same pose, the same cut")
+	assert_true(is_same(a, v._hud.badges().badges()), "the same pose, the same cut")
 	_look_at_manor(v, cell, 24000.0)
-	assert_false(is_same(a, v.manor_badges()), "a new pose, a new cut")
+	assert_false(is_same(a, v._hud.badges().badges()), "a new pose, a new cut")
 
 
 ## The kept world (Map3DWorldCache) must not leak into the next file.

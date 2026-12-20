@@ -13,7 +13,7 @@ var _eta := 0
 
 ## The aim follows the pointer, so it redraws every frame while one is up.
 func _process(_delta: float) -> void:
-	if bound() and view.aim_code != "":
+	if bound() and src.aim.code != "":
 		queue_redraw()
 
 
@@ -47,23 +47,23 @@ func _draw() -> void:
 ## spec 2026-10-07-march-waypoints), each waypoint a small ring to grab
 ## (Map3DRouteEdit), and measures along it.
 func _draw_aim() -> void:
-	var code: String = view.aim_code
+	var code: String = src.aim.code
 	if code == "":
 		return
 	# To the pointer while aiming; to the clicked destination while its
 	# confirm is asked.
-	var hit: Variant = view.ground_at(get_local_mouse_position())
-	if view.aim_dest.x >= 0.0:
-		hit = ctx.ground_of_pack(view.aim_dest)
+	var hit: Variant = ctx.ground_at(get_local_mouse_position())
+	if src.aim.dest.x >= 0.0:
+		hit = ctx.ground_of_pack(src.aim.dest)
 	if hit == null:
 		return
 	var repo := ctx.repo
 	var reg := Units.row(repo, code, ctx.state())
 	var b3 := hit as Vector3
 	var to_px := ctx.to_pack(Vector2(b3.x, b3.z))
-	var pts := Map3DRouteEdit.control_points(view, ctx, to_px)
+	var pts := Map3DRouteEdit.control_points(src.aim, ctx, src.units, to_px)
 	var from: Vector2 = pts[0]
-	var wps := view.aim_waypoints
+	var wps := src.aim.waypoints
 	# from where the piece is DRAWN, along the ground it will walk
 	var world: Array = []
 	for p: Vector2 in ArmyRoute.curve_px(repo, from, Array(wps), to_px, String(reg.get("is_naval", "0")) == "1"):
@@ -74,7 +74,7 @@ func _draw_aim() -> void:
 		path.append_array(leg if path.is_empty() else leg.slice(1))
 	if path.size() < 2:
 		return
-	var k := view.map_units_per_metre()
+	var k := Map3DGeometry.map_units_per_metre(ctx.repo.map_info, ctx.meta)
 	var total := 0.0
 	for i in range(1, world.size()):
 		total += (world[i - 1] as Vector2).distance_to(world[i])
@@ -94,7 +94,7 @@ func _draw_aim() -> void:
 		var ride := _courier_eta(code)
 		days = ride + ArmyRoute.march_days_between(repo, st, code,
 			ArmyRoute.position_of(repo, st, reg), to_px, st.absolute_day() + ride, Array(wps))
-	var text := MapRuler.reading(total, view.map_unit())
+	var text := MapRuler.reading(total, Map3DGeometry.map_unit(ctx.repo.map_info, ctx.meta))
 	if days > 0:
 		text += " · " + Words.say(repo, null, "words.days", {"n": days})
 	var ink := MapPalette.color_of(repo, String(reg.get("kingdom_code", "")))

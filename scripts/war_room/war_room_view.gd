@@ -1,13 +1,12 @@
 class_name WarRoomView
-extends Control
+extends Map3DOrderView
 ## The WAR ROOM (spec 2026-10-01-war-room-design): a stone
 ## room, an oak table, ONE numbered sheet laid on it as inked vellum over the
 ## relief, the crown's regiments as tin pieces. It draws and signals; it reads
 ## no autoload and changes no state — the screen (scripts/ui/war_room/war_room_screen.gd)
 ## hands it the repository, a state getter and a paused-clock getter, and runs
-## its orders. It speaks ArmyOrderMenu's map contract (ground_clicked,
-## route_clicked, aiming / aim_dest / aim_code / aim_waypoints, supply_pick /
-## supply_preview), so the 3D map's own confirm serves the table. Renders into a SubViewport
+## its orders. It is a Map3DOrderView (the shared signals, the `aim` the order
+## menus write), so the 3D map's own confirm serves the table. Renders into a SubViewport
 ## at WINDOW resolution shown by a TextureRect, and only while active.
 ## Orders are DRAWN (spec 2026-10-08-war-room-draw-orders): a blue arrow drawn
 ## for the selected regiments is their march (WarPlanInput's order_drawn); a
@@ -15,14 +14,6 @@ extends Control
 
 signal piece_selected(code: String)
 signal selection_cleared
-@warning_ignore("unused_signal")
-signal ground_clicked(pack_px: Vector2, screen_px: Vector2)
-@warning_ignore("unused_signal")
-signal route_clicked(code: String, at: Vector2)
-## A planned march's waypoints were bent on the table (WarRoomPointer; spec
-## 2026-10-07-march-waypoints ruling 9): ArmyOrderMenu keeps or refuses them.
-@warning_ignore("unused_signal")
-signal route_bent(waypoints: PackedVector2Array)
 signal sheet_requested(index: int)
 ## A sheet starts rolling up: a march pending on its confirm is given up.
 signal sheet_rolling
@@ -47,9 +38,6 @@ signal piece_hovered(code: String, screen_px: Vector2)
 signal order_aimed(code: String, pack_px: Vector2, screen_px: Vector2)
 ## The slip goes: the pointer moved, the arrow ended, the room got busy.
 signal hover_cleared
-## A right click on open table (spec 2026-10-07-war-room-annotations-and-
-## planning-pieces §1.5): the ground menu — Place a supposed enemy, Draw, Clear.
-signal ground_menu_requested(pack_px: Vector2, screen_px: Vector2)
 ## A right click on a supposed piece or a stroke: its own menu.
 signal plan_menu_requested(id: String, screen_px: Vector2)
 ## The pointer has rested on a supposed piece: the screen shows its slip.
@@ -57,39 +45,6 @@ signal plan_hovered(id: String, screen_px: Vector2)
 ## A mouse button went down on the table (the name box commits on it).
 signal table_pressed
 
-var aiming := false:
-	set(v):
-		var was := aiming
-		aiming = v
-		if not v and was:
-			hover_cleared.emit()   # the tip's slip goes with the aim
-		_redraw_all()
-var aim_dest := Vector2(-1, -1)
-var aim_code := ""
-## The planned march's waypoints, pack px (ArmyOrderMenu sets them; a bend moves them).
-var aim_waypoints := PackedVector2Array():
-	set(v):
-		aim_waypoints = v
-		_redraw_all()
-## The other regiments of a march drawn for several (code -> waypoints, pack
-## px; the lead's are aim_waypoints): ArmyOrderMenu sets them.
-var aim_group: Dictionary = {}:
-	set(v):
-		aim_group = v
-		_redraw_all()
-## The towns that may supply the pending march (town -> "" lit, else why)
-## and the chosen one's road to its end, pack px: ArmyOrderMenu sets them
-## (spec 2026-10-08-war-room-draw-orders rulings 13-14), as on the 3D map.
-var supply_pick: Dictionary = {}:
-	set(v):
-		supply_pick = v
-		_redraw_all()
-## The town the preview road starts from (ArmyOrderMenu sets it with the preview).
-var supply_town := ""
-var supply_preview := PackedVector2Array():
-	set(v):
-		supply_preview = v
-		_redraw_all()
 
 ## The war markers, one a tray slot (item 7): Marker,
 ## Marker2..4 authored in the scene; empty, the scene's %Marker alone.
@@ -146,13 +101,21 @@ var _space_drag := false   # the left press came with Space held: the drag pans,
 ## No slip while the camera or the sheet moves, in board mode, or while a
 ## popup or a text box has the input (spec §4.2).
 func hover_allowed() -> bool:
-	if st.sheet < 0 or board.mode != "table" or rolling() or tossing() or aiming or _plan_input.busy():
+	if st.sheet < 0 or board.mode != "table" or rolling() or tossing() or aim.aiming or _plan_input.busy():
 		return false   # aiming: the order's confirm menu stands beside the tip; a stick in hand draws
 	var focus_owner := get_viewport().gui_get_focus_owner()
 	return not (focus_owner is LineEdit or focus_owner is TextEdit)
 
 
 func _ready() -> void:
+	# the aim the order menus write: the table redraws with it, and the tip's
+	# slip goes when an aim ends
+	aim.aiming_changed.connect(func(was: bool) -> void:
+		if was and not aim.aiming:
+			hover_cleared.emit()
+		_redraw_all())
+	aim.route_changed.connect(_redraw_all)
+	aim.supply_changed.connect(_redraw_all)
 	board = WarRoomBoard.new(self, %BoardPanel)
 	supply_marks = WarSupplyMarks.new(self, %SupplyFlow, %SupplyBroken)
 	# two views never share a material or an environment
@@ -247,6 +210,15 @@ func drawn() -> Dictionary:
 
 ## Where a regiment's piece stands, pack px: the map's drawn spot, else the
 ## kernel's believed one.
+func believed_position(code: String) -> Variant: return position_of(code)
+
+
+func confirm_opened() -> void: hover_cleared.emit()
+
+
+func selected_armies() -> Array: return [_selected] if _selected != "" else []
+
+
 func position_of(code: String) -> Vector2:
 	return WarRoom.believed_position(st.repo, state(), Units.row(st.repo, code, state()), drawn())
 
@@ -890,7 +862,7 @@ func _ground_under(screen_px: Vector2) -> Vector3:
 ## on the table; none on one of our pieces (orders are drawn), nor while a
 ## march waits on its confirm (the aim owns the ground).
 func _plan_right_click(at: Vector2) -> void:
-	if aiming or piece_under(at) != "":
+	if aim.aiming or piece_under(at) != "":
 		return
 	var radius := st.repo.bal("war_pick_px")
 	var pid := _plan_pieces.pick(_camera, window_scale(), at, radius)
@@ -928,7 +900,7 @@ func _gui_input(event: InputEvent) -> void:
 	var left := event as InputEventMouseButton
 	if left != null and left.button_index == MOUSE_BUTTON_LEFT:
 		_space_drag = left.pressed and WarRoomGestures.space_held()
-	if not aiming and not _space_drag and _plan_input.handle(event):
+	if not aim.aiming and not _space_drag and _plan_input.handle(event):
 		if _dwell.clear():
 			hover_cleared.emit()
 		accept_event()

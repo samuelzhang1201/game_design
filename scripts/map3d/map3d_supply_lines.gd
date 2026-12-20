@@ -7,16 +7,16 @@ extends RefCounted
 ## frame (a body and a tail, Map3DSupplyRoad); an ordered, riding or
 ## cut line is not drawn (the card and the missives say why), a FRONT one is
 ## Map3DSupplyBroken's dark dashed road, and none while
-## the regiments are hidden. While a supply point is picked (the view's
-## supply_pick, burg -> Msg.ok() lit or the reason it is greyed), a ring round each
+## the regiments are hidden. While a supply point is picked (the aim's
+## supply_towns, burg -> Msg.ok() lit or the reason it is greyed), a ring round each
 ## realm town at its reach — the ground a click names it by (ArmyTerrain.town_at)
-## — and the chosen town's road dashed (supply_preview, pack px). Looks:
+## — and the chosen town's road dashed (supply_road, pack px). Looks:
 ## scenes/map3d/materials/lines/supply_*.tres. Never the session.
 
 var ctx: Map3DContext
 var lines: Map3DLayerLines
-## The view, read for supply_pick / supply_preview.
-var view: Object
+## The order being aimed: its supply pick (towns and road) is drawn here.
+var aim: Map3DAim
 ## The drawn pieces (shown_positions); null draws the lines to the kernel's spot.
 var units: Map3DLayerUnits
 ## How many times the flowing lines were laid (a test seam).
@@ -37,10 +37,10 @@ var _tail_sig := 0
 var broken := Map3DSupplyBroken.new()
 
 
-func bind(p_ctx: Map3DContext, p_lines: Map3DLayerLines, p_view: Object, p_units: Map3DLayerUnits) -> void:
+func bind(p_ctx: Map3DContext, p_lines: Map3DLayerLines, p_aim: Map3DAim, p_units: Map3DLayerUnits) -> void:
 	ctx = p_ctx
 	lines = p_lines
-	view = p_view
+	aim = p_aim
 	units = p_units
 	broken.bind(p_ctx, p_lines, p_units)
 	_line_sigs.clear()
@@ -239,12 +239,12 @@ func redraw() -> void:
 	redraw_pick()
 
 
-## The pick's rings and its preview only (the view's supply_pick /
-## supply_preview setters): no line's road is searched.
+## The pick's rings and its preview only (the aim's supply_changed): no
+## line's road is searched.
 func redraw_pick() -> void:
 	if ctx == null or lines == null:
 		return
-	var pick: Dictionary = view.get("supply_pick") if view != null and "supply_pick" in view else {}
+	var pick: Dictionary = aim.supply_towns if aim != null else {}
 	var lit: Array = []
 	var off: Array = []
 	var towns: Array = pick.keys()
@@ -254,8 +254,7 @@ func redraw_pick() -> void:
 			(lit if Msg.is_ok(pick[t]) else off).append(_ring(ctx, ctx.repo.burgs[t]))
 	lines.set_lines("SupplyPick", lit, Map3DLayerLines.SUPPLY_PICK, Map3DPriority.SELECTION)
 	lines.set_lines("SupplyPickOff", off, Map3DLayerLines.SUPPLY_PICK_OFF, Map3DPriority.SELECTION)
-	var preview: PackedVector2Array = (view.get("supply_preview") if view != null
-		and "supply_preview" in view else PackedVector2Array())
+	var preview: PackedVector2Array = aim.supply_road if aim != null else PackedVector2Array()
 	lines.set_lines("SupplyPreview", [world(ctx, preview)] if preview.size() >= 2 else [],
 		Map3DLayerLines.SUPPLY_PREVIEW, Map3DPriority.SELECTION)
 
