@@ -35,8 +35,8 @@ static func pose(player: AnimationPlayer, skeleton: Skeleton3D, bones: Dictionar
 		horse_s: float, fall_s: float) -> void:
 	if bones.is_empty():
 		return
-	var fall := Map3DUnits.clip_named(player, FALL)
-	var horse := Map3DUnits.clip_named(player, horse_clip)
+	var fall := Map3DAnimator.clip_named(player, FALL)
+	var horse := Map3DAnimator.clip_named(player, horse_clip)
 	if fall == "" or horse == "":
 		return
 	skeleton.reset_bone_poses()  # a clip keys only some channels: each pose from the rest

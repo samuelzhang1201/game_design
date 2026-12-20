@@ -25,7 +25,6 @@ const STRIKE := "ATTACK_THRUST"
 
 var __ctx: Map3DContext
 var __duels: Map3DDuelDriver  ## the layer's front-rank duels: their bursts and blow sounds (null: none)
-var __blend_s := 0.0  ## seconds a clip blends into the next (the layer's)
 var __pieces: Dictionary = {}  ## the layer's live pieces, code -> piece
 var __pending: Array = []  ## the last snapshot's rows not yet shown
 var __shown: Dictionary = {}  ## key -> true: every duel shown
@@ -39,17 +38,16 @@ var __riders: Array = []
 var __blows: Array = []  ## [[t, striker, struck, kind]]: the blows still to land, in time order
 var __calls: Array = []  ## [[t, kind]]: the parley's calls still to sound (HORN, then CHEER or GROAN)
 var __crown: Node3D  ## the crown's block, where its calls sound from
-var __cheers: Array = []  ## [[t, anim, clip]]: the winner's line's figures still to raise their weapons, in time order
+var __cheers: Array = []  ## [[t, anim, clip, blend_s]]: the winner's line's figures still to raise their weapons, in time order
 
 
 func _init() -> void:
 	name = NAME
 
 
-func bind(ctx: Map3DContext, duels: Map3DDuelDriver, blend_s := 0.0) -> void:
+func bind(ctx: Map3DContext, duels: Map3DDuelDriver) -> void:
 	__ctx = ctx
 	__duels = duels
-	__blend_s = blend_s
 
 
 ## The battle snapshot's `duel_shows` rows: a duel not yet shown plays once both its champions'
@@ -293,7 +291,7 @@ static func __last(r: Dictionary) -> Vector2:
 
 
 static func __clip_s(anim: AnimationPlayer, clip: String) -> float:
-	var named := Map3DUnits.clip_named(anim, clip) if anim != null else ""
+	var named := Map3DAnimator.clip_named(anim, clip) if anim != null else ""
 	return anim.get_animation(named).length if named != "" else 0.0
 
 
@@ -335,23 +333,23 @@ func __cheering(piece: Dictionary, code: String, t: float) -> Array:
 	var anims: Array = piece.get("anims", [])
 	for i in anims.size():
 		var after := Map3DMarchLag.unit("%s|CHEER|%d" % [code, i]) * __ctx.repo.bal("map3d_duel_cheer_spread_s")
-		out.append([t + after, anims[i], clips[Map3DClipChain.pick(code + "|CHEER", i, 0, clips.size())]])
+		out.append([t + after, anims[i], clips[Map3DClipChain.pick(code + "|CHEER", i, 0, clips.size())], float(piece.get("blend_s", 0.0))])
 	out.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 	return out
 
 
-## A figure of the winner's line plays its CHEER once, then the clip it was playing (its block's action).
+## A figure of the winner's line plays its CHEER once, over its piece's blend, then the clip it was playing (its block's action).
 func __cheer(row: Array) -> void:
 	var anim: AnimationPlayer = row[1]
 	if not is_instance_valid(anim) or anim.has_meta("duel"):
 		return  # a front-rank duellist's pair plays it (Map3DDuelDriver)
-	var clip := Map3DUnits.clip_named(anim, String(row[2]))
+	var clip := Map3DAnimator.clip_named(anim, String(row[2]))
 	if clip == "":
 		return
 	var back := anim.current_animation
-	anim.play(clip, __blend_s)
+	Map3DAnimator.play(anim, clip, float(row[3]))
 	if back != "" and back != clip:
-		anim.queue(back)
+		Map3DAnimator.queue(anim, back)
 
 
 ## Where `r` is at `t` and his velocity there (world metres a second): along his keys, halted
@@ -403,22 +401,27 @@ func __play(r: Dictionary, speed: float) -> void:
 	var anim: AnimationPlayer = r["anim"]
 	if anim == null:
 		return
-	var want: Array = ["STANDBY", -1.0]
+	var rows: Dictionary = __ctx.repo.map3d_animation
+	var blend := Map3DAnimator.row_of(rows, Map3DSituations.COMMANDER_STANDING)
+	var want: Array = [String(blend["action"]), -1.0]
 	var rate := 1.0
 	for act: Array in r["acts"]:
 		if float(act[0]) <= __t and (bool(act[2]) or __t < float(act[0]) + __clip_s(anim, act[1]) / float(act[3])):
 			want = [act[1], act[0]]
+			blend = Map3DAnimator.row_of(rows, Map3DSituations.COMMANDER_FIGHTING)  # an act: he fights as his block's commander does
 			rate = float(act[3])
-	if want[0] == "STANDBY" and speed > 0.001:
+	if want[1] < 0.0 and speed > 0.001:
 		var walks := __t >= float(r["walks"])
-		want = ["MARCH_WALK" if walks else "MARCH", -1.0]
+		blend = Map3DAnimator.row_of(rows, Map3DSituations.COMMANDER_WALK if walks else Map3DSituations.COMMANDER_GALLOP)
+		want = [String(blend["action"]), -1.0]
 		rate = clampf(speed / maxf(float(r["walk" if walks else "pace"]), 0.0001), __ctx.repo.bal("map3d_unit_anim_min"), __ctx.repo.bal("map3d_unit_anim_max"))
-	var named := Map3DUnits.clip_named(anim, want[0])
+	var named := Map3DAnimator.clip_named(anim, want[0])
 	if r["clip"] != want and named != "":
 		r["clip"] = want
-		anim.play(named, __blend_s)
 		if float(want[1]) >= 0.0:
-			anim.seek((__t - float(want[1])) * rate, true)
+			Map3DAnimator.play_at(anim, named, float(blend["blend_s"]), (__t - float(want[1])) * rate)
+		else:
+			Map3DAnimator.play(anim, named, float(blend["blend_s"]))
 	anim.speed_scale = rate
 
 

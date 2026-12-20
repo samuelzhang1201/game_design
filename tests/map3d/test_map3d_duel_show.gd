@@ -183,7 +183,7 @@ func test_a_prisoner_reaches_the_line_on_wide_ground() -> void:
 	var riders := show.riders()
 	var reach := 3.0 * 2.0 * _half((riders[0] as Node3D).global_basis.get_scale().x).y  # three horse lengths
 	var anim := Map3DUnits.find_anim(riders[0])
-	var walk := repo.bal("map3d_duel_walk_stride_m") / anim.get_animation(Map3DUnits.clip_named(anim, "MARCH_WALK")).length \
+	var walk := repo.bal("map3d_duel_walk_stride_m") / anim.get_animation(Map3DAnimator.clip_named(anim, "MARCH_WALK")).length \
 		* (riders[0] as Node3D).global_basis.get_scale().x
 	# from the middle to the line at a natural walk takes longer than all the show leaves after the passes
 	assert_gt(_xz(riders[0]).distance_to(line) / 2.0 / walk, repo.bal("map3d_duel_show_s") - repo.bal("map3d_duel_ride_s")
