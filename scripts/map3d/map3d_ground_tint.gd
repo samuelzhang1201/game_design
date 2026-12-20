@@ -11,7 +11,7 @@ const ALBEDO_LINE := "ALBEDO = mat.albedo_height.rgb * color_map.rgb * macrov;"
 const LUT_WIDTH := 128  ## the LUT's width in texels: cell id → (id % 128, id / 128)
 
 const UNIFORMS := """
-// Map3DGroundTint: the MANORS manor colours (Map3DView sets these).
+// Map3DGroundTint: the MANORS manor colours (Map3DLayerThemes sets these).
 uniform highp sampler2D cell_index : filter_nearest, repeat_disable;
 uniform highp sampler2D cell_lut : filter_nearest, repeat_disable;
 uniform float tint_mix = 0.0;

@@ -3965,3 +3965,69 @@ step 1.
 ### Breaking changes for anyone with work in progress
 
 None: nothing is removed from the view in this step.
+
+## The 3D map is one display module; `Map3DView` stops being a hub
+
+**Date:** 2026-12-20. Issue #770 (step 1).
+
+`Map3DView` forwarded about a hundred one-line methods to its parts. The parts
+(Input, Picker, Selection, RouteEdit, the HUD pieces, the supply lines) held the
+view and called back through it to reach one another, so any part could reach and
+change any other and nothing showed who depended on whom. The order menus drove
+both map views with `call` / `set` / `has_method` by name. The rule that replaces
+this is `docs/architecture/MAP3D.md`; `tests/map3d/test_map3d_structure.gd`
+guards it.
+
+- **Owners.** `Map3DSelection` owns the selection, the drag box and what glows,
+  and takes the clicks that change them; it has its own signals, which the view
+  relays. `Map3DAim` (new) owns the order being aimed and the supply pick, one
+  per map view. `Map3DDisplayMode` (new) owns whether the regiments show, symbols
+  or figures, and the ground's theme. DEV MODE stays `Map3DContext.dev`.
+- **Wiring.** Each part gets the owners it reads at `bind`; no part holds the
+  view. The HUD's pieces read theirs through `Map3DHudSources`. `Map3DHud` has
+  typed getters for its pieces; `Map3DHudArmies.unit_rects()` answers the
+  regiments' click boxes and `stack_toggled` says a stack opened or shut.
+- **The two views.** `Map3DOrderView` (new) is the base of `Map3DView` and
+  `WarRoomView`: the shared signals, `aim`, and the methods the order menus call.
+- **The view** keeps its signals, loading, `_process` and the screens' commands
+  (listed in `MAP3D.md`); its parts are private.
+
+### Breaking changes for anyone with work in progress
+
+| Was | Now |
+|---|---|
+| `Map3DView.PRIORITY_*`, `SELECTED_RING_ALWAYS_M`, `CLICK_SLOP`, `TOOLTIP_OFFSET`, `FIELD_MAP_M_PER_TEXEL` | `Map3DPriority.*`, `Map3DLayerSettlements.`, `Map3DInput.`, `Map3DPicker.`, `Map3DLayerThemes.` |
+| `view.aiming`, `aim_code`, `aim_dest`, `aim_waypoints`, `aim_group`, `supply_pick`, `supply_town`, `supply_preview` (both views) | `view.aim.aiming`, `.code`, `.dest`, `.waypoints`, `.group`, `.supply_towns`, `.supply_town`, `.supply_road` (`Map3DAim`) |
+| `WarRoomView.position_of` read by the menu by name; `hover_cleared` emitted by the menu | `Map3DOrderView.believed_position`, `confirm_opened` |
+| `ArmyOrderMenu.follow(map: Node)`, `SpyOrderMenu.follow(map: Node, …)`, `MapDetailPanel.follow(map: Control)`, `CountryPanel.follow(map: Control)` | typed: `Map3DOrderView`, `Map3DOrderView`, `Map3DView`, `Map3DView` |
+| `view.unit_symbol_mode`, `military()`, `manor_theme()`, `heat_on()` | `Map3DDisplayMode.symbols`, `.military`, `.theme`, `.heat_on()` |
+| `Map3DLayerThemes.set_theme`, `theme()`, `heat_on()` | the layer reads its `mode` (`Map3DDisplayMode`); the view's `set_manor_theme` sets it |
+| `view.box_rect`, `box_add`, `lit_armies()`, `toggle_at`, `select_box`, `select_at`, `right_click`, `refresh_hud()` | `Map3DSelection.box_rect`, `.box_add`, `.lit()`, `.toggle_at`, `.select_box`, `.select_at`, `.right_click`, its `lit_changed` signal |
+| `view.unit_rects()`, `army_markers()`, `route_ends()`, `manor_badges()`, `landmark_marks()`, `label_entries()`, `heat_legend_*()`, `compass_rect()` | `Map3DHud.armies().unit_rects()` / `.markers()` / `.route_ends()`, `.badges().badges()`, `.landmarks().marks()`, `.labels().entries()`, `.heat_legend()`, `.compass_rect()` |
+| `view.unit_positions()`, `unit_has_piece`, `unit_count`, `unit_moves`, `courier_rects`, `courier_positions`, `king_rect`, `select_king`, `king_entry` | `Map3DLayerUnits.drawn_positions()`, `.has_piece`, `.drawn_count`, `.moves`; `Map3DLayerCouriers.screen_rects` / `.shown_positions`; `Map3DKing.screen_rect`, `.selected`, `Map3DKing.entry` |
+| `view.target()`, `distance()`, `yaw()`, `ground_at`, `metres_per_pixel`, `pick_reach_px`, `water_normals`, `map_unit()`, `map_units_per_metre()` | `view.context().target` … ; `Map3DGeometry.map_unit(repo.map_info, ctx.meta)` |
+| `view.hover_pick`, `hovered_kingdom`, `hover_tooltip`, `tooltip_rect`, `request_hover`, `clear_hover`, `kingdom_of_pick` | `Map3DPicker` (the view's `_picker` in tests) |
+| `view.line_mesh`, `camera()`, `cloud_count()`, `sea_material()`, `river_material()`, `cell_lut()`, `bridges()`, `marker_counts()`, `world()`, `viewport()`, `notice()`, `component(key)`, `selected_province()` … | the part itself: in tests and tools `view._lines`, `view._rig`, `view._clouds`, `view._roads`, `view._world`, `view._selection.province` …; scripts never reach the parts |
+| `Map3DPicker.bind`, `Map3DSelection.bind`, `Map3DInput.bind`, `Map3DRouteEdit.bind` / `control_points`, `Map3DSupplyLines.bind`, `Map3DHud.bind`, `Map3DHudPiece.view` | each takes the owners it reads (see the signatures); `Map3DRouteEdit` says `bent` |
+| a test stand-in for the order map (a bare `Node` with the old names) | extends `tests/ui/fake_order_map.gd` (a `Map3DOrderView`) |
+
+## The units layer and the duel driver split by job, each part owning its state
+
+**Date:** 2026-12-20. Issue #770 (step 2).
+
+`map3d_layer_units.gd` (487 lines) built the pieces, walked them, picked their clips
+and kept their boxes in one class over one set of dictionaries. `map3d_duel_driver.gd`
+(517) paired the duellists, stepped them, ran each pair's turns and kept the fallen.
+Both now split by job under `MAP3D.md`'s rule: each part owns its state and another
+part changes it only through its methods. Behaviour is unchanged. The pieces and
+figures themselves are still dictionaries written by several parts, which is step 3.
+
+| Was | Now |
+|---|---|
+| `Map3DLayerUnits._pieces`, `_live`, `_roster_was`, `_same_state`, `_leaving`, `_piece_of`, `_part`, `_drop`, `_build`, `_roster`, `_roster_key` | `Map3DUnitBuild.pieces`, `.live`, `.roster_was`, `.same_state`, `.leaving`, `.piece_of(ctx, code)`, `.part(ctx, code)`, `.drop`, `.build(ctx, …)`, `._cut(ctx)`, `Map3DUnitBuild.roster_key(ctx)`; signals `piece_ready`, `dropped` |
+| `Map3DLayerUnits._shown_xz`, `_track`, `_want_yaw`, `_yaw`, `_days`, `_day_of`, `_target_xz` | `Map3DUnitWalk` (`put`, `position_of`, `has_position`, `yaw_of`, `wanted_yaw_of`, `has_day`, `day_of`, `reset`, `forget`, `Map3DUnitWalk.target_xz(ctx, reg)`) |
+| `Map3DLayerUnits._settle`, the clip choice in `_sync_action` | `Map3DUnitAction.settle`, `.sync`, `Map3DUnitAction.play` |
+| `Map3DDuelDriver.step_rate`, `hand_back`, `_claim`, `_guard`, `_release`, `_pace`, `_aim`, `_start`, `_length` | `Map3DDuelPace.step_rate`, `.hand_back`, `.claim`, `.guard`, `.release`, `.pace`, `.aim`, `.start`, `.length` |
+| `Map3DDuelDriver._begin`, `_advance` | `Map3DDuelBout.begin`, `.advance(…, impacts, bursts, swings)` |
+| `Map3DDuelDriver._bodies`, `_losses`, `_fade`, `_wait_for_bodies` | `Map3DDuelDriver.falls` (`Map3DDuelFalls`: `plan`, `fall`, `fade`, `wait_for_bodies`); the driver's `plan_falls` and `fall` stay its commands |
+| the pairing inside `Map3DDuelDriver.run` | `Map3DDuelPairing.pair_up(battles, pairs, scrum, due, tune)` |

@@ -77,7 +77,7 @@ static func step(repo: DataRepository, piece: Dictionary, code: String, delta: f
 			rally["men"][i] = {}
 			(piece["figs"][i] as Node3D).rotation.y = 0.0
 			(piece["figs"][i] as Node3D).position = piece["slots"][i] + _trail(piece, i)
-			Map3DDuelDriver.hand_back({"anim": anim, "piece": piece, "key": "%s:%d" % [code, i]},
+			Map3DDuelPace.hand_back({"anim": anim, "piece": piece, "key": "%s:%d" % [code, i]},
 				{"chain_lo": repo.bal("map3d_unit_chain_rest_min_s"), "chain_hi": repo.bal("map3d_unit_chain_rest_max_s"),
 				"rows": repo.map3d_animation})
 			piece["pace_key"] = []  # he takes the piece's own pace again (Map3DUnitRig.keep_pace)
@@ -123,7 +123,7 @@ static func _set_off(leaving: Array, code: String, node: Node3D, anim: Animation
 		rate: float, speed: float, yaw: float) -> void:
 	Map3DClipChain.stop(anim)
 	anim.set_meta("duel", true)
-	anim.set_meta("fallen", true)  # no duel claims, steps or releases him any more (Map3DDuelDriver._release)
+	anim.set_meta("fallen", true)  # no duel claims, steps or releases him any more (Map3DDuelPace.release)
 	leaving.append({"code": code, "node": node, "anim": anim, "clip": Map3DAnimator.clip_named(anim, clip), "rate": rate,
 		"speed": speed, "yaw": yaw, "t": 0.0})
 

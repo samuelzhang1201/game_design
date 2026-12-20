@@ -14,7 +14,7 @@ var _key: Array = []
 ## per pack px at its own distance), in design px, biggest producer first;
 ## a badge that would overlap a bigger one is left off. [] off the theme.
 func badges() -> Array:
-	if not bound() or view.manor_theme() != "manors":
+	if not bound() or src.mode.theme != "manors":
 		return []
 	# Asked twice a frame while the pointer moves under MANORS — the HUD's draw
 	# and Map3DPicker.pick_at — so it is cut once per camera pose, exactly as
@@ -23,7 +23,7 @@ func badges() -> Array:
 	# the date (the ledger's output moves with the month).
 	var st := ctx.state()
 	var key := [ctx.camera.global_transform, ctx.view_size, ctx.viewport_px_scale(),
-		view.manor_theme(), st.tick if st != null else 0, st.day if st != null else 0]
+		src.mode.theme, st.tick if st != null else 0, st.day if st != null else 0]
 	if key == _key:
 		return _cache
 	_cache = _cut()

@@ -60,11 +60,11 @@ func test_the_rivers_are_their_own_layer() -> void:
 	f.store_string('{"rivers": [{"code": "a", "points": [[0, 0, 10, 6, 0], [500, 0, 9, 40, 1]]}]}')
 	f.close()
 	var v := _view()
-	var rivers := v.world().get_node("Rivers")
+	var rivers := v._world.get_node("Rivers")
 	assert_true(rivers is Map3DLayerRivers)
-	assert_eq((rivers as Map3DLayerRivers).material(), v.river_material())
+	assert_eq((rivers as Map3DLayerRivers).material(), v._rivers.material())
 	assert_gt((rivers as Map3DLayerRivers).courses().size(), 0, "the bridges read the courses")
-	assert_eq(v.river_material().render_priority, Map3DPriority.RIVERS)
+	assert_eq(v._rivers.material().render_priority, Map3DPriority.RIVERS)
 
 
 func test_no_rivers_file_no_rivers_layer_listed() -> void:
@@ -74,18 +74,18 @@ func test_no_rivers_file_no_rivers_layer_listed() -> void:
 
 func test_the_sea_layer_is_the_scenes_own_plane() -> void:
 	var v := _view(_sea_fixture)
-	var sea := v.world().get_node("Sea")
+	var sea := v._world.get_node("Sea")
 	assert_true(sea is Map3DLayerSea)
-	assert_eq((sea as Map3DLayerSea).material_override, v.sea_material())
+	assert_eq((sea as Map3DLayerSea).material_override, v._sea.material())
 	assert_not_null((sea as Map3DLayerSea).mesh, "the scene's own plane")
-	assert_eq(v.sea_material().render_priority, Map3DPriority.SEA)
+	assert_eq(v._sea.material().render_priority, Map3DPriority.SEA)
 	v.set_layer_visible("Sea", false)
 	assert_false((sea as Node3D).visible)
 
 
 func test_the_suns_shadow_look_is_the_scenes() -> void:
 	var v := _view(_sea_fixture)
-	var sun := v.world().get_node("Sun") as Map3DSun
+	var sun := v._world.get_node("Sun") as Map3DSun
 	var authored := (load(Map3DEnvironment.WORLD_SCENE) as PackedScene).instantiate()
 	var own := authored.get_node("Sun") as Map3DSun
 	assert_almost_eq(sun.shadow_blur, own.shadow_blur, 0.0001)
@@ -96,7 +96,7 @@ func test_the_suns_shadow_look_is_the_scenes() -> void:
 
 func test_the_clouds_are_their_own_layer_with_a_shadow_twin() -> void:
 	var v := _view()
-	var clouds := v.world().get_node("Clouds")
+	var clouds := v._world.get_node("Clouds")
 	assert_true(clouds is Map3DLayerClouds)
 	var twin := clouds.get_node("Shadows") as MultiMeshInstance3D
 	assert_eq(twin.multimesh, (clouds as MultiMeshInstance3D).multimesh, "one shape, one shadow")
@@ -106,19 +106,19 @@ func test_the_clouds_are_their_own_layer_with_a_shadow_twin() -> void:
 	assert_ne(deck.shader, shade.shader, "two shader files (the Compatibility trap)")
 	session.clock.set_speed(1)
 	(clouds as Map3DLayerClouds).step(0.1)
-	assert_eq((clouds as Map3DLayerClouds).count(), v.cloud_count())
+	assert_eq((clouds as Map3DLayerClouds).count(), v._clouds.count())
 	session.clock.set_speed(0)
 
 
 func test_the_markers_are_their_own_layer() -> void:
 	var v := _view()
-	var markers := v.world().get_node("Markers")
+	var markers := v._world.get_node("Markers")
 	assert_true(markers is Map3DLayerSettlements)
-	assert_eq((markers as Map3DLayerSettlements).counts(), v.marker_counts())
+	assert_eq((markers as Map3DLayerSettlements).counts(), v._markers.counts())
 	var spec: Dictionary = session.kernel.data.map3d_settlements["capital"]
 	var capital := String(session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])
-	assert_eq(v.pick_reach_px(capital, spec, 5000.0), v.context().pick_reach_px(capital, spec, 5000.0))
-	assert_eq(Map3DView.SELECTED_RING_ALWAYS_M, Map3DLayerSettlements.SELECTED_RING_ALWAYS_M)
+	assert_eq(v.context().pick_reach_px(capital, spec, 5000.0), v.context().pick_reach_px(capital, spec, 5000.0))
+	assert_eq(Map3DLayerSettlements.SELECTED_RING_ALWAYS_M, Map3DLayerSettlements.SELECTED_RING_ALWAYS_M)
 	assert_false((markers as Map3DLayerSettlements).selected_visible())
 
 
@@ -127,10 +127,10 @@ func test_a_camera_move_refreshes_the_houses() -> void:
 	# the clusters over the player's capital (_view's home) are populated by
 	# the time the view is loaded.
 	var v := _view()
-	var node := v.world().get_node("Houses")
+	var node := v._world.get_node("Houses")
 	assert_true(node is Map3DLayerHouses, "the view owns a houses layer")
 	var houses := node as Map3DLayerHouses
-	assert_eq(houses.counts(), v.house_counts())
+	assert_eq(houses.counts(), v._houses.counts())
 	# Task 7: build() (which warms Map3DHouses.load_csv) runs during _load(), not
 	# on the first refresh() mid-play — one MultiMeshInstance3D per house type.
 	assert_gt(houses.get_child_count(), 0, "build() ran at load")
@@ -142,26 +142,26 @@ func test_a_camera_move_refreshes_the_houses() -> void:
 	# A far pan past map3d_house_rebuild_move_m, off every settlement's own
 	# map3d_house_view_m, must rebuild through the SAME camera_moved seam —
 	# never lazily, never only once.
-	(v.component("rig") as Map3DCameraRig).place(
+	v._rig.place(
 		v.context().bounds.position, session.kernel.data.bal("map3d_zoom_min_m"), 0.0)
 	assert_ne(houses.counts(), at_home, "camera_moved drove a fresh refresh() away from home")
 
 
 func test_the_roads_are_one_builder_writing_lines_and_bridges() -> void:
 	var v := _view()
-	assert_true(v.component("roads") is Map3DLayerRoads)
-	var roads := v.line_mesh("Roads")
+	assert_true(v._roads is Map3DLayerRoads)
+	var roads := v._lines.line_mesh("Roads")
 	assert_not_null(roads, "the pack's roads draped on the ground")
 	var mat := roads.surface_get_material(0) as ShaderMaterial
 	assert_eq(mat.render_priority, Map3DPriority.ROADS)
 	assert_eq(mat.get_shader_parameter("width_m"), session.kernel.data.bal("map3d_road_width_m"))
-	assert_eq(v.bridges(), (v.component("roads") as Map3DLayerRoads).bridges())
-	assert_eq(v.bridge_rules()["abut_m"], session.kernel.data.bal("map3d_bridge_abut_m"))
+	assert_eq(v._roads.bridges(), v._roads.bridges())
+	assert_eq(v._roads.bridge_rules()["abut_m"], session.kernel.data.bal("map3d_bridge_abut_m"))
 
 
 func test_the_borders_rebuild_only_when_ownership_moves() -> void:
 	var v := _view()
-	var borders := v.component("borders") as Map3DLayerBorders
+	var borders := v._borders
 	assert_not_null(borders)
 	v.refresh_borders()
 	assert_false(borders.refresh(), "same owners: nothing rebuilt")
@@ -170,17 +170,17 @@ func test_the_borders_rebuild_only_when_ownership_moves() -> void:
 	var province: String = MapOwnership.provinces_of(session.kernel.data, session.kernel.state, raider)[0]
 	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.kernel.data, st, province, mine, "test: conquest"))
 	assert_true(borders.refresh(), "a conquest rebuilds")
-	var band := v.line_mesh("KingdomBand").surface_get_material(0) as ShaderMaterial
+	var band := v._lines.line_mesh("KingdomBand").surface_get_material(0) as ShaderMaterial
 	assert_eq(band.render_priority, Map3DPriority.KINGDOM_BAND)
 	assert_eq(band.get_shader_parameter("fade_power"), Map3DLayerLines.KINGDOM_BAND.get_shader_parameter("fade_power"))
-	var glow := v.line_mesh("RealmGlow")
+	var glow := v._lines.line_mesh("RealmGlow")
 	assert_not_null(glow, "the player's realm wears its rim")
 	assert_eq((glow.surface_get_material(0) as ShaderMaterial).render_priority, Map3DPriority.REALM_GLOW)
 	borders.draw_hover(mine)
 	assert_eq(borders.hovered(), mine)
-	assert_not_null(v.line_mesh("Hover"))
+	assert_not_null(v._lines.line_mesh("Hover"))
 	borders.draw_hover("")
-	assert_null(v.line_mesh("Hover"))
+	assert_null(v._lines.line_mesh("Hover"))
 	# Given back: before_all starts ONE campaign for the whole file, so a
 	# conquest left standing would run every later test on a map whose borders
 	# have moved (final review 2026-09-20).
@@ -193,16 +193,16 @@ func test_the_themes_are_one_layer_that_works_before_load() -> void:
 	v.size = Vector2(800, 450)
 	add_child_autofree(v)
 	v.set_manor_theme("heights")
-	assert_true(v.heat_on(), "the theme holds before the world loads")
-	var themes := v.component("themes") as Map3DLayerThemes
+	assert_true(v._mode.heat_on(), "the theme holds before the world loads")
+	var themes := v._themes
 	assert_not_null(themes)
-	assert_eq(themes.theme(), "heights")
+	assert_eq(themes.mode.theme, "heights")
 	v.activate()
 	v.set_manor_theme("manors")
-	assert_false(v.heat_on())
-	assert_not_null(v.cell_lut())
-	assert_not_null(v.world().get_node_or_null("Lines/ManorEdges"))
-	assert_eq(Map3DView.load_field_map("user://nowhere/world.tscn"), null)
+	assert_false(v._mode.heat_on())
+	assert_not_null(v._themes.cell_lut())
+	assert_not_null(v._world.get_node_or_null("Lines/ManorEdges"))
+	assert_eq(Map3DLayerThemes.load_field_map("user://nowhere/world.tscn"), null)
 
 
 ## The capital's inner dot must come from data/screens/map3d/map3d_settlements.csv's

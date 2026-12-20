@@ -42,7 +42,7 @@ func _battle() -> Dictionary:
 	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
 	layer.refresh()
 	assert_eq(layer.built_piece(foe).get("layout", ""), "physical_groups")
-	layer._same_state = true  # in a running game, not the frame a save was loaded
+	layer._build.same_state = true  # in a running game, not the frame a save was loaded
 	return {"repo": repo, "state": state, "foe": foe, "layer": layer}
 
 
@@ -86,16 +86,16 @@ func test_a_unit_gone_out_of_sight_walks_off_the_field() -> void:
 	var men: Array = (piece["groups"] as Array).map(func(g: Dictionary) -> Node3D: return g["piece"]["node"])
 	var from: Vector3 = men[0].global_position
 	var front := WarFront.facing_vector(int(piece["facing_deg"]))
-	layer._part(foe)
+	layer._build.part(layer.ctx, foe)
 	assert_true(layer.built_piece(foe).is_empty(), "the unit itself is drawn no more")
 	for i in 60:
-		Map3DRally.step_leaving(b["repo"], layer._leaving, {}, 0.033, func(_xz: Vector2) -> float: return 0.0)
+		Map3DRally.step_leaving(b["repo"], layer._build.leaving, {}, 0.033, func(_xz: Vector2) -> float: return 0.0)
 	await get_tree().process_frame
 	assert_true(men.all(func(m: Variant) -> bool: return is_instance_valid(m)), "its men are still on the field")
 	var gone: Vector3 = men[0].global_position - from
 	assert_lt(Vector2(gone.x, gone.z).normalized().dot(front), -0.7, "away from the foe")
 	for i in 200:
-		Map3DRally.step_leaving(b["repo"], layer._leaving, {}, 0.033, func(_xz: Vector2) -> float: return 0.0)
+		Map3DRally.step_leaving(b["repo"], layer._build.leaving, {}, 0.033, func(_xz: Vector2) -> float: return 0.0)
 	await get_tree().process_frame
 	assert_false(men.any(func(m: Variant) -> bool: return is_instance_valid(m)), "and then gone")
 
@@ -105,7 +105,7 @@ func test_a_unit_with_no_man_left_falls() -> void:
 	var layer: Map3DLayerUnits = b["layer"]
 	var men: Array = (layer.built_piece(b["foe"])["groups"] as Array).map(func(g: Dictionary) -> Array: return [g["piece"]["node"], g["piece"]["anims"][0]])
 	(b["state"] as GameState).foes.erase(b["foe"])
-	layer._part(b["foe"])
+	layer._build.part(layer.ctx, b["foe"])
 	await get_tree().process_frame
 	for man: Array in men:
 		assert_true(is_instance_valid(man[0]), "the body outlives its piece")
@@ -116,16 +116,16 @@ func test_the_commander_leaves_with_his_men() -> void:
 	var b := _battle()
 	var layer: Map3DLayerUnits = b["layer"]
 	var led := 0
-	for code: String in layer._pieces.keys():
-		var rider := Map3DCommanderRider.of_piece(layer._pieces[code])
-		if rider == null or layer._pieces[code].get("layout", "") != "physical_groups":
+	for code: String in layer._build.pieces.keys():
+		var rider := Map3DCommanderRider.of_piece(layer._build.pieces[code])
+		if rider == null or layer._build.pieces[code].get("layout", "") != "physical_groups":
 			continue
 		rider.stand()
-		var men: int = (layer._pieces[code]["groups"] as Array).size()
-		layer._leaving.clear()
-		layer._part(code)
-		assert_eq(layer._leaving.size(), men + 1)
-		var man: Dictionary = layer._leaving[-1]
+		var men: int = (layer._build.pieces[code]["groups"] as Array).size()
+		layer._build.leaving.clear()
+		layer._build.part(layer.ctx, code)
+		assert_eq(layer._build.leaving.size(), men + 1)
+		var man: Dictionary = layer._build.leaving[-1]
 		assert_ne(man["clip"], "", "he rides")
 		assert_gt(float(man["speed"]), 0.0)
 		assert_eq((man["node"] as Node3D).get_parent(), layer as Node)

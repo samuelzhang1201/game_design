@@ -116,11 +116,11 @@ func _q_view() -> Map3DView:
 func test_a_lower_render_scale_renders_fewer_pixels() -> void:
 	var v := _q_view()
 	assert_eq(v.quality_tier(), "high")
-	assert_eq(v.viewport().size, Vector2i(800, 450))
+	assert_eq(v._viewport.size, Vector2i(800, 450))
 	v.set_quality("low")
-	assert_eq(v.viewport().size, Vector2i(int(800 * 0.67), int(450 * 0.67)))
+	assert_eq(v._viewport.size, Vector2i(int(800 * 0.67), int(450 * 0.67)))
 	assert_almost_eq(v.context().viewport_px_scale(), 0.67, 0.0001)
-	var ink := v.line_mesh("Kingdoms").surface_get_material(0) as ShaderMaterial
+	var ink := v._lines.line_mesh("Kingdoms").surface_get_material(0) as ShaderMaterial
 	assert_almost_eq(float(ink.get_shader_parameter("width_px")),
 		float(Map3DLayerLines.KINGDOM_INK.get_shader_parameter("width_px")) * 0.67, 0.0001,
 		"screen widths follow the pixels")
@@ -160,12 +160,12 @@ func test_the_tier_reaches_clouds_steps_and_shadows() -> void:
 	assert_almost_eq(c.line_step(), session.kernel.data.bal("map3d_line_step_m") * Map3DQuality.num(low, "line_step_mul"), 0.01)
 	session.clock.set_speed(1)
 	v._process(0.1)
-	assert_eq(v.cloud_count(), int(Map3DQuality.num(low, "clouds")), "the low tier's clouds over the whole map (2026-09-30)")
+	assert_eq(v._clouds.count(), int(Map3DQuality.num(low, "clouds")), "the low tier's clouds over the whole map (2026-09-30)")
 	session.clock.set_speed(0)
 	assert_false((v.get_node("Viewport/World/Clouds/Shadows") as Node3D).visible)
 	assert_false((v.get_node("Viewport/World/Sun") as DirectionalLight3D).shadow_enabled)
 	v.set_quality("ultra")
-	assert_eq(v.viewport().msaa_3d, Viewport.MSAA_4X)
+	assert_eq(v._viewport.msaa_3d, Viewport.MSAA_4X)
 	assert_true((v.get_node("Viewport/World/Sun") as DirectionalLight3D).shadow_enabled)
 
 

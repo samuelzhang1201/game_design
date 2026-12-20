@@ -44,10 +44,8 @@ func test_stationary_king_stands_independently_of_royal_regiment() -> void:
 
 func test_selecting_king_clears_army_selection_and_leaves_armies_independent() -> void:
 	var repo := preload("res://tests/suite_data.gd").repo()
-	var view := Map3DView.new()
-	autofree(view)
 	var selection := Map3DSelection.new()
-	selection.bind(Map3DContext.new(repo, {}), null, null, view)
+	selection.bind(Map3DContext.new(repo, {}), null, null, Map3DAim.new(), null, null, null)
 	selection.army = "regiment"
 	selection.armies = ["regiment"]
 	selection.select({"kind": "king"})
@@ -75,10 +73,8 @@ func test_runtime_king_scene_has_all_actions_without_capture_or_death() -> void:
 
 func test_empty_click_or_box_closes_the_selected_king_card() -> void:
 	var repo := preload("res://tests/suite_data.gd").repo()
-	var view := Map3DView.new()
-	autofree(view)
 	var selection := Map3DSelection.new()
-	selection.bind(Map3DContext.new(repo, {}), null, null, view)
+	selection.bind(Map3DContext.new(repo, {}), null, null, Map3DAim.new(), null, null, null)
 	watch_signals(selection)
 	selection.select({"kind": "king"})
 	selection.select({})

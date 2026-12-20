@@ -16,11 +16,8 @@ var lines: Map3DLayerLines
 ## How the ground wears the themes, the fields and the woods
 ## (scenes/map3d/ground_look.tres, edited in the inspector).
 var look := Map3DGroundLook.shared()
-## The theme: "", "manors" or "heights" — GameRoot hands it down.
-var _theme := ""
-## HEIGHTS' heat mix (spec 2026-09-19-map3d-heights): a
-## plain bool set with the theme, so heat_on() works before any load.
-var _heat := false
+## How the map shows itself (Map3DView's): the theme, "", "manors" or "heights".
+var mode := Map3DDisplayMode.new()
 ## The LUT of each cell's ManorPalette colour the patched terrain shader reads
 ## (Map3DGroundTint), rebuilt when the theme or an owner turns; the terrain
 ## material carrying the patch (null without a Terrain3D or when the addon's
@@ -132,31 +129,15 @@ func _apply_woods(scene_path: String) -> void:
 		_tint_mat.call("set_shader_param", "wood_" + key, look.get("wood_" + key))
 
 
-## Store the theme: "manors", "heights", or "" for none. refresh() puts it
-## on the ground.
-func set_theme(theme_name: String) -> void:
-	_theme = theme_name
-	_heat = theme_name == "heights"
-
-
-func theme() -> String:
-	return _theme
-
-
-## Whether the HEIGHTS heat is on the ground.
-func heat_on() -> bool:
-	return _heat
-
-
 ## The theme on the ground: MANORS' LUT (rebuilt when an owner turns), its
 ## tint and cell edges; HEIGHTS' heat mix. Nothing until bound.
 func refresh() -> void:
 	if ctx == null:
 		return
-	var manors := _theme == "manors"
+	var manors := mode.theme == "manors"
 	if manors:
 		var st := ctx.state()
-		var sig := hash([_theme, 0 if st == null else st.province_owner.hash(),
+		var sig := hash([mode.theme, 0 if st == null else st.province_owner.hash(),
 			0 if st == null else st.manor_owner.hash(),
 			0 if st == null else st.manor_province.hash()])
 		if sig != _theme_sig or _cell_lut == null:
@@ -168,7 +149,7 @@ func refresh() -> void:
 		_tint_mat.call("set_shader_param", "tint_mix",
 			look.manor_tint if manors else 0.0)
 		_tint_mat.call("set_shader_param", "heat_mix",
-			look.heat_tint if _heat else 0.0)
+			look.heat_tint if mode.heat_on() else 0.0)
 	var edges := lines.get_node_or_null("ManorEdges") as MeshInstance3D
 	if edges != null:
 		edges.visible = manors
@@ -186,7 +167,7 @@ func _build_lut() -> void:
 	var st := ctx.state()
 	for id: int in repo.cells:
 		@warning_ignore("integer_division")  # the LUT row this cell id falls in
-		img.set_pixel(id % lut.x, id / lut.x, ManorPalette.theme_color(repo, st, id, _theme))
+		img.set_pixel(id % lut.x, id / lut.x, ManorPalette.theme_color(repo, st, id, mode.theme))
 	_lut_image = img
 	if _cell_lut != null and _cell_lut.get_size() == Vector2(lut):
 		_cell_lut.update(img)

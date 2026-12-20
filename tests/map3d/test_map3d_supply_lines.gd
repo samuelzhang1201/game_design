@@ -9,8 +9,7 @@ const WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0],
 
 ## The view's two pick fields (Map3DView.supply_pick / supply_preview).
 class FakeView extends Node:
-	var supply_pick: Dictionary = {}
-	var supply_preview := PackedVector2Array()
+	var aim := Map3DAim.new()
 
 
 ## A units layer whose drawn spots the test sets.
@@ -128,7 +127,7 @@ func _layer(units: Map3DLayerUnits = null) -> Array:
 	var view := FakeView.new()
 	autofree(view)
 	var layer := Map3DSupplyLines.new()
-	layer.bind(ctx, lines, view, units)
+	layer.bind(ctx, lines, view.aim, units)
 	return [layer, lines, view]
 
 
@@ -139,7 +138,7 @@ func test_the_layer_draws_the_line_the_rings_and_the_preview() -> void:
 	var lines: Map3DLayerLines = got[1]
 	var view: FakeView = got[2]
 	var towns := TownStores.realm_towns(_repo, _s)
-	view.supply_pick = {towns[0]: "", towns[1]: "too far"}
+	view.aim.supply_towns = {towns[0]: "", towns[1]: "too far"}
 	layer.redraw()
 	assert_not_null(lines.line_mesh("SupplyLines"))
 	assert_not_null(lines.line_mesh("SupplyPick"))
@@ -147,13 +146,13 @@ func test_the_layer_draws_the_line_the_rings_and_the_preview() -> void:
 	assert_null(lines.line_mesh("SupplyPreview"), "no town chosen yet")
 	assert_eq((lines.line_mesh("SupplyLines").surface_get_material(0) as ShaderMaterial).render_priority,
 		Map3DPriority.SUPPLY_LINES)
-	view.supply_preview = SupplySystem.route_px(_repo, _s, _code)
+	view.aim.supply_road = SupplySystem.route_px(_repo, _s, _code)
 	var draws := layer.draws
 	layer.redraw_pick()
 	assert_not_null(lines.line_mesh("SupplyPreview"), "the chosen town's road")
 	assert_eq(layer.draws, draws, "a pick change lays no line again")
-	view.supply_pick = {}
-	view.supply_preview = PackedVector2Array()
+	view.aim.supply_towns = {}
+	view.aim.supply_road = PackedVector2Array()
 	layer.redraw_pick()
 	assert_null(lines.line_mesh("SupplyPick"), "the pick ended: no lit ring")
 	assert_null(lines.line_mesh("SupplyPickOff"), "nor a greyed one")

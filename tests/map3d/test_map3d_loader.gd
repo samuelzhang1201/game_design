@@ -90,8 +90,8 @@ func test_a_stale_build_shows_its_notice_and_does_not_load() -> void:
 	add_child_autofree(v)
 	v.activate()
 	assert_false(v.is_loaded())
-	assert_true(v.notice().visible)
-	assert_string_contains(v.notice().text, "older")
+	assert_true(v._notice.visible)
+	assert_string_contains(v._notice.text, "older")
 
 
 func test_a_packs_world_scene_is_under_scenes_and_its_data_in_its_map3d_dir() -> void:

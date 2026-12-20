@@ -47,8 +47,8 @@ func _capital_xy() -> Vector2:
 
 
 func _point_of(v: Map3DView, code: String) -> Vector2:
-	if v.unit_rects().has(code):
-		var p := (v.unit_rects()[code] as Rect2).get_center()
+	if v._hud.armies().unit_rects().has(code):
+		var p := (v._hud.armies().unit_rects()[code] as Rect2).get_center()
 		if v.pick_at(p) == {"kind": "army", "code": code}:
 			return p
 	return Vector2(-1, -1)

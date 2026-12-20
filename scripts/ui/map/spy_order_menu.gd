@@ -10,7 +10,7 @@ var session: Session
 
 const SEND := 0
 
-var _map: Node = null
+var _map: Map3DOrderView = null
 var _army: ArmyOrderMenu = null
 var _target := Vector2(-1, -1)
 
@@ -26,10 +26,10 @@ func _ready() -> void:
 ## Follow a map, as ArmyOrderMenu.follow does. `army` is the same screen's
 ## regiment menu: while it is aiming a march, the ground's right click is
 ## its to answer (final review M14).
-func follow(map: Node, army: ArmyOrderMenu = null) -> void:
+func follow(map: Map3DOrderView, army: ArmyOrderMenu = null) -> void:
 	_map = map
 	_army = army
-	map.connect("ground_menu_requested", _open_at)
+	map.ground_menu_requested.connect(_open_at)
 
 
 func _open_at(pack_px: Vector2, at: Vector2) -> void:
@@ -57,8 +57,8 @@ func _open_at(pack_px: Vector2, at: Vector2) -> void:
 ## `at` in the map's own px — mirrors ArmyOrderMenu._pop's conversion.
 func _pop(at: Vector2) -> void:
 	var origin := Vector2.ZERO
-	if _map is Control:
-		origin = (_map as Control).get_global_rect().position
+	if _map != null:
+		origin = _map.get_global_rect().position
 	popup_on_parent(Rect2i(Vector2i((origin + at).round()), Vector2i(1, 1)))
 
 

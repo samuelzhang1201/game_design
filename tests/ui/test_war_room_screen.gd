@@ -250,11 +250,11 @@ func test_turning_to_the_board_gives_an_armed_march_up() -> void:
 			code = String(p["code"])
 			break
 	assert_ne(code, "", "a land regiment's march is armed")
-	assert_true(view.aiming)
+	assert_true(view.aim.aiming)
 	view.board.enter()
 	await wait_process_frames(1)
 	assert_eq(screen.orders().aiming(), "", "the armed march is withdrawn")
-	assert_false(view.aiming)
+	assert_false(view.aim.aiming)
 	assert_false((view.get_node("%Hud") as CanvasItem).is_visible_in_tree(), "no mark hangs over the board")
 
 
@@ -404,10 +404,10 @@ func test_the_arrows_slip_goes_when_the_aim_ends() -> void:
 		if String(r.get("is_naval", "0")) != "1":
 			code = String(r["regiment_code"])
 			break
-	view.aiming = true
+	view.aim.aiming = true
 	var at := Vector2(view.size) * 0.5
 	view.order_aimed.emit(code, view.pack_at(at), at)
 	await wait_process_frames(1)
 	assert_true(slip.visible)
-	view.aiming = false   # COMMIT, a click away or Escape: ArmyOrderMenu._set_aim("")
+	view.aim.aiming = false   # COMMIT, a click away or Escape: ArmyOrderMenu._set_aim("")
 	assert_false(slip.visible)

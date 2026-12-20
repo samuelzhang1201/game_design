@@ -80,7 +80,7 @@ static func fall_swap(previous: Dictionary, rows: Array) -> Array:
 			bodies.append(previous[faller])
 			(previous[faller] as Dictionary)["walker"] = previous[removed]
 			previous[faller] = previous[removed]
-			(previous[faller] as Dictionary)["step_up"] = true  # its walk up turns into its way (Map3DDuelDriver._aim)
+			(previous[faller] as Dictionary)["step_up"] = true  # its walk up turns into its way (Map3DDuelPace.aim)
 		else:
 			bodies.append(previous[removed])
 		previous.erase(removed)
@@ -89,7 +89,7 @@ static func fall_swap(previous: Dictionary, rows: Array) -> Array:
 
 ## A falling body's clock (`t`, seconds since its DEATH began) runs on by `delta`. One with no duel
 ## pair (`key` ""; a man shot down, his `walker` stamped by fall_swap) holds back the man walking up
-## into its row, as Map3DDuelDriver._wait_for_bodies does for a duel: his walk's `t0` keeps up with
+## into its row, as Map3DDuelFalls.wait_for_bodies does for a duel: his walk's `t0` keeps up with
 ## the clock until the body has lain its clip and nearly faded (its hold + fade, less his walk's
 ## seconds), so he arrives as it is gone.
 static func age(body: Dictionary, delta: float, tune: Dictionary) -> void:

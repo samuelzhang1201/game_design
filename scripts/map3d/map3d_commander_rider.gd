@@ -15,7 +15,7 @@ const PICK_TOP := &"commander_pick_top"  ## on his meshes: the height (mesh metr
 
 var _repo: DataRepository
 var _ctx: Map3DContext
-var _piece: Dictionary  ## the unit's live piece (Map3DLayerUnits._pieces[code])
+var _piece: Dictionary  ## the unit's live piece (Map3DUnitBuild.pieces[code])
 var _code := ""
 var _gallops := false  ## his unit's arm rides (army_art.csv commander_gallops)
 var _figure: Node3D

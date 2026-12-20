@@ -84,7 +84,7 @@ static func starts_of(old: Dictionary) -> Array:
 		return {"xz": Vector2(fig.global_position.x, fig.global_position.z), "yaw": fig.global_rotation.y})
 
 
-## One frame of a walking figure's MARCH at its ground over its stride (Map3DDuelDriver.step_rate,
+## One frame of a walking figure's MARCH at its ground over its stride (Map3DDuelPace.step_rate,
 ## on the walks' clock), so its feet keep the ground at any length of walk; held back on a late
 ## lane it stands its guard, arrived its clips play at their own speed. A duellist's driver paces it.
 ## Its clip and blend are map3d_animation.csv's (`rows`): figure_stepping, figure_halted.
@@ -102,7 +102,7 @@ static func pace_walk(rows: Dictionary, piece: Dictionary, child: Dictionary, k:
 	child["paced"] = [at["xz"], clock]
 	if clock <= float(was[1]):
 		return
-	var rate := Map3DDuelDriver.step_rate((at["xz"] as Vector2) - (was[0] as Vector2), float(at["yaw"]), clock - float(was[1]),
+	var rate := Map3DDuelPace.step_rate((at["xz"] as Vector2) - (was[0] as Vector2), float(at["yaw"]), clock - float(was[1]),
 		k, float(child.get("clip_s", 0.0)), float(child.get("stride_m", 0.0)))
 	var situation := Map3DSituations.figure(true, rate)
 	var row := Map3DAnimator.row_of(rows, situation)
@@ -129,7 +129,7 @@ static func tick(piece: Dictionary, delta: float) -> bool:
 ## over `map3d_battle_walk_s` from where it last stood (
 ## 进入对峙的动画非常突兀); a duel's step from where it stands (in, to a blow's reach, out
 ## or up: `step_facing` / `step_up`) over `paced_s` instead, so its MARCH plays at its
-## own cadence (Map3DDuelDriver.step_rate). View-only; the saved point is never moved.
+## own cadence (Map3DDuelPace.step_rate). View-only; the saved point is never moved.
 static func walk_figure(repo: DataRepository, piece: Dictionary, child: Dictionary, xz: Vector2, yaw: float,
 		k := 0.0) -> Dictionary:
 	var to := {"xz": xz, "yaw": yaw}

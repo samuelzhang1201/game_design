@@ -3,18 +3,10 @@ const SuiteData := preload("res://tests/suite_data.gd")
 ## The supply rows of the regiment's menu (spec 2026-10-07-army-supply-lines §5.1–5.2),
 ## driven in the kernel's real order: right click, row, click on the ground, rate.
 
-class FakeMap extends Node:
-	signal army_menu_requested(code: String, at: Vector2)
-	signal ground_clicked(pack_px: Vector2, screen_px: Vector2)
-	var aiming := false
-	var aim_dest := Vector2(-1, -1)
-	var supply_pick: Dictionary = {}
-	var supply_preview := PackedVector2Array()
-	var picked := "x"
-	func selected_army() -> String:
-		return picked
-	func clear_selection() -> void:
-		picked = ""
+class FakeMap extends "res://tests/ui/fake_order_map.gd":
+	func _init() -> void:
+		picked = "x"
+
 
 var _menu: ArmyOrderMenu
 var _map: FakeMap
@@ -50,9 +42,9 @@ func test_add_supply_point_lights_the_eligible_towns() -> void:
 	_menu.hide()
 	_menu.id_pressed.emit(id)
 	assert_eq(_menu.supply_picking(), code)
-	assert_eq(_map.supply_pick, session.fixture(func(st: GameState) -> Variant: return SupplyLines.mark_ahead(session.kernel.data, st, code, SupplyLines.eligibility(session.kernel.data, st, code))),
+	assert_eq(_map.aim.supply_towns, session.fixture(func(st: GameState) -> Variant: return SupplyLines.mark_ahead(session.kernel.data, st, code, SupplyLines.eligibility(session.kernel.data, st, code))),
 			"the eligible towns, the frontier side of the column greyed")
-	assert_true(_map.aiming, "the next click only says where it landed")
+	assert_true(_map.aim.aiming, "the next click only says where it landed")
 
 func test_clicking_a_lit_town_then_a_rate_sends_the_order() -> void:
 	var code := _land()
@@ -60,29 +52,29 @@ func test_clicking_a_lit_town_then_a_rate_sends_the_order() -> void:
 	_menu.hide()
 	_menu.id_pressed.emit(_row("add"))
 	var town := ""
-	for t: String in _map.supply_pick:
-		if Msg.is_ok(_map.supply_pick[t]):
+	for t: String in _map.aim.supply_towns:
+		if Msg.is_ok(_map.aim.supply_towns[t]):
 			town = t
 			break
 	var b: Dictionary = session.kernel.data.burgs[town]
 	_map.ground_clicked.emit(Vector2(float(b["x"]), float(b["y"])), Vector2(20, 20))
 	assert_eq(_menu.supply_town(), town)
-	assert_true(_map.supply_preview.size() >= 2, "the road is drawn while the rate is asked")
+	assert_true(_map.aim.supply_road.size() >= 2, "the road is drawn while the rate is asked")
 	_menu.hide()
 	_menu.id_pressed.emit(ArmyOrderMenu.RATE_BASE + 2)   # 1.2x
 	assert_eq(String(SupplyLines.line(session.kernel.state, code).get("state", "")), SupplyLines.ORDERED)
 	assert_eq(int(SupplyLines.line(session.kernel.state, code)["rate"]), 1200)
-	assert_eq(_map.supply_pick, {}, "pick mode ends")
+	assert_eq(_map.aim.supply_towns, {}, "pick mode ends")
 	assert_eq(_menu.supply_picking(), "")
-	assert_false(_map.aiming)
+	assert_false(_map.aim.aiming)
 
 func test_the_rate_rows_carry_the_fee_and_the_road() -> void:
 	var code := _land()
 	_map.army_menu_requested.emit(code, Vector2(10, 10))
 	_menu.id_pressed.emit(_row("add"))
 	var town := ""
-	for t: String in _map.supply_pick:
-		if Msg.is_ok(_map.supply_pick[t]):
+	for t: String in _map.aim.supply_towns:
+		if Msg.is_ok(_map.aim.supply_towns[t]):
 			town = t
 			break
 	var b: Dictionary = session.kernel.data.burgs[town]
@@ -102,14 +94,14 @@ func test_a_greyed_town_says_why_and_keeps_picking() -> void:
 	var code := _land()
 	_map.army_menu_requested.emit(code, Vector2(10, 10))
 	_menu.id_pressed.emit(_row("add"))
-	for t: String in _map.supply_pick:
-		if not Msg.is_ok(_map.supply_pick[t]):
+	for t: String in _map.aim.supply_towns:
+		if not Msg.is_ok(_map.aim.supply_towns[t]):
 			var b: Dictionary = session.kernel.data.burgs[t]
 			watch_signals(session)
 			_map.ground_clicked.emit(Vector2(float(b["x"]), float(b["y"])), Vector2(20, 20))
 			assert_eq(_menu.supply_town(), "")
 			assert_eq(_menu.supply_picking(), code)
-			assert_signal_emitted_with_parameters(session, "news_published", [Words.text(session.kernel.data, session.kernel.state, _map.supply_pick[t])])
+			assert_signal_emitted_with_parameters(session, "news_published", [Words.text(session.kernel.data, session.kernel.state, _map.aim.supply_towns[t])])
 			return
 	pending("every town is in reach on this pack")
 
@@ -121,16 +113,16 @@ func test_escape_leaves_pick_mode() -> void:
 	ev.pressed = true
 	_menu._unhandled_input(ev)
 	assert_eq(_menu.supply_picking(), "")
-	assert_eq(_map.supply_pick, {})
-	assert_false(_map.aiming)
+	assert_eq(_map.aim.supply_towns, {})
+	assert_false(_map.aim.aiming)
 
 func test_cancel_in_the_rate_menu_leaves_pick_mode() -> void:
 	var code := _land()
 	_map.army_menu_requested.emit(code, Vector2(10, 10))
 	_menu.id_pressed.emit(_row("add"))
 	var town := ""
-	for t: String in _map.supply_pick:
-		if Msg.is_ok(_map.supply_pick[t]):
+	for t: String in _map.aim.supply_towns:
+		if Msg.is_ok(_map.aim.supply_towns[t]):
 			town = t
 			break
 	var b: Dictionary = session.kernel.data.burgs[town]
@@ -138,7 +130,7 @@ func test_cancel_in_the_rate_menu_leaves_pick_mode() -> void:
 	_menu.hide()
 	_menu.id_pressed.emit(ArmyOrderMenu.CANCEL)
 	assert_eq(_menu.supply_picking(), "")
-	assert_eq(_map.supply_preview.size(), 0)
+	assert_eq(_map.aim.supply_road.size(), 0)
 	assert_true(SupplyLines.line(session.kernel.state, code).is_empty(), "nothing was ordered")
 
 func test_clicking_away_from_the_rates_gives_it_up() -> void:
@@ -146,8 +138,8 @@ func test_clicking_away_from_the_rates_gives_it_up() -> void:
 	_map.army_menu_requested.emit(code, Vector2(10, 10))
 	_menu.id_pressed.emit(_row("add"))
 	var town := ""
-	for t: String in _map.supply_pick:
-		if Msg.is_ok(_map.supply_pick[t]):
+	for t: String in _map.aim.supply_towns:
+		if Msg.is_ok(_map.aim.supply_towns[t]):
 			town = t
 			break
 	var b: Dictionary = session.kernel.data.burgs[town]
@@ -155,7 +147,7 @@ func test_clicking_away_from_the_rates_gives_it_up() -> void:
 	_menu.hide()   # closed with no row chosen
 	await wait_process_frames(2)
 	assert_eq(_menu.supply_picking(), "")
-	assert_eq(_map.supply_pick, {})
+	assert_eq(_map.aim.supply_towns, {})
 
 func test_starting_the_clock_withdraws_the_pick() -> void:
 	_map.army_menu_requested.emit(_land(), Vector2(10, 10))
@@ -163,7 +155,7 @@ func test_starting_the_clock_withdraws_the_pick() -> void:
 	session.clock.set_speed(1)
 	await wait_process_frames(2)
 	assert_eq(_menu.supply_picking(), "")
-	assert_eq(_map.supply_pick, {})
+	assert_eq(_map.aim.supply_towns, {})
 	session.clock.set_speed(0)
 
 ## (item 7): the regiment's menu offers no load — it is
@@ -226,8 +218,8 @@ func test_escape_ends_the_pick_before_it_lets_the_selection_go() -> void:
 	_menu.id_pressed.emit(_row("add"))
 	_menu._unhandled_input(_escape())
 	assert_eq(_menu.supply_picking(), "")
-	assert_eq(_map.supply_pick, {})
-	assert_false(_map.aiming)
+	assert_eq(_map.aim.supply_towns, {})
+	assert_false(_map.aim.aiming)
 	assert_eq(_map.picked, "x", "the selection is untouched")
 	_menu._unhandled_input(_escape())
 	assert_eq(_map.picked, "", "the next Escape lets it go")
@@ -246,7 +238,7 @@ func test_opening_another_regiments_menu_ends_the_pick() -> void:
 	_menu.id_pressed.emit(_row("add"))
 	_map.army_menu_requested.emit(second, Vector2(10, 10))
 	assert_eq(_menu.supply_picking(), "", "the pick is gone")
-	assert_eq(_map.supply_pick, {})
+	assert_eq(_map.aim.supply_towns, {})
 	_menu.hide()
 	_menu.id_pressed.emit(0)   # MARCH
 	assert_eq(_menu.aiming(), second)
@@ -260,8 +252,8 @@ func test_withdraw_aim_ends_a_pick() -> void:
 	_menu.id_pressed.emit(_row("add"))
 	_menu.withdraw_aim()
 	assert_eq(_menu.supply_picking(), "")
-	assert_eq(_map.supply_pick, {})
-	assert_false(_map.aiming)
+	assert_eq(_map.aim.supply_towns, {})
+	assert_false(_map.aim.aiming)
 
 func test_the_war_room_menu_offers_no_supply_rows() -> void:
 	_menu.drafting = true

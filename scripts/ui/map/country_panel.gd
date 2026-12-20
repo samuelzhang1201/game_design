@@ -64,8 +64,8 @@ static func attach(column: BoxContainer) -> CountryPanel:
 
 
 ## Follow a map's hover: its `country_hovered(kingdom_code)` signal.
-func follow(map: Control) -> void:
-	map.connect("country_hovered", show_country)
+func follow(map: Map3DView) -> void:
+	map.country_hovered.connect(show_country)
 
 
 ## Show the kingdom with this code, or clear when it is "" / unknown. Safe to

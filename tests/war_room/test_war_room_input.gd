@@ -13,7 +13,7 @@ func test_a_click_on_a_piece_selects_its_regiments_and_arms_nothing() -> void:
 	assert_signal_emitted_with_parameters(view, "piece_selected", [String(p["code"])])
 	assert_eq(view.plan_input().sel_side, "blue")
 	assert_eq(view.plan_input().sel, [String(p["code"])], "one unit a piece")
-	assert_false(view.aiming, "a click arms no march")
+	assert_false(view.aim.aiming, "a click arms no march")
 
 
 func test_a_drag_from_a_piece_pans_and_orders_nothing() -> void:
@@ -286,7 +286,7 @@ func test_a_right_click_on_our_piece_opens_no_menu() -> void:
 		view._gui_input(e)
 	assert_signal_not_emitted(view, "ground_menu_requested")
 	assert_signal_not_emitted(view, "plan_menu_requested")
-	assert_false(view.has_signal("army_menu_requested"), "the room has no order menu of its own")
+	assert_signal_not_emitted(view, "army_menu_requested", "the room opens no order menu of its own")
 
 
 func test_a_pennant_stands_where_the_order_goes_and_its_click_asks_the_route() -> void:
@@ -410,9 +410,9 @@ func test_the_huds_marks_are_put_away_while_the_board_holds_the_camera() -> void
 	view.lay_sheet(int(p["sheet"]))
 	await wait_process_frames(2)
 	var code := String(p["code"])
-	view.aiming = true
-	view.aim_code = code
-	view.aim_dest = (WarSheets.series(repo)[int(p["sheet"])]["rect"] as Rect2).get_center()
+	view.aim.aiming = true
+	view.aim.code = code
+	view.aim.dest = (WarSheets.series(repo)[int(p["sheet"])]["rect"] as Rect2).get_center()
 	view.select(code)
 	var hud := view.get_node("%Hud") as WarHud
 	# a selected piece glows on the table itself (no HUD ring): a lit town is the HUD's mark here

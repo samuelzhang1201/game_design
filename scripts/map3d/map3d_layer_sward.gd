@@ -25,6 +25,8 @@ const REGION_MAP_SIZE := 32  ## Terrain3D's regions a side (its shader's _region
 
 var ctx: Map3DContext
 var _themes: Map3DLayerThemes
+## How the map shows itself (Map3DView's): no grass under a theme.
+var mode := Map3DDisplayMode.new()
 var _weather: Map3DLayerWeather
 var _wind: Map3DLayerWind
 var _bare: Map3DSwardBare
@@ -70,7 +72,7 @@ func _process(_delta: float) -> void:
 		__make_levels()
 	var eye := ctx.camera.global_position
 	var reach: float = 0.0 if _levels.is_empty() else _levels[-1]["to"]
-	var on := _themes.theme() == "" and eye.y - ctx.height_at(ctx.target) < reach
+	var on := mode.theme == "" and eye.y - ctx.height_at(ctx.target) < reach
 	for level: Dictionary in _levels:
 		(level["node"] as Node3D).visible = on
 	if not on:

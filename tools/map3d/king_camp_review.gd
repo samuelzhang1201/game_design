@@ -37,8 +37,7 @@ func _seed_hold_line() -> void:
 		st.king_state = {"x_m": king_at.x, "y_m": king_at.y, "route": [], "follow_code": "",
 			"travel_state": "stationary", "last_advanced_day": st.absolute_day() - 1})
 	session.clock.set_day_progress(share)
-	view._units._days.clear()
-	view._units._shown_xz.clear()
+	view._units._walk.reset()
 	view._units.refresh()
 	_root.day.refresh_king_map()
 	_at3d = at + Vector2(0, 5)
@@ -94,7 +93,7 @@ func _site(ctx: Map3DContext, origin: Vector2, case: String, view: Map3DView, co
 		var ceiling := float(candidates[0]["score"]) - 1.0
 		candidates = candidates.filter(func(c: Dictionary) -> bool: return float(c["score"]) >= ceiling)
 	var presenter := Map3DUnitCamps.new()
-	var piece: Dictionary = view._units._pieces[code]
+	var piece: Dictionary = view._units._build.pieces[code]
 	var scale_m := (piece["node"] as Node3D).basis.get_scale().x * view._units.camp_size_ratio
 	var shown_best := -1
 	for candidate: Dictionary in candidates.slice(0, 180):
@@ -121,9 +120,9 @@ func _process(delta: float) -> void:
 		_root.current_screen.map3d_view().apply_snapshot({})
 	if _frames == 20 and OS.get_cmdline_user_args().has("--p33-select"):
 		var view: Map3DView = _root.current_screen.map3d_view()
-		var at := view.king_rect().get_center()
+		var at := view._king.screen_rect().get_center()
 		_real_click(view, at)
-		print("p33 selected=", view.pick_at(at), " selected_armies=", view.component("selection").armies)
+		print("p33 selected=", view.pick_at(at), " selected_armies=", view._selection.armies)
 		var menu := _root.current_screen.find_child("KingOrders", true, false) as PopupMenu
 		print("p33 menu rows=", menu.item_count if menu != null else -1)
 	if _frames == 40 and _root != null and _root.current_screen.has_method("map3d_view"):
@@ -134,4 +133,4 @@ func _process(delta: float) -> void:
 			for f: Dictionary in camp.get_meta("facilities", []):
 				var part: Node3D = f["node"]
 				print("p33 part ", part.name, " placed=", f["placed"], " position=", part.global_position, " visible=", part.visible)
-		print("p33 king pos=", view._king.position, " global=", view._king.global_position, " box=", view.king_rect(), " camera=", view._ctx.camera.global_position, " target=", view.target(), " size=", view.size)
+		print("p33 king pos=", view._king.position, " global=", view._king.global_position, " box=", view._king.screen_rect(), " camera=", view._ctx.camera.global_position, " target=", view.context().target, " size=", view.size)

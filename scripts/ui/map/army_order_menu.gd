@@ -68,7 +68,9 @@ const CONFIRM_SCENE := preload("res://scenes/panels/march_confirm_panel.tscn")
 ## offering Edit route… and Strike the draft. The 3D map's menu leaves it off.
 var drafting := false
 
-var _map: Node = null
+var _map: Map3DOrderView = null
+## The map's aim (Map3DOrderView.aim) once following one; until then a private one.
+var _aim := Map3DAim.new()
 var _code := ""
 ## The units this menu's orders go to (spec 2026-10-07-army-split-and-ground
 ## §5.6): the map's selection when `_code` is in it, else [_code].
@@ -116,16 +118,15 @@ func _ready() -> void:
 	id_pressed.connect(_on_chosen)
 
 
-## Follow a map — either map, by signal name, as MapDetailPanel.follow does.
-func follow(map: Node) -> void:
+## Follow a map — the 3D map or the WAR ROOM (which draws its orders and
+## never asks for this menu over a regiment).
+func follow(map: Map3DOrderView) -> void:
 	_map = map
-	if map.has_signal("army_menu_requested"):
-		map.connect("army_menu_requested", _open_for)
-	map.connect("ground_clicked", _on_ground)
-	if map.has_signal("route_clicked"):
-		map.connect("route_clicked", _open_route)
-	if map.has_signal("route_bent"):
-		map.connect("route_bent", _on_route_bent)
+	_aim = map.aim
+	map.army_menu_requested.connect(_open_for)
+	map.ground_clicked.connect(_on_ground)
+	map.route_clicked.connect(_open_route)
+	map.route_bent.connect(_on_route_bent)
 	popup_hide.connect(func() -> void: _after_hide.call_deferred())
 
 
@@ -226,10 +227,10 @@ func _open_confirm(at: Vector2) -> void:
 	p.set_add_shown(not drafting)   # the room draws its route (ruling 9)
 	p.show_group(_group_rows())
 	_open_supply()
-	var origin := (_map as Control).get_global_rect().position if _map is Control else Vector2.ZERO
-	var map_rect := (_map as Control).get_global_rect() if _map is Control else Rect2()
-	if _map != null and _map.has_signal("hover_cleared"):
-		_map.emit_signal("hover_cleared")   # the WAR ROOM's slip at the tip goes: the confirm speaks now
+	var origin := _map.get_global_rect().position if _map != null else Vector2.ZERO
+	var map_rect := _map.get_global_rect() if _map != null else Rect2()
+	if _map != null:
+		_map.confirm_opened()   # the WAR ROOM's slip at the tip goes: the confirm speaks now
 	var blocked: Array[Rect2] = []
 	if blocked_rects.is_valid():
 		blocked.assign(blocked_rects.call())
@@ -240,17 +241,15 @@ func _open_confirm(at: Vector2) -> void:
 ## the end, as the map projects them — the panel keeps off it. Rect2() when
 ## the map cannot project.
 func _route_rect(origin: Vector2) -> Rect2:
-	if _map == null or not _map.has_method("screen_pos_of_px"):
+	if _map == null:
 		return Rect2()
-	var pts: Array = [ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, _aiming, session.kernel.state))]
-	if _map.has_method("position_of"):
-		pts[0] = _map.call("position_of", _aiming)   # the WAR ROOM's believed place
+	var pts: Array = [_pos_of(_aiming)]
 	pts.append_array(_waypoints)
 	pts.append(_pending)
 	var box := Rect2()
 	var any := false
 	for p: Vector2 in pts:
-		var at: Variant = _map.call("screen_pos_of_px", p)
+		var at: Variant = _map.screen_pos_of_px(p)
 		if at == null:
 			continue
 		var g := origin + (at as Vector2)
@@ -328,8 +327,8 @@ func _add_row(key: String, id: int, why: String) -> void:
 ## `at` in the map's own px.
 func _pop(at: Vector2) -> void:
 	var origin := Vector2.ZERO
-	if _map is Control:
-		origin = (_map as Control).get_global_rect().position
+	if _map != null:
+		origin = _map.get_global_rect().position
 	popup_on_parent(Rect2i(Vector2i((origin + at).round()), Vector2i(1, 1)))
 
 
@@ -393,7 +392,7 @@ func _on_ground(pack_px: Vector2, screen_px := Vector2(-1, -1)) -> void:
 	if _supply_for != "" and _supply_town == "":
 		var pick_at := screen_px
 		if pick_at.x < 0.0:
-			pick_at = (_map as Control).get_local_mouse_position() if _map is Control else Vector2.ZERO
+			pick_at = _map.get_local_mouse_position() if _map != null else Vector2.ZERO
 		_on_supply_ground(pack_px, pick_at)
 		return
 	if _aiming != "" and _pending.x >= 0.0 and not _supply_ok.is_empty():
@@ -402,11 +401,10 @@ func _on_ground(pack_px: Vector2, screen_px := Vector2(-1, -1)) -> void:
 	if _aiming == "" or _pending.x >= 0.0:
 		return
 	_pending = pack_px
-	if _map != null and "aim_dest" in _map:
-		_map.set("aim_dest", pack_px)
+	_aim.dest = pack_px
 	var at := screen_px
 	if at.x < 0.0:
-		at = (_map as Control).get_local_mouse_position() if _map is Control else Vector2.ZERO
+		at = _map.get_local_mouse_position() if _map != null else Vector2.ZERO
 	_open_confirm(at)
 
 
@@ -495,8 +493,8 @@ func _add_waypoint() -> void:
 		return
 	_waypoints.append(_pending)
 	_pending = Vector2(-1, -1)
-	_map_set("aim_dest", Vector2(-1, -1))
-	_map_set("aim_waypoints", PackedVector2Array(_waypoints))
+	_aim.dest = Vector2(-1, -1)
+	_aim.waypoints = PackedVector2Array(_waypoints)
 	if _panel != null:
 		_panel.hide()
 	session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.click_next", {"who": ArmyOrderChecks.name_of(session, _aiming)}))
@@ -514,7 +512,7 @@ func _on_route_bent(route: PackedVector2Array) -> void:
 		{"regiment": _aiming, "x": _pending.x, "y": _pending.y, "waypoints": pairs}), session.kernel.state)
 	if Words.refuses(why):
 		session.publish_news(Words.text(session.kernel.data, session.kernel.state, why))
-		_map_set("aim_waypoints", PackedVector2Array(_waypoints))
+		_aim.waypoints = PackedVector2Array(_waypoints)
 		return
 	_waypoints = Array(route)
 	if _group.size() > 1:
@@ -561,8 +559,8 @@ func _edit_route(code: String) -> void:
 	_set_aim(code)
 	_waypoints = wps
 	_pending = dest
-	_map_set("aim_waypoints", PackedVector2Array(_waypoints))
-	_map_set("aim_dest", dest)
+	_aim.waypoints = PackedVector2Array(_waypoints)
+	_aim.dest = dest
 	_open_confirm(_route_at)
 
 
@@ -592,8 +590,8 @@ func _process(_delta: float) -> void:
 ## menu opened over is in it (spec 2026-10-07-army-split-and-ground §5.6),
 ## else that unit alone.
 func _selected_with(code: String) -> Array:
-	if _map != null and _map.has_method("selected_armies"):
-		var sel: Array = _map.call("selected_armies")
+	if _map != null:
+		var sel: Array = _map.selected_armies()
 		if sel.has(code):
 			return sel.duplicate()
 	return [code]
@@ -668,21 +666,18 @@ func _set_aim(code: String) -> void:
 	if not _supply_ok.is_empty() or _supply_choice != "":
 		_supply_ok = {}
 		_supply_choice = ""
-		_map_set("supply_pick", {})
-		_map_set("supply_preview", PackedVector2Array())
+		_aim.supply_towns = {}
+		_aim.supply_road = PackedVector2Array()
 	if _panel != null:
 		_panel.hide()
-	_map_set("aim_waypoints", PackedVector2Array())
-	_map_set("aim_group", {})
-	if _map != null and "aim_dest" in _map:
-		_map.set("aim_dest", Vector2(-1, -1))
+	_aim.waypoints = PackedVector2Array()
+	_aim.group = {}
+	_aim.dest = Vector2(-1, -1)
 	if _aiming == code:
 		return
 	_aiming = code
-	if _map != null and "aiming" in _map:
-		_map.set("aiming", code != "")
-	if _map != null and "aim_code" in _map:
-		_map.set("aim_code", code)
+	_aim.aiming = code != ""
+	_aim.code = code
 	aiming_changed.emit(code)
 
 
@@ -691,7 +686,7 @@ func _set_aim(code: String) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	# A map that is hidden (the WAR ROOM closed, the LEDGER over the map) never
 	# takes Escape: only a map on screen lets its selection go.
-	var map_shown := not (_map is CanvasItem) or (_map as CanvasItem).is_visible_in_tree()
+	var map_shown := _map == null or _map.is_visible_in_tree()
 	# a supply pick comes first: the selected regiment (a left click selects it
 	# before its menu opens) must not swallow the Escape that gives the pick up
 	if _supply_for != "" and event is InputEventKey and (event as InputEventKey).pressed \
@@ -700,10 +695,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.supply_withdrawn"))
 		get_viewport().set_input_as_handled()
 		return
-	if _aiming == "" and _map != null and map_shown and _map.has_method("selected_army") \
-			and String(_map.call("selected_army")) != "" and event is InputEventKey \
+	if _aiming == "" and _map != null and map_shown and _map.selected_army() != "" and event is InputEventKey \
 			and (event as InputEventKey).pressed and (event as InputEventKey).keycode == KEY_ESCAPE:
-		_map.call("clear_selection")   # Escape lets the selected regiment go
+		_map.clear_selection()   # Escape lets the selected regiment go
 		get_viewport().set_input_as_handled()
 		return
 	if _aiming != "" and event is InputEventKey and (event as InputEventKey).pressed \
@@ -746,10 +740,9 @@ func _start_supply_pick(code: String) -> void:
 	_supply_town = ""
 	var pick := SupplyLines.eligibility(session.kernel.data, session.kernel.state, code)
 	SupplyLines.mark_ahead(session.kernel.data, session.kernel.state, code, pick)   # never a town on the frontier side (ruling 20)
-	_map_set("supply_pick", pick)
-	_map_set("supply_preview", PackedVector2Array())
-	if _map != null and "aiming" in _map:
-		_map.set("aiming", true)   # the next left click only says where it landed
+	_aim.supply_towns = pick
+	_aim.supply_road = PackedVector2Array()
+	_aim.aiming = true   # the next left click only says where it landed
 	session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.click_town_to_supply", {"who": ArmyOrderChecks.name_of(session, code)}))
 
 
@@ -758,22 +751,16 @@ func _end_supply_pick() -> void:
 		return
 	_supply_for = ""
 	_supply_town = ""
-	_map_set("supply_pick", {})
-	_map_set("supply_preview", PackedVector2Array())
-	if _map != null and "aiming" in _map:
-		_map.set("aiming", _aiming != "")
-
-
-func _map_set(prop: String, value: Variant) -> void:
-	if _map != null and prop in _map:
-		_map.set(prop, value)
+	_aim.supply_towns = {}
+	_aim.supply_road = PackedVector2Array()
+	_aim.aiming = _aiming != ""
 
 
 ## A click while picking: the realm town under it (ArmyTerrain.town_at), lit
 ## or greyed. A lit one asks its rate; a greyed one says why in the news bar.
 func _on_supply_ground(pack_px: Vector2, at: Vector2) -> void:
 	var town := ArmyTerrain.town_at(session.kernel.data, pack_px)
-	var pick: Dictionary = _map.get("supply_pick") if _map != null and "supply_pick" in _map else {}
+	var pick: Dictionary = _aim.supply_towns
 	if town == "" or not pick.has(town):
 		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.click_lit_town"))
 		return
@@ -782,8 +769,8 @@ func _on_supply_ground(pack_px: Vector2, at: Vector2) -> void:
 		return
 	_supply_town = town
 	var route := SupplyLines.road_px(session.kernel.data, session.kernel.state, _supply_for, town)
-	_map_set("supply_town", town)
-	_map_set("supply_preview", route)
+	_aim.supply_town = town
+	_aim.supply_road = route
 	_open_rates(town, route, at)
 
 
@@ -861,8 +848,8 @@ func plan_group(codes: Array, routes: Dictionary, dest: Vector2, at: Vector2) ->
 	_group_why = why
 	_waypoints = Array(wps[lead])
 	_pending = dest
-	_map_set("aim_waypoints", PackedVector2Array(_waypoints))
-	_map_set("aim_dest", dest)
+	_aim.waypoints = PackedVector2Array(_waypoints)
+	_aim.dest = dest
 	_push_group()
 	_open_confirm(at)
 	return ""
@@ -870,8 +857,9 @@ func plan_group(codes: Array, routes: Dictionary, dest: Vector2, at: Vector2) ->
 
 ## Where a regiment stands as the map shows it.
 func _pos_of(code: String) -> Vector2:
-	if _map != null and _map.has_method("position_of"):
-		return _map.call("position_of", code)
+	var believed: Variant = _map.believed_position(code) if _map != null else null
+	if believed != null:
+		return believed   # the WAR ROOM's believed place
 	return ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
 
 
@@ -894,11 +882,11 @@ func _wps_of(code: String) -> Array:
 
 ## The other marching regiments' routes onto the map (it draws them).
 func _push_group() -> void:
-	var g := {}
+	var g: Dictionary[String, PackedVector2Array] = {}
 	for c: String in _marching():
 		if c != _aiming:
 			g[c] = PackedVector2Array(_wps_of(c))
-	_map_set("aim_group", g)
+	_aim.group = g
 
 
 ## The confirm's regiment rows: each one's arrival and supplies at the load
@@ -936,8 +924,8 @@ func _on_regiment_toggled(code: String, on: bool) -> void:
 		_group_wps[_aiming] = _waypoints
 		_aiming = next
 		_waypoints = Array(_group_wps.get(next, []))
-		_map_set("aim_code", next)
-		_map_set("aim_waypoints", PackedVector2Array(_waypoints))
+		_aim.code = next
+		_aim.waypoints = PackedVector2Array(_waypoints)
 	_push_group()
 	var plan := _plan()
 	_panel.refresh(plan["title"], plan["sub"], plan["rows"], _add_waypoint_row())
@@ -961,8 +949,8 @@ func _open_supply() -> void:
 		return String(reg.get("is_naval", "0")) != "1" and String(reg["kingdom_code"]) == session.kernel.data.resolve_realm("player_realm"))
 	if not land:
 		_panel.show_supply([], "", "")
-		_map_set("supply_pick", {})
-		_map_set("supply_preview", PackedVector2Array())
+		_aim.supply_towns = {}
+		_aim.supply_road = PackedVector2Array()
 		return
 	for c: String in many:
 		var e := SupplyLines.march_eligibility(session.kernel.data, session.kernel.state, c, _pending)
@@ -995,9 +983,9 @@ func _open_supply() -> void:
 	if _supply_choice != "" and not Msg.is_ok(_supply_ok.get(_supply_choice, "x")):
 		_supply_choice = ""
 	_panel.show_supply(options, _supply_choice, _supply_words(_supply_choice))
-	_map_set("supply_pick", _supply_ok)
-	_map_set("supply_town", _supply_choice)
-	_map_set("supply_preview", SupplyLines.road_between_px(session.kernel.data, _supply_choice, _pending) if _supply_choice != "" else PackedVector2Array())
+	_aim.supply_towns = _supply_ok
+	_aim.supply_town = _supply_choice
+	_aim.supply_road = SupplyLines.road_between_px(session.kernel.data, _supply_choice, _pending) if _supply_choice != "" else PackedVector2Array()
 
 
 var _rear_cache: Dictionary = {}
@@ -1018,8 +1006,8 @@ func _rear_order(lead: String) -> Array:
 func _choose_supply(town: String) -> void:
 	_supply_choice = town
 	_supply_set = true
-	_map_set("supply_town", town)
-	_map_set("supply_preview", SupplyLines.road_between_px(session.kernel.data, town, _pending) if town != "" else PackedVector2Array())
+	_aim.supply_town = town
+	_aim.supply_road = SupplyLines.road_between_px(session.kernel.data, town, _pending) if town != "" else PackedVector2Array()
 	if _panel != null:
 		_panel.set_supply_figures(_supply_words(town))
 

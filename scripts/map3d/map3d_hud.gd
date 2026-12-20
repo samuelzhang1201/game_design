@@ -32,7 +32,7 @@ const PIECES := ["Labels", "Landmarks", "HeatLegend", "ManorBars", "Badges", "Ar
 @export var halo_color := Color(0.9529412, 0.93333334, 0.8745098, 0.7)
 
 var ctx: Map3DContext
-var view: Map3DView
+var src: Map3DHudSources
 ## Redraws per second at most (graphics_quality hud_hz; 0 = on every move).
 var hz := 0.0
 ## Test seam: how many times the HUD has redrawn.
@@ -103,17 +103,17 @@ static func _make_piece(piece_name: String) -> Map3DHudPiece:
 	return null
 
 
-## Hand every piece the context and the view; the HUD redraws on every
-## camera move from here on.
-func bind(p_ctx: Map3DContext, p_view: Map3DView) -> void:
+## Hand every piece the context and the parts it reads; the HUD redraws on
+## every camera move from here on.
+func bind(p_ctx: Map3DContext, p_src: Map3DHudSources) -> void:
 	ctx = p_ctx
-	view = p_view
+	src = p_src
 	if _compass != null:  # it turns with this map's clock: none in a preview
 		_compass.data = ctx.repo
 		_compass.speed_fn = ctx.clock_speed
 	for c: Node in get_children():
 		if c is Map3DHudPiece:
-			(c as Map3DHudPiece).bind(ctx, view)
+			(c as Map3DHudPiece).bind(ctx, src)
 	if _needle != null:
 		_needle.hud = self
 	var tab := get_node_or_null("LegendTab") as Button
@@ -165,13 +165,20 @@ func apply_quality(row: Dictionary) -> void:
 func piece(piece_name: String) -> Map3DHudPiece:
 	return get_node_or_null(piece_name) as Map3DHudPiece
 
+func labels() -> Map3DHudLabels: return get_node_or_null("Labels") as Map3DHudLabels
+func landmarks() -> Map3DHudLandmarks: return get_node_or_null("Landmarks") as Map3DHudLandmarks
+func heat_legend() -> Map3DHudHeatLegend: return get_node_or_null("HeatLegend") as Map3DHudHeatLegend
+func manor_bars() -> Map3DHudManorBars: return get_node_or_null("ManorBars") as Map3DHudManorBars
+func badges() -> Map3DHudBadges: return get_node_or_null("Badges") as Map3DHudBadges
+func armies() -> Map3DHudArmies: return get_node_or_null("Armies") as Map3DHudArmies
+
 
 func apply_military_mode(symbols: bool, military: bool, immediate: bool) -> void:
 	var legend := get_node_or_null("LegendScroll/MilitaryLegend") as Map3DMilitaryLegend
 	if legend != null:
 		var shown := symbols and military and legend.symbols != null
 		if immediate or legend.visible != shown: legend.apply_mode(symbols, military)
-	if not symbols or not military: (piece("Armies") as Map3DHudArmies).clear_symbols()
+	if not symbols or not military: armies().clear_symbols()
 	if immediate: _redraw()  # mode transitions bypass the tier's HUD throttle
 
 

@@ -203,7 +203,7 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	_view = v
-	_rig = v.component("rig") as Map3DCameraRig
+	_rig = v._rig
 	var bi := args.find("--battle-arm")
 	if bi >= 0 and bi + 1 < args.size():
 		_battle = BattleStage.stage(session, args[bi + 1])
@@ -221,7 +221,7 @@ func _ready() -> void:
 	# weather-visuals) so the rain and snow are priced where they fall
 	var wi := args.find("--weather")
 	if wi >= 0 and wi + 1 < args.size():
-		v.set_weather_override(args[wi + 1])
+		v._weather.set_override(args[wi + 1])
 	var overrides := {}
 	var ri := args.find("--render-scale")
 	if ri >= 0 and ri + 1 < args.size():
@@ -237,7 +237,7 @@ func _ready() -> void:
 	var budget := Map3DQuality.num(row, "bench_budget_ms", BUDGET_MS)
 	if "%dx%d" % [size.x, size.y] != String(row.get("bench_size", "")):
 		print("WARNING: tier %s is gated at %s, not %dx%d" % [tier, String(row.get("bench_size", "")), size.x, size.y])
-	RenderingServer.viewport_set_measure_render_time(v.viewport().get_viewport_rid(), true)
+	RenderingServer.viewport_set_measure_render_time(v._viewport.get_viewport_rid(), true)
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	print("renderer %s / %s, window %s, tier %s render_scale %.2f, camera %s" % [RenderingServer.get_current_rendering_method(),
 		RenderingServer.get_current_rendering_driver_name(), get_window().size, tier,
@@ -291,7 +291,7 @@ func _measure(plain_label: String) -> float:
 		await get_tree().process_frame
 		_root.day.hold_clock_before_month_end(DAY_CEILING)
 		_stir(i)
-	var view_rid := _view.viewport().get_viewport_rid()
+	var view_rid := _view._viewport.get_viewport_rid()
 	var root_rid := get_viewport().get_viewport_rid()
 	var frame_ms := PackedFloat64Array()
 	var view_gpu_ms := PackedFloat64Array()
@@ -414,7 +414,7 @@ func _stir(i: int) -> void:
 		_rig.pan_by(Vector2(PAN_PX, PAN_PX * 0.4) * dir)
 	# a pointer wandering over the view, so the hover picks something new
 	var t := float(i) * 0.11
-	_view.request_hover(Vector2(_view.size.x * (0.5 + 0.25 * cos(t)),
+	_view._picker.request(Vector2(_view.size.x * (0.5 + 0.25 * cos(t)),
 		_view.size.y * (0.5 + 0.25 * sin(t))))
 
 

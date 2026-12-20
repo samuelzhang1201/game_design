@@ -840,8 +840,8 @@ func _march3d_step(o: int) -> void:
 	if o == 0:
 		# the first piece whose box is actually inside the view
 		var target := Vector2(-1, -1)
-		for code: String in mv.unit_rects():
-			var c := (mv.unit_rects()[code] as Rect2).get_center()
+		for code: String in mv._hud.armies().unit_rects():
+			var c := (mv._hud.armies().unit_rects()[code] as Rect2).get_center()
 			if Rect2(Vector2.ZERO, mv.size).has_point(c):
 				target = c
 				break
@@ -873,8 +873,8 @@ func _march3d_step(o: int) -> void:
 					_real_click(add, add.size * 0.5)
 					print("march3d: waypoint added, waypoints=%s" % [menu.waypoints()])
 	elif o == _march_steps() and _march_bend.x >= 0.0 and menu.shown_confirm() != null:
-		var edit := (mv.component("input") as Map3DInput).route
-		var grab: Variant = edit.screen_of(_last_leg_middle(Map3DRouteEdit.control_points(mv, edit.ctx)))
+		var edit := mv._input.route
+		var grab: Variant = edit.screen_of(_last_leg_middle(Map3DRouteEdit.control_points(mv.aim, edit.ctx, mv._units)))
 		if grab == null:
 			push_error("march3d: the route's middle is off the camera")
 		else:
@@ -1226,8 +1226,8 @@ func _process(_delta: float) -> void:
 			and _root.current_screen.map3d_view() != null:
 		var cv: Map3DView = _root.current_screen.map3d_view()
 		var hit := Vector2(-1, -1)
-		for id in cv.courier_rects():
-			var cc := (cv.courier_rects()[id]["rect"] as Rect2).get_center()
+		for id in cv._couriers.screen_rects():
+			var cc := (cv._couriers.screen_rects()[id]["rect"] as Rect2).get_center()
 			if Rect2(Vector2.ZERO, cv.size).has_point(cc):
 				hit = cc
 				break
@@ -1255,14 +1255,14 @@ func _process(_delta: float) -> void:
 		if _dev:
 			v3.set_dev_mode(true)
 		if _weather != "":
-			v3.set_weather_override(_weather)
+			v3._weather.set_override(_weather)
 		frame_camera(v3)
 	if _root != null and _frames == 10 and _click3d.x >= 0.0 \
 			and _root.current_screen.has_method("map3d_view") \
 			and _root.current_screen.map3d_view() != null:
 		var v: Map3DView = _root.current_screen.map3d_view()
-		v.select_at(v.size * _click3d)
-		print("click3d: province=%s burg=%s" % [v.selected_province(), v.selected_burg()])
+		v._selection.select_at(v.size * _click3d)
+		print("click3d: province=%s burg=%s" % [v._selection.province, v._selection.burg])
 	if _root != null and _frames >= 14 and (_frames - 14) % 4 == 0 and (_frames - 14) / 4 < _box3d.size() \
 			and _root.current_screen.has_method("map3d_view") \
 			and _root.current_screen.map3d_view() != null:
@@ -1279,8 +1279,8 @@ func _process(_delta: float) -> void:
 			and _root.current_screen.map3d_view() != null:
 		var hv: Map3DView = _root.current_screen.map3d_view()
 		var at := hv.size * _hover3d
-		hv.hover_pick(hv.pick_at(at), at)
-		print("hover3d: kingdom=%s name=%s" % [hv.hovered_kingdom(), hv.hover_tooltip()])
+		hv._picker.hover_pick(hv.pick_at(at), at)
+		print("hover3d: kingdom=%s name=%s" % [hv._picker.hovered_kingdom(), hv._picker.hover_tooltip()])
 	if _root != null and _march3d.x >= 0.0 and _frames >= _march_at and (_frames - _march_at) % 2 == 0 \
 			and _frames - _march_at <= _march_steps() + 2 \
 			and _root.current_screen.has_method("map3d_view") \
@@ -1419,8 +1419,8 @@ func _trace_courier_frame() -> void:
 			or _root.current_screen.map3d_view() == null:
 		return
 	var v: Map3DView = _root.current_screen.map3d_view()
-	var units := v.unit_positions()
-	var drawn := v.courier_positions()
+	var units := v._units.drawn_positions()
+	var drawn := v._couriers.shown_positions()
 	if session.kernel.state.couriers.is_empty() and session.clock.speed == 0:
 		return
 	var line := "trace f=%d day=%d bar=\"%s\" share=%.3f clock=%d" % [_frames, session.kernel.state.absolute_day(),
@@ -1472,7 +1472,7 @@ func _print_phases() -> void:
 	for battle: Dictionary in session.kernel.state.battles if session.kernel.state != null else []:
 		print("day %d battle %d rounds=%d phases=%s" % [session.kernel.state.absolute_day(), int(battle["id"]), int(battle.get("rounds", 0)),
 			(battle["att"] + battle["def"]).map(func(c: String) -> String: return c + ":" + BattlePresentation.unit_phase(session.kernel.data, session.kernel.state, battle, c))])
-		var units := _root.current_screen.map3d_view().component("units") as Map3DLayerUnits \
+		var units: Map3DLayerUnits = _root.current_screen.map3d_view()._units \
 			if _root != null and _root.current_screen != null and _root.current_screen.has_method("map3d_view") else null
 		if units == null:
 			continue
@@ -1495,7 +1495,7 @@ func _print_lines(battle: Dictionary, units: Map3DLayerUnits) -> void:
 	var h := 0.0
 	for side: String in ["att", "def"]:
 		for code: String in battle[side]:
-			var piece: Dictionary = units._pieces.get(code, {})
+			var piece: Dictionary = units._build.pieces.get(code, {})
 			var lo := INF
 			var hi := -INF
 			var across := Vector2(INF, -INF)
@@ -2072,8 +2072,8 @@ func _war_pick_supply_town(view: WarRoomView, menu: ArmyOrderMenu) -> void:
 		var best_d := INF
 		town = ""
 		var rect := view.sheet_rect()
-		for t: String in view.supply_pick:
-			if String(view.supply_pick[t]) != "":
+		for t: String in view.aim.supply_towns:
+			if String(view.aim.supply_towns[t]) != "":
 				continue
 			var b: Dictionary = session.kernel.data.burgs[t]
 			var p := Vector2(float(b["x"]), float(b["y"]))
@@ -2091,7 +2091,7 @@ func _war_pick_supply_town(view: WarRoomView, menu: ArmyOrderMenu) -> void:
 	# never move its focus before the shot), so the row is taken through the panel's select_supply,
 	# the very call the list's item-selected signal ends in.
 	menu.shown_confirm().select_supply(town)
-	print("war: supply town %s -> choice=%s road=%d pts" % [town, menu.supply_choice(), view.supply_preview.size()])
+	print("war: supply town %s -> choice=%s road=%d pts" % [town, menu.supply_choice(), view.aim.supply_road.size()])
 
 
 ## --war-supply: a real click on the lit town nearest the march's end.
@@ -2099,8 +2099,8 @@ func _war_click_supply(view: WarRoomView, menu: ArmyOrderMenu) -> void:
 	var best := ""
 	var best_d := INF
 	var end: Variant = view.screen_pos_of_px(menu.pending())
-	for t: String in view.supply_pick:
-		if String(view.supply_pick[t]) != "":
+	for t: String in view.aim.supply_towns:
+		if String(view.aim.supply_towns[t]) != "":
 			continue
 		var bg: Dictionary = session.kernel.data.burgs[t]
 		var at: Variant = view.screen_pos_of_px(Vector2(float(bg["x"]), float(bg["y"])))
@@ -2115,7 +2115,7 @@ func _war_click_supply(view: WarRoomView, menu: ArmyOrderMenu) -> void:
 		return
 	var b: Dictionary = session.kernel.data.burgs[best]
 	_real_click(view, view.screen_pos_of_px(Vector2(float(b["x"]), float(b["y"]))))
-	print("war: supply from %s -> choice=%s road=%d pts" % [best, menu.supply_choice(), view.supply_preview.size()])
+	print("war: supply from %s -> choice=%s road=%d pts" % [best, menu.supply_choice(), view.aim.supply_road.size()])
 
 
 ## Each regiment's place three ways, in pack px: the kernel's, the 3D map's
@@ -2255,11 +2255,11 @@ func _stage_battle_encounter() -> void:
 	_battle_own = own
 	# the staged unit was put on its ground, it did not march there: its piece is built anew, or its
 	# figures (and its commander with them) would walk in from its camp for the whole stand-off
-	var staged := _root.current_screen.map3d_view().component("units") as Map3DLayerUnits \
+	var staged: Map3DLayerUnits = _root.current_screen.map3d_view()._units \
 		if own != "" and _root.current_screen != null and _root.current_screen.has_method("map3d_view") else null
 	if staged != null:
-		staged._drop(own)
-		staged._live.erase(own)  # a hidden layer (symbols) re-cuts its drawn set only when shown again
+		staged._build.drop(own)
+		staged._build.live.erase(own)  # a hidden layer (symbols) re-cuts its drawn set only when shown again
 	if _battle_case == "militia_fight" and _speed >= 0:
 		_start_clock()  # an encounter stopped the clock: play the assault on
 	if own != "" and (_battle_arm != "" or militia) and _zoom3d > 0.0 and _at3d.x < 0.0:
@@ -2275,7 +2275,7 @@ func frame_camera(view: Map3DView) -> void:
 		view.look_at_pack(_at3d, _zoom3d)
 	else:
 		view.look_at_home(_zoom3d)
-	var rig := view.component("rig") as Map3DCameraRig
+	var rig := view._rig
 	rig.place(view._ctx.target, view._ctx.distance, _yaw3d)
 
 
