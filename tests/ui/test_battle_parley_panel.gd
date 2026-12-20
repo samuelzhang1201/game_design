@@ -13,6 +13,7 @@ const RunDir := preload("res://tests/run_dir.gd")
 const WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0], "pack_px": [2560, 929], "sea_y": 5.0}
 var _fixture := RunDir.dir("battle_parley_panel").path_join("world.tscn")
 var old_data: DataRepository
+var _locale := ""
 
 
 func before_all() -> void:
@@ -34,6 +35,7 @@ func after_all() -> void:
 ## The stand-off on, the king beside the crown's line (his command radius takes in the
 ## line it deploys to), so the parley stops for the player.
 func before_each() -> void:
+	_locale = TranslationServer.get_locale()
 	old_data = session.kernel.data
 	var repo := SuiteData.with_standoff(SuiteData.open_country(SuiteData.repo()))
 	repo.balance["king_command_radius_m"] = 10000
@@ -50,6 +52,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	TranslationServer.set_locale(_locale)
 	session.run(&"restart")
 	session.use_data(old_data)
 
@@ -293,10 +296,16 @@ func test_a_refusal_and_a_passed_parley_each_have_their_line() -> void:
 
 ## The usual result (the fight's line, the fate, two morale and two prestige lines) stands in the
 ## lower third with every line in view; the fate is told once, by its ledger line.
-func test_the_usual_result_fits_the_lower_third_without_scrolling() -> void:
-	# the game's own language: the English reasons are longer and wrap to more lines
-	var locale := TranslationServer.get_locale()
-	TranslationServer.set_locale("zh")
+func test_the_usual_result_fits_the_lower_third_in_chinese() -> void:
+	await _usual_result_fits("zh")
+
+
+func test_the_usual_result_fits_the_lower_third_in_english() -> void:
+	await _usual_result_fits("en")
+
+
+func _usual_result_fits(locale: String) -> void:
+	TranslationServer.set_locale(locale)
 	var root: GameRoot = await _to_result(1)
 	var parley := _parley(root)
 	if parley == null:
@@ -326,4 +335,3 @@ func test_the_usual_result_fits_the_lower_third_without_scrolling() -> void:
 	assert_gte(window.position.y, map.position.y + map.size.y * 2.0 / 3.0 - 0.5, "and stands in the lower third")
 	var to_battle := parley.find_child("ToBattle", true, false) as Control
 	assert_true(to_battle.visible and window.encloses(to_battle.get_global_rect()), "To battle stays inside the window")
-	TranslationServer.set_locale(locale)
