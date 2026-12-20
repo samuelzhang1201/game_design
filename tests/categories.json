@@ -3,7 +3,8 @@
     "simulation": {
       "opt_in": true,
       "reason": "Year-long campaigns and save/reload replays; request explicitly when campaign outcomes or determinism are the acceptance.",
-      "patterns": ["tests/simulation/test_*.gd", "tests/kernel/test_determinism.gd", "tests/kernel/test_supply_garrisons.gd"]
+      "patterns": ["tests/simulation/test_*.gd", "tests/kernel/test_determinism.gd", "tests/kernel/test_supply_garrisons.gd"],
+      "ci_batches": 3
     },
     "gameplay": {
       "opt_in": true,

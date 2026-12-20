@@ -14,16 +14,20 @@ const SEED := 44
 ## two ways §3.4 says the bond must fail.
 const PLAYED := ["first", "costliest", "aggressive", "gentle", "random15"]
 
-var runs: Dictionary = {}
+var __runs: Dictionary = {}
 var lines: Dictionary = {}
 
 
 func before_all() -> void:
-	var data := SuiteData.repo()
-	var player := Policies.new(data)
-	for p: String in PLAYED:
-		runs[p] = player.play(p, SEED)
-	lines = __bond_lines(data)
+	lines = __bond_lines(SuiteData.repo())
+
+
+## The run of `policy`, played the first time a test asks for it, so its time
+## falls in a test and GUT's report counts it (tools/suite_times.py).
+func __run(policy: String) -> Dictionary:
+	if not __runs.has(policy):
+		__runs[policy] = Policies.new(SuiteData.repo()).play(policy, SEED)
+	return __runs[policy]
 
 
 ## The bond's four lines, read from the last rule of c0_br_ending that names
@@ -58,7 +62,7 @@ func __failed(run: Dictionary) -> Array:
 func test_every_policy_plays_through_to_an_ending() -> void:
 	assert_eq(lines.size(), 4, "the bond names four lines")
 	for p: String in PLAYED:
-		var run: Dictionary = runs[p]
+		var run := __run(p)
 		assert_eq(String(run["error"]), "", p)
 		assert_ne(String(run["ending"]), "", p + " reaches an ending")
 		assert_false((run["at_12"] as Dictionary).is_empty(), p + " saw the reckoning")
@@ -66,31 +70,31 @@ func test_every_policy_plays_through_to_an_ending() -> void:
 
 func test_at_the_hungry_gap_the_valleys_relief_is_a_third_of_the_stores() -> void:
 	for p: String in PLAYED:
-		var stores := float((runs[p]["at_07"] as Dictionary).get("grain", INF))
+		var stores := float((__run(p)["at_07"] as Dictionary).get("grain", INF))
 		assert_lte(stores, 3.0 * 6000.0, "%s: C0-07 opens on %d" % [p, stores])
 
 
 func test_the_most_expensive_answers_miss_the_purse() -> void:
-	assert_has(__failed(runs["costliest"]), "purse", str(runs["costliest"]["at_12"]))
+	assert_has(__failed(__run("costliest")), "purse", str(__run("costliest")["at_12"]))
 	for p: String in ["first", "gentle", "random15"]:
-		assert_false("purse" in __failed(runs[p]), "%s keeps the purse: %s" % [p, runs[p]["at_12"]])
+		assert_false("purse" in __failed(__run(p)), "%s keeps the purse: %s" % [p, __run(p)["at_12"]])
 
 
 func test_the_most_aggressive_answers_miss_the_peace_or_the_people() -> void:
-	var failed := __failed(runs["aggressive"])
-	assert_true("peace" in failed or "people" in failed, str(runs["aggressive"]["at_12"]))
+	var failed := __failed(__run("aggressive"))
+	assert_true("peace" in failed or "people" in failed, str(__run("aggressive")["at_12"]))
 
 
 ## The aggressive king shuts the stores at the hungry gap; the lean year's
 ## own toll raises unrest before the harvest, apart from any choice's line.
 func test_a_king_who_refuses_relief_sees_the_hunger_itself() -> void:
-	assert_eq(String((runs["aggressive"]["picked"] as Dictionary).get("c0_07", "")), "refuse")
-	assert_gt(float(runs["aggressive"]["hunger_unrest"]), 0.0)
+	assert_eq(String((__run("aggressive")["picked"] as Dictionary).get("c0_07", "")), "refuse")
+	assert_gt(float(__run("aggressive")["hunger_unrest"]), 0.0)
 
 
 func test_all_four_endings_are_reached() -> void:
 	var families := {}
 	for p: String in PLAYED:
-		families[String(runs[p]["ending"]).substr(0, 5)] = p
+		families[String(__run(p)["ending"]).substr(0, 5)] = p
 	for e: String in ["c0_13", "c0_14", "c0_15", "c0_16"]:
 		assert_true(families.has(e), "%s reached by none of %s" % [e, PLAYED])
