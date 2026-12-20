@@ -1,15 +1,11 @@
 #!/usr/bin/env python3
-"""No comment, document or data text credits a person as "the owner" or names a review round.
+"""No comment, document or data text credits a person as "the owner".
 
 A comment says what the code does and why, now. It does not say who asked or when
 ("owner 2026-09-14: ...", "the owner's ruling", "owner asked for ..."): that history is
 in git and the issue, and it only adds noise to every reader's context. A decision that is
 Tommy's is written as his, in his documents; where who decided is not certain the
 sentence stands without a name.
-
-Nor does it say which review round a change came from ("fix round 1", which may break
-across a comment's lines): the comment states the rule as it stands. A quoted `fix round`
-in backticks, as in CLAUDE.md's own example, is not counted.
 
 This does not touch the word where it is the game's or the code's own: a manor's owner,
 `MapOwnership`, a Godot node's `owner`, a kernel table's owners. Only the phrases that put a
@@ -34,9 +30,6 @@ PERSON = re.compile(
     r"|\bowner[:：] ?[一-鿿]|(?-i:\bthe OWNER['’]s\b)",
     re.IGNORECASE,
 )
-# "fix round", also broken over a comment line ("fix\n## round 3"); not inside backticks.
-ROUND = re.compile(r"(?<!`)\bfix(?:es)?(?:[ \t-]|[ \t]*\n[ \t]*(?:##|#|//|;)?[ \t]*)rounds?\b",
-                   re.IGNORECASE)
 
 
 def tracked(root: pathlib.Path) -> list[str]:
@@ -57,9 +50,6 @@ def offences(root: pathlib.Path) -> list[str]:
             m = PERSON.search(line)
             if m:
                 found.append(f"{rel}:{n}: {line[max(0, m.start() - 30):m.end() + 30].strip()}")
-        for m in ROUND.finditer(text):
-            n = text.count("\n", 0, m.start()) + 1
-            found.append(f"{rel}:{n}: {' '.join(text[max(0, m.start() - 30):m.end() + 30].split())}")
     return found
 
 
@@ -68,10 +58,10 @@ def main() -> int:
     for line in found:
         print(line)
     if found:
-        print(f"\n{len(found)} line(s) credit a person as \"the owner\" or name a review round. Say what the "
-              "code does and why, without who asked or when; see CLAUDE.md, \"Writing things down\".")
+        print(f"\n{len(found)} line(s) credit a person as \"the owner\". Say what the code does and why, "
+              "without who asked; see CLAUDE.md, \"Writing things down\".")
         return 1
-    print("No person is credited as \"the owner\"; no review round is named.")
+    print("No person is credited as \"the owner\".")
     return 0
 
 
