@@ -45,7 +45,7 @@ func shown_positions() -> Dictionary:
 	return _shown_xz
 
 
-## id -> {rect: Rect2 design px, counter: bool, lead: road ahead (Map3DHudCouriers), waiting: bool}.
+## id -> where he is drawn on screen (Map3DCourierBox).
 func screen_rects() -> Dictionary:
 	return _rects
 
@@ -191,8 +191,7 @@ func _place(c: Dictionary, xz: Vector2) -> void:
 			(_pieces[id]["node"] as Node3D).visible = false
 		var at: Vector2 = ctx.camera.unproject_position(centre) / s_px
 		var half := counter_px * 0.5
-		_rects[id] = {"rect": Rect2(at - Vector2(half, half), Vector2(half, half) * 2.0), "counter": true,
-			"lead": _lead(id, xz), "waiting": _waiting(c, xz)}
+		_rects[id] = _box_of(Rect2(at - Vector2(half, half), Vector2(half, half) * 2.0), true, id, xz, c)
 		return
 	var node: Node3D = piece["node"]
 	node.visible = true
@@ -209,8 +208,17 @@ func _place(c: Dictionary, xz: Vector2) -> void:
 	var up: Vector3 = sit["normal"]
 	node.transform = Transform3D((Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, yaw))
 		.scaled(Vector3(k, k, k)), ground)
-	_rects[id] = {"rect": Map3DUnits.screen_box(ctx.camera, ground, high, float(piece["half_w_m"]) * k, s_px),
-		"counter": false, "lead": _lead(id, xz), "waiting": _waiting(c, xz)}
+	_rects[id] = _box_of(Map3DUnits.screen_box(ctx.camera, ground, high, float(piece["half_w_m"]) * k, s_px),
+		false, id, xz, c)
+
+
+func _box_of(rect: Rect2, counter: bool, id: int, xz: Vector2, c: Dictionary) -> Map3DCourierBox:
+	var box := Map3DCourierBox.new()
+	box.rect = rect
+	box.counter = counter
+	box.lead = _lead(id, xz)
+	box.waiting = _waiting(c, xz)
+	return box
 
 
 func _waiting(c: Dictionary, xz: Vector2) -> bool:  # not yet set out: where his drawn ride starts

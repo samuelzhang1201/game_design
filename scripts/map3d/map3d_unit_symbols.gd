@@ -78,7 +78,7 @@ func layout(repo: DataRepository, stacks: Array, on_land := Callable(), taken: A
 
 
 ## The symbol of `members` (point_of, ghost_of), `offset` from their place `at`.
-func marker(members: Array, at: Vector2, offset := Vector2.ZERO) -> Dictionary:
+func marker(members: Array, at: Vector2, offset := Vector2.ZERO) -> Map3DSymbolMarker:
 	var top := Map3DUnitStacks.top(members)
 	var cards := mini(members.size(), MAX_CARDS)
 	var symbol_rect := Rect2(at + offset - marker_size * 0.5, marker_size)
@@ -86,9 +86,19 @@ func marker(members: Array, at: Vector2, offset := Vector2.ZERO) -> Dictionary:
 	if top["royal"]:
 		for path: PackedVector2Array in (glyphs.get("royal", {}) as Dictionary).get("lines", []):
 			for point: Vector2 in _points(path, symbol_rect): rect = rect.expand(point)
-	return {"code": top["code"], "codes": members.map(func(m: Dictionary) -> String: return m["code"]),
-		"cards": cards, "pos": rect.get_center(), "anchor": at, "arm": top["arm"], "frame": top["frame"],
-		"royal": top["royal"], "ink": top["ink"], "symbol_rect": symbol_rect, "rect": rect}
+	var out := Map3DSymbolMarker.new()
+	out.code = String(top["code"])
+	out.codes.assign(members.map(func(m: Dictionary) -> String: return String(m["code"])))
+	out.cards = cards
+	out.pos = rect.get_center()
+	out.anchor = at
+	out.arm = String(top["arm"])
+	out.frame = String(top["frame"])
+	out.royal = bool(top["royal"])
+	out.ink = top["ink"]
+	out.symbol_rect = symbol_rect
+	out.rect = rect
+	return out
 
 
 ## The frame in `hue` (the realm's; none: plain ink), the arm in ink; a stack's

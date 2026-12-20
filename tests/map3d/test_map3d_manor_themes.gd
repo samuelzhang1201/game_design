@@ -208,13 +208,13 @@ func test_output_badges_stand_over_the_working_manors() -> void:
 	v.set_manor_theme("manors")
 	var badges := v._hud.badges().badges()
 	assert_gt(badges.size(), 0)
-	var mine: Dictionary = {}
-	for b: Dictionary in badges:
-		if int(b["cell"]) == cell:
+	var mine: ManorBadge = null
+	for b: ManorBadge in badges:
+		if b.cell == cell:
 			mine = b
-	assert_false(mine.is_empty(), "the busiest manor in view wears its badge")
-	assert_almost_eq((mine["center"] as Vector2).x, v.size.x * 0.5, 2.0, "over its cell's centre")
-	assert_eq(String(mine["good"]), String(MapEconomy.manors(session.kernel.data)[cell]["good"]))
+	assert_not_null(mine, "the busiest manor in view wears its badge")
+	assert_almost_eq(mine.center.x, v.size.x * 0.5, 2.0, "over its cell's centre")
+	assert_eq(mine.good, String(MapEconomy.manors(session.kernel.data)[cell]["good"]))
 
 
 func test_badges_never_overlap() -> void:
@@ -234,10 +234,10 @@ func test_badges_never_overlap() -> void:
 	# So this can never pass without actually checking anything.
 	assert_gte(v._hud.badges().badges().size(), 2, "need at least two badges in view to test overlap")
 	var rects: Array = []
-	for b: Dictionary in v._hud.badges().badges():
+	for b: ManorBadge in v._hud.badges().badges():
 		for r: Rect2 in rects:
-			assert_false(r.intersects(b["rect"]), "badges overlap")
-		rects.append(b["rect"])
+			assert_false(r.intersects(b.rect), "badges overlap")
+		rects.append(b.rect)
 
 
 func test_a_click_on_a_badge_opens_its_town() -> void:
@@ -245,13 +245,13 @@ func test_a_click_on_a_badge_opens_its_town() -> void:
 	v.set_manor_theme("manors")
 	var cell := _busiest_manor()
 	_look_at_manor(v, cell, 12000.0)
-	var mine: Dictionary = {}
-	for b: Dictionary in v._hud.badges().badges():
-		if int(b["cell"]) == cell:
+	var mine: ManorBadge = null
+	for b: ManorBadge in v._hud.badges().badges():
+		if b.cell == cell:
 			mine = b
 	watch_signals(v)
-	_click(v, (mine["badge"] as Rect2).get_center() + Vector2(3, 0))
-	var code := String(mine["burg"])
+	_click(v, mine.badge.get_center() + Vector2(3, 0))
+	var code := mine.burg
 	assert_signal_emitted_with_parameters(v, "object_selected",
 		[{"title": String(session.kernel.data.burgs[code]["label"]), "obj": {"kind": "burg", "code": code}}])
 

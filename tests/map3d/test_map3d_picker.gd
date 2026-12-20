@@ -12,14 +12,23 @@ const WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0],
 ## The HUD's counters, counting how often the picker reads their geometry.
 class CountedArmies extends Map3DHudArmies:
 	var marker_calls := 0
-	var marks: Array = [{"code": "sample", "pos": Vector2(25, 25), "rect": Rect2(20, 20, 10, 10)}]
+	var marks: Array = []
 	func markers() -> Array:
 		marker_calls += 1
 		return marks
 	func unit_rects() -> Dictionary:
 		var out: Dictionary = {}
-		for marker: Dictionary in markers(): out[marker["code"]] = marker["rect"]
+		for marker: ArmyMark in markers(): out[marker.code] = marker.rect
 		return out
+
+
+## A regiment's mark on screen (a counted counter's).
+static func _mark(code: String, rect: Rect2) -> ArmyMark:
+	var m := ArmyMark.new()
+	m.code = code
+	m.rect = rect
+	m.pos = rect.get_center()
+	return m
 
 
 ## A HUD whose counters are the counted ones; its other pieces are the real view's.
@@ -41,6 +50,7 @@ func _counted_picker(real_view: Map3DView) -> CountedArmies:
 	mode.symbols = true
 	real_view._picker.hud = hud
 	real_view._picker.mode = mode
+	hud.counted.marks = [_mark("sample", Rect2(20, 20, 10, 10))]
 	return hud.counted
 
 
@@ -163,10 +173,9 @@ func test_a_waiting_courier_yields_the_click_to_the_town_under_him() -> void:
 	for days in [0, 1]:
 		session.fixture(func(_st: GameState) -> void: c["days"] = days)   # c is the state's own courier
 		layer.refresh()
-		var entry: Dictionary = v._couriers.screen_rects()[int(c["id"])]
-		assert_eq(bool(entry["waiting"]), days == 0)
-		var box := entry["rect"] as Rect2
-		entry["rect"] = Rect2(at - box.size * 0.5, box.size)
+		var entry: Map3DCourierBox = v._couriers.screen_rects()[int(c["id"])]
+		assert_eq(entry.waiting, days == 0)
+		entry.rect = Rect2(at - entry.rect.size * 0.5, entry.rect.size)
 		assert_eq(v.pick_at(at), {"kind": "burg", "code": _capital()} if days == 0 \
 			else {"kind": "courier", "id": int(c["id"])})
 	session.fixture(func(s: GameState) -> void: s.couriers.clear())
@@ -191,10 +200,8 @@ func test_overlapping_symbols_pick_the_top_painted_unit_on_land_and_off_terrain(
 	var at := real_view.size * 0.5
 	assert_not_null(real_view.context().ground_at(at), "first probe is over terrain")
 	var counted := _counted_picker(real_view)
-	counted.marks = [
-		{"code": "covered", "pos": at, "rect": Rect2(at - Vector2(10, 10), Vector2(20, 20))},
-		{"code": "top", "pos": at, "rect": Rect2(at - Vector2(5, 5), Vector2(20, 20))},
-	]
+	counted.marks = [_mark("covered", Rect2(at - Vector2(10, 10), Vector2(20, 20))),
+		_mark("top", Rect2(at - Vector2(5, 5), Vector2(20, 20)))]
 	var picker := real_view._picker
 	assert_eq(picker.pick_at(at), {"kind": "army", "code": "top"}, "later ink covers earlier ink")
 	assert_eq(counted.marker_calls, 1, "overlap resolution reads geometry only once")
@@ -206,7 +213,7 @@ func test_overlapping_symbols_pick_the_top_painted_unit_on_land_and_off_terrain(
 	assert_eq(picker.pick_at(at), {"kind": "army", "code": "top"}, "visible ink remains pickable off terrain")
 	assert_eq(counted.marker_calls, 1)
 	assert_eq(sky.ground_calls, 0, "symbol hit precedes terrain lookup")
-	assert_eq(counted.marks[0]["code"], "covered", "picking must not reorder the paint list")
+	assert_eq((counted.marks[0] as ArmyMark).code, "covered", "picking must not reorder the paint list")
 	picker.ctx = real_view.context()
 	picker.hud = real_view._hud
 	picker.mode = real_view._mode

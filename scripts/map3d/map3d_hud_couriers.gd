@@ -24,12 +24,13 @@ func _draw() -> void:
 	var w := route_px
 	var rects: Dictionary = src.couriers.screen_rects()
 	for c: Dictionary in ctx.couriers():
-		var r: Dictionary = rects.get(int(c["id"]), {})
-		_draw_road(c, r.get("lead", []), ink, w)
+		var r: Map3DCourierBox = rects.get(int(c["id"]))
+		_draw_road(c, r.lead if r != null else [], ink, w)
 		_draw_pending(c, ink, w)
 	for id in rects:
-		if bool(rects[id]["counter"]):
-			_draw_counter(rects[id]["rect"], ink)
+		var box: Map3DCourierBox = rects[id]
+		if box.counter:
+			_draw_counter(box.rect, ink)
 
 
 ## From where he is DRAWN along the whole road still ahead of him (`lead`,

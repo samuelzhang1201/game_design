@@ -65,12 +65,17 @@ func _cut() -> Array:
 				break
 		if burg == "":
 			continue
-		out.append({"cell": id, "burg": burg, "good": String(m["good"]),
-			"units": float(m["units"]), "center": center})
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		if a["units"] == b["units"]:
-			return int(a["cell"]) < int(b["cell"])
-		return a["units"] > b["units"])
+		var badge := ManorBadge.new()
+		badge.cell = id
+		badge.burg = burg
+		badge.good = String(m["good"])
+		badge.units = float(m["units"])
+		badge.center = center
+		out.append(badge)
+	out.sort_custom(func(a: ManorBadge, b: ManorBadge) -> bool:
+		if a.units == b.units:
+			return a.cell < b.cell
+		return a.units > b.units)
 	var target_scale := m_per_pack / ctx.metres_per_pixel()
 	return ManorBadges.place(repo, out, target_scale >= repo.bal("map_manor_label_min_scale"))
 

@@ -13,6 +13,14 @@
    - the couriers: `Map3DLayerCouriers.screen_rects`;
    - the king: `Map3DKing.screen_rect`;
    - the HUD's counters, badges, landmarks and route ends: `Map3DHud.armies()`, `badges()`, `landmarks()`.
+
+   Each footprint is a typed record, so a reader does not have to guess its keys:
+   - `ArmyMark`: a counter (`ArmyCounter`), a far symbol (`Map3DSymbolMarker`) or a route end;
+   - `ManorBadge`;
+   - `Map3DLandmarkMark`;
+   - `Map3DCourierBox`.
+
+   A pick (`{kind, code | cell | id}`) and a selection entry (`{title, lines, ask, obj}`) are not the 3D map's own shapes: the kernel's map-object reference and card shape (`MapObjects`, `MapCards`, the ledger's cards) use the same ones, and they change with the kernel, not here.
 6. **The view wires and steps.** It loads the world, wires the parts, steps them each frame in a fixed order (`Map3DView._process`), relays the picks as its signals and takes the screens' commands. It hands out no part.
 
 The decisions about what to show stay pure functions where a test can call them without a scene: `Map3DUnits.symbol_mode`, `Map3DSituations`, `Map3DPicker.kingdom_of_pick`, and others like them.

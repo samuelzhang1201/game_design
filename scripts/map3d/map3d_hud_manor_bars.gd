@@ -90,8 +90,8 @@ func bars() -> Array:
 	var counters: Array = []
 	var armies := sibling("Armies") as Map3DHudArmies
 	if armies != null:
-		for m: Dictionary in armies.markers():
-			counters.append((m["rect"] as Rect2).grow(2.0))
+		for m: ArmyMark in armies.markers():
+			counters.append(m.rect.grow(2.0))
 	for r: Rect2 in hud().armies().unit_rects().values():
 		counters.append(r)
 	var s := ctx.viewport_px_scale()
@@ -104,8 +104,8 @@ func bars() -> Array:
 		var at := ctx.camera.unproject_position(ground) / s
 		if not frame.has_point(at):
 			continue
-		for bd: Dictionary in badges:
-			if int(bd["cell"]) == int(r["cell"]):
+		for bd: ManorBadge in badges:
+			if bd.cell == int(r["cell"]):
 				at.x += badge_clear_px + bar_px
 				break
 		for i in clear_steps:
