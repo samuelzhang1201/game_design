@@ -9924,6 +9924,9 @@ msgstr[0] "若在{date}之前连续足额纳贡 {n} 个月，{kingdom}的后备�
 msgid "realm.tribute.road_already_closed"
 msgstr "封闭的河道已使{kingdom}的后备军留在国内：纳贡对这场战事再无所得"
 
+msgid "realm.tribute.too_late"
+msgstr "为时已晚：{kingdom}的后备军将于{date}出发，届时连续足额纳贡的月数已不够；纳贡对这场战事再无所得"
+
 msgid "record.caught_skimming"
 msgstr "第 {year} 年{season}，私吞{flow}被抓（{gold} 金）"
 

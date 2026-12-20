@@ -199,7 +199,7 @@ Each foreign realm has a **standing** toward the crown, −100 to 100, seeded fr
 |---|---|
 | Trade tolls | scaled by stance; none from an Enemy |
 | Loans | whether it lends, and for what gift |
-| War | tribute weakens the prologue's second wave and never stops it: paid to the raider realm for at least the three months before the crossing *(tune)*, it keeps the **reserve** host at home; the main host always comes (`PROLOGUE_ACTS.md` §4.1). Where the closed river road already keeps the reserve away, tribute buys nothing more against this wave, and the order says so before he pays. The foray comes regardless |
+| War | tribute weakens the prologue's second wave and never stops it: paid to the raider realm for at least the three months before the crossing *(tune)*, it keeps the **reserve** host at home; the main host always comes (`PROLOGUE_ACTS.md` §4.1). Where the closed river road already keeps the reserve away, tribute buys nothing more against this wave, and the order says so before he pays; it says so too when fewer months are left before the crossing than the row still needs, and promises nothing once the reserve's day has passed. The foray comes regardless |
 | Plots | a Rival or Enemy realm with money to spare pays the house with the lowest regard each month: the purse grows, memory falls. A spymaster of enough skill finds it, and names payer and paid; otherwise only the growing purse shows. No realm opens so low, so plots follow from bad diplomacy or war |
 
 Standing starts and ends no war. A war is a host on the march, as today; the stance follows it. What an Enemy stance already does on the map (hostile units, cut supply) it goes on doing.

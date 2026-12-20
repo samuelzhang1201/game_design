@@ -35,9 +35,11 @@ static func band(state: GameState, kingdom: String) -> String:
 ## Moves the realm's standing by delta, within ±100, and logs it with its
 ## reason; while the realm is locked a rise applies nothing, and a move that
 ## applies nothing logs nothing. Then the band follows (__reband). Returns the
-## delta that applied.
+## delta that applied: 0 for a kingdom without a record.
 static func move(repo: DataRepository, state: GameState, kingdom: String, delta: int,
 		reason: Dictionary) -> int:
+	if not state.realms.has(kingdom):
+		return 0
 	var r: Dictionary = state.realms[kingdom]
 	if delta > 0 and locked(repo, state, kingdom):
 		delta = 0
@@ -92,11 +94,12 @@ static func month_income(repo: DataRepository, state: GameState, kingdom: String
 ## The month abroad, per kingdom in code order: an open trade route raises the
 ## standing by standing_trade_open up to standing_trade_cap; then the tribute
 ## is paid (__pay_tribute); then a hostile realm with money to spare plots
-## (__plot); then the treasury
-## moves foreign_treasury_refill_permille of the way toward
-## foreign_treasury_months of its month_income, the step cut to whole gold
-## toward zero.
-static func settle_month(repo: DataRepository, state: GameState) -> void:
+## (__plot); then the treasury moves foreign_treasury_refill_permille of the
+## way toward foreign_treasury_months of its month_income, the step cut to
+## whole gold toward zero. Returns the crown treasury's lines (the tribute),
+## for the month's report.
+static func settle_month(repo: DataRepository, state: GameState) -> Array:
+	var lines: Array = []
 	var open: Dictionary = {}
 	for route: Dictionary in MarketSystem.routes(repo, state):
 		if bool(route["open"]):
@@ -109,9 +112,10 @@ static func settle_month(repo: DataRepository, state: GameState) -> void:
 		if open.has(kingdom) and standing_now < cap:
 			move(repo, state, kingdom, mini(int(repo.bal("standing_trade_open")), cap - standing_now),
 				Msg.make("realm.reason.trade_open", {"kingdom": kingdom}))
-		__pay_tribute(repo, state, kingdom)
+		__pay_tribute(repo, state, kingdom, lines)
 		__plot(repo, state, kingdom)
 		__refill(repo, state, kingdom)
+	return lines
 
 ## The kingdom's toll on the crown's trade, per mille of the full toll: its
 ## band's toll_permille; a treaty, or a kingdom without a record, reads Neutral.
@@ -185,8 +189,8 @@ static func set_tribute(_repo: DataRepository, state: GameState, kingdom: String
 ## the standing rises by tribute_standing and legitimacy moves by
 ## tribute_legitimacy; short, or with no tribute set, the row breaks, and a
 ## shortfall is not owed. At the end of its months the tribute ends; the row
-## stays.
-static func __pay_tribute(repo: DataRepository, state: GameState, kingdom: String) -> void:
+## stays. The treasury's line is kept in `lines`, for the month's report.
+static func __pay_tribute(repo: DataRepository, state: GameState, kingdom: String, lines: Array) -> void:
 	var r: Dictionary = state.realms[kingdom]
 	var t: Dictionary = r["tribute"]
 	if t.is_empty():
@@ -196,7 +200,8 @@ static func __pay_tribute(repo: DataRepository, state: GameState, kingdom: Strin
 	var paid := mini(gold, maxi(int(state.metrics.get("treasury", 0.0)), 0))
 	var why := Msg.make("realm.reason.tribute", {"kingdom": kingdom})
 	if paid > 0:
-		WorldLedger.apply(repo, state, "metrics.treasury", -float(paid), why, "realm:" + kingdom)
+		var line := WorldLedger.apply(repo, state, "metrics.treasury", -float(paid), why, "realm:" + kingdom)
+		lines.append({"metric": "treasury", "delta": float(line["delta"]), "reason": why})
 		WorldLedger.apply(repo, state, "economy.kingdoms.%s.treasury" % kingdom, float(paid), why, "realm:" + kingdom)
 	if paid == gold:
 		r["tribute_row"] = {"paid": int(tribute_row(state, kingdom)["paid"]) + 1, "last_tick": state.tick}
@@ -236,18 +241,22 @@ static func tribute_row(state: GameState, kingdom: String) -> Dictionary:
 	return {"paid": int(row.get("paid", 0)), "last_tick": int(row.get("last_tick", -1))}
 
 ## What a tribute to the kingdom buys against its hosts, said before the king
-## pays: for a realm with a reserve host still assembled, the first such host
-## (by appear_day, then code) whose closed road does not already keep it home
-## gives realm.tribute.keeps_reserve (its crossing date and the months it
-## takes); when the road keeps every one home, realm.tribute.road_already_closed.
-## Msg.ok() for a realm with no such host.
+## pays: for a realm with a reserve host still assembled, not yet kept home
+## and before its appear_day, the first such host (by appear_day, then code)
+## whose closed road does not already keep it home gives
+## realm.tribute.keeps_reserve (its crossing date and the months it takes), or
+## realm.tribute.too_late when fewer months settle before that day than the
+## tribute_row still needs; when the road keeps every one home,
+## realm.tribute.road_already_closed. Msg.ok() for a realm with no such host.
 static func tribute_buys(repo: DataRepository, state: GameState, kingdom: String) -> Dictionary:
 	var first := {}
 	var any := false
 	for code: String in EnemyAi.host_codes(state):
 		var row := EnemyAi.row_of(repo, code)
+		var mind: Dictionary = state.ai_hosts[code]
 		if String(row.get("role", "")) != EnemyAi.ROLE_RESERVE \
-				or String(state.ai_hosts[code]["mode"]) != EnemyAi.MODE_ASSEMBLE \
+				or String(mind["mode"]) != EnemyAi.MODE_ASSEMBLE or mind.has("kept_home") \
+				or state.absolute_day() >= int(row.get("appear_day", 1)) \
 				or __realm_of_host(repo, state, code) != kingdom:
 			continue
 		any = true
@@ -259,8 +268,24 @@ static func tribute_buys(repo: DataRepository, state: GameState, kingdom: String
 		return Msg.ok()
 	if first.is_empty():
 		return Msg.make("realm.tribute.road_already_closed", {"kingdom": kingdom})
+	var date := Calendar.date_of_day(int(first["appear_day"]))
+	if __months_left(state, int(first["appear_day"])) < __months_needed(repo, state, kingdom):
+		return Msg.make("realm.tribute.too_late", {"kingdom": kingdom, "date": date})
 	return Msg.make("realm.tribute.keeps_reserve", {"kingdom": kingdom,
-		"date": Calendar.date_of_day(int(first["appear_day"])), "n": int(repo.bal("tribute_keeps_reserve_months"))})
+		"date": date, "n": int(repo.bal("tribute_keeps_reserve_months"))})
+
+## The months still to settle before `appear_day`, this month's included.
+static func __months_left(state: GameState, appear_day: int) -> int:
+	@warning_ignore("integer_division")
+	var settled_before := (maxi(appear_day, 1) - 1) / Calendar.DAYS_PER_TICK
+	return settled_before - state.tick + 1
+
+## The months of tribute in full the realm's row still needs to keep a reserve
+## home: tribute_keeps_reserve_months less a row that runs to last month.
+static func __months_needed(repo: DataRepository, state: GameState, kingdom: String) -> int:
+	var row := tribute_row(state, kingdom)
+	var running := int(row["paid"]) if int(row["last_tick"]) == state.tick - 1 else 0
+	return int(repo.bal("tribute_keeps_reserve_months")) - running
 
 ## The kingdom a host's columns serve, "" for a host with none.
 static func __realm_of_host(repo: DataRepository, state: GameState, host_code: String) -> String:

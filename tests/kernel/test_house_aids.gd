@@ -49,6 +49,18 @@ func test_a_knighting_aid_takes_a_tenth_of_each_houses_year_and_costs_no_memory(
 		assert_eq(HouseContract.purse_of(s, family), int(purses[family]) - _tax(family) * Calendar.TICKS_PER_YEAR * int(data.bal("aid_permille")) / 1000)
 		assert_eq(_memory(family), int(memories[family]), "a custom aid costs no memory")
 
+func test_the_aids_ledger_line_carries_the_gold_raised() -> void:
+	_rich_houses()
+	var treasury := float(s.metrics["treasury"])
+	var out: Dictionary = sys.execute(_ask("other"), s)
+	var lines: Array = (out.get("effects", []) as Array).filter(
+		func(e: Dictionary) -> bool: return Msg.key_of(e["reason"]) == "outcome.aid.asked")
+	assert_eq(lines.size(), 1)
+	var raised := int((lines[0]["reason"] as Dictionary)["params"]["gold"])
+	assert_gt(raised, 0)
+	assert_almost_eq(float(lines[0]["delta"]), float(raised), 0.001)
+	assert_almost_eq(float(s.metrics["treasury"]), treasury + raised - 2.0, 0.001, "less the letter under the great seal")
+
 func test_the_knighting_aid_is_once_a_reign() -> void:
 	_rich_houses()
 	sys.execute(_ask("knight"), s)

@@ -701,8 +701,9 @@ func _settle_month(state: GameState) -> TickReport:
 	# a regiment are charged to that house.
 	HouseLevies.settle_owners(data, state)
 	# The month abroad (ECONOMY_SYSTEM.md §7): trade moves each foreign realm's
-	# standing and its treasury refills, after the men's pay (§8).
-	ForeignCourts.settle_month(data, state)
+	# standing and its treasury refills, after the men's pay (§8); the tribute's
+	# treasury lines are the month's report's.
+	r.metric_deltas.append_array(ForeignCourts.settle_month(data, state))
 	# The columns that lived off the land settle their month right after it
 	# (spec 2026-10-10-foraging-and-desertion §3.3 step 8, ruling R8), so the
 	# drift and the wound recovery above do not undo the foraging's gain and

@@ -10428,6 +10428,9 @@ msgstr[1] "Paid in full for {n} months in a row by {date}, the tribute keeps {ki
 msgid "realm.tribute.road_already_closed"
 msgstr "The closed river road already keeps {kingdom}'s reserve host at home: the tribute buys nothing more against this war"
 
+msgid "realm.tribute.too_late"
+msgstr "Too late: {kingdom}'s reserve host sets out on {date}, before the tribute could be paid in full for enough months in a row; it buys nothing against this war"
+
 #. a line of a man's record (GameState.records, the ledger card; I18N step 19a)
 msgid "record.caught_skimming"
 msgstr "Caught skimming {flow}, {season} of year {year} ({gold} gold)"

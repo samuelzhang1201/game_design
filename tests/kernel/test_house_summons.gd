@@ -320,6 +320,18 @@ func test_a_counter_is_open_once_only_to_a_short_answer_within_thirty_days() -> 
 	s.houses["Harrow"]["summons"]["answer"] = "all"
 	assert_eq(Msg.key_of(sys.validate(offer, s)), "order.refused.counter_not_open", "an all answer")
 
+func test_a_manor_pledged_to_a_loan_is_never_offered_nor_sold() -> void:
+	_answered(-10)
+	var offers := HouseSummons.counter_offers(data, s, "Harrow", 10)
+	var cell := int(offers[1]["params"]["manor"])
+	CrownLoans.borrow(data, s, "Harrow", 1, {"manor": cell})
+	offers = HouseSummons.counter_offers(data, s, "Harrow", 10)
+	assert_ne(int(offers[1]["params"].get("manor", -1)), cell, "the counter offers another manor")
+	var sys := ActionSystem.new(data)
+	assert_eq(Msg.key_of(sys.validate(_counter({"offer": "manor", "manor": cell}), s)), "order.refused.security_pledged")
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_SELL", {"manor": cell}), s)),
+		"order.refused.security_pledged")
+
 func test_a_bad_offer_is_refused() -> void:
 	_answered(-10)
 	var sys := ActionSystem.new(data)

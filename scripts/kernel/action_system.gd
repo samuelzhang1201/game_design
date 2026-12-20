@@ -212,6 +212,8 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 					var cell := int(req.params.get("manor", -1)) if (req.params.get("manor") is int or req.params.get("manor") is float) else -1
 					if not MapManors.is_manor(data, cell) or not MapManors.is_crowns(data, state, cell):
 						return Msg.make("order.refused.counter_bad_offer", {"house": family})
+					if CrownLoans.pledged(state, {"kind": "manor", "cell": cell}):
+						return Msg.make("order.refused.security_pledged")
 				"forgive":
 					if int((state.houses.get(family, {}) as Dictionary).get("unpaid", 0)) <= 0:
 						return Msg.make("order.refused.nothing_owed", {"house": family})
@@ -770,8 +772,9 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 					"reason": Msg.make("outcome.trade.closed", {"kingdom": k})})
 				# The merchants' goodwill (spec M6) and the kingdom's standing
 				# (ECONOMY_SYSTEM.md §7).
-				ForeignCourts.move(data, state, k, int(data.bal("standing_trade_closed")),
-					Msg.make("realm.reason.route_closed", {"kingdom": k}))
+				var closed := Msg.make("realm.reason.route_closed", {"kingdom": k})
+				effects.append({"metric": "standing", "reason": closed,
+					"delta": float(ForeignCourts.move(data, state, k, int(data.bal("standing_trade_closed")), closed))})
 				if state.characters.has(GUILDMASTER):
 					(state.characters[GUILDMASTER] as Character).change_opinion(
 						int(data.bal("trade_close_opinion")), Msg.make("opinion.reason.trade_closed", {"kingdom": k}), state.tick)
@@ -836,7 +839,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 		"AID_ASK":
 			var occasion := str(req.params["occasion"])
 			var gold := HouseContract.ask_aid(data, state, occasion)
-			effects.append({"metric": "treasury", "delta": 0.0,
+			effects.append({"metric": "treasury", "delta": float(gold),
 				"reason": Msg.make("outcome.aid.asked", {"occasion": HouseContract.aid_occasion_word(occasion), "gold": gold})})
 		"HOUSE_SEND_HOME":
 			var family := HouseContract.find(data, state, str(req.params["house"]))

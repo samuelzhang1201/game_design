@@ -278,3 +278,37 @@ func test_changing_the_amount_keeps_the_row() -> void:
 	assert_eq(int(ForeignCourts.tribute_row(s, "corwyn")["paid"]), 1)
 	_tribute("corwyn", 0, 0)
 	assert_eq(int(ForeignCourts.tribute_row(s, "corwyn")["paid"]), 1, "ending it keeps the row until the next month")
+
+func test_too_few_months_left_before_the_crossing_buys_nothing() -> void:
+	_month_before_crossing("raid_reserve", 2)
+	assert_eq(Msg.key_of(ForeignCourts.tribute_buys(data, s, "corwyn")), "realm.tribute.too_late")
+	_month_before_crossing("raid_reserve", 3)
+	assert_eq(Msg.key_of(ForeignCourts.tribute_buys(data, s, "corwyn")), "realm.tribute.keeps_reserve")
+
+func test_a_row_already_running_counts_toward_the_months_left() -> void:
+	_month_before_crossing("raid_reserve", 2)
+	s.realms["corwyn"]["tribute_row"] = {"paid": 1, "last_tick": s.tick - 1}
+	assert_eq(Msg.key_of(ForeignCourts.tribute_buys(data, s, "corwyn")), "realm.tribute.keeps_reserve")
+
+func test_a_reserve_kept_home_or_past_its_day_is_promised_nothing() -> void:
+	s.ai_hosts["raid_reserve"]["kept_home"] = "tribute"
+	assert_eq(ForeignCourts.tribute_buys(data, s, "corwyn"), Msg.ok(), "kept home already")
+	s.ai_hosts["raid_reserve"].erase("kept_home")
+	_month_before_crossing("raid_reserve", -1)
+	assert_gt(s.absolute_day(), int(_host_row("raid_reserve")["appear_day"]))
+	assert_eq(ForeignCourts.tribute_buys(data, s, "corwyn"), Msg.ok(), "its day has passed")
+
+func test_the_months_tribute_is_a_line_of_the_months_report() -> void:
+	_no_route_drift()
+	s.metrics["treasury"] = 1000.0
+	ForeignCourts.set_tribute(data, s, "corwyn", 100, 3)
+	var lines := ForeignCourts.settle_month(data, s)
+	assert_eq(lines.size(), 1)
+	assert_eq(String(lines[0]["metric"]), "treasury")
+	assert_almost_eq(float(lines[0]["delta"]), -100.0, 0.001)
+	assert_eq(Msg.key_of(lines[0]["reason"]), "realm.reason.tribute")
+	ForeignCourts.set_tribute(data, s, "corwyn", 100, 3)
+	s.tick = 0
+	var r := TickEngine.new(data).advance(s)
+	var keys: Array = r.metric_deltas.map(func(d: Dictionary) -> String: return Msg.key_of(d["reason"]))
+	assert_has(keys, "realm.reason.tribute", "the tick engine reports it")
