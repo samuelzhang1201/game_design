@@ -65,6 +65,15 @@ var manor_card_sections: Array = []
 ## fields under named headings, in order, each {section, label, fields
 ## (Array of field labels), list (bool), cards (Array of card kinds)}.
 var fact_card_sections: Array = []
+## data/screens/ui/talk_poses.csv: the talk sheet's poses (#760), pose ->
+## {falls_back_to (a pose, or "" for listening), shift (Vector2, design px)}.
+var talk_poses: Dictionary = {}
+## data/screens/ui/talk_pose_bands.csv: in order, each {pose, min_change,
+## max_change}: the pose a beat's change of opinion shows.
+var talk_pose_bands: Array = []
+## data/screens/ui/talk_pose_traits.csv: in order, each {trait_code, pose,
+## becomes}: a trait that turns one pose into another.
+var talk_pose_traits: Array = []
 ## data/screens/ui/resource_icons.csv: key -> {label, icon, tooltip} for every resource
 ## and unit the UI shows as a glyph with a floating tooltip.
 var resource_icons: Dictionary = {}

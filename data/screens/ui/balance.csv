@@ -186,3 +186,4 @@ ui_card_field_gap_px,4,"UI: the gap between a fact card's label column and its v
 ui_column_slide_seconds,0.18,"UI: the left column is laid down on the map: it slides in from the screen's left edge over this many seconds, eased out, and back out eased in when nothing is chosen (2026-11-26, AR-4 step 2); 0 is a hard cut"
 ui_column_slide_clear_px,40,"UI: how far beyond the screen's left edge the sliding column starts and ends (design px), so its shadow is off the screen too"
 ui_card_army_gap_px,8,"UI: the space above and below an army's SELECT / DISBAND on the regiment card, setting the commands apart from the member list and from the regiment's own block (design px; spec 2026-11-27-army-groups, critic 2026-11-27)"
+ui_talk_pose_fade_s,0.2,"THE TALK SHEET (#760): how long the speaker's change of pose cross-fades (seconds); the ledger line of a choice waits for it, so the face answers first"

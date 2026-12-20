@@ -96,6 +96,11 @@ var _narration := 0
 ## --council also opens the council column beside the talk (the map, and the
 ## sheet over it, narrower).
 var _council := false
+## --pose <code> (with --speaker or --event) stands the person at the sheet in
+## that pose (a talk_poses.csv code) instead of the one their beat opens with,
+## so a pose's installed picture, or the one it falls back to, can be seen in
+## place.
+var _pose := ""
 ## --tab 0|1|2 (with --speaker) opens the person's card in the left column on
 ## its BIO / SKILLS / TIES page, as a click on their name and then the tab does.
 var _tab := -1
@@ -447,6 +452,8 @@ func _ready() -> void:
 			_narration = int(args[i + 1])
 		elif args[i] == "--council":
 			_council = true
+		elif args[i] == "--pose":
+			_pose = args[i + 1]
 		elif args[i] == "--manor":
 			_manor = args[i + 1]
 		elif args[i] == "--lang":
@@ -1052,6 +1059,8 @@ func _stage_talk(screen: Node) -> void:
 	else:
 		var pages := OpeningNarration.beats(session.kernel.data)
 		screen.call("start", pages.slice(clampi(_narration, 1, pages.size()) - 1), null)
+	if _pose != "" and screen.has_method("pose_figure"):
+		screen.call("pose_figure", _pose, false)
 
 
 ## The courtier's own beat of this month's report (their words and the

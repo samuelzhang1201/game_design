@@ -628,6 +628,66 @@ func test_a_cost_to_the_speakers_goodwill_is_written_in_rubric() -> void:
 		costs.append(b.get_parent().get_node("Cost").theme_type_variation)
 	assert_eq(costs, [&"TalkCostRubric", &"TalkCost"])
 
+## The person at the sheet opens speaking (a schemer turned aside) and answers
+## what the player's answer did to their opinion with their face first (TalkPose); with
+## no pose pictures installed, their full figure stands for every pose.
+func test_the_speaker_opens_speaking_and_the_face_answers_the_cost() -> void:
+	session.run(&"start_campaign", [42])
+	var sug := {"seat": "steward", "request": ActionRequest.make("BUILD_ECONOMIC", {"project": "granary"}),
+		"pitch_key": "raise_levies", "tradeoff": "The treasury frets."}
+	var c := _scene_with([
+		{"kind": "minister", "portrait_id": "char_steward", "speaker": "The Steward",
+			"text": "Coin?", "suggestions": [sug]},
+		{"kind": "minister", "portrait_id": "char_chancellor", "speaker": "The Chancellor",
+			"text": "A word.", "suggestions": []}], TickReport.new())
+	await wait_process_frames(2)
+	assert_eq(c.figure_pose(), "speaking")
+	assert_eq(c.figure_drawn_pose(), "listening", "no pose pictures: the full figure")
+	var opinion0: int = session.kernel.state.characters["char_steward"].opinion
+	c.reply_buttons()[0].pressed.emit()
+	await wait_process_frames(3)
+	var change: int = session.kernel.state.characters["char_steward"].opinion - opinion0
+	assert_ne(change, 0, "the granary moved her")
+	assert_eq(c.figure_pose(), TalkPose.banded(session.kernel.data, change))
+	assert_not_null(c.get_node("%FigureArt").get_node_or_null("FullArt"))
+	c.continue_button().pressed.emit()
+	await wait_process_frames(2)
+	assert_eq(c.figure_pose(), "scheming", "the chancellor is a schemer")
+
+## With the pose pictures installed, the face changes first: the new pose's
+## picture cross-fades in over the old while both move to its place, and the
+## outcome's line follows once the fade is done. The pictures are stand-ins
+## laid into the art cache under their real paths.
+func test_the_face_changes_before_the_outcome_line() -> void:
+	session.run(&"start_campaign", [42])
+	var img := Image.create(8, 16, false, Image.FORMAT_RGBA8)
+	var paths: Array = []
+	for pose: String in ["speaking", "pleased", "displeased"]:
+		var path := CharacterPortrait.FULL_PNG_DIR + "char_steward__%s.png" % pose
+		paths.append(path)
+		UiPalette.art_cache[path] = ImageTexture.create_from_image(img)
+	var sug := {"seat": "steward", "request": ActionRequest.make("BUILD_ECONOMIC", {"project": "granary"}),
+		"pitch_key": "raise_levies", "tradeoff": "The treasury frets."}
+	var c := _scene_with([{"kind": "minister", "portrait_id": "char_steward",
+		"speaker": "The Steward", "text": "Coin?", "suggestions": [sug]}], TickReport.new())
+	await wait_process_frames(2)
+	assert_eq(c.figure_drawn_pose(), "speaking", "her speaking picture")
+	var said0 := c.said_text()
+	c.reply_buttons()[0].pressed.emit()
+	await wait_process_frames(2)
+	var drawn := c.figure_drawn_pose()
+	assert_true(drawn in ["pleased", "displeased"], drawn)
+	var art: Control = c.get_node("%FigureArt")
+	assert_not_null(art.get_node_or_null("OutgoingPortrait"), "the old pose fades out under the new")
+	assert_eq(c.said_text(), said0, "the line waits for the face")
+	await wait_seconds(session.kernel.data.bal("ui_talk_pose_fade_s") + 0.1)
+	assert_ne(c.said_text(), said0, "then the outcome is said")
+	assert_null(art.get_node_or_null("OutgoingPortrait"))
+	var full: Control = art.get_node("FullArt")
+	assert_eq(Vector2(full.offset_left, full.offset_top), TalkPose.shift(session.kernel.data, drawn))
+	for path: String in paths:
+		UiPalette.art_cache.erase(path)
+
 ## A decree's option quotes what the decree really costs: the order, the
 ## law's own gold and one fee a courier (LawSystem.preview), not the order
 ## row's single gold piece.

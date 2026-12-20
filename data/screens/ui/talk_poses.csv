@@ -1,0 +1,8 @@
+pose,falls_back_to,shift_x_px,shift_y_px,notes
+listening,,0,0,"THE TALK SHEET (#760): the calm default, hands at rest; its picture is <id>__listening.png, else the person's full figure <id>.png"
+speaking,listening,0,0,"hand forward, palm up: the person as their beat opens (a minister's matter, an event's presenter)"
+pleased,listening,0,4,"a slight bow, a hand on the chest; the bow sinks the figure a few px"
+displeased,listening,0,0,"arms folded or hands behind, the jaw set"
+angry,displeased,8,0,"leaning in, a fist or a finger at the map; the lean moves the figure toward the king (into the sheet)"
+afraid,listening,0,3,"afraid or ashamed: head down, hands wrung; the bowed head sinks the figure a little"
+scheming,speaking,-4,0,"turned aside, a hand at the chin; the turn draws the figure back a little"

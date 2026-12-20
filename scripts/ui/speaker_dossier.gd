@@ -191,6 +191,13 @@ static func fill_figure(box: Control, portrait_id: String) -> bool:
 	var full := CharacterPortrait.full_texture_for(portrait_id)
 	if full == null:
 		return false
+	box.add_child(figure_rect(full))
+	return true
+
+## A figure picture (the full figure, or one of its poses: TalkPose) cut from
+## the head (PORTRAIT_TOP) down PORTRAIT_HEIGHT of it, the whole width, as a
+## "FullArt" rect filling its box keeping its aspect.
+static func figure_rect(full: Texture2D) -> TextureRect:
 	var atlas := AtlasTexture.new()
 	atlas.atlas = full
 	atlas.region = Rect2(0, full.get_height() * PORTRAIT_TOP, full.get_width(),
@@ -203,8 +210,7 @@ static func fill_figure(box: Control, portrait_id: String) -> bool:
 	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pic.set_anchors_preset(Control.PRESET_FULL_RECT)
-	box.add_child(pic)
-	return true
+	return pic
 
 
 ## Put `portrait_id`'s art in `box`. Same queue_free() reasoning as _advance:

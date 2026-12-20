@@ -110,7 +110,7 @@ The order call's `impacts` carries a `court_reaction` block alongside `actions` 
 }
 ```
 
-`tone` is an enum — `respectful` `neutral` `curt` `flattering` `threatening` `dismissive` — with **small clamped opinion deltas** (`ActionSystem.TONE_DELTAS`: +2 / 0 / −2 / +2 / −3 / −3, capped by `tone_delta_cap` 3). Deliberately small. Being nice in the text box should not substitute for actually giving people what they want.
+`tone` is an enum — `respectful` `neutral` `curt` `flattering` `threatening` `dismissive` — with **small clamped opinion deltas** (`ActionSystem.TONE_DELTAS`: +2 / 0 / −2 / +2 / −3 / −3, capped by `tone_delta_cap` 3). Deliberately small. Being nice in the text box should not substitute for actually giving people what they want. On the talk sheet a tone can only make the speaker look pleased or displeased (`TalkPose`); anger and fear come from the kernel's own changes.
 
 `promises` is the interesting one. If the player says "support me on this and I'll see you rewarded," the order call logs it with a deadline. A `promise_code` must be a real action code (`ResponseValidator` refuses anything else); a missing `tick_due` defaults to `promise_default_ticks` (12 — a year of months). Kept promises give `promise_kept_opinion` +15. **Broken promises are the single largest opinion penalty in the system** (`promise_broken_opinion` −25) and mark the character with a permanent `grudge` flag — the hook for faction affinity once factions exist. This is how you get emergent betrayal narratives without scripting them.
 

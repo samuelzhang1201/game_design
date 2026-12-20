@@ -100,6 +100,23 @@ func test_apply_choice_metric_effect_carries_choice_label_as_reason() -> void:
 			assert_eq(String(e.get("reason", "")), "Accept the geese")
 	assert_true(found, "ev_a accept has a metric effect to check")
 
+## A choice's authored pose for the event's presenter (the optional `pose`
+## column) comes back as a code, through a typed order's EVENT_CHOICE too;
+## a choice with none carries "".
+func test_apply_choice_carries_the_authored_pose() -> void:
+	data.event_choices[1]["pose"] = "afraid"
+	s.pending_event = {}
+	es._fire("ev_a", s)
+	assert_eq(String(es.apply_choice("refuse", s)["pose"]), "afraid")
+	es._fire("ev_a", s)
+	assert_eq(String(es.apply_choice("accept", s)["pose"]), "")
+	es._fire("ev_a", s)
+	var engine := TickEngine.new(data)
+	engine.events = es
+	var out := OrderPipeline.apply_order(data, s, engine,
+		[ActionRequest.make("EVENT_CHOICE", {"choice_id": "refuse"})], [], {}, "test")
+	assert_eq(String(out["executed"][0]["pose"]), "afraid")
+
 func test_scheduled_event_fires_regardless_of_roll() -> void:
 	EventEffects.apply("schedule:ev_once:2", s, data)
 	s.tick += 1
