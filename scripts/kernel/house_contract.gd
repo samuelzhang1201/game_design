@@ -3,7 +3,8 @@ extends RefCounted
 ## The houses of the player's realm and what each owes the crown
 ## (docs/design/ECONOMY_SYSTEM.md §4): GameState.houses, family ->
 ## {purse, unpaid, memory, enemy_days, log}. The crown's own house keeps no
-## record. A log entry is {tick, kind: "memory"|"dues"|"pay"|"loan"|"aid"|"plot", delta, reason: Msg, found?: bool} (log_line; `found` only on a "plot").
+## record. A log entry is {tick, kind: "memory"|"dues"|"pay"|"loan"|"aid"|"plot",
+## delta, reason: Msg, found?: bool} (log_line; `found` only on a "plot").
 
 ## The families of the provinces the player's realm holds now, sorted, without
 ## the crown's house.
@@ -56,6 +57,16 @@ static func regards(repo: DataRepository, state: GameState, families: Array, mem
 		out[family] = clampi(opinion + memory, -100, 100)
 	return out
 
+## A hostile realm's plot reaches the house (ForeignCourts, ECONOMY_SYSTEM.md
+## §7): `gold` enters its purse, its memory moves by memory_delta within ±100,
+## and its log keeps one "plot" line with the true reason and `found`.
+static func paid_by_plot(repo: DataRepository, state: GameState, family: String, gold: int,
+		memory_delta: int, reason: Dictionary, found: bool) -> void:
+	pay_in(repo, state, family, gold)
+	var h: Dictionary = state.houses[family]
+	h["memory"] = clampi(int(h["memory"]) + memory_delta, -100, 100)
+	log_line(repo, state, family, "plot", gold, reason, {"found": found})
+
 ## Moves a house's memory by delta, within ±100, and logs it with its reason.
 static func remember(repo: DataRepository, state: GameState, family: String, delta: int,
 		reason: Dictionary) -> void:
@@ -67,13 +78,15 @@ static func remember(repo: DataRepository, state: GameState, family: String, del
 ## newest house_log_keep. Kinds: "memory" (delta in points), "dues" (gold
 ## withheld), "pay" (gold it paid its men, negative), "loan" (gold it lent
 ## the crown, negative, or was paid back), "aid" (gold it gave the crown, negative)
-## and "plot" (gold a hostile realm paid it, positive; ForeignCourts adds `found`,
-## whether the spymaster learned who paid).
+## and "plot" (gold a hostile realm paid it, positive, with `found`: whether the
+## spymaster learned who paid, paid_by_plot). `extra` adds its fields to the entry.
 static func log_line(repo: DataRepository, state: GameState, family: String, kind: String, delta: int,
-		reason: Dictionary) -> void:
+		reason: Dictionary, extra := {}) -> void:
 	var h: Dictionary = state.houses[family]
 	var log: Array = h["log"]
-	log.append({"tick": state.tick, "kind": kind, "delta": delta, "reason": reason})
+	var entry := {"tick": state.tick, "kind": kind, "delta": delta, "reason": reason}
+	entry.merge(extra)
+	log.append(entry)
 	var keep := maxi(int(repo.bal("house_log_keep")), 1)
 	if log.size() > keep:
 		h["log"] = log.slice(log.size() - keep)

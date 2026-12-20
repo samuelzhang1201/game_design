@@ -5,9 +5,10 @@ extends RefCounted
 ## tribute_row, log}. tribute is {gold, months_left} or {} for none;
 ## tribute_row is {paid, last_tick}: the months of tribute paid in full in a
 ## row and the tick of the last of them (-1 for none), which outlive the
-## tribute's term until a month passes without a full payment. The standing is -100..100; the band is the stance the screens show,
-## a row of repo.standing_bands, or a treaty (a pack stance that is no band),
-## which never changes. host_day is the absolute day the realm's host last
+## tribute's term until a month passes without a full payment. The standing
+## is -100..100; the band is the stance the screens show, a row of
+## repo.standing_bands, or a treaty (a pack stance that is no band), which
+## never changes. host_day is the absolute day the realm's host last
 ## crossed the border, -1 for none. A log entry is {tick, delta, reason: Msg}.
 
 ## Seeds each foreign kingdom of the pack that has no record: a pack stance
@@ -269,10 +270,9 @@ static func __realm_of_host(repo: DataRepository, state: GameState, host_code: S
 ## A plot (§7): a Rival or Enemy realm whose treasury holds more than
 ## plot_spare_months of its month_income pays plot_permille of the excess,
 ## floored, to the house of the realm with the lowest regard (ties to the lower
-## family name). The house's memory moves by plot_memory; its log keeps one
-## "plot" line with the true reason, and `found` says whether the spymaster
-## (plot_find_skill of intrigue) learns it, in which case a letter names payer
-## and paid.
+## family name), its memory moved by plot_memory (HouseContract.paid_by_plot).
+## `found` says whether the spymaster (plot_find_skill of intrigue) learns it,
+## in which case a letter names payer and paid.
 static func __plot(repo: DataRepository, state: GameState, kingdom: String) -> void:
 	if not band(state, kingdom) in ["Rival", "Enemy"]:
 		return
@@ -290,14 +290,10 @@ static func __plot(repo: DataRepository, state: GameState, kingdom: String) -> v
 			family = f
 	var why := Msg.make("house.reason.plot", {"kingdom": kingdom, "gold": gold})
 	WorldLedger.apply(repo, state, path, -float(gold), why, "realm:" + kingdom)
-	HouseContract.pay_in(repo, state, family, gold)
-	var h: Dictionary = state.houses[family]
-	h["memory"] = clampi(int(h["memory"]) + int(repo.bal("plot_memory")), -100, 100)
-	HouseContract.log_line(repo, state, family, "plot", gold, why)
 	var spy: String = String(state.council.get("spymaster", ""))
 	var found: bool = state.characters.has(spy) \
 		and int(state.characters[spy].skills.get("sk_intrigue", 0)) >= int(repo.bal("plot_find_skill"))
-	(h["log"].back() as Dictionary)["found"] = found
+	HouseContract.paid_by_plot(repo, state, family, gold, int(repo.bal("plot_memory")), why, found)
 	if found:
 		MissiveLog.add(repo, state, MissiveWriter.plot_found(repo, state, kingdom, family, gold))
 
