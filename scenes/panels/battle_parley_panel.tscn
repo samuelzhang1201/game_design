@@ -23,9 +23,9 @@ shadow_offset = Vector2(0, 3)
 
 [sub_resource type="StyleBox" id="StyleBox_window"]
 content_margin_left = 16.0
-content_margin_top = 12.0
+content_margin_top = 8.0
 content_margin_right = 16.0
-content_margin_bottom = 12.0
+content_margin_bottom = 8.0
 script = ExtResource("5_vellum")
 base = SubResource("StyleBoxFlat_leather")
 grain = ExtResource("3_grain")
@@ -83,22 +83,33 @@ autowrap_mode = 3
 [node name="Middle" type="VBoxContainer" parent="Window/Body"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 8
+theme_override_constants/separation = 4
 
-[node name="Title" type="Label" parent="Window/Body/Middle"]
+[node name="Head" type="HBoxContainer" parent="Window/Body/Middle"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Window/Body/Middle/Head"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_type_variation = &"TitleLabel"
 text = "The lines stand"
 
-[node name="Scroll" type="ScrollContainer" parent="Window/Body/Middle"]
+[node name="ToBattle" type="Button" parent="Window/Body/Middle/Head"]
 unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 8
+size_flags_vertical = 0
+theme_type_variation = &"Command"
+text = "To battle"
+
+[node name="Scroll" type="ScrollContainer" parent="Window/Body/Middle"]
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
 [node name="Facts" type="VBoxContainer" parent="Window/Body/Middle/Scroll"]
-unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
@@ -120,14 +131,6 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"CardText"
 autowrap_mode = 3
-
-[node name="ToBattle" type="Button" parent="Window/Body/Middle"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-size_flags_horizontal = 8
-theme_type_variation = &"Command"
-text = "To battle"
 
 [node name="Theirs" type="VBoxContainer" parent="Window/Body"]
 unique_name_in_owner = true

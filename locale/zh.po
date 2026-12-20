@@ -308,6 +308,9 @@ msgstr "对手"
 msgid "ui.battle.parley.called"
 msgstr "{house}家族的{name}策马驰入两军之间，叫阵求战。"
 
+msgid "ui.battle.parley.duel_won"
+msgstr "{character}单挑击败了{character_to}。"
+
 msgid "ui.battle.parley.effect_legitimacy"
 msgstr "正统性 {delta_signed} — {reason}"
 
@@ -470,10 +473,10 @@ msgstr "王国概览"
 msgid "ui.scene.panels.battle_parley_panel.window.body.middle.scroll.facts.call.text"
 msgstr "敌方勇士策马驰入两军之间。"
 
-msgid "ui.scene.panels.battle_parley_panel.window.body.middle.title.text"
+msgid "ui.scene.panels.battle_parley_panel.window.body.middle.head.title.text"
 msgstr "两军对阵"
 
-msgid "ui.scene.panels.battle_parley_panel.window.body.middle.tobattle.text"
+msgid "ui.scene.panels.battle_parley_panel.window.body.middle.head.tobattle.text"
 msgstr "开战"
 
 msgid "ui.scene.panels.battle_parley_panel.window.body.ours.name.text"

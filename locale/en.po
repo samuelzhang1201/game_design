@@ -7284,6 +7284,9 @@ msgstr "Order issued."
 msgid "ui.battle.parley.called"
 msgstr "{name} of House {house} rides out between the lines and calls for a champion."
 
+msgid "ui.battle.parley.duel_won"
+msgstr "{character} bested {character_to} in single combat."
+
 msgid "ui.battle.parley.effect_legitimacy"
 msgstr "Legitimacy {delta_signed} — {reason}"
 
@@ -8270,10 +8273,10 @@ msgstr "Battlefield command"
 msgid "ui.scene.panels.battle_parley_panel.window.body.middle.scroll.facts.call.text"
 msgstr "The enemy's champion rides out between the lines."
 
-msgid "ui.scene.panels.battle_parley_panel.window.body.middle.title.text"
+msgid "ui.scene.panels.battle_parley_panel.window.body.middle.head.title.text"
 msgstr "The lines stand"
 
-msgid "ui.scene.panels.battle_parley_panel.window.body.middle.tobattle.text"
+msgid "ui.scene.panels.battle_parley_panel.window.body.middle.head.tobattle.text"
 msgstr "To battle"
 
 msgid "ui.scene.panels.battle_parley_panel.window.body.ours.name.text"

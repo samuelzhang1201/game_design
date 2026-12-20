@@ -242,6 +242,10 @@ func test_a_duel_reaches_the_kings_report() -> void:
 	for fact: Dictionary in MissiveWriter.king_report_payload(repo, state, [line]).get("facts", []):
 		keys.append(Msg.key_of(fact.get("text", {})))
 	assert_has(keys, "letter.battle.duel_fought")
+	var missive := ""
+	for fact: Dictionary in MissiveWriter.king_report_payload(repo, state, [line]).get("facts", []):
+		missive += Words.text(repo, state, fact.get("text", {}))
+	assert_string_contains(missive, "slain", "the missive has no ledger beside it, so it states the fate")
 	line["refused_by"] = "def"
 	keys.clear()
 	for fact: Dictionary in MissiveWriter.king_report_payload(repo, state, [line]).get("facts", []):

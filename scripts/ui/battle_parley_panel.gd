@@ -25,7 +25,6 @@ func _ready() -> void:
 	%ToBattle.pressed.connect(func() -> void: to_battle.emit())
 	# new lines wrap only once laid out: the window is fitted again as its content settles
 	%Window.minimum_size_changed.connect(func() -> void: fit_to(_map_rect))
-	%Facts.minimum_size_changed.connect(func() -> void: fit_to(_map_rect))
 
 ## The token of the parley shown last.
 func token() -> String:
@@ -38,6 +37,7 @@ func battle_id() -> int:
 ## A line under the answers: why an answer was refused.
 func show_status(text: String) -> void:
 	%Status.text = text
+	%Status.visible = text != ""
 
 ## Stands the window in the lower third of `map_rect` (global), centred.
 func fit_to(map_rect: Rect2) -> void:
@@ -47,14 +47,7 @@ func fit_to(map_rect: Rect2) -> void:
 	var margin := 16.0
 	var map := get_global_transform().affine_inverse() * map_rect   # in this panel's own units
 	var window: Control = %Window
-	# the window is a third of the map tall at least and grows to hold every line of the call and the
-	# result, up to the map's height less its margins (then the lines scroll)
-	var ceiling := map.size.y - 2.0 * margin
-	var scroll: ScrollContainer = %Scroll
-	var chrome := window.get_combined_minimum_size().y - scroll.custom_minimum_size.y
-	scroll.custom_minimum_size.y = clampf(%Facts.get_combined_minimum_size().y, 0.0, maxf(ceiling - chrome, 0.0))
-	var height := clampf(maxf(floorf(map.size.y / 3.0) - margin, chrome + scroll.custom_minimum_size.y), 0.0, ceiling)
-	window.size = Vector2(minf(map.size.x - 2.0 * margin, 980.0), height)
+	window.size = Vector2(minf(map.size.x - 2.0 * margin, 980.0), floorf(map.size.y / 3.0) - margin)
 	window.position = map.position + Vector2((map.size.x - window.size.x) / 2.0, map.size.y - window.size.y - margin)
 
 ## The waiting choice (BattlePresentation.decision for kind "parley", worded).
@@ -68,7 +61,8 @@ func show_parley(view: Dictionary) -> void:
 	%Call.text = Words.say(d, s, "ui.battle.parley.called", {"name": enemy["name"], "house": enemy["house"]}) \
 		if not enemy.is_empty() else Words.say(d, s, "ui.battle.parley.uncalled")
 	_clear_options()
-	%Status.text = ""
+	show_status("")
+	%Options.show()
 	_first_man = {}
 	for option: Dictionary in view.get("options", []):
 		var choice := String(option["choice"])
@@ -117,8 +111,8 @@ func show_result(duel: Dictionary) -> void:
 	var crown_side := String(duel.get("crown_side", ""))
 	if String(duel.get("winner", "")) != "":
 		var crown_won := String(duel["winner"]) == crown_side
-		lines.append(Words.say(d, s, "letter.battle.duel_fought", {"character": (crown if crown_won else enemy)["id"],
-			"character_to": (enemy if crown_won else crown)["id"], "fate": duel["fate"], "place": _place()}))
+		lines.append(Words.say(d, s, "ui.battle.parley.duel_won", {"character": (crown if crown_won else enemy)["id"],
+			"character_to": (enemy if crown_won else crown)["id"]}))
 	elif String(duel.get("refused_by", "")) == crown_side and crown_side != "":
 		lines.append(Words.say(d, s, "letter.battle.duel_refused_crown", {"character": enemy.get("id", ""), "place": _place()}))
 	elif String(duel.get("refused_by", "")) != "":
@@ -129,8 +123,9 @@ func show_result(duel: Dictionary) -> void:
 	for e: Dictionary in duel.get("effects", []):
 		lines.append(_effect_line(e))
 	%Call.text = "\n".join(lines)
-	%Status.text = ""
+	show_status("")
 	_clear_options()
+	%Options.hide()   # an empty box would still take its gap
 	_show_man(%Ours, crown)
 	_show_man(%Theirs, enemy)
 	%ToBattle.show()

@@ -291,25 +291,39 @@ func test_a_refusal_and_a_passed_parley_each_have_their_line() -> void:
 	assert_eq(call.text, tr("ui.battle.parley.no_duel"), "a passed parley sends the lines on")
 
 
-func test_a_long_result_fits_its_window_without_scrolling() -> void:
+## The usual result (the fight's line, the fate, two morale and two prestige lines) stands in the
+## lower third with every line in view; the fate is told once, by its ledger line.
+func test_the_usual_result_fits_the_lower_third_without_scrolling() -> void:
+	# the game's own language: the English reasons are longer and wrap to more lines
+	var locale := TranslationServer.get_locale()
+	TranslationServer.set_locale("zh")
 	var root: GameRoot = await _to_result(1)
 	var parley := _parley(root)
 	if parley == null:
 		return
-	var effects: Array = []
-	for i: int in 6:
-		effects.append({"kind": "legitimacy", "who": "", "delta": -1.0,
-			"reason": Msg.make("battle.reason.duel_refused", {"character": "char_lady_corina"})})
-	parley.show_result({"crown_side": "att", "winner": "", "refused_by": "", "crown": {}, "enemy": {}, "effects": effects})
+	var d := session.kernel.data
+	var s := session.kernel.state
+	var code := String(Play.land_regiments(d, 400)[0])
+	var crown := BattlePresentation.man_view(d, s, "char_lady_corina")
+	var enemy := BattlePresentation.man_view(d, s, "char_lord_malvern")
+	var won := Msg.make("battle.reason.duel_won", {"character": crown["id"]})
+	var lost := Msg.make("battle.reason.duel_lost", {"character": enemy["id"]})
+	var effects: Array = [
+		{"kind": "wounded", "who": enemy["id"], "delta": -1, "reason": Msg.make("battle.reason.duel_fate", {"character": enemy["id"], "fate": "wounded"})},
+		{"kind": "morale", "who": code, "delta": 5.0, "reason": won}, {"kind": "morale", "who": code, "delta": -5.0, "reason": lost},
+		{"kind": "prestige", "who": crown["id"], "delta": 3.0, "reason": won}, {"kind": "prestige", "who": enemy["id"], "delta": -3.0, "reason": lost}]
+	parley.show_result({"crown_side": "att", "winner": "att", "refused_by": "", "fate": "wounded", "crown": crown, "enemy": enemy, "effects": effects})
 	await wait_process_frames(3)
 	var scroll := parley.find_child("Scroll", true, false) as ScrollContainer
 	var call := parley.find_child("Call", true, false) as Label
-	assert_gte(call.get_line_count(), 7, "the result has the fight's line and six effect lines")
+	assert_gte(call.get_line_count(), 6, "the fight's line, the fate, two morale and two prestige lines")
+	assert_eq(call.text.count(tr("battle.duel.fate.wounded")), 1, "the fate is told once")
 	assert_lte(scroll.get_v_scroll_bar().max_value, scroll.get_v_scroll_bar().page + 0.5, "nothing is left to scroll to")
-	var visible := scroll.get_global_rect()
-	assert_lte(call.get_global_rect().end.y, visible.end.y + 0.5, "the last line is inside the visible rect")
+	assert_lte(call.get_global_rect().end.y, scroll.get_global_rect().end.y + 0.5, "the last line is inside the visible rect")
 	var window := (parley.get_node("Window") as Control).get_global_rect()
 	var map := (root.current_screen.map_panel() as Control).get_global_rect()
-	assert_lte(window.end.y, map.end.y, "the grown window stays on the map")
+	assert_lte(window.size.y, map.size.y / 3.0 + 0.5, "the window is no taller than a third of the map")
+	assert_gte(window.position.y, map.position.y + map.size.y * 2.0 / 3.0 - 0.5, "and stands in the lower third")
 	var to_battle := parley.find_child("ToBattle", true, false) as Control
 	assert_true(to_battle.visible and window.encloses(to_battle.get_global_rect()), "To battle stays inside the window")
+	TranslationServer.set_locale(locale)

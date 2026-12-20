@@ -254,6 +254,7 @@ const CODE_PARAMS := {
 	"ui.war.deploy.supplied_from|town": "the supply town's code",
 	"ui.news.build_milestone|building": "the work's building code",
 	"ui.news.build_milestone|manor": "the manor's cell",
+	"ui.battle.parley.duel_won|character": "the person's id, the duel's winner",
 	"ui.battle.parley.effect_morale|regiment": "the unit's code, a duel effect's `who`",
 	"ui.battle.parley.effect_opinion|character": "the person's id, a duel effect's `who`",
 	"ui.battle.parley.effect_prestige|character": "the person's id, a duel effect's `who`",
