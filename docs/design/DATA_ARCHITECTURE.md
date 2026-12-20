@@ -99,7 +99,7 @@ erDiagram
 | `geography/` | `cells`（4,833）、`vertices`（9,892）、`biomes`（13）、`coasts`、`rivers`（180）、`routes`（557）、`markers` | 地形本身。格子就是地面，没有渲染图 |
 | `political/` | `kingdoms`（7）、`provinces`（203）、`burgs`（684）、`manors`（3,500）、`borders`、`province_borders`（212）、`diplomacy`、`campaigns` | 开局的政治格局。**开局**归属，之后的变化在状态层 |
 | `economy/` | `provinces`（人口）、`burgs`、`goods`（71）、`production`（5,061）、`markets`（27）、`market_goods`（1,917）、`deals`（10,815）、`kingdoms` | 人口、城镇产出、市场、贸易流 |
-| `military/` | `kingdoms`、`regiments`（82）、`unit_types` | 开局兵力 |
+| `military/` | `kingdoms`、`regiments`（82）、`unit_types`、`raid_hosts`（3，手工维护） | 开局兵力；`raid_hosts` 是入侵的两波大军（`appear_day`、`role`，以及 `stays_if_flag`：出发那天若该故事旗已立，这支大军永远留在集结地，`ForeignCourts.keeps_home`） |
 | `society/` | `cultures`、`religions`、`zones` | 文化、宗教、区域 |
 
 配套的数据位图在 `assets/maps/<id>/`：`world_province_index.png`、`world_cell_index.png`（点击命中测试，导入器生成）以及 `world_relief.png`、`world_biome_weights_*.png`、`world_sea_distance.png`（烘焙生成）。它们是**数据**，必须无损导入，测试会拦。
@@ -123,6 +123,7 @@ erDiagram
 | `houses` | family → {`purse`, `unpaid`, `memory`, `enemy_days`, `log`, 召集后的 `summons: {sent_day, regiments, answer, answered_day, shield_gold, countered, sent_early, free_days_warned}`}（整金；`log` 条目 `{tick, kind, delta, reason}`，kind 为 `memory`、`dues` 或 `pay`（付给自家兵员的军饷）；`answer` 在信使未到时为空；`sent_early` 在本次召集的提前遣返 +5 记过之后为真，`free_days_warned` 在元帅为本次召集写过免费日将尽的信之后为真） | 本国除王室外每个家族的钱袋、欠缴、对王室的记忆（规则见 `ECONOMY_SYSTEM.md` §4），以及最近一次召集与回答（§5.3，`HouseSummons`）。王室家族没有记录。LLM 不能改。旧存档缺此字段时由 `HouseContract.ensure` 补种 | `HouseContract` | 是 |
 | `aids_asked` | 字符串数组：本朝已向各家族征收过援助的惯例事由（`knight`、`ransom`、`marriage`，各一次；`other` 不记录） | 防止惯例援助重复征收（规则见 `ECONOMY_SYSTEM.md` §6.2）。LLM 不能改。旧存档缺此字段时为空 | `HouseContract.ask_aid` | 是 |
 | `realms` | kingdom → {`standing`, `band`, `host_day`, `gifts`, `tribute`, `tribute_row`, `log`}（`tribute` 为 `{gold, months_left}`，没有为 `{}`；`tribute_row` 为 `{paid, last_tick}`：连续足额纳贡的月数与最后一次的 tick，纳贡期满后仍保留，直到某月未足额缴纳；`standing` −100..100；`band` 是 `standing_bands.csv` 的一档，或条约关系（Ally、Vassal、Suzerain），条约不随名望变；`host_day` 为该国大军最近越境的绝对日，没有为 −1；`log` 条目 `{tick, delta, reason}`） | 本国以外每个王国对王室的名望与所显示的态度（规则见 `ECONOMY_SYSTEM.md` §7）。本国没有记录。LLM 不能改。旧存档缺此字段时由 `ForeignCourts.ensure` 按地图包的态度补种 | `ForeignCourts` | 是 |
+| `loans` + `loan_next_id` | 按 id 排列的数组：{`id`, `lender`（家族名、`guilds` 或外国王国代码）, `sum`, `repay`, `from_tick`, `due_tick`, `security`（`{kind: "manor", cell}` 或 `{kind: "tariff", burg}`）, `warned`, `defaulted`, `left`}（整金；`left` 为违约后关税仍要偿还的余额）；`loan_next_id` 是下一笔贷款的 id | 王室未还清的借款（规则见 `ECONOMY_SYSTEM.md` §6.1）。LLM 不能改。旧存档缺此字段时为空：王室不欠债 | `CrownLoans` | 是 |
 | `idle_buildings` | cell → [building] | 本月缺原料停工的建筑，每月整体重写 | `IndustrySystem.settle_month` | 是 |
 | `workshop_rate`、`closed_routes` | — | 军工坊开工率、被关闭的贸易路线 | 命令 | 是 |
 | `governors`、`skims`、`caught`、`records` | — | 谁管哪条流、贪了多少（真相）、被审计抓到的记录、永久档案 | `Governance`、`LEDGER_AUDIT` | 是 |

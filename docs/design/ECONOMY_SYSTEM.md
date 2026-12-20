@@ -1,6 +1,6 @@
 # Economy System: the feudal contract
 
-**Status: stages 1 and 2 of §11 are built** (§4, §5, steps 1 to 4 of §8, and §9's house page and letters, without the loans and the plots); stage 3 is design. What the game does today is `MANOR_SYSTEM.md` (manors, the purses) and `GAME_RULES.md`. When a stage lands, its PR updates those documents. Numbers marked *(tune)* are starting values for `data/`, not rules.
+**Status: stages 1 to 3 of §11 are built** (§4 to §7, steps 1 to 5 of §8, and §9's house and realm pages, letters and orders). What the game does today is `MANOR_SYSTEM.md` (manors, the purses) and `GAME_RULES.md`. When a stage lands, its PR updates those documents. Numbers marked *(tune)* are starting values for `data/`, not rules.
 
 ## 1. Intent
 
@@ -174,9 +174,9 @@ Nobles keep today's ratio, five times a common soldier. The king's own men cost 
 
 - **Lenders**: a house, from what it holds above six months' income; the guilds, from a stock of their own in data; a foreign realm, from its treasury.
 - **Terms**: twelve months, repaid at once at the end or earlier. The lender's "gift" is 100‰ at regard 100 rising to 300‰ at regard −25 *(tune)*; below −25 he does not lend. The guilds' regard is the guildmaster's opinion, a realm's is its standing (§7).
-- **Security**: one crown-held manor, or the tariff of one town in a crown-controlled province, worth at least the sum.
-- **Default**: the manor becomes the lender's, or the tariff is paid to him until the debt is cleared. A foreign lender takes tariffs only, so a loan never moves a border. Legitimacy falls.
-- **The church**: while the crown owes more than three months' income, church opinion falls each month.
+- **Security**: worth at least the sum: a house takes one crown-held manor outside a town or the tariff of one town in a crown-controlled province; the guilds and a foreign realm take a tariff only. One security backs one loan at a time.
+- **Default**: at the term the treasury pays what it holds; on the rest the manor becomes the lender's and the rest is struck out, or the town's month of tariff is paid to him each month until the debt is cleared. A security the crown no longer holds passes or pays nothing. Only a house takes a manor, so a loan never moves a border. Legitimacy falls.
+- **The church**: while the crown owes more than three months' income, the chaplain's opinion falls each month; in a month whose income is nil or less, any debt at all draws it.
 
 ### 6.2 Aids
 
@@ -250,7 +250,7 @@ The men are its living land regiments; the free days are the fewest any of them 
 
 The numbers of a house obey the fog rules: exact for the player's own house, the dues and the men; its purse is a word (poor, sound, rich) unless the Steward or a spy has reported it. The Steward's letter on a house that starts to withhold states its purse exactly; a spy in its land brings an estimate. The page shows the newest report with its date and how far it is to be believed, and a word when there is none. What a press finds, an empty coffer or the gold it took, is known to the king even while the purse is only a word. The LEDGER draws house-to-crown money in its economy lens.
 
-New orders: summon, send home, press, forgive, counter-offer, borrow, repay, ask an aid, send a gift, set tribute. Each is an action code with a cost in `order_costs.csv` and a signature in `action_signatures.csv`, usable by click or by typing. Advisers may suggest them, by the usual rule: legal and affordable only. Stage 1 has no adviser suggest press or forgive.
+New orders: summon, send home, press, forgive, counter-offer, borrow, repay, ask an aid, send a gift, set tribute. Each is an action code with a cost in `order_costs.csv` and a signature in `action_signatures.csv`, usable by click or by typing. Advisers may suggest them, by the usual rule: legal and affordable only. No adviser suggests press, forgive or the orders of credit and abroad yet.
 
 ## 10. Fit with the architecture
 
@@ -270,9 +270,9 @@ Each is playable and mergeable by itself. Place in the build order: stages 1 and
 
 1. **Purses and dues** (built): §4 and the house page. Outcome: the player sees who is rich, who withholds and why.
 2. **Service and pay** (built): §5 and steps 1 to 4 of §8. Outcome: war has to be asked for and paid for.
-3. **Credit and diplomacy**: §6, §7, step 5 of §8. Outcome: money can be found, at a price.
+3. **Credit and diplomacy** (built): §6, §7, step 5 of §8. Outcome: money can be found, at a price.
 
-**The prologue moves with them.** The bond's lines (`treasury>12000` and the rest, `CHAPTER_0.md` §6) are set from measured runs at the end of each stage, under the conditions `PROLOGUE_ACTS.md` §3.4 already lists. The gold line is the no-order treasury at the check, less the 6,000 the chapter is meant to spend, rounded to 500; it moves only for a difference of more than 500. The gold line is checked so far, and the rest waits for that section's hungry year. With no order given (beria, seed 44; `tools/chapter0_numbers.gd`) the treasury at the check is 18,297 gold at tick 10, or 19,909 at tick 11 when the tax carts are held; the lower less 6,000 is 12,500, so the line stands at 12,000 and leaves about 6,300 to spend. Who meets the foray of day 105 is `PROLOGUE_ACTS.md` §3.5.
+**The prologue moves with them.** The bond's lines (`treasury>12000` and the rest, `CHAPTER_0.md` §6) are set from measured runs at the end of each stage, under the conditions `PROLOGUE_ACTS.md` §3.4 already lists. The gold line is the no-order treasury at the check, less the 6,000 the chapter is meant to spend, rounded to 500; it moves only for a difference of more than 500. The gold line is checked so far, and the rest waits for that section's hungry year. With no order given (beria, seed 44; `tools/chapter0_numbers.gd`) the treasury at the check is 18,087 gold at tick 10, or 19,664 at tick 11 when the tax carts are held (stage 3: 210 less than stage 2, as the foray ends the raider's tolls of 35 gold a month); the lower less 6,000 rounds to 12,000, so the line stands at 12,000 and leaves about 6,100 to spend. Who meets the foray of day 105 is `PROLOGUE_ACTS.md` §3.5.
 
 ## 12. How we know it works
 
@@ -285,4 +285,4 @@ Measured with scripted runs of the 36 months, beside the unit tests:
 - No house's purse passes twelve months of its income except by a manor sold, a plot or a loan repaid, and no house is broke at home in peace.
 - Two runs of one save give the same state.
 
-Stage 1's share of this list is `tests/simulation/test_house_contract_run.gd`; stage 2's is `tests/simulation/test_house_service_run.gd`. On beria, seed 44, the crown summoning every house in month 4 falls one month behind in month 13 and the first house takes its men home in month 15; at regard 20 the king holds 23,028 of the realm's 27,430 men, at −30 only his own 5,039.
+Stage 1's share of this list is `tests/simulation/test_house_contract_run.gd`; stage 2's is `tests/simulation/test_house_service_run.gd`. On beria, seed 44, the crown summoning every house in month 4 falls one month behind in month 13 and the first house takes its men home in month 15; at regard 20 the king holds 23,028 of the realm's 27,430 men, at −30 only his own 5,039. Stage 3's is `tests/simulation/test_credit_run.gd`: with no order given the crown borrows nothing and no realm plots in 36 months; the foray's men stand in the realm on day 112, which drops {raider_realm} to Enemy and its toll to nothing, while the other realms keep their band or rise one on trade (four from Suspicion to Neutral at standing 11); a tribute of 662 gold a month from month 16 keeps the reserve home while the main host crosses. The richest town's tariff the crown holds (6 gold a month) backs a loan of 72 gold.

@@ -72,7 +72,7 @@ only what differs from the map pack, plus a log for each kind of change.
 | Territory | `province_owner` + `territory_log`, `occupations`, `town_losses`, `town_takes` |
 | World ledger | `world` + `world_log` (paths from `world_schema.csv`) |
 | Manors and economy | `manor_owner`, `manor_province`, `manor_buildings`, `manor_works`, `manor_focus`, `manor_log`, `houses` (family → purse, unpaid dues, memory, log), `aids_asked` (the custom occasions the houses have given an aid for this reign), `workshop_rate`, `idle_buildings`, `closed_routes`, `wealth_tiers`, `town_stock` |
-| Abroad | `realms` (kingdom → standing, band, host_day, gifts, tribute, tribute_row, log) |
+| Credit and abroad | `loans` + `loan_next_id` (the crown's open loans), `realms` (kingdom → standing, band, host_day, gifts, tribute, tribute_row, log) |
 | Governance | `governors`, `skims`, `caught`, `records` |
 | Laws and development | `law_decree`, `law_in_force`, `law_cooldown`, `development`, `development_log` |
 | Armies (records) | `army_roster` (every realm's units: what they are), `regiments` (the crown's records: where, order, stance, supplies), `foes` (the raiders' records), `ai_hosts`, `town_seat`, `army_groups` (+ id, log) |
@@ -207,7 +207,7 @@ a tariff in default paid down, the church's frown at debt),
 town stores, the monthly letter, the Steward's letter on the houses that began to
 withhold their dues, army pay by the days counted, the crown's arrears and the houses' purses (`ArmyPay.settle_month`, from `ArmySystem.settle_month`), the marshal's letter on pay owed and the houses leaving unpaid (`ArmyPay.settle_arrears`), recovery,
 the houses' memory of men kept late or unpaid (`HouseLevies.settle_month`), regiments passing with their raising provinces (`HouseLevies.settle_owners`, after the pay, so a
-house is charged for the days it kept a regiment), the month abroad (`ForeignCourts.settle_month`: trade moves each foreign realm's standing, its treasury refills), conduct, law and development effects, supply lines, the marshal's report, hazards,
+house is charged for the days it kept a regiment), the month abroad (`ForeignCourts.settle_month`: trade moves each foreign realm's standing, the tribute is paid after the men, a hostile realm with gold to spare pays a house, its treasury refills), conduct, law and development effects, supply lines, the marshal's report, hazards,
 relationship drift, due claims, opinion drift, and the concern scan
 (`ConcernScanner.scan`) that feeds the council's suggestions. Each metric change carries
 a reason in the `TickReport`. `TickEngine.began_withholding` carries those houses from the
@@ -227,7 +227,7 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 | Territory and map | `map_ownership`, `map_geometry`, `map_terrain`, `map_index`, `map_coords`, `elevation`, `road_graph`, `name_forge`, `azgaar_json`, `map_objects` (labels, descriptions), `map_cards` (the info cards), `map_regiments` (the regiments as the map shows them) | who holds what; map math |
 | Manors and economy | `map_manors` (identity, ownership, land and people, price), `manor_buildings` (buildings, slots, works), `manor_focus` (the chief good, rent, defence, output), `manor_names`, `manor_economy`, `manor_bars`, `realm_economy`, `map_economy`, `industry_system`, `workshop_system`, `market_system`, `town_stores` | production, taxes, trade, stores |
 | Houses | `house_contract` (purse, dues, regard and memory, press and forgive, what is known of a purse), `house_levies` (whose a regiment is, its service and free days, the house's men at home), `house_summons` (the summons, its answer, the counter-offer) | the houses of the player's realm and their men (`ECONOMY_SYSTEM.md` §4, §5) |
-| Abroad | `foreign_courts` (each foreign realm's standing, the band it shows, the lock after its host crosses) | the realms abroad (`ECONOMY_SYSTEM.md` §7) |
+| Credit and abroad | `crown_loans` (lenders, securities, borrowing, repaying, the month's loans due and defaults, the church), `foreign_courts` (each foreign realm's standing, the band it shows, the lock after its host crosses, gifts, tribute and the reserve it keeps home, plots), `realm_cards` (a realm's page: a foreign realm's standing and orders, the crown's own credit) | the crown's loans and the realms abroad (`ECONOMY_SYSTEM.md` §6, §7) |
 | Governance and LEDGER | `governance`, `audit_writer`, `ledger`, `ledger_resolvers` (the readers' dispatch, memo, properties, instances and names), `ledger_links` (the links), `ledger_flows` (supply, industry and trade), `ledger_cards` | who runs a flow, skims, audits; the ledger's ontology |
 | Laws and development | `law_system`, `law_effects`, `development_system` | decrees, their effects, development axes |
 | Armies | `army_system` (the roster, the month), `army_pay` (pay by the day and by payer, arrears), `army_stores` (supplies, morale), `army_terrain` (where a unit stands), `army_power`, `army_route` (place, order, route, pace), `army_march` (the march day), `units`, `army_split`, `army_ground`, `army_groups`, `army_conduct`, `forage`, `desertion`, `hazards`, `camp_system`, `march_route`, `march_path`, `march_plan`, `march_clearance`, `unit_gait`, `king_system` | units, marching, camps, conduct, the king |
