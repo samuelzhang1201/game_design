@@ -293,9 +293,6 @@ func test_a_click_on_a_piece_picks_it_and_a_right_click_asks_for_nothing() -> vo
 	view._gui_input(up)
 	assert_signal_emitted_with_parameters(view, "piece_selected", [String(hit["code"])])
 	assert_eq(view.selected_army(), String(hit["code"]))
-	# orders are drawn (spec 2026-10-08-war-room-draw-orders ruling 11): the
-	# room has no order menu on a piece
-	assert_false(view.has_signal("army_menu_requested"))
 	var right := InputEventMouseButton.new()
 	right.button_index = MOUSE_BUTTON_RIGHT
 	right.pressed = true
@@ -306,6 +303,9 @@ func test_a_click_on_a_piece_picks_it_and_a_right_click_asks_for_nothing() -> vo
 	view._gui_input(right_up)
 	assert_signal_not_emitted(view, "ground_menu_requested")
 	assert_signal_not_emitted(view, "plan_menu_requested")
+	# orders are drawn (spec 2026-10-08-war-room-draw-orders ruling 11): the
+	# room opens no order menu on a piece
+	assert_signal_not_emitted(view, "army_menu_requested")
 
 
 func test_a_piece_sits_level_on_the_highest_relief_under_its_base() -> void:
