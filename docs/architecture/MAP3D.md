@@ -1,0 +1,50 @@
+# The 3D map's structure
+
+`scripts/map3d/` is one display module in layer 2 (CLAUDE.md, "Layers"). `Map3DView` is its only entry, as `Kernel` is the kernel's. Everything under it is a part with one job: a layer that draws, a HUD piece, the picker, the input, or an owner of display state. This document is how the parts reach each other. `tests/map3d/test_map3d_structure.gd` checks what a source scan can.
+
+## The rule
+
+1. **Each piece of display state has one owner.** Only the owner changes it, and it emits a signal when it does.
+2. **Every other part reads the owner or listens to it.** A part gets the owners it reads when the view wires it at load (its `bind` arguments). It never gets them through the view, and it never holds the view.
+3. **Owners work the drawing parts through those parts' drawing commands.** Examples: the selection lights pieces (`Map3DSelection.light`), shows a ring (`Map3DLayerSettlements.show_selected`) or lays lines (`Map3DLayerLines.set_lines`). A drawing part does not change an owner's state; it reports through a signal.
+4. **Game facts come from the kernel** (`Map3DContext.state()`, `regiments()`, …). Exception: what the fog of war filters stays filtered on the screen's side and is handed in (`apply_battle_snapshot`, `apply_snapshot`).
+5. **What is drawn where on screen belongs to the drawing parts.** That covers projection, ground height, animation, pose, and which clip follows which (#739's situation table). Each part answers its own screen footprint when asked, and nobody keeps a copy:
+   - the regiments: `Map3DLayerUnits.screen_rects`, `drawn_positions`;
+   - the couriers: `Map3DLayerCouriers.screen_rects`;
+   - the king: `Map3DKing.screen_rect`;
+   - the HUD's counters, badges, landmarks and route ends: `Map3DHud.armies()`, `badges()`, `landmarks()`.
+6. **The view wires and steps.** It loads the world, wires the parts, steps them each frame in a fixed order (`Map3DView._process`), relays the picks as its signals and takes the screens' commands. It hands out no part.
+
+The decisions about what to show stay pure functions where a test can call them without a scene: `Map3DUnits.symbol_mode`, `Map3DSituations`, `Map3DPicker.kingdom_of_pick`, and others like them.
+
+## Who owns what
+
+| State | Owner | Changed by |
+|---|---|---|
+| The selection (province, settlement, manor, king, regiments), the drag box, what glows | `Map3DSelection` | its click methods (`select_at`, `right_click`, `toggle_at`, `select_box`), called by `Map3DInput`; the view's `select_object`, `select_armies`, `clear_selection` |
+| The order being aimed and the supply pick | `Map3DAim`, one per map view (`Map3DOrderView.aim`) | the order menus; `Map3DRouteEdit` bends the waypoints |
+| Whether the regiments show, symbols or figures, the ground's theme | `Map3DDisplayMode` | the view, from `set_military`, `set_manor_theme` and the camera's distance |
+| DEV MODE | `Map3DContext.dev` | the view's `set_dev_mode` (it changes which regiments the map reads) |
+| The king's snapshot | `Map3DSelection.snapshot`, `Map3DKing` | the view's `apply_snapshot` |
+
+The HUD's pieces read their owners through `Map3DHudSources`, handed to `Map3DHud.bind`.
+
+## The two map views
+
+`Map3DOrderView` is the base of `Map3DView` and the WAR ROOM's `WarRoomView`. It carries their shared signals (`army_menu_requested`, `ground_clicked`, `route_clicked`, `route_bent`, `ground_menu_requested`), their `aim`, and the methods the order menus call (`screen_pos_of_px`, `selected_army`, `selected_armies`, `clear_selection`, `believed_position`, `confirm_opened`). `ArmyOrderMenu` and `SpyOrderMenu` hold a `Map3DOrderView` and call it typed. No script calls a view by a member's name in a string.
+
+## What the view offers
+
+- The signals: the five above, plus `object_selected`, `province_selected`, `country_hovered`, `king_menu_requested`.
+- Creating and feeding: `create`, `scene_path_for`, `has_scene`, `feed`, `context`.
+- Life: `activate`, `deactivate`, `load_step`, `is_loaded`, `release_world`.
+- Commands: `set_quality` / `quality_tier`, `set_dev_mode`, `set_manor_theme`, `set_military`, `refresh_borders`, `look_at_pack`, `look_at_home`, `select_object`, `select_armies`, `pick_at`, `opens_stack`, `observe_king`, `apply_snapshot`, `apply_battle_snapshot`.
+- `unit_pack_positions`, read by the WAR ROOM.
+- `layer_names` / `set_layer_visible`, used by the bench.
+- The `Map3DOrderView` methods.
+
+A new need from a screen becomes a command here, never a forwarder to a part.
+
+## Tests and tools
+
+Tests and tools may name anything (CLAUDE.md, "Layers"). They reach a part as the view's member (`view._units`, `view._hud.armies()`), and they test an owner or a decision on its own where they can. Scripts never reach the view's parts.
