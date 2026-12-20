@@ -63,6 +63,8 @@ var _supply := Map3DSupplyLines.new()
 var _input := Map3DInput.new()
 ## How the map shows itself: the regiments, symbols or figures, the theme, DEV MODE.
 var _mode := Map3DDisplayMode.new()
+## The graphics tier worn (Map3DQualityView): the parts whose look follows it get it at bind.
+var _qual: Map3DQualityView
 ## DEV MODE: every realm's regiments, set from the pause menu (the context's once loaded).
 var _dev := false
 var _battle_snapshot: Dictionary = {}
@@ -198,7 +200,7 @@ func load_step() -> bool:
 	match _step:
 		1: return _load_world()
 		2: _houses.build()  # warm here (~91 ms), not on the first refresh() mid-play
-		3: _trees.build(_ctx)  # once: fixed chunks, Godot's visibility ranges do the rest
+		3: _trees.build(_ctx, _qual)  # once: fixed chunks, Godot's visibility ranges do the rest
 		4: _load_lines()
 		5: _load_finish()
 	return _step < 5
@@ -217,19 +219,20 @@ func _load_world() -> bool:
 	__feed.apply(_ctx)  # fed by the screen (feed)
 	_ctx.window_scale_fn = _window_scale
 	_tier = Map3DQuality.resolve_here(GameSettings.path) if _tier == "" else _tier
-	_ctx.quality = Map3DQuality.merged(_repo, _tier, _overrides)  # the layers read the steps
+	_qual = _ctx.qual  # one tier for the context's pixel scale and every part that follows it
+	_qual.row = Map3DQuality.merged(_repo, _tier, _overrides)  # the layers read the steps
 	_world_slot.add_child(_built)
 	_rig.bind(_ctx)
 	_ctx.dev = _dev
 	_input.bind(self, aim, _rig, _repo, _selection, _picker, _hud, _units)
 	_markers.bind(_ctx)
-	_houses.bind(_ctx)
+	_houses.bind(_ctx, _qual)
 	_ctx.camera_moved.connect(_sync_unit_mode)
-	_units.bind(_ctx)
+	_units.bind(_ctx, _qual)
 	_king.bind(_ctx)
 	apply_snapshot(_snapshot)
 	apply_battle_snapshot(_battle_snapshot)
-	_dust.bind(_ctx, _weather); _units.hear(_dust.ground)  # the dust the columns raise, the ground their feet sound on
+	_dust.bind(_ctx, _weather, _qual); _units.hear(_dust.ground)  # the dust the columns raise, the ground their feet sound on
 	_couriers.bind(_ctx)
 	_sync_unit_mode()
 	_ctx.settle_ground()
@@ -242,19 +245,19 @@ func _load_lines() -> void:
 	# The sky and sun are the world scene's, edited in the editor;
 	# the environment is this view's own copy of the shared .tres.
 	_sky.environment = _sky.environment.duplicate(true)
-	_ctx.camera_moved.connect(func() -> void: Map3DEnvironment.follow_camera(_repo, _sky, _sun, _ctx))
+	_ctx.camera_moved.connect(func() -> void: Map3DEnvironment.follow_camera(_repo, _sky, _sun, _ctx, _qual))
 	_clouds.build(_ctx, _weather)
 	_lines.bind(_ctx)
-	_roads.bind(_ctx, _lines, _world)  # the bridges stand under the world's own Bridges
-	Map3DLayerBake.build_layers(_ctx, _scene_path, _rivers, _roads)  # baked, or built now
-	_borders.bind(_ctx, _lines)
-	_themes.bind(_ctx, _lines)
+	_roads.bind(_ctx, _lines, _world, _qual)  # the bridges stand under the world's own Bridges
+	Map3DLayerBake.build_layers(_ctx, _qual, _scene_path, _rivers, _roads)  # baked, or built now
+	_borders.bind(_ctx, _lines, _qual)
+	_themes.bind(_ctx, _lines, _qual)
 	_themes.prepare(_scene_path)
 	_weather.bind(_ctx, _themes.tint_material(), $Viewport/World/Precip as Map3DLayerPrecip, _houses)
-	($Viewport/World/Sward as Map3DLayerSward).build(_ctx, _themes, _weather)  # grass and corn up close; steps itself
+	($Viewport/World/Sward as Map3DLayerSward).build(_ctx, _themes, _weather, _qual)  # grass and corn up close; steps itself
 	_picker.bind(_ctx, _tooltip, _borders, _hud, _units, _couriers, _king, _mode)
-	_selection.bind(_ctx, _lines, _markers, aim, _picker, _hud, _king)
-	_supply.bind(_ctx, _lines, aim, _units)
+	_selection.bind(_ctx, _lines, _markers, aim, _picker, _hud, _king, _qual)
+	_supply.bind(_ctx, _lines, aim, _units, _qual)
 
 func _load_finish() -> void:
 	_loaded = true
@@ -298,13 +301,13 @@ func quality_tier() -> String: return _tier
 func _apply_quality() -> void:
 	if not _loaded:
 		return
-	_ctx.quality = Map3DQuality.merged(_repo, _tier, _overrides)
+	_qual.row = Map3DQuality.merged(_repo, _tier, _overrides)
 	_fit_viewport()  # the SubViewport's pixels, then every px uniform
-	Map3DEnvironment.apply_view_quality(_viewport, _sun, _ctx.terrain, _ctx.quality, _sky)
-	Map3DEnvironment.follow_camera(_repo, _sky, _sun, _ctx)
-	_clouds.apply_quality(_ctx.quality)
-	_weather.apply_quality(_ctx.quality)
-	_hud.apply_quality(_ctx.quality)
+	Map3DEnvironment.apply_view_quality(_viewport, _sun, _ctx.terrain, _qual.row, _sky)
+	Map3DEnvironment.follow_camera(_repo, _sky, _sun, _ctx, _qual)
+	_clouds.apply_quality(_qual.row)
+	_weather.apply_quality(_qual.row)
+	_hud.apply_quality(_qual.row)
 
 func context() -> Map3DContext: return _ctx
 

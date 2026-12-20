@@ -52,6 +52,8 @@ const STRIDE := 16
 @export var size_jitter := 0.3
 
 var ctx: Map3DContext
+## The graphics tier this part follows (Map3DQualityView); unset at bind: high's.
+var qual: Map3DQualityView
 var _units: Map3DLayerUnits
 var _wind: Map3DLayerWind
 var _sun: Map3DSun
@@ -63,8 +65,9 @@ var _last_now := -1.0
 var _writes := 0
 
 
-func bind(p_ctx: Map3DContext, weather: Map3DLayerWeather = null) -> void:
+func bind(p_ctx: Map3DContext, weather: Map3DLayerWeather = null, p_qual: Map3DQualityView = null) -> void:
 	ctx = p_ctx
+	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	_units = get_node_or_null("../Units") as Map3DLayerUnits
 	_wind = get_node_or_null("../Wind") as Map3DLayerWind
 	_sun = get_node_or_null("../Sun") as Map3DSun
@@ -164,7 +167,7 @@ func _raise(code: String, col: Dictionary, piece: Dictionary, run: float, xz: Ve
 	var across := ahead.orthogonal()
 	var back := 0.0  # the rear rank and the two flanks, from the middle
 	var wide := Vector2.ZERO
-	var share := Map3DQuality.num(ctx.q(), "march_dust_feet")
+	var share := Map3DQuality.num(qual.q(), "march_dust_feet")
 	var figs := Map3DUnitGround.figures(piece) if not piece.is_empty() else []
 	for i in figs.size():
 		var fig: Node3D = figs[i]

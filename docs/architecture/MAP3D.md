@@ -53,6 +53,13 @@ The same rule holds inside a part that has grown several jobs.
 
 A piece or a figure is still a shapeless dictionary that several parts write fields into. #770's step 3 changes that.
 
+## What a part is given
+
+A part gets the narrow views it reads, never the whole map. Here is where the context is in that narrowing (#770 step 4):
+
+- **The graphics tier is `Map3DQualityView`.** It carries the row and the line, road and river steps. Only a part whose look or cost follows the tier gets it at `bind` or `build`. When none is given, the part takes high's (today's look). A static helper that needs a step takes the step itself, as a number: `Map3DSupplyLines.world`, `Map3DLayerRivers.arrays_for`, `Map3DLayerRoads.plan_for`, `Map3DUnitCamps.sync`.
+- **What remains on `Map3DContext`** (the ground, the camera and the game state) is narrowed the same way in the steps that follow. Until then, the context keeps `qual` only for its own pixel scale. A part does not read the tier through the context.
+
 ## The two map views
 
 `Map3DOrderView` is the base of `Map3DView` and the WAR ROOM's `WarRoomView`. It carries their shared signals (`army_menu_requested`, `ground_clicked`, `route_clicked`, `route_bent`, `ground_menu_requested`), their `aim`, and the methods the order menus call (`screen_pos_of_px`, `selected_army`, `selected_armies`, `clear_selection`, `believed_position`, `confirm_opened`). `ArmyOrderMenu` and `SpyOrderMenu` hold a `Map3DOrderView` and call it typed. No script calls a view by a member's name in a string.

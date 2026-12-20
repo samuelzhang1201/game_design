@@ -28,6 +28,8 @@ const ROAD_TEXTURE := "res://assets/3D/terrain/textures/rocky_trail_02"
 const BRIDGE_TEXTURE := "res://assets/3D/terrain/textures/medieval_blocks_03"
 
 var ctx: Map3DContext
+## The graphics tier this part follows (Map3DQualityView); unset at bind: high's.
+var qual: Map3DQualityView
 var lines: Map3DLayerLines
 ## The node the Bridges mesh stands under (the world; null: no bridges).
 var host: Node
@@ -35,8 +37,9 @@ var host: Node
 var _bridges: Array = []
 
 
-func bind(p_ctx: Map3DContext, p_lines: Map3DLayerLines, p_host: Node) -> void:
+func bind(p_ctx: Map3DContext, p_lines: Map3DLayerLines, p_host: Node, p_qual: Map3DQualityView = null) -> void:
 	ctx = p_ctx
+	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	lines = p_lines
 	host = p_host
 
@@ -45,7 +48,7 @@ func bind(p_ctx: Map3DContext, p_lines: Map3DLayerLines, p_host: Node) -> void:
 ## and every bridge where one crosses `courses` (the rivers' own drawn
 ## courses — the rivers must already be built).
 func build(courses: Array) -> void:
-	var plan := plan_for(ctx, courses)
+	var plan := plan_for(ctx, courses, qual.road_step())
 	for line_name: String in ["Roads", "Trails"]:
 		lines.put_mesh(line_name, plan[line_name], road_material(ctx, line_name))
 	_place_bridges(bridge_mesh(ctx, plan["bridges"]))
@@ -62,8 +65,7 @@ func build_baked(meshes: Dictionary) -> void:
 ## What build() draws and tools/map3d/bake_layers.gd saves (Task 20): the
 ## ribbon arrays of "Roads" and "Trails" (on the ground, or on a bridge deck)
 ## and "bridges", every bridge where one crosses `courses`, each with its deck_w.
-static func plan_for(p_ctx: Map3DContext, courses: Array) -> Dictionary:
-	var step := p_ctx.road_step()
+static func plan_for(p_ctx: Map3DContext, courses: Array, step: float) -> Dictionary:
 	var out: Dictionary = {"bridges": []}
 	var rules := bridge_rules_of(p_ctx.repo)
 	for group: String in ["roads", "trails"]:

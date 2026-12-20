@@ -12,6 +12,8 @@ extends RefCounted
 const FIELD_MAP_M_PER_TEXEL := 40.0
 
 var ctx: Map3DContext
+## The graphics tier this part follows (Map3DQualityView); unset at bind: high's.
+var qual: Map3DQualityView
 var lines: Map3DLayerLines
 ## How the ground wears the themes, the fields and the woods
 ## (scenes/map3d/ground_look.tres, edited in the inspector).
@@ -29,8 +31,9 @@ var _tint_mat: Resource
 var _edges_built := false
 
 
-func bind(p_ctx: Map3DContext, p_lines: Map3DLayerLines) -> void:
+func bind(p_ctx: Map3DContext, p_lines: Map3DLayerLines, p_qual: Map3DQualityView = null) -> void:
 	ctx = p_ctx
+	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	lines = p_lines
 
 
@@ -78,7 +81,7 @@ func prepare(scene_path: String) -> void:
 	Map3DGroundEdge.apply(_tint_mat, look)
 	Map3DGroundBalk.apply(_tint_mat, scene_path, look)
 	Map3DGroundGrain.apply(_tint_mat, repo, look)
-	apply_quality(ctx.q())
+	apply_quality(qual.q())
 	# the bake's field map: furrows up close, the crops'
 	# colour eased back far out; without it both stay off
 	var fields := load_field_map(scene_path)
@@ -184,7 +187,7 @@ func _build_lut() -> void:
 func _build_manor_edges() -> void:
 	_edges_built = true
 	var repo := ctx.repo
-	var step := ctx.line_step()
+	var step := qual.line_step()
 	var pairs := ManorPalette.edges(repo)
 	var pairs_lines: Array = []
 	for i in range(0, pairs.size() - 1, 2):

@@ -43,9 +43,9 @@ func _run() -> void:
 		if done.has(set_name):
 			continue
 		done[set_name] = true
-		ctx.quality = row
-		var rv := Map3DLayerRivers.arrays_for(ctx, dir)
-		var rd := Map3DLayerRoads.plan_for(ctx, rv["courses"])
+		var qual := Map3DQualityView.new(repo, row)
+		var rv := Map3DLayerRivers.arrays_for(ctx, dir, qual.river_step())
+		var rd := Map3DLayerRoads.plan_for(ctx, rv["courses"], qual.road_step())
 		var meshes := {"rivers": Map3DLayerBake.mesh_of(rv["arrays"]),
 			"roads": Map3DLayerBake.mesh_of(rd["Roads"]), "trails": Map3DLayerBake.mesh_of(rd["Trails"]),
 			"bridges": Map3DLayerRoads.bridge_mesh(ctx, rd["bridges"])}

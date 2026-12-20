@@ -17,6 +17,8 @@ const RIVER_MAT := preload("res://scenes/map3d/materials/water_river.tres")
 @export var preview := false: set = set_preview
 
 var ctx: Map3DContext
+## The graphics tier this part follows (Map3DQualityView); unset at bind: high's.
+var qual: Map3DQualityView
 var _mat: ShaderMaterial
 ## The river courses as drawn (Map3DRivers.parse, cleared of the terrain):
 ## the bridges look for them.
@@ -60,7 +62,7 @@ func preview_build(p_ctx: Map3DContext) -> void:
 ## The rivers' ribbon arrays and their drawn courses for `scene_path`'s
 ## rivers.json ({arrays: [] , courses: []} without the file): what build()
 ## draws and what tools/map3d/bake_layers.gd saves (Task 20).
-static func arrays_for(p_ctx: Map3DContext, scene_dir: String) -> Dictionary:
+static func arrays_for(p_ctx: Map3DContext, scene_dir: String, step: float) -> Dictionary:
 	var path := scene_dir.path_join("rivers.json")
 	if not FileAccess.file_exists(path):
 		Map3DWorldLoader.warn_once("rivers:" + path,
@@ -70,14 +72,15 @@ static func arrays_for(p_ctx: Map3DContext, scene_dir: String) -> Dictionary:
 		p_ctx.repo.bal("map3d_river_split_rise_m"))
 	drawn = Map3DRivers.clear_terrain(drawn, p_ctx.height_at, p_ctx.repo.bal("map3d_river_terrain_clear_m"))
 	var arrays := Map3DRivers.ribbon_arrays(drawn, p_ctx.repo.bal("map3d_river_end_fade_m"),
-		p_ctx.river_step(), p_ctx.repo.bal("map3d_river_mouth_extend_w"),
+		step, p_ctx.repo.bal("map3d_river_mouth_extend_w"),
 		float(p_ctx.meta.get("sea_y", 0.0)))
 	return {"arrays": arrays, "courses": drawn}
 
 
-func build(p_ctx: Map3DContext, scene_path: String) -> void:
+func build(p_ctx: Map3DContext, scene_path: String, p_qual: Map3DQualityView = null) -> void:
 	ctx = p_ctx
-	var got := arrays_for(ctx, Map3DWorldLoader.data_dir(scene_path))
+	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
+	var got := arrays_for(ctx, Map3DWorldLoader.data_dir(scene_path), qual.river_step())
 	_courses = got["courses"]
 	var arrays: Array = got["arrays"]
 	if arrays.is_empty():

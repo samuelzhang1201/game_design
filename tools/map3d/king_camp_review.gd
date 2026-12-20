@@ -99,7 +99,7 @@ func _site(ctx: Map3DContext, origin: Vector2, case: String, view: Map3DView, co
 	for candidate: Dictionary in candidates.slice(0, 180):
 		var metres := ArmyRoute.pack_to_metres(ctx.repo, candidate["at"])
 		presenter.apply_snapshot({"absolute_day": session.kernel.state.absolute_day(), "camps": {"review": {"phase": "camped", "build_progress": 1000, "site": {"x_m": metres.x, "y_m": metres.y}}}})
-		presenter.sync(view._units,ctx,"review",piece,Vector2.ZERO,0.0,scale_m,view._units.camp_back_m)
+		presenter.sync(view._units, ctx, view._qual.road_step(), "review",piece,Vector2.ZERO,0.0,scale_m,view._units.camp_back_m)
 		var facilities: Array = (presenter.camps["review"] as Node3D).get_meta("facilities", [])
 		var shown := facilities.filter(func(f: Dictionary) -> bool: return bool(f["placed"])).size()
 		if shown > shown_best:

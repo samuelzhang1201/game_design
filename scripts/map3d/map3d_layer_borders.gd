@@ -8,6 +8,8 @@ extends RefCounted
 ## signature WorldMapView keys its rings on.
 
 var ctx: Map3DContext
+## The graphics tier this part follows (Map3DQualityView); unset at bind: high's.
+var qual: Map3DQualityView
 var lines: Map3DLayerLines
 var _sig := 0
 ## The hovered kingdom ("" none) and each kingdom's draped mesh, kept until
@@ -16,7 +18,8 @@ var _hover := ""
 var _hover_meshes: Dictionary = {}
 
 
-func bind(p_ctx: Map3DContext, p_lines: Map3DLayerLines) -> void:
+func bind(p_ctx: Map3DContext, p_lines: Map3DLayerLines, p_qual: Map3DQualityView = null) -> void:
+	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	ctx = p_ctx
 	lines = p_lines
 
@@ -37,7 +40,7 @@ func refresh() -> bool:
 
 func _build(st: GameState) -> void:
 	var repo := ctx.repo
-	var step := ctx.line_step()
+	var step := qual.line_step()
 	# The kingdom border (spec 2026-09-19-map3d-border-look,
 	# replacing the thin solid black line): a band in the realm's
 	# own colour inside each outline, fading inward — ONE mesh, the colour per
@@ -114,7 +117,7 @@ func draw_hover(kingdom: String) -> void:
 			if mesh != null else null)
 		return
 	var own := Map3DBorders.kingdom_lines(ctx.repo, ctx.state(), ctx.meta,
-		kingdom, ctx.line_step())
+		kingdom, qual.line_step())
 	var outline := _land_only(own) if _skips_coast() else own
 	lines.set_lines("Hover", outline, Map3DLayerLines.HOVER, Map3DPriority.HOVER)
 	_hover_meshes[kingdom] = lines.line_mesh("Hover")

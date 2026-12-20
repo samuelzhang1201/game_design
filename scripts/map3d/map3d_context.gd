@@ -27,8 +27,9 @@ var distance := 1.0
 ## How natural the water reads at this distance (the sea's share; the rivers follow).
 var sea_natural := 0.0
 var yaw := 0.0
-## The graphics tier's row (Map3DQuality.row); {} reads as full quality.
-var quality: Dictionary = {}
+## The graphics tier (the view's): what the SubViewport's pixel scale follows.
+## The parts whose look follows the tier get it themselves at bind (MAP3D.md).
+var qual: Map3DQualityView
 ## DEV MODE (the pause menu's switch): every realm's
 ## regiments on the map, not only the player's.
 var dev := false
@@ -66,6 +67,7 @@ func _init(p_repo: DataRepository, p_meta: Dictionary, p_world: Node3D = null) -
 	meta = p_meta
 	bounds = Map3DGeometry.world_bounds(meta) if meta.has("pack_px") else Rect2()
 	world = p_world
+	qual = Map3DQualityView.new(repo)
 	if world != null:
 		terrain = world.get_node_or_null("Terrain3D")
 
@@ -100,19 +102,9 @@ func window_scale() -> float:
 	return float(window_scale_fn.call()) if window_scale_fn.is_valid() else 1.0
 
 
-## The tier's row: the view's, or high's (today's look) when none is set.
-func q() -> Dictionary:
-	return quality if not quality.is_empty() else Map3DQuality.row(repo, "high")
-
-
-## The graphics tier's share of the window's pixels the 3D view renders at.
-func render_scale() -> float:
-	return Map3DQuality.num(q(), "render_scale")
-
-
 ## SubViewport px per design px: every projection, ray and px uniform uses it.
 func viewport_px_scale() -> float:
-	return Map3DQuality.px_scale(q(), window_scale())
+	return Map3DQuality.px_scale(qual.q(), window_scale())
 
 
 ## Ground height at a world XZ: the terrain's where it has data, never below
@@ -186,20 +178,6 @@ func metres_per_pixel() -> float:
 func px_per_dist() -> float:
 	var h := float(maxi(viewport.size.y, 1)) if viewport != null else 1.0
 	return 2.0 * tan(deg_to_rad(repo.bal("map3d_fov_deg")) * 0.5) / h
-
-
-## The borders', roads' and rivers' resampling steps in metres: balance.csv's
-## times the tier's multiplier (graphics_quality *_step_mul).
-func line_step() -> float:
-	return repo.bal("map3d_line_step_m") * Map3DQuality.num(q(), "line_step_mul")
-
-
-func road_step() -> float:
-	return repo.bal("map3d_road_step_m") * Map3DQuality.num(q(), "road_step_mul")
-
-
-func river_step() -> float:
-	return repo.bal("map3d_river_mesh_step_m") * Map3DQuality.num(q(), "river_step_mul")
 
 
 ## The ripple normal map both waters share (was Map3DView.water_normals): the

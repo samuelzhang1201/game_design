@@ -19,6 +19,8 @@ signal ground_menu_requested(pack_px: Vector2, screen_px: Vector2)
 signal lit_changed
 
 var ctx: Map3DContext
+## The graphics tier this part follows (Map3DQualityView); unset at bind: high's.
+var qual: Map3DQualityView
 var lines: Map3DLayerLines
 var markers: Map3DLayerSettlements
 ## The order being aimed (a click that ends an aim selects nothing), what a
@@ -40,8 +42,10 @@ var armies: Array = []
 
 
 func bind(p_ctx: Map3DContext, p_lines: Map3DLayerLines, p_markers: Map3DLayerSettlements,
-		p_aim: Map3DAim, p_picker: Map3DPicker, p_hud: Map3DHud, p_king: Map3DKing) -> void:
+		p_aim: Map3DAim, p_picker: Map3DPicker, p_hud: Map3DHud, p_king: Map3DKing,
+		p_qual: Map3DQualityView = null) -> void:
 	ctx = p_ctx
+	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	lines = p_lines
 	markers = p_markers
 	aim = p_aim
@@ -334,7 +338,7 @@ func redraw() -> void:
 			pts.append(Map3DGeometry.pack_to_world(ctx.meta, repo.vertices[vid] as Vector2))
 		if pts.size() >= 3:
 			pts.append(pts[0])
-			ls.append(Map3DGeometry.resample(pts, ctx.line_step()))
+			ls.append(Map3DGeometry.resample(pts, qual.line_step()))
 	elif province != "":
 		var steps := int(repo.bal("map_border_smoothing_steps"))
 		for loop: PackedVector2Array in MapOwnership.province_loops(repo, ctx.state(), province):
@@ -344,7 +348,7 @@ func redraw() -> void:
 			for p in MapGeometry.smooth_closed_through(loop, steps):
 				pts.append(Map3DGeometry.pack_to_world(ctx.meta, p))
 			pts.append(pts[0])
-			ls.append(Map3DGeometry.resample(pts, ctx.line_step()))
+			ls.append(Map3DGeometry.resample(pts, qual.line_step()))
 	# a clicked manor in gold, a clicked province by its own seam emphasised
 	lines.set_lines("Selection", ls, Map3DLayerLines.SELECTION_MANOR if manor >= 0
 		else Map3DLayerLines.SELECTION_PROVINCE, Map3DPriority.SELECTION)

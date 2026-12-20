@@ -105,10 +105,10 @@ static func mesh_of(arrays: Array) -> ArrayMesh:
 ## The view's rivers, roads, trails and bridges: the build's bake when it is
 ## complete and its key matches every input today, else built now as before.
 ## True when the bake was used. The roads must be bound to their lines.
-static func build_layers(ctx: Map3DContext, scene_path: String, rivers: Map3DLayerRivers,
+static func build_layers(ctx: Map3DContext, qual: Map3DQualityView, scene_path: String, rivers: Map3DLayerRivers,
 		roads: Map3DLayerRoads) -> bool:
 	var dir := Map3DWorldLoader.data_dir(scene_path)
-	var row := ctx.q()
+	var row := qual.q()
 	if complete(dir, row, key(ctx.repo, dir, row)):
 		var m := load_all(dir, row)
 		rivers.build_baked(ctx, m["rivers"])
@@ -118,6 +118,6 @@ static func build_layers(ctx: Map3DContext, scene_path: String, rivers: Map3DLay
 		Map3DWorldLoader.warn_once("layers:" + dir,
 			"Map3DLayerBake: %s/layers is stale for step set %s — built at load instead; run tools/map3d/bake_layers.gd"
 			% [dir, step_set(row)])
-	rivers.build(ctx, scene_path)
+	rivers.build(ctx, scene_path, qual)
 	roads.build(rivers.courses())
 	return false

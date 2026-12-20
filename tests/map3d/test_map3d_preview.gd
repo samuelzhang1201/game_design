@@ -9,7 +9,7 @@ func test_a_preview_context_needs_no_game() -> void:
 	assert_not_null(ctx.repo)
 	assert_not_null(ctx.state(), "a blank state, not session.kernel.state")
 	assert_false(is_same(ctx.state(), session.kernel.state))
-	assert_eq(ctx.q(), Map3DQuality.row(ctx.repo, "high"))
+	assert_eq(ctx.qual.q(), Map3DQuality.row(ctx.repo, "high"))
 
 
 func test_no_build_means_no_meta_and_a_placeholder() -> void:
@@ -24,7 +24,7 @@ func test_the_borders_draw_from_a_blank_state() -> void:
 		ctx.meta = {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0],
 			"pack_px": [2560, 929], "sea_y": 5.0}
 	var code: String = ctx.repo.kingdoms.keys()[0]
-	assert_gt(Map3DBorders.kingdom_lines(ctx.repo, ctx.state(), ctx.meta, code, ctx.line_step()).size(), 0)
+	assert_gt(Map3DBorders.kingdom_lines(ctx.repo, ctx.state(), ctx.meta, code, ctx.qual.line_step()).size(), 0)
 
 
 func test_preview_children_have_no_owner() -> void:
