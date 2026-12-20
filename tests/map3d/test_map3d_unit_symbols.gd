@@ -477,27 +477,27 @@ func test_symbol_admission_cache_is_independent_of_camera_and_refreshes_same_day
 		ctx.distance = 100 + i
 		assert_eq(hud.call("_symbol_observations"), initial)
 	assert_eq(sight.calls, 1, "panning must not repeat admission")
-	assert_eq(ctx.ghost_calls, 1, "panning must not repeat last-known sight queries")
+	assert_eq(sight.ghost_calls, 1, "panning must not repeat last-known sight queries")
 	var code: String = st.regiments.keys()[0]
 	st.regiments[code]["x_m"] = int(st.regiments[code].get("x_m", 0)) + 1
 	hud.call("_symbol_observations")
-	assert_eq(ctx.calls, 2, "a same-day move invalidates admission")
+	assert_eq(sight.calls, 2, "a same-day move invalidates admission")
 	st.day += 1
 	hud.call("_symbol_observations")
-	assert_eq(ctx.ghost_calls, 3, "a new day invalidates last-known age")
-	ctx.game.dev = true
+	assert_eq(sight.ghost_calls, 3, "a new day invalidates last-known age")
+	sight.dev = true
 	hud.call("_symbol_observations")
-	assert_eq(ctx.calls, 4, "DEV mode invalidates public admission")
+	assert_eq(sight.calls, 4, "DEV mode invalidates public admission")
 	repo.balance["map3d_declutter_step_px"] = repo.bal("map3d_declutter_step_px") + 1.0
 	hud.call("_symbol_observations")
-	assert_eq(ctx.calls, 4, "a layout-only setting does not invalidate public admission")
+	assert_eq(sight.calls, 4, "a layout-only setting does not invalidate public admission")
 	repo.balance["ghost_keep_days"] = repo.bal("ghost_keep_days") + 1.0
 	hud.call("_symbol_observations")
-	assert_eq(ctx.calls, 5, "last-known expiry is an admission input")
+	assert_eq(sight.calls, 5, "last-known expiry is an admission input")
 	var arm: String = repo.army_scouting.keys()[0]
 	repo.army_scouting[arm]["scout_km"] = int(repo.army_scouting[arm]["scout_km"]) + 1
 	hud.call("_symbol_observations")
-	assert_eq(ctx.calls, 6, "scouting definitions are admission inputs")
+	assert_eq(sight.calls, 6, "scouting definitions are admission inputs")
 
 
 func test_offscreen_near_piece_stops_animation_and_returns_with_same_identity() -> void:
