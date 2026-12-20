@@ -4010,3 +4010,24 @@ guards it.
 | `view.line_mesh`, `camera()`, `cloud_count()`, `sea_material()`, `river_material()`, `cell_lut()`, `bridges()`, `marker_counts()`, `world()`, `viewport()`, `notice()`, `component(key)`, `selected_province()` … | the part itself: in tests and tools `view._lines`, `view._rig`, `view._clouds`, `view._roads`, `view._world`, `view._selection.province` …; scripts never reach the parts |
 | `Map3DPicker.bind`, `Map3DSelection.bind`, `Map3DInput.bind`, `Map3DRouteEdit.bind` / `control_points`, `Map3DSupplyLines.bind`, `Map3DHud.bind`, `Map3DHudPiece.view` | each takes the owners it reads (see the signatures); `Map3DRouteEdit` says `bent` |
 | a test stand-in for the order map (a bare `Node` with the old names) | extends `tests/ui/fake_order_map.gd` (a `Map3DOrderView`) |
+
+## The units layer and the duel driver split by job, each part owning its state
+
+**Date:** 2026-12-20. Issue #770 (step 2).
+
+`map3d_layer_units.gd` (487 lines) built the pieces, walked them, picked their clips
+and kept their boxes in one class over one set of dictionaries. `map3d_duel_driver.gd`
+(517) paired the duellists, stepped them, ran each pair's turns and kept the fallen.
+Both now split by job under `MAP3D.md`'s rule: each part owns its state and another
+part changes it only through its methods. Behaviour is unchanged. The pieces and
+figures themselves are still dictionaries written by several parts, which is step 3.
+
+| Was | Now |
+|---|---|
+| `Map3DLayerUnits._pieces`, `_live`, `_roster_was`, `_same_state`, `_leaving`, `_piece_of`, `_part`, `_drop`, `_build`, `_roster`, `_roster_key` | `Map3DUnitBuild.pieces`, `.live`, `.roster_was`, `.same_state`, `.leaving`, `.piece_of(ctx, code)`, `.part(ctx, code)`, `.drop`, `.build(ctx, …)`, `._cut(ctx)`, `Map3DUnitBuild.roster_key(ctx)`; signals `piece_ready`, `dropped` |
+| `Map3DLayerUnits._shown_xz`, `_track`, `_want_yaw`, `_yaw`, `_days`, `_day_of`, `_target_xz` | `Map3DUnitWalk` (`put`, `position_of`, `has_position`, `yaw_of`, `wanted_yaw_of`, `has_day`, `day_of`, `reset`, `forget`, `Map3DUnitWalk.target_xz(ctx, reg)`) |
+| `Map3DLayerUnits._settle`, the clip choice in `_sync_action` | `Map3DUnitAction.settle`, `.sync`, `Map3DUnitAction.play` |
+| `Map3DDuelDriver.step_rate`, `hand_back`, `_claim`, `_guard`, `_release`, `_pace`, `_aim`, `_start`, `_length` | `Map3DDuelPace.step_rate`, `.hand_back`, `.claim`, `.guard`, `.release`, `.pace`, `.aim`, `.start`, `.length` |
+| `Map3DDuelDriver._begin`, `_advance` | `Map3DDuelBout.begin`, `.advance(…, impacts, bursts, swings)` |
+| `Map3DDuelDriver._bodies`, `_losses`, `_fade`, `_wait_for_bodies` | `Map3DDuelDriver.falls` (`Map3DDuelFalls`: `plan`, `fall`, `fade`, `wait_for_bodies`); the driver's `plan_falls` and `fall` stay its commands |
+| the pairing inside `Map3DDuelDriver.run` | `Map3DDuelPairing.pair_up(battles, pairs, scrum, due, tune)` |

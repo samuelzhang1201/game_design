@@ -151,7 +151,7 @@ func test_he_stands_alone_ahead_of_the_first_rank_and_takes_no_place() -> void:
 			continue
 		var root: Node3D = piece["node"]
 		assert_false(rider.visible, "hung on a piece not yet seated: unseen (and unclickable) until he stands")
-		layer._shown_xz[code] = Vector2.ZERO  # before the camera: seated and shown
+		layer._walk.put(code, Vector2.ZERO)  # before the camera: seated and shown
 		layer._place(code, piece)
 		assert_true(root.visible)
 		rider.stand()

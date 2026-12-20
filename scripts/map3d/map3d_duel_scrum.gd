@@ -253,9 +253,9 @@ func aim(f: Dictionary, foes: Array, tune: Dictionary) -> bool:
 		return true
 	child["duel_offset"] = offset
 	child["duel_yaw"] = yaw
-	child["scrum_far"] = true  # its way back to its slot is a walk too (Map3DDuelDriver._release)
+	child["scrum_far"] = true  # its way back to its slot is a walk too (Map3DDuelPace.release)
 	var way := offset - (Vector2.ZERO if was == Vector2.INF else was)
-	var across := absf(way.dot(Vector2(cos(yaw), -sin(yaw))))  # what Map3DDuelDriver.step_rate treads is the rest
+	var across := absf(way.dot(Vector2(cos(yaw), -sin(yaw))))  # what Map3DDuelPace.step_rate treads is the rest
 	var far := way.length() > step_max or across > float(tune.get("side_h", INF)) * float(f["h"])
 	if far or child.get("step_up", false):
 		child["step_up"] = true

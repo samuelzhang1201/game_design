@@ -183,7 +183,7 @@ func test_a_selected_piece_glows_on_the_ground_under_it() -> void:
 	var code := String(r["regiment_code"])
 	_look_at_regiment(v, r, 2500.0)
 	var units := v._units as Map3DLayerUnits
-	var piece: Dictionary = units._pieces[code]
+	var piece: Dictionary = units._build.pieces[code]
 	assert_false(Map3DUnitGlow.shown(piece), "nothing selected, nothing glows")
 	_click(v, (v._hud.armies().unit_rects()[code] as Rect2).get_center())
 	assert_eq(v.selected_armies(), [code])
@@ -193,9 +193,9 @@ func test_a_selected_piece_glows_on_the_ground_under_it() -> void:
 	var half: Vector2 = (piece["extent"] as Vector2) * session.kernel.data.bal("map3d_unit_glow_ratio")
 	assert_almost_eq(glow.mesh.get_aabb().size.x, half.x * 2.0, 0.05, "the footprint's width")
 	assert_almost_eq(glow.mesh.get_aabb().size.z, half.y * 2.0, 0.05, "the footprint's depth")
-	for other: String in units._pieces:
+	for other: String in units._build.pieces:
 		if other != code:
-			assert_false(Map3DUnitGlow.shown(units._pieces[other]), "%s does not glow" % other)
+			assert_false(Map3DUnitGlow.shown(units._build.pieces[other]), "%s does not glow" % other)
 	v.clear_selection()
 	assert_false(Map3DUnitGlow.shown(piece), "let go, it goes out")
 
@@ -285,7 +285,7 @@ func test_a_piece_no_longer_drawn_is_freed() -> void:
 	var units := v._units as Map3DLayerUnits
 	units.refresh()
 	assert_true(units.has_piece(key), "the ghost stands as a piece")
-	var node: Node3D = units._pieces[key]["node"]
+	var node: Node3D = units._build.pieces[key]["node"]
 	session.fixture(func(s: GameState) -> void: s.sightings.clear())
 	units.refresh()
 	assert_false(units.has_piece(key), "its ghost gone, the piece is let go")
@@ -308,10 +308,10 @@ func test_a_stance_set_on_a_stopped_clock_reforms_the_piece_with_the_camera_stil
 	var units := v._units as Map3DLayerUnits
 	session.fixture(func(s: GameState) -> void: s.regiments[code]["order"] = ArmySystem.ORDER_STANDBY)
 	units.step(0.0)
-	assert_eq(String(units._pieces[code]["layout"]), Map3DFormation.BLOCK)
+	assert_eq(String(units._build.pieces[code]["layout"]), Map3DFormation.BLOCK)
 	session.fixture(func(s: GameState) -> void: s.regiments[code]["stance"] = "hold")
 	units.step(0.0)
-	assert_eq(String(units._pieces[code]["layout"]), Map3DFormation.LINE, "re-formed in line, no pan needed")
+	assert_eq(String(units._build.pieces[code]["layout"]), Map3DFormation.LINE, "re-formed in line, no pan needed")
 
 
 ## A standing piece keeps its facing when the camera moves (
@@ -323,10 +323,10 @@ func test_a_standing_piece_does_not_turn_with_the_camera() -> void:
 	var code := String(r["regiment_code"])
 	_look_at_regiment(v, r, 2500.0)
 	var units := v._units as Map3DLayerUnits
-	var yaw := float(units._want_yaw[code])
+	var yaw := float(units._walk.wanted_yaw_of(code))
 	v.look_at_pack(Vector2(float(r["x"]) + 40.0, float(r["y"]) - 30.0), 6000.0)
 	units.refresh()
-	assert_almost_eq(float(units._want_yaw[code]), yaw, 0.0001, "the pan turned nothing")
+	assert_almost_eq(float(units._walk.wanted_yaw_of(code)), yaw, 0.0001, "the pan turned nothing")
 
 
 # --- the rule ---------------------------------------------------------------------

@@ -57,8 +57,8 @@ func test_real_encounter_retains_ordinary_figure_size_and_returns_to_it() -> voi
 	layer.bind(ctx)
 	var scales := {}
 	for code: String in [own, foe]:
-		var piece := layer._piece_of(code)
-		layer._shown_xz[code] = Vector2.ZERO
+		var piece := layer._build.piece_of(layer.ctx, code)
+		layer._walk.put(code, Vector2.ZERO)
 		layer._place(code, piece)
 		scales[code] = (piece["node"] as Node3D).scale.x
 	var contacts := BattleContacts.discover_contacts(repo, state)
@@ -67,7 +67,7 @@ func test_real_encounter_retains_ordinary_figure_size_and_returns_to_it() -> voi
 	assert_eq(state.battles[0]["att"], [own], "marching into the enemy garrison makes the player attack")
 	var frozen := SaveLoad.state_hash(state)
 	for code: String in [own, foe]:
-		var piece := layer._piece_of(code)
+		var piece := layer._build.piece_of(layer.ctx, code)
 		assert_eq(piece.get("layout", ""), "physical_groups")
 		layer._place(code, piece)
 		for group: Dictionary in piece["groups"]:
@@ -76,9 +76,9 @@ func test_real_encounter_retains_ordinary_figure_size_and_returns_to_it() -> voi
 	assert_eq(SaveLoad.state_hash(state), frozen, "drawing never changes saved battle points/counts/facing")
 	state.battles.clear()
 	for code: String in [own, foe]:
-		var piece := layer._piece_of(code)
+		var piece := layer._build.piece_of(layer.ctx, code)
 		assert_ne(piece.get("layout", ""), "physical_groups")
-		layer._shown_xz[code] = Vector2.ZERO
+		layer._walk.put(code, Vector2.ZERO)
 		layer._place(code, piece)
 		assert_almost_eq((piece["node"] as Node3D).scale.x, float(scales[code]), 0.0001)
 
@@ -222,12 +222,12 @@ func test_paused_geometry_changes_invalidate_cache() -> void:
 	var layer := Map3DLayerUnits.new()
 	add_child_autofree(layer)
 	layer.bind(ctx)
-	var key := layer._roster_key()
+	var key := Map3DUnitBuild.roster_key(layer.ctx)
 	rows[0]["x_m"] += 30
-	assert_ne(layer._roster_key(), key, "same-day physical row change must refresh without camera motion")
-	key = layer._roster_key()
+	assert_ne(Map3DUnitBuild.roster_key(layer.ctx), key, "same-day physical row change must refresh without camera motion")
+	key = Map3DUnitBuild.roster_key(layer.ctx)
 	battle["group_facing"][code] = 37
-	assert_ne(layer._roster_key(), key, "saved facing participates independently of regiment/day hash")
+	assert_ne(Map3DUnitBuild.roster_key(layer.ctx), key, "saved facing participates independently of regiment/day hash")
 
 func test_only_admitted_live_units_expose_rows() -> void:
 	var helper: GDScript = load("res://scripts/map3d/map3d_battle_groups.gd") if ResourceLoader.exists("res://scripts/map3d/map3d_battle_groups.gd") else null
@@ -275,7 +275,7 @@ func test_reload_and_casualty_remove_stale_nodes() -> void:
 	add_child_autofree(layer)
 	layer.bind(ctx)
 	layer._battle.apply_snapshot({"map_units": {code: {"action": "MARCH"}}})
-	var piece := layer._piece_of(code)
+	var piece := layer._build.piece_of(layer.ctx, code)
 	assert_eq(piece.get("layout", ""), "physical_groups")
 	if piece.get("layout", "") != "physical_groups":
 		return
@@ -286,16 +286,16 @@ func test_reload_and_casualty_remove_stale_nodes() -> void:
 	var removed: Node3D = piece["groups"][2]["piece"]["node"]
 	personnel.move(repo, state, code, "fit", "wounded", 1)
 	rows.pop_back()
-	piece = layer._piece_of(code)
+	piece = layer._build.piece_of(layer.ctx, code)
 	assert_eq(piece["figures"], 2)
 	assert_eq(piece["groups"][0]["piece"]["node"], survivor, "optional slots retain live model identity")
 	assert_true(removed.is_queued_for_deletion())
 	assert_almost_eq(animator.current_animation_position, phase, 0.0001, "another slot removal cannot reseed surviving clip phase")
 	state.battles = []
-	piece = layer._piece_of(code)
+	piece = layer._build.piece_of(layer.ctx, code)
 	assert_ne(piece.get("layout", ""), "physical_groups", "leaving battle restores ordinary layout")
-	assert_false(layer._days.has(code), "no stale march forecast across mode changes")
-	layer._drop(code)
+	assert_false(layer._walk.has_day(code), "no stale march forecast across mode changes")
+	layer._build.drop(code)
 	assert_false(layer.has_piece(code))
 
 func test_group_mode_preserves_unit_seams() -> void:
@@ -317,11 +317,11 @@ func test_group_mode_preserves_unit_seams() -> void:
 	var layer := Map3DLayerUnits.new()
 	add_child_autofree(layer)
 	layer.bind(ctx)
-	var piece := layer._piece_of(code)
+	var piece := layer._build.piece_of(layer.ctx, code)
 	assert_eq(piece.get("layout", ""), "physical_groups")
 	if piece.get("layout", "") != "physical_groups":
 		return
-	layer._shown_xz[code] = Vector2.ZERO
+	layer._walk.put(code, Vector2.ZERO)
 	layer._place(code, piece)
 	assert_true(layer.has_piece(code))
 	assert_eq(layer.drawn_count(), 1, "two group models remain one selectable unit")
@@ -345,8 +345,8 @@ func test_group_mode_preserves_unit_seams() -> void:
 	assert_eq(Vector2(child.global_position.x, child.global_position.z), source_xz)
 	assert_eq(float(piece.camp_scale), camp_before)
 	var state_hash := SaveLoad.state_hash(state)
-	layer._live = [code]
-	layer._roster_was = layer._roster_key()
+	layer._build.live = [code]
+	layer._build.roster_was = Map3DUnitBuild.roster_key(layer.ctx)
 	layer.shown = true
 	layer.step(0.0)
 	ctx.camera_moved.emit()
@@ -547,7 +547,7 @@ func test_stale_nodes_cannot_export_hidden_live_groups() -> void:
 	var layer := Map3DLayerUnits.new()
 	add_child_autofree(layer)
 	layer.bind(ctx)
-	var piece := layer._piece_of(foe)
+	var piece := layer._build.piece_of(layer.ctx, foe)
 	Map3DBattleGroups.place(ctx, piece, Vector2.ZERO, 1.6, false)
 	assert_true(layer.group_geometry().has(foe))
 	ctx.dev = false
@@ -564,7 +564,7 @@ func test_signal_resizes_when_physical_model_scale_changes() -> void:
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
 	ctx.view_size = Vector2(1920, 1080)
 	layer.bind(ctx)
-	layer._pieces["own"] = piece
+	layer._build.pieces["own"] = piece
 	var model := Node3D.new()
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = BoxMesh.new()
@@ -600,7 +600,7 @@ func test_ghost_nodes_keep_last_known_geometry_after_hidden_mutation() -> void:
 	var layer := Map3DLayerUnits.new()
 	add_child_autofree(layer)
 	layer.bind(ctx)
-	layer._roster()
+	layer._build._cut(layer.ctx)
 	var key := Sighting.GHOST_CODE + foe
 	assert_true(layer.has_piece(key))
 	var piece := layer.built_piece(key)
@@ -620,7 +620,7 @@ func test_ghost_nodes_keep_last_known_geometry_after_hidden_mutation() -> void:
 		{"slot": 99, "count": 1, "role": "front", "x_m": 9999, "y_m": 9999, "path_m": [[1, 2]]}]}, "group_facing": {foe: 180}}]
 	state.foes[foe]["x_m"] -= 30000
 	preload("res://tests/kernel/personnel_helpers.gd").replace(repo, state, foe, 1)
-	layer._roster()
+	layer._build._cut(layer.ctx)
 	layer._place(key, layer.built_piece(key))
 	assert_eq(layer.built_piece(key)["node"], node)
 	assert_eq(node.global_transform, before, "hidden live movement/facing/losses cannot move a ghost")
@@ -647,7 +647,7 @@ func test_physical_groups_keep_informed_attack_chains_and_slot_keys() -> void:
 	add_child_autofree(layer)
 	layer.add_child(piece["node"])
 	layer.bind(Map3DContext.new(repo, {}))
-	layer._pieces["unit"] = piece
+	layer._build.pieces["unit"] = piece
 	layer.play("unit", "ATTACK")
 	for group: Dictionary in piece["groups"]:
 		var anim: AnimationPlayer = group["piece"]["anims"][0]
@@ -673,14 +673,14 @@ func test_nonbattle_fit_count_and_same_day_recovery_rebuild() -> void:
 	var ns := [0, 1, 100, 101, 900, 1000]
 	for i: int in ns.size():
 		personnel.replace(repo, state, code, ns[i])
-		var piece: Dictionary = layer._piece_of(code)
+		var piece: Dictionary = layer._build.piece_of(layer.ctx, code)
 		assert_eq(int(piece.get("figures", 0)), int(want[i]), "fit=%d" % ns[i])
 	personnel.replace(repo, state, code, 1000)
 	personnel.move(repo, state, code, "fit", "wounded", 100)
-	var key: Array = layer._roster_key().duplicate(true)
+	var key: Array = Map3DUnitBuild.roster_key(layer.ctx).duplicate(true)
 	personnel.move(repo, state, code, "wounded", "fit", 100)
-	assert_ne(layer._roster_key(), key, "same-day fit changes invalidate ordinary formations")
-	assert_eq(int(layer._piece_of(code).figures), 10)
+	assert_ne(Map3DUnitBuild.roster_key(layer.ctx), key, "same-day fit changes invalidate ordinary formations")
+	assert_eq(int(layer._build.piece_of(layer.ctx, code).figures), 10)
 
 func test_zero_fit_has_no_model_hit_box_and_fleet_keeps_counter_path() -> void:
 	var repo := SuiteData.repo()
@@ -693,8 +693,8 @@ func test_zero_fit_has_no_model_hit_box_and_fleet_keeps_counter_path() -> void:
 	layer.bind(ctx)
 	preload("res://tests/kernel/personnel_helpers.gd").replace(repo, state, code, 0)
 	state.battles = [{"att": [code], "def": [], "groups": {code: []}, "group_facing": {code: 0}}]
-	var piece := layer._piece_of(code)
-	layer._shown_xz[code] = Vector2.ZERO
+	var piece := layer._build.piece_of(layer.ctx, code)
+	layer._walk.put(code, Vector2.ZERO)
 	layer._place(code, piece)
 	assert_false(layer.screen_rects().has(code), "empty physical roots contribute no phantom pick box")
 	for reg: Dictionary in ctx.regiments():
@@ -702,7 +702,7 @@ func test_zero_fit_has_no_model_hit_box_and_fleet_keeps_counter_path() -> void:
 		var fleet := String(reg.regiment_code)
 		state.battles = [{"att": [fleet], "def": []}]
 		BattleGroups.refresh(repo, state, state.battles[0])
-		assert_eq(layer._piece_of(fleet), {}, "naval groups never create an empty soldier piece that suppresses its counter")
+		assert_eq(layer._build.piece_of(layer.ctx, fleet), {}, "naval groups never create an empty soldier piece that suppresses its counter")
 		return
 	fail_test("fixture needs a fleet")
 
@@ -768,9 +768,9 @@ func test_every_ordinary_arm_retains_original_readable_scale() -> void:
 		var arm := MapRegiments.army_piece(repo, reg)
 		if checked.has(arm) or String(reg.get("is_naval", "0")) == "1": continue
 		var code := String(reg.regiment_code)
-		var piece := layer._piece_of(code)
+		var piece := layer._build.piece_of(layer.ctx, code)
 		if piece.is_empty(): continue
-		layer._shown_xz[code] = Vector2.ZERO
+		layer._walk.put(code, Vector2.ZERO)
 		layer._place(code, piece)
 		var reference := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), ctx.view_size.y)
 		var expected := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.view_size.y, reference, piece["height_m"], piece["size"])
@@ -779,8 +779,8 @@ func test_every_ordinary_arm_retains_original_readable_scale() -> void:
 	assert_true(checked.has("infantry"))
 	assert_true(checked.has("archers"))
 	assert_true(checked.has("cavalry"))
-	var ordinary: Dictionary = layer._pieces.values()[0]
-	var ordinary_code := String(layer._pieces.keys()[0])
+	var ordinary: Dictionary = layer._build.pieces.values()[0]
+	var ordinary_code := String(layer._build.pieces.keys()[0])
 	var node: Node3D = ordinary.node
 	var scale_before := node.scale.x
 	var camp_before: float = ordinary.camp_scale

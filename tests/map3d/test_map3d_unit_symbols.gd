@@ -100,7 +100,7 @@ func test_one_mode_swaps_models_legend_and_unit_rectangles_without_state_changes
 	assert_eq(view._units.drawn_count(), 2)
 	var layer := view._world.get_node("Units") as Map3DLayerUnits
 	var figures := 0
-	for piece: Dictionary in layer._pieces.values():
+	for piece: Dictionary in layer._build.pieces.values():
 		figures += int(piece["figures"])
 	assert_eq(figures, 11)
 	var legend := view.get_node("Hud/LegendScroll/MilitaryLegend") as Control
@@ -446,10 +446,10 @@ func test_camera_only_model_refresh_does_not_rescan_admission_per_unit() -> void
 	var units := Map3DLayerUnits.new()
 	autofree(units)
 	units.bind(ctx)
-	var key := units._roster_key()
+	var key := Map3DUnitBuild.roster_key(units.ctx)
 	for i: int in 10:
 		ctx.distance = 100 + i
-		assert_eq(units._roster_key(), key, "camera moves do not change roster inputs")
+		assert_eq(Map3DUnitBuild.roster_key(units.ctx), key, "camera moves do not change roster inputs")
 	assert_lt(ctx.calls, 3, "render refresh must not multiply the public sight scan by the unit count")
 
 
@@ -497,8 +497,8 @@ func test_symbol_admission_cache_is_independent_of_camera_and_refreshes_same_day
 func test_offscreen_near_piece_stops_animation_and_returns_with_same_identity() -> void:
 	var view := _view()
 	var units := view._world.get_node("Units") as Map3DLayerUnits
-	var code: String = units._pieces.keys()[0]
-	var piece: Dictionary = units._pieces[code]
+	var code: String = units._build.pieces.keys()[0]
+	var piece: Dictionary = units._build.pieces[code]
 	var node: Node3D = piece["node"]
 	var target := view._ctx.to_pack(view.context().target)
 	var before := SaveLoad.state_hash(view._ctx.state())
@@ -506,7 +506,7 @@ func test_offscreen_near_piece_stops_animation_and_returns_with_same_identity() 
 	assert_true(node.visible, "clip culling preserves scouting fans, sound and render culling")
 	for anim: AnimationPlayer in piece["anims"]: assert_false(anim.active)
 	view.look_at_pack(target, 1500)
-	assert_same(units._pieces[code]["node"], node)
+	assert_same(units._build.pieces[code]["node"], node)
 	assert_true(node.visible)
 	for anim: AnimationPlayer in piece["anims"]: assert_true(anim.active)
 	assert_eq(SaveLoad.state_hash(view._ctx.state()), before)

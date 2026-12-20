@@ -282,12 +282,12 @@ func test_the_step_rate_is_its_ground_over_its_stride() -> void:
 	# 0.05 m in 0.05 s = 1 world m/s; at scale 0.5 that is 2 model m/s; a loop walks
 	# 1.4838 m in 1.1 s = 1.348909 m/s; 2 / 1.348909 = 1.482679.
 	var ahead := Vector2(0, -0.05)  # yaw 0 faces -Z
-	assert_almost_eq(Map3DDuelDriver.step_rate(ahead, 0.0, 0.05, 0.5, CLIP_S, STRIDE), 1.482679, 0.00001)
-	assert_almost_eq(Map3DDuelDriver.step_rate(-ahead, 0.0, 0.05, 0.5, CLIP_S, STRIDE), -1.482679, 0.00001,
+	assert_almost_eq(Map3DDuelPace.step_rate(ahead, 0.0, 0.05, 0.5, CLIP_S, STRIDE), 1.482679, 0.00001)
+	assert_almost_eq(Map3DDuelPace.step_rate(-ahead, 0.0, 0.05, 0.5, CLIP_S, STRIDE), -1.482679, 0.00001,
 		"backing away plays it backwards")
-	assert_almost_eq(Map3DDuelDriver.step_rate(Vector2(0.05, 0), PI / 2.0, 0.05, 0.5, CLIP_S, STRIDE), -1.482679, 0.00001,
+	assert_almost_eq(Map3DDuelPace.step_rate(Vector2(0.05, 0), PI / 2.0, 0.05, 0.5, CLIP_S, STRIDE), -1.482679, 0.00001,
 		"yaw pi/2 faces -X, so a step to +X backs away")
-	assert_eq(Map3DDuelDriver.step_rate(ahead, 0.0, 0.0, 0.5, CLIP_S, STRIDE), 0.0, "no frame, no rate")
+	assert_eq(Map3DDuelPace.step_rate(ahead, 0.0, 0.0, 0.5, CLIP_S, STRIDE), 0.0, "no frame, no rate")
 
 
 func test_a_duel_step_lasts_its_paced_seconds() -> void:
