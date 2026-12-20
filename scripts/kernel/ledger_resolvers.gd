@@ -30,7 +30,7 @@ const REPORT_KINDS := {"describes_province": "province", "describes_manor": "man
 	"describes_regiment": "regiment", "describes_town": "burg"}
 
 
-# One snapshot's plans (fix round 1 of M3 Task 4): Ledger.snapshot turns the
+# One snapshot's plans: Ledger.snapshot turns the
 # memo on at its start and off at its end, so SupplySystem.plan,
 # WorkshopSystem.plan, IndustrySystem.plan and MarketSystem.routes run at
 # most once a snapshot and never outlive it.
@@ -65,7 +65,7 @@ static func memo_bucket(bucket: String) -> Dictionary:
 ## subject: kind and code or cell): keyed by the dictionary's hash and
 ## confirmed by equality, so two subjects whose hashes collide never share
 ## an answer, and no subject is stringified (str() of a dictionary per call
-## cost the opened galaxy ~6 ms; Task 11 fix round 1, F7). Returns [found,
+## costs the opened galaxy ~6 ms). Returns [found,
 ## value].
 static func memo_subject(bucket: String, subj: Dictionary) -> Array:
 	var hits: Array = memo_bucket(bucket).get(subj.hash(), [])
@@ -152,8 +152,7 @@ static func intel_level(repo: DataRepository, state: GameState, subj: Dictionary
 ## (Ledger._province_code's `town` branch calls this instead). The
 ## uncached call scans every entry of `state.manor_province` looking for
 ## one that names this burg; a town's LEDGER links (`stands_on`,
-## `garrisons`, `describes_town`) ask its province up to four times over
-## (fix round 1, controller ruling).
+## `garrisons`, `describes_town`) ask its province up to four times over.
 static func burg_province(repo: DataRepository, state: GameState, burg: String) -> String:
 	if not memo_active():
 		return MarketSystem.province_of_burg(repo, state, burg)
@@ -382,8 +381,8 @@ static func _sort_name(row: Dictionary) -> String:
 
 
 ## A node's name, or "" when what it names no longer exists, cached per id
-## within one memo (fix round: the galaxy's worklist checks a new end's
-## label once to tell whether it still exists, then `_node` asked for the
+## within one memo (the galaxy's worklist checks a new end's label once to
+## tell whether it still exists, then `_node` asks for the
 ## same label again to build it — a manor's or a building's label rebuilds
 ## MapManors.label_of's lookups each time, doubling the cost of every newly
 ## discovered node and pushing the galaxy over its ms budget).

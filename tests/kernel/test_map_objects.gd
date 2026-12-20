@@ -121,7 +121,7 @@ func test_burg_card_carries_the_towns_facts_and_goods() -> void:
 	assert_eq(card["center"], Vector2(float(session.kernel.data.burgs[code]["x"]), float(session.kernel.data.burgs[code]["y"])))
 
 ## A town card offers a spy too, aimed at the town's own
-## point — burg_card's SPY_SEND wiring, untested until fix round 1.
+## point — burg_card's SPY_SEND wiring.
 func test_burg_card_offers_a_spy_at_its_point() -> void:
 	session.run(&"start_campaign", [42])
 	var realm: Dictionary = session.kernel.data.kingdoms[_player_realm()]
@@ -393,7 +393,7 @@ func test_the_manor_card_offers_the_orders_the_crown_can_give() -> void:
 	state.metrics["treasury"] = 0.0
 	var poor := MapCards.manor_card(real, state, theirs)   # its orders' errors are messages to test
 	assert_eq(Msg.key_of(poor["actions"][0]["error"]), "order.refused.no_gold")
-	# A spy the treasury cannot afford is disabled too (fix round 1,):
+	# A spy the treasury cannot afford is disabled too:
 	# SPY_SEND's "error" is ActionSystem's own answer,
 	# exactly like every other card action, not a fixed "".
 	assert_eq(String((poor["actions"][1] as Dictionary)["action_code"]), "SPY_SEND")

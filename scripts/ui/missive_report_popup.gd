@@ -25,8 +25,7 @@ func _ready() -> void:
 
 
 ## Centres the dialog over `map_rect` (the active screen's map panel, in
-## global coordinates) instead of the whole window (spec §2, fix round 1
-## finding 4). The popup itself keeps filling the window — Dim still darkens
+## global coordinates) instead of the whole window. The popup itself keeps filling the window — Dim still darkens
 ## everything — only the CenterContainer that places Window is bound to the
 ## map panel's own rect; GameRoot calls this right before open().
 func center_on(map_rect: Rect2) -> void:

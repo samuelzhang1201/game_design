@@ -177,11 +177,11 @@ func drill(id: String) -> void:
 			_opened[code] = true
 			_open_order.append(code)
 		# the province is selected AS the new chart is drawn: one restyle,
-		# not a second one after it (Task 11 fix round 1, F7: ~12 ms of the
-		# third province's stall)
+		# not a second one after it (a second costs ~12 ms when opening a
+		# third province)
 		_rebuild(true, id)
 		# opening frames the province and what it unfolded; closing frames
-		# nothing (Task 11 fix round 1, F8)
+		# nothing
 		if _opened.has(code):
 			_view.frame_opened(id)
 	else:

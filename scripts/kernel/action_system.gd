@@ -750,8 +750,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			var gid := Governance.governor_of(data, state, flow)
 			var c: Character = state.characters[gid]
 			# The opinions move FIRST and the letter is written LAST — after the
-			# order's own drift and costs too, at the end of execute (fix round
-			# 1 of M3 Task 4): his opinion sets how well he runs the flow, so on
+			# order's own drift and costs too, at the end of execute: his opinion sets how well he runs the flow, so on
 			# the audit day the letter's figures are the live projection.
 			c.change_opinion(int(data.bal("gov_audited_opinion")),
 				Msg.make("opinion.reason.audited", {"flow_lower": flow}), state.tick)
@@ -925,8 +924,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 ## An audit's letter, filed LAST, once every opinion the order moves has
 ## moved: its figures are then the flow as it now runs. An audit is a
 ## snapshot of ITS month — the LEDGER counts it only while state.tick is the
-## `tick` it was filed in (Ledger._audit_figure; controller ruling, M3 Task 4
-## fix round 1).
+## `tick` it was filed in (Ledger._audit_figure).
 func _file_audit(state: GameState, flow: String) -> void:
 	# the crown's own audit of its own flow: ground truth
 	var letter := MissiveLog.make("audit", "truth", state.absolute_day(),

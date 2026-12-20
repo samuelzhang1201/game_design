@@ -64,8 +64,8 @@ func _positions() -> Array:
 
 
 ## A cloud over the view, or — with a wind — just off its upwind side. With
-## `min_gap_m` in `p` and room in the sky (fix round 1, 2026-09-18: the
-## shipped sky, gap-blind, read as one fused landmass of shadow at 24 km), it
+## `min_gap_m` in `p` and room in the sky (a gap-blind sky reads as one fused
+## landmass of shadow at 24 km), it
 ## is a BEST EFFORT at a few candidates apart from every `existing` cloud,
 ## keeping the furthest found even when none clears the gap outright. With
 ## no `min_gap_m` (or an empty sky) this draws exactly ONE candidate, in the

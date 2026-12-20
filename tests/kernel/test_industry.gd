@@ -284,7 +284,7 @@ func test_the_tick_names_a_newly_idle_building_once() -> void:
 	tick.advance(s)
 	assert_eq(tick.newly_idle.size(), 1, "idle again after working: news again")
 
-# ---- fix round 1 (task review, controller rulings 2026-09-30) -----------
+# ---- the iron manor, idle buildings and other houses' manors ----------
 
 func _iron_manor() -> int:
 	var miner := _home_manor(func(c: int) -> bool: return ManorFocus.focus_allowed(data, c, "iron"))

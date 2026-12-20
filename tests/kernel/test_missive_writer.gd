@@ -68,8 +68,8 @@ func test_a_stale_order_writes_a_receipt_that_says_so() -> void:
 
 ## The reign's OPENING tick (tick 0, GameRoot's one call to session.run(&"next_tick")
 ## right after start_campaign, before any day is played) settles no real
-## month, so the very first engine.advance() files no report (fix round 1
-## finding 3) — the "settled month" this test checks is the one after it.
+## month, so the very first engine.advance() files no report — the "settled month"
+## this test checks is the one after it.
 func test_every_settled_month_files_one_steward_report_exact_to_the_economy() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var engine := TickEngine.new(repo)
@@ -88,8 +88,8 @@ func test_every_settled_month_files_one_steward_report_exact_to_the_economy() ->
 		Calendar.MONTH_ORDINALS[Calendar.month_ordinal_in_season(tick) - 1]])
 
 
-## Fix round 1 finding 3: three months of the same season used to share one
-## title ("Steward's report — Spring, Year 1"); each now names its own month.
+## Three months of the same season do not share one title ("Steward's report
+## — Spring, Year 1"): each names its own month.
 func test_three_months_of_one_season_get_distinct_report_titles() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var engine := TickEngine.new(repo)

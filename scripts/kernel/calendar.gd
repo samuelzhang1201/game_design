@@ -47,8 +47,8 @@ static func date(tick: int, day_in_tick: int = DAYS_PER_TICK) -> Dictionary:
 
 const MONTH_ORDINALS := ["I", "II", "III"]
 
-## A tick's place among its season's three months, 1..3 (fix round 1 finding
-## 3: the steward's report needs a title unique to its month, not just its
+## A tick's place among its season's three months, 1..3 (the steward's
+## report needs a title unique to its month, not just its
 ## season).
 static func month_ordinal_in_season(tick: int) -> int:
 	return ((maxi(tick, 1) - 1) % 3) + 1

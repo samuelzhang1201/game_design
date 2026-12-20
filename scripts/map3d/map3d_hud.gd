@@ -9,7 +9,7 @@ extends Control
 ## view. Mouse-transparent; Map3DView routes a click on compass_rect() to
 ## its turn-north. Redrawn on every camera move (Map3DContext.camera_moved).
 ##
-## Fix round 1: a pale halo (`halo_color`) under the scale bar's strokes/label and the needle's
+## A pale halo (`halo_color`) under the scale bar's strokes/label and the needle's
 ## shadow/N, so both read over bright ground (snow, sea) that the 2D map
 ## never had to contend with; a soft dark vignette behind the wheel so map
 ## symbols at a busy zoom (24 km) don't tangle with its spokes; a drop

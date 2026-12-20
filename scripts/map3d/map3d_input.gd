@@ -110,7 +110,7 @@ func _button(mb: InputEventMouseButton) -> bool:
 			_rdragged = false
 		elif not _rdragged:
 			# A right CLICK, never a turn: the order menu of the regiment under
-			# it, or — since fix round 1, 2026-09-28 — an offer to send a spy
+			# it, or an offer to send a spy
 			# there when the ground was hit instead; only a click on the sky
 			# still falls through untouched.
 			if view.right_click(mb.position):

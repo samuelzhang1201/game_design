@@ -684,7 +684,7 @@ func _settle_month(state: GameState) -> TickReport:
 	# The steward's report on the month just settled: ground
 	# truth. The reign's OPENING tick (tick 0, the one GameRoot runs once at
 	# start before any day is played) settles no real month, so it files no
-	# report (fix round 1 finding 3) — tick is 0 here only on that one call;
+	# report — tick is 0 here only on that one call;
 	# every later settled month has already been incremented past it.
 	if state.tick > 0:
 		MissiveLog.add(data, state, MissiveWriter.monthly(data, state, state.tick))

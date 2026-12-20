@@ -46,8 +46,8 @@ func test_a_tab_chooses_its_cluster_without_redrawing() -> void:
 
 
 ## A double-clicked province opens: its manors stand, its card fills the
-## column, and the camera frames it and every star it unfolded (Task 11 fix
-## round 1, F8); a second double click closes it and frames nothing new,
+## column, and the camera frames it and every star it unfolded; a second double
+## click closes it and frames nothing new,
 ## and Back closes it too.
 func test_a_double_clicked_province_opens_frames_and_closes() -> void:
 	var r: GameRoot = await _court()

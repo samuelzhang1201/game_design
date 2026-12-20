@@ -78,7 +78,7 @@ func test_a_spy_report_stops_the_clock_and_opens_the_dialog() -> void:
 		"the tab's label carries the count")
 
 
-## Fix round 1 finding 4: spec §2 says the dialog is "centred over the map
+## The dialog is "centred over the map
 ## panel", not the window — with the fixed left column always on, the map
 ## panel's own centre sits well right of the window's, so a window-centred
 ## dialog does not sit over it. Checked on the court screen; conversation_scene
@@ -124,10 +124,10 @@ func _menu_btn(r: GameRoot, node_name: String) -> Button:
 	return r.pause_menu().find_child(node_name, true, false)
 
 
-## Fix round 1: a spy report open (and a second waiting) when the player
+## A spy report open (and a second waiting) when the player
 ## restarts from the pause menu must not crash, and must leave nothing
-## behind to reopen or misfire once session.kernel.state is gone. Fix round 2: the
-## restart hotkey (R) skipped reports.reset() before — it now routes
+## behind to reopen or misfire once session.kernel.state is gone. The
+## restart hotkey (R) routes
 ## through restart_reign() like the pause menu's own button.
 func test_a_restart_mid_report_clears_the_queue_without_crashing() -> void:
 	var r: GameRoot = await _root()
@@ -164,7 +164,7 @@ func test_a_restart_mid_report_clears_the_queue_without_crashing() -> void:
 	assert_eq(r.reports.pending, [])
 
 
-## Fix round 1: same shape of bug via Load Game — the loaded (earlier-saved)
+## The same through Load Game — the loaded (earlier-saved)
 ## state never had the letters queued after the save, so their ids are
 ## genuinely stale, not just discarded.
 func test_a_load_mid_report_discards_a_stale_id_without_crashing() -> void:
@@ -187,7 +187,7 @@ func test_a_load_mid_report_discards_a_stale_id_without_crashing() -> void:
 	assert_eq(r.reports.pending, [])
 
 
-## Fix round 2: on_new_missives can open a report and, in the very same
+## on_new_missives can open a report and, in the very same
 ## stepped day, a pending event can still switch to CONVERSATION — an
 ## actively-open report must survive that (nothing is left in
 ## _pending_reports to reopen it if it were hidden), staying stacked above

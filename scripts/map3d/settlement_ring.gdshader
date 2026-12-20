@@ -6,7 +6,7 @@
 // anti-aliased stroke with a dark keyline so a pale ring holds on pale
 // ground.
 //
-// Fix round 1: at a near, steep-angle zoom the camera
+// At a near, steep-angle zoom the camera
 // still sees to the horizon, so every ring in the frustum was drawing,
 // unoccluded (no depth test) — hundreds of far rings, proven by bench (see
 // task-3-report.md). Each tier now carries max_view_m (camera-to-settlement

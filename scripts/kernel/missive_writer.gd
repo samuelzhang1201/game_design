@@ -80,7 +80,7 @@ static func monthly(repo: DataRepository, state: GameState, tick: int) -> Dictio
 	var centre := Vector2(float(prov.get("center_x", 0)), float(prov.get("center_y", 0)))
 	return MissiveLog.make("monthly", "truth", state.absolute_day(),
 		MissiveLog.subject("province", home, -1, centre),
-		# Titled by the MONTH (fix round 1 finding 3), not just the season —
+		# Titled by the MONTH, not just the season —
 		# three months a season shared "Steward's report — Spring, Year 1".
 		Msg.make("letter.title.monthly", {"season": Calendar.season_name(tick), "month": Calendar.MONTH_ORDINALS[Calendar.month_ordinal_in_season(tick) - 1], "year": Calendar.year_of(tick)}), facts)
 

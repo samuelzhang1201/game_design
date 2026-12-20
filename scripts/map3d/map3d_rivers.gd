@@ -4,18 +4,17 @@ extends RefCounted
 ## (tools/map3d/bake_world.py) carves each river's bed and writes its water
 ## line, source -> mouth, to rivers.json beside the built scene: per point
 ## [x_m, z_m, water_y_m, width_m, mouth 0..1] in world metres — a tributary's
-## course now ends ON its main river's smoothed centreline (Task 6 fix round
-## 3), and mouth is > 0 only on a course that truly ends at the sea. Each
+## course ends ON its main river's smoothed centreline, and mouth is > 0 only on a course that truly ends at the sea. Each
 ## point becomes two vertices ON the centreline whose NORMAL is the side to
 ## grow toward — water_river.gdshader widens them to the river's width, or
 ## to a minimum screen width far away, as border_line.gdshader does for
 ## borders.
 
 ## A river leaving (or entering) a lake reads in the bake as the water line
-## jumping tens of metres between two consecutive samples (Task 6 review;
-## fix round 1: raised from 2.0, which also fired on ordinary bed rises —
-## a river's own tributaries routinely climb a few metres between samples —
-## to 10.0, which only the genuine lake jumps in the pack clear). Real
+## jumping tens of metres between two consecutive samples (10.0: a lower
+## threshold also fires on ordinary bed rises — a river's own tributaries
+## routinely climb a few metres between samples — while only the genuine lake
+## jumps in the pack clear 10). Real
 ## callers always pass repo.bal("map3d_river_split_rise_m"); this default is
 ## for tests that don't carry a DataRepository.
 const DEFAULT_SPLIT_RISE_M := 10.0
@@ -27,19 +26,19 @@ const DEFAULT_END_FADE_M := 80.0
 ## rivers.json text -> [{code, pos: PackedVector3Array, width, mouth:
 ## PackedFloat32Array, true_mouth: bool}, plus on a river's final strip that
 ## does not reach the sea joined_end: true and — when another river's
-## course lies at its tip — end_fade_m, that river's local half-width (fix
-## round 4, _fit_joined_ends)]; [] for anything unreadable.
+## course lies at its tip — end_fade_m, that river's local half-width
+## (_fit_joined_ends)]; [] for anything unreadable.
 ##
 ## A course is split into separate strips wherever water_y rises by more
 ## than split_rise_m between consecutive points — a river leaving or
 ## entering a lake — so no vertical wall of water is drawn as one strip's
-## geometry. Strips stay CONTINUOUS (fix round 1): the point where a rise
+## geometry. Strips stay CONTINUOUS: the point where a rise
 ## crosses the threshold ends the strip before it AND starts the strip
 ## after it, so the two share that exact vertex — no point is ever dropped
 ## and no strip is ever shorter than 2 points, even with two rises back to
 ## back. `true_mouth` marks the strip that both carries the river's own
 ## final sample AND actually ends at the sea (the bake's own mouth field is
-## > 0 there; fix round 3 — a tributary's course now also ends on its main
+## > 0 there; a tributary's course also ends on its main
 ## river, with mouth == 0 throughout, and must NOT be read as a sea mouth:
 ## it has to fade out into the water it joins like any other cut end, not
 ## stay at full opacity as if it ran into the coast).
@@ -75,12 +74,11 @@ static func parse(text: String, split_rise_m: float = DEFAULT_SPLIT_RISE_M) -> A
 	return out
 
 
-## Fix round 4: a JOINED end — the river's own last sample, not a sea mouth
-## and not a lake cut — lies ON another river's course (Task 6 fix round 3).
-## Faded over the fixed end_fade_m (80 m) it stopped short of the main
-## river's bank and left a band of wet dirt; left at full opacity (fix round
-## 2) its tip ran on to the main river's centreline and drew a bright
-## sliver inside the main water. So it fades over the main river's LOCAL
+## A JOINED end — the river's own last sample, not a sea mouth and not a
+## lake cut — lies ON another river's course. Faded over the fixed
+## end_fade_m (80 m) it would stop short of the main river's bank and leave
+## a band of wet dirt; left at full opacity its tip would run on to the main
+## river's centreline and draw a bright sliver inside the main water. So it fades over the main river's LOCAL
 ## half-width instead: full strength at the bank, gone at the centreline.
 ## Sets "end_fade_m" on each joined strip whose neighbour lies within twice
 ## that neighbour's width (else the caller's end_fade_m stands), and inserts
@@ -189,13 +187,12 @@ static func _side_at(pos: PackedVector3Array, i: int) -> Vector2:
 	return Vector2(dir.y, -dir.x)
 
 
-## Raises a course's points so the water clears the REAL ground beneath it
-## (fix round 3): the ribbon is built once, flat across its width, straight
+## Raises a course's points so the water clears the REAL ground beneath it:
+## the ribbon is built once, flat across its width, straight
 ## from the bake's own sparse samples, but the ground is not flat — on a
 ## steep, narrow-sampled tributary the terrain can rise above the water
 ## plane at one edge even where the centreline clears it comfortably
-## (measured on knutshambe, the tributary joined to ashboury by Task 6 fix
-## round 3: centre clearance +3.25m at one point, its own right edge -0.38m,
+## (measured on knutshambe, the tributary joined to ashboury: centre clearance +3.25m at one point, its own right edge -0.38m,
 ## i.e. the ground there pokes just above the water). Where that happens the
 ## carved riverbed's own ground material shows through instead of the water
 ## shader — flat, hard-edged, no ripple, beside a neighbouring stretch that
@@ -231,8 +228,8 @@ static func clear_terrain(courses: Array, height_fn: Callable, margin: float) ->
 ## carries its fade in COLOR.a: 0 at a cut (or the river's true source, which
 ## fades in the same way — a river starts from nothing) rising to 1 over
 ## end_fade_m of arc length; the true mouth is the one end that is not cut,
-## since it runs into the sea (a tributary's joined end is neither — fix
-## round 3 — so it fades the same as any other cut, sliding under the river
+## since it runs into the sea (a tributary's joined end is neither, so it
+## fades the same as any other cut, sliding under the river
 ## it joins instead of ending at full opacity).
 ## water_river.gdshader multiplies its ALPHA by this.
 ##
@@ -268,7 +265,7 @@ static func ribbon_arrays(courses: Array, end_fade_m: float = DEFAULT_END_FADE_M
 	var index := PackedInt32Array()
 	var fade_span := maxf(end_fade_m, 0.001)
 	for c: Dictionary in courses:
-		# A joined end fades over its main river's half-width (fix round 4).
+		# A joined end fades over its main river's half-width.
 		var tail_span := maxf(float(c.get("end_fade_m", end_fade_m)), 0.001)
 		var pos: PackedVector3Array = c["pos"]
 		var width: PackedFloat32Array = c["width"]
