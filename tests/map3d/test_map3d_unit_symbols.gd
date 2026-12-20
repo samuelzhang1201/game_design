@@ -115,7 +115,7 @@ func test_one_mode_swaps_models_legend_and_unit_rectangles_without_state_changes
 	view._selection.select_box(Rect2(Vector2(-10000,-10000), Vector2(20000,20000)))
 	assert_eq(view.selected_armies().size(), 2, "one selection per actual unit, not per soldier")
 	for marker: Map3DSymbolMarker in view._hud.armies().markers():
-		assert_false(marker.has("text"), "no private strength metadata")
+		assert_false("text" in marker, "no private strength metadata")
 		assert_eq(Map3DPicker.army_pick(marker)["code"], marker.code)
 		assert_eq(view.pick_at((marker["rect"] as Rect2).get_center()), {"kind": "army", "code": marker["code"]})
 	view.set_military(false)
@@ -140,10 +140,10 @@ func test_wounded_only_unit_remains_one_symbol_and_never_reads_strength() -> voi
 	view.look_at_pack(view._ctx.to_pack(view.context().target), 2000)
 	var markers := view._hud.armies().markers()
 	assert_eq(markers.filter(func(m: ArmyMark) -> bool: return m.code == code).size(), 1)
-	for marker: Dictionary in markers:
-		assert_false(marker.has("text"))
-		assert_false(marker.has("size"))
-		assert_false(marker.has("reg"), "do not pass live personnel into draw/pick metadata")
+	for marker: ArmyMark in markers:
+		assert_false("text" in marker)
+		assert_false("size" in marker)
+		assert_false("reg" in marker, "do not pass live personnel into draw/pick metadata")
 
 
 func _symbols() -> Map3DUnitSymbols:
@@ -201,7 +201,7 @@ func test_the_top_card_and_the_count_of_cards() -> void:
 		var marker := symbols.marker(many, Vector2.ZERO)
 		assert_eq(marker["cards"], mini(n, 4))
 		assert_eq((marker["codes"] as Array).size(), n)
-		for secret: String in ["reg", "size", "text", "men"]: assert_false(marker.has(secret), "a stack counts units, never men")
+		for secret: String in ["reg", "size", "text", "men"]: assert_false(secret in marker, "a stack counts units, never men")
 
 
 func test_fanned_cards_stand_clear_of_each_other_and_of_their_place() -> void:
@@ -384,12 +384,12 @@ func test_fleet_counter_and_symbol_are_mutually_exclusive() -> void:
 	view.look_at_pack(ArmyRoute.position_of(view._repo, st, reg), 1500)
 	var near := view._hud.armies().markers().filter(func(m: ArmyMark) -> bool: return m.code == code)
 	assert_eq(near.size(), 1)
-	assert_true(near[0].has("text"), "near retains the fleet counter")
+	assert_true("text" in near[0], "near retains the fleet counter")
 	view.look_at_pack(ArmyRoute.position_of(view._repo, st, reg), 2000)
 	var far := view._hud.armies().markers().filter(func(m: ArmyMark) -> bool: return m.code == code)
 	assert_eq(far.size(), 1)
 	assert_eq(far[0]["arm"], "fleet")
-	assert_false(far[0].has("text"))
+	assert_false("text" in far[0])
 
 
 func test_camera_jitter_and_json_reload_preserve_full_campaign_and_physical_groups() -> void:
