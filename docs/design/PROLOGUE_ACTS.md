@@ -69,6 +69,8 @@ Who holds the Louthton's keys (`c0_warden_tomas` / `c0_warden_crown` / `c0_warde
 
 ### 3.4 The hungry year
 
+*Built.* The rules as built and the measured runs are below the statements.
+
 The opening says the realm is short of food. The numbers say otherwise: with every beat answered and no order on the map, the stores grow by about 4,300 a month, unrest stays at 0, and the purse and the stores both clear their lines by the reckoning whatever the player chose. Only contentment and unrest can fail the bond. The food crisis has to exist in the state before the arc that is built on it can work.
 
 Lowering the opening stores alone does not do it: two months of income refill them. The shortage is in the **yield**: the realm's grain lands give less until the first harvest (a cause the player can read on the card, with its end date), and recover with C0-11.
@@ -82,6 +84,20 @@ The balance is right when all of these hold, measured with no map orders over ev
 - All four endings are reached, *The Empty Winter* by at least a quarter of the policies *(tune)*.
 
 The bond's thresholds are set last, from those runs.
+
+**As built.**
+- **The lean year**: every answer to C0-01 lays the hazard `Dearth` (`hazard:Dearth`, §7.1) over the manors of the player's realm whose chief good is grain, cattle or sheep. It lasts 8 months, so it ends in month 9 with the harvest. There the chief good yields 250‰, and each month the realm pays +1.5 unrest and −1.5 contentment, all from `data/army/hazard_kinds.csv`. The province card shows it with its months left.
+- **The granary opens short**: the crown's civil stores start at a quarter of its month (`start_crown_civil_months`, `data/realm/balance.csv`); the lord's own stores keep `start_civil_months`.
+- **The prices** of the costly answers were raised so the dearest road spends past the 6,000 the purse line leaves (`ECONOMY_SYSTEM.md` §11): the informers 1,500, the crown's clerk 2,000, the hunt 1,000, revoking the wardenship 4,500, half the keys 1,500, the charter's warehouse 1,500, the Marshal's ride 3,000, the treaty 2,500.
+- **The bond**: `treasury>12000`, `grain>34000`, `unrest<25`, `peasant_contentment>45`.
+
+**Measured** with `tools/chapter0_balance.gd` (beria, seed 44, no map orders; the six named policies of `tools/chapter0_policies.gd` and 22 random ones):
+- C0-07 opens on 14,700–17,400 of civil stores, so the valley's 6,000 is a third or more on every policy. Before this the stores were 36,000–39,000.
+- At the reckoning the purse is 9,987–22,364, the stores 29,823–42,861, unrest 0.7–44.7, contentment 9.3–65.9.
+- The costliest answers fail the purse alone (9,987). The aggressive ones fail the peace and the people (42.7, 9.3). The stores fail alone on one policy and the people on another. **Unrest never fails alone**: wherever it fails, contentment fails with it.
+- All four endings are reached, and *The Empty Winter* on 21 of 28 policies.
+- The lean year's toll is +12 unrest by the harvest, apart from any choice.
+- `tests/simulation/test_hungry_year.gd` holds the statements to five of these policies.
 
 ### 3.5 The first wave: the foray
 
@@ -268,6 +284,7 @@ The laws were built after the prologue was written and no beat uses them; as the
 - **A war beat beside the story beat** *(built)*: `EventSystem.roll` yields a due `war_*` beat to the chain's, and answering that beat opens it in the same council (§2).
 - **A leave-court op** *(built)*: `leave_court:<who>:<reason>` in `EventEffects` marks a character gone from the court, vacates the seat they hold, and no place of the court finds them. Used by C0-12 and C0-12P (the Chancellor), C0-09/C0-20 (Ysolde), C0-30 (Malvern), C0-33 (Nora, if she goes over).
 - **A clear-flag op** *(built)*: `clear_flag:<name>` ends a standing fact a flag holds, so one flag answers "is it so now".
+- **A hazard op** *(built)*: `hazard:<kind>` lays a hazard kind over the player realm's manors whose chief good is one of the kind's `goods`, from now for its months (`Hazards.lay_over_goods`). C0-01 lays the lean year with it (§3.4).
 - **A decree op** in `EventEffects`: an event choice issues a law through the same courier path as the LAWS screen (`LAW_SET`), so it takes effect place by place as couriers arrive. The existing `law:` op stays for laws an event changes at once. Used by C0-07, C0-23 (conceding) and the readiness choices of C0-21.
 - **New `TriggerDsl` clauses**: the war's outcome since a host crossed (built for the foray: `host_beaten=<role>` and `host_plunder=<role>:<gold>`; to come: towns lost, towns still held, §4.1), a faction's stage (Tomas's faction ≥ a stage), an arc's state, whether a character is at court, a character's opinion of another against a value (twist 3), and a law's decreed value (`requires` on the law-reading choices of §6c).
 - **Anchors need nothing new**: `chapter_events.csv` already schedules a beat by `start_tick`.

@@ -865,6 +865,9 @@ func _drift(state: GameState, r: TickReport) -> void:
 	_apply(r, m, "church_opinion", float(built["church_opinion"]), Msg.make("world.month.chapels"))
 	_apply(r, m, "peasant_contentment", float(built["peasant_contentment"]), Msg.make("world.month.lords_in_residence"))
 	_apply(r, m, "unrest", float(built["unrest"]), Msg.make("world.month.walls"))
+	# The hazards' toll on the realm (a lean year's hunger, PROLOGUE_ACTS.md §3.4).
+	for toll: Dictionary in Hazards.realm_toll(data, state):
+		_apply(r, m, String(toll["metric"]), float(toll["delta"]), Msg.make("world.month.hazard", {"hazard": toll["hazard"]}))
 	# the tax in force across the realm, weighted by each province's people
 	# (laws, spec 2026-10-08 §4.3), not the decreed mirror
 	var taxed := LawSystem.weighted_number(data, state, "tax_rate")

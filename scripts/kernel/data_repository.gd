@@ -141,7 +141,9 @@ var war_mark_hazards: Dictionary = {}
 ## a town a war works on the WAR ROOM's sheet, by family (spec 2026-10-07-war-room-p3 §1.1).
 var war_works: Dictionary = {}
 ## data/army/hazard_kinds.csv: zone kind -> {label, months, public, wounds_permille,
-## morale, supply_loss_permille, pace_permille, ink} (spec 2026-10-07-war-room-p2 §2.2).
+## morale, supply_loss_permille, pace_permille, ink, yield_permille, goods (Array of
+## good codes), unrest, contentment} (spec 2026-10-07-war-room-p2 §2.2; the yield and
+## the realm's toll: PROLOGUE_ACTS.md §3.4).
 var hazard_kinds: Dictionary = {}
 ## data/army/army_town_defence.csv: "works|arm" -> {defend, attack} per mille, works
 ## town / walls / citadel (ArmyTerrain.works_of).

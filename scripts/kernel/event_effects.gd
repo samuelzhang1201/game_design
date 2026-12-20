@@ -125,6 +125,13 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				if not p[1] in state.event_state["flags"]:
 					state.event_state["flags"].append(p[1])
 				results.append({"kind": "flag", "flag": p[1]})
+			"hazard":
+				# hazard:<kind> — the kind laid over the player realm's manors
+				# whose chief good is one of its goods, for its months
+				# (Hazards.lay_over_goods; a lean year, PROLOGUE_ACTS.md §3.4).
+				var laid := Hazards.lay_over_goods(data, state, p[1])
+				if laid != "":
+					results.append({"kind": "hazard", "hazard_id": laid})
 			"clear_flag":
 				# clear_flag:<name> — a standing fact has stopped being true
 				# (a prisoner let out of the cells).

@@ -140,6 +140,11 @@ static func province_key(repo: DataRepository, state: GameState, code: String) -
 		# An idle building makes and eats nothing (M5): its line moves.
 		if state.idle_buildings.has(k):
 			parts.append("i%s=%s" % [k, str(state.idle_buildings[k])])
+		# A hazard there may cut its yield (Hazards.yield_permille): the
+		# tick above catches one ending, this one beginning.
+		var hazards := Hazards.at_cell(state, id)
+		if not hazards.is_empty():
+			parts.append("h%s=%s" % [k, ",".join(hazards)])
 	return "|".join(parts)
 
 static func recompute_province(repo: DataRepository, state: GameState, code: String) -> void:
@@ -238,7 +243,7 @@ static func tax_table(repo: DataRepository, state: GameState, cells: Array) -> D
 ## the laws in force too, so a courier's arrival turns it (the rate metrics
 ## stay for a state with no law state, which reads them, R8).
 static func realm_signature(state: GameState) -> String:
-	return "%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d" % [state.tick, state.manor_owner.hash(),
+	return "%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d" % [state.tick, state.hazards_rev, state.manor_owner.hash(),
 		state.manor_buildings.hash(), state.manor_focus.hash(), state.idle_buildings.hash(),
 		state.world.hash(),
 		state.province_owner.hash(), state.manor_province.hash(), state.law_in_force.hash(),

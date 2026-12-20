@@ -121,7 +121,7 @@ func test_the_pools_start_with_months_of_the_crowns_own_production() -> void:
 	assert_eq(int(s.metrics["lord_strategic"]), int(p["lord"]["strategic"]) * st)
 	assert_eq(int(s.metrics["lord_civil"]), int(p["lord"]["civil"]) * cv)
 	assert_eq(int(s.metrics["strategic"]), int(p["realm_share"]["strategic"]) * st)
-	assert_eq(int(s.metrics["grain"]), int(p["realm_share"]["civil"]) * cv)
+	assert_eq(int(s.metrics["grain"]), int(roundf(float(int(p["realm_share"]["civil"])) * data.bal("start_crown_civil_months"))))
 	assert_gt(int(s.metrics["lord_gold"]), 0, "the lord starts with what his towns hold")
 
 func test_outcomes_drain_into_next_report() -> void:

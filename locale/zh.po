@@ -1412,7 +1412,7 @@ msgid "council.template.event_c0_01_purse.any.0.text"
 msgstr "先呈上来的是账簿，而不是演说。总管念得兴致盎然；首相搁在椅子扶手上的那只手，一动不动。"
 
 msgid "council.template.event_c0_02_investigate.any.0.text"
-msgstr "四百金付给了没有名字的人，烛芯还没剪，Quill 已经走了。"
+msgstr "一千五百金付给了没有名字的人，烛芯还没剪，Quill 已经走了。"
 
 msgid "council.template.event_c0_02_summon.any.0.text"
 msgstr "安全通行证写就，盖上了印。长桌尽头，你兄长手上转动的戒指恰好停了一次心跳的工夫。"
@@ -1466,7 +1466,7 @@ msgid "council.template.event_c0_06_accept.any.0.text"
 msgstr "钥匙留在原处，漏洞也留在原处。四个数字写了下来，宫廷也随之把他一并记下。"
 
 msgid "council.template.event_c0_06_revoke.any.0.text"
-msgstr "一千二百金换来了锁、书记官和一声冷冰冰的道谢。到周末，河谷的粮仓已听命于王室。"
+msgstr "四千五百金换来了锁、书记官和一声冷冰冰的道谢。到周末，河谷的粮仓已听命于王室。"
 
 msgid "council.template.event_c0_06_split.any.0.text"
 msgstr "钥匙配了两套，总管拿着她那套赶到河谷大门时，守护者还没摸到自己的那一套。"
@@ -1475,7 +1475,7 @@ msgid "council.template.event_c0_06p_accept.any.0.text"
 msgstr "钥匙留在原处。桌边没有人反对，也没有人抬头，四个数字在一间极静的屋子里被写了下来。"
 
 msgid "council.template.event_c0_06p_revoke.any.0.text"
-msgstr "一千二百金换来了锁和书记官。听过那些数字的议会看着你兄长把钥匙放在账簿上，一环接着一环。"
+msgstr "四千五百金换来了锁和书记官。听过那些数字的议会看着你兄长把钥匙放在账簿上，一环接着一环。"
 
 msgid "council.template.event_c0_06p_split.any.0.text"
 msgstr "钥匙配了两套。总管当着众人的面签收了她的那套，并把所签的内容大声念了出来。"
@@ -1520,10 +1520,10 @@ msgid "council.template.event_c0_10_copies.any.0.text"
 msgstr "一份清晰的抄本送到了河谷的每一座厅堂。到第四天，守护者自己的领主们就替他打开了道路，而且并不温和。"
 
 msgid "council.template.event_c0_10_march.any.0.text"
-msgstr "元帅用去了两千金和四天时间。第五天大车动了；守门的长矛手拿的钱，还不够让他们死守在那里。"
+msgstr "元帅用去了三千金和四天时间。第五天大车动了；守门的长矛手拿的钱，还不够让他们死守在那里。"
 
 msgid "council.template.event_c0_10_treat.any.0.text"
-msgstr "一千五百金打开了道路，还买来一封谈论相互谅解的客气信。"
+msgstr "两千五百金打开了道路，还买来一封谈论相互谅解的客气信。"
 
 msgid "council.template.event_c0_11h_read.any.0.text"
 msgstr "各栏数字从头念到了尾。最后一栏沉甸甸的，整个大厅都听见了它落地的声音。"
@@ -3249,6 +3249,9 @@ msgstr "越过他授予了特许状"
 msgid "data.chapter_choice.c0_08.grant.effects.4"
 msgstr "王室印章之下的新行会"
 
+msgid "data.chapter_choice.c0_08.grant.effects.6"
+msgstr "由王室出资为行会建仓"
+
 msgid "data.chapter_choice.c0_08.grant.label"
 msgstr "授予特许状"
 
@@ -3281,6 +3284,9 @@ msgstr "放出布道者，让他签下自己的特许状"
 
 msgid "data.chapter_choice.c0_08s.release.effects.4"
 msgstr "获释并签下自己的特许状"
+
+msgid "data.chapter_choice.c0_08s.release.effects.6"
+msgstr "由王室出资为行会建仓"
 
 msgid "data.chapter_choice.c0_08s.release.label"
 msgstr "释放他，并授予特许状"
@@ -4508,6 +4514,9 @@ msgstr "楔形阵"
 
 msgid "data.hazard_kind.avalanche.label"
 msgstr "雪崩"
+
+msgid "data.hazard_kind.dearth.label"
+msgstr "荒年"
 
 msgid "data.hazard_kind.disease.label"
 msgstr "瘟疫"
@@ -6815,6 +6824,9 @@ msgstr "民用"
 
 msgid "goods.pool.strategic"
 msgstr "战略"
+
+msgid "hazard.label.dearth"
+msgstr "收成前的荒年"
 
 msgid "hazard.label.foraging"
 msgstr "{province}的就地征粮"
@@ -12579,6 +12591,9 @@ msgstr "储备不能低于零"
 
 msgid "world.month.harvest"
 msgstr "收成入仓"
+
+msgid "world.month.hazard"
+msgstr "{hazard}"
 
 msgid "world.month.life_goes_on"
 msgstr "日子照常过"

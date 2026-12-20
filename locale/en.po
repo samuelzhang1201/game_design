@@ -1540,7 +1540,7 @@ msgid "council.template.event_c0_01_purse.any.0.text"
 msgstr "The ledgers come up before the speeches do. The Steward reads with evident pleasure; the Chancellor's hand is very still on the arm of his chair."
 
 msgid "council.template.event_c0_02_investigate.any.0.text"
-msgstr "Four hundred gold goes out to men with no names, and Quill is gone before the candles are trimmed."
+msgstr "Fifteen hundred gold goes out to men with no names, and Quill is gone before the candles are trimmed."
 
 msgid "council.template.event_c0_02_summon.any.0.text"
 msgstr "A safe conduct is written out and sealed. At the far end of the table your brother's ring stops turning for exactly one heartbeat."
@@ -1594,7 +1594,7 @@ msgid "council.template.event_c0_06_accept.any.0.text"
 msgstr "The keys stay where they are, and so does the leak. Four figures are written down and the court writes them down with him."
 
 msgid "council.template.event_c0_06_revoke.any.0.text"
-msgstr "Twelve hundred gold buys locks, clerks and a very cold thank-you. The valley's granaries answer to the crown by the end of the week."
+msgstr "Four and a half thousand gold buys locks, clerks and a very cold thank-you. The valley's granaries answer to the crown by the end of the week."
 
 msgid "council.template.event_c0_06_split.any.0.text"
 msgstr "Two sets of keys are cut, and the Steward is at the valley gate with hers before the Warden reaches his own."
@@ -1603,7 +1603,7 @@ msgid "council.template.event_c0_06p_accept.any.0.text"
 msgstr "The keys stay where they are. Nobody at the table objects, and nobody looks up, and the four figures are written down in a very quiet room."
 
 msgid "council.template.event_c0_06p_revoke.any.0.text"
-msgstr "Twelve hundred gold buys locks and clerks. The council that heard the figures watches your brother lay the keys on the book, one ring after another."
+msgstr "Four and a half thousand gold buys locks and clerks. The council that heard the figures watches your brother lay the keys on the book, one ring after another."
 
 msgid "council.template.event_c0_06p_split.any.0.text"
 msgstr "Two sets of keys are cut. The Steward signs for hers in front of everyone, and reads what she is signing aloud."
@@ -1648,10 +1648,10 @@ msgid "council.template.event_c0_10_copies.any.0.text"
 msgstr "A fair copy goes to every hall in the valley. By the fourth day the Warden's own lords are opening the road for him, and not gently."
 
 msgid "council.template.event_c0_10_march.any.0.text"
-msgstr "The Marshal takes two thousand gold and four days. The carts move on the fifth; the spearmen at the gate were not paid enough to be there."
+msgstr "The Marshal takes three thousand gold and four days. The carts move on the fifth; the spearmen at the gate were not paid enough to be there."
 
 msgid "council.template.event_c0_10_treat.any.0.text"
-msgstr "Fifteen hundred gold opens the road and buys a courteous letter about mutual understanding."
+msgstr "Two and a half thousand gold opens the road and buys a courteous letter about mutual understanding."
 
 msgid "council.template.event_c0_11h_read.any.0.text"
 msgstr "The columns are read out to the end. The last of them is heavy, and the hall hears it land."
@@ -3414,6 +3414,9 @@ msgstr "a charter granted over his head"
 msgid "data.chapter_choice.c0_08.grant.effects.4"
 msgstr "a new guild under the crown's seal"
 
+msgid "data.chapter_choice.c0_08.grant.effects.6"
+msgstr "the guild's warehouse at the crown's charge"
+
 msgid "data.chapter_choice.c0_08.grant.label"
 msgstr "Grant the charter"
 
@@ -3446,6 +3449,9 @@ msgstr "the preacher let out to sign his own charter"
 
 msgid "data.chapter_choice.c0_08s.release.effects.4"
 msgstr "let out to sign his own charter"
+
+msgid "data.chapter_choice.c0_08s.release.effects.6"
+msgstr "the guild's warehouse at the crown's charge"
 
 msgid "data.chapter_choice.c0_08s.release.label"
 msgstr "Release him, and grant the charter"
@@ -4680,6 +4686,9 @@ msgstr "Wedge"
 
 msgid "data.hazard_kind.avalanche.label"
 msgstr "avalanche"
+
+msgid "data.hazard_kind.dearth.label"
+msgstr "lean year"
 
 #. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
 msgid "data.hazard_kind.disease.label"
@@ -7023,6 +7032,9 @@ msgstr "civil"
 
 msgid "goods.pool.strategic"
 msgstr "strategic"
+
+msgid "hazard.label.dearth"
+msgstr "the lean year before the harvest"
 
 #. a hazard's label when the kernel makes the hazard, and the sentences about hazards (Hazards, ArmyConduct, RaidSystem, SupplySystem; I18N step 21e)
 msgid "hazard.label.foraging"
@@ -13154,6 +13166,9 @@ msgstr "the stores cannot fall below empty"
 
 msgid "world.month.harvest"
 msgstr "the harvest comes in"
+
+msgid "world.month.hazard"
+msgstr "{hazard}"
 
 msgid "world.month.life_goes_on"
 msgstr "life goes on"

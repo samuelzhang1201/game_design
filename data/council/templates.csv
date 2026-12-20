@@ -110,7 +110,7 @@ event_c0_01_hear,,"One by one the offices speak, and the last of them speaks lon
 event_c0_01_purse,,The ledgers come up before the speeches do. The Steward reads with evident pleasure; the Chancellor's hand is very still on the arm of his chair.
 event_c0_01_oath,,"Five men swear on the same cold iron, and the Spymaster watches the order in which they kneel."
 event_c0_02_suppress,,The Marshal is already calling for horses. Nobody at the table meets the Chaplain's eye.
-event_c0_02_investigate,,"Four hundred gold goes out to men with no names, and Quill is gone before the candles are trimmed."
+event_c0_02_investigate,,"Fifteen hundred gold goes out to men with no names, and Quill is gone before the candles are trimmed."
 event_c0_02_summon,,A safe conduct is written out and sealed. At the far end of the table your brother's ring stops turning for exactly one heartbeat.
 event_c0_03s_burn_it,,It burns badly and takes most of the morning. The Chancellor sends up a very good wine at supper and does not say why.
 event_c0_03s_read_it,,You have it opened on the table before the serjeant has left the room.
@@ -126,10 +126,10 @@ event_c0_05_confront,,The book goes round the table in a silence you can hear. T
 event_c0_05_lock_it,,Two turns of the key. The Chancellor visibly ages backwards.
 event_c0_05_ysolde,,"She comes at once, sees the open book, and does not pretend. What she says about the millers takes four sentences and costs her the dowry she has left."
 event_c0_06_accept,,"The keys stay where they are, and so does the leak. Four figures are written down and the court writes them down with him."
-event_c0_06_revoke,,"Twelve hundred gold buys locks, clerks and a very cold thank-you. The valley's granaries answer to the crown by the end of the week."
+event_c0_06_revoke,,"Four and a half thousand gold buys locks, clerks and a very cold thank-you. The valley's granaries answer to the crown by the end of the week."
 event_c0_06_split,,"Two sets of keys are cut, and the Steward is at the valley gate with hers before the Warden reaches his own."
 event_c0_06p_accept,,"The keys stay where they are. Nobody at the table objects, and nobody looks up, and the four figures are written down in a very quiet room."
-event_c0_06p_revoke,,"Twelve hundred gold buys locks and clerks. The council that heard the figures watches your brother lay the keys on the book, one ring after another."
+event_c0_06p_revoke,,"Four and a half thousand gold buys locks and clerks. The council that heard the figures watches your brother lay the keys on the book, one ring after another."
 event_c0_06p_split,,"Two sets of keys are cut. The Steward signs for hers in front of everyone, and reads what she is signing aloud."
 event_c0_07_lend,,"Six thousand out of the stores, carted down the Louthton in the worst week of the year and handed out in the mill yards. They will not forget who sent it, one way or the other."
 event_c0_07_sell,,They buy what they can. The crown is nine hundred gold richer and the valley has learned what kind of crown it is.
@@ -143,8 +143,8 @@ event_c0_08s_try_him,,"The trial is short and lawful, which is the worst that ca
 event_c0_09_accept,,The coffer is carried in and the betrothal is sealed. Your cousin says all the right words in the right order and does not look at you once.
 event_c0_09_refuse,,"The envoy takes the refusal beautifully, as she takes everything, and the coffer goes back north unopened."
 event_c0_09_turn_it,,"You sign the treaty, and then you ask about the sickle. Envoy Kolev's face does not move, and the grain road north closes that month."
-event_c0_10_march,,The Marshal takes two thousand gold and four days. The carts move on the fifth; the spearmen at the gate were not paid enough to be there.
-event_c0_10_treat,,Fifteen hundred gold opens the road and buys a courteous letter about mutual understanding.
+event_c0_10_march,,The Marshal takes three thousand gold and four days. The carts move on the fifth; the spearmen at the gate were not paid enough to be there.
+event_c0_10_treat,,Two and a half thousand gold opens the road and buys a courteous letter about mutual understanding.
 event_c0_10_copies,,"A fair copy goes to every hall in the valley. By the fourth day the Warden's own lords are opening the road for him, and not gently."
 event_c0_11h_read,,"The columns are read out to the end. The last of them is heavy, and the hall hears it land."
 event_c0_11h_walk,,"You are out in the stubble with the reapers when the tallies come in, and they are heavy, and the shouting reaches you across the field."

@@ -28,6 +28,7 @@ tariff_per_sales_tax,2,ECONOMY: a settlement's tariff = its town goods' gold x t
 crown_share_permille,200,"ECONOMY (docs/design/ECONOMY_SYSTEM.md §4.3): per mille, the dues each house of the realm owes the crown of the tax of the manors it holds, and the crown's share of the strategic and civil goods of the realm's provinces it does NOT control; the crown's own house's tax and its provinces' goods go to the lord in full"
 start_strategic_months,2,ECONOMY: the strategic stock at the start = the crown's monthly strategic goods x this
 start_civil_months,3,ECONOMY: the civil stock at the start = the crown's monthly civil goods x this
+start_crown_civil_months,0.25,"PROLOGUE_ACTS.md §3.4: the crown's own civil stores at the start = its share of the realm's monthly civil goods x this, rounded (the granary the opening calls short); the lord's keep start_civil_months"
 dev_start_renaissance,100,DEVELOPMENT AXES: the realm's Renaissance score at the start (0-1000)
 dev_start_chivalry,100,DEVELOPMENT AXES: the realm's Chivalry score at the start (0-1000)
 dev_decay_per_month,1,DEVELOPMENT AXES: points each score loses a month toward its dev_start_<axis>

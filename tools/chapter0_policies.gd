@@ -1,0 +1,143 @@
+extends RefCounted
+## Act I played on the real day loop through the kernel's queue, with no
+## order given on the map and every beat answered by one policy
+## (docs/design/PROLOGUE_ACTS.md §3.4). Used by tools/chapter0_balance.gd,
+## which prints the runs, and tests/simulation/test_hungry_year.gd, which holds
+## §3.4's statements to them.
+##
+## Policies, each a way to pick one of a beat's offered choices:
+##   first, last       the first or the last choice offered
+##   costliest         the choice that spends the most (gold, and the grain of
+##                     `world:metrics.grain` ops at the grain's price); ties go
+##                     to the first
+##   cheapest          the one that spends the least
+##   aggressive        the highest centralism + militarism
+##   gentle            the lowest
+##   randomN           a fixed random pick per beat, seeded by the name
+
+const ENDINGS := ["c0_13", "c0_13k", "c0_14", "c0_14p", "c0_14l", "c0_14lh", "c0_15", "c0_15p", "c0_16", "c0_16p"]
+const LAST_DAY := 420
+
+var repo: DataRepository
+var kernel: Kernel
+
+
+func _init(data: DataRepository) -> void:
+	repo = data
+
+
+## One campaign of `seed_value` under `policy`: {policy, ending, day, beats,
+## picked (event id -> choice id), at_07 {grain}, at_12 {treasury, grain,
+## unrest, content} (when the last reckoning opens, before its answer reads the
+## bond), peak_unrest (before the harvest), hunger_unrest (the hazards' own
+## unrest before the harvest, from the months' reports), error ("" or why the
+## run stopped)}.
+func play(policy: String, seed_value: int) -> Dictionary:
+	kernel = Kernel.new(repo)
+	run(&"start_campaign", [seed_value])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(policy)
+	var out := {"policy": policy, "ending": "", "beats": [], "picked": {}, "at_07": {}, "at_12": {},
+		"peak_unrest": 0.0, "hunger_unrest": 0.0, "error": ""}
+	var harvested := false
+	var hunger := Msg.make("world.month.hazard", {"hazard": Msg.make("hazard.label.dearth")})
+	while state().absolute_day() < LAST_DAY and String(out["ending"]) == "":
+		var day: Dictionary = run(&"advance_day")
+		while String(day["status"]) == "blocked":
+			var d: Dictionary = day["decision"]
+			var token := String(d["token"])
+			var choice := "continue" if String(d.get("kind", "")) == "encounter" \
+				else BattleEvents.commander_choice(repo, state(), state().battle_events[token])
+			run(&"resolve_battle_decision", [token, choice])
+			day = run(&"advance_day")
+		if String(day["status"]) != "complete":
+			out["error"] = "stopped on day %d: %s" % [state().absolute_day(), day]
+			break
+		var m: Dictionary = state().metrics
+		if not harvested:
+			out["peak_unrest"] = maxf(float(out["peak_unrest"]), float(m["unrest"]))
+			if kernel.current_report != null and bool(day.get("ticked", false)):
+				for delta: Dictionary in kernel.current_report.metric_deltas:
+					if String(delta["metric"]) == "unrest" and delta["reason"] == hunger:
+						out["hunger_unrest"] = float(out["hunger_unrest"]) + float(delta["delta"])
+		while not state().pending_event.is_empty():
+			var ev: Dictionary = state().pending_event
+			var id := String(ev["event_id"])
+			(out["beats"] as Array).append(id)
+			if id == "c0_07":
+				out["at_07"] = {"grain": float(m["grain"])}
+			if id in ["c0_11h", "c0_11t"]:
+				harvested = true
+			if id in ["c0_12", "c0_12p"]:
+				out["at_12"] = {"treasury": float(m["treasury"]), "grain": float(m["grain"]),
+					"unrest": float(m["unrest"]), "content": float(m["peasant_contentment"])}
+			if id in ENDINGS:
+				out["ending"] = id
+			var roll := rng.randi_range(0, 99)
+			var pick := String(pick_of(policy, rows_of(id, ev["choices"]), roll)["choice_id"])
+			out["picked"][id] = pick
+			run(&"apply_event_choice", [pick])
+	out["day"] = state().absolute_day()
+	return out
+
+
+func run(kind: StringName, cmd_args: Array = []) -> Variant:
+	var id := kernel.post(kind, cmd_args)
+	kernel.step()
+	for o: Dictionary in kernel.drain_outbox():
+		if int(o["id"]) == id:
+			return o["reply"]
+	return null
+
+
+func state() -> GameState:
+	return kernel.state
+
+
+## The offered choices' data rows, in the order offered.
+func rows_of(event_id: String, offered: Array) -> Array:
+	var out: Array = []
+	for o: Dictionary in offered:
+		for c: Dictionary in repo.event_choices_all():
+			if String(c["event_id"]) == event_id and String(c["choice_id"]) == String(o["choice_id"]):
+				out.append(c)
+	return out
+
+
+func pick_of(policy: String, choices: Array, roll: int) -> Dictionary:
+	if policy.begins_with("random"):
+		return choices[roll % choices.size()]
+	if policy == "last":
+		return choices[choices.size() - 1]
+	if policy == "first":
+		return choices[0]
+	var best: Dictionary = choices[0]
+	var best_score := -INF
+	for c: Dictionary in choices:
+		var s := 0.0
+		match policy:
+			"costliest":
+				s = spent(c)
+			"cheapest":
+				s = -spent(c)
+			"aggressive":
+				s = float(c.get("centralism", 0)) + float(c.get("militarism", 0))
+			"gentle":
+				s = -float(c.get("centralism", 0)) - float(c.get("militarism", 0))
+		if s > best_score:
+			best_score = s
+			best = c
+	return best
+
+
+## What a choice spends: gold, and grain taken off the crown's stores, valued
+## at the grain's price.
+func spent(c: Dictionary) -> float:
+	var total := 0.0
+	for raw in String(c.get("effects", "")).split(";", false):
+		var p := raw.strip_edges().split(":")
+		if p[0] == "gold" and p.size() > 1:
+			total -= float(p[1])
+		elif p[0] == "world" and p.size() > 2 and p[1] == "metrics.grain":
+			total -= float(p[2]) * float(repo.goods_economy_of("grain")["price_gold"])
+	return total
