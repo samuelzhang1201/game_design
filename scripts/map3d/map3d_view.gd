@@ -1,7 +1,7 @@
 @tool
 class_name Map3DView
 extends Control
-## Authored map scene; delegates to layers under the API test_map3d_api.gd pins.
+## Authored map scene; delegates its work to the layers under scripts/map3d/.
 
 ## The described entry of the settlement under a click ({title, obj}), or
 ## {} when the selection is cleared — WorldMapView's signal.
