@@ -33,7 +33,7 @@ func test_the_no_orders_run_sees_the_invasion() -> void:
 	var engine := TickEngine.new(repo)
 	var s := Play.opened(repo, engine)
 	var ctx := Map3DContext.new(repo, {})
-	ctx.state_fn = func() -> GameState: return s
+	ctx.game.state_fn = func() -> GameState: return s
 	var first := Play.first_appear(repo)
 	var rumour_day := first - int(repo.bal("raid_rumour_lead_days"))
 	var host := _rumour_host()
@@ -45,7 +45,7 @@ func test_the_no_orders_run_sees_the_invasion() -> void:
 		"x_m": home.x, "y_m": home.y, "day": rumour_day, "source": "rumour", "men": 0},
 		"the rumour's ghost, where its host gathers")
 	assert_eq(Play.letters(s, "rumour").size(), 1, "the rumour's letter the same day")
-	var ghosts := ctx.ghosts()
+	var ghosts := ctx.game.ghosts()
 	assert_eq(ghosts.size(), 1)
 	assert_eq(Words.text(repo, s, ghosts[0]["line"]), "Rumoured at the border, a day ago", "read the next morning")
 	# the hosts gather beyond the crown's sight: nothing seen until they cross
@@ -63,7 +63,7 @@ func test_the_no_orders_run_sees_the_invasion() -> void:
 		if seen.is_empty():
 			continue
 		seen_on = today
-		var drawn: Array = ctx.regiments().map(func(r: Dictionary) -> String: return String(r["regiment_code"]))
+		var drawn: Array = ctx.game.regiments().map(func(r: Dictionary) -> String: return String(r["regiment_code"]))
 		for c: String in seen:
 			assert_true(c in drawn, c + " is drawn on the map")
 			assert_eq(String(s.sightings[c]["source"]), "seen")
@@ -91,7 +91,7 @@ func test_the_no_orders_run_sees_the_invasion() -> void:
 		"at the column's true place, today")
 	assert_gt(int(g["men"]), 0)
 	assert_eq(int(g["men"]) % 100, 0, "his estimate, rounded")
-	assert_true(ctx.ghosts().any(func(x: Dictionary) -> bool: return String(x["key"]) == hidden),
+	assert_true(ctx.game.ghosts().any(func(x: Dictionary) -> bool: return String(x["key"]) == hidden),
 		"drawn as a ghost")
 
 

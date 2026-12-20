@@ -57,6 +57,8 @@ var weather: Dictionary = {}
 var ctx: Map3DContext
 ## The graphics tier this part follows (Map3DQualityView); unset at bind: high's.
 var qual: Map3DQualityView
+## The game the national flags follow (Map3DGameView), given at bind.
+var game: Map3DGameView
 var _built := false
 var _built_at := Vector2.INF
 var _instances: Dictionary = {}       # type|burg -> shadowed MultiMeshInstance3D
@@ -84,13 +86,14 @@ var _trim_tints := PackedVector3Array()
 ## coordinator and never dispatches this itself. Guarded exactly like
 ## Map3DHud's: bind() can run again (a preview toggle, preview_build()
 ## calling bind() too) and must not double-connect.
-func bind(p_ctx: Map3DContext, p_qual: Map3DQualityView = null) -> void:
+func bind(p_ctx: Map3DContext, p_game: Map3DGameView, p_qual: Map3DQualityView = null) -> void:
 	ctx = p_ctx
+	game = p_game
 	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	if not ctx.camera_moved.is_connected(_on_camera_moved):
 		ctx.camera_moved.connect(_on_camera_moved)
 	if aprons: aprons.bind(ctx, self)
-	if national_flags: national_flags.bind(ctx, self)
+	if national_flags: national_flags.bind(ctx, game, self)
 
 
 ## Cut once per camera pose, never per frame — the rig's own ground target,
@@ -140,7 +143,7 @@ func set_preview(on: bool) -> void:
 ## 3D build gets nothing (there is no house look asset worth a placeholder
 ## for).
 func preview_build(p_ctx: Map3DContext) -> void:
-	bind(p_ctx)
+	bind(p_ctx, p_ctx.game)
 	Map3DPreview.prepare(self, p_ctx)
 	if p_ctx.meta.is_empty():
 		return

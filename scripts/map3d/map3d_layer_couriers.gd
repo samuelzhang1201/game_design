@@ -20,6 +20,8 @@ extends Node3D
 @export var palace_gap_m := 20.0
 
 var ctx: Map3DContext
+## The game this part draws (Map3DGameView), given at bind.
+var game: Map3DGameView
 var _pieces: Dictionary = {}
 var _shown_xz: Dictionary = {}
 var _rects: Dictionary = {}
@@ -33,8 +35,9 @@ var _start: Dictionary = {}
 var _ghosts: Dictionary = {}  # id -> real seconds fading where he delivered (Map3DCourierRide.ghost)
 
 
-func bind(p_ctx: Map3DContext) -> void:
+func bind(p_ctx: Map3DContext, p_game: Map3DGameView) -> void:
 	ctx = p_ctx
+	game = p_game
 	if not ctx.camera_moved.is_connected(refresh):
 		ctx.camera_moved.connect(refresh)
 	refresh()
@@ -55,7 +58,7 @@ func refresh() -> void:
 		return
 	_rects = {}
 	var live: Dictionary = {}
-	for c: Dictionary in ctx.couriers():
+	for c: Dictionary in game.couriers():
 		var id := int(c["id"])
 		live[id] = true
 		if not _shown_xz.has(id):
@@ -83,7 +86,7 @@ func step(delta: float) -> bool:
 	if ctx == null or ctx.camera == null:
 		return false
 	Map3DCourierRide.fade_ghosts(_ghosts, _pieces, delta, fade_s)
-	var list := ctx.couriers()
+	var list := game.couriers()
 	var dirty := list.size() != _rects.size()
 	for c: Dictionary in list:
 		var id := int(c["id"])
@@ -95,7 +98,7 @@ func step(delta: float) -> bool:
 			var k := (piece["node"] as Node3D).transform.basis.get_scale().x
 			var pace := Map3DUnitRig.march_rate(ctx.repo, prev.distance_to(xz) / maxf(delta, 0.001), k,
 				float(piece["clip_s"]), float(piece["stride_m"]))
-			_sync(piece, Map3DSituations.courier(moving or not _waiting(c, xz), ctx.clock_speed() > 0.0), pace)
+			_sync(piece, Map3DSituations.courier(moving or not _waiting(c, xz), game.clock_speed() > 0.0), pace)
 		if not _shown_xz.has(id) or _shown_xz[id] != xz:
 			_shown_xz[id] = xz
 			dirty = true
@@ -118,7 +121,7 @@ func _drawn_xz(c: Dictionary) -> Vector2:
 ## How much of today's ride he has done: the day's share, or — sent today — since then.
 func _share_of(c: Dictionary) -> float:
 	var id := int(c["id"])
-	var share := ctx.day_share()
+	var share := game.day_share()
 	if int(c.get("days", 0)) > 0:
 		_start.erase(id)
 		return share
@@ -130,7 +133,7 @@ func _share_of(c: Dictionary) -> float:
 
 func _ride_of(c: Dictionary) -> Dictionary:
 	var id := int(c["id"])
-	var st := ctx.state()
+	var st := game.state()
 	var path: Array = c["path"]
 	var key := [int(c["x_m"]), int(c["y_m"]), path.size(), int(c.get("aim_x_m", 0)),
 		int(c.get("aim_y_m", 0)), st.absolute_day() if st != null else 0]

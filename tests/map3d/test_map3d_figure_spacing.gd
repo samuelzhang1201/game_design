@@ -28,7 +28,7 @@ func test_entering_a_battle_keeps_the_figures_spacing() -> void:
 	var repo := SuiteData.open_country(SuiteData.repo())
 	var state := preload("res://tests/fixtures/battle_scenario.gd").contact(repo, 10)
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
-	ctx.state_fn = func() -> GameState: return state
+	ctx.game.state_fn = func() -> GameState: return state
 	ctx.view_size = Vector2(2560, 1600)
 	ctx.camera = Camera3D.new()
 	add_child_autofree(ctx.camera)
@@ -38,7 +38,7 @@ func test_entering_a_battle_keeps_the_figures_spacing() -> void:
 	ctx.camera.look_at(Vector3(here.x, 0, here.y))
 	var layer := Map3DLayerUnits.new()
 	add_child_autofree(layer)
-	layer.bind(ctx)
+	layer.bind(ctx, ctx.game)
 	layer.shown = true
 	layer.refresh()
 	var xz := func(node: Node3D) -> Vector2: return Vector2(node.global_position.x, node.global_position.z)

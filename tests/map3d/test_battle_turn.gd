@@ -204,7 +204,7 @@ func test_a_battle_walk_in_steps_its_turns() -> void:
 	var state := preload("res://tests/fixtures/battle_scenario.gd").contact(repo, 10)
 	var foe := String(state.foes.keys()[0])
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
-	ctx.state_fn = func() -> GameState: return state
+	ctx.game.state_fn = func() -> GameState: return state
 	ctx.view_size = Vector2(2560, 1600)
 	ctx.camera = Camera3D.new()
 	add_child_autofree(ctx.camera)
@@ -213,7 +213,7 @@ func test_a_battle_walk_in_steps_its_turns() -> void:
 	ctx.camera.look_at(Vector3(here.x, 0, here.y))
 	var layer := Map3DLayerUnits.new()
 	add_child_autofree(layer)
-	layer.bind(ctx)
+	layer.bind(ctx, ctx.game)
 	layer.shown = true
 	layer.refresh()
 	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())

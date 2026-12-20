@@ -53,6 +53,8 @@ const CLOUD_SHADOW_MAT := preload("res://scenes/map3d/materials/cloud_shadow.tre
 @export var weather_thick := 0.0
 
 var ctx: Map3DContext
+## The game this part draws (Map3DGameView), given at bind.
+var game: Map3DGameView
 ## The weather's look (the view hands it over): clouds gather over bad weather
 ## and darken there (spec 2026-09-29-weather-visuals).
 var weather: Map3DLayerWeather
@@ -88,9 +90,9 @@ func preview_build(p_ctx: Map3DContext) -> void:
 		ctx = p_ctx
 		Map3DPreview.show_placeholder(self, CLOUD_MAT)
 		return
-	p_ctx.clock_fn = func() -> int: return 1
+	p_ctx.game.clock_fn = func() -> int: return 1
 	var deck := Map3DPreview.proxy(self, get_script(), "CloudsPreview") as Map3DLayerClouds
-	deck.build(p_ctx)
+	deck.build(p_ctx, p_ctx.game)
 	deck.step(0.1)
 
 
@@ -100,8 +102,9 @@ func _wind_deg() -> float:
 	return wind.deg if wind != null else 0.0
 
 
-func build(p_ctx: Map3DContext, p_weather: Map3DLayerWeather = null) -> void:
+func build(p_ctx: Map3DContext, p_game: Map3DGameView, p_weather: Map3DLayerWeather = null) -> void:
 	ctx = p_ctx
+	game = p_game
 	weather = p_weather
 	_field = Map3DCloudField.new(cloud_seed)
 	_params = {"max": max_clouds, "size_min": size_min_m, "size_max": size_max_m,
@@ -185,7 +188,7 @@ func step(delta: float) -> void:
 		_params["weight_fn"] = func(xz: Vector2) -> float: return weather.look_at(xz).a
 	else:
 		_params.erase("weight_fn")
-	_field.step(delta, ctx.clock_speed() > 0, ctx.clock_speed(), _sky_rect(), _params)
+	_field.step(delta, game.clock_speed() > 0, game.clock_speed(), _sky_rect(), _params)
 	var h := height_m
 	var dark := weather_dark
 	var thick := weather_thick

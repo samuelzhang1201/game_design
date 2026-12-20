@@ -51,10 +51,10 @@ static func tune_of(repo: DataRepository) -> Dictionary:
 ## (GARRISON) instead, so a bow never looses without an arrow. Otherwise, or a
 ## figure walking, the figure is handed back its piece's action.
 ## Arrows are drawn only within `near_m` of the camera.
-func shots_of(ctx: Map3DContext, pieces: Dictionary, tune: Dictionary, running: bool) -> Array:
+func shots_of(ctx: Map3DContext, game: Map3DGameView, pieces: Dictionary, tune: Dictionary, running: bool) -> Array:
 	var out: Array = []
 	var eye: Variant = ctx.camera.global_position if ctx.camera != null else null
-	var day := ctx.state().absolute_day()
+	var day := game.state().absolute_day()
 	var held: Dictionary = {}
 	_under_fire = {}
 	for code: String in pieces:
@@ -64,10 +64,10 @@ func shots_of(ctx: Map3DContext, pieces: Dictionary, tune: Dictionary, running: 
 		var share_at := float(Map3DDuel.contact_of(ctx.repo.army_art.get(String(piece.get("model", "")), {})).get("ATTACK", -1.0))
 		if share_at < 0.0:
 			continue
-		var battle := BattleSystem.battle_of(ctx.state(), code)
-		if battle.is_empty() or BattlePresentation.unit_phase(ctx.repo, ctx.state(), battle, code) != "fight":
+		var battle := BattleSystem.battle_of(game.state(), code)
+		if battle.is_empty() or BattlePresentation.unit_phase(ctx.repo, game.state(), battle, code) != "fight":
 			continue
-		var fires := _fires(ctx, battle, code, day)
+		var fires := _fires(ctx, game, battle, code, day)
 		if not fires and String(piece.get("action", "")) != "ATTACK":
 			continue  # neither shooting nor told to fight: its piece's own action
 		var root: Node3D = piece["node"]
@@ -118,12 +118,12 @@ func shots_of(ctx: Map3DContext, pieces: Dictionary, tune: Dictionary, running: 
 
 
 ## Whether `code` fires today, by the kernel's own count (cached for the day).
-func _fires(ctx: Map3DContext, battle: Dictionary, code: String, day: int) -> bool:
+func _fires(ctx: Map3DContext, game: Map3DGameView, battle: Dictionary, code: String, day: int) -> bool:
 	var k := "%s|%d" % [code, day]
 	if not _firing.has(k):
 		if _firing.size() > 256:
 			_firing.clear()
-		_firing[k] = int(BattleRanged.counts(ctx.repo, ctx.state(), battle, code).get("firing", 0)) > 0
+		_firing[k] = int(BattleRanged.counts(ctx.repo, game.state(), battle, code).get("firing", 0)) > 0
 	return _firing[k]
 
 
@@ -171,7 +171,7 @@ static func _targets(pieces: Dictionary, foes: Array, at: Vector3, arts: Diction
 
 
 ## One frame from Map3DDuelDriver.step: the MultiMesh made on first use beside the pieces, then fly and draw.
-func step(ctx: Map3DContext, pieces: Dictionary, delta: float) -> void:
+func step(ctx: Map3DContext, game: Map3DGameView, pieces: Dictionary, delta: float) -> void:
 	if node == null and not pieces.is_empty():
 		var first: Variant = (pieces.values()[0] as Dictionary).get("node")
 		var scene := load(GameArt.ARROW_VOLLEY) as PackedScene if ResourceLoader.exists(GameArt.ARROW_VOLLEY) else null
@@ -181,8 +181,8 @@ func step(ctx: Map3DContext, pieces: Dictionary, delta: float) -> void:
 			node.top_level = true  # the arrows are written in world space
 			(first as Node3D).get_parent().add_child(node)
 	var tune := Map3DVolleys.tune_of(ctx.repo)
-	var running := ctx.clock_speed() > 0
-	var shots := shots_of(ctx, pieces, tune, running)
+	var running := game.clock_speed() > 0
+	var shots := shots_of(ctx, game, pieces, tune, running)
 	run(shots, delta, running, tune, ctx.height_at)
 	if is_instance_valid(node):
 		write(node.multimesh, tune)

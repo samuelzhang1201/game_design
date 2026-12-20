@@ -30,23 +30,10 @@ var yaw := 0.0
 ## The graphics tier (the view's): what the SubViewport's pixel scale follows.
 ## The parts whose look follows the tier get it themselves at bind (MAP3D.md).
 var qual: Map3DQualityView
-## DEV MODE (the pause menu's switch): every realm's
-## regiments on the map, not only the player's.
-var dev := false
-## -> GameState. The view passes the autoload's state getter; a preview a blank
-## state. (Spelling the autoload out here would trip the no-autoload scan in
-## tests/map3d/test_map3d_preview.gd, which is the point of it.)
-## Unset (the default), the state is null.
-var state_fn: Callable = Callable()
-## -> int, the clock's speed. Unset: 0 (paused).
-var clock_fn: Callable = Callable()
-## -> float, the share of the day already run (GameRoot's clock). Unset: 0.
-var day_fn: Callable = Callable()
+## The game the map draws (the screen's feed, DEV MODE): the parts that read it get it at bind.
+var game: Map3DGameView
 ## -> float, window px per design px (the canvas_items stretch). Unset: 1.
 var window_scale_fn: Callable = Callable()
-## -> int, the kernel's revision (Kernel.revision): the state changes only when it moves.
-## Unset (a state with no kernel: tests, the title): per_revision works its answer out every call.
-var revision_fn: Callable = Callable()
 ## Test seam: when valid, replaces the terrain lookup in height_at.
 var height_fn: Callable = Callable()
 var _water_normals: NoiseTexture2D
@@ -57,9 +44,6 @@ var _proj_key: Array = []
 var _proj: Array = []
 var _houses: Dictionary = {}
 var _houses_loaded := false
-var _sight := Map3DSight.new()
-var _revised: Array = []  ## the [state, revision] _per_revision holds answers for
-var _per_revision: Dictionary = {}
 
 
 func _init(p_repo: DataRepository, p_meta: Dictionary, p_world: Node3D = null) -> void:
@@ -68,6 +52,7 @@ func _init(p_repo: DataRepository, p_meta: Dictionary, p_world: Node3D = null) -
 	bounds = Map3DGeometry.world_bounds(meta) if meta.has("pack_px") else Rect2()
 	world = p_world
 	qual = Map3DQualityView.new(repo)
+	game = Map3DGameView.new(repo)
 	if world != null:
 		terrain = world.get_node_or_null("Terrain3D")
 
@@ -77,25 +62,8 @@ static func instance_world(scene_path: String) -> Node3D:
 	return Map3DWorldLoader.instance(scene_path)
 
 
-func state() -> GameState: return state_fn.call() if state_fn.is_valid() else null
-func clock_speed() -> int: return int(clock_fn.call()) if clock_fn.is_valid() else 0
-func day_share() -> float: return clampf(float(day_fn.call()), 0.0, 1.0) if day_fn.is_valid() else 0.0
 
 
-## What `make` returns for the state now, worked out once a kernel revision and kept under
-## `name` (KERNEL_INTERFACE §6.3: a view decides what changed on a new revision, not each
-## frame); every call when no revision is fed. What it returns is shared: read, never edited.
-func per_revision(name: StringName, make: Callable) -> Variant:
-	var rev := int(revision_fn.call()) if revision_fn.is_valid() else -1
-	if rev < 0:
-		return make.call()
-	var now := [state(), rev]
-	if now != _revised:
-		_revised = now
-		_per_revision.clear()
-	if not _per_revision.has(name):
-		_per_revision[name] = make.call()
-	return _per_revision[name]
 
 
 func window_scale() -> float:
@@ -131,7 +99,7 @@ func to_pack(xz: Vector2) -> Vector2:
 ## (MapManors.home_province), else the capital, else the map's centre — of
 ## `of` when given (the title aiming at a loaded reign), else the live state.
 func home(of: GameState = null) -> Vector2:
-	var p: Dictionary = repo.provinces.get(MapManors.home_province(repo, of if of != null else state()), {})
+	var p: Dictionary = repo.provinces.get(MapManors.home_province(repo, of if of != null else game.state()), {})
 	if p.has("center_x"):
 		return to_world(Vector2(float(p["center_x"]), float(p["center_y"])))
 	var realm: Dictionary = repo.kingdoms.get(repo.resolve_realm("player_realm"), {})
@@ -139,13 +107,6 @@ func home(of: GameState = null) -> Vector2:
 	return bounds.get_center() if burg.is_empty() else to_world(Vector2(float(burg["x"]), float(burg["y"])))
 
 
-## The units the map draws, a foe under the fog, the ghosts: Map3DSight (spec 2026-10-10-player-sight-and-ghosts).
-func regiments() -> Array:
-	return per_revision(&"regiments_dev" if dev else &"regiments", func() -> Array: return _sight.regiments(repo, state(), dev))
-func fogged(code: String) -> bool: return not dev and ArmySystem.is_foe(state(), code)
-func ghosts() -> Array: return [] if dev else Sighting.ghosts(repo, state())
-## The couriers on the road (spec 2026-09-27-courier-core §2), from the live state.
-func couriers() -> Array: return state().couriers if state() != null else []
 
 func ground_of_pack(pack_px: Vector2) -> Vector3:
 	var xz := to_world(pack_px)

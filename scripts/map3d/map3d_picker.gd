@@ -10,6 +10,8 @@ signal kingdom_changed(code: String)
 const TOOLTIP_OFFSET := Vector2(20.0, 24.0)
 
 var ctx: Map3DContext
+## The game this part draws (Map3DGameView), given at bind.
+var game: Map3DGameView
 ## The owners of what is on screen: the HUD's counters, badges, landmarks and
 ## route ends, the regiments and couriers as drawn, the king; how the map
 ## shows itself.
@@ -28,9 +30,10 @@ var _hover_kingdom := ""
 var _hover_obj: Dictionary = {}
 
 
-func bind(p_ctx: Map3DContext, p_tooltip: Label, p_borders: Map3DLayerBorders, p_hud: Map3DHud,
+func bind(p_ctx: Map3DContext, p_game: Map3DGameView, p_tooltip: Label, p_borders: Map3DLayerBorders, p_hud: Map3DHud,
 		p_units: Map3DLayerUnits, p_couriers: Map3DLayerCouriers, p_king: Map3DKing, p_mode: Map3DDisplayMode) -> void:
 	ctx = p_ctx
+	game = p_game
 	tooltip = p_tooltip
 	borders = p_borders
 	hud = p_hud
@@ -353,7 +356,7 @@ func hover_pick(picked: Dictionary, pos: Vector2) -> void:
 	if ctx == null and not picked.is_empty():
 		return
 	var repo: DataRepository = ctx.repo if ctx != null else null
-	var state: GameState = ctx.state() if ctx != null else null
+	var state: GameState = game.state() if ctx != null else null
 	var obj: Dictionary = picked if String(picked.get("kind", "")) in ["burg", "manor", "army", "landmark", "king"] else {}
 	if obj != _hover_obj:
 		_hover_obj = obj

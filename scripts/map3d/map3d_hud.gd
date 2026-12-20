@@ -110,14 +110,14 @@ func bind(p_ctx: Map3DContext, p_src: Map3DHudSources) -> void:
 	src = p_src
 	if _compass != null:  # it turns with this map's clock: none in a preview
 		_compass.data = ctx.repo
-		_compass.speed_fn = ctx.clock_speed
+		_compass.speed_fn = src.game.clock_speed
 	for c: Node in get_children():
 		if c is Map3DHudPiece:
 			(c as Map3DHudPiece).bind(ctx, src)
 	if _needle != null:
 		_needle.hud = self
 	var tab := get_node_or_null("LegendTab") as Button
-	if tab != null: tab.text = Words.say(ctx.repo, ctx.state(), "ui.map.legend")
+	if tab != null: tab.text = Words.say(ctx.repo, src.game.state(), "ui.map.legend")
 	if not ctx.camera_moved.is_connected(refresh):
 		ctx.camera_moved.connect(refresh)
 	refresh()

@@ -19,6 +19,8 @@ signal ground_menu_requested(pack_px: Vector2, screen_px: Vector2)
 signal lit_changed
 
 var ctx: Map3DContext
+## The game this part draws (Map3DGameView), given at bind.
+var game: Map3DGameView
 ## The graphics tier this part follows (Map3DQualityView); unset at bind: high's.
 var qual: Map3DQualityView
 var lines: Map3DLayerLines
@@ -41,10 +43,11 @@ var army := ""
 var armies: Array = []
 
 
-func bind(p_ctx: Map3DContext, p_lines: Map3DLayerLines, p_markers: Map3DLayerSettlements,
+func bind(p_ctx: Map3DContext, p_game: Map3DGameView, p_lines: Map3DLayerLines, p_markers: Map3DLayerSettlements,
 		p_aim: Map3DAim, p_picker: Map3DPicker, p_hud: Map3DHud, p_king: Map3DKing,
 		p_qual: Map3DQualityView = null) -> void:
 	ctx = p_ctx
+	game = p_game
 	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	lines = p_lines
 	markers = p_markers
@@ -130,7 +133,7 @@ func select(picked: Dictionary) -> void:
 			_show_ring("")
 			_set_province("")
 			_refresh_hud()
-			object_selected.emit(Map3DKing.entry(snapshot, ctx.repo, ctx.state()))
+			object_selected.emit(Map3DKing.entry(snapshot, ctx.repo, game.state()))
 		"burg":
 			var code := String(picked["code"])
 			army = ""
@@ -176,7 +179,7 @@ func select(picked: Dictionary) -> void:
 			_show_ring("")
 			_set_province("")
 			_refresh_hud()
-			object_selected.emit({"title": CourierCard.title(ctx.repo, ctx.state(), id),
+			object_selected.emit({"title": CourierCard.title(ctx.repo, game.state(), id),
 				"obj": {"kind": "courier", "id": id}})
 		"landmark":
 			var cell := int(picked["cell"])
@@ -189,7 +192,7 @@ func select(picked: Dictionary) -> void:
 			_set_province("")
 			var m := Elevation.landmark_at(ctx.repo, cell)
 			object_selected.emit({"title": String(m.get("name", "")),
-				"lines": MapObjects.landmark_lines(ctx.repo, ctx.state(), cell),
+				"lines": MapObjects.landmark_lines(ctx.repo, game.state(), cell),
 				"ask": "", "obj": {"kind": "landmark", "cell": cell}})
 		_:
 			clear()
@@ -225,7 +228,7 @@ func box_codes(r: Rect2, add := false) -> Array:
 		if (rects[code] as Rect2).intersects(r) and not codes.has(code):
 			codes.append(code)
 	codes = codes.filter(func(c: String) -> bool: return _mine(c) and String(Units.row(
-		ctx.repo, c, ctx.state()).get("is_naval", "0")) != "1")
+		ctx.repo, c, game.state()).get("is_naval", "0")) != "1")
 	codes.sort()
 	return codes
 
@@ -261,7 +264,7 @@ func light(units: Map3DLayerUnits) -> void:
 ## A plain click on a member of an army selects the whole army, the clicked
 ## one first (spec 2026-11-27-army-groups-design); else the unit alone.
 func group_with(code: String) -> Array:
-	var state := ctx.state()
+	var state := game.state()
 	var id := ArmyGroups.group_of(state, code) if state != null else ""
 	if id == "":
 		return [code]
@@ -278,7 +281,7 @@ func select_armies(codes: Array) -> void:
 
 
 func _mine(code: String) -> bool:
-	return String(Units.row(ctx.repo, code, ctx.state()).get("kingdom_code", "")) \
+	return String(Units.row(ctx.repo, code, game.state()).get("kingdom_code", "")) \
 		== ctx.repo.resolve_realm("player_realm")
 
 
@@ -341,7 +344,7 @@ func redraw() -> void:
 			ls.append(Map3DGeometry.resample(pts, qual.line_step()))
 	elif province != "":
 		var steps := int(repo.bal("map_border_smoothing_steps"))
-		for loop: PackedVector2Array in MapOwnership.province_loops(repo, ctx.state(), province):
+		for loop: PackedVector2Array in MapOwnership.province_loops(repo, game.state(), province):
 			if loop.size() < 3:
 				continue
 			var pts := PackedVector2Array()

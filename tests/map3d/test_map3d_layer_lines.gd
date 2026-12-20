@@ -89,7 +89,7 @@ func test_the_priorities_keep_their_order() -> void:
 func test_revisited_hover_reuses_geometry_but_rescales_its_material() -> void:
 	var lines := _lines()
 	var borders := Map3DLayerBorders.new()
-	borders.bind(lines.ctx, lines)
+	borders.bind(lines.ctx, lines.ctx.game, lines)
 	var mine := session.kernel.data.resolve_realm("player_realm")
 	var reads := [0]
 	lines.ctx.height_fn = func(_xz: Vector2) -> float:
@@ -113,9 +113,9 @@ func test_revisited_hover_reuses_geometry_but_rescales_its_material() -> void:
 
 func test_ownership_change_invalidates_cached_hover_geometry() -> void:
 	var lines := _lines()
-	lines.ctx.state_fn = func() -> GameState: return session.kernel.state
+	lines.ctx.game.state_fn = func() -> GameState: return session.kernel.state
 	var borders := Map3DLayerBorders.new()
-	borders.bind(lines.ctx, lines)
+	borders.bind(lines.ctx, lines.ctx.game, lines)
 	borders.refresh()
 	var mine := session.kernel.data.resolve_realm("player_realm")
 	var raider := session.kernel.data.resolve_realm("raider_realm")

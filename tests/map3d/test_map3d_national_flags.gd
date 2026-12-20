@@ -37,12 +37,12 @@ func test_distant_conquest_does_not_hide_city_flag_after_zooming_back() -> void:
 	context.distance = repo.bal("map3d_lod_houses_m") * 2.0
 	var houses := Map3DLayerHouses.new()
 	add_child_autofree(houses)
-	houses.bind(context)
+	houses.bind(context, context.game)
 	var flags := Map3DCityFlags.new()
 	add_child_autofree(flags)
 	flags.flag_scene = load("res://scenes/models/flags/national_standard.tscn")
 	flags.realm_flags = load("res://assets/2D/flags/realms/national_flags.tres")
-	flags.bind(context, houses)
+	flags.bind(context, context.game, houses)
 	var burg: Dictionary = repo.burgs.values()[0]
 	var code := String(burg["burg_code"])
 	var h := {"type": "cottage_a", "at": Vector2.ZERO, "scale": 1.0,

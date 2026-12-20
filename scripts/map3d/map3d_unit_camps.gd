@@ -59,7 +59,7 @@ static func behind(xz: Vector2, yaw: float, d: float) -> Vector2:
 	return xz + Vector2(sin(yaw), cos(yaw)) * d
 
 
-func sync(layer: Node3D, ctx: Map3DContext, road_step: float, code: String, _piece: Dictionary, _xz: Vector2,
+func sync(layer: Node3D, ctx: Map3DContext, game: Map3DGameView, road_step: float, code: String, _piece: Dictionary, _xz: Vector2,
 		_yaw: float, k: float, back_m: float) -> void:
 	var state: Dictionary = (_snapshot.get("camps", {}) as Dictionary).get(code, {})
 	var key := asset_key(state) if not code.begins_with(Sighting.GHOST_CODE) else ""
@@ -88,7 +88,7 @@ func sync(layer: Node3D, ctx: Map3DContext, road_step: float, code: String, _pie
 		node.transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * k), Vector3(anchor.x, 0.0, anchor.y))
 		_layout(ctx, road_step, node)
 		node.set_meta("layout_key", layout_key)
-	var share := 1.0 if bool(_snapshot.get("day_committed", false)) else ctx.day_share()
+	var share := 1.0 if bool(_snapshot.get("day_committed", false)) else game.day_share()
 	var standing := progress(state, int(_snapshot.get("absolute_day", 0)), share,
 		int(ctx.repo.bal("army_camp_build_days")))
 	var facilities: Array = node.get_meta("facilities", [])

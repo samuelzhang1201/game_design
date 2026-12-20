@@ -16,23 +16,26 @@ signal bent(waypoints: PackedVector2Array)
 ## The aimed march (Map3DOrderView.aim) and the pieces it starts from.
 var aim: Map3DAim
 var units: Map3DLayerUnits
+## The game the march starts from (where the kernel has the regiment).
+var game: Map3DGameView
 var rig: Map3DCameraRig
 var ctx: Map3DContext:
 	get: return rig.ctx if rig != null else null
 var _index := -1
 
 
-func bind(p_aim: Map3DAim, p_units: Map3DLayerUnits, p_rig: Map3DCameraRig) -> void:
+func bind(p_aim: Map3DAim, p_units: Map3DLayerUnits, p_rig: Map3DCameraRig, p_game: Map3DGameView) -> void:
 	aim = p_aim
+	game = p_game
 	units = p_units
 	rig = p_rig
 
 
 ## The planned route's control points, pack px: the piece as drawn, the
 ## waypoints, the end — `to` (the pointer while aiming) when given.
-static func control_points(a: Map3DAim, c: Map3DContext, u: Map3DLayerUnits, to := Vector2(-1, -1)) -> Array:
+static func control_points(a: Map3DAim, c: Map3DContext, game: Map3DGameView, u: Map3DLayerUnits, to := Vector2(-1, -1)) -> Array:
 	var code: String = a.code
-	var st := c.state()
+	var st := game.state()
 	var from := ArmyRoute.position_of(c.repo, st, Units.row(c.repo, code))
 	var shown: Dictionary = u.drawn_positions()
 	if shown.has(code):
@@ -95,7 +98,7 @@ func release() -> void:
 func _leg_near(pos: Vector2, grab: float) -> int:
 	var repo := ctx.repo
 	var pts_m: Array = []
-	for p: Vector2 in control_points(aim, ctx, units):
+	for p: Vector2 in control_points(aim, ctx, game, units):
 		pts_m.append(ArmyRoute.pack_to_metres(repo, p))
 	var legs := MarchRoute.legs(pts_m, int(repo.bal("army_route_sample_m")))
 	var best := -1

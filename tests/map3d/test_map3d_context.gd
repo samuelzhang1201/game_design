@@ -71,7 +71,7 @@ func test_the_view_hands_out_its_context() -> void:
 	assert_eq(c.target, v.context().target)
 	assert_eq(c.distance, v.context().distance)
 	assert_eq(c.yaw, v.context().yaw)
-	assert_eq(c.state(), session.kernel.state)
+	assert_eq(c.game.state(), session.kernel.state)
 	assert_eq(c.view_size, v.size)
 	assert_eq(c.ground_at(v.size * 0.5), v.context().ground_at(v.size * 0.5))
 
@@ -79,28 +79,28 @@ func test_the_view_hands_out_its_context() -> void:
 func test_the_view_is_fed_the_kernel_revision() -> void:
 	var c := _view().context()
 	var was := session.kernel.revision
-	assert_eq(int(c.revision_fn.call()), was)
+	assert_eq(int(c.game.revision_fn.call()), was)
 	session.run(&"fixture", [func(st: GameState) -> void: st.day_resolution = st.day_resolution.duplicate()])
-	assert_eq(int(c.revision_fn.call()), session.kernel.revision)
+	assert_eq(int(c.game.revision_fn.call()), session.kernel.revision)
 	assert_gt(session.kernel.revision, was, "a write moves the revision the map is fed")
 
 
 func test_an_answer_is_worked_out_once_a_kernel_revision() -> void:
 	var c := Map3DContext.new(session.kernel.data, WORLD)
 	var now := {"state": GameState.new(), "revision": 4, "made": 0}
-	c.state_fn = func() -> GameState: return now["state"]
+	c.game.state_fn = func() -> GameState: return now["state"]
 	var make := func() -> int:
 		now["made"] += 1
 		return now["made"]
-	assert_eq(c.per_revision(&"key", make), 1)
-	assert_eq(c.per_revision(&"key", make), 2, "no revision fed (a state with no kernel): every call")
-	c.revision_fn = func() -> int: return now["revision"]
-	assert_eq(c.per_revision(&"key", make), 3)
-	assert_eq(c.per_revision(&"key", make), 3, "the same revision keeps the answer")
+	assert_eq(c.game.per_revision(&"key", make), 1)
+	assert_eq(c.game.per_revision(&"key", make), 2, "no revision fed (a state with no kernel): every call")
+	c.game.revision_fn = func() -> int: return now["revision"]
+	assert_eq(c.game.per_revision(&"key", make), 3)
+	assert_eq(c.game.per_revision(&"key", make), 3, "the same revision keeps the answer")
 	now["revision"] = 5
-	assert_eq(c.per_revision(&"key", make), 4, "a new revision works it out anew")
+	assert_eq(c.game.per_revision(&"key", make), 4, "a new revision works it out anew")
 	now["state"] = GameState.new()
-	assert_eq(c.per_revision(&"key", make), 5, "so does another state")
+	assert_eq(c.game.per_revision(&"key", make), 5, "so does another state")
 
 
 func test_a_camera_move_is_announced() -> void:
@@ -258,10 +258,10 @@ func test_the_context_hands_out_the_live_couriers() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	s.couriers = [{"id": 1}]
 	var ctx := Map3DContext.new(repo, {}, null)
-	ctx.state_fn = func() -> GameState: return s
-	assert_eq(ctx.couriers(), [{"id": 1}])
-	ctx.state_fn = Callable()
-	assert_eq(ctx.couriers(), [])
+	ctx.game.state_fn = func() -> GameState: return s
+	assert_eq(ctx.game.couriers(), [{"id": 1}])
+	ctx.game.state_fn = Callable()
+	assert_eq(ctx.game.couriers(), [])
 
 
 ## The kept world (Map3DWorldCache) must not leak into the next file.

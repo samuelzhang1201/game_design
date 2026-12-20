@@ -8,6 +8,8 @@ extends RefCounted
 ## The clouds and the falling rain and snow read the same field from here.
 
 var ctx: Map3DContext
+## The game this part draws (Map3DGameView), given at bind.
+var game: Map3DGameView
 var field: Map3DWeatherField
 ## How the weather is drawn (scenes/map3d/weather_look.tres, edited in the
 ## inspector).
@@ -38,16 +40,17 @@ var precip: Map3DLayerPrecip
 var houses: Map3DLayerHouses
 
 
-func bind(p_ctx: Map3DContext, tint_material: Resource, p_precip: Map3DLayerPrecip = null,
+func bind(p_ctx: Map3DContext, p_game: Map3DGameView, tint_material: Resource, p_precip: Map3DLayerPrecip = null,
 		p_houses: Map3DLayerHouses = null) -> void:
 	ctx = p_ctx
+	game = p_game
 	_mat = tint_material
 	precip = p_precip
 	houses = p_houses
 	if on():
 		field = Map3DWeatherField.new(ctx.repo, look)
 	if precip != null:
-		precip.build(ctx, self)
+		precip.build(ctx, game, self)
 
 
 ## A graphics tier's share of the falling drops.
@@ -122,10 +125,10 @@ func set_override(kind: String) -> void:
 func step() -> void:
 	if not on() or field == null:
 		return
-	var st := ctx.state()
+	var st := game.state()
 	if st == null:
 		return
-	var b := Map3DWeatherField.blend_of(ctx.repo, st.absolute_day(), ctx.day_share(), look)
+	var b := Map3DWeatherField.blend_of(ctx.repo, st.absolute_day(), game.day_share(), look)
 	var now_spell := int(b["spell"])
 	var key := [ctx.repo.map_id, st.rng.seed_value() if st.rng != null else 0, override,
 		st.manor_province.hash()]

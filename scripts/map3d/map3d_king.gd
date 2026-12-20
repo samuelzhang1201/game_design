@@ -10,6 +10,8 @@ extends Node3D
 @export var stride_m := 2.4
 
 var ctx: Map3DContext
+## The game this part draws (Map3DGameView), given at bind.
+var game: Map3DGameView
 var selected := false
 var _snapshot: Dictionary = {}
 var _piece: Dictionary = {}
@@ -36,21 +38,22 @@ func set_preview(on: bool) -> void:
 		var viewport := Map3DWorld.editor_viewport_3d()
 		if viewport != null:
 			context.camera = viewport.get_camera_3d()
-		bind(context)
+		bind(context, context.game)
 		apply_snapshot({"king": KingSystem.initial_state(context.repo), "king_path": []})
 		step(0.0)
 	Map3DPreview.sync_viewport(self)
 
-func bind(context: Map3DContext) -> void:
+func bind(context: Map3DContext, p_game: Map3DGameView) -> void:
 	ctx = context
+	game = p_game
 
 func apply_snapshot(snapshot: Dictionary) -> void:
 	var king: Dictionary = snapshot.get("king", {})
 	var key: Array = [king.get("x_m", 0), king.get("y_m", 0), king.get("route", []), king.get("follow_code", ""), snapshot.get("king_path", [])]
 	var day := int(snapshot.get("absolute_day", 0))
 	if ctx != null and day == _day and key != _route_key and key.slice(0, 2) == _route_key.slice(0, 2):
-		_origin_m = position_m(ctx.day_share())
-		_start_share = ctx.day_share()
+		_origin_m = position_m(game.day_share())
+		_start_share = game.day_share()
 		var anim: AnimationPlayer = _piece.get("anim")
 		var command := Map3DAnimator.clip_named(anim, String(Map3DAnimator.row_of(ctx.repo.map3d_animation,
 			Map3DSituations.KING_COMMANDING).get("action", ""))) if anim != null else ""
@@ -96,10 +99,10 @@ func step(delta: float) -> void:
 		var span := Map3DUnits.model_size(figure)
 		_piece = {"node": self, "figs": [figure], "height_m": maxf(span.y, 0.01),
 			"extent": Map3DUnits.stand_extent(figure), "anim": Map3DUnits.find_anim(figure), "action": ""}
-	var metres := position_m(ctx.day_share())
+	var metres := position_m(game.day_share())
 	var at := ctx.to_world(metres / ArmyRoute.metres_per_pack_px(ctx.repo))
 	var path: Array = _snapshot.get("king_path", [])
-	var moving := not path.is_empty() and position_m(0.0).distance_to(position_m(1.0)) > 0.5 and ctx.clock_speed() > 0
+	var moving := not path.is_empty() and position_m(0.0).distance_to(position_m(1.0)) > 0.5 and game.clock_speed() > 0
 	if _previous == Vector2.INF:
 		_previous = at
 	_track = Map3DUnits.track(_track, _previous, at)

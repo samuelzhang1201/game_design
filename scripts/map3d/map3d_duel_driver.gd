@@ -56,8 +56,8 @@ func paired_slots(code: String) -> Array[int]:
 	return out
 
 
-func step(ctx: Map3DContext, pieces: Dictionary, delta: float, place: Callable) -> void:
-	if ctx == null or ctx.state() == null:
+func step(ctx: Map3DContext, game: Map3DGameView, pieces: Dictionary, delta: float, place: Callable) -> void:
+	if ctx == null or game.state() == null:
 		return
 	var tune := tune_of(ctx.repo)
 	if ctx.camera != null:
@@ -67,11 +67,11 @@ func step(ctx: Map3DContext, pieces: Dictionary, delta: float, place: Callable) 
 		if is_instance_valid(node) and (node as Node3D).get_parent() is Node3D:
 			bursts = Map3DImpactBursts.new((node as Node3D).get_parent(), GameArt.table(GameArt.IMPACT_BURSTS),
 				int(ctx.repo.bal("map3d_impact_burst_max")))
-	for code: String in run(gather(ctx, pieces), delta, ctx.clock_speed() > 0, tune):
+	for code: String in run(gather(ctx, game, pieces), delta, game.clock_speed() > 0, tune):
 		if pieces.has(code):
 			place.call(code, pieces[code])
 	sound.play_swings(ctx.repo, ctx.camera); sound.play_impacts(ctx.repo, ctx.camera, take_impacts())
-	volleys.step(ctx, pieces, delta)
+	volleys.step(ctx, game, pieces, delta)
 
 
 static func tune_of(repo: DataRepository) -> Dictionary:
@@ -104,18 +104,18 @@ func fall(child: Dictionary, art: Dictionary, tune: Dictionary) -> void:
 
 ## Each battle's figures that can duel, by side ("a" = its attacking side), in battle id order: under the scrum
 ## (`map3d_melee_scrum`) both ranks, else the front; only a unit in its `fight` phase (BattlePresentation.unit_phase).
-static func gather(ctx: Map3DContext, pieces: Dictionary) -> Array:
+static func gather(ctx: Map3DContext, game: Map3DGameView, pieces: Dictionary) -> Array:
 	var by_id: Dictionary = {}
 	var scrum_on := ctx.repo.bal("map3d_melee_scrum") > 0.0
 	for code: String in pieces:
 		var piece: Dictionary = pieces[code]
 		if piece.get("layout", "") != "physical_groups" or code.begins_with(Sighting.GHOST_CODE):
 			continue
-		var battle := BattleSystem.battle_of(ctx.state(), code)
-		if battle.is_empty() or BattlePresentation.unit_phase(ctx.repo, ctx.state(), battle, code) != "fight":
+		var battle := BattleSystem.battle_of(game.state(), code)
+		if battle.is_empty() or BattlePresentation.unit_phase(ctx.repo, game.state(), battle, code) != "fight":
 			continue
 		var id := int(battle.get("id", 0))  # a hand-built battle may carry none
-		piece["line_back"] = Map3DDuelScrum.line_back(ctx, battle, code)  # its line, where the battlefield is drawn from
+		piece["line_back"] = Map3DDuelScrum.line_back(ctx, game, battle, code)  # its line, where the battlefield is drawn from
 		if not by_id.has(id):
 			by_id[id] = {"id": id, "rounds": int(battle["rounds"]), "across": Vector2.ZERO, "across_code": "", "a": [], "b": [], "scrum": scrum_on}
 		if code in battle["att"] and (by_id[id]["across_code"] == "" or code < by_id[id]["across_code"]):

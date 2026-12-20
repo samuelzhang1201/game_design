@@ -39,7 +39,7 @@ func _soldiers_dye(repo: DataRepository, realm: String) -> Color:
 
 func _layer(repo: DataRepository, state: GameState) -> Map3DLayerUnits:
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
-	ctx.state_fn = func() -> GameState: return state
+	ctx.game.state_fn = func() -> GameState: return state
 	ctx.view_size = Vector2(2560, 1600)
 	ctx.camera = Camera3D.new()
 	add_child_autofree(ctx.camera)
@@ -48,7 +48,7 @@ func _layer(repo: DataRepository, state: GameState) -> Map3DLayerUnits:
 	var layer := Map3DLayerUnits.new()
 	layer.realm_flags = load(FLAGS)
 	add_child_autofree(layer)
-	layer.bind(ctx)
+	layer.bind(ctx, ctx.game)
 	layer.shown = true
 	layer.refresh()
 	return layer

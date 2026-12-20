@@ -52,6 +52,8 @@ const STRIDE := 16
 @export var size_jitter := 0.3
 
 var ctx: Map3DContext
+## The game this part draws (Map3DGameView), given at bind.
+var game: Map3DGameView
 ## The graphics tier this part follows (Map3DQualityView); unset at bind: high's.
 var qual: Map3DQualityView
 var _units: Map3DLayerUnits
@@ -65,8 +67,9 @@ var _last_now := -1.0
 var _writes := 0
 
 
-func bind(p_ctx: Map3DContext, weather: Map3DLayerWeather = null, p_qual: Map3DQualityView = null) -> void:
+func bind(p_ctx: Map3DContext, p_game: Map3DGameView, weather: Map3DLayerWeather = null, p_qual: Map3DQualityView = null) -> void:
 	ctx = p_ctx
+	game = p_game
 	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	_units = get_node_or_null("../Units") as Map3DLayerUnits
 	_wind = get_node_or_null("../Wind") as Map3DLayerWind
@@ -109,11 +112,11 @@ func writes() -> int: return _writes
 func step() -> void:
 	if ctx == null or _units == null or _mat == null:
 		return
-	var st := ctx.state()
+	var st := game.state()
 	if not dust_on or not visible or st == null or not _units.shown:
 		clear()
 		return
-	var now := float(st.absolute_day()) + ctx.day_share()
+	var now := float(st.absolute_day()) + game.day_share()
 	if absf(now - _last_now) > 1.5:
 		clear()  # another day than the one this dust rose on: a load
 		_last_now = now
@@ -121,7 +124,7 @@ func step() -> void:
 	_last_now = maxf(now, _last_now)
 	var ref_m := Map3DGeometry.distance_for_bar(ctx.repo, ctx.meta, ctx.repo.bal("map3d_zoom_start_scale"), ctx.view_size.y)
 	var h := Map3DUnits.height_m(ctx.repo, ctx.repo.bal("map3d_fov_deg"), ctx.view_size.y, ref_m)
-	if ctx.clock_speed() > 0:
+	if game.clock_speed() > 0:
 		var shown := _units.shown_positions()
 		for code: String in shown:
 			_walk(code, shown[code], h)

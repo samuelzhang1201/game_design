@@ -35,7 +35,7 @@ func before_each() -> void:
 	_layer = Map3DLayerHouses.new()
 	_layer.houses_override = Map3DHouses.load_csv(_csv)
 	add_child_autofree(_layer)
-	_layer.bind(_ctx)
+	_layer.bind(_ctx, _ctx.game)
 
 
 func test_each_type_keeps_its_total_count() -> void:

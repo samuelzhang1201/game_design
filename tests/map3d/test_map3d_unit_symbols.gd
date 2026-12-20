@@ -5,7 +5,7 @@ const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 const Play := preload("res://tests/invasion_play.gd")
 var _fixture := RunDir.dir("unit_symbols").path_join("world.tscn")
 
-class CountedSight extends Map3DContext:
+class CountedSight extends Map3DGameView:
 	var calls := 0
 	var ghost_calls := 0
 	func ghosts() -> Array:
@@ -93,7 +93,7 @@ func test_one_mode_swaps_models_legend_and_unit_rectangles_without_state_changes
 	if not ResourceLoader.exists("res://assets/2D/ui/military/unit_symbols.tres"):
 		return
 	var view := _view()
-	var st := view._ctx.state()
+	var st := view._ctx.game.state()
 	var before := SaveLoad.state_hash(st)
 	var geometry := st.battles.duplicate(true)
 	assert_false(view._mode.symbols)
@@ -134,7 +134,7 @@ func test_one_mode_swaps_models_legend_and_unit_rectangles_without_state_changes
 
 func test_wounded_only_unit_remains_one_symbol_and_never_reads_strength() -> void:
 	var view := _view()
-	var st := view._ctx.state()
+	var st := view._ctx.game.state()
 	var code := String(MapRegiments.regiments_of(view._repo, view._repo.resolve_realm("player_realm"), st)[0]["regiment_code"])
 	assert_false(Personnel.move(view._repo, st, code, "fit", "wounded", 1000).has("error"))
 	view.look_at_pack(view._ctx.to_pack(view.context().target), 2000)
@@ -257,7 +257,7 @@ func test_every_arm_has_its_own_glyph_and_label() -> void:
 ## The player's two land units put on one spot, seen from symbol range: the view and the spot's design px.
 func _stacked_view() -> Map3DView:
 	var view := _view()
-	var st := view._ctx.state()
+	var st := view._ctx.game.state()
 	var codes := _own_codes(view)
 	var home := ArmyRoute.pack_to_metres(view._repo, ArmyRoute.position_of(view._repo, st, Units.row(view._repo, codes[0], st)))
 	for code: String in codes: Play.place(view._repo, st, code, home, ArmySystem.ORDER_STANDBY)
@@ -266,7 +266,7 @@ func _stacked_view() -> Map3DView:
 
 
 func _own_codes(view: Map3DView) -> Array:
-	return MapRegiments.regiments_of(view._repo, view._repo.resolve_realm("player_realm"), view._ctx.state()) \
+	return MapRegiments.regiments_of(view._repo, view._repo.resolve_realm("player_realm"), view._ctx.game.state()) \
 		.map(func(r: Dictionary) -> String: return r["regiment_code"])
 
 
@@ -295,7 +295,7 @@ func test_a_click_opens_a_stack_and_a_card_selects_its_unit() -> void:
 	assert_eq(view._hud.armies().markers().size(), 1, "a change of zoom closes it")
 	assert_true(view._selection.right_click((view._hud.armies().markers()[0] as ArmyMark).rect.get_center()))
 	assert_eq(view._hud.armies().markers().size(), 2, "a right click opens it too")
-	Play.place(view._repo, view._ctx.state(), codes[1], ArmyRoute.pack_to_metres(view._repo, view._ctx.to_pack(view.context().target)) + Vector2i(900000, 0), ArmySystem.ORDER_STANDBY)
+	Play.place(view._repo, view._ctx.game.state(), codes[1], ArmyRoute.pack_to_metres(view._repo, view._ctx.to_pack(view.context().target)) + Vector2i(900000, 0), ArmySystem.ORDER_STANDBY)
 	for m: Map3DSymbolMarker in view._hud.armies().markers(): assert_eq(m.codes.size(), 1, "a unit that marched out leaves no fan behind")
 
 
@@ -349,7 +349,7 @@ func test_hidden_mutation_keeps_one_stale_unknown_symbol_and_no_unseen_symbol() 
 	var view := _view()
 	var ctx := view._ctx
 	var repo := ctx.repo
-	var st := ctx.state()
+	var st := ctx.game.state()
 	repo.balance["player_sight_km"] = 12.0
 	var at := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, st, MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), st)[0]))
 	var foes := st.foes.keys()
@@ -377,7 +377,7 @@ func test_hidden_mutation_keeps_one_stale_unknown_symbol_and_no_unseen_symbol() 
 
 func test_fleet_counter_and_symbol_are_mutually_exclusive() -> void:
 	var view := _view()
-	var st := view._ctx.state()
+	var st := view._ctx.game.state()
 	var reg: Dictionary = view.get_meta("fleet_fixture")
 	var code := String(reg["regiment_code"])
 	st.army_roster[code] = reg
@@ -394,7 +394,7 @@ func test_fleet_counter_and_symbol_are_mutually_exclusive() -> void:
 
 func test_camera_jitter_and_json_reload_preserve_full_campaign_and_physical_groups() -> void:
 	var view := _view()
-	var st := view._ctx.state()
+	var st := view._ctx.game.state()
 	var before := SaveLoad.state_hash(st)
 	var groups := st.battles.duplicate(true)
 	var target := view._ctx.to_pack(view.context().target)
@@ -404,7 +404,7 @@ func test_camera_jitter_and_json_reload_preserve_full_campaign_and_physical_grou
 		assert_eq(SaveLoad.state_hash(st), before)
 		assert_eq(st.battles, groups)
 	var reloaded := GameState.from_dict(JSON.parse_string(JSON.stringify(st.to_dict())))
-	view._ctx.state_fn = func() -> GameState: return reloaded
+	view._ctx.game.state_fn = func() -> GameState: return reloaded
 	view.look_at_pack(target, 2000)
 	assert_eq(SaveLoad.state_hash(reloaded), before)
 	assert_eq(view._units.drawn_count(), 0)
@@ -418,7 +418,7 @@ func test_a_pan_places_no_figure_and_their_boxes_follow() -> void:
 	var view := _view()
 	var target := view._ctx.to_pack(view.context().target)
 	var repo := view._ctx.repo
-	var st := view._ctx.state()
+	var st := view._ctx.game.state()
 	var units := view._units
 	var code := String(units.shown_positions().keys()[0])
 	var at := ArmyRoute.pack_to_metres(repo, target)
@@ -443,57 +443,61 @@ func test_a_pan_places_no_figure_and_their_boxes_follow() -> void:
 func test_camera_only_model_refresh_does_not_rescan_admission_per_unit() -> void:
 	var repo := SuiteData.repo()
 	var st := SuiteData.campaign(repo, 7)
-	var ctx := CountedSight.new(repo, {})
-	ctx.state_fn = func() -> GameState: return st
+	var ctx := Map3DContext.new(repo, {})
+	var sight := CountedSight.new(repo)
+	sight.state_fn = func() -> GameState: return st
+	ctx.game = sight
 	var units := Map3DLayerUnits.new()
 	autofree(units)
-	units.bind(ctx)
-	var key := Map3DUnitBuild.roster_key(units.ctx)
+	units.bind(ctx, sight)
+	var key := Map3DUnitBuild.roster_key(units.ctx, sight)
 	for i: int in 10:
 		ctx.distance = 100 + i
-		assert_eq(Map3DUnitBuild.roster_key(units.ctx), key, "camera moves do not change roster inputs")
-	assert_lt(ctx.calls, 3, "render refresh must not multiply the public sight scan by the unit count")
+		assert_eq(Map3DUnitBuild.roster_key(units.ctx, sight), key, "camera moves do not change roster inputs")
+	assert_lt(sight.calls, 3, "render refresh must not multiply the public sight scan by the unit count")
 
 
 func test_symbol_admission_cache_is_independent_of_camera_and_refreshes_same_day() -> void:
 	var repo := SuiteData.repo()
 	var st := SuiteData.campaign(repo, 7)
-	var ctx := CountedSight.new(repo, {})
-	ctx.state_fn = func() -> GameState: return st
+	var ctx := Map3DContext.new(repo, {})
+	var sight := CountedSight.new(repo)
+	sight.state_fn = func() -> GameState: return st
 	var hud := Map3DHudArmies.new()
 	autofree(hud)
 	hud.ctx = ctx
+	hud.src = Map3DHudSources.new(Map3DDisplayMode.new(), null, null, null, null, sight)
 	assert_true(hud.has_method("_symbol_observations"))
 	if not hud.has_method("_symbol_observations"): return
-	var expected := ctx.regiments()
-	ctx.calls = 0
+	var expected := sight.regiments()
+	sight.calls = 0
 	var initial: Dictionary = hud.call("_symbol_observations")
 	assert_eq(initial["regiments"], expected)
 	for i: int in 10:
 		ctx.distance = 100 + i
 		assert_eq(hud.call("_symbol_observations"), initial)
-	assert_eq(ctx.calls, 1, "panning must not repeat admission")
-	assert_eq(ctx.ghost_calls, 1, "panning must not repeat last-known sight queries")
+	assert_eq(sight.calls, 1, "panning must not repeat admission")
+	assert_eq(sight.ghost_calls, 1, "panning must not repeat last-known sight queries")
 	var code: String = st.regiments.keys()[0]
 	st.regiments[code]["x_m"] = int(st.regiments[code].get("x_m", 0)) + 1
 	hud.call("_symbol_observations")
-	assert_eq(ctx.calls, 2, "a same-day move invalidates admission")
+	assert_eq(sight.calls, 2, "a same-day move invalidates admission")
 	st.day += 1
 	hud.call("_symbol_observations")
-	assert_eq(ctx.ghost_calls, 3, "a new day invalidates last-known age")
-	ctx.dev = true
+	assert_eq(sight.ghost_calls, 3, "a new day invalidates last-known age")
+	sight.dev = true
 	hud.call("_symbol_observations")
-	assert_eq(ctx.calls, 4, "DEV mode invalidates public admission")
+	assert_eq(sight.calls, 4, "DEV mode invalidates public admission")
 	repo.balance["map3d_declutter_step_px"] = repo.bal("map3d_declutter_step_px") + 1.0
 	hud.call("_symbol_observations")
-	assert_eq(ctx.calls, 4, "a layout-only setting does not invalidate public admission")
+	assert_eq(sight.calls, 4, "a layout-only setting does not invalidate public admission")
 	repo.balance["ghost_keep_days"] = repo.bal("ghost_keep_days") + 1.0
 	hud.call("_symbol_observations")
-	assert_eq(ctx.calls, 5, "last-known expiry is an admission input")
+	assert_eq(sight.calls, 5, "last-known expiry is an admission input")
 	var arm: String = repo.army_scouting.keys()[0]
 	repo.army_scouting[arm]["scout_km"] = int(repo.army_scouting[arm]["scout_km"]) + 1
 	hud.call("_symbol_observations")
-	assert_eq(ctx.calls, 6, "scouting definitions are admission inputs")
+	assert_eq(sight.calls, 6, "scouting definitions are admission inputs")
 
 
 func test_offscreen_near_piece_stops_animation_and_returns_with_same_identity() -> void:
@@ -503,7 +507,7 @@ func test_offscreen_near_piece_stops_animation_and_returns_with_same_identity() 
 	var piece: Dictionary = units._build.pieces[code]
 	var node: Node3D = piece["node"]
 	var target := view._ctx.to_pack(view.context().target)
-	var before := SaveLoad.state_hash(view._ctx.state())
+	var before := SaveLoad.state_hash(view._ctx.game.state())
 	view.look_at_pack(target + Vector2(100, 0), 100)
 	assert_true(node.visible, "clip culling preserves scouting fans, sound and render culling")
 	for anim: AnimationPlayer in piece["anims"]: assert_false(anim.active)
@@ -511,7 +515,7 @@ func test_offscreen_near_piece_stops_animation_and_returns_with_same_identity() 
 	assert_same(units._build.pieces[code]["node"], node)
 	assert_true(node.visible)
 	for anim: AnimationPlayer in piece["anims"]: assert_true(anim.active)
-	assert_eq(SaveLoad.state_hash(view._ctx.state()), before)
+	assert_eq(SaveLoad.state_hash(view._ctx.game.state()), before)
 
 
 func test_symbol_ink_is_retained_while_projection_moves() -> void:
@@ -538,34 +542,34 @@ func test_symbol_ink_is_retained_while_projection_moves() -> void:
 
 func test_standing_units_do_not_build_march_route_origins() -> void:
 	var view := _view()
-	var st := view.context().state()
+	var st := view.context().game.state()
 	for code: String in st.regiments: st.regiments[code]["order"] = ArmySystem.ORDER_STANDBY
 	for code: String in st.foes: st.foes[code]["order"] = ArmySystem.ORDER_STANDBY
 	var counted := CountedPositionsUnits.new()
 	autofree(counted)
 	var hud := view.get_node("Hud/Armies") as Map3DHudArmies
 	var real := hud.src
-	hud.src = Map3DHudSources.new(real.mode, counted, real.selection, real.couriers, real.aim)
-	hud._draw_routes(hud.ctx.regiments())
+	hud.src = Map3DHudSources.new(real.mode, counted, real.selection, real.couriers, real.aim, real.game)
+	hud._draw_routes(real.game.regiments())
 	assert_eq(counted.position_calls, 0, "route-origin projection is unnecessary when every admitted unit stands")
 	hud.src = real
 
 
 func test_route_draw_reuses_the_admitted_units_from_symbol_layout() -> void:
 	var view := _view()
-	var st := view.context().state()
+	var st := view.context().game.state()
 	for code: String in st.regiments: st.regiments[code]["order"] = ArmySystem.ORDER_STANDBY
 	for code: String in st.foes: st.foes[code]["order"] = ArmySystem.ORDER_STANDBY
-	var counted := CountedSight.new(view.context().repo, view.context().meta)
+	var counted := CountedSight.new(view.context().repo)
 	counted.state_fn = func() -> GameState: return st
 	var admitted := counted.regiments()
 	counted.calls = 0
 	var hud := view.get_node("Hud/Armies") as Map3DHudArmies
-	var original := hud.ctx
-	hud.ctx = counted
+	var original := hud.src
+	hud.src = Map3DHudSources.new(original.mode, original.units, original.selection, original.couriers, original.aim, counted)
 	hud.call("_draw_routes", admitted)
 	assert_eq(counted.calls, 0, "route paint must not repeat admission already obtained for symbol layout")
-	hud.ctx = original
+	hud.src = original
 
 
 func test_camera_pan_does_not_reapply_an_unchanged_legend_mode() -> void:

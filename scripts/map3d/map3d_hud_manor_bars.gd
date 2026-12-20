@@ -61,7 +61,7 @@ var _cut_key: Array = []
 ## The rows, read again only when the date, the letters, the holdings or DEV
 ## MODE change (a row's line is the month's, a report is a letter).
 func rows() -> Array:
-	var st := ctx.state()
+	var st := src.game.state()
 	if st == null:
 		return []
 	var key := [st.tick, st.next_missive_id, st.manor_owner.size(), st.manor_province.size(),
