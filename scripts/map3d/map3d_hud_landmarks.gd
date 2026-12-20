@@ -55,8 +55,8 @@ func _cut() -> Array:
 	var taken: Array = ctx.settlement_rects()
 	var armies := sibling("Armies") as Map3DHudArmies
 	if armies != null:
-		for a: Dictionary in armies.markers():
-			taken.append(a["rect"])
+		for a: ArmyMark in armies.markers():
+			taken.append(a.rect)
 	taken.append_array(hud().armies().unit_rects().values())  # the regiment pieces
 	var legend := sibling("HeatLegend") as Map3DHudHeatLegend
 	if legend != null:
@@ -88,8 +88,13 @@ func _cut() -> Array:
 		if not clear:
 			continue
 		taken.append(rect)
-		out.append({"cell": int(m["cell"]), "kind": String(m["kind"]), "pos": p,
-			"rect": rect, "text": text})
+		var mark := Map3DLandmarkMark.new()
+		mark.cell = int(m["cell"])
+		mark.kind = String(m["kind"])
+		mark.pos = p
+		mark.rect = rect
+		mark.text = text
+		out.append(mark)
 	return out
 
 
@@ -107,17 +112,17 @@ func _draw() -> void:
 	var text_ink := MapPalette.named(repo, "landmark_text")
 	var high_ink := MapPalette.named(repo, "landmark_high")
 	var low_ink := MapPalette.named(repo, "landmark_low")
-	for mk: Dictionary in list:
-		var p: Vector2 = mk["pos"]
+	for mk: Map3DLandmarkMark in list:
+		var p := mk.pos
 		var h := px * 0.5
-		var high := String(mk["kind"]) == "high"
+		var high := mk.kind == "high"
 		var tri := PackedVector2Array([p + Vector2(0, -h), p + Vector2(h, h), p + Vector2(-h, h)]) \
 			if high else PackedVector2Array([p + Vector2(0, h), p + Vector2(-h, -h), p + Vector2(h, -h)])
 		draw_colored_polygon(tri, high_ink if high else low_ink)
 		draw_polyline(tri + PackedVector2Array([tri[0]]), halo, 1.5, true)
 		if font != null:
 			var at := p + Vector2(h + 3.0, font_px * 0.35)
-			DrawText.halo(self, font, at, String(mk["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1,
+			DrawText.halo(self, font, at, mk.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 				font_px, 3, halo)
-			DrawText.line(self, font, at, String(mk["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1,
+			DrawText.line(self, font, at, mk.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 				font_px, text_ink)

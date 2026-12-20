@@ -13,9 +13,9 @@ extends RefCounted
 static var _textures: Dictionary = {}
 
 
-## The badges to draw for `manors`: {cell, burg, good, units, text, badge,
-## label, ring, texture, glyph, rect}, `badge` the icon disc's square and
-## `label` the number chip (null without `with_label`). A badge that would
+## The badges to draw of `manors` (ManorBadges, their cell, burg, good, units
+## and center set), placed: each kept one gets its disc, its chip (only
+## `with_label`), its art or glyph, its ring and its box. A badge that would
 ## overlap a bigger producer's is left off.
 static func place(repo: DataRepository, manors: Array, with_label: bool) -> Array:
 	var px := repo.bal("map_manor_badge_px")
@@ -23,11 +23,11 @@ static func place(repo: DataRepository, manors: Array, with_label: bool) -> Arra
 	var font_px := int(repo.bal("map_manor_label_font_px"))
 	var placed: Array = []
 	var out: Array = []
-	for m: Dictionary in manors:
-		var center: Vector2 = m["center"]
+	for m: ManorBadge in manors:
+		var center := m.center
 		var badge := Rect2(center - Vector2(px, px) * 0.5, Vector2(px, px))
 		var whole := badge
-		var text := ScaleBar.trim_zeros(float(m["units"]))
+		var text := ScaleBar.trim_zeros(m.units)
 		var label := Rect2()
 		if with_label:
 			var w := text_width(font, text, font_px) + repo.bal("map_manor_label_pad_px") * 2.0
@@ -43,26 +43,28 @@ static func place(repo: DataRepository, manors: Array, with_label: bool) -> Arra
 			continue
 		placed.append(whole)
 		var tex: Texture2D = null
-		var path := GameArt.path(GameArt.GOODS_MARKS, String(m["good"]))
+		var path := GameArt.path(GameArt.GOODS_MARKS, m.good)
 		if path != "":
 			if not _textures.has(path):
 				_textures[path] = UiPalette.load_art(path)
 			tex = _textures[path]
-		var tag := MapEconomy.good_tag(repo, String(m["good"]))
+		var tag := MapEconomy.good_tag(repo, m.good)
 		# Not every good has a drawing yet (goods_marks.tres); those wear
 		# their category's glyph from data/screens/ui/resource_icons.csv instead.
 		var glyph := "tag_" + tag if repo.resource_icons.has("tag_" + tag) else ""
-		var entry := m.duplicate()
-		entry.merge({"text": text, "badge": badge, "label": null,
-			"texture": tex, "glyph": glyph, "rect": whole,
-			"ring": tag_color(repo, tag)})
-		if with_label:
-			entry["label"] = label
-		out.append(entry)
+		m.text = text
+		m.badge = badge
+		m.has_label = with_label
+		m.label = label
+		m.texture = tex
+		m.glyph = glyph
+		m.rect = whole
+		m.ring = tag_color(repo, tag)
+		out.append(m)
 	return out
 
 
-## Draw `badges` (from place) on `ci`.
+## Draw `badges` (ManorBadges from place) on `ci`.
 static func draw(ci: CanvasItem, repo: DataRepository, badges: Array) -> void:
 	if badges.is_empty():
 		return
@@ -79,25 +81,24 @@ static func draw(ci: CanvasItem, repo: DataRepository, badges: Array) -> void:
 	var icon_frac := repo.bal("map_manor_icon_frac")
 	var font := UiPalette.body_font()
 	var font_px := int(repo.bal("map_manor_label_font_px"))
-	for b: Dictionary in badges:
-		var r: Rect2 = b["badge"]
+	for b: ManorBadge in badges:
+		var r := b.badge
 		var c := r.get_center()
 		var rad := r.size.x * 0.5
 		ci.draw_circle(c, rad + ring_w, ink)
-		ci.draw_circle(c, rad, b["ring"])
+		ci.draw_circle(c, rad, b.ring)
 		ci.draw_circle(c, rad - ring_w, disc)
-		var tex: Texture2D = b["texture"]
+		var tex := b.texture
 		var side := r.size.x * icon_frac
 		if tex != null:
 			var w := side * float(tex.get_width()) / float(tex.get_height())
 			ci.draw_texture_rect(tex, Rect2(c - Vector2(w, side) * 0.5, Vector2(w, side)), false)
-		elif String(b["glyph"]) != "":
-			ResourceIcon.draw_icon(ci, String(b["glyph"]), c, side * 0.8, glyph_ink)
-		if b["label"] != null:
-			var label: Rect2 = b["label"]
-			ci.draw_rect(label.grow(1.0), ink)
-			ci.draw_rect(label, chip)
-			draw_centered_text(ci, font, label, String(b["text"]), font_px, text_ink)
+		elif b.glyph != "":
+			ResourceIcon.draw_icon(ci, b.glyph, c, side * 0.8, glyph_ink)
+		if b.has_label:
+			ci.draw_rect(b.label.grow(1.0), ink)
+			ci.draw_rect(b.label, chip)
+			draw_centered_text(ci, font, b.label, b.text, font_px, text_ink)
 
 
 ## The colour a good's category wears (data/screens/ui/goods_palette.csv) — the badge's

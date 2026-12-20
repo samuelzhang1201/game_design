@@ -89,9 +89,9 @@ func _point_of(v: Map3DView, code: String) -> Vector2:
 	var tries: Array = []
 	if v._hud.armies().unit_rects().has(code):
 		tries.append((v._hud.armies().unit_rects()[code] as Rect2).get_center())
-	for m: Dictionary in v._hud.armies().markers():
-		if String(m["code"]) == code:
-			tries.append((m["rect"] as Rect2).get_center())
+	for m: ArmyMark in v._hud.armies().markers():
+		if String(m.code) == code:
+			tries.append((m.rect as Rect2).get_center())
 	for p: Vector2 in tries:
 		if v.pick_at(p) == {"kind": "army", "code": code}:
 			return p

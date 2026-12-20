@@ -12,8 +12,7 @@ extends RefCounted
 
 
 ## The counters for `points` ([{reg, pos}], pos in the map's screen px) at
-## height `h`: {code, pos, size, text, font_px, rect, icon, count, glyph,
-## piece, color, naval, royal}, one a unit. Spread by Map3DDeclutter (spec
+## height `h`: an ArmyCounter a unit. Spread by Map3DDeclutter (spec
 ## 2026-10-07-army-split-and-ground §5.2) in priority order — `first` (the
 ## selected codes), the royal household, then by men, then by code — so no
 ## counter covers an obstacle (a settlement mark, a 3D piece) or another: the
@@ -42,38 +41,45 @@ static func layout(repo: DataRepository, points: Array, h: float, obstacles: Arr
 		var kingdom := String(r.get("kingdom_code", mine))
 		if not colors.has(kingdom):
 			colors[kingdom] = count_color(repo, kingdom)
-		out.append({"code": code, "pos": sp, "size": strength, "text": text, "font_px": font_px,
-			"rect": Rect2(sp - Vector2(w, h) / 2.0, Vector2(w, h)),
-			"glyph": "fleet" if naval else ("crown" if royal else "army"),
-			"piece": MapRegiments.army_piece(repo, r),
-			"color": colors[kingdom],
-			"naval": naval, "royal": royal})
+		var c := ArmyCounter.new()
+		c.code = code
+		c.pos = sp
+		c.size = strength
+		c.text = text
+		c.font_px = font_px
+		c.rect = Rect2(sp - Vector2(w, h) / 2.0, Vector2(w, h))
+		c.glyph = "fleet" if naval else ("crown" if royal else "army")
+		c.piece = MapRegiments.army_piece(repo, r)
+		c.color = colors[kingdom]
+		c.naval = naval
+		c.royal = royal
+		out.append(c)
 	# Priority (spec §5.2): the selected, the royal household, then by men, then code.
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var sa := first.has(a["code"])
-		var sb := first.has(b["code"])
+	out.sort_custom(func(a: ArmyCounter, b: ArmyCounter) -> bool:
+		var sa := first.has(a.code)
+		var sb := first.has(b.code)
 		if sa != sb:
 			return sa
-		if bool(a["royal"]) != bool(b["royal"]):
-			return bool(a["royal"])
-		if float(a["size"]) != float(b["size"]):
-			return float(a["size"]) > float(b["size"])
-		return String(a["code"]) < String(b["code"]))
+		if a.royal != b.royal:
+			return a.royal
+		if a.size != b.size:
+			return a.size > b.size
+		return a.code < b.code)
 	var room := outline_px(repo) + repo.bal("map_army_stack_gap_px") * 0.5
-	var boxes: Array = out.map(func(m: Dictionary) -> Rect2: return (m["rect"] as Rect2).grow(room))
-	var hide: Array = out.map(func(_m: Dictionary) -> bool: return false)
+	var boxes: Array = out.map(func(m: ArmyCounter) -> Rect2: return m.rect.grow(room))
+	var hide: Array = out.map(func(_m: ArmyCounter) -> bool: return false)
 	var offs := Map3DDeclutter.place(boxes, hide, obstacles, repo.bal("map3d_declutter_step_px"),
 		repo.bal("map3d_declutter_max_px"))
 	var kept: Array = []
 	for i in out.size():
 		if offs[i] == null:
 			continue
-		var m: Dictionary = out[i]
-		var rect := Rect2((m["rect"] as Rect2).position + (offs[i] as Vector2), (m["rect"] as Rect2).size)
-		m["rect"] = rect
-		m["pos"] = (m["pos"] as Vector2) + (offs[i] as Vector2)
-		m["icon"] = Rect2(rect.position, Vector2(h, h))
-		m["count"] = Rect2(rect.position + Vector2(h, 0.0), Vector2(rect.size.x - h, h))
+		var m: ArmyCounter = out[i]
+		var rect := Rect2(m.rect.position + (offs[i] as Vector2), m.rect.size)
+		m.rect = rect
+		m.pos += offs[i] as Vector2
+		m.icon = Rect2(rect.position, Vector2(h, h))
+		m.count = Rect2(rect.position + Vector2(h, 0.0), Vector2(rect.size.x - h, h))
 		kept.append(m)
 	return kept
 
@@ -99,7 +105,7 @@ static func outline_px(repo: DataRepository) -> float:
 	return line
 
 
-## Draw `markers` (from layout) on `ci`; each counter whose code is in
+## Draw `markers` (ArmyCounters from layout) on `ci`; each counter whose code is in
 ## `selected` is outlined in gold.
 static func draw(ci: CanvasItem, repo: DataRepository, markers: Array, selected: Array = []) -> void:
 	if markers.is_empty():
@@ -115,17 +121,14 @@ static func draw(ci: CanvasItem, repo: DataRepository, markers: Array, selected:
 	var line := outline_px(repo)
 	var glyph_frac := repo.bal("map_army_glyph_frac")
 	var font := UiPalette.body_font()
-	for m: Dictionary in markers:
-		var rect: Rect2 = m["rect"]
-		var icon: Rect2 = m["icon"]
-		var count: Rect2 = m["count"]
-		ci.draw_rect(icon.merge(count).grow(line), m["color"] if table else outline)
-		ci.draw_rect(icon, icon_bg)
-		ci.draw_rect(count, token if table else m["color"])
-		ci.draw_line(Vector2(icon.end.x, icon.position.y), Vector2(icon.end.x, icon.end.y),
+	for m: ArmyCounter in markers:
+		ci.draw_rect(m.icon.merge(m.count).grow(line), m.color if table else outline)
+		ci.draw_rect(m.icon, icon_bg)
+		ci.draw_rect(m.count, token if table else m.color)
+		ci.draw_line(Vector2(m.icon.end.x, m.icon.position.y), Vector2(m.icon.end.x, m.icon.end.y),
 			outline, line)
-		ResourceIcon.draw_icon(ci, String(m["glyph"]), icon.get_center(),
-			icon.size.y * glyph_frac, glyph_ink)
-		ManorBadges.draw_centered_text(ci, font, count, String(m["text"]), int(m["font_px"]), count_ink)
-		if selected.has(String(m["code"])):
-			ci.draw_rect(rect.grow(repo.bal("map_army_outline_px") + 1.5), UiPalette.GOLD, false, 2.0)
+		ResourceIcon.draw_icon(ci, m.glyph, m.icon.get_center(),
+			m.icon.size.y * glyph_frac, glyph_ink)
+		ManorBadges.draw_centered_text(ci, font, m.count, m.text, m.font_px, count_ink)
+		if selected.has(m.code):
+			ci.draw_rect(m.rect.grow(repo.bal("map_army_outline_px") + 1.5), UiPalette.GOLD, false, 2.0)

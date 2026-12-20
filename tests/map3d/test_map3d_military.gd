@@ -90,9 +90,9 @@ func test_a_land_regiment_swaps_its_piece_for_one_symbol() -> void:
 		assert_true(v._hud.armies().unit_rects().has(code), "one unit remains pickable at %d m" % int(at_m))
 		if v._mode.symbols:
 			assert_eq(v._units.drawn_count(), 0)
-			assert_eq(v._hud.armies().markers().filter(func(m: Dictionary) -> bool: return m["code"] == code).size(), 1)
+			assert_eq(v._hud.armies().markers().filter(func(m: ArmyMark) -> bool: return m.code == code).size(), 1)
 		else:
-			assert_true(_marker(v, code).is_empty(), "no counter over a near piece")
+			assert_null(_marker(v, code), "no counter over a near piece")
 
 
 func test_a_fleet_keeps_its_counter() -> void:
@@ -102,9 +102,9 @@ func test_a_fleet_keeps_its_counter() -> void:
 	assert_false(f.is_empty(), "premise: the crown has a fleet")
 	_look_at_regiment(v, f, session.kernel.data.bal("map3d_zoom_min_m"))
 	assert_false(v._units.has_piece(String(f["regiment_code"])), "a fleet has no 3D piece")
-	var mine: Dictionary = _marker(v, String(f["regiment_code"]))
-	assert_false(mine.is_empty(), "the fleet under the camera has its counter")
-	assert_eq(String(mine["text"]), str(int(MapRegiments.regiment_size(session.kernel.data, f))))
+	var mine := _marker(v, String(f["regiment_code"])) as ArmyCounter
+	assert_not_null(mine, "the fleet under the camera has its counter")
+	assert_eq(mine.text, str(int(MapRegiments.regiment_size(session.kernel.data, f))))
 
 
 func test_a_counters_size_is_held_between_its_bounds() -> void:
@@ -128,10 +128,10 @@ func test_counters_never_overlap() -> void:
 	v.set_military(true)
 	_look_at_regiment(v, _first_regiment(), 60000.0)
 	var rects: Array = []
-	for m: Dictionary in v._hud.armies().markers():
+	for m: ArmyMark in v._hud.armies().markers():
 		for r: Rect2 in rects:
-			assert_false(r.intersects(m["rect"]))
-		rects.append(m["rect"])
+			assert_false(r.intersects(m.rect))
+		rects.append(m.rect)
 
 
 ## Far out a piece is a few px: a click on it, or within map_army_pick_px of
@@ -169,8 +169,8 @@ func test_the_hud_draws_only_the_fleets_counters() -> void:
 	await wait_process_frames(2)
 	assert_gt(v._hud.armies().drawn_count(), 0)
 	assert_eq(v._hud.armies().drawn_count(), v._hud.armies().markers().size())
-	for m: Dictionary in v._hud.armies().markers():
-		assert_true(bool(m["naval"]), "%s is a fleet" % m["code"])
+	for m: ArmyCounter in v._hud.armies().markers():
+		assert_true(m.naval, "%s is a fleet" % m.code)
 
 
 ## A selected piece is shown by a glow on the ground under it, not a box or a
@@ -397,11 +397,11 @@ func _capital_xy() -> Vector2:
 	return Vector2(float(b["x"]), float(b["y"]))
 
 
-func _marker(v: Map3DView, code: String) -> Dictionary:
-	for m: Dictionary in v._hud.armies().markers():
-		if String(m["code"]) == code:
+func _marker(v: Map3DView, code: String) -> ArmyMark:
+	for m: ArmyMark in v._hud.armies().markers():
+		if m.code == code:
 			return m
-	return {}
+	return null
 
 
 ## From far out the units round a town are one stack, or a few, with none left out.
@@ -414,7 +414,7 @@ func test_every_unit_round_a_town_is_in_one_symbol() -> void:
 		session.kernel.data.bal("map3d_unit_symbol_enter_scale") * 1.2, v._ctx.view_size.y))
 	for c: String in codes:
 		assert_true(v._hud.armies().unit_rects().has(c), "%s has one unit rectangle" % c)
-		assert_eq(v._hud.armies().markers().filter(func(m: Dictionary) -> bool: return m["codes"].has(c)).size(), 1, "%s is in one symbol" % c)
+		assert_eq(v._hud.armies().markers().filter(func(m: Map3DSymbolMarker) -> bool: return m.codes.has(c)).size(), 1, "%s is in one symbol" % c)
 
 
 func test_only_the_household_wears_the_crown() -> void:
@@ -422,13 +422,13 @@ func test_only_the_household_wears_the_crown() -> void:
 	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		points.append({"reg": r, "pos": Vector2(40.0 * points.size(), 0.0)})
 	var crowned: Array = []
-	for m: Dictionary in ArmyCounters.layout(session.kernel.data, points, 20.0, []):
-		if bool(m["royal"]):
-			crowned.append(String(m["code"]))
-			assert_eq(String(m["glyph"]), "crown")
-			assert_eq(String(m["piece"]), "royal")
+	for m: ArmyCounter in ArmyCounters.layout(session.kernel.data, points, 20.0, []):
+		if bool(m.royal):
+			crowned.append(String(m.code))
+			assert_eq(String(m.glyph), "crown")
+			assert_eq(String(m.piece), "royal")
 		else:
-			assert_ne(String(m["glyph"]), "crown", "%s wears no crown" % m["code"])
+			assert_ne(String(m.glyph), "crown", "%s wears no crown" % m.code)
 	assert_eq(crowned.size(), 1, "one household")
 	assert_eq(String(Units.row(session.kernel.data, String(crowned[0]), session.kernel.state)["is_royal"]), "1")
 

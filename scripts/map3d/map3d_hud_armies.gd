@@ -120,7 +120,7 @@ func _symbol_markers(observations: Dictionary = {}) -> Array:
 		for m: Dictionary in stack["members"]: _stacked[m["code"]] = stack["lead"]["code"]
 	var frame := Rect2(Vector2.ZERO, ctx.view_size).grow(cell.length())
 	stacks = stacks.filter(func(stack: Dictionary) -> bool: return frame.has_point(stack["lead"]["pos"]))
-	var out := symbols.layout(ctx.repo, stacks, _on_land, hud().badges().badges().map(func(b: Dictionary) -> Rect2: return b["rect"]))
+	var out := symbols.layout(ctx.repo, stacks, _on_land, hud().badges().badges().map(func(b: ManorBadge) -> Rect2: return b.rect))
 	return out if _open == "" else _opened(out, stacks)
 
 
@@ -134,13 +134,13 @@ func _on_land(pos: Vector2) -> bool:
 ## everything else. It closes when the stack is gone or down to one unit.
 func _opened(list: Array, stacks: Array) -> Array:
 	for i: int in list.size():
-		var stack: Dictionary = list[i]
-		if not (stack["codes"] as Array).has(_open): continue
-		if stack["codes"].size() < 2: break
+		var stack: Map3DSymbolMarker = list[i]
+		if not stack.codes.has(_open): continue
+		if stack.codes.size() < 2: break
 		var members: Array = stacks.filter(func(s: Dictionary) -> bool: return (s["lead"]["code"] as String) == _stacked[_open])[0]["members"]
 		var places := Map3DUnitStacks.fan(members.size(), symbols.marker_size + Vector2.ONE * ctx.repo.bal("map_army_stack_gap_px"))
 		list.remove_at(i)
-		for k: int in members.size(): list.append(symbols.marker([members[k]], stack["anchor"], places[k]))
+		for k: int in members.size(): list.append(symbols.marker([members[k]], stack.anchor, places[k]))
 		return list
 	_open = ""
 	return list
@@ -206,8 +206,8 @@ func hit_rects(near_rects: Dictionary) -> Dictionary:
 	if not bound() or not src.mode.military: return {}
 	if not src.mode.symbols: return near_rects
 	var rects: Dictionary = {}
-	for marker: Dictionary in markers():
-		for code: String in marker["codes"]: rects[code] = marker["rect"]
+	for marker: Map3DSymbolMarker in markers():
+		for code: String in marker.codes: rects[code] = marker.rect
 	return rects
 
 
@@ -219,9 +219,9 @@ func _draw() -> void:
 	_drawn = list.size()
 	if src.mode.military: _draw_routes(_observations["regiments"] if src.mode.symbols else ctx.regiments())
 	if src.mode.symbols and symbols != null:
-		for marker: Dictionary in list:  # a card or a stack off its true place: a thin line back to it, under the symbols
-			var centre := (marker["symbol_rect"] as Rect2).get_center()
-			if not centre.is_equal_approx(marker["anchor"]): draw_line(marker["anchor"], centre, marker["ink"], symbols.line_px, true)
+		for marker: Map3DSymbolMarker in list:  # a card or a stack off its true place: a thin line back to it, under the symbols
+			var centre := marker.symbol_rect.get_center()
+			if not centre.is_equal_approx(marker.anchor): draw_line(marker.anchor, centre, marker.ink, symbols.line_px, true)
 		_sync_symbol_nodes(list)
 		if src.selection.box_rect.has_area() and _box_ink == null:
 			_box_ink = Node2D.new()
@@ -255,8 +255,8 @@ func _sync_symbol_nodes(list: Array) -> void:
 	var keep: Dictionary = {}
 	var order := 0
 	var lit := src.selection.lit()
-	for marker: Dictionary in list:
-		var code := String(marker["code"])
+	for marker: Map3DSymbolMarker in list:
+		var code := marker.code
 		keep[code] = true
 		if not _symbol_nodes.has(code):
 			var ink_node := Node2D.new()
@@ -267,11 +267,10 @@ func _sync_symbol_nodes(list: Array) -> void:
 					look_key[2], look_key[3], look_key[4], look_key[5]))
 			_symbol_nodes[code] = ink_node
 		var ink: Node2D = _symbol_nodes[code]
-		ink.position = (marker["symbol_rect"] as Rect2).get_center()
+		ink.position = marker.symbol_rect.get_center()
 		if ink.get_index() != order: move_child(ink, order)
 		order += 1
-		var key := [marker["arm"], marker["frame"], marker["royal"],
-			(marker["codes"] as Array).any(lit.has), marker["ink"], marker["cards"]]
+		var key := [marker.arm, marker.frame, marker.royal, marker.codes.any(lit.has), marker.ink, marker.cards]
 		if changed or ink.get_meta("look", []) != key:
 			ink.set_meta("look", key)
 			ink.queue_redraw()
@@ -324,7 +323,7 @@ func _draw_routes(regiments: Array) -> void:
 			draw_arc((to as Vector2) / s, w * 4.0, 0.0, TAU, 24, ink, w, true)
 
 
-## Every committed march's end ring, [{code, pos}] in design px — what a click
+## Every committed march's end ring, an ArmyMark (code, pos) in design px — what a click
 ## on it hits (Map3DPicker: the route menu).
 func route_ends() -> Array:
 	var out: Array = []
@@ -338,7 +337,10 @@ func route_ends() -> Array:
 			continue
 		var to: Variant = _screen_of(ArmyRoute.destination_of(ctx.repo, st, code))
 		if to != null:
-			out.append({"code": code, "pos": (to as Vector2) / s})
+			var end := ArmyMark.new()
+			end.code = code
+			end.pos = (to as Vector2) / s
+			out.append(end)
 	return out
 
 

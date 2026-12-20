@@ -63,15 +63,15 @@ func pick_at(pos: Vector2) -> Dictionary:
 		armies = hud.armies().markers()
 		# A far symbol is clicked where it is drawn, over the king's far figure, a town's centre or the sky.
 		for i: int in range(armies.size() - 1, -1, -1):
-			var marker: Dictionary = armies[i]  # later ink is painted on top
-			if (marker["rect"] as Rect2).has_point(pos): return army_pick(marker)
+			var marker: ArmyMark = armies[i]  # later ink is painted on top
+			if marker.rect.has_point(pos): return army_pick(marker)
 	if king.screen_rect().has_point(pos) and king.screen_rect().has_area():
 		return {"kind": "king"}
 	# Pieces round a town overlap on screen (the near one's box over the far
 	# one's figures): the piece whose FIGURES the click's ray
 	# meets first is the one drawn there, and takes the click over the town
 	# under it — against the sky too. A badge is drawn over the pieces.
-	if not mode.symbols and not hud.badges().badges().any(func(b: Dictionary) -> bool: return (b["rect"] as Rect2).has_point(pos)):
+	if not mode.symbols and not hud.badges().badges().any(func(b: ManorBadge) -> bool: return b.rect.has_point(pos)):
 		var front := _front_piece(hud.armies().unit_rects(), pos)
 		if front != "":
 			return {"kind": "army", "code": front}
@@ -90,10 +90,10 @@ func pick_at(pos: Vector2) -> Dictionary:
 	var town := String(near[0])
 	var town_d := float(near[1])
 	var on_badge := false
-	for b: Dictionary in hud.badges().badges():
-		var bd := (b["rect"] as Rect2).get_center().distance_to(pos)
-		on_badge = on_badge or (b["rect"] as Rect2).has_point(pos)
-		if (b["rect"] as Rect2).has_point(pos) and bd < town_d:
+	for b: ManorBadge in hud.badges().badges():
+		var bd := b.rect.get_center().distance_to(pos)
+		on_badge = on_badge or b.rect.has_point(pos)
+		if b.rect.has_point(pos) and bd < town_d:
 			town_d = bd
 	# the piece whose box holds the click (the nearest centre among several);
 	# far out a piece is a few px, so then one within map_army_pick_px of it.
@@ -102,9 +102,9 @@ func pick_at(pos: Vector2) -> Dictionary:
 	var symbols: Dictionary = {}  # a far symbol's code -> it: what it picks may be a whole stack
 	if mode.symbols:
 		if not on_badge:
-			for marker: Dictionary in armies:
-				symbols[String(marker["code"])] = marker
-				rects[String(marker["code"])] = marker["rect"]
+			for marker: ArmyMark in armies:
+				symbols[marker.code] = marker
+				rects[marker.code] = marker.rect
 	else:
 		armies = hud.armies().markers()
 		if not on_badge: rects = hud.armies().unit_rects()
@@ -116,37 +116,37 @@ func pick_at(pos: Vector2) -> Dictionary:
 		return {"kind": "army", "code": piece}
 	var reach := ctx.repo.bal("map_army_pick_px")
 	for i in range(armies.size() - 1, -1, -1):
-		var box := armies[i]["rect"] as Rect2
+		var box := (armies[i] as ArmyMark).rect
 		if box.has_point(pos) and box.get_center().distance_to(pos) < town_d:
 			return army_pick(armies[i])
 	piece = nearest_piece(rects, pos, reach)
 	if piece != "" and (rects[piece] as Rect2).get_center().distance_to(pos) < town_d:
-		return army_pick(symbols.get(piece, {"code": piece}))
+		return army_pick(symbols[piece]) if symbols.has(piece) else {"kind": "army", "code": piece}
 	for i in range(armies.size() - 1, -1, -1):
-		var d := (armies[i]["pos"] as Vector2).distance_to(pos)
+		var d := (armies[i] as ArmyMark).pos.distance_to(pos)
 		if d <= reach and d < town_d:
 			return army_pick(armies[i])
 	# A committed march's end ring opens its route.
-	for e: Dictionary in hud.armies().route_ends():
-		if (e["pos"] as Vector2).distance_to(pos) <= ctx.repo.bal("map_army_pick_px"):
-			return {"kind": "route", "code": String(e["code"])}
+	for e: ArmyMark in hud.armies().route_ends():
+		if e.pos.distance_to(pos) <= ctx.repo.bal("map_army_pick_px"):
+			return {"kind": "route", "code": e.code}
 	var drawn: Dictionary = couriers.screen_rects()
 	var ids := drawn.keys()
 	ids.sort()
 	var waiting := -1
 	for id in ids:
-		if (drawn[id]["rect"] as Rect2).has_point(pos):
+		if (drawn[id] as Map3DCourierBox).rect.has_point(pos):
 			# one on the road ranks before the settlements; one not yet ridden
 			# stands in the capital, and the town under him wins (final review)
-			if not bool(drawn[id].get("waiting", false)):
+			if not (drawn[id] as Map3DCourierBox).waiting:
 				return {"kind": "courier", "id": int(id)}
 			if waiting < 0:
 				waiting = int(id)
 	# An output badge names the settlement whose output it shows (as on the
 	# 2D map), over whatever lies under it.
-	for b: Dictionary in hud.badges().badges():
-		if (b["rect"] as Rect2).has_point(pos):
-			return {"kind": "burg", "code": String(b["burg"])}
+	for b: ManorBadge in hud.badges().badges():
+		if b.rect.has_point(pos):
+			return {"kind": "burg", "code": b.burg}
 	# Under HEIGHTS a high or low point (spec 2026-09-19-map3d-heights), ranked
 	# against the settlements (Task 7; simplified 2026-09-20, change 3:
 	# pick_reach_px is now the settlement's ONE click geometry, no longer a
@@ -157,13 +157,13 @@ func pick_at(pos: Vector2) -> Dictionary:
 	if waiting >= 0:
 		return {"kind": "courier", "id": waiting}
 	var marks := hud.landmarks().marks() if mode.heat_on() else []
-	for mk: Dictionary in marks:
-		if (mk["rect"] as Rect2).has_point(pos):
-			return {"kind": "landmark", "cell": int(mk["cell"])}
+	for mk: Map3DLandmarkMark in marks:
+		if mk.rect.has_point(pos):
+			return {"kind": "landmark", "cell": mk.cell}
 	var grow := ctx.repo.bal("map3d_pick_px") * 0.5
-	for mk: Dictionary in marks:
-		if (mk["rect"] as Rect2).grow(grow).has_point(pos):
-			return {"kind": "landmark", "cell": int(mk["cell"])}
+	for mk: Map3DLandmarkMark in marks:
+		if mk.rect.grow(grow).has_point(pos):
+			return {"kind": "landmark", "cell": mk.cell}
 	# Under MANORS the land means its MANOR, as on the 2D map.
 	if mode.theme == "manors":
 		var cell := cell_at(ctx.to_pack(xz))
@@ -247,11 +247,11 @@ static func ray_depth(piece: Dictionary, from: Vector3, dir: Vector3) -> float:
 	return best
 
 
-## What a counter or symbol names: its own unit, or the stack of `codes` it stands for.
-static func army_pick(m: Dictionary) -> Dictionary:
-	var codes: Array = m.get("codes", [])
-	return {"kind": "army", "code": String(m["code"])} if codes.size() < 2 \
-		else {"kind": "stack", "code": String(m["code"]), "codes": codes}
+## What a counter or symbol names: its own unit, or the stack of codes it stands for.
+static func army_pick(m: ArmyMark) -> Dictionary:
+	var codes: Array = (m as Map3DSymbolMarker).codes if m is Map3DSymbolMarker else []
+	return {"kind": "army", "code": m.code} if codes.size() < 2 \
+		else {"kind": "stack", "code": m.code, "codes": codes}
 
 
 ## The shown settlement within its pick reach of a screen point, the nearest,

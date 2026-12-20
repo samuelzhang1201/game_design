@@ -4031,3 +4031,23 @@ figures themselves are still dictionaries written by several parts, which is ste
 | `Map3DDuelDriver._begin`, `_advance` | `Map3DDuelBout.begin`, `.advance(…, impacts, bursts, swings)` |
 | `Map3DDuelDriver._bodies`, `_losses`, `_fade`, `_wait_for_bodies` | `Map3DDuelDriver.falls` (`Map3DDuelFalls`: `plan`, `fall`, `fade`, `wait_for_bodies`); the driver's `plan_falls` and `fall` stay its commands |
 | the pairing inside `Map3DDuelDriver.run` | `Map3DDuelPairing.pair_up(battles, pairs, scrum, due, tune)` |
+
+## The 3D map's screen footprints are typed records
+
+**Date:** 2026-12-20. Issue #770 (step 3a).
+
+What the HUD and the drawing parts hand the picker, the selection's box and one another
+about their place on screen were dictionaries a reader had to know the keys of. Each is
+now a class with typed fields, built where it is made and read by field. Picks and
+selection entries keep their shape: it is the kernel's map-object reference and card
+shape, shared with `MapObjects`, `MapCards` and the ledger.
+
+| Was | Now |
+|---|---|
+| `ArmyCounters.layout` → `{code, pos, size, text, font_px, rect, icon, count, glyph, piece, color, naval, royal}` | `ArmyCounter` (extends `ArmyMark`, `scripts/common/draw/`); `ArmyCounters.draw` takes them |
+| `Map3DUnitSymbols.marker` → `{code, codes, cards, pos, anchor, arm, frame, royal, ink, symbol_rect, rect}` | `Map3DSymbolMarker` (extends `ArmyMark`) |
+| `Map3DHudArmies.route_ends()` → `{code, pos}` | `ArmyMark` |
+| `Map3DPicker.army_pick(m: Dictionary)` | `army_pick(m: ArmyMark)` |
+| `ManorBadges.place(repo, [{cell, burg, good, units, center}], …)` → the same dictionaries with `text, badge, label, ring, texture, glyph, rect` | `ManorBadge` in and out (`has_label` in place of a null `label`); `ManorBadges.draw` takes them |
+| `Map3DHudLandmarks.marks()` → `{cell, kind, pos, rect, text}` | `Map3DLandmarkMark` |
+| `Map3DLayerCouriers.screen_rects()` → `id -> {rect, counter, lead, waiting}` | `id -> Map3DCourierBox` |

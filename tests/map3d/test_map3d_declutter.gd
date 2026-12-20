@@ -107,10 +107,10 @@ func test_counters_on_one_point_spread_and_the_selected_stays_home() -> void:
 		for j in range(i + 1, marks.size()):
 			assert_false((marks[i]["rect"] as Rect2).intersects(marks[j]["rect"]),
 				"%s and %s" % [marks[i]["code"], marks[j]["code"]])
-	for m: Dictionary in marks:
-		if String(m["code"]) == picked:
-			assert_eq(m["pos"], Vector2(400.0, 300.0), "the selected counter never moves")
-			assert_eq((m["count"] as Rect2).position.y, (m["rect"] as Rect2).position.y,
+	for m: ArmyCounter in marks:
+		if String(m.code) == picked:
+			assert_eq(m.pos, Vector2(400.0, 300.0), "the selected counter never moves")
+			assert_eq((m.count as Rect2).position.y, (m.rect as Rect2).position.y,
 				"its parts follow its rect")
 
 

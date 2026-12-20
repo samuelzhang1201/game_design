@@ -1227,7 +1227,7 @@ func _process(_delta: float) -> void:
 		var cv: Map3DView = _root.current_screen.map3d_view()
 		var hit := Vector2(-1, -1)
 		for id in cv._couriers.screen_rects():
-			var cc := (cv._couriers.screen_rects()[id]["rect"] as Rect2).get_center()
+			var cc := (cv._couriers.screen_rects()[id] as Map3DCourierBox).rect.get_center()
 			if Rect2(Vector2.ZERO, cv.size).has_point(cc):
 				hit = cc
 				break
