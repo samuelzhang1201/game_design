@@ -3875,7 +3875,7 @@ rally and the turn are #742.
 | the houses gave dues only | `HouseContract.ask_aid` (`AID_ASK`): the aid by custom, once a reign per occasion (`GameState.aids_asked`), or outside custom at a cost in memory |
 | a kingdom had no page | `RealmCards` (`scripts/kernel/realm_cards.gd`, new): a foreign realm's page (standing and its orders) and the crown's own credit page, opened from a province card's `stance` field (`MapDetailPanel.show_realm`); the house page shows what the crown owes it with [Borrow] and [Repay] |
 
-`SAVE_VERSION` stays: a save without `loans` or `aids_asked` owes nothing and has asked nothing; a save without `realms` is seeded from the pack's stances on load (`ForeignCourts.ensure`, from `Kernel`), with the lock set for a raider host already in the realm.
+`SAVE_VERSION` stays: a save without `loans` or `aids_asked` owes nothing and has asked nothing; a save without `realms` is seeded from the pack's stances on load (`ForeignCourts.ensure`, from `Kernel`); a raider host already in the realm sets its realm's lock on the next day stepped (`ForeignCourts.step_day`).
 
 ### Breaking changes for anyone with work in progress
 

@@ -806,7 +806,9 @@ func _section_head(sec: Dictionary) -> Label:
 func _field_row(label: String, value: Control, code := "") -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.name = "Field_" + (code if code != "" else label).validate_node_name()
-	if _fields.has_node(NodePath(row.name)):   # a field of several rows (a realm's loans): Field_loan, Field_loan_2, …
+	# A field of several rows (a realm's loans): each row after the first takes
+	# its place among the fields as a suffix, Field_loan, Field_loan_<n>.
+	if _fields.has_node(NodePath(row.name)):
 		row.name = "%s_%d" % [row.name, _fields.get_child_count()]
 	row.add_theme_constant_override("separation", int(session.kernel.data.bal("ui_card_field_gap_px")))
 	var l := card_line(label, &"CardStatName")

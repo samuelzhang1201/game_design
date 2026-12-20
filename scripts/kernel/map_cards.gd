@@ -692,8 +692,9 @@ static func _holder(state: GameState, h: String) -> Dictionary:
 ## its men, exact (__men_fields); what the crown owes it on its loans and,
 ## while one stands, the oldest one's term; then the newest entries of its log,
 ## each a row named by its reason; its orders press, forgive, summon, send
-## home, borrow and, while a loan stands, repay the oldest, each validated. {} for a family with no record. With no report of the purse,
-## no figure of it or of its change is on the card.
+## home, borrow and, while a loan stands, repay the oldest, each validated.
+## {} for a family with no record. With no report of the purse, no figure of
+## it or of its change is on the card.
 static func house_card(repo: DataRepository, state: GameState, family: String) -> Dictionary:
 	if not __has_record(repo, state, family):
 		return {}

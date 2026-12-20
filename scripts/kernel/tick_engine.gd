@@ -669,8 +669,10 @@ func _settle_month(state: GameState) -> TickReport:
 	# ownership, the deals and the steward, and pays into the TREASURY, which
 	# neither the workshops (the lord's goods) nor the supply lines (the
 	# strategic goods) touch — so its place among them changes no figure;
-	# it stands here, before the supply lines, so the month's income is all
-	# in before anything of the month is spent.
+	# it stands here, before the supply lines. The month's dues and the loans
+	# due and salaries (_settle_economy) are settled before it, so a toll is
+	# in the treasury for the month's tribute (ForeignCourts.settle_month) and
+	# for next month's loans.
 	for l: Dictionary in MarketSystem.settle_month(data, state):
 		_apply(r, state.metrics, String(l["metric"]), float(int(l["delta"])), l["reason"])
 	# The provinces' wealth tiers are settled with the month (Ruling 15):
