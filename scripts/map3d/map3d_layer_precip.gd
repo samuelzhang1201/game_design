@@ -23,6 +23,8 @@ const KINDS := ["rain", "snow"]
 @export var height_share := 0.35
 
 var ctx: Map3DContext
+## The game this part draws (Map3DGameView), given at bind.
+var game: Map3DGameView
 var weather: Map3DLayerWeather
 var _ratio := 1.0
 ## kind -> {node: GPUParticles3D, fall: ShaderMaterial, drop: ShaderMaterial}
@@ -30,8 +32,9 @@ var _parts: Dictionary = {}
 var _strength := 0.0
 
 
-func build(p_ctx: Map3DContext, p_weather: Map3DLayerWeather) -> void:
+func build(p_ctx: Map3DContext, p_game: Map3DGameView, p_weather: Map3DLayerWeather) -> void:
 	ctx = p_ctx
+	game = p_game
 	weather = p_weather
 	var origin: Array = ctx.meta.get("pack_origin", [0.0, 0.0])
 	for kind: String in KINDS:
@@ -73,7 +76,7 @@ func step() -> void:
 	if ctx == null or weather == null or _parts.is_empty():
 		return
 	var repo := ctx.repo
-	_strength = strength_of(repo, ctx.clock_speed() > 0, ctx.distance) * (1.0 if _ratio > 0.0 else 0.0)
+	_strength = strength_of(repo, game.clock_speed() > 0, ctx.distance) * (1.0 if _ratio > 0.0 else 0.0)
 	var d := ctx.distance
 	var ground := ctx.height_at(ctx.target)
 	var wind_node := get_node_or_null("../Wind") as Map3DLayerWind

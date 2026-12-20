@@ -28,15 +28,15 @@ func before_each() -> void:
 	repo = SuiteData.repo()
 	state = SuiteData.campaign(repo, 7)
 	ctx = Map3DContext.new(repo, {"pack_origin": [0.0, 0.0], "m_per_px": 50.0})
-	ctx.state_fn = func() -> GameState: return state
-	ctx.day_fn = func() -> float: return share
+	ctx.game.state_fn = func() -> GameState: return state
+	ctx.game.day_fn = func() -> float: return share
 	mat = FakeMaterial.new()
 	share = 0.0
 
 
 func _layer() -> Map3DLayerWeather:
 	var w := Map3DLayerWeather.new()
-	w.bind(ctx, mat)
+	w.bind(ctx, ctx.game, mat)
 	return w
 
 
@@ -70,7 +70,7 @@ func test_a_lost_uniform_is_put_back() -> void:
 	assert_not_null(mat.params.get("weather_now"))
 	assert_eq(mat.reads, 0, "uniform checks do not synchronize with the render server")
 	var replacement := FakeMaterial.new()
-	w.bind(ctx, replacement)
+	w.bind(ctx, ctx.game, replacement)
 	w.step()
 	assert_eq(replacement.params.get("weather_on"), 1.0, "a replacement material is initialized")
 	assert_not_null(replacement.params.get("weather_now"))

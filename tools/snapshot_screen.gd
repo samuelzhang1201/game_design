@@ -716,7 +716,7 @@ func _ready() -> void:
 			return
 		_frozen_loaded_hash = SaveLoad.state_hash(session.kernel.state)
 		var source_ctx := Map3DContext.new(session.kernel.data, {})
-		source_ctx.state_fn = func() -> GameState: return session.kernel.state
+		source_ctx.game.state_fn = func() -> GameState: return session.kernel.state
 		var source_check := battle_capture_source(source_ctx)
 		if source_check.has("error"):
 			_frozen_fail(String(source_check["error"]))
@@ -874,7 +874,7 @@ func _march3d_step(o: int) -> void:
 					print("march3d: waypoint added, waypoints=%s" % [menu.waypoints()])
 	elif o == _march_steps() and _march_bend.x >= 0.0 and menu.shown_confirm() != null:
 		var edit := mv._input.route
-		var grab: Variant = edit.screen_of(_last_leg_middle(Map3DRouteEdit.control_points(mv.aim, edit.ctx, mv._units)))
+		var grab: Variant = edit.screen_of(_last_leg_middle(Map3DRouteEdit.control_points(mv.aim, edit.ctx, mv._ctx.game, mv._units)))
 		if grab == null:
 			push_error("march3d: the route's middle is off the camera")
 		else:
@@ -1515,7 +1515,7 @@ func _print_lines(battle: Dictionary, units: Map3DLayerUnits) -> void:
 			else:
 				near["def"] = maxf(near["def"], hi)
 			var rider := Map3DCommanderRider.of_piece(piece)
-			var back := Map3DDuelScrum.line_back(units.ctx, battle, code)
+			var back := Map3DDuelScrum.line_back(units.ctx, units.game, battle, code)
 			print("  line %s (%s) stands %.1f..%.1f m along the axis, %.1f m wide; its line %.1f m behind; commander %s" % [code, side, lo, hi, wide,
 				absf(back.dot(axis)), "none" if rider == null else "at %.1f along, %.1f across%s" % [
 				(Vector2(rider.global_position.x, rider.global_position.z) - place).dot(axis),
@@ -2450,9 +2450,9 @@ func battle_capture_check(ctx: Map3DContext, measured: Dictionary, loaded_hash: 
 func battle_capture_source(ctx: Map3DContext) -> Dictionary:
 	var source: Dictionary = {}
 	var count := 0
-	for reg: Dictionary in ctx.regiments():
+	for reg: Dictionary in ctx.game.regiments():
 		var code := String(reg["regiment_code"])
-		var sampled := Map3DBattleGroups.sample(ctx, code)
+		var sampled := Map3DBattleGroups.sample(ctx, ctx.game, code)
 		if sampled["mode"] == "invalid":
 			return {"error": code + ": " + String(sampled["error"])}
 		if sampled["mode"] == "groups":

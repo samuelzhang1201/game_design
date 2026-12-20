@@ -4067,3 +4067,20 @@ reach it.
 | `bind(ctx, …)` / `build(ctx, …)` of the borders, roads, rivers, themes, sward, trees, houses, dust, units, selection and supply lines | each takes a trailing `p_qual: Map3DQualityView = null` |
 | `Map3DEnvironment.follow_camera(repo, sky, sun, ctx)`, `Map3DLayerBake.build_layers(ctx, scene_path, …)` | `follow_camera(repo, sky, sun, ctx, qual)`, `build_layers(ctx, qual, scene_path, …)` |
 | `Map3DSupplyLines.world(ctx, route)`, `road_of`, `roads_world`, `lines_world(ctx, shown)`; `Map3DLayerRivers.arrays_for(ctx, dir)`; `Map3DLayerRoads.plan_for(ctx, courses)`; `Map3DUnitCamps.sync(layer, ctx, code, …)` | each takes the step it resamples at: `world(ctx, route, step)`, `lines_world(ctx, step, shown)`, `arrays_for(ctx, dir, step)`, `plan_for(ctx, courses, step)`, `sync(layer, ctx, road_step, code, …)` |
+
+## The game leaves `Map3DContext`
+
+**Date:** 2026-12-20. Issue #770 (step 4b).
+
+The second group: the live state, the clock, the day's share, the revision, DEV MODE and
+what the map may see of the regiments are `Map3DGameView`. The 35 parts that draw the game
+get it at `bind` / `build`, or as an argument right after the context; the others no longer
+reach it. The context assembles it (`ctx.game`): the view, the feed and the preview fill it.
+
+| Was | Now |
+|---|---|
+| `Map3DContext.state_fn`, `clock_fn`, `day_fn`, `revision_fn`, `dev`, `state()`, `clock_speed()`, `day_share()`, `per_revision()`, `regiments()`, `fogged()`, `ghosts()`, `couriers()` | the same on `Map3DGameView`; `ctx.game` holds the view's |
+| `bind(ctx, …)` / `build(ctx, …)` of the units, king, couriers, dust, clouds, precipitation, weather, borders, themes, houses, national flags, picker, selection, supply lines and broken supply lines | each takes `p_game: Map3DGameView` right after the context |
+| `Map3DHudSources.new(mode, units, selection, couriers, aim)` | `…, aim, game)`; the HUD pieces read `src.game` |
+| `Map3DInput.bind(…, units)`, `Map3DRouteEdit.bind(aim, units, rig)` | `…, units, game)`, `bind(aim, units, rig, game)` |
+| `Map3DBattleGroups.sample(ctx, code)`, `Map3DDuelDriver.gather(ctx, pieces)` / `step(ctx, pieces, …)`, `Map3DDuelScrum.line_back(ctx, battle, code)`, `Map3DRouteEdit.control_points(aim, ctx, units, …)`, `Map3DSupplyLines.roads_world` / `lines_world` / `to_piece(ctx, …)`, `Map3DUnitBuild.roster_key` / `recut` / `piece_of` / `part` / `_cut(ctx, …)`, `Map3DUnitWalk.target_xz` / `day_of` / `walking` / `seat` / `step_piece` / `turn_piece(ctx, …)`, `Map3DUnitAction.sync(ctx, …)`, `Map3DUnitCamps.sync(layer, ctx, …)`, `Map3DVolleys.step` / `shots_of(ctx, …)` | each takes the game right after the context: `sample(ctx, game, code)`, … |

@@ -25,8 +25,8 @@ func lanes_of(id: int) -> Array: return _lanes.get(id, [])
 
 ## Where `code`'s stands on its saved stand-off line lie from its stands now, world XZ
 ## (BattleDeployment.line_offset_m): the battlefield is the ground between the LINES.
-static func line_back(ctx: Map3DContext, battle: Dictionary, code: String) -> Vector2:
-	var off := BattleDeployment.line_offset_m(ctx.repo, ctx.state(), battle, code)
+static func line_back(ctx: Map3DContext, game: Map3DGameView, battle: Dictionary, code: String) -> Vector2:
+	var off := BattleDeployment.line_offset_m(ctx.repo, game.state(), battle, code)
 	return ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo, off)) - ctx.to_world(Vector2.ZERO) if off != Vector2i.ZERO else Vector2.ZERO
 
 

@@ -74,7 +74,7 @@ func test_entering_a_battle_walks_the_figures_in() -> void:
 	var state := preload("res://tests/fixtures/battle_scenario.gd").contact(repo, 10)
 	var foe := String(state.foes.keys()[0])
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
-	ctx.state_fn = func() -> GameState: return state
+	ctx.game.state_fn = func() -> GameState: return state
 	ctx.view_size = Vector2(2560, 1600)
 	ctx.camera = Camera3D.new()
 	add_child_autofree(ctx.camera)
@@ -83,7 +83,7 @@ func test_entering_a_battle_walks_the_figures_in() -> void:
 	ctx.camera.look_at(Vector3(here.x, 0, here.y))
 	var layer := Map3DLayerUnits.new()
 	add_child_autofree(layer)
-	layer.bind(ctx)
+	layer.bind(ctx, ctx.game)
 	layer.shown = true
 	layer.refresh()
 	var block: Dictionary = layer.built_piece(foe)
@@ -120,7 +120,7 @@ func test_a_loaded_save_places_its_battle_without_a_walk() -> void:
 	var state := preload("res://tests/fixtures/battle_scenario.gd").contact(repo, 10)
 	var foe := String(state.foes.keys()[0])
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
-	ctx.state_fn = func() -> GameState: return state
+	ctx.game.state_fn = func() -> GameState: return state
 	ctx.view_size = Vector2(2560, 1600)
 	ctx.camera = Camera3D.new()
 	add_child_autofree(ctx.camera)
@@ -131,13 +131,13 @@ func test_a_loaded_save_places_its_battle_without_a_walk() -> void:
 	ctx.camera.look_at(Vector3(here.x, 0, here.y))
 	var layer := Map3DLayerUnits.new()
 	add_child_autofree(layer)
-	layer.bind(ctx)
+	layer.bind(ctx, ctx.game)
 	layer.shown = true
 	layer.refresh()
 	assert_true(layer.built_piece(foe).has("seat_key"), "the block stood seated before the load")
 	var loaded := GameState.from_dict(state.to_dict())   # another state object: a save loaded
 	assert_false(BattleContacts.discover_contacts(repo, loaded).is_empty())
-	ctx.state_fn = func() -> GameState: return loaded
+	ctx.game.state_fn = func() -> GameState: return loaded
 	layer.refresh()
 	var piece: Dictionary = layer.built_piece(foe)
 	assert_eq(piece.get("layout", ""), "physical_groups")
@@ -227,7 +227,7 @@ func test_battle_figures_stand_on_a_hillside() -> void:
 	var state := preload("res://tests/fixtures/battle_scenario.gd").contact(repo, 10)
 	var foe := String(state.foes.keys()[0])
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
-	ctx.state_fn = func() -> GameState: return state
+	ctx.game.state_fn = func() -> GameState: return state
 	ctx.height_fn = func(xz: Vector2) -> float: return 0.12 * xz.x - 0.05 * xz.y  # a plane, grade 0.13
 	ctx.view_size = Vector2(2560, 1600)
 	ctx.camera = Camera3D.new()
@@ -237,7 +237,7 @@ func test_battle_figures_stand_on_a_hillside() -> void:
 	ctx.camera.look_at(Vector3(here.x, 0, here.y))
 	var layer := Map3DLayerUnits.new()
 	add_child_autofree(layer)
-	layer.bind(ctx)
+	layer.bind(ctx, ctx.game)
 	layer.shown = true
 	layer.refresh()
 	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())

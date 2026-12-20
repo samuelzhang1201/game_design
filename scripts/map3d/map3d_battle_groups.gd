@@ -9,15 +9,15 @@ static func _result(mode: String, rows: Array = [], facing := 0, error := "") ->
 static func _integer(value: Variant) -> bool:
 	return (value is int or value is float) and is_finite(float(value)) and float(value) == float(int(value))
 
-static func sample(ctx: Map3DContext, code: String) -> Dictionary:
+static func sample(ctx: Map3DContext, game: Map3DGameView, code: String) -> Dictionary:
 	var admitted := false
-	for reg: Dictionary in ctx.regiments():
+	for reg: Dictionary in game.regiments():
 		if String(reg["regiment_code"]) == code:
 			admitted = true
 			break
-	if not admitted or ctx.state() == null or code.begins_with(Sighting.GHOST_CODE):
+	if not admitted or game.state() == null or code.begins_with(Sighting.GHOST_CODE):
 		return _result("fallback")
-	var battle := BattleSystem.battle_of(ctx.state(), code)
+	var battle := BattleSystem.battle_of(game.state(), code)
 	if battle.is_empty() or not battle.has("groups"):
 		return _result("fallback")
 	if not battle["groups"] is Dictionary:
@@ -57,7 +57,7 @@ static func sample(ctx: Map3DContext, code: String) -> Dictionary:
 		total += int(row["count"])
 		rows.append({"slot": slot, "count": int(row["count"]), "role": String(row["role"]),
 			"x_m": int(row["x_m"]), "y_m": int(row["y_m"])})
-	var fit := ArmySystem.fit_count(ctx.repo, ctx.state(), code)
+	var fit := ArmySystem.fit_count(ctx.repo, game.state(), code)
 	if total != fit or (version >= 2 and rows.size() != ceili(float(fit) / size)):
 		return _result("invalid", [], 0, "groups do not match fit personnel")
 	var result := _result("groups", rows, facing)

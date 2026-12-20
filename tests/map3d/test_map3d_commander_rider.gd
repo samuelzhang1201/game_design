@@ -14,7 +14,7 @@ const FOOT: Array[String] = ["infantry", "heavy_infantry", "axemen", "archers", 
 
 func _ctx(repo: DataRepository, state: GameState) -> Map3DContext:
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
-	ctx.state_fn = func() -> GameState: return state
+	ctx.game.state_fn = func() -> GameState: return state
 	ctx.view_size = Vector2(2560, 1600)
 	ctx.camera = Camera3D.new()
 	add_child_autofree(ctx.camera)
@@ -27,7 +27,7 @@ func _layer(ctx: Map3DContext) -> Map3DLayerUnits:
 	var layer := Map3DLayerUnits.new()
 	layer.realm_flags = load(FLAGS)
 	add_child_autofree(layer)
-	layer.bind(ctx)
+	layer.bind(ctx, ctx.game)
 	layer.shown = true
 	layer.refresh()
 	return layer
@@ -976,7 +976,7 @@ func test_he_comes_in_with_his_block_to_the_close_stand_offs_place() -> void:
 	Map3DCommanderRider.of_piece(layer.built_piece(own)).stand()
 	var loaded := Scenario.roundtrip(state)
 	assert_false(BattleContacts.discover_contacts(repo2, loaded).is_empty())
-	ctx.state_fn = func() -> GameState: return loaded
+	ctx.game.state_fn = func() -> GameState: return loaded
 	layer.refresh()
 	var piece := layer.built_piece(own)
 	assert_eq(piece.get("layout", ""), "physical_groups")
@@ -1060,7 +1060,7 @@ func test_no_ride_after_a_state_swap_or_from_nowhere() -> void:
 	assert_true(rider.visible)
 	var loaded := Scenario.roundtrip(f["state"])
 	loaded.battles[0]["rounds"] = 3
-	(f["ctx"] as Map3DContext).state_fn = func() -> GameState: return loaded
+	(f["ctx"] as Map3DContext).game.state_fn = func() -> GameState: return loaded
 	rider.stand(0.1)
 	assert_false(rider.riding(), "a loaded save rides nobody")
 	assert_eq(_clip(rider), "COMMAND")
@@ -1184,7 +1184,7 @@ func test_out_of_the_battle_he_rides_back_to_the_front_of_the_new_block() -> voi
 	Map3DCommanderRider.of_piece(layer.built_piece(own)).stand(0.1)
 	var loaded := Scenario.roundtrip(state)
 	loaded.battles.clear()
-	(f["ctx"] as Map3DContext).state_fn = func() -> GameState: return loaded
+	(f["ctx"] as Map3DContext).game.state_fn = func() -> GameState: return loaded
 	layer.refresh()
 	rider = Map3DCommanderRider.of_piece(layer.built_piece(own))
 	assert_ne(String(layer.built_piece(own).get("layout", "")), "physical_groups")

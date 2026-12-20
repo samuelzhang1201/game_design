@@ -21,7 +21,7 @@ func badges() -> Array:
 	# Map3DHudLandmarks.marks() is (final review 2026-09-20). Same key shape:
 	# the pose, the view's size, the render scale, the layer's own switch and
 	# the date (the ledger's output moves with the month).
-	var st := ctx.state()
+	var st := src.game.state()
 	var key := [ctx.camera.global_transform, ctx.view_size, ctx.viewport_px_scale(),
 		src.mode.theme, st.tick if st != null else 0, st.day if st != null else 0]
 	if key == _key:
@@ -47,8 +47,8 @@ func _cut() -> Array:
 		var cell: int = int(m["cell"])
 		# The fog (Intel, spec 2026-09-28 §1): a badge is a true output figure,
 		# so it wears only on land the crown controls. No session here — Intel
-		# and ctx.state() are kernel-side.
-		if Intel.level(ctx.repo, ctx.state(), {"kind": "manor", "cell": cell, "code": "", "x": 0, "y": 0}) != "full":
+		# and src.game.state() are kernel-side.
+		if Intel.level(ctx.repo, src.game.state(), {"kind": "manor", "cell": cell, "code": "", "x": 0, "y": 0}) != "full":
 			continue
 		var ground := ctx.cell_ground(id)
 		if camera.is_position_behind(ground):

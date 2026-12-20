@@ -16,8 +16,8 @@ static func play(repo: DataRepository, code: String, piece: Dictionary, action: 
 
 ## Pick and play `code`'s clip from its situations; `walking` whether it walks
 ## its march now, `battle_action` its battle's projected action ("" none).
-func sync(ctx: Map3DContext, code: String, piece: Dictionary, walking: bool, battle_action: String) -> void:
-	var st := ctx.state()
+func sync(ctx: Map3DContext, game: Map3DGameView, code: String, piece: Dictionary, walking: bool, battle_action: String) -> void:
+	var st := game.state()
 	var order := ArmyRoute.order_of(ctx.repo, st, code) if st != null else ArmySystem.ORDER_STANDBY
 	var stance := BattleSystem.stance_of(st, code) if st != null else ""
 	var picked := Map3DAnimator.pick(ctx.repo.map3d_animation,

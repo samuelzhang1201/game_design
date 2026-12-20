@@ -15,6 +15,7 @@ const PICK_TOP := &"commander_pick_top"  ## on his meshes: the height (mesh metr
 
 var _repo: DataRepository
 var _ctx: Map3DContext
+var _game: Map3DGameView  ## his unit's battle, read off the game (Map3DLayerUnits.game)
 var _piece: Dictionary  ## the unit's live piece (Map3DUnitBuild.pieces[code])
 var _code := ""
 var _gallops := false  ## his unit's arm rides (army_art.csv commander_gallops)
@@ -106,7 +107,7 @@ static func sync(repo: DataRepository, piece: Dictionary, reg: Dictionary, flags
 	if layer == null or layer.ctx == null:
 		return
 	var rider := root.get_node_or_null(NAME) as Map3DCommanderRider
-	if not leads(reg, layer.ctx.state()):
+	if not leads(reg, layer.game.state()):
 		if rider != null:
 			rider.free()
 		return
@@ -137,6 +138,7 @@ static func sync(repo: DataRepository, piece: Dictionary, reg: Dictionary, flags
 				rider._state = was._state
 	rider._repo = repo
 	rider._ctx = layer.ctx
+	rider._game = layer.game
 	rider._piece = piece
 	rider._code = String(reg.get("regiment_code", ""))
 	rider._turn = deg_to_rad(layer.turn_deg_per_s)
@@ -170,7 +172,7 @@ func stand(delta := 0.0) -> void:
 		_from = []
 		return
 	var battle: bool = _piece.get("layout", "") == BATTLE
-	var st := _ctx.state()
+	var st := _game.state()
 	var fight := battle and st != null and BattlePresentation.unit_phase(_repo, st, BattleSystem.battle_of(st, _code), _code) == "fight"
 	if st != _state:  # a swapped state (a loaded save): he stands where he belongs at once
 		_state = st
@@ -296,7 +298,7 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 	var length := 2.0 * _half.y * k / root_k  # his own, in this frame's metres
 	var goal := front + face * lead_m(_half.y, _repo.bal("map3d_commander_gap"), k) / root_k
 	if battle:  # his block's left-rear corner on its stand-off line, wherever the fight has taken his men
-		var back := Map3DDuelScrum.line_back(_ctx, BattleSystem.battle_of(_ctx.state(), _code), _code) if fight else Vector2.ZERO
+		var back := Map3DDuelScrum.line_back(_ctx, _game, BattleSystem.battle_of(_game.state(), _code), _code) if fight else Vector2.ZERO
 		goal = rear + back - across * side - face * _repo.bal("map3d_commander_corner_back") * length
 	var goal_yaw := Map3DUnits.facing_yaw(face)
 	if not _from.is_empty():  # handed over by the rider of the piece this one replaced

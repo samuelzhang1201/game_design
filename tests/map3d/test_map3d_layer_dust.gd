@@ -42,9 +42,9 @@ func before_each() -> void:
 	_share = 0.0
 	_ctx = Map3DContext.new(repo, WORLD)
 	_ctx.view_size = Vector2(800, 450)
-	_ctx.state_fn = func() -> GameState: return _s
-	_ctx.clock_fn = func() -> int: return _clock
-	_ctx.day_fn = func() -> float: return _share
+	_ctx.game.state_fn = func() -> GameState: return _s
+	_ctx.game.clock_fn = func() -> int: return _clock
+	_ctx.game.day_fn = func() -> float: return _share
 	_ctx.height_fn = func(_xz: Vector2) -> float: return 50.0
 	repo.routes = {}  # open country: no road, no water
 	repo.rivers = {}
@@ -57,7 +57,7 @@ func before_each() -> void:
 	_dust = Map3DLayerDust.new()
 	host.add_child(_dust)
 	_weather = FakeWeather.new()
-	_dust.bind(_ctx, _weather)
+	_dust.bind(_ctx, _ctx.game, _weather)
 	var ref_m := Map3DGeometry.distance_for_bar(repo, WORLD, repo.bal("map3d_zoom_start_scale"), 450.0)
 	_h = Map3DUnits.height_m(repo, repo.bal("map3d_fov_deg"), 450.0, ref_m)
 
@@ -311,7 +311,7 @@ func test_by_day_the_puffs_wear_their_own_colours_and_dusk_warms_them() -> void:
 	sun.name = "Sun"
 	sun.day_color = Color(1.0, 0.96, 0.89)
 	_dust.get_parent().add_child(sun)
-	_dust.bind(_ctx, _weather)
+	_dust.bind(_ctx, _ctx.game, _weather)
 	_piece("a", 1, "cavalry")
 	sun.light_color = sun.day_color
 	sun.light_energy = sun.day_energy

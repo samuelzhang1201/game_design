@@ -30,7 +30,7 @@ func marks() -> Array:
 	# times a frame — HUD draw, hover, click — so it is cut once per camera
 	# pose (Task 7 bench): the pose, the view's size, whether the counters
 	# are shown and the date (regiments) key it.
-	var st := ctx.state()
+	var st := src.game.state()
 	var key := [ctx.camera.global_transform, ctx.view_size, ctx.viewport_px_scale(),
 		src.mode.military, st.tick if st != null else 0, st.day if st != null else 0]
 	if key == _key:

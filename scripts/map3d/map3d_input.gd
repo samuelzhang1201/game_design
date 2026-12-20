@@ -34,7 +34,8 @@ var route := Map3DRouteEdit.new()
 
 
 func bind(p_area: Control, p_aim: Map3DAim, p_rig: Map3DCameraRig, p_repo: DataRepository,
-		p_selection: Map3DSelection, p_picker: Map3DPicker, p_hud: Map3DHud, p_units: Map3DLayerUnits) -> void:
+		p_selection: Map3DSelection, p_picker: Map3DPicker, p_hud: Map3DHud, p_units: Map3DLayerUnits,
+		p_game: Map3DGameView) -> void:
 	area = p_area
 	aim = p_aim
 	rig = p_rig
@@ -42,7 +43,7 @@ func bind(p_area: Control, p_aim: Map3DAim, p_rig: Map3DCameraRig, p_repo: DataR
 	selection = p_selection
 	picker = p_picker
 	hud = p_hud
-	route.bind(p_aim, p_units, p_rig)
+	route.bind(p_aim, p_units, p_rig, p_game)
 
 
 ## Takes one event; true when the view takes it. Its camera moves are told to

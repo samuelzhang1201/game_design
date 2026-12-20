@@ -71,8 +71,8 @@ func _open_step() -> void:
 		return  # the world would not open: the notice says why, the page shows
 	# a picture, not a map: no HUD, the clouds and wind running, the day ours
 	view.get_node("Hud").visible = false
-	ctx.clock_fn = func() -> int: return 1
-	ctx.day_fn = func() -> float: return _day
+	ctx.game.clock_fn = func() -> int: return 1
+	ctx.game.day_fn = func() -> float: return _day
 	_day = session.kernel.data.bal("ui_title_day_share")
 	_distance = session.kernel.data.bal("ui_title_distance_m")
 	_yaw = session.kernel.data.bal("ui_title_yaw_deg")

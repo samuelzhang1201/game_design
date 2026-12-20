@@ -21,8 +21,8 @@ func _process(_delta: float) -> void:
 ## §2): one Dijkstra per aim, not per frame — the route depends only on where
 ## the column stands, and the weather only on the day.
 func _courier_eta(code: String) -> int:
-	var st := ctx.state()
-	var reg := Units.row(ctx.repo, code, ctx.state())
+	var st := src.game.state()
+	var reg := Units.row(ctx.repo, code, src.game.state())
 	if st == null or reg.is_empty() or not CourierSystem.carries_orders(reg):
 		return 0
 	var key := "%s|%s|%d" % [code, ArmyRoute.position_of(ctx.repo, st, reg), st.absolute_day()]
@@ -58,10 +58,10 @@ func _draw_aim() -> void:
 	if hit == null:
 		return
 	var repo := ctx.repo
-	var reg := Units.row(repo, code, ctx.state())
+	var reg := Units.row(repo, code, src.game.state())
 	var b3 := hit as Vector3
 	var to_px := ctx.to_pack(Vector2(b3.x, b3.z))
-	var pts := Map3DRouteEdit.control_points(src.aim, ctx, src.units, to_px)
+	var pts := Map3DRouteEdit.control_points(src.aim, ctx, src.game, src.units, to_px)
 	var from: Vector2 = pts[0]
 	var wps := src.aim.waypoints
 	# from where the piece is DRAWN, along the ground it will walk
@@ -89,7 +89,7 @@ func _draw_aim() -> void:
 	# ONE arrival day: the courier's ride, then the march over the ground and
 	# the weather it will meet (spec 2026-10-06 §6)
 	var days := 0
-	var st := ctx.state()
+	var st := src.game.state()
 	if st != null and ArmyRoute.day_march_m(repo, st, code) > 0:
 		var ride := _courier_eta(code)
 		days = ride + ArmyRoute.march_days_between(repo, st, code,

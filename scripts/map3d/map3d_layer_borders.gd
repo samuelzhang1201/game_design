@@ -8,6 +8,8 @@ extends RefCounted
 ## signature WorldMapView keys its rings on.
 
 var ctx: Map3DContext
+## The game this part draws (Map3DGameView), given at bind.
+var game: Map3DGameView
 ## The graphics tier this part follows (Map3DQualityView); unset at bind: high's.
 var qual: Map3DQualityView
 var lines: Map3DLayerLines
@@ -18,16 +20,17 @@ var _hover := ""
 var _hover_meshes: Dictionary = {}
 
 
-func bind(p_ctx: Map3DContext, p_lines: Map3DLayerLines, p_qual: Map3DQualityView = null) -> void:
+func bind(p_ctx: Map3DContext, p_game: Map3DGameView, p_lines: Map3DLayerLines, p_qual: Map3DQualityView = null) -> void:
 	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	ctx = p_ctx
+	game = p_game
 	lines = p_lines
 
 
 ## Rebuild the realm band, the halo, the ink and the seams if ownership moved
 ## since they were built (the signature WorldMapView keys its rings on).
 func refresh() -> bool:
-	var st := ctx.state()
+	var st := game.state()
 	var sig := 0 if st == null else hash([st.province_owner.hash(), st.manor_province.hash()])
 	if sig == _sig and lines.line_mesh("Kingdoms") != null:
 		return false
@@ -116,7 +119,7 @@ func draw_hover(kingdom: String) -> void:
 		lines.put_baked("Hover", mesh, mesh.surface_get_material(0) as ShaderMaterial
 			if mesh != null else null)
 		return
-	var own := Map3DBorders.kingdom_lines(ctx.repo, ctx.state(), ctx.meta,
+	var own := Map3DBorders.kingdom_lines(ctx.repo, game.state(), ctx.meta,
 		kingdom, qual.line_step())
 	var outline := _land_only(own) if _skips_coast() else own
 	lines.set_lines("Hover", outline, Map3DLayerLines.HOVER, Map3DPriority.HOVER)

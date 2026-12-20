@@ -153,7 +153,7 @@ func test_houses_feed_the_aprons() -> void:
 	houses.houses_override = Map3DHouses.load_csv(csv)
 	houses.aprons = _aprons
 	add_child_autofree(houses)
-	houses.bind(_ctx)
+	houses.bind(_ctx, _ctx.game)
 	houses.refresh(at)
 	assert_eq(int(_aprons.vertex_counts().get("dirt", 0)), _grid())
 

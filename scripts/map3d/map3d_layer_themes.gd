@@ -12,6 +12,8 @@ extends RefCounted
 const FIELD_MAP_M_PER_TEXEL := 40.0
 
 var ctx: Map3DContext
+## The game this part draws (Map3DGameView), given at bind.
+var game: Map3DGameView
 ## The graphics tier this part follows (Map3DQualityView); unset at bind: high's.
 var qual: Map3DQualityView
 var lines: Map3DLayerLines
@@ -31,8 +33,9 @@ var _tint_mat: Resource
 var _edges_built := false
 
 
-func bind(p_ctx: Map3DContext, p_lines: Map3DLayerLines, p_qual: Map3DQualityView = null) -> void:
+func bind(p_ctx: Map3DContext, p_game: Map3DGameView, p_lines: Map3DLayerLines, p_qual: Map3DQualityView = null) -> void:
 	ctx = p_ctx
+	game = p_game
 	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	lines = p_lines
 
@@ -139,7 +142,7 @@ func refresh() -> void:
 		return
 	var manors := mode.theme == "manors"
 	if manors:
-		var st := ctx.state()
+		var st := game.state()
 		var sig := hash([mode.theme, 0 if st == null else st.province_owner.hash(),
 			0 if st == null else st.manor_owner.hash(),
 			0 if st == null else st.manor_province.hash()])
@@ -167,7 +170,7 @@ func _build_lut() -> void:
 	var lut := Map3DGroundTint.lut_size(max_id)
 	var img := Image.create(lut.x, lut.y, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
-	var st := ctx.state()
+	var st := game.state()
 	for id: int in repo.cells:
 		@warning_ignore("integer_division")  # the LUT row this cell id falls in
 		img.set_pixel(id % lut.x, id / lut.x, ManorPalette.theme_color(repo, st, id, mode.theme))

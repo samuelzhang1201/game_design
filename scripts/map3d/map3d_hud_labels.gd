@@ -22,7 +22,7 @@ var _pose_key: Array = []
 ## {code: ground point} of every kingdom's LIVE label anchor (MapOwnership.
 ## label_anchor), cut again when a province changes hands.
 func _ground_anchors() -> Dictionary:
-	var st := ctx.state()
+	var st := src.game.state()
 	var key := [st.get_instance_id() if st != null else 0,
 		st.province_owner.hash() if st != null else 0, ctx.repo.get_instance_id()]
 	if key == _anchors_key:
@@ -105,7 +105,7 @@ func capital_entry() -> Dictionary:
 	var burg: Dictionary = repo.burgs.get(String((repo.kingdoms.get(realm, {}) as Dictionary)
 		.get("capital_burg", "")), {})
 	if burg.is_empty() \
-			or MapOwnership.owner_of(repo, ctx.state(), String(burg.get("province_code", ""))) != realm:
+			or MapOwnership.owner_of(repo, src.game.state(), String(burg.get("province_code", ""))) != realm:
 		return {}
 	var xz := Map3DGeometry.pack_to_world(ctx.meta, Vector2(float(burg["x"]), float(burg["y"])))
 	var ground := Vector3(xz.x, ctx.height_at(xz), xz.y)

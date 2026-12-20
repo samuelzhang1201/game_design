@@ -14,6 +14,8 @@ extends RefCounted
 ## scenes/map3d/materials/lines/supply_*.tres. Never the session.
 
 var ctx: Map3DContext
+## The game this part draws (Map3DGameView), given at bind.
+var game: Map3DGameView
 ## The graphics tier this part follows (Map3DQualityView); unset at bind: high's.
 var qual: Map3DQualityView
 var lines: Map3DLayerLines
@@ -39,14 +41,15 @@ var _tail_sig := 0
 var broken := Map3DSupplyBroken.new()
 
 
-func bind(p_ctx: Map3DContext, p_lines: Map3DLayerLines, p_aim: Map3DAim, p_units: Map3DLayerUnits,
+func bind(p_ctx: Map3DContext, p_game: Map3DGameView, p_lines: Map3DLayerLines, p_aim: Map3DAim, p_units: Map3DLayerUnits,
 		p_qual: Map3DQualityView = null) -> void:
 	ctx = p_ctx
+	game = p_game
 	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	lines = p_lines
 	aim = p_aim
 	units = p_units
-	broken.bind(p_ctx, p_lines, p_units, qual)
+	broken.bind(p_ctx, game, p_lines, p_units, qual)
 	_line_sigs.clear()
 	_roads.clear()
 	_cut.clear()
@@ -75,9 +78,9 @@ static func world(p_ctx: Map3DContext, route: PackedVector2Array, step: float) -
 
 
 ## Every FLOWING line's road in world XZ, {code: points}, the town first.
-static func roads_world(p_ctx: Map3DContext, step: float) -> Dictionary:
+static func roads_world(p_ctx: Map3DContext, game: Map3DGameView, step: float) -> Dictionary:
 	var out := {}
-	var st := p_ctx.state()
+	var st := game.state()
 	if st == null:
 		return out
 	for code: String in _flowing(st):
@@ -105,22 +108,22 @@ static func road_of(p_ctx: Map3DContext, st: GameState, code: String, step: floa
 
 ## Every FLOWING line's road in world XZ, code order; with `shown` ({code:
 ## world XZ}, where the pieces are drawn) each ends at its piece.
-static func lines_world(p_ctx: Map3DContext, step: float, shown: Dictionary = {}) -> Array:
-	var roads := roads_world(p_ctx, step)
+static func lines_world(p_ctx: Map3DContext, game: Map3DGameView, step: float, shown: Dictionary = {}) -> Array:
+	var roads := roads_world(p_ctx, game, step)
 	var out: Array = []
 	for code: String in roads:
-		out.append(to_piece(p_ctx, code, roads[code], shown))
+		out.append(to_piece(p_ctx, game, code, roads[code], shown))
 	return out
 
 
 ## `road` to where its regiment's piece is drawn — only within the distance a
 ## drawn piece may stand from the kernel's spot (Map3DUnits.snap_m), so a
 ## piece no longer walking (quartered, gone) leaves the road as it was.
-static func to_piece(p_ctx: Map3DContext, code: String, road: PackedVector2Array, shown: Dictionary) -> PackedVector2Array:
+static func to_piece(p_ctx: Map3DContext, game: Map3DGameView, code: String, road: PackedVector2Array, shown: Dictionary) -> PackedVector2Array:
 	if not shown.has(code) or road.is_empty():
 		return road
 	var piece: Vector2 = shown[code]
-	if piece.distance_to(road[road.size() - 1]) > Map3DUnits.snap_m(p_ctx.repo, p_ctx.state(), code, p_ctx.meta):
+	if piece.distance_to(road[road.size() - 1]) > Map3DUnits.snap_m(p_ctx.repo, game.state(), code, p_ctx.meta):
 		return road
 	return Map3DSupplyRoad.follow(road, piece)
 
@@ -146,7 +149,7 @@ func _piece(code: String, shown: Dictionary) -> Variant:
 	if not shown.has(code) or road.size() < 2:
 		return null
 	var at: Vector2 = shown[code]
-	if at.distance_to(road[road.size() - 1]) <= Map3DUnits.snap_m(ctx.repo, ctx.state(), code, ctx.meta):
+	if at.distance_to(road[road.size() - 1]) <= Map3DUnits.snap_m(ctx.repo, game.state(), code, ctx.meta):
 		return at
 	return null
 
@@ -235,7 +238,7 @@ func redraw() -> void:
 		return
 	_line_sigs.clear()
 	_roads.clear()
-	var st := ctx.state()
+	var st := game.state()
 	if st != null:
 		_refresh_roads(st)
 	_draw_lines()
@@ -269,7 +272,7 @@ func redraw_pick() -> void:
 ## search — at most once every map3d_supply_follow_s (at once when a piece
 ## comes onto or leaves its road); hiding or showing the regiments, at once.
 func step(delta: float) -> void:
-	var st := ctx.state() if ctx != null else null
+	var st := game.state() if ctx != null else null
 	if st == null or lines == null:
 		return
 	_since += delta
