@@ -63,7 +63,7 @@ var _selected_batches: Array[MultiMeshInstance3D] = []
 var _meshes: Dictionary = {}          # type -> shared tinted mesh
 var _cull_aabbs: Dictionary = {}      # type -> mesh bounds including shader motion
 var _aabbs: Dictionary = {}           # type -> its mesh's AABB, for the footprint
-## Test seam (fix round 1): the Transform3D actually handed to
+## Test seam: the Transform3D actually handed to
 ## set_instance_transform for each type's MultiMesh in the last refresh(),
 ## in instance order: under GUT's headless dummy renderer a MultiMesh's
 ## get_instance_transform() never reflects set_instance_transform() (its
@@ -77,7 +77,7 @@ var _roof_tints := PackedVector3Array()
 var _trim_tints := PackedVector3Array()
 
 
-## Fix round 1 (review): the layer self-connects to the rig's
+## The layer self-connects to the rig's
 ## camera_moved, the same idiom Map3DHud.bind() uses — Map3DView stays a
 ## coordinator and never dispatches this itself. Guarded exactly like
 ## Map3DHud's: bind() can run again (a preview toggle, preview_build()

@@ -209,7 +209,7 @@ func _rebuild() -> void:
 			var tax_est := Intel.estimate(repo, state, subj, "tax")
 			rent_shown = String(tax_est["text"]) if not tax_est.is_empty() else "—"
 			value_shown = "—"
-		# No raw "people" int here (review, fix round 1): nothing but
+		# No raw "people" int here: nothing but
 		# people_text is ever read, and keeping the true figure around next to
 		# the fogged text it is meant to replace invites exactly the leak this
 		# task closes.

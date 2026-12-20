@@ -7,7 +7,7 @@ extends MeshInstance3D
 ## at each lake exit (Map3DRivers.parse) so a jump in the water line never
 ## draws as a vertical wall, then clear_terrain lifts any point whose flat,
 ## sparsely-sampled cross-section would otherwise dip below the real, denser
-## terrain on a steep stretch (fix round 3) — the carved riverbed's own
+## terrain on a steep stretch — the carved riverbed's own
 ## ground would show through instead of the water.
 
 ## The rivers' look (shader, ripples, render priority); every number is bound below.

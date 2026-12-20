@@ -13,7 +13,7 @@ signal landed
 
 const ENVELOPE_PX := Vector2(36, 26)
 const SMALL_PX := Vector2(22, 16)
-## A technical margin, not a design value (fix round 2): GUT's wait_for_signal
+## A technical margin, not a design value: GUT's wait_for_signal
 ## only confirms its own bookkeeping a couple of process frames after `landed`
 ## fires (addons/gut/awaiter.gd), so freeing right on emit can race it. Kept
 ## as a Tween step (below) rather than an awaited coroutine so the delay dies
@@ -63,7 +63,7 @@ func _start(from: Rect2, to: Rect2, big: bool, repo: DataRepository) -> void:
 	t.parallel().tween_property(self, "rotation", TAU * repo.bal("missive_fly_turns"), repo.bal("missive_fly_s"))
 	t.tween_callback(func() -> void: landed.emit())
 	# The free waits one more Tween step (FREE_DELAY_S) rather than happening
-	# in the same callback as the emit (fix round 2): the Tween is bound to
+	# in the same callback as the emit: the Tween is bound to
 	# this node (create_tween's own behaviour), so it simply dies with the
 	# node if something else frees it first — nothing ever resumes on a freed
 	# instance, unlike the awaited coroutine this replaced.

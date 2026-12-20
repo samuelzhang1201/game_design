@@ -111,8 +111,8 @@ func update_hud() -> void:
 		var e := {"id": id, "text": drawn_name(id), "px": px, "at": (at as Vector2) - Vector2(0, r + lift),
 			"alt": (at as Vector2) + Vector2(0, r + lift + px), "beside": [at, r],
 			"strong": id == host.st.selected or int(host.st.near.get(id, 0)) == LedgerLineage.FULL,
-			# a star's gauges only for the selected and the hovered star (Task
-			# 11 fix round 3, S1a: a row on every hub only repeated the next)
+			# a star's gauges only for the selected and the hovered star (a row on
+			# every hub only repeated the next)
 			"props": host.st.nodes[id].get("props", []) if id == host.st.selected or id == host.st.hovered else []}
 		if keep.has(id):
 			e["keep"] = true
@@ -137,7 +137,7 @@ func update_hud() -> void:
 
 
 ## The planned (dashed) links on the screen, [a, b] in design px: a lit label
-## keeps off them where a near place allows (Task 11 fix round 4, T1b).
+## keeps off them where a near place allows.
 func dash_paths() -> Array:
 	var out: Array = []
 	for seg: Dictionary in host.st.segs:
@@ -166,7 +166,7 @@ func may_be_hub(id: String) -> bool:
 ## from Altnesbury to 10th (Rothbridbu) Foot", so a supply line never reads as
 ## its unit); a label
 ## that does not match — or would leave a blank name — is kept whole. The
-## card and the tooltip keep the full label (Task 11 fix rounds 2-3, R2 / S1b).
+## card and the tooltip keep the full label.
 func drawn_name(id: String) -> String:
 	var label := String(host.st.nodes[id]["label"])
 	var rule := Words.data_line(host.st.repo, Ledger.type_row(host.st.repo, String(host.st.nodes[id]["type"])), "short_name")

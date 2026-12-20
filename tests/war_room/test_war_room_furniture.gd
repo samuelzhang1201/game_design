@@ -198,7 +198,7 @@ func test_marker_fits_one_cell() -> void:
 	assert_lt(k * 0.022, short_side, "and the base lies inside the cell")
 
 
-## One KEY candle rakes the relief; the rest are short warm accents (fix round 1).
+## One KEY candle rakes the relief; the rest are short warm accents.
 func test_one_key_candle_and_short_accents_from_the_balance_keys() -> void:
 	var lights := view.candles()
 	assert_between(lights.size(), 1, 4, "a light at each candlestick left (2026-10-12: only the top-left one stays)")

@@ -58,7 +58,7 @@ func style_title(font: Font, px: float) -> void:
 
 
 ## The soft wide halo laid under every name and title before its crisp
-## outline (Task 11 fix round 1, F6): a link passing behind a name fades out
+## outline: a link passing behind a name fades out
 ## round its letters instead of cutting them.
 func style_halo(soft_px: float, soft_alpha: float) -> void:
 	_soft_px = soft_px
@@ -77,7 +77,7 @@ func halo_passes() -> Array:
 
 ## How far a name's halo and its gauge row fade with it: its ink's alpha
 ## over an ordinary name's 0.8, at most whole (a dimmed star's name, and so
-## its gauges, dim with the star — Task 11 fix round 2, R6).
+## its gauges, dim with the star).
 static func fade_of(ink: Color) -> float:
 	return minf(ink.a / 0.8, 1.0)
 
@@ -153,7 +153,7 @@ static func _font_of(e: Dictionary, font: Font, title_font: Font) -> Font:
 ## own place is taken stands there if that is clear, so a type in a close row
 ## keeps its name; or `beside` ([its star's centre, its screen radius]): then
 ## it stands round its own star in eight directions at RINGS distances,
-## nearest first (Task 11 fix rounds 2-3, R3 / S1c), so a name in a crowd
+## nearest first, so a name in a crowd
 ## stays attached to its star. A name with gauges carries them UNDER it.
 ## Inside `bounds` (when given) no box is clipped by the view's edge. The box is the text's measured width when a font is given, else
 ## estimated at 0.55 em a glyph (so the cull is testable without one),
@@ -166,7 +166,7 @@ static func _font_of(e: Dictionary, font: Font, title_font: Font) -> Font:
 ## taken by names takes the least-covered place that is on no other star; a
 ## kept TITLE may cross a star when nothing else is clear. `walls` (the
 ## screen's top chrome) are never entered by anything.
-## Task 11 fix round 4 (T1): an entry with `first: true` (the selected star,
+## An entry with `first: true` (the selected star,
 ## put first by the view) becomes a wall once placed, so no later name touches
 ## its label; it only tries the nearest ring, crossing another star if needed;
 ## a `lit: true` entry prefers, within each ring, a place no planned link's
@@ -249,7 +249,7 @@ static func cull(entries: Array, font_px: float, font: Font = null, gauge: Dicti
 			if _meets(boxes[k], hard) or on_other_disc_in(boxes[k], discs, disc_grid, own):
 				continue
 			if bounds.has_area() and not bounds.encloses(boxes[k]):
-				continue  # never clipped by the view's edge (Task 11 fix round 3, S1d)
+				continue  # never clipped by the view's edge
 			var cover := cover_in(boxes[k], names, name_grid)
 			if cover <= 0.0:
 				pick = k
@@ -276,8 +276,8 @@ static func cull(entries: Array, font_px: float, font: Font = null, gauge: Dicti
 		if bool(e.get("first", false)):
 			hard.append(boxes[pick])  # no other name touches the selected label
 		var put := e.duplicate()
-		# the gauge row always sits UNDER its name, tight to it (Task 11 fix
-		# round 3, S1a): a name over its star is lifted by the row's height,
+		# the gauge row always sits UNDER its name, tight to it: a name over its
+		# star is lifted by the row's height,
 		# so the row lies between the name and the star
 		put["at"] = (places[pick][0] as Vector2) - Vector2(0.0, extra_h if bool(places[pick][1]) else 0.0)
 		put["gauges_up"] = false
@@ -298,7 +298,7 @@ static func _places(e: Dictionary, w: float, px: float) -> Array:
 		if e.has("alt"):
 			own.append([e["alt"], false, 0, false])
 		return own
-	# round its own star, nearest ring first (Task 11 fix round 3, S1c: the
+	# round its own star, nearest ring first (the
 	# name sits by its star): over, under, level right and left, the corners
 	var out: Array = []
 	var c: Vector2 = e["beside"][0]
@@ -459,8 +459,7 @@ func _draw() -> void:
 ## One row of ring gauges centred under a name, `top` its top centre: each a
 ## dark track ring with its share filled clockwise from twelve o'clock, then
 ## its caption in the name's ink over the same halo.
-## `fade` (0..1) dims the whole row with its star's name (Task 11 fix round
-## 2, R6: a ghosted star's gauge stood at full ink).
+## `fade` (0..1) dims the whole row with its star's name (a ghosted star's gauge stood at full ink).
 func _draw_gauges(props: Array, top: Vector2, fade: float = 1.0) -> void:
 	var r := float(_gauge["radius"])
 	var width := float(_gauge["width"])

@@ -43,7 +43,7 @@ func bind(p_ctx: Map3DContext, p_view: Map3DView, p_tooltip: Label,
 ## comparing world distances: at a steep near-zoom grazing angle a small
 ## terrain-height error swings the raycast's XZ landing point by far more
 ## than the ring's own on-screen radius, so a world-space reach either picked
-## nothing (fix round 1) or had to be absurdly generous.
+## nothing or had to be absurdly generous.
 ## Screen space matches what the player is actually aiming at, a ring of
 ## constant screen size, and needs no distance conversion at all.
 func pick_at(pos: Vector2) -> Dictionary:

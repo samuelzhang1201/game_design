@@ -196,7 +196,7 @@ func ink(l: Dictionary) -> float:
 
 ## Whether a link is drawn ledger_focus_width wider: the selected star's
 ## web, or — at rest — the player's own web in their cluster, so the knot of
-## their ties reads over the rest (Task 11 fix round 2, R4).
+## their ties reads over the rest.
 func lit_web(l: Dictionary) -> bool:
 	var a := String(l["from"])
 	var b := String(l["to"])
@@ -232,7 +232,7 @@ func link_fade(l: Dictionary) -> float:
 			and host.cluster_of(b) == host.cluster_of(LedgerView3D.EGO_AT_REST))):
 		# at rest the player's own cluster (the court) is read one web at a
 		# time: its ties AND its structure (member, sits) stand back unless
-		# they touch the player (Task 11 fix round 1, F2)
+		# they touch the player
 		if a != LedgerView3D.EGO_AT_REST and b != LedgerView3D.EGO_AT_REST:
 			f = host.st.repo.bal("ledger_tie_rest_fade")
 	elif host.cluster_of(a) != host.cluster_of(b):

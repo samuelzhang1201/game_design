@@ -53,7 +53,7 @@ func on_new_missives(ids: Array) -> void:
 
 
 ## Opens the oldest waiting report, if any; a sealed report calls back here.
-## A restart or a fresh load (fix round 1) can leave a stale id queued whose
+## A restart or a fresh load can leave a stale id queued whose
 ## letter no longer exists, or exists under a coincidentally-reused id in a
 ## brand new state — skip any id that does not resolve, and do nothing at all
 ## once the state itself is gone (a reset always clears pending too,
@@ -64,8 +64,7 @@ func __next() -> void:
 	while not pending.is_empty():
 		var m := MissiveLog.find(host.session.kernel.state, int(pending.pop_front()))
 		if not m.is_empty():
-			# Centred on the map panel, not the window (spec §2, fix round 1
-			# finding 4) — the active screen's own %MapPanel rect.
+			# Centred on the map panel, not the window — the active screen's own %MapPanel rect.
 			if host.current_screen != null and host.current_screen.has_method("map_panel"):
 				host.report_popup().center_on(host.current_screen.map_panel().get_global_rect())
 			# Play may have been pressed while the last one flew to the tab:
@@ -87,7 +86,7 @@ func on_sealed(from: Rect2) -> void:
 
 
 ## A restart, a load or a fresh campaign discards any spy report waiting or
-## open (fix round 1, spec 2026-09-28 §2): its id may no longer exist in the
+## open: its id may no longer exist in the
 ## new state, or a fresh state's own id could coincidentally collide with a
 ## stale pending one. Called from every handler that replaces host.session.kernel.state.
 func reset() -> void:

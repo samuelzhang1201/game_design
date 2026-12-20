@@ -1,5 +1,5 @@
 extends SessionTest
-## Show on map (spec 2026-09-28-missive-board-and-spies §2, Task 7 fix round 1):
+## Show on map:
 ## ShellTools.on_missive_show re-emits the 3D view's own object_selected /
 ## province_selected signals for a manor / province / burg subject, and does
 ## nothing (but never crashes) for a subject kind it does not know — a spy
@@ -102,7 +102,7 @@ func test_a_burgs_letter_emits_object_selected_with_its_label() -> void:
 		[{"title": String(session.kernel.data.burgs[code]["label"]), "obj": {"kind": "burg", "code": code}}])
 
 
-## Defensive (fix round 1): an unknown burg code must not crash the read.
+## Defensive: an unknown burg code must not crash the read.
 func test_a_letter_naming_an_unknown_burg_does_not_crash() -> void:
 	var r: GameRoot = await _court()
 	var id := _letter(MissiveLog.subject("burg", "not_a_real_burg", -1, Vector2(500, 300)))

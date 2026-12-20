@@ -170,13 +170,13 @@ func toggle_missives() -> void:
 	__step_aside_for(host.missive_screen())
 	host.missive_screen().visible = not host.missive_screen().visible
 	if host.missive_screen().visible:
-		# The frame must clear the active screen's own top bar (fix round 1
-		# finding 5): it used to sit under the fixed 48 px margin alone.
+		# The frame must clear the active screen's own top bar, not just the
+		# fixed 48 px margin.
 		host.missive_screen().set_top_inset(__top_bar_height())
 
 
 ## The active screen's own TopBar height, or 0.0 before one exists (MENU) —
-## the Missive board's frame (fix round 1 finding 5) must never sit under it.
+## the Missive board's frame must never sit under it.
 func __top_bar_height() -> float:
 	if host.current_screen != null and host.current_screen.has_method("top_bar"):
 		var tb: TopBar = host.current_screen.top_bar()

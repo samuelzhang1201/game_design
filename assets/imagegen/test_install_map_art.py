@@ -14,7 +14,7 @@ def _solid(w, h, r, g, b, a=255):
 
 
 def test_pad_to_aspect_keeps_the_target_ratio_uncropped():
-    # fix round 1: a trimmed cut-out (e.g. the 384x288 envelope) must be
+    # A trimmed cut-out (e.g. the 384x288 envelope) must be
     # padded toward the TARGET's own aspect, not squared off first (which
     # composed two aspect changes and stretched a non-square target).
     # Integer pixel dimensions cannot always hit the ratio exactly — the
@@ -96,7 +96,7 @@ def test_guarded_intersection_overlapping_boxes_intersect_as_normal():
 
 
 def test_guarded_intersection_falls_back_to_the_shadow_flood_box_when_the_two_do_not_overlap():
-    # board art fix round finding #2: a future render where the shadow-aware
+    # A future render where the shadow-aware
     # flood and the gradient-grow flood disagree could leave two valid but
     # non-overlapping boxes; crop_rgba would get a negative-size box and
     # raise, aborting the whole install_missive batch. The guard falls back

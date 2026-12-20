@@ -165,7 +165,7 @@ static func snapshot(repo: DataRepository, state: GameState, lens: String, focus
 	var out := {"lens": lens, "focus_id": "", "focus_lost": false, "day": state.absolute_day(),
 		"nodes": [], "links": [], "loops": []}
 	# The month's plans are read once per snapshot, never across two
-	# (LedgerResolvers' memo, fix round 1 of M3 Task 4).
+	# (LedgerResolvers' memo).
 	LedgerResolvers.begin_memo()
 	var focus_id := String(focus.get("id", ""))
 	if focus_id != "" and not exists(repo, state, focus_id):
@@ -206,9 +206,9 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 	var nodes := {}
 	var raw := {}
 	var queue: Array = []
-	# _fold_target / _province_code once per node id (fix round 1, IMPORTANT
-	# 1b): the skip below and the fold loop each asked a busy id's province
-	# afresh every time it turned up as an edge's end.
+	# _fold_target / _province_code once per node id: otherwise the skip below
+	# and the fold loop each ask a busy id's province afresh every time it
+	# turns up as an edge's end.
 	var fold_cache := {}
 	var fold_of := func(id: String) -> String:
 		if not fold_cache.has(id):
@@ -235,7 +235,7 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 				nodes[id] = _galaxy_node(repo, state, id)
 				queue.append(id)
 	# each type's live rows, once a read rather than a scan of every row per
-	# node (Task 11 fix round 1, F7)
+	# node
 	var rows_of := {}
 	for r: Dictionary in repo.ledger_links:
 		if String(r["status"]) != "live":
@@ -328,8 +328,7 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 	# what each folded instance folded into (its province's star), for the
 	# LEDGER's search: a folded manor is found by opening its province
 	out["folded"] = fold
-	# a planned row touching at least one ghost (planned) type 
-	# (ruling, fix round 1, IMPORTANT 2): its ghost end is its type sphere;
+	# a planned row touching at least one ghost (planned) type: its ghost end is its type sphere;
 	# its other end is that type's pool sphere if one stands, else the
 	# instance of that type with the most links in the galaxy (ties: lowest
 	# id); the row is left out if neither end can be found. `commands` and
@@ -432,7 +431,7 @@ static func _province_code(repo: DataRepository, state: GameState, id: String) -
 
 ## The province node a node folds into, or "" (not foldable, no province,
 ## its province is opened, or a type sphere — a `type:` id is never
-## foldable, however its type_id happens to parse; fix round 1, M6).
+## foldable, however its type_id happens to parse).
 static func _fold_target(repo: DataRepository, state: GameState, id: String, opened: Dictionary) -> String:
 	if id.begins_with("type:"):
 		return ""
@@ -451,7 +450,7 @@ const _LEVELS := ["full", "general", "basic"]
 ## flow sums only while both are figures at one Intel level — else the
 ## merged figure is words at the worse level (never words added to numbers).
 ## When the incoming link is the strictly worse one, its SOURCE travels with
-## its words (fix round 1, M5: provenance follows the words) — a tie keeps
+## its words (provenance follows the words) — a tie keeps
 ## the accumulator's own source, as it always has.
 static func merge_into(m: Dictionary, l: Dictionary) -> void:
 	m["count"] = int(m["count"]) + 1
@@ -653,8 +652,8 @@ static func _audit_figure(state: GameState, flow: String, node: String, claim: i
 ## gate). A figure the crown only has in words has no value: the view draws
 ## its thread at a fixed vague width and fainter ink. A TIE (flow < 0) is
 ## structural, never a figure — it never asks Intel for a magnitude word
-## (fix round 1: `Intel.fact` on -1 fell through to `magnitude()`'s "a
-## handful", a bogus quantity on a yes/no tie); its value stays -1 (not
+## (`Intel.fact` on -1 would fall through to `magnitude()`'s "a handful", a
+## bogus quantity on a yes/no tie); its value stays -1 (not
 ## null) so the view keeps drawing it at base width.
 static func _account(repo: DataRepository, state: GameState, t: Dictionary) -> Dictionary:
 	var subj: Dictionary = t["subj"]
@@ -676,8 +675,8 @@ static func _account(repo: DataRepository, state: GameState, t: Dictionary) -> D
 ## governs it NOW, given or not (Governance.governor_of); otherwise its
 ## seat's holder.
 static func governor(repo: DataRepository, state: GameState, r: Dictionary) -> String:
-	# once per link row within one read (Task 11 fix round 1, F7: asked
-	# ~1,800 times opening three provinces, ~40 rows)
+	# once per link row within one read (otherwise asked ~1,800 times opening
+	# three provinces, ~40 rows)
 	if LedgerResolvers.memo_active():
 		var cache := LedgerResolvers.memo_bucket("governor")
 		var k := String(r["link_id"])

@@ -60,10 +60,9 @@ static func validate_army(data: DataRepository, req: ActionRequest, state: GameS
 	if req.action_code != "ARMY_GARRISON" and TownMilitia.town_of(state, code) != "":
 		return Msg.make("order.refused.militia_stays")
 	# The order rides by courier: his fee is paid from the
-	# crown's chest ON TOP of the order's own always-charged cost (fix round 1:
-	# the two were checked independently against the same treasury, so an
-	# order could still drive it negative — MANOR_BUY's own pattern, gold_of
-	# summed with the extra spend, is the fix), so an order the chest cannot
+	# crown's chest ON TOP of the order's own always-charged cost (checked
+	# apart against the same treasury, the two could still drive it negative;
+	# this is MANOR_BUY's own pattern, gold_of summed with the extra spend), so an order the chest cannot
 	# cover in full is refused, not sent into the red.
 	if check_purse and CourierSystem.carries_orders(reg) and BattleOrders.available_gold(state) \
 			< OrderCosts.gold_of(data, req.action_code) + float(fee_for(data, state, code)):

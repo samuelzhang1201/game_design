@@ -1,6 +1,6 @@
 class_name WarRoomLights
 extends RefCounted
-## The candles on the oak table (fix round 1 ruling): ONE key candle — a
+## The candles on the oak table: ONE key candle — a
 ## stronger, raking, shadow-casting light that models the sheet's relief — and
 ## the other candlesticks short warm accents with no shadow, so the slopes are
 ## lit from one side and read. Every energy, range and offset is a screens/war_room/balance.csv

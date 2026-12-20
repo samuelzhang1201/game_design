@@ -161,7 +161,7 @@ func test_a_clicked_settlement_wears_the_gold_ring_until_cleared() -> void:
 ## The gold selection ring falls back to dot_px * 2 for every group now that
 ## ring_px is 0 across the board. Pins the formula and
 ## confirms both a capital and a village still show a selection ring at all
-## — fix round 1 asked to verify, not change, this: the village's own outer
+## — the village's own outer
 ## diameter comes out at 5.25 design px (dot_px 1.75 x 2 x
 ## selected_ring_scale 1.5), against a 2 px stroke, which is small
 ## enough that it may read as a filled dot rather than a ring — a look call
@@ -233,11 +233,10 @@ func test_every_tier_has_a_nonempty_draw_window() -> void:
 ## The bug this fixes: the old map3d_dot_min_view_m was a
 ## flat 40000 m and nothing ever checked it against what the rig could
 ## actually reach (~33 km at a realistic panel height), so it silently sat
-## past the ceiling and the dot never drew at ANY zoom. Fix round 1 review:
-## the first version of this test only checked the ALGEBRA — ceiling -
-## share * (ceiling - zoom_min) is inside (zoom_min, ceiling) for any
-## 0 < share < 1 no matter what build() actually does with it — so it never
-## caught build() shipping the deleted balance key (which bal() turns into
+## past the ceiling and the dot never drew at ANY zoom. Checking only the
+## ALGEBRA is not enough — ceiling - share * (ceiling - zoom_min) is inside
+## (zoom_min, ceiling) for any 0 < share < 1 no matter what build() actually
+## does with it — and would miss build() shipping the deleted balance key (which bal() turns into
 ## 0.0) to the shader instead. This reads what the DRAW PATH actually
 ## carries: each tier ring's own `min_view_m` shader parameter, compared to
 ## the one true computation, Map3DGeometry.settlement_dot_min_view_m — and

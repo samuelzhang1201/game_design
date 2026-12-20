@@ -186,7 +186,7 @@ func _types(events: Array) -> Array:
 	return out
 
 
-## Spec §2's news line (fix round 1): once, as the day he rides
+## Spec §2's news line: once, as the day he rides
 ## begins (游戏开始信使出发 — said at the day's end, a
 ## one-day courier left and delivered in the same breath); "the capital" only
 ## when he rode from it. GameRoot asks while the clock runs, past the last id

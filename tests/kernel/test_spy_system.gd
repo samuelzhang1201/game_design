@@ -90,9 +90,7 @@ func test_quality_follows_the_place() -> void:
 
 
 ## A manor holding a walled/citadel town: quality picks up the extra
-## spy_difficulty "walled" shift beside the home/foreign one (fix round 1 —
-## the previous helpers never actually excluded towns, so this path was
-## never exercised).
+## spy_difficulty "walled" shift beside the home/foreign one.
 func test_quality_is_shifted_by_walls() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var realm := repo.resolve_realm("player_realm")

@@ -108,7 +108,7 @@ static func ring_out_px(repo: DataRepository, gap_rings: float, window_scale: fl
 
 
 ## The band, in SubViewport px, the selected star's sparks keep to past its
-## ring: one ring width (critic, fix round 2: at the star's own width they
+## ring: one ring width (at the star's own width they
 ## reached twice its radius out, across its threads and near its name).
 static func ring_band_px(repo: DataRepository, window_scale: float) -> float:
 	return repo.bal("ledger_ring_px") * window_scale

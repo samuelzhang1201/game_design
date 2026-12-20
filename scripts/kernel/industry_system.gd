@@ -13,8 +13,7 @@ extends RefCounted
 const REASON := "world.reason.workshop_inputs"
 
 ## Every standing building of the LORD's as [cell, code]: only manors the
-## crown's own house holds, like WorkshopSystem.cells (fix round 1 ruling:
-## a building on another house's manor neither buys nor idles through the
+## crown's own house holds, like WorkshopSystem.cells (a building on another house's manor neither buys nor idles through the
 ## lord — it works as the pack's economy counts it, eating its own manor's
 ## units, the holder's affair). Cells ascending, codes sorted — the one
 ## order the plan and the settlement walk.

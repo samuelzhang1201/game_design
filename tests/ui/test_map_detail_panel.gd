@@ -252,7 +252,7 @@ func test_a_manor_card_buys_the_manor_from_its_button() -> void:
 	assert_has(after, "Sell")
 	assert_has(after, "BuildRow", "the buildings are one dropdown (2026-09-14)")
 
-## A spy the treasury cannot afford is disabled too (fix round 1,)
+## A spy the treasury cannot afford is disabled too
 ## — the same treatment as every other card button, shown here
 ## on the simplest land card there is.
 func test_a_towns_spy_button_is_disabled_when_the_treasury_cannot_pay() -> void:
@@ -499,9 +499,9 @@ func test_a_foreign_manor_card_offers_its_spy_first_and_wastes_no_room() -> void
 	assert_false(String(p.actions_box().get_child(0).name).begins_with("SPY_SEND"))
 
 
-## Fix round 1 finding 1: the BUY button's full label ("BUY — 1,234 gold
-## from the crown's treasury") ran past two lines of the fixed 240 px left
-## column (ScreenLayout.LEFT_WIDTH) and was cut off. It now reads short,
+## The BUY button's full label ("BUY — 1,234 gold from the crown's
+## treasury") runs past two lines of the fixed 240 px left column
+## (ScreenLayout.LEFT_WIDTH). It reads short,
 ## like the BUILD button beside it, with the whole line as its tooltip.
 func test_the_buy_button_fits_the_column_and_keeps_its_full_text_as_a_tooltip() -> void:
 	session.run(&"start_campaign", [42])
@@ -546,7 +546,7 @@ func _point_report(centre: Vector2) -> void:
 		[MissiveLog.span("people", "People", 9600, 18800)])))
 
 
-## Fix round 1 finding 2: the fogged/reported cards' fact LABELS
+## The fogged/reported cards' fact LABELS
 ## (_intel_rows' row["label"], e.g. "People"/"Tax"/"Wealth"/"Stance") are
 ## drawn with autowrap OFF ("only as wide as their words", Task 10's look
 ## check) — nothing catches a label that runs wide. This builds the

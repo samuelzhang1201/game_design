@@ -1,7 +1,7 @@
 class_name Map3DHudBackdrop
 extends Map3DHudPiece
-## A soft dark vignette behind the compass wheel (fix round 1: map symbols at
-## 24 km tangled with its spokes): a few concentric filled circles layered
+## A soft dark vignette behind the compass wheel (so map symbols at 24 km do
+## not tangle with its spokes): a few concentric filled circles layered
 ## from a pale wide one to a small one at `peak_alpha` —
 ## normal alpha blending stacks them into a radial fade with no gradient
 ## texture. Drawn before the wheel, so it sits behind it with no z_index.

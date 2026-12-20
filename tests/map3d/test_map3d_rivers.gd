@@ -2,7 +2,7 @@ extends GutTest
 ## Map3DRivers: rivers.json -> one ribbon mesh. Each point becomes two
 ## vertices at the centreline, their NORMAL the side to widen toward (the
 ## shader widens them), UV.x across (0 / 1), UV.y metres along, UV2 (width,
-## mouth), COLOR.a the end fade (fix round 1). clear_terrain (fix round 3)
+## mouth), COLOR.a the end fade. clear_terrain
 ## lifts a point whose flat cross-section would otherwise dip below the
 ## real terrain at its centre or either edge.
 
@@ -43,8 +43,8 @@ func test_bad_json_is_no_rivers() -> void:
 
 
 ## A river leaving (or entering) a lake: the bake's water line jumps up by
-## tens of metres between two consecutive samples (Task 6 review). Fix round
-## 1: the split must stay CONTINUOUS — the point where the rise crosses the
+## tens of metres between two consecutive samples. The split must stay
+## CONTINUOUS — the point where the rise crosses the
 ## threshold ends the strip before it AND starts the strip after it, so the
 ## two strips share that exact vertex and no length of the river is lost.
 func test_a_big_rise_splits_the_course_but_stays_continuous() -> void:
@@ -128,7 +128,7 @@ func test_a_zero_length_tangent_keeps_a_sane_side_vector() -> void:
 		assert_false(is_nan(n.x) or is_nan(n.y) or is_nan(n.z), "no NaN from a coincident pair")
 
 
-## Fix round 3: a tributary now ends ON its main river's course instead of
+## A tributary ends ON its main river's course instead of
 ## short of it, but the bake only sets mouth > 0 on a course that truly
 ## reaches the sea — a joined tributary's mouth stays 0.0 all the way to its
 ## last sample. That join point must NOT read as a true mouth (which would
@@ -154,7 +154,7 @@ func test_a_sea_ending_river_is_still_a_true_mouth() -> void:
 	assert_true(courses[0]["true_mouth"])
 
 
-## Fix round 3: the ribbon is flat across its width and built only at the
+## The ribbon is flat across its width and built only at the
 ## bake's own sparse points, but the ground under it is not — on a steep,
 ## narrow-sampled tributary the terrain can clear the centreline while
 ## still rising above the water at one edge (measured on knutshambe: centre
@@ -180,7 +180,7 @@ func test_clear_terrain_is_a_no_op_without_a_height_fn() -> void:
 	assert_same(Map3DRivers.clear_terrain(courses, Callable(), 5.0), courses)
 
 
-## Fix round 4: a tributary ending ON a main river fades over that river's
+## A tributary ending ON a main river fades over that river's
 ## LOCAL half-width, not the fixed end fade — full strength at the bank,
 ## gone at the centreline. Main river "m" runs along x = 0 with width 40
 ## (half-width 20); tributary "t" comes in from +x and ends at (0, 50).
