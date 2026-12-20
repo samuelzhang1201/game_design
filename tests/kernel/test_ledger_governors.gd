@@ -61,7 +61,7 @@ func test_a_venal_marshal_splits_the_thread() -> void:
 	assert_eq(int(out["flow"]), int(row["claimed"]), "the thread's flow is the first account's")
 
 
-## An audit is a snapshot of ITS month (fix round 1 ruling): the next month
+## An audit is a snapshot of ITS month: the next month
 ## it no longer stands as an account.
 func test_an_audit_stands_only_for_its_own_month() -> void:
 	var st: Character = s.characters[String(s.council["steward"])]
@@ -148,7 +148,7 @@ func test_a_given_flow_draws_its_new_governor() -> void:
 	var gov := _link(Ledger.snapshot(data, s, "economy", {"id": "workshop:%d" % cell}), "governs")
 	assert_eq(String(gov["from"]), "character:" + m)
 
-## Fix round 1: a governed flow's thread names the man who governs it now,
+## A governed flow's thread names the man who governs it now,
 ## not the seat holder; his word is under HIS OWN seat, "(given …)".
 func test_a_given_flows_thread_names_its_new_governor() -> void:
 	var odo: Character = s.characters[String(s.council["chaplain"])]
@@ -188,7 +188,7 @@ func test_the_governs_card_reads_a_percentage() -> void:
 	for t: String in lines:
 		assert_false(t.contains("‰"), "no per-mille on the card: " + t)
 
-## The plans are memoised for ONE snapshot only (fix round 1).
+## The plans are memoised for ONE snapshot only.
 func test_a_snapshot_leaves_no_plan_memo_behind() -> void:
 	var code := String(SupplySystem.plan(data, s)[0]["code"])
 	var a := Ledger.snapshot(data, s, "war", {"id": "supply_line:" + code})

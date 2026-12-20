@@ -52,8 +52,8 @@ func test_the_card_says_what_he_carries_and_when() -> void:
 	assert_eq(_field(card, "ordered"), Words.text(repo, s, Calendar.date(s.tick, s.day)))
 
 
-## The card's values stay short in the fixed left column (fix round 1,
-## "Rain (march and couriers ×0.85)" wrapped to five lines).
+## The card's values stay short in the fixed left column ("Rain (march and
+## couriers ×0.85)" would wrap to five lines).
 func test_the_weather_reads_short_on_his_card() -> void:
 	for key in repo.weather_odds:
 		repo.weather_odds[key] = {"clear": 0, "rain": 1, "mud": 0, "snow": 0, "blizzard": 0}

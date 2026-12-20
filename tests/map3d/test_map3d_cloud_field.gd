@@ -53,9 +53,8 @@ func test_the_same_seed_is_the_same_sky() -> void:
 	assert_eq(a.clouds[3]["pos"], b.clouds[3]["pos"])
 
 
-## Fix round 1: the shipped sky read as one fused
-## landmass of shadow at 24 km — the first fill scattered 24 clouds with no
-## regard for each other. A min_gap_m best-effort keeps them apart when the
+## Clouds scattered with no regard for each other read as one fused landmass
+## of shadow at 24 km. A min_gap_m best-effort keeps them apart when the
 ## sky has room (VIEW here is huge next to the gap, so every pair clears it).
 func test_the_first_fill_keeps_a_minimum_gap() -> void:
 	var p := P.duplicate()

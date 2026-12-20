@@ -48,8 +48,8 @@ RULES = {
 TYPES = {
     "cottage_a": {"role": "house", "weight": 1.0, "footprint_m": 7.0, "min_group": "village"},
     # a big house-role type, mirroring the real map3d_houses.csv's longhouse
-    # (16 m) -- without one, this fixture is too small to ever expose fix
-    # round 1 finding 4 (the frontage offset can push a house-role candidate
+    # (16 m) -- without one, this fixture is too small to ever expose the
+    # frontage slack (the frontage offset can push a house-role candidate
     # well past the barn ring before its role, decided from a SMALLER
     # assumed size, is even chosen)
     "longhouse": {"role": "house", "weight": 0.4, "footprint_m": 16.0, "min_group": "village"},
@@ -212,7 +212,7 @@ def test_far_houses_lean_towards_barns():
     # than filling up on the near core alone -- with a modest target count
     # and a lot of room, it never gets there.
     #
-    # Fix round 1, finding 4: the slack is DERIVED from the geometry, not a
+    # The slack is DERIVED from the geometry, not a
     # picked number -- the frontage offset can push a house-role candidate
     # outward by lane_half_width_m plus the largest half-depth any
     # house-role type in this run's own `types` table can have (here,
@@ -279,9 +279,9 @@ def test_a_water_centre_relocates_the_landmark_onto_land():
     # A burg's own registered point can sit on the water (a port's quay):
     # a small drowned patch right at the burg's centre, land beyond it but
     # still well inside the burg's own r_house (94.87 m for the default
-    # town-sized burg here), so the fix round 2 clamp does not swallow it.
+    # town-sized burg here), so the r_house clamp does not swallow it.
     # The landmark must move onto the nearest dry land it finds, not stay
-    # pinned to the water at (0, 0) -- spec 2026-09-20 fix round 1, finding 2.
+    # pinned to the water at (0, 0).
     foot, land, height = flat_world()
     yy, xx = np.mgrid[0:VH, 0:VW].astype(np.float32)
     d = np.hypot(xx - CENTRE, yy - CENTRE)
@@ -316,8 +316,7 @@ def test_a_small_burg_never_gets_a_landmark_outside_its_own_cluster():
     # Water at the burg's own centre with the only dry ground well past its
     # tiny cluster radius -- the search must be capped at r_house too, so
     # this settlement gets no landmark and no houses, never a landmark
-    # standing in the buffer ring beyond its own cluster (spec 2026-09-20
-    # fix round 2, finding 1).
+    # standing in the buffer ring beyond its own cluster.
     foot, land, height = flat_world()
     yy, xx = np.mgrid[0:VH, 0:VW].astype(np.float32)
     d = np.hypot(xx - CENTRE, yy - CENTRE)
@@ -386,7 +385,7 @@ def test_house_count_tracks_group_not_population():
 
 
 def test_lanes_exist_as_negative_space():
-    # Fix round 1, finding 3: the previous version sampled points along the
+    # The previous version sampled points along the
     # lane centreline and checked how many were free of a building -- true
     # by construction, since EVERY placement rule already keeps rectangles
     # off the centrelines (proven: deleting the block-fill lane guard
@@ -435,7 +434,7 @@ def test_lanes_exist_as_negative_space():
 
 
 def test_frontage_houses_face_their_lane():
-    # Fix round 1, finding 1: the old version asserted
+    # The old version asserted
     # `want = bearing + side*90`, which is the SAME expression place() itself
     # used to compute the (broken) yaw -- a test that restates the formula it
     # is checking can only ever agree with it, broken or not. This asserts
@@ -515,7 +514,7 @@ def test_height_scale_varies_and_is_higher_near_the_centre():
 
 
 def test_edge_density_feathers_not_a_cliff():
-    """Fix round 1, finding 2: a greedy nearest-first fill against a flat
+    """A greedy nearest-first fill against a flat
     per-group count target cuts a hard CIRCLE where the count runs out --
     full density right up to some radius, then nothing, however far short
     of r_house that radius falls. Divide the settlement's own r_house into
@@ -559,7 +558,7 @@ def test_edge_density_feathers_not_a_cliff():
 
 
 def test_the_blocks_between_lanes_are_not_empty():
-    """Fix round 2, finding 1: lane frontage alone was supplying essentially
+    """Lane frontage alone was supplying essentially
     the whole per-group target (measured on the real pack: 399 of a
     capital's 400) before block fill ever got a slot -- the town rendered as
     a starburst of strings radiating from the centre, with the wedges
@@ -600,7 +599,7 @@ def test_the_blocks_between_lanes_are_not_empty():
 
 
 def test_a_village_on_a_narrow_wedge_site_still_gets_more_houses():
-    """Fix round 2, finding 2, cause 1 of 2 (diagnosed on the real pack,
+    """Cause 1 of 2 of a thin settlement (diagnosed on the real pack,
     burg "savehorough", a port village): a harbour village whose buildable
     land is a narrow wedge -- most of its nominal r_house being open water
     -- can be left with almost nothing built, not from lack of room, but
@@ -647,7 +646,7 @@ def test_a_village_on_a_narrow_wedge_site_still_gets_more_houses():
 
 
 def test_a_settlement_with_a_weak_footprint_mask_still_gets_a_handful_of_houses():
-    """Fix round 2, finding 2, cause 2 of 2 (diagnosed on the real pack,
+    """Cause 2 of 2 of a thin settlement (diagnosed on the real pack,
     burg "chawbigdon", a city): NOT water (land everywhere), NOT slope (flat
     everywhere), but the footprint/built-ground mask itself sat at ~0.48 at
     the settlement's own centre and only fell further outward --

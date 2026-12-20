@@ -114,14 +114,45 @@ func test_a_missing_picture_falls_back() -> void:
 	assert_eq(TalkPose.resolve(data, "scheming", has.call(["speaking"])), "speaking")
 	assert_eq(TalkPose.resolve(data, "scheming", has.call([])), "listening")
 
-## With no pose pictures installed, every pose draws the person's full figure.
+## A person with no pose pictures installed draws their full figure for every
+## pose; one with them draws their own.
 func test_listening_without_its_own_picture_is_the_full_figure() -> void:
-	var pic := TalkPose.picture(data, "char_marshal", "angry")
+	var files := DirAccess.get_files_at(CharacterPortrait.FULL_PNG_DIR)
+	var bare := ""
+	for f: String in files:
+		if f.begins_with("char_") and not "__" in f and f.ends_with(".png") \
+				and not f.trim_suffix(".png") + "__listening.png" in files:
+			bare = f.trim_suffix(".png")
+			break
+	assert_ne(bare, "", "someone without pose pictures")
+	var pic := TalkPose.picture(data, bare, "angry")
 	assert_eq(String(pic["pose"]), "listening")
-	assert_eq(pic["texture"], CharacterPortrait.full_texture_for("char_marshal"))
+	assert_eq(pic["texture"], CharacterPortrait.full_texture_for(bare))
+	var own := TalkPose.picture(data, "char_marshal", "angry")
+	assert_eq(String(own["pose"]), "angry", "the marshal's own angry picture")
+	assert_ne(own["texture"], CharacterPortrait.full_texture_for("char_marshal"))
 	assert_null(TalkPose.picture(data, "nobody_at_all", "speaking")["texture"])
 
 func test_a_bow_sinks_and_a_lean_comes_in() -> void:
 	assert_gt(TalkPose.shift(data, "pleased").y, 0.0)
 	assert_gt(TalkPose.shift(data, "angry").x, 0.0)
 	assert_eq(TalkPose.shift(data, "listening"), Vector2.ZERO)
+
+## Every installed pose picture is `<id>__<pose>.png` for a known pose beside
+## that person's own full figure, and a person with any pose has listening,
+## which frames the rest (tools/install_talk_poses.py).
+func test_installed_pose_pictures_name_a_pose_and_a_figure() -> void:
+	var dir := CharacterPortrait.FULL_PNG_DIR
+	var files := DirAccess.get_files_at(dir)
+	var bad: Array = []
+	for f: String in files:
+		if not f.ends_with(".png") or not "__" in f:
+			continue
+		var parts := f.trim_suffix(".png").split("__")
+		if parts.size() != 2 or not data.talk_poses.has(parts[1]):
+			bad.append(f + ": no such pose")
+		elif not (parts[0] + ".png") in files:
+			bad.append(f + ": no full figure")
+		elif not (parts[0] + "__listening.png") in files:
+			bad.append(f + ": no listening picture")
+	assert_eq(bad, [])

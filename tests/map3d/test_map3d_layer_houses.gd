@@ -6,7 +6,7 @@ const RunDir := preload("res://tests/run_dir.gd")
 const WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0],
 	"pack_px": [2560, 929], "sea_y": 5.0}
 var _csv := RunDir.dir("map3d_layer_houses").path_join("test_map3d_layer_houses.csv")
-## Fix round 1, finding 1: a distinctive, non-zero height so a refresh() that
+## A distinctive, non-zero height so a refresh() that
 ## hardcoded or skipped the ctx.height_at() lookup could not pass by accident
 ## (0.0 or the fixture's own sea_y of 5.0 would both be too easy to fake).
 const HEIGHT := 777.5
@@ -55,7 +55,7 @@ func test_every_instance_sits_on_the_ground() -> void:
 	# missing, not our code. transforms_of() records the Transform3D refresh()
 	# ITSELF computed and handed to set_instance_transform, so this asserts on
 	# what refresh() actually did — including its ctx.height_at() lookup — not
-	# on a value the test supplies (fix round 1, finding 1).
+	# on a value the test supplies.
 	var checked := 0
 	for type: String in _layer.counts():
 		for t: Transform3D in _layer.transforms_of(type):

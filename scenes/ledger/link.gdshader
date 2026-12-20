@@ -91,8 +91,8 @@ void fragment() {
 	vec3 c = to_linear(COLOR.rgb);
 	float light = 0.0;
 	if (v_speed > 0.0) {
-		// the running light brightens the link's OWN hue (Task 11 fix round
-		// 1, F4: a mix toward white read as flat grey chips along the links)
+		// the running light brightens the link's OWN hue (a mix toward white read
+		// as flat grey chips along the links)
 		light = smoothstep(0.8, 1.0, fract(along * pulses - TIME * v_speed));
 		c *= 1.0 + light * light_gain;
 	}

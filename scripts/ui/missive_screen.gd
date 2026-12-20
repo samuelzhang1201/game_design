@@ -101,9 +101,8 @@ func _fit_desk_painting() -> void:
 
 
 ## The frame's top edge, at least the fixed corner margin and never above
-## the active screen's own top bar (fix round 1 finding 5: it sat under the
-## purse row's lower half at the fixed 48 px margin, shorter than a two-line
-## TopBar). GameRoot calls this with that screen's TopBar.bar_height() —
+## the active screen's own top bar (the fixed 48 px margin alone is shorter
+## than a two-line TopBar and sits under the purse row's lower half). GameRoot calls this with that screen's TopBar.bar_height() —
 ## 0.0 before one is known, which keeps the fixed margin.
 ## The board alone, filling this control, for the WAR ROOM's easel (spec
 ## 2026-10-02-war-room-v2 §1.3): no desk, no close, no dim.
@@ -213,7 +212,7 @@ func _note(m: Dictionary) -> Button:
 
 
 func _fill_desk() -> void:
-	# board art fix round finding #3: remove_child() BEFORE queue_free(), as
+	# remove_child() BEFORE queue_free(), as
 	# refresh()'s note-clearing loop already does — a queue_free() alone
 	# leaves the old label in the tree (and in get_children()) until the
 	# deferred free actually runs, so get_child(0) right after a re-fill can

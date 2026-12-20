@@ -15,12 +15,11 @@ extends Node3D
 ## which the picker reads as well) and are bound per group below.
 const RING_MAT := preload("res://scenes/map3d/materials/settlement_ring.tres")
 const SELECTION_RING_MAT := preload("res://scenes/map3d/materials/selection_ring.tres")
-## The selection ring never thins by distance (fix round 1):
+## The selection ring never thins by distance:
 ## whatever the player clicked stays marked regardless of zoom.
 const SELECTED_RING_ALWAYS_M := 1000000.0
 
-## The clicked settlement's ring is this much larger than its dot (fix round
-## 1).
+## The clicked settlement's ring is this much larger than its dot.
 @export var selected_ring_scale := 1.5
 
 ## Editor preview (Task 22): every marked burg's ring, from the pack alone.
@@ -64,8 +63,8 @@ func preview_build(p_ctx: Map3DContext) -> void:
 ## Codes are sorted so the placement is the same every run. Render priority
 ## rises with tier (village lowest, capital highest — by drawn_px, the
 ## table's own measure of the marker's ON-SCREEN size) so a bigger
-## settlement's mark never gets buried under a smaller neighbour's (fix
-## round 1); the selection ring sits above every tier.
+## settlement's mark never gets buried under a smaller neighbour's; the
+## selection ring sits above every tier.
 ## Replaces any markers before.
 func build() -> void:
 	_ring_mats.clear()
@@ -130,9 +129,8 @@ func build() -> void:
 
 
 ## Show the gold ring on a burg (or hide it with ""). It keeps the base
-## stroke width at a larger diameter (fix round 1, 2026-09-18: the old
-## 1.5x line width smeared it into a fat band over the tier ring instead of
-## reading as a second crisp ring).
+## stroke width at a larger diameter (a wider line smears it into a fat band
+## over the tier ring instead of reading as a second crisp ring).
 func show_selected(code: String) -> void:
 	if _selected_ring == null:
 		return
@@ -169,8 +167,8 @@ func counts() -> Dictionary:
 ## A ring material; its sizes are design px, turned into window px with the
 ## other layers' by apply_scale (base values kept as meta). max_view_m and
 ## min_view_m are world metres, never rescaled. The keyline is a fixed data
-## value (fix round 1: a pale ring was nearly invisible on bright grass at
-## the old 0.55 default; the .tres's now). min_view_m is 0 (never hidden) for the selection
+## value, the .tres's (a paler ring is nearly invisible on bright grass).
+## min_view_m is 0 (never hidden) for the selection
 ## ring, which must keep showing at any zoom once something is clicked;
 ## `dynamic_min` (false for it) marks a tier ring's material so apply_scale
 ## knows which ones to keep re-pointed at the live threshold.
@@ -230,7 +228,7 @@ static func fade_start() -> float:
 
 
 ## The settlement's DRAWN marker's diameter, design px: max(ring_px, dot_px,
-## inner_px). Fix round 1: this is deliberately NOT the
+## inner_px). This is deliberately NOT the
 ## same thing as Map3DContext.pick_reach_px. The old `marker_px` this
 ## replaces fed BOTH the click reach and Map3DContext.settlement_rects' HUD
 ## keep-clear rect, and re-homing the click reach onto the settlement's

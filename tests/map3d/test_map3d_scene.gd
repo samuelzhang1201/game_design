@@ -48,7 +48,7 @@ func test_create_instances_the_authored_scene() -> void:
 		GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 	assert_eq(v.get_child(v.get_child_count() - 1).name, &"Tooltip", "the name over everything")
 	# what the layers build at load (+ refresh_borders), at the paths tests and
-	# tools reach them by (once test_map3d_api.gd's)
+	# tools reach them by
 	v.size = Vector2(800, 450)
 	v.activate()
 	v.refresh_borders()

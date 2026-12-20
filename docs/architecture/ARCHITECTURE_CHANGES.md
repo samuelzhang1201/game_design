@@ -3947,3 +3947,21 @@ treats the story's prose as its own documents'. It found no new offence.
 - `MarketSystem.routes`' `toll` reads the buyer realm's band: none from an Enemy, so the foray ends the raider's tolls.
 - `EnemyAi` reads `ForeignCourts.keeps_home` on a host's day; `EnemyAi.row_of` (was `_row_of`) and `MapCards.signed` (was `__signed`) are public.
 - Bands Rival and Friendly are new stances: `Forage` counts their land as grey.
+
+## `Map3DView`'s methods are no longer pinned
+
+**Date:** 2026-12-20. Issue #770 (step 0 of the 3D map's structural cleanup).
+
+`tests/map3d/test_map3d_api.gd` pinned every name and argument count of `Map3DView`
+that the screens, tools and tests used, and required that a name moved into a layer
+leave a forwarder of the same shape on the view. That rule is the opposite of the split
+rule in #595 (no forwarders; every caller is rewritten in the same PR), and it is why the
+view grew to 123 methods and 16 constant aliases. The method table and its test are
+removed; the test keeps the view's seven signals and its entry points' behaviour on a
+bare fixture world. A moved name is now found by the compiler at its typed callers;
+the few untyped ones (the order menus' string calls) are replaced with typed access in
+step 1.
+
+### Breaking changes for anyone with work in progress
+
+None: nothing is removed from the view in this step.

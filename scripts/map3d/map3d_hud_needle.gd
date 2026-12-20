@@ -5,7 +5,7 @@ extends Node2D
 ## its earlier siblings at the same z_index, and a negative z_index on the
 ## wheel instead would sink it below the view's own TextureRect (a sibling of
 ## Hud, not a child of it) and hide it entirely. It turns with the view,
-## under a drop shadow and a small rotating "N" (fix round 1). Its gold is the
+## under a drop shadow and a small rotating "N". Its gold is the
 ## selection ring's (selection_ring.tres); the rest is edited on the node.
 
 ## The needle's half-length and half-width, shares of the compass radius.

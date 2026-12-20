@@ -234,8 +234,8 @@ func show_snapshot(snap: Dictionary, keep_camera: bool, select_id: String = "") 
 
 ## A star's DRAWN radius (metres): its layout radius, a planned (ghost)
 ## star's held to an ordinary small star's (ledger_star_planned_max), all at
-## ledger_star_draw_scale — small stars whose glow carries the size (Task 11
-## fix round 1, F3 / F5). The layout keeps the full radius for its forces.
+## ledger_star_draw_scale — small stars whose glow carries the size. The layout
+## keeps the full radius for its forces.
 func drawn_radius(node: Dictionary, degree: int) -> float:
 	var r := LedgerGalaxyLayout.size_of(st.repo, node, degree)
 	if String(node.get("status", "live")) == "planned":
@@ -264,8 +264,7 @@ func focus_cluster(cluster_id: String) -> void:
 
 ## Frame a star and its lineage at full strength (LedgerLineage: its links,
 ## its flow chain, its own ties — not the dimmer ties of its ties), by LIVE
-## links only: a planned (ghost) link's far end does not pull the camera
-## (Task 11 fix round 4, T1c).
+## links only: a planned (ghost) link's far end does not pull the camera.
 func frame_web(id: String) -> void:
 	if not st.nodes.has(id):
 		return
@@ -285,8 +284,7 @@ func lineage(id: String, with_planned: bool = true) -> Dictionary:
 
 
 ## Frame an opened province and the stars it unfolded (its manors, towns
-## and buildings: every star whose home is it), as frame_web frames a web
-## (Task 11 fix round 1, F8).
+## and buildings: every star whose home is it), as frame_web frames a web.
 func frame_opened(province_id: String) -> void:
 	if not st.nodes.has(province_id):
 		return
@@ -517,7 +515,7 @@ func near_fade(id: String) -> float:
 
 
 ## A star's radius as drawn NOW (metres): its drawn radius, held to
-## ledger_star_max_px of screen (Task 11 fix round 2, R6: close in, a pool
+## ledger_star_max_px of screen (close in, a pool
 ## grew into a 70 px shaded ball).
 func _draw_r(id: String) -> float:
 	var cap := st.repo.bal("ledger_star_max_px") * window_scale() * m_per_px_at(st.drawn[id])

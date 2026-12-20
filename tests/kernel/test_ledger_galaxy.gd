@@ -146,7 +146,7 @@ func test_the_house_index_gives_the_scans_manors() -> void:
 	LedgerResolvers.end_memo()
 
 
-## Fix round 1, M4: the regiment→province index built per memo answers the
+## The regiment→province index built per memo answers the
 ## same as the scan (LedgerLinks.province_now) it replaces.
 func test_the_regiment_province_index_matches_the_scan() -> void:
 	LedgerResolvers.begin_memo()
@@ -157,7 +157,7 @@ func test_the_regiment_province_index_matches_the_scan() -> void:
 		assert_eq(String((idx[code] as Dictionary)["province"]), LedgerLinks.province_now(data, s, reg), code)
 
 
-## Fix round 1, M4: a manor's cached Intel subject, read within a memo,
+## A manor's cached Intel subject, read within a memo,
 ## matches the same build made outside one.
 func test_the_manor_subject_cache_matches_the_build() -> void:
 	var home := MapManors.home_province(data, s)
@@ -168,7 +168,7 @@ func test_the_manor_subject_cache_matches_the_build() -> void:
 	assert_eq(cached, LedgerLinks.manor_subj(data, cell))
 
 
-## Fix round 1, M4: Intel.level, cached within a memo, matches the same
+## Intel.level, cached within a memo, matches the same
 ## call made outside one.
 func test_the_intel_level_cache_matches_the_call() -> void:
 	var home := MapManors.home_province(data, s)
@@ -180,7 +180,7 @@ func test_the_intel_level_cache_matches_the_call() -> void:
 	assert_eq(cached, LedgerResolvers.intel_level(data, s, subj))
 
 
-## Fix round 1, IMPORTANT 2 (ruling): a planned row is drawn only
+## A planned row is drawn only
 ## when at least one of its ends is a ghost (planned) type — its own type
 ## sphere — and the other end is that type's pool sphere if one stands,
 ## else its busiest instance. `commands` and `contradicts` touch no ghost
@@ -214,7 +214,7 @@ func test_planned_links_touch_a_ghost_end() -> void:
 		assert_true(String(governs[0]["to"]).begins_with("workshop:"), String(governs[0]["to"]))
 
 
-## Controller ruling, fix round 1, IMPORTANT 1a: the min of three WARM
+## The min of three WARM
 ## calls (after the warm-up), so a shared machine's noise on any one call
 ## cannot fail the budget — it measures the code, not the machine.
 func test_the_galaxy_is_read_within_its_budget() -> void:
@@ -246,7 +246,7 @@ func test_the_galaxy_is_read_within_its_budget() -> void:
 		"the true budget is measured on a quiet machine (Task 11)")
 
 
-## Task 11 fix round 1 (F7): the readers remembered within one read give what
+## The readers remembered within one read give what
 ## the unremembered ones give — a governor per link row, Intel's level and
 ## fact per subject — and two different subjects never share an answer.
 func test_the_read_memos_give_what_the_readers_give() -> void:
@@ -272,7 +272,7 @@ func test_the_read_memos_give_what_the_readers_give() -> void:
 	LedgerResolvers.end_memo()
 
 
-## Task 11 fix round 1 (F7): the opened galaxy's links carry the governor
+## The opened galaxy's links carry the governor
 ## the unremembered reader names, row by row.
 func test_the_opened_galaxys_governors_are_the_readers() -> void:
 	var opened := {MapManors.home_province(data, s): true}

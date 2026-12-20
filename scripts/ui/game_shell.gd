@@ -218,7 +218,7 @@ func _make_report_popup() -> void:
 
 ## Only a switch to MENU forces the report shut (a reset already emptied
 ## _pending_reports there, or the campaign is being left outright): any other
-## target (fix round 2) keeps an actively-open report visible — on_new_missives
+## target keeps an actively-open report visible — on_new_missives
 ## can open one and, in the very same stepped day, the tick can still roll a
 ## pending event into CONVERSATION, and that report must not vanish with
 ## nothing left in _pending_reports to reopen it.

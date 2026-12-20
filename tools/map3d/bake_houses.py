@@ -511,8 +511,8 @@ def _nearest_lane(lanes, x, z):
             else:
                 # a plain min/max, not np.clip: this runs in _nearest_lane's
                 # innermost loop, potentially thousands of times per call
-                # once the fix round 1 ring quotas make the fill try far
-                # more candidates than the old flat cap ever did, and a
+                # once the ring quotas make the fill try far more
+                # candidates than a flat cap would, and a
                 # scalar np.clip's array-wrapping overhead dominated a
                 # profile of that (13M calls, ~14s) for no numeric benefit
                 t = min(1.0, max(0.0, ((x - x0) * dx + (z - z0) * dz) / seg_len2))
@@ -872,7 +872,7 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
     sj = float(rules.get("house_scale_jitter", 0.08))
     vrng = np.random.default_rng(_seed(code + "|stretch"))
 
-    # fix round 1, finding 2: filling greedily nearest-first up to a flat
+    # Filling greedily nearest-first up to a flat
     # n_target and then stopping cuts a hard circle -- full density right up
     # to whatever radius the count happens to run out at, then NOTHING,
     # however far short of r_house that falls (measured: a capital's fill
@@ -904,7 +904,7 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
         guard += 1
     ring_counts = [0] * n_rings
 
-    # fix round 2, finding 1: lane frontage alone was supplying essentially
+    # Lane frontage alone was supplying essentially
     # the WHOLE target (measured: 399 of a capital's 400) before block fill
     # ever got a slot, so the blocks between lanes stayed empty and the town
     # read as a starburst of strings rather than a compact, messy mass.
@@ -967,8 +967,8 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
         for tx, tz, thalf, tyaw in taken:
             if _rects_too_close(ox, oz, half, yaw, tx, tz, thalf, tyaw, gap):
                 return False
-        # taper size AND height into the rim (fix round 1, finding 2's second
-        # half: "visibly smaller and lower", not merely sparser) -- against
+        # taper size AND height into the rim ("visibly smaller and lower",
+        # not merely sparser) -- against
         # the nominal r_house, which the ring quotas now genuinely reach
         t = float(np.clip(d / max(r_house, 1e-6), 0.0, 1.0))
         base_h = hmax - span * t
@@ -996,8 +996,7 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
                 break
             ring = _ring_of(d0)
             # capped by its OWN share of the ring's quota, not the ring's
-            # full quota -- the rest is reserved for block fill (fix round
-            # 2, finding 1); the leftover pass below (enforce_quota=False)
+            # full quota -- the rest is reserved for block fill; the leftover pass below (enforce_quota=False)
             # is what lets frontage claim more if infill can't spend it
             if enforce_quota and ring_counts[ring] >= frontage_cap[ring]:
                 continue   # frontage's own share of this band is spent
@@ -1011,9 +1010,8 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
             ox, oz = x + offset * math.sin(perp), z + offset * math.cos(perp)
             # face the lane, not away from it: forward is (sin(yaw), cos(yaw))
             # (_axes' own convention), and the lane sits back along -side*90
-            # from the outward perpendicular the plot was offset along --
-            # fix round 1 finding 1, a house was turning its back on its
-            # own street
+            # from the outward perpendicular the plot was offset along, so
+            # the house faces its own street
             yaw = bearing - side * 90.0 + rng.uniform(-jitter, jitter)
             if _try_place(ox, oz, yaw, pick, ring):
                 pass_counts["frontage"] += 1
@@ -1085,7 +1083,7 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
     if sum(ring_counts) < n_target:
         _frontage_pass(enforce_quota=False)
 
-    # 3c. FINE-GRID TOP UP: fix round 2, finding 2 -- a small or awkwardly
+    # 3c. FINE-GRID TOP UP: a small or awkwardly
     # shaped site (a harbour village whose buildable land is a narrow wedge,
     # most of its nominal r_house being open water) can leave the whole
     # settlement stuck at the landmark plus one house, not because it has no
@@ -1101,7 +1099,7 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
         if fine_step > 1e-6:
             _infill_pass(enforce_quota=False, candidates=_build_grid(fine_step))
 
-    # 3d. LAST-RESORT RELAXED FOOTPRINT: fix round 2, finding 2 -- diagnosed
+    # 3d. LAST-RESORT RELAXED FOOTPRINT: diagnosed
     # a second, DIFFERENT cause on a real settlement (chawbigdon, a city):
     # not water, not slope (both fine everywhere in its disc), but the
     # footprint/built-ground mask itself sat at ~0.48 at the settlement's OWN

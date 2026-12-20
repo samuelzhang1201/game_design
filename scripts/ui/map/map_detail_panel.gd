@@ -529,8 +529,8 @@ func _fill_orders(card: Dictionary, known: String) -> void:
 		button.tooltip_text = Words.text(session.kernel.data, session.kernel.state, a.get("error", ""))
 		if String(a["action_code"]) == "MANOR_BUY":
 			# The full label ("BUY — 1,234 gold from the crown's
-			# treasury") ran past two lines of the fixed 240 px column
-			# (fix round 1 finding 1): a short button, the whole line as
+			# treasury") runs past two lines of the fixed 240 px column:
+			# a short button, the whole line as
 			# its tooltip when it is not disabled — the BUILD button's
 			# own pattern (_add_build_menu below).
 			button.text = String(a["short"])

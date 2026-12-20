@@ -48,9 +48,8 @@ func test_the_tab_opens_the_board_with_its_letters() -> void:
 	assert_eq(ms.notes_in("truth"), 0)
 
 
-## Fix round 1 finding 5: the board's frame used a fixed 48 px top margin,
-## shorter than the court screen's own two-line TopBar, so it covered the
-## lower half of the purse row.
+## The board's frame clears the court screen's own two-line TopBar: a fixed
+## 48 px top margin is shorter and covers the lower half of the purse row.
 func test_the_frame_sits_below_the_top_bar() -> void:
 	session.run(&"start_campaign", [42])
 	var r := _root()
@@ -63,7 +62,7 @@ func test_the_frame_sits_below_the_top_bar() -> void:
 		"the board's frame (%d) clears the top bar's bottom edge (%d)" % [frame_top, top_bar_bottom])
 
 
-## Board art fix round finding #1: at 1280x720 the desk's right edge (and
+## At 1280x720 the desk's right edge (and
 ## CLOSE) ran past the window in board_art_v2_desk.png. With all installed
 ## art (the frame's texture margin, the content inset, four plaques' own
 ## texture-margin floor, a note's unbreakable date, the letter's inset) the

@@ -567,8 +567,7 @@ func test_the_hubs_are_always_named_at_the_opening_view() -> void:
 		# tighter: a layout question for a ruling, like the density rulings above
 		pending("ruling pending: LEDGER hubs after the clearance pitch: unnamed at the opening view: %s" % str(unnamed))
 		return
-	# its gauge row is drawn when it is hovered or selected (Task 11 fix round
-	# 3, S1a), under its name
+	# its gauge row is drawn when it is hovered or selected, under its name
 	view.select("type:strategic_goods")
 	var pool: Dictionary = {}
 	for e: Dictionary in view._hud._entries:
@@ -603,7 +602,7 @@ func test_a_dimmed_hub_never_stands_on_a_star() -> void:
 				assert_false(d.intersects(box), "the dimmed hub %s stands on a star" % id)
 
 
-## Task 11 fix round 1 (F1): a dimmed star is drawn blended — its colour
+## A dimmed star is drawn blended — its colour
 ## kept, its opacity lowered — never darkened on an opaque sphere.
 func test_a_dimmed_star_fades_toward_the_sky() -> void:
 	_show()
@@ -626,10 +625,10 @@ func test_a_dimmed_star_fades_toward_the_sky() -> void:
 		return String(view.st.nodes[id].get("status", "live")) == "planned"), "at rest only the ghosts are faint")
 
 
-## Task 11 fix round 1 (F2): at rest the player's cluster is read one web at
+## At rest the player's cluster is read one web at
 ## a time — a tie or a structure link inside it that does not touch the
 ## player stands back at ledger_tie_rest_fade; one touching the player is
-## whole and ledger_focus_width wider (fix round 2, R4); a link across
+## whole and ledger_focus_width wider; a link across
 ## clusters at ledger_cross_rest_fade.
 func test_at_rest_the_players_cluster_is_read_one_web_at_a_time() -> void:
 	_show()
@@ -657,7 +656,7 @@ func test_at_rest_the_players_cluster_is_read_one_web_at_a_time() -> void:
 			l0 = l
 	assert_almost_eq((seg["ca"] as Color).a, view.link_style.ink(l0) * pow(view.link_style.link_fade(l0), 2.2), 0.001,
 		"the fade reaches the vertex colour as perceived opacity")
-	# Fix round 2 (R4): the player's own ties are whole and
+	# The player's own ties are whole and
 	# ledger_focus_width wider; another tie stands back.
 	var my_tie: Dictionary = {}
 	var other_tie: Dictionary = {}
@@ -681,7 +680,7 @@ func test_at_rest_the_players_cluster_is_read_one_web_at_a_time() -> void:
 		0.001, "the rest stand back")
 
 
-## Task 11 fix round 1 (F3): a planned (ghost) star is small and faint in its
+## A planned (ghost) star is small and faint in its
 ## own cluster's colour, desaturated — never a big neutral grey sphere.
 func test_a_planned_star_is_small_faint_and_its_clusters() -> void:
 	_show()
@@ -695,7 +694,7 @@ func test_a_planned_star_is_small_faint_and_its_clusters() -> void:
 	assert_almost_eq(c.s, own.s * repo.bal("ledger_star_planned_sat"), 0.01, "desaturated")
 
 
-## Task 11 fix round 1 (F4, F5): the running light is a gain on the link's
+## The running light is a gain on the link's
 ## own colour, bound from data; a star is drawn at ledger_star_draw_scale of
 ## its layout radius.
 func test_the_light_brightens_its_own_hue_and_stars_are_drawn_small() -> void:
@@ -710,7 +709,7 @@ func test_the_light_brightens_its_own_hue_and_stars_are_drawn_small() -> void:
 		* repo.bal("ledger_star_draw_scale"), 0.0001)
 
 
-## Task 11 fix round 1 (F9): in a chosen cluster only its own stars are hubs,
+## In a chosen cluster only its own stars are hubs,
 ## and a dimmed star's name is drawn dim.
 func test_a_chosen_clusters_hubs_are_its_own_and_dim_names_dim() -> void:
 	_show()
@@ -727,7 +726,7 @@ func test_a_chosen_clusters_hubs_are_its_own_and_dim_names_dim() -> void:
 				assert_lt((e["ink"] as Color).a, 0.8, "a dimmed star's name is dim: " + id)
 
 
-## Task 11 fix round 1 (F7): a snapshot drawn with a star to select selects it
+## A snapshot drawn with a star to select selects it
 ## in the same restyle — as select() after it would.
 func test_a_snapshot_can_be_drawn_with_its_selection() -> void:
 	var g := Ledger.galaxy(repo, s, {})
@@ -741,7 +740,7 @@ func test_a_snapshot_can_be_drawn_with_its_selection() -> void:
 	assert_eq(view.selected(), "", "a star not drawn is not selected")
 
 
-## Task 11 fix round 2 (R1): a star is picked within ledger_star_pick_min_px
+## A star is picked within ledger_star_pick_min_px
 ## of screen, however small it is drawn — a ghost at the opening view.
 func test_a_small_star_is_picked_a_few_px_off_its_centre() -> void:
 	view.show_snapshot(LedgerScreen.worded(repo, s, Ledger.galaxy(repo, s, {})), false)
@@ -753,7 +752,7 @@ func test_a_small_star_is_picked_a_few_px_off_its_centre() -> void:
 	assert_eq(String(hit.get("id", "")), ghost)
 
 
-## Task 11 fix round 2 (R2): a supply line is drawn by its short name — the
+## A supply line is drawn by its short name — the
 ## words its type says left off by the type's `short_name` — and is never an
 ## always-named hub (`hub` 0); its label (card, tooltip) stays whole.
 func test_a_supply_line_is_drawn_short_and_is_no_hub() -> void:
@@ -780,7 +779,7 @@ func test_a_supply_line_is_drawn_short_and_is_no_hub() -> void:
 		assert_false(h.begins_with("supply_line:"), h)
 
 
-## Task 11 fix round 2 (R3): no drawn name lies on ANOTHER star's disc — the
+## No drawn name lies on ANOTHER star's disc — the
 ## court with the player selected and his web framed (court+you).
 func test_ordinary_names_avoid_stars_and_the_selected_name_stays_nearby() -> void:
 	_one_unit_a_regiment()  # the density the names are tuned for; the opening regiments crowd them out
@@ -823,7 +822,7 @@ func test_ordinary_names_avoid_stars_and_the_selected_name_stays_nearby() -> voi
 	assert_true(names.has("character:you"), "the selected star is named")
 
 
-## Task 11 fix round 2 (R5, R6, R7): a ghost keeps most of its cluster's
+## A ghost keeps most of its cluster's
 ## saturation; no star is drawn over ledger_star_max_px however close; the
 ## blended MultiMesh wears each faint star's own colour.
 func test_ghosts_wear_their_hue_stars_are_capped_and_dealt_right() -> void:
@@ -848,7 +847,7 @@ func test_ghosts_wear_their_hue_stars_are_capped_and_dealt_right() -> void:
 		assert_eq(view._whole_cols[k], view.star_colour(view._whole[k]), view._whole[k])
 
 
-## Task 11 fix round 3 (S1a, S1b, S1c, S1d): in the War view at rest no hub
+## In the War view at rest no hub
 ## carries a gauge row and no name says "Regiment"; the names sit by their
 ## stars and inside the view; a selected regiment's gauges stand under its
 ## name.
@@ -916,7 +915,7 @@ func _war_names_wrong() -> Array:
 	return wrong
 
 
-## Task 11 fix round 4 (T1): in the War view with a regiment selected (its
+## In the War view with a regiment selected (its
 ## web framed), its label (name and gauges) sits within one name-height of
 ## its ring and no other drawn name touches it; framing a web ignores a
 ## planned link's far end.

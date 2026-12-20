@@ -54,6 +54,8 @@ func test_quick_reply_executes_suggestion_and_speaks_prose() -> void:
 	c.reply_buttons()[0].pressed.emit()
 	await wait_process_frames(2)
 	assert_gt(session.kernel.state.metrics["army_quality"], army0)
+	# The outcome is said once the face has answered (its cross-fade).
+	await wait_until(func() -> bool: return "drill" in c.said_text(), 1.0)
 	assert_string_contains(c.said_text(), "drill")  # outcome prose, not numbers
 
 func test_event_beat_gates_continue_until_choice() -> void:
@@ -382,7 +384,7 @@ func test_quick_reply_narrates_kept_promise_effect() -> void:
 	var c := _scene_with(beats, TickReport.new())
 	await wait_process_frames(2)
 	c.reply_buttons()[0].pressed.emit()
-	await wait_process_frames(2)
+	await wait_until(func() -> bool: return "a promise kept" in c.said_text(), 1.0)
 	assert_string_contains(c.said_text(), "a promise kept")
 
 ## Same Ask hook on the conversation stage: the card's question lands in the
@@ -629,8 +631,7 @@ func test_a_cost_to_the_speakers_goodwill_is_written_in_rubric() -> void:
 	assert_eq(costs, [&"TalkCostRubric", &"TalkCost"])
 
 ## The person at the sheet opens speaking (a schemer turned aside) and answers
-## what the player's answer did to their opinion with their face first (TalkPose); with
-## no pose pictures installed, their full figure stands for every pose.
+## what the player's answer did to their opinion with their face first (TalkPose).
 func test_the_speaker_opens_speaking_and_the_face_answers_the_cost() -> void:
 	session.run(&"start_campaign", [42])
 	var sug := {"seat": "steward", "request": ActionRequest.make("BUILD_ECONOMIC", {"project": "granary"}),
@@ -642,7 +643,8 @@ func test_the_speaker_opens_speaking_and_the_face_answers_the_cost() -> void:
 			"text": "A word.", "suggestions": []}], TickReport.new())
 	await wait_process_frames(2)
 	assert_eq(c.figure_pose(), "speaking")
-	assert_eq(c.figure_drawn_pose(), "listening", "no pose pictures: the full figure")
+	assert_eq(c.figure_drawn_pose(), String(TalkPose.picture(session.kernel.data,
+		"char_steward", "speaking")["pose"]), "her own speaking picture, or its fallback")
 	var opinion0: int = session.kernel.state.characters["char_steward"].opinion
 	c.reply_buttons()[0].pressed.emit()
 	await wait_process_frames(3)

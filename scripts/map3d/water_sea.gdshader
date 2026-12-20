@@ -1,4 +1,4 @@
-// The 3D map's sea (spec 2026-09-18 §8, fix round 1 2026-09-18): the
+// The 3D map's sea: the
 // 2D map's four bands by distance from the shore — the pack's
 // world_sea_distance.png, every pixel its distance to land in pack px, 0 on
 // land — found by mapping world XZ back to pack px; slow drifting ripples;
@@ -6,7 +6,7 @@
 // shows through the shallows. One plane, one draw call; near the coast it
 // reads the depth buffer for the ground under it (shore_depth_m).
 //
-// Fix round 1: the first pass read as saturated tropical cyan against the
+// Lit as an ordinary albedo, the bands read as saturated tropical cyan against the
 // 2D map's muted scheme — a spatial material's ALBEDO is fully relit (sun +
 // sky ambient + a specular highlight), which brightens and desaturates a
 // flat band colour well past what it reads as on the unlit 2D map. Most of

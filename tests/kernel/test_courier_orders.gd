@@ -120,7 +120,7 @@ func test_garrison_rides_too() -> void:
 	assert_eq(s.couriers.size(), 1)
 
 
-## Fix round 1 (review finding): the courier's fee and the order's own
+## The courier's fee and the order's own
 ## always-charged cost were checked independently against the same starting
 ## treasury, so a chest could pass both checks and still go negative
 ## (e.g. treasury == fee alone let ARMY_GARRISON's own -1 gold through too).

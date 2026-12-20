@@ -4,7 +4,7 @@
 // real specular and a rim, so close in a star reads as polished metal or
 // glass and far out as a point of light under the view's glow.
 // This is a WHOLE star, opaque, hiding what stands behind it; a dimmed star
-// is drawn by star_faint.gdshader instead (Task 11 fix round 1, F1: dimmed
+// is drawn by star_faint.gdshader instead (dimmed
 // on an opaque sphere it was a black disc with a white pin over the haze).
 shader_type spatial;
 render_mode specular_schlick_ggx, world_vertex_coords;

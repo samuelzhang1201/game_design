@@ -5,7 +5,7 @@
 // fragment stage scrolls two ripple normals DOWNSTREAM (UV.y is metres from
 // the source), mixes in the sky by fresnel, shades the mouth (UV2.y) toward
 // the sea's near band, fades both edges of the ribbon so it has no hard
-// rim, and (fix round 1) multiplies in COLOR.a — Map3DRivers' per-vertex
+// rim, and multiplies in COLOR.a — Map3DRivers' per-vertex
 // end fade, 0 at a cut or the river's true source rising to 1, falling to 0
 // again only over the true mouth's run-out into the sea — so a split never
 // shows as a vertical wall.
@@ -14,7 +14,7 @@
 // review, 2026-09-18: a Color uniform set from GDScript passes
 // straight through under GL Compatibility; the environment's Filmic
 // tonemap is what lifts a flat emissive colour, and emission_gamma > 1 is
-// fitted to it, as on the sea). Fix round 1: at a far zoom the min-px floor widens a
+// fitted to it, as on the sea). At a far zoom the min-px floor widens a
 // thin river on screen, but edge_soft was a FIXED FRACTION of whatever
 // width got drawn — so a heavily widened thread faded almost its whole
 // width and read as a thin, near-black line (the darkened riverbed ground

@@ -441,7 +441,7 @@ func test_a_cleared_road_restores_the_line_once() -> void:
 	assert_gt(int(s.supply_lines[code]["m_drawn"]), 0, "the wagons roll again")
 	assert_false(_has(SupplyLines.day_step(repo, s), "restored", code), "said once")
 
-## The remainders are carried (fix round 1): a small regiment's month of
+## The remainders are carried: a small regiment's month of
 ## draws, under a clumsy, skimming marshal, comes to what the plan projects.
 func test_a_month_of_small_draws_comes_to_the_plan() -> void:
 	var m: Character = s.characters[String(s.council["marshal"])]

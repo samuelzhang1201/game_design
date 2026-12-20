@@ -206,15 +206,14 @@ func test_pick_reach_never_falls_below_the_pick_floor() -> void:
 
 
 ## settlement_rects() sizes on the DRAWN dot (Map3DLayerSettlements.drawn_px),
-## pick_reach_px on the ground footprint — fix round 1, 2026-09-20:
-## both used to be fed by one function, `marker_px`, and conflating them
-## crowded landmark marks out of a huge area where nothing was even drawn.
+## pick_reach_px on the ground footprint: conflating them crowds landmark
+## marks out of a huge area where nothing is even drawn.
 ## Below the dot's near threshold (Map3DGeometry.settlement_dot_min_view_m, a
 ## SHARE of the reachable range) the dot is hidden, so the
 ## capital contributes NO keep-clear rect there, even though pick_reach_px —
 ## independent of the dot — is still a real, large number at that same
 ## distance. Above the cutoff, once the dot is drawn again, it keeps its own
-## screen space clear. Fix round 1 review point 4: also pins that the
+## screen space clear. Also pins that the
 ## capital's own ring MATERIAL carries this exact number — settlement_rects()
 ## and the shader now both call Map3DGeometry.settlement_dot_min_view_m
 ## directly rather than one depending on the other, so a rect and the dot it

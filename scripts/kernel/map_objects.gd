@@ -18,7 +18,7 @@ static func min_burg_pop_for_scale(repo: DataRepository, view_scale: float) -> i
 	return CAPITALS_ONLY
 
 ## Every land card — manor, province or burg — offers a spy to that point
-## (fix round 1: its "error" is ActionSystem's own
+## (its "error" is ActionSystem's own
 ## validation, exactly like the card's other actions, so a spy the treasury
 ## cannot afford shows disabled too — the kernel still decides, this only
 ## reads its answer).

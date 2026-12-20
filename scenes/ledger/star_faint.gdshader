@@ -1,5 +1,5 @@
 // scenes/ledger/star_faint.gdshader
-// A DIMMED galaxy star (Task 11 fix round 1, F1): the chosen cluster's
+// A DIMMED galaxy star: the chosen cluster's
 // others, the stars off the selected web, a planned (ghost) star. It fades
 // TOWARD THE SKY: the same colour, emission, specular and rim as a whole
 // star (star.gdshader), blended at its instance alpha read as the EYE reads

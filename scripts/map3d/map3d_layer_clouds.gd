@@ -153,8 +153,8 @@ func _cloud_shadow_material(shape: Texture2D) -> ShaderMaterial:
 
 ## The ground rect the camera sees (its four corners' ground hits), wide
 ## enough for the sky when a corner looks past the horizon — cached on the
-## camera pose (fix round 1, 2026-09-18: 4 raycasts every _process
-## frame regardless of whether the camera moved), invalidated only when
+## camera pose (rather than 4 raycasts every _process frame whether or not
+## the camera moved), invalidated only when
 ## target, distance, yaw or the view's own size changes.
 func _visible_ground() -> Rect2:
 	if _ground_cache_valid and _ground_cache_target == ctx.target and _ground_cache_distance == ctx.distance \

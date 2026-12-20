@@ -180,7 +180,7 @@ static func zoom_ceiling_m(zoom_max_m: float, max_units: float, units_per_metre:
 ## the maths itself names neither: share 0 returns `ceiling`, 1 returns
 ## `floor`. Pure and generic on purpose, so its name cannot be mistaken for
 ## settlement_dot_min_view_m below, which is the one settlement-specific
-## reader (fix round 1 review: the two used to share a name).
+## reader.
 static func threshold_from_share(ceiling: float, bottom: float, share: float) -> float:
 	return ceiling - share * (ceiling - bottom)
 
@@ -192,9 +192,9 @@ static func threshold_from_share(ceiling: float, bottom: float, share: float) ->
 ## place this is computed — Map3DContext.settlement_rects() and
 ## Map3DLayerSettlements (build and apply_scale, the latter because a resize
 ## changes the ceiling) all call this, rather than each other, so neither a
-## layer nor the context depends on the other (fix round 1 review: Context
-## calling a Layer class inverted the sharing direction every other piece of
-## the 3D map follows).
+## layer nor the context depends on the other (the context calling a layer
+## class would invert the sharing direction every other piece of the 3D map
+## follows).
 static func settlement_dot_min_view_m(repo: DataRepository, meta: Dictionary,
 		view_height_px: float) -> float:
 	var ceiling := zoom_ceiling_m(repo.bal("map3d_zoom_max_m"), repo.bal("map3d_zoom_max_scale"),

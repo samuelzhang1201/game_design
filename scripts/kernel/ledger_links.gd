@@ -234,8 +234,7 @@ static func province_now(repo: DataRepository, state: GameState, reg: Dictionary
 ## pass — a galaxy asks `based_in` once per province AND once per regiment,
 ## and each call scanned every regiment's position afresh (the costliest
 ## reader after `holds`'s house index, spec 2026-09-30-ledger-galaxy-design
-## §3). Built once regardless of the memo (fix round 1, M2: no duplicated
-## loop) and cached only while a memo is on, so `based_in` never has to
+## §3). Built once regardless of the memo (no duplicated loop) and cached only while a memo is on, so `based_in` never has to
 ## call `MapRegiments.regiments_of` a second time to get at the regiment rows.
 static func regiment_provinces(repo: DataRepository, state: GameState) -> Dictionary:
 	if LedgerResolvers.memo_active() and LedgerResolvers.memo_has("regiment_provinces"):

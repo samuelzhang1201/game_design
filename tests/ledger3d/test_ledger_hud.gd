@@ -47,7 +47,7 @@ func test_a_names_gauges_take_room_in_the_cull() -> void:
 	]
 	var kept := LedgerHud.cull(entries, 14.0)
 	assert_eq(kept.size(), 1, "a name just over another's gauges is dropped")
-	# Task 11 fix round 3 (S1a): a name over its star carries its gauges UNDER
+	# A name over its star carries its gauges UNDER
 	# it — the name is lifted by the row, the row between it and the star
 	assert_false(kept[0]["gauges_up"], "the gauges sit under the name")
 	assert_almost_eq((kept[0]["at"] as Vector2).y, 100.0 - LedgerHud.gauge_row_h(entries[0]["props"],
@@ -100,7 +100,7 @@ func test_a_bigger_name_takes_more_room() -> void:
 	assert_eq(big.size(), 1, "the title's box reaches the name below it")
 
 
-## I1 (fix round 1): cull() must measure a title entry in the SAME font
+## cull() must measure a title entry in the SAME font
 ## _draw() paints it with, or a cluster title's box can disagree with what
 ## is drawn and a name can end up sitting on it. Two real, clearly
 ## different-width faces prove it: at px 20 "War" measures 34px wide in the
@@ -131,8 +131,7 @@ func test_a_title_is_measured_in_the_title_font() -> void:
 		"without a title font the title falls back to the body face and clears Gold")
 
 
-## Task 11 fix round 2 (R3, replacing 2b/2c's "a kept name may stand on a
-## star"): a `keep` name never lies on ANOTHER star's disc; crowded by names
+## A `keep` name never lies on ANOTHER star's disc; crowded by names
 ## it takes the least-covered place that is on no other star; a wall is
 ## never entered.
 func test_a_kept_name_never_lies_on_another_star() -> void:
@@ -204,7 +203,7 @@ func test_selected_name_stays_near_even_when_an_outer_ring_is_clear() -> void:
 	assert_almost_eq((clipped[0]["at"] as Vector2).y, 221.2, 0.001, "nearest placement still stays inside bounds")
 
 
-## Task 11 fix round 2 (R6): a dimmed name's halo and gauges fade with it.
+## A dimmed name's halo and gauges fade with it.
 func test_a_dim_names_gauges_fade_with_it() -> void:
 	assert_almost_eq(LedgerHud.fade_of(Color(1, 1, 1, 0.8)), 1.0, 0.001)
 	assert_almost_eq(LedgerHud.fade_of(Color(1, 1, 1, 1.0)), 1.0, 0.001, "never past whole")
@@ -225,7 +224,7 @@ func test_a_name_stands_beside_its_star_when_over_and_under_are_taken() -> void:
 	assert_true(absf(at.x - 100.0) > 10.0, "to one side of it")
 
 
-## Task 11 fix round 1 (F6): every name is drawn over a soft wide halo, then
+## Every name is drawn over a soft wide halo, then
 ## its crisp outline — a link behind it never cuts a letter.
 func test_a_name_wears_a_soft_halo_under_its_outline() -> void:
 	var hud := LedgerHud.new()
@@ -240,7 +239,7 @@ func test_a_name_wears_a_soft_halo_under_its_outline() -> void:
 	assert_eq(int(passes[1][0]), 4, "then the crisp outline")
 
 
-## Task 11 fix round 3 (S1c, S1d): a name round its own star takes the
+## A name round its own star takes the
 ## nearest clear ring first, and never a place the view's edge would clip.
 func test_a_name_takes_the_nearest_ring_and_is_never_clipped() -> void:
 	var e := {"text": "8th (Canceswest)", "at": Vector2(100, 60), "strong": false, "beside": [Vector2(100, 100), 6.0]}
@@ -263,7 +262,7 @@ func test_a_name_takes_the_nearest_ring_and_is_never_clipped() -> void:
 		assert_true(Rect2(0, 0, 400, 400).encloses(Rect2(q - Vector2(w * 0.5 + 3.5, 14.0 * 0.45), Vector2(w + 7.0, 14.0 * 1.05))))
 
 
-## Task 11 fix round 4 (T1): a `first` label becomes a wall; a `lit` label
+## A `first` label becomes a wall; a `lit` label
 ## prefers a place in its ring that no planned dash crosses; a `dim` name only
 ## tries its nearest ring; over and under its star a name slides inside the
 ## view's edge.

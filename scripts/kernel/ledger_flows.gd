@@ -170,7 +170,7 @@ static func _supply_claims(repo: DataRepository, state: GameState, said: int, co
 
 ## "Steward: Mirella of the Weighhouse" — the governor's word under HIS OWN
 ## seat's office, and "(given the supply lines)" when the flow was given
-## away from its seat (fix round 1: Father Odo is the Chaplain).
+## away from its seat (e.g. Father Odo is the Chaplain).
 static func _governor_source(repo: DataRepository, state: GameState, flow: String) -> Dictionary:
 	var gid := Governance.governor_of(repo, state, flow)
 	if gid == "":
@@ -237,7 +237,7 @@ static func governs(repo: DataRepository, state: GameState, id: String, to_t: St
 	return out
 
 
-## What an audit caught (spec §4, fix round 1 ruling): ONE link per caught
+## What an audit caught: ONE link per caught
 ## man and flow, character -> the flow's TYPE, carrying his caught total on
 ## it. Keyed on GameState.caught — whoever was caught, governor now or not —
 ## so it survives a handover; drawn on his own ego (and the type level),
