@@ -1,4 +1,5 @@
 extends "res://tests/ui/war_room_court.gd"
+const SuiteData := preload("res://tests/suite_data.gd")
 ## The WAR ROOM tab opens the plotting room over the map (spec 2026-10-01 §1, §5):
 ## its sheets, its pieces, the margin, the board on the easel.
 
@@ -89,6 +90,8 @@ func test_after_the_room_the_courts_own_card_still_lands_in_the_column() -> void
 
 func test_opening_the_room_withdraws_an_aim_armed_on_the_map() -> void:
 	var r: GameRoot = await _court()
+	# the first piece may be a house's: summoned, it takes the king's orders
+	session.fixture(func(s: GameState) -> void: SuiteData.summoned(session.kernel.data, s))
 	var map_orders := r.current_screen.find_child("ArmyOrders", true, false) as ArmyOrderMenu
 	var code := String(WarRoom.pieces(session.kernel.data, session.kernel.state)[0]["code"])
 	session.clock.set_speed(0)
@@ -302,7 +305,7 @@ func test_show_on_map_from_the_board_over_the_room_leaves_the_room() -> void:
 		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter", [])))
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
-	r.open_missive_over_war_room(id)
+	r.tools.open_missive_over_war_room(id)
 	r.missive_screen().show_requested.emit(MissiveLog.find(session.kernel.state, id)["subject"])
 	await wait_process_frames(1)
 	assert_false(r.war_room_screen().visible, "the map the letter points at is shown, not hidden under the room")

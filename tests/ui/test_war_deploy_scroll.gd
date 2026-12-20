@@ -1,4 +1,5 @@
 extends SessionTest
+const SuiteData := preload("res://tests/suite_data.gd")
 ## The council's resolutions (spec 2026-10-02-war-room-v2 §3.3): the scroll
 ## lists the drafts with their costs, the seal sends them once.
 
@@ -8,6 +9,7 @@ var codes: Array = []
 
 func before_each() -> void:
 	session.run(&"start_campaign", [44])
+	session.fixture(func(s: GameState) -> void: SuiteData.summoned(session.kernel.data, s))
 	codes.clear()
 	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if String(r.get("is_naval", "0")) != "1" and ArmyRoute.base_pace_km(session.kernel.data, r) > 0:
@@ -119,6 +121,7 @@ func test_a_seal_in_flight_never_sends_another_reigns_drafts() -> void:
 	watch_signals(scroll)
 	scroll.seal()
 	session.run(&"start_campaign", [45])   # a load or restart under the flying envelope
+	session.fixture(func(s: GameState) -> void: SuiteData.summoned(session.kernel.data, s))
 	var other := String(codes[0])
 	session.run(&"plant_draft", [other, "garrison", Vector2.ZERO])
 	var riders := session.kernel.state.couriers.size()

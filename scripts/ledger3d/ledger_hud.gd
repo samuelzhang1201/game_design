@@ -444,9 +444,9 @@ func _draw() -> void:
 		var fade := fade_of(ink)
 		for pass_: Array in halo_passes():
 			var halo: Color = pass_[1]
-			draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(px), int(pass_[0]),
+			DrawText.halo(self, font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(px), int(pass_[0]),
 				Color(halo, halo.a * fade))
-		draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(px), ink)
+		DrawText.line(self, font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(px), ink)
 		var props: Array = e.get("props", [])
 		if not props.is_empty():
 			var row_h := gauge_row_h(props, _gauge)
@@ -481,6 +481,6 @@ func _draw_gauges(props: Array, top: Vector2, fade: float = 1.0) -> void:
 		x += r * 2.0 + GAUGE_CAPTION_GAP
 		var cap := caption_of(p)
 		var base := Vector2(x, cy + float(cpx) * 0.35)
-		draw_string_outline(_font, base, cap, HORIZONTAL_ALIGNMENT_LEFT, -1, cpx, maxi(_halo_px - 1, 1), Color(_halo, _halo.a * fade))
-		draw_string(_font, base, cap, HORIZONTAL_ALIGNMENT_LEFT, -1, cpx, Color(_ink, 0.9 * fade))
+		DrawText.halo(self, _font, base, cap, HORIZONTAL_ALIGNMENT_LEFT, -1, cpx, maxi(_halo_px - 1, 1), Color(_halo, _halo.a * fade))
+		DrawText.line(self, _font, base, cap, HORIZONTAL_ALIGNMENT_LEFT, -1, cpx, Color(_ink, 0.9 * fade))
 		x += _font.get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, cpx).x

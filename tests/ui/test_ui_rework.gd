@@ -32,11 +32,10 @@ func test_main_menu_has_start_load_quit_and_starts_with_the_founding_names() -> 
 	assert_false(r.current_screen is MainMenu, "the reign began")
 	assert_eq(session.kernel.state.characters["you"].display_name, "King Aldric Valorin")
 
-## The widest the audience window can get: a chapter beat with four choices
-## AND an illustration band over it. The whole thing — the window and the
-## last option in it — has to stay inside the viewport, or the player is
-## given a choice they cannot click (the bug the opening narration had in
-## one layer up).
+## The fullest the talk sheet gets: a chapter beat with four choices AND its
+## painting above the sheet. The sheet, the painting and the last option have
+## to stay inside the viewport, or the player is given a choice they cannot
+## click (the bug the opening narration had in one layer up).
 func test_the_window_fits_with_an_illustration_and_four_choices() -> void:
 	session.run(&"start_campaign", [42])
 	session.run(&"next_tick")
@@ -50,15 +49,19 @@ func test_the_window_fits_with_an_illustration_and_four_choices() -> void:
 	# Stand in for the installed render at the size install_map_art.py writes.
 	var band: TextureRect = scene.find_child("EventArt", true, false)
 	var stand_in := PlaceholderTexture2D.new()
-	stand_in.size = Vector2(1280, 533)
+	stand_in.size = Vector2(1280, 294)
 	band.texture = stand_in
-	band.visible = true
+	scene.get_node("%EventPainting").visible = true
 	for btn in scene.reply_buttons():
 		btn.visible = true
 	await wait_process_frames(3)
-	var panel: PanelContainer = scene.find_child("AudienceWindow", true, false)
+	var panel: PanelContainer = scene.find_child("TalkSheet", true, false)
 	var viewport_h := scene.get_viewport_rect().size.y
-	assert_lt(panel.size.y, viewport_h, "the window fits the viewport")
+	assert_lt(panel.get_global_rect().end.y, viewport_h, "the sheet fits the viewport")
+	var painting: Rect2 = (scene.get_node("%EventPainting") as Control).get_global_rect()
+	assert_gt(painting.position.y, 0.0, "the painting is on screen")
+	assert_lt(painting.position.y, panel.get_global_rect().position.y, "above the sheet")
+	assert_gt(band.get_global_rect().size.y, 60.0, "at a size it can be read")
 	var last: Button = scene.reply_buttons()[scene.reply_buttons().size() - 1]
 	var bottom: float = last.get_global_rect().position.y + last.get_global_rect().size.y
 	assert_lt(bottom, viewport_h, "the last option is on screen")
@@ -236,9 +239,9 @@ func test_transcript_names_are_colored_per_speaker() -> void:
 		"speaker": "Ser Brandt of Harrow", "text": "The border holds.",
 		"suggestions": []}], report)
 	await wait_process_frames(2)
-	# The record holds what has passed: the beat joins it once the audience
-	# window no longer shows it.
-	assert_false("The border holds." in scene.dialogue_text(), "not twice while the window shows it")
+	# The record holds what has passed: the beat joins it once the sheet no
+	# longer shows it.
+	assert_false("The border holds." in scene.dialogue_text(), "not twice while the sheet shows it")
 	(scene.find_child("AudienceLayer", true, false) as Control).visible = false
 	await wait_process_frames(1)
 	var raw: String = scene.find_child("TextLabel", true, false).text

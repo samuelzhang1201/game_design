@@ -40,6 +40,12 @@ static func schema_for(data: DataRepository, path: String) -> Dictionary:
 	data.schema_cache[path] = row
 	return row
 
+## A field's authored name (world_schema.csv), the field's code for a path no row governs.
+static func label_of(data: DataRepository, path: String) -> Variant:
+	var label: Variant = DataRepository.authored(schema_for(data, path), "label")
+	return label if not Msg.is_blank(label) else path.get_slice(SEP, path.get_slice_count(SEP) - 1).replace("_", " ")
+
+
 static func _match_schema(data: DataRepository, path: String) -> Dictionary:
 	var parts := resolve(data, path).split(SEP)
 	var best: Dictionary = {}
@@ -288,7 +294,7 @@ static func seed_metrics(data: DataRepository, state: GameState) -> void:
 	# like the pack's kingdom treasury was; the rates are still the realm's.
 	# Two purses: the LORD's holds what the towns of the
 	# player's own provinces hold; the CROWN's treasury its share of the rest
-	# of the realm's towns, as the month's settlement shares their taxes.
+	# of the realm's towns (crown_share_permille, the rate of the houses' dues).
 	var scale := data.bal("pack_treasury_scale")
 	state.metrics["lord_gold"] = roundf(crown_town_treasury(data, state) * scale * data.bal("start_lord_gold_scale"))
 	state.metrics["treasury"] = roundf(realm_share_town_treasury(data, state) * scale)
@@ -308,10 +314,13 @@ static func seed_metrics(data: DataRepository, state: GameState) -> void:
 
 ## The pack's treasuries of every town in a province the crown controls.
 static func crown_town_treasury(data: DataRepository, state: GameState) -> float:
+	return town_treasury(data, state, MapManors.controlled_provinces(data, state))
+
+## The pack's treasuries of every town in the given provinces.
+static func town_treasury(data: DataRepository, _state: GameState, provinces: Array) -> float:
 	var total := 0.0
-	var mine := MapManors.controlled_provinces(data, state)
 	for code: String in data.burgs:
-		if String(data.burgs[code].get("province_code", "")) in mine:
+		if String(data.burgs[code].get("province_code", "")) in provinces:
 			total += float(data.world_row("economy", "burgs", code).get("treasury", 0.0))
 	return total
 

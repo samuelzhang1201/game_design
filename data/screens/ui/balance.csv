@@ -161,8 +161,11 @@ ui_landing_ui_stagger_s,0.09,LANDING: seconds between one piece coming and the n
 ui_landing_ui_s,0.45,LANDING: seconds each piece takes to come (a fade and a slide)
 ui_landing_ui_slide_px,48,"LANDING: design px each piece slides in from (the report from the left, the board from above, the bookmarks from below)"
 ui_landing_voice_after_s,0.3,LANDING: seconds after the sheet is down before the window that speaks comes (the landing seen first)
-opening_segment_max_chars,360,the most characters one page of the opening narration may hold so it fits the audience window with no scrolling (tests/ui/test_opening_narration.gd)
-ui_narration_window_h,340,"OPENING NARRATION (2026-10-12, item 2): design px tall the audience window stands while the narration plays, the same on every page so the box never jumps; 0 keeps the event window's height. It must hold the longest page (opening_segment_max_chars) beside the busts with no scrolling (tests/ui/test_opening_narration.gd)"
+opening_segment_max_chars,360,the most characters one page of the opening narration may hold so it fits the talk sheet with no scrolling (tests/ui/test_opening_narration.gd)
+ui_opinion_hostile_max,-40,"THE TALK SHEET (#760): at and below this opinion of the crown the sheet's opinion line says hostile (ui.talk.opinion_word.hostile, in rubric)"
+ui_opinion_cold_max,-10,"THE TALK SHEET (#760): at and below this (above hostile) the line says cold, in rubric"
+ui_opinion_warm_min,10,"THE TALK SHEET (#760): at and above this (below devoted) the line says warm; between cold and warm it says civil"
+ui_opinion_devoted_min,40,"THE TALK SHEET (#760): at and above this the line says devoted"
 ledger_search_width_px,180,"LEDGER search (2026-10-01: 在ledger界面新增一个搜索栏，可以搜索node): design px wide the search box in the LEDGER's top row"
 ledger_search_list_width_px,300,LEDGER search: design px wide the list of matches under the box
 ledger_search_max_matches,8,LEDGER search: at most this many matches listed (a label that begins with the text first)
@@ -183,3 +186,4 @@ ui_card_field_gap_px,4,"UI: the gap between a fact card's label column and its v
 ui_column_slide_seconds,0.18,"UI: the left column is laid down on the map: it slides in from the screen's left edge over this many seconds, eased out, and back out eased in when nothing is chosen (2026-11-26, AR-4 step 2); 0 is a hard cut"
 ui_column_slide_clear_px,40,"UI: how far beyond the screen's left edge the sliding column starts and ends (design px), so its shadow is off the screen too"
 ui_card_army_gap_px,8,"UI: the space above and below an army's SELECT / DISBAND on the regiment card, setting the commands apart from the member list and from the regiment's own block (design px; spec 2026-11-27-army-groups, critic 2026-11-27)"
+ui_talk_pose_fade_s,0.2,"THE TALK SHEET (#760): how long the speaker's change of pose cross-fades (seconds); the ledger line of a choice waits for it, so the face answers first"

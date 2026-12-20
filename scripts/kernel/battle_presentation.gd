@@ -115,7 +115,7 @@ static func detailed_reports(state: GameState, realm: String) -> Array:
 		for id: int in by_battle:
 			var settlement := result.duplicate(true)
 			settlement["battle_id"] = id
-			settlement["kind"] = proposal.get("request", {}).get("kind", "Settlement")
+			settlement["kind"] = proposal.get("request", {}).get("kind", "")
 			settlement["civilians"] = by_battle[id]
 			settlement["released"] = 0
 			for civilian: Dictionary in by_battle[id]: settlement.released += int(civilian.count)
@@ -225,7 +225,7 @@ static func order_options(repo: DataRepository, state: GameState, battle: Dictio
 		var reserve := int(quote["reserved_gold"])
 		var filing := int(OrderCosts.gold_of(repo, "BATTLE_ORDER")) if fee == 0 and reserve == 0 and kind != "surrender" else 0
 		var cooldown := maxi(0, int(battle.get("inspire_cooldown", {}).get(side, 0)) - state.absolute_day()) if kind == "inspire" else 0
-		out.append({"id": kind, "label": String(row["label"]), "regiment": code,
+		out.append({"id": kind, "label": DataRepository.authored(row, "label"), "regiment": code,
 			"reason": actions.validate(req, state), "courier_gold": fee, "filing_gold": filing,
 			"reserved_gold": reserve, "cooldown_days": cooldown,
 			"effects_text": effect_text(kind, row), "local": KingSystem.can_command(repo, state, code)})
@@ -244,7 +244,7 @@ static func task_view(repo: DataRepository, state: GameState, code: String) -> D
 		var out := {"battle_id": int(battle["id"]), "place": BattleSystem.place_label(repo, state, battle),
 			"tasks": [], "targets": [], "current": {}, "pending": [], "refused": {}}
 		for task: String in repo.battle_behaviors:
-			out.tasks.append({"id": task, "label": String(repo.battle_behaviors[task]["label"])})
+			out.tasks.append({"id": task, "label": _task_label(repo, task)})
 		for enemy: String in battle["def" if side == "att" else "att"]:
 			# Remote battlefield membership names a target; only royal observation can filter its live condition.
 			if not local_unit(repo, state, enemy) or (Units.can_fight(repo, state, enemy) \
@@ -268,15 +268,21 @@ static func task_view(repo: DataRepository, state: GameState, code: String) -> D
 		return out
 	return {}
 
+## A unit task's name as its mirrored cell (a message); the code of one the table lacks.
+static func _task_label(repo: DataRepository, task: String) -> Variant:
+	var row: Dictionary = repo.battle_behaviors.get(task, {})
+	return DataRepository.authored(row, "label") if not row.is_empty() else task
+
 static func _task_row(repo: DataRepository, state: GameState, record: Dictionary) -> Dictionary:
 	var request: Dictionary = record["request"]
 	var task := String(request["task"])
 	var target := String(request["target_unit"])
+	var formation: Dictionary = repo.battle_formations.get(String(request["formation"]), {})
 	return {"id": String(request["id"]), "sequence": int(record["sequence"]), "status": String(record["status"]),
 		"reason": record.get("reason", ""),
-		"task": Msg.make("battle.task.cancel") if task == "cancel" else String(repo.battle_behaviors.get(task, {}).get("label", task)),
+		"task": Msg.make("battle.task.cancel") if task == "cancel" else _task_label(repo, task),
 		"target": "" if target == "" else String(Units.row(repo, target, state).get("label", target)),
-		"formation": String(repo.battle_formations.get(String(request["formation"]), {}).get("label", ""))}
+		"formation": DataRepository.authored(formation, "label")}
 
 ## The exact request and its validation using observable target condition:
 ## the refusal, the filing gold, the courier fee (none when local or joining a

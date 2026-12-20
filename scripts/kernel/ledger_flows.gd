@@ -397,6 +397,22 @@ static func routes_to_gold(repo: DataRepository, state: GameState, id: String) -
 	return out
 
 
+## house -> gold: the dues each house of the realm paid the crown this month
+## (RealmEconomy.purses), whole gold; the type level is their sum. A house that
+## paid nothing has no link.
+static func dues(repo: DataRepository, state: GameState, id: String) -> Array:
+	var months := LedgerResolvers.house_months(repo, state)
+	if id == "":
+		var n := 0
+		for family: String in months:
+			n += int((months[family] as Dictionary)["paid"])
+		return [LedgerLinks.type_link("house", "gold", n, "gold")] if n > 0 else []
+	var family := LedgerLinks.rest(id)
+	if id != "house:" + family or not months.has(family) or int((months[family] as Dictionary)["paid"]) <= 0:
+		return []
+	return [LedgerLinks.link(id, "type:gold", int((months[family] as Dictionary)["paid"]), "gold")]
+
+
 static func _toll_claims(repo: DataRepository, state: GameState, said: int, paid: int) -> Array:
 	return [{"value": said, "source": _governor_source(repo, state, "trade_route")},
 		{"value": paid, "source": Msg.make("ledger.source.treasury_count")}]

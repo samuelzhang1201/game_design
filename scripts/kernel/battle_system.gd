@@ -35,12 +35,18 @@ static func stance_of(state: GameState, code: String) -> String:
 static func stance_words(repo: DataRepository, state: GameState, code: String) -> Variant:
 	if state == null or not state.regiments.has(code):
 		return ""
-	var now := String(stance_row(repo, stance_of(state, code)).get("label", stance_of(state, code)))
+	var now: Variant = DataRepository.authored(stance_row(repo, stance_of(state, code)), "label")
 	var e: Dictionary = state.regiments[code]
 	if not e.has("stance_next") or String(e["stance_next"]) == stance_of(state, code):
 		return now
 	var next := String(e["stance_next"])
-	return Msg.make("battle.stance_next", {"stance_now": now, "stance_next": String(stance_row(repo, next).get("label", next))})
+	return Msg.make("battle.stance_next", {"stance_now": now, "stance_next": DataRepository.authored(stance_row(repo, next), "label")})
+
+
+## A stance's name as its mirrored cell (a message); the code of one the table lacks.
+static func stance_label(repo: DataRepository, stance: String) -> Variant:
+	var row: Dictionary = repo.battle_stances.get(stance, {})
+	return DataRepository.authored(row, "label") if not row.is_empty() else stance
 
 
 ## A stance's row of data/battle/battle_stances.csv; the default stance's for an
@@ -221,6 +227,8 @@ static func fight(repo: DataRepository, state: GameState, b: Dictionary, events:
 	if (members.att as Array).is_empty() or (members.def as Array).is_empty():
 		engaging = false   # a side with no unit clear of its stand-off: no round, no draw
 	if not engaging and not b.has("pending_round"):
+		if __quiet_day_ends(repo, state, b, members, left, events):
+			return {"ended": true}
 		if not left.is_empty():
 			events.append({"kind": "withdrawal", "battle_id": int(b["id"]), "day": today,
 				"att": (b["att"] as Array).duplicate(), "def": (b["def"] as Array).duplicate(),
@@ -264,9 +272,9 @@ static func fight(repo: DataRepository, state: GameState, b: Dictionary, events:
 					tier["unit_morale_permille"][code] = BattleRanged.incoming_permille(repo, state, b, side, code)
 			@warning_ignore("integer_division")
 			tier[key] = base_loss * int(context["loss_permille"]) / 1000
-		var reason := Msg.make("army.personnel.battle_round", {"outcome": String(tier.get("tier", "")).replace("_", " "),
-			"place": place_label(repo, state, b), "day": n, "attacker": String(contexts["att"]["kind"]),
-			"defender": String(contexts["def"]["kind"])})
+		var reason := Msg.make("army.personnel.battle_round", {"outcome": outcome_word(repo, String(tier.get("tier", ""))),
+			"place": place_label(repo, state, b), "day": n, "attacker_lower": __order_word(repo, String(contexts["att"]["kind"])),
+			"defender_lower": __order_word(repo, String(contexts["def"]["kind"]))})
 		pending = {"day": today, "round": n, "att": att.duplicate(), "def": def.duplicate(), "tier": tier,
 			"att_power": a_pow, "def_power": d_pow, "odds": odds, "roll": draw, "eff": eff,
 			"contexts": contexts, "reason": reason, "costs": costs, "unit_actions": unit_actions}
@@ -290,6 +298,7 @@ static func fight(repo: DataRepository, state: GameState, b: Dictionary, events:
 	b["rounds"] = n
 	b["last_resolved_day"] = today
 	b.erase("pending_round")
+	b.erase("quiet_since")
 	var rout := String(pending["tier"].get("rout", "none"))
 	if rout == "none":
 		for side: String in SIDES:
@@ -466,7 +475,44 @@ static func combat_context(repo: DataRepository, state: GameState, battle: Dicti
 ## A battle's end, by its code: the key of its words.
 const ENDS := {"town_fallen": "army.warrant.end.town_fallen", "called_off": "army.warrant.end.called_off",
 	"rout_attacker": "army.warrant.end.rout_attacker", "rout_defender": "army.warrant.end.rout_defender",
-	"emptied": "army.warrant.end.emptied"}
+	"emptied": "army.warrant.end.emptied", "withdrawn": "army.warrant.end.withdrawn"}
+
+
+## A day with no round and nobody attacking, both sides clear of the
+## stand-off and a unit withdrawing: the first such day is kept on the battle
+## (`quiet_since`); once battle_quiet_end_days have passed so, the battle ends
+## ("withdrawn") and every withdrawing unit is let go, keeping its march order
+## and `disengaging`, marked `let_go` (the other side's units): BattleContacts.detect
+## draws it into no new battle until it is apart from them
+## (BattleRetreat.separated) or its march ends. Any other day forgets it. The exception to "withdrawing
+## units stay contactable until actually apart" (GAME_RULES.md): two sides
+## that will not fight cannot hold a withdrawal for ever.
+static func __quiet_day_ends(repo: DataRepository, state: GameState, b: Dictionary, members: Dictionary,
+		left: Array, events: Array) -> bool:
+	var today := state.absolute_day()
+	var withdrawing := false
+	for side: String in SIDES:
+		for code: String in b[side]:
+			withdrawing = withdrawing or bool(Units.record(state, code).get("battle_retreat", false))
+	if (members.att as Array).is_empty() or (members.def as Array).is_empty() or not withdrawing:
+		b.erase("quiet_since")
+		return false
+	if not b.has("quiet_since"):
+		b["quiet_since"] = today
+	if today - int(b["quiet_since"]) < int(repo.bal("battle_quiet_end_days")):
+		return false
+	for side: String in SIDES:
+		for code: String in b[side]:
+			var entry := Units.record(state, code)
+			if not bool(entry.get("battle_retreat", false)):
+				continue
+			entry.erase("battle_retreat")
+			entry.erase("withdrawal_cause")
+			entry["let_go"] = (b["def" if side == "att" else "att"] as Array).duplicate()
+			BattleReport.leave(state, b, code)
+			left.append({"code": code, "side": side, "why": "withdrawn"})
+	close(repo, state, b, "withdrawn", events, left)
+	return true
 
 
 static func close(repo: DataRepository, state: GameState, b: Dictionary, why: String, events: Array, left: Array = [], victorious_side := "", members := {}) -> void:
@@ -491,3 +537,14 @@ static func close(repo: DataRepository, state: GameState, b: Dictionary, why: St
 	BattleReport.note(b, events)
 	BattleReport.snapshot(repo, state, int(b["id"]))
 
+
+## A round's outcome in words (battle_outcomes.csv's tier), the code for one the table does not hold.
+static func outcome_word(repo: DataRepository, tier: String) -> Variant:
+	return Msg.make("battle.outcome." + tier) if repo.battle_outcomes.any(
+		func(r: Dictionary) -> bool: return r["tier"] == tier) else tier
+
+
+## A warrant's order by its authored label, the code for one the table does not hold.
+static func __order_word(repo: DataRepository, kind: String) -> Variant:
+	var row: Dictionary = repo.battle_orders.get(kind, {})
+	return DataRepository.authored(row, "label") if not row.is_empty() else kind

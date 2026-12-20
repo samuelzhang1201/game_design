@@ -1,0 +1,4 @@
+level,gap_m,from_m,to_m,blades,segments,half_m,min_grain,min_blade_h,notes
+0,1.4,0,220,4,2,0.25,1,0,"3D MAP blades (#644): what stands on the ground up close, in levels by distance from the camera's EYE. gap_m: one tuft every so many metres on a grid fixed in the world; from_m / to_m: the level grows in and shrinks away at these distances, each overlapping the next; blades a tuft, segments a blade (2 bends, 1 is one triangle), half_m half a blade's width at the root; min_grain: drawn when the tier's ground_grain is at least this (graphics_quality.csv), and the next level then reaches in to the camera where this one is not; min_blade_h: ground whose blades are shorter (map3d_ground_kinds.csv) is left bare at this level, too small to see so far (the nearest level drawn bares none)"
+1,2.6,200,540,4,1,0.52,0.5,0.65,"the middle distance: one triangle a blade, wider"
+2,5.2,500,1150,3,1,1.4,0.5,0.7,"the last: widest and fewest, sinking into the ground's own colour"

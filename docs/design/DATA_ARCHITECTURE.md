@@ -58,13 +58,19 @@ flowchart TB
 | 命令与成本 | `policy_actions_court_additions`（28）、`policy_actions_domain`（8）、`action_signatures`（34）、`order_costs`（38）、`metric_polarity`（17） | `action_code` / `metric` | `ActionSystem`、`OrderCosts`、`OrderPipeline` |
 | 世界账本与认知 | `world_schema`（44）、`world_rules`（8）、`claim_types`（7）、`facts`（9）、`intel_facts`（9） | `path` / `fact_code` | `WorldLedger`（LLM 能改什么、改多少）、`ClaimLedger`、`Intel` |
 | 事件 | `events`（30）、`event_choices`（90）、`chapter_events`（31）、`chapter_event_choices`（72）、`chapter_branches`（32）、`faction_escalation`（6） | `event_id` / `choice_id` / `branch_id` | `EventSystem`、`EventEffects`、`TriggerDsl` |
+| 家族的兵 | `summons_answers`（5） | 行序（第一行 `min_score` 被分数达到的即为回答） | `HouseSummons` |
+| 外国的态度 | `standing_bands`（5） | 行序（从最高的 `min_standing` 往下；第一行被名望达到的即为所在档） | `ForeignCourts`、`Intel.stance_of` |
 | 庄园与经济 | `manor_focus`（12）、`manor_buildings`（23）、`building_inputs`（8）、`manor_estates`（36）、`goods_economy`（71）、`goods_economy_defaults`（16）、`workshop_rates`（3） | `focus_code` / `building_code` / `good_code` | `MapManors`、`ManorEconomy`、`RealmEconomy`、`IndustrySystem`、`WorkshopSystem` |
 | 治理（LEDGER） | `ledger_governance`（4）及 `ledger_*` 其余 9 张 | `flow_type` / `type_id` / `link_id` | `Governance`、`Ledger`、`LedgerResolvers` |
 | 军事、信使、天气 | `army_*`（11 张）、`duel_fates`（战前决斗败者的结局与权重，`fate,weight`，按文件顺序；`commanders.csv` 的 `story_cast` 列：1 = 剧情角色，败了只受伤）、`unit_models`、`courier_kinds`、`road_speed`、`spy_difficulty`、`weather`、`weather_odds` | `arm` / `tier` / `kind` | `ArmySystem`、`SupplySystem`、`CourierSystem`、`SpySystem`、`Weather` |
 | 法律 | `laws`（18）、`law_effects` | `law_code` | `LawSystem`（状态：`law_decree`、`law_in_force`、`law_cooldown`） |
-| 3D 地图外观 | `map3d_bake`（150）、`map3d_fields`（37）、`map3d_farm_zones`、`map3d_houses`（17）、`map3d_house_variants`、`map3d_trees`、`map3d_tree_crowns`、`map3d_settlements`、`graphics_quality`（4）、`terrain_palette`（68） | `key` / `type` / `tier` | 构建脚本 `tools/map3d/` 和 `scripts/map3d/` |
-| 界面外观 | `political_palette`（62）、`chart_palette`、`ui_table_palette`、`ui_bookmarks`、`ui_fonts`、`resource_icons`（104）、`manor_card_sections`、`goods_palette`、`goods_art`、`*_art.csv` | `key` | `UiPalette`、`MapPalette`、各面板 |
+| 3D 地图外观 | `map3d_bake`（150）、`map3d_fields`（37）、`map3d_farm_zones`、`map3d_houses`（17）、`map3d_house_variants`、`map3d_trees`、`map3d_tree_crowns`、`map3d_settlements`、`map3d_animation`（情境 → 动作，见下）、`graphics_quality`（4）、`terrain_palette`（68） | `key` / `type` / `tier` | 构建脚本 `tools/map3d/` 和 `scripts/map3d/` |
+| 界面外观 | `political_palette`（62）、`chart_palette`、`ui_table_palette`、`ui_bookmarks`、`ui_fonts`、`resource_icons`（104）、`manor_card_sections`、`goods_palette`、`goods_art`、`*_art.csv`、`talk_poses`（7）、`talk_pose_bands`、`talk_pose_traits` | `key` / `pose` / `trait_code` | `UiPalette`、`MapPalette`、`TalkPose`、各面板 |
 | 地图包注册 | `maps.csv`（1） | `map_id` | `DataRepository.default_pack_id()`、`tools/packs.py` |
+
+`map3d_animation.csv` 决定 3D 地图上的小人在每种情境下播哪个动作：每行是一个情境（`Map3DSituations` 里列出的代码，如 `marching`、`stance_hold`、`volley_loose`）、适用的兵种（`all` 或 `army_art` 的一个 piece）、动作（片段名，或 `army_art` duel 列里的一类片段，如 `HIT`、`DEATH`）、优先级（同时成立时高者胜）和混合时间。代码只算出情境，`Map3DAnimator.pick` 查表；`test_map3d_animation_table.gd` 检查表和解析器、模型两边对得上。
+
+`talk_poses.csv` 是会谈纸笺旁那个人的七种姿态（`TalkPose`，#760）：每种姿态的退路（`falls_back_to`，缺图时退到哪一种，最终都退到 `listening`）和它让人物挪动的几个像素（鞠躬下沉、倾身向前）。`talk_pose_bands.csv` 按这一拍里内核实际施加的好感变化分档选姿态（第一条成立的行胜出，没有成立的行就是 `listening`）；`talk_pose_traits.csv` 让特质改换姿态（暴躁的人在别人不悦时发怒）。事件和章节选项表可以有一列可选的 `pose`：作者为这一选项写定的呈报人姿态，内核原样带回（`EventSystem.apply_choice` 的 `pose`）。姿态从状态推出，从不存档。
 
 `data/` holds design values and the labels of data rows. Player text looked up by key (screen words, refusals, the words of events and reasons) is not here: it is in `locale/<lang>.po`, by the rule in `docs/design/I18N.md`.
 
@@ -95,7 +101,7 @@ erDiagram
 | `geography/` | `cells`（4,833）、`vertices`（9,892）、`biomes`（13）、`coasts`、`rivers`（180）、`routes`（557）、`markers` | 地形本身。格子就是地面，没有渲染图 |
 | `political/` | `kingdoms`（7）、`provinces`（203）、`burgs`（684）、`manors`（3,500）、`borders`、`province_borders`（212）、`diplomacy`、`campaigns` | 开局的政治格局。**开局**归属，之后的变化在状态层 |
 | `economy/` | `provinces`（人口）、`burgs`、`goods`（71）、`production`（5,061）、`markets`（27）、`market_goods`（1,917）、`deals`（10,815）、`kingdoms` | 人口、城镇产出、市场、贸易流 |
-| `military/` | `kingdoms`、`regiments`（82）、`unit_types` | 开局兵力 |
+| `military/` | `kingdoms`、`regiments`（82）、`unit_types`、`raid_hosts`（3，手工维护） | 开局兵力；`raid_hosts` 是入侵的两波大军（`appear_day`、`role`，以及 `stays_if_flag`：出发那天若该故事旗已立，这支大军永远留在集结地，`ForeignCourts.keeps_home`） |
 | `society/` | `cultures`、`religions`、`zones` | 文化、宗教、区域 |
 
 配套的数据位图在 `assets/maps/<id>/`：`world_province_index.png`、`world_cell_index.png`（点击命中测试，导入器生成）以及 `world_relief.png`、`world_biome_weights_*.png`、`world_sea_distance.png`（烘焙生成）。它们是**数据**，必须无损导入，测试会拦。
@@ -116,15 +122,20 @@ erDiagram
 | `province_owner` + `territory_log` | province → kingdom（只存易主的） | 领土变化，经 `MapOwnership.set_owner`（必须带理由） | 征服、事件 | 是 |
 | `world` + `world_log` | path → value（只存变过的） | 世界账本：LLM 和事件能改的字段，受 `world_schema.csv` 限幅 | `WorldLedger.apply` | 是 |
 | `manor_owner`、`manor_province`、`manor_buildings`、`manor_works`、`manor_focus` + `manor_log` | cell id（字符串）→ … | 庄园易主、跨境并入、已建建筑、在建工程、选定产业 | `MapManors`、庄园命令 | 是 |
+| `houses` | family → {`purse`, `unpaid`, `memory`, `enemy_days`, `log`, 召集后的 `summons: {sent_day, regiments, answer, answered_day, shield_gold, countered, sent_early, free_days_warned}`}（整金；`log` 条目 `{tick, kind, delta, reason}`，kind 为 `memory`、`dues` 或 `pay`（付给自家兵员的军饷）；`answer` 在信使未到时为空；`sent_early` 在本次召集的提前遣返 +5 记过之后为真，`free_days_warned` 在元帅为本次召集写过免费日将尽的信之后为真） | 本国除王室外每个家族的钱袋、欠缴、对王室的记忆（规则见 `ECONOMY_SYSTEM.md` §4），以及最近一次召集与回答（§5.3，`HouseSummons`）。王室家族没有记录。LLM 不能改。旧存档缺此字段时由 `HouseContract.ensure` 补种 | `HouseContract` | 是 |
+| `aids_asked` | 字符串数组：本朝已向各家族征收过援助的惯例事由（`knight`、`ransom`、`marriage`，各一次；`other` 不记录） | 防止惯例援助重复征收（规则见 `ECONOMY_SYSTEM.md` §6.2）。LLM 不能改。旧存档缺此字段时为空 | `HouseContract.ask_aid` | 是 |
+| `realms` | kingdom → {`standing`, `band`, `host_day`, `gifts`, `tribute`, `tribute_row`, `log`}（`tribute` 为 `{gold, months_left}`，没有为 `{}`；`tribute_row` 为 `{paid, last_tick}`：连续足额纳贡的月数与最后一次的 tick，纳贡期满后仍保留，直到某月未足额缴纳；`standing` −100..100；`band` 是 `standing_bands.csv` 的一档，或条约关系（Ally、Vassal、Suzerain），条约不随名望变；`host_day` 为该国大军最近越境的绝对日，没有为 −1；`log` 条目 `{tick, delta, reason}`） | 本国以外每个王国对王室的名望与所显示的态度（规则见 `ECONOMY_SYSTEM.md` §7）。本国没有记录。LLM 不能改。旧存档缺此字段时由 `ForeignCourts.ensure` 按地图包的态度补种 | `ForeignCourts` | 是 |
+| `loans` + `loan_next_id` | 按 id 排列的数组：{`id`, `lender`（家族名、`guilds` 或外国王国代码）, `sum`, `repay`, `from_tick`, `due_tick`, `security`（`{kind: "manor", cell}` 或 `{kind: "tariff", burg}`；代码 `tariff` 指城镇的岁入，即其整月税收，含关税）, `warned`, `defaulted`, `left`}（整金；`left` 为违约后城镇岁入仍要偿还的余额）；`loan_next_id` 是下一笔贷款的 id | 王室未还清的借款（规则见 `ECONOMY_SYSTEM.md` §6.1）。LLM 不能改。旧存档缺此字段时为空：王室不欠债 | `CrownLoans` | 是 |
 | `idle_buildings` | cell → [building] | 本月缺原料停工的建筑，每月整体重写 | `IndustrySystem.settle_month` | 是 |
 | `workshop_rate`、`closed_routes` | — | 军工坊开工率、被关闭的贸易路线 | 命令 | 是 |
 | `governors`、`skims`、`caught`、`records` | — | 谁管哪条流、贪了多少（真相）、被审计抓到的记录、永久档案 | `Governance`、`LEDGER_AUDIT` | 是 |
-| `regiments` | code → {位置（整米）、目的地、命令、士气、伤员、补给（整单位）、`carry_days`（携带天数命令）、训练} | 玩家的部队 | `ArmySystem`、信使送达的命令 | 是 |
+| `regiments` | code → {位置（整米）、目的地、命令、士气、伤员、补给（整单位）、`carry_days`（携带天数命令）、训练；`house`（所属家族，王室的为 `MapManors.crown`）、`free_days`（本年剩余免费服役天数）、受召期间的 `service: {from_day}`、回乡行军中的 `going_home`、王室招募的 `crown_raised`；`ArmyPay` 的 `pay_days: {crown_home, crown_field, house_home, house_field}`（本月按日计、月末清掉）、王室欠饷 `owed`（整金）与连续欠饷月数 `owed_months`；无人进攻而结束的战斗放走的撤退部队带 `let_go`（它离开的那一方的部队，分开或行军结束时清掉；敌军 `foes` 的记录同样）} | 玩家的部队；归属规则见 `ECONOMY_SYSTEM.md` §5.1、§5.4 | `ArmySystem`、信使送达的命令、`ArmyPay`（军饷天数与欠饷）、`HouseLevies`（归属与服役；旧存档缺 `house` 时由 `HouseLevies.ensure` 补上，在外或有行军命令的家族部队当天算作受召） | 是 |
+| `battles` | 数组，每场战斗一条 {`id`、双方 `att` / `def`、编组与回合…；无人进攻且有部队撤退的那天起记 `quiet_since`（日），过 `battle_quiet_end_days` 天战斗结束} | 进行中的战斗（规则见 `GAME_RULES.md` 的 Battles；`data/battle/balance.csv` 的 `battle_held_step_min_m`、`battle_quiet_end_days`） | `BattleSystem` | 是 |
 | `forage_stripped`、`grievance`、`conduct_marks` | 省 → ‰ / 王国 → 点数 / 键 → 月份 | 被就地征粮刮薄的省、劫掠积下的怨恨（目前只显示）、每月一次的标记；部队另有 `forage`、`forage_days`、`deserted`、`desert_rem` | `ArmyConduct` | 是 |
 | `town_stock` | burg → {crown, lord, house}（整补给单位） | 各己方城镇自己的战略物资库存；`metrics.strategic` / `lord_strategic` 是 crown / lord 两项之和折成的金 | `TownStores`（月末存入、`reconcile`）、`SupplyLines`（每日扣减） | 是 |
 | `supply_lines` | regiment code → {town, rate, state, 月计数…} | 每支部队至多一条补给线（ordered / riding / flowing / cut） | `SupplyLines`、补给命令送达 | 是 |
 | `couriers` / `next_courier_id` | 数组 | 路上的信使（编号越大命令越新） | `CourierSystem` | 是 |
-| `missives` / `next_missive_id` | 数组 | 收到的信：回执、月报、密探报告、审计 | `MissiveLog` | 是 |
+| `missives` / `next_missive_id` | 数组 | 收到的信：回执、月报、密探报告、审计；一封信可带 `actions`（它提供的命令 `{action_code, params, label}`，屏幕按当时的状态校验后画成按钮） | `MissiveLog` | 是 |
 | `wealth_tiers` | province → 0/1/2 | 各省贫富三档，每月结算后定格 | `Intel.settle_wealth_tiers` | 是 |
 | `event_state`、`pending_event`、`cooldowns`、`promises`、`recent_outcomes` | — | 事件调度、冷却、承诺 | `EventSystem`、`ActionSystem` | 是 |
 
@@ -170,19 +181,20 @@ flowchart TD
 3. `CourierSystem.ride_day`：信使在部队行军之后走，当天送到的命令从次日起执行。
 4. `SupplyLines.day_step`：城镇给驻扎的部队补满携带量；补给线的状态、截断、送达与运费。
 5. `ArmyStores.eat_day`：部队吃掉一天的补给；`hunger_day`：存粮不足 5 天则每天掉士气；`SupplyLines.warn_day`：低粮、断粮、城镇库存告急的警告。
-6. `RealmEconomy.step_day`：把本月的经济计算分摊到当天的省份桶里。当天的补给消息合成**一封**快报（`MissiveWriter.supply_dispatch`）。
+6. `RealmEconomy.step_day`：把本月的经济计算分摊到当天的省份桶里；`HouseContract.step_day`：数各家族的省份被敌军占据而无王军的天数；`ArmyPay.step_day`：每支活着的部队和舰队记一天军饷，按谁付、在家还是在外（舰队在海上算在外）（`ECONOMY_SYSTEM.md` §5.5）。当天的补给消息合成**一封**快报（`MissiveWriter.supply_dispatch`）。
 
 **月末**（`TickEngine.advance`），先结算刚结束的月，再翻月：
 
 ```mermaid
 flowchart TD
-  A["_settle_economy<br/>庄园账目 → 两个钱袋<br/>俸禄、宫廷口粮、秋收、建筑收益"] --> B["IndustrySystem.settle_month<br/>加工建筑买原料，买不起就停工"]
+  A["_settle_economy<br/>庄园账目 → 两个钱袋、各家族钱袋<br/>俸禄、宫廷口粮、秋收、建筑收益"] --> B["IndustrySystem.settle_month<br/>加工建筑买原料，买不起就停工"]
   B --> C["WorkshopSystem.settle_month<br/>领主民用物资 → 战略物资"]
   C --> D["MarketSystem.settle_month<br/>贸易关税进国库"]
   D --> E["Intel.settle_wealth_tiers<br/>定格各省贫富档"]
-  E --> F["TownStores.reconcile + MissiveLog：管家月报"]
-  F --> G["ArmySystem.settle_month<br/>伤员归队、士气向存粮天数决定的目标漂移、训练"]
-  G --> H["SupplyLines.settle_month<br/>元帅月报、克扣入账、月计数清零"]
+  E --> F["TownStores.reconcile + MissiveLog：管家月报、欠缴信"]
+  F --> G["ArmySystem.settle_month<br/>ArmyPay.settle_month 按天数发饷，每个付款方每月只取整一次：王室先付自己的（含舰队），再付免费天数已满的家族部队，不够的记欠饷；家族从钱袋付<br/>伤员归队、士气向存粮天数决定的目标漂移、训练"]
+  G --> F2["HouseLevies.settle_owners<br/>发饷之后：非王室固定的部队归其征召省份当前的控制者（王室或本国家族）"]
+  F2 --> H["SupplyLines.settle_month<br/>元帅月报、克扣入账、月计数清零"]
   H --> I["tick += 1，day = 1<br/>新月第一天：工程、信使、行军、吃饭"]
   I --> J["_drift：正统等指标回归<br/>RelationshipGraph.drift<br/>ClaimLedger.resolve_due<br/>过期承诺 → 好感 -、记仇"]
   J --> K["ConcernScanner.scan → 大臣建议<br/>EventSystem.roll → 本月事件"]
@@ -208,7 +220,8 @@ flowchart LR
   end
   PPL & FOC & PROD & GE & BLD & RATE & BAL --> LINE["ManorEconomy.line_of<br/>{people, tax, tariff, strategic, civil, units, fed}<br/>★ 唯一取整"]
   LINE --> PROV["RealmEconomy 省份合计<br/>（缓存，键 = province_key）"]
-  PROV --> PURSE["RealmEconomy.purses<br/>受控省份 → 领主钱袋（全额）<br/>其他省份 → 王室（crown_share_permille 200‰）"]
+  PROV --> PURSE["RealmEconomy.purses<br/>税按庄园持有家族：王室家族 → 领主钱袋（全额）<br/>其他家族 → 家族钱袋，再向王室缴贡（200‰，减去扣留）<br/>物资按省份控制：受控省份 → 领主，其他省份的 200‰ → 王室"]
+  PURSE --> HOUSES["state.houses：purse / unpaid"]
   PURSE --> MET["metrics：lord_* / treasury / strategic / grain"]
   MET --> DOWN["城镇库存 → 补给线 → 存粮天数 → 士气 → 战备<br/>建筑、买地、命令费用"]
   MET --> UI2["顶栏钱袋、庄园卡、LEDGER 星图"]
@@ -264,7 +277,7 @@ LEDGER 星图（`Ledger.galaxy`）同样只画认知：官员报给你的数字�
 - **怎么传导**：
   - `tax_rate` 是每个省缓存键的一部分，所以**全部省份**的缓存失效，按天分摊重算。
   - 每个庄园的税 × 6/5。一个 1,500 人、无建筑的庄园：1.5 × 2 × 5/5 = 3 金 → 1.5 × 2 × 6/5 = 3.6，取整 4 金。
-  - 月末受控省份的税全额进 `lord_gold`，其他省份的 200‰ 进 `treasury`，`tax_income` 记下两者之和。
+  - 月末王室家族所持庄园的税全额进 `lord_gold`，其他家族的税进各自的钱袋，其中 200‰（减去扣留）作为贡赋进 `treasury`；`tax_income` 记下进入前后两个王室钱袋的税之和。
 - **最后看到**：顶栏两个钱袋的月增量变大；庄园卡的税额变化；LEDGER 上缴税流的卡片数字变化。
 - **额外操作**：无。
 

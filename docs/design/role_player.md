@@ -108,7 +108,7 @@ same rule as opinion deltas). At campaign start they are copied into the save
 - **Healing** — each tick every edge drifts `relationship_drift_per_tick`
   (balance.csv) back toward its founding baseline: grudges cool, honeymoons fade.
 - **LLM feed** — `PromptBuilder.persona_context(id, …)` serializes a role's
-  current strongest edges (via `RelationshipGraph.describe_for`) into that
+  current strongest edges (via `RelationshipGraph.ties_for`, worded) into that
   role's context window, so what the model roleplays always matches live state.
 - **In-game visual** — the bottom bar's RELATIONSHIP toggle opens the live
   node-edge overlay (`RelationshipGraphScreen`): the king at center, the court ringed
@@ -204,10 +204,11 @@ Street (Cassian, Corvin), The Mustering Field (Nora).
   override pattern like character portraits).
 - The council column on the right shows where you stand and who is
   present; click a face to seek them out, MOVE to go elsewhere. The talk
-  itself opens in the **audience window** over the map (2026-09-15,
-  after Crusader Kings III): the person's portrait, name plate, seat,
-  opinion with its reasons, traits and skill badges on the left; the speech,
-  the BIO / SKILLS / TIES pages, the options and the talk box on the right.
+  itself lies on the **talk sheet** along the foot of the map: the person
+  stands behind it, their name, seat, opinion (its reasons on hover), words,
+  options and a line for your own order on it. A click on the name opens
+  their record in the left column: name plate, opinion bar, traits, skill
+  badges and the BIO / SKILLS / TIES pages.
 - **Movement within a region costs no time** (the `move_to` command, no day passes);
   travel between regions is post-MVP and will cost time. The current
   location rides the save.
@@ -239,7 +240,7 @@ wronged character knows and the court will eventually learn.
 
 Time runs by the top bar's clock (a tick is a month of 30 days; play/pause,
 no End Turn — 2026-09-14). Roles interact with the player through two
-loops, both in the audience window:
+loops, both on the talk sheet:
 
 1. **The council:** at the month's end ministers brief, warn, and pitch real
    `action_code` suggestions (template-voiced, no API call). Typed words —
@@ -278,5 +279,5 @@ id, looks and clothing from its `**外貌**` line), mapped by
 `assets/imagegen/cast_art.csv` and installed by `assets/imagegen/install_map_art.py
 cast` into `assets/2D/portraits/cast/<id>.png` (96 px chip, `[C-BUST]`) and
 `assets/2D/portraits/cast/full/<id>.png` (660 px figure, `[C-FULL]`). They keep their
-colour. Roles without art render as seat-coloured initial chips. The audience window cuts the full figure head
-to waist before the room's backdrop.
+colour. Roles without art render as seat-coloured initial chips. The talk sheet's top edge cuts the full figure
+at the waist.

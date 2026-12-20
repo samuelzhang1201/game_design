@@ -195,7 +195,7 @@ func test_pace_follows_truce_days() -> void:
 	for key in repo.weather_odds:
 		repo.weather_odds[key] = {"clear": 1, "rain": 0, "mud": 0, "snow": 0, "blizzard": 0}
 	Weather.forget()
-	s = SuiteData.campaign(repo, 42)
+	s = SuiteData.summoned(repo, SuiteData.campaign(repo, 42))
 	var code := _another_unit("")
 	var reg := Units.row(repo, code, s)
 	s.regiments[code]["supplies"] = ArmyStores.max_units(repo, ArmyStores.supply_use(repo, reg, s))

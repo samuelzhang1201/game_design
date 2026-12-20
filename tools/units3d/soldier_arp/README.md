@@ -57,7 +57,7 @@ Done in the Blender through the MCP (`ctx.py` gives ARP's operators the 3D viewp
    Previews use Blender's `city.exr` studio light (metal needs something to reflect).
 10. `export.py` (`export_all()`): a new constraint-free armature with the 67 deform bones and the
    `cc_weapon.l/.r` sockets (`head.x` renamed `head`), each clip baked frame by frame from the ARP
-   rig (largest bone error 1e-6 m) into NLA tracks named for the map runtime (`Map3DUnits.clip_named`):
+   rig (largest bone error 1e-6 m) into NLA tracks named for the map runtime (`Map3DAnimator.clip_named`):
    WALK → MARCH, IDLE → GARRISON (STANDBY and DEFEND fall back to it), ATTACK, SLASH, ATTACK_VAR1; the
    body skinned linearly (glTF keeps 4 influences), its colour and metal/rough maps at 2048, turned
    to face glTF −Z like the other units. `soldier_knight.glb` carries the sword and shield as

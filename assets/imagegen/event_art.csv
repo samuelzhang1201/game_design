@@ -1,34 +1,34 @@
-event_id,art_id,seed,notes
-c0_01,V-35,qwen2512fast_s954159497,The First Council
-c0_02,V-36,qwen2512fast_s954159497,The Brotherhood of the Sheaf
-c0_03s,V-37,qwen2512fast_s954159497,Ashes on the Louthton
-c0_03l,V-38,qwen2512fast_s954159497,What the Spy Brought Back
-c0_03a,V-39,qwen2512fast_s954159497,Quill's Offer
-c0_04s,V-40,qwen2512fast_s954159497,The Preacher at the Door
-c0_04a,V-41,qwen2512fast_s954159497,The Knife in the Side Chamber
-c0_05,V-42,qwen2512fast_s954159497,The Ledger
-c0_06,V-43,qwen2512fast_s954159497,The Duke's Offer
-c0_06p,V-43,qwen2512fast_s954159497,The Duke's Offer (shares its original's picture)
-c0_07,V-44,qwen2512fast_s954159497,The Hungry Gap
-c0_08,V-45,qwen2512fast_s954159497,The Weavers' Charter
-c0_08s,V-46,qwen2512fast_s954159497,The Prisoner
-c0_09,V-47,qwen2512fast_s954159497,The Northern Betrothal
-c0_10,V-48,qwen2512fast_s954159497,The Withheld Grain
-c0_11h,V-49,qwen2512fast_s954159497,Harvest Day
-c0_11t,V-50,qwen2512fast_s954159497,A Thin Harvest
-c0_12,V-51,qwen2512fast_s954159497,The Last Reckoning
-c0_12p,V-51,qwen2512fast_s954159497,The Last Reckoning (shares its original's picture)
-c0_13,V-52,qwen2512fast_s954159497,A Just Beginning
-c0_13k,V-52,qwen2512fast_s954159497,A Just Beginning (shares its original's picture)
-c0_14,V-53,qwen2512fast_s954159497,The Compromising King
-c0_14p,V-53,qwen2512fast_s954159497,The Compromising King (shares its original's picture)
-c0_14l,V-53,qwen2512fast_s954159497,The Compromising King (shares its original's picture)
-c0_14lh,V-53,qwen2512fast_s954159497,The Compromising King (shares its original's picture)
-c0_15,V-54,qwen2512fast_s954159497,The Iron Crown
-c0_15p,V-54,qwen2512fast_s954159497,The Iron Crown (shares its original's picture)
-c0_16,V-55,qwen2512fast_s954159497,The Empty Winter
-c0_16p,V-55,qwen2512fast_s954159497,The Empty Winter (shares its original's picture)
-war_01,V-56,,A Town Lost (war beat; not rendered yet — render and pick a seed in a local session)
-war_02t,V-57,,Riders in the West (war beat; the three variants share one picture; not rendered yet)
-war_02l,V-57,,Riders in the West (war beat; the three variants share one picture; not rendered yet)
-war_02e,V-57,,Riders in the West (war beat; the three variants share one picture; not rendered yet)
+event_id,art_id,seed,focus_y,notes
+c0_01,V-35,painted_final,0,The First Council
+c0_02,V-36,painted_final,0,The Brotherhood of the Sheaf
+c0_03s,V-37,painted_final,0.3,Ashes on the Louthton
+c0_03l,V-38,painted_final,0,What the Spy Brought Back
+c0_03a,V-39,painted_final,0,Quill's Offer
+c0_04s,V-40,painted_final,0,The Preacher at the Door
+c0_04a,V-41,painted_final,0.3,The Knife in the Side Chamber
+c0_05,V-42,painted_final,0.15,The Ledger
+c0_06,V-43,painted_final,0,The Duke's Offer
+c0_06p,V-43,painted_final,0,The Duke's Offer (shares its original's picture)
+c0_07,V-44,painted_final,0,The Hungry Gap
+c0_08,V-45,painted_final,0,The Weavers' Charter
+c0_08s,V-46,painted_final,0,The Prisoner
+c0_09,V-47,painted_final,0,The Northern Betrothal
+c0_10,V-48,painted_final,0.3,The Withheld Grain
+c0_11h,V-49,painted_final,0.3,Harvest Day
+c0_11t,V-50,painted_final,0.3,A Thin Harvest
+c0_12,V-51,painted_final,0.5,The Last Reckoning
+c0_12p,V-51,painted_final,0.5,The Last Reckoning (shares its original's picture)
+c0_13,V-52,painted_final,0.3,A Just Beginning
+c0_13k,V-52,painted_final,0.3,A Just Beginning (shares its original's picture)
+c0_14,V-53,painted_final,0,The Compromising King
+c0_14p,V-53,painted_final,0,The Compromising King (shares its original's picture)
+c0_14l,V-53,painted_final,0,The Compromising King (shares its original's picture)
+c0_14lh,V-53,painted_final,0,The Compromising King (shares its original's picture)
+c0_15,V-54,painted_final,0.3,The Iron Crown
+c0_15p,V-54,painted_final,0.3,The Iron Crown (shares its original's picture)
+c0_16,V-55,painted_final,0.3,The Empty Winter
+c0_16p,V-55,painted_final,0.3,The Empty Winter (shares its original's picture)
+war_01,V-56,painted_final,0,A Town Lost (war beat)
+war_02t,V-57,painted_final,0.3,Riders in the West (war beat; the three variants share one picture)
+war_02l,V-57,painted_final,0.3,Riders in the West (war beat; the three variants share one picture)
+war_02e,V-57,painted_final,0.3,Riders in the West (war beat; the three variants share one picture)

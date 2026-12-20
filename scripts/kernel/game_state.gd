@@ -270,13 +270,34 @@ var manor_province: Dictionary = {}
 ## One entry per transfer {tick, cell, from, to, reason} or building
 ## {tick, cell, building, reason}: a manor that changed must say why.
 var manor_log: Array = []
+## The player's realm's houses (HouseContract): family -> {purse, unpaid,
+## memory, enemy_days, log, and from its first summons `summons` (HouseSummons)};
+## the crown's house has no record.
+var houses: Dictionary = {}
+## Each foreign realm's standing toward the crown (ForeignCourts): kingdom ->
+## {standing, band, host_day, gifts, tribute, tribute_row, log}; the player's
+## realm has no record.
+var realms: Dictionary = {}
+## The crown's open loans (CrownLoans), by id order: {id, lender, sum, repay,
+## from_tick, due_tick, security: {kind: "manor", cell} | {kind: "tariff",
+## burg}, warned, defaulted, left}; loan_next_id is the id the next one takes.
+var loans: Array = []
+var loan_next_id: int = 0
+## The custom occasions the crown has asked the houses for an aid on this
+## reign (HouseContract.ask_aid), once each.
+var aids_asked: Array = []
 ## The player's regiments (ArmySystem): code ->
 ## {morale, wounded, dead, supplies, training, carry_days, the march fields
 ## x_m / y_m / dest_x_m / dest_y_m / order, the battle stance (a
 ## battle_stances.csv key) with a delivered stance_next / stance_order_id, and
-## disengaging while it falls back from a battle, disengaged_until (the
-## last absolute day of a pause with no contact) after a drawn battle}, whole numbers but the
-## stance and order names. Only the
+## disengaging while it falls back from a battle, let_go (the
+## other side's units) while it marches on, still near them, from a battle
+## that ended quiet, disengaged_until (the
+## last absolute day of a pause with no contact) after a drawn battle, and the
+## house fields of HouseLevies: house, free_days, service {from_day}, going_home,
+## crown_raised, and ArmyPay's pay_days {crown_home, crown_field, house_home,
+## house_field}, owed and owed_months}, whole numbers but the stance, order
+## and house names. Only the
 ## player's realm's regiments; the pack's arms stay the headcount.
 var regiments: Dictionary = {}
 ## The raider realm's regiments in the field (spec 2026-10-07-enemy-ai-and-
@@ -285,8 +306,9 @@ var regiments: Dictionary = {}
 ## map) never see a foe. Units.record_or_start reads both.
 var foes: Dictionary = {}
 ## The enemy hosts' minds (§2, EnemyAi): host code -> {mode, target_kind,
-## target_id, think_day, plunder, siege_id (the record in `sieges` it is in)},
-## ints and strings.
+## target_id, think_day, plunder, siege_id (the record in `sieges` it is in),
+## kept_home (why it stayed home on its appear_day: "tribute" / "road_closed",
+## ForeignCourts.keeps_home)}, ints and strings.
 var ai_hosts: Dictionary = {}
 ## One record per besieged town (SiegeRecord, player siege spec §3): id "s<n>"
 ## -> {town, attacker, defender, hosts, task_id, opened_day, days, integrity,
@@ -507,6 +529,11 @@ func to_dict() -> Dictionary:
 		"records": encode_values(records.duplicate(true)),
 		"manor_works": encode_values(manor_works.duplicate(true)),
 		"manor_log": encode_values(manor_log.duplicate(true)),
+		"houses": encode_values(houses.duplicate(true)),
+		"realms": encode_values(realms.duplicate(true)),
+		"loans": encode_values(loans.duplicate(true)),
+		"loan_next_id": loan_next_id,
+		"aids_asked": aids_asked.duplicate(),
 		"regiments": encode_values(regiments.duplicate(true)),
 		"foes": encode_values(foes.duplicate(true)),
 		"ai_hosts": encode_values(ai_hosts.duplicate(true)),
@@ -746,6 +773,15 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.manor_log = decode_values(d.get("manor_log", []))
 	if s.loaded_save_version < 10:
 		wrap_old_reasons(s.manor_log)
+	# Saves from before the house purses carry none: HouseContract.ensure seeds them on load.
+	s.houses = decode_values(d.get("houses", {}))
+	# Saves from before the foreign standing carry none: ForeignCourts.ensure seeds them on load.
+	s.realms = decode_values(d.get("realms", {}))
+	# Saves from before the crown's loans carry none: it owes nothing.
+	s.loans = decode_values(d.get("loans", []))
+	s.loan_next_id = int(d.get("loan_next_id", 0))
+	# Saves from before the aids carry none: nothing has been asked.
+	s.aids_asked = decode_values(d.get("aids_asked", []))
 	s.regiments = decode_values(d.get("regiments", {}))
 	# Saves from before the raiders carry none of these: no foe in the field.
 	s.foes = decode_values(d.get("foes", {}))

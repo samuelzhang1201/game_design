@@ -26,19 +26,11 @@ func test_the_months_end_settles_the_three_pools() -> void:
 	for seat: String in s.council:
 		salaries += int(float(data.seats[seat].get("salary_gold", 0)))
 	assert_gt(salaries, 0, "ministers are paid")
-	# Wages pay every active fit or wounded person of the player's realm,
-	# including reserves. Sum milli-gold from the source cohorts and round
-	# once over the realm, independently of MilitaryQuality.profile.
-	var wage_milli := 0
-	for cohort: MilitaryCohort in s.military_cohorts.values():
-		if cohort.stage != "active":
-			continue
-		if ArmySystem.realm_of(data, String(cohort.unit_code), s) != data.resolve_realm("player_realm"):
-			continue
-		var living := int(cohort.fit) + int(cohort.wounded)
-		wage_milli += living * int(data.noble_quality[String(cohort.identity)]["wage_per_1000_per_month"])
-	@warning_ignore("integer_division")
-	var military_wages := wage_milli / 1000
+	# A month of pay counted a day at a time (ArmyPay.step_day): the crown pays
+	# its own men where they stand, the houses theirs from their purses.
+	for i in Calendar.DAYS_PER_TICK:
+		ArmyPay.step_day(data, s)
+	var military_wages := ArmyPay.month_bill(data, s)
 	assert_gt(military_wages, 0, "active military personnel are paid separately from ministers")
 	var people := 0
 	for code: String in MapManors.controlled_provinces(data, s):
@@ -79,7 +71,7 @@ func test_the_months_end_settles_the_three_pools() -> void:
 	var reasons: Array = []
 	for d in r.metric_deltas:
 		reasons.append(_reason(d["reason"]))
-	for want in ["taxes of your own provinces", "the crown's share of the realm's taxes",
+	for want in ["taxes of the manors your house holds", "the dues of the realm's houses",
 			"ministers' salaries", "the court's ration"]:
 		assert_true(want in reasons, want)
 	for m in ["treasury", "strategic", "grain", "lord_gold", "lord_strategic", "lord_civil"]:
@@ -166,10 +158,10 @@ func test_the_crowns_provinces_pay_their_taxes_each_month() -> void:
 	var r2 := engine.advance(s)
 	var found := false
 	for d in r2.metric_deltas:
-		if d["metric"] == "lord_gold" and _reason(d["reason"]) == "taxes of your own provinces":
+		if d["metric"] == "lord_gold" and _reason(d["reason"]) == "taxes of the manors your house holds":
 			found = true
 			assert_eq(int(d["delta"]), grown)
-	assert_true(found, "your own provinces' taxes are a line of the lord's purse")
+	assert_true(found, "your manors' taxes are a line of the lord's purse")
 
 ## The day: advance_day steps the works and the day;
 ## the thirtieth day's end is a tick, which resets the day and steps the

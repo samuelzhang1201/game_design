@@ -11,7 +11,7 @@ func _fixture(flip: bool) -> Dictionary:
 	for row: Dictionary in repo.unit_footprints.values():
 		row.radius_m = 20
 		row.pitch_m = 80
-	var state := SuiteData.campaign(repo, 9448)
+	var state := SuiteData.summoned(repo, SuiteData.campaign(repo, 9448))
 	state.town_seat.clear() # The four 40-person mobile columns occupy distinct discs.
 	var mine := state.regiments.keys()
 	mine.sort()
@@ -90,7 +90,7 @@ func test_presentation_reads_stored_ids_canonically() -> void:
 	var quote := BattlePresentation.task_quote(f.repo, f.state, f.p2, "defend")
 	assert_eq(quote.reason, Msg.ok())
 	assert_true(ActionSystem.new(f.repo).execute(ActionRequest.make(quote.action_code, quote.params), f.state).ok)
-	assert_eq(BattlePresentation.task_view(f.repo, f.state, f.p2).current.task, "Steady defence")
+	assert_eq(Words.text(f.repo, f.state, BattlePresentation.task_view(f.repo, f.state, f.p2).current.task), "Steady defence")
 	BattleMerge.day(f.repo, f.state)
 	assert_eq(f.state.battles.size(), 1)
 	var rows := BattlePresentation.warrants(f.state, 1)
@@ -98,4 +98,4 @@ func test_presentation_reads_stored_ids_canonically() -> void:
 	assert_eq(rows[0].id, "w2")
 	var view := BattlePresentation.task_view(f.repo, f.state, f.p2)
 	assert_eq(int(view.battle_id), 1)
-	assert_eq(view.current.task, "Steady defence")
+	assert_eq(Words.text(f.repo, f.state, view.current.task), "Steady defence")

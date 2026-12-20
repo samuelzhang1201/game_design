@@ -254,12 +254,13 @@ func show_parts_from(repo: DataRepository, arm: String, scene: PackedScene) -> b
 		var part := String(k["part"])
 		if not centres.has(part):
 			continue
-		var tag := _label3d(String(k["label"]), int(repo.bal("war_explode_label_px")), px, ink)
+		var tag := _label3d(Words.data_line(repo, k, "label"), int(repo.bal("war_explode_label_px")), px, ink)
 		tag.name = "Label_" + part
 		tag.set_meta("part", part)
 		var note: Label3D = null
-		if String(k["note"]) != "":
-			note = _label3d(String(k["note"]), int(repo.bal("war_explode_note_px")), px, Color(ink, repo.bal("war_folio_label_alpha")))
+		var note_text := Words.data_line(repo, k, "note")
+		if note_text != "":
+			note = _label3d(note_text, int(repo.bal("war_explode_note_px")), px, Color(ink, repo.bal("war_folio_label_alpha")))
 			note.name = "Note_" + part
 			note.width = repo.bal("war_explode_note_w_px")
 			note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

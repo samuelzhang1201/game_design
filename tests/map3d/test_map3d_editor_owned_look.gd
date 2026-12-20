@@ -25,7 +25,8 @@ const CODE_OWNED := {
 	"cloud_shadow": ["shape"],
 	# the wind's uniforms are Map3DLayerWind's, every frame
 	"tree_sway": ["wind_time", "wind_dir", "sway_m", "sway_height_m", "sway_hz", "flutter"],
-	"tree_card": ["wind_time", "wind_dir", "sway_m", "sway_hz"],
+	"tree_card": ["wind_time", "wind_dir", "eye", "lean_m", "branch_m", "storm_lean_m", "storm_branch_m",
+		"rain_storm", "beat_hz", "fall_on", "fall_now", "fall_next", "fall_blend", "pack_origin", "m_per_px", "step_px"],
 	# a ring's colour, sizes and view range are its group's
 	# (map3d_settlements.csv, which the picker reads too); its px are scaled
 	# to the window; the selection ring's gold is its own (the needle's too)

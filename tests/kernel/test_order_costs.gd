@@ -51,7 +51,7 @@ func test_charge_applies_the_row_with_its_reason() -> void:
 	var charged := OrderCosts.charge(data, state, "CHARACTER_CONFIDE", "")
 	assert_eq(charged.size(), 1)
 	assert_eq(int(state.characters["you"].attributes["prestige"]), p - 1)
-	assert_string_contains(String(charged[0]["reason"]), "confides")
+	assert_string_contains(Words.text(data, state, charged[0]["reason"]), "confides")
 	assert_true(OrderCosts.charge(data, state, "COUNCIL_CONSULT", "").is_empty(), "exempt")
 
 func test_charge_resolves_target_for_punishments() -> void:
@@ -120,3 +120,10 @@ func test_affordability_counts_the_cost_rows_gold() -> void:
 	assert_eq(Msg.key_of(
 		sys.validate(ActionRequest.make("RECRUIT_COURTIER", {}, "char_bard_corvin"), state)),
 		"order.refused.no_gold")
+
+## A screen can tell whose goodwill an option spends: the seats the cost row's
+## opinion ops name, and nothing for a row without one.
+func test_opinion_seats_name_whose_goodwill_a_row_takes() -> void:
+	assert_eq(OrderCosts.opinion_seats_of(data, "BUILD_ECONOMIC"), ["steward"] as Array[String])
+	assert_eq(OrderCosts.opinion_seats_of(data, "CHARACTER_PUNISH"), ["target"] as Array[String])
+	assert_eq(OrderCosts.opinion_seats_of(data, "generic_order"), [] as Array[String])

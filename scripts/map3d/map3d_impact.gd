@@ -13,5 +13,4 @@ static func held(since_contact: float, hold_s: float) -> bool:
 
 
 static func tune_of(repo: DataRepository) -> Dictionary:
-	return {"hitstop": repo.bal("map3d_melee_hitstop_s"), "close_back": repo.bal("map3d_melee_close_back_s"),
-		"swing_lead": repo.bal("map3d_swing_lead_s")}
+	return {"hitstop": repo.bal("map3d_melee_hitstop_s"), "swing_lead": repo.bal("map3d_swing_lead_s")}

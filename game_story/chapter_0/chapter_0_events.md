@@ -39,12 +39,12 @@ C0-06 puts four numbers on the table. They are checked once, in the last reckoni
 
 | | condition | why it is the lesson |
 |---|---|---|
-| The purse | `treasury>12000` | the crown's share of the realm, less the court |
+| The purse | `treasury>12000` | the dues of the realm's houses, less the court |
 | The stores | `grain>45000` | the civil pool: food, timber, cloth |
 | The peace | `unrest<25` | repression is the fastest way to lose this |
 | The people | `peasant_contentment>45` | relief costs goods and buys quiet |
 
-Doing nothing for nine months leaves roughly 14,000 gold and 51,800 in stores (`tools/chapter0_numbers.gd`), so the bond is not a grind — it is a budget. Every choice below is priced against that trajectory.
+Doing nothing for nine months leaves roughly 18,300 gold and 56,200 in stores (`tools/chapter0_numbers.gd`), so the bond is not a grind — it is a budget. Every choice below is priced against that trajectory.
 
 ## Who is who
 
@@ -60,7 +60,7 @@ Everyone in the chapter is a character the game already has (`data/council/roles
 | The Chancellor | `char_chancellor` — Aldwin Reeve | `venal`, `schemer`: the internal-affairs minister with something hanging over him |
 | The Steward | `char_steward` — Mirella of the Weighhouse | `blunt`, `shrewd_trader`: the one who knows what Reeve did, and detests him for it |
 | The captain at the door | `char_captain_hale` — Captain Hale Fenwick | his `veteran` trait is what offers "let Hale strip the hall first" at C0-02; taking it is what makes C0-04S rather than C0-04A |
-| The old counsellor | `char_lord_malvern` — Lord Malvern, 71 | `sickly`, opinion 70: the tutor who will not see chapter 2 |
+| The old counsellor | `char_lord_malvern` — Lord Malvern, 71 | `sickly`, opinion 70: the tutor who will not see Act III (he dies in C0-30) |
 | The northern envoy | `char_envoy_petra` — Envoy Petra Kolev | already `{neighbor_realm}`'s envoy; `schemer`, `silver_tongued` |
 
 Places are the pack's own: **Bineterston Department**, the small grain-and-river department that borders the capital's Walbover; the **Louthton**, the river through it; **Wickleby** and **Mandfow**, its two grain manors; **Bineterston**, its walled river port. The grain went north to `{neighbor_realm}`, whose arms are a silver sickle on red — the same mark that seals the smuggler's tallies.
@@ -264,7 +264,7 @@ Walked exhaustively by `tests/kernel/test_chapter_zero.gd`, twice over — once 
 
 ## What the chapter leaves behind
 
-Every flag the chapter sets, and who may read it. The ones the chain reads itself are marked; the rest are the record of what the player did, for chapter 1, for the random pool (`trigger: flag=...`) and for the endings' own prose.
+Every flag the chapter sets, and who may read it. The ones the chain reads itself are marked; the rest are the record of what the player did, for Acts II and III, for the random pool (`trigger: flag=...`) and for the endings' own prose.
 
 | flag | set by | meaning |
 |---|---|---|
@@ -276,7 +276,8 @@ Every flag the chapter sets, and who may read it. The ones the chain reads itsel
 | `c0_ledger_burned` / `c0_ledger_quill` | C0-03S ①, C0-03A ① | the two roads that never open it |
 | `c0_ledger_public` / `c0_ledger_secret` / `c0_ysolde_told` | C0-05 | **the first is read by `c0_br_offer` and `c0_br_reckoning`** — what was done with the truth in summer |
 | `c0_cassian_held` | C0-04S ②, cleared by C0-08S ① | **read by `c0_br_charter`, `c0_br_ending`, `c0_br_spared` and EV-10** — the preacher is in the cells |
-| `c0_attempt` | C0-04A | someone paid for a knife |
+| `c0_attempt` | C0-04S, C0-04A | someone paid for a knife: set on both summons paths, and on no other (`docs/design/PROLOGUE_ACTS.md` §3.7) |
+| `c0_knife_hunt` | C0-04A ① | the king paid Quill to find who paid for it; C0-20 reads it for his answer |
 | `c0_warden_tomas` | C0-06 ①, C0-06P ① | **read by `c0_br_tax`** — the granary keys stayed in his hand |
 | `c0_warden_crown` / `c0_warden_split` | C0-06 ②③, C0-06P ②③ | **the first is read by `c0_br_ending`** — who holds them instead |
 | `c0_seed_lent` | C0-07 ① | **read by `c0_br_harvest` and `c0_br_tax`** — the valley was fed through the gap |

@@ -265,7 +265,7 @@ static func hostiles(repo: DataRepository, state: GameState) -> Array:
 		return String(a["regiment_code"]) < String(b["regiment_code"]))
 	for r: Dictionary in rows:
 		var k := String(r["kingdom_code"])
-		if k == realm or not Intel.stance_of(repo, k) in repo.army_hostile_stances:
+		if k == realm or not Intel.stance_of(repo, state, k) in repo.army_hostile_stances:
 			continue
 		out.append([ArmyRoute.position_of(repo, state, r), k])
 	return out
@@ -334,7 +334,7 @@ const MONTH_KEYS := ["m_drawn", "m_arrived", "m_claimed", "m_skim", "m_fee", "m_
 ## A line leaves state.supply_lines (cleared, cancelled, purged): its month's
 ## counters are folded into the regiment's entry under the same keys, so the
 ## marshal's report still tells of its cartage and its skim is still banked.
-static func _retire(state: GameState, code: String) -> void:
+static func retire(state: GameState, code: String) -> void:
 	var ln := line(state, code)
 	var entry: Dictionary = state.regiments.get(code, {})
 	if not ln.is_empty() and not entry.is_empty():
@@ -428,7 +428,7 @@ static func deliver(repo: DataRepository, state: GameState, c: Dictionary, order
 				# a newer SET is still riding: the wagons stop, the new point waits
 				state.supply_lines[code] = _renewed(ln, held)
 			else:
-				_retire(state, code)
+				retire(state, code)
 	return ev
 
 
@@ -457,6 +457,8 @@ static func _draw(repo: DataRepository, state: GameState, town: String, units: i
 		acc["buy_milli"] = milli % 1000
 		if paid > 0:
 			state.metrics["treasury"] = float(state.metrics["treasury"]) - float(paid)
+			HouseContract.pay_in(repo, state, MapManors.controller_of(repo, state,
+				String(repo.burgs[town]["province_code"])), paid)
 	return {"got": got + bought, "house": bought, "house_gold": paid}
 
 
@@ -514,6 +516,11 @@ static func fed_from_words(repo: DataRepository, from: String) -> Variant:
 ## its town falls short returns a `town_dry` event {depot, realm: the other
 ## towns were drawn}, said once until its town fills it again (`supply_dry`);
 ## `supply_fed` keeps where it was fed from last (the depot, "" the realm's).
+## A house's regiment not serving eats its house's stock in a town of its
+## house's provinces first, free (ECONOMY_SYSTEM.md §5.2), then draws as every
+## regiment does; in another house's town or the crown's (its march home cut
+## short: HouseLevies.step_day) that stock is not its house's, and it draws as
+## every regiment does there too.
 static func _refill_in_town(repo: DataRepository, state: GameState, code: String, reg: Dictionary) -> Dictionary:
 	var entry: Dictionary = state.regiments[code]
 	var held := home_town(repo, state, code)
@@ -527,6 +534,15 @@ static func _refill_in_town(repo: DataRepository, state: GameState, code: String
 	var room := _room(repo, int(entry["supplies"]), use, state.day, target)
 	if room <= 0:
 		return {}
+	var family := HouseLevies.house_of(repo, state, code)
+	if not entry.has("service") and family != MapManors.crown(state) \
+			and MapManors.controller_of(repo, state, String(repo.burgs[held]["province_code"])) == family:
+		var own := TownStores.take(state, held, "house", room)
+		entry["supplies"] = int(entry["supplies"]) + own
+		room -= own
+		if room <= 0:
+			_wet(entry)
+			return {}
 	var acc := {"buy_milli": int(entry.get("buy_milli", 0))}
 	var d := _draw(repo, state, held, room, acc)
 	entry["buy_milli"] = int(acc["buy_milli"])
@@ -698,17 +714,17 @@ static func day_step(repo: DataRepository, state: GameState) -> Array:
 		var ln: Dictionary = state.supply_lines[code]
 		var reg := Units.row(repo, code, state)
 		if reg.is_empty() or not state.regiments.has(code):
-			_retire(state, code)
+			retire(state, code)
 			continue
 		var town := String(ln["town"])
 		if String(ln["state"]) == ORDERED and TownStores.is_realm_town(repo, state, town):
 			ln = _still_ordered(state, code, ln, riding)
 			if ln.is_empty():   # its courier was lost: the town never heard of it
-				_retire(state, code)
+				retire(state, code)
 				events.append({"type": "order_lost", "regiment": code, "town": town})
 				continue
 		if not TownStores.is_realm_town(repo, state, String(ln["town"])):
-			_retire(state, code)
+			retire(state, code)
 			events.append({"type": "cancelled", "regiment": code, "town": town})
 			continue
 		town = String(ln["town"])

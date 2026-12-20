@@ -591,3 +591,79 @@ func test_pending_new_save_requires_the_original_paid_contract_and_unique_cohort
 		var before := SaveLoad.state_hash(state)
 		assert_true(MilitaryBootstrap.migrate(repo, state).has("error"), str(patch))
 		assert_eq(SaveLoad.state_hash(state), before)
+
+func test_a_regiment_the_crown_recruits_is_the_kings_for_good() -> void:
+	var system := _system()
+	if system == null: return
+	var code := _ready_unit(system)
+	assert_ne(code, "")
+	var entry: Dictionary = state.regiments[code]
+	assert_eq(String(entry["house"]), MapManors.crown(state))
+	assert_true(bool(entry["crown_raised"]))
+	assert_true(HouseLevies.is_kings(repo, state, code))
+	HouseLevies.settle_owners(repo, state)
+	assert_eq(HouseLevies.house_of(repo, state, code), MapManors.crown(state))
+
+func test_a_regiment_the_crown_recruits_in_a_houses_province_is_the_kings() -> void:
+	var system := _system()
+	if system == null: return
+	var realm := repo.resolve_realm("player_realm")
+	var harrow := HouseContract.provinces_of(repo, state, "Harrow")
+	var towns := repo.burgs.keys()
+	towns.sort()
+	town = ""
+	for code: String in towns:
+		if String(repo.burgs[code]["kingdom_code"]) == realm and String(repo.burgs[code]["province_code"]) in harrow:
+			town = code
+			break
+	assert_ne(town, "")
+	province = String(repo.burgs[town]["province_code"])
+	assert_eq(MapManors.controller_of(repo, state, province), "Harrow")
+	state.world[MilitaryPopulation.path(province, "rural_population")] = 1000
+	request["source_province"] = province
+	request["assembly_town"] = town
+	var code := _ready_unit(system)
+	assert_ne(code, "")
+	assert_eq(HouseLevies.house_of(repo, state, code), MapManors.crown(state))
+	HouseLevies.settle_owners(repo, state)
+	assert_eq(HouseLevies.house_of(repo, state, code), MapManors.crown(state))
+	assert_true(HouseLevies.is_kings(repo, state, code))
+
+# ---- recruiting in a house's province (ECONOMY_SYSTEM.md §5.1) ----
+
+## Points the request at a province of the realm that a house controls, with
+## the assembly town the crown holds there; returns the house, "" when none.
+func _house_province() -> String:
+	var realm := repo.resolve_realm("player_realm")
+	for code: String in repo.burgs:
+		var holder := MapManors.controller_of(repo, state, String(repo.burgs[code]["province_code"]))
+		if String(repo.burgs[code]["kingdom_code"]) == realm and holder != "" and holder != MapManors.crown(state) \
+				and state.houses.has(holder) and ArmyGround.holds(repo, state, realm, code):
+			province = String(repo.burgs[code]["province_code"])
+			town = code
+			request["source_province"] = province
+			request["assembly_town"] = town
+			state.world[MilitaryPopulation.path(province, "rural_population")] = 1000
+			return holder
+	return ""
+
+func _regard_to(family: String, regard: int) -> void:
+	state.houses[family]["memory"] = 0
+	state.houses[family]["memory"] = regard - HouseContract.regard(repo, state, family)
+
+func test_recruiting_in_a_houses_province_needs_its_regard_at_0() -> void:
+	var family := _house_province()
+	assert_ne(family, "", "a house province with a town the crown holds")
+	_regard_to(family, -1)
+	var refused: Dictionary = RecruitmentSystem.quote(repo, state, request)
+	assert_eq(Msg.key_of(refused.get("error", {})), "order.refused.recruit_house_regard", str(refused))
+	_regard_to(family, 0)
+	assert_false(RecruitmentSystem.quote(repo, state, request).has("error"))
+
+func test_recruiting_in_a_crown_province_is_as_before() -> void:
+	assert_ne(MapManors.controller_of(repo, state, province), "", "a controlled province")
+	var held := MapManors.controller_of(repo, state, province)
+	for cell: int in MapManors.manors_of_province(repo, province, state):
+		MapManors.set_owner(repo, state, cell, MapManors.crown(state), Msg.make("manor.reason.test"))
+	assert_eq(MapManors.controller_of(repo, state, province), MapManors.crown(state), held)
+	assert_false(RecruitmentSystem.quote(repo, state, request).has("error"))

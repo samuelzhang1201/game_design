@@ -15,14 +15,14 @@
 
 ## The screen
 
-- **Top bar:** the date, the clock, MENU, and your two purses — the **crown's** (treasury, strategic goods, civil goods; marked with a crown) and **your house's** own (marked with your arms). The crown takes a share of the realm's other provinces and pays the court; your purse takes your own provinces in full and pays for your manors.
+- **Top bar:** the date, the clock, MENU, and your two purses — the **crown's** (treasury, strategic goods, civil goods; marked with a crown) and **your house's** own (marked with your arms). The crown takes the other houses' dues and pays the court; your purse takes your own manors' tax in full and pays for your land.
 - **Left column — facts:** the realm dashboard by default; the country under the cursor; the host while MILITARY is on; the card of whatever you click on the map.
 - **Middle — the map.** Wheel to zoom, drag to pan, hover to name, click to open a card (a town, a province; a manor in the ECONOMY and MANORS views).
 - **Right edge — the council.** ENTER THE COUNCIL opens where you stand, who is present, MOVE, and the record of everything said. On the court it also holds the order box and your ministers' lettered suggestions.
 
 ## Speaking and giving orders
 
-- Talking to someone opens the **audience window** over the map: their portrait, opinion (hover for its reasons), traits and skills on the left; their words, BIO / SKILLS / TIES, your options and a talk box on the right. Events use the same window.
+- Talking to someone lays the **talk sheet** along the foot of the map, the person standing behind it: their name and seat, their opinion in a word (hover for its reasons), their words, your options with what each costs, and a line to write your own order. Click their name for their record in the left column: traits, skills and BIO / SKILLS / TIES. Events and the opening narration use the same sheet, an event's painting above it.
 - Click a face in the council column to seek that person out; **MOVE** takes you to another place in the district at no cost in time.
 - **Click a suggestion** to carry it out at once, or **type an order** in plain words. A typed order gets a reply, then the ledger lines that actually applied. Every order costs something — gold, goods, or someone's opinion.
 - **Laws** are decreed and ride by courier. The economy and political laws (the tax and tariff rates, grain policy, the severity of justice, the church policy) go to every province you hold, and each province follows its law from the day its courier arrives. The military laws (plunder, the conduct of the host, quarter, ransom and the rest) go to each camp and to each unit in the field, and a unit carries what it was told into the next camp. A decree is said once in the news when it is sent and once when its last courier is home, "in force everywhere" or how many places it reached; the chancery files a letter on the MISSIVE board for each. An event may change a law at once.
@@ -32,6 +32,14 @@
 
 - Every land cell is a **manor** held by a house. Open **MANORS** (colours manors by house, lists them in the Manor Master table) or **ECONOMY** (shows what the land produces) and click a manor for its card.
 - From the card: **BUY** / **SELL** land, **BUILD** from the dropdown (buildings take days and slots; the × on a slot pulls one down), **WORK** to change its chief good, **HURRY** a building, or **SEIZE BY FORCE**. These orders run at once, without the model. You may build only in provinces you control; you buy in your own province or a neighbouring one, and across the border only land touching the realm, paid from the treasury.
+- Click a **house's name** on a card for its page: what it thinks of you and why, how rich it is as far as you know, and what it owes. A house that thinks ill of you withholds part of its dues. **PRESS** takes what it owes and is resented; **FORGIVE** strikes the debt out and is remembered kindly.
+
+## The houses' men
+
+- Most of the realm's soldiers belong to the houses, not to you. A house's regiments stand in its own land, defend it by themselves, and take **no order** from you until you **SUMMON** them, from the house's page, a regiment's card, or a letter that offers it.
+- The summons rides by courier. The house answers on its arrival: all its men now, all of them late, half and money for the rest, money only, or nothing. Its letter shows the score behind the answer. A short answer may be met once with a **counter-offer** (gold, a manor, or striking out its unpaid dues), and the letter shows what each would bring before you pay.
+- Each regiment serves **forty days a year free**; after that you pay it, at the field rate. **SEND HOME** returns them; sent before the free days are spent, the house remembers it kindly. Kept past them, it remembers that too.
+- Men you cannot pay lose heart in the first month, start to desert in the second, and in the third their house takes them home. The Steward warns when the treasury will not last three months.
 
 ## The tabs
 

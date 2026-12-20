@@ -49,9 +49,9 @@ func open() -> void:
 			_add(%Town, String(session.kernel.data.burgs[code]["label"]), code)
 	_add(%Target, Words.say(session.kernel.data, session.kernel.state, "ui.recruit.new_unit"), "")
 	for row: Dictionary in MapRegiments.regiments_of(session.kernel.data, realm, session.kernel.state):
-		_add(%Target, "Reinforce · " + String(row["label"]), String(row["regiment_code"]))
+		_add(%Target, Words.say(session.kernel.data, session.kernel.state, "ui.recruit.reinforce", {"regiment": String(row["regiment_code"])}), String(row["regiment_code"]))
 	for arm: String in session.kernel.data.recruitment:
-		_add(%Arm, String(session.kernel.data.world_table("military", "unit_types")[arm]["label"]), arm)
+		_add(%Arm, Words.data_line(session.kernel.data, session.kernel.data.world_table("military", "unit_types")[arm], "label"), arm)
 	%People.value = session.kernel.data.bal("army_split_cap_men")
 	%Nobles.max_value = session.kernel.data.bal("army_noble_cap_permille")
 	%Nobles.value = 0
@@ -148,7 +148,7 @@ func refresh_quote() -> void:
 		var final_nobles := int(final["noble_troops"]) + int(final["commander"])
 		var final_total := int(final["commoners"]) + final_nobles
 		%Share.text = Words.say(session.kernel.data, session.kernel.state, "ui.recruit.share_final", {"share": str(%Nobles.value / 10.0), "final": "%.2f" % (100.0 * final_nobles / final_total)})
-		%Quote.text = Words.say(session.kernel.data, session.kernel.state, "ui.recruit.quote", {"gold": UiPalette.format_int(int(_quote["gold"])), "people": int(%People.value), "commoners": int(c["commoners"]), "nobles": int(c["noble_troops"]), "commander": int(c["commander"]), "food": food, "daily": daily_food, "wages": UiPalette.format_int(int(quality["monthly_wages"])), "power_tenths": int(quality["power_permille"]) - 1000, "discipline_tenths": int(quality["discipline_permille"]) - 1000, "days": int(_quote["build_days"]), "date": CourierCard.date_of(int(_quote["earliest_completion_day"]))})
+		%Quote.text = Words.say(session.kernel.data, session.kernel.state, "ui.recruit.quote", {"gold": UiPalette.format_int(int(_quote["gold"])), "people": int(%People.value), "commoners": int(c["commoners"]), "nobles": int(c["noble_troops"]), "commander": int(c["commander"]), "food": food, "daily": daily_food, "wages": UiPalette.format_int(int(quality["monthly_wages"])), "power_tenths": int(quality["power_permille"]) - 1000, "discipline_tenths": int(quality["discipline_permille"]) - 1000, "days": int(_quote["build_days"]), "date": Calendar.date_of_day(int(_quote["earliest_completion_day"]))})
 		if request()["mode"] == "reinforce":
 			%Quote.text += "\n" + Words.say(session.kernel.data, session.kernel.state, "ui.recruit.final_unit", {"commoners": int(final["commoners"]), "nobles": int(final["noble_troops"]), "commander": int(final["commander"])})
 	var lines: Array[String] = []

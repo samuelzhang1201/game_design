@@ -35,10 +35,12 @@ func test_stationary_king_stands_independently_of_royal_regiment() -> void:
 	add_child_autofree(layer)
 	layer.apply_snapshot({"king": {"x_m": 1000, "y_m": 2000}, "king_path": []})
 	assert_eq(layer.position_m(1.0), Vector2(1000, 2000))
-	assert_eq(layer.action_for(false), "STANDBY")
+	layer.ctx = Map3DContext.new(preload("res://tests/suite_data.gd").repo(), {"pack_origin": [0, 0], "m_per_px": 50.0})
+	assert_eq(layer.row_for(false)["action"], "STANDBY")
 	layer.observe()
-	assert_eq(layer.action_for(false), "OBSERVE")
-	assert_eq(layer.action_for(true), "MARCH", "moving cannot play an in-place gesture")
+	assert_eq(layer.row_for(false)["action"], "OBSERVE")
+	assert_eq(layer.row_for(true)["action"], "MARCH", "moving cannot play an in-place gesture")
+	assert_eq(layer.row_for(false)["action"], "STANDBY", "riding ended his looking about")
 
 func test_selecting_king_clears_army_selection_and_leaves_armies_independent() -> void:
 	var repo := preload("res://tests/suite_data.gd").repo()
@@ -65,9 +67,9 @@ func test_runtime_king_scene_has_all_actions_without_capture_or_death() -> void:
 	assert_not_null(anim)
 	if anim == null: return
 	for clip: String in ["MARCH", "STANDBY", "OBSERVE", "COMMAND", "INSPIRE"]:
-		assert_ne(Map3DUnits.clip_named(anim, clip), "", clip)
+		assert_ne(Map3DAnimator.clip_named(anim, clip), "", clip)
 	for clip: String in ["MARCH", "STANDBY", "OBSERVE"]:
-		assert_eq(anim.get_animation(Map3DUnits.clip_named(anim, clip)).loop_mode, Animation.LOOP_LINEAR, clip + " loops in Godot")
+		assert_eq(anim.get_animation(Map3DAnimator.clip_named(anim, clip)).loop_mode, Animation.LOOP_LINEAR, clip + " loops in Godot")
 	for clip: String in anim.get_animation_list():
 		assert_false("CAPTURE" in clip.to_upper() or "DEATH" in clip.to_upper(), clip)
 

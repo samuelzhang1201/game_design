@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scripts/map3d/sward.gdshader" id="1_sward"]
+
+[resource]
+shader = ExtResource("1_sward")
+shader_parameter/tall = 4.5
+shader_parameter/row_m = 2.6
+shader_parameter/root_dark = 0.6
+shader_parameter/tip_light = 1.0
+shader_parameter/corn_tip_light = 1.12
+shader_parameter/grass_sat = 0.82
+shader_parameter/corn_sat = 0.95
+shader_parameter/patchy = 0.24
+shader_parameter/glow = 0.18
+shader_parameter/sway = 0.55
+shader_parameter/sheen = 0.4
+shader_parameter/to_band = 0.2

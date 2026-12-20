@@ -92,6 +92,26 @@ func test_a_forced_sky_covers_every_province() -> void:
 	assert_eq(kinds.keys().size(), 2, "a list is shared out among the provinces")
 
 
+func test_a_blend_moves_the_turns_but_uploads_no_maps() -> void:
+	var w := _layer()
+	var days := int(repo.bal("weather_spell_days"))
+	state.day = days  # the spell's last day: its blend under way
+	share = 0.2
+	w.step()
+	w.finish_next()
+	var maps := w.maps()
+	var turns := w.turns()
+	for s: float in [0.4, 0.6, 0.8]:
+		share = s
+		w.step()
+	assert_gt(w.turns(), turns, "the ground follows the blend")
+	assert_eq(w.maps(), maps, "the woods' maps were set again on every frame of a blend (~30 ms each)")
+	state.day = days + 1  # the next spell
+	share = 0.0
+	w.step()
+	assert_gt(w.maps(), maps, "a turned spell uploads its maps")
+
+
 ## Perf 2026-10-02: when a spell turns, the field after it is built OFF the
 ## main thread (it cost ~13 ms on that frame); once it lands it is exactly the
 ## field a synchronous build gives.

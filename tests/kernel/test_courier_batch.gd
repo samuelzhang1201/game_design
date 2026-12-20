@@ -22,7 +22,7 @@ func after_all() -> void:
 func before_each() -> void:
 	repo = SuiteData.repo()
 	Weather.forget()
-	s = SuiteData.campaign(repo, 42)
+	s = SuiteData.summoned(repo, SuiteData.campaign(repo, 42))
 	s.couriers.clear()
 	s.missives.clear()
 	actions = ActionSystem.new(repo)

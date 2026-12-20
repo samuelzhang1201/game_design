@@ -8,6 +8,7 @@ Text-first, LLM-narrated grand strategy game: rule a kingdom for ~60 years throu
 - `docs/design/GAME_RULES.md` — how the game plays as built: time, the king and his couriers, laws, regiments, supply, battles, prisoners, the enemy, sieges and raids, sight and intelligence, development axes, the screens.
 - `docs/design/COUNCIL_SYSTEM.md` — the council: mechanics and formulas.
 - `docs/design/MANOR_SYSTEM.md` — manors, houses, purses, focus, buildings.
+- `docs/design/ECONOMY_SYSTEM.md` — the feudal contract: house purses, dues and the house page (built); summons and pay, loans, diplomacy (design).
 - `docs/design/CHAPTER_0.md` + `game_story/chapter_0/` — the prologue's first act as built, which is the tutorial.
 - `docs/design/PROLOGUE_ACTS.md` — the prologue in three acts: the calendar, the beats of Acts II and III, the two waves of the invasion, and what the story needs from the systems.
 - `docs/design/BATTLE_PARLEY.md` — the rites before a field battle (envoys, champions, the king's rite); the duel (batch 1) is built (`GAME_RULES.md`, "Battles"), the envoys and the rite are design.
@@ -77,7 +78,8 @@ A convention nobody wrote down is a quirk: the next agent cannot know it, so it 
 2. `./run_tests.sh --test <file>` for the suites your change touches; CI runs the selected categories (`cicd_procedure.md`).
 3. A change to how state is held or copied: `tools/state_golden.gd -- --days 20` on your branch and on `main` must print the same hashes (`KERNEL_INTERNALS.md` §9).
 4. A change to a document or a comment: `python3 tools/check_doc_links.py` and `python3 tools/check_attribution_wording.py` both exit 0.
-5. Work has an issue that holds its plan and migration; a PR is one complete feature from a `<name>/<topic>` branch, with an `issue: #N` line, the `## Design`, `## Changes` and `## Breaking changes` sections and the standalone lines `prd_step:`, `player_outcome:`, `wired:`, and `scope_reason:` when the gate asks; before the PR opens, its issue gets an **architecture review** comment (does it respect the architecture, is it a quick fix, is the root cause fixed, does it keep the design invariants, why this way, what it does to the whole structure); commit and push often, each commit saying what and why (`cicd_procedure.md`, "Issues, pull requests and commits"). Never write down anyone's approval of anything without their own words.
+5. Issues, pull requests and commits follow `cicd_procedure.md`, "Issues, pull requests and commits". Never write down anyone's approval of anything without their own words.
+6. A change to what a value is (a return type, a field that becomes a message, a dictionary's shape) means checking every reader of that value: the kernel, the screens, the views, the tools and the tests. Search for each name the value is read by, not only for the function that makes it, and change the readers that would now break.
 
 ## Stack
 

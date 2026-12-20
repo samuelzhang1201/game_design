@@ -10,7 +10,7 @@ func _fixture(flip: bool) -> Dictionary:
 	for row: Dictionary in repo.unit_footprints.values():
 		row.radius_m = 20
 		row.pitch_m = 80
-	var state := SuiteData.campaign(repo, 9448)
+	var state := SuiteData.summoned(repo, SuiteData.campaign(repo, 9448))
 	state.town_seat.clear() # These encounters contain mobile field columns.
 	var mine := state.regiments.keys()
 	mine.sort()

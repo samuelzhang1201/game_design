@@ -1,9 +1,11 @@
 class_name GameShell
 extends Control
 ## The in-game shell (#513 step 5, layer 3): everything a reign's screens stand in.
-## The overlays and their doors (ledger, war room, missives, laws, info), battles and
-## prisoners, the bottom bar and the news ticker, the map view switches, audiences
-## and the day's and month's news. It runs under the flow, GameRoot
+## It makes the overlays and keeps their stacking, switches the screens, routes the
+## bottom bar, holds the map view switches and opens audiences; its components do the
+## rest: the tools over the map (`tools`, ShellTools), the battles (`battles`,
+## ShellBattles), the day's news and the clock's gate (`day`, ShellDay) and the spy
+## reports (`reports`, ShellReports). It runs under the flow, GameRoot
 ## (scripts/app/game_root.gd), which extends it: the flow says which top-level
 ## state the game is in, and the shell never names it (its hooks, at the end).
 ##
@@ -29,16 +31,8 @@ const OVERLAY_SCENES := ["res://scenes/screens/ledger_screen.tscn", "res://scene
 
 var state: State = State.MENU
 var current_screen: Node
-var _pending_report: TickReport
+var pending_report: TickReport
 var _pause_menu: Control
-var _battle_encounter: BattleEncounterPanel
-## The parley's window (BATTLE_PARLEY.md §6): the champion's choice, then its result.
-var _battle_parley: BattleParleyPanel
-var _battle_panel: BattlePanel
-var _prisoner_panel: Control
-var _battle_report_panel: Control
-var _character_dossier: Control
-var _battle_view_revision := 0
 var _ledger_screen: LedgerScreen
 var _war_room_screen: WarRoomScreen
 var _missive_screen: MissiveScreen
@@ -52,6 +46,12 @@ var _report_popup: MissiveReportPopup
 ## them one at a time, on the seal of the one before.
 ## The spy reports waiting to open (ShellReports).
 var reports := ShellReports.new(self)
+## The battles' panels, the prisoners, the reports and a man's record (ShellBattles).
+var battles := ShellBattles.new(self)
+## The clock's gate and the day's and the month's news (ShellDay).
+var day := ShellDay.new(self)
+## The tools over the map and their door (ShellTools).
+var tools := ShellTools.new(self)
 var _bottom_bar: BottomBar
 var _news_ticker: NewsTicker
 ## The frame counter, top-right over every screen, shown
@@ -66,7 +66,7 @@ var _manor_view := false
 ## same reason: the layer follows the player from screen to screen.
 var _army_view := false
 ## Which map the panel shows (the 3D map is the default):
-## the last result of _sync_map_view, never set by hand.
+## the last result of sync_map_view, never set by hand.
 var _map3d_view := false
 ## Test/tool seam for "the pack has a built 3D scene": -1 asks the disk.
 var _map3d_scene := -1
@@ -126,24 +126,10 @@ func overlays_are_ready() -> bool:
 	return _overlays_made
 
 
-## The news bar names who waits with the event on the table,
-## once a month while it waits.
-var _announced_event := ""
-func _announce_waiting_matter() -> void:
-	if session.kernel.state == null or session.kernel.state.pending_event.is_empty():
-		return
-	var key := "%d|%s" % [session.kernel.state.tick, String(session.kernel.state.pending_event.get("event_id", ""))]
-	if key == _announced_event:
-		return
-	_announced_event = key
-	var p := ConversationBeats.event_presenter(session.kernel.state, session.kernel.data)
-	if p != "":
-		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.shell.waits", {"name": session.kernel.state.characters[p].display_name}))
-
 # --- Overlays ---------------------------------------------------------------
 # The panels that live above whichever screen shows, made once (most at
 # launch, OVERLAY_STEPS; a few on first use) and kept across screen swaps.
-# Each is made by __new_overlay and placed by place_overlay, which records
+# Each is made by new_overlay and placed by place_overlay, which records
 # what it does when the screen beneath it changes (its switch rule, used by
 # _settle_overlay); the stacking order is _overlays_in_order.
 
@@ -151,7 +137,7 @@ func _announce_waiting_matter() -> void:
 var __on_switch: Dictionary = {}
 
 ## An overlay's scene instanced and named, hidden when `hidden`, not yet in the tree.
-func __new_overlay(path: String, node_name := "", hidden := false) -> Node:
+func new_overlay(path: String, node_name := "", hidden := false) -> Node:
 	var o: Node = load(path).instantiate()
 	if node_name != "":
 		o.name = node_name
@@ -159,12 +145,17 @@ func __new_overlay(path: String, node_name := "", hidden := false) -> Node:
 		o.visible = false
 	return o
 
+## Records `rule`, func(new_state: State), as what `o` does when the screen
+## beneath it changes (an overlay made on first use, already in the tree).
+func set_switch_rule(o: Node, rule: Callable) -> void:
+	__on_switch[o] = rule
+
 ## Puts `o` in the tree with its switch rule (none: it is only raised) and
 ## settles it for the screen now showing.
 func place_overlay(o: Node, on_switch: Callable = Callable()) -> void:
 	add_child(o)
 	if on_switch.is_valid():
-		__on_switch[o] = on_switch
+		set_switch_rule(o, on_switch)
 	_settle_overlay(o, state)
 
 func __shown_off_title(o: CanvasItem) -> Callable:
@@ -173,10 +164,10 @@ func __shown_off_title(o: CanvasItem) -> Callable:
 ## The overlays bottom to top: the stacking order every raise restores.
 func _overlays_in_order() -> Array[Node]:
 	return [_bottom_bar, _news_ticker, _info_screen, _ledger_screen, _war_room_screen,
-		_missive_screen, _laws_screen, _recruitment_panel, _battle_encounter, _battle_parley, _battle_panel, _battle_report_panel, _prisoner_panel, _character_dossier, _report_popup, _pause_menu]
+		_missive_screen, _laws_screen, _recruitment_panel, battles.encounter, battles.parley, battles.panel, battles.report_panel, battles.prisoner_panel, battles.dossier, _report_popup, _pause_menu]
 
 ## Puts the overlays back in their stacking order, topmost last.
-func _raise_overlays() -> void:
+func raise_overlays() -> void:
 	for o: Node in _overlays_in_order():
 		if o != null:
 			move_child(o, get_child_count() - 1)
@@ -192,55 +183,36 @@ func _settle_overlay(o: Node, new_state: State) -> void:
 		rule.call(new_state)
 	move_child(o, get_child_count() - 1)
 
-## The battle panel stays over a switch while a decision is pending.
-func __battle_panel_on_switch(_s: State) -> void:
-	var pending: Dictionary = session.kernel.query(&"battle_view")["decision"]
-	if pending.is_empty():
-		_battle_panel.hide()
-
-## The encounter closes with the old screen and reopens over the new one
-## (not the title) while a decision is still pending.
-func __battle_encounter_on_switch(new_state: State) -> void:
-	_battle_encounter.hide()
-	if new_state != State.MENU and not session.kernel.query(&"pending_decision").is_empty():
-		_show_battle_decision(session.kernel.query(&"pending_decision"))
 
 func _make_ledger() -> void:
-	_ledger_screen = __new_overlay("res://scenes/screens/ledger_screen.tscn", "LedgerScreen")
-	_ledger_screen.show_requested.connect(_on_ledger_show)
-	_ledger_screen.closed.connect(_sync_map_view)
+	_ledger_screen = new_overlay("res://scenes/screens/ledger_screen.tscn", "LedgerScreen")
+	_ledger_screen.show_requested.connect(tools.on_ledger_show)
+	_ledger_screen.closed.connect(sync_map_view)
 	place_overlay(_ledger_screen, func(_s: State) -> void: _ledger_screen.close())
-	get_viewport().size_changed.connect(_fit_ledger)
+	get_viewport().size_changed.connect(tools.fit_ledger)
 
 func _make_war_room() -> void:
-	_war_room_screen = __new_overlay("res://scenes/screens/war_room_screen.tscn", "WarRoomScreen")
-	_war_room_screen.closed.connect(_sync_map_view)
-	_war_room_screen.closed.connect(_refresh_battle_encounter)
-	place_overlay(_war_room_screen, __war_room_on_switch)
-	get_viewport().size_changed.connect(_fit_war_room)
+	_war_room_screen = new_overlay("res://scenes/screens/war_room_screen.tscn", "WarRoomScreen")
+	_war_room_screen.closed.connect(sync_map_view)
+	_war_room_screen.closed.connect(battles.refresh_encounter)
+	place_overlay(_war_room_screen, tools.war_room_on_switch)
+	get_viewport().size_changed.connect(tools.fit_war_room)
 
-## A screen switch shuts the room (the old column is gone: nothing to unroll
-## over the new screen); its drafts are kept and the news says so (an event's
-## switch never asks).
-func __war_room_on_switch(_s: State) -> void:
-	if _war_room_screen.visible and session.kernel.state != null and WarDrafts.any(session.kernel.state):
-		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.shell.drafts_kept"))
-	_war_room_screen.close(false)
 
 func _make_missive() -> void:
-	_missive_screen = __new_overlay("res://scenes/screens/missive_screen.tscn", "MissiveScreen", true)
-	_missive_screen.show_requested.connect(_on_missive_show)
+	_missive_screen = new_overlay("res://scenes/screens/missive_screen.tscn", "MissiveScreen", true)
+	_missive_screen.show_requested.connect(tools.on_missive_show)
 	# the board shown marks every letter seen
-	_missive_screen.visibility_changed.connect(_mark_seen_if_shown)
-	session.on(&"missives_seen", refresh_missive_badge.bind(false))
+	_missive_screen.visibility_changed.connect(tools.mark_seen_if_shown)
+	session.on(&"missives_seen", tools.refresh_missive_badge.bind(false))
 	place_overlay(_missive_screen, func(_s: State) -> void: _missive_screen.visible = false)
 
 func _make_laws() -> void:
-	_laws_screen = __new_overlay("res://scenes/screens/laws_screen.tscn", "LawsScreen", true)
+	_laws_screen = new_overlay("res://scenes/screens/laws_screen.tscn", "LawsScreen", true)
 	place_overlay(_laws_screen, func(_s: State) -> void: _laws_screen.close())
 
 func _make_report_popup() -> void:
-	_report_popup = __new_overlay("res://scenes/panels/missive_report_popup.tscn", "MissiveReportPopup", true)
+	_report_popup = new_overlay("res://scenes/panels/missive_report_popup.tscn", "MissiveReportPopup", true)
 	_report_popup.sealed.connect(reports.on_sealed)
 	place_overlay(_report_popup, __report_popup_on_switch)
 
@@ -255,11 +227,11 @@ func __report_popup_on_switch(new_state: State) -> void:
 		_report_popup.visible = false
 
 func _make_info() -> void:
-	_info_screen = __new_overlay("res://scenes/screens/info_screen.tscn", "InfoScreen")
+	_info_screen = new_overlay("res://scenes/screens/info_screen.tscn", "InfoScreen")
 	place_overlay(_info_screen, func(_s: State) -> void: _info_screen.hide())
 
 func _make_bottom_bar() -> void:
-	_bottom_bar = __new_overlay("res://scenes/hud/bottom_bar.tscn", "BottomBar", true)
+	_bottom_bar = new_overlay("res://scenes/hud/bottom_bar.tscn", "BottomBar", true)
 	_bottom_bar.tab_selected.connect(_on_bottom_tab)
 	place_overlay(_bottom_bar, __shown_off_title(_bottom_bar))
 
@@ -267,7 +239,7 @@ func _make_bottom_bar() -> void:
 ## just above the bottom tab bar on every gameplay screen; on THE WAR TABLE the
 ## slip lies between the bookmark groups.
 func _make_news_ticker() -> void:
-	_news_ticker = __new_overlay("res://scenes/hud/news_ticker.tscn", "NewsTicker", true)
+	_news_ticker = new_overlay("res://scenes/hud/news_ticker.tscn", "NewsTicker", true)
 	place_overlay(_news_ticker, __shown_off_title(_news_ticker))
 	_bottom_bar.slip_moved.connect(_news_ticker.place_on_table)
 
@@ -278,322 +250,12 @@ func _make_fps_counter() -> void:
 
 ## The last step: what needs several overlays, the music, the canonical order.
 func _finish_overlays() -> void:
-	_make_battle_encounter()
-	_battle_parley = __new_overlay("res://scenes/panels/battle_parley_panel.tscn", "BattleParleyPanel")
-	_battle_parley.decision_selected.connect(_on_parley_selected)
-	_battle_parley.to_battle.connect(_on_to_battle)
-	# the result holds the clock while it stands; however it closes, the hold goes with it
-	_battle_parley.visibility_changed.connect(func() -> void:
-		if not _battle_parley.visible:
-			session.clock.release("parley_result"))
-	place_overlay(_battle_parley, func(new_state: State) -> void: if new_state == State.MENU: _battle_parley.hide())
-	_battle_panel = __new_overlay("res://scenes/panels/battle_panel.tscn")
-	add_child(_battle_panel)
-	__on_switch[_battle_panel] = __battle_panel_on_switch
-	_battle_panel.decision_selected.connect(_on_battle_decision_selected)
-	_battle_panel.order_requested.connect(_on_battle_order)
-	session.battle_view_requested.connect(_open_battle_for)
-	session.on(&"revision", _refresh_battle_panel)
+	battles.make_encounter()
+	battles.make_parley()
+	battles.make_panel()
 	_laws_screen.above = [_report_popup, _pause_menu]
-	_raise_overlays()
+	raise_overlays()
 
-func _make_battle_encounter() -> void:
-	if _battle_encounter == null:
-		_battle_encounter = load("res://scenes/panels/battle_encounter_panel.tscn").instantiate()
-	if _battle_encounter.is_inside_tree():
-		return
-	_battle_encounter.name = "BattleEncounterPanel"
-	_battle_encounter.decision_selected.connect(_on_battle_decision_selected)
-	_battle_encounter.deployment_requested.connect(_on_battle_deployment)
-	add_child(_battle_encounter)
-	__on_switch[_battle_encounter] = __battle_encounter_on_switch
-	if not get_viewport().size_changed.is_connected(_fit_battle_encounter):
-		get_viewport().size_changed.connect(_fit_battle_encounter)
-
-## The encounter and the parley stand over the active map: fitted to its bounds.
-func _fit_battle_encounter() -> void:
-	if _battle_encounter == null or current_screen == null or not current_screen.has_method("map_panel"):
-		return
-	var map: Control = current_screen.map_panel()
-	if not map.item_rect_changed.is_connected(_fit_battle_encounter):
-		map.item_rect_changed.connect(_fit_battle_encounter)
-	if _battle_encounter.visible:
-		_battle_encounter.center_on(map.get_global_rect())
-	if _battle_parley != null and _battle_parley.visible:
-		_battle_parley.fit_to(map.get_global_rect())
-
-func _on_battle_deployment() -> void:
-	if not session.kernel.query(&"pending_decision").is_empty():
-		toggle_war_room()
-
-func _show_battle_decision(decision: Dictionary) -> void:
-	if state == State.MENU or _battle_encounter == null or session.kernel.state == null:
-		return
-	# the session hands the raw pending decision; its title may be a message, worded here
-	decision = Words.worded(session.kernel.data, session.kernel.state, BattlePresentation.decision(session.kernel.data, session.kernel.state, decision))
-	var view: Dictionary = session.kernel.query(&"battle_view")
-	if String(decision.get("kind", "")) == BattleParley.KIND:
-		_battle_encounter.hide()
-		_battle_panel.hide()
-		_open_parley(decision)
-	elif String(decision.get("kind", "")) == "battle_event":
-		_battle_encounter.hide()
-		_battle_parley.hide()
-		_battle_panel.show_view(view, int(decision["battle_id"]))
-	else:
-		for battle: Dictionary in view["battles"]:
-			if int(battle["id"]) == int(decision["battle_id"]):
-				_battle_panel.hide()
-				_battle_parley.hide()
-				_battle_encounter.open(session.kernel.data, session.kernel.state, decision)
-				_fit_battle_encounter()
-	_raise_overlays()
-
-## A new parley turns the camera to the field between the lines (the player may move it
-## after: showing the same parley again leaves the camera where he put it).
-func _open_parley(decision: Dictionary) -> void:
-	var view: Map3DView = current_screen.map3d_view() if current_screen != null and current_screen.has_method("map3d_view") else null
-	if view != null and _battle_parley.token() != String(decision["token"]):
-		view.look_at_pack(decision["place_pack"], session.kernel.data.bal("map3d_parley_camera_m"))
-	_battle_parley.show_parley(decision)
-	_fit_battle_encounter()
-
-## The parley answered: an accepted answer (or one already given) keeps the window, shows
-## the duel's result and holds the clock until "To battle"; a refused one says why.
-func _on_parley_selected(token: String, choice: String) -> void:
-	var battle_id := _battle_parley.battle_id()
-	var result: Dictionary = await _on_battle_decision_selected(token, choice)
-	if result["status"] == "invalid":
-		_battle_parley.show_status(Words.text(session.kernel.data, session.kernel.state, result.get("reason", "")))
-		return
-	if not result["status"] in ["accepted", "duplicate"]:
-		return
-	for battle: Dictionary in session.kernel.query(&"battle_view")["battles"]:
-		if int(battle["id"]) == battle_id:
-			_battle_parley.show_result(Words.worded(session.kernel.data, session.kernel.state, battle["duel"]))
-			session.clock.hold("parley_result")
-			_fit_battle_encounter()
-
-## "To battle": the window closes (letting the result's hold go) and the clock runs on at
-## the speed the player had.
-func _on_to_battle() -> void:
-	_battle_parley.hide()
-	session.clock.set_speed(session.clock.resume_speed)
-
-func _on_battle_decision_selected(token: String, choice: String) -> Dictionary:
-	var result: Dictionary = await session.ask(&"resolve_battle_decision", [token, choice])
-	var view: Dictionary = session.kernel.query(&"battle_view")
-	var pending: Dictionary = view["decision"]
-	if not pending.is_empty():
-		_show_battle_decision(pending)
-		if result["status"] == "invalid" and _battle_panel.visible: _battle_panel.show_result(result)
-	else:
-		_battle_encounter.hide()
-		_battle_panel.hide()
-	return result
-
-func _open_battle_for(code: String) -> void:
-	var view: Dictionary = session.kernel.query(&"battle_view")
-	for battle: Dictionary in view["battles"]:
-		for unit: Dictionary in battle["units"]:
-			if unit["code"] == code:
-				_battle_panel.show_view(view, int(battle["id"]))
-				_raise_overlays()
-				return
-
-func _refresh_battle_panel() -> void:
-	_battle_view_revision += 1
-	if session.kernel.state != null:
-		if _prisoner_panel != null and _prisoner_panel.visible:
-			_prisoner_panel.show_view(session.kernel.query(&"battle_view").get("prisoners", {}))
-		if _battle_report_panel != null and _battle_report_panel.visible:
-			_battle_report_panel.show_view(session.kernel.query(&"battle_view"))
-	if _battle_panel != null and _battle_panel.visible and session.kernel.state != null:
-		_battle_panel.show_view(session.kernel.query(&"battle_view"), _battle_panel.battle_id())
-
-func open_prisoners() -> void:
-	if _prisoner_panel == null:
-		_prisoner_panel = __new_overlay("res://scenes/panels/prisoner_panel.tscn")
-		add_child(_prisoner_panel)
-		__on_switch[_prisoner_panel] = func(_s: State) -> void: _prisoner_panel.hide()
-		_prisoner_panel.action_requested.connect(_on_prisoner_action)
-		_prisoner_panel.character_selected.connect(_open_character_record)
-	_prisoner_panel.show_view(session.kernel.query(&"battle_view").get("prisoners", {}))
-	_raise_overlays()
-
-func open_battle_reports() -> void:
-	if _battle_report_panel == null:
-		_battle_report_panel = __new_overlay("res://scenes/panels/battle_report_panel.tscn")
-		add_child(_battle_report_panel)
-		__on_switch[_battle_report_panel] = func(_s: State) -> void: _battle_report_panel.hide()
-	_battle_report_panel.show_view(session.kernel.query(&"battle_view"))
-	_raise_overlays()
-
-func _open_character_record(id: String) -> void:
-	if _character_dossier == null:
-		_character_dossier = __new_overlay("res://scenes/panels/character_dossier.tscn")
-		add_child(_character_dossier)
-		__on_switch[_character_dossier] = func(_s: State) -> void: _character_dossier.hide()
-	_character_dossier.show_character(id)
-	_raise_overlays()
-
-func _on_prisoner_action(code: String, params: Dictionary) -> void:
-	var result: Dictionary = await session.ask(&"try_execute", [ActionRequest.make(code, params)])
-	_prisoner_panel.show_view(session.kernel.query(&"battle_view").get("prisoners", {}))
-	_prisoner_panel.show_result(result)
-
-func _on_battle_order(code: String, id: int, kind: String) -> void:
-	var request_id := "battle-ui:%d:%d:%s" % [id, session.kernel.state.next_courier_id + 1, kind]
-	var result: Dictionary = await session.ask(&"try_execute", [ActionRequest.make("BATTLE_ORDER", {"regiment": code, "battle_id": id, "kind": kind, "request_id": request_id})])
-	_refresh_battle_panel()
-	_battle_panel.show_result(result)
-
-## The clock: at session.clock.speed, a day passes every
-## time_day_seconds / speed. Works finish, the thirtieth day runs the tick,
-## and an event that the tick rolls waits as its presenter's matter by the
-## seal while time runs on. Real time lives here
-## and nowhere lower: the kernel only ever sees advance_day.
-## PLAY IS THE ONLY SWITCH: the clock runs on the council
-## stage as well as the court, so nobody has to wave the ministers on before
-## time will move.
-var _king_bridge := KingMapBridge.new()
-
-func _refresh_king_map() -> void:
-	if session.kernel.state == null or current_screen == null or not current_screen.has_method("map3d_view"):
-		return
-	var view: Map3DView = current_screen.map3d_view()
-	if view == null: return
-	if not view.has_meta("king_orders_bound"):
-		var menu := load("res://scenes/panels/king_order_menu.tscn").instantiate() as KingOrderMenu
-		current_screen.add_child(menu)
-		menu.follow(view, current_screen.find_child("ArmyOrders", true, false) as ArmyOrderMenu,
-			current_screen.find_child("SpyOrders", true, false) as SpyOrderMenu)
-		view.set_meta("king_orders_bound", true)
-	if int(view.get_meta("battle_snapshot_revision", -1)) != _battle_view_revision:
-		view.apply_battle_snapshot(BattlePresentation.map_snapshot(session.kernel.data, session.kernel.state, session.kernel.data.resolve_realm("player_realm")))
-		view.set_meta("battle_snapshot_revision", _battle_view_revision)
-	var snapshot := _king_bridge.make(session.kernel.data, session.kernel.state, game_settings.dev_mode())
-	if int(view.get_meta("king_snapshot_revision", -1)) != _king_bridge.revision:
-		view.call("apply_snapshot", snapshot)
-		view.set_meta("king_snapshot_revision", _king_bridge.revision)
-
-## Time runs on the court or the conversation, on a running clock, with the
-## pause menu shut and no spy's report open or waiting (a sealed one may still
-## be flying to the tab): no time banks behind it, or the days it held back
-## would all run the frame after its Seal (final review M6).
-func time_may_run() -> bool:
-	if not state in [State.COURT, State.CONVERSATION] or session.kernel.state == null or session.clock.speed <= 0:
-		return false
-	if _pause_menu != null and _pause_menu.visible:
-		return false
-	return reports.none_waiting()
-
-
-## One completed day, for the player: its news (dated the day that ended, not
-## the one begun), its new letters, and on the month's end the report and the
-## waiting matter.
-func on_day_ended(out: Dictionary) -> void:
-	var notices: Dictionary = out["day_start"]
-	var before := works_progress(notices)
-	var missives_before := int(notices["missive_id"])
-	session.news_day = int(out["ended"])
-	# The news bar: a work's progress at each milestone,
-	# then the day's own lines.
-	announce_milestones(before, works_progress())
-	for line: String in DayNews.lines(session.kernel.data, session.kernel.state, out):
-		session.publish_news(line)
-	var new_ids: Array = []
-	for id in range(int(out.get("missives_from", missives_before)) + 1, session.kernel.state.next_missive_id + 1):
-		new_ids.append(id)
-	reports.on_new_missives(new_ids)
-	if bool(out["ticked"]):
-		_pending_report = session.kernel.current_report
-		announce_month(_pending_report)
-		if not session.kernel.state.pending_event.is_empty():
-			# The event WAITS on the table as its presenter's matter 
-			#the screen stays, the
-			# presenter's miniature is marked and the bubble rises under it;
-			# a click on them brings it on. Time runs on — an unheard matter
-			# never stops the clock (the same day: 玩家不点开的话，
-			# 游戏照样继续); the kernel holds it, and any chapter beat behind
-			# it, until it is heard.
-			if current_screen != null and current_screen.has_method("council_handle"):
-				var seal := current_screen.council_handle() as WaxSeal
-				if seal != null:
-					seal.nudge()
-	session.news_day = -1
-
-## The kernel stopped the day on an error: the news bar says so (the session holds
-## the clock until the player restarts or loads).
-func on_day_stopped(error: Variant) -> void:
-	session.publish_news(CampaignMessages.day_stopped(session.kernel.data, session.kernel.state, error))
-
-## The kernel's `decision` event: the clock has already stopped for it (the session
-## holds it, and a hold forgets the banked time); the encounter is redrawn.
-func _on_battle_decision_changed(_decision: Dictionary) -> void:
-	_refresh_battle_encounter()
-
-func _refresh_battle_encounter() -> void:
-	if _battle_encounter == null:
-		return
-	var decision: Dictionary = session.kernel.query(&"pending_decision")
-	if state == State.MENU or decision.is_empty() \
-			or (_war_room_screen != null and _war_room_screen.visible):
-		_battle_encounter.hide()
-		if not decision.is_empty() and _battle_parley != null:
-			_battle_parley.hide()
-		return
-	_show_battle_decision(decision)
-
-## Every work in progress's share done: "cell|building" -> 0..1.
-func works_progress(snapshot: Dictionary = {}) -> Dictionary:
-	var out: Dictionary = {}
-	if session.kernel.state == null:
-		return out
-	var observed: GameState = session.kernel.state
-	if not snapshot.is_empty():
-		observed = GameState.new()
-		observed.tick = int(snapshot["tick"])
-		observed.day = int(snapshot["day"])
-		observed.manor_works = snapshot["works"]
-	for key: String in observed.manor_works:
-		for w: Dictionary in observed.manor_works[key]:
-			out["%s|%s" % [key, String(w["building"])]] = ManorBuildings.work_progress(observed, int(key), String(w["building"]))
-	return out
-
-## A headline for every work that crossed a milestone (screens/ui/balance.csv
-## news_build_milestone_1 and _2, 30% and 70%) between two readings;
-## completion has its own line.
-func announce_milestones(before: Dictionary, now: Dictionary) -> void:
-	var marks := [session.kernel.data.bal("news_build_milestone_1"), session.kernel.data.bal("news_build_milestone_2")]
-	var keys: Array = now.keys()
-	keys.sort()
-	for key: String in keys:
-		var was := float(before.get(key, 0.0))
-		var is_now := float(now[key])
-		for mark: float in marks:
-			if was < mark and is_now >= mark and is_now < 1.0:
-				var cell := int(key.get_slice("|", 0))
-				var code := key.get_slice("|", 1)
-				session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.news.build_milestone",
-					{"building": code, "manor": cell, "pct": roundi(mark * 100.0)}))
-
-## The month's close as news: what the crown's treasury and the lord's purse
-## took, and an event if one waits. (Other important news is a placeholder
-## for now: this is where it will go.)
-func announce_month(report: TickReport) -> void:
-	if report == null:
-		return
-	var crown := 0.0
-	var lord := 0.0
-	for d in report.metric_deltas:
-		match String(d["metric"]):
-			"treasury":
-				crown += float(d["delta"])
-			"lord_gold":
-				lord += float(d["delta"])
-	session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.shell.month_closes", {"crown_signed": roundi(crown), "lord_signed": roundi(lord)}))
-	_announce_waiting_matter()
 
 # --- Settings ---------------------------------------------------------------
 # The values, their file and the menu rows are GameSettings'; what a turned
@@ -613,223 +275,20 @@ func fps_counter() -> FpsCounter:
 # LEDGER, WAR ROOM, MISSIVE and LAWS lie over the map one at a time: each
 # toggle passes the same door and puts the others (and the info screen) away.
 
-## The door every tool but the room itself passes: not on the title, and out
-## of the WAR ROOM first — when the room must ask, `retry` runs once it is left.
-func __tool_door(retry: Callable) -> bool:
-	if state == State.MENU:
-		return false
-	if _room_must_ask():
-		leave_war_room(retry)
-		return false
-	return true
-
-## Puts every tool but `keep` away, and the info screen.
-func __step_aside_for(keep: Node) -> void:
-	if keep != _missive_screen:
-		_missive_screen.visible = false
-	if keep != _laws_screen:
-		_laws_screen.close()
-	_info_screen.hide()
-	if keep != _ledger_screen:
-		_ledger_screen.close()
-	if keep != _war_room_screen:
-		_war_room_screen.close()
-
-## LEDGER (spec 2026-09-30-ledger-ontology-design §6.1): the realm's ontology,
-## laid exactly over the map panel so both columns keep their kinds; the map
-## stops rendering underneath it and resumes when it closes. It sits below
-## the pause menu, above screens.
-func toggle_ledger() -> void:
-	if not __tool_door(toggle_ledger):
-		return
-	__step_aside_for(_ledger_screen)
-	if _ledger_screen.visible:
-		_ledger_screen.close()
-		return
-	if current_screen == null or not current_screen.has_method("map_panel"):
-		return
-	var map: Control = current_screen.map_panel()
-	# The map panel narrows for the council column and moves with the left
-	# column: the LEDGER follows it (the connection dies with the screen).
-	if not map.item_rect_changed.is_connected(_fit_ledger):
-		map.item_rect_changed.connect(_fit_ledger)
-	_fit_ledger()
-	# The map stops rendering under the LEDGER. map3d_view() is null until the
-	# map was first shown (and always in the suite, map3d_default 0), so the
-	# view is put away directly rather than through set_map3d_view.
-	var map_view: Map3DView = current_screen.map3d_view() if current_screen.has_method("map3d_view") else null
-	if map_view != null:
-		map_view.deactivate()
-	_ledger_screen.open(current_screen.detail_panel())
-
-func _fit_ledger() -> void:
-	if current_screen == null or not current_screen.has_method("map_panel"):
-		return
-	var map: Control = current_screen.map_panel()
-	_ledger_screen.position = map.global_position
-	_ledger_screen.size = map.size
 
 func ledger_screen() -> LedgerScreen:
 	return _ledger_screen
 
-## The one door out of the WAR ROOM (spec 2026-10-02-war-room-v2 §3.2):
-## with drafts on the table the room asks first (Deploy / Discard / Keep /
-## Stay); `then` runs once it is left — never if the player stays.
-func leave_war_room(then: Callable) -> void:
-	if _war_room_screen == null or not _war_room_screen.visible:
-		if then.is_valid():
-			then.call()
-		return
-	if session.kernel.state == null or not WarDrafts.any(session.kernel.state):
-		_war_room_screen.close()
-		if then.is_valid():
-			then.call()
-		return
-	# the question must be seen: what lies over the room steps aside
-	if _pause_menu != null and _pause_menu.visible:
-		toggle_pause_menu()
-	_missive_screen.visible = false
-	_laws_screen.close()
-	_war_room_screen.ask_leave(then)
-
-## True when leaving the room must ask first: every door checks it and goes
-## round through leave_war_room.
-func _room_must_ask() -> bool:
-	return _war_room_screen != null and _war_room_screen.visible and session.kernel.state != null \
-		and WarDrafts.any(session.kernel.state)
-
-## WAR ROOM (spec 2026-10-01-war-room-design §1): the plotting room, laid over
-## the map panel like the LEDGER; the map stops rendering under it.
-func toggle_war_room() -> void:
-	if state == State.MENU:
-		return
-	if _war_room_screen.visible:
-		leave_war_room(Callable())
-		return
-	__step_aside_for(_war_room_screen)
-	# the parley's window does not stand over the room: a pending choice opens again as it closes
-	_battle_parley.hide()
-	if current_screen == null or not current_screen.has_method("map_panel"):
-		return
-	var map: Control = current_screen.map_panel()
-	if not map.item_rect_changed.is_connected(_fit_war_room):
-		map.item_rect_changed.connect(_fit_war_room)
-	var wide := war_room_rect()
-	var map_view: Map3DView = current_screen.map3d_view() if current_screen.has_method("map3d_view") else null
-	# the screen as it lies now: the scroll covers it as it comes down
-	var cover := WarScrollReveal.capture(get_viewport(), wide)
-	if map_view != null:
-		map_view.deactivate()
-	# An aim armed on the map's own menu (piece, MARCH…) must not survive into
-	# the room: both menus would hold one.
-	var map_orders := current_screen.find_child("ArmyOrders", true, false) as ArmyOrderMenu
-	if map_orders != null:
-		map_orders.withdraw_aim()
-	# The room is laid over the map and the left column at once and comes down
-	# over them like a hanging scroll.
-	_war_room_screen.position = wide.position
-	_war_room_screen.size = wide.size
-	_war_room_screen.open()
-	_refresh_battle_encounter()
-	WarScrollReveal.play(self, wide, cover, true, session.kernel.data.bal("war_unroll_s"), session.kernel.data.bal("war_unroll_roller_px"))
-
-func _fit_war_room() -> void:
-	if current_screen == null or not current_screen.has_method("map_panel"):
-		return
-	var r := war_room_rect()
-	_war_room_screen.position = r.position
-	_war_room_screen.size = r.size
-
-## The WAR ROOM's rect (spec 2026-10-02-war-room-v2 §1.2): from the left
-## column's left edge to the map's right edge, the map's height; the map's own
-## rect on a screen without a left column.
-func war_room_rect() -> Rect2:
-	var map: Control = current_screen.map_panel()
-	var r := Rect2(map.global_position, map.size)
-	if current_screen.has_method("left_column"):
-		var col: Control = current_screen.left_column()
-		r = Rect2(Vector2(col.global_position.x, map.global_position.y),
-			Vector2(map.global_position.x + map.size.x - col.global_position.x, map.size.y))
-	return r
 
 func war_room_screen() -> WarRoomScreen:
 	return _war_room_screen
 
-## An order that needs the map (LedgerScreen.show_requested): the LEDGER has
-## already closed, and its `closed` ran _sync_map_view, which brought the map
-## back before this centres it and opens the subject's card.
-func _on_ledger_show(subject: Dictionary) -> void:
-	_on_missive_show(subject)
 
 ## The Missive board overlay (spec 2026-09-28 §2): a screen of its own, like
 ## the LEDGER, toggled by its tab.
 func missive_screen() -> MissiveScreen:
 	return _missive_screen
 
-func toggle_missives() -> void:
-	if not __tool_door(toggle_missives):
-		return
-	__step_aside_for(_missive_screen)
-	_missive_screen.visible = not _missive_screen.visible
-	if _missive_screen.visible:
-		# The frame must clear the active screen's own top bar (fix round 1
-		# finding 5): it used to sit under the fixed 48 px margin alone.
-		_missive_screen.set_top_inset(_active_top_bar_height())
-
-## The active screen's own TopBar height, or 0.0 before one exists (MENU) —
-## the Missive board's frame (fix round 1 finding 5) must never sit under it.
-func _active_top_bar_height() -> float:
-	if current_screen != null and current_screen.has_method("top_bar"):
-		var tb: TopBar = current_screen.top_bar()
-		if tb != null:
-			return tb.bar_height()
-	return 0.0
-
-## The MISSIVE tab's badge: how many letters the player has not yet SEEN
-## (玩家看过了信息就不算新的了; MissiveLog.unseen). A letter
-## landing calls it, so an OPEN board takes the letter in too (final review
-## M4) and sees it — unless the board itself asked, having just redrawn.
-func refresh_missive_badge(and_board := true) -> void:
-	if session.kernel.state != null and missive_board_shown():
-		session.send(&"mark_missives_seen")   # its signal comes back here once, then finds nothing new
-	if _bottom_bar != null and session.kernel.state != null:
-		_bottom_bar.set_badge("MISSIVE", MissiveLog.unseen(session.kernel.state))
-	if and_board and _missive_screen != null and _missive_screen.visible and session.kernel.state != null:
-		_missive_screen.refresh()
-	if and_board and _war_room_screen != null and _war_room_screen.visible:
-		_war_room_screen.refresh_board()
-
-## Whether a Missive board is in front of the player: the overlay, or the
-## WAR ROOM's easel faced (WarRoomScreen.facing_board).
-func missive_board_shown() -> bool:
-	if _missive_screen != null and _missive_screen.is_visible_in_tree():
-		return true
-	return _war_room_screen != null and _war_room_screen.facing_board()
-
-func _mark_seen_if_shown() -> void:
-	if _missive_screen.is_visible_in_tree():
-		session.send(&"mark_missives_seen")
-
-## A note on the WAR ROOM's easel (spec 2026-10-02-war-room-v2 §1.3): the
-## Missive board opens on that letter OVER the room, which stays open, so
-## closing the board returns to the easel.
-func open_missive_over_war_room(id: int) -> void:
-	_info_screen.hide()
-	_laws_screen.close()
-	_missive_screen.visible = true
-	_missive_screen.set_top_inset(_active_top_bar_height())
-	_missive_screen.select(id)
-
-## LAWS (spec 2026-10-08-laws-tab-design §5): the laws screen over the map,
-## a toggle like MISSIVE; the other overlays step aside. It holds no clock.
-func toggle_laws() -> void:
-	if not __tool_door(toggle_laws):
-		return
-	__step_aside_for(_laws_screen)
-	if _laws_screen.visible:
-		_laws_screen.close()
-	else:
-		_laws_screen.open()
 
 func laws_screen() -> LawsScreen:
 	return _laws_screen
@@ -839,62 +298,13 @@ func report_popup() -> MissiveReportPopup:
 	return _report_popup
 
 
-## Show on map (spec 2026-09-28 §2): the view looks at the letter's place and
-## the left column opens its card, through the view's own signals.
-func _on_missive_show(subject: Dictionary) -> void:
-	if String(subject.get("kind", "")) == "ledger":
-		_open_ledger_on(String(subject.get("code", "")))
-		return
-	if _room_must_ask():
-		_missive_screen.visible = false   # the question is asked in the room, over nothing
-		leave_war_room(_on_missive_show.bind(subject))
-		return
-	if _war_room_screen != null and _war_room_screen.visible:
-		_war_room_screen.close(false)   # the board opened over the room: the place is on the map, not under the room (and the last frame is the board, not the room: no scroll)
-		_sync_map_view()
-	var view: Map3DView = current_screen.map3d_view() if current_screen != null and current_screen.has_method("map3d_view") else null
-	if view == null:
-		return
-	view.look_at_pack(Vector2(float(subject["x"]), float(subject["y"])))
-	match String(subject["kind"]):
-		"manor":
-			view.object_selected.emit({"title": MapManors.label_of(session.kernel.data, int(subject["cell"])),
-				"obj": {"kind": "manor", "cell": int(subject["cell"])}})
-		"province":
-			view.province_selected.emit(String(subject["code"]))
-		"burg":
-			var code := String(subject["code"])
-			view.object_selected.emit({"title": String((session.kernel.data.burgs.get(code, {}) as Dictionary).get("label", code)),
-				"obj": {"kind": "burg", "code": code}})
-		"regiment":  # a receipt: its regiment's card (final review M3)
-			var code := String(subject["code"])
-			if not Units.row(session.kernel.data, code, session.kernel.state).is_empty():
-				var picked := {"kind": "army", "code": code}
-				view.object_selected.emit({"title": MapObjects.label_of(session.kernel.data, picked), "obj": picked})
-
-## An audit letter's "Open the LEDGER" (final review M1): the LEDGER opens
-## on the cluster that holds the audited flow's type.
-func _open_ledger_on(flow: String) -> void:
-	if _room_must_ask():
-		leave_war_room(_open_ledger_on.bind(flow))
-		return
-	if not _ledger_screen.visible:
-		toggle_ledger()
-	if not _ledger_screen.visible:
-		return
-	var cluster := String(Ledger.type_row(session.kernel.data, flow).get("cluster", ""))
-	for c: Dictionary in session.kernel.data.ledger_clusters:
-		if String(c["cluster"]) == cluster:
-			_ledger_screen.set_lens(String(c["lens"]))
-			break
-
 ## Bottom bar routing: MAP is the default view (close every overlay — the
 ## live world map sits in the court screen's middle zone, user ruling),
 ## LEDGER, MISSIVE and LAWS toggle their screens, the rest open
 ## their info table.
 func _on_bottom_tab(tab: String) -> void:
-	if tab != "WAR ROOM" and _room_must_ask():
-		leave_war_room(_on_bottom_tab.bind(tab))
+	if tab != "WAR ROOM" and tools.room_must_ask():
+		tools.leave_war_room(_on_bottom_tab.bind(tab))
 		return
 	match tab:
 		"HEIGHTS":
@@ -914,16 +324,16 @@ func _on_bottom_tab(tab: String) -> void:
 		"LEDGER":
 			_info_screen.hide()
 			_missive_screen.visible = false
-			toggle_ledger()
+			tools.toggle_ledger()
 		"WAR ROOM":
 			_info_screen.hide()
 			_missive_screen.visible = false
-			toggle_war_room()
+			tools.toggle_war_room()
 		"MISSIVE":
 			_info_screen.hide()
-			toggle_missives()
+			tools.toggle_missives()
 		"LAWS":
-			toggle_laws()
+			tools.toggle_laws()
 		_:
 			_ledger_screen.close()
 			_war_room_screen.close()
@@ -941,7 +351,7 @@ func set_height_view(on: bool) -> void:
 		set_manor_view(false)
 	if _bottom_bar != null:
 		_bottom_bar.set_toggled("HEIGHTS", on)
-	_sync_map_view()
+	sync_map_view()
 
 func height_view() -> bool:
 	return _height_view
@@ -961,7 +371,7 @@ func set_manor_view(on: bool) -> void:
 		_bottom_bar.set_toggled("MANORS", on)
 	if current_screen != null and current_screen.has_method("set_manor_view"):
 		current_screen.set_manor_view(on)
-	_sync_map_view()
+	sync_map_view()
 
 func manor_view() -> bool:
 	return _manor_view
@@ -983,7 +393,7 @@ func army_view() -> bool:
 ## balance map3d_default 0 holds it unloaded — the test suite does, since a
 ## headless run cannot render Terrain3D (tests/session_test.gd). Runs on every
 ## layer change and every screen swap.
-func _sync_map_view() -> void:
+func sync_map_view() -> void:
 	var on := session.kernel.data.bal("map3d_default") > 0.0
 	_map3d_view = on and map3d_available()
 	if current_screen != null and current_screen.has_method("set_map3d_theme"):
@@ -1005,25 +415,11 @@ func map3d_available() -> bool:
 ## Test/tool seam: pretend the pack's 3D scene is (or is not) built.
 func force_map3d_scene(has: bool) -> void:
 	_map3d_scene = 1 if has else 0
-	_sync_map_view()
+	sync_map_view()
 
 func map3d_view() -> bool:
 	return _map3d_view
 
-## Tools only: keep the clock short of the month's end (tools/map3d/bench.gd
-## runs the clock for real per-frame cost, but a completed month can roll a
-## random event mid-bench, which stops the clock and swaps the screen to the
-## council — freeing whatever the caller is timing). The kernel rolls the day back
-## to 1 once it passes `day_ceiling` (session.hold_day_before_month_end — the
-## state is the kernel's to write); the root forgets its own accumulated clock
-## seconds with it.
-func hold_clock_before_month_end(day_ceiling: int) -> void:
-	# posted only when due: the benches ask every frame, and a debug build's step costs the write seal
-	if session.kernel.state == null or session.kernel.state.day <= day_ceiling:
-		return
-	session.send(&"hold_day_before_month_end", [day_ceiling], func(rolled: bool) -> void:
-		if rolled:
-			session.clock.forget_banked())
 
 func bottom_bar() -> BottomBar:
 	return _bottom_bar
@@ -1033,6 +429,10 @@ func news_ticker() -> NewsTicker:
 
 func info_screen() -> InfoScreen:
 	return _info_screen
+
+## The pause menu (made by the flow, GameRoot), or null before it is.
+func pause_menu() -> Control:
+	return _pause_menu
 
 func _switch_to(new_state: State) -> void:
 	if current_screen != null:
@@ -1059,16 +459,16 @@ func _switch_to(new_state: State) -> void:
 	add_child(current_screen)
 	if current_screen.has_method("military_panel"):
 		current_screen.military_panel().recruitment_requested.connect(open_recruitment)
-		current_screen.military_panel().prisoners_requested.connect(open_prisoners)
-		current_screen.military_panel().battle_reports_requested.connect(open_battle_reports)
+		current_screen.military_panel().prisoners_requested.connect(battles.open_prisoners)
+		current_screen.military_panel().battle_reports_requested.connect(battles.open_reports)
 	if current_screen != null and current_screen.has_method("set_military_view"):
 		current_screen.set_military_view(_army_view)
-	_sync_map_view()
+	sync_map_view()
 	# Overlays stay above screens across swaps: bottom bar, then info and
 	# the LEDGER, with the pause menu topmost.
 	for o: Node in _overlays_in_order():
 		_settle_overlay(o, new_state)
-	_refresh_battle_encounter()
+	battles.refresh_encounter()
 
 ## An audience with councillor `id` from the court (a click
 ## on their miniature by the seal): the conversation stage opens on them —
@@ -1078,8 +478,8 @@ func _switch_to(new_state: State) -> void:
 func audience_with(id: String) -> void:
 	if session.kernel.state == null or not session.kernel.state.characters.has(id):
 		return
-	if _room_must_ask():
-		leave_war_room(audience_with.bind(id))
+	if tools.room_must_ask():
+		tools.leave_war_room(audience_with.bind(id))
 		return
 	var c: Character = session.kernel.state.characters[id]
 	var beats: Array = []
@@ -1096,7 +496,7 @@ func audience_with(id: String) -> void:
 		beats.append({"kind": "minister", "portrait_id": id, "speaker": c.display_name,
 			"text": TemplateVoicer.line_for(session.kernel.data, "audience_open", c.traits, session.kernel.state.tick),
 			"suggestions": []})
-	_pending_report = null
+	pending_report = null
 	_switch_to(State.CONVERSATION)
 	var stage := current_screen as ConversationScene
 	stage.seek(id, String(beats[0]["kind"]) != "event")
@@ -1107,21 +507,21 @@ func audience_with(id: String) -> void:
 ## (metrics + suggestions), not a re-rendered briefing/outcome transcript.
 func _on_conversation_finished() -> void:
 	_switch_to(State.COURT)
-	current_screen.enter_court(_pending_report)
-	_pending_report = null
+	current_screen.enter_court(pending_report)
+	pending_report = null
 
 
 ## The paid recruitment window is created only when the host asks for it.
 func open_recruitment() -> void:
 	if _recruitment_panel == null:
-		_recruitment_panel = __new_overlay("res://scenes/panels/army_recruitment_panel.tscn")
+		_recruitment_panel = new_overlay("res://scenes/panels/army_recruitment_panel.tscn")
 		add_child(_recruitment_panel)
-		__on_switch[_recruitment_panel] = func(_s: State) -> void: _recruitment_panel.close()
+		set_switch_rule(_recruitment_panel, func(_s: State) -> void: _recruitment_panel.close())
 		_recruitment_panel.above.append(_report_popup)
 		_recruitment_panel.above.append(_pause_menu)
 		_laws_screen.above.append(_recruitment_panel)
 	_recruitment_panel.open()
-	_raise_overlays()
+	raise_overlays()
 
 func recruitment_panel() -> Control:
 	return _recruitment_panel

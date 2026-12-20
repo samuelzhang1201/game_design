@@ -103,7 +103,10 @@ func _requires_met(requires: String, state: GameState) -> bool:
 	return TriggerDsl.evaluate(requires, state, data)
 
 ## Answers the pending event and opens a due war beat behind it: `pending_event`
-## may hold that beat when this returns.
+## may hold that beat when this returns. Replies {event_id, choice_id, label,
+## effects, drift, pose}: `pose` is the choice row's optional authored
+## pose for the event's presenter (a talk_poses.csv code, "" when none is
+## written), carried as a code for the screen.
 func apply_choice(choice_id: String, state: GameState) -> Dictionary:
 	if state.pending_event.is_empty():
 		return {}
@@ -119,7 +122,8 @@ func apply_choice(choice_id: String, state: GameState) -> Dictionary:
 			# FIX 2(a): pass the choice's own label as the effects' narration
 			# reason (ConversationScene._on_event_choice narrates metric effects
 			# via TemplateVoicer — see event_effects.gd).
-			var effects := EventEffects.apply(String(c["effects"]), state, data, DataRepository.authored(c, "label"))
+			var effects := EventEffects.apply(String(c["effects"]), state, data,
+				DataRepository.authored(c, "label"), DataRepository.ops_line(c, "effects"))
 			var sig := {}
 			for ax in OpinionDrift.AXES:
 				sig[ax] = float(c[ax])
@@ -133,5 +137,6 @@ func apply_choice(choice_id: String, state: GameState) -> Dictionary:
 			state.pending_event = {}
 			__open_war_beat(state)
 			return {"event_id": event_id, "choice_id": choice_id,
-				"label": String(c["label"]), "effects": effects, "drift": drift}
+				"label": String(c["label"]), "effects": effects, "drift": drift,
+				"pose": String(c.get("pose", ""))}
 	return {}

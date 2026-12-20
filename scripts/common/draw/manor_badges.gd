@@ -51,7 +51,7 @@ static func place(repo: DataRepository, manors: Array, with_label: bool) -> Arra
 		var tag := MapEconomy.good_tag(repo, String(m["good"]))
 		# Not every good has a drawing yet (goods_marks.tres); those wear
 		# their category's glyph from data/screens/ui/resource_icons.csv instead.
-		var glyph := String((repo.resource_icons.get("tag_" + tag, {}) as Dictionary).get("icon", ""))
+		var glyph := "tag_" + tag if repo.resource_icons.has("tag_" + tag) else ""
 		var entry := m.duplicate()
 		entry.merge({"text": text, "badge": badge, "label": null,
 			"texture": tex, "glyph": glyph, "rect": whole,
@@ -92,7 +92,7 @@ static func draw(ci: CanvasItem, repo: DataRepository, badges: Array) -> void:
 			var w := side * float(tex.get_width()) / float(tex.get_height())
 			ci.draw_texture_rect(tex, Rect2(c - Vector2(w, side) * 0.5, Vector2(w, side)), false)
 		elif String(b["glyph"]) != "":
-			ResourceIcon.draw_glyph(ci, String(b["glyph"]), c, side * 0.8, glyph_ink)
+			ResourceIcon.draw_icon(ci, String(b["glyph"]), c, side * 0.8, glyph_ink)
 		if b["label"] != null:
 			var label: Rect2 = b["label"]
 			ci.draw_rect(label.grow(1.0), ink)
@@ -123,4 +123,4 @@ static func draw_centered_text(ci: CanvasItem, font: Font, rect: Rect2, text: St
 	var desc := font.get_descent(font_px)
 	var base := Vector2(rect.position.x + (rect.size.x - text_width(font, text, font_px)) * 0.5,
 		rect.position.y + (rect.size.y - asc - desc) * 0.5 + asc)
-	ci.draw_string(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_px, color)
+	DrawText.line(ci, font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_px, color)

@@ -151,3 +151,97 @@ func test_an_annexation_survives_a_save() -> void:
 	var loaded := GameState.from_dict(s.to_dict())
 	assert_eq(MapManors.province_of(data, cell, loaded), target)
 	assert_eq(loaded.manor_province, s.manor_province)
+
+
+func test_a_bought_manor_pays_its_house() -> void:
+	var cell := _manor_of_kind("domestic")
+	var seller := MapManors.owner_of(data, s, cell)
+	var price := int(MapManors.price_of(data, s, cell))
+	s.metrics["lord_gold"] = price + 100.0
+	var before := int(s.houses[seller]["purse"])
+	sys.execute(ActionRequest.make("MANOR_BUY", {"manor": cell}), s)
+	assert_eq(int(s.houses[seller]["purse"]), before + price)
+
+func test_a_manor_bought_across_the_border_moves_no_realm_purse() -> void:
+	var cell := _manor_of_kind("foreign", 0)
+	assert_gt(cell, -1)
+	s.metrics["treasury"] = 1000000.0
+	var before := s.houses.duplicate(true)
+	sys.execute(ActionRequest.make("MANOR_BUY", {"manor": cell}), s)
+	assert_eq(s.houses, before)
+
+func test_a_house_buys_back_only_what_it_can_pay() -> void:
+	var cell := _manor_of_kind("domestic")
+	s.metrics["lord_gold"] = MapManors.price_of(data, s, cell) + 1000.0
+	sys.execute(ActionRequest.make("MANOR_BUY", {"manor": cell}), s)
+	var buyer := MapManors.default_owner(data, s, cell)
+	var price := int(MapManors.sell_price_of(data, s, cell))
+	var sell := ActionRequest.make("MANOR_SELL", {"manor": cell})
+	s.houses[buyer]["purse"] = price - 1
+	assert_eq(Msg.key_of(sys.validate(sell, s)), "order.refused.house_cannot_pay")
+	s.houses[buyer]["purse"] = price
+	assert_eq(sys.validate(sell, s), Msg.ok())
+	sys.execute(sell, s)
+	assert_eq(int(s.houses[buyer]["purse"]), 0)
+
+# ---- a house keeps the land its soldiers stand on (ECONOMY_SYSTEM.md §5.1) ----
+
+## A province of the realm with an odd number of manors (three or more) whose
+## own house has a record: the house holds one more than the crown, so one more
+## sold to the crown moves control. Returns {house, province, cell} where cell
+## is a manor of the house to buy.
+func _contested() -> Dictionary:
+	var codes: Array = data.provinces.keys()
+	codes.sort()
+	for province: String in codes:
+		if not MapObjects.province_is_players(data, s, province):
+			continue
+		var family := MapManors.province_house(data, s, province)
+		var cells := MapManors.manors_of_province(data, province, s)
+		if cells.size() < 3 or cells.size() % 2 == 0 or family == "" or family == MapManors.crown(s) or not s.houses.has(family):
+			continue
+		for i in cells.size():
+			MapManors.set_owner(data, s, cells[i], family if i <= cells.size() / 2 else MapManors.crown(s), Msg.make("manor.reason.test"))
+		if String(MapManors.purchase_kind(data, s, cells[0])["kind"]) == "":
+			continue
+		return {"house": family, "province": province, "cell": cells[0]}
+	return {}
+
+func _set_regard(family: String, regard: int) -> void:
+	s.houses[family]["memory"] = 0
+	s.houses[family]["memory"] = regard - HouseContract.regard(data, s, family)
+
+func _buy_refusal(cell: int) -> String:
+	s.metrics["lord_gold"] = 1000000.0
+	s.metrics["treasury"] = 1000000.0
+	return Msg.key_of(sys.validate(ActionRequest.make("MANOR_BUY", {"manor": cell}), s))
+
+func test_a_house_will_not_sell_the_manor_that_costs_it_its_province_below_regard_50() -> void:
+	var c := _contested()
+	assert_false(c.is_empty(), "the pack has a three-manor province of a house")
+	assert_eq(MapManors.controller_of(data, s, c["province"]), c["house"])
+	_set_regard(c["house"], 49)
+	assert_eq(_buy_refusal(c["cell"]), "order.refused.house_keeps_province")
+	_set_regard(c["house"], 50)
+	assert_ne(_buy_refusal(c["cell"]), "order.refused.house_keeps_province")
+
+func test_a_house_that_owes_over_a_year_of_dues_sells_anyway() -> void:
+	var c := _contested()
+	var family: String = c["house"]
+	_set_regard(family, 0)
+	var tax := int((RealmEconomy.realm(data, s)["by_house"] as Dictionary).get(family, 0))
+	var dues := int(HouseContract.month(data, tax, 0, 0)["dues"])
+	var months := int(data.bal("house_sell_keep_dues_months"))
+	s.houses[family]["unpaid"] = dues * months
+	assert_eq(_buy_refusal(c["cell"]), "order.refused.house_keeps_province", "a year's dues exactly is not past it")
+	s.houses[family]["unpaid"] = dues * months + 1
+	assert_ne(_buy_refusal(c["cell"]), "order.refused.house_keeps_province")
+
+func test_a_manor_that_leaves_control_unchanged_is_bought_as_before() -> void:
+	var c := _contested()
+	var family: String = c["house"]
+	for cell: int in MapManors.manors_of_province(data, c["province"], s):
+		MapManors.set_owner(data, s, cell, family, Msg.make("manor.reason.test"))
+	assert_eq(MapManors.controller_of(data, s, c["province"]), family)
+	_set_regard(family, -50)
+	assert_ne(_buy_refusal(c["cell"]), "order.refused.house_keeps_province", "all but one of the house's manors leaves it control")

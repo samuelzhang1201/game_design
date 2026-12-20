@@ -39,4 +39,4 @@ func _draw() -> void:
 		var rect := Rect2(top + Vector2((text_offset.x - icon_size.x) * 0.5, (row_size.y - icon_size.y) * 0.5), icon_size)
 		symbols.draw_symbol(self, rect, "infantry" if key == "royal" else (key if symbols.glyphs.has(key) else ""), key if symbols.frames.has(key) else "own", key == "royal")
 		if symbols.font != null:
-			draw_string(symbols.font, top + text_offset, String(symbols.labels.get(key, key)), HORIZONTAL_ALIGNMENT_LEFT, -1, symbols.font_px, text_ink)
+			DrawText.line(self, symbols.font, top + text_offset, String(symbols.labels.get(key, key)), HORIZONTAL_ALIGNMENT_LEFT, -1, symbols.font_px, text_ink)

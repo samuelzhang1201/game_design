@@ -6,16 +6,11 @@ func test_projection_actions_override_orders_and_snapshot_is_copied() -> void:
 	var snapshot := {"map_units": {"own": {"action": "ATTACK"}, "seen": {"action": "DEFEND"}}}
 	signals.apply_snapshot(snapshot)
 	snapshot["map_units"]["own"]["action"] = "GARRISON"
-	assert_eq(signals.action_for("own", "STANDBY"), "ATTACK")
-	assert_eq(signals.action_for("seen", "STANDBY"), "DEFEND")
-	assert_eq(signals.action_for("hidden", "GARRISON"), "GARRISON")
-	for action: String in ["GARRISON", "MARCH"]:
-		signals.apply_snapshot({"map_units": {"own": {"action": action}}})
-		assert_eq(signals.action_for("own", "STANDBY"), action)
-	signals.apply_snapshot({"map_units": {"own": {"action": "SECRET"}}})
-	assert_eq(signals.action_for("own", "STANDBY"), "STANDBY")
+	assert_eq(signals.action_of("own"), "ATTACK")
+	assert_eq(signals.action_of("seen"), "DEFEND")
+	assert_eq(signals.action_of("hidden"), "", "outside a battle there is no projected action")
 	signals.apply_snapshot({})
-	assert_eq(signals.action_for("own", "STANDBY"), "STANDBY", "stale battle pose is cleared")
+	assert_eq(signals.action_of("own"), "", "stale battle pose is cleared")
 
 
 func test_signals_follow_real_piece_and_disappear_with_projection() -> void:
@@ -53,12 +48,13 @@ func test_real_unit_rigs_supply_attack_defend_garrison_and_march() -> void:
 		if anim == null:
 			continue
 		for action: String in ["ATTACK", "DEFEND", "GARRISON", "MARCH"]:
-			assert_ne(Map3DUnits.clip_named(anim, action), "", arm + " " + action)
+			assert_ne(Map3DAnimator.clip_named(anim, action), "", arm + " " + action)
 
 func test_real_march_precedes_stationary_battle_pose() -> void:
 	var signals := Map3DBattleSignals.new()
 	signals.apply_snapshot({"map_units": {"retreating": {"action": "DEFEND"}}})
-	assert_eq(signals.action_for("retreating", "MARCH"), "MARCH", "A withdrawing army must walk its real route")
+	var rows: Dictionary = preload("res://tests/suite_data.gd").repo().map3d_animation
+	assert_eq(String(Map3DAnimator.pick(rows, Map3DSituations.regiment(true, ArmySystem.ORDER_MARCH, "", signals.action_of("retreating")))["action"]), "MARCH", "A withdrawing army must walk its real route")
 
 func test_signal_stands_on_ground_at_its_own_offset() -> void:
 	var signals := Map3DBattleSignals.new()
@@ -83,4 +79,4 @@ func test_unbound_layer_keeps_snapshot_until_world_can_load() -> void:
 	add_child_autofree(layer)
 	layer.apply_battle_snapshot({"map_units":{"own":{"action":"ATTACK"}}})
 	assert_null(layer.ctx)
-	assert_eq(layer._battle.action_for("own", "STANDBY"), "ATTACK")
+	assert_eq(layer._battle.action_of("own"), "ATTACK")

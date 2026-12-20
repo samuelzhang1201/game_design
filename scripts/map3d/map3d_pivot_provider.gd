@@ -13,9 +13,7 @@ extends RefCounted
 
 ## Plays `clip` at `time_s` and leaves the skeleton there (the player stopped, its state kept).
 static func seek(player: AnimationPlayer, skeleton: Skeleton3D, clip: String, time_s: float) -> void:
-	player.play(clip, 0.0)
-	player.seek(time_s, true)
-	player.stop(true)
+	Map3DAnimator.pose(player, clip, time_s)
 	skeleton.force_update_all_bone_transforms()
 
 

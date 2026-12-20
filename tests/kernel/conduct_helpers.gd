@@ -83,13 +83,16 @@ static func foreign_province(repo: DataRepository, state: GameState) -> String:
 	return ""
 
 
-## Write the crown's stance row toward `kingdom` (the diplomacy table).
-static func set_stance(repo: DataRepository, kingdom: String, stance: String) -> void:
+## Write the crown's stance toward `kingdom`: the pack's diplomacy row and,
+## on a plain campaign state, the band its record shows (Intel.stance_of).
+static func set_stance(repo: DataRepository, state: GameState, kingdom: String, stance: String) -> void:
 	var key := "%s>%s" % [repo.resolve_realm("player_realm"), kingdom]
 	var table: Dictionary = repo.world_table("political", "diplomacy")
 	var row: Dictionary = table.get(key, {})
 	row["stance"] = stance
 	table[key] = row
+	if state.realms.has(kingdom):
+		state.realms[kingdom]["band"] = stance
 
 
 ## A province the crown holds that has a burg.

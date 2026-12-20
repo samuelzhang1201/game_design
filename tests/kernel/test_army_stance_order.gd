@@ -48,7 +48,7 @@ func test_the_order_is_a_real_order_with_a_cost() -> void:
 
 
 func test_a_stance_must_be_a_row_of_the_table() -> void:
-	var s := SuiteData.campaign(repo, 7)
+	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var actions := ActionSystem.new(repo)
 	var code := _mine()
 	for stance: String in repo.battle_stances:
@@ -58,7 +58,7 @@ func test_a_stance_must_be_a_row_of_the_table() -> void:
 
 
 func test_a_foe_takes_no_stance() -> void:
-	var s := SuiteData.campaign(repo, 7)
+	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var actions := ActionSystem.new(repo)
 	var theirs := _foe_code()
 	assert_eq(actions.validate(_stance(theirs, "hold"), s), Msg.make("order.refused.not_yours", {"regiment": theirs}),
@@ -71,7 +71,7 @@ func test_a_foe_takes_no_stance() -> void:
 
 
 func test_the_chest_must_pay_the_courier() -> void:
-	var s := SuiteData.campaign(repo, 7)
+	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var actions := ActionSystem.new(repo)
 	var req := _stance(_mine(), "hold")
 	var needs := OrderCosts.gold_of(repo, "ARMY_STANCE") + float(CourierSystem.fee_gold(repo, CourierSystem.ORDINARY))
@@ -82,7 +82,7 @@ func test_the_chest_must_pay_the_courier() -> void:
 
 
 func test_the_stance_rides_by_courier_and_waits_for_the_day_to_end() -> void:
-	var s := SuiteData.campaign(repo, 7)
+	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var actions := ActionSystem.new(repo)
 	var code := _mine()
 	assert_eq(String(s.regiments[code]["stance"]), "steady", "a regiment starts steady")
@@ -112,7 +112,7 @@ func test_the_stance_rides_by_courier_and_waits_for_the_day_to_end() -> void:
 	assert_eq(String(s.regiments[code]["stance"]), "steady", "the day he lands still runs on the old stance")
 	assert_eq(String(s.regiments[code]["stance_next"]), "hold")
 	var receipt: Dictionary = s.missives.back()
-	assert_string_contains(str(receipt["facts"]), String(repo.battle_stances["hold"]["label"]),
+	assert_string_contains(str(Words.worded(repo, s, receipt["facts"])), String(repo.battle_stances["hold"]["label"]),
 		"the receipt names the stance")
 	BattleSystem.settle_day(repo, s)
 	assert_eq(String(s.regiments[code]["stance"]), "hold", "from the next day on")
@@ -129,7 +129,7 @@ func _end_day(s: GameState) -> Array:
 
 func test_stance_order_lands_after_day_end_and_applies_next_day() -> void:
 	SuiteData.open_country(repo) # Delivery timing requires legal ranks, independent of pack shoreline.
-	var s := SuiteData.campaign(repo, 7)
+	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var actions := ActionSystem.new(repo)
 	# a long, bloodless, dice-free battle nobody leaves
 	repo.battle_outcomes.clear()
@@ -188,7 +188,7 @@ func test_stance_order_lands_after_day_end_and_applies_next_day() -> void:
 
 
 func test_an_old_save_regiment_is_steady() -> void:
-	var s := SuiteData.campaign(repo, 7)
+	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var code := _mine()
 	s.regiments[code].erase("stance")
 	assert_eq(BattleSystem.stance_of(s, code), "steady", "read as steady")

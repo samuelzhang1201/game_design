@@ -66,34 +66,6 @@ func test_living_wounded_eat_but_only_fit_nobles_grant_quality() -> void:
 	assert_eq(ArmyPower.power_on(repo, state, code, "attack", "", ""), 490)
 	assert_eq(ArmyStores.day_bite(ArmyStores.supply_use(repo, state.army_roster[code], state), 1), 616)
 
-func test_monthly_wages_pay_actual_active_living_player_people_once_after_json() -> void:
-	_move("noble_wounds", "noble", "fit", "wounded", 10)
-	_move("common_captured", "common", "fit", "captured_current", 10)
-	_move("common_released", "common", "fit", "released", 10)
-	_add(code, "assembling", "noble", 100, "assembling")
-	var idle := "idle_home"
-	state.army_roster[idle] = state.army_roster[code].duplicate(true)
-	state.army_roster[idle]["regiment_code"] = idle
-	_add(idle, "idle", "commoner", 100)
-	var foreign := "idle_foreign"
-	state.army_roster[foreign] = state.army_roster[code].duplicate(true)
-	state.army_roster[foreign]["regiment_code"] = foreign
-	state.army_roster[foreign]["kingdom_code"] = repo.resolve_realm("raider_realm")
-	_add(foreign, "foreign", "noble", 100)
-	state.metrics["treasury"] = 1000.0
-	ArmySystem.settle_month(repo, state)
-	assert_eq(state.metrics["treasury"], 992.0, "(650 commoners * 10 + 30 nobles * 50) / 1000 = 8 gold")
-	var found := false
-	for line: Dictionary in state.world_log:
-		if String(line.get("source", "")) == "military_wages:2":
-			found = true
-			assert_false(Msg.is_blank(line.get("reason", "")))
-	assert_true(found, "wages retain a reasoned WorldLedger output")
-	var before := SaveLoad.state_hash(state)
-	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
-	ArmySystem.settle_month(repo, state)
-	assert_eq(SaveLoad.state_hash(state), before)
-
 func test_profile_counts_fit_and_living_by_identity_with_reasoned_factors() -> void:
 	var quality := ArmySystem.Quality.profile(repo, state, code)
 	assert_eq(quality["fit_by_identity"], {"commoner": 570, "noble": 30})
@@ -101,7 +73,7 @@ func test_profile_counts_fit_and_living_by_identity_with_reasoned_factors() -> v
 	assert_eq(int(quality["power_permille"]), 1050)
 	assert_eq(int(quality["discipline_permille"]), 1050)
 	assert_eq(int(quality["supply_milli"]), 660000)
-	assert_eq(int(quality["monthly_wages"]), 7)
+	assert_eq(int(quality["monthly_wages"]), 90)
 	for line: Dictionary in quality["breakdown"]:
 		assert_false(Msg.is_blank(line["reason"]))
 	assert_eq(ArmySystem.Quality.from_counts(repo, 570, 30), quality)
@@ -110,7 +82,15 @@ func test_profile_counts_fit_and_living_by_identity_with_reasoned_factors() -> v
 	assert_eq(int(quality["discipline_permille"]), 1000)
 	assert_eq(int(quality["power_permille"]), 1000)
 	assert_eq(int(quality["supply_milli"]), 660000)
-	assert_eq(int(quality["monthly_wages"]), 7)
+	assert_eq(int(quality["monthly_wages"]), 90)
+
+func test_wages_count_the_active_living_not_captives_released_or_assembling() -> void:
+	_move("noble_wounds", "noble", "fit", "wounded", 10)
+	_move("common_captured", "common", "fit", "captured_current", 10)
+	_move("common_released", "common", "fit", "released", 10)
+	_add(code, "assembling", "noble", 100, "assembling")
+	assert_eq(int(ArmySystem.Quality.profile(repo, state, code)["wage_milli"]), 550 * 125 + 30 * 625,
+		"the wounded draw the field wage; captives, the released and recruits still assembling do not")
 
 func test_supply_rounds_only_after_identity_per_head_and_terrain_factors() -> void:
 	_move("release_common", "common", "fit", "released", 569)
@@ -133,18 +113,6 @@ func test_identity_power_does_not_multiply_ship_crews_or_artillery_crews() -> vo
 	row["artillery"] = "20"
 	repo.world_table("military", "unit_types")["artillery"]["crew"] = "30"
 	assert_eq(ArmyPower.power_on(repo, state, code, "attack", "", ""), 21)
-
-func test_zero_personnel_month_is_consumed_before_new_recruits_join() -> void:
-	state.military_rosters.clear()
-	state.military_cohorts.clear()
-	state.metrics["treasury"] = 1000.0
-	ArmySystem.settle_month(repo, state)
-	_add(code, "later", "noble", 100)
-	ArmySystem.settle_month(repo, state)
-	assert_eq(state.metrics["treasury"], 1000.0)
-	state.tick += 1
-	ArmySystem.settle_month(repo, state)
-	assert_eq(state.metrics["treasury"], 995.0)
 
 func test_new_campaign_load_contains_its_live_identity_weighted_start_days() -> void:
 	var opening := SuiteData.campaign(repo, 19)

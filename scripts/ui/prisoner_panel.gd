@@ -4,6 +4,8 @@ extends Control
 ## This view's session: the nearest provider above it, found once as the view
 ## enters the tree (Session.of). A node used before it enters is handed it.
 var session: Session
+## The Kind menu's entries in order: prisoner_terms.csv kinds.
+const KINDS := ["ransom", "exchange", "release"]
 
 signal action_requested(code: String, params: Dictionary)
 signal character_selected(id: String)
@@ -19,6 +21,7 @@ func _ready() -> void:
 	%Batch.item_selected.connect(_batch_selected)
 	%Reciprocal.item_selected.connect(_reciprocal_selected)
 	%Kind.item_selected.connect(_kind_selected)
+	reword()
 	%Proposal.item_selected.connect(_proposal_selected)
 	%People.meta_clicked.connect(func(meta: Variant) -> void: character_selected.emit(String(meta)))
 	for list: ItemList in [%Names, %OtherNames]:
@@ -58,7 +61,9 @@ func show_view(view: Dictionary) -> void:
 	var previous := _proposal_id()
 	%Proposal.clear()
 	for proposal: Dictionary in view.get("proposals", []):
-		%Proposal.add_item("%s — %s gold (%s)" % [String(proposal.get("kind", "")).capitalize(), UiPalette.format_int(int(proposal.get("request", {}).get("money", 0))), String(proposal.get("status", "proposed")).capitalize()])
+		%Proposal.add_item(Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.proposal_item", {
+			"kind": _kind_label(String(proposal.get("kind", ""))), "gold": UiPalette.format_int(int(proposal.get("request", {}).get("money", 0))),
+			"status": Words.word("prisoner.status", String(proposal.get("status", "proposed")))}))
 		%Proposal.set_item_metadata(%Proposal.item_count - 1, proposal)
 		if String(proposal.get("id", "")) == previous: %Proposal.select(%Proposal.item_count - 1)
 	_proposal_selected(%Proposal.selected)
@@ -75,7 +80,7 @@ func _selected(picker: OptionButton) -> Dictionary:
 func _batch_selected(_index: int) -> void:
 	var batch := _selected(%Batch)
 	_fill_selection(batch, %Count, %Wounded, %Names)
-	%BatchDetails.text = Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.details", {"holder": batch.get("holder_label", ""), "realm": batch.get("holder_realm_label", batch.get("holder_realm", "")), "wounded": UiPalette.format_int(int(batch.get("wounded_count", 0))), "seen": Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.seen_here") if bool(batch.get("current_verified", false)) else Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.last_reported", {"date": CourierCard.date_of(int(batch.get("observed_day", 0)))})})
+	%BatchDetails.text = Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.details", {"holder": batch.get("holder_label", ""), "realm": batch.get("holder_realm_label", batch.get("holder_realm", "")), "wounded": UiPalette.format_int(int(batch.get("wounded_count", 0))), "seen": Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.seen_here") if bool(batch.get("current_verified", false)) else Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.last_reported", {"date": Calendar.date_of_day(int(batch.get("observed_day", 0)))})})
 	if String(batch.get("holder_realm", "")) != String(_view.get("player_realm", "")):
 		%BatchDetails.text += "\n" + Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.only_holder")
 	%Reciprocal.clear()
@@ -132,7 +137,7 @@ func _restore(previous: Dictionary, picker: OptionButton, count: SpinBox, wounde
 func _propose() -> void:
 	if %Propose.disabled: return
 	var batch := _selected(%Batch)
-	var kind := ["ransom", "exchange", "release"][%Kind.selected] as String
+	var kind := KINDS[%Kind.selected] as String
 	var reason := String(%Reason.text).strip_edges()
 	if reason.is_empty():
 		%Status.text = Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.give_reason")
@@ -161,7 +166,7 @@ func _proposal_selected(_index: int) -> void:
 		%ProposalDetails.text = Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.no_proposals")
 		return
 	var request: Dictionary = proposal.get("request", {})
-	var lines: PackedStringArray = [Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.agreed_price", {"status": status.capitalize(), "gold": UiPalette.format_int(int(request.get("money", 0)))}), Words.text(session.kernel.data, session.kernel.state, request.get("reason", ""))]
+	var lines: PackedStringArray = [Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.agreed_price", {"status": Words.word("prisoner.status", status), "gold": UiPalette.format_int(int(request.get("money", 0)))}), Words.text(session.kernel.data, session.kernel.state, request.get("reason", ""))]
 	if status == "fulfilling": lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.riding"))
 	if status in ["rejected", "failed", "unconfirmed"]: lines.append(Words.text(session.kernel.data, session.kernel.state, proposal.get("reason", Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.not_fulfilled"))))
 	for party: String in required:
@@ -171,7 +176,7 @@ func _proposal_selected(_index: int) -> void:
 		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.selected", {"people": _people(int(selection.get("count", 0))), "wounded": UiPalette.format_int(int(selection.get("wounded_count", 0))), "named": UiPalette.format_int(selection.get("named_ids", []).size())}))
 	var terms: Dictionary = request.get("terms", {})
 	if terms.has("no_fighting_until_day"):
-		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.promise_forever") if int(terms.no_fighting_until_day) == 0 else Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.promise_until", {"date": CourierCard.date_of(int(terms.no_fighting_until_day))}))
+		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.promise_forever") if int(terms.no_fighting_until_day) == 0 else Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.promise_until", {"date": Calendar.date_of_day(int(terms.no_fighting_until_day))}))
 	var valuation: Dictionary = proposal.get("valuation", {})
 	if not valuation.is_empty(): lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.valuation", {"asking": UiPalette.format_int(int(valuation.get("asking_gold", 0))), "affordable": UiPalette.format_int(int(valuation.get("affordable_gold", 0)))}))
 	if status == "fulfilled":
@@ -191,3 +196,15 @@ func show_result(result: Dictionary) -> void:
 
 static func _people(count: int) -> String:
 	return Words.say(null, null, "ui.prisoner.people", {"n": count, "count": UiPalette.format_int(count)})
+
+## The Kind menu's entries by their terms' labels, in the current language
+## (GameRoot calls it again when the language changes).
+func reword() -> void:
+	for i: int in KINDS.size():
+		%Kind.set_item_text(i, _kind_label(String(KINDS[i])))
+
+
+## A proposal's kind by its authored label (prisoner_terms.csv).
+func _kind_label(kind: String) -> String:
+	var terms: Dictionary = session.kernel.data.prisoner_terms
+	return Words.data_line(session.kernel.data, terms[kind], "label") if terms.has(kind) else kind

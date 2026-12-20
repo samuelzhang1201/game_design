@@ -21,7 +21,7 @@ func before_each() -> void:
 	repo = SuiteData.repo()
 	repo.balance["supply_ahead_km"] = 5.0
 	repo.balance["supply_front_resume_km"] = 1.0
-	s = SuiteData.campaign(repo, 42)
+	s = SuiteData.summoned(repo, SuiteData.campaign(repo, 42))
 	code = ""
 	town = ""
 	var m: Character = s.characters[String(s.council["marshal"])]
@@ -261,6 +261,7 @@ func test_a_cut_road_wins_and_clears_into_front() -> void:
 		if String(army[c]["kingdom_code"]) != realm:
 			foe = army[c]
 			dip["%s>%s" % [realm, String(foe["kingdom_code"])]] = {"stance": "Enemy"}
+			s.realms[String(foe["kingdom_code"])]["band"] = "Enemy"
 			break
 	assert_false(foe.is_empty(), "the pack has a foreign regiment")
 	var was := [foe["x"], foe["y"]]

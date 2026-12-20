@@ -15,8 +15,6 @@ const MARCH := "MARCH"
 ## Figure spacing, × a figure's footprint.
 @export var formation_gap := 1.6
 @export var figure_footprint_gap := 1.6  ## legacy serialized setting: no effect
-## Seconds a clip blends into the next.
-@export var blend_s := 0.3
 ## Degrees a second a piece turns (instant turning read as a glitch).
 @export var turn_deg_per_s := 220.0
 ## How far behind a held line its camp is pitched, in the model's own metres
@@ -55,6 +53,8 @@ var shown := false
 var _pieces: Dictionary = {}
 ## code -> the piece's box on screen, design px. What a click hits.
 var _rects: Dictionary = {}
+var _unboxed: Dictionary = {}  ## the battle pieces whose boxes are owed (screen_rects)
+var _placed_size := Vector2.ZERO  ## the view's size the pieces were placed for
 var _selected: Array = []  ## the selected codes: their pieces glow (Map3DUnitGlow)
 ## code -> {heading, trail}: the way it last ADVANCED (Map3DUnits.track).
 var _track: Dictionary = {}
@@ -88,11 +88,11 @@ func hear(ground: Map3DDustGround) -> void: _sound.ground = ground
 
 func bind(p_ctx: Map3DContext) -> void:
 	ctx = p_ctx
-	duel_show.bind(ctx, _duels, blend_s)
+	duel_show.bind(ctx, _duels)
 	if duel_show.get_parent() == null:
 		add_child(duel_show)  # no owner: never saved into the authored scene
-	if not ctx.camera_moved.is_connected(refresh):
-		ctx.camera_moved.connect(refresh)
+	if not ctx.camera_moved.is_connected(_on_camera_moved):
+		ctx.camera_moved.connect(_on_camera_moved)
 
 
 ## Shown or hidden (built on the first showing, then only hidden).
@@ -101,7 +101,10 @@ func set_shown(on: bool) -> void:
 	visible = on
 	if on: refresh()
 	else:  # hidden: nothing to click, nothing heard
-		_rects.clear(); _sound.silence(); _scouts.clear()
+		_rects.clear()
+		_unboxed.clear()
+		_sound.silence()
+		_scouts.clear()
 		for piece: Dictionary in _pieces.values(): Map3DUnits.show_piece(piece, false)
 
 
@@ -127,29 +130,42 @@ func preview_build(p_ctx: Map3DContext) -> void:
 	refresh()
 
 
-## Every piece placed for the camera (never turned by it), cut once per pose; the drawn SET
-## only when the state it reads moved (perf P0 2026-10-11: a pan re-cut the sight every frame).
+## The camera moved: no piece does, only where it lies on screen. The drawn set is `step`'s to re-cut.
+func _on_camera_moved() -> void:
+	if not _placeable():
+		return
+	if _roster_was.is_empty() or _placed_size != ctx.view_size:  # a piece's size is the view's
+		refresh()
+		return
+	for code: String in _live: _box(code, _pieces[code])
+
+
+## Whether pieces can be placed: shown, bound, and in the tree (a view handed between screens is not: the title's).
+func _placeable() -> bool: return ctx != null and shown and ctx.camera != null and is_inside_tree()
+
+
+## Every piece placed (never turned by the camera); the drawn SET re-cut only when the state it reads moved.
 func refresh() -> void:
-	if ctx == null or not shown or ctx.camera == null or not is_inside_tree():
-		return  # out of the tree: a view handed between screens (the title's)
+	if not _placeable():
+		return
 	var key := _roster_key()
 	if key != _roster_was:
 		_same_state = not _roster_was.is_empty() and _roster_was[0] == key[0]  # a loaded state walks nobody in
 		_roster_was = key
 		_roster()
+	_placed_size = ctx.view_size
 	_rects.clear()
-	for code: String in _live:
-		_place(code, _pieces[code])
+	_unboxed.clear()
+	for code: String in _live: _place(code, _pieces[code])
 
 
 ## What the drawn set reads: the state, its day, its regiments (orders, stances, fronts), foes, sightings, DEV MODE.
 func _roster_key() -> Array:
-	var st := ctx.state()
-	# Native hashes detect same-day edits without repeating public admission once per unit per frame.
-	return [st, st.absolute_day(), st.regiments.hash(), st.foes.hash(), st.sightings.hash(),
-		st.army_roster.hash(), st.military_rosters.hash(), UnitRoster.revision_of(st.military_rosters), st.military_cohorts.hash(), st.battles.hash(),
-		st.province_owner.hash(), st.manor_owner.hash(), st.ai_hosts.hash(), ctx.repo.bal("battle_group_size"), ctx.dev] \
-		if st != null else [null, ctx.dev]
+	var st := ctx.state()  # native hashes see same-day edits; worked out once a kernel revision (Map3DContext.per_revision)
+	return [st, ctx.per_revision(&"units", func() -> Array: return [st.absolute_day(), st.regiments.hash(), st.foes.hash(),
+		st.sightings.hash(), st.army_roster.hash(), st.military_rosters.hash(), UnitRoster.revision_of(st.military_rosters),
+		st.military_cohorts.hash(), st.battles.hash(), st.province_owner.hash(), st.manor_owner.hash(), st.ai_hosts.hash()]),
+		ctx.repo.bal("battle_group_size"), ctx.dev] if st != null else [null, ctx.dev]
 
 
 ## The pieces to draw: every regiment the context gives, then the ghosts; the rest freed.
@@ -171,7 +187,9 @@ func _roster() -> void:
 		if not _pieces.has(key) and not _build(key, Units.row(ctx.repo, Sighting.model_unit(
 				ctx.state(), g), ctx.state()), Map3DFormation.tier_of(ctx.repo, 1000)).is_empty():
 			Map3DCourierRide.apply(_pieces[key], ghost_alpha)
-			play(key, STANDBY)
+			var ghost := Map3DAnimator.row_of(ctx.repo.map3d_animation, Map3DSituations.GHOST_STANDING)
+			_pieces[key]["blend_s"] = float(ghost["blend_s"])
+			play(key, String(ghost["action"]))
 		if _pieces.has(key):
 			live[key] = true
 			_shown_xz[key] = ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo, Vector2i(int(g["x_m"]), int(g["y_m"]))))
@@ -190,17 +208,12 @@ func _target_xz(reg: Dictionary) -> Vector2:
 func _place(code: String, piece: Dictionary) -> void:
 	if piece.get("layout", "") == "physical_groups":
 		piece.merge({"gap": formation_gap, "centre": _target_xz(Units.row(ctx.repo, code, ctx.state()))}, true)  # the block's spacing (stand_xz)
-		var piece_box := BattleGroupsView.place(ctx, piece, _shown_xz[code], figure_footprint_gap, _selected.has(code))
-		_rects.erase(code)
-		if piece_box.has_area(): _rects[code] = piece_box
+		BattleGroupsView.place(ctx, piece, _shown_xz[code], figure_footprint_gap, _selected.has(code))
 		_yaw[code] = Map3DUnits.facing_yaw(WarFront.facing_vector(piece["facing_deg"]))
+		_box(code, piece)
 		return
 	var repo := ctx.repo
 	var xz: Vector2 = _shown_xz[code]
-	_rects.erase(code)
-	if ctx.camera.is_position_behind(Vector3(xz.x, ctx.height_at(xz), xz.y)):
-		show_piece(piece, false)
-		return
 	var ref_m := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), ctx.view_size.y)
 	var k := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.view_size.y, ref_m,
 		float(piece["height_m"]), piece["size"])
@@ -213,13 +226,25 @@ func _place(code: String, piece: Dictionary) -> void:
 		piece["seat_key"] = [xz, yaw, k]
 		Map3DUnitRig.seat(repo, ctx.height_at, piece, xz, yaw, k)
 		Map3DRally.lay(repo, piece, ctx.height_at)
+	_box(code, piece)
+	Map3DUnitGlow.place(repo, ctx.height_at, piece, _selected.has(code), k)
+
+
+## Where a placed piece lies on screen: hidden behind the camera, its clips frozen off the view's
+## edge (its scouting fan and its sound are not). A battle's figures are boxed when asked for.
+func _box(code: String, piece: Dictionary) -> void:
+	_rects.erase(code)
+	if piece.get("layout", "") == "physical_groups":
+		_unboxed[code] = true
+		return
 	var ground: Vector3 = piece["ground"]
+	if ctx.camera.is_position_behind(ground):
+		show_piece(piece, false)
+		return
+	var k := float(piece["camp_scale"])
 	var box := Map3DUnits.screen_box(ctx.camera, ground, float(piece["height_m"]) * k,
 		float(piece["half_w_m"]) * k, ctx.viewport_px_scale())
-	var on_screen := Rect2(Vector2.ZERO, ctx.view_size).grow(repo.bal("map_army_pick_px")).intersects(box)
-	# Freeze offscreen clips without suppressing a scouting fan or a nearby sound.
-	Map3DUnits.show_piece(piece, true, on_screen)
-	Map3DUnitGlow.place(repo, ctx.height_at, piece, _selected.has(code), k)
+	show_piece(piece, true, Rect2(Vector2.ZERO, ctx.view_size).grow(ctx.repo.bal("map_army_pick_px")).intersects(box))
 	_rects[code] = box
 
 
@@ -279,7 +304,7 @@ func step(delta: float) -> bool:
 
 
 func moves() -> int: return _moves  ## bumped each frame a piece moves
-func show_piece(piece: Dictionary, on: bool) -> void: Map3DUnits.show_piece(piece, on)
+func show_piece(piece: Dictionary, on: bool, animate := true) -> void: Map3DUnits.show_piece(piece, on, animate)
 
 ## Where each piece is DRAWN, {code: world XZ} — where its road ahead starts.
 func shown_positions() -> Dictionary: return _shown_xz
@@ -287,7 +312,8 @@ func shown_positions() -> Dictionary: return _shown_xz
 
 ## Strategic routes use the live admitted anchor while models are hidden.
 func symbol_positions() -> Dictionary:
-	if ctx == null: return {}
+	if ctx == null:
+		return {}
 	var positions: Dictionary = {}
 	for reg: Dictionary in ctx.regiments():
 		positions[String(reg["regiment_code"])] = ctx.to_world(ArmyRoute.position_of(ctx.repo, ctx.state(), reg))
@@ -305,7 +331,12 @@ func built_piece(code: String) -> Dictionary: return _pieces.get(code, {})  ## i
 
 ## The pieces' boxes on screen, {code: Rect2} in design px — what a click on
 ## the SOLDIER hits (Map3DPicker), before the province under him.
+## A battle's are cut here, once however often its figures were placed since.
 func screen_rects() -> Dictionary:
+	for code: String in _unboxed:
+		var box := BattleGroupsView.boxes(ctx, _pieces[code])
+		if box.has_area(): _rects[code] = box
+	_unboxed.clear()
 	return _rects
 
 
@@ -314,19 +345,10 @@ func drawn_count() -> int:
 	return _pieces.values().filter(func(p: Dictionary) -> bool: return (p["node"] as Node3D).visible).size()
 
 
-## Put a regiment's figures into an action by name; one without it keeps its own.
-## An action its model chains (army_art.csv `chains`) plays its clips by turns.
+## Put a regiment's figures into an action by name (Map3DUnitRig.play_piece).
 func play(code: String, action: String) -> void:
 	if _pieces.has(code):
-		_pieces[code]["action"] = action
-		var clips: Array = (_pieces[code].get("chains", {}) as Dictionary).get(action, [])
-		var chain := {} if clips.is_empty() else {"clips": clips,
-			"lo": ctx.repo.bal("map3d_unit_chain_rest_min_s"), "hi": ctx.repo.bal("map3d_unit_chain_rest_max_s")}
-		if _pieces[code].get("layout", "") == "physical_groups":
-			for group: Dictionary in _pieces[code]["groups"]:
-				Map3DUnitRig.play(group["piece"]["anims"], action, blend_s, code + ":" + str(group["slot"]), chain)
-		else:
-			Map3DUnitRig.play(_pieces[code]["anims"], action, blend_s, code, chain)
+		Map3DUnitRig.play_piece(ctx.repo, _pieces[code], code, action, float(_pieces[code].get("blend_s", 0.0)))
 
 
 ## The piece for a regiment, built on first sight; {} for an arm with no model (a fleet).
@@ -392,7 +414,7 @@ func _drop(code: String) -> void:  ## frees `code`'s piece, forgets all kept abo
 	if _same_state: Map3DRally.keep_fallen(_pieces[code]["node"], self)
 	(_pieces[code]["node"] as Node3D).queue_free()
 	_scouts.drop(code)
-	for kept: Dictionary in [_pieces, _rects, _shown_xz, _track, _want_yaw, _yaw, _days]: kept.erase(code)
+	for kept: Dictionary in [_pieces, _rects, _unboxed, _shown_xz, _track, _want_yaw, _yaw, _days]: kept.erase(code)
 
 ## Builds the piece of `reg` in formation `tier` as `_pieces[key]`; {} when its
 ## arm has no model.
@@ -417,39 +439,29 @@ func _day_of(code: String) -> Dictionary:
 	return _days[code]
 
 
-## The action follows the ORDER: MARCH while the clock runs and it walks;
-## a held stance's standing clip (DEFEND, front-line §2); GARRISON under that
-## order; else STANDBY (the start, on arrival, ready on a stopped clock).
+## The piece's situations (Map3DSituations.regiment: it walks, the battle's
+## projection, its stance, its order) pick its clip and blend from
+## map3d_animation.csv (Map3DAnimator.pick).
 func _sync_action(code: String) -> void:
 	var walking: bool = _pieces[code].get("layout", "") != "physical_groups" and _days.has(code) and Map3DUnits.walking(_days[code], ctx.day_share()) and ctx.clock_speed() > 0
 	var st := ctx.state()
 	var order := ArmyRoute.order_of(ctx.repo, st, code) if st != null else ArmySystem.ORDER_STANDBY
-	var row: Dictionary = ctx.repo.battle_stances.get(BattleSystem.stance_of(st, code), {}) if st != null else {}
-	var action := _battle.action_for(code, Map3DUnitRig.action_for(walking or bool(_pieces[code].get("easing", false)), order, row))
+	var stance := BattleSystem.stance_of(st, code) if st != null else ""
+	var picked := Map3DAnimator.pick(ctx.repo.map3d_animation,
+		Map3DSituations.regiment(walking or bool(_pieces[code].get("easing", false)), order, stance, _battle.action_of(code)),
+		String(_pieces[code].get("model", "")))
+	var action := String(picked.get("action", ""))
 	var piece: Dictionary = _pieces[code]
+	piece["blend_s"] = float(picked.get("blend_s", 0.0))  # its row's blend (map3d_animation.csv)
 	if String(piece.get("action", "")) == action:
 		_settle.cancel(code, piece)  # marching on: a held halt is dropped
 	elif piece.get("layout", "") == "physical_groups" or not _settle.holds(ctx.repo, code, piece, action):  # a halt into GARRISON waits for the footfall
 		play(code, action)  # each figure's clip looked up only on a change
 
 
-## The fans: one for each crown unit with a piece that is marching with men
-## (`Sighting.scout_shape` says which; a foe, a ghost, a fleet has none), at
-## where the piece is drawn, turned as it is drawn.
+## The fans (Map3DUnitScout.wanted), where the pieces are drawn, turned as they are drawn.
 func _sync_scouts() -> void:
-	var wanted: Dictionary = {}
-	var st := ctx.state()
-	if st != null:
-		for code: String in _pieces:
-			if code.begins_with(Sighting.GHOST_CODE) or not _shown_xz.has(code) \
-					or not (_pieces[code]["node"] as Node3D).visible:
-				continue
-			var shape := Sighting.scout_shape(ctx.repo, st, code)
-			if shape.is_empty():
-				continue
-			wanted[code] = {"at": _shown_xz[code], "yaw": float(_yaw.get(code, 0.0)),
-				"r_m": shape["r_m"], "arc_deg": shape["arc_deg"]}
-	_scouts.sync(self, ctx.height_at, ctx.repo, ctx.meta, wanted,
+	_scouts.sync(self, ctx.height_at, ctx.repo, ctx.meta, Map3DUnitScout.wanted(ctx.repo, ctx.state(), _pieces, _shown_xz, _yaw),
 		scout_rings, scout_spokes, scout_lift_m, scout_redrape_m, scout_redrape_deg)
 
 
@@ -458,27 +470,15 @@ func scout_codes() -> Array: return _scouts.codes()
 
 
 func _sync_battle_signals() -> void:
-	if ctx == null: return
-	var unchanged := _pieces.duplicate()
-	var resized := false
-	for code: String in _pieces:
-		var piece: Dictionary = _pieces[code]
-		if piece.get("layout", "") != "physical_groups":
-			continue
-		var dimensions := [piece["height_m"], piece["extent"]]
-		if piece.get("signal_dimensions", dimensions) != dimensions:
-			unchanged.erase(code)
-			resized = true
-		piece["signal_dimensions"] = dimensions
-	if resized:
-		_battle.sync(unchanged, {"refusal": battle_refusal_flag, "herald": battle_herald},
-			battle_signal_height_ratio, battle_signal_gap, ctx.repo, ctx.height_at)
-	_battle.sync(_pieces, {"refusal": battle_refusal_flag, "herald": battle_herald},
+	if ctx == null:
+		return
+	_battle.follow(_pieces, {"refusal": battle_refusal_flag, "herald": battle_herald},
 		battle_signal_height_ratio, battle_signal_gap, ctx.repo, ctx.height_at)
 
 
 ## Actual instantiated group nodes for the developer capture, visible real units only.
 func group_geometry() -> Dictionary:
+	screen_rects()  # the figures' boxes, if they are owed
 	var out: Dictionary = {}
 	for code: String in _pieces:
 		var piece: Dictionary = _pieces[code]

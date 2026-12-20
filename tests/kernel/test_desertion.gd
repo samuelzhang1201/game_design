@@ -53,6 +53,16 @@ func test_conditions_counts_each_line() -> void:
 	assert_eq(Desertion.conditions(repo, state, code), 3)
 
 
+
+## Pay two months behind is a fourth line (ECONOMY_SYSTEM.md §8 step 3).
+func test_two_months_unpaid_is_a_fourth_line() -> void:
+	state.regiments[code]["owed_months"] = 1
+	assert_eq(Desertion.conditions(repo, state, code), 0)
+	state.regiments[code]["owed_months"] = 2
+	assert_eq(Desertion.conditions(repo, state, code), 1)
+	_cond(10, 1, false)
+	assert_eq(Desertion.conditions(repo, state, code), 4)
+
 func test_loss_by_conditions_and_law() -> void:
 	_cond(10, 50, true)
 	_law("fine")

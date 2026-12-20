@@ -73,8 +73,8 @@ static func clearance(a: Dictionary, b: Dictionary) -> float:
 
 
 ## Whether `s`'s blow `clip` reaches `d`: `s` facing `d` turned by its
-## bearing, `d` brought onto the blow at its `spacing` (Map3DDuelMelee.meet)
-## facing `s` turned by its own, the blow's tip lies inside `d`'s rest box —
+## bearing, `d` standing on the blow at its `spacing` facing `s` turned by its
+## own, the blow's tip lies inside `d`'s rest box —
 ## a rider's low stab at a footman never reaches a rider flank to flank. An
 ## unmeasured blow (or figure) counts as reaching.
 static func lands(s: Dictionary, d: Dictionary, clip: String, close_h: float, press_h := 0.0, skin_m := 0.0) -> bool:
@@ -172,7 +172,7 @@ static func duels(art: Dictionary, anim: AnimationPlayer) -> bool:
 		return false
 	for kind: String in ["STRIKE", "BLOCK", "HIT"]:
 		for clip: String in kinds.get(kind, []):
-			if not contact.has(clip) or Map3DUnits.clip_named(anim, clip) == "":
+			if not contact.has(clip) or Map3DAnimator.clip_named(anim, clip) == "":
 				return false
 	return true
 

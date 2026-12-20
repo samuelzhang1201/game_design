@@ -17,6 +17,20 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   and every shore follows the land, never a grid.
 - **Each material is seen from where the player looks.** Art made at another
   angle or scale reads false from above.
+- **The ground is alive up close.** From a few hundred metres down, grass stands
+  on it and leans in soft travelling gusts, corn stands in its rows, and bare
+  earth shows ridges, clods and stones. Real shapes carry this, not sharper
+  pictures: the painted ground under them goes calm. What grows takes the
+  ground's own colour, so a field keeps its hue from far to near, and it stays
+  calmer than the figures who stand on it.
+- **One wind moves the land, and it blows while the game is paused.** A gust
+  crossing a meadow goes on into the wood: the trees lean as it reaches them,
+  their feet still, and their limbs stir; stones stand still. The grass, the
+  waves over the fields and the woods move at real time whatever the game's
+  speed, and go on moving when the player stops time to look; marching, dust,
+  clouds, rain and snow keep to the game's clock. Weather makes the motion
+  larger, never faster, and it stays gentle enough never to draw the eye from
+  the armies.
 - **Nature clusters.** Woods, ranges, fields and towns gather and follow a
   logic; an even scatter reads as random and unreasonable.
 - **Places are systems, not decorations.** A town grows round its centre with
@@ -151,7 +165,22 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
 ## The table and its objects
 - **The play screens are a war table by daylight.** Every element is a real
   object lying on it — paper, wood, brass, wax — under one light. What is held
-  up to the eye (windows, events, menus, the council) is dark leather.
+  up to the eye (windows, menus, the council) is dark leather.
+- **Speech is a sheet on the table.** The talk, an event and the opening
+  narration are one paper sheet laid along the foot of the map. The speaker
+  stands behind it at its left, cut at the waist by its top edge, in no frame
+  of their own; an event's painting lies above it beside them. The sheet holds
+  only what is said and what can be answered: the name, one ink line for the
+  opinion (its reasons on hover), the words, the options as ¶ lines with their
+  cost written under them, and a ruled line to write an order in your own
+  hand. The person's record (traits, skills, the opinion bar, the pages) is a
+  fact, so it is the left column's card, opened by a click on the name.
+- **The face answers first.** The speaker has one whole picture per pose,
+  head to waist, the motion and the face drawn together (listening, speaking,
+  pleased, displeased, angry, afraid, scheming), never a face pasted on a
+  body. A change of pose is a short cross-fade with a small real move (a bow
+  sinks a few px, a lean comes toward the king), no bounce and no scale; after
+  a choice the face changes before its ledger line appears.
 - **Material over ornament.** One ornament per layer; everything else is
   material and light. A frame inside a frame is noise.
 - **Things arrive the way their object would** — a sheet is laid down, a
@@ -179,6 +208,22 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
 - **The game speaks in its own voice**, even when something is empty.
 - **The map is the subject.** Interface pieces sit at its edges, small and
   ordered, never over what the player is looking at.
+
+## Event illustrations
+- **An event is a hand-painted illustration, never a render.** Confident
+  visible brushwork over a careful drawing, solid and weighty, in the manner of
+  painted key art for a gritty, realistic medieval game; anything glossy,
+  airbrushed or evenly finished reads as machine-made.
+- **The finish follows the eye.** Faces and hands are painted with care; the
+  clothes in clear deliberate strokes; the surroundings loosen as they go
+  towards the edges of the picture.
+- **People are real people cast for a historical film**: each exactly the age
+  the story gives, believable and good-looking in a natural way, never rounded,
+  plump or idealised, and never haggard, scarred or ugly for grit. They are
+  dressed by rank: the poor in coarse faded cloth, the great in good wool that
+  is whole and well kept.
+- **Only the people the scene names are in it.** Nobody looks out at the
+  player, and a wide scene keeps its figures small and far off.
 
 ## How art is judged
 - Show two or three options side by side and ask for a choice; never

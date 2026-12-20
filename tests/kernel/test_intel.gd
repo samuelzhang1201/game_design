@@ -150,16 +150,16 @@ func test_words_and_numbers() -> void:
 	assert_eq(Words.text(repo, null, Intel.magnitude(repo, 500)), "hundreds")
 	assert_eq(Words.text(repo, null, Intel.magnitude(repo, 2500)), "thousands")
 	assert_eq(Words.text(repo, null, Intel.magnitude(repo, 9000)), "many thousands")
-	assert_eq(Intel.wealth_word(repo, 0), "poor")
+	assert_eq(Words.text(repo, null, Intel.wealth_word(repo, 0)), "poor")
 
 
 func test_the_stance_comes_from_the_packs_diplomacy() -> void:
 	var realm := repo.resolve_realm("player_realm")
-	assert_eq(Intel.stance_of(repo, realm), Intel.OUR_REALM)
+	assert_eq(Intel.stance_of(repo, null, realm), Intel.OUR_REALM)
 	for key: String in repo.world_table("political", "diplomacy"):
 		if key.begins_with(realm + ">"):
 			var row: Dictionary = repo.world_table("political", "diplomacy")[key]
-			assert_eq(Intel.stance_of(repo, String(row["other_code"])), String(row["stance"]))
+			assert_eq(Intel.stance_of(repo, null, String(row["other_code"])), String(row["stance"]))
 			return
 
 
@@ -394,7 +394,7 @@ func test_opening_a_card_mid_month_never_changes_a_report() -> void:
 	MapCards.province_card(repo, a, prov)  # the player looks, early in the month
 	_mid_month_change(a)
 	var report_a := JSON.stringify(SpySystem.report(repo, a, at, 900, 0))
-	repo.load_map(repo.map_id)  # the game is reloaded mid-month
+	MapPackLoader.load_map(repo, repo.map_id)  # the game is reloaded mid-month
 	_mid_month_change(b)
 	var report_b := JSON.stringify(SpySystem.report(repo, b, at, 900, 0))
 	assert_eq(report_a, report_b, "what a spy files never depends on when a card was opened")
@@ -455,5 +455,5 @@ func test_a_foreign_kingdoms_card_gives_its_wealth() -> void:
 		if k == realm or MapOwnership.provinces_of(repo, s, k).is_empty():
 			continue
 		var lines: Array = Words.worded(repo, s, MapObjects.kingdom_lines(repo, repo.kingdoms[k], s))
-		assert_has(lines, "Wealth: " + Intel.wealth_word(repo, Intel.kingdom_wealth_tier(repo, s, k)))
+		assert_has(lines, "Wealth: " + Words.text(repo, s, Intel.wealth_word(repo, Intel.kingdom_wealth_tier(repo, s, k))))
 		return

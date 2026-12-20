@@ -37,6 +37,13 @@ var commander_order_cache: Dictionary = {}
 var metric_polarity: Dictionary = {}
 ## data/realm/order_costs.csv: action_code -> {cost (EventEffects ops), always, notes}.
 var order_costs: Dictionary = {}
+## data/realm/summons_answers.csv in file order: {min_score, answer, delay_days, men_permille}.
+## The first row whose min_score a house's score reaches is its answer (HouseSummons).
+var summons_answers: Array[Dictionary] = []
+## data/realm/standing_bands.csv in file order, highest min_standing first:
+## {band, min_standing, seed, toll_permille}. A foreign realm's standing lies
+## in the first band whose min_standing it reaches (ForeignCourts).
+var standing_bands: Array[Dictionary] = []
 ## data/screens/ui/political_palette.csv: key -> "#rrggbb". Realm slots, other_N for the
 ## unbound kingdoms, and the named line colours (MapPalette). The render is
 ## terrain only; the game paints every political colour from this table.
@@ -62,6 +69,15 @@ var manor_card_sections: Array = []
 ## fields under named headings, in order, each {section, label, fields
 ## (Array of field labels), list (bool), cards (Array of card kinds)}.
 var fact_card_sections: Array = []
+## data/screens/ui/talk_poses.csv: the talk sheet's poses (#760), pose ->
+## {falls_back_to (a pose, or "" for listening), shift (Vector2, design px)}.
+var talk_poses: Dictionary = {}
+## data/screens/ui/talk_pose_bands.csv: in order, each {pose, min_change,
+## max_change}: the pose a beat's change of opinion shows.
+var talk_pose_bands: Array = []
+## data/screens/ui/talk_pose_traits.csv: in order, each {trait_code, pose,
+## becomes}: a trait that turns one pose into another.
+var talk_pose_traits: Array = []
 ## data/screens/ui/resource_icons.csv: key -> {label, icon, tooltip} for every resource
 ## and unit the UI shows as a glyph with a floating tooltip.
 var resource_icons: Dictionary = {}
@@ -72,10 +88,20 @@ var map3d_settlements: Dictionary = {}
 ## round a house's foot. `map3d_settlements.apron` names the
 ## kind a burg group gets; `map3d_houses.apron` 1 marks the types that wear one.
 var map3d_aprons: Dictionary = {}
+## data/screens/map3d/map3d_ground_kinds.csv rows keyed by terrain texture id: what each
+## ground wears up close, its relief (Map3DGroundGrain) and its blades (Map3DLayerSward), and
+## what it gives a march: the dust that rises and the tread its footsteps sound (Map3DDustGround).
+var map3d_ground_kinds: Dictionary = {}
+## data/screens/map3d/map3d_sward.csv rows, nearest first: the blades' levels by distance.
+var map3d_sward: Array = []
 ## data/screens/map3d/map3d_houses.csv rows keyed by type: the 3D MAP's house types, their
 ## role, weight, size and roof colour (spec 2026-09-20 §2); the mesh each is
 ## drawn with is GameArt's HOUSE_MODELS.
 var map3d_houses: Dictionary = {}
+## data/screens/map3d/map3d_animation.csv rows by situation, each an Array of
+## {situation, arm, action, priority, blend_s}: which clip the 3D map's figures
+## play in each situation it resolves (Map3DSituations, Map3DAnimator.pick).
+var map3d_animation: Dictionary = {}
 ## data/screens/map3d/map3d_tree_crowns.csv rows (cell, kind, ...): which cell of the woods'
 ## crown atlas shows which kind of tree (0 broadleaf, 1 conifer, 2 lone) —
 ## the photo cards (tree_card.gdshader).
@@ -177,8 +203,9 @@ var siege_tactics: Dictionary = {}
 ## raw share of a town's food an entry of it carries.
 var siege_entries: Dictionary = {}
 ## The pack's military/raid_hosts.csv (§2) in file order: [{host_code,
-## regiments (Array of regiment codes), appear_day, role, start_x, start_y}].
-## Cleared by load_map.
+## regiments (Array of regiment codes), appear_day, role, start_x, start_y,
+## stays_if_flag (optional column, "" when absent)}].
+## Cleared by MapPackLoader.load_map.
 var raid_hosts: Array[Dictionary] = []
 ## data/story/event_presenters.csv: an event id or an event category -> the council
 ## seat whose holder brings that event before the crown (
@@ -350,7 +377,7 @@ var event_titles: Dictionary = {}
 var event_scenes_authored: Dictionary = {}
 var facts: Array[Dictionary] = []
 ## Azgaar world import (tools/import_azgaar.gd), keyed by *_code. These
-## belong to the LOADED MAP PACK, not to data/ — see load_map.
+## belong to the LOADED MAP PACK, not to data/ — see MapPackLoader.load_map.
 var kingdoms: Dictionary = {}
 var provinces: Dictionary = {}
 var burgs: Dictionary = {}
@@ -387,7 +414,7 @@ var cells: Dictionary = {}
 var coasts: Array[Dictionary] = []
 ## Available map packs from data/world/maps.csv, keyed by map_id.
 var maps: Dictionary = {}
-## The currently loaded pack (load_map).
+## The currently loaded pack (MapPackLoader.load_map).
 var map_id: String = ""
 var index_texture_path: String = ""
 var province_texture_path: String = ""
@@ -442,7 +469,7 @@ var world_tables: Dictionary = {}
 ## economy/deals.csv (LEDGER M6, spec 2026-09-30-ledger-industry-trade-design):
 ## the export's trade flows in FILE order, {seller_type, seller, buyer_type,
 ## buyer, good, units (float), price (float)} — a month's units, read by
-## MarketSystem through live ownership. Cleared by load_map.
+## MarketSystem through live ownership. Cleared by MapPackLoader.load_map.
 var deals: Array = []
 
 ## [domain, area, required columns, key columns, key separator]. A table absent
@@ -485,14 +512,11 @@ func goods_economy_of(good_code: String) -> Dictionary:
 		"price_gold": int(float(row.get("price_gold", 1))),
 		"growth_permille": int(float(row.get("growth_permille", 0)))}
 
-func _register_table(domain: String, area: String, table: Dictionary) -> void:
+func register_table(domain: String, area: String, table: Dictionary) -> void:
 	if not world_tables.has(domain):
 		world_tables[domain] = {}
 	world_tables[domain][area] = table
 
-## Parses a CSV with a header row into an Array of row Dictionaries.
-## Returns [] and sets last_error if any row is shorter than required_cols
-## or a file error occurs. Extra columns are kept; empty trailing lines skipped.
 ## The default map pack's id straight from data/world/maps.csv (is_default = 1,
 ## else the first row) — for tools that run before any repository loads,
 ## so none of them names a pack.
@@ -548,6 +572,8 @@ static func load_look(dir: String) -> DataRepository:
 		return null
 	if not repo._load_look_tables(dir):
 		return null
+	if not repo.__read_word_rows(dir) or not repo.key_words(false):
+		return null
 	return repo
 
 func _load_look_tables(dir: String) -> bool:
@@ -595,10 +621,10 @@ func _load(dir: String) -> bool:
 		return false
 	if not DataLoad.army_and_world(self, dir):
 		return false
-	if not key_words(dir):
+	if not __read_word_rows(dir) or not key_words(false):
 		return false
 	# A campaign always has a world under it; which one is data, not code.
-	if not maps.is_empty() and not load_map(default_map_id()):
+	if not maps.is_empty() and not MapPackLoader.load_map(self, default_map_id()):
 		return false
 	return true
 
@@ -610,170 +636,6 @@ func default_map_id() -> String:
 			return id
 	return String(maps.keys()[0]) if not maps.is_empty() else ""
 
-## Swaps in a map pack: its world tables and its realm bindings. Safe to
-## call again to change maps — slot resolution reads the pristine authored
-## slot each time, never a code a previous map already resolved.
-func load_map(id: String) -> bool:
-	if not maps.has(id):
-		last_error = "unknown map_id: " + id
-		return false
-	var m: Dictionary = maps[id]
-	var dir := String(m["data_dir"])
-	kingdoms.clear()
-	provinces.clear()
-	burgs.clear()
-	borders.clear()
-	province_borders.clear()
-	provinces_by_id.clear()
-	forget_derived()
-	routes.clear()
-	rivers.clear()
-	markers.clear()
-	biomes.clear()
-	map_info.clear()
-	vertices.clear()
-	cells.clear()
-	coasts.clear()
-	realm_bindings.clear()
-	house_bindings.clear()
-	arms_bindings.clear()
-	manors.clear()
-	manor_by_code.clear()
-	manor_by_label.clear()
-	landmark_name_overrides.clear()
-	world_tables.clear()
-	deals.clear()
-	raid_hosts.clear()
-	MarketSystem.forget()
-	if not load_if_present(dir + "/political/kingdoms.csv",
-			["kingdom_code", "state_id", "label", "capital_burg"],
-			func(r): kingdoms[r["kingdom_code"]] = r):
-		return false
-	if not load_if_present(dir + "/political/provinces.csv",
-			["province_code", "label", "kingdom_code"],
-			func(r): _add_province(r)):
-		return false
-	if not load_if_present(dir + "/political/burgs.csv",
-			["burg_code", "label", "province_code", "kingdom_code"],
-			func(r): burgs[r["burg_code"]] = r):
-		return false
-	if not load_if_present(dir + "/political/borders.csv", ["kingdom_code", "loop", "points"],
-			func(r): _add_border_loop(r)):
-		return false
-	if not load_if_present(dir + "/political/province_borders.csv",
-			["province_code", "loop", "points"],
-			func(r): _add_province_border_loop(r)):
-		return false
-	if not load_if_present(dir + "/geography/routes.csv",
-			["route_code", "label", "group", "from_burg", "to_burg", "length", "points"],
-			func(r): routes[r["route_code"]] = _with_polyline(r)):
-		return false
-	if not load_if_present(dir + "/geography/rivers.csv",
-			["river_code", "label", "type", "length", "discharge", "kingdom_codes", "points"],
-			func(r): rivers[r["river_code"]] = _with_polyline(r)):
-		return false
-	if not load_if_present(dir + "/geography/markers.csv",
-			["marker_code", "label", "type", "x", "y", "legend"],
-			func(r): markers[r["marker_code"]] = r):
-		return false
-	if not load_if_present(dir + "/geography/biomes.csv", ["biome_id", "label"],
-			func(r): biomes[int(r["biome_id"])] = r):
-		return false
-	if not load_if_present(dir + "/geography/vertices.csv", ["vertex_id", "x", "y"],
-			func(r): vertices[int(r["vertex_id"])] = Vector2(float(r["x"]), float(r["y"]))):
-		return false
-	if not load_if_present(dir + "/geography/cells.csv",
-			["cell_id", "vertex_ids", "height", "biome_id", "water", "neighbor_ids"],
-			func(r): cells[int(r["cell_id"])] = _typed_cell(r)):
-		return false
-	if not load_if_present(dir + "/geography/coasts.csv",
-			["kind", "feature_id", "loop", "points"],
-			func(r): coasts.append(_with_polyline(r))):
-		return false
-	if not load_if_present(dir + "/map_info.csv", ["key", "value"],
-			func(r): map_info[r["key"]] = r["value"]):
-		return false
-	# The named tables above and the domain store are one set of rows.
-	_register_table("political", "kingdoms", kingdoms)
-	_register_table("political", "provinces", provinces)
-	_register_table("political", "burgs", burgs)
-	_register_table("geography", "routes", routes)
-	_register_table("geography", "rivers", rivers)
-	_register_table("geography", "markers", markers)
-	_register_table("geography", "biomes", biomes)
-	for spec in WORLD_TABLE_SPECS:
-		var table: Dictionary = {}
-		var key_cols: Array = spec[3]
-		var sep := String(spec[4])
-		if not load_if_present("%s/%s/%s.csv" % [dir, spec[0], spec[1]], spec[2],
-				func(r: Dictionary) -> void:
-					var parts: Array[String] = []
-					for k in key_cols:
-						parts.append(String(r[k]))
-					table[sep.join(parts)] = r):
-			return false
-		_register_table(String(spec[0]), String(spec[1]), table)
-	if not load_if_present(dir + "/economy/deals.csv",
-			["seller_type", "seller", "buyer_type", "buyer", "good_code", "units", "price"],
-			func(r: Dictionary) -> void:
-				deals.append({"seller_type": String(r["seller_type"]), "seller": String(r["seller"]),
-					"buyer_type": String(r["buyer_type"]), "buyer": String(r["buyer"]),
-					"good": String(r["good_code"]), "units": float(r["units"]), "price": float(r["price"])})):
-		return false
-	if not load_if_present(dir + "/military/raid_hosts.csv",
-			["host_code", "regiments", "appear_day", "role", "start_x", "start_y"],
-			func(r: Dictionary) -> void:
-				raid_hosts.append({"host_code": String(r["host_code"]),
-					"regiments": Array(String(r["regiments"]).split("|", false)),
-					"appear_day": int(r["appear_day"]), "role": String(r["role"]),
-					"start_x": int(float(r["start_x"])), "start_y": int(float(r["start_y"]))})):
-		return false
-	if not load_if_present(dir + "/realm_bindings.csv", ["slot", "kingdom_code"],
-			func(r): realm_bindings[r["slot"]] = r["kingdom_code"]):
-		return false
-	if not load_if_present(dir + "/house_bindings.csv", ["family_name", "province_codes"],
-			func(r: Dictionary) -> void:
-				for pc in String(r["province_codes"]).split("|", false):
-					house_bindings[pc] = String(r["family_name"])):
-		return false
-	if not load_if_present(dir + "/arms_bindings.csv", ["key", "arms"],
-			func(r: Dictionary) -> void:
-				arms_bindings[String(r["key"])] = String(r["arms"])):
-		return false
-	if not load_if_present(dir + "/political/manors.csv",
-			["cell_id", "manor_code", "label", "province_code", "burg_code", "culture_code"],
-			func(r: Dictionary) -> void:
-				r["cell_id"] = int(r["cell_id"])
-				manors[int(r["cell_id"])] = r):
-		return false
-	if not load_if_present(dir + "/manor_name_overrides.csv", ["cell_id", "label"],
-			func(r: Dictionary) -> void:
-				var cell := int(r["cell_id"])
-				if manors.has(cell):
-					manors[cell]["label"] = String(r["label"])):
-		return false
-	if not load_if_present(dir + "/landmark_name_overrides.csv", ["cell_id", "name"],
-			func(r): landmark_name_overrides[int(r["cell_id"])] = String(r["name"])):
-		return false
-	for cell: int in manors:
-		var row: Dictionary = manors[cell]
-		manor_by_code[String(row["manor_code"])] = cell
-		manor_by_label[String(row["label"]).to_lower()] = cell
-	map_id = id
-	index_texture_path = String(m["index_texture"])
-	province_texture_path = String(m.get("province_texture", ""))
-	biome_texture_path = String(m.get("biome_texture", ""))
-	sea_texture_path = String(m.get("sea_texture", ""))
-	biome_weights_path = String(m.get("biome_weights", ""))  # BIOMES LAYER (experiment 2026-09-14)
-	relief_path = String(m.get("relief_texture", ""))  # BIOMES LAYER
-	settlement_path = String(m.get("settlement_texture", ""))  # SETTLEMENT EARTH HALO
-	cell_texture_path = String(m.get("cell_texture", ""))
-	_resolve_realm_slots()
-	return true
-
-## province_code -> Array[PackedVector2Array], the same shape as `borders`.
-## MapOwnership merges the loops of the provinces a kingdom holds into its
-## live outline, so this is what makes a border able to move.
 ## The province row carrying this Azgaar province_id, or {}. Rebuilds the
 ## index when it has fallen out of step with `provinces` — a repo assembled
 ## by hand (test fixtures, a future mod loader) sets `provinces` wholesale
@@ -784,43 +646,6 @@ func province_by_id(pid: int) -> Dictionary:
 		for row: Dictionary in provinces.values():
 			provinces_by_id[int(row.get("province_id", -1))] = row
 	return provinces_by_id.get(pid, {})
-
-func _add_province(r: Dictionary) -> void:
-	provinces[r["province_code"]] = r
-	provinces_by_id[int(r.get("province_id", -1))] = r
-
-func _add_province_border_loop(r: Dictionary) -> void:
-	var code := String(r["province_code"])
-	if not province_borders.has(code):
-		province_borders[code] = []
-	(province_borders[code] as Array).append(MapGeometry.parse_points(String(r["points"])))
-
-func _add_border_loop(r: Dictionary) -> void:
-	var code := String(r["kingdom_code"])
-	if not borders.has(code):
-		borders[code] = []
-	(borders[code] as Array).append(MapGeometry.parse_points(String(r["points"])))
-
-func _with_polyline(r: Dictionary) -> Dictionary:
-	var pts := MapGeometry.parse_points(String(r["points"]))
-	r["polyline"] = pts
-	r["bbox"] = MapGeometry.bounds(pts)
-	return r
-
-## A cells.csv row with its id lists and numbers parsed once, so the mesh
-## builder never re-splits text.
-func _typed_cell(r: Dictionary) -> Dictionary:
-	r["vertex_ids"] = _id_list(String(r["vertex_ids"]))
-	r["neighbor_ids"] = _id_list(String(r["neighbor_ids"]))
-	r["height"] = float(r["height"])
-	r["biome_id"] = int(r["biome_id"])
-	return r
-
-static func _id_list(text: String) -> PackedInt32Array:
-	var out := PackedInt32Array()
-	for part in text.split("|", false):
-		out.append(int(part))
-	return out
 
 ## A realm slot resolved through the loaded map. Anything that is not a slot
 ## passes through unchanged — a literal kingdom_code, or facts.csv subjects
@@ -866,7 +691,7 @@ func realm_vars() -> Dictionary:
 ## here keeps every consumer downstream seeing a concrete kingdom_code. The
 ## authored slot is kept alongside so re-resolving against a different map
 ## still works.
-func _resolve_realm_slots() -> void:
+func resolve_realm_slots() -> void:
 	for r in roles:
 		r["kingdom_slot"] = r.get("kingdom_slot", r.get("kingdom", ""))
 		r["kingdom"] = resolve_realm(String(r["kingdom_slot"]))
@@ -922,13 +747,14 @@ func _fill_row_realms(r: Dictionary) -> void:
 ## before it with the same values — then a cell is that key + "." + column
 ## (Words.data_line). tools/data_words.py writes the same keys into
 ## locale/en.po. False with last_error when the manifest names a table or a
-## column the repository does not hold.
-func key_words(dir: String) -> bool:
-	for m: Dictionary in DataCsv.parse_csv(DataCsv.table_path(dir, "words"), ["table", "field", "key", "columns", "prefix"]):
+## column the repository does not hold. `pack` keys the map pack's tables (a
+## `table` written "<domain>/<area>", load_map), else the tables under data/.
+func key_words(pack: bool) -> bool:
+	for m: Dictionary in word_rows:
 		var table := String(m["table"])
-		var rows: Variant = get(String(m["field"]))
-		if rows is Dictionary:
-			rows = (rows as Dictionary).values()
+		if table.contains("/") != pack:
+			continue
+		var rows: Variant = mirrored_rows(m)
 		if not (rows is Array):
 			last_error = "words.csv: %s is not a member holding rows" % m["field"]
 			return false
@@ -944,9 +770,27 @@ func key_words(dir: String) -> bool:
 					last_error = "words.csv: %s has no column %s" % [table, col]
 					return false
 				else:
-					parts.append(words_part(String(r[col])))
+					parts.append(words_part(str(r[col])))
 			r[WORDS_KEY] = ".".join(parts)
 	return true
+
+
+## The manifest's rows, data/words/words.csv.
+var word_rows: Array = []
+
+
+func __read_word_rows(dir: String) -> bool:
+	word_rows = DataCsv.parse_csv(DataCsv.table_path(dir, "words"), ["table", "field", "key", "columns", "prefix", "ops"])
+	return true
+
+
+## The rows a manifest row mirrors: a map pack's table ("economy/goods"), else
+## the member its `field` names; null when there is no such member.
+func mirrored_rows(m: Dictionary) -> Variant:
+	var table := String(m["table"])
+	var held: Variant = world_table(table.get_slice("/", 0), table.get_slice("/", 1)) if table.contains("/") \
+		else get(String(m["field"]))
+	return (held as Dictionary).values() if held is Dictionary else held
 
 
 ## The row field holding a mirrored row's key (key_words).
@@ -963,6 +807,13 @@ static func authored(row: Dictionary, column: String) -> Variant:
 	if key == "" or cell == "":
 		return cell
 	return Msg.make(key + "." + column)
+
+
+## The key the reasons of a mirrored cell of effect ops stand under (words.csv's
+## `ops` column; EventEffects.apply adds the op's place): "" for a row with no key.
+static func ops_line(row: Dictionary, column: String) -> String:
+	var key := String(row.get(WORDS_KEY, ""))
+	return "" if key == "" else key + "." + column
 
 
 ## A key column's value as a part of a line's key: lower case, every other

@@ -20,7 +20,7 @@ static func apply_order(data: DataRepository, state: GameState, engine: TickEngi
 				executed.append({"action_code": "EVENT_CHOICE", "ok": true,
 					"effects": ev_out["effects"], "notes": String(ev_out["label"]),
 					"drift": ev_out["drift"], "event_id": String(ev_out["event_id"]),
-					"choice_id": String(ev_out["choice_id"])})
+					"choice_id": String(ev_out["choice_id"]), "pose": String(ev_out["pose"])})
 			continue
 		var err := engine.actions.validate(req, state)
 		if not Msg.is_ok(err):
@@ -46,13 +46,13 @@ static func apply_order(data: DataRepository, state: GameState, engine: TickEngi
 		cost_effects = OrderCosts.charge(data, state, "generic_order", "")
 	var ledger: Array = []   # each line a String, or a message (Msg) the screen words
 	for o in executed:
-		var line: Variant = describe_effects(o["effects"], state)
+		var line: Variant = describe_effects(o["effects"], data)
 		if not Msg.is_ok(line):
 			ledger.append(Msg.make("court.ledger_line", {"notes": o["notes"], "line": line}))
 	if not world_effects.is_empty():
-		ledger.append(describe_effects(world_effects, state))
+		ledger.append(describe_effects(world_effects, data))
 	if not cost_effects.is_empty():
-		ledger.append(describe_effects(cost_effects, state))
+		ledger.append(describe_effects(cost_effects, data))
 	# Rejected ACTIONS are already spoken by the screens ("The council cannot:
 	# ..."); struck impacts have no other voice, so they are named here.
 	for r in world_rejected:
@@ -65,7 +65,7 @@ static func apply_order(data: DataRepository, state: GameState, engine: TickEngi
 ## A law moved by an event reads "Tariff rate 3 → 4: <reason>"; a decree's
 ## own line (ActionSystem's "law" pseudo-metric) is its reason alone, which
 ## already names the law and its value. A message joining the parts.
-static func describe_effects(effects: Array, state: GameState) -> Dictionary:
+static func describe_effects(effects: Array, data: DataRepository) -> Dictionary:
 	var parts: Array = []
 	for e in effects:
 		var delta := float(e.get("delta", 0.0))
@@ -78,7 +78,7 @@ static func describe_effects(effects: Array, state: GameState) -> Dictionary:
 				if m == "law":
 					parts.append(e.get("reason", ""))
 					continue
-				what = m.replace("_", " ")
+				what = Msg.make("court.effect_what.field", {"field_lower": WorldLedger.label_of(data, "metrics." + m)})
 			"law":
 				var p := {"law_label": String(e.get("law", "")), "was": String(e.get("was", "")),
 					"value": String(e.get("value", "")), "reason": e.get("reason", "")}
@@ -88,11 +88,11 @@ static func describe_effects(effects: Array, state: GameState) -> Dictionary:
 			"opinion":
 				what = Msg.make("court.effect_what.opinion", {"character": String(e.get("character_id", ""))})
 			"attribute":
-				what = Msg.make("court.effect_what.attribute", {"character": String(e.get("character_id", "")), "attribute": String(e.get("attribute", ""))})
+				what = Msg.make("court.effect_what.attribute", {"character": String(e.get("character_id", "")), "attribute_lower": WorldLedger.label_of(data, "attribute.%s.%s" % [e.get("character_id", ""), e.get("attribute", "")])})
 			"relationship":
 				what = Msg.make("court.effect_what.relationship", {"character_from": String(e.get("from", "")), "character_to": String(e.get("to", ""))})
 			"world":
-				what = _field_label(String(e.get("path", "")))
+				what = Msg.make("court.effect_what.field", {"field_lower": WorldLedger.label_of(data, String(e.get("path", "")))})
 			_:
 				continue
 		var num := ("%+d" % roundi(delta)) if delta == floorf(delta) else ("%+.1f" % delta)
@@ -100,19 +100,6 @@ static func describe_effects(effects: Array, state: GameState) -> Dictionary:
 		parts.append(Msg.make("court.effect", {"what": what, "num": num}) if Msg.is_blank(reason) \
 			else Msg.make("court.effect_reason", {"what": what, "num": num, "reason": reason}))
 	return Msg.make("court.effects", {"items": parts})
-
-## "grain" for metrics.grain, "kingdoms rural population" for
-## economy.kingdoms.<code>.rural_population, "you prestige" for attribute paths.
-static func _field_label(path: String) -> String:
-	var p := path.split(".")
-	match p.size():
-		2:
-			return p[1].replace("_", " ")
-		3:
-			return "%s %s" % [p[1], p[2].replace("_", " ")]
-		4:
-			return "%s %s" % [p[1], p[3].replace("_", " ")]
-	return path
 
 static func _name(state: GameState, id: String) -> String:
 	return (state.characters[id] as Character).display_name if state.characters.has(id) else id

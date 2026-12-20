@@ -9,7 +9,7 @@ extends RefCounted
 ## piece's yaw runs from its old way to its new one as the
 ## provider's contract has it (yaw0 - turn x phase). An arm with no provider, a smaller
 ## turn or a settling halt turns at the Units node's rate as before. A BATTLE figure's turn in
-## place (Map3DBattleGroups.eased) is stepped the same way, one figure at a time (`step_figure`),
+## place (Map3DBattleWalk.eased) is stepped the same way, one figure at a time (`step_figure`),
 ## on a coarse grid of turns and phases so figures share solves, a bounded number made a frame.
 ## View only; nothing is stored.
 
@@ -119,7 +119,7 @@ static func _pose(piece: Dictionary, turn: Dictionary, phase: float) -> void:
 		if anim.has_meta("duel"):
 			continue
 		var skeleton := Map3DLocomotionPolicy.skeleton(anim)
-		var name := Map3DUnits.clip_named(anim, String(turn["clip"]))
+		var name := Map3DAnimator.clip_named(anim, String(turn["clip"]))
 		if skeleton == null or name.is_empty():
 			continue
 		var made := _solve(key, turn["solve"], anim, skeleton, name)
@@ -152,7 +152,8 @@ static func grid_udeg(degs: int, step: int) -> int:
 ## phases; at most `map3d_battle_pivot_solves` new solves are made a frame, and a figure whose
 ## solve is owed keeps the pose it has (its yaw turns all the same). It eases out of the clip it
 ## stood in over `map3d_battle_pivot_blend_s` (the pivot starts from MARCH's hold, not its guard).
-## The turn over, it marches off from the MARCH phase the pivot ends on, or takes its guard again.
+## The turn over, it marches off from the MARCH phase the pivot ends on, or takes its guard again
+## (`_release`).
 ## A duellist is its driver's.
 static func step_figure(repo: DataRepository, piece: Dictionary, child: Dictionary) -> void:
 	var turn: Array = (child.get("at", {}) as Dictionary).get("turn", [])
@@ -164,10 +165,10 @@ static func step_figure(repo: DataRepository, piece: Dictionary, child: Dictiona
 	# its piece told to walk first (the layer's MARCH, played on every figure, would start a posed one)
 	if anim.has_meta("duel") or not piece.get("running", true) or rule.has("error") \
 			or absi(degs) < int(repo.bal("map3d_unit_pivot_min_deg")) or String(piece.get("action", "")) != "MARCH":
-		_release(child, anim, rule, repo.bal("map3d_battle_pivot_blend_s"))
+		_release(child, anim, rule, repo.map3d_animation)
 		return
 	var clip := "PIVOT_RIGHT" if degs < 0 else "PIVOT_LEFT"
-	var name := Map3DUnits.clip_named(anim, clip)
+	var name := Map3DAnimator.clip_named(anim, clip)
 	var skeleton := Map3DLocomotionPolicy.skeleton(anim)
 	if name.is_empty() or skeleton == null:
 		return
@@ -202,8 +203,9 @@ static func step_figure(repo: DataRepository, piece: Dictionary, child: Dictiona
 
 
 ## A battle figure's stepped turn is over (or given up): walking, it marches off from the MARCH
-## phase the pivot ends on; standing, it eases from the pivot's end into its guard.
-static func _release(child: Dictionary, anim: AnimationPlayer, rule: Dictionary, blend_s: float) -> void:
+## phase the pivot ends on; standing, it eases from the pivot's end into its guard (map3d_animation.csv:
+## turn_walking_off, turn_settled).
+static func _release(child: Dictionary, anim: AnimationPlayer, rule: Dictionary, rows: Dictionary) -> void:
 	if not child.has("pivot"):
 		return
 	var pivot: String = child["pivot"]
@@ -212,19 +214,20 @@ static func _release(child: Dictionary, anim: AnimationPlayer, rule: Dictionary,
 	child.erase("ease")
 	if anim.has_meta("duel"):
 		return
-	var march := Map3DUnits.clip_named(anim, "MARCH")
+	var off := Map3DAnimator.row_of(rows, Map3DSituations.turn_end(true))
+	var march := Map3DAnimator.clip_named(anim, String(off.get("action", "")))
 	if child.get("walking", false) and not march.is_empty():
-		anim.play(march, 0.0)
-		anim.seek(float(rule.get("phase", 0.0)) * anim.current_animation_length, true)
+		Map3DAnimator.play_from(anim, march, float(off["blend_s"]), float(rule.get("phase", 0.0)))
 		return
-	anim.play(pivot, 0.0)
-	anim.seek(anim.current_animation_length, true)
-	anim.play(Map3DUnits.clip_named(anim, "GARRISON"), blend_s)
+	var settled := Map3DAnimator.row_of(rows, Map3DSituations.turn_end(false))
+	Map3DAnimator.play_from(anim, pivot, 0.0, 1.0)
+	if not settled.is_empty():
+		Map3DAnimator.play(anim, Map3DAnimator.clip_named(anim, String(settled["action"])), float(settled["blend_s"]))
 
 
 static func clip_s(piece: Dictionary, clip: String) -> float:
 	var anims: Array = piece.get("anims", [])
 	if anims.is_empty():
 		return 0.0
-	var name := Map3DUnits.clip_named(anims[0], clip)
+	var name := Map3DAnimator.clip_named(anims[0], clip)
 	return (anims[0] as AnimationPlayer).get_animation(name).length if not name.is_empty() else 0.0

@@ -22,12 +22,12 @@ func _init() -> void:
 		if args[i] == "--ticks":
 			ticks = int(args[i + 1])
 	var repo := DataRepository.load_all("res://data")
-	if repo == null or (repo.map_id != map and not repo.load_map(map)):
+	if repo == null or (repo.map_id != map and not MapPackLoader.load_map(repo, map)):
 		push_error("chapter0_numbers: cannot load pack %s: %s" % [map, DataRepository.last_error])
 		quit(1)
 		return
 	var state := CampaignFactory.new_campaign(repo, 44)
-	print("pack %s, seed 44, %s" % [map, Calendar.date_string(state.tick, state.day)])
+	print("pack %s, seed 44, %s" % [map, Words.text(null, null, Calendar.date(state.tick, state.day))])
 	print("")
 	print("CROWN metrics at start")
 	for k: String in ["treasury", "grain", "strategic", "unrest", "legitimacy",
@@ -65,8 +65,8 @@ func _init() -> void:
 	if ticks > 0:
 		print("")
 		print("THE UNTOUCHED YEAR — %d months with no order given" % ticks)
-		print("  %-16s %10s %10s %10s %10s %8s %8s" % [
-			"date", "treasury", "civil", "lord_gold", "lord_civil", "unrest", "content"])
+		print("  %-16s %10s %10s %10s %10s %10s %8s %8s" % [
+			"date", "treasury", "civil", "lord_gold", "lord_civil", "houses", "unrest", "content"])
 		var engine := TickEngine.new(repo)
 		for t in ticks:
 			for d in Calendar.DAYS_PER_TICK - 1:
@@ -78,11 +78,14 @@ func _init() -> void:
 			var rep: TickReport = monthly["report"]
 			if not rep.event.is_empty():
 				state.pending_event = {}  # nobody is at the table to answer it
-			print("  %-16s %10d %10d %10d %10d %8.1f %8.1f" % [
-				Calendar.date_string(state.tick, 1),
+			var purses_held := 0
+			for family: String in state.houses:
+				purses_held += HouseContract.purse_of(state, family)
+			print("  %-16s %10d %10d %10d %10d %10d %8.1f %8.1f" % [
+				Words.text(null, null, Calendar.date(state.tick, 1)),
 				int(state.metrics["treasury"]), int(state.metrics["grain"]),
 				int(state.metrics["lord_gold"]), int(state.metrics["lord_civil"]),
-				float(state.metrics["unrest"]), float(state.metrics["peasant_contentment"])])
+				purses_held, float(state.metrics["unrest"]), float(state.metrics["peasant_contentment"])])
 	quit(0)
 
 

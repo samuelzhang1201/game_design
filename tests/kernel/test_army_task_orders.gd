@@ -14,7 +14,7 @@ var actions: ActionSystem
 
 func before_each() -> void:
 	repo = SuiteData.repo()
-	s = SuiteData.campaign(repo, 61)
+	s = SuiteData.summoned(repo, SuiteData.campaign(repo, 61))
 	var codes := Play.land_regiments(repo)
 	a = String(codes[0])
 	b = String(codes[1])

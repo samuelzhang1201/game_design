@@ -47,6 +47,6 @@ static func paint(canvas: CanvasItem, ink: Dictionary, look: Dictionary) -> void
 		var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		var at: Vector2 = n["at"]
 		var pos := Vector2(at.x - w * 0.5, at.y + size * 0.35)
-		canvas.draw_string_outline(f, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, maxi(int(size * 0.18), 1),
+		DrawText.halo(canvas, f, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, maxi(int(size * 0.18), 1),
 			look.get("halo", Color(0.886, 0.788, 0.584, 0.85)))
-		canvas.draw_string(f, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, colours.get(String(n["colour"]), Color.BLACK))
+		DrawText.line(canvas, f, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, colours.get(String(n["colour"]), Color.BLACK))

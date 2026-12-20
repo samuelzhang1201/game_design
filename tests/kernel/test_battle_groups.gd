@@ -11,7 +11,7 @@ func _fixture() -> Dictionary:
 	for row: Dictionary in repo.unit_footprints.values():
 		row.radius_m = 20
 		row.pitch_m = 80
-	var state := SuiteData.campaign(repo, 9445)
+	var state := SuiteData.summoned(repo, SuiteData.campaign(repo, 9445))
 	var codes := state.regiments.keys()
 	codes.sort()
 	var a := String(codes[0])
@@ -74,6 +74,48 @@ func test_withdrawal_waits_for_actual_rows_when_anchors_are_far_apart() -> void:
 	assert_eq(f.state.rng.to_dict(), rng, "A quiet withdrawal creates no combat roll")
 
 
+## A battle where nobody attacks, one side withdrawing and the other holding,
+## ends once it has stood a full day so: the withdrawing column is let go,
+## leaves the battle and keeps its march order home.
+func test_a_battle_nobody_attacks_for_a_full_day_lets_the_withdrawal_go() -> void:
+	var f := _fixture()
+	for code: String in [f.a, f.enemy]: Personnel.replace(f.repo, f.state, code, 100)
+	var reach := int(f.repo.bal("battle_contact_km") * 1000)
+	f.state.foes[f.enemy].y_m = 2000 + reach + 1000
+	assert_true(BattleGroups.refresh(f.repo, f.state, f.battle))
+	f.battle.groups[f.enemy][0].x_m = 1000
+	f.battle.groups[f.enemy][0].y_m = 2100
+	assert_true(BattleGroups.placement(f.repo, f.state, f.battle).ok)
+	var entry: Dictionary = f.state.regiments[f.a]
+	entry.battle_retreat = true
+	entry.order = ArmySystem.ORDER_MARCH
+	entry.dest_x_m = 1000
+	entry.dest_y_m = -20000
+	f.battle.actions = {"att": {"kind": "retreat"}, "def": {"kind": "hold"}}
+	var rng: Dictionary = f.state.rng.to_dict()
+	var foes_of: Array = (f.battle.def as Array).duplicate()
+	assert_eq(BattleSystem.step_battle(f.repo, f.state, int(f.battle.id)).status, "complete")
+	assert_eq(f.state.battles.size(), 1, "a first quiet day keeps the battle: the rows are still in contact")
+	f.state.day += 1
+	var warrant := {"id": "wq", "battle_id": int(f.battle.id), "side": "def", "kind": "hold",
+		"issued_day": f.state.absolute_day(), "params": {"regiment": f.enemy}}
+	assert_eq(BattleOrders.issue(f.repo, f.state, warrant).status, "pending")
+	var out := BattleSystem.step_battle(f.repo, f.state, int(f.battle.id))
+	assert_eq(out.status, "complete")
+	assert_eq(f.state.battles, [], "a full day with nobody attacking ends it")
+	assert_eq(f.state.battle_orders["wq"].reason, Msg.make("army.warrant.battle_ended",
+		{"end": Msg.make("army.warrant.end.withdrawn")}), "a warrant still pending says how it ended")
+	assert_true(BattleSystem.battle_of(f.state, f.a).is_empty())
+	assert_eq(String(entry.order), ArmySystem.ORDER_MARCH, "the column keeps its march home")
+	assert_eq([entry.dest_x_m, entry.dest_y_m], [1000, -20000])
+	assert_false(bool(entry.get("battle_retreat", false)), "it has left the battle")
+	assert_eq(entry.get("let_go", []), foes_of, "kept out of contact with those it left")
+	assert_eq(f.state.rng.to_dict(), rng, "no round was fought")
+	var ends: Array = (out.events as Array).filter(func(e: Dictionary) -> bool: return e.kind == "end")
+	assert_eq(ends.size(), 1)
+	assert_eq(String(ends[0].why), "withdrawn")
+
+
 func test_bent_march_synchronizes_rows_along_its_admitted_legs() -> void:
 	for saved: bool in [false, true]:
 		var f := _fixture()
@@ -133,13 +175,19 @@ func test_march_validates_the_complete_path_before_publishing_its_entry() -> voi
 	var enemy: Dictionary = f.battle.groups[f.enemy][0]
 	entry.dest_x_m = int(entry.x_m) + int(enemy.x_m) - int(own.x_m)
 	entry.dest_y_m = int(entry.y_m) + int(enemy.y_m) - int(own.y_m)
-	var before := SaveLoad.state_hash(f.state)
+	var origin := Vector2i(int(entry.x_m), int(entry.y_m))
 	var travelled: Array = []
 	assert_false(ArmyMarch.march_one(f.repo, f.state, f.a, entry, f.state.absolute_day(),
 		{}, [], 1, 0, 10000, 10000, travelled))
-	assert_eq(SaveLoad.state_hash(f.state), before)
-	assert_eq(travelled, [], "Rejected motion cannot earn pursuit metres")
-	var origin := Vector2i(int(entry.x_m), int(entry.y_m))
+	var at := Units.at_m(f.repo, f.state, f.a)
+	var walked := at - origin
+	assert_gt(Vector2(walked).length(), 0.0, "it creeps on toward the enemy's row")
+	assert_true(BattleGroups.placement(f.repo, f.state, f.battle).ok, "what is published is a placement the rows allow")
+	assert_lt(Vector2(walked).length(), Vector2(Vector2i(int(enemy.x_m) - int(own.x_m), int(enemy.y_m) - int(own.y_m))).length(),
+		"it stops short of the enemy's row")
+	assert_eq(int(travelled[0]), ceili(Vector2(walked).length()), "pursuit metres count only the step it took")
+	entry = f.state.regiments[f.a]
+	origin = at
 	entry.dest_x_m = origin.x - 100
 	entry.dest_y_m = origin.y
 	assert_true(ArmyMarch.march_one(f.repo, f.state, f.a, entry, f.state.absolute_day(), {}, [], 1, 0, 100, 100))
@@ -597,8 +645,39 @@ func test_new_contact_on_a_closed_reserve_row_starts_the_battle() -> void:
 	assert_true(BattleGroups.placement(f.repo, f.state, f.state.battles[0]).ok)
 	MarchPath.forget()
 
+# The real pack: a contact beside blocked ground, where the march grid's 4000 m cell is
+# wider than the shift could once reach (2 pitches of 1954 m), so the foe's rear rows had no
+# open point and the contact was declined forever (#716). It is fought, every row on open
+# ground its unit can walk to.
+func test_a_contact_beside_blocked_ground_on_the_real_pack_is_fought() -> void:
+	var repo := SuiteData.repo()
+	var grid := MarchPath.of_pack(repo)
+	var state := SuiteData.summoned(repo, SuiteData.campaign(repo, 9445))
+	state.town_seat.clear()
+	state.battles.clear()
+	var codes := state.regiments.keys()
+	codes.sort()
+	var a := String(codes[0])
+	var enemy := String(state.foes.keys()[0])
+	state.regiments[a].x_m = 382000
+	state.regiments[a].y_m = 382000
+	state.foes[enemy].x_m = 385000
+	state.foes[enemy].y_m = 382000
+	var events: Array = []
+	BattleContacts.start_battle(repo, state, a, enemy, "", events)
+	assert_eq(events.map(func(e: Dictionary) -> String: return String(e.kind)), ["start"])
+	assert_eq(state.battles.size(), 1)
+	for code: String in [a, enemy]:
+		var home := Units.at_m(repo, state, code)
+		for row: Dictionary in state.battles[0].groups[code]:
+			var at := Vector2i(int(row.x_m), int(row.y_m))
+			assert_false(grid.is_closed(grid.cell_of(at)), "%s row at %s on open ground" % [code, str(at)])
+			assert_true(grid.joins(home, at), "%s row at %s on its unit's ground" % [code, str(at)])
+	MarchPath.forget()
+
 # 10 m cells, only the anchors' own cells open: a's rear (1000,1920) has no clear lattice
-# point within 2 pitches but (1000,2000), which its front holds.
+# point on its anchor's ground within the search (2 cells = 20 m, at least 1 pitch) but
+# (1000,2000), which its front holds.
 func test_contact_with_no_lawful_deployment_is_declined_once_per_standoff() -> void:
 	var f := _fixture()
 	f.state.town_seat.clear()
@@ -623,7 +702,7 @@ func test_contact_with_no_lawful_deployment_is_declined_once_per_standoff() -> v
 	assert_eq(events.size(), 1)
 	assert_eq(events[0].kind, "declined")
 	assert_eq(int(events[0].battle_id), -1)
-	assert_eq(events[0].reason, Msg.diag("battle_groups.no_open_ground", {"pitches": 2, "regiment_code": f.a, "at": "(1000, 1920)"}))
+	assert_eq(events[0].reason, Msg.diag("battle_groups.no_open_ground", {"pitches": 1, "regiment_code": f.a, "at": "(1000, 1920)"}))
 	var letter := MissiveWriter.battle_report(f.repo, f.state, events)
 	assert_string_contains(Words.text(f.repo, f.state, letter.facts[0].text), "could not draw up their lines")
 	var again: Array = []
@@ -803,7 +882,7 @@ func _many_rows(wide: int, far: int) -> Dictionary:
 	for row: Dictionary in repo.unit_footprints.values():
 		row.radius_m = 20
 		row.pitch_m = 80
-	var state := SuiteData.campaign(repo, 9445)
+	var state := SuiteData.summoned(repo, SuiteData.campaign(repo, 9445))
 	state.town_seat.clear()
 	var land := func(code: String) -> bool: return not ArmyRoute.is_naval(repo, state, code)
 	var mine := state.regiments.keys().filter(land)
@@ -1023,3 +1102,34 @@ func test_motion_in_a_large_field_costs_a_fraction_of_every_row_blocking() -> vo
 		BattleGroups.motion(repo, state, f.big, code, from, Vector2i(-200, 0), 8000)
 	var now := Time.get_ticks_usec() - t0
 	assert_lt(now * 3, every, "10 legs %d us, every row blocking %d us" % [now, every])
+
+
+## A withdrawing column whose whole step would carry its rows into an enemy
+## row is not held where it stands: it takes the longest shorter step the rows
+## allow, along its own road, and creeps on.
+func test_a_held_withdrawal_takes_the_longest_step_its_rows_allow() -> void:
+	var f := _fixture()
+	f.repo = SuiteData.no_clearance(f.repo)
+	for code: String in [f.a, f.enemy]: Personnel.replace(f.repo, f.state, code, 100)
+	f.state.foes[f.enemy].x_m = 1300
+	f.state.foes[f.enemy].y_m = 2000
+	assert_true(BattleGroups.refresh(f.repo, f.state, f.battle))
+	assert_eq([f.battle.groups[f.enemy][0].x_m, f.battle.groups[f.enemy][0].y_m], [1300, 2000])
+	var entry: Dictionary = f.state.regiments[f.a]
+	entry.order = ArmySystem.ORDER_MARCH
+	entry.battle_retreat = true
+	entry.camp_state = {"phase": CampSystem.NONE}
+	entry.erase("departure")
+	entry.dest_x_m = 1400
+	entry.dest_y_m = 2000
+	entry.erase("route_m")
+	var whole: Vector2i = Vector2i(400, 0)
+	assert_false(BattleGroups.motion(f.repo, f.state, f.battle, f.a, Vector2i(1000, 2000), whole, 400),
+		"the whole step runs into the enemy's row")
+	var held: Array = []
+	ArmyMarch.march_one(f.repo, f.state, f.a, entry, f.state.absolute_day(), {}, [], 1, 0, 400, 400, [], held)
+	var at := Units.at_m(f.repo, f.state, f.a)
+	assert_gt(at.x, 1000, "it moves on along its road")
+	assert_true(BattleGroups.motion(f.repo, f.state, f.battle, f.a, Vector2i(1000, 2000), at - Vector2i(1000, 2000),
+		at.x - 1000), "by a step the rows allow")
+	assert_eq(held, [], "a column that moves is not held")

@@ -5,9 +5,11 @@ extends GutTest
 
 const ART := {"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
 	"contact": "ATTACK:0.4;SLASH:0.35;BLOCK:0.25;HIT:0.1"}
-const TUNE := {"steal": 0.0, "double": 0.0, "hit": 0.0, "rest_min": 0.2, "rest_max": 0.2,
+const TUNE_DATA := {"steal": 0.0, "double": 0.0, "hit": 0.0, "rest_min": 0.2, "rest_max": 0.2,
 	"reach_h": 30.0, "close_h": 0.6, "step_max_h": 1.0, "chain_lo": 0.1, "chain_hi": 0.2, "open_max": 0.0,
-	"hitstop": 0.0, "close_back": 0.35, "near_m": 1000.0}
+	"hitstop": 0.0, "near_m": 1000.0}
+## TUNE_DATA with the game's map3d_animation.csv rows (which clip a step, a halt and a fall play).
+var TUNE: Dictionary = TUNE_DATA.merged({"rows": preload("res://tests/suite_data.gd").repo().map3d_animation})
 const DT := 0.05
 
 
@@ -290,9 +292,9 @@ func test_the_step_rate_is_its_ground_over_its_stride() -> void:
 
 func test_a_duel_step_lasts_its_paced_seconds() -> void:
 	# at scale 0.5 the walk covers 0.5 * 1.4838 / 1.1 = 0.674454 world m/s: 1 m takes 1.482679 s
-	assert_almost_eq(Map3DBattleGroups.paced_s(1.0, 0.5, CLIP_S, STRIDE, 1.6), 1.482679, 0.00001)
-	assert_eq(Map3DBattleGroups.paced_s(1.0, 0.5, CLIP_S, 0.0, 1.6), 1.6, "no stride: the battle walk's seconds")
-	assert_eq(Map3DBattleGroups.paced_s(0.0, 0.5, CLIP_S, STRIDE, 1.6), 1.6, "standing still it only turns")
+	assert_almost_eq(Map3DBattleWalk.paced_s(1.0, 0.5, CLIP_S, STRIDE, 1.6), 1.482679, 0.00001)
+	assert_eq(Map3DBattleWalk.paced_s(1.0, 0.5, CLIP_S, 0.0, 1.6), 1.6, "no stride: the battle walk's seconds")
+	assert_eq(Map3DBattleWalk.paced_s(0.0, 0.5, CLIP_S, STRIDE, 1.6), 1.6, "standing still it only turns")
 
 
 func _stepper(code: String, xz: Vector2) -> Dictionary:

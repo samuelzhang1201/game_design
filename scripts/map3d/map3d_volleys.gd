@@ -38,6 +38,7 @@ static func tune_of(repo: DataRepository) -> Dictionary:
 	for key: String in ["near_m", "from_h", "speed_m", "min_s", "max_s", "apex", "scatter_h", "sink_h", "stick_s", "fade_s", "max", "rate", "hit", "hit_h", "hit_cool_s",
 			"body_h", "body_sink_h", "body_stick_s", "body_max", "pierce_m", "pierce_s"]:
 		out[key] = repo.bal("map3d_volley_" + key)
+	out["rows"] = repo.map3d_animation  # loosing, aiming and a struck figure's clip (Map3DAnimator.pick)
 	return out
 
 
@@ -71,7 +72,8 @@ func shots_of(ctx: Map3DContext, pieces: Dictionary, tune: Dictionary, running: 
 			continue  # neither shooting nor told to fight: its piece's own action
 		var root: Node3D = piece["node"]
 		var near: bool = root.is_visible_in_tree() and (eye == null or (eye as Vector3).distance_to(root.global_position) <= float(tune["near_m"]))
-		var foe := _targets(pieces, battle["def"] if code in battle["att"] else battle["att"], root.global_position, ctx.repo.army_art)
+		var foe := _targets(pieces, battle["def"] if code in battle["att"] else battle["att"], root.global_position, ctx.repo.army_art,
+			String(Map3DAnimator.row_of(tune.get("rows", {}), Map3DSituations.ARROW_STRUCK).get("action", "")))
 		if fires:
 			for f: Dictionary in foe["figs"]:
 				_under_fire[f["node"]] = true
@@ -89,8 +91,9 @@ func shots_of(ctx: Map3DContext, pieces: Dictionary, tune: Dictionary, running: 
 			if anim.has_meta("fallen") or (anim.has_meta("duel") and not mine) or child.get("walking", false):
 				continue  # a body, a duellist, a figure walking in
 			# firing: loose; told to fight but the kernel has it not firing: hold the aim (no empty release)
-			var clip := Map3DUnits.clip_named(anim, "ATTACK" if fires else "GARRISON")
-			if clip == "":
+			var row := Map3DAnimator.row_of(tune.get("rows", {}), Map3DSituations.volley(fires))
+			var clip := Map3DAnimator.clip_named(anim, String(row.get("action", "")))
+			if row.is_empty() or clip == "":
 				continue
 			held[anim] = true
 			if not mine:
@@ -98,8 +101,7 @@ func shots_of(ctx: Map3DContext, pieces: Dictionary, tune: Dictionary, running: 
 				anim.set_meta("duel", true)
 				Map3DClipChain.stop(anim)
 			if anim.current_animation != clip:
-				anim.play(clip, 0.2)
-				anim.seek(Map3DMarchLag.unit("%s|volley" % key) * anim.current_animation_length, true)
+				Map3DAnimator.play_from(anim, clip, float(row["blend_s"]), Map3DMarchLag.unit("%s|volley" % key))
 			anim.speed_scale = (float(tune["rate"]) if fires else 1.0) if running else 0.0  # a quicker shot, not more arrows
 			var shot := {"key": key, "share": -1.0, "release": share_at, "targets": foe["at"], "figs": foe["figs"]}
 			if fires and near:
@@ -111,7 +113,7 @@ func shots_of(ctx: Map3DContext, pieces: Dictionary, tune: Dictionary, running: 
 			out.append(shot)
 	for anim: Variant in _claimed.keys():
 		if not held.get(anim, false) and not _hits.has(anim):
-			_hand_back(anim, _claimed[anim])
+			_hand_back(anim, _claimed[anim], tune.get("rows", {}))
 	return out
 
 
@@ -126,19 +128,20 @@ func _fires(ctx: Map3DContext, battle: Dictionary, code: String, day: int) -> bo
 
 
 ## A figure no longer firing takes its piece's action again (unless it fell meanwhile).
-func _hand_back(anim: Variant, piece: Dictionary) -> void:
+func _hand_back(anim: Variant, piece: Dictionary, rows: Dictionary) -> void:
 	_claimed.erase(anim)
 	if not is_instance_valid(anim) or (anim as AnimationPlayer).has_meta("fallen"):
 		return
 	(anim as AnimationPlayer).remove_meta("duel")
 	(anim as AnimationPlayer).speed_scale = 1.0
+	var released := Map3DAnimator.row_of(rows, Map3DSituations.FIGURE_RELEASED)
 	var action := String(piece.get("action", ""))
-	Map3DUnitRig.play([anim], action if action != "" else "GARRISON", 0.2)
+	Map3DAnimator.act([anim], action if action != "" else String(released.get("action", "")), float(released.get("blend_s", 0.0)))
 
 
 ## The nearest drawn foe piece among `foes` to `at`: {at: where its figures are drawn now,
-## figs: the same figures, {anim, piece, clips (its arm's `duel` HIT clips), node, h (its height)}}.
-static func _targets(pieces: Dictionary, foes: Array, at: Vector3, arts: Dictionary) -> Dictionary:
+## figs: the same figures, {anim, piece, clips (its arm's `duel` clips for the `arrow_struck` row: HIT), node, h (its height)}}.
+static func _targets(pieces: Dictionary, foes: Array, at: Vector3, arts: Dictionary, struck: String) -> Dictionary:
 	var best := {}
 	var best_d := INF
 	for foe: String in foes:
@@ -152,7 +155,7 @@ static func _targets(pieces: Dictionary, foes: Array, at: Vector3, arts: Diction
 	var out := {"at": [], "figs": []}
 	if best.is_empty():
 		return out
-	var clips: Array = Map3DClipChain.of_column(arts.get(String(best.get("model", "")), {}), "duel").get("HIT", [])
+	var clips: Array = Map3DClipChain.of_column(arts.get(String(best.get("model", "")), {}), "duel").get(struck, [])
 	for g: Dictionary in best["groups"]:
 		var child: Dictionary = g["piece"]
 		var fig: Variant = child.get("node")
@@ -276,12 +279,13 @@ func _strike(f: Dictionary, tune: Dictionary) -> void:
 	if player.has_meta("fallen") or (player.has_meta("duel") and not _claimed.has(player)):
 		return
 	var clips: Array = f["clips"]
-	var clip := Map3DUnits.clip_named(player, String(clips[mini(int(float(f["pick"]) * clips.size()), clips.size() - 1)]))
-	if clip == "":
+	var row := Map3DAnimator.row_of(tune.get("rows", {}), Map3DSituations.ARROW_STRUCK)
+	var clip := Map3DAnimator.clip_named(player, String(clips[mini(int(float(f["pick"]) * clips.size()), clips.size() - 1)]))
+	if clip == "" or row.is_empty():
 		return
 	player.set_meta("duel", true)
 	Map3DClipChain.stop(player)
-	player.play(clip, 0.1)
+	Map3DAnimator.play(player, clip, float(row["blend_s"]))
 	player.speed_scale = 1.0
 	_hits[player] = {"left": player.current_animation_length, "piece": f["piece"]}
 	_cool[player] = float(tune["hit_cool_s"])
@@ -300,7 +304,7 @@ func _tick_hits(delta: float, tune: Dictionary) -> void:
 			continue
 		_hits.erase(anim)
 		if not _claimed.has(anim):
-			_hand_back(anim, h["piece"])
+			_hand_back(anim, h["piece"], tune.get("rows", {}))
 
 
 ## The arrow's tip and its shaft's way at its age; stuck, its tip `sink_h` heights into the ground

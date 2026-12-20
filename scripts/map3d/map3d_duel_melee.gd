@@ -6,11 +6,11 @@ extends RefCounted
 ## fights air (a front figure left unpaired waits facing a foe). View-only.
 
 
-## A figure whose partner is gone steps back to its stand, facing its foe, its close-in cleared.
+## A figure whose partner is gone steps back to its stand, facing its foe, its reach cleared.
 static func unstep(f: Dictionary) -> void:
 	var child: Dictionary = f["child"]
 	child.erase("duel_offset")
-	child.erase("close_offset")
+	child.erase("reach_offset")
 	child["step_facing"] = true
 	child["walking"] = true  # its walk back starts when its piece is placed (paced as it waits)
 
@@ -59,39 +59,41 @@ static func contact(tt: Dictionary, tune: Dictionary, impacts: Array, bursts: Ma
 		bursts.burst(kind, at, h)
 
 
-## How far into its close-in turn `tt` is at its clock `t`, 0..1: eased in from
-## the turn's start to its contact, held there, eased back out over `back_s`
-## (within what is left of the turn) — so the blow meets at its reach.
-static func closing(tt: Dictionary, t: float, back_s: float) -> float:
-	var at := float(tt["contact_at"])
-	if t <= at:
-		return smoothstep(0.0, at, t) if at > 0.0 else 1.0
-	var back := minf(back_s, float(tt["total"]) - at)
-	return 1.0 - smoothstep(0.0, back, t - at) if back > 0.0 else 0.0
-
-
-## Each figure of pair `p` drawn off its walk by the turn's close-in (`meet`, eased by
-## `closing`): `close_offset` on its child, dropped at zero; the codes of the pieces it
-## moved (to be placed again).
+## Turn `tt` of pair `p` laid on its figures once, before its blow: each walks its half of the
+## way to the blow's reach (`meet`; the striker backs as the struck one comes on), held as
+## `reach_offset` for the whole turn; the codes of the pieces whose figures now step (to be
+## placed again), none once laid.
 static func lay(p: Dictionary, tune: Dictionary) -> Array:
-	var tt: Dictionary = p.get("turn", {})
-	var shift := meet(tt, tune) * closing(tt, float(p.get("t", 0.0)), float(tune.get("close_back", 0.0))) \
-		if tt.has("spacing") else Vector2.ZERO
+	var tt: Dictionary = p["turn"]
+	if tt.get("laid", false):
+		return []
+	tt["laid"] = true
+	var shift := meet(tt, tune)
 	var out: Array = []
 	for f: Dictionary in p["figs"]:
-		var child: Dictionary = f["child"]
-		if shift != Vector2.ZERO or child.has("close_offset"):
+		if reach(f["child"], -shift if is_same(f["anim"], tt["s"]) else shift):
 			out.append(String(f["code"]))
-		if shift == Vector2.ZERO:
-			child.erase("close_offset")
-		else:
-			child["close_offset"] = -shift if is_same(f["anim"], tt["s"]) else shift
 	return out
 
 
+## A figure's step to its turn's reach set to `offset` (ZERO: none), walked from where it stands
+## facing its foe (one walking up turned into its way stays so); whether it is to move.
+static func reach(child: Dictionary, offset: Vector2) -> bool:
+	if (child.get("reach_offset", Vector2.ZERO) as Vector2).is_equal_approx(offset):
+		return false
+	if offset == Vector2.ZERO:
+		child.erase("reach_offset")
+	else:
+		child["reach_offset"] = offset
+	if not child.get("step_up", false):
+		child["step_facing"] = true
+	child["walking"] = true  # its walk starts when its piece is placed
+	return true
+
+
 ## The running turn of pair `p` reads this frame's figures, not the ones it began with: their
-## stands move under it (the line closes up), and a close-in measured from the old ones slid
-## both a whole `step_max_h`.
+## stands move under it (the line closes up), so its step to the blow's reach is measured from
+## where they stand as it is laid, and its contact told where they are drawn.
 static func follow(p: Dictionary) -> void:
 	var tt: Dictionary = p["turn"]
 	for f: Dictionary in p["figs"]:
@@ -100,10 +102,14 @@ static func follow(p: Dictionary) -> void:
 				tt[role] = f
 
 
-## How far turn `tt`'s struck figure moves (its striker as far back) so the
+## How far turn `tt`'s struck figure steps (its striker as far back) so the
 ## blow meets it: the blow's measured reach (`Map3DDuel.reach_of`) turned by the
 ## striker's facing, at the turn's `spacing`, less where the struck one stands
-## from it, half each, at most `step_max_h` heights; none for a blow with no reach.
+## from it, half each, taken along the line between them, at most `step_max_h`
+## heights; none for a blow with no reach. A pair closes and opens only along that
+## line, as it stepped in (Map3DDuel.pair_axis): each figure faces down it, turned by
+## its arm's bearing, and its MARCH treads fore and aft, so a step across it would be
+## a slide; a blow reaching off the line meets the struck body to one side.
 static func meet(tt: Dictionary, tune: Dictionary) -> Vector2:
 	var s: Dictionary = tt["sf"]
 	var reach: Variant = Map3DDuel.reach_of(s["art"]).get(tt["strike"])
@@ -113,7 +119,9 @@ static func meet(tt: Dictionary, tune: Dictionary) -> Vector2:
 	var r := reach as Vector2
 	var at := (Vector2(cos(yaw), -sin(yaw)) * r.x + Vector2(-sin(yaw), -cos(yaw)) * r.y).normalized() * float(tt["spacing"])
 	var most := float(tune.get("step_max_h", 0.0)) * maxf(float(s["h"]), float(tt["df"]["h"]))
-	return ((at - (aimed(tt["df"]) - aimed(s))) / 2.0).limit_length(most)
+	var rel := aimed(tt["df"]) - aimed(s)
+	var line := rel.normalized()
+	return line * clampf((at.dot(line) - rel.length()) / 2.0, -most, most)
 
 
 ## Where a figure stands as aimed (its stand plus its step in), world XZ.

@@ -106,23 +106,26 @@ func test_the_first_month_after_a_change_mixes_rates() -> void:
 	s.couriers = s.couriers.filter(func(cc: Dictionary) -> bool:
 		return String(CourierSystem.first_order(cc).get("action_code", "")) != LawSystem.ACTION)
 	assert_eq(float(s.metrics["tax_rate"]), float(new_rate), "the mirror moved at the decree")
-	var mine := MapManors.controlled_provinces(data, s)
-	var lord := 0
-	var rest := 0
+	var crown := MapManors.crown(s)
+	var by_holder := {}
+	var all_old := 0
 	for code: String in held:
 		var rate := new_rate if code in reached else old
-		if code in mine:
-			lord += _province_tax(code, rate)
-		else:
-			rest += _province_tax(code, rate)
-	var expected := lord + int(roundf(data.bal("crown_share_permille") / 1000.0 * float(rest)))
+		for cell: int in MapManors.manors_of_province(data, code, s):
+			var holder := MapManors.owner_of(data, s, cell)
+			by_holder[holder] = int(by_holder.get(holder, 0)) + _hand_tax(cell, rate) \
+				+ int(ManorEconomy.line_of(data, s, cell, s.tick)["tariff"])
+			if holder == crown:
+				all_old += _hand_tax(cell, old) + int(ManorEconomy.line_of(data, s, cell, s.tick)["tariff"])
+	var expected := 0
+	for holder: String in by_holder:
+		# A house pays its dues less what its regard of the crown makes it withhold.
+		expected += int(by_holder[holder]) if holder == crown else int(HouseContract.month(
+			data, int(by_holder[holder]), 0, HouseContract.regard(data, s, holder))["paid"])
+	var lord := int(by_holder.get(crown, 0))
 	var tick := TickEngine.new(data)
 	tick._settle_economy(s, TickReport.new())
 	assert_eq(int(s.metrics["tax_income"]), expected, "two provinces at %d, the rest at %d" % [new_rate, old])
-	var all_old := 0
-	for code: String in held:
-		if code in mine:
-			all_old += _province_tax(code, old)
 	assert_ne(lord, all_old, "the crown's own province already pays the new rate")
 
 func test_the_cache_key_follows_a_provinces_law() -> void:
@@ -273,13 +276,13 @@ func _hand_repo() -> DataRepository:
 			"max": "100000000", "enum_values": "", "good_direction": "1", "llm_cap": "1000",
 			"alias_to": "", "alias_scale_key": ""},
 	]
-	r._register_table("economy", "provinces", {
+	r.register_table("economy", "provinces", {
 		"p": {"province_code": "p", "rural_population": "3000", "urban_population": "1000"}})
-	r._register_table("economy", "goods", {
+	r.register_table("economy", "goods", {
 		"grain": {"good_code": "grain", "label": "Grain", "tags": "food"},
 		"wood": {"good_code": "wood", "label": "Wood", "tags": "construction|fuel"},
 		"iron": {"good_code": "iron", "label": "Iron", "tags": "ore|military"}})
-	r._register_table("economy", "production", {
+	r.register_table("economy", "production", {
 		"shole:wood": {"burg_code": "shole", "good_code": "wood", "units": "7"},
 		"shole:iron": {"burg_code": "shole", "good_code": "iron", "units": "2"}})
 	MapManors.invalidate()

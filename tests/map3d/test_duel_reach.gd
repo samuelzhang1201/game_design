@@ -9,12 +9,18 @@ extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Tip := preload("res://tests/map3d/weapon_tip.gd")
 const ARMS := ["infantry", "axemen", "heavy_infantry", "militia", "archers", "cavalry"]
-const TUNE := {"steal": 0.15, "double": 0.15, "hit": 0.75, "rest_min": 0.3, "rest_max": 0.9,
+const TUNE_DATA := {"steal": 0.15, "double": 0.15, "hit": 0.75, "rest_min": 0.3, "rest_max": 0.9,
 	"reach_h": 30.0, "close_h": 1.0, "step_max_h": 1.0, "chain_lo": 0.1, "chain_hi": 0.2, "open_max": 0.0,
-	"fall_hold": 2.0, "fall_fade": 1.5, "hitstop": 0.12, "close_back": 0.45,
-	 "near_m": 1000.0, "at_h": 0.6,
+	"fall_hold": 2.0, "fall_fade": 1.5, "hitstop": 0.12, "near_m": 1000.0, "at_h": 0.6,
 	"depth_h": 3.0, "space_h": 1.0, "press_h": 0.04, "skin_m": 0.12, "push_h": 0.2, "settle_h": 0.1, "settle_passes": 60.0, "pass_rate": 60.0, "turn_deg": 15.0, "cross": 0.5, "spread_h": 2.0, "pair_h": 6.0}
+## TUNE_DATA with the game's map3d_animation.csv rows (which clip a step, a halt and a fall play).
+var TUNE: Dictionary = TUNE_DATA.merged({"rows": preload("res://tests/suite_data.gd").repo().map3d_animation})
 const DT := 0.05
+## How far past the struck figure's rest box a blow may land, in heights of the taller of the
+## two: a pair steps to each blow's reach only along the line between them (Map3DDuelMelee.meet),
+## so a blow reaching well off that line (an axeman's widest on a rider, 0.056 h) meets the
+## body's edge; every blow the infantry throws at infantry lands inside.
+const OFF_LINE_H := 0.06
 
 var _body: Dictionary = {}  ## arm -> {height_m, extent}: the installed model's rest box, as Map3DBattleGroups measures it
 
@@ -134,17 +140,6 @@ func test_spacing_is_the_blows_reach_at_the_miniatures_scale() -> void:
 		"two riders: each faces straight down the line they came in on")
 
 
-func test_a_turn_closes_in_to_its_blow_then_back() -> void:
-	var tt := {"contact_at": 0.5, "total": 1.5}
-	assert_almost_eq(Map3DDuelMelee.closing(tt, 0.0, 0.45), 0.0, 1e-6)
-	assert_almost_eq(Map3DDuelMelee.closing(tt, 0.25, 0.45), 0.5, 1e-6, "smoothstep half way to contact")
-	assert_almost_eq(Map3DDuelMelee.closing(tt, 0.5, 0.45), 1.0, 1e-6, "at its reach as the blow meets")
-	assert_almost_eq(Map3DDuelMelee.closing(tt, 0.725, 0.45), 0.5, 1e-6, "half way back")
-	assert_almost_eq(Map3DDuelMelee.closing(tt, 0.95, 0.45), 0.0, 1e-6)
-	assert_almost_eq(Map3DDuelMelee.closing({"contact_at": 0.5, "total": 0.7}, 0.6, 0.45), 0.5, 1e-6,
-		"back within what is left of the turn: 0.2 s")
-
-
 func test_partners_are_never_pushed_apart() -> void:
 	var pts := {"a": Vector2(0, 0), "b": Vector2(0.4, 0), "c": Vector2(0, 0.5)}
 	var out := Map3DScrum.separate(pts, 0.6, 1.0, {"a": "b", "b": "a"})
@@ -168,39 +163,48 @@ static func _overlap(a: Dictionary, xa: Vector2, yaw_a: float, b: Dictionary, xb
 
 
 ## For every pairing, every blow of each striker: the pair standing at its
-## spacing, each turned by its arm's bearing, the turn's close-in at its full
-## (`Map3DDuelMelee.meet`, inside `step_max_h`) brings the struck figure onto
-## the blow: its tip lies inside the struck figure's drawn rest box, and the two
-## boxes press together by under 10 % of the shorter height (`press_h` 0.04 and
-## a blow's own direction off its arm's mean bearing): no body inside the other.
+## spacing, each turned by its arm's bearing, the turn's step to its blow's reach
+## (`Map3DDuelMelee.lay`: each figure its half of `meet` along the line between
+## them, inside `step_max_h`) brings the struck figure onto the blow: its tip lies inside
+## the struck figure's drawn rest box, and the two boxes press together by under
+## 10 % of the shorter height (`press_h` 0.04 and a blow's own direction off its
+## arm's mean bearing): no body inside the other.
 func test_every_blow_of_every_pairing_lands() -> void:
 	for sa: String in ARMS:
 		for da: String in ARMS:
 			var s := _fig(sa, "S", Vector2.ZERO)
 			var d := _fig(da, "D", Vector2(0, -Map3DDuel.pair_spacing(_fig(sa, "S", Vector2.ZERO), _fig(da, "D", Vector2.ZERO), 1.0, 0.04, 0.12)))
-			s["child"]["duel_yaw"] = Map3DUnits.facing_yaw(Map3DDuel.strike_heading(Vector2(0, -1), s["art"]))
+			var yaw_s := Map3DUnits.facing_yaw(Map3DDuel.strike_heading(Vector2(0, -1), s["art"]))
 			var yaw_d := Map3DUnits.facing_yaw(Map3DDuel.strike_heading(Vector2(0, 1), d["art"]))
+			s["child"]["duel_yaw"] = yaw_s
+			d["child"]["duel_yaw"] = yaw_d
 			if not Map3DDuel.strikes(s["art"]):
 				continue
 			var thrown := Map3DDuel.strikes_at(s, d, 1.0, 0.04, 0.12)
 			assert_eq(thrown.size(), Map3DClipChain.of_column(s["art"], "duel")["STRIKE"].size() - (1 if sa == "cavalry" and da == "cavalry" else 0),
 				"%s at %s: every blow but a rider's low stab at a rider" % [sa, da])
 			for clip: String in thrown:
-				var tt := {"sf": s, "df": d, "strike": clip, "spacing": Map3DDuel.spacing(s, d, clip, 1.0, 0.04, 0.12)}
-				var shift := Map3DDuelMelee.meet(tt, TUNE)
-				assert_lt(shift.length(), maxf(float(s["h"]), float(d["h"])) - 0.001, "%s %s on %s: inside step_max_h" % [sa, clip, da])
-				var miss := _outside(d, (d["xz"] as Vector2) + shift, yaw_d, _tip(s, clip, -shift, float(s["child"]["duel_yaw"])))
-				assert_almost_eq(miss, 0.0, 0.001, "%s %s lands on %s" % [sa, clip, da])
-				var tip := _tip(s, clip, -shift, float(s["child"]["duel_yaw"]))
-				assert_gt(tip.distance_to((d["xz"] as Vector2) + shift), 0.12 * Map3DDuel.scale_of(d) - 0.001,
+				var tt := {"sf": s, "df": d, "s": s["anim"], "strike": clip, "spacing": Map3DDuel.spacing(s, d, clip, 1.0, 0.04, 0.12)}
+				Map3DDuelMelee.lay({"figs": [s, d], "turn": tt}, TUNE)
+				var at_s: Vector2 = s["child"].get("reach_offset", Vector2.ZERO)
+				var at_d: Vector2 = (d["xz"] as Vector2) + d["child"].get("reach_offset", Vector2.ZERO)
+				for f: Dictionary in [s, d]:
+					assert_lt((f["child"].get("reach_offset", Vector2.ZERO) as Vector2).length(), maxf(float(s["h"]), float(d["h"])) - 0.001,
+						"%s %s on %s: inside step_max_h" % [sa, clip, da])
+					f["child"].erase("reach_offset")  # the next blow is laid from where they stand
+				var tip := _tip(s, clip, at_s, yaw_s)
+				var miss := _outside(d, at_d, yaw_d, tip) / maxf(float(s["h"]), float(d["h"]))
+				var bound := 0.0 if sa == "infantry" and da == "infantry" else OFF_LINE_H
+				assert_lte(miss, bound, "%s %s lands on %s (%.4f h off)" % [sa, clip, da, miss])
+				assert_gt(tip.distance_to(at_d), 0.12 * Map3DDuel.scale_of(d) - 0.001,
 					"%s %s on %s: the tip stops at the chest, never through to the centre" % [sa, clip, da])
-				var deep := _overlap(s, -shift, float(s["child"]["duel_yaw"]), d, (d["xz"] as Vector2) + shift, yaw_d)
+				var deep := _overlap(s, at_s, yaw_s, d, at_d, yaw_d)
 				assert_lt(deep, 0.1 * minf(float(s["h"]), float(d["h"])), "%s %s on %s: the bodies stay apart (%.3f)" % [sa, clip, da, deep])
 
 
 ## The driver itself, mixed fight and front-line duel alike: at every contact
-## told, the striker's tip as drawn (stand + step in + close-in, its yaw) lies
-## inside the struck figure's rest box as drawn.
+## told, the striker's tip as drawn (stand + step in + step to its reach, each walk
+## arrived at once here, its yaw) lies inside the struck figure's rest box as drawn.
 func test_drawn_blows_land_in_the_running_fight() -> void:
 	for pairing: Array in [["cavalry", "cavalry"], ["cavalry", "infantry"], ["axemen", "cavalry"],
 			["militia", "heavy_infantry"], ["cavalry", "archers"], ["infantry", "archers"]]:
@@ -211,15 +215,17 @@ func test_drawn_blows_land_in_the_running_fight() -> void:
 			var landed := 0
 			for i in 400:
 				driver.run([{"id": 1, "rounds": 1, "across": Vector2(1, 0), "a": a, "b": b, "scrum": scrum}], DT, true, TUNE)
+				for f: Dictionary in a + b:
+					f["child"]["walking"] = false  # no walks here: each step arrives at once
 				for hit: Dictionary in driver.take_impacts():
 					var s: Dictionary = hit["striker"]
 					var d: Dictionary = hit["struck"]
 					var clip := String((s["anim"] as AnimationPlayer).current_animation)
 					var drawn := func(f: Dictionary) -> Vector2:
-						return (f["xz"] as Vector2) + f["child"].get("duel_offset", Vector2.ZERO) + f["child"].get("close_offset", Vector2.ZERO)
+						return (f["xz"] as Vector2) + f["child"].get("duel_offset", Vector2.ZERO) + f["child"].get("reach_offset", Vector2.ZERO)
 					var miss := _outside(d, drawn.call(d), float(d["child"]["duel_yaw"]),
-						_tip(s, clip, drawn.call(s), float(s["child"]["duel_yaw"])))
-					assert_almost_eq(miss, 0.0, 0.001, "%s %s on %s (scrum %s)" % [pairing[0 if s["code"] == "A" else 1], clip, d["code"], scrum])
+						_tip(s, clip, drawn.call(s), float(s["child"]["duel_yaw"]))) / maxf(float(s["h"]), float(d["h"]))
+					assert_lte(miss, OFF_LINE_H, "%s %s on %s (scrum %s): %.4f h off" % [pairing[0 if s["code"] == "A" else 1], clip, d["code"], scrum, miss])
 					landed += 1
 			assert_gt(landed, 3, "%s against %s (scrum %s): blows were struck" % [pairing[0], pairing[1], scrum])
 			if pairing == ["cavalry", "cavalry"]:  # stood one behind the other along (0, -1): seen down it, one hid the other

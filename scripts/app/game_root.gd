@@ -85,8 +85,8 @@ func __prepare() -> void:
 	# One game-wide Theme, inherited by every screen (see UiPalette).
 	theme = UiPalette.build_theme()
 	session.menu_requested.connect(toggle_pause_menu)
-	session.on(&"decision", _on_battle_decision_changed)
-	session.on(&"day_stopped", on_day_stopped)
+	session.on(&"decision", battles.on_decision_changed)
+	session.on(&"day_stopped", day.on_day_stopped)
 	game_settings.load_saved(session.kernel.data.balance)
 	game_settings.changed.connect(__on_setting_changed)
 	Intel.dev_all = game_settings.dev_mode()
@@ -131,8 +131,8 @@ func __claim_entry() -> bool:
 ## open, the month's report, the missive badge.
 func __reign_replaced(report: TickReport) -> void:
 	reports.reset()
-	_pending_report = report
-	refresh_missive_badge()
+	pending_report = report
+	tools.refresh_missive_badge()
 
 ## The reign laid on the table: the title hands its map over; the opening
 ## narration (when `story` has beats) or the court; the matter waiting is
@@ -143,12 +143,12 @@ func __lay_reign(story: Array = []) -> void:
 		(current_screen as MainMenu).hand_over()
 	if not story.is_empty():
 		_switch_to(State.CONVERSATION)
-		current_screen.start(story, _pending_report)
+		current_screen.start(story, pending_report)
 	else:
 		_switch_to(State.COURT)
-		current_screen.enter_court(_pending_report)
-		_pending_report = null
-	_announce_waiting_matter()
+		current_screen.enter_court(pending_report)
+		pending_report = null
+	day.announce_waiting_matter()
 	_land_on_table()
 
 ## Take the Throne. The reign begins over two frames (no
@@ -216,7 +216,7 @@ func load_saved_reign() -> void:
 ## Restart (R12): back to the title with a clean campaign and LLM seam.
 func restart_reign() -> void:
 	reports.reset()
-	_pending_report = null
+	pending_report = null
 	_pause_menu.visible = false
 	session.send(&"restart")
 	_switch_to(State.MENU)
@@ -235,9 +235,9 @@ func _land_on_table() -> void:
 
 ## The frame: the king's map, then the play clock while time may run.
 func _process(delta: float) -> void:
-	_refresh_king_map()
-	if time_may_run():
-		session.clock.step(delta, reports.none_waiting, on_day_ended)
+	day.refresh_king_map()
+	if day.time_may_run():
+		session.clock.step(delta, reports.none_waiting, day.on_day_ended)
 
 ## The play clock (session.clock): days run only through it.
 func play_clock() -> PlayClock:
@@ -342,6 +342,7 @@ func __on_setting_changed(kind: String) -> void:
 ## bar, the bottom bar's badges, the title). A screen built later is worded
 ## when it is built.
 func reword_all() -> void:
+	game_settings.reword()
 	var nodes: Array[Node] = [self]
 	nodes.append_array(find_children("*", "", true, false))
 	for n: Node in nodes:
@@ -368,9 +369,7 @@ func bgm_player() -> AudioStreamPlayer:
 
 ## Both menus' last row, the same words in both.
 func quit_button() -> Button:
-	var b := GameSettings.menu_button(Words.say(session.kernel.data, session.kernel.state, "ui.menu.quit"), func() -> void: leave_war_room(get_tree().quit), "Quit")
-	b.name = "Quit"
-	return b
+	return game_settings.quit_button(func() -> void: tools.leave_war_room(get_tree().quit))
 
 func toggle_pause_menu() -> void:
 	if state == State.MENU or _pause_menu == null:
@@ -378,8 +377,6 @@ func toggle_pause_menu() -> void:
 	_pause_status.text = ""
 	_pause_menu.visible = not _pause_menu.visible
 
-func pause_menu() -> Control:
-	return _pause_menu
 
 func _on_menu_save() -> void:
 	if session.kernel.state == null:
@@ -390,5 +387,6 @@ func _on_menu_save() -> void:
 
 ## The title's two doors into a reign (the shell's hook, called as it shows the title).
 func _wire_title(menu: Node) -> void:
+	(menu as MainMenu).world_ready = BootLoads.title_ready
 	menu.start_requested.connect(begin_new_reign)
 	menu.load_requested.connect(continue_saved_reign)

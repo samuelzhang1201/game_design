@@ -127,12 +127,16 @@ static func part_of(repo: DataRepository, state: GameState, id: String) -> Array
 ## A manor's yield of `key` (tax, civil, strategic). The tax thread asks
 ## Intel by the fact key a spy files it under ("tax", SpySystem.report), so
 ## a report's estimate reaches it; the goods keep "gold" (no report carries
-## them yet).
+## them yet). At the type level the goods are the crown's whole intake; the tax
+## is the king's own manors' alone, the houses' dues having their own thread
+## (LedgerFlows.dues).
 static func yields(repo: DataRepository, state: GameState, id: String, key: String,
 		to_t: String) -> Array:
 	var fact := "tax" if key == "tax" else "gold"
 	if id == "":
-		return [type_link("manor", to_t, int(intake(repo, state)[key]), fact)]
+		var flow := int(RealmEconomy.purses(repo, state)["lord"]["tax"]) if key == "tax" \
+			else int(intake(repo, state)[key])
+		return [type_link("manor", to_t, flow, fact)]
 	if id.begins_with("manor:"):
 		var cell := int(rest(id))
 		var line := RealmEconomy.line_of(repo, state, cell)

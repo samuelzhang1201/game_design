@@ -124,6 +124,16 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 	if not repo.load_if_present(DataCsv.table_path(dir, "order_costs"), ["action_code", "cost", "always"],
 			func(r): repo.order_costs[r["action_code"]] = r):
 		return false
+	if not repo.load_if_present(DataCsv.table_path(dir, "summons_answers"),
+			["min_score", "answer", "delay_days", "men_permille"],
+			func(r): repo.summons_answers.append({"min_score": int(r["min_score"]), "answer": String(r["answer"]),
+				"delay_days": int(r["delay_days"]), "men_permille": int(r["men_permille"])})):
+		return false
+	if not repo.load_if_present(DataCsv.table_path(dir, "standing_bands"),
+			["band", "min_standing", "seed", "toll_permille"],
+			func(r): repo.standing_bands.append({"band": String(r["band"]), "min_standing": int(r["min_standing"]),
+				"seed": int(r["seed"]), "toll_permille": int(r["toll_permille"])})):
+		return false
 	return true
 
 
@@ -139,6 +149,19 @@ static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 			func(r): repo.fact_card_sections.append({"section": String(r["section"]),
 				"label": String(r["label"]), "fields": String(r["fields"]).split("|", false),
 				"list": int(float(r["list"])) == 1, "cards": String(r["cards"]).split("|", false)})):
+		return false
+	if not repo.load_if_present(DataCsv.table_path(dir, "talk_poses"),
+			["pose", "falls_back_to", "shift_x_px", "shift_y_px"],
+			func(r): repo.talk_poses[String(r["pose"])] = {"falls_back_to": String(r["falls_back_to"]),
+				"shift": Vector2(float(r["shift_x_px"]), float(r["shift_y_px"]))}):
+		return false
+	if not repo.load_if_present(DataCsv.table_path(dir, "talk_pose_bands"), ["pose", "min_change", "max_change"],
+			func(r): repo.talk_pose_bands.append({"pose": String(r["pose"]),
+				"min_change": int(r["min_change"]), "max_change": int(r["max_change"])})):
+		return false
+	if not repo.load_if_present(DataCsv.table_path(dir, "talk_pose_traits"), ["trait_code", "pose", "becomes"],
+			func(r): repo.talk_pose_traits.append({"trait_code": String(r["trait_code"]),
+				"pose": String(r["pose"]), "becomes": String(r["becomes"])})):
 		return false
 	if not repo.load_if_present(DataCsv.table_path("res://data", "goods_palette"), ["tag", "color"],
 			func(r): repo.goods_palette[String(r["tag"])] = String(r["color"])):
@@ -174,15 +197,29 @@ static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 			["kind", "margin_m", "lift_px", "grid_n"],
 			func(r): repo.map3d_aprons[String(r["kind"])] = r):
 		return false
+	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_ground_kinds"),
+			["id", "texture", "calm", "blade_h", "cover", "corn", "dry", "ridges", "clods", "stones", "loose", "dust", "tread"],
+			func(r): repo.map3d_ground_kinds[int(r["id"])] = r):
+		return false
+	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_sward"),
+			["level", "gap_m", "from_m", "to_m", "blades", "segments", "half_m", "min_grain", "min_blade_h"],
+			func(r): repo.map3d_sward.append(r)):
+		return false
 	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_houses"),
 			["type", "role", "weight", "footprint_m", "height_m", "roof", "min_group"],
 			func(r): repo.map3d_houses[String(r["type"])] = r):
+		return false
+	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_animation"),
+			["situation", "arm", "action", "priority", "blend_s"],
+			func(r): (repo.map3d_animation.get_or_add(String(r["situation"]), []) as Array).append({
+				"situation": String(r["situation"]), "arm": String(r["arm"]), "action": String(r["action"]),
+				"priority": int(r["priority"]), "blend_s": float(r["blend_s"])})):
 		return false
 	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_tree_crowns"), ["cell", "kind"],
 			func(r): repo.map3d_tree_crowns.append(r)):
 		return false
 	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_tree_species"),
-			["kind", "enabled", "form", "cells", "crowns", "spread_m", "size", "tint_lo", "tint_hi"],
+			["kind", "enabled", "form", "cells", "crowns", "spread_m", "size", "tint_lo", "tint_hi", "sway"],
 			func(r): repo.map3d_tree_species.append(r)):
 		return false
 	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_bake"), ["key", "value"],
@@ -205,7 +242,7 @@ static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 			func(r): repo.army_town_reach[String(r["group"])] = float(r["reach_km"])):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "war_marks"), ["type", "glyph", "layer", "note"],
-			func(r): repo.war_marks[String(r["type"])] = {"glyph": String(r["glyph"]), "layer": String(r["layer"]),
+			func(r): repo.war_marks[String(r["type"])] = {"type": String(r["type"]), "glyph": String(r["glyph"]), "layer": String(r["layer"]),
 				"note": String(r["note"])}):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "war_plan_kinds"), ["kind", "label", "tool_key", "gesture", "head", "teeth",
@@ -223,7 +260,7 @@ static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "hazard_kinds"), ["kind", "label", "months", "public", "wounds_permille",
 			"morale", "supply_loss_permille", "pace_permille", "ink"],
-			func(r): repo.hazard_kinds[String(r["kind"])] = {"label": String(r["label"]), "months": int(r["months"]),
+			func(r): repo.hazard_kinds[String(r["kind"])] = {"kind": String(r["kind"]), "label": String(r["label"]), "months": int(r["months"]),
 				"public": String(r["public"]) == "1", "wounds_permille": int(r["wounds_permille"]),
 				"morale": int(r["morale"]), "supply_loss_permille": int(r["supply_loss_permille"]),
 				"pace_permille": int(r["pace_permille"]), "ink": String(r["ink"])}):
@@ -326,7 +363,7 @@ static func intel_and_battle(repo: DataRepository, dir: String) -> bool:
 			func(r): repo.road_speed[String(r["key"])] = int(r["permille"])):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "weather"), ["kind", "speed_permille", "icon", "label"],
-			func(r): repo.weather_kinds[String(r["kind"])] = {"speed_permille": int(r["speed_permille"]),
+			func(r): repo.weather_kinds[String(r["kind"])] = {"kind": String(r["kind"]), "speed_permille": int(r["speed_permille"]),
 				"icon": String(r["icon"]), "label": String(r["label"]),
 				"road_words": String(r.get("road_words", "")),
 				"overcast": float(r.get("overcast", 0)), "wet": float(r.get("wet", 0)),
@@ -337,7 +374,7 @@ static func intel_and_battle(repo: DataRepository, dir: String) -> bool:
 	if not repo.load_if_present(DataCsv.table_path(dir, "weather_odds"), ["season", "tier"], repo.add_weather_odds):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "intel_facts"), ["key", "label", "round_to", "tiers"],
-			func(r): repo.intel_facts[String(r["key"])] = {"label": String(r["label"]),
+			func(r): repo.intel_facts[String(r["key"])] = {"key": String(r["key"]), "label": String(r["label"]),
 				"round_to": maxi(1, int(r["round_to"])),
 				"tiers": String(r["tiers"]).split("|", false)}):
 		return false
@@ -439,14 +476,13 @@ static func intel_and_battle(repo: DataRepository, dir: String) -> bool:
 	if not repo.load_if_present(DataCsv.table_path(dir, "battle_stances"),
 			["stance", "label", "defence_permille", "morale_decay_permille",
 			"retreat_odds_permille", "retreats_on_contact"],
-			func(r): repo.battle_stances[String(r["stance"])] = {"label": String(r["label"]),
+			func(r): repo.battle_stances[String(r["stance"])] = {"stance": String(r["stance"]), "label": String(r["label"]),
 				"defence_permille": int(r["defence_permille"]),
 				"morale_decay_permille": int(r["morale_decay_permille"]),
 				"retreat_odds_permille": int(r["retreat_odds_permille"]),
 				"retreats_on_contact": int(r["retreats_on_contact"]) == 1,
-				# the 3D piece's layout and standing clip (front-line §2; optional)
-				"formation": String(r.get("formation", "")) if String(r.get("formation", "")) != "" else "block",
-				"stand_clip": String(r.get("stand_clip", ""))}):
+				# the 3D piece's layout (front-line §2; optional); its standing clip is map3d_animation's stance_<stance> row
+				"formation": String(r.get("formation", "")) if String(r.get("formation", "")) != "" else "block"}):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "ai_doctrines"),
 			["role", "greed_permille", "caution_permille", "dist_cost", "engage_odds_permille",

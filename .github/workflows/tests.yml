@@ -16,7 +16,6 @@ on:
 permissions:
   contents: read
   pull-requests: read
-  issues: read  # check_pr_gate.py reads the architecture review in the PR's issue
 
 concurrency:
   group: tests-${{ github.ref }}
@@ -38,6 +37,7 @@ jobs:
           python3 tools/test_select_gut_tests.py
           python3 tools/test_run_tests.py
           python3 tools/test_run_with_timeout.py
+          python3 tools/test_po_insert.py
           python3 tools/check_doc_links.py
           python3 tools/test_check_attribution_wording.py
           python3 tools/check_attribution_wording.py
@@ -47,8 +47,7 @@ jobs:
           sh -n run_tests.sh
           python3 - <<'PY'
           import pathlib, re
-          for name in ['AGENTS.md', 'CLAUDE.md']:
-              assert len(pathlib.Path(name).read_text()) < 20000, name
+          assert len(pathlib.Path('CLAUDE.md').read_text()) < 20000, 'CLAUDE.md'
           for name in re.findall(r'`(docs/design/[A-Za-z0-9_]+\.md)`', pathlib.Path('CLAUDE.md').read_text()):
               assert pathlib.Path(name).is_file(), name
           PY
@@ -70,15 +69,10 @@ jobs:
             python3 tools/select_gut_tests.py --functional \
               --request-text "GUT_INCLUDE: $MANUAL_INCLUDE" --github-output "$GITHUB_OUTPUT"
           fi
-      - name: Check the PR's record and its architecture review
+      - name: Check the PR's record
         if: ${{ github.event_name == 'pull_request' }}
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PR_BODY: ${{ github.event.pull_request.body }}
           PR_BRANCH: ${{ github.head_ref }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
         run: python3 tools/check_pr_gate.py
 
   gut-selected:

@@ -1,17 +1,18 @@
 class_name Map3DGroundWind
 extends RefCounted
-## The wind's stage in the patched Terrain3D shader (
-## 草缓缓的随风摇摆…麦穗摇曳), spliced in by Map3DGroundTint.patch: waves of
+## The wind's stage in the patched Terrain3D shader, spliced in by
+## Map3DGroundTint.patch: grass and corn swaying slowly, drawn as waves of
 ## light and shade rolling down the wind over the crops (bake/fields.png's
 ## sown share) and, fainter, open level grass away from the woods — near, the
 ## crop's own waves; far out, broad gusts the Wind node's far_scale times as big
-## and as fast, so the wind still reads at the opening zoom (我并没有
-## 看到麦浪和树摇 — the first cut was gone by 9 km). Map3DLayerWind advances
-## wind_time only while the clock runs. Runs after the woods' stage and
-## before the weather's, whose uniforms it reads.
+## and as fast, so the wind still reads at the opening zoom, ~24 km out.
+## `wind_time` is Map3DLayerWind.live_time(): it runs whenever the map is shown, the
+## game paused or not, the same clock as the blades standing near the eye
+## (Map3DLayerSward) and the woods, so the far waves and the near blades never part on
+## a pause. Runs after the woods' stage and before the weather's, whose uniforms it reads.
 ##
-## The SHEEN (草地随风飘扬的质感 — blades cannot be drawn: at
-## the closest zoom a screen pixel is a metre of ground): a crest is grass
+## The SHEEN: the turf as a whole answering the wind, over
+## the ground's own colour, and giving way near the camera to the blades that stand on it (Map3DLayerSward): a crest is grass
 ## laid over by the gust, showing its paler, greyer side — strongest where the
 ## wind blows AWAY from the eye, so the stalks lie over toward the far side
 ## and turn their backs to it — and a trough stands a little deeper and
@@ -19,10 +20,10 @@ extends RefCounted
 ## drifting slower than the waves and faded out before they alias.
 
 const UNIFORMS := """
-// The WIND (2026-09-30: 草缓缓的随风摇摆…麦穗摇曳): waves of light and
-// shade rolling down the wind over the crops (bake/fields.png's sown share)
-// and, fainter, the open grass; stalks bent by a gust show their lighter
-// side. Map3DLayerWind advances wind_time only while the clock runs; a wet or
+// The WIND: waves of light and shade rolling down the wind over the crops
+// (bake/fields.png's sown share) and, fainter, the open grass; stalks bent by
+// a gust show their lighter side. wind_time runs while the map is shown, paused
+// or not (Map3DLayerWind.live_time()); a wet or
 // overcast province blows harder; it fades out with the camera's distance.
 uniform float wind_on = 0.0;
 uniform float wind_time = 0.0;
@@ -56,8 +57,8 @@ uniform float wind_gust_cover = 0.35;
 uniform float wind_dash_len = 2.5;
 uniform float wind_dash_cover = 0.4;
 
-// One set of waves over the grass (2026-09-30: 看上去就像是雾气飘过一下，
-// 不像是草地的起伏 — round soft blobs read as mist): thin crests ACROSS the
+// One set of waves over the grass (round soft blobs read as mist, not as
+// grass rising and falling): thin crests ACROSS the
 // wind, each rising fast and falling slowly behind like a rolling ripple,
 // bent and broken by noise, and only where a gust is passing, so they come
 // in runs rather than everywhere at once. along/across in metres, wm the
@@ -86,6 +87,7 @@ vec2 wd_waves(float along, float across, float wm, float fw) {
 const STAGE := """	if (wind_on > 0.0) {
 		float wd_d = length(v_vertex - CAMERA_POSITION_WORLD);
 		float wd_k = 1.0 - smoothstep(wind_mid_m, wind_far_m, wd_d);
+		if (grain > 0.0) { wd_k *= smoothstep(600.0, 1400.0, wd_d); }  // nearer, the blades themselves move
 		if (wd_k > 0.0) {
 			// two scales: the crop's own waves near, and far out broad gusts
 			// sweeping the country (wind_far_scale times as big and as fast:

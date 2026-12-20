@@ -55,7 +55,7 @@ func test_the_frame_sits_below_the_top_bar() -> void:
 	session.run(&"start_campaign", [42])
 	var r := _root()
 	await _enter(r)
-	r.toggle_missives()
+	r.tools.toggle_missives()
 	await wait_process_frames(1)
 	var top_bar_bottom: float = r.current_screen.top_bar().get_global_rect().end.y
 	var frame_top: float = r.missive_screen().find_child("Frame", true, false).get_global_rect().position.y
@@ -81,7 +81,7 @@ func test_the_frame_fits_inside_the_viewport_with_all_art_installed() -> void:
 	await _enter(r)
 	get_tree().root.size = Vector2i(1280, 720)
 	await wait_process_frames(2)
-	r.toggle_missives()
+	r.tools.toggle_missives()
 	await wait_process_frames(1)
 	r.missive_screen().select(id)
 	await wait_process_frames(2)
@@ -108,7 +108,7 @@ func test_a_long_marshal_report_scrolls_inside_the_desk() -> void:
 	await _enter(r)
 	get_tree().root.size = Vector2i(1280, 720)
 	await wait_process_frames(2)
-	r.toggle_missives()
+	r.tools.toggle_missives()
 	await wait_process_frames(1)
 	var ms := r.missive_screen()
 	ms.select(id)
@@ -136,7 +136,7 @@ func test_every_plaque_reads_on_one_line_and_all_are_the_same_height() -> void:
 	for shape in [Vector2i(1280, 720), Vector2i(1512, 982)]:
 		get_tree().root.size = shape
 		await wait_process_frames(2)
-		r.toggle_missives()
+		r.tools.toggle_missives()
 		await wait_process_frames(1)
 		var ms := r.missive_screen()
 		var heights: Array[float] = []
@@ -153,7 +153,7 @@ func test_every_plaque_reads_on_one_line_and_all_are_the_same_height() -> void:
 		var rect := frame.get_global_rect()
 		assert_true(rect.end.x <= viewport.x + 0.5,
 			"the frame still fits the %s viewport (right edge %.1f)" % [shape, rect.end.x])
-		r.toggle_missives()
+		r.tools.toggle_missives()
 		await wait_process_frames(1)
 
 
@@ -165,22 +165,22 @@ func test_showing_the_board_sees_the_letters_and_selecting_reads_one() -> void:
 	var id := _letter("credible")
 	var r := _root()
 	await _enter(r)
-	r.refresh_missive_badge()
+	r.tools.refresh_missive_badge()
 	assert_eq(r.bottom_bar().badge("MISSIVE"), MissiveLog.unseen(session.kernel.state))
 	assert_gt(r.bottom_bar().badge("MISSIVE"), 0)
-	r.toggle_missives()
+	r.tools.toggle_missives()
 	assert_eq(r.bottom_bar().badge("MISSIVE"), 0, "the board shown: every letter seen")
 	assert_eq(r.bottom_bar().button("MISSIVE").text, "MISSIVE", "no count at none")
 	assert_false(bool(MissiveLog.find(session.kernel.state, id)["read"]), "seen is not read")
 	var more := _letter("credible")
-	r.refresh_missive_badge()
+	r.tools.refresh_missive_badge()
 	assert_eq(r.bottom_bar().badge("MISSIVE"), 0, "a letter landing on the open board is seen")
 	assert_false(bool(MissiveLog.find(session.kernel.state, more)["read"]))
 	r.missive_screen().select(id)
 	assert_true(bool(MissiveLog.find(session.kernel.state, id)["read"]))
-	r.toggle_missives()
+	r.tools.toggle_missives()
 	_letter("rumour")
-	r.refresh_missive_badge()
+	r.tools.refresh_missive_badge()
 	assert_eq(r.bottom_bar().badge("MISSIVE"), 1, "the board shut: a new letter counts")
 	assert_string_contains(r.missive_screen().desk_text(), "2,800–3,200")
 
@@ -190,7 +190,7 @@ func test_show_on_map_closes_the_board() -> void:
 	var id := _letter("credible")
 	var r := _root()
 	await _enter(r)
-	r.toggle_missives()
+	r.tools.toggle_missives()
 	var ms := r.missive_screen()
 	ms.select(id)
 	watch_signals(ms)
@@ -206,7 +206,7 @@ func test_a_capped_away_letter_empties_the_desk() -> void:
 	var id := _letter("credible")
 	var r := _root()
 	await _enter(r)
-	r.toggle_missives()
+	r.tools.toggle_missives()
 	var ms := r.missive_screen()
 	ms.select(id)
 	_letter("credible")
@@ -223,7 +223,7 @@ func test_the_selected_note_stands_out_and_its_date_never_breaks() -> void:
 	var b := _letter("credible")
 	var r := _root()
 	await _enter(r)
-	r.toggle_missives()
+	r.tools.toggle_missives()
 	var ms := r.missive_screen()
 	ms.select(a)
 	session.fixture(func(st: GameState) -> void: MissiveLog.mark_read(st, b))
@@ -237,7 +237,7 @@ func test_the_selected_note_stands_out_and_its_date_never_breaks() -> void:
 	assert_true(ps is ScaledNineSlice and os is ScaledNineSlice, "both are slips")
 	assert_ne((ps as ScaledNineSlice).texture, (os as ScaledNineSlice).texture,
 		"the note on the desk is ruled in gold")
-	var date := CourierCard.date_of(3)
+	var date := Words.text(null, null, Calendar.date_of_day(3))
 	assert_string_contains(picked.text, date.replace(" ", "\u00a0"), "the date is one unbreakable unit")
 	# ...and a long one still fits a column's note (at the body's 18 px the
 	# date overflowed and was clipped)
@@ -257,7 +257,7 @@ func test_an_open_board_takes_in_a_letter_as_it_lands() -> void:
 	session.kernel.data.balance["missive_fly_s"] = 0.05
 	var r := _root()
 	await _enter(r)
-	r.toggle_missives()
+	r.tools.toggle_missives()
 	await wait_process_frames(1)
 	var ms := r.missive_screen()
 	assert_true(ms.visible)
@@ -277,7 +277,7 @@ func test_reading_a_letter_goes_through_game() -> void:
 	var id := _letter("credible")
 	var r := _root()
 	await _enter(r)
-	r.toggle_missives()
+	r.tools.toggle_missives()
 	r.missive_screen().select(id)
 	assert_true(bool(MissiveLog.find(session.kernel.state, id)["read"]), "the kernel's mark_missive_read ran")
 
@@ -338,7 +338,7 @@ func test_a_receipt_on_the_desk_wears_the_delivered_painting() -> void:
 		MissiveLog.make("monthly", "truth", 3, subj, "Steward's report", [])))
 	var r := _root()
 	await _enter(r)
-	r.toggle_missives()
+	r.tools.toggle_missives()
 	await wait_process_frames(1)
 	var ms := r.missive_screen()
 	ms.select(receipt)
@@ -360,7 +360,7 @@ func test_the_desk_paintings_height_follows_its_width_at_the_aspect_key() -> voi
 		MissiveLog.make("receipt", "credible", 3, subj, "Receipt", [])))
 	var r := _root()
 	await _enter(r)
-	r.toggle_missives()
+	r.tools.toggle_missives()
 	await wait_process_frames(1)
 	var ms := r.missive_screen()
 	ms.select(receipt)
@@ -382,7 +382,7 @@ func test_an_audit_letter_opens_the_ledger() -> void:
 		[MissiveLog.exact("total", "In all, this month", 5)])))
 	var r := _root()
 	await _enter(r)
-	r.toggle_missives()
+	r.tools.toggle_missives()
 	var ms := r.missive_screen()
 	ms.select(id)
 	assert_eq(ms.show_on_map_button().text, "Open the LEDGER")
@@ -394,3 +394,39 @@ func test_an_audit_letter_opens_the_ledger() -> void:
 	r.ledger_screen().close()
 	ms.select(_letter("credible"))
 	assert_eq(ms.show_on_map_button().text, "Show on map", "a letter about a place keeps its words")
+
+
+## A letter's orders (MissiveLog `actions`) are buttons on the desk: each
+## validated against the live state, a refused one grey with its refusal as
+## its tooltip; a press goes through the session to the kernel and the desk is
+## drawn again.
+func test_a_letters_orders_go_through_the_session() -> void:
+	session.run(&"start_campaign", [44])
+	var data := session.kernel.data
+	var id: int = session.fixture(func(st: GameState) -> Variant:
+		var m := MissiveLog.make("rumour", "rumour", 3, MissiveLog.subject("point", "", -1, Vector2(500, 300)),
+			"Riders", [], [
+				{"action_code": "HOUSE_SUMMON", "params": {"house": "Harrow"}, "label": Msg.make("letter.order.summon", {"house": "Harrow"})},
+				{"action_code": "DUES_PRESS", "params": {"house": "Harrow"}, "label": Msg.make("card.order.dues_press")}])
+		return MissiveLog.add(data, st, m))
+	var r := _root()
+	await _enter(r)
+	r.tools.toggle_missives()
+	var ms := r.missive_screen()
+	(ms.find_child("Note%d" % id, true, false) as Button).pressed.emit()
+	await wait_process_frames(1)
+	var summon := ms.find_child("LetterOrder_0", true, false) as Button
+	var press := ms.find_child("LetterOrder_1", true, false) as Button
+	assert_not_null(summon)
+	assert_not_null(press)
+	assert_eq(summon.text, UiPalette.command_label(Words.say(data, null, "letter.order.summon", {"house": "Harrow"})))
+	assert_false(summon.disabled)
+	assert_true(press.disabled, "Harrow owes nothing")
+	assert_eq(press.tooltip_text, Words.say(data, null, "order.refused.nothing_owed", {"house": "Harrow"}))
+	summon.pressed.emit()
+	await wait_process_frames(3)
+	assert_true((session.kernel.state.houses["Harrow"] as Dictionary).has("summons"), "the kernel sent the summons")
+	summon = ms.find_child("LetterOrder_0", true, false) as Button
+	assert_true(summon.disabled, "drawn again: one summons at a time")
+	assert_ne(summon.tooltip_text, "")
+	assert_false("SUMMON" in ms.desk_text(), "an order is not one of the letter's facts")

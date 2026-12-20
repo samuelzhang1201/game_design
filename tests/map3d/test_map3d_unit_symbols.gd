@@ -409,6 +409,33 @@ func test_camera_jitter_and_json_reload_preserve_full_campaign_and_physical_grou
 	assert_eq(SaveLoad.state_hash(reloaded), before)
 
 
+## The camera moves no figure: a pan neither places a battle's men again nor leaves their boxes behind.
+func test_a_pan_places_no_figure_and_their_boxes_follow() -> void:
+	var view := _view()
+	var target := view._ctx.to_pack(view.target())
+	var repo := view._ctx.repo
+	var st := view._ctx.state()
+	var units := view.component("units") as Map3DLayerUnits
+	var code := String(units.shown_positions().keys()[0])
+	var at := ArmyRoute.pack_to_metres(repo, target)
+	var rows: Array = []
+	for n: int in BattleGroups.counts(ArmySystem.fit_count(repo, st, code), int(repo.bal("battle_group_size"))):
+		rows.append({"count": n, "role": "front", "x_m": at.x + rows.size() * 4, "y_m": at.y})
+	st.battles = [{"place_x_m": at.x, "place_y_m": at.y, "att": [code], "def": [], "group_size_version": 2,
+		"group_size_men": int(repo.bal("battle_group_size")), "groups": {code: rows}, "group_facing": {code: 0}}]
+	units.refresh()
+	var piece := units.built_piece(code)
+	assert_eq(piece.get("layout", ""), "physical_groups")
+	var was: Rect2 = view.unit_rects()[code]
+	var root: Node3D = piece["node"]
+	root.position.x += 1.0  # placed again, it would stand back on its point
+	var stood := root.position
+	view.look_at_pack(target + Vector2(1, 0), 1600)
+	assert_eq(root.position, stood, "a pan places nothing")
+	assert_ne(view.unit_rects()[code], was, "the pick box is where he is seen now")
+	assert_eq((piece["figure_rects"] as Array).size(), (piece["groups"] as Array).size())
+
+
 func test_camera_only_model_refresh_does_not_rescan_admission_per_unit() -> void:
 	var repo := SuiteData.repo()
 	var st := SuiteData.campaign(repo, 7)

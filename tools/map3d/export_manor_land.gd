@@ -25,7 +25,7 @@ func _init() -> void:
 	for i in range(args.size() - 1):
 		if args[i] == "--map":
 			map = args[i + 1]
-	if map != repo.map_id and not repo.load_map(map):
+	if map != repo.map_id and not MapPackLoader.load_map(repo, map):
 		push_error("export_manor_land: no pack " + map)
 		quit(1)
 		return

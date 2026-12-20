@@ -13,8 +13,8 @@ func test_every_courier_model_gallops_and_idles() -> void:
 		autofree(node)
 		var anim := Map3DUnits.find_anim(node)
 		assert_not_null(anim, path)
-		assert_ne(Map3DUnits.clip_named(anim, "GALLOP"), "", path)
-		assert_ne(Map3DUnits.clip_named(anim, "IDLE"), "", path)
+		assert_ne(Map3DAnimator.clip_named(anim, "GALLOP"), "", path)
+		assert_ne(Map3DAnimator.clip_named(anim, "IDLE"), "", path)
 		assert_gt(float((repo.courier_art[kind] as Dictionary).get("stride_m", "0")), 0.0, kind)
 
 

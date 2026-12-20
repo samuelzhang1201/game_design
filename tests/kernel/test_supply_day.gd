@@ -10,7 +10,7 @@ var town := ""
 
 func before_each() -> void:
 	repo = SuiteData.repo()
-	s = SuiteData.campaign(repo, 42)
+	s = SuiteData.summoned(repo, SuiteData.campaign(repo, 42))
 	code = ""   # GUT keeps one instance for the script's tests
 	town = ""
 	# an able, honest marshal: efficiency 1000, no skim, so the arithmetic is plain
@@ -250,12 +250,16 @@ func _cut_the_road() -> Array:
 		if String(r["kingdom_code"]) != realm:
 			var key := "%s>%s" % [realm, String(r["kingdom_code"])]
 			var had: Variant = dip.get(key)
+			var record: Dictionary = s.realms[String(r["kingdom_code"])]
+			var band := String(record["band"])
 			dip[key] = {"stance": "Enemy"}
+			record["band"] = "Enemy"
 			if not SupplyLines.cut_point(repo, s, route).is_empty():
 				if had == null:
 					dip.erase(key)
 				else:
 					dip[key] = had
+				record["band"] = band
 				continue
 			var was := [r, r["x"], r["y"]]
 			r["x"] = mid.x
@@ -614,3 +618,37 @@ func test_a_dry_town_and_depot_draw_the_crowns_stores_nearest_first() -> void:
 	SupplyLines.day_step(repo, s)
 	assert_eq(int(TownStores.stock_of(s, far)["crown"]), 100000 - (want - 1), "the farther town untouched")
 	assert_lt(int(TownStores.stock_of(s, near)["crown"]), 100000)
+
+
+func test_the_army_pays_the_house_it_buys_from() -> void:
+	s.day = 5
+	s.regiments[code]["supplies"] = 0
+	repo.balance["army_supply_per_head_permille"] = int(repo.bal("army_supply_per_head_permille")) * 4
+	for other: String in s.regiments:
+		if other == code: continue
+		var use := ArmyStores.supply_use(repo, Units.row(repo, other, s), s)
+		s.regiments[other].supplies = ArmyStores.max_units(repo, use) + use
+	repo.balance["supply_cart_milligold_per_unit_km"] = 0   # the treasury's fall is purchases only
+	repo.balance["army_supply_gold_permille"] = 20000   # dear enough to cross whole gold today
+	HouseContract.ensure(repo, s)
+	_stock(town, 0, 0, 100000)
+	var treasury := int(s.metrics["treasury"])
+	var purses := _purses()
+	var seller := MapManors.controller_of(repo, s, String(repo.burgs[town]["province_code"]))
+	var held := _purse(seller)
+	SupplyLines.day_step(repo, s)
+	var fall := treasury - int(s.metrics["treasury"])
+	assert_gt(fall, 0, "the army bought something")
+	assert_eq(_purses() - purses, fall, "every whole gold the treasury paid reached a house")
+	assert_eq(_purse(seller) - held, fall, "and the house is the one that controls the town's province")
+
+## What one house holds, the crown's own in the lord's purse.
+func _purse(family: String) -> int:
+	return int(s.metrics["lord_gold"]) if family == MapManors.crown(s) else HouseContract.purse_of(s, family)
+
+## The gold every house holds, the crown's own included.
+func _purses() -> int:
+	var n := int(s.metrics["lord_gold"])   # the crown's own house is paid into the lord's purse
+	for family: String in s.houses:
+		n += int(s.houses[family]["purse"])
+	return n

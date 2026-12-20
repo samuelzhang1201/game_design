@@ -2,9 +2,8 @@
 
 The running log of the architecture cleanup that started on 2026-12-03. Every step
 records what structure was **removed**, what was **moved** and **where to**, which
-files changed, and what to run. Read this before working in `scripts/engine/` or on the
-3D map's unit pieces: when an older guide, spec or comment still names a class listed
-here as removed, this log wins.
+files changed, and what to run. Read it before changing structure: when an older guide,
+spec or comment still names a class listed here as removed, this log wins.
 
 Decisions: Tommy, the architecture lead. Each step is one PR.
 
@@ -25,26 +24,14 @@ pinned the SHA-256 of five engine files to certify the king's horse placement. P
 never ran it (no campaign carries `military_migration.body_version`), but the battle and
 army code borrowed its helpers. The whole layer is removed.
 
-## Status
+## How to read it
 
-| Step | What | Status |
-| --- | --- | --- |
-| 1 | Cut the 3D map off the body layer; delete the 3D candidate renderer and the royal proof chain | committed (branch `claude/arch-step1-map3d-off-body-layer`); GUT not run |
-| 2 | Delete the engine body layer, its candidate functions and their tests | written to the working tree; import parses clean; GUT not run |
-| 3 | Delete the body fields and markers from the save format, the day transaction and the tick guard; the body-only data tables and balance keys | written to the working tree; GUT not run |
-| 4 | Update the nested `CLAUDE.md` files and topic guides; delete the bearer leftovers | written to the working tree; GUT not run |
-| 5 | `Game` becomes the kernel | written to the working tree; GUT not run |
-| 6 | `GameRoot` launch and reign entry in one place | written to the working tree; GUT not run |
-| 7 | The play clock leaves `GameRoot._process` | written to the working tree; GUT not run |
-| 8 | Each overlay carries its own switch rule | written to the working tree; GUT not run |
-| 9 | Settings to `GameSettings`; one door for the map tools | written to the working tree; GUT not run |
-| 10 | No cross-class private calls; unit lookups in `Units`; guard test | written to the working tree; GUT not run |
-| 11 | Art, colours, arms and terrain paint out of the engine into `scripts/common/`; engine cards carry keys, `CardArt` finds the art | written to the working tree; GUT not run |
-| 12 | The kernel (`Game`) keeps only kernel work: war-room and court logic to the engine, the LLM seam to `CourtVoice`, words to the screens, one reign reset, one signal per write | 13 commits, delivered as patches; GUT not run |
-| 13 | `ActionSystem.validate` returns a message `{key, params}`; `OrderWords` words it through `locale/en.po` | one PR; see its section |
-| 14 | The five word tables of `data/` move into `locale/en.po`; what the engine built from them becomes events; `OrderWords` is `Words` | one PR on top of 13; see its section |
-
----
+Each section below is one structural step, in the order it landed, with its issue and
+its breaking changes. The rules those steps set are stated in `CLAUDE.md` and the
+architecture documents (`KERNEL_INTERFACE.md`, `KERNEL_INTERNALS.md`); this log keeps
+why they changed and what a branch in progress must do. The first sections, up to step
+14, were written on the first architecture branch and keep its folder names
+(`scripts/engine/` is `scripts/kernel/`, `Game` is the kernel).
 
 ## Step 1 — the 3D map no longer reads the body layer
 
@@ -3495,3 +3482,468 @@ read the state and the components (`view.st.nodes`, `view.names.drawn_name(id)`)
 
 - A manor card's `estate_label` and a regiment card's unit name may be messages: word
   them with `Words.text`. Read an icon's label with `Words.icon_label`.
+
+## Per-language text 9 — the war room's labels
+
+**Date:** 2026-12-12. Issue #596 (step 3f; plan recorded there first).
+
+| Before | After |
+|---|---|
+| `war_marks.csv`'s `note`, `war_equipment.csv`'s `label` and `note`, `war_folio_sections.csv`'s and `war_drills.csv`'s `label`: English in every language | mirrored (`data.war_mark.*`, `data.kit.*`, `data.folio_section.*`, `data.drill.*`) |
+| `WarMarks.inked`'s `note`, `WarFolio.sections`, `drills_for` and the arms rows handed the English label | `DataRepository.authored`; the folio panel's section heads and drill tabs word it with `Words.text`, the exploded figure's tags and notes with `Words.data_line` |
+| `test_message_guard`'s mirrored reads | also the four war room tables |
+
+`war_plan_kinds.csv`'s `label` reaches no screen, and its `name_default` patterns name a stroke the player may rename (the name is saved as text), so neither is mirrored.
+
+### Breaking changes for anyone with work in progress
+
+- A folio section's and a drill's `label` and an inked mark's `note` are messages: word them with `Words.text`.
+
+## Per-language text 10 — the army's and the battle's labels
+
+**Date:** 2026-12-17. Issue #596 (step 3g).
+
+| Before | After |
+|---|---|
+| the labels of the training grades, carried loads, army orders (and their `hint`), battle stances, formations, battle orders, unit tasks and parley clauses, and `prisoner_terms.csv`'s `reason`: English in every language | mirrored (`data.training_grade.*`, `data.carry_load.*`, `data.army_order.*`, `data.stance.*`, `data.formation.*`, `data.battle_order.*`, `data.battle_task.*`, `data.parley_clause.*`, `data.prisoner_term.*`) |
+| four lookups of a stance's English label | `BattleSystem.stance_label(repo, stance)`, a message |
+| `ArmySystem.training_grade` returned the English label | its mirrored cell (a message); a supposed piece's line takes `grade_lower` |
+| the folio joined a unit task with " against " and " in " | `ui.war.folio.task_against`, `ui.war.folio.task_formed` |
+| `test_message_guard`'s mirrored reads | also the seven tables the kernel reads |
+
+Not mirrored: `army_group_names.csv` (the name is saved as text and tells the armies apart), and the labels of `task_kinds.csv`, `prisoner_terms.csv`, `game_arms.csv` and `unit_models.csv`, which no screen shows.
+
+### Breaking changes for anyone with work in progress
+
+- `ArmySystem.training_grade`, and the `label`, `task` and `formation` of a march's load,
+  a battle order or a unit task, are messages: word them with `Words.text`, and type the
+  variable (`var grade: Variant = …`). Name a stance with `BattleSystem.stance_label`.
+
+## Per-language text 11 — the weather, the hazards and the spies' facts
+
+**Date:** 2026-12-17. Issue #596 (step 3h).
+
+| Before | After |
+|---|---|
+| `weather.csv`'s `label` and `road_words`, `hazard_kinds.csv`'s and `intel_facts.csv`'s `label`: English in every language | mirrored (`data.weather.*`, `data.hazard_kind.*`, `data.intel_fact.*`) |
+| `Weather.label_of`, `describe_kind` and `describe` returned English text | messages; the roads' words are joined by `card.weather_roads` |
+| the courier news took the weather's lower-cased label as `weather` | `weather_lower`, the label's message |
+| a fogged card's rows were labelled "People", "Tax", … in code, the chief good's row "<Good> a month" | `card.field.*`, `letter.label.good_a_month` |
+| `test_message_guard`'s mirrored reads | also the three tables |
+
+Not mirrored: `claim_types.csv`'s `label`, which nothing reads, and the map pack's own names (`zones.csv`).
+
+### Breaking changes for anyone with work in progress
+
+- `Weather.label_of`, `describe_kind` and `describe`, and the labels of a spy's facts and
+  of a fogged card's rows, are messages: word them with `Words.text`.
+
+## Per-language text 12 — the actions, the development tiers and the court's places
+
+**Date:** 2026-12-17. Issue #596 (step 3i).
+
+| Before | After |
+|---|---|
+| the `label` of `policy_actions_court_additions.csv` and `policy_actions_domain.csv`, `development_tier_effects.csv`'s `reason`, `locations.csv`'s `label` and `notes`, `regions.csv`'s `label`: English in every language | mirrored (`data.action.*`, `data.tier_effect.*`, `data.location.*`, `data.region.*`) |
+| an outcome's `notes`, the opinion reasons and the courtiers' tools took the action's English label | its mirrored cell (a message) |
+| the cavalry's upkeep line joined its reason and the horse count in code | `development.reason.cavalry_upkeep` |
+| `test_message_guard`'s mirrored reads | also the actions |
+
+Not mirrored, because nothing shows them: the `label` of `claim_types.csv`, `development_axes.csv`, `faction_escalation.csv` and `world_schema.csv`.
+
+### Breaking changes for anyone with work in progress
+
+- An outcome's `notes`, the `label` of `CharacterTools`' rows and a development month
+  line's `reason` are messages: word them with `Words.text`.
+
+## Per-language text 13 — the reasons in effect ops and the ties
+
+**Date:** 2026-12-17. Issue #596 (step 3j).
+
+| Before | After |
+|---|---|
+| the reason an op carries in `event_choices.csv`, `chapter_event_choices.csv` (`effects`), `laws.csv` (`cost_ops`) and `order_costs.csv` (`cost`): English in the opinion log, the world log and the outcomes | a message, `<row key>.<column>.<n>`; `words.csv` has a column `ops` naming the column, and `EventEffects.apply` takes the key as `line` |
+| `relationships.csv`'s `reason` and every reason a tie logs: a String | mirrored (`data.tie.*`), and `RelationshipGraph.adjust` takes a message |
+| a resolved claim's reason: "lied about …", "told the truth about …" in code | `opinion.reason.lied`, `opinion.reason.told_truth` |
+| `RelationshipGraph.describe_for` built the prompt's ties beside `ties_for`'s | removed: the prompt words `ties_for` |
+| the battle panel and the battle report showed an order's and a formation's code | their mirrored labels |
+
+### Breaking changes for anyone with work in progress
+
+- A tie's and a trust entry's logged `reason`, and the `reason` in `EventEffects.apply`'s
+  results for a mirrored row, are messages: word them with `Words.text`.
+- `RelationshipGraph.describe_for` is gone: word `ties_for`.
+- `words.csv` has a sixth column, `ops`.
+
+## Per-language text 14 — the codes a screen showed as words
+
+**Date:** 2026-12-17. Issue #596 (step 3k).
+
+| Before | After |
+|---|---|
+| a terrain and a height tier: the code capitalised in the kernel and on the map | `army.terrain.*` (`ArmyTerrain.word`) |
+| a battle round's outcome: the code with its underscores removed | `battle.outcome.*` (`BattleSystem.outcome_word`); the sides' orders by their mirrored labels |
+| the realm's fields in an order's ledger line and a battle choice's effects: parts of the path | `world_schema.csv`'s `label`, mirrored (`data.world_field.*`, `WorldLedger.label_of`) |
+| a warrant's and a proposal's status, the king's travel, the graphics quality, a letter's column on the war room's ink: the code capitalised | `battle.warrant_status.*`, `prisoner.status.*`, `card.king.travel.*`, `ui.settings.quality.*`, `ui.missive.column.*` |
+| a proposal's and a settlement's kind, a battle choice in the report: the code capitalised | `prisoner_terms.csv`'s and `battle_event_choices.csv`'s mirrored labels |
+
+The English follows the authored labels, so a few lines read otherwise than the code did:
+`metrics.grain` is "civil goods", a realm's population line no longer opens with the
+path's "kingdoms".
+
+### Breaking changes for anyone with work in progress
+
+- `OrderPipeline.describe_effects(effects, data)` takes the repository, not the state.
+- `ArmyTerrain.terrain_label` always returns a message.
+
+## Per-language text 15 — no English left on the screens
+
+**Date:** 2026-12-18. Issue #596.
+
+| Before | After |
+|---|---|
+| `Calendar.date_string` / `date_of_day`, `CourierCard.date_of`, `Ledger._date_words`, `Calendar.month_label`: English dates built in the kernel | `Calendar.date(tick, day)` and `Calendar.date_of_day(day)` return a `calendar.date` message; `CourierCard.date_of`, `Ledger._date_words` and `month_label` are gone |
+| a good's and a biome's label read from the map pack's rows as English | mirrored: `words.csv` rows `economy/goods`, `geography/biomes` (a map pack's table, keyed by `load_map`); `MapEconomy.good_label` hands the message; a `good` param words a good's code; `WarEconomy.good_label` is gone |
+| a workshop rate's word, a compass point, a regiment's strength, a town's group and type, `MapObjects.house_of` | `data.workshop_rate.*` (mirrored), `army.compass.*` / `army.facing`, `army.strength.*`, `map.town_group.*` / `map.town_type.*`, `card.house`: all messages |
+| lists joined with `", "` and `" and "` in the kernel and the screens | `words.items`, `words.and`, `words.comma` |
+| a manor's `"%d/mo"` stat, trimmed by the card | `MapCards.month_row`: the `card.per_month` message and its `bare` figure |
+| the BUY button sliced its label on `" from "`; the steward's report news sliced its title on `" — "` | the card action's `short` message; the title's own params |
+| words the screens and views glued on (`MENU`, `LOG`, `/mo`, `Sheet`, `Observe`, `Cancel`, `Stay`, the skills, the dossier tabs, the manor table's columns, the families' headers, `You` / `Ledger`, the map's bar key, a day count, a town's fine print) | lines of the table, re-worded on a language change (`reword()`) |
+| `UiPalette.SKILL_NAMES`, `SKILL_SHORT` | `ui.skill.*`, `ui.skill_short.*` |
+| a wealth tier and a law choice without a line shown as the data's code, capitalised | `intel.wealth.*` (`Intel.wealth_word` returns a message), a `law.value_*` line for every choice and toggle value |
+| nodes that word themselves when built (law rows, resource icons, the settings rows, Quit, the title's sound button) kept the language they were built in; `load_look`'s rows had no line keys | `GameRoot.reword_all` calls `GameSettings.reword` and each node's `reword()`; `GameSettings.quit_button` makes the Quit row; `load_look` keys its rows |
+| `test_words` required every table to hold every line | a table may hold some lines; the rest read in English |
+| the Chinese table held 134 lines; one event's prose | every line of the English table, every event, the prologue and the opening narration |
+
+`test_marked_language` shows the screens in a language whose lines are marked, and fails
+on a word outside the marks.
+
+### Breaking changes for anyone with work in progress
+
+- `Calendar.date_string`, `Calendar.month_label`, `CourierCard.date_of` and
+  `WarEconomy.good_label` are gone: `Calendar.date`, `Calendar.date_of_day`,
+  `MapEconomy.good_label`, worded with `Words.text`.
+- `ArmySystem.strength_grade`, `WarFront.compass_words`, `WorkshopSystem.rate_word` and
+  `MapObjects.house_of` return messages.
+- `DataRepository.key_words(pack)` takes whether to key the map pack's tables, not a folder.
+- `Intel.wealth_word` returns a message; `GameRoot.quit_button` makes its row through
+  `GameSettings.quit_button`.
+
+## House purses — `GameState.houses` and `HouseContract`
+
+**Date:** 2026-12-18. Issue #691, stage 1 (`docs/design/ECONOMY_SYSTEM.md` §4).
+
+| Before | After |
+|---|---|
+| a house was a name with no state; the tax it did not pay the crown went nowhere | `GameState.houses`: family → `{purse, unpaid, memory, enemy_days, log}`, written by `HouseContract` (`scripts/kernel/house_contract.gd`, new) alone |
+| `RealmEconomy.purses` split the tax by the house that controls the province | the tax is split by the house that holds each manor (`RealmEconomy.realm`'s `by_house`), each house's month under `houses`; the goods are split as before |
+| gold paid for land or for the army's goods, and a raid's take, touched the player's purses alone | the other side is a house's purse: `HouseContract.pay_in`, `pay_out` |
+| `MapManors.house_opinion` took the first member in the order of `state.council` and `state.characters`, which a load changes | `MapManors.house_voice` picks who speaks, in the order of the seats and the roles tables, then by id |
+
+`SAVE_VERSION` stays: a save without `houses` is seeded on load (`HouseContract.ensure`).
+
+### Breaking changes for anyone with work in progress
+
+- `MapManors.house_voice(repo, state, family)` takes the repository, as `house_opinion` does.
+- `RealmEconomy.purses`' `lord.tax` is the tax of the manors the crown's house holds, not of
+  the provinces it controls, and `realm_share.tax` is the dues paid, not a flat share.
+- `MANOR_SELL` is refused when the buying house's purse does not hold the price.
+
+## The 3D map keys on the kernel revision; three map scripts split by job
+
+**Date:** 2026-12-18. Issue #679, after PR #680.
+
+| Before | After |
+|---|---|
+| the units layer, the army counters and the king's map snapshot hashed the state's tables every frame to see whether it changed | they work their key out once a kernel revision: `Map3DContext.per_revision` (the screen feeds `Kernel.revision`), `KingMapBridge.make(..., kernel_revision)`; a state with no kernel behind it is keyed on every read, as before |
+| `Map3DContext.regiments()` worked the drawn units out on each call, several times a frame | once a revision, through `per_revision` |
+| `Map3DView` kept the state, clock and day Callables itself | `Map3DFeed` (`scripts/map3d/map3d_feed.gd`, new) keeps what the screen hands in, the revision with them, and sets it on the context |
+| `Map3DBattleGroups` held the walk into place: the lanes, the turn-walk-turn shape and its seconds | `Map3DBattleWalk` (`scripts/map3d/map3d_battle_walk.gd`, new); `Map3DBattleGroups` keeps sampling, building, syncing, placing and boxing the groups |
+| `Map3DLayerUnits` checked the battle blocks' size for their signals, chose which pieces stand a scouting fan and looked up a piece's action clips | `Map3DBattleSignals.follow`, `Map3DUnitScout.wanted`, `Map3DUnitRig.play_piece` |
+
+PR #680, #657 and #660 had put early returns on one line, removed blank lines and joined
+statements to keep these files under their line bounds; they are written out again, and
+the files got room under their bounds by the splits above.
+
+### Breaking changes for anyone with work in progress
+
+- `Map3DBattleGroups.lanes`, `eased`, `turn_share`, `walk_share`, `paced_s`, `walk_in_s`,
+  `TURN_SHARE` and `FILE_OUT` are `Map3DBattleWalk`'s.
+- `Map3DView.feed` takes a fourth Callable, the kernel's revision; `MapScreen.feed_from` passes it.
+- Code that hands a map view a state edited outside the kernel, with the session's revision
+  fed, sees the edit only on the next revision: feed such a state without one.
+
+## House levies, summons and army pay — `HouseLevies`, `HouseSummons`, `ArmyPay`
+
+**Date:** 2026-12-19. Issue #691, stage 2 (`docs/design/ECONOMY_SYSTEM.md` §5, §8 steps 1–4).
+
+| Before | After |
+|---|---|
+| every regiment of the realm took the king's orders | a regiment belongs to the house that controls the province it was raised from, or to the crown (`state.regiments[code].house`); `HouseLevies` (`scripts/kernel/house_levies.gd`, new) alone writes `house`, `free_days`, `service` and moves them with the land both ways at the month's end |
+| `ActionSystem.validate` checked an order's own rules only | `HouseLevies.order_refusal` runs first for every request naming `regiment` or `unit_codes`: a house regiment takes orders only while it serves; `ArmyGroups.eligible` lists only the king's |
+| `MilitaryQuality.settle_month` paid every rostered man a month's wage from the treasury | `ArmyPay` (`scripts/kernel/army_pay.gd`, new) counts each regiment's days at home and in the field and who kept it (`pay_days`), and settles them at the month's end, floored once per payer, the crown's shortfall kept as `owed` / `owed_months` per regiment |
+| a house had no men to give | `HouseSummons` (`scripts/kernel/house_summons.gd`, new): `HOUSE_SUMMON` rides an ordinary courier and is answered by the house's regard and the danger (`data/realm/summons_answers.csv`); `HOUSE_COUNTER` and `HOUSE_SEND_HOME` are new orders |
+| letters were text | a letter may carry `actions` (`MissiveLog`), validated live through `ActionSystem.validate` and issued from the missive desk through the session, as the map panel's orders are |
+| a house's log had no writer of its own | `HouseContract.log_line` is the one writer, and soldiers' pay is a line in it |
+
+The month's end runs `ArmySystem.settle_month` (which pays) before `HouseLevies.settle_owners`, so a house pays for the days it kept a regiment that passes to the crown that night; in the day, `ArmyPay.step_day` runs before `HouseLevies.step_day` (`KERNEL_INTERNALS.md` §7). Three battle rules changed with this work (`GAME_RULES.md`, battles): a held column takes the longest shorter step its rows allow, a battle nobody attacks while someone withdraws ends after `battle_quiet_end_days`, and a column so let go is out of new contacts with those it left until it is apart from them.
+
+`SAVE_VERSION` stays: a save without `house` on its regiments is seeded on load (`HouseLevies.ensure`), the regiments in the field counted as summoned that day.
+
+### Breaking changes for anyone with work in progress
+
+- An order to a house regiment that does not serve is refused (`order.refused.house_regiment`, `_late`, `going_home`); tests that order one put it in service first (`SuiteData.summoned`, through `fixture` on a session).
+- `MilitaryQuality.settle_month` is gone; the month's wages are `ArmyPay.settle_month`'s result (`{crown, houses, owed}`) under the same `military_wages:<tick>` event.
+- Made public: `HouseContract.foe_provinces`, `MissiveWriter.house_province`, `TownStores.nearest`; new `MapManors.controller_among` (`controller_of` delegates to it), `ArmyTasks.held_units`.
+- `ArmyMarch.march_one` halves a refused step down to `battle_held_step_min_m` instead of holding the column whole.
+
+## Per-language text 16 — the rooms and panels, and the I18N document as it stands
+
+**Date:** 2026-12-19. Issue #596.
+
+| Before | After |
+|---|---|
+| the recruitment panel's arms read the map pack's `unit_types` label as English; its targets glued `"Reinforce · "` to a regiment | `words.csv` mirrors `military/unit_types` (`map.unit_type.*`), read with `Words.data_line`; `ui.recruit.reinforce` with the regiment's code |
+| the prisoner panel's Kind menu kept the scene's English entries | `PrisonerPanel.KINDS`, worded by `prisoner_terms.csv`'s labels, again on a language change (`reword()`) |
+| `test_marked_language` read the cards and the court's tabs | also the war room, the ledger, the prisoner, report and recruitment panels, the pause menu, and 3D labels |
+| I18N.md opened with the migration's progress and held a step-by-step inventory of the kernel's English | it states the current state; §10 lists the English the kernel may still write and why |
+
+### Breaking changes for anyone with work in progress
+
+- The prisoner panel's third kind reads "Release" (its `prisoner_terms.csv` label), not
+  the scene's "Unconditional release".
+
+## The flow's last two classes move to `scripts/app/`
+
+**Date:** 2026-12-19. Issue #734 (the loose ends of #513 step 5).
+
+| Before | After |
+|---|---|
+| `scripts/ui/boot_loads.gd`, `scripts/ui/user_dir_migration.gd` (layer 3), though only the flow starts them | `scripts/app/` (layer 4), with `GameRoot` |
+| `MainMenu` asked `BootLoads.title_ready()` | the flow hands the title `world_ready` (`GameRoot._wire_title`); a title with none makes its map at once |
+| the log opened with a status table of steps 1–14 from the first architecture branch | "How to read it": what the log keeps and where the rules live |
+
+### Breaking changes for anyone with work in progress
+
+- `BootLoads` and `UserDirMigration` are at `scripts/app/`; their class names are unchanged.
+- A layer-3 script cannot name `BootLoads`: the title reads `MainMenu.world_ready`.
+
+## Split 16 — `data_repository.gd`: the map pack's loading
+
+**Date:** 2026-12-19. Issue #734, item 2 (the `MapPackLoader` of #595's design note).
+
+`DataRepository` had grown back to 1,127 lines. Loading a map pack is its own job: it
+clears what the last pack left and reads the new one's tables, bindings and manors.
+
+| Before | After |
+|---|---|
+| `repo.load_map(id)` and its helpers (`_add_province`, `_add_province_border_loop`, `_add_border_loop`, `_with_polyline`, `_typed_cell`, `_id_list`) on `DataRepository` | `MapPackLoader.load_map(repo, id)` (static, `repo` first); the helpers are its privates (921 lines left in `DataRepository`, 214 in `MapPackLoader`) |
+| `_register_table`, `_resolve_realm_slots` | public (`register_table`, `resolve_realm_slots`), since the loader calls them |
+
+The move was made by a script (attached to #734): each moved function becomes static
+with the repository first, each bare member gets `repo.`, the 16 callers in the kernel,
+the map preview, tests and tools are rewritten, and it refuses a local named like a
+member. `test_message_guard` treats `map_pack_loader.gd` as part of the loader.
+`tools/state_golden.gd -- --days 20` prints the same hashes before and after.
+
+### Breaking changes for anyone with work in progress
+
+- `repo.load_map(id)` is `MapPackLoader.load_map(repo, id)`.
+- `repo._register_table(...)` is `repo.register_table(...)`; `_resolve_realm_slots` is
+  `resolve_realm_slots`.
+
+## Split 17 — `game_shell.gd`: the battles, the day and the tools
+
+**Date:** 2026-12-19. Issue #743.
+
+`GameShell` had grown to 1,098 lines. Besides its own job (making and stacking the
+overlays, switching screens, the bottom bar, the map view switches, audiences) it held
+three others, which become components on the `ShellReports` pattern (Split 13): a
+`RefCounted` with `host: GameShell`, made as a field of the shell.
+
+| Component | Field | Lines | What it holds |
+|---|---|---|---|
+| `ShellBattles` | `battles` | 189 | the encounter and battle panels, prisoners, battle reports, a man's record |
+| `ShellDay` | `day` | 176 | the waiting matter, the king's map, the clock's gate, the day's end, works, milestones, the month |
+| `ShellTools` | `tools` | 296 | ledger, war room (door, leave prompt), missives (badge, seen), laws |
+
+552 lines are left in `GameShell`. What the components need from it became public:
+`pending_report`, `new_overlay`, `raise_overlays`, `sync_map_view`, `set_switch_rule`
+and `pause_menu()` (moved down from `GameRoot`, since `ShellDay.time_may_run` reads it and
+layer 3 does not name the flow). The move was made by a script attached to #743; every
+caller in the flow, the screens, tests and tools is rewritten, with no shims.
+
+### Breaking changes for anyone with work in progress
+
+- Battle members are on `battles`, without the `battle` in their names:
+  `_battle_encounter` → `battles.encounter`, `_show_battle_decision` →
+  `battles.show_decision`, `open_battle_reports` → `battles.open_reports`,
+  `_open_character_record` → `battles.open_character_record`, `_on_battle_order` →
+  `battles.on_order`, and so on.
+- `time_may_run`, `on_day_ended`, `on_day_stopped`, `announce_milestones`,
+  `announce_month`, `works_progress`, `hold_clock_before_month_end`,
+  `_announce_waiting_matter`, `_refresh_king_map` are on `day` (public, no underscore).
+- `toggle_ledger`, `toggle_war_room`, `toggle_missives`, `toggle_laws`,
+  `leave_war_room`, `refresh_missive_badge`, `open_missive_over_war_room`,
+  `missive_board_shown`, `war_room_rect` and the `_fit_*` / `_on_*_show` handlers are on
+  `tools`.
+- `_pending_report`, `__new_overlay`, `_raise_overlays`, `_sync_map_view` are public
+  without the underscore.
+
+## The 3D map starts every clip through `Map3DAnimator`
+
+**Date:** 2026-12-19. Issue #740 (part 1 of #739).
+
+The map's figures were put into clips in about twenty places across thirteen scripts,
+each with its own `AnimationPlayer.play` / `seek` / `stop`. What a figure does is now
+started in one static class, `Map3DAnimator` (`scripts/map3d/`, layer 2), so #739's
+situation table has one seam to drive:
+
+| Before | After |
+|---|---|
+| `Map3DUnits.clip_named(anim, action)` | `Map3DAnimator.clip_named(anim, action)` |
+| `Map3DUnitRig.play(anims, action, blend_s, code, chain)` | `Map3DAnimator.act(...)`, same arguments; `Map3DUnitRig.play_piece` calls it |
+| `anim.play(clip, blend)` | `Map3DAnimator.play(anim, clip, blend)` |
+| `anim.play(clip, blend)` then `anim.seek(t, true)` | `Map3DAnimator.play_at(anim, clip, blend, t)` |
+| `anim.play(clip, blend)` then `anim.seek(share * length, true)` | `Map3DAnimator.play_from(anim, clip, blend, share)` |
+| `Map3DPivotProvider.seek`'s play, seek and stop | `Map3DAnimator.pose(anim, clip, time_s)` |
+
+Callers still decide when a figure changes clip; blends, seeks and fallbacks are
+unchanged, so nothing plays differently. A figure's pace (`speed_scale`) stays with the
+clock and the gait. `tests/map3d/test_map3d_animator.gd` scans `scripts/map3d/` and fails
+on a player's `play`, `seek` or `stop` anywhere but the animator. The war room's figures
+(`scripts/war_room/`) are not in this move. The rewrite was made by a script attached
+to #740.
+
+### Breaking changes for anyone with work in progress
+
+- `Map3DUnits.clip_named` is `Map3DAnimator.clip_named`; `Map3DUnitRig.play` is
+  `Map3DAnimator.act`.
+- A new `anim.play(...)` in `scripts/map3d/` fails the guard: call `Map3DAnimator`.
+
+## The 3D map's figures pick their clip from `map3d_animation.csv`
+
+**Date:** 2026-12-19. Issue #741 (part 2 of #739).
+
+Which clip a regiment's figures played was decided in code in several places:
+`Map3DUnitRig.action_for` (MARCH, then the stance's `stand_clip`, then GARRISON or STANDBY),
+`Map3DBattleSignals.action_for`'s whitelist of battle actions, the battle groups' and the
+duel's step-or-halt, the volleys' loose-or-aim, and the struck and fallen figures' clip
+kinds, each with its blend written in code. Now:
+
+- **Situations.** `Map3DSituations` (layer 2) lists every situation code and holds the
+  resolvers: `regiment` (walking, the battle projection's action, the stance, the
+  order), `figure` (a battle figure stepping or halted), `volley`; a struck or fallen
+  figure is in `arrow_struck` or `fallen`.
+- **The table.** `data/screens/map3d/map3d_animation.csv` (situation, arm, action,
+  priority, blend_s), read once into `DataRepository.map3d_animation`.
+  `Map3DAnimator.pick(rows, situations, arm)` takes the row of highest priority, the arm's
+  own before `all`; `row_of` reads one situation's.
+- **The guard.** `tests/map3d/test_map3d_animation_table.gd`: every required situation
+  has an `all` row, every row is a situation a resolver emits, and every action is a clip
+  a model carries or a clip kind its art lists.
+
+Rows reproduce the old choices and blends exactly. `battle_stances.csv` loses
+`stand_clip`: Hold's DEFEND is the `stance_hold` row. The duel's strikes, replies and
+their timing stay with its schedule (`Map3DDuel`). Who strikes and whether a blow is
+blocked are schedule logic, the `hit` share is already in `balance.csv`, and each clip's
+contact timing is tied to its kind. The king, the couriers, the commander rider, the
+rally and the turn are #742.
+
+### Breaking changes for anyone with work in progress
+
+- `Map3DUnitRig.action_for` is gone: `Map3DAnimator.pick(repo.map3d_animation,
+  Map3DSituations.regiment(...))`.
+- `Map3DBattleSignals.action_for(code, fallback)` is `action_of(code)`: the projection's
+  raw action, "" outside a battle.
+- `battle_stances.csv` has no `stand_clip` column, and `repo.battle_stances[...]` no
+  `stand_clip` key.
+- `Map3DBattleGroups.pace_walk` takes the rows first; `Map3DDuelDriver.fall` and the
+  volleys read `tune["rows"]` (`tune_of` puts them there). A hand-built tune passes
+  `"rows": repo.map3d_animation`.
+
+## The rest of the 3D map's figures pick their clip from the table
+
+**Date:** 2026-12-19. Issue #742 (part 3 of #739).
+
+The figures #741 left out now read `map3d_animation.csv` as well. Each one below gets
+situations in `Map3DSituations` and rows in the table:
+
+| Figure | Situations | Was |
+|---|---|---|
+| the king (`Map3DKing`) | `king_riding`, `king_commanding`, `king_observing`, `king_standing` (`Map3DSituations.king`) | `Map3DKing.action_for`, its `blend_s` export |
+| a courier (`Map3DLayerCouriers`) | `courier_galloping`, `courier_waiting` (`Map3DSituations.courier`) | `Map3DLayerCouriers.action_for`, `GALLOP` / `IDLE`, the units layer's blend |
+| a mounted commander (`Map3DCommanderRider`) | `commander_gallop`, `commander_walk`, `commander_fighting`, `commander_standing` (`Map3DSituations.commander`) | `Map3DCommanderRider.clip_for`, `WALK`, the units layer's blend |
+| a rallying man, a beaten unit leaving | `rally_closing`, `leaving_field` | `"MARCH"` and 0.15 in `Map3DRally` |
+| a battle figure's turn ending | `turn_walking_off`, `turn_settled` (`Map3DSituations.turn_end`) | `Map3DUnitTurn._release`'s MARCH / GARRISON, its blend from `map3d_battle_pivot_blend_s` |
+| a ghost piece, a battle's herald and standard-bearer | `ghost_standing`, `signal_herald`, `signal_standard` | `STANDBY`, `"IDLE"` / `"GARRISON"` in code |
+| a duellist's guard, a chain's guard, a figure let go | `duel_guard`, `chain_guard`, `figure_released` | `"GARRISON"` with 0.15, 0.25 or 0.2 in `Map3DDuelDriver`, `Map3DClipChain` and `Map3DVolleys` |
+
+Rows reproduce the old choices and blends. `map3d_battle_pivot_blend_s` stays: it times
+the bone ease into a turn, which is a pose and not a clip. Settling out of the turn is the
+`turn_settled` row. The guard test now looks for each action among every figure the map
+draws (`scenes/models/units`, `characters`, `signals`), not only the army's models.
+
+Three things still name a clip in code, and stay. A duel's strike and reply (#741). A
+chain's strike blend, because its clips are the art's list and their timing is the
+chain's. A clip read to measure something, not to choose it: a MARCH's length for a
+stride, the pose solvers' sampled clips, or an "is it marching" check.
+
+### Breaking changes for anyone with work in progress
+
+- `Map3DKing.action_for(moving)` is `row_for(moving)` (a row), and its `blend_s` export is
+  gone.
+- `Map3DLayerUnits.blend_s` (the export) is gone: every piece plays at its row's blend.
+- `Map3DLayerCouriers.action_for`, `GALLOP` and `IDLE` are gone: `Map3DSituations.courier`.
+- `Map3DCommanderRider.clip_for` and `WALK` are gone: `Map3DSituations.commander`. Its
+  `_gait` and `_clip_s` take situation codes.
+- `Map3DClipChain.start(anim, action, chain, code, index, blend_s)` takes the chain
+  dictionary, which carries its `guard` row. `Map3DVolleys._hand_back` takes the rows.
+- `Map3DUnitTurn._release` takes the rows in place of a blend.
+
+## Drawn text goes through `DrawText`, and the language guard reads it
+
+**Date:** 2026-12-19. Issue #729 (part of #596).
+
+The language guard (`test_marked_language`) could read a control's text and a 3D label,
+but not text a view draws itself. 54 calls in 21 scripts drew it directly
+(`draw_string`, `draw_string_outline`, `draw_char`, a font's own `draw_string`). Each
+now calls `DrawText` (`scripts/common/draw/draw_text.gd`, layer 1), whose functions take
+the canvas item (or the font and its RID) and then the engine call's own arguments.
+While a test sets `DrawText.listening`, the strings drawn are kept in `DrawText.heard`.
+Lettering laid out glyph by glyph (`MapLettering.draw_tracked`, the war room's river
+names) passes its whole word to `DrawText.note`. The two static vars are listed as
+instruments in `test_static_state`.
+
+`tests/ui/test_drawn_text.gd` refuses a direct draw of text under `scripts/`. The guard
+now also opens an event in the audience window, a man's record, the missive board over
+the war room and a battle's encounter and panel. It reads the strings drawn there, and
+treats the story's prose as its own documents'. It found no new offence.
+
+### Breaking changes for anyone with work in progress
+
+- A view that draws text calls `DrawText.line` / `halo` / `glyph` / `glyph_halo` /
+  `on_item` / `halo_on_item` in place of the engine's draw (the arguments after the
+  canvas item are unchanged); a direct call fails `test_drawn_text`.
+
+## Credit and diplomacy — `CrownLoans`, `ForeignCourts`, `RealmCards`
+
+**Date:** 2026-12-20. Issue #691, stage 3 (`docs/design/ECONOMY_SYSTEM.md` §6, §7, §8 step 5).
+
+| Before | After |
+|---|---|
+| the crown had no way to borrow | `CrownLoans` (`scripts/kernel/crown_loans.gd`, new) alone writes `GameState.loans` and `loan_next_id`: `LOAN_BORROW` from a house, the guilds or a foreign realm, answered at once; `LOAN_REPAY`; at the month's end, before the ministers' salaries, the lender's letters, payment or default, the security taken or a town's revenue (its whole month of tax, security kind code `tariff`) paid down, and the chaplain's frown at debt |
+| a foreign realm's stance was the pack's, read by `Intel.stance_of(repo, kingdom)` | `ForeignCourts` (`scripts/kernel/foreign_courts.gd`, new) alone writes `GameState.realms`: each realm's standing and the band it shows (`data/realm/standing_bands.csv`, new), the lock after its host crosses (`step_day`, in `DAILY_ECONOMY`), trade drift, gifts (`REALM_GIFT`), tribute (`TRIBUTE_SET`, paid after the men's pay), plots and the treasury's refill (`settle_month`); `Intel.stance_of(repo, state, kingdom)` reads the band |
+| tolls on a route were the same whoever bought | `MarketSystem.routes` scales a route's toll by the buyer realm's band (`ForeignCourts.toll_permille`) |
+| every enemy host crossed on its `appear_day` | `EnemyAi` asks `ForeignCourts.keeps_home`: a host whose `raid_hosts.csv` `stays_if_flag` is set, or a reserve whose realm has had three months of full tribute, stays assembled for good, its columns at its assembly point; its mind records `kept_home` |
+| the houses gave dues only | `HouseContract.ask_aid` (`AID_ASK`): the aid by custom, once a reign per occasion (`GameState.aids_asked`), or outside custom at a cost in memory |
+| a kingdom had no page | `RealmCards` (`scripts/kernel/realm_cards.gd`, new): a foreign realm's page (standing and its orders) and the crown's own credit page, opened from a province card's `stance` field (`MapDetailPanel.show_realm`); the house page shows what the crown owes it with [Borrow] and [Repay] |
+
+`SAVE_VERSION` stays: a save without `loans` or `aids_asked` owes nothing and has asked nothing; a save without `realms` is seeded from the pack's stances on load (`ForeignCourts.ensure`, from `Kernel`); a raider host already in the realm sets its realm's lock on the next day stepped (`ForeignCourts.step_day`).
+
+### Breaking changes for anyone with work in progress
+
+- `Intel.stance_of` takes the state: `Intel.stance_of(repo, state, kingdom)`. With `null` it answers the pack's stance.
+- `MarketSystem.routes`' `toll` reads the buyer realm's band: none from an Enemy, so the foray ends the raider's tolls.
+- `EnemyAi` reads `ForeignCourts.keeps_home` on a host's day; `EnemyAi.row_of` (was `_row_of`) and `MapCards.signed` (was `__signed`) are public.
+- Bands Rival and Friendly are new stances: `Forage` counts their land as grey.

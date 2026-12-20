@@ -4,7 +4,8 @@ extends RefCounted
 ## M6): the pack's markets and trade flows (deals.csv) read through LIVE
 ## ownership (invariant 6). A trade route is every deal a market the realm
 ## holds makes with a buyer of one foreign kingdom, a month's units × price; the crown takes
-## trade_toll_permille of an open route, scaled and skimmed by the steward
+## trade_toll_permille of an open route, scaled by the buyer realm's band
+## (ForeignCourts.toll_permille), then scaled and skimmed by the steward
 ## (Governance flow "trade_route"). Only a realm MARKET sells abroad: a
 ## town's sale into a market supplies that market, domestic and never
 ## tolled (Task 3 review ruling — counting a town's sales made losing the
@@ -19,7 +20,7 @@ static var _goods_by_market: Dictionary = {}
 static var _goods_key := ""
 
 
-## Drop the per-pack goods table (a pack swap: DataRepository.load_map).
+## Drop the per-pack goods table (a pack swap: MapPackLoader.load_map).
 static func forget() -> void:
 	_goods_by_market.clear()
 	_goods_key = ""
@@ -201,9 +202,11 @@ static func routes(repo: DataRepository, state: GameState) -> Array:
 	for k: String in codes:
 		var value := int(roundf(float(by[k]["value"])))
 		var open := not k in state.closed_routes
-		# the toll floors ONCE (Task 3 review ruling), whole gold
+		# the toll floors ONCE, whole gold: one division over the toll, the
+		# steward's efficiency and the buyer realm's band (ForeignCourts)
+		var band := ForeignCourts.toll_permille(repo, state, k)
 		@warning_ignore("integer_division")
-		var claimed := value * toll_permille * eff / 1000000 if open else 0
+		var claimed := value * toll_permille * eff * band / 1000000000 if open else 0
 		@warning_ignore("integer_division")
 		var skimmed := claimed * skim / 1000
 		out.append({"kingdom": k, "value": value, "deals": int(by[k]["deals"]), "open": open,

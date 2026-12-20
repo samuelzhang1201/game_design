@@ -86,7 +86,7 @@ func _draw() -> void:
 			draw_polyline(d, c_seam, float(px["manor"]), true)
 	for mn: Dictionary in ink.get("manors", []):
 		var mw := float(String(mn["label"]).length()) * float(px["manor_label"]) * float(px["char_w"])
-		draw_string(font, (mn["at"] as Vector2) + Vector2(-mw * 0.5, float(px["manor_label"]) * 0.35), String(mn["label"]),
+		DrawText.line(self, font, (mn["at"] as Vector2) + Vector2(-mw * 0.5, float(px["manor_label"]) * 0.35), String(mn["label"]),
 			HORIZONTAL_ALIGNMENT_LEFT, -1, int(px["manor_label"]), c_faint)
 	for poly: PackedVector2Array in ink["trails"]:
 		for d: PackedVector2Array in WarSheetInk.dashed(poly, float(px["dash"]), float(px["gap"])):
@@ -145,9 +145,9 @@ func _draw() -> void:
 		var name_at := (t["at"] as Vector2) + Vector2(-float(t["name_dx"]) - name_w, float(px["label"]) * float(px["label_drop_ratio"]))
 		if float(px.get("label_halo", 0.0)) > 0.0:   # a paper halo, so a contour or a road leaves the letters whole
 			var halo_c: Color = pal.get("parchment", pal.get("paper", Color.WHITE))
-			draw_string_outline(font, name_at, String(t["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(px["label"]),
+			DrawText.halo(self, font, name_at, String(t["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(px["label"]),
 				int(round(float(px["label_halo"]))), halo_c)
-		draw_string(font, name_at, String(t["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(px["label"]), c_ink)
+		DrawText.line(self, font, name_at, String(t["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(px["label"]), c_ink)
 		# a works' glyph above, a market's scales below, each on a parchment
 		# knock-out so a road leaving the town does not run through it
 		var ground: Color = pal.get("parchment", pal.get("paper", Color.WHITE))
@@ -165,7 +165,7 @@ func _draw() -> void:
 		var hw := s * float(px["peak_half_w"])
 		var drop := s * float(px["peak_drop"])
 		draw_colored_polygon(PackedVector2Array([at + Vector2(0, -s), at + Vector2(hw, drop), at + Vector2(-hw, drop)]), c_ink)
-		draw_string(font, at + Vector2(hw + s * float(px["label_gap_ratio"]), drop), "%d m" % int(p["metres"]),
+		DrawText.line(self, font, at + Vector2(hw + s * float(px["label_gap_ratio"]), drop), "%d m" % int(p["metres"]),
 			HORIZONTAL_ALIGNMENT_LEFT, -1, int(float(px["label"]) * float(px["peak_label_ratio"])), c_ink)
 	for p: Dictionary in ink.get("places", []):   # the map's marks; a brigand's reach a dotted rubric ring
 		var hr := float(p["hazard_r"])
@@ -260,14 +260,15 @@ func _name_river(rv: Dictionary, color: Color) -> void:
 	var halo: Color = pal.get("parchment", pal.get("paper", Color.WHITE))
 	halo.a = 0.6
 	var pos := (barc[barc.size() - 1] - width) * 0.5
+	DrawText.note(text)  # the guard reads the word, not its letters
 	for i in text.length():
 		var ch := text.substr(i, 1)
 		var adv := font.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		var mid := pos + adv * 0.5
 		var tangent := (_point_at(base, barc, mid + step) - _point_at(base, barc, mid - step)).normalized()
 		draw_set_transform(_point_at(base, barc, mid) + tangent.orthogonal() * lift, tangent.angle(), Vector2.ONE)
-		draw_char_outline(font, Vector2(-adv * 0.5, 0.0), ch, size, maxi(int(float(size) * 0.15), 1), halo)
-		draw_char(font, Vector2(-adv * 0.5, 0.0), ch, size, color)
+		DrawText.glyph_halo(self, font, Vector2(-adv * 0.5, 0.0), ch, size, maxi(int(float(size) * 0.15), 1), halo)
+		DrawText.glyph(self, font, Vector2(-adv * 0.5, 0.0), ch, size, color)
 		pos += adv
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -319,7 +320,7 @@ func _draw_graticule(_c_ink: Color) -> void:
 				pos = at + Vector2(-tw, -gap)
 		# a parchment knock-out, so no line runs through the figure
 		draw_rect(Rect2(pos + Vector2(-gap * 0.4, -float(fs) * 0.78), Vector2(tw + gap * 0.8, float(fs) * 0.98)), ground)
-		draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, fig)
+		DrawText.line(self, font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, fig)
 
 
 ## What we know (WarIntelInk), in the intel ink: couriers with their road ahead and a pennon (a spy's
@@ -385,9 +386,9 @@ func _draw_intel() -> void:
 ## A name on a parchment halo (a hazard's, a spy report's): the outline
 ## `w * 3` px wide under the ink, so it reads over hatch and grid.
 func _haloed_text(at: Vector2, text: String, size: int, ink_c: Color, w: float) -> void:
-	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, maxi(int(w * 3.0), 1),
+	DrawText.halo(self, font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, maxi(int(w * 3.0), 1),
 		pal.get("parchment", pal.get("paper", Color.WHITE)))
-	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, ink_c)
+	DrawText.line(self, font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, ink_c)
 
 
 ## The fine print (WarFinePrint): notes and route names in faint ink, minor
@@ -397,7 +398,7 @@ func _draw_fine() -> void:
 	var c_faint: Color = pal["ink_faint"]
 	var c_fig: Color = pal.get("contour_figure", pal["rubric"])
 	for n: Dictionary in ink["notes"]:
-		draw_string(font, n["at"], String(n["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(px["note"]), c_ink)
+		DrawText.line(self, font, n["at"], String(n["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(px["note"]), c_ink)
 	for r: Dictionary in ink["routes"]:
 		_turned_text(r["at"], float(r["angle"]), String(r["text"]), int(px["route"]), c_ink)
 	for m: Dictionary in ink["marks"]:
@@ -409,13 +410,13 @@ func _draw_fine() -> void:
 		else:
 			pts = PackedVector2Array([at + Vector2(-s * 0.9, -s * 0.6), at + Vector2(s * 0.9, -s * 0.6), at + Vector2(0, s), at + Vector2(-s * 0.9, -s * 0.6)])
 			draw_polyline(pts, c_faint, maxf(s * 0.2, 1.0), true)
-		draw_string(font, at + Vector2(s * 1.4, s * 0.5), "%d m" % int(m["metres"]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(px["note"]), c_faint)
+		DrawText.line(self, font, at + Vector2(s * 1.4, s * 0.5), "%d m" % int(m["metres"]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(px["note"]), c_faint)
 	for f: Dictionary in ink["figures"]:
 		_turned_text(f["at"], float(f["angle"]), String(f["text"]), int(px["figure"]), c_fig)
 	for p: Dictionary in ink.get("places", []):
 		if String(p["glyph"]) != "":
 			WarMarkGlyph.draw(self, String(p["glyph"]), p["at"], float(px["mark"]), c_faint)
-		draw_string(font, p["label_at"], String(p["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(px["note"]), c_faint)
+		DrawText.line(self, font, p["label_at"], String(p["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(px["note"]), c_faint)
 
 
 ## Text centred on `at`, turned by `angle`, on a parchment knock-out so the
@@ -426,7 +427,7 @@ func _turned_text(at: Vector2, angle: float, text: String, size: int, color: Col
 	var ground: Color = pal.get("parchment", pal.get("paper", Color.WHITE))
 	ground.a = 0.6
 	draw_rect(Rect2(Vector2(-w * 0.5 - 2.0, -float(size) * 0.8), Vector2(w + 4.0, float(size))), ground)
-	draw_string(font, Vector2(-w * 0.5, float(size) * 0.1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+	DrawText.line(self, font, Vector2(-w * 0.5, float(size) * 0.1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -441,7 +442,7 @@ func _draw_hollows(c_ink: Color) -> void:
 		var drop := s * float(px["peak_drop"])
 		draw_polyline(PackedVector2Array([at + Vector2(-hw, -drop), at + Vector2(hw, -drop), at + Vector2(0, s), at + Vector2(-hw, -drop)]),
 			c_ink, maxf(s * 0.12, 1.0), true)
-		draw_string(font, at + Vector2(hw + s * float(px["label_gap_ratio"]), drop), "%d m" % int(p["metres"]),
+		DrawText.line(self, font, at + Vector2(hw + s * float(px["label_gap_ratio"]), drop), "%d m" % int(p["metres"]),
 			HORIZONTAL_ALIGNMENT_LEFT, -1, int(float(px["label"]) * float(px["peak_label_ratio"])), c_ink)
 
 

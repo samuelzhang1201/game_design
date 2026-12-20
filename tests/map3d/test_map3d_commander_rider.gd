@@ -56,18 +56,21 @@ func test_a_commanded_unit_leads_and_the_kings_own_does_not() -> void:
 
 
 func test_the_clip_follows_the_units_action_and_arm() -> void:
-	assert_eq(Map3DCommanderRider.clip_for("MARCH", "block", false), "MARCH_WALK", "he walks ahead of foot")
-	assert_eq(Map3DCommanderRider.clip_for("MARCH", "block", true), "MARCH", "he gallops ahead of cavalry")
+	var rows: Dictionary = SuiteData.repo().map3d_animation
+	var clip_for := func(action: String, layout: String, gallops: bool, fight: bool) -> String:
+		return String(Map3DAnimator.row_of(rows, Map3DSituations.commander(action, layout, gallops, fight))["action"])
+	assert_eq(clip_for.call("MARCH", "block", false, false), "MARCH_WALK", "he walks ahead of foot")
+	assert_eq(clip_for.call("MARCH", "block", true, false), "MARCH", "he gallops ahead of cavalry")
 	for action: String in ["STANDBY", "GARRISON", "DEFEND", "ATTACK", ""]:
-		assert_eq(Map3DCommanderRider.clip_for(action, "line", true), "STANDBY", action)
-	assert_eq(Map3DCommanderRider.clip_for("MARCH", "physical_groups", false), "STANDBY",
+		assert_eq(clip_for.call(action, "line", true, false), "STANDBY", action)
+	assert_eq(clip_for.call("MARCH", "physical_groups", false, false), "STANDBY",
 		"a battle block's figures walking in are no march of his")
 	# the fight (a round fought): he commands, whatever his unit's figures play and whatever arm he leads
 	for action: String in ["ATTACK", "DEFEND", "MARCH", "GARRISON", ""]:
-		assert_eq(Map3DCommanderRider.clip_for(action, "physical_groups", false, true), "COMMAND", action)
-		assert_eq(Map3DCommanderRider.clip_for(action, "physical_groups", true, true), "COMMAND", action)
-	assert_eq(Map3DCommanderRider.clip_for("ATTACK", "physical_groups", false, false), "STANDBY", "the stand-off")
-	assert_eq(Map3DCommanderRider.clip_for("MARCH", "block", false, true), "MARCH_WALK", "only a battle block fights")
+		assert_eq(clip_for.call(action, "physical_groups", false, true), "COMMAND", action)
+		assert_eq(clip_for.call(action, "physical_groups", true, true), "COMMAND", action)
+	assert_eq(clip_for.call("ATTACK", "physical_groups", false, false), "STANDBY", "the stand-off")
+	assert_eq(clip_for.call("MARCH", "block", false, true), "MARCH_WALK", "only a battle block fights")
 	var repo := SuiteData.repo()
 	assert_eq(String(repo.army_art["cavalry"]["commander_gallops"]), "1")
 	for arm: String in FOOT:
@@ -546,7 +549,7 @@ func _from_root(rider: Node3D) -> Vector2:
 ## (held at the slowest rate while he turns on the spot).
 func _ride_out(rider: Map3DCommanderRider) -> PackedVector2Array:
 	var trail := PackedVector2Array([_from_root(rider)])
-	var pace := rider._repo.bal("map3d_commander_walk_stride_m") * rider.global_basis.get_scale().x / rider._clip_s("MARCH_WALK")
+	var pace := rider._repo.bal("map3d_commander_walk_stride_m") * rider.global_basis.get_scale().x / rider._clip_s(Map3DSituations.COMMANDER_WALK)
 	var fastest := 0.0
 	for i in 3000:
 		if not rider.riding():
@@ -730,7 +733,7 @@ func test_in_the_fight_he_keeps_with_a_block_walking_to_new_points_and_not_with_
 	# the block walks to new points, 2 m a frame ahead for 40 frames: he walks with it, never jumps.
 	# 0.1 s of his ride at his scale is the most ground a frame may cover.
 	var k := rider.global_basis.get_scale().x
-	var top := repo.bal("map3d_commander_ride_pace") * repo.bal("map3d_commander_walk_stride_m") * k / rider._clip_s("MARCH_WALK") * 0.1
+	var top := repo.bal("map3d_commander_ride_pace") * repo.bal("map3d_commander_walk_stride_m") * k / rider._clip_s(Map3DSituations.COMMANDER_WALK) * 0.1
 	assert_gt(top, 2.0, "he can keep up with a 2 m frame")
 	var last := rider.global_position
 	for i in 40:
@@ -742,7 +745,7 @@ func test_in_the_fight_he_keeps_with_a_block_walking_to_new_points_and_not_with_
 	assert_true(rider.riding(), "he is walking with his block")
 	assert_eq(_clip(rider), "MARCH_WALK")
 	# caught up, he covers the block's 2 m a frame: his hooves at 20 m/s over his walk's own pace
-	assert_almost_eq(rider._anim.speed_scale, 20.0 / (repo.bal("map3d_commander_walk_stride_m") * k / rider._clip_s("MARCH_WALK")), 1e-3)
+	assert_almost_eq(rider._anim.speed_scale, 20.0 / (repo.bal("map3d_commander_walk_stride_m") * k / rider._clip_s(Map3DSituations.COMMANDER_WALK)), 1e-3)
 	# the block stands: he is at its left rear again, 80 m on, and commands
 	for i in 20:
 		rider.stand(0.1)
@@ -753,7 +756,7 @@ func test_in_the_fight_he_keeps_with_a_block_walking_to_new_points_and_not_with_
 	assert_almost_eq(Vector2(moved.x, moved.z).dot(Vector2(-face.y, face.x)), 0.0, 0.01)
 	# a block creeping on, slower than his walk can play (0.5 m a frame: 5 m/s under 0.3 of his pace):
 	# he lets it go and commands, and rides after it once it is a quarter of his length off
-	assert_lt(5.0, repo.bal("map3d_unit_anim_min") * repo.bal("map3d_commander_walk_stride_m") * k / rider._clip_s("MARCH_WALK"))
+	assert_lt(5.0, repo.bal("map3d_unit_anim_min") * repo.bal("map3d_commander_walk_stride_m") * k / rider._clip_s(Map3DSituations.COMMANDER_WALK))
 	var rides := 0
 	var stands := 0
 	for i in 60:
@@ -886,12 +889,12 @@ func _walk_in(gap_m: float, right_m := 0.0, bal := {}) -> Dictionary:
 			assert_true(rider.visible, "%s is drawn through the walk-in (frame %d)" % [code, i])
 			var k := rider.global_basis.get_scale().x
 			# no frame outruns his gait: the gallop where his unit's arm gallops in, else the walk
-			var gallop := (rider._gallops and was_easing) or rider._gait == "MARCH"
-			ran[code] = int(ran[code]) + int(rider._hurry and rider._gait == "MARCH")
+			var gallop := (rider._gallops and was_easing) or rider._gait == Map3DSituations.COMMANDER_GALLOP
+			ran[code] = int(ran[code]) + int(rider._hurry and rider._gait == Map3DSituations.COMMANDER_GALLOP)
 			late[code] = int(late[code]) + int(rider.riding() and not bool(piece.get("easing", false)))
 			took[code] = int(took[code]) + int(was_easing)
 			var top := repo.bal("map3d_commander_ride_pace") * repo.bal("map3d_commander_gallop_stride_m" if gallop
-				else "map3d_commander_walk_stride_m") / rider._clip_s("MARCH" if gallop else "MARCH_WALK") * k * 0.1
+				else "map3d_commander_walk_stride_m") / rider._clip_s(Map3DSituations.COMMANDER_GALLOP if gallop else Map3DSituations.COMMANDER_WALK) * k * 0.1
 			var step := Vector2(rider.global_position.x - (last[code] as Vector3).x, rider.global_position.z - (last[code] as Vector3).z).length()
 			assert_lt(step, top + 0.05, "%s frame %d: no jump, no frame outruns his gait" % [code, i])
 			rode[code] = float(rode[code]) + step
@@ -1008,7 +1011,7 @@ func test_a_long_way_his_walk_cannot_finish_in_time_is_galloped_to_arrive_with_h
 func test_from_his_blocks_far_side_he_gallops_round_and_stands_as_his_men_do() -> void:
 	# both commanders start 170 m outside their new blocks' right files, the block between them and
 	# the left end of its first rank; the foe's archers walk in (their turns in place lengthen the
-	# walk-in, Map3DBattleGroups.walk_share), the crown's horse gallop in
+	# walk-in, Map3DBattleWalk.walk_share), the crown's horse gallop in
 	var f := _walk_in(0.0, 170.0)
 	var repo: DataRepository = f["repo"]
 	var layer: Map3DLayerUnits = f["layer"]
@@ -1032,7 +1035,7 @@ func test_from_his_blocks_far_side_he_gallops_round_and_stands_as_his_men_do() -
 	# ahead of foot: at his walk's ride (map3d_commander_ride_pace x his stride a loop, at his scale)
 	# the way takes over a second longer than his men's walk; galloping, he stands within a second of them
 	var rider := Map3DCommanderRider.of_piece(layer.built_piece(foot))
-	var walk := repo.bal("map3d_commander_ride_pace") * repo.bal("map3d_commander_walk_stride_m") / rider._clip_s("MARCH_WALK") \
+	var walk := repo.bal("map3d_commander_ride_pace") * repo.bal("map3d_commander_walk_stride_m") / rider._clip_s(Map3DSituations.COMMANDER_WALK) \
 		* rider.global_basis.get_scale().x
 	assert_gt(float(f["rode"][foot]) / walk, 0.1 * int(f["took"][foot]) + 1.0, "the fixture's way is too long for his walk")
 	assert_lt(int(f["late"][foot]), 10, "he stands within a second of his men")

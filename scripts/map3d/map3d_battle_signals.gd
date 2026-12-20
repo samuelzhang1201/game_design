@@ -12,10 +12,31 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 	_signals = snapshot.get("battle_signals", []).duplicate(true)
 
 
-func action_for(code: String, fallback: String) -> String:
-	if fallback == "MARCH": return fallback
-	var action := String(_units.get(code, {}).get("action", ""))
-	return action if action in ["ATTACK", "DEFEND", "GARRISON", "MARCH"] else fallback
+## The battle projection's action for `code` (ATTACK, DEFEND, …), or "" outside a
+## battle. Which clip it plays is map3d_animation.csv's `battle_<action>` row
+## (Map3DSituations.regiment); an action with no row plays nothing of its own.
+func action_of(code: String) -> String:
+	return String(_units.get(code, {}).get("action", ""))
+
+
+## Once a frame: `sync`, a battle block that changed its size (`height_m`, `extent`) first
+## taken down, so its signals stand again off its new edge.
+func follow(pieces: Dictionary, scenes: Dictionary, height_ratio: float, gap: float,
+		repo: DataRepository, height_at: Callable) -> void:
+	var unchanged := pieces.duplicate()
+	var resized := false
+	for code: String in pieces:
+		var piece: Dictionary = pieces[code]
+		if piece.get("layout", "") != "physical_groups":
+			continue
+		var dimensions := [piece["height_m"], piece["extent"]]
+		if piece.get("signal_dimensions", dimensions) != dimensions:
+			unchanged.erase(code)
+			resized = true
+		piece["signal_dimensions"] = dimensions
+	if resized:
+		sync(unchanged, scenes, height_ratio, gap, repo, height_at)
+	sync(pieces, scenes, height_ratio, gap, repo, height_at)
 
 
 ## Signals accompany real, currently drawn pieces; ghosts never acquire live signals.
@@ -44,7 +65,9 @@ func sync(pieces: Dictionary, scenes: Dictionary, height_ratio: float, gap: floa
 			node.position = Vector3(extent.x * gap * (-1.0 if kind == "herald" else 1.0), 0.0, 0.0)
 			var anim := Map3DUnits.find_anim(node)
 			if anim != null:
-				Map3DUnitRig.play([anim], "IDLE" if kind == "herald" else "GARRISON", 0.0)
+				var row := Map3DAnimator.row_of(repo.map3d_animation,
+					Map3DSituations.SIGNAL_HERALD if kind == "herald" else Map3DSituations.SIGNAL_STANDARD)
+				Map3DAnimator.act([anim], String(row.get("action", "")), float(row.get("blend_s", 0.0)))
 			_nodes[key] = node
 		Map3DUnitRig.plant(repo, height_at, {"node": root, "height_m": piece["height_m"], "figs": [_nodes[key]]})
 		live[key] = true

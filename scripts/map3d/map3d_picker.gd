@@ -253,11 +253,12 @@ func _settlement_at(pos: Vector2) -> Array:
 	for e: Dictionary in ctx.projected_settlements():
 		if not bool(e["shown"]):
 			continue
+		var d := (e["screen"] as Vector2).distance_to(pos)
+		if d >= best_d:
+			continue
 		var code := String(e["code"])
 		var dist_m := ctx.camera.global_position.distance_to(e["world"] as Vector3)
-		var reach := ctx.pick_reach_px(code, e["spec"], dist_m)
-		var d := (e["screen"] as Vector2).distance_to(pos)
-		if d <= reach and d < best_d:
+		if d <= ctx.pick_reach_px(code, e["spec"], dist_m):
 			best_d = d
 			best = code
 	return [best, best_d]

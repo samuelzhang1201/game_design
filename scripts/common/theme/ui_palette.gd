@@ -49,15 +49,6 @@ const SKILL_COLORS := {
 	"sk_steward": Color("e6b43a"), "sk_intrigue": Color("a383ee"),
 	"sk_admin": Color("5aa2ec"),
 }
-const SKILL_NAMES := {
-	"sk_admin": "Admin", "sk_martial": "Martial", "sk_intrigue": "Intrigue",
-	"sk_diplomacy": "Diplomacy", "sk_steward": "Steward",
-}
-## Three letters for the audience window's skill badges, CK3's row of five.
-const SKILL_SHORT := {
-	"sk_admin": "ADM", "sk_martial": "MAR", "sk_intrigue": "INT",
-	"sk_diplomacy": "DIP", "sk_steward": "STW",
-}
 const SKILL_MAX := 20.0  # CharacterFactory clamps skills to 0..20
 
 ## The look's own tables (DataRepository.load_look: palettes, fonts and the

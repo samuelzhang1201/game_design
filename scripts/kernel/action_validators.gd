@@ -175,7 +175,7 @@ static func validate_army_task(data: DataRepository, req: ActionRequest, state: 
 			sorted.sort()
 			if task.is_empty():
 				return Msg.make("order.refused.task_no_task")
-			if sorted != task["unit_codes"]:
+			if sorted != ArmyTasks.held_units(task):
 				return Msg.make("order.refused.task_task_units")
 			if ArmyTasks.live_units(task).is_empty():
 				return Msg.make("order.refused.task_task_over")
@@ -394,6 +394,29 @@ static func at_market(data: DataRepository, req: ActionRequest) -> Variant:
 	return Msg.make("outcome.goods.at_market", {"town": burg})
 
 
+## ECONOMY_SYSTEM.md §5.1: the province a house would lose control of by
+## selling `cell` to the crown, or "". A house of the realm keeps it unless its
+## regard is house_sell_keep_regard or more, or its unpaid dues pass
+## house_sell_keep_dues_months months of its dues.
+static func __house_keeps_province(data: DataRepository, state: GameState, cell: int) -> String:
+	var house := MapManors.owner_of(data, state, cell)
+	var province := MapManors.province_of(data, cell, state)
+	if not house in HouseContract.houses(data, state) or MapManors.controller_of(data, state, province) != house:
+		return ""
+	var counts := MapManors.holdings_of_province(data, state, province)
+	var crown := MapManors.crown(state)
+	counts[house] = int(counts[house]) - 1
+	counts[crown] = int(counts.get(crown, 0)) + 1
+	if MapManors.controller_among(data, state, province, counts) == house:
+		return ""
+	if HouseContract.regard(data, state, house) >= int(data.bal("house_sell_keep_regard")):
+		return ""
+	var tax := int((RealmEconomy.realm(data, state)["by_house"] as Dictionary).get(house, 0))
+	var dues := int(HouseContract.month(data, tax, 0, 0)["dues"])
+	if int((state.houses.get(house, {}) as Dictionary).get("unpaid", 0)) > dues * int(data.bal("house_sell_keep_dues_months")):
+		return ""
+	return province
+
 ## MANOR_SYSTEM.md §5: a manor must exist and lie in the crown's realm; the
 ## crown buys or seizes what it does not hold and sells or builds on what it
 ## does; a purchase or a building must be affordable on top of the order's
@@ -416,6 +439,9 @@ static func validate_manor(data: DataRepository, req: ActionRequest, state: Game
 			return how["error"]
 		var price := MapManors.price_of(data, state, cell)
 		var asks := {"manor": cell, "house": MapManors.owner_of(data, state, cell), "price": int(price)}
+		var kept := __house_keeps_province(data, state, cell)
+		if kept != "":
+			return Msg.make("order.refused.house_keeps_province", {"manor": cell, "house": asks["house"], "province": kept})
 		if String(how["kind"]) == "foreign":
 			if BattleOrders.available_gold(state) < price + needs:
 				return Msg.make("order.refused.manor_treasury_short", asks)
@@ -433,9 +459,14 @@ static func validate_manor(data: DataRepository, req: ActionRequest, state: Game
 		"MANOR_SELL":
 			if not crowns:
 				return Msg.make("order.refused.manor_not_crowns", {"manor": cell})
+			if CrownLoans.pledged(state, {"kind": "manor", "cell": cell}):
+				return Msg.make("order.refused.security_pledged")
 			var buyer := MapManors.default_owner(data, state, cell)
 			if buyer == "" or buyer == MapManors.crown(state):
 				return Msg.make("order.refused.manor_no_buyer", {"manor": cell})
+			var asked := int(MapManors.sell_price_of(data, state, cell))
+			if buyer in HouseContract.houses(data, state) and HouseContract.purse_of(state, buyer) < asked:
+				return Msg.make("order.refused.house_cannot_pay", {"house": buyer, "price": asked})
 		"MANOR_BUILD":
 			if not crowns:
 				return Msg.make("order.refused.manor_not_crowns", {"manor": cell})

@@ -130,9 +130,9 @@ func refresh() -> void:
 			"text": str(int(value))})
 	_temper.set_rows(temper, 100.0)
 	_people.set_slices([
-		{"label": "Towns", "dimension": "towns", "value": pop["urban"],
+		{"label": Words.say(data, state, "ui.dashboard.towns"), "dimension": "towns", "value": pop["urban"],
 			"color": UiPalette.chart_color("cat_1")},
-		{"label": "Country", "dimension": "country", "value": pop["rural"],
+		{"label": Words.say(data, state, "ui.dashboard.country"), "dimension": "country", "value": pop["rural"],
 			"color": UiPalette.chart_color("cat_2")},
 	])
 	# Count text is personnel; chart strength keeps its equipment-equivalent measure.

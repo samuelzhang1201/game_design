@@ -81,8 +81,9 @@ func boxes(units: Map3DLayerUnits, repo: DataRepository, eye: Vector2, far_m: fl
 				seen[code] = [now, angle]
 				out.append({"at": now.get_center().rotated(angle), "half": now.size * 0.5, "angle": angle, "pad": pad, "y": node_y})
 			# he stands clear of his men on his own corner: the ground between keeps its trees
-			if rider != null and rider.is_visible_in_tree():
-				out.append({"at": Vector2(rider.global_position.x, rider.global_position.z), "half": Vector2.ZERO,
+			var stands: Array = rider.clear_at() if rider != null else []
+			if not stands.is_empty():
+				out.append({"at": stands[0], "half": Vector2.ZERO,
 					"angle": 0.0, "pad": pad, "y": node_y})
 	_kept = seen
 	out = out.filter(func(b: Dictionary) -> bool: return not _outside(b, frame))

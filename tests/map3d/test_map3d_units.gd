@@ -181,8 +181,8 @@ func test_the_action_is_matched_on_the_tail_of_the_clip_name() -> void:
 	lib.add_animation("MARCH", Animation.new())
 	anim.add_animation_library("piece", lib)
 	autofree(anim)
-	assert_eq(Map3DUnits.clip_named(anim, "MARCH"), "piece/MARCH")
-	assert_eq(Map3DUnits.clip_named(anim, "ATTACK"), "", "a clip it has not got is no clip")
+	assert_eq(Map3DAnimator.clip_named(anim, "MARCH"), "piece/MARCH")
+	assert_eq(Map3DAnimator.clip_named(anim, "ATTACK"), "", "a clip it has not got is no clip")
 
 
 func test_every_arm_that_should_have_a_model_names_one_that_exists() -> void:
@@ -379,24 +379,25 @@ func test_the_chip_hangs_at_the_head() -> void:
 
 
 ## The clip a held piece plays (spec 2026-10-11-war-room-front-line-design
-## §2, the architect's T2.3 / T2.4): DEFEND standing in hold, GARRISON when
-## the model has no DEFEND, and the held facing's yaw.
+## §2): DEFEND standing in hold (map3d_animation.csv's stance_hold row),
+## GARRISON when the model has no DEFEND.
 func test_the_action_for_a_held_piece_is_its_standing_clip() -> void:
-	var hold := {"stand_clip": "DEFEND"}
-	var steady := {"stand_clip": ""}
-	assert_eq(Map3DUnitRig.action_for(true, ArmySystem.ORDER_MARCH, hold), "MARCH")
-	assert_eq(Map3DUnitRig.action_for(false, ArmySystem.ORDER_GARRISON, hold), "DEFEND")
-	assert_eq(Map3DUnitRig.action_for(false, ArmySystem.ORDER_MARCH, hold), "GARRISON" if false else "STANDBY", "a stopped column under a march order, not walking")
-	assert_eq(Map3DUnitRig.action_for(false, ArmySystem.ORDER_GARRISON, steady), "GARRISON")
-	assert_eq(Map3DUnitRig.action_for(false, ArmySystem.ORDER_STANDBY, steady), "STANDBY")
-	assert_eq(Map3DUnitRig.action_for(false, ArmySystem.ORDER_STANDBY, {}), "STANDBY")
+	var rows: Dictionary = SuiteData.repo().map3d_animation
+	var act := func(walking: bool, order: String, stance: String) -> String:
+		return String(Map3DAnimator.pick(rows, Map3DSituations.regiment(walking, order, stance, ""))["action"])
+	assert_eq(act.call(true, ArmySystem.ORDER_MARCH, "hold"), "MARCH")
+	assert_eq(act.call(false, ArmySystem.ORDER_GARRISON, "hold"), "DEFEND")
+	assert_eq(act.call(false, ArmySystem.ORDER_MARCH, "hold"), "STANDBY", "a stopped column under a march order, not walking")
+	assert_eq(act.call(false, ArmySystem.ORDER_GARRISON, "steady"), "GARRISON")
+	assert_eq(act.call(false, ArmySystem.ORDER_STANDBY, "steady"), "STANDBY")
+	assert_eq(act.call(false, ArmySystem.ORDER_STANDBY, ""), "STANDBY")
 	var anim := AnimationPlayer.new()
 	var lib := AnimationLibrary.new()
 	lib.add_animation("GARRISON", Animation.new())
 	anim.add_animation_library("", lib)
 	add_child_autofree(anim)
-	assert_eq(Map3DUnits.clip_named(anim, "DEFEND"), "GARRISON", "no DEFEND: it holds in GARRISON")
-	assert_eq(Map3DUnits.clip_named(anim, "ATTACK"), "", "other missing clips stay missing")
+	assert_eq(Map3DAnimator.clip_named(anim, "DEFEND"), "GARRISON", "no DEFEND: it holds in GARRISON")
+	assert_eq(Map3DAnimator.clip_named(anim, "ATTACK"), "", "other missing clips stay missing")
 
 
 ## A model with no guard clip (MARCH and STANDBY only) garrisons and holds
@@ -408,13 +409,13 @@ func test_a_model_with_no_garrison_stands_by_instead() -> void:
 	lib.add_animation("STANDBY", Animation.new())
 	anim.add_animation_library("", lib)
 	add_child_autofree(anim)
-	assert_eq(Map3DUnits.clip_named(anim, "GARRISON"), "STANDBY")
-	assert_eq(Map3DUnits.clip_named(anim, "DEFEND"), "STANDBY", "no DEFEND, no GARRISON: it holds standing by")
-	assert_eq(Map3DUnits.clip_named(anim, "STANDBY"), "STANDBY")
+	assert_eq(Map3DAnimator.clip_named(anim, "GARRISON"), "STANDBY")
+	assert_eq(Map3DAnimator.clip_named(anim, "DEFEND"), "STANDBY", "no DEFEND, no GARRISON: it holds standing by")
+	assert_eq(Map3DAnimator.clip_named(anim, "STANDBY"), "STANDBY")
 	var bare := AnimationPlayer.new()
 	bare.add_animation_library("", AnimationLibrary.new())
 	add_child_autofree(bare)
-	assert_eq(Map3DUnits.clip_named(bare, "STANDBY"), "", "no standing clip at all: no clip, no endless fallback")
+	assert_eq(Map3DAnimator.clip_named(bare, "STANDBY"), "", "no standing clip at all: no clip, no endless fallback")
 
 
 func test_a_held_facing_turns_the_piece_about() -> void:

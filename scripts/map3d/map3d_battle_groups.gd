@@ -64,8 +64,6 @@ static func sample(ctx: Map3DContext, code: String) -> Dictionary:
 	result["key"].append_array([version, size])
 	return result
 
-const FILE_OUT := 0.4  ## the last lane sets off this share of the walk after the first
-
 ## `starts` (starts_of the piece it replaces): where each group's figure walks in from.
 static func build(repo: DataRepository, reg: Dictionary, sampled: Dictionary, starts: Array = []) -> Dictionary:
 	var piece := {"node": Node3D.new(), "layout": "physical_groups", "groups": [], "anims": [],
@@ -74,41 +72,8 @@ static func build(repo: DataRepository, reg: Dictionary, sampled: Dictionary, st
 	(piece["node"] as Node3D).top_level = true
 	sync(repo, reg, piece, sampled)
 	if not starts.is_empty():
-		piece["starts"] = starts   # paired to the groups at their first placing (lanes)
+		piece["starts"] = starts   # paired to the groups at their first placing (Map3DBattleWalk.lanes)
 	return piece
-
-
-## Which start each target walks from, per target: both sorted along the
-## battle front (`across`) and paired in order, so the lanes never cross and
-## the figures do not knot up (critic 2026-11-14); fewer starts are shared
-## out. The lanes FILE out: the rider furthest along the unit's way sets off
-## first, each behind him `delay` (a share of the walk) later, so neighbours
-## turned to walk never overlap nose to tail, and none step off as clones.
-static func lanes(starts: Array, targets: Array, across: Vector2) -> Array:
-	var along := func(rows: Array) -> Array:
-		var row_order := range(rows.size())
-		row_order.sort_custom(func(a: int, b: int) -> bool: return (rows[a]["xz"] as Vector2).dot(across) < (rows[b]["xz"] as Vector2).dot(across))
-		return row_order
-	var from: Array = along.call(starts)
-	var to: Array = along.call(targets)
-	var out: Array = []
-	out.resize(targets.size())
-	var way := Vector2.ZERO   # the unit's mean way, start to target
-	for k in to.size():
-		@warning_ignore("integer_division")
-		way += (targets[to[k]]["xz"] as Vector2) - (starts[from[k * starts.size() / maxi(to.size(), 1)]]["xz"] as Vector2)
-	var order := range(to.size())   # lanes, the one furthest along the way first
-	@warning_ignore("integer_division")
-	var lead := func(k: int) -> float: return (starts[from[k * starts.size() / maxi(to.size(), 1)]]["xz"] as Vector2).dot(way) \
-		+ (targets[to[k]]["xz"] as Vector2).dot(way) * 0.001
-	order.sort_custom(func(a: int, b: int) -> bool: return lead.call(a) > lead.call(b))
-	for rank in order.size():
-		var k: int = order[rank]
-		@warning_ignore("integer_division")
-		var start: Dictionary = (starts[from[k * starts.size() / maxi(to.size(), 1)]] as Dictionary).duplicate()
-		start["delay"] = FILE_OUT * rank / maxf(order.size() - 1, 1.0)
-		out[to[k]] = start
-	return out
 
 
 ## Where an ordinary piece's figures stand as drawn, [{xz, yaw}] in figure order; [] for one never seated.
@@ -119,68 +84,13 @@ static func starts_of(old: Dictionary) -> Array:
 		return {"xz": Vector2(fig.global_position.x, fig.global_position.z), "yaw": fig.global_rotation.y})
 
 
-## A figure on its walk from where it stood to a new saved point, {xz, yaw} at
-## share `t` 0..1: it turns IN PLACE into its way, walks there facing it, and
-## turns in place to its saved facing (2026-12-01: 滑步平移 — a figure
-## that turned while it walked moved sideways in its guard). Each turn takes
-## `turn_share` of the walk, by its angle; one already on its point, or on a
-## duel's step (`keep_facing`: it faces its foe in and out, Map3DDuelDriver), only turns.
-## A turn in place is named, `turn` [from yaw, to yaw, its share done], so the figure STEPS it
-## (Map3DUnitTurn.step_figure; 2026-12-05: 直接模型旋转一个角度); a duel's step names none.
-static func eased(from_xz: Vector2, from_yaw: float, to_xz: Vector2, to_yaw: float, t: float, stand_deg := 0.0,
-		keep_facing := false) -> Dictionary:
-	if t >= 1.0:
-		return {"xz": to_xz, "yaw": to_yaw}
-	t = maxf(t, 0.0)
-	if keep_facing:
-		return {"xz": from_xz.lerp(to_xz, t), "yaw": lerp_angle(from_yaw, to_yaw, t)}
-	if from_xz.is_equal_approx(to_xz):
-		return {"xz": to_xz, "yaw": lerp_angle(from_yaw, to_yaw, t), "turn": [from_yaw, to_yaw, t]}
-	var way := Map3DUnits.facing_yaw(to_xz - from_xz, stand_deg)
-	var a := turn_share(from_yaw, way)
-	var b := turn_share(way, to_yaw)
-	if t < a:
-		return {"xz": from_xz, "yaw": lerp_angle(from_yaw, way, t / a), "turn": [from_yaw, way, t / a]}
-	if t > 1.0 - b:
-		return {"xz": to_xz, "yaw": lerp_angle(way, to_yaw, (t - 1.0 + b) / b), "turn": [way, to_yaw, (t - 1.0 + b) / b]}
-	return {"xz": from_xz.lerp(to_xz, (t - a) / (1.0 - a - b)), "yaw": way}
-
-const TURN_SHARE := 0.2  ## the share of a walk an about-turn (180°) in place takes; a smaller turn less
-## The share of a walk a figure spends turning in place from `from_yaw` to `to_yaw`.
-static func turn_share(from_yaw: float, to_yaw: float) -> float:
-	return TURN_SHARE * absf(angle_difference(from_yaw, to_yaw)) / PI
-
-
-## The share of a walk from `at` ({xz, yaw}) to `xz` facing `yaw` spent walking (eased).
-static func walk_share(at: Dictionary, xz: Vector2, yaw: float, stand_deg: float) -> float:
-	if (at["xz"] as Vector2).is_equal_approx(xz):
-		return 1.0
-	var way := Map3DUnits.facing_yaw(xz - (at["xz"] as Vector2), stand_deg)
-	return 1.0 - turn_share(float(at["yaw"]), way) - turn_share(way, yaw)
-
-
-## The seconds a walk of `dist_m` world metres takes at the arm's own MARCH pace
-## (`stride_m` model metres a `clip_s` loop, at scale `k`); `fallback` with no stride.
-static func paced_s(dist_m: float, k: float, clip_s: float, stride_m: float, fallback: float) -> float:
-	var speed := stride_m * k / clip_s if clip_s > 0.0 else 0.0
-	return dist_m / speed if speed > 0.0 and dist_m > 0.0 else fallback  # standing still it only turns
-
-
-## The seconds a block's walk-in lasts: its farthest walker's `dist_m` at the stride's
-## own pace (paced_s), a late lane's over the share left to it (`waits`), at least `floor_s`.
-static func walk_in_s(dists: Array, waits: Array, k: float, clip_s: float, stride_m: float, floor_s: float) -> float:
-	var s := floor_s
-	for i in dists.size():
-		s = maxf(s, paced_s(float(dists[i]), k, clip_s, stride_m, 0.0) / (1.0 - float(waits[i])))
-	return s
-
-
 ## One frame of a walking figure's MARCH at its ground over its stride (Map3DDuelDriver.step_rate,
 ## on the walks' clock), so its feet keep the ground at any length of walk; held back on a late
 ## lane it stands its guard, arrived its clips play at their own speed. A duellist's driver paces it.
-static func pace_walk(piece: Dictionary, child: Dictionary, k: float) -> void:
+## Its clip and blend are map3d_animation.csv's (`rows`): figure_stepping, figure_halted.
+static func pace_walk(rows: Dictionary, piece: Dictionary, child: Dictionary, k: float) -> void:
 	var anim: AnimationPlayer = (child["anims"] as Array)[0]
-	var march := Map3DUnits.clip_named(anim, "MARCH")
+	var march := Map3DAnimator.clip_named(anim, "MARCH")
 	if anim.has_meta("duel") or march == "" or String(piece.get("action", "")) != "MARCH" or not child["walking"]:
 		if child.has("paced") and not anim.has_meta("duel"):
 			anim.speed_scale = 1.0
@@ -194,13 +104,16 @@ static func pace_walk(piece: Dictionary, child: Dictionary, k: float) -> void:
 		return
 	var rate := Map3DDuelDriver.step_rate((at["xz"] as Vector2) - (was[0] as Vector2), float(at["yaw"]), clock - float(was[1]),
 		k, float(child.get("clip_s", 0.0)), float(child.get("stride_m", 0.0)))
-	if absf(rate) < 0.05:
+	var situation := Map3DSituations.figure(true, rate)
+	var row := Map3DAnimator.row_of(rows, situation)
+	var clip := Map3DAnimator.clip_named(anim, String(row.get("action", "")))
+	if situation == Map3DSituations.FIGURE_HALTED:
 		anim.speed_scale = 1.0
-		if anim.current_animation == march:
-			anim.play(Map3DUnits.clip_named(anim, "GARRISON"), 0.15)
+		if anim.current_animation == march and clip != "":
+			Map3DAnimator.play(anim, clip, float(row["blend_s"]))
 		return
-	if anim.current_animation != march:
-		anim.play(march, 0.15)
+	if clip != "" and anim.current_animation != clip:
+		Map3DAnimator.play(anim, clip, float(row["blend_s"]))
 	anim.speed_scale = rate
 
 
@@ -214,8 +127,8 @@ static func tick(piece: Dictionary, delta: float) -> bool:
 
 ## Where a group's figure is DRAWN now: on its saved point, or walking to it
 ## over `map3d_battle_walk_s` from where it last stood (
-## 进入对峙的动画非常突兀); a duel's step from where it stands (in, out or up:
-## `step_facing` / `step_up`) over `paced_s` instead, so its MARCH plays at its
+## 进入对峙的动画非常突兀); a duel's step from where it stands (in, to a blow's reach, out
+## or up: `step_facing` / `step_up`) over `paced_s` instead, so its MARCH plays at its
 ## own cadence (Map3DDuelDriver.step_rate). View-only; the saved point is never moved.
 static func walk_figure(repo: DataRepository, piece: Dictionary, child: Dictionary, xz: Vector2, yaw: float,
 		k := 0.0) -> Dictionary:
@@ -225,20 +138,20 @@ static func walk_figure(repo: DataRepository, piece: Dictionary, child: Dictiona
 	if walk.get("to", {}) != to:
 		walk = {"from": at, "to": to, "t0": float(piece.get("clock", 0.0)), "s": repo.bal("map3d_battle_walk_s")}
 		if child.get("step_facing", false) or child.get("step_up", false):
-			walk["s"] = paced_s((at["xz"] as Vector2).distance_to(xz), k, float(child.get("clip_s", 0.0)),
+			walk["s"] = Map3DBattleWalk.paced_s((at["xz"] as Vector2).distance_to(xz), k, float(child.get("clip_s", 0.0)),
 				float(child.get("stride_m", 0.0)), float(walk["s"]))
 			if child.get("step_up", false):  # it turns in place at both ends: a short way still gives those turns their time
 				walk["s"] = maxf(float(walk["s"]), repo.bal("map3d_battle_walk_s"))
 		else:  # its block's walk-in: `place` gives every walk begun with it the longest one's length
-			walk["need"] = walk_in_s([(at["xz"] as Vector2).distance_to(xz)], [float(at.get("delay", 0.0))], k,
+			walk["need"] = Map3DBattleWalk.walk_in_s([(at["xz"] as Vector2).distance_to(xz)], [float(at.get("delay", 0.0))], k,
 				float(child.get("clip_s", 0.0)), float(child.get("stride_m", 0.0)), 0.0) \
-				/ walk_share(at, xz, yaw, float(child["stand_deg"]))  # its turns in place take their share
+				/ Map3DBattleWalk.walk_share(at, xz, yaw, float(child["stand_deg"]))  # its turns in place take their share
 		child["walk"] = walk
 	var walk_s := float(walk.get("s", repo.bal("map3d_battle_walk_s")))
 	var wait := float(walk["from"].get("delay", 0.0))   # a lane sets off this share of the walk late
 	var t := 1.0 if walk_s <= 0.0 or walk["from"]["xz"] == xz and walk["from"]["yaw"] == yaw \
 		else ((float(piece.get("clock", 0.0)) - float(walk["t0"])) / walk_s - wait) / (1.0 - wait)
-	child["at"] = eased(walk["from"]["xz"], walk["from"]["yaw"], xz, yaw, t, child["stand_deg"],
+	child["at"] = Map3DBattleWalk.eased(walk["from"]["xz"], walk["from"]["yaw"], xz, yaw, t, child["stand_deg"],
 		bool(child.get("step_facing", false))) if t < 1.0 else to
 	child["walking"] = t < 1.0
 	if t >= 1.0:
@@ -296,7 +209,7 @@ static func sync(repo: DataRepository, reg: Dictionary, piece: Dictionary, sampl
 			(piece["node"] as Node3D).add_child(child["node"])
 			(child["node"] as Node3D).top_level = true
 			if not String(piece.get("action", "")).is_empty():
-				Map3DUnitRig.play(child["anims"], piece["action"], 0.0, String(reg["regiment_code"]) + ":" + str(row["slot"]))
+				Map3DAnimator.act(child["anims"], piece["action"], 0.0, String(reg["regiment_code"]) + ":" + str(row["slot"]))
 		previous.erase(row["slot"])
 		var group := row.duplicate(true)
 		group["piece"] = child
@@ -320,25 +233,24 @@ static func sync(repo: DataRepository, reg: Dictionary, piece: Dictionary, sampl
 	if not piece.has("action"): piece["action"] = ""
 
 
-static func place(ctx: Map3DContext, piece: Dictionary, anchor: Vector2, _gap: float, selected: bool) -> Rect2:
+## Stands every figure of `piece` where it is drawn now. A figure that has not moved keeps its
+## seat: only a step, a turn or a resize samples the ground again. Its boxes on
+## screen are `boxes`' own, cut when they are asked for.
+static func place(ctx: Map3DContext, piece: Dictionary, anchor: Vector2, _gap: float, selected: bool) -> void:
 	var root: Node3D = piece["node"]
 	root.global_transform = Transform3D(Basis.IDENTITY, Vector3(anchor.x, ctx.height_at(anchor), anchor.y))
 	var repo := ctx.repo
 	var ref_piece := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), ctx.view_size.y)
 	piece["camp_scale"] = Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.view_size.y, ref_piece,
 		piece["reference_height_m"], piece["reference_size"])
-	if piece.has("gap"):
-		piece["close"] = close_of(ctx, piece, float(piece["gap"]))
-	var box := Rect2()
-	var has_box := false
+	if piece.has("gap"): piece["close"] = close_of(ctx, piece, float(piece["gap"]))
 	var extent := Vector2.ZERO
 	var height := 0.0
 	var easing := false
-	var figure_rects: Array[Rect2] = []  ## each drawn soldier's box: a click on one picks its unit in a scrum (Map3DPicker.figure_at)
 	if piece.has("starts"):
 		var targets: Array = piece["groups"].map(func(group: Dictionary) -> Dictionary: return _target(ctx, piece, group))
 		var heading := WarFront.facing_vector(int(piece["facing_deg"]))
-		var paired := lanes(piece["starts"], targets, Vector2(-heading.y, heading.x))
+		var paired := Map3DBattleWalk.lanes(piece["starts"], targets, Vector2(-heading.y, heading.x))
 		for i in paired.size():
 			piece["groups"][i]["piece"]["at"] = paired[i]
 		piece.erase("starts")
@@ -355,50 +267,67 @@ static func place(ctx: Map3DContext, piece: Dictionary, anchor: Vector2, _gap: f
 		yaw = drawn["yaw"]
 		easing = easing or bool(child["walking"])
 		Map3DUnitTurn.step_figure(repo, piece, child)  # its turn in place is stepped
-		pace_walk(piece, child, k)
-		xz += child.get("close_offset", Vector2.ZERO)  # its turn's close-in (Map3DDuelMelee.lay), drawn at once, never walked
-		# seated as a marching piece is (Map3DUnitRig.seat): tilted with its own ground, never
-		# raised to the highest point under its footprint (2026-12-01: 飘在地图上)
-		var sit := Map3DUnits.seat_at(repo, ctx.height_at, xz, child["extent"], yaw, k)
-		var y := float(sit["y"]) + float(child["height_m"]) * k * repo.bal("map3d_unit_seat_clear") - repo.bal("map3d_unit_sink_m")
-		node.global_transform = Transform3D(seat_basis(sit["normal"], yaw).scaled(Vector3.ONE * k), Vector3(xz.x, y, xz.y))
-		child["ground"] = node.position
-		child["lift"] = y - ctx.height_at(xz)
+		pace_walk(repo.map3d_animation, piece, child, k)
+		var stand := [xz, yaw, k]
+		if child.get("stand_key", []) != stand or not group.has("bounds_world"):
+			child["stand_key"] = stand
+			# seated as a marching piece is (Map3DUnitRig.seat): tilted with its own ground, never
+			# raised to the highest point under its footprint (2026-12-01: 飘在地图上)
+			var sit := Map3DUnits.seat_at(repo, ctx.height_at, xz, child["extent"], yaw, k)
+			var y := float(sit["y"]) + float(child["height_m"]) * k * repo.bal("map3d_unit_seat_clear") - repo.bal("map3d_unit_sink_m")
+			node.global_transform = Transform3D(seat_basis(sit["normal"], yaw).scaled(Vector3.ONE * k), Vector3(xz.x, y, xz.y))
+			child["ground"] = node.position
+			child["lift"] = y - ctx.height_at(xz)
+			var round_it := Rect2(xz, Vector2.ZERO)
+			for i in 8:
+				var point: Vector3 = node.global_transform * (child["bounds_model"] as AABB).get_endpoint(i)
+				round_it = round_it.expand(Vector2(point.x, point.z))
+			group["bounds_world"] = [round_it.position.x, round_it.position.y, round_it.size.x, round_it.size.y]
 		Map3DUnitGlow.place(repo, ctx.height_at, child, selected, k)
-		var bounds := Rect2(xz, Vector2.ZERO)
-		var model_box: AABB = child["bounds_model"]
-		for i in 8:
-			var point := node.global_transform * model_box.get_endpoint(i)
-			bounds = bounds.expand(Vector2(point.x, point.z))
-		group["bounds_world"] = [bounds.position.x, bounds.position.y, bounds.size.x, bounds.size.y]
+		var b: Array = group["bounds_world"]
+		var bounds := Rect2(b[0], b[1], b[2], b[3])
 		extent.x = maxf(extent.x, maxf(absf(bounds.position.x - anchor.x), absf(bounds.end.x - anchor.x)))
 		extent.y = maxf(extent.y, maxf(absf(bounds.position.y - anchor.y), absf(bounds.end.y - anchor.y)))
 		height = maxf(height, float(child["height_m"]) * k)
-		if ctx.camera != null and not ctx.camera.is_position_behind(node.global_position):
-			var child_box := Map3DUnits.screen_box(ctx.camera, node.global_position,
-				float(child["height_m"]) * k, float(child["half_w_m"]) * k, ctx.viewport_px_scale())
-			for i in 8:
-				var point := node.global_transform * model_box.get_endpoint(i)
-				if not ctx.camera.is_position_behind(point):
-					child_box = child_box.expand(ctx.camera.unproject_position(point) / ctx.viewport_px_scale())
-			group["screen_bounds"] = [child_box.position.x, child_box.position.y, child_box.size.x, child_box.size.y]
-			figure_rects.append(child_box)
-			box = box.merge(child_box) if has_box else child_box
-			has_box = true
 	var begun: Array = piece["groups"].map(func(group: Dictionary) -> Dictionary: return group["piece"].get("walk", {})) \
 		.filter(func(walk: Dictionary) -> bool: return walk.has("need"))
 	var walk_s: float = begun.reduce(func(s: float, walk: Dictionary) -> float: return maxf(s, float(walk["need"])), repo.bal("map3d_battle_walk_s"))
 	for walk: Dictionary in begun:
 		walk["s"] = walk_s  # begun this frame, still on its first step: every walk of the block ends together
 		walk.erase("need")
-	piece["figure_rects"] = figure_rects
 	piece["height_m"] = height
 	piece["extent"] = extent
 	piece["half_w_m"] = maxf(extent.x, extent.y)
 	piece["ground"] = root.position
 	piece["easing"] = easing
 	Map3DUnits.show_piece(piece, not (piece["groups"] as Array).is_empty())
+
+
+## The box `piece` covers on screen, design px (no area: none of it before the camera), and
+## its `figure_rects`, each drawn soldier's own: a click on one picks its unit in a scrum
+## (Map3DPicker.figure_at). Read off where `place` stood the figures.
+static func boxes(ctx: Map3DContext, piece: Dictionary) -> Rect2:
+	var box := Rect2()
+	var figure_rects: Array[Rect2] = []
+	var px := ctx.viewport_px_scale()
+	for group: Dictionary in piece["groups"]:
+		var child: Dictionary = group["piece"]
+		var node: Node3D = child["node"]
+		if ctx.camera == null or ctx.camera.is_position_behind(node.global_position):
+			continue
+		var at := node.global_transform
+		var k := at.basis.get_scale().x
+		var child_box := Map3DUnits.screen_box(ctx.camera, at.origin, float(child["height_m"]) * k, float(child["half_w_m"]) * k, px)
+		for i in 8:
+			var point: Vector3 = at * (child["bounds_model"] as AABB).get_endpoint(i)
+			if not ctx.camera.is_position_behind(point):
+				child_box = child_box.expand(ctx.camera.unproject_position(point) / px)
+		group["screen_bounds"] = [child_box.position.x, child_box.position.y, child_box.size.x, child_box.size.y]
+		box = child_box if figure_rects.is_empty() else box.merge(child_box)
+		figure_rects.append(child_box)
+	piece["figure_rects"] = figure_rects
 	return box
+
 
 ## A figure's turn `yaw` tilted so its up is `normal`, as Euler YXZ: its global_rotation.y
 ## stays `yaw` exactly (starts_of, evidence read it back as its facing).
@@ -408,11 +337,12 @@ static func seat_basis(normal: Vector3, yaw: float) -> Basis:
 
 
 ## A group's saved point in world XZ and its saved facing as a yaw; a duelling
-## figure's step toward its opponent and its turn to face it (Map3DDuelDriver) on top.
+## figure's step toward its opponent, its step on to its turn's blow's reach and its
+## turn to face it (Map3DDuelDriver) on top: all walked to, never drawn at once.
 static func _target(ctx: Map3DContext, piece: Dictionary, group: Dictionary) -> Dictionary:
 	var heading := WarFront.facing_vector(int(group.get("facing_deg", piece["facing_deg"])))
 	var child: Dictionary = group["piece"]
-	return {"xz": stand_xz(ctx, piece, group) + child.get("duel_offset", Vector2.ZERO),
+	return {"xz": stand_xz(ctx, piece, group) + child.get("duel_offset", Vector2.ZERO) + child.get("reach_offset", Vector2.ZERO),
 		"yaw": float(child.get("duel_yaw", Map3DUnits.facing_yaw(heading, child["stand_deg"])))}
 
 

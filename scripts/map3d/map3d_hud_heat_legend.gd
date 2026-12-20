@@ -35,7 +35,7 @@ func ticks() -> Array:
 		var metres := Elevation.metres_of_height(repo, float(r["min_height"]))
 		if metres <= 0 or top_m <= 0.0:
 			continue
-		out.append({"label": "%s %d m" % [String(r["tier"]).capitalize(), metres],
+		out.append({"label": Words.say(repo, null, "card.height_line", {"terrain": ArmyTerrain.word(String(r["tier"])), "metres": metres}),
 			"y": box.end.y - box.size.y * clampf(float(metres) / top_m, 0.0, 1.0)})
 	return out
 
@@ -65,6 +65,6 @@ func _draw() -> void:
 		draw_line(Vector2(x0, y), Vector2(x1 + 4.0, y), ink, 1.5)
 		if font != null:
 			var at := Vector2(x1 + 7.0, y + font_px * 0.35)
-			draw_string_outline(font, at, String(t["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1,
+			DrawText.halo(self, font, at, String(t["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1,
 				font_px, 3, halo)
-			draw_string(font, at, String(t["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1, font_px, ink)
+			DrawText.line(self, font, at, String(t["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1, font_px, ink)

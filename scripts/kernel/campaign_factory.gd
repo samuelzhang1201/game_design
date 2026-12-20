@@ -60,6 +60,8 @@ static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 	# roster, because the chest is the crown's own provinces'
 	# and the crown is the player character's house.
 	WorldLedger.seed_metrics(data, s)
+	HouseContract.ensure(data, s)
+	ForeignCourts.ensure(data, s)
 	# The validated army as its units (spec 2026-10-07-army-split-and-ground §3).
 	s.army_roster = split["roster"]
 	s.town_seat = split["seats"]
@@ -68,6 +70,7 @@ static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 		last_error = personnel["error"]
 		return null
 	ArmySystem.ensure(data, s)
+	HouseLevies.ensure(data, s)
 	# The raid hosts stand at their assembly points until their day (spec
 	# 2026-10-07-enemy-ai-and-battle §2): foes, not regiments.
 	for host: Dictionary in data.raid_hosts:

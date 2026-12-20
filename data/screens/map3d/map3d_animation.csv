@@ -1,0 +1,35 @@
+situation,arm,action,priority,blend_s,notes
+marching,all,MARCH,100,0.3,"a regiment's piece walks while the clock runs (or eases in after a halt); wins over a battle's pose, so a withdrawing army walks its route"
+battle_attack,all,ATTACK,80,0.3,the kernel's battle projection has the regiment attacking (map_units action)
+battle_defend,all,DEFEND,80,0.3,the battle projection has it defending; a rig with no DEFEND holds in GARRISON (Map3DAnimator.clip_named)
+battle_garrison,all,GARRISON,80,0.3,the battle projection has it holding
+battle_march,all,MARCH,80,0.3,the battle projection has it marching though its piece stands
+stance_hold,all,DEFEND,60,0.3,"standing under the Hold stance (battle_stances.csv), not under a march order; a stance with no row plays its order's clip"
+garrisoned,all,GARRISON,40,0.3,standing under a garrison order
+standby,all,STANDBY,20,0.3,"standing otherwise: the start, on arrival, ready on a stopped clock"
+figure_stepping,all,MARCH,100,0.15,"one figure of a battle group (or a duellist) steps to its place, at its ground's rate"
+figure_halted,all,GARRISON,50,0.15,"that figure is held back on a late lane, or its step is too slow to show: it stands its guard"
+volley_loose,all,ATTACK,100,0.2,an archer group's figure looses while its regiment fires
+volley_aim,all,GARRISON,90,0.2,"told to fight but the kernel has it not firing: it holds the aim, no empty release"
+arrow_struck,all,HIT,100,0.1,a figure a landed arrow strikes plays one of its arm's HIT clips (army_art.csv duel column)
+fallen,all,DEATH,100,0.1,a figure taken out of its group plays one of its arm's DEATH clips (army_art.csv duel column) then holds and fades
+king_riding,all,MARCH,100,0.3,the king rides his day's road
+king_commanding,all,COMMAND,80,0.3,"the king gives an order: his new route came in today, and he plays it once"
+king_observing,all,OBSERVE,60,0.3,"the king is told to look the land over, until he rides again"
+king_standing,all,STANDBY,20,0.3,the king stands otherwise
+courier_galloping,all,GALLOP,100,0.3,"a courier rides while the clock runs, his pace set to the ground he covers"
+courier_waiting,all,IDLE,20,0.3,a courier on a stopped clock or not yet set out
+commander_gallop,all,MARCH,100,0.3,a regiment's mounted commander gallops: ahead of cavalry or to keep his place in a battle block
+commander_walk,all,MARCH_WALK,100,0.3,"he walks his horse: ahead of foot, or round with his men as they turn in place"
+commander_fighting,all,COMMAND,80,0.3,he commands his battle block while it fights
+commander_standing,all,STANDBY,20,0.3,"he stands otherwise: his men stand, or a battle block in its stand-off"
+rally_closing,all,MARCH,100,0.15,a man walks back into his rank after a rally
+leaving_field,all,MARCH,100,0.15,"a beaten unit's men leave the field, each from his own phase (a commander leaves on his own gait)"
+turn_walking_off,all,MARCH,100,0.0,"a battle figure's stepped turn ends while it walks: it marches off from the phase the pivot ends on, with no blend"
+turn_settled,all,GARRISON,100,0.3,"a standing figure's turn ends: from the pivot's last pose it eases into its guard"
+ghost_standing,all,STANDBY,20,0.3,"a stale sighting's ghost piece stands where the regiment was last seen"
+signal_herald,all,IDLE,100,0.0,a battle's herald stands beside the block
+signal_standard,all,GARRISON,100,0.0,a battle's standard-bearer stands on the block's other side
+duel_guard,all,GARRISON,100,0.15,"a duellist stands his guard: claimed for a duel, between its turns, or handed back to a piece with no action of its own"
+chain_guard,all,GARRISON,100,0.25,"between the strikes of a chained action (army_art.csv chains) a figure stands its guard for its own pause"
+figure_released,all,GARRISON,100,0.2,"a figure a duel or a volley lets go takes its piece's action again over this blend, or this clip if the piece has none"

@@ -6,7 +6,8 @@ extends RefCounted
 ## drives both figures, so the strike and the reply meet; the duel's own clock
 ## stops with the game's and runs in real seconds at any speed. Each figure of a
 ## pair steps toward the other (`duel_offset`, `duel_yaw` on its group child, which
-## Map3DBattleGroups walks it to) — the saved point never moves. Every step (in, back out once released, a tail man's up) walks its MARCH paced to the ground it covers (`step_rate`), backwards when it backs away.
+## Map3DBattleGroups walks it to), and before each turn's blow on to that blow's reach (`reach_offset`,
+## Map3DDuelMelee.lay) — the saved point never moves. Every step (in, to a blow's reach, back out once released, a tail man's up) walks its MARCH paced to the ground it covers (`step_rate`), backwards when it backs away.
 ## Every blow lands (spec 2026-11-21-infantry-melee-scrum-design.md): at the turn's contact instant both figures hold a hit-stop (Map3DImpact), a
 ## pooled burst shows (Map3DImpactBursts), the struck one plays its HIT or BLOCK where it stands
 ## and the contact is told (`take_impacts`); the archers' arrows fly in `volleys`.
@@ -76,8 +77,10 @@ static func tune_of(repo: DataRepository) -> Dictionary:
 	for key: String in ["steal", "double", "hit", "rest_min_s", "rest_max_s", "open_max_s", "reach_h", "close_h", "step_max_h"]:
 		out[key.trim_suffix("_s")] = repo.bal("map3d_duel_" + key)
 	out["fall_hold"] = repo.bal("map3d_fall_hold_s"); out["fall_fade"] = repo.bal("map3d_fall_fade_s")
+	out["rows"] = repo.map3d_animation  # which clip a step, a halt and a fall play (Map3DAnimator.pick)
 	out.merge(Map3DImpact.tune_of(repo))
-	out["near_m"] = repo.bal("map3d_impact_near_m"); out["at_h"] = repo.bal("map3d_impact_at_h")
+	out["near_m"] = repo.bal("map3d_impact_near_m")
+	out["at_h"] = repo.bal("map3d_impact_at_h")
 	for key: String in ["depth_h", "space_h", "push_h", "settle_h", "settle_passes", "pass_rate", "turn_deg", "side_h", "cross", "spread_h", "pair_h", "press_h", "skin_m", "lane_margin_h", "line_clear_h", "charge_pace"]: out[key] = repo.bal("map3d_melee_" + key)
 	return out
 
@@ -90,14 +93,15 @@ func plan_falls(code: String, removed: Array, kept: Array) -> Array:
 
 
 ## A body (a group child taken out by Map3DFall.fall_swap) plays one of
-## its arm's DEATH clips, then holds, fades and is freed (no DEATH clip: now); the man walking up waits (Map3DFall.age).
-func fall(child: Dictionary, art: Dictionary, _tune: Dictionary) -> void:
+## its arm's clips for the `fallen` row (map3d_animation.csv: DEATH, in army_art's duel column), then holds, fades and is freed (no DEATH clip: now); the man walking up waits (Map3DFall.age).
+func fall(child: Dictionary, art: Dictionary, tune: Dictionary) -> void:
 	var anim: AnimationPlayer = (child["anims"] as Array)[0] if not (child["anims"] as Array).is_empty() else null
-	var deaths: Array = Map3DClipChain.of_column(art, "duel").get("DEATH", [])
+	var row := Map3DAnimator.row_of(tune.get("rows", {}), Map3DSituations.FALLEN)
+	var deaths: Array = Map3DClipChain.of_column(art, "duel").get(String(row.get("action", "")), [])
 	var clip := ""
 	if is_instance_valid(anim) and not deaths.is_empty():
 		var pick := mini(int(Map3DMarchLag.unit("%d|death" % anim.get_instance_id()) * deaths.size()), deaths.size() - 1)
-		clip = Map3DUnits.clip_named(anim, String(deaths[pick]))
+		clip = Map3DAnimator.clip_named(anim, String(deaths[pick]))
 	if clip == "":
 		(child["node"] as Node3D).queue_free()
 		return
@@ -105,8 +109,7 @@ func fall(child: Dictionary, art: Dictionary, _tune: Dictionary) -> void:
 	anim.set_meta("fallen", true)  # nor does a release give it back its piece's action
 	Map3DClipChain.stop(anim)
 	anim.speed_scale = 1.0
-	anim.play(clip, 0.1)
-	anim.seek(0.0, true)
+	Map3DAnimator.play_at(anim, clip, float(row["blend_s"]), 0.0)
 	var key := ""
 	for p: Dictionary in _pairs.values():
 		for f: Dictionary in p["figs"]:
@@ -196,7 +199,7 @@ func run(battles: Array, delta: float, running: bool, tune: Dictionary) -> Array
 		if not wanted.has(key):
 			for f: Dictionary in _pairs[key]["figs"]:
 				if waiting.has(f["key"]) and is_instance_valid(f["anim"]) and (f["anim"] as AnimationPlayer).has_meta("duel"):
-					if f.has("scrum"): (f["child"] as Dictionary).erase("close_offset")  # in the scrum it waits where it stands
+					if f.has("scrum"): Map3DDuelMelee.reach(f["child"], Vector2.ZERO)  # in the scrum it steps back off its reach to its point and waits
 					else: Map3DDuelMelee.unstep(f)  # its partner gone: it steps back and waits
 					placed[f["code"]] = true
 				elif _release(f):
@@ -218,10 +221,10 @@ func run(battles: Array, delta: float, running: bool, tune: Dictionary) -> Array
 		var was_stepping := _stepping.any(func(w: Dictionary) -> bool: return is_same(w["anim"], f["anim"]))
 		if was_stepping or not (f["anim"] as AnimationPlayer).has_meta("duel"):
 			_stepping = _stepping.filter(func(w: Dictionary) -> bool: return not is_same(w["anim"], f["anim"]))
-			_claim(f)
+			_claim(f, tune)
 		if scrum.aim(f, waiting[key]["foes"], tune) if f.has("scrum") else Map3DDuelMelee.face(f, waiting[key]["foes"]):
 			placed[f["code"]] = true
-		if not _pace(f, delta, running):  # it turns (or steps back) paced; standing, it keeps the clock
+		if not _pace(f, delta, running, tune):  # it turns (or steps back) paced; standing, it keeps the clock
 			(f["anim"] as AnimationPlayer).speed_scale = 1.0 if running else 0.0
 	for key: String in wanted:
 		var figs: Array = wanted[key]
@@ -229,7 +232,7 @@ func run(battles: Array, delta: float, running: bool, tune: Dictionary) -> Array
 			# each pair opens after its own hashed guard, so a front never strikes in unison
 			_pairs[key] = {"figs": figs, "t": -Map3DMarchLag.unit(key + "|open") * float(tune["open_max"]), "n": 0}
 			for f: Dictionary in figs:
-				_claim(f)
+				_claim(f, tune)
 			_begin(_pairs[key], key, tune)
 		for f: Dictionary in figs:  # a paired figure never walks back on its own
 			_stepping = _stepping.filter(func(w: Dictionary) -> bool: return not is_same(w["anim"], f["anim"]))
@@ -239,8 +242,7 @@ func run(battles: Array, delta: float, running: bool, tune: Dictionary) -> Array
 		if figs.any(func(f: Dictionary) -> bool: return not (f["anim"] as AnimationPlayer).has_meta("duel")) \
 				or not is_same(was[0]["anim"], figs[0]["anim"]) or not is_same(was[1]["anim"], figs[1]["anim"]):
 			for f: Dictionary in figs:  # a figure built again, or another in its row (a fall): claimed, the turn restarted on it
-				_claim(f)
-				(f["child"] as Dictionary).erase("close_offset")
+				_claim(f, tune)
 			_pairs[key]["t"] = 0.0
 			_pairs[key].erase("hold")
 			_begin(_pairs[key], key, tune)
@@ -254,8 +256,9 @@ func run(battles: Array, delta: float, running: bool, tune: Dictionary) -> Array
 	for f: Dictionary in _stepping.duplicate():
 		if not is_instance_valid(f["anim"]):
 			_stepping.erase(f)  # freed with its piece
-		elif not _pace(f, delta, running):
+		elif not _pace(f, delta, running, tune):
 			_stepping.erase(f)
+			(f["child"] as Dictionary).erase("paced_at")  # what it walks off the duel is not `_pace`'s
 			hand_back(f, tune)
 	_fade(delta, running, tune)
 	scrum.keep(battles.map(func(b: Dictionary) -> int: return int(b["id"])))
@@ -296,17 +299,24 @@ func _wait_for_bodies(figs: Array, tune: Dictionary) -> void:
 				child["walk"]["t0"] = float((f["piece"] as Dictionary).get("clock", 0.0))
 
 
-static func _claim(f: Dictionary) -> void:
+static func _claim(f: Dictionary, tune: Dictionary) -> void:
 	(f["anim"] as AnimationPlayer).set_meta("duel", true)
 	Map3DClipChain.stop(f["anim"])
-	_start(f["anim"], "GARRISON", 0.0)
+	_guard(f["anim"], tune)
+
+
+## A duellist stands his guard (map3d_animation.csv's duel_guard row).
+static func _guard(anim: AnimationPlayer, tune: Dictionary) -> void:
+	var row := Map3DAnimator.row_of(tune.get("rows", {}), Map3DSituations.DUEL_GUARD)
+	if not row.is_empty():
+		_start(anim, String(row["action"]), 0.0, float(row["blend_s"]), true)
 
 
 ## Back to its saved spot and facing, walking backwards (`_stepping`, `_pace`);
 ## false for a figure freed with its piece (e.g. a refresh under the pause menu), or a body falling.
 static func _release(f: Dictionary) -> bool:
 	var child: Dictionary = f["child"]
-	child.erase("close_offset")  # no figure stays closed in (nor held: `_pace` / `hand_back` set its speed)
+	child.erase("reach_offset")  # no figure stays at a blow's reach (nor held: `_pace` / `hand_back` set its speed)
 	child.erase("duel_offset")
 	child.erase("duel_yaw")
 	if child.has("scrum_far"):
@@ -326,11 +336,12 @@ static func hand_back(f: Dictionary, tune: Dictionary) -> void:
 	anim.speed_scale = 1.0
 	var action := String((f["piece"] as Dictionary).get("action", ""))
 	if action == "":
-		_start(anim, "GARRISON", 0.0)
+		_guard(anim, tune)
 		return
 	var clips: Array = ((f["piece"] as Dictionary).get("chains", {}) as Dictionary).get(action, [])
-	Map3DUnitRig.play([anim], action, 0.2, String(f["key"]),
-		{} if clips.is_empty() else {"clips": clips, "lo": tune["chain_lo"], "hi": tune["chain_hi"]})
+	Map3DAnimator.act([anim], action, float(Map3DAnimator.row_of(tune.get("rows", {}), Map3DSituations.FIGURE_RELEASED).get("blend_s", 0.0)), String(f["key"]),
+		{} if clips.is_empty() else {"clips": clips, "lo": tune["chain_lo"], "hi": tune["chain_hi"],
+			"guard": Map3DAnimator.row_of(tune.get("rows", {}), Map3DSituations.CHAIN_GUARD)})
 
 
 ## A stepping figure's MARCH rate: its drawn step `moved` (world XZ) this frame
@@ -342,36 +353,39 @@ static func step_rate(moved: Vector2, yaw: float, dt: float, k: float, clip_s: f
 	return moved.dot(Vector2(-sin(yaw), -cos(yaw))) / dt / k * clip_s / stride_m
 
 
-## One frame of a figure's step: while its group child walks it plays MARCH at
-## `step_rate` (its guard while it stands held), paused it stands still (its
-## walk held); arrived, back to its guard. False once it no longer walks.
-static func _pace(f: Dictionary, delta: float, running: bool) -> bool:
+## One frame of a figure's step: while its group child walks it, and on the frame it arrives,
+## it plays MARCH at `step_rate` over the ground it covered since the last frame (its guard
+## while it stands held), paused it stands still (its walk held); standing, back to its guard.
+## False once it neither walks nor moved.
+static func _pace(f: Dictionary, delta: float, running: bool, tune: Dictionary) -> bool:
 	var child: Dictionary = f["child"]
 	var anim: AnimationPlayer = f["anim"]
-	var march := Map3DUnits.clip_named(anim, "MARCH")
-	if not child.get("walking", false):
-		child.erase("paced_at")
-		if march != "" and anim.current_animation == march:
-			_start(anim, "GARRISON", 0.0)
+	var rows: Dictionary = tune.get("rows", {})
+	var halted := Map3DAnimator.row_of(rows, Map3DSituations.FIGURE_HALTED)
+	var march := Map3DAnimator.clip_named(anim, String(Map3DAnimator.row_of(rows, Map3DSituations.FIGURE_STEPPING).get("action", "")))
+	var at: Dictionary = child.get("at", {})
+	var xz: Vector2 = at.get("xz", Vector2.ZERO)
+	var was: Vector2 = child.get("paced_at", xz)
+	child["paced_at"] = xz  # kept standing too: a step's first frame is measured from where it stood
+	if not child.get("walking", false) and xz == was:
+		if march != "" and anim.current_animation == march and not halted.is_empty():
+			_start(anim, String(halted["action"]), 0.0, float(halted["blend_s"]), true)
 		return false
 	if not running:
 		anim.speed_scale = 0.0
 		if child.has("walk"):
 			child["walk"]["t0"] = float(child["walk"]["t0"]) + delta  # its step waits with the clock
 		return true
-	var at: Dictionary = child.get("at", {})
-	var xz: Vector2 = at.get("xz", Vector2.ZERO)
-	var was: Vector2 = child.get("paced_at", xz)
-	child["paced_at"] = xz
 	var k := float(f["h"]) / float(child["height_m"]) if float(child.get("height_m", 0.0)) > 0.0 else 0.0
 	var rate := step_rate(xz - was, float(at.get("yaw", 0.0)), delta, k, float(child.get("clip_s", 0.0)),
 		float(child.get("stride_m", 0.0)))
-	if march == "" or absf(rate) < 0.05:
+	if march == "" or Map3DSituations.figure(true, rate) == Map3DSituations.FIGURE_HALTED:
 		anim.speed_scale = 1.0
-		_start(anim, "GARRISON", 0.0)  # held back (or no MARCH): it stands its guard
+		if not halted.is_empty():
+			_start(anim, String(halted["action"]), 0.0, float(halted["blend_s"]), true)  # held back (or no MARCH): it stands its guard
 		return true
 	if anim.current_animation != march:
-		anim.play(march, 0.15)
+		Map3DAnimator.play(anim, march, float(Map3DAnimator.row_of(rows, Map3DSituations.FIGURE_STEPPING)["blend_s"]))
 	anim.speed_scale = rate
 	return true
 
@@ -426,21 +440,23 @@ static func _begin(p: Dictionary, key: String, tune: Dictionary) -> void:
 		"struck": false, "replied": reply == "", "contacted": false, "guarded": false}  # no reply clip: it holds its guard
 
 
-## One frame of a pair's turn; the codes of the pieces whose figures the
-## turn's close-in moved (to be placed again).
+## One frame of a pair's turn: none while a figure steps, each turn's step to its blow's
+## reach (Map3DDuelMelee.lay) walked before its clips start; the codes of the pieces whose
+## figures now step (to be placed again).
 func _advance(p: Dictionary, key: String, delta: float, running: bool, tune: Dictionary) -> Array:
 	var anims: Array = (p["figs"] as Array).map(func(f: Dictionary) -> AnimationPlayer: return f["anim"])
 	var hold := float(p.get("hold", 0.0))
 	var stepping := false
 	for f: Dictionary in p["figs"]:
-		if is_instance_valid(f["anim"]) and _pace(f, delta, running):
+		if is_instance_valid(f["anim"]) and _pace(f, delta, running, tune):
 			stepping = true
 		elif is_instance_valid(f["anim"]):
 			(f["anim"] as AnimationPlayer).speed_scale = 1.0 if running else 0.0
-	if not running:
-		return []  # paused: the turn and the hold stand
-	if stepping:
-		return Map3DDuelMelee.lay(p, tune)  # still stepping in: the turn waits
+	if not running or stepping:
+		return []  # paused, or still stepping: the turn and the hold stand
+	var stepped := Map3DDuelMelee.lay(p, tune)
+	if not stepped.is_empty():
+		return stepped  # to its blow's reach first
 	var use := minf(hold, delta)  # a hit-stop's remainder first: the turn clock stands through it
 	hold -= use
 	p["t"] = float(p["t"]) + delta - use
@@ -466,27 +482,31 @@ func _advance(p: Dictionary, key: String, delta: float, running: bool, tune: Dic
 		if not tt["guarded"] and t >= float(tt["end"]):
 			tt["guarded"] = true
 			for anim: AnimationPlayer in anims:
-				_start(anim, "GARRISON", 0.0)
+				_guard(anim, tune)
 		if t < float(tt["total"]):
 			break
 		p["t"] = t - float(tt["total"])
 		p["n"] = int(p["n"]) + 1
 		_begin(p, key, tune)
+		stepped = Map3DDuelMelee.lay(p, tune)
+		if not stepped.is_empty():
+			break  # the next turn's step to its blow's reach first
 	p["hold"] = hold
 	Map3DDuelMelee.speed(anims, 0.0 if hold > 0.0 else 1.0)
-	return Map3DDuelMelee.lay(p, tune)
+	return stepped
 
 
 static func _length(anim: AnimationPlayer, clip: String) -> float:
-	return anim.get_animation(Map3DUnits.clip_named(anim, clip)).length
+	return anim.get_animation(Map3DAnimator.clip_named(anim, clip)).length
 
 
-static func _start(anim: AnimationPlayer, clip: String, at: float) -> void:
-	var name := Map3DUnits.clip_named(anim, clip) if is_instance_valid(anim) else ""
-	if name == "" or clip == "GARRISON" and anim.current_animation == name:
+## A duel's clip (its strikes, replies and guard keep the duel's own blend, the
+## schedule's: Map3DDuel), or a step's halt at its row's blend.
+static func _start(anim: AnimationPlayer, clip: String, at: float, blend_s: float = 0.15, guard: bool = false) -> void:
+	var name := Map3DAnimator.clip_named(anim, clip) if is_instance_valid(anim) else ""
+	if name == "" or guard and anim.current_animation == name:
 		return  # a guard already held is not restarted
-	anim.play(name, 0.15)
-	anim.seek(at, true)
+	Map3DAnimator.play_at(anim, name, blend_s, at)
 
 
 ## Whether a figure can duel, worked out once per AnimationPlayer and kept on its group child.

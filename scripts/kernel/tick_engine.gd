@@ -198,6 +198,7 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String) -> Dictiona
 		"AI_AND_SCOUT":
 			day_ai = EnemyAi.step_day(data, state)
 			day_ai.append_array(EnemyAi.think_day(data, state))
+			HouseLevies.defend_day(data, state)
 			for m: Dictionary in EnemyAi.warnings(data, state):
 				MissiveLog.add(data, state, m)
 			_save_host_events(journal, day_ai)
@@ -235,6 +236,11 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String) -> Dictiona
 			journal["conduct"] = day_conduct.duplicate(true)
 		"DAILY_ECONOMY":
 			RealmEconomy.step_day(data, state)
+			HouseContract.step_day(data, state)
+			ForeignCourts.step_day(data, state)
+			ArmyPay.step_day(data, state)
+			HouseLevies.step_day(data, state)
+			ArmyPay.unpaid_leave(data, state)
 		"REPORTS":
 			var host_news := MissiveWriter.host_news(data, state, day_ai)
 			if not host_news.is_empty():
@@ -536,6 +542,14 @@ func _after_battles(state: GameState) -> void:
 	day_supply.append_array(SupplyLines.warn_day(data, state))
 	# The month's economy is computed a bucket a day (spec §11.2).
 	RealmEconomy.step_day(data, state)
+	HouseContract.step_day(data, state)
+	# a foreign host across the border drops its realm's standing
+	ForeignCourts.step_day(data, state)
+	ArmyPay.step_day(data, state)
+	# after the day's pay, so the last free day is still the house's
+	HouseLevies.step_day(data, state)
+	# a house's unpaid regiment held by a battle goes home the day it is free
+	ArmyPay.unpaid_leave(data, state)
 	# The day's supply news goes out as ONE letter, when there is any (spec
 	# 2026-10-07-army-supply-lines §5.5): day_supply holds all of the day now.
 	if not day_supply.is_empty():
@@ -623,6 +637,16 @@ var day_ai: Array = []
 ## by the session for the news bar, ONCE per spell idle; never in the TickReport.
 var newly_idle: Array = []
 
+## The families that began to withhold dues in the month last settled
+## (HouseContract.settle_month), read by _settle_month after the tick has moved;
+## never saved.
+var began_withholding: Array = []
+
+## What the month last settled put into the treasury from the houses' dues and
+## the crown's share, less the ministers' salaries: the month's income the
+## Steward weighs the pay against (ConcernScanner.treasury_months); never saved.
+var treasury_income := 0
+
 ## The month's hazard news (Hazards: the toll, then the endings), for the news bar.
 var month_hazard_news: Array = []
 
@@ -674,8 +698,10 @@ func _settle_month(state: GameState) -> TickReport:
 	# ownership, the deals and the steward, and pays into the TREASURY, which
 	# neither the workshops (the lord's goods) nor the supply lines (the
 	# strategic goods) touch — so its place among them changes no figure;
-	# it stands here, before the supply lines, so the month's income is all
-	# in before anything of the month is spent.
+	# it stands here, before the supply lines. The month's dues and the loans
+	# due and salaries (_settle_economy) are settled before it, so a toll is
+	# in the treasury for the month's tribute (ForeignCourts.settle_month) and
+	# for next month's loans.
 	for l: Dictionary in MarketSystem.settle_month(data, state):
 		_apply(r, state.metrics, String(l["metric"]), float(int(l["delta"])), l["reason"])
 	# The provinces' wealth tiers are settled with the month (Ruling 15):
@@ -691,10 +717,24 @@ func _settle_month(state: GameState) -> TickReport:
 	# every later settled month has already been incremented past it.
 	if state.tick > 0:
 		MissiveLog.add(data, state, MissiveWriter.monthly(data, state, state.tick))
+	# The houses that began to withhold are told in ONE letter, the opening
+	# tick's too: a house may open the reign ill-disposed.
+	if not began_withholding.is_empty():
+		MissiveLog.add(data, state, MissiveWriter.dues_withheld(data, state, began_withholding))
 	# The regiments' month (morale, spec 2026-09-30-ledger-
 	# supply-design §4): wounded return, morale drifts toward what the stores
 	# just refilled allow, training grows (the supplies are eaten daily).
 	ArmySystem.settle_month(data, state)
+	# What a house remembers of the month's service and pay, after the pay.
+	HouseLevies.settle_month(data, state)
+	# A house's regiments pass with the province they were raised from
+	# (ECONOMY_SYSTEM.md §5.1), after the month's pay, so the days a house kept
+	# a regiment are charged to that house.
+	HouseLevies.settle_owners(data, state)
+	# The month abroad (ECONOMY_SYSTEM.md §7): trade moves each foreign realm's
+	# standing and its treasury refills, after the men's pay (§8); the tribute's
+	# treasury lines are the month's report's.
+	r.metric_deltas.append_array(ForeignCourts.settle_month(data, state))
 	# The columns that lived off the land settle their month right after it
 	# (spec 2026-10-10-foraging-and-desertion §3.3 step 8, ruling R8), so the
 	# drift and the wound recovery above do not undo the foraging's gain and
@@ -742,27 +782,34 @@ func _settle_month(state: GameState) -> TickReport:
 					c.flags.append("grudge")
 			r.promise_events.append({"character_id": who,
 				"promise_code": String(pr["promise_code"]), "status": "broken"})
-	r.concerns = ConcernScanner.scan(state, data)
+	r.concerns = ConcernScanner.scan(state, data, treasury_income)
 	r.suggestions = suggestions.generate(state, r.concerns)
 	r.event = events.roll(state).duplicate(true)
 	return r
 
-## The month's settlement (spec §5): the crown's provinces in full, the
-## crown's share of the rest, less the ministers' salaries and the court's
-## ration; the harvest in autumn. Whole gold, from RealmEconomy's sums.
+## The month's settlement: the tax of the crown's own manors to the lord's
+## purse, the dues of every house of the realm to the crown's treasury
+## (HouseContract.settle_month moves the houses' purses), the crown's share of
+## the other goods, less the loans due (CrownLoans.settle_month), the ministers'
+## salaries and the court's ration; the
+## harvest in autumn. Whole gold, from RealmEconomy's sums. Fills
+## `began_withholding` with the families that began to withhold this month.
 func _settle_economy(state: GameState, r: TickReport) -> void:
 	# Every key is there: CampaignFactory.default_metrics is the one place a
 	# metric's presence is settled, for a fresh campaign and an old save alike.
 	var m := state.metrics
+	HouseContract.ensure(data, state)
 	var p := RealmEconomy.purses(data, state)
+	began_withholding = HouseContract.settle_month(data, state, p["houses"])
 	var lord: Dictionary = p["lord"]
 	var crown_share: Dictionary = p["realm_share"]
-	# Two purses. The LORD's: the provinces the player's
-	# house controls pay into it in full — gold, strategic and civil goods.
+	# Two purses. The LORD's: the tax of the manors the player's house holds and
+	# the goods of the provinces it controls, in full.
 	_apply(r, m, "lord_gold", float(int(lord["tax"])), Msg.make("world.month.lord_tax"))
 	_apply(r, m, "lord_strategic", float(int(lord["strategic"])), Msg.make("world.month.lord_strategic"))
 	_apply(r, m, "lord_civil", float(int(lord["civil"])), Msg.make("world.month.lord_civil"))
-	# The CROWN's treasury and stores: its share of every other province.
+	# The CROWN's treasury and stores: the houses' dues, and its share of every
+	# other province's goods.
 	_apply(r, m, "treasury", float(int(crown_share["tax"])), Msg.make("world.month.crown_tax"))
 	_apply(r, m, "strategic", float(int(crown_share["strategic"])),
 		Msg.make("world.month.crown_strategic"))
@@ -775,6 +822,10 @@ func _settle_economy(state: GameState, r: TickReport) -> void:
 	var salaries := 0
 	for seat: String in state.council:
 		salaries += int(float((data.seats.get(seat, {}) as Dictionary).get("salary_gold", 0)))
+	treasury_income = int(crown_share["tax"]) - salaries
+	# Loans due are paid before the ministers (ECONOMY_SYSTEM.md §8), weighed
+	# against the month's income for the church.
+	r.metric_deltas.append_array(CrownLoans.settle_month(data, state, treasury_income))
 	_apply(r, m, "treasury", float(-salaries), Msg.make("world.month.salaries"))
 	var people := court_people(data, state)
 	var ration := ration_of(data, state)

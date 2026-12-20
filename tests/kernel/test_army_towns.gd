@@ -125,7 +125,7 @@ func test_only_the_side_that_holds_the_town_gets_its_works() -> void:
 	assert_eq(ArmyTerrain.town_of(repo, foe), town, "the foe stands in it")
 	assert_eq(ArmyTerrain.held_town_of(repo, foe), "", "but does not hold it")
 	assert_eq(ArmyTerrain.works_of(repo, foe, s), "", "so even on its seat it fights in the field")
-	assert_eq(ArmyTerrain.terrain_label(repo, foe, s), ArmyTerrain.terrain_of(repo, foe, s).capitalize())
+	assert_eq(ArmyTerrain.terrain_label(repo, foe, s), ArmyTerrain.word(ArmyTerrain.terrain_of(repo, foe, s)))
 	var own := _seat_at(s, town, mine)
 	assert_eq(ArmyTerrain.works_of(repo, own, s), "walls")
 	assert_eq(Words.text(repo, s, ArmyTerrain.terrain_label(repo, own, s)), "%s — behind the walls of %s" % [
@@ -337,7 +337,7 @@ func test_a_column_on_a_road_marches_faster_than_one_off_it() -> void:
 ## over a road and the open country and every day's weather on the way (a
 ## march short enough that its stores, which also set its pace, stay full).
 func test_the_days_out_are_the_days_it_takes() -> void:
-	var s := SuiteData.campaign(repo, 7)
+	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	# the forecast is "if the road is clear" (guide/regiments.md, Clearance): no unit stands in the way
 	var clearance: Variant = repo.balance["army_clearance_on"]
 	SuiteData.no_clearance(repo)

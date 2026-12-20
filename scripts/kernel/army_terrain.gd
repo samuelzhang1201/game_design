@@ -35,7 +35,7 @@ static func terrain_at(repo: DataRepository, at: Vector2) -> String:
 static var _town_grid_cache: Dictionary = {}
 static var _road_grid_cache: Dictionary = {}
 
-## Forget the per-pack grids (DataRepository.load_map, like MapEconomy's).
+## Forget the per-pack grids (MapPackLoader.load_map, like MapEconomy's).
 static func forget_grids() -> void:
 	_town_grid_cache.clear()
 	_road_grid_cache.clear()
@@ -132,12 +132,17 @@ static func terrain_factor(repo: DataRepository, terrain: String, arm: String, s
 		f = f * int((repo.army_town_defence.get("%s|%s" % [works, arm], {}) as Dictionary).get("defend", 1000)) / 1000
 	return f
 
+## A terrain's or a height tier's name (army_terrain_biomes.csv, army_height_supply.csv).
+static func word(terrain: String) -> Dictionary:
+	return Msg.make("army.terrain." + terrain)
+
+
 ## "Hills", "Plains — in Garestedmin", "Hills — behind the walls of Walbover",
 ## "Plains — in the citadel of Axbrigh".
-## A regiment's ground: its terrain (capitalised), or a message naming the
+## A regiment's ground: its terrain's name, or a message naming also the
 ## town's works it holds.
 static func terrain_label(repo: DataRepository, reg: Dictionary, state: GameState = null) -> Variant:
-	var text := terrain_of(repo, reg, state).capitalize()
+	var text := word(terrain_of(repo, reg, state))
 	var works := works_of(repo, reg, state)
 	if works == "":
 		return text

@@ -109,9 +109,9 @@ static func draw(ci: CanvasItem, data: DataRepository, a: Vector2, b: Vector2, t
 	var centre := line[int(line.size() * 0.5)] if line.size() > 2 else (a + b) * 0.5
 	centre += up * (data.bal("map_ruler_label_offset_px") * px + size.y * 0.5)
 	var pos := centre + Vector2(-size.x * 0.5, size.y * 0.25)
-	ci.draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px,
+	DrawText.halo(ci, font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px,
 		int(data.bal("map_ruler_label_outline_px") * px), halo)
-	ci.draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px, ink)
+	DrawText.line(ci, font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px, ink)
 
 
 ## `v`'s left normal, or `fallback` for a segment too short to have one.

@@ -52,7 +52,7 @@ const ASSETS := [
 	"map3d/map3d_asset_cache.gd:_scenes", "map3d/map3d_asset_cache.gd:_models",
 	"map3d/map3d_asset_cache.gd:_houses_key", "map3d/map3d_asset_cache.gd:_houses_pristine",
 	"map3d/map3d_asset_cache.gd:_houses_world", "map3d/map3d_asset_cache.gd:_houses",
-	"map3d/map3d_cavalry_locomotion.gd:_plan", "map3d/map3d_cavalry_locomotion.gd:_bound_by_id",
+	"map3d/map3d_cavalry_locomotion.gd:_plan",
 	"map3d/map3d_commander_figure.gd:_cloths", "map3d/map3d_commander_figure.gd:_dyed",
 	"common/draw/map3d_declutter.gd:_spirals", "common/draw/map3d_declutter.gd:_grids",
 	"map3d/map3d_duel.gd:_spacings",
@@ -60,12 +60,12 @@ const ASSETS := [
 	"map3d/map3d_infantry_locomotion.gd:_plans",
 	"map3d/map3d_locomotion_policy.gd:_cache",
 	"map3d/map3d_national_flag.gd:_cloth_materials",
-	"map3d/map3d_royal_pivot.gd:_plan", "map3d/map3d_royal_pivot.gd:_bound_by_id",
+	"map3d/map3d_royal_pivot.gd:_plan",
 	"map3d/map3d_unit_turn.gd:solved",
 	"map3d/map3d_world_cache.gd:_path", "map3d/map3d_world_cache.gd:_world",
 	"map3d/map3d_world_cache.gd:_lent",
 	"ui/audience_backdrop.gd:_vignette", "ui/audience_backdrop.gd:_glow",
-	"ui/boot_loads.gd:_asked", "ui/boot_loads.gd:_held", "ui/boot_loads.gd:_world",
+	"app/boot_loads.gd:_asked", "app/boot_loads.gd:_held", "app/boot_loads.gd:_world",
 	"common/draw/manor_badges.gd:_textures",
 	"common/draw/resource_icon_set.gd:_shared",
 	"common/theme/ui_palette.gd:art_cache", "common/theme/ui_palette.gd:_art_lru",
@@ -87,6 +87,7 @@ const SWITCHES := [
 ## Counters and warn-once flags: read by tests, benches and the log, never by
 ## the simulation.
 const INSTRUMENTS := [
+	"common/draw/draw_text.gd:heard", "common/draw/draw_text.gd:listening",
 	"kernel/map_coords.gd:_warned",
 	"kernel/realm_economy.gd:compute_count",
 	"map3d/map3d_unit_turn.gd:spent",

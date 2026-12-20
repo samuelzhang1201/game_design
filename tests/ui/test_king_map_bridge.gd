@@ -56,6 +56,17 @@ func test_snapshot_rebuilds_when_a_paused_king_order_changes() -> void:
 	var snapshot: Dictionary = bridge.make(repo, state)
 	assert_eq(snapshot["king"]["x_m"], state.king_state["x_m"])
 
+func test_with_the_kernel_revision_the_snapshot_is_checked_only_when_it_moves() -> void:
+	var repo := SuiteData.repo()
+	var state := SuiteData.campaign(repo, 995)
+	var bridge := Bridge.new()
+	bridge.make(repo, state, false, 7)
+	var built := bridge.revision
+	state.king_state["x_m"] += 17  # what a command would do, moving the revision with it
+	bridge.make(repo, state, false, 7)
+	assert_eq(bridge.revision, built, "the same kernel revision: the state is not hashed again")
+	assert_eq(bridge.make(repo, state, false, 8)["king"]["x_m"], state.king_state["x_m"], "a new one rebuilds")
+
 
 class QuietMenu extends KingOrderMenu:
 	func _pop(_where: Vector2) -> void:

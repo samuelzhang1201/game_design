@@ -17,7 +17,7 @@ func _run() -> void:
 		return
 	var args := OS.get_cmdline_user_args()
 	var at := args.find("--map")
-	if at >= 0 and at + 1 < args.size() and not repo.load_map(args[at + 1]):
+	if at >= 0 and at + 1 < args.size() and not MapPackLoader.load_map(repo, args[at + 1]):
 		push_error("bake_layers: no pack " + args[at + 1])
 		quit(1)
 		return

@@ -12,8 +12,12 @@ const RULES := {
 	"legitimacy": ["concern_legitimacy_low", "spymaster", "below"],
 }
 
-static func scan(state: GameState, data: DataRepository) -> Array:
+## The concerns of the month: each RULES metric past its threshold, and, when
+## the treasury's month income is given, the Steward's treasury_months.
+static func scan(state: GameState, data: DataRepository, treasury_income: Variant = null) -> Array:
 	var out: Array = []
+	if treasury_income != null:
+		out.append_array(treasury_months(state, data, int(treasury_income)))
 	for metric in RULES:
 		var rule: Array = RULES[metric]
 		var threshold := data.bal(rule[0])
@@ -25,3 +29,21 @@ static func scan(state: GameState, data: DataRepository) -> Array:
 				"severity": clampf(severity, 0.05, 1.0)})
 	out.sort_custom(func(a, b): return a["severity"] > b["severity"])
 	return out
+
+## The Steward's warning (ECONOMY_SYSTEM.md §8 step 1): at today's month of
+## pay (ArmyPay.month_bill) against the month's `income`, the treasury is
+## empty within steward_treasury_warn_months. `value` is the months it lasts
+## (at least 1), `day` the end of the month it runs dry (a date); the sooner,
+## the more severe. [] when the income covers the pay or it lasts longer.
+@warning_ignore("integer_division")  # whole months, rounded up
+static func treasury_months(state: GameState, data: DataRepository, income: int) -> Array:
+	var drain := ArmyPay.month_bill(data, state) - income
+	if drain <= 0:
+		return []
+	var warn := int(data.bal("steward_treasury_warn_months"))
+	var months := maxi(1, (maxi(int(state.metrics["treasury"]), 0) + drain - 1) / drain)
+	if months > warn:
+		return []
+	return [{"seat": "steward", "metric": "treasury_months", "value": months,
+		"day": Calendar.date(state.tick + months - 1),
+		"severity": clampf(float(warn + 1 - months) / float(warn), 0.05, 1.0)}]

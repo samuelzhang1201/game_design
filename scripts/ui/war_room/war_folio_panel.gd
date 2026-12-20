@@ -269,12 +269,12 @@ func _fill_pick(pick: OptionButton, rows: Array, key: String, first: Array) -> v
 			pick.select(i)
 
 
-static func _task_words(row: Dictionary) -> String:
+func _task_words(row: Dictionary) -> String:
 	var out := String(row["task"])
 	if String(row["target"]) != "":
-		out += " against " + String(row["target"])
+		out = Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.task_against", {"task": out, "target": row["target"]})
 	if String(row["formation"]) != "":
-		out += " in " + String(row["formation"])
+		out = Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.task_formed", {"task": out, "formation": row["formation"]})
 	return out
 
 
@@ -379,7 +379,7 @@ func _section_box(s: Dictionary) -> VBoxContainer:
 	box.add_theme_constant_override("separation", 0)
 	var h := Label.new()
 	h.name = "Header"
-	h.text = String(s["label"]).to_upper()
+	h.text = Words.text(session.kernel.data, session.kernel.state, s["label"]).to_upper()
 	h.theme_type_variation = &"FolioHeader"
 	box.add_child(h)
 	var rows := GridContainer.new()
@@ -489,7 +489,7 @@ func _show_arm(arm: String) -> void:
 		var clip := String(d["clip_name"])
 		var b := Button.new()
 		b.toggle_mode = true
-		b.text = String(d["label"])
+		b.text = Words.text(session.kernel.data, session.kernel.state, d["label"])
 		b.set_meta("clip", clip)
 		b.theme_type_variation = &"FolioTab"
 		b.pressed.connect(func() -> void:

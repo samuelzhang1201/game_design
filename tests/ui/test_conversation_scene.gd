@@ -20,22 +20,19 @@ func test_one_portrait_per_beat_and_continue_advances() -> void:
 	var c := _scene_with(beats, TickReport.new())
 	await wait_process_frames(2)
 	assert_eq(String(c.current_beat()["portrait_id"]), "char_marshal")
-	# R4: ONE portrait - char_marshal has full-body art, so the stage shows a
-	# single FullArt TextureRect instead of the pixel-chip CharacterPortrait.
-	assert_not_null(c.find_child("FullArt", true, false))
-	# Scoped to the dossier stage: the location panel's occupant chips
-	# are CharacterPortraits by design and don't count.
-	assert_eq(c.find_child("PortraitBox", true, false).find_children("*", "CharacterPortrait", true, false).size(), 0)
+	# ONE figure: char_marshal has full-body art, so the speaker stands over
+	# the sheet as a single FullArt TextureRect, never the pixel chip.
+	var figure: Control = c.get_node("%Figure")
+	assert_true(figure.visible, "the speaker stands at the sheet")
+	assert_not_null(c.get_node("%FigureArt").get_node_or_null("FullArt"))
+	assert_eq(figure.find_children("*", "CharacterPortrait", true, false).size(), 0)
 	assert_string_contains(c.said_text(), "levies")
 	c.continue_button().pressed.emit()
 	await wait_process_frames(2)
 	assert_eq(String(c.current_beat()["portrait_id"]), "round_table")
-	# round_table shows the council medallion art (user-provided, replaces
-	# the old pixel chip) - still exactly ONE portrait, no chip.
-	assert_not_null(c.find_child("FullArt", true, false))
-	# Scoped to the dossier stage: the location panel's occupant chips
-	# are CharacterPortraits by design and don't count.
-	assert_eq(c.find_child("PortraitBox", true, false).find_children("*", "CharacterPortrait", true, false).size(), 0)
+	# the council's summary has nobody to stand at the sheet
+	assert_false(figure.visible, "no figure for the round table")
+	assert_null(c.get_node("%FigureArt").get_node_or_null("FullArt"))
 	c.continue_button().pressed.emit()
 	await wait_process_frames(2)
 	assert_true(_finished)
@@ -191,12 +188,12 @@ func test_skills_tab_lists_tools_with_kind_colors() -> void:
 		if row.text == "Confide in a courtier":
 			personal_color = row.get_theme_color("font_color")
 		assert_false("_" in row.text, "labels are human-readable, never codes")
-	assert_eq(kingdom_color, UiPalette.TOOL_KINGDOM,
-		"the seat's kingdom operation shows in the kingdom color")
-	assert_eq(personal_color, UiPalette.TOOL_PERSONAL,
-		"the personal tool shows in the personal color")
-	assert_ne(UiPalette.TOOL_KINGDOM, UiPalette.TOOL_PERSONAL,
-		"the two kinds are visually distinct")
+	# the card lies on the war table's paper (#760), so both are its inks
+	assert_eq(kingdom_color, UiPalette.ink("accent"),
+		"the seat's kingdom operation shows in the kingdom color, the paper's rubric")
+	assert_eq(personal_color, UiPalette.table_color("tool_personal"),
+		"the personal tool shows in the personal color, as written on paper")
+	assert_ne(kingdom_color, personal_color, "the two kinds are visually distinct")
 
 ## Layout (user rulings 2026-09-09, ScreenLayout): the dossier/dashboard
 ## column on the left, the map in the middle running to the right edge, and
@@ -254,8 +251,8 @@ func test_right_slot_is_empty_until_the_council_or_a_map_click_takes_it() -> voi
 	assert_true(c.council_handle().visible)
 	assert_almost_eq(c.map_panel().get_global_rect().end.x, wide, 1.0, "and the map widens again")
 
-## Same ruling, worst case: a long event text plus three choice buttons must
-## scroll inside the fixed box rather than grow it over the portrait.
+## Same ruling, worst case: a long event text plus three choices must scroll
+## inside the sheet rather than grow it over the map.
 func test_long_event_content_scrolls_inside_fixed_box() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
@@ -276,7 +273,10 @@ func test_long_event_content_scrolls_inside_fixed_box() -> void:
 	var scroll := c.dialogue_scroll()
 	assert_not_null(scroll,
 		"dialogue lives in a ScrollContainer: overflow scrolls, never grows")
-	# (the portrait box's art is test_one_portrait_per_beat_and_continue_advances')
+	assert_almost_eq(c.audience_window().size.y, c.event_sheet_height, 1.0,
+		"the event's sheet is its own height, whatever the prose")
+	assert_not_null(c.speech_scroll(), "and its prose scrolls on it")
+	# (the figure's art is test_one_portrait_per_beat_and_continue_advances')
 
 ## User ruling (UI_example chrome): the TopBar metrics strip
 ## spans the top of every gameplay screen, the conversation stage included,
@@ -387,8 +387,7 @@ func test_quick_reply_narrates_kept_promise_effect() -> void:
 
 ## Same Ask hook on the conversation stage: the card's question lands in the
 ## talk box for the player to send or edit.
-## The conversation stage's left column is the minister dossier; a hovered
-## country borrows it and gives it straight back.
+## A hovered country borrows the left column and gives it straight back.
 func test_hovering_a_country_borrows_the_minister_column() -> void:
 	session.run(&"start_campaign", [42])
 	var c := _scene_with([{"kind": "summary", "portrait_id": "round_table",
@@ -426,9 +425,9 @@ func test_map_ask_fills_the_talk_box() -> void:
 	assert_eq(c.free_text_field().text, "What do we know of %s?" % String(capital["label"]))
 	assert_false(c.dialogue_text().contains("What do we know"), "nothing was sent")
 ## The left column is hidden until something is chosen,
-## the Crown opens the realm's card, and the dossier stands only while a
-## person speaks or is singled out (user ruling 2026-09-09).
-func test_left_column_is_the_dashboard_unless_a_person_speaks() -> void:
+## the Crown opens the realm's card, and a person's card is there only once
+## their name on the sheet is clicked, while they hold the stage (#760).
+func test_left_column_is_the_dashboard_unless_a_person_is_asked_for() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
 	var c := _scene_with([
@@ -443,71 +442,91 @@ func test_left_column_is_the_dashboard_unless_a_person_speaks() -> void:
 	assert_false(c.dossier.up)
 	c.continue_button().pressed.emit()
 	await wait_process_frames(2)
-	assert_true(c.dossier.up, "a minister speaking brings the dossier")
-	# ruling 2026-09-10: the dossier is a person, so it stands in the
-	# RIGHT column over their words; the left column keeps the realm.
-	assert_true(c.dashboard().visible, "and the left column still holds the realm")
-	assert_false(c.dossier.tab_page(0).visible, "its pages rest closed over the talk")
+	assert_true(c.dossier.up, "a minister speaking brings their facts")
+	assert_true(c.dashboard().visible, "but the left column still holds the realm")
+	assert_false(c.person_card_open(), "until the name is clicked")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	c.get_node("%NameLine").gui_input.emit(click)
+	await wait_process_frames(2)
+	assert_true(c.person_card_open(), "a click on the name opens their card")
+	assert_false(c.dashboard().visible, "in the realm's place")
 	var head: Control = c.find_child("DossierHead", true, false)
-	assert_true(head.visible, "the head is up")
-	assert_gt(head.get_global_rect().position.x,
-		c.map_panel().get_global_rect().position.x,
-		"on the right of the map, not the left")
+	assert_true(c.left_column().is_ancestor_of(head), "in the LEFT facts column (invariant 10)")
+	assert_false(c.dossier.tab_page(0).visible, "its pages rest closed")
+	c.get_node("%NameLine").gui_input.emit(click)
+	await wait_process_frames(2)
+	assert_false(c.person_card_open(), "a second click puts it away")
 
-## ruling 2026-09-15 (replacing 2026-09-10's dossier over the talk in
-## the right column): the person stands in the CK3 audience window with their
-## words, and a page takes the speech's space only while it is open — the
-## options and the talk box are never pushed out of the window.
-func test_the_dossier_stands_in_the_audience_window() -> void:
+## (#760): the person's record is the left column's card; a page opens under
+## its head, and the sheet's words never stand aside for it.
+func test_the_person_card_holds_the_pages_and_the_speech_stays() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
 	var c := _scene_with([{"kind": "minister", "portrait_id": "char_marshal",
 		"speaker": "Ser Brandt", "text": "hm", "suggestions": []}], report)
 	c.enter_council()
+	c.show_person_card(true)
 	await wait_process_frames(2)
 	var head: Control = c.find_child("DossierHead", true, false)
 	var pages: Control = c.find_child("DossierPages", true, false)
-	var win := c.audience_window()
-	assert_true(head.visible, "a person on stage brings the head up")
-	assert_true(win.get_global_rect().encloses(head.get_global_rect()),
-		"inside the audience window, with their words")
+	assert_true(head.is_visible_in_tree(), "the card's head is up")
+	assert_false(c.audience_window().is_ancestor_of(head), "not on the sheet")
 	assert_false(c.dialogue_panel().get_global_rect().intersects(head.get_global_rect()),
-		"and no longer in the council column")
+		"and not in the council column")
 	assert_false(pages.visible, "the pages rest closed")
-	assert_true(c.speech_scroll().visible, "so the speech has the room")
-	# A page takes the speech's space, and hands it back.
 	c.dossier.select_tab(1)
 	await wait_process_frames(2)
 	assert_true(pages.visible, "SKILLS opens")
-	assert_false(c.speech_scroll().visible, "the speech stands aside for it")
-	assert_true(head.visible, "the head stays: you still see who you are dealing with")
+	assert_true(c.speech_scroll().visible, "the speech stays on the sheet")
+	assert_true(head.visible, "and so does the head above the page")
 	c.dossier.select_tab(1)
 	await wait_process_frames(2)
 	assert_false(pages.visible, "the same tab closes it")
-	assert_true(c.speech_scroll().visible, "and the speech is back")
-	# The window still fits what it holds, with the council column open.
-	assert_lte(win.get_combined_minimum_size().y, c.map_panel().size.y + 1.0,
-		"the window fits the map it stands over")
+	# a click on the map takes the column back
+	c.detail_panel().show_card({"title": "x", "fields": []})
+	await wait_process_frames(2)
+	assert_false(c.person_card_open(), "a clicked object's card wins the column")
 
-## (CK3): the audience window stands centred over the map
-## while a person holds the stage, their portrait and their words inside it.
-func test_the_audience_window_stands_over_the_map() -> void:
+## The sheet lies along the foot of the map, inside it, and the speaker stands
+## over its left end, cut at the waist by its top edge (#760).
+func test_the_sheet_lies_along_the_foot_of_the_map() -> void:
 	session.run(&"start_campaign", [42])
 	var c := _scene_with([{"kind": "minister", "portrait_id": "char_marshal",
 		"speaker": "Ser Brandt", "text": "The levies grow soft.", "suggestions": []}],
 		TickReport.new())
 	await wait_process_frames(3)
-	var win := c.audience_window()
-	assert_true(win.is_visible_in_tree(), "a person on stage opens the audience")
-	assert_true(c.map_panel().get_global_rect().grow(1.0).encloses(win.get_global_rect()),
-		"centred over the map, inside it")
-	assert_true(win.get_global_rect().encloses(
-		c.find_child("PortraitBox", true, false).get_global_rect()), "the portrait is in it")
-	assert_string_contains(c.speech_text(), "levies", "and so are their words")
+	var sheet := c.audience_window().get_global_rect()
+	var map := c.map_panel().get_global_rect()
+	assert_true(c.audience_window().is_visible_in_tree(), "a person on stage lays the sheet")
+	assert_true(map.grow(1.0).encloses(sheet), "on the map, inside it")
+	assert_almost_eq(sheet.end.y, map.end.y, 16.0, "along its foot")
+	assert_gt(sheet.size.x, map.size.x * 0.9, "the map's width")
+	var fig: Rect2 = (c.get_node("%Figure") as Control).get_global_rect()
+	assert_lt(fig.position.y, sheet.position.y, "the speaker stands above the sheet")
+	assert_gt(fig.end.y, sheet.position.y, "and behind it: the sheet's edge cuts the figure")
+	assert_lt(fig.get_center().x, sheet.get_center().x, "at its left")
+	assert_string_contains(c.speech_text(), "levies", "their words are on the sheet")
+	assert_eq(c.sheet_name(), session.kernel.state.characters["char_marshal"].display_name,
+		"the sheet names them")
 	c.enter_council()
 	await wait_process_frames(3)
-	assert_true(c.map_panel().get_global_rect().grow(1.0).encloses(win.get_global_rect()),
-		"a narrower map keeps the window inside it")
+	assert_true(c.map_panel().get_global_rect().grow(1.0).encloses(c.audience_window().get_global_rect()),
+		"a narrower map keeps the sheet inside it")
+
+## A long name, seat and opinion never widen the sheet past the map, even
+## with the council column narrowing it: the opinion goes under the name.
+func test_a_long_name_keeps_the_sheet_on_the_map() -> void:
+	session.run(&"start_campaign", [42])
+	var c := _scene_with([{"kind": "minister", "portrait_id": "char_steward",
+		"speaker": "Mirella", "text": "Coin.", "suggestions": []}], TickReport.new())
+	c.enter_council()
+	await wait_process_frames(3)
+	assert_true(c.map_panel().get_global_rect().grow(1.0).encloses(c.audience_window().get_global_rect()),
+		"the sheet stays on the map")
+	assert_true(c.audience_window().get_global_rect().encloses(
+		(c.get_node("%OpinionLine") as Control).get_global_rect()), "and its opinion line on the sheet")
 
 ## The window shows this beat's exchange; the record keeps every beat.
 func test_the_speech_is_this_beat_and_the_record_is_all() -> void:
@@ -525,7 +544,7 @@ func test_the_speech_is_this_beat_and_the_record_is_all() -> void:
 	assert_false("levies" in c.speech_text(), "the last beat's words left the window")
 	assert_string_contains(c.dialogue_text(), "levies", "but stay in the record")
 
-## Invariant 4 where CK3 puts it: hover the opinion and read why.
+## Invariant 4: hover the opinion, on the sheet or on the card, and read why.
 func test_opinion_tooltip_gives_the_reasons() -> void:
 	session.run(&"start_campaign", [42])
 	var m: Character = session.kernel.state.characters["char_marshal"]
@@ -533,15 +552,30 @@ func test_opinion_tooltip_gives_the_reasons() -> void:
 	var c := _scene_with([{"kind": "minister", "portrait_id": "char_marshal",
 		"speaker": m.display_name, "text": "hm", "suggestions": []}], TickReport.new())
 	await wait_process_frames(2)
-	var value: Label = c.find_child("OpinionValue", true, false)
-	assert_string_contains(value.tooltip_text, "revoked the noble tax exemption")
-	assert_string_contains(value.tooltip_text, "-8")
+	for name: String in ["OpinionLine", "OpinionValue"]:
+		var value: Label = c.find_child(name, true, false)
+		assert_string_contains(value.tooltip_text, "revoked the noble tax exemption", name)
+		assert_string_contains(value.tooltip_text, "-8", name)
+	var line: Label = c.get_node("%OpinionLine")
+	assert_string_contains(line.text, "%+d" % m.opinion, "the sheet's line gives the value")
+	assert_string_contains(line.text, Words.say(session.kernel.data, session.kernel.state,
+		"ui.talk.opinion_word." + ConversationScene.opinion_band(session.kernel.data, m.opinion)),
+		"and its word, so nothing needs a hover to be understood")
 	var badges: Control = c.find_child("SkillBadges", true, false)
 	assert_eq(badges.get_child_count(), CharacterFactory.SKILLS.size(),
-		"CK3's row of skills under the portrait")
+		"the row of skills on the person's card")
 
-## CK3's events and interactions share a frame: an event opens the same
-## window, its choices are the window's options.
+## The opinion's word comes from the bands in the UI balance table.
+func test_the_opinion_word_follows_the_bands() -> void:
+	var data := session.kernel.data
+	assert_eq(ConversationScene.opinion_band(data, int(data.bal("ui_opinion_hostile_max"))), "hostile")
+	assert_eq(ConversationScene.opinion_band(data, int(data.bal("ui_opinion_cold_max"))), "cold")
+	assert_eq(ConversationScene.opinion_band(data, 0), "civil")
+	assert_eq(ConversationScene.opinion_band(data, int(data.bal("ui_opinion_warm_min"))), "warm")
+	assert_eq(ConversationScene.opinion_band(data, int(data.bal("ui_opinion_devoted_min"))), "devoted")
+
+## An event lies on the same sheet: its title is the sheet's name line, its
+## presenter stands at it, its choices are the sheet's options.
 func test_an_event_uses_the_same_window() -> void:
 	session.run(&"start_campaign", [42])
 	session.run(&"next_tick")
@@ -554,11 +588,15 @@ func test_an_event_uses_the_same_window() -> void:
 	await wait_process_frames(3)
 	assert_eq(c.event_popup(), c.audience_window())
 	assert_true(c.audience_window().is_visible_in_tree())
-	assert_ne((c.find_child("AudienceTitle", true, false) as Label).text, "",
-		"the event's title stands in the banner")
+	assert_ne(c.sheet_name(), "", "the event's title heads the sheet")
+	var presenter := ConversationBeats.event_presenter(session.kernel.state, session.kernel.data)
+	if presenter != "":
+		assert_true(c.get_node("%Figure").visible, "its presenter stands at the sheet")
+		assert_string_contains((c.get_node("%NameSeat") as Label).text,
+			session.kernel.state.characters[presenter].display_name, "and is named under the title")
 	assert_gt(c.reply_buttons().size(), 0)
 	for b in c.reply_buttons():
-		assert_true(c.audience_window().is_ancestor_of(b), "choices are options in the window")
+		assert_true(c.audience_window().is_ancestor_of(b), "choices are options on the sheet")
 
 ## An option says what it trades before it is taken.
 func test_an_option_tells_its_tradeoff() -> void:
@@ -568,7 +606,87 @@ func test_an_option_tells_its_tradeoff() -> void:
 	var c := _scene_with([{"kind": "minister", "portrait_id": "char_marshal",
 		"speaker": "Ser Brandt", "text": "Fresh levies?", "suggestions": [sug]}], TickReport.new())
 	await wait_process_frames(2)
-	assert_string_contains(c.reply_buttons()[0].tooltip_text, "Gold and grumbling.")
+	var btn: Button = c.reply_buttons()[0]
+	btn.visible = true
+	assert_string_contains(c.option_cost(btn), "Gold and grumbling.")
+	var cost: Label = btn.get_parent().get_node("Cost")
+	assert_true(cost.visible, "written under the option, shown with it")
+
+## An option that spends the proposer's own goodwill writes its cost in
+## rubric; one that does not, in plain ink.
+func test_a_cost_to_the_speakers_goodwill_is_written_in_rubric() -> void:
+	session.run(&"start_campaign", [42])
+	var dear := {"seat": "steward", "request": ActionRequest.make("BUILD_ECONOMIC", {"project": "granary"}),
+		"pitch_key": "raise_levies", "tradeoff": "The treasury frets."}
+	var plain := {"seat": "marshal", "request": ActionRequest.make("LEVY_RAISE"),
+		"pitch_key": "raise_levies", "tradeoff": "Gold and grumbling."}
+	var c := _scene_with([{"kind": "minister", "portrait_id": "char_steward",
+		"speaker": "The Steward", "text": "Coin?", "suggestions": [dear, plain]}], TickReport.new())
+	await wait_process_frames(2)
+	var costs: Array = []
+	for b: Button in c.reply_buttons():
+		costs.append(b.get_parent().get_node("Cost").theme_type_variation)
+	assert_eq(costs, [&"TalkCostRubric", &"TalkCost"])
+
+## The person at the sheet opens speaking (a schemer turned aside) and answers
+## what the player's answer did to their opinion with their face first (TalkPose); with
+## no pose pictures installed, their full figure stands for every pose.
+func test_the_speaker_opens_speaking_and_the_face_answers_the_cost() -> void:
+	session.run(&"start_campaign", [42])
+	var sug := {"seat": "steward", "request": ActionRequest.make("BUILD_ECONOMIC", {"project": "granary"}),
+		"pitch_key": "raise_levies", "tradeoff": "The treasury frets."}
+	var c := _scene_with([
+		{"kind": "minister", "portrait_id": "char_steward", "speaker": "The Steward",
+			"text": "Coin?", "suggestions": [sug]},
+		{"kind": "minister", "portrait_id": "char_chancellor", "speaker": "The Chancellor",
+			"text": "A word.", "suggestions": []}], TickReport.new())
+	await wait_process_frames(2)
+	assert_eq(c.figure_pose(), "speaking")
+	assert_eq(c.figure_drawn_pose(), "listening", "no pose pictures: the full figure")
+	var opinion0: int = session.kernel.state.characters["char_steward"].opinion
+	c.reply_buttons()[0].pressed.emit()
+	await wait_process_frames(3)
+	var change: int = session.kernel.state.characters["char_steward"].opinion - opinion0
+	assert_ne(change, 0, "the granary moved her")
+	assert_eq(c.figure_pose(), TalkPose.banded(session.kernel.data, change))
+	assert_not_null(c.get_node("%FigureArt").get_node_or_null("FullArt"))
+	c.continue_button().pressed.emit()
+	await wait_process_frames(2)
+	assert_eq(c.figure_pose(), "scheming", "the chancellor is a schemer")
+
+## With the pose pictures installed, the face changes first: the new pose's
+## picture cross-fades in over the old while both move to its place, and the
+## outcome's line follows once the fade is done. The pictures are stand-ins
+## laid into the art cache under their real paths.
+func test_the_face_changes_before_the_outcome_line() -> void:
+	session.run(&"start_campaign", [42])
+	var img := Image.create(8, 16, false, Image.FORMAT_RGBA8)
+	var paths: Array = []
+	for pose: String in ["speaking", "pleased", "displeased"]:
+		var path := CharacterPortrait.FULL_PNG_DIR + "char_steward__%s.png" % pose
+		paths.append(path)
+		UiPalette.art_cache[path] = ImageTexture.create_from_image(img)
+	var sug := {"seat": "steward", "request": ActionRequest.make("BUILD_ECONOMIC", {"project": "granary"}),
+		"pitch_key": "raise_levies", "tradeoff": "The treasury frets."}
+	var c := _scene_with([{"kind": "minister", "portrait_id": "char_steward",
+		"speaker": "The Steward", "text": "Coin?", "suggestions": [sug]}], TickReport.new())
+	await wait_process_frames(2)
+	assert_eq(c.figure_drawn_pose(), "speaking", "her speaking picture")
+	var said0 := c.said_text()
+	c.reply_buttons()[0].pressed.emit()
+	await wait_process_frames(2)
+	var drawn := c.figure_drawn_pose()
+	assert_true(drawn in ["pleased", "displeased"], drawn)
+	var art: Control = c.get_node("%FigureArt")
+	assert_not_null(art.get_node_or_null("OutgoingPortrait"), "the old pose fades out under the new")
+	assert_eq(c.said_text(), said0, "the line waits for the face")
+	await wait_seconds(session.kernel.data.bal("ui_talk_pose_fade_s") + 0.1)
+	assert_ne(c.said_text(), said0, "then the outcome is said")
+	assert_null(art.get_node_or_null("OutgoingPortrait"))
+	var full: Control = art.get_node("FullArt")
+	assert_eq(Vector2(full.offset_left, full.offset_top), TalkPose.shift(session.kernel.data, drawn))
+	for path: String in paths:
+		UiPalette.art_cache.erase(path)
 
 ## A decree's option quotes what the decree really costs: the order, the
 ## law's own gold and one fee a courier (LawSystem.preview), not the order
@@ -584,11 +702,11 @@ func test_a_law_option_quotes_the_whole_decree() -> void:
 	var c := _scene_with([{"kind": "minister", "portrait_id": "char_chancellor",
 		"speaker": "The Chancellor", "text": "The courts?", "suggestions": [sug]}], TickReport.new())
 	await wait_process_frames(2)
-	assert_string_contains(c.reply_buttons()[0].tooltip_text,
+	assert_string_contains(c.option_cost(c.reply_buttons()[0]),
 		"Costs %d gold" % (int(pv["gold"]) + int(pv["fee"])))
 
-## A narration or council beat has no person, so no dossier — the talk takes
-## the whole right column.
+## A narration or council beat has no person, so no record: the sheet names
+## the council and nobody stands at it.
 func test_no_dossier_without_a_person() -> void:
 	session.run(&"start_campaign", [42])
 	var c := _scene_with([{"kind": "summary", "portrait_id": "round_table",
@@ -597,4 +715,7 @@ func test_no_dossier_without_a_person() -> void:
 	await wait_process_frames(2)
 	assert_false(c.find_child("DossierHead", true, false).visible)
 	assert_false(c.find_child("TabsRow", true, false).visible)
+	assert_false(c.get_node("%Figure").visible)
+	c.show_person_card(true)
+	assert_false(c.person_card_open(), "no card to open")
 	assert_true(c.dialogue_scroll().visible)

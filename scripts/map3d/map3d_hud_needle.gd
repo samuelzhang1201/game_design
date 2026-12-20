@@ -60,8 +60,8 @@ func _draw_north_label(gold: Color, halo: Color, reach_px: float) -> void:
 	var text_w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px).x
 	var pos := Vector2(-text_w * 0.5, -reach_px - 4.0)
 	if halo.a > 0.0:
-		draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px, 3, halo)
-	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px, gold)
+		DrawText.halo(self, font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px, 3, halo)
+	DrawText.line(self, font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px, gold)
 
 
 static func _offset_poly(pts: PackedVector2Array, by: Vector2) -> PackedVector2Array:

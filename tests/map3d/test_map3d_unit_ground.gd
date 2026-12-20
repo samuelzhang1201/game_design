@@ -71,5 +71,39 @@ func test_the_boxes_follow_the_drawn_pieces() -> void:
 
 
 func test_the_shader_holds_as_many_boxes_as_are_handed_over() -> void:
-	var code := (load("res://scripts/map3d/tree_card.gdshader") as Shader).code
+	var code := FileAccess.get_file_as_string("res://scripts/map3d/tree_card.gdshaderinc")
 	assert_string_contains(code, "CLEAR_MAX = %d;" % Map3DUnitGround.MAX_BOXES)
+
+
+## The trees read where every commander stands this frame: their layer steps after the Units
+## layer (later in the world scene) and every rider in it, or on a frame a battle block's root
+## moves the crown under its commander shows for one frame.
+func test_the_woods_clear_after_every_piece_and_commander_has_stepped() -> void:
+	var world := (load("res://scenes/map3d/map3d_world.tscn") as PackedScene).instantiate()
+	var trees := world.get_node("Trees") as Map3DLayerTrees
+	var units := world.get_node("Units") as Node
+	assert_lt(trees.get_index(), units.get_index(), "the world scene still puts the trees first")
+	var rider := Map3DCommanderRider.new()
+	assert_gt(trees.process_priority, units.process_priority, "after the Units layer")
+	assert_gt(trees.process_priority, rider.process_priority, "after each commander")
+	for n: Node in units.find_children("*", "", true, false):
+		assert_gt(trees.process_priority, n.process_priority, "after %s" % n.name)
+	rider.free()
+	world.free()
+
+
+## A piece rebuilt (it formed a line, or crossed a strength tier) seats its new commander only on
+## the next frame: on that frame his ground is the one his old rider stood on, so no crown blinks.
+func test_a_commander_not_yet_seated_keeps_the_ground_his_old_rider_stood_on() -> void:
+	var root := Node3D.new()
+	add_child_autofree(root)
+	var rider := Map3DCommanderRider.new()
+	root.add_child(rider)
+	rider.global_position = Vector3(40, 0, 70)
+	assert_eq(rider.clear_at(), [Vector2(40, 70)], "seen: where he stands")
+	rider.visible = false
+	assert_eq(rider.clear_at(), [], "hidden, handed nothing: no ground")
+	rider._from = [Vector2(-5, 12), 0.0]
+	assert_eq(rider.clear_at(), [Vector2(-5, 12)], "not yet seated: where the rider he replaces stood")
+	root.visible = false
+	assert_eq(rider.clear_at(), [], "his piece hidden: no ground")

@@ -41,7 +41,7 @@ static func sections(repo: DataRepository, state: GameState, code: String) -> Ar
 			_:
 				push_error("war_folio_sections.csv: no builder for " + key)
 				continue
-		out.append({"key": key, "label": String(s["label"]), "rows": rows})
+		out.append({"key": key, "label": DataRepository.authored(s, "label"), "rows": rows})
 	return out
 
 
@@ -108,10 +108,10 @@ static func brief(repo: DataRepository, state: GameState, code: String) -> Dicti
 	return {"title": title, "rows": rows}
 
 
-static func _label_of(repo: DataRepository, key: String) -> String:
+static func _label_of(repo: DataRepository, key: String) -> Variant:
 	for s: Dictionary in repo.war_folio_sections:
 		if String(s["key"]) == key:
-			return String(s["label"])
+			return DataRepository.authored(s, "label")
 	return key.capitalize()
 
 
@@ -204,7 +204,7 @@ static func _arms(repo: DataRepository, _state: GameState, code: String, _reg: D
 			if seen.has(String(k["label"])):
 				continue
 			seen[String(k["label"])] = true
-			rows.append(_row(String(k["label"]), String(k["note"])))
+			rows.append(_row(DataRepository.authored(k, "label"), DataRepository.authored(k, "note")))
 		var good: Array = []
 		var holds: Array = []
 		var wary: Array = []
@@ -296,7 +296,7 @@ static func _ground(repo: DataRepository, state: GameState, code: String, reg: D
 	var terrain := ArmyTerrain.terrain_of(repo, reg, state)
 	rows.append(_row(Msg.make("war.folio.label.ground"), ArmyTerrain.terrain_label(repo, reg, state)))
 	var tier := ArmyTerrain.height_tier(repo, reg, state)
-	rows.append(_row(Msg.make("war.folio.label.height"), Msg.make("war.folio.height", {"metres": ArmyTerrain.elevation_of(repo, reg, state), "tier": String(tier["tier"])})))
+	rows.append(_row(Msg.make("war.folio.label.height"), Msg.make("war.folio.height", {"metres": ArmyTerrain.elevation_of(repo, reg, state), "tier_lower": ArmyTerrain.word(String(tier["tier"]))})))
 	rows.append(_row(Msg.make("war.folio.label.supplies_used"), "×%.1f" % (float(int(tier["supply_permille"])) / 1000.0)))
 	for a: Dictionary in arms_of(repo, code):
 		var t: Dictionary = repo.army_terrain.get("%s|%s" % [terrain, String(a["arm"])], {})
@@ -319,7 +319,7 @@ static func _march(repo: DataRepository, state: GameState, code: String, reg: Di
 	var readiness := bars.x / 10
 	@warning_ignore("integer_division")
 	var supplies_pct := clampi(score, 0, 1000) / 10
-	var grade := ArmySystem.training_grade(repo, int(st["training"]))
+	var grade: Variant = ArmySystem.training_grade(repo, int(st["training"]))
 	# the four parts of readiness (ArmySystem.readiness_permille): the arm is
 	# always whole; training stays hidden, its grade word only (spec §4)
 	var rows: Array = [_row(Msg.make("war.folio.label.pace"), Msg.make("war.folio.km_day", {"km": "%.1f" % ArmyRoute.speed_km_per_day(repo, state, code)})),
@@ -375,7 +375,7 @@ static func drills_for(repo: DataRepository, arm: String, clips: PackedStringArr
 			continue
 		for name: String in clips:
 			if name.to_upper().ends_with(String(d["clip"])):
-				out.append({"key": String(d["key"]), "label": String(d["label"]), "clip_name": name})
+				out.append({"key": String(d["key"]), "label": DataRepository.authored(d, "label"), "clip_name": name})
 				break
 	return out
 

@@ -78,8 +78,10 @@ static func _round_to(repo: DataRepository, key: String) -> int:
 	return int((repo.intel_facts.get(key, {}) as Dictionary).get("round_to", 1))
 
 
-static func _label(repo: DataRepository, key: String) -> String:
-	return String((repo.intel_facts.get(key, {}) as Dictionary).get("label", key))
+## A fact's name: its mirrored cell (a message), the key for one the table lacks.
+static func _label(repo: DataRepository, key: String) -> Variant:
+	var row: Dictionary = repo.intel_facts.get(key, {})
+	return DataRepository.authored(row, "label") if not row.is_empty() else key
 
 
 ## What a manor's "output" fact measures — the one measure the spy's report
@@ -89,11 +91,9 @@ static func _label(repo: DataRepository, key: String) -> String:
 static func chief_output(repo: DataRepository, state: GameState, cell: int, people: int,
 		all_units: int) -> Dictionary:
 	var chief := ManorEconomy.focus_units(repo, state, cell, people, state.tick)
-	var good_label := String((repo.world_table("economy", "goods").get(String(chief["good"]), {}) \
-		as Dictionary).get("label", ""))
-	if good_label == "":
+	if repo.world_row("economy", "goods", String(chief["good"])).is_empty():
 		return {"label": _label(repo, "output"), "units": all_units}
-	return {"label": "%s a month" % good_label, "units": int(chief["units"])}
+	return {"label": Msg.make("letter.label.good_a_month", {"good": String(chief["good"])}), "units": int(chief["units"])}
 
 
 ## The report a spy at `at` files for quality q and bias (per mille). Pure.
@@ -123,13 +123,17 @@ static func report(repo: DataRepository, state: GameState, at: Vector2, q: int, 
 		# The chief good by name and ITS units a month (final review M2).
 		var made := chief_output(repo, state, cell, int(line["people"]), int(line.get("units", 0)))
 		var units := estimate(repo, int(made["units"]), q, bias, _round_to(repo, "output"))
-		facts.append(MissiveLog.span("output", String(made["label"]), int(units[0]), int(units[1])))
+		facts.append(MissiveLog.span("output", made["label"], int(units[0]), int(units[1])))
 		var prov := MapManors.province_of(repo, cell, state)
 		var holder := MapManors.owner_of(repo, state, cell)
+		# The purse of the house of the realm whose manor it is, an estimate.
+		if holder in HouseContract.houses(repo, state):
+			var pl := estimate(repo, HouseContract.purse_of(state, holder), q, bias, _round_to(repo, "purse"))
+			facts.append(MissiveLog.span("purse@" + holder, Msg.make("letter.label.house_purse", {"house": holder}), int(pl[0]), int(pl[1])))
 		facts.append(MissiveLog.words("holder", _label(repo, "holder"),
 			Msg.make("letter.house", {"house": holder}) if sees_words and holder != "" else Intel.unclear()))
 		facts.append(MissiveLog.words("stance", _label(repo, "stance"),
-			Intel.stance_word(Intel.stance_of(repo, MapOwnership.owner_of(repo, state, prov))) if sees_words else Intel.unclear()))
+			Intel.stance_word(Intel.stance_of(repo, state, MapOwnership.owner_of(repo, state, prov))) if sees_words else Intel.unclear()))
 		facts.append(MissiveLog.words("wealth", _label(repo, "wealth"),
 			Intel.wealth_word(repo, Intel.wealth_tier(repo, state, prov)) if sees_words else Intel.unclear()))
 	var troops := troops_near(repo, state, at)

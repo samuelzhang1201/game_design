@@ -1,7 +1,7 @@
 extends Node
 ## Frame time of the 3D MAP as the player sees it (spec 2026-09-18 §5): the
 ## real GameRoot, the court, the 3D tab lit, the clock at 4x — at the near,
-## mid and far zoom with every layer on, then each layer off in turn to price
+## close (300 m, where the ground fills the view), mid and far zoom with every layer on, then each layer off in turn to price
 ## it. Vsync off, so the numbers are the real cost. Exits 3 over budget.
 ##
 ## The clock is held short of the month's end (GameRoot.hold_clock_before_
@@ -54,6 +54,9 @@ extends Node
 ##                       1x and frame it at each zoom; only the "all on" rows are
 ##                       measured (the battle must still be fought), each printing
 ##                       the battles' rounds so a row priced after the fight shows.
+##   --battle-rounds N   with --battle-arm: play on until the battle has fought N rounds
+##                       before the first row. Without it the near row prices the two
+##                       lines standing off; a mixed fight costs more (try 3).
 ##   --march N           set N of the player's land regiments marching side by side
 ##                       through the frame, from its west side, at each zoom
 ##                       (the dust, the walking pieces).
@@ -84,14 +87,14 @@ extends Node
 const FRAMES := 120
 const WARM := 30
 const BUDGET_MS := 8.0
-const STOPS := [["near", "map3d_zoom_min_m"], ["mid", "map3d_bench_mid_m"],
+const STOPS := [["near", "map3d_zoom_min_m"], ["close", "map3d_bench_close_m"], ["mid", "map3d_bench_mid_m"],
 	["far", "map3d_zoom_max_m"]]
 ## --pan: screen px of ground moved per frame, and how many frames each way
 ## before it turns back (so 120 frames end roughly where they began).
 const PAN_PX := 8.0
 const PAN_PERIOD := 15
 ## Kept below Calendar.DAYS_PER_TICK (30), with room to spare — see the
-## GameRoot.hold_clock_before_month_end note at the top of this file.
+## ShellDay.hold_clock_before_month_end note at the top of this file.
 const DAY_CEILING := 25
 ## --switch: how many on / off pairs, and the frames timed in each half
 ## (after as many as a marching column takes to raise its whole cloud of dust again at 4x).
@@ -208,6 +211,11 @@ func _ready() -> void:
 			await get_tree().process_frame
 		BattleStage.answer_pending(session)
 		session.clock.set_speed(1)  # the encounter stopped the clock: the battle plays on, as the recordings see it
+		var ni := args.find("--battle-rounds")
+		var until := int(args[ni + 1]) if ni >= 0 and ni + 1 < args.size() else 0
+		while not session.kernel.state.battles.is_empty() \
+				and session.kernel.state.battles.all(func(b: Dictionary) -> bool: return int(b.get("rounds", 0)) < until):
+			await get_tree().process_frame
 	# --weather KIND[,KIND] lays that weather over the map (spec 2026-09-29-
 	# weather-visuals) so the rain and snow are priced where they fall
 	var wi := args.find("--weather")
@@ -280,7 +288,7 @@ func _measure(plain_label: String) -> float:
 		+ ("  [battle]" if _battle != "" else "")
 	for i in WARM:
 		await get_tree().process_frame
-		_root.hold_clock_before_month_end(DAY_CEILING)
+		_root.day.hold_clock_before_month_end(DAY_CEILING)
 		_stir(i)
 	var view_rid := _view.viewport().get_viewport_rid()
 	var root_rid := get_viewport().get_viewport_rid()
@@ -293,7 +301,7 @@ func _measure(plain_label: String) -> float:
 	var t_prev := Time.get_ticks_usec()
 	for i in FRAMES:
 		await get_tree().process_frame
-		_root.hold_clock_before_month_end(DAY_CEILING)
+		_root.day.hold_clock_before_month_end(DAY_CEILING)
 		_stir(i)
 		var t_now := Time.get_ticks_usec()
 		frame_ms.append(float(t_now - t_prev) / 1000.0)
@@ -331,7 +339,7 @@ func _measure_switch(stop: String) -> void:
 		var t_prev := 0
 		for i in SWITCH_WARM + SWITCH_FRAMES:
 			await get_tree().process_frame
-			_root.hold_clock_before_month_end(DAY_CEILING)
+			_root.day.hold_clock_before_month_end(DAY_CEILING)
 			_stir(i + half * (SWITCH_WARM + SWITCH_FRAMES))
 			var t_now := Time.get_ticks_usec()
 			if i >= SWITCH_WARM:

@@ -97,7 +97,7 @@ func _draw() -> void:
 				ResourceIcon.draw_glyph(self, glyph, Vector2(8.0, y + ROW_H / 2.0), 14.0,
 					r.get("color", UiPalette.GOLD))
 				lx = 18.0
-			draw_string(font, Vector2(lx, y + 14.0), String(r.get("label", "")),
+			DrawText.line(self, font, Vector2(lx, y + 14.0), String(r.get("label", "")),
 				HORIZONTAL_ALIGNMENT_LEFT, LABEL_W - lx, LABEL_PX, UiPalette.ink("muted"))
 		var x1 := maxf(size.x - VALUE_W, x0 + 8.0)
 		var yb := y + (ROW_H - BAR_H) / 2.0
@@ -106,7 +106,7 @@ func _draw() -> void:
 		if frac > 0.0:
 			draw_rect(Rect2(x0, yb, (x1 - x0) * frac, BAR_H), r.get("color", UiPalette.GOLD))
 		var text := String(r.get("text", str(int(float(r.get("value", 0.0))))))
-		draw_string(font, Vector2(x1 + 4.0, y + 14.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14,
+		DrawText.line(self, font, Vector2(x1 + 4.0, y + 14.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14,
 			UiPalette.ink("soft"))
 
 
@@ -124,7 +124,7 @@ func _draw_named(font: Font, track: Color) -> void:
 		if tally:
 			_draw_tally_row(font, r, y, x0, x1)
 			continue
-		draw_string(font, Vector2(x0, y + 12.0), String(r.get("label", "")),
+		DrawText.line(self, font, Vector2(x0, y + 12.0), String(r.get("label", "")),
 			HORIZONTAL_ALIGNMENT_LEFT, x1 - x0, LABEL_PX, UiPalette.ink("muted"))
 		var yb := y + NAMED_ROW_H - NAMED_BAR_H - 5.0
 		draw_rect(Rect2(x0, yb, x1 - x0, NAMED_BAR_H), track)
@@ -133,7 +133,7 @@ func _draw_named(font: Font, track: Color) -> void:
 			draw_rect(Rect2(x0, yb, (x1 - x0) * frac, NAMED_BAR_H), r.get("color", UiPalette.GOLD))
 		var text := String(r.get("text", str(int(float(r.get("value", 0.0))))))
 		# On the bar's line, where the eye already is.
-		draw_string(font, Vector2(x1, yb + NAMED_BAR_H + 1.0), text,
+		DrawText.line(self, font, Vector2(x1, yb + NAMED_BAR_H + 1.0), text,
 			HORIZONTAL_ALIGNMENT_RIGHT, VALUE_W, 14, UiPalette.ink("soft"))
 
 ## One tally row: the name in body ink at the row's middle, the marks right of
@@ -141,7 +141,7 @@ func _draw_named(font: Font, track: Color) -> void:
 ## mark writes a dash.
 func _draw_tally_row(font: Font, r: Dictionary, y: float, x0: float, x1: float) -> void:
 	var mid := y + NAMED_ROW_H / 2.0
-	draw_string(font, Vector2(x0, mid + 5.0), String(r.get("label", "")),
+	DrawText.line(self, font, Vector2(x0, mid + 5.0), String(r.get("label", "")),
 		HORIZONTAL_ALIGNMENT_LEFT, x1 - x0, 15, UiPalette.ink("soft"))
 	var per := 10.0
 	if session != null and session.kernel.data != null and session.kernel.data.balance.has("ui_tally_per_mark"):
@@ -177,7 +177,7 @@ func _draw_tally_row(font: Font, r: Dictionary, y: float, x0: float, x1: float) 
 				x += gate_gap
 				in_gate = 0
 	var text := String(r.get("text", str(int(float(r.get("value", 0.0))))))
-	draw_string(font, Vector2(x1, mid + 5.0), text, HORIZONTAL_ALIGNMENT_RIGHT, VALUE_W, 15,
+	DrawText.line(self, font, Vector2(x1, mid + 5.0), text, HORIZONTAL_ALIGNMENT_RIGHT, VALUE_W, 15,
 		UiPalette.ink("soft"))
 
 ## How many strokes a value writes: its WHOLE tens (49 is four strokes, 50 a

@@ -74,10 +74,10 @@ func test_legacy_english_is_shown_as_it_is() -> void:
 ## current, names included, with no change to the kernel or the state.
 func test_the_same_message_reads_in_another_language() -> void:
 	zh = Translation.new()
-	zh.locale = "zh"
+	zh.locale = "xx"
 	zh.add_message("order.refused.not_yours", "{regiment}不归你指挥")
 	TranslationServer.add_translation(zh)
-	TranslationServer.set_locale("zh")
+	TranslationServer.set_locale("xx")
 	var code := _mine()
 	var m := Msg.make("order.refused.not_yours", {"regiment": code})
 	assert_eq(Words.text(repo, state, m), String(Units.row(repo, code, state)["label"]) + "不归你指挥")
@@ -89,9 +89,12 @@ func test_the_same_message_reads_in_another_language() -> void:
 ## under one is named by its code, which the data's completeness test below
 ## checks, not by a literal.
 const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "order.limit.", "opinion.stance.", "ideology.axis.", "calendar.season.", "letter.label.supply_", "letter.label.conduct_", "letter.supply.", "letter.battle.", "card.store.", "card.field.", "order.tradeoff.", "order.route.", "order.supply.", "ui.war.legend.", "ui.war.pennant.", "ui.war.plan.colour.", "ui.missive.column.", "ui.menu.number.", "ui.speaker.", "ui.scene.", "opinion.tie.type.",
+	"army.terrain.", "battle.outcome.", "battle.warrant_status.", "prisoner.status.", "card.king.travel.", "ui.settings.quality.",
+	"army.strength.", "army.compass.", "map.town_group.", "map.town_type.", "map.town_works.", "ui.skill.", "ui.skill_short.",
+	"ui.dossier.tab.", "ui.manors.column.", "intel.wealth.", "aid.occasion.", "ui.talk.opinion_word.",
 	"law.value_", "law.channel_", "law.phrase_", "law.group_", "law.page_", "law.refusal_", "battle.duel.fate.", "battle.duel.worst.", "battle.duel.odds."]
 ## The domains a key literal starts with.
-const DOMAINS := "(?:ui|order|outcome|prisoner|siege|army|battle|news|sighting|supply|intel|diplomacy|hazard|campaign|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter|story)"
+const DOMAINS := "(?:ui|order|outcome|prisoner|siege|army|battle|news|sighting|supply|intel|diplomacy|hazard|campaign|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter|story|map|house|realm|loan)"
 
 
 func _table() -> Dictionary:
@@ -151,12 +154,26 @@ func test_every_mirrored_data_cell_is_a_line_of_the_table() -> void:
 	var table := _table()
 	var offences: Array = []
 	var keys := {}
-	for m: Dictionary in DataCsv.parse_csv(DataCsv.table_path("res://data", "words"), ["table", "field", "key", "columns", "prefix"]):
-		var held: Variant = repo.get(String(m["field"]))
-		var rows: Array = (held as Dictionary).values() if held is Dictionary else held
+	for m: Dictionary in DataCsv.parse_csv(DataCsv.table_path("res://data", "words"), ["table", "field", "key", "columns", "prefix", "ops"]):
+		var rows: Array = repo.mirrored_rows(m)
 		assert_false(rows.is_empty(), "%s has rows" % m["table"])
 		for row: Dictionary in rows:
-			for col: String in String(m["columns"]).split("|"):
+			var op_col := String(m["ops"])
+			if op_col != "":
+				var n := -1
+				for raw: String in String((row.get("_authored", {}) as Dictionary).get(op_col, row[op_col])).split(";", false):
+					if raw.strip_edges() == "":
+						continue
+					n += 1
+					var p := raw.strip_edges().split(":")
+					var at := int(EventEffects.REASON_AT.get(p[0], p.size()))
+					if p.size() <= at or p[at] == "":
+						continue
+					var line := "%s.%d" % [DataRepository.ops_line(row, op_col), n]
+					keys[line] = true
+					if String(table.get(line, "")) != p[at]:
+						offences.append("%s: %s" % [line, p[at].left(40)])
+			for col: String in String(m["columns"]).split("|", false):
 				var authored := String((row.get("_authored", {}) as Dictionary).get(col, row[col]))
 				if authored == "":
 					continue
@@ -201,6 +218,17 @@ func test_an_event_choice_and_a_battle_choice_travel_as_their_lines() -> void:
 		"data.battle_choice.%s.%s.effects_text" % [String(bc["event_id"]), String(bc["choice_id"])])
 
 
+func test_an_ops_own_reason_travels_as_its_line() -> void:
+	var row: Dictionary = repo.event_choices.filter(func(r: Dictionary) -> bool:
+		return r["event_id"] == "ev_01" and r["choice_id"] == "accept")[0]
+	var fresh: GameState = SuiteData.campaign(repo, 42)
+	var out := EventEffects.apply(String(row["effects"]), fresh, repo, DataRepository.authored(row, "label"),
+		DataRepository.ops_line(row, "effects"))
+	assert_eq(out[0]["reason"], DataRepository.authored(row, "label"), "an op with no reason takes the choice's label")
+	assert_eq(out[1]["reason"], Msg.make("data.event_choice.ev_01.accept.effects.1"))
+	assert_eq(Words.text(repo, fresh, out[1]["reason"]), "touched by plain gratitude")
+
+
 func test_a_template_line_reads_its_table_line() -> void:
 	var row: Dictionary = repo.templates.filter(func(r: Dictionary) -> bool:
 		return r["key"] == "concern_grain" and r["trait"] == "")[0]
@@ -212,11 +240,13 @@ func test_a_template_line_reads_its_table_line() -> void:
 
 
 ## A language's table holds no line the English one lacks, and each of its
-## lines fills the same placeholders as the English line (I18N.md §4): a line
+## lines fills the same placeholders as the English line (I18N.md §4; a counted
+## line's forms together, as a language may have fewer forms than English): a line
 ## a table lacks reads in English (the fallback), a line it holds never names
 ## a param the code does not hand it.
 func test_every_table_matches_the_english_lines() -> void:
 	var english := _table()
+	var english_tr: Translation = load(EN)
 	var slot := RegEx.create_from_string("\\{(\\w+)\\}")
 	for file: String in ProjectSettings.get_setting("internationalization/locale/translations", PackedStringArray()):
 		if file == EN:
@@ -234,14 +264,23 @@ func test_every_table_matches_the_english_lines() -> void:
 			if not english.has(key):
 				extra.append(key)
 				continue
-			var want: Array = slot.search_all(String(english[key])).map(func(m: RegExMatch) -> String: return m.get_string(1))
-			var have: Array = slot.search_all(String(tr.get_message(k))).map(func(m: RegExMatch) -> String: return m.get_string(1))
-			want.sort()
-			have.sort()
+			var want := _slots(slot, [String(english[key]), String(english_tr.get_plural_message(k, k, 2))])
+			var have := _slots(slot, [String(tr.get_message(k)), String(tr.get_plural_message(k, k, 2))])
 			if want != have:
 				slots_differ.append(key)
 		assert_eq(extra, [], file + " holds no line the English table lacks")
 		assert_eq(slots_differ, [], file + " fills the English lines' placeholders")
+
+
+## The placeholder names the lines of `forms` fill, each once, sorted.
+static func _slots(slot: RegEx, forms: Array) -> Array:
+	var seen := {}
+	for form: String in forms:
+		for m: RegExMatch in slot.search_all(form):
+			seen[m.get_string(1)] = true
+	var out := seen.keys()
+	out.sort()
+	return out
 
 
 ## A screen's own line hands display values, so it names no param Words reads
@@ -250,6 +289,7 @@ func test_every_table_matches_the_english_lines() -> void:
 ## each with its reason). A plain value under a reserved name is looked up
 ## and shown wrong (#593).
 const CODE_PARAMS := {
+	"ui.recruit.reinforce|regiment": "the regiment's code, shown by its name",
 	"ui.dashboard.account|season": "the season's code, worded and capitalised by {Season}",
 	"ui.war.deploy.supplied_from|town": "the supply town's code",
 	"ui.news.build_milestone|building": "the work's building code",
@@ -258,6 +298,8 @@ const CODE_PARAMS := {
 	"ui.battle.parley.effect_morale|regiment": "the unit's code, a duel effect's `who`",
 	"ui.battle.parley.effect_opinion|character": "the person's id, a duel effect's `who`",
 	"ui.battle.parley.effect_prestige|character": "the person's id, a duel effect's `who`",
+	"ui.map.yield.produce|good": "the good's code",
+	"ui.shell.report_in|season": "the season's code, from the report's title",
 }
 
 
@@ -337,10 +379,45 @@ func test_every_code_word_is_in_the_table() -> void:
 	for row: Dictionary in repo.relationships:
 		want.append("opinion.tie.type." + String(row["rel_type"]))
 	want.append("opinion.tie.type." + RelationshipGraph.MET)
+	for terrain: String in repo.army_terrain_biomes.values():
+		want.append("army.terrain." + terrain)
+	for row: Dictionary in repo.army_height_supply:
+		want.append("army.terrain." + String(row["tier"]))
+	for row: Dictionary in repo.battle_outcomes:
+		want.append("battle.outcome." + String(row["tier"]))
+	for status: String in ["pending", "delivered", "invalid", "refused", "unreported"]:
+		want.append("battle.warrant_status." + status)
+	for status: String in ["proposed", "accepted", "rejected", "fulfilling", "fulfilled", "failed", "unconfirmed"]:
+		want.append("prisoner.status." + status)
+	for travel: String in ["stationary", "travelling", "rendezvous", "following", "safe_departure"]:
+		want.append("card.king.travel." + travel)
+	for tier: String in repo.graphics_quality:
+		want.append("ui.settings.quality." + tier)
 	for tab: String in ["economy", "politics", "military"]:
 		want.append("law.page_" + tab)
 	for key: String in ["unchanged", "cooldown", "gold", "no_recipient", "honour_bound"]:
 		want.append("law.refusal_" + key)
+	for burg: Dictionary in repo.burgs.values():
+		for word: Array in [["map.town_group.", burg.get("group", "")], ["map.town_type.", burg.get("type", "")]]:
+			if String(word[1]) != "" and not want.has(String(word[0]) + String(word[1]).to_lower()):
+				want.append(String(word[0]) + String(word[1]).to_lower())
+	for sk: String in CharacterFactory.SKILLS:
+		want.append_array(["ui.skill." + sk, "ui.skill_short." + sk])
+	for tab: String in SpeakerDossier.TAB_NAMES:
+		want.append("ui.dossier.tab." + tab.to_lower())
+	for column: String in ManorMasterPanel.COLUMNS:
+		want.append("ui.manors.column." + column)
+	for speaker: String in ConversationScene.SPEAKER_CODES:
+		want.append("ui.speaker." + speaker.to_lower())
+	for band: String in ConversationScene.OPINION_BANDS:
+		want.append("ui.talk.opinion_word." + band)
+	for law: Dictionary in repo.laws.values():
+		if String(law.get("kind", "")) in ["choice", "toggle"]:
+			for v: String in law.get("values", []):
+				if not want.has("law.value_" + v):
+					want.append("law.value_" + v)
+	for tier: String in (repo.intel_facts["wealth"] as Dictionary)["tiers"]:
+		want.append("intel.wealth." + tier)
 	var table := _table()
 	assert_eq(want.filter(func(k: String) -> bool: return not table.has(k)), [], "codes with no words")
 
@@ -511,16 +588,18 @@ func test_a_scene_reads_its_texts_in_the_current_language() -> void:
 	bar.free()
 
 
-## The Chinese table is loaded and a choice of it reads its lines (I18N step
-## 24f): a line it holds reads in Chinese, a line it lacks falls back to
-## English, a count still fills its slot.
+## A choice of Chinese reads its lines, a good, a biome and a date included; a
+## count still fills its slot; a language with no table reads in English.
 func test_the_chinese_table_reads_its_lines_and_falls_back() -> void:
 	assert_has(GameSettings.languages(), "zh", "locale/zh.po is listed and loads")
 	var was := TranslationServer.get_locale()
 	TranslationServer.set_locale("zh")
 	assert_eq(Words.say(null, null, "ui.settings.language_name"), "中文")
 	assert_eq(Words.say(null, null, "ui.settings.language", {"name": Words.say(null, null, "ui.settings.language_name")}), "语言：中文")
-	assert_eq(Words.say(null, null, "ui.report.none"), "No detailed battle report has been delivered or witnessed locally.",
-		"a line the table lacks reads in English")
 	assert_eq(Words.text(null, null, Msg.make("words.days", {"n": 3})), "3 天")
+	assert_eq(Words.say(repo, null, "letter.label.good_a_month", {"good": "grain"}), "每月谷物")
+	assert_eq(Words.text(repo, null, MapEconomy.good_label(repo, "iron")), "铁")
+	assert_eq(Words.text(null, null, Calendar.date_of_day(95)), "第 1 年夏季第 5 日")
+	TranslationServer.set_locale("xx")
+	assert_eq(Words.text(null, null, Calendar.date_of_day(95)), "Summer 5, Year 1", "no table: English")
 	TranslationServer.set_locale(was)

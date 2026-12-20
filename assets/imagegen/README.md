@@ -98,7 +98,7 @@ see `docs/art_team/README.md`.
 | `generate.py` | The driver (stdlib only). Reads `prompts.csv` (or `--prompts-file`), fills a template, queues it, downloads the result. |
 | `prompts.csv` | Parsed from the library (516 rows: `id, chapter, dir, title, canvas, width, height, subject, appearance`). Rebuild with `--build-csv` after editing the library; never edit by hand. |
 | `canvas.json` | The `[C-…]` canvas fragments (library §1.3 plus later ones: `C-ESTATE`, `C-ARMS`, `C-TOWN`, `C-TOWNFLAT`, `C-TILEWIDE`, `C-APPICON`, …). |
-| `STYLE_CORE.txt` / `NEGATIVE.txt` | Library appendix A / B: the v2 colour-pencil core for characters, event art, UI icons and the estate paintings. |
+| `STYLE_CORE.txt` / `NEGATIVE.txt` | Library appendix A / B: the v2 colour-pencil core for characters, UI icons and the estate paintings (event art: "Painted event art" below). |
 | `STYLE_CORE_<x>.txt` + `NEGATIVE_<x>.txt` | Other style cores; `--style-file` picks one and its negative pairs by name (`--negative-file` overrides). Present: `map_sepia` (greyscale D- map symbols; natural pieces — trees, hills, fields, marsh — need `--negative-file NEGATIVE_map_sepia_natural.txt` or churches creep in), `satellite_flat` (the biome ground tiles), `town_satblend` (the aerial settlements), `arms_matte` (house and kingdom arms, picked 2026-09-15), `app_icon` (X-01), `ui_vellum` (the U- panel plate). The other experiments were deleted 2026-09-18. |
 | `*_prompts.csv` | Entry sheets outside the library, used with `--prompts-file`: `app_icon_prompts.csv`, `arms_prompts.csv`, `battle_event_prompts.csv`, `cavalry_v2_prompts.csv`, `courier_design_prompts.csv`, `courier_sheet_prompts.csv`, `ground_v2_prompts.csv`, `house_ref_prompts.csv`, `ledger_art_prompts.csv`, `palace_ref_prompts.csv`, `room_concept_prompts.csv`, `room_prop_prompts.csv`, `ship_ref_prompts.csv`, `table_prop_prompts.csv`, `terrain_aerial_prompts.csv`, `title_frame_prompts.csv`, `tree_crown_prompts.csv`, `war_piece_prompts.csv`, `war_room_ref_prompts.csv`, `war_tool_prompts.csv`. `arms_prompts.csv` is generated (see Arms). |
 | `arms_prompts.py` | Writes `arms_prompts.csv` + `arms_art.csv` from the pack's Azgaar `coa` (see Arms). |
@@ -152,7 +152,7 @@ desktop's address; other flags pass through to generate.py. Edits are not split:
 | `goods_icons` | colour G- → `assets/2D/icons/goods/` (64 px) |
 | `decor` | D- ships and whale → `assets/decor/` |
 | `estates` | D-43..D-78 → `assets/manors/<focus>_<size>.png` (greyed, lightened) |
-| `events` | V-35..V-56 (by `event_art.csv`; V-56 planned, not yet rendered) → `assets/2D/events/illustrations/<event_id>.png` (1280×533, colour; cut INTO the scene, so a paper margin round a full-bleed render is trimmed off) |
+| `events` | V-35..V-57 (by `event_art.csv`) → `assets/2D/events/illustrations/<event_id>.png` (1280×294, the audience band's shape, colour; cut INTO the scene at the row's `focus_y` height, so a paper margin round a full-bleed render is trimmed off) |
 | `paintings` | B-01..B-36 → `assets/2D/paintings/estates/` (720×576, colour) |
 | `army_paintings` | B-37..B-42 → `assets/2D/paintings/armies/` |
 | `buildings` | H- → `assets/2D/icons/buildings/bld_<code>.png` (128 px) |
@@ -165,6 +165,15 @@ desktop's address; other flags pass through to generate.py. Edits are not split:
 | `title` | U-27 → `assets/2D/ui/panels/frame.png` (1792×1008, the render as it is) |
 
 Every file is sized by its USE (design px × the ~3x largest window scale), never one size for all.
+
+## Painted event art (V-35..V-57)
+
+The chapter-0 event pictures are hand-painted illustrations (`docs/design/ART_DIRECTION.md`, "Event illustrations"), made in two passes on the desktop at full quality, entries in `event_painted_prompts.csv`:
+
+1. **Draw**: `generate.py --prompts-file event_painted_prompts.csv --ids V-xx --model qwen2512deskfull --style-file STYLE_CORE_event_painted.txt` for a room or a group, `STYLE_CORE_event_painted_wide.txt` for a landscape or a street (it names no people, so the model does not fill the foreground with faces). Open a subject with "exactly N people, nobody else" when the model adds figures.
+2. **Repaint**: `event_repaint.py pad` the render, edit it with `--model qwenedit_deskfull --images <padded> --instruction "$(cat event_repaint_instruction.txt)"` at the edit's own size (forcing `--canvas C-EVENT` on the edit turns the finish garish), then `event_repaint.py fit <padded> <repaint> out/events/V-xx_painted_final.png`. The edit zooms 3-7% into its input; the pad and the fit keep the framing.
+
+`event_art.csv` picks these with the seed cell `painted_final`; install with `install_map_art.py events`. V-37 and V-53 were drawn with the first draft of the room core, which spoke of the people in every scene.
 
 ## Arms
 

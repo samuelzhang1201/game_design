@@ -24,6 +24,8 @@ var _next: Dictionary = {}
 var _tex: Dictionary = {}  # ground_now, ground_next, fall_now, fall_next
 var _blend := 0.0
 var _key_changed := false
+var _turns := 0
+var _maps := 0
 ## The next spell's field being built on a worker: its task id (-1: none) and
 ## the Dictionary the job writes its result into.
 var _job_id := -1
@@ -60,18 +62,48 @@ func apply_quality(row: Dictionary) -> void:
 func _apply_uniforms() -> void:
 	if _mat == null or _tex.is_empty():
 		return
-	_mat.call("set_shader_param", "weather_step_px", float(field.step_px))
+	var uniforms := ground_uniforms()
+	for key: String in uniforms:
+		_mat.call("set_shader_param", key, uniforms[key])
+
+
+## The weather as the ground wears it, by uniform: its maps, its look, its blend now ({} before
+## the first field) — what stands on the ground takes the same (Map3DLayerSward).
+func ground_uniforms() -> Dictionary:
+	if _tex.is_empty():
+		return {}
+	var out := {"weather_on": 1.0, "weather_blend": _blend, "weather_step_px": float(field.step_px),
+		"weather_now": _tex["ground_now"], "weather_next": _tex["ground_next"],
+		# raw sRGB, turned linear in the shader (the heat stops' way)
+		"weather_mud_color": look.mud_color, "weather_snow_color": look.snow_color,
+		"weather_wet_color": look.wet_color, "weather_haze_color": look.haze_color}
 	var floats := look.ground_floats()
 	for key: String in floats:
-		_mat.call("set_shader_param", "weather_" + key, floats[key])
-	# raw sRGB, turned linear in the shader (the heat stops' way)
-	_mat.call("set_shader_param", "weather_mud_color", look.mud_color)
-	_mat.call("set_shader_param", "weather_snow_color", look.snow_color)
-	_mat.call("set_shader_param", "weather_wet_color", look.wet_color)
-	_mat.call("set_shader_param", "weather_haze_color", look.haze_color)
-	_mat.call("set_shader_param", "weather_now", _tex["ground_now"])
-	_mat.call("set_shader_param", "weather_next", _tex["ground_next"])
-	_mat.call("set_shader_param", "weather_on", 1.0)
+		out["weather_" + key] = floats[key]
+	return out
+
+
+## The falling weather (rainfall, snowfall, gust) by uniform, as the woods wear it: its
+## maps, where they lie, and the blend now ({} before the first field). The woods lean
+## harder in rain and a storm (tree_card.gdshaderinc).
+func fall_uniforms() -> Dictionary:
+	if _tex.is_empty():
+		return {}
+	var origin: Array = ctx.meta.get("pack_origin", [0.0, 0.0])
+	return {"fall_on": 1.0, "fall_now": _tex["fall_now"], "fall_next": _tex["fall_next"], "fall_blend": _blend,
+		"pack_origin": Vector2(float(origin[0]), float(origin[1])), "m_per_px": float(ctx.meta.get("m_per_px", 50.0)),
+		"step_px": float(field.step_px)}
+
+
+## Counts up each time ground_uniforms() has changed.
+func turns() -> int:
+	return _turns
+
+
+## Counts up each time the fields' maps were uploaded: a spell turned, the next one landed or
+## the weather was laid afresh; a blend between two spells moves `turns`, never this.
+func maps() -> int:
+	return _maps
 
 
 ## Whether the weather is drawn at all (balance map3d_weather_look).
@@ -123,6 +155,7 @@ func step() -> void:
 	var turned := not is_equal_approx(_blend, float(b["t"])) or _key_changed
 	_key_changed = false
 	_blend = float(b["t"])
+	_turns += int(turned)
 	if houses != null and turned:
 		houses.weather = _house_weather()
 		for mat: ShaderMaterial in houses.surface_mats:
@@ -206,6 +239,7 @@ func _upload() -> void:
 			tex.update(img)
 		else:
 			_tex[pair[0]] = ImageTexture.create_from_image(img)
+	_maps += 1
 	_apply_uniforms()
 
 

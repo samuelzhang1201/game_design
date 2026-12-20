@@ -7,11 +7,8 @@
 [ext_resource type="PackedScene" uid="uid://cbqhq1qgdyef8" path="res://scenes/hud/top_bar.tscn" id="5_iyiwv"]
 [ext_resource type="Theme" uid="uid://clxhwl8aidiul" path="res://assets/2D/ui/theme/paper_theme.tres" id="6_r20hk"]
 [ext_resource type="StyleBox" uid="uid://07pg2yfvp206" path="res://assets/2D/ui/war_table/styles/report_paper.tres" id="7_0llnm"]
-[ext_resource type="StyleBox" uid="uid://dkmwlf8acscqq" path="res://assets/2D/ui/panels/styles/leather_window.tres" id="8_i8gso"]
-[ext_resource type="StyleBox" uid="uid://bjddf0cjlcs34" path="res://assets/2D/ui/panels/styles/audience_banner.tres" id="9_u6c3k"]
-[ext_resource type="StyleBox" uid="uid://36epxikbc22a" path="res://assets/2D/ui/panels/styles/portrait_frame.tres" id="10_x07jl"]
-[ext_resource type="Script" uid="uid://dgo56mr5okaon" path="res://scripts/ui/audience_backdrop.gd" id="11_yn8im"]
 [ext_resource type="Script" uid="uid://c8yt5sqfl0t3h" path="res://scripts/ui/heraldic_shield.gd" id="12_atpxh"]
+[ext_resource type="StyleBox" path="res://assets/2D/ui/war_table/styles/talk_sheet.tres" id="20_tsheet"]
 [ext_resource type="StyleBox" uid="uid://clgvpa72i73d2" path="res://assets/2D/ui/panels/styles/bar_track.tres" id="13_8vu3j"]
 [ext_resource type="StyleBox" uid="uid://x16loajcjew1" path="res://assets/2D/ui/panels/styles/leather_council.tres" id="14_dekjd"]
 [ext_resource type="FontVariation" path="res://assets/fonts/roles/tab.tres" id="15_vql7j"]
@@ -20,69 +17,30 @@
 [ext_resource type="Script" uid="uid://dq7am4164rjll" path="res://scripts/ui/map/spy_order_menu.gd" id="18_2l08m"]
 [ext_resource type="PackedScene" uid="uid://rkch67nhd00f" path="res://scenes/war_table/council_seal.tscn" id="19_wq8a6"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bwxhs"]
-content_margin_left = 14.0
-content_margin_top = 1.0
-content_margin_right = 14.0
-content_margin_bottom = 1.0
-bg_color = Color(0.1764706, 0.14509805, 0.11372549, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.29411766, 0.24313726, 0.1882353, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
+[sub_resource type="Gradient" id="Gradient_tdim"]
+offsets = PackedFloat32Array(0, 0.42, 1)
+colors = PackedColorArray(0, 0, 0, 0, 0, 0, 0, 0.06, 0, 0, 0, 0.52)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tu635"]
-content_margin_left = 14.0
-content_margin_top = 1.0
-content_margin_right = 14.0
-content_margin_bottom = 1.0
-bg_color = Color(0.23529412, 0.1882353, 0.14117648, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.8784314, 0.73333335, 0.41568628, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_tdim"]
+gradient = SubResource("Gradient_tdim")
+width = 8
+height = 128
+fill_to = Vector2(0, 1)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_0ixgi"]
-content_margin_left = 14.0
-content_margin_top = 1.0
-content_margin_right = 14.0
-content_margin_bottom = 1.0
-bg_color = Color(0.20392157, 0.16470589, 0.1254902, 1)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_paint"]
+content_margin_left = 3.0
+content_margin_top = 3.0
+content_margin_right = 3.0
+content_margin_bottom = 3.0
+bg_color = Color(0.16470589, 0.11764706, 0.078431375, 1)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.8784314, 0.73333335, 0.41568628, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_73ewc"]
-content_margin_left = 14.0
-content_margin_top = 1.0
-content_margin_right = 14.0
-content_margin_bottom = 1.0
-bg_color = Color(0.12156863, 0.101960786, 0.08235294, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.29411766, 0.24313726, 0.1882353, 0.6)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
+border_color = Color(0.09019608, 0.0627451, 0.039215688, 1)
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 9
+shadow_offset = Vector2(4, 8)
 
 [node name="ConversationScene" type="Control" unique_id=1715265354 node_paths=PackedStringArray("narration_left_frame", "narration_right_frame", "narration_left", "narration_right")]
 editor_description = "Under balance ui_war_table 0 the screen strips the table, compass and seal and lays out the 2026-09-28 leather in code (_dress_leather)."
@@ -93,10 +51,12 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_crqts")
-narration_left_frame = NodePath("AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/NarrationLeftFrame")
-narration_right_frame = NodePath("AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/NarrationRightFrame")
-narration_left = NodePath("AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/NarrationLeftFrame/NarrationLeft")
-narration_right = NodePath("AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/NarrationRightFrame/NarrationRight")
+sheet_height = 224.0
+event_sheet_height = 330.0
+narration_left_frame = NodePath("AudienceLayer/Stage/Above/NarrationLeftFrame")
+narration_right_frame = NodePath("AudienceLayer/Stage/Above/NarrationRightFrame")
+narration_left = NodePath("AudienceLayer/Stage/Above/NarrationLeftFrame/NarrationLeft")
+narration_right = NodePath("AudienceLayer/Stage/Above/NarrationRightFrame/NarrationRight")
 
 [node name="Bg" type="ColorRect" parent="." unique_id=87825667]
 unique_name_in_owner = true
@@ -136,9 +96,265 @@ theme_override_styles/panel = ExtResource("4_ya6at")
 unique_name_in_owner = true
 layout_mode = 1
 
+[node name="AudienceLayer" type="Control" parent="." unique_id=732824053]
+unique_name_in_owner = true
+editor_description = "Laid exactly over MapPanel at runtime (it follows the map when the council column opens) and shown only while someone speaks, an event stands or the opening narration reads. The table under the talk: the speaker stands in Above, cut at the waist by the sheet's top edge; the sheet lies along the map's foot. The figure, the painting, the words and the options are filled at runtime."
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = 67.0
+offset_right = -12.0
+offset_bottom = -48.0
+mouse_filter = 2
+
+[node name="AudienceDim" type="TextureRect" parent="AudienceLayer" unique_id=298133399]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_tdim")
+expand_mode = 1
+
+[node name="Stage" type="VBoxContainer" parent="AudienceLayer" unique_id=234161036]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_right = -10.0
+offset_bottom = -10.0
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Above" type="Control" parent="AudienceLayer/Stage" unique_id=1861341048]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Figure" type="AspectRatioContainer" parent="AudienceLayer/Stage/Above" unique_id=735091587]
+unique_name_in_owner = true
+editor_description = "The speaker, head to waist (SpeakerDossier.fill_figure), standing behind the sheet: its foot runs under the sheet's top edge, so the cut never shows. No frame."
+layout_mode = 1
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = 10.0
+offset_right = 338.0
+offset_bottom = 40.0
+mouse_filter = 2
+ratio = 1.191
+stretch_mode = 2
+alignment_horizontal = 0
+alignment_vertical = 2
+
+[node name="FigureArt" type="Control" parent="AudienceLayer/Stage/Above/Figure" unique_id=235428632]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="NarrationLeftFrame" type="AspectRatioContainer" parent="AudienceLayer/Stage/Above" unique_id=473840128]
+visible = false
+layout_mode = 1
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = 10.0
+offset_right = 338.0
+offset_bottom = 40.0
+mouse_filter = 2
+ratio = 1.191
+stretch_mode = 2
+alignment_horizontal = 0
+alignment_vertical = 2
+
+[node name="NarrationLeft" type="Control" parent="AudienceLayer/Stage/Above/NarrationLeftFrame" unique_id=12458185]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="NarrationRightFrame" type="AspectRatioContainer" parent="AudienceLayer/Stage/Above" unique_id=832709342]
+visible = false
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -338.0
+offset_top = 10.0
+offset_right = -18.0
+offset_bottom = 40.0
+mouse_filter = 2
+ratio = 1.191
+stretch_mode = 2
+alignment_horizontal = 2
+alignment_vertical = 2
+
+[node name="NarrationRight" type="Control" parent="AudienceLayer/Stage/Above/NarrationRightFrame" unique_id=1393944360]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="EventPainting" type="AspectRatioContainer" parent="AudienceLayer/Stage/Above" unique_id=734507842]
+unique_name_in_owner = true
+editor_description = "An event's illustration, a painting laid on the table above the sheet beside the presenter; its foot slips under the sheet's edge."
+visible = false
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 352.0
+offset_top = 14.0
+offset_right = -30.0
+offset_bottom = 10.0
+mouse_filter = 2
+ratio = 4.354
+stretch_mode = 2
+alignment_horizontal = 0
+alignment_vertical = 2
+
+[node name="EventFrame" type="PanelContainer" parent="AudienceLayer/Stage/Above/EventPainting" unique_id=1217642469]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_paint")
+
+[node name="EventArt" type="TextureRect" parent="AudienceLayer/Stage/Above/EventPainting/EventFrame" unique_id=1984912314]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="TalkSheet" type="PanelContainer" parent="AudienceLayer/Stage" unique_id=1180100763]
+unique_name_in_owner = true
+editor_description = "The sheet the talk is written on, laid along the foot of the map: its height is the beat's (sheet_height, or event_sheet_height for an event's longer prose, on the screen's root). Its left margin is the room the speaker stands in."
+custom_minimum_size = Vector2(0, 224)
+layout_mode = 2
+theme = ExtResource("6_r20hk")
+theme_override_styles/panel = ExtResource("20_tsheet")
+
+[node name="SheetRow" type="HBoxContainer" parent="AudienceLayer/Stage/TalkSheet" unique_id=1929235597]
+layout_mode = 2
+theme_override_constants/separation = 36
+
+[node name="WordsSide" type="VBoxContainer" parent="AudienceLayer/Stage/TalkSheet/SheetRow" unique_id=1042209875]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="NameRow" type="VBoxContainer" parent="AudienceLayer/Stage/TalkSheet/SheetRow/WordsSide" unique_id=986709364]
+unique_name_in_owner = true
+editor_description = "The sheet's heading: the name (or an event's title) on its own line, then the seat and house with the opinion line at the right. The name and the seat wrap rather than widen the sheet past the map, so nothing is cut."
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="NameLine" type="HBoxContainer" parent="AudienceLayer/Stage/TalkSheet/SheetRow/WordsSide/NameRow" unique_id=1996317312]
+unique_name_in_owner = true
+editor_description = "The speaker's name, its first letter in rubric: a click opens their record in the left column."
+layout_mode = 2
+size_flags_vertical = 8
+tooltip_text = "Their record, in the left column"
+mouse_default_cursor_shape = 2
+theme_override_constants/separation = 0
+
+[node name="NameInitial" type="Label" parent="AudienceLayer/Stage/TalkSheet/SheetRow/WordsSide/NameRow/NameLine" unique_id=1151384104]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 0
+mouse_filter = 1
+theme_type_variation = &"TalkInitial"
+
+[node name="NameRest" type="Label" parent="AudienceLayer/Stage/TalkSheet/SheetRow/WordsSide/NameRow/NameLine" unique_id=1407047972]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+theme_type_variation = &"TalkName"
+autowrap_mode = 3
+
+[node name="SeatRow" type="HBoxContainer" parent="AudienceLayer/Stage/TalkSheet/SheetRow/WordsSide/NameRow" unique_id=1364920815]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="NameSeat" type="Label" parent="AudienceLayer/Stage/TalkSheet/SheetRow/WordsSide/NameRow/SeatRow" unique_id=1372288418]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 8
+theme_type_variation = &"TalkSeat"
+autowrap_mode = 3
+
+[node name="OpinionLine" type="Label" parent="AudienceLayer/Stage/TalkSheet/SheetRow/WordsSide/NameRow/SeatRow" unique_id=450962055]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 8
+size_flags_vertical = 8
+mouse_filter = 0
+theme_type_variation = &"TalkOpinion"
+horizontal_alignment = 2
+
+[node name="SpeechScroll" type="ScrollContainer" parent="AudienceLayer/Stage/TalkSheet/SheetRow/WordsSide" unique_id=750269945]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="SpeechLabel" type="RichTextLabel" parent="AudienceLayer/Stage/TalkSheet/SheetRow/WordsSide/SpeechScroll" unique_id=406217690]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TalkSpeech"
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+
+[node name="TalkRow" type="HBoxContainer" parent="AudienceLayer/Stage/TalkSheet/SheetRow/WordsSide" unique_id=1998169497]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="OrderCaption" type="Label" parent="AudienceLayer/Stage/TalkSheet/SheetRow/WordsSide/TalkRow" unique_id=1216516875]
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"TalkOrderCaption"
+text = "In your own hand"
+
+[node name="FreeText" type="LineEdit" parent="AudienceLayer/Stage/TalkSheet/SheetRow/WordsSide/TalkRow" unique_id=1977016553]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TalkOrder"
+placeholder_text = "Speak your mind..."
+
+[node name="ChoicesSide" type="VBoxContainer" parent="AudienceLayer/Stage/TalkSheet/SheetRow" unique_id=1792264322]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(250, 0)
+layout_mode = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="RepliesBox" type="VBoxContainer" parent="AudienceLayer/Stage/TalkSheet/SheetRow/ChoicesSide" unique_id=55065672]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ContinueButton" type="Button" parent="AudienceLayer/Stage/TalkSheet/SheetRow/ChoicesSide" unique_id=15812504]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"TalkOption"
+text = "Wave them on"
+alignment = 0
+
+[node name="Mark" type="Label" parent="AudienceLayer/Stage/TalkSheet/SheetRow/ChoicesSide/ContinueButton" unique_id=1095454897]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 16.0
+offset_bottom = 24.0
+mouse_filter = 2
+theme_type_variation = &"TalkMark"
+text = "¶"
+
 [node name="MinisterPanel" type="PanelContainer" parent="." unique_id=1501378524]
 unique_name_in_owner = true
-editor_description = "At runtime its cards write in paper ink (WarTable.ink_column) and its paper is drawn only as tall as the realm's card (WarTable.fit_report); the cards themselves are added in code."
+editor_description = "The facts column. It lies over the talk stage (it follows AudienceLayer among the children) because it is what the player asked to look at; the sheet's words start right of it. At runtime its cards write in paper ink (WarTable.ink_column) and its paper is drawn only as tall as the realm's card (WarTable.fit_report); the cards themselves are added in code."
 layout_mode = 0
 anchor_bottom = 1.0
 offset_left = 12.0
@@ -153,125 +369,24 @@ metadata/paper_ground = Color(0.8235294, 0.7411765, 0.5647059, 1)
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="AudienceLayer" type="Control" parent="." unique_id=732824053]
+[node name="PersonCard" type="VBoxContainer" parent="MinisterPanel/MVBox" unique_id=651905195]
 unique_name_in_owner = true
-editor_description = "Laid exactly over MapPanel at runtime (it follows the map when the council column opens) and shown only while someone speaks or an event stands; the speaker, words, portrait, chips, skills and replies are filled at runtime."
-anchors_preset = 0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 12.0
-offset_top = 67.0
-offset_right = -12.0
-offset_bottom = -48.0
-mouse_filter = 2
-
-[node name="AudienceDim" type="ColorRect" parent="AudienceLayer" unique_id=1829424282]
-unique_name_in_owner = true
-layout_mode = 0
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-color = Color(0, 0, 0, 0.35)
-
-[node name="AudienceCenter" type="CenterContainer" parent="AudienceLayer" unique_id=728702222]
-layout_mode = 0
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-
-[node name="AudienceWindow" type="PanelContainer" parent="AudienceLayer/AudienceCenter" unique_id=201120120]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(760, 500)
-layout_mode = 2
-theme_override_styles/panel = ExtResource("8_i8gso")
-
-[node name="AudienceCol" type="VBoxContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow" unique_id=5494348]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="AudienceBanner" type="PanelContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol" unique_id=1193525787]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_styles/panel = ExtResource("9_u6c3k")
-
-[node name="AudienceTitle" type="Label" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBanner" unique_id=1782393403]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"TitleLabel"
-theme_override_font_sizes/font_size = 24
-horizontal_alignment = 1
-text_overrun_behavior = 3
-
-[node name="EventArt" type="TextureRect" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol" unique_id=2422067]
-unique_name_in_owner = true
+editor_description = "The person on the sheet, opened by a click on their name: plate, opinion and its reasons, traits, skills and the BIO / SKILLS / TIES pages (SpeakerDossier). Filled at runtime."
 visible = false
-custom_minimum_size = Vector2(0, 170)
-clip_contents = true
-layout_mode = 2
-mouse_filter = 2
-expand_mode = 1
-stretch_mode = 6
-
-[node name="AudienceBody" type="HBoxContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol" unique_id=2079333202]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 16
-
-[node name="NarrationLeftFrame" type="PanelContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody" unique_id=1980395176]
-visible = false
-layout_mode = 2
-size_flags_vertical = 0
-mouse_filter = 2
-theme_override_styles/panel = ExtResource("10_x07jl")
-
-[node name="NarrationLeft" type="Control" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/NarrationLeftFrame" unique_id=2135733396]
-custom_minimum_size = Vector2(150, 200)
-clip_contents = true
-layout_mode = 2
-mouse_filter = 2
-
-[node name="PortraitSide" type="VBoxContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody" unique_id=21984348]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(230, 0)
-layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="PortraitFrame" type="PanelContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/PortraitSide" unique_id=309489969]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_styles/panel = ExtResource("10_x07jl")
-
-[node name="FrameStack" type="Control" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/PortraitSide/PortraitFrame" unique_id=2044004590]
-custom_minimum_size = Vector2(222, 250)
-clip_contents = true
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Backdrop" type="Control" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/PortraitSide/PortraitFrame/FrameStack" unique_id=12856135]
-unique_name_in_owner = true
-anchors_preset = 0
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-script = ExtResource("11_yn8im")
-
-[node name="PortraitBox" type="Control" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/PortraitSide/PortraitFrame/FrameStack" unique_id=1046049573]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(222, 250)
-clip_contents = true
-anchors_preset = 0
-mouse_filter = 2
-
-[node name="DossierHead" type="VBoxContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/PortraitSide" unique_id=648232450]
+[node name="DossierHead" type="VBoxContainer" parent="MinisterPanel/MVBox/PersonCard" unique_id=1430844373]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="PlateRow" type="HBoxContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/PortraitSide/DossierHead" unique_id=526732014]
+[node name="PlateRow" type="HBoxContainer" parent="MinisterPanel/MVBox/PersonCard/DossierHead" unique_id=1643017009]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="PlateArms" type="Control" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/PortraitSide/DossierHead/PlateRow" unique_id=689386084]
+[node name="PlateArms" type="Control" parent="MinisterPanel/MVBox/PersonCard/DossierHead/PlateRow" unique_id=41528183]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(30.6, 36)
@@ -280,35 +395,32 @@ size_flags_vertical = 4
 mouse_filter = 2
 script = ExtResource("12_atpxh")
 
-[node name="MinisterName" type="Label" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/PortraitSide/DossierHead/PlateRow" unique_id=1198441752]
+[node name="MinisterName" type="Label" parent="MinisterPanel/MVBox/PersonCard/DossierHead/PlateRow" unique_id=644828723]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"HeaderLabel"
-theme_override_font_sizes/font_size = 24
-horizontal_alignment = 1
+size_flags_vertical = 4
+theme_type_variation = &"CardTitle"
+theme_override_font_sizes/font_size = 20
 autowrap_mode = 3
 
-[node name="MinisterTitle" type="Label" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/PortraitSide/DossierHead" unique_id=89395367]
+[node name="MinisterTitle" type="Label" parent="MinisterPanel/MVBox/PersonCard/DossierHead" unique_id=436785789]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.5411765, 0.49019608, 0.40784314, 1)
-theme_override_font_sizes/font_size = 14
-horizontal_alignment = 1
+theme_type_variation = &"CardHint"
 
-[node name="OpinionRow" type="HBoxContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/PortraitSide/DossierHead" unique_id=1856260727]
+[node name="OpinionRow" type="HBoxContainer" parent="MinisterPanel/MVBox/PersonCard/DossierHead" unique_id=1181705021]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="OpinionCaption" type="Label" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/PortraitSide/DossierHead/OpinionRow" unique_id=339850126]
+[node name="OpinionCaption" type="Label" parent="MinisterPanel/MVBox/PersonCard/DossierHead/OpinionRow" unique_id=884761285]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.7490196, 0.68235296, 0.56078434, 1)
-theme_override_font_sizes/font_size = 13
+theme_type_variation = &"CardLabel"
 text = "Opinion"
 
-[node name="OpinionBar" type="ProgressBar" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/PortraitSide/DossierHead/OpinionRow" unique_id=133462869]
+[node name="OpinionBar" type="ProgressBar" parent="MinisterPanel/MVBox/PersonCard/DossierHead/OpinionRow" unique_id=448513090]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(40, 8)
 layout_mode = 2
@@ -318,70 +430,31 @@ theme_override_styles/background = ExtResource("13_8vu3j")
 min_value = -100.0
 show_percentage = false
 
-[node name="OpinionValue" type="Label" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/PortraitSide/DossierHead/OpinionRow" unique_id=406909870]
+[node name="OpinionValue" type="Label" parent="MinisterPanel/MVBox/PersonCard/DossierHead/OpinionRow" unique_id=629222567]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 0
-theme_override_font_sizes/font_size = 16
+theme_type_variation = &"CardValue"
+theme_override_font_sizes/font_size = 15
 
-[node name="TraitChips" type="HFlowContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/PortraitSide/DossierHead" unique_id=2109190645]
+[node name="TraitChips" type="HFlowContainer" parent="MinisterPanel/MVBox/PersonCard/DossierHead" unique_id=698077147]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 4
 theme_override_constants/v_separation = 4
 
-[node name="SkillBadges" type="HBoxContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/PortraitSide/DossierHead" unique_id=963584170]
+[node name="SkillBadges" type="HBoxContainer" parent="MinisterPanel/MVBox/PersonCard/DossierHead" unique_id=1302453463]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 3
 alignment = 1
 
-[node name="WordsSide" type="VBoxContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody" unique_id=504679425]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 8
-
-[node name="NameRow" type="HBoxContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide" unique_id=982060976]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="NameLabel" type="Label" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide/NameRow" unique_id=2132591442]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"HeaderLabel"
-theme_override_font_sizes/font_size = 20
-autowrap_mode = 3
-
-[node name="TabsRow" type="HBoxContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide/NameRow" unique_id=450382933]
+[node name="TabsRow" type="HBoxContainer" parent="MinisterPanel/MVBox/PersonCard" unique_id=118219197]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 2
 
-[node name="SpeechRule" type="HSeparator" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide" unique_id=2108097447]
-layout_mode = 2
-
-[node name="SpeechScroll" type="ScrollContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide" unique_id=1348874801]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 120)
-layout_mode = 2
-size_flags_vertical = 3
-horizontal_scroll_mode = 0
-
-[node name="SpeechLabel" type="RichTextLabel" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide/SpeechScroll" unique_id=395748444]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/default_color = Color(0.93333334, 0.8901961, 0.79607844, 1)
-theme_override_font_sizes/normal_font_size = 18
-theme_override_font_sizes/bold_font_size = 18
-theme_override_font_sizes/italics_font_size = 18
-bbcode_enabled = true
-fit_content = true
-scroll_active = false
-
-[node name="DossierPages" type="ScrollContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide" unique_id=1253006735]
+[node name="DossierPages" type="ScrollContainer" parent="MinisterPanel/MVBox/PersonCard" unique_id=42286781]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(0, 60)
@@ -389,105 +462,60 @@ layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="PagesBox" type="VBoxContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide/DossierPages" unique_id=2040661009]
+[node name="PagesBox" type="VBoxContainer" parent="MinisterPanel/MVBox/PersonCard/DossierPages" unique_id=1171864317]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 4
 
-[node name="BioTab" type="VBoxContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide/DossierPages/PagesBox" unique_id=312797890]
+[node name="BioTab" type="VBoxContainer" parent="MinisterPanel/MVBox/PersonCard/DossierPages/PagesBox" unique_id=1166675335]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 5
 
-[node name="BioArt" type="Control" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide/DossierPages/PagesBox/BioTab" unique_id=1538176702]
+[node name="BioArt" type="Control" parent="MinisterPanel/MVBox/PersonCard/DossierPages/PagesBox/BioTab" unique_id=1540393027]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 225)
 clip_contents = true
 layout_mode = 2
 size_flags_horizontal = 4
 
-[node name="SkillsTab" type="VBoxContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide/DossierPages/PagesBox" unique_id=840108354]
+[node name="SkillsTab" type="VBoxContainer" parent="MinisterPanel/MVBox/PersonCard/DossierPages/PagesBox" unique_id=812410133]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 5
 
-[node name="SkillRows" type="VBoxContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide/DossierPages/PagesBox/SkillsTab" unique_id=1706581823]
+[node name="SkillRows" type="VBoxContainer" parent="MinisterPanel/MVBox/PersonCard/DossierPages/PagesBox/SkillsTab" unique_id=1847857777]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 3
 
-[node name="ToolsSep" type="HSeparator" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide/DossierPages/PagesBox/SkillsTab" unique_id=407536255]
+[node name="ToolsSep" type="HSeparator" parent="MinisterPanel/MVBox/PersonCard/DossierPages/PagesBox/SkillsTab" unique_id=451662115]
 layout_mode = 2
 
-[node name="ToolsTitle" type="Label" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide/DossierPages/PagesBox/SkillsTab" unique_id=1627078635]
+[node name="ToolsTitle" type="Label" parent="MinisterPanel/MVBox/PersonCard/DossierPages/PagesBox/SkillsTab" unique_id=1149232498]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"SectionLabel"
-theme_override_font_sizes/font_size = 14
+theme_type_variation = &"CardSection"
 text = "TOOLS"
 
-[node name="ToolsList" type="VBoxContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide/DossierPages/PagesBox/SkillsTab" unique_id=1129259270]
+[node name="ToolsList" type="VBoxContainer" parent="MinisterPanel/MVBox/PersonCard/DossierPages/PagesBox/SkillsTab" unique_id=1003843138]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 2
 
-[node name="TiesTab" type="VBoxContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide/DossierPages/PagesBox" unique_id=1927949843]
+[node name="TiesTab" type="VBoxContainer" parent="MinisterPanel/MVBox/PersonCard/DossierPages/PagesBox" unique_id=568568332]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 5
 
-[node name="TiesText" type="Label" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide/DossierPages/PagesBox/TiesTab" unique_id=1594497305]
+[node name="TiesText" type="Label" parent="MinisterPanel/MVBox/PersonCard/DossierPages/PagesBox/TiesTab" unique_id=646702028]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
+theme_type_variation = &"CardText"
 autowrap_mode = 3
-
-[node name="RepliesBox" type="VBoxContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide" unique_id=1386643097]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 5
-
-[node name="TalkRow" type="HBoxContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide" unique_id=1776119914]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="FreeText" type="LineEdit" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide/TalkRow" unique_id=514208069]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(240, 0)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 15
-placeholder_text = "Speak your mind..."
-
-[node name="ContinueButton" type="Button" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide/TalkRow" unique_id=1730821104]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 36)
-layout_mode = 2
-size_flags_vertical = 4
-focus_mode = 0
-theme_override_font_sizes/font_size = 15
-theme_override_styles/normal = SubResource("StyleBoxFlat_bwxhs")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_tu635")
-theme_override_styles/hover = SubResource("StyleBoxFlat_0ixgi")
-theme_override_styles/disabled = SubResource("StyleBoxFlat_73ewc")
-text = "Wave them on"
-
-[node name="NarrationRightFrame" type="PanelContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody" unique_id=759812131]
-visible = false
-layout_mode = 2
-size_flags_vertical = 0
-mouse_filter = 2
-theme_override_styles/panel = ExtResource("10_x07jl")
-
-[node name="NarrationRight" type="Control" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/NarrationRightFrame" unique_id=481542770]
-custom_minimum_size = Vector2(150, 200)
-clip_contents = true
-layout_mode = 2
-mouse_filter = 2
 
 [node name="DialoguePanel" type="PanelContainer" parent="." unique_id=1370593479]
 unique_name_in_owner = true

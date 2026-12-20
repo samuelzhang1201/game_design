@@ -1,4 +1,5 @@
 extends SessionTest
+const SuiteData := preload("res://tests/suite_data.gd")
 ## The regiment's right-click orders: the menu's rows are
 ## data, MARCH is AIMED — the menu only arms the map and the next click on
 ## the ground is the destination — and every order goes through
@@ -41,6 +42,7 @@ var _map: FakeMap
 
 func before_each() -> void:
 	session.run(&"start_campaign", [42])
+	session.fixture(func(s: GameState) -> void: SuiteData.summoned(session.kernel.data, s))
 	session.clock.set_speed(0)
 	_menu = ArmyOrderMenu.new()
 	add_child_autofree(_menu)

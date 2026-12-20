@@ -32,9 +32,11 @@ once, at the manor (invariant 11).
 
 ## 2. Ownership — houses
 
-- **A house is a family name.** There is no House entity in the kernel
-  (houses are `Character.family_name`, `house_bindings.csv`, and
-  `MapObjects.house_name_of`). A manor's owner is a family-name string, and
+- **A house is a family name** (`Character.family_name`,
+  `house_bindings.csv`, `MapObjects.house_name_of`). What a house of the
+  player's realm has besides its land — a purse, unpaid dues, a memory — is
+  its record in `GameState.houses` (`HouseContract`, `ECONOMY_SYSTEM.md`
+  §4). A manor's owner is a family-name string, and
   "the crown" is the player's family (`MapManors.crown`: the `you`
   character's family name, else `GameState.player_setup.family_name`).
 - **Default owner** of an unmoved manor = the house of its province
@@ -81,7 +83,7 @@ moves.
 | People | WHOLE people (spec 2026-09-14 §4.1): the province's **rural** population (ledger `economy.provinces.<p>.rural_population`) apportioned by weight `area × land_value` over the province's manors, plus its **urban** population apportioned over the manors that have a burg by the burgs' pack populations — both by the largest-remainder method (`MapManors.apportion`, `people_table`, `people_of`). Manors therefore always sum EXACTLY to the province — the tie to province data that was asked for, and nothing to keep in sync. The earlier float share (`population_of`) is gone. | ledger |
 | Output | `ManorEconomy.line_of`'s `units`: the chief good (§5a), the buildings' `produce_good/units`, and, for a manor with a town, the pack's `production.csv` rows for its burg — each × the good's growth index, whole units a month, their worth split into the strategic and civil pools by `data/economy/goods_economy.csv` | `production.csv`, `goods_economy.csv` |
 | Buildings | the list in `GameState.manor_buildings {cell_id: [building_code]}`, works in progress in `manor_works` (§5b); catalogue **`data/economy/manor_buildings.csv`** (`building_code,label,tier,land,prereq,cost_gold,civil_cost,build_days,tax_bonus,output_bonus,defence_bonus,church_bonus,gold_per_tick,grain_per_tick,contentment_per_tick,unrest_per_tick,produce_good,produce_units,notes` — `civil_cost` is the one price the game charges and `cost_gold` is unused, kept for the library): 22 buildings in three tiers (§5d) | CSV |
-| Tax (rent) | A MONTH of whole gold, §4.2 of the economy-and-staging spec (2026-09-14, removed in b2e83ec; see git history): `round(people / 1000 × manor_tax_per_1000 × tax_rate / tax_rate_base × (1 + Σ tax_bonus))`, plus its town's tariff `round(town_goods_gold × tariff_rate × tariff_per_sales_tax / 100)`. `ManorEconomy.line_of` computes it (the only rounding in the economy), `RealmEconomy` sums it into provinces and the realm, and the month's end settles it into the two purses (§5c). Other houses' taxes are shown on the card as what the house earns (no house treasuries exist — the number is information and a price input, not a ledger). | `balance.csv` `manor_tax_per_1000`, `tax_rate_base`, `tariff_per_sales_tax` |
+| Tax (rent) | A MONTH of whole gold, §4.2 of the economy-and-staging spec (2026-09-14, removed in b2e83ec; see git history): `round(people / 1000 × manor_tax_per_1000 × tax_rate / tax_rate_base × (1 + Σ tax_bonus))`, plus its town's tariff `round(town_goods_gold × tariff_rate × tariff_per_sales_tax / 100)`. `ManorEconomy.line_of` computes it (the only rounding in the economy), `RealmEconomy` sums it into provinces and the realm, and the month's end settles it into the purse of the house that holds the manor (§5c). | `balance.csv` `manor_tax_per_1000`, `tax_rate_base`, `tariff_per_sales_tax` |
 | Defence | `manor_defence_base + Σ defence_bonus` — displayed now, for the seizure resolution later | `economy/balance.csv` |
 | Value (price) | see §5 | `balance.csv` |
 | Actions | BUY / SELL / BUILD / HURRY / DEMOLISH / WORK (focus) / SEIZE buttons, shown by legality (§5) | — |
@@ -126,8 +128,8 @@ reeve…); the prices below are charged by the order itself.
 
 | Order | Params | Legal when | Effect | Costs |
 |---|---|---|---|---|
-| `MANOR_BUY` | `manor` | not crown-held, and one of (§5c): in a province the crown controls or a province of the realm bordering one — `lord_gold` ≥ price; across the border, a manor whose cell touches the realm — `treasury` ≥ price + fee | inside the realm: owner → crown, `lord_gold` −price. Across the border: `treasury` −price, the manor is annexed into the richest bordering province of the realm (`MapManors.annex`) and held by that province's house. Either way the selling house's characters: opinion +`manor_trade_goodwill`; its councillor's `wealth` +`manor_trade_wealth`; `manor_log` "bought from House X for N" | price (formula) + 2 gold fee |
-| `MANOR_SELL` | `manor` | crown-held, in the realm, and the province's house is not the crown | owner → the province's house; `lord_gold` +value × `manor_sell_ratio` | 2 gold fee |
+| `MANOR_BUY` | `manor` | not crown-held, and one of (§5c): in a province the crown controls or a province of the realm bordering one — `lord_gold` ≥ price; across the border, a manor whose cell touches the realm — `treasury` ≥ price + fee | inside the realm: owner → crown, `lord_gold` −price, which enters the selling house's purse. A house of the realm does not sell the manor whose loss would cost it control of its province (its regiments follow that control) unless its regard is `house_sell_keep_regard` (50) or more or its unpaid dues pass `house_sell_keep_dues_months` (12) months of its dues (`ECONOMY_SYSTEM.md` §5.1). Across the border: `treasury` −price, the manor is annexed into the richest bordering province of the realm (`MapManors.annex`) and held by that province's house. Either way the selling house's characters: opinion +`manor_trade_goodwill`; its councillor's `wealth` +`manor_trade_wealth`; `manor_log` "bought from House X for N" | price (formula) + 2 gold fee |
+| `MANOR_SELL` | `manor` | crown-held, in the realm, the province's house is not the crown, and its purse holds the price | owner → the province's house; `lord_gold` +value × `manor_sell_ratio`, out of that house's purse | 2 gold fee |
 | `MANOR_BUILD` | `manor, building` | crown-held, province crown-controlled, the ground and prerequisites allow it (§5d), not standing or begun, a free slot, the lord's CIVIL stores (`lord_civil`) ≥ the building's `civil_cost` | the work begins (`manor_works`), finishing after `build_days`; `lord_civil` −`civil_cost` | building's `civil_cost` + 1 gold fee |
 | `MANOR_SEIZE` | `manor` | in the player's realm, not crown-held, `manor_seize_enabled` = 1 (it is **0**: the order is refused and its button hidden) | **skeleton**: owner → crown with reason "seized by force"; legitimacy −`manor_seize_legitimacy`; unrest +`manor_seize_unrest`; the house's characters opinion −`manor_seize_outrage`; `manor_log`. Resolution is automatic success; the defence number is displayed but not rolled. The regiments now have state (`ArmySystem`, 2026-09-17: morale, wounded, supplies, training and a power figure) but no combat resolution yet — when it lands (PRD RD-1..3) the outcome tier plugs in here. **Not yet built.** | 10 gold fee (the men-at-arms' pay) |
 
@@ -144,10 +146,11 @@ sell   = round(value × manor_sell_ratio)
 ```
 
 `opinion` (−100..100) is the selling house's council member's opinion of the
-player when the family has a seat, else any character of the family's, else
-0 for a house with no voice at court (`MapManors.house_opinion`). So a house
+player when the family has a seat (the first seat of the seats table), else
+the family's first member in the roles table, else its member with the first
+id, else 0 for a house with no voice at court (`MapManors.house_opinion`). So a house
 at +100 asks the value itself and one at −100 up to `manor_markup_max` more —
-the same opinion system the council runs on, with no new ledger.
+the same opinion system the council runs on.
 
 Signatures (`action_signatures.csv`, centralism / militarism / orthodoxy /
 tax incidence / expansionism): BUY +20 / 0 / 0 / 0 / +10; SELL −10 / … /
@@ -197,27 +200,38 @@ buildings and town together) for the ECONOMY column.
 The card shows "Chief good" and one `WORK <focus> — N gold` button per
 allowed focus it does not work; the Manor Master's tooltip names it.
 
-### 5c. Two purses and where land may be bought (2026-09-14)
+### 5c. The purses and where land may be bought (2026-09-14)
 
-**Two purses, told apart everywhere.** The CROWN's treasury and stores —
-`metrics.treasury`, `strategic`, `grain` (the civil pool), marked with a
-crown in the top bar — are the realm's: each month's end pays them
-`crown_share_permille` (200, a fifth) of every province of the realm the
-player's house does NOT control, and they pay the ministers' salaries, the
-court's ration, the orders' fees and land bought across the border. The
-LORD's own purse — `metrics.lord_gold`, `lord_strategic`, `lord_civil`,
-marked with the house's arms — is the player's as lord of his own provinces,
-free to spend: the provinces the crown controls pay into it in full, with the
-autumn harvest (`harvest_civil_per_1000`) and the crown's buildings'
-`gold_per_tick` / `grain_per_tick`. `RealmEconomy.purses` is the one split
-the settlement (`TickEngine._settle_economy`) and the top bar read. At the
+**Whom a manor pays.** A manor's tax goes to the house that **holds** it
+(`MapManors.owner_of`); a manor an enemy holds pays nobody in the realm. Its
+goods follow the house that **controls its province**: the crown's provinces
+in full to the lord's stores, and `crown_share_permille` (200, a fifth) of
+every other province's to the crown's.
+
+**The player's two purses, told apart everywhere.** The CROWN's treasury and
+stores — `metrics.treasury`, `strategic`, `grain` (the civil pool), marked
+with a crown in the top bar — are the realm's: each month's end pays them the
+other houses' dues, `crown_share_permille` of each house's tax less what it
+withholds (`ECONOMY_SYSTEM.md` §4.3), and the crown's share of the goods.
+They pay the ministers' salaries, the court's ration, the orders' fees and
+land bought across the border. The LORD's own purse — `metrics.lord_gold`,
+`lord_strategic`, `lord_civil`, marked with the house's arms — is the
+player's as lord of his own land, free to spend: the tax of the manors his
+house holds and the goods of the provinces it controls pay into it in full,
+with the autumn harvest (`harvest_civil_per_1000`) and the crown's buildings'
+`gold_per_tick` / `grain_per_tick`. Every other house of the realm has one
+purse, of gold alone (`ECONOMY_SYSTEM.md` §4.1); it pays its own men from it at the month's end, after its household, and each month's soldiers' pay is a `pay` line of the house's log (§5.5). `RealmEconomy.purses` is the
+one split the settlement (`TickEngine._settle_economy`) and the top bar read. At the
 start the lord's gold is what the controlled provinces' towns hold
 (`WorldLedger.crown_town_treasury` × `pack_treasury_scale` ×
 `start_lord_gold_scale`), the treasury the crown's share of the rest of the
 realm's towns (`realm_share_town_treasury`), and each goods pool months of
 its own purse's month. Every manor order inside the realm — buy, sell,
 build, hurry, a new chief good, a demolition's refund — moves the lord's
-purse; only the orders' fees (`order_costs.csv`) stay on the treasury.
+purse; only the orders' fees (`order_costs.csv`) stay on the treasury. The
+other side of a sale is a house's purse: the king's gold for a manor of the
+realm enters the seller's, and a house pays for a manor out of its own and
+cannot buy what it cannot pay.
 
 **Where a manor may be bought** (`MapManors.purchase_kind`):
 
@@ -384,7 +398,7 @@ prerequisite refusals, SEIZE gated by the flag),
 ## 10. Out of scope (named so they are not forgotten)
 
 Still not built: seizure resolution (needs combat; the regiments have state
-since 2026-09-17 but nothing rolls), house treasuries and AI houses trading
-among themselves, manor loyalty, and the diplomacy that cross-border
+since 2026-09-17 but nothing rolls), AI houses trading among
+themselves, manor loyalty, and the diplomacy that cross-border
 purchases imply. Since built: construction time (§5b), cross-border purchases
 (§5c), building art (`bld_*`, §5d).

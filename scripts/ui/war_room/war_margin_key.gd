@@ -119,7 +119,7 @@ func _draw() -> void:
 		var x := col_w * float(col)
 		_draw_mark(String(LEGEND[i]["key"]), Rect2(x, y - row_h * 0.35, mark_w, row_h * 0.7), ink)
 		if font != null:
-			draw_string(font, Vector2(x + mark_w + _repo.bal("war_key_gap_px"), y + float(font_px) * 0.35),
+			DrawText.line(self, font, Vector2(x + mark_w + _repo.bal("war_key_gap_px"), y + float(font_px) * 0.35),
 				Words.say(_repo, null, "ui.war.legend." + String(LEGEND[i]["key"])), HORIZONTAL_ALIGNMENT_LEFT, label_width(_repo, size.x), font_px, ink)
 
 
@@ -165,7 +165,7 @@ func _draw_rose(c: Vector2, r: float, ink: Color) -> void:
 	if font != null:
 		var px := int(_repo.bal("war_key_font_px"))
 		var tw := font.get_string_size("N", HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-		draw_string(font, Vector2(-tw * 0.5, -reach - 2.0), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, px, ink)
+		DrawText.line(self, font, Vector2(-tw * 0.5, -reach - 2.0), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, px, ink)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 

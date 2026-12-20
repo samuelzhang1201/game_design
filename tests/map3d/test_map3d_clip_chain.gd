@@ -50,14 +50,15 @@ func _player() -> AnimationPlayer:
 
 func test_a_figure_strikes_by_turns_and_leaves_the_chain_on_a_new_action() -> void:
 	var anim := _player()
-	var chain := {"clips": ["ATTACK", "SLASH"], "lo": 0.05, "hi": 0.1}
-	Map3DUnitRig.play([anim], "ATTACK", 0.0, "REG_T", chain)
+	var chain := {"clips": ["ATTACK", "SLASH"], "lo": 0.05, "hi": 0.1,
+		"guard": Map3DAnimator.row_of(preload("res://tests/suite_data.gd").repo().map3d_animation, Map3DSituations.CHAIN_GUARD)}
+	Map3DAnimator.act([anim], "ATTACK", 0.0, "REG_T", chain)
 	assert_eq(anim.current_animation, "GARRISON", "it stands its guard before its first strike")
 	await wait_until(func() -> bool: return int(anim.get_meta("chain")["n"]) >= 3, 5.0)
 	assert_gte(int(anim.get_meta("chain")["n"]), 3, "three strikes, one after another")
-	Map3DUnitRig.play([anim], "ATTACK", 0.0, "REG_T", chain)
+	Map3DAnimator.act([anim], "ATTACK", 0.0, "REG_T", chain)
 	assert_gte(int(anim.get_meta("chain")["n"]), 3, "asked again for the same action: the chain goes on")
-	Map3DUnitRig.play([anim], "GARRISON", 0.0, "REG_T")
+	Map3DAnimator.act([anim], "GARRISON", 0.0, "REG_T")
 	assert_false(anim.has_meta("chain"), "a plain action takes the figure off the chain")
 	await wait_process_frames(30)
 	assert_eq(anim.current_animation, "GARRISON", "and no strike follows")
@@ -68,14 +69,14 @@ func test_the_infantry_answers_every_action_and_strikes_once() -> void:
 	var repo := SuiteData.repo()
 	var root := (load("res://assets/3D/units/infantry/infantry.glb") as PackedScene).instantiate()
 	var anim := Map3DUnits.find_anim(root)
-	assert_eq(Map3DUnits.clip_named(anim, "MARCH"), "MARCH")
+	assert_eq(Map3DAnimator.clip_named(anim, "MARCH"), "MARCH")
 	for action: String in ["GARRISON", "STANDBY", "DEFEND"]:
-		assert_eq(Map3DUnits.clip_named(anim, action), action, action + " is its own authored loop")
+		assert_eq(Map3DAnimator.clip_named(anim, action), action, action + " is its own authored loop")
 		assert_eq(anim.get_animation(action).loop_mode, Animation.LOOP_LINEAR, action + " loops")
 	var chains := Map3DClipChain.of_art(repo.army_art["infantry"])
 	assert_eq(chains.get("ATTACK", []), ["ATTACK", "SLASH", "ATTACK_VAR1", "ATTACK_2", "SLASH_2", "SLASH_3"])
 	for clip: String in chains["ATTACK"]:
-		var named := Map3DUnits.clip_named(anim, clip)
+		var named := Map3DAnimator.clip_named(anim, clip)
 		assert_eq(named, clip, clip + " is in the model")
 		if named != "":
 			assert_eq(anim.get_animation(named).loop_mode, Animation.LOOP_NONE, clip + " plays once")
@@ -91,7 +92,7 @@ func test_the_cavalry_strikes_once() -> void:
 	var clips: Array = Map3DClipChain.of_art(repo.army_art["cavalry"]).get("ATTACK", [])
 	assert_eq(clips, ["ATTACK", "ATTACK_CLEAVE", "ATTACK_ARC", "ATTACK_THRUST", "ATTACK_CHOP"], "the five strikes are chained")
 	for clip: String in clips:
-		assert_eq(Map3DUnits.clip_named(anim, clip), clip, clip + " is in the model")
+		assert_eq(Map3DAnimator.clip_named(anim, clip), clip, clip + " is in the model")
 		if anim.has_animation(clip):
 			assert_eq(anim.get_animation(clip).loop_mode, Animation.LOOP_NONE, clip + " plays once")
 	assert_eq(anim.get_animation("GARRISON").loop_mode, Animation.LOOP_LINEAR, "the guard between strikes loops")

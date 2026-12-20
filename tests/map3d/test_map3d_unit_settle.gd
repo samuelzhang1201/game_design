@@ -88,7 +88,7 @@ func test_the_infantry_garrison_and_standby_loop_without_a_seam() -> void:
 	var root := (load("res://assets/3D/units/infantry/infantry.glb") as PackedScene).instantiate()
 	var anim := Map3DUnits.find_anim(root)
 	for action: String in ["GARRISON", "STANDBY"]:
-		var clip := anim.get_animation(Map3DUnits.clip_named(anim, action))
+		var clip := anim.get_animation(Map3DAnimator.clip_named(anim, action))
 		assert_eq(clip.loop_mode, Animation.LOOP_LINEAR, action)
 		var worst := 0.0
 		for t in clip.get_track_count():

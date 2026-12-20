@@ -99,3 +99,11 @@ func test_a_merged_thread_names_how_many_it_stands_for() -> void:
 	assert_true(lines.any(func(t: String) -> bool: return t.begins_with(prefix + String(merged["verb"]))),
 		"the province's card: " + prefix)
 	assert_true(Words.text(data, s, LedgerCards.thread_entry(data, s, merged)["title"]).begins_with(prefix), "the thread's own card")
+
+## A house of the realm opens its page; one the crown has no record of keeps its lines.
+func test_a_house_of_the_realm_opens_its_page() -> void:
+	var family: String = HouseContract.houses(data, s)[0]
+	assert_eq(LedgerCards.entry(data, s, "house:" + family, {}), {"obj": {"kind": "house", "family": family}})
+	var foreign := LedgerCards.entry(data, s, "house:Nobody", {"links": []})
+	assert_false(foreign.has("obj"))
+	assert_true(foreign.has("lines"))

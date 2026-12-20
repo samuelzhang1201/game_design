@@ -29,8 +29,9 @@ static func attach(panel: Control, detail: MapDetailPanel = null, country: Count
 	return view
 
 
-## `view` fed the session's reign, clock speed and day progress.
+## `view` fed the session's reign, clock speed, day progress and kernel revision.
 static func feed_from(view: Map3DView, session: Session) -> Map3DView:
 	return view.feed(func() -> GameState: return session.kernel.state,
 		func() -> int: return session.clock.speed,
-		func() -> float: return session.clock.day_progress)
+		func() -> float: return session.clock.day_progress,
+		func() -> int: return session.kernel.revision)

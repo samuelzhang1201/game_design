@@ -4,7 +4,7 @@ const SuiteData := preload("res://tests/suite_data.gd")
 
 func _fixture() -> Dictionary:
 	var repo := SuiteData.repo()
-	var state := SuiteData.campaign(repo, 944)
+	var state := SuiteData.summoned(repo, SuiteData.campaign(repo, 944))
 	var codes := state.regiments.keys()
 	codes.sort()
 	var enemy := String(state.foes.keys()[0])
@@ -29,7 +29,7 @@ func test_view_is_empty_off_the_field_and_for_a_foe() -> void:
 
 func test_view_lists_tasks_and_opponents_but_no_formations() -> void:
 	var f := _fixture()
-	var view := BattlePresentation.task_view(f.repo, f.state, f.a)
+	var view: Dictionary = Words.worded(f.repo, f.state, BattlePresentation.task_view(f.repo, f.state, f.a))
 	assert_eq(int(view.battle_id), 944)
 	assert_eq(view.tasks.size(), f.repo.battle_behaviors.size())
 	assert_eq(view.tasks[0], {"id": "charge", "label": "Frontal charge"})
@@ -46,7 +46,7 @@ func test_remote_quote_is_what_executing_it_spends_and_status_turns_received() -
 	assert_eq([quote.filing_gold, quote.courier_gold, quote.local], [1, 2, false])
 	assert_true(_send(f, quote).ok)
 	assert_eq(int(f.state.metrics.treasury), 100 - 1 - 2, "the quote is the real spend")
-	var view := BattlePresentation.task_view(f.repo, f.state, f.a)
+	var view: Dictionary = Words.worded(f.repo, f.state, BattlePresentation.task_view(f.repo, f.state, f.a))
 	assert_eq(view.pending.size(), 1)
 	assert_eq([view.pending[0].task, view.pending[0].target, view.pending[0].status],
 		["Flank attack", String(Units.row(f.repo, f.enemy, f.state).label), "pending"])
@@ -57,7 +57,7 @@ func test_remote_quote_is_what_executing_it_spends_and_status_turns_received() -
 	assert_true(_send(f, again).ok)
 	assert_eq(int(f.state.metrics.treasury), 96)
 	assert_eq(CourierSystem.deliver(f.repo, f.state, f.state.couriers[0]).type, "delivered")
-	view = BattlePresentation.task_view(f.repo, f.state, f.a)
+	view = Words.worded(f.repo, f.state, BattlePresentation.task_view(f.repo, f.state, f.a))
 	assert_eq([view.current.task, view.current.status], ["Steady defence", "received"])
 	assert_eq(view.pending, [])
 
@@ -69,7 +69,7 @@ func test_local_quote_costs_filing_only_and_cancel_quotes_its_own_action() -> vo
 	var quote := BattlePresentation.task_quote(f.repo, f.state, f.a, "defend")
 	assert_eq([quote.filing_gold, quote.courier_gold, quote.local], [1, 0, true])
 	assert_true(_send(f, quote).ok)
-	assert_eq(BattlePresentation.task_view(f.repo, f.state, f.a).current.task, "Steady defence")
+	assert_eq(Words.text(f.repo, f.state, BattlePresentation.task_view(f.repo, f.state, f.a).current.task), "Steady defence")
 	var cancel := BattlePresentation.task_quote(f.repo, f.state, f.a, "cancel")
 	assert_eq(cancel.action_code, "BATTLE_TASK_CANCEL")
 	assert_false(cancel.params.has("task"))
@@ -94,6 +94,6 @@ func test_lapsed_task_shows_its_reason() -> void:
 	assert_true(_send(f, BattlePresentation.task_quote(f.repo, f.state, f.a, "flank", f.enemy)).ok)
 	f.state.battles[0]["parley"] = {"agreed": {"ceasefire": {"policy": "protect"}}}
 	assert_eq(CourierSystem.deliver(f.repo, f.state, f.state.couriers[0]).type, "lapsed")
-	var view := BattlePresentation.task_view(f.repo, f.state, f.a)
+	var view: Dictionary = Words.worded(f.repo, f.state, BattlePresentation.task_view(f.repo, f.state, f.a))
 	assert_eq(view.refused.status, "invalid")
-	assert_eq(view.refused.reason, Msg.make("order.refused.unit_task_forbidden"), "a ceasefire forbids the task at delivery")
+	assert_eq(view.refused.reason, Words.text(f.repo, f.state, Msg.make("order.refused.unit_task_forbidden")), "a ceasefire forbids the task at delivery")

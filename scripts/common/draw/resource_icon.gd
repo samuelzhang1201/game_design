@@ -12,6 +12,8 @@ extends Control
 ## glyph's name and the tooltip's words are data/screens/ui/resource_icons.csv.
 
 const SIDE := 24.0
+## Whether the tooltip is the key's own words, not one the scene gave.
+var __keyed := false
 
 ## The resource-icon key: its art from ResourceIconSet (assets/2D/icons/
 ## resource_icons.tres), its words from data/screens/ui/resource_icons.csv.
@@ -20,6 +22,7 @@ const SIDE := 24.0
 		key = v
 		if is_inside_tree() and not Engine.is_editor_hint():
 			tooltip_text = tooltip_of(key)
+			__keyed = true
 		queue_redraw()
 ## The glyph's ink, for a key with no art.
 @export var color: Color = UiPalette.GOLD:
@@ -49,7 +52,14 @@ func _init() -> void:
 func _ready() -> void:
 	if tooltip_text == "" and not Engine.is_editor_hint():
 		tooltip_text = tooltip_of(key)
+		__keyed = true
 	queue_redraw()
+
+## The key's tooltip in the current language, when the tooltip is the key's
+## (GameRoot calls it when the language changes).
+func reword() -> void:
+	if __keyed:
+		tooltip_text = tooltip_of(key)
 
 ## The tooltip a key carries: "Label — what it means", or "" for no row.
 static func tooltip_of(resource_key: String) -> String:
