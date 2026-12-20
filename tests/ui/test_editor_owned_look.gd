@@ -52,9 +52,14 @@ const CODE_OWNED := {
 	"TopBar/Bar/Row/TallyBoard/Purses/Cell_lord_gold/Change": ["theme_override_colors/font_color"],
 	"TopBar/Bar/Row/TallyBoard/Purses/Cell_lord_strategic/Change": ["theme_override_colors/font_color"],
 	"TopBar/Bar/Row/TallyBoard/Purses/Cell_lord_civil/Change": ["theme_override_colors/font_color"],
-	# sized to the map it stands over (_fit_audience: AUDIENCE_MAX within the
-	# map less AUDIENCE_MARGIN)
-	"AudienceLayer/AudienceCenter/AudienceWindow": ["custom_minimum_size"],
+	# the talk sheet is as tall as its beat (_fit_sheet: sheet_height, or
+	# event_sheet_height for an event, both the scene's), and is laid down
+	# when the stage opens (_lay_sheet); its opinion line runs in rubric when
+	# the speaker's opinion is cold
+	"AudienceLayer/Stage/TalkSheet": ["custom_minimum_size"],
+	"AudienceLayer/Stage/TalkSheet/SheetRow/WordsSide/NameRow/SeatRow/OpinionLine": ["theme_type_variation"],
+	# the person card's opinion is good / bad by its sign (SpeakerDossier)
+	"MinisterPanel/MVBox/PersonCard/DossierHead/OpinionRow/OpinionValue": ["theme_override_colors/font_color"],
 	# the crown's arms and the house's colour are the live house's
 	"TopBar/Bar/Row/DateArms": ["texture"],
 	"TopBar/Bar/Row/TallyBoard/Purses/HouseNameBox/LordCrest": ["texture", "color"],

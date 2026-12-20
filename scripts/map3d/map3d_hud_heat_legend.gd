@@ -65,6 +65,6 @@ func _draw() -> void:
 		draw_line(Vector2(x0, y), Vector2(x1 + 4.0, y), ink, 1.5)
 		if font != null:
 			var at := Vector2(x1 + 7.0, y + font_px * 0.35)
-			draw_string_outline(font, at, String(t["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1,
+			DrawText.halo(self, font, at, String(t["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1,
 				font_px, 3, halo)
-			draw_string(font, at, String(t["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1, font_px, ink)
+			DrawText.line(self, font, at, String(t["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1, font_px, ink)

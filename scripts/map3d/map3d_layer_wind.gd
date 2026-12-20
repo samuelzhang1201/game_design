@@ -123,7 +123,7 @@ var _weather: Map3DLayerWeather
 var _live := 0.0
 var _shown := true
 ## The falling weather last handed to the woods: at which of its turns, to which material.
-var _fall_turns := -1
+var _fall_maps := -1
 var _fall_mat: ShaderMaterial
 var _fall_pushed := false
 ## The values last handed to the ground material (_look()).
@@ -201,11 +201,12 @@ func __push_woods(tm: ShaderMaterial, dir: Vector2) -> void:
 		tm.set_shader_parameter(key, get("tree_" + key))
 	if _weather == null:
 		return
-	# the maps only when the weather has turned (or the material is new): a texture set
-	# every frame rebuilt the material's uniform set and held each frame for the GPU, ~30 ms
+	# the maps only when they were uploaded again (or the material is new), never as the blend
+	# moves: a texture set every frame rebuilt the material's uniform set and held each frame
+	# for the GPU, ~30 ms
 	var fall := _weather.fall_uniforms()
-	if _weather.turns() != _fall_turns or tm != _fall_mat or not _fall_pushed:
-		_fall_turns = _weather.turns()
+	if _weather.maps() != _fall_maps or tm != _fall_mat or not _fall_pushed:
+		_fall_maps = _weather.maps()
 		_fall_mat = tm
 		_fall_pushed = not fall.is_empty()
 		for key: String in fall:

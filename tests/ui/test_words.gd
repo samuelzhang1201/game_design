@@ -91,7 +91,7 @@ func test_the_same_message_reads_in_another_language() -> void:
 const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "order.limit.", "opinion.stance.", "ideology.axis.", "calendar.season.", "letter.label.supply_", "letter.label.conduct_", "letter.supply.", "letter.battle.", "card.store.", "card.field.", "order.tradeoff.", "order.route.", "order.supply.", "ui.war.legend.", "ui.war.pennant.", "ui.war.plan.colour.", "ui.missive.column.", "ui.menu.number.", "ui.speaker.", "ui.scene.", "opinion.tie.type.",
 	"army.terrain.", "battle.outcome.", "battle.warrant_status.", "prisoner.status.", "card.king.travel.", "ui.settings.quality.",
 	"army.strength.", "army.compass.", "map.town_group.", "map.town_type.", "map.town_works.", "ui.skill.", "ui.skill_short.",
-	"ui.dossier.tab.", "ui.manors.column.", "intel.wealth.", "aid.occasion.",
+	"ui.dossier.tab.", "ui.manors.column.", "intel.wealth.", "aid.occasion.", "ui.talk.opinion_word.",
 	"law.value_", "law.channel_", "law.phrase_", "law.group_", "law.page_", "law.refusal_"]
 ## The domains a key literal starts with.
 const DOMAINS := "(?:ui|order|outcome|prisoner|siege|army|battle|news|sighting|supply|intel|diplomacy|hazard|campaign|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter|story|map|house|realm|loan)"
@@ -405,6 +405,8 @@ func test_every_code_word_is_in_the_table() -> void:
 		want.append("ui.manors.column." + column)
 	for speaker: String in ConversationScene.SPEAKER_CODES:
 		want.append("ui.speaker." + speaker.to_lower())
+	for band: String in ConversationScene.OPINION_BANDS:
+		want.append("ui.talk.opinion_word." + band)
 	for law: Dictionary in repo.laws.values():
 		if String(law.get("kind", "")) in ["choice", "toggle"]:
 			for v: String in law.get("values", []):

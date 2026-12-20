@@ -152,7 +152,7 @@ desktop's address; other flags pass through to generate.py. Edits are not split:
 | `goods_icons` | colour G- → `assets/2D/icons/goods/` (64 px) |
 | `decor` | D- ships and whale → `assets/decor/` |
 | `estates` | D-43..D-78 → `assets/manors/<focus>_<size>.png` (greyed, lightened) |
-| `events` | V-35..V-56 (by `event_art.csv`; V-56 planned, not yet rendered) → `assets/2D/events/illustrations/<event_id>.png` (1280×294, the audience band's shape, colour; cut INTO the scene at the row's `focus_y` height, so a paper margin round a full-bleed render is trimmed off) |
+| `events` | V-35..V-57 (by `event_art.csv`) → `assets/2D/events/illustrations/<event_id>.png` (1280×294, the audience band's shape, colour; cut INTO the scene at the row's `focus_y` height, so a paper margin round a full-bleed render is trimmed off) |
 | `paintings` | B-01..B-36 → `assets/2D/paintings/estates/` (720×576, colour) |
 | `army_paintings` | B-37..B-42 → `assets/2D/paintings/armies/` |
 | `buildings` | H- → `assets/2D/icons/buildings/bld_<code>.png` (128 px) |
@@ -166,7 +166,7 @@ desktop's address; other flags pass through to generate.py. Edits are not split:
 
 Every file is sized by its USE (design px × the ~3x largest window scale), never one size for all.
 
-## Painted event art (V-35..V-55)
+## Painted event art (V-35..V-57)
 
 The chapter-0 event pictures are hand-painted illustrations (`docs/design/ART_DIRECTION.md`, "Event illustrations"), made in two passes on the desktop at full quality, entries in `event_painted_prompts.csv`:
 

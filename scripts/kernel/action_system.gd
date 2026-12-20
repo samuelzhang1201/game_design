@@ -9,6 +9,10 @@ const COST_KEYS := {
 	"formula_reward_cost": "reward_gold_cost",
 }
 
+## The reason a typed order's tone writes on each addressed person's opinion
+## (apply_court_reaction), so a reader can tell the model's tone from the
+## kernel's own changes.
+const TONE_REASON := "opinion.reason.tone"
 const TONE_DELTAS := {
 	"respectful": 2, "neutral": 0, "curt": -2, "flattering": 2,
 	"threatening": -3, "dismissive": -3,
@@ -1055,7 +1059,7 @@ func apply_court_reaction(cr: Dictionary, state: GameState) -> void:
 	var delta: int = clampi(TONE_DELTAS.get(cr.get("tone", "neutral"), 0), -cap, cap)
 	for id in cr.get("addressed", []):
 		if state.characters.has(id) and delta != 0:
-			state.characters[id].change_opinion(delta, Msg.make("opinion.reason.tone", {"tone": String(cr["tone"])}), state.tick)
+			state.characters[id].change_opinion(delta, Msg.make(TONE_REASON, {"tone": String(cr["tone"])}), state.tick)
 	for p in cr.get("promises", []):
 		var due := int(p["tick_due"])
 		if due <= 0:

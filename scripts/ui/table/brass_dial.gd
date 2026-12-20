@@ -53,4 +53,4 @@ func _draw() -> void:
 	var text := str(day)
 	var w := face.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var asc := face.get_ascent(fs)
-	draw_string(face, Vector2(c.x - w * 0.5, c.y + asc * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+	DrawText.line(self, face, Vector2(c.x - w * 0.5, c.y + asc * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)

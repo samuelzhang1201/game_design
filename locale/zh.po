@@ -11298,17 +11298,17 @@ msgstr "¶ 王国民情"
 msgid "ui.scene.panels.realm_dashboard.scroll.body.title.text"
 msgstr "王国"
 
-msgid "ui.scene.screens.conversation.audiencelayer.audiencecenter.audiencewindow.audiencecol.audiencebody.portraitside.dossierhead.opinionrow.opinioncaption.text"
-msgstr "好感"
-
-msgid "ui.scene.screens.conversation.audiencelayer.audiencecenter.audiencewindow.audiencecol.audiencebody.wordsside.dossierpages.pagesbox.skillstab.toolstitle.text"
-msgstr "工具"
-
-msgid "ui.scene.screens.conversation.audiencelayer.audiencecenter.audiencewindow.audiencecol.audiencebody.wordsside.talkrow.continuebutton.text"
+msgid "ui.scene.screens.conversation.audiencelayer.stage.talksheet.sheetrow.choicesside.continuebutton.text"
 msgstr "示意继续"
 
-msgid "ui.scene.screens.conversation.audiencelayer.audiencecenter.audiencewindow.audiencecol.audiencebody.wordsside.talkrow.freetext.placeholder_text"
+msgid "ui.scene.screens.conversation.audiencelayer.stage.talksheet.sheetrow.wordsside.namerow.nameline.tooltip_text"
+msgstr "其人履历，见左栏"
+
+msgid "ui.scene.screens.conversation.audiencelayer.stage.talksheet.sheetrow.wordsside.talkrow.freetext.placeholder_text"
 msgstr "畅所欲言……"
+
+msgid "ui.scene.screens.conversation.audiencelayer.stage.talksheet.sheetrow.wordsside.talkrow.ordercaption.text"
+msgstr "亲笔批示"
 
 msgid "ui.scene.screens.conversation.dialoguepanel.col.leavebutton.text"
 msgstr "离开议会"
@@ -11318,6 +11318,12 @@ msgstr "移步"
 
 msgid "ui.scene.screens.conversation.dialoguepanel.col.recordtitle.text"
 msgstr "记录"
+
+msgid "ui.scene.screens.conversation.ministerpanel.mvbox.personcard.dossierhead.opinionrow.opinioncaption.text"
+msgstr "好感"
+
+msgid "ui.scene.screens.conversation.ministerpanel.mvbox.personcard.dossierpages.pagesbox.skillstab.toolstitle.text"
+msgstr "工具"
 
 msgid "ui.scene.screens.court.sidepanel.svbox.freetext.placeholder_text"
 msgstr "下达命令……"
@@ -11736,8 +11742,26 @@ msgstr "尚无记录；此处说过的话，过后便会写下。"
 msgid "ui.talk.opinion"
 msgstr "对你的好感：{opinion_signed}"
 
+msgid "ui.talk.opinion_line"
+msgstr "好感 {opinion_signed} · {word}"
+
 msgid "ui.talk.opinion_still"
 msgstr "近来没有什么使其变动。"
+
+msgid "ui.talk.opinion_word.civil"
+msgstr "平和"
+
+msgid "ui.talk.opinion_word.cold"
+msgstr "冷淡"
+
+msgid "ui.talk.opinion_word.devoted"
+msgstr "忠心"
+
+msgid "ui.talk.opinion_word.hostile"
+msgstr "敌视"
+
+msgid "ui.talk.opinion_word.warm"
+msgstr "亲近"
 
 msgid "ui.talk.place"
 msgstr "{name}（此处 {count} 人）"

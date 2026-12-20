@@ -20,7 +20,7 @@ the clock runs day by day; the 30th day's end is the tick (the month's settlemen
   → [KERNEL] event roll — an event stops the clock and opens the council
   → [TEMPLATES] ministers voice their concerns and pitch their suggestions
        (trait-tinted lines from data/council/templates.csv, no API call)
-  → PLAYER responds in the audience window — click a suggestion, or type freely
+  → PLAYER responds on the talk sheet — click a suggestion, or type freely
   → [LLM] a typed order is ONE call returning {narrative, impacts}
   → [KERNEL] validate + execute + court reaction pass; the screen prints the
        narrative, then the ledger lines that actually applied
@@ -110,7 +110,7 @@ The order call's `impacts` carries a `court_reaction` block alongside `actions` 
 }
 ```
 
-`tone` is an enum — `respectful` `neutral` `curt` `flattering` `threatening` `dismissive` — with **small clamped opinion deltas** (`ActionSystem.TONE_DELTAS`: +2 / 0 / −2 / +2 / −3 / −3, capped by `tone_delta_cap` 3). Deliberately small. Being nice in the text box should not substitute for actually giving people what they want.
+`tone` is an enum — `respectful` `neutral` `curt` `flattering` `threatening` `dismissive` — with **small clamped opinion deltas** (`ActionSystem.TONE_DELTAS`: +2 / 0 / −2 / +2 / −3 / −3, capped by `tone_delta_cap` 3). Deliberately small. Being nice in the text box should not substitute for actually giving people what they want. On the talk sheet a tone can only make the speaker look pleased or displeased (`TalkPose`); anger and fear come from the kernel's own changes.
 
 `promises` is the interesting one. If the player says "support me on this and I'll see you rewarded," the order call logs it with a deadline. A `promise_code` must be a real action code (`ResponseValidator` refuses anything else); a missing `tick_due` defaults to `promise_default_ticks` (12 — a year of months). Kept promises give `promise_kept_opinion` +15. **Broken promises are the single largest opinion penalty in the system** (`promise_broken_opinion` −25) and mark the character with a permanent `grudge` flag — the hook for faction affinity once factions exist. This is how you get emergent betrayal narratives without scripting them.
 
@@ -237,6 +237,6 @@ Steps 1–3 give you a council that feels alive. Steps 5–6 give you the drama,
 
 **Advisor tyranny.** If suggestions are always optimal, players stop thinking and just click. Deliberately make advisors give *ideologically biased* advice rather than optimal advice — a militarist Marshal genuinely over-recommends war. The player's job is to weigh conflicting counsel, not to obey.
 
-**Unreadable causality.** If loyalty drops for reasons the player can't see, the system feels arbitrary. Every opinion change needs a hover-inspectable reason string: "−8: revoked noble tax exemption (opposes, centralism)". Build this from day one, not as polish. (Built: the audience window's opinion tooltip lists the last reasons, `CharacterPortrait.opinion_summary`.)
+**Unreadable causality.** If loyalty drops for reasons the player can't see, the system feels arbitrary. Every opinion change needs a hover-inspectable reason string: "−8: revoked noble tax exemption (opposes, centralism)". Build this from day one, not as polish. (Built: the opinion's tooltip, on the talk sheet and on the person card, lists the last reasons, `CharacterPortrait.opinion_summary`.)
 
 **Frustration spikes.** Obstruction at stage 3 means orders start failing. Some players will read this as a bug rather than a mechanic. It needs loud, explicit in-fiction signalling.

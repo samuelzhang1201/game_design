@@ -20,7 +20,7 @@ static func apply_order(data: DataRepository, state: GameState, engine: TickEngi
 				executed.append({"action_code": "EVENT_CHOICE", "ok": true,
 					"effects": ev_out["effects"], "notes": String(ev_out["label"]),
 					"drift": ev_out["drift"], "event_id": String(ev_out["event_id"]),
-					"choice_id": String(ev_out["choice_id"])})
+					"choice_id": String(ev_out["choice_id"]), "pose": String(ev_out["pose"])})
 			continue
 		var err := engine.actions.validate(req, state)
 		if not Msg.is_ok(err):

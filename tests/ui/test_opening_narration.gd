@@ -54,13 +54,13 @@ func test_continue_walks_every_page_then_the_reign_begins() -> void:
 	var scene: ConversationScene = r.current_screen
 	assert_eq(String(scene.current_beat()["kind"]), "narration")
 	assert_eq(String(scene.current_beat()["speaker"]), "", "narration is nameless")
-	assert_true(scene.event_popup().visible, "narration pops centered")
+	assert_true(scene.event_popup().is_visible_in_tree(), "the narration lies on the talk sheet")
 	assert_string_contains(scene.said_text(), "ascended to the throne")
-	# Keep the audience window and its Continue button inside the viewport.
-	var panel: PanelContainer = scene.find_child("AudienceWindow", true, false)
+	# Keep the sheet and its Continue inside the viewport.
+	var panel: PanelContainer = scene.find_child("TalkSheet", true, false)
 	var viewport_h := scene.get_viewport_rect().size.y
-	assert_lt(panel.size.y, viewport_h, "the window fits the viewport")
-	assert_not_null(scene.speech_scroll(), "narration text scrolls inside the window")
+	assert_lt(panel.get_global_rect().end.y, viewport_h, "the sheet fits the viewport")
+	assert_not_null(scene.speech_scroll(), "narration text scrolls on the sheet")
 	var pages := OpeningNarration.beats(session.kernel.data).size()
 	for i in pages:
 		assert_eq(int(scene.current_beat()["page"]), i + 1)

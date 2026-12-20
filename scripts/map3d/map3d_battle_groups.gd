@@ -127,8 +127,8 @@ static func tick(piece: Dictionary, delta: float) -> bool:
 
 ## Where a group's figure is DRAWN now: on its saved point, or walking to it
 ## over `map3d_battle_walk_s` from where it last stood (
-## 进入对峙的动画非常突兀); a duel's step from where it stands (in, out or up:
-## `step_facing` / `step_up`) over `paced_s` instead, so its MARCH plays at its
+## 进入对峙的动画非常突兀); a duel's step from where it stands (in, to a blow's reach, out
+## or up: `step_facing` / `step_up`) over `paced_s` instead, so its MARCH plays at its
 ## own cadence (Map3DDuelDriver.step_rate). View-only; the saved point is never moved.
 static func walk_figure(repo: DataRepository, piece: Dictionary, child: Dictionary, xz: Vector2, yaw: float,
 		k := 0.0) -> Dictionary:
@@ -234,7 +234,7 @@ static func sync(repo: DataRepository, reg: Dictionary, piece: Dictionary, sampl
 
 
 ## Stands every figure of `piece` where it is drawn now. A figure that has not moved keeps its
-## seat: only a step, a turn, a close-in or a resize samples the ground again. Its boxes on
+## seat: only a step, a turn or a resize samples the ground again. Its boxes on
 ## screen are `boxes`' own, cut when they are asked for.
 static func place(ctx: Map3DContext, piece: Dictionary, anchor: Vector2, _gap: float, selected: bool) -> void:
 	var root: Node3D = piece["node"]
@@ -268,7 +268,6 @@ static func place(ctx: Map3DContext, piece: Dictionary, anchor: Vector2, _gap: f
 		easing = easing or bool(child["walking"])
 		Map3DUnitTurn.step_figure(repo, piece, child)  # its turn in place is stepped
 		pace_walk(repo.map3d_animation, piece, child, k)
-		xz += child.get("close_offset", Vector2.ZERO)  # its turn's close-in (Map3DDuelMelee.lay), drawn at once, never walked
 		var stand := [xz, yaw, k]
 		if child.get("stand_key", []) != stand or not group.has("bounds_world"):
 			child["stand_key"] = stand
@@ -338,11 +337,12 @@ static func seat_basis(normal: Vector3, yaw: float) -> Basis:
 
 
 ## A group's saved point in world XZ and its saved facing as a yaw; a duelling
-## figure's step toward its opponent and its turn to face it (Map3DDuelDriver) on top.
+## figure's step toward its opponent, its step on to its turn's blow's reach and its
+## turn to face it (Map3DDuelDriver) on top: all walked to, never drawn at once.
 static func _target(ctx: Map3DContext, piece: Dictionary, group: Dictionary) -> Dictionary:
 	var heading := WarFront.facing_vector(int(group.get("facing_deg", piece["facing_deg"])))
 	var child: Dictionary = group["piece"]
-	return {"xz": stand_xz(ctx, piece, group) + child.get("duel_offset", Vector2.ZERO),
+	return {"xz": stand_xz(ctx, piece, group) + child.get("duel_offset", Vector2.ZERO) + child.get("reach_offset", Vector2.ZERO),
 		"yaw": float(child.get("duel_yaw", Map3DUnits.facing_yaw(heading, child["stand_deg"])))}
 
 

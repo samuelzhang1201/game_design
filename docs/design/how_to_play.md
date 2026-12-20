@@ -22,7 +22,7 @@
 
 ## Speaking and giving orders
 
-- Talking to someone opens the **audience window** over the map: their portrait, opinion (hover for its reasons), traits and skills on the left; their words, BIO / SKILLS / TIES, your options and a talk box on the right. Events use the same window.
+- Talking to someone lays the **talk sheet** along the foot of the map, the person standing behind it: their name and seat, their opinion in a word (hover for its reasons), their words, your options with what each costs, and a line to write your own order. Click their name for their record in the left column: traits, skills and BIO / SKILLS / TIES. Events and the opening narration use the same sheet, an event's painting above it.
 - Click a face in the council column to seek that person out; **MOVE** takes you to another place in the district at no cost in time.
 - **Click a suggestion** to carry it out at once, or **type an order** in plain words. A typed order gets a reply, then the ledger lines that actually applied. Every order costs something — gold, goods, or someone's opinion.
 - **Laws** are decreed and ride by courier. The economy and political laws (the tax and tariff rates, grain policy, the severity of justice, the church policy) go to every province you hold, and each province follows its law from the day its courier arrives. The military laws (plunder, the conduct of the host, quarter, ransom and the rest) go to each camp and to each unit in the field, and a unit carries what it was told into the next camp. A decree is said once in the news when it is sent and once when its last courier is home, "in force everywhere" or how many places it reached; the chancery files a letter on the MISSIVE board for each. An event may change a law at once.

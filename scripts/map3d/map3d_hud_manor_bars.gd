@@ -221,6 +221,6 @@ func _draw_key() -> void:
 		var at := Vector2(box.end.x + 6.0, y + float(key_font_px))
 		var text := String(row[0])
 		for d in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
-			draw_string(font, at + d, text, HORIZONTAL_ALIGNMENT_LEFT, -1, key_font_px, halo)
-		draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, key_font_px, ink)
+			DrawText.line(self, font, at + d, text, HORIZONTAL_ALIGNMENT_LEFT, -1, key_font_px, halo)
+		DrawText.line(self, font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, key_font_px, ink)
 		y += line_h

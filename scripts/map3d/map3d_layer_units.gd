@@ -15,9 +15,6 @@ const MARCH := "MARCH"
 ## Figure spacing, × a figure's footprint.
 @export var formation_gap := 1.6
 @export var figure_footprint_gap := 1.6  ## legacy serialized setting: no effect
-## Seconds a clip blends into the next where no map3d_animation.csv row says (a
-## piece's own blend is its row's); the couriers and the commander rider read it.
-@export var blend_s := 0.3
 ## Degrees a second a piece turns (instant turning read as a glitch).
 @export var turn_deg_per_s := 220.0
 ## How far behind a held line its camp is pitched, in the model's own metres
@@ -185,7 +182,9 @@ func _roster() -> void:
 		if not _pieces.has(key) and not _build(key, Units.row(ctx.repo, Sighting.model_unit(
 				ctx.state(), g), ctx.state()), Map3DFormation.tier_of(ctx.repo, 1000)).is_empty():
 			Map3DCourierRide.apply(_pieces[key], ghost_alpha)
-			play(key, STANDBY)
+			var ghost := Map3DAnimator.row_of(ctx.repo.map3d_animation, Map3DSituations.GHOST_STANDING)
+			_pieces[key]["blend_s"] = float(ghost["blend_s"])
+			play(key, String(ghost["action"]))
 		if _pieces.has(key):
 			live[key] = true
 			_shown_xz[key] = ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo, Vector2i(int(g["x_m"]), int(g["y_m"]))))
@@ -344,7 +343,7 @@ func drawn_count() -> int:
 ## Put a regiment's figures into an action by name (Map3DUnitRig.play_piece).
 func play(code: String, action: String) -> void:
 	if _pieces.has(code):
-		Map3DUnitRig.play_piece(ctx.repo, _pieces[code], code, action, float(_pieces[code].get("blend_s", blend_s)))
+		Map3DUnitRig.play_piece(ctx.repo, _pieces[code], code, action, float(_pieces[code].get("blend_s", 0.0)))
 
 
 ## The piece for a regiment, built on first sight; {} for an arm with no model (a fleet).
@@ -446,9 +445,9 @@ func _sync_action(code: String) -> void:
 	var picked := Map3DAnimator.pick(ctx.repo.map3d_animation,
 		Map3DSituations.regiment(walking or bool(_pieces[code].get("easing", false)), order, stance, _battle.action_of(code)),
 		String(_pieces[code].get("model", "")))
-	var action := String(picked.get("action", "STANDBY"))
+	var action := String(picked.get("action", ""))
 	var piece: Dictionary = _pieces[code]
-	piece["blend_s"] = float(picked.get("blend_s", blend_s))
+	piece["blend_s"] = float(picked.get("blend_s", 0.0))  # its row's blend (map3d_animation.csv)
 	if String(piece.get("action", "")) == action:
 		_settle.cancel(code, piece)  # marching on: a held halt is dropped
 	elif piece.get("layout", "") == "physical_groups" or not _settle.holds(ctx.repo, code, piece, action):  # a halt into GARRISON waits for the footfall

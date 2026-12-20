@@ -35,10 +35,12 @@ func test_stationary_king_stands_independently_of_royal_regiment() -> void:
 	add_child_autofree(layer)
 	layer.apply_snapshot({"king": {"x_m": 1000, "y_m": 2000}, "king_path": []})
 	assert_eq(layer.position_m(1.0), Vector2(1000, 2000))
-	assert_eq(layer.action_for(false), "STANDBY")
+	layer.ctx = Map3DContext.new(preload("res://tests/suite_data.gd").repo(), {"pack_origin": [0, 0], "m_per_px": 50.0})
+	assert_eq(layer.row_for(false)["action"], "STANDBY")
 	layer.observe()
-	assert_eq(layer.action_for(false), "OBSERVE")
-	assert_eq(layer.action_for(true), "MARCH", "moving cannot play an in-place gesture")
+	assert_eq(layer.row_for(false)["action"], "OBSERVE")
+	assert_eq(layer.row_for(true)["action"], "MARCH", "moving cannot play an in-place gesture")
+	assert_eq(layer.row_for(false)["action"], "STANDBY", "riding ended his looking about")
 
 func test_selecting_king_clears_army_selection_and_leaves_armies_independent() -> void:
 	var repo := preload("res://tests/suite_data.gd").repo()

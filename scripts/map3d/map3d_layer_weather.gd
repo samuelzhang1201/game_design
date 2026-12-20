@@ -25,6 +25,7 @@ var _tex: Dictionary = {}  # ground_now, ground_next, fall_now, fall_next
 var _blend := 0.0
 var _key_changed := false
 var _turns := 0
+var _maps := 0
 ## The next spell's field being built on a worker: its task id (-1: none) and
 ## the Dictionary the job writes its result into.
 var _job_id := -1
@@ -97,6 +98,12 @@ func fall_uniforms() -> Dictionary:
 ## Counts up each time ground_uniforms() has changed.
 func turns() -> int:
 	return _turns
+
+
+## Counts up each time the fields' maps were uploaded: a spell turned, the next one landed or
+## the weather was laid afresh; a blend between two spells moves `turns`, never this.
+func maps() -> int:
+	return _maps
 
 
 ## Whether the weather is drawn at all (balance map3d_weather_look).
@@ -232,6 +239,7 @@ func _upload() -> void:
 			tex.update(img)
 		else:
 			_tex[pair[0]] = ImageTexture.create_from_image(img)
+	_maps += 1
 	_apply_uniforms()
 
 

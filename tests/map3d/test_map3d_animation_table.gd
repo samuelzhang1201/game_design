@@ -1,8 +1,8 @@
 extends GutTest
 ## map3d_animation.csv against the resolvers (Map3DSituations) and the models
 ## (#739): every situation a resolver emits has a row, every row's situation is
-## one a resolver emits, and every row's action names a clip the arm's models
-## carry, or a clip kind its art lists (army_art.csv's duel column: HIT, DEATH).
+## one a resolver emits, and every row's action names a clip some figure the map
+## draws carries, or a clip kind an arm's art lists (army_art.csv's duel column: HIT, DEATH).
 
 const SuiteData := preload("res://tests/suite_data.gd")
 
@@ -27,34 +27,33 @@ func test_every_row_is_a_situation_a_resolver_emits() -> void:
 			assert_gt(float(row["blend_s"]), -0.0001, situation + " blends over no negative time")
 
 
+## The figures the map draws: its units, its characters (the king), its signals.
+const MODEL_DIRS := ["res://scenes/models/units", "res://scenes/models/characters", "res://scenes/models/signals"]
+
+
 func test_every_action_is_a_clip_a_model_carries_or_a_kind_its_art_lists() -> void:
-	var clips: Dictionary = {}  # model -> its clip names
-	var kinds: Dictionary = {}  # model -> its art's duel kinds
+	var players: Array = []  # one AnimationPlayer of each drawn figure, freed at the end
+	for dir: String in MODEL_DIRS:
+		for f: String in DirAccess.get_files_at(dir):
+			if not f.ends_with(".tscn"):
+				continue
+			var node: Node = (load(dir + "/" + f) as PackedScene).instantiate()
+			for player: AnimationPlayer in node.find_children("*", "AnimationPlayer", true, false):
+				player.get_parent().remove_child(player)
+				players.append(player)
+			node.free()
+	assert_gt(players.size(), 5, "the unit, king and signal figures are found")
+	var kinds: Dictionary = {}  # every clip kind an arm's art lists (army_art.csv duel column)
 	for model: String in repo.army_art:
-		kinds[model] = Map3DClipChain.of_column(repo.army_art[model], "duel").keys()
-		var path := GameArt.path(GameArt.ARMY_MODELS, model)
-		if path == "" or not ResourceLoader.exists(path):
-			continue
-		var node: Node = (load(path) as PackedScene).instantiate()
-		var players := node.find_children("*", "AnimationPlayer", true, false)
-		clips[model] = players[0] if not players.is_empty() else null
-		if clips[model] != null:
-			(clips[model] as Node).get_parent().remove_child(clips[model])
-		node.free()
+		for kind: String in Map3DClipChain.of_column(repo.army_art[model], "duel"):
+			kinds[kind] = true
 	for situation: String in repo.map3d_animation:
 		for row: Dictionary in repo.map3d_animation[situation]:
 			var action := String(row["action"])
-			var found := false
-			for model: String in kinds:
-				if row["arm"] != "all" and row["arm"] != model:
-					continue
-				var player: Variant = clips.get(model)
-				if action in kinds[model] or (player != null and Map3DAnimator.clip_named(player, action) != ""):
-					found = true
-			assert_true(found, "%s's %s is a clip or a clip kind of some model" % [situation, action])
-	for player: Variant in clips.values():
-		if player != null:
-			(player as Node).free()
+			var found := kinds.has(action) or players.any(func(p: AnimationPlayer) -> bool: return Map3DAnimator.clip_named(p, action) != "")
+			assert_true(found, "%s's %s is a clip or a clip kind of some figure" % [situation, action])
+	for player: AnimationPlayer in players:
+		player.free()
 
 
 func test_the_regiment_picks_in_the_old_order() -> void:

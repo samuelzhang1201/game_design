@@ -73,7 +73,7 @@ The `kind` is the name; `args` the parameters in order. Replies:
 | Day | `advance_day()` | `{status, ticked, finished, arrived, couriers, supply, raids, ended, missives_from, day_start, idled, hazards}` |
 | | `next_tick()` | `TickReport`, or `null` when a decision blocks the month |
 | | `resolve_battle_decision(token, choice)` | `{status: "accepted" \| "duplicate" \| "stale" \| "invalid" \| "error", ..., encounter}` |
-| | `apply_event_choice(choice_id)` | the event's effects, `{}` when no such choice waits |
+| | `apply_event_choice(choice_id)` | the event's effects and the choice's authored `pose` (a `talk_poses.csv` code or `""`), `{}` when no such choice waits |
 | Orders | `try_execute(req: ActionRequest)` | `{ok, error, outcome}`; `validate` first, then `execute` |
 | | `form_army_group(codes)`, `disband_army_group(id)` | selection groups; bookkeeping, not orders |
 | | `move_to(location_code)` | `bool` |
@@ -301,7 +301,7 @@ and the month settlement are listed in `KERNEL_INTERNALS.md` §6. For a caller:
 | World ledger | `WorldLedger.value_of(repo, state, path)` |
 | Laws | `LawSystem.def`, `LawSystem.received` |
 | War room | `WarDrafts.of`, `WarDrafts.any`, `WarPlans.*`, `WarSheets.series`, `WarRoom.on_sheet`, `WarFront.*` |
-| Costs | `OrderCosts.gold_of` |
+| Costs | `OrderCosts.gold_of`, `OrderCosts.opinion_seats_of` |
 
 ### 6.3 Change keys
 

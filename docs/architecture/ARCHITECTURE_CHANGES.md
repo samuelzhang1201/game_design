@@ -3862,6 +3862,70 @@ rally and the turn are #742.
   volleys read `tune["rows"]` (`tune_of` puts them there). A hand-built tune passes
   `"rows": repo.map3d_animation`.
 
+## The rest of the 3D map's figures pick their clip from the table
+
+**Date:** 2026-12-19. Issue #742 (part 3 of #739).
+
+The figures #741 left out now read `map3d_animation.csv` as well. Each one below gets
+situations in `Map3DSituations` and rows in the table:
+
+| Figure | Situations | Was |
+|---|---|---|
+| the king (`Map3DKing`) | `king_riding`, `king_commanding`, `king_observing`, `king_standing` (`Map3DSituations.king`) | `Map3DKing.action_for`, its `blend_s` export |
+| a courier (`Map3DLayerCouriers`) | `courier_galloping`, `courier_waiting` (`Map3DSituations.courier`) | `Map3DLayerCouriers.action_for`, `GALLOP` / `IDLE`, the units layer's blend |
+| a mounted commander (`Map3DCommanderRider`) | `commander_gallop`, `commander_walk`, `commander_fighting`, `commander_standing` (`Map3DSituations.commander`) | `Map3DCommanderRider.clip_for`, `WALK`, the units layer's blend |
+| a rallying man, a beaten unit leaving | `rally_closing`, `leaving_field` | `"MARCH"` and 0.15 in `Map3DRally` |
+| a battle figure's turn ending | `turn_walking_off`, `turn_settled` (`Map3DSituations.turn_end`) | `Map3DUnitTurn._release`'s MARCH / GARRISON, its blend from `map3d_battle_pivot_blend_s` |
+| a ghost piece, a battle's herald and standard-bearer | `ghost_standing`, `signal_herald`, `signal_standard` | `STANDBY`, `"IDLE"` / `"GARRISON"` in code |
+| a duellist's guard, a chain's guard, a figure let go | `duel_guard`, `chain_guard`, `figure_released` | `"GARRISON"` with 0.15, 0.25 or 0.2 in `Map3DDuelDriver`, `Map3DClipChain` and `Map3DVolleys` |
+
+Rows reproduce the old choices and blends. `map3d_battle_pivot_blend_s` stays: it times
+the bone ease into a turn, which is a pose and not a clip. Settling out of the turn is the
+`turn_settled` row. The guard test now looks for each action among every figure the map
+draws (`scenes/models/units`, `characters`, `signals`), not only the army's models.
+
+Three things still name a clip in code, and stay. A duel's strike and reply (#741). A
+chain's strike blend, because its clips are the art's list and their timing is the
+chain's. A clip read to measure something, not to choose it: a MARCH's length for a
+stride, the pose solvers' sampled clips, or an "is it marching" check.
+
+### Breaking changes for anyone with work in progress
+
+- `Map3DKing.action_for(moving)` is `row_for(moving)` (a row), and its `blend_s` export is
+  gone.
+- `Map3DLayerUnits.blend_s` (the export) is gone: every piece plays at its row's blend.
+- `Map3DLayerCouriers.action_for`, `GALLOP` and `IDLE` are gone: `Map3DSituations.courier`.
+- `Map3DCommanderRider.clip_for` and `WALK` are gone: `Map3DSituations.commander`. Its
+  `_gait` and `_clip_s` take situation codes.
+- `Map3DClipChain.start(anim, action, chain, code, index, blend_s)` takes the chain
+  dictionary, which carries its `guard` row. `Map3DVolleys._hand_back` takes the rows.
+- `Map3DUnitTurn._release` takes the rows in place of a blend.
+
+## Drawn text goes through `DrawText`, and the language guard reads it
+
+**Date:** 2026-12-19. Issue #729 (part of #596).
+
+The language guard (`test_marked_language`) could read a control's text and a 3D label,
+but not text a view draws itself. 54 calls in 21 scripts drew it directly
+(`draw_string`, `draw_string_outline`, `draw_char`, a font's own `draw_string`). Each
+now calls `DrawText` (`scripts/common/draw/draw_text.gd`, layer 1), whose functions take
+the canvas item (or the font and its RID) and then the engine call's own arguments.
+While a test sets `DrawText.listening`, the strings drawn are kept in `DrawText.heard`.
+Lettering laid out glyph by glyph (`MapLettering.draw_tracked`, the war room's river
+names) passes its whole word to `DrawText.note`. The two static vars are listed as
+instruments in `test_static_state`.
+
+`tests/ui/test_drawn_text.gd` refuses a direct draw of text under `scripts/`. The guard
+now also opens an event in the audience window, a man's record, the missive board over
+the war room and a battle's encounter and panel. It reads the strings drawn there, and
+treats the story's prose as its own documents'. It found no new offence.
+
+### Breaking changes for anyone with work in progress
+
+- A view that draws text calls `DrawText.line` / `halo` / `glyph` / `glyph_halo` /
+  `on_item` / `halo_on_item` in place of the engine's draw (the arguments after the
+  canvas item are unchanged); a direct call fails `test_drawn_text`.
+
 ## Credit and diplomacy — `CrownLoans`, `ForeignCourts`, `RealmCards`
 
 **Date:** 2026-12-20. Issue #691, stage 3 (`docs/design/ECONOMY_SYSTEM.md` §6, §7, §8 step 5).

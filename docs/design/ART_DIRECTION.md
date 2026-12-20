@@ -160,7 +160,22 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
 ## The table and its objects
 - **The play screens are a war table by daylight.** Every element is a real
   object lying on it — paper, wood, brass, wax — under one light. What is held
-  up to the eye (windows, events, menus, the council) is dark leather.
+  up to the eye (windows, menus, the council) is dark leather.
+- **Speech is a sheet on the table.** The talk, an event and the opening
+  narration are one paper sheet laid along the foot of the map. The speaker
+  stands behind it at its left, cut at the waist by its top edge, in no frame
+  of their own; an event's painting lies above it beside them. The sheet holds
+  only what is said and what can be answered: the name, one ink line for the
+  opinion (its reasons on hover), the words, the options as ¶ lines with their
+  cost written under them, and a ruled line to write an order in your own
+  hand. The person's record (traits, skills, the opinion bar, the pages) is a
+  fact, so it is the left column's card, opened by a click on the name.
+- **The face answers first.** The speaker has one whole picture per pose,
+  head to waist, the motion and the face drawn together (listening, speaking,
+  pleased, displeased, angry, afraid, scheming), never a face pasted on a
+  body. A change of pose is a short cross-fade with a small real move (a bow
+  sinks a few px, a lean comes toward the king), no bounce and no scale; after
+  a choice the face changes before its ledger line appears.
 - **Material over ornament.** One ornament per layer; everything else is
   material and light. A frame inside a frame is noise.
 - **Things arrive the way their object would** — a sheet is laid down, a

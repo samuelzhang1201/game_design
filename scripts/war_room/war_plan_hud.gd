@@ -190,5 +190,5 @@ func _draw_exit() -> void:
 	var colours: Dictionary = _look.get("colours", {})
 	var ink: Color = colours.get("ink", _gold.darkened(0.6))
 	var halo: Color = _look.get("halo", Color.WHITE)
-	draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, _exit_px, _exit_halo_px, Color(halo, _exit_halo_alpha))
-	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, _exit_px, ink)
+	DrawText.halo(self, font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, _exit_px, _exit_halo_px, Color(halo, _exit_halo_alpha))
+	DrawText.line(self, font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, _exit_px, ink)

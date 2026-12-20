@@ -11,7 +11,7 @@ const FOOT := {"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
 const TUNE_DATA := {"steal": 0.0, "double": 0.0, "hit": 0.5, "rest_min": 0.2, "rest_max": 0.2,
 	"reach_h": 30.0, "close_h": 0.6, "step_max_h": 1.0, "chain_lo": 0.1, "chain_hi": 0.2, "open_max": 0.0,
 	"fall_hold": 2.0, "fall_fade": 1.5,
-	"hitstop": 0.0, "close_back": 0.35, "near_m": 1000.0}
+	"hitstop": 0.0, "near_m": 1000.0}
 ## TUNE_DATA with the game's map3d_animation.csv rows (which clip a step, a halt and a fall play).
 var TUNE: Dictionary = TUNE_DATA.merged({"rows": preload("res://tests/suite_data.gd").repo().map3d_animation})
 const DT := 0.05
@@ -58,6 +58,7 @@ func _run(a: Array, b: Array, frames: int) -> Dictionary:
 		driver.run(_battle(a, b), DT, true, TUNE)
 		impacts.append_array(driver.take_impacts())
 		for f: Dictionary in a + b:
+			f["child"]["walking"] = false  # no walks here: each step arrives at once
 			if not seen.has(f["key"]):
 				seen[f["key"]] = {}
 			seen[f["key"]][(f["anim"] as AnimationPlayer).current_animation] = true

@@ -124,13 +124,16 @@ C0-14L wins over C0-14P where both hold. `c0_cassian_held` is true while he is i
 
 ### 3.7 Who paid for the knife
 
+*Built in Act I*: the flags below are set, and the chapter walk checks them. C0-20, C0-32 and C0-36 are not built yet.
+
 **The Chancellor paid**, through a clerk of his counting-house: the ledger was coming to the king in a preacher's coat, and it was his hand in it. **Tomas learned of it afterwards and kept silent.** He did not order it, which is what leaves a reconciliation possible.
 
 - `c0_attempt` is set on both summons paths, C0-04S as well as C0-04A: the man in the corridor carried the same knife.
-- **The hunt was paid for** (C0-04A ①): Quill's answer is in C0-20. If the Chancellor has been taken he confirms it from his cell; if he still sits, the king holds the proof (`knife_traced`) and may remove him then, or keep it.
+- **The hunt was paid for** (C0-04A ①, which sets `c0_knife_hunt`, and nothing else does): Quill's answer is in C0-20, which reads that flag. If the Chancellor has been taken he confirms it from his cell; if he still sits, the king holds the proof (`knife_traced`) and may remove him then, or keep it.
 - **No hunt**: the trail is cold until C0-32, where the Spymaster's coverage turns it up with the rest.
 - **Tomas's silence** is a line he must answer in C0-32 or C0-36, whenever `c0_attempt` is set.
-- A king who never summoned Cassian never sees the knife, and no beat mentions it.
+- A king who never summoned Cassian never sees the knife, and no beat mentions it: a scene, choice or outcome line that speaks of the knife after C0-04 plays only where `c0_attempt` is set, and a random event that does carries `flag=c0_attempt` in its trigger.
+- What C0-20, C0-32 and C0-36 read: `c0_attempt` (the knife was seen), `c0_knife_hunt` (the hunt was paid for), `seat_filled=chancellor` (whether he still sits). `knife_traced` is set in C0-20 itself, by Quill's proof.
 
 `c0_ledger_quill` is answered too: the book in Quill's strongbox comes back as his offer in C0-32, and what he asks for it depends on his opinion of the king.
 

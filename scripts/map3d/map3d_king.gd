@@ -8,7 +8,6 @@ extends Node3D
 @export var model: PackedScene
 @export var size_ratio := 1.0
 @export var stride_m := 2.4
-@export var blend_s := 0.3
 
 var ctx: Map3DContext
 var selected := false
@@ -53,7 +52,8 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 		_origin_m = position_m(ctx.day_share())
 		_start_share = ctx.day_share()
 		var anim: AnimationPlayer = _piece.get("anim")
-		var command := Map3DAnimator.clip_named(anim, "COMMAND") if anim != null else ""
+		var command := Map3DAnimator.clip_named(anim, String(Map3DAnimator.row_of(ctx.repo.map3d_animation,
+			Map3DSituations.KING_COMMANDING).get("action", ""))) if anim != null else ""
 		_command_s = anim.get_animation(command).length if command != "" else 0.0
 	elif day != _day or key.slice(0, 2) != _route_key.slice(0, 2):
 		_start_share = 0.0
@@ -75,13 +75,11 @@ func position_m(share: float) -> Vector2:
 func observe() -> void:
 	_observing = true
 
-func action_for(moving: bool) -> String:
+## His row of map3d_animation.csv (Map3DSituations.king): riding ends his looking about.
+func row_for(moving: bool) -> Dictionary:
 	if moving:
 		_observing = false
-		return "MARCH"
-	if _command_s > 0.0:
-		return "COMMAND"
-	return "OBSERVE" if _observing else "STANDBY"
+	return Map3DAnimator.pick(ctx.repo.map3d_animation, Map3DSituations.king(moving, _command_s > 0.0, _observing))
 
 func screen_rect() -> Rect2:
 	return _rect
@@ -116,11 +114,12 @@ func step(delta: float) -> void:
 	Map3DUnitGlow.place(ctx.repo, ctx.height_at, _piece, selected, scale_m)
 	var anim: AnimationPlayer = _piece["anim"]
 	if anim != null:
-		var action := action_for(moving)
+		var row := row_for(moving)
+		var action := String(row.get("action", ""))
 		var clip := Map3DAnimator.clip_named(anim, action)
 		if clip != "":
 			if _piece["action"] != action:
-				Map3DAnimator.play(anim, clip, blend_s)
+				Map3DAnimator.play(anim, clip, float(row["blend_s"]))
 				_piece["action"] = action
 			var length := anim.get_animation(clip).length
 			anim.speed_scale = Map3DUnitRig.gait_rate(at.distance_to(_previous) / maxf(delta, 0.001),

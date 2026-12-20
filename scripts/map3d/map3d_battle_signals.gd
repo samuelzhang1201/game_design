@@ -65,7 +65,9 @@ func sync(pieces: Dictionary, scenes: Dictionary, height_ratio: float, gap: floa
 			node.position = Vector3(extent.x * gap * (-1.0 if kind == "herald" else 1.0), 0.0, 0.0)
 			var anim := Map3DUnits.find_anim(node)
 			if anim != null:
-				Map3DAnimator.act([anim], "IDLE" if kind == "herald" else "GARRISON", 0.0)
+				var row := Map3DAnimator.row_of(repo.map3d_animation,
+					Map3DSituations.SIGNAL_HERALD if kind == "herald" else Map3DSituations.SIGNAL_STANDARD)
+				Map3DAnimator.act([anim], String(row.get("action", "")), float(row.get("blend_s", 0.0)))
 			_nodes[key] = node
 		Map3DUnitRig.plant(repo, height_at, {"node": root, "height_m": piece["height_m"], "figs": [_nodes[key]]})
 		live[key] = true

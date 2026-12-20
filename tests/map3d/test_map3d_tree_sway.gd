@@ -77,7 +77,7 @@ class FakeWeather:
 	func fall_uniforms() -> Dictionary:
 		return {"fall_on": 1.0, "fall_now": ImageTexture.create_from_image(Image.create(2, 2, false, Image.FORMAT_RGB8)),
 			"fall_blend": 0.25 * turned}
-	func turns() -> int:
+	func maps() -> int:
 		return turned
 
 

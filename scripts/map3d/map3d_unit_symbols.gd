@@ -118,7 +118,7 @@ func _draw_glyph(canvas: CanvasItem, rect: Rect2, key: String, color: Color) -> 
 	var text := String(glyph.get("text", ""))
 	if text != "" and font != null:
 		var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px).x
-		canvas.draw_string(font, rect.get_center() + Vector2(-width * 0.5, font_px * 0.35), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px, color)
+		DrawText.line(canvas, font, rect.get_center() + Vector2(-width * 0.5, font_px * 0.35), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px, color)
 
 
 func _points(path: PackedVector2Array, rect: Rect2) -> PackedVector2Array:
