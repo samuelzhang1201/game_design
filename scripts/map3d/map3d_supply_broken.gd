@@ -13,6 +13,8 @@ extends RefCounted
 ## step and redraw). Never the session.
 
 var ctx: Map3DContext
+## The graphics tier the dashed roads are resampled at (Map3DQualityView).
+var qual: Map3DQualityView
 var lines: Map3DLayerLines
 var units: Map3DLayerUnits
 ## code -> hash(day, its line record): its road below was searched for it.
@@ -24,7 +26,9 @@ var _laid_sig := 0
 var _shown_on := true
 
 
-func bind(p_ctx: Map3DContext, p_lines: Map3DLayerLines, p_units: Map3DLayerUnits) -> void:
+func bind(p_ctx: Map3DContext, p_lines: Map3DLayerLines, p_units: Map3DLayerUnits,
+		p_qual: Map3DQualityView = null) -> void:
+	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	ctx = p_ctx
 	lines = p_lines
 	units = p_units
@@ -79,7 +83,7 @@ func _refresh(st: GameState) -> bool:
 			continue
 		_sigs[code] = sig
 		changed = true
-		var road := Map3DSupplyLines.road_of(ctx, st, code)
+		var road := Map3DSupplyLines.road_of(ctx, st, code, qual.line_step())
 		if road.size() >= 2:
 			_roads[code] = road
 		else:

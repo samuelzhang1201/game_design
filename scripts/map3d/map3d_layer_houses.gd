@@ -55,6 +55,8 @@ var surface_mats: Array = []
 var weather: Dictionary = {}
 
 var ctx: Map3DContext
+## The graphics tier this part follows (Map3DQualityView); unset at bind: high's.
+var qual: Map3DQualityView
 var _built := false
 var _built_at := Vector2.INF
 var _instances: Dictionary = {}       # type|burg -> shadowed MultiMeshInstance3D
@@ -82,8 +84,9 @@ var _trim_tints := PackedVector3Array()
 ## coordinator and never dispatches this itself. Guarded exactly like
 ## Map3DHud's: bind() can run again (a preview toggle, preview_build()
 ## calling bind() too) and must not double-connect.
-func bind(p_ctx: Map3DContext) -> void:
+func bind(p_ctx: Map3DContext, p_qual: Map3DQualityView = null) -> void:
 	ctx = p_ctx
+	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	if not ctx.camera_moved.is_connected(_on_camera_moved):
 		ctx.camera_moved.connect(_on_camera_moved)
 	if aprons: aprons.bind(ctx, self)
@@ -348,7 +351,7 @@ func variants_of(type: String) -> Array:
 
 
 func _budget() -> int:
-	return int(Map3DQuality.num(ctx.q(), "house_budget"))
+	return int(Map3DQuality.num(qual.q(), "house_budget"))
 
 
 ## `type`'s scene's {mesh, materials} (Map3DAssetCache.house_model), {} when

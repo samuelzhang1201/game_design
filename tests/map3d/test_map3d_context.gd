@@ -52,15 +52,15 @@ func test_the_height_seam_replaces_the_terrain() -> void:
 func test_the_scales_default_to_one() -> void:
 	var c := Map3DContext.new(session.kernel.data, WORLD)
 	assert_eq(c.window_scale(), 1.0)
-	assert_eq(c.render_scale(), 1.0)
+	assert_eq(c.qual.render_scale(), 1.0)
 	assert_eq(c.viewport_px_scale(), 1.0)
 
 
 func test_the_steps_are_the_balance_values() -> void:
-	var c := Map3DContext.new(session.kernel.data, WORLD)
-	assert_eq(c.line_step(), session.kernel.data.bal("map3d_line_step_m"))
-	assert_eq(c.road_step(), session.kernel.data.bal("map3d_road_step_m"))
-	assert_eq(c.river_step(), session.kernel.data.bal("map3d_river_mesh_step_m"))
+	var q := Map3DQualityView.new(session.kernel.data)
+	assert_eq(q.line_step(), session.kernel.data.bal("map3d_line_step_m"))
+	assert_eq(q.road_step(), session.kernel.data.bal("map3d_road_step_m"))
+	assert_eq(q.river_step(), session.kernel.data.bal("map3d_river_mesh_step_m"))
 
 
 func test_the_view_hands_out_its_context() -> void:

@@ -157,7 +157,7 @@ func test_the_tier_reaches_clouds_steps_and_shadows() -> void:
 	v.set_quality("low")
 	var c := v.context()
 	var low := Map3DQuality.row(session.kernel.data, "low")
-	assert_almost_eq(c.line_step(), session.kernel.data.bal("map3d_line_step_m") * Map3DQuality.num(low, "line_step_mul"), 0.01)
+	assert_almost_eq(v._qual.line_step(), session.kernel.data.bal("map3d_line_step_m") * Map3DQuality.num(low, "line_step_mul"), 0.01)
 	session.clock.set_speed(1)
 	v._process(0.1)
 	assert_eq(v._clouds.count(), int(Map3DQuality.num(low, "clouds")), "the low tier's clouds over the whole map (2026-09-30)")

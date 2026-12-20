@@ -196,7 +196,7 @@ func test_puffs_rise_at_the_figures_feet_and_the_cloud_behind_them() -> void:
 
 
 func test_low_draws_the_cloud_without_the_feet() -> void:
-	_ctx.quality = Map3DQuality.row(_ctx.repo, "low")
+	_dust.qual = Map3DQualityView.new(_ctx.repo, Map3DQuality.row(_ctx.repo, "low"))
 	_piece("r", 3, "cavalry")
 	_start("r")
 	_march("r", 3.0)

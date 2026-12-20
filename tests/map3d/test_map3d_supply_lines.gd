@@ -48,15 +48,15 @@ func test_only_flowing_lines_are_drawn() -> void:
 	var ctx := _ctx()
 	for st: String in [SupplyLines.ORDERED, SupplyLines.RIDING, SupplyLines.CUT, SupplyLines.FRONT]:
 		_s.supply_lines[_code]["state"] = st
-		assert_eq(Map3DSupplyLines.lines_world(ctx).size(), 0, st)
+		assert_eq(Map3DSupplyLines.lines_world(ctx, Map3DQualityView.new(_repo).line_step()).size(), 0, st)
 	_s.supply_lines[_code]["state"] = SupplyLines.FLOWING
-	assert_eq(Map3DSupplyLines.lines_world(ctx).size(), 1)
+	assert_eq(Map3DSupplyLines.lines_world(ctx, Map3DQualityView.new(_repo).line_step()).size(), 1)
 
 
 func test_a_flowing_line_runs_from_its_town_to_the_column() -> void:
 	_s.supply_lines[_code]["state"] = SupplyLines.FLOWING
 	var ctx := _ctx()
-	var pts: PackedVector2Array = Map3DSupplyLines.lines_world(ctx)[0]
+	var pts: PackedVector2Array = Map3DSupplyLines.lines_world(ctx, Map3DQualityView.new(_repo).line_step())[0]
 	var b: Dictionary = _repo.burgs[_town]
 	assert_almost_eq(pts[0], ctx.to_world(Vector2(float(b["x"]), float(b["y"]))), Vector2(0.01, 0.01))
 	var reg := Units.row(_repo, _code)
@@ -81,12 +81,12 @@ func test_the_end_follows_the_drawn_piece() -> void:
 func test_the_line_ends_at_the_drawn_piece_nearby() -> void:
 	_s.supply_lines[_code]["state"] = SupplyLines.FLOWING
 	var ctx := _ctx()
-	var road: PackedVector2Array = Map3DSupplyLines.lines_world(ctx)[0]
+	var road: PackedVector2Array = Map3DSupplyLines.lines_world(ctx, Map3DQualityView.new(_repo).line_step())[0]
 	var end := road[road.size() - 1]
-	var walked: PackedVector2Array = Map3DSupplyLines.lines_world(ctx, {_code: end + Vector2(40, 30)})[0]
+	var walked: PackedVector2Array = Map3DSupplyLines.lines_world(ctx, Map3DQualityView.new(_repo).line_step(), {_code: end + Vector2(40, 30)})[0]
 	assert_eq(walked[walked.size() - 1], end + Vector2(40, 30))
 	var far := end + Vector2(1.0e7, 0)
-	assert_eq(Map3DSupplyLines.lines_world(ctx, {_code: far})[0], road, "a stale spot is ignored")
+	assert_eq(Map3DSupplyLines.lines_world(ctx, Map3DQualityView.new(_repo).line_step(), {_code: far})[0], road, "a stale spot is ignored")
 
 
 ## The courier's road runs through RoadGraph's snapped nodes: the line is laid
@@ -208,7 +208,7 @@ func test_the_lines_follow_the_units_layer() -> void:
 	units.shown = true
 	layer.step(0.016)
 	assert_not_null(lines.line_mesh("SupplyLines"), "shown again, at once")
-	var road: PackedVector2Array = Map3DSupplyLines.lines_world(_ctx())[0]
+	var road: PackedVector2Array = Map3DSupplyLines.lines_world(_ctx(), Map3DQualityView.new(_repo).line_step())[0]
 	var end := road[road.size() - 1]
 	units.pos = {_code: end}
 	var drawn := layer.draws
@@ -301,7 +301,7 @@ func test_the_line_has_no_kinks_at_the_road_joins() -> void:
 		var route := SupplyLines.road_between_px(_repo, String(towns[i]), Vector2(float(b["x"]), float(b["y"])))
 		if route.size() < 2:
 			continue
-		var w := Map3DSupplyLines.world(ctx, route)
+		var w := Map3DSupplyLines.world(ctx, route, Map3DQualityView.new(_repo).line_step())
 		for k in range(1, w.size() - 1):
 			var u := w[k] - w[k - 1]
 			var v := w[k + 1] - w[k]

@@ -59,7 +59,7 @@ static func behind(xz: Vector2, yaw: float, d: float) -> Vector2:
 	return xz + Vector2(sin(yaw), cos(yaw)) * d
 
 
-func sync(layer: Node3D, ctx: Map3DContext, code: String, _piece: Dictionary, _xz: Vector2,
+func sync(layer: Node3D, ctx: Map3DContext, road_step: float, code: String, _piece: Dictionary, _xz: Vector2,
 		_yaw: float, k: float, back_m: float) -> void:
 	var state: Dictionary = (_snapshot.get("camps", {}) as Dictionary).get(code, {})
 	var key := asset_key(state) if not code.begins_with(Sighting.GHOST_CODE) else ""
@@ -86,7 +86,7 @@ func sync(layer: Node3D, ctx: Map3DContext, code: String, _piece: Dictionary, _x
 	if node.get_meta("layout_key", []) != layout_key:
 		var anchor := behind(at, 0.0, back_m * k)
 		node.transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * k), Vector3(anchor.x, 0.0, anchor.y))
-		_layout(ctx, node)
+		_layout(ctx, road_step, node)
 		node.set_meta("layout_key", layout_key)
 	var share := 1.0 if bool(_snapshot.get("day_committed", false)) else ctx.day_share()
 	var standing := progress(state, int(_snapshot.get("absolute_day", 0)), share,
@@ -127,8 +127,8 @@ static func authored_box(node: Node3D) -> AABB:
 	return out
 
 
-func _layout(ctx: Map3DContext, root: Node3D) -> void:
-	_geometry(ctx)
+func _layout(ctx: Map3DContext, road_step: float, root: Node3D) -> void:
+	_geometry(ctx, road_step)
 	var placed: Array = []
 	var facilities: Array = []
 	for name: String in FACILITIES:
@@ -188,7 +188,7 @@ func _clear(ctx: Map3DContext, h: Dictionary, box: AABB, placed: Array) -> bool:
 	return true
 
 
-func _geometry(ctx: Map3DContext) -> void:
+func _geometry(ctx: Map3DContext, road_step: float) -> void:
 	if _geometry_ctx == ctx:
 		return
 	_geometry_ctx = ctx
@@ -204,7 +204,7 @@ func _geometry(ctx: Map3DContext) -> void:
 			_obstacles.append(_footprint(h, AABB(Vector3(-w * 0.5, 0, -d * 0.5), Vector3(w, 1, d))))
 	for group: String in ["roads", "trails"]:
 		var half := ctx.repo.bal("map3d_road_width_m" if group == "roads" else "map3d_trail_width_m") * 0.5
-		for line: PackedVector2Array in Map3DBorders.route_lines(ctx.repo, ctx.meta, group, ctx.road_step()):
+		for line: PackedVector2Array in Map3DBorders.route_lines(ctx.repo, ctx.meta, group, road_step):
 			for i: int in range(1, line.size()):
 				_obstacle_segment(line[i - 1], line[i], half)
 	var path := ctx.repo.map3d_dir().path_join("rivers.json")

@@ -46,6 +46,8 @@ var _sound := Map3DUnitSound.new()  ## the marching pieces' loops
 @export_range(0.0, 1.0) var ghost_alpha := 0.35
 
 var ctx: Map3DContext
+## The graphics tier the camps' road clearance is sampled at (Map3DQualityView); unset at bind: high's.
+var qual: Map3DQualityView
 ## How the map shows itself (Map3DView's): symbols far out.
 var mode := Map3DDisplayMode.new()
 ## Whether the pieces show; Map3DView sets it from set_military.
@@ -87,8 +89,9 @@ func apply_battle_snapshot(snapshot: Dictionary) -> void:
 func hear(ground: Map3DDustGround) -> void: _sound.ground = ground
 
 
-func bind(p_ctx: Map3DContext) -> void:
+func bind(p_ctx: Map3DContext, p_qual: Map3DQualityView = null) -> void:
 	ctx = p_ctx
+	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	if not ctx.camera_moved.is_connected(_on_camera_moved):
 		ctx.camera_moved.connect(_on_camera_moved)
 
@@ -226,7 +229,7 @@ func step(delta: float) -> bool:
 	for code: String in pieces:
 		var piece: Dictionary = pieces[code]
 		var node: Node3D = piece["node"]
-		_camps.sync(self, ctx, code, piece, _walk.position_of(code),
+		_camps.sync(self, ctx, qual.road_step(), code, piece, _walk.position_of(code),
 			_walk.yaw_of(code), float(piece.get("camp_scale", node.basis.get_scale().x)) * camp_size_ratio, camp_back_m)
 	_camps.prune(pieces); _sound.sync(repo, ctx.camera, pieces, delta)  # the march's sound
 	_act.settle.step(self, delta)  # held halts drop into their guard on the footfall

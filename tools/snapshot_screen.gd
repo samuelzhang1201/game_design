@@ -2390,7 +2390,7 @@ func _frozen_capture() -> void:
 			"pack": session.kernel.data.map_id, "world_path": view._scene_path, "world_meta": view._ctx.meta,
 			"resolution": [_res.x, _res.y], "camera": {"distance": view._ctx.distance,
 				"target": [view._ctx.target.x, view._ctx.target.y], "yaw": view._ctx.yaw},
-			"quality": view.quality_tier(), "quality_values": view._ctx.quality, "look_overrides": _frozen_options.get("--set", ""),
+			"quality": view.quality_tier(), "quality_values": view._qual.row, "look_overrides": _frozen_options.get("--set", ""),
 			"source": source, "measured": measured, "code_head": String(revision[0]).strip_edges() if git_status == 0 else "unavailable",
 			"png_path": ProjectSettings.globalize_path(_out), "png_sha256": FileAccess.get_sha256(_out), "capture_frame": _frames}
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_group_evidence).get_base_dir())

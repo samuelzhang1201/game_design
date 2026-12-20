@@ -4051,3 +4051,19 @@ shape, shared with `MapObjects`, `MapCards` and the ledger.
 | `ManorBadges.place(repo, [{cell, burg, good, units, center}], …)` → the same dictionaries with `text, badge, label, ring, texture, glyph, rect` | `ManorBadge` in and out (`has_label` in place of a null `label`); `ManorBadges.draw` takes them |
 | `Map3DHudLandmarks.marks()` → `{cell, kind, pos, rect, text}` | `Map3DLandmarkMark` |
 | `Map3DLayerCouriers.screen_rects()` → `id -> {rect, counter, lead, waiting}` | `id -> Map3DCourierBox` |
+
+## The graphics tier leaves `Map3DContext`
+
+**Date:** 2026-12-20. Issue #770 (step 4a).
+
+The first of the context's groups to come out, by what `docs/architecture/MAP3D.md`
+says a part is given: the 15 parts whose look or cost follows the graphics tier now get
+a `Map3DQualityView` at `bind` / `build` (unset: high's, today's look); the rest no longer
+reach it.
+
+| Was | Now |
+|---|---|
+| `Map3DContext.quality`, `q()`, `render_scale()`, `line_step()`, `road_step()`, `river_step()` | `Map3DQualityView.row`, `.q()`, `.render_scale()`, `.line_step()`, `.road_step()`, `.river_step()`; the context keeps `qual` for its own pixel scale |
+| `bind(ctx, …)` / `build(ctx, …)` of the borders, roads, rivers, themes, sward, trees, houses, dust, units, selection and supply lines | each takes a trailing `p_qual: Map3DQualityView = null` |
+| `Map3DEnvironment.follow_camera(repo, sky, sun, ctx)`, `Map3DLayerBake.build_layers(ctx, scene_path, …)` | `follow_camera(repo, sky, sun, ctx, qual)`, `build_layers(ctx, qual, scene_path, …)` |
+| `Map3DSupplyLines.world(ctx, route)`, `road_of`, `roads_world`, `lines_world(ctx, shown)`; `Map3DLayerRivers.arrays_for(ctx, dir)`; `Map3DLayerRoads.plan_for(ctx, courses)`; `Map3DUnitCamps.sync(layer, ctx, code, …)` | each takes the step it resamples at: `world(ctx, route, step)`, `lines_world(ctx, step, shown)`, `arrays_for(ctx, dir, step)`, `plan_for(ctx, courses, step)`, `sync(layer, ctx, road_step, code, …)` |

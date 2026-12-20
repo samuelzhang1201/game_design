@@ -58,7 +58,7 @@ func test_the_cards_wear_the_shader_their_edge_wants() -> void:
 	var trees := Map3DLayerTrees.new()
 	add_child_autofree(trees)
 	trees.ctx = Map3DContext.new(SuiteData.repo(), WORLD)
-	trees.ctx.quality = Map3DQuality.row(SuiteData.repo(), "high")
+	trees.qual = Map3DQualityView.new(SuiteData.repo(), Map3DQuality.row(SuiteData.repo(), "high"))
 	trees._card_material()
 	trees.ctx.distance = 300.0
 	trees._process(0.0)

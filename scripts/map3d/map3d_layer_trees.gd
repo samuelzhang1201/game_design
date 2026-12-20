@@ -18,6 +18,8 @@ const CROWN_ATLAS := "res://assets/3D/vegetation/crowns/crowns_atlas.png"
 const ROW := 6
 
 var ctx: Map3DContext
+## The graphics tier this part follows (Map3DQualityView); unset at bind: high's.
+var qual: Map3DQualityView
 var _count := 0
 var _nodes := 0
 ## Every chunk's node hangs under this one (unowned), which the height gate
@@ -71,7 +73,7 @@ func woods_shown() -> bool:
 ## drawn regiments go.
 func _process(delta: float) -> void:
 	if material != null and ctx != null and material.shader in [CARD_SHADER, SMOOTH_SHADER]:
-		var want := SMOOTH_SHADER if smooth_edge(ctx.repo, ctx.q(), ctx.distance) else CARD_SHADER
+		var want := SMOOTH_SHADER if smooth_edge(ctx.repo, qual.q(), ctx.distance) else CARD_SHADER
 		if material.shader != want:
 			material.shader = want
 	if _units == null or material == null or ctx.camera == null or not woods_shown():
@@ -105,8 +107,9 @@ func gate(distance: float) -> void:
 	_woods.visible = _shown
 
 
-func build(p_ctx: Map3DContext) -> void:
+func build(p_ctx: Map3DContext, p_qual: Map3DQualityView = null) -> void:
 	ctx = p_ctx
+	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	_units = get_node_or_null("../Units") as Map3DLayerUnits
 	_cleared = []
 	for c in get_children():
@@ -128,7 +131,7 @@ func build(p_ctx: Map3DContext) -> void:
 		Map3DWorldLoader.warn_once("trees:" + path,
 			"Map3DView: no bake/trees.bin — no woods (tools/map3d/bake_trees.py)")
 		return
-	var density := clampf(repo.bal("map3d_tree_density"), 0.0, 1.0) * Map3DQuality.num(ctx.q(), "tree_density", 1.0)
+	var density := clampf(repo.bal("map3d_tree_density"), 0.0, 1.0) * Map3DQuality.num(qual.q(), "tree_density", 1.0)
 	# photo cards (the 3D crowns read fake below a 20 km
 	# scale): one level, drawn out to map3d_tree_card_far_m
 	var cards := repo.bal("map3d_tree_cards") > 0.0 and ResourceLoader.exists(CROWN_ATLAS) \

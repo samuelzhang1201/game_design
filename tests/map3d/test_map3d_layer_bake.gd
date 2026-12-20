@@ -37,9 +37,9 @@ func after_each() -> void:
 func _bake() -> void:
 	var ctx := Map3DContext.new(session.kernel.data, WORLD)
 	var row := Map3DQuality.row(session.kernel.data, "high")
-	ctx.quality = row
-	var rv := Map3DLayerRivers.arrays_for(ctx, _dir)
-	var rd := Map3DLayerRoads.plan_for(ctx, rv["courses"])
+	var qual := Map3DQualityView.new(session.kernel.data, row)
+	var rv := Map3DLayerRivers.arrays_for(ctx, _dir, qual.river_step())
+	var rd := Map3DLayerRoads.plan_for(ctx, rv["courses"], qual.road_step())
 	var meshes := {"rivers": Map3DLayerBake.mesh_of(rv["arrays"]),
 		"roads": Map3DLayerBake.mesh_of(rd["Roads"]), "trails": Map3DLayerBake.mesh_of(rd["Trails"]),
 		"bridges": Map3DLayerRoads.bridge_mesh(ctx, rd["bridges"])}
