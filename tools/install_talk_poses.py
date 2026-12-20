@@ -14,9 +14,13 @@ placement serves all of them. Listening is required: it sets the placement.
 
 The head is measured the same way on both sides: its top is the first opaque
 row, its width the median silhouette width 40-100 px (pose-art px) below it.
+Where the silhouette is not the head (a raised hood, a broad hat), give the
+face read by eye instead: `--face ID=EYE,CHIN:EYE,CHIN`, the eye line and the
+chin's foot in `<id>.png` px and then in the listening picture's px. The scale
+is then the face's height and the chins line up.
 
 Needs Pillow and numpy.
-Usage:  python3 tools/install_talk_poses.py WORK_DIR ID [ID ...] [--dry-run]
+Usage:  python3 tools/install_talk_poses.py WORK_DIR ID [ID ...] [--face ID=E,C:E,C] [--dry-run]
 """
 import argparse
 from pathlib import Path
@@ -42,7 +46,8 @@ def head(alpha: np.ndarray, rows: tuple[int, int]) -> tuple[int, float, float]:
     return top, float(np.median(widths)), float(np.median(centres))
 
 
-def install(work: Path, who: str, dry_run: bool) -> None:
+def install(work: Path, who: str, face: tuple[float, float, float, float] | None,
+                dry_run: bool) -> None:
     full = Image.open(FULL_DIR / f"{who}.png").convert("RGBA")
     listening = Image.open(work / f"{who}__listening.norm.png").convert("RGBA")
     n_top, n_w, n_cx = head(np.array(listening)[..., 3] > 128, HEAD_ROWS)
@@ -52,8 +57,13 @@ def install(work: Path, who: str, dry_run: bool) -> None:
     rows = (round(HEAD_ROWS[0] / ratio), round(HEAD_ROWS[1] / ratio))
     f_top, f_w, f_cx = head(np.array(full)[..., 3] > 128, rows)
     ratio = n_w / f_w
+    at_y = f_top * ratio - n_top
+    if face is not None:
+        f_eye, f_chin, n_eye, n_chin = face
+        ratio = (n_chin - n_eye) / (f_chin - f_eye)
+        at_y = f_chin * ratio - n_chin
     size = (round(full.width * ratio), round(full.height * ratio))
-    at = (round(f_cx * ratio - n_cx), round(f_top * ratio - n_top))
+    at = (round(f_cx * ratio - n_cx), round(at_y))
     print(f"{who}: x{ratio:.3f} canvas {size[0]}x{size[1]} offset {at}")
     for pose in POSES:
         src = work / f"{who}__{pose}.norm.png"
@@ -73,10 +83,16 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("work", type=Path)
     p.add_argument("ids", nargs="+")
+    p.add_argument("--face", action="append", default=[], metavar="ID=E,C:E,C")
     p.add_argument("--dry-run", action="store_true")
     a = p.parse_args()
+    faces = {}
+    for f in a.face:
+        who, lines = f.split("=")
+        full, listening = lines.split(":")
+        faces[who] = tuple(float(v) for v in full.split(",") + listening.split(","))
     for who in a.ids:
-        install(a.work, who, a.dry_run)
+        install(a.work, who, faces.get(who), a.dry_run)
 
 
 if __name__ == "__main__":
