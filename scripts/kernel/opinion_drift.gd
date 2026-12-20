@@ -28,9 +28,14 @@ static func _variant_matches(variant: String, params: Dictionary) -> bool:
 		return float(params.get("delta", 0)) > 0.0
 	if variant == "delta_neg":
 		return float(params.get("delta", 0)) < 0.0
+	# "k=v": the param's text is v; a whole number matches its integer
+	# spelling, so a typed order's 0.0 (JSON) matches "gold=0" as 0 does
 	if "=" in variant:
 		var kv := variant.split("=")
-		return String(params.get(kv[0], "")) == kv[1]
+		var value: Variant = params.get(kv[0], "")
+		if value is float and is_equal_approx(value, roundf(value)):
+			value = int(value)
+		return str(value) == kv[1]
 	return false
 
 static func alignment(sig: Dictionary, ideology: Dictionary) -> float:

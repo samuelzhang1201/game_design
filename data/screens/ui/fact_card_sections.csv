@@ -1,5 +1,5 @@
 section,label,fields,list,cards,notes
-holding,The Holding,held_by|controlled_by|seat|manors,0,province|burg,"2026-11-26 (AR-4 step 2, CK3 as the reference): a province's or town's fields under short ruled headings instead of one long grid; fields are matched by their code (a regiment's: its stat's key), in this order; a field no row names falls under no heading at the end"
+holding,The Holding,held_by|controlled_by|seat|manors|stance,0,province|burg,"2026-11-26 (AR-4 step 2, CK3 as the reference): a province's or town's fields under short ruled headings instead of one long grid; fields are matched by their code (a regiment's: its stat's key), in this order; a field no row names falls under no heading at the end"
 town,The Town,group|type|culture|features,0,burg,"what kind of place a town is; Features its glyphs (port, walls, market …), a field since AR-4 follow-up 3"
 people,The People,population|towns,0,province|burg,
 land,The Land,terrain|area|weather|hazard|changed_hands,0,province|burg,
@@ -10,5 +10,7 @@ ranks,The Ranks,army_house|army_total|army|infantry|heavy_infantry|axemen|militi
 ground,The Ground,manor_province|army_terrain|army_height|army_weather|army_march,0,army,where the regiment stands and how fast it goes from there
 supply,Supply,army_supply_line|army_supply,0,army,
 intel,What We Know,,0,province|burg|manor,"the letters' rows (Intel): this heading stands over them when a card has any"
-contract,The Contract,voice|regard|opinion|memory|purse|dues_month|owes_you,0,house,"a house's page: how it stands with the crown; its log stands below the orders, each entry named by its reason"
+contract,The Contract,voice|regard|opinion|memory|purse|dues_month|owes_you|you_owe|due,0,house,"a house's page: how it stands with the crown; its log stands below the orders, each entry named by its reason"
 men,The Men,men|serving|free_days,0,house,"a house's men (ECONOMY_SYSTEM.md §9): its regiments and their men, how many serve the king, the fewest free days left"
+realm,The Realm,standing|band|toll|treasury|you_owe|tribute|tribute_buys,0,realm,"a foreign realm's page (ECONOMY_SYSTEM.md §7, §9): its standing toward the crown and the band it shows, this month's toll on the crown's trade with it, its treasury as a word, what the crown owes it, the tribute set and what a tribute buys"
+credit,The Crown's Credit,owed|loan|guild_stock,0,realm,"the player's own realm's page (ECONOMY_SYSTEM.md §6, §9): what the crown owes in all, each open loan a row, what the guilds can still lend"

@@ -216,11 +216,27 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 					var cell := int(req.params.get("manor", -1)) if (req.params.get("manor") is int or req.params.get("manor") is float) else -1
 					if not MapManors.is_manor(data, cell) or not MapManors.is_crowns(data, state, cell):
 						return Msg.make("order.refused.counter_bad_offer", {"house": family})
+					if CrownLoans.pledged(state, {"kind": "manor", "cell": cell}):
+						return Msg.make("order.refused.security_pledged")
 				"forgive":
 					if int((state.houses.get(family, {}) as Dictionary).get("unpaid", 0)) <= 0:
 						return Msg.make("order.refused.nothing_owed", {"house": family})
 				_:
 					return Msg.make("order.refused.counter_bad_offer", {"house": family})
+		"REALM_GIFT":
+			return ForeignCourts.gift_refusal(data, state, str(req.params.get("kingdom", "")), req.params.get("gold"))
+		"TRIBUTE_SET":
+			return ForeignCourts.tribute_refusal(data, state, str(req.params.get("kingdom", "")),
+				req.params.get("gold"), req.params.get("months"))
+		"LOAN_BORROW":
+			var named := str(req.params.get("lender", ""))
+			var lender := CrownLoans.find_lender(data, state, named)
+			return CrownLoans.refusal(data, state, lender if lender != "" else named,
+				req.params.get("gold"), req.params.get("security"))
+		"LOAN_REPAY":
+			return CrownLoans.repay_refusal(data, state, req.params.get("loan"))
+		"AID_ASK":
+			return HouseContract.aid_refusal(data, state, str(req.params.get("occasion", "")))
 		"HOUSE_SEND_HOME":
 			var family := HouseContract.find(data, state, str(req.params.get("house", "")))
 			if family == "":
@@ -758,8 +774,11 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 				state.closed_routes.sort()
 				effects.append({"metric": "trade", "delta": 0.0,
 					"reason": Msg.make("outcome.trade.closed", {"kingdom": k})})
-				# The merchants' goodwill (spec M6); the kingdom's own
-				# relationship waits for diplomacy to be state (a no-op hook).
+				# The merchants' goodwill (spec M6) and the kingdom's standing
+				# (ECONOMY_SYSTEM.md §7).
+				var closed := Msg.make("realm.reason.route_closed", {"kingdom": k})
+				effects.append({"metric": "standing", "reason": closed,
+					"delta": float(ForeignCourts.move(data, state, k, int(data.bal("standing_trade_closed")), closed))})
 				if state.characters.has(GUILDMASTER):
 					(state.characters[GUILDMASTER] as Character).change_opinion(
 						int(data.bal("trade_close_opinion")), Msg.make("opinion.reason.trade_closed", {"kingdom": k}), state.tick)
@@ -791,6 +810,41 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			effects.append({"metric": "regard", "delta": float(int(again["memory"])),
 				"reason": Msg.make("outcome.counter.answered", {"house": family,
 					"n": (again["sent"] as Array).size()})})
+		"REALM_GIFT":
+			var k := str(req.params["kingdom"])
+			var gold := int(req.params["gold"])
+			_apply(state, effects, "treasury", -float(gold), Msg.make("outcome.realm.gift", {"kingdom": k, "gold": gold}))
+			effects.append({"metric": "standing", "delta": float(ForeignCourts.gift(data, state, k, gold)),
+				"reason": Msg.make("realm.reason.gift", {"kingdom": k, "gold": gold})})
+		"TRIBUTE_SET":
+			var k := str(req.params["kingdom"])
+			var gold := int(req.params["gold"])
+			var months := int(req.params.get("months", 0)) if gold > 0 else 0
+			ForeignCourts.set_tribute(data, state, k, gold, months)
+			effects.append({"metric": "standing", "delta": 0.0, "reason": Msg.make("outcome.realm.tribute",
+				{"kingdom": k, "gold": gold, "n": months}) if gold > 0
+				else Msg.make("outcome.realm.tribute_ended", {"kingdom": k})})
+			var buys := ForeignCourts.tribute_buys(data, state, k)
+			if gold > 0 and not Msg.is_ok(buys):
+				effects.append({"metric": "standing", "delta": 0.0, "reason": buys})
+		"LOAN_BORROW":
+			var lender := CrownLoans.find_lender(data, state, str(req.params["lender"]))
+			var gold := int(req.params["gold"])
+			var loan := CrownLoans.borrow(data, state, lender, gold, req.params["security"])
+			_apply(state, effects, "treasury", float(gold), Msg.make("outcome.loan.borrowed",
+				{"lender": CrownLoans.lender_word(data, state, lender), "gold": gold, "repay": int(loan["repay"]),
+				"date": Calendar.date(int(loan["due_tick"]))}))
+		"LOAN_REPAY":
+			var loan := CrownLoans.repay(data, state, int(req.params["loan"]))
+			var lender := String(loan["lender"])
+			var gold := CrownLoans.owed(loan)
+			_apply(state, effects, "treasury", -float(gold), Msg.make("outcome.loan.repaid",
+				{"lender": CrownLoans.lender_word(data, state, lender), "gold": gold}))
+		"AID_ASK":
+			var occasion := str(req.params["occasion"])
+			var gold := HouseContract.ask_aid(data, state, occasion)
+			effects.append({"metric": "treasury", "delta": float(gold),
+				"reason": Msg.make("outcome.aid.asked", {"occasion": HouseContract.aid_occasion_word(occasion), "gold": gold})})
 		"HOUSE_SEND_HOME":
 			var family := HouseContract.find(data, state, str(req.params["house"]))
 			var asked: Array = req.params.get("regiments", [])

@@ -172,7 +172,7 @@ C0-29 reads what happened since they crossed. The first row that holds wins:
 
 - **Every outcome is survivable.** A town still held when C0-29 plays stays held, and can be retaken in Act III; the arc is resolved as *lost*, and the chapter's close says so (whether Act III can carry that beside a revolt is #710).
 - **Readiness is what the player does on the map**: recruiting, garrisons, works, supply, laws. The story asks for no `FORTIFY_BORDER` or `MUSTER_DRILL` order.
-- **The reserve is the north's silver.** Where the king closed the river road (`c0_smuggling_cut`) the reserve host does not come. This is how twist 1 makes the second wave weaker, and C0-28 says it: one column short of the muster Quill counted.
+- **The reserve is the north's silver.** Where the king closed the river road (`c0_smuggling_cut`) the reserve host does not come. This is how twist 1 makes the second wave weaker, and C0-28 says it: one column short of the muster Quill counted. Tribute paid to {raider_realm} in full for the three months before the reserve's day keeps it home too (`ECONOMY_SYSTEM.md` §7); where the road is already closed, the tribute order says it buys nothing more.
 - The second wave is over, or C0-29 has played, before Malvern dies. If the faction has reached obstruction, Tomas's lords are slow to answer, but their revolt cannot come before Act III.
 
 ## 5. Act III · The Reckoning (months 25–36)
@@ -286,7 +286,7 @@ The laws were built after the prologue was written and no beat uses them; as the
 ### 7.4 The invasion
 - *(Built)* **Dates and units** of the two waves in the pack's `raid_hosts.csv`.
 - *(Built)* **Target kinds** a host may take, as a doctrine column read by `EnemyTargets` (§3.5), and a leave-by limit for the foray.
-- **A condition on a host's row**: the reserve does not cross when `c0_smuggling_cut` is set (§4.1).
+- *(Built)* **A condition on a host's row**: the reserve does not cross when `c0_smuggling_cut` is set (§4.1): the row's `stays_if_flag`, read by `ForeignCourts.keeps_home`, which also keeps the reserve home after three months of tribute (`ECONOMY_SYSTEM.md` §7).
 - *(Built)* **A rumour for each wave**: `EnemyAi.rumoured_host` names the host that opens each wave.
 - A revolt (PRD FS-3) can take a character's units with her: Nora's, under `nora_defected` (twist 3).
 - **The pack's diplomacy** has {raider_realm} hostile to the player's realm and {neighbor_realm} an independent kingdom; the pack's `diplomacy.csv` does not yet (#712).

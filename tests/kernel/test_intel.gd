@@ -155,11 +155,11 @@ func test_words_and_numbers() -> void:
 
 func test_the_stance_comes_from_the_packs_diplomacy() -> void:
 	var realm := repo.resolve_realm("player_realm")
-	assert_eq(Intel.stance_of(repo, realm), Intel.OUR_REALM)
+	assert_eq(Intel.stance_of(repo, null, realm), Intel.OUR_REALM)
 	for key: String in repo.world_table("political", "diplomacy"):
 		if key.begins_with(realm + ">"):
 			var row: Dictionary = repo.world_table("political", "diplomacy")[key]
-			assert_eq(Intel.stance_of(repo, String(row["other_code"])), String(row["stance"]))
+			assert_eq(Intel.stance_of(repo, null, String(row["other_code"])), String(row["stance"]))
 			return
 
 

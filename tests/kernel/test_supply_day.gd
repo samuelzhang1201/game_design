@@ -250,12 +250,16 @@ func _cut_the_road() -> Array:
 		if String(r["kingdom_code"]) != realm:
 			var key := "%s>%s" % [realm, String(r["kingdom_code"])]
 			var had: Variant = dip.get(key)
+			var record: Dictionary = s.realms[String(r["kingdom_code"])]
+			var band := String(record["band"])
 			dip[key] = {"stance": "Enemy"}
+			record["band"] = "Enemy"
 			if not SupplyLines.cut_point(repo, s, route).is_empty():
 				if had == null:
 					dip.erase(key)
 				else:
 					dip[key] = had
+				record["band"] = band
 				continue
 			var was := [r, r["x"], r["y"]]
 			r["x"] = mid.x

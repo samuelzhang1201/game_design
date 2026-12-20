@@ -1,0 +1,112 @@
+extends GutTest
+## The houses' feudal aid (ECONOMY_SYSTEM.md §6.2): AID_ASK, HouseContract.ask_aid.
+
+const SuiteData := preload("res://tests/suite_data.gd")
+
+var data: DataRepository
+var s: GameState
+var sys: ActionSystem
+
+func before_each() -> void:
+	data = SuiteData.repo()
+	s = SuiteData.campaign(data, 44)
+	HouseContract.ensure(data, s)
+	sys = ActionSystem.new(data)
+	s.tick = int(data.bal("aid_knight_from_tick"))
+
+func _tax(family: String) -> int:
+	return int((RealmEconomy.realm(data, s)["by_house"] as Dictionary).get(family, 0))
+
+func _rich_houses() -> void:
+	for family: String in HouseContract.houses(data, s):
+		s.houses[family]["purse"] = 100 * (_tax(family) + 1) * Calendar.TICKS_PER_YEAR
+
+func _ask(occasion: String) -> ActionRequest:
+	return ActionRequest.make("AID_ASK", {"occasion": occasion})
+
+func _refused(occasion: String) -> String:
+	return String(sys.validate(_ask(occasion), s).get("key", ""))
+
+func _memory(family: String) -> int:
+	return int(s.houses[family]["memory"])
+
+func test_a_knighting_aid_takes_a_tenth_of_each_houses_year_and_costs_no_memory() -> void:
+	_rich_houses()
+	var treasury := int(s.metrics["treasury"])
+	var owed := 0
+	var purses := {}
+	var memories := {}
+	for family: String in HouseContract.houses(data, s):
+		purses[family] = HouseContract.purse_of(s, family)
+		memories[family] = _memory(family)
+		owed += _tax(family) * Calendar.TICKS_PER_YEAR * int(data.bal("aid_permille")) / 1000
+	assert_gt(owed, 0)
+	var req := _ask("knight")
+	assert_true(Msg.is_ok(sys.validate(req, s)))
+	sys.execute(req, s)
+	assert_eq(int(s.metrics["treasury"]), treasury + owed - 2, "the aid, less the letter under the great seal")
+	for family: String in HouseContract.houses(data, s):
+		assert_eq(HouseContract.purse_of(s, family), int(purses[family]) - _tax(family) * Calendar.TICKS_PER_YEAR * int(data.bal("aid_permille")) / 1000)
+		assert_eq(_memory(family), int(memories[family]), "a custom aid costs no memory")
+
+func test_the_aids_ledger_line_carries_the_gold_raised() -> void:
+	_rich_houses()
+	var treasury := float(s.metrics["treasury"])
+	var out: Dictionary = sys.execute(_ask("other"), s)
+	var lines: Array = (out.get("effects", []) as Array).filter(
+		func(e: Dictionary) -> bool: return Msg.key_of(e["reason"]) == "outcome.aid.asked")
+	assert_eq(lines.size(), 1)
+	var raised := int((lines[0]["reason"] as Dictionary)["params"]["gold"])
+	assert_gt(raised, 0)
+	assert_almost_eq(float(lines[0]["delta"]), float(raised), 0.001)
+	assert_almost_eq(float(s.metrics["treasury"]), treasury + raised - 2.0, 0.001, "less the letter under the great seal")
+
+func test_the_knighting_aid_is_once_a_reign() -> void:
+	_rich_houses()
+	sys.execute(_ask("knight"), s)
+	assert_eq(s.aids_asked, ["knight"])
+	assert_eq(_refused("knight"), "order.refused.aid_asked")
+
+func test_an_aid_outside_custom_costs_every_house_fifteen() -> void:
+	_rich_houses()
+	var before := {}
+	for family: String in HouseContract.houses(data, s):
+		before[family] = _memory(family)
+	for round_n: int in 2:
+		assert_eq(_refused("other"), "", "asked again: allowed")
+		sys.execute(_ask("other"), s)
+		for family: String in HouseContract.houses(data, s):
+			assert_eq(_memory(family), int(before[family]) + int(data.bal("aid_memory_outside")) * (round_n + 1))
+	assert_eq(s.aids_asked, [], "outside custom is not recorded")
+
+func test_a_house_pays_only_what_its_purse_holds() -> void:
+	_rich_houses()
+	var family: String = HouseContract.houses(data, s)[0]
+	s.houses[family]["purse"] = 7
+	var treasury := int(s.metrics["treasury"])
+	var gold := HouseContract.ask_aid(data, s, "other")
+	assert_eq(HouseContract.purse_of(s, family), 0)
+	assert_eq(int(s.metrics["treasury"]), treasury + gold)
+	var line: Dictionary = (s.houses[family]["log"] as Array).filter(
+		func(e: Dictionary) -> bool: return e["kind"] == "aid")[0]
+	assert_eq(int(line["delta"]), -7)
+
+func test_the_knighting_is_refused_before_act_two() -> void:
+	s.tick = int(data.bal("aid_knight_from_tick")) - 1
+	assert_eq(_refused("knight"), "order.refused.aid_not_yet")
+
+func test_ransom_and_marriage_are_not_yet() -> void:
+	assert_eq(_refused("ransom"), "order.refused.aid_not_yet")
+	assert_eq(_refused("marriage"), "order.refused.aid_not_yet")
+	assert_eq(_refused("tea"), "order.refused.bad_occasion")
+
+func test_the_asked_aids_survive_a_save() -> void:
+	_rich_houses()
+	sys.execute(_ask("knight"), s)
+	var back := GameState.from_dict(s.to_dict())
+	assert_eq(back.aids_asked, ["knight"])
+
+func test_every_occasion_has_its_words() -> void:
+	for occasion: String in HouseContract.AID_OCCASIONS:
+		var key := String(HouseContract.aid_occasion_word(occasion)["key"])
+		assert_ne(tr(key), key, "%s has words" % key)

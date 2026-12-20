@@ -459,6 +459,8 @@ static func validate_manor(data: DataRepository, req: ActionRequest, state: Game
 		"MANOR_SELL":
 			if not crowns:
 				return Msg.make("order.refused.manor_not_crowns", {"manor": cell})
+			if CrownLoans.pledged(state, {"kind": "manor", "cell": cell}):
+				return Msg.make("order.refused.security_pledged")
 			var buyer := MapManors.default_owner(data, state, cell)
 			if buyer == "" or buyer == MapManors.crown(state):
 				return Msg.make("order.refused.manor_no_buyer", {"manor": cell})

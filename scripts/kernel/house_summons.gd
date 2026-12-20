@@ -291,12 +291,13 @@ static func __keep_exact(repo: DataRepository, state: GameState, codes: Array) -
 		sum += ArmyPay.exact(repo, int(MilitaryQuality.profile(repo, state, code)["wage_milli"]), 0, days)
 	return sum
 
-## The crown's manor outside a town of least base value worth `points` to
-## `family` as a counter-offer (counter_worth), else its most valuable; -1
-## when the crown holds none. Ties to the lower cell.
+## The crown's manor outside a town and pledged to no loan of least base value
+## worth `points` to `family` as a counter-offer (counter_worth), else its most
+## valuable; -1 when the crown holds none. Ties to the lower cell.
 static func __manor_worth(repo: DataRepository, state: GameState, family: String, points: int) -> int:
 	var cells: Array = MapManors.manors_of_house(repo, state, MapManors.crown(state)).filter(
-		func(c: int) -> bool: return MapManors.burg_of(repo, c) == "")
+		func(c: int) -> bool: return MapManors.burg_of(repo, c) == "" \
+			and not CrownLoans.pledged(state, {"kind": "manor", "cell": c}))
 	if cells.is_empty():
 		return -1
 	var value := {}

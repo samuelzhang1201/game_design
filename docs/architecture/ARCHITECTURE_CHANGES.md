@@ -3925,3 +3925,25 @@ treats the story's prose as its own documents'. It found no new offence.
 - A view that draws text calls `DrawText.line` / `halo` / `glyph` / `glyph_halo` /
   `on_item` / `halo_on_item` in place of the engine's draw (the arguments after the
   canvas item are unchanged); a direct call fails `test_drawn_text`.
+
+## Credit and diplomacy — `CrownLoans`, `ForeignCourts`, `RealmCards`
+
+**Date:** 2026-12-20. Issue #691, stage 3 (`docs/design/ECONOMY_SYSTEM.md` §6, §7, §8 step 5).
+
+| Before | After |
+|---|---|
+| the crown had no way to borrow | `CrownLoans` (`scripts/kernel/crown_loans.gd`, new) alone writes `GameState.loans` and `loan_next_id`: `LOAN_BORROW` from a house, the guilds or a foreign realm, answered at once; `LOAN_REPAY`; at the month's end, before the ministers' salaries, the lender's letters, payment or default, the security taken or a town's revenue (its whole month of tax, security kind code `tariff`) paid down, and the chaplain's frown at debt |
+| a foreign realm's stance was the pack's, read by `Intel.stance_of(repo, kingdom)` | `ForeignCourts` (`scripts/kernel/foreign_courts.gd`, new) alone writes `GameState.realms`: each realm's standing and the band it shows (`data/realm/standing_bands.csv`, new), the lock after its host crosses (`step_day`, in `DAILY_ECONOMY`), trade drift, gifts (`REALM_GIFT`), tribute (`TRIBUTE_SET`, paid after the men's pay), plots and the treasury's refill (`settle_month`); `Intel.stance_of(repo, state, kingdom)` reads the band |
+| tolls on a route were the same whoever bought | `MarketSystem.routes` scales a route's toll by the buyer realm's band (`ForeignCourts.toll_permille`) |
+| every enemy host crossed on its `appear_day` | `EnemyAi` asks `ForeignCourts.keeps_home`: a host whose `raid_hosts.csv` `stays_if_flag` is set, or a reserve whose realm has had three months of full tribute, stays assembled for good, its columns at its assembly point; its mind records `kept_home` |
+| the houses gave dues only | `HouseContract.ask_aid` (`AID_ASK`): the aid by custom, once a reign per occasion (`GameState.aids_asked`), or outside custom at a cost in memory |
+| a kingdom had no page | `RealmCards` (`scripts/kernel/realm_cards.gd`, new): a foreign realm's page (standing and its orders) and the crown's own credit page, opened from a province card's `stance` field (`MapDetailPanel.show_realm`); the house page shows what the crown owes it with [Borrow] and [Repay] |
+
+`SAVE_VERSION` stays: a save without `loans` or `aids_asked` owes nothing and has asked nothing; a save without `realms` is seeded from the pack's stances on load (`ForeignCourts.ensure`, from `Kernel`); a raider host already in the realm sets its realm's lock on the next day stepped (`ForeignCourts.step_day`).
+
+### Breaking changes for anyone with work in progress
+
+- `Intel.stance_of` takes the state: `Intel.stance_of(repo, state, kingdom)`. With `null` it answers the pack's stance.
+- `MarketSystem.routes`' `toll` reads the buyer realm's band: none from an Enemy, so the foray ends the raider's tolls.
+- `EnemyAi` reads `ForeignCourts.keeps_home` on a host's day; `EnemyAi.row_of` (was `_row_of`) and `MapCards.signed` (was `__signed`) are public.
+- Bands Rival and Friendly are new stances: `Forage` counts their land as grey.

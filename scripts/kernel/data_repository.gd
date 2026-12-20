@@ -40,6 +40,10 @@ var order_costs: Dictionary = {}
 ## data/realm/summons_answers.csv in file order: {min_score, answer, delay_days, men_permille}.
 ## The first row whose min_score a house's score reaches is its answer (HouseSummons).
 var summons_answers: Array[Dictionary] = []
+## data/realm/standing_bands.csv in file order, highest min_standing first:
+## {band, min_standing, seed, toll_permille}. A foreign realm's standing lies
+## in the first band whose min_standing it reaches (ForeignCourts).
+var standing_bands: Array[Dictionary] = []
 ## data/screens/ui/political_palette.csv: key -> "#rrggbb". Realm slots, other_N for the
 ## unbound kingdoms, and the named line colours (MapPalette). The render is
 ## terrain only; the game paints every political colour from this table.
@@ -197,7 +201,8 @@ var siege_tactics: Dictionary = {}
 ## raw share of a town's food an entry of it carries.
 var siege_entries: Dictionary = {}
 ## The pack's military/raid_hosts.csv (§2) in file order: [{host_code,
-## regiments (Array of regiment codes), appear_day, role, start_x, start_y}].
+## regiments (Array of regiment codes), appear_day, role, start_x, start_y,
+## stays_if_flag (optional column, "" when absent)}].
 ## Cleared by MapPackLoader.load_map.
 var raid_hosts: Array[Dictionary] = []
 ## data/story/event_presenters.csv: an event id or an event category -> the council

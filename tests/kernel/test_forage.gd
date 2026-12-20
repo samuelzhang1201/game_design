@@ -100,7 +100,7 @@ func test_land_kind() -> void:
 	var cases := {"Enemy": "enemy", "Neutral": "grey", "Suspicion": "grey",
 		"Unknown": "grey", "Suzerain": "none", "Vassal": "none"}
 	for stance: String in cases:
-		H.set_stance(repo, holder, stance)
+		H.set_stance(repo, state, holder, stance)
 		assert_eq(Forage.land_kind(repo, state, foreign), cases[stance], stance)
 
 

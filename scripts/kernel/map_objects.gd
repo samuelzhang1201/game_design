@@ -202,7 +202,7 @@ static func kingdom_lines(repo: DataRepository, row: Dictionary,
 		Msg.make("card.kingdom.neighbors", {"items": neighbors}) if not neighbors.is_empty() else Msg.make("card.kingdom.no_neighbors"),
 	]
 	if foreign:
-		lines.append(Msg.make("card.kingdom.stance", {"what": Intel.stance_word(Intel.stance_of(repo, code))}))
+		lines.append(Msg.make("card.kingdom.stance", {"what": Intel.stance_word(Intel.stance_of(repo, state, code))}))
 		if state != null:
 			lines.append(Msg.make("card.kingdom.wealth", {"what": Intel.wealth_word(repo, Intel.kingdom_wealth_tier(repo, state, code))}))
 	# the grievance the crown's foraging has stored there (spec 2026-10-10 §4)

@@ -1091,6 +1091,9 @@ msgstr "{items}"
 msgid "card.log.dues"
 msgstr "owes {change_signed} · {Season} {month}, Year {year}"
 
+msgid "card.log.loan"
+msgstr "loan {change_signed} · {Season} {month}, Year {year}"
+
 msgid "card.log.pay"
 msgstr "purse {change_signed} · {Season} {month}, Year {year}"
 
@@ -2620,6 +2623,12 @@ msgstr "Audit a flow"
 msgid "data.action.levy_raise.label"
 msgstr "Train the standing army"
 
+msgid "data.action.loan_borrow.label"
+msgstr "Borrow gold against a manor or a town's revenue"
+
+msgid "data.action.loan_repay.label"
+msgstr "Repay a loan"
+
 msgid "data.action.manor_build.label"
 msgstr "Build on a manor"
 
@@ -2650,6 +2659,9 @@ msgstr "Respond to a prisoner proposal"
 msgid "data.action.prisoner_settle.label"
 msgstr "Fulfill a prisoner agreement"
 
+msgid "data.action.realm_gift.label"
+msgstr "Send a gift of gold to a foreign realm"
+
 msgid "data.action.recruit_courtier.label"
 msgstr "Recruit someone to court"
 
@@ -2673,6 +2685,9 @@ msgstr "Give a regiment a supply point"
 
 msgid "data.action.trade_route_set.label"
 msgstr "Open or close a trade route"
+
+msgid "data.action.tribute_set.label"
+msgstr "Set or end a tribute to a foreign realm"
 
 msgid "data.action.workshop_rate.label"
 msgstr "Set a war workshop's rate"
@@ -6288,6 +6303,9 @@ msgstr "the clerks' fees"
 msgid "data.order_cost.levy_raise.cost.0"
 msgstr "supplies for training the standing ranks"
 
+msgid "data.order_cost.loan_borrow.cost.0"
+msgstr "the letter under the great seal"
+
 msgid "data.order_cost.manor_build.cost.0"
 msgstr "the surveyor"
 
@@ -6341,6 +6359,9 @@ msgstr "the quartermaster's warrant to the town"
 
 msgid "data.order_cost.trade_route_set.cost.0"
 msgstr "the harbour-masters' letters"
+
+msgid "data.order_cost.tribute_set.cost.0"
+msgstr "the letter under the great seal"
 
 msgid "data.order_cost.workshop_rate.cost.0"
 msgstr "the workshop's reeve re-sets his fires"
@@ -6966,8 +6987,14 @@ msgstr "{character} turns from {dev_axis}"
 msgid "development.reason.untended"
 msgstr "untended: the old ways return"
 
+msgid "diplomacy.stance.ally"
+msgstr "Ally"
+
 msgid "diplomacy.stance.enemy"
 msgstr "Enemy"
+
+msgid "diplomacy.stance.friendly"
+msgstr "Friendly"
 
 msgid "diplomacy.stance.neutral"
 msgstr "Neutral"
@@ -6975,6 +7002,9 @@ msgstr "Neutral"
 #. a diplomatic stance's word, by its code (Intel.stance_word; I18N step 21d2)
 msgid "diplomacy.stance.ours"
 msgstr "Our realm"
+
+msgid "diplomacy.stance.rival"
+msgstr "Rival"
 
 msgid "diplomacy.stance.suspicion"
 msgstr "Suspicion"
@@ -7922,6 +7952,27 @@ msgstr "House {house} — pay the crown owes them"
 msgid "letter.label.left_regiments"
 msgstr "House {house} — regiments going home"
 
+msgid "letter.label.loan_due_date"
+msgstr "Due"
+
+msgid "letter.label.loan_left"
+msgstr "Left unpaid"
+
+msgid "letter.label.loan_months_left"
+msgstr "Months to the term"
+
+msgid "letter.label.loan_owed"
+msgstr "Gold the crown owes"
+
+msgid "letter.label.loan_paid"
+msgstr "Paid at the term"
+
+msgid "letter.label.loan_security"
+msgstr "Pledged for it"
+
+msgid "letter.label.loan_taken"
+msgstr "Taken for it"
+
 msgid "letter.label.losses"
 msgstr "Losses"
 
@@ -8060,6 +8111,21 @@ msgstr "Weather"
 msgid "letter.label.wounded"
 msgstr "Wounded"
 
+msgid "letter.loan.security_manor"
+msgstr "the manor of {manor}"
+
+msgid "letter.loan.security_tariff"
+msgstr "the revenue of {town}"
+
+msgid "letter.loan.taken_manor"
+msgstr "the manor of {manor}"
+
+msgid "letter.loan.taken_nothing"
+msgstr "nothing: the pledge is not the crown's to give"
+
+msgid "letter.loan.taken_tariff"
+msgstr "the revenue of {town}, each month until the debt is cleared"
+
 msgid "letter.marshal.loss"
 msgstr " · {lost}% lost on the road"
 
@@ -8083,6 +8149,9 @@ msgstr "Offer {gold} gold — then: {answer}"
 
 msgid "letter.order.counter_manor"
 msgstr "Offer {manor} — then: {answer}"
+
+msgid "letter.order.loan_repay"
+msgstr "Repay {gold} gold"
 
 msgid "letter.order.march"
 msgstr "March"
@@ -8205,6 +8274,12 @@ msgstr "Battle report"
 msgid "letter.title.left_unpaid"
 msgstr "House {house} takes its unpaid men home"
 
+msgid "letter.title.loan_defaulted"
+msgstr "{lender}: a loan left unpaid"
+
+msgid "letter.title.loan_due"
+msgstr "{lender}: a loan nears its term"
+
 msgid "letter.title.monthly"
 msgstr "Steward's report — {Season} {month}, Year {year}"
 
@@ -8225,6 +8300,30 @@ msgstr "Supply dispatch"
 
 msgid "letter.title.supply_month"
 msgstr "Marshal's supply report — {Season} {month}, Year {year}"
+
+msgid "loan.lender.guilds"
+msgstr "the guilds"
+
+msgid "loan.lender.house"
+msgstr "House {house}"
+
+msgid "loan.lender.realm"
+msgstr "{kingdom}"
+
+msgid "loan.reason.defaulted"
+msgstr "a loan from {lender} left unpaid"
+
+msgid "loan.reason.lent"
+msgstr "{gold} gold lent to the crown by {lender}"
+
+msgid "loan.reason.paid_short"
+msgstr "{gold} gold paid to {lender} at the term, short of the sum"
+
+msgid "loan.reason.repaid"
+msgstr "a loan from {lender} repaid in full"
+
+msgid "loan.reason.tariff_paid"
+msgstr "{gold} gold of the revenue of {town} paid to {lender}"
 
 msgid "manor.bars.estimate"
 msgstr "≈ {people_lo}–{people_hi} people (a spy's estimate)"
@@ -8283,6 +8382,9 @@ msgstr "hurried by the crown"
 
 msgid "manor.reason.liberated"
 msgstr "liberated: {by} retook {town} from {occupier}"
+
+msgid "manor.reason.loan_default"
+msgstr "taken by House {house} for a loan left unpaid"
 
 msgid "manor.reason.occupier_left"
 msgstr "liberated: {by} left {town}"
@@ -8763,6 +8865,9 @@ msgstr "caught skimming {flow_lower}"
 msgid "opinion.reason.confided"
 msgstr "you confided in them"
 
+msgid "opinion.reason.crown_in_debt"
+msgstr "the crown owes {gold} gold"
+
 msgid "opinion.reason.decreed_development"
 msgstr "decreed {law} ({stance} {dev_axis} development)"
 
@@ -8917,6 +9022,9 @@ msgstr "A train carries 10, 15, 20, 25 or 30 days"
 msgid "order.refused.bad_facing"
 msgstr "No such facing: {facing}"
 
+msgid "order.refused.bad_gold"
+msgstr "Give whole gold above zero, no more than the treasury's {gold}"
+
 msgid "order.refused.bad_gold_amount"
 msgstr "gold must be a whole number above zero"
 
@@ -8935,8 +9043,14 @@ msgstr "mode must be gold (slice 1)"
 msgid "order.refused.bad_rush_days"
 msgstr "days must be a whole number above zero"
 
+msgid "order.refused.bad_security"
+msgstr "Pledge a manor of the crown's, or the revenue of a town in a province the crown controls; the guilds and a foreign realm take a town's revenue only"
+
 msgid "order.refused.bad_supply_rate"
 msgstr "The wagons run at 0.8×, 1× or 1.2×"
+
+msgid "order.refused.bad_tribute"
+msgstr "A tribute to {kingdom} needs whole gold of zero or more, and at least one month"
 
 msgid "order.refused.bad_workshop_rate"
 msgstr "A war workshop runs {rates}"
@@ -9106,6 +9220,12 @@ msgstr "{law_label} is already {value}"
 msgid "order.refused.law_unknown"
 msgstr "No such law: {law_id}"
 
+msgid "order.refused.lender_short"
+msgstr "{lender} can lend no more than {gold} gold"
+
+msgid "order.refused.loan_short"
+msgstr "Repaying the loan takes {gold} gold, more than the treasury holds"
+
 msgid "order.refused.manor_abroad_not_touching"
 msgstr "{Manor} lies abroad and does not touch the realm's border"
 
@@ -9191,6 +9311,15 @@ msgstr "No such stance: {stance}"
 msgid "order.refused.no_such_house"
 msgstr "No such house in the realm: {house}"
 
+msgid "order.refused.no_such_lender"
+msgstr "No house, guild or foreign realm by that name lends: {lender}"
+
+msgid "order.refused.no_such_loan"
+msgstr "The crown owes no open loan {loan}"
+
+msgid "order.refused.no_such_realm"
+msgstr "No foreign realm by that name: {kingdom}"
+
 msgid "order.refused.no_supply_point"
 msgstr "{regiment} has no supply point"
 
@@ -9199,6 +9328,9 @@ msgstr "No such target character for {action}"
 
 msgid "order.refused.no_trade_route"
 msgstr "The realm has no trade route to {kingdom}"
+
+msgid "order.refused.no_tribute"
+msgstr "No tribute is paid to {kingdom}"
 
 msgid "order.refused.no_troops"
 msgstr "{regiment} has no one under arms to march"
@@ -9515,6 +9647,12 @@ msgstr "{regiment} has no town to enter"
 msgid "order.refused.seat_not_camped"
 msgstr "{regiment} does not camp by a town of the realm"
 
+msgid "order.refused.security_pledged"
+msgstr "That security already backs a loan"
+
+msgid "order.refused.security_short"
+msgstr "That security is worth only {gold} gold"
+
 msgid "order.refused.seize_disabled"
 msgstr "Seizing manors is not permitted"
 
@@ -9745,6 +9883,9 @@ msgstr "Unknown battle order: {kind}"
 
 msgid "order.refused.waypoint_off_map"
 msgstr "That waypoint is off the map"
+
+msgid "order.refused.will_not_lend"
+msgstr "{lender} will not lend to the crown"
 
 msgid "order.refused.workshop_rate_already"
 msgstr "The war workshop at {manor} already runs {rate}"
@@ -10100,6 +10241,12 @@ msgstr "fresh levies drilled"
 msgid "outcome.levy.resented"
 msgstr "villages resent the levy"
 
+msgid "outcome.loan.borrowed"
+msgstr "{gold} gold borrowed from {lender}, {repay} gold owed by {date}"
+
+msgid "outcome.loan.repaid"
+msgstr "{gold} gold repaid to {lender}"
+
 msgid "outcome.manor.bought"
 msgstr "bought {manor} from House {family}"
 
@@ -10163,6 +10310,17 @@ msgstr "paid for {action_label}"
 
 msgid "outcome.promise_kept"
 msgstr "a promise kept: {action_label}"
+
+msgid "outcome.realm.gift"
+msgstr "{gold} gold sent as a gift to {kingdom}"
+
+msgid "outcome.realm.tribute"
+msgid_plural "outcome.realm.tribute"
+msgstr[0] "Tribute to {kingdom}: {gold} gold a month for {n} month"
+msgstr[1] "Tribute to {kingdom}: {gold} gold a month for {n} months"
+
+msgid "outcome.realm.tribute_ended"
+msgstr "The tribute to {kingdom} ends"
 
 msgid "outcome.spy.fee"
 msgstr "a spy rides for {place}"
@@ -10243,6 +10401,35 @@ msgstr "the field"
 
 msgid "prisoner.unequal_exchange"
 msgstr "Only equal reciprocal prisoner counts are accepted."
+
+msgid "realm.reason.gift"
+msgstr "a gift of {gold} gold to {kingdom}"
+
+msgid "realm.reason.host_crossed"
+msgstr "the host of {kingdom} crossed our border"
+
+msgid "realm.reason.route_closed"
+msgstr "the trade route to {kingdom} closed"
+
+msgid "realm.reason.trade_open"
+msgstr "a month of open trade with {kingdom}"
+
+msgid "realm.reason.treasury_refill"
+msgstr "the treasury of {kingdom} refills with its month"
+
+msgid "realm.reason.tribute"
+msgstr "a month of tribute to {kingdom}"
+
+msgid "realm.tribute.keeps_reserve"
+msgid_plural "realm.tribute.keeps_reserve"
+msgstr[0] "Paid in full for {n} month in a row by {date}, the tribute keeps {kingdom}'s reserve host at home; their main host comes all the same"
+msgstr[1] "Paid in full for {n} months in a row by {date}, the tribute keeps {kingdom}'s reserve host at home; their main host comes all the same"
+
+msgid "realm.tribute.road_already_closed"
+msgstr "The closed river road already keeps {kingdom}'s reserve host at home: the tribute buys nothing more against this war"
+
+msgid "realm.tribute.too_late"
+msgstr "Too late: {kingdom}'s reserve host sets out on {date}, before the tribute could be paid in full for enough months in a row; it buys nothing against this war"
 
 #. a line of a man's record (GameState.records, the ledger card; I18N step 19a)
 msgid "record.caught_skimming"
@@ -13082,3 +13269,136 @@ msgstr "{path} is not numeric"
 
 msgid "world.refused.reserved_personnel"
 msgstr "Population change would remove reserved military personnel."
+
+msgid "data.action.aid_ask.label"
+msgstr "Ask the houses for an aid"
+
+msgid "data.order_cost.aid_ask.cost.0"
+msgstr "the letter under the great seal"
+
+msgid "card.log.aid"
+msgstr "aid {change_signed} · {Season} {month}, Year {year}"
+
+msgid "world.reason.aid"
+msgstr "aid of House {house} ({occasion})"
+
+msgid "house.reason.aid_outside"
+msgstr "an aid asked outside custom ({occasion})"
+
+msgid "outcome.aid.asked"
+msgstr "The houses give {gold} gold ({occasion})"
+
+msgid "order.refused.bad_occasion"
+msgstr "No such occasion for an aid: {occasion}"
+
+msgid "order.refused.aid_asked"
+msgstr "The houses have given their aid for this already: {occasion}"
+
+msgid "order.refused.aid_not_yet"
+msgstr "The houses cannot be asked for this aid yet: {occasion}"
+
+msgid "aid.occasion.knight"
+msgstr "the knighting of the heir"
+
+msgid "aid.occasion.ransom"
+msgstr "the king's ransom"
+
+msgid "aid.occasion.marriage"
+msgstr "the marriage of the eldest daughter"
+
+msgid "aid.occasion.other"
+msgstr "a cause outside custom"
+
+msgid "house.reason.plot"
+msgstr "a plot paid by {kingdom}: {gold} gold"
+
+msgid "house.reason.unknown"
+msgstr "for no reason the court knows"
+
+msgid "card.log.plot"
+msgstr "purse {change_signed} · {Season} {month}, Year {year}"
+
+msgid "card.log.plot_unknown"
+msgstr "purse {change_signed} · {Season} {month}, Year {year}"
+
+msgid "letter.title.plot_found"
+msgstr "{kingdom} has been paying a house"
+
+msgid "letter.label.plot_paid"
+msgstr "Paid"
+
+msgid "letter.label.plot_gold"
+msgstr "Gold paid this month"
+
+msgid "letter.plot.paid_house"
+msgstr "House {house}"
+
+msgid "card.field.you_owe"
+msgstr "You owe it"
+
+msgid "card.field.due"
+msgstr "Due"
+
+msgid "card.loan_due"
+msgstr "{date}"
+
+msgid "card.field.standing"
+msgstr "Standing"
+
+msgid "card.field.band"
+msgstr "Stance"
+
+msgid "card.field.toll"
+msgstr "Toll this month"
+
+msgid "card.field.tribute"
+msgstr "Tribute"
+
+msgid "card.field.tribute_buys"
+msgstr "What tribute buys"
+
+msgid "card.field.owed"
+msgstr "The crown owes"
+
+msgid "card.field.loan"
+msgstr "Loan"
+
+msgid "card.field.guild_stock"
+msgstr "The guilds can lend"
+
+msgid "card.realm.tribute"
+msgid_plural "card.realm.tribute"
+msgstr[0] "{gold} gold a month, {n} month left"
+msgstr[1] "{gold} gold a month, {n} months left"
+
+msgid "card.realm.loan"
+msgstr "{lender}: {gold} gold, due {date}, against {security}"
+
+msgid "card.order.loan_borrow"
+msgstr "BORROW {gold} GOLD"
+
+msgid "card.order.loan_repay"
+msgstr "REPAY {gold} GOLD"
+
+msgid "card.order.realm_gift"
+msgstr "SEND A GIFT OF {gold} GOLD"
+
+msgid "card.order.tribute_set"
+msgid_plural "card.order.tribute_set"
+msgstr[0] "PAY TRIBUTE: {gold} GOLD A MONTH FOR {n} MONTH"
+msgstr[1] "PAY TRIBUTE: {gold} GOLD A MONTH FOR {n} MONTHS"
+
+msgid "card.order.tribute_end"
+msgstr "END THE TRIBUTE"
+
+msgid "card.order.aid_ask"
+msgstr "ASK AN AID FOR {occasion}"
+
+msgid "data.card_section.realm.label"
+msgstr "The Realm"
+
+msgid "data.card_section.credit.label"
+msgstr "The Crown's Credit"
+
+msgid "ui.map.card.realm_page"
+msgstr "{what}\nClick to open the realm's page."

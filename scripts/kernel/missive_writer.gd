@@ -120,6 +120,63 @@ static func pay_missed(repo: DataRepository, state: GameState, owed: int, regime
 	return MissiveLog.make("pay_missed", "truth", state.absolute_day(), _law_subject(repo, state),
 		Msg.make("letter.title.pay_missed"), facts)
 
+## The lender's letter `months` before a loan's term (CrownLoans.settle_month):
+## what the crown owes, the day it is due, the months to it and the security. It offers the
+## repayment. About a house's province, else the realm's home province.
+static func loan_due(repo: DataRepository, state: GameState, loan: Dictionary, months: int) -> Dictionary:
+	var lender := String(loan["lender"])
+	var word := CrownLoans.lender_word(repo, state, lender)
+	var gold := CrownLoans.owed(loan)
+	var facts: Array = [MissiveLog.exact("owed", Msg.make("letter.label.loan_owed"), gold),
+		MissiveLog.words("due", Msg.make("letter.label.loan_due_date"), Calendar.date(int(loan["due_tick"]))),
+		MissiveLog.exact("months", Msg.make("letter.label.loan_months_left"), months),
+		MissiveLog.words("security", Msg.make("letter.label.loan_security"), security_said(loan["security"]))]
+	var actions: Array = [{"action_code": "LOAN_REPAY", "params": {"loan": int(loan["id"])},
+		"label": Msg.make("letter.order.loan_repay", {"gold": gold})}]
+	return MissiveLog.make("loan", "truth", state.absolute_day(), __lender_subject(repo, state, lender),
+		Msg.make("letter.title.loan_due", {"lender": word}), facts, actions)
+
+## The lender's letter as a loan defaults (CrownLoans.settle_month): what the
+## crown paid at the term, what it still owes on a tariff (a manor's default
+## strikes the rest out) and what was taken for it (`taken`: {manor: cell},
+## {tariff: burg}, or {} for nothing).
+static func loan_defaulted(repo: DataRepository, state: GameState, loan: Dictionary, paid: int,
+		taken: Dictionary) -> Dictionary:
+	var lender := String(loan["lender"])
+	var said := Msg.make("letter.loan.taken_nothing")
+	if taken.has("manor"):
+		said = Msg.make("letter.loan.taken_manor", {"manor": int(taken["manor"])})
+	elif taken.has("tariff"):
+		said = Msg.make("letter.loan.taken_tariff", {"town": String(taken["tariff"])})
+	var facts: Array = [MissiveLog.exact("paid", Msg.make("letter.label.loan_paid"), paid)]
+	if String(loan["security"]["kind"]) == "tariff":
+		facts.append(MissiveLog.exact("left", Msg.make("letter.label.loan_left"), int(loan["repay"]) - paid))
+	facts.append(MissiveLog.words("taken", Msg.make("letter.label.loan_taken"), said))
+	return MissiveLog.make("loan", "truth", state.absolute_day(), __lender_subject(repo, state, lender),
+		Msg.make("letter.title.loan_defaulted", {"lender": CrownLoans.lender_word(repo, state, lender)}), facts)
+
+## The spymaster's letter as he learns a hostile realm paid a house
+## (ForeignCourts.settle_month): who paid, who was paid and how much.
+static func plot_found(repo: DataRepository, state: GameState, kingdom: String, family: String,
+		gold: int) -> Dictionary:
+	var facts: Array = [MissiveLog.words("paid", Msg.make("letter.label.plot_paid"),
+			Msg.make("letter.plot.paid_house", {"house": family})),
+		MissiveLog.exact("gold", Msg.make("letter.label.plot_gold"), gold)]
+	return MissiveLog.make("plot", "truth", state.absolute_day(), __house_subject(repo, state, family),
+		Msg.make("letter.title.plot_found", {"kingdom": kingdom}), facts)
+
+## A loan's security as a letter names it.
+static func security_said(security: Dictionary) -> Dictionary:
+	if String(security["kind"]) == "manor":
+		return Msg.make("letter.loan.security_manor", {"manor": int(security["cell"])})
+	return Msg.make("letter.loan.security_tariff", {"town": String(security["burg"])})
+
+## A house lender's province; any other lender's, the realm's home province.
+static func __lender_subject(repo: DataRepository, state: GameState, lender: String) -> Dictionary:
+	if CrownLoans.lender_kind(repo, state, lender) == "house":
+		return __house_subject(repo, state, lender)
+	return _law_subject(repo, state)
+
 ## A house's letter as it takes home the regiments the crown left unpaid
 ## (ArmyPay.unpaid_leave): how many go and the pay the crown owes them.
 static func left_unpaid(repo: DataRepository, state: GameState, family: String, sent: Array) -> Dictionary:
