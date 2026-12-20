@@ -467,6 +467,12 @@ static func intel_and_battle(repo: DataRepository, dir: String) -> bool:
 			["clause", "label", "law", "scope", "policy_map"],
 			func(r): repo.parley_clauses[String(r["clause"])] = r.duplicate()):
 		return false
+	if not repo.load_if_present(DataCsv.table_path(dir, "duel_fates"), ["fate", "weight"],
+			func(r): repo.duel_fates.append({"fate": String(r["fate"]), "weight": int(r["weight"])})):
+		return false
+	if duel_fates_error(repo.duel_fates) != "":
+		DataRepository.last_error = duel_fates_error(repo.duel_fates)
+		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "battle_stances"),
 			["stance", "label", "defence_permille", "morale_decay_permille",
 			"retreat_odds_permille", "retreats_on_contact"],
@@ -628,3 +634,14 @@ static func army_and_world(repo: DataRepository, dir: String) -> bool:
 			func(r): repo.terrain_palette[r["key"]] = r["color"]):
 		return false
 	return true
+
+
+## Why duel_fates.csv cannot be drawn from, "" when it can: every fate known, no weight
+## below 0, and the weights total more than 0 (BattleParley draws over them).
+static func duel_fates_error(rows: Array) -> String:
+	var total := 0
+	for row: Dictionary in rows:
+		if not String(row["fate"]) in ["unhorsed", "wounded", "captured", "killed"] or int(row["weight"]) < 0:
+			return "duel_fates.csv row unknown or negative: %s" % String(row["fate"])
+		total += int(row["weight"])
+	return "" if total > 0 else "duel_fates.csv weights total 0"

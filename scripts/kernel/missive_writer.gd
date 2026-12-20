@@ -537,6 +537,8 @@ static func battle_report(repo: DataRepository, state: GameState, events: Array)
 				facts.append(MissiveLog.words("join@%d.%s" % [id, e["code"]], Msg.make("letter.label.joined"),
 					letter_words("battle_join_" + String(e["side"]), {"unit": _unit_label(repo, String(e["code"])),
 						"place": place})))
+			"duel":
+				facts.append(MissiveLog.words("duel@%d.%d" % [id, int(state.absolute_day())], Msg.make("letter.label.duel"), _duel_words(e, place)))
 			"round":
 				_round_facts(repo, state, e, place, facts)
 			"withdrawal":
@@ -817,6 +819,17 @@ static func _end_key(state: GameState, e: Dictionary, round_ev: Dictionary) -> S
 	return "battle_end_lost" if ArmySystem.is_foe(state, String(codes[0])) else "battle_end_won"
 
 
+## The duel line as a message: who called and was refused, or who bested whom and the loser's fate.
+static func _duel_words(e: Dictionary, place: Variant) -> Dictionary:
+	if String(e.get("refused_by", "")) != "":
+		var crown_refused: bool = String(e["refused_by"]) == String(e["crown_side"])
+		return letter_words("duel_refused_crown" if crown_refused else "duel_refused_foe",
+			{"character": e["enemy"], "character_to": e["crown"], "place": place})
+	var crown_won: bool = String(e["winner"]) == String(e["crown_side"])
+	return letter_words("duel_fought", {"character": e["crown"] if crown_won else e["enemy"],
+		"character_to": e["enemy"] if crown_won else e["crown"], "fate": e["fate"], "place": place})
+
+
 ## A battle ended "withdrawn" (BattleSystem's quiet end) by who drew off,
 ## from the units that left it: the enemy alone, held not won; the king's men
 ## alone, the enemy left holding the field; both, broken off.
@@ -841,6 +854,8 @@ static func _first_mine(state: GameState, e: Dictionary) -> String:
 		seen.append(departure["code"])
 	if e.has("code"):
 		seen.append(e["code"])
+	if e.get("crown_code", "") != "":
+		seen.append(e["crown_code"])
 	for c: Variant in seen:
 		if not ArmySystem.is_foe(state, String(c)):
 			return String(c)

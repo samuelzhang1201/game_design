@@ -433,6 +433,66 @@ msgstr "这支援军已经投入或留用。"
 msgid "battle.choice.unit_gone"
 msgstr "受影响的军团已不在此战场。"
 
+msgid "battle.duel.champion_gone"
+msgstr "此人已不在阵中统兵，不能出阵。"
+
+msgid "battle.duel.fate.captured"
+msgstr "被俘"
+
+msgid "battle.duel.fate.killed"
+msgstr "阵亡"
+
+msgid "battle.duel.fate.unhorsed"
+msgstr "被挑落马下"
+
+msgid "battle.duel.fate.wounded"
+msgstr "负伤被抬下阵"
+
+msgid "battle.duel.odds.better"
+msgstr "技高一筹"
+
+msgid "battle.duel.odds.even"
+msgstr "旗鼓相当"
+
+msgid "battle.duel.odds.worse"
+msgstr "略逊一筹"
+
+msgid "battle.duel.order"
+msgstr "阵前单挑"
+
+msgid "battle.duel.price.bold_opinion"
+msgstr "朝中勇武之士对你的好感减少 {amount}。"
+
+msgid "battle.duel.price.chosen"
+msgstr "{character}以入选为荣，对你的好感增加 {amount}。"
+
+msgid "battle.duel.price.house"
+msgstr "若他阵亡，{house}家族在国中每人对你的好感减少 {amount}。"
+
+msgid "battle.duel.price.legitimacy"
+msgstr "王权正统性减少 {amount}。"
+
+msgid "battle.duel.price.morale"
+msgstr "我军士气减少 {amount}。"
+
+msgid "battle.duel.price.passed_over"
+msgstr "{character}未被选中，对你的好感减少 {amount}。"
+
+msgid "battle.duel.price.sent_to_lose"
+msgstr "明有更强者可以出阵，{character}却被派去迎战胜过自己的对手：对你的好感减少 {amount}。"
+
+msgid "battle.duel.worst.captured"
+msgstr "被俘。"
+
+msgid "battle.duel.worst.killed"
+msgstr "或将命丧当场。"
+
+msgid "battle.duel.worst.unhorsed"
+msgstr "被挑落马下。"
+
+msgid "battle.duel.worst.wounded"
+msgstr "负伤被抬下阵。"
+
 msgid "battle.effect.attack"
 msgstr "攻击 {attack}‰；防御 {defence}‰；每个进攻日额外消耗随军补给 {supply}‰。投入可用的预备队。"
 
@@ -516,6 +576,33 @@ msgstr "在场健全人员的纪律"
 
 msgid "battle.reason.doctrine"
 msgstr "指挥官依照收到的作战准则和可见敌情行动"
+
+msgid "battle.reason.duel_chosen"
+msgstr "{character}被选为王室的勇士出阵。"
+
+msgid "battle.reason.duel_declined"
+msgstr "{character}拒绝了王室的挑战。"
+
+msgid "battle.reason.duel_fate"
+msgstr "{character}阵前单挑落败：{fate}。"
+
+msgid "battle.reason.duel_killed_chosen"
+msgstr "国王命{character}出阵，他因此丧命。"
+
+msgid "battle.reason.duel_lost"
+msgstr "{character}在两军阵前的单挑中落败。"
+
+msgid "battle.reason.duel_passed_over"
+msgstr "敌方叫阵时，{character}未被选中出战。"
+
+msgid "battle.reason.duel_refused"
+msgstr "王室拒绝了{character}的挑战。"
+
+msgid "battle.reason.duel_sent_to_lose"
+msgstr "明有更强者可以出阵，{character}却被派去迎战胜过自己的对手。"
+
+msgid "battle.reason.duel_won"
+msgstr "{character}在两军阵前的单挑中获胜。"
 
 msgid "battle.reason.engaged"
 msgstr "{of} 人中有 {contact} 人与敌阵接触"
@@ -7512,6 +7599,15 @@ msgstr "{town}陷落，王室国库损失 {gold} 金。"
 msgid "letter.battle.defeat_town_lost_people"
 msgstr "{town}陷落，国库本就空空，无可损失，但民心下降 {morale}。"
 
+msgid "letter.battle.duel_fought"
+msgstr "{place}两军阵前，{character}单挑击败了{character_to}；{character_to}{fate}。"
+
+msgid "letter.battle.duel_refused_crown"
+msgstr "在{place}，{character}叫阵求战，王室拒绝了他。"
+
+msgid "letter.battle.duel_refused_foe"
+msgstr "在{place}，{character}拒绝了{character_to}的挑战。"
+
 msgid "letter.battle.host_news_advance"
 msgstr "{raider_realm}的人马已在{place}附近越过边境。"
 
@@ -7655,6 +7751,9 @@ msgstr "在途天数"
 
 msgid "letter.label.decree"
 msgstr "法令"
+
+msgid "letter.label.duel"
+msgstr "阵前单挑"
 
 msgid "letter.label.enemy"
 msgstr "敌军"
@@ -10052,6 +10151,45 @@ msgstr "{effects}\n信使费 {courier} 金；军令费 {warrant} 金；预留 {r
 msgid "ui.battle.order_issued"
 msgstr "命令已下达。"
 
+msgid "ui.battle.parley.called"
+msgstr "{house}家族的{name}策马驰入两军之间，叫阵求战。"
+
+msgid "ui.battle.parley.duel_won"
+msgstr "{character}单挑击败了{character_to}。"
+
+msgid "ui.battle.parley.effect_legitimacy"
+msgstr "正统性 {delta_signed} — {reason}"
+
+msgid "ui.battle.parley.effect_morale"
+msgstr "{regiment}：士气 {delta_signed} — {reason}"
+
+msgid "ui.battle.parley.effect_opinion"
+msgstr "{character}：好感 {delta_signed} — {reason}"
+
+msgid "ui.battle.parley.effect_prestige"
+msgstr "{character}：威望 {delta_signed} — {reason}"
+
+msgid "ui.battle.parley.man"
+msgstr "{house}家族，武艺 {martial}，胆识 {boldness}。{odds}。最坏结局：{worst_lower}"
+
+msgid "ui.battle.parley.no_duel"
+msgstr "无人出阵；两军向前推进。"
+
+msgid "ui.battle.parley.pass"
+msgstr "挥军前进"
+
+msgid "ui.battle.parley.refuse"
+msgstr "拒绝挑战"
+
+msgid "ui.battle.parley.send"
+msgstr "派{name}出阵"
+
+msgid "ui.battle.parley.title"
+msgstr "两军对阵于{place}"
+
+msgid "ui.battle.parley.uncalled"
+msgstr "两军已列阵，尚无人出阵。你可派一名勇士出阵，向对方叫阵。"
+
 msgid "ui.battle.strength_unknown"
 msgstr "兵力不明"
 
@@ -11051,6 +11189,21 @@ msgstr "收到的报告与命令会显示在这里。"
 
 msgid "ui.scene.panels.battle_panel.panel.body.title.text"
 msgstr "战场指挥"
+
+msgid "ui.scene.panels.battle_parley_panel.window.body.middle.head.title.text"
+msgstr "两军对阵"
+
+msgid "ui.scene.panels.battle_parley_panel.window.body.middle.head.tobattle.text"
+msgstr "开战"
+
+msgid "ui.scene.panels.battle_parley_panel.window.body.middle.scroll.facts.call.text"
+msgstr "敌方勇士策马驰入两军之间。"
+
+msgid "ui.scene.panels.battle_parley_panel.window.body.ours.name.text"
+msgstr "我方勇士"
+
+msgid "ui.scene.panels.battle_parley_panel.window.body.theirs.name.text"
+msgstr "敌方勇士"
 
 msgid "ui.scene.panels.battle_report_panel.panel.body.close.text"
 msgstr "关闭"

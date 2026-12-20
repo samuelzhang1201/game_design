@@ -19,6 +19,7 @@ extends SceneTree
 ## treasury and contentment moves; a summary closes the run. Kernel calls
 ## only, no 3D, no clock: safe headless.
 
+const Play := preload("res://tests/invasion_play.gd")
 const SIDE := {"att": "attacker", "def": "defender", "": "none"}
 const VALUE_FLAGS := ["--map", "--seed", "--defence", "--days", "--bal"]
 const USAGE := "usage: Godot --headless --path . -s tools/sim_invasion.gd -- [--map ID] [--seed N] [--defence none|weak|strong] [--days N] [--walls] [--acknowledge-encounters] [--bal key=value ...]"
@@ -119,9 +120,10 @@ func _init() -> void:
 		var result := engine.resolve_day(s, s.day >= Calendar.DAYS_PER_TICK)
 		while result["status"] == "blocked" and acknowledge_encounters:
 			var decision: Dictionary = result["decision"]
-			if decision["kind"] != "encounter":
+			var choice := Play.unattended_choice(repo, s, decision)
+			if choice == "":
 				break
-			var acknowledged := engine.resolve_decision(s, String(decision["token"]), "continue")
+			var acknowledged := engine.resolve_decision(s, String(decision["token"]), choice)
 			if acknowledged["status"] != "accepted":
 				break
 			result = engine.resolve_day(s, s.day >= Calendar.DAYS_PER_TICK)

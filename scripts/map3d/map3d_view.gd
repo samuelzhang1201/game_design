@@ -228,7 +228,7 @@ func _load_world() -> bool:
 	_ctx.quality = Map3DQuality.merged(_repo, _tier, _overrides)  # the layers read the steps
 	_world_slot.add_child(_world)
 	_rig.bind(_ctx)
-	_input.bind(self, _rig, _repo)
+	_input.bind(self, _rig, _repo, _units.duel_show)
 	_markers.bind(_ctx)
 	_houses.bind(_ctx)
 	_ctx.dev = _dev
@@ -610,10 +610,9 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 		_king.apply_snapshot(snapshot)
 		_units.apply_snapshot(snapshot)
 
-## The informed projection's map fields (`map_units`, `battle_signals`) for the battle pieces.
+## The informed projection's map fields (`map_units`, `battle_signals`, `duel_shows`), copied, for the battle pieces.
 func apply_battle_snapshot(snapshot: Dictionary) -> void:
-	_battle_snapshot = {"map_units": snapshot.get("map_units", {}).duplicate(true),
-		"battle_signals": snapshot.get("battle_signals", []).duplicate(true)}
+	_battle_snapshot = snapshot.duplicate(true)
 	if _units != null:
 		_units.apply_battle_snapshot(_battle_snapshot)
 

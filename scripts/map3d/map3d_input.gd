@@ -15,6 +15,7 @@ const CLICK_SLOP := 10.0
 var view: Map3DView
 var rig: Map3DCameraRig
 var repo: DataRepository
+var duel_show: Map3DDuelShow  ## the champions' duel: while it plays, a left click is its
 var _press_pos := Vector2.ZERO
 var _dragging := false
 var _press_on_hud := false
@@ -27,10 +28,11 @@ var _rdragged := false
 var route := Map3DRouteEdit.new()
 
 
-func bind(p_view: Map3DView, p_rig: Map3DCameraRig, p_repo: DataRepository) -> void:
+func bind(p_view: Map3DView, p_rig: Map3DCameraRig, p_repo: DataRepository, p_duel_show: Map3DDuelShow = null) -> void:
 	view = p_view
 	rig = p_rig
 	repo = p_repo
+	duel_show = p_duel_show
 	route.bind(p_view, p_rig)
 
 
@@ -71,6 +73,9 @@ func _button(mb: InputEventMouseButton) -> bool:
 		rig.zoom_at(mb.position, rig.ctx.distance * pow(repo.bal("map3d_zoom_factor"), steps))
 		return true
 	if mb.button_index == MOUSE_BUTTON_LEFT:
+		if mb.pressed and duel_show != null and duel_show.take_click(mb):
+			_press_on_hud = true  # a click that ends the champions' duel is the show's, its release too
+			return true
 		if mb.pressed and view.compass_rect().has_point(mb.position):
 			rig.start_north()
 			_press_on_hud = true

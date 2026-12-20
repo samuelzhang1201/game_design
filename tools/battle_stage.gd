@@ -12,6 +12,17 @@ extends RefCounted
 ## stage_militia is the siege that raises a town militia (--battle-case militia).
 ## Each helper runs on the `session` it is given (the tool's own, or a test's).
 
+const Play := preload("res://tests/invasion_play.gd")
+
+
+## Answers the decision the day waits on, if any, as a run with nobody giving orders
+## would (Play.unattended_choice: a face-off goes on, a parley is the commander's).
+static func answer_pending(session: Session) -> void:
+	var pending: Dictionary = session.kernel.query(&"pending_decision")
+	var choice := Play.unattended_choice(session.kernel.data, session.kernel.state, pending) if not pending.is_empty() else ""
+	if choice != "":
+		session.run(&"resolve_battle_decision", [String(pending["token"]), choice])
+
 
 ## Raises a unit of `arm` through the recruitment panel's own order (ARMY_RECRUIT)
 ## at the crown's first town, from its rural folk, and plays the days until it
@@ -218,8 +229,7 @@ static func stage_militia(session: Session, fight := false) -> String:
 			if not BattleSystem.battle_of(s, code).is_empty():
 				break
 			session.run(&"advance_day")
-			if not session.kernel.query(&"pending_decision").is_empty():
-				session.run(&"resolve_battle_decision", [String(session.kernel.query(&"pending_decision")["token"]), "continue"])
+			answer_pending(session)
 		if fight:
 			print("militia battle on day %d: %s" % [s.absolute_day(), BattleSystem.battle_of(s, code).get("id", "none")])
 		return code

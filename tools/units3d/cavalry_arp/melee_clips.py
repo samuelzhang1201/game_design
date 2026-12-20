@@ -1,5 +1,6 @@
 """The cavalry's melee clips, authored on the source file (2026-12-05: the mounted melee is one motion over and
-over, and a struck rider only slides - new motions wanted): three HITs, two BLOCKs and two more strikes (a thrust, a chop).
+over, and a struck rider only slides - new motions wanted): three HITs, two BLOCKs and two more strikes (a thrust, a chop); and
+the champion's SALUTE before a duel's first pass (BATTLE_PARLEY.md 6), from and back to the upright carry.
 
   Blender -b SOURCE/rider_clips.blend --enable-autoexec --python tools/units3d/cavalry_arp/melee_clips.py -- HIT [HIT_2 ...]
       (C11_OUT=<file>: saved there instead of rider_clips.blend, so several clips can be built side by side)
@@ -9,13 +10,13 @@ over, and a struck rider only slides - new motions wanted): three HITs, two BLOC
 The source's own `scripts/c10_clips.py` is used as a library (its `make()`: each clip is a pose track on its own horse
 action; nothing of it is made or saved here).  New here: the HORSE reacts too - its action is the Idle (or the Head_But)
 with offsets laid over its controls (`hover`: the body checked or shied, the head thrown up, a hoof stepped) - and the
-rider's keys take a sideways lean (`lean_hook`: c10's keys have pitch and yaw only).  Every clip starts and ends in
+rider's keys take a sideways lean (`lean_hook`: c10's keys have pitch and yaw only).  Every clip but SALUTE starts and ends in
 GARRISON's guard (READY) and plays once, 30 frames a second; a clip's `contact` share in `army_art.csv` is its CONTACT
 frame over its last frame."""
 import bpy, sys, os, math
 D = "/Users/samuelzhang/game_design/assets/3D/model_wip/blender_output/"
 _ARGV = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-NAMES = ("HIT", "HIT_2", "HIT_3", "BLOCK", "BLOCK_2", "ATTACK_THRUST", "ATTACK_CHOP")
+NAMES = ("HIT", "HIT_2", "HIT_3", "BLOCK", "BLOCK_2", "ATTACK_THRUST", "ATTACK_CHOP", "SALUTE")
 S6 = open(D + "heavy_cavalry/scripts/c6_seat.py").read(); S10 = open(D + "heavy_cavalry/scripts/c10_clips.py").read()
 for _name, _old, _new in (("S6", 'bpy.ops.wm.save_as_mainfile(filepath=D + "heavy_cavalry/rider_00_seat.blend")', "pass"),      # c10 as a library: nothing made, nothing saved
                           ("S10", 'exec(open(D + "heavy_cavalry/scripts/c6_seat.py").read())', "exec(S6)"),
@@ -138,6 +139,9 @@ HORSE = {
     "But_thrust": lambda: hmix("But_thrust", 40, "Idle", _idle, "Head_But", lambda k: 1 + min(k, 29), lambda k: _ss(k, 0, 7) * (1 - _ss(k, 29, 39)), wt={"c_tail": 0.35}),
     # the chop: the horse comes up off its forehand as the lance is raised (three tenths of the Rear's rise, the knees folding, the left fore
     # the higher), comes down with the blow, and its forehand dips as it lands
+    # the salute (BATTLE_PARLEY.md 6: the champions halt flank to flank and salute before the first pass): the Idle, the horse standing
+    # while the rider dips his lance to his foe; its head comes up a little as the lance goes down past it, and settles
+    "Idle_salute": lambda: hover(hmix("Idle_salute", 40, "Idle", lambda k: 1 + 20 * math.sin(math.pi * k / 40)), lambda k: {"neck": (2.0 * _b(k, 10, 18, 30), 0), "head": (5 * _b(k, 11, 18, 31), 0)}),
     "Rear_chop": lambda: hover(hmix("Rear_chop", 52, "Idle", _idle, "Rear", lambda k: 16 + 10 * _ss(k, 6, 17), lambda k: 0.30 * _b(k, 6, 17, 27)), lambda k: {
         "root": (0, 0, -0.02 * _b(k, 25, 28, 34), -1.5 * _b(k, 25, 28, 34), 0, 0),
         "neck": (-2.0 * _b(k, 24, 28, 36), 0), "head": (-6 * _b(k, 24, 28, 36), 0),
@@ -210,6 +214,15 @@ def _clips():
     CLW2 = K(LOW2, chest=(19, -16), head=(6, -10))
     CLW3 = K(LOW, spear_y=tip(-24, 13), chest=(12, -12), head=(5, -8))
     CRC = K(MIDA, spear_y=tip(6, 8), chest=(-1, -2), head=(1, -3), clav=6, root_d=(0, 0.015, 0))
+    # SALUTE (40, from and back to the upright carry the riders gallop out with, UP): the fist carried out from the thigh and the lance
+    # drawn back a touch, then dipped forward to the foe in the fore-and-aft plane on the right, the trunk and the head bowed after it,
+    # held a moment while it drifts on, and raised again past upright into the carry.  The shaft slides forward through the fist as it
+    # dips (`slide`), so its butt swings past the shin; the fist stays under the shoulder and the upper arm hangs (GARRISON's elbow_low)
+    SAR = K(UP, spear=(-0.38, -0.15, 1.84), spear_y=tip(86, -4), spear_z=None, chest=(-2, 0), head=(-3, 0))
+    SAT = K(UP, spear=(-0.41, -0.20, 1.82), spear_y=tip(52, -7), spear_z=None, chest=(4, 0), head=(6, 0))      # on its way down and up
+    SAD = K(UP, spear=(-0.41, -0.24, 1.80), spear_y=tip(36, -5), spear_z=None, chest=(10, 0), head=(16, 0))
+    SAH = K(SAD, spear=(-0.41, -0.23, 1.80), spear_y=tip(40, -5), chest=(9, 0), head=(13, 0))
+    SAB = K(UP, spear=(-0.38, -0.15, 1.84), spear_y=tip(84, -4), spear_z=None, chest=(-2, 0), head=(-2, 0))
     ONCE = {"once": True, "spline": True, "elbow_low": EL}
     return {
         "HIT": ("Idle_hit", [(0, READY), (3 / 42, HFL), (6 / 42, HJ1), (10 / 42, HJ2), (14 / 42, HJ2), (24 / 42, HRB), (29 / 42, HHG), (36 / 42, CREB), (40 / 42, READY), (1, READY)], dict(ONCE, offs=HIT_OFFS, parts=dict(PARTS, spear=(1.0, 0.8)))),
@@ -225,6 +238,9 @@ def _clips():
                           dict(ONCE, offs=STRIKE_OFFS, anat=2.0, palm=40.0)),
         "ATTACK_CHOP": ("Rear_chop", [(0, READY), (6 / 52, CRS), (13 / 52, CTP), (18 / 52, CTP2), (23 / 52, CMD), (26 / 52, CLW), (29 / 52, CLW2), (33 / 52, CLW3), (40 / 52, CRC), (47 / 52, CREB), (50 / 52, READY), (1, READY)],
                         dict(ONCE, offs=STRIKE_OFFS, anat=2.0, palm=40.0)),
+        "SALUTE": ("Idle_salute", [(0, UP, "free"), (8 / 40, SAR), (13 / 40, SAT), (18 / 40, SAD), (25 / 40, SAH), (30 / 40, K(SAT, chest=(3, 0), head=(4, 0))),
+                                   (35 / 40, SAB), (1, UP, "free")],
+                   {"once": True, "spline": True, "offs": GUARD_OFFS, "elbow_low": EL, "slide": lambda k: 0.22 * _ss(k, 5, 13) * (1 - _ss(k, 29, 36))}),
     }
 if _ARGV[:1] == ["MERGE"]:
     for path in _ARGV[1:]:                                            # a build file is named after its clip: only that clip and its own horse action are taken

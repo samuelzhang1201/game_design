@@ -68,6 +68,7 @@ var _live: Array = []  ## the codes drawn, in roster order
 var _same_state := false  ## the drawn set was last cut from the state it was cut from before
 var _leaving: Array = []  ## men of units drawn no more, walking off a battlefield (Map3DRally.leave)
 var _duels := Map3DDuelDriver.new()  ## the front ranks' duels (spec 2026-11-16 infantry duels)
+var duel_show := Map3DDuelShow.new()  ## the champions' duel before a battle; Map3DInput hands it a click
 
 func apply_snapshot(snapshot: Dictionary) -> void:
 	_camps.apply_snapshot(snapshot)
@@ -78,6 +79,7 @@ func apply_battle_snapshot(snapshot: Dictionary) -> void:
 	for code: String in _live:
 		_sync_action(code)
 	_sync_battle_signals()
+	duel_show.apply(snapshot.get("duel_shows", []), _pieces)
 
 
 ## The ground its marching feet sound on.
@@ -86,6 +88,9 @@ func hear(ground: Map3DDustGround) -> void: _sound.ground = ground
 
 func bind(p_ctx: Map3DContext) -> void:
 	ctx = p_ctx
+	duel_show.bind(ctx, _duels)
+	if duel_show.get_parent() == null:
+		add_child(duel_show)  # no owner: never saved into the authored scene
 	if not ctx.camera_moved.is_connected(_on_camera_moved):
 		ctx.camera_moved.connect(_on_camera_moved)
 

@@ -111,6 +111,8 @@ func toggle_war_room() -> void:
 		leave_war_room(Callable())
 		return
 	__step_aside_for(host.war_room_screen())
+	# the parley's window does not stand over the room: a pending choice opens again as it closes
+	host.battles.parley.hide()
 	if host.current_screen == null or not host.current_screen.has_method("map_panel"):
 		return
 	var map: Control = host.current_screen.map_panel()
