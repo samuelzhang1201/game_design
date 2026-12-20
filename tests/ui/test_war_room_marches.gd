@@ -123,8 +123,8 @@ func test_a_march_drawn_for_two_pencils_two_drafts_with_their_supply_town() -> v
 		return
 	panel.select_supply(town)
 	assert_eq(menu.supply_choice(), town)
-	assert_gt(view.supply_preview.size(), 1, "the bold dashed road to the end is laid")
-	assert_false(view.supply_pick.is_empty(), "the towns that may supply it are lit")
+	assert_gt(view.aim.supply_road.size(), 1, "the bold dashed road to the end is laid")
+	assert_false(view.aim.supply_towns.is_empty(), "the towns that may supply it are lit")
 	panel.confirm_button().pressed.emit()
 	await wait_process_frames(2)
 	for c: String in codes:
@@ -132,7 +132,7 @@ func test_a_march_drawn_for_two_pencils_two_drafts_with_their_supply_town() -> v
 		assert_eq(String(d.get("order", "")), "march", c)
 		if String(SupplyLines.line(session.kernel.state, c).get("town", "")) != town:
 			assert_eq(String(d.get("supply_town", "")), town, "the supply town rides on " + c)
-	assert_true(view.supply_preview.is_empty(), "the road is put away with the confirm")
+	assert_true(view.aim.supply_road.is_empty(), "the road is put away with the confirm")
 
 
 ## Ruling 9: a regiment left unticked on the confirm is not sent.
@@ -155,7 +155,7 @@ func test_a_regiment_unticked_on_the_confirm_stays() -> void:
 	var panel := screen.orders().shown_confirm()
 	panel.regiment_toggled.emit(codes[0], false)
 	assert_eq(screen.orders().marching(), [codes[1]], "the lead left out: the next leads")
-	assert_eq(view.aim_code, codes[1])
+	assert_eq(view.aim.code, codes[1])
 	panel.confirm_button().pressed.emit()
 	await wait_process_frames(2)
 	assert_true(WarDrafts.of(session.kernel.state, codes[0]).is_empty())
@@ -183,7 +183,7 @@ func test_a_drag_on_the_planned_line_bends_it_into_the_draft() -> void:
 	var grab := a.lerp(b, 0.5)
 	var side := (b - a).orthogonal().normalized() * 12.0
 	_real_press(view, grab, true)
-	assert_eq(view.aim_waypoints.size(), 1, "the press on the line took a new waypoint")
+	assert_eq(view.aim.waypoints.size(), 1, "the press on the line took a new waypoint")
 	var e := InputEventMouseMotion.new()
 	e.position = grab + side
 	e.button_mask = MOUSE_BUTTON_MASK_LEFT

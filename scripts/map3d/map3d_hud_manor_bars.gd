@@ -76,11 +76,11 @@ func rows() -> Array:
 ## The pairs on the screen: {cell, at (design px, the pair's foot centre), row}.
 ## Cut once per camera pose. [] off MANORS or past view_m.
 func bars() -> Array:
-	if not bound() or view.manor_theme() != "manors" or ctx.distance > view_m:
+	if not bound() or src.mode.theme != "manors" or ctx.distance > view_m:
 		return []
 	var all := rows()
 	var key := [ctx.camera.global_transform, ctx.view_size, ctx.viewport_px_scale(), _rows_key,
-		view.unit_rects().size(), view.unit_moves()]
+		hud().armies().unit_rects().size(), src.units.moves()]
 	if key == _cut_key:
 		return _cut_cache
 	var badges: Array = []
@@ -92,7 +92,7 @@ func bars() -> Array:
 	if armies != null:
 		for m: Dictionary in armies.markers():
 			counters.append((m["rect"] as Rect2).grow(2.0))
-	for r: Rect2 in view.unit_rects().values():
+	for r: Rect2 in hud().armies().unit_rects().values():
 		counters.append(r)
 	var s := ctx.viewport_px_scale()
 	var frame := Rect2(Vector2.ZERO, ctx.view_size).grow(max_h_px)

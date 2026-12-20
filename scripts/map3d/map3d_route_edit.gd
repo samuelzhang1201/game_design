@@ -5,34 +5,41 @@ extends RefCounted
 ## While the march's confirm stands (`aim_dest` held) a left press within
 ## map3d_route_grab_px of a waypoint takes it, of the line inserts a waypoint
 ## there on the leg it lies on; dragging moves it over the ground and the
-## release hands the waypoints to ArmyOrderMenu (`route_bent`), which keeps or
+## release hands the waypoints on (`bent`, the view's `route_bent` for
+## ArmyOrderMenu), which keeps or
 ## refuses them. The line is the curve the column will walk
 ## (ArmyRoute.curve_px), from where its piece is drawn.
 
-var view: Map3DView
+## The release: the bent waypoints, pack px.
+signal bent(waypoints: PackedVector2Array)
+
+## The aimed march (Map3DOrderView.aim) and the pieces it starts from.
+var aim: Map3DAim
+var units: Map3DLayerUnits
 var rig: Map3DCameraRig
 var ctx: Map3DContext:
 	get: return rig.ctx if rig != null else null
 var _index := -1
 
 
-func bind(p_view: Map3DView, p_rig: Map3DCameraRig) -> void:
-	view = p_view
+func bind(p_aim: Map3DAim, p_units: Map3DLayerUnits, p_rig: Map3DCameraRig) -> void:
+	aim = p_aim
+	units = p_units
 	rig = p_rig
 
 
 ## The planned route's control points, pack px: the piece as drawn, the
 ## waypoints, the end — `to` (the pointer while aiming) when given.
-static func control_points(v: Map3DView, c: Map3DContext, to := Vector2(-1, -1)) -> Array:
-	var code: String = v.aim_code
+static func control_points(a: Map3DAim, c: Map3DContext, u: Map3DLayerUnits, to := Vector2(-1, -1)) -> Array:
+	var code: String = a.code
 	var st := c.state()
 	var from := ArmyRoute.position_of(c.repo, st, Units.row(c.repo, code))
-	var shown: Dictionary = v.unit_positions()
+	var shown: Dictionary = u.drawn_positions()
 	if shown.has(code):
 		from = c.to_pack(shown[code])
 	var out: Array = [from]
-	out.append_array(Array(v.aim_waypoints))
-	out.append(to if to.x >= 0.0 else v.aim_dest)
+	out.append_array(Array(a.waypoints))
+	out.append(to if to.x >= 0.0 else a.dest)
 	return out
 
 
@@ -43,22 +50,22 @@ func bending() -> bool:
 
 ## A left press at `pos` (design px): true when it took a waypoint.
 func press(pos: Vector2) -> bool:
-	if view == null or ctx == null or view.aim_code == "" or view.aim_dest.x < 0.0 or ctx.camera == null:
+	if aim == null or ctx == null or aim.code == "" or aim.dest.x < 0.0 or ctx.camera == null:
 		return false
 	var grab := ctx.repo.bal("map3d_route_grab_px")
-	var wps := view.aim_waypoints
+	var wps := aim.waypoints
 	for i in wps.size():
 		var at: Variant = screen_of(wps[i])
 		if at != null and (at as Vector2).distance_to(pos) <= grab:
 			_index = i
 			return true
 	var leg := _leg_near(pos, grab)
-	var hit: Variant = view.ground_at(pos)
+	var hit: Variant = ctx.ground_at(pos)
 	if leg < 0 or hit == null:
 		return false
 	var p := ctx.to_pack(Vector2((hit as Vector3).x, (hit as Vector3).z))
 	wps.insert(leg, p)
-	view.aim_waypoints = wps
+	aim.waypoints = wps
 	_index = leg
 	return true
 
@@ -67,13 +74,13 @@ func press(pos: Vector2) -> bool:
 func drag(pos: Vector2) -> void:
 	if _index < 0:
 		return
-	var hit: Variant = view.ground_at(pos)
+	var hit: Variant = ctx.ground_at(pos)
 	if hit == null:
 		return
-	var wps := view.aim_waypoints
+	var wps := aim.waypoints
 	if _index < wps.size():
 		wps[_index] = ctx.to_pack(Vector2((hit as Vector3).x, (hit as Vector3).z))
-		view.aim_waypoints = wps
+		aim.waypoints = wps
 
 
 ## Let go: the route goes to the order menu to be checked.
@@ -81,14 +88,14 @@ func release() -> void:
 	if _index < 0:
 		return
 	_index = -1
-	view.route_bent.emit(view.aim_waypoints)
+	bent.emit(aim.waypoints)
 
 
 ## The leg of the drawn curve within `grab` px of `pos`, nearest first; -1 for none.
 func _leg_near(pos: Vector2, grab: float) -> int:
 	var repo := ctx.repo
 	var pts_m: Array = []
-	for p: Vector2 in control_points(view, ctx):
+	for p: Vector2 in control_points(aim, ctx, units):
 		pts_m.append(ArmyRoute.pack_to_metres(repo, p))
 	var legs := MarchRoute.legs(pts_m, int(repo.bal("army_route_sample_m")))
 	var best := -1

@@ -185,11 +185,11 @@ func test_no_reading_while_an_order_is_being_aimed() -> void:
 	view.lay_sheet(0)
 	await wait_process_frames(2)
 	watch_signals(view)
-	view.aiming = true   # the confirm menu is up beside the tip
+	view.aim.aiming = true   # the confirm menu is up beside the tip
 	_hover(_open_ground())
 	view._process(repo.bal("war_hover_delay_s") + 0.01)
 	assert_signal_not_emitted(view, "ground_hovered")
-	view.aiming = false
+	view.aim.aiming = false
 
 
 func test_closing_at_a_near_lean_unbinds_the_patch_and_reopening_redraws_it() -> void:
@@ -289,15 +289,15 @@ func test_drafts_on_one_path_are_one_arrow_and_an_edited_one_is_the_pending_arro
 	var arrows: Array = view._pointer.orders()
 	assert_eq(arrows.size(), 1, "one arrow for the order's group")
 	assert_eq(arrows[0]["members"], [a, b], "the lead (the bend) with its head, the other its feeder")
-	view.aim_code = a
-	view.aim_dest = to
-	view.aiming = true   # Edit route…: a's march is the pending blue arrow
+	view.aim.code = a
+	view.aim.dest = to
+	view.aim.aiming = true   # Edit route…: a's march is the pending blue arrow
 	view.redraw_marks()
 	var left: Array = view._pointer.orders()
 	assert_eq(left.size(), 1)
 	assert_eq(left[0]["members"], [b], "a's draft is drawn by the pending arrow alone")
-	view.aiming = false
-	view.aim_code = ""
+	view.aim.aiming = false
+	view.aim.code = ""
 
 
 func test_a_marching_column_keeps_its_arrow_from_where_its_piece_is_drawn() -> void:

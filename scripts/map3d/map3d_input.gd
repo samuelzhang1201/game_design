@@ -12,9 +12,15 @@ extends RefCounted
 ## A press and release further apart than this is a drag (WorldMapView.CLICK_SLOP).
 const CLICK_SLOP := 10.0
 
-var view: Map3DView
+## The control the events land on (its size sets the key pan's speed), and
+## the order being aimed (a press then draws no box).
+var area: Control
+var aim: Map3DAim
 var rig: Map3DCameraRig
 var repo: DataRepository
+var selection: Map3DSelection
+var picker: Map3DPicker
+var hud: Map3DHud
 var _press_pos := Vector2.ZERO
 var _dragging := false
 var _press_on_hud := false
@@ -27,11 +33,16 @@ var _rdragged := false
 var route := Map3DRouteEdit.new()
 
 
-func bind(p_view: Map3DView, p_rig: Map3DCameraRig, p_repo: DataRepository) -> void:
-	view = p_view
+func bind(p_area: Control, p_aim: Map3DAim, p_rig: Map3DCameraRig, p_repo: DataRepository,
+		p_selection: Map3DSelection, p_picker: Map3DPicker, p_hud: Map3DHud, p_units: Map3DLayerUnits) -> void:
+	area = p_area
+	aim = p_aim
 	rig = p_rig
 	repo = p_repo
-	route.bind(p_view, p_rig)
+	selection = p_selection
+	picker = p_picker
+	hud = p_hud
+	route.bind(p_aim, p_units, p_rig)
 
 
 ## Takes one event; true when the view takes it. Its camera moves are told to
@@ -71,7 +82,7 @@ func _button(mb: InputEventMouseButton) -> bool:
 		rig.zoom_at(mb.position, rig.ctx.distance * pow(repo.bal("map3d_zoom_factor"), steps))
 		return true
 	if mb.button_index == MOUSE_BUTTON_LEFT:
-		if mb.pressed and view.compass_rect().has_point(mb.position):
+		if mb.pressed and hud.compass_rect().has_point(mb.position):
 			rig.start_north()
 			_press_on_hud = true
 			# in step with an ordinary press: a stale press point would let a
@@ -91,16 +102,16 @@ func _button(mb: InputEventMouseButton) -> bool:
 			_press_pos = mb.position
 			_dragging = false
 			# an aimed order's click is its destination: no box while it aims
-			_boxing = not view.aiming
+			_boxing = not aim.aiming
 			return true
-		view.box_rect = Rect2()
+		selection.box_rect = Rect2()
 		if _dragging and _boxing:
-			view.select_box(Rect2(_press_pos, Vector2.ZERO).expand(mb.position), mb.shift_pressed)
+			selection.select_box(Rect2(_press_pos, Vector2.ZERO).expand(mb.position), mb.shift_pressed)
 		elif not _dragging:
-			if mb.shift_pressed and not view.aiming:
-				view.toggle_at(mb.position)
+			if mb.shift_pressed and not aim.aiming:
+				selection.toggle_at(mb.position)
 			else:
-				view.select_at(mb.position)
+				selection.select_at(mb.position)
 		_boxing = false
 		_dragging = false
 		return true
@@ -113,16 +124,16 @@ func _button(mb: InputEventMouseButton) -> bool:
 			# it, or an offer to send a spy
 			# there when the ground was hit instead; only a click on the sky
 			# still falls through untouched.
-			if view.right_click(mb.position):
+			if selection.right_click(mb.position):
 				return true
 	return false
 
 
 func _motion(mm: InputEventMouseMotion) -> bool:
 	if mm.button_mask == 0:
-		view.request_hover(mm.position)
+		picker.request(mm.position)
 	else:
-		view.clear_hover()
+		picker.clear_hover()
 	if mm.button_mask & MOUSE_BUTTON_MASK_LEFT:
 		if _press_on_hud:
 			return true
@@ -132,8 +143,8 @@ func _motion(mm: InputEventMouseMotion) -> bool:
 		if not _dragging and _press_pos.distance_to(mm.position) > CLICK_SLOP:
 			_dragging = true
 		if _dragging and _boxing:
-			view.box_add = mm.shift_pressed
-			view.box_rect = Rect2(_press_pos, Vector2.ZERO).expand(mm.position)
+			selection.box_add = mm.shift_pressed
+			selection.box_rect = Rect2(_press_pos, Vector2.ZERO).expand(mm.position)
 		return true
 	if mm.button_mask & MOUSE_BUTTON_MASK_RIGHT:
 		if not _rdragged and _rpress_pos.distance_to(mm.position) > CLICK_SLOP:
@@ -164,5 +175,5 @@ func key_pan(delta: float) -> bool:
 		dir.y += 1.0
 	if dir == Vector2.ZERO:
 		return false
-	rig.pan_by(-dir.normalized() * view.size.y * repo.bal("map3d_key_pan_screens_per_s") * delta)
+	rig.pan_by(-dir.normalized() * area.size.y * repo.bal("map3d_key_pan_screens_per_s") * delta)
 	return true

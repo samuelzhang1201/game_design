@@ -110,7 +110,7 @@ func _view() -> Map3DView:
 
 func test_the_clouds_draw_what_their_tres_say() -> void:
 	var v := _view()
-	var deck := v.world().get_node("Clouds") as Map3DLayerClouds
+	var deck := v._world.get_node("Clouds") as Map3DLayerClouds
 	_assert_material_holds(deck.material_override as ShaderMaterial, "cloud_deck", 6)
 	_assert_material_holds((deck.get_node("Shadows") as GeometryInstance3D).material_override as ShaderMaterial,
 		"cloud_shadow", 1)
@@ -119,7 +119,7 @@ func test_the_clouds_draw_what_their_tres_say() -> void:
 ## Every ring wears its .tres's keyline and fade, and floats its lift scaled.
 func test_the_rings_draw_what_their_tres_say() -> void:
 	var v := _view()
-	var markers := v.world().get_node("Markers") as Map3DLayerSettlements
+	var markers := v._world.get_node("Markers") as Map3DLayerSettlements
 	var s := v.context().viewport_px_scale()
 	assert_gt(markers.get_child_count(), 1, "the tiers' rings and the selection ring")
 	for mmi: MultiMeshInstance3D in markers.get_children():
@@ -134,7 +134,7 @@ func test_the_rings_draw_what_their_tres_say() -> void:
 ## The march dust wears its .tres but for the wind and the sun.
 func test_the_march_dust_draws_what_its_tres_says() -> void:
 	var v := _view()
-	var dust := v.world().get_node("Dust") as Map3DLayerDust
+	var dust := v._world.get_node("Dust") as Map3DLayerDust
 	_assert_material_holds(dust.material(), "march_dust", 18)
 
 
@@ -143,7 +143,7 @@ func test_the_march_dust_draws_what_its_tres_says() -> void:
 func test_the_rain_and_snow_draw_what_their_scene_says() -> void:
 	var v := _view()
 	for kind: String in ["Rain", "Snow"]:
-		var node := v.world().get_node("Precip/" + kind) as Map3DPrecipKind
+		var node := v._world.get_node("Precip/" + kind) as Map3DPrecipKind
 		_assert_material_holds(node.process_material as ShaderMaterial, "precip_fall", 2)
 		_assert_material_holds((node.draw_pass_1 as QuadMesh).material as ShaderMaterial,
 			"precip_drop_" + kind.to_lower(), 3)
@@ -180,8 +180,8 @@ func test_the_woods_draw_what_their_tres_say() -> void:
 
 func test_the_waters_draw_what_their_tres_say() -> void:
 	var v := _view()
-	_assert_material_holds(v.sea_material(), "water_sea")
-	var river := v.river_material()
+	_assert_material_holds(v._sea.material(), "water_sea")
+	var river := v._rivers.material()
 	if river != null:
 		_assert_material_holds(river, "water_river")
 		var sea := load("res://scenes/map3d/materials/water_sea.tres") as ShaderMaterial
@@ -196,7 +196,7 @@ func test_the_waters_draw_what_their_tres_say() -> void:
 func test_the_roads_and_bridges_draw_what_their_tres_say() -> void:
 	var v := _view()
 	for pair: Array in [["Roads", Map3DLayerRoads.ROAD_MAT], ["Trails", Map3DLayerRoads.TRAIL_MAT]]:
-		var mesh := v.line_mesh(String(pair[0]))
+		var mesh := v._lines.line_mesh(String(pair[0]))
 		if mesh == null:
 			continue
 		var live := mesh.surface_get_material(0) as ShaderMaterial
@@ -207,9 +207,9 @@ func test_the_roads_and_bridges_draw_what_their_tres_say() -> void:
 					or look.get_shader_parameter(uname) == null:
 				continue
 			assert_eq(live.get_shader_parameter(uname), look.get_shader_parameter(uname), "%s.%s" % [pair[0], uname])
-	var bridges := v.world().get_node("Bridges") as MeshInstance3D
+	var bridges := v._world.get_node("Bridges") as MeshInstance3D
 	assert_not_null(bridges, "the world's own Bridges node")
-	assert_eq(bridges.get_parent(), v.world(), "never a node made beside it")
+	assert_eq(bridges.get_parent(), v._world, "never a node made beside it")
 
 
 ## Every line's live material is its look .tres but for what the code owns:
@@ -218,7 +218,7 @@ func test_the_lines_draw_what_their_tres_say() -> void:
 	var v := _view()
 	for pair: Array in [["Kingdoms", Map3DLayerLines.KINGDOM_INK], ["KingdomHalo", Map3DLayerLines.KINGDOM_HALO],
 			["KingdomBand", Map3DLayerLines.KINGDOM_BAND], ["Seams", Map3DLayerLines.SEAM]]:
-		var mesh := v.line_mesh(String(pair[0]))
+		var mesh := v._lines.line_mesh(String(pair[0]))
 		if mesh == null:
 			continue
 		var live := mesh.surface_get_material(0) as ShaderMaterial

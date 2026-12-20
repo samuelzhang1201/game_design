@@ -50,7 +50,7 @@ func refresh_king_map() -> void:
 		view.set_meta("battle_snapshot_revision", host.battles.view_revision)
 	var snapshot := __king_bridge.make(host.session.kernel.data, host.session.kernel.state, host.game_settings.dev_mode(), host.session.kernel.revision)
 	if int(view.get_meta("king_snapshot_revision", -1)) != __king_bridge.revision:
-		view.call("apply_snapshot", snapshot)
+		view.apply_snapshot(snapshot)
 		view.set_meta("king_snapshot_revision", __king_bridge.revision)
 
 

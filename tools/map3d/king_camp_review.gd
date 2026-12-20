@@ -121,9 +121,9 @@ func _process(delta: float) -> void:
 		_root.current_screen.map3d_view().apply_snapshot({})
 	if _frames == 20 and OS.get_cmdline_user_args().has("--p33-select"):
 		var view: Map3DView = _root.current_screen.map3d_view()
-		var at := view.king_rect().get_center()
+		var at := view._king.screen_rect().get_center()
 		_real_click(view, at)
-		print("p33 selected=", view.pick_at(at), " selected_armies=", view.component("selection").armies)
+		print("p33 selected=", view.pick_at(at), " selected_armies=", view._selection.armies)
 		var menu := _root.current_screen.find_child("KingOrders", true, false) as PopupMenu
 		print("p33 menu rows=", menu.item_count if menu != null else -1)
 	if _frames == 40 and _root != null and _root.current_screen.has_method("map3d_view"):
@@ -134,4 +134,4 @@ func _process(delta: float) -> void:
 			for f: Dictionary in camp.get_meta("facilities", []):
 				var part: Node3D = f["node"]
 				print("p33 part ", part.name, " placed=", f["placed"], " position=", part.global_position, " visible=", part.visible)
-		print("p33 king pos=", view._king.position, " global=", view._king.global_position, " box=", view.king_rect(), " camera=", view._ctx.camera.global_position, " target=", view.target(), " size=", view.size)
+		print("p33 king pos=", view._king.position, " global=", view._king.global_position, " box=", view._king.screen_rect(), " camera=", view._ctx.camera.global_position, " target=", view.context().target, " size=", view.size)

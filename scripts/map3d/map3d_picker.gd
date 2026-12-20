@@ -10,7 +10,14 @@ signal kingdom_changed(code: String)
 const TOOLTIP_OFFSET := Vector2(20.0, 24.0)
 
 var ctx: Map3DContext
-var view: Map3DView
+## The owners of what is on screen: the HUD's counters, badges, landmarks and
+## route ends, the regiments and couriers as drawn, the king; how the map
+## shows itself.
+var hud: Map3DHud
+var units: Map3DLayerUnits
+var couriers: Map3DLayerCouriers
+var king: Map3DKing
+var mode: Map3DDisplayMode
 var tooltip: Label
 var borders: Map3DLayerBorders
 var _province_image: Image
@@ -21,12 +28,16 @@ var _hover_kingdom := ""
 var _hover_obj: Dictionary = {}
 
 
-func bind(p_ctx: Map3DContext, p_view: Map3DView, p_tooltip: Label,
-		p_borders: Map3DLayerBorders) -> void:
+func bind(p_ctx: Map3DContext, p_tooltip: Label, p_borders: Map3DLayerBorders, p_hud: Map3DHud,
+		p_units: Map3DLayerUnits, p_couriers: Map3DLayerCouriers, p_king: Map3DKing, p_mode: Map3DDisplayMode) -> void:
 	ctx = p_ctx
-	view = p_view
 	tooltip = p_tooltip
 	borders = p_borders
+	hud = p_hud
+	units = p_units
+	couriers = p_couriers
+	king = p_king
+	mode = p_mode
 
 
 ## What a click at `pos` picks: {"kind": "burg", "code"} for a settlement
@@ -48,20 +59,20 @@ func bind(p_ctx: Map3DContext, p_view: Map3DView, p_tooltip: Label,
 ## constant screen size, and needs no distance conversion at all.
 func pick_at(pos: Vector2) -> Dictionary:
 	var armies: Array = []
-	if view.unit_symbol_mode:
-		armies = view.army_markers()
+	if mode.symbols:
+		armies = hud.armies().markers()
 		# A far symbol is clicked where it is drawn, over the king's far figure, a town's centre or the sky.
 		for i: int in range(armies.size() - 1, -1, -1):
 			var marker: Dictionary = armies[i]  # later ink is painted on top
 			if (marker["rect"] as Rect2).has_point(pos): return army_pick(marker)
-	if view.king_rect().has_point(pos) and view.king_rect().has_area():
+	if king.screen_rect().has_point(pos) and king.screen_rect().has_area():
 		return {"kind": "king"}
 	# Pieces round a town overlap on screen (the near one's box over the far
 	# one's figures): the piece whose FIGURES the click's ray
 	# meets first is the one drawn there, and takes the click over the town
 	# under it — against the sky too. A badge is drawn over the pieces.
-	if not view.unit_symbol_mode and not view.manor_badges().any(func(b: Dictionary) -> bool: return (b["rect"] as Rect2).has_point(pos)):
-		var front := _front_piece(view.unit_rects(), pos)
+	if not mode.symbols and not hud.badges().badges().any(func(b: Dictionary) -> bool: return (b["rect"] as Rect2).has_point(pos)):
+		var front := _front_piece(hud.armies().unit_rects(), pos)
 		if front != "":
 			return {"kind": "army", "code": front}
 	var hit: Variant = ctx.ground_at(pos)
@@ -79,7 +90,7 @@ func pick_at(pos: Vector2) -> Dictionary:
 	var town := String(near[0])
 	var town_d := float(near[1])
 	var on_badge := false
-	for b: Dictionary in view.manor_badges():
+	for b: Dictionary in hud.badges().badges():
 		var bd := (b["rect"] as Rect2).get_center().distance_to(pos)
 		on_badge = on_badge or (b["rect"] as Rect2).has_point(pos)
 		if (b["rect"] as Rect2).has_point(pos) and bd < town_d:
@@ -89,15 +100,15 @@ func pick_at(pos: Vector2) -> Dictionary:
 	# A badge is drawn OVER the pieces, so a click on one is never a piece's.
 	var rects: Dictionary = {}
 	var symbols: Dictionary = {}  # a far symbol's code -> it: what it picks may be a whole stack
-	if view.unit_symbol_mode:
+	if mode.symbols:
 		if not on_badge:
 			for marker: Dictionary in armies:
 				symbols[String(marker["code"])] = marker
 				rects[String(marker["code"])] = marker["rect"]
 	else:
-		armies = view.army_markers()
-		if not on_badge: rects = view.unit_rects()
-	var piece := _soldier_at(view, rects, pos)  # in a scrum the soldier under the click names his unit
+		armies = hud.armies().markers()
+		if not on_badge: rects = hud.armies().unit_rects()
+	var piece := _soldier_at(units, mode, rects, pos)  # in a scrum the soldier under the click names his unit
 	if piece != "":
 		return {"kind": "army", "code": piece}
 	piece = nearest_piece(rects, pos, 0.0)
@@ -116,24 +127,24 @@ func pick_at(pos: Vector2) -> Dictionary:
 		if d <= reach and d < town_d:
 			return army_pick(armies[i])
 	# A committed march's end ring opens its route.
-	for e: Dictionary in view.route_ends():
+	for e: Dictionary in hud.armies().route_ends():
 		if (e["pos"] as Vector2).distance_to(pos) <= ctx.repo.bal("map_army_pick_px"):
 			return {"kind": "route", "code": String(e["code"])}
-	var couriers: Dictionary = view.courier_rects()
-	var ids := couriers.keys()
+	var drawn: Dictionary = couriers.screen_rects()
+	var ids := drawn.keys()
 	ids.sort()
 	var waiting := -1
 	for id in ids:
-		if (couriers[id]["rect"] as Rect2).has_point(pos):
+		if (drawn[id]["rect"] as Rect2).has_point(pos):
 			# one on the road ranks before the settlements; one not yet ridden
 			# stands in the capital, and the town under him wins (final review)
-			if not bool(couriers[id].get("waiting", false)):
+			if not bool(drawn[id].get("waiting", false)):
 				return {"kind": "courier", "id": int(id)}
 			if waiting < 0:
 				waiting = int(id)
 	# An output badge names the settlement whose output it shows (as on the
 	# 2D map), over whatever lies under it.
-	for b: Dictionary in view.manor_badges():
+	for b: Dictionary in hud.badges().badges():
 		if (b["rect"] as Rect2).has_point(pos):
 			return {"kind": "burg", "code": String(b["burg"])}
 	# Under HEIGHTS a high or low point (spec 2026-09-19-map3d-heights), ranked
@@ -145,7 +156,7 @@ func pick_at(pos: Vector2) -> Dictionary:
 		return {"kind": "burg", "code": town}
 	if waiting >= 0:
 		return {"kind": "courier", "id": waiting}
-	var marks := view.landmark_marks() if view.heat_on() else []
+	var marks := hud.landmarks().marks() if mode.heat_on() else []
 	for mk: Dictionary in marks:
 		if (mk["rect"] as Rect2).has_point(pos):
 			return {"kind": "landmark", "cell": int(mk["cell"])}
@@ -154,7 +165,7 @@ func pick_at(pos: Vector2) -> Dictionary:
 		if (mk["rect"] as Rect2).grow(grow).has_point(pos):
 			return {"kind": "landmark", "cell": int(mk["cell"])}
 	# Under MANORS the land means its MANOR, as on the 2D map.
-	if view.manor_theme() == "manors":
+	if mode.theme == "manors":
 		var cell := cell_at(ctx.to_pack(xz))
 		return {"kind": "manor", "cell": cell} if cell >= 0 else {}
 	var province := province_at(ctx.to_pack(xz))
@@ -178,13 +189,12 @@ static func figure_at(figure_rects: Dictionary, pos: Vector2) -> String:
 
 
 ## figure_at over the battle pieces among `rects` (near mode: the units layer's own boxes).
-static func _soldier_at(map_view: Map3DView, rects: Dictionary, pos: Vector2) -> String:
-	var units := map_view.component("units") as Map3DLayerUnits
-	if units == null or map_view.unit_symbol_mode:
+static func _soldier_at(pieces: Map3DLayerUnits, shown: Map3DDisplayMode, rects: Dictionary, pos: Vector2) -> String:
+	if pieces == null or shown.symbols:
 		return ""
 	var figures: Dictionary = {}
 	for code: String in rects:
-		figures[code] = units.built_piece(code).get("figure_rects", [])
+		figures[code] = pieces.built_piece(code).get("figure_rects", [])
 	return figure_at(figures, pos)
 
 
@@ -209,7 +219,6 @@ func _front_piece(rects: Dictionary, pos: Vector2) -> String:
 	var px := pos * ctx.viewport_px_scale()
 	var from := ctx.camera.project_ray_origin(px)
 	var dir := ctx.camera.project_ray_normal(px)
-	var units := view.component("units") as Map3DLayerUnits
 	if units == null:
 		return ""
 	var best := ""

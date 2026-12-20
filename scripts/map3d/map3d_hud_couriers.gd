@@ -22,7 +22,7 @@ func _draw() -> void:
 	var repo := ctx.repo
 	var ink := MapPalette.color_of(repo, repo.resolve_realm("player_realm"))
 	var w := route_px
-	var rects: Dictionary = view.courier_rects()
+	var rects: Dictionary = src.couriers.screen_rects()
 	for c: Dictionary in ctx.couriers():
 		var r: Dictionary = rects.get(int(c["id"]), {})
 		_draw_road(c, r.get("lead", []), ink, w)

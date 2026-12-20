@@ -476,11 +476,11 @@ func test_heights_tab_toggles_the_maps_height_theme() -> void:
 	r.current_screen.enter_court(null)
 	await wait_process_frames(2)
 	assert_false(r.height_view(), "off by default")
-	assert_eq(r.current_screen.map3d_view().manor_theme(), "")
+	assert_eq(r.current_screen.map3d_view()._mode.theme, "")
 	r.bottom_bar().button("HEIGHTS").pressed.emit()
 	await wait_process_frames(1)
 	assert_true(r.height_view())
-	assert_eq(r.current_screen.map3d_view().manor_theme(), "heights", "the map follows the tab")
+	assert_eq(r.current_screen.map3d_view()._mode.theme, "heights", "the map follows the tab")
 
 ## a WAR ROOM tab; it opens the plotting
 ## room over the map, not an info table.

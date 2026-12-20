@@ -26,7 +26,7 @@ func follow(view: Map3DView, army: ArmyOrderMenu, spy: SpyOrderMenu) -> void:
 	_map = view
 	_army = army
 	_spy = spy
-	view.connect("king_menu_requested", _open)
+	view.king_menu_requested.connect(_open)
 	view.ground_clicked.connect(_ground)
 	view.ground_menu_requested.connect(func(_point: Vector2, _screen: Vector2) -> void: cancel())
 	view.army_menu_requested.connect(func(_code: String, _screen: Vector2) -> void: cancel())
@@ -45,7 +45,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func cancel(clear_map: bool = true) -> void:
 	if clear_map and _map != null and _mode != "":
-		_map.aiming = false
+		_map.aim.aiming = false
 	_mode = ""
 	_pending = {}
 	hide()
@@ -102,10 +102,10 @@ func _chosen(id: int) -> void:
 			cancel()
 		elif row_mode == "observe":
 			# Observation is presentation only; paid inspiration belongs to P4.
-			_map.call("observe_king")
+			_map.observe_king()
 		elif session.clock.speed == 0:
 			_mode = row_mode
-			_map.aiming = true
+			_map.aim.aiming = true
 
 func _ground(pack_px: Vector2, screen_px: Vector2) -> void:
 	if _mode == "" or session.clock.speed > 0: return
@@ -113,7 +113,7 @@ func _ground(pack_px: Vector2, screen_px: Vector2) -> void:
 	var picked: Dictionary = _map.pick_at(screen_px) if cur_mode == "orders" else {}
 	if cur_mode == "orders" and _map.opens_stack(picked): return  # the next click names one of its cards
 	_mode = ""
-	_map.aiming = false
+	_map.aim.aiming = false
 	if cur_mode == "orders":
 		var code := String(picked.get("code", ""))
 		if String(picked.get("kind", "")) == "army" and session.kernel.state.regiments.has(code) and _army != null:

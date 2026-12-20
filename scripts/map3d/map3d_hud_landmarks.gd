@@ -24,7 +24,7 @@ var _key: Array = []
 ## bigger mark.
 ## [] off HEIGHTS.
 func marks() -> Array:
-	if not bound() or not view.heat_on() or not view.is_loaded():
+	if not bound() or not src.mode.heat_on():
 		return []
 	# ~1.5 ms a call (the settlement dots dominate) and asked up to three
 	# times a frame — HUD draw, hover, click — so it is cut once per camera
@@ -32,7 +32,7 @@ func marks() -> Array:
 	# are shown and the date (regiments) key it.
 	var st := ctx.state()
 	var key := [ctx.camera.global_transform, ctx.view_size, ctx.viewport_px_scale(),
-		view.military(), st.tick if st != null else 0, st.day if st != null else 0]
+		src.mode.military, st.tick if st != null else 0, st.day if st != null else 0]
 	if key == _key:
 		return _cache
 	_cache = _cut()
@@ -57,7 +57,7 @@ func _cut() -> Array:
 	if armies != null:
 		for a: Dictionary in armies.markers():
 			taken.append(a["rect"])
-	taken.append_array(view.unit_rects().values())  # the regiment pieces
+	taken.append_array(hud().armies().unit_rects().values())  # the regiment pieces
 	var legend := sibling("HeatLegend") as Map3DHudHeatLegend
 	if legend != null:
 		taken.append(legend.rect())

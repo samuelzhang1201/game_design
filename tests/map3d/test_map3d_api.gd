@@ -46,10 +46,10 @@ func test_the_signals_are_kept() -> void:
 
 func test_an_empty_line_has_no_mesh() -> void:
 	var v := _view()
-	assert_null(v.line_mesh("Selection"), "nothing selected: no mesh, not an empty one")
-	assert_null(v.line_mesh("Hover"), "nothing hovered: no mesh")
-	assert_null(v.line_mesh("NoSuchLine"))
-	assert_not_null(v.line_mesh("Kingdoms"))
+	assert_null(v._lines.line_mesh("Selection"), "nothing selected: no mesh, not an empty one")
+	assert_null(v._lines.line_mesh("Hover"), "nothing hovered: no mesh")
+	assert_null(v._lines.line_mesh("NoSuchLine"))
+	assert_not_null(v._lines.line_mesh("Kingdoms"))
 
 
 func test_create_takes_a_fixture_path() -> void:

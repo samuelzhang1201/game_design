@@ -63,7 +63,7 @@ The **kernel** is the module that simulates every event and every calculation: `
 
 A convention nobody wrote down is a quirk: the next agent cannot know it, so it copies whatever it saw last. Every rule the code follows is written in exactly one place, and checked by a test where a test can check it.
 
-- **Where a rule goes.** Invariants and layers: this file. How the kernel is called and changes state: `KERNEL_INTERFACE.md`. How it is built: `KERNEL_INTERNALS.md`. Data schema and lineage: `DATA_ARCHITECTURE.md`. Game rules: `docs/design/`. CI and the PR gate: `cicd_procedure.md`. Why the structure changed: one section in `ARCHITECTURE_CHANGES.md` per structural PR.
+- **Where a rule goes.** Invariants and layers: this file. How the kernel is called and changes state: `KERNEL_INTERFACE.md`. How it is built: `KERNEL_INTERNALS.md`. Data schema and lineage: `DATA_ARCHITECTURE.md`. How the 3D map's parts reach each other: `docs/architecture/MAP3D.md`. Game rules: `docs/design/`. CI and the PR gate: `cicd_procedure.md`. Why the structure changed: one section in `ARCHITECTURE_CHANGES.md` per structural PR.
 - **Documents state the current rule.** When code changes a rule, the same PR changes its document. History goes to `ARCHITECTURE_CHANGES.md` and git, not into the rule documents. A superseded document is deleted, not left beside its successor.
 - **Point, don't copy.** Name the one place a rule lives; a copy drifts.
 - **A new convention needs its guard.** If a source scan or an equivalence test can check it (see `KERNEL_INTERNALS.md` §9), add it in the same PR.
@@ -98,5 +98,5 @@ tests/            # GUT, one folder per scripts/ folder
 tools/            # bakes, importers, snapshots, benches
 assets/           # art only; */model_wip/ are local work folders (.blend, Tripo and Comfy output), never committed (.gitignore lists the exceptions)
 docs/design/      # the design documents above
-docs/architecture/ # KERNEL_INTERFACE.md, KERNEL_INTERNALS.md, ARCHITECTURE_CHANGES.md (the structure log)
+docs/architecture/ # KERNEL_INTERFACE.md, KERNEL_INTERNALS.md, MAP3D.md, ARCHITECTURE_CHANGES.md (the structure log)
 ```

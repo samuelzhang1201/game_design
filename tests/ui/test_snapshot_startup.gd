@@ -138,8 +138,8 @@ class CaptureRig extends Map3DCameraRig:
 
 class CaptureView extends Map3DView:
 	var capture_rig := CaptureRig.new()
-	func component(key: String) -> Object:
-		return capture_rig if key == "rig" else null
+	func _init() -> void:
+		_rig = capture_rig
 	func look_at_pack(pack_px: Vector2, at_distance: float = -1.0) -> void:
 		_ctx.target = pack_px
 		_ctx.distance = at_distance

@@ -40,7 +40,7 @@ func _view() -> Map3DView:
 
 
 func _entry(v: Map3DView, code: String) -> Dictionary:
-	for e: Dictionary in v.label_entries():
+	for e: Dictionary in v._hud.labels().entries():
 		if String(e["code"]) == code:
 			return e
 	return {}
@@ -100,7 +100,7 @@ func test_close_in_the_names_are_gone() -> void:
 		v.look_at_pack(MapOwnership.label_anchor(session.kernel.data, session.kernel.state, mine), at_m)
 		assert_true(_entry(v, mine).is_empty(), "no name at %d m" % int(at_m))
 		await wait_process_frames(2)
-		assert_false(v.drawn_labels().has(mine), "and none lettered at %d m" % int(at_m))
+		assert_false(v._hud.labels().drawn().has(mine), "and none lettered at %d m" % int(at_m))
 
 
 ## Pinned to its ground: once the view leaves the anchor the name goes with
@@ -137,7 +137,7 @@ func test_the_hud_letters_the_names() -> void:
 	var mine := session.kernel.data.resolve_realm("player_realm")
 	v.look_at_pack(MapOwnership.label_anchor(session.kernel.data, session.kernel.state, mine), 30000.0)
 	await wait_process_frames(2)
-	assert_has(v.drawn_labels(), mine, "the HUD's draw letters the realm")
+	assert_has(v._hud.labels().drawn(), mine, "the HUD's draw letters the realm")
 
 
 ## The kept world (Map3DWorldCache) must not leak into the next file.

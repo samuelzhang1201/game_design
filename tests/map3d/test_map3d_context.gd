@@ -67,13 +67,13 @@ func test_the_view_hands_out_its_context() -> void:
 	var v := _view()
 	var c := v.context()
 	assert_not_null(c)
-	assert_eq(c.camera, v.camera())
-	assert_eq(c.target, v.target())
-	assert_eq(c.distance, v.distance())
-	assert_eq(c.yaw, v.yaw())
+	assert_eq(c.camera, v._rig.camera())
+	assert_eq(c.target, v.context().target)
+	assert_eq(c.distance, v.context().distance)
+	assert_eq(c.yaw, v.context().yaw)
 	assert_eq(c.state(), session.kernel.state)
 	assert_eq(c.view_size, v.size)
-	assert_eq(c.ground_at(v.size * 0.5), v.ground_at(v.size * 0.5))
+	assert_eq(c.ground_at(v.size * 0.5), v.context().ground_at(v.size * 0.5))
 
 
 func test_the_view_is_fed_the_kernel_revision() -> void:
@@ -223,7 +223,7 @@ func test_settlement_rects_sizes_on_the_drawn_dot_not_the_footprint() -> void:
 	var c := v.context()
 	var capital := String(session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])
 	var min_m := Map3DGeometry.settlement_dot_min_view_m(session.kernel.data, c.meta, c.view_size.y)
-	var mmi := v.world().get_node("Markers/Capital") as MultiMeshInstance3D
+	var mmi := v._world.get_node("Markers/Capital") as MultiMeshInstance3D
 	var mat := mmi.multimesh.mesh.surface_get_material(0) as ShaderMaterial
 	assert_almost_eq(float(mat.get_shader_parameter("min_view_m")), min_m, 0.001,
 		"the capital's ring material must carry the same threshold settlement_rects() uses")

@@ -92,7 +92,7 @@ func test_cancel_and_unpausing_discard_a_destination_confirmation() -> void:
 	menu._confirm(order, Vector2.ZERO)
 	menu._chosen(1)
 	assert_eq(menu._mode, "")
-	assert_false(view.aiming)
+	assert_false(view.aim.aiming)
 	assert_true(menu._pending.is_empty())
 	menu._confirm(order, Vector2.ZERO)
 	session.clock.set_speed(1)

@@ -5,35 +5,17 @@ const SuiteData := preload("res://tests/suite_data.gd")
 ## the ground is the destination — and every order goes through
 ## the kernel's try_execute, so it is validated and charged like any other.
 
-## A stand-in for the map: ArmyOrderMenu.follow connects by signal NAME, the
-## same way MapDetailPanel.follow does, so a test needs no 3D view at all.
-class FakeMap extends Node:
-	@warning_ignore("unused_signal")
-	signal army_menu_requested(code: String, at: Vector2)
-	@warning_ignore("unused_signal")
-	signal ground_clicked(pack_px: Vector2)
-	signal route_clicked(code: String, at: Vector2)
-	signal route_bent(waypoints: PackedVector2Array)
-	var aiming := false
-	var aim_dest := Vector2(-1, -1)
-	var aim_waypoints := PackedVector2Array()
-	var supply_pick := {}
-	var supply_preview := PackedVector2Array()
-	## The map's selection (Map3DView.selected_armies), set by a test.
-	var selection: Array = []
-
-	func selected_armies() -> Array:
-		return selection
+## A stand-in for the map (tests/ui/fake_order_map.gd): a Map3DOrderView with
+## no 3D world, so a test needs no 3D view at all.
+class FakeMap extends "res://tests/ui/fake_order_map.gd":
+	pass
 
 
-## The 3D view's own signature: the click's point rides with it.
-class ClickMap extends Node:
-	@warning_ignore("unused_signal")
-	signal army_menu_requested(code: String, at: Vector2)
-	@warning_ignore("unused_signal")
-	signal ground_clicked(pack_px: Vector2, screen_px: Vector2)
-	var aiming := false
-	var aim_dest := Vector2(-1, -1)
+
+## The click's screen point rides with the ground click.
+class ClickMap extends "res://tests/ui/fake_order_map.gd":
+	pass
+
 
 
 var _menu: ArmyOrderMenu
@@ -159,7 +141,7 @@ func test_choosing_march_only_AIMS_it_and_gives_the_map_the_word() -> void:
 	_map.army_menu_requested.emit(code, Vector2(10.0, 10.0))
 	_menu.id_pressed.emit(0)   # ARMY_MARCH is the first row
 	assert_eq(_menu.aiming(), code, "the order waits for a destination")
-	assert_true(_map.aiming, "and the map knows not to pick with the next click")
+	assert_true(_map.aim.aiming, "and the map knows not to pick with the next click")
 	assert_eq(ArmyRoute.order_of(session.kernel.data, session.kernel.state, code), ArmySystem.ORDER_STANDBY,
 		"nothing is ordered until it is aimed")
 
@@ -196,7 +178,7 @@ func test_an_order_on_a_stopped_clock_does_not_start_it() -> void:
 	session.clock.set_speed(0)
 	_map.army_menu_requested.emit(code, Vector2(10.0, 10.0))
 	_menu.id_pressed.emit(0)
-	_map.ground_clicked.emit(there)
+	_map.ground_clicked.emit(there, Vector2(-1, -1))
 	watch_signals(session)
 	_menu.shown_confirm().select_supply("")   # no supply point: the march's courier alone
 	_commit()
@@ -223,11 +205,11 @@ func test_the_next_click_on_the_ground_sends_it_on_commit() -> void:
 		return
 	_map.army_menu_requested.emit(code, Vector2(10.0, 10.0))
 	_menu.id_pressed.emit(0)
-	_map.ground_clicked.emit(there)
+	_map.ground_clicked.emit(there, Vector2(-1, -1))
 	_menu.shown_confirm().select_supply("")   # no supply point: the march's courier alone
 	_commit()
 	assert_eq(_menu.aiming(), "", "the aim is spent")
-	assert_false(_map.aiming)
+	assert_false(_map.aim.aiming)
 	assert_eq(session.kernel.state.couriers.size(), 1)
 	_deliver_all()
 	assert_eq(session.kernel.state.couriers, [], "delivered")
@@ -238,7 +220,7 @@ func test_the_next_click_on_the_ground_sends_it_on_commit() -> void:
 
 func test_a_click_on_the_ground_with_nothing_aimed_orders_nothing() -> void:
 	var code := _marcher()
-	_map.ground_clicked.emit(Vector2(500.0, 300.0))
+	_map.ground_clicked.emit(Vector2(500.0, 300.0), Vector2(-1, -1))
 	assert_eq(ArmyRoute.order_of(session.kernel.data, session.kernel.state, code), ArmySystem.ORDER_STANDBY)
 
 
@@ -270,7 +252,7 @@ func test_the_order_is_charged_like_every_other() -> void:
 	var before: float = session.kernel.state.metrics["treasury"]
 	_map.army_menu_requested.emit(code, Vector2(10.0, 10.0))
 	_menu.id_pressed.emit(0)
-	_map.ground_clicked.emit(there)
+	_map.ground_clicked.emit(there, Vector2(-1, -1))
 	_commit()
 	assert_lt(session.kernel.state.metrics["treasury"], before,
 		"every order carries a cost (architecture invariant 8)")
@@ -286,11 +268,11 @@ func test_the_destination_click_only_ASKS() -> void:
 		return
 	_map.army_menu_requested.emit(code, Vector2(10.0, 10.0))
 	_menu.id_pressed.emit(0)
-	_map.ground_clicked.emit(there)
+	_map.ground_clicked.emit(there, Vector2(-1, -1))
 	assert_eq(ArmyRoute.order_of(session.kernel.data, session.kernel.state, code), ArmySystem.ORDER_STANDBY,
 		"nothing is sent before COMMIT")
 	assert_eq(_menu.pending(), there)
-	assert_eq(_map.aim_dest, there, "the route is drawn to where it was clicked")
+	assert_eq(_map.aim.dest, there, "the route is drawn to where it was clicked")
 	var panel := _menu.shown_confirm()
 	assert_not_null(panel, "the confirm panel asks")
 	assert_eq(panel.confirm_button().text, Words.say(session.kernel.data, session.kernel.state, "order.route.commit.label"))
@@ -307,11 +289,11 @@ func test_cancel_gives_the_march_up() -> void:
 		return
 	_map.army_menu_requested.emit(code, Vector2(10.0, 10.0))
 	_menu.id_pressed.emit(0)
-	_map.ground_clicked.emit(there)
+	_map.ground_clicked.emit(there, Vector2(-1, -1))
 	_menu.shown_confirm().cancel_button().pressed.emit()
 	assert_null(_menu.shown_confirm(), "the panel goes")
 	assert_eq(_menu.aiming(), "")
-	assert_eq(_map.aim_dest, Vector2(-1, -1))
+	assert_eq(_map.aim.dest, Vector2(-1, -1))
 	assert_eq(ArmyRoute.order_of(session.kernel.data, session.kernel.state, code), ArmySystem.ORDER_STANDBY)
 
 
@@ -325,8 +307,8 @@ func test_a_click_away_from_the_confirm_leaves_it_and_escape_gives_it_up() -> vo
 		return
 	_map.army_menu_requested.emit(code, Vector2(10.0, 10.0))
 	_menu.id_pressed.emit(0)
-	_map.ground_clicked.emit(there)
-	_map.ground_clicked.emit(there + Vector2(3, 3))
+	_map.ground_clicked.emit(there, Vector2(-1, -1))
+	_map.ground_clicked.emit(there + Vector2(3, 3), Vector2(-1, -1))
 	await wait_process_frames(2)
 	assert_eq(_menu.aiming(), code, "a click away keeps the route")
 	assert_eq(_menu.pending(), there, "and its end")
@@ -358,7 +340,7 @@ func test_starting_the_clock_withdraws_an_aim() -> void:
 	session.clock.set_speed(1)
 	await wait_process_frames(2)
 	assert_eq(_menu.aiming(), "")
-	assert_false(_map.aiming)
+	assert_false(_map.aim.aiming)
 	session.clock.set_speed(0)
 
 
@@ -415,7 +397,7 @@ func test_a_fleets_route_menus_promise_no_courier() -> void:
 	_map.army_menu_requested.emit(fleet, Vector2(10.0, 10.0))
 	_menu.hide()
 	_menu.id_pressed.emit(0)
-	_map.ground_clicked.emit(here + Vector2(20.0, 0.0))
+	_map.ground_clicked.emit(here + Vector2(20.0, 0.0), Vector2(-1, -1))
 	var commit := _menu.shown_confirm().confirm_button()
 	assert_eq(commit.text, Words.say(session.kernel.data, session.kernel.state, "order.route.commit_fleet.label"))
 	assert_false(commit.tooltip_text.to_lower().contains("courier"), "no courier for a fleet")
@@ -459,7 +441,7 @@ func test_aim_for_arms_a_march_on_a_paused_clock() -> void:
 	var code := _marcher()
 	assert_eq(_menu.aim_for(code), "")
 	assert_eq(_menu.aiming(), code)
-	assert_true(_map.aiming)
+	assert_true(_map.aim.aiming)
 
 
 func test_aim_for_refuses_while_time_runs_and_arms_nothing() -> void:
@@ -475,7 +457,7 @@ func test_aim_for_then_ground_then_commit_runs_the_march() -> void:
 	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
 	var to := _land_near(here + Vector2(8.0, 0.0))
 	assert_eq(_menu.aim_for(code), "")
-	_map.ground_clicked.emit(to)
+	_map.ground_clicked.emit(to, Vector2(-1, -1))
 	assert_eq(_menu.pending(), to)
 	_commit()
 	assert_eq(_menu.aiming(), "")
@@ -483,16 +465,9 @@ func test_aim_for_then_ground_then_commit_runs_the_march() -> void:
 
 
 ## A map that is hidden never takes Escape (the closed WAR ROOM's view).
-class SelMap extends Control:
-	@warning_ignore("unused_signal")
-	signal army_menu_requested(code: String, at: Vector2)
-	@warning_ignore("unused_signal")
-	signal ground_clicked(pack_px: Vector2, screen_px: Vector2)
-	var picked := "x"
-	func selected_army() -> String:
-		return picked
-	func clear_selection() -> void:
-		picked = ""
+class SelMap extends "res://tests/ui/fake_order_map.gd":
+	func _init() -> void:
+		picked = "x"
 
 
 func _escape() -> InputEventKey:
@@ -558,18 +533,18 @@ func test_add_waypoint_aims_on_and_confirm_sends_the_route() -> void:
 	_map.army_menu_requested.emit(code, Vector2(10.0, 10.0))
 	_menu.hide()
 	_menu.id_pressed.emit(0)
-	_map.ground_clicked.emit(wp)
+	_map.ground_clicked.emit(wp, Vector2(-1, -1))
 	_menu.shown_confirm().add_button().pressed.emit()
 	assert_null(_menu.shown_confirm(), "the panel steps aside for the next click")
 	assert_eq(_menu.waypoints(), [wp])
-	assert_eq(_map.aim_waypoints, PackedVector2Array([wp]), "the map draws through it")
-	assert_eq(_map.aim_dest, Vector2(-1, -1), "and aims on from it")
-	_map.ground_clicked.emit(to)
+	assert_eq(_map.aim.waypoints, PackedVector2Array([wp]), "the map draws through it")
+	assert_eq(_map.aim.dest, Vector2(-1, -1), "and aims on from it")
+	_map.ground_clicked.emit(to, Vector2(-1, -1))
 	assert_eq(_menu.pending(), to)
 	_commit()
 	var order: Dictionary = CourierSystem.march_order(CourierSystem.pending_for(session.kernel.state, code))
 	assert_eq((order["waypoints_m"] as Array).size(), 1, "the courier carries the route")
-	assert_eq(_map.aim_waypoints, PackedVector2Array(), "the plan is spent")
+	assert_eq(_map.aim.waypoints, PackedVector2Array(), "the plan is spent")
 
 
 ## (item 7): the load is chosen on the confirm; a new one
@@ -585,7 +560,7 @@ func test_a_load_chosen_on_the_confirm_rides_before_the_march() -> void:
 	_map.army_menu_requested.emit(code, Vector2(10.0, 10.0))
 	_menu.hide()
 	_menu.id_pressed.emit(0)
-	_map.ground_clicked.emit(to)
+	_map.ground_clicked.emit(to, Vector2(-1, -1))
 	var panel := _menu.shown_confirm()
 	var pressed: Array = panel.shown_rows().filter(func(r: Dictionary) -> bool: return bool(r["pressed"]))
 	assert_eq(pressed.size(), 1, "one load pressed")
@@ -610,15 +585,15 @@ func test_a_bend_into_the_sea_is_put_back() -> void:
 	_map.army_menu_requested.emit(code, Vector2(10.0, 10.0))
 	_menu.hide()
 	_menu.id_pressed.emit(0)
-	_map.ground_clicked.emit(to)
+	_map.ground_clicked.emit(to, Vector2(-1, -1))
 	var land := (here + to) * 0.5
 	if MapEconomy.cell_at(session.kernel.data, land) >= 0:
-		_map.aim_waypoints = PackedVector2Array([land])
-		_map.route_bent.emit(_map.aim_waypoints)
+		_map.aim.waypoints = PackedVector2Array([land])
+		_map.route_bent.emit(_map.aim.waypoints)
 		assert_eq(_menu.waypoints(), [land], "a bend on land is kept")
-	_map.aim_waypoints = PackedVector2Array([Vector2(-50, -50)])
-	_map.route_bent.emit(_map.aim_waypoints)
-	assert_eq(_map.aim_waypoints, PackedVector2Array(_menu.waypoints()), "off the map: put back")
+	_map.aim.waypoints = PackedVector2Array([Vector2(-50, -50)])
+	_map.route_bent.emit(_map.aim.waypoints)
+	assert_eq(_map.aim.waypoints, PackedVector2Array(_menu.waypoints()), "off the map: put back")
 
 
 ## Spec 2026-10-08-war-room-draw-orders rulings 13-15: the confirm asks where
@@ -634,7 +609,7 @@ func test_a_supply_town_chosen_on_the_confirm_rides_before_the_march() -> void:
 	_map.army_menu_requested.emit(code, Vector2(10.0, 10.0))
 	_menu.hide()
 	_menu.id_pressed.emit(0)
-	_map.ground_clicked.emit(to)
+	_map.ground_clicked.emit(to, Vector2(-1, -1))
 	assert_not_null(_menu.shown_confirm())
 	var ok := SupplyLines.march_eligibility(session.kernel.data, session.kernel.state, code, to)
 	var order := SupplyLines.rear_order(session.kernel.data, session.kernel.state, code, ok)
@@ -648,7 +623,7 @@ func test_a_supply_town_chosen_on_the_confirm_rides_before_the_march() -> void:
 			break
 	assert_ne(town, "")
 	var b: Dictionary = session.kernel.data.burgs[town]
-	_map.ground_clicked.emit(Vector2(float(b["x"]), float(b["y"])))   # a click on the lit town
+	_map.ground_clicked.emit(Vector2(float(b["x"]), float(b["y"])), Vector2(-1, -1))   # a click on the lit town
 	assert_eq(_menu.supply_choice(), town, "the click chose it")
 	assert_eq(_menu.pending(), to, "and the march's end stayed")
 	_commit()
@@ -688,7 +663,7 @@ func test_a_town_ahead_is_greyed_and_the_nearest_rear_town_is_pressed() -> void:
 	var b: Dictionary = session.kernel.data.burgs[ahead]
 	var to := Vector2(float(b["x"]), float(b["y"]))
 	assert_eq(_menu.aim_for(code), "")
-	_map.ground_clicked.emit(to)   # the march ends ON the town, which lies on the frontier side of the column
+	_map.ground_clicked.emit(to, Vector2(-1, -1))   # the march ends ON the town, which lies on the frontier side of the column
 	var panel := _menu.shown_confirm()
 	assert_not_null(panel)
 	var rows := panel.shown_supply()
@@ -706,7 +681,7 @@ func test_a_town_ahead_is_greyed_and_the_nearest_rear_town_is_pressed() -> void:
 	if first != "":
 		assert_eq(String(rows[1]["town"]), first, "and listed first after the current point")
 		assert_true(bool(rows[1]["selected"]))
-		assert_gt(_map.supply_preview.size(), 1, "its road to the end is drawn")
+		assert_gt(_map.aim.supply_road.size(), 1, "its road to the end is drawn")
 	for r: Dictionary in rows.slice(1):
 		var t := String(r["town"])
 		if not bool(r["disabled"]):
