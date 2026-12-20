@@ -54,7 +54,8 @@ func _counted_picker(real_view: Map3DView) -> CountedArmies:
 	return hud.counted
 
 
-class NoGroundContext extends Map3DContext:
+## The camera of a view over the sky: no ray meets the ground.
+class NoGroundCamera extends Map3DCameraView:
 	var ground_calls := 0
 	func ground_at(_pos: Vector2) -> Variant:
 		ground_calls += 1
@@ -141,7 +142,7 @@ func test_a_town_is_still_clickable_with_no_dot_shown_in_the_no_dot_gap() -> voi
 	var burg: Dictionary = session.kernel.data.burgs[code]
 	var house_m: float = session.kernel.data.bal("map3d_house_view_m")
 	var ctx := v.context()
-	var min_m := Map3DGeometry.settlement_dot_min_view_m(session.kernel.data, ctx.meta, ctx.view_size.y)
+	var min_m := Map3DGeometry.settlement_dot_min_view_m(session.kernel.data, ctx.meta, ctx.cam.view_size.y)
 	assert_gt(min_m, house_m, "the fixture's no-dot gap must be non-empty")
 	var ring_m := float(session.kernel.data.map3d_settlements[String(burg["group"])]["max_view_m"]) * Map3DLayerSettlements.fade_start()
 	var far_m := minf(min_m, ring_m)
@@ -167,7 +168,7 @@ func test_a_waiting_courier_yields_the_click_to_the_town_under_him() -> void:
 		{"action_code": "ARMY_GARRISON"}))
 	var layer := v.get_node("Viewport/World/Couriers") as Map3DLayerCouriers
 	var at := Vector2.ZERO
-	for e: Dictionary in v.context().projected_settlements():
+	for e: Dictionary in v.context().cam.projected_settlements():
 		if String(e["code"]) == _capital():
 			at = e["screen"]
 	for days in [0, 1]:
@@ -198,23 +199,26 @@ func test_one_symbol_pick_reads_marker_geometry_once() -> void:
 func test_overlapping_symbols_pick_the_top_painted_unit_on_land_and_off_terrain() -> void:
 	var real_view := _view()
 	var at := real_view.size * 0.5
-	assert_not_null(real_view.context().ground_at(at), "first probe is over terrain")
+	assert_not_null(real_view.context().cam.ground_at(at), "first probe is over terrain")
 	var counted := _counted_picker(real_view)
 	counted.marks = [_mark("covered", Rect2(at - Vector2(10, 10), Vector2(20, 20))),
 		_mark("top", Rect2(at - Vector2(5, 5), Vector2(20, 20)))]
 	var picker := real_view._picker
 	assert_eq(picker.pick_at(at), {"kind": "army", "code": "top"}, "later ink covers earlier ink")
 	assert_eq(counted.marker_calls, 1, "overlap resolution reads geometry only once")
-	var sky := NoGroundContext.new(session.kernel.data, WORLD)
+	var real_cam := real_view.context().cam
+	var sky := NoGroundCamera.new(real_view.context(), real_view._qual)
+	sky.camera = real_cam.camera
+	sky.view_size = real_cam.view_size
 	assert_null(sky.ground_at(at))
 	sky.ground_calls = 0
-	picker.ctx = sky
+	picker.cam = sky
 	counted.marker_calls = 0
 	assert_eq(picker.pick_at(at), {"kind": "army", "code": "top"}, "visible ink remains pickable off terrain")
 	assert_eq(counted.marker_calls, 1)
 	assert_eq(sky.ground_calls, 0, "symbol hit precedes terrain lookup")
 	assert_eq((counted.marks[0] as ArmyMark).code, "covered", "picking must not reorder the paint list")
-	picker.ctx = real_view.context()
+	picker.cam = real_cam
 	picker.hud = real_view._hud
 	picker.mode = real_view._mode
 
@@ -230,8 +234,8 @@ func test_a_figure_clicked_picks_its_own_regiment_round_a_town() -> void:
 	v.size = Vector2(1600, 900)
 	add_child_autofree(v)
 	v.activate()
-	var cam := v.context().camera
-	var sc := v.context().viewport_px_scale()
+	var cam := v.context().cam.camera
+	var sc := v.context().cam.viewport_px_scale()
 	var units := v.get("_units") as Map3DLayerUnits
 	var me := session.kernel.data.resolve_realm("player_realm")
 	var towns: Array = session.kernel.state.town_seat.keys().filter(func(t: String) -> bool:

@@ -133,4 +133,4 @@ func _process(delta: float) -> void:
 			for f: Dictionary in camp.get_meta("facilities", []):
 				var part: Node3D = f["node"]
 				print("p33 part ", part.name, " placed=", f["placed"], " position=", part.global_position, " visible=", part.visible)
-		print("p33 king pos=", view._king.position, " global=", view._king.global_position, " box=", view._king.screen_rect(), " camera=", view._ctx.camera.global_position, " target=", view.context().target, " size=", view.size)
+		print("p33 king pos=", view._king.position, " global=", view._king.global_position, " box=", view._king.screen_rect(), " camera=", view._ctx.cam.camera.global_position, " target=", view.context().cam.target, " size=", view.size)

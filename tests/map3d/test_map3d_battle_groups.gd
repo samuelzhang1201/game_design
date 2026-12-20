@@ -25,7 +25,7 @@ func test_saved_rows_drive_actual_nodes() -> void:
 	var before := SaveLoad.state_hash(state)
 	var piece: Dictionary = helper.build(repo, reg, sample)
 	add_child_autofree(piece["node"])
-	helper.place(ctx, piece, Vector2.ZERO, 1.6, false)
+	helper.place(ctx, ctx.cam, piece, Vector2.ZERO, 1.6, false)
 	assert_eq(piece["figures"], rows.size())
 	assert_eq(helper.evidence(piece).size(), rows.size())
 	assert_eq(SaveLoad.state_hash(state), before)
@@ -47,14 +47,14 @@ func test_real_encounter_retains_ordinary_figure_size_and_returns_to_it() -> voi
 	state.regiments[own]["order"] = ArmySystem.ORDER_MARCH
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
 	ctx.game.state_fn = func() -> GameState: return state
-	ctx.view_size = Vector2(2560, 1600)
-	ctx.camera = Camera3D.new()
-	add_child_autofree(ctx.camera)
-	ctx.camera.position = Vector3(0, 500, 500)
-	ctx.camera.look_at(Vector3.ZERO)
+	ctx.cam.view_size = Vector2(2560, 1600)
+	ctx.cam.camera = Camera3D.new()
+	add_child_autofree(ctx.cam.camera)
+	ctx.cam.camera.position = Vector3(0, 500, 500)
+	ctx.cam.camera.look_at(Vector3.ZERO)
 	var layer := Map3DLayerUnits.new()
 	add_child_autofree(layer)
-	layer.bind(ctx, ctx.game)
+	layer.bind(ctx, ctx.cam, ctx.game)
 	var scales := {}
 	for code: String in [own, foe]:
 		var piece := layer._build.piece_of(layer.ctx, layer.ctx.game, code)
@@ -85,7 +85,7 @@ func test_real_encounter_retains_ordinary_figure_size_and_returns_to_it() -> voi
 func test_every_battle_arm_uses_its_ordinary_reference_scale() -> void:
 	var repo := SuiteData.repo()
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
-	ctx.view_size = Vector2(2560, 1600)
+	ctx.cam.view_size = Vector2(2560, 1600)
 	var checked := {}
 	for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
 		var arm := MapRegiments.army_piece(repo, reg)
@@ -95,11 +95,11 @@ func test_every_battle_arm_uses_its_ordinary_reference_scale() -> void:
 		var piece := Map3DBattleGroups.build(repo, reg, {"rows": [
 			{"slot": 0, "count": 1, "role": "front", "x_m": 0, "y_m": 0}], "facing_deg": 90})
 		add_child_autofree(piece["node"])
-		var reference := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), ctx.view_size.y)
-		var expected := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.view_size.y,
+		var reference := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), ctx.cam.view_size.y)
+		var expected := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.cam.view_size.y,
 			reference, ordinary["height_m"], ordinary["size"])
 		for gap: float in [0.8, 1.6, 3.2]:
-			Map3DBattleGroups.place(ctx, piece, Vector2.ZERO, gap, false)
+			Map3DBattleGroups.place(ctx, ctx.cam, piece, Vector2.ZERO, gap, false)
 			assert_almost_eq((piece["groups"][0]["piece"]["node"] as Node3D).scale.x, expected, 0.0001,
 				arm + " battle figure keeps its original size independently of spacing")
 		checked[arm] = true
@@ -160,9 +160,9 @@ func test_hand_computed_world_points_and_facing() -> void:
 	parent.add_child(piece["node"])
 	for facing: int in [0, 90, 180, 270, 37]:
 		piece["facing_deg"] = facing
-		helper.place(ctx, piece, Vector2(-70, 100), 1.6, false)
-		ctx.distance += 500.0
-		ctx.target += Vector2(10, 20)
+		helper.place(ctx, ctx.cam, piece, Vector2(-70, 100), 1.6, false)
+		ctx.cam.distance += 500.0
+		ctx.cam.target += Vector2(10, 20)
 		var evidence: Array = helper.evidence(piece)
 		assert_almost_eq(float(evidence[1]["y_world"]) - float(evidence[0]["y_world"]), 0.6, 0.001)
 		assert_almost_eq(Vector2(evidence[0]["xz_world"][0], evidence[0]["xz_world"][1]).distance_to(Vector2(-60, 110)), 0.0, 0.0001)
@@ -221,7 +221,7 @@ func test_paused_geometry_changes_invalidate_cache() -> void:
 	ctx.game.state_fn = func() -> GameState: return state
 	var layer := Map3DLayerUnits.new()
 	add_child_autofree(layer)
-	layer.bind(ctx, ctx.game)
+	layer.bind(ctx, ctx.cam, ctx.game)
 	var key := Map3DUnitBuild.roster_key(layer.ctx, layer.ctx.game)
 	rows[0]["x_m"] += 30
 	assert_ne(Map3DUnitBuild.roster_key(layer.ctx, layer.ctx.game), key, "same-day physical row change must refresh without camera motion")
@@ -273,7 +273,7 @@ func test_reload_and_casualty_remove_stale_nodes() -> void:
 	ctx.game.state_fn = func() -> GameState: return state
 	var layer := Map3DLayerUnits.new()
 	add_child_autofree(layer)
-	layer.bind(ctx, ctx.game)
+	layer.bind(ctx, ctx.cam, ctx.game)
 	layer._battle.apply_snapshot({"map_units": {code: {"action": "MARCH"}}})
 	var piece := layer._build.piece_of(layer.ctx, layer.ctx.game, code)
 	assert_eq(piece.get("layout", ""), "physical_groups")
@@ -309,14 +309,14 @@ func test_group_mode_preserves_unit_seams() -> void:
 		{"count": 1, "role": "reserve", "x_m": 1000, "y_m": 0}]}, "group_facing": {code: 90}}]
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
 	ctx.game.state_fn = func() -> GameState: return state
-	ctx.camera = Camera3D.new()
-	add_child_autofree(ctx.camera)
-	ctx.camera.position = Vector3(0, 500, 500)
-	ctx.camera.look_at(Vector3.ZERO)
-	ctx.view_size = Vector2(1920, 1080)
+	ctx.cam.camera = Camera3D.new()
+	add_child_autofree(ctx.cam.camera)
+	ctx.cam.camera.position = Vector3(0, 500, 500)
+	ctx.cam.camera.look_at(Vector3.ZERO)
+	ctx.cam.view_size = Vector2(1920, 1080)
 	var layer := Map3DLayerUnits.new()
 	add_child_autofree(layer)
-	layer.bind(ctx, ctx.game)
+	layer.bind(ctx, ctx.cam, ctx.game)
 	var piece := layer._build.piece_of(layer.ctx, layer.ctx.game, code)
 	assert_eq(piece.get("layout", ""), "physical_groups")
 	if piece.get("layout", "") != "physical_groups":
@@ -349,11 +349,11 @@ func test_group_mode_preserves_unit_seams() -> void:
 	layer._build.roster_was = Map3DUnitBuild.roster_key(layer.ctx, layer.ctx.game)
 	layer.shown = true
 	layer.step(0.0)
-	ctx.camera_moved.emit()
+	ctx.cam.camera_moved.emit()
 	assert_eq(SaveLoad.state_hash(state), state_hash, "refresh/paused step/camera operations remain read-only")
 	for group: Dictionary in piece["groups"]:
 		var node: Node3D = group["piece"]["node"]
-		var screen := ctx.camera.unproject_position(node.global_position) / ctx.viewport_px_scale()
+		var screen := ctx.cam.camera.unproject_position(node.global_position) / ctx.cam.viewport_px_scale()
 		assert_true((layer.screen_rects()[code] as Rect2).grow(0.01).has_point(screen), "rear group is in its unit hit box")
 
 func test_group_signal_uses_built_dimensions_and_camp_keeps_ordinary_scale() -> void:
@@ -364,17 +364,17 @@ func test_group_signal_uses_built_dimensions_and_camp_keeps_ordinary_scale() -> 
 	var piece := Map3DBattleGroups.build(repo, reg, sampled)
 	add_child_autofree(piece["node"])
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
-	ctx.view_size = Vector2(1920, 1080)
-	Map3DBattleGroups.place(ctx, piece, Vector2.ZERO, 1.6, false)
+	ctx.cam.view_size = Vector2(1920, 1080)
+	Map3DBattleGroups.place(ctx, ctx.cam, piece, Vector2.ZERO, 1.6, false)
 	var ordinary := Map3DFormation.of_regiment(repo, reg, {"figures": 1, "slots": [Vector2.ZERO]}, 1.6)
 	autofree(ordinary["node"])
-	var reference := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), ctx.view_size.y)
-	var expected := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.view_size.y, reference,
+	var reference := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), ctx.cam.view_size.y)
+	var expected := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.cam.view_size.y, reference,
 		ordinary["height_m"], ordinary["size"])
 	assert_almost_eq(float(piece["camp_scale"]), expected, 0.0001)
 	var empty := Map3DBattleGroups.build(repo, reg, {"rows": [], "facing_deg": 0})
 	add_child_autofree(empty["node"])
-	Map3DBattleGroups.place(ctx, empty, Vector2.ZERO, 1.6, false)
+	Map3DBattleGroups.place(ctx, ctx.cam, empty, Vector2.ZERO, 1.6, false)
 	assert_almost_eq(float(empty.get("camp_scale", -1)), expected, 0.0001, "zero fit retains the ordinary camp scale too")
 	var child: Dictionary = piece["groups"][0]["piece"]
 	assert_almost_eq(float(piece["height_m"]), float(child["height_m"]) * (child["node"] as Node3D).scale.x, 0.0001)
@@ -522,7 +522,7 @@ func test_evidence_bounds_enclose_actual_rotated_model() -> void:
 		{"slot": 0, "count": 1, "role": "front", "x_m": 200, "y_m": 300}], "facing_deg": 37})
 	add_child_autofree(piece["node"])
 	var ctx := Map3DContext.new(repo, {"pack_origin": [-100, 50], "m_per_px": 2.0})
-	Map3DBattleGroups.place(ctx, piece, Vector2.ZERO, 1.6, false)
+	Map3DBattleGroups.place(ctx, ctx.cam, piece, Vector2.ZERO, 1.6, false)
 	var child: Dictionary = piece["groups"][0]["piece"]
 	var node: Node3D = child["node"]
 	var bounds := Map3DBattleGroups.model_bounds(node)
@@ -546,9 +546,9 @@ func test_stale_nodes_cannot_export_hidden_live_groups() -> void:
 	ctx.game.dev = true
 	var layer := Map3DLayerUnits.new()
 	add_child_autofree(layer)
-	layer.bind(ctx, ctx.game)
+	layer.bind(ctx, ctx.cam, ctx.game)
 	var piece := layer._build.piece_of(layer.ctx, layer.ctx.game, foe)
-	Map3DBattleGroups.place(ctx, piece, Vector2.ZERO, 1.6, false)
+	Map3DBattleGroups.place(ctx, ctx.cam, piece, Vector2.ZERO, 1.6, false)
 	assert_true(layer.group_geometry().has(foe))
 	ctx.game.dev = false
 	assert_eq(layer.group_geometry(), {}, "lost admission is enforced even before next roster refresh")
@@ -562,8 +562,8 @@ func test_signal_resizes_when_physical_model_scale_changes() -> void:
 	add_child_autofree(layer)
 	layer.add_child(piece["node"])
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
-	ctx.view_size = Vector2(1920, 1080)
-	layer.bind(ctx, ctx.game)
+	ctx.cam.view_size = Vector2(1920, 1080)
+	layer.bind(ctx, ctx.cam, ctx.game)
 	layer._build.pieces["own"] = piece
 	var model := Node3D.new()
 	var mesh := MeshInstance3D.new()
@@ -575,9 +575,9 @@ func test_signal_resizes_when_physical_model_scale_changes() -> void:
 	model.free()
 	layer.battle_refusal_flag = scene
 	layer._battle.apply_snapshot({"battle_signals": [{"key": "flag", "kind": "refusal", "unit_code": "own"}]})
-	Map3DBattleGroups.place(ctx, piece, Vector2.ZERO, 1.6, false)
+	Map3DBattleGroups.place(ctx, ctx.cam, piece, Vector2.ZERO, 1.6, false)
 	layer._sync_battle_signals()
-	Map3DBattleGroups.place(ctx, piece, Vector2.ZERO, 3.2, false)
+	Map3DBattleGroups.place(ctx, ctx.cam, piece, Vector2.ZERO, 3.2, false)
 	layer._sync_battle_signals()
 	var flag: Node3D = layer._battle._nodes["flag"]
 	assert_almost_eq(flag.scale.y, float(piece["height_m"]), 0.0001)
@@ -592,14 +592,14 @@ func test_ghost_nodes_keep_last_known_geometry_after_hidden_mutation() -> void:
 		"day": state.absolute_day(), "source": Sighting.SEEN, "men": 1000})
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
 	ctx.game.state_fn = func() -> GameState: return state
-	ctx.view_size = Vector2(1920, 1080)
-	ctx.camera = Camera3D.new()
-	add_child_autofree(ctx.camera)
-	ctx.camera.position = Vector3(0, 500, 500)
-	ctx.camera.look_at(Vector3.ZERO)
+	ctx.cam.view_size = Vector2(1920, 1080)
+	ctx.cam.camera = Camera3D.new()
+	add_child_autofree(ctx.cam.camera)
+	ctx.cam.camera.position = Vector3(0, 500, 500)
+	ctx.cam.camera.look_at(Vector3.ZERO)
 	var layer := Map3DLayerUnits.new()
 	add_child_autofree(layer)
-	layer.bind(ctx, ctx.game)
+	layer.bind(ctx, ctx.cam, ctx.game)
 	layer._build._cut(layer.ctx, layer.ctx.game)
 	var key := Sighting.GHOST_CODE + foe
 	assert_true(layer.has_piece(key))
@@ -607,12 +607,12 @@ func test_ghost_nodes_keep_last_known_geometry_after_hidden_mutation() -> void:
 	layer._place(key, piece)
 	var node: Node3D = piece["node"]
 	var before := node.global_transform
-	var reference := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), ctx.view_size.y)
-	var old_scale := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.view_size.y, reference, piece["height_m"], piece["size"])
+	var reference := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), ctx.cam.view_size.y)
+	var old_scale := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.cam.view_size.y, reference, piece["height_m"], piece["size"])
 	assert_almost_eq(node.scale.x, old_scale, 0.001, "ghost retains the original readable miniature size")
 	assert_almost_eq(float(piece.get("camp_scale", -1)), old_scale, 0.001)
-	ctx.distance *= 2.0
-	ctx.target += Vector2(20, 30)
+	ctx.cam.distance *= 2.0
+	ctx.cam.target += Vector2(20, 30)
 	layer._place(key, piece)
 	assert_eq(node.global_transform, before, "view-only camera changes do not resize or move a ghost")
 	var figures: int = piece["figures"]
@@ -647,7 +647,7 @@ func test_physical_groups_keep_informed_attack_chains_and_slot_keys() -> void:
 	add_child_autofree(layer)
 	layer.add_child(piece["node"])
 	var lctx := Map3DContext.new(repo, {})
-	layer.bind(lctx, lctx.game)
+	layer.bind(lctx, lctx.cam, lctx.game)
 	layer._build.pieces["unit"] = piece
 	layer.play("unit", "ATTACK")
 	for group: Dictionary in piece["groups"]:
@@ -669,6 +669,7 @@ func test_nonbattle_fit_count_and_same_day_recovery_rebuild() -> void:
 	var layer := Map3DLayerUnits.new()
 	add_child_autofree(layer)
 	layer.ctx = ctx
+	layer.cam = ctx.cam
 	layer.game = ctx.game
 	var personnel := preload("res://tests/kernel/personnel_helpers.gd")
 	var want := [0, 1, 1, 2, 9, 10]
@@ -692,7 +693,7 @@ func test_zero_fit_has_no_model_hit_box_and_fleet_keeps_counter_path() -> void:
 	ctx.game.state_fn = func() -> GameState: return state
 	var layer := Map3DLayerUnits.new()
 	add_child_autofree(layer)
-	layer.bind(ctx, ctx.game)
+	layer.bind(ctx, ctx.cam, ctx.game)
 	preload("res://tests/kernel/personnel_helpers.gd").replace(repo, state, code, 0)
 	state.battles = [{"att": [code], "def": [], "groups": {code: []}, "group_facing": {code: 0}}]
 	var piece := layer._build.piece_of(layer.ctx, layer.ctx.game, code)
@@ -757,14 +758,14 @@ func test_every_ordinary_arm_retains_original_readable_scale() -> void:
 	var state := SuiteData.campaign(repo, 7)
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
 	ctx.game.state_fn = func() -> GameState: return state
-	ctx.view_size = Vector2(1280, 720)
-	ctx.camera = Camera3D.new()
-	add_child_autofree(ctx.camera)
-	ctx.camera.position = Vector3(0, 100, 100)
-	ctx.camera.look_at(Vector3.ZERO)
+	ctx.cam.view_size = Vector2(1280, 720)
+	ctx.cam.camera = Camera3D.new()
+	add_child_autofree(ctx.cam.camera)
+	ctx.cam.camera.position = Vector3(0, 100, 100)
+	ctx.cam.camera.look_at(Vector3.ZERO)
 	var layer := Map3DLayerUnits.new()
 	add_child_autofree(layer)
-	layer.bind(ctx, ctx.game)
+	layer.bind(ctx, ctx.cam, ctx.game)
 	var checked := {}
 	for reg: Dictionary in ctx.game.regiments():
 		var arm := MapRegiments.army_piece(repo, reg)
@@ -774,8 +775,8 @@ func test_every_ordinary_arm_retains_original_readable_scale() -> void:
 		if piece.is_empty(): continue
 		layer._walk.put(code, Vector2.ZERO)
 		layer._place(code, piece)
-		var reference := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), ctx.view_size.y)
-		var expected := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.view_size.y, reference, piece["height_m"], piece["size"])
+		var reference := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), ctx.cam.view_size.y)
+		var expected := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.cam.view_size.y, reference, piece["height_m"], piece["size"])
 		assert_almost_eq((piece["node"] as Node3D).scale.x, expected, 0.0001, arm + " original scale")
 		checked[arm] = true
 	assert_true(checked.has("infantry"))
@@ -827,18 +828,18 @@ func test_glow_follows_each_figure() -> void:
 	var camera := Camera3D.new()
 	add_child_autofree(camera)
 	camera.look_at_from_position(Vector3(0, 400, 400), Vector3.ZERO)
-	ctx.camera = camera
+	ctx.cam.camera = camera
 	var piece := Map3DBattleGroups.build(repo, reg, Map3DBattleGroups.sample(ctx, ctx.game, code))
 	add_child_autofree(piece["node"])
 	var fighter: Dictionary = piece["groups"][-1]["piece"]
 	fighter["duel_offset"] = Vector2(3, 2)  # in the scrum, off its saved point
 	fighter["at"] = {"xz": Map3DBattleGroups.stand_xz(ctx, piece, piece["groups"][-1]) + Vector2(3, 2), "yaw": 0.0}
-	Map3DBattleGroups.place(ctx, piece, Vector2.ZERO, 1.6, true)
+	Map3DBattleGroups.place(ctx, ctx.cam, piece, Vector2.ZERO, 1.6, true)
 	for group: Dictionary in piece["groups"]:
 		var node: Node3D = group["piece"]["node"]
 		var glow := node.get_node_or_null(Map3DUnitGlow.NAME) as Node3D
 		assert_true(glow != null and glow.visible, "slot %d is lit" % int(group["slot"]))
 		assert_almost_eq(Vector2(glow.global_position.x, glow.global_position.z).distance_to(
 			Vector2(node.global_position.x, node.global_position.z)), 0.0, 1e-3, "under its own soldier as drawn")
-	Map3DBattleGroups.boxes(ctx, piece)
+	Map3DBattleGroups.boxes(ctx, ctx.cam, piece)
 	assert_eq((piece["figure_rects"] as Array).size(), (piece["groups"] as Array).size(), "one pick box per drawn soldier")

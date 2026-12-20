@@ -361,7 +361,7 @@ func _set_marching() -> void:
 	if _march <= 0:
 		return
 	var repo := session.kernel.data
-	var at := _view.context().to_pack(_view.context().target)
+	var at := _view.context().to_pack(_view.context().cam.target)
 	session.fixture(func(st: GameState) -> void:
 		var n := 0
 		for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):

@@ -8,7 +8,7 @@ func test_shift_toggle_keeps_unit_ids_and_one_order_request() -> void:
 	var ctx := Map3DContext.new(repo, {})
 	ctx.game.state_fn = func() -> GameState: return st
 	var selection := Map3DSelection.new()
-	selection.bind(ctx, ctx.game, null, null, Map3DAim.new(), null, null, null)
+	selection.bind(ctx, ctx.cam, ctx.game, null, null, Map3DAim.new(), null, null, null)
 	var code := String(MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), st)[0]["regiment_code"])
 	watch_signals(selection)
 	selection.toggle_pick({"kind": "army", "code": code})

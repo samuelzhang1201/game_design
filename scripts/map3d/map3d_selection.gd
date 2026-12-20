@@ -19,6 +19,8 @@ signal ground_menu_requested(pack_px: Vector2, screen_px: Vector2)
 signal lit_changed
 
 var ctx: Map3DContext
+## The camera this part reads (Map3DCameraView), given at bind.
+var cam: Map3DCameraView
 ## The game this part draws (Map3DGameView), given at bind.
 var game: Map3DGameView
 ## The graphics tier this part follows (Map3DQualityView); unset at bind: high's.
@@ -43,10 +45,11 @@ var army := ""
 var armies: Array = []
 
 
-func bind(p_ctx: Map3DContext, p_game: Map3DGameView, p_lines: Map3DLayerLines, p_markers: Map3DLayerSettlements,
+func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_lines: Map3DLayerLines, p_markers: Map3DLayerSettlements,
 		p_aim: Map3DAim, p_picker: Map3DPicker, p_hud: Map3DHud, p_king: Map3DKing,
 		p_qual: Map3DQualityView = null) -> void:
 	ctx = p_ctx
+	cam = p_cam
 	game = p_game
 	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	lines = p_lines
@@ -60,7 +63,7 @@ func bind(p_ctx: Map3DContext, p_game: Map3DGameView, p_lines: Map3DLayerLines, 
 ## A left click at `pos` (design px): its ground goes out (an aimed order wants
 ## it), then — unless that click ended an aim — what it hit is selected.
 func select_at(pos: Vector2) -> void:
-	var hit: Variant = ctx.ground_at(pos)
+	var hit: Variant = cam.ground_at(pos)
 	var at: Variant = null if hit == null else (ctx.to_pack(Vector2((hit as Vector3).x, (hit as Vector3).z)) as Variant)
 	var was_aiming := aim.aiming  # the click that ends an aim selects nothing
 	if at != null: ground_clicked.emit(at, pos)
@@ -80,7 +83,7 @@ func right_click(pos: Vector2) -> bool:
 	if String(picked.get("kind", "")) == "army":
 		army_menu_requested.emit(String(picked["code"]), pos)
 		return true
-	var hit: Variant = ctx.ground_at(pos)
+	var hit: Variant = cam.ground_at(pos)
 	if hit == null:
 		return false
 	ground_menu_requested.emit(ctx.to_pack(Vector2((hit as Vector3).x, (hit as Vector3).z)), pos)

@@ -56,12 +56,12 @@ func paired_slots(code: String) -> Array[int]:
 	return out
 
 
-func step(ctx: Map3DContext, game: Map3DGameView, pieces: Dictionary, delta: float, place: Callable) -> void:
+func step(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, pieces: Dictionary, delta: float, place: Callable) -> void:
 	if ctx == null or game.state() == null:
 		return
 	var tune := tune_of(ctx.repo)
-	if ctx.camera != null:
-		tune["eye"] = ctx.camera.global_position
+	if cam.camera != null:
+		tune["eye"] = cam.camera.global_position
 	if bursts == null and not pieces.is_empty():
 		var node: Variant = (pieces.values()[0] as Dictionary).get("node")
 		if is_instance_valid(node) and (node as Node3D).get_parent() is Node3D:
@@ -70,8 +70,8 @@ func step(ctx: Map3DContext, game: Map3DGameView, pieces: Dictionary, delta: flo
 	for code: String in run(gather(ctx, game, pieces), delta, game.clock_speed() > 0, tune):
 		if pieces.has(code):
 			place.call(code, pieces[code])
-	sound.play_swings(ctx.repo, ctx.camera); sound.play_impacts(ctx.repo, ctx.camera, take_impacts())
-	volleys.step(ctx, game, pieces, delta)
+	sound.play_swings(ctx.repo, cam.camera); sound.play_impacts(ctx.repo, cam.camera, take_impacts())
+	volleys.step(ctx, cam, game, pieces, delta)
 
 
 static func tune_of(repo: DataRepository) -> Dictionary:

@@ -18,6 +18,8 @@ const CROWN_ATLAS := "res://assets/3D/vegetation/crowns/crowns_atlas.png"
 const ROW := 6
 
 var ctx: Map3DContext
+## The camera this part reads (Map3DCameraView), given at bind.
+var cam: Map3DCameraView
 ## The graphics tier this part follows (Map3DQualityView); unset at bind: high's.
 var qual: Map3DQualityView
 var _count := 0
@@ -44,7 +46,7 @@ func set_preview(on: bool) -> void:
 		var c := Map3DPreview.context_for(self)
 		Map3DPreview.prepare(self, c)
 		if not c.meta.is_empty():
-			build(c)
+			build(c, c.cam)
 	Map3DPreview.sync_viewport(self)
 
 
@@ -73,13 +75,13 @@ func woods_shown() -> bool:
 ## drawn regiments go.
 func _process(delta: float) -> void:
 	if material != null and ctx != null and material.shader in [CARD_SHADER, SMOOTH_SHADER]:
-		var want := SMOOTH_SHADER if smooth_edge(ctx.repo, qual.q(), ctx.distance) else CARD_SHADER
+		var want := SMOOTH_SHADER if smooth_edge(ctx.repo, qual.q(), cam.distance) else CARD_SHADER
 		if material.shader != want:
 			material.shader = want
-	if _units == null or material == null or ctx.camera == null or not woods_shown():
+	if _units == null or material == null or cam.camera == null or not woods_shown():
 		return
-	var eye := Vector2(ctx.camera.global_position.x, ctx.camera.global_position.z)
-	var rows := _ground.boxes(_units, ctx.repo, eye, _far_m, delta, ctx.camera.get_frustum())
+	var eye := Vector2(cam.camera.global_position.x, cam.camera.global_position.z)
+	var rows := _ground.boxes(_units, ctx.repo, eye, _far_m, delta, cam.camera.get_frustum())
 	if rows == _cleared:
 		return
 	_cleared = rows
@@ -94,7 +96,7 @@ func _process(delta: float) -> void:
 
 
 func _on_camera_moved() -> void:
-	gate(ctx.distance)
+	gate(cam.distance)
 
 
 ## The height gate: hidden past map3d_lod_trees_m, shown again only once the
@@ -107,8 +109,9 @@ func gate(distance: float) -> void:
 	_woods.visible = _shown
 
 
-func build(p_ctx: Map3DContext, p_qual: Map3DQualityView = null) -> void:
+func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_qual: Map3DQualityView = null) -> void:
 	ctx = p_ctx
+	cam = p_cam
 	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	_units = get_node_or_null("../Units") as Map3DLayerUnits
 	_cleared = []
@@ -120,8 +123,8 @@ func build(p_ctx: Map3DContext, p_qual: Map3DQualityView = null) -> void:
 	_woods = Node3D.new()
 	_woods.name = "Woods"
 	add_child(_woods)
-	if not ctx.camera_moved.is_connected(_on_camera_moved):
-		ctx.camera_moved.connect(_on_camera_moved)
+	if not cam.camera_moved.is_connected(_on_camera_moved):
+		cam.camera_moved.connect(_on_camera_moved)
 	var repo := ctx.repo
 	if repo.bal("map3d_tree_on") <= 0.0:
 		return
@@ -181,7 +184,7 @@ func build(p_ctx: Map3DContext, p_qual: Map3DQualityView = null) -> void:
 		_nodes += 1
 	_count = int(_kept["count"])
 	_shown = true
-	gate(ctx.distance)
+	gate(cam.distance)
 
 
 static var _kept_key := ""

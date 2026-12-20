@@ -55,6 +55,8 @@ var surface_mats: Array = []
 var weather: Dictionary = {}
 
 var ctx: Map3DContext
+## The camera this part reads (Map3DCameraView), given at bind.
+var cam: Map3DCameraView
 ## The graphics tier this part follows (Map3DQualityView); unset at bind: high's.
 var qual: Map3DQualityView
 ## The game the national flags follow (Map3DGameView), given at bind.
@@ -86,31 +88,32 @@ var _trim_tints := PackedVector3Array()
 ## coordinator and never dispatches this itself. Guarded exactly like
 ## Map3DHud's: bind() can run again (a preview toggle, preview_build()
 ## calling bind() too) and must not double-connect.
-func bind(p_ctx: Map3DContext, p_game: Map3DGameView, p_qual: Map3DQualityView = null) -> void:
+func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_qual: Map3DQualityView = null) -> void:
 	ctx = p_ctx
+	cam = p_cam
 	game = p_game
 	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
-	if not ctx.camera_moved.is_connected(_on_camera_moved):
-		ctx.camera_moved.connect(_on_camera_moved)
-	if aprons: aprons.bind(ctx, self)
-	if national_flags: national_flags.bind(ctx, game, self)
+	if not cam.camera_moved.is_connected(_on_camera_moved):
+		cam.camera_moved.connect(_on_camera_moved)
+	if aprons: aprons.bind(ctx, cam, self)
+	if national_flags: national_flags.bind(ctx, cam, game, self)
 
 
 ## Cut once per camera pose, never per frame — the rig's own ground target,
 ## not the camera's eye, which swings with the pitch (spec §3).
 func _on_camera_moved() -> void:
-	var shown := Map3DGeometry.lod_shown(_lod_shown, ctx.distance, ctx.repo.bal("map3d_lod_houses_m"), ctx.repo.bal("map3d_lod_margin_m"))
+	var shown := Map3DGeometry.lod_shown(_lod_shown, cam.distance, ctx.repo.bal("map3d_lod_houses_m"), ctx.repo.bal("map3d_lod_margin_m"))
 	if shown != _lod_shown:
 		_lod_shown = shown
 		for mmi: MultiMeshInstance3D in _selected_batches:
 			mmi.visible = _lod_shown
 	if not _lod_shown:
 		return
-	var shadows := ctx.distance <= ctx.repo.bal("map3d_house_shadow_view_m")
+	var shadows := cam.distance <= ctx.repo.bal("map3d_house_shadow_view_m")
 	if shadows != _shadows:  # zoomed across the shadows' reach: rebuild at once
 		_shadows = shadows
 		_built_at = Vector2.INF
-	refresh(ctx.target)
+	refresh(cam.target)
 
 
 ## Whether the camera is near enough for houses to cast (map3d_house_shadow_view_m).
@@ -143,7 +146,7 @@ func set_preview(on: bool) -> void:
 ## 3D build gets nothing (there is no house look asset worth a placeholder
 ## for).
 func preview_build(p_ctx: Map3DContext) -> void:
-	bind(p_ctx, p_ctx.game)
+	bind(p_ctx, p_ctx.cam, p_ctx.game)
 	Map3DPreview.prepare(self, p_ctx)
 	if p_ctx.meta.is_empty():
 		return
@@ -215,7 +218,7 @@ func refresh(camera_xz: Vector2) -> bool:
 	# Only the settlements within map3d_house_shadow_m cast their shadows
 	# (perf 2026-10-02: every house drawn into every cascade was half the
 	# geometry drawn); the rest go to each type's unshadowed MultiMesh.
-	var reach := ctx.repo.bal("map3d_house_shadow_m") if ctx.distance <= ctx.repo.bal("map3d_house_shadow_view_m") else -1.0
+	var reach := ctx.repo.bal("map3d_house_shadow_m") if cam.distance <= ctx.repo.bal("map3d_house_shadow_view_m") else -1.0
 	var near := shown.filter(func(c: String) -> bool: return (_burg_pos[c] as Vector2).distance_to(camera_xz) <= reach)
 	var far := shown.filter(func(c: String) -> bool: return (_burg_pos[c] as Vector2).distance_to(camera_xz) > reach)
 	_transforms.clear()
@@ -239,7 +242,7 @@ func refresh(camera_xz: Vector2) -> bool:
 func _fill(book: Dictionary, type: String, codes: Array, houses: Dictionary,
 		xforms: Array[Transform3D], picks: Array[Vector2i], shadows: bool) -> void:
 	var chunks: Dictionary = {}
-	if ctx.distance > ctx.repo.bal("map3d_house_shadow_view_m") and codes.size() > 1:
+	if cam.distance > ctx.repo.bal("map3d_house_shadow_view_m") and codes.size() > 1:
 		# At distant zooms most clusters are visible: retain the original per-type batch.
 		var buffer := PackedFloat32Array()
 		var joined_transforms: Array = []

@@ -35,7 +35,7 @@ func before_each() -> void:
 	_layer = Map3DLayerHouses.new()
 	_layer.houses_override = Map3DHouses.load_csv(_csv)
 	add_child_autofree(_layer)
-	_layer.bind(_ctx, _ctx.game)
+	_layer.bind(_ctx, _ctx.cam, _ctx.game)
 
 
 func test_each_type_keeps_its_total_count() -> void:
@@ -220,7 +220,7 @@ func test_only_a_near_settlement_casts_shadows() -> void:
 
 ## ... and with the camera far out (a house a few px, its shadow one) none does.
 func test_far_out_no_house_casts() -> void:
-	_ctx.distance = session.kernel.data.bal("map3d_house_shadow_view_m") + 1000.0
+	_ctx.cam.distance = session.kernel.data.bal("map3d_house_shadow_view_m") + 1000.0
 	_layer.refresh(_home())
 	assert_true(_drawn_batches("chapel", true).is_empty())
 	assert_eq((_drawn_batches("chapel", false)[0] as MultiMeshInstance3D).multimesh.instance_count, 1, "drawn, unshadowed")
@@ -335,15 +335,15 @@ func test_separate_settlements_keep_independent_native_culling_bounds() -> void:
 	for node: MultiMeshInstance3D in identities: assert_true(_layer.get_children().has(node), "a camera rebuild reuses immutable chunks")
 	var transforms := _layer.transforms_of("chapel").duplicate()
 	var variants := _layer.variants_of("chapel").duplicate()
-	_ctx.target = at
-	_ctx.distance = session.kernel.data.bal("map3d_house_shadow_view_m") + 1.0
+	_ctx.cam.target = at
+	_ctx.cam.distance = session.kernel.data.bal("map3d_house_shadow_view_m") + 1.0
 	_layer._on_camera_moved()
 	assert_eq(_drawn_batches("chapel", false).size(), 1, "far zoom retains batching when the clusters share the screen")
 	assert_eq((_drawn_batches("chapel", false)[0] as MultiMeshInstance3D).custom_aabb, AABB(), "ordinary far batches retain native buffer bounds")
 	assert_eq(_layer.transforms_of("chapel"), transforms)
 	assert_eq(_layer.variants_of("chapel"), variants)
 	assert_eq(_layer.counts()["chapel"], 2)
-	_ctx.distance = 0.0
+	_ctx.cam.distance = 0.0
 	_layer._on_camera_moved()
 	assert_eq((_drawn_batches("chapel", true) + _drawn_batches("chapel", false)).size(), 2, "near zoom restores independently culled chunks")
 
@@ -392,8 +392,8 @@ func test_ship_rotation_bounds_include_asymmetric_mesh_corners() -> void:
 func test_hidden_chunks_do_not_reappear_on_a_camera_signal_and_source_change_releases_them() -> void:
 	_layer.refresh(_home())
 	var old := _layer.get_children().duplicate()
-	_ctx.target = Vector2(500000, 500000)
-	_layer.refresh(_ctx.target)
+	_ctx.cam.target = Vector2(500000, 500000)
+	_layer.refresh(_ctx.cam.target)
 	_layer._on_camera_moved()
 	for node: MultiMeshInstance3D in old: assert_false(node.visible)
 	_layer.houses_override = _layer.houses_override.duplicate(true)
@@ -408,12 +408,12 @@ func test_hidden_chunks_do_not_reappear_on_a_camera_signal_and_source_change_rel
 
 
 func test_lod_transitions_restore_only_the_selected_cached_batches() -> void:
-	_ctx.target = _home()
-	_layer.refresh(_ctx.target)
-	_ctx.distance = session.kernel.data.bal("map3d_lod_houses_m") + 1.0
+	_ctx.cam.target = _home()
+	_layer.refresh(_ctx.cam.target)
+	_ctx.cam.distance = session.kernel.data.bal("map3d_lod_houses_m") + 1.0
 	_layer._on_camera_moved()
 	for node: MultiMeshInstance3D in _layer.get_children(): assert_false(node.visible)
-	_ctx.distance = session.kernel.data.bal("map3d_lod_houses_m") - session.kernel.data.bal("map3d_lod_margin_m") - 1.0
+	_ctx.cam.distance = session.kernel.data.bal("map3d_lod_houses_m") - session.kernel.data.bal("map3d_lod_margin_m") - 1.0
 	_layer._on_camera_moved()
 	assert_eq(_layer.counts()["chapel"], 1)
 	for i: int in 3:

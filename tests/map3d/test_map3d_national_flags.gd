@@ -34,15 +34,15 @@ func test_roof_mount_is_a_real_mesh_vertex() -> void:
 func test_distant_conquest_does_not_hide_city_flag_after_zooming_back() -> void:
 	var repo := SuiteData.repo()
 	var context := Map3DContext.new(repo, {})
-	context.distance = repo.bal("map3d_lod_houses_m") * 2.0
+	context.cam.distance = repo.bal("map3d_lod_houses_m") * 2.0
 	var houses := Map3DLayerHouses.new()
 	add_child_autofree(houses)
-	houses.bind(context, context.game)
+	houses.bind(context, context.cam, context.game)
 	var flags := Map3DCityFlags.new()
 	add_child_autofree(flags)
 	flags.flag_scene = load("res://scenes/models/flags/national_standard.tscn")
 	flags.realm_flags = load("res://assets/2D/flags/realms/national_flags.tres")
-	flags.bind(context, context.game, houses)
+	flags.bind(context, context.cam, context.game, houses)
 	var burg: Dictionary = repo.burgs.values()[0]
 	var code := String(burg["burg_code"])
 	var h := {"type": "cottage_a", "at": Vector2.ZERO, "scale": 1.0,
@@ -50,7 +50,7 @@ func test_distant_conquest_does_not_hide_city_flag_after_zooming_back() -> void:
 	flags.sync([code], {code: [h]})
 	flags._process(0.0)
 	assert_false(flags.visible)
-	context.distance = 1000.0
+	context.cam.distance = 1000.0
 	flags._process(0.0)
 	assert_true(flags.visible)
 	assert_true((flags._flags[code] as Node3D).visible, "admitted flag returns without panning")

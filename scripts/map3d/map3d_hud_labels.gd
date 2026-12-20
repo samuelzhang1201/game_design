@@ -37,7 +37,7 @@ func _ground_anchors() -> Dictionary:
 
 ## Whether entries() and rects() are still this pose's; marks them so.
 func _same_pose() -> bool:
-	var key := [ctx.camera.global_transform, ctx.view_size, ctx.viewport_px_scale(), _anchors_key]
+	var key := [cam.camera.global_transform, cam.view_size, cam.viewport_px_scale(), _anchors_key]
 	if key == _pose_key:
 		return true
 	_pose_key = key
@@ -62,11 +62,11 @@ func entries() -> Array:
 		return _entries
 	var out: Array = []
 	var repo := ctx.repo
-	var camera := ctx.camera
-	var s := ctx.viewport_px_scale()
+	var camera := cam.camera
+	var s := cam.viewport_px_scale()
 	var height_m := repo.bal("map_label_scale_px") * float(ctx.meta.get("m_per_px", 0.0))
 	var eye := camera.global_position
-	var frame := Rect2(Vector2.ZERO, ctx.view_size)
+	var frame := Rect2(Vector2.ZERO, cam.view_size)
 	for code: String in repo.kingdoms:
 		var ground: Vector3 = anchors[code]
 		if camera.is_position_behind(ground):
@@ -75,7 +75,7 @@ func entries() -> Array:
 		if not frame.has_point(pos):
 			continue
 		var mpp := Map3DGeometry.metres_per_pixel(eye.distance_to(ground),
-			repo.bal("map3d_fov_deg"), maxf(ctx.view_size.y, 1.0))
+			repo.bal("map3d_fov_deg"), maxf(cam.view_size.y, 1.0))
 		var px := label_px(height_m, mpp, repo.bal("map_label_min_px"))
 		var fade := label_fade(px, repo.bal("map_label_fade_from_px"),
 			repo.bal("map_label_hide_px"))
@@ -109,14 +109,14 @@ func capital_entry() -> Dictionary:
 		return {}
 	var xz := Map3DGeometry.pack_to_world(ctx.meta, Vector2(float(burg["x"]), float(burg["y"])))
 	var ground := Vector3(xz.x, ctx.height_at(xz), xz.y)
-	var camera := ctx.camera
+	var camera := cam.camera
 	if camera.is_position_behind(ground):
 		return {}
-	var at := camera.unproject_position(ground) / ctx.viewport_px_scale()
-	if not Rect2(Vector2.ZERO, ctx.view_size).has_point(at):
+	var at := camera.unproject_position(ground) / cam.viewport_px_scale()
+	if not Rect2(Vector2.ZERO, cam.view_size).has_point(at):
 		return {}
 	var mpp := Map3DGeometry.metres_per_pixel(camera.global_position.distance_to(ground),
-		repo.bal("map3d_fov_deg"), maxf(ctx.view_size.y, 1.0))
+		repo.bal("map3d_fov_deg"), maxf(cam.view_size.y, 1.0))
 	var px := repo.bal("map_capital_label_px")
 	var fade := capital_fade(mpp, repo.bal("map_capital_label_fade_mpp"),
 		repo.bal("map_capital_label_hide_mpp"))
@@ -204,7 +204,7 @@ func _draw() -> void:
 	var font := UiPalette.map_label_font()
 	if font == null:
 		return
-	var frame := Rect2(Vector2.ZERO, ctx.view_size)
+	var frame := Rect2(Vector2.ZERO, cam.view_size)
 	for e: Dictionary in entries():
 		if MapLettering.draw_centred(self, ctx.repo, font, String(e["text"]), e["pos"],
 				float(e["px"]), frame, float(e["fade"])):

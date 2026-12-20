@@ -21,6 +21,9 @@ var game: Map3DGameView
 var rig: Map3DCameraRig
 var ctx: Map3DContext:
 	get: return rig.ctx if rig != null else null
+## The camera the line is projected through: the rig's, which writes its pose.
+var cam: Map3DCameraView:
+	get: return rig.cam if rig != null else null
 var _index := -1
 
 
@@ -53,7 +56,7 @@ func bending() -> bool:
 
 ## A left press at `pos` (design px): true when it took a waypoint.
 func press(pos: Vector2) -> bool:
-	if aim == null or ctx == null or aim.code == "" or aim.dest.x < 0.0 or ctx.camera == null:
+	if aim == null or ctx == null or aim.code == "" or aim.dest.x < 0.0 or cam.camera == null:
 		return false
 	var grab := ctx.repo.bal("map3d_route_grab_px")
 	var wps := aim.waypoints
@@ -63,7 +66,7 @@ func press(pos: Vector2) -> bool:
 			_index = i
 			return true
 	var leg := _leg_near(pos, grab)
-	var hit: Variant = ctx.ground_at(pos)
+	var hit: Variant = cam.ground_at(pos)
 	if leg < 0 or hit == null:
 		return false
 	var p := ctx.to_pack(Vector2((hit as Vector3).x, (hit as Vector3).z))
@@ -77,7 +80,7 @@ func press(pos: Vector2) -> bool:
 func drag(pos: Vector2) -> void:
 	if _index < 0:
 		return
-	var hit: Variant = ctx.ground_at(pos)
+	var hit: Variant = cam.ground_at(pos)
 	if hit == null:
 		return
 	var wps := aim.waypoints
@@ -119,6 +122,6 @@ func _leg_near(pos: Vector2, grab: float) -> int:
 ## A pack point on the ground, projected into design px; null behind the camera.
 func screen_of(pack: Vector2) -> Variant:
 	var p := ctx.ground_of_pack(pack)
-	if ctx.camera.is_position_behind(p):
+	if cam.camera.is_position_behind(p):
 		return null
-	return ctx.camera.unproject_position(p) / ctx.viewport_px_scale()
+	return cam.camera.unproject_position(p) / cam.viewport_px_scale()

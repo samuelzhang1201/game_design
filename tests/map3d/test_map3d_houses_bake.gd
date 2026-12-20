@@ -24,6 +24,7 @@ func before_all() -> void:
 	# Map3DPicker has no _init; map3d_view.gd:77 is the pattern (ruling P3)
 	_picker = Map3DPicker.new()
 	_picker.ctx = ctx
+	_picker.cam = ctx.cam
 	_picker.game = ctx.game
 
 

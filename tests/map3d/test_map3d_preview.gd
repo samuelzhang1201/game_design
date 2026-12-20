@@ -35,7 +35,7 @@ func test_preview_children_have_no_owner() -> void:
 	var vp := SubViewport.new()
 	vp.size = Vector2i(800, 450)
 	add_child_autofree(vp)
-	ctx.viewport = vp
+	ctx.cam.viewport = vp
 	var lines := Map3DLayerLines.new()
 	vp.add_child(lines)
 	lines.preview_build(ctx)

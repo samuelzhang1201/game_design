@@ -100,7 +100,7 @@ func test_only_a_marching_crown_unit_gets_a_fan() -> void:
 	assert_gt(codes.size(), 1)
 	var code: String = codes[0]
 	var r := Units.row(session.kernel.data, code, session.kernel.state)
-	v.look_at_pack(Vector2(float(r["x"]), float(r["y"])), Map3DGeometry.distance_for_bar(session.kernel.data, v._ctx.meta, session.kernel.data.bal("map3d_unit_symbol_leave_scale") * 0.5, v._ctx.view_size.y))
+	v.look_at_pack(Vector2(float(r["x"]), float(r["y"])), Map3DGeometry.distance_for_bar(session.kernel.data, v._ctx.meta, session.kernel.data.bal("map3d_unit_symbol_leave_scale") * 0.5, v._ctx.cam.view_size.y))
 	session.fixture(func(s: GameState) -> void: s.regiments[code]["order"] = ArmySystem.ORDER_STANDBY)
 	units.step(0.0)
 	assert_eq(units.scout_codes(), [], "a standing crown unit sweeps nothing")

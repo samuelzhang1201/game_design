@@ -18,7 +18,7 @@ func rect() -> Rect2:
 	var w := ramp_w_px
 	var h := ramp_h_px
 	var margin := ctx.repo.bal("map_compass_margin_px")
-	return Rect2(Vector2(margin, ctx.view_size.y - margin - h), Vector2(w, h))
+	return Rect2(Vector2(margin, cam.view_size.y - margin - h), Vector2(w, h))
 
 
 ## The legend's tier lines, bottom up: {label "Hills 750 m", y} in design px,

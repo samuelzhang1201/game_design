@@ -6,6 +6,8 @@ extends Node3D
 @export var realm_flags: ArtTable
 @export var flag_scale := 6.0
 var ctx: Map3DContext
+## The camera this part reads (Map3DCameraView), given at bind.
+var cam: Map3DCameraView
 ## The game this part draws (Map3DGameView), given at bind.
 var game: Map3DGameView
 var _houses: Node3D
@@ -15,8 +17,9 @@ var _rows: Dictionary = {}
 var _tops: Dictionary = {}
 var _ownership := 0
 
-func bind(context: Map3DContext, p_game: Map3DGameView, houses: Node3D) -> void:
+func bind(context: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, houses: Node3D) -> void:
 	ctx = context
+	cam = p_cam
 	game = p_game
 	_houses = houses
 
@@ -67,7 +70,7 @@ func _process(_delta: float) -> void:
 	var state := game.state()
 	var changed := state.province_owner.hash() if state != null else 0
 	if changed != _ownership: sync(_shown, _rows)
-	visible = _houses.visible and ctx.distance <= ctx.repo.bal("map3d_lod_houses_m")
+	visible = _houses.visible and cam.distance <= ctx.repo.bal("map3d_lod_houses_m")
 
 static func roof_top(mesh: Mesh) -> Vector3:
 	var top := Vector3(0.0, -INF, 0.0)

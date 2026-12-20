@@ -39,9 +39,9 @@ func _draw_road(c: Dictionary, lead: Array, ink: Color, w: float) -> void:
 	var pts := PackedVector2Array()
 	for xz: Vector2 in lead:
 		var p3 := Vector3(xz.x, ctx.height_at(xz), xz.y)
-		if ctx.camera.is_position_behind(p3):
+		if cam.camera.is_position_behind(p3):
 			break
-		pts.append(ctx.camera.unproject_position(p3) / ctx.viewport_px_scale())
+		pts.append(cam.camera.unproject_position(p3) / cam.viewport_px_scale())
 	if lead.is_empty():
 		var here: Variant = _screen_of_m(Vector2i(int(c["x_m"]), int(c["y_m"])))
 		if here == null:
@@ -122,9 +122,9 @@ func _draw_counter(rect: Rect2, ink: Color) -> void:
 
 func _screen_of(pack: Vector2) -> Variant:
 	var p := ctx.ground_of_pack(pack)
-	if ctx.camera.is_position_behind(p):
+	if cam.camera.is_position_behind(p):
 		return null
-	return ctx.camera.unproject_position(p) / ctx.viewport_px_scale()
+	return cam.camera.unproject_position(p) / cam.viewport_px_scale()
 
 
 func _screen_of_m(m: Vector2i) -> Variant:

@@ -15,6 +15,7 @@ const PICK_TOP := &"commander_pick_top"  ## on his meshes: the height (mesh metr
 
 var _repo: DataRepository
 var _ctx: Map3DContext
+var _cam: Map3DCameraView  ## the view his scale follows (Map3DLayerUnits.cam)
 var _game: Map3DGameView  ## his unit's battle, read off the game (Map3DLayerUnits.game)
 var _piece: Dictionary  ## the unit's live piece (Map3DUnitBuild.pieces[code])
 var _code := ""
@@ -139,6 +140,7 @@ static func sync(repo: DataRepository, piece: Dictionary, reg: Dictionary, flags
 	rider._repo = repo
 	rider._ctx = layer.ctx
 	rider._game = layer.game
+	rider._cam = layer.cam
 	rider._piece = piece
 	rider._code = String(reg.get("regiment_code", ""))
 	rider._turn = deg_to_rad(layer.turn_deg_per_s)
@@ -189,8 +191,8 @@ func stand(delta := 0.0) -> void:
 		_hurry = false
 		_from = []  # not drawn in between: no ride from where the old piece's rider stood
 	else:
-		var k := Map3DUnits.scale_for(_repo, _repo.bal("map3d_fov_deg"), _ctx.view_size.y,
-			Map3DGeometry.distance_for_bar(_repo, _ctx.meta, _repo.bal("map3d_zoom_start_scale"), _ctx.view_size.y),
+		var k := Map3DUnits.scale_for(_repo, _repo.bal("map3d_fov_deg"), _cam.view_size.y,
+			Map3DGeometry.distance_for_bar(_repo, _ctx.meta, _repo.bal("map3d_zoom_start_scale"), _cam.view_size.y),
 			_height, _repo.bal("map3d_commander_size"))
 		var root_k := root.transform.basis.get_scale().x
 		if _sized != [k, root_k]:  # a window resized: his place is measured anew, not ridden to

@@ -97,11 +97,11 @@ func turn_piece(ctx: Map3DContext, game: Map3DGameView, code: String, piece: Dic
 ## Stand a marching piece where it is SHOWN, at the camera's scale, facing its
 ## way, SEATED on its footprint (Map3DUnits.seat; 2026-09-24: 斜面上兵人的一部分会被地图盖住).
 ## Its scale is kept on the piece (`camp_scale`).
-func seat(ctx: Map3DContext, game: Map3DGameView, code: String, piece: Dictionary) -> void:
+func seat(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, code: String, piece: Dictionary) -> void:
 	var repo := ctx.repo
 	var xz: Vector2 = _shown_xz[code]
-	var ref_m := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), ctx.view_size.y)
-	var k := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.view_size.y, ref_m,
+	var ref_m := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), cam.view_size.y)
+	var k := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), cam.view_size.y, ref_m,
 		float(piece["height_m"]), piece["size"])
 	piece["camp_scale"] = k
 	var heading := Map3DUnitRig.heading_for(repo, game.state(), code, _track.get(code, {}))

@@ -8,7 +8,7 @@ func _layer(speed: Array) -> Map3DLayerWind:
 	ctx.game.clock_fn = func() -> int: return speed[0]
 	var wind := Map3DLayerWind.new()
 	add_child_autofree(wind)
-	wind.bind(ctx)
+	wind.bind(ctx, ctx.cam)
 	return wind
 
 

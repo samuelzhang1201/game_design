@@ -148,7 +148,7 @@ func _window_scale() -> float:
 	return maxf(get_viewport().get_final_transform().get_scale().x, 1.0)
 
 ## SubViewport px per design px: the window's scale (× the tier's once loaded).
-func _render_scale() -> float: return _ctx.viewport_px_scale() if _ctx != null else _window_scale()
+func _render_scale() -> float: return _ctx.cam.viewport_px_scale() if _ctx != null else _window_scale()
 
 ## The SubViewport at the view's size in WINDOW px, one texel per real pixel.
 func _fit_viewport() -> void:
@@ -157,9 +157,9 @@ func _fit_viewport() -> void:
 	var s := _render_scale()
 	_viewport.size = Vector2i(maxi(1, int(size.x * s)), maxi(1, int(size.y * s)))
 	if _ctx != null:
-		_ctx.view_size = size
+		_ctx.cam.view_size = size
 	if _loaded:  # a shorter view reads a longer scale bar: take the new ceiling
-		_rig.place(_ctx.target, _ctx.distance, _ctx.yaw)
+		_rig.place(_ctx.cam.target, _ctx.cam.distance, _ctx.cam.yaw)
 	_update_line_scale()
 
 func activate() -> void:
@@ -200,7 +200,7 @@ func load_step() -> bool:
 	match _step:
 		1: return _load_world()
 		2: _houses.build()  # warm here (~91 ms), not on the first refresh() mid-play
-		3: _trees.build(_ctx, _qual)  # once: fixed chunks, Godot's visibility ranges do the rest
+		3: _trees.build(_ctx, _ctx.cam, _qual)  # once: fixed chunks, Godot's visibility ranges do the rest
 		4: _load_lines()
 		5: _load_finish()
 	return _step < 5
@@ -214,56 +214,56 @@ func _load_world() -> bool:
 	_built = got
 	_meta = _built.get_meta("map3d_world")
 	_ctx = Map3DContext.new(_repo, _meta, _built)
-	_ctx.viewport = _viewport
-	_ctx.view_size = size
+	_ctx.cam.viewport = _viewport
+	_ctx.cam.view_size = size
 	__feed.apply(_ctx)  # fed by the screen (feed)
-	_ctx.window_scale_fn = _window_scale
+	_ctx.cam.window_scale_fn = _window_scale
 	_tier = Map3DQuality.resolve_here(GameSettings.path) if _tier == "" else _tier
 	_qual = _ctx.qual  # one tier for the context's pixel scale and every part that follows it
 	_qual.row = Map3DQuality.merged(_repo, _tier, _overrides)  # the layers read the steps
 	_world_slot.add_child(_built)
-	_rig.bind(_ctx)
+	_rig.bind(_ctx, _ctx.cam)
 	_ctx.game.dev = _dev
 	_input.bind(self, aim, _rig, _repo, _selection, _picker, _hud, _units, _ctx.game)
-	_markers.bind(_ctx)
-	_houses.bind(_ctx, _ctx.game, _qual)
-	_ctx.camera_moved.connect(_sync_unit_mode)
-	_units.bind(_ctx, _ctx.game, _qual)
-	_king.bind(_ctx, _ctx.game)
+	_markers.bind(_ctx, _ctx.cam)
+	_houses.bind(_ctx, _ctx.cam, _ctx.game, _qual)
+	_ctx.cam.camera_moved.connect(_sync_unit_mode)
+	_units.bind(_ctx, _ctx.cam, _ctx.game, _qual)
+	_king.bind(_ctx, _ctx.cam, _ctx.game)
 	apply_snapshot(_snapshot)
 	apply_battle_snapshot(_battle_snapshot)
-	_dust.bind(_ctx, _ctx.game, _weather, _qual); _units.hear(_dust.ground)  # the dust the columns raise, the ground their feet sound on
-	_couriers.bind(_ctx, _ctx.game)
+	_dust.bind(_ctx, _ctx.cam, _ctx.game, _weather, _qual); _units.hear(_dust.ground)  # the dust the columns raise, the ground their feet sound on
+	_couriers.bind(_ctx, _ctx.cam, _ctx.game)
 	_sync_unit_mode()
 	_ctx.settle_ground()
 	_markers.build()
 	return true
 
 func _load_lines() -> void:
-	($Viewport/World/Wind as Map3DLayerWind).bind(_ctx, _weather)  # the waves and the sway; steps itself
-	_sea.build(_ctx)
+	($Viewport/World/Wind as Map3DLayerWind).bind(_ctx, _ctx.cam, _weather)  # the waves and the sway; steps itself
+	_sea.build(_ctx, _ctx.cam)
 	# The sky and sun are the world scene's, edited in the editor;
 	# the environment is this view's own copy of the shared .tres.
 	_sky.environment = _sky.environment.duplicate(true)
-	_ctx.camera_moved.connect(func() -> void: Map3DEnvironment.follow_camera(_repo, _sky, _sun, _ctx, _qual))
-	_clouds.build(_ctx, _ctx.game, _weather)
-	_lines.bind(_ctx)
+	_ctx.cam.camera_moved.connect(func() -> void: Map3DEnvironment.follow_camera(_repo, _sky, _sun, _ctx, _ctx.cam, _qual))
+	_clouds.build(_ctx, _ctx.cam, _ctx.game, _weather)
+	_lines.bind(_ctx, _ctx.cam)
 	_roads.bind(_ctx, _lines, _world, _qual)  # the bridges stand under the world's own Bridges
-	Map3DLayerBake.build_layers(_ctx, _qual, _scene_path, _rivers, _roads)  # baked, or built now
+	Map3DLayerBake.build_layers(_ctx, _ctx.cam, _qual, _scene_path, _rivers, _roads)  # baked, or built now
 	_borders.bind(_ctx, _ctx.game, _lines, _qual)
 	_themes.bind(_ctx, _ctx.game, _lines, _qual)
 	_themes.prepare(_scene_path)
-	_weather.bind(_ctx, _ctx.game, _themes.tint_material(), $Viewport/World/Precip as Map3DLayerPrecip, _houses)
-	($Viewport/World/Sward as Map3DLayerSward).build(_ctx, _themes, _weather, _qual)  # grass and corn up close; steps itself
-	_picker.bind(_ctx, _ctx.game, _tooltip, _borders, _hud, _units, _couriers, _king, _mode)
-	_selection.bind(_ctx, _ctx.game, _lines, _markers, aim, _picker, _hud, _king, _qual)
+	_weather.bind(_ctx, _ctx.cam, _ctx.game, _themes.tint_material(), $Viewport/World/Precip as Map3DLayerPrecip, _houses)
+	($Viewport/World/Sward as Map3DLayerSward).build(_ctx, _ctx.cam, _themes, _weather, _qual)  # grass and corn up close; steps itself
+	_picker.bind(_ctx, _ctx.cam, _ctx.game, _tooltip, _borders, _hud, _units, _couriers, _king, _mode)
+	_selection.bind(_ctx, _ctx.cam, _ctx.game, _lines, _markers, aim, _picker, _hud, _king, _qual)
 	_supply.bind(_ctx, _ctx.game, _lines, aim, _units, _qual)
 
 func _load_finish() -> void:
 	_loaded = true
 	_rig.place(_ctx.home(), _rig.start_distance(), 0.0)
 	_update_line_scale()
-	_hud.bind(_ctx, Map3DHudSources.new(_mode, _units, _selection, _couriers, aim, _ctx.game))  # the HUD redraws itself on every camera move
+	_hud.bind(_ctx, Map3DHudSources.new(_mode, _units, _selection, _couriers, aim, _ctx.game, _ctx.cam))  # the HUD redraws itself on every camera move
 	_hud.visible = true
 	_refresh_theme()  # a theme lit before the first load
 	_apply_quality()
@@ -304,7 +304,7 @@ func _apply_quality() -> void:
 	_qual.row = Map3DQuality.merged(_repo, _tier, _overrides)
 	_fit_viewport()  # the SubViewport's pixels, then every px uniform
 	Map3DEnvironment.apply_view_quality(_viewport, _sun, _ctx.terrain, _qual.row, _sky)
-	Map3DEnvironment.follow_camera(_repo, _sky, _sun, _ctx, _qual)
+	Map3DEnvironment.follow_camera(_repo, _sky, _sun, _ctx, _ctx.cam, _qual)
 	_clouds.apply_quality(_qual.row)
 	_weather.apply_quality(_qual.row)
 	_hud.apply_quality(_qual.row)
@@ -383,9 +383,9 @@ func _relight() -> void:
 ## Near the ground the regiments are figures, far out symbols (Map3DUnits.symbol_mode).
 func _sync_unit_mode(force: bool = false) -> void:
 	if _ctx == null: return
-	var enter := Map3DGeometry.distance_for_bar(_repo, _meta, _repo.bal("map3d_unit_symbol_enter_scale"), _ctx.view_size.y)
-	var leave := Map3DGeometry.distance_for_bar(_repo, _meta, _repo.bal("map3d_unit_symbol_leave_scale"), _ctx.view_size.y)
-	var next := Map3DUnits.symbol_mode(_mode.symbols, _ctx.distance, enter, leave)
+	var enter := Map3DGeometry.distance_for_bar(_repo, _meta, _repo.bal("map3d_unit_symbol_enter_scale"), _ctx.cam.view_size.y)
+	var leave := Map3DGeometry.distance_for_bar(_repo, _meta, _repo.bal("map3d_unit_symbol_leave_scale"), _ctx.cam.view_size.y)
+	var next := Map3DUnits.symbol_mode(_mode.symbols, _ctx.cam.distance, enter, leave)
 	var changed := next != _mode.symbols
 	_mode.symbols = next
 	if _units.shown != (_mode.military and not next): _units.set_shown(_mode.military and not next)
@@ -427,9 +427,9 @@ func clear_selection() -> void: _selection.clear()
 
 func look_at_pack(pack_px: Vector2, at_distance: float = -1.0) -> void:
 	if _loaded:
-		_rig.place(_ctx.to_world(pack_px), at_distance if at_distance > 0.0 else _ctx.distance, _ctx.yaw)
+		_rig.place(_ctx.to_world(pack_px), at_distance if at_distance > 0.0 else _ctx.cam.distance, _ctx.cam.yaw)
 
-func look_at_home(at_distance: float) -> void: if _loaded: _rig.place(_ctx.home(), at_distance, _ctx.yaw)
+func look_at_home(at_distance: float) -> void: if _loaded: _rig.place(_ctx.home(), at_distance, _ctx.cam.yaw)
 
 ## Layers the bench can switch off to price them.
 func layer_names() -> PackedStringArray:

@@ -76,10 +76,10 @@ func rows() -> Array:
 ## The pairs on the screen: {cell, at (design px, the pair's foot centre), row}.
 ## Cut once per camera pose. [] off MANORS or past view_m.
 func bars() -> Array:
-	if not bound() or src.mode.theme != "manors" or ctx.distance > view_m:
+	if not bound() or src.mode.theme != "manors" or cam.distance > view_m:
 		return []
 	var all := rows()
-	var key := [ctx.camera.global_transform, ctx.view_size, ctx.viewport_px_scale(), _rows_key,
+	var key := [cam.camera.global_transform, cam.view_size, cam.viewport_px_scale(), _rows_key,
 		hud().armies().unit_rects().size(), src.units.moves()]
 	if key == _cut_key:
 		return _cut_cache
@@ -94,14 +94,14 @@ func bars() -> Array:
 			counters.append(m.rect.grow(2.0))
 	for r: Rect2 in hud().armies().unit_rects().values():
 		counters.append(r)
-	var s := ctx.viewport_px_scale()
-	var frame := Rect2(Vector2.ZERO, ctx.view_size).grow(max_h_px)
+	var s := cam.viewport_px_scale()
+	var frame := Rect2(Vector2.ZERO, cam.view_size).grow(max_h_px)
 	var out: Array = []
 	for r: Dictionary in all:
 		var ground := ctx.cell_ground(int(r["cell"]))
-		if ctx.camera.is_position_behind(ground):
+		if cam.camera.is_position_behind(ground):
 			continue
-		var at := ctx.camera.unproject_position(ground) / s
+		var at := cam.camera.unproject_position(ground) / s
 		if not frame.has_point(at):
 			continue
 		for bd: ManorBadge in badges:

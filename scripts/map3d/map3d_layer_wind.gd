@@ -118,6 +118,8 @@ const WOODS := ["lean_m", "branch_m", "storm_lean_m", "storm_branch_m", "rain_st
 @export_group("")
 
 var ctx: Map3DContext
+## The camera this part reads (Map3DCameraView), given at bind.
+var cam: Map3DCameraView
 var _trees: Map3DLayerTrees
 var _weather: Map3DLayerWeather
 var _live := 0.0
@@ -130,8 +132,9 @@ var _fall_pushed := false
 var _pushed := PackedFloat32Array()
 
 
-func bind(p_ctx: Map3DContext, weather: Map3DLayerWeather = null) -> void:
+func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, weather: Map3DLayerWeather = null) -> void:
 	ctx = p_ctx
+	cam = p_cam
 	_weather = weather
 	_trees = get_node_or_null("../Trees") as Map3DLayerTrees
 
@@ -166,7 +169,7 @@ func _process(delta: float) -> void:
 		# Terrain3D drops unknown uniforms after a load: put them back when
 		# wind_on reads unset, as the weather does...
 		# and off past map3d_lod_wind_m (LOD)
-		_shown = Map3DGeometry.lod_shown(_shown, ctx.distance, ctx.repo.bal("map3d_lod_wind_m"),
+		_shown = Map3DGeometry.lod_shown(_shown, cam.distance, ctx.repo.bal("map3d_lod_wind_m"),
 			ctx.repo.bal("map3d_lod_margin_m"))
 		var want := 1.0 if _shown else 0.0
 		# Terrain3D's saved uniforms avoid a render-server readback each frame.
@@ -195,8 +198,8 @@ func __push_woods(tm: ShaderMaterial, dir: Vector2) -> void:
 		tm.set_shader_parameter("sway_m", tree_sway_m)
 		tm.set_shader_parameter("sway_hz", tree_hz)
 		return
-	if ctx.camera != null:
-		tm.set_shader_parameter("eye", ctx.camera.global_position)
+	if cam.camera != null:
+		tm.set_shader_parameter("eye", cam.camera.global_position)
 	for key: String in WOODS:
 		tm.set_shader_parameter(key, get("tree_" + key))
 	if _weather == null:

@@ -31,7 +31,7 @@ func marks() -> Array:
 	# pose (Task 7 bench): the pose, the view's size, whether the counters
 	# are shown and the date (regiments) key it.
 	var st := src.game.state()
-	var key := [ctx.camera.global_transform, ctx.view_size, ctx.viewport_px_scale(),
+	var key := [cam.camera.global_transform, cam.view_size, cam.viewport_px_scale(),
 		src.mode.military, st.tick if st != null else 0, st.day if st != null else 0]
 	if key == _key:
 		return _cache
@@ -42,17 +42,17 @@ func marks() -> Array:
 
 func _cut() -> Array:
 	var repo := ctx.repo
-	var camera := ctx.camera
+	var camera := cam.camera
 	var max_lod := 2
-	if ctx.distance >= lod_far_view_m:
+	if cam.distance >= lod_far_view_m:
 		max_lod = 0
-	elif ctx.distance >= lod_mid_view_m:
+	elif cam.distance >= lod_mid_view_m:
 		max_lod = 1
-	var s := ctx.viewport_px_scale()
+	var s := cam.viewport_px_scale()
 	var px := mark_px
 	var font := UiPalette.display_font()
-	var frame := Rect2(Vector2.ZERO, ctx.view_size)
-	var taken: Array = ctx.settlement_rects()
+	var frame := Rect2(Vector2.ZERO, cam.view_size)
+	var taken: Array = cam.settlement_rects()
 	var armies := sibling("Armies") as Map3DHudArmies
 	if armies != null:
 		for a: ArmyMark in armies.markers():

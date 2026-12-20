@@ -36,7 +36,7 @@ func before_each() -> void:
 
 func _layer() -> Map3DLayerWeather:
 	var w := Map3DLayerWeather.new()
-	w.bind(ctx, ctx.game, mat)
+	w.bind(ctx, ctx.cam, ctx.game, mat)
 	return w
 
 
@@ -70,7 +70,7 @@ func test_a_lost_uniform_is_put_back() -> void:
 	assert_not_null(mat.params.get("weather_now"))
 	assert_eq(mat.reads, 0, "uniform checks do not synchronize with the render server")
 	var replacement := FakeMaterial.new()
-	w.bind(ctx, ctx.game, replacement)
+	w.bind(ctx, ctx.cam, ctx.game, replacement)
 	w.step()
 	assert_eq(replacement.params.get("weather_on"), 1.0, "a replacement material is initialized")
 	assert_not_null(replacement.params.get("weather_now"))

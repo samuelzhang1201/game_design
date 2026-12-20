@@ -20,6 +20,8 @@ extends Node3D
 @export var palace_gap_m := 20.0
 
 var ctx: Map3DContext
+## The camera this part reads (Map3DCameraView), given at bind.
+var cam: Map3DCameraView
 ## The game this part draws (Map3DGameView), given at bind.
 var game: Map3DGameView
 var _pieces: Dictionary = {}
@@ -35,11 +37,12 @@ var _start: Dictionary = {}
 var _ghosts: Dictionary = {}  # id -> real seconds fading where he delivered (Map3DCourierRide.ghost)
 
 
-func bind(p_ctx: Map3DContext, p_game: Map3DGameView) -> void:
+func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView) -> void:
 	ctx = p_ctx
+	cam = p_cam
 	game = p_game
-	if not ctx.camera_moved.is_connected(refresh):
-		ctx.camera_moved.connect(refresh)
+	if not cam.camera_moved.is_connected(refresh):
+		cam.camera_moved.connect(refresh)
 	refresh()
 
 
@@ -54,7 +57,7 @@ func screen_rects() -> Dictionary:
 
 
 func refresh() -> void:
-	if ctx == null or ctx.camera == null:
+	if ctx == null or cam.camera == null:
 		return
 	_rects = {}
 	var live: Dictionary = {}
@@ -83,7 +86,7 @@ func _ghost(id: int) -> bool:  # Map3DCourierRide.ghost, his fade carried on
 ## Draw each rider where the day's share has him on today's ride; true when
 ## anything changed (the HUD redraws). Also syncs his gallop/idle and its pace.
 func step(delta: float) -> bool:
-	if ctx == null or ctx.camera == null:
+	if ctx == null or cam.camera == null:
 		return false
 	Map3DCourierRide.fade_ghosts(_ghosts, _pieces, delta, fade_s)
 	var list := game.couriers()
@@ -181,29 +184,29 @@ func _heading(c: Dictionary) -> Vector2:  # the next waypoint of his road
 func _place(c: Dictionary, xz: Vector2) -> void:
 	var id := int(c["id"])
 	var repo := ctx.repo
-	var s_px := ctx.viewport_px_scale()
+	var s_px := cam.viewport_px_scale()
 	var centre := Vector3(xz.x, ctx.height_at(xz), xz.y)
-	if ctx.camera.is_position_behind(centre):
+	if cam.camera.is_position_behind(centre):
 		if _pieces.has(id):
 			(_pieces[id]["node"] as Node3D).visible = false
 		return
-	var counter := Map3DUnits.as_counters(repo, ctx.meta, ctx.distance, ctx.view_size.y)
+	var counter := Map3DUnits.as_counters(repo, ctx.meta, cam.distance, cam.view_size.y)
 	var piece: Dictionary = {} if counter else _piece_of(c)
 	if piece.is_empty():
 		if _pieces.has(id):
 			(_pieces[id]["node"] as Node3D).visible = false
-		var at: Vector2 = ctx.camera.unproject_position(centre) / s_px
+		var at: Vector2 = cam.camera.unproject_position(centre) / s_px
 		var half := counter_px * 0.5
 		_rects[id] = _box_of(Rect2(at - Vector2(half, half), Vector2(half, half) * 2.0), true, id, xz, c)
 		return
 	var node: Node3D = piece["node"]
 	node.visible = true
-	var ref_m := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), ctx.view_size.y)
-	var k := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.view_size.y, ref_m,
+	var ref_m := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), cam.view_size.y)
+	var k := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), cam.view_size.y, ref_m,
 		float(piece["height_m"]), float(piece["size"]))
-	var cam := Vector2(ctx.camera.global_position.x, ctx.camera.global_position.z)
+	var eye := Vector2(cam.camera.global_position.x, cam.camera.global_position.z)
 	var heading := _heading_from(id, xz, c)
-	var yaw := Map3DUnits.yaw_for(heading, cam, xz)
+	var yaw := Map3DUnits.yaw_for(heading, eye, xz)
 	var sit := Map3DUnits.seat_at(repo, ctx.height_at, xz, piece["extent"], yaw, k)
 	var high := float(piece["height_m"]) * k
 	var ground := Vector3(xz.x, float(sit["y"]) + high * repo.bal("map3d_unit_seat_clear")
@@ -211,7 +214,7 @@ func _place(c: Dictionary, xz: Vector2) -> void:
 	var up: Vector3 = sit["normal"]
 	node.transform = Transform3D((Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, yaw))
 		.scaled(Vector3(k, k, k)), ground)
-	_rects[id] = _box_of(Map3DUnits.screen_box(ctx.camera, ground, high, float(piece["half_w_m"]) * k, s_px),
+	_rects[id] = _box_of(Map3DUnits.screen_box(cam.camera, ground, high, float(piece["half_w_m"]) * k, s_px),
 		false, id, xz, c)
 
 

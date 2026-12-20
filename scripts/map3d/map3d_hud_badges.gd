@@ -22,7 +22,7 @@ func badges() -> Array:
 	# the pose, the view's size, the render scale, the layer's own switch and
 	# the date (the ledger's output moves with the month).
 	var st := src.game.state()
-	var key := [ctx.camera.global_transform, ctx.view_size, ctx.viewport_px_scale(),
+	var key := [cam.camera.global_transform, cam.view_size, cam.viewport_px_scale(),
 		src.mode.theme, st.tick if st != null else 0, st.day if st != null else 0]
 	if key == _key:
 		return _cache
@@ -33,13 +33,13 @@ func badges() -> Array:
 
 func _cut() -> Array:
 	var repo := ctx.repo
-	var camera := ctx.camera
-	var s := ctx.viewport_px_scale()
+	var camera := cam.camera
+	var s := cam.viewport_px_scale()
 	var m_per_pack := float(ctx.meta.get("m_per_px", 50.0))
 	var fov := repo.bal("map3d_fov_deg")
-	var h := maxf(ctx.view_size.y, 1.0)
+	var h := maxf(cam.view_size.y, 1.0)
 	var eye := camera.global_position
-	var frame := Rect2(Vector2.ZERO, ctx.view_size).grow(repo.bal("map_manor_badge_px") * 2.0)
+	var frame := Rect2(Vector2.ZERO, cam.view_size).grow(repo.bal("map_manor_badge_px") * 2.0)
 	var all := MapEconomy.manors(repo)
 	var out: Array = []
 	for id: int in all:
@@ -76,7 +76,7 @@ func _cut() -> Array:
 		if a.units == b.units:
 			return a.cell < b.cell
 		return a.units > b.units)
-	var target_scale := m_per_pack / ctx.metres_per_pixel()
+	var target_scale := m_per_pack / cam.metres_per_pixel()
 	return ManorBadges.place(repo, out, target_scale >= repo.bal("map_manor_label_min_scale"))
 
 

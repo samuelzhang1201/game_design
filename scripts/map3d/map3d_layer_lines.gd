@@ -42,10 +42,13 @@ const PX_PARAMS := ["width_px", "dash_px", "gap_px", "lift_px"]
 @export var preview := false: set = set_preview
 
 var ctx: Map3DContext
+## The camera this part reads (Map3DCameraView), given at bind.
+var cam: Map3DCameraView
 
 
-func bind(p_ctx: Map3DContext) -> void:
+func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView) -> void:
 	ctx = p_ctx
+	cam = p_cam
 
 
 func set_preview(on: bool) -> void:
@@ -63,7 +66,7 @@ func set_preview(on: bool) -> void:
 ## view: the kingdom band, its halo and ink, the province seams and the
 ## pack's roads and trails. A pack with no 3D build gets the placeholder.
 func preview_build(p_ctx: Map3DContext) -> void:
-	bind(p_ctx)
+	bind(p_ctx, p_ctx.cam)
 	Map3DPreview.prepare(self, p_ctx)
 	if p_ctx.meta.is_empty():
 		Map3DPreview.show_placeholder(self, BORDER_MAT)
@@ -177,8 +180,8 @@ func apply_scale() -> void:
 func _scale_material(mat: ShaderMaterial) -> void:
 	if ctx == null:
 		return
-	var s := ctx.viewport_px_scale()
-	mat.set_shader_parameter("px_per_dist", ctx.px_per_dist())
+	var s := cam.viewport_px_scale()
+	mat.set_shader_parameter("px_per_dist", cam.px_per_dist())
 	# a line's look gives its px in design px (set_lines, the roads' own)
 	var base: Dictionary = mat.get_meta("base_px", {})
 	for k: String in base:

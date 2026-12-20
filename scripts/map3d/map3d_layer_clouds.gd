@@ -53,6 +53,8 @@ const CLOUD_SHADOW_MAT := preload("res://scenes/map3d/materials/cloud_shadow.tre
 @export var weather_thick := 0.0
 
 var ctx: Map3DContext
+## The camera this part reads (Map3DCameraView), given at bind.
+var cam: Map3DCameraView
 ## The game this part draws (Map3DGameView), given at bind.
 var game: Map3DGameView
 ## The weather's look (the view hands it over): clouds gather over bad weather
@@ -92,7 +94,7 @@ func preview_build(p_ctx: Map3DContext) -> void:
 		return
 	p_ctx.game.clock_fn = func() -> int: return 1
 	var deck := Map3DPreview.proxy(self, get_script(), "CloudsPreview") as Map3DLayerClouds
-	deck.build(p_ctx, p_ctx.game)
+	deck.build(p_ctx, p_ctx.cam, p_ctx.game)
 	deck.step(0.1)
 
 
@@ -102,8 +104,9 @@ func _wind_deg() -> float:
 	return wind.deg if wind != null else 0.0
 
 
-func build(p_ctx: Map3DContext, p_game: Map3DGameView, p_weather: Map3DLayerWeather = null) -> void:
+func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_weather: Map3DLayerWeather = null) -> void:
 	ctx = p_ctx
+	cam = p_cam
 	game = p_game
 	weather = p_weather
 	_field = Map3DCloudField.new(cloud_seed)
@@ -160,19 +163,19 @@ func _cloud_shadow_material(shape: Texture2D) -> ShaderMaterial:
 ## the camera moved), invalidated only when
 ## target, distance, yaw or the view's own size changes.
 func _visible_ground() -> Rect2:
-	if _ground_cache_valid and _ground_cache_target == ctx.target and _ground_cache_distance == ctx.distance \
-			and _ground_cache_yaw == ctx.yaw and _ground_cache_size == ctx.view_size:
+	if _ground_cache_valid and _ground_cache_target == cam.target and _ground_cache_distance == cam.distance \
+			and _ground_cache_yaw == cam.yaw and _ground_cache_size == cam.view_size:
 		return _ground_cache
-	var r := Rect2(ctx.target, Vector2.ZERO)
+	var r := Rect2(cam.target, Vector2.ZERO)
 	for f: Vector2 in [Vector2.ZERO, Vector2(1, 0), Vector2(0, 1), Vector2.ONE]:
-		var hit: Variant = ctx.ground_at(ctx.view_size * f)
+		var hit: Variant = cam.ground_at(cam.view_size * f)
 		r = r.expand(Vector2((hit as Vector3).x, (hit as Vector3).z) if hit != null
-			else ctx.target + Vector2(ctx.distance, ctx.distance) * (f * 2.0 - Vector2.ONE) * 2.0)
+			else cam.target + Vector2(cam.distance, cam.distance) * (f * 2.0 - Vector2.ONE) * 2.0)
 	_ground_cache = r
-	_ground_cache_target = ctx.target
-	_ground_cache_distance = ctx.distance
-	_ground_cache_yaw = ctx.yaw
-	_ground_cache_size = ctx.view_size
+	_ground_cache_target = cam.target
+	_ground_cache_distance = cam.distance
+	_ground_cache_yaw = cam.yaw
+	_ground_cache_size = cam.view_size
 	_ground_cache_valid = true
 	return r
 

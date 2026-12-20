@@ -236,12 +236,12 @@ static func sync(repo: DataRepository, reg: Dictionary, piece: Dictionary, sampl
 ## Stands every figure of `piece` where it is drawn now. A figure that has not moved keeps its
 ## seat: only a step, a turn or a resize samples the ground again. Its boxes on
 ## screen are `boxes`' own, cut when they are asked for.
-static func place(ctx: Map3DContext, piece: Dictionary, anchor: Vector2, _gap: float, selected: bool) -> void:
+static func place(ctx: Map3DContext, cam: Map3DCameraView, piece: Dictionary, anchor: Vector2, _gap: float, selected: bool) -> void:
 	var root: Node3D = piece["node"]
 	root.global_transform = Transform3D(Basis.IDENTITY, Vector3(anchor.x, ctx.height_at(anchor), anchor.y))
 	var repo := ctx.repo
-	var ref_piece := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), ctx.view_size.y)
-	piece["camp_scale"] = Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.view_size.y, ref_piece,
+	var ref_piece := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), cam.view_size.y)
+	piece["camp_scale"] = Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), cam.view_size.y, ref_piece,
 		piece["reference_height_m"], piece["reference_size"])
 	if piece.has("gap"): piece["close"] = close_of(ctx, piece, float(piece["gap"]))
 	var extent := Vector2.ZERO
@@ -257,7 +257,7 @@ static func place(ctx: Map3DContext, piece: Dictionary, anchor: Vector2, _gap: f
 	for group: Dictionary in piece["groups"]:
 		var child: Dictionary = group["piece"]
 		var node: Node3D = child["node"]
-		var k := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.view_size.y, ref_piece,
+		var k := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), cam.view_size.y, ref_piece,
 			child["reference_height_m"], child["size"])
 		var saved := _target(ctx, piece, group)
 		var xz: Vector2 = saved["xz"]
@@ -306,22 +306,22 @@ static func place(ctx: Map3DContext, piece: Dictionary, anchor: Vector2, _gap: f
 ## The box `piece` covers on screen, design px (no area: none of it before the camera), and
 ## its `figure_rects`, each drawn soldier's own: a click on one picks its unit in a scrum
 ## (Map3DPicker.figure_at). Read off where `place` stood the figures.
-static func boxes(ctx: Map3DContext, piece: Dictionary) -> Rect2:
+static func boxes(ctx: Map3DContext, cam: Map3DCameraView, piece: Dictionary) -> Rect2:
 	var box := Rect2()
 	var figure_rects: Array[Rect2] = []
-	var px := ctx.viewport_px_scale()
+	var px := cam.viewport_px_scale()
 	for group: Dictionary in piece["groups"]:
 		var child: Dictionary = group["piece"]
 		var node: Node3D = child["node"]
-		if ctx.camera == null or ctx.camera.is_position_behind(node.global_position):
+		if cam.camera == null or cam.camera.is_position_behind(node.global_position):
 			continue
 		var at := node.global_transform
 		var k := at.basis.get_scale().x
-		var child_box := Map3DUnits.screen_box(ctx.camera, at.origin, float(child["height_m"]) * k, float(child["half_w_m"]) * k, px)
+		var child_box := Map3DUnits.screen_box(cam.camera, at.origin, float(child["height_m"]) * k, float(child["half_w_m"]) * k, px)
 		for i in 8:
 			var point: Vector3 = at * (child["bounds_model"] as AABB).get_endpoint(i)
-			if not ctx.camera.is_position_behind(point):
-				child_box = child_box.expand(ctx.camera.unproject_position(point) / px)
+			if not cam.camera.is_position_behind(point):
+				child_box = child_box.expand(cam.camera.unproject_position(point) / px)
 		group["screen_bounds"] = [child_box.position.x, child_box.position.y, child_box.size.x, child_box.size.y]
 		box = child_box if figure_rects.is_empty() else box.merge(child_box)
 		figure_rects.append(child_box)
