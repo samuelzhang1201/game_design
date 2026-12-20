@@ -95,7 +95,7 @@ loan_min_regard,-25,LOANS: the lowest regard at which a lender lends (spec 6.1)
 loan_gift_permille_at_100,100,LOANS: the lender's gift per mille of the sum at regard 100 (spec 6.1)
 loan_gift_permille_at_min,300,LOANS: the lender's gift per mille of the sum at loan_min_regard; linear between (spec 6.1)
 guild_loan_stock,6000,"LOANS: the gold the guilds can lend the crown, less what it owes them; it refills only by repayment (spec 6.1, plan, tune)"
-loan_tariff_worth_months,12,LOANS: months of a town's tariff its tariff is worth as a loan's security (spec 6.1)
+loan_tariff_worth_months,36,"LOANS: months of a town's revenue (its whole month of tax, the tariff included) the town's revenue is worth as a loan's security (spec 6.1, tune): the richest crown town on beria seed 44, walbover, yields 84 a month, so it backs 84 x 36 = 3024, enough for a guild or foreign loan of a few thousand"
 loan_memory_repaid,10,LOANS: a house's memory and the guildmaster's opinion when a loan is repaid (spec 6.1)
 loan_memory_default,-25,LOANS: a house's memory and the guildmaster's opinion when a loan defaults (spec 6.1)
 loan_standing_repaid,10,LOANS: a foreign lender's standing when a loan is repaid (spec 6.1)

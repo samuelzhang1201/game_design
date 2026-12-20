@@ -2473,7 +2473,7 @@ msgid "data.action.levy_raise.label"
 msgstr "操练常备军"
 
 msgid "data.action.loan_borrow.label"
-msgstr "以庄园或城镇关税为抵押借款"
+msgstr "以庄园或城镇岁入为抵押借款"
 
 msgid "data.action.loan_repay.label"
 msgstr "偿还借款"
@@ -7807,7 +7807,7 @@ msgid "letter.loan.security_manor"
 msgstr "{manor}庄园"
 
 msgid "letter.loan.security_tariff"
-msgstr "{town}的关税"
+msgstr "{town}的岁入"
 
 msgid "letter.loan.taken_manor"
 msgstr "{manor}庄园"
@@ -7816,7 +7816,7 @@ msgid "letter.loan.taken_nothing"
 msgstr "无：抵押物已不归王室所有"
 
 msgid "letter.loan.taken_tariff"
-msgstr "{town}的关税，每月一笔，直到还清"
+msgstr "{town}的岁入，每月一笔，直到还清"
 
 msgid "letter.marshal.loss"
 msgstr " · 途中损耗 {lost}%"
@@ -7966,7 +7966,7 @@ msgid "loan.reason.repaid"
 msgstr "向{lender}的借款已全数偿还"
 
 msgid "loan.reason.tariff_paid"
-msgstr "{town}关税中的 {gold} 金付给了{lender}"
+msgstr "{town}岁入中的 {gold} 金付给了{lender}"
 
 msgid "manor.bars.estimate"
 msgstr "≈ {people_lo}–{people_hi} 人（密探估计）"
@@ -8641,7 +8641,7 @@ msgid "order.refused.bad_rush_days"
 msgstr "天数必须是大于零的整数"
 
 msgid "order.refused.bad_security"
-msgstr "须抵押王室的庄园，或王室所控行省中一座城镇的关税；外国只接受关税"
+msgstr "须抵押王室的庄园，或王室所控行省中一座城镇的岁入；行会与外国只接受城镇岁入"
 
 msgid "order.refused.bad_supply_rate"
 msgstr "大车按 0.8×、1× 或 1.2× 运行"

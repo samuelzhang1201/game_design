@@ -5,7 +5,8 @@ extends RefCounted
 ## its family, "guilds", or a foreign kingdom's code. A loan is answered at
 ## once. Its record is {id, lender, sum, repay, from_tick, due_tick, security,
 ## warned, defaulted, left}; a security is {kind: "manor", cell} or
-## {kind: "tariff", burg}, and an order names it {manor: cell} or {tariff: burg}.
+## {kind: "tariff", burg}, and an order names it {manor: cell} or {tariff: burg}:
+## the code "tariff" names the town's revenue, its whole month of tax.
 
 const GUILDS := "guilds"
 
@@ -101,22 +102,22 @@ static func security_of(named: Variant) -> Dictionary:
 	return {}
 
 ## What a security is worth now, whole gold: a manor its base value while the
-## crown holds it; a tariff loan_tariff_worth_months of the town's month of
-## tariff while the crown controls its province; else 0.
+## crown holds it; a town's revenue loan_tariff_worth_months of its month of
+## revenue (revenue_of) while the crown controls its province; else 0.
 static func security_worth(repo: DataRepository, state: GameState, security: Dictionary) -> int:
 	if not __crowns(repo, state, security):
 		return 0
 	if String(security["kind"]) == "manor":
 		return int(floorf(MapManors.base_value_of(repo, state, int(security["cell"]))))
-	return int(repo.bal("loan_tariff_worth_months")) * tariff_of(repo, state, String(security["burg"]))
+	return int(repo.bal("loan_tariff_worth_months")) * revenue_of(repo, state, String(security["burg"]))
 
-## A town's month of tariff, whole gold (ManorEconomy's tariff of the manor it
-## stands in); 0 for a burg that stands in no manor.
-static func tariff_of(repo: DataRepository, state: GameState, burg: String) -> int:
+## A town's month of revenue, whole gold: ManorEconomy's tax of the manor it
+## stands in, its tariff included; 0 for a burg that stands in no manor.
+static func revenue_of(repo: DataRepository, state: GameState, burg: String) -> int:
 	var cell := int(MapEconomy.burg_cells(repo).get(burg, -1))
 	if cell < 0:
 		return 0
-	return int(ManorEconomy.line_of(repo, state, cell, state.tick)["tariff"])
+	return int(ManorEconomy.line_of(repo, state, cell, state.tick)["tax"])
 
 ## The securities the lender would take that no loan holds, as an order names
 ## them, each {security: {manor: cell} or {tariff: burg}, worth}: for a house
@@ -290,9 +291,9 @@ static func owed_total(state: GameState) -> int:
 ##   zero, to the lender. Paid whole, the loan closes (settle_good). Short, it
 ##   defaults (settle_bad, MissiveWriter.loan_defaulted): a manor the crown
 ##   still holds passes to the house that lent on it (only a house takes a
-##   manor) and the rest is struck out; a tariff stays pledged for what is
-##   left;
-## - a tariff in default pays the lender the town's month of tariff each
+##   manor) and the rest is struck out; a town's revenue stays pledged for
+##   what is left;
+## - a town's revenue in default pays the lender its month of revenue each
 ##   month, as far as the treasury holds and while the crown controls the
 ##   town, until nothing is left.
 ## Then the church: while the crown owes more than loan_church_months of
@@ -344,12 +345,12 @@ static func __fall_due(repo: DataRepository, state: GameState, loan: Dictionary,
 		taken = {"tariff": String(security["burg"])}
 	MissiveLog.add(repo, state, MissiveWriter.loan_defaulted(repo, state, loan, paid, taken))
 
-## A month of a tariff in default: the town's tariff, as far as the treasury
+## A month of a town's revenue in default: its month of revenue, as far as the treasury
 ## holds, to the lender; the loan closes when nothing is left.
 static func __collect(repo: DataRepository, state: GameState, loan: Dictionary, lines: Array) -> void:
 	var security: Dictionary = loan["security"]
-	var tariff := tariff_of(repo, state, String(security["burg"])) if __crowns(repo, state, security) else 0
-	var gold := mini(mini(int(loan["left"]), tariff), __treasury(state))
+	var revenue := revenue_of(repo, state, String(security["burg"])) if __crowns(repo, state, security) else 0
+	var gold := mini(mini(int(loan["left"]), revenue), __treasury(state))
 	var lender := String(loan["lender"])
 	__take(repo, state, lender, gold, Msg.make("loan.reason.tariff_paid",
 		{"lender": lender_word(repo, state, lender), "town": String(security["burg"]), "gold": gold}), lines)

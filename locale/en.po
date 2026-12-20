@@ -2624,7 +2624,7 @@ msgid "data.action.levy_raise.label"
 msgstr "Train the standing army"
 
 msgid "data.action.loan_borrow.label"
-msgstr "Borrow gold against a manor or a town's tariff"
+msgstr "Borrow gold against a manor or a town's revenue"
 
 msgid "data.action.loan_repay.label"
 msgstr "Repay a loan"
@@ -8115,7 +8115,7 @@ msgid "letter.loan.security_manor"
 msgstr "the manor of {manor}"
 
 msgid "letter.loan.security_tariff"
-msgstr "the tariff of {town}"
+msgstr "the revenue of {town}"
 
 msgid "letter.loan.taken_manor"
 msgstr "the manor of {manor}"
@@ -8124,7 +8124,7 @@ msgid "letter.loan.taken_nothing"
 msgstr "nothing: the pledge is not the crown's to give"
 
 msgid "letter.loan.taken_tariff"
-msgstr "the tariff of {town}, each month until the debt is cleared"
+msgstr "the revenue of {town}, each month until the debt is cleared"
 
 msgid "letter.marshal.loss"
 msgstr " · {lost}% lost on the road"
@@ -8323,7 +8323,7 @@ msgid "loan.reason.repaid"
 msgstr "a loan from {lender} repaid in full"
 
 msgid "loan.reason.tariff_paid"
-msgstr "{gold} gold of the tariff of {town} paid to {lender}"
+msgstr "{gold} gold of the revenue of {town} paid to {lender}"
 
 msgid "manor.bars.estimate"
 msgstr "≈ {people_lo}–{people_hi} people (a spy's estimate)"
@@ -9044,7 +9044,7 @@ msgid "order.refused.bad_rush_days"
 msgstr "days must be a whole number above zero"
 
 msgid "order.refused.bad_security"
-msgstr "Pledge a manor of the crown's, or the tariff of a town in a province the crown controls; a foreign realm takes a tariff only"
+msgstr "Pledge a manor of the crown's, or the revenue of a town in a province the crown controls; the guilds and a foreign realm take a town's revenue only"
 
 msgid "order.refused.bad_supply_rate"
 msgstr "The wagons run at 0.8×, 1× or 1.2×"

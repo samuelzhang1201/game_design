@@ -19,7 +19,7 @@ const FORAY_BY_DAY := 120
 const TRIBUTE_FROM := 16
 const TRIBUTE_MONTHS := 6
 const SECOND_WAVE_BY_DAY := 610
-## The most the guilds' loan borrows, against the richest crown town's tariff.
+## The most the guilds' loan borrows, against the richest crown town's revenue.
 const GUILD_GOLD := 2000
 ## The gold a house lends the crown against a manor.
 const HOUSE_GOLD := 2000
@@ -118,7 +118,7 @@ func test_a_loan_repaid_on_time_and_a_loan_defaulted() -> void:
 	# The guilds take a tariff only: the richest crown town's, up to GUILD_GOLD.
 	var tariff: Dictionary = CrownLoans.securities(repo, s, CrownLoans.GUILDS).back()
 	var guild_gold := mini(GUILD_GOLD, int(tariff["worth"]))
-	gut.p("the richest tariff backs %d gold (%s)" % [guild_gold, tariff["security"]])
+	gut.p("the guilds lend %d against %s" % [guild_gold, tariff["security"]])
 	assert_eq(_borrow(k, CrownLoans.GUILDS, guild_gold, tariff["security"]), Msg.ok())
 	var guild_loan := int((k.state.loans.back() as Dictionary)["id"])
 	# Only a house takes a manor. A house's purse holds little above its

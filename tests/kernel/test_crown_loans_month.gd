@@ -165,12 +165,12 @@ func test_a_tariff_in_default_is_paid_until_cleared() -> void:
 		s.tick += 1
 		s.metrics["treasury"] = 100000.0
 		var left := int(loan["left"])
-		var tariff := CrownLoans.tariff_of(data, s, town)
-		assert_gt(tariff, 0)
+		var revenue := CrownLoans.revenue_of(data, s, town)
+		assert_gt(revenue, 0)
 		CrownLoans.settle_month(data, s, 100000)
-		assert_eq(int(s.metrics["treasury"]), 100000 - mini(left, tariff))
+		assert_eq(int(s.metrics["treasury"]), 100000 - mini(left, revenue))
 		if not s.loans.is_empty():
-			assert_eq(int(loan["left"]), left - tariff)
+			assert_eq(int(loan["left"]), left - revenue)
 	assert_eq(CrownLoans.can_lend(data, s, "guilds"), stock)
 
 func test_a_defaulted_tariff_loan_may_be_cleared_early() -> void:
@@ -179,10 +179,10 @@ func test_a_defaulted_tariff_loan_may_be_cleared_early() -> void:
 	var req := ActionRequest.make("LOAN_REPAY", {"loan": int(loan["id"])})
 	s.metrics["treasury"] = float(left - 1)
 	assert_eq(String(sys.validate(req, s)["key"]), "order.refused.loan_short")
-	s.metrics["treasury"] = 1000.0
+	s.metrics["treasury"] = float(left + 1000)
 	assert_true(Msg.is_ok(sys.validate(req, s)))
 	sys.execute(req, s)
-	assert_eq(int(s.metrics["treasury"]), 1000 - left)
+	assert_eq(int(s.metrics["treasury"]), 1000)
 	assert_eq(s.loans, [])
 
 ## A month on the kernel's engine: the loan's line comes before the salaries.
