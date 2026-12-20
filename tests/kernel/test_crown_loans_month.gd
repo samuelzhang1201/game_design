@@ -20,7 +20,7 @@ func _tax(family: String) -> int:
 func _rich_harrow() -> void:
 	var opinion := HouseContract.regard(data, s, "Harrow", -int(s.houses["Harrow"]["memory"]))
 	s.houses["Harrow"]["memory"] = 100 - opinion
-	s.houses["Harrow"]["purse"] = int(data.bal("house_hoard_months")) * _tax("Harrow") + 5000
+	s.houses["Harrow"]["purse"] = int(data.bal("house_lend_months")) * _tax("Harrow") + 5000
 
 ## The crown's cheapest manor outside a town that is worth at least `gold`,
 ## outside the provinces named for `away_from` when one is given.

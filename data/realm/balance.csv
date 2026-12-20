@@ -41,6 +41,7 @@ dues_withhold_max_permille,600,HOUSE DUES: the most a house withholds of its due
 house_household_permille,500,HOUSE PURSE: per mille of what is left of a house's month that its household spends
 house_hoard_permille,120,HOUSE PURSE: per mille of the purse above house_hoard_months months of income that the household spends each month
 house_hoard_months,6,HOUSE PURSE: months of its income a house's purse may hold before the hoard rate applies
+house_lend_months,2,HOUSE PURSE: months of its income a house keeps back when it lends the crown; it lends what its purse holds above them
 house_memory_fade,1,HOUSE MEMORY: points a house's memory moves toward 0 each month
 house_memory_press,-10,HOUSE MEMORY: the memory a house keeps of being pressed for dues
 house_memory_forgive,8,HOUSE MEMORY: the memory a house keeps of a month of its dues forgiven; less or more in proportion

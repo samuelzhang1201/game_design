@@ -74,7 +74,7 @@ static func gift_permille(repo: DataRepository, regard: int) -> int:
 	return at_100 + (100 - regard) * (at_min - at_100) / (100 - lowest)
 
 ## What the lender can lend now, whole gold, never below 0: a house of the
-## realm what its purse holds above house_hoard_months of its month's tax;
+## realm what its purse holds above house_lend_months of its month's tax;
 ## the guilds guild_loan_stock less the sum of every loan of theirs not yet
 ## repaid (what is left of one in default); a realm its treasury.
 static func can_lend(repo: DataRepository, state: GameState, lender: String) -> int:
@@ -83,7 +83,7 @@ static func can_lend(repo: DataRepository, state: GameState, lender: String) -> 
 			if not lender in HouseContract.houses(repo, state):
 				return 0
 			var tax := int((RealmEconomy.realm(repo, state)["by_house"] as Dictionary).get(lender, 0))
-			return maxi(HouseContract.purse_of(state, lender) - int(repo.bal("house_hoard_months")) * tax, 0)
+			return maxi(HouseContract.purse_of(state, lender) - int(repo.bal("house_lend_months")) * tax, 0)
 		"guilds":
 			var lent := 0
 			for loan: Dictionary in state.loans:
