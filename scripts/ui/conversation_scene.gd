@@ -801,17 +801,20 @@ func pose_figure(pose: String, fade := true) -> bool:
 	_place_figure(from, art)
 	art.modulate.a = 0.0
 	box.add_child(art)
-	var tw := create_tween().set_parallel()
-	tw.tween_property(art, "modulate:a", 1.0, secs)
-	tw.tween_method(_place_figure.bind(art), from, to, secs)
+	# Each picture runs its own tween, so a picture freed mid-fade (a new pose,
+	# a new speaker) takes its tween with it.
+	_fade_figure(art, from, to, 1.0, secs)
 	for child: Control in outgoing:
-		tw.tween_property(child, "modulate:a", 0.0, secs)
-		tw.tween_method(_place_figure.bind(child), from, to, secs)
-	tw.chain().tween_callback(func() -> void:
-		for child: Node in outgoing:
-			if is_instance_valid(child):
-				child.queue_free())
+		_fade_figure(child, from, to, 0.0, secs).tween_callback(child.queue_free)
 	return true
+
+## Fades one figure picture to `alpha` while it moves `from` one pose's shift
+## `to` the next; the tween is the picture's own.
+func _fade_figure(art: Control, from: Vector2, to: Vector2, alpha: float, secs: float) -> Tween:
+	var tw := art.create_tween()
+	tw.set_parallel().tween_property(art, "modulate:a", alpha, secs)
+	tw.tween_method(_place_figure.bind(art), from, to, secs)
+	return tw.chain()
 
 ## Sets a figure picture `by` its pose's shift off its box (design px).
 func _place_figure(by: Vector2, art: Control) -> void:
