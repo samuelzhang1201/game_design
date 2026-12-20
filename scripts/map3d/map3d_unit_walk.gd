@@ -1,0 +1,119 @@
+class_name Map3DUnitWalk
+extends RefCounted
+## Where each regiment's piece is drawn and how it is turned (Map3DLayerUnits'
+## walking): the day's march it walks along (Map3DUnits.along_day), the way it
+## last advanced, the yaw it turns toward and the yaw it is at, and its seat on
+## the ground. It owns those; the units layer asks it each frame and on every
+## placing. View-only: nothing reaches the kernel.
+
+## code -> where its piece is DRAWN, world XZ.
+var _shown_xz: Dictionary = {}
+## code -> {heading, trail}: the way it last ADVANCED (Map3DUnits.track).
+var _track: Dictionary = {}
+var _want_yaw: Dictionary = {}  ## code -> the yaw it turns toward
+var _yaw: Dictionary = {}  ## code -> the yaw it is at
+var _days: Dictionary = {}  ## code -> {key, from, to, s0}: its day's march (Map3DUnits.along_day)
+
+
+## Where each piece is drawn, {code: world XZ}.
+func shown_positions() -> Dictionary: return _shown_xz
+func has_position(code: String) -> bool: return _shown_xz.has(code)
+func position_of(code: String, fallback := Vector2.ZERO) -> Vector2: return _shown_xz.get(code, fallback)
+## Draw `code`'s piece at `xz` (a new piece, a ghost, a piece out of its battle).
+func put(code: String, xz: Vector2) -> void: _shown_xz[code] = xz
+func yaw_of(code: String) -> float: return float(_yaw.get(code, 0.0))
+func wanted_yaw_of(code: String) -> float: return float(_want_yaw.get(code, 0.0))
+func yaws() -> Dictionary: return _yaw
+## Whether `code` walks its day's march now (a day known for it, on a running clock).
+func walking(ctx: Map3DContext, code: String) -> bool:
+	return _days.has(code) and Map3DUnits.walking(_days[code], ctx.day_share()) and ctx.clock_speed() > 0
+func has_day(code: String) -> bool: return _days.has(code)
+
+
+## Forget where every piece stood (a review tool lays them afresh).
+func reset() -> void:
+	for kept: Dictionary in [_shown_xz, _track, _want_yaw, _yaw, _days]:
+		kept.clear()
+
+
+## Forget all kept about `code` (its piece was freed).
+func forget(code: String) -> void:
+	for kept: Dictionary in [_shown_xz, _track, _want_yaw, _yaw, _days]:
+		kept.erase(code)
+
+
+## Where the KERNEL has a regiment today, world XZ.
+static func target_xz(ctx: Map3DContext, reg: Dictionary) -> Vector2:
+	return ctx.to_world(ArmyRoute.position_of(ctx.repo, ctx.state(), reg))
+
+
+## A piece's day's march (Map3DUnits.day_march), remade when its row, the day or the couriers turn.
+func day_of(ctx: Map3DContext, code: String) -> Dictionary:
+	var st := ctx.state()
+	var key := [st.regiments.get(code, {}), st.absolute_day(), st.next_courier_id, st.couriers.size()] if st != null else []
+	if not _days.has(code) or _days[code]["key"] != key:
+		var here := target_xz(ctx, Units.row(ctx.repo, code, ctx.state()))
+		_days[code] = Map3DUnits.day_march(ctx.repo, st, code, ctx.meta, here, _shown_xz.get(code, here), ctx.day_share())
+		_days[code]["key"] = key.duplicate(true)
+	return _days[code]
+
+
+## One frame of a marching piece: along its day, its pace and its lag (the
+## turn follows in turn_piece, after the action is synced). `place` re-seats
+## the piece; true when it moved along its march (the HUD redraws).
+func step_piece(ctx: Map3DContext, code: String, piece: Dictionary, delta: float, place: Callable) -> bool:
+	var repo := ctx.repo
+	var moved := false
+	var now: Vector2 = _shown_xz[code]
+	var day := day_of(ctx, code)
+	var want := Map3DUnits.along_day(day, ctx.day_share())
+	var walks := Map3DUnits.walking(day, ctx.day_share()) and ctx.clock_speed() > 0
+	if now != want:
+		_shown_xz[code] = want
+		_track[code] = Map3DUnitTurn.track(repo, piece, _track.get(code, {}), now, want, day, ctx.day_share(), walks)
+		place.call(code, piece)
+		moved = true
+	Map3DUnitRig.keep_pace(repo, piece, day, ctx.day_share(), ctx.clock_speed(), code, delta)
+	Map3DUnitRig.lag(repo, piece, code, (want - now) / maxf(delta, 0.0001), delta if ctx.clock_speed() > 0 else 0.0, ctx.height_at)
+	return moved
+
+
+## The turn after the action is synced: a facing set at the day's end turns the
+## piece without a camera move; a visible piece turns toward its wanted yaw.
+func turn_piece(ctx: Map3DContext, code: String, piece: Dictionary, delta: float, turn_deg_per_s: float,
+		place: Callable) -> void:
+	var repo := ctx.repo
+	var node: Node3D = piece["node"]
+	var walks := walking(ctx, code)
+	var facing := ArmyRoute.facing_of(ctx.state(), code)
+	if facing != Vector2.ZERO:
+		_want_yaw[code] = Map3DUnits.facing_yaw(facing, piece.get("stand_deg", 0.0))
+	if node.visible and (float(_yaw.get(code, 0.0)) != float(_want_yaw.get(code, 0.0)) or Map3DUnitTurn.turning(piece)):
+		_yaw[code] = Map3DUnitTurn.turn(repo, piece, float(_yaw.get(code, 0.0)), float(_want_yaw.get(code, 0.0)), delta, deg_to_rad(turn_deg_per_s), walks or piece.has("rally"))
+		place.call(code, piece)  # re-seated: a long piece turned across a slope meets other ground
+	Map3DRally.step(repo, piece, code, delta, ctx.height_at)  # its men walking out of a battle
+
+
+## Stand a marching piece where it is SHOWN, at the camera's scale, facing its
+## way, SEATED on its footprint (Map3DUnits.seat; 2026-09-24: 斜面上兵人的一部分会被地图盖住).
+## Its scale is kept on the piece (`camp_scale`).
+func seat(ctx: Map3DContext, code: String, piece: Dictionary) -> void:
+	var repo := ctx.repo
+	var xz: Vector2 = _shown_xz[code]
+	var ref_m := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), ctx.view_size.y)
+	var k := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.view_size.y, ref_m,
+		float(piece["height_m"]), piece["size"])
+	piece["camp_scale"] = k
+	var heading := Map3DUnitRig.heading_for(repo, ctx.state(), code, _track.get(code, {}))
+	_want_yaw[code] = Map3DUnits.facing_yaw(heading, piece.get("stand_deg", 0.0))
+	_yaw[code] = _yaw.get(code, _want_yaw[code])
+	var yaw := float(_yaw[code])
+	if piece.get("seat_key", []) != [xz, yaw, k]:  # a pan moves none of it: seated once per stand
+		piece["seat_key"] = [xz, yaw, k]
+		Map3DUnitRig.seat(repo, ctx.height_at, piece, xz, yaw, k)
+		Map3DRally.lay(repo, piece, ctx.height_at)
+
+
+## A battle piece faces its front: its yaw follows the battle's facing.
+func face_front(code: String, piece: Dictionary) -> void:
+	_yaw[code] = Map3DUnits.facing_yaw(WarFront.facing_vector(piece["facing_deg"]))

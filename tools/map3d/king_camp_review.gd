@@ -37,8 +37,7 @@ func _seed_hold_line() -> void:
 		st.king_state = {"x_m": king_at.x, "y_m": king_at.y, "route": [], "follow_code": "",
 			"travel_state": "stationary", "last_advanced_day": st.absolute_day() - 1})
 	session.clock.set_day_progress(share)
-	view._units._days.clear()
-	view._units._shown_xz.clear()
+	view._units._walk.reset()
 	view._units.refresh()
 	_root.day.refresh_king_map()
 	_at3d = at + Vector2(0, 5)
@@ -94,7 +93,7 @@ func _site(ctx: Map3DContext, origin: Vector2, case: String, view: Map3DView, co
 		var ceiling := float(candidates[0]["score"]) - 1.0
 		candidates = candidates.filter(func(c: Dictionary) -> bool: return float(c["score"]) >= ceiling)
 	var presenter := Map3DUnitCamps.new()
-	var piece: Dictionary = view._units._pieces[code]
+	var piece: Dictionary = view._units._build.pieces[code]
 	var scale_m := (piece["node"] as Node3D).basis.get_scale().x * view._units.camp_size_ratio
 	var shown_best := -1
 	for candidate: Dictionary in candidates.slice(0, 180):

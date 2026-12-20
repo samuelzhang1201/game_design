@@ -1495,7 +1495,7 @@ func _print_lines(battle: Dictionary, units: Map3DLayerUnits) -> void:
 	var h := 0.0
 	for side: String in ["att", "def"]:
 		for code: String in battle[side]:
-			var piece: Dictionary = units._pieces.get(code, {})
+			var piece: Dictionary = units._build.pieces.get(code, {})
 			var lo := INF
 			var hi := -INF
 			var across := Vector2(INF, -INF)
@@ -2258,8 +2258,8 @@ func _stage_battle_encounter() -> void:
 	var staged: Map3DLayerUnits = _root.current_screen.map3d_view()._units \
 		if own != "" and _root.current_screen != null and _root.current_screen.has_method("map3d_view") else null
 	if staged != null:
-		staged._drop(own)
-		staged._live.erase(own)  # a hidden layer (symbols) re-cuts its drawn set only when shown again
+		staged._build.drop(own)
+		staged._build.live.erase(own)  # a hidden layer (symbols) re-cuts its drawn set only when shown again
 	if _battle_case == "militia_fight" and _speed >= 0:
 		_start_clock()  # an encounter stopped the clock: play the assault on
 	if own != "" and (_battle_arm != "" or militia) and _zoom3d > 0.0 and _at3d.x < 0.0:

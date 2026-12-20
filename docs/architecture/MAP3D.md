@@ -29,6 +29,22 @@ The decisions about what to show stay pure functions where a test can call them 
 
 The HUD's pieces read their owners through `Map3DHudSources`, handed to `Map3DHud.bind`.
 
+The same rule holds inside a part that has grown several jobs.
+
+- **The units layer** (`Map3DLayerUnits`) coordinates; it owns the screen boxes. Its parts:
+  - `Map3DUnitBuild` owns the pieces, the drawn set and the men leaving a battlefield. It says `piece_ready` and `dropped`.
+  - `Map3DUnitWalk` owns where each piece is drawn, its track, its yaws and its day's march.
+  - `Map3DUnitAction` picks and plays the clips, and owns the halts held to the next footfall.
+  - A part changes another's state only through that part's methods, such as `Map3DUnitWalk.put`.
+- **The duel driver** (`Map3DDuelDriver`) owns the pairs and the figures stepping or waiting. Its parts:
+  - `Map3DDuelPairing` says who fights whom each frame.
+  - `Map3DDuelPace` handles a figure's steps and claims.
+  - `Map3DDuelBout` handles a pair's turns.
+  - `Map3DDuelFalls` owns the bodies and the losses shown.
+  - Pairing, pace and bout are static: they work on what the driver hands them and keep nothing.
+
+A piece or a figure is still a shapeless dictionary that several parts write fields into. #770's step 3 changes that.
+
 ## The two map views
 
 `Map3DOrderView` is the base of `Map3DView` and the WAR ROOM's `WarRoomView`. It carries their shared signals (`army_menu_requested`, `ground_clicked`, `route_clicked`, `route_bent`, `ground_menu_requested`), their `aim`, and the methods the order menus call (`screen_pos_of_px`, `selected_army`, `selected_armies`, `clear_selection`, `believed_position`, `confirm_opened`). `ArmyOrderMenu` and `SpyOrderMenu` hold a `Map3DOrderView` and call it typed. No script calls a view by a member's name in a string.
