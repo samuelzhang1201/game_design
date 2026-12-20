@@ -120,10 +120,10 @@ func _layer(units: Map3DLayerUnits = null) -> Array:
 	vp.size = Vector2i(800, 450)
 	add_child_autofree(vp)
 	var ctx := _ctx()
-	ctx.viewport = vp
+	ctx.cam.viewport = vp
 	var lines := Map3DLayerLines.new()
 	vp.add_child(lines)
-	lines.bind(ctx)
+	lines.bind(ctx, ctx.cam)
 	var view := FakeView.new()
 	autofree(view)
 	var layer := Map3DSupplyLines.new()

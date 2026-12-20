@@ -33,7 +33,7 @@ func _draw() -> void:
 	var halo := hud.halo()
 	if not hud.has_compass_art():
 		draw_arc(c, r.size.x * 0.5 - 2.0, 0.0, TAU, 48, ink, 2.0, true)
-	draw_set_transform(c, Map3DHud.needle_angle(hud.ctx.yaw), Vector2.ONE)
+	draw_set_transform(c, Map3DHud.needle_angle(hud.cam.yaw), Vector2.ONE)
 	var north := PackedVector2Array([Vector2(0, -reach_px), Vector2(w, 0), Vector2(-w, 0)])
 	var south := PackedVector2Array([Vector2(0, reach_px), Vector2(w, 0), Vector2(-w, 0)])
 	if shadow_alpha > 0.0:

@@ -28,6 +28,8 @@ const SEA_MAT := preload("res://scenes/map3d/materials/water_sea.tres")
 @export var bands_full_m := 100000.0
 
 var ctx: Map3DContext
+## The camera this part reads (Map3DCameraView), given at bind.
+var cam: Map3DCameraView
 var _mat: ShaderMaterial
 
 
@@ -52,11 +54,12 @@ func preview_build(p_ctx: Map3DContext) -> void:
 		ctx = p_ctx
 		Map3DPreview.show_placeholder(self, SEA_MAT)
 		return
-	(Map3DPreview.proxy(self, get_script(), "SeaPreview") as Map3DLayerSea).build(p_ctx)
+	(Map3DPreview.proxy(self, get_script(), "SeaPreview") as Map3DLayerSea).build(p_ctx, p_ctx.cam)
 
 
-func build(p_ctx: Map3DContext) -> void:
+func build(p_ctx: Map3DContext, p_cam: Map3DCameraView) -> void:
 	ctx = p_ctx
+	cam = p_cam
 	var p: Array = ctx.meta["pack_px"]
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(float(p[0]), float(p[1])) * float(ctx.meta["m_per_px"]) * plane_span
@@ -73,8 +76,8 @@ func build(p_ctx: Map3DContext) -> void:
 		_mat.set_shader_parameter(k, from_pack[k])
 	_mat.set_shader_parameter("ripples", ctx.water_normals())
 	material_override = _mat
-	if not ctx.camera_moved.is_connected(_on_camera_moved):
-		ctx.camera_moved.connect(_on_camera_moved)
+	if not cam.camera_moved.is_connected(_on_camera_moved):
+		cam.camera_moved.connect(_on_camera_moved)
 	_on_camera_moved()
 
 
@@ -106,8 +109,8 @@ static func natural_share(distance_m: float, full_m: float, bands_m: float) -> f
 func _on_camera_moved() -> void:
 	if _mat == null or ctx == null:
 		return
-	ctx.sea_natural = natural_share(ctx.distance, natural_full_m, bands_full_m)
-	_mat.set_shader_parameter("natural", ctx.sea_natural)
+	cam.sea_natural = natural_share(cam.distance, natural_full_m, bands_full_m)
+	_mat.set_shader_parameter("natural", cam.sea_natural)
 
 
 func material() -> ShaderMaterial:

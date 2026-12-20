@@ -117,7 +117,7 @@ func test_the_markers_are_their_own_layer() -> void:
 	assert_eq((markers as Map3DLayerSettlements).counts(), v._markers.counts())
 	var spec: Dictionary = session.kernel.data.map3d_settlements["capital"]
 	var capital := String(session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])
-	assert_eq(v.context().pick_reach_px(capital, spec, 5000.0), v.context().pick_reach_px(capital, spec, 5000.0))
+	assert_eq(v.context().cam.pick_reach_px(capital, spec, 5000.0), v.context().cam.pick_reach_px(capital, spec, 5000.0))
 	assert_eq(Map3DLayerSettlements.SELECTED_RING_ALWAYS_M, Map3DLayerSettlements.SELECTED_RING_ALWAYS_M)
 	assert_false((markers as Map3DLayerSettlements).selected_visible())
 

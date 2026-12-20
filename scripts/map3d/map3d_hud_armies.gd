@@ -46,7 +46,7 @@ var _open_m := 0.0
 func badge_height() -> float:
 	if ctx == null:
 		return 0.0
-	var seen := float(ctx.meta.get("m_per_px", 50.0)) / maxf(ctx.metres_per_pixel(), 0.0001)
+	var seen := float(ctx.meta.get("m_per_px", 50.0)) / maxf(cam.metres_per_pixel(), 0.0001)
 	return clampf(ctx.repo.bal("map_army_badge_native_px") * seen,
 		badge_min_px, badge_max_px)
 
@@ -59,11 +59,11 @@ func markers() -> Array:
 		return []
 	if src.mode.symbols:
 		_symbol_observations()
-		if _open != "" and not is_equal_approx(ctx.distance, _open_m): _open = ""  # a change of zoom closes it
+		if _open != "" and not is_equal_approx(cam.distance, _open_m): _open = ""  # a change of zoom closes it
 		var layout_key := ["map_army_stack_gap_px", "map3d_declutter_step_px", "map3d_unit_stack_nudge_px",
 			"map3d_unit_stack_leave", "map3d_unit_symbol_sat", "map3d_unit_symbol_lum"].map(ctx.repo.bal)
 		if symbols != null: layout_key.append_array([symbols.marker_size, symbols.card_step, symbols.glyphs.hash()])
-		var symbol_key := [ctx.camera.global_transform, ctx.view_size, ctx.viewport_px_scale(), true,
+		var symbol_key := [cam.camera.global_transform, cam.view_size, cam.viewport_px_scale(), true,
 			_observations_key, _open, src.mode.theme, layout_key]
 		if symbol_key != _key:
 			_cache = _symbol_markers(_observations)
@@ -74,7 +74,7 @@ func markers() -> Array:
 	# the view's size, the render scale, the layer's switch, the date, the
 	# pieces' moves (they are obstacles) and the selection (placed first).
 	var st := src.game.state()
-	var key := [ctx.camera.global_transform, ctx.view_size, ctx.viewport_px_scale(),
+	var key := [cam.camera.global_transform, cam.view_size, cam.viewport_px_scale(),
 		src.mode.military, st.tick if st != null else 0, st.day if st != null else 0,
 		unit_rects().size(), src.units.moves(), src.selection.lit().duplicate()]
 	if key == _key:
@@ -104,7 +104,7 @@ func _symbol_markers(observations: Dictionary = {}) -> Array:
 	if observations.is_empty(): observations = _symbol_observations()
 	var hues: Dictionary = {}  # realm -> its frames' hue, solved once a cut
 	for reg: Dictionary in observations["regiments"]:
-		var at: Variant = ctx.project(ctx.pack_ground(ArmyRoute.position_of(ctx.repo, src.game.state(), reg)))
+		var at: Variant = cam.project(ctx.pack_ground(ArmyRoute.position_of(ctx.repo, src.game.state(), reg)))
 		if at == null: continue
 		var realm := String(reg.get("kingdom_code", ""))
 		if not hues.has(realm): hues[realm] = symbols.hue_of(ctx.repo, realm)
@@ -118,7 +118,7 @@ func _symbol_markers(observations: Dictionary = {}) -> Array:
 	_stacked.clear()
 	for stack: Dictionary in stacks:
 		for m: Dictionary in stack["members"]: _stacked[m["code"]] = stack["lead"]["code"]
-	var frame := Rect2(Vector2.ZERO, ctx.view_size).grow(cell.length())
+	var frame := Rect2(Vector2.ZERO, cam.view_size).grow(cell.length())
 	stacks = stacks.filter(func(stack: Dictionary) -> bool: return frame.has_point(stack["lead"]["pos"]))
 	var out := symbols.layout(ctx.repo, stacks, _on_land, hud().badges().badges().map(func(b: ManorBadge) -> Rect2: return b.rect))
 	return out if _open == "" else _opened(out, stacks)
@@ -126,7 +126,7 @@ func _symbol_markers(observations: Dictionary = {}) -> Array:
 
 ## Whether a design px of the view lies on land.
 func _on_land(pos: Vector2) -> bool:
-	var ground: Variant = ctx.ground_at(pos)
+	var ground: Variant = cam.ground_at(pos)
 	return ground != null and (ground as Vector3).y > float(ctx.meta.get("sea_y", 0.0))
 
 
@@ -154,7 +154,7 @@ func opens_stack(picked: Dictionary) -> bool:
 	var was := _open
 	if closed:
 		_open = code
-		_open_m = ctx.distance
+		_open_m = cam.distance
 	elif _open != "" and (String(picked.get("kind", "")) != "army" or _stacked.get(code, "") != _stacked.get(_open, "")):
 		_open = ""
 	if _open != was: stack_toggled.emit()
@@ -163,10 +163,10 @@ func opens_stack(picked: Dictionary) -> bool:
 
 func _cut() -> Array:
 	var repo := ctx.repo
-	var camera := ctx.camera
-	var s := ctx.viewport_px_scale()
+	var camera := cam.camera
+	var s := cam.viewport_px_scale()
 	var h := badge_height()
-	var frame := Rect2(Vector2.ZERO, ctx.view_size).grow(h * 4.0)
+	var frame := Rect2(Vector2.ZERO, cam.view_size).grow(h * 4.0)
 	var points: Array = []
 	for r: Dictionary in src.game.regiments():
 		if src.units.has_piece(String(r["regiment_code"])):
@@ -184,7 +184,7 @@ func _cut() -> Array:
 			points.append(pt)
 	if points.is_empty():
 		return []
-	var keep_off: Array = ctx.settlement_rects()
+	var keep_off: Array = cam.settlement_rects()
 	keep_off.append_array(unit_rects().values())
 	# the names: the kingdoms' and the capital's (review 2026-10-12: a fleet in
 	# port lay over the capital's, then dodged onto the kingdom's)
@@ -295,7 +295,7 @@ func _draw_routes(regiments: Array) -> void:
 	var st := src.game.state()
 	if st == null:
 		return
-	var s := ctx.viewport_px_scale()
+	var s := cam.viewport_px_scale()
 	var w := route_px
 	var shown: Dictionary = {}
 	var origins_ready := false
@@ -330,7 +330,7 @@ func route_ends() -> Array:
 	var st := src.game.state() if bound() else null
 	if st == null or not src.mode.military:
 		return out
-	var s := ctx.viewport_px_scale()
+	var s := cam.viewport_px_scale()
 	for r: Dictionary in src.game.regiments():
 		var code := String(r["regiment_code"])
 		if src.game.fogged(code) or ArmyRoute.order_of(ctx.repo, st, code) != ArmySystem.ORDER_MARCH:
@@ -347,6 +347,6 @@ func route_ends() -> Array:
 func _screen_of(pack: Vector2) -> Variant:
 	var xz := Map3DGeometry.pack_to_world(ctx.meta, pack)
 	var p := Vector3(xz.x, ctx.height_at(xz), xz.y)
-	if ctx.camera.is_position_behind(p):
+	if cam.camera.is_position_behind(p):
 		return null
-	return ctx.camera.unproject_position(p)
+	return cam.camera.unproject_position(p)

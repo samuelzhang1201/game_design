@@ -1,8 +1,9 @@
 extends GutTest
 ## The 3D map's structure (docs/architecture/MAP3D.md): no part of the map
 ## holds the view; no script reaches the view's parts; no script calls a map
-## view by a member's name in a string. Comments and strings are cut before
-## the scan.
+## view by a member's name in a string; a part reads the tier, the game and the
+## camera from what it was given, never through the context. Comments and
+## strings are cut before the scan.
 
 const VIEW := "res://scripts/map3d/map3d_view.gd"
 const ORDER_VIEW := "res://scripts/map3d/map3d_order_view.gd"
@@ -81,3 +82,27 @@ func test_no_script_calls_a_map_view_by_name() -> void:
 		for m: RegExMatch in re.search_all(src):
 			bad.append("%s: %s" % [path, m.get_string(0)])
 	assert_eq(bad, PackedStringArray(), "the order menus and screens call the views typed")
+
+
+## The context assembles the narrow views (qual, game, cam); a part is given the ones
+## it reads. Only the assemblers reach them through it: the view, the preview, the
+## feed, the context itself, and an editor preview building itself (preview_build,
+## set_preview) from the preview's context.
+func test_no_part_reads_a_narrow_view_through_the_context() -> void:
+	const ASSEMBLERS := ["map3d_view.gd", "map3d_preview.gd", "map3d_feed.gd", "map3d_context.gd"]
+	var reach := RegEx.create_from_string("\\b(?:ctx|p_ctx|context|_ctx)\\.(?:qual|game|cam)\\b")
+	var func_re := RegEx.create_from_string("(?m)^(?:static )?func (\\w+)\\(")
+	var bad := PackedStringArray()
+	for path in _scripts():
+		if not path.begins_with("res://scripts/map3d/") or path.get_file() in ASSEMBLERS:
+			continue
+		var src := _code(path)
+		var starts: Array = func_re.search_all(src)
+		for m: RegExMatch in reach.search_all(src):
+			var owner_name := ""
+			for f: RegExMatch in starts:
+				if f.get_start() < m.get_start():
+					owner_name = f.get_string(1)
+			if owner_name not in ["preview_build", "set_preview"]:
+				bad.append("%s (%s): %s" % [path.get_file(), owner_name, m.get_string(0)])
+	assert_eq(bad, PackedStringArray(), "a part gets the views it reads at bind")

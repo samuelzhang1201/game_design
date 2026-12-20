@@ -52,7 +52,7 @@ func _draw_aim() -> void:
 		return
 	# To the pointer while aiming; to the clicked destination while its
 	# confirm is asked.
-	var hit: Variant = ctx.ground_at(get_local_mouse_position())
+	var hit: Variant = cam.ground_at(get_local_mouse_position())
 	if src.aim.dest.x >= 0.0:
 		hit = ctx.ground_of_pack(src.aim.dest)
 	if hit == null:
@@ -79,7 +79,7 @@ func _draw_aim() -> void:
 	for i in range(1, world.size()):
 		total += (world[i - 1] as Vector2).distance_to(world[i])
 	total *= k
-	var step := MapRuler.tick_step(ctx.metres_per_pixel() * k, repo.bal("map_ruler_tick_min_px"))
+	var step := MapRuler.tick_step(cam.metres_per_pixel() * k, repo.bal("map_ruler_tick_min_px"))
 	var ticks := PackedVector2Array()
 	if total > 0.0:
 		for d in MapRuler.ticks(total, step):

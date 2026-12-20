@@ -46,6 +46,8 @@ var _sound := Map3DUnitSound.new()  ## the marching pieces' loops
 @export_range(0.0, 1.0) var ghost_alpha := 0.35
 
 var ctx: Map3DContext
+## The camera this part reads (Map3DCameraView), given at bind.
+var cam: Map3DCameraView
 ## The game this part draws (Map3DGameView), given at bind.
 var game: Map3DGameView
 ## The graphics tier the camps' road clearance is sampled at (Map3DQualityView); unset at bind: high's.
@@ -91,12 +93,13 @@ func apply_battle_snapshot(snapshot: Dictionary) -> void:
 func hear(ground: Map3DDustGround) -> void: _sound.ground = ground
 
 
-func bind(p_ctx: Map3DContext, p_game: Map3DGameView, p_qual: Map3DQualityView = null) -> void:
+func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_qual: Map3DQualityView = null) -> void:
 	ctx = p_ctx
+	cam = p_cam
 	game = p_game
 	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
-	if not ctx.camera_moved.is_connected(_on_camera_moved):
-		ctx.camera_moved.connect(_on_camera_moved)
+	if not cam.camera_moved.is_connected(_on_camera_moved):
+		cam.camera_moved.connect(_on_camera_moved)
 
 
 ## Shown or hidden (built on the first showing, then only hidden).
@@ -125,7 +128,7 @@ func set_preview(on: bool) -> void:
 
 
 func preview_build(p_ctx: Map3DContext) -> void:
-	bind(p_ctx, p_ctx.game)
+	bind(p_ctx, p_ctx.cam, p_ctx.game)
 	Map3DPreview.prepare(self, p_ctx)
 	if p_ctx.meta.is_empty():
 		return
@@ -138,14 +141,14 @@ func preview_build(p_ctx: Map3DContext) -> void:
 func _on_camera_moved() -> void:
 	if not _placeable():
 		return
-	if _build.roster_was.is_empty() or _placed_size != ctx.view_size:  # a piece's size is the view's
+	if _build.roster_was.is_empty() or _placed_size != cam.view_size:  # a piece's size is the view's
 		refresh()
 		return
 	for code: String in _build.live: _box(code, _build.pieces[code])
 
 
 ## Whether pieces can be placed: shown, bound, and in the tree (a view handed between screens is not: the title's).
-func _placeable() -> bool: return ctx != null and shown and ctx.camera != null and is_inside_tree()
+func _placeable() -> bool: return ctx != null and shown and cam.camera != null and is_inside_tree()
 
 
 ## Every piece placed (never turned by the camera); the drawn SET re-cut only when the state it reads moved.
@@ -158,7 +161,7 @@ func refresh() -> void:
 	_build.realm_flags = realm_flags
 	_build.national_standard = national_standard
 	_build.recut(ctx, game)
-	_placed_size = ctx.view_size
+	_placed_size = cam.view_size
 	_rects.clear()
 	_unboxed.clear()
 	for code: String in _build.live: _place(code, _build.pieces[code])
@@ -178,11 +181,11 @@ func _forget(code: String, piece: Dictionary) -> void:
 func _place(code: String, piece: Dictionary) -> void:
 	if piece.get("layout", "") == "physical_groups":
 		piece.merge({"gap": formation_gap, "centre": Map3DUnitWalk.target_xz(ctx, game, Units.row(ctx.repo, code, game.state()))}, true)  # the block's spacing (stand_xz)
-		BattleGroupsView.place(ctx, piece, _walk.position_of(code), figure_footprint_gap, _selected.has(code))
+		BattleGroupsView.place(ctx, cam, piece, _walk.position_of(code), figure_footprint_gap, _selected.has(code))
 		_walk.face_front(code, piece)
 		_box(code, piece)
 		return
-	_walk.seat(ctx, game, code, piece)
+	_walk.seat(ctx, cam, game, code, piece)
 	_box(code, piece)
 	Map3DUnitGlow.place(ctx.repo, ctx.height_at, piece, _selected.has(code), float(piece["camp_scale"]))
 
@@ -195,13 +198,13 @@ func _box(code: String, piece: Dictionary) -> void:
 		_unboxed[code] = true
 		return
 	var ground: Vector3 = piece["ground"]
-	if ctx.camera.is_position_behind(ground):
+	if cam.camera.is_position_behind(ground):
 		show_piece(piece, false)
 		return
 	var k := float(piece["camp_scale"])
-	var box := Map3DUnits.screen_box(ctx.camera, ground, float(piece["height_m"]) * k,
-		float(piece["half_w_m"]) * k, ctx.viewport_px_scale())
-	show_piece(piece, true, Rect2(Vector2.ZERO, ctx.view_size).grow(ctx.repo.bal("map_army_pick_px")).intersects(box))
+	var box := Map3DUnits.screen_box(cam.camera, ground, float(piece["height_m"]) * k,
+		float(piece["half_w_m"]) * k, cam.viewport_px_scale())
+	show_piece(piece, true, Rect2(Vector2.ZERO, cam.view_size).grow(ctx.repo.bal("map_army_pick_px")).intersects(box))
 	_rects[code] = box
 
 
@@ -234,11 +237,11 @@ func step(delta: float) -> bool:
 		var node: Node3D = piece["node"]
 		_camps.sync(self, ctx, game, qual.road_step(), code, piece, _walk.position_of(code),
 			_walk.yaw_of(code), float(piece.get("camp_scale", node.basis.get_scale().x)) * camp_size_ratio, camp_back_m)
-	_camps.prune(pieces); _sound.sync(repo, ctx.camera, pieces, delta)  # the march's sound
+	_camps.prune(pieces); _sound.sync(repo, cam.camera, pieces, delta)  # the march's sound
 	_act.settle.step(self, delta)  # held halts drop into their guard on the footfall
 	_sync_scouts()
 	_build.step_leaving(ctx, delta)
-	_sync_battle_signals(); _duels.step(ctx, game, pieces, delta, _place)  # the duels, after the actions are synced
+	_sync_battle_signals(); _duels.step(ctx, cam, game, pieces, delta, _place)  # the duels, after the actions are synced
 	if moved:
 		_moves += 1
 	return moved
@@ -277,7 +280,7 @@ func built_piece(code: String) -> Dictionary: return _build.pieces.get(code, {})
 ## A battle's are cut here, once however often its figures were placed since.
 func screen_rects() -> Dictionary:
 	for code: String in _unboxed:
-		var box := BattleGroupsView.boxes(ctx, _build.pieces[code])
+		var box := BattleGroupsView.boxes(ctx, cam, _build.pieces[code])
 		if box.has_area(): _rects[code] = box
 	_unboxed.clear()
 	return _rects

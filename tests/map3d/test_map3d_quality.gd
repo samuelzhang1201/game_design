@@ -119,7 +119,7 @@ func test_a_lower_render_scale_renders_fewer_pixels() -> void:
 	assert_eq(v._viewport.size, Vector2i(800, 450))
 	v.set_quality("low")
 	assert_eq(v._viewport.size, Vector2i(int(800 * 0.67), int(450 * 0.67)))
-	assert_almost_eq(v.context().viewport_px_scale(), 0.67, 0.0001)
+	assert_almost_eq(v.context().cam.viewport_px_scale(), 0.67, 0.0001)
 	var ink := v._lines.line_mesh("Kingdoms").surface_get_material(0) as ShaderMaterial
 	assert_almost_eq(float(ink.get_shader_parameter("width_px")),
 		float(Map3DLayerLines.KINGDOM_INK.get_shader_parameter("width_px")) * 0.67, 0.0001,
@@ -132,11 +132,11 @@ func test_picks_round_trip_at_any_render_scale() -> void:
 		v.set_quality(tier)
 		var c := v.context()
 		var checked := 0
-		for e: Dictionary in c.projected_settlements():
+		for e: Dictionary in c.cam.projected_settlements():
 			var p: Vector2 = e["screen"]
 			if not bool(e["shown"]) or not Rect2(Vector2.ZERO, v.size).has_point(p):
 				continue
-			var hit: Variant = c.ground_at(p)
+			var hit: Variant = c.cam.ground_at(p)
 			assert_not_null(hit)
 			var w: Vector3 = e["world"]
 			assert_almost_eq((hit as Vector3).x, w.x, 1.0, "%s at %s" % [e["code"], tier])
@@ -192,7 +192,7 @@ func test_the_hud_is_drawn_once_a_frame_however_often_it_is_asked() -> void:
 	hud.hz = 0.0
 	hud._process(0.0)
 	var n := hud.redraws
-	v.context().camera_moved.emit()
+	v.context().cam.camera_moved.emit()
 	hud.refresh()
 	assert_eq(hud.redraws, n, "asked, not yet drawn")
 	hud._process(0.0)

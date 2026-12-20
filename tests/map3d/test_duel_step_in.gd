@@ -33,7 +33,7 @@ func _piece(code: String, y_m: int, facing_deg: int) -> Dictionary:
 
 
 func _place(_code: String, piece: Dictionary) -> void:
-	Map3DBattleGroups.place(ctx, piece, Vector2.ZERO, 1.6, false)
+	Map3DBattleGroups.place(ctx, ctx.cam, piece, Vector2.ZERO, 1.6, false)
 
 
 static func _drawn(child: Dictionary) -> Vector2:

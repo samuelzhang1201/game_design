@@ -17,6 +17,8 @@ const RIVER_MAT := preload("res://scenes/map3d/materials/water_river.tres")
 @export var preview := false: set = set_preview
 
 var ctx: Map3DContext
+## The camera this part reads (Map3DCameraView), given at bind.
+var cam: Map3DCameraView
 ## The graphics tier this part follows (Map3DQualityView); unset at bind: high's.
 var qual: Map3DQualityView
 var _mat: ShaderMaterial
@@ -55,7 +57,7 @@ func preview_build(p_ctx: Map3DContext) -> void:
 		Map3DPreview.show_placeholder(self, RIVER_MAT)
 		return
 	var twin := Map3DPreview.proxy(self, get_script(), "RiversPreview") as Map3DLayerRivers
-	twin.build(p_ctx, p_ctx.repo.map3d_scene())
+	twin.build(p_ctx, p_ctx.cam, p_ctx.repo.map3d_scene())
 	twin.apply_scale()
 
 
@@ -77,8 +79,9 @@ static func arrays_for(p_ctx: Map3DContext, scene_dir: String, step: float) -> D
 	return {"arrays": arrays, "courses": drawn}
 
 
-func build(p_ctx: Map3DContext, scene_path: String, p_qual: Map3DQualityView = null) -> void:
+func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, scene_path: String, p_qual: Map3DQualityView = null) -> void:
 	ctx = p_ctx
+	cam = p_cam
 	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	var got := arrays_for(ctx, Map3DWorldLoader.data_dir(scene_path), qual.river_step())
 	_courses = got["courses"]
@@ -98,8 +101,9 @@ func build(p_ctx: Map3DContext, scene_path: String, p_qual: Map3DQualityView = n
 ## The build's baked rivers (Map3DLayerBake): drawn as they are, the
 ## loaded resource shared and never edited; no courses kept (the bridges
 ## were baked with them).
-func build_baked(p_ctx: Map3DContext, baked: ArrayMesh) -> void:
+func build_baked(p_ctx: Map3DContext, p_cam: Map3DCameraView, baked: ArrayMesh) -> void:
 	ctx = p_ctx
+	cam = p_cam
 	_courses = []
 	_make_material()
 	mesh = baked if baked != null and baked.get_surface_count() > 0 else null
@@ -140,8 +144,8 @@ func _make_material() -> void:
 	for k: String in from_pack:
 		_mat.set_shader_parameter(river_name_of(k), from_pack[k])
 	_mat.set_shader_parameter("ripples", ctx.water_normals())
-	if not ctx.camera_moved.is_connected(_on_camera_moved):
-		ctx.camera_moved.connect(_on_camera_moved)
+	if not cam.camera_moved.is_connected(_on_camera_moved):
+		cam.camera_moved.connect(_on_camera_moved)
 	_on_camera_moved()
 
 
@@ -153,7 +157,7 @@ static func river_name_of(sea_uniform: String) -> String:
 func _on_camera_moved() -> void:
 	if _mat == null or ctx == null:
 		return
-	_mat.set_shader_parameter("natural", ctx.sea_natural)
+	_mat.set_shader_parameter("natural", cam.sea_natural)
 
 
 ## The lines' screen-px values in SubViewport px, and the metres per px per
@@ -161,8 +165,8 @@ func _on_camera_moved() -> void:
 func apply_scale() -> void:
 	if _mat == null:
 		return
-	var s := ctx.viewport_px_scale()
-	var per_dist := ctx.px_per_dist()
+	var s := cam.viewport_px_scale()
+	var per_dist := cam.px_per_dist()
 	_mat.set_shader_parameter("px_per_dist", per_dist)
 	_mat.set_shader_parameter("min_px", float((RIVER_MAT as ShaderMaterial).get_shader_parameter("min_px")) * s)
 

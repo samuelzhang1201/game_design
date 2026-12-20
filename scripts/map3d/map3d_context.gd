@@ -6,9 +6,6 @@ extends RefCounted
 ## for the view. Map3DView makes one at load; an editor preview (Task 22)
 ## makes one from the pack alone.
 
-## The rig moved the camera; the HUD redraws on it.
-@warning_ignore("unused_signal")  # emitted by Map3DCameraRig, which owns the pose
-signal camera_moved
 
 var repo: DataRepository
 ## The build's root metadata `map3d_world`: {m_per_px, pack_origin, pack_px, sea_y}.
@@ -17,31 +14,19 @@ var bounds := Rect2()
 var world: Node3D
 ## The world's Terrain3D, or null (test fixtures, previews without terrain).
 var terrain: Node
-var camera: Camera3D
-var viewport: SubViewport
-## The view's size, design px (Map3DView keeps it current).
-var view_size := Vector2.ONE
-## The rig's pose: Map3DCameraRig writes these, then emits camera_moved.
-var target := Vector2.ZERO
-var distance := 1.0
-## How natural the water reads at this distance (the sea's share; the rivers follow).
-var sea_natural := 0.0
-var yaw := 0.0
 ## The graphics tier (the view's): what the SubViewport's pixel scale follows.
 ## The parts whose look follows the tier get it themselves at bind (MAP3D.md).
 var qual: Map3DQualityView
 ## The game the map draws (the screen's feed, DEV MODE): the parts that read it get it at bind.
 var game: Map3DGameView
-## -> float, window px per design px (the canvas_items stretch). Unset: 1.
-var window_scale_fn: Callable = Callable()
+## The camera and the view it draws into (Map3DCameraRig writes its pose): the parts that read it get it at bind.
+var cam: Map3DCameraView
 ## Test seam: when valid, replaces the terrain lookup in height_at.
 var height_fn: Callable = Callable()
 var _water_normals: NoiseTexture2D
 var _marked: Array = []
 var _burg_ground: Dictionary = {}
 var _pack_ground: Dictionary = {}
-var _proj_key: Array = []
-var _proj: Array = []
 var _houses: Dictionary = {}
 var _houses_loaded := false
 
@@ -53,6 +38,7 @@ func _init(p_repo: DataRepository, p_meta: Dictionary, p_world: Node3D = null) -
 	world = p_world
 	qual = Map3DQualityView.new(repo)
 	game = Map3DGameView.new(repo)
+	cam = Map3DCameraView.new(self, qual)
 	if world != null:
 		terrain = world.get_node_or_null("Terrain3D")
 
@@ -60,19 +46,6 @@ func _init(p_repo: DataRepository, p_meta: Dictionary, p_world: Node3D = null) -
 ## The built world at `scene_path` — Map3DWorldLoader.instance (Task 14).
 static func instance_world(scene_path: String) -> Node3D:
 	return Map3DWorldLoader.instance(scene_path)
-
-
-
-
-
-
-func window_scale() -> float:
-	return float(window_scale_fn.call()) if window_scale_fn.is_valid() else 1.0
-
-
-## SubViewport px per design px: every projection, ray and px uniform uses it.
-func viewport_px_scale() -> float:
-	return Map3DQuality.px_scale(qual.q(), window_scale())
 
 
 ## Ground height at a world XZ: the terrain's where it has data, never below
@@ -107,38 +80,9 @@ func home(of: GameState = null) -> Vector2:
 	return bounds.get_center() if burg.is_empty() else to_world(Vector2(float(burg["x"]), float(burg["y"])))
 
 
-
 func ground_of_pack(pack_px: Vector2) -> Vector3:
 	var xz := to_world(pack_px)
 	return Vector3(xz.x, height_at(xz), xz.y)
-
-
-## A world point in design px, or null behind the camera.
-func project(world_pos: Vector3) -> Variant:
-	if camera == null or camera.is_position_behind(world_pos):
-		return null
-	return camera.unproject_position(world_pos) / viewport_px_scale()
-
-
-## The ground under a point of the view (design px), or null for the sky.
-func ground_at(pos: Vector2) -> Variant:
-	if camera == null:
-		return null
-	var px := pos * viewport_px_scale()
-	return Map3DGeometry.ground_hit(camera.project_ray_origin(px),
-		camera.project_ray_normal(px), height_at)
-
-
-## Ground metres under one design px at the target (the scale bar's measure).
-func metres_per_pixel() -> float:
-	return Map3DGeometry.metres_per_pixel(distance, repo.bal("map3d_fov_deg"),
-		maxf(view_size.y, 1.0))
-
-
-## Metres per SubViewport px per metre of camera distance (every screen-constant shader).
-func px_per_dist() -> float:
-	var h := float(maxi(viewport.size.y, 1)) if viewport != null else 1.0
-	return 2.0 * tan(deg_to_rad(repo.bal("map3d_fov_deg")) * 0.5) / h
 
 
 ## The ripple normal map both waters share (was Map3DView.water_normals): the
@@ -171,7 +115,7 @@ func settle_ground() -> void:
 	for code: String in marked_burgs():
 		var b: Dictionary = repo.burgs[code]
 		_burg_ground[code] = ground_of_pack(Vector2(float(b["x"]), float(b["y"])))
-	_proj_key = []
+	cam.forget_projection()  # the settlements stand on their ground now
 
 
 func burg_ground(code: String) -> Vector3:
@@ -192,54 +136,6 @@ func cell_ground(id: int) -> Vector3:
 	return pack_ground(MapTerrain.cell_center(repo, repo.cells[id]))
 
 
-## Every marked settlement as the camera sees it now, cut once per pose:
-## {code, spec, world, screen (design px), behind, shown}. `shown` is what
-## settlement_ring.gdshader still draws: before the camera and short of its
-## tier's max_view_m x the ring's fade_start (where the ring begins to fade).
-func projected_settlements() -> Array:
-	if camera == null:
-		return []
-	var key := [camera.global_transform, view_size, viewport_px_scale()]
-	if key == _proj_key:
-		return _proj
-	var out: Array = []
-	var s := viewport_px_scale()
-	var eye := camera.global_position
-	var fade_start := Map3DLayerSettlements.fade_start()
-	for code: String in marked_burgs():
-		var spec: Dictionary = repo.map3d_settlements[String(repo.burgs[code].get("group", ""))]
-		var w := burg_ground(code)
-		var behind := camera.is_position_behind(w)
-		out.append({"code": code, "spec": spec, "world": w,
-			"screen": camera.unproject_position(w) / s, "behind": behind,
-			"shown": not behind and eye.distance_to(w) < float(spec["max_view_m"]) * fade_start})
-	# shared, cached per pose: callers read it, never mutate it
-	out.make_read_only()
-	_proj = out
-	_proj_key = key
-	return out
-
-
-## The screen squares (design px) of every DRAWN settlement dot — what the
-## counters and landmarks keep clear of (was Map3DView._settlement_marks).
-## Sizes on Map3DLayerSettlements.drawn_px, NEVER pick_reach_px's ground
-## footprint (conflating the two crowds landmarks out of ground where the dot
-## is hidden).
-## A hidden dot — nearer than the dot's own threshold, or `shown` false — no rect.
-func settlement_rects() -> Array:
-	var out: Array = []
-	var min_view_m := Map3DGeometry.settlement_dot_min_view_m(repo, meta, view_size.y)
-	for e: Dictionary in projected_settlements():
-		if not bool(e["shown"]):
-			continue
-		var dist_m := camera.global_position.distance_to(e["world"] as Vector3)
-		if min_view_m > 0.0 and dist_m <= min_view_m:
-			continue
-		var r := Map3DLayerSettlements.drawn_px(e["spec"]) * 0.5 + 2.0
-		out.append(Rect2((e["screen"] as Vector2) - Vector2(r, r), Vector2(r, r) * 2.0))
-	return out
-
-
 ## The build's baked houses, grouped by burg (spec 2026-09-20 §3), parsed once
 ## (Map3DAssetCache); a build without them is {} and no houses are drawn.
 func houses() -> Dictionary:
@@ -249,12 +145,3 @@ func houses() -> Dictionary:
 	return _houses
 
 
-## A settlement's click reach in DESIGN px: its cluster's projected ground
-## radius, never below map3d_pick_px, whether or not its dot is drawn. NOT
-## settlement_rects()' measure (the dot's on-screen size).
-## `spec` unused, kept for callers holding the row.
-func pick_reach_px(code: String, _spec: Dictionary, dist_m: float) -> float:
-	var world_r := Map3DHouses.footprint_radius_m(repo.burgs.get(code, {}), repo)
-	var m_per_px := Map3DGeometry.metres_per_pixel(dist_m, repo.bal("map3d_fov_deg"),
-		maxf(view_size.y, 1.0))
-	return maxf(world_r / maxf(m_per_px, 0.0001), repo.bal("map3d_pick_px"))

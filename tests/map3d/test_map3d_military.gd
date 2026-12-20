@@ -411,7 +411,7 @@ func test_every_unit_round_a_town_is_in_one_symbol() -> void:
 	var codes := _capital_units()
 	assert_gt(codes.size(), 1, "more than one unit stands round the capital")
 	v.look_at_pack(_capital_xy(), Map3DGeometry.distance_for_bar(session.kernel.data, v._ctx.meta,
-		session.kernel.data.bal("map3d_unit_symbol_enter_scale") * 1.2, v._ctx.view_size.y))
+		session.kernel.data.bal("map3d_unit_symbol_enter_scale") * 1.2, v._ctx.cam.view_size.y))
 	for c: String in codes:
 		assert_true(v._hud.armies().unit_rects().has(c), "%s has one unit rectangle" % c)
 		assert_eq(v._hud.armies().markers().filter(func(m: Map3DSymbolMarker) -> bool: return m.codes.has(c)).size(), 1, "%s is in one symbol" % c)

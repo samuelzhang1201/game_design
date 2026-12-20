@@ -10,6 +10,8 @@ extends Node3D
 @export var stride_m := 2.4
 
 var ctx: Map3DContext
+## The camera this part reads (Map3DCameraView), given at bind.
+var cam: Map3DCameraView
 ## The game this part draws (Map3DGameView), given at bind.
 var game: Map3DGameView
 var selected := false
@@ -37,14 +39,15 @@ func set_preview(on: bool) -> void:
 		Map3DPreview.prepare(self, context)
 		var viewport := Map3DWorld.editor_viewport_3d()
 		if viewport != null:
-			context.camera = viewport.get_camera_3d()
-		bind(context, context.game)
+			context.cam.camera = viewport.get_camera_3d()
+		bind(context, context.cam, context.game)
 		apply_snapshot({"king": KingSystem.initial_state(context.repo), "king_path": []})
 		step(0.0)
 	Map3DPreview.sync_viewport(self)
 
-func bind(context: Map3DContext, p_game: Map3DGameView) -> void:
+func bind(context: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView) -> void:
 	ctx = context
+	cam = p_cam
 	game = p_game
 
 func apply_snapshot(snapshot: Dictionary) -> void:
@@ -89,7 +92,7 @@ func screen_rect() -> Rect2:
 
 func step(delta: float) -> void:
 	_rect = Rect2()
-	if ctx == null or ctx.camera == null or model == null or (_snapshot.get("king", {}) as Dictionary).is_empty():
+	if ctx == null or cam.camera == null or model == null or (_snapshot.get("king", {}) as Dictionary).is_empty():
 		visible = false
 		return
 	visible = true
@@ -110,8 +113,8 @@ func step(delta: float) -> void:
 	if heading == Vector2.ZERO and not path.is_empty():
 		heading = Vector2(path[0]) - position_m(0.0)
 	var yaw := Map3DUnits.yaw_for(heading, Vector2.ZERO, at)
-	var ref_m := Map3DGeometry.distance_for_bar(ctx.repo, ctx.meta, ctx.repo.bal("map3d_zoom_start_scale"), ctx.view_size.y)
-	var scale_m := Map3DUnits.scale_for(ctx.repo, ctx.repo.bal("map3d_fov_deg"), ctx.view_size.y,
+	var ref_m := Map3DGeometry.distance_for_bar(ctx.repo, ctx.meta, ctx.repo.bal("map3d_zoom_start_scale"), cam.view_size.y)
+	var scale_m := Map3DUnits.scale_for(ctx.repo, ctx.repo.bal("map3d_fov_deg"), cam.view_size.y,
 		ref_m, float(_piece["height_m"]), size_ratio)
 	Map3DUnitRig.seat(ctx.repo, ctx.height_at, _piece, at, yaw, scale_m)
 	Map3DUnitGlow.place(ctx.repo, ctx.height_at, _piece, selected, scale_m)
@@ -131,8 +134,8 @@ func step(delta: float) -> void:
 
 	_previous = at
 	_command_s = maxf(_command_s - delta, 0.0)
-	_rect = Map3DUnits.screen_box(ctx.camera, position, float(_piece["height_m"]) * scale_m,
-		(_piece["extent"] as Vector2).x * scale_m, ctx.viewport_px_scale())
+	_rect = Map3DUnits.screen_box(cam.camera, position, float(_piece["height_m"]) * scale_m,
+		(_piece["extent"] as Vector2).x * scale_m, cam.viewport_px_scale())
 
 
 static func entry(snapshot: Dictionary, repo: DataRepository, state: GameState) -> Dictionary:

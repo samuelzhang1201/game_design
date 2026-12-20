@@ -33,6 +33,8 @@ const PIECES := ["Labels", "Landmarks", "HeatLegend", "ManorBars", "Badges", "Ar
 
 var ctx: Map3DContext
 var src: Map3DHudSources
+## The camera the HUD redraws with (src.cam).
+var cam: Map3DCameraView
 ## Redraws per second at most (graphics_quality hud_hz; 0 = on every move).
 var hz := 0.0
 ## Test seam: how many times the HUD has redrawn.
@@ -108,6 +110,7 @@ static func _make_piece(piece_name: String) -> Map3DHudPiece:
 func bind(p_ctx: Map3DContext, p_src: Map3DHudSources) -> void:
 	ctx = p_ctx
 	src = p_src
+	cam = p_src.cam
 	if _compass != null:  # it turns with this map's clock: none in a preview
 		_compass.data = ctx.repo
 		_compass.speed_fn = src.game.clock_speed
@@ -118,8 +121,8 @@ func bind(p_ctx: Map3DContext, p_src: Map3DHudSources) -> void:
 		_needle.hud = self
 	var tab := get_node_or_null("LegendTab") as Button
 	if tab != null: tab.text = Words.say(ctx.repo, src.game.state(), "ui.map.legend")
-	if not ctx.camera_moved.is_connected(refresh):
-		ctx.camera_moved.connect(refresh)
+	if not cam.camera_moved.is_connected(refresh):
+		cam.camera_moved.connect(refresh)
 	refresh()
 
 

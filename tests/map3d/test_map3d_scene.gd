@@ -145,7 +145,7 @@ func test_the_sky_and_sun_are_the_scenes() -> void:
 	# SSAO is spent up close: on at a zoom inside
 	# map3d_close_effects_m, else as the tier's far_ssao says (blank: as near)
 	var row: Dictionary = v._qual.row
-	var far := v.context().distance > session.kernel.data.bal("map3d_close_effects_m")
+	var far := v.context().cam.distance > session.kernel.data.bal("map3d_close_effects_m")
 	assert_eq(env.ssao_enabled, authored.ssao_enabled and Map3DQuality.num(row, "ssao", 1.0) > 0.0
 		and (not far or Map3DQuality.num(row, "far_ssao", 1.0) > 0.0))
 	var sun := v.get_node("Viewport/World/Sun") as Map3DSun

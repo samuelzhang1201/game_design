@@ -68,7 +68,7 @@ func test_frozen_capture_checks_actual_nodes_and_unchanged_state() -> void:
 	ctx.game.state_fn = func() -> GameState: return state
 	var piece := Map3DBattleGroups.build(repo, Units.row(repo, code, state), Map3DBattleGroups.sample(ctx, ctx.game, code))
 	add_child_autofree(piece["node"])
-	Map3DBattleGroups.place(ctx, piece, Vector2.ZERO, 1.6, false)
+	Map3DBattleGroups.place(ctx, ctx.cam, piece, Vector2.ZERO, 1.6, false)
 	var measured := {code: Map3DBattleGroups.evidence(piece)}
 	assert_eq(shot.battle_capture_check(ctx, measured, "same", "same").get("error", ""), "")
 	assert_ne(shot.battle_capture_check(ctx, measured, "before", "after").get("error", ""), "")
@@ -141,11 +141,11 @@ class CaptureView extends Map3DView:
 	func _init() -> void:
 		_rig = capture_rig
 	func look_at_pack(pack_px: Vector2, at_distance: float = -1.0) -> void:
-		_ctx.target = pack_px
-		_ctx.distance = at_distance
+		_ctx.cam.target = pack_px
+		_ctx.cam.distance = at_distance
 	func look_at_home(at_distance: float) -> void:
-		_ctx.target = Vector2(10, 20)
-		_ctx.distance = at_distance
+		_ctx.cam.target = Vector2(10, 20)
+		_ctx.cam.distance = at_distance
 
 
 func test_frame_camera_applies_default_and_requested_yaw_without_state_writes() -> void:

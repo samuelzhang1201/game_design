@@ -58,12 +58,13 @@ func test_the_cards_wear_the_shader_their_edge_wants() -> void:
 	var trees := Map3DLayerTrees.new()
 	add_child_autofree(trees)
 	trees.ctx = Map3DContext.new(SuiteData.repo(), WORLD)
+	trees.cam = trees.ctx.cam
 	trees.qual = Map3DQualityView.new(SuiteData.repo(), Map3DQuality.row(SuiteData.repo(), "high"))
 	trees._card_material()
-	trees.ctx.distance = 300.0
+	trees.ctx.cam.distance = 300.0
 	trees._process(0.0)
 	assert_eq(trees.material.shader, Map3DLayerTrees.SMOOTH_SHADER)
-	trees.ctx.distance = SuiteData.repo().bal("map3d_close_effects_m") + 100.0
+	trees.ctx.cam.distance = SuiteData.repo().bal("map3d_close_effects_m") + 100.0
 	trees._process(0.0)
 	assert_eq(trees.material.shader, Map3DLayerTrees.CARD_SHADER)
 	assert_eq(trees.material.get_shader_parameter("alpha_cut"), Map3DLayerTrees.CARD_MAT.get_shader_parameter("alpha_cut"),
@@ -91,7 +92,8 @@ func test_the_weather_reaches_the_woods_and_its_maps_only_when_it_turns() -> voi
 	var wind := Map3DLayerWind.new()
 	parent.add_child(wind)
 	var weather := FakeWeather.new()
-	wind.bind(Map3DContext.new(SuiteData.repo(), WORLD), weather)
+	var wctx := Map3DContext.new(SuiteData.repo(), WORLD)
+	wind.bind(wctx, wctx.cam, weather)
 	wind._process(0.1)
 	var m := trees.material
 	assert_almost_eq(float(m.get_shader_parameter("lean_m")), wind.tree_lean_m, 0.0001, "the look is the Wind node's")

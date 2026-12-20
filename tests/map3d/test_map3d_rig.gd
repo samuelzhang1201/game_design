@@ -41,19 +41,19 @@ func test_the_rig_pans_zooms_and_turns_through_the_context() -> void:
 	var v := _view()
 	var rig := v._rig
 	var c := v.context()
-	watch_signals(c)
-	var t0 := c.target
+	watch_signals(c.cam)
+	var t0 := c.cam.target
 	rig.pan_by(Vector2(40, 0))
-	assert_lt(c.target.x, t0.x, "the ground follows the mouse, the target goes the other way")
-	assert_signal_emitted(c, "camera_moved")
+	assert_lt(c.cam.target.x, t0.x, "the ground follows the mouse, the target goes the other way")
+	assert_signal_emitted(c.cam, "camera_moved")
 	rig.zoom_at(v.size * 0.5, 5000.0)
-	assert_almost_eq(c.distance, 5000.0, 0.01)
-	var yaw0 := c.yaw
+	assert_almost_eq(c.cam.distance, 5000.0, 0.01)
+	var yaw0 := c.cam.yaw
 	rig.turn_by(10.0)
-	assert_almost_eq(c.yaw, yaw0 - 10.0 * session.kernel.data.bal("map3d_rotate_deg_per_px"), 0.0001)
-	assert_eq(v.context().target, c.target)
-	assert_eq(v.context().distance, c.distance)
-	assert_eq(v.context().yaw, c.yaw)
+	assert_almost_eq(c.cam.yaw, yaw0 - 10.0 * session.kernel.data.bal("map3d_rotate_deg_per_px"), 0.0001)
+	assert_eq(v.context().cam.target, c.cam.target)
+	assert_eq(v.context().cam.distance, c.cam.distance)
+	assert_eq(v.context().cam.yaw, c.cam.yaw)
 
 
 ## Perf 2026-10-02: a trackpad sends several gestures a frame; each moved the
@@ -64,14 +64,14 @@ func test_a_frames_gestures_tell_the_listeners_once() -> void:
 	var c := v.context()
 	await wait_process_frames(2)
 	var heard := [0]
-	c.camera_moved.connect(func() -> void: heard[0] += 1)
-	var t0 := c.target
+	c.cam.camera_moved.connect(func() -> void: heard[0] += 1)
+	var t0 := c.cam.target
 	for i in 4:
 		var g := InputEventPanGesture.new()
 		g.delta = Vector2(3, 0)
 		g.position = v.size * 0.5
 		v._gui_input(g)
-	assert_ne(c.target, t0, "the camera moved at once")
+	assert_ne(c.cam.target, t0, "the camera moved at once")
 	assert_eq(heard[0], 0, "the listeners wait for the frame")
 	await wait_process_frames(1)
 	assert_eq(heard[0], 1, "and hear it once")
@@ -86,7 +86,7 @@ func test_the_north_ease_runs_on_step() -> void:
 	rig.turn_by(100.0)
 	rig.start_north()
 	rig.step(session.kernel.data.bal("map3d_compass_reset_s") + 0.01)
-	assert_eq(v.context().yaw, 0.0)
+	assert_eq(v.context().cam.yaw, 0.0)
 
 
 func test_the_input_says_which_events_the_view_takes() -> void:
@@ -120,7 +120,7 @@ func after_all() -> void:
 ## Zooming out stops where the SCALE BAR would read past its cap 
 ## ("设置zoom out标尺最多150km"; the 1-2-5 ladder makes that 100 km).
 func _bar_reading(v: Map3DView) -> float:
-	var bar := Map3DHud.scale_bar_for(v.context().metres_per_pixel() * Map3DGeometry.map_units_per_metre(v.context().repo.map_info, v.context().meta),
+	var bar := Map3DHud.scale_bar_for(v.context().cam.metres_per_pixel() * Map3DGeometry.map_units_per_metre(v.context().repo.map_info, v.context().meta),
 		session.kernel.data.bal("map_scale_bar_max_px"), Map3DGeometry.map_unit(v.context().repo.map_info, v.context().meta))
 	return float(bar.get("distance", 0.0))
 
@@ -133,9 +133,9 @@ func test_zooming_out_stops_before_the_scale_bar_passes_its_cap() -> void:
 		# Ask for far more than the ceiling: the rig takes what it may.
 		v.look_at_home(session.kernel.data.bal("map3d_zoom_max_m") * 10.0)
 		var rig := v._world.get_node("CameraRig") as Map3DCameraRig
-		assert_almost_eq(v.context().distance, rig.max_distance(), 1.0,
+		assert_almost_eq(v.context().cam.distance, rig.max_distance(), 1.0,
 			"the far stop is the rig's own ceiling at %d px" % int(view_h))
-		assert_lte(v.context().distance, session.kernel.data.bal("map3d_zoom_max_m"),
+		assert_lte(v.context().cam.distance, session.kernel.data.bal("map3d_zoom_max_m"),
 			"never past the balance ceiling")
 		assert_lte(_bar_reading(v), cap, "the bar reads at or under its cap at %d px" % int(view_h))
 		assert_gt(_bar_reading(v), 0.0, "the bar still reads something")

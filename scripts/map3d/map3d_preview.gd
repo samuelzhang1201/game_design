@@ -63,8 +63,8 @@ static func context(pack_id: String, with_terrain: bool = false) -> Map3DContext
 	var blank := GameState.new()
 	ctx.game.state_fn = func() -> GameState: return blank
 	ctx.qual.row = Map3DQuality.row(r, "high")
-	ctx.target = ctx.bounds.get_center()
-	ctx.distance = r.bal("map3d_bench_mid_m")
+	ctx.cam.target = ctx.bounds.get_center()
+	ctx.cam.distance = r.bal("map3d_bench_mid_m")
 	return ctx
 
 
@@ -148,11 +148,11 @@ static func context_for(node: Node) -> Map3DContext:
 static func prepare(node: Node, ctx: Map3DContext) -> void:
 	var vp := viewport_of(node)
 	if vp != null:
-		ctx.viewport = vp
-		ctx.view_size = Vector2(vp.size)
+		ctx.cam.viewport = vp
+		ctx.cam.view_size = Vector2(vp.size)
 	elif Map3DWorld.editor_viewport_3d() != null:
 		# the world on its own: the editor's 3D view draws it (read, never driven)
-		ctx.view_size = Vector2(Map3DWorld.editor_viewport_3d().size)
+		ctx.cam.view_size = Vector2(Map3DWorld.editor_viewport_3d().size)
 	attach_world(node, ctx)
 
 

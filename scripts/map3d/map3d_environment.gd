@@ -14,11 +14,11 @@ const WORLD_SCENE := "res://scenes/map3d/map3d_world.tscn"
 ## Everything that follows the camera's distance: the haze and SSAO radius
 ## (the sky's), the sun's shadow reach (the tier's shadow_max_m its ceiling)
 ## and the effects spent only up close (Map3DCloseEffects).
-static func follow_camera(repo: DataRepository, sky: Map3DSky, sun: Map3DSun, ctx: Map3DContext,
+static func follow_camera(repo: DataRepository, sky: Map3DSky, sun: Map3DSun, ctx: Map3DContext, cam: Map3DCameraView,
 		qual: Map3DQualityView) -> void:
-	sky.follow(ctx.distance)
-	sun.follow(ctx.distance, Map3DQuality.num(qual.row, "shadow_max_m", 0.0))
-	Map3DCloseEffects.apply(repo, ctx.viewport, sky, qual.row, ctx.distance)
+	sky.follow(cam.distance)
+	sun.follow(cam.distance, Map3DQuality.num(qual.row, "shadow_max_m", 0.0))
+	Map3DCloseEffects.apply(repo, cam.viewport, sky, qual.row, cam.distance)
 
 
 ## A fresh Sun and Environment, the world scene's own (tools/map3d/shoot.gd,

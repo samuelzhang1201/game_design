@@ -40,11 +40,11 @@ func test_its_two_emitters_are_the_scenes_and_start_still() -> void:
 	assert_not_null(layer, "the authored scene carries Viewport/Precip")
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0.0, 0.0], "m_per_px": 50.0})
 	var weather := Map3DLayerWeather.new()
-	weather.bind(ctx, ctx.game, null)
+	weather.bind(ctx, ctx.cam, ctx.game, null)
 	var authored := {}
 	for kind: String in ["Rain", "Snow"]:
 		authored[kind] = (layer.get_node(kind) as GPUParticles3D).amount
-	layer.build(ctx, ctx.game, weather)
+	layer.build(ctx, ctx.cam, ctx.game, weather)
 	for kind: String in ["Rain", "Snow"]:
 		var node := layer.get_node(kind) as GPUParticles3D
 		assert_false(node.emitting, kind + " waits for the clock")

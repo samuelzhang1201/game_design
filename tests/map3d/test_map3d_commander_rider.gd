@@ -15,11 +15,11 @@ const FOOT: Array[String] = ["infantry", "heavy_infantry", "axemen", "archers", 
 func _ctx(repo: DataRepository, state: GameState) -> Map3DContext:
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
 	ctx.game.state_fn = func() -> GameState: return state
-	ctx.view_size = Vector2(2560, 1600)
-	ctx.camera = Camera3D.new()
-	add_child_autofree(ctx.camera)
-	ctx.camera.position = Vector3(0, 500, 500)
-	ctx.camera.look_at(Vector3.ZERO)
+	ctx.cam.view_size = Vector2(2560, 1600)
+	ctx.cam.camera = Camera3D.new()
+	add_child_autofree(ctx.cam.camera)
+	ctx.cam.camera.position = Vector3(0, 500, 500)
+	ctx.cam.camera.look_at(Vector3.ZERO)
 	return ctx
 
 
@@ -27,7 +27,7 @@ func _layer(ctx: Map3DContext) -> Map3DLayerUnits:
 	var layer := Map3DLayerUnits.new()
 	layer.realm_flags = load(FLAGS)
 	add_child_autofree(layer)
-	layer.bind(ctx, ctx.game)
+	layer.bind(ctx, ctx.cam, ctx.game)
 	layer.shown = true
 	layer.refresh()
 	return layer
@@ -130,7 +130,7 @@ func test_he_stands_alone_ahead_of_the_first_rank_and_takes_no_place() -> void:
 	var frozen := SaveLoad.state_hash(state)
 	var ctx := _ctx(repo, state)
 	var layer := _layer(ctx)
-	var reference := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), ctx.view_size.y)
+	var reference := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), ctx.cam.view_size.y)
 	var seen := {}
 	for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		var code := String(reg["regiment_code"])
@@ -164,7 +164,7 @@ func test_he_stands_alone_ahead_of_the_first_rank_and_takes_no_place() -> void:
 		assert_false((piece["anims"] as Array).has(rider._anim))
 		# his horse at the cavalry's world scale, whatever arm he leads
 		var k := root.scale.x * rider.scale.x
-		var cavalry_k := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.view_size.y, reference,
+		var cavalry_k := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.cam.view_size.y, reference,
 			rider._height, repo.bal("map3d_commander_size"))
 		assert_almost_eq(k, cavalry_k, cavalry_k * 0.0001, code)
 		# centred on the files, ahead of the first rank (the piece's front is -z): the foremost slot,
@@ -508,8 +508,8 @@ func _field(gap_m: float) -> Dictionary:
 	state.foes[foe]["y_m"] = int(state.foes[foe]["y_m"]) + int(away.y)
 	var ctx := _ctx(repo, state)
 	var at := ctx.to_world(ArmyRoute.position_of(repo, state, Units.row(repo, own, state)))
-	ctx.camera.position = Vector3(at.x, 500.0, at.y + 500.0)
-	ctx.camera.look_at(Vector3(at.x, 0.0, at.y))
+	ctx.cam.camera.position = Vector3(at.x, 500.0, at.y + 500.0)
+	ctx.cam.camera.look_at(Vector3(at.x, 0.0, at.y))
 	return {"repo": repo, "state": state, "ctx": ctx, "layer": _layer(ctx), "own": own, "foe": foe}
 
 
@@ -829,8 +829,8 @@ func _walk_in(gap_m: float, right_m := 0.0, bal := {}) -> Dictionary:
 			own = code
 	var ctx := _ctx(repo, state)
 	var at := ctx.to_world(ArmyRoute.position_of(repo, state, Units.row(repo, own, state)))
-	ctx.camera.position = Vector3(at.x, 500.0, at.y + 500.0)
-	ctx.camera.look_at(Vector3(at.x, 0.0, at.y))
+	ctx.cam.camera.position = Vector3(at.x, 500.0, at.y + 500.0)
+	ctx.cam.camera.look_at(Vector3(at.x, 0.0, at.y))
 	var layer := _layer(ctx)
 	var stood := {}
 	for code: String in [own, foe]:
@@ -970,8 +970,8 @@ func test_he_comes_in_with_his_block_to_the_close_stand_offs_place() -> void:
 	var ctx := _ctx(repo2, state)
 	var own := String(f["own"])
 	var here := ctx.to_world(ArmyRoute.position_of(repo2, state, Units.row(repo2, own, state)))
-	ctx.camera.position = Vector3(here.x, 500.0, here.y + 500.0)
-	ctx.camera.look_at(Vector3(here.x, 0.0, here.y))
+	ctx.cam.camera.position = Vector3(here.x, 500.0, here.y + 500.0)
+	ctx.cam.camera.look_at(Vector3(here.x, 0.0, here.y))
 	layer = _layer(ctx)
 	Map3DCommanderRider.of_piece(layer.built_piece(own)).stand()
 	var loaded := Scenario.roundtrip(state)

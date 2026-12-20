@@ -85,7 +85,7 @@ func step(layer: Map3DLayerUnits, delta: float) -> void:
 			p["sound_in"] = float(p["sound_in"]) - delta
 			if float(p["sound_in"]) < 0.0:
 				p["sound_in"] = -1.0
-				Map3DUnitSound.one_shot(layer.ctx.repo, layer.ctx.camera, piece,
+				Map3DUnitSound.one_shot(layer.ctx.repo, layer.cam.camera, piece,
 					Map3DUnitSound.settle_sound_of(piece))
 		if float(p["left"]) <= 0.0:
 			cancel(code, piece)

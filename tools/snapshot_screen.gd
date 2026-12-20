@@ -2276,7 +2276,7 @@ func frame_camera(view: Map3DView) -> void:
 	else:
 		view.look_at_home(_zoom3d)
 	var rig := view._rig
-	rig.place(view._ctx.target, view._ctx.distance, _yaw3d)
+	rig.place(view._ctx.cam.target, view._ctx.cam.distance, _yaw3d)
 
 
 ## Frozen captures accept presentation flags only; validation is callable without a world.
@@ -2388,8 +2388,8 @@ func _frozen_capture() -> void:
 			"raw_state_hash": _frozen_raw_hash, "loaded_state_hash": _frozen_loaded_hash, "final_state_hash": final_hash,
 			"loader_migrated": _frozen_raw_hash != _frozen_loaded_hash,
 			"pack": session.kernel.data.map_id, "world_path": view._scene_path, "world_meta": view._ctx.meta,
-			"resolution": [_res.x, _res.y], "camera": {"distance": view._ctx.distance,
-				"target": [view._ctx.target.x, view._ctx.target.y], "yaw": view._ctx.yaw},
+			"resolution": [_res.x, _res.y], "camera": {"distance": view._ctx.cam.distance,
+				"target": [view._ctx.cam.target.x, view._ctx.cam.target.y], "yaw": view._ctx.cam.yaw},
 			"quality": view.quality_tier(), "quality_values": view._qual.row, "look_overrides": _frozen_options.get("--set", ""),
 			"source": source, "measured": measured, "code_head": String(revision[0]).strip_edges() if git_status == 0 else "unavailable",
 			"png_path": ProjectSettings.globalize_path(_out), "png_sha256": FileAccess.get_sha256(_out), "capture_frame": _frames}

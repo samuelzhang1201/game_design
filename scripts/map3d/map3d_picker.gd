@@ -10,6 +10,8 @@ signal kingdom_changed(code: String)
 const TOOLTIP_OFFSET := Vector2(20.0, 24.0)
 
 var ctx: Map3DContext
+## The camera this part reads (Map3DCameraView), given at bind.
+var cam: Map3DCameraView
 ## The game this part draws (Map3DGameView), given at bind.
 var game: Map3DGameView
 ## The owners of what is on screen: the HUD's counters, badges, landmarks and
@@ -30,9 +32,10 @@ var _hover_kingdom := ""
 var _hover_obj: Dictionary = {}
 
 
-func bind(p_ctx: Map3DContext, p_game: Map3DGameView, p_tooltip: Label, p_borders: Map3DLayerBorders, p_hud: Map3DHud,
+func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_tooltip: Label, p_borders: Map3DLayerBorders, p_hud: Map3DHud,
 		p_units: Map3DLayerUnits, p_couriers: Map3DLayerCouriers, p_king: Map3DKing, p_mode: Map3DDisplayMode) -> void:
 	ctx = p_ctx
+	cam = p_cam
 	game = p_game
 	tooltip = p_tooltip
 	borders = p_borders
@@ -78,7 +81,7 @@ func pick_at(pos: Vector2) -> Dictionary:
 		var front := _front_piece(hud.armies().unit_rects(), pos)
 		if front != "":
 			return {"kind": "army", "code": front}
-	var hit: Variant = ctx.ground_at(pos)
+	var hit: Variant = cam.ground_at(pos)
 	if hit == null:
 		return {}
 	var p := hit as Vector3
@@ -217,11 +220,11 @@ static func nearest_piece(rects: Dictionary, pos: Vector2, reach: float) -> Stri
 ## standard, a group's figures still walking to their places) whose FIGURES the
 ## ray through `pos` meets nearest the camera; "" for none (ties: the lower code).
 func _front_piece(rects: Dictionary, pos: Vector2) -> String:
-	if ctx.camera == null:
+	if cam.camera == null:
 		return ""
-	var px := pos * ctx.viewport_px_scale()
-	var from := ctx.camera.project_ray_origin(px)
-	var dir := ctx.camera.project_ray_normal(px)
+	var px := pos * cam.viewport_px_scale()
+	var from := cam.camera.project_ray_origin(px)
+	var dir := cam.camera.project_ray_normal(px)
 	if units == null:
 		return ""
 	var best := ""
@@ -262,15 +265,15 @@ static func army_pick(m: ArmyMark) -> Dictionary:
 func _settlement_at(pos: Vector2) -> Array:
 	var best := ""
 	var best_d := INF
-	for e: Dictionary in ctx.projected_settlements():
+	for e: Dictionary in cam.projected_settlements():
 		if not bool(e["shown"]):
 			continue
 		var d := (e["screen"] as Vector2).distance_to(pos)
 		if d >= best_d:
 			continue
 		var code := String(e["code"])
-		var dist_m := ctx.camera.global_position.distance_to(e["world"] as Vector3)
-		if d <= ctx.pick_reach_px(code, e["spec"], dist_m):
+		var dist_m := cam.camera.global_position.distance_to(e["world"] as Vector3)
+		if d <= cam.pick_reach_px(code, e["spec"], dist_m):
 			best_d = d
 			best = code
 	return [best, best_d]
@@ -374,7 +377,7 @@ func hover_pick(picked: Dictionary, pos: Vector2) -> void:
 	if tooltip.visible:
 		var tip := tooltip.get_combined_minimum_size()
 		tooltip.size = tip
-		var room := ctx.view_size if ctx != null else Vector2.ZERO
+		var room := cam.view_size if ctx != null else Vector2.ZERO
 		tooltip.position = (pos + TOOLTIP_OFFSET).clamp(Vector2.ZERO, (room - tip).max(Vector2.ZERO))
 	var kingdom := kingdom_of_pick(repo, state, picked)
 	if kingdom == _hover_kingdom:

@@ -26,12 +26,15 @@ const SELECTED_RING_ALWAYS_M := 1000000.0
 @export var preview := false: set = set_preview
 
 var ctx: Map3DContext
+## The camera this part reads (Map3DCameraView), given at bind.
+var cam: Map3DCameraView
 var _ring_mats: Array[ShaderMaterial] = []
 var _selected_ring: MultiMeshInstance3D
 
 
-func bind(p_ctx: Map3DContext) -> void:
+func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView) -> void:
 	ctx = p_ctx
+	cam = p_cam
 
 
 func set_preview(on: bool) -> void:
@@ -50,7 +53,7 @@ func set_preview(on: bool) -> void:
 ## The markers as the game builds them, from `p_ctx` alone; a pack with no
 ## 3D build gets the placeholder.
 func preview_build(p_ctx: Map3DContext) -> void:
-	bind(p_ctx)
+	bind(p_ctx, p_ctx.cam)
 	Map3DPreview.prepare(self, p_ctx)
 	if p_ctx.meta.is_empty():
 		Map3DPreview.show_placeholder(self, RING_MAT)
@@ -86,7 +89,7 @@ func build() -> void:
 		var ra := drawn_px(ctx.repo.map3d_settlements[a])
 		var rb := drawn_px(ctx.repo.map3d_settlements[b])
 		return ra < rb if ra != rb else a < b)
-	var min_view_m := Map3DGeometry.settlement_dot_min_view_m(ctx.repo, ctx.meta, ctx.view_size.y)
+	var min_view_m := Map3DGeometry.settlement_dot_min_view_m(ctx.repo, ctx.meta, cam.view_size.y)
 	for group: String in groups:
 		var spec: Dictionary = ctx.repo.map3d_settlements[group]
 		var mesh := QuadMesh.new()
@@ -193,7 +196,7 @@ func _ring_material(colour: Color, ring_px: float, line_px: float, max_view_m: f
 ## The ring materials' screen-px values in WINDOW px, and the metres per px
 ## per metre of distance — on load, marker build, selection and resize.
 ## min_view_m is WORLD metres, never rescaled by `s`, but it is recomputed
-## here too (not only in build()): it depends on ctx.view_size, which a
+## here too (not only in build()): it depends on cam.view_size, which a
 ## resize changes (Map3DView._fit_viewport -> _update_line_scale ->
 ## apply_scale), so a shorter or taller panel keeps the same share of ITS
 ## OWN reachable range rather than a threshold sized for the view it loaded
@@ -201,9 +204,9 @@ func _ring_material(colour: Color, ring_px: float, line_px: float, max_view_m: f
 func apply_scale() -> void:
 	if ctx == null:
 		return
-	var s := ctx.viewport_px_scale()
-	var per_dist := ctx.px_per_dist()
-	var min_view_m := Map3DGeometry.settlement_dot_min_view_m(ctx.repo, ctx.meta, ctx.view_size.y)
+	var s := cam.viewport_px_scale()
+	var per_dist := cam.px_per_dist()
+	var min_view_m := Map3DGeometry.settlement_dot_min_view_m(ctx.repo, ctx.meta, cam.view_size.y)
 	for mat: ShaderMaterial in _ring_mats:
 		mat.set_shader_parameter("px_per_dist", per_dist)
 		mat.set_shader_parameter("lift_px", float(mat.get_meta("lift_px")) * s)

@@ -92,11 +92,11 @@ func test_it_opens_on_the_players_home_province() -> void:
 		if String(session.kernel.data.provinces[code].get("capital_burg", "")) == capital:
 			home = session.kernel.data.provinces[code]
 	var xz := Map3DGeometry.pack_to_world(WORLD, Vector2(float(home["center_x"]), float(home["center_y"])))
-	assert_almost_eq(v.context().target.x, xz.x, 0.01)
-	assert_almost_eq(v.context().target.y, xz.y, 0.01)
+	assert_almost_eq(v.context().cam.target.x, xz.x, 0.01)
+	assert_almost_eq(v.context().cam.target.y, xz.y, 0.01)
 	# by the scale bar: its full run spans map3d_zoom_start_scale
-	assert_almost_eq(v.context().distance, Map3DGeometry.distance_for_bar(session.kernel.data, v.context().meta,
-		session.kernel.data.bal("map3d_zoom_start_scale"), v.context().view_size.y), 0.01)
+	assert_almost_eq(v.context().cam.distance, Map3DGeometry.distance_for_bar(session.kernel.data, v.context().meta,
+		session.kernel.data.bal("map3d_zoom_start_scale"), v.context().cam.view_size.y), 0.01)
 	assert_true(v._rig.camera().current, "the rig's camera is the viewport's")
 	assert_false(v._notice.visible)
 
@@ -127,7 +127,7 @@ func test_rings_take_their_size_from_the_table() -> void:
 	assert_almost_eq(float(mat.get_shader_parameter("inner_px")), float(spec["inner_px"]), 0.001)
 	var ctx := v.context()
 	assert_almost_eq(float(mat.get_shader_parameter("min_view_m")),
-		Map3DGeometry.settlement_dot_min_view_m(session.kernel.data, ctx.meta, ctx.view_size.y), 0.001,
+		Map3DGeometry.settlement_dot_min_view_m(session.kernel.data, ctx.meta, ctx.cam.view_size.y), 0.001,
 		"the dot hides below this distance")
 
 
@@ -248,7 +248,7 @@ func test_the_tier_materials_carry_the_computed_threshold_inside_the_reachable_r
 		v.size = Vector2(800, h)
 		v.activate()
 		var ctx := v.context()
-		var expected := Map3DGeometry.settlement_dot_min_view_m(session.kernel.data, ctx.meta, ctx.view_size.y)
+		var expected := Map3DGeometry.settlement_dot_min_view_m(session.kernel.data, ctx.meta, ctx.cam.view_size.y)
 		var rig := v._rig
 		assert_lt(expected, rig.max_distance(),
 			"view height %d: the computed threshold must sit below the reachable ceiling" % h)
@@ -305,63 +305,63 @@ func test_the_render_priority_table_orders_every_layer() -> void:
 func test_the_wheel_zooms_within_the_clamp() -> void:
 	var v := _view()
 	v.activate()
-	var d0 := v.context().distance
+	var d0 := v.context().cam.distance
 	var wheel := InputEventMouseButton.new()
 	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
 	wheel.pressed = true
 	v._gui_input(wheel)
-	assert_almost_eq(v.context().distance, d0 / session.kernel.data.bal("map3d_zoom_factor"), 0.01, "a notch in")
+	assert_almost_eq(v.context().cam.distance, d0 / session.kernel.data.bal("map3d_zoom_factor"), 0.01, "a notch in")
 	for i in 200:
 		v._gui_input(wheel)
-	assert_almost_eq(v.context().distance, session.kernel.data.bal("map3d_zoom_min_m"), 0.01, "clamped")
+	assert_almost_eq(v.context().cam.distance, session.kernel.data.bal("map3d_zoom_min_m"), 0.01, "clamped")
 
 
 func test_a_right_drag_pans_and_a_middle_drag_turns() -> void:
 	var v := _view()
 	v.activate()
-	var t0 := v.context().target
-	var yaw0 := v.context().yaw
+	var t0 := v.context().cam.target
+	var yaw0 := v.context().cam.yaw
 	_drag(v, MOUSE_BUTTON_RIGHT, Vector2(40, 0))
-	assert_lt(v.context().target.x, t0.x, "the ground follows the mouse right, the target goes left")
-	assert_eq(v.context().yaw, yaw0, "a right drag never turns")
+	assert_lt(v.context().cam.target.x, t0.x, "the ground follows the mouse right, the target goes left")
+	assert_eq(v.context().cam.yaw, yaw0, "a right drag never turns")
 	_drag(v, MOUSE_BUTTON_MIDDLE, Vector2(40, 0))
-	assert_almost_eq(v.context().yaw, yaw0 - 40.0 * session.kernel.data.bal("map3d_rotate_deg_per_px"), 0.001)
+	assert_almost_eq(v.context().cam.yaw, yaw0 - 40.0 * session.kernel.data.bal("map3d_rotate_deg_per_px"), 0.001)
 
 
 func test_a_left_drag_never_pans() -> void:
 	var v := _view()
 	v.activate()
-	var t0 := v.context().target
+	var t0 := v.context().cam.target
 	_drag(v, MOUSE_BUTTON_LEFT, Vector2(40, 0))
-	assert_eq(v.context().target, t0, "a left drag draws the box, the camera stays")
+	assert_eq(v.context().cam.target, t0, "a left drag draws the box, the camera stays")
 	assert_false(v._selection.box_rect.has_area(), "and the box goes on release")
 
 
 func test_a_right_press_within_the_slop_does_not_pan() -> void:
 	var v := _view()
 	v.activate()
-	var t0 := v.context().target
+	var t0 := v.context().cam.target
 	_drag(v, MOUSE_BUTTON_RIGHT, Vector2(Map3DInput.CLICK_SLOP * 0.5, 0))
-	assert_eq(v.context().target, t0, "a right click that wobbles is still a click")
+	assert_eq(v.context().cam.target, t0, "a right click that wobbles is still a click")
 
 
 func test_wasd_pans_but_not_while_a_text_box_has_focus() -> void:
 	var v := _view()
 	v.activate()
 	v.mouse_entered.emit()
-	var t0 := v.context().target
+	var t0 := v.context().cam.target
 	_key(KEY_D, true)
 	v._process(0.1)
 	_key(KEY_D, false)
-	assert_gt(v.context().target.x, t0.x, "D moves the view right")
+	assert_gt(v.context().cam.target.x, t0.x, "D moves the view right")
 	var box := LineEdit.new()
 	add_child_autofree(box)
 	box.grab_focus()
-	var t1 := v.context().target
+	var t1 := v.context().cam.target
 	_key(KEY_W, true)
 	v._process(0.1)
 	_key(KEY_W, false)
-	assert_eq(v.context().target, t1, "typing W into a text box never pans")
+	assert_eq(v.context().cam.target, t1, "typing W into a text box never pans")
 
 
 func _key(code: Key, down: bool) -> void:
@@ -568,35 +568,35 @@ func test_a_conquest_redraws_the_borders() -> void:
 func test_a_pinch_zooms_and_a_two_finger_drag_pans() -> void:
 	var v := _view()
 	v.activate()
-	var d0 := v.context().distance
+	var d0 := v.context().cam.distance
 	var pinch := InputEventMagnifyGesture.new()
 	pinch.position = v.size * 0.5
 	pinch.factor = 1.5
 	v._gui_input(pinch)
-	assert_lt(v.context().distance, d0, "fingers apart zoom in")
-	var t0 := v.context().target
+	assert_lt(v.context().cam.distance, d0, "fingers apart zoom in")
+	var t0 := v.context().cam.target
 	var pan := InputEventPanGesture.new()
 	pan.position = v.size * 0.5
 	pan.delta = Vector2(3, 0)
 	v._gui_input(pan)
-	assert_ne(v.context().target, t0, "two fingers pan")
+	assert_ne(v.context().cam.target, t0, "two fingers pan")
 
 
 func test_the_zoom_keeps_the_ground_under_the_pointer() -> void:
 	var v := _view()
 	v.activate()
 	var at := v.size * Vector2(0.8, 0.7)
-	var before: Vector3 = v.context().ground_at(at)
+	var before: Vector3 = v.context().cam.ground_at(at)
 	var wheel := InputEventMouseButton.new()
 	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
 	wheel.pressed = true
 	wheel.position = at
 	v._gui_input(wheel)
-	var after: Vector3 = v.context().ground_at(at)
+	var after: Vector3 = v.context().cam.ground_at(at)
 	# The pitch also changes with the distance, so allow a few per cent of
 	# the distance rather than demanding an exact fixed point.
 	assert_lt(Vector2(after.x, after.z).distance_to(Vector2(before.x, before.z)),
-		v.context().distance * 0.08)
+		v.context().cam.distance * 0.08)
 
 
 func test_the_bench_can_switch_each_layer_off() -> void:
@@ -608,7 +608,7 @@ func test_the_bench_can_switch_each_layer_off() -> void:
 	assert_false((v._world.get_node("Markers") as Node3D).visible)
 	v.set_layer_visible("Markers", true)
 	v.look_at_home(5000.0)
-	assert_almost_eq(v.context().distance, 5000.0, 0.01)
+	assert_almost_eq(v.context().cam.distance, 5000.0, 0.01)
 
 
 func _click(v: Map3DView, at: Vector2) -> void:
@@ -651,14 +651,14 @@ func test_the_hud_is_over_the_view_and_the_compass_turns_it_north() -> void:
 	assert_eq(hud.compass_rect(), Rect2(Vector2(m, m), Vector2.ONE * session.kernel.data.bal("map_compass_size_px_table")))
 	assert_eq(session.kernel.data.bal("map_compass_size_px_table"), 125.0)
 	_drag(v, MOUSE_BUTTON_MIDDLE, Vector2(80, 0))
-	assert_ne(v.context().yaw, 0.0)
+	assert_ne(v.context().cam.yaw, 0.0)
 	var press := InputEventMouseButton.new()
 	press.button_index = MOUSE_BUTTON_LEFT
 	press.pressed = true
 	press.position = hud.compass_rect().get_center()
 	v._gui_input(press)
 	v._process(session.kernel.data.bal("map3d_compass_reset_s") + 0.01)
-	assert_almost_eq(v.context().yaw, 0.0, 0.001)
+	assert_almost_eq(v.context().cam.yaw, 0.0, 0.001)
 
 
 func test_the_leather_map_keeps_its_own_compass_size() -> void:
@@ -673,7 +673,7 @@ func test_a_compass_press_that_moves_does_not_pan_or_select() -> void:
 	var v := _view()
 	v.activate()
 	var hud := v.get_node("Hud") as Map3DHud
-	var t0 := v.context().target
+	var t0 := v.context().cam.target
 	watch_signals(v)
 	var press := InputEventMouseButton.new()
 	press.button_index = MOUSE_BUTTON_LEFT
@@ -690,7 +690,7 @@ func test_a_compass_press_that_moves_does_not_pan_or_select() -> void:
 	up.pressed = false
 	up.position = motion.position
 	v._gui_input(up)
-	assert_eq(v.context().target, t0, "a press-and-move that started on the compass never pans")
+	assert_eq(v.context().cam.target, t0, "a press-and-move that started on the compass never pans")
 	assert_signal_not_emitted(v, "object_selected")
 	assert_signal_not_emitted(v, "province_selected")
 

@@ -17,11 +17,11 @@ func _lines() -> Map3DLayerLines:
 	vp.size = Vector2i(800, 450)
 	add_child_autofree(vp)
 	var ctx := Map3DContext.new(session.kernel.data, WORLD)
-	ctx.viewport = vp
+	ctx.cam.viewport = vp
 	var lines := Map3DLayerLines.new()
 	lines.name = "Lines"
 	vp.add_child(lines)
-	lines.bind(ctx)
+	lines.bind(ctx, ctx.cam)
 	return lines
 
 
@@ -50,7 +50,7 @@ func test_a_dashed_line_wears_its_look_at_its_priority() -> void:
 	assert_eq(mat.render_priority, Map3DPriority.SEAMS)
 	assert_eq(mat.get_shader_parameter("colour_a"), look.get_shader_parameter("colour_a"))
 	assert_eq(mat.get_shader_parameter("colour_b"), look.get_shader_parameter("colour_b"))
-	var s := lines.ctx.viewport_px_scale()
+	var s := lines.ctx.cam.viewport_px_scale()
 	for k: String in Map3DLayerLines.PX_PARAMS:
 		assert_almost_eq(float(mat.get_shader_parameter(k)), float(look.get_shader_parameter(k)) * s, 0.0001, k)
 	assert_gt(float(look.get_shader_parameter("dash_px")), 0.0, "the seam is dashed")
@@ -102,13 +102,13 @@ func test_revisited_hover_reuses_geometry_but_rescales_its_material() -> void:
 	borders.draw_hover("")
 	assert_null(lines.line_mesh("Hover"), "clearing a cached hover removes its drawing")
 	var before := int(reads[0])
-	lines.ctx.window_scale_fn = func() -> float: return 2.0
+	lines.ctx.cam.window_scale_fn = func() -> float: return 2.0
 	borders.draw_hover(mine)
 	assert_same(lines.line_mesh("Hover"), first, "returning reuses the uploaded mesh")
 	assert_eq(reads[0], before, "returning never re-samples unchanged terrain")
 	var material := lines.line_mesh("Hover").surface_get_material(0) as ShaderMaterial
 	assert_almost_eq(float(material.get_shader_parameter("width_px")),
-		float(Map3DLayerLines.HOVER.get_shader_parameter("width_px")) * lines.ctx.viewport_px_scale(), 0.0001)
+		float(Map3DLayerLines.HOVER.get_shader_parameter("width_px")) * lines.ctx.cam.viewport_px_scale(), 0.0001)
 
 
 func test_ownership_change_invalidates_cached_hover_geometry() -> void:

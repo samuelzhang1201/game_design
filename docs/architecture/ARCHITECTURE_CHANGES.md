@@ -4084,3 +4084,21 @@ reach it. The context assembles it (`ctx.game`): the view, the feed and the prev
 | `Map3DHudSources.new(mode, units, selection, couriers, aim)` | `…, aim, game)`; the HUD pieces read `src.game` |
 | `Map3DInput.bind(…, units)`, `Map3DRouteEdit.bind(aim, units, rig)` | `…, units, game)`, `bind(aim, units, rig, game)` |
 | `Map3DBattleGroups.sample(ctx, code)`, `Map3DDuelDriver.gather(ctx, pieces)` / `step(ctx, pieces, …)`, `Map3DDuelScrum.line_back(ctx, battle, code)`, `Map3DRouteEdit.control_points(aim, ctx, units, …)`, `Map3DSupplyLines.roads_world` / `lines_world` / `to_piece(ctx, …)`, `Map3DUnitBuild.roster_key` / `recut` / `piece_of` / `part` / `_cut(ctx, …)`, `Map3DUnitWalk.target_xz` / `day_of` / `walking` / `seat` / `step_piece` / `turn_piece(ctx, …)`, `Map3DUnitAction.sync(ctx, …)`, `Map3DUnitCamps.sync(layer, ctx, …)`, `Map3DVolleys.step` / `shots_of(ctx, …)` | each takes the game right after the context: `sample(ctx, game, code)`, … |
+
+## The camera leaves `Map3DContext`
+
+**Date:** 2026-12-20. Issue #770 (step 4c).
+
+The last group: the camera, the SubViewport, the view's size, the rig's pose and what the
+camera makes of the ground and the settlements on screen are `Map3DCameraView`. The 42
+parts that read the camera get it at `bind` / `build` (the HUD pieces through
+`Map3DHudSources.cam`), or right after the context in a helper. What `Map3DContext` holds
+now is the ground, and it assembles the three views (`qual`, `game`, `cam`); see
+`docs/architecture/MAP3D.md`, "What a part is given".
+
+| Was | Now |
+|---|---|
+| `Map3DContext.camera`, `viewport`, `view_size`, `target`, `distance`, `yaw`, `sea_natural`, `camera_moved`, `window_scale_fn`, `window_scale()`, `viewport_px_scale()`, `project()`, `ground_at()`, `metres_per_pixel()`, `px_per_dist()`, `projected_settlements()`, `settlement_rects()`, `pick_reach_px()` | the same on `Map3DCameraView`; `ctx.cam` holds the view's |
+| `bind(ctx, …)` / `build(ctx, …)` of the camera rig, the units, king, couriers, dust, clouds, precipitation, weather, wind, sward, trees, houses, aprons, lines, settlements, picker and selection | each takes `p_cam: Map3DCameraView` right after the context (before the game, where both) |
+| `Map3DHudSources.new(…, game)` | `…, game, cam)`; a HUD piece's `cam` |
+| `Map3DBattleGroups.place(ctx, piece, …)` / `boxes(ctx, piece)`, `Map3DEnvironment.follow_camera(repo, sky, sun, ctx, qual)`, `Map3DUnitWalk.seat(ctx, game, …)`, `Map3DDuelDriver.step(ctx, game, …)`, `Map3DVolleys.step` / `shots_of(ctx, game, …)` | each takes the camera right after the context |

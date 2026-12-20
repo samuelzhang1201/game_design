@@ -60,12 +60,12 @@ func test_the_bare_square_keeps_its_grid() -> void:
 ## A world without a Terrain3D (a map not built) grows nothing and says nothing.
 func test_no_terrain_no_grass() -> void:
 	var ctx := Map3DContext.new(SuiteData.repo(), WORLD)
-	ctx.camera = Camera3D.new()
-	add_child_autofree(ctx.camera)
+	ctx.cam.camera = Camera3D.new()
+	add_child_autofree(ctx.cam.camera)
 	var themes := Map3DLayerThemes.new()
 	var sward := Map3DLayerSward.new()
 	add_child_autofree(sward)
-	sward.build(ctx, themes, null)
+	sward.build(ctx, ctx.cam, themes, null)
 	sward._process(0.1)
 	assert_eq(sward.tile_count(), 0)
 
@@ -74,7 +74,8 @@ func test_no_terrain_no_grass() -> void:
 func test_the_wind_blows_on_a_paused_clock() -> void:
 	var wind := Map3DLayerWind.new()
 	add_child_autofree(wind)
-	wind.bind(Map3DContext.new(SuiteData.repo(), WORLD))
+	var wctx := Map3DContext.new(SuiteData.repo(), WORLD)
+	wind.bind(wctx, wctx.cam)
 	wind._process(0.5)
 	assert_almost_eq(wind.live_time(), 0.5, 0.0001)
 

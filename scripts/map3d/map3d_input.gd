@@ -65,7 +65,7 @@ func _take(event: InputEvent) -> bool:
 	if event is InputEventMagnifyGesture:
 		var mg := event as InputEventMagnifyGesture
 		var gain := repo.bal("map3d_pinch_zoom_gain")
-		rig.zoom_at(mg.position, rig.ctx.distance / maxf(1.0 + (mg.factor - 1.0) * gain, 0.01))
+		rig.zoom_at(mg.position, rig.cam.distance / maxf(1.0 + (mg.factor - 1.0) * gain, 0.01))
 		return true
 	if event is InputEventPanGesture:
 		rig.pan_by(-(event as InputEventPanGesture).delta * repo.bal("map3d_pan_gesture_px"))
@@ -80,7 +80,7 @@ func _take(event: InputEvent) -> bool:
 func _button(mb: InputEventMouseButton) -> bool:
 	if mb.pressed and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		var steps := -1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1
-		rig.zoom_at(mb.position, rig.ctx.distance * pow(repo.bal("map3d_zoom_factor"), steps))
+		rig.zoom_at(mb.position, rig.cam.distance * pow(repo.bal("map3d_zoom_factor"), steps))
 		return true
 	if mb.button_index == MOUSE_BUTTON_LEFT:
 		if mb.pressed and hud.compass_rect().has_point(mb.position):
