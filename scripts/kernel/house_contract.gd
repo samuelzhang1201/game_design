@@ -134,13 +134,14 @@ static func settle_month(repo: DataRepository, state: GameState, months: Diction
 	return began
 
 ## Pays `gold` whole gold to a family: the crown's house into lord_gold, a house
-## of the realm into its purse (seeded first), any other nothing.
+## of the realm or a house with a record (one that held land) into its purse
+## (seeded first), any other nothing.
 static func pay_in(repo: DataRepository, state: GameState, family: String, gold: int) -> void:
 	if gold <= 0:
 		return
 	if family == MapManors.crown(state):
 		state.metrics["lord_gold"] = float(state.metrics.get("lord_gold", 0.0)) + float(gold)
-	elif family in houses(repo, state):
+	elif state.houses.has(family) or family in houses(repo, state):
 		ensure(repo, state)
 		state.houses[family]["purse"] = int(state.houses[family]["purse"]) + gold
 

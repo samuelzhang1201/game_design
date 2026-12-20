@@ -22,12 +22,15 @@ func _rich_harrow() -> void:
 	s.houses["Harrow"]["memory"] = 100 - opinion
 	s.houses["Harrow"]["purse"] = int(data.bal("house_hoard_months")) * _tax("Harrow") + 5000
 
-## The crown's cheapest manor outside a town that is worth at least `gold`.
-func _manor_worth(gold: int) -> int:
+## The crown's cheapest manor outside a town that is worth at least `gold`,
+## outside the provinces named for `away_from` when one is given.
+func _manor_worth(gold: int, away_from := "") -> int:
 	var towns := MapEconomy.manors(data)
 	var best := -1
 	for cell: int in data.manors:
 		if towns.has(cell) or not MapManors.is_crowns(data, s, cell):
+			continue
+		if away_from != "" and MapManors.province_house(data, s, MapManors.province_of(data, cell, s)) == away_from:
 			continue
 		var worth := CrownLoans.security_worth(data, s, {"kind": "manor", "cell": cell})
 		if worth >= gold and (best < 0 or worth < CrownLoans.security_worth(data, s, {"kind": "manor", "cell": best})):
@@ -51,6 +54,19 @@ func _harrow_loan_due() -> Dictionary:
 	var loan := CrownLoans.borrow(data, s, "Harrow", 400, {"manor": _manor_worth(400)})
 	assert_eq(int(loan["repay"]), 440)
 	loan["due_tick"] = s.tick
+	return loan
+
+## Harrow lends 400 against a manor outside its own land, due now, and then
+## its provinces pass to the raider: it is no house of the realm any more.
+func _harrow_loan_due_and_landless() -> Dictionary:
+	_rich_harrow()
+	var loan := CrownLoans.borrow(data, s, "Harrow", 400, {"manor": _manor_worth(400, "Harrow")})
+	loan["due_tick"] = s.tick
+	var raider := data.resolve_realm("raider_realm")
+	for province: String in data.provinces:
+		if MapManors.province_house(data, s, province) == "Harrow":
+			MapOwnership.set_owner(data, s, province, raider, "a test conquest")
+	assert_false("Harrow" in HouseContract.houses(data, s), "Harrow holds no province of the realm")
 	return loan
 
 func _letters(title: String) -> Array:
@@ -102,6 +118,34 @@ func test_a_loan_due_and_paid_is_closed_and_remembered() -> void:
 	assert_eq(int(_last_log("Harrow", "loan")["delta"]), 440, "the purse's line")
 	assert_eq(s.loans, [])
 	assert_true(_letters("letter.title.loan_defaulted").is_empty())
+
+func test_a_house_that_lost_its_land_is_still_repaid() -> void:
+	_harrow_loan_due_and_landless()
+	s.metrics["treasury"] = 1000.0
+	var purse := _purse()
+	var memory := int(s.houses["Harrow"]["memory"])
+	CrownLoans.settle_month(data, s, 1000)
+	assert_eq(int(s.metrics["treasury"]), 560)
+	assert_eq(_purse(), purse + 440, "the gold reaches the house")
+	assert_eq(int(_last_log("Harrow", "loan")["delta"]), 440)
+	assert_eq(int(s.houses["Harrow"]["memory"]), mini(memory + 10, 100), "it remembers")
+	assert_eq(s.loans, [])
+	var named := CrownLoans.default_security(data, s, "guilds", 1)
+	assert_eq(Msg.key_of(CrownLoans.refusal(data, s, "Harrow", 1, named)), "order.refused.no_such_lender",
+		"a house without land lends nothing new")
+	assert_eq(CrownLoans.can_lend(data, s, "Harrow"), 0)
+
+func test_a_house_that_lost_its_land_takes_the_manor_on_default() -> void:
+	var loan := _harrow_loan_due_and_landless()
+	var cell := int(loan["security"]["cell"])
+	s.metrics["treasury"] = 100.0
+	var purse := _purse()
+	var memory := int(s.houses["Harrow"]["memory"])
+	CrownLoans.settle_month(data, s, 1000)
+	assert_eq(int(s.metrics["treasury"]), 0, "the treasury's gold goes to the house")
+	assert_eq(_purse(), purse + 100)
+	assert_eq(MapManors.owner_of(data, s, cell), "Harrow", "the manor passes")
+	assert_eq(int(s.houses["Harrow"]["memory"]), memory - 25)
 
 func test_a_loan_due_unpaid_takes_the_manor() -> void:
 	var loan := _harrow_loan_due()

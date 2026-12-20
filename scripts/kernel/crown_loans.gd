@@ -25,11 +25,14 @@ static func find_lender(repo: DataRepository, state: GameState, text: String) ->
 			return kingdom
 	return ""
 
-## "house", "guilds", "realm", or "" for a lender that is none of them.
+## "house", "guilds", "realm", or "" for a lender that is none of them. A
+## house is one of the realm now or one with a record, so a house that lent
+## and has since lost its land is still repaid and remembers; only a house of
+## the realm now lends anew (refusal, can_lend).
 static func lender_kind(repo: DataRepository, state: GameState, lender: String) -> String:
 	if lender == GUILDS:
 		return "guilds"
-	if lender in HouseContract.houses(repo, state):
+	if state.houses.has(lender) or lender in HouseContract.houses(repo, state):
 		return "house"
 	if state.realms.has(lender):
 		return "realm"
@@ -70,13 +73,15 @@ static func gift_permille(repo: DataRepository, regard: int) -> int:
 	var at_min := int(repo.bal("loan_gift_permille_at_min"))
 	return at_100 + (100 - regard) * (at_min - at_100) / (100 - lowest)
 
-## What the lender can lend now, whole gold, never below 0: a house what its
-## purse holds above house_hoard_months of its month's tax; the guilds
-## guild_loan_stock less the sum of every loan of theirs not yet repaid (what
-## is left of one in default); a realm its treasury.
+## What the lender can lend now, whole gold, never below 0: a house of the
+## realm what its purse holds above house_hoard_months of its month's tax;
+## the guilds guild_loan_stock less the sum of every loan of theirs not yet
+## repaid (what is left of one in default); a realm its treasury.
 static func can_lend(repo: DataRepository, state: GameState, lender: String) -> int:
 	match lender_kind(repo, state, lender):
 		"house":
+			if not lender in HouseContract.houses(repo, state):
+				return 0
 			var tax := int((RealmEconomy.realm(repo, state)["by_house"] as Dictionary).get(lender, 0))
 			return maxi(HouseContract.purse_of(state, lender) - int(repo.bal("house_hoard_months")) * tax, 0)
 		"guilds":
@@ -165,12 +170,13 @@ static func pledged(state: GameState, security: Dictionary) -> bool:
 	return false
 
 ## Why the crown cannot borrow `gold` from the lender against the security an
-## order names, Msg.ok() when it can. Only a house takes a manor: the guilds
-## and a foreign lender take a tariff only, so a loan never moves a border.
+## order names, Msg.ok() when it can. A house lends only while it holds land
+## in the realm. Only a house takes a manor: the guilds and a foreign lender
+## take a tariff only, so a loan never moves a border.
 static func refusal(repo: DataRepository, state: GameState, lender: String, gold: Variant,
 		named: Variant) -> Dictionary:
 	var kind := lender_kind(repo, state, lender)
-	if kind == "":
+	if kind == "" or (kind == "house" and not lender in HouseContract.houses(repo, state)):
 		return Msg.make("order.refused.no_such_lender", {"lender": lender})
 	if not ArmySplit.is_whole_count(gold) or int(gold) <= 0:
 		return Msg.make("order.refused.bad_gold_amount")
