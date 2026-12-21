@@ -184,6 +184,12 @@ func leave(done: Callable, to: GameState = null) -> bool:
 	_realm.sweep(to)
 	return true
 
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
+
 ## THE LIVING REALM as a hero (after a web hero
 ## given): the live capital turning full-bleed behind three layers of shade
 ## (the scene's Shade); top left the crown's arms and house, top right the
@@ -193,7 +199,7 @@ func leave(done: Callable, to: GameState = null) -> bool:
 ## word; bottom right the place, like a painting's label. Every look is the
 ## scene's; this fills the words and wires the rows.
 ## The title's own lines in the current language: the tagline and the
-## caption under the realm (GameRoot calls it again when the language changes).
+## caption under the realm (again on a language change).
 func reword() -> void:
 	if _preview == null:
 		return

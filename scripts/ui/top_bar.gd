@@ -143,8 +143,14 @@ func _art_button(b: Button, key: String, keep_text := false) -> void:
 func bar_height() -> float:
 	return maxf(offset_bottom, %Bar.get_combined_minimum_size().y)
 
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
+
 ## The bar's own lines in the current language: the play button's tooltip and
-## every figure's (GameRoot calls it when the language changes).
+## every figure's (again on a language change).
 func reword() -> void:
 	if not UiPalette.war_table():
 		(%MenuButton as Button).text = __menu_word()

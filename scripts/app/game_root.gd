@@ -324,8 +324,6 @@ func __on_setting_changed(kind: String) -> void:
 				_fps_counter.visible = game_settings.show_fps()
 		"dev":
 			_apply_dev_mode()
-		"language":
-			reword_all()
 		"quality":
 			# worn at once by the showing 3D map and the war room
 			if reign_screen() != null:
@@ -335,20 +333,23 @@ func __on_setting_changed(kind: String) -> void:
 			if _war_room_screen != null:
 				_war_room_screen.set_tier(game_settings.quality_here())
 
-## A language change re-words what is open: every scene's own texts
-## (SceneWords), then each node that says its own lines (`reword()`: the top
-## bar, the bottom bar's badges, the title). A screen built later is worded
-## when it is built.
-func reword_all() -> void:
+## A language change (GameSettings.set_language sets the locale, and Godot
+## tells every node in the tree, a parent before its children) re-words what is
+## open: here every scene's own texts (SceneWords) and the menu rows, then each
+## node that says its own lines words them in its own `_notification` (the top
+## bar, the bottom bar's badges, the title), after the scene texts it builds on.
+## A screen built later is worded when it is built.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		__reword_scenes()
+
+func __reword_scenes() -> void:
 	game_settings.reword()
 	var nodes: Array[Node] = [self]
 	nodes.append_array(find_children("*", "", true, false))
 	for n: Node in nodes:
 		if n.scene_file_path != "":
 			SceneWords.apply(n)
-	for n: Node in nodes:
-		if n != self and n.has_method("reword"):
-			n.call("reword")
 
 ## DEV MODE: the showing map follows at once, a map made later on its first
 ## sync; the LEDGER's fog lifts on its next snapshot.

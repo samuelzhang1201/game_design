@@ -437,8 +437,14 @@ func _render_history() -> void:
 const SPEAKER_PALETTE := [Color("7fcf6e"), Color("ec6f5e"), Color("a383ee"),
 	Color("5aa2ec"), Color("e6a04a"), Color("4cc3b0"), Color("e07bb5")]
 
-## The dossier's own words in the current language (GameRoot calls it when the
-## language changes).
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
+
+## The dossier's own words in the current language (again on a language
+## change).
 func reword() -> void:
 	dossier.reword()
 

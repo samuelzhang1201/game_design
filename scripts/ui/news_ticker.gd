@@ -55,6 +55,12 @@ func _ready() -> void:
 	if not UiPalette.war_table():
 		_dress_leather()
 
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
+
 ## The glass bar's LOG in the current language: the scene's word, in capitals.
 func reword() -> void:
 	if not UiPalette.war_table():

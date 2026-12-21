@@ -197,8 +197,14 @@ func show_result(result: Dictionary) -> void:
 static func _people(count: int) -> String:
 	return Words.say(null, null, "ui.prisoner.people", {"n": count, "count": UiPalette.format_int(count)})
 
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
+
 ## The Kind menu's entries by their terms' labels, in the current language
-## (GameRoot calls it again when the language changes).
+## (again on a language change).
 func reword() -> void:
 	for i: int in KINDS.size():
 		%Kind.set_item_text(i, _kind_label(String(KINDS[i])))
