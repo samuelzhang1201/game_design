@@ -265,7 +265,7 @@ func _click_figures(v: Map3DView, me: String, cam: Camera3D, sc: float, units: M
 		if town == "" or String(Units.row(session.kernel.data, code, session.kernel.state).get("kingdom_code", "")) != me:
 			continue
 		camped += 1
-		for mi: MeshInstance3D in Map3DUnits.meshes(units.built_piece(code)["node"]):
+		for mi: MeshInstance3D in Map3DUnits.meshes(units.built_piece(code).build.node):
 			if not mi.is_visible_in_tree() or mi.skin == null or "_" in String(mi.name):
 				continue  # a figure's body, not its gear
 			var centre := (mi.global_transform * mi.get_aabb()).get_center()
@@ -285,9 +285,9 @@ func _click_figures(v: Map3DView, me: String, cam: Camera3D, sc: float, units: M
 	return [camped, clicked]
 
 
-func _first_on_ray(piece: Dictionary, from: Vector3, dir: Vector3) -> float:
+func _first_on_ray(piece: Map3DPiece, from: Vector3, dir: Vector3) -> float:
 	var best := INF
-	for mi: MeshInstance3D in Map3DUnits.meshes(piece.get("node")) if piece.has("node") else []:
+	for mi: MeshInstance3D in Map3DUnits.meshes(piece.build.node) if piece != null else []:
 		var hit: Variant = (mi.global_transform * mi.get_aabb()).intersects_ray(from, dir) if mi.is_visible_in_tree() else null
 		if hit != null:
 			best = minf(best, from.distance_to(hit as Vector3))

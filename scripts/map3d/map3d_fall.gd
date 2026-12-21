@@ -33,11 +33,10 @@ static func alpha(elapsed: float, hold_s: float, fade_s: float) -> float:
 ## How many falls a loss owes beyond its `removed` groups: its men are added
 ## to the piece's `fall_men` and each whole `per` owes one. An arm with no
 ## DEATH clip (`dies` false) owes none (its fallers would only blink out).
-static func extra_falls(piece: Dictionary, sampled: Dictionary, removed: int, per: int, dies: bool) -> int:
-	var men := func(rows: Array) -> int: return rows.reduce(func(n: int, row: Dictionary) -> int: return n + int(row["count"]), 0)
-	var lost: int = int(piece.get("fall_men", 0)) + men.call(piece.get("groups", [])) - men.call(sampled.get("rows", []))
+static func extra_falls(piece: Map3DPiece, sampled: Dictionary, removed: int, per: int, dies: bool) -> int:
+	var lost: int = piece.battle.fall_men + men_of(piece) - _men(sampled.get("rows", []))
 	per = maxi(per, 1)
-	piece["fall_men"] = lost % per
+	piece.battle.fall_men = lost % per
 	@warning_ignore("integer_division")
 	return maxi(0, lost / per - removed) if dies else 0
 
@@ -63,6 +62,16 @@ static func rear_fall(code: String, standing: Array, paired: Array, n: int) -> D
 
 
 
+## The men of a battle piece's groups.
+static func men_of(piece: Map3DPiece) -> int:
+	return piece.battle.groups.reduce(func(n: int, group: Map3DPiece.Group) -> int: return n + group.count, 0) \
+		if piece.battle != null else 0
+
+
+static func _men(rows: Array) -> int:
+	return rows.reduce(func(n: int, row: Dictionary) -> int: return n + int(row["count"]), 0)
+
+
 ## plan's rows applied to `previous` (slot -> child): a faller's
 ## child is taken out as the body (`walker` the child walking up, so one with no
 ## duel pair can hold him back) and the removed slot's child stands for its
@@ -76,9 +85,9 @@ static func fall_swap(previous: Dictionary, rows: Array) -> Array:
 			continue
 		if faller != removed and previous.has(faller):
 			bodies.append(previous[faller])
-			(previous[faller] as Dictionary)["walker"] = previous[removed]
+			(previous[faller] as Map3DPiece).figure.walker = previous[removed]
 			previous[faller] = previous[removed]
-			(previous[faller] as Dictionary)["step_up"] = true  # its walk up turns into its way (Map3DDuelPace.aim)
+			(previous[faller] as Map3DPiece).figure.steps.step_up = true  # its walk up turns into its way (Map3DDuelPace.aim)
 		else:
 			bodies.append(previous[removed])
 		previous.erase(removed)
@@ -92,19 +101,19 @@ static func fall_swap(previous: Dictionary, rows: Array) -> Array:
 ## seconds), so he arrives as it is gone.
 static func age(body: Dictionary, delta: float, tune: Dictionary) -> void:
 	body["t"] = float(body["t"]) + delta
-	var walker: Dictionary = (body["child"] as Dictionary).get("walker", {}) if String(body.get("key", "")) == "" else {}
-	if not walker.get("step_up", false) or not walker.has("walk"):
+	var walker: Map3DPiece = (body["child"] as Map3DPiece).figure.walker if String(body.get("key", "")) == "" else null
+	if walker == null or not walker.figure.steps.step_up or walker.figure.walk.is_empty():
 		return
+	var walk := walker.figure.walk
 	var clip_s := float(body["clip_s"])
-	if float(body["t"]) < maxf(clip_s, clip_s + float(tune["fall_hold"]) + float(tune["fall_fade"]) - float(walker["walk"].get("s", 0.0))):
-		walker["walk"]["t0"] = float(walker["walk"]["t0"]) + delta
+	if float(body["t"]) < maxf(clip_s, clip_s + float(tune["fall_hold"]) + float(tune["fall_fade"]) - float(walk.get("s", 0.0))):
+		walk["t0"] = float(walk["t0"]) + delta
 
 
 ## Whether a new sample only LOST people: the same group size and version, fewer of them.
-static func is_loss(piece: Dictionary, sampled: Dictionary) -> bool:
-	var was: Array = piece.get("sample_key", [])
+static func is_loss(piece: Map3DPiece, sampled: Dictionary) -> bool:
+	var was: Array = piece.battle.sample_key if piece.battle != null else []
 	var now: Array = sampled.get("key", [])
 	if was.size() < 2 or now.size() < 2 or was.slice(-2) != now.slice(-2):
 		return false
-	var men := func(rows: Array) -> int: return rows.reduce(func(n: int, row: Dictionary) -> int: return n + int(row["count"]), 0)
-	return men.call(sampled.get("rows", [])) < men.call(piece.get("groups", []))
+	return _men(sampled.get("rows", [])) < men_of(piece)

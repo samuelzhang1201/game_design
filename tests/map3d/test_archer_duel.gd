@@ -4,6 +4,7 @@ extends GutTest
 ## and every blow lands as a HIT, an archer never strikes, archers against
 ## archers never pair, and a lost archer falls with DEATH (Map3DDuel.duels).
 
+const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 const FOOT := {"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
 	"contact": "ATTACK:0.4;SLASH:0.35;BLOCK:0.25;HIT:0.1"}
@@ -30,8 +31,11 @@ func _anim(clips: Array) -> AnimationPlayer:
 
 func _fig(code: String, slot: int, xz: Vector2, art: Dictionary) -> Dictionary:
 	var clips := ["GARRISON", "MARCH", "ATTACK", "SLASH", "BLOCK", "HIT", "HIT_2", "HIT_3", "DEATH"]
-	return {"key": "%s:%d" % [code, slot], "code": code, "slot": slot, "anim": _anim(clips), "child": {},
-		"xz": xz, "h": 1.0, "art": art, "piece": {"action": "ATTACK"}}
+	var anim := _anim(clips)
+	var piece := Fixture.piece(null)
+	piece.clip.action = "ATTACK"
+	return {"key": "%s:%d" % [code, slot], "code": code, "slot": slot, "anim": anim, "child": Fixture.figure(null, [anim]),
+		"xz": xz, "h": 1.0, "art": art, "piece": piece}
 
 
 func _battle(a: Array, b: Array) -> Array:
@@ -104,6 +108,6 @@ func test_a_lost_archer_falls_with_death() -> void:
 	node.add_child(anim)
 	add_child_autofree(node)
 	var driver := Map3DDuelDriver.new()
-	driver.fall({"node": node, "anims": [anim]}, archers, TUNE)
+	driver.fall(Fixture.figure(node, [anim]), archers, TUNE)
 	assert_eq(anim.current_animation, "DEATH")
 	assert_false(node.is_queued_for_deletion(), "it lies, then fades, rather than vanishing")

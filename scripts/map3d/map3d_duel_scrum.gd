@@ -87,7 +87,7 @@ func pair(battle: Dictionary, figs: Dictionary, pairs: Dictionary, wanted: Dicti
 			if not units.has(code):
 				units[code] = {"side": side, "pts": [], "keys": [], "line": []}
 			(units[code]["pts"] as Array).append(f["xz"])
-			(units[code]["line"] as Array).append((f["xz"] as Vector2) + (f["piece"] as Dictionary).get("line_back", Vector2.ZERO))
+			(units[code]["line"] as Array).append((f["xz"] as Vector2) + (f["piece"] as Map3DPiece).battle.line_back)
 			(units[code]["keys"] as Array).append(f["key"])
 			strikes[code] = strikes.get(code, false) or Map3DDuel.strikes(f["art"])
 			means[side] += (f["xz"] as Vector2) / float((battle[side] as Array).size())
@@ -225,38 +225,37 @@ func aim(f: Dictionary, foes: Array, tune: Dictionary) -> bool:
 		var at: Vector2 = pts.get(g["key"], g["xz"])
 		if near == Vector2.INF or me.distance_squared_to(at) < me.distance_squared_to(near):
 			near = at
-	var child: Dictionary = f["child"]
-	var walk: Dictionary = child.get("walk", {})
-	if child.has("pace") and child.get("walking", false) and walk.has("s") and not walk.has("charged"):
+	var child: Map3DPiece = f["child"]
+	var steps := child.figure.steps
+	var walk: Dictionary = child.figure.walk
+	if steps.pace > 0.0 and child.figure.walking and walk.has("s") and not walk.has("charged"):
 		# the walk it was given into the fight (Map3DBattleGroups.walk_figure, at its MARCH's own pace) is a
 		# charge: the same ground in less time, its MARCH played that much faster by the ground it covers
-		walk["s"] = float(walk["s"]) / float(child["pace"])
+		walk["s"] = float(walk["s"]) / steps.pace
 		walk["charged"] = true
 	var offset: Vector2 = me - (f["xz"] as Vector2)
-	var was: Vector2 = child.get("duel_offset", Vector2.INF)
+	var was: Vector2 = steps.offset if steps.has_offset else Vector2.INF
 	var step_max := float(tune["step_max_h"]) * float(f["h"])
-	if was == Vector2.INF:
-		child["pace"] = float(tune.get("charge_pace", 1.0))  # into the fight at the charge
-	else:
-		child.erase("pace")
-	var yaw := Map3DUnits.facing_yaw(Map3DDuel.strike_heading(near - me, f.get("art", {})), float(child.get("stand_deg", 0.0))) if near != Vector2.INF \
-		else float(child.get("duel_yaw", 0.0))
-	if was != Vector2.INF and child.get("walking", false) and was.distance_to(offset) <= step_max:
+	steps.pace = float(tune.get("charge_pace", 1.0)) if was == Vector2.INF else 0.0  # into the fight at the charge
+	var yaw := Map3DUnits.facing_yaw(Map3DDuel.strike_heading(near - me, f.get("art", {})), child.build.stand_deg) if near != Vector2.INF \
+		else (steps.yaw if not is_nan(steps.yaw) else 0.0)
+	if was != Vector2.INF and child.figure.walking and was.distance_to(offset) <= step_max:
 		return false  # walking, a short push waits for its arrival: a restarted walk re-begins its turn (a glide)
 	if was != Vector2.INF and was.distance_to(offset) <= float(tune["settle_h"]) * float(f["h"]):
-		if absf(angle_difference(float(child.get("duel_yaw", yaw)), yaw)) <= deg_to_rad(float(tune["turn_deg"])):
+		if absf(angle_difference(steps.yaw if not is_nan(steps.yaw) else yaw, yaw)) <= deg_to_rad(float(tune["turn_deg"])):
 			return false
-		child["duel_yaw"] = yaw  # in its place, but its foe is another: it turns where it stands
+		steps.yaw = yaw  # in its place, but its foe is another: it turns where it stands
 		return true
-	child["duel_offset"] = offset
-	child["duel_yaw"] = yaw
-	child["scrum_far"] = true  # its way back to its slot is a walk too (Map3DDuelPace.release)
+	steps.offset = offset
+	steps.has_offset = true
+	steps.yaw = yaw
+	steps.scrum_far = true  # its way back to its slot is a walk too (Map3DDuelPace.release)
 	var way := offset - (Vector2.ZERO if was == Vector2.INF else was)
 	var across := absf(way.dot(Vector2(cos(yaw), -sin(yaw))))  # what Map3DDuelPace.step_rate treads is the rest
 	var far := way.length() > step_max or across > float(tune.get("side_h", INF)) * float(f["h"])
-	if far or child.get("step_up", false):
-		child["step_up"] = true
-		child.erase("step_facing")
-	elif not child.get("walking", false):
-		child["step_facing"] = true
+	if far or steps.step_up:
+		steps.step_up = true
+		steps.step_facing = false
+	elif not child.figure.walking:
+		steps.step_facing = true
 	return true

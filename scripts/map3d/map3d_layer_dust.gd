@@ -147,7 +147,7 @@ func _walk(code: String, xz: Vector2, h: float) -> void:
 	col["last"] = xz
 	var piece := _units.built_piece(code)
 	# a jump (a frame's walk is metres) bridges nothing; a battle has its own bursts
-	col["walks"] = d >= 0.01 and d <= h * 2.0 and piece.get("layout", "") != "physical_groups"
+	col["walks"] = d >= 0.01 and d <= h * 2.0 and (piece == null or not piece.in_battle())
 	if not col["walks"]:
 		return
 	var run := float(col["run"])
@@ -162,9 +162,9 @@ func _walk(code: String, xz: Vector2, h: float) -> void:
 
 
 ## One row of puffs, risen when the column's run was `run` and its middle at `xz`.
-func _raise(code: String, col: Dictionary, piece: Dictionary, run: float, xz: Vector2, ahead: Vector2, h: float) -> void:
+func _raise(code: String, col: Dictionary, piece: Map3DPiece, run: float, xz: Vector2, ahead: Vector2, h: float) -> void:
 	var dust := ground.at(xz)
-	dust.x *= arm_share.get(piece.get("footprint", ""), foot_share)
+	dust.x *= arm_share.get(piece.build.footprint if piece != null else "", foot_share)
 	if dust.x <= 0.0:
 		return
 	var n := int(col["n"])
@@ -174,7 +174,7 @@ func _raise(code: String, col: Dictionary, piece: Dictionary, run: float, xz: Ve
 	var back := 0.0  # the rear rank and the two flanks, from the middle
 	var wide := Vector2.ZERO
 	var share := Map3DQuality.num(qual.q(), "march_dust_feet")
-	var figs := Map3DUnitGround.figures(piece) if not piece.is_empty() else []
+	var figs := Map3DUnitGround.figures(piece) if piece != null else []
 	for i in figs.size():
 		var fig: Node3D = figs[i]
 		if not fig.is_inside_tree():

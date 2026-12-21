@@ -1,4 +1,5 @@
 extends GutTest
+const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 ## A marching piece's loop (Map3DUnitSound): loudness by the
 ## camera's distance, the nearest few only, every arm with a model has a loop.
@@ -39,7 +40,7 @@ func test_every_arm_with_a_model_marches_to_a_looping_sound() -> void:
 		if GameArt.path(GameArt.ARMY_MODELS, piece) == "":
 			continue  # a fleet: no piece, no march
 		for tread: String in Map3DDustGround.TREADS:
-			var stream := Map3DUnitSound.sound_of({"model": piece}, tread) as AudioStreamWAV
+			var stream := Map3DUnitSound.sound_of(Fixture.of_model(piece), tread) as AudioStreamWAV
 			assert_not_null(stream, piece + " " + tread)
 			if stream != null:
 				assert_eq(stream.loop_mode, AudioStreamWAV.LOOP_FORWARD, piece)
@@ -49,8 +50,8 @@ func test_each_ground_has_its_own_footsteps_and_a_horse_gallops_on_all() -> void
 	var foot: Dictionary = {}
 	var horse: Dictionary = {}
 	for tread: String in Map3DDustGround.TREADS:
-		foot[Map3DUnitSound.sound_of({"model": "infantry"}, tread)] = true
-		horse[Map3DUnitSound.sound_of({"model": "cavalry"}, tread)] = true
+		foot[Map3DUnitSound.sound_of(Fixture.of_model("infantry"), tread)] = true
+		horse[Map3DUnitSound.sound_of(Fixture.of_model("cavalry"), tread)] = true
 	assert_eq(foot.size(), Map3DDustGround.TREADS.size())
 	assert_eq(horse.size(), 1)
 
@@ -71,7 +72,7 @@ func test_a_column_sounds_the_ground_it_mostly_treads_and_crosses_over() -> void
 	var node := Node3D.new()
 	root.add_child(node)
 	node.position = Vector3(0, 0, -500)
-	var pieces := {"r": {"node": node, "model": "infantry", "action": Map3DLayerUnits.MARCH}}
+	var pieces := {"r": _marching(node)}
 	var said := SaidGround.new()
 	var sound := Map3DUnitSound.new()
 	sound.ground = said
@@ -113,21 +114,21 @@ func test_marching_pieces_sound_and_fall_silent_when_they_halt() -> void:
 		var node := Node3D.new()
 		root.add_child(node)
 		node.position = Vector3(0, 0, -[500.0, 2000.0, 4000.0][i])
-		pieces["r%d" % i] = {"node": node, "model": "infantry", "action": Map3DLayerUnits.MARCH}
+		pieces["r%d" % i] = _marching(node)
 	var sound := Map3DUnitSound.new()
 	sound.sync(repo, cam, pieces, 1.0)
 	assert_eq(sound.playing_count(), 2, "the two nearest")
-	var p0: AudioStreamPlayer3D = (pieces["r0"]["node"] as Node3D).get_node("MarchSound")
+	var p0: AudioStreamPlayer3D = (pieces["r0"].build.node as Node3D).get_node("MarchSound")
 	assert_almost_eq(p0.volume_db, -4.0, 0.001, "inside near: full")
 	# 2000 m: (2000 - 1000) / 10000 = 0.1 → -4 - 2 = -6
-	var p1: AudioStreamPlayer3D = (pieces["r1"]["node"] as Node3D).get_node("MarchSound")
+	var p1: AudioStreamPlayer3D = (pieces["r1"].build.node as Node3D).get_node("MarchSound")
 	assert_almost_eq(p1.volume_db, -6.0, 0.001)
-	assert_false((pieces["r2"]["node"] as Node3D).has_node("MarchSound"), "the third waits")
-	pieces["r0"]["action"] = Map3DLayerUnits.STANDBY  # it halts: the third takes its voice
+	assert_false((pieces["r2"].build.node as Node3D).has_node("MarchSound"), "the third waits")
+	pieces["r0"].clip.action = Map3DLayerUnits.STANDBY  # it halts: the third takes its voice
 	sound.sync(repo, cam, pieces, 1.0)
 	await wait_process_frames(1)
-	assert_false((pieces["r0"]["node"] as Node3D).has_node("MarchSound"), "faded out and freed")
-	assert_true((pieces["r2"]["node"] as Node3D).has_node("MarchSound"))
+	assert_false((pieces["r0"].build.node as Node3D).has_node("MarchSound"), "faded out and freed")
+	assert_true((pieces["r2"].build.node as Node3D).has_node("MarchSound"))
 	sound.silence()
 	await wait_process_frames(1)
 	assert_eq(sound.playing_count(), 0)
@@ -146,8 +147,8 @@ func test_a_piece_rebuilt_under_its_code_gets_a_fresh_loop() -> void:
 	old.position = Vector3(0, 0, -500.0)
 	var gone := Node3D.new()  # a second piece, disbanded the same frame
 	root.add_child(gone)
-	var pieces := {"r0": {"node": old, "model": "infantry", "action": Map3DLayerUnits.MARCH},
-		"r1": {"node": gone, "model": "infantry", "action": Map3DLayerUnits.MARCH}}
+	var pieces := {"r0": _marching(old),
+		"r1": _marching(gone)}
 	var sound := Map3DUnitSound.new()
 	sound.sync(repo, cam, pieces, 1.0)
 	assert_eq(sound.playing_count(), 2)
@@ -156,7 +157,7 @@ func test_a_piece_rebuilt_under_its_code_gets_a_fresh_loop() -> void:
 	var fresh := Node3D.new()
 	root.add_child(fresh)
 	fresh.position = Vector3(0, 0, -500.0)
-	pieces = {"r0": {"node": fresh, "model": "infantry", "action": Map3DLayerUnits.MARCH}}
+	pieces = {"r0": _marching(fresh)}
 	sound.sync(repo, cam, pieces, 1.0)
 	assert_true(fresh.has_node("MarchSound"), "a new loop on the new node")
 	assert_eq(sound.playing_count(), 1)
@@ -171,7 +172,7 @@ func _blows(root: Node3D, kind: String, count: int, dist: float) -> Array:
 		var node := Node3D.new()
 		root.add_child(node)
 		node.position = Vector3(0, 0, -dist)
-		out.append({"kind": kind, "at": node.position, "striker": {}, "struck": {"child": {"node": node}}})
+		out.append({"kind": kind, "at": node.position, "striker": {}, "struck": {"child": Fixture.figure(node)}})
 	return out
 
 
@@ -191,12 +192,12 @@ func test_an_impact_plays_its_kind() -> void:
 	var blows := _blows(root, "HIT", 1, 2000.0) + _blows(root, "BLOCK", 1, 500.0)
 	var sound := Map3DUnitSound.new()
 	sound.play_impacts(repo, cam, blows)
-	var hit: AudioStreamPlayer3D = (blows[0]["struck"]["child"]["node"] as Node3D).get_node("ImpactSound")
+	var hit: AudioStreamPlayer3D = (blows[0]["struck"]["child"].build.node as Node3D).get_node("ImpactSound")
 	assert_not_null(Map3DUnitSound.impact_sound_of("HIT"), "the table has a HIT")
 	assert_eq(hit.stream, Map3DUnitSound.impact_sound_of("HIT"), "on the struck figure's node")
 	# 2000 m: gain -6 (as the march), + map3d_impact_db -3
 	assert_almost_eq(hit.volume_db, -9.0, 0.001)
-	var block: AudioStreamPlayer3D = (blows[1]["struck"]["child"]["node"] as Node3D).get_node("ImpactSound")
+	var block: AudioStreamPlayer3D = (blows[1]["struck"]["child"].build.node as Node3D).get_node("ImpactSound")
 	assert_eq(block.stream, Map3DUnitSound.impact_sound_of("BLOCK"))
 	assert_ne(block.stream, hit.stream, "a clash is not a thud")
 
@@ -235,7 +236,7 @@ func test_a_swing_whooshes_on_its_striker_under_its_own_cap() -> void:
 	sound.play_impacts(repo, cam, _blows(root, "HIT", 6, 500.0))  # the blows' cap is full
 	sound.play_swings(repo, cam)
 	assert_eq(sound.swings, [], "drained")
-	var first: AudioStreamPlayer3D = (swings[0]["striker"]["child"]["node"] as Node3D).get_node("SwingSound")
+	var first: AudioStreamPlayer3D = (swings[0]["striker"]["child"].build.node as Node3D).get_node("SwingSound")
 	assert_not_null(Map3DUnitSound.impact_sound_of("SWING"), "the table has a SWING")
 	assert_eq(first.stream, Map3DUnitSound.impact_sound_of("SWING"))
 	# 2000 m: gain -6 (as the march), + map3d_swing_db -5
@@ -295,3 +296,10 @@ func test_a_detached_figure_is_silent() -> void:
 	var loose: Node3D = autofree(Node3D.new())
 	assert_null(Map3DUnitSound.impact(repo, cam, loose, AudioStreamWAV.new(), 0))
 	assert_eq(loose.get_child_count(), 0)
+
+
+## A foot piece of `node` marching.
+static func _marching(node: Node3D) -> Map3DPiece:
+	var piece := Fixture.of_model("infantry", node)
+	piece.clip.action = Map3DLayerUnits.MARCH
+	return piece

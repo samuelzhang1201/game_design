@@ -13,7 +13,7 @@ var _repo: DataRepository
 var _ctx: Map3DContext
 var _cam: Map3DCameraView  ## the view his scale follows (Map3DLayerUnits.cam)
 var _game: Map3DGameView  ## his unit's battle, read off the game (Map3DLayerUnits.game)
-var _piece: Dictionary  ## the unit's live piece (Map3DUnitBuild.pieces[code])
+var _piece: Map3DPiece  ## the unit's live piece (Map3DUnitBuild.pieces[code])
 var _code := ""
 var _gallops := false  ## his unit's arm rides (army_art.csv commander_gallops)
 var _figure: Node3D
@@ -98,8 +98,8 @@ static func march_rate(pace: float, arm_stride: float, arm_clip_s: float, arm_k:
 
 ## Hangs, keeps or frees the commander of `piece` (a piece of the Units layer, in the tree) for
 ## its roster row `reg`; `flags` is the layer's realm flag table.
-static func sync(repo: DataRepository, piece: Dictionary, reg: Dictionary, flags: ArtTable) -> void:
-	var root := piece.get("node") as Node3D
+static func sync(repo: DataRepository, piece: Map3DPiece, reg: Dictionary, flags: ArtTable) -> void:
+	var root := piece.build.node
 	var layer := root.get_parent() as Map3DLayerUnits if root != null else null
 	if layer == null or layer.ctx == null:
 		return
@@ -140,7 +140,7 @@ static func sync(repo: DataRepository, piece: Dictionary, reg: Dictionary, flags
 	rider._piece = piece
 	rider._code = String(reg.get("regiment_code", ""))
 	rider._turn = deg_to_rad(layer.turn_deg_per_s)
-	rider._gallops = String(repo.army_art.get(String(piece.get("model", "")), {}).get("commander_gallops", "")) == "1"
+	rider._gallops = String(repo.army_art.get(piece.build.model, {}).get("commander_gallops", "")) == "1"
 	rider._stood = []
 	Map3DCommanderFigure.set_flag(rider._figure,
 		Map3DNationalFlag.texture_for(repo, flags, String(reg.get("kingdom_code", ""))))
@@ -148,8 +148,8 @@ static func sync(repo: DataRepository, piece: Dictionary, reg: Dictionary, flags
 
 
 ## The commander of `piece`, null when it has none (tests, the bench).
-static func of_piece(piece: Dictionary) -> Map3DCommanderRider:
-	var root := piece.get("node") as Node3D
+static func of_piece(piece: Map3DPiece) -> Map3DCommanderRider:
+	var root := piece.build.node if piece != null else null
 	return root.get_node_or_null(NAME) as Map3DCommanderRider if root != null else null
 
 
@@ -169,7 +169,7 @@ func stand(delta := 0.0) -> void:
 		_hurry = false
 		_from = []
 		return
-	var battle: bool = _piece.get("layout", "") == BATTLE
+	var battle := _piece.in_battle()
 	var st := _game.state()
 	var fight := battle and st != null and BattlePresentation.unit_phase(_repo, st, BattleSystem.battle_of(st, _code), _code) == "fight"
 	if st != _state:  # a swapped state (a loaded save): he stands where he belongs at once
@@ -178,8 +178,8 @@ func stand(delta := 0.0) -> void:
 		_from = []
 	# a battle block whose figures walk to their points: he comes in
 	# with them, at their gait — the gallop where his unit's arm gallops in, else the walk
-	visible = not battle or not (_piece["groups"] as Array).is_empty()
-	_pace = _gait_m(_gallops and battle and not fight and bool(_piece.get("easing", false)))
+	visible = not battle or not _piece.battle.groups.is_empty()
+	_pace = _gait_m(_gallops and battle and not fight and _piece.battle.easing)
 	if not visible:
 		_drawn = false
 		_moving = false
@@ -194,7 +194,7 @@ func stand(delta := 0.0) -> void:
 		if _sized != [k, root_k]:  # a window resized: his place is measured anew, not ridden to
 			_sized = [k, root_k]
 			_drawn = false
-		var key := [root.transform, _piece.get("extent"), k]
+		var key := [root.transform, _piece.extent(), k]
 		var was := global_position
 		var measured := _drawn and delta > 0.0
 		if battle or key != _stood or not _drawn or _moving:  # a pan moves none of it; a battle block's figures move under him
@@ -206,13 +206,13 @@ func stand(delta := 0.0) -> void:
 		elif Map3DUnitTurn.turning(_piece):  # his men step round where they stand: his horse walks round with them
 			_play(Map3DSituations.COMMANDER_WALK, 1.0)
 		else:
-			var clip := Map3DSituations.commander(String(_piece.get("action", "")), String(_piece.get("layout", "")), _gallops, fight)
-			var pace_key: Array = _piece.get("pace_key", [])
+			var clip := Map3DSituations.commander(_piece.clip.action, _piece.build.layout, _gallops, fight)
+			var pace_key: Array = _piece.lag.pace_key
 			_play(clip, 1.0 if clip in [Map3DSituations.COMMANDER_STANDING, Map3DSituations.COMMANDER_FIGHTING] or pace_key.size() != 2 or not bool(pace_key[1]) else march_rate(
-				float(pace_key[0]), float(_piece.get("stride_m", 0.0)), float(_piece.get("clip_s", 0.0)), root_k,
+				float(pace_key[0]), _piece.build.stride_m, _piece.build.clip_s, root_k,
 				_repo.bal("map3d_commander_gallop_stride_m" if _gallops else "map3d_commander_walk_stride_m"),
 				_clip_s(clip), k))
-	_anim.active = visible and bool(_piece.get("running", true))
+	_anim.active = visible and _piece.lag.running
 
 
 ## His figure handed to `layer` as his piece is freed, to ride off the field with his men
@@ -265,30 +265,30 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 	var sides := PackedFloat32Array()
 	var stands := PackedVector2Array()  # a battle block: where each figure will stand
 	if battle:
-		face = WarFront.facing_vector(int(_piece.get("facing_deg", 0)))
+		face = WarFront.facing_vector(_piece.battle.facing_deg)
 		var here := Vector2(root.global_position.x, root.global_position.z)
 		if _drawn and here != _anchor:  # the block's root went to its unit's new place: he keeps his ground
 			_at -= here - _anchor
 			_route = PackedVector2Array()
 		_anchor = here
-		var claimed := func(group: Dictionary) -> bool:
-			var anims: Array = group["piece"]["anims"]
+		var claimed := func(group: Map3DPiece.Group) -> bool:
+			var anims: Array = group.figure.build.anims
 			return fight and not anims.is_empty() and (anims[0] as AnimationPlayer).has_meta("duel")
-		for group: Dictionary in _piece["groups"]:
-			var node: Node3D = group["piece"]["node"]
+		for group: Map3DPiece.Group in _piece.battle.groups:
+			var node := group.figure.build.node
 			# its figures' own nodes say where they are (walking to new points he follows them); one
 			# gone into a duel or the mixed fight counts where it STANDS (its saved point, drawn in)
 			stands.append(Map3DBattleGroups.stand_xz(_ctx, _piece, group) - here)
 			points.append(stands[-1] if claimed.call(group)
 				else Vector2(node.global_position.x, node.global_position.z) - here)
-			var reach: Vector2 = (group["piece"]["extent"] as Vector2) * node.global_basis.get_scale().x
+			var reach: Vector2 = group.figure.build.extent * node.global_basis.get_scale().x
 			reaches.append(reach.y)
 			sides.append(reach.x)
 	else:  # the formation's slots, not its half extent: a block's ranks need not straddle its centre
-		for slot: Vector3 in _piece["slots"]:
+		for slot: Vector3 in _piece.build.slots:
 			points.append(Vector2(slot.x, slot.z))
-			reaches.append((_piece["figure_extent"] as Vector2).y)
-			sides.append((_piece["figure_extent"] as Vector2).x)
+			reaches.append(_piece.build.figure_extent.y)
+			sides.append(_piece.build.figure_extent.x)
 	var across := Vector2(-face.y, face.x)
 	var front := front_of(points, reaches, face)
 	var rear := left_rear_of(points, sides, face)
@@ -367,18 +367,18 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 	_moving = _keeping or not _route.is_empty() or absf(angle_difference(_yaw, goal_yaw)) > 0.001
 	_hurry = _hurry and _moving
 	transform = Transform3D(Basis(Vector3.UP, _yaw).scaled(Vector3.ONE * k / root_k), Vector3(_at.x, 0.0, _at.y))
-	Map3DUnitRig.plant(_repo, _ctx.height_at, {"node": root, "height_m": _piece["height_m"], "figs": [self]})
+	Map3DUnitRig.plant_figs(_repo, _ctx.height_at, root, _piece.height_m(), [self])
 
 
 ## The seconds until his battle block's figures stand on their points (0 once they do): the longest
 ## walk still under way, on the walks' own clock (Map3DBattleGroups.walk_figure).
 func _stand_in() -> float:
 	var left := 0.0
-	for group: Dictionary in _piece["groups"]:
-		var child: Dictionary = group["piece"]
-		var walk: Dictionary = child.get("walk", {})
-		if bool(child.get("walking", false)) and walk.has("s"):
-			left = maxf(left, float(walk["t0"]) + float(walk["s"]) - float(_piece.get("clock", 0.0)))
+	for group: Map3DPiece.Group in _piece.battle.groups:
+		var fig := group.figure.figure
+		var walk: Dictionary = fig.walk
+		if fig.walking and walk.has("s"):
+			left = maxf(left, float(walk["t0"]) + float(walk["s"]) - _piece.battle.clock)
 	return left
 
 

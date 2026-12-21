@@ -36,13 +36,13 @@ static func height_m(repo: DataRepository, fov_deg: float, view_h_px: float, ref
 
 ## A piece ({node, anims}) shown or hidden; its AnimationPlayers run only while
 ## it is shown (under the LEDGER or the WAR ROOM the view stops).
-static func show_piece(piece: Dictionary, on: bool, animate: bool = true) -> void:
-	(piece["node"] as Node3D).visible = on
+static func show_piece(piece: Map3DPiece, on: bool, animate: bool = true) -> void:
+	piece.build.node.visible = on
 	var active := on and animate
-	if bool(piece.get("running", true)) == active:
+	if piece.lag.running == active:
 		return
-	piece["running"] = active
-	for anim: AnimationPlayer in piece["anims"]:
+	piece.lag.running = active
+	for anim: AnimationPlayer in piece.build.anims:
 		anim.active = active
 
 

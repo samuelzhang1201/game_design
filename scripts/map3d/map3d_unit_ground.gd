@@ -22,7 +22,7 @@ var _kept: Dictionary = {}
 ## A shade under every figure of `piece` and its commander: the figure's own standing extent
 ## and a rim round it, map3d_unit_shade_rim x its narrower side (a share of the LONG side
 ## ran a rank of horses' shades together into one black field). Added once a figure.
-static func shade(repo: DataRepository, piece: Dictionary) -> void:
+static func shade(repo: DataRepository, piece: Map3DPiece) -> void:
 	var rim := repo.bal("map3d_unit_shade_rim")
 	for fig: Node3D in figures(piece):
 		if fig.has_node(SHADE_NAME):
@@ -37,13 +37,13 @@ static func shade(repo: DataRepository, piece: Dictionary) -> void:
 
 
 ## Every figure of `piece`, in either layout, its commander last.
-static func figures(piece: Dictionary) -> Array:
+static func figures(piece: Map3DPiece) -> Array:
 	var out: Array = []
-	if piece.get("layout", "") == "physical_groups":
-		for group: Dictionary in piece["groups"]:
-			out.append_array(group["piece"].get("figs", []))
+	if piece.in_battle():
+		for group: Map3DPiece.Group in piece.battle.groups:
+			out.append_array(group.figure.build.figs)
 	else:
-		out.append_array(piece.get("figs", []))
+		out.append_array(piece.build.figs)
 	var rider := Map3DCommanderRider.of_piece(piece)
 	if rider != null:
 		out.append(rider)
@@ -62,13 +62,13 @@ func boxes(units: Map3DLayerUnits, repo: DataRepository, eye: Vector2, far_m: fl
 	if units.shown:
 		for code: String in units.shown_positions():
 			var piece := units.built_piece(code)
-			if piece.is_empty() or not (piece["node"] as Node3D).visible \
+			if piece == null or not piece.build.node.visible \
 					or eye.distance_to(units.shown_positions()[code]) > far_m:
 				continue
 			var high := Map3DUnitGround.height_of(piece)
 			var pad := high * repo.bal("map3d_unit_clear_pad")
 			var angle := _angle(piece)
-			var node_y := (piece["node"] as Node3D).global_position.y
+			var node_y := piece.build.node.global_position.y
 			var rider := Map3DCommanderRider.of_piece(piece)
 			var men := figures(piece).filter(func(f: Node3D) -> bool: return f != rider and f.is_inside_tree())
 			if not men.is_empty():
@@ -76,7 +76,7 @@ func boxes(units: Map3DLayerUnits, repo: DataRepository, eye: Vector2, far_m: fl
 				var now := span(men.map(func(f: Node3D) -> Vector2: return Vector2(f.global_position.x, f.global_position.z)), angle)
 				var was: Array = _kept.get(code, [])
 				# a march carries its box along whole; only a battle's men move inside theirs
-				if piece.get("layout", "") == "physical_groups" and not was.is_empty() and is_equal_approx(was[1], angle):
+				if piece.in_battle() and not was.is_empty() and is_equal_approx(was[1], angle):
 					now = eased(was[0], now, back)
 				seen[code] = [now, angle]
 				out.append({"at": now.get_center().rotated(angle), "half": now.size * 0.5, "angle": angle, "pad": pad, "y": node_y})
@@ -115,15 +115,15 @@ static func eased(was: Rect2, now: Rect2, back: float) -> Rect2:
 
 
 ## A figure's drawn height, world metres.
-static func height_of(piece: Dictionary) -> float:
-	if piece.get("layout", "") == "physical_groups":
-		return float(piece["height_m"])  # already world metres (Map3DBattleGroups.place)
-	return float(piece["height_m"]) * (piece["node"] as Node3D).global_basis.get_scale().x
+static func height_of(piece: Map3DPiece) -> float:
+	if piece.in_battle():
+		return piece.battle.height_m  # already world metres (Map3DBattleGroups.place)
+	return piece.build.height_m * piece.build.node.global_basis.get_scale().x
 
 
 ## The way the piece's ranks run, as an angle in world XZ.
-static func _angle(piece: Dictionary) -> float:
-	if piece.get("layout", "") == "physical_groups":
-		return WarFront.facing_vector(int(piece["facing_deg"])).angle()
-	var ahead := (piece["node"] as Node3D).global_basis.z
+static func _angle(piece: Map3DPiece) -> float:
+	if piece.in_battle():
+		return WarFront.facing_vector(piece.battle.facing_deg).angle()
+	var ahead := piece.build.node.global_basis.z
 	return Vector2(ahead.x, ahead.z).angle()

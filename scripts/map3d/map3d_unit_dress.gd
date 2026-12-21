@@ -12,12 +12,12 @@ extends RefCounted
 ## every figure drawn over the houses and woods it stands among (Map3DFigureFront).
 ## No SOLDIER carries a standard (every soldier of a unit alike); the standard's
 ## scene stays an argument because the royal-pinned Units layer still passes it.
-static func sync(repo: DataRepository, piece: Dictionary, reg: Dictionary, realm_flags: ArtTable,
+static func sync(repo: DataRepository, piece: Map3DPiece, reg: Dictionary, realm_flags: ArtTable,
 		_national_standard: PackedScene) -> void:
 	dress(repo, piece, String(reg.get("kingdom_code", "")), GameArt.table(GameArt.UNIT_REALM_TINT))
 	Map3DCommanderRider.sync(repo, piece, reg, realm_flags)
-	if piece.get("node") is Node:
-		Map3DFigureFront.apply(piece["node"])  # drawn over houses and woods
+	if piece.build.node != null:
+		Map3DFigureFront.apply(piece.build.node)  # drawn over houses and woods
 		Map3DUnitGround.shade(repo, piece)  # and seated on the ground by the shade at his feet
 
 
@@ -51,14 +51,15 @@ static func tint_of(repo: DataRepository, kingdom_code: String) -> Color:
 
 ## Every figure mesh of `piece` (a physical-groups piece's too, groups placed later included)
 ## wears `table`'s material for the piece's model and the realm's tint; set only where it differs.
-static func dress(repo: DataRepository, piece: Dictionary, kingdom_code: String, table: ArtTable) -> void:
-	var mat := table.of(String(piece.get("model", ""))) as Material if table != null else null
+static func dress(repo: DataRepository, piece: Map3DPiece, kingdom_code: String, table: ArtTable) -> void:
+	var mat := table.of(piece.build.model) as Material if table != null else null
 	if mat == null:
 		return
 	var atlas: Texture2D = (mat as ShaderMaterial).get_shader_parameter("albedo_atlas") if mat is ShaderMaterial else null
 	var colour := tint_of(repo, kingdom_code)
-	var fresh: bool = piece.get("tint") != colour
-	piece["tint"] = colour
+	var fresh: bool = not piece.looks.has_tint or piece.looks.tint != colour
+	piece.looks.tint = colour
+	piece.looks.has_tint = true
 	for fig: Node in _figures(piece):
 		for m: MeshInstance3D in _bodies(fig):
 			if not _on_atlas(m, atlas):
@@ -76,12 +77,12 @@ static func _on_atlas(m: MeshInstance3D, atlas: Texture2D) -> bool:
 	return own == null or own.albedo_texture == atlas
 
 
-static func _figures(piece: Dictionary) -> Array:
-	if piece.get("layout", "") != "physical_groups":
-		return piece.get("figs", [])
+static func _figures(piece: Map3DPiece) -> Array:
+	if not piece.in_battle():
+		return piece.build.figs
 	var out: Array = []
-	for group: Dictionary in piece.get("groups", []):
-		out.append_array(_figures(group["piece"]))
+	for group: Map3DPiece.Group in piece.battle.groups:
+		out.append_array(_figures(group.figure))
 	return out
 
 

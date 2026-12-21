@@ -26,14 +26,14 @@ func follow(pieces: Dictionary, scenes: Dictionary, height_ratio: float, gap: fl
 	var unchanged := pieces.duplicate()
 	var resized := false
 	for code: String in pieces:
-		var piece: Dictionary = pieces[code]
-		if piece.get("layout", "") != "physical_groups":
+		var piece: Map3DPiece = pieces[code]
+		if not piece.in_battle():
 			continue
-		var dimensions := [piece["height_m"], piece["extent"]]
-		if piece.get("signal_dimensions", dimensions) != dimensions:
+		var dimensions := [piece.height_m(), piece.extent()]
+		if not piece.looks.signal_dimensions.is_empty() and piece.looks.signal_dimensions != dimensions:
 			unchanged.erase(code)
 			resized = true
-		piece["signal_dimensions"] = dimensions
+		piece.looks.signal_dimensions = dimensions
 	if resized:
 		sync(unchanged, scenes, height_ratio, gap, repo, height_at)
 	sync(pieces, scenes, height_ratio, gap, repo, height_at)
@@ -49,8 +49,8 @@ func sync(pieces: Dictionary, scenes: Dictionary, height_ratio: float, gap: floa
 		var scene := scenes.get(kind) as PackedScene
 		if not pieces.has(code) or code.begins_with(Sighting.GHOST_CODE) or scene == null:
 			continue
-		var piece: Dictionary = pieces[code]
-		var root: Node3D = piece["node"]
+		var piece: Map3DPiece = pieces[code]
+		var root := piece.build.node
 		var key := String(signal_row.get("key", ""))
 		if key == "":
 			continue
@@ -60,8 +60,8 @@ func sync(pieces: Dictionary, scenes: Dictionary, height_ratio: float, gap: floa
 			var node := scene.instantiate() as Node3D
 			root.add_child(node)
 			var model_h := Map3DUnits.model_size(node).y
-			node.scale *= float(piece["height_m"]) * height_ratio / model_h
-			var extent: Vector2 = piece["extent"]
+			node.scale *= piece.height_m() * height_ratio / model_h
+			var extent := piece.extent()
 			node.position = Vector3(extent.x * gap * (-1.0 if kind == "herald" else 1.0), 0.0, 0.0)
 			var anim := Map3DUnits.find_anim(node)
 			if anim != null:
@@ -69,7 +69,7 @@ func sync(pieces: Dictionary, scenes: Dictionary, height_ratio: float, gap: floa
 					Map3DSituations.SIGNAL_HERALD if kind == "herald" else Map3DSituations.SIGNAL_STANDARD)
 				Map3DAnimator.act([anim], String(row.get("action", "")), float(row.get("blend_s", 0.0)))
 			_nodes[key] = node
-		Map3DUnitRig.plant(repo, height_at, {"node": root, "height_m": piece["height_m"], "figs": [_nodes[key]]})
+		Map3DUnitRig.plant_figs(repo, height_at, root, piece.height_m(), [_nodes[key]])
 		live[key] = true
 	for key: String in _nodes.keys():
 		if not live.has(key):

@@ -1,5 +1,15 @@
 extends GutTest
 
+const Fixture := preload("res://tests/map3d/piece_fixture.gd")
+
+
+## A piece of `root` 2 m tall on a 1 m rest box.
+static func _piece(root: Node3D) -> Map3DPiece:
+	var p := Fixture.piece(root)
+	p.build.height_m = 2.0
+	p.build.extent = Vector2.ONE
+	return p
+
 
 func test_projection_actions_override_orders_and_snapshot_is_copied() -> void:
 	var signals := Map3DBattleSignals.new()
@@ -21,8 +31,7 @@ func test_signals_follow_real_piece_and_disappear_with_projection() -> void:
 	var scene := PackedScene.new()
 	scene.pack(model)
 	model.free()
-	var pieces := {"own": {"node": root, "height_m": 2.0, "extent": Vector2.ONE},
-		"ghost:old": {"node": root, "height_m": 2.0, "extent": Vector2.ONE}}
+	var pieces := {"own": _piece(root), "ghost:old": _piece(root)}
 	signals.apply_snapshot({"battle_signals": [
 		{"key": "flag", "kind": "refusal", "unit_code": "own"},
 		{"key": "ghost", "kind": "refusal", "unit_code": "ghost:old"},
@@ -65,7 +74,7 @@ func test_signal_stands_on_ground_at_its_own_offset() -> void:
 	var scene := PackedScene.new()
 	scene.pack(model)
 	model.free()
-	var pieces := {"own":{"node":root,"height_m":2.0,"extent":Vector2.ONE}}
+	var pieces := {"own": _piece(root)}
 	signals.apply_snapshot({"battle_signals":[{"key":"herald","kind":"herald","unit_code":"own"}]})
 	var repo := preload("res://tests/suite_data.gd").repo()
 	repo.balance["map3d_unit_seat_clear"] = 0.0

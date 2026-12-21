@@ -8,11 +8,13 @@ extends RefCounted
 
 ## A figure whose partner is gone steps back to its stand, facing its foe, its reach cleared.
 static func unstep(f: Dictionary) -> void:
-	var child: Dictionary = f["child"]
-	child.erase("duel_offset")
-	child.erase("reach_offset")
-	child["step_facing"] = true
-	child["walking"] = true  # its walk back starts when its piece is placed (paced as it waits)
+	var child: Map3DPiece = f["child"]
+	var steps := child.figure.steps
+	steps.has_offset = false
+	steps.offset = Vector2.ZERO
+	steps.reach_offset = Vector2.ZERO
+	steps.step_facing = true
+	child.figure.walking = true  # its walk back starts when its piece is placed (paced as it waits)
 
 
 ## A waiting figure turns toward the nearest of `foes`; whether its facing changed.
@@ -22,11 +24,11 @@ static func face(f: Dictionary, foes: Array) -> bool:
 	for g: Dictionary in foes:
 		if me.distance_squared_to(g["xz"]) < me.distance_squared_to(near):
 			near = g["xz"]
-	var child: Dictionary = f["child"]
-	var yaw := Map3DUnits.facing_yaw(near - me, float(child.get("stand_deg", 0.0)))
-	if child.has("duel_yaw") and is_equal_approx(float(child["duel_yaw"]), yaw):
+	var child: Map3DPiece = f["child"]
+	var yaw := Map3DUnits.facing_yaw(near - me, child.build.stand_deg)
+	if not is_nan(child.figure.steps.yaw) and is_equal_approx(child.figure.steps.yaw, yaw):
 		return false
-	child["duel_yaw"] = yaw
+	child.figure.steps.yaw = yaw
 	return true
 
 
@@ -78,16 +80,14 @@ static func lay(p: Dictionary, tune: Dictionary) -> Array:
 
 ## A figure's step to its turn's reach set to `offset` (ZERO: none), walked from where it stands
 ## facing its foe (one walking up turned into its way stays so); whether it is to move.
-static func reach(child: Dictionary, offset: Vector2) -> bool:
-	if (child.get("reach_offset", Vector2.ZERO) as Vector2).is_equal_approx(offset):
+static func reach(child: Map3DPiece, offset: Vector2) -> bool:
+	var steps := child.figure.steps
+	if steps.reach_offset.is_equal_approx(offset):
 		return false
-	if offset == Vector2.ZERO:
-		child.erase("reach_offset")
-	else:
-		child["reach_offset"] = offset
-	if not child.get("step_up", false):
-		child["step_facing"] = true
-	child["walking"] = true  # its walk starts when its piece is placed
+	steps.reach_offset = offset
+	if not steps.step_up:
+		steps.step_facing = true
+	child.figure.walking = true  # its walk starts when its piece is placed
 	return true
 
 
@@ -113,9 +113,9 @@ static func follow(p: Dictionary) -> void:
 static func meet(tt: Dictionary, tune: Dictionary) -> Vector2:
 	var s: Dictionary = tt["sf"]
 	var reach: Variant = Map3DDuel.reach_of(s["art"]).get(tt["strike"])
-	if reach == null or not (s["child"] as Dictionary).has("duel_yaw"):
+	var yaw := (s["child"] as Map3DPiece).figure.steps.yaw
+	if reach == null or is_nan(yaw):
 		return Vector2.ZERO
-	var yaw := float(s["child"]["duel_yaw"])
 	var r := reach as Vector2
 	var at := (Vector2(cos(yaw), -sin(yaw)) * r.x + Vector2(-sin(yaw), -cos(yaw)) * r.y).normalized() * float(tt["spacing"])
 	var most := float(tune.get("step_max_h", 0.0)) * maxf(float(s["h"]), float(tt["df"]["h"]))
@@ -126,13 +126,13 @@ static func meet(tt: Dictionary, tune: Dictionary) -> Vector2:
 
 ## Where a figure stands as aimed (its stand plus its step in), world XZ.
 static func aimed(f: Dictionary) -> Vector2:
-	return (f["xz"] as Vector2) + (f["child"] as Dictionary).get("duel_offset", Vector2.ZERO)
+	return (f["xz"] as Vector2) + (f["child"] as Map3DPiece).figure.steps.offset
 
 
 ## Where a figure is drawn now (its group node), else its stand point at ground 0.
 static func drawn(f: Dictionary) -> Vector3:
-	var node: Variant = (f["child"] as Dictionary).get("node")
-	if is_instance_valid(node):
-		return (node as Node3D).global_position
-	var xz: Vector2 = (f["xz"] as Vector2) + (f["child"] as Dictionary).get("duel_offset", Vector2.ZERO)
+	var child: Map3DPiece = f["child"]
+	if is_instance_valid(child.build.node):
+		return child.build.node.global_position
+	var xz: Vector2 = (f["xz"] as Vector2) + child.figure.steps.offset
 	return Vector3(xz.x, 0.0, xz.y)

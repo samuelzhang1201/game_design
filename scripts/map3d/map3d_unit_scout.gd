@@ -71,7 +71,7 @@ static func wanted(repo: DataRepository, st: GameState, pieces: Dictionary, show
 		return out
 	for code: String in pieces:
 		if code.begins_with(Sighting.GHOST_CODE) or not shown_xz.has(code) \
-				or not (pieces[code]["node"] as Node3D).visible:
+				or not (pieces[code] as Map3DPiece).build.node.visible:
 			continue
 		var shape := Sighting.scout_shape(repo, st, code)
 		if shape.is_empty():

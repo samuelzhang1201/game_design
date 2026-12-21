@@ -95,18 +95,18 @@ func test_a_militia_wears_its_own_figure_and_no_other_unit_of_its_arm_does() -> 
 	assert_eq(Map3DFormation.figure_of(repo, unknown), "infantry", "a figure with no army_art.csv row falls back to the piece")
 	var tier := {"figures": 1, "slots": [Vector2.ZERO]}
 	var built := Map3DFormation.of_regiment(repo, rows.militia, tier, 1.6)
-	autofree(built["node"])
-	assert_eq(String(built["model"]), "militia")
-	assert_eq(String(built["footprint"]), "infantry", "the battle rows close up by the engine bodies' footprint")
-	assert_not_null((built["figs"][0] as Node).get_node_or_null("mil_rig"), "the militia scene stands")
-	assert_almost_eq(float(built["stride_m"]), 1.5042, 1e-9, "its own MARCH's stride (the lock's planted-sole speed x 33 frames)")
+	autofree(built.build.node)
+	assert_eq(String(built.build.model), "militia")
+	assert_eq(String(built.build.footprint), "infantry", "the battle rows close up by the engine bodies' footprint")
+	assert_not_null((built.build.figs[0] as Node).get_node_or_null("mil_rig"), "the militia scene stands")
+	assert_almost_eq(float(built.build.stride_m), 1.5042, 1e-9, "its own MARCH's stride (the lock's planted-sole speed x 33 frames)")
 	var other := Map3DFormation.of_regiment(repo, rows.plain, tier, 1.6)
-	autofree(other["node"])
-	assert_null((other["figs"][0] as Node).get_node_or_null("mil_rig"), "the infantry keeps its figure")
+	autofree(other.build.node)
+	assert_null((other.build.figs[0] as Node).get_node_or_null("mil_rig"), "the infantry keeps its figure")
 	# a size draws the rest box (hat to sole) at one map height: the same size, so his head stands level
 	# with the infantry's (his 1.7051 m box against 1.6357 m: 4 % smaller in the metre)
-	assert_eq(float(built["size"]), float(other["size"]))
-	assert_almost_eq(float(built["height_m"]), 1.7051, 0.001)
+	assert_eq(float(built.build.size), float(other.build.size))
+	assert_almost_eq(float(built.build.height_m), 1.7051, 0.001)
 
 
 ## The front-rank duel and the falls, and its

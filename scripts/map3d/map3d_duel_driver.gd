@@ -55,7 +55,7 @@ func step(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, pieces: 
 	if cam.camera != null:
 		tune["eye"] = cam.camera.global_position
 	if bursts == null and not pieces.is_empty():
-		var node: Variant = (pieces.values()[0] as Dictionary).get("node")
+		var node: Variant = (pieces.values()[0] as Map3DPiece).build.node
 		if is_instance_valid(node) and (node as Node3D).get_parent() is Node3D:
 			bursts = Map3DImpactBursts.new((node as Node3D).get_parent(), GameArt.table(GameArt.IMPACT_BURSTS),
 				int(ctx.repo.bal("map3d_impact_burst_max")))
@@ -85,7 +85,7 @@ func plan_falls(code: String, removed: Array, kept: Array) -> Array:
 
 ## A body falls (Map3DDuelFalls.fall), from the duel slot it fought in if any; a
 ## man shot down outside a duel is struck by an arrow as he falls.
-func fall(child: Dictionary, art: Dictionary, tune: Dictionary) -> void:
+func fall(child: Map3DPiece, art: Dictionary, tune: Dictionary) -> void:
 	var key := ""
 	for p: Dictionary in _pairs.values():
 		for f: Dictionary in p["figs"]:
@@ -100,31 +100,31 @@ static func gather(ctx: Map3DContext, game: Map3DGameView, pieces: Dictionary) -
 	var by_id: Dictionary = {}
 	var scrum_on := ctx.repo.bal("map3d_melee_scrum") > 0.0
 	for code: String in pieces:
-		var piece: Dictionary = pieces[code]
-		if piece.get("layout", "") != "physical_groups" or code.begins_with(Sighting.GHOST_CODE):
+		var piece: Map3DPiece = pieces[code]
+		if not piece.in_battle() or code.begins_with(Sighting.GHOST_CODE):
 			continue
 		var battle := BattleSystem.battle_of(game.state(), code)
 		if battle.is_empty() or BattlePresentation.unit_phase(ctx.repo, game.state(), battle, code) != "fight":
 			continue
 		var id := int(battle.get("id", 0))  # a hand-built battle may carry none
-		piece["line_back"] = Map3DDuelScrum.line_back(ctx, game, battle, code)  # its line, where the battlefield is drawn from
+		piece.battle.line_back = Map3DDuelScrum.line_back(ctx, game, battle, code)  # its line, where the battlefield is drawn from
 		if not by_id.has(id):
 			by_id[id] = {"id": id, "rounds": int(battle["rounds"]), "across": Vector2.ZERO, "across_code": "", "a": [], "b": [], "scrum": scrum_on}
 		if code in battle["att"] and (by_id[id]["across_code"] == "" or code < by_id[id]["across_code"]):
-			var heading := WarFront.facing_vector(int(piece.get("facing_deg", 0)))  # the attackers' front, whatever the pieces' order
+			var heading := WarFront.facing_vector(piece.battle.facing_deg)  # the attackers' front, whatever the pieces' order
 			by_id[id]["across"] = Vector2(-heading.y, heading.x)
 			by_id[id]["across_code"] = code
-		var art: Dictionary = ctx.repo.army_art.get(String(piece.get("model", "")), {})
-		for group: Dictionary in piece["groups"]:
-			var child: Dictionary = group["piece"]
-			if (not scrum_on and String(group["role"]) != "front") or (child["anims"] as Array).is_empty() \
-					or not can_duel(child, art, child["anims"][0]):
+		var art: Dictionary = ctx.repo.army_art.get(piece.build.model, {})
+		for group: Map3DPiece.Group in piece.battle.groups:
+			var child := group.figure
+			if (not scrum_on and group.role != "front") or child.build.anims.is_empty() \
+					or not can_duel(child, art, child.build.anims[0]):
 				continue
-			by_id[id]["a" if code in battle["att"] else "b"].append({"key": "%s:%d" % [code, int(group["slot"])],
-				"code": code, "slot": int(group["slot"]), "anim": child["anims"][0], "child": child, "art": art, "piece": piece,
-				"rank": String(group["role"]),
+			by_id[id]["a" if code in battle["att"] else "b"].append({"key": "%s:%d" % [code, group.slot],
+				"code": code, "slot": group.slot, "anim": child.build.anims[0], "child": child, "art": art, "piece": piece,
+				"rank": group.role,
 				"xz": Map3DBattleGroups.stand_xz(ctx, piece, group),
-				"h": float(child["height_m"]) * (child["node"] as Node3D).global_basis.get_scale().y})
+				"h": child.build.height_m * child.build.node.global_basis.get_scale().y})
 	var ids := by_id.keys()
 	ids.sort()
 	return ids.map(func(id: int) -> Dictionary: return by_id[id])
@@ -201,7 +201,7 @@ func run(battles: Array, delta: float, running: bool, tune: Dictionary) -> Array
 			_stepping.erase(f)  # freed with its piece
 		elif not Map3DDuelPace.pace(f, delta, running, tune):
 			_stepping.erase(f)
-			(f["child"] as Dictionary).erase("paced_at")  # what it walks off the duel is not `Map3DDuelPace.pace`'s
+			(f["child"] as Map3DPiece).figure.steps.has_paced_at = false  # what it walks off the duel is not `Map3DDuelPace.pace`'s
 			Map3DDuelPace.hand_back(f, tune)
 	falls.fade(delta, running, tune)
 	scrum.keep(battles.map(func(b: Dictionary) -> int: return int(b["id"])))
@@ -222,8 +222,9 @@ func run(battles: Array, delta: float, running: bool, tune: Dictionary) -> Array
 
 
 ## Whether a figure can duel, worked out once per AnimationPlayer and kept on its group child.
-static func can_duel(child: Dictionary, art: Dictionary, anim: AnimationPlayer) -> bool:
-	if int(child.get("duels_for", 0)) != anim.get_instance_id():
-		child["duels_for"] = anim.get_instance_id()
-		child["duels"] = Map3DDuel.duels(art, anim)
-	return bool(child["duels"])
+static func can_duel(child: Map3DPiece, art: Dictionary, anim: AnimationPlayer) -> bool:
+	var fig := child.figure
+	if fig.duels_for != anim.get_instance_id():
+		fig.duels_for = anim.get_instance_id()
+		fig.duels = Map3DDuel.duels(art, anim)
+	return fig.duels

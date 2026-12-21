@@ -10,7 +10,7 @@ extends RefCounted
 ## A piece stands (built now or kept): its action is synced.
 signal piece_ready(code: String)
 ## A piece is about to be freed: everything kept about `code` is forgotten.
-signal dropped(code: String, piece: Dictionary)
+signal dropped(code: String, piece: Map3DPiece)
 
 const BattleGroupsView := preload("res://scripts/map3d/map3d_battle_groups.gd")
 
@@ -25,7 +25,7 @@ var national_standard: PackedScene
 var walk: Map3DUnitWalk
 var duels: Map3DDuelDriver
 
-## code -> {node, anims, height_m, half_w_m, extent, figures, ...} — model metres.
+## code -> its Map3DPiece.
 var pieces: Dictionary = {}
 var live: Array = []  ## the codes drawn, in roster order
 var roster_was: Array = []  ## the state the drawn set was last cut for (roster_key)
@@ -59,7 +59,7 @@ func _cut(ctx: Map3DContext, game: Map3DGameView) -> void:
 	for reg: Dictionary in game.regiments():
 		var code := String(reg["regiment_code"])
 		var piece := piece_of(ctx, game, code)
-		if piece.is_empty():
+		if piece == null:
 			continue
 		Map3DUnitDress.sync(ctx.repo, piece, reg, realm_flags, national_standard)  # standard, tunics
 		drawn[code] = true
@@ -70,11 +70,10 @@ func _cut(ctx: Map3DContext, game: Map3DGameView) -> void:
 	for g: Dictionary in game.ghosts():
 		var key := Sighting.GHOST_CODE + String(g["key"])
 		if not pieces.has(key) and not build(ctx, key, Units.row(ctx.repo, Sighting.model_unit(
-				game.state(), g), game.state()), Map3DFormation.tier_of(ctx.repo, 1000)).is_empty():
-			Map3DCourierRide.apply(pieces[key], ghost_alpha)
+				game.state(), g), game.state()), Map3DFormation.tier_of(ctx.repo, 1000)) != null:
+			Map3DCourierRide.fade((pieces[key] as Map3DPiece).build.node, ghost_alpha)
 			var ghost := Map3DAnimator.row_of(ctx.repo.map3d_animation, Map3DSituations.GHOST_STANDING)
-			pieces[key]["blend_s"] = float(ghost["blend_s"])
-			Map3DUnitAction.play(ctx.repo, key, pieces[key], String(ghost["action"]))
+			Map3DUnitAction.play_row(ctx.repo, key, pieces[key], String(ghost["action"]), float(ghost["blend_s"]))
 		if pieces.has(key):
 			drawn[key] = true
 			walk.put(key, ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo, Vector2i(int(g["x_m"]), int(g["y_m"])))))
@@ -83,51 +82,52 @@ func _cut(ctx: Map3DContext, game: Map3DGameView) -> void:
 	live = drawn.keys()
 
 
-## The piece for a regiment, built on first sight; {} for an arm with no model (a fleet).
-func piece_of(ctx: Map3DContext, game: Map3DGameView, code: String) -> Dictionary:
+## The piece for a regiment, built on first sight; null for an arm with no model (a fleet).
+func piece_of(ctx: Map3DContext, game: Map3DGameView, code: String) -> Map3DPiece:
 	var reg := Units.row(ctx.repo, code, game.state())
 	if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
-		return {}
+		return null
 	var sampled: Dictionary = BattleGroupsView.sample(ctx, game, code)
 	if sampled.is_empty(): sampled = {"mode": "fallback"}
 	if sampled["mode"] == "invalid":
 		if pieces.has(code): drop(code)
-		return {}
+		return null
+	var was: Map3DPiece = pieces.get(code)
 	if sampled["mode"] == "groups":
-		if pieces.get(code, {}).get("layout", "") != "physical_groups":
-			var starts := BattleGroupsView.starts_of(pieces.get(code, {})) if same_state else []  # read before the block is dropped
-			if pieces.has(code): drop(code)
+		if was == null or not was.in_battle():
+			var starts := BattleGroupsView.starts_of(was) if same_state else []  # read before the block is dropped
+			if was != null: drop(code)
 			var built := BattleGroupsView.build(ctx.repo, reg, sampled, starts)
-			parent.add_child(built["node"])
+			parent.add_child(built.build.node)
 			pieces[code] = built
-		elif pieces[code].get("sample_key", []) != sampled["key"]:
+		elif was.battle.sample_key != sampled["key"]:
 			BattleGroupsView.sync(ctx.repo, reg, pieces[code], sampled, duels if same_state else null)  # a loss falls in the duel
 		walk.put(code, Map3DUnitWalk.target_xz(ctx, game, reg))
 		piece_ready.emit(code)
 		return pieces[code]
 	var left: Array = []  # out of its battle: where its men stood, and the unit still where it was drawn
-	if pieces.get(code, {}).get("layout", "") == "physical_groups":
+	if was != null and was.in_battle():
 		if ArmySystem.fit_count(ctx.repo, game.state(), code) == 0:
 			part(ctx, game, code)
-			return {}
+			return null
 		var fought: Vector2 = walk.position_of(code, Map3DUnitWalk.target_xz(ctx, game, reg))
-		left = Map3DRally.starts_of(pieces[code]) if same_state else []
+		left = Map3DRally.starts_of(was) if same_state else []
 		drop(code)
+		was = null
 		if not left.is_empty(): walk.put(code, fought)
 	var layout := Map3DFormation.layout_of(ctx.repo, game.state(), code)
 	var tier := Map3DFormation.fit_tier(ctx.repo, ArmySystem.fit_count(ctx.repo, game.state(), code), layout)
 	if int(tier.figures) == 0:
 		if pieces.has(code): drop(code)
-		return {}
-	if int(pieces.get(code, {}).get("figures", -1)) == (tier["slots"] as Array).size() \
-			and String(pieces.get(code, {}).get("layout", "")) == layout:
+		return null
+	if was != null and was.build.figures == (tier["slots"] as Array).size() and was.build.layout == layout:
 		piece_ready.emit(code)
-		return pieces[code]
-	if pieces.has(code):  # its strength crossed a tier or it formed a line: built anew
-		(pieces[code]["node"] as Node3D).queue_free()
+		return was
+	if was != null:  # its strength crossed a tier or it formed a line: built anew
+		was.build.node.queue_free()
 		pieces.erase(code)
-	if build(ctx, code, reg, tier, layout).is_empty():
-		return {}
+	if build(ctx, code, reg, tier, layout) == null:
+		return null
 	Map3DRally.begin(pieces[code], left)
 	piece_ready.emit(code)
 	return pieces[code]
@@ -135,29 +135,31 @@ func piece_of(ctx: Map3DContext, game: Map3DGameView, code: String) -> Dictionar
 
 ## Frees the piece of a unit drawn no more: out of a battle its men leave the field first (Map3DRally.leave).
 func part(ctx: Map3DContext, game: Map3DGameView, code: String) -> void:
-	if same_state and pieces[code].get("layout", "") == "physical_groups" and (pieces[code]["node"] as Node3D).visible:
+	var piece: Map3DPiece = pieces[code]
+	if same_state and piece.in_battle() and piece.build.node.visible:
 		var held := Units.record(game.state(), code)
-		Map3DRally.leave(parent, leaving, pieces[code], code, held.is_empty() or not bool(held.get("captured", false))
+		Map3DRally.leave(parent, leaving, piece, code, held.is_empty() or not bool(held.get("captured", false))
 			and ArmySystem.fit_count(ctx.repo, game.state(), code) == 0, ctx.repo, duels)
 	drop(code)
 
 
 ## Frees `code`'s piece and has everything kept about it forgotten; rebuilt if it returns.
 func drop(code: String) -> void:
-	dropped.emit(code, pieces[code])
-	if same_state: Map3DRally.keep_fallen(pieces[code]["node"], parent)
-	(pieces[code]["node"] as Node3D).queue_free()
+	var piece: Map3DPiece = pieces[code]
+	dropped.emit(code, piece)
+	if same_state: Map3DRally.keep_fallen(piece.build.node, parent)
+	piece.build.node.queue_free()
 	pieces.erase(code)
 
 
-## Builds the piece of `reg` in formation `tier` as `pieces[key]`; {} when its
+## Builds the piece of `reg` in formation `tier` as `pieces[key]`; null when its
 ## arm has no model.
-func build(ctx: Map3DContext, key: String, reg: Dictionary, tier: Dictionary, layout := Map3DFormation.BLOCK) -> Dictionary:
+func build(ctx: Map3DContext, key: String, reg: Dictionary, tier: Dictionary, layout := Map3DFormation.BLOCK) -> Map3DPiece:
 	var built := Map3DFormation.of_regiment(ctx.repo, reg, tier, formation_gap, layout)
-	if built.is_empty():
-		return {}
-	(built["node"] as Node3D).name = key.replace(":", "_")
-	parent.add_child(built["node"])  # no owner: never saved into the authored scene
+	if built == null:
+		return null
+	built.build.node.name = key.replace(":", "_")
+	parent.add_child(built.build.node)  # no owner: never saved into the authored scene
 	pieces[key] = built
 	return built
 

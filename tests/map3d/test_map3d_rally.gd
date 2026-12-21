@@ -41,7 +41,7 @@ func _battle() -> Dictionary:
 	layer.shown = true
 	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
 	layer.refresh()
-	assert_eq(layer.built_piece(foe).get("layout", ""), "physical_groups")
+	assert_eq(layer.built_piece(foe).build.layout, "physical_groups")
 	layer._build.same_state = true  # in a running game, not the frame a save was loaded
 	return {"repo": repo, "state": state, "foe": foe, "layer": layer}
 
@@ -53,27 +53,27 @@ func test_a_battle_over_walks_the_unit_out() -> void:
 	var state: GameState = b["state"]
 	var foe: String = b["foe"]
 	var layer: Map3DLayerUnits = b["layer"]
-	var battle: Dictionary = layer.built_piece(foe)
+	var battle: Map3DPiece = layer.built_piece(foe)
 	var stood: Array = Map3DRally.starts_of(battle)
 	var fought: Vector2 = layer.shown_positions()[foe]
 	state.battles.clear()
 	state.foes[foe]["x_m"] = int(state.foes[foe]["x_m"]) + 2000
 	var kept := SaveLoad.state_hash(state)
 	layer.refresh()
-	var piece: Dictionary = layer.built_piece(foe)
-	assert_ne(piece.get("layout", ""), "physical_groups")
+	var piece: Map3DPiece = layer.built_piece(foe)
+	assert_ne(piece.build.layout, "physical_groups")
 	assert_eq(layer.shown_positions()[foe], fought, "the unit sets off from where it fought")
-	for fig: Node3D in piece["figs"]:
+	for fig: Node3D in piece.build.figs:
 		var at := Vector2(fig.global_position.x, fig.global_position.z)
 		assert_true(stood.any(func(s: Dictionary) -> bool: return at.distance_to(s["xz"]) < 0.1), "from where a man stood")
 	var frames := 0
-	while piece.has("rally") and frames < 3000:
+	while piece.rally != null and frames < 3000:
 		layer.step(0.033)
 		frames += 1
-	assert_false(piece.has("rally"), "every man is in his place (%d frames)" % frames)
-	for i in (piece["figs"] as Array).size():
-		assert_almost_eq((piece["figs"][i] as Node3D).rotation.y, 0.0, 0.001)
-		assert_false((piece["anims"][i] as AnimationPlayer).has_meta("duel"), "and plays with his piece again")
+	assert_false(piece.rally != null, "every man is in his place (%d frames)" % frames)
+	for i in (piece.build.figs as Array).size():
+		assert_almost_eq((piece.build.figs[i] as Node3D).rotation.y, 0.0, 0.001)
+		assert_false((piece.build.anims[i] as AnimationPlayer).has_meta("duel"), "and plays with his piece again")
 	assert_eq(SaveLoad.state_hash(state), kept, "view only")
 
 
@@ -82,12 +82,12 @@ func test_a_unit_gone_out_of_sight_walks_off_the_field() -> void:
 	var b := _battle()
 	var layer: Map3DLayerUnits = b["layer"]
 	var foe: String = b["foe"]
-	var piece: Dictionary = layer.built_piece(foe)
-	var men: Array = (piece["groups"] as Array).map(func(g: Dictionary) -> Node3D: return g["piece"]["node"])
+	var piece: Map3DPiece = layer.built_piece(foe)
+	var men: Array = piece.battle.groups.map(func(g: Map3DPiece.Group) -> Node3D: return g.figure.build.node)
 	var from: Vector3 = men[0].global_position
-	var front := WarFront.facing_vector(int(piece["facing_deg"]))
+	var front := WarFront.facing_vector(int(piece.battle.facing_deg))
 	layer._build.part(layer.ctx, layer.ctx.game, foe)
-	assert_true(layer.built_piece(foe).is_empty(), "the unit itself is drawn no more")
+	assert_null(layer.built_piece(foe), "the unit itself is drawn no more")
 	for i in 60:
 		Map3DRally.step_leaving(b["repo"], layer._build.leaving, {}, 0.033, func(_xz: Vector2) -> float: return 0.0)
 	await get_tree().process_frame
@@ -103,7 +103,7 @@ func test_a_unit_gone_out_of_sight_walks_off_the_field() -> void:
 func test_a_unit_with_no_man_left_falls() -> void:
 	var b := _battle()
 	var layer: Map3DLayerUnits = b["layer"]
-	var men: Array = (layer.built_piece(b["foe"])["groups"] as Array).map(func(g: Dictionary) -> Array: return [g["piece"]["node"], g["piece"]["anims"][0]])
+	var men: Array = layer.built_piece(b["foe"]).battle.groups.map(func(g: Map3DPiece.Group) -> Array: return [g.figure.build.node, g.figure.build.anims[0]])
 	(b["state"] as GameState).foes.erase(b["foe"])
 	layer._build.part(layer.ctx, layer.ctx.game, b["foe"])
 	await get_tree().process_frame
@@ -118,16 +118,16 @@ func test_the_commander_leaves_with_his_men() -> void:
 	var led := 0
 	for code: String in layer._build.pieces.keys():
 		var rider := Map3DCommanderRider.of_piece(layer._build.pieces[code])
-		if rider == null or layer._build.pieces[code].get("layout", "") != "physical_groups":
+		if rider == null or layer._build.pieces[code].build.layout != "physical_groups":
 			continue
 		rider.stand()
-		var men: int = (layer._build.pieces[code]["groups"] as Array).size()
+		var men: int = (layer._build.pieces[code].battle.groups as Array).size()
 		layer._build.leaving.clear()
 		layer._build.part(layer.ctx, layer.ctx.game, code)
 		assert_eq(layer._build.leaving.size(), men + 1)
 		var man: Dictionary = layer._build.leaving[-1]
 		assert_ne(man["clip"], "", "he rides")
 		assert_gt(float(man["speed"]), 0.0)
-		assert_eq((man["node"] as Node3D).get_parent(), layer as Node)
+		assert_eq((man["node"] as Node).get_parent(), layer as Node)
 		led += 1
 	assert_gt(led, 0, "the fixture's battle has a led unit")

@@ -1,4 +1,5 @@
 extends GutTest
+const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 ## Map3DUnitTurn: a walking piece wheels round its road's corners, a standing
 ## one steps its turn through its arm's pivot provider.
 
@@ -12,10 +13,12 @@ func before_all() -> void:
 	_repo = SuiteData.repo()
 
 
-func _piece(arm: String) -> Dictionary:
+func _piece(arm: String) -> Map3DPiece:
 	var model := (load("res://scenes/models/units/%s.tscn" % arm) as PackedScene).instantiate() as Node3D
 	add_child_autofree(model)
-	return {"model": arm, "node": model, "anims": [Map3DUnits.find_anim(model)], "action": "STANDBY"}
+	var piece := Fixture.of_model(arm, model, [Map3DUnits.find_anim(model)])
+	piece.clip.action = "STANDBY"
+	return piece
 
 
 func _locals(anim: AnimationPlayer) -> Array:
@@ -40,7 +43,7 @@ func test_walk_heading_wheels_round_a_corner() -> void:
 func test_every_arm_steps_a_standing_turn() -> void:
 	for arm: String in ARMS:
 		var piece := _piece(arm)
-		var anim: AnimationPlayer = piece["anims"][0]
+		var anim: AnimationPlayer = piece.build.anims[0]
 		var standing := _locals(anim)
 		var s := minf(Map3DUnitTurn.clip_s(piece, "PIVOT_LEFT"), _repo.bal("map3d_unit_pivot_max_s"))
 		assert_gt(s, 0.0, "%s has a PIVOT clip" % arm)
@@ -48,25 +51,25 @@ func test_every_arm_steps_a_standing_turn() -> void:
 		var yaw := Map3DUnitTurn.pivot(_repo, piece, 0.0, PI / 2, s * 0.5, 0.0)
 		assert_true(Map3DUnitTurn.turning(piece), "%s is stepping" % arm)
 		assert_almost_eq(yaw, PI / 4, 1e-4, "%s turns with its step" % arm)
-		assert_eq(int(piece["turn"]["udeg"]), -90000000, "%s: a left turn is a negative pack turn" % arm)
-		assert_eq(piece["turn"]["clip"], "PIVOT_LEFT")
+		assert_eq(piece.turn.udeg, -90000000, "%s: a left turn is a negative pack turn" % arm)
+		assert_eq(piece.turn.clip, "PIVOT_LEFT")
 		assert_ne(_locals(anim), standing, "%s's figure is posed by its provider, not just turned" % arm)
 		yaw = Map3DUnitTurn.pivot(_repo, piece, yaw, PI / 2, s, 0.0)
 		assert_almost_eq(yaw, PI / 2, 1e-4, "%s ends on its new way" % arm)
 		assert_false(Map3DUnitTurn.turning(piece), "%s's step is over" % arm)
-		assert_eq(piece["action"], "", "%s replays its clip" % arm)
+		assert_eq(piece.clip.action, "", "%s replays its clip" % arm)
 
 
 func test_a_right_turn_plays_pivot_right_and_a_small_one_just_turns() -> void:
 	var piece := _piece("infantry")
 	Map3DUnitTurn.pivot(_repo, piece, 0.0, -PI / 2, 0.1, 0.0)
-	assert_eq(piece["turn"]["clip"], "PIVOT_RIGHT")
-	assert_eq(int(piece["turn"]["udeg"]), 90000000)
+	assert_eq(piece.turn.clip, "PIVOT_RIGHT")
+	assert_eq(piece.turn.udeg, 90000000)
 	Map3DUnitTurn.stop(piece)
 	var small := deg_to_rad(_repo.bal("map3d_unit_pivot_min_deg") - 5.0)
 	assert_almost_eq(Map3DUnitTurn.pivot(_repo, piece, 0.0, small, 1.0, deg_to_rad(2.0)), deg_to_rad(2.0), 1e-5)
 	assert_false(Map3DUnitTurn.turning(piece))
-	var none := {"model": "fleet", "anims": piece["anims"]}  # no locomotion policy: it turns at the rate
+	var none := Fixture.of_model("fleet", null, piece.build.anims)  # no locomotion policy: it turns at the rate
 	assert_almost_eq(Map3DUnitTurn.pivot(_repo, none, 0.0, PI / 2, 1.0, 0.5), 0.5, 1e-5)
 	assert_false(Map3DUnitTurn.turning(none))
 
@@ -79,7 +82,7 @@ func test_an_about_turn_is_posed_by_the_provider() -> void:
 		var s := minf(Map3DUnitTurn.clip_s(piece, "PIVOT_LEFT"), _repo.bal("map3d_unit_pivot_max_s"))
 		var yaw := Map3DUnitTurn.pivot(_repo, piece, 0.0, deg_to_rad(179.8), s * 0.5, 0.0)
 		assert_almost_eq(yaw, deg_to_rad(90.0), 1e-4, "%s is half way round its whole-degree turn" % arm)
-		var udeg := int(piece["turn"]["udeg"])
+		var udeg := piece.turn.udeg
 		assert_true(udeg > -180000000 and udeg <= 180000000, "%s: the turn is inside the provider's domain" % arm)
 		var solved: Array = Map3DUnitTurn.solved.keys().filter(func(k: Array) -> bool: return k[0] == arm and k[2] == udeg)
 		assert_false(solved.is_empty(), "%s solved its about-turn" % arm)
@@ -113,10 +116,10 @@ func test_a_piece_off_screen_turns_without_the_provider() -> void:
 ## 0.446 * 0.7854 / 0.158 = 2.22 rad, the same half of a 45 degree turn half of that, and the
 ## left pair rolls against the right.
 func test_the_gun_crews_own_pivot_is_scaled_to_the_turn() -> void:
-	assert_eq(String(_repo.army_art["artillery"].get("pivot", "")), "own")
-	assert_eq(String(_repo.army_art["infantry"].get("pivot", "")), "", "every other arm keeps its policy provider")
+	assert_eq(String(_repo.army_art["artillery"]["pivot"]), "own")
+	assert_eq(String(_repo.army_art["infantry"]["pivot"]), "", "every other arm keeps its policy provider")
 	var piece := _piece("artillery")
-	var anim: AnimationPlayer = piece["anims"][0]
+	var anim: AnimationPlayer = piece.build.anims[0]
 	var skeleton := Map3DLocomotionPolicy.skeleton(anim)
 	var rest := func(bone: String) -> Transform3D: return skeleton.get_bone_global_rest(skeleton.find_bone(bone))
 	var out := absf((rest.call("wheel_F.l") as Transform3D).origin.x)

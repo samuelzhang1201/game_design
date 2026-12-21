@@ -179,8 +179,8 @@ func test_files_and_ranks_clear_the_piece_in_every_stance() -> void:
 	var gap := layer.formation_gap
 	layer.free()
 	var built := Map3DFormation.piece(repo, load(SCENE), art, {"figures": 1, "slots": [Vector2.ZERO]}, gap)
-	(built["node"] as Node).free()
-	var pitch: Vector2 = built["pitch"]
+	(built.build.node as Node).free()
+	var pitch: Vector2 = built.build.pitch
 	# rest half extents 1.35359 x 0.999536 m, gap 1.6, spacing 0.6, rank_depth 1.69
 	assert_almost_eq(pitch.x, 2.0 * 1.35359 * 1.6 * 0.6, 0.005, "files 2.60 m apart")
 	assert_almost_eq(pitch.y, 2.0 * 0.999536 * 1.6 * 0.6 * 1.69, 0.005, "ranks 3.24 m apart")

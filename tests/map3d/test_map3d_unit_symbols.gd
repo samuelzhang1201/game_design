@@ -100,8 +100,8 @@ func test_one_mode_swaps_models_legend_and_unit_rectangles_without_state_changes
 	assert_eq(view._units.drawn_count(), 2)
 	var layer := view._world.get_node("Units") as Map3DLayerUnits
 	var figures := 0
-	for piece: Dictionary in layer._build.pieces.values():
-		figures += int(piece["figures"])
+	for piece: Map3DPiece in layer._build.pieces.values():
+		figures += int(piece.build.figures)
 	assert_eq(figures, 11)
 	var legend := view.get_node("Hud/LegendScroll/MilitaryLegend") as Control
 	assert_same((view.get_node("Hud/Armies") as Map3DHudArmies).symbols, legend.get("symbols"), "one Resource supplies map and legend")
@@ -429,15 +429,15 @@ func test_a_pan_places_no_figure_and_their_boxes_follow() -> void:
 		"group_size_men": int(repo.bal("battle_group_size")), "groups": {code: rows}, "group_facing": {code: 0}}]
 	units.refresh()
 	var piece := units.built_piece(code)
-	assert_eq(piece.get("layout", ""), "physical_groups")
+	assert_eq(piece.build.layout, "physical_groups")
 	var was: Rect2 = view._hud.armies().unit_rects()[code]
-	var root: Node3D = piece["node"]
+	var root: Node3D = piece.build.node
 	root.position.x += 1.0  # placed again, it would stand back on its point
 	var stood := root.position
 	view.look_at_pack(target + Vector2(1, 0), 1600)
 	assert_eq(root.position, stood, "a pan places nothing")
 	assert_ne(view._hud.armies().unit_rects()[code], was, "the pick box is where he is seen now")
-	assert_eq((piece["figure_rects"] as Array).size(), (piece["groups"] as Array).size())
+	assert_eq((piece.battle.figure_rects as Array).size(), (piece.battle.groups as Array).size())
 
 
 func test_camera_only_model_refresh_does_not_rescan_admission_per_unit() -> void:
@@ -504,17 +504,17 @@ func test_offscreen_near_piece_stops_animation_and_returns_with_same_identity() 
 	var view := _view()
 	var units := view._world.get_node("Units") as Map3DLayerUnits
 	var code: String = units._build.pieces.keys()[0]
-	var piece: Dictionary = units._build.pieces[code]
-	var node: Node3D = piece["node"]
+	var piece: Map3DPiece = units._build.pieces[code]
+	var node: Node3D = piece.build.node
 	var target := view._ctx.to_pack(view.context().cam.target)
 	var before := SaveLoad.state_hash(view._ctx.game.state())
 	view.look_at_pack(target + Vector2(100, 0), 100)
 	assert_true(node.visible, "clip culling preserves scouting fans, sound and render culling")
-	for anim: AnimationPlayer in piece["anims"]: assert_false(anim.active)
+	for anim: AnimationPlayer in piece.build.anims: assert_false(anim.active)
 	view.look_at_pack(target, 1500)
-	assert_same(units._build.pieces[code]["node"], node)
+	assert_same(units._build.pieces[code].build.node, node)
 	assert_true(node.visible)
-	for anim: AnimationPlayer in piece["anims"]: assert_true(anim.active)
+	for anim: AnimationPlayer in piece.build.anims: assert_true(anim.active)
 	assert_eq(SaveLoad.state_hash(view._ctx.game.state()), before)
 
 

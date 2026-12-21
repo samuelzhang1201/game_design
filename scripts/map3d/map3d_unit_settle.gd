@@ -40,14 +40,14 @@ static func steps_of(art: Dictionary) -> Array:
 ## Whether `piece`'s switch to `action` is HELD for its last step: true while one
 ## is pending for that action, or when a MARCH into GARRISON on an arm with steps
 ## starts one now (its figures keep their pace meanwhile, `settling`).
-func holds(repo: DataRepository, code: String, piece: Dictionary, action: String) -> bool:
+func holds(repo: DataRepository, code: String, piece: Map3DPiece, action: String) -> bool:
 	if _pending.has(code):
 		if String(_pending[code]["action"]) == action:
 			return true
 		cancel(code, piece)
-	var steps: Array = piece.get("steps", [])
-	var anims: Array = piece.get("anims", [])
-	if action != Map3DLayerUnits.GARRISON or String(piece.get("action", "")) != Map3DLayerUnits.MARCH \
+	var steps: Array = piece.build.steps
+	var anims: Array = piece.build.anims
+	if action != Map3DLayerUnits.GARRISON or piece.clip.action != Map3DLayerUnits.MARCH \
 			or steps.is_empty() or anims.is_empty():
 		return false
 	var lead: AnimationPlayer = anims[0]
@@ -61,14 +61,14 @@ func holds(repo: DataRepository, code: String, piece: Dictionary, action: String
 	if left == INF:
 		return false
 	_pending[code] = {"action": action, "left": left, "sound_in": maxf(left - hit, 0.0)}
-	piece["settling"] = true
+	piece.clip.settling = true
 	return true
 
 
 ## A held switch dropped (the piece marches on, or is ordered elsewhere).
-func cancel(code: String, piece: Dictionary) -> void:
+func cancel(code: String, piece: Map3DPiece) -> void:
 	if _pending.erase(code):
-		piece.erase("settling")
+		piece.clip.settling = false
 
 
 ## Each frame: the sounds come due and the held pieces drop into their guard.
@@ -78,7 +78,7 @@ func step(layer: Map3DLayerUnits, delta: float) -> void:
 		if not layer.has_piece(code):
 			_pending.erase(code)
 			continue
-		var piece: Dictionary = layer.built_piece(code)
+		var piece: Map3DPiece = layer.built_piece(code)
 		p["left"] = float(p["left"]) - delta
 		if float(p["sound_in"]) >= 0.0:
 			p["sound_in"] = float(p["sound_in"]) - delta

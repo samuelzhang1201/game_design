@@ -227,7 +227,7 @@ func _box_drag(v: Map3DView, box: Rect2, shift: bool, lit: Array = []) -> void:
 		assert_eq(v.selected_armies(), before, "and selects nothing until release")
 		var lit_glows := 0
 		for c: String in lit:
-			var host := v._units.built_piece(c).get("node") as Node3D
+			var host := v._units.built_piece(c).build.node
 			var glow := host.get_node_or_null(Map3DUnitGlow.NAME) as GeometryInstance3D if host != null else null
 			if glow != null and glow.visible:
 				lit_glows += 1

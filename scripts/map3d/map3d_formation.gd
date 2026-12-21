@@ -114,14 +114,13 @@ static func anims_of(root: Node) -> Array:
 
 ## A regiment's whole piece from its figure `scene` and its army_art.csv row
 ## `art`, in formation `tier` with `gap` (Map3DLayerUnits' formation_gap): one
-## figure measured, then the FORMATION built round it — {node (not yet in the
-## tree, no owner), anims, height_m, head_m, half_w_m, extent, figures,
-## stand_deg, size, stride_m, exact_pace, steps, clip_s}; {} when the scene makes no Node3D.
+## figure measured, then the FORMATION built round it (its node not yet in the
+## tree, no owner); null when the scene makes no Node3D.
 static func piece(repo: DataRepository, scene: PackedScene, art: Dictionary, tier: Dictionary,
-		gap: float, layout := BLOCK) -> Dictionary:
+		gap: float, layout := BLOCK) -> Map3DPiece:
 	var one := scene.instantiate() as Node3D
 	if one == null:
-		return {}
+		return null
 	var span := Map3DUnits.model_size(one)
 	var ext := Map3DUnits.stand_extent(one)
 	var offs := offsets(tier, ext, gap * spacing(art), rank_depth(art), layout)
@@ -129,17 +128,29 @@ static func piece(repo: DataRepository, scene: PackedScene, art: Dictionary, tie
 	var anims := anims_of(node)
 	var half := half_extent(offs, ext)
 	var clip := Map3DAnimator.clip_named(anims[0], "MARCH") if not anims.is_empty() else ""
-	return {"node": node, "anims": anims, "height_m": span.y,
-		"figs": node.get_children(), "slots": Array(Array(offs).map(func(o: Vector2) -> Vector3: return Vector3(o.x, 0.0, o.y))),
-		"head_m": Map3DUnitRig.head_m(repo, one, span.y),
-		"half_w_m": maxf(half.x, half.y), "extent": half, "figure_extent": ext, "figures": offs.size(), "layout": layout,
-		"pitch": Vector2(ext.x, ext.y * rank_depth(art)) * 2.0 * gap * spacing(art),  # one slot unit across and back, model metres
-		"lag_cap": repo.bal("map3d_march_lag_cap_share") * minf(ext.x, ext.y),
-		"stand_deg": float(art.get("stand_deg", "0")),
-		"size": float(art.get("size", "1")), "stride_m": float(art.get("stride_m", "0")),
-		"exact_pace": String(art.get("exact_pace", "0")) == "1", "steps": Map3DUnitSettle.steps_of(art),
-		"chains": Map3DClipChain.of_art(art), "phase_map": Map3DMarchPhase.of_art(art),
-		"clip_s": (anims[0] as AnimationPlayer).get_animation(clip).length if clip != "" else 0.0}
+	var b := Map3DPieceBuild.new()
+	b.node = node
+	b.anims = anims
+	b.figs = node.get_children()
+	b.slots = Array(offs).map(func(o: Vector2) -> Vector3: return Vector3(o.x, 0.0, o.y))
+	b.layout = layout
+	b.figures = offs.size()
+	b.height_m = span.y
+	b.head_m = Map3DUnitRig.head_m(repo, one, span.y)
+	b.half_w_m = maxf(half.x, half.y)
+	b.extent = half
+	b.figure_extent = ext
+	b.pitch = Vector2(ext.x, ext.y * rank_depth(art)) * 2.0 * gap * spacing(art)  # one slot unit across and back
+	b.lag_cap = repo.bal("map3d_march_lag_cap_share") * minf(ext.x, ext.y)
+	b.stand_deg = float(art.get("stand_deg", "0"))
+	b.size = float(art.get("size", "1"))
+	b.stride_m = float(art.get("stride_m", "0"))
+	b.exact_pace = String(art.get("exact_pace", "0")) == "1"
+	b.steps = Map3DUnitSettle.steps_of(art)
+	b.chains = Map3DClipChain.of_art(art)
+	b.phase_map = Map3DMarchPhase.of_art(art)
+	b.clip_s = (anims[0] as AnimationPlayer).get_animation(clip).length if clip != "" else 0.0
+	return Map3DPiece.new(b)
 
 
 ## The figure a regiment is drawn with, an army_models.tres / army_art.csv key:
@@ -151,27 +162,30 @@ static func figure_of(repo: DataRepository, reg: Dictionary) -> String:
 
 
 ## A regiment's piece (piece) from its figure's model (army_models.tres, loaded once
-## and kept between views) and army_art.csv row, laid out `layout`; {} for an
+## and kept between views) and army_art.csv row, laid out `layout`; null for an
 ## empty row or an arm with no model (a fleet).
 static func of_regiment(repo: DataRepository, reg: Dictionary, tier: Dictionary, gap: float,
-		layout := BLOCK) -> Dictionary:
+		layout := BLOCK) -> Map3DPiece:
 	if reg.is_empty() or slots_of(tier, layout).is_empty():
-		return {}
+		return null
 	var model := figure_of(repo, reg)
 	var path := GameArt.path(GameArt.ARMY_MODELS, model)
 	var scene := Map3DAssetCache.scene(path) if path != "" else null
 	if path != "" and scene == null:
 		Map3DWorldLoader.warn_once("units:" + path, "map3d units: no model at " + path)
 	if scene == null:
-		return {}
+		return null
 	var built := piece(repo, scene, repo.army_art.get(model, {}), tier, gap, layout)
-	built["model"] = model  # keys its march's sound (Map3DUnitSound)
-	built["footprint"] = MapRegiments.army_piece(repo, reg)  # its kernel bodies' unit_footprints.csv row
-	if bool(built.get("exact_pace", false)):  # each man his own height and cadence (Map3DMarchLag.stature)
+	if built == null:
+		return null
+	var b := built.build
+	b.model = model  # keys its march's sound (Map3DUnitSound)
+	b.footprint = MapRegiments.army_piece(repo, reg)  # its kernel bodies' unit_footprints.csv row
+	if b.exact_pace:  # each man his own height and cadence (Map3DMarchLag.stature)
 		var spread := repo.bal("map3d_march_stature_spread")
-		built["statures"] = range(built["figs"].size()).map(func(i: int) -> float:
+		b.statures = range(b.figs.size()).map(func(i: int) -> float:
 			return Map3DMarchLag.stature(String(reg.get("regiment_code", "")), i, spread))
-		for i in built["figs"].size():
-			(built["figs"][i] as Node3D).scale = Vector3.ONE * float(built["statures"][i])
-		built["figure_extent"] *= float((built["statures"] as Array).max())
+		for i in b.figs.size():
+			(b.figs[i] as Node3D).scale = Vector3.ONE * float(b.statures[i])
+		b.figure_extent *= float(b.statures.max())
 	return built

@@ -1,4 +1,5 @@
 extends GutTest
+const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 
 const SuiteData = preload("res://tests/suite_data.gd")
 const Groups := preload("res://scripts/map3d/map3d_battle_groups.gd")
@@ -86,32 +87,32 @@ func test_entering_a_battle_walks_the_figures_in() -> void:
 	layer.bind(ctx, ctx.cam, ctx.game)
 	layer.shown = true
 	layer.refresh()
-	var block: Dictionary = layer.built_piece(foe)
-	assert_ne(block.get("layout", ""), "physical_groups")
-	var stood: Array = (block["figs"] as Array).map(func(fig: Node3D) -> Vector2: return Vector2(fig.global_position.x, fig.global_position.z))
+	var block: Map3DPiece = layer.built_piece(foe)
+	assert_ne(block.build.layout, "physical_groups")
+	var stood: Array = (block.build.figs as Array).map(func(fig: Node3D) -> Vector2: return Vector2(fig.global_position.x, fig.global_position.z))
 	assert_false(BattleContacts.discover_contacts(repo, state).is_empty(), "real contact starts the encounter")
 	var frozen := SaveLoad.state_hash(state)
 	layer.refresh()
-	var piece: Dictionary = layer.built_piece(foe)
-	assert_eq(piece.get("layout", ""), "physical_groups")
-	var node: Node3D = piece["groups"][0]["piece"]["node"]
+	var piece: Map3DPiece = layer.built_piece(foe)
+	assert_eq(piece.build.layout, "physical_groups")
+	var node: Node3D = piece.battle.groups[0].figure.build.node
 	var at := Vector2(node.global_position.x, node.global_position.z)
 	assert_true(stood.any(func(xz: Vector2) -> bool: return xz.distance_to(at) < 0.01),
 		"the first group starts where a figure of the block stood")
-	assert_true(bool(piece.get("easing", false)))
+	assert_true(bool(piece.battle.easing))
 	layer.step(0.1)
-	assert_eq(String(piece.get("action", "")), "MARCH", "it walks in, on a stopped clock too")
-	var walk_s := float(piece["groups"][0]["piece"]["walk"]["s"])
+	assert_eq(String(piece.clip.action), "MARCH", "it walks in, on a stopped clock too")
+	var walk_s := float(piece.battle.groups[0].figure.figure.walk["s"])
 	assert_gte(walk_s, repo.bal("map3d_battle_walk_s"), "a walk-in lasts its paced length, never under the gentle floor")
-	for group: Dictionary in piece["groups"]:
-		assert_eq(float(group["piece"]["walk"]["s"]), walk_s, "every figure of the block arrives together")
+	for group: Map3DPiece.Group in piece.battle.groups:
+		assert_eq(float(group.figure.figure.walk["s"]), walk_s, "every figure of the block arrives together")
 	layer.step(walk_s)
-	var row: Dictionary = piece["groups"][0]
+	var row: Map3DPiece.Group = piece.battle.groups[0]
 	assert_almost_eq(Vector2(node.global_position.x, node.global_position.z), Groups.stand_xz(ctx, piece, row), Vector2(0.01, 0.01),
 		"and ends where it stands for its saved point, at the block's spacing")
-	assert_false(bool(piece.get("easing", false)))
+	assert_false(bool(piece.battle.easing))
 	layer.step(0.1)
-	assert_ne(String(piece.get("action", "")), "MARCH", "arrived, it stands")
+	assert_ne(String(piece.clip.action), "MARCH", "arrived, it stands")
 	assert_eq(SaveLoad.state_hash(state), frozen, "drawing never changes the saved battle")
 
 
@@ -134,14 +135,14 @@ func test_a_loaded_save_places_its_battle_without_a_walk() -> void:
 	layer.bind(ctx, ctx.cam, ctx.game)
 	layer.shown = true
 	layer.refresh()
-	assert_true(layer.built_piece(foe).has("seat_key"), "the block stood seated before the load")
+	assert_false(layer.built_piece(foe).seat.key.is_empty(), "the block stood seated before the load")
 	var loaded := GameState.from_dict(state.to_dict())   # another state object: a save loaded
 	assert_false(BattleContacts.discover_contacts(repo, loaded).is_empty())
 	ctx.game.state_fn = func() -> GameState: return loaded
 	layer.refresh()
-	var piece: Dictionary = layer.built_piece(foe)
-	assert_eq(piece.get("layout", ""), "physical_groups")
-	assert_false(bool(piece.get("easing", false)), "nobody walks in from the previous campaign's ground")
+	var piece: Map3DPiece = layer.built_piece(foe)
+	assert_eq(piece.build.layout, "physical_groups")
+	assert_false(bool(piece.battle.easing), "nobody walks in from the previous campaign's ground")
 
 
 ## A duel's step in or out (Map3DDuelDriver's `step_facing`) keeps facing the foe: never turned to its way.
@@ -176,32 +177,38 @@ func _walker() -> Array:
 	anim.add_animation_library("", lib)
 	add_child_autofree(anim)
 	anim.play("MARCH")
-	var child := {"anims": [anim], "walking": true, "clip_s": 1.1, "stride_m": 1.4838, "at": {"xz": Vector2(0, 50), "yaw": 0.0}}
-	return [{"action": "MARCH", "clock": 0.0}, child, anim]
+	var child := Fixture.figure(null, [anim])
+	child.figure.walking = true
+	child.build.clip_s = 1.1
+	child.build.stride_m = 1.4838
+	child.figure.at = {"xz": Vector2(0, 50), "yaw": 0.0}
+	var piece := Fixture.battle(null)
+	piece.clip.action = "MARCH"
+	return [piece, child, anim]
 
 
 ## Each frame a walking figure's MARCH plays at its ground over its stride
 ## (2 world m in 0.1 s facing its way at k 10: 2 / 0.1 / 10 × 1.1 / 1.4838 = 1.482679).
 func test_a_walking_figure_marches_at_its_ground_pace() -> void:
 	var w := _walker()
-	var piece: Dictionary = w[0]
-	var child: Dictionary = w[1]
+	var piece: Map3DPiece = w[0]
+	var child: Map3DPiece = w[1]
 	var anim: AnimationPlayer = w[2]
 	for i in 3:
-		piece["clock"] = 0.1 * i
-		child["at"] = {"xz": Vector2(0, 50 - 2.0 * i), "yaw": 0.0}
+		piece.battle.clock = 0.1 * i
+		child.figure.at = {"xz": Vector2(0, 50 - 2.0 * i), "yaw": 0.0}
 		Groups.pace_walk(SuiteData.repo().map3d_animation, piece, child, 10.0)
 	assert_eq(anim.current_animation, "MARCH")
 	assert_almost_eq(anim.speed_scale, 1.482679, 0.0001, "its feet keep the ground")
 	for i in 2:  # its lane held back: it stands where it is
-		piece["clock"] = 0.3 + 0.1 * i
+		piece.battle.clock = 0.3 + 0.1 * i
 		Groups.pace_walk(SuiteData.repo().map3d_animation, piece, child, 10.0)
 	assert_eq(anim.current_animation, "GARRISON", "held back, it stands its guard, never marches on the spot")
-	piece["clock"] = 0.5
-	child["at"] = {"xz": Vector2(0, 42), "yaw": 0.0}
+	piece.battle.clock = 0.5
+	child.figure.at = {"xz": Vector2(0, 42), "yaw": 0.0}
 	Groups.pace_walk(SuiteData.repo().map3d_animation, piece, child, 10.0)
 	assert_eq(anim.current_animation, "MARCH", "and steps off again")
-	child["walking"] = false
+	child.figure.walking = false
 	Groups.pace_walk(SuiteData.repo().map3d_animation, piece, child, 10.0)
 	assert_eq(anim.speed_scale, 1.0, "arrived, its clips play at their own speed")
 
@@ -212,8 +219,8 @@ func test_a_duellist_is_left_to_its_driver() -> void:
 	anim.set_meta("duel", true)
 	anim.speed_scale = 0.7
 	for i in 2:
-		w[0]["clock"] = 0.1 * i
-		w[1]["at"] = {"xz": Vector2(0, 50 - 2.0 * i), "yaw": 0.0}
+		w[0].battle.clock = 0.1 * i
+		w[1].figure.at = {"xz": Vector2(0, 50 - 2.0 * i), "yaw": 0.0}
 		Groups.pace_walk(SuiteData.repo().map3d_animation, w[0], w[1], 10.0)
 	assert_almost_eq(anim.speed_scale, 0.7, 0.0001, "the duel driver paces its own steps")
 
@@ -242,14 +249,14 @@ func test_battle_figures_stand_on_a_hillside() -> void:
 	layer.refresh()
 	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
 	layer.refresh()
-	var piece: Dictionary = layer.built_piece(foe)
-	assert_eq(piece.get("layout", ""), "physical_groups")
+	var piece: Map3DPiece = layer.built_piece(foe)
+	assert_eq(piece.build.layout, "physical_groups")
 	layer.step(60.0)  # the walk-in done
-	for group: Dictionary in piece["groups"]:
-		var child: Dictionary = group["piece"]
-		var node: Node3D = child["node"]
+	for group: Map3DPiece.Group in piece.battle.groups:
+		var child: Map3DPiece = group.figure
+		var node: Node3D = child.build.node
 		var k := node.global_transform.basis.get_scale().x
-		var clear := float(child["height_m"]) * k * repo.bal("map3d_unit_seat_clear") - repo.bal("map3d_unit_sink_m")
+		var clear := float(child.build.height_m) * k * repo.bal("map3d_unit_seat_clear") - repo.bal("map3d_unit_sink_m")
 		var p := node.global_position
 		assert_almost_eq(p.y - ctx.height_at(Vector2(p.x, p.z)), clear, 0.01, "its feet on its own ground")
 		assert_gt(node.global_transform.basis.y.normalized().dot(Vector3.UP), cos(deg_to_rad(repo.bal("map3d_unit_tilt_max_deg") + 0.1)))

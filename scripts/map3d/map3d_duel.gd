@@ -30,9 +30,15 @@ static func reach_of(art: Dictionary) -> Dictionary:
 	return out
 
 
+## A duellist's figure's build (an empty one for a record with no figure).
+static func built(f: Dictionary) -> Map3DPieceBuild:
+	var child: Map3DPiece = f.get("child")
+	return child.build if child != null else Map3DPieceBuild.new()
+
+
 ## A figure's model -> drawn scale (its drawn height over its model height), 0 unknown.
 static func scale_of(f: Dictionary) -> float:
-	var model_h := float((f["child"] as Dictionary).get("height_m", 0.0))
+	var model_h := built(f).height_m
 	return float(f["h"]) / model_h if model_h > 0.0 else 0.0
 
 
@@ -59,8 +65,8 @@ static func clearance(a: Dictionary, b: Dictionary) -> float:
 	var u := Vector2.RIGHT
 	var fa := u.rotated(-bearing(a.get("art", {})))
 	var fb := (-u).rotated(-bearing(b.get("art", {})))
-	var ea: Vector2 = ((a["child"] as Dictionary).get("extent", Vector2.ZERO) as Vector2) * scale_of(a)
-	var eb: Vector2 = ((b["child"] as Dictionary).get("extent", Vector2.ZERO) as Vector2) * scale_of(b)
+	var ea: Vector2 = built(a).extent * scale_of(a)
+	var eb: Vector2 = built(b).extent * scale_of(b)
 	var reach := func(e: Vector2, fwd: Vector2, n: Vector2) -> float:
 		return e.x * absf(n.dot(fwd.orthogonal())) + e.y * absf(n.dot(fwd))
 	var best := INF
@@ -86,7 +92,7 @@ static func lands(s: Dictionary, d: Dictionary, clip: String, close_h: float, pr
 	var tip := f.rotated(PI / 2.0) * r.x + f * r.y
 	var at := tip.normalized() * spacing(s, d, clip, close_h, press_h, skin_m)
 	var fd := (-f.rotated(bearing(s["art"]))).rotated(-bearing(d.get("art", {})))
-	var box: Vector2 = ((d["child"] as Dictionary).get("extent", Vector2.ZERO) as Vector2) * kd
+	var box: Vector2 = built(d).extent * kd
 	var rel := tip - at
 	return absf(rel.dot(fd.rotated(PI / 2.0))) <= box.x + 0.001 and absf(rel.dot(fd)) <= box.y + 0.001
 
@@ -119,9 +125,8 @@ static var _spacings: Dictionary = {}  ## pair_spacing's answers by what it read
 ## What `pair_spacing` reads of one figure.
 static func _shape(f: Dictionary) -> Array:
 	var art: Dictionary = f.get("art", {})
-	var child: Dictionary = f.get("child", {})
-	return [String(art.get("duel", "")), String(art.get("reach", "")), float(f["h"]),
-		float(child.get("height_m", 0.0)), child.get("extent", Vector2.ZERO)]
+	var b := built(f)
+	return [String(art.get("duel", "")), String(art.get("reach", "")), float(f["h"]), b.height_m, b.extent]
 
 
 static func pair_spacing_uncached(a: Dictionary, b: Dictionary, close_h: float, press_h: float, skin_m: float) -> float:

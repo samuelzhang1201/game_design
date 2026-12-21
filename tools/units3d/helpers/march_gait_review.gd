@@ -66,8 +66,14 @@ func _run() -> void:
 		not Map3DMarchPhase.of_art(art).is_empty() else stride / clip_s  # model m/s, one map loop per clip
 	var day_s := repo.bal("time_day_seconds")
 	var day := {"from": Vector2.ZERO, "to": Vector2(speed * day_s, 0.0), "s0": 0.0}
-	var piece := {"node": fig, "anims": [anim], "clip_s": clip_s, "stride_m": stride,
-		"exact_pace": true, "phase_map": knots}
+	var b := Map3DPieceBuild.new()
+	b.node = fig
+	b.anims = [anim]
+	b.clip_s = clip_s
+	b.stride_m = stride
+	b.exact_pace = true
+	b.phase_map = knots
+	var piece := Map3DPiece.new(b)
 	# walk two loops: one to settle, one shot and measured
 	var travel := 2.0 * loop  # two of this variant's own loops
 	var steps := int(ceil(travel / (speed * DT)))

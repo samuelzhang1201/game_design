@@ -127,7 +127,10 @@ func _tint(world: Node3D, cam: Camera3D, out: String, mask: String) -> void:
 			var fig := (models.of(model) as PackedScene).instantiate() as Node3D
 			fig.position = places[model]
 			group.add_child(fig)
-			Map3DUnitDress.dress(repo, {"figs": [fig], "model": model}, realm, tints)
+			var b := Map3DPieceBuild.new()
+			b.figs = [fig]
+			b.model = model
+			Map3DUnitDress.dress(repo, Map3DPiece.new(b), realm, tints)
 	await process_frame
 	for group in groups:
 		for fig: Node3D in group.get_children():

@@ -198,7 +198,8 @@ static func _soldier_at(pieces: Map3DLayerUnits, shown: Map3DDisplayMode, rects:
 		return ""
 	var figures: Dictionary = {}
 	for code: String in rects:
-		figures[code] = pieces.built_piece(code).get("figure_rects", [])
+		var piece := pieces.built_piece(code)
+		figures[code] = piece.battle.figure_rects if piece != null and piece.in_battle() else []
 	return figure_at(figures, pos)
 
 
@@ -237,11 +238,11 @@ func _front_piece(rects: Dictionary, pos: Vector2) -> String:
 
 ## How far along the ray (world `from`, `dir`) the first of a piece's shown
 ## figures is met, by each mesh's world box; INF when it meets none.
-static func ray_depth(piece: Dictionary, from: Vector3, dir: Vector3) -> float:
+static func ray_depth(piece: Map3DPiece, from: Vector3, dir: Vector3) -> float:
 	var best := INF
-	if not piece.has("node"):
+	if piece == null:
 		return best
-	for mi: MeshInstance3D in Map3DUnits.meshes(piece["node"]):
+	for mi: MeshInstance3D in Map3DUnits.meshes(piece.build.node):
 		var box := mi.get_aabb()
 		if mi.has_meta(Map3DCommanderRider.PICK_TOP):  # a commander: his horse and body, not the air round his banner
 			box.size.y = minf(box.size.y, float(mi.get_meta(Map3DCommanderRider.PICK_TOP)) - box.position.y)

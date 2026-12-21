@@ -112,7 +112,7 @@ func set_shown(on: bool) -> void:
 		_unboxed.clear()
 		_sound.silence()
 		_scouts.clear()
-		for piece: Dictionary in _build.pieces.values(): Map3DUnits.show_piece(piece, false)
+		for piece: Map3DPiece in _build.pieces.values(): Map3DUnits.show_piece(piece, false)
 
 
 func set_preview(on: bool) -> void:
@@ -168,7 +168,7 @@ func refresh() -> void:
 
 
 ## A freed piece: its held halt, its fan, its box and where it stood are forgotten.
-func _forget(code: String, piece: Dictionary) -> void:
+func _forget(code: String, piece: Map3DPiece) -> void:
 	_act.settle.cancel(code, piece)
 	_scouts.drop(code)
 	_rects.erase(code)
@@ -178,32 +178,33 @@ func _forget(code: String, piece: Dictionary) -> void:
 
 ## Stand one piece: a battle's figures where its groups stand, a marching
 ## piece seated where it is drawn (Map3DUnitWalk.seat); then its box and glow.
-func _place(code: String, piece: Dictionary) -> void:
-	if piece.get("layout", "") == "physical_groups":
-		piece.merge({"gap": formation_gap, "centre": Map3DUnitWalk.target_xz(ctx, game, Units.row(ctx.repo, code, game.state()))}, true)  # the block's spacing (stand_xz)
+func _place(code: String, piece: Map3DPiece) -> void:
+	if piece.in_battle():
+		piece.battle.gap = formation_gap  # the block's spacing (stand_xz)
+		piece.battle.centre = Map3DUnitWalk.target_xz(ctx, game, Units.row(ctx.repo, code, game.state()))
 		BattleGroupsView.place(ctx, cam, piece, _walk.position_of(code), figure_footprint_gap, _selected.has(code))
 		_walk.face_front(code, piece)
 		_box(code, piece)
 		return
 	_walk.seat(ctx, cam, game, code, piece)
 	_box(code, piece)
-	Map3DUnitGlow.place(ctx.repo, ctx.height_at, piece, _selected.has(code), float(piece["camp_scale"]))
+	Map3DUnitGlow.place(ctx.repo, ctx.height_at, piece, _selected.has(code), piece.seat.camp_scale)
 
 
 ## Where a placed piece lies on screen: hidden behind the camera, its clips frozen off the view's
 ## edge (its scouting fan and its sound are not). A battle's figures are boxed when asked for.
-func _box(code: String, piece: Dictionary) -> void:
+func _box(code: String, piece: Map3DPiece) -> void:
 	_rects.erase(code)
-	if piece.get("layout", "") == "physical_groups":
+	if piece.in_battle():
 		_unboxed[code] = true
 		return
-	var ground: Vector3 = piece["ground"]
+	var ground := piece.seat.ground
 	if cam.camera.is_position_behind(ground):
 		show_piece(piece, false)
 		return
-	var k := float(piece["camp_scale"])
-	var box := Map3DUnits.screen_box(cam.camera, ground, float(piece["height_m"]) * k,
-		float(piece["half_w_m"]) * k, cam.viewport_px_scale())
+	var k := piece.seat.camp_scale
+	var box := Map3DUnits.screen_box(cam.camera, ground, piece.build.height_m * k,
+		piece.build.half_w_m * k, cam.viewport_px_scale())
 	show_piece(piece, true, Rect2(Vector2.ZERO, cam.view_size).grow(ctx.repo.bal("map_army_pick_px")).intersects(box))
 	_rects[code] = box
 
@@ -221,10 +222,11 @@ func step(delta: float) -> bool:
 	for code: String in pieces:
 		if not _walk.has_position(code) or code.begins_with(Sighting.GHOST_CODE):
 			continue  # a ghost stands where it was last known
-		if pieces[code].get("layout", "") == "physical_groups":
-			if BattleGroupsView.tick(pieces[code], delta):  # its figures walk to their battle points
-				_place(code, pieces[code])
-				moved = moved or bool(pieces[code].get("easing", false))
+		var piece: Map3DPiece = pieces[code]
+		if piece.in_battle():
+			if BattleGroupsView.tick(piece, delta):  # its figures walk to their battle points
+				_place(code, piece)
+				moved = moved or piece.battle.easing
 			_sync_action(code)
 			continue
 		if _walk.step_piece(ctx, game, code, pieces[code], delta, _place):
@@ -233,10 +235,10 @@ func step(delta: float) -> bool:
 		_walk.turn_piece(ctx, game, code, pieces[code], delta, turn_deg_per_s, _place)
 	# Stage progress changes even when every soldier and the camera stand still.
 	for code: String in pieces:
-		var piece: Dictionary = pieces[code]
-		var node: Node3D = piece["node"]
+		var piece: Map3DPiece = pieces[code]
+		var k := piece.seat.camp_scale if piece.seat.camp_scale > 0.0 else piece.build.node.basis.get_scale().x
 		_camps.sync(self, ctx, game, qual.road_step(), code, piece, _walk.position_of(code),
-			_walk.yaw_of(code), float(piece.get("camp_scale", node.basis.get_scale().x)) * camp_size_ratio, camp_back_m)
+			_walk.yaw_of(code), k * camp_size_ratio, camp_back_m)
 	_camps.prune(pieces); _sound.sync(repo, cam.camera, pieces, delta)  # the march's sound
 	_act.settle.step(self, delta)  # held halts drop into their guard on the footfall
 	_sync_scouts()
@@ -248,7 +250,7 @@ func step(delta: float) -> bool:
 
 
 func moves() -> int: return _moves  ## bumped each frame a piece moves
-func show_piece(piece: Dictionary, on: bool, animate := true) -> void: Map3DUnits.show_piece(piece, on, animate)
+func show_piece(piece: Map3DPiece, on: bool, animate := true) -> void: Map3DUnits.show_piece(piece, on, animate)
 
 ## Where each piece is DRAWN, {code: world XZ} — where its road ahead starts.
 func shown_positions() -> Dictionary: return _walk.shown_positions()
@@ -273,7 +275,7 @@ func set_selected(codes: Array) -> void:
 
 
 func has_piece(code: String) -> bool: return _build.pieces.has(code)  ## a fleet has none: its counter
-func built_piece(code: String) -> Dictionary: return _build.pieces.get(code, {})  ## its piece ({} none)
+func built_piece(code: String) -> Map3DPiece: return _build.pieces.get(code)  ## its piece (null none)
 
 ## The pieces' boxes on screen, {code: Rect2} in design px — what a click on
 ## the SOLDIER hits (Map3DPicker), before the province under him.
@@ -288,7 +290,7 @@ func screen_rects() -> Dictionary:
 
 ## How many pieces are standing (tests, bench).
 func drawn_count() -> int:
-	return _build.pieces.values().filter(func(p: Dictionary) -> bool: return (p["node"] as Node3D).visible).size()
+	return _build.pieces.values().filter(func(p: Map3DPiece) -> bool: return p.build.node.visible).size()
 
 
 ## Put a regiment's figures into an action by name (Map3DUnitAction.play).
@@ -299,8 +301,8 @@ func play(code: String, action: String) -> void:
 
 ## The piece's clip from its situations (Map3DUnitAction.sync).
 func _sync_action(code: String) -> void:
-	var piece: Dictionary = _build.pieces[code]
-	_act.sync(ctx, game, code, piece, piece.get("layout", "") != "physical_groups" and _walk.walking(ctx, game, code),
+	var piece: Map3DPiece = _build.pieces[code]
+	_act.sync(ctx, game, code, piece, not piece.in_battle() and _walk.walking(ctx, game, code),
 		_battle.action_of(code))
 
 
@@ -326,8 +328,8 @@ func group_geometry() -> Dictionary:
 	screen_rects()  # the figures' boxes, if they are owed
 	var out: Dictionary = {}
 	for code: String in _build.pieces:
-		var piece: Dictionary = _build.pieces[code]
-		if piece.get("layout", "") == "physical_groups" and (piece["node"] as Node3D).visible \
+		var piece: Map3DPiece = _build.pieces[code]
+		if piece.in_battle() and piece.build.node.visible \
 				and BattleGroupsView.sample(ctx, game, code)["mode"] == "groups":
 			out[code] = BattleGroupsView.evidence(piece)
 	return out

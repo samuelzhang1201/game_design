@@ -1,4 +1,5 @@
 extends GutTest
+const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 ## The arrow rain's live arrows: one arrow per release, flight, stick, fade,
 ## cap and the paused clock.
 
@@ -146,7 +147,7 @@ func test_hand_back_gives_the_piece_its_action() -> void:
 	var anim := _player()
 	anim.set_meta("duel", true)
 	anim.play("ATTACK")
-	v._claimed[anim] = {"action": "GARRISON"}
+	v._claimed[anim] = _garrison()
 	v._hand_back(anim, v._claimed[anim], tune["rows"])
 	assert_false(anim.has_meta("duel"), "released to its piece")
 	assert_eq(anim.current_animation, "GARRISON")
@@ -159,7 +160,7 @@ func test_hand_back_leaves_a_body_lying() -> void:
 	anim.set_meta("duel", true)
 	anim.set_meta("fallen", true)
 	anim.play("ATTACK")
-	v._claimed[anim] = {"action": "GARRISON"}
+	v._claimed[anim] = _garrison()
 	v._hand_back(anim, v._claimed[anim], tune["rows"])
 	assert_true(anim.has_meta("duel"), "a fallen figure stays the fall's")
 	assert_eq(anim.current_animation, "ATTACK")
@@ -167,7 +168,7 @@ func test_hand_back_leaves_a_body_lying() -> void:
 
 func _struck_shot(anim: AnimationPlayer) -> Dictionary:
 	var s := _shot(0.5)
-	s["figs"] = [{"anim": anim, "piece": {"action": "GARRISON"}, "clips": ["HIT"]}]
+	s["figs"] = [{"anim": anim, "piece": _garrison(), "clips": ["HIT"]}]
 	return s
 
 
@@ -191,7 +192,7 @@ func test_a_landed_arrow_plays_hit_once_then_hands_back() -> void:
 	v.run([], 0.6, true, t, flat)
 	assert_eq(anim.current_animation, "GARRISON", "its HIT done: back to its piece's action")
 	assert_false(anim.has_meta("duel"))
-	v._strike({"anim": anim, "piece": {"action": "GARRISON"}, "clips": ["HIT"], "pick": 0.0}, t)
+	v._strike({"anim": anim, "piece": _garrison(), "clips": ["HIT"], "pick": 0.0}, t)
 	assert_eq(anim.current_animation, "GARRISON", "cooling: not struck again within hit_cool_s")
 
 
@@ -252,7 +253,7 @@ func _figure(at: Vector3) -> Dictionary:
 func _hit_shot(fig: Dictionary, key := "arc:0") -> Dictionary:
 	var s := _shot(0.5, key)
 	s["targets"] = [Vector2(fig["node"].global_position.x, fig["node"].global_position.z)]
-	s["figs"] = [{"anim": fig["anim"], "piece": {"action": "GARRISON"}, "clips": ["HIT"], "node": fig["node"], "h": 4.0}]
+	s["figs"] = [{"anim": fig["anim"], "piece": _garrison(), "clips": ["HIT"], "node": fig["node"], "h": 4.0}]
 	return s
 
 
@@ -322,7 +323,8 @@ func test_at_most_body_max_arrows_stand_in_one_man() -> void:
 func test_a_man_shot_down_is_struck_by_an_arrow_as_he_falls() -> void:
 	var v := Map3DVolleys.new()
 	var fig := _figure(Vector3(100, 0, 0))
-	var child := {"node": fig["node"], "anims": [fig["anim"]], "height_m": 4.0}
+	var child := Fixture.figure(fig["node"], [fig["anim"]])
+	child.build.height_m = 4.0
 	v.pierce(child)
 	v.run([], 0.0, true, tune, flat)
 	assert_eq(v.live().size(), 0, "not under fire: no arrow from nowhere")
@@ -337,3 +339,10 @@ func test_a_man_shot_down_is_struck_by_an_arrow_as_he_falls() -> void:
 	assert_almost_eq(float(a["flight_s"]) - float(a["t"]), 0.3, 1e-4, "only its last pierce_s drawn")
 	v.run([], 0.31, true, tune, flat)
 	assert_true(is_same(a.get("on"), fig["skel"]), "landed: it stays in him")
+
+
+## A piece standing its guard (what a figure handed back plays).
+static func _garrison() -> Map3DPiece:
+	var piece := Fixture.battle(null)
+	piece.clip.action = "GARRISON"
+	return piece
