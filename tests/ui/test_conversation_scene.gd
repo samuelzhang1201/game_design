@@ -103,9 +103,9 @@ func test_a_war_beat_follows_the_answer_in_the_same_council() -> void:
 	await wait_process_frames(2)
 	assert_true(_finished)
 
-## User request 2026-08-31 (change 1): a beat's default reply options belong
-## to the minister who raised them — selecting people who do NOT include that
-## minister hides the options; adding them back restores them.
+## a beat's default reply options belong to the minister who raised them —
+## selecting people who do NOT include that minister hides the options;
+## adding them back restores them.
 func test_selection_gates_the_beats_reply_options() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
@@ -129,10 +129,9 @@ func test_selection_gates_the_beats_reply_options() -> void:
 	await wait_process_frames(1)
 	assert_true(box.visible, "the marshal joins the selection: options return")
 
-## User request 2026-08-31 ("the prompt input box disappeared"): a quiet
-## tick opens straight on the summary beat (standing suggestions no longer
-## manufacture minister beats), and the box must still be there to talk to
-## whoever is in the room.
+## a quiet tick opens straight on the summary beat (standing suggestions
+## no longer manufacture minister beats), and the box must still be there
+## to talk to whoever is in the room.
 func test_prompt_box_available_on_summary_beat() -> void:
 	session.run(&"start_campaign", [42])
 	var beats := [{"kind": "summary", "portrait_id": "round_table",
@@ -142,8 +141,8 @@ func test_prompt_box_available_on_summary_beat() -> void:
 	assert_true(c.free_text_field().visible,
 		"the prompt box stays on the summary beat")
 
-## User request 2026-08-31 (change 2): with a person singled out, the box
-## shows only the conversation between them and the player.
+## with a person singled out, the box shows only the conversation between
+## them and the player.
 func test_transcript_narrows_to_the_selected_person() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
@@ -171,9 +170,8 @@ func test_transcript_narrows_to_the_selected_person() -> void:
 	assert_string_contains(c.said_text(), "ledgers",
 		"deselecting widens the box back to the whole room")
 
-## User request 2026-08-31 (change 5): the SKILLS tab lists the tools this
-## courtier can be called on to use, human-readable, kingdom operations in
-## gold and personal tools in teal.
+## the SKILLS tab lists the tools this courtier can be called on to use,
+## human-readable, kingdom operations in gold and personal tools in teal.
 func test_skills_tab_lists_tools_with_kind_colors() -> void:
 	session.run(&"start_campaign", [42])
 	var beats := [{"kind": "minister", "portrait_id": "char_marshal",
@@ -197,7 +195,7 @@ func test_skills_tab_lists_tools_with_kind_colors() -> void:
 		"the personal tool shows in the personal color, as written on paper")
 	assert_ne(kingdom_color, personal_color, "the two kinds are visually distinct")
 
-## Layout (user rulings 2026-09-09, ScreenLayout): the dossier/dashboard
+## Layout (ScreenLayout): the dossier/dashboard
 ## column on the left, the map in the middle running to the right edge, and
 ## nothing on the right until the player enters the council (the handle) or
 ## clicks a map element (the detail column); the two share the slot.
@@ -226,7 +224,7 @@ func test_right_slot_is_empty_until_the_council_or_a_map_click_takes_it() -> voi
 	assert_lt(c.map_panel().get_global_rect().end.x, wide, "the map gives it room")
 	assert_lt(c.map_panel().get_global_rect().end.x,
 		c.dialogue_panel().get_global_rect().position.x + 1.0, "and never runs under it")
-	# ruling 2026-09-10: the fact card belongs to the LEFT column, so a
+	# the fact card belongs to the LEFT column, so a
 	# map click never displaces the council on the right.
 	var capital: Dictionary = session.kernel.data.burgs[String(
 		session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])]
@@ -280,7 +278,7 @@ func test_long_event_content_scrolls_inside_fixed_box() -> void:
 	assert_not_null(c.speech_scroll(), "and its prose scrolls on it")
 	# (the figure's art is test_one_portrait_per_beat_and_continue_advances')
 
-## User ruling (UI_example chrome): the TopBar metrics strip
+## The UI_example chrome: the TopBar metrics strip
 ## spans the top of every gameplay screen, the conversation stage included,
 ## the dossier card shows the speaker's identity, and both reflect an order
 ## taken here (dossier via the trait/opinion fields, TopBar via

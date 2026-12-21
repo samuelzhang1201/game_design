@@ -1,7 +1,7 @@
 class_name TableLanding
 extends Control
-## THE MAP LAID ON THE TABLE ("游戏场景好像一张地图被拿起来一般，
-## 放倒了木桌上"): the bridge from the living title into the game. The title's
+## THE MAP LAID ON THE TABLE (the scene picked up like a map and laid on the
+## wooden table): the bridge from the living title into the game. The title's
 ## last frame — the whole screen of map — is lifted like a sheet (it draws
 ## back a little, the vellum's margin and a shadow appear), carried down onto
 ## the table and laid where the map sheet lies, turning square as it comes,

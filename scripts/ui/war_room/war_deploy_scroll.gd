@@ -1,15 +1,13 @@
 class_name WarDeployScroll
 extends Control
-## The council's resolutions (右下角新增一个deploy按钮（做成
-## 机密卷轴密封的动画），点击后，代表本次war room会议决议将会以信使的形式发出去给各个
-## 部队; spec 2026-10-02-war-room-v2 §3.3). A rolled scroll in the room's
-## bottom-right corner, grey with nothing pencilled. Unrolled, it lists the
-## drafts — regiment → where, days, gold, and why a line would be refused
-## (session.review_drafts) — with the total. Seal and send drips the wax,
-## presses the crown's own arms into it, rolls the scroll and flies it off
-## (EnvelopeFlight); then every draft runs ONCE as its real order
-## (session.deploy_drafts). Not yet rolls it away and keeps the drafts. It works
-## on a running clock too: only planning a march needs the clock stopped.
+## The council's resolutions. A rolled scroll in the room's bottom-right corner,
+## grey with nothing pencilled. Unrolled, it lists the drafts — regiment →
+## where, days, gold, and why a line would be refused (session.review_drafts) —
+## with the total. Seal and send drips the wax, presses the crown's own arms
+## into it, rolls the scroll and flies it off (EnvelopeFlight); then every draft
+## runs ONCE as its real order (session.deploy_drafts). Not yet rolls it away
+## and keeps the drafts. It works on a running clock too: only planning a march
+## needs the clock stopped.
 
 ## This view's session: the nearest provider above it, found once as the view
 ## enters the tree (Session.of). A node used before it enters is handed it.
@@ -316,7 +314,7 @@ func _draw_rolled() -> void:
 ## The photographed scroll fitted inside the button (rolled_fit of it), its
 ## own alpha the shape of a light shadow down-right, lifted a touch under the
 ## pointer. Never greyed: a filter over a real object reads as dirt, not as
-## "nothing pencilled" (critic 2026-10-11) — the button's disabled state and
+## "nothing pencilled" — the button's disabled state and
 ## its tooltip say that.
 func _draw_rolled_art(b: Control, r: Rect2, art: Texture2D, _idle: bool, lift: float) -> void:
 	var ts := art.get_size()

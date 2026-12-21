@@ -1,7 +1,7 @@
 class_name CountryPanel
 extends VBoxContainer
 ## The hovered kingdom's basic facts, shown in a screen's left column while
-## the cursor is over that country's terrain (user request 2026-09-09).
+## the cursor is over that country's terrain.
 ##
 ## It overlays whatever the column normally holds — the minister on the
 ## conversation stage, the dashboard in court — and gets out of the way the

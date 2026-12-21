@@ -1,5 +1,5 @@
 extends SessionTest
-## The laws screen (spec 2026-10-08-laws-tab-design §5): LAWS in the bottom
+## The laws screen: LAWS in the bottom
 ## bar opens it over the map while the clock runs; three pages, a row a law;
 ## a value chosen shows the preview's cost, Decree sends LAW_SET, and the row's
 ## delivery follows the couriers; Esc closes it. Driven through real input:
@@ -294,7 +294,7 @@ func test_the_missing_places_list_names_each_with_days_left() -> void:
 		else:
 			var d := int(u["days"])
 			assert_string_contains(text, "%s — %d %s" % [String(u["label"]), d, _word("day") if d == 1 else _word("days")])
-	# the lost place may be decreed again (R5): one courier, to it alone
+	# the lost place may be decreed again: one courier, to it alone
 	var send := screen.send_again_button()
 	assert_false(send.disabled, "a lost place is offered again")
 	var before := session.kernel.state.couriers.size()

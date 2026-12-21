@@ -1,18 +1,15 @@
 class_name MarchConfirmPanel
 extends PanelContainer
-## The march's confirm (spec 2026-10-07-march-waypoints ruling 6;
-## 在点击March并选择目的地之后，弹窗询问携带多少补给，并计算消耗的天数),
-## authored in scenes/panels/march_confirm_panel.tscn: where the march goes, a
-## row for each carried load (data/army/army_carry_loads.csv) with its arrival day,
-## its supplies and the days they last — "runs N days short" when the stores
-## would not cover the march — the current load pressed, then Confirm, Add
-## waypoint, Cancel. It does not close on a click away: the map stays live so
-## the route can be bent under it (ruling 7). A march drawn for several
-## regiments in the WAR ROOM lists each (%Regiments, a tick to leave one out,
-## a refused one greyed with its reason; spec 2026-10-08-war-room-draw-orders
-## ruling 9), and every land march asks where to SUPPLY it from (%SupplyTown,
-## its figures under it; ruling 13). ArmyOrderMenu owns it and fills it; it
-## only says what was pressed.
+## The march's confirm, authored in scenes/panels/march_confirm_panel.tscn: where
+## the march goes, a row for each carried load (data/army/army_carry_loads.csv)
+## with its arrival day, its supplies and the days they last — "runs N days short"
+## when the stores would not cover the march — the current load pressed, then
+## Confirm, Add waypoint, Cancel. It does not close on a click away: the map stays
+## live so the route can be bent under it (ruling 7). A march drawn for several
+## regiments in the WAR ROOM lists each (%Regiments, a tick to leave one out, a
+## refused one greyed with its reason), and every land march asks where to SUPPLY
+## it from (%SupplyTown, its figures under it; ruling 13). ArmyOrderMenu owns it
+## and fills it; it only says what was pressed.
 
 ## This view's session: the nearest provider above it, found once as the view
 ## enters the tree (Session.of). A node used before it enters is handed it.

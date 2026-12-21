@@ -1,5 +1,5 @@
 extends SessionTest
-## The LEDGER screen (spec 2026-09-30 §6): lenses, the left column's card
+## The LEDGER screen: lenses, the left column's card
 ## and list, drilling into an instance, and an order run for real.
 
 ## The court on a fresh reign; no test here needs the opening narration.
@@ -88,7 +88,7 @@ func test_a_double_clicked_person_opens_their_card_and_is_selected() -> void:
 	assert_eq(screen.view().selected(), "character:you")
 
 
-## The flat 2D view was removed (删掉2D按钮和2d view吧).
+## The flat 2D view was removed.
 func test_there_is_no_2d_mode() -> void:
 	var r: GameRoot = await _court()
 	var screen := await _open(r)
@@ -177,7 +177,7 @@ func test_a_strand_opens_its_links_card() -> void:
 	for c in session.kernel.state.regiments.keys():
 		session.fixture(func(s: GameState) -> void: s.regiments[c]["supplies"] = 0)
 	# the supply lines are the regiments' own now: the first land regiment
-	# runs one (spec 2026-10-07-army-supply-lines)
+	# runs one
 	var codes: Array = session.kernel.state.regiments.keys()
 	codes.sort()
 	for c in codes:
@@ -196,7 +196,7 @@ func test_a_strand_opens_its_links_card() -> void:
 		LedgerCards.thread_entry(session.kernel.data, session.kernel.state, link)["title"]))
 
 
-## (replacing final review I1a): entering the LEDGER stops
+## Entering the LEDGER stops
 ## the clock, even a running one; nothing starts it while the LEDGER is open
 ## — not Space, not the top bar's play buttons; closing leaves it paused, and
 ## the player starts it again.

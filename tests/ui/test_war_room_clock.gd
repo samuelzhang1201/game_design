@@ -1,7 +1,7 @@
 extends "res://tests/ui/war_room_court.gd"
 ## The clock in the WAR ROOM: held while the room stands, let go when it is left.
 
-## 进入war room时间也一直是暂停的，无法继续，直到下达命令并退出.
+## The clock is stopped while the WAR ROOM is open, until the orders are given and the room is left.
 func test_entering_the_room_stops_the_clock_and_nothing_starts_it_until_it_is_left() -> void:
 	var r: GameRoot = await _court()
 	var fast := int(session.kernel.data.bal("time_speed_fast"))

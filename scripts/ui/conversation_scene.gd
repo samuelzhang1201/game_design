@@ -1,7 +1,6 @@
 class_name ConversationScene
 extends ReignScreen
-## VN stage (R3/R4/R5). Layout (user rulings 2026-09-09, ScreenLayout): the
-## LEFT column is FACTS — the realm dashboard, the hovered country, the host,
+## VN stage. Layout (ScreenLayout): the LEFT column is FACTS — the realm dashboard, the hovered country, the host,
 ## a clicked map element's card; the MAP fills the middle; the RIGHT slot is
 ## empty by default and the council column (where you stand, who is present,
 ## MOVE, and the full record of what was said) opens from the ENTER THE
@@ -32,7 +31,7 @@ var _index := -1
 ## places in the scene (shown only while the narration is up) holding a box
 ## Control that SpeakerDossier.fill_figure lays the figure into; unset, the
 ## pages still read, just without the busts. The text is the narrator's, not a speaker's, so BOTH
-## are lit (R2); `narration_dim` is the tint of the side that is not speaking and
+## are lit; `narration_dim` is the tint of the side that is not speaking and
 ## is white by default (an editor choice, never a colour in code).
 @export var narration_left_frame: Control
 @export var narration_right_frame: Control
@@ -43,7 +42,7 @@ var _index := -1
 ## {"speaker": name, "line": bbcode, "n": serial}. The right column's record
 ## shows the whole exchange, not just the latest line (user requirement);
 ## when the player has singled people out, only lines between
-## them and the player are shown (user request 2026-08-31). Reset per
+## them and the player are shown. Reset per
 ## conversation, capped.
 var _history: Array = []
 const HISTORY_CAP := 60
@@ -80,7 +79,7 @@ var dossier: SpeakerDossier
 ## Whether the player opened that card (a click on the name on the sheet).
 var _person_view := false
 
-## Seconds between reply buttons appearing (user ruling 2026-08-30: orders
+## Seconds between reply buttons appearing (orders
 ## and suggestions surface in sequence, not all at once).
 const REPLY_REVEAL_STEP := 0.3
 ## How tall the sheet lies, design px: a minister's beat and the narration
@@ -99,9 +98,9 @@ const SHEET_LAY_TIME := 0.2
 ## person card, the council column. _ready fetches
 ## the nodes and wires signals; dynamic content (the figure, trait chips,
 ## options) is spawned at runtime below. Under balance ui_war_table 0
-## it puts the 2026-09-28 leather on instead (_dress_leather).
+## it puts the leather on instead (_dress_leather).
 func _ready() -> void:
-	# The council column is hidden until the player enters it (user ruling):
+	# The council column is hidden until the player enters it:
 	# the seal opens it, LEAVE closes it.
 	if UiPalette.war_table():
 		_handle = %CouncilHandle
@@ -118,9 +117,9 @@ func _ready() -> void:
 	%LeaveButton.pressed.connect(leave_council)
 	# %MinisterPanel is the LEFT column — the facts column (ruling).
 	# Hovering a country swaps the column to its card and back
-	# again (user request 2026-09-09).
+	# again.
 	_country_panel = CountryPanel.attach(%MinisterPanel.get_node("MVBox"))
-	# The left column shows the realm at a glance by default (user ruling).
+	# The left column shows the realm at a glance by default.
 	_dashboard = RealmDashboard.attach(%MinisterPanel.get_node("MVBox"))
 	# The rest of the facts column: the host while
 	# the military layer is on, and the card of whatever was clicked.
@@ -130,17 +129,16 @@ func _ready() -> void:
 	%MinisterPanel.get_node("MVBox").add_child(_detail)
 	_detail.ask_enabled = true
 	_detail.ask_requested.connect(_fill_talk_box)
-	# The world map fills the middle zone on every gameplay screen (user
-	# ruling 2026-09-03) — the 3D map, the only one — and the
-	# audience window draws above it; a click opens the fact card in the left
-	# column (user ruling 2026-09-09), whose Ask pre-fills the talk box and
-	# never sends (spec 2026-09-08).
+	# The world map fills the middle zone on every gameplay screen — the 3D
+	# map, the only one — and the audience window draws above it; a click
+	# opens the fact card in the left column, whose Ask pre-fills the talk
+	# box and never sends.
 	_map3d = MapScreen.attach(%MapPanel, _detail, _country_panel, _refresh_left, %ArmyOrders,
 		TitleRealm.take_handed(session))  # the title's live map, as the reign begins
 	%SpyOrders.follow(_map3d, %ArmyOrders)
 	_detail.visibility_changed.connect(_refresh_left)
-	# The host opens from a regiment's card and closes back (
-	# the MILITARY tab is gone; the regiments are always on the map).
+	# The host opens from a regiment's card and closes back
+	# (the MILITARY tab is gone; the regiments are always on the map).
 	_detail.host_requested.connect(func() -> void:
 		_detail.show_card({})
 		set_military_view(true))
@@ -179,7 +177,7 @@ func _ready() -> void:
 	_refresh_left()
 
 ## The leather chrome (balance ui_war_table 0): no table, no seal;
-## the map and the facts column in the 2026-09-28 dark leather, and ENTER THE
+## the map and the facts column in the dark leather, and ENTER THE
 ## COUNCIL the screen's primary button. The audience window, the popup and
 ## the council column are leather either way (scenes/screens/conversation.tscn).
 func _dress_leather() -> void:
@@ -207,7 +205,7 @@ var _handle: Button
 @export var council_gap := 8.0
 ## The map's right edge with the council column shut, from the scene.
 var _map_right := 0.0
-## The 2026-09-28 leather (ui_war_table 0) lays itself out in code.
+## The leather (ui_war_table 0) lays itself out in code.
 var _leather := false
 
 func _set_right(mode: String) -> void:
@@ -367,7 +365,7 @@ func start(beats: Array, report: TickReport) -> void:
 
 ## Appends one line to the transcript and re-renders it, scrolled to the
 ## newest line. Every piece of dialogue routes through here. Speaker names
-## render in per-speaker colors in the record (user ruling 2026-08-30); on the
+## render in per-speaker colors in the record; on the
 ## sheet, which is paper, in its rubric.
 func _say(speaker: String, text: String) -> void:
 	if text.strip_edges() == "":
@@ -386,15 +384,14 @@ func _say(speaker: String, text: String) -> void:
 	_render_history()
 
 ## Renders the record and the window's speech. With people singled out, both
-## show only the conversation between the player and them (user request)
+## show only the conversation between the player and them
 ## — other speakers, herald notes and narration step aside until
 ## the selection is cleared. The speech keeps to this beat's lines.
 func _render_history() -> void:
 	var allowed := {}
 	if not _selected_ids.is_empty():
 		# The Herald stays: he narrates the outcome of orders the player just
-		# typed — hiding him would swallow the response to your own words
-		# (the exact bug class fixed 2026-08-30).
+		# typed — hiding him would swallow the response to your own words.
 		allowed = {"You": true, "herald": true, "Ledger": true}
 		for id in _selected_ids:
 			if session.kernel.state != null and session.kernel.state.characters.has(id):
@@ -510,7 +507,7 @@ func speech_text() -> String:
 ## Where the player stands, who is present (click a face to seek them out),
 ## and MOVE — free movement within the region (LocationSystem).
 
-## Who the player is addressing (user request 2026-08-31). Empty means the
+## Who the player is addressing. Empty means the
 ## whole room: speaking with nobody selected addresses everyone present.
 ## Clicking a portrait toggles membership; the window follows the most
 ## recent click. Cleared on a move, since a selection cannot outlive being
@@ -548,7 +545,7 @@ func _refresh_location() -> void:
 		var btn := Button.new()
 		btn.name = "Occupant_" + String(id)
 		# 40px keeps a full council on ONE row of the right column 
-		# (ruling 2026-09-10).
+		#.
 		btn.custom_minimum_size = Vector2(40, 40)
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.tooltip_text = session.kernel.state.characters[id].display_name
@@ -863,8 +860,8 @@ func _toggle_target(id: String) -> void:
 
 ## The beat's default reply options belong to the minister who raised them:
 ## once the player singles out people that do NOT include that minister, the
-## options step aside (user request 2026-08-31 — no "Raise the levies" while
-## talking to someone else about something else). An empty selection means
+## options step aside (no "Raise the levies" while talking to someone else
+## about something else). An empty selection means
 ## the whole room, minister included, so the options stand.
 func _update_reply_relevance() -> void:
 	var b := current_beat()
@@ -985,7 +982,7 @@ func _advance() -> void:
 		finished.emit()
 		return
 	var b := current_beat()
-	# Location gating (user ruling 2026-08-30): a minister who is not where
+	# Location gating: a minister who is not where
 	# the player stands cannot hold this conversation — their beat is skipped
 	# with a note (their advice still waits in the court's side panel).
 	# Events and narration always show.
@@ -1067,15 +1064,14 @@ func _advance() -> void:
 				ConversationBeats.summary_text(_report, session.kernel.state, session.kernel.data))
 	_reveal_replies_staggered()
 	# A selection surviving from the previous beat still gates whose reply
-	# options may show (user request 2026-08-31).
+	# options may show.
 	_update_reply_relevance()
-	# F1 (final-review fix wave): event beats must accept free text too - it's
-	# the only path back to EVENT_CHOICE via typed orders (session.submit_free_text's
-	# EVENT_CHOICE branch was otherwise unreachable).
-	# User request 2026-08-31 ("the prompt input box disappeared"): the box
-	# stays available on EVERY beat where people can be spoken to — minister,
-	# event and summary alike. Only the opening narration, which has its own
-	# continue option and no one to talk to, hides it.
+	# Event beats accept free text too: it is the only path back to EVENT_CHOICE
+	# via typed orders (session.submit_free_text's EVENT_CHOICE branch). The box
+	# stays available on
+	# EVERY beat where people can be spoken to — minister, event and summary alike.
+	# Only the opening narration, which has its own continue option and no one to
+	# talk to, hides it.
 	%TalkRow.visible = kind != "narration"
 	# The transcript keeps growing; a fresh beat reads from its newest line.
 	_scroll.set_deferred("scroll_vertical", 1000000)
@@ -1209,7 +1205,7 @@ func _resolve_event(event_id: String, choice_id: String, authored: String, since
 		child.queue_free()
 	_resolved_event = true
 	_continue_btn.visible = true
-	# The box stays after resolution (user request 2026-08-31): the player
+	# The box stays after resolution: the player
 	# can keep talking to the room before waving the council on.
 	%EventPopup.visible = false
 	%MoveButton.disabled = false
@@ -1289,7 +1285,7 @@ func _on_free_text(text: String) -> void:
 		if res.has("reply"):
 			var said := CourtWords.reply(session.kernel.data, session.kernel.state, res["reply"])
 			_say(String(said["speaker"]), String(said["text"]))
-		# The ledger lines beneath the narrative (spec 2026-09-09 §4.2).
+		# The ledger lines beneath the narrative.
 		var ledger: Array = res.get("ledger", [])
 		for line in ledger:
 			_say("Ledger", Words.text(session.kernel.data, session.kernel.state, line))

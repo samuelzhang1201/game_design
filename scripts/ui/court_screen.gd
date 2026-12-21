@@ -1,14 +1,13 @@
 class_name CourtScreen
 extends ReignScreen
-## Court screen (Task 6, replaces CouncilScreen): the trimmed order screen.
-## All minister speech, briefing, and event resolution now happen on the
-## conversation stage (Task 5) before GameRoot ever switches here — this
-## screen is numbers + orders only (spec R2). Layout (user rulings
-## ScreenLayout): the realm's own information in the LEFT
-## column, the BRIGHT map in the middle, and a RIGHT slot that is empty by
-## default — the council column (the court record, the order box, the
-## lettered suggestions — R8/R10) opens from the ENTER THE
-## COUNCIL handle on the right edge.
+## Court screen (replaces CouncilScreen): the trimmed order screen. All
+## minister speech, briefing, and event resolution now happen on the
+## conversation stage before GameRoot ever switches here — this screen is
+## numbers + orders only. Layout (ScreenLayout): the realm's
+## own information in the LEFT column, the BRIGHT map in the middle, and a
+## RIGHT slot that is empty by default — the council column (the court
+## record, the order box, the lettered suggestions) opens from the
+## ENTER THE COUNCIL handle on the right edge.
 ##
 ## The columns divide by kind: the LEFT column
 ## holds FACTS — the realm dashboard, the hovered country, the host while
@@ -25,8 +24,7 @@ signal audience_requested(id: String)
 ## There is no End Turn: the top bar's play button is the
 ## only thing that moves time, and the month's end comes on its own.
 
-## Log cap (R10-adjacent polish, ported from the old council screen's transcript):
-## keeps the court log short since it only ever holds order results, not a
+## Log cap: keeps the court log short since it only ever holds order results, not a
 ## full conversation transcript.
 const LOG_CAP := 8
 
@@ -55,7 +53,7 @@ var _left_shown: Control
 ## the steward's report, the council's wax seal,
 ## the council column's leather. _ready fetches the nodes and wires signals;
 ## log lines and suggestion buttons are spawned at runtime below. Under
-## balance ui_war_table 0 it puts the 2026-09-28 leather on instead
+## balance ui_war_table 0 it puts the leather on instead
 ## (_dress_leather). The TopBar instance wires itself to the session's notifications.
 func _ready() -> void:
 	if UiPalette.war_table():
@@ -68,9 +66,9 @@ func _ready() -> void:
 		_handle.pressed.connect(enter_council)
 	%LeaveButton.pressed.connect(leave_council)
 	# Hovering a country swaps the left column to its card and back again
-	# (user request 2026-09-09); the column's own content returns when it leaves.
+	#; the column's own content returns when it leaves.
 	_country_panel = CountryPanel.attach(%LogPanel.get_node("LVBox"))
-	# The left column's own content: the realm at a glance (user ruling 2026-09-09).
+	# The left column's own content: the realm at a glance.
 	_dashboard = RealmDashboard.attach(%LogPanel.get_node("LVBox"))
 	# The rest of the facts column: the host while the military layer is on,
 	# and the card of whatever was clicked on the map.
@@ -89,16 +87,16 @@ func _ready() -> void:
 	%LogPanel.get_node("LVBox").add_child(_detail)
 	_detail.ask_enabled = true
 	_detail.ask_requested.connect(_on_place_asked)
-	# The world map fills the middle zone (user ruling 2026-09-03) — the 3D
+	# The world map fills the middle zone — the 3D
 	# map, the only one; a click opens its fact card in the
-	# left column (user ruling 2026-09-09), whose Ask drops the question into
-	# the order box and the player still presses Enter (spec 2026-09-08).
+	# left column, whose Ask drops the question into
+	# the order box and the player still presses Enter.
 	_map3d = MapScreen.attach(%MapPanel, _detail, _country_panel, _refresh_left, %ArmyOrders,
 		TitleRealm.take_handed(session))  # the title's live map, as the reign begins
 	%SpyOrders.follow(_map3d, %ArmyOrders)
 	_detail.visibility_changed.connect(_refresh_left)
-	# The host opens from a regiment's card and closes back (
-	# the MILITARY tab is gone; the regiments are always on the map).
+	# The host opens from a regiment's card and closes back
+	# (the MILITARY tab is gone; the regiments are always on the map).
 	_detail.host_requested.connect(func() -> void:
 		_detail.show_card({})
 		set_military_view(true))
@@ -121,7 +119,7 @@ func _ready() -> void:
 	_refresh_left()
 
 ## The leather chrome (balance ui_war_table 0): no table, no seal;
-## the map, the column and the council in the 2026-09-28 dark leather, and
+## the map, the column and the council in the dark leather, and
 ## ENTER THE COUNCIL the screen's primary button.
 func _dress_leather() -> void:
 	_leather = true
@@ -147,7 +145,7 @@ var _handle: Button
 @export var council_gap := 8.0
 ## The map's right edge with the council column shut, from the scene.
 var _map_right := 0.0
-## The 2026-09-28 leather (ui_war_table 0) lays itself out in code.
+## The leather (ui_war_table 0) lays itself out in code.
 var _leather := false
 
 func _set_right(mode: String) -> void:
@@ -239,7 +237,7 @@ func detail_panel() -> MapDetailPanel:
 func dashboard() -> RealmDashboard:
 	return _dashboard
 
-## Post-conversation court entry (R2): numbers + orders only, speech already
+## Post-conversation court entry: numbers + orders only, speech already
 ## happened on the conversation stage. Called by GameRoot after the
 ## conversation scene finishes (see game_shell.gd's _on_conversation_finished),
 ## and with null after loading a save (no report survives a save: the court
@@ -269,7 +267,7 @@ func map_panel() -> PanelContainer:
 func suggestion_buttons() -> Array:
 	return _suggestion_buttons
 
-## Natural-language suggestion buttons (R8): the pitch template IS the
+## Natural-language suggestion buttons: the pitch template IS the
 ## label - traits are passed as [] so labels stay generic (court has no
 ## on-screen speaker left to tint them for; that nuance lives on the
 ## conversation stage's pitch beats instead). {tradeoff} is stripped from
@@ -291,7 +289,7 @@ func _render_suggestions(report: TickReport) -> void:
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.tooltip_text = Words.text(session.kernel.data, session.kernel.state, sug["tradeoff"])
 		b.pressed.connect(_on_suggestion.bind(sug, b))
-		# Suggestions surface in sequence, not all at once (user ruling);
+		# Suggestions surface in sequence, not all at once;
 		# hidden buttons still answer pressed() in tests.
 		# weakref: freed buttons must not leave dangling lambda captures.
 		b.visible = false
@@ -339,7 +337,7 @@ func _on_free_text_submitted(text: String) -> void:
 			for rej in res["rejected"]:
 				_log("herald", Words.say(session.kernel.data, session.kernel.state, "ui.court.cannot", {"why": rej["error"]}))
 			# The speaker's narrative, then the ledger lines that actually
-			# applied (spec 2026-09-09 §4.2): what the court said and what the
+			# applied: what the court said and what the
 			# record shows sit together, so an overreaching narrative is
 			# visible as such.
 			if res.has("reply"):
@@ -369,8 +367,8 @@ func _promise_kept_suffix(effects: Array) -> String:
 			suffix += " " + Words.text(session.kernel.data, session.kernel.state, e["reason"])
 	return suffix
 
-## Plain-Label log line, newest last, capped at LOG_CAP (R10: no portraits,
-## no per-speaker frames - just the order/result text).
+## Plain-Label log line, newest last, capped at LOG_CAP (no portraits, no
+## per-speaker frames - just the order/result text).
 func _log(speaker: String, text: String) -> void:
 	var l := Label.new()
 	l.text = "%s: %s" % [ConversationScene.speaker_name(session.kernel.data, session.kernel.state, speaker), text]

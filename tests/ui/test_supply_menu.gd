@@ -1,6 +1,6 @@
 extends SessionTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The supply rows of the regiment's menu (spec 2026-10-07-army-supply-lines §5.1–5.2),
+## The supply rows of the regiment's menu,
 ## driven in the kernel's real order: right click, row, click on the ground, rate.
 
 class FakeMap extends "res://tests/ui/fake_order_map.gd":
@@ -82,7 +82,7 @@ func test_the_rate_rows_carry_the_fee_and_the_road() -> void:
 	var first := _menu.get_item_index(ArmyOrderMenu.RATE_BASE)
 	assert_string_contains(_menu.get_item_text(first), "0.8")
 	assert_string_contains(_menu.get_item_tooltip(first), String(b["label"]))
-	# tenths of a gold a day (final review 4); the courier's ride to the TOWN (5)
+	# tenths of a gold a day; the courier's ride to the TOWN
 	var re := RegEx.create_from_string("— \\d+\\.\\d gold a day$")
 	assert_not_null(re.search(_menu.get_item_text(first)), _menu.get_item_text(first))
 	var ride := CourierSystem.eta_days_to(session.kernel.data, session.kernel.state, CourierSystem.ORDINARY,

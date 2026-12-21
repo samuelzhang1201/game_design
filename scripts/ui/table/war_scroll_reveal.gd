@@ -1,8 +1,6 @@
 class_name WarScrollReveal
 extends Control
-## The WAR ROOM comes down like a hanging scroll (点击war
-## room的进入动画太突兀，做成一个从上往下的卷轴拉下来即可 — replacing the
-## steward's report rolling up while the room widened over its column). An
+## The WAR ROOM comes down like a hanging scroll, not abruptly. An
 ## overlay on the room's rect: opening, the room is already laid underneath
 ## and `cover` is a capture of the screen it hides, drawn BELOW a wooden
 ## roller that descends from the rod at the top to the foot; closing, `cover`

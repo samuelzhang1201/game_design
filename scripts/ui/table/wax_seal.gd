@@ -1,15 +1,13 @@
 @tool
 class_name WaxSeal
 extends Button
-## THE WAR TABLE's council seal: ENTER THE COUNCIL, the
-## screen's one primary action, as a red wax seal pressed with the crown
-## (its wax_* exports). The whole of it is the button; hover warms the wax, a
-## press sinks it. Its text stays the order (tests read it) but is no longer
-## written on a tag under it: the order is the seal's tooltip 
-## (移除蜡封下面的 enter the council的字，改为tooltip).
+## THE WAR TABLE's council seal: ENTER THE COUNCIL, the screen's one primary
+## action, as a red wax seal pressed with the crown (its wax_* exports). The
+## whole of it is the button; hover warms the wax, a press sinks it. Its text
+## stays the order (tests read it) but is no longer written on a tag under
+## it: the order is the seal's tooltip.
 ##
-## Under it stands THE COUNCIL (plan A: 蜡封下常驻显示全体议员
-## 的小头像): every sitting councillor's miniature in a brass ring, in seat
+## Under it stands THE COUNCIL: every sitting councillor's miniature in a brass ring, in seat
 ## order, those this month's report would have speak (ConversationBeats.waiting)
 ## marked until they have been heard. They stand in a row leftward along the
 ## map's top edge, level with the seal. Each

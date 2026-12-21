@@ -1,6 +1,5 @@
 extends SessionTest
-## The session, the only writer of the WAR ROOM's plans (spec
-## 2026-10-07-war-room-annotations-and-planning-pieces §1.1): each write says
+## The session, the only writer of the WAR ROOM's plans: each write says
 ## `plans_changed`, never `state_changed` — a crayon stroke refreshes nothing else.
 
 var at := Vector2.ZERO

@@ -1,6 +1,5 @@
 extends SessionTest
-## The compass wheel (the 3D HUD's since the 2D map was
-## deleted 2026-09-24): CompassLayer turns clockwise only while time runs,
+## The compass wheel (the 3D HUD's): CompassLayer turns clockwise only while time runs,
 ## faster at a faster clock, and without its art the vector rose stays.
 ## Moved here from the 2D map's tests.
 

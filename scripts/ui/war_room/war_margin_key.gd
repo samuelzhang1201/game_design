@@ -1,20 +1,18 @@
 class_name WarMarginKey
 extends Control
-## The laid sheet's key in the WAR ROOM's margin (spec 2026-10-01-war-room-design
-## §2): a compass rose, north up and turned with the officer's view; the shared
-## ScaleBar in the pack's own measure, on MapGeometry.nice_step's 1-2-5 ladder
-## and restated at every zoom (WarRoomView.units_per_px: the table metres a
-## screen px spans at the camera's target, back to pack px, times the pack's
-## distance_scale); and a legend of the sheet's ink — every mark DRAWN, the
-## same strokes WarInkPainter lays on the vellum. Off the sheet: it stands in
-## the screen's top-right corner under the close button. Every size a
-## balance.csv war_key_* key.
+## The laid sheet's key in the WAR ROOM's margin: a compass rose, north up and
+## turned with the officer's view; the shared ScaleBar in the pack's own measure,
+## on MapGeometry.nice_step's 1-2-5 ladder and restated at every zoom
+## (WarRoomView.units_per_px: the table metres a screen px spans at the camera's
+## target, back to pack px, times the pack's distance_scale); and a legend of the
+## sheet's ink — every mark DRAWN, the same strokes WarInkPainter lays on the
+## vellum. Off the sheet: it stands in the screen's top-right corner under the
+## close button. Every size a balance.csv war_key_* key.
 
-## A click on the compass rose: ease the room back to the sheet's foot (spec
-## 2026-10-02-war-room-v2 §1.1).
+## A click on the compass rose: ease the room back to the sheet's foot.
 signal north_pressed
 
-## The legend's entries in reading order (the sheet's ink, spec §2).
+## The legend's entries in reading order (the sheet's ink).
 const LEGEND := [
 	{"key": "road"}, {"key": "trail"},
 	{"key": "river"}, {"key": "border"},
@@ -176,13 +174,13 @@ func _draw_mark(key: String, r: Rect2, ink: Color) -> void:
 	var b := Vector2(r.end.x, r.get_center().y)
 	var line := _repo.bal("war_key_line_px")
 	var dash := _repo.bal("war_key_dash_px")
-	if key.begins_with("mark_"):   # the map's marks (spec 2026-10-07-war-room-p2 §1.3), a hazard in rubric
+	if key.begins_with("mark_"):   # the map's marks, a hazard in rubric
 		var type := key.trim_prefix("mark_")
 		var row: Dictionary = _repo.war_marks.get(type, {})
 		WarMarkGlyph.draw(self, String(row.get("glyph", "dot")), r.get_center(), r.size.y * 0.9,
 			pal.get("hazard_ink", pal["rubric"]) if _repo.war_mark_hazards.has(type) else ink)
 		return
-	if key.begins_with("works_"):   # a works' glyph by family (spec 2026-10-07-war-room-p3 §1.3)
+	if key.begins_with("works_"):   # a works' glyph by family
 		var family := key.trim_prefix("works_")
 		var glyph := "dot"
 		var goods: Array = _repo.war_works.keys()
@@ -196,7 +194,7 @@ func _draw_mark(key: String, r: Rect2, ink: Color) -> void:
 	if key == "market":
 		WarMarkGlyph.draw(self, "scales", r.get_center(), r.size.y * 0.9, ink)
 		return
-	if key.begins_with("hazard_"):   # a hazard's hatch in the intel ink (spec 2026-10-07-war-room-p2 §2.4)
+	if key.begins_with("hazard_"):   # a hazard's hatch in the intel ink
 		var hc: Color = pal.get("intel_ink", ink)
 		var fill := hc
 		fill.a *= _repo.bal("war_intel_hazard_alpha")   # the hatch as faint as on the sheet; the edge at full ink

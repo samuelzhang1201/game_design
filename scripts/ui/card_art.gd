@@ -22,7 +22,7 @@ static func painting(card: Dictionary) -> String:
 
 
 ## A courier's painting: the foul-weather one when the weather is foul and
-## that art is installed, else the kind's own (spec 2026-09-28-courier-art §4).
+## that art is installed, else the kind's own.
 static func courier_painting(kind: String, foul_weather: bool) -> String:
 	var foul := GameArt.path(GameArt.COURIER_PAINTINGS, "foul")
 	if foul_weather and foul != "":

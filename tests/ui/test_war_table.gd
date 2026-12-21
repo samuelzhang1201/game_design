@@ -1,10 +1,9 @@
 extends SessionTest
-## THE WAR TABLE (B3 + C1's bookmarks; spec
-## docs/superpowers/specs/2026-10-01-war-table-ui-design.md): the main screens
-## laid out as objects on an oak table. These hold the pieces that carry
-## meaning — the switch, the paper ink, the bookmark colours as data, the
-## report that no longer runs under the bottom bar, the seal as the one
-## primary action — not the look, which the snapshots judge.
+## THE WAR TABLE (B3 + C1's bookmarks): the main screens laid out as objects
+## on an oak table. These hold the pieces that carry meaning — the switch, the
+## paper ink, the bookmark colours as data, the report that no longer runs
+## under the bottom bar, the seal as the one primary action — not the look,
+## which the snapshots judge.
 
 func _root() -> GameRoot:
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
@@ -230,10 +229,9 @@ func test_the_chancellor_does_not_bring_the_book_that_convicts_him() -> void:
 		s.pending_event = {"event_id": want[0], "choices": []}
 		assert_eq(ConversationBeats.event_presenter(s, repo), want[1], want[0])
 
-## (统一改成由大臣头像提示): an event no longer takes the
+##: an event no longer takes the
 ## screen — the table stays and the event's presenter (event_presenters.csv by
-## id, then category) is marked; and an unheard matter never stops time (the
-## same day: 玩家不点开的话，游戏照样继续) — days pass and the matter still waits.
+## id, then category) is marked; and an unheard matter never stops time — days pass and the matter still waits.
 func test_a_months_event_waits_on_the_table_while_time_runs() -> void:
 	var r := _root()
 	var court := _court(r)
@@ -254,7 +252,7 @@ func test_a_months_event_waits_on_the_table_while_time_runs() -> void:
 	seal.refresh()
 	assert_eq(seal.bubble_for(), String(session.kernel.state.council["chaplain"]))
 
-## 指南针挪到地图左上角里 — no compass lies on the table any
+## No compass lies on the table any
 ## more (the map draws its own at its top-left), so the report's column runs
 ## on down to the screen's foot margin, clear of every bookmark.
 func test_the_report_runs_down_where_the_compass_lay() -> void:

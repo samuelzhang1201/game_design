@@ -1,33 +1,29 @@
 class_name MissiveScreen
 extends Control
-## The Missive board (spec 2026-09-28-missive-board-and-spies
-## §2, layout B): four credibility columns on the left two-thirds, the reading
-## desk on the right third. Letters come from MissiveLog; selecting one reads
-## it; Show on map hands the subject to GameRoot. Columns are the letters' own
-## — nothing is dragged.
+## The Missive board (layout B): four credibility columns on the left
+## two-thirds, the reading desk on the right third. Letters come from
+## MissiveLog; selecting one reads it; Show on map hands the subject to
+## GameRoot. Columns are the letters' own — nothing is dragged.
 
 ## This view's session: the nearest provider above it, found once as the view
 ## enters the tree (Session.of). A node used before it enters is handed it.
 var session: Session
 
 signal show_requested(subject: Dictionary)
-## A note's press on the WAR ROOM's easel (board-only mode, spec
-## 2026-10-02-war-room-v2 §1.3): the room opens the letter on the full board;
-## the easel's own board never reads it.
+## A note's press on the WAR ROOM's easel (board-only mode): the room opens
+## the letter on the full board; the easel's own board never reads it.
 signal note_chosen(id: int)
 
 const HEADERS := ["truth", "credible", "consult", "rumour"]
-## An empty column is simply empty (missive看版移除掉每一个信息
-## 种类下面的text说明 — each column's one-line description is gone).
+## An empty column is simply empty: no column carries a description.
 
-## A note's type, design px (Task 10's look check: at the
-## body's 18 px the date "Spring 30, Year 1" overflowed a column;
-## size再小一点 — 15 px until then).
+## A note's type, design px (at the body's 18 px the date "Spring
+## 30, Year 1" overflowed a column).
 const NOTE_FONT_SIZE := 13
 ## The pin astride a note's top edge, design px (at 12 it read as a speck).
 const PIN_PX := 18.0
 ## A note's width, design px: a slip pinned in its column, not the column's
-## full width (size再小一点).
+## full width.
 const NOTE_WIDTH := 150.0
 ## The frame's clear opening begins this many TEXTURE px in from its edge
 ## (frame_open.png, tools/missive_board_art.py FRAME_OPEN_FROM): the wood is
@@ -104,8 +100,8 @@ func _fit_desk_painting() -> void:
 ## the active screen's own top bar (the fixed 48 px margin alone is shorter
 ## than a two-line TopBar and sits under the purse row's lower half). GameRoot calls this with that screen's TopBar.bar_height() —
 ## 0.0 before one is known, which keeps the fixed margin.
-## The board alone, filling this control, for the WAR ROOM's easel (spec
-## 2026-10-02-war-room-v2 §1.3): no desk, no close, no dim.
+## The board alone, filling this control, for the WAR ROOM's easel: no
+## desk, no close, no dim.
 func set_board_only(on: bool) -> void:
 	_board_only = on
 	%Desk.visible = not on
@@ -180,8 +176,8 @@ func _note(m: Dictionary) -> Button:
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	b.focus_mode = Control.FOCUS_NONE
 	var id := int(m["id"])
-	# Every note is an AGED SLIP with its own ruled border (
-	# 每一个信息框都有边框，做旧的感觉): the one on the desk wears the gold-ruled
+	# Every note is an AGED SLIP with its own ruled border
+	#: the one on the desk wears the gold-ruled
 	# slip, hover and press a shade darker, all in the letter's dark ink.
 	b.theme_type_variation = &"MissiveNote"
 	b.add_theme_stylebox_override("normal", NOTE_LIT if id == _selected else NOTE)
@@ -229,7 +225,7 @@ func _fill_desk() -> void:
 		%DeskPainting.visible = false
 		return
 	# A letter about the LEDGER's books (an audit) has no place on the map:
-	# its button opens the LEDGER instead (final review M1).
+	# its button opens the LEDGER instead.
 	var about_books := String((m.get("subject", {}) as Dictionary).get("kind", "")) == "ledger"
 	%ShowOnMap.text = Words.say(session.kernel.data, session.kernel.state, "ui.missive.open_ledger") if about_books else Words.say(session.kernel.data, session.kernel.state, "ui.missive.show_on_map")
 	%LetterTitle.text = Words.text(session.kernel.data, session.kernel.state, m["title"])

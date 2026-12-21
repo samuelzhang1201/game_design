@@ -11,8 +11,7 @@ extends Control
 ##
 
 
-## DAY_RUN (the end-turn calendar screen) was removed 2026-09-18:
-## time runs on the clock in COURT and CONVERSATION, and nothing led there.
+## Time runs on the clock in COURT and CONVERSATION; there is no end-turn screen.
 enum State {MENU, CONVERSATION, COURT}
 
 const MENU_SCENE := preload("res://scenes/screens/main_menu.tscn")
@@ -37,7 +36,7 @@ var _ledger_screen: LedgerScreen
 var _war_room_screen: WarRoomScreen
 var _missive_screen: MissiveScreen
 var _recruitment_panel: Control
-## The laws (spec 2026-10-08-laws-tab-design §5): toggled by its tab; it never
+## The laws: toggled by its tab; it never
 ## holds the clock.
 var _laws_screen: LawsScreen
 var _report_popup: MissiveReportPopup
@@ -58,11 +57,11 @@ var _news_ticker: NewsTicker
 ## by the menus' FPS row whatever DEV MODE says.
 var _fps_counter: FpsCounter
 var _info_screen: InfoScreen
-## The PROVINCES tab's state (user request 2026-09-09): root-owned so it
+## The PROVINCES tab's state: root-owned so it
 ## survives moving between screens, applied to whichever screen's map shows.
 var _height_view := false
 var _manor_view := false
-## The MILITARY tab's state (user request 2026-09-10), owned here for the
+## The MILITARY tab's state, owned here for the
 ## same reason: the layer follows the player from screen to screen.
 var _army_view := false
 ## Which map the panel shows (the 3D map is the default):
@@ -83,7 +82,7 @@ signal overlays_ready
 var _overlays_made := false
 
 ## The overlay steps in the order they were always made; each is one frame
-## when stepwise. Heavy ones stand alone (measured, see the spec's Task 4).
+## when stepwise. Heavy ones stand alone (measured).
 const OVERLAY_STEPS: Array[StringName] = [&"_make_ledger", &"_make_war_room", &"_make_missive",
 	&"_make_laws", &"_make_report_popup", &"_make_info", &"_make_bottom_bar", &"_make_news_ticker",
 	&"_make_fps_counter", &"_build_pause_menu", &"_finish_overlays"]
@@ -235,7 +234,7 @@ func _make_bottom_bar() -> void:
 	_bottom_bar.tab_selected.connect(_on_bottom_tab)
 	place_overlay(_bottom_bar, __shown_off_title(_bottom_bar))
 
-## The persistent transparent news strip (user request 2026-08-31): pinned
+## The persistent transparent news strip: pinned
 ## just above the bottom tab bar on every gameplay screen; on THE WAR TABLE the
 ## slip lies between the bookmark groups.
 func _make_news_ticker() -> void:
@@ -283,7 +282,7 @@ func war_room_screen() -> WarRoomScreen:
 	return _war_room_screen
 
 
-## The Missive board overlay (spec 2026-09-28 §2): a screen of its own, like
+## The Missive board overlay: a screen of its own, like
 ## the LEDGER, toggled by its tab.
 func missive_screen() -> MissiveScreen:
 	return _missive_screen
@@ -298,7 +297,7 @@ func report_popup() -> MissiveReportPopup:
 
 
 ## Bottom bar routing: MAP is the default view (close every overlay — the
-## live world map sits in the court screen's middle zone, user ruling),
+## live world map sits in the court screen's middle zone),
 ## LEDGER, MISSIVE and LAWS toggle their screens, the rest open
 ## their info table.
 func _on_bottom_tab(tab: String) -> void:
@@ -375,9 +374,8 @@ func set_manor_view(on: bool) -> void:
 func manor_view() -> bool:
 	return _manor_view
 
-## The host in the current screen's LEFT column (the MILITARY tab that lit
-## it is gone, 2026-09-27: the regiments are always on the map and the
-## host opens from a regiment's card). Kept as the root's switch for it.
+## The host in the current screen's LEFT column (the regiments are always on
+## the map and the host opens from a regiment's card): the root's switch for it.
 func set_army_view(on: bool) -> void:
 	_army_view = on
 	if reign_screen() != null:
@@ -386,8 +384,7 @@ func set_army_view(on: bool) -> void:
 func army_view() -> bool:
 	return _army_view
 
-## The one rule for the map panel (the 2D map was deleted 2026-09-24): the
-## 3D map is shown on every screen with a map, handed the theme and the
+## The one rule for the map panel: the 3D map is shown on every screen with a map, handed the theme and the
 ## counters; without a built scene it shows its notice naming build_pack.sh.
 ## balance map3d_default 0 holds it unloaded — the test suite does, since a
 ## headless run cannot render Terrain3D (tests/session_test.gd). Runs on every
@@ -510,9 +507,10 @@ func audience_with(id: String) -> void:
 	stage.seek(id, String(beats[0]["kind"]) != "event")
 	stage.start(beats, session.kernel.current_report if session.kernel.current_report != null else TickReport.new())
 
-## The conversation stage already spoke the event/concerns/pitches/outcomes
-## (spec §3, R2); COURT re-entered after it shows only the order-bar state
-## (metrics + suggestions), not a re-rendered briefing/outcome transcript.
+## The conversation stage already spoke the
+## event/concerns/pitches/outcomes; COURT re-entered after it shows only
+## the order-bar state (metrics + suggestions), not a re-rendered
+## briefing/outcome transcript.
 func _on_conversation_finished() -> void:
 	_switch_to(State.COURT)
 	(current_screen as CourtScreen).enter_court(pending_report)

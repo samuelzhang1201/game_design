@@ -4,7 +4,7 @@ extends Control
 ## A house's or a kingdom's coat of arms: the generated
 ## arms (HouseArms) fitted into the rect when there is a texture, else a
 ## small heater shield in a kingdom's colour with an initial on it — what a
-## family with no seat still shows (user request 2026-09-09, after Azgaar's
+## family with no seat still shows (after Azgaar's
 ## burg editor).
 
 ## The fallback shield's colour and letter, and the arms when there are any

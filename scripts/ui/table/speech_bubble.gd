@@ -1,12 +1,12 @@
 @tool
 class_name SpeechBubble
 extends Control
-## A minister's word on the war table (UI上的头像下方缓缓弹出
-## 一个奶白色的对话框说有事禀报): a cream bubble with a tail pointing up at the
-## miniature it speaks for, its words in the paper's ink, a soft shadow down
-## and right like every piece on the table. It sizes itself to its words; the
-## seal places it and makes it rise (WaxSeal). A click on it is `pressed`.
-## Its look is edited on the node in scenes/war_table/council_seal.tscn.
+## A minister's word on the war table: a cream bubble with a tail pointing up
+## at the miniature it speaks for, its words in the paper's ink, a soft
+## shadow down and right like every piece on the table. It sizes itself to
+## its words; the seal places it and makes it rise (WaxSeal). A click on it
+## is `pressed`. Its look is edited on the node in
+## scenes/war_table/council_seal.tscn.
 
 signal pressed
 

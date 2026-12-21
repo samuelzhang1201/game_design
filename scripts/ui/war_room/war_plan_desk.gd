@@ -1,13 +1,11 @@
 class_name WarPlanDesk
 extends RefCounted
-## The WAR ROOM's plans at the screen (spec 2026-10-07-war-room-annotations-
-## and-planning-pieces §1.5, §2.4): the right-click menus (open ground, a
+## The WAR ROOM's plans at the screen: the right-click menus (open ground, a
 ## supposed piece, a stroke), the Place form, the name box, the tool roll, the
-## keys (Esc, 1-4 on the side in hand, Tab the other side, Delete, undo) and
-## the slip of a supposed piece — and every write, through the session (the view's
-## WarPlanInput only says what was done). A front is drawn facing the other
-## side's nearest mark or piece (spec 2026-10-08-war-room-draw-orders ruling
-## 12). WarRoomScreen owns one.
+## keys (Esc, 1-4 on the side in hand, Tab the other side, Delete, undo) and the
+## slip of a supposed piece — and every write, through the session (the view's
+## WarPlanInput only says what was done). A front is drawn facing the other side's
+## nearest mark or piece. WarRoomScreen owns one.
 
 enum { PLACE = 1, CLEAR_PIECES, CLEAR_STROKES, EDIT, REMOVE, NAME, DASHED, FLIP, CONFIRM, KEEP, FACE, COLOUR = 200 }
 ## The sides a mark may be recoloured to (the pen is retired: ruling 3).
@@ -297,7 +295,7 @@ func _on_stroke_drawn(id: String, d: Dictionary, kind: String, name: String) -> 
 			_name.open_at(id, name, _origin() + (at as Vector2), _bounds(), int(session.kernel.data.bal("war_plan_name_chars")))
 
 
-## A blue front's drafts (spec 2026-10-11-war-room-front-line-design §1): one
+## A blue front's drafts: one
 ## per chosen regiment, its own undo step after the stroke's; the news counts
 ## them and names each refusal.
 func _plant_front(id: String, codes: Array) -> void:

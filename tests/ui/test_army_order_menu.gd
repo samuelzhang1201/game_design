@@ -87,7 +87,7 @@ func _land_supply_ids() -> Array:
 	return [ArmyOrderMenu.SUPPLY_ADD]
 
 
-## (军队到达目的地后自动驻防，取消驻防按钮): the regiment's
+##: the regiment's
 ## menu has no Garrison row — a march garrisons on arrival.
 func test_the_menu_offers_exactly_the_rows_in_the_table() -> void:
 	_map.army_menu_requested.emit(_marcher(), Vector2(10.0, 10.0))
@@ -149,9 +149,8 @@ func test_choosing_march_only_AIMS_it_and_gives_the_map_the_word() -> void:
 func test_a_row_chosen_the_way_PopupMenu_chooses_it_still_takes() -> void:
 	# PopupMenu.activate_item HIDES the menu and only then emits id_pressed.
 	# The menu once forgot its regiment on popup_hide, so every order a player
-	# clicked was silently dropped while the tests above — emitting
-	# id_pressed on a menu still open — stayed green (兵棋
-	# 的操作我并没有看到实现). Choose both rows in the real order.
+	# clicked was silently dropped while the tests above — emitting id_pressed
+	# on a menu still open — stayed green. Choose both rows in the real order.
 	var code := _marcher()
 	_map.army_menu_requested.emit(code, Vector2(10.0, 10.0))
 	_menu.hide()
@@ -169,7 +168,7 @@ func test_a_row_chosen_the_way_PopupMenu_chooses_it_still_takes() -> void:
 
 
 func test_an_order_on_a_stopped_clock_does_not_start_it() -> void:
-	# 兵棋不进行移动，直到玩家点击继续游戏按钮.
+	# The pieces do not move until the player starts the clock.
 	var code := _marcher()
 	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
 	var there := _land_near(here)
@@ -259,7 +258,7 @@ func test_the_order_is_charged_like_every_other() -> void:
 
 
 
-## 当点击完兵人行进路线后，会出现commit/cancel的选项.
+## Once the route is clicked, a commit/cancel choice appears.
 func test_the_destination_click_only_ASKS() -> void:
 	var code := _marcher()
 	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
@@ -297,8 +296,8 @@ func test_cancel_gives_the_march_up() -> void:
 	assert_eq(ArmyRoute.order_of(session.kernel.data, session.kernel.state, code), ArmySystem.ORDER_STANDBY)
 
 
-## Spec 2026-10-07-march-waypoints ruling 7: the confirm stands while the map
-## is clicked (the route is bent there); Escape gives it up.
+## the confirm stands while the map is clicked (the route is bent there);
+## Escape gives it up.
 func test_a_click_away_from_the_confirm_leaves_it_and_escape_gives_it_up() -> void:
 	var code := _marcher()
 	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
@@ -319,7 +318,7 @@ func test_a_click_away_from_the_confirm_leaves_it_and_escape_gives_it_up() -> vo
 	assert_eq(ArmyRoute.order_of(session.kernel.data, session.kernel.state, code), ArmySystem.ORDER_STANDBY)
 
 
-## 兵人行进路线只能在暂停模式下选择，时间流逝的时候不可以操作.
+## A route is chosen only on a paused clock, never while time runs.
 func test_march_is_greyed_out_while_time_runs() -> void:
 	var march := session.kernel.data.army_orders.find_custom(func(row: Dictionary) -> bool:
 		return String(row["action_code"]) == "ARMY_MARCH")
@@ -344,7 +343,7 @@ func test_starting_the_clock_withdraws_an_aim() -> void:
 	session.clock.set_speed(0)
 
 
-## 行进路线commit后，再次点击终点可以edit路线或者cancel操作.
+## After a route is committed, a click on its end edits or cancels it.
 func test_the_end_ring_edits_or_halts_the_march() -> void:
 	var code := _marcher()
 	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
@@ -416,8 +415,8 @@ func test_a_fleets_route_menus_promise_no_courier() -> void:
 	assert_string_contains(_menu.get_item_tooltip(_menu.get_item_index(ArmyOrderMenu.HALT)), "courier")
 
 
-## The confirm opens at the CLICK, not wherever the OS cursor is (
-## a pushed click put it in the window's corner).
+## The confirm opens at the CLICK, not wherever the OS cursor is
+## (a pushed click put it in the window's corner).
 func test_the_confirm_opens_where_the_ground_was_clicked() -> void:
 	var map := ClickMap.new()
 	add_child_autofree(map)
@@ -491,7 +490,7 @@ func test_escape_lets_a_shown_maps_selection_go_but_a_hidden_map_keeps_it() -> v
 	assert_eq(m.picked, "", "a shown map lets go")
 
 
-## Every unit holds its own ground (spec 2026-10-07-army-split-and-ground §5.1):
+## Every unit holds its own ground:
 ## a unit standing with others round its town opens its OWN orders, never a
 ## list of the town's units to choose from.
 func test_a_unit_round_a_town_opens_its_own_orders_not_a_list() -> void:
@@ -596,10 +595,9 @@ func test_a_bend_into_the_sea_is_put_back() -> void:
 	assert_eq(_map.aim.waypoints, PackedVector2Array(_menu.waypoints()), "off the map: put back")
 
 
-## Spec 2026-10-08-war-room-draw-orders rulings 13-15: the confirm asks where
-## to supply the march from; the towns are lit on the map, a click on a lit
-## one chooses it, and Confirm sends the supply point, then the march — ONE
-## courier to the regiment carrying both.
+## the confirm asks where to supply the march from; the towns are lit on the
+## map, a click on a lit one chooses it, and Confirm sends the supply point,
+## then the march — ONE courier to the regiment carrying both.
 func test_a_supply_town_chosen_on_the_confirm_rides_before_the_march() -> void:
 	var code := _marcher()
 	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
@@ -635,9 +633,9 @@ func test_a_supply_town_chosen_on_the_confirm_rides_before_the_march() -> void:
 	assert_eq(String(CourierSystem.first_order(c).get("to_town", "")), "")
 
 
-## (spec 2026-10-08-war-room-draw-orders ruling 20): a town
-## AHEAD of the column is greyed with its reason; the town pressed is the
-## nearest allowed one on our side, listed first after the current point.
+## : a town AHEAD of the column is greyed with its reason; the town
+## pressed is the nearest allowed one on our side, listed first after the
+## current point.
 func test_a_town_ahead_is_greyed_and_the_nearest_rear_town_is_pressed() -> void:
 	# the wagons go round slopes now, their roads are
 	# longer, and a town ahead of this column was no longer in reach of ten days

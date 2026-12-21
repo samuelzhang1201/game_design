@@ -1,6 +1,6 @@
 extends "res://tests/ui/war_room_court.gd"
 const SuiteData := preload("res://tests/suite_data.gd")
-## The WAR ROOM tab opens the plotting room over the map (spec 2026-10-01 §1, §5):
+## The WAR ROOM tab opens the plotting room over the map:
 ## its sheets, its pieces, the margin, the board on the easel.
 
 func test_the_tab_lays_the_home_provinces_sheet_over_the_map() -> void:
@@ -321,7 +321,7 @@ func test_a_screen_switch_under_the_room_unrolls_no_stale_report() -> void:
 	assert_eq(rolls.size(), 0, "the old column's picture is not drawn over the new screen")
 
 
-## war room的军队单位位置一定要和大地图一致 — a piece stands
+## A piece stands
 ## where the 3D map DRAWS its regiment (mid-day ahead of the kernel's spot),
 ## and the margin sorts by that place too.
 func test_the_pieces_stand_where_the_map_draws_them() -> void:
@@ -342,7 +342,7 @@ func test_the_pieces_stand_where_the_map_draws_them() -> void:
 			return String(o["regiment_code"]) != String(reg["regiment_code"]) \
 				and rect.has_point(ArmyRoute.position_of(session.kernel.data, session.kernel.state, o)))
 		# and in open ground: a neighbour within a plinth's reach of the drawn point
-		# would spread this piece off it (the 4400 m camp pitch, spec 2026-10-14-unit-clearance)
+		# would spread this piece off it (the 4400 m camp pitch)
 		var crowded := mine.any(func(o: Dictionary) -> bool:
 			return String(o["regiment_code"]) != String(reg["regiment_code"]) \
 				and ArmyRoute.position_of(session.kernel.data, session.kernel.state, o).distance_to(reg_at + Vector2(4.5, -1.25)) < 6.0)
@@ -371,8 +371,8 @@ func test_the_pieces_stand_where_the_map_draws_them() -> void:
 		if c != code and at.has(c):
 			other = c
 			# every unit at its own kernel spot (the seat's is its town's point),
-			# or stepped aside on the table from a neighbour sharing it (spec
-			# 2026-10-07-army-split-and-ground §5.4: war_spread_max_m at most)
+			# or stepped aside on the table from a neighbour sharing it
+			# (war_spread_max_m at most)
 			var want := ArmyRoute.position_of(session.kernel.data, session.kernel.state, reg)
 			var off := (at[c] as Vector2) - want
 			assert_lte(maxf(absf(off.x), absf(off.y)), reach + 0.001,

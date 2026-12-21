@@ -1,6 +1,6 @@
 class_name WarFormationDots
 extends Control
-## The folio's formation diagram (spec 2026-10-01-war-room-design §4): one ink
+## The folio's formation diagram: one ink
 ## dot per figure of the regiment's strength tier (data/army/army_formations.csv),
 ## the front marked above the first rank.
 

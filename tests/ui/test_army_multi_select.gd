@@ -1,12 +1,10 @@
 extends SessionTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Several units selected at once on the 3D map (spec 2026-10-07-army-split-and-ground
-## §5.6; spec 2026-11-27-map3d-rts-drag-bindings: a left drag boxes, Shift adds,
-## a right drag pans), and the
-## order menu's orders riding to each of them — each its own action, its own
-## courier and its own charge. Driven through the view's real input path
-## (Map3DView._gui_input), the way tests/map3d/test_map3d_military.gd clicks
-## its pieces, with the menu following the live view.
+## Several units selected at once on the 3D map (a left drag boxes, Shift adds, a
+## right drag pans), and the order menu's orders riding to each of them — each its own
+## action, its own courier and its own charge. Driven through the view's real input
+## path (Map3DView._gui_input), the way tests/map3d/test_map3d_military.gd clicks its
+## pieces, with the menu following the live view.
 
 const RunDir := preload("res://tests/run_dir.gd")
 var _fixture := RunDir.dir("army_multi_select").path_join("test_army_multi_select_world.tscn")
@@ -373,7 +371,7 @@ func test_mixed_selection_sends_what_it_can() -> void:
 	assert_ne(fleet, "", "the realm has a fleet")
 	if fleet == "":
 		return
-	# the fleet toggled in where it lies (the box takes land units only, spec §5.6)
+	# the fleet toggled in where it lies (the box takes land units only)
 	v.look_at_pack(ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, fleet, session.kernel.state)), AT_M)
 	await wait_process_frames(2)
 	var fat := _point_of(v, fleet)

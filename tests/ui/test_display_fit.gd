@@ -1,5 +1,5 @@
 extends SessionTest
-## Locks the fit-any-screen guarantee (user requirement 2026-08-30): the UI
+## Locks the fit-any-screen guarantee: the UI
 ## is authored at a 1280x720 design viewport (raised from 640x360 on
 ## so UI art gets a full pixel per design pixel at the default
 ## window) and must scale to fill whatever

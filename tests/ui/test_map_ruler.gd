@@ -1,11 +1,10 @@
 extends GutTest
 ## MapRuler: the ruler's static look and arithmetic, which the MARCH aim's
-## ruler and the routes' dashes draw with (the MEASUREMENT tab's free ruler
-## went 2026-10-02).
+## ruler and the routes' dashes draw with.
 
 
 ## 2D: the pack's distance_scale and distance_unit (map_info.csv).
-## The dashes as one segment list (perf 2026-10-02: one draw call a path),
+## The dashes as one segment list (one draw call a path),
 ## running on across a joint: 10 px dashes over an L of 15 + 15 px.
 func test_the_dashes_run_on_across_a_joint() -> void:
 	var pts := PackedVector2Array([Vector2(0, 0), Vector2(15, 0), Vector2(15, 15)])

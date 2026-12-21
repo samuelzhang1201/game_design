@@ -1,6 +1,6 @@
 class_name RealmDashboard
 extends VBoxContainer
-## The left column's default content (user ruling 2026-09-09): the player's
+## The left column's default content: the player's
 ## own realm at a glance — resources as icons with tooltips, the temper of
 ## the realm as bars, the people as a pie, the host by unit type, and the
 ## largest provinces — all kernel truth, refreshed on every state change.
@@ -87,7 +87,7 @@ func _ready() -> void:
 	_people.visible = not table
 	_host.visible = not table
 	# The gauges name themselves unless the balance keeps
-	# the 2026-09-13 icons-only card.
+	# the icons-only card.
 	var named: bool = session.kernel.data != null and float(session.kernel.data.balance.get("ui_dimension_labels", 0.0)) > 0.0
 	_temper.named = named
 	_host.named = named

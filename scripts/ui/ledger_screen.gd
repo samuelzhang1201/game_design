@@ -1,6 +1,6 @@
 class_name LedgerScreen
 extends Control
-## The LEDGER screen (spec 2026-09-30-ledger-ontology-design §6.1): laid
+## The LEDGER screen: laid
 ## exactly over the map panel (GameRoot fits it), so the left column keeps
 ## FACTS and the right column keeps the council (invariant 10). The only
 ## LEDGER piece that touches the session: opening it STOPS the clock and holds it
@@ -128,7 +128,7 @@ func close() -> void:
 ## Draw the live state again, keeping the camera (an order, DEV MODE). Only
 ## marks the LEDGER dirty: several changes in one frame are one snapshot.
 ## (The clock is held still while the LEDGER is open, so no day passes under
-## it — 2026-10-01.)
+## it.)
 func refresh() -> void:
 	if visible:
 		_dirty = true
@@ -257,7 +257,7 @@ func _crumb() -> void:
 	%Back.visible = not _open_order.is_empty()
 
 
-# --- search (在ledger界面新增一个搜索栏，可以搜索node) ------
+# --- search ------
 
 func search_box() -> LineEdit:
 	return _search
@@ -421,8 +421,8 @@ func _on_orders(id: String, at: Vector2) -> void:
 
 ## An order that needs the map (a place to build, a point to send a spy to)
 ## closes the LEDGER and shows its subject on the map — only that: its label
-## says "Show on the map to …", and the player gives the order there (arming
-## the march aim from here is left for later, spec §12); any other runs at once.
+## says "Show on the map to …", and the player gives the order there (arming the
+## march aim from here is left for later); any other runs at once.
 func _on_order(node_id: String, row: Dictionary) -> void:
 	if bool(row["needs_map"]):
 		var subj := LedgerCards.subject_of(session.kernel.data, session.kernel.state, node_id)

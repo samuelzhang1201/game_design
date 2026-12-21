@@ -89,8 +89,8 @@ static func fit_route(session: Session, code: String, dest: Vector2, route: Arra
 	return {"wps": kept, "why": why}
 
 
-## A unit's Confirm: SUPPLY_POINT_SET when `town` is not its line's already
-## (spec 2026-10-08-war-room-draw-orders ruling 15), SUPPLY_CARRY_SET when
+## A unit's Confirm: SUPPLY_POINT_SET when `town` is not its line's
+## already, SUPPLY_CARRY_SET when
 ## `carry` changes its load, then ARMY_MARCH to `to` through `pairs`
 ## (waypoints as [x, y]) — ONE courier to the regiment carrying them all
 ## (the warrant rides `with_column`; the wagons leave the

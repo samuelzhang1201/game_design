@@ -1,5 +1,5 @@
 extends SessionTest
-## The 2026-08-30 UI change batch: menu buttons (character creation went),
+## The UI pieces: menu buttons (character creation went),
 ## opening narration popup, centered event popup, dossier tabs, bottom tab
 ## bar with info tables, colored transcript names, top-bar event chip out of
 ## the metrics row.
@@ -91,7 +91,7 @@ func test_bottom_bar_tabs_and_info_tables() -> void:
 	await wait_process_frames(1)
 	assert_false(r.ledger_screen().visible, "the tab toggles the ledger off again")
 
-## FAMILIES (user request 2026-09-09): the noble houses of the player's own
+## FAMILIES: the noble houses of the player's own
 ## realm, with the seats they hold and how they regard the king. Four columns,
 ## so the table widens for it — the name/value tabs are unaffected.
 func test_families_tab_lists_the_houses_of_the_realm() -> void:
@@ -162,8 +162,8 @@ func test_location_panel_shows_occupants_and_moves_freely() -> void:
 	assert_eq(scene.find_child("OccupantsRow", true, false).get_child_count(), 1,
 		"Nora alone on the field")
 	# Clicking an occupant singles them out (the old "visit" flow became the
-	# selection model, user request 2026-08-31): typed words go to them and
-	# the dossier follows the click.
+	# selection model): typed words go to them and the dossier follows the
+	# click.
 	scene.find_child("Occupant_char_princess", true, false).pressed.emit()
 	await wait_process_frames(1)
 	assert_eq(scene.audience(), ["char_princess"])
@@ -187,7 +187,7 @@ func test_minister_beats_skip_when_minister_is_elsewhere() -> void:
 	assert_eq(String(scene.current_beat()["kind"]), "summary")
 	assert_string_contains(scene.dialogue_text(), "You are elsewhere")
 
-## --- Talk-to-whom targeting (user request 2026-08-31) ---
+## --- Talk-to-whom targeting ---
 
 func _conversation_at(location: String) -> ConversationScene:
 	session.run(&"start_campaign", [42])

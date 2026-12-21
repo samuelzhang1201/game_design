@@ -58,7 +58,7 @@ func refresh_king_map() -> void:
 ## Time runs on the court or the conversation, on a running clock, with the
 ## pause menu shut and no spy's report open or waiting (a sealed one may still
 ## be flying to the tab): no time banks behind it, or the days it held back
-## would all run the frame after its Seal (final review M6).
+## would all run the frame after its Seal.
 func time_may_run() -> bool:
 	if not host.state in [GameShell.State.COURT, GameShell.State.CONVERSATION] or host.session.kernel.state == null or host.session.clock.speed <= 0:
 		return false
@@ -92,8 +92,7 @@ func on_day_ended(out: Dictionary) -> void:
 			#the screen stays, the
 			# presenter's miniature is marked and the bubble rises under it;
 			# a click on them brings it on. Time runs on — an unheard matter
-			# never stops the clock (the same day: 玩家不点开的话，
-			# 游戏照样继续); the kernel holds it, and any chapter beat behind
+			# never stops the clock; the kernel holds it, and any chapter beat behind
 			# it, until it is heard.
 			if host.reign_screen() != null:
 				var seal := host.reign_screen().council_handle() as WaxSeal

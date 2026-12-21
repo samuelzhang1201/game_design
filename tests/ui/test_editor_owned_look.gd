@@ -123,7 +123,7 @@ func test_the_court_keeps_its_scenes_look() -> void:
 		assert_gte((r.current_screen.get_node(n) as Control).offset_top, bar.bar_height() + 3.0,
 			n + " starts under the top bar")
 
-## The laws screen and a row of it (spec 2026-10-08-laws-tab-design §5): code
+## The laws screen and a row of it: code
 ## sets no look on either — only words, values, which rows and titles show and
 ## which buttons are greyed. (A row's menu popup wears CardMenuPopup from code:
 ## a popup is no scene node, so the scene cannot declare it.)

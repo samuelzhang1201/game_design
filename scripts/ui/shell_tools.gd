@@ -38,7 +38,7 @@ func __step_aside_for(keep: Node) -> void:
 		host.war_room_screen().close()
 
 
-## LEDGER (spec 2026-09-30-ledger-ontology-design §6.1): the realm's ontology,
+## LEDGER: the realm's ontology,
 ## laid exactly over the map panel so both columns keep their kinds; the map
 ## stops rendering underneath it and resumes when it closes. It sits below
 ## the pause menu, above screens.
@@ -76,7 +76,7 @@ func fit_ledger() -> void:
 	host.ledger_screen().size = map.size
 
 
-## The one door out of the WAR ROOM (spec 2026-10-02-war-room-v2 §3.2):
+## The one door out of the WAR ROOM:
 ## with drafts on the table the room asks first (Deploy / Discard / Keep /
 ## Stay); `then` runs once it is left — never if the player stays.
 func leave_war_room(then: Callable) -> void:
@@ -104,7 +104,7 @@ func room_must_ask() -> bool:
 		and WarDrafts.any(host.session.kernel.state)
 
 
-## WAR ROOM (spec 2026-10-01-war-room-design §1): the plotting room, laid over
+## WAR ROOM: the plotting room, laid over
 ## the map panel like the LEDGER; the map stops rendering under it.
 func toggle_war_room() -> void:
 	if host.state == GameShell.State.MENU:
@@ -185,9 +185,9 @@ func __top_bar_height() -> float:
 
 
 ## The MISSIVE tab's badge: how many letters the player has not yet SEEN
-## (玩家看过了信息就不算新的了; MissiveLog.unseen). A letter
-## landing calls it, so an OPEN board takes the letter in too (final review
-## M4) and sees it — unless the board itself asked, having just redrawn.
+## (MissiveLog.unseen). A letter landing calls it, so an
+## OPEN board takes the letter in too and sees it — unless the board itself
+## asked, having just redrawn.
 func refresh_missive_badge(and_board := true) -> void:
 	if host.session.kernel.state != null and missive_board_shown():
 		host.session.send(&"mark_missives_seen")   # its signal comes back here once, then finds nothing new
@@ -212,7 +212,7 @@ func mark_seen_if_shown() -> void:
 		host.session.send(&"mark_missives_seen")
 
 
-## A note on the WAR ROOM's easel (spec 2026-10-02-war-room-v2 §1.3): the
+## A note on the WAR ROOM's easel: the
 ## Missive board opens on that letter OVER the room, which stays open, so
 ## closing the board returns to the easel.
 func open_missive_over_war_room(id: int) -> void:
@@ -223,7 +223,7 @@ func open_missive_over_war_room(id: int) -> void:
 	host.missive_screen().select(id)
 
 
-## LAWS (spec 2026-10-08-laws-tab-design §5): the laws screen over the map,
+## LAWS: the laws screen over the map,
 ## a toggle like MISSIVE; the other overlays step aside. It holds no clock.
 func toggle_laws() -> void:
 	if not __door(toggle_laws):
@@ -235,7 +235,7 @@ func toggle_laws() -> void:
 		host.laws_screen().open()
 
 
-## Show on map (spec 2026-09-28 §2): the view looks at the letter's place and
+## Show on map: the view looks at the letter's place and
 ## the left column opens its card, through the view's own signals.
 func on_missive_show(subject: Dictionary) -> void:
 	if String(subject.get("kind", "")) == "ledger":
@@ -262,14 +262,14 @@ func on_missive_show(subject: Dictionary) -> void:
 			var code := String(subject["code"])
 			view.object_selected.emit({"title": String((host.session.kernel.data.burgs.get(code, {}) as Dictionary).get("label", code)),
 				"obj": {"kind": "burg", "code": code}})
-		"regiment":  # a receipt: its regiment's card (final review M3)
+		"regiment":  # a receipt: its regiment's card
 			var code := String(subject["code"])
 			if not Units.row(host.session.kernel.data, code, host.session.kernel.state).is_empty():
 				var picked := {"kind": "army", "code": code}
 				view.object_selected.emit({"title": MapObjects.label_of(host.session.kernel.data, picked), "obj": picked})
 
 
-## An audit letter's "Open the LEDGER" (final review M1): the LEDGER opens
+## An audit letter's "Open the LEDGER": the LEDGER opens
 ## on the cluster that holds the audited flow's type.
 func __open_ledger_on(flow: String) -> void:
 	if room_must_ask():

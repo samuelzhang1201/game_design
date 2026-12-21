@@ -10,7 +10,7 @@ func test_minister_beats_group_concern_with_pitch() -> void:
 	var s := SuiteData.campaign(data, 42)
 	var engine := TickEngine.new(data)
 	var r := engine.advance(s)
-	# The month's settlement fills the civil pool (spec 2026-09-14 §5), so
+	# The month's settlement fills the civil pool, so
 	# the stores are emptied after it and the concerns rescanned; what this
 	# test is about is the steward speaking to a low pool.
 	s.metrics["grain"] = 10.0
@@ -32,7 +32,7 @@ func test_minister_beats_group_concern_with_pitch() -> void:
 	assert_eq(beats[-1]["kind"], "summary")
 	assert_eq(beats[-1]["portrait_id"], "round_table")
 
-## User request 2026-08-31: a standing-menu suggestion raises no topic, so it
+## A standing-menu suggestion raises no topic, so it
 ## neither speaks a pitch line nor renders a reply option in conversation —
 ## the court screen's order bar is its home.
 func test_standing_suggestions_stay_off_the_conversation_stage() -> void:

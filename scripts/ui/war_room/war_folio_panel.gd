@@ -1,20 +1,19 @@
 class_name WarFolioPanel
 extends Control
-## The open folio in the war room (spec 2026-10-01-war-room-design
-## §4): a two-page manuscript. The book is a dark-leather window (the war
-## table's rule: windows stay leather); its PAGES are vellum with ink text.
-## The right page is WarFolio.sections laid dense in balance war_folio_columns
-## columns — rubric small-capital headers, the reading face beneath, every
-## size a war_folio_* key; the left page is the ink figure (WarInkFigure).
-## It opens DOCKED: %Docket, a small book
-## of ONE page in the room's upper-left where the scene puts it — the figure
-## beside the regiment's name and WarFolio.brief's rows — no dim, the room
-## around it still taking the camera, the pieces and the rake. Its + (or a
-## click on it) holds the whole two-page book (%Folder) up full size and
-## centred over a dim; the book's − or a click on the dim lays it back. The ink
-## figure is ONE: it moves between the two books' slots (%DockFigSlot,
-## %FigSlot). × or Escape closes it; another piece swaps it. While it is open
-## the screen asks it to refresh as the clock runs, so the page never goes stale.
+## The open folio in the war room: a two-page manuscript. The book is a
+## dark-leather window (the war table's rule: windows stay leather); its PAGES
+## are vellum with ink text. The right page is WarFolio.sections laid dense in
+## balance war_folio_columns columns — rubric small-capital headers, the reading
+## face beneath, every size a war_folio_* key; the left page is the ink figure
+## (WarInkFigure). It opens DOCKED: %Docket, a small book of ONE page in the
+## room's upper-left where the scene puts it — the figure beside the regiment's
+## name and WarFolio.brief's rows — no dim, the room around it still taking the
+## camera, the pieces and the rake. Its + (or a click on it) holds the whole
+## two-page book (%Folder) up full size and centred over a dim; the book's − or a
+## click on the dim lays it back. The ink figure is ONE: it moves between the two
+## books' slots (%DockFigSlot, %FigSlot). × or Escape closes it; another piece
+## swaps it. While it is open the screen asks it to refresh as the clock runs, so
+## the page never goes stale.
 
 ## This view's session: the nearest provider above it, found once as the view
 ## enters the tree (Session.of). A node used before it enters is handed it.
