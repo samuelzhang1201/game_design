@@ -14,4 +14,4 @@ What breaks for other work in progress, and how to migrate. "None" when nothing 
 
 ## Verification on the current HEAD
 
-Commands / test categories and results; remaining risks.
+What ran on this HEAD and its results; what was not checked (a look tests cannot see, a category left to CI); the risk that remains.
