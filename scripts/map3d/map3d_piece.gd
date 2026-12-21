@@ -50,7 +50,7 @@ class Seat:
 class Clip:
 	var action := ""  ## the action its figures play ("" none yet)
 	var blend_s := 0.0  ## its map3d_animation.csv row's blend
-	var settling := false  ## a halt held to its next footfall (Map3DUnitSettle)
+	var settling := false  ## a halt held to its next footfall (Map3DUnitSettle, the action's own part)
 
 
 class Lag:

@@ -111,7 +111,7 @@ static func _provider(repo: DataRepository, piece: Map3DPiece, rule: Dictionary)
 static func stop(piece: Map3DPiece) -> void:
 	if piece.turn != null:
 		piece.turn = null
-		piece.clip.action = ""
+		Map3DUnitAction.set_action(piece, "")
 
 
 ## Every figure of `piece` at `phase` of its stepped turn: the arm's provider solved once per

@@ -9,8 +9,15 @@ extends RefCounted
 var settle := Map3DUnitSettle.new()  ## a halt into GARRISON held to the next footfall
 
 
+## Keeps the action `piece`'s figures play (`clip.action`), what `sync` compares the picked
+## one with. "" has the next sync play its clip again (a stepped turn's end, Map3DUnitTurn.stop).
+static func set_action(piece: Map3DPiece, action: String) -> void:
+	piece.clip.action = action
+
+
 ## Put a piece's figures into an action by name (Map3DUnitRig.play_piece), at its row's blend.
 static func play(repo: DataRepository, code: String, piece: Map3DPiece, action: String) -> void:
+	set_action(piece, action)
 	Map3DUnitRig.play_piece(repo, piece, code, action, piece.clip.blend_s)
 
 

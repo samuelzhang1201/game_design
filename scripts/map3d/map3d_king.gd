@@ -133,7 +133,7 @@ func step(delta: float) -> void:
 		if clip != "":
 			if _piece.clip.action != action:
 				Map3DAnimator.play(anim, clip, float(row["blend_s"]))
-				_piece.clip.action = action
+				Map3DUnitAction.set_action(_piece, action)
 			var length := anim.get_animation(clip).length
 			anim.speed_scale = Map3DUnitRig.gait_rate(at.distance_to(_previous) / maxf(delta, 0.001),
 				scale_m, length, stride_m, ctx.repo.bal("map3d_unit_anim_min"),
