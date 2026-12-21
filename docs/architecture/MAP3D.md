@@ -68,7 +68,7 @@ A unit piece is a `Map3DPiece` (`scripts/map3d/map3d_piece.gd`). Its build, a `M
 | `figure` turn and duel cache (`ease`, `pivot`, `posed`; `duels`, `duels_for`) | its stepped turn in place; whether it can duel | `Map3DUnitTurn`; `Map3DDuelDriver` | |
 | `looks` | what its glow, dress and signals were last drawn with | each of `Map3DUnitGlow`, `Map3DUnitDress`, `Map3DBattleSignals`, its own field | |
 
-Smaller records inside a part are still dictionaries: a figure's walk and drawn point, a battle's starts, the rally's men, the duel's figure records and bodies, the couriers and the men leaving a battlefield.
+`tests/map3d/test_map3d_structure.gd` checks the writers above by a source scan; tests build pieces with `tests/map3d/piece_fixture.gd`. Smaller records inside a part are still dictionaries (#796): a figure's walk and drawn point, a battle's starts, the rally's men, the duel's figure records and bodies, the couriers and the men leaving a battlefield.
 
 ## What a part is given
 
