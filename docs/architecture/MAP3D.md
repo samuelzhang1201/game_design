@@ -51,7 +51,24 @@ The same rule holds inside a part that has grown several jobs.
   - `Map3DDuelFalls` owns the bodies and the losses shown.
   - Pairing, pace and bout are static: they work on what the driver hands them and keep nothing.
 
-A piece or a figure is still a shapeless dictionary that several parts write fields into. #770's step 3 changes that.
+### A unit piece
+
+A unit piece is a `Map3DPiece` (`scripts/map3d/map3d_piece.gd`). Its build, a `Map3DPieceBuild`, is made once and not written after: by `Map3DFormation` for a marching piece and each battle group's figure, by `Map3DBattleGroups` for a battle block. Everything that changes after the build sits in a typed part, and each part has one writer. Another file reads a part's fields, and asks its owner when it needs a change.
+
+| Part | Holds | Written by | Others ask |
+|---|---|---|---|
+| `seat` | the stand it was seated at, the camera's scale, its ground and lift | `Map3DUnitWalk` (key, scale), `Map3DUnitRig` (ground, lift) | `Map3DUnitWalk.size_seat`, `Map3DUnitRig.planted` |
+| `clip` | the action its figures play, the row's blend, a halt held to its next footfall | `Map3DUnitAction`, with its `Map3DUnitSettle` (the halt) | `Map3DUnitAction.set_action` |
+| `lag` | each figure's lag, the pace last set, whether its players run | `Map3DUnitRig` | `Map3DUnitRig.drop_pace`, `Map3DUnitRig.run` |
+| `turn` | a stepped turn under way | `Map3DUnitTurn` | |
+| `rally` | its men walking back to their places | `Map3DRally` | |
+| `battle` | a battle block's groups, its clock, its falls, its drawn bounds | `Map3DBattleGroups`, with `Map3DFall` | `Map3DBattleGroups.stand_on`, `Map3DBattleGroups.line_at` |
+| `figure` | a group figure's walk and stand | `Map3DBattleGroups` | `Map3DBattleGroups.walk_off`, `Map3DBattleGroups.halt` |
+| `figure.steps` | a group figure's duel steps | the duel (`Map3DDuelMelee`, `Map3DDuelPace`, `Map3DDuelScrum`, `Map3DDuelDriver`) | `Map3DDuelPace.arrived`, `Map3DDuelPace.walk_up` |
+| `figure` turn and duel cache (`ease`, `pivot`, `posed`; `duels`, `duels_for`) | its stepped turn in place; whether it can duel | `Map3DUnitTurn`; `Map3DDuelDriver` | |
+| `looks` | what its glow, dress and signals were last drawn with | each of `Map3DUnitGlow`, `Map3DUnitDress`, `Map3DBattleSignals`, its own field | |
+
+Smaller records inside a part are still dictionaries: a figure's walk and drawn point, a battle's starts, the rally's men, the duel's figure records and bodies, the couriers and the men leaving a battlefield.
 
 ## What a part is given
 

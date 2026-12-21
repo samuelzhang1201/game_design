@@ -375,3 +375,32 @@ shell, the screens, the overlays, the map panel and who owns what) is written in
 |---|---|
 | `GameShell.OVERLAY_STEPS: Array[StringName]`, run by `call(step)` | `GameShell.overlay_steps() -> Array[Callable]`, run by `step.call()` |
 | `GameShell.OVERLAY_SCENE_OF[step]` | `GameShell.overlay_scene_of(step)` ("" for a step that reads no big scene) |
+
+## A unit piece is a typed `Map3DPiece`, each part with one writer
+
+**Date:** 2026-12-21. Issue #783.
+
+A unit piece and a battle group's figure were Dictionaries that every map3d file read and
+wrote by key: a misspelt key went unseen by the parser, and several keys had more than one
+writer. A piece is now a `Map3DPiece`: a `Map3DPieceBuild` made once (by `Map3DFormation`, or
+by `Map3DBattleGroups` for a battle block) and one typed part per owner. `docs/architecture/MAP3D.md`,
+"A unit piece", lists the parts, their writers and what the other files ask them.
+
+| Was | Now |
+|---|---|
+| `piece["node"]`, `["anims"]`, `["height_m"]`, … | `piece.build.node`, `.anims`, `.height_m`, … |
+| a battle block's drawn `piece["height_m"]` / `["extent"]` | `piece.height_m()` / `piece.extent()` (the block's this frame, else the build's) |
+| `piece.get("layout") == "physical_groups"` | `piece.in_battle()` |
+| `piece["groups"][i]["piece"]` | `piece.battle.groups[i].figure` (a `Map3DPiece` with a `figure` part) |
+| `child["walking"]`, `["walk"]`, `["at"]` | `child.figure.walking`, `.walk`, `.at` |
+| `child["duel_offset"]`, `["duel_yaw"]`, `["step_up"]`, … | `child.figure.steps.offset` (with `has_offset`), `.yaw` (NAN none), `.step_up`, … |
+| `piece["camp_scale"]` written by battle groups | `Map3DUnitWalk.size_seat` |
+| `piece["ground"]`, `["lift"]` written by battle groups | `Map3DUnitRig.planted` |
+| `piece["action"]` written by the rig, the turn and the king | `Map3DUnitAction.set_action` |
+| `piece["pace_key"] = []` in the rally; `["running"]` in `Map3DUnits.show_piece` | `Map3DUnitRig.drop_pace`, `Map3DUnitRig.run` |
+| `piece["gap"]`, `["centre"]` from the layer; `["line_back"]` from the duel driver | `Map3DBattleGroups.stand_on`, `Map3DBattleGroups.line_at` |
+| `child["walking"] = true / false` in the duel and the rally | `Map3DBattleGroups.walk_off`, `Map3DBattleGroups.halt` |
+| `child.erase("step_facing")`, `child["step_up"] = true` in battle groups and the fall | `Map3DDuelPace.arrived`, `Map3DDuelPace.walk_up` |
+| an empty piece `{}` from `built_piece`, `piece_of`, `of_regiment` | `null` |
+
+Tests build pieces with `tests/map3d/piece_fixture.gd`.
