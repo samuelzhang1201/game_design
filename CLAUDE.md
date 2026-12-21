@@ -64,7 +64,7 @@ The **kernel** is the module that simulates every event and every calculation: `
 
 A convention nobody wrote down is a quirk: the next agent cannot know it, so it copies whatever it saw last. Every rule the code follows is written in exactly one place.
 
-- **Where a rule goes.** Invariants and layers: this file. How the kernel is called and changes state: `KERNEL_INTERFACE.md`. How it is built: `KERNEL_INTERNALS.md`. Data schema and lineage: `DATA_ARCHITECTURE.md`. How the 3D map's parts reach each other: `docs/architecture/MAP3D.md`. Game rules: `docs/design/`. CI and the PR gate: `cicd_procedure.md`. Why the structure changed: one section in `ARCHITECTURE_CHANGES.md` per structural PR.
+- **Where a rule goes.** Invariants and layers: this file. How the kernel is called and changes state: `KERNEL_INTERFACE.md`. How it is built: `KERNEL_INTERNALS.md`. Data schema and lineage: `DATA_ARCHITECTURE.md`. How the 3D map's parts reach each other: `docs/architecture/MAP3D.md`. How the UI's flow, shell, screens and panels reach each other: `docs/architecture/UI.md`. Game rules: `docs/design/`. CI and the PR gate: `cicd_procedure.md`. Why the structure changed: one section in `ARCHITECTURE_CHANGES.md` per structural PR.
 - **Documents state the current rule.** When code changes a rule, the same PR changes its document. History goes to `ARCHITECTURE_CHANGES.md` and git, not into the rule documents. A superseded document is deleted, not left beside its successor.
 - **Point, don't copy.** Name the one place a rule lives; a copy drifts.
 - **A comment states the rule, now.** It says what the code does and why, in the present tense. It does not say who asked, when, or in which review round (`2026-09-14, asked for in review`, `fix round 1`, a quoted instruction): that is history, and git and the issue keep it. Never write "owner" for a person. A decision of Tommy's is written as his, in a document, and only where it is certainly his; where who decided is not certain, the sentence stands without a name. `tools/check_attribution_wording.py` checks the common phrasings; "owner" in the game's or the code's own sense (a manor's owner, a node's `owner`) is not what it checks.
@@ -98,5 +98,5 @@ tests/            # GUT, one folder per scripts/ folder
 tools/            # bakes, importers, snapshots, benches
 assets/           # art only; */model_wip/ are local work folders (.blend, Tripo and Comfy output), never committed (.gitignore lists the exceptions)
 docs/design/      # the design documents above
-docs/architecture/ # KERNEL_INTERFACE.md, KERNEL_INTERNALS.md, MAP3D.md, ARCHITECTURE_CHANGES.md (the structure log)
+docs/architecture/ # KERNEL_INTERFACE.md, KERNEL_INTERNALS.md, MAP3D.md, UI.md, ARCHITECTURE_CHANGES.md (the structure log)
 ```
