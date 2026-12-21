@@ -25,19 +25,19 @@ func before_each() -> void:
 
 
 ## One infantry figure of unit `code` on its saved point (`y_m` saved metres up the field).
-func _piece(code: String, y_m: int, facing_deg: int) -> Dictionary:
+func _piece(code: String, y_m: int, facing_deg: int) -> Map3DPiece:
 	var piece := Map3DBattleGroups.build(repo, {"regiment_code": code, "figure": "infantry"},
 		{"rows": [{"slot": 0, "count": 100, "role": "front", "x_m": 0, "y_m": y_m}], "facing_deg": facing_deg})
-	add_child_autofree(piece["node"])
+	add_child_autofree(piece.build.node)
 	return piece
 
 
-func _place(_code: String, piece: Dictionary) -> void:
+func _place(_code: String, piece: Map3DPiece) -> void:
 	Map3DBattleGroups.place(ctx, ctx.cam, piece, Vector2.ZERO, 1.6, false)
 
 
-static func _drawn(child: Dictionary) -> Vector2:
-	var at := (child["node"] as Node3D).global_position
+static func _drawn(child: Map3DPiece) -> Vector2:
+	var at := child.build.node.global_position
 	return Vector2(at.x, at.z)
 
 
@@ -47,8 +47,8 @@ func _fight(scrum: bool) -> void:
 	repo.balance["map3d_melee_scrum"] = 1.0 if scrum else 0.0
 	var a := _piece("A", 0, 90)
 	_place("A", a)
-	var child_a: Dictionary = a["groups"][0]["piece"]
-	var h := float(child_a["height_m"]) * (child_a["node"] as Node3D).global_basis.get_scale().y
+	var child_a: Map3DPiece = a.battle.groups[0].figure
+	var h := float(child_a.build.height_m) * child_a.build.node.global_basis.get_scale().y
 	var unit := ctx.to_world(ArmyRoute.metres_to_pack(repo, Vector2i(1, 0))).distance_to(
 		ctx.to_world(ArmyRoute.metres_to_pack(repo, Vector2i.ZERO)))
 	var b := _piece("B", roundi(2.0 * h / unit), 270)  # two heights off, facing A
@@ -57,8 +57,8 @@ func _fight(scrum: bool) -> void:
 	var pieces := {"A": a, "B": b}
 	var tune := Map3DDuelDriver.tune_of(repo)
 	var driver := Map3DDuelDriver.new()
-	var figures: Array = [child_a, b["groups"][0]["piece"]]
-	var was: Array = figures.map(func(child: Dictionary) -> Vector2: return _drawn(child))
+	var figures: Array = [child_a, b.battle.groups[0].figure]
+	var was: Array = figures.map(func(child: Map3DPiece) -> Vector2: return _drawn(child))
 	var slid: Array = []
 	var steps := 0
 	var blows := 0
@@ -73,8 +73,8 @@ func _fight(scrum: bool) -> void:
 			blows += 1
 			strikes[String((hit["striker"]["anim"] as AnimationPlayer).current_animation)] = true
 		for i in figures.size():
-			var child: Dictionary = figures[i]
-			var anim: AnimationPlayer = child["anims"][0]
+			var child: Map3DPiece = figures[i]
+			var anim: AnimationPlayer = child.build.anims[0]
 			var now := _drawn(child)
 			var moved := now.distance_to(was[i]) / h
 			was[i] = now

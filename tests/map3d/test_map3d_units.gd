@@ -1,4 +1,5 @@
 extends GutTest
+const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 ## MILITARY's 3D pieces: how big one is drawn, which way
 ## it faces, and the box a click hits. Map3DUnits is pure, so all of it is
@@ -70,7 +71,7 @@ func test_a_hidden_piece_stops_animating() -> void:
 	var node := Node3D.new()
 	var anim := AnimationPlayer.new()
 	node.add_child(anim)
-	var piece := {"node": node, "anims": [anim]}
+	var piece := Fixture.piece(node, [anim])
 	Map3DUnits.show_piece(piece, false)
 	assert_false(node.visible)
 	assert_false(anim.active, "a hidden piece's figures stand still")
@@ -343,13 +344,16 @@ func test_an_exact_pace_piece_plays_the_true_rate_on_every_figure() -> void:
 		var a := AnimationPlayer.new()
 		node.add_child(a)
 		anims.append(a)
-	var piece := {"node": node, "anims": anims, "clip_s": 2.0, "stride_m": 4.0, "exact_pace": true}
+	var piece := Fixture.piece(node, anims)
+	piece.build.clip_s = 2.0
+	piece.build.stride_m = 4.0
+	piece.build.exact_pace = true
 	var day := {"from": Vector2.ZERO, "to": Vector2(800.0, 0.0), "s0": 0.0}
 	Map3DUnitRig.keep_pace(repo, piece, day, 0.1, 1, "R1")
 	for a: AnimationPlayer in anims:
 		assert_almost_eq(a.speed_scale, 5.0, 0.0001)
-	piece["exact_pace"] = false
-	piece.erase("pace_key")
+	piece.build.exact_pace = false
+	piece.lag.pace_key = []
 	Map3DUnitRig.keep_pace(repo, piece, day, 0.1, 1, "R1")
 	assert_lte((anims[0] as AnimationPlayer).speed_scale, repo.bal("map3d_unit_anim_max"),
 		"an arm without it is still held to the bound")
@@ -358,7 +362,7 @@ func test_an_exact_pace_piece_plays_the_true_rate_on_every_figure() -> void:
 
 ## The infantry is an exact-pace arm, and the piece carries it.
 func test_the_infantry_keeps_exact_pace() -> void:
-	assert_eq(String(repo.army_art["infantry"].get("exact_pace", "")), "1")
+	assert_eq(String(repo.army_art["infantry"]["exact_pace"]), "1")
 
 
 ## The chip hangs over the HEAD, never above the figure's box: with a spear the

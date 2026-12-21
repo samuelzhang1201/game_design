@@ -135,7 +135,7 @@ func test_he_stands_alone_ahead_of_the_first_rank_and_takes_no_place() -> void:
 	for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		var code := String(reg["regiment_code"])
 		var piece := layer.built_piece(code)
-		if piece.is_empty():
+		if piece == null:
 			continue  # a fleet has no piece
 		var rider := Map3DCommanderRider.of_piece(piece)
 		if String(reg.get("is_royal", "0")) == "1":
@@ -149,7 +149,7 @@ func test_he_stands_alone_ahead_of_the_first_rank_and_takes_no_place() -> void:
 		assert_not_null(rider, code + " shows its commander")
 		if rider == null:
 			continue
-		var root: Node3D = piece["node"]
+		var root: Node3D = piece.build.node
 		assert_false(rider.visible, "hung on a piece not yet seated: unseen (and unclickable) until he stands")
 		layer._walk.put(code, Vector2.ZERO)  # before the camera: seated and shown
 		layer._place(code, piece)
@@ -157,11 +157,11 @@ func test_he_stands_alone_ahead_of_the_first_rank_and_takes_no_place() -> void:
 		rider.stand()
 		assert_true(rider.visible)
 		# no formation place, no number: the piece's figures are its fit groups, he is none of them
-		var tier := Map3DFormation.fit_tier(repo, ArmySystem.fit_count(repo, state, code), String(piece["layout"]))
-		assert_eq((piece["figs"] as Array).size(), int(tier["figures"]))
-		assert_eq(int(piece["figures"]), int(tier["figures"]))
-		assert_false((piece["figs"] as Array).has(rider))
-		assert_false((piece["anims"] as Array).has(rider._anim))
+		var tier := Map3DFormation.fit_tier(repo, ArmySystem.fit_count(repo, state, code), String(piece.build.layout))
+		assert_eq((piece.build.figs as Array).size(), int(tier["figures"]))
+		assert_eq(int(piece.build.figures), int(tier["figures"]))
+		assert_false((piece.build.figs as Array).has(rider))
+		assert_false((piece.build.anims as Array).has(rider._anim))
 		# his horse at the cavalry's world scale, whatever arm he leads
 		var k := root.scale.x * rider.scale.x
 		var cavalry_k := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.cam.view_size.y, reference,
@@ -172,16 +172,16 @@ func test_he_stands_alone_ahead_of_the_first_rank_and_takes_no_place() -> void:
 		var front_z := INF
 		var left := INF
 		var right := -INF
-		for slot: Vector3 in piece["slots"]:
+		for slot: Vector3 in piece.build.slots:
 			front_z = minf(front_z, slot.z)
 			left = minf(left, slot.x)
 			right = maxf(right, slot.x)
 		var lengths := 1.0 + 2.0 * repo.bal("map3d_commander_gap")  # his gap in lengths clear, then half his length
-		var want_z := front_z - float((piece["figure_extent"] as Vector2).y) - rider._half.y * lengths * k / root.scale.x
+		var want_z := front_z - float((piece.build.figure_extent as Vector2).y) - rider._half.y * lengths * k / root.scale.x
 		assert_almost_eq(rider.position.x, (left + right) * 0.5, 1e-4, code + " is centred")
 		assert_almost_eq(rider.position.z, want_z, 1e-3, code + " is ahead of the first rank")
 		assert_almost_eq(rider.rotation.y, 0.0, 1e-5, code + " faces his unit's way")
-		for fig: Node3D in piece["figs"]:
+		for fig: Node3D in piece.build.figs:
 			assert_gt(fig.position.z - rider.position.z, rider._half.y * k / root.scale.x, "every man is behind his horse")
 		assert_eq(_clip(rider), "STANDBY", "standing still he stands by")
 		# the banner is his realm's
@@ -190,8 +190,8 @@ func test_he_stands_alone_ahead_of_the_first_rank_and_takes_no_place() -> void:
 		assert_eq(cloth.albedo_texture, Map3DNationalFlag.texture_for(repo, layer.realm_flags, String(reg["kingdom_code"])))
 		assert_not_null(cloth.albedo_texture, "the crown's realm has flag art")
 		# marching: the walk ahead of foot, the gallop ahead of cavalry
-		var arm := String(piece["model"])
-		piece["action"] = "MARCH"
+		var arm := String(piece.build.model)
+		piece.clip.action = "MARCH"
 		rider.stand()
 		assert_eq(_clip(rider), "MARCH" if arm == "cavalry" else "MARCH_WALK", arm)
 		seen[arm] = true
@@ -226,7 +226,7 @@ func test_a_unit_whose_commander_fell_is_seen_leaderless() -> void:
 	state.military_rosters[code].appoint(state.absolute_day(), "", "", "test: the commander fell")
 	layer.refresh()
 	assert_null(Map3DCommanderRider.of_piece(layer.built_piece(code)), "no commander, no figure")
-	assert_eq((layer.built_piece(code)["node"] as Node3D).get_children().filter(
+	assert_eq((layer.built_piece(code).build.node as Node3D).get_children().filter(
 		func(n: Node) -> bool: return n is Map3DCommanderRider).size(), 0)
 
 
@@ -293,7 +293,7 @@ func test_in_a_stand_off_he_stands_clear_outside_his_blocks_left_rear_corner() -
 		var ahead := -rider.global_basis.z
 		assert_almost_eq(Vector2(ahead.x, ahead.z).normalized().dot(block["face"]), 1.0, 1e-4, code + " faces the enemy")
 		assert_eq(_clip(rider), "STANDBY")
-		assert_eq(int(piece["figures"]), (piece["groups"] as Array).size(), "no group is his")
+		assert_eq(int(piece.build.figures), (piece.battle.groups as Array).size(), "no group is his")
 		# a click on him there is a click on his unit, and nobody else stands on that ground
 		assert_lt(Map3DPicker.ray_depth(piece, rider.global_position + Vector3.UP * 500.0, Vector3.DOWN), INF,
 			code + ": a ray on him beside his first rank meets his unit's piece")
@@ -317,7 +317,7 @@ func test_in_a_stand_off_he_stands_clear_outside_his_blocks_left_rear_corner() -
 	var riders := {}
 	for code: String in [own, foe]:
 		var piece := layer.built_piece(code)
-		assert_eq(piece.get("layout", ""), "physical_groups")
+		assert_eq(piece.build.layout, "physical_groups")
 		var rider := Map3DCommanderRider.of_piece(piece)
 		assert_not_null(rider, code)
 		rider.stand()
@@ -333,20 +333,20 @@ func test_in_a_stand_off_he_stands_clear_outside_his_blocks_left_rear_corner() -
 		assert_almost_eq(at.dot(face), _corner(block, rider), 0.01, code + " is behind his rear rank, never between the lines")
 		var ahead := -rider.global_basis.z
 		assert_almost_eq(Vector2(ahead.x, ahead.z).normalized().dot(face), 1.0, 1e-4, code + " faces the enemy with his unit")
-		assert_eq(int(piece["figures"]), (piece["groups"] as Array).size(), "no group is his")
+		assert_eq(int(piece.build.figures), (piece.battle.groups as Array).size(), "no group is his")
 	# while a block's figures still walk to their points he is drawn all the
 	# same, where he stands: the room is measured where the lines WILL stand
 	var held := (riders[own] as Node3D).global_position
-	layer.built_piece(own)["easing"] = true
+	layer.built_piece(own).battle.easing = true
 	(riders[own] as Map3DCommanderRider).stand(0.1)
 	assert_true((riders[own] as Node3D).visible, "drawn while his block walks in")
 	assert_almost_eq((riders[own] as Node3D).global_position.distance_to(held), 0.0, 1e-3)
-	layer.built_piece(own)["easing"] = false
+	layer.built_piece(own).battle.easing = false
 	# hidden with his piece (symbol mode, a hidden view): his clip stops
-	(layer.built_piece(own)["node"] as Node3D).visible = false
+	(layer.built_piece(own).build.node as Node3D).visible = false
 	(riders[own] as Map3DCommanderRider).stand()
 	assert_false((riders[own] as Map3DCommanderRider)._anim.active, "a hidden piece's commander animates nothing")
-	(layer.built_piece(own)["node"] as Node3D).visible = true
+	(layer.built_piece(own).build.node as Node3D).visible = true
 	(riders[own] as Map3DCommanderRider).stand()
 	assert_true((riders[own] as Map3DCommanderRider)._anim.active)
 	var apart := (riders[own] as Node3D).global_position.distance_to((riders[foe] as Node3D).global_position)
@@ -515,14 +515,14 @@ func _field(gap_m: float) -> Dictionary:
 ## A battle piece's block where its figures STAND, in the frame of its facing from its root:
 ## {face, across, left (the left file's outside), rear (the rear rank's line), rank (the first rank's line),
 ## front (the first rank's front)}.
-func _block(ctx: Map3DContext, piece: Dictionary) -> Dictionary:
-	var face := WarFront.facing_vector(int(piece["facing_deg"]))
+func _block(ctx: Map3DContext, piece: Map3DPiece) -> Dictionary:
+	var face := WarFront.facing_vector(int(piece.battle.facing_deg))
 	var across := Vector2(-face.y, face.x)
-	var root: Node3D = piece["node"]
+	var root: Node3D = piece.build.node
 	var out := {"face": face, "across": across, "left": INF, "rear": INF, "front": -INF, "rank": -INF}
-	for group: Dictionary in piece["groups"]:
+	for group: Map3DPiece.Group in piece.battle.groups:
 		var p := Map3DBattleGroups.stand_xz(ctx, piece, group) - Vector2(root.global_position.x, root.global_position.z)
-		var reach: Vector2 = (group["piece"]["extent"] as Vector2) * (group["piece"]["node"] as Node3D).scale.x
+		var reach: Vector2 = (group.figure.build.extent as Vector2) * group.figure.build.node.scale.x
 		out["left"] = minf(out["left"], p.dot(across) - reach.x)
 		out["rear"] = minf(out["rear"], p.dot(face))
 		out["rank"] = maxf(out["rank"], p.dot(face))
@@ -602,22 +602,22 @@ func test_when_the_fight_begins_he_keeps_his_corner_and_commands() -> void:
 		assert_eq(rider._anim.speed_scale, 1.0)
 		assert_true(rider._anim.active)
 		# no group is his, and a click on him there is a click on his unit
-		assert_eq(int(piece["figures"]), (piece["groups"] as Array).size())
+		assert_eq(int(piece.build.figures), (piece.battle.groups as Array).size())
 		assert_lt(Map3DPicker.ray_depth(piece, rider.global_position + Vector3.UP * 500.0, Vector3.DOWN), INF,
 			code + ": a ray on him at his unit's left meets his unit's piece")
 		rider.visible = false
 		assert_eq(Map3DPicker.ray_depth(piece, rider.global_position + Vector3.UP * 500.0, Vector3.DOWN), INF, "and nobody else stands there")
 		rider.visible = true
 		# his unit's figures stepping in and out of their duels (`easing`) never hide him in the fight
-		piece["easing"] = true
+		piece.battle.easing = true
 		rider.stand(0.1)
 		assert_true(rider.visible)
 		assert_false(rider.riding())
 		assert_almost_eq(_from_root(rider).distance_to(at), 0.0, 1e-3)
-		piece["easing"] = false
+		piece.battle.easing = false
 	# the foe's commander is on HIS left, which is the crown's right: the two stand on opposite sides
 	var own_block := _block(f["ctx"], layer.built_piece(f["own"]))
-	var middle := ((layer.built_piece(f["own"])["node"] as Node3D).global_position + (layer.built_piece(f["foe"])["node"] as Node3D).global_position) * 0.5
+	var middle := ((layer.built_piece(f["own"]).build.node as Node3D).global_position + (layer.built_piece(f["foe"]).build.node as Node3D).global_position) * 0.5
 	var sides: Array = [f["own"], f["foe"]].map(func(code: String) -> float:
 		var p: Vector3 = (riders[code] as Node3D).global_position - middle
 		return Vector2(p.x, p.z).dot(own_block["across"]))
@@ -656,18 +656,18 @@ func test_in_the_fight_he_stays_on_his_lines_left_while_his_men_go_into_the_mixe
 	var rider := Map3DCommanderRider.of_piece(piece)
 	rider.stand(0.1)  # first seen in the fight: beside his first rank's left end
 	var home := _from_root(rider)
-	var face := WarFront.facing_vector(int(piece["facing_deg"]))
+	var face := WarFront.facing_vector(int(piece.battle.facing_deg))
 	# every figure claimed by the mixed fight and sent 30 m ahead of its stand, and drawn there
-	for group: Dictionary in piece["groups"]:
-		(group["piece"]["anims"][0] as AnimationPlayer).set_meta("duel", true)
-		group["piece"]["duel_offset"] = face * 30.0
-		(group["piece"]["node"] as Node3D).global_position += Vector3(face.x, 0.0, face.y) * 30.0
+	for group: Map3DPiece.Group in piece.battle.groups:
+		(group.figure.build.anims[0] as AnimationPlayer).set_meta("duel", true)
+		group.figure.figure.steps.offset = face * 30.0
+		group.figure.build.node.global_position += Vector3(face.x, 0.0, face.y) * 30.0
 	for i in 5:
 		rider.stand(0.1)
 	assert_false(rider.riding(), "he does not follow his men into the crowd")
 	assert_almost_eq(_from_root(rider).distance_to(home), 0.0, 1e-3)
-	for group: Dictionary in piece["groups"]:
-		(group["piece"]["anims"][0] as AnimationPlayer).remove_meta("duel")
+	for group: Map3DPiece.Group in piece.battle.groups:
+		(group.figure.build.anims[0] as AnimationPlayer).remove_meta("duel")
 
 
 func test_in_the_fight_he_keeps_the_corner_of_his_line_when_his_unit_steps_up() -> void:
@@ -715,20 +715,20 @@ func test_in_the_fight_he_keeps_with_a_block_walking_to_new_points_and_not_with_
 	var rider := Map3DCommanderRider.of_piece(piece)
 	rider.stand(0.1)  # first seen in the fight: at the left rear
 	var home := rider.global_position
-	var face := WarFront.facing_vector(int(piece["facing_deg"]))
+	var face := WarFront.facing_vector(int(piece.battle.facing_deg))
 	var along := Vector3(face.x, 0.0, face.y)
 	var across := Vector3(-face.y, 0.0, face.x)
 	# every figure gone into its duel 30 m to the right: the block is where they STAND, he stays
-	for group: Dictionary in piece["groups"]:
-		(group["piece"]["anims"][0] as AnimationPlayer).set_meta("duel", true)
-		(group["piece"]["node"] as Node3D).global_position += across * 30.0
+	for group: Map3DPiece.Group in piece.battle.groups:
+		(group.figure.build.anims[0] as AnimationPlayer).set_meta("duel", true)
+		group.figure.build.node.global_position += across * 30.0
 	for i in 5:
 		rider.stand(0.1)
 	assert_false(rider.riding(), "duellists out of their places do not move him")
 	assert_almost_eq(rider.global_position.distance_to(home), 0.0, 1e-3)
-	for group: Dictionary in piece["groups"]:
-		(group["piece"]["anims"][0] as AnimationPlayer).remove_meta("duel")
-		(group["piece"]["node"] as Node3D).global_position -= across * 30.0
+	for group: Map3DPiece.Group in piece.battle.groups:
+		(group.figure.build.anims[0] as AnimationPlayer).remove_meta("duel")
+		group.figure.build.node.global_position -= across * 30.0
 	# the block walks to new points, 2 m a frame ahead for 40 frames: he walks with it, never jumps.
 	# 0.1 s of his ride at his scale is the most ground a frame may cover.
 	var k := rider.global_basis.get_scale().x
@@ -736,8 +736,8 @@ func test_in_the_fight_he_keeps_with_a_block_walking_to_new_points_and_not_with_
 	assert_gt(top, 2.0, "he can keep up with a 2 m frame")
 	var last := rider.global_position
 	for i in 40:
-		for group: Dictionary in piece["groups"]:
-			(group["piece"]["node"] as Node3D).global_position += along * 2.0
+		for group: Map3DPiece.Group in piece.battle.groups:
+			group.figure.build.node.global_position += along * 2.0
 		rider.stand(0.1)
 		assert_lt(Vector2(rider.global_position.x - last.x, rider.global_position.z - last.z).length(), top + 0.01, "frame %d" % i)
 		last = rider.global_position
@@ -759,8 +759,8 @@ func test_in_the_fight_he_keeps_with_a_block_walking_to_new_points_and_not_with_
 	var rides := 0
 	var stands := 0
 	for i in 60:
-		for group: Dictionary in piece["groups"]:
-			(group["piece"]["node"] as Node3D).global_position += (along + across).normalized() * 0.5  # off his facing
+		for group: Map3DPiece.Group in piece.battle.groups:
+			group.figure.build.node.global_position += (along + across).normalized() * 0.5  # off his facing
 		rider.stand(0.1)
 		rides += 1 if rider.riding() else 0
 		stands += 1 if _clip(rider) == "COMMAND" else 0
@@ -771,18 +771,18 @@ func test_in_the_fight_he_keeps_with_a_block_walking_to_new_points_and_not_with_
 	assert_false(rider.riding())
 	# the block's root re-anchored (its unit's place moved at a day's end, its figures still where
 	# they were): he keeps his own ground, not the root's
-	var root: Node3D = piece["node"]
+	var root: Node3D = piece.build.node
 	var was := rider.global_position
-	var spots: Array = (piece["groups"] as Array).map(func(group: Dictionary) -> Vector3: return (group["piece"]["node"] as Node3D).global_position)
+	var spots: Array = piece.battle.groups.map(func(group: Map3DPiece.Group) -> Vector3: return group.figure.build.node.global_position)
 	root.global_position += Vector3(160.0, 0.0, -290.0)
 	for i in spots.size():
-		(piece["groups"][i]["piece"]["node"] as Node3D).global_position = spots[i]
+		piece.battle.groups[i].figure.build.node.global_position = spots[i]
 	rider.stand(0.1)
 	assert_almost_eq(Vector2(rider.global_position.x - was.x, rider.global_position.z - was.z).length(), 0.0, 0.01, "no jump with the root")
 	assert_false(rider.riding())
 	# a place under a quarter of his length away does not move him
-	for group: Dictionary in piece["groups"]:
-		(group["piece"]["node"] as Node3D).global_position += along * 0.1 * 2.0 * rider._half.y * k
+	for group: Map3DPiece.Group in piece.battle.groups:
+		group.figure.build.node.global_position += along * 0.1 * 2.0 * rider._half.y * k
 	var held := rider.global_position
 	rider.stand(0.1)
 	assert_false(rider.riding())
@@ -791,15 +791,15 @@ func test_in_the_fight_he_keeps_with_a_block_walking_to_new_points_and_not_with_
 
 ## A battle piece's block where its figures are DRAWN now, in the frame of its facing from its
 ## root: {face, across, left, right, rear (the rear rank's back), front (the first rank's front)}.
-func _live(piece: Dictionary) -> Dictionary:
-	var face := WarFront.facing_vector(int(piece["facing_deg"]))
+func _live(piece: Map3DPiece) -> Dictionary:
+	var face := WarFront.facing_vector(int(piece.battle.facing_deg))
 	var across := Vector2(-face.y, face.x)
-	var root: Node3D = piece["node"]
+	var root: Node3D = piece.build.node
 	var out := {"face": face, "across": across, "left": INF, "right": -INF, "rear": INF, "front": -INF}
-	for group: Dictionary in piece["groups"]:
-		var node: Node3D = group["piece"]["node"]
+	for group: Map3DPiece.Group in piece.battle.groups:
+		var node: Node3D = group.figure.build.node
 		var p := Vector2(node.global_position.x - root.global_position.x, node.global_position.z - root.global_position.z)
-		var reach: Vector2 = (group["piece"]["extent"] as Vector2) * node.scale.x
+		var reach: Vector2 = (group.figure.build.extent as Vector2) * node.scale.x
 		out["left"] = minf(out["left"], p.dot(across) - reach.x)
 		out["right"] = maxf(out["right"], p.dot(across) + reach.x)
 		out["rear"] = minf(out["rear"], p.dot(face) - reach.y)
@@ -834,7 +834,7 @@ func _walk_in(gap_m: float, right_m := 0.0, bal := {}) -> Dictionary:
 	var stood := {}
 	for code: String in [own, foe]:
 		var block := layer.built_piece(code)
-		assert_ne(block.get("layout", ""), "physical_groups")
+		assert_ne(block.build.layout, "physical_groups")
 		var before := Map3DCommanderRider.of_piece(block)
 		before.stand()
 		assert_true(before.visible, code + " leads his standing block")
@@ -854,12 +854,12 @@ func _walk_in(gap_m: float, right_m := 0.0, bal := {}) -> Dictionary:
 	var rode := {}
 	for code: String in [own, foe]:
 		var piece := layer.built_piece(code)
-		assert_eq(piece.get("layout", ""), "physical_groups")
-		assert_true(bool(piece.get("easing", false)), code + "'s figures walk in")
+		assert_eq(piece.build.layout, "physical_groups")
+		assert_true(bool(piece.battle.easing), code + "'s figures walk in")
 		var rider := Map3DCommanderRider.of_piece(piece)
 		if right_m > 0.0:
 			var box := _live(piece)
-			var root: Node3D = piece["node"]
+			var root: Node3D = piece.build.node
 			stood[code] = root.global_position + _flat(box["across"] * (float(box["right"]) + right_m)
 				+ box["face"] * 0.5 * (float(box["front"]) + float(box["rear"])))
 			rider._from = [Vector2((stood[code] as Vector3).x, (stood[code] as Vector3).z), 0.0]
@@ -876,21 +876,21 @@ func _walk_in(gap_m: float, right_m := 0.0, bal := {}) -> Dictionary:
 	var took := {own: 0, foe: 0}
 	for i in 6000:
 		if [own, foe].all(func(code: String) -> bool:
-				return not bool(layer.built_piece(code).get("easing", false)) and not (riders[code] as Map3DCommanderRider).riding()):
+				return not bool(layer.built_piece(code).battle.easing) and not (riders[code] as Map3DCommanderRider).riding()):
 			break
 		walked += 1
 		layer.step(0.1)
 		for code: String in [own, foe]:
 			var piece := layer.built_piece(code)
 			var rider: Map3DCommanderRider = riders[code]
-			var was_easing := bool(piece.get("easing", false))
+			var was_easing := bool(piece.battle.easing)
 			rider.stand(0.1)
 			assert_true(rider.visible, "%s is drawn through the walk-in (frame %d)" % [code, i])
 			var k := rider.global_basis.get_scale().x
 			# no frame outruns his gait: the gallop where his unit's arm gallops in, else the walk
 			var gallop := (rider._gallops and was_easing) or rider._gait == Map3DSituations.COMMANDER_GALLOP
 			ran[code] = int(ran[code]) + int(rider._hurry and rider._gait == Map3DSituations.COMMANDER_GALLOP)
-			late[code] = int(late[code]) + int(rider.riding() and not bool(piece.get("easing", false)))
+			late[code] = int(late[code]) + int(rider.riding() and not bool(piece.battle.easing))
 			took[code] = int(took[code]) + int(was_easing)
 			var top := repo.bal("map3d_commander_ride_pace") * repo.bal("map3d_commander_gallop_stride_m" if gallop
 				else "map3d_commander_walk_stride_m") / rider._clip_s(Map3DSituations.COMMANDER_GALLOP if gallop else Map3DSituations.COMMANDER_WALK) * k * 0.1
@@ -911,7 +911,7 @@ func _walk_in(gap_m: float, right_m := 0.0, bal := {}) -> Dictionary:
 	assert_gt(walked, 10, "a walk-in, not a jump")
 	for code: String in [own, foe]:
 		assert_gt(float(rode[code]), 0.0, code + " came in with his men")
-		assert_eq(int(layer.built_piece(code)["figures"]), (layer.built_piece(code)["groups"] as Array).size(), "no group is his")
+		assert_eq(int(layer.built_piece(code).build.figures), (layer.built_piece(code).battle.groups as Array).size(), "no group is his")
 	assert_eq(SaveLoad.state_hash(state), frozen, "his walk-in changes nothing saved")
 	return {"repo": repo, "state": state, "ctx": ctx, "layer": layer, "own": own, "foe": foe, "ran": ran, "late": late, "took": took, "rode": rode}
 
@@ -978,8 +978,8 @@ func test_he_comes_in_with_his_block_to_the_close_stand_offs_place() -> void:
 	ctx.game.state_fn = func() -> GameState: return loaded
 	layer.refresh()
 	var piece := layer.built_piece(own)
-	assert_eq(piece.get("layout", ""), "physical_groups")
-	assert_false(bool(piece.get("easing", false)))
+	assert_eq(piece.build.layout, "physical_groups")
+	assert_false(bool(piece.battle.easing))
 	var rider := Map3DCommanderRider.of_piece(piece)
 	rider.stand(0.1)
 	assert_true(rider.visible)
@@ -1100,9 +1100,9 @@ func test_no_ride_after_a_state_swap_or_from_nowhere() -> void:
 	rider = Map3DCommanderRider.of_piece(layer.built_piece(f["own"]))
 	rider._from = [Vector2(rider.global_position.x, rider.global_position.z) + Vector2(300.0, 0.0), 0.0]
 	rider._state = f["state"]
-	(layer.built_piece(f["own"])["node"] as Node3D).visible = false
+	(layer.built_piece(f["own"]).build.node as Node3D).visible = false
 	rider.stand(0.1)
-	(layer.built_piece(f["own"])["node"] as Node3D).visible = true
+	(layer.built_piece(f["own"]).build.node as Node3D).visible = true
 	rider.stand(0.1)
 	assert_true(rider.visible)
 	assert_false(rider.riding(), "no ride from nowhere")
@@ -1113,16 +1113,16 @@ func test_no_ride_after_a_state_swap_or_from_nowhere() -> void:
 	rider.stand()
 	(f["state"] as GameState).battles[0]["rounds"] = 1
 	var aside := layer.built_piece(f["own"])  # his block walks 40 m to its right: he rides after it
-	var right := WarFront.facing_vector(int(aside["facing_deg"])).orthogonal() * -1.0
-	for group: Dictionary in aside["groups"]:
-		(group["piece"]["node"] as Node3D).global_position += Vector3(right.x, 0.0, right.y) * 40.0
+	var right := WarFront.facing_vector(int(aside.battle.facing_deg)).orthogonal() * -1.0
+	for group: Map3DPiece.Group in aside.battle.groups:
+		group.figure.build.node.global_position += Vector3(right.x, 0.0, right.y) * 40.0
 	rider.stand(0.1)
 	rider.stand(0.1)
 	assert_true(rider.riding())
-	(layer.built_piece(f["own"])["node"] as Node3D).visible = false
+	(layer.built_piece(f["own"]).build.node as Node3D).visible = false
 	rider.stand(0.1)
 	assert_false(rider._anim.active)
-	(layer.built_piece(f["own"])["node"] as Node3D).visible = true
+	(layer.built_piece(f["own"]).build.node as Node3D).visible = true
 	rider.stand(0.1)
 	assert_false(rider.riding())
 	assert_eq(_clip(rider), "COMMAND")
@@ -1138,30 +1138,30 @@ func test_out_of_the_battle_he_rides_back_to_the_front_of_the_new_block() -> voi
 	var old := Map3DCommanderRider.of_piece(layer.built_piece(own))
 	old.stand(0.1)  # first seen in the fight: at the left rear
 	var stood := old.global_position
-	var facing := int(layer.built_piece(own)["facing_deg"])
+	var facing := int(layer.built_piece(own).battle.facing_deg)
 	# the battle over: the unit stands as an ordinary block again, facing the way it fought
 	state.battles.clear()
 	state.regiments[own]["facing_deg"] = facing
 	var frozen := SaveLoad.state_hash(state)
 	layer.refresh()
 	var piece := layer.built_piece(own)
-	assert_ne(String(piece.get("layout", "")), "physical_groups")
+	assert_ne(String(piece.build.layout), "physical_groups")
 	var rider := Map3DCommanderRider.of_piece(piece)
 	assert_ne(rider, old, "the new block's own rider")
 	rider.stand()
 	assert_true(rider.visible)
 	assert_true(rider.riding(), "he rides on from where the battle left him")
 	assert_almost_eq(Vector2(rider.global_position.x - stood.x, rider.global_position.z - stood.z).length(), 0.0, 0.01)
-	var root: Node3D = piece["node"]
+	var root: Node3D = piece.build.node
 	var k := rider.global_basis.get_scale().x
 	var left := INF
 	var right := -INF
 	var front_z := INF
-	for slot: Vector3 in piece["slots"]:
+	for slot: Vector3 in piece.build.slots:
 		left = minf(left, slot.x)
 		right = maxf(right, slot.x)
 		front_z = minf(front_z, slot.z)
-	var extent: Vector2 = piece["figure_extent"]
+	var extent: Vector2 = piece.build.figure_extent
 	for i in 3000:
 		if not rider.riding():
 			break
@@ -1186,7 +1186,7 @@ func test_out_of_the_battle_he_rides_back_to_the_front_of_the_new_block() -> voi
 	(f["ctx"] as Map3DContext).game.state_fn = func() -> GameState: return loaded
 	layer.refresh()
 	rider = Map3DCommanderRider.of_piece(layer.built_piece(own))
-	assert_ne(String(layer.built_piece(own).get("layout", "")), "physical_groups")
+	assert_ne(String(layer.built_piece(own).build.layout), "physical_groups")
 	rider.stand(0.1)
 	assert_true(rider.visible)
 	assert_false(rider.riding(), "a loaded save stands him at the front at once")
@@ -1195,10 +1195,10 @@ func test_out_of_the_battle_he_rides_back_to_the_front_of_the_new_block() -> voi
 
 
 ## The farthest a battle piece's drawn figures reach along `face` from `root` (their far sides).
-func _reach(piece: Dictionary, root: Node3D, face: Vector2) -> float:
+func _reach(piece: Map3DPiece, root: Node3D, face: Vector2) -> float:
 	var out := -INF
-	for group: Dictionary in piece["groups"]:
-		var node: Node3D = group["piece"]["node"]
+	for group: Map3DPiece.Group in piece.battle.groups:
+		var node: Node3D = group.figure.build.node
 		out = maxf(out, Vector2(node.global_position.x - root.global_position.x,
-			node.global_position.z - root.global_position.z).dot(face) + float(group["piece"]["extent"].y) * node.scale.x)
+			node.global_position.z - root.global_position.z).dot(face) + float(group.figure.build.extent.y) * node.scale.x)
 	return out

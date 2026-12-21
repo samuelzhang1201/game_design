@@ -1,4 +1,5 @@
 extends GutTest
+const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 ## The MARCH distance-to-phase map (Map3DMarchPhase, LOCO-CAV-PHASE). The hand
 ## fixture is the cavalry contract's synthetic f with knots (0,0), (.5,1), (1,3)
@@ -71,8 +72,10 @@ func test_keep_pace_drives_each_figure_by_the_map() -> void:
 		a.play("MARCH")
 		a.seek(start, true)
 		anims.append(a)
-	var piece := {"node": node, "anims": anims, "clip_s": 2.0, "stride_m": 4.0, "exact_pace": false,
-		"phase_map": knots}
+	var piece := Fixture.piece(node, anims)
+	piece.build.clip_s = 2.0
+	piece.build.stride_m = 4.0
+	piece.build.phase_map = knots
 	var day := {"from": Vector2.ZERO, "to": Vector2(100.0 * repo.bal("time_day_seconds"), 0.0), "s0": 0.0}
 	Map3DUnitRig.keep_pace(repo, piece, day, 0.1, 1, "R1", 0.05)
 	assert_almost_eq((anims[0] as AnimationPlayer).speed_scale, 10.0, 1e-6)

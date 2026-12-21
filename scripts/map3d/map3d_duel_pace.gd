@@ -23,18 +23,34 @@ static func guard(anim: AnimationPlayer, tune: Dictionary) -> void:
 ## Back to its saved spot and facing, walking backwards (the driver's stepping list, `pace`);
 ## false for a figure freed with its piece (e.g. a refresh under the pause menu), or a body falling.
 static func release(f: Dictionary) -> bool:
-	var child: Dictionary = f["child"]
-	child.erase("reach_offset")  # no figure stays at a blow's reach (nor held: `pace` / `hand_back` set its speed)
-	child.erase("duel_offset")
-	child.erase("duel_yaw")
-	if child.has("scrum_far"):
-		child.erase("step_facing")  # from the scrum it walks back turned into its way
-	child["step_up" if child.has("scrum_far") else "step_facing"] = true  # else it steps back facing its foe
-	child.erase("scrum_far")
+	var child: Map3DPiece = f["child"]
+	var steps := child.figure.steps
+	steps.reach_offset = Vector2.ZERO  # no figure stays at a blow's reach (nor held: `pace` / `hand_back` set its speed)
+	steps.offset = Vector2.ZERO
+	steps.has_offset = false
+	steps.yaw = NAN
+	if steps.scrum_far:
+		steps.step_facing = false  # from the scrum it walks back turned into its way
+		steps.step_up = true
+	else:
+		steps.step_facing = true  # else it steps back facing its foe
+	steps.scrum_far = false
 	if not is_instance_valid(f["anim"]) or (f["anim"] as AnimationPlayer).has_meta("fallen"):
 		return false
-	child["walking"] = true  # its walk back starts when its piece is placed
+	Map3DBattleGroups.walk_off(child)  # its walk back
 	return true
+
+
+## A step walked to its end: a later walk to a new saved point turns into its way again
+## (Map3DBattleGroups.walk_figure asks it on arrival).
+static func arrived(steps: Map3DPiece.Steps) -> void:
+	steps.step_facing = false
+	steps.step_up = false
+
+
+## A tail man taking a fallen man's row (Map3DFall.fall_swap): his walk up turns into his way.
+static func walk_up(steps: Map3DPiece.Steps) -> void:
+	steps.step_up = true
 
 
 ## Arrived: back to the piece's own action (its chain, if it chains).
@@ -42,11 +58,12 @@ static func hand_back(f: Dictionary, tune: Dictionary) -> void:
 	var anim: AnimationPlayer = f["anim"]
 	anim.remove_meta("duel")
 	anim.speed_scale = 1.0
-	var action := String((f["piece"] as Dictionary).get("action", ""))
+	var piece: Map3DPiece = f["piece"]
+	var action := piece.clip.action
 	if action == "":
 		guard(anim, tune)
 		return
-	var clips: Array = ((f["piece"] as Dictionary).get("chains", {}) as Dictionary).get(action, [])
+	var clips: Array = piece.build.chains.get(action, [])
 	Map3DAnimator.act([anim], action, float(Map3DAnimator.row_of(tune.get("rows", {}), Map3DSituations.FIGURE_RELEASED).get("blend_s", 0.0)), String(f["key"]),
 		{} if clips.is_empty() else {"clips": clips, "lo": tune["chain_lo"], "hi": tune["chain_hi"],
 			"guard": Map3DAnimator.row_of(tune.get("rows", {}), Map3DSituations.CHAIN_GUARD)})
@@ -66,27 +83,28 @@ static func step_rate(moved: Vector2, yaw: float, dt: float, k: float, clip_s: f
 ## while it stands held), paused it stands still (its walk held); standing, back to its guard.
 ## False once it neither walks nor moved.
 static func pace(f: Dictionary, delta: float, running: bool, tune: Dictionary) -> bool:
-	var child: Dictionary = f["child"]
+	var child: Map3DPiece = f["child"]
+	var fig := child.figure
 	var anim: AnimationPlayer = f["anim"]
 	var rows: Dictionary = tune.get("rows", {})
 	var halted := Map3DAnimator.row_of(rows, Map3DSituations.FIGURE_HALTED)
 	var march := Map3DAnimator.clip_named(anim, String(Map3DAnimator.row_of(rows, Map3DSituations.FIGURE_STEPPING).get("action", "")))
-	var at: Dictionary = child.get("at", {})
+	var at: Dictionary = fig.at
 	var xz: Vector2 = at.get("xz", Vector2.ZERO)
-	var was: Vector2 = child.get("paced_at", xz)
-	child["paced_at"] = xz  # kept standing too: a step's first frame is measured from where it stood
-	if not child.get("walking", false) and xz == was:
+	var was: Vector2 = fig.steps.paced_at if fig.steps.has_paced_at else xz
+	fig.steps.paced_at = xz  # kept standing too: a step's first frame is measured from where it stood
+	fig.steps.has_paced_at = true
+	if not fig.walking and xz == was:
 		if march != "" and anim.current_animation == march and not halted.is_empty():
 			start(anim, String(halted["action"]), 0.0, float(halted["blend_s"]), true)
 		return false
 	if not running:
 		anim.speed_scale = 0.0
-		if child.has("walk"):
-			child["walk"]["t0"] = float(child["walk"]["t0"]) + delta  # its step waits with the clock
+		if not fig.walk.is_empty():
+			fig.walk["t0"] = float(fig.walk["t0"]) + delta  # its step waits with the clock
 		return true
-	var k := float(f["h"]) / float(child["height_m"]) if float(child.get("height_m", 0.0)) > 0.0 else 0.0
-	var rate := step_rate(xz - was, float(at.get("yaw", 0.0)), delta, k, float(child.get("clip_s", 0.0)),
-		float(child.get("stride_m", 0.0)))
+	var k := float(f["h"]) / child.build.height_m if child.build.height_m > 0.0 else 0.0
+	var rate := step_rate(xz - was, float(at.get("yaw", 0.0)), delta, k, child.build.clip_s, child.build.stride_m)
 	if march == "" or Map3DSituations.figure(true, rate) == Map3DSituations.FIGURE_HALTED:
 		anim.speed_scale = 1.0
 		if not halted.is_empty():
@@ -109,18 +127,19 @@ static func aim(figs: Array, tune: Dictionary) -> bool:
 	var rel := d - move * 2.0  # where b stands from a once both have stepped
 	var changed := false
 	for i in 2:
-		var child: Dictionary = figs[i]["child"]
+		var child: Map3DPiece = figs[i]["child"]
+		var steps := child.figure.steps
 		var side_sign := 1.0 if i == 0 else -1.0
 		var offset := move * side_sign
-		var yaw := Map3DUnits.facing_yaw(Map3DDuel.strike_heading(rel * side_sign, figs[i]["art"]), float(child.get("stand_deg", 0.0)))
-		if not child.has("duel_offset") or not (child["duel_offset"] as Vector2).is_equal_approx(offset) \
-				or not is_equal_approx(float(child["duel_yaw"]), yaw):
-			child["duel_offset"] = offset
-			child["duel_yaw"] = yaw
+		var yaw := Map3DUnits.facing_yaw(Map3DDuel.strike_heading(rel * side_sign, figs[i]["art"]), child.build.stand_deg)
+		if not steps.has_offset or not steps.offset.is_equal_approx(offset) or not is_equal_approx(steps.yaw, yaw):
+			steps.offset = offset
+			steps.has_offset = true
+			steps.yaw = yaw
 			# a figure standing on its point steps in facing its foe, never turned to its way; one
 			# still walking (up from the tail, or in from its block) turns into its way, so it never crabs
-			if not child.get("step_up", false) and not child.get("walking", false):
-				child["step_facing"] = true
+			if not steps.step_up and not child.figure.walking:
+				steps.step_facing = true
 			changed = true
 	return changed
 

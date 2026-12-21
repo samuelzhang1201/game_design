@@ -258,7 +258,8 @@ func lit() -> Array: return box_lit if box_rect.has_area() else armies
 func light(units: Map3DLayerUnits) -> void:
 	units.set_selected(lit())
 	for code: String in lit():
-		var host := units.built_piece(code).get("node") as Node3D
+		var built := units.built_piece(code)
+		var host := built.build.node if built != null else null
 		var glow := host.get_node_or_null(Map3DUnitGlow.NAME) as GeometryInstance3D if host != null else null
 		if glow != null:
 			glow.set_instance_shader_parameter("dim", 1.0 if armies.has(code) else ctx.repo.bal("map3d_unit_glow_preview"))

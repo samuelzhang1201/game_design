@@ -2,7 +2,8 @@ extends GutTest
 ## The 3D map's structure (docs/architecture/MAP3D.md): no part of the map
 ## holds the view; no script reaches the view's parts; no script calls a map
 ## view by a member's name in a string; a part reads the tier, the game and the
-## camera from what it was given, never through the context. Comments and
+## camera from what it was given, never through the context; each part of a unit
+## piece is written by its writers only. Comments and
 ## strings are cut before the scan.
 
 const VIEW := "res://scripts/map3d/map3d_view.gd"
@@ -106,3 +107,52 @@ func test_no_part_reads_a_narrow_view_through_the_context() -> void:
 			if owner_name not in ["preview_build", "set_preview"]:
 				bad.append("%s (%s): %s" % [path.get_file(), owner_name, m.get_string(0)])
 	assert_eq(bad, PackedStringArray(), "a part gets the views it reads at bind")
+
+
+## Who may write each part of a unit piece (MAP3D.md, "A unit piece"): `part` or `part.field`
+## to the files that write it. A write is an assignment through the part's name
+## (`piece.seat.key = …`, `steps.yaw = …`, `piece.turn = …`).
+const PIECE_WRITERS := {
+	"seat": ["map3d_unit_walk.gd", "map3d_unit_rig.gd"],
+	"clip": ["map3d_unit_action.gd", "map3d_unit_settle.gd"],
+	"lag": ["map3d_unit_rig.gd"],
+	"turn": ["map3d_unit_turn.gd"],
+	"rally": ["map3d_rally.gd"],
+	"build": ["map3d_formation.gd", "map3d_battle_groups.gd"],
+	"battle": ["map3d_battle_groups.gd", "map3d_fall.gd"],
+	"figure": ["map3d_battle_groups.gd", "map3d_fall.gd"],
+	"figure.ease": ["map3d_unit_turn.gd"],
+	"figure.pivot": ["map3d_unit_turn.gd"],
+	"figure.posed": ["map3d_unit_turn.gd"],
+	"figure.duels": ["map3d_duel_driver.gd"],
+	"figure.duels_for": ["map3d_duel_driver.gd"],
+	"steps": ["map3d_duel_melee.gd", "map3d_duel_pace.gd", "map3d_duel_scrum.gd", "map3d_duel_driver.gd"],
+	"looks.glow_key": ["map3d_unit_glow.gd"],
+	"looks.tint": ["map3d_unit_dress.gd"],
+	"looks.has_tint": ["map3d_unit_dress.gd"],
+	"looks.signal_dimensions": ["map3d_battle_signals.gd"],
+}
+
+
+func test_each_part_of_a_unit_piece_has_its_writers_only() -> void:
+	var field := RegEx.create_from_string("(?:\\.|\\b)(seat|clip|lag|rally|battle|figure|looks|build|steps)\\.(\\w+)\\s*(?:=|\\+=|-=)(?!=)")
+	var whole := RegEx.create_from_string("\\.(turn|rally|battle|figure)\\s*=(?!=)")
+	var bad := PackedStringArray()
+	var seen := 0
+	for path in _scripts():
+		if not path.begins_with("res://scripts/map3d/"):
+			continue  # other modules' fields of these names (a kernel battle's, a war-room figure's)
+		var file := path.get_file()
+		var code := _code(path)
+		var writes: Array = []
+		for m: RegExMatch in field.search_all(code):
+			writes.append([m.get_string(1), m.get_string(1) + "." + m.get_string(2)])
+		for m: RegExMatch in whole.search_all(code):
+			writes.append([m.get_string(1), m.get_string(1)])
+		for w: Array in writes:
+			var allowed: Array = PIECE_WRITERS.get(w[1], PIECE_WRITERS.get(w[0], []))
+			seen += 1
+			if file not in allowed:
+				bad.append("%s writes %s" % [file, w[1]])
+	assert_gt(seen, 30, "the pieces' writes are found")
+	assert_eq(bad, PackedStringArray(), "a file asks a part's writer (MAP3D.md, \"A unit piece\")")

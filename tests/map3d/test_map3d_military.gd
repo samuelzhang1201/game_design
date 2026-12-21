@@ -1,4 +1,5 @@
 extends SessionTest
+const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 ## MILITARY on the 3D map, with no marks or numbers on the units: a land regiment is
 ## its 3D piece nearby with nothing drawn over it; far out it is one symbol.
 ## A fleet nearby keeps its flat counter (ArmyCounters), sized by the view but held
@@ -182,14 +183,14 @@ func test_a_selected_piece_glows_on_the_ground_under_it() -> void:
 	var code := String(r["regiment_code"])
 	_look_at_regiment(v, r, 2500.0)
 	var units := v._units as Map3DLayerUnits
-	var piece: Dictionary = units._build.pieces[code]
+	var piece: Map3DPiece = units._build.pieces[code]
 	assert_false(Map3DUnitGlow.shown(piece), "nothing selected, nothing glows")
 	_click(v, (v._hud.armies().unit_rects()[code] as Rect2).get_center())
 	assert_eq(v.selected_armies(), [code])
 	assert_true(Map3DUnitGlow.shown(piece), "the selected piece glows")
-	var glow := (piece["node"] as Node3D).get_node(Map3DUnitGlow.NAME) as MeshInstance3D
+	var glow := piece.build.node.get_node(Map3DUnitGlow.NAME) as MeshInstance3D
 	assert_eq(glow.material_override, Map3DUnitGlow.MATERIAL, "its look is the .tres")
-	var half: Vector2 = (piece["extent"] as Vector2) * session.kernel.data.bal("map3d_unit_glow_ratio")
+	var half: Vector2 = piece.build.extent * session.kernel.data.bal("map3d_unit_glow_ratio")
 	assert_almost_eq(glow.mesh.get_aabb().size.x, half.x * 2.0, 0.05, "the footprint's width")
 	assert_almost_eq(glow.mesh.get_aabb().size.z, half.y * 2.0, 0.05, "the footprint's depth")
 	for other: String in units._build.pieces:
@@ -220,7 +221,10 @@ func test_glow_is_an_ellipse_from_the_extent() -> void:
 	var repo := SuiteData.repo()
 	var host := Node3D.new()
 	add_child_autofree(host)
-	var piece := {"node": host, "extent": Vector2(8.0, 2.0), "half_w_m": 8.0, "height_m": 2.0}
+	var piece := Fixture.piece(host)
+	piece.build.extent = Vector2(8.0, 2.0)
+	piece.build.half_w_m = 8.0
+	piece.build.height_m = 2.0
 	var glow := Map3DUnitGlow.node_of(repo, piece)
 	var size := (glow.mesh as PlaneMesh).size
 	assert_almost_eq(size.x / size.y, 4.0, 0.001, "half sizes in the extent's ratio")
@@ -235,7 +239,10 @@ func test_glow_gets_its_half_extent_in_metres() -> void:
 	var repo := SuiteData.repo()
 	var host := Node3D.new()
 	add_child_autofree(host)
-	var piece := {"node": host, "extent": Vector2(8.0, 2.0), "half_w_m": 8.0, "height_m": 2.0}
+	var piece := Fixture.piece(host)
+	piece.build.extent = Vector2(8.0, 2.0)
+	piece.build.half_w_m = 8.0
+	piece.build.height_m = 2.0
 	var glow := Map3DUnitGlow.node_of(repo, piece)
 	var got: Vector2 = glow.get_instance_shader_parameter("half_m")
 	var want := Vector2(8.0, 2.0) * repo.bal("map3d_unit_glow_ratio")
@@ -284,7 +291,7 @@ func test_a_piece_no_longer_drawn_is_freed() -> void:
 	var units := v._units as Map3DLayerUnits
 	units.refresh()
 	assert_true(units.has_piece(key), "the ghost stands as a piece")
-	var node: Node3D = units._build.pieces[key]["node"]
+	var node: Node3D = (units._build.pieces[key] as Map3DPiece).build.node
 	session.fixture(func(s: GameState) -> void: s.sightings.clear())
 	units.refresh()
 	assert_false(units.has_piece(key), "its ghost gone, the piece is let go")
@@ -307,10 +314,10 @@ func test_a_stance_set_on_a_stopped_clock_reforms_the_piece_with_the_camera_stil
 	var units := v._units as Map3DLayerUnits
 	session.fixture(func(s: GameState) -> void: s.regiments[code]["order"] = ArmySystem.ORDER_STANDBY)
 	units.step(0.0)
-	assert_eq(String(units._build.pieces[code]["layout"]), Map3DFormation.BLOCK)
+	assert_eq((units._build.pieces[code] as Map3DPiece).build.layout, Map3DFormation.BLOCK)
 	session.fixture(func(s: GameState) -> void: s.regiments[code]["stance"] = "hold")
 	units.step(0.0)
-	assert_eq(String(units._build.pieces[code]["layout"]), Map3DFormation.LINE, "re-formed in line, no pan needed")
+	assert_eq((units._build.pieces[code] as Map3DPiece).build.layout, Map3DFormation.LINE, "re-formed in line, no pan needed")
 
 
 ## A standing piece keeps its facing when the camera moves:

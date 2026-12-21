@@ -55,37 +55,37 @@ func shots_of(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, piec
 	var held: Dictionary = {}
 	_under_fire = {}
 	for code: String in pieces:
-		var piece: Dictionary = pieces[code]
-		if piece.get("layout", "") != "physical_groups" or code.begins_with(Sighting.GHOST_CODE):
+		var piece: Map3DPiece = pieces[code]
+		if not piece.in_battle() or code.begins_with(Sighting.GHOST_CODE):
 			continue
-		var share_at := float(Map3DDuel.contact_of(ctx.repo.army_art.get(String(piece.get("model", "")), {})).get("ATTACK", -1.0))
+		var share_at := float(Map3DDuel.contact_of(ctx.repo.army_art.get(piece.build.model, {})).get("ATTACK", -1.0))
 		if share_at < 0.0:
 			continue
 		var battle := BattleSystem.battle_of(game.state(), code)
 		if battle.is_empty() or BattlePresentation.unit_phase(ctx.repo, game.state(), battle, code) != "fight":
 			continue
 		var fires := _fires(ctx, game, battle, code, day)
-		if not fires and String(piece.get("action", "")) != "ATTACK":
+		if not fires and piece.clip.action != "ATTACK":
 			continue  # neither shooting nor told to fight: its piece's own action
-		var root: Node3D = piece["node"]
+		var root := piece.build.node
 		var near: bool = root.is_visible_in_tree() and (eye == null or (eye as Vector3).distance_to(root.global_position) <= float(tune["near_m"]))
 		var foe := _targets(pieces, battle["def"] if code in battle["att"] else battle["att"], root.global_position, ctx.repo.army_art,
 			String(Map3DAnimator.row_of(tune.get("rows", {}), Map3DSituations.ARROW_STRUCK).get("action", "")))
 		if fires:
 			for f: Dictionary in foe["figs"]:
 				_under_fire[f["node"]] = true
-		for group: Dictionary in piece["groups"]:
-			var child: Dictionary = group["piece"]
-			var anims: Array = child["anims"]
+		for group: Map3DPiece.Group in piece.battle.groups:
+			var child := group.figure
+			var anims: Array = child.build.anims
 			if anims.is_empty() or not is_instance_valid(anims[0]):
 				continue
 			var anim: AnimationPlayer = anims[0]
-			var key := "%s:%d" % [code, int(group["slot"])]
+			var key := "%s:%d" % [code, group.slot]
 			var mine := _claimed.has(anim)
 			if _hits.has(anim):
 				held[anim] = mine
 				continue  # struck: its HIT plays out first
-			if anim.has_meta("fallen") or (anim.has_meta("duel") and not mine) or child.get("walking", false):
+			if anim.has_meta("fallen") or (anim.has_meta("duel") and not mine) or child.figure.walking:
 				continue  # a body, a duellist, a figure walking in
 			# firing: loose; told to fight but the kernel has it not firing: hold the aim (no empty release)
 			var row := Map3DAnimator.row_of(tune.get("rows", {}), Map3DSituations.volley(fires))
@@ -102,8 +102,8 @@ func shots_of(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, piec
 			anim.speed_scale = (float(tune["rate"]) if fires else 1.0) if running else 0.0  # a quicker shot, not more arrows
 			var shot := {"key": key, "share": -1.0, "release": share_at, "targets": foe["at"], "figs": foe["figs"]}
 			if fires and near:
-				var fig: Node3D = child["node"]
-				var h := float(child["height_m"]) * fig.global_basis.get_scale().y
+				var fig := child.build.node
+				var h := child.build.height_m * fig.global_basis.get_scale().y
 				shot["share"] = anim.current_animation_position / maxf(anim.current_animation_length, 0.001)
 				shot["h"] = h
 				shot["from"] = fig.global_position + Vector3.UP * h * float(tune["from_h"])
@@ -125,52 +125,52 @@ func _fires(ctx: Map3DContext, game: Map3DGameView, battle: Dictionary, code: St
 
 
 ## A figure no longer firing takes its piece's action again (unless it fell meanwhile).
-func _hand_back(anim: Variant, piece: Dictionary, rows: Dictionary) -> void:
+func _hand_back(anim: Variant, piece: Map3DPiece, rows: Dictionary) -> void:
 	_claimed.erase(anim)
 	if not is_instance_valid(anim) or (anim as AnimationPlayer).has_meta("fallen"):
 		return
 	(anim as AnimationPlayer).remove_meta("duel")
 	(anim as AnimationPlayer).speed_scale = 1.0
 	var released := Map3DAnimator.row_of(rows, Map3DSituations.FIGURE_RELEASED)
-	var action := String(piece.get("action", ""))
+	var action := piece.clip.action
 	Map3DAnimator.act([anim], action if action != "" else String(released.get("action", "")), float(released.get("blend_s", 0.0)))
 
 
 ## The nearest drawn foe piece among `foes` to `at`: {at: where its figures are drawn now,
 ## figs: the same figures, {anim, piece, clips (its arm's `duel` clips for the `arrow_struck` row: HIT), node, h (its height)}}.
 static func _targets(pieces: Dictionary, foes: Array, at: Vector3, arts: Dictionary, struck: String) -> Dictionary:
-	var best := {}
+	var best: Map3DPiece = null
 	var best_d := INF
 	for foe: String in foes:
-		var p: Dictionary = pieces.get(foe, {})
-		if p.get("layout", "") != "physical_groups" or not (p["node"] as Node3D).is_visible_in_tree():
+		var p: Map3DPiece = pieces.get(foe)
+		if p == null or not p.in_battle() or not p.build.node.is_visible_in_tree():
 			continue
-		var d := (p["node"] as Node3D).global_position.distance_squared_to(at)
+		var d := p.build.node.global_position.distance_squared_to(at)
 		if d < best_d:
 			best_d = d
 			best = p
 	var out := {"at": [], "figs": []}
-	if best.is_empty():
+	if best == null:
 		return out
-	var clips: Array = Map3DClipChain.of_column(arts.get(String(best.get("model", "")), {}), "duel").get(struck, [])
-	for g: Dictionary in best["groups"]:
-		var child: Dictionary = g["piece"]
-		var fig: Variant = child.get("node")
+	var clips: Array = Map3DClipChain.of_column(arts.get(best.build.model, {}), "duel").get(struck, [])
+	for g: Map3DPiece.Group in best.battle.groups:
+		var child := g.figure
+		var fig := child.build.node
 		if not is_instance_valid(fig):
 			continue
-		var at_xz := (fig as Node3D).global_position
+		var at_xz := fig.global_position
 		out["at"].append(Vector2(at_xz.x, at_xz.z))  # where it is drawn now (a walking-in foe too)
-		var anims: Array = child.get("anims", [])
+		var anims: Array = child.build.anims
 		var ok: bool = not clips.is_empty() and not anims.is_empty()  # one walking in too: its pace leaves a `duel` figure be
 		out["figs"].append({"anim": anims[0] if ok else null, "piece": best, "clips": clips, "node": fig,
-			"h": float(child.get("height_m", 0.0)) * (fig as Node3D).global_basis.get_scale().y})
+			"h": child.build.height_m * fig.global_basis.get_scale().y})
 	return out
 
 
 ## One frame from Map3DDuelDriver.step: the MultiMesh made on first use beside the pieces, then fly and draw.
 func step(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, pieces: Dictionary, delta: float) -> void:
 	if node == null and not pieces.is_empty():
-		var first: Variant = (pieces.values()[0] as Dictionary).get("node")
+		var first: Variant = (pieces.values()[0] as Map3DPiece).build.node
 		var scene := load(GameArt.ARROW_VOLLEY) as PackedScene if ResourceLoader.exists(GameArt.ARROW_VOLLEY) else null
 		if scene != null and is_instance_valid(first) and (first as Node3D).get_parent() is Node3D:
 			node = scene.instantiate() as MultiMeshInstance3D
@@ -196,7 +196,7 @@ func run(shots: Array, delta: float, running: bool, tune: Dictionary, ground: Ca
 	if not running:
 		return
 	_tick_hits(delta, tune)
-	for child: Dictionary in _pierce:
+	for child: Map3DPiece in _pierce:
 		_strike_down(child, tune)
 	_pierce.clear()
 	var seen: Dictionary = {}
@@ -376,19 +376,19 @@ func _pin(a: Dictionary, tune: Dictionary) -> void:
 
 ## A man shot down (Map3DDuelDriver.fall, a body with no duel pair) is struck by an arrow as he
 ## falls, only while his unit is under fire (no arrow from nowhere in a melee).
-func pierce(child: Dictionary) -> void:
-	if is_instance_valid(child.get("node")) and _under_fire.has(child["node"]):
+func pierce(child: Map3DPiece) -> void:
+	if is_instance_valid(child.build.node) and _under_fire.has(child.build.node):
 		_pierce.append(child)
 
 
 ## Its arrow: flying in from `pierce_m` before him (the way his figure faces, +Z), only the last
 ## `pierce_s` of its flight drawn, into his chest.
-func _strike_down(child: Dictionary, tune: Dictionary) -> void:
-	var fig: Variant = child.get("node")
+func _strike_down(child: Map3DPiece, tune: Dictionary) -> void:
+	var fig: Variant = child.build.node
 	if not is_instance_valid(fig) or _arrows.size() >= int(tune["max"]):
 		return
 	var node := fig as Node3D
-	var h := float(child.get("height_m", 1.0)) * node.global_basis.get_scale().y
+	var h := child.build.height_m * node.global_basis.get_scale().y
 	var to := _chest(node, h, tune)
 	var ahead := Vector3(node.global_basis.z.x, 0.0, node.global_basis.z.z).normalized()
 	var dist := float(tune["pierce_m"])

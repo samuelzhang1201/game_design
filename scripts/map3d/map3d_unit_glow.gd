@@ -16,13 +16,13 @@ const NAME := "Glow"
 
 
 ## The piece's glow node, made on first use (no owner: never saved).
-static func node_of(repo: DataRepository, piece: Dictionary) -> MeshInstance3D:
-	var host: Node3D = piece["node"]
+static func node_of(repo: DataRepository, piece: Map3DPiece) -> MeshInstance3D:
+	var host := piece.build.node
 	var glow := host.get_node_or_null(NAME) as MeshInstance3D
 	if glow != null:
 		return glow
 	var quad := PlaneMesh.new()  # lies in its XZ plane
-	var half: Vector2 = piece["extent"] * repo.bal("map3d_unit_glow_ratio")
+	var half: Vector2 = piece.build.extent * repo.bal("map3d_unit_glow_ratio")
 	quad.size = half * 2.0
 	glow = MeshInstance3D.new()
 	glow.name = NAME
@@ -42,20 +42,20 @@ static func node_of(repo: DataRepository, piece: Dictionary) -> MeshInstance3D:
 ## the ring lies on the slope's own face, never a flat plane floating over its
 ## low side. Each point sits map3d_unit_glow_lift of the piece's height over the
 ## ground; `k` is the piece's scale. Re-draped only when the piece is re-seated.
-static func place(repo: DataRepository, height_at: Callable, piece: Dictionary, on: bool, k: float) -> void:
-	var host: Node3D = piece["node"]
+static func place(repo: DataRepository, height_at: Callable, piece: Map3DPiece, on: bool, k: float) -> void:
+	var host := piece.build.node
 	var glow := host.get_node_or_null(NAME) as MeshInstance3D
 	if not on:
 		if glow != null:
 			glow.visible = false
 		return
 	glow = node_of(repo, piece)
-	var key := [piece.get("seat_key", []), host.transform]
-	if not glow.visible or piece.get("glow_key", []) != key:
-		piece["glow_key"] = key
+	var key := [piece.seat.key, host.transform]
+	if not glow.visible or piece.looks.glow_key != key:
+		piece.looks.glow_key = key
 		glow.position = Vector3.ZERO
-		glow.mesh = draped(repo, height_at, host.transform, piece["extent"] * repo.bal("map3d_unit_glow_ratio"),
-			float(piece["height_m"]) * k * repo.bal("map3d_unit_glow_lift"))
+		glow.mesh = draped(repo, height_at, host.transform, piece.build.extent * repo.bal("map3d_unit_glow_ratio"),
+			piece.build.height_m * k * repo.bal("map3d_unit_glow_lift"))
 	glow.visible = true
 
 
@@ -95,6 +95,6 @@ static func draped(repo: DataRepository, height_at: Callable, host_xf: Transform
 
 
 ## Whether the piece's glow shows (tests).
-static func shown(piece: Dictionary) -> bool:
-	var glow := (piece["node"] as Node3D).get_node_or_null(NAME) as Node3D
+static func shown(piece: Map3DPiece) -> bool:
+	var glow := piece.build.node.get_node_or_null(NAME) as Node3D
 	return glow != null and glow.visible

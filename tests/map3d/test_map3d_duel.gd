@@ -154,7 +154,10 @@ func test_timing_names_the_contact() -> void:
 func test_a_pairs_spacing_is_worked_out_once_and_read_the_same() -> void:
 	var repo := SuiteData.repo()
 	var figure := func(model: String, h: float, model_h: float, box: Vector2) -> Dictionary:
-		return {"art": repo.army_art[model].duplicate(), "h": h, "child": {"height_m": model_h, "extent": box}}
+		var child := Map3DPiece.new()
+		child.build.height_m = model_h
+		child.build.extent = box
+		return {"art": repo.army_art[model].duplicate(), "h": h, "child": child}
 	var figs: Array = []
 	for model: String in ["infantry", "axemen", "heavy_infantry", "militia", "archers", "cavalry"]:
 		figs.append(figure.call(model, 2.0, 1.8, Vector2(0.3, 0.3)))

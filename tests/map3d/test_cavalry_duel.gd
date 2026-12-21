@@ -5,6 +5,7 @@ extends GutTest
 ## installed model, so it pairs and strikes, a blow it takes is answered with a
 ## BLOCK or a HIT clip (never a frozen stand), and two riders strike by turns.
 
+const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 const FOOT := {"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
 	"contact": "ATTACK:0.4;SLASH:0.35;BLOCK:0.25;HIT:0.1"}
@@ -33,8 +34,10 @@ func _anim(clips: Array) -> AnimationPlayer:
 
 
 func _fig(code: String, slot: int, xz: Vector2, art: Dictionary, clips: Array) -> Dictionary:
-	return {"key": "%s:%d" % [code, slot], "code": code, "slot": slot, "anim": _anim(clips), "child": {},
-		"xz": xz, "h": 1.0, "art": art, "piece": {"action": "ATTACK"}}
+	var piece := Fixture.battle(null)
+	piece.clip.action = "ATTACK"
+	return {"key": "%s:%d" % [code, slot], "code": code, "slot": slot, "anim": _anim(clips), "child": Fixture.figure(null),
+		"xz": xz, "h": 1.0, "art": art, "piece": piece}
 
 
 func _rider(code: String, slot: int, xz: Vector2) -> Dictionary:
@@ -58,7 +61,7 @@ func _run(a: Array, b: Array, frames: int) -> Dictionary:
 		driver.run(_battle(a, b), DT, true, TUNE)
 		impacts.append_array(driver.take_impacts())
 		for f: Dictionary in a + b:
-			f["child"]["walking"] = false  # no walks here: each step arrives at once
+			(f["child"] as Map3DPiece).figure.walking = false  # no walks here: each step arrives at once
 			if not seen.has(f["key"]):
 				seen[f["key"]] = {}
 			seen[f["key"]][(f["anim"] as AnimationPlayer).current_animation] = true

@@ -2,6 +2,7 @@ extends GutTest
 ## Front-rank duels on the map (Map3DDuelDriver): pairs take their figures off their chain, strike
 ## and reply meet, a pause freezes them, and a figure left alone goes back to its saved spot.
 
+const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 const ART := {"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
 	"contact": "ATTACK:0.4;SLASH:0.35;BLOCK:0.25;HIT:0.1"}
 const TUNE_DATA := {"steal": 0.0, "double": 0.0, "hit": 0.0, "rest_min": 0.2, "rest_max": 0.2,
@@ -27,8 +28,14 @@ func _anim() -> AnimationPlayer:
 
 
 func _fig(code: String, slot: int, xz: Vector2) -> Dictionary:
-	return {"key": "%s:%d" % [code, slot], "code": code, "slot": slot, "anim": _anim(), "child": {},
-		"xz": xz, "h": 1.0, "art": ART, "piece": {}}
+	var anim := _anim()
+	return {"key": "%s:%d" % [code, slot], "code": code, "slot": slot, "anim": anim, "child": Fixture.figure(null, [anim]),
+		"xz": xz, "h": 1.0, "art": ART, "piece": Fixture.battle(null)}
+
+
+## The figure piece of a duel record.
+func _child(f: Dictionary) -> Map3DPiece:
+	return f["child"]
 
 
 func _battle(a: Array, b: Array, rounds := 1) -> Array:
@@ -44,9 +51,9 @@ func test_two_fronts_pair_after_the_first_round() -> void:
 	var placed := driver.run(_battle(a, b, 1), DT, true, TUNE)
 	assert_true(driver.is_duelling(a[0]["anim"]) and driver.is_duelling(b[0]["anim"]))
 	assert_eq(placed, ["A", "B"], "both pieces are placed again to step in")
-	assert_eq(a[0]["child"]["duel_offset"], Vector2(0, -1), "a steps its most, one height, toward b")
-	assert_eq(b[0]["child"]["duel_offset"], Vector2(0, 1))
-	assert_almost_eq(float(a[0]["child"]["duel_yaw"]), Map3DUnits.facing_yaw(Vector2(0, -20)), 0.0001, "they face each other")
+	assert_eq(_child(a[0]).figure.steps.offset, Vector2(0, -1), "a steps its most, one height, toward b")
+	assert_eq(_child(b[0]).figure.steps.offset, Vector2(0, 1))
+	assert_almost_eq(_child(a[0]).figure.steps.yaw, Map3DUnits.facing_yaw(Vector2(0, -20)), 0.0001, "they face each other")
 
 
 func test_the_strike_and_reply_meet() -> void:
@@ -114,13 +121,13 @@ func test_an_unpaired_front_figure_guards_facing_a_foe() -> void:
 		var f: Dictionary = a[i]
 		assert_true(driver.is_duelling(f["anim"]), "A:%d is claimed off its chain" % i)
 		assert_eq((f["anim"] as AnimationPlayer).current_animation, "GARRISON", "and guards")
-		assert_false((f["child"] as Dictionary).has("duel_offset"), "without stepping in")
+		assert_false(_child(f).figure.steps.has_offset, "without stepping in")
 		var want := Map3DUnits.facing_yaw(Vector2(0, -10) - (f["xz"] as Vector2))
-		assert_almost_eq(angle_difference(float(f["child"]["duel_yaw"]), want), 0.0, deg_to_rad(1.0), "facing the foe")
+		assert_almost_eq(angle_difference(_child(f).figure.steps.yaw, want), 0.0, deg_to_rad(1.0), "facing the foe")
 	assert_true("A" in placed, "its piece turns them")
 	driver.run(_battle(a, []), DT, true, TUNE)
-	assert_false((a[0]["child"] as Dictionary).has("duel_yaw"), "the battle gone, it turns back to its saved facing")
-	a[0]["child"]["walking"] = false
+	assert_false(not is_nan(_child(a[0]).figure.steps.yaw), "the battle gone, it turns back to its saved facing")
+	_child(a[0]).figure.walking = false
 	driver.run(_battle(a, []), DT, true, TUNE)
 	assert_false(driver.is_duelling(a[0]["anim"]), "and is handed back on arrival, like a duellist")
 
@@ -136,7 +143,7 @@ func test_a_waiting_figure_takes_a_fallen_partners_place() -> void:
 	a.remove_at(0)  # its duellist fell
 	driver.run(_battle(a, b), DT, true, TUNE)
 	assert_eq(driver.paired_slots("A"), [1], "the waiting figure pairs with the foe")
-	assert_true((waiting["child"] as Dictionary).has("duel_offset"), "and steps in")
+	assert_true(_child(waiting).figure.steps.has_offset, "and steps in")
 	assert_true(driver.is_duelling(b[0]["anim"]))
 
 
@@ -159,11 +166,11 @@ func test_unpairing_returns_to_the_saved_spot() -> void:
 	var driver := Map3DDuelDriver.new()
 	driver.run(_battle(a, b), DT, true, TUNE)
 	var placed := driver.run(_battle(a, []), DT, true, TUNE)
-	assert_false((a[0]["child"] as Dictionary).has("duel_offset"), "back to its saved point")
-	assert_false((a[0]["child"] as Dictionary).has("duel_yaw"), "and its saved facing")
+	assert_false(_child(a[0]).figure.steps.has_offset, "back to its saved point")
+	assert_false(not is_nan(_child(a[0]).figure.steps.yaw), "and its saved facing")
 	assert_true("A" in placed, "its piece is placed again to walk back")
 	assert_true(driver.is_duelling(a[0]["anim"]), "kept from its piece's action while it walks back")
-	a[0]["child"]["walking"] = false
+	_child(a[0]).figure.walking = false
 	driver.run(_battle(a, []), DT, true, TUNE)
 	assert_false(driver.is_duelling(a[0]["anim"]), "handed back on arrival")
 	assert_eq((a[0]["anim"] as AnimationPlayer).current_animation, "GARRISON", "a piece with no action stands its guard")
@@ -214,12 +221,12 @@ func test_a_pair_does_not_strike_while_it_steps_in() -> void:
 	var b := [_fig("B", 0, Vector2(0, -10))]
 	var driver := Map3DDuelDriver.new()
 	driver.run(_battle(a, b), DT, true, TUNE)
-	a[0]["child"]["walking"] = true
+	_child(a[0]).figure.walking = true
 	var t := driver.pair_time("A:0|B:0")
 	for i in 20:
 		driver.run(_battle(a, b), DT, true, TUNE)
 	assert_almost_eq(driver.pair_time("A:0|B:0"), t, 0.0001, "the turn waits for the step to end")
-	a[0]["child"]["walking"] = false
+	_child(a[0]).figure.walking = false
 	driver.run(_battle(a, b), DT, true, TUNE)
 	assert_almost_eq(driver.pair_time("A:0|B:0"), t + DT, 0.0001)
 
@@ -229,9 +236,9 @@ func test_a_step_in_or_out_never_turns_its_back() -> void:
 	var b := [_fig("B", 0, Vector2(0, -10))]
 	var driver := Map3DDuelDriver.new()
 	driver.run(_battle(a, b), DT, true, TUNE)
-	assert_true(a[0]["child"].get("step_facing", false), "stepping in keeps its facing")
+	assert_true(_child(a[0]).figure.steps.step_facing, "stepping in keeps its facing")
 	driver.run(_battle(a, []), DT, true, TUNE)
-	assert_true(a[0]["child"].get("step_facing", false), "stepping back too")
+	assert_true(_child(a[0]).figure.steps.step_facing, "stepping back too")
 
 
 func test_whether_a_figure_duels_is_worked_out_once() -> void:
@@ -251,7 +258,7 @@ func test_a_freed_figure_releases_its_partner() -> void:
 	driver.run(_battle(a, b), DT, true, TUNE)
 	(a[0]["anim"] as AnimationPlayer).free()
 	driver.run(_battle([], b), DT, true, TUNE)
-	b[0]["child"]["walking"] = false  # back on its saved point
+	_child(b[0]).figure.walking = false  # back on its saved point
 	driver.run(_battle([], b), DT, true, TUNE)
 	assert_false(driver.is_duelling(b[0]["anim"]), "the survivor is handed back")
 	assert_eq((b[0]["anim"] as AnimationPlayer).current_animation, "GARRISON")
@@ -298,7 +305,10 @@ func test_a_duel_step_lasts_its_paced_seconds() -> void:
 
 func _stepper(code: String, xz: Vector2) -> Dictionary:
 	var f := _fig(code, 0, xz)
-	f["child"] = {"height_m": 2.0, "clip_s": CLIP_S, "stride_m": STRIDE}  # h 1: scale 0.5
+	var b := _child(f).build  # h 1: scale 0.5
+	b.height_m = 2.0
+	b.clip_s = CLIP_S
+	b.stride_m = STRIDE
 	return f
 
 
@@ -307,15 +317,15 @@ func test_a_step_in_walks_its_march_at_its_pace() -> void:
 	var b := [_stepper("B", Vector2(0, -10))]
 	var driver := Map3DDuelDriver.new()
 	driver.run(_battle(a, b), DT, true, TUNE)
-	var child: Dictionary = a[0]["child"]
-	child["walking"] = true
+	var child := _child(a[0])
+	child.figure.walking = true
 	for i in 3:  # 1 world m/s toward b, facing it
-		child["at"] = {"xz": Vector2(0, 10 - 0.05 * i), "yaw": 0.0}
+		child.figure.at = {"xz": Vector2(0, 10 - 0.05 * i), "yaw": 0.0}
 		driver.run(_battle(a, b), DT, true, TUNE)
 	var anim: AnimationPlayer = a[0]["anim"]
 	assert_eq(anim.current_animation, "MARCH", "it steps, not glides")
 	assert_almost_eq(anim.speed_scale, 1.482679, 0.0001, "its feet keep the ground")
-	child["walking"] = false
+	child.figure.walking = false
 	driver.run(_battle(a, b), DT, true, TUNE)
 	assert_eq(anim.current_animation, "GARRISON", "arrived, back to its guard")
 
@@ -326,15 +336,15 @@ func test_a_released_figure_backs_away_then_takes_its_action() -> void:
 	var driver := Map3DDuelDriver.new()
 	driver.run(_battle(a, b), DT, true, TUNE)
 	driver.run(_battle(a, []), DT, true, TUNE)
-	var child: Dictionary = a[0]["child"]
-	assert_true(child["walking"], "its walk back is under way")
+	var child := _child(a[0])
+	assert_true(child.figure.walking, "its walk back is under way")
 	for i in 3:  # backing off toward +Z, still facing b
-		child["at"] = {"xz": Vector2(0, 9 + 0.05 * i), "yaw": 0.0}
+		child.figure.at = {"xz": Vector2(0, 9 + 0.05 * i), "yaw": 0.0}
 		driver.run(_battle(a, []), DT, true, TUNE)
 	var anim: AnimationPlayer = a[0]["anim"]
 	assert_eq(anim.current_animation, "MARCH")
 	assert_almost_eq(anim.speed_scale, -1.482679, 0.0001, "backwards, at its pace")
-	child["walking"] = false
+	child.figure.walking = false
 	driver.run(_battle(a, []), DT, true, TUNE)
 	assert_false(driver.is_duelling(anim), "handed back on arrival")
 	assert_eq(anim.current_animation, "GARRISON")
@@ -345,12 +355,12 @@ func test_a_paused_step_stands_still() -> void:
 	var b := [_stepper("B", Vector2(0, -10))]
 	var driver := Map3DDuelDriver.new()
 	driver.run(_battle(a, b), DT, true, TUNE)
-	var child: Dictionary = a[0]["child"]
-	child["walking"] = true
-	child["walk"] = {"t0": 1.0}
+	var child := _child(a[0])
+	child.figure.walking = true
+	child.figure.walk = {"t0": 1.0}
 	driver.run(_battle(a, b), DT, false, TUNE)
 	assert_eq((a[0]["anim"] as AnimationPlayer).speed_scale, 0.0, "its feet stop")
-	assert_almost_eq(float(child["walk"]["t0"]), 1.0 + DT, 0.00001, "and its walk waits with the clock")
+	assert_almost_eq(float(child.figure.walk["t0"]), 1.0 + DT, 0.00001, "and its walk waits with the clock")
 
 
 func test_a_waiting_figure_walking_up_into_a_fallen_row_duels_on() -> void:
@@ -363,13 +373,13 @@ func test_a_waiting_figure_walking_up_into_a_fallen_row_duels_on() -> void:
 	driver.run(_battle(a, b), DT, true, TUNE)
 	var waiting: Dictionary = a[1]
 	(a[0]["anim"] as AnimationPlayer).set_meta("fallen", true)  # the body
-	waiting["child"]["step_up"] = true
+	_child(waiting).figure.steps.step_up = true
 	var walker := {"key": "A:0", "code": "A", "slot": 0, "anim": waiting["anim"], "child": waiting["child"],
-		"xz": Vector2(0, 10), "h": 1.0, "art": ART, "piece": {}}
+		"xz": Vector2(0, 10), "h": 1.0, "art": ART, "piece": Fixture.battle(null)}
 	driver.run(_battle([walker], b), DT, true, TUNE)
-	assert_false(waiting["child"].get("step_facing", false), "his walk up turns into his way: no release by his old key")
+	assert_false(_child(waiting).figure.steps.step_facing, "his walk up turns into his way: no release by his old key")
 	var turn: Dictionary = driver._pairs["A:0|B:0"]["turn"]
 	assert_true(is_same(turn["s"], walker["anim"]) or is_same(turn["d"], walker["anim"]), "the pair's turn plays on him, not the body")
-	waiting["child"]["walking"] = false  # arrived
+	_child(waiting).figure.walking = false  # arrived
 	driver.run(_battle([walker], b), DT, true, TUNE)
 	assert_true(driver.is_duelling(walker["anim"]), "and he is not handed back to his chain on arrival")

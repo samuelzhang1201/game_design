@@ -6,6 +6,7 @@ extends GutTest
 ## weapon is inside the struck figure, for every pairing of arms. `reach` itself
 ## is re-measured off the installed clips.
 
+const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 const Tip := preload("res://tests/map3d/weapon_tip.gd")
 const ARMS := ["infantry", "axemen", "heavy_infantry", "militia", "archers", "cavalry"]
@@ -83,9 +84,22 @@ func _fig(arm: String, code: String, xz: Vector2, size := -1.0) -> Dictionary:
 		lib.add_animation(name, clip)
 	anim.add_animation_library("", lib)
 	add_child_autofree(anim)
-	return {"key": code + ":0", "code": code, "slot": 0, "anim": anim, "xz": xz, "art": art, "piece": {},
+	return {"key": code + ":0", "code": code, "slot": 0, "anim": anim, "xz": xz, "art": art, "piece": Fixture.battle(null),
 		"h": float(art["size"]) if size < 0.0 else size,
-		"child": {"height_m": _body[arm]["height_m"], "extent": _body[arm]["extent"]}}
+		"child": _made(_body[arm]["height_m"], _body[arm]["extent"])}
+
+
+## A duel figure of this height and rest extent (model metres).
+static func _made(height_m: float, extent: Vector2) -> Map3DPiece:
+	var p := Fixture.figure(null)
+	p.build.height_m = height_m
+	p.build.extent = extent
+	return p
+
+
+## The figure piece of a duel record.
+static func _child(f: Dictionary) -> Map3DPiece:
+	return f["child"]
 
 
 ## Where `f`'s blow strikes when it stands at `xz` facing `yaw` (world XZ).
@@ -97,7 +111,7 @@ static func _tip(f: Dictionary, clip: String, xz: Vector2, yaw: float) -> Vector
 ## How far `tip` lies outside `f`'s drawn rest box standing at `xz` facing `yaw` (0: inside).
 static func _outside(f: Dictionary, xz: Vector2, yaw: float, tip: Vector2) -> float:
 	var rel := tip - xz
-	var box: Vector2 = (f["child"]["extent"] as Vector2) * Map3DDuel.scale_of(f)
+	var box: Vector2 = _child(f).build.extent * Map3DDuel.scale_of(f)
 	var side := absf(rel.dot(Vector2(cos(yaw), -sin(yaw))))
 	var fwd := absf(rel.dot(Vector2(-sin(yaw), -cos(yaw))))
 	return Vector2(maxf(side - box.x, 0.0), maxf(fwd - box.y, 0.0)).length()
@@ -105,8 +119,8 @@ static func _outside(f: Dictionary, xz: Vector2, yaw: float, tip: Vector2) -> fl
 
 func test_spacing_is_the_blows_reach_at_the_miniatures_scale() -> void:
 	var art := {"duel": "STRIKE:SLASH;JAB", "reach": "SLASH:0,1.0;JAB:0,0.4"}
-	var s := {"h": 0.8, "art": art, "child": {"height_m": 2.0, "extent": Vector2(0.5, 0.25)}}  # k 0.4: half side 0.2, half length 0.1
-	var d := {"h": 0.6, "art": {}, "child": {"height_m": 1.5, "extent": Vector2(0.25, 0.2)}}  # k 0.4: 0.1, 0.08
+	var s := {"h": 0.8, "art": art, "child": _made(2.0, Vector2(0.5, 0.25))}  # k 0.4: half side 0.2, half length 0.1
+	var d := {"h": 0.6, "art": {}, "child": _made(1.5, Vector2(0.25, 0.2))}  # k 0.4: 0.1, 0.08
 	assert_almost_eq(Map3DDuel.scale_of(s), 0.4, 1e-6)
 	assert_almost_eq(Map3DDuel.clearance(s, d), 0.18, 1e-6, "face to face: half lengths 0.1 + 0.08")
 	assert_almost_eq(Map3DDuel.spacing(s, d, "SLASH", 1.0), 0.4, 1e-6, "1.0 m x 0.4")
@@ -120,7 +134,7 @@ func test_spacing_is_the_blows_reach_at_the_miniatures_scale() -> void:
 	assert_almost_eq(Map3DDuel.pair_spacing(s, d, 1.0, 0.0, 0.1), 0.2, 1e-6, "the least of 0.44 and 0.2")
 	# two riders each turned 30 degrees (side 0.5, forward 0.866): flank to flank, their boxes
 	# (half side 1, half length 3) part across their long sides: (1 + 1) / sin 30 = 4
-	var rider := {"h": 1.0, "art": {"reach": "STAB:0.5,0.8660254"}, "child": {"height_m": 1.0, "extent": Vector2(1.0, 3.0)}}
+	var rider := {"h": 1.0, "art": {"reach": "STAB:0.5,0.8660254"}, "child": _made(1.0, Vector2(1.0, 3.0))}
 	assert_almost_eq(Map3DDuel.bearing(rider["art"]), PI / 6.0, 1e-6)
 	assert_almost_eq(Map3DDuel.clearance(rider, rider), 4.0, 1e-5)
 	assert_almost_eq(Map3DDuel.bearing({"reach": "A:0.6,0.8;B:0,0.5"}), atan2(0.6, 0.8) / 2.0, 1e-6, "the mean of its blows' bearings")
@@ -153,7 +167,7 @@ func test_partners_are_never_pushed_apart() -> void:
 static func _overlap(a: Dictionary, xa: Vector2, yaw_a: float, b: Dictionary, xb: Vector2, yaw_b: float) -> float:
 	var axes := func(yaw: float) -> Array: return [Vector2(cos(yaw), -sin(yaw)), Vector2(-sin(yaw), -cos(yaw))]
 	var half := func(f: Dictionary, yaw: float, n: Vector2) -> float:
-		var e: Vector2 = (f["child"]["extent"] as Vector2) * Map3DDuel.scale_of(f)
+		var e: Vector2 = _child(f).build.extent * Map3DDuel.scale_of(f)
 		var ax: Array = axes.call(yaw)
 		return e.x * absf(n.dot(ax[0])) + e.y * absf(n.dot(ax[1]))
 	var least := INF
@@ -176,8 +190,8 @@ func test_every_blow_of_every_pairing_lands() -> void:
 			var d := _fig(da, "D", Vector2(0, -Map3DDuel.pair_spacing(_fig(sa, "S", Vector2.ZERO), _fig(da, "D", Vector2.ZERO), 1.0, 0.04, 0.12)))
 			var yaw_s := Map3DUnits.facing_yaw(Map3DDuel.strike_heading(Vector2(0, -1), s["art"]))
 			var yaw_d := Map3DUnits.facing_yaw(Map3DDuel.strike_heading(Vector2(0, 1), d["art"]))
-			s["child"]["duel_yaw"] = yaw_s
-			d["child"]["duel_yaw"] = yaw_d
+			_child(s).figure.steps.yaw = yaw_s
+			_child(d).figure.steps.yaw = yaw_d
 			if not Map3DDuel.strikes(s["art"]):
 				continue
 			var thrown := Map3DDuel.strikes_at(s, d, 1.0, 0.04, 0.12)
@@ -186,12 +200,12 @@ func test_every_blow_of_every_pairing_lands() -> void:
 			for clip: String in thrown:
 				var tt := {"sf": s, "df": d, "s": s["anim"], "strike": clip, "spacing": Map3DDuel.spacing(s, d, clip, 1.0, 0.04, 0.12)}
 				Map3DDuelMelee.lay({"figs": [s, d], "turn": tt}, TUNE)
-				var at_s: Vector2 = s["child"].get("reach_offset", Vector2.ZERO)
-				var at_d: Vector2 = (d["xz"] as Vector2) + d["child"].get("reach_offset", Vector2.ZERO)
+				var at_s: Vector2 = _child(s).figure.steps.reach_offset
+				var at_d: Vector2 = (d["xz"] as Vector2) + _child(d).figure.steps.reach_offset
 				for f: Dictionary in [s, d]:
-					assert_lt((f["child"].get("reach_offset", Vector2.ZERO) as Vector2).length(), maxf(float(s["h"]), float(d["h"])) - 0.001,
+					assert_lt(_child(f).figure.steps.reach_offset.length(), maxf(float(s["h"]), float(d["h"])) - 0.001,
 						"%s %s on %s: inside step_max_h" % [sa, clip, da])
-					f["child"].erase("reach_offset")  # the next blow is laid from where they stand
+					_child(f).figure.steps.reach_offset = Vector2.ZERO  # the next blow is laid from where they stand
 				var tip := _tip(s, clip, at_s, yaw_s)
 				var miss := _outside(d, at_d, yaw_d, tip) / maxf(float(s["h"]), float(d["h"]))
 				var bound := 0.0 if sa == "infantry" and da == "infantry" else OFF_LINE_H
@@ -216,20 +230,20 @@ func test_drawn_blows_land_in_the_running_fight() -> void:
 			for i in 400:
 				driver.run([{"id": 1, "rounds": 1, "across": Vector2(1, 0), "a": a, "b": b, "scrum": scrum}], DT, true, TUNE)
 				for f: Dictionary in a + b:
-					f["child"]["walking"] = false  # no walks here: each step arrives at once
+					_child(f).figure.walking = false  # no walks here: each step arrives at once
 				for hit: Dictionary in driver.take_impacts():
 					var s: Dictionary = hit["striker"]
 					var d: Dictionary = hit["struck"]
 					var clip := String((s["anim"] as AnimationPlayer).current_animation)
 					var drawn := func(f: Dictionary) -> Vector2:
-						return (f["xz"] as Vector2) + f["child"].get("duel_offset", Vector2.ZERO) + f["child"].get("reach_offset", Vector2.ZERO)
-					var miss := _outside(d, drawn.call(d), float(d["child"]["duel_yaw"]),
-						_tip(s, clip, drawn.call(s), float(s["child"]["duel_yaw"]))) / maxf(float(s["h"]), float(d["h"]))
+						return (f["xz"] as Vector2) + _child(f).figure.steps.offset + _child(f).figure.steps.reach_offset
+					var miss := _outside(d, drawn.call(d), _child(d).figure.steps.yaw,
+						_tip(s, clip, drawn.call(s), _child(s).figure.steps.yaw)) / maxf(float(s["h"]), float(d["h"]))
 					assert_lte(miss, OFF_LINE_H, "%s %s on %s (scrum %s): %.4f h off" % [pairing[0 if s["code"] == "A" else 1], clip, d["code"], scrum, miss])
 					landed += 1
 			assert_gt(landed, 3, "%s against %s (scrum %s): blows were struck" % [pairing[0], pairing[1], scrum])
 			if pairing == ["cavalry", "cavalry"]:  # stood one behind the other along (0, -1): seen down it, one hid the other
-				var line: Vector2 = (b[0]["xz"] as Vector2) + b[0]["child"].get("duel_offset", Vector2.ZERO) \
-					- (a[0]["xz"] as Vector2) - a[0]["child"].get("duel_offset", Vector2.ZERO)
+				var line: Vector2 = (b[0]["xz"] as Vector2) + _child(b[0]).figure.steps.offset \
+					- (a[0]["xz"] as Vector2) - _child(a[0]).figure.steps.offset
 				assert_gt(absf(Vector2(0, -1).angle_to(line)), deg_to_rad(20.0),
 					"riders (scrum %s) pass flank to flank, off the line they came in on" % scrum)

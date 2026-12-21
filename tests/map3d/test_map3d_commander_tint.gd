@@ -1,4 +1,5 @@
 extends GutTest
+const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 ## The commander's coat in his realm's colour (Map3DCommanderFigure.set_tint, called by
 ## Map3DCommanderRider.sync): the dye his realm's soldiers wear
 ## (Map3DUnitDress.tint_of), on the body surface only, so a foe's commander is not the crown's man
@@ -32,9 +33,9 @@ func _overlay() -> ShaderMaterial:
 func _soldiers_dye(repo: DataRepository, realm: String) -> Color:
 	var fig := (GameArt.table(GameArt.ARMY_MODELS).of("infantry") as PackedScene).instantiate() as Node3D
 	add_child_autofree(fig)
-	var piece := {"figs": [fig], "model": "infantry"}
+	var piece := Fixture.of_model("infantry", null, [], [fig])
 	Map3DUnitDress.dress(repo, piece, realm, GameArt.table(GameArt.UNIT_REALM_TINT))
-	return piece["tint"]
+	return piece.looks.tint
 
 
 func _layer(repo: DataRepository, state: GameState) -> Map3DLayerUnits:
@@ -146,10 +147,10 @@ func test_on_the_map_the_crowns_commanders_share_their_soldiers_colour() -> void
 	var bodies: Array = []
 	for reg: Dictionary in MapRegiments.regiments_of(repo, crown, state):
 		var piece := layer.built_piece(String(reg["regiment_code"]))
-		var rider := Map3DCommanderRider.of_piece(piece) if not piece.is_empty() else null
+		var rider := Map3DCommanderRider.of_piece(piece)
 		if rider == null:
 			continue
-		assert_eq(_dye(rider), piece["tint"], "%s: his coat is his unit's tunic colour" % reg["regiment_code"])
+		assert_eq(_dye(rider), piece.looks.tint, "%s: his coat is his unit's tunic colour" % reg["regiment_code"])
 		assert_eq(_dye(rider), Map3DUnitDress.tint_of(repo, crown))
 		bodies.append(_mesh(rider).get_surface_override_material(0))
 	assert_gt(bodies.size(), 1, "the fixture has several commanded crown units")
@@ -171,7 +172,7 @@ func test_on_the_map_a_seen_foes_commander_wears_the_foes_colour() -> void:
 	var theirs := Map3DCommanderRider.of_piece(layer.built_piece(foe))
 	assert_not_null(theirs, "a seen enemy unit shows its commander")
 	if theirs == null: return
-	assert_eq(_dye(theirs), layer.built_piece(foe)["tint"], "in his own soldiers' colour")
+	assert_eq(_dye(theirs), layer.built_piece(foe).looks.tint, "in his own soldiers' colour")
 	assert_eq(_dye(theirs), Map3DUnitDress.tint_of(repo, realm))
 	assert_ne(_dye(theirs), Map3DUnitDress.tint_of(repo, crown), "not the crown's: the sides part without reading the flag")
 	var mesh := _mesh(theirs)

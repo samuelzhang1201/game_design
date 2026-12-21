@@ -93,8 +93,8 @@ func _site(ctx: Map3DContext, origin: Vector2, case: String, view: Map3DView, co
 		var ceiling := float(candidates[0]["score"]) - 1.0
 		candidates = candidates.filter(func(c: Dictionary) -> bool: return float(c["score"]) >= ceiling)
 	var presenter := Map3DUnitCamps.new()
-	var piece: Dictionary = view._units._build.pieces[code]
-	var scale_m := (piece["node"] as Node3D).basis.get_scale().x * view._units.camp_size_ratio
+	var piece: Map3DPiece = view._units._build.pieces[code]
+	var scale_m := piece.build.node.basis.get_scale().x * view._units.camp_size_ratio
 	var shown_best := -1
 	for candidate: Dictionary in candidates.slice(0, 180):
 		var metres := ArmyRoute.pack_to_metres(ctx.repo, candidate["at"])

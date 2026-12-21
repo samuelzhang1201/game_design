@@ -20,8 +20,14 @@ static func apply(piece: Dictionary, a: float) -> void:
 	if is_equal_approx(float(piece.get("alpha", 1.0)), a):
 		return
 	piece["alpha"] = a
-	for m: MeshInstance3D in Map3DUnits.meshes(piece["node"]):
-		m.transparency = 1.0 - a
+	fade(piece["node"], a)
+
+
+## Every mesh under `node` see-through by 1 - `a`, set only where it differs.
+static func fade(node: Node3D, a: float) -> void:
+	for m: MeshInstance3D in Map3DUnits.meshes(node):
+		if not is_equal_approx(m.transparency, 1.0 - a):
+			m.transparency = 1.0 - a
 
 
 ## Whether courier `id`, gone from the state, fades where he delivered — his

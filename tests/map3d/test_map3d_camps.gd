@@ -86,7 +86,7 @@ func test_saved_site_stays_put_and_facilities_stand_plumb_on_their_own_slope() -
 	var site := ArmyRoute.pack_to_metres(repo, Vector2(100, 100))
 	var camp := {"phase": "camped", "build_progress": 1000, "site": {"x_m": site.x, "y_m": site.y}}
 	presenter.apply_snapshot({"absolute_day": 10, "camps": {"u": camp}})
-	presenter.sync(layer, ctx, ctx.game, Map3DQualityView.new(ctx.repo).road_step(), "u", {"extent": Vector2.ZERO}, Vector2.ZERO, 0.0, 1.0, 0.0)
+	presenter.sync(layer, ctx, ctx.game, Map3DQualityView.new(ctx.repo).road_step(), "u", null, Vector2.ZERO, 0.0, 1.0, 0.0)
 	var a := root.get_node("CommandTent") as Node3D
 	var b := root.get_node("TentA") as Node3D
 	assert_eq(a.global_basis.y, Vector3.UP)
@@ -98,19 +98,19 @@ func test_saved_site_stays_put_and_facilities_stand_plumb_on_their_own_slope() -
 	camp["move_not_before_day"] = 11
 	presenter.apply_snapshot({"absolute_day": 10, "camps": {"u": camp}})
 	share[0] = 0.75
-	presenter.sync(layer, ctx, ctx.game, Map3DQualityView.new(ctx.repo).road_step(), "u", {"extent": Vector2.ZERO}, Vector2(300, 300), PI, 1.0, 0.0)
+	presenter.sync(layer, ctx, ctx.game, Map3DQualityView.new(ctx.repo).road_step(), "u", null, Vector2(300, 300), PI, 1.0, 0.0)
 	assert_eq(root.global_position, anchored, "the regiment's movement and turn cannot drag its saved camp")
 	assert_almost_eq(a.scale.y, 0.5, 0.001)
 	assert_false(b.visible)
 	camp["under_attack"] = true
 	presenter.apply_snapshot({"absolute_day": 10, "camps": {"u": camp}})
 	share[0] = 0.875
-	presenter.sync(layer, ctx, ctx.game, Map3DQualityView.new(ctx.repo).road_step(), "u", {"extent": Vector2.ZERO}, Vector2.ZERO, 0.0, 1.0, 0.0)
+	presenter.sync(layer, ctx, ctx.game, Map3DQualityView.new(ctx.repo).road_step(), "u", null, Vector2.ZERO, 0.0, 1.0, 0.0)
 	assert_almost_eq(a.scale.y, 0.25, 0.001, "attack cannot rebuild dismantled facilities")
 	# A suspended day's save can be loaded with a fresh UI clock fraction.
 	presenter.apply_snapshot({"absolute_day": 10, "day_committed": true, "camps": {"u": camp}})
 	share[0] = 0.0
-	presenter.sync(layer, ctx, ctx.game, Map3DQualityView.new(ctx.repo).road_step(), "u", {}, Vector2.ZERO, 0.0, 1.0, 0.0)
+	presenter.sync(layer, ctx, ctx.game, Map3DQualityView.new(ctx.repo).road_step(), "u", null, Vector2.ZERO, 0.0, 1.0, 0.0)
 	assert_false(a.visible, "the resolved packing day cannot rebuild on a blocked encounter")
 
 
@@ -135,7 +135,7 @@ func test_rigid_facilities_are_removed_without_squashing_people_or_carts() -> vo
 	for built: int in [375, 625, 875]:
 		presenter.apply_snapshot({"absolute_day": 10, "camps": {"u": {"phase": "building", "build_progress": built,
 			"site": {"x_m": site.x, "y_m": site.y}}}})
-		presenter.sync(layer, ctx, ctx.game, Map3DQualityView.new(ctx.repo).road_step(), "u", {"extent": Vector2.ZERO}, Vector2.ZERO, 0.0, 1.0, 0.0)
+		presenter.sync(layer, ctx, ctx.game, Map3DQualityView.new(ctx.repo).road_step(), "u", null, Vector2.ZERO, 0.0, 1.0, 0.0)
 		for label: String in ["SupplyCart", "Watch", "Stores"]:
 			assert_eq((root.get_node(NodePath(label)) as Node3D).scale, Vector3.ONE, label + " retains physical proportions")
 
@@ -156,7 +156,7 @@ func test_steep_facility_footprints_are_refused_instead_of_perched_at_the_high_c
 	assert_false(presenter._clear(ctx, h, box, []), "twice the permitted ground drop must be refused")
 	assert_null(Map3DUnitCamps.clear_site(Vector2(100, 100), 10.0,
 		func(p: Vector2) -> bool:
-			h["at"] = p
+			h["at"] =p
 			return presenter._clear(ctx, h, box, [])), "no bounded candidate can hide a uniformly steep plot")
 
 
@@ -202,7 +202,7 @@ func test_canopy_coverage_rejects_a_footprint_and_respects_pack_origin_and_image
 	assert_true(presenter._clear(ctx, h, box, []), "only the red canopy channel blocks the plot")
 	woods.set_pixel(2, 2, Color(1.0 / 255.0, 0, 0, 1))
 	assert_false(presenter._clear(ctx, h, box, []), "any canopy coverage under the footprint blocks it")
-	h["at"] = Vector2(1400, 2400)
+	h["at"] =Vector2(1400, 2400)
 	assert_true(presenter._clear(ctx, h, box, []), "image bounds are checked before reading")
 
 func test_recreating_the_view_cannot_move_camp_with_regiment_facing_or_formation() -> void:
@@ -221,6 +221,6 @@ func test_recreating_the_view_cannot_move_camp_with_regiment_facing_or_formation
 		layer.add_child(root)
 		presenter.camps["u"] = root
 		presenter.apply_snapshot(snapshot)
-		presenter.sync(layer, ctx, ctx.game, Map3DQualityView.new(ctx.repo).road_step(), "u", {"extent": Vector2.ONE if yaw == 0.0 else Vector2(9, 9)}, Vector2.ZERO, yaw, 1.0, 6.0)
+		presenter.sync(layer, ctx, ctx.game, Map3DQualityView.new(ctx.repo).road_step(), "u", null, Vector2.ZERO, yaw, 1.0, 6.0)
 		transforms.append(root.transform)
 	assert_eq(transforms[0], transforms[1], "camp belongs to its saved site across screen recreation")

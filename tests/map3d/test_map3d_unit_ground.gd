@@ -12,15 +12,15 @@ class FakeUnits extends Map3DLayerUnits:
 	func shown_positions() -> Dictionary:
 		return pos
 
-	func built_piece(code: String) -> Dictionary:
-		return pieces.get(code, {})
+	func built_piece(code: String) -> Map3DPiece:
+		return pieces.get(code)
 
 
-func _piece(at: Vector2, k := 10.0) -> Dictionary:
+func _piece(at: Vector2, k := 10.0) -> Map3DPiece:
 	var piece := Map3DFormation.of_regiment(SuiteData.repo(), {"regiment_code": "r", "type": "infantry"},
 		{"figures": 2, "slots": [Vector2(-0.5, 0), Vector2(0.5, 0)]}, 1.0)
-	add_child_autofree(piece["node"])
-	(piece["node"] as Node3D).transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * k), Vector3(at.x, 0, at.y))
+	add_child_autofree(piece.build.node)
+	piece.build.node.transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * k), Vector3(at.x, 0, at.y))
 	return piece
 
 
@@ -28,7 +28,7 @@ func test_every_figure_gets_one_shade_that_shows_round_him() -> void:
 	var piece := _piece(Vector2.ZERO)
 	Map3DUnitGround.shade(SuiteData.repo(), piece)
 	Map3DUnitGround.shade(SuiteData.repo(), piece)
-	for fig: Node3D in piece["figs"]:
+	for fig: Node3D in piece.build.figs:
 		var patches := fig.find_children("*", "Sprite3D", true, false)
 		assert_eq(patches.size(), 1, "one shade a figure, however often the piece is dressed")
 		var patch := patches[0] as Sprite3D
@@ -65,7 +65,7 @@ func test_the_boxes_follow_the_drawn_pieces() -> void:
 	camera.far = 50000.0
 	camera.look_at_from_position(Vector3(5000, 10, 0), Vector3(9000, 0, 0))
 	var seen := ground.boxes(units, SuiteData.repo(), Vector2.ZERO, 50000.0, 0.1, camera.get_frustum())
-	assert_eq(seen.map(func(b: Dictionary) -> float: return roundf(b["at"].x)), [9000.0], "none behind the camera")
+	assert_eq(seen.map(func(b: Dictionary) -> float: return roundf((b["at"] as Vector2).x)), [9000.0], "none behind the camera")
 	units.shown = false
 	assert_eq(ground.boxes(units, SuiteData.repo(), Vector2.ZERO, 50000.0, 0.1), [], "hidden pieces clear nothing")
 

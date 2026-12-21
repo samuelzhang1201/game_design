@@ -1,4 +1,5 @@
 extends GutTest
+const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 ## The dust a marching column raises (Map3DLayerDust, Map3DDustGround): puffs by the metres walked,
 ## at the figures' feet and behind the rear rank, one shape at every pace, held by a paused clock,
@@ -15,7 +16,7 @@ class FakeUnits extends Map3DLayerUnits:
 	var pieces: Dictionary = {}
 
 	func shown_positions() -> Dictionary: return pos
-	func built_piece(code: String) -> Dictionary: return pieces.get(code, {})
+	func built_piece(code: String) -> Map3DPiece: return pieces.get(code)
 
 
 ## A weather whose look the test sets: (wet, mud, snow, overcast).
@@ -73,7 +74,10 @@ func _piece(code: String, n: int, footprint: String, at := Vector2.ZERO) -> void
 		fig.position = Vector3(0, 0, (float(i) - float(n - 1) * 0.5) * _h * 0.5)
 		figs.append(fig)
 	node.position = Vector3(at.x, 50.0, at.y)
-	_units.pieces[code] = {"node": node, "figs": figs, "footprint": footprint, "layout": "block"}
+	var piece := Fixture.piece(node, [], figs)
+	piece.build.footprint = footprint
+	piece.build.layout = "block"
+	_units.pieces[code] = piece
 
 
 ## `code` walks `heights` east in strides of `stride` piece heights, the day going on by `days`.
@@ -83,7 +87,7 @@ func _march(code: String, heights: float, stride := 0.1, days := 0.0) -> void:
 		var to: Vector2 = _units.pos.get(code, Vector2.ZERO) + Vector2(_h * stride, 0)
 		_units.pos[code] = to
 		if _units.pieces.has(code):
-			(_units.pieces[code]["node"] as Node3D).position = Vector3(to.x, 50.0, to.y)
+			_units.pieces[code].build.node.position = Vector3(to.x, 50.0, to.y)
 		_share += days / float(n)
 		_dust.step()
 
@@ -219,7 +223,7 @@ func test_a_puff_is_written_once() -> void:
 
 func test_a_battle_raises_no_march_dust() -> void:
 	_piece("r", 3, "infantry")
-	_units.pieces["r"]["layout"] = "physical_groups"
+	_units.pieces["r"] = Fixture.battle(_units.pieces["r"].build.node)
 	_start("r")
 	_march("r", 3.0)
 	assert_eq(_dust.puff_count(), 0)

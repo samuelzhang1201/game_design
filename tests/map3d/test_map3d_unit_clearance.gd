@@ -26,13 +26,13 @@ func _half_extents(repo: DataRepository, state: GameState) -> Dictionary:
 		if out.has(arm):
 			continue
 		var built := Map3DFormation.of_regiment(repo, reg, full, 1.6)
-		if built.is_empty():
+		if built == null:
 			continue
 		var k := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), view_h, ref_m,
-			float(built["height_m"]), built["size"])
-		var ext: Vector2 = built["extent"]
+			float(built.build.height_m), built.build.size)
+		var ext: Vector2 = built.build.extent
 		out[arm] = maxf(ext.x, ext.y) * k * to_pack_m
-		(built["node"] as Node).free()
+		(built.build.node as Node).free()
 	return out
 
 

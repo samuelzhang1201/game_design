@@ -1,4 +1,5 @@
 extends GutTest
+const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 ## A halt into GARRISON lands on a footfall (Map3DUnitSettle) with its Equip sound in step, the cavalry gallops, and the
 ## infantry's GARRISON loops without a jump.
@@ -27,7 +28,7 @@ func test_steps_parse_sorted_from_the_row() -> void:
 func test_the_infantry_settles_on_its_steps_with_a_sound_that_does_not_loop() -> void:
 	var repo := SuiteData.repo()
 	assert_eq(Map3DUnitSettle.steps_of(repo.army_art["infantry"]).size(), 2, "one left and one right footfall a loop")
-	var stream := Map3DUnitSound.settle_sound_of({"model": "infantry"}) as AudioStreamWAV
+	var stream := Map3DUnitSound.settle_sound_of(Fixture.of_model("infantry")) as AudioStreamWAV
 	assert_not_null(stream)
 	if stream != null:
 		assert_eq(stream.loop_mode, AudioStreamWAV.LOOP_DISABLED)
@@ -36,11 +37,11 @@ func test_the_infantry_settles_on_its_steps_with_a_sound_that_does_not_loop() ->
 
 func test_the_horsed_arms_march_to_the_gallop() -> void:
 	for piece: String in ["cavalry", "royal"]:
-		var stream := Map3DUnitSound.sound_of({"model": piece})
+		var stream := Map3DUnitSound.sound_of(Fixture.of_model(piece))
 		assert_true(stream != null and stream.resource_path.ends_with("march_gallop.wav"), piece)
 
 
-func _marching_piece(at_s: float) -> Dictionary:
+func _marching_piece(at_s: float) -> Map3DPiece:
 	var anim := AnimationPlayer.new()
 	var lib := AnimationLibrary.new()
 	var clip := Animation.new()
@@ -51,7 +52,10 @@ func _marching_piece(at_s: float) -> Dictionary:
 	add_child_autofree(anim)
 	anim.play("MARCH")
 	anim.seek(at_s, true)
-	return {"anims": [anim], "steps": STEPS, "action": Map3DLayerUnits.MARCH}
+	var piece := Fixture.piece(null, [anim])
+	piece.build.steps = STEPS
+	piece.clip.action = Map3DLayerUnits.MARCH
+	return piece
 
 
 func test_a_halt_into_garrison_is_held_once_and_dropped_on_a_new_march() -> void:
@@ -60,23 +64,23 @@ func test_a_halt_into_garrison_is_held_once_and_dropped_on_a_new_march() -> void
 	var settle := Map3DUnitSettle.new()
 	var piece := _marching_piece(1.0)
 	assert_true(settle.holds(repo, "r", piece, Map3DLayerUnits.GARRISON), "held for the footfall")
-	assert_true(piece.get("settling", false), "its figures keep their pace")
+	assert_true(piece.clip.settling, "its figures keep their pace")
 	assert_true(settle.holds(repo, "r", piece, Map3DLayerUnits.GARRISON), "still held, not restarted")
 	assert_eq(settle.pending_count(), 1)
 	settle.cancel("r", piece)
 	assert_eq(settle.pending_count(), 0)
-	assert_false(piece.has("settling"))
+	assert_false(piece.clip.settling)
 	assert_false(settle.holds(repo, "r", piece, Map3DLayerUnits.STANDBY), "only GARRISON is held")
-	piece["steps"] = []
+	piece.build.steps = []
 	assert_false(settle.holds(repo, "r", piece, Map3DLayerUnits.GARRISON), "no steps: at once")
 
 
 func test_a_settling_piece_keeps_its_pace() -> void:
 	var repo := SuiteData.repo()
 	var piece := _marching_piece(0.0)
-	var anim: AnimationPlayer = piece["anims"][0]
+	var anim: AnimationPlayer = piece.build.anims[0]
 	anim.speed_scale = 3.0
-	piece["settling"] = true
+	piece.clip.settling = true
 	var day := {"from": Vector2.ZERO, "to": Vector2.ZERO, "s0": 0.0}
 	Map3DUnitRig.keep_pace(repo, piece, day, 0.5, 1, "r")
 	assert_eq(anim.speed_scale, 3.0, "held at the march's pace, not reset to 1")

@@ -16,7 +16,7 @@ var cam: Map3DCameraView
 var game: Map3DGameView
 var selected := false
 var _snapshot: Dictionary = {}
-var _piece: Dictionary = {}
+var _piece: Map3DPiece
 var _track: Dictionary = {}
 var _rect := Rect2()
 var _observing := false
@@ -32,7 +32,7 @@ func set_preview(on: bool) -> void:
 	if not Engine.is_editor_hint() or not is_inside_tree():
 		return
 	Map3DPreview.clear_generated(self)
-	_piece.clear()
+	_piece = null
 	transform = Transform3D.IDENTITY
 	if on:
 		var context := Map3DPreview.context_for(self)
@@ -57,7 +57,7 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 	if ctx != null and day == _day and key != _route_key and key.slice(0, 2) == _route_key.slice(0, 2):
 		_origin_m = position_m(game.day_share())
 		_start_share = game.day_share()
-		var anim: AnimationPlayer = _piece.get("anim")
+		var anim: AnimationPlayer = _anim()
 		var command := Map3DAnimator.clip_named(anim, String(Map3DAnimator.row_of(ctx.repo.map3d_animation,
 			Map3DSituations.KING_COMMANDING).get("action", ""))) if anim != null else ""
 		_command_s = anim.get_animation(command).length if command != "" else 0.0
@@ -96,12 +96,19 @@ func step(delta: float) -> void:
 		visible = false
 		return
 	visible = true
-	if _piece.is_empty():
+	if _piece == null:
 		var figure := model.instantiate() as Node3D
 		add_child(figure)
 		var span := Map3DUnits.model_size(figure)
-		_piece = {"node": self, "figs": [figure], "height_m": maxf(span.y, 0.01),
-			"extent": Map3DUnits.stand_extent(figure), "anim": Map3DUnits.find_anim(figure), "action": ""}
+		var b := Map3DPieceBuild.new()
+		b.node = self
+		b.figs = [figure]
+		b.height_m = maxf(span.y, 0.01)
+		b.extent = Map3DUnits.stand_extent(figure)
+		var anim := Map3DUnits.find_anim(figure)
+		if anim != null:
+			b.anims = [anim]
+		_piece = Map3DPiece.new(b)
 	var metres := position_m(game.day_share())
 	var at := ctx.to_world(metres / ArmyRoute.metres_per_pack_px(ctx.repo))
 	var path: Array = _snapshot.get("king_path", [])
@@ -115,18 +122,18 @@ func step(delta: float) -> void:
 	var yaw := Map3DUnits.yaw_for(heading, Vector2.ZERO, at)
 	var ref_m := Map3DGeometry.distance_for_bar(ctx.repo, ctx.meta, ctx.repo.bal("map3d_zoom_start_scale"), cam.view_size.y)
 	var scale_m := Map3DUnits.scale_for(ctx.repo, ctx.repo.bal("map3d_fov_deg"), cam.view_size.y,
-		ref_m, float(_piece["height_m"]), size_ratio)
+		ref_m, _piece.build.height_m, size_ratio)
 	Map3DUnitRig.seat(ctx.repo, ctx.height_at, _piece, at, yaw, scale_m)
 	Map3DUnitGlow.place(ctx.repo, ctx.height_at, _piece, selected, scale_m)
-	var anim: AnimationPlayer = _piece["anim"]
+	var anim := _anim()
 	if anim != null:
 		var row := row_for(moving)
 		var action := String(row.get("action", ""))
 		var clip := Map3DAnimator.clip_named(anim, action)
 		if clip != "":
-			if _piece["action"] != action:
+			if _piece.clip.action != action:
 				Map3DAnimator.play(anim, clip, float(row["blend_s"]))
-				_piece["action"] = action
+				Map3DUnitAction.set_action(_piece, action)
 			var length := anim.get_animation(clip).length
 			anim.speed_scale = Map3DUnitRig.gait_rate(at.distance_to(_previous) / maxf(delta, 0.001),
 				scale_m, length, stride_m, ctx.repo.bal("map3d_unit_anim_min"),
@@ -134,8 +141,13 @@ func step(delta: float) -> void:
 
 	_previous = at
 	_command_s = maxf(_command_s - delta, 0.0)
-	_rect = Map3DUnits.screen_box(cam.camera, position, float(_piece["height_m"]) * scale_m,
-		(_piece["extent"] as Vector2).x * scale_m, cam.viewport_px_scale())
+	_rect = Map3DUnits.screen_box(cam.camera, position, _piece.build.height_m * scale_m,
+		_piece.build.extent.x * scale_m, cam.viewport_px_scale())
+
+
+## The king's AnimationPlayer, null before his figure is made (or with none).
+func _anim() -> AnimationPlayer:
+	return _piece.build.anims[0] if _piece != null and not _piece.build.anims.is_empty() else null
 
 
 static func entry(snapshot: Dictionary, repo: DataRepository, state: GameState) -> Dictionary:

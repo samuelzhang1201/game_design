@@ -9,23 +9,36 @@ extends RefCounted
 var settle := Map3DUnitSettle.new()  ## a halt into GARRISON held to the next footfall
 
 
-## Put a piece's figures into an action by name (Map3DUnitRig.play_piece).
-static func play(repo: DataRepository, code: String, piece: Dictionary, action: String) -> void:
-	Map3DUnitRig.play_piece(repo, piece, code, action, float(piece.get("blend_s", 0.0)))
+## Keeps the action `piece`'s figures play (`clip.action`), what `sync` compares the picked
+## one with. "" has the next sync play its clip again (a stepped turn's end, Map3DUnitTurn.stop).
+static func set_action(piece: Map3DPiece, action: String) -> void:
+	piece.clip.action = action
+
+
+## Put a piece's figures into an action by name (Map3DUnitRig.play_piece), at its row's blend.
+static func play(repo: DataRepository, code: String, piece: Map3DPiece, action: String) -> void:
+	set_action(piece, action)
+	Map3DUnitRig.play_piece(repo, piece, code, action, piece.clip.blend_s)
+
+
+## Put a piece's figures into `action` at `blend_s`, its row's blend from now on.
+static func play_row(repo: DataRepository, code: String, piece: Map3DPiece, action: String, blend_s: float) -> void:
+	piece.clip.blend_s = blend_s
+	play(repo, code, piece, action)
 
 
 ## Pick and play `code`'s clip from its situations; `walking` whether it walks
 ## its march now, `battle_action` its battle's projected action ("" none).
-func sync(ctx: Map3DContext, game: Map3DGameView, code: String, piece: Dictionary, walking: bool, battle_action: String) -> void:
+func sync(ctx: Map3DContext, game: Map3DGameView, code: String, piece: Map3DPiece, walking: bool, battle_action: String) -> void:
 	var st := game.state()
 	var order := ArmyRoute.order_of(ctx.repo, st, code) if st != null else ArmySystem.ORDER_STANDBY
 	var stance := BattleSystem.stance_of(st, code) if st != null else ""
 	var picked := Map3DAnimator.pick(ctx.repo.map3d_animation,
-		Map3DSituations.regiment(walking or bool(piece.get("easing", false)), order, stance, battle_action),
-		String(piece.get("model", "")))
+		Map3DSituations.regiment(walking or (piece.in_battle() and piece.battle.easing), order, stance, battle_action),
+		piece.build.model)
 	var action := String(picked.get("action", ""))
-	piece["blend_s"] = float(picked.get("blend_s", 0.0))  # its row's blend (map3d_animation.csv)
-	if String(piece.get("action", "")) == action:
+	piece.clip.blend_s = float(picked.get("blend_s", 0.0))  # its row's blend (map3d_animation.csv)
+	if piece.clip.action == action:
 		settle.cancel(code, piece)  # marching on: a held halt is dropped
-	elif piece.get("layout", "") == "physical_groups" or not settle.holds(ctx.repo, code, piece, action):  # a halt into GARRISON waits for the footfall
+	elif piece.in_battle() or not settle.holds(ctx.repo, code, piece, action):  # a halt into GARRISON waits for the footfall
 		play(ctx.repo, code, piece, action)  # each figure's clip looked up only on a change

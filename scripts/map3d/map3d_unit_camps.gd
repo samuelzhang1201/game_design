@@ -59,7 +59,7 @@ static func behind(xz: Vector2, yaw: float, d: float) -> Vector2:
 	return xz + Vector2(sin(yaw), cos(yaw)) * d
 
 
-func sync(layer: Node3D, ctx: Map3DContext, game: Map3DGameView, road_step: float, code: String, _piece: Dictionary, _xz: Vector2,
+func sync(layer: Node3D, ctx: Map3DContext, game: Map3DGameView, road_step: float, code: String, _piece: Map3DPiece, _xz: Vector2,
 		_yaw: float, k: float, back_m: float) -> void:
 	var state: Dictionary = (_snapshot.get("camps", {}) as Dictionary).get(code, {})
 	var key := asset_key(state) if not code.begins_with(Sighting.GHOST_CODE) else ""

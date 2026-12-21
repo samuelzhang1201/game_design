@@ -1,4 +1,5 @@
 extends GutTest
+const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 ## A group's figures do not march in lock-step: each
 ## starts its clip at a hashed phase, jitters its pace (clamped after), and trails
@@ -94,8 +95,11 @@ func test_an_exact_figure_plays_the_rate_over_its_stature() -> void:
 		var a := AnimationPlayer.new()
 		node.add_child(a)
 		anims.append(a)
-	var piece := {"node": node, "anims": anims, "clip_s": 2.0, "stride_m": 4.0, "exact_pace": true,
-		"statures": [0.9, 1.0, 1.25]}
+	var piece := Fixture.piece(node, anims)
+	piece.build.clip_s = 2.0
+	piece.build.stride_m = 4.0
+	piece.build.exact_pace = true
+	piece.build.statures = [0.9, 1.0, 1.25]
 	Map3DUnitRig.keep_pace(repo, piece, {"from": Vector2.ZERO, "to": Vector2(800.0, 0.0), "s0": 0.0}, 0.1, 1, "R1")
 	assert_almost_eq((anims[0] as AnimationPlayer).speed_scale, 5.0 / 0.9, 0.0001)
 	assert_almost_eq((anims[1] as AnimationPlayer).speed_scale, 5.0, 0.0001)
@@ -115,12 +119,12 @@ func test_an_exact_regiment_stands_its_figures_at_their_statures() -> void:
 	var built := Map3DFormation.of_regiment(repo, reg,
 		{"slots": [Vector2(0, 0), Vector2(1, 0), Vector2(2, 0)]}, 1.0)
 	var spread := repo.bal("map3d_march_stature_spread")
-	var figs: Array = built["figs"]
+	var figs: Array = built.build.figs
 	for i in figs.size():
 		var s := Map3DMarchLag.stature(String(reg["regiment_code"]), i, spread)
 		assert_almost_eq((figs[i] as Node3D).scale.x, s, 0.0001)
-		assert_almost_eq(float(built["statures"][i]), s, 0.0001)
-	(built["node"] as Node3D).free()
+		assert_almost_eq(float(built.build.statures[i]), s, 0.0001)
+	built.build.node.free()
 
 
 func test_tau_in_the_balance_range() -> void:
@@ -156,7 +160,7 @@ func test_blended_play_still_seeks_march_phase() -> void:
 
 
 ## A piece of two figures at x = -1 and +1, lag cap 0.2 m (tau range 0.25..0.7).
-func _lag_piece() -> Dictionary:
+func _lag_piece() -> Map3DPiece:
 	var node := Node3D.new()
 	add_child_autofree(node)
 	var figs: Array = []
@@ -168,8 +172,10 @@ func _lag_piece() -> Dictionary:
 	var glow := Node3D.new()
 	glow.name = "Map3DUnitGlow"
 	node.add_child(glow)  # a selection quad, after the figures were taken
-	return {"node": node, "figs": figs, "lag_cap": 0.2,
-		"slots": [Vector3(-1, 0, 0), Vector3(1, 0, 0)]}
+	var piece := Fixture.piece(node, [], figs)
+	piece.build.lag_cap = 0.2
+	piece.build.slots = [Vector3(-1, 0, 0), Vector3(1, 0, 0)]
+	return piece
 
 
 func test_steady_lag_is_tau_over_max_times_cap() -> void:
@@ -179,21 +185,21 @@ func test_steady_lag_is_tau_over_max_times_cap() -> void:
 	repo.balance["map3d_march_lag_max_s"] = 0.7
 	var piece := _lag_piece()
 	Map3DUnitRig.lag(repo, piece, "reg_a", Vector2(1, 0), 0.0)  # builds the caches
-	piece["taus"] = [0.25, 0.5]
+	piece.lag.taus = [0.25, 0.5]
 	Map3DUnitRig.lag(repo, piece, "reg_a", Vector2(3, 0), 5.0)
-	var figs: Array = piece["figs"]
+	var figs: Array = piece.build.figs
 	assert_almost_eq((figs[0] as Node3D).position.x, -1.0 - 0.0714286, 0.00001)
 	assert_almost_eq((figs[1] as Node3D).position.x, 1.0 - 0.142857, 0.00001)
-	var glow: Node3D = (piece["node"] as Node3D).get_child(2)
+	var glow: Node3D = piece.build.node.get_child(2)
 	assert_eq(glow.position, Vector3.ZERO, "the glow is never a figure")
 
 
 func test_figures_settle_back_and_pause_freezes() -> void:
 	var piece := _lag_piece()
 	Map3DUnitRig.lag(repo, piece, "reg_a", Vector2(1, 0), 0.0)
-	piece["taus"] = [0.25, 0.5]
+	piece.lag.taus = [0.25, 0.5]
 	Map3DUnitRig.lag(repo, piece, "reg_a", Vector2(3, 0), 5.0)
-	var figs: Array = piece["figs"]
+	var figs: Array = piece.build.figs
 	var held := (figs[1] as Node3D).position
 	Map3DUnitRig.lag(repo, piece, "reg_a", Vector2.ZERO, 0.0)
 	assert_eq((figs[1] as Node3D).position, held, "dt 0: a paused column keeps its offsets")
@@ -201,7 +207,7 @@ func test_figures_settle_back_and_pause_freezes() -> void:
 		Map3DUnitRig.lag(repo, piece, "reg_a", Vector2.ZERO, 5.0)
 	assert_eq((figs[0] as Node3D).position, Vector3(-1, 0, 0), "settled in its slot")
 	assert_eq((figs[1] as Node3D).position, Vector3(1, 0, 0))
-	assert_eq((piece["node"] as Node3D).get_child(2).position, Vector3.ZERO, "glow put")
+	assert_eq(piece.build.node.get_child(2).position, Vector3.ZERO, "glow put")
 
 
 ## Battle bodies are lone figures, index 0 under their own code: a looped strike
@@ -232,7 +238,9 @@ func test_standing_figures_play_their_own_rate() -> void:
 		node.add_child(a)
 		anims.append(a)
 	(anims[7] as AnimationPlayer).set_meta("duel", {})
-	var piece := {"node": node, "anims": anims, "clip_s": 2.0, "stride_m": 4.0}
+	var piece := Fixture.piece(node, anims)
+	piece.build.clip_s = 2.0
+	piece.build.stride_m = 4.0
 	Map3DUnitRig.keep_pace(repo, piece, {"from": Vector2.ZERO, "to": Vector2.ZERO, "s0": 0.0}, 0.5, 1, "R1")
 	var rates := {}
 	for i in 7:

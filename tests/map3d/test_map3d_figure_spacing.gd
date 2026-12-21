@@ -44,21 +44,21 @@ func test_entering_a_battle_keeps_the_figures_spacing() -> void:
 	var xz := func(node: Node3D) -> Vector2: return Vector2(node.global_position.x, node.global_position.z)
 	var before := {}
 	for code: String in [foe, String(Play.land_regiments(repo, 400)[0])]:
-		var block: Dictionary = layer.built_piece(code)
-		assert_ne(block.get("layout", ""), "physical_groups")
-		before[code] = [_pitch((block["figs"] as Array).map(xz)), _span((block["figs"] as Array).map(xz))]
+		var block: Map3DPiece = layer.built_piece(code)
+		assert_ne(block.build.layout, "physical_groups")
+		before[code] = [_pitch((block.build.figs as Array).map(xz)), _span((block.build.figs as Array).map(xz))]
 	assert_false(BattleContacts.discover_contacts(repo, state).is_empty(), "real contact starts the encounter")
 	layer.refresh()
 	layer.step(0.1)  # the walk-in begins: it lasts its farthest walker's paced length (Map3DBattleWalk.walk_in_s)
 	var walk_s := 0.0
 	for code: String in before:
-		for group: Dictionary in layer.built_piece(code)["groups"]:
-			walk_s = maxf(walk_s, float(group["piece"].get("walk", {}).get("s", 0.0)))
+		for group: Map3DPiece.Group in layer.built_piece(code).battle.groups:
+			walk_s = maxf(walk_s, float(group.figure.figure.walk.get("s", 0.0)))
 	layer.step(walk_s + 0.1)
 	for code: String in before:
-		var piece: Dictionary = layer.built_piece(code)
-		assert_eq(piece.get("layout", ""), "physical_groups")
-		var stood: Array = (piece["groups"] as Array).map(func(group: Dictionary) -> Vector2: return xz.call(group["piece"]["node"]))
+		var piece: Map3DPiece = layer.built_piece(code)
+		assert_eq(piece.build.layout, "physical_groups")
+		var stood: Array = piece.battle.groups.map(func(group: Map3DPiece.Group) -> Vector2: return xz.call(group.figure.build.node))
 		gut.p("%s: block %.2f / %.2f m, battle %.2f / %.2f m" % [code, before[code][0], before[code][1], _pitch(stood), _span(stood)])
 		assert_almost_eq(_pitch(stood), float(before[code][0]), 0.5, code + " keeps its spacing into the battle")
 		assert_almost_eq(_span(stood), float(before[code][1]), 0.5, code + " keeps its whole block into the battle")

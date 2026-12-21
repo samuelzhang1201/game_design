@@ -13,18 +13,19 @@ const TREAD := 0.4  ## the least MARCH rate of a man wheeling on the spot: his f
 
 
 ## Where the men of a battle piece stand as drawn, [{xz, yaw}].
-static func starts_of(piece: Dictionary) -> Array:
-	return (piece["groups"] as Array).map(func(group: Dictionary) -> Dictionary:
-		var node: Node3D = group["piece"]["node"]
+static func starts_of(piece: Map3DPiece) -> Array:
+	return piece.battle.groups.map(func(group: Map3DPiece.Group) -> Dictionary:
+		var node := group.figure.build.node
 		return {"xz": Vector2(node.global_position.x, node.global_position.z), "yaw": node.global_rotation.y})
 
 
 ## `piece` (just built, not yet seated) is to be walked into from `starts`.
-static func begin(piece: Dictionary, starts: Array) -> void:
+static func begin(piece: Map3DPiece, starts: Array) -> void:
 	if starts.is_empty():
 		return
-	piece["rally"] = {"starts": starts}
-	for anim: AnimationPlayer in piece["anims"]:
+	piece.rally = Map3DPiece.Rally.new()
+	piece.rally.starts = starts
+	for anim: AnimationPlayer in piece.build.anims:
 		Map3DClipChain.stop(anim)
 		anim.set_meta("duel", true)
 
@@ -32,64 +33,67 @@ static func begin(piece: Dictionary, starts: Array) -> void:
 ## The figures still on their way stood where they have got to, on the ground under them: after
 ## every seating or trail of the piece, which put them in their places. The first call pairs
 ## them with their starts (Map3DBattleWalk.lanes: no two ways cross).
-static func lay(repo: DataRepository, piece: Dictionary, height_at: Callable) -> void:
-	var rally: Dictionary = piece.get("rally", {})
-	if rally.is_empty() or not piece.has("seat_key"):
+static func lay(repo: DataRepository, piece: Map3DPiece, height_at: Callable) -> void:
+	var rally := piece.rally
+	if rally == null or piece.seat.key.is_empty():
 		return
-	if rally.has("starts"):
-		var ahead := _forward(float(piece["seat_key"][1]))
-		rally["men"] = Map3DBattleWalk.lanes(rally["starts"], range((piece["figs"] as Array).size()).map(
+	var seat_yaw := float(piece.seat.key[1])
+	if not rally.starts.is_empty():
+		var ahead := _forward(seat_yaw)
+		rally.men = Map3DBattleWalk.lanes(rally.starts, range(piece.build.figs.size()).map(
 			func(i: int) -> Dictionary: return {"xz": _place_of(piece, i)}), Vector2(-ahead.y, ahead.x))
-		rally.erase("starts")
-	var node: Node3D = piece["node"]
-	for i in (rally["men"] as Array).size():
-		var man: Dictionary = rally["men"][i]
-		var fig: Node3D = piece["figs"][i]
+		rally.starts = []
+	var node := piece.build.node
+	for i in rally.men.size():
+		var man: Dictionary = rally.men[i]
+		var fig: Node3D = piece.build.figs[i]
 		if man.is_empty():
 			continue
 		var xz: Vector2 = man["xz"]
 		fig.position = node.transform.affine_inverse() * Vector3(xz.x, node.position.y, xz.y)
-		fig.rotation.y = float(man["yaw"]) - float(piece["seat_key"][1])
+		fig.rotation.y = float(man["yaw"]) - seat_yaw
 	Map3DUnitRig.plant(repo, height_at, piece)
 
 
 ## One frame of `code`'s men on their way; the last one in, the piece is an ordinary one.
-static func step(repo: DataRepository, piece: Dictionary, code: String, delta: float, height_at: Callable) -> void:
-	var rally: Dictionary = piece.get("rally", {})
-	if not rally.has("men") or delta <= 0.0:
+static func step(repo: DataRepository, piece: Map3DPiece, code: String, delta: float, height_at: Callable) -> void:
+	var rally := piece.rally
+	if rally == null or rally.men.is_empty() or delta <= 0.0:
 		return
-	var k := (piece["node"] as Node3D).transform.basis.get_scale().x
-	var clip_s := float(piece["clip_s"])
-	var own := float(piece["stride_m"]) * k / clip_s if clip_s > 0.0 else 0.0
-	var centre: Vector2 = piece["seat_key"][0]
-	var marched := centre.distance_to(rally.get("centre", centre)) / delta
-	rally["centre"] = centre
+	var k := piece.build.node.transform.basis.get_scale().x
+	var clip_s := piece.build.clip_s
+	var own := piece.build.stride_m * k / clip_s if clip_s > 0.0 else 0.0
+	var centre: Vector2 = piece.seat.key[0]
+	var marched := centre.distance_to(rally.centre if rally.has_centre else centre) / delta
+	rally.centre = centre
+	rally.has_centre = true
 	var pace := maxf(own * repo.bal("map3d_rally_pace"), marched * repo.bal("map3d_rally_catch"))
 	var turn := deg_to_rad(repo.bal("map3d_rally_turn_deg_per_s")) * delta
-	for i in (rally["men"] as Array).size():
-		var man: Dictionary = rally["men"][i]
+	for i in rally.men.size():
+		var man: Dictionary = rally.men[i]
 		if man.is_empty():
 			continue
 		var to := _place_of(piece, i)
-		var there := walk(man, to, float(piece["seat_key"][1]), pace * delta, turn)
-		var anim: AnimationPlayer = piece["anims"][i]
+		var there := walk(man, to, float(piece.seat.key[1]), pace * delta, turn)
+		var anim: AnimationPlayer = piece.build.anims[i]
+		var fig: Node3D = piece.build.figs[i]
 		if there:
-			rally["men"][i] = {}
-			(piece["figs"][i] as Node3D).rotation.y = 0.0
-			(piece["figs"][i] as Node3D).position = piece["slots"][i] + _trail(piece, i)
+			rally.men[i] = {}
+			fig.rotation.y = 0.0
+			fig.position = piece.build.slots[i] + _trail(piece, i)
 			Map3DDuelPace.hand_back({"anim": anim, "piece": piece, "key": "%s:%d" % [code, i]},
 				{"chain_lo": repo.bal("map3d_unit_chain_rest_min_s"), "chain_hi": repo.bal("map3d_unit_chain_rest_max_s"),
 				"rows": repo.map3d_animation})
-			piece["pace_key"] = []  # he takes the piece's own pace again (Map3DUnitRig.keep_pace)
+			Map3DUnitRig.drop_pace(piece)  # he takes the piece's own pace again (Map3DUnitRig.keep_pace)
 			continue
 		var closing := Map3DAnimator.row_of(repo.map3d_animation, Map3DSituations.RALLY_CLOSING)
 		var march := Map3DAnimator.clip_named(anim, String(closing.get("action", "")))
-		if march != "" and bool(piece.get("running", true)) and anim.current_animation != march:
+		if march != "" and piece.lag.running and anim.current_animation != march:
 			Map3DAnimator.play_from(anim, march, float(closing["blend_s"]), Map3DMarchLag.phase(code, i))
-		var stature := (piece["figs"][i] as Node3D).scale.x
+		var stature := fig.scale.x
 		anim.speed_scale = maxf(TREAD, float(man["moved"]) / delta / (own * stature)) if own > 0.0 else 1.0
-	if (rally["men"] as Array).all(func(man: Dictionary) -> bool: return man.is_empty()):
-		piece.erase("rally")
+	if rally.men.all(func(man: Dictionary) -> bool: return man.is_empty()):
+		piece.rally = null
 	lay(repo, piece, height_at)
 
 
@@ -97,22 +101,23 @@ static func step(repo: DataRepository, piece: Dictionary, code: String, delta: f
 ## `layer` and added to `leaving` ({code, node, anim, clip, rate, speed, yaw, t}), or, the unit
 ## `dead`, to `duels` as bodies (Map3DDuelDriver.fall). They go straight away from the foe they faced,
 ## so where the unit marched to is not told.
-static func leave(layer: Node3D, leaving: Array, piece: Dictionary, code: String, dead: bool, repo: DataRepository,
+static func leave(layer: Node3D, leaving: Array, piece: Map3DPiece, code: String, dead: bool, repo: DataRepository,
 		duels: Map3DDuelDriver) -> void:
-	var art: Dictionary = repo.army_art.get(String(piece.get("model", "")), {})
-	var away := Map3DUnits.facing_yaw(-WarFront.facing_vector(int(piece.get("facing_deg", 0))))
+	var art: Dictionary = repo.army_art.get(piece.build.model, {})
+	var away := Map3DUnits.facing_yaw(-WarFront.facing_vector(piece.battle.facing_deg))
 	var hurry := repo.bal("map3d_leave_pace")
-	for group: Dictionary in piece["groups"]:
-		var child: Dictionary = group["piece"]
-		(child["node"] as Node3D).reparent(layer)
+	for group: Map3DPiece.Group in piece.battle.groups:
+		var child := group.figure
+		var node := child.build.node
+		node.reparent(layer)
 		if dead:
 			duels.fall(child, art, {"rows": repo.map3d_animation})
 			continue
-		child["walking"] = false  # a duel's step he was on is over
-		var k := (child["node"] as Node3D).global_basis.get_scale().x
-		_set_off(leaving, code, child["node"], child["anims"][0],
+		Map3DBattleGroups.halt(child)  # a duel's step he was on is over
+		var k := node.global_basis.get_scale().x
+		_set_off(leaving, code, node, child.build.anims[0],
 			String(Map3DAnimator.row_of(repo.map3d_animation, Map3DSituations.LEAVING_FIELD).get("action", "")), hurry,
-			hurry * float(child["stride_m"]) * k / maxf(float(child["clip_s"]), 0.0001), away)
+			hurry * child.build.stride_m * k / maxf(child.build.clip_s, 0.0001), away)
 	var rider := Map3DCommanderRider.of_piece(piece)
 	if rider != null and rider.visible:
 		var man := rider.let_go(layer)
@@ -185,11 +190,11 @@ static func _forward(yaw: float) -> Vector2:
 
 
 ## How far figure `i` trails its slot on the march (Map3DUnitRig.lag).
-static func _trail(piece: Dictionary, i: int) -> Vector3:
-	return piece["lags"][i] if piece.has("lags") else Vector3.ZERO
+static func _trail(piece: Map3DPiece, i: int) -> Vector3:
+	return piece.lag.lags[i] if not piece.lag.lags.is_empty() else Vector3.ZERO
 
 
 ## Figure `i`'s own place in the piece, world XZ.
-static func _place_of(piece: Dictionary, i: int) -> Vector2:
-	var at: Vector3 = (piece["node"] as Node3D).transform * (piece["slots"][i] + _trail(piece, i))
+static func _place_of(piece: Map3DPiece, i: int) -> Vector2:
+	var at: Vector3 = piece.build.node.transform * (piece.build.slots[i] + _trail(piece, i))
 	return Vector2(at.x, at.z)

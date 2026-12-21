@@ -61,7 +61,7 @@ func day_of(ctx: Map3DContext, game: Map3DGameView, code: String) -> Dictionary:
 ## One frame of a marching piece: along its day, its pace and its lag (the
 ## turn follows in turn_piece, after the action is synced). `place` re-seats
 ## the piece; true when it moved along its march (the HUD redraws).
-func step_piece(ctx: Map3DContext, game: Map3DGameView, code: String, piece: Dictionary, delta: float, place: Callable) -> bool:
+func step_piece(ctx: Map3DContext, game: Map3DGameView, code: String, piece: Map3DPiece, delta: float, place: Callable) -> bool:
 	var repo := ctx.repo
 	var moved := false
 	var now: Vector2 = _shown_xz[code]
@@ -80,40 +80,46 @@ func step_piece(ctx: Map3DContext, game: Map3DGameView, code: String, piece: Dic
 
 ## The turn after the action is synced: a facing set at the day's end turns the
 ## piece without a camera move; a visible piece turns toward its wanted yaw.
-func turn_piece(ctx: Map3DContext, game: Map3DGameView, code: String, piece: Dictionary, delta: float, turn_deg_per_s: float,
+func turn_piece(ctx: Map3DContext, game: Map3DGameView, code: String, piece: Map3DPiece, delta: float, turn_deg_per_s: float,
 		place: Callable) -> void:
 	var repo := ctx.repo
-	var node: Node3D = piece["node"]
+	var node := piece.build.node
 	var walks := walking(ctx, game, code)
 	var facing := ArmyRoute.facing_of(game.state(), code)
 	if facing != Vector2.ZERO:
-		_want_yaw[code] = Map3DUnits.facing_yaw(facing, piece.get("stand_deg", 0.0))
+		_want_yaw[code] = Map3DUnits.facing_yaw(facing, piece.build.stand_deg)
 	if node.visible and (float(_yaw.get(code, 0.0)) != float(_want_yaw.get(code, 0.0)) or Map3DUnitTurn.turning(piece)):
-		_yaw[code] = Map3DUnitTurn.turn(repo, piece, float(_yaw.get(code, 0.0)), float(_want_yaw.get(code, 0.0)), delta, deg_to_rad(turn_deg_per_s), walks or piece.has("rally"))
+		_yaw[code] = Map3DUnitTurn.turn(repo, piece, float(_yaw.get(code, 0.0)), float(_want_yaw.get(code, 0.0)), delta, deg_to_rad(turn_deg_per_s), walks or piece.rally != null)
 		place.call(code, piece)  # re-seated: a long piece turned across a slope meets other ground
 	Map3DRally.step(repo, piece, code, delta, ctx.height_at)  # its men walking out of a battle
+
+
+## Keeps `k`, the camera's scale `piece` is drawn at, on its seat (`camp_scale`): a marching
+## piece's from `seat`, a battle block's from Map3DBattleGroups.place. Its camp and its rider read it.
+static func size_seat(piece: Map3DPiece, k: float) -> void:
+	piece.seat.camp_scale = k
 
 
 ## Stand a marching piece where it is SHOWN, at the camera's scale, facing its
 ## way, SEATED on its footprint (Map3DUnits.seat), so no part of a figure sinks into the slope.
 ## Its scale is kept on the piece (`camp_scale`).
-func seat(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, code: String, piece: Dictionary) -> void:
+func seat(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, code: String, piece: Map3DPiece) -> void:
 	var repo := ctx.repo
 	var xz: Vector2 = _shown_xz[code]
 	var ref_m := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), cam.view_size.y)
 	var k := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), cam.view_size.y, ref_m,
-		float(piece["height_m"]), piece["size"])
-	piece["camp_scale"] = k
+		piece.build.height_m, piece.build.size)
+	size_seat(piece, k)
 	var heading := Map3DUnitRig.heading_for(repo, game.state(), code, _track.get(code, {}))
-	_want_yaw[code] = Map3DUnits.facing_yaw(heading, piece.get("stand_deg", 0.0))
+	_want_yaw[code] = Map3DUnits.facing_yaw(heading, piece.build.stand_deg)
 	_yaw[code] = _yaw.get(code, _want_yaw[code])
 	var yaw := float(_yaw[code])
-	if piece.get("seat_key", []) != [xz, yaw, k]:  # a pan moves none of it: seated once per stand
-		piece["seat_key"] = [xz, yaw, k]
+	if piece.seat.key != [xz, yaw, k]:  # a pan moves none of it: seated once per stand
+		piece.seat.key = [xz, yaw, k]
 		Map3DUnitRig.seat(repo, ctx.height_at, piece, xz, yaw, k)
 		Map3DRally.lay(repo, piece, ctx.height_at)
 
 
 ## A battle piece faces its front: its yaw follows the battle's facing.
-func face_front(code: String, piece: Dictionary) -> void:
-	_yaw[code] = Map3DUnits.facing_yaw(WarFront.facing_vector(piece["facing_deg"]))
+func face_front(code: String, piece: Map3DPiece) -> void:
+	_yaw[code] = Map3DUnits.facing_yaw(WarFront.facing_vector(piece.battle.facing_deg))

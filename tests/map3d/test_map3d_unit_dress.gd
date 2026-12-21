@@ -1,4 +1,5 @@
 extends GutTest
+const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 ## Map3DUnitDress: each map figure's tunic wears its realm's colour (step
 ## 1), through an overlay material and a per-instance tint; the scene's own
 ## material is left alone.
@@ -20,7 +21,7 @@ func _figure(with_standard := false) -> Node3D:
 	return fig
 
 
-func _piece(n: int, model := "infantry") -> Dictionary:
+func _piece(n: int, model := "infantry") -> Map3DPiece:
 	var root := Node3D.new()
 	add_child_autofree(root)
 	var figs: Array = []
@@ -28,7 +29,7 @@ func _piece(n: int, model := "infantry") -> Dictionary:
 		var fig := _figure(i == 0)
 		root.add_child(fig)
 		figs.append(fig)
-	return {"node": root, "figs": figs, "model": model}
+	return Fixture.of_model(model, root, [], figs)
 
 
 func _table() -> ArtTable:
@@ -82,11 +83,11 @@ func test_sync_dresses_every_figure() -> void:
 	var table := _table()
 	var code := repo.resolve_realm("player_realm")
 	Map3DUnitDress.dress(repo, piece, code, table)
-	for fig: Node3D in piece["figs"]:
+	for fig: Node3D in piece.build.figs:
 		assert_same(_body(fig).material_overlay, table.of("infantry"))
 		assert_eq(_body(fig).get_instance_shader_parameter("realm_tint"), Map3DUnitDress.tint_of(repo, code))
 	# the bearer's standard is not a tunic
-	var cloth := (piece["figs"][0] as Node3D).get_child(1).get_child(0) as MeshInstance3D
+	var cloth := (piece.build.figs[0] as Node3D).get_child(1).get_child(0) as MeshInstance3D
 	assert_null(cloth.material_overlay)
 
 
@@ -94,30 +95,31 @@ func test_physical_groups_and_late_figures_are_dressed() -> void:
 	var repo := SuiteData.repo()
 	var a := _piece(2)
 	var b := _piece(1)
-	var piece := {"layout": "physical_groups", "groups": [{"piece": a}], "model": "infantry"}
+	var piece := Fixture.battle(null, [a])
+	piece.build.model = "infantry"
 	var table := _table()
 	var code := repo.resolve_realm("player_realm")
 	Map3DUnitDress.dress(repo, piece, code, table)
-	piece["groups"].append({"piece": b})   # a group placed after the first dressing
+	piece.battle.groups.append(Fixture.group(b, 1))   # a group placed after the first dressing
 	Map3DUnitDress.dress(repo, piece, code, table)
-	assert_same(_body(b["figs"][0]).material_overlay, table.of("infantry"))
-	assert_same(_body(a["figs"][1]).material_overlay, table.of("infantry"))
+	assert_same(_body(b.build.figs[0]).material_overlay, table.of("infantry"))
+	assert_same(_body(a.build.figs[1]).material_overlay, table.of("infantry"))
 
 
 func test_a_model_with_no_mask_is_left_bare() -> void:
 	var repo := SuiteData.repo()
 	var piece := _piece(2, "cavalry")
 	Map3DUnitDress.dress(repo, piece, repo.resolve_realm("player_realm"), _table())
-	for fig: Node3D in piece["figs"]:
+	for fig: Node3D in piece.build.figs:
 		assert_null(_body(fig).material_overlay)
 
 
 func test_war_room_material_untouched() -> void:
 	var repo := SuiteData.repo()
 	var piece := _piece(1)
-	var before := _body(piece["figs"][0]).get_active_material(0)
+	var before := _body(piece.build.figs[0]).get_active_material(0)
 	Map3DUnitDress.dress(repo, piece, repo.resolve_realm("player_realm"), _table())
-	assert_same(_body(piece["figs"][0]).get_active_material(0), before)
+	assert_same(_body(piece.build.figs[0]).get_active_material(0), before)
 
 
 func test_the_installed_table_tints_every_land_arm() -> void:
@@ -146,7 +148,7 @@ func test_every_installed_model_dresses_its_body_and_not_its_props() -> void:
 	for key: String in ["infantry", "cavalry", "royal", "archers", "axemen", "militia"]:
 		var fig := (models.of(key) as PackedScene).instantiate() as Node3D
 		add_child_autofree(fig)
-		Map3DUnitDress.dress(repo, {"figs": [fig], "model": key}, "", tints)
+		Map3DUnitDress.dress(repo, Fixture.of_model(key, null, [], [fig]), "", tints)
 		var atlas: Texture2D = (tints.of(key) as ShaderMaterial).get_shader_parameter("albedo_atlas")
 		var dressed := 0
 		for m: MeshInstance3D in Map3DUnits.meshes(fig):

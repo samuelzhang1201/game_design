@@ -47,15 +47,15 @@ func sync(repo: DataRepository, camera: Camera3D, pieces: Dictionary, delta: flo
 	var dists: Dictionary = {}
 	if camera != null:
 		for code: String in pieces:
-			var piece: Dictionary = pieces[code]
-			var node: Node3D = piece["node"]
-			if String(piece.get("action", "")) == Map3DLayerUnits.MARCH and node.visible \
+			var piece: Map3DPiece = pieces[code]
+			var node := piece.build.node
+			if piece.clip.action == Map3DLayerUnits.MARCH and node.visible \
 					and node.is_inside_tree() and sound_of(piece) != null:
 				dists[code] = camera.global_position.distance_to(node.global_position)
 	var loud := voiced(dists, int(repo.bal("map3d_unit_sound_voices")), repo.bal("map3d_unit_sound_far_m"))
 	var step_db := repo.bal("map3d_unit_sound_fade_db_s") * delta
 	for code: String in loud:
-		var node: Node3D = pieces[code]["node"]
+		var node := (pieces[code] as Map3DPiece).build.node
 		var here := ground.tread_at(Vector2(node.global_position.x, node.global_position.z)) if ground != null else Map3DDustGround.GRASS
 		var player := _player_for(code, pieces[code], _tread_of(repo, code, here, delta))
 		player.volume_db = move_toward(player.volume_db, gain_db(repo, float(dists[code])), step_db)
@@ -113,23 +113,23 @@ func playing_count() -> int:
 ## The loop `piece`'s arm marches to on `tread` (Map3DDustGround.TREADS), or null
 ## (an arm with none is silent). The table's entry is a loop, the same on every
 ## ground, or a table of loops by ground.
-static func sound_of(piece: Dictionary, tread := Map3DDustGround.GRASS) -> AudioStream:
+static func sound_of(piece: Map3DPiece, tread := Map3DDustGround.GRASS) -> AudioStream:
 	var table := GameArt.table(GameArt.UNIT_SOUNDS)
-	var art: Resource = table.of(String(piece.get("model", ""))) if table != null else null
+	var art: Resource = table.of(piece.build.model) if table != null else null
 	return (art.of(tread) if art is ArtTable else art) as AudioStream
 
 
 ## The sound `piece`'s arm settles into its guard with (Map3DUnitSettle), or null.
-static func settle_sound_of(piece: Dictionary) -> AudioStream:
+static func settle_sound_of(piece: Map3DPiece) -> AudioStream:
 	var table := GameArt.table(GameArt.UNIT_SETTLE_SOUNDS)
-	return table.of(String(piece.get("model", ""))) as AudioStream if table != null else null
+	return table.of(piece.build.model) as AudioStream if table != null else null
 
 
 ## Plays `stream` once from `piece`'s node at the camera distance's loudness
 ## (gain_db + map3d_unit_settle_db); nothing for a hidden piece, past far, or no
 ## stream. The player frees itself when the sound ends.
-static func one_shot(repo: DataRepository, camera: Camera3D, piece: Dictionary, stream: AudioStream) -> void:
-	var node: Node3D = piece.get("node")
+static func one_shot(repo: DataRepository, camera: Camera3D, piece: Map3DPiece, stream: AudioStream) -> void:
+	var node := piece.build.node
 	_play(repo, camera, node, stream, repo.bal("map3d_unit_settle_db"), "SettleSound")
 
 
@@ -163,7 +163,8 @@ static func _ring(repo: DataRepository, camera: Camera3D, events: Array, who: St
 		label: String) -> Array:
 	live = live.filter(func(p: Variant) -> bool: return is_instance_valid(p))
 	for e: Dictionary in events:
-		var node: Variant = (e.get(who, {}).get("child", {}) as Dictionary).get("node")  # the figure's group child
+		var child: Map3DPiece = (e.get(who, {}) as Dictionary).get("child")  # the figure's group child
+		var node: Variant = child.build.node if child != null else null
 		if is_instance_valid(node) and live.size() < int(repo.bal(key + "_voices")):
 			var player := _play(repo, camera, node, impact_sound_of(String(e.get("kind", ""))), repo.bal(key + "_db"), label)
 			if player != null:
@@ -217,7 +218,7 @@ static func _play(repo: DataRepository, camera: Camera3D, node: Node3D, stream: 
 	return player
 
 
-func _player_for(code: String, piece: Dictionary, tread: String) -> AudioStreamPlayer3D:
+func _player_for(code: String, piece: Map3DPiece, tread: String) -> AudioStreamPlayer3D:
 	var stream := sound_of(piece, tread)
 	var start_db := SILENT_DB
 	# a piece's node rebuilt under the same code frees the old player with it: check
@@ -238,7 +239,7 @@ func _player_for(code: String, piece: Dictionary, tread: String) -> AudioStreamP
 	player.stream = stream
 	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED  # the loudness is gain_db's
 	player.volume_db = start_db
-	(piece["node"] as Node3D).add_child(player)  # no owner: never saved
+	piece.build.node.add_child(player)  # no owner: never saved
 	player.get_viewport().audio_listener_enable_3d = true  # the map's SubViewport: its camera hears
 	player.play(_start_of(code, player.stream))
 	_players[code] = player

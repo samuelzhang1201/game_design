@@ -1495,18 +1495,19 @@ func _print_lines(battle: Dictionary, units: Map3DLayerUnits) -> void:
 	var h := 0.0
 	for side: String in ["att", "def"]:
 		for code: String in battle[side]:
-			var piece: Dictionary = units._build.pieces.get(code, {})
+			var piece: Map3DPiece = units._build.pieces.get(code)
 			var lo := INF
 			var hi := -INF
 			var across := Vector2(INF, -INF)
-			for group: Dictionary in piece.get("groups", []):
+			var groups: Array[Map3DPiece.Group] = piece.battle.groups if piece != null and piece.in_battle() else []
+			for group: Map3DPiece.Group in groups:
 				var at := (Map3DBattleGroups.stand_xz(units.ctx, piece, group) - place).dot(axis)
 				var side_at := (Map3DBattleGroups.stand_xz(units.ctx, piece, group) - place).dot(axis.orthogonal())
 				across = Vector2(minf(across.x, side_at), maxf(across.y, side_at))
 				lo = minf(lo, at)
 				hi = maxf(hi, at)
-				var child: Dictionary = group["piece"]
-				h = maxf(h, float(child.get("height_m", 0.0)) * (child["node"] as Node3D).global_basis.get_scale().y)
+				var child := group.figure
+				h = maxf(h, child.build.height_m * child.build.node.global_basis.get_scale().y)
 			if lo == INF:
 				continue
 			var wide := across.y - across.x
@@ -2435,7 +2436,11 @@ func battle_capture_check(ctx: Map3DContext, measured: Dictionary, loaded_hash: 
 			for field: String in ["count", "role", "x_m", "y_m"]:
 				if node[field] != row[field]:
 					return {"error": "source/model field mismatch: " + code + ":" + field}
-			var expected := Map3DBattleGroups.stand_xz(ctx, pieces.get(code, {}), row)
+			var piece: Map3DPiece = pieces.get(code)
+			var groups: Array = piece.battle.groups.filter(func(g: Map3DPiece.Group) -> bool: return g.slot == int(row["slot"])) \
+				if piece != null and piece.in_battle() else []
+			var expected := Map3DBattleGroups.stand_xz(ctx, piece, groups[0]) if not groups.is_empty() \
+				else ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo, Vector2i(int(row["x_m"]), int(row["y_m"]))))
 			var actual := Vector2(node["xz_world"][0], node["xz_world"][1])
 			var yaw := Map3DUnits.facing_yaw(WarFront.facing_vector(sampled["facing_deg"]))
 			if expected.distance_to(actual) > 0.0001 or absf(wrapf(float(node["yaw_rad"]) - yaw, -PI, PI)) > 0.0001:
