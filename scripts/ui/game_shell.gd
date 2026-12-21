@@ -83,15 +83,17 @@ var _overlays_made := false
 
 ## The overlay steps in the order they were always made; each is one frame
 ## when stepwise. Heavy ones stand alone (measured).
-const OVERLAY_STEPS: Array[StringName] = [&"_make_ledger", &"_make_war_room", &"_make_missive",
-	&"_make_laws", &"_make_report_popup", &"_make_info", &"_make_bottom_bar", &"_make_news_ticker",
-	&"_make_fps_counter", &"_build_pause_menu", &"_finish_overlays"]
+func overlay_steps() -> Array[Callable]:
+	return [_make_ledger, _make_war_room, _make_missive, _make_laws, _make_report_popup, _make_info,
+		_make_bottom_bar, _make_news_ticker, _make_fps_counter, _build_pause_menu, _finish_overlays]
 
-## The step -> its scene, for the steps that read a big one (BootLoads asked for it).
-const OVERLAY_SCENE_OF := {&"_make_ledger": "res://scenes/screens/ledger_screen.tscn",
-	&"_make_war_room": "res://scenes/screens/war_room_screen.tscn",
-	&"_make_missive": "res://scenes/screens/missive_screen.tscn",
-	&"_make_laws": "res://scenes/screens/laws_screen.tscn"}
+## The scene a step reads, for the steps that read a big one (BootLoads asked
+## for it), else "".
+func overlay_scene_of(step: Callable) -> String:
+	return String({_make_ledger: "res://scenes/screens/ledger_screen.tscn",
+		_make_war_room: "res://scenes/screens/war_room_screen.tscn",
+		_make_missive: "res://scenes/screens/missive_screen.tscn",
+		_make_laws: "res://scenes/screens/laws_screen.tscn"}.get(step, ""))
 
 # --- Boot -------------------------------------------------------------------
 # The launch, in order: the heavy art starts loading on worker threads; the
@@ -104,19 +106,20 @@ const OVERLAY_SCENE_OF := {&"_make_ledger": "res://scenes/screens/ledger_screen.
 ## else its own, made before any child enters the tree (Session.of).
 var session: Session
 
-## The overlays in OVERLAY_STEPS order: one per frame when stepwise (a scene
+## The overlays in overlay_steps() order: one per frame when stepwise (a scene
 ## still on its worker thread is waited for in frames), all at once otherwise.
 ## Ends with overlays_ready.
 func make_overlays() -> void:
-	for step: StringName in OVERLAY_STEPS:
+	for step: Callable in overlay_steps():
 		if stepwise_overlays:
 			await get_tree().process_frame
-			while is_inside_tree() and OVERLAY_SCENE_OF.has(step) \
-					and ResourceLoader.load_threaded_get_status(OVERLAY_SCENE_OF[step]) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			var scene := overlay_scene_of(step)
+			while is_inside_tree() and scene != "" \
+					and ResourceLoader.load_threaded_get_status(scene) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 				await get_tree().process_frame
 			if not is_inside_tree():
 				return
-		call(step)
+		step.call()
 	_overlays_made = true
 	overlays_ready.emit()
 
@@ -127,7 +130,7 @@ func overlays_are_ready() -> bool:
 
 # --- Overlays ---------------------------------------------------------------
 # The panels that live above whichever screen shows, made once (most at
-# launch, OVERLAY_STEPS; a few on first use) and kept across screen swaps.
+# launch, overlay_steps(); a few on first use) and kept across screen swaps.
 # Each is made by new_overlay and placed by place_overlay, which records
 # what it does when the screen beneath it changes (its switch rule, used by
 # _settle_overlay); the stacking order is _overlays_in_order.
@@ -554,6 +557,6 @@ func _apply_dev_mode() -> void:
 func _wire_title(_menu: Node) -> void:
 	pass
 
-## One of OVERLAY_STEPS: the pause menu (GameRoot).
+## One of overlay_steps(): the pause menu (GameRoot).
 func _build_pause_menu() -> void:
 	pass
