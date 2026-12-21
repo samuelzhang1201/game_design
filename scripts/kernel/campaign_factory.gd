@@ -2,8 +2,7 @@ class_name CampaignFactory
 extends RefCounted
 ## Builds a new reign's GameState from the data: the opening metrics, the
 ## council, the army and its personnel, the raid hosts, the town stores, the
-## laws, the prologue's scheduled beats. Moved out of GameState (which is now
-## the state alone) for the kernel (docs/architecture/ARCHITECTURE_CHANGES.md).
+## laws, the prologue's scheduled beats. GameState is the state alone.
 
 ## Why the last new_campaign returned null ("" after a good one): the kernel's
 ## own reason, not player wording.

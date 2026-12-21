@@ -1,6 +1,6 @@
 extends GutTest
-## No class reaches into another's privates (docs/architecture/ARCHITECTURE_CHANGES.md,
-## step 10): `SomeClass._name` from outside SomeClass's own file is refused, in
+## No class reaches into another's privates (CLAUDE.md, "Private is a double
+## underscore"): `SomeClass._name` from outside SomeClass's own file is refused, in
 ## the game's scripts, the tests and the tools alike. A member another class
 ## needs is public (no leading underscore); one only its own class uses keeps
 ## `_` (or `__`, root CLAUDE.md). A comment may mention a private; code may not.

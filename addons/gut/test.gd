@@ -806,7 +806,7 @@ func compare_deep(v1, v2, max_differences=null):
 ##    assert_eq({'a':1}, {'a':1})
 ## [/codeblock]
 func assert_eq(got, expected, text=""):
-	# bkw local patch (docs/architecture/ARCHITECTURE_CHANGES.md, "Test fixtures"):
+	# bkw local patch, to keep when GUT is upgraded:
 	# GUT decides container equality with `==` (comparator.simple), but before
 	# that it stringifies both sides and runs a GDScript DiffTool DEEP walk for
 	# the summary, ~2.4 s for a GameState.to_dict(). Equal containers of one
