@@ -72,6 +72,12 @@ func setup(law_id: String, titled: bool, gapped := false) -> void:
 		menu.set_item_metadata(menu.item_count - 1, v)
 
 
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
+
 ## The row's words in the current language, the chosen value kept (GameRoot
 ## calls it when the language changes).
 func reword() -> void:

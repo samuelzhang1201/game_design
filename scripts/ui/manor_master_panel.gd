@@ -113,6 +113,12 @@ func __title_columns() -> void:
 	for i in COLUMNS.size():
 		_tree.set_column_title(i, Words.word("ui.manors.column", COLUMNS[i]))
 
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
+
 ## The columns and the rows in the current language.
 func reword() -> void:
 	__title_columns()

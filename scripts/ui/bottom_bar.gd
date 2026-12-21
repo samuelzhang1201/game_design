@@ -165,9 +165,15 @@ func set_badge(tab: String, n: int) -> void:
 	b.set_meta("label", base)
 	b.text = base if n <= 0 else "%s (%d)" % [base, n]
 
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
+
 ## The tabs' badges in the current language: a tab's caption, just re-worded
-## from the table (SceneWords), is its new base (GameRoot calls it when the
-## language changes).
+## from the table (SceneWords), is its new base (on a language change, after
+## GameRoot has re-worded the scene texts).
 func reword() -> void:
 	for tab: String in _badges:
 		var b := button(tab)

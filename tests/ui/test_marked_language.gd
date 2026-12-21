@@ -143,6 +143,20 @@ func _panel() -> MapDetailPanel:
 	return p
 
 
+## A language change reaches a node that writes its own words through Godot's
+## NOTIFICATION_TRANSLATION_CHANGED: setting the locale is enough, nothing calls
+## its reword() by name.
+func test_setting_the_locale_rewords_a_node_with_words_of_its_own() -> void:
+	TranslationServer.set_locale("en")
+	var icon := ResourceIcon.create("treasury")
+	add_child_autofree(icon)
+	await wait_process_frames(1)
+	var english := icon.tooltip_text
+	TranslationServer.set_locale(MARKED)
+	assert_ne(icon.tooltip_text, english, "the tooltip follows the locale")
+	assert_eq(icon.tooltip_text, ResourceIcon.tooltip_of("treasury"), "in the new language")
+
+
 func test_the_cards_write_no_english_of_their_own() -> void:
 	var repo := session.kernel.data
 	var state := session.kernel.state
@@ -183,7 +197,6 @@ func test_the_screens_write_no_english_of_their_own() -> void:
 	await wait_process_frames(2)
 	# the root applies the saved language as it starts: the marked one again
 	TranslationServer.set_locale(MARKED)
-	r.reword_all()
 	await wait_process_frames(1)
 	var found: Array = _offences(r)
 	r._switch_to(GameShell.State.COURT)
@@ -204,7 +217,6 @@ func test_the_rooms_and_panels_write_no_english_of_their_own() -> void:
 	add_child_autofree(r)
 	await wait_process_frames(2)
 	TranslationServer.set_locale(MARKED)
-	r.reword_all()
 	r._switch_to(GameShell.State.COURT)
 	r.current_screen.enter_court(null)
 	await wait_process_frames(2)
@@ -234,7 +246,6 @@ func test_the_windows_write_no_english_of_their_own() -> void:
 	add_child_autofree(r)
 	await wait_process_frames(2)
 	TranslationServer.set_locale(MARKED)
-	r.reword_all()
 	r._switch_to(GameShell.State.COURT)
 	r.current_screen.enter_court(null)
 	await wait_process_frames(2)
@@ -274,7 +285,6 @@ func test_a_battle_writes_no_english_of_its_own() -> void:
 	add_child_autofree(r)
 	await wait_process_frames(2)
 	TranslationServer.set_locale(MARKED)
-	r.reword_all()
 	r._switch_to(GameShell.State.COURT)
 	r.current_screen.enter_court(null)
 	await wait_process_frames(2)

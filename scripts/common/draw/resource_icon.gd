@@ -54,8 +54,14 @@ func _ready() -> void:
 		__keyed = true
 	queue_redraw()
 
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
+
 ## The key's tooltip in the current language, when the tooltip is the key's
-## (GameRoot calls it when the language changes).
+## (again on a language change).
 func reword() -> void:
 	if __keyed:
 		tooltip_text = tooltip_of(key)

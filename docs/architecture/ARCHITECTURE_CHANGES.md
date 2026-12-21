@@ -344,3 +344,20 @@ How classes call each other is in `CLAUDE.md`, "Code architecture".
 | `session`, `_map3d`, `_map3d_theme`, `_map3d_military`, `_military`, `_military_view`, `set_military_view`, `set_map3d_view`, `set_map3d_theme`, `map3d_view`, `military_panel` on `CourtScreen` and on `ConversationScene` | once, on `ReignScreen` |
 | `TableLanding.play(root, screen: Control, …)` | `screen: ReignScreen` |
 | a stand-in screen in a test, a `Control` with `map3d_view()` | a `ReignScreen` |
+
+## A language change reaches each node through Godot's notification
+
+**Date:** 2026-12-21.
+
+`GameRoot.reword_all` walked the whole tree and called `reword()` on every node that
+`has_method("reword")`, the last call by name in the shell (#787). Godot already sends
+`NOTIFICATION_TRANSLATION_CHANGED` to every node in the tree when the locale changes, a parent
+before its children, so each class that writes its own words answers it in its own
+`_notification`, and `GameRoot` answers first with the scene texts those words build on.
+How a language change runs is in `docs/design/I18N.md`, "Changing the language".
+
+| Was | Now |
+|---|---|
+| `GameRoot.reword_all()`, called on the `"language"` setting and by tests after `set_locale` | `GameRoot._notification` → `__reword_scenes()` (SceneWords and `GameSettings.reword`); setting the locale is enough |
+| `n.has_method("reword")`, then `n.call("reword")` | each of `TopBar`, `BottomBar`, `MainMenu`, `ConversationScene`, `NewsTicker`, `LawRow`, `ManorMasterPanel`, `PrisonerPanel`, `ResourceIcon` calls its own `reword()` on the notification, once ready |
+| a new node with words of its own: a `reword()` GameRoot would find | a `reword()` and the same `_notification` |
