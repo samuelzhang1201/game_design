@@ -310,7 +310,8 @@ static func seed_metrics(data: DataRepository, state: GameState) -> void:
 	state.metrics["lord_strategic"] = float(int(p["lord"]["strategic"]) * st_months)
 	state.metrics["lord_civil"] = float(int(p["lord"]["civil"]) * cv_months)
 	state.metrics["strategic"] = float(int(p["realm_share"]["strategic"]) * st_months)
-	state.metrics["grain"] = float(int(p["realm_share"]["civil"]) * cv_months)
+	# The crown's granary opens short (PROLOGUE_ACTS.md §3.4): its own months, a fraction allowed.
+	state.metrics["grain"] = roundf(float(int(p["realm_share"]["civil"])) * data.bal("start_crown_civil_months"))
 
 ## The pack's treasuries of every town in a province the crown controls.
 static func crown_town_treasury(data: DataRepository, state: GameState) -> float:

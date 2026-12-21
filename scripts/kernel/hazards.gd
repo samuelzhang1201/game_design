@@ -180,3 +180,55 @@ static func pace_permille(repo: DataRepository, state: GameState, at: Vector2) -
 		@warning_ignore("integer_division")  # whole per mille
 		p = p * f / 1000
 	return p
+
+
+## A manor's chief good under the active hazards holding its cell, per mille
+## (1000 none): each kind's yield_permille, where `good` is one of its goods.
+static func yield_permille(repo: DataRepository, state: GameState, cell: int, good: String) -> int:
+	var p := 1000
+	for id: String in at_cell(state, cell):
+		var k := kind_of(repo, String(state.hazards[id]["kind"]))
+		if good in (k.get("goods", []) as Array):
+			@warning_ignore("integer_division")  # whole per mille
+			p = p * int(k.get("yield_permille", 1000)) / 1000
+	return p
+
+
+## The realm's toll this month: for each active hazard whose kind takes one,
+## {metric, delta, hazard: its label}, id order (PROLOGUE_ACTS.md §3.4).
+static func realm_toll(repo: DataRepository, state: GameState) -> Array:
+	var out: Array = []
+	for id: String in active_ids(state):
+		var k := kind_of(repo, String(state.hazards[id]["kind"]))
+		for pair: Array in [["unrest", "unrest"], ["peasant_contentment", "contentment"]]:
+			var d := float(k.get(pair[1], 0.0))
+			if not is_zero_approx(d):
+				out.append({"metric": pair[0], "delta": d, "hazard": state.hazards[id]["label"]})
+	return out
+
+
+## Lays `kind` over the manors of the player's realm whose chief good is one of
+## the kind's goods, from this tick for its months; its id is the kind's code in
+## lower case and its label the message hazard.label.<id>. Returns the id, or ""
+## when it is already laid or covers no manor.
+static func lay_over_goods(repo: DataRepository, state: GameState, kind: String) -> String:
+	var k := kind_of(repo, kind)
+	var id := kind.to_lower()
+	if k.is_empty() or state.hazards.has(id):
+		return ""
+	var goods: Array = k.get("goods", [])
+	var cells: Array = []
+	var provinces: Array = Array(MapOwnership.provinces_of(repo, state, repo.resolve_realm("player_realm")))
+	provinces.sort()
+	for province: String in provinces:
+		for cell: int in MapManors.manors_of_province(repo, province, state):
+			var focus: Dictionary = repo.manor_focus.get(ManorFocus.focus_of(repo, state, cell), {})
+			if String(focus.get("good_code", "")) in goods and not cells.has(cell):
+				cells.append(cell)
+	if cells.is_empty():
+		return ""
+	cells.sort()
+	var months := int(k["months"])
+	add(state, id, kind, Msg.make("hazard.label." + id), cells, state.tick,
+		state.tick + months if months > 0 else -1, "event")
+	return id

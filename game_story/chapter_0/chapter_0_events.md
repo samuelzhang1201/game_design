@@ -40,11 +40,11 @@ C0-06 puts four numbers on the table. They are checked once, in the last reckoni
 | | condition | why it is the lesson |
 |---|---|---|
 | The purse | `treasury>12000` | the dues of the realm's houses, less the court |
-| The stores | `grain>45000` | the civil pool: food, timber, cloth |
+| The stores | `grain>34000` | the civil pool: food, timber, cloth; the lean year keeps it low until the harvest |
 | The peace | `unrest<25` | repression is the fastest way to lose this |
 | The people | `peasant_contentment>45` | relief costs goods and buys quiet |
 
-Doing nothing for nine months leaves roughly 18,300 gold and 56,200 in stores (`tools/chapter0_numbers.gd`), so the bond is not a grind — it is a budget. Every choice below is priced against that trajectory.
+The reign opens on a lean year (`docs/design/PROLOGUE_ACTS.md` §3.4) and a granary a quarter of a month deep. Answering every beat with no order on the map, the reckoning finds 9,987–22,364 gold and 29,823–42,861 in stores (`tools/chapter0_balance.gd`), so the bond is not a grind — it is a budget. Every choice below is priced against that trajectory, and the dearest answers break the purse.
 
 ## Who is who
 
@@ -77,7 +77,7 @@ Places are the pack's own: **Bineterston Department**, the small grain-and-river
 ### C0-02 · The Brotherhood of the Sheaf — `chapter · template`
 **Trigger:** chained from C0-01. **Scene:** Quill does not wait to be asked. In Bineterston, he says, in the mill manors along the Louthton, there is a society — the Brotherhood of the Sheaf. Millers and weavers, a bound sheaf scratched on doorposts, and an intercepted letter that reads: when the corn is cut, the granary belongs to those who sowed it. He puts the letter on the table. At the far end, the Warden of the Louthton — your half-brother, who has held the valley's granary keys since your father's war — turns his ring once and says, with great warmth, that he will deal with it himself and the crown need never hear the word again. He is far too calm.
 
-**Choices:** ① Send the Marshal's riders to Wickleby — obedience bought with mills. ② Quill, find out who feeds them — four hundred gold to the informers. ③ Bring their voice to me under safe conduct — the hall does not like it. ④ *(a veteran captain at the door)* Bring him, and let Captain Hale strip the hall first — the only thing standing between C0-04S and C0-04A, and the player is the one who decides it.
+**Choices:** ① Send the Marshal's riders to Wickleby — obedience bought with mills. ② Quill, find out who feeds them — fifteen hundred gold to the informers. ③ Bring their voice to me under safe conduct — the hall does not like it. ④ *(a veteran captain at the door)* Bring him, and let Captain Hale strip the hall first — the only thing standing between C0-04S and C0-04A, and the player is the one who decides it.
 
 ### C0-03S · Ashes on the Louthton — `chapter · template`
 **Trigger:** chained from C0-02, suppression. **Scene:** It took two nights. The riders came back with the sheaf-marked doorposts hacked out and carried behind the saddles like trophies, and behind them, over the valley, a smear of smoke where the Wickleby mills had been. Nobody was killed, which the Marshal reports as though it were a victory. In the ash of the counting-house a serjeant found something that would not burn through: a ledger, hand-copied, bound in cracked leather, three years of the valley's harvest set down in a clerk's careful hand. He has laid it on your table and is waiting to be dismissed.
@@ -92,7 +92,7 @@ Places are the pack's own: **Bineterston Department**, the small grain-and-river
 ### C0-03A · Quill's Offer — `chapter · template`
 **Trigger:** chained from C0-02, investigation, ambitious Spymaster. **Scene:** Quill finds you in a corridor rather than the council chamber, which is itself an answer. There is a ledger, he says. It is safe. It is very much safer where it is than in a king's hand, because a king must do something with what he holds, and a spymaster need only keep it. He lets the offer sit in the candlelight without naming a price, half-smiling, one hand open toward the brazier as though the whole question could be settled by a small fire and a good night's sleep.
 
-**Choices:** ① Keep it in your strongbox — I may want it. ② I will send my own clerk — six hundred gold and a cold silence.
+**Choices:** ① Keep it in your strongbox — I may want it. ② I will send my own clerk — two thousand gold and a cold silence.
 
 ### C0-04S · The Preacher at the Door — `chapter · template`
 **Trigger:** chained from C0-02, summons, a vigilant captain. **Scene:** Captain Hale takes the safe conduct to mean the walls as well as the road. He has the side chamber emptied, the hangings pulled back off the stone, and the barefoot preacher searched twice at the door before he is let through — which is how the second man, in the same road-dirt and the same borrowed coat, is stopped in the corridor with a short knife under his sleeve and no answers at all. So Cassian comes in alone. He does not kneel. He sets a hand-copied ledger on the table between you and says he has been waiting three years for someone to ask.
@@ -112,7 +112,7 @@ Places are the pack's own: **Bineterston Department**, the small grain-and-river
 ### C0-06 · The Duke's Offer — `chapter · template`
 **Trigger:** chained from C0-05 or C0-03S/C0-03A. **Scene:** Your half-brother asks for the floor and gets it, because he always does. He has held the valley's granary keys since the northern war and he proposes, reasonably, warmly, with one open palm, to go on holding them — a crown does not count sacks, he says, a warden counts sacks. Then he gives you the way out, and the way out is a number. Let him keep the keys, or take them back and prove by next autumn's harvest that the crown counts better than he does: a full treasury, full stores, a quiet valley and a fed one. The council writes the four figures down. Malvern, who can barely hold the pen, writes them down twice.
 
-**Choices:** ① Keep the wardenship — and show me a better ledger next autumn. ② The granaries answer to the crown from today — twelve hundred gold to install the crown's own officers. ③ Half the keys — the Steward holds the other half.
+**Choices:** ① Keep the wardenship — and show me a better ledger next autumn. ② The granaries answer to the crown from today — four and a half thousand gold to install the crown's own officers. ③ Half the keys — the Steward holds the other half.
 
 ### C0-06P · The Duke's Offer — `chapter · template`
 **Trigger:** chained from C0-05, the book read to the council. **Scene:** The book is still on the table when your half-brother asks for the floor, and he gets it, because he always does. This room has heard both columns read aloud, and nobody looks at him while he speaks. He makes the offer all the same, in the same warm voice, with the same open palm: he has held the valley's granary keys since the northern war and he proposes to go on holding them. Let him, or take them back and prove by next autumn's harvest that the crown counts better than he does: a full treasury, full stores, a quiet valley and a fed one. The Chancellor does not speak. The Steward speaks for him, and says that he keeps his chair until the harvest is counted, because nobody else can read his entries, and not a day longer. The council writes the four figures down. Malvern, who can barely hold the pen, writes them down twice.
@@ -127,12 +127,12 @@ Places are the pack's own: **Bineterston Department**, the small grain-and-river
 ### C0-08 · The Weavers' Charter — `chapter · template`
 **Trigger:** chained from C0-07, Cassian at liberty. **Scene:** They come up the road in their own clothes and wait to be announced, which is new. The petition is a yard of parchment carrying two hundred and eleven marks — signatures, thumbprints, and a great many careful crosses — and it asks for something duller and more dangerous than bread: a charter. Let the millers and weavers of the Louthton hold their pooled grain as a chartered guild, under the crown's seal, with a warehouse and a book anyone may read. Granting it fixes the valley's trade in a season. It also says, in front of the whole court and in writing, that your brother could not keep the valley fed.
 
-**Choices:** ① Grant the charter. ② A charter, and a tenth of it to the crown. ③ Refuse — they are a society, not a guild.
+**Choices:** ① Grant the charter — fifteen hundred gold for the guild's warehouse. ② A charter, and a tenth of it to the crown. ③ Refuse — they are a society, not a guild.
 
 ### C0-08S · The Prisoner — `chapter · template`
 **Trigger:** chained from C0-07, Cassian held. **Scene:** They bring the petition anyway, and it is a yard of parchment with two hundred and eleven marks on it, and the man who would have carried it is in your cells writing names on cheap paper with the sheets stacked at his knee. Not a confession — a list of every household in the valley the Brotherhood fed, with what each was owed, so that if he does not come out somebody else can settle the accounts. The Chaplain has been to see him twice and will not say what was said. The charter is still the question. It is simply being asked through a grate.
 
-**Choices:** ① Release him and grant the charter. ② Grant nothing; he stays where he is. ③ Try him for sedition.
+**Choices:** ① Release him and grant the charter — fifteen hundred gold for the guild's warehouse. ② Grant nothing; he stays where he is. ③ Try him for sedition.
 
 ### C0-09 · The Northern Betrothal — `chapter · template`
 **Trigger:** chained from the charter. **Scene:** Envoy Petra Kolev arrives with a treaty, a compliment and a coffer. Her queen offers a grain accord, two thousand five hundred gold as a marriage portion, and a match for your cousin Ysolde — a small northern lordship, a mild husband, a long road. It is a good offer and it is meant to be. The seal on the accord is a silver sickle on red, and if you have read the valley's ledger you have seen that seal before, at the foot of every tally of grain that left your kingdom in the dark.
@@ -142,7 +142,7 @@ Places are the pack's own: **Bineterston Department**, the small grain-and-river
 ### C0-10 · The Withheld Grain — `chapter · template`
 **Trigger:** chained from C0-09, only while the Duke holds the keys. **Scene:** The autumn carts do not come. They are loaded, they are standing in the road outside the valley castle with the oxen unharnessed and the drivers sitting in the shade, and the spearmen at the gate are in the Warden's livery, not yours. The message that comes up instead of the grain is courteous. The valley is anxious about the winter, it says; the Warden judges it prudent to hold the tax grain where it is until the crown has settled certain questions about how the valley is to be governed. Nobody in your council will say the word out loud. The word is rebellion.
 
-**Choices:** ① The Marshal rides — two thousand gold, and the carts move. ② Treat with him — fifteen hundred gold to make the road open again. ③ Send a fair copy of the ledger to every lord in the valley.
+**Choices:** ① The Marshal rides — three thousand gold, and the carts move. ② Treat with him — two and a half thousand gold to make the road open again. ③ Send a fair copy of the ledger to every lord in the valley.
 
 ### C0-11H · Harvest Day — `chapter · template`
 **Trigger:** chained, the harvest, the valley fed through the gap. **Scene:** The bond falls due on the day the last cart comes in, and the carts are coming in heavy. The long table is cleared for the tallies of the four figures your brother made the council write down in the summer: the crown's purse, the crown's stores, the temper of the valley and the state of the people in it. Out in the Louthton they are cutting from first light with every hand that can hold a sickle, which is the difference the stores made and everybody at this table knows it. The Steward has been at the figures since before dawn and reads without looking up, the way she reads everything.

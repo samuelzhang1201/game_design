@@ -32,7 +32,8 @@ static func growth_index(repo: DataRepository, good: String, tick: int) -> int:
 
 ## What the chief good yields this month: {good, units} — people / 1000 x
 ## yield_per_1000 x land value x the settling-in ramp x (1 + the buildings'
-## output bonus) x growth, rounded. {"", 0} for land that works nothing.
+## output bonus) x growth x the hazards' yield there (Hazards.yield_permille),
+## rounded. {"", 0} for land that works nothing.
 static func focus_units(repo: DataRepository, state: GameState, cell: int, people: int,
 		tick: int) -> Dictionary:
 	var code := ManorFocus.focus_of(repo, state, cell)
@@ -44,6 +45,8 @@ static func focus_units(repo: DataRepository, state: GameState, cell: int, peopl
 		* MapManors.land_value_of(repo, cell) * ManorFocus.focus_ramp(repo, state, cell) \
 		* (1.0 + ManorBuildings.building_bonus(repo, state, cell, "output_bonus")) \
 		* float(growth_index(repo, good, tick)) / 1000.0
+	if state != null:
+		exact *= float(Hazards.yield_permille(repo, state, cell, good)) / 1000.0
 	return {"good": good, "units": int(roundf(exact))}
 
 ## The tax and tariff rates in force in a province, (tax, tariff): each the

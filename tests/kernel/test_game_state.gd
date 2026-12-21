@@ -33,7 +33,7 @@ func test_new_campaign_seeds_from_the_pack_and_balance() -> void:
 	var st := int(data.bal("start_strategic_months"))
 	assert_eq(s.metrics["lord_civil"], float(int(p["lord"]["civil"]) * cv))
 	assert_eq(s.metrics["lord_strategic"], float(int(p["lord"]["strategic"]) * st))
-	assert_eq(s.metrics["grain"], float(int(p["realm_share"]["civil"]) * cv))
+	assert_eq(s.metrics["grain"], roundf(float(int(p["realm_share"]["civil"])) * data.bal("start_crown_civil_months")))
 	assert_eq(s.metrics["strategic"], float(int(p["realm_share"]["strategic"]) * st))
 	assert_eq(s.metrics["legitimacy"], data.bal("start_metric_default"))
 	assert_true(s.world.is_empty(), "seeding writes the metric, not an override")
