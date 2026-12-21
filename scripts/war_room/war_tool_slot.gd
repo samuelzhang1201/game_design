@@ -1,15 +1,13 @@
 @tool
 class_name WarToolSlot
 extends Control
-## One slot of the WAR ROOM's tool roll (spec 2026-10-07-war-room-annotations-
-## and-planning-pieces ruling 15, 2026-10-08-war-room-draw-orders ruling 1):
-## an inked glyph of a side's crayon, a mark or an action, ringed in brass
-## while chosen, faint while it cannot be used (`why`, its tooltip then). Its
-## look is its exported fields, set in the scene; a click says `pressed(key)`.
-## The glyph is the painted ink drawing of `art_key` in GameArt.WAR_TOOL_ART
-## (library W-61..W-68), inked in the slot's colour by WarInkIcon (a stick in
-## its own colour, the rest in `glyph_ink`); a key the table lacks falls back
-## to the vector glyph drawn below.
+## One slot of the WAR ROOM's tool roll: an inked glyph of a side's crayon, a
+## mark or an action, ringed in brass while chosen, faint while it cannot be
+## used (`why`, its tooltip then). Its look is its exported fields, set in the
+## scene; a click says `pressed(key)`. The glyph is the painted ink drawing of
+## `art_key` in GameArt.WAR_TOOL_ART (library W-61..W-68), inked in the slot's
+## colour by WarInkIcon (a stick in its own colour, the rest in `glyph_ink`);
+## a key the table lacks falls back to the vector glyph drawn below.
 
 signal pressed(key: String)
 

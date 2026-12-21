@@ -1,10 +1,10 @@
 class_name WarFinePrint
 extends RefCounted
-## What a leaning officer reads that the overview never shows (spec
-## 2026-10-07-war-room-scale-hover §3), in the sheet's ink texture px: each
-## town's second line, the routes' names, the minor peaks and hollows, and the
-## heights written on the contours. Only public, static facts of the map. A
-## box that would touch a town's or a manor's name is left out. Pure.
+## What a leaning officer reads that the overview never shows, in the sheet's
+## ink texture px: each town's second line, the routes' names, the minor peaks
+## and hollows, and the heights written on the contours. Only public, static
+## facts of the map. A box that would touch a town's or a manor's name is left
+## out. Pure.
 
 
 ## "city · citadel · 14,061 souls · 961 m".
@@ -17,7 +17,7 @@ static func town_note(b: Dictionary) -> String:
 
 
 ## "works: artillery, coal, bronze" — a works town's three largest strategic
-## goods, the slip's own list (spec 2026-10-07-war-room-p3 §1.3).
+## goods, the slip's own list.
 static func works_note(repo: DataRepository, w: Dictionary) -> String:
 	var names: Array = []
 	for g: Dictionary in (w["goods"] as Array).slice(0, 3):
@@ -108,7 +108,7 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 			taken.append(mb)
 			(out["marks"] as Array).append({"at": at, "kind": String(m["kind"]), "metres": int(m["metres"])})
 	# the map's marks as fine print: the fine layer's glyph and name, and a
-	# sheet-layer mark's name beside its glyph (spec 2026-10-07-war-room-p2 §1.3)
+	# sheet-layer mark's name beside its glyph
 	out["places"] = []
 	var place_px := repo.bal("war_fine_note_px")
 	for m: Dictionary in WarMarks.inked(repo, ""):

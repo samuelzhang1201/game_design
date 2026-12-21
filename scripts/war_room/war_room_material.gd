@@ -1,6 +1,6 @@
 class_name WarRoomMaterial
 extends RefCounted
-## The table material's uniforms (spec 2026-10-01-war-room-design §2), bound
+## The table material's uniforms, bound
 ## at every lay from the palette and balance.csv; and the pieces' tin paint (§3).
 
 const TIN := preload("res://scenes/war_room/materials/tin_miniature.tres")

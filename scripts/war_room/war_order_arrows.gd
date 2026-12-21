@@ -1,7 +1,6 @@
 class_name WarOrderArrows
 extends RefCounted
-## A march stays the BLUE CRAYON ARROW it was drawn as (
-## spec 2026-10-08-war-room-draw-orders rulings 10, 19): pending on its
+## A march stays the BLUE CRAYON ARROW it was drawn as: pending on its
 ## confirm, pencilled as a draft, sealed and riding, marching — until the
 ## column arrives or the order is struck or cancelled. Never a dashed line.
 ## Columns sharing one drawn path are ONE arrow: the lead (the most bends

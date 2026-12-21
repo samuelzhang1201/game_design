@@ -1,9 +1,9 @@
 class_name WarRoomGestures
 extends RefCounted
-## The room camera's gestures (spec 2026-10-02-war-room-v2 §1.1), the 3D map's
+## The room camera's gestures, the 3D map's
 ## (Map3DInput): a right DRAG turns, a right CLICK is reported for the plans'
 ## menus, a left drag pans when the view says so (no row lit, a press on one of
-## our pieces, or Space held: 2026-10-11 — with a row lit a drag on open
+## our pieces, or Space held; with a row lit a drag on open
 ## table boxes), the middle button and a two-finger drag pan, the wheel and a
 ## pinch lean about the pointer, WASD / arrows pan. Moves the rig; the view
 ## applies it to the camera.

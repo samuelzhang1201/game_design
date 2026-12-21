@@ -1,10 +1,10 @@
 class_name WarBoard
 extends RefCounted
-## The Missive board on its easel in the WAR ROOM (spec 2026-10-02-war-room-v2
-## §1.3), pure: a ray's hit on the panel as a UV of the board's SubViewport
-## (u right, v down), the camera's pose square in front of the panel, and the
-## flight between two poses. The panel is a quad centred on `panel.origin`,
-## facing its basis' +Z, `size_m` across and high.
+## The Missive board on its easel in the WAR ROOM, pure: a ray's hit on the
+## panel as a UV of the board's SubViewport (u right, v down), the camera's
+## pose square in front of the panel, and the flight between two poses. The
+## panel is a quad centred on `panel.origin`, facing its basis' +Z, `size_m`
+## across and high.
 
 
 static func uv_of(panel: Transform3D, size_m: Vector2, origin: Vector3, dir: Vector3) -> Vector2:

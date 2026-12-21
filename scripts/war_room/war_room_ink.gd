@@ -1,7 +1,7 @@
 class_name WarRoomInk
 extends RefCounted
 ## The laid sheet's ink as a texture, drawn once per ownership signature and
-## kept (spec 2026-10-01-war-room-design §2). The cache is BOUNDED: the laid
+## kept. The cache is BOUNDED: the laid
 ## sheet and at most one other (the one laid before it, so a step back is
 ## free) — each texture is ~tex_px² × 4 bytes and its mipmaps. The ink
 ## viewport is 2×2 (the smallest a viewport takes) at rest: it is sized to the sheet only for the frame it
@@ -47,7 +47,7 @@ static func tex_size(repo: DataRepository, rect: Rect2) -> Vector2i:
 
 ## `px` across a sheet's LONGER side, the other at the same scale: one cell
 ## (wider than deep) is `px` wide as ever; a union deeper than wide (1 x 3,
-## 1 x 4; R11) is `px` deep, so no texture outgrows one cell's.
+## 1 x 4) is `px` deep, so no texture outgrows one cell's.
 static func fit_size(px: int, rect: Rect2) -> Vector2i:
 	if rect.size.y > rect.size.x:
 		return Vector2i(maxi(1, floori(px * rect.size.x / rect.size.y)), px)   # floored: the sheet's rows never pass px
@@ -116,7 +116,7 @@ func _touch(sheet: Variant) -> void:
 
 
 ## Keeps only the `count` most recently laid sheets' ink (the room shut keeps
-## the laid one alone, perf 2026-10-02: each is ~62 MB of video memory).
+## the laid one alone: each is ~62 MB of video memory).
 func trim(count: int) -> void:
 	while _order.size() > count:
 		cache.erase(_order.pop_front())
@@ -190,11 +190,10 @@ func intel_for(repo: DataRepository, state: GameState, row: Dictionary, viewport
 	return intel["tex"]
 
 
-## The laid sheet's plan layer (WarPlanInk: the staff's strokes, spec
-## 2026-10-07-war-room-annotations-and-planning-pieces §2.5), redrawn when the
-## plans' revision turns; null when none is to be had (headless) or a later
-## draw took the viewport over. An empty layer is still drawn (it clears).
-## The stroke `hidden` (being dragged) is left out.
+## The laid sheet's plan layer (WarPlanInk: the staff's strokes), redrawn when
+## the plans' revision turns; null when none is to be had (headless) or a
+## later draw took the viewport over. An empty layer is still drawn (it
+## clears). The stroke `hidden` (being dragged) is left out.
 func plan_for(repo: DataRepository, state: GameState, row: Dictionary, viewport: SubViewport,
 		painter: WarInkPainter, font: Font, caps: Font, still_wanted: Callable, hidden := "") -> Texture2D:
 	var sheet := String(row["key"])

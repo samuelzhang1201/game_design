@@ -1,6 +1,6 @@
 class_name WarRoomView
 extends Map3DOrderView
-## The WAR ROOM (spec 2026-10-01-war-room-design): a stone
+## The WAR ROOM: a stone
 ## room, an oak table, ONE numbered sheet laid on it as inked vellum over the
 ## relief, the crown's regiments as tin pieces. It draws and signals; it reads
 ## no autoload and changes no state — the screen (scripts/ui/war_room/war_room_screen.gd)
@@ -8,7 +8,7 @@ extends Map3DOrderView
 ## its orders. It is a Map3DOrderView (the shared signals, the `aim` the order
 ## menus write), so the 3D map's own confirm serves the table. Renders into a SubViewport
 ## at WINDOW resolution shown by a TextureRect, and only while active.
-## Orders are DRAWN (spec 2026-10-08-war-room-draw-orders): a blue arrow drawn
+## Orders are DRAWN: a blue arrow drawn
 ## for the selected regiments is their march (WarPlanInput's order_drawn); a
 ## piece has no order menu here.
 
@@ -19,15 +19,14 @@ signal sheet_requested(index: int)
 signal sheet_rolling
 signal sheet_laid(index: int)
 signal camera_moved
-## The easel's Missive board (spec 2026-10-02-war-room-v2 §1.3): the camera
+## The easel's Missive board: the camera
 ## has flown to it / back to the table; a click or a hover on its panel, as a
 ## UV of the board's SubViewport (the screen pushes it in as real input).
 signal board_entered
 signal board_left
 signal board_clicked(uv: Vector2, event: InputEventMouseButton)
 signal board_hovered(uv: Vector2)
-## The pointer has rested on open table (spec 2026-10-07-war-room-scale-hover
-## §4.2): the screen reads the ground there.
+## The pointer has rested on open table: the screen reads the ground there.
 signal ground_hovered(pack_px: Vector2, screen_px: Vector2)
 ## The pointer has rested on a piece: the screen shows the
 ## regiments it stands for, with their combat figures.
@@ -92,14 +91,14 @@ var _pointer := WarRoomPointer.new()
 var _ants_t := 0.0
 var _gestures := WarRoomGestures.new()
 var _hold_size := false
-var _tray: WarTray   # the markers' cells (R11), made at the first lay
+var _tray: WarTray   # the markers' cells, made at the first lay
 var _tray_nodes := WarTrayNodes.new()
 var _union: Dictionary = {}   # the laid sheet: WarSheets.union of the held cells
 var _space_drag := false   # the left press came with Space held: the drag pans, the plans never see it
 
 
 ## No slip while the camera or the sheet moves, in board mode, or while a
-## popup or a text box has the input (spec §4.2).
+## popup or a text box has the input.
 func hover_allowed() -> bool:
 	if st.sheet < 0 or board.mode != "table" or rolling() or tossing() or aim.aiming or _plan_input.busy():
 		return false   # aiming: the order's confirm menu stands beside the tip; a stick in hand draws
@@ -165,8 +164,8 @@ func bind(repo: DataRepository, state_fn: Callable, paused_fn: Callable, drawn_f
 		_relief.decompress()
 
 
-## The graphics tier (spec §1): the view renders at window px x its render
-## scale, with its MSAA and anisotropy (graphics_quality.csv, as the 3D map).
+## The graphics tier: the view renders at window px x its render scale, with
+## its MSAA and anisotropy (graphics_quality.csv, as the 3D map).
 func set_tier(tier: String) -> void:
 	var row := Map3DQuality.row(st.repo, tier)
 	_render_scale = Map3DQuality.num(row, "render_scale")
@@ -289,7 +288,7 @@ func window_scale() -> float:
 
 
 ## While the room's rect animates, keep the SubViewport's size (the Display
-## stretches); on release it is fitted once (spec §1.2: no reallocation a frame).
+## stretches); on release it is fitted once (no reallocation a frame).
 func hold_size(on: bool) -> void:
 	_hold_size = on
 	if not on:
@@ -319,7 +318,7 @@ func set_active(on: bool) -> void:
 		_dwell.clear()
 		hover_cleared.emit()
 		_finish_swap()
-		_viewport.size = Vector2i(2, 2)  # its render targets freed while shut (perf 2026-10-02)
+		_viewport.size = Vector2i(2, 2)  # its render targets freed while shut
 		_inks.trim(1)  # and only the laid sheet's ink kept
 	if on:
 		_fit_viewport()
@@ -328,7 +327,7 @@ func set_active(on: bool) -> void:
 
 
 ## Lay sheet `index` with the other cells the markers hold as ONE sheet
-## (WarSheets.union, R11): the relief, its ink, the camera framed on it.
+## (WarSheets.union): the relief, its ink, the camera framed on it.
 ## `index` is the lead (sheet_index); a marker stands on it (WarTray.hold).
 func lay_sheet(index: int) -> void:
 	var all := WarSheets.series(st.repo)
@@ -346,7 +345,7 @@ func lay_sheet(index: int) -> void:
 	_nx = maxi(2, roundi(st.repo.bal("war_relief_grid") * minf(1.0, st.rect.size.x / st.rect.size.y)))
 	_nz = WarRoomTable.rows_for(st.rect, _nx)
 	# the build's own heights (WarBake: what Terrain3D was built from), else the
-	# pack's relief bitmap, else flat (spec 2026-10-02-war-room-v2 §2.4)
+	# pack's relief bitmap, else flat
 	var bake := WarBake.of(st.repo)
 	var raw := bake.heights(st.rect, _nx, _nz) if bake != null \
 		else (WarRoomTable.raw_heights(st.repo, _relief, st.rect, _nx, _nz) if _relief != null else WarRoomTable.flat(_nx, _nz))
@@ -357,7 +356,7 @@ func lay_sheet(index: int) -> void:
 	var shore := WarRoomTable.shore_share(st.repo, raw, _nx, _nz, st.table_w, _depth)
 	_table.mesh = WarRoomTable.build_mesh(WarRoomTable.clamp_sea(raw), _nx, _nz, st.table_w, _depth, _y_scale, raw, shore, _heights)
 	var mat := _table.get_active_material(0) as ShaderMaterial
-	mat.set_shader_parameter("intel_tex", null)   # no sheet wears another's intelligence (final review I2)
+	mat.set_shader_parameter("intel_tex", null)   # no sheet wears another's intelligence
 	mat.set_shader_parameter("plan_tex", null)    # nor another's plans
 	mat.set_shader_parameter("fine_tex", null)
 	mat.set_shader_parameter("detail_on", 0.0)
@@ -390,13 +389,13 @@ func lay_sheet(index: int) -> void:
 	await _paint_intel(mat)
 
 
-## Roll the laid sheet up and lay `index` at the midpoint (spec §2). With no
-## sheet laid yet, or the room not drawing, it is laid at once; a roll in
-## progress is not interrupted. A sheet no marker holds takes one first
+## Roll the laid sheet up and lay `index` at the midpoint. With no sheet
+## laid yet, or the room not drawing, it is laid at once; a roll in progress
+## is not interrupted. A sheet no marker holds takes one first
 ## (WarTray.hold); the same lead over the same cells lays nothing.
 func swap_to(index: int) -> void:
 	if index < 0 or index >= WarSheets.series(st.repo).size() or _swap.active() or tossing():
-		return   # a toss in flight decides the next sheet (final review I1)
+		return   # a toss in flight decides the next sheet
 	_ensure_tray()
 	_tray.hold(index)
 	_tray_nodes.sync(_tray)
@@ -449,12 +448,11 @@ func tossing() -> bool:
 	return _tray_nodes.tossing()
 
 
-## A click on sheet `index`'s cell of the index chart (spec 2026-10-02-war-room-v2
-## §2.3; 2026-10-12, item 7, R11): a held cell gives its marker back to
-## the tray (never the last one out) and the rest are laid again; else a marker
-## is tossed from its tray slot onto it (WarTray.take: refused when the held
-## cells' box would pass war_tray_max cells) and the cells are laid once it
-## lands. Ignored mid-toss or mid-roll.
+## A click on sheet `index`'s cell of the index chart (item 7): a held cell gives
+## its marker back to the tray (never the last one out) and the rest are laid
+## again; else a marker is tossed from its tray slot onto it (WarTray.take:
+## refused when the held cells' box would pass war_tray_max cells) and the cells
+## are laid once it lands. Ignored mid-toss or mid-roll.
 func toss_to(index: int) -> void:
 	if tossing() or rolling() or index < 0 or index >= WarSheets.series(st.repo).size():
 		return
@@ -522,7 +520,7 @@ func table_width() -> float:
 	return st.table_w
 
 
-## WASD / arrows pan the room (spec 2026-10-02-war-room-v2 §1.1), never while
+## WASD / arrows pan the room, never while
 ## a text box (the council's talk box) has the focus; true when it moved.
 func key_pan(delta: float) -> bool:
 	if st.sheet < 0 or not is_visible_in_tree():
@@ -573,8 +571,7 @@ func _paint_intel(mat: ShaderMaterial) -> void:
 		func() -> bool: return is_inside_tree() and sheet == sheet_key())
 	if tex != null and sheet == sheet_key():
 		mat.set_shader_parameter("intel_tex", tex)
-	# the staff's plan layer after it, on the same viewport (spec
-	# 2026-10-07-war-room-annotations-and-planning-pieces §2.5)
+	# the staff's plan layer after it, on the same viewport
 	var key := WarPlanInk.cache_key(state(), sheet)
 	var plan_off := _plan_hidden
 	var plan := await _inks.plan_for(st.repo, state(), laid, _ink_viewport, _ink, lettering(), _caps,
@@ -626,7 +623,7 @@ func apply_camera() -> void:
 	camera_moved.emit()
 
 
-## The near-zoom detail patch (spec 2026-10-07-war-room-scale-hover §2): nearer
+## The near-zoom detail patch: nearer
 ## than war_detail_level_m, the ink round the view redrawn at the patch's
 ## resolution into its own resident viewport (no read-back), only when its
 ## level, rect or ownership key turns.
@@ -675,15 +672,15 @@ func _update_detail() -> void:
 
 
 ## After the frame that draws the patch, the viewport is set aside explicitly:
-## left at UPDATE_ONCE it kept costing every frame (bench 2026-10-07: the cpu
-## column 10 -> 45-168 ms after one lean in).
+## left at UPDATE_ONCE it kept costing every frame (the cpu
+## column went 10 -> 45-168 ms after one lean in).
 func _settle_detail(vp: SubViewport) -> void:
 	await _inks.frame_done   # the frame that drew it (a headless test hands in the process frame)
 	if is_instance_valid(vp) and vp.render_target_update_mode == SubViewport.UPDATE_ONCE:
 		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 ## The pack's own measure (map_info distance_scale per pack px) one screen px
-## of this view spans at the camera's target: the margin's scale bar (spec §2).
+## of this view spans at the camera's target: the margin's scale bar.
 func units_per_px() -> float:
 	if st.sheet < 0 or st.repo == null:
 		return 0.0
@@ -811,10 +808,9 @@ func rolling() -> bool:
 	return _swap.active()
 
 
-## One of our pieces clicked (spec 2026-10-08-war-room-draw-orders ruling
-## 16): its unit is the blue selection — `additive` (Shift) toggles it in or
-## out — and the piece's folio opens docked; `quiet` leaves the selection as
-## it is (the box has set it).
+## One of our pieces clicked: its unit is the blue selection — `additive`
+## (Shift) toggles it in or out — and the piece's folio opens docked;
+## `quiet` leaves the selection as it is (the box has set it).
 func select(code: String, additive := false, quiet := false) -> void:
 	if not quiet:
 		_plan_input.select("blue", [code], additive)
@@ -894,7 +890,7 @@ func _gui_input(event: InputEvent) -> void:
 	if down != null and down.pressed and down.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
 		table_pressed.emit()
 	# the plans first: a stick in hand draws, a supposed piece is carried, a
-	# stroke is reshaped (spec 2026-10-07-war-room-annotations-and-planning-pieces §1.6);
+	# stroke is reshaped;
 	# never while a march waits on its confirm — its route, waypoints and bends own the table
 	# Space held at a left press: that drag pans, whatever is in hand
 	var left := event as InputEventMouseButton

@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The fine print a leaning officer reads (spec 2026-10-07-war-room-scale-hover §3).
+## The fine print a leaning officer reads.
 
 var repo: DataRepository
 var state: GameState
@@ -142,7 +142,7 @@ func test_a_works_town_says_what_it_makes_under_its_note() -> void:
 	var names: Array[String] = []
 	for g: Dictionary in (w["goods"] as Array).slice(0, 3):
 		names.append(Words.text(repo, null, MapEconomy.good_label(repo, String(g["good"]))).to_lower())
-	var expected := "works: " + ", ".join(names)   # the slip's own list (visual review 2026-10-07)
+	var expected := "works: " + ", ".join(names)   # the slip's own list
 	assert_eq(WarFinePrint.works_note(repo, w), expected)
 	var b: Dictionary = repo.burgs[code]
 	var sheet: Dictionary = WarSheets.series(repo)[WarSheets.sheet_of(repo, Vector2(float(b["x"]), float(b["y"])))]

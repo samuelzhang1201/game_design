@@ -6,8 +6,7 @@ extends RefCounted
 ## lit from one side and read. Every energy, range and offset is a screens/war_room/balance.csv
 ## `war_candle_*` key; how many candles cast a shadow (the key first) and how
 ## is the graphics tier's (`graphics_quality.csv` `war_candle_shadows`,
-## `war_candle_shadow_cube`). The SUN through the west window (spec
-## 2026-10-13-war-room-sunlit-chamber) is the scene's `%Sun`: its look is the
+## `war_candle_shadow_cube`). The SUN through the west window is the scene's `%Sun`: its look is the
 ## inspector's, only whether it casts and whether the fog lights are the tier's.
 
 

@@ -1,7 +1,7 @@
 class_name WarMarkGlyph
 extends RefCounted
 ## One map mark's glyph, drawn in ink on any CanvasItem (the sheet's painter,
-## the key slip) — spec 2026-10-07-war-room-p2-tactical-layer §1.3. `size` is
+## the key slip). `size` is
 ## the glyph's height; every stroke scales with it. WarMarks.GLYPHS lists the
 ## names the data may use.
 

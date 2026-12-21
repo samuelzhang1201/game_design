@@ -1,11 +1,10 @@
 class_name WarOrderSketch
 extends RefCounted
-## A drawn blue arrow as a march's ROUTE (spec 2026-10-08-war-room-draw-
-## orders ruling 7): the stroke's samples (pack px) smoothed by
-## Ramer–Douglas–Peucker into control points in WHOLE METRES, at most
-## army_march_waypoints_max before the tip, the tip the destination; and each
-## selected regiment's own waypoints, joining the drawn path at the control
-## point nearest it. Pure.
+## A drawn blue arrow as a march's ROUTE: the stroke's samples (pack px)
+## smoothed by Ramer–Douglas–Peucker into control points in WHOLE METRES, at
+## most army_march_waypoints_max before the tip, the tip the destination; and
+## each selected regiment's own waypoints, joining the drawn path at the
+## control point nearest it. Pure.
 
 ## The drawn path's control points, pack px of whole metres, the tip last;
 ## `tol` the smoothing tolerance in pack px. Points closer than

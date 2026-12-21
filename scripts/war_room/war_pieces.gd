@@ -1,17 +1,16 @@
 class_name WarPieces
 extends Node3D
-## The crown's units on the table (spec 2026-10-01-war-room-design §3), one
+## The crown's units on the table, one
 ## piece a unit, never merged: a land unit is ONE solid wooden piece of its art
 ## key (MapRegiments.army_piece: its chief arm, the household (the roster's
 ## `is_royal`) the royal piece, artillery the trebuchet —
 ## GameArt.WAR_PIECES), its round plinth war_piece_plinth_mm across with the
-## lacquer in the realm's colour, the whole piece turned to its heading (spec
-## 2026-10-06-war-room-wooden-pieces); a fleet is a flat tin token on a base
-## painted the realm's colour with a brass name plate and the house's arms.
-## Each wears a paper tag. Each stands where the 3D map draws it
-## (WarRoomView.drawn, else WarRoom.believed_position); when
-## that moves, the plotter's rake pushes it there over war_plot_push_s. Never
-## reaches the session.
+## lacquer in the realm's colour, the whole piece turned to its heading; a
+## fleet is a flat tin token on a base painted the realm's colour with a
+## brass name plate and the house's arms. Each wears a paper tag. Each stands
+## where the 3D map draws it (WarRoomView.drawn, else
+## WarRoom.believed_position); when that moves, the plotter's rake pushes it
+## there over war_plot_push_s. Never reaches the session.
 
 
 var _repo: DataRepository
@@ -33,7 +32,7 @@ func setup(repo: DataRepository, view: WarRoomView) -> void:
 
 
 ## The tags are shown only while the camera stands within war_tag_view_m of the
-## table, so the overview is not cluttered with slips (Task 16 ruling).
+## table, so the overview is not cluttered with slips.
 func set_camera_distance(metres: float) -> void:
 	var on := metres <= _repo.bal("war_tag_view_m")
 	if on == _tags_on:
@@ -236,11 +235,11 @@ func _seat_y(xz: Vector2, half: Vector2) -> float:
 ## Where each piece of `entries` (WarRoom.on_sheet) stands on the table,
 ## seated: code -> Vector3. Units near one another (those camped round one
 ## town stand plinth to plinth at the table's scale) are spread by
-## Map3DDeclutter over their footprints so no two overlap (spec
-## 2026-10-07-army-split-and-ground §5.4) — the table's display only, the
-## kernel's positions untouched. The household first, then by men, then by
-## code; the first never moves, the rest step out war_spread_step_m at a time
-## up to war_spread_max_m, and each is seated again where it lands.
+## Map3DDeclutter over their footprints so no two overlap — the table's
+## display only, the kernel's positions untouched. The household first, then
+## by men, then by code; the first never moves, the rest step out
+## war_spread_step_m at a time up to war_spread_max_m, and each is seated
+## again where it lands.
 func _spread(state: GameState, entries: Array) -> Dictionary:
 	var rows: Array = []
 	for p: Dictionary in entries:
@@ -465,8 +464,8 @@ func _fill_figures(state: GameState, code: String, reg: Dictionary, into: Node3D
 		push_error("WarPieces: no army_formations row for %d figures (%s)" % [n, code])
 	var offs := Map3DFormation.offsets(row, ext, _repo.bal("war_piece_gap"), Map3DFormation.rank_depth(art))
 	# The slots run from the front rank at 0 to the rear, so the formation is
-	# CENTRED on its base (Task 16: it stood in the base's rear two thirds) and
-	# its half extent is about that centre.
+	# CENTRED on its base (it stood in the base's rear two thirds) and its half
+	# extent is about that centre.
 	var lo := Vector2(INF, INF)
 	var hi := Vector2(-INF, -INF)
 	for o in offs:

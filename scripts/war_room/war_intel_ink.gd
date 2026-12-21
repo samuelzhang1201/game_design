@@ -1,11 +1,10 @@
 class_name WarIntelInk
 extends RefCounted
-## What we KNOW, inked over the laid sheet (spec
-## 2026-10-02-war-room-v2 §2.4): the crown's couriers on the road and the road ahead,
-## this spell's weather by province, and every spy report that has COME IN (a
-## missive) as a ring of its estimate. Never a foreign regiment's line, never a
-## spy still riding as a report. In ink-texture px like WarSheetInk; drawn into
-## its own texture once a day (cache_key).
+## What we KNOW, inked over the laid sheet: the crown's couriers on the road and the
+## road ahead, this spell's weather by province, and every spy report that has COME
+## IN (a missive) as a ring of its estimate. Never a foreign regiment's line, never a
+## spy still riding as a report. In ink-texture px like WarSheetInk; drawn into its
+## own texture once a day (cache_key).
 
 
 ## `sheet` is the laid sheet's key (WarSheets.union) or a sheet index.
@@ -44,14 +43,14 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 			continue   # fair weather is not news
 		(out["weather"] as Array).append({"at": (at - r.position) * k, "rain": rain, "snow": snow,
 			"overcast": overcast, "label": Weather.label_of(repo, kind)})
-	# a province foraged bare is named so at its centre (spec 2026-10-10-foraging-and-desertion §4)
+	# a province foraged bare is named so at its centre
 	for code: String in Forage.stripped_bare(repo, state):
 		var row: Dictionary = repo.provinces.get(code, {})
 		var at := Vector2(float(row.get("center_x", 0)), float(row.get("center_y", 0)))
 		if r.has_point(at):
 			(out["stripped"] as Array).append({"at": (at - r.position) * k,
 				"text": Words.word("conduct", "ink_stripped")})
-	# the known hazards in play (spec 2026-10-07-war-room-p2 §2.4): hatched by kind, outlined, named
+	# the known hazards in play: hatched by kind, outlined, named
 	var gap := repo.bal("war_hazard_hatch_km") / WarMarks.km_per_px(repo) * k
 	for id: String in Hazards.active_ids(state):
 		if not Hazards.known(repo, state, id):

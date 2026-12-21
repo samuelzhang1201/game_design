@@ -1,6 +1,6 @@
 class_name WarRoomWall
 extends RefCounted
-## The room's changing-sheets furniture (spec 2026-10-01-war-room-design §2):
+## The room's changing-sheets furniture:
 ## the index chart's picture and its graticule's letters and numbers, the ink arrows at the laid sheet's
 ## edges, and the picks of both. Built into nodes the authored scene holds
 ## (%IndexChart, %EdgeArrows); no state of its own.
@@ -11,7 +11,7 @@ const SIDES := {"n": "↑", "s": "↓", "e": "→", "w": "←"}
 ## Dress the chart quad: its size from the map's ratio, the picture, and the
 ## graticule's column letters along its NEAR (south) edge, the margin nearest the officer, and row
 ## numbers down its west edge (v2 B: 76 sheet ids crowded the chart unread).
-## The wall map on the north wall (spec 2026-10-13-war-room-sunlit-chamber):
+## The wall map on the north wall:
 ## its quad's size is the scene's (the rods hold it); the picture is the pack's
 ## continent on parchment, `war_wall_map_px` across.
 static func build_wall_map(node: MeshInstance3D, repo: DataRepository) -> void:
@@ -35,7 +35,7 @@ static func build_chart(chart: MeshInstance3D, repo: DataRepository, font: Font)
 	chart.mesh = quad
 	var tilt := deg_to_rad(repo.bal("war_chart_tilt_deg"))
 	var half := quad.size.y * 0.5
-	# R10: the chart leans on a reading stand, pivoting about its NEAR
+	# the chart leans on a reading stand, pivoting about its NEAR
 	# (camera-side) edge, which stays on the oak at war_chart_z_m; the far edge rises up the lean
 	chart.position = Vector3(0.0, repo.bal("war_chart_y_m") + sin(tilt) * half, repo.bal("war_chart_z_m") - cos(tilt) * half)
 	chart.rotation_degrees = Vector3(-(90.0 - repo.bal("war_chart_tilt_deg")), 0.0, 0.0)
@@ -123,7 +123,7 @@ static func chart_normal(chart: MeshInstance3D) -> Vector3:
 
 
 ## Where resting war marker `slot` stands: a column beside the chart's east
-## edge, `gap` apart and `off` off it (the tray; 2026-10-12, item 7). The column runs down the
+## edge, `gap` apart and `off` off it (the tray). The column runs down the
 ## lean's footprint, and the markers stand on the OAK (the chart's foot height), not in
 ## the air along the leaning plane.
 static func tray_point(chart: MeshInstance3D, slot: int, gap: float, off := -1.0) -> Vector3:

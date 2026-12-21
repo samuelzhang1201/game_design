@@ -1,6 +1,6 @@
 class_name WarRoomPicks
 extends RefCounted
-## The room's left-button picking (spec 2026-10-01-war-room-design §2-3): what
+## The room's left-button picking: what
 ## a click at a screen px asks for — an edge arrow, then the wall chart, then
 ## (WarRoomPointer) a pennant, a piece. Static answers; the pointer acts on them.
 

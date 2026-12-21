@@ -1,11 +1,11 @@
 class_name WarPennants
 extends Node3D
-## Order pennants on the sheet (spec 2026-10-01-war-room-design §3): one per
+## Order pennants on the sheet: one per
 ## march order, planted at its destination; its slip reads "courier riding ·
 ## <the day he left>" until the courier hands the order over, then "order
 ## received" (a newer garrison courier turns it to "countermand riding");
 ## struck when the column arrives (WarRoom.pennant_of turns {}).
-## A war-room DRAFT (spec 2026-10-02-war-room-v2 §3.1, WarDrafts) is a pale
+## A war-room DRAFT (WarDrafts) is a pale
 ## pennant of its own, `<code>_draft`, its slip "draft" (war_draft_alpha); a
 ## pencilled halt turns the real pennant's slip to "halt pencilled".
 ## Never reaches the session.
@@ -82,8 +82,8 @@ func _model_box() -> AABB:
 	return _box
 
 
-## `why`: a refused draft's reason (spec §3.3: it stays a draft with its
-## reason on its slip).
+## `why`: a refused draft's reason (it stays a draft with its reason on its
+## slip).
 func _build(code: String, at: Vector2, status: String, issued: int, why := "") -> Node3D:
 	var root := Node3D.new()
 	root.name = code

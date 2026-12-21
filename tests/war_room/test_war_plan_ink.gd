@@ -1,9 +1,8 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The staff's strokes inked onto a sheet's plan layer (spec 2026-10-07-war-
-## room-annotations-and-planning-pieces §2.5): in that sheet's texture px, a
-## crossing stroke on both sheets, widths from table millimetres, crayon and
-## pen apart, names where they belong.
+## The staff's strokes inked onto a sheet's plan layer: in that sheet's
+## texture px, a crossing stroke on both sheets, widths from table
+## millimetres, crayon and pen apart, names where they belong.
 
 var repo: DataRepository
 var state: GameState

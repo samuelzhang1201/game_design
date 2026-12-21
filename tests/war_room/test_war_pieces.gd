@@ -2,8 +2,8 @@ extends GutTest
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 const ClearPiece := preload("res://tests/war_room/clear_piece.gd")
-## The pieces (spec 2026-10-01-war-room-design §3): a land regiment is one
-## wooden piece on a lacquered plinth (spec 2026-10-06-war-room-wooden-pieces),
+## The pieces: a land regiment is one
+## wooden piece on a lacquered plinth,
 ## a fleet a flat tin token on its base.
 
 var repo: DataRepository
@@ -90,7 +90,7 @@ func test_every_regiment_on_the_sheet_stands_as_a_piece_where_we_know_it_is() ->
 		var node := pieces.piece(String(p["code"]))
 		assert_not_null(node)
 		# where we know it is, or stepped aside from a neighbour on the table
-		# (spec 2026-10-07-army-split-and-ground §5.4)
+		#
 		var want := view.table_point(p["at"])
 		var off := Vector2(node.position.x - want.x, node.position.z - want.z)
 		assert_lte(maxf(absf(off.x), absf(off.y)), repo.bal("war_spread_max_m") + 0.0001, String(p["code"]))
@@ -110,7 +110,7 @@ func _assert_apart(pieces: WarPieces) -> void:
 
 
 ## Two units standing within a plinth of each other are spread on the table
-## so their plinths stand clear (spec 2026-10-07-army-split-and-ground §5.4);
+## so their plinths stand clear;
 ## the kernel's positions are untouched.
 func test_two_units_within_a_plinth_stand_apart() -> void:
 	var codes: Array = []
@@ -164,8 +164,7 @@ func test_the_war_pieces_table_draws_artillery_as_the_trebuchet_and_has_no_fleet
 	assert_eq(GameArt.path(GameArt.WAR_PIECES, "fleet"), "", "a fleet keeps its tin token")
 
 
-## The crown's piece is the household's (the roster's `is_royal`, spec
-## 2026-10-07-army-split-and-ground §5.1).
+## The crown's piece is the household's (the roster's `is_royal`).
 func test_the_household_stands_as_the_royal_piece() -> void:
 	var royal := ""
 	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
@@ -303,8 +302,7 @@ func test_a_click_on_a_piece_picks_it_and_a_right_click_asks_for_nothing() -> vo
 	view._gui_input(right_up)
 	assert_signal_not_emitted(view, "ground_menu_requested")
 	assert_signal_not_emitted(view, "plan_menu_requested")
-	# orders are drawn (spec 2026-10-08-war-room-draw-orders ruling 11): the
-	# room opens no order menu on a piece
+	# orders are drawn: the room opens no order menu on a piece
 	assert_signal_not_emitted(view, "army_menu_requested")
 
 
@@ -467,7 +465,7 @@ func test_the_tags_show_only_near_the_table() -> void:
 	assert_true((pieces.piece(code).get_node("Tag") as Label3D).visible, "a rebuilt piece wears the current setting")
 
 
-## (只要玩家点选的单位下方有一个淡淡的光圈即可): a selected
+##: a selected
 ## piece glows faintly on the table under itself, moving with it.
 func test_the_selection_glow_lies_under_a_pushed_piece() -> void:
 	view.lay_sheet(_home_sheet())

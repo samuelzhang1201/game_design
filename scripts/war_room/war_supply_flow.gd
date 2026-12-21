@@ -1,13 +1,12 @@
 class_name WarSupplyFlow
 extends RefCounted
-## The crown's supply lines on the WAR ROOM's table (补给线
-## 变成实心的金色线，带流动感，实时跟随军队移动): only a FLOWING line, our own,
-## a solid gold ribbon laid on the sheet from its town along the road to where
-## the piece stands NOW, its streaks flowing toward the army in the shader
-## (`war_supply_flow.gdshader`, its look `scenes/war_room/materials/war_supply_flow.tres`).
-## Out of the baked intel ink so it can move: the roads are found when the
-## state changes (`routes`), the ends follow the pieces every frame they move
-## (`lines`), and the mesh is rebuilt from those (`ribbon`). Reads no autoload.
+## The crown's supply lines on the WAR ROOM's table: only a FLOWING line, our own, a solid
+## gold ribbon laid on the sheet from its town along the road to where the piece stands
+## NOW, its streaks flowing toward the army in the shader (`war_supply_flow.gdshader`, its
+## look `scenes/war_room/materials/war_supply_flow.tres`). Out of the baked intel ink so it
+## can move: the roads are found when the state changes (`routes`), the ends follow the
+## pieces every frame they move (`lines`), and the mesh is rebuilt from those (`ribbon`).
+## Reads no autoload.
 
 
 ## Each FLOWING line of the player's realm whose road touches `rect` (pack

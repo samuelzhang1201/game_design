@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The sheet index on the war room's wall: the chart's image and its pick (spec §2).
+## The sheet index on the war room's wall: the chart's image and its pick.
 
 var repo: DataRepository
 

@@ -266,10 +266,9 @@ func test_a_broken_supply_line_is_laid_dark_dashed() -> void:
 	assert_null(view.supply_marks.broken_mesh(), "flowing again: no dashes")
 
 
-## (spec 2026-10-08-war-room-draw-orders rulings 10, 19):
-## drafts on one drawn path are ONE arrow; the arrow a march being edited
-## draws is the pending one alone; sealed and marching, it stays an arrow
-## whose tail leaves the piece where it is drawn.
+## : drafts on one drawn path are ONE arrow; the arrow a march being
+## edited draws is the pending one alone; sealed and marching, it stays
+## an arrow whose tail leaves the piece where it is drawn.
 func test_drafts_on_one_path_are_one_arrow_and_an_edited_one_is_the_pending_arrow() -> void:
 	view.lay_sheet(int(_first_land_piece_anywhere()["sheet"]))
 	await wait_process_frames(2)

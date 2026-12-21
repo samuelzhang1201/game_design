@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## WarRoomLights.apply_sun_tier (spec 2026-10-13-war-room-sunlit-chamber): the
+## WarRoomLights.apply_sun_tier: the
 ## graphics tier says whether the west window's sun casts and whether the
 ## volumetric fog draws its beam; the fog only where the scene gives it a density.
 

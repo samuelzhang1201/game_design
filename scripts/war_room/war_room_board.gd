@@ -53,8 +53,8 @@ func __pose() -> Transform3D:
 	return WarBoard.pose(panel.global_transform, dist, offset)
 
 
-## Fly the camera to the easel's board (spec §1.3); the table's pose is kept
-## for the flight back.
+## Fly the camera to the easel's board; the table's pose is kept for the
+## flight back.
 func enter() -> void:
 	if mode != "table":
 		return

@@ -1,14 +1,13 @@
 class_name WarPlanTool
 extends RefCounted
-## The staff's tools in the player's hand (spec 2026-10-07-war-room-
-## annotations-and-planning-pieces §2.4, 2026-10-08-war-room-draw-orders
-## rulings 1-3): the SIDE chosen (red theirs, blue ours; "" none yet — nothing
-## draws until one is) and the kind of mark in hand ("" the hand); a drag drawn
-## freehand in pack px, sampled every war_plan_sample_px of pointer travel and
-## smoothed on release to war_plan_points_max points (Shift: straight); a ring
-## drawn as a compass; a stroke or its handle picked on the screen; the
-## session's undo. Pure: the view routes the pointer here and hands what is
-## drawn to the screen, which writes it.
+## The staff's tools in the player's hand: the SIDE chosen (red theirs, blue
+## ours; "" none yet — nothing draws until one is) and the kind of mark in hand
+## ("" the hand); a drag drawn freehand in pack px, sampled every
+## war_plan_sample_px of pointer travel and smoothed on release to
+## war_plan_points_max points (Shift: straight); a ring drawn as a compass; a
+## stroke or its handle picked on the screen; the session's undo. Pure: the
+## view routes the pointer here and hands what is drawn to the screen, which
+## writes it.
 
 const HAND := "hand"
 const SIDES := ["red", "blue"]
@@ -62,7 +61,7 @@ func pick_kind(k: String) -> bool:
 
 ## A row's crayon: that side lit with NOTHING in hand — the side's select
 ## stick (a click selects, a drag on open table boxes that side's pieces;).
-## The hand (no slot of its own; R4): nothing in hand and no
+## The hand (no slot of its own): nothing in hand and no
 ## side lit (a drag pans) — also what the lit crayon, clicked again, drops to.
 func pick_stick(s: String, lit := false) -> void:
 	if s == HAND or (lit and s == side and kind == ""):
