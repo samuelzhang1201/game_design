@@ -39,11 +39,7 @@ static func height_m(repo: DataRepository, fov_deg: float, view_h_px: float, ref
 static func show_piece(piece: Map3DPiece, on: bool, animate: bool = true) -> void:
 	piece.build.node.visible = on
 	var active := on and animate
-	if piece.lag.running == active:
-		return
-	piece.lag.running = active
-	for anim: AnimationPlayer in piece.build.anims:
-		anim.active = active
+	Map3DUnitRig.run(piece, active)
 
 
 ## Whether the camera is far enough out that a COURIER is its flat mark

@@ -84,7 +84,7 @@ static func step(repo: DataRepository, piece: Map3DPiece, code: String, delta: f
 			Map3DDuelPace.hand_back({"anim": anim, "piece": piece, "key": "%s:%d" % [code, i]},
 				{"chain_lo": repo.bal("map3d_unit_chain_rest_min_s"), "chain_hi": repo.bal("map3d_unit_chain_rest_max_s"),
 				"rows": repo.map3d_animation})
-			piece.lag.pace_key = []  # he takes the piece's own pace again (Map3DUnitRig.keep_pace)
+			Map3DUnitRig.drop_pace(piece)  # he takes the piece's own pace again (Map3DUnitRig.keep_pace)
 			continue
 		var closing := Map3DAnimator.row_of(repo.map3d_animation, Map3DSituations.RALLY_CLOSING)
 		var march := Map3DAnimator.clip_named(anim, String(closing.get("action", "")))

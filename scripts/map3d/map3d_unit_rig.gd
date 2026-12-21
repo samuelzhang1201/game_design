@@ -249,6 +249,21 @@ static func keep_pace(repo: DataRepository, piece: Map3DPiece, day: Dictionary, 
 				anim.speed_scale = 1.0 if anim.has_meta("duel") else Map3DMarchLag.rest_rate(code, i, rest_spread)
 
 
+## Forgets the pace `keep_pace` last set on `piece`'s players, so the next call sets it again
+## (a rallied man back in his place takes the piece's pace, Map3DRally).
+static func drop_pace(piece: Map3DPiece) -> void:
+	piece.lag.pace_key = []
+
+
+## Runs or stops `piece`'s players (`lag.running`; Map3DUnits.show_piece asks it).
+static func run(piece: Map3DPiece, active: bool) -> void:
+	if piece.lag.running == active:
+		return
+	piece.lag.running = active
+	for anim: AnimationPlayer in piece.build.anims:
+		anim.active = active
+
+
 ## keep_pace for a phase-mapped piece: each figure from its own clip phase (its hashed
 ## MARCH start before the clip has switched), at the model speed of its stature.
 static func _keep_phase(piece: Map3DPiece, knots: PackedFloat64Array, walking: bool, world_speed: float,
@@ -257,7 +272,7 @@ static func _keep_phase(piece: Map3DPiece, knots: PackedFloat64Array, walking: b
 	var clip_s := piece.build.clip_s
 	var k := piece.build.node.transform.basis.get_scale().x
 	var statures: Array = piece.build.statures
-	piece.lag.pace_key = []  # a later constant-rate piece re-sets its rate
+	drop_pace(piece)  # a later constant-rate piece re-sets its rate
 	for i in anims.size():
 		var anim: AnimationPlayer = anims[i]
 		if not walking or world_speed <= 0.0 or k <= 0.0 or clip_s <= 0.0:
