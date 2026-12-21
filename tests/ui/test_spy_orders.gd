@@ -63,7 +63,7 @@ class AimMap extends "res://tests/ui/fake_order_map.gd":
 
 
 
-## M14 (final review): while a march is being AIMED, a right click on the
+## While a march is being AIMED, a right click on the
 ## ground gives the aim up (as Escape does) rather than offering a spy.
 func test_a_right_click_while_aiming_withdraws_the_aim_not_a_spy() -> void:
 	var map := AimMap.new()

@@ -1,6 +1,6 @@
 class_name Map3DLayerPrecip
 extends Node3D
-## The falling rain and snow (spec 2026-09-29-weather-visuals; node
+## The falling rain and snow (node
 ## Viewport/Precip, children Rain and Snow): two world-space GPUParticles3D
 ## born over a box round the camera's target and kept only where the weather
 ## field says it rains or snows (precip_fall.gdshader), drawn as faint streaks
@@ -23,6 +23,10 @@ const KINDS := ["rain", "snow"]
 @export var height_share := 0.35
 
 var ctx: Map3DContext
+## The camera this part reads (Map3DCameraView), given at bind.
+var cam: Map3DCameraView
+## The game this part draws (Map3DGameView), given at bind.
+var game: Map3DGameView
 var weather: Map3DLayerWeather
 var _ratio := 1.0
 ## kind -> {node: GPUParticles3D, fall: ShaderMaterial, drop: ShaderMaterial}
@@ -30,8 +34,10 @@ var _parts: Dictionary = {}
 var _strength := 0.0
 
 
-func build(p_ctx: Map3DContext, p_weather: Map3DLayerWeather) -> void:
+func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_weather: Map3DLayerWeather) -> void:
 	ctx = p_ctx
+	cam = p_cam
+	game = p_game
 	weather = p_weather
 	var origin: Array = ctx.meta.get("pack_origin", [0.0, 0.0])
 	for kind: String in KINDS:
@@ -73,9 +79,9 @@ func step() -> void:
 	if ctx == null or weather == null or _parts.is_empty():
 		return
 	var repo := ctx.repo
-	_strength = strength_of(repo, ctx.clock_speed() > 0, ctx.distance) * (1.0 if _ratio > 0.0 else 0.0)
-	var d := ctx.distance
-	var ground := ctx.height_at(ctx.target)
+	_strength = strength_of(repo, game.clock_speed() > 0, cam.distance) * (1.0 if _ratio > 0.0 else 0.0)
+	var d := cam.distance
+	var ground := ctx.height_at(cam.target)
 	var wind_node := get_node_or_null("../Wind") as Map3DLayerWind
 	var wind := wind_node.direction() if wind_node != null else Vector2.RIGHT
 	for kind: String in _parts:
@@ -90,7 +96,7 @@ func step() -> void:
 		var height := d * height_share
 		var speed := height / maxf(node.lifetime, 0.01)
 		var slant := node.slant * speed
-		fall.set_shader_parameter("box_center", Vector3(ctx.target.x, ground, ctx.target.y))
+		fall.set_shader_parameter("box_center", Vector3(cam.target.x, ground, cam.target.y))
 		fall.set_shader_parameter("box_half", Vector2.ONE * d * box_share)
 		fall.set_shader_parameter("box_height", height)
 		fall.set_shader_parameter("fall_m_s", speed)

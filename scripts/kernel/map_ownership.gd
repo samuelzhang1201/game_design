@@ -82,7 +82,7 @@ static func outline_of(data: DataRepository, state: GameState,
 	return loops
 
 
-## The seams inside a kingdom (spec 2026-09-09 §5): every edge walked by
+## The seams inside a kingdom: every edge walked by
 ## exactly two of the loops of the provinces it holds NOW, as one two-point
 ## segment each — the province view draws them dashed. The outline's edges
 ## are walked once and never appear here, so a conquered province's former

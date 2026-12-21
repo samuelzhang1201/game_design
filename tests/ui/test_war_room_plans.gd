@@ -1,9 +1,8 @@
 extends SessionTest
-## The WAR ROOM's plans through the room's own input (spec 2026-10-07-war-room-
-## annotations-and-planning-pieces): the ground menu places a supposed piece
-## through the form, a stick drawn across the table makes a stroke, a drag
-## carries a piece, the scraper and Delete remove, undo puts back, the slip
-## reads a supposed piece.
+## The WAR ROOM's plans through the room's own input: the ground menu places a
+## supposed piece through the form, a stick drawn across the table makes a
+## stroke, a drag carries a piece, the scraper and Delete remove, undo puts
+## back, the slip reads a supposed piece.
 
 func _room() -> WarRoomScreen:
 	session.run(&"start_campaign", [44])
@@ -87,7 +86,7 @@ func test_a_right_click_on_open_ground_places_a_supposed_piece_through_the_form(
 	assert_not_null(view.plan_pieces().piece(String(pieces.keys()[0])), "the piece stands on the table")
 
 
-## Spec 2026-10-08-war-room-draw-orders rulings 1-2: two rows, a side first.
+## two rows, a side first.
 func test_a_rows_slot_draws_a_front_in_that_sides_colour_facing_the_other_side() -> void:
 	var screen := await _room()
 	var view := screen.view()

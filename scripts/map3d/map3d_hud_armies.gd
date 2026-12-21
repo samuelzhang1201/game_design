@@ -1,23 +1,21 @@
 class_name Map3DHudArmies
 extends Map3DHudPiece
 ## MILITARY on the 3D map's HUD: near, a land unit is its 3D piece (Map3DLayerUnits)
-## with NOTHING drawn over it — no counter, chip, number, bar or leader line
-## (请移除大地图上军事单位的所有标记和数字的mark); a selected
-## one glows on the ground under it (Map3DUnitGlow, in 3D). A unit with
-## no piece (a fleet) keeps its flat counter (ArmyCounters). Strategic mode
-## instead draws one shared-resource symbol per stack of admitted units
-## (Map3DUnitStacks), which a click opens into one card a unit. Each march's road
-## ahead and its end ring are drawn here too. Its sizes are edited on the node.
+## with NOTHING drawn over it — no counter, chip, number, bar or leader line; a
+## selected one glows on the ground under it (Map3DUnitGlow, in 3D). A unit with no
+## piece (a fleet) keeps its flat counter (ArmyCounters). Strategic mode instead
+## draws one shared-resource symbol per stack of admitted units (Map3DUnitStacks),
+## which a click opens into one card a unit. Each march's road ahead and its end
+## ring are drawn here too. Its sizes are edited on the node.
 
-## A fleet counter's height, design px, held between these (
-## 注意兵棋大小) — it reads far out and never swamps the ground close in.
+## A fleet counter's height, design px, held between these — it
+## reads far out and never swamps the ground close in.
 @export var badge_min_px := 18.0
 @export var badge_max_px := 30.0
 ## The dashed road a marching regiment still has ahead, design px wide (in
 ## the realm's own colour); its end ring is four times it.
 @export var route_px := 2.0
-## The drag selection box's line (spec 2026-10-07-army-split-and-ground
-## §5.6), design px; edited on the node.
+## The drag selection box's line, design px; edited on the node.
 @export var box_color := Color(1.0, 0.92, 0.6, 0.9)
 @export var box_width_px := 1.5
 @export var symbols: Map3DUnitSymbols
@@ -46,7 +44,7 @@ var _open_m := 0.0
 func badge_height() -> float:
 	if ctx == null:
 		return 0.0
-	var seen := float(ctx.meta.get("m_per_px", 50.0)) / maxf(ctx.metres_per_pixel(), 0.0001)
+	var seen := float(ctx.meta.get("m_per_px", 50.0)) / maxf(cam.metres_per_pixel(), 0.0001)
 	return clampf(ctx.repo.bal("map_army_badge_native_px") * seen,
 		badge_min_px, badge_max_px)
 
@@ -59,11 +57,11 @@ func markers() -> Array:
 		return []
 	if src.mode.symbols:
 		_symbol_observations()
-		if _open != "" and not is_equal_approx(ctx.distance, _open_m): _open = ""  # a change of zoom closes it
+		if _open != "" and not is_equal_approx(cam.distance, _open_m): _open = ""  # a change of zoom closes it
 		var layout_key := ["map_army_stack_gap_px", "map3d_declutter_step_px", "map3d_unit_stack_nudge_px",
 			"map3d_unit_stack_leave", "map3d_unit_symbol_sat", "map3d_unit_symbol_lum"].map(ctx.repo.bal)
 		if symbols != null: layout_key.append_array([symbols.marker_size, symbols.card_step, symbols.glyphs.hash()])
-		var symbol_key := [ctx.camera.global_transform, ctx.view_size, ctx.viewport_px_scale(), true,
+		var symbol_key := [cam.camera.global_transform, cam.view_size, cam.viewport_px_scale(), true,
 			_observations_key, _open, src.mode.theme, layout_key]
 		if symbol_key != _key:
 			_cache = _symbol_markers(_observations)
@@ -73,8 +71,8 @@ func markers() -> Array:
 	# Map3DHudLandmarks' clearance — so it is cut once per camera pose: the pose,
 	# the view's size, the render scale, the layer's switch, the date, the
 	# pieces' moves (they are obstacles) and the selection (placed first).
-	var st := ctx.state()
-	var key := [ctx.camera.global_transform, ctx.view_size, ctx.viewport_px_scale(),
+	var st := src.game.state()
+	var key := [cam.camera.global_transform, cam.view_size, cam.viewport_px_scale(),
 		src.mode.military, st.tick if st != null else 0, st.day if st != null else 0,
 		unit_rects().size(), src.units.moves(), src.selection.lit().duplicate()]
 	if key == _key:
@@ -86,14 +84,14 @@ func markers() -> Array:
 
 ## Admission changes with world state, never with the camera's projection.
 func _symbol_observations() -> Dictionary:
-	var st := ctx.state()
-	var key := [ctx.repo, ctx.dev, ctx.repo.bal("player_sight_km"), ctx.repo.bal("ghost_keep_days"), ctx.repo.army_scouting.hash(), st]
+	var st := src.game.state()
+	var key := [ctx.repo, src.game.dev, ctx.repo.bal("player_sight_km"), ctx.repo.bal("ghost_keep_days"), ctx.repo.army_scouting.hash(), st]
 	if st != null:  # worked out once a kernel revision (Map3DContext.per_revision)
-		key.append_array(ctx.per_revision(&"armies", func() -> Array: return [st.absolute_day(), st.regiments.hash(), st.foes.hash(),
+		key.append_array(src.game.per_revision(&"armies", func() -> Array: return [st.absolute_day(), st.regiments.hash(), st.foes.hash(),
 			st.sightings.hash(), st.army_roster.hash(), st.military_rosters.hash(), UnitRoster.revision_of(st.military_rosters),
 			st.military_cohorts.hash(), st.province_owner.hash(), st.manor_owner.hash(), st.ai_hosts.hash()]))
 	if key != _observations_key:
-		_observations = {"regiments": ctx.regiments(), "ghosts": ctx.ghosts()}
+		_observations = {"regiments": src.game.regiments(), "ghosts": src.game.ghosts()}
 		_observations_key = key
 	return _observations
 
@@ -104,7 +102,7 @@ func _symbol_markers(observations: Dictionary = {}) -> Array:
 	if observations.is_empty(): observations = _symbol_observations()
 	var hues: Dictionary = {}  # realm -> its frames' hue, solved once a cut
 	for reg: Dictionary in observations["regiments"]:
-		var at: Variant = ctx.project(ctx.pack_ground(ArmyRoute.position_of(ctx.repo, ctx.state(), reg)))
+		var at: Variant = cam.project(ctx.pack_ground(ArmyRoute.position_of(ctx.repo, src.game.state(), reg)))
 		if at == null: continue
 		var realm := String(reg.get("kingdom_code", ""))
 		if not hues.has(realm): hues[realm] = symbols.hue_of(ctx.repo, realm)
@@ -118,15 +116,15 @@ func _symbol_markers(observations: Dictionary = {}) -> Array:
 	_stacked.clear()
 	for stack: Dictionary in stacks:
 		for m: Dictionary in stack["members"]: _stacked[m["code"]] = stack["lead"]["code"]
-	var frame := Rect2(Vector2.ZERO, ctx.view_size).grow(cell.length())
+	var frame := Rect2(Vector2.ZERO, cam.view_size).grow(cell.length())
 	stacks = stacks.filter(func(stack: Dictionary) -> bool: return frame.has_point(stack["lead"]["pos"]))
-	var out := symbols.layout(ctx.repo, stacks, _on_land, hud().badges().badges().map(func(b: Dictionary) -> Rect2: return b["rect"]))
+	var out := symbols.layout(ctx.repo, stacks, _on_land, hud().badges().badges().map(func(b: ManorBadge) -> Rect2: return b.rect))
 	return out if _open == "" else _opened(out, stacks)
 
 
 ## Whether a design px of the view lies on land.
 func _on_land(pos: Vector2) -> bool:
-	var ground: Variant = ctx.ground_at(pos)
+	var ground: Variant = cam.ground_at(pos)
 	return ground != null and (ground as Vector3).y > float(ctx.meta.get("sea_y", 0.0))
 
 
@@ -134,13 +132,13 @@ func _on_land(pos: Vector2) -> bool:
 ## everything else. It closes when the stack is gone or down to one unit.
 func _opened(list: Array, stacks: Array) -> Array:
 	for i: int in list.size():
-		var stack: Dictionary = list[i]
-		if not (stack["codes"] as Array).has(_open): continue
-		if stack["codes"].size() < 2: break
+		var stack: Map3DSymbolMarker = list[i]
+		if not stack.codes.has(_open): continue
+		if stack.codes.size() < 2: break
 		var members: Array = stacks.filter(func(s: Dictionary) -> bool: return (s["lead"]["code"] as String) == _stacked[_open])[0]["members"]
 		var places := Map3DUnitStacks.fan(members.size(), symbols.marker_size + Vector2.ONE * ctx.repo.bal("map_army_stack_gap_px"))
 		list.remove_at(i)
-		for k: int in members.size(): list.append(symbols.marker([members[k]], stack["anchor"], places[k]))
+		for k: int in members.size(): list.append(symbols.marker([members[k]], stack.anchor, places[k]))
 		return list
 	_open = ""
 	return list
@@ -154,7 +152,7 @@ func opens_stack(picked: Dictionary) -> bool:
 	var was := _open
 	if closed:
 		_open = code
-		_open_m = ctx.distance
+		_open_m = cam.distance
 	elif _open != "" and (String(picked.get("kind", "")) != "army" or _stacked.get(code, "") != _stacked.get(_open, "")):
 		_open = ""
 	if _open != was: stack_toggled.emit()
@@ -163,30 +161,30 @@ func opens_stack(picked: Dictionary) -> bool:
 
 func _cut() -> Array:
 	var repo := ctx.repo
-	var camera := ctx.camera
-	var s := ctx.viewport_px_scale()
+	var camera := cam.camera
+	var s := cam.viewport_px_scale()
 	var h := badge_height()
-	var frame := Rect2(Vector2.ZERO, ctx.view_size).grow(h * 4.0)
+	var frame := Rect2(Vector2.ZERO, cam.view_size).grow(h * 4.0)
 	var points: Array = []
-	for r: Dictionary in ctx.regiments():
+	for r: Dictionary in src.game.regiments():
 		if src.units.has_piece(String(r["regiment_code"])):
 			continue  # the piece is the unit: nothing over it
-		var ground := ctx.pack_ground(ArmyRoute.position_of(repo, ctx.state(), r))
+		var ground := ctx.pack_ground(ArmyRoute.position_of(repo, src.game.state(), r))
 		if camera.is_position_behind(ground):
 			continue
 		var sp := camera.unproject_position(ground) / s
 		if frame.has_point(sp):
-			var pt := {"reg": r, "pos": sp, "text": str(Sighting.men_of(repo, ctx.state(), String(r["regiment_code"])))}
-			if ctx.fogged(String(r["regiment_code"])):
+			var pt := {"reg": r, "pos": sp, "text": str(Sighting.men_of(repo, src.game.state(), String(r["regiment_code"])))}
+			if src.game.fogged(String(r["regiment_code"])):
 				# an enemy unit the crown sees: its men as the seers' estimate (Sighting)
-				pt["text"] = "≈" + Intel.num(Sighting.about(repo, Sighting.men_of(repo, ctx.state(),
+				pt["text"] = "≈" + Intel.num(Sighting.about(repo, Sighting.men_of(repo, src.game.state(),
 					String(r["regiment_code"])), int(repo.bal("player_sight_estimate_quality")), 0))
 			points.append(pt)
 	if points.is_empty():
 		return []
-	var keep_off: Array = ctx.settlement_rects()
+	var keep_off: Array = cam.settlement_rects()
 	keep_off.append_array(unit_rects().values())
-	# the names: the kingdoms' and the capital's (review 2026-10-12: a fleet in
+	# the names: the kingdoms' and the capital's (a fleet in
 	# port lay over the capital's, then dodged onto the kingdom's)
 	var labels := sibling("Labels") as Map3DHudLabels
 	if labels != null:
@@ -206,8 +204,8 @@ func hit_rects(near_rects: Dictionary) -> Dictionary:
 	if not bound() or not src.mode.military: return {}
 	if not src.mode.symbols: return near_rects
 	var rects: Dictionary = {}
-	for marker: Dictionary in markers():
-		for code: String in marker["codes"]: rects[code] = marker["rect"]
+	for marker: Map3DSymbolMarker in markers():
+		for code: String in marker.codes: rects[code] = marker.rect
 	return rects
 
 
@@ -217,11 +215,11 @@ func _draw() -> void:
 		return
 	var list := markers()
 	_drawn = list.size()
-	if src.mode.military: _draw_routes(_observations["regiments"] if src.mode.symbols else ctx.regiments())
+	if src.mode.military: _draw_routes(_observations["regiments"] if src.mode.symbols else src.game.regiments())
 	if src.mode.symbols and symbols != null:
-		for marker: Dictionary in list:  # a card or a stack off its true place: a thin line back to it, under the symbols
-			var centre := (marker["symbol_rect"] as Rect2).get_center()
-			if not centre.is_equal_approx(marker["anchor"]): draw_line(marker["anchor"], centre, marker["ink"], symbols.line_px, true)
+		for marker: Map3DSymbolMarker in list:  # a card or a stack off its true place: a thin line back to it, under the symbols
+			var centre := marker.symbol_rect.get_center()
+			if not centre.is_equal_approx(marker.anchor): draw_line(marker.anchor, centre, marker.ink, symbols.line_px, true)
 		_sync_symbol_nodes(list)
 		if src.selection.box_rect.has_area() and _box_ink == null:
 			_box_ink = Node2D.new()
@@ -255,8 +253,8 @@ func _sync_symbol_nodes(list: Array) -> void:
 	var keep: Dictionary = {}
 	var order := 0
 	var lit := src.selection.lit()
-	for marker: Dictionary in list:
-		var code := String(marker["code"])
+	for marker: Map3DSymbolMarker in list:
+		var code := marker.code
 		keep[code] = true
 		if not _symbol_nodes.has(code):
 			var ink_node := Node2D.new()
@@ -267,11 +265,10 @@ func _sync_symbol_nodes(list: Array) -> void:
 					look_key[2], look_key[3], look_key[4], look_key[5]))
 			_symbol_nodes[code] = ink_node
 		var ink: Node2D = _symbol_nodes[code]
-		ink.position = (marker["symbol_rect"] as Rect2).get_center()
+		ink.position = marker.symbol_rect.get_center()
 		if ink.get_index() != order: move_child(ink, order)
 		order += 1
-		var key := [marker["arm"], marker["frame"], marker["royal"],
-			(marker["codes"] as Array).any(lit.has), marker["ink"], marker["cards"]]
+		var key := [marker.arm, marker.frame, marker.royal, marker.codes.any(lit.has), marker.ink, marker.cards]
 		if changed or ink.get_meta("look", []) != key:
 			ink.set_meta("look", key)
 			ink.queue_redraw()
@@ -293,21 +290,21 @@ func _draw_routes(regiments: Array) -> void:
 	if not src.mode.military:
 		return
 	var repo := ctx.repo
-	var st := ctx.state()
+	var st := src.game.state()
 	if st == null:
 		return
-	var s := ctx.viewport_px_scale()
+	var s := cam.viewport_px_scale()
 	var w := route_px
 	var shown: Dictionary = {}
 	var origins_ready := false
 	for r: Dictionary in regiments:
 		var code := String(r["regiment_code"])
-		if ctx.fogged(code) or ArmyRoute.order_of(repo, st, code) != ArmySystem.ORDER_MARCH:
+		if src.game.fogged(code) or ArmyRoute.order_of(repo, st, code) != ArmySystem.ORDER_MARCH:
 			continue  # an enemy's road ahead is not the crown's to see
 		if not origins_ready:
 			shown = src.units.drawn_positions()
 			origins_ready = true
-		# along its route still ahead, the curve it walks (spec 2026-10-07-march-waypoints)
+		# along its route still ahead, the curve it walks
 		var prev: Vector2 = shown.get(code, ctx.to_world(ArmyRoute.position_of(repo, st, r)))
 		var pts := PackedVector2Array()
 		for p: Vector2 in ArmyRoute.route_px(repo, st, code):
@@ -324,27 +321,30 @@ func _draw_routes(regiments: Array) -> void:
 			draw_arc((to as Vector2) / s, w * 4.0, 0.0, TAU, 24, ink, w, true)
 
 
-## Every committed march's end ring, [{code, pos}] in design px — what a click
+## Every committed march's end ring, an ArmyMark (code, pos) in design px — what a click
 ## on it hits (Map3DPicker: the route menu).
 func route_ends() -> Array:
 	var out: Array = []
-	var st := ctx.state() if bound() else null
+	var st := src.game.state() if bound() else null
 	if st == null or not src.mode.military:
 		return out
-	var s := ctx.viewport_px_scale()
-	for r: Dictionary in ctx.regiments():
+	var s := cam.viewport_px_scale()
+	for r: Dictionary in src.game.regiments():
 		var code := String(r["regiment_code"])
-		if ctx.fogged(code) or ArmyRoute.order_of(ctx.repo, st, code) != ArmySystem.ORDER_MARCH:
+		if src.game.fogged(code) or ArmyRoute.order_of(ctx.repo, st, code) != ArmySystem.ORDER_MARCH:
 			continue
 		var to: Variant = _screen_of(ArmyRoute.destination_of(ctx.repo, st, code))
 		if to != null:
-			out.append({"code": code, "pos": (to as Vector2) / s})
+			var end := ArmyMark.new()
+			end.code = code
+			end.pos = (to as Vector2) / s
+			out.append(end)
 	return out
 
 
 func _screen_of(pack: Vector2) -> Variant:
 	var xz := Map3DGeometry.pack_to_world(ctx.meta, pack)
 	var p := Vector3(xz.x, ctx.height_at(xz), xz.y)
-	if ctx.camera.is_position_behind(p):
+	if cam.camera.is_position_behind(p):
 		return null
-	return ctx.camera.unproject_position(p)
+	return cam.camera.unproject_position(p)

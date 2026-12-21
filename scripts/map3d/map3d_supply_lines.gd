@@ -1,19 +1,21 @@
 class_name Map3DSupplyLines
 extends RefCounted
-## The supply lines on the 3D map (spec 2026-10-07-army-supply-lines §5.3;
-## 实心的金色线，带流动感，实时跟随军队移动): one solid gold
-## ribbon per FLOWING line, flowing from its town to the column along the
-## road, its end following the piece where Map3DLayerUnits draws it every
-## frame (a body and a tail, Map3DSupplyRoad); an ordered, riding or
-## cut line is not drawn (the card and the missives say why), a FRONT one is
-## Map3DSupplyBroken's dark dashed road, and none while
-## the regiments are hidden. While a supply point is picked (the aim's
-## supply_towns, burg -> Msg.ok() lit or the reason it is greyed), a ring round each
-## realm town at its reach — the ground a click names it by (ArmyTerrain.town_at)
-## — and the chosen town's road dashed (supply_road, pack px). Looks:
+## The supply lines on the 3D map: one solid gold ribbon per FLOWING line, flowing
+## from its town to the column along the road, its end following the piece where
+## Map3DLayerUnits draws it every frame (a body and a tail, Map3DSupplyRoad); an
+## ordered, riding or cut line is not drawn (the card and the missives say why), a
+## FRONT one is Map3DSupplyBroken's dark dashed road, and none while the regiments
+## are hidden. While a supply point is picked (the aim's supply_towns, burg ->
+## Msg.ok() lit or the reason it is greyed), a ring round each realm town at its
+## reach — the ground a click names it by (ArmyTerrain.town_at) — and the chosen
+## town's road dashed (supply_road, pack px). Looks:
 ## scenes/map3d/materials/lines/supply_*.tres. Never the session.
 
 var ctx: Map3DContext
+## The game this part draws (Map3DGameView), given at bind.
+var game: Map3DGameView
+## The graphics tier this part follows (Map3DQualityView); unset at bind: high's.
+var qual: Map3DQualityView
 var lines: Map3DLayerLines
 ## The order being aimed: its supply pick (towns and road) is drawn here.
 var aim: Map3DAim
@@ -37,12 +39,15 @@ var _tail_sig := 0
 var broken := Map3DSupplyBroken.new()
 
 
-func bind(p_ctx: Map3DContext, p_lines: Map3DLayerLines, p_aim: Map3DAim, p_units: Map3DLayerUnits) -> void:
+func bind(p_ctx: Map3DContext, p_game: Map3DGameView, p_lines: Map3DLayerLines, p_aim: Map3DAim, p_units: Map3DLayerUnits,
+		p_qual: Map3DQualityView = null) -> void:
 	ctx = p_ctx
+	game = p_game
+	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	lines = p_lines
 	aim = p_aim
 	units = p_units
-	broken.bind(p_ctx, p_lines, p_units)
+	broken.bind(p_ctx, game, p_lines, p_units, qual)
 	_line_sigs.clear()
 	_roads.clear()
 	_cut.clear()
@@ -55,8 +60,8 @@ func bind(p_ctx: Map3DContext, p_lines: Map3DLayerLines, p_aim: Map3DAim, p_unit
 ## the out-and-back spurs are cut before and after, the steps where the snap
 ## starts or stops eased (map3d_supply_ease_passes) so no join kinks, and the
 ## turns from one road onto another rounded (map3d_supply_corner_steps).
-static func world(p_ctx: Map3DContext, route: PackedVector2Array) -> PackedVector2Array:
-	var step_px := p_ctx.line_step() / maxf(float(p_ctx.meta.get("m_per_px", 1.0)), 0.001)
+static func world(p_ctx: Map3DContext, route: PackedVector2Array, step: float) -> PackedVector2Array:
+	var step_px := step / maxf(float(p_ctx.meta.get("m_per_px", 1.0)), 0.001)
 	var round := MapGeometry.smooth_open(route, int(p_ctx.repo.bal("map_route_smoothing_steps")))
 	var laid := Map3DSupplyRoad.on_roads(p_ctx.repo,
 		Map3DSupplyRoad.unspur(Map3DGeometry.resample(round, step_px), step_px))
@@ -71,13 +76,13 @@ static func world(p_ctx: Map3DContext, route: PackedVector2Array) -> PackedVecto
 
 
 ## Every FLOWING line's road in world XZ, {code: points}, the town first.
-static func roads_world(p_ctx: Map3DContext) -> Dictionary:
+static func roads_world(p_ctx: Map3DContext, game: Map3DGameView, step: float) -> Dictionary:
 	var out := {}
-	var st := p_ctx.state()
+	var st := game.state()
 	if st == null:
 		return out
 	for code: String in _flowing(st):
-		var road := road_of(p_ctx, st, code)
+		var road := road_of(p_ctx, st, code, step)
 		if road.size() >= 2:
 			out[code] = road
 	return out
@@ -94,41 +99,41 @@ static func _flowing(st: GameState) -> Array:
 
 
 ## One line's road in world XZ (its route searched now), or empty.
-static func road_of(p_ctx: Map3DContext, st: GameState, code: String) -> PackedVector2Array:
+static func road_of(p_ctx: Map3DContext, st: GameState, code: String, step: float) -> PackedVector2Array:
 	var route := SupplySystem.route_px(p_ctx.repo, st, code)
-	return world(p_ctx, route) if route.size() >= 2 else PackedVector2Array()
+	return world(p_ctx, route, step) if route.size() >= 2 else PackedVector2Array()
 
 
 ## Every FLOWING line's road in world XZ, code order; with `shown` ({code:
 ## world XZ}, where the pieces are drawn) each ends at its piece.
-static func lines_world(p_ctx: Map3DContext, shown: Dictionary = {}) -> Array:
-	var roads := roads_world(p_ctx)
+static func lines_world(p_ctx: Map3DContext, game: Map3DGameView, step: float, shown: Dictionary = {}) -> Array:
+	var roads := roads_world(p_ctx, game, step)
 	var out: Array = []
 	for code: String in roads:
-		out.append(to_piece(p_ctx, code, roads[code], shown))
+		out.append(to_piece(p_ctx, game, code, roads[code], shown))
 	return out
 
 
 ## `road` to where its regiment's piece is drawn — only within the distance a
 ## drawn piece may stand from the kernel's spot (Map3DUnits.snap_m), so a
 ## piece no longer walking (quartered, gone) leaves the road as it was.
-static func to_piece(p_ctx: Map3DContext, code: String, road: PackedVector2Array, shown: Dictionary) -> PackedVector2Array:
+static func to_piece(p_ctx: Map3DContext, game: Map3DGameView, code: String, road: PackedVector2Array, shown: Dictionary) -> PackedVector2Array:
 	if not shown.has(code) or road.is_empty():
 		return road
 	var piece: Vector2 = shown[code]
-	if piece.distance_to(road[road.size() - 1]) > Map3DUnits.snap_m(p_ctx.repo, p_ctx.state(), code, p_ctx.meta):
+	if piece.distance_to(road[road.size() - 1]) > Map3DUnits.snap_m(p_ctx.repo, game.state(), code, p_ctx.meta):
 		return road
 	return Map3DSupplyRoad.follow(road, piece)
 
 
-static func _ring(p_ctx: Map3DContext, burg: Dictionary) -> PackedVector2Array:
+static func _ring(p_ctx: Map3DContext, burg: Dictionary, step: float) -> PackedVector2Array:
 	var c := Vector2(float(burg["x"]), float(burg["y"]))
 	var r := ArmyTerrain.town_reach_px(p_ctx.repo, burg)
 	var pts := PackedVector2Array()
 	for i in 49:
 		var a := TAU * float(i) / 48.0
 		pts.append(p_ctx.to_world(c + Vector2(cos(a), sin(a)) * r))
-	return Map3DGeometry.resample(pts, p_ctx.line_step())
+	return Map3DGeometry.resample(pts, step)
 
 
 func _shown() -> Dictionary:
@@ -142,7 +147,7 @@ func _piece(code: String, shown: Dictionary) -> Variant:
 	if not shown.has(code) or road.size() < 2:
 		return null
 	var at: Vector2 = shown[code]
-	if at.distance_to(road[road.size() - 1]) <= Map3DUnits.snap_m(ctx.repo, ctx.state(), code, ctx.meta):
+	if at.distance_to(road[road.size() - 1]) <= Map3DUnits.snap_m(ctx.repo, game.state(), code, ctx.meta):
 		return at
 	return null
 
@@ -212,7 +217,7 @@ func _refresh_roads(st: GameState) -> bool:
 			continue
 		_line_sigs[code] = sig
 		changed = true
-		var road := road_of(ctx, st, code)
+		var road := road_of(ctx, st, code, qual.line_step())
 		if road.size() >= 2:
 			_roads[code] = road
 		else:
@@ -231,7 +236,7 @@ func redraw() -> void:
 		return
 	_line_sigs.clear()
 	_roads.clear()
-	var st := ctx.state()
+	var st := game.state()
 	if st != null:
 		_refresh_roads(st)
 	_draw_lines()
@@ -251,11 +256,11 @@ func redraw_pick() -> void:
 	towns.sort()
 	for t: String in towns:
 		if ctx.repo.burgs.has(t):
-			(lit if Msg.is_ok(pick[t]) else off).append(_ring(ctx, ctx.repo.burgs[t]))
+			(lit if Msg.is_ok(pick[t]) else off).append(_ring(ctx, ctx.repo.burgs[t], qual.line_step()))
 	lines.set_lines("SupplyPick", lit, Map3DLayerLines.SUPPLY_PICK, Map3DPriority.SELECTION)
 	lines.set_lines("SupplyPickOff", off, Map3DLayerLines.SUPPLY_PICK_OFF, Map3DPriority.SELECTION)
 	var preview: PackedVector2Array = aim.supply_road if aim != null else PackedVector2Array()
-	lines.set_lines("SupplyPreview", [world(ctx, preview)] if preview.size() >= 2 else [],
+	lines.set_lines("SupplyPreview", [world(ctx, preview, qual.line_step())] if preview.size() >= 2 else [],
 		Map3DLayerLines.SUPPLY_PREVIEW, Map3DPriority.SELECTION)
 
 
@@ -265,7 +270,7 @@ func redraw_pick() -> void:
 ## search — at most once every map3d_supply_follow_s (at once when a piece
 ## comes onto or leaves its road); hiding or showing the regiments, at once.
 func step(delta: float) -> void:
-	var st := ctx.state() if ctx != null else null
+	var st := game.state() if ctx != null else null
 	if st == null or lines == null:
 		return
 	_since += delta

@@ -1,12 +1,12 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
-## The siege's sides (player siege spec §5, §7, step 3): the record's attacker
-## and defender drive the day, the fall and the occupation, so a crown
-## besieger (a record with `units`) takes an occupied town back through the
-## enemy's own rules; an occupation (GameState.occupations) is either side's,
-## freed when its occupier leaves; a crown besieger waits for its assault
-## before the town's defenders and storms them in the town battle.
+## The siege's sides: the record's attacker and defender drive the day, the
+## fall and the occupation, so a crown besieger (a record with `units`) takes
+## an occupied town back through the enemy's own rules; an occupation
+## (GameState.occupations) is either side's, freed when its occupier leaves; a
+## crown besieger waits for its assault before the town's defenders and storms
+## them in the town battle.
 
 var repo: DataRepository
 

@@ -1,7 +1,7 @@
 extends SessionTest
-## The world cache (spec 2026-09-20 §3): a screen switch frees the view but
+## The world cache: a screen switch frees the view but
 ## not its 44 MB world; the next view re-parents it. At most one world, lent
-## to one view at a time (Ruling 13).
+## to one view at a time.
 
 const RunDir := preload("res://tests/run_dir.gd")
 var _fixture := RunDir.dir("map3d_world_cache").path_join("test_map3d_cache_world.tscn")

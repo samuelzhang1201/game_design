@@ -1,11 +1,10 @@
 class_name Map3DFall
 extends RefCounted
-## A lost group falls IN THE DUEL (spec 2026-11-16-infantry-duel-animation-design.md;
-## 前排倒，后排补位). The kernel trims a unit's losses from the tail of its
-## saved rows, a flank figure; the view shows the fall on a duelling front
-## figure instead and walks the removed figure up into its place, so the falls
-## equal the removed groups and, the walk done, every saved row has its figure.
-## Pure and hashed (Map3DMarchLag.unit); view-only.
+## A lost group falls IN THE DUEL. The kernel trims a unit's losses from the tail of
+## its saved rows, a flank figure; the view shows the fall on a duelling front figure
+## instead and walks the removed figure up into its place, so the falls equal the
+## removed groups and, the walk done, every saved row has its figure. Pure and hashed
+## (Map3DMarchLag.unit); view-only.
 
 
 ## One {removed, faller} per slot in `removed` (in order): `faller` a distinct
@@ -46,8 +45,7 @@ static func extra_falls(piece: Dictionary, sampled: Dictionary, removed: int, pe
 ## One fall shown on a duellist for men lost with no group removed: the rear
 ## figure of `standing` (slots in row order; one out of the duel first) walks
 ## up into a duellist's row, picked by Map3DFall.plan. With no duellist standing
-## (archers against archers: the men were shot, spec 2026-12-03-ranged-duel-at-range-design.md
-## R3 中箭倒下) a figure of the front half of the rest falls instead (Map3DVolleys.pierce
+## (archers against archers: the men were shot) a figure of the front half of the rest falls instead (Map3DVolleys.pierce
 ## strikes him with an arrow). {} when the walker stands alone.
 static func rear_fall(code: String, standing: Array, paired: Array, n: int) -> Dictionary:
 	var free: Array = standing.filter(func(slot: int) -> bool: return not slot in paired)

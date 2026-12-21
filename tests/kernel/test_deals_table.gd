@@ -1,9 +1,9 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## economy/deals.csv (importer-only, spec: 10,815 Azgaar trade flows): every
+## economy/deals.csv (importer-only, 10,815 Azgaar trade flows): every
 ## recorded flow between a market and a burg, or between two markets. These
 ## assertions read the pack file directly, the way test_map_pack.gd's maps.csv
-## row-shape test does; DataRepository.deals (LEDGER M6, MarketSystem's trade
+## row-shape test does; DataRepository.deals (MarketSystem's trade
 ## routes) must hold every row of it, in file order.
 
 var repo: DataRepository

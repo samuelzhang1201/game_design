@@ -121,7 +121,7 @@ static func set_focus(repo: DataRepository, state: GameState, cell_id: int, focu
 		"reason": reason})
 	return true
 
-## The manor's month of tax, for the card (spec 2026-09-14 §4.2): whole
+## The manor's month of tax, for the card: whole
 ## gold, the tariff of its town included, as ManorEconomy figures it. ONE
 ## manor — a table of them goes through RealmEconomy.tax_table, which reads
 ## a whole province's cached lines at a time.

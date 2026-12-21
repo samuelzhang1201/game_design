@@ -2,7 +2,7 @@ extends GutTest
 const People := preload("res://tests/fixtures/military_people.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
-## A battle's life (spec 2026-10-07-enemy-ai-and-battle-design §4.1, §4.4):
+## A battle's life:
 ## contact starts it, a round a day, reinforcements join up to the cap, the
 ## stances start real withdrawals, and it ends on a rout or a side
 ## emptied after physical separation. Regiments are placed by hand; the outcome table is replaced by
@@ -478,7 +478,7 @@ func test_steady_retreats_below_retreat_odds() -> void:
 		_foe(s, f, _spot(s) + Vector2i(1000, 0))
 		s.foes[f]["stance"] = "hold"   # the foe never gives way, whatever the pack's numbers
 		var steady := func(_c: String) -> String: return "steady"
-		# P4.4d4: the odds the day settles on include the contact factor, which exists only
+		# The odds the day settles on include the contact factor, which exists only
 		# once the battle has begun and its groups stand; open the day first, then read them.
 		BattleContacts.prepare_day(repo, s)
 		var a := BattleRounds.side_power(repo, s, [f], steady, true, [p])

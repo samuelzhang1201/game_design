@@ -328,7 +328,7 @@ def test_a_small_burg_never_gets_a_landmark_outside_its_own_cluster():
     assert rows == [], "the only dry ground lies outside the cluster: no landmark, no houses"
 
 
-# ---- the redesign's own behaviour (spec 2026-09-20, "lanes not a grid") ----
+# ---- the redesign's own behaviour ("lanes not a grid") ----
 
 def test_the_cluster_radius_comes_from_the_count_and_the_group_density():
     """density v4 (2026-09-21): a cluster's radius is the radius of a
@@ -1526,7 +1526,7 @@ def test_a_lofty_town_with_a_low_shore_in_reach_is_not_cut_while_port_plain_loft
     assert res["cut"] == 0.0 and np.array_equal(height, before)
 
 
-# -- a pier's root on the drawn shore (visual review 2026-10-12) -------------------------
+# -- a pier's root on the drawn shore -------------------------
 ROOT_RULES = dict(PLAIN_RULES, map3d_pier_deck_m=1.6, pier_root_scan_m=2, pier_root_back_m=10,
                   pier_root_rise_m=1.0, pier_root_out_max_m=20)
 

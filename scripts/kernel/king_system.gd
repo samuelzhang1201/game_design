@@ -1,7 +1,7 @@
 class_name KingSystem
 extends RefCounted
 ## The king's physical location, separate from the royal regiment and the
-## player's selected screen location (battle-system spec §11).
+## player's selected screen location.
 
 static func initial_state(repo: DataRepository) -> Dictionary:
 	var realm := repo.resolve_realm("player_realm")

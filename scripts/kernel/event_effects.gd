@@ -1,6 +1,6 @@
 class_name EventEffects
 extends RefCounted
-## Executes an event choice's effect ops (spec §4.1). Deterministic, no RNG.
+## Executes an event choice's effect ops. Deterministic, no RNG.
 
 ## `reason_label`: FIX 2(a) — when non-empty (EventSystem.apply_choice passes
 ## the resolved choice's label), metric/gold results carry it as "reason" so
@@ -64,8 +64,8 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 						lr["delta"] = float(int(String(l["value"])) - int(String(l["was"])))
 					results.append(lr)
 			"world":
-				# world:<path>:<delta>:<reason> — any ledger field (spec
-				# §2); the ledger clamps, logs, and refuses the unlisted.
+				# world:<path>:<delta>:<reason> — any ledger field; the
+				# ledger clamps, logs, and refuses the unlisted.
 				var w := WorldLedger.apply(data, state, p[1], float(p[2]),
 					why if not Msg.is_blank(why) else reason_label, "event")
 				if w.has("error"):

@@ -56,7 +56,7 @@ static func validate_army(data: DataRepository, req: ActionRequest, state: GameS
 		return Msg.make("order.refused.no_regiment", {"code": code})
 	if ArmySystem.is_foe(state, code) or String(reg["kingdom_code"]) != data.resolve_realm("player_realm"):
 		return Msg.make("order.refused.not_yours", {"regiment": code})
-	# a town's militia never marches (player siege spec §5); a halt is no march
+	# a town's militia never marches; a halt is no march
 	if req.action_code != "ARMY_GARRISON" and TownMilitia.town_of(state, code) != "":
 		return Msg.make("order.refused.militia_stays")
 	# The order rides by courier: his fee is paid from the
@@ -88,7 +88,7 @@ static func validate_army(data: DataRepository, req: ActionRequest, state: GameS
 	var why := place_refusal(data, reg, dest, "order.refused.off_map", "order.refused.march_into_sea")
 	if not Msg.is_ok(why):
 		return why
-	# its waypoints, each checked as the end is (spec 2026-10-07-march-waypoints ruling 3)
+	# its waypoints, each checked as the end is
 	var wps := ActionSystem.waypoints_of(req)
 	if wps.size() > int(data.bal("army_march_waypoints_max")):
 		return Msg.make("order.refused.too_many_waypoints", {"max": int(data.bal("army_march_waypoints_max"))})
@@ -278,7 +278,7 @@ static func validate_formation(data: DataRepository, req: ActionRequest, state: 
 	return BattleFormation.refusal(data, state, id, BattleRules.side_of(battle, code), String(req.params.get("formation", "")))
 
 
-## ARMY_STANCE (spec 2026-10-07-enemy-ai-and-battle §4.4): a land regiment
+## ARMY_STANCE: a land regiment
 ## of the realm (never a foe), a courier the chest can pay, and a stance of
 ## data/battle/battle_stances.csv.
 static func validate_stance(data: DataRepository, req: ActionRequest, state: GameState) -> Dictionary:
@@ -301,7 +301,7 @@ static func validate_stance(data: DataRepository, req: ActionRequest, state: Gam
 	return Msg.ok()
 
 
-## The supply orders (spec 2026-10-07-army-supply-lines §4): a land regiment
+## The supply orders: a land regiment
 ## of the realm, a courier the chest can pay, and a point / rate / load the
 ## tables allow.
 static func validate_supply(data: DataRepository, req: ActionRequest, state: GameState) -> Dictionary:
@@ -325,8 +325,8 @@ static func validate_supply(data: DataRepository, req: ActionRequest, state: Gam
 				return Msg.make("order.refused.bad_supply_rate")
 			var town := String(req.params.get("town", ""))
 			# never a town AHEAD of the column where it stands as the order is
-			# run (ruling 20; a stale draft or a column that has moved since the
-			# pick): such a line would break the day it flowed
+			# run (a stale draft or a column that has moved since the pick):
+			# such a line would break the day it flowed
 			var marks: Dictionary = SupplyLines.mark_ahead(data, state, code, SupplyLines.eligibility(data, state, code))
 			if not marks.has(town):
 				return Msg.make("order.refused.not_realm_town", {"town": town})
@@ -343,8 +343,8 @@ static func validate_supply(data: DataRepository, req: ActionRequest, state: Gam
 	return Msg.ok()
 
 
-## LAW_SET (spec 2026-10-08-laws-tab-design §3): a law, one of its values,
-## not the decreed one (unless places still miss it, plan ruling R5), off
+## LAW_SET: a law, one of its values,
+## not the decreed one (unless places still miss it), off
 ## cooldown, somewhere to send it, and a chest that pays every courier —
 ## LawSystem.refusal, the screen's preview's own words.
 static func validate_law(data: DataRepository, req: ActionRequest, state: GameState) -> Dictionary:
@@ -368,10 +368,10 @@ static func manor_of(data: DataRepository, req: ActionRequest) -> int:
 
 
 ## The metric that holds a pool: strategic -> strategic, civil -> grain
-## (the civil pool's key, kept for its readers; spec §5).
-## The treasury's side of a GOODS_BUY (what it pays) or GOODS_SELL (what it
-## gets), whole gold: at a realm market (`market`, M6) that market's price
-## (MarketSystem.buy_price / sell_price), else the flat factor's spread.
+## (the civil pool's key, kept for its readers). The treasury's side of a
+## GOODS_BUY (what it pays) or GOODS_SELL (what it gets), whole gold: at a
+## realm market (`market`) that market's price (MarketSystem.buy_price
+## / sell_price), else the flat factor's spread.
 static func goods_trade_gold(data: DataRepository, req: ActionRequest, state: GameState) -> int:
 	var pool := String(req.params.get("pool", ""))
 	var gold := int(req.params.get("gold", 0))

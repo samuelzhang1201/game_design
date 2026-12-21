@@ -1,5 +1,5 @@
 extends SessionTest
-## HEIGHTS on the 3D map (spec 2026-09-19-map3d-heights).
+## HEIGHTS on the 3D map.
 
 const RunDir := preload("res://tests/run_dir.gd")
 var _fixture := RunDir.dir("map3d_heights").path_join("test_map3d_heights_world.tscn")
@@ -133,8 +133,8 @@ func test_far_out_only_the_big_ones_show() -> void:
 	_frame_on(v, top, (v.get_node("Hud/Landmarks") as Map3DHudLandmarks).lod_far_view_m * 1.5)
 	var marks := v._hud.landmarks().marks()
 	assert_gt(marks.size(), 0)
-	for mk: Dictionary in marks:
-		assert_eq(int(Elevation.landmark_at(session.kernel.data, int(mk["cell"]))["lod"]), 0)
+	for mk: Map3DLandmarkMark in marks:
+		assert_eq(int(Elevation.landmark_at(session.kernel.data, mk.cell)["lod"]), 0)
 	await wait_process_frames(3)  # and the HUD draws the marks and the legend without error
 	assert_gt(v._hud.landmarks().marks().size(), 0)
 
@@ -148,7 +148,7 @@ func test_close_in_smaller_ones_join() -> void:
 			break
 	assert_false(small.is_empty(), "the pack has near-only landmarks")
 	_frame_on(v, small, session.kernel.data.bal("map3d_zoom_min_m") * 2.0)
-	var cells: Array = v._hud.landmarks().marks().map(func(mk: Dictionary) -> int: return int(mk["cell"]))
+	var cells: Array = v._hud.landmarks().marks().map(func(mk: Map3DLandmarkMark) -> int: return mk.cell)
 	assert_true(int(small["cell"]) in cells)
 
 func test_marks_never_overlap() -> void:
@@ -162,7 +162,7 @@ func test_marks_never_overlap() -> void:
 			assert_false((marks[i]["rect"] as Rect2).intersects(marks[j]["rect"]))
 
 ## A mark and its height lie wholly inside the view: a number cut by the
-## edge reads as a wrong number (Task 7 look pass).
+## edge reads as a wrong number.
 func test_marks_lie_wholly_in_the_view() -> void:
 	var v := _view()
 	v.set_manor_theme("heights")
@@ -171,9 +171,9 @@ func test_marks_lie_wholly_in_the_view() -> void:
 	for m: Dictionary in Elevation.landmarks(session.kernel.data).slice(0, 12):
 		for dist: float in [6000.0, 20000.0, 40000.0]:
 			_frame_on(v, m, dist)
-			for mk: Dictionary in v._hud.landmarks().marks():
+			for mk: Map3DLandmarkMark in v._hud.landmarks().marks():
 				seen += 1
-				assert_true(frame.encloses(mk["rect"]), "mark %d at %s cut by the edge" % [int(mk["cell"]), mk["rect"]])
+				assert_true(frame.encloses(mk.rect), "mark %d at %s cut by the edge" % [mk.cell, mk.rect])
 	assert_gt(seen, 0)
 
 func test_hovering_a_mark_shows_its_tooltip_and_a_click_opens_its_card() -> void:
@@ -181,18 +181,18 @@ func test_hovering_a_mark_shows_its_tooltip_and_a_click_opens_its_card() -> void
 	v.set_manor_theme("heights")
 	var top: Dictionary = Elevation.landmarks(session.kernel.data)[0]
 	_frame_on(v, top, 20000.0)
-	var mk: Dictionary = {}
-	for m: Dictionary in v._hud.landmarks().marks():
-		if int(m["cell"]) == int(top["cell"]):
+	var mk: Map3DLandmarkMark = null
+	for m: Map3DLandmarkMark in v._hud.landmarks().marks():
+		if m.cell == int(top["cell"]):
 			mk = m
-	assert_false(mk.is_empty())
-	var picked := v.pick_at(mk["pos"])
+	assert_not_null(mk)
+	var picked := v.pick_at(mk.pos)
 	assert_eq(picked, {"kind": "landmark", "cell": int(top["cell"])})
-	v._picker.hover_pick(picked, mk["pos"])
+	v._picker.hover_pick(picked, mk.pos)
 	assert_true(v._picker.hover_tooltip().begins_with(String(top["name"])))
 	assert_ne(v._picker.hovered_kingdom(), "", "a landmark on land names its kingdom")
 	watch_signals(v)
-	v._selection.select_at(mk["pos"])
+	v._selection.select_at(mk.pos)
 	assert_signal_emitted(v, "object_selected")
 	var entry: Dictionary = get_signal_parameters(v, "object_selected")[0]
 	assert_eq(String(entry["title"]), String(top["name"]))
@@ -225,19 +225,6 @@ func test_the_legend_names_the_tier_lines_under_heights() -> void:
 		assert_almost_eq(float(ticks[i]["y"]), box.end.y - h * float(want[i][1]) / top_m, 0.01)
 		assert_true(float(ticks[i]["y"]) >= box.position.y and float(ticks[i]["y"]) <= box.end.y, "inside the ramp")
 
-## test_a_click_on_a_settlement_dot_beside_a_mark_opens_the_settlement was
-## removed here (final review): it probed a two-tier pick_reach_px
-## (a tight "exact dot" that always beat a mark, inside a looser "click
-## floor" that could lose to a mark's grown rect) which 2026-09-20
-## change 3 replaced with pick_reach_px as the settlement's ONE click
-## geometry — see map3d_picker.gd's pick_at doc comment: "a settlement
-## within reach always beats a mark". The test's probe point was constructed
-## to sit inside a settlement's reach BY CONSTRUCTION (c.distance_to(at) <
-## r), which under the current, single-geometry pick_at guarantees a burg
-## regardless of whether marks are consulted before or after it, so the
-## assertion could never fail and the precedence it named no longer exists
-## as a concept to test.
-
 ## Landmarks keep off the legend's box, bottom-left.
 func test_marks_keep_off_the_legend() -> void:
 	var v := _view()
@@ -253,10 +240,10 @@ func test_marks_keep_off_the_legend() -> void:
 		v._rig.pan_by((box.get_center() - at) * 0.8)
 	var p := v._rig.camera().unproject_position(ground) / v._render_scale()
 	assert_true(box.grow(4.0).has_point(p), "the mark's point lies in the legend (got %s, box %s)" % [p, box])
-	for mk: Dictionary in v._hud.landmarks().marks():
-		assert_false((mk["rect"] as Rect2).intersects(box), "mark %d over the legend" % int(mk["cell"]))
+	for mk: Map3DLandmarkMark in v._hud.landmarks().marks():
+		assert_false(mk.rect.intersects(box), "mark %d over the legend" % mk.cell)
 
-## The marks are cut once per camera pose (Task 7 bench): asked again at the
+## The marks are cut once per camera pose: asked again at the
 ## same pose they are the same cut; a moved camera cuts them anew.
 func test_marks_are_cut_once_per_pose() -> void:
 	var v := _view()

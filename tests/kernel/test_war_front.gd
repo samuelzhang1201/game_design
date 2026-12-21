@@ -1,7 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## WarFront (spec 2026-10-11-war-room-front-line-design §1), the architect's
-## hand-computed tables T1.1 / T1.2: posts at the middles of equal lengths,
+## WarFront, by hand-computed tables: posts at the middles of equal lengths,
 ## facing the chord's normal on the teeth's side; 0 east, 90 south, 180 west,
 ## 270 north.
 

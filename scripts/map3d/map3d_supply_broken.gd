@@ -13,6 +13,10 @@ extends RefCounted
 ## step and redraw). Never the session.
 
 var ctx: Map3DContext
+## The game this part draws (Map3DGameView), given at bind.
+var game: Map3DGameView
+## The graphics tier the dashed roads are resampled at (Map3DQualityView).
+var qual: Map3DQualityView
 var lines: Map3DLayerLines
 var units: Map3DLayerUnits
 ## code -> hash(day, its line record): its road below was searched for it.
@@ -24,8 +28,11 @@ var _laid_sig := 0
 var _shown_on := true
 
 
-func bind(p_ctx: Map3DContext, p_lines: Map3DLayerLines, p_units: Map3DLayerUnits) -> void:
+func bind(p_ctx: Map3DContext, p_game: Map3DGameView, p_lines: Map3DLayerLines, p_units: Map3DLayerUnits,
+		p_qual: Map3DQualityView = null) -> void:
+	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	ctx = p_ctx
+	game = p_game
 	lines = p_lines
 	units = p_units
 	_sigs.clear()
@@ -47,7 +54,7 @@ func redraw() -> void:
 		return
 	_sigs.clear()
 	_roads.clear()
-	var st := ctx.state()
+	var st := game.state()
 	if st != null:
 		_refresh(st)
 	_lay()
@@ -57,7 +64,7 @@ func redraw() -> void:
 ## marks laid at once; a piece moving re-lays them at most every
 ## map3d_supply_follow_s; hiding or showing the regiments, at once.
 func step(delta: float) -> void:
-	var st := ctx.state() if ctx != null else null
+	var st := game.state() if ctx != null else null
 	if st == null or lines == null:
 		return
 	_since += delta
@@ -79,7 +86,7 @@ func _refresh(st: GameState) -> bool:
 			continue
 		_sigs[code] = sig
 		changed = true
-		var road := Map3DSupplyLines.road_of(ctx, st, code)
+		var road := Map3DSupplyLines.road_of(ctx, st, code, qual.line_step())
 		if road.size() >= 2:
 			_roads[code] = road
 		else:
@@ -101,7 +108,7 @@ func _lay() -> void:
 		var codes: Array = _roads.keys()
 		codes.sort()
 		for code: String in codes:
-			var road: PackedVector2Array = Map3DSupplyLines.to_piece(ctx, code, _roads[code], shown)
+			var road: PackedVector2Array = Map3DSupplyLines.to_piece(ctx, game, code, _roads[code], shown)
 			var m := marks(road, ctx.repo.bal("map3d_supply_broken_gap_m"), ctx.repo.bal("map3d_supply_broken_tick_m"))
 			if (m[0] as PackedVector2Array).size() >= 2:
 				dashes.append(m[0])

@@ -2,7 +2,7 @@ extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## A foe is a column of the raider realm in the field (GameState.foes), and
 ## Units.record_or_start now reads it: no army order and no courier may ever
-## be aimed at one (spec 2026-10-07-enemy-ai-and-battle-design §2).
+## be aimed at one.
 
 var repo: DataRepository
 

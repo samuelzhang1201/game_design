@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
-## The cost of a lost town (spec 2026-10-07-enemy-ai-and-battle-design §6, not
+## The cost of a lost town (not
 ## a Game Over): DefeatSystem.on_town_lost takes battle_defeat_treasury_permille
 ## of the crown's treasury and battle_defeat_morale of the people's contentment
 ## (each a WorldLedger line with its reason), moves every councillor's opinion

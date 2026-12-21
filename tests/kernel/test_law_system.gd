@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The law tables, state and reads (spec 2026-10-08-laws-tab-design §2).
+## The law tables, state and reads.
 
 var repo: DataRepository
 var s: GameState
@@ -37,7 +37,7 @@ func test_each_military_group_is_a_key_titled_in_the_words() -> void:
 			last = group
 	assert_eq(seen, ["conduct", "discipline", "chivalry", "arms"])
 
-## Every law_effects.csv row (R11) names a known law and one of its values —
+## Every law_effects.csv row names a known law and one of its values —
 ## blank only for a range law's once-row, which is paid per point of change —
 ## a known timing and share, and an amount that is a number or a balance key.
 func test_every_effect_row_names_a_law_and_an_allowed_value() -> void:
@@ -58,7 +58,7 @@ func test_every_effect_row_names_a_law_and_an_allowed_value() -> void:
 		assert_ne(String(row["reason"]).strip_edges(), "", "%s: every row carries a reason" % law)
 		var amount := String(row["amount"]).strip_edges()
 		if String(row["channel"]) == "flag":
-			# a flag changes nothing: it has no amount (spec §4.1)
+			# a flag changes nothing: it has no amount
 			assert_eq(amount, "", "%s: a flag carries no amount" % law)
 			continue
 		assert_true(amount.is_valid_float() or repo.balance.has(amount.trim_prefix("-")),
@@ -76,8 +76,7 @@ func test_every_default_is_an_allowed_value() -> void:
 		else:
 			assert_true((d["values"] as Array).has(String(d["default"])), law)
 
-## Every law's default, pinned against spec 2026-10-08-laws-tab-design §4.4
-## ("Values (default first)": a law is a tool the crown imposes, so every
+## Every law's default, pinned (the default first: a law is a tool the crown imposes, so every
 ## toggle starts off) and the five old settings' starting values — a slip in
 ## laws.csv fails here by name.
 func test_every_default_is_the_specs() -> void:

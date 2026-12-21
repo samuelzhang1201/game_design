@@ -1,19 +1,16 @@
 class_name Map3DGroundBalk
 extends RefCounted
-## The fields' BALKS and hedges as lines (visual review 2026-10-05: field edges
-## read jagged, like a mask). Terrain3D can only change a texture from vertex
-## to vertex, so a field's rim steps every 20 m; tools/map3d/bake_world.py
-## writes each field's SIGNED distance to its own edge at the vertices
-## (bake/field_edges.png, negative outside), and this stage draws a line along it — bilinearly
-## sampled, so the line runs smooth through the steps and hides them: a pale
-## grass balk between furlongs. The HEDGES are their own line (spec
-## 2026-10-13-open-field-layout §3b, 2026-10-13: hedges where they stood
-## — round the crofts, the open field's outside, the meadows, never between
-## furlongs): bake/hedge_lines.png holds three signed distances (one per rank
-## level, bake_world.hedge_map), the hedge where the least |distance| after
-## each one's bilinear sample is under half `hedge_m`. It reads the ground's
-## edge-warped position, so the line follows the drawn rim (Map3DGroundEdge).
-## The ground look's `balk_*` and `hedge_*` (0 off).
+## The fields' BALKS and hedges as lines (field edges read jagged, like a mask). Terrain3D can
+## only change a texture from vertex to vertex, so a field's rim steps every 20 m;
+## tools/map3d/bake_world.py writes each field's SIGNED distance to its own edge at the
+## vertices (bake/field_edges.png, negative outside), and this stage draws a line along it —
+## bilinearly sampled, so the line runs smooth through the steps and hides them: a pale grass
+## balk between furlongs. The HEDGES are their own line (hedges where they stood — round the
+## crofts, the open field's outside, the meadows, never between furlongs):
+## bake/hedge_lines.png holds three signed distances (one per rank level,
+## bake_world.hedge_map), the hedge where the least |distance| after each one's bilinear
+## sample is under half `hedge_m`. It reads the ground's edge-warped position, so the line
+## follows the drawn rim (Map3DGroundEdge). The ground look's `balk_*` and `hedge_*` (0 off).
 
 const UNIFORMS := """
 // Map3DGroundBalk: bake/field_edges.png, one byte per vertex, the metres to a field's edge.
@@ -34,10 +31,10 @@ uniform vec4 hedge_color : source_color = vec4(0.22, 0.28, 0.12, 1.0);
 uniform float hedge_far_m = 16000.0;
 """
 
-## The fields' RIM per pixel (visual review 2026-10-06: field edges stepped
+## The fields' RIM per pixel (field edges stepped
 ## every 20 m): in a cell whose corners belong to more than one ground —
 ## a field and the land outside it, or two fields side by side (the edge map's
-## A, each field's id; 2026-10-14: the edges between furlongs still stepped) —
+## A, each field's id: the edges between furlongs still stepped) —
 ## Terrain3D's own accumulate_material runs again with each corner weighted by
 ## how far the pixel lies on that corner's side: for corner k, the corners'
 ## distances to their own edges summed bilinearly, plus for corners of k's

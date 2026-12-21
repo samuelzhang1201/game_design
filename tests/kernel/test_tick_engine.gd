@@ -6,12 +6,12 @@ var engine: TickEngine
 
 func before_each() -> void:
 	# its marches are short hops between the capital and its towns, which the
-	# pack's bay and scarps would bend: walked straight (spec 2026-10-10-march-slope-detour)
+	# pack's bay and scarps would bend: walked straight
 	data = SuiteData.open_country(SuiteData.repo())
 	engine = TickEngine.new(data)
 
-## The month's settlement (spec §5): the crown's provinces in full, a share
-## of the rest, less salaries and the ration — all whole gold, all from
+## The month's settlement: the crown's provinces in full, a share of the
+## rest, less salaries and the ration — all whole gold, all from
 ## RealmEconomy's sums for the month that just ended.
 func test_the_months_end_settles_the_three_pools() -> void:
 	var s := SuiteData.campaign(data, 42)
@@ -41,7 +41,7 @@ func test_the_months_end_settles_the_three_pools() -> void:
 	for m in ["treasury", "strategic", "grain", "lord_gold", "lord_strategic", "lord_civil"]:
 		before[m] = int(s.metrics[m])
 	var built := ManorBuildings.crown_building_effects(data, s)
-	# The trade tolls (LEDGER M6) land in the treasury with the month.
+	# The trade tolls land in the treasury with the month.
 	var tolls := 0
 	for route: Dictionary in MarketSystem.routes(data, s):
 		tolls += int(route["toll"])
@@ -133,9 +133,9 @@ func test_outcomes_drain_into_next_report() -> void:
 	assert_eq(s.recent_outcomes.size(), 0)
 	assert_eq(r.outcomes[0]["action_code"], "LAW_SET")
 
-## The crown's own provinces pay their taxes in full (spec §5; the month's
-## line itself is test_the_months_end_settles_the_three_pools): the manors
-## the crown buys pay from the month they give it the province.
+## The crown's own provinces pay their taxes in full (the month's line
+## itself is test_the_months_end_settles_the_three_pools): the manors the
+## crown buys pay from the month they give it the province.
 func test_the_crowns_provinces_pay_their_taxes_each_month() -> void:
 	var s := SuiteData.campaign(data, 42)
 	var expected := int(RealmEconomy.realm(data, s)["crown"]["tax"])
@@ -184,7 +184,7 @@ func test_days_step_works_and_the_thirtieth_is_a_tick() -> void:
 	var days := int(float(data.manor_buildings["palisade"]["build_days"]))
 	assert_lt(days, Calendar.DAYS_PER_TICK, "a palisade is done within a month")
 	assert_true(ManorBuildings.start_work(data, s, cell, "palisade", "test"))
-	# LEDGER M5: the province's artisans can speed a work along, so how many
+	# the province's artisans can speed a work along, so how many
 	# CALLS to advance_day it actually takes is work_speed_permille's, not
 	# build_days' own count — compute it the same way test_artisans.gd does.
 	var province := MapManors.province_of(data, cell, s)
@@ -221,12 +221,12 @@ func test_a_work_longer_than_a_month_survives_the_tick() -> void:
 		cell = c
 		break
 	assert_gt(cell, -1)
-	# manor_house, not chapel (LEDGER M5): the artisans' bonus can bring a
+	# manor_house, not chapel: the artisans' bonus can bring a
 	# work's ACTUAL length under a month even when its build_days does not,
 	# and chapel's 40 no longer clears Calendar.DAYS_PER_TICK once a real
 	# campaign's townsfolk are speeding it along — manor_house's 60 still
 	# does. work_days_left now reads the artisans' own pace once advance_works
-	# has touched the work (final fix wave, I1: ceil((days*1000-done)/speed)),
+	# has touched the work (ceil((days*1000-done)/speed)),
 	# so its expected values below are `need`'s own figure less the real days
 	# elapsed, not the plain build_days.
 	var days := int(float(data.manor_buildings["manor_house"]["build_days"]))
@@ -276,7 +276,7 @@ func test_the_crowns_buildings_pay_each_tick() -> void:
 	assert_true(found, "the tolls are a line of their own")
 
 
-## (顶栏日期滞后一天): GameState.day is the day being PLAYED —
+## GameState.day is the day being PLAYED —
 ## the date the top bar shows. The reign's opening tick ends no day, so day 1
 ## is played; advance_day ends the running day (a column due that day arrives
 ## then) and only then turns the calendar.

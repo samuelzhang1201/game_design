@@ -1,9 +1,9 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
-## P6.1c (spec 2026-10-16 battle-system §13.1/.6): ARMY_TASK turns a legal preview
-## into a paid, saved order; each unit acts only on the revision it has RECEIVED
-## (locally within the king's range, else by its own courier). Nothing moves yet.
+## ARMY_TASK turns a legal preview into a paid, saved order; each unit acts
+## only on the revision it has RECEIVED (locally within the king's range, else by
+## its own courier). Nothing moves yet.
 
 var repo: DataRepository
 var s: GameState

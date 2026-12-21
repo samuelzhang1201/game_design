@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The pack's own graticule (spec 2026-10-02-war-room-v2 §2.1): pack px to
+## The pack's own graticule: pack px to
 ## longitude and latitude from map_info's mapCoordinates rows.
 
 var repo: DataRepository

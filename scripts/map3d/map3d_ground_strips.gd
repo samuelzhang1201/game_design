@@ -6,8 +6,8 @@ extends RefCounted
 ## along each field's strip direction. Where the ground blends its vertices
 ## the direction is the one of the field the pixel lies in, read at the 20 m
 ## vertices (bake/field_edges.png G, picked by Map3DGroundBalk.RIM): the 40 m
-## field map's directions, blended between two furlongs, drew 40 m stairs
-## (visual review 2026-10-14). Otherwise (no edge map) the pattern is drawn
+## field map's directions, blended between two furlongs, drew 40 m stairs.
+## Otherwise (no edge map) the pattern is drawn
 ## for each of the four 40 m texels of bake/fields.png round the pixel and
 ## blended — blending the DIRECTION swung the strips into arcs — each texel's
 ## sown share weighing its pattern.

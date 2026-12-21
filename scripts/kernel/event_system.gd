@@ -1,7 +1,7 @@
 class_name EventSystem
 extends RefCounted
-## Rolls and resolves random events (spec §4.2). The ONLY slice-2 consumer of
-## state.rng; everything else stays RNG-free so headless and UI runs match.
+## Rolls and resolves random events. The ONLY slice-2 consumer of state.rng;
+## everything else stays RNG-free so headless and UI runs match.
 
 var data: DataRepository
 

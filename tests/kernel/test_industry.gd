@@ -1,11 +1,10 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Buildings eat (spec 2026-09-30-ledger-industry-trade-design, M5): a
-## standing input building is fed from its own manor's units first
-## (ManorEconomy.line_of nets them — still the only rounding), the rest is
-## bought from the lord's pool of the good at its price at the month's end
-## (IndustrySystem.settle_month), and a building the pool cannot pay for
-## stands IDLE the next month, making and eating nothing.
+## Buildings eat: a standing input building is fed from its own manor's
+## units first (ManorEconomy.line_of nets them — still the only rounding),
+## the rest is bought from the lord's pool of the good at its price at the
+## month's end (IndustrySystem.settle_month), and a building the pool
+## cannot pay for stands IDLE the next month, making and eating nothing.
 
 var data: DataRepository
 var s: GameState
@@ -118,7 +117,7 @@ func test_a_paid_month_wakes_an_idle_forge() -> void:
 		"reason": Msg.make(IndustrySystem.REASON)}], "an idle forge still buys its whole need")
 	assert_eq(s.idle_buildings, {}, "rewritten whole every settlement")
 
-## Final fix wave, Minor1: two DIFFERENT buildings on ONE manor wanting the
+## Two DIFFERENT buildings on ONE manor wanting the
 ## SAME good (armoury and smithy both eat iron) idle TOGETHER when the pool
 ## cannot pay either, and wake together once it can pay both — each bills
 ## its own whole need, in the plan's own cell-then-code order.
@@ -204,7 +203,7 @@ func test_a_demolished_building_leaves_no_idle_mark() -> void:
 	assert_gt(ManorBuildings.demolish(data, s, cell, "smithy", "a test clearance"), -1.0)
 	assert_eq(s.idle_buildings, {})
 
-# ---- controller rulings after review: an idle building gives
+# ---- an idle building gives
 # NOTHING — no goods and no bonus — and it says why, once ----------------
 
 func test_an_idle_smithy_lifts_nothing() -> void:

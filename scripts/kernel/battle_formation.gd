@@ -71,10 +71,10 @@ static func context(repo: DataRepository, state: GameState, battle: Dictionary, 
 	return out
 
 
-## R-H (design 2026-10-25 §2 rules 1-2): a unit has no
-## internal tactical formation, so no formation order is ever accepted and no
-## deployment changes a battle's odds. Saved formation records stay readable.
-## The key of the refusal every formation order gets (a Msg with no params).
+## A unit has no internal tactical formation, so no formation order is
+## ever accepted and no deployment changes a battle's odds. Saved formation
+## records stay readable. The key of the refusal every formation order gets
+## (a Msg with no params).
 const RETIRED := "order.refused.formation_retired"
 
 

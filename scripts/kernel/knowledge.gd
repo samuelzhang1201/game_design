@@ -1,8 +1,8 @@
 class_name KnowledgeBase
 extends RefCounted
-## Facts and who knows them (spec D5). Knowledge is per-character: a secret
-## exists as one fact with a knower list, never as a copy per person.
-## Deterministic, no RNG, no Nodes.
+## Facts and who knows them. Knowledge is per-character: a secret exists as
+## one fact with a knower list, never as a copy per person. Deterministic,
+## no RNG, no Nodes.
 ##
 ## GameState.knowledge maps fact_code to:
 ##   {"kind": public|secret|rumor|common_sense, "subject": String,
@@ -67,9 +67,9 @@ static func learn(state: GameState, char_id: String, fact_code: String,
 	fact["credibility"][char_id] = clampf(credibility, 0.0, 100.0)
 
 ## Reverses learn(): the character no longer knows this fact. A no-op when
-## they never knew it or the fact does not exist (spec §6, a caught lie stops
-## being knowledge — the listener cannot simultaneously hold the lie and the
-## truth that exposed it).
+## they never knew it or the fact does not exist (a caught lie stops being
+## knowledge — the listener cannot simultaneously hold the lie and the truth
+## that exposed it).
 static func unlearn(state: GameState, char_id: String, fact_code: String) -> void:
 	if not state.knowledge.has(fact_code):
 		return
@@ -113,9 +113,8 @@ static func known_facts(state: GameState, char_id: String) -> Array:
 	return out
 
 ## Prompt-ready recap of what this character knows and how firmly they hold
-## it, for their LLM persona sheet (review finding 2026-09-01: knowledge
-## never reached the voiced character, so a minister could not speak of
-## secrets they know). Confidence phrasing comes from the character's OWN
+## it, for their LLM persona sheet, so a minister can speak of the
+## secrets they know. Confidence phrasing comes from the character's OWN
 ## credibility for each fact — never from the kernel's hidden truth flag,
 ## which must stay invisible to the model (a believed lie reads exactly like
 ## knowledge here; that is the point).

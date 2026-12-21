@@ -1,23 +1,25 @@
 @tool
 class_name Map3DLayerTrees
 extends Node3D
-## The 3D map's woods (look route 2026-09-30, node Viewport/Trees): the
-## bake's tree clumps (tools/map3d/bake_trees.py → bake/trees.bin) drawn as
-## MultiMeshes in fixed map_tree_chunk_m squares, one per species (the kind
-## column, data/screens/map3d/map3d_tree_species.csv), variant and level of detail, each
-## square shown by Godot's own visibility range — the photo cards out to
-## map3d_tree_card_far_m from the camera, then the same clumps thinned to
-## map3d_tree_card_thin out to map3d_tree_card_thin_far_m (each switch faded
-## over map3d_tree_card_fade_m), nothing past it (the ground's canopy tint).
-## Past map3d_lod_trees_m of camera distance the whole wood is HIDDEN
-## (镜头抬高到很高，不需要渲染树木 — LOD like other games),
-## shown again under it by map3d_lod_margin_m. Built ONCE at load: no
-## per-pose rebuild. Takes everything from Map3DContext — never the session.
-## The crown atlas the photo cards wear (tools/map3d/build_tree_atlas.py).
+## The 3D map's woods (node Viewport/Trees): the bake's tree clumps
+## (tools/map3d/bake_trees.py → bake/trees.bin) drawn as MultiMeshes in fixed
+## map_tree_chunk_m squares, one per species (the kind column,
+## data/screens/map3d/map3d_tree_species.csv), variant and level of detail, each square
+## shown by Godot's own visibility range — the photo cards out to map3d_tree_card_far_m
+## from the camera, then the same clumps thinned to map3d_tree_card_thin out to
+## map3d_tree_card_thin_far_m (each switch faded over map3d_tree_card_fade_m), nothing
+## past it (the ground's canopy tint). Past map3d_lod_trees_m of camera distance the
+## whole wood is HIDDEN, shown again under it by map3d_lod_margin_m. Built ONCE at load:
+## no per-pose rebuild. Takes everything from Map3DContext — never the session. The
+## crown atlas the photo cards wear (tools/map3d/build_tree_atlas.py).
 const CROWN_ATLAS := "res://assets/3D/vegetation/crowns/crowns_atlas.png"
 const ROW := 6
 
 var ctx: Map3DContext
+## The camera this part reads (Map3DCameraView), given at bind.
+var cam: Map3DCameraView
+## The graphics tier this part follows (Map3DQualityView); unset at bind: high's.
+var qual: Map3DQualityView
 var _count := 0
 var _nodes := 0
 ## Every chunk's node hangs under this one (unowned), which the height gate
@@ -42,7 +44,7 @@ func set_preview(on: bool) -> void:
 		var c := Map3DPreview.context_for(self)
 		Map3DPreview.prepare(self, c)
 		if not c.meta.is_empty():
-			build(c)
+			build(c, c.cam)
 	Map3DPreview.sync_viewport(self)
 
 
@@ -71,13 +73,13 @@ func woods_shown() -> bool:
 ## drawn regiments go.
 func _process(delta: float) -> void:
 	if material != null and ctx != null and material.shader in [CARD_SHADER, SMOOTH_SHADER]:
-		var want := SMOOTH_SHADER if smooth_edge(ctx.repo, ctx.q(), ctx.distance) else CARD_SHADER
+		var want := SMOOTH_SHADER if smooth_edge(ctx.repo, qual.q(), cam.distance) else CARD_SHADER
 		if material.shader != want:
 			material.shader = want
-	if _units == null or material == null or ctx.camera == null or not woods_shown():
+	if _units == null or material == null or cam.camera == null or not woods_shown():
 		return
-	var eye := Vector2(ctx.camera.global_position.x, ctx.camera.global_position.z)
-	var rows := _ground.boxes(_units, ctx.repo, eye, _far_m, delta, ctx.camera.get_frustum())
+	var eye := Vector2(cam.camera.global_position.x, cam.camera.global_position.z)
+	var rows := _ground.boxes(_units, ctx.repo, eye, _far_m, delta, cam.camera.get_frustum())
 	if rows == _cleared:
 		return
 	_cleared = rows
@@ -92,7 +94,7 @@ func _process(delta: float) -> void:
 
 
 func _on_camera_moved() -> void:
-	gate(ctx.distance)
+	gate(cam.distance)
 
 
 ## The height gate: hidden past map3d_lod_trees_m, shown again only once the
@@ -105,8 +107,10 @@ func gate(distance: float) -> void:
 	_woods.visible = _shown
 
 
-func build(p_ctx: Map3DContext) -> void:
+func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_qual: Map3DQualityView = null) -> void:
 	ctx = p_ctx
+	cam = p_cam
+	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	_units = get_node_or_null("../Units") as Map3DLayerUnits
 	_cleared = []
 	for c in get_children():
@@ -117,8 +121,8 @@ func build(p_ctx: Map3DContext) -> void:
 	_woods = Node3D.new()
 	_woods.name = "Woods"
 	add_child(_woods)
-	if not ctx.camera_moved.is_connected(_on_camera_moved):
-		ctx.camera_moved.connect(_on_camera_moved)
+	if not cam.camera_moved.is_connected(_on_camera_moved):
+		cam.camera_moved.connect(_on_camera_moved)
 	var repo := ctx.repo
 	if repo.bal("map3d_tree_on") <= 0.0:
 		return
@@ -128,7 +132,7 @@ func build(p_ctx: Map3DContext) -> void:
 		Map3DWorldLoader.warn_once("trees:" + path,
 			"Map3DView: no bake/trees.bin — no woods (tools/map3d/bake_trees.py)")
 		return
-	var density := clampf(repo.bal("map3d_tree_density"), 0.0, 1.0) * Map3DQuality.num(ctx.q(), "tree_density", 1.0)
+	var density := clampf(repo.bal("map3d_tree_density"), 0.0, 1.0) * Map3DQuality.num(qual.q(), "tree_density", 1.0)
 	# photo cards (the 3D crowns read fake below a 20 km
 	# scale): one level, drawn out to map3d_tree_card_far_m
 	var cards := repo.bal("map3d_tree_cards") > 0.0 and ResourceLoader.exists(CROWN_ATLAS) \
@@ -178,7 +182,7 @@ func build(p_ctx: Map3DContext) -> void:
 		_nodes += 1
 	_count = int(_kept["count"])
 	_shown = true
-	gate(ctx.distance)
+	gate(cam.distance)
 
 
 static var _kept_key := ""

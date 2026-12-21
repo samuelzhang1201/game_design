@@ -1,11 +1,10 @@
 class_name WarEconomy
 extends RefCounted
-## The war economy on the WAR ROOM's sheet (spec 2026-10-07-war-room-p3-economy-layer
-## §1): the works — towns making war_works_min_gold of strategic goods a month,
-## marked by the family of their largest listed good (data/army/war_works.csv) — the
-## markets and their food price, and the pack's trade flows laid on the road
-## network. Public, static facts of the pack (ruling 2); pure; cached per repo
-## and map, as MapEconomy caches.
+## The war economy on the WAR ROOM's sheet: the works — towns making
+## war_works_min_gold of strategic goods a month, marked by the family of their
+## largest listed good (data/army/war_works.csv) — the markets and their food price,
+## and the pack's trade flows laid on the road network. Public, static facts of the
+## pack; pure; cached per repo and map, as MapEconomy caches.
 
 static var _cache: Dictionary = {}
 
@@ -105,13 +104,13 @@ static func food_price_permille(repo: DataRepository, market_id: String) -> int:
 	return 1000 if list <= 0.0 else roundi(paid / list * 1000.0)
 
 
-## The pack's trade laid on the road network (ruling 5): {Vector2i(a, b) (RoadGraph
-## node ids, a < b): gold a month}. Every deal has a market on one side; its
-## month (units x price, the gold MarketSystem counts) is summed per market–
-## town pair (a market buying from a market: its centre town), rounded once,
-## and laid on every segment of the shortest road from the market's centre
-## town — one tree per market, markets in numeric order. A town farther than
-## courier_offroad_max_km from the network, or not reached, adds nothing.
+## The pack's trade laid on the road network: {Vector2i(a, b) (RoadGraph node ids,
+## a < b): gold a month}. Every deal has a market on one side; its month (units x
+## price, the gold MarketSystem counts) is summed per market– town pair (a market
+## buying from a market: its centre town), rounded once, and laid on every segment
+## of the shortest road from the market's centre town — one tree per market,
+## markets in numeric order. A town farther than courier_offroad_max_km from the
+## network, or not reached, adds nothing.
 static func trade_flows(repo: DataRepository) -> Dictionary:
 	var key := _key(repo, "flows")
 	if _cache.has(key):

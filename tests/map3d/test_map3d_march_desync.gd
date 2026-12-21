@@ -205,8 +205,8 @@ func test_figures_settle_back_and_pause_freezes() -> void:
 
 
 ## Battle bodies are lone figures, index 0 under their own code: a looped strike
-## must still start each at its own hashed share of the clip (
-## 骑兵攻击过于整齐), not every one at frame 0.
+## must still start each at its own hashed share of the clip, not every one at
+## frame 0.
 func test_lone_bodies_start_a_loop_at_their_own_phase() -> void:
 	var seen := {}
 	for slot in 6:

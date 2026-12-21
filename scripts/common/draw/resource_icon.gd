@@ -2,8 +2,7 @@
 class_name ResourceIcon
 extends Control
 ## A small icon for a resource, a dimension of the realm or a unit type
-## (user request 2026-09-09: icons instead of words, with a floating
-## tooltip). The icon is GAME ART where the key has some — library I-40 and
+## (an icon instead of a word, with a floating tooltip). The icon is GAME ART where the key has some — library I-40 and
 ## I-47..I-61, one still-life per dimension, installed by install_map_art.py
 ## ui into assets/2D/icons/resources/ — picked per key in the editor in
 ## assets/2D/icons/resource_icons.tres (ResourceIconSet),
@@ -55,8 +54,14 @@ func _ready() -> void:
 		__keyed = true
 	queue_redraw()
 
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
+
 ## The key's tooltip in the current language, when the tooltip is the key's
-## (GameRoot calls it when the language changes).
+## (again on a language change).
 func reword() -> void:
 	if __keyed:
 		tooltip_text = tooltip_of(key)

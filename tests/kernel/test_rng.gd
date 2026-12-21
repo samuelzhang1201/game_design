@@ -21,7 +21,7 @@ func test_pick_weighted_is_deterministic_and_in_range() -> void:
 		assert_eq(ia, b.pick_weighted([1.0, 5.0, 2.0]))
 		assert_between(ia, 0, 2)
 
-## Final review M6: the seed survives a JSON round trip exactly, above 2^53
+## The seed survives a JSON round trip exactly, above 2^53
 ## too (Weather hashes it), and an old save's numeric seed still loads.
 func test_a_seed_above_2_to_the_53_survives_the_save() -> void:
 	var big := 9007199254740993  # 2^53 + 1: a double cannot hold it

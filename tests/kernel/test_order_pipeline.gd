@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## One order end to end (spec 2026-09-09 §4.3): actions, world impacts, the
+## One order end to end: actions, world impacts, the
 ## court reaction, the cost rule, and the ledger lines the screens print.
 
 var data: DataRepository

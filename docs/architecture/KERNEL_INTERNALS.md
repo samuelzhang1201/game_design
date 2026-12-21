@@ -3,8 +3,8 @@
 How the simulation in `scripts/kernel/` is built: its data, its state, its day, its
 subsystems and the rules that keep it deterministic. For calling the kernel from
 outside, read `KERNEL_INTERFACE.md`. For the data schema and lineage at design level,
-read `docs/design/DATA_ARCHITECTURE.md`. For why the structure is as it is, step by
-step, read `ARCHITECTURE_CHANGES.md`.
+read `docs/design/DATA_ARCHITECTURE.md`. For the recent structural steps and what a
+branch must do to catch up, read `ARCHITECTURE_CHANGES.md`.
 
 The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
 (`kernel.gd`), which holds the running campaign and is the only code that writes it

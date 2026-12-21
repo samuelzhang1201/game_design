@@ -1,8 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
-## Player siege spec §4.2 and §4.4 "What the works give in the assault", step 8
-## (SiegeTactics.bombard, BattleStrength town:works): the engines men build
+## What the works give in the assault (SiegeTactics.bombard, BattleStrength town:works): the engines men build
 ## engines for gold, the bombard men crew them and the guns, each crewed engine
 ## knocks bombard_damage off the walls a day, the defenders mend them, a built
 ## engine wears out, and at siege_breach_integrity a section is down. In a town

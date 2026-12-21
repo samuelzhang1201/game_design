@@ -6,26 +6,25 @@ extends PopupMenu
 ##
 ## MARCH is AIMED, not issued by the menu: choosing it arms the map, the next
 ## left click on the ground is the destination, and the CONFIRM PANEL
-## (MarchConfirmPanel, spec 2026-10-07-march-waypoints) opens there, the route
-## drawn to it — the load to carry with each load's days, Confirm, Add
-## waypoint, Cancel. Only Confirm sends the order. Add waypoint keeps the point
-## and aims on from it; while the panel stands the route can be bent on the map
-## (its `route_bent`), each waypoint checked as the end is. That is why its
-## label ends in an ellipsis. Escape, Cancel or a right click give it up.
-## A committed march's end ring opens the ROUTE menu: Edit route… loads its
-## waypoints and end into the panel, Cancel march halts it (an ARMY_GARRISON).
-## The confirm also asks where to SUPPLY the march from (spec 2026-10-08-war-
-## room-draw-orders ruling 13): the towns that reach the column now and the
-## march's end are lit on the map (`supply_pick`), the chosen one's road to the
-## end drawn (`supply_preview`); Confirm sends the supply point, the load and
-## the march, each its own courier. In the WAR ROOM there is no regiment menu:
-## a blue arrow drawn for the selected regiments hands their routes in
-## (`plan_group`) and the confirm lists each.
+## (MarchConfirmPanel) opens there, the route drawn to it — the load to carry
+## with each load's days, Confirm, Add waypoint, Cancel. Only Confirm sends the
+## order. Add waypoint keeps the point and aims on from it; while the panel
+## stands the route can be bent on the map (its `route_bent`), each waypoint
+## checked as the end is. That is why its label ends in an ellipsis. Escape,
+## Cancel or a right click give it up. A committed march's end ring opens the
+## ROUTE menu: Edit route… loads its waypoints and end into the panel, Cancel
+## march halts it (an ARMY_GARRISON). The confirm also asks where to SUPPLY the
+## march from: the towns that reach the column now and the march's end are lit
+## on the map (`supply_pick`), the chosen one's road to the end drawn
+## (`supply_preview`); Confirm sends the supply point, the load and the march,
+## each its own courier. In the WAR ROOM there is no regiment menu: a blue
+## arrow drawn for the selected regiments hands their routes in (`plan_group`)
+## and the confirm lists each.
 ##
-## Routes are planned only on a PAUSED clock (兵人行进路线只能
-## 在暂停模式下选择，时间流逝的时候不可以操作): while time runs MARCH, Edit and
-## Cancel march are greyed out with order.route.paused_only's reason, and
-## an aim or a waiting confirm is withdrawn the moment the clock starts.
+## Routes are planned only on a PAUSED clock: while time runs MARCH, Edit
+## and Cancel march are greyed out with order.route.paused_only's reason,
+## and an aim or a waiting confirm is withdrawn the moment the clock
+## starts.
 ##
 ## Every order goes through the kernel's try_execute, exactly as the manor card's
 ## buttons do — so ActionSystem validates it, OrderCosts charges it and the
@@ -51,17 +50,17 @@ const CANCEL := 101
 const EDIT := 200
 const HALT := 201
 const STRIKE := 202
-## The supply rows (spec 2026-10-07-army-supply-lines §5.1): Add / Change
+## The supply rows: Add / Change
 ## supply point…, Withdraw supply point, and the confirm's rates (RATE_BASE +
 ## the index in SupplyLines.RATES). The load is asked on the march's confirm.
 const SUPPLY_ADD := 400
 const SUPPLY_WITHDRAW := 401
 const RATE_BASE := 420
 
-## The march's confirm, authored (spec 2026-10-07-march-waypoints ruling 6).
+## The march's confirm, authored.
 const CONFIRM_SCENE := preload("res://scenes/panels/march_confirm_panel.tscn")
 
-## The WAR ROOM's menu (spec 2026-10-02-war-room-v2 §3.1):
+## The WAR ROOM's menu:
 ## every order given here is a DRAFT — COMMIT pencils a march, Cancel march
 ## pencils a halt, no courier and no fee until the council's resolutions are
 ## sealed (the kernel's deploy_drafts) — and the route menu opens over a draft too,
@@ -72,8 +71,8 @@ var _map: Map3DOrderView = null
 ## The map's aim (Map3DOrderView.aim) once following one; until then a private one.
 var _aim := Map3DAim.new()
 var _code := ""
-## The units this menu's orders go to (spec 2026-10-07-army-split-and-ground
-## §5.6): the map's selection when `_code` is in it, else [_code].
+## The units this menu's orders go to: the map's selection when `_code` is
+## in it, else [_code].
 var _codes: Array = []
 var _aiming := ""
 ## The aimed march's destination (pack px) while the confirm is asked;
@@ -136,8 +135,8 @@ func follow(map: Map3DOrderView) -> void:
 func _open_for(code: String, at: Vector2) -> void:
 	if session.kernel.state == null:
 		return
-	# an enemy unit the crown sees, or a ghost of one (spec 2026-10-10-player-
-	# sight-and-ghosts), takes no order: its card is the click's answer
+	# an enemy unit the crown sees, or a ghost of one, takes no order: its
+	# card is the click's answer
 	if code.begins_with(Sighting.GHOST_CODE) or (ArmySystem.is_foe(session.kernel.state, code) and not Intel.dev_all):
 		return
 	_end_supply_pick()
@@ -179,7 +178,7 @@ func _add_supply_rows(code: String) -> void:
 		return
 	add_separator()
 	var has_line := not SupplyLines.line(session.kernel.state, code).is_empty()
-	# all three supply orders are given on a paused clock (spec §4), as a march is
+	# all three supply orders are given on a paused clock, as a march is
 	var paused := ArmyOrderChecks.paused_reason(session)
 	_supply_row("change" if has_line else "add", SUPPLY_ADD, paused)
 	if has_line:
@@ -449,8 +448,8 @@ func _commit() -> void:
 		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.march_pencilled", {"who": ArmyOrderChecks.name_of(session, code)}) if many.size() <= 1 \
 			else Words.say(session.kernel.data, session.kernel.state, "ui.map.army.marches_pencilled", {"n": many.size()}))
 		return
-	# one destination for the whole selection (spec 2026-10-07-army-split-and-
-	# ground §5.6): each unit its own supply point, load and march, judged alone
+	# one destination for the whole selection: each unit its own supply point,
+	# load and march, judged alone
 	var sends: Array = []
 	var refused: Array = []
 	for c: String in ([code] + _marching().filter(func(x: String) -> bool: return x != code)):
@@ -587,7 +586,7 @@ func _process(_delta: float) -> void:
 
 
 ## The units this menu's orders go to: the map's selection when the unit the
-## menu opened over is in it (spec 2026-10-07-army-split-and-ground §5.6),
+## menu opened over is in it,
 ## else that unit alone.
 func _selected_with(code: String) -> Array:
 	if _map != null:
@@ -631,8 +630,7 @@ func _run(req: ActionRequest) -> void:
 	if not bool(out.get("ok", false)):
 		session.publish_news(Words.text(session.kernel.data, session.kernel.state, out["error"]))
 		return
-	# A draft the order set aside is said even on a stopped clock (spec
-	# 2026-10-02-war-room-v2 §3.1).
+	# A draft the order set aside is said even on a stopped clock.
 	var said: Dictionary = out.get("outcome", {})
 	for e: Dictionary in said.get("effects", []):
 		if String(e.get("metric", "")) == "war_draft":
@@ -706,8 +704,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## A right click on the ground while aiming (SpyOrderMenu hands it here,
-## final review M14): the aim is given up, as Escape gives it up.
+## A right click on the ground while aiming (SpyOrderMenu hands it
+## here): the aim is given up, as Escape gives it up.
 func withdraw_aim() -> void:
 	if visible:
 		hide()
@@ -717,9 +715,9 @@ func withdraw_aim() -> void:
 	_withdraw(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.order_withdrawn"))
 
 
-## Arm a MARCH for `code` without the menu — the WAR ROOM's rake (spec
-## 2026-10-01-war-room-design §3): the same questions MARCH… asks before it is
-## offered. "" when armed, else why not (nothing is armed).
+## Arm a MARCH for `code` without the menu — the WAR ROOM's rake: the same
+## questions MARCH… asks before it is offered. "" when armed, else why not
+## (nothing is armed).
 func aim_for(code: String) -> String:
 	if session.kernel.state == null:
 		return Words.say(session.kernel.data, session.kernel.state, "ui.map.no_reign")
@@ -732,7 +730,7 @@ func aim_for(code: String) -> String:
 	return ""
 
 
-## The supply point pick (spec 2026-10-07-army-supply-lines §5.2): the map lights
+## The supply point pick: the map lights
 ## the towns the regiment may draw from, the next click names one, its rate is asked.
 func _start_supply_pick(code: String) -> void:
 	_set_aim("")
@@ -808,13 +806,13 @@ func _send_supply(rate: int) -> void:
 	_run_each("SUPPLY_POINT_SET", {"town": town, "rate": rate})
 
 
-## A blue arrow drawn in the WAR ROOM for the selected regiments (spec
-## 2026-10-08-war-room-draw-orders rulings 6-9): `routes` code -> its
-## waypoints (pack px, the drawn path joined where it stands nearest), `dest`
-## the arrow's tip. Each is asked what MARCH… asks; a waypoint it cannot be
-## sent to is dropped (the news says so), a refused end leaves it out with its
-## reason. The confirm opens beside `at` (the view's px) with every one's
-## figures, the first that may march leading. "" when it opened, else why not.
+## A blue arrow drawn in the WAR ROOM for the selected regiments: `routes`
+## code -> its waypoints (pack px, the drawn path joined where it stands
+## nearest), `dest` the arrow's tip. Each is asked what MARCH… asks; a
+## waypoint it cannot be sent to is dropped (the news says so), a refused end
+## leaves it out with its reason. The confirm opens beside `at` (the view's
+## px) with every one's figures, the first that may march leading. "" when it
+## opened, else why not.
 func plan_group(codes: Array, routes: Dictionary, dest: Vector2, at: Vector2) -> String:
 	if session.kernel.state == null:
 		return Words.say(session.kernel.data, session.kernel.state, "ui.map.no_reign")
@@ -864,8 +862,8 @@ func _pos_of(code: String) -> Vector2:
 
 
 ## The units the pending march sends: a drawn group's ticked, unrefused ones;
-## else the map's selection holding the one aimed (one order rides to each,
-## spec 2026-10-07-army-split-and-ground §5.6); else the one aimed.
+## else the map's selection holding the one aimed (one order rides to each);
+## else the one aimed.
 func _marching() -> Array:
 	if _group.is_empty():
 		if _aiming != "" and _codes.has(_aiming):

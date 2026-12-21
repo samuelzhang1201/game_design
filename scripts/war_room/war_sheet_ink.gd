@@ -1,13 +1,12 @@
 class_name WarSheetInk
 extends RefCounted
-## What is inked on a laid sheet (spec 2026-10-01-war-room-design
-## §2), in TEXTURE px — tex_px across the sheet's width, its height at the same
-## scale — so WarInkPainter only draws. Roads solid, trails dashed, rivers in
-## blue ink, the coast, each kingdom's LIVE outline (MapOwnership), the province
-## seams, towns by tier with names, peaks with heights; since v2 B (spec
-## 2026-10-02-war-room-v2 §2.4) hollows, woods from the build's canopy
-## (WarBake), the manors' own edges and names, walled towns and ports.
-## Contours and the grid are the shader's, not here.
+## What is inked on a laid sheet, in TEXTURE px — tex_px across the sheet's
+## width, its height at the same scale — so WarInkPainter only draws. Roads
+## solid, trails dashed, rivers in blue ink, the coast, each kingdom's LIVE
+## outline (MapOwnership), the province seams, towns by tier with names, peaks
+## with heights; since v2 B hollows, woods from the build's canopy (WarBake),
+## the manors' own edges and names, walled towns and ports. Contours and the
+## grid are the shader's, not here.
 
 ## A burg's `group` column to its tier (capital 3, city 2, town / fort 1, village 0).
 const TOWN_TIERS := {"village": 0, "town": 1, "fort": 1, "city": 2, "capital": 3}
@@ -34,8 +33,8 @@ static func touches(r: Rect2, poly: PackedVector2Array) -> bool:
 
 
 ## `window` (pack px, empty for the whole sheet): only the strokes touching it,
-## in ITS texture's px, every px size scaled with it so a near-zoom patch (spec
-## 2026-10-07-war-room-scale-hover §2) keeps the sheet's sizes on the table.
+## in ITS texture's px, every px size scaled with it so a near-zoom patch keeps
+## the sheet's sizes on the table.
 static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, tex_px: int, bake: WarBake = null,
 		window := Rect2()) -> Dictionary:
 	var r: Rect2 = sheet["rect"] if window.size.x <= 0.0 else window
@@ -82,7 +81,7 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 	var tex_rect := Rect2(Vector2.ZERO, r.size * k).grow(r.size.x * k * 0.02)
 	out["bridges"] = crossings(out["roads"], river_polys, tex_rect)
 	out["fords"] = crossings(out["trails"], river_polys, tex_rect)
-	# the pack's trade on the roads (spec 2026-10-07-war-room-p3 §1.3): a busy
+	# the pack's trade on the roads: a busy
 	# road is drawn heavier, by tier
 	out["trade"] = []
 	for s: Dictionary in WarEconomy.trade_segments(repo, r.grow(r.size.x * 0.02)):
@@ -108,7 +107,7 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 	var keep := r
 	if window.size.x > 0.0:
 		keep = r.grow(repo.bal("war_ink_label_px") * 16.0 * repo.bal("war_ink_char_w") / sheet_k)
-	# a sheet laid over several cells (R11) is inked smaller: the lower tiers' names drop
+	# a sheet laid over several cells is inked smaller: the lower tiers' names drop
 	var name_tier := int(repo.bal("war_union_label_min_tier")) \
 		if int(sheet.get("cols", 1)) * int(sheet.get("rows", 1)) > 1 else 0
 	var codes: Array = repo.burgs.keys()
@@ -144,7 +143,7 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 		if String(m["kind"]) == "low" and keep.has_point(m["pos"]):
 			(out["hollows"] as Array).append({"at": ((m["pos"] as Vector2) - r.position) * k,
 				"metres": int(m["metres"]), "lod": int(m["lod"])})
-	# the map's marks (spec 2026-10-07-war-room-p2 §1.3): sheet-layer glyphs, a
+	# the map's marks: sheet-layer glyphs, a
 	# brigand's or pirate's reach as a ring
 	out["places"] = []
 	var per_px := WarMarks.km_per_px(repo)
@@ -227,7 +226,7 @@ static func graticule(repo: DataRepository, sheet: Dictionary, k: float, px_k :=
 	return out
 
 
-## A town's economic marks (spec 2026-10-07-war-room-p3 §1.3): the glyph of
+## A town's economic marks: the glyph of
 ## its works family ("" for none) and whether a market is centred on it.
 static func town_marks(repo: DataRepository, burg: String) -> Dictionary:
 	return {"works": String((WarEconomy.works(repo).get(burg, {}) as Dictionary).get("glyph", "")),

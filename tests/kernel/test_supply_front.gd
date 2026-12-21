@@ -1,8 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## A supply line whose town ends up AHEAD of its column breaks by itself and
-## says so (spec 2026-10-08-war-room-draw-orders ruling 20
-## kept daily). The column is laid on the straight ray from the crown's rear
+## says so, checked daily. The column is laid on the straight ray from the crown's rear
 ## (CourierSystem.origin) to its supply town, so its distance to the rear is
 ## the town's less `excess` km and the town lies exactly `excess` km farther
 ## from the rear than the column. With supply_ahead_km 5 and
@@ -143,7 +142,7 @@ func test_wagons_reaching_a_column_behind_their_town_say_only_the_break() -> voi
 
 
 ## A regiment camped by a realm town is still topped up by its town when its
-## line breaks: the refill is no line (ruling: only a chosen town's line breaks).
+## line breaks: the refill is no line (only a chosen town's line breaks).
 func test_the_home_town_refill_is_not_touched() -> void:
 	s.supply_lines.clear()
 	var codes: Array = s.regiments.keys()

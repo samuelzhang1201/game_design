@@ -1,5 +1,5 @@
 extends GutTest
-## P4.4e1: two battles whose groups actually touch merge into one. Hand-computed with
+## Two battles whose groups actually touch merge into one. Hand-computed with
 ## battle_group_contact_m 100 (data/battle/balance.csv); each unit is cut to 40 people,
 ## so it is ONE group standing on its anchor.
 const SuiteData := preload("res://tests/suite_data.gd")

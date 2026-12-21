@@ -1,9 +1,8 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The way round ground a column cannot climb (spec 2026-10-10-march-slope-
-## detour; 山坡斜度超过一定限制，军队必须走最近的绕道). Hand-built grids:
-## a cell holds its steepest rise per run in hundredths, 255 water; a cell
-## steeper than army_max_slope (per mille) is closed.
+## The way round ground a column cannot climb. Hand-built grids: a cell
+## holds its steepest rise per run in hundredths, 255 water; a cell steeper
+## than army_max_slope (per mille) is closed.
 
 var repo: DataRepository
 

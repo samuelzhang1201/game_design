@@ -1,7 +1,7 @@
 # scripts/kernel/ledger_resolvers.gd
 class_name LedgerResolvers
 extends RefCounted
-## The LEDGER's readers (spec 2026-09-30-ledger-ontology-design §7.2): one
+## The LEDGER's readers: one
 ## per live link type of data/ledger/ledger_link_types.csv. Each reads the real
 ## systems and returns the TRUTH; Ledger turns it into belief through Intel.
 ## They never write state and never draw RNG.
@@ -116,7 +116,7 @@ static func workshop_plan(repo: DataRepository, state: GameState) -> Array:
 
 ## A house's manors (MapManors.manors_of_house), from ONE index of every
 ## manor by its holder built per memo — the scan per house cost ~136 ms a
-## galaxy (spec 2026-09-30-ledger-galaxy-design §3). Outside a memo, the scan.
+## galaxy. Outside a memo, the scan.
 static func manors_of_house(repo: DataRepository, state: GameState, family: String) -> Array:
 	if not memo_active():
 		return MapManors.manors_of_house(repo, state, family)
@@ -268,7 +268,7 @@ static func run(row: Dictionary, repo: DataRepository, state: GameState, focus: 
 	return []
 
 
-# --- properties (spec 2026-09-30-ledger-ontology-design §6.3 "a property") ---
+# --- properties ---
 
 ## The gauges a sphere carries: [{key, label, value, max}], whole numbers.
 ## A regiment the crown knows in full (its own; any in DEV MODE) carries its
@@ -421,7 +421,7 @@ static func _label_of_raw(repo: DataRepository, state: GameState, id: String) ->
 			var cell := int(rest.get_slice(":", 0))
 			var b: Dictionary = repo.manor_buildings.get(rest.get_slice(":", 1), {})
 			# a building that no longer stands (demolished) names nothing; one
-			# still in work is named as a work (M5: the artisans raise it)
+			# still in work is named as a work (the artisans raise it)
 			if b.is_empty() or not repo.manors.has(cell):
 				return ""
 			if ManorBuildings.has_building(state, cell, rest.get_slice(":", 1)):
@@ -430,8 +430,8 @@ static func _label_of_raw(repo: DataRepository, state: GameState, id: String) ->
 				return Msg.make("ledger.label.building_in_work", {"building": rest.get_slice(":", 1), "manor": cell})
 			return ""
 		"artisans":
-			# The artisans are the LEDGER's own (M5: work_speed_permille gives
-			# the plain 1000‰ outside a controlled province, Minor2) — one not
+			# The artisans are the LEDGER's own (work_speed_permille gives the
+			# plain 1000‰ outside a controlled province) — one not
 			# controlled names nothing, and the focus falls back to whatever
 			# reads it next.
 			if not MapManors.controlled_provinces(repo, state).has(rest):
@@ -439,8 +439,7 @@ static func _label_of_raw(repo: DataRepository, state: GameState, id: String) ->
 			var p := String((repo.provinces.get(rest, {}) as Dictionary).get("label", ""))
 			return "" if p == "" else Msg.make("ledger.label.artisans", {"province": rest})
 		"market":
-			# A market not the crown's own kingdom's names nothing (Task 4
-			# ruled minors): a foreign market is not the LEDGER's to show.
+			# A market not the crown's own kingdom's names nothing: a foreign market is not the LEDGER's to show.
 			if not MarketSystem.is_realm_market(repo, state, rest):
 				return ""
 			var town := String((repo.world_table("economy", "markets").get(rest, {}) as Dictionary).get(

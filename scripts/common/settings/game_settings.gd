@@ -1,8 +1,7 @@
 class_name GameSettings
 extends RefCounted
 ## The player's settings — Music, Graphics, Frame rate, FPS, Dev mode, Language — the
-## rows the title and the pause menu share (游戏开始的UI和游戏
-## 内的menu功能要一致), remembered in `path` across sessions. This class keeps
+## rows the title and the pause menu share (the two must match), remembered in `path` across sessions. This class keeps
 ## the values, the file and the rows' words; what a setting changes in the
 ## running game (the music, the counter, the map) is GameRoot's, on `changed`.
 
@@ -50,17 +49,17 @@ func load_saved(balance: Dictionary) -> void:
 func music_on() -> bool:
 	return __music_on
 
-## DEV MODE ("menu中新增一个dev模式，on/off"): the map shows
+## DEV MODE (on/off in the menu): the map shows
 ## every realm's regiments.
 func dev_mode() -> bool:
 	return __dev_mode
 
-## The frame counter (加一个FPS on/off的按钮在menu),
+## The frame counter (on/off in the menu),
 ## whatever DEV MODE says.
 func show_fps() -> bool:
 	return __show_fps
 
-## The 3D map's graphics tier (spec 2026-09-20 §4): "auto" (the GPU's
+## The 3D map's graphics tier: "auto" (the GPU's
 ## detection) or a graphics_quality.csv tier.
 func quality() -> String:
 	return Map3DQuality.setting(path)

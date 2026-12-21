@@ -1,9 +1,8 @@
 extends GutTest
-## assets/ holds ART, never a scene (把所有场景都要放到场景
-## folder中去，按照类别归类，assets下面只存放美术资产，不要放场景): a model's
-## .glb stays in assets/, its scene is in scenes/models/; the Terrain3D build's
-## world scene is scenes/map3d/worlds/<map>.tscn while its data stays in the
-## pack's map3d_dir; the tools' scenes are scenes/tools/.
+## assets/ holds ART, never a scene: a model's.glb stays in assets/, its scene
+## is in scenes/models/; the Terrain3D build's world scene is
+## scenes/map3d/worlds/<map>.tscn while its data stays in the pack's map3d_dir;
+## the tools' scenes are scenes/tools/.
 
 
 func test_no_scene_lies_under_assets() -> void:

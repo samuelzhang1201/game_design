@@ -1,5 +1,5 @@
 extends SessionTest
-## Editor previews (spec 2026-09-20 §2): each layer node is @tool with a
+## Editor previews: each layer node is @tool with a
 ## `preview` switch that loads the repo itself (no autoload), builds the
 ## layer as the game would, and adds its children WITHOUT an owner, so
 ## nothing generated is ever saved into the scene.
@@ -7,9 +7,9 @@ extends SessionTest
 func test_a_preview_context_needs_no_game() -> void:
 	var ctx := Map3DPreview.context("")
 	assert_not_null(ctx.repo)
-	assert_not_null(ctx.state(), "a blank state, not session.kernel.state")
-	assert_false(is_same(ctx.state(), session.kernel.state))
-	assert_eq(ctx.q(), Map3DQuality.row(ctx.repo, "high"))
+	assert_not_null(ctx.game.state(), "a blank state, not session.kernel.state")
+	assert_false(is_same(ctx.game.state(), session.kernel.state))
+	assert_eq(ctx.qual.q(), Map3DQuality.row(ctx.repo, "high"))
 
 
 func test_no_build_means_no_meta_and_a_placeholder() -> void:
@@ -24,7 +24,7 @@ func test_the_borders_draw_from_a_blank_state() -> void:
 		ctx.meta = {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0],
 			"pack_px": [2560, 929], "sea_y": 5.0}
 	var code: String = ctx.repo.kingdoms.keys()[0]
-	assert_gt(Map3DBorders.kingdom_lines(ctx.repo, ctx.state(), ctx.meta, code, ctx.line_step()).size(), 0)
+	assert_gt(Map3DBorders.kingdom_lines(ctx.repo, ctx.game.state(), ctx.meta, code, ctx.qual.line_step()).size(), 0)
 
 
 func test_preview_children_have_no_owner() -> void:
@@ -35,7 +35,7 @@ func test_preview_children_have_no_owner() -> void:
 	var vp := SubViewport.new()
 	vp.size = Vector2i(800, 450)
 	add_child_autofree(vp)
-	ctx.viewport = vp
+	ctx.cam.viewport = vp
 	var lines := Map3DLayerLines.new()
 	vp.add_child(lines)
 	lines.preview_build(ctx)
@@ -60,7 +60,7 @@ func test_a_pack_with_no_build_gets_the_placeholder() -> void:
 	assert_null(sea.mesh, "nothing generated is ever written onto the AUTHORED node")
 
 
-## Task 22 review: Viewport.get_texture() carries an EMPTY viewport_path, so a
+## Viewport.get_texture() carries an EMPTY viewport_path, so a
 ## scene saved with it on the Display opens UNBOUND. The editor keeps the
 ## authored texture, a preview swaps the live one in, and whatever a save
 ## finds there must carry the path again.
@@ -92,7 +92,7 @@ func test_a_saved_display_keeps_its_viewport_path() -> void:
 				"a save never writes an unbound Display texture")
 
 
-## Task 22 review: a save can never write preview state, whatever the editor
+## A save can never write preview state, whatever the editor
 ## was left in — the view puts everything back on NOTIFICATION_EDITOR_PRE_SAVE.
 func test_an_editor_save_puts_every_preview_back() -> void:
 	var v := (load(Map3DView.VIEW_SCENE) as PackedScene).instantiate() as Map3DView
@@ -114,8 +114,8 @@ func test_an_editor_save_puts_every_preview_back() -> void:
 	assert_false((display.texture as ViewportTexture).get_viewport_path_in_scene().is_empty())
 	assert_false((rig.get_node("RigCamera") as Camera3D).current,
 		"the authored camera's `current` is the scene's own: false")
-	# final review 2026-09-20: the root's own two are EXPORTED, so a save while
-	# previewing another pack would pin every checkout to it.
+	# the root's own two are EXPORTED, so a save while previewing another pack
+	# would pin every checkout to it.
 	assert_eq(world.preview_pack, "", "the world's preview pack is never saved")
 	assert_true(world.preview_terrain, "and its terrain switch goes back to the scene's own")
 

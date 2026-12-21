@@ -1,8 +1,8 @@
 extends GutTest
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
-## The saved state of foraging and desertion (spec 2026-10-10-foraging-and-
-## desertion §2): three maps on GameState and a `deserted` term in fit_heads.
+## The saved state of foraging and desertion: three maps on GameState and a
+## `deserted` term in fit_heads.
 
 var repo: DataRepository
 var s: GameState

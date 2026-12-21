@@ -1,6 +1,6 @@
 class_name OrderCosts
 extends RefCounted
-## Every order carries a cost (spec 2026-09-09 §3). A cost is a metric moved
+## Every order carries a cost. A cost is a metric moved
 ## against its good direction, an opinion / relationship / attribute loss, or
 ## a world field moved against its good direction. Tone deltas and the kept
 ## promise pseudo-effect do not count. When an order carried none of its own,

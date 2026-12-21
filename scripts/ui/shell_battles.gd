@@ -51,9 +51,9 @@ func make_panel() -> void:
 
 func __fit_encounter() -> void:
 	if encounter == null or not encounter.visible \
-			or host.current_screen == null or not host.current_screen.has_method("map_panel"):
+			or host.reign_screen() == null:
 		return
-	var map: Control = host.current_screen.map_panel()
+	var map: Control = host.reign_screen().map_panel()
 	if not map.item_rect_changed.is_connected(__fit_encounter):
 		map.item_rect_changed.connect(__fit_encounter)
 	encounter.center_on(map.get_global_rect())

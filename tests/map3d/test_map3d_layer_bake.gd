@@ -1,5 +1,5 @@
 extends SessionTest
-## Static layers baked by the build (spec 2026-09-20 §2): rivers, roads,
+## Static layers baked by the build: rivers, roads,
 ## trails and bridges never move, so tools/map3d/bake_layers.gd saves their
 ## meshes per step set; the view uses them only when every input matches.
 
@@ -37,9 +37,9 @@ func after_each() -> void:
 func _bake() -> void:
 	var ctx := Map3DContext.new(session.kernel.data, WORLD)
 	var row := Map3DQuality.row(session.kernel.data, "high")
-	ctx.quality = row
-	var rv := Map3DLayerRivers.arrays_for(ctx, _dir)
-	var rd := Map3DLayerRoads.plan_for(ctx, rv["courses"])
+	var qual := Map3DQualityView.new(session.kernel.data, row)
+	var rv := Map3DLayerRivers.arrays_for(ctx, _dir, qual.river_step())
+	var rd := Map3DLayerRoads.plan_for(ctx, rv["courses"], qual.road_step())
 	var meshes := {"rivers": Map3DLayerBake.mesh_of(rv["arrays"]),
 		"roads": Map3DLayerBake.mesh_of(rd["Roads"]), "trails": Map3DLayerBake.mesh_of(rd["Trails"]),
 		"bridges": Map3DLayerRoads.bridge_mesh(ctx, rd["bridges"])}

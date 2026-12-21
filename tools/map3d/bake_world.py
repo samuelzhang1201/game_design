@@ -52,7 +52,7 @@ SEA_M_PER_UNIT = 15.0    # ~300 m for the deepest sea
 BASE_BLUR_PX = 7         # box radius (pack px, twice) turning cells (~26 px) into landforms
 
 # Ridges at campaign scale: ridged value noise, values in map3d_bake.csv
-# relief_ridge_* (spec 2026-10-13-landform-rework moved them out of code).
+# relief_ridge_*.
 def relief_waves(rules):
     """The ridged noise's octave wavelengths in metres (relief_ridge_waves_m,
     a | list), coarse to fine."""
@@ -64,12 +64,12 @@ BEACH_MAX_M = 40.0       # and no higher
 
 # Texture ids = build_terrain.gd TEXTURES order.
 CLIFF, GRASS, LEAVES, DIRT, ROCKY, SOIL, SAND, FOREST, SNOW, CROP = range(10)
-# Variant sets (spec 2026-10-12-ground-detail-textures, Phase 1): the grass and the
+# Variant sets: the grass and the
 # crops wear several interchangeable low-feature pictures, mixed by split_variants
 # on slow noise so no two neighbouring tiles repeat one picture; the grass on high
 # ground takes the upland turfs.
 GRASS_B, GRASS_C, UPTURF_A, UPTURF_B, CROP_B = range(10, 15)
-# The high ground (spec 2026-10-13-map-art-phase2, B): grey scree under the snow
+# The high ground: grey scree under the snow
 # caps and broken ridges and gullies on the high plateaus.
 SCREE, RIDGE = 15, 16
 NT = 17
@@ -103,7 +103,7 @@ BIOME_MIX = {
     14: {GRASS: 0.3, ROCKY: 0.4, CLIFF: 0.3},
     15: {SNOW: 0.8, CLIFF: 0.2},
 }
-SLOPE_ROCKY = (0.86, 0.96)   # land slope percentiles (visual review 2026-10-06: the scarps read as one grey ring; rock only on the steepest)
+SLOPE_ROCKY = (0.86, 0.96)   # land slope percentiles (the scarps read as one grey ring; rock only on the steepest)
 SLOPE_CLIFF = (0.96, 0.995)
 
 # COLOUR MAP: what each texture should read as from far away (sRGB). Terrain3D
@@ -116,7 +116,7 @@ FAR_COLOR = {
 # a variant reaches its class's far colour, so the far view is the same whichever is drawn
 FAR_COLOR.update({GRASS_B: FAR_COLOR[GRASS], GRASS_C: FAR_COLOR[GRASS],
                   UPTURF_A: FAR_COLOR[GRASS], UPTURF_B: FAR_COLOR[GRASS],
-                  SCREE: "#85827A", RIDGE: FAR_COLOR[ROCKY]})   # the scree a grey margin under the caps (critic 2026-10-13)
+                  SCREE: "#85827A", RIDGE: FAR_COLOR[ROCKY]})   # the scree a grey margin under the caps
 CROP_TEXTURES = (CROP, CROP_B)   # the crops wear their own tint (sow_patchwork), never a far colour
 # each class's pictures (split_variants), the class the control map ranks
 VARIANT_SETS = ((GRASS, GRASS_B, GRASS_C, UPTURF_A, UPTURF_B), CROP_TEXTURES)  # SAND's, SNOW's and CLIFF's are data/screens/map3d/map3d_bake.csv far_color_sand / _snow / _cliff
@@ -262,7 +262,7 @@ def terrace(height, ramp, land, from_coast, rules, vw, vh, courses=()):
                            rules["river_head_m"] / VERTEX_M, rules["river_head_share"])
     level = (value_noise(trng, vw, vh, rules["terrace_level_wave_m"] / VERTEX_M) * 2.0 - 1.0) \
         * rules["terrace_level_jitter"] * step
-    # the rim broken (visual review 2026-10-06: one unbroken scarp ringed the
+    # the rim broken (one unbroken scarp ringed the
     # plateau like a crater wall): a finer warp cuts bays and spurs into the
     # edge, and in stretches the face eases into a slope (own stream: the
     # terraces above stay as they were)
@@ -556,7 +556,7 @@ def join_water(water, start):
     return w
 
 
-# --- stream-power erosion (spec 2026-10-13-landform-rework, option A) ------------
+# --- stream-power erosion ------------
 # On a coarse grid: flow is routed down the steepest of the 8 neighbours (D8),
 # each cell's drained area accumulated, and the ground cut by an implicit
 # Braun-Willett stream-power step (n = 1), then slopes over the repose angle
@@ -1127,7 +1127,7 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
     edge_n = value_noise(prng, vw, vh, rules["field_edge_noise_m"] / VERTEX_M)
     block_n = value_noise(prng, vw, vh, rules["footprint_block_m"] / VERTEX_M)
     fray_n = value_noise(prng, vw, vh, 3.0 * rules["footprint_block_m"] / VERTEX_M)
-    # the fields' own warp (critic 2026-09-19: straight Voronoi edges and
+    # the fields' own warp (straight Voronoi edges and
     # ruled hedges read as polygons): the layout is sampled through a noise
     # displacement, so the hedges wander like a real field's
     warp_v = rules["field_warp_m"] / VERTEX_M
@@ -1212,7 +1212,7 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
         stamp_foot(foot, cx, cy, bake_houses.cluster_radius_m(b, rules, types)
                    / rules["house_built_share"] / VERTEX_M)
 
-    # the houses that stand on that built ground (spec 2026-09-20 §1). The
+    # the houses that stand on that built ground. The
     # footprint mask is finished, so "inside the built ground" and "never in
     # the sea" are the same test the footprint already passed.
     house_rows = []
@@ -1252,8 +1252,7 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
                     r_house_mask[y0:y1, x0:x1], np.clip(1.5 - 1.5 * d, 0, 1))
         # the built ground this settlement ACTUALLY earned: the cluster
         # that got placed, grown back out by house_built_share into the
-        # buffer ring asked for (定居点周边和地图
-        # 上的地形要有一定距离的缓冲过渡). The nominal radius is what the
+        # buffer ring between a settlement and the terrain round it. The nominal radius is what the
         # group would fill on open, level ground; a site that is half
         # water or too steep to build on fills less of it, and stamping
         # the nominal disc there left a bare brown pancake with nothing
@@ -1297,7 +1296,7 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
     fangle = np.zeros((vh, vw), dtype=np.float16)
     farm = np.zeros((vh, vw), dtype=np.float32)
     crop = np.zeros((vh, vw), dtype=np.int8)
-    # the settled ground round each village (visual review 2026-10-05: the
+    # the settled ground round each village (the
     # fields read scattered in the woods, not round the towns): crofts, arable
     # and meadow open, the common pasture partly — bake_trees thins the woods by it
     settled = np.zeros((vh, vw), dtype=np.float32)
@@ -1308,7 +1307,7 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
     edge_in = np.full((vh, vw), -1.0, dtype=np.float32)   # metres to a field's edge inside it, -1 outside
     edge_id = np.zeros((vh, vw), dtype=np.uint8)          # each field's own id byte (1..255), 0 outside
     edge_ang = np.zeros((vh, vw), dtype=np.uint8)         # a sown field's strip direction (1..255), 0 unsown
-    # each vertex's HEDGE RANK (spec 2026-10-13-open-field-layout §3): a hedge
+    # each vertex's HEDGE RANK: a hedge
     # stands where two ranks meet, never between two furlongs of one rank
     hrank = np.zeros((vh, vw), dtype=np.uint8)
     # THE OPEN FIELDS. Each
@@ -1393,7 +1392,7 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
         syi = np.clip(fsy.astype(np.int64), 0, vh - 1)
         seed_reach = reach_of[fi] / VERTEX_M * (1.0 + rules["field_edge_noise"] * (2.0 * edge_n[syi, sxi] - 1.0))
         # croft closes: small hedged plots behind the houses, each decided
-        # WHOLE at its middle (spec 2026-10-13-open-field-layout §3: a croft
+        # WHOLE at its middle (a croft
         # cut at a radius drew its hedge as a circle round every village); the
         # crofts' reach frays like the farmland's: never a ring round the village
         cfid, cedge, ccx, ccy = field_cells(wxs, wys, croft_v, 1.3, hash01(bid, 27) * np.pi, centres=True)
@@ -1482,7 +1481,7 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
             fk = hash01(np.where(croft, cfid, fid) ^ (bid << 48), 61)
             gc = g_cloud_a[y0:y1] * (1.0 - fk) + g_cloud_b[y0:y1] * fk
             # patches, not a veil: only past grass_cloud_cut (the mean of a
-            # noise darkened every field as a whole, visual review 2026-10-14)
+            # noise darkened every field as a whole)
             gc = np.clip((gc - rules["grass_cloud_cut"]) / (1.0 - rules["grass_cloud_cut"]), 0, 1)
             tt[grassy] = grass_interior(tt[grassy], gh[grassy], gk[grassy], gw[grassy], gc[grassy], rules,
                                         g_broad[y0:y1][grassy])
@@ -1766,8 +1765,7 @@ def main(argv=None):
                                              SEA_Y + rules["shore_m"]), height)
     del ridge, lift
     height = terrace(height, ramp, land, from_coast, rules, vw, vh, [c for _, c in courses])
-    # the landform carved by running water (spec 2026-10-13-landform-rework,
-    # option A), before the rivers cut their own beds into it
+    # the landform carved by running water, before the rivers cut their own beds into it
     height = erode(height, land, rules)
 
     # --- rivers -------------------------------------------------------------------
@@ -1798,7 +1796,7 @@ def main(argv=None):
         if c[-1] < 0.5 and rules.get("river_mouth_grade", 0.0) > 0.0:
             # a true mouth comes down to the sea on a gentle grade, cutting
             # its own valley through a cliff coast — it never falls off one
-            # (visual review 2026-10-06: a white curtain into the sea)
+            # (a white curtain into the sea)
             to_end = (len(bed) - 1 - np.arange(len(bed))) * VERTEX_M
             bed = np.minimum(bed, SEA_Y - rules["river_depth_m"] + rules["river_mouth_grade"] * to_end)
         w_mouth = float(np.clip(rules["river_k"] * np.sqrt(max(float(r["discharge"] or 0), 0.0)),
@@ -1881,12 +1879,12 @@ def main(argv=None):
     t_cliff *= 1.0 - bank
     t_rock *= 1.0 - bank
     del bank
-    # scree and bare soil belong to the uplands (look route 2026-09-30): on a
+    # scree and bare soil belong to the uplands: on a
     # lowland slope -- a valley side, a coastal bank -- they drew pale grey
     # blotches that read as mould on the grass
     up = np.clip((height - SEA_Y - rules["rock_from_m"]) / max(rules["rock_full_m"] - rules["rock_from_m"], 1.0), 0, 1)
     t_rock *= rules["rock_low_share"] + (1.0 - rules["rock_low_share"]) * up
-    # the scree broken by tongues of grass (visual review 2026-10-06: an even
+    # the scree broken by tongues of grass (an even
     # grey band below every scarp read as a pasted strip); its own stream
     if rules.get("rock_break", 0.0) > 0.0:
         rb = value_noise(np.random.default_rng(SEED + 51), vw, vh, rules["rock_break_wave_m"] / VERTEX_M) * 0.6 \
@@ -1915,7 +1913,7 @@ def main(argv=None):
     # ground snow comes in, full by snow_line_hi — on the 3D map's own ridges
     # as well as the 2D map's peak band — thinner on the steepest faces,
     # where rock shows through.
-    # The line itself (look route 2026-09-30, 山顶雪帽 read as pale plaster
+    # The line itself (the snow caps read as pale plaster
     # with a ruled rim): broken by its own noise — its own stream, so nothing
     # sown after it moves — into tongues and patches, and thinned on the steep
     # rock, where snow does not lie, so ribs of crag show through the cap.
@@ -1964,7 +1962,7 @@ def main(argv=None):
     # The warp may carry it up to edge_warp_m: never onto a cliff, nor above
     # twice BEACH_MAX_M (that cap falls on the steep ground, where it hides).
     beach *= land * (1.0 - t_cliff) * np.clip((2.0 * BEACH_MAX_M - height) / rules["beach_fade_height_m"], 0, 1)
-    # beaches come and go along the shore (visual review 2026-10-05: an even
+    # beaches come and go along the shore (an even
     # sand rim outlined every coast): a slow noise of its own stream widens
     # some reaches and leaves others grass to the water
     if rules.get("beach_break", 0.0) > 0.0:
@@ -2013,7 +2011,7 @@ def main(argv=None):
         w1 = np.take_along_axis(s, b1[..., None], 2)[..., 0]
         w2 = np.take_along_axis(s, b2[..., None], 2)[..., 0]
         blend = blend_byte(w1, w2, rng.uniform(-rules["blend_dither"], rules["blend_dither"], w1.shape))
-        # a faint overlay is cut (visual review 2026-10-06, perf): each one makes
+        # a faint overlay is cut (perf): each one makes
         # Terrain3D sample a second texture at four vertices for a trace no
         # one sees — a fifth of the land blended, half of it under 8%
         blend = np.where(blend < int(round(255 * rules["blend_floor"])), 0, blend).astype(np.uint32)
@@ -2044,7 +2042,7 @@ def main(argv=None):
     color_lin[..., 0] *= 1.0 - rules["macro_hue_depth"] * hue
     color_lin[..., 2] *= 1.0 - rules["macro_hue_depth"] * (1.0 - hue)
     color_lin *= (1.0 - rules["river_wet_darken"] * wet)[..., None]
-    # moisture (look route 2026-09-30, critic: one yellow-olive note from
+    # moisture (one yellow-olive note from
     # coast to hill): the country by its rivers and its coast greener and
     # cooler, the dry high ground golden — a warm/cool split under the macro
     # drift. Reads no random stream, so nothing after it moves.

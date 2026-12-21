@@ -16,7 +16,7 @@ SRC = "/Users/samuelzhang/game_design/tools/units3d/infantry_blueprint/"
 OUT = sys.argv[sys.argv.index("--") + 1]
 os.environ.setdefault("NO_ETCH", "1")                    # the plain plate (B) was chosen
 KIT = SRC + "swatches/"   # the material swatches (overview_4_materials)
-# 盔甲太干净太亮了，做脏做旧 / no environment mirror on the steel.
+# The armour dirtied and aged, not clean and bright; no environment mirror on the steel.
 # AGE=A a field harness, worn and dulled; AGE=B campaign-worn, grimy, rust in every crevice
 AGE = os.environ.get("AGE", "C")
 AGED = {"A": dict(rgb="0.50,0.48,0.45", rough="0.56", edge="0.62,0.61,0.58", patina=(0.66, 1.02), grime=0.58,
@@ -30,7 +30,7 @@ AGED = {"A": dict(rgb="0.50,0.48,0.45", rough="0.56", edge="0.62,0.61,0.58", pat
 os.environ["EDGE_WEAR"] = ""
 os.environ.setdefault("STEEL_RGB", AGED["rgb"])
 os.environ.setdefault("STEEL_ROUGH", AGED["rough"])       # dull: the sky no longer mirrored in the plate
-GREEN = (0.07, 0.20, 0.09)                               # the shield's paint AND the cloak (和盾牌同色), LINEAR
+GREEN = (0.07, 0.20, 0.09)                               # the shield's paint AND the cloak, LINEAR
 FADE = 0.20                                               # how far the paint is sun-faded toward grey
 FADED = tuple(g * (1 - FADE * 0.4) + f * FADE * 0.4 for g, f in zip(GREEN, (0.36, 0.38, 0.33)))   # the paint's mean
 
@@ -451,7 +451,7 @@ def build_atlas():
     put("steel", (np.clip(c * d1, 0, 1), np.clip(r + (1 - d1[..., 0]) * 0.5, 0.2, 0.95), m))
     mail = swatch("D6b_mail.png", CELL // 3 + 1, 3)[:CELL, :CELL]
     put("mail", (np.clip(mail * 0.55, 0, 1), np.clip(0.45 + (0.5 - mail.mean(-1)) * 0.6, 0.3, 0.9), np.full((CELL, CELL), 0.8, np.float32)))
-    # the cloak: D4's felted twill, dyed the shield's green (和盾牌同色)
+    # the cloak: D4's felted twill, dyed the shield's green
     cloak = np.array([float(x) for x in os.environ["CLOAK_RGB"].split(",")], np.float32) * detail(swatch("D4_red_wool.png", CELL // 3 + 1, 3)[:CELL, :CELL], 0.7)
     put("cloak", (np.clip(cloak, 0, 1), np.full((CELL, CELL), 0.93, np.float32), np.zeros((CELL, CELL), np.float32)))
     leather = swatch("D5_leather.png", CELL)

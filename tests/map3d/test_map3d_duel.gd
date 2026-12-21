@@ -1,6 +1,6 @@
 extends GutTest
-## Front-rank duels, the pure part (Map3DDuel; spec 2026-11-16-infantry-duel-animation-design.md):
-## who pairs with whom along the front, and each pair's hashed turns.
+## Front-rank duels, the pure part (Map3DDuel): who pairs with whom along the front, and each
+## pair's hashed turns.
 
 const SuiteData := preload("res://tests/suite_data.gd")
 const ART := {"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",

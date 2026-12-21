@@ -1,8 +1,7 @@
 class_name Map3DHudLandmarks
 extends Map3DHudPiece
-## HEIGHTS' high and low points on the 3D map's HUD (spec
-## 2026-09-19-map3d-heights §4), over the kingdom names. Its look is edited
-## on the node.
+## HEIGHTS' high and low points on the 3D map's HUD, over the kingdom
+## names. Its look is edited on the node.
 
 ## At/above this camera distance only lod-0 landmarks are marked; at/above
 ## `lod_mid_view_m` lod 2 is left off.
@@ -28,10 +27,10 @@ func marks() -> Array:
 		return []
 	# ~1.5 ms a call (the settlement dots dominate) and asked up to three
 	# times a frame — HUD draw, hover, click — so it is cut once per camera
-	# pose (Task 7 bench): the pose, the view's size, whether the counters
+	# pose: the pose, the view's size, whether the counters
 	# are shown and the date (regiments) key it.
-	var st := ctx.state()
-	var key := [ctx.camera.global_transform, ctx.view_size, ctx.viewport_px_scale(),
+	var st := src.game.state()
+	var key := [cam.camera.global_transform, cam.view_size, cam.viewport_px_scale(),
 		src.mode.military, st.tick if st != null else 0, st.day if st != null else 0]
 	if key == _key:
 		return _cache
@@ -42,21 +41,21 @@ func marks() -> Array:
 
 func _cut() -> Array:
 	var repo := ctx.repo
-	var camera := ctx.camera
+	var camera := cam.camera
 	var max_lod := 2
-	if ctx.distance >= lod_far_view_m:
+	if cam.distance >= lod_far_view_m:
 		max_lod = 0
-	elif ctx.distance >= lod_mid_view_m:
+	elif cam.distance >= lod_mid_view_m:
 		max_lod = 1
-	var s := ctx.viewport_px_scale()
+	var s := cam.viewport_px_scale()
 	var px := mark_px
 	var font := UiPalette.display_font()
-	var frame := Rect2(Vector2.ZERO, ctx.view_size)
-	var taken: Array = ctx.settlement_rects()
+	var frame := Rect2(Vector2.ZERO, cam.view_size)
+	var taken: Array = cam.settlement_rects()
 	var armies := sibling("Armies") as Map3DHudArmies
 	if armies != null:
-		for a: Dictionary in armies.markers():
-			taken.append(a["rect"])
+		for a: ArmyMark in armies.markers():
+			taken.append(a.rect)
 	taken.append_array(hud().armies().unit_rects().values())  # the regiment pieces
 	var legend := sibling("HeatLegend") as Map3DHudHeatLegend
 	if legend != null:
@@ -77,7 +76,7 @@ func _cut() -> Array:
 		var tall := maxf(px, float(font_px))
 		var rect := Rect2(p - Vector2(px * 0.5, tall * 0.5), Vector2(px + 4.0 + tw, tall))
 		# the whole mark and its height inside the view: a "15" cut by the edge
-		# (or under the council tab) reads as a wrong number (Task 7 look pass)
+		# (or under the council tab) reads as a wrong number
 		if not frame.encloses(rect):
 			continue
 		var clear := true
@@ -88,8 +87,13 @@ func _cut() -> Array:
 		if not clear:
 			continue
 		taken.append(rect)
-		out.append({"cell": int(m["cell"]), "kind": String(m["kind"]), "pos": p,
-			"rect": rect, "text": text})
+		var mark := Map3DLandmarkMark.new()
+		mark.cell = int(m["cell"])
+		mark.kind = String(m["kind"])
+		mark.pos = p
+		mark.rect = rect
+		mark.text = text
+		out.append(mark)
 	return out
 
 
@@ -107,17 +111,17 @@ func _draw() -> void:
 	var text_ink := MapPalette.named(repo, "landmark_text")
 	var high_ink := MapPalette.named(repo, "landmark_high")
 	var low_ink := MapPalette.named(repo, "landmark_low")
-	for mk: Dictionary in list:
-		var p: Vector2 = mk["pos"]
+	for mk: Map3DLandmarkMark in list:
+		var p := mk.pos
 		var h := px * 0.5
-		var high := String(mk["kind"]) == "high"
+		var high := mk.kind == "high"
 		var tri := PackedVector2Array([p + Vector2(0, -h), p + Vector2(h, h), p + Vector2(-h, h)]) \
 			if high else PackedVector2Array([p + Vector2(0, h), p + Vector2(-h, -h), p + Vector2(h, -h)])
 		draw_colored_polygon(tri, high_ink if high else low_ink)
 		draw_polyline(tri + PackedVector2Array([tri[0]]), halo, 1.5, true)
 		if font != null:
 			var at := p + Vector2(h + 3.0, font_px * 0.35)
-			DrawText.halo(self, font, at, String(mk["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1,
+			DrawText.halo(self, font, at, mk.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 				font_px, 3, halo)
-			DrawText.line(self, font, at, String(mk["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1,
+			DrawText.line(self, font, at, mk.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 				font_px, text_ink)

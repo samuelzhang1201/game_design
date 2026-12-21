@@ -1,9 +1,8 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## A march stays its blue crayon arrow after Confirm (spec
-## 2026-10-08-war-room-draw-orders rulings 10, 19): columns on one drawn path
-## are one arrow — the lead with its head, the others feeders — else each its
-## own; drafts and sealed marches never share an arrow.
+## A march stays its blue crayon arrow after Confirm: columns on one drawn
+## path are one arrow — the lead with its head, the others feeders — else
+## each its own; drafts and sealed marches never share an arrow.
 
 var repo: DataRepository
 

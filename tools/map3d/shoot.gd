@@ -38,7 +38,8 @@ func _init() -> void:
 	var sea := Map3DLayerSea.new()  # the game's own banded sea, as the view dresses it
 	sea.name = "Sea"
 	scene.add_child(sea)
-	sea.build(Map3DContext.new(repo, scene.get_meta("map3d_world"), scene))
+	var sea_ctx := Map3DContext.new(repo, scene.get_meta("map3d_world"), scene)
+	sea.build(sea_ctx, sea_ctx.cam)
 	for i in 90:
 		await process_frame
 	await RenderingServer.frame_post_draw

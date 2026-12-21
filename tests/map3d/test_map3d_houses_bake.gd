@@ -1,7 +1,7 @@
 extends SessionTest
-## The baked houses of the default pack (spec 2026-09-20 §7). The headline
+## The baked houses of the default pack. The headline
 ## assertion is this: NO HOUSE STANDS IN THE SEA
-## ("定居点的房屋模型不可以出现在海上"). A checkout with no 3D build skips.
+## (). A checkout with no 3D build skips.
 
 var _rows: Array = []
 var _meta: Dictionary = {}
@@ -21,9 +21,11 @@ func before_all() -> void:
 		var m: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(manifest))
 		_meta = m.get("meta", {})
 	var ctx := Map3DContext.new(session.kernel.data, _meta)
-	# Map3DPicker has no _init; map3d_view.gd:77 is the pattern (ruling P3)
+	# Map3DPicker has no _init; map3d_view.gd:77 is the pattern
 	_picker = Map3DPicker.new()
 	_picker.ctx = ctx
+	_picker.cam = ctx.cam
+	_picker.game = ctx.game
 
 
 ## A town's wall, a port's pier and its moored ships
@@ -65,7 +67,7 @@ func test_no_house_stands_in_the_sea() -> void:
 	assert_eq(wet, 0, "every one of %d houses is on land; first wet: %s" % [_rows.size(), worst])
 
 
-## (标志性建筑要在中间附近): a settlement is laid out round
+## A settlement is laid out round
 ## its LANDMARK's own spot (rank 0), which moves off water or a slope, and
 ## its cluster is the group's house radius grown by the landmark's square.
 func test_every_house_is_inside_its_own_cluster() -> void:
@@ -119,7 +121,7 @@ func test_every_type_used_is_in_the_table() -> void:
 			String(r["type"]) + " is a known house type")
 
 
-## (城镇的外围能增加城墙): every settlement with `walls` in its
+## Every settlement with `walls` in its
 ## features and a cluster to ring wears a wall with at least one gate, and
 ## every module of it stands outside its houses, round them.
 func test_a_walled_town_wears_a_wall_with_a_gate_round_its_houses() -> void:
@@ -155,7 +157,7 @@ func test_a_walled_town_wears_a_wall_with_a_gate_round_its_houses() -> void:
 	assert_gt(walled, 20, "the pack's walled towns are walled")
 
 
-## (码头延伸到海里): a pier runs from the bank out to sea — its
+## A pier runs from the bank out to sea — its
 ## landward end on land or at the shore, its head over water — and only a
 ## port has one.
 func test_a_pier_runs_from_the_shore_out_to_sea() -> void:
@@ -177,7 +179,7 @@ func test_a_pier_runs_from_the_shore_out_to_sea() -> void:
 	assert_gt(piers, 20, "the pack's ports have piers")
 
 
-## (港口城市停留在港口的船舶装饰 … 根据大小1-2艘): every ship rides
+## Every ship rides
 ## on the water at a port, one or two to
 ## a port by its size, each a type its group allows.
 func test_ships_ride_on_the_water_at_ports_one_or_two_by_size() -> void:
@@ -206,7 +208,7 @@ func test_ships_ride_on_the_water_at_ports_one_or_two_by_size() -> void:
 	assert_gt(per_port.size(), 50, "the pack's ports moor ships")
 
 
-## (R9: 不要使用带有悬崖高的码头，全部使用普通版码头): no
+## : no
 ## `pier_cliff` or `pier_stair` is laid (`pier_cliff_landings` 0), and every
 ## port with sea in reach takes exactly one timber `pier`. Sea in reach: the
 ## game's sea (the picker's cells, the bake's own water) within

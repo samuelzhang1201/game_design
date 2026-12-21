@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## ARMY_MARCH / ARMY_GARRISON send a courier (spec 2026-09-27-courier-core §1).
+## ARMY_MARCH / ARMY_GARRISON send a courier.
 
 var repo: DataRepository
 

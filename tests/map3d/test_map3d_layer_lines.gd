@@ -1,5 +1,5 @@
 extends SessionTest
-## Map3DLayerLines (spec 2026-09-20 §1): every see-through ribbon of the 3D
+## Map3DLayerLines: every see-through ribbon of the 3D
 ## map — roads, trails, manor edges, seams, the kingdom band/halo/ink, the
 ## hover and the selection — lives under one Lines node, one MeshInstance3D
 ## per name, in border_line.gdshader at its row of the priority table.
@@ -17,11 +17,11 @@ func _lines() -> Map3DLayerLines:
 	vp.size = Vector2i(800, 450)
 	add_child_autofree(vp)
 	var ctx := Map3DContext.new(session.kernel.data, WORLD)
-	ctx.viewport = vp
+	ctx.cam.viewport = vp
 	var lines := Map3DLayerLines.new()
 	lines.name = "Lines"
 	vp.add_child(lines)
-	lines.bind(ctx)
+	lines.bind(ctx, ctx.cam)
 	return lines
 
 
@@ -50,7 +50,7 @@ func test_a_dashed_line_wears_its_look_at_its_priority() -> void:
 	assert_eq(mat.render_priority, Map3DPriority.SEAMS)
 	assert_eq(mat.get_shader_parameter("colour_a"), look.get_shader_parameter("colour_a"))
 	assert_eq(mat.get_shader_parameter("colour_b"), look.get_shader_parameter("colour_b"))
-	var s := lines.ctx.viewport_px_scale()
+	var s := lines.ctx.cam.viewport_px_scale()
 	for k: String in Map3DLayerLines.PX_PARAMS:
 		assert_almost_eq(float(mat.get_shader_parameter(k)), float(look.get_shader_parameter(k)) * s, 0.0001, k)
 	assert_gt(float(look.get_shader_parameter("dash_px")), 0.0, "the seam is dashed")
@@ -89,7 +89,7 @@ func test_the_priorities_keep_their_order() -> void:
 func test_revisited_hover_reuses_geometry_but_rescales_its_material() -> void:
 	var lines := _lines()
 	var borders := Map3DLayerBorders.new()
-	borders.bind(lines.ctx, lines)
+	borders.bind(lines.ctx, lines.ctx.game, lines)
 	var mine := session.kernel.data.resolve_realm("player_realm")
 	var reads := [0]
 	lines.ctx.height_fn = func(_xz: Vector2) -> float:
@@ -102,20 +102,20 @@ func test_revisited_hover_reuses_geometry_but_rescales_its_material() -> void:
 	borders.draw_hover("")
 	assert_null(lines.line_mesh("Hover"), "clearing a cached hover removes its drawing")
 	var before := int(reads[0])
-	lines.ctx.window_scale_fn = func() -> float: return 2.0
+	lines.ctx.cam.window_scale_fn = func() -> float: return 2.0
 	borders.draw_hover(mine)
 	assert_same(lines.line_mesh("Hover"), first, "returning reuses the uploaded mesh")
 	assert_eq(reads[0], before, "returning never re-samples unchanged terrain")
 	var material := lines.line_mesh("Hover").surface_get_material(0) as ShaderMaterial
 	assert_almost_eq(float(material.get_shader_parameter("width_px")),
-		float(Map3DLayerLines.HOVER.get_shader_parameter("width_px")) * lines.ctx.viewport_px_scale(), 0.0001)
+		float(Map3DLayerLines.HOVER.get_shader_parameter("width_px")) * lines.ctx.cam.viewport_px_scale(), 0.0001)
 
 
 func test_ownership_change_invalidates_cached_hover_geometry() -> void:
 	var lines := _lines()
-	lines.ctx.state_fn = func() -> GameState: return session.kernel.state
+	lines.ctx.game.state_fn = func() -> GameState: return session.kernel.state
 	var borders := Map3DLayerBorders.new()
-	borders.bind(lines.ctx, lines)
+	borders.bind(lines.ctx, lines.ctx.game, lines)
 	borders.refresh()
 	var mine := session.kernel.data.resolve_realm("player_realm")
 	var raider := session.kernel.data.resolve_realm("raider_realm")
@@ -126,7 +126,7 @@ func test_ownership_change_invalidates_cached_hover_geometry() -> void:
 	assert_true(borders.refresh())
 	assert_not_same(lines.line_mesh("Hover"), first, "a conquest regenerates the active hover")
 	var expected := Map3DBorders.ribbon_arrays(Map3DBorders.kingdom_lines(
-		session.kernel.data, session.kernel.state, WORLD, mine, lines.ctx.line_step()), lines.ctx.height_at)
+		session.kernel.data, session.kernel.state, WORLD, mine, Map3DQualityView.new(session.kernel.data).line_step()), lines.ctx.height_at)
 	assert_eq(lines.line_mesh("Hover").surface_get_array_len(0),
 		(expected[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
 	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.kernel.data, st, province, raider, "test: hover conquest undone"))

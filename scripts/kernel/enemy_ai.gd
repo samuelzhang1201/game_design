@@ -1,6 +1,6 @@
 class_name EnemyAi
 extends RefCounted
-## The raider realm's hosts (spec 2026-10-07-enemy-ai-and-battle-design §2-3).
+## The raider realm's hosts.
 ## A host is a row of the pack's raid_hosts.csv: its regiments stand in
 ## GameState.foes (never in `regiments`) at the assembly point, and its mind is
 ## a row of GameState.ai_hosts. Pure and deterministic: no random number, no
@@ -114,12 +114,12 @@ static func host_units(repo: DataRepository, state: GameState, host: Dictionary)
 	return out
 
 
-## One day of the hosts' minds, in host-code order (spec §3.1, §3.4, §3.5).
-## A host assembled until its appear_day (the campaign's absolute day, the
-## pack's row) sets out on that day's end: ASSEMBLE becomes ADVANCE, unless
+## One day of the hosts' minds, in host-code order (§3.4, §3.5). A host
+## assembled until its appear_day (the campaign's absolute day, the pack's
+## row) sets out on that day's end: ASSEMBLE becomes ADVANCE, unless
 ## ForeignCourts.keeps_home keeps it home that day; then its mind keeps the
-## reason (kept_home) and it stays assembled for good. A host in
-## the field then
+## reason (kept_home) and it stays assembled for good. A host in the field
+## then
 ##  1. reserves its day-end meal (assembling and town-holding hosts are fed locally);
 ##  2. in a TARGETING mode, turns to RETREAT when should_retreat gives a reason,
 ##     else to WITHDRAW once its doctrine's leave_after_days have passed since
@@ -280,7 +280,7 @@ static func home_m(repo: DataRepository, host_code: String) -> Vector2i:
 		Vector2(float(row.get("start_x", 0)), float(row.get("start_y", 0))))
 
 
-## --- choosing (spec §3.2-3.3) -------------------------------------------------------
+## --- choosing -------------------------------------------------------
 
 ## A host's decision; returns its events ({type: "host_mode", host, mode,
 ## why, day} when it turns to WITHDRAW, else none). Only a host in ADVANCE
@@ -346,7 +346,7 @@ static func think_day(repo: DataRepository, state: GameState) -> Array:
 	return events
 
 
-## --- the warnings (spec §2 timeline) -----------------------------------------------
+## --- the warnings -----------------------------------------------
 
 ## The letters the crown hears of the hosts TODAY, for TickEngine to file: the
 ## border rumour (MissiveWriter.raid_rumour) of each wave, about the host that
@@ -381,7 +381,7 @@ static func rumoured_host(repo: DataRepository, state: GameState) -> String:
 	return opens
 
 
-## --- engage and retreat (spec §3.4) ---------------------------------------------------
+## --- engage and retreat ---------------------------------------------------
 
 ## Whether the host takes a fight with the player regiments it sees: its odds
 ## (BattleRounds.odds_permille of its side_power attacking against theirs
@@ -453,7 +453,7 @@ static func _overstayed(repo: DataRepository, host_code: String, today: int) -> 
 	return days > 0 and today >= int(row_of(repo, host_code).get("appear_day", today)) + days
 
 
-## --- arrival (Ruling 5) --------------------------------------------------------------
+## --- arrival --------------------------------------------------------------
 
 ## What an ADVANCING host does now, "" for nothing new. Nothing while any of
 ## its live columns is in a battle (the battle decides first). At a town a
@@ -508,7 +508,7 @@ static func arrival_mode(repo: DataRepository, state: GameState, host_code: Stri
 	if not EnemyTargets.defenders_of(repo, state, kind, id, EnemyTargets.seen_by(repo, state, host_code)).is_empty():
 		return ""
 	if kind == KIND_TOWN:
-		# an empty town is besieged, its militia raised (player siege spec §5)
+		# an empty town is besieged, its militia raised
 		if role_of(repo, host_code) != ROLE_RESERVE and _besieged_by_another(repo, state, host_code, id):
 			return ARRIVAL_RETHINK
 		return MODE_DEPLOYING

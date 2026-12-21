@@ -1,6 +1,6 @@
 extends SessionTest
 ## Map3DLayerHouses: independent settlement/type batches, rebuilt only when the camera
-## moves far enough (spec 2026-09-20 §3).
+## moves far enough.
 
 const RunDir := preload("res://tests/run_dir.gd")
 const WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0],
@@ -35,7 +35,7 @@ func before_each() -> void:
 	_layer = Map3DLayerHouses.new()
 	_layer.houses_override = Map3DHouses.load_csv(_csv)
 	add_child_autofree(_layer)
-	_layer.bind(_ctx)
+	_layer.bind(_ctx, _ctx.cam, _ctx.game)
 
 
 func test_each_type_keeps_its_total_count() -> void:
@@ -102,7 +102,7 @@ func test_instances_carry_their_yaw_and_scale() -> void:
 		assert_almost_eq(basis.get_euler().y, deg_to_rad(90.0), 0.01)
 
 
-## Redesign 2026-09-20 (高低层次不齐): height_scale is a SEPARATE
+## height_scale is a SEPARATE
 ## vertical multiplier, not folded into `scale`. cottage_a's fixture row
 ## carries scale 0.8 and height_scale 2.0, so a correct transform stands
 ## 0.8 wide/deep and 1.6 tall — three distinct values that could not agree
@@ -119,7 +119,7 @@ func test_height_scale_reaches_the_transform() -> void:
 
 
 ## twice: on a slope part of a house was buried in the
-## hill, and then "要垂直于地面，不可以被地面遮住部分". A house stands upright on
+## hill, and then. A house stands upright on
 ## the HIGHEST ground anywhere under its footprint (a grid of samples, not
 ## just the corners), plus map3d_house_seat_clear_m, so no part of it is ever
 ## under the ground; its mesh's own stone footing fills
@@ -189,7 +189,7 @@ func test_a_steep_site_still_buries_nothing() -> void:
 
 ## No box is laid under a house any more (ugly and strange):
 ## the layer's only children are the per-type MultiMeshes (each type's
-## shadowed and unshadowed pair, perf 2026-10-02).
+## shadowed and unshadowed pair).
 func test_no_foundation_box_is_laid() -> void:
 	_layer.refresh(_home())
 	for c in _layer.get_children():
@@ -197,10 +197,10 @@ func test_no_foundation_box_is_laid() -> void:
 			"%s is not a house type's MultiMesh" % c.name)
 
 
-## Perf 2026-10-02: a settlement within map3d_house_shadow_m of the camera's
-## target casts its houses' shadows; past it they stand in the type's
-## unshadowed MultiMesh (a house a few px tall, its shadow a pixel, drawn into
-## every cascade was half the geometry drawn).
+## a settlement within map3d_house_shadow_m of the camera's target casts its
+## houses' shadows; past it they stand in the type's unshadowed MultiMesh (a
+## house a few px tall, its shadow a pixel, drawn into every cascade was half
+## the geometry drawn).
 func test_only_a_near_settlement_casts_shadows() -> void:
 	var at := _home()
 	_layer.refresh(at)
@@ -220,13 +220,13 @@ func test_only_a_near_settlement_casts_shadows() -> void:
 
 ## ... and with the camera far out (a house a few px, its shadow one) none does.
 func test_far_out_no_house_casts() -> void:
-	_ctx.distance = session.kernel.data.bal("map3d_house_shadow_view_m") + 1000.0
+	_ctx.cam.distance = session.kernel.data.bal("map3d_house_shadow_view_m") + 1000.0
 	_layer.refresh(_home())
 	assert_true(_drawn_batches("chapel", true).is_empty())
 	assert_eq((_drawn_batches("chapel", false)[0] as MultiMeshInstance3D).multimesh.instance_count, 1, "drawn, unshadowed")
 
 
-## (颜色可以多样化一点，主色调不变): every house wears one of
+## Every house wears one of
 ## the Houses node's wall and roof variants, kept across rebuilds, and a settlement's
 ## houses do not all wear the same one.
 func test_houses_wear_their_own_colour_variants() -> void:
@@ -275,7 +275,7 @@ func _home() -> Vector2:
 	return Map3DGeometry.pack_to_world(WORLD, Vector2(float(b["x"]), float(b["y"])))
 
 
-## / 2026-10-04: a pier's deck lies map3d_pier_deck_m over
+## A pier's deck lies map3d_pier_deck_m over
 ## the SEA and a moored ship's origin — its waterline — on it, whatever the
 ## ground under them says (the fixture's ground stands at HEIGHT).
 func test_a_pier_and_a_ship_are_seated_on_the_sea_not_the_ground() -> void:
@@ -335,15 +335,15 @@ func test_separate_settlements_keep_independent_native_culling_bounds() -> void:
 	for node: MultiMeshInstance3D in identities: assert_true(_layer.get_children().has(node), "a camera rebuild reuses immutable chunks")
 	var transforms := _layer.transforms_of("chapel").duplicate()
 	var variants := _layer.variants_of("chapel").duplicate()
-	_ctx.target = at
-	_ctx.distance = session.kernel.data.bal("map3d_house_shadow_view_m") + 1.0
+	_ctx.cam.target = at
+	_ctx.cam.distance = session.kernel.data.bal("map3d_house_shadow_view_m") + 1.0
 	_layer._on_camera_moved()
 	assert_eq(_drawn_batches("chapel", false).size(), 1, "far zoom retains batching when the clusters share the screen")
 	assert_eq((_drawn_batches("chapel", false)[0] as MultiMeshInstance3D).custom_aabb, AABB(), "ordinary far batches retain native buffer bounds")
 	assert_eq(_layer.transforms_of("chapel"), transforms)
 	assert_eq(_layer.variants_of("chapel"), variants)
 	assert_eq(_layer.counts()["chapel"], 2)
-	_ctx.distance = 0.0
+	_ctx.cam.distance = 0.0
 	_layer._on_camera_moved()
 	assert_eq((_drawn_batches("chapel", true) + _drawn_batches("chapel", false)).size(), 2, "near zoom restores independently culled chunks")
 
@@ -392,8 +392,8 @@ func test_ship_rotation_bounds_include_asymmetric_mesh_corners() -> void:
 func test_hidden_chunks_do_not_reappear_on_a_camera_signal_and_source_change_releases_them() -> void:
 	_layer.refresh(_home())
 	var old := _layer.get_children().duplicate()
-	_ctx.target = Vector2(500000, 500000)
-	_layer.refresh(_ctx.target)
+	_ctx.cam.target = Vector2(500000, 500000)
+	_layer.refresh(_ctx.cam.target)
 	_layer._on_camera_moved()
 	for node: MultiMeshInstance3D in old: assert_false(node.visible)
 	_layer.houses_override = _layer.houses_override.duplicate(true)
@@ -408,12 +408,12 @@ func test_hidden_chunks_do_not_reappear_on_a_camera_signal_and_source_change_rel
 
 
 func test_lod_transitions_restore_only_the_selected_cached_batches() -> void:
-	_ctx.target = _home()
-	_layer.refresh(_ctx.target)
-	_ctx.distance = session.kernel.data.bal("map3d_lod_houses_m") + 1.0
+	_ctx.cam.target = _home()
+	_layer.refresh(_ctx.cam.target)
+	_ctx.cam.distance = session.kernel.data.bal("map3d_lod_houses_m") + 1.0
 	_layer._on_camera_moved()
 	for node: MultiMeshInstance3D in _layer.get_children(): assert_false(node.visible)
-	_ctx.distance = session.kernel.data.bal("map3d_lod_houses_m") - session.kernel.data.bal("map3d_lod_margin_m") - 1.0
+	_ctx.cam.distance = session.kernel.data.bal("map3d_lod_houses_m") - session.kernel.data.bal("map3d_lod_margin_m") - 1.0
 	_layer._on_camera_moved()
 	assert_eq(_layer.counts()["chapel"], 1)
 	for i: int in 3:

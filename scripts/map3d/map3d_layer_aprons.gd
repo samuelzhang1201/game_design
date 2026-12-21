@@ -1,12 +1,11 @@
 @tool
 class_name Map3DLayerAprons
 extends Node3D
-## The aprons at the houses' feet (房屋模型现在硬生生放在地面上，
-## 我希望房屋脚下加上一点点小小的过渡，乡村可以是泥土，城市可以是砖头地面; R7):
-## packed dirt round a village's houses, brick paving round a fort's, town's,
-## city's or capital's. Node World/Aprons, fed by its sibling Houses layer
-## (Map3DLayerHouses.aprons): every settlement Houses shows, with the same
-## houses and mesh boxes, so an apron never stands without its house.
+## The aprons at the houses' feet: packed dirt round a village's houses,
+## brick paving round a fort's, town's, city's or capital's. Node
+## World/Aprons, fed by its sibling Houses layer (Map3DLayerHouses.aprons):
+## every settlement Houses shows, with the same houses and mesh boxes, so an
+## apron never stands without its house.
 ##
 ## Each settlement is ONE mesh of its kind, a grid per house draped on the
 ## ground (Map3DHouseApron.drape — the geometry is map3d_aprons.csv's), built
@@ -25,6 +24,8 @@ extends Node3D
 @export var brick_material: Material
 
 var ctx: Map3DContext
+## The camera this part reads (Map3DCameraView), given at bind.
+var cam: Map3DCameraView
 ## The Houses layer whose weather the aprons wear (its surface_mats / weather).
 var houses_layer: Map3DLayerHouses
 var _mats: Dictionary = {}    # kind -> the drawn copy, null when the kind has no material
@@ -34,15 +35,16 @@ var _of: Variant = null       # the houses dictionary the meshes were built from
 var _lod_shown := true
 
 
-func bind(p_ctx: Map3DContext, p_houses: Map3DLayerHouses = null) -> void:
+func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_houses: Map3DLayerHouses = null) -> void:
 	ctx = p_ctx
+	cam = p_cam
 	houses_layer = p_houses
-	if not ctx.camera_moved.is_connected(_on_camera_moved):
-		ctx.camera_moved.connect(_on_camera_moved)
+	if not cam.camera_moved.is_connected(_on_camera_moved):
+		cam.camera_moved.connect(_on_camera_moved)
 
 
 func _on_camera_moved() -> void:
-	_lod_shown = Map3DGeometry.lod_shown(_lod_shown, ctx.distance, ctx.repo.bal("map3d_lod_houses_m"),
+	_lod_shown = Map3DGeometry.lod_shown(_lod_shown, cam.distance, ctx.repo.bal("map3d_lod_houses_m"),
 		ctx.repo.bal("map3d_lod_margin_m"))
 	for kind: String in _mats:
 		_scale(kind)
@@ -140,8 +142,8 @@ func _scale(kind: String) -> void:
 	var mat := _mats.get(kind) as ShaderMaterial
 	if mat == null:
 		return
-	mat.set_shader_parameter("lift_px", float(ctx.repo.map3d_aprons[kind]["lift_px"]) * ctx.viewport_px_scale())
-	mat.set_shader_parameter("px_per_dist", ctx.px_per_dist())
+	mat.set_shader_parameter("lift_px", float(ctx.repo.map3d_aprons[kind]["lift_px"]) * cam.viewport_px_scale())
+	mat.set_shader_parameter("px_per_dist", cam.px_per_dist())
 
 
 ## Test seam: the vertices drawn per kind (the shown, unhidden settlements).

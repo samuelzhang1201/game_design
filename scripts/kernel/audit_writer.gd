@@ -1,10 +1,9 @@
 class_name AuditWriter
 extends RefCounted
-## An audit's letter (spec 2026-09-30-ledger-governors-design §3): the
-## month's TRUE figures of a governed flow, one fact per instance keyed by
-## its LEDGER node id, and the total. Each fact also carries `claimed`, what
-## the governor reported for it on the audit day (final review I2): the
-## LEDGER sets the audit beside his account only while his word still
+## An audit's letter: the month's TRUE figures of a governed flow, one fact
+## per instance keyed by its LEDGER node id, and the total. Each fact also
+## carries `claimed`, what the governor reported for it on the audit day:
+## the LEDGER sets the audit beside his account only while his word still
 ## stands where the audit found it (Ledger._audit_figure).
 
 
@@ -30,7 +29,7 @@ static func facts(repo: DataRepository, state: GameState, flow: String) -> Array
 				said += int(row["claimed"])
 		"trade_route":
 			# The true toll that reached the treasury, beside the steward's
-			# word (the toll he collected, whole) — per route (M6).
+			# word (the toll he collected, whole) — per route.
 			for row: Dictionary in MarketSystem.routes(repo, state):
 				var k := String(row["kingdom"])
 				out.append(_fact("trade_route:" + k, Msg.make("letter.label.audit_trade", {"kingdom": k}),

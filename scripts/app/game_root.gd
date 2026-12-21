@@ -1,8 +1,8 @@
 class_name GameRoot
 extends GameShell
-## Flow state machine (spec §2). Owns exactly one screen scene at a time;
-## screens signal upward, GameRoot decides what comes next. R restarts (R12).
-## Also owns the pause menu (user ruling 2026-08-31): the TopBar's MENU
+## Flow state machine. Owns exactly one screen scene at a time; screens
+## signal upward, GameRoot decides what comes next. R restarts.
+## Also owns the pause menu: the TopBar's MENU
 ## button (via session.menu_requested) or Esc opens Resume / Save / Load /
 ## Restart / Quit to Desktop.
 ##
@@ -13,7 +13,7 @@ extends GameShell
 ## DayNews words each day), Settings (GameSettings keeps them, this applies
 ## them), the tools over the map (one door, one at a time), then the screens.
 ##
-## #513 step 5: this is the flow (layer 4): the launch, the title, entering and
+## This is the flow (layer 4): the launch, the title, entering and
 ## leaving a reign, the play clock's frame, the pause menu, the settings and the
 ## music. The in-game shell it runs is GameShell (scripts/ui/game_shell.gd), which
 ## it extends; the shell's hooks (toggle_pause_menu, quit_button, _apply_dev_mode,
@@ -33,9 +33,8 @@ const MIN_WINDOW_SIZE := Vector2i(1280, 720)
 ## the showing screen's world is handed back first so the clear frees it
 ## (a world still lent would be kept by its view's own teardown, and leak).
 func _exit_tree() -> void:
-	if current_screen != null and current_screen.has_method("map3d_view") \
-			and current_screen.map3d_view() != null:
-		(current_screen.map3d_view() as Map3DView).release_world()
+	if reign_screen() != null and reign_screen().map3d_view() != null:
+		reign_screen().map3d_view().release_world()
 	Map3DWorldCache.clear()
 
 func _enter_tree() -> void:
@@ -143,10 +142,10 @@ func __lay_reign(story: Array = []) -> void:
 		(current_screen as MainMenu).hand_over()
 	if not story.is_empty():
 		_switch_to(State.CONVERSATION)
-		current_screen.start(story, pending_report)
+		(current_screen as ConversationScene).start(story, pending_report)
 	else:
 		_switch_to(State.COURT)
-		current_screen.enter_court(pending_report)
+		(current_screen as CourtScreen).enter_court(pending_report)
 		pending_report = null
 	day.announce_waiting_matter()
 	_land_on_table()
@@ -155,7 +154,7 @@ func __lay_reign(story: Array = []) -> void:
 ## stall as the game opens): the campaign and its opening month are made in
 ## this one, under the title as it lies; the title hands its map over and the
 ## screen is laid in the next, so no single frame does both. It opens with the
-## game background as a nameless narration beat (user ruling 2026-08-30) —
+## game background as a nameless narration beat —
 ## and only that: the
 ## council's matters then wait on the table by the seal until the player
 ## clicks that minister (audience_with).
@@ -171,7 +170,7 @@ func begin_new_reign() -> void:
 	if started["result"] != Kernel.Result.OK:
 		__entering = false
 		if current_screen is MainMenu:
-			current_screen.show_load_failed(CampaignMessages.text(session.kernel.data, session.kernel.state, started["result"], session.kernel.last_error_detail))
+			(current_screen as MainMenu).show_load_failed(CampaignMessages.text(session.kernel.data, session.kernel.state, started["result"], session.kernel.last_error_detail))
 		return
 	__reign_replaced(opening)
 	await get_tree().process_frame
@@ -193,7 +192,7 @@ func continue_saved_reign() -> void:
 	var loaded: Kernel.Result = await session.ask(&"load_campaign", [session.save_path])
 	if loaded != Kernel.Result.OK:
 		if current_screen is MainMenu:
-			current_screen.show_load_failed(CampaignMessages.text(session.kernel.data, session.kernel.state, loaded, session.kernel.last_error_detail))
+			(current_screen as MainMenu).show_load_failed(CampaignMessages.text(session.kernel.data, session.kernel.state, loaded, session.kernel.last_error_detail))
 		return
 	__reign_replaced(null)
 	var menu := current_screen as MainMenu
@@ -228,7 +227,7 @@ func _land_on_table() -> void:
 	var frame := session.landing_frame
 	session.landing_frame = null
 	var table_pieces: Array[Control] = [_bottom_bar, _news_ticker]
-	var landing := TableLanding.play(self, current_screen, frame, table_pieces)
+	var landing := TableLanding.play(self, reign_screen(), frame, table_pieces)
 	if landing != null and _pause_menu != null:
 		move_child(_pause_menu, get_child_count() - 1)
 
@@ -243,8 +242,7 @@ func _process(delta: float) -> void:
 func play_clock() -> PlayClock:
 	return session.clock
 
-## Space pauses and resumes the game (空格键可以暂停或者继续
-## 游戏) on every screen of play — taken in _input, before a focused button
+## Space pauses and resumes the game on every screen of play — taken in _input, before a focused button
 ## could read it as ui_accept, but never from a text box (the talk box) and
 ## never under the pause menu.
 func _input(event: InputEvent) -> void:
@@ -326,38 +324,39 @@ func __on_setting_changed(kind: String) -> void:
 				_fps_counter.visible = game_settings.show_fps()
 		"dev":
 			_apply_dev_mode()
-		"language":
-			reword_all()
 		"quality":
 			# worn at once by the showing 3D map and the war room
-			if current_screen != null and current_screen.has_method("map3d_view"):
-				var v: Map3DView = current_screen.map3d_view()
+			if reign_screen() != null:
+				var v := reign_screen().map3d_view()
 				if v != null:
 					v.set_quality(game_settings.quality_here())
 			if _war_room_screen != null:
 				_war_room_screen.set_tier(game_settings.quality_here())
 
-## A language change re-words what is open: every scene's own texts
-## (SceneWords), then each node that says its own lines (`reword()`: the top
-## bar, the bottom bar's badges, the title). A screen built later is worded
-## when it is built.
-func reword_all() -> void:
+## A language change (GameSettings.set_language sets the locale, and Godot
+## tells every node in the tree, a parent before its children) re-words what is
+## open: here every scene's own texts (SceneWords) and the menu rows, then each
+## node that says its own lines words them in its own `_notification` (the top
+## bar, the bottom bar's badges, the title), after the scene texts it builds on.
+## A screen built later is worded when it is built.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		__reword_scenes()
+
+func __reword_scenes() -> void:
 	game_settings.reword()
 	var nodes: Array[Node] = [self]
 	nodes.append_array(find_children("*", "", true, false))
 	for n: Node in nodes:
 		if n.scene_file_path != "":
 			SceneWords.apply(n)
-	for n: Node in nodes:
-		if n != self and n.has_method("reword"):
-			n.call("reword")
 
 ## DEV MODE: the showing map follows at once, a map made later on its first
 ## sync; the LEDGER's fog lifts on its next snapshot.
 func _apply_dev_mode() -> void:
 	Intel.dev_all = game_settings.dev_mode()
-	if current_screen != null and current_screen.has_method("map3d_view"):
-		var v: Map3DView = current_screen.map3d_view()
+	if reign_screen() != null:
+		var v := reign_screen().map3d_view()
 		if v != null:
 			v.set_dev_mode(game_settings.dev_mode())
 	if _ledger_screen != null:

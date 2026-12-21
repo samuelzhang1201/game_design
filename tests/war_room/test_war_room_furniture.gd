@@ -19,7 +19,7 @@ func test_the_tin_shader_has_no_uniform_left_unbound() -> void:
 		assert_true(WarRoomMaterial.TIN_KEYS.has(uniform), "%s is bound from balance.csv" % uniform)
 
 
-## The room art (Ruling 24): the oak table's top lies just under the sheet's
+## The room art: the oak table's top lies just under the sheet's
 ## sea (y 0) and the index chart lies on it, not floating over it.
 func test_the_sheet_and_the_chart_lie_on_the_oak_table() -> void:
 	view.lay_sheet(0)
@@ -30,7 +30,7 @@ func test_the_sheet_and_the_chart_lie_on_the_oak_table() -> void:
 		top = maxf(top, box.end.y)
 	assert_between(top, -0.006, 0.0025, "the oak top (its iron clamps) meets the sheet's sea at y 0")
 	var chart: MeshInstance3D = view.get_node("%IndexChart")
-	# R10: the chart leans; its NEAR edge (the pivot) lies on the oak
+	# the chart leans; its NEAR edge (the pivot) lies on the oak
 	var near_y := (chart.global_transform * Vector3(0.0, -(chart.mesh as QuadMesh).size.y * 0.5, 0.0)).y
 	assert_between(near_y, top - 0.004, top + 0.004, "the chart's near edge lies on the oak, not above it")
 	var feet := INF
@@ -43,7 +43,7 @@ func test_the_sheet_and_the_chart_lie_on_the_oak_table() -> void:
 	assert_almost_eq(feet, floor_y, 0.002, "and its feet still stand on the room's floor")
 
 
-## R10: the chart leans on a reading stand by the key.
+## The chart leans on a reading stand by the key.
 func test_chart_leans_by_the_key() -> void:
 	view.lay_sheet(0)
 	var chart := view.get_node("%IndexChart") as MeshInstance3D
@@ -53,7 +53,7 @@ func test_chart_leans_by_the_key() -> void:
 	var n := WarRoomWall.chart_normal(chart)
 	assert_almost_eq(rad_to_deg(n.angle_to(Vector3.UP)), tilt, 0.01)
 	assert_gt(n.z, 0.0, "the face looks south")
-	# R17 literals: w 0.86, margin 0.047, tilt 20, near edge z -0.572, the pack's 2560 x 929 map
+	# w 0.86, margin 0.047, tilt 20, near edge z -0.572, the pack's 2560 x 929 map
 	assert_almost_eq(tilt, 20.0, 0.0001)
 	var h := (chart.mesh as QuadMesh).size.y
 	assert_almost_eq(h, 0.40609, 0.0001, "the quad: 0.86 x 929/2560 + 2 x 0.047")
@@ -97,7 +97,7 @@ func test_chart_stays_on_the_table() -> void:
 		assert_true(Rect2(Vector2.ZERO, view.size).has_point(at), "%s at %s" % [(l as Label3D).text, at])
 
 
-## R17: column letters stand on the NEAR margin and row figures on the west one, clear of the map.
+## Column letters stand on the NEAR margin and row figures on the west one, clear of the map.
 func test_the_chart_letters_stand_on_the_near_and_west_margins() -> void:
 	view.lay_sheet(0)
 	var chart := view.get_node("%IndexChart") as MeshInstance3D
@@ -133,7 +133,7 @@ func test_markers_follow_the_leaning_chart() -> void:
 	assert_almost_eq(rest.y, repo.bal("war_chart_y_m"), 0.0001, "a resting marker stands on the oak")
 
 
-## R17: the resting column is off the chart's east edge, so the camera's ray to each marker passes the
+## The resting column is off the chart's east edge, so the camera's ray to each marker passes the
 ## leaning quad's east edge by 3 cm or more (not behind it).
 func test_the_resting_markers_are_clear_of_the_leaning_chart() -> void:
 	view.lay_sheet(0)
@@ -150,7 +150,7 @@ func test_the_resting_markers_are_clear_of_the_leaning_chart() -> void:
 		assert_gte(hit.x - quad.x * 0.5, 0.03, "slot %d: the ray to the marker meets the chart's plane 3 cm outside its east edge" % slot)
 
 
-## R10/R17 (Phase E8): the oak reading stand authored under the leaning chart stays under it — its near
+## The oak reading stand authored under the leaning chart stays under it — its near
 ## edge on the chart's pivot, its far top just under the chart's far edge, no wider than the chart. The
 ## stand is a static scene node while WarRoomWall lays the chart from war_chart_*, so a change of those
 ## keys must move the stand too: this test says so.
@@ -170,7 +170,7 @@ func test_the_chart_stand_sits_under_the_chart() -> void:
 	assert_lte(box.size.x, quad.x, "no wider than the chart")
 
 
-## Item 7 (R11): four markers stand by the chart. Phase E7 authors Marker2..4 as siblings of
+## Item 7: four markers stand by the chart. Phase E7 authors Marker2..4 as siblings of
 ## %Marker and assigns tray_markers; pending until then, so the step is not forgotten.
 func test_four_tray_markers_are_authored() -> void:
 	if view.tray_markers.size() < 4:
@@ -181,7 +181,7 @@ func test_four_tray_markers_are_authored() -> void:
 		assert_not_null(m, "every tray slot names a marker node")
 
 
-## R17: a marker's base fits inside one chart cell (hand values at w 0.86: the pack's 10 degree cell is
+## A marker's base fits inside one chart cell (hand values at w 0.86: the pack's 10 degree cell is
 ## 0.02016 of the map's width on its short side, 0.017338 m; k = 0.8 x 0.017338 / 0.022 = 0.63047; base 13.87 mm).
 func test_marker_fits_one_cell() -> void:
 	view.lay_sheet(0)

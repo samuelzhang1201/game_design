@@ -1,13 +1,9 @@
 class_name Map3DCommanderRider
 extends Node3D
-## A unit's mounted commander on the map (spec 2026-11-27-commander-figure-design): one rider
-## under his realm's banner, alone and centred ahead of his unit's first rank; in a battle, on
-## his unit's LEFT REAR seen facing the enemy: clear outside the left-rear corner of its block on
-## its stand-off line, forming, standing off and fighting alike (2026-12-05: 双方的指挥官各占
-## 一角), so two opposed commanders stand on opposite corners of the battlefield. He RIDES to it round the unit's left flank. He is a child of the unit's piece (Map3DUnitDress.sync hangs him
-## there), so he is shown, hidden and freed with it; each frame he reads the piece and stands,
-## sizes and plays himself. He is no formation slot, no figure of the piece and no number: neither
-## the kernel nor the save knows him. Never reaches for the session.
+## A unit's mounted commander on the map: one rider under his realm's banner, alone and centred ahead of his unit's first rank; in a battle, on his unit's LEFT REAR seen facing the enemy:
+## clear outside the left-rear corner of its block on its stand-off line, forming, standing off and fighting alike, so two opposed commanders stand on opposite corners of the battlefield.
+## He RIDES to it round the unit's left flank. He is a child of the unit's piece (Map3DUnitDress.sync hangs him there), so he is shown, hidden and freed with it; each frame he reads the
+## piece and stands, sizes and plays himself. He is no formation slot, no figure of the piece and no number: neither the kernel nor the save knows him. Never reaches for the session.
 
 const NAME := "Commander"
 const BATTLE := "physical_groups"
@@ -15,6 +11,8 @@ const PICK_TOP := &"commander_pick_top"  ## on his meshes: the height (mesh metr
 
 var _repo: DataRepository
 var _ctx: Map3DContext
+var _cam: Map3DCameraView  ## the view his scale follows (Map3DLayerUnits.cam)
+var _game: Map3DGameView  ## his unit's battle, read off the game (Map3DLayerUnits.game)
 var _piece: Dictionary  ## the unit's live piece (Map3DUnitBuild.pieces[code])
 var _code := ""
 var _gallops := false  ## his unit's arm rides (army_art.csv commander_gallops)
@@ -106,7 +104,7 @@ static func sync(repo: DataRepository, piece: Dictionary, reg: Dictionary, flags
 	if layer == null or layer.ctx == null:
 		return
 	var rider := root.get_node_or_null(NAME) as Map3DCommanderRider
-	if not leads(reg, layer.ctx.state()):
+	if not leads(reg, layer.game.state()):
 		if rider != null:
 			rider.free()
 		return
@@ -137,6 +135,8 @@ static func sync(repo: DataRepository, piece: Dictionary, reg: Dictionary, flags
 				rider._state = was._state
 	rider._repo = repo
 	rider._ctx = layer.ctx
+	rider._game = layer.game
+	rider._cam = layer.cam
 	rider._piece = piece
 	rider._code = String(reg.get("regiment_code", ""))
 	rider._turn = deg_to_rad(layer.turn_deg_per_s)
@@ -170,7 +170,7 @@ func stand(delta := 0.0) -> void:
 		_from = []
 		return
 	var battle: bool = _piece.get("layout", "") == BATTLE
-	var st := _ctx.state()
+	var st := _game.state()
 	var fight := battle and st != null and BattlePresentation.unit_phase(_repo, st, BattleSystem.battle_of(st, _code), _code) == "fight"
 	if st != _state:  # a swapped state (a loaded save): he stands where he belongs at once
 		_state = st
@@ -187,8 +187,8 @@ func stand(delta := 0.0) -> void:
 		_hurry = false
 		_from = []  # not drawn in between: no ride from where the old piece's rider stood
 	else:
-		var k := Map3DUnits.scale_for(_repo, _repo.bal("map3d_fov_deg"), _ctx.view_size.y,
-			Map3DGeometry.distance_for_bar(_repo, _ctx.meta, _repo.bal("map3d_zoom_start_scale"), _ctx.view_size.y),
+		var k := Map3DUnits.scale_for(_repo, _repo.bal("map3d_fov_deg"), _cam.view_size.y,
+			Map3DGeometry.distance_for_bar(_repo, _ctx.meta, _repo.bal("map3d_zoom_start_scale"), _cam.view_size.y),
 			_height, _repo.bal("map3d_commander_size"))
 		var root_k := root.transform.basis.get_scale().x
 		if _sized != [k, root_k]:  # a window resized: his place is measured anew, not ridden to
@@ -248,16 +248,16 @@ func _gait_m(gallop: bool) -> float:
 	return _repo.bal("map3d_commander_gallop_stride_m" if gallop else "map3d_commander_walk_stride_m") / maxf(_clip_s(_gait), 0.0001)
 
 
-## His place in the piece's own flat frame (x right, z to the rear, the front −z; a battle
-## block's root is upright and unscaled at the unit's place): centred ahead of the first rank; in
-## a battle block — forming, standing off and in the `fight` alike — clear outside the LEFT-REAR
-## corner of the block as it stands on its stand-off LINE (2026-12-05: 双方的指挥官各占一角
-## 设置一个矩形): outside its left file by `map3d_commander_rear_gap` of his lengths, behind its rear
-## rank by `map3d_commander_corner_back`. The line is where his men are (walking in he comes with
-## them; one gone into the fight counts where it stands), moved back by `Map3DDuelScrum.line_back`
-## once the kernel has stepped the unit up to the middle to fight, so he never rides forward with
-## them, let alone into the crowd. Ridden to from where he stands
-## (Map3DCommanderWay), then planted on his own ground like every figure (Map3DUnitRig.plant).
+## His place in the piece's own flat frame (x right, z to the rear, the front −z; a battle block's
+## root is upright and unscaled at the unit's place): centred ahead of the first rank; in a battle
+## block — forming, standing off and in the `fight` alike — clear outside the LEFT-REAR corner of
+## the block as it stands on its stand-off LINE: outside its left file by
+## `map3d_commander_rear_gap` of his lengths, behind its rear rank by
+## `map3d_commander_corner_back`. The line is where his men are (walking in he comes with them;
+## one gone into the fight counts where it stands), moved back by `Map3DDuelScrum.line_back` once
+## the kernel has stepped the unit up to the middle to fight, so he never rides forward with them,
+## let alone into the crowd. Ridden to from where he stands (Map3DCommanderWay), then planted on
+## his own ground like every figure (Map3DUnitRig.plant).
 func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, delta: float) -> void:
 	var face := Vector2(0.0, -1.0)
 	var points := PackedVector2Array()
@@ -296,7 +296,7 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 	var length := 2.0 * _half.y * k / root_k  # his own, in this frame's metres
 	var goal := front + face * lead_m(_half.y, _repo.bal("map3d_commander_gap"), k) / root_k
 	if battle:  # his block's left-rear corner on its stand-off line, wherever the fight has taken his men
-		var back := Map3DDuelScrum.line_back(_ctx, BattleSystem.battle_of(_ctx.state(), _code), _code) if fight else Vector2.ZERO
+		var back := Map3DDuelScrum.line_back(_ctx, _game, BattleSystem.battle_of(_game.state(), _code), _code) if fight else Vector2.ZERO
 		goal = rear + back - across * side - face * _repo.bal("map3d_commander_corner_back") * length
 	var goal_yaw := Map3DUnits.facing_yaw(face)
 	if not _from.is_empty():  # handed over by the rider of the piece this one replaced

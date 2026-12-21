@@ -227,7 +227,7 @@ static func _trigger(repo: DataRepository, state: GameState, battle: Dictionary,
 				"supplies":
 					matches = not _food_source(repo, state, battle, side, code).is_empty()
 				"tunnel":
-					# P6 owns the real engineering trigger; a field battle never invents one.
+					# The siege's engineering owns the real trigger; a field battle never invents one.
 					matches = false
 			if matches:
 				var out := {"unit": code, "side": side}

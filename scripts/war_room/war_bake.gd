@@ -1,14 +1,14 @@
 class_name WarBake
 extends RefCounted
-## The 3D build's own bake for the WAR ROOM's table (spec 2026-10-02-war-room-v2
-## §2.4; plan B: the heights Terrain3D was built from, read here directly so the
-## room needs no 3D map loaded and runs headless): bake/height_war.r16 — half
-## floats over the pack's own `vertex_m` vertices, the file the repository
-## carries (the padded float32 bake/height.r32 is 128 MB, past a git
-## host's limit; it is read instead when only it is there) — of which only the
-## rows a sheet needs are read, and bake/woods.png — R the canopy's share,
-## G the conifers', one texel per two vertices from the pack's corner. Reads
-## only. Null when the bake is not built (a fresh clone).
+## The 3D build's own bake for the WAR ROOM's table (plan B: the heights
+## Terrain3D was built from, read here directly so the room needs no 3D map
+## loaded and runs headless): bake/height_war.r16 — half floats over the pack's
+## own `vertex_m` vertices, the file the repository carries (the padded float32
+## bake/height.r32 is 128 MB, past a git host's limit; it is read instead when
+## only it is there) — of which only the rows a sheet needs are read, and
+## bake/woods.png — R the canopy's share, G the conifers', one texel per two
+## vertices from the pack's corner. Reads only. Null when the bake is not built
+## (a fresh clone).
 
 static var _opened: Dictionary = {}   # map id -> WarBake (or null)
 

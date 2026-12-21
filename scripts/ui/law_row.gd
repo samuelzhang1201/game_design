@@ -1,6 +1,6 @@
 class_name LawRow
 extends VBoxContainer
-## One law on the laws screen (spec 2026-10-08-laws-tab-design §5): its name,
+## One law on the laws screen: its name,
 ## the decreed value, how far the decree has got, what the chosen value does,
 ## one menu of the law's values (a toggle's two, a choice's names, a range's
 ## levels), the preview's cost or refusal beside it, Decree, and Places (the
@@ -71,6 +71,12 @@ func setup(law_id: String, titled: bool, gapped := false) -> void:
 		menu.add_item(Words.value_word(v))
 		menu.set_item_metadata(menu.item_count - 1, v)
 
+
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
 
 ## The row's words in the current language, the chosen value kept (GameRoot
 ## calls it when the language changes).

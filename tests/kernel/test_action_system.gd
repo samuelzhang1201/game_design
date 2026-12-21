@@ -27,8 +27,8 @@ func test_cooldown_enforced() -> void:
 	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("LAW_SET",
 		{"law": "tax_rate", "value": str(now + 2)}), s)), "order.refused.law_cooldown")
 
-## The tax is a law now: the decree moves the rate's mirror at once (spec
-## 2026-10-08-laws-tab-design §2.5) and its law line says why.
+## The tax is a law now: the decree moves the rate's mirror at once and
+## its law line says why.
 func test_tax_adjust_moves_rate_with_reason() -> void:
 	var out := sys.execute(ActionRequest.make("LAW_SET", {"law": "tax_rate", "value": "7"}), s)
 	assert_true(out["ok"])
@@ -348,8 +348,8 @@ func test_building_needs_a_free_slot_and_can_be_pulled_down() -> void:
 	assert_false(ManorBuildings.has_building(s, cell, codes[0]))
 	assert_string_contains(Words.text(data, s, s.manor_log[-1]["reason"]), "pulled down")
 
-## GOODS_BUY / GOODS_SELL (spec §5): the treasury buys a pool's goods at
-## the spread and sells them under it, whole gold both ways.
+## GOODS_BUY / GOODS_SELL: the treasury buys a pool's goods at the
+## spread and sells them under it, whole gold both ways.
 func test_buying_goods_costs_the_spread_and_selling_pays_under_it() -> void:
 	var spread := data.bal("goods_trade_spread")
 	s.metrics["treasury"] = 1000.0
@@ -375,7 +375,7 @@ func test_goods_orders_are_validated() -> void:
 	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("GOODS_SELL", {"pool": "civil", "gold": 100}), s)), "order.refused.goods_stock_low")
 	assert_eq(sys.validate(ActionRequest.make("GOODS_SELL", {"pool": "civil", "gold": 5}), s), Msg.ok())
 
-## MANOR_BUILD pays civil goods, not gold (spec §5); MANOR_RUSH pays gold a day.
+## MANOR_BUILD pays civil goods, not gold; MANOR_RUSH pays gold a day.
 func test_building_spends_civil_goods_and_rushing_spends_gold() -> void:
 	var cell := _crown_manor()
 	var civil := int(float(data.manor_buildings["palisade"]["civil_cost"]))
@@ -403,7 +403,7 @@ func test_building_spends_civil_goods_and_rushing_spends_gold() -> void:
 	assert_eq(int(s.metrics["treasury"]), t - int(OrderCosts.gold_of(data, "MANOR_RUSH")))
 	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_RUSH", {"manor": cell, "building": "chapel", "days": 1}), s)), "order.refused.rush_no_work")
 
-## The levy marches on strategic goods (spec §5): its cost row charges them.
+## The levy marches on strategic goods: its cost row charges them.
 func test_raising_levies_spends_strategic_goods() -> void:
 	s.metrics["treasury"] = 1000.0
 	s.metrics["strategic"] = 100.0
@@ -470,7 +470,7 @@ func test_buildings_need_their_land_and_their_prerequisites() -> void:
 			yields = yields or absf(float(row.get(col, 0))) > 0.0
 		# The war workshop yields nothing in these columns: it turns the
 		# lord's civil goods into strategic goods through WorkshopSystem
-		# instead (spec 2026-09-30-ledger-supply-design §2).
+		# instead.
 		yields = yields or code == WorkshopSystem.BUILDING
 		assert_true(yields, "%s yields something" % code)
 		for p in ManorBuildings.building_prereqs(data, code):

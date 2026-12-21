@@ -1,6 +1,6 @@
 class_name WarExplode
 extends RefCounted
-## The folio's exploded view (spec 2026-10-01-war-room-design §4): each part of
+## The folio's exploded view: each part of
 ## an arm's STATIC parts model flies straight out from the figure's centre.
 ## The game's skinned mesh cannot be taken apart at runtime (a shader has no
 ## bone index), so the parts are their own file, exported from Blender.
@@ -11,7 +11,7 @@ static var overrides: Dictionary = {}
 
 
 ## The parts model of `arm`, its own file only: archers get none until they
-## have their own model (Ruling 23 — their kit rows, sallet, jack and buckler,
+## have their own model (their kit rows, sallet, jack and buckler,
 ## would label a spearman's close helm and heater).
 static func parts_path(arm: String) -> String:
 	if overrides.has(arm):

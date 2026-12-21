@@ -758,7 +758,7 @@ def humanoid_actions(arm, h):
         # The SPEAR ARM barely moves: the shaft is one rigid stick pinned to
         # the glove, and a marching spearman shoulders it rather than
         # swinging it.
-        # BIG (行进动作设计幅度再大一点): a longer
+        # BIG: a longer
         # stride, a bob, the shoulders and the shield arm swinging against
         # the hips — read at map size, a small walk is no walk at all.
         swing = math.sin(2.0 * math.pi * u)

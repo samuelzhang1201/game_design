@@ -1,18 +1,13 @@
 class_name BottomBar
 extends Control
-## Bottom tab strip on every gameplay screen (user ruling 2026-08-30),
+## Bottom tab strip on every gameplay screen,
 ## outside the map: HEIGHTS | MANORS | FAMILIES | LAWS | RELIGION | MISSIVE
-## (the Missive board) | WAR ROOM (the plotting room,)
-## | LEDGER (the realm's ontology, spec 2026-09-30). REALM and
-## MEASUREMENT went 2026-10-02 (移除measurement tab和相关功能 / 移除realm
-## tab), and WAR ROOM and LEDGER moved to the right end in red, MISSIVE and
-## RELIGION in purple (the same day).
-## MAP and PROVINCES went 2026-09-13:
-## the province view is always on, and MAP did nothing a tab needed.
-## Pure chrome — GameRoot owns it and decides what each tab opens (MAP
-## closes overlays, LEDGER and MISSIVE toggle their screens, the
-## rest open the matching InfoScreen table). Replaces the TopBar's
-## RELATIONS button.
+## (the Missive board) | WAR ROOM (the plotting room) | LEDGER (the realm's
+## ontology); WAR ROOM and LEDGER at the right end in red, MISSIVE and
+## RELIGION in purple. The province view is always on, so it has no tab. Pure chrome — GameRoot owns it and decides what
+## each tab opens (MAP closes overlays, LEDGER and MISSIVE toggle their
+## screens, the rest open the matching InfoScreen table). Replaces the
+## TopBar's RELATIONS button.
 
 ## This view's session: the nearest provider above it, found once as the view
 ## enters the tree (Session.of). A node used before it enters is handed it.
@@ -23,10 +18,9 @@ signal tab_selected(tab: String)
 const TABS := ["HEIGHTS", "MANORS",
 	"FAMILIES", "LAWS", "RELIGION", "MISSIVE", "WAR ROOM", "LEDGER"]
 ## Tabs that stay lit while their view is on rather than opening an overlay
-## (MILITARY went 2026-09-27: the regiments are always on the map): HEIGHTS
-## the height ramp over the land (remade),
-## MANORS its theme (MANOR_SYSTEM.md §6: house colours and,
-## since ECONOMY was folded into it, the output badges),
+## (the regiments are always on the map, so they have none): HEIGHTS the
+## height ramp over the land, MANORS its theme (MANOR_SYSTEM.md §6: house
+## colours and the output badges),
 ## exclusive with HEIGHTS — GameRoot keeps them so. The 3D map 
 ## is the default and has no tab: GameRoot shows it unless
 ## HEIGHTS is lit.
@@ -121,9 +115,7 @@ func _emit_slip() -> void:
 
 ## The free band between the two bookmark groups (global rect): from the last
 ## map tab (MANORS) to the first screen tab (FAMILIES), ui_slip_pad_px kept
-## clear of each (log界面挪到measurement和 realm tab中间 —
-## it had lain under the report, covering the compass; 2026-10-02: 拉长log
-## tab — with MEASUREMENT and REALM gone the band is the width of both).
+## clear of each (not under the report, where it would cover the compass).
 func slip_band() -> Rect2:
 	var left: Button = null
 	var right: Button = null
@@ -163,7 +155,7 @@ func set_toggled(tab: String, on: bool) -> void:
 
 var _badges: Dictionary = {}
 
-## An unread count drawn on a tab (the Missive board, spec 2026-09-28 §2); 0 hides it.
+## An unread count drawn on a tab (the Missive board); 0 hides it.
 func set_badge(tab: String, n: int) -> void:
 	_badges[tab] = n
 	var b := button(tab)
@@ -173,9 +165,15 @@ func set_badge(tab: String, n: int) -> void:
 	b.set_meta("label", base)
 	b.text = base if n <= 0 else "%s (%d)" % [base, n]
 
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
+
 ## The tabs' badges in the current language: a tab's caption, just re-worded
-## from the table (SceneWords), is its new base (GameRoot calls it when the
-## language changes).
+## from the table (SceneWords), is its new base (on a language change, after
+## GameRoot has re-worded the scene texts).
 func reword() -> void:
 	for tab: String in _badges:
 		var b := button(tab)

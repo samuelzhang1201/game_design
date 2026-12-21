@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Directed speaker->listener trust (spec §4.3). Derived from relationships at
-## campaign start, then moved only by the reckoning, so it stays auditable.
+## Directed speaker->listener trust. Derived from relationships at campaign
+## start, then moved only by the reckoning, so it stays auditable.
 
 var data: DataRepository
 var state: GameState

@@ -167,7 +167,7 @@ func count_width_px(l: Dictionary) -> float:
 
 ## A link's two colours: its ends' clusters', yellowing with its report's
 ## age; a planned or vacant one grey. A court tie is no exception 
-## (King Aldric's ties in tan, red and green "非常突兀，应该和周边类似"):
+## (its ties would jar against the links round them in tan, red and green):
 ## its feeling is its width and its card, never a hue of its own.
 func link_colours(l: Dictionary) -> Array:
 	if String(l["status"]) == "planned" or bool(l.get("vacant", false)):

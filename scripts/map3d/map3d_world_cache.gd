@@ -1,10 +1,9 @@
 class_name Map3DWorldCache
 extends RefCounted
-## One loaded 3D world kept between views (spec 2026-09-20 §3): a screen
+## One loaded 3D world kept between views: a screen
 ## switch frees the view but hands its world back here, and the next view
 ## re-parents it instead of reloading 44 MB and recompiling the patched
-## Terrain3D shader. At most ONE world, lent to one view at a time (Ruling
-## 13): a second live view loads its own copy, with its own terrain material.
+## Terrain3D shader. At most ONE world, lent to one view at a time: a second live view loads its own copy, with its own terrain material.
 
 static var _path := ""
 static var _world: Node3D = null

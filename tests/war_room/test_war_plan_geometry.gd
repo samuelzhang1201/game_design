@@ -1,7 +1,6 @@
 extends GutTest
-## The staff's strokes' shapes (spec 2026-10-07-war-room-annotations-and-
-## planning-pieces §2.3): smoothing, the curve through every control point,
-## the axis arrow's band and head, the front's teeth, dashes, hits.
+## The staff's strokes' shapes: smoothing, the curve through every control
+## point, the axis arrow's band and head, the front's teeth, dashes, hits.
 
 
 func test_simplify_keeps_the_ends_and_drops_collinear_points() -> void:

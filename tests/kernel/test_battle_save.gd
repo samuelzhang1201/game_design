@@ -1,11 +1,10 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const BattleScenario := preload("res://tests/fixtures/battle_scenario.gd")
-## The foe / AI-host / battle state in the save (spec
-## 2026-10-07-enemy-ai-and-battle-design §2, §4, §7): a filled state round-trips
-## item for item, holds no float anywhere (invariant 2: whole metres, whole
-## numbers), serializes to the same text twice, and a save written before the
-## keys existed loads with them empty.
+## The foe / AI-host / battle state in the save: a filled state round-trips item
+## for item, holds no float anywhere (invariant 2: whole metres, whole numbers),
+## serializes to the same text twice, and a save written before the keys existed
+## loads with them empty.
 
 var repo: DataRepository
 

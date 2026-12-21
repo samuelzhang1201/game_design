@@ -13,6 +13,14 @@
    - the couriers: `Map3DLayerCouriers.screen_rects`;
    - the king: `Map3DKing.screen_rect`;
    - the HUD's counters, badges, landmarks and route ends: `Map3DHud.armies()`, `badges()`, `landmarks()`.
+
+   Each footprint is a typed record, so a reader does not have to guess its keys:
+   - `ArmyMark`: a counter (`ArmyCounter`), a far symbol (`Map3DSymbolMarker`) or a route end;
+   - `ManorBadge`;
+   - `Map3DLandmarkMark`;
+   - `Map3DCourierBox`.
+
+   A pick (`{kind, code | cell | id}`) and a selection entry (`{title, lines, ask, obj}`) are not the 3D map's own shapes: the kernel's map-object reference and card shape (`MapObjects`, `MapCards`, the ledger's cards) use the same ones, and they change with the kernel, not here.
 6. **The view wires and steps.** It loads the world, wires the parts, steps them each frame in a fixed order (`Map3DView._process`), relays the picks as its signals and takes the screens' commands. It hands out no part.
 
 The decisions about what to show stay pure functions where a test can call them without a scene: `Map3DUnits.symbol_mode`, `Map3DSituations`, `Map3DPicker.kingdom_of_pick`, and others like them.
@@ -44,6 +52,15 @@ The same rule holds inside a part that has grown several jobs.
   - Pairing, pace and bout are static: they work on what the driver hands them and keep nothing.
 
 A piece or a figure is still a shapeless dictionary that several parts write fields into. #770's step 3 changes that.
+
+## What a part is given
+
+A part gets the narrow views it reads, never the whole map. Here is where the context is in that narrowing (#770 step 4):
+
+- **The graphics tier is `Map3DQualityView`.** It carries the row and the line, road and river steps. Only a part whose look or cost follows the tier gets it at `bind` or `build`. When none is given, the part takes high's (today's look). A static helper that needs a step takes the step itself, as a number: `Map3DSupplyLines.world`, `Map3DLayerRivers.arrays_for`, `Map3DLayerRoads.plan_for`, `Map3DUnitCamps.sync`.
+- **The game is `Map3DGameView`.** It holds the live state, the clock's speed, the day's share and the revision (the screen's feed, `Map3DFeed`), plus DEV MODE and what the map may see of the regiments (`regiments`, `fogged`, `ghosts`, `couriers`). Only a part that draws the game gets it at `bind` or `build`. A HUD piece gets it through `Map3DHudSources.game`. A helper that reads the game takes it as an argument right after the context: `Map3DBattleGroups.sample`, `Map3DDuelDriver.gather`, `Map3DDuelScrum.line_back`, `Map3DRouteEdit.control_points`, `Map3DSupplyLines.roads_world` / `lines_world` / `to_piece`, the units layer's parts, `Map3DVolleys`.
+- **The camera is `Map3DCameraView`.** It holds the Camera3D and the SubViewport, the view's size, the rig's pose (`Map3DCameraRig` writes it and emits `camera_moved`), the pixel scales, and what the camera makes of the ground and the settlements on screen (`project`, `ground_at`, `metres_per_pixel`, `projected_settlements`, `settlement_rects`, `pick_reach_px`). It reads the ground and the tier. Only a part that projects or follows the camera gets it at `bind` or `build`. A HUD piece gets it through `Map3DHudSources.cam` (its `cam`). A helper that needs it takes it right after the context.
+- **What `Map3DContext` is now: the ground.** It holds the map pack (`repo`, `meta`, `bounds`), the built world and its terrain, the heights and the coordinates (`height_at`, `to_world`, `to_pack`, `ground_of_pack`, `pack_ground`, `cell_ground`, `burg_ground`), the marked settlements, the baked houses, and the water's ripples. It also assembles the three views (`qual`, `game`, `cam`): the view, the feed and the preview fill them through it. A part takes the context for the ground. It never reads the views through the context; it is given the ones it reads.
 
 ## The two map views
 

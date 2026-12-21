@@ -1,7 +1,7 @@
 extends GutTest
-## A battle figure's turn in place is STEPPED (2026-12-05: 直接模型旋转一个角度，而不是实际
-## 人物走路转向): Map3DBattleWalk.eased names its turns, Map3DUnitTurn.step_figure poses the
-## figure by its arm's pivot provider from the shared cache, a bounded number of solves a frame.
+## A battle figure's turn in place is STEPPED: Map3DBattleWalk.eased names its turns,
+## Map3DUnitTurn.step_figure poses the figure by its arm's pivot provider from the shared cache,
+## a bounded number of solves a frame.
 
 const SuiteData := preload("res://tests/suite_data.gd")
 
@@ -84,7 +84,7 @@ func test_a_quarter_turn_is_posed_by_the_provider_and_ends_on_its_saved_facing()
 
 
 ## The turn over, a standing figure eases back into its guard and IS in it once the blend is done
-## (review 2026-12-05: it hung in the pivot's last pose).
+## (it hung in the pivot's last pose).
 func test_a_standing_figure_is_back_in_its_guard_after_the_blend() -> void:
 	var f := _figure("infantry")
 	var anim: AnimationPlayer = f[2]
@@ -204,16 +204,16 @@ func test_a_battle_walk_in_steps_its_turns() -> void:
 	var state := preload("res://tests/fixtures/battle_scenario.gd").contact(repo, 10)
 	var foe := String(state.foes.keys()[0])
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
-	ctx.state_fn = func() -> GameState: return state
-	ctx.view_size = Vector2(2560, 1600)
-	ctx.camera = Camera3D.new()
-	add_child_autofree(ctx.camera)
+	ctx.game.state_fn = func() -> GameState: return state
+	ctx.cam.view_size = Vector2(2560, 1600)
+	ctx.cam.camera = Camera3D.new()
+	add_child_autofree(ctx.cam.camera)
 	var here := ctx.to_world(ArmyRoute.position_of(repo, state, Units.row(repo, foe, state)))
-	ctx.camera.position = Vector3(here.x, 500, here.y + 500)
-	ctx.camera.look_at(Vector3(here.x, 0, here.y))
+	ctx.cam.camera.position = Vector3(here.x, 500, here.y + 500)
+	ctx.cam.camera.look_at(Vector3(here.x, 0, here.y))
 	var layer := Map3DLayerUnits.new()
 	add_child_autofree(layer)
-	layer.bind(ctx)
+	layer.bind(ctx, ctx.cam, ctx.game)
 	layer.shown = true
 	layer.refresh()
 	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())

@@ -1,7 +1,6 @@
 class_name Map3DPriority
 extends RefCounted
-## THE RENDER-PRIORITY TABLE (final review, 2026-09-18; the realm band
-## and halo 2026-09-19) — the one place the see-through layers' draw order is
+## THE RENDER-PRIORITY TABLE — the one place the see-through layers' draw order is
 ## set; higher draws over lower. The house APRONS under everything, the sea
 ## just over them; the river water
 ## under every line; the roads (a bridge over the water, under every border);

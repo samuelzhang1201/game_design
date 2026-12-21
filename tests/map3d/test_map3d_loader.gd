@@ -1,5 +1,5 @@
 extends SessionTest
-## Swapping map data (spec 2026-09-20 §3): the build holds data plus a
+## Swapping map data: the build holds data plus a
 ## manifest; the game says honestly why there is no 3D map — missing, stale
 ## (rebuild), bad — and a pack can keep its 3D build's DATA anywhere (maps.csv
 ## map3d_dir) while its world scene is scenes/map3d/worlds/<id>.tscn.

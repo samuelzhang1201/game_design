@@ -1,17 +1,15 @@
 class_name Map3DUnitTurn
 extends RefCounted
-## How an ordinary piece turns (2026-12-01: 必须有转弯的动作 — never the block spun as a board).
-## WALKING it faces its day's route across a stretch of road either side of where it is drawn
-## (`walk_heading`), so at a corner it wheels round over the road it walks while its men keep
-## marching. STANDING, a turn of `map3d_unit_pivot_min_deg` or more is stepped (`pivot`): each figure
-## is posed by its arm's turn -> pose provider (Map3DLocomotionPolicy.policy, the
-## Map3DPivotProvider solve; the gun crew by its model's own pivot clips, `_provider`) while the
-## piece's yaw runs from its old way to its new one as the
-## provider's contract has it (yaw0 - turn x phase). An arm with no provider, a smaller
-## turn or a settling halt turns at the Units node's rate as before. A BATTLE figure's turn in
-## place (Map3DBattleWalk.eased) is stepped the same way, one figure at a time (`step_figure`),
-## on a coarse grid of turns and phases so figures share solves, a bounded number made a frame.
-## View only; nothing is stored.
+## How an ordinary piece turns. WALKING it faces its day's route across a stretch of road either side
+## of where it is drawn (`walk_heading`), so at a corner it wheels round over the road it walks while
+## its men keep marching. STANDING, a turn of `map3d_unit_pivot_min_deg` or more is stepped
+## (`pivot`): each figure is posed by its arm's turn -> pose provider (Map3DLocomotionPolicy.policy,
+## the Map3DPivotProvider solve; the gun crew by its model's own pivot clips, `_provider`) while the
+## piece's yaw runs from its old way to its new one as the provider's contract has it (yaw0 - turn x
+## phase). An arm with no provider, a smaller turn or a settling halt turns at the Units node's rate
+## as before. A BATTLE figure's turn in place (Map3DBattleWalk.eased) is stepped the same way, one
+## figure at a time (`step_figure`), on a coarse grid of turns and phases so figures share solves, a
+## bounded number made a frame. View only; nothing is stored.
 
 const Provider = preload("res://scripts/map3d/map3d_pivot_provider.gd")
 const POSES_PER_S := 30.0  ## a step's pose is solved at most this often a second (shared by figures)

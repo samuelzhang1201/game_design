@@ -1,21 +1,20 @@
 # scripts/kernel/war_room.gd
 class_name WarRoom
 extends RefCounted
-## What the WAR ROOM's plotting table shows (spec
-## 2026-10-01-war-room-design §3). A piece stands where the regiment stands:
-## believed_position is the one place the table reads. The crown's OWN hosts
-## are always drawn at their true state (the crown's own
-## moves are ground truth); intel P2's blur — the last ARRIVED report's
+## What the WAR ROOM's plotting table shows. A piece stands where the
+## regiment stands: believed_position is the one place the table reads. The
+## crown's OWN hosts are always drawn at their true state (the crown's own
+## moves are ground truth); intel's blur — the last ARRIVED report's
 ## place — is for foreign hosts only: believed_hosts, empty until the raid
 ## host exists.
 ##
 ## `drawn` (code -> pack px) is where the 3D map DRAWS each regiment — its
 ## piece walks the kernel's next day by the day's share, so mid-day it stands
 ## up to a day's march ahead of ArmyRoute.position_of (measured 6.5 pack px).
-## The ruling: the room's pieces must stand exactly where
-## the map shows them (war room的军队单位位置一定要和大地图一致), so
-## a drawn spot wins; the screen hands it in (presentation only — the kernel
-## never reads it, and a regiment the map does not draw keeps the kernel's).
+## The room's pieces must stand exactly where the map shows them,
+## so a drawn spot wins; the screen hands it in (presentation only — the
+## kernel never reads it, and a regiment the map does not draw keeps the
+## kernel's).
 
 
 static func believed_position(repo: DataRepository, state: GameState, reg: Dictionary,
@@ -26,16 +25,16 @@ static func believed_position(repo: DataRepository, state: GameState, reg: Dicti
 	return ArmyRoute.position_of(repo, state, reg)
 
 
-## P2 fills this with {code, at, low, high, source, day}; the table draws each
+## Intel fills this with {code, at, low, high, source, day}; the table draws each
 ## as a translucent piece over an inked ring of uncertainty.
 static func believed_hosts(_repo: DataRepository, _state: GameState) -> Array:
 	return []
 
 
-## Where the crown KNOWS of foreign men (spec 2026-10-08-war-room-draw-orders
-## ruling 18): every spy report that has come in (a `spy` missive) whose
+## Where the crown KNOWS of foreign men: every spy report that has come in (a
+## `spy` missive) whose
 ## `troops_foreign` span reaches war_intel_hint_min_heads, the newest about a
-## place standing for it, then the believed hosts (intel P2). Each {id ("h" +
+## place standing for it, then the believed hosts. Each {id ("h" +
 ## the place's rounded px, "b" + a host's code), at (pack px), lo, hi, day, title} —
 ## only what a report said, never a force the crown was not told of.
 static func intel_hints(repo: DataRepository, state: GameState) -> Array:
@@ -69,8 +68,8 @@ static func hint_of(repo: DataRepository, state: GameState, id: String) -> Dicti
 	return {}
 
 
-## The crown's units as pieces, one a unit (spec 2026-10-07-army-split-and-
-## ground §5.4): code, believed place, naval, home sheet.
+## The crown's units as pieces, one a unit: code, believed place, naval,
+## home sheet.
 static func pieces(repo: DataRepository, state: GameState, drawn: Dictionary = {}) -> Array:
 	var out: Array = []
 	for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):

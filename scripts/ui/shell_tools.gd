@@ -38,7 +38,7 @@ func __step_aside_for(keep: Node) -> void:
 		host.war_room_screen().close()
 
 
-## LEDGER (spec 2026-09-30-ledger-ontology-design §6.1): the realm's ontology,
+## LEDGER: the realm's ontology,
 ## laid exactly over the map panel so both columns keep their kinds; the map
 ## stops rendering underneath it and resumes when it closes. It sits below
 ## the pause menu, above screens.
@@ -49,9 +49,10 @@ func toggle_ledger() -> void:
 	if host.ledger_screen().visible:
 		host.ledger_screen().close()
 		return
-	if host.current_screen == null or not host.current_screen.has_method("map_panel"):
+	var screen := host.reign_screen()
+	if screen == null:
 		return
-	var map: Control = host.current_screen.map_panel()
+	var map: Control = screen.map_panel()
 	# The map panel narrows for the council column and moves with the left
 	# column: the LEDGER follows it (the connection dies with the screen).
 	if not map.item_rect_changed.is_connected(fit_ledger):
@@ -60,21 +61,22 @@ func toggle_ledger() -> void:
 	# The map stops rendering under the LEDGER. map3d_view() is null until the
 	# map was first shown (and always in the suite, map3d_default 0), so the
 	# view is put away directly rather than through set_map3d_view.
-	var map_view: Map3DView = host.current_screen.map3d_view() if host.current_screen.has_method("map3d_view") else null
+	var map_view := screen.map3d_view()
 	if map_view != null:
 		map_view.deactivate()
-	host.ledger_screen().open(host.current_screen.detail_panel())
+	host.ledger_screen().open(screen.detail_panel())
 
 
 func fit_ledger() -> void:
-	if host.current_screen == null or not host.current_screen.has_method("map_panel"):
+	var screen := host.reign_screen()
+	if screen == null:
 		return
-	var map: Control = host.current_screen.map_panel()
+	var map: Control = screen.map_panel()
 	host.ledger_screen().position = map.global_position
 	host.ledger_screen().size = map.size
 
 
-## The one door out of the WAR ROOM (spec 2026-10-02-war-room-v2 §3.2):
+## The one door out of the WAR ROOM:
 ## with drafts on the table the room asks first (Deploy / Discard / Keep /
 ## Stay); `then` runs once it is left — never if the player stays.
 func leave_war_room(then: Callable) -> void:
@@ -102,7 +104,7 @@ func room_must_ask() -> bool:
 		and WarDrafts.any(host.session.kernel.state)
 
 
-## WAR ROOM (spec 2026-10-01-war-room-design §1): the plotting room, laid over
+## WAR ROOM: the plotting room, laid over
 ## the map panel like the LEDGER; the map stops rendering under it.
 func toggle_war_room() -> void:
 	if host.state == GameShell.State.MENU:
@@ -111,20 +113,21 @@ func toggle_war_room() -> void:
 		leave_war_room(Callable())
 		return
 	__step_aside_for(host.war_room_screen())
-	if host.current_screen == null or not host.current_screen.has_method("map_panel"):
+	var screen := host.reign_screen()
+	if screen == null:
 		return
-	var map: Control = host.current_screen.map_panel()
+	var map: Control = screen.map_panel()
 	if not map.item_rect_changed.is_connected(fit_war_room):
 		map.item_rect_changed.connect(fit_war_room)
 	var wide := war_room_rect()
-	var map_view: Map3DView = host.current_screen.map3d_view() if host.current_screen.has_method("map3d_view") else null
+	var map_view := screen.map3d_view()
 	# the screen as it lies now: the scroll covers it as it comes down
 	var cover := WarScrollReveal.capture(host.get_viewport(), wide)
 	if map_view != null:
 		map_view.deactivate()
 	# An aim armed on the map's own menu (piece, MARCH…) must not survive into
 	# the room: both menus would hold one.
-	var map_orders := host.current_screen.find_child("ArmyOrders", true, false) as ArmyOrderMenu
+	var map_orders := screen.find_child("ArmyOrders", true, false) as ArmyOrderMenu
 	if map_orders != null:
 		map_orders.withdraw_aim()
 	# The room is laid over the map and the left column at once and comes down
@@ -137,24 +140,20 @@ func toggle_war_room() -> void:
 
 
 func fit_war_room() -> void:
-	if host.current_screen == null or not host.current_screen.has_method("map_panel"):
+	if host.reign_screen() == null:
 		return
 	var r := war_room_rect()
 	host.war_room_screen().position = r.position
 	host.war_room_screen().size = r.size
 
 
-## The WAR ROOM's rect (spec 2026-10-02-war-room-v2 §1.2): from the left
-## column's left edge to the map's right edge, the map's height; the map's own
-## rect on a screen without a left column.
+## The WAR ROOM's rect: from the left column's left edge to the map's right
+## edge, the map's height.
 func war_room_rect() -> Rect2:
-	var map: Control = host.current_screen.map_panel()
-	var r := Rect2(map.global_position, map.size)
-	if host.current_screen.has_method("left_column"):
-		var col: Control = host.current_screen.left_column()
-		r = Rect2(Vector2(col.global_position.x, map.global_position.y),
-			Vector2(map.global_position.x + map.size.x - col.global_position.x, map.size.y))
-	return r
+	var map: Control = host.reign_screen().map_panel()
+	var col: Control = host.reign_screen().left_column()
+	return Rect2(Vector2(col.global_position.x, map.global_position.y),
+		Vector2(map.global_position.x + map.size.x - col.global_position.x, map.size.y))
 
 
 ## An order that needs the map (LedgerScreen.show_requested): the LEDGER has
@@ -178,17 +177,17 @@ func toggle_missives() -> void:
 ## The active screen's own TopBar height, or 0.0 before one exists (MENU) —
 ## the Missive board's frame must never sit under it.
 func __top_bar_height() -> float:
-	if host.current_screen != null and host.current_screen.has_method("top_bar"):
-		var tb: TopBar = host.current_screen.top_bar()
+	if host.reign_screen() != null:
+		var tb := host.reign_screen().top_bar()
 		if tb != null:
 			return tb.bar_height()
 	return 0.0
 
 
 ## The MISSIVE tab's badge: how many letters the player has not yet SEEN
-## (玩家看过了信息就不算新的了; MissiveLog.unseen). A letter
-## landing calls it, so an OPEN board takes the letter in too (final review
-## M4) and sees it — unless the board itself asked, having just redrawn.
+## (MissiveLog.unseen). A letter landing calls it, so an
+## OPEN board takes the letter in too and sees it — unless the board itself
+## asked, having just redrawn.
 func refresh_missive_badge(and_board := true) -> void:
 	if host.session.kernel.state != null and missive_board_shown():
 		host.session.send(&"mark_missives_seen")   # its signal comes back here once, then finds nothing new
@@ -213,7 +212,7 @@ func mark_seen_if_shown() -> void:
 		host.session.send(&"mark_missives_seen")
 
 
-## A note on the WAR ROOM's easel (spec 2026-10-02-war-room-v2 §1.3): the
+## A note on the WAR ROOM's easel: the
 ## Missive board opens on that letter OVER the room, which stays open, so
 ## closing the board returns to the easel.
 func open_missive_over_war_room(id: int) -> void:
@@ -224,7 +223,7 @@ func open_missive_over_war_room(id: int) -> void:
 	host.missive_screen().select(id)
 
 
-## LAWS (spec 2026-10-08-laws-tab-design §5): the laws screen over the map,
+## LAWS: the laws screen over the map,
 ## a toggle like MISSIVE; the other overlays step aside. It holds no clock.
 func toggle_laws() -> void:
 	if not __door(toggle_laws):
@@ -236,7 +235,7 @@ func toggle_laws() -> void:
 		host.laws_screen().open()
 
 
-## Show on map (spec 2026-09-28 §2): the view looks at the letter's place and
+## Show on map: the view looks at the letter's place and
 ## the left column opens its card, through the view's own signals.
 func on_missive_show(subject: Dictionary) -> void:
 	if String(subject.get("kind", "")) == "ledger":
@@ -249,7 +248,7 @@ func on_missive_show(subject: Dictionary) -> void:
 	if host.war_room_screen() != null and host.war_room_screen().visible:
 		host.war_room_screen().close(false)   # the board opened over the room: the place is on the map, not under the room (and the last frame is the board, not the room: no scroll)
 		host.sync_map_view()
-	var view: Map3DView = host.current_screen.map3d_view() if host.current_screen != null and host.current_screen.has_method("map3d_view") else null
+	var view: Map3DView = host.reign_screen().map3d_view() if host.reign_screen() != null else null
 	if view == null:
 		return
 	view.look_at_pack(Vector2(float(subject["x"]), float(subject["y"])))
@@ -263,14 +262,14 @@ func on_missive_show(subject: Dictionary) -> void:
 			var code := String(subject["code"])
 			view.object_selected.emit({"title": String((host.session.kernel.data.burgs.get(code, {}) as Dictionary).get("label", code)),
 				"obj": {"kind": "burg", "code": code}})
-		"regiment":  # a receipt: its regiment's card (final review M3)
+		"regiment":  # a receipt: its regiment's card
 			var code := String(subject["code"])
 			if not Units.row(host.session.kernel.data, code, host.session.kernel.state).is_empty():
 				var picked := {"kind": "army", "code": code}
 				view.object_selected.emit({"title": MapObjects.label_of(host.session.kernel.data, picked), "obj": picked})
 
 
-## An audit letter's "Open the LEDGER" (final review M1): the LEDGER opens
+## An audit letter's "Open the LEDGER": the LEDGER opens
 ## on the cluster that holds the audited flow's type.
 func __open_ledger_on(flow: String) -> void:
 	if room_must_ask():

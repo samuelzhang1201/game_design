@@ -2,7 +2,7 @@ extends GutTest
 const People := preload("res://tests/fixtures/military_people.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
-## Spies (spec 2026-09-28 §1). Rolls are forced through SpySystem.report's
+## Spies. Rolls are forced through SpySystem.report's
 ## q and bias; observe's own draw is checked for determinism only
 ## (test_observe_draws_the_same_report_from_the_same_state).
 
@@ -227,9 +227,9 @@ func test_a_thin_chest_cannot_send_a_spy() -> void:
 	assert_ne(ActionSystem.new(repo).validate(ActionRequest.make("SPY_SEND", {"x": _at(f).x, "y": _at(f).y}), s), Msg.ok())
 
 
-## M16 (final review): observe's own draws — the quality roll, then the
-## bias — come from GameState.rng alone: two identical states file the
-## identical report and leave the stream at the same place.
+## Observe's own draws — the quality roll, then the bias — come
+## from GameState.rng alone: two identical states file the identical
+## report and leave the stream at the same place.
 func test_observe_draws_the_same_report_from_the_same_state() -> void:
 	var out: Array = []
 	for i in 2:
@@ -245,8 +245,8 @@ func test_observe_draws_the_same_report_from_the_same_state() -> void:
 	assert_eq(out[0][1], out[1][1], "the stream left at the same place")
 
 
-## M2 (final review): a spy's report names the manor's chief good and gives
-## ITS units a month.
+## A spy's report names the manor's chief good and gives ITS units a
+## month.
 func test_the_report_names_the_chief_good() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var f := _foreign_manor(s)
@@ -260,8 +260,8 @@ func test_the_report_names_the_chief_good() -> void:
 		"the chief good's own units inside the span")
 
 
-## M1 (final review): a spy's news lines name his place — a spy rides for no
-## regiment, so "The courier to  is held up" read with a hole in it.
+## A spy's news lines name his place — a spy rides for no regiment, so
+## "The courier to is held up" read with a hole in it.
 func test_a_spys_news_lines_name_his_place() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var f := _foreign_manor(s)
@@ -291,7 +291,7 @@ func test_a_spys_news_lines_name_his_place() -> void:
 		assert_eq(String(slows[0].get("place", "")), place)
 
 
-## M15 (final review): a spy who could not reach the place before the fuse
+## A spy who could not reach the place before the fuse
 ## (courier_max_days) is refused with the reason, not paid for and lost.
 func test_a_spy_is_refused_beyond_the_fuse() -> void:
 	var s := SuiteData.campaign(repo, 7)
@@ -336,7 +336,7 @@ func test_a_spys_next_day_is_previewed_and_the_preview_files_nothing() -> void:
 	assert_eq(reports.size(), 1, "the real day files the report")
 
 
-## (item 14, R1): the crown's CONTROLLED provinces need no spy
+## (item 14): the crown's CONTROLLED provinces need no spy
 ## (their facts are exact); every other point may be sent to.
 func _validate_at(s: GameState, at: Vector2) -> Dictionary:
 	return ActionSystem.new(repo).validate(ActionRequest.make("SPY_SEND", {"x": at.x, "y": at.y}), s)

@@ -1,9 +1,9 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
-## The siege record (player siege spec §3, step 1): one saved record per
-## besieged town in GameState.sieges, the hosts' minds keeping only siege_id,
-## and an old save's mind figures converted once.
+## The siege record: one saved record per besieged town in GameState.sieges,
+## the hosts' minds keeping only siege_id, and an old save's mind figures
+## converted once.
 
 var repo: DataRepository
 

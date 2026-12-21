@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The courier's card (spec 2026-09-27-courier-core §2, invariant 10), and the
+## The courier's card (invariant 10), and the
 ## weather now on the province and manor cards.
 
 var repo: DataRepository

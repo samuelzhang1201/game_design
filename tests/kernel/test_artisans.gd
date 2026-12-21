@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Artisans raise buildings faster (spec 2026-09-30-ledger-industry-trade-design, M5).
+## Artisans raise buildings faster.
 
 var data: DataRepository
 var s: GameState
@@ -19,16 +19,16 @@ func test_the_speed_grows_with_the_townsfolk_and_is_capped() -> void:
 	@warning_ignore("integer_division")
 	var bonus := mini(int(data.bal("artisan_speed_cap_permille")),
 		urban / int(data.bal("artisan_per_step")) * int(data.bal("artisan_step_permille")))
-	# The Master of Works seat is empty on a fresh campaign (controller
-	# ruling 2026-09-30): Governance.factors reads that as any other vacant
-	# flow, min_permille — the same floor a seated governor's efficiency
-	# clamps to, so the expectation goes through the real formula rather
-	# than assuming 1000 (full, unscaled).
+	# The Master of Works seat is empty on a fresh campaign:
+	# Governance.factors reads that as any other vacant flow, min_permille
+	# — the same floor a seated governor's efficiency clamps to, so the
+	# expectation goes through the real formula rather than assuming 1000
+	# (full, unscaled).
 	var eff := int(Governance.factors(data, s, "works")["efficiency"])
 	@warning_ignore("integer_division")
 	assert_eq(ManorBuildings.work_speed_permille(data, s, home), 1000 + bonus * eff / 1000)
 
-## Controller ruling 2026-09-30: appointing a Master of Works, at any skill
+## Controller appointing a Master of Works, at any skill
 ## or opinion, must never make the artisans SLOWER than having no one govern
 ## the flow at all — Governance.factors clamps a seated governor's
 ## efficiency to the same min_permille floor a vacant flow reads, so this
@@ -46,7 +46,7 @@ func test_a_master_of_works_never_slows_the_artisans_below_the_empty_seat() -> v
 			assert_gte(ManorBuildings.work_speed_permille(data, s, home), empty_speed,
 				"skill %d, opinion %d must never be slower than a vacant seat" % [skill, opinion])
 
-## Final fix wave, Minor2: the artisans are the LEDGER's own — a province
+## The artisans are the LEDGER's own — a province
 ## the crown does not control has no master of works, so work_speed_permille
 ## gives it the plain 1000‰ regardless of its own urban population.
 func test_an_uncontrolled_province_builds_at_the_plain_pace() -> void:

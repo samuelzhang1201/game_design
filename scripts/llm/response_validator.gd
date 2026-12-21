@@ -18,7 +18,7 @@ static func parse(json_text: String, data: DataRepository) -> Dictionary:
 		return fail.call(cr["error"])
 	return {"ok": true, "error": "", "actions": acts["actions"], "court_reaction": cr["reaction"]}
 
-## The two-part order reply (spec 2026-09-09 §4). Per-impact faults are
+## The two-part order reply. Per-impact faults are
 ## reported in world_rejected, never fatal; malformed JSON or an unknown
 ## action still fails the whole reply. The flat legacy shape (actions at the
 ## top level) is accepted so older canned replies keep working.

@@ -6,11 +6,11 @@ var data: DataRepository
 func before_each() -> void:
 	data = SuiteData.repo()
 
-## One truth: the player's rates are seeded from
-## the pack's economy row through balance factors, and the treasury 
-## from the towns of the provinces the crown controls; the two
-## goods pools from months of the crown's own production (spec 2026-09-14
-## §5), and the drift baselines still from balance.csv.
+## One truth: the player's rates are seeded from the pack's economy row
+## through balance factors, and the treasury from the towns of the
+## provinces the crown controls; the two goods pools from months of the
+## crown's own production, and the drift baselines still from
+## balance.csv.
 func test_new_campaign_seeds_from_the_pack_and_balance() -> void:
 	var s := CampaignFactory.new_campaign(data, 42)
 	assert_eq(s.tick, 0)

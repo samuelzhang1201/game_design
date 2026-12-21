@@ -1,5 +1,5 @@
 extends GutTest
-## The pointer's dwell (spec 2026-10-07-war-room-scale-hover §4.2): still for
+## The pointer's dwell: still for
 ## the delay within the still radius shows; any move beyond it clears.
 
 

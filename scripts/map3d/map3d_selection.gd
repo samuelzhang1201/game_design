@@ -1,6 +1,6 @@
 class_name Map3DSelection
 extends RefCounted
-## What the player clicked on the 3D map (spec 2026-09-20 §1): a settlement
+## What the player clicked on the 3D map: a settlement
 ## (its gold ring), a province or — under MANORS — a manor (its gold outline),
 ## a regiment or a landmark, and the signals the 2D map sends for each. The
 ## view re-emits them under its own names, so the screens change nothing.
@@ -19,6 +19,12 @@ signal ground_menu_requested(pack_px: Vector2, screen_px: Vector2)
 signal lit_changed
 
 var ctx: Map3DContext
+## The camera this part reads (Map3DCameraView), given at bind.
+var cam: Map3DCameraView
+## The game this part draws (Map3DGameView), given at bind.
+var game: Map3DGameView
+## The graphics tier this part follows (Map3DQualityView); unset at bind: high's.
+var qual: Map3DQualityView
 var lines: Map3DLayerLines
 var markers: Map3DLayerSettlements
 ## The order being aimed (a click that ends an aim selects nothing), what a
@@ -35,13 +41,17 @@ var burg := ""
 var manor := -1
 var king := false
 var army := ""
-## The units selected together (spec §5.6); [army] after a plain click.
+## The units selected together; [army] after a plain click.
 var armies: Array = []
 
 
-func bind(p_ctx: Map3DContext, p_lines: Map3DLayerLines, p_markers: Map3DLayerSettlements,
-		p_aim: Map3DAim, p_picker: Map3DPicker, p_hud: Map3DHud, p_king: Map3DKing) -> void:
+func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_lines: Map3DLayerLines, p_markers: Map3DLayerSettlements,
+		p_aim: Map3DAim, p_picker: Map3DPicker, p_hud: Map3DHud, p_king: Map3DKing,
+		p_qual: Map3DQualityView = null) -> void:
 	ctx = p_ctx
+	cam = p_cam
+	game = p_game
+	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	lines = p_lines
 	markers = p_markers
 	aim = p_aim
@@ -53,7 +63,7 @@ func bind(p_ctx: Map3DContext, p_lines: Map3DLayerLines, p_markers: Map3DLayerSe
 ## A left click at `pos` (design px): its ground goes out (an aimed order wants
 ## it), then — unless that click ended an aim — what it hit is selected.
 func select_at(pos: Vector2) -> void:
-	var hit: Variant = ctx.ground_at(pos)
+	var hit: Variant = cam.ground_at(pos)
 	var at: Variant = null if hit == null else (ctx.to_pack(Vector2((hit as Vector3).x, (hit as Vector3).z)) as Variant)
 	var was_aiming := aim.aiming  # the click that ends an aim selects nothing
 	if at != null: ground_clicked.emit(at, pos)
@@ -73,7 +83,7 @@ func right_click(pos: Vector2) -> bool:
 	if String(picked.get("kind", "")) == "army":
 		army_menu_requested.emit(String(picked["code"]), pos)
 		return true
-	var hit: Variant = ctx.ground_at(pos)
+	var hit: Variant = cam.ground_at(pos)
 	if hit == null:
 		return false
 	ground_menu_requested.emit(ctx.to_pack(Vector2((hit as Vector3).x, (hit as Vector3).z)), pos)
@@ -93,7 +103,7 @@ func _select_king(on: bool) -> void:
 
 
 ## A left click. On one of the player's regiments it selects him AND opens
-## his orders (左键点击兵人，会出现行动清单 — GARRISON, or
+## his orders (GARRISON, or
 ## MARCH, which is then aimed with a ruler and confirmed by the next left
 ## click); on a stack of far symbols it opens the stack and the selection stays;
 ## anywhere else it selects what it hit. `pos` is design px.
@@ -126,7 +136,7 @@ func select(picked: Dictionary) -> void:
 			_show_ring("")
 			_set_province("")
 			_refresh_hud()
-			object_selected.emit(Map3DKing.entry(snapshot, ctx.repo, ctx.state()))
+			object_selected.emit(Map3DKing.entry(snapshot, ctx.repo, game.state()))
 		"burg":
 			var code := String(picked["code"])
 			army = ""
@@ -172,7 +182,7 @@ func select(picked: Dictionary) -> void:
 			_show_ring("")
 			_set_province("")
 			_refresh_hud()
-			object_selected.emit({"title": CourierCard.title(ctx.repo, ctx.state(), id),
+			object_selected.emit({"title": CourierCard.title(ctx.repo, game.state(), id),
 				"obj": {"kind": "courier", "id": id}})
 		"landmark":
 			var cell := int(picked["cell"])
@@ -185,13 +195,13 @@ func select(picked: Dictionary) -> void:
 			_set_province("")
 			var m := Elevation.landmark_at(ctx.repo, cell)
 			object_selected.emit({"title": String(m.get("name", "")),
-				"lines": MapObjects.landmark_lines(ctx.repo, ctx.state(), cell),
+				"lines": MapObjects.landmark_lines(ctx.repo, game.state(), cell),
 				"ask": "", "obj": {"kind": "landmark", "cell": cell}})
 		_:
 			clear()
 
 
-## Shift-click (spec 2026-10-07-army-split-and-ground §5.6): one of the
+## Shift-click: one of the
 ## player's units in or out of the selection; anything else is ignored.
 func toggle_pick(picked: Dictionary) -> void:
 	if _opens_stack(picked): return
@@ -207,9 +217,9 @@ func toggle_pick(picked: Dictionary) -> void:
 
 
 ## A drag box (design px): every LAND unit of the player's whose piece it
-## touches (spec §5.6; a piece is drawn at every zoom), sorted; `add` (a Shift
-## drag) keeps the units already selected. A held box lights these codes
-## before release (box_codes); the release selects them.
+## touches (a piece is drawn at every zoom), sorted; `add` (a Shift drag)
+## keeps the units already selected. A held box lights these codes before
+## release (box_codes); the release selects them.
 func select_box(r: Rect2, add := false) -> void:
 	_select_armies(box_codes(r, add))
 
@@ -221,7 +231,7 @@ func box_codes(r: Rect2, add := false) -> Array:
 		if (rects[code] as Rect2).intersects(r) and not codes.has(code):
 			codes.append(code)
 	codes = codes.filter(func(c: String) -> bool: return _mine(c) and String(Units.row(
-		ctx.repo, c, ctx.state()).get("is_naval", "0")) != "1")
+		ctx.repo, c, game.state()).get("is_naval", "0")) != "1")
 	codes.sort()
 	return codes
 
@@ -255,9 +265,9 @@ func light(units: Map3DLayerUnits) -> void:
 
 
 ## A plain click on a member of an army selects the whole army, the clicked
-## one first (spec 2026-11-27-army-groups-design); else the unit alone.
+## one first; else the unit alone.
 func group_with(code: String) -> Array:
-	var state := ctx.state()
+	var state := game.state()
 	var id := ArmyGroups.group_of(state, code) if state != null else ""
 	if id == "":
 		return [code]
@@ -274,7 +284,7 @@ func select_armies(codes: Array) -> void:
 
 
 func _mine(code: String) -> bool:
-	return String(Units.row(ctx.repo, code, ctx.state()).get("kingdom_code", "")) \
+	return String(Units.row(ctx.repo, code, game.state()).get("kingdom_code", "")) \
 		== ctx.repo.resolve_realm("player_realm")
 
 
@@ -322,8 +332,8 @@ func forget_manor() -> void:
 
 
 ## The clicked province's outline — its own seam EMPHASISED: the same dark
-## dashes at full ink and heavier ("黄色实心线…不需要这个，
-## 它本身就是一个黑色的虚线，你highlight那个黑色虚线即可"); under a theme the
+## dashes at full ink and heavier (the border is already a black dashed line; it is lit, not
+## replaced by a solid one); under a theme the
 ## clicked manor's stays solid gold over the borders.
 func redraw() -> void:
 	var repo := ctx.repo
@@ -334,17 +344,17 @@ func redraw() -> void:
 			pts.append(Map3DGeometry.pack_to_world(ctx.meta, repo.vertices[vid] as Vector2))
 		if pts.size() >= 3:
 			pts.append(pts[0])
-			ls.append(Map3DGeometry.resample(pts, ctx.line_step()))
+			ls.append(Map3DGeometry.resample(pts, qual.line_step()))
 	elif province != "":
 		var steps := int(repo.bal("map_border_smoothing_steps"))
-		for loop: PackedVector2Array in MapOwnership.province_loops(repo, ctx.state(), province):
+		for loop: PackedVector2Array in MapOwnership.province_loops(repo, game.state(), province):
 			if loop.size() < 3:
 				continue
 			var pts := PackedVector2Array()
 			for p in MapGeometry.smooth_closed_through(loop, steps):
 				pts.append(Map3DGeometry.pack_to_world(ctx.meta, p))
 			pts.append(pts[0])
-			ls.append(Map3DGeometry.resample(pts, ctx.line_step()))
+			ls.append(Map3DGeometry.resample(pts, qual.line_step()))
 	# a clicked manor in gold, a clicked province by its own seam emphasised
 	lines.set_lines("Selection", ls, Map3DLayerLines.SELECTION_MANOR if manor >= 0
 		else Map3DLayerLines.SELECTION_PROVINCE, Map3DPriority.SELECTION)

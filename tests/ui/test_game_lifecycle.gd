@@ -1,5 +1,5 @@
 extends SessionTest
-## session.__begin_reign (docs/architecture/ARCHITECTURE_CHANGES.md, step 12): a new
+## session.__begin_reign: a new
 ## campaign, a loaded one and a restart all start from the same clean kernel,
 ## whatever the reign before them left behind.
 

@@ -1,14 +1,14 @@
 @tool
 class_name Map3DLayerSea
 extends MeshInstance3D
-## The 3D map's sea as its own layer (spec 2026-09-20 §1, node Sea of
-## scenes/map3d/map3d_world.tscn): the scene's OWN flat plane (Task 14: the
-## build no longer makes one) in the banded water. The water's LOOK is
-## scenes/map3d/materials/water_sea.tres (edited in the
-## inspector — the four bands and their widths, the natural water, the
-## ripples, the glint, the foam); the layer sets only what comes from the
-## pack (its sea distance, origin, size and scale) and how natural the water
-## reads at the camera's distance. The plane is the pack's size times
+## The 3D map's sea as its own layer (node Sea of
+## scenes/map3d/map3d_world.tscn): the scene's OWN flat plane (the build no
+## longer makes one) in the banded water. The water's LOOK is
+## scenes/map3d/materials/water_sea.tres (edited in the inspector — the four
+## bands and their widths, the natural water, the ripples, the glint, the
+## foam); the layer sets only what comes from the pack (its sea distance,
+## origin, size and scale) and how natural the water reads at the camera's
+## distance. The plane is the pack's size times
 ## `plane_span`, centred on the world origin at the build's sea_y — its edge
 ## must sit past the far camera's horizon. has_water() is false until a
 ## world is built. The rivers wear the same water (Map3DLayerRivers reads
@@ -17,7 +17,7 @@ extends MeshInstance3D
 ## The sea's look (shader, colours, bands, ripples, render priority).
 const SEA_MAT := preload("res://scenes/map3d/materials/water_sea.tres")
 
-## Editor preview (Task 22): the banded water over the pack's own plane.
+## Editor preview: the banded water over the pack's own plane.
 @export var preview := false: set = set_preview
 ## The plane's side in packs: past the far camera's horizon.
 @export var plane_span := 12.0
@@ -28,6 +28,8 @@ const SEA_MAT := preload("res://scenes/map3d/materials/water_sea.tres")
 @export var bands_full_m := 100000.0
 
 var ctx: Map3DContext
+## The camera this part reads (Map3DCameraView), given at bind.
+var cam: Map3DCameraView
 var _mat: ShaderMaterial
 
 
@@ -52,11 +54,12 @@ func preview_build(p_ctx: Map3DContext) -> void:
 		ctx = p_ctx
 		Map3DPreview.show_placeholder(self, SEA_MAT)
 		return
-	(Map3DPreview.proxy(self, get_script(), "SeaPreview") as Map3DLayerSea).build(p_ctx)
+	(Map3DPreview.proxy(self, get_script(), "SeaPreview") as Map3DLayerSea).build(p_ctx, p_ctx.cam)
 
 
-func build(p_ctx: Map3DContext) -> void:
+func build(p_ctx: Map3DContext, p_cam: Map3DCameraView) -> void:
 	ctx = p_ctx
+	cam = p_cam
 	var p: Array = ctx.meta["pack_px"]
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(float(p[0]), float(p[1])) * float(ctx.meta["m_per_px"]) * plane_span
@@ -73,8 +76,8 @@ func build(p_ctx: Map3DContext) -> void:
 		_mat.set_shader_parameter(k, from_pack[k])
 	_mat.set_shader_parameter("ripples", ctx.water_normals())
 	material_override = _mat
-	if not ctx.camera_moved.is_connected(_on_camera_moved):
-		ctx.camera_moved.connect(_on_camera_moved)
+	if not cam.camera_moved.is_connected(_on_camera_moved):
+		cam.camera_moved.connect(_on_camera_moved)
 	_on_camera_moved()
 
 
@@ -106,8 +109,8 @@ static func natural_share(distance_m: float, full_m: float, bands_m: float) -> f
 func _on_camera_moved() -> void:
 	if _mat == null or ctx == null:
 		return
-	ctx.sea_natural = natural_share(ctx.distance, natural_full_m, bands_full_m)
-	_mat.set_shader_parameter("natural", ctx.sea_natural)
+	cam.sea_natural = natural_share(cam.distance, natural_full_m, bands_full_m)
+	_mat.set_shader_parameter("natural", cam.sea_natural)
 
 
 func material() -> ShaderMaterial:

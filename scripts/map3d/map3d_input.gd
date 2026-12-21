@@ -1,12 +1,11 @@
 class_name Map3DInput
 extends RefCounted
-## The 3D map's pointer and keys (spec 2026-09-20 §1). A left drag on open
-## map draws the selection box (Shift + left drag adds to the selection), a
-## right drag pans, a middle drag turns, the wheel and a trackpad pinch zoom
-## about the pointer, a two-finger drag pans, WASD / arrows pan. A left click
-## selects, a Shift + left click toggles a unit; a right click opens the order
-## menu or the spy offer. A press on the compass eases north (spec
-## 2026-11-27-map3d-rts-drag-bindings, which replaces ruling R4).
+## The 3D map's pointer and keys. A left drag on open map draws the selection
+## box (Shift + left drag adds to the selection), a right drag pans, a middle
+## drag turns, the wheel and a trackpad pinch zoom about the pointer, a
+## two-finger drag pans, WASD / arrows pan. A left click selects, a Shift +
+## left click toggles a unit; a right click opens the order menu or the spy
+## offer. A press on the compass eases north.
 ## handle() returns true exactly where the view used to accept_event().
 
 ## A press and release further apart than this is a drag (WorldMapView.CLICK_SLOP).
@@ -34,7 +33,8 @@ var route := Map3DRouteEdit.new()
 
 
 func bind(p_area: Control, p_aim: Map3DAim, p_rig: Map3DCameraRig, p_repo: DataRepository,
-		p_selection: Map3DSelection, p_picker: Map3DPicker, p_hud: Map3DHud, p_units: Map3DLayerUnits) -> void:
+		p_selection: Map3DSelection, p_picker: Map3DPicker, p_hud: Map3DHud, p_units: Map3DLayerUnits,
+		p_game: Map3DGameView) -> void:
 	area = p_area
 	aim = p_aim
 	rig = p_rig
@@ -42,12 +42,12 @@ func bind(p_area: Control, p_aim: Map3DAim, p_rig: Map3DCameraRig, p_repo: DataR
 	selection = p_selection
 	picker = p_picker
 	hud = p_hud
-	route.bind(p_aim, p_units, p_rig)
+	route.bind(p_aim, p_units, p_rig, p_game)
 
 
 ## Takes one event; true when the view takes it. Its camera moves are told to
 ## the listeners once a frame (Map3DCameraRig.hold_moved, flushed by the rig's
-## step) — a trackpad sends several gestures a frame (perf 2026-10-02); a click
+## step) — a trackpad sends several gestures a frame; a click
 ## is picked against what they placed, so they hear first.
 func handle(event: InputEvent) -> bool:
 	var mb := event as InputEventMouseButton
@@ -64,7 +64,7 @@ func _take(event: InputEvent) -> bool:
 	if event is InputEventMagnifyGesture:
 		var mg := event as InputEventMagnifyGesture
 		var gain := repo.bal("map3d_pinch_zoom_gain")
-		rig.zoom_at(mg.position, rig.ctx.distance / maxf(1.0 + (mg.factor - 1.0) * gain, 0.01))
+		rig.zoom_at(mg.position, rig.cam.distance / maxf(1.0 + (mg.factor - 1.0) * gain, 0.01))
 		return true
 	if event is InputEventPanGesture:
 		rig.pan_by(-(event as InputEventPanGesture).delta * repo.bal("map3d_pan_gesture_px"))
@@ -79,7 +79,7 @@ func _take(event: InputEvent) -> bool:
 func _button(mb: InputEventMouseButton) -> bool:
 	if mb.pressed and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		var steps := -1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1
-		rig.zoom_at(mb.position, rig.ctx.distance * pow(repo.bal("map3d_zoom_factor"), steps))
+		rig.zoom_at(mb.position, rig.cam.distance * pow(repo.bal("map3d_zoom_factor"), steps))
 		return true
 	if mb.button_index == MOUSE_BUTTON_LEFT:
 		if mb.pressed and hud.compass_rect().has_point(mb.position):

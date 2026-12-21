@@ -1,5 +1,5 @@
 extends GutTest
-## The easel's panel (spec 2026-10-02-war-room-v2 §1.3): a ray's hit as a UV,
+## The easel's panel: a ray's hit as a UV,
 ## the pose square in front of it, the flight there and back.
 
 var panel := Transform3D(Basis.IDENTITY, Vector3(-2.0, 1.0, 0.0))   # facing +Z

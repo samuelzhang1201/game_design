@@ -1,8 +1,8 @@
 class_name WarInkPainter
 extends Node2D
-## Draws a sheet's WarSheetInk strokes ONCE into its SubViewport (spec
-## 2026-10-01-war-room-design §2): the view reads the texture back and caches
-## it by WarSheetInk.cache_key. Clear background: the vellum is the shader's.
+## Draws a sheet's WarSheetInk strokes ONCE into its SubViewport: the view
+## reads the texture back and caches it by WarSheetInk.cache_key. Clear
+## background: the vellum is the shader's.
 
 var ink: Dictionary = {}
 var pal: Dictionary = {}
@@ -91,7 +91,7 @@ func _draw() -> void:
 	for poly: PackedVector2Array in ink["trails"]:
 		for d: PackedVector2Array in WarSheetInk.dashed(poly, float(px["dash"]), float(px["gap"])):
 			draw_polyline(d, c_ink, float(px["trail"]), true)
-	for tre: Dictionary in ink.get("trade", []):   # a trade road weighs more, by tier (spec P3 §1.3); a trail stays dashed
+	for tre: Dictionary in ink.get("trade", []):   # a trade road weighs more, by tier; a trail stays dashed
 		if String(tre.get("kind", "road")) == "trail":   # a pale band under the trail's own dashes
 			var band := c_ink
 			band.a *= 0.35

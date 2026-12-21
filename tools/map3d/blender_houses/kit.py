@@ -68,8 +68,7 @@ GRIME_BASE = (0.50, 0.45, 0.36)
 GRIME_VARY = 0.10
 GRIME_TOP = 0.90
 GRIME_TOP_M = 9.0
-# Weathering ("边边角角太直了，太sharp了，应该有点石头或者
-# 木质材质的不规则的感觉，而不是完全整齐的线条"). finish() rounds the walls'
+# Weathering (stone and wood edges irregular, not ruler-straight). finish() rounds the walls'
 # and roofs' corners (a bevel), splits every long wall and roof edge so it
 # can bend, sags every ridge toward its middle — one smooth field over the
 # whole house, so a roof keeps sitting on its hall — and lets the roof slab's
@@ -91,8 +90,7 @@ WEATHER = {
     "beam_width_vary": 0.18,  # and its width, as a share
     "smooth_deg": 50.0,       # shade smooth below this angle (a 45-degree chamfer), sharp above
 }
-# Footings ("在斜坡上的房子都加了个很方的底座，看起来非常丑
-# 和怪异"): every wall that stands on the ground carries its own stone footing
+# Footings (no square plinth under a house on a slope): every wall that stands on the ground carries its own stone footing
 # down FOOT_M below the floor, traced from the wall's own footprint (never
 # the mesh's box, eaves and chimney included, which the old runtime plinth
 # filled), standing FOOT_PROUD out from the wall with a FOOT_TOP course above
@@ -169,7 +167,7 @@ class House:
         self.bm = bmesh.new()
         # "void" is always surface 0: Godot 4.7's glTF import leaves
         # vertex_color_use_as_albedo OFF on a mesh's FIRST surface only
-        # (measured 2026-09-24 over five types, every later surface on), and
+        # (measured over five types, every later surface on), and
         # the void is the one surface whose colour the grime never touches
         self.keys = ["void"]
         self.M = Matrix.Identity(4)

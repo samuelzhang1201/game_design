@@ -1,22 +1,19 @@
 class_name Map3DVolleys
 extends RefCounted
-## The arrow rain (spec 2026-11-28-archer-arrow-rain-design.md; view-only, no
-## kernel state written, no RNG draw): each archer figure of a unit the kernel
-## has firing (BattleRanged) loops ATTACK, sped up `map3d_volley_rate` times, and looses
-## ONE arrow as that clip crosses its release share (`army_art.csv` `contact` ATTACK), arcing to a
-## hashed point among the nearest foe piece's figures of its battle; it sticks
-## in the ground `map3d_volley_stick_s`, then fades. Every live arrow is one
-## instance of the authored MultiMesh (`GameArt.ARROW_VOLLEY`; its mesh tip at
-## the origin, the shaft along +Z, one figure height long). Run from
-## Map3DDuelDriver.step in real seconds while the clock runs; paused, they stand.
-## A landed arrow, by the hashed share `map3d_volley_hit`, makes the target figure
-## nearest its point (within `map3d_volley_hit_h` heights) play one of its arm's
+## The arrow rain (view-only, no kernel state written, no RNG draw): each archer figure of a unit
+## the kernel has firing (BattleRanged) loops ATTACK, sped up `map3d_volley_rate` times, and
+## looses ONE arrow as that clip crosses its release share (`army_art.csv` `contact` ATTACK),
+## arcing to a hashed point among the nearest foe piece's figures of its battle; it sticks in the
+## ground `map3d_volley_stick_s`, then fades. Every live arrow is one instance of the authored
+## MultiMesh (`GameArt.ARROW_VOLLEY`; its mesh tip at the origin, the shaft along +Z, one figure
+## height long). Run from Map3DDuelDriver.step in real seconds while the clock runs; paused, they
+## stand. A landed arrow, by the hashed share `map3d_volley_hit`, makes the target figure nearest
+## its point (within `map3d_volley_hit_h` heights) play one of its arm's
 ## `duel` HIT clips once, at most once per `map3d_volley_hit_cool_s`; then it
 ## is handed back. Such a HITTING arrow flies at the struck figure's chest (`body_h`) and
 ## stays IN him, pinned to his nearest spine bone so it moves and falls with him, `body_stick_s`
 ## (at most `body_max` in one man); a man shot down (`pierce`: a fall owed with no duellist while
-## his unit is under fire, Map3DFall.rear_fall) is struck by one as he falls (spec
-## 2026-12-03-ranged-duel-at-range-design.md R3). Losses still come only from the kernel. Each release and each
+## his unit is under fire, Map3DFall.rear_fall) is struck by one as he falls. Losses still come only from the kernel. Each release and each
 ## landing is told in `sounds` and heard at its point (Map3DUnitSound.play_points).
 
 var _was: Dictionary = {}  ## figure key -> its clip share last frame
@@ -51,10 +48,10 @@ static func tune_of(repo: DataRepository) -> Dictionary:
 ## (GARRISON) instead, so a bow never looses without an arrow. Otherwise, or a
 ## figure walking, the figure is handed back its piece's action.
 ## Arrows are drawn only within `near_m` of the camera.
-func shots_of(ctx: Map3DContext, pieces: Dictionary, tune: Dictionary, running: bool) -> Array:
+func shots_of(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, pieces: Dictionary, tune: Dictionary, running: bool) -> Array:
 	var out: Array = []
-	var eye: Variant = ctx.camera.global_position if ctx.camera != null else null
-	var day := ctx.state().absolute_day()
+	var eye: Variant = cam.camera.global_position if cam.camera != null else null
+	var day := game.state().absolute_day()
 	var held: Dictionary = {}
 	_under_fire = {}
 	for code: String in pieces:
@@ -64,10 +61,10 @@ func shots_of(ctx: Map3DContext, pieces: Dictionary, tune: Dictionary, running: 
 		var share_at := float(Map3DDuel.contact_of(ctx.repo.army_art.get(String(piece.get("model", "")), {})).get("ATTACK", -1.0))
 		if share_at < 0.0:
 			continue
-		var battle := BattleSystem.battle_of(ctx.state(), code)
-		if battle.is_empty() or BattlePresentation.unit_phase(ctx.repo, ctx.state(), battle, code) != "fight":
+		var battle := BattleSystem.battle_of(game.state(), code)
+		if battle.is_empty() or BattlePresentation.unit_phase(ctx.repo, game.state(), battle, code) != "fight":
 			continue
-		var fires := _fires(ctx, battle, code, day)
+		var fires := _fires(ctx, game, battle, code, day)
 		if not fires and String(piece.get("action", "")) != "ATTACK":
 			continue  # neither shooting nor told to fight: its piece's own action
 		var root: Node3D = piece["node"]
@@ -118,12 +115,12 @@ func shots_of(ctx: Map3DContext, pieces: Dictionary, tune: Dictionary, running: 
 
 
 ## Whether `code` fires today, by the kernel's own count (cached for the day).
-func _fires(ctx: Map3DContext, battle: Dictionary, code: String, day: int) -> bool:
+func _fires(ctx: Map3DContext, game: Map3DGameView, battle: Dictionary, code: String, day: int) -> bool:
 	var k := "%s|%d" % [code, day]
 	if not _firing.has(k):
 		if _firing.size() > 256:
 			_firing.clear()
-		_firing[k] = int(BattleRanged.counts(ctx.repo, ctx.state(), battle, code).get("firing", 0)) > 0
+		_firing[k] = int(BattleRanged.counts(ctx.repo, game.state(), battle, code).get("firing", 0)) > 0
 	return _firing[k]
 
 
@@ -171,7 +168,7 @@ static func _targets(pieces: Dictionary, foes: Array, at: Vector3, arts: Diction
 
 
 ## One frame from Map3DDuelDriver.step: the MultiMesh made on first use beside the pieces, then fly and draw.
-func step(ctx: Map3DContext, pieces: Dictionary, delta: float) -> void:
+func step(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, pieces: Dictionary, delta: float) -> void:
 	if node == null and not pieces.is_empty():
 		var first: Variant = (pieces.values()[0] as Dictionary).get("node")
 		var scene := load(GameArt.ARROW_VOLLEY) as PackedScene if ResourceLoader.exists(GameArt.ARROW_VOLLEY) else null
@@ -181,12 +178,12 @@ func step(ctx: Map3DContext, pieces: Dictionary, delta: float) -> void:
 			node.top_level = true  # the arrows are written in world space
 			(first as Node3D).get_parent().add_child(node)
 	var tune := Map3DVolleys.tune_of(ctx.repo)
-	var running := ctx.clock_speed() > 0
-	var shots := shots_of(ctx, pieces, tune, running)
+	var running := game.clock_speed() > 0
+	var shots := shots_of(ctx, cam, game, pieces, tune, running)
 	run(shots, delta, running, tune, ctx.height_at)
 	if is_instance_valid(node):
 		write(node.multimesh, tune)
-		sound.play_points(ctx.repo, ctx.camera, node, sounds)
+		sound.play_points(ctx.repo, cam.camera, node, sounds)
 	sounds.clear()
 
 

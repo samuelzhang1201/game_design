@@ -1,9 +1,9 @@
 class_name ClaimLedger
 extends RefCounted
 ## Every assertion made to a character, with the kernel's ground truth
-## attached (spec §6). A believed claim becomes a fact the listener knows, so
-## a swallowed lie behaves exactly like knowledge until reality contradicts
-## it — at which point resolve_due (Task 6) collects the debt.
+## attached. A believed claim becomes a fact the listener knows, so a
+## swallowed lie behaves exactly like knowledge until reality contradicts it
+## — at which point resolve_due collects the debt.
 ##
 ## Records live in GameState.claims:
 ##   {"claimant", "listener", "claim_type", "subject", "text", "truth",
@@ -52,7 +52,7 @@ static func open_claims(state: GameState) -> Array:
 const BETRAYAL_PREFIX := "betrayal_"
 
 ## Resolves every open claim whose listener has since learned a contradicting
-## true fact (spec §6, "The reckoning"). Returns one entry per resolution:
+## true fact ("The reckoning"). Returns one entry per resolution:
 ##   {"claim", "status", "trust_delta", "betrayal_fact"}
 ## Deterministic and idempotent: a resolved claim leaves the open list.
 static func resolve_due(data: DataRepository, state: GameState, tick: int) -> Array:
@@ -66,10 +66,10 @@ static func resolve_due(data: DataRepository, state: GameState, tick: int) -> Ar
 ## True when the listener knows a true fact on the same claim_type and
 ## subject that is not the claim's own fact, and did not arrive via this same
 ## claimant — reality has caught up with what they were told, through an
-## independent route (spec §6: a lie is exposed by an independent route, not
-## by the speaker's own earlier word). Named for reality rather than
-## contradiction because it fires for honest claims too, which is how
-## truth-telling earns trust.
+## independent route (a lie is exposed by an independent route, not by the
+## speaker's own earlier word). Named for reality rather than contradiction
+## because it fires for honest claims too, which is how truth-telling earns
+## trust.
 static func _reality_known(state: GameState, claim: Dictionary) -> bool:
 	var claimant := String(claim["claimant"])
 	for fact in KnowledgeBase.facts_about(state, String(claim["listener"]),

@@ -1,9 +1,9 @@
 extends GutTest
-## Map3DCommanderRider: a unit's mounted commander drawn alone ahead of its first rank (spec
-## 2026-11-27-commander-figure-design, step 2). He takes no formation place and changes no
-## number; the king's own unit and a ghost have none; he walks ahead of foot and gallops ahead of
-## cavalry; in a battle block he stands ahead through the stand-off, and in the fight rides round
-## the unit's left flank to its left rear and commands there (step 3).
+## Map3DCommanderRider: a unit's mounted commander drawn alone ahead of its first rank (step 2).
+## He takes no formation place and changes no number; the king's own unit and a ghost have none;
+## he walks ahead of foot and gallops ahead of cavalry; in a battle block he stands ahead through
+## the stand-off, and in the fight rides round the unit's left flank to its left rear and
+## commands there (step 3).
 
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
@@ -14,12 +14,12 @@ const FOOT: Array[String] = ["infantry", "heavy_infantry", "axemen", "archers", 
 
 func _ctx(repo: DataRepository, state: GameState) -> Map3DContext:
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
-	ctx.state_fn = func() -> GameState: return state
-	ctx.view_size = Vector2(2560, 1600)
-	ctx.camera = Camera3D.new()
-	add_child_autofree(ctx.camera)
-	ctx.camera.position = Vector3(0, 500, 500)
-	ctx.camera.look_at(Vector3.ZERO)
+	ctx.game.state_fn = func() -> GameState: return state
+	ctx.cam.view_size = Vector2(2560, 1600)
+	ctx.cam.camera = Camera3D.new()
+	add_child_autofree(ctx.cam.camera)
+	ctx.cam.camera.position = Vector3(0, 500, 500)
+	ctx.cam.camera.look_at(Vector3.ZERO)
 	return ctx
 
 
@@ -27,7 +27,7 @@ func _layer(ctx: Map3DContext) -> Map3DLayerUnits:
 	var layer := Map3DLayerUnits.new()
 	layer.realm_flags = load(FLAGS)
 	add_child_autofree(layer)
-	layer.bind(ctx)
+	layer.bind(ctx, ctx.cam, ctx.game)
 	layer.shown = true
 	layer.refresh()
 	return layer
@@ -130,7 +130,7 @@ func test_he_stands_alone_ahead_of_the_first_rank_and_takes_no_place() -> void:
 	var frozen := SaveLoad.state_hash(state)
 	var ctx := _ctx(repo, state)
 	var layer := _layer(ctx)
-	var reference := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), ctx.view_size.y)
+	var reference := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), ctx.cam.view_size.y)
 	var seen := {}
 	for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		var code := String(reg["regiment_code"])
@@ -164,7 +164,7 @@ func test_he_stands_alone_ahead_of_the_first_rank_and_takes_no_place() -> void:
 		assert_false((piece["anims"] as Array).has(rider._anim))
 		# his horse at the cavalry's world scale, whatever arm he leads
 		var k := root.scale.x * rider.scale.x
-		var cavalry_k := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.view_size.y, reference,
+		var cavalry_k := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.cam.view_size.y, reference,
 			rider._height, repo.bal("map3d_commander_size"))
 		assert_almost_eq(k, cavalry_k, cavalry_k * 0.0001, code)
 		# centred on the files, ahead of the first rank (the piece's front is -z): the foremost slot,
@@ -274,9 +274,8 @@ func test_in_a_stand_off_he_stands_clear_outside_his_blocks_left_rear_corner() -
 	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
 	assert_eq(int(state.battles[0].get("rounds", 0)), 0, "contact made, no round fought: the stand-off")
 	var layer := _layer(ctx)  # a view opened on the battle: its figures stand on their points, nobody walks in
-	# each stands clear outside his own block's left-rear corner (2026-12-03: 指挥官在各自军队
-	# 左边指挥; 2026-12-05: 双方的指挥官各占一角设置一个矩形), the lines close or wide apart:
-	# outside the left file by his gap and half his width, behind the rear rank by half his length
+	# each stands clear outside his own block's left-rear corner, the lines close or wide apart: outside the left file by his gap and half
+	# his width, behind the rear rank by half his length
 	var ends := {}
 	for code: String in [own, foe]:
 		var piece := layer.built_piece(code)
@@ -335,8 +334,8 @@ func test_in_a_stand_off_he_stands_clear_outside_his_blocks_left_rear_corner() -
 		var ahead := -rider.global_basis.z
 		assert_almost_eq(Vector2(ahead.x, ahead.z).normalized().dot(face), 1.0, 1e-4, code + " faces the enemy with his unit")
 		assert_eq(int(piece["figures"]), (piece["groups"] as Array).size(), "no group is his")
-	# while a block's figures still walk to their points he is drawn all the same (
-	# 跟着走进来), where he stands: the room is measured where the lines WILL stand
+	# while a block's figures still walk to their points he is drawn all the
+	# same, where he stands: the room is measured where the lines WILL stand
 	var held := (riders[own] as Node3D).global_position
 	layer.built_piece(own)["easing"] = true
 	(riders[own] as Map3DCommanderRider).stand(0.1)
@@ -508,8 +507,8 @@ func _field(gap_m: float) -> Dictionary:
 	state.foes[foe]["y_m"] = int(state.foes[foe]["y_m"]) + int(away.y)
 	var ctx := _ctx(repo, state)
 	var at := ctx.to_world(ArmyRoute.position_of(repo, state, Units.row(repo, own, state)))
-	ctx.camera.position = Vector3(at.x, 500.0, at.y + 500.0)
-	ctx.camera.look_at(Vector3(at.x, 0.0, at.y))
+	ctx.cam.camera.position = Vector3(at.x, 500.0, at.y + 500.0)
+	ctx.cam.camera.look_at(Vector3(at.x, 0.0, at.y))
 	return {"repo": repo, "state": state, "ctx": ctx, "layer": _layer(ctx), "own": own, "foe": foe}
 
 
@@ -532,7 +531,7 @@ func _block(ctx: Map3DContext, piece: Dictionary) -> Dictionary:
 
 
 ## Where his centre stands along his block's facing: behind its rear rank's line by
-## `map3d_commander_corner_back` of his own lengths (2026-12-05: outside the left-rear corner).
+## `map3d_commander_corner_back` of his own lengths (outside the left-rear corner).
 func _corner(block: Dictionary, rider: Map3DCommanderRider) -> float:
 	return float(block["rear"]) - rider._repo.bal("map3d_commander_corner_back") * 2.0 * rider._half.y * rider.global_basis.get_scale().x
 
@@ -648,8 +647,8 @@ func test_his_phase_is_his_units_own_not_the_battles() -> void:
 
 
 func test_in_the_fight_he_stays_on_his_lines_left_while_his_men_go_into_the_mixed_fight() -> void:
-	# 2026-12-03: 指挥官莫名其妙的出现在战场中间 — he follows his unit's SAVED points (the
-	# kernel's closing), never the men's steps into the fight
+	# he never turns up in the middle of the field: he follows his unit's SAVED points (the kernel's
+	# closing), never the men's steps into the fight
 	var f := _field(3000.0)
 	(f["state"] as GameState).battles[0]["rounds"] = 1
 	var layer := _layer(f["ctx"])
@@ -672,8 +671,8 @@ func test_in_the_fight_he_stays_on_his_lines_left_while_his_men_go_into_the_mixe
 
 
 func test_in_the_fight_he_keeps_the_corner_of_his_line_when_his_unit_steps_up() -> void:
-	# 2026-12-05: 双方的指挥官各占一角设置一个矩形 — the kernel steps his unit up to the middle
-	# to fight (BattleDeployment.meeting); his corner is his block's on its stand-off LINE
+	# each commander keeps his own corner — the kernel steps his unit up to the middle to fight
+	# (BattleDeployment.meeting); his corner is his block's on its stand-off LINE
 	var f := _field(3000.0)
 	var repo: DataRepository = f["repo"]
 	var state: GameState = f["state"]
@@ -829,8 +828,8 @@ func _walk_in(gap_m: float, right_m := 0.0, bal := {}) -> Dictionary:
 			own = code
 	var ctx := _ctx(repo, state)
 	var at := ctx.to_world(ArmyRoute.position_of(repo, state, Units.row(repo, own, state)))
-	ctx.camera.position = Vector3(at.x, 500.0, at.y + 500.0)
-	ctx.camera.look_at(Vector3(at.x, 0.0, at.y))
+	ctx.cam.camera.position = Vector3(at.x, 500.0, at.y + 500.0)
+	ctx.cam.camera.look_at(Vector3(at.x, 0.0, at.y))
 	var layer := _layer(ctx)
 	var stood := {}
 	for code: String in [own, foe]:
@@ -959,7 +958,7 @@ func test_he_comes_in_with_his_block_to_the_close_stand_offs_place() -> void:
 		var k := rider.global_basis.get_scale().x
 		var at := _from_root(rider)
 		var slack := repo.bal("map3d_commander_ride_min") * 2.0 * rider._half.y * k + 0.01
-		# beside the left end of his first rank (R6), within the quarter length a place may drift
+		# beside the left end of his first rank, within the quarter length a place may drift
 		assert_almost_eq(at.dot(block["across"]), float(block["left"])
 			- (rider._half.x + 2.0 * rider._half.y * repo.bal("map3d_commander_rear_gap")) * k, slack, code + " ended outside his left file")
 		assert_almost_eq(at.dot(block["face"]), _corner(block, rider), slack, code + " ended behind his rear rank")
@@ -970,13 +969,13 @@ func test_he_comes_in_with_his_block_to_the_close_stand_offs_place() -> void:
 	var ctx := _ctx(repo2, state)
 	var own := String(f["own"])
 	var here := ctx.to_world(ArmyRoute.position_of(repo2, state, Units.row(repo2, own, state)))
-	ctx.camera.position = Vector3(here.x, 500.0, here.y + 500.0)
-	ctx.camera.look_at(Vector3(here.x, 0.0, here.y))
+	ctx.cam.camera.position = Vector3(here.x, 500.0, here.y + 500.0)
+	ctx.cam.camera.look_at(Vector3(here.x, 0.0, here.y))
 	layer = _layer(ctx)
 	Map3DCommanderRider.of_piece(layer.built_piece(own)).stand()
 	var loaded := Scenario.roundtrip(state)
 	assert_false(BattleContacts.discover_contacts(repo2, loaded).is_empty())
-	ctx.state_fn = func() -> GameState: return loaded
+	ctx.game.state_fn = func() -> GameState: return loaded
 	layer.refresh()
 	var piece := layer.built_piece(own)
 	assert_eq(piece.get("layout", ""), "physical_groups")
@@ -1060,7 +1059,7 @@ func test_no_ride_after_a_state_swap_or_from_nowhere() -> void:
 	assert_true(rider.visible)
 	var loaded := Scenario.roundtrip(f["state"])
 	loaded.battles[0]["rounds"] = 3
-	(f["ctx"] as Map3DContext).state_fn = func() -> GameState: return loaded
+	(f["ctx"] as Map3DContext).game.state_fn = func() -> GameState: return loaded
 	rider.stand(0.1)
 	assert_false(rider.riding(), "a loaded save rides nobody")
 	assert_eq(_clip(rider), "COMMAND")
@@ -1184,7 +1183,7 @@ func test_out_of_the_battle_he_rides_back_to_the_front_of_the_new_block() -> voi
 	Map3DCommanderRider.of_piece(layer.built_piece(own)).stand(0.1)
 	var loaded := Scenario.roundtrip(state)
 	loaded.battles.clear()
-	(f["ctx"] as Map3DContext).state_fn = func() -> GameState: return loaded
+	(f["ctx"] as Map3DContext).game.state_fn = func() -> GameState: return loaded
 	layer.refresh()
 	rider = Map3DCommanderRider.of_piece(layer.built_piece(own))
 	assert_ne(String(layer.built_piece(own).get("layout", "")), "physical_groups")

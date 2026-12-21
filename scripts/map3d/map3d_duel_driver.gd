@@ -1,19 +1,11 @@
 class_name Map3DDuelDriver
 extends RefCounted
-## Plays the front-rank duels (Map3DDuel; spec 2026-11-16-infantry-duel-animation-design.md)
-## on the drawn battle groups, once a frame from Map3DLayerUnits.step. A paired
-## figure leaves its chain (Map3DClipChain) for its pair's turns: one schedule
-## drives both figures, so the strike and the reply meet; the duel's own clock
-## stops with the game's and runs in real seconds at any speed. Each figure of a
-## pair steps toward the other (`duel_offset`, `duel_yaw` on its group child, which
-## Map3DBattleGroups walks it to), and before each turn's blow on to that blow's reach (`reach_offset`,
-## Map3DDuelMelee.lay) — the saved point never moves. Every step (in, to a blow's reach, back out once released, a tail man's up) walks its MARCH paced to the ground it covers (`step_rate`), backwards when it backs away.
-## Every blow lands (spec 2026-11-21-infantry-melee-scrum-design.md): at the turn's contact instant both figures hold a hit-stop (Map3DImpact), a
-## pooled burst shows (Map3DImpactBursts), the struck one plays its HIT or BLOCK where it stands
-## and the contact is told (`take_impacts`); the archers' arrows fly in `volleys`.
-## The driver keeps the pairs and the figures stepping or waiting and runs the
-## frame; who pairs is Map3DDuelPairing's, a figure's steps and claims
-## Map3DDuelPace's, a pair's turns Map3DDuelBout's, the fallen Map3DDuelFalls'.
+## Plays the front-rank duels (Map3DDuel) on the drawn battle groups, once a frame from Map3DLayerUnits.step. A paired figure leaves its chain (Map3DClipChain) for its pair's turns: one schedule drives both figures, so
+## the strike and the reply meet; the duel's own clock stops with the game's and runs in real seconds at any speed. Each figure of a pair steps toward the other (`duel_offset`, `duel_yaw` on its group child, which
+## Map3DBattleGroups walks it to), and before each turn's blow on to that blow's reach (`reach_offset`, Map3DDuelMelee.lay) — the saved point never moves. Every step (in, to a blow's reach, back out once released, a tail
+## man's up) walks its MARCH paced to the ground it covers (`step_rate`), backwards when it backs away. Every blow lands: at the turn's contact instant both figures hold a hit-stop (Map3DImpact), a pooled burst shows
+## (Map3DImpactBursts), the struck one plays its HIT or BLOCK where it stands and the contact is told (`take_impacts`); the archers' arrows fly in `volleys`. The driver keeps the pairs and the figures stepping or waiting
+## and runs the frame; who pairs is Map3DDuelPairing's, a figure's steps and claims Map3DDuelPace's, a pair's turns Map3DDuelBout's, the fallen Map3DDuelFalls'.
 
 var _pairs: Dictionary = {}  ## "code:slot|code:slot" -> {figs, t, n, turn}
 var falls := Map3DDuelFalls.new()  ## the fallen bodies and the losses shown (Map3DDuelFalls)
@@ -21,9 +13,9 @@ var _stepping: Array = []  ## released figures walking back to their saved point
 var _waiting: Dictionary = {}  ## key -> figure: front figures left unpaired, guarding toward a foe
 var _impacts: Array = []  ## this frame's contacts, [{kind, at, striker, struck}] (take_impacts)
 var bursts: Map3DImpactBursts  ## the meeting-point bursts; made by `step` on first use (none in a bare run)
-var scrum := Map3DDuelScrum.new()  ## the mixed fight's areas and points (spec 2026-11-21 melee scrum)
+var scrum := Map3DDuelScrum.new()  ## the mixed fight's areas and points
 var sound := Map3DUnitSound.new()  ## the blows' clash and thud, sounded from `step`
-var volleys := Map3DVolleys.new()  ## the archers' drawn arrows (spec 2026-11-28 arrow rain), flown from `step`
+var volleys := Map3DVolleys.new()  ## the archers' drawn arrows, flown from `step`
 
 
 ## The contacts of the last frame run, each {"kind": "HIT"|"BLOCK", "at": Vector3,
@@ -56,22 +48,22 @@ func paired_slots(code: String) -> Array[int]:
 	return out
 
 
-func step(ctx: Map3DContext, pieces: Dictionary, delta: float, place: Callable) -> void:
-	if ctx == null or ctx.state() == null:
+func step(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, pieces: Dictionary, delta: float, place: Callable) -> void:
+	if ctx == null or game.state() == null:
 		return
 	var tune := tune_of(ctx.repo)
-	if ctx.camera != null:
-		tune["eye"] = ctx.camera.global_position
+	if cam.camera != null:
+		tune["eye"] = cam.camera.global_position
 	if bursts == null and not pieces.is_empty():
 		var node: Variant = (pieces.values()[0] as Dictionary).get("node")
 		if is_instance_valid(node) and (node as Node3D).get_parent() is Node3D:
 			bursts = Map3DImpactBursts.new((node as Node3D).get_parent(), GameArt.table(GameArt.IMPACT_BURSTS),
 				int(ctx.repo.bal("map3d_impact_burst_max")))
-	for code: String in run(gather(ctx, pieces), delta, ctx.clock_speed() > 0, tune):
+	for code: String in run(gather(ctx, game, pieces), delta, game.clock_speed() > 0, tune):
 		if pieces.has(code):
 			place.call(code, pieces[code])
-	sound.play_swings(ctx.repo, ctx.camera); sound.play_impacts(ctx.repo, ctx.camera, take_impacts())
-	volleys.step(ctx, pieces, delta)
+	sound.play_swings(ctx.repo, cam.camera); sound.play_impacts(ctx.repo, cam.camera, take_impacts())
+	volleys.step(ctx, cam, game, pieces, delta)
 
 
 static func tune_of(repo: DataRepository) -> Dictionary:
@@ -104,18 +96,18 @@ func fall(child: Dictionary, art: Dictionary, tune: Dictionary) -> void:
 
 ## Each battle's figures that can duel, by side ("a" = its attacking side), in battle id order: under the scrum
 ## (`map3d_melee_scrum`) both ranks, else the front; only a unit in its `fight` phase (BattlePresentation.unit_phase).
-static func gather(ctx: Map3DContext, pieces: Dictionary) -> Array:
+static func gather(ctx: Map3DContext, game: Map3DGameView, pieces: Dictionary) -> Array:
 	var by_id: Dictionary = {}
 	var scrum_on := ctx.repo.bal("map3d_melee_scrum") > 0.0
 	for code: String in pieces:
 		var piece: Dictionary = pieces[code]
 		if piece.get("layout", "") != "physical_groups" or code.begins_with(Sighting.GHOST_CODE):
 			continue
-		var battle := BattleSystem.battle_of(ctx.state(), code)
-		if battle.is_empty() or BattlePresentation.unit_phase(ctx.repo, ctx.state(), battle, code) != "fight":
+		var battle := BattleSystem.battle_of(game.state(), code)
+		if battle.is_empty() or BattlePresentation.unit_phase(ctx.repo, game.state(), battle, code) != "fight":
 			continue
 		var id := int(battle.get("id", 0))  # a hand-built battle may carry none
-		piece["line_back"] = Map3DDuelScrum.line_back(ctx, battle, code)  # its line, where the battlefield is drawn from
+		piece["line_back"] = Map3DDuelScrum.line_back(ctx, game, battle, code)  # its line, where the battlefield is drawn from
 		if not by_id.has(id):
 			by_id[id] = {"id": id, "rounds": int(battle["rounds"]), "across": Vector2.ZERO, "across_code": "", "a": [], "b": [], "scrum": scrum_on}
 		if code in battle["att"] and (by_id[id]["across_code"] == "" or code < by_id[id]["across_code"]):

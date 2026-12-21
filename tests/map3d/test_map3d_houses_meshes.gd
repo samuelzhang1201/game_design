@@ -1,6 +1,6 @@
 extends SessionTest
 ## Every house type names a mesh that exists and loads, at the size its row
-## claims (spec 2026-09-20 §2). The same shape as the existing
+## claims. The same shape as the existing
 ## "every named texture exists" tests.
 
 const MANIFEST := "res://assets/3D/buildings/houses.json"
@@ -105,7 +105,6 @@ func test_the_manifests_tris_is_the_meshs_real_triangle_count() -> void:
 
 
 ## The largest hole a house mesh may carry, in metres across 
-## (水密性前提要重定, after asking "一般游戏的3d模型不能是空壳吗").
 ## It cannot: a game mesh is a SHELL, only its visible surface exists, and
 ## demanding a closed solid was the wrong premise — it failed 13 of the 14
 ## shipped meshes for cracks nobody can see. What IS a defect is a hole big
@@ -220,7 +219,7 @@ func _manifold_check(mesh: Mesh) -> Dictionary:
 	# re-export duplicates vertices per face, so position is the only stable
 	# identity left), and where the remesh leaves two coincident vertices,
 	# two unrelated edges collide on one key and can look like a conflict.
-	# Measured 2026-09-22 against Blender's own census over the welded
+	# Measured against Blender's own census over the welded
 	# topology (tools/map3d/census_house_meshes.py — and it must WELD first,
 	# or glTF's per-seam vertex split leaves nothing sharing an edge and the
 	# census reports every mesh clean): every shipped mesh is 0 there, while

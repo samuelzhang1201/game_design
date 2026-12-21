@@ -1,8 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const RunDir := preload("res://tests/run_dir.gd")
-## The laws' one-shot effects (spec 2026-10-08-laws-tab-design §4.3, plan
-## rulings R7 and R11): justice severity, church policy and the grain policy's
+## The laws' one-shot effects: justice severity, church policy and the grain policy's
 ## ration and release pay the old order's realm-wide effect ONCE, province by
 ## province, as each courier changes the value in force there — the old total
 ## times the province's share of the realm's people.

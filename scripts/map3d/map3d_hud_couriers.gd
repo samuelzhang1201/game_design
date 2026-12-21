@@ -1,6 +1,6 @@
 class_name Map3DHudCouriers
 extends Map3DHudPiece
-## The couriers on the HUD (spec 2026-09-27-courier-core §2): each courier's
+## The couriers on the HUD: each courier's
 ## road still ahead as a thin dashed line in the realm's colour, finer than a
 ## march line; a march order still on the road as a faint dotted line from
 ## the column to where it will go, an envelope in its end ring; and, past the
@@ -17,19 +17,20 @@ extends Map3DHudPiece
 
 
 func _draw() -> void:
-	if not bound() or ctx.state() == null:
+	if not bound() or src.game.state() == null:
 		return
 	var repo := ctx.repo
 	var ink := MapPalette.color_of(repo, repo.resolve_realm("player_realm"))
 	var w := route_px
 	var rects: Dictionary = src.couriers.screen_rects()
-	for c: Dictionary in ctx.couriers():
-		var r: Dictionary = rects.get(int(c["id"]), {})
-		_draw_road(c, r.get("lead", []), ink, w)
+	for c: Dictionary in src.game.couriers():
+		var r: Map3DCourierBox = rects.get(int(c["id"]))
+		_draw_road(c, r.lead if r != null else [], ink, w)
 		_draw_pending(c, ink, w)
 	for id in rects:
-		if bool(rects[id]["counter"]):
-			_draw_counter(rects[id]["rect"], ink)
+		var box: Map3DCourierBox = rects[id]
+		if box.counter:
+			_draw_counter(box.rect, ink)
 
 
 ## From where he is DRAWN along the whole road still ahead of him (`lead`,
@@ -38,9 +39,9 @@ func _draw_road(c: Dictionary, lead: Array, ink: Color, w: float) -> void:
 	var pts := PackedVector2Array()
 	for xz: Vector2 in lead:
 		var p3 := Vector3(xz.x, ctx.height_at(xz), xz.y)
-		if ctx.camera.is_position_behind(p3):
+		if cam.camera.is_position_behind(p3):
 			break
-		pts.append(ctx.camera.unproject_position(p3) / ctx.viewport_px_scale())
+		pts.append(cam.camera.unproject_position(p3) / cam.viewport_px_scale())
 	if lead.is_empty():
 		var here: Variant = _screen_of_m(Vector2i(int(c["x_m"]), int(c["y_m"])))
 		if here == null:
@@ -73,17 +74,16 @@ func _pending_ends(c: Dictionary) -> Dictionary:
 	var order := CourierSystem.march_order(c)
 	if String(order.get("action_code", "")) != "ARMY_MARCH":
 		return {}
-	var reg := Units.row(ctx.repo, String(c["target"]), ctx.state())
+	var reg := Units.row(ctx.repo, String(c["target"]), src.game.state())
 	if reg.is_empty():
 		return {}
-	var from: Variant = _screen_of(ArmyRoute.position_of(ctx.repo, ctx.state(), reg))
+	var from: Variant = _screen_of(ArmyRoute.position_of(ctx.repo, src.game.state(), reg))
 	var to: Variant = _screen_of_m(Vector2i(int(order["dest_x_m"]), int(order["dest_y_m"])))
 	if from == null or to == null:
 		return {}
 	# through its waypoints and round any scarp, along the road it will walk
-	# (specs 2026-10-07-march-waypoints, 2026-10-10-march-slope-detour)
 	var pts := PackedVector2Array()
-	for p: Vector2 in ArmyRoute.curve_px(ctx.repo, ArmyRoute.position_of(ctx.repo, ctx.state(), reg),
+	for p: Vector2 in ArmyRoute.curve_px(ctx.repo, ArmyRoute.position_of(ctx.repo, src.game.state(), reg),
 			CourierSystem.waypoints_px(ctx.repo, order),
 			ArmyRoute.metres_to_pack(ctx.repo, Vector2i(int(order["dest_x_m"]), int(order["dest_y_m"])))):
 		var at: Variant = _screen_of(p)
@@ -101,10 +101,10 @@ func ring_px() -> float:
 ## Each pending order's envelope ring, as a box in design px.
 func pending_rects() -> Array:
 	var out: Array = []
-	if not bound() or ctx.state() == null:
+	if not bound() or src.game.state() == null:
 		return out
 	var r := ring_px() + route_px
-	for c: Dictionary in ctx.couriers():
+	for c: Dictionary in src.game.couriers():
 		var ends := _pending_ends(c)
 		if not ends.is_empty():
 			out.append(Rect2((ends["to"] as Vector2) - Vector2(r, r), Vector2(r, r) * 2.0))
@@ -121,9 +121,9 @@ func _draw_counter(rect: Rect2, ink: Color) -> void:
 
 func _screen_of(pack: Vector2) -> Variant:
 	var p := ctx.ground_of_pack(pack)
-	if ctx.camera.is_position_behind(p):
+	if cam.camera.is_position_behind(p):
 		return null
-	return ctx.camera.unproject_position(p) / ctx.viewport_px_scale()
+	return cam.camera.unproject_position(p) / cam.viewport_px_scale()
 
 
 func _screen_of_m(m: Vector2i) -> Variant:

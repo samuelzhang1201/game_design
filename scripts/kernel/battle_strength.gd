@@ -145,14 +145,14 @@ static func unit(repo: DataRepository, state: GameState, code: String,
 
 
 ## The town `code` storms: the battle's town when it stands on the attacking side, "" else
-## (spec 2026-11-18-player-siege-design §4.4; a defender attacking out of its town storms nothing).
+## (a defender attacking out of its town storms nothing).
 static func _storming_town(state: GameState, code: String) -> String:
 	var battle := BattleSystem.battle_of(state, code)
 	return String(battle.get("town", "")) if code in (battle.get("att", []) as Array) else ""
 
 
-## The besieged works defender `code` fights from (spec 2026-11-18-player-siege-design §4.4,
-## "siege works"): {works, integrity (0 with a breach), label} when it stands on the defending
+## The besieged works defender `code` fights from
+## ("siege works"): {works, integrity (0 with a breach), label} when it stands on the defending
 ## side of a battle at a walled town with a siege record and the record's town lists it among
 ## its defenders (SiegeSystem.defenders_of); {} else (an open town keeps its `town` row).
 static func _besieged_works(repo: DataRepository, state: GameState, code: String) -> Dictionary:

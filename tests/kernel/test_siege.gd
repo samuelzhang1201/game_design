@@ -3,7 +3,7 @@ const People := preload("res://tests/fixtures/military_people.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 const RunDir := preload("res://tests/run_dir.gd")
 const Play := preload("res://tests/invasion_play.gd")
-## The siege (spec 2026-10-07-enemy-ai-and-battle-design §5.1-5.2): a host in
+## The siege: a host in
 ## SIEGE wears a garrisoned town down a day at a time (SiegeSystem.step),
 ## storms it every siege_assault_days through an ordinary town battle, starves
 ## it faster once its stores are spent, takes it at 1000 (or with its garrison
@@ -247,7 +247,7 @@ func test_a_besieged_garrison_is_fed_only_by_its_town() -> void:
 	assert_eq(int(s.regiments[g]["supplies"]), 0, "besieged, nothing comes in from outside")
 
 
-## --- the assault (Ruling 3: the ordinary town battle) -------------------------
+## --- the assault (the ordinary town battle) -------------------------
 
 func test_assault_cadence() -> void:
 	repo.balance["siege_assault_days"] = 3.0
@@ -736,7 +736,7 @@ func test_capture_mid_assault_ends_the_assault() -> void:
 
 ## --- the besieger lifts the siege (§5.1 relief, §3.4) ---------------------------
 
-## Player siege step 1: a lifted siege, once told, leaves no record behind,
+## A lifted siege, once told, leaves no record behind,
 ## and the next siege of the town opens a fresh one.
 func test_lifted_siege_leaves_no_record() -> void:
 	var main := _host("main")
@@ -842,11 +842,11 @@ func test_a_garrison_waits_for_the_assault() -> void:
 
 
 ## A supply line into a besieged town is CUT where its road passes a closed
-## entry (player siege spec §4.1): the line's regiment garrisons the town, its
-## line is flowing from the depot, and a besieger holds an entry on its road —
-## the day's step delivers nothing, says `cut` by the besiegers' kingdom (the
-## host named), and the line flows again once the siege is gone. While the
-## entry stands open the line flows.
+## entry: the line's regiment garrisons the town, its line is flowing from the
+## depot, and a besieger holds an entry on its road — the day's step delivers
+## nothing, says `cut` by the besiegers' kingdom (the host named), and the
+## line flows again once the siege is gone. While the entry stands open the
+## line flows.
 func test_a_supply_line_into_a_besieged_town_is_cut() -> void:
 	var main := _host("main")
 	var s := SuiteData.campaign(repo, 7)
@@ -1065,7 +1065,7 @@ func test_one_siege_a_town_with_the_reserve_beside_its_main_host() -> void:
 	assert_eq(s.manor_log.size(), _taken_cells(s, town).size(), "taken once")
 
 
-## M3: a siege the reserve began alone is the main host's when it comes up —
+## A siege the reserve began alone is the main host's when it comes up —
 ## the progress follows the lead, none is left behind on the reserve.
 func test_progress_follows_the_lead_host() -> void:
 	repo.balance["siege_rate"] = 100.0

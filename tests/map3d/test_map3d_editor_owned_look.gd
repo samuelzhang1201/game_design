@@ -1,6 +1,6 @@
 extends SessionTest
-## The 3D map's look lives in the editor ("游戏是以你代码导入
-## 为准还是编辑器？有冲突咋办" — the scene wins). What a CONVERTED piece's
+## The 3D map's look lives in the editor (where code and scene disagree, the
+## scene wins). What a CONVERTED piece's
 ## scene or .tres declares is what the game draws: a layer sets only what
 ## comes from the pack and the camera, never a tuned number of its own, and
 ## no script reads a key that went to the editor.
@@ -120,7 +120,7 @@ func test_the_clouds_draw_what_their_tres_say() -> void:
 func test_the_rings_draw_what_their_tres_say() -> void:
 	var v := _view()
 	var markers := v._world.get_node("Markers") as Map3DLayerSettlements
-	var s := v.context().viewport_px_scale()
+	var s := v.context().cam.viewport_px_scale()
 	assert_gt(markers.get_child_count(), 1, "the tiers' rings and the selection ring")
 	for mmi: MultiMeshInstance3D in markers.get_children():
 		var live := mmi.multimesh.mesh.surface_get_material(0) as ShaderMaterial
@@ -228,7 +228,7 @@ func test_the_lines_draw_what_their_tres_say() -> void:
 			if uname in Map3DLayerLines.PX_PARAMS or uname == "px_per_dist" or look.get_shader_parameter(uname) == null:
 				continue
 			assert_eq(live.get_shader_parameter(uname), look.get_shader_parameter(uname), "%s.%s" % [pair[0], uname])
-		var s := v.context().viewport_px_scale()
+		var s := v.context().cam.viewport_px_scale()
 		for k: String in Map3DLayerLines.PX_PARAMS:
 			assert_almost_eq(float(live.get_shader_parameter(k)), float(look.get_shader_parameter(k)) * s, 0.0001,
 				"%s.%s, scaled" % [pair[0], k])

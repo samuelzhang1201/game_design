@@ -21,7 +21,7 @@ func before_each() -> void:
 	repo = SuiteData.repo()
 	state = GameState.new()
 	ctx = Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
-	ctx.state_fn = func() -> GameState: return state
+	ctx.game.state_fn = func() -> GameState: return state
 
 
 ## One infantry figure of unit `code` on its saved point (`y_m` saved metres up the field).
@@ -33,7 +33,7 @@ func _piece(code: String, y_m: int, facing_deg: int) -> Dictionary:
 
 
 func _place(_code: String, piece: Dictionary) -> void:
-	Map3DBattleGroups.place(ctx, piece, Vector2.ZERO, 1.6, false)
+	Map3DBattleGroups.place(ctx, ctx.cam, piece, Vector2.ZERO, 1.6, false)
 
 
 static func _drawn(child: Dictionary) -> Vector2:
@@ -67,7 +67,7 @@ func _fight(scrum: bool) -> void:
 		for code: String in pieces:
 			if Map3DBattleGroups.tick(pieces[code], DT):
 				_place(code, pieces[code])
-		for code: String in driver.run(Map3DDuelDriver.gather(ctx, pieces), DT, true, tune):
+		for code: String in driver.run(Map3DDuelDriver.gather(ctx, ctx.game, pieces), DT, true, tune):
 			_place(code, pieces[code])
 		for hit: Dictionary in driver.take_impacts():
 			blows += 1

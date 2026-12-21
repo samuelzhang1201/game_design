@@ -1,13 +1,11 @@
 class_name WarToolRoll
 extends PanelContainer
-## The staff's tool roll (spec 2026-10-07-war-room-annotations-and-planning-
-## pieces ruling 15, 2026-10-08-war-room-draw-orders rulings 1-2): a leather
-## strip at the view's lower left, authored in scenes/war_room/war_tool_roll.tscn
-## — two ROWS (a HAND slot on the left is optional), each a
-## side (its `side` meta: red theirs above, blue ours below): its crayon, the
-## kinds of mark and its actions. The row a slot stands in is the side it
-## draws for. The side in hand lights its row and dims the other. It only says
-## what was picked and shows what is in hand.
+## The staff's tool roll: a leather strip at the view's lower left, authored in
+## scenes/war_room/war_tool_roll.tscn — two ROWS (a HAND slot on the left is
+## optional), each a side (its `side` meta: red theirs above, blue ours below):
+## its crayon, the kinds of mark and its actions. The row a slot stands in is the
+## side it draws for. The side in hand lights its row and dims the other. It only
+## says what was picked and shows what is in hand.
 
 signal stick_picked(side: String)               # a row's crayon: that side ("hand" from a hand slot, if any)
 signal kind_picked(side: String, kind: String)

@@ -1,13 +1,13 @@
 class_name IndustrySystem
 extends RefCounted
-## Buildings eat (spec 2026-09-30-ledger-industry-trade-design, M5): every
-## standing input building (data/economy/building_inputs.csv) is fed from its own
-## manor's units first — ManorEconomy.line_of nets them, still the only
-## rounding in the economy — and the rest it buys from the LORD's pool of
-## each good (goods_economy.csv `pool`, at its `price_gold`) at the month's
-## end; a building whose purchase the pool cannot pay stands IDLE the next
-## month (GameState.idle_buildings), making and eating nothing. plan() is
-## the one function the tick, the card and the LEDGER read.
+## Buildings eat: every standing input building
+## (data/economy/building_inputs.csv) is fed from its own manor's units first —
+## ManorEconomy.line_of nets them, still the only rounding in the economy — and
+## the rest it buys from the LORD's pool of each good (goods_economy.csv `pool`,
+## at its `price_gold`) at the month's end; a building whose purchase the pool
+## cannot pay stands IDLE the next month (GameState.idle_buildings), making and
+## eating nothing. plan() is the one function the tick, the card and the LEDGER
+## read.
 
 ## The reason of a workshop's bought inputs (world.reason.workshop_inputs).
 const REASON := "world.reason.workshop_inputs"

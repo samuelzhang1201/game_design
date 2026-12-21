@@ -59,7 +59,7 @@ func _ready() -> void:
 func is_open() -> bool:
 	return _open
 
-## The map's load a step a frame (Map3DView.load_step; 2026-10-10: the
+## The map's load a step a frame (Map3DView.load_step: the
 ## title never stalls for the whole of it), then shown as a picture.
 func _open_step() -> void:
 	if view.load_step():
@@ -71,8 +71,8 @@ func _open_step() -> void:
 		return  # the world would not open: the notice says why, the page shows
 	# a picture, not a map: no HUD, the clouds and wind running, the day ours
 	view.get_node("Hud").visible = false
-	ctx.clock_fn = func() -> int: return 1
-	ctx.day_fn = func() -> float: return _day
+	ctx.game.clock_fn = func() -> int: return 1
+	ctx.game.day_fn = func() -> float: return _day
 	_day = session.kernel.data.bal("ui_title_day_share")
 	_distance = session.kernel.data.bal("ui_title_distance_m")
 	_yaw = session.kernel.data.bal("ui_title_yaw_deg")

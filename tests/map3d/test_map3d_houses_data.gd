@@ -1,7 +1,6 @@
 extends SessionTest
-## The house type table and its tuning keys (spec 2026-09-20 §5). The meshes
-## themselves are asserted by test_map3d_houses_meshes.gd once Task 3 has
-## generated them.
+## The house type table and its tuning keys. The meshes
+## themselves are asserted by test_map3d_houses_meshes.gd.
 
 const ROLES := ["landmark", "house", "barn"]
 ## Roles the bake lays by their own rules, never drawn for a plot: a town's
@@ -9,8 +8,7 @@ const ROLES := ["landmark", "house", "barn"]
 ## — and the ships moored at it.
 const LAID_ROLES := ["wall", "pier", "ship"]
 const GROUPS := ["capital", "city", "fort", "town", "village"]
-## Redesign 2026-09-20 (lanes, not a jittered grid): the density/edge/
-## spacing/road-align/per-population keys are gone, replaced by the
+## Houses stand in lanes, not a jittered grid: the
 ## house_count_<group> targets and the lane_*/plot_step_m keys that grow the
 ## lanes themselves.
 const BAKE_KEYS := ["house_built_share", "house_m2_each_capital", "house_m2_each_city",

@@ -104,7 +104,7 @@ static func stage(session: Session, arm: String, foe_arm := "", skip := 0) -> St
 	return String(ours[0])
 
 
-## A LATE reinforcement for each side of `own`'s battle (spec 2026-12-03 §3 review): the nearest
+## A LATE reinforcement for each side of `own`'s battle: the nearest
 ## land unit of each allegiance not in a battle (`arm` suffix first) stood ABREAST of its side's
 ## first unit, one unit's width plus `battle_line_gap_m` along the front (a battle's rows refuse a
 ## newcomer whose own rows overlap theirs: BattleGroups' occupied discs), on the first side whose

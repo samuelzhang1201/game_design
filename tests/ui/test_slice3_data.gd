@@ -19,7 +19,7 @@ func test_reply_templates_exist_for_every_pitch() -> void:
 		assert_true(keys.has(k), "missing " + k)
 
 func test_no_spoken_numbers_in_new_templates() -> void:
-	# R7: replies/summaries carry no numeric placeholders or digits
+	# replies/summaries carry no numeric placeholders or digits
 	for t in data.templates:
 		var key := String(t["key"])
 		if key.begins_with("reply_") or key.begins_with("council_summary"):

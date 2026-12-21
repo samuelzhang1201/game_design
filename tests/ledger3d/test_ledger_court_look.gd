@@ -5,8 +5,7 @@ const SuiteData := preload("res://tests/suite_data.gd")
 ## court is read one person's web at a time — thin cords whose width follows
 ## the feeling, the selected person's ties lit once one is (the player's own
 ## at rest: test_ledger_view_galaxy's at-rest test). And
-## (King Aldric's tan, red and green ties "非常突兀，应该和周边
-## 类似") a tie wears its two clusters' colours like every other link — the
+## (tan, red and green ties jarred against the links round them) a tie wears its two clusters' colours like every other link — the
 ## feeling is its width and its card, never a hue.
 
 var repo: DataRepository

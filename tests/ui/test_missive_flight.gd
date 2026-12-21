@@ -12,7 +12,7 @@ func before_each() -> void:
 	session.kernel.data.balance["missive_fly_s"] = 0.05
 
 
-## M9 (final review): the flight timings are put back for every later file.
+## The flight timings are put back for every later file.
 func after_each() -> void:
 	for key: String in _kept:
 		session.kernel.data.balance[key] = _kept[key]
@@ -71,7 +71,7 @@ func test_a_spy_report_stops_the_clock_and_opens_the_dialog() -> void:
 	await wait_until(func() -> bool: return _flown(r), 2.0)
 	assert_false(r.report_popup().visible)
 	assert_eq(session.clock.speed, 0, "nothing restarts the clock")
-	# M16 (final review): Seal ends with the tab's count redrawn — the unseen
+	# Seal ends with the tab's count redrawn — the unseen
 	# receipt alone, never the report just read.
 	assert_eq(r.bottom_bar().badge("MISSIVE"), before + 1)
 	assert_eq(r.bottom_bar().button("MISSIVE").text, "MISSIVE (%d)" % (before + 1),
@@ -206,7 +206,7 @@ func test_the_popup_survives_a_switch_to_conversation_but_not_to_menu() -> void:
 	assert_false(r.report_popup().visible, "MENU always closes it")
 
 
-## M6 (final review): play pressed while a sealed report flies to the tab
+## Play pressed while a sealed report flies to the tab
 ## and another waits must bank no time — the next report stops the clock
 ## again, and no burst of days follows its Seal. The loop is driven through
 ## GameRoot._process itself, the way a frame runs it. A spy's report that
@@ -237,7 +237,7 @@ func test_no_days_bank_behind_a_waiting_report() -> void:
 	assert_eq(session.kernel.state.absolute_day(), day0, "no burst of days after the Seal")
 
 
-## M2 (final review): the news bar says when the steward's report is in.
+## The news bar says when the steward's report is in.
 func test_the_news_bar_says_the_stewards_report_is_in() -> void:
 	var r: GameRoot = await _root()
 	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveWriter.monthly(session.kernel.data, st, 3)))

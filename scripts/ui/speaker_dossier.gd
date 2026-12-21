@@ -340,7 +340,7 @@ func show_speaker(b: Dictionary) -> void:
 		style.content_margin_top = 2.0
 		style.content_margin_bottom = 2.0
 		chip.add_theme_stylebox_override("normal", style)
-	# SKILLS tab tools (user request 2026-08-31): the calls this courtier can
+	# SKILLS tab tools: the calls this courtier can
 	# be asked to make, by their human-readable labels — seat-bound kingdom
 	# operations in gold, person-to-person tools in teal (CharacterTools).
 	for entry in CharacterTools.kingdom_tools(host.session.kernel.data, c):

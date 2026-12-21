@@ -1,9 +1,8 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## A supposed piece read in the WAR ROOM's slip (spec
-## 2026-10-07-war-room-annotations-and-planning-pieces §1.2, §1.4): its men on
-## this ground, worked by hand; works only in a town its side holds; with a
-## crown regiment chosen both sides side by side, never an odds.
+## A supposed piece read in the WAR ROOM's slip: its men on this ground,
+## worked by hand; works only in a town its side holds; with a crown regiment
+## chosen both sides side by side, never an odds.
 
 var repo: DataRepository
 var state: GameState

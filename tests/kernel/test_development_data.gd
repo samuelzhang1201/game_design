@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Development axes data (spec 2026-10-12-development-axes §3-4): the tier
+## Development axes data: the tier
 ## tables, the trait preference columns and the balance keys.
 
 const AXES := ["renaissance", "chivalry"]

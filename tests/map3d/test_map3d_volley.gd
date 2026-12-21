@@ -1,6 +1,6 @@
 extends GutTest
-## The arrow rain's pure math (spec 2026-11-28-archer-arrow-rain-design.md):
-## the release crossing, the landing point and the arc.
+## The arrow rain's pure math: the release crossing, the landing point and
+## the arc.
 
 
 func test_release_crossing() -> void:

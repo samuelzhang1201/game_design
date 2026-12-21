@@ -11,8 +11,7 @@ extends Control
 ##
 
 
-## DAY_RUN (the end-turn calendar screen) was removed 2026-09-18:
-## time runs on the clock in COURT and CONVERSATION, and nothing led there.
+## Time runs on the clock in COURT and CONVERSATION; there is no end-turn screen.
 enum State {MENU, CONVERSATION, COURT}
 
 const MENU_SCENE := preload("res://scenes/screens/main_menu.tscn")
@@ -30,14 +29,14 @@ const OVERLAY_SCENES := ["res://scenes/screens/ledger_screen.tscn", "res://scene
 	"res://scenes/panels/military_panel.tscn", "res://scenes/panels/map_detail_panel.tscn"]
 
 var state: State = State.MENU
-var current_screen: Node
+var current_screen: Control
 var pending_report: TickReport
 var _pause_menu: Control
 var _ledger_screen: LedgerScreen
 var _war_room_screen: WarRoomScreen
 var _missive_screen: MissiveScreen
 var _recruitment_panel: Control
-## The laws (spec 2026-10-08-laws-tab-design §5): toggled by its tab; it never
+## The laws: toggled by its tab; it never
 ## holds the clock.
 var _laws_screen: LawsScreen
 var _report_popup: MissiveReportPopup
@@ -58,11 +57,11 @@ var _news_ticker: NewsTicker
 ## by the menus' FPS row whatever DEV MODE says.
 var _fps_counter: FpsCounter
 var _info_screen: InfoScreen
-## The PROVINCES tab's state (user request 2026-09-09): root-owned so it
+## The PROVINCES tab's state: root-owned so it
 ## survives moving between screens, applied to whichever screen's map shows.
 var _height_view := false
 var _manor_view := false
-## The MILITARY tab's state (user request 2026-09-10), owned here for the
+## The MILITARY tab's state, owned here for the
 ## same reason: the layer follows the player from screen to screen.
 var _army_view := false
 ## Which map the panel shows (the 3D map is the default):
@@ -83,16 +82,18 @@ signal overlays_ready
 var _overlays_made := false
 
 ## The overlay steps in the order they were always made; each is one frame
-## when stepwise. Heavy ones stand alone (measured, see the spec's Task 4).
-const OVERLAY_STEPS: Array[StringName] = [&"_make_ledger", &"_make_war_room", &"_make_missive",
-	&"_make_laws", &"_make_report_popup", &"_make_info", &"_make_bottom_bar", &"_make_news_ticker",
-	&"_make_fps_counter", &"_build_pause_menu", &"_finish_overlays"]
+## when stepwise. Heavy ones stand alone (measured).
+func overlay_steps() -> Array[Callable]:
+	return [_make_ledger, _make_war_room, _make_missive, _make_laws, _make_report_popup, _make_info,
+		_make_bottom_bar, _make_news_ticker, _make_fps_counter, _build_pause_menu, _finish_overlays]
 
-## The step -> its scene, for the steps that read a big one (BootLoads asked for it).
-const OVERLAY_SCENE_OF := {&"_make_ledger": "res://scenes/screens/ledger_screen.tscn",
-	&"_make_war_room": "res://scenes/screens/war_room_screen.tscn",
-	&"_make_missive": "res://scenes/screens/missive_screen.tscn",
-	&"_make_laws": "res://scenes/screens/laws_screen.tscn"}
+## The scene a step reads, for the steps that read a big one (BootLoads asked
+## for it), else "".
+func overlay_scene_of(step: Callable) -> String:
+	return String({_make_ledger: "res://scenes/screens/ledger_screen.tscn",
+		_make_war_room: "res://scenes/screens/war_room_screen.tscn",
+		_make_missive: "res://scenes/screens/missive_screen.tscn",
+		_make_laws: "res://scenes/screens/laws_screen.tscn"}.get(step, ""))
 
 # --- Boot -------------------------------------------------------------------
 # The launch, in order: the heavy art starts loading on worker threads; the
@@ -105,19 +106,20 @@ const OVERLAY_SCENE_OF := {&"_make_ledger": "res://scenes/screens/ledger_screen.
 ## else its own, made before any child enters the tree (Session.of).
 var session: Session
 
-## The overlays in OVERLAY_STEPS order: one per frame when stepwise (a scene
+## The overlays in overlay_steps() order: one per frame when stepwise (a scene
 ## still on its worker thread is waited for in frames), all at once otherwise.
 ## Ends with overlays_ready.
 func make_overlays() -> void:
-	for step: StringName in OVERLAY_STEPS:
+	for step: Callable in overlay_steps():
 		if stepwise_overlays:
 			await get_tree().process_frame
-			while is_inside_tree() and OVERLAY_SCENE_OF.has(step) \
-					and ResourceLoader.load_threaded_get_status(OVERLAY_SCENE_OF[step]) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			var scene := overlay_scene_of(step)
+			while is_inside_tree() and scene != "" \
+					and ResourceLoader.load_threaded_get_status(scene) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 				await get_tree().process_frame
 			if not is_inside_tree():
 				return
-		call(step)
+		step.call()
 	_overlays_made = true
 	overlays_ready.emit()
 
@@ -128,7 +130,7 @@ func overlays_are_ready() -> bool:
 
 # --- Overlays ---------------------------------------------------------------
 # The panels that live above whichever screen shows, made once (most at
-# launch, OVERLAY_STEPS; a few on first use) and kept across screen swaps.
+# launch, overlay_steps(); a few on first use) and kept across screen swaps.
 # Each is made by new_overlay and placed by place_overlay, which records
 # what it does when the screen beneath it changes (its switch rule, used by
 # _settle_overlay); the stacking order is _overlays_in_order.
@@ -235,7 +237,7 @@ func _make_bottom_bar() -> void:
 	_bottom_bar.tab_selected.connect(_on_bottom_tab)
 	place_overlay(_bottom_bar, __shown_off_title(_bottom_bar))
 
-## The persistent transparent news strip (user request 2026-08-31): pinned
+## The persistent transparent news strip: pinned
 ## just above the bottom tab bar on every gameplay screen; on THE WAR TABLE the
 ## slip lies between the bookmark groups.
 func _make_news_ticker() -> void:
@@ -283,7 +285,7 @@ func war_room_screen() -> WarRoomScreen:
 	return _war_room_screen
 
 
-## The Missive board overlay (spec 2026-09-28 §2): a screen of its own, like
+## The Missive board overlay: a screen of its own, like
 ## the LEDGER, toggled by its tab.
 func missive_screen() -> MissiveScreen:
 	return _missive_screen
@@ -298,7 +300,7 @@ func report_popup() -> MissiveReportPopup:
 
 
 ## Bottom bar routing: MAP is the default view (close every overlay — the
-## live world map sits in the court screen's middle zone, user ruling),
+## live world map sits in the court screen's middle zone),
 ## LEDGER, MISSIVE and LAWS toggle their screens, the rest open
 ## their info table.
 func _on_bottom_tab(tab: String) -> void:
@@ -368,26 +370,24 @@ func set_manor_view(on: bool) -> void:
 			set_height_view(false)
 	if _bottom_bar != null:
 		_bottom_bar.set_toggled("MANORS", on)
-	if current_screen != null and current_screen.has_method("set_manor_view"):
-		current_screen.set_manor_view(on)
+	if current_screen is CourtScreen:
+		(current_screen as CourtScreen).set_manor_view(on)
 	sync_map_view()
 
 func manor_view() -> bool:
 	return _manor_view
 
-## The host in the current screen's LEFT column (the MILITARY tab that lit
-## it is gone, 2026-09-27: the regiments are always on the map and the
-## host opens from a regiment's card). Kept as the root's switch for it.
+## The host in the current screen's LEFT column (the regiments are always on
+## the map and the host opens from a regiment's card): the root's switch for it.
 func set_army_view(on: bool) -> void:
 	_army_view = on
-	if current_screen != null and current_screen.has_method("set_military_view"):
-		current_screen.set_military_view(on)
+	if reign_screen() != null:
+		reign_screen().set_military_view(on)
 
 func army_view() -> bool:
 	return _army_view
 
-## The one rule for the map panel (the 2D map was deleted 2026-09-24): the
-## 3D map is shown on every screen with a map, handed the theme and the
+## The one rule for the map panel: the 3D map is shown on every screen with a map, handed the theme and the
 ## counters; without a built scene it shows its notice naming build_pack.sh.
 ## balance map3d_default 0 holds it unloaded — the test suite does, since a
 ## headless run cannot render Terrain3D (tests/session_test.gd). Runs on every
@@ -395,15 +395,16 @@ func army_view() -> bool:
 func sync_map_view() -> void:
 	var on := session.kernel.data.bal("map3d_default") > 0.0
 	_map3d_view = on and map3d_available()
-	if current_screen != null and current_screen.has_method("set_map3d_theme"):
+	var screen := reign_screen()
+	if screen != null:
 		var theme_name := "manors" if _manor_view else ("heights" if _height_view else "")
-		current_screen.set_map3d_theme(theme_name, true)   # the regiments always show
-	if current_screen != null and current_screen.has_method("set_map3d_view"):
+		screen.set_map3d_theme(theme_name, true)   # the regiments always show
+	if screen != null:
 		# The map stays put away under an open LEDGER (a theme, DEV MODE or a
 		# screen swap must not wake it); the LEDGER's `closed` syncs it back.
 		var covered := (_ledger_screen != null and _ledger_screen.visible) \
 			or (_war_room_screen != null and _war_room_screen.visible)
-		current_screen.set_map3d_view(on and not covered)
+		screen.set_map3d_view(on and not covered)
 	_apply_dev_mode()
 
 func map3d_available() -> bool:
@@ -433,35 +434,43 @@ func info_screen() -> InfoScreen:
 func pause_menu() -> Control:
 	return _pause_menu
 
+## The showing screen when it is one of a reign's (the court, the conversation
+## stage), else null (the title, or between screens).
+func reign_screen() -> ReignScreen:
+	return current_screen as ReignScreen
+
 func _switch_to(new_state: State) -> void:
 	if current_screen != null:
 		# the old screen dies at the frame's end, the new one loads now: its
 		# 3D world goes back to Map3DWorldCache first, to be re-parented
-		if current_screen.has_method("map3d_view") and current_screen.map3d_view() != null:
-			(current_screen.map3d_view() as Map3DView).release_world()
+		if reign_screen() != null and reign_screen().map3d_view() != null:
+			reign_screen().map3d_view().release_world()
 		current_screen.queue_free()
 		current_screen = null
 	state = new_state
 	match new_state:
 		State.MENU:
-			current_screen = MENU_SCENE.instantiate()
-			_wire_title(current_screen)
-			current_screen.settings = game_settings.buttons()
-			current_screen.quit = quit_button()
+			var menu := MENU_SCENE.instantiate() as MainMenu
+			_wire_title(menu)
+			menu.settings = game_settings.buttons()
+			menu.quit = quit_button()
+			current_screen = menu
 		State.CONVERSATION:
-			current_screen = CONVERSATION_SCENE.instantiate()
-			current_screen.finished.connect(_on_conversation_finished)
-			current_screen.audience_requested.connect(audience_with)
+			var stage := CONVERSATION_SCENE.instantiate() as ConversationScene
+			stage.finished.connect(_on_conversation_finished)
+			stage.audience_requested.connect(audience_with)
+			current_screen = stage
 		State.COURT:
-			current_screen = COURT_SCENE.instantiate()
-			current_screen.audience_requested.connect(audience_with)
+			var court := COURT_SCENE.instantiate() as CourtScreen
+			court.audience_requested.connect(audience_with)
+			current_screen = court
 	add_child(current_screen)
-	if current_screen.has_method("military_panel"):
-		current_screen.military_panel().recruitment_requested.connect(open_recruitment)
-		current_screen.military_panel().prisoners_requested.connect(battles.open_prisoners)
-		current_screen.military_panel().battle_reports_requested.connect(battles.open_reports)
-	if current_screen != null and current_screen.has_method("set_military_view"):
-		current_screen.set_military_view(_army_view)
+	var screen := reign_screen()
+	if screen != null:
+		screen.military_panel().recruitment_requested.connect(open_recruitment)
+		screen.military_panel().prisoners_requested.connect(battles.open_prisoners)
+		screen.military_panel().battle_reports_requested.connect(battles.open_reports)
+		screen.set_military_view(_army_view)
 	sync_map_view()
 	# Overlays stay above screens across swaps: bottom bar, then info and
 	# the LEDGER, with the pause menu topmost.
@@ -501,12 +510,13 @@ func audience_with(id: String) -> void:
 	stage.seek(id, String(beats[0]["kind"]) != "event")
 	stage.start(beats, session.kernel.current_report if session.kernel.current_report != null else TickReport.new())
 
-## The conversation stage already spoke the event/concerns/pitches/outcomes
-## (spec §3, R2); COURT re-entered after it shows only the order-bar state
-## (metrics + suggestions), not a re-rendered briefing/outcome transcript.
+## The conversation stage already spoke the
+## event/concerns/pitches/outcomes; COURT re-entered after it shows only
+## the order-bar state (metrics + suggestions), not a re-rendered
+## briefing/outcome transcript.
 func _on_conversation_finished() -> void:
 	_switch_to(State.COURT)
-	current_screen.enter_court(pending_report)
+	(current_screen as CourtScreen).enter_court(pending_report)
 	pending_report = null
 
 
@@ -547,6 +557,6 @@ func _apply_dev_mode() -> void:
 func _wire_title(_menu: Node) -> void:
 	pass
 
-## One of OVERLAY_STEPS: the pause menu (GameRoot).
+## One of overlay_steps(): the pause menu (GameRoot).
 func _build_pause_menu() -> void:
 	pass

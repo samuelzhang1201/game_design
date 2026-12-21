@@ -443,7 +443,7 @@ def main(argv=None):
             xi, zi, rr = int(x), int(z), int(np.ceil(near))
             bad[max(zi - rr, 0):zi + rr + 1, max(xi - rr, 0):xi + rr + 1] = True
     bank_ok = ~bad & ~water   # the bankside rows' ground: everything else's "never" holds
-    # a HEDGE's own "never" (spec 2026-10-13-open-field-layout §3c): the woods'
+    # a HEDGE's own "never": the woods'
     # ground mask cut 40% of the hedge lines — a croft's hedge stands by the
     # houses, a lane's on its verge, a hedge on a bank steeper than a wood
     # would take — so a hedge clump is tested at its own spot: off the water,
@@ -492,7 +492,7 @@ def main(argv=None):
     e = rules["edge_sharp"]
     chance = np.clip((chance - 0.5) * e + 0.5, 0, 1) * (dens > 0.02)
     # ...never a carpet inside it: capped, and opened by glades (a finer
-    # noise; 2026-10-10: 树木有点太密集了)
+    # noise, so the woods are not too dense)
     glade = value_noise(np.random.default_rng(SEED + 13), vw, vh, rules["glade_wave_m"] / vm)
     chance *= rules["wood_cap"] * (1.0 - rules["glade_depth"] * np.clip(
         (glade - rules["glade_cut"]) / max(rules["glade_soft"], 1e-3), 0, 1))
@@ -510,8 +510,7 @@ def main(argv=None):
     c = chance[zi, xi]
     keep = rng.random(c.shape) < c
     X, Z, xi, zi = X[keep], Z[keep], xi[keep], zi[keep]
-    # HEDGES where history put them (spec 2026-10-13-open-field-layout §3,
-    # 按历史): along bake_world's hedge_lines.png — round
+    # HEDGES where history put them: along bake_world's hedge_lines.png — round
     # the crofts, the open field's outside, the meadows — a CONTINUOUS row of
     # hedge bushes (habit hedgerow, a row of cards turned along the line),
     # broken only in gateways and short gaps (hedge_run_m below
@@ -645,7 +644,7 @@ def main(argv=None):
     area = (reach[kind] * scale) ** 2 * np.pi / (step * vm) ** 2
     # a hedge's row is a few metres wide: smeared over a 40 m texel and drawn as
     # canopy far out it read as a dark ink line round the fields at the opening
-    # zoom (visual review 2026-10-14), so it counts hedgerow_canopy of itself —
+    # zoom, so it counts hedgerow_canopy of itself —
     # and so do the hedge trees standing out of it (one every ~60 m, blurred
     # over the texels they joined into the same line); the bankside rows keep theirs
     area = np.where(hedge & ~bank, area * rules.get("hedgerow_canopy", 1.0), area)

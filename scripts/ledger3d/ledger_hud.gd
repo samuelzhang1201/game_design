@@ -1,7 +1,7 @@
 # scripts/ledger3d/ledger_hud.gd
 class_name LedgerHud
 extends Control
-## The LEDGER's sphere names (spec 2026-09-30 §6.2), drawn on a 2D layer
+## The LEDGER's sphere names, drawn on a 2D layer
 ## over the 3D view so they always face the screen, cut once per camera pose
 ## so no two overlap (the Map3DHud practice). The view hands it entries.
 ## An entry with `props` (spec §6.3 "a property": a regiment's supplies and

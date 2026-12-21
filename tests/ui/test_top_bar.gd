@@ -49,7 +49,7 @@ func test_event_chip_tracks_pending_event() -> void:
 	assert_false(t.find_child("EventChip", true, false).visible,
 		"resolving the event (state_changed) hides the chip again")
 
-## Icons instead of words (user request 2026-09-09), each with a floating
+## Icons instead of words, each with a floating
 ## tooltip; the values keep their seams.
 func test_metrics_show_as_icons_with_tooltips() -> void:
 	session.run(&"start_campaign", [42])
@@ -100,10 +100,9 @@ func test_the_clock_buttons_set_the_speed_and_the_date_reads_the_day() -> void:
 	assert_true(other.clock_button(0).button_pressed)
 	assert_true(t.clock_button(0).button_pressed)
 
-## Perf 2026-10-02: right after a month's settlement every province is stale
-## and the first realm read recomputes them all; the bar shows the settled
-## month's report at once and leaves that read to the next frame, off the
-## tick's own.
+## right after a month's settlement every province is stale and the first
+## realm read recomputes them all; the bar shows the settled month's report
+## at once and leaves that read to the next frame, off the tick's own.
 func test_the_months_figures_wait_a_frame_after_the_settlement() -> void:
 	session.run(&"start_campaign", [42])
 	var bar := _bar()
@@ -148,7 +147,7 @@ func test_the_bar_shows_the_crowns_pools_and_the_lords_purse() -> void:
 	assert_ne(bar.crown_mark().tooltip_text, bar.lord_crest().tooltip_text, "and each says whose it is")
 	for gone in ["unrest", "legitimacy", "army_quality", "church_opinion"]:
 		assert_null(bar.icon_for(gone), "%s moved to the country card" % gone)
-	# Tidied 2026-09-14 (UIFIX.png): ONE change a pool, the two purses
+	# ONE change a pool, the two purses
 	# in one grid so their columns line up, and the strip's content clear of
 	# the frame's ornament.
 	for m in TopBar.ORDER + TopBar.LORD:

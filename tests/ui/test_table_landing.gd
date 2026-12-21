@@ -34,23 +34,23 @@ func test_no_frame_no_landing() -> void:
 	var r := await _begun()
 	assert_null(r.find_child("TableLanding", false, false),
 		"headless the title shows no map, so there is no sheet to lay down")
-	assert_null(TableLanding.play(r, r.current_screen, null))
+	assert_null(TableLanding.play(r, r.reign_screen(), null))
 
 func test_the_pieces_wait_for_the_sheet_and_then_all_come() -> void:
 	var r := await _begun()
-	var screen: Control = r.current_screen
+	var screen := r.reign_screen()
 	var top := screen.get_node("%TopBar") as Control
 	var rest := top.position
 	var l := TableLanding.play(r, screen, _frame())
 	assert_not_null(l)
 	assert_eq(top.modulate.a, 0.0, "the board waits off the table")
-	assert_eq((screen.map_panel() as Control).modulate.a, 0.0, "the real sheet waits under the flying one")
+	assert_eq(screen.map_panel().modulate.a, 0.0, "the real sheet waits under the flying one")
 	assert_eq(l.mouse_filter, Control.MOUSE_FILTER_STOP, "no click lands while the table is laid")
 	await wait_until(func() -> bool: return not is_instance_valid(l), 3.0)
 	assert_false(is_instance_valid(l), "the landing frees itself")
 	assert_eq(top.modulate.a, 1.0, "the board is down")
 	assert_eq(top.position, rest, "and back in its place")
-	assert_eq((screen.map_panel() as Control).modulate.a, 1.0)
+	assert_eq(screen.map_panel().modulate.a, 1.0)
 
 func test_the_sheet_starts_as_the_screen_and_ends_on_the_map_sheet() -> void:
 	var l := TableLanding.new()

@@ -351,8 +351,7 @@ func test_space_starts_campaign() -> void:
 	assert_ne(r.state, GameShell.State.MENU)
 	assert_not_null(session.kernel.state)
 	# Regression: the old council screen's auto-start guard used to advance the
-	# tick a second time on top of GameRoot's own next_tick() call (Task 3's
-	# interim double-advance defect), silently discarding tick 1's report.
+	# tick a second time on top of GameRoot's own next_tick() call, silently discarding tick 1's report.
 	# GameRoot now drives the single next_tick() and renders it via
 	# begin_with, so campaign start lands on exactly tick 1.
 	assert_eq(session.kernel.state.tick, 1)
@@ -398,7 +397,7 @@ func test_r_restarts_to_menu() -> void:
 func _menu_btn(r: GameRoot, node_name: String) -> Button:
 	return r.pause_menu().find_child(node_name, true, false)
 
-## Pause menu (user ruling 2026-08-31): the TopBar's MENU button (via
+## Pause menu: the TopBar's MENU button (via
 ## SignalHub.menu_requested) opens Resume / Save / Load / Restart / Quit; it
 ## stays hidden on the main menu, and Restart lands back there.
 func test_pause_menu_opens_via_signal_and_restart_returns_to_menu() -> void:
@@ -443,8 +442,8 @@ func test_pause_menu_save_then_load_resumes_at_court() -> void:
 	assert_false(r.pause_menu().visible)
 
 ## A save carrying an unresolved event resumes on the court with the event
-## waiting as its presenter's matter, as in play (统一改成
-## 由大臣头像提示); clicking the presenter brings its choices on.
+## waiting as its presenter's matter, as in play; clicking the presenter
+## brings its choices on.
 func test_load_with_pending_event_waits_with_its_presenter() -> void:
 	var r := _root()
 	await wait_process_frames(2)
@@ -606,7 +605,7 @@ func test_the_language_row_speaks_the_choice_and_remembers() -> void:
 	assert_eq(TranslationServer.get_locale(), "en")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameSettings.path))
 
-## (开启游戏后的GPU占用很快又是100%): the menus' Frame rate
+## The menus' Frame rate
 ## row caps Engine.max_fps at a first run's ui_frame_cap_default, cycles the
 ## balance.csv choices (0 = unlimited) and is remembered; the suite forces 0
 ## (tests/pre_run.gd) and a cap forced over the setting is the one that runs.
@@ -652,7 +651,7 @@ func _space() -> InputEventKey:
 	key.pressed = true
 	return key
 
-## (空格键可以暂停或者继续游戏): Space stops a running clock
+## Space stops a running clock
 ## and runs a stopped one again at the speed it last ran.
 func test_space_pauses_and_resumes_the_game() -> void:
 	var r := _root()
@@ -676,9 +675,8 @@ func test_space_pauses_and_resumes_the_game() -> void:
 	assert_eq(session.clock.speed, 0, "a space typed in a text box is a space")
 	box.queue_free()
 
-## (游戏开始的UI和游戏内的menu功能要一致): the title screen and
-## the pause menu carry the same settings rows and the same Quit, and a
-## setting turned in one is read in the other.
+## : the title screen and the pause menu carry the same settings rows
+## and the same Quit, and a setting turned in one is read in the other.
 func test_the_title_and_pause_menus_share_their_settings() -> void:
 	var r := _root()
 	await wait_process_frames(2)
@@ -697,9 +695,8 @@ func test_the_title_and_pause_menus_share_their_settings() -> void:
 		"the pause menu's row follows")
 	r.settings().set_dev_mode(was)
 
-## (无论是不是dev模式，FPS都可以显示，加一个FPS on/off的按钮在
-## menu): the FPS row shows the frame counter whatever DEV MODE says, and
-## the choice is remembered.
+## : the FPS row shows the frame counter whatever DEV MODE says, and the
+## choice is remembered.
 func test_the_fps_row_shows_the_counter_apart_from_dev_mode() -> void:
 	var r := _root()
 	await wait_process_frames(2)

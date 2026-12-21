@@ -1,5 +1,5 @@
 extends SessionTest
-## Map3DPicker and Map3DSelection (spec 2026-09-20 §1): the pick and the hover
+## Map3DPicker and Map3DSelection: the pick and the hover
 ## are one script, the selection another; the view re-emits their signals
 ## under its own names, so the screens change nothing.
 
@@ -12,14 +12,23 @@ const WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0],
 ## The HUD's counters, counting how often the picker reads their geometry.
 class CountedArmies extends Map3DHudArmies:
 	var marker_calls := 0
-	var marks: Array = [{"code": "sample", "pos": Vector2(25, 25), "rect": Rect2(20, 20, 10, 10)}]
+	var marks: Array = []
 	func markers() -> Array:
 		marker_calls += 1
 		return marks
 	func unit_rects() -> Dictionary:
 		var out: Dictionary = {}
-		for marker: Dictionary in markers(): out[marker["code"]] = marker["rect"]
+		for marker: ArmyMark in markers(): out[marker.code] = marker.rect
 		return out
+
+
+## A regiment's mark on screen (a counted counter's).
+static func _mark(code: String, rect: Rect2) -> ArmyMark:
+	var m := ArmyMark.new()
+	m.code = code
+	m.rect = rect
+	m.pos = rect.get_center()
+	return m
 
 
 ## A HUD whose counters are the counted ones; its other pieces are the real view's.
@@ -41,10 +50,12 @@ func _counted_picker(real_view: Map3DView) -> CountedArmies:
 	mode.symbols = true
 	real_view._picker.hud = hud
 	real_view._picker.mode = mode
+	hud.counted.marks = [_mark("sample", Rect2(20, 20, 10, 10))]
 	return hud.counted
 
 
-class NoGroundContext extends Map3DContext:
+## The camera of a view over the sky: no ray meets the ground.
+class NoGroundCamera extends Map3DCameraView:
 	var ground_calls := 0
 	func ground_at(_pos: Vector2) -> Variant:
 		ground_calls += 1
@@ -131,7 +142,7 @@ func test_a_town_is_still_clickable_with_no_dot_shown_in_the_no_dot_gap() -> voi
 	var burg: Dictionary = session.kernel.data.burgs[code]
 	var house_m: float = session.kernel.data.bal("map3d_house_view_m")
 	var ctx := v.context()
-	var min_m := Map3DGeometry.settlement_dot_min_view_m(session.kernel.data, ctx.meta, ctx.view_size.y)
+	var min_m := Map3DGeometry.settlement_dot_min_view_m(session.kernel.data, ctx.meta, ctx.cam.view_size.y)
 	assert_gt(min_m, house_m, "the fixture's no-dot gap must be non-empty")
 	var ring_m := float(session.kernel.data.map3d_settlements[String(burg["group"])]["max_view_m"]) * Map3DLayerSettlements.fade_start()
 	var far_m := minf(min_m, ring_m)
@@ -157,16 +168,15 @@ func test_a_waiting_courier_yields_the_click_to_the_town_under_him() -> void:
 		{"action_code": "ARMY_GARRISON"}))
 	var layer := v.get_node("Viewport/World/Couriers") as Map3DLayerCouriers
 	var at := Vector2.ZERO
-	for e: Dictionary in v.context().projected_settlements():
+	for e: Dictionary in v.context().cam.projected_settlements():
 		if String(e["code"]) == _capital():
 			at = e["screen"]
 	for days in [0, 1]:
 		session.fixture(func(_st: GameState) -> void: c["days"] = days)   # c is the state's own courier
 		layer.refresh()
-		var entry: Dictionary = v._couriers.screen_rects()[int(c["id"])]
-		assert_eq(bool(entry["waiting"]), days == 0)
-		var box := entry["rect"] as Rect2
-		entry["rect"] = Rect2(at - box.size * 0.5, box.size)
+		var entry: Map3DCourierBox = v._couriers.screen_rects()[int(c["id"])]
+		assert_eq(entry.waiting, days == 0)
+		entry.rect = Rect2(at - entry.rect.size * 0.5, entry.rect.size)
 		assert_eq(v.pick_at(at), {"kind": "burg", "code": _capital()} if days == 0 \
 			else {"kind": "courier", "id": int(c["id"])})
 	session.fixture(func(s: GameState) -> void: s.couriers.clear())
@@ -189,30 +199,31 @@ func test_one_symbol_pick_reads_marker_geometry_once() -> void:
 func test_overlapping_symbols_pick_the_top_painted_unit_on_land_and_off_terrain() -> void:
 	var real_view := _view()
 	var at := real_view.size * 0.5
-	assert_not_null(real_view.context().ground_at(at), "first probe is over terrain")
+	assert_not_null(real_view.context().cam.ground_at(at), "first probe is over terrain")
 	var counted := _counted_picker(real_view)
-	counted.marks = [
-		{"code": "covered", "pos": at, "rect": Rect2(at - Vector2(10, 10), Vector2(20, 20))},
-		{"code": "top", "pos": at, "rect": Rect2(at - Vector2(5, 5), Vector2(20, 20))},
-	]
+	counted.marks = [_mark("covered", Rect2(at - Vector2(10, 10), Vector2(20, 20))),
+		_mark("top", Rect2(at - Vector2(5, 5), Vector2(20, 20)))]
 	var picker := real_view._picker
 	assert_eq(picker.pick_at(at), {"kind": "army", "code": "top"}, "later ink covers earlier ink")
 	assert_eq(counted.marker_calls, 1, "overlap resolution reads geometry only once")
-	var sky := NoGroundContext.new(session.kernel.data, WORLD)
+	var real_cam := real_view.context().cam
+	var sky := NoGroundCamera.new(real_view.context(), real_view._qual)
+	sky.camera = real_cam.camera
+	sky.view_size = real_cam.view_size
 	assert_null(sky.ground_at(at))
 	sky.ground_calls = 0
-	picker.ctx = sky
+	picker.cam = sky
 	counted.marker_calls = 0
 	assert_eq(picker.pick_at(at), {"kind": "army", "code": "top"}, "visible ink remains pickable off terrain")
 	assert_eq(counted.marker_calls, 1)
 	assert_eq(sky.ground_calls, 0, "symbol hit precedes terrain lookup")
-	assert_eq(counted.marks[0]["code"], "covered", "picking must not reorder the paint list")
-	picker.ctx = real_view.context()
+	assert_eq((counted.marks[0] as ArmyMark).code, "covered", "picking must not reorder the paint list")
+	picker.cam = real_cam
 	picker.hud = real_view._hud
 	picker.mode = real_view._mode
 
 
-## (有时候我无法选择一个我方军队): round a town the camps' pieces
+## Round a town the camps' pieces
 ## overlap on screen — the near piece's box covers the far one's figures — so
 ## the box whose CENTRE was nearest took the click, and a camped regiment beside
 ## its town was often unclickable until the refill moved it onto the town's
@@ -223,8 +234,8 @@ func test_a_figure_clicked_picks_its_own_regiment_round_a_town() -> void:
 	v.size = Vector2(1600, 900)
 	add_child_autofree(v)
 	v.activate()
-	var cam := v.context().camera
-	var sc := v.context().viewport_px_scale()
+	var cam := v.context().cam.camera
+	var sc := v.context().cam.viewport_px_scale()
 	var units := v.get("_units") as Map3DLayerUnits
 	var me := session.kernel.data.resolve_realm("player_realm")
 	var towns: Array = session.kernel.state.town_seat.keys().filter(func(t: String) -> bool:
@@ -284,7 +295,7 @@ func _first_on_ray(piece: Dictionary, from: Vector3, dir: Vector3) -> float:
 
 
 func test_a_click_on_a_scrum_figure_picks_its_unit() -> void:
-	# the mixed fight (spec 2026-11-21-infantry-melee-scrum-design.md): two units' boxes overlap; the soldier under the click names his
+	# the mixed fight: two units' boxes overlap; the soldier under the click names his
 	var figures := {"A": [Rect2(0, 0, 10, 20), Rect2(40, 0, 10, 20)], "B": [Rect2(20, 0, 10, 20)]}
 	assert_eq(Map3DPicker.figure_at(figures, Vector2(25, 10)), "B", "inside only B's soldier")
 	assert_eq(Map3DPicker.figure_at(figures, Vector2(45, 10)), "A")

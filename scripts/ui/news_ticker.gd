@@ -1,7 +1,6 @@
 class_name NewsTicker
 extends Control
-## The news bar (user request 2026-08-31, remade 2026-09-14): a
-## TRANSLUCENT rounded bar in the gap between the map and the bottom tab bar,
+## The news bar: a TRANSLUCENT rounded bar in the gap between the map and the bottom tab bar,
 ## where the realm's news crawls right to left. It moves only while TIME
 ## RUNS — pausing the clock stops the crawl where it is — and every headline
 ## is kept, dated, in a history the LOG button opens. Purely presentational:
@@ -55,6 +54,12 @@ func _ready() -> void:
 	session.news_published.connect(add_item)
 	if not UiPalette.war_table():
 		_dress_leather()
+
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
 
 ## The glass bar's LOG in the current language: the scene's word, in capitals.
 func reword() -> void:

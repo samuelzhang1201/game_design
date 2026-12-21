@@ -132,7 +132,7 @@ func test_a_point_or_regiment_subject_only_closes_the_board() -> void:
 	assert_signal_not_emitted(view, "province_selected")
 
 
-## M3 (final review): a receipt's subject is its regiment — Show on map
+## A receipt's subject is its regiment — Show on map
 ## opens the regiment's card, not only the view.
 func test_a_receipts_regiment_opens_its_card() -> void:
 	var r: GameRoot = await _court()

@@ -1,5 +1,5 @@
 extends GutTest
-## P4.4d4: a unit's strength counts its fit people by whether their group is in
+## A unit's strength counts its fit people by whether their group is in
 ## contact. Hand-computed with battle_group_contact_m 100, battle_reserve_permille 500.
 const SuiteData := preload("res://tests/suite_data.gd")
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")

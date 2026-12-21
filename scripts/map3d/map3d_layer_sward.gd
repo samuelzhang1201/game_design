@@ -24,6 +24,10 @@ const PROBES := 6         ## a tile's ground is read at this many points a side
 const REGION_MAP_SIZE := 32  ## Terrain3D's regions a side (its shader's _region_map_size)
 
 var ctx: Map3DContext
+## The camera this part reads (Map3DCameraView), given at bind.
+var cam: Map3DCameraView
+## The graphics tier this part follows (Map3DQualityView); unset at bind: high's.
+var qual: Map3DQualityView
 var _themes: Map3DLayerThemes
 ## How the map shows itself (Map3DView's): no grass under a theme.
 var mode := Map3DDisplayMode.new()
@@ -40,8 +44,11 @@ var _eye := Vector3.INF
 var _turns := -1
 
 
-func build(p_ctx: Map3DContext, themes: Map3DLayerThemes, weather: Map3DLayerWeather) -> void:
+func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, themes: Map3DLayerThemes, weather: Map3DLayerWeather,
+		p_qual: Map3DQualityView = null) -> void:
 	ctx = p_ctx
+	cam = p_cam
+	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	_themes = themes
 	_weather = weather
 	_wind = get_node_or_null("../Wind") as Map3DLayerWind
@@ -63,16 +70,16 @@ func tile_count() -> int:
 
 
 func _process(_delta: float) -> void:
-	if _bare == null or ctx.camera == null:
+	if _bare == null or cam.camera == null:
 		return
-	var grain := Map3DQuality.num(ctx.q(), "ground_grain", 1.0)
+	var grain := Map3DQuality.num(qual.q(), "ground_grain", 1.0)
 	if grain != _grain:
 		_grain = grain
-		_themes.apply_quality(ctx.q())  # the ground under them
+		_themes.apply_quality(qual.q())  # the ground under them
 		__make_levels()
-	var eye := ctx.camera.global_position
+	var eye := cam.camera.global_position
 	var reach: float = 0.0 if _levels.is_empty() else _levels[-1]["to"]
-	var on := mode.theme == "" and eye.y - ctx.height_at(ctx.target) < reach
+	var on := mode.theme == "" and eye.y - ctx.height_at(cam.target) < reach
 	for level: Dictionary in _levels:
 		(level["node"] as Node3D).visible = on
 	if not on:

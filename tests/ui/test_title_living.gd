@@ -1,5 +1,5 @@
 extends SessionTest
-## THE LIVING REALM (title plan A; the hero look 2026-10-11):
+## THE LIVING REALM:
 ## on the war table the title's words stand over the live map (the bare table
 ## when, as here headless, no world can be shown) — the name and the ways in
 ## bottom left, the SAME rows as the pause menu top right, the music as a

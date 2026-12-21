@@ -1,6 +1,6 @@
 class_name Map3DSight
 extends RefCounted
-## What the map draws of the armies (spec 2026-10-10-player-sight-and-ghosts),
+## What the map draws of the armies,
 ## behind Map3DContext.regiments / fogged / ghosts: in DEV MODE every realm's
 ## units; else the player's and the foe units the crown SEES (Sighting.seen_foes,
 ## kept while the state, the day and every unit's place stand still — the pieces

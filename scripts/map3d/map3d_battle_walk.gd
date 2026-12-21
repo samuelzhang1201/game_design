@@ -9,7 +9,7 @@ const FILE_OUT := 0.4  ## the last lane sets off this share of the walk after th
 
 ## Which start each target walks from, per target: both sorted along the
 ## battle front (`across`) and paired in order, so the lanes never cross and
-## the figures do not knot up (critic 2026-11-14); fewer starts are shared
+## the figures do not knot up; fewer starts are shared
 ## out. The lanes FILE out: the rider furthest along the unit's way sets off
 ## first, each behind him `delay` (a share of the walk) later, so neighbours
 ## turned to walk never overlap nose to tail, and none step off as clones.
@@ -42,12 +42,11 @@ static func lanes(starts: Array, targets: Array, across: Vector2) -> Array:
 
 ## A figure on its walk from where it stood to a new saved point, {xz, yaw} at
 ## share `t` 0..1: it turns IN PLACE into its way, walks there facing it, and
-## turns in place to its saved facing (2026-12-01: 滑步平移 — a figure
-## that turned while it walked moved sideways in its guard). Each turn takes
+## turns in place to its saved facing. Each turn takes
 ## `turn_share` of the walk, by its angle; one already on its point, or on a
 ## duel's step (`keep_facing`: it faces its foe in and out, Map3DDuelDriver), only turns.
 ## A turn in place is named, `turn` [from yaw, to yaw, its share done], so the figure STEPS it
-## (Map3DUnitTurn.step_figure; 2026-12-05: 直接模型旋转一个角度); a duel's step names none.
+## (Map3DUnitTurn.step_figure: the model turns in place); a duel's step names none.
 static func eased(from_xz: Vector2, from_yaw: float, to_xz: Vector2, to_yaw: float, t: float, stand_deg := 0.0,
 		keep_facing := false) -> Dictionary:
 	if t >= 1.0:

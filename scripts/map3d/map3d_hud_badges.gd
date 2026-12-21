@@ -18,11 +18,11 @@ func badges() -> Array:
 		return []
 	# Asked twice a frame while the pointer moves under MANORS — the HUD's draw
 	# and Map3DPicker.pick_at — so it is cut once per camera pose, exactly as
-	# Map3DHudLandmarks.marks() is (final review 2026-09-20). Same key shape:
+	# Map3DHudLandmarks.marks() is. Same key shape:
 	# the pose, the view's size, the render scale, the layer's own switch and
 	# the date (the ledger's output moves with the month).
-	var st := ctx.state()
-	var key := [ctx.camera.global_transform, ctx.view_size, ctx.viewport_px_scale(),
+	var st := src.game.state()
+	var key := [cam.camera.global_transform, cam.view_size, cam.viewport_px_scale(),
 		src.mode.theme, st.tick if st != null else 0, st.day if st != null else 0]
 	if key == _key:
 		return _cache
@@ -33,22 +33,22 @@ func badges() -> Array:
 
 func _cut() -> Array:
 	var repo := ctx.repo
-	var camera := ctx.camera
-	var s := ctx.viewport_px_scale()
+	var camera := cam.camera
+	var s := cam.viewport_px_scale()
 	var m_per_pack := float(ctx.meta.get("m_per_px", 50.0))
 	var fov := repo.bal("map3d_fov_deg")
-	var h := maxf(ctx.view_size.y, 1.0)
+	var h := maxf(cam.view_size.y, 1.0)
 	var eye := camera.global_position
-	var frame := Rect2(Vector2.ZERO, ctx.view_size).grow(repo.bal("map_manor_badge_px") * 2.0)
+	var frame := Rect2(Vector2.ZERO, cam.view_size).grow(repo.bal("map_manor_badge_px") * 2.0)
 	var all := MapEconomy.manors(repo)
 	var out: Array = []
 	for id: int in all:
 		var m: Dictionary = all[id]
 		var cell: int = int(m["cell"])
-		# The fog (Intel, spec 2026-09-28 §1): a badge is a true output figure,
+		# The fog (Intel): a badge is a true output figure,
 		# so it wears only on land the crown controls. No session here — Intel
-		# and ctx.state() are kernel-side.
-		if Intel.level(ctx.repo, ctx.state(), {"kind": "manor", "cell": cell, "code": "", "x": 0, "y": 0}) != "full":
+		# and src.game.state() are kernel-side.
+		if Intel.level(ctx.repo, src.game.state(), {"kind": "manor", "cell": cell, "code": "", "x": 0, "y": 0}) != "full":
 			continue
 		var ground := ctx.cell_ground(id)
 		if camera.is_position_behind(ground):
@@ -65,13 +65,18 @@ func _cut() -> Array:
 				break
 		if burg == "":
 			continue
-		out.append({"cell": id, "burg": burg, "good": String(m["good"]),
-			"units": float(m["units"]), "center": center})
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		if a["units"] == b["units"]:
-			return int(a["cell"]) < int(b["cell"])
-		return a["units"] > b["units"])
-	var target_scale := m_per_pack / ctx.metres_per_pixel()
+		var badge := ManorBadge.new()
+		badge.cell = id
+		badge.burg = burg
+		badge.good = String(m["good"])
+		badge.units = float(m["units"])
+		badge.center = center
+		out.append(badge)
+	out.sort_custom(func(a: ManorBadge, b: ManorBadge) -> bool:
+		if a.units == b.units:
+			return a.cell < b.cell
+		return a.units > b.units)
+	var target_scale := m_per_pack / cam.metres_per_pixel()
 	return ManorBadges.place(repo, out, target_scale >= repo.bal("map_manor_label_min_scale"))
 
 

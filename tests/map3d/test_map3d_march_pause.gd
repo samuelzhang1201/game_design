@@ -35,7 +35,7 @@ func test_a_marching_piece_holds_still_on_a_pause_and_goes_on_from_there() -> vo
 			break
 	var row := Units.row(repo, code, session.kernel.state)
 	var px := Vector2(float(row["x"]), float(row["y"]))
-	v.look_at_pack(px, Map3DGeometry.distance_for_bar(repo, v._ctx.meta, repo.bal("map3d_unit_symbol_leave_scale") * 0.5, v._ctx.view_size.y))
+	v.look_at_pack(px, Map3DGeometry.distance_for_bar(repo, v._ctx.meta, repo.bal("map3d_unit_symbol_leave_scale") * 0.5, v._ctx.cam.view_size.y))
 	session.fixture(func(st: GameState) -> void:
 		ArmyRoute.set_march_m(repo, st, code, ArmyRoute.pack_to_metres(repo, px) + Vector2i(40000, 0)))
 	units.step(0.0)

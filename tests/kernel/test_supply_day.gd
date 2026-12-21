@@ -1,7 +1,7 @@
 extends GutTest
 const People := preload("res://tests/fixtures/military_people.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
-## The day's supply step (spec 2026-10-07-army-supply-lines §3.2–3.4).
+## The day's supply step.
 
 var repo: DataRepository
 var s: GameState
@@ -21,8 +21,7 @@ func before_each() -> void:
 	m.attributes["integrity"] = 50
 	var codes: Array = s.regiments.keys()
 	codes.sort()
-	# in the field: camped by no town (spec 2026-10-07-army-split-and-ground
-	# §4.1), so no town tops it up
+	# in the field: camped by no town, so no town tops it up
 	for c in codes:
 		var reg := Units.row(repo, String(c))
 		if String(reg.get("is_naval", "0")) != "1" and ArmyGround.camped_by(repo, s, String(c)) == "":
@@ -35,8 +34,8 @@ func before_each() -> void:
 	assert_ne(town, "", "a regiment in the field with a town in reach")
 	s.supply_lines[code] = SupplyLines.new_record(town, 1000, 1)
 	s.supply_lines[code]["state"] = SupplyLines.FLOWING
-	# every OTHER regiment carries more than it may take (ruling R4), so no
-	# town refill draws on the stores or buys from a house today
+	# every OTHER regiment carries more than it may take, so no town refill
+	# draws on the stores or buys from a house today
 	for c in codes:
 		if String(c) == code:
 			continue
@@ -88,7 +87,7 @@ func _use() -> int:
 	return ArmyStores.supply_use(repo, Units.row(repo, code, s), s)
 
 ## A town's stock set by hand, the two metrics synced to it so the day's
-## reconcile has nothing to absorb (ruling R4).
+## reconcile has nothing to absorb.
 func _stock(t: String, crown: int, lord: int, house: int) -> void:
 	s.town_stock[t] = {"crown": crown, "lord": lord, "house": house}
 	TownStores.sync_metrics(repo, s)
@@ -312,7 +311,7 @@ func test_a_line_follows_a_marching_column() -> void:
 	assert_ne(SupplyLines.road_km(repo, SupplyLines.road_px(repo, s, code, town)), before)
 
 ## An ORDERED line waits on its courier; a courier lost on the road (or one
-## no longer riding at all) leaves nothing to wait for (Task 6's deferral).
+## no longer riding at all) leaves nothing to wait for.
 func _order_point() -> void:
 	s.supply_lines.erase(code)
 	s.metrics["treasury"] = 1000.0
@@ -327,7 +326,7 @@ func test_an_ordered_line_waits_while_its_courier_rides() -> void:
 	assert_eq(String(SupplyLines.line(s, code).get("state", "")), SupplyLines.ORDERED)
 	assert_false(_has(ev, "cancelled", code))
 
-## Final review 2: a lost courier is not a lost town — its own letter.
+## A lost courier is not a lost town — its own letter.
 func test_an_ordered_line_whose_courier_is_lost_says_the_orders_never_came() -> void:
 	_order_point()
 	s.couriers.clear()
@@ -513,9 +512,9 @@ func _quartered_off_the_depot() -> String:
 			return String(c)
 	return ""
 
-## Its own town run dry (final review 1), a regiment quartered there takes
-## the rest of its load from the depot — crown, then lord, never a house's
-## stock there — free of cartage, and the dispatch says so once.
+## Its own town run dry, a regiment quartered there takes the rest of its
+## load from the depot — crown, then lord, never a house's stock there —
+## free of cartage, and the dispatch says so once.
 func test_a_regiment_whose_town_is_dry_is_fed_from_the_depot() -> void:
 	s.supply_lines.clear()
 	var c := _quartered_off_the_depot()

@@ -1,14 +1,11 @@
 class_name Map3DDuelScrum
 extends RefCounted
-## The mixed fight in the duel driver (spec 2026-11-21-infantry-melee-scrum-design.md;
-## 双方兵人应该在战场上混在一起): per battle one fighting ZONE per opposed unit
-## pairing, each unit fighting in its own lane (Map3DScrum.lanes; spec
-## 2026-12-03-battle-standoff-and-lanes §3), a point in it per figure (hashed, then
-## kept while its zone is), each pair met at its blows' reach (Map3DDuel.pair_spacing)
-## along its `pair_axis` and the rest pushed apart to `space_h` in bounded passes, `pass_rate` a second of the running clock
-## (partners never, a pair moved whole), easing to none over `settle_passes`: fighters hold
-## their ground and a newcomer finds room around them. A figure's `duel_offset` is its point less its stand: the battle
-## walk takes it there paced, the saved point never moves. View-only.
+## The mixed fight in the duel driver: per battle one fighting ZONE per opposed unit pairing, each unit fighting in its own
+## lane (Map3DScrum.lanes), a point in it per figure (hashed, then kept while its zone is), each pair met at its blows'
+## reach (Map3DDuel.pair_spacing) along its `pair_axis` and the rest pushed apart to `space_h` in bounded passes,
+## `pass_rate` a second of the running clock (partners never, a pair moved whole), easing to none over `settle_passes`:
+## fighters hold their ground and a newcomer finds room around them. A figure's `duel_offset` is its point less its stand:
+## the battle walk takes it there paced, the saved point never moves. View-only.
 
 var _pts: Dictionary = {}  ## battle id -> {figure key: its point in its zone, world XZ}
 var _lanes: Dictionary = {}  ## battle id -> Map3DScrum.lanes (world XZ)
@@ -25,8 +22,8 @@ func lanes_of(id: int) -> Array: return _lanes.get(id, [])
 
 ## Where `code`'s stands on its saved stand-off line lie from its stands now, world XZ
 ## (BattleDeployment.line_offset_m): the battlefield is the ground between the LINES.
-static func line_back(ctx: Map3DContext, battle: Dictionary, code: String) -> Vector2:
-	var off := BattleDeployment.line_offset_m(ctx.repo, ctx.state(), battle, code)
+static func line_back(ctx: Map3DContext, game: Map3DGameView, battle: Dictionary, code: String) -> Vector2:
+	var off := BattleDeployment.line_offset_m(ctx.repo, game.state(), battle, code)
 	return ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo, off)) - ctx.to_world(Vector2.ZERO) if off != Vector2i.ZERO else Vector2.ZERO
 
 
@@ -239,7 +236,7 @@ func aim(f: Dictionary, foes: Array, tune: Dictionary) -> bool:
 	var was: Vector2 = child.get("duel_offset", Vector2.INF)
 	var step_max := float(tune["step_max_h"]) * float(f["h"])
 	if was == Vector2.INF:
-		child["pace"] = float(tune.get("charge_pace", 1.0))  # into the fight at the charge (2026-12-05: 快速行进到战场)
+		child["pace"] = float(tune.get("charge_pace", 1.0))  # into the fight at the charge
 	else:
 		child.erase("pace")
 	var yaw := Map3DUnits.facing_yaw(Map3DDuel.strike_heading(near - me, f.get("art", {})), float(child.get("stand_deg", 0.0))) if near != Vector2.INF \

@@ -2,7 +2,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## Nodes and edges are added, changed or removed at any time, in data
-## (spec 2026-09-30-ledger-galaxy-design §3b): a new type, a new link type,
+## A new type, a new link type,
 ## single nodes and edges written down — with no code.
 
 var data: DataRepository
@@ -97,7 +97,7 @@ func test_a_static_node_has_a_card() -> void:
 	assert_has(card["lines"], "Pilgrims leave coin here.")
 
 
-## Final review I3 (option b): folding is open only as far as the code can
+## Folding is open only as far as the code can
 ## place a star — validate names a row that folds into anything but a
 ## province, a foldable type nothing places in a province, and a governed
 ## flow's type that folds (its threads carry a governor's word).
@@ -117,7 +117,7 @@ func test_validate_refuses_what_cannot_fold() -> void:
 		"%s: a governed flow (ledger_governance.csv) must not fold" % flow_type)
 
 
-## Final review minors: a cluster row names a ledger_palette.csv colour and a
+## A cluster row names a ledger_palette.csv colour and a
 ## ledger_lenses.csv lens — a message, never a crash where it is drawn.
 func test_validate_names_a_clusters_unknown_colour_and_lens() -> void:
 	var c: Dictionary = data.ledger_clusters[0]

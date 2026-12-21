@@ -1,5 +1,5 @@
 extends GutTest
-## Armies as selection groups (spec 2026-11-27-army-groups-design): forming,
+## Armies as selection groups: forming,
 ## names from data, one group per regiment, dissolving, the day's reconcile
 ## and the save round-trip.
 const SuiteData := preload("res://tests/suite_data.gd")

@@ -1,5 +1,5 @@
 extends GutTest
-## The officer's view over the table (spec 2026-10-02-war-room-v2 §1.1): it
+## The officer's view over the table: it
 ## turns all the way round, its pitch follows the distance, it stays inside
 ## the room, and the compass eases it back to the sheet's foot.
 

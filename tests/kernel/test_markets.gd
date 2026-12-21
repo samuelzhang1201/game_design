@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Markets and trade routes (spec 2026-09-30-ledger-industry-trade-design, M6).
+## Markets and trade routes.
 
 var data: DataRepository
 var s: GameState
@@ -94,8 +94,8 @@ func test_a_route_sums_its_deals_by_buyer_kingdom() -> void:
 	var sum := 0.0
 	var n := 0
 	for d: Dictionary in data.deals:
-		# only a realm MARKET sells abroad (Task 3 review ruling): a town's
-		# sale supplies a market, domestic and never tolled
+		# only a realm MARKET sells abroad: a town's sale supplies a
+		# market, domestic and never tolled
 		if String(d["seller_type"]) == "market" \
 				and MarketSystem.kingdom_of_party(data, s, "market", String(d["seller"])) == realm \
 				and MarketSystem.kingdom_of_party(data, s, String(d["buyer_type"]), String(d["buyer"])) == String(r["kingdom"]):
@@ -123,7 +123,7 @@ func _tolls() -> int:
 		n += int(r["toll"])
 	return n
 
-## Task 3 review ruling: only a realm MARKET sells abroad. Counting a
+## Only a realm MARKET sells abroad. Counting a
 ## town's sales made LOSING the home province raise the crown's tolls (its
 ## towns' sales into its market turned foreign on the realm's side).
 func test_losing_a_province_and_its_market_never_raises_the_tolls() -> void:
@@ -202,7 +202,7 @@ func test_a_venal_steward_skims_the_tolls_into_his_own_books() -> void:
 	var skimmed := 0
 	var tolls := 0
 	for r: Dictionary in routes:
-		# the toll floors ONCE (Task 3 review ruling)
+		# the toll floors ONCE
 		@warning_ignore("integer_division")
 		var claimed := int(r["value"]) * int(data.bal("trade_toll_permille")) * int(g["efficiency"]) / 1000000
 		assert_eq(int(r["claimed"]), claimed)
@@ -305,7 +305,7 @@ func test_buying_at_a_realm_market_pays_its_basket_price() -> void:
 	assert_eq(int(s.metrics["treasury"]), 1000 - price - 1, "the market's price and the factor's paperwork fee")
 	assert_lt(price, int(roundf(100.0 * (1.0 + data.bal("goods_trade_spread")))), "cheaper than the factor")
 
-## Final fix wave, Minor9: a market trades at its own basket price, not the
+## A market trades at its own basket price, not the
 ## factor's flat rate, so a refusal at a market must not blame "the
 ## factor's cut" — a plain (no-market) refusal still does, since that one
 ## really is the factor's.

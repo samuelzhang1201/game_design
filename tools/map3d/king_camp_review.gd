@@ -99,7 +99,7 @@ func _site(ctx: Map3DContext, origin: Vector2, case: String, view: Map3DView, co
 	for candidate: Dictionary in candidates.slice(0, 180):
 		var metres := ArmyRoute.pack_to_metres(ctx.repo, candidate["at"])
 		presenter.apply_snapshot({"absolute_day": session.kernel.state.absolute_day(), "camps": {"review": {"phase": "camped", "build_progress": 1000, "site": {"x_m": metres.x, "y_m": metres.y}}}})
-		presenter.sync(view._units,ctx,"review",piece,Vector2.ZERO,0.0,scale_m,view._units.camp_back_m)
+		presenter.sync(view._units, ctx, ctx.game, view._qual.road_step(), "review",piece,Vector2.ZERO,0.0,scale_m,view._units.camp_back_m)
 		var facilities: Array = (presenter.camps["review"] as Node3D).get_meta("facilities", [])
 		var shown := facilities.filter(func(f: Dictionary) -> bool: return bool(f["placed"])).size()
 		if shown > shown_best:
@@ -133,4 +133,4 @@ func _process(delta: float) -> void:
 			for f: Dictionary in camp.get_meta("facilities", []):
 				var part: Node3D = f["node"]
 				print("p33 part ", part.name, " placed=", f["placed"], " position=", part.global_position, " visible=", part.visible)
-		print("p33 king pos=", view._king.position, " global=", view._king.global_position, " box=", view._king.screen_rect(), " camera=", view._ctx.camera.global_position, " target=", view.context().target, " size=", view.size)
+		print("p33 king pos=", view._king.position, " global=", view._king.global_position, " box=", view._king.screen_rect(), " camera=", view._ctx.cam.camera.global_position, " target=", view.context().cam.target, " size=", view.size)

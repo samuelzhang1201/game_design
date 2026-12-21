@@ -65,10 +65,10 @@ func test_frozen_capture_checks_actual_nodes_and_unchanged_state() -> void:
 	state.battles = [{"att": [code], "def": [], "groups": {code: [
 		{"count": 1, "role": "front", "x_m": 200, "y_m": 300}]}, "group_facing": {code: 90}}]
 	var ctx := Map3DContext.new(repo, {"pack_origin": [-100, 50], "m_per_px": 2.0})
-	ctx.state_fn = func() -> GameState: return state
-	var piece := Map3DBattleGroups.build(repo, Units.row(repo, code, state), Map3DBattleGroups.sample(ctx, code))
+	ctx.game.state_fn = func() -> GameState: return state
+	var piece := Map3DBattleGroups.build(repo, Units.row(repo, code, state), Map3DBattleGroups.sample(ctx, ctx.game, code))
 	add_child_autofree(piece["node"])
-	Map3DBattleGroups.place(ctx, piece, Vector2.ZERO, 1.6, false)
+	Map3DBattleGroups.place(ctx, ctx.cam, piece, Vector2.ZERO, 1.6, false)
 	var measured := {code: Map3DBattleGroups.evidence(piece)}
 	assert_eq(shot.battle_capture_check(ctx, measured, "same", "same").get("error", ""), "")
 	assert_ne(shot.battle_capture_check(ctx, measured, "before", "after").get("error", ""), "")
@@ -94,7 +94,7 @@ func test_invalid_or_legacy_save_is_rejected_before_world_startup() -> void:
 	var code := String(state.regiments.keys()[0])
 	preload("res://tests/kernel/personnel_helpers.gd").replace(repo, state, code, 1)
 	var ctx := Map3DContext.new(repo, {})
-	ctx.state_fn = func() -> GameState: return state
+	ctx.game.state_fn = func() -> GameState: return state
 	assert_ne(shot.battle_capture_source(ctx).get("error", ""), "")
 	state.battles = [{"att": [code], "def": [], "groups": {code: [
 		{"count": 2, "role": "front", "x_m": 200, "y_m": 300}]}, "group_facing": {code: 90}}]
@@ -141,11 +141,11 @@ class CaptureView extends Map3DView:
 	func _init() -> void:
 		_rig = capture_rig
 	func look_at_pack(pack_px: Vector2, at_distance: float = -1.0) -> void:
-		_ctx.target = pack_px
-		_ctx.distance = at_distance
+		_ctx.cam.target = pack_px
+		_ctx.cam.distance = at_distance
 	func look_at_home(at_distance: float) -> void:
-		_ctx.target = Vector2(10, 20)
-		_ctx.distance = at_distance
+		_ctx.cam.target = Vector2(10, 20)
+		_ctx.cam.distance = at_distance
 
 
 func test_frame_camera_applies_default_and_requested_yaw_without_state_writes() -> void:
@@ -160,7 +160,7 @@ func test_frame_camera_applies_default_and_requested_yaw_without_state_writes() 
 	var repo := preload("res://tests/suite_data.gd").repo()
 	var state := preload("res://tests/suite_data.gd").campaign(repo, 7)
 	view._ctx = Map3DContext.new(repo, {})
-	view._ctx.state_fn = func() -> GameState: return state
+	view._ctx.game.state_fn = func() -> GameState: return state
 	var before := SaveLoad.state_hash(state)
 	shot._zoom3d = 400.0
 	shot.frame_camera(view)

@@ -27,8 +27,8 @@ func test_a_walk_starts_where_it_stood_and_ends_on_the_saved_point() -> void:
 	assert_eq(Map3DBattleWalk.eased(to, 1.0, to, 2.0, 0.5)["xz"], to, "a group already on its point only turns")
 
 
-## 2026-12-01 (滑步平移): a figure that turned while it walked moved sideways in its
-## guard. Now it moves only while facing its way: off its two ends, every frame's yaw is the way.
+## a figure that turned while it walked moved sideways in its guard. Now it moves only while
+## facing its way: off its two ends, every frame's yaw is the way.
 func test_a_walking_figure_never_crabs() -> void:
 	var from := Vector2(0, 0)
 	var to := Vector2(30, 40)
@@ -74,16 +74,16 @@ func test_entering_a_battle_walks_the_figures_in() -> void:
 	var state := preload("res://tests/fixtures/battle_scenario.gd").contact(repo, 10)
 	var foe := String(state.foes.keys()[0])
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
-	ctx.state_fn = func() -> GameState: return state
-	ctx.view_size = Vector2(2560, 1600)
-	ctx.camera = Camera3D.new()
-	add_child_autofree(ctx.camera)
+	ctx.game.state_fn = func() -> GameState: return state
+	ctx.cam.view_size = Vector2(2560, 1600)
+	ctx.cam.camera = Camera3D.new()
+	add_child_autofree(ctx.cam.camera)
 	var here := ctx.to_world(ArmyRoute.position_of(repo, state, Units.row(repo, foe, state)))
-	ctx.camera.position = Vector3(here.x, 500, here.y + 500)
-	ctx.camera.look_at(Vector3(here.x, 0, here.y))
+	ctx.cam.camera.position = Vector3(here.x, 500, here.y + 500)
+	ctx.cam.camera.look_at(Vector3(here.x, 0, here.y))
 	var layer := Map3DLayerUnits.new()
 	add_child_autofree(layer)
-	layer.bind(ctx)
+	layer.bind(ctx, ctx.cam, ctx.game)
 	layer.shown = true
 	layer.refresh()
 	var block: Dictionary = layer.built_piece(foe)
@@ -120,24 +120,24 @@ func test_a_loaded_save_places_its_battle_without_a_walk() -> void:
 	var state := preload("res://tests/fixtures/battle_scenario.gd").contact(repo, 10)
 	var foe := String(state.foes.keys()[0])
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
-	ctx.state_fn = func() -> GameState: return state
-	ctx.view_size = Vector2(2560, 1600)
-	ctx.camera = Camera3D.new()
-	add_child_autofree(ctx.camera)
-	ctx.camera.position = Vector3(0, 500, 500)
-	ctx.camera.look_at(Vector3.ZERO)
+	ctx.game.state_fn = func() -> GameState: return state
+	ctx.cam.view_size = Vector2(2560, 1600)
+	ctx.cam.camera = Camera3D.new()
+	add_child_autofree(ctx.cam.camera)
+	ctx.cam.camera.position = Vector3(0, 500, 500)
+	ctx.cam.camera.look_at(Vector3.ZERO)
 	var here := ctx.to_world(ArmyRoute.position_of(repo, state, Units.row(repo, foe, state)))
-	ctx.camera.position = Vector3(here.x, 500, here.y + 500)
-	ctx.camera.look_at(Vector3(here.x, 0, here.y))
+	ctx.cam.camera.position = Vector3(here.x, 500, here.y + 500)
+	ctx.cam.camera.look_at(Vector3(here.x, 0, here.y))
 	var layer := Map3DLayerUnits.new()
 	add_child_autofree(layer)
-	layer.bind(ctx)
+	layer.bind(ctx, ctx.cam, ctx.game)
 	layer.shown = true
 	layer.refresh()
 	assert_true(layer.built_piece(foe).has("seat_key"), "the block stood seated before the load")
 	var loaded := GameState.from_dict(state.to_dict())   # another state object: a save loaded
 	assert_false(BattleContacts.discover_contacts(repo, loaded).is_empty())
-	ctx.state_fn = func() -> GameState: return loaded
+	ctx.game.state_fn = func() -> GameState: return loaded
 	layer.refresh()
 	var piece: Dictionary = layer.built_piece(foe)
 	assert_eq(piece.get("layout", ""), "physical_groups")
@@ -218,26 +218,26 @@ func test_a_duellist_is_left_to_its_driver() -> void:
 	assert_almost_eq(anim.speed_scale, 0.7, 0.0001, "the duel driver paces its own steps")
 
 
-## 2026-12-01 (飘在地图上): a battle figure was raised to the HIGHEST ground under its
-## footprint and stood upright, so on a hillside its feet hung over the ground by the slope
-## across its footprint. Now it sits as a marching piece does (Map3DUnits.seat_at): tilted with
-## its own ground, its origin at that ground plus the seat's clearance.
+## a battle figure was raised to the HIGHEST ground under its footprint and stood upright, so
+## on a hillside its feet hung over the ground by the slope across its footprint. Now it sits
+## as a marching piece does (Map3DUnits.seat_at): tilted with its own ground, its origin at
+## that ground plus the seat's clearance.
 func test_battle_figures_stand_on_a_hillside() -> void:
 	var repo := SuiteData.open_country(SuiteData.repo())
 	var state := preload("res://tests/fixtures/battle_scenario.gd").contact(repo, 10)
 	var foe := String(state.foes.keys()[0])
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
-	ctx.state_fn = func() -> GameState: return state
+	ctx.game.state_fn = func() -> GameState: return state
 	ctx.height_fn = func(xz: Vector2) -> float: return 0.12 * xz.x - 0.05 * xz.y  # a plane, grade 0.13
-	ctx.view_size = Vector2(2560, 1600)
-	ctx.camera = Camera3D.new()
-	add_child_autofree(ctx.camera)
+	ctx.cam.view_size = Vector2(2560, 1600)
+	ctx.cam.camera = Camera3D.new()
+	add_child_autofree(ctx.cam.camera)
 	var here := ctx.to_world(ArmyRoute.position_of(repo, state, Units.row(repo, foe, state)))
-	ctx.camera.position = Vector3(here.x, 500, here.y + 500)
-	ctx.camera.look_at(Vector3(here.x, 0, here.y))
+	ctx.cam.camera.position = Vector3(here.x, 500, here.y + 500)
+	ctx.cam.camera.look_at(Vector3(here.x, 0, here.y))
 	var layer := Map3DLayerUnits.new()
 	add_child_autofree(layer)
-	layer.bind(ctx)
+	layer.bind(ctx, ctx.cam, ctx.game)
 	layer.shown = true
 	layer.refresh()
 	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())

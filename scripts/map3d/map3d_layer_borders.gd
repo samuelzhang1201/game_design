@@ -1,13 +1,17 @@
 class_name Map3DLayerBorders
 extends RefCounted
-## The kingdom borders, the province seams and the hovered kingdom's outline
-## (spec 2026-09-20 §1), drawn as ribbons through Map3DLayerLines
+## The kingdom borders, the province seams and the hovered kingdom's outline,
+## drawn as ribbons through Map3DLayerLines
 ## (Lines/KingdomBand, KingdomHalo, Kingdoms, Seams, Hover, and RealmGlow round
 ## the player's own realm) from the live
 ## MapOwnership outlines, and rebuilt only when ownership moves — the same
 ## signature WorldMapView keys its rings on.
 
 var ctx: Map3DContext
+## The game this part draws (Map3DGameView), given at bind.
+var game: Map3DGameView
+## The graphics tier this part follows (Map3DQualityView); unset at bind: high's.
+var qual: Map3DQualityView
 var lines: Map3DLayerLines
 var _sig := 0
 ## The hovered kingdom ("" none) and each kingdom's draped mesh, kept until
@@ -16,15 +20,17 @@ var _hover := ""
 var _hover_meshes: Dictionary = {}
 
 
-func bind(p_ctx: Map3DContext, p_lines: Map3DLayerLines) -> void:
+func bind(p_ctx: Map3DContext, p_game: Map3DGameView, p_lines: Map3DLayerLines, p_qual: Map3DQualityView = null) -> void:
+	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	ctx = p_ctx
+	game = p_game
 	lines = p_lines
 
 
 ## Rebuild the realm band, the halo, the ink and the seams if ownership moved
 ## since they were built (the signature WorldMapView keys its rings on).
 func refresh() -> bool:
-	var st := ctx.state()
+	var st := game.state()
 	var sig := 0 if st == null else hash([st.province_owner.hash(), st.manor_province.hash()])
 	if sig == _sig and lines.line_mesh("Kingdoms") != null:
 		return false
@@ -37,9 +43,9 @@ func refresh() -> bool:
 
 func _build(st: GameState) -> void:
 	var repo := ctx.repo
-	var step := ctx.line_step()
-	# The kingdom border (spec 2026-09-19-map3d-border-look,
-	# replacing the thin solid black line): a band in the realm's
+	var step := qual.line_step()
+	# The kingdom border
+	# (replacing the thin solid black line): a band in the realm's
 	# own colour inside each outline, fading inward — ONE mesh, the colour per
 	# vertex; where two kingdoms meet each draws its band on its own side — a
 	# pale halo, and the warm ink line over both.
@@ -53,7 +59,7 @@ func _build(st: GameState) -> void:
 		for r: PackedVector2Array in Map3DBorders.inward_rings(own):
 			bands.append(r)
 			band_colours.append(c)
-	# the coast is the shore's to draw (look route 2026-09-30): the ink, the
+	# the coast is the shore's to draw: the ink, the
 	# halo and the band keep to the land borders
 	# (without a terrain — a fixture — every point would read as water)
 	if _skips_coast():
@@ -78,8 +84,8 @@ func _build(st: GameState) -> void:
 		Map3DPriority.REALM_GLOW)
 
 
-## The player's own realm, lit (王国疆域加一圈淡淡的亮边 —
-## the far view's focal point): its outline's inward rings on land only, which
+## The player's own realm, lit with a faint bright rim (the far
+## view's focal point): its outline's inward rings on land only, which
 ## lines/realm_glow.tres draws as a pale rim fading inward.
 func realm_glow_lines(st: GameState, step: float) -> Array:
 	var code := ctx.repo.resolve_realm("player_realm")
@@ -104,7 +110,7 @@ func _land_only(rings: Array) -> Array:
 
 ## The hovered kingdom's live outline in the border's own ink, wider — the
 ## 2D map's hover ribbon (map3d_hover_border_width_px); "" clears it. Like the
-## border it keeps to the land (visual review 2026-10-05: a hover inked the
+## border it keeps to the land (a hover inked the
 ## whole coast, which is the shore's to draw).
 func draw_hover(kingdom: String) -> void:
 	_hover = kingdom
@@ -113,8 +119,8 @@ func draw_hover(kingdom: String) -> void:
 		lines.put_baked("Hover", mesh, mesh.surface_get_material(0) as ShaderMaterial
 			if mesh != null else null)
 		return
-	var own := Map3DBorders.kingdom_lines(ctx.repo, ctx.state(), ctx.meta,
-		kingdom, ctx.line_step())
+	var own := Map3DBorders.kingdom_lines(ctx.repo, game.state(), ctx.meta,
+		kingdom, qual.line_step())
 	var outline := _land_only(own) if _skips_coast() else own
 	lines.set_lines("Hover", outline, Map3DLayerLines.HOVER, Map3DPriority.HOVER)
 	_hover_meshes[kingdom] = lines.line_mesh("Hover")

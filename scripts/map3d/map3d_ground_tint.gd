@@ -1,7 +1,7 @@
 class_name Map3DGroundTint
 extends RefCounted
 ## The ground's own look and its themes, spliced into the shader Terrain3D
-## generates (specs 2026-09-19-map3d-manor-themes-design, -heights): patch()
+## generates: patch()
 ## rewrites its one ALBEDO line — fields, woods, grain, wind, relief, weather, then
 ## the MANORS tint (cell id from world_cell_index.png, colour from a LUT) or
 ## the HEIGHTS ramp — so the relief, sun and cloud shadows still light it.

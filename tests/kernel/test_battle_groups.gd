@@ -1,5 +1,5 @@
 extends GutTest
-## P4.4d1: representative 100-person groups and their saved whole-metre positions.
+## Representative 100-person groups and their saved whole-metre positions.
 ## Hand-computed: spacing 50 m, depth 40 m (data/battle/balance.csv).
 const SuiteData := preload("res://tests/suite_data.gd")
 const Geometry := preload("res://scripts/kernel/battle_group_geometry.gd")
@@ -250,7 +250,7 @@ func test_counts_table() -> void:
 
 func test_layout_is_the_fixed_block_rotated() -> void:
 	var repo := SuiteData.repo()
-	# One fixed block for every unit (R-H 2026-11-13): facing 90 (+y): across = -x
+	# One fixed block for every unit: facing 90 (+y): across = -x
 	# at 50 m, back = -y at 40 m; slots (-0.5,0), (-0.5,1), (0.5,0).
 	assert_eq(BattleGroups.layout(repo, 3, Vector2i(0, 0), 90),
 		[Vector2i(25, 0), Vector2i(25, -40), Vector2i(-25, 0)] as Array[Vector2i])

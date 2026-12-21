@@ -1,7 +1,7 @@
 class_name CourierCard
 extends RefCounted
-## A courier's fact card for the left column (spec 2026-09-27-courier-core §2,
-## invariant 10), shaped like MapObjects' cards: title, subtitle, painting,
+## A courier's fact card for the left column
+## (invariant 10), shaped like MapObjects' cards: title, subtitle, painting,
 ## fields. The painting is courier_art.csv's, omitted until sub-project D
 ## installs one.
 
@@ -78,9 +78,9 @@ static func weather_short(repo: DataRepository, kind: String) -> Variant:
 
 
 ## Whether the weather here is foul enough for the card's foul-weather
-## painting: it slows a rider to courier_paint_foul_permille or less (spec
-## 2026-09-28-courier-art §4). The card carries the flag; which painting that
-## is, and whether it is installed, is CardArt's (scripts/ui/).
+## painting: it slows a rider to courier_paint_foul_permille or less. The
+## card carries the flag; which painting that is, and whether it is
+## installed, is CardArt's (scripts/ui/).
 static func foul_weather(repo: DataRepository, weather: String) -> bool:
 	var row: Dictionary = repo.weather_kinds.get(weather, {})
 	return not row.is_empty() \

@@ -1,17 +1,16 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
-## Raiding and spoils (spec 2026-10-07-enemy-ai-and-battle-design §5.3): a host
-## in RAID standing at its target takes raid_plunder_permille of the manor's
-## MONTH (whole gold, ManorEconomy's own line) a thirtieth a day, up to that
-## share of the month; the take is its plunder, part of it food for its
-## columns (raid_supply_permille, at a supply unit's gold, never past what
-## they can carry), and a ledger line with its reason off the controlling
-## purse (Ruling 4); the first take marks the manor Raided (a public hazard).
-## A host beaten by the crown hands battle_spoils_permille of its plunder to the
-## strategic stores, once. A host that has stripped its manor bare chooses
-## again. Hosts are placed by hand for the rules and played on the day loop
-## for the whole of it.
+## Raiding and spoils: a host in RAID standing at its target takes
+## raid_plunder_permille of the manor's MONTH (whole gold, ManorEconomy's own
+## line) a thirtieth a day, up to that share of the month; the take is its
+## plunder, part of it food for its columns (raid_supply_permille, at a supply
+## unit's gold, never past what they can carry), and a ledger line with its
+## reason off the controlling purse; the first take marks the manor Raided (a
+## public hazard). A host beaten by the crown hands battle_spoils_permille of
+## its plunder to the strategic stores, once. A host that has stripped its manor
+## bare chooses again. Hosts are placed by hand for the rules and played on the
+## day loop for the whole of it.
 
 var repo: DataRepository
 
@@ -223,7 +222,7 @@ func test_plunder_feeds_the_host() -> void:
 	assert_eq(int(s.ai_hosts[h]["plunder"]), plunder + t2 - food2, "what is not carried as food stays plunder")
 
 
-## --- the crown's books (Ruling 4) ------------------------------------------------
+## --- the crown's books ------------------------------------------------
 
 func test_the_take_is_a_ledger_line_off_the_controlling_purse() -> void:
 	repo.balance["raid_plunder_permille"] = 600.0
@@ -489,17 +488,15 @@ func test_raid_templates_spell_no_kingdom() -> void:
 	assert_eq(found, 2, "raid_begin and raid_spoils are lines of the English table")
 
 
-## --- the tutorial, no orders (the T8 finding: every host went home hungry
-## about day 33) ---------------------------------------------------------------------
+## --- the tutorial, no orders ---------------------------------------------------
 
-## The bound is four months (it was three before the unit clearance, spec
-## the hosts no longer share one stacked point, a raid on a manor
-## runs its own thirty days and the town falls near day 99): a host whose last manor is stripped may come on
+## The bound is four months (the hosts share no stacked point, a raid on a
+## manor runs its own thirty days and the town falls near day 99): a host whose last manor is stripped may come on
 ## a town the crown's camp holds (its garrison, ArmyGround.garrison_town) and
-## sit down to a siege on what it carries until hunger turns it home. Since
-## player siege step 4b an empty town is besieged too (its militia raised):
+## sit down to a siege on what it carries until hunger turns it home. An
+## empty town is besieged too (its militia raised):
 ## the main host sits down before it, its militia break on the first storm
-## (siege_assault_days into the siege, step 5's tuning) and the town falls the
+## (siege_assault_days into the siege) and the town falls the
 ## next day, and the host HOLDs it.
 func test_raiding_keeps_a_host_in_the_field_but_not_for_ever() -> void:
 	var engine := TickEngine.new(repo)
@@ -536,15 +533,15 @@ func test_raiding_keeps_a_host_in_the_field_but_not_for_ever() -> void:
 					func(r: Dictionary) -> bool: return int(r.get("taken", 0)) > 0):
 				raided = h
 		# done: turned for home, or holding a town it took (HOLD never thinks
-		# again; on the pack's real roads, spec 2026-10-10-march-slope-detour,
+		# again; on the pack's real roads,
 		# the raiders come on Castleton and take it)
 		var all_home := true
 		for h: String in EnemyAi.host_codes(s):
 			all_home = all_home and String(s.ai_hosts[h]["mode"]) in EnemyAi.HOMEWARD + [EnemyAi.MODE_HOLD]
 		if all_home and home_by < 0:
 			home_by = today
-	# player siege spec §5 (step 4b): an empty town is besieged, its militia
-	# raised; step 5 paces its fall by siege_assault_days (spec §11 row 5)
+	# an empty town is besieged, its militia
+	# raised; siege_assault_days paces its fall
 	assert_gt(begun, 0, "the main host sits down before a town")
 	assert_eq(storm, begun + int(repo.bal("siege_assault_days")), "its militia meet the first storm siege_assault_days in")
 	assert_eq(fell, storm + 1, "the town falls the day after its militia break")
@@ -555,7 +552,7 @@ func test_raiding_keeps_a_host_in_the_field_but_not_for_ever() -> void:
 		town, begun, storm, fell, raided, home_by])
 
 
-## --- a town target (Ruling 5: an open town is raided like a manor) ----------------
+## --- a town target (an open town is raided like a manor) ----------------
 
 ## A town of the player's realm no regiment of his garrisons; "" for none.
 func _open_town(s: GameState) -> String:

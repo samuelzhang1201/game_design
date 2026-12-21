@@ -1,7 +1,6 @@
 class_name Units
 extends RefCounted
-## One unit's records, read one way everywhere (docs/architecture/ARCHITECTURE_CHANGES.md,
-## step 10). A unit — a regiment of the crown, a foe's host, a fleet — has a
+## One unit's records, read one way everywhere. A unit — a regiment of the crown, a foe's host, a fleet — has a
 ## ROW (the roster: what it is) and, once it has acted, a RECORD in the state
 ## (GameState.regiments for the crown's, GameState.foes for a foe's: where it
 ## stands, its order, its stance, its supplies). Ask here:
@@ -26,7 +25,7 @@ static func record(state: GameState, code: String) -> Dictionary:
 		return state.foes[code]
 	return state.regiments.get(code, {})
 
-## A foe's stored record (spec 2026-10-07-enemy-ai-and-battle §2), else the
+## A foe's stored record, else the
 ## crown's stored one, else what a crown unit would start with. Never writes.
 ## {} for a unit that is neither a foe's nor the crown's.
 static func record_or_start(repo: DataRepository, state: GameState, code: String) -> Dictionary:

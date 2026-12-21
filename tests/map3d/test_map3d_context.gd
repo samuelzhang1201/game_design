@@ -1,6 +1,6 @@
 extends SessionTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Map3DContext (spec 2026-09-20 §1): what every layer of the 3D map shares —
+## Map3DContext: what every layer of the 3D map shares —
 ## the pack <-> world round trip, the ground under a point, the scales and the
 ## camera pose, with no session and no view.
 
@@ -51,77 +51,77 @@ func test_the_height_seam_replaces_the_terrain() -> void:
 
 func test_the_scales_default_to_one() -> void:
 	var c := Map3DContext.new(session.kernel.data, WORLD)
-	assert_eq(c.window_scale(), 1.0)
-	assert_eq(c.render_scale(), 1.0)
-	assert_eq(c.viewport_px_scale(), 1.0)
+	assert_eq(c.cam.window_scale(), 1.0)
+	assert_eq(c.qual.render_scale(), 1.0)
+	assert_eq(c.cam.viewport_px_scale(), 1.0)
 
 
 func test_the_steps_are_the_balance_values() -> void:
-	var c := Map3DContext.new(session.kernel.data, WORLD)
-	assert_eq(c.line_step(), session.kernel.data.bal("map3d_line_step_m"))
-	assert_eq(c.road_step(), session.kernel.data.bal("map3d_road_step_m"))
-	assert_eq(c.river_step(), session.kernel.data.bal("map3d_river_mesh_step_m"))
+	var q := Map3DQualityView.new(session.kernel.data)
+	assert_eq(q.line_step(), session.kernel.data.bal("map3d_line_step_m"))
+	assert_eq(q.road_step(), session.kernel.data.bal("map3d_road_step_m"))
+	assert_eq(q.river_step(), session.kernel.data.bal("map3d_river_mesh_step_m"))
 
 
 func test_the_view_hands_out_its_context() -> void:
 	var v := _view()
 	var c := v.context()
 	assert_not_null(c)
-	assert_eq(c.camera, v._rig.camera())
-	assert_eq(c.target, v.context().target)
-	assert_eq(c.distance, v.context().distance)
-	assert_eq(c.yaw, v.context().yaw)
-	assert_eq(c.state(), session.kernel.state)
-	assert_eq(c.view_size, v.size)
-	assert_eq(c.ground_at(v.size * 0.5), v.context().ground_at(v.size * 0.5))
+	assert_eq(c.cam.camera, v._rig.camera())
+	assert_eq(c.cam.target, v.context().cam.target)
+	assert_eq(c.cam.distance, v.context().cam.distance)
+	assert_eq(c.cam.yaw, v.context().cam.yaw)
+	assert_eq(c.game.state(), session.kernel.state)
+	assert_eq(c.cam.view_size, v.size)
+	assert_eq(c.cam.ground_at(v.size * 0.5), v.context().cam.ground_at(v.size * 0.5))
 
 
 func test_the_view_is_fed_the_kernel_revision() -> void:
 	var c := _view().context()
 	var was := session.kernel.revision
-	assert_eq(int(c.revision_fn.call()), was)
+	assert_eq(int(c.game.revision_fn.call()), was)
 	session.run(&"fixture", [func(st: GameState) -> void: st.day_resolution = st.day_resolution.duplicate()])
-	assert_eq(int(c.revision_fn.call()), session.kernel.revision)
+	assert_eq(int(c.game.revision_fn.call()), session.kernel.revision)
 	assert_gt(session.kernel.revision, was, "a write moves the revision the map is fed")
 
 
 func test_an_answer_is_worked_out_once_a_kernel_revision() -> void:
 	var c := Map3DContext.new(session.kernel.data, WORLD)
 	var now := {"state": GameState.new(), "revision": 4, "made": 0}
-	c.state_fn = func() -> GameState: return now["state"]
+	c.game.state_fn = func() -> GameState: return now["state"]
 	var make := func() -> int:
 		now["made"] += 1
 		return now["made"]
-	assert_eq(c.per_revision(&"key", make), 1)
-	assert_eq(c.per_revision(&"key", make), 2, "no revision fed (a state with no kernel): every call")
-	c.revision_fn = func() -> int: return now["revision"]
-	assert_eq(c.per_revision(&"key", make), 3)
-	assert_eq(c.per_revision(&"key", make), 3, "the same revision keeps the answer")
+	assert_eq(c.game.per_revision(&"key", make), 1)
+	assert_eq(c.game.per_revision(&"key", make), 2, "no revision fed (a state with no kernel): every call")
+	c.game.revision_fn = func() -> int: return now["revision"]
+	assert_eq(c.game.per_revision(&"key", make), 3)
+	assert_eq(c.game.per_revision(&"key", make), 3, "the same revision keeps the answer")
 	now["revision"] = 5
-	assert_eq(c.per_revision(&"key", make), 4, "a new revision works it out anew")
+	assert_eq(c.game.per_revision(&"key", make), 4, "a new revision works it out anew")
 	now["state"] = GameState.new()
-	assert_eq(c.per_revision(&"key", make), 5, "so does another state")
+	assert_eq(c.game.per_revision(&"key", make), 5, "so does another state")
 
 
 func test_a_camera_move_is_announced() -> void:
 	var v := _view()
 	var c := v.context()
-	watch_signals(c)
+	watch_signals(c.cam)
 	v.look_at_home(5000.0)
-	assert_signal_emitted(c, "camera_moved")
-	assert_eq(c.distance, 5000.0)
+	assert_signal_emitted(c.cam, "camera_moved")
+	assert_eq(c.cam.distance, 5000.0)
 
 
 func test_the_target_projects_to_the_middle_of_the_view() -> void:
 	var v := _view()
 	var c := v.context()
-	var p: Variant = c.project(Vector3(c.target.x, c.height_at(c.target), c.target.y))
+	var p: Variant = c.cam.project(Vector3(c.cam.target.x, c.height_at(c.cam.target), c.cam.target.y))
 	assert_not_null(p)
 	assert_almost_eq((p as Vector2).x, v.size.x * 0.5, 1.0)
 	assert_almost_eq((p as Vector2).y, v.size.y * 0.5, 1.0)
-	var hit: Variant = c.ground_at(p as Vector2)
-	assert_almost_eq((hit as Vector3).x, c.target.x, 5.0)
-	assert_almost_eq((hit as Vector3).z, c.target.y, 5.0)
+	var hit: Variant = c.cam.ground_at(p as Vector2)
+	assert_almost_eq((hit as Vector3).x, c.cam.target.x, 5.0)
+	assert_almost_eq((hit as Vector3).z, c.cam.target.y, 5.0)
 
 
 func test_settlement_ground_is_read_at_load_not_per_pose() -> void:
@@ -133,27 +133,27 @@ func test_settlement_ground_is_read_at_load_not_per_pose() -> void:
 		return 5.0
 	v.look_at_home(8000.0)
 	calls[0] = 0
-	var list := c.projected_settlements()
+	var list := c.cam.projected_settlements()
 	assert_gt(list.size(), 0)
 	assert_eq(calls[0], 0, "no terrain lookup per settlement")
-	assert_true(is_same(c.projected_settlements(), list), "the same pose hands back the same list")
+	assert_true(is_same(c.cam.projected_settlements(), list), "the same pose hands back the same list")
 	v.look_at_home(9000.0)
-	assert_false(is_same(c.projected_settlements(), list), "a new pose cuts a new one")
+	assert_false(is_same(c.cam.projected_settlements(), list), "a new pose cuts a new one")
 
 
 func test_the_projected_list_matches_the_marked_burgs() -> void:
 	var v := _view()
 	var c := v.context()
 	var codes: Array = []
-	for e: Dictionary in c.projected_settlements():
+	for e: Dictionary in c.cam.projected_settlements():
 		codes.append(String(e["code"]))
 	assert_eq(codes, c.marked_burgs())
 	var capital := String(session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])
-	var e: Dictionary = c.projected_settlements()[codes.find(capital)]
+	var e: Dictionary = c.cam.projected_settlements()[codes.find(capital)]
 	assert_true(bool(e["shown"]), "the capital is shown at the opening zoom")
 	var burg: Dictionary = session.kernel.data.burgs[capital]
 	v.look_at_pack(Vector2(float(burg["x"]), float(burg["y"])))
-	e = c.projected_settlements()[codes.find(capital)]
+	e = c.cam.projected_settlements()[codes.find(capital)]
 	assert_almost_eq((e["screen"] as Vector2).x, v.size.x * 0.5, 1.0)
 
 
@@ -187,8 +187,8 @@ func test_a_bigger_settlement_has_a_wider_pick_reach_at_the_same_distance() -> v
 	var capital := String(session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])
 	var village := _some_burg("village")
 	assert_ne(village, "", "the pack has a village")
-	var cap_r := c.pick_reach_px(capital, session.kernel.data.map3d_settlements["capital"], 5000.0)
-	var vil_r := c.pick_reach_px(village, session.kernel.data.map3d_settlements["village"], 5000.0)
+	var cap_r := c.cam.pick_reach_px(capital, session.kernel.data.map3d_settlements["capital"], 5000.0)
+	var vil_r := c.cam.pick_reach_px(village, session.kernel.data.map3d_settlements["village"], 5000.0)
 	assert_gt(cap_r, vil_r, "the capital's cluster reaches farther on screen")
 
 
@@ -200,7 +200,7 @@ func test_pick_reach_never_falls_below_the_pick_floor() -> void:
 	var c := v.context()
 	var village := _some_burg("village")
 	assert_ne(village, "", "the pack has a village")
-	var r := c.pick_reach_px(village, session.kernel.data.map3d_settlements["village"], 5000000.0)
+	var r := c.cam.pick_reach_px(village, session.kernel.data.map3d_settlements["village"], 5000000.0)
 	assert_almost_eq(r, session.kernel.data.bal("map3d_pick_px"), 0.01,
 		"far enough that the footprint's screen size shrinks under the floor")
 
@@ -222,7 +222,7 @@ func test_settlement_rects_sizes_on_the_drawn_dot_not_the_footprint() -> void:
 	var v := _view()
 	var c := v.context()
 	var capital := String(session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])
-	var min_m := Map3DGeometry.settlement_dot_min_view_m(session.kernel.data, c.meta, c.view_size.y)
+	var min_m := Map3DGeometry.settlement_dot_min_view_m(session.kernel.data, c.meta, c.cam.view_size.y)
 	var mmi := v._world.get_node("Markers/Capital") as MultiMeshInstance3D
 	var mat := mmi.multimesh.mesh.surface_get_material(0) as ShaderMaterial
 	assert_almost_eq(float(mat.get_shader_parameter("min_view_m")), min_m, 0.001,
@@ -230,7 +230,7 @@ func test_settlement_rects_sizes_on_the_drawn_dot_not_the_footprint() -> void:
 	var burg: Dictionary = session.kernel.data.burgs[capital]
 	var pack_pos := Vector2(float(burg["x"]), float(burg["y"]))
 	v.look_at_pack(pack_pos, min_m * 0.5)
-	var reach := c.pick_reach_px(capital, session.kernel.data.map3d_settlements["capital"], min_m * 0.5)
+	var reach := c.cam.pick_reach_px(capital, session.kernel.data.map3d_settlements["capital"], min_m * 0.5)
 	# 1.4x the floor, not the 2x this was written with: a capital's built
 	# ground is derived from its house COUNT (house_radius_m), and density v5
 	# cut that count from 400 to 100, so the disc this
@@ -242,12 +242,12 @@ func test_settlement_rects_sizes_on_the_drawn_dot_not_the_footprint() -> void:
 	assert_gt(reach, session.kernel.data.bal("map3d_pick_px") * 1.4,
 		"the ground footprint reach is real and large this close, well past the floor")
 	var p := v.size * 0.5  # look_at_pack centres the target on screen
-	for r: Rect2 in c.settlement_rects():
+	for r: Rect2 in c.cam.settlement_rects():
 		assert_false(r.has_point(p),
 			"the dot is hidden below its near threshold: nothing here to keep clear of")
 	v.look_at_pack(pack_pos, min_m * 1.5)
 	var found := false
-	for r: Rect2 in c.settlement_rects():
+	for r: Rect2 in c.cam.settlement_rects():
 		if r.has_point(v.size * 0.5):
 			found = true
 	assert_true(found, "once the dot shows again, it keeps its own screen space clear")
@@ -258,10 +258,10 @@ func test_the_context_hands_out_the_live_couriers() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	s.couriers = [{"id": 1}]
 	var ctx := Map3DContext.new(repo, {}, null)
-	ctx.state_fn = func() -> GameState: return s
-	assert_eq(ctx.couriers(), [{"id": 1}])
-	ctx.state_fn = Callable()
-	assert_eq(ctx.couriers(), [])
+	ctx.game.state_fn = func() -> GameState: return s
+	assert_eq(ctx.game.couriers(), [{"id": 1}])
+	ctx.game.state_fn = Callable()
+	assert_eq(ctx.game.couriers(), [])
 
 
 ## The kept world (Map3DWorldCache) must not leak into the next file.

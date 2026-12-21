@@ -24,7 +24,7 @@ signal closed
 signal host_requested
 ## A row of a LEDGER instance list was chosen (show_list).
 signal list_row_chosen(id: String)
-## An army's SELECT ARMY (spec 2026-11-27-army-groups-design): the map selects these units.
+## An army's SELECT ARMY: the map selects these units.
 signal armies_requested(codes: Array)
 
 ## Sized for the left column's content width (ScreenLayout.LEFT_WIDTH less
@@ -58,8 +58,8 @@ var _scroll_fade: Control
 var _stats: GridContainer
 var _rates: VBoxContainer
 ## The stat grid's default width: 4 columns = 2 icon+value pairs a row. A
-## card may ask for fewer (`stat_columns`, 2026-09-17 review) when its
-## values are too wide for a pair to fit the fixed left column.
+## card may ask for fewer (`stat_columns`) when its values are too wide
+## for a pair to fit the fixed left column.
 const DEFAULT_STAT_COLUMNS := 4
 ## The manor's building slots row (CardSlots fills it).
 var _slots: HBoxContainer
@@ -112,7 +112,7 @@ func _ready() -> void:
 	# does not fit: the body scrolls and ASK / CLOSE stay pinned at the bottom.
 	_scroll = $Col/CardScroll
 	# More lies below: the last row fades into the card instead of being cut
-	# through its middle (critic 2026-09-28); top level, placed each frame over
+	# through its middle; top level, placed each frame over
 	# the scroll's foot.
 	_scroll_fade = $Col/CardScroll/ScrollFade
 	_scroll_fade.draw.connect(func() -> void:
@@ -144,7 +144,7 @@ func _ready() -> void:
 		_close_panel()
 		closed.emit())
 	# Nothing is selected when a screen opens: the card is closed and the
-	# column shows its own content (user ruling 2026-09-09).
+	# column shows its own content.
 	_close_panel()
 
 
@@ -231,9 +231,9 @@ func show_entry(entry: Dictionary) -> void:
 	_open_panel()
 
 
-## A clickable list in the left column (the LEDGER's instances of a type,
-## spec 2026-09-30 §6.1): each row a flat button that ellipsises rather than
-## widening the fixed column.
+## A clickable list in the left column (the LEDGER's instances of a type):
+## each row a flat button that ellipsises rather than widening the fixed
+## column.
 func show_list(title: String, entries: Array) -> void:
 	_shown_province = ""
 	_clear()
@@ -480,7 +480,7 @@ func _trade_fields(card: Dictionary) -> Array:
 	var out: Array = []
 	var features: Array = card.get("features", [])
 	if not features.is_empty():
-		# named, not bare glyphs (critic 2026-11-27: never make the player hover)
+		# named, not bare glyphs (never make the player hover)
 		var names: Array[String] = []
 		for key in features:
 			names.append(Words.icon_label(session.kernel.data, String(key), key))
@@ -545,7 +545,7 @@ func _fill_orders(card: Dictionary, known: String) -> void:
 		button.pressed.connect(func() -> void: _give_order(request))
 		_actions.add_child(button)
 		# Foreign land's facts read "—", and the way to learn them stands
-		# close by (spec 2026-09-28 §2): the spy is its first order.
+		# close by: the spy is its first order.
 		if known == "basic" and String(a["action_code"]) == "SPY_SEND":
 			_actions.move_child(button, 0)
 	if not builds.is_empty():
@@ -554,8 +554,8 @@ func _fill_orders(card: Dictionary, known: String) -> void:
 	_open_panel()
 
 
-## The card's facts as rows under short ruled headings (
-## AR-4 step 2: CK3 as the reference, not one long grid): the rows of
+## The card's facts as rows under short ruled headings
+## (AR-4 step 2: CK3 as the reference, not one long grid): the rows of
 ## data/screens/ui/fact_card_sections.csv that name this card's kind, each a
 ## CardSection heading over its fields in the table's order; a `list` field's
 ## items one line each with no label; the letters' rows (`intel`) under the
@@ -587,7 +587,7 @@ func _fill_fields(card: Dictionary, field_rows: Array) -> void:
 			continue
 		var head := _section_head(sec)
 		if sec["list"] and mine.size() == 1:
-			# how many, so a list longer than the card's fold says so (critic 2026-11-27)
+			# how many, so a list longer than the card's fold says so
 			head.text += " (%d)" % String(mine[0][1]).split(MapCards.LIST_SEP, false).size()
 		for f: Array in mine:
 			if not sec["list"]:
@@ -676,7 +676,7 @@ func _fact_row(f: Array) -> HBoxContainer:
 	var st: Dictionary = f[2]
 	var key := String(st["key"])
 	var tip := Words.text(session.kernel.data, session.kernel.state, st["tooltip"])
-	# figures right-aligned in the manor card's face (critic 2026-11-27: the sibling cards are one set)
+	# figures right-aligned in the manor card's face (the sibling cards are one set)
 	var value := card_line(String(f[1]), &"CardWarn" if String(st.get("tone", "")) == "warn" else &"CardFigure")
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	value.name = "Stat_" + key
@@ -690,7 +690,7 @@ func _fact_row(f: Array) -> HBoxContainer:
 	return row
 
 
-## The regiment's army, a selection group (spec 2026-11-27-army-groups-design):
+## The regiment's army, a selection group:
 ## its men, its slowest march (information only) and its members, with SELECT
 ## and DISBAND; FORM ARMY while 2+ of the crown's land units are selected that
 ## are not already exactly one army. With the army itself selected the card is
@@ -711,7 +711,7 @@ func _fill_army_group(card: Dictionary) -> void:
 				_hint.text = Words.text(session.kernel.data, session.kernel.state, out["error"])
 				_hint.visible = true
 				return
-			_redraw_army(String(card["code"])), _fields)   # at the top, by the selection it acts on (critic 2026-11-27)
+			_redraw_army(String(card["code"])), _fields)   # at the top, by the selection it acts on
 	if group.is_empty():
 		return
 	if same:
@@ -731,7 +731,7 @@ func _fill_army_group(card: Dictionary) -> void:
 		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		_fields.add_child(l)
 	# its two commands side by side under it, not below the regiment's stats,
-	# set apart from the list above and the regiment's block below (critic 2026-11-27)
+	# set apart from the list above and the regiment's block below
 	_army_gap()
 	var row := HBoxContainer.new()
 	row.name = "ArmyCommands"
@@ -801,7 +801,7 @@ func _section_head(sec: Dictionary) -> Label:
 	return head
 
 
-## One fact: its label top-aligned beside its value (critic 2026-11-26: a
+## One fact: its label top-aligned beside its value (a
 ## label centred against a value of ten lines sat far below where it began).
 func _field_row(label: String, value: Control, code := "") -> HBoxContainer:
 	var row := HBoxContainer.new()
@@ -823,7 +823,7 @@ func _field_row(label: String, value: Control, code := "") -> HBoxContainer:
 	return row
 
 
-## What is known through the missive board (spec 2026-09-28 §1): each row
+## What is known through the missive board: each row
 ## its label and its text, and — when it came from a letter rather than
 ## common knowledge — a tag naming the source and the day under the
 ## estimate, coloured by the column it stands in. A run of facts from one

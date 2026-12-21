@@ -2,7 +2,7 @@ extends GutTest
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 const H := preload("res://tests/kernel/conduct_helpers.gd")
-## The marshal's report (spec 2026-10-10-foraging-and-desertion §3.3, §4): the
+## The marshal's report: the
 ## conduct events of a day as ONE supply-kind letter, filed by the kernel.
 
 var repo: DataRepository

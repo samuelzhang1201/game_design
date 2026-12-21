@@ -1,9 +1,7 @@
 extends SessionTest
-## MANORS on the 3D map (spec
-## 2026-09-19-map3d-manor-themes-design; ECONOMY folded into it the same day):
-## the ground wears each manor's house colour (ManorPalette) (a LUT the patched Terrain3D shader reads), the
-## cell edges are ruled in, and a click on land picks the manor. The fixture
-## world has no Terrain3D — the shader patch is skipped there — so these
+## MANORS on the 3D map (ECONOMY folded into it the same day): the ground wears each manor's house colour
+## (ManorPalette) (a LUT the patched Terrain3D shader reads), the cell edges are ruled in, and a click on
+## land picks the manor. The fixture world has no Terrain3D — the shader patch is skipped there — so these
 ## tests hold the LUT, the edges and the picking.
 
 const RunDir := preload("res://tests/run_dir.gd")
@@ -170,8 +168,7 @@ func test_hovering_a_manor_names_it_and_its_holder() -> void:
 
 # --- the output badges (ECONOMY's, folded into MANORS) -------
 
-## The busiest manor whose badge the fog still allows to show (Intel, spec
-## §1: a badge is a true output figure, so only a manor of a
+## The busiest manor whose badge the fog still allows to show (Intel: a badge is a true output figure, so only a manor of a
 ## province the crown controls wears one) — every test below needs a manor
 ## whose badge actually draws.
 ## Found once: every test starts the same campaign (seed 42), whose answer
@@ -208,13 +205,13 @@ func test_output_badges_stand_over_the_working_manors() -> void:
 	v.set_manor_theme("manors")
 	var badges := v._hud.badges().badges()
 	assert_gt(badges.size(), 0)
-	var mine: Dictionary = {}
-	for b: Dictionary in badges:
-		if int(b["cell"]) == cell:
+	var mine: ManorBadge = null
+	for b: ManorBadge in badges:
+		if b.cell == cell:
 			mine = b
-	assert_false(mine.is_empty(), "the busiest manor in view wears its badge")
-	assert_almost_eq((mine["center"] as Vector2).x, v.size.x * 0.5, 2.0, "over its cell's centre")
-	assert_eq(String(mine["good"]), String(MapEconomy.manors(session.kernel.data)[cell]["good"]))
+	assert_not_null(mine, "the busiest manor in view wears its badge")
+	assert_almost_eq(mine.center.x, v.size.x * 0.5, 2.0, "over its cell's centre")
+	assert_eq(mine.good, String(MapEconomy.manors(session.kernel.data)[cell]["good"]))
 
 
 func test_badges_never_overlap() -> void:
@@ -234,10 +231,10 @@ func test_badges_never_overlap() -> void:
 	# So this can never pass without actually checking anything.
 	assert_gte(v._hud.badges().badges().size(), 2, "need at least two badges in view to test overlap")
 	var rects: Array = []
-	for b: Dictionary in v._hud.badges().badges():
+	for b: ManorBadge in v._hud.badges().badges():
 		for r: Rect2 in rects:
-			assert_false(r.intersects(b["rect"]), "badges overlap")
-		rects.append(b["rect"])
+			assert_false(r.intersects(b.rect), "badges overlap")
+		rects.append(b.rect)
 
 
 func test_a_click_on_a_badge_opens_its_town() -> void:
@@ -245,13 +242,13 @@ func test_a_click_on_a_badge_opens_its_town() -> void:
 	v.set_manor_theme("manors")
 	var cell := _busiest_manor()
 	_look_at_manor(v, cell, 12000.0)
-	var mine: Dictionary = {}
-	for b: Dictionary in v._hud.badges().badges():
-		if int(b["cell"]) == cell:
+	var mine: ManorBadge = null
+	for b: ManorBadge in v._hud.badges().badges():
+		if b.cell == cell:
 			mine = b
 	watch_signals(v)
-	_click(v, (mine["badge"] as Rect2).get_center() + Vector2(3, 0))
-	var code := String(mine["burg"])
+	_click(v, mine.badge.get_center() + Vector2(3, 0))
+	var code := mine.burg
 	assert_signal_emitted_with_parameters(v, "object_selected",
 		[{"title": String(session.kernel.data.burgs[code]["label"]), "obj": {"kind": "burg", "code": code}}])
 
@@ -264,7 +261,7 @@ func test_the_hud_draws_the_badges() -> void:
 	assert_gt(v._hud.badges().drawn_count(), 0)
 
 
-## The badges are cut once per camera pose (final review 2026-09-20): the HUD's
+## The badges are cut once per camera pose: the HUD's
 ## draw and Map3DPicker.pick_at both ask for them every frame the pointer moves,
 ## so a second call at the same pose is the SAME array, and a moved camera a new
 ## one — Map3DHudLandmarks.marks()' rule.

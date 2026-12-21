@@ -1,5 +1,5 @@
 extends GutTest
-## P4.4c3: pursuit bounds on the battle unit task. Hand-computed: a pursuit
+## Pursuit bounds on the battle unit task. Hand-computed: a pursuit
 ## bounded at 1 000 m credited 400 + 400 = 800 stays received; +300 = 1 100 >=
 ## 1 000 bounds it at route 1 100. A reissue of the same meaning keeps the 800;
 ## a different max_route_m restarts at 0.

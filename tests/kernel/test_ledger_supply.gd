@@ -1,9 +1,8 @@
 # tests/kernel/test_ledger_supply.gd
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The LEDGER reads the supply chain from its one plan each (spec
-## 2026-09-30-ledger-supply-design §5), and a sphere carries its gauges
-## (spec 2026-09-30-ledger-ontology-design §6.3, "a property").
+## The LEDGER reads the supply chain from its one plan each, and a
+## sphere carries its gauges ("a property").
 
 var data: DataRepository
 var s: GameState
@@ -11,7 +10,7 @@ var cell := -1
 
 func before_each() -> void:
 	# its marches are short hops between the capital and its towns, which the
-	# pack's bay and scarps would bend: walked straight (spec 2026-10-10-march-slope-detour)
+	# pack's bay and scarps would bend: walked straight
 	data = SuiteData.open_country(SuiteData.repo())
 	assert_not_null(data, DataRepository.last_error)
 	s = SuiteData.campaign(data, 42)
@@ -20,7 +19,7 @@ func before_each() -> void:
 	ManorBuildings.build(data, s, cell, WorkshopSystem.BUILDING, "a test workshop")
 	s.metrics["lord_civil"] = 100.0
 	# the supply lines are the regiments' own now: the first land regiment
-	# runs one (spec 2026-10-07-army-supply-lines)
+	# runs one
 	var codes: Array = s.regiments.keys()
 	codes.sort()
 	for c in codes:
@@ -32,8 +31,8 @@ func before_each() -> void:
 func after_each() -> void:
 	Intel.dev_all = false
 
-## An able, honest governor: efficiency 1000, no skim — so the M1/M2
-## figures stay the plain arithmetic they were written against (M3 Task 2).
+## An able, honest governor: efficiency 1000, no skim — so the
+## figures stay the plain arithmetic they were written against.
 func _able_honest_governors() -> void:
 	for pair in [["steward", "sk_steward"], ["marshal", "sk_admin"]]:
 		var c: Character = s.characters[String(s.council[pair[0]])]
@@ -83,7 +82,7 @@ func test_a_garrison_stands_in_its_town() -> void:
 	var home := MapManors.home_province(data, s)
 	var p: Dictionary = data.provinces[home]
 	# the garrison is the unit holding the seat of a town its kingdom holds
-	# (spec 2026-10-07-army-split-and-ground §4.1): it marches in and, the
+	# It marches in and, the
 	# seat empty, takes it on arrival
 	var town := String(p["capital_burg"])
 	var b: Dictionary = data.burgs[town]
@@ -181,7 +180,7 @@ func test_a_foreign_regiment_shows_no_gauge_unless_in_dev_mode() -> void:
 	Intel.dev_all = true
 	assert_eq(LedgerResolvers.props_of(data, s, "regiment:" + foreign).size(), 2)
 
-# --- cards (final review Minor5) ---------------------------------------------
+# --- cards ---------------------------------------------
 
 func test_a_supply_lines_card_states_its_road() -> void:
 	var code := String(SupplySystem.plan(data, s)[0]["code"])

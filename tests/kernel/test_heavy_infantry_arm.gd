@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The heavy infantry (spec 2026-11-20-heavy-infantry-arm-design): plate-armoured foot, slow and
-## dear, hard to break and hardest behind walls. Hand sums from the spec's first-draft rows.
+## The heavy infantry: plate-armoured foot, slow and
+## dear, hard to break and hardest behind walls. Hand sums from its rows.
 
 var repo: DataRepository
 
@@ -19,7 +19,7 @@ func test_heavy_base_is_its_matchup_mean() -> void:
 
 func test_every_other_arm_counts_its_heavy_row() -> void:
 	# Each arm's row against heavy infantry joins its mean (ArmyPower.arm_base); the last term of each
-	# sum is its militia row (spec 2026-11-26-militia-arm-design).
+	# sum is its militia row.
 	# infantry: (1000 + 950 + 1250 + 1000 + 900 + (900+900)/2 + 1150) / 7 = 7150 / 7 = 1021 (whole)
 	assert_eq(ArmyPower.arm_base(repo, "", "infantry", 0), 1021)
 	# archers: (1000 + 1000 + 750 + 950 + 1000 + (900+800)/2 + 1100) / 7 = 6650 / 7

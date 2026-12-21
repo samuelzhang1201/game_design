@@ -1,6 +1,6 @@
 class_name WarDetailInk
 extends RefCounted
-## The near-zoom detail patch's rules (spec 2026-10-07-war-room-scale-hover §2):
+## The near-zoom detail patch's rules:
 ## its level by the camera's distance, the rect it covers, when it is redrawn.
 ## Pure; the view owns the viewport.
 

@@ -1,6 +1,5 @@
 extends SessionTest
-## The scouting fan on the 3D map (spec 2026-10-14-unit-clearance-and-scouting-
-## design (d)): a marching crown land unit with men draws a faint sector on the
+## The scouting fan on the 3D map: a marching crown land unit with men draws a faint sector on the
 ## ground ahead of its piece (Map3DUnitScout), at the radius the kernel sweeps
 ## (30 km cavalry, 15 km infantry, at 50 m a pack px over 1000 m a pack px),
 ## across the arc of +-60 degrees about its heading. Never a standing unit's,
@@ -100,7 +99,7 @@ func test_only_a_marching_crown_unit_gets_a_fan() -> void:
 	assert_gt(codes.size(), 1)
 	var code: String = codes[0]
 	var r := Units.row(session.kernel.data, code, session.kernel.state)
-	v.look_at_pack(Vector2(float(r["x"]), float(r["y"])), Map3DGeometry.distance_for_bar(session.kernel.data, v._ctx.meta, session.kernel.data.bal("map3d_unit_symbol_leave_scale") * 0.5, v._ctx.view_size.y))
+	v.look_at_pack(Vector2(float(r["x"]), float(r["y"])), Map3DGeometry.distance_for_bar(session.kernel.data, v._ctx.meta, session.kernel.data.bal("map3d_unit_symbol_leave_scale") * 0.5, v._ctx.cam.view_size.y))
 	session.fixture(func(s: GameState) -> void: s.regiments[code]["order"] = ArmySystem.ORDER_STANDBY)
 	units.step(0.0)
 	assert_eq(units.scout_codes(), [], "a standing crown unit sweeps nothing")

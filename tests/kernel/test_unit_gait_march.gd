@@ -1,11 +1,10 @@
 extends GutTest
-## P4.4c2: the saved gait and the running march (spec 2026-10-17-unit-behavior-
-## and-battlefield-design §5). Hand-computed on flat open ground at 1 000 m a
-## day: a 2 300 m march is three days, today's budget ceil(2300 / 3) = 767 over
-## ten substeps, 77 × 7 + 76 × 3. Running: 92 × 7 + 91 × 3 = 917 (1200‰,
-## whole metres). 1000 commoners on the plains use 1000 × 1000‰ × 3000‰ ×
-## 1000‰ = 3 000 a month; day 10's bite is 1 000 − 900 = 100, and a running
-## substep of all of them pays 100 × 300 / 10 000 = 3.
+## The saved gait and the running march. Hand-computed on flat open
+## ground at 1 000 m a day: a 2 300 m march is three days, today's budget
+## ceil(2300 / 3) = 767 over ten substeps, 77 × 7 + 76 × 3. Running: 92 × 7 +
+## 91 × 3 = 917 (1200‰, whole metres). 1000 commoners on the plains use 1000 ×
+## 1000‰ × 3000‰ × 1000‰ = 3 000 a month; day 10's bite is 1 000 − 900 = 100,
+## and a running substep of all of them pays 100 × 300 / 10 000 = 3.
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 const BattleScenario := preload("res://tests/fixtures/battle_scenario.gd")

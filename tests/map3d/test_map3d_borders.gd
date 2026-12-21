@@ -197,7 +197,7 @@ func test_shared_borders_draw_one_curve() -> void:
 	assert_lt(worst, 0.02)
 
 
-## A one-sided ribbon (the realm band, spec 2026-09-19-map3d-border-look):
+## A one-sided ribbon (the realm band):
 ## both vertices carry the SAME unit side and UV.y says which is which — the
 ## line's own at 0 stays on the line, the other at 1 is pushed a full width
 ## one way by border_line.gdshader's one_sided. Not NORMAL's length: Godot

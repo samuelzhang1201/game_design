@@ -1,7 +1,6 @@
 extends GutTest
-## Front-rank duels on the map (Map3DDuelDriver; spec 2026-11-16-infantry-duel-animation-design.md):
-## pairs take their figures off their chain, strike and reply meet, a pause
-## freezes them, and a figure left alone goes back to its saved spot.
+## Front-rank duels on the map (Map3DDuelDriver): pairs take their figures off their chain, strike
+## and reply meet, a pause freezes them, and a figure left alone goes back to its saved spot.
 
 const ART := {"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
 	"contact": "ATTACK:0.4;SLASH:0.35;BLOCK:0.25;HIT:0.1"}
@@ -104,8 +103,8 @@ func test_the_duel_keeps_real_time_whatever_the_clock() -> void:
 
 
 func test_an_unpaired_front_figure_guards_facing_a_foe() -> void:
-	# no one fights air (spec 2026-11-21-infantry-melee-scrum-design.md): 3 v 1, the two left over
-	# leave their chain for the guard and face the foe, without stepping in
+	# no one fights air: 3 v 1, the two left over leave their chain for the guard and face the
+	# foe, without stepping in
 	var a := [_fig("A", 0, Vector2(-10, 10)), _fig("A", 1, Vector2(0, 10)), _fig("A", 2, Vector2(10, 10))]
 	var b := [_fig("B", 0, Vector2(0, -10))]
 	var driver := Map3DDuelDriver.new()

@@ -210,7 +210,7 @@ func test_a_dim_names_gauges_fade_with_it() -> void:
 	assert_almost_eq(LedgerHud.fade_of(Color(1, 1, 1, 0.2)), 0.25, 0.001)
 
 
-## Task 11: a name with `beside` (its star's centre and radius) may stand to
+## A name with `beside` (its star's centre and radius) may stand to
 ## the right or left of its star when over and under are taken.
 func test_a_name_stands_beside_its_star_when_over_and_under_are_taken() -> void:
 	var discs := [Rect2(90, 90, 20, 20)]

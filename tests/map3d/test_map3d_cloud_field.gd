@@ -81,7 +81,7 @@ func test_no_min_gap_key_behaves_exactly_as_before() -> void:
 		assert_eq(a.clouds[i]["pos"], b.clouds[i]["pos"])
 
 
-## The weather's look (spec 2026-09-29-weather-visuals): with a weight, the
+## The weather's look: with a weight, the
 ## first sky gathers where the overcast is.
 func test_a_weight_gathers_the_sky_over_bad_weather() -> void:
 	var p := P.duplicate()
@@ -95,7 +95,7 @@ func test_a_weight_gathers_the_sky_over_bad_weather() -> void:
 	assert_gt(east, 20, "of 24, nearly all over the overcast east (%d)" % east)
 
 
-## (云…稀疏的分布在大地图，不要集中): with `spread` the sky is
+## With `spread` the sky is
 ## even — best of many candidates, the furthest wins — and the overcast only
 ## nudges it, so a cloudy half no longer draws the whole sky.
 func test_spread_keeps_the_sky_even_under_a_weight() -> void:

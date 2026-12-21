@@ -1,7 +1,7 @@
 class_name TableLanding
 extends Control
-## THE MAP LAID ON THE TABLE ("游戏场景好像一张地图被拿起来一般，
-## 放倒了木桌上"): the bridge from the living title into the game. The title's
+## THE MAP LAID ON THE TABLE (the scene picked up like a map and laid on the
+## wooden table): the bridge from the living title into the game. The title's
 ## last frame — the whole screen of map — is lifted like a sheet (it draws
 ## back a little, the vellum's margin and a shadow appear), carried down onto
 ## the table and laid where the map sheet lies, turning square as it comes,
@@ -13,7 +13,7 @@ extends Control
 ## while it plays and frees itself.
 
 var frame: Texture2D
-var screen: Control
+var screen: ReignScreen
 var extra: Array[Control] = []   # pieces outside the screen: the bookmarks, the news slip
 var _target := Rect2()
 var _t := 0.0
@@ -27,7 +27,7 @@ var _live: Texture2D   # the map itself, rendering under the flying sheet
 
 ## Play the landing over `root` onto `screen` (the conversation or the court)
 ## from `frame` (the title's last image). Returns the node, or null.
-static func play(root: Control, p_screen: Control, p_frame: Texture2D,
+static func play(root: Control, p_screen: ReignScreen, p_frame: Texture2D,
 		p_extra: Array[Control] = []) -> TableLanding:
 	if p_frame == null or p_screen == null or not UiPalette.war_table():
 		return null
@@ -55,7 +55,7 @@ func _ready() -> void:
 		queue_free()
 		return
 	_map_panel = _map_of_screen()
-	var view: Map3DView = screen.map3d_view() if screen.has_method("map3d_view") else null
+	var view := screen.map3d_view()
 	if view != null and view.context() != null:
 		_live = (view.get_node("Viewport") as SubViewport).get_texture()
 	_target = _map_panel.get_global_rect() if _map_panel != null else Rect2(Vector2.ZERO, size)
@@ -124,7 +124,7 @@ static func _side_of(r: Rect2, view: Vector2) -> String:
 	return best
 
 func _map_of_screen() -> Control:
-	return screen.map_panel() as Control if screen.has_method("map_panel") else null
+	return screen.map_panel()
 
 func _rest_pieces() -> void:
 	for p: Dictionary in _pieces:

@@ -15,7 +15,7 @@ const GLB := "res://assets/3D/units/commander/commander.glb"
 const NOTE := "A unit's COMMANDER on the armoured horse, carrying his realm's banner (spec 2026-11-27-commander-figure-design): one figure, no men. Surface 0 is the body, horse and staff on the atlas; surface 1 is the banner's cloth, plain here: the game sets the realm's flag on it (Map3DCommanderFigure.set_flag). Clips MARCH (the gallop), MARCH_WALK, STANDBY, COMMAND; their loops are the .glb's import settings. Its materials, shadow and look are edited HERE."
 ## The cloth with no flag on it: undyed linen (a realm with no flag art keeps it).
 const LINEN := Color(0.78, 0.74, 0.64)
-const BACKLIGHT := 0.45  ## visual review 2026-11-27: at 0 a flag turned from the sun is black, at 0.3 a dark one still is, at 0.6 a pale one glows
+const BACKLIGHT := 0.45  ## at 0 a flag turned from the sun is black, at 0.3 a dark one still is, at 0.6 a pale one glows
 
 
 func _init() -> void:

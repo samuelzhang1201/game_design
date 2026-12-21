@@ -1,6 +1,6 @@
 extends RefCounted
 ## A fixed set of game states for checks that every change to how GameState is
-## held in memory must pass (docs/architecture/ARCHITECTURE_CHANGES.md, "State
+## held in memory must pass (docs/architecture/KERNEL_INTERNALS.md §9, "State
 ## corpus"): the save round trip, and later copy() and StateTx. Each state is
 ## built from scratch, deterministically, from the repository it is given.
 ##

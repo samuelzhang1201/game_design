@@ -1,9 +1,8 @@
 class_name Hazards
 extends RefCounted
-## Hazards as STATE (spec 2026-10-07-war-room-p2-tactical-layer §2): the pack's
-## zones seeded at a new reign, each ending by its kind's months
-## (data/army/hazard_kinds.csv); what is known of one abroad (ruling 6); their
-## endings as news. Pure; ids and cells in sorted order.
+## Hazards as STATE: the pack's zones seeded at a new reign, each ending by
+## its kind's months (data/army/hazard_kinds.csv); what is known of one
+## abroad; their endings as news. Pure; ids and cells in sorted order.
 
 
 static func kind_of(repo: DataRepository, kind: String) -> Dictionary:
@@ -101,7 +100,7 @@ static func at_point(repo: DataRepository, state: GameState, at: Vector2) -> Arr
 	return [] if cell < 0 else at_cell(state, cell)
 
 
-## Ruling 6: in the crown's realm every hazard is known; abroad only a public kind.
+## In the crown's realm every hazard is known; abroad only a public kind.
 static func known(repo: DataRepository, state: GameState, id: String) -> bool:
 	if Intel.dev_all:
 		return true
@@ -134,10 +133,10 @@ static func settle_month(repo: DataRepository, state: GameState) -> Array:
 	return news
 
 
-## The month's toll on the crown's land regiments standing in an active hazard
-## (spec §2.3): its kind's wounds_permille of the fit heads (whole, never past
-## the headcount) and its morale, each reported with its reason. Code order.
-## The news are messages.
+## The month's toll on the crown's land regiments standing in an active
+## hazard: its kind's wounds_permille of the fit heads (whole, never past the
+## headcount) and its morale, each reported with its reason. Code order. The
+## news are messages.
 static func settle_regiments(repo: DataRepository, state: GameState) -> Array:
 	var news: Array = []
 	var codes: Array = state.regiments.keys()
@@ -162,7 +161,7 @@ static func settle_regiments(repo: DataRepository, state: GameState) -> Array:
 					[{"unit_code": code, "from": "fit", "to": "wounded", "count": lost}], Msg.make("army.personnel.hazard_wounds", {"hazard": h["label"]}))
 				if result.has("error"):
 					continue
-				# ruling 6: a hazard we do not know is felt, never named
+				# a hazard we do not know is felt, never named
 				var what := Msg.make("hazard.news.the", {"hazard": h["label"]}) if known(repo, state, id) \
 					else Msg.make("hazard.news.trouble")
 				news.append(Msg.make("hazard.news.wounds", {"regiment": code, "lost": lost, "what": what}))

@@ -75,7 +75,7 @@ func _cloud(view: Rect2, p: Dictionary, wind: Vector2, existing: Array) -> Dicti
 	var min_gap := float(p.get("min_gap_m", 0.0))
 	# With a `weight_fn` (world XZ -> 0..1, the weather's overcast) the sky
 	# favours bad weather: of the candidates, the one under the most overcast
-	# wins, a well-spaced one breaking ties (spec 2026-09-29-weather-visuals).
+	# wins, a well-spaced one breaking ties.
 	var weigh: Callable = p.get("weight_fn", Callable())
 	# `spread`: Mitchell's
 	# best candidate — every one of `candidates` is tried and the furthest

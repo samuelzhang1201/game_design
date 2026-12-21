@@ -1,9 +1,9 @@
 class_name WorldRules
 extends RefCounted
-## The deterministic impossibility floor (spec D8). Whatever plausibility a
-## model returns, a claim matching an `impossible` rule is worth nothing.
-## Pure, no RNG, no Nodes: the one part of credibility a player cannot argue
-## with, because no model is consulted.
+## The deterministic impossibility floor. Whatever plausibility a model
+## returns, a claim matching an `impossible` rule is worth nothing. Pure, no
+## RNG, no Nodes: the one part of credibility a player cannot argue with,
+## because no model is consulted.
 
 ## Returns {"vetoed": bool, "rule_code": String, "reason": String}.
 ## `magnitude` is the claim's numeric size where one applies (army size, gold);

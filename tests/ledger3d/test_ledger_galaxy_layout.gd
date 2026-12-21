@@ -1,7 +1,7 @@
 # tests/ledger3d/test_ledger_galaxy_layout.gd
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Where the galaxy's stars stand (spec 2026-09-30-ledger-galaxy-design §4).
+## Where the galaxy's stars stand.
 
 var repo: DataRepository
 
@@ -91,9 +91,8 @@ func test_the_clusters_settle_apart() -> void:
 	assert_true(lay.settled())
 
 
-## (3个cluster布局可以靠的再近一点，node更分散一点; the critic's
-## round 2: the King's inner ring had got tighter while the court's edge
-## spread): a star repels another cluster's only ledger_galaxy_cross_repel as
+## (the clusters sit nearer and their stars spread wider; the King's inner
+## ring had got tighter while the court's edge spread): a star repels another cluster's only ledger_galaxy_cross_repel as
 ## hard, so the clusters settle nearer (they still read apart, above), and a
 ## hub's springs lengthen with its links so no two stars' drawn discs touch.
 func test_other_clusters_push_less_and_no_court_discs_touch() -> void:
@@ -134,7 +133,7 @@ func test_a_star_is_sized_by_its_kind() -> void:
 		repo.bal("ledger_star_max"))
 
 
-## Task 11 (the budget): a frame's share of the settle runs at least one pass
+## The budget: a frame's share of the settle runs at least one pass
 ## and never starts one it cannot finish inside the budget — with no budget
 ## to spare it runs exactly one, with room for all it settles the chart.
 func test_a_frame_never_starts_a_pass_past_its_budget() -> void:

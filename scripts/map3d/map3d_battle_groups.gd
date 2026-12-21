@@ -9,15 +9,15 @@ static func _result(mode: String, rows: Array = [], facing := 0, error := "") ->
 static func _integer(value: Variant) -> bool:
 	return (value is int or value is float) and is_finite(float(value)) and float(value) == float(int(value))
 
-static func sample(ctx: Map3DContext, code: String) -> Dictionary:
+static func sample(ctx: Map3DContext, game: Map3DGameView, code: String) -> Dictionary:
 	var admitted := false
-	for reg: Dictionary in ctx.regiments():
+	for reg: Dictionary in game.regiments():
 		if String(reg["regiment_code"]) == code:
 			admitted = true
 			break
-	if not admitted or ctx.state() == null or code.begins_with(Sighting.GHOST_CODE):
+	if not admitted or game.state() == null or code.begins_with(Sighting.GHOST_CODE):
 		return _result("fallback")
-	var battle := BattleSystem.battle_of(ctx.state(), code)
+	var battle := BattleSystem.battle_of(game.state(), code)
 	if battle.is_empty() or not battle.has("groups"):
 		return _result("fallback")
 	if not battle["groups"] is Dictionary:
@@ -57,7 +57,7 @@ static func sample(ctx: Map3DContext, code: String) -> Dictionary:
 		total += int(row["count"])
 		rows.append({"slot": slot, "count": int(row["count"]), "role": String(row["role"]),
 			"x_m": int(row["x_m"]), "y_m": int(row["y_m"])})
-	var fit := ArmySystem.fit_count(ctx.repo, ctx.state(), code)
+	var fit := ArmySystem.fit_count(ctx.repo, game.state(), code)
 	if total != fit or (version >= 2 and rows.size() != ceili(float(fit) / size)):
 		return _result("invalid", [], 0, "groups do not match fit personnel")
 	var result := _result("groups", rows, facing)
@@ -125,11 +125,11 @@ static func tick(piece: Dictionary, delta: float) -> bool:
 	return true
 
 
-## Where a group's figure is DRAWN now: on its saved point, or walking to it
-## over `map3d_battle_walk_s` from where it last stood (
-## 进入对峙的动画非常突兀); a duel's step from where it stands (in, to a blow's reach, out
-## or up: `step_facing` / `step_up`) over `paced_s` instead, so its MARCH plays at its
-## own cadence (Map3DDuelPace.step_rate). View-only; the saved point is never moved.
+## Where a group's figure is DRAWN now: on its saved point, or walking to it over
+## `map3d_battle_walk_s` from where it last stood; a duel's step from where it stands
+## (in, to a blow's reach, out or up: `step_facing` / `step_up`) over `paced_s`
+## instead, so its MARCH plays at its own cadence (Map3DDuelPace.step_rate).
+## View-only; the saved point is never moved.
 static func walk_figure(repo: DataRepository, piece: Dictionary, child: Dictionary, xz: Vector2, yaw: float,
 		k := 0.0) -> Dictionary:
 	var to := {"xz": xz, "yaw": yaw}
@@ -236,12 +236,12 @@ static func sync(repo: DataRepository, reg: Dictionary, piece: Dictionary, sampl
 ## Stands every figure of `piece` where it is drawn now. A figure that has not moved keeps its
 ## seat: only a step, a turn or a resize samples the ground again. Its boxes on
 ## screen are `boxes`' own, cut when they are asked for.
-static func place(ctx: Map3DContext, piece: Dictionary, anchor: Vector2, _gap: float, selected: bool) -> void:
+static func place(ctx: Map3DContext, cam: Map3DCameraView, piece: Dictionary, anchor: Vector2, _gap: float, selected: bool) -> void:
 	var root: Node3D = piece["node"]
 	root.global_transform = Transform3D(Basis.IDENTITY, Vector3(anchor.x, ctx.height_at(anchor), anchor.y))
 	var repo := ctx.repo
-	var ref_piece := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), ctx.view_size.y)
-	piece["camp_scale"] = Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.view_size.y, ref_piece,
+	var ref_piece := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), cam.view_size.y)
+	piece["camp_scale"] = Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), cam.view_size.y, ref_piece,
 		piece["reference_height_m"], piece["reference_size"])
 	if piece.has("gap"): piece["close"] = close_of(ctx, piece, float(piece["gap"]))
 	var extent := Vector2.ZERO
@@ -257,7 +257,7 @@ static func place(ctx: Map3DContext, piece: Dictionary, anchor: Vector2, _gap: f
 	for group: Dictionary in piece["groups"]:
 		var child: Dictionary = group["piece"]
 		var node: Node3D = child["node"]
-		var k := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.view_size.y, ref_piece,
+		var k := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), cam.view_size.y, ref_piece,
 			child["reference_height_m"], child["size"])
 		var saved := _target(ctx, piece, group)
 		var xz: Vector2 = saved["xz"]
@@ -272,7 +272,7 @@ static func place(ctx: Map3DContext, piece: Dictionary, anchor: Vector2, _gap: f
 		if child.get("stand_key", []) != stand or not group.has("bounds_world"):
 			child["stand_key"] = stand
 			# seated as a marching piece is (Map3DUnitRig.seat): tilted with its own ground, never
-			# raised to the highest point under its footprint (2026-12-01: 飘在地图上)
+			# raised to the highest point under its footprint
 			var sit := Map3DUnits.seat_at(repo, ctx.height_at, xz, child["extent"], yaw, k)
 			var y := float(sit["y"]) + float(child["height_m"]) * k * repo.bal("map3d_unit_seat_clear") - repo.bal("map3d_unit_sink_m")
 			node.global_transform = Transform3D(seat_basis(sit["normal"], yaw).scaled(Vector3.ONE * k), Vector3(xz.x, y, xz.y))
@@ -306,22 +306,22 @@ static func place(ctx: Map3DContext, piece: Dictionary, anchor: Vector2, _gap: f
 ## The box `piece` covers on screen, design px (no area: none of it before the camera), and
 ## its `figure_rects`, each drawn soldier's own: a click on one picks its unit in a scrum
 ## (Map3DPicker.figure_at). Read off where `place` stood the figures.
-static func boxes(ctx: Map3DContext, piece: Dictionary) -> Rect2:
+static func boxes(ctx: Map3DContext, cam: Map3DCameraView, piece: Dictionary) -> Rect2:
 	var box := Rect2()
 	var figure_rects: Array[Rect2] = []
-	var px := ctx.viewport_px_scale()
+	var px := cam.viewport_px_scale()
 	for group: Dictionary in piece["groups"]:
 		var child: Dictionary = group["piece"]
 		var node: Node3D = child["node"]
-		if ctx.camera == null or ctx.camera.is_position_behind(node.global_position):
+		if cam.camera == null or cam.camera.is_position_behind(node.global_position):
 			continue
 		var at := node.global_transform
 		var k := at.basis.get_scale().x
-		var child_box := Map3DUnits.screen_box(ctx.camera, at.origin, float(child["height_m"]) * k, float(child["half_w_m"]) * k, px)
+		var child_box := Map3DUnits.screen_box(cam.camera, at.origin, float(child["height_m"]) * k, float(child["half_w_m"]) * k, px)
 		for i in 8:
 			var point: Vector3 = at * (child["bounds_model"] as AABB).get_endpoint(i)
-			if not ctx.camera.is_position_behind(point):
-				child_box = child_box.expand(ctx.camera.unproject_position(point) / px)
+			if not cam.camera.is_position_behind(point):
+				child_box = child_box.expand(cam.camera.unproject_position(point) / px)
 		group["screen_bounds"] = [child_box.position.x, child_box.position.y, child_box.size.x, child_box.size.y]
 		box = child_box if figure_rects.is_empty() else box.merge(child_box)
 		figure_rects.append(child_box)
@@ -352,11 +352,10 @@ static func saved_xz(ctx: Map3DContext, piece: Dictionary, group: Dictionary) ->
 	return ctx.to_world(pack_px)
 
 
-## Where a group's figure STANDS, world XZ (行军和对峙时兵人的
-## 位置不变): its saved point drawn in toward the unit's place (`centre`, the
-## layer's) across and along the saved facing by `close`, so neighbours stand
-## the ordinary block's pitch apart. View-only; a piece given neither stands
-## on its saved points.
+## Where a group's figure STANDS, world XZ: its saved point drawn in toward
+## the unit's place (`centre`, the layer's) across and along the saved facing
+## by `close`, so neighbours stand the ordinary block's pitch apart.
+## View-only; a piece given neither stands on its saved points.
 static func stand_xz(ctx: Map3DContext, piece: Dictionary, group: Dictionary) -> Vector2:
 	var saved := saved_xz(ctx, piece, group)
 	if not piece.has("close") or not piece.has("centre"):

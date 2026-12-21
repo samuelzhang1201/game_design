@@ -2,7 +2,7 @@ class_name EnemyHostMarch
 extends RefCounted
 ## A raider host on the ground: its meals, stationing at a town and the
 ## column that occupies it, a halted column, and its deployments before a
-## battle (spec 2026-10-07-enemy-ai-and-battle-design §2-3). EnemyAi decides
+## battle. EnemyAi decides
 ## where it marches.
 
 ## Deduct after all battles, from the current custody holders, once per day.

@@ -1,11 +1,10 @@
 class_name Map3DUnitSettle
 extends RefCounted
-## The march's last step (步兵行进结束后转驻防的时候，加入Equip.wav
-## 的音效，注意节奏要和步伐相符): a piece that halts from MARCH into GARRISON keeps
+## The march's last step: a piece that halts from MARCH into GARRISON keeps
 ## walking at its pace until its lead figure's very next FOOTFALL (army_art.csv
 ## `steps`, the MARCH clip's shares where a foot plants), and only then drops
-## into its guard (2026-12-01: 立刻收步 — it has stopped, so those steps slide
-## on the spot); its arm's settle sound (GameArt.UNIT_SETTLE_SOUNDS) is started
+## into its guard at once (it has stopped, so those steps slide on the spot);
+## its arm's settle sound (GameArt.UNIT_SETTLE_SOUNDS) is started
 ## `map3d_unit_settle_hit_s` early so the clank lands ON that footfall, or at once
 ## when the footfall is nearer than that. An arm
 ## with no `steps` switches at once, as before. View-only: real seconds, no RNG,
@@ -56,8 +55,8 @@ func holds(repo: DataRepository, code: String, piece: Dictionary, action: String
 	if clip_s <= 0.0:
 		return false
 	var hit := repo.bal("map3d_unit_settle_hit_s")
-	# the very next footfall (2026-12-01: 立刻收步): the piece has stopped, so every step
-	# walked meanwhile slides on the spot; the clank lands up to `hit` late rather than wait
+	# the very next footfall: the piece has stopped, so every step walked meanwhile slides
+	# on the spot; the clank lands up to `hit` late rather than wait
 	var left := wait_s(lead.current_animation_position / clip_s, clip_s, lead.speed_scale, steps, 0.0)
 	if left == INF:
 		return false
@@ -85,7 +84,7 @@ func step(layer: Map3DLayerUnits, delta: float) -> void:
 			p["sound_in"] = float(p["sound_in"]) - delta
 			if float(p["sound_in"]) < 0.0:
 				p["sound_in"] = -1.0
-				Map3DUnitSound.one_shot(layer.ctx.repo, layer.ctx.camera, piece,
+				Map3DUnitSound.one_shot(layer.ctx.repo, layer.cam.camera, piece,
 					Map3DUnitSound.settle_sound_of(piece))
 		if float(p["left"]) <= 0.0:
 			cancel(code, piece)

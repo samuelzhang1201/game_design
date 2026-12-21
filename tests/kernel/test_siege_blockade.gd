@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
-## Player siege spec §4.1, step 6 (SiegeBlockade): a besieged town's entries
+## The blockade (SiegeBlockade): a besieged town's entries
 ## close by men in descending share, its stores move by what the open entries
 ## let in, its defenders starve at none, and a starving garrison yields under
 ## the laws. A crown town's inflows (TownStores.deposit_month) and its
@@ -57,7 +57,7 @@ func _foreign() -> Dictionary:
 	return {"s": s, "town": town, "id": id, "unit": unit}
 
 
-## --- the stores (P6.2's fixture) ---------------------------------------------
+## --- the stores ---------------------------------------------
 
 func test_stores_fall_by_the_closed_share() -> void:
 	# stores 100, need 10, open inflow 4 (an open share of 400): 100 − 10 + 4 = 94

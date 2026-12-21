@@ -1,7 +1,7 @@
 # scripts/ledger3d/ledger_orbit.gd
 class_name LedgerOrbit
 extends RefCounted
-## The LEDGER's camera as numbers (spec 2026-09-30 §6.2): it orbits a target
+## The LEDGER's camera as numbers: it orbits a target
 ## at a distance, a yaw and a pitch. Turning, panning and zooming change only
 ## these; the view turns them into the Camera3D's transform.
 
@@ -51,7 +51,7 @@ static func ndc_of(p: Vector3, tgt: Vector3, dist: float, yaw_deg: float, pitch_
 	return Vector2(v.dot(b.x) / (depth * tv * aspect), v.dot(b.y) / (depth * tv))
 
 
-## The target and distance that frame `points` (Task 10): seen at this yaw
+## The target and distance that frame `points`: seen at this yaw
 ## and pitch, every point lands inside `safe` — the part of the view, in
 ## 0..1 of its width and height from its top left, that the screen's own
 ## chrome leaves clear — and the content is as large as it can be there. A

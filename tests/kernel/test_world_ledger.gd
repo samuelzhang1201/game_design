@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The world ledger (spec 2026-09-09 §2): one addressable schema over the
+## The world ledger: one addressable schema over the
 ## player's metrics, the court's opinions and attributes, and the pack's
 ## domain tables; every write clamped, reasoned, and logged.
 
@@ -56,7 +56,7 @@ func test_alias_reads_and_writes_the_metric() -> void:
 	assert_almost_eq(float(WorldLedger.value_of(data, state, "economy.kingdoms.player_realm.poll_tax")),
 		6.0 / data.bal("tax_rate_per_poll_tax"), 0.0001)
 
-## The treasury's range is the pools' (spec 2026-09-14 §5): the month's
+## The treasury's range is the pools': the month's
 ## settlement carries the chest far past the old 100 000 cap, and a clamp
 ## there would turn a +10 world delta into a write-off of the difference.
 func test_the_treasury_has_room_for_the_new_scale() -> void:

@@ -1,8 +1,8 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## RealmEconomy (spec §4.4, §11.2): province sums from the columnar cache,
-## the realm and the crown over the real pack, exact tie-out, and a cache
-## that recomputes only what changed.
+## RealmEconomy (§11.2): province sums from the columnar cache, the realm
+## and the crown over the real pack, exact tie-out, and a cache that
+## recomputes only what changed.
 
 var data: DataRepository
 var s: GameState

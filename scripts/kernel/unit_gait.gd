@@ -1,8 +1,8 @@
 class_name UnitGait extends RefCounted
-## Walking and running in whole numbers (spec 2026-10-17-unit-behavior-and-
-## battlefield-design §5): a running substep covers army_run_speed_permille of
-## the walk and its runners eat army_run_supply_permille of their base for that
-## time. Pure; the caller owns who runs and when (guide/battle_deployment.md).
+## Walking and running in whole numbers: a running substep covers
+## army_run_speed_permille of the walk and its runners eat
+## army_run_supply_permille of their base for that time. Pure; the caller owns
+## who runs and when (guide/battle_deployment.md).
 
 ## Metres a running substep covers where walking covers `walk_m`, after every
 ## existing walk modifier.
@@ -34,10 +34,10 @@ static func run_substep(repo: DataRepository, entry: Dictionary, base_bite: int,
 	return true
 
 
-## The commander's saved gait on `entry` (spec §5.1), kept per substep: a gait
-## whose stop condition holds is dropped, then a run is recorded for a reason the
-## kernel can see — withdrawal, authorized pursuit, joining its own battle, or contesting a known town.
-## The live commander chooses in every context; no key means walk.
+## The commander's saved gait on `entry`, kept per substep: a gait whose stop condition holds is
+## dropped, then a run is recorded for a reason the kernel can see — withdrawal, authorized pursuit,
+## joining its own battle, or contesting a known town. The live commander chooses in every context; no
+## key means walk.
 static func refresh(repo: DataRepository, state: GameState, code: String, entry: Dictionary) -> void:
 	var gait: Dictionary = entry.get("gait", {})
 	# Re-select town urgency after higher-priority contexts on every substep.
@@ -137,7 +137,7 @@ static func commander_runs(repo: DataRepository, state: GameState, code: String)
 
 
 ## The part of today's base meal `base_bite` its runners eat: the fit, never the
-## wounded or the prisoners, who keep only their base (spec §5.2).
+## wounded or the prisoners, who keep only their base.
 static func run_bite(repo: DataRepository, state: GameState, code: String, base_bite: int) -> int:
 	var quality := MilitaryQuality.profile(repo, state, code)
 	var fit: Dictionary = quality["fit_by_identity"]

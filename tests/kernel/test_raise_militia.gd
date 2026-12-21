@@ -2,7 +2,7 @@ extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## Raising a militia regiment through the same order the recruitment panel sends
 ## (ARMY_RECRUIT), with the shipped recruitment row (build_days 3, equipment 1 gold an element), and
-## loading a save from before the arm (spec 2026-11-26-militia-arm-design).
+## loading a save from before the arm.
 var repo: DataRepository
 var state: GameState
 var request: Dictionary

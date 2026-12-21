@@ -28,16 +28,16 @@ func _battle() -> Dictionary:
 	var state := preload("res://tests/fixtures/battle_scenario.gd").contact(repo, 10)
 	var foe := String(state.foes.keys()[0])
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
-	ctx.state_fn = func() -> GameState: return state
-	ctx.view_size = Vector2(2560, 1600)
-	ctx.camera = Camera3D.new()
-	add_child_autofree(ctx.camera)
+	ctx.game.state_fn = func() -> GameState: return state
+	ctx.cam.view_size = Vector2(2560, 1600)
+	ctx.cam.camera = Camera3D.new()
+	add_child_autofree(ctx.cam.camera)
 	var here := ctx.to_world(ArmyRoute.position_of(repo, state, Units.row(repo, foe, state)))
-	ctx.camera.position = Vector3(here.x, 500, here.y + 500)
-	ctx.camera.look_at(Vector3(here.x, 0, here.y))
+	ctx.cam.camera.position = Vector3(here.x, 500, here.y + 500)
+	ctx.cam.camera.look_at(Vector3(here.x, 0, here.y))
 	var layer := Map3DLayerUnits.new()
 	add_child_autofree(layer)
-	layer.bind(ctx)
+	layer.bind(ctx, ctx.cam, ctx.game)
 	layer.shown = true
 	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
 	layer.refresh()
@@ -86,7 +86,7 @@ func test_a_unit_gone_out_of_sight_walks_off_the_field() -> void:
 	var men: Array = (piece["groups"] as Array).map(func(g: Dictionary) -> Node3D: return g["piece"]["node"])
 	var from: Vector3 = men[0].global_position
 	var front := WarFront.facing_vector(int(piece["facing_deg"]))
-	layer._build.part(layer.ctx, foe)
+	layer._build.part(layer.ctx, layer.ctx.game, foe)
 	assert_true(layer.built_piece(foe).is_empty(), "the unit itself is drawn no more")
 	for i in 60:
 		Map3DRally.step_leaving(b["repo"], layer._build.leaving, {}, 0.033, func(_xz: Vector2) -> float: return 0.0)
@@ -105,7 +105,7 @@ func test_a_unit_with_no_man_left_falls() -> void:
 	var layer: Map3DLayerUnits = b["layer"]
 	var men: Array = (layer.built_piece(b["foe"])["groups"] as Array).map(func(g: Dictionary) -> Array: return [g["piece"]["node"], g["piece"]["anims"][0]])
 	(b["state"] as GameState).foes.erase(b["foe"])
-	layer._build.part(layer.ctx, b["foe"])
+	layer._build.part(layer.ctx, layer.ctx.game, b["foe"])
 	await get_tree().process_frame
 	for man: Array in men:
 		assert_true(is_instance_valid(man[0]), "the body outlives its piece")
@@ -123,7 +123,7 @@ func test_the_commander_leaves_with_his_men() -> void:
 		rider.stand()
 		var men: int = (layer._build.pieces[code]["groups"] as Array).size()
 		layer._build.leaving.clear()
-		layer._build.part(layer.ctx, code)
+		layer._build.part(layer.ctx, layer.ctx.game, code)
 		assert_eq(layer._build.leaving.size(), men + 1)
 		var man: Dictionary = layer._build.leaving[-1]
 		assert_ne(man["clip"], "", "he rides")

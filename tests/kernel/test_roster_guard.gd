@@ -1,7 +1,6 @@
 extends GutTest
-## The army is read through ArmySystem.roster / regiment only (spec
-## 2026-10-07-army-split-and-ground §2.4): the pack's regiments table is the
-## split's input, never the live army.
+## The army is read through ArmySystem.roster / regiment only: the pack's
+## regiments table is the split's input, never the live army.
 
 const ALLOWED := ["res://scripts/kernel/army_split.gd", "res://scripts/kernel/data_repository.gd"]
 const NEEDLES := ["world_table(\"military\", \"regiments\")", "repo.regiments", "data.regiments"]

@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Army supply data (spec 2026-10-07-army-supply-lines §6).
+## Army supply data.
 
 var data: DataRepository
 

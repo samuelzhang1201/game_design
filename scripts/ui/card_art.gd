@@ -3,8 +3,8 @@ extends RefCounted
 ## The art a map card wears. The kernel's cards carry only what decides it —
 ## an army's `piece`, a manor's `estate` ("<focus>_<tier>"), a courier's
 ## `courier_kind` and `foul_weather`, a production row's `good` — and this
-## finds the painting or icon in GameArt's tables (docs/architecture/
-## ARCHITECTURE_CHANGES.md step 11: no art path is made in scripts/kernel/).
+## finds the painting or icon in GameArt's tables: art lives in the
+## foundation layer, never in scripts/kernel/ (CLAUDE.md, "Layers").
 
 
 ## The card's painting path, or "" when it has none or none is installed.
@@ -22,7 +22,7 @@ static func painting(card: Dictionary) -> String:
 
 
 ## A courier's painting: the foul-weather one when the weather is foul and
-## that art is installed, else the kind's own (spec 2026-09-28-courier-art §4).
+## that art is installed, else the kind's own.
 static func courier_painting(kind: String, foul_weather: bool) -> String:
 	var foul := GameArt.path(GameArt.COURIER_PAINTINGS, "foul")
 	if foul_weather and foul != "":

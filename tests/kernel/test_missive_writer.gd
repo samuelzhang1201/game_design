@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Receipts and the steward's report (spec 2026-09-28 §1).
+## Receipts and the steward's report.
 
 var repo: DataRepository
 

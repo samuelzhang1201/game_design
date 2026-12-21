@@ -1,10 +1,9 @@
 class_name Map3DScrum
 extends RefCounted
-## The mixed fight's geometry (spec 2026-11-21-infantry-melee-scrum-design.md;
-## 双方兵人应该在战场上混在一起): each fighting unit's own lane and one
-## fighting zone per opposed unit pairing (spec 2026-12-03-battle-standoff-and-lanes
-## §3), a hashed target inside it per figure (Map3DMarchLag.unit), a bounded
-## separation pass and greedy nearest pairing across it. Pure and view-only.
+## The mixed fight's geometry: each fighting unit's own lane and one fighting zone
+## per opposed unit pairing, a hashed target inside it per figure
+## (Map3DMarchLag.unit), a bounded separation pass and greedy nearest pairing across
+## it. Pure and view-only.
 
 
 ## A fighting zone: `centre`, the front's direction `along` (normalized), `half_len` along it and
@@ -14,7 +13,7 @@ static func zone(centre: Vector2, along: Vector2, half_len: float, half_depth: f
 	return {"centre": centre, "along": al, "across": Vector2(-al.y, al.x), "half_len": half_len, "half_depth": half_depth}
 
 
-## Each unit's lane span along the front (spec 2026-12-03-battle-standoff-and-lanes §3): `units` is
+## Each unit's lane span along the front: `units` is
 ## code -> {"side": "a"|"b", "pts": Array[Vector2]}; its stands' extent along `along` ± `margin`,
 ## as Vector2(lo, hi). Neighbours of one side whose spans overlap are each clipped at the
 ## overlap's midpoint, so no two lanes of a side ever overlap.
@@ -45,19 +44,18 @@ static func spans(units: Dictionary, along: Vector2, margin: float) -> Dictionar
 	return out
 
 
-## The battle's fighting zones, one per opposed unit PAIRING (spec 2026-12-03 §3 and its 2026-12-05
-## rulings): `units` is code -> {"side", "pts": Array[Vector2], "keys": Array} (a figure's key beside
+## The battle's fighting zones, one per opposed unit PAIRING: `units` is code -> {"side", "pts": Array[Vector2], "keys": Array} (a figure's key beside
 ## its stand; optional "line": its stands on its stand-off LINE, `pts` with none), `strikes` code ->
 ## whether its arm strikes. Two opposed units whose spans overlap (one of them a striker) share that
 ## overlap along the front (a sliver of one widened to the narrower unit's front, inside the two
 ## units' own lanes), centred in the middle of the open ground between their two lines. The
-## battlefield is that ground and no more (2026-12-05: 不要擅自把战场扩大！混战战场就是双方
-## 对峙的中间那一块): a zone is `depth` deep, and one that cannot hold its figures `space` apart grows
-## DEEPER, never longer, up to the ground between the lines less `clear` before each. A striker whose
-## span meets no foe's turns to the nearest foe unit along the front (ties: code): its zone runs from
-## that foe's near edge to its own, at least its own width (`loose`: its figures spread along it all).
-## A unit in several zones deals its figures, in order along the front, in runs sized by each
-## zone's length. Returns [{"a", "b", "loose", "keys", "zone"}] in (a, b) order.
+## battlefield is that ground and no more: a zone is `depth` deep, and one that cannot hold its
+## figures `space` apart grows DEEPER, never longer, up to the ground between the lines less `clear`
+## before each. A striker whose span meets no foe's turns to the nearest foe unit along the front
+## (ties: code): its zone runs from that foe's near edge to its own, at least its own width (`loose`:
+## its figures spread along it all). A unit in several zones deals its figures, in order along the
+## front, in runs sized by each zone's length. Returns [{"a", "b", "loose", "keys", "zone"}] in (a, b)
+## order.
 static func lanes(units: Dictionary, along: Vector2, margin: float, depth: float, space: float, strikes: Dictionary,
 		clear := 0.0) -> Array:
 	var al := along.normalized()

@@ -1,12 +1,10 @@
 extends SessionTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Several units selected at once on the 3D map (spec 2026-10-07-army-split-and-ground
-## §5.6; spec 2026-11-27-map3d-rts-drag-bindings: a left drag boxes, Shift adds,
-## a right drag pans), and the
-## order menu's orders riding to each of them — each its own action, its own
-## courier and its own charge. Driven through the view's real input path
-## (Map3DView._gui_input), the way tests/map3d/test_map3d_military.gd clicks
-## its pieces, with the menu following the live view.
+## Several units selected at once on the 3D map (a left drag boxes, Shift adds, a
+## right drag pans), and the order menu's orders riding to each of them — each its own
+## action, its own courier and its own charge. Driven through the view's real input
+## path (Map3DView._gui_input), the way tests/map3d/test_map3d_military.gd clicks its
+## pieces, with the menu following the live view.
 
 const RunDir := preload("res://tests/run_dir.gd")
 var _fixture := RunDir.dir("army_multi_select").path_join("test_army_multi_select_world.tscn")
@@ -89,9 +87,9 @@ func _point_of(v: Map3DView, code: String) -> Vector2:
 	var tries: Array = []
 	if v._hud.armies().unit_rects().has(code):
 		tries.append((v._hud.armies().unit_rects()[code] as Rect2).get_center())
-	for m: Dictionary in v._hud.armies().markers():
-		if String(m["code"]) == code:
-			tries.append((m["rect"] as Rect2).get_center())
+	for m: ArmyMark in v._hud.armies().markers():
+		if String(m.code) == code:
+			tries.append((m.rect as Rect2).get_center())
 	for p: Vector2 in tries:
 		if v.pick_at(p) == {"kind": "army", "code": code}:
 			return p
@@ -149,7 +147,7 @@ func _choose(menu: ArmyOrderMenu, id: int) -> void:
 
 ## The screen point over a pack point (the camera's own projection).
 func _screen_of(v: Map3DView, pack_px: Vector2) -> Vector2:
-	var p: Variant = v.context().project(v.context().ground_of_pack(pack_px))
+	var p: Variant = v.context().cam.project(v.context().ground_of_pack(pack_px))
 	return p as Vector2 if p != null else Vector2(-1, -1)
 
 
@@ -253,12 +251,12 @@ func test_a_plain_left_drag_boxes_the_units_inside_replacing_the_selection() -> 
 	for c: String in _marchers():
 		if not pair.has(c):
 			other = c
-	var target := v.context().target
+	var target := v.context().cam.target
 	if other != "":
 		v.select_armies([other])
 	_box_drag(v, found[0], false, pair)
 	assert_eq(v.selected_armies(), pair, "exactly the units inside, sorted, the old one gone")
-	assert_eq(v.context().target, target, "the camera did not pan")
+	assert_eq(v.context().cam.target, target, "the camera did not pan")
 
 
 func test_shift_drag_adds_the_units_inside_to_the_selection() -> void:
@@ -276,12 +274,12 @@ func test_shift_drag_adds_the_units_inside_to_the_selection() -> void:
 			other = c
 	assert_ne(other, "", "a third unit to keep")
 	v.select_armies([other])
-	var target := v.context().target
+	var target := v.context().cam.target
 	var want := pair + [other]
 	want.sort()
 	_box_drag(v, found[0], true, want)
 	assert_eq(v.selected_armies(), want, "the box's units join the one already chosen")
-	assert_eq(v.context().target, target, "the camera did not pan")
+	assert_eq(v.context().cam.target, target, "the camera did not pan")
 
 
 func test_a_right_drag_from_a_unit_pans_and_opens_no_menu() -> void:
@@ -294,11 +292,11 @@ func test_a_right_drag_from_a_unit_pans_and_opens_no_menu() -> void:
 	if two.is_empty():
 		return
 	var at: Vector2 = two[0][1]
-	var target := v.context().target
+	var target := v.context().cam.target
 	_mouse(v, MOUSE_BUTTON_RIGHT, at, true)
 	_drag_motion(v, at, at + Vector2(60, 20), false, MOUSE_BUTTON_MASK_RIGHT)
 	_mouse(v, MOUSE_BUTTON_RIGHT, at + Vector2(60, 20), false)
-	assert_ne(v.context().target, target, "the camera panned")
+	assert_ne(v.context().cam.target, target, "the camera panned")
 	assert_false(menu.visible, "a drag is not a click: no order menu")
 	assert_eq(v.selected_armies(), [], "nothing was selected")
 
@@ -373,7 +371,7 @@ func test_mixed_selection_sends_what_it_can() -> void:
 	assert_ne(fleet, "", "the realm has a fleet")
 	if fleet == "":
 		return
-	# the fleet toggled in where it lies (the box takes land units only, spec §5.6)
+	# the fleet toggled in where it lies (the box takes land units only)
 	v.look_at_pack(ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, fleet, session.kernel.state)), AT_M)
 	await wait_process_frames(2)
 	var fat := _point_of(v, fleet)
@@ -466,7 +464,7 @@ func test_a_plain_drag_after_a_lost_shift_release_boxes() -> void:
 	await wait_process_frames(2)
 	var mid := v.size * 0.5
 	_mouse(v, MOUSE_BUTTON_LEFT, mid, true, true)   # its release never comes
-	var target := v.context().target
+	var target := v.context().cam.target
 	_mouse(v, MOUSE_BUTTON_LEFT, mid, true)
 	var m := InputEventMouseMotion.new()
 	m.position = mid + Vector2(80, 30)
@@ -475,6 +473,6 @@ func test_a_plain_drag_after_a_lost_shift_release_boxes() -> void:
 	v._gui_input(m)
 	await wait_process_frames(2)
 	assert_true(v._selection.box_rect.has_area(), "a box is drawn")
-	assert_eq(v.context().target, target, "the camera did not pan")
+	assert_eq(v.context().cam.target, target, "the camera did not pan")
 	_mouse(v, MOUSE_BUTTON_LEFT, mid + Vector2(80, 30), false)
 	assert_false(v._selection.box_rect.has_area(), "the box goes on release")

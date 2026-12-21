@@ -78,7 +78,7 @@ var _layer := ""
 ## --laws-page economy|politics|military (with --layer laws): the laws screen's page.
 var _laws_page := ""
 ## --laws-decree LAW=VALUE@DAYS (with --layer laws): decree that law, then run DAYS days, so the
-## screen shows a decree part-way home (spec 2026-10-08-laws-tab §5).
+## screen shows a decree part-way home.
 var _laws_decree := ""
 ## --speaker <portrait_id> stands that courtier up at the talk sheet on the
 ## conversation screen (their beat of this month's report when they have one,
@@ -176,7 +176,7 @@ var _at3d := Vector2(-1, -1)
 ## sun where it stands then: 0.25 noon in the south, 0.75 the north's dusk.
 var _day_share := -1.0
 ## --weather KIND (with --screen root) lays that weather over every province on
-## the 3D map (spec 2026-09-29-weather-visuals) — the look only, the kernel's
+## the 3D map — the look only, the kernel's
 ## weather is untouched.
 var _weather := ""
 ## --march3d fx,fy (with --screen root) plays the player's march as specified
@@ -185,8 +185,8 @@ var _weather := ""
 ## the 3D map (the aim's ruler follows it); with --march-confirm a left click
 ## there opens the confirm panel (MarchConfirmPanel), and --march-commit then
 ## clicks its Confirm. --march-via "fx,fy;fx,fy" clicks those shares first,
-## each followed by a real click on the panel's Add waypoint (spec
-## 2026-10-07-march-waypoints); --march-bend fx,fy then grabs the middle of the
+## each followed by a real click on the panel's Add waypoint;
+## --march-bend fx,fy then grabs the middle of the
 ## route's last leg and drags it there with the left button held. --shot-frame N waits
 ## N frames before the shot (default 40), so a run with --speed can show the
 ## piece walking; without --speed the clock stays stopped and nothing moves.
@@ -203,8 +203,8 @@ var _march_bend := Vector2(-1, -1)
 ## the view's switch, never GameRoot's, which would write the player's settings.
 var _dev := false
 ## --pause-menu (with --screen root): opens the pause menu at frame 20, as the
-## MENU button does, to set it beside the title screen's (
-## the two are one menu).
+## MENU button does, to set it beside the title screen's
+## (the two are one menu).
 var _pause_menu := false
 ## --title (with --screen root): stays on GameRoot's own title screen, the menu
 ## as the player meets it (GameRoot hands it its settings rows; --screen
@@ -304,7 +304,7 @@ var _ledger_select := ""
 ## --war-focus-px x,y leans in on that pack point instead of a piece;
 ## --war-hover fx,fy rests the pointer at that share of the view (a real
 ## motion) until the hover slip is up; --war-drag fx,fy (a share of the view)
-## DRAWS the selection's march there (spec 2026-10-08-war-room-draw-orders):
+## DRAWS the selection's march there:
 ## the piece clicked (or the --war-box selection kept), the blue row's arrow
 ## slot clicked, then a real left drag from the selection along a bent path to
 ## that point (the blue arrow, then its confirm panel; --war-supply then
@@ -324,7 +324,7 @@ var _ledger_select := ""
 ## and skips while the folio, its drill tabs or its Take apart button are not
 ## built; an explode waits out its flight (war_explode_s) before the moment.
 ## The moment is `war`, taken at frame +90 unless --shot-on says otherwise.
-## v2 (spec 2026-10-02-war-room-v2 §1): --war-turn DEG turns the room by a
+## v2: --war-turn DEG turns the room by a
 ## REAL right drag (after any --war-zoom); --war-board clicks the easel's
 ## board (the camera flies to it); --war-board-click fx,fy (implies
 ## --war-board) then clicks that share of the view — a note there opens the
@@ -340,7 +340,7 @@ var _ledger_select := ""
 var _war_deploy := ""
 ## --war-via "fx,fy;…" (after --war-drag): Add waypoint on the confirm panel,
 ## then a real click at each share of the view; --war-bend fx,fy drags the
-## middle of the route's last leg there (spec 2026-10-07-march-waypoints).
+## middle of the route's last leg there.
 var _war_via: Array = []
 var _war_bend := Vector2(-1, -1)
 var _war_leave := ""
@@ -716,7 +716,7 @@ func _ready() -> void:
 			return
 		_frozen_loaded_hash = SaveLoad.state_hash(session.kernel.state)
 		var source_ctx := Map3DContext.new(session.kernel.data, {})
-		source_ctx.state_fn = func() -> GameState: return session.kernel.state
+		source_ctx.game.state_fn = func() -> GameState: return session.kernel.state
 		var source_check := battle_capture_source(source_ctx)
 		if source_check.has("error"):
 			_frozen_fail(String(source_check["error"]))
@@ -874,7 +874,7 @@ func _march3d_step(o: int) -> void:
 					print("march3d: waypoint added, waypoints=%s" % [menu.waypoints()])
 	elif o == _march_steps() and _march_bend.x >= 0.0 and menu.shown_confirm() != null:
 		var edit := mv._input.route
-		var grab: Variant = edit.screen_of(_last_leg_middle(Map3DRouteEdit.control_points(mv.aim, edit.ctx, mv._units)))
+		var grab: Variant = edit.screen_of(_last_leg_middle(Map3DRouteEdit.control_points(mv.aim, edit.ctx, mv._ctx.game, mv._units)))
 		if grab == null:
 			push_error("march3d: the route's middle is off the camera")
 		else:
@@ -1227,7 +1227,7 @@ func _process(_delta: float) -> void:
 		var cv: Map3DView = _root.current_screen.map3d_view()
 		var hit := Vector2(-1, -1)
 		for id in cv._couriers.screen_rects():
-			var cc := (cv._couriers.screen_rects()[id]["rect"] as Rect2).get_center()
+			var cc := (cv._couriers.screen_rects()[id] as Map3DCourierBox).rect.get_center()
 			if Rect2(Vector2.ZERO, cv.size).has_point(cc):
 				hit = cc
 				break
@@ -1515,7 +1515,7 @@ func _print_lines(battle: Dictionary, units: Map3DLayerUnits) -> void:
 			else:
 				near["def"] = maxf(near["def"], hi)
 			var rider := Map3DCommanderRider.of_piece(piece)
-			var back := Map3DDuelScrum.line_back(units.ctx, battle, code)
+			var back := Map3DDuelScrum.line_back(units.ctx, units.game, battle, code)
 			print("  line %s (%s) stands %.1f..%.1f m along the axis, %.1f m wide; its line %.1f m behind; commander %s" % [code, side, lo, hi, wide,
 				absf(back.dot(axis)), "none" if rider == null else "at %.1f along, %.1f across%s" % [
 				(Vector2(rider.global_position.x, rider.global_position.z) - place).dot(axis),
@@ -1626,7 +1626,7 @@ func _ledger_step() -> void:
 ## requested sheet laid and the roll over (then a few frames for its ink), the
 ## camera leant, the piece clicked or raked (its screen place read AFTER the
 ## camera and the sheet are settled), then the folio, then the shot.
-## --war-plans-demo (spec 2026-10-07-war-room-annotations-and-planning-pieces):
+## --war-plans-demo:
 ## the staff's marks and two supposed pieces laid through the session near the
 ## --war-focus regiment (else the first land piece), offsets in km — a fixed
 ## scene for the plan layer's look.
@@ -1929,7 +1929,7 @@ func _seed_war_spread() -> void:
 	print("war spread: ", _war_spread_codes)
 
 
-## --hold-line N (spec 2026-10-11-war-room-front-line-design §2): N land
+## --hold-line N: N land
 ## regiments stood in the field (the --war-spread seeding), each holding its
 ## ground in the hold stance facing south, held camp_after_days already, and
 ## the 3D map pointed at their middle (--at3d unless given).
@@ -2276,7 +2276,7 @@ func frame_camera(view: Map3DView) -> void:
 	else:
 		view.look_at_home(_zoom3d)
 	var rig := view._rig
-	rig.place(view._ctx.target, view._ctx.distance, _yaw3d)
+	rig.place(view._ctx.cam.target, view._ctx.cam.distance, _yaw3d)
 
 
 ## Frozen captures accept presentation flags only; validation is callable without a world.
@@ -2388,9 +2388,9 @@ func _frozen_capture() -> void:
 			"raw_state_hash": _frozen_raw_hash, "loaded_state_hash": _frozen_loaded_hash, "final_state_hash": final_hash,
 			"loader_migrated": _frozen_raw_hash != _frozen_loaded_hash,
 			"pack": session.kernel.data.map_id, "world_path": view._scene_path, "world_meta": view._ctx.meta,
-			"resolution": [_res.x, _res.y], "camera": {"distance": view._ctx.distance,
-				"target": [view._ctx.target.x, view._ctx.target.y], "yaw": view._ctx.yaw},
-			"quality": view.quality_tier(), "quality_values": view._ctx.quality, "look_overrides": _frozen_options.get("--set", ""),
+			"resolution": [_res.x, _res.y], "camera": {"distance": view._ctx.cam.distance,
+				"target": [view._ctx.cam.target.x, view._ctx.cam.target.y], "yaw": view._ctx.cam.yaw},
+			"quality": view.quality_tier(), "quality_values": view._qual.row, "look_overrides": _frozen_options.get("--set", ""),
 			"source": source, "measured": measured, "code_head": String(revision[0]).strip_edges() if git_status == 0 else "unavailable",
 			"png_path": ProjectSettings.globalize_path(_out), "png_sha256": FileAccess.get_sha256(_out), "capture_frame": _frames}
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_group_evidence).get_base_dir())
@@ -2450,9 +2450,9 @@ func battle_capture_check(ctx: Map3DContext, measured: Dictionary, loaded_hash: 
 func battle_capture_source(ctx: Map3DContext) -> Dictionary:
 	var source: Dictionary = {}
 	var count := 0
-	for reg: Dictionary in ctx.regiments():
+	for reg: Dictionary in ctx.game.regiments():
 		var code := String(reg["regiment_code"])
-		var sampled := Map3DBattleGroups.sample(ctx, code)
+		var sampled := Map3DBattleGroups.sample(ctx, ctx.game, code)
 		if sampled["mode"] == "invalid":
 			return {"error": code + ": " + String(sampled["error"])}
 		if sampled["mode"] == "groups":

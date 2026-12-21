@@ -1,8 +1,8 @@
 class_name SupplySystem
 extends RefCounted
-## The supply helpers the cards, the WAR ROOM and the LEDGER read (spec
-## 2026-10-07-army-supply-lines): the road's loss, the garrison test, and a
-## regiment's line as it stands. The daily step is SupplyLines.day_step.
+## The supply helpers the cards, the WAR ROOM and the LEDGER read: the
+## road's loss, the garrison test, and a regiment's line as it stands. The
+## daily step is SupplyLines.day_step.
 
 
 static func loss_of(repo: DataRepository, km: int) -> int:
@@ -17,8 +17,7 @@ static func total_loss(repo: DataRepository, km: int, mark_permille: int) -> int
 	return mini(loss_of(repo, km) + maxi(mark_permille, 0), int(repo.bal("army_supply_loss_cap_permille")))
 
 
-## What the brigands and pirates along a route take (spec
-## 2026-10-07-war-room-p2-tactical-layer §1.2): each hazard mark
+## What the brigands and pirates along a route take: each hazard mark
 ## (data/army/war_mark_hazards.csv) whose reach the route (pack px) passes through,
 ## once per mark, in code order — {permille, hazards: [{code, label, permille}]}.
 ## Pirates need no water test: their marks stand at sea, so a road within their
@@ -43,10 +42,10 @@ static func mark_loss(repo: DataRepository, route: PackedVector2Array) -> Dictio
 	return {"permille": total, "hazards": hazards}
 
 
-## What the active hazards a route crosses take (spec 2026-10-07-war-room-p2
-## §2.3): each hazard with a supply_loss_permille once, id order, sampled along
-## the route every war_hazard_sample_km; a hazard the crown does not know is
-## not named ("trouble on the road").
+## What the active hazards a route crosses take: each hazard with a
+## supply_loss_permille once, id order, sampled along the route every
+## war_hazard_sample_km; a hazard the crown does not know is not named
+## ("trouble on the road").
 static func hazard_loss(repo: DataRepository, state: GameState, route: PackedVector2Array) -> Dictionary:
 	var hazards: Array = []
 	var total := 0
@@ -84,8 +83,8 @@ static func _poly_distance(poly: PackedVector2Array, at: Vector2) -> float:
 
 ## What the brigands, the pirates and the active hazards along a land
 ## regiment's road take (mark_loss + hazard_loss, once each), {permille,
-## hazards}; a fleet's road is no road they can rob (spec 2026-10-07-war-room-
-## p2 §1.2). `route` is the line's road (SupplyLines.road_px).
+## hazards}; a fleet's road is no road they can rob. `route` is the line's
+## road (SupplyLines.road_px).
 static func road_loss(repo: DataRepository, state: GameState, code: String, route: PackedVector2Array) -> Dictionary:
 	if String(Units.row(repo, code, state).get("is_naval", "0")) == "1":
 		return {"permille": 0, "hazards": []}
@@ -145,7 +144,7 @@ static func _land_codes(repo: DataRepository, state: GameState) -> Array:
 
 
 ## The month a line will run at today's rate, read by the LEDGER, the audit
-## and the WAR ROOM (spec 2026-10-07-army-supply-lines §2.3): one row per
+## and the WAR ROOM: one row per
 ## line, code order. `delivered` is the truth after the road and the
 ## marshal's efficiency and skim; `claimed` his word. Memoised by
 ## LedgerResolvers as before.

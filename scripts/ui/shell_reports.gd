@@ -1,6 +1,6 @@
 class_name ShellReports
 extends RefCounted
-## The spy reports waiting to open (spec 2026-09-28 §2): a spy's report stops the
+## The spy reports waiting to open: a spy's report stops the
 ## clock and opens the shell's report dialog, one at a time in id order; a
 ## receipt or a monthly report flies an envelope to the MISSIVE tab. GameShell
 ## makes one (`reports`) and reaches its dialog, tab and news bar through `host`.
@@ -17,7 +17,7 @@ func _init(shell: GameShell) -> void:
 
 ## Asked again before each day of a frame: a spy's arrival (on_new_missives)
 ## can leave a report waiting mid-loop, and no further day runs once it does
-## (spec 2026-09-28 §2 — the two-spies-in-one-frame case).
+## (two spies can land in one frame).
 func none_waiting() -> bool:
 	return pending.is_empty() and not host.report_popup().visible
 
@@ -27,7 +27,7 @@ func __tab_rect() -> Rect2:
 	return host.bottom_bar().button("MISSIVE").get_global_rect()
 
 
-## New letters from a day's step (spec 2026-09-28 §2): a spy's report stops the
+## New letters from a day's step: a spy's report stops the
 ## clock and opens the dialog (one at a time, in id order); a receipt or a
 ## monthly report flies a small envelope from the news bar and interrupts
 ## nothing. Nothing here ever restarts the clock.
@@ -65,8 +65,8 @@ func __next() -> void:
 		var m := MissiveLog.find(host.session.kernel.state, int(pending.pop_front()))
 		if not m.is_empty():
 			# Centred on the map panel, not the window — the active screen's own %MapPanel rect.
-			if host.current_screen != null and host.current_screen.has_method("map_panel"):
-				host.report_popup().center_on(host.current_screen.map_panel().get_global_rect())
+			if host.reign_screen() != null:
+				host.report_popup().center_on(host.reign_screen().map_panel().get_global_rect())
 			# Play may have been pressed while the last one flew to the tab:
 			# a report always opens on a stopped clock.
 			host.session.clock.set_speed(0)
@@ -76,7 +76,7 @@ func __next() -> void:
 			return
 
 
-## Seal (spec 2026-09-28 §2): the dialog shrinks into an envelope and flies to
+## Seal: the dialog shrinks into an envelope and flies to
 ## the tab, then the next waiting report (if any) opens.
 func on_sealed(from: Rect2) -> void:
 	var f := EnvelopeFlight.fly(host, from, __tab_rect(), true, host.session.kernel.data)

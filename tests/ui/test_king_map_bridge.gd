@@ -108,10 +108,17 @@ class SnapshotView extends Map3DView:
 		received = snapshot
 		forwards += 1
 
-class SnapshotScreen extends Control:
-	var view: Map3DView
-	func map3d_view() -> Map3DView:
-		return view
+class SnapshotScreen extends ReignScreen:
+	var view: Map3DView:
+		set(v):
+			view = v
+			_map3d = v
+	func _refresh_left() -> void: pass
+	func map_panel() -> PanelContainer: return null
+	func left_column() -> PanelContainer: return null
+	func top_bar() -> TopBar: return null
+	func detail_panel() -> MapDetailPanel: return null
+	func council_handle() -> Button: return null
 
 func test_paused_root_binds_once_and_forwards_only_changed_snapshots() -> void:
 	session.use_data(SuiteData.repo())

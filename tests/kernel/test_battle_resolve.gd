@@ -1,10 +1,9 @@
 extends GutTest
 const People := preload("res://tests/fixtures/military_people.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
-## One round of a battle, resolved as pure whole-number arithmetic (spec
-## 2026-10-07-enemy-ai-and-battle-design §4.2-4.3): the odds, the dice, the
-## tier, the losses and their spread over the regiments. Expected values are
-## worked by hand.
+## One round of a battle, resolved as pure whole-number arithmetic: the
+## odds, the dice, the tier, the losses and their spread over the regiments.
+## Expected values are worked by hand.
 
 var repo: DataRepository
 
@@ -59,7 +58,7 @@ func test_split_losses() -> void:
 
 
 func test_largest_remainder() -> void:
-	# 7 over 5:3:2 -> 3.5, 2.1, 1.4 -> floors 3,2,1 and the one left to .5
+	# 7 over 5:3:2 -> 3.5, 2.1, 1.4 -> floors 3,2,1 and the one left to.5
 	assert_eq(BattleRounds.apportion([5, 3, 2], 7), [4, 2, 1])
 	# ties go to the earlier: 2 over 1:1:1 -> the first two
 	assert_eq(BattleRounds.apportion([1, 1, 1], 2), [1, 1, 0])

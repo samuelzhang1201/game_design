@@ -1,5 +1,5 @@
 extends GutTest
-## MarchRoute (spec 2026-10-07-march-waypoints §1): a centripetal Catmull-Rom
+## MarchRoute: a centripetal Catmull-Rom
 ## through the column, its waypoints and the end, sampled into whole metres —
 ## the line the maps draw and the column walks.
 

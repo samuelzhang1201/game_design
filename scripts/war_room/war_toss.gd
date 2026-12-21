@@ -1,11 +1,10 @@
 class_name WarToss
 extends RefCounted
-## The war marker tossed onto the index chart (随意的丢上去
-## 一个代表战争的3D棋子; spec 2026-10-02-war-room-v2 §2.3), pure: thrown from
-## the officer's side in a parabola, tumbling about a random axis, it lands,
-## hops lower each time (war_toss_bounce_ratio), half righted, and turns upright
-## over the settle at a random yaw. Presentation only: its seed is the room's
-## own, never GameState.rng, and nothing is saved.
+## The war marker tossed onto the index chart, pure: thrown from the officer's
+## side in a parabola, tumbling about a random axis, it lands, hops lower each
+## time (war_toss_bounce_ratio), half righted, and turns upright over the settle
+## at a random yaw. Presentation only: its seed is the room's own, never
+## GameState.rng, and nothing is saved.
 
 
 static func rules(repo: DataRepository) -> Dictionary:
@@ -16,7 +15,7 @@ static func rules(repo: DataRepository) -> Dictionary:
 
 
 ## The turn that stands a piece along `up` (the world's up lays it as it is): the
-## chart leans, so a marker on it stands along the chart's normal (R10).
+## chart leans, so a marker on it stands along the chart's normal.
 static func lay(up: Vector3) -> Quaternion:
 	return Quaternion.IDENTITY if up.is_equal_approx(Vector3.UP) else Quaternion(Vector3.UP, up.normalized())
 

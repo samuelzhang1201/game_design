@@ -1,5 +1,5 @@
 extends SessionTest
-## A landmark's words (spec 2026-09-19-map3d-heights-design §4): its name,
+## A landmark's words: its name,
 ## height, tier and biome, where it is and who holds it, and what it means
 ## for a garrison and a fight.
 

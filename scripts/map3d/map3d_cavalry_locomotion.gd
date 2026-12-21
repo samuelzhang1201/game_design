@@ -1,7 +1,7 @@
 class_name Map3DCavalryLocomotion
 extends RefCounted
 ## The cavalry's pivot for ANY committed turn, leaving and rejoining MARCH (LOCO-CAV-PROVIDER;
-## rulings R-A / R-C 2026-11-10; coordinator ruling 2026-11-11: stop, start and hold only at
+## coordinator stop, start and hold only at
 ## the admitted MARCH phase, PLAN.march_phase). data/army/unit_locomotion.csv names it as the
 ## cavalry's provider (Map3DLocomotionPolicy, Map3DUnitTurn); its interface is
 ## the shared Map3DPivotProvider `solve`, so the body's yaw is the caller's and the root never moves.

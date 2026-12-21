@@ -17,13 +17,12 @@ static func gait_rate(world_speed: float, k: float, clip_s: float, stride_m: flo
 	return clampf(world_speed / k * clip_s / stride_m, lo, hi)
 
 
-## The MARCH clip's playback rate (马的腿移动的步幅和它实际移
-## 动的距离不符): the ground the piece covers per second in its MODEL'S metres
-## (world speed / its scale k) over what one loop of the clip walks
-## (`stride_m`, data/screens/map3d/army_art.csv, the model metres a loop carries it) in the
-## clip's `clip_s` — so the feet keep pace with the ground — held within
-## map3d_unit_anim_min..max: a miniature crossing kilometres a second outruns
-## any leg, and past the ceiling it slides rather than blurs.
+## The MARCH clip's playback rate: the ground the piece covers per second in its MODEL'S
+## metres (world speed / its scale k) over what one loop of the clip walks (`stride_m`,
+## data/screens/map3d/army_art.csv, the model metres a loop carries it) in the clip's
+## `clip_s` — so the feet keep pace with the ground — held within map3d_unit_anim_min..max:
+## a miniature crossing kilometres a second outruns any leg, and past the ceiling it slides
+## rather than blurs.
 static func march_rate(repo: DataRepository, world_speed: float, k: float, clip_s: float,
 		stride_m: float) -> float:
 	return gait_rate(world_speed, k, clip_s, stride_m,
@@ -31,10 +30,10 @@ static func march_rate(repo: DataRepository, world_speed: float, k: float, clip_
 
 
 ## How high a figure's HEAD stands in its own metres — where its headcount
-## chip hangs (兵人的icon和模型间隔太远了): the rest height of
-## its `head` bone, raised `map3d_unit_head_top` of itself for the helmet over
-## it. Not model_size's top: that is the upright spear's or lance's tip, a
-## third of a man over his head. `fallback` when the model has no head bone.
+## chip hangs: the rest height of its `head` bone, raised
+## `map3d_unit_head_top` of itself for the helmet over it. Not model_size's
+## top: that is the upright spear's or lance's tip, a third of a man over his
+## head. `fallback` when the model has no head bone.
 static func head_m(repo: DataRepository, node: Node3D, fallback: float) -> float:
 	var skel := _skeleton(node)
 	if skel == null:
@@ -143,8 +142,7 @@ static func lag(repo: DataRepository, piece: Dictionary, code: String, world_v: 
 		plant(repo, height_at, piece)
 
 
-## Stands every figure of `piece` on the ground UNDER IT (走在
-## 斜坡上飘, 不同模型所处的高度是不同的). The piece is one plane, raised until no
+## Stands every figure of `piece` on the ground UNDER IT. The piece is one plane, raised until no
 ## ground under its footprint stands above it, so on a slope the low figures hover
 ## by the slope's fall across the formation; each figure's local y is solved so its
 ## foot is at the heightmap under its own (x, z) plus the seat's clearance. The lift
@@ -168,8 +166,8 @@ static func plant(repo: DataRepository, height_at: Callable, piece: Dictionary) 
 		fig.position = p
 
 
-## Seats `piece` at world `xz` facing `yaw` at scale `k` (Map3DUnits.seat;
-## 斜面上兵人的一部分会被地图盖住): tilted with its footprint's ground,
+## Seats `piece` at world `xz` facing `yaw` at scale `k` (Map3DUnits.seat, so no
+## part of a figure sinks into a slope): tilted with its footprint's ground,
 ## raised by a clearance that grows with it — far out the ground is DRAWN by a
 ## coarser Terrain3D mesh than the heightmap sampled here. Keeps where it stands
 ## (`ground`) and how far over its seat (`lift`) on the piece.
@@ -188,9 +186,9 @@ static func seat(repo: DataRepository, height_at: Callable, piece: Dictionary, x
 		plant(repo, height_at, piece)  # the plane moved: every figure back on its own ground
 
 
-## The way a piece faces: a front it holds wins (spec 2026-10-11-war-room-
-## front-line-design §1); else the way it last advanced (`track`,
-## Map3DUnits.track); a piece never moved, its order's way (else at rest).
+## The way a piece faces: a front it holds wins; else the way it last
+## advanced (`track`, Map3DUnits.track); a piece never moved, its order's
+## way (else at rest).
 static func heading_for(repo: DataRepository, state: GameState, code: String, track: Dictionary) -> Vector2:
 	var heading := ArmyRoute.facing_of(state, code)
 	if heading == Vector2.ZERO:
@@ -215,7 +213,7 @@ static func keep_pace(repo: DataRepository, piece: Dictionary, day: Dictionary, 
 		_keep_phase(piece, knots, walking, walk_speed(day, repo.bal("time_day_seconds"), clock) if walking else 0.0,
 			code, dt)
 		return
-	# an exact-pace arm (army_art.csv exact_pace, 2026-10-14: 步伐和移动能够完全匹配)
+	# an exact-pace arm (army_art.csv exact_pace: the steps match the movement)
 	# plays the true rate at any speed, every figure alike: no bounds, no jitter
 	var exact := bool(piece.get("exact_pace", false))
 	var lo := 0.0 if exact else repo.bal("map3d_unit_anim_min")

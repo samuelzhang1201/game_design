@@ -11,7 +11,7 @@ func _init(d: DataRepository, a: ActionSystem) -> void:
 ## Each suggestion carries its `source`: "concern" when a scanned concern
 ## raised the topic this tick, "standing" for the always-available menu
 ## fillers. The conversation stage offers only concern-driven suggestions as
-## reply options (user request 2026-08-31: no default options for topics
+## reply options (no default options for topics
 ## nobody raised); the court order bar shows both.
 func generate(state: GameState, concerns: Array) -> Array:
 	var out: Array = []

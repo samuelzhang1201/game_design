@@ -1,6 +1,6 @@
 class_name Map3DLayerThemes
 extends RefCounted
-## MANORS and HEIGHTS on the 3D ground (spec 2026-09-20 §1;):
+## MANORS and HEIGHTS on the 3D ground ():
 ## the patched Terrain3D shader (Map3DGroundTint) with its field
 ## map, MANORS' LUT of each cell's ManorPalette colour and the cell edges
 ## (Lines/ManorEdges), HEIGHTS' heat mix. One theme at a time. The theme is
@@ -12,6 +12,10 @@ extends RefCounted
 const FIELD_MAP_M_PER_TEXEL := 40.0
 
 var ctx: Map3DContext
+## The game this part draws (Map3DGameView), given at bind.
+var game: Map3DGameView
+## The graphics tier this part follows (Map3DQualityView); unset at bind: high's.
+var qual: Map3DQualityView
 var lines: Map3DLayerLines
 ## How the ground wears the themes, the fields and the woods
 ## (scenes/map3d/ground_look.tres, edited in the inspector).
@@ -29,8 +33,10 @@ var _tint_mat: Resource
 var _edges_built := false
 
 
-func bind(p_ctx: Map3DContext, p_lines: Map3DLayerLines) -> void:
+func bind(p_ctx: Map3DContext, p_game: Map3DGameView, p_lines: Map3DLayerLines, p_qual: Map3DQualityView = null) -> void:
 	ctx = p_ctx
+	game = p_game
+	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	lines = p_lines
 
 
@@ -78,7 +84,7 @@ func prepare(scene_path: String) -> void:
 	Map3DGroundEdge.apply(_tint_mat, look)
 	Map3DGroundBalk.apply(_tint_mat, scene_path, look)
 	Map3DGroundGrain.apply(_tint_mat, repo, look)
-	apply_quality(ctx.q())
+	apply_quality(qual.q())
 	# the bake's field map: furrows up close, the crops'
 	# colour eased back far out; without it both stay off
 	var fields := load_field_map(scene_path)
@@ -136,7 +142,7 @@ func refresh() -> void:
 		return
 	var manors := mode.theme == "manors"
 	if manors:
-		var st := ctx.state()
+		var st := game.state()
 		var sig := hash([mode.theme, 0 if st == null else st.province_owner.hash(),
 			0 if st == null else st.manor_owner.hash(),
 			0 if st == null else st.manor_province.hash()])
@@ -164,7 +170,7 @@ func _build_lut() -> void:
 	var lut := Map3DGroundTint.lut_size(max_id)
 	var img := Image.create(lut.x, lut.y, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
-	var st := ctx.state()
+	var st := game.state()
 	for id: int in repo.cells:
 		@warning_ignore("integer_division")  # the LUT row this cell id falls in
 		img.set_pixel(id % lut.x, id / lut.x, ManorPalette.theme_color(repo, st, id, mode.theme))
@@ -184,7 +190,7 @@ func _build_lut() -> void:
 func _build_manor_edges() -> void:
 	_edges_built = true
 	var repo := ctx.repo
-	var step := ctx.line_step()
+	var step := qual.line_step()
 	var pairs := ManorPalette.edges(repo)
 	var pairs_lines: Array = []
 	for i in range(0, pairs.size() - 1, 2):

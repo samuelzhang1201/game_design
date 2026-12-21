@@ -1,6 +1,6 @@
 class_name ConversationBeats
 extends RefCounted
-## Builds the turn's conversation as a beat queue (spec §3). Pure - no Nodes.
+## Builds the turn's conversation as a beat queue. Pure - no Nodes.
 
 static func build(report: TickReport, state: GameState, data: DataRepository) -> Array:
 	var beats: Array = []
@@ -36,7 +36,7 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 			state.characters[id].traits, report.tick, vars))
 	for sug in report.suggestions:
 		# Standing-menu fillers raise no topic of their own, so they neither
-		# speak a pitch line nor render a reply option here (user request);
+		# speak a pitch line nor render a reply option here;
 		# they stay available on the court screen's order bar.
 		if String(sug.get("source", "concern")) == "standing":
 			continue

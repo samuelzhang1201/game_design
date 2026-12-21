@@ -1,6 +1,5 @@
 extends SessionTest
-## MILITARY on the 3D map ("点击兵棋可以看到该部队信息";
-## 请移除大地图上军事单位的所有标记和数字的mark): a land regiment is
+## MILITARY on the 3D map, with no marks or numbers on the units: a land regiment is
 ## its 3D piece nearby with nothing drawn over it; far out it is one symbol.
 ## A fleet nearby keeps its flat counter (ArmyCounters), sized by the view but held
 ## between the Armies piece's badge_min_px and badge_max_px; a click on either
@@ -90,9 +89,9 @@ func test_a_land_regiment_swaps_its_piece_for_one_symbol() -> void:
 		assert_true(v._hud.armies().unit_rects().has(code), "one unit remains pickable at %d m" % int(at_m))
 		if v._mode.symbols:
 			assert_eq(v._units.drawn_count(), 0)
-			assert_eq(v._hud.armies().markers().filter(func(m: Dictionary) -> bool: return m["code"] == code).size(), 1)
+			assert_eq(v._hud.armies().markers().filter(func(m: ArmyMark) -> bool: return m.code == code).size(), 1)
 		else:
-			assert_true(_marker(v, code).is_empty(), "no counter over a near piece")
+			assert_null(_marker(v, code), "no counter over a near piece")
 
 
 func test_a_fleet_keeps_its_counter() -> void:
@@ -102,9 +101,9 @@ func test_a_fleet_keeps_its_counter() -> void:
 	assert_false(f.is_empty(), "premise: the crown has a fleet")
 	_look_at_regiment(v, f, session.kernel.data.bal("map3d_zoom_min_m"))
 	assert_false(v._units.has_piece(String(f["regiment_code"])), "a fleet has no 3D piece")
-	var mine: Dictionary = _marker(v, String(f["regiment_code"]))
-	assert_false(mine.is_empty(), "the fleet under the camera has its counter")
-	assert_eq(String(mine["text"]), str(int(MapRegiments.regiment_size(session.kernel.data, f))))
+	var mine := _marker(v, String(f["regiment_code"])) as ArmyCounter
+	assert_not_null(mine, "the fleet under the camera has its counter")
+	assert_eq(mine.text, str(int(MapRegiments.regiment_size(session.kernel.data, f))))
 
 
 func test_a_counters_size_is_held_between_its_bounds() -> void:
@@ -128,10 +127,10 @@ func test_counters_never_overlap() -> void:
 	v.set_military(true)
 	_look_at_regiment(v, _first_regiment(), 60000.0)
 	var rects: Array = []
-	for m: Dictionary in v._hud.armies().markers():
+	for m: ArmyMark in v._hud.armies().markers():
 		for r: Rect2 in rects:
-			assert_false(r.intersects(m["rect"]))
-		rects.append(m["rect"])
+			assert_false(r.intersects(m.rect))
+		rects.append(m.rect)
 
 
 ## Far out a piece is a few px: a click on it, or within map_army_pick_px of
@@ -169,8 +168,8 @@ func test_the_hud_draws_only_the_fleets_counters() -> void:
 	await wait_process_frames(2)
 	assert_gt(v._hud.armies().drawn_count(), 0)
 	assert_eq(v._hud.armies().drawn_count(), v._hud.armies().markers().size())
-	for m: Dictionary in v._hud.armies().markers():
-		assert_true(bool(m["naval"]), "%s is a fleet" % m["code"])
+	for m: ArmyCounter in v._hud.armies().markers():
+		assert_true(m.naval, "%s is a fleet" % m.code)
 
 
 ## A selected piece is shown by a glow on the ground under it, not a box or a
@@ -268,7 +267,7 @@ func test_glow_look_is_authored() -> void:
 	assert_null(mat.get_shader_parameter("peak"))
 
 
-## A piece no longer drawn is FREED, not hidden (perf P0 2026-10-11): hidden,
+## A piece no longer drawn is FREED, not hidden: hidden,
 ## every ghost gone and every foe out of sight kept its figures' skeletons in
 ## the tree, and the pieces piled up over a campaign. It is built anew if it
 ## comes back.
@@ -297,7 +296,7 @@ func test_a_piece_no_longer_drawn_is_freed() -> void:
 
 
 ## The drawn set is cut once per change of the state it reads, not per camera
-## move (perf P0 2026-10-11) — but a stance set on a stopped clock, with the
+## move — but a stance set on a stopped clock, with the
 ## camera still and the day unchanged, still re-forms the piece (front line §2).
 func test_a_stance_set_on_a_stopped_clock_reforms_the_piece_with_the_camera_still() -> void:
 	var v := _view()
@@ -314,8 +313,8 @@ func test_a_stance_set_on_a_stopped_clock_reforms_the_piece_with_the_camera_stil
 	assert_eq(String(units._build.pieces[code]["layout"]), Map3DFormation.LINE, "re-formed in line, no pan needed")
 
 
-## A standing piece keeps its facing when the camera moves (
-## 他会经常乱改变朝向): no camera term in its yaw.
+## A standing piece keeps its facing when the camera moves:
+## no camera term in its yaw.
 func test_a_standing_piece_does_not_turn_with_the_camera() -> void:
 	var v := _view()
 	v.set_military(true)
@@ -353,7 +352,7 @@ func test_military_stays_on_the_3d_map() -> void:
 	session.kernel.data.balance["map3d_default"] = 0.0
 
 
-## The counters are cut once per camera pose (final review 2026-09-20): the
+## The counters are cut once per camera pose: the
 ## HUD's draw, Map3DPicker.pick_at and the landmarks' clearance all ask for them
 ## every frame the pointer moves, so a second call at the same pose is the SAME
 ## array, and a moved camera a new one — Map3DHudLandmarks.marks()' rule.
@@ -377,8 +376,7 @@ func after_all() -> void:
 	Map3DWorldCache.clear()
 
 
-## Every unit holds its own ground (spec 2026-10-07-army-split-and-ground §5.1,
-## overturning 2026-10-06's garrison counter): the units round the capital
+## Every unit holds its own ground: the units round the capital
 ## each stand as their own counter or piece, nothing merged into one.
 func _capital() -> String:
 	return String(session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])
@@ -397,11 +395,11 @@ func _capital_xy() -> Vector2:
 	return Vector2(float(b["x"]), float(b["y"]))
 
 
-func _marker(v: Map3DView, code: String) -> Dictionary:
-	for m: Dictionary in v._hud.armies().markers():
-		if String(m["code"]) == code:
+func _marker(v: Map3DView, code: String) -> ArmyMark:
+	for m: ArmyMark in v._hud.armies().markers():
+		if m.code == code:
 			return m
-	return {}
+	return null
 
 
 ## From far out the units round a town are one stack, or a few, with none left out.
@@ -411,10 +409,10 @@ func test_every_unit_round_a_town_is_in_one_symbol() -> void:
 	var codes := _capital_units()
 	assert_gt(codes.size(), 1, "more than one unit stands round the capital")
 	v.look_at_pack(_capital_xy(), Map3DGeometry.distance_for_bar(session.kernel.data, v._ctx.meta,
-		session.kernel.data.bal("map3d_unit_symbol_enter_scale") * 1.2, v._ctx.view_size.y))
+		session.kernel.data.bal("map3d_unit_symbol_enter_scale") * 1.2, v._ctx.cam.view_size.y))
 	for c: String in codes:
 		assert_true(v._hud.armies().unit_rects().has(c), "%s has one unit rectangle" % c)
-		assert_eq(v._hud.armies().markers().filter(func(m: Dictionary) -> bool: return m["codes"].has(c)).size(), 1, "%s is in one symbol" % c)
+		assert_eq(v._hud.armies().markers().filter(func(m: Map3DSymbolMarker) -> bool: return m.codes.has(c)).size(), 1, "%s is in one symbol" % c)
 
 
 func test_only_the_household_wears_the_crown() -> void:
@@ -422,13 +420,13 @@ func test_only_the_household_wears_the_crown() -> void:
 	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		points.append({"reg": r, "pos": Vector2(40.0 * points.size(), 0.0)})
 	var crowned: Array = []
-	for m: Dictionary in ArmyCounters.layout(session.kernel.data, points, 20.0, []):
-		if bool(m["royal"]):
-			crowned.append(String(m["code"]))
-			assert_eq(String(m["glyph"]), "crown")
-			assert_eq(String(m["piece"]), "royal")
+	for m: ArmyCounter in ArmyCounters.layout(session.kernel.data, points, 20.0, []):
+		if bool(m.royal):
+			crowned.append(String(m.code))
+			assert_eq(String(m.glyph), "crown")
+			assert_eq(String(m.piece), "royal")
 		else:
-			assert_ne(String(m["glyph"]), "crown", "%s wears no crown" % m["code"])
+			assert_ne(String(m.glyph), "crown", "%s wears no crown" % m.code)
 	assert_eq(crowned.size(), 1, "one household")
 	assert_eq(String(Units.row(session.kernel.data, String(crowned[0]), session.kernel.state)["is_royal"]), "1")
 

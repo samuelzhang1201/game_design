@@ -24,7 +24,7 @@ func take(state: Callable, clock := Callable(), day := Callable(), revision := C
 
 ## Set on `ctx`, the context the view's layers read.
 func apply(ctx: Map3DContext) -> void:
-	ctx.state_fn = state_fn
-	ctx.clock_fn = clock_fn
-	ctx.day_fn = day_fn
-	ctx.revision_fn = revision_fn
+	ctx.game.state_fn = state_fn
+	ctx.game.clock_fn = clock_fn
+	ctx.game.day_fn = day_fn
+	ctx.game.revision_fn = revision_fn

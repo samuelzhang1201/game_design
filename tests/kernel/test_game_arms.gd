@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The game's own arms (data/army/game_arms.csv, spec 2026-11-18-axemen-arm-design): arms the Azgaar
+## The game's own arms (data/army/game_arms.csv): arms the Azgaar
 ## export does not define. tools/import_azgaar.gd appends each to the pack's military/unit_types.csv
 ## and gives it a column in regiments.csv and kingdoms.csv, 0 in every export regiment, so a
 ## re-import keeps them; an arm with opening regiments (game_arm_starts.csv) holds men only in those

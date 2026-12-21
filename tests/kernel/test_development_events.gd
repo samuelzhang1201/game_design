@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The threshold events of the development axes (spec 2026-10-12-development-axes
-## §7): ev_21..ev_30 fire off the crossing flags DevelopmentSystem.move raises.
+## The threshold events of the development axes: ev_21..ev_30 fire off the
+## crossing flags DevelopmentSystem.move raises.
 
 const IDS: Array = ["ev_21", "ev_22", "ev_23", "ev_24", "ev_25", "ev_26", "ev_27",
 	"ev_28", "ev_29", "ev_30"]

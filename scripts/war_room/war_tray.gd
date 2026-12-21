@@ -1,7 +1,6 @@
 class_name WarTray
 extends RefCounted
-## The war markers' tray beside the index chart (items 6-7;
-## R11 approved): a marker a slot, each standing on one cell of the chart
+## The war markers' tray beside the index chart: a marker a slot, each standing on one cell of the chart
 ## (a sheet index), the held cells laid as ONE sheet (WarSheets.union). The
 ## bounding box of the held cells never spans more than `max_cells` cells
 ## (2x2, 1x3, 1x4); a toss that would widen it is refused. Pure (no node, no
@@ -123,7 +122,7 @@ func put_back(sheet: int) -> bool:
 ## `sheet` becomes held without a toss (the first lay, a margin row, the Tab's
 ## home sheet, the snapshot tool): already held, nothing; else every marker
 ## goes back but the newest, which stands on it — only a TOSS adds a cell to the
-## laid union (R11), so a second lay supersedes the first. Its slot.
+## laid union, so a second lay supersedes the first. Its slot.
 func hold(sheet: int) -> int:
 	var at := slot_of(sheet)
 	if at >= 0 or not _cells.has(sheet):

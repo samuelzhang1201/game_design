@@ -1,5 +1,5 @@
 extends SessionTest
-## Graphics tiers for ordinary machines (spec 2026-09-20 §4):
+## Graphics tiers for ordinary machines:
 ## data/screens/ui/graphics_quality.csv read by Map3DQuality — pure: the row, the GPU
 ## detection, the saved setting.
 
@@ -119,7 +119,7 @@ func test_a_lower_render_scale_renders_fewer_pixels() -> void:
 	assert_eq(v._viewport.size, Vector2i(800, 450))
 	v.set_quality("low")
 	assert_eq(v._viewport.size, Vector2i(int(800 * 0.67), int(450 * 0.67)))
-	assert_almost_eq(v.context().viewport_px_scale(), 0.67, 0.0001)
+	assert_almost_eq(v.context().cam.viewport_px_scale(), 0.67, 0.0001)
 	var ink := v._lines.line_mesh("Kingdoms").surface_get_material(0) as ShaderMaterial
 	assert_almost_eq(float(ink.get_shader_parameter("width_px")),
 		float(Map3DLayerLines.KINGDOM_INK.get_shader_parameter("width_px")) * 0.67, 0.0001,
@@ -132,11 +132,11 @@ func test_picks_round_trip_at_any_render_scale() -> void:
 		v.set_quality(tier)
 		var c := v.context()
 		var checked := 0
-		for e: Dictionary in c.projected_settlements():
+		for e: Dictionary in c.cam.projected_settlements():
 			var p: Vector2 = e["screen"]
 			if not bool(e["shown"]) or not Rect2(Vector2.ZERO, v.size).has_point(p):
 				continue
-			var hit: Variant = c.ground_at(p)
+			var hit: Variant = c.cam.ground_at(p)
 			assert_not_null(hit)
 			var w: Vector3 = e["world"]
 			assert_almost_eq((hit as Vector3).x, w.x, 1.0, "%s at %s" % [e["code"], tier])
@@ -157,7 +157,7 @@ func test_the_tier_reaches_clouds_steps_and_shadows() -> void:
 	v.set_quality("low")
 	var c := v.context()
 	var low := Map3DQuality.row(session.kernel.data, "low")
-	assert_almost_eq(c.line_step(), session.kernel.data.bal("map3d_line_step_m") * Map3DQuality.num(low, "line_step_mul"), 0.01)
+	assert_almost_eq(v._qual.line_step(), session.kernel.data.bal("map3d_line_step_m") * Map3DQuality.num(low, "line_step_mul"), 0.01)
 	session.clock.set_speed(1)
 	v._process(0.1)
 	assert_eq(v._clouds.count(), int(Map3DQuality.num(low, "clouds")), "the low tier's clouds over the whole map (2026-09-30)")
@@ -192,7 +192,7 @@ func test_the_hud_is_drawn_once_a_frame_however_often_it_is_asked() -> void:
 	hud.hz = 0.0
 	hud._process(0.0)
 	var n := hud.redraws
-	v.context().camera_moved.emit()
+	v.context().cam.camera_moved.emit()
 	hud.refresh()
 	assert_eq(hud.redraws, n, "asked, not yet drawn")
 	hud._process(0.0)
@@ -240,9 +240,9 @@ func _sky(ssao: bool) -> Map3DSky:
 	return sky
 
 
-## (按缩放切换): high wears MSAA 4x and SSAO up close and
+## High wears MSAA 4x and SSAO up close and
 ## SMAA without SSAO past map3d_close_effects_m; ultra as high (battle-site bench
-## gate 2026-11-22: keeping them far out cost ultra ~11 ms at 24 km).
+## gate: keeping them far out cost ultra ~11 ms at 24 km).
 func test_the_finishing_effects_are_spent_up_close() -> void:
 	var vp := SubViewport.new()
 	var sky := _sky(true)
@@ -271,10 +271,10 @@ func after_all() -> void:
 
 
 ## The 3D view's px per design px is the tier's render_scale of the window's,
-## held under its max_px_scale (perf P0 2026-10-11): a Retina 3024x1964 window
+## held under its max_px_scale: a Retina 3024x1964 window
 ## (min(3024/1280, 1964/720) = 2.3625 per design px) renders high at 1.8, a
 ## 1080p one (1.5) is untouched; ultra is capped too, never under high (battle-site
-## bench gate 2026-11-22: every Retina pixel read ~13 ms near against 12.5).
+## bench gate: every Retina pixel read ~13 ms near against 12.5).
 func test_the_view_holds_its_pixels_under_the_tiers_cap() -> void:
 	var high := {"render_scale": "1.0", "max_px_scale": "1.8"}
 	assert_almost_eq(Map3DQuality.px_scale(high, 2.3625), 1.8, 0.0001, "Retina: capped")

@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Spreading boxes so none overlaps (spec 2026-10-07-army-split-and-ground §5.2).
+## Spreading boxes so none overlaps.
 
 
 func test_the_spiral_starts_at_home_and_grows() -> void:
@@ -107,10 +107,10 @@ func test_counters_on_one_point_spread_and_the_selected_stays_home() -> void:
 		for j in range(i + 1, marks.size()):
 			assert_false((marks[i]["rect"] as Rect2).intersects(marks[j]["rect"]),
 				"%s and %s" % [marks[i]["code"], marks[j]["code"]])
-	for m: Dictionary in marks:
-		if String(m["code"]) == picked:
-			assert_eq(m["pos"], Vector2(400.0, 300.0), "the selected counter never moves")
-			assert_eq((m["count"] as Rect2).position.y, (m["rect"] as Rect2).position.y,
+	for m: ArmyCounter in marks:
+		if String(m.code) == picked:
+			assert_eq(m.pos, Vector2(400.0, 300.0), "the selected counter never moves")
+			assert_eq((m.count as Rect2).position.y, (m.rect as Rect2).position.y,
 				"its parts follow its rect")
 
 
@@ -153,7 +153,7 @@ func test_each_offset_is_the_first_clear_one_of_the_spiral() -> void:
 				placed.append(Rect2(b.position + (walked as Vector2), b.size))
 
 
-# --- the land and the gap (2026-10-08 visual review) -------------------------
+# --- the land and the gap -------------------------
 
 ## The first clear offset of the spiral that `ok` takes (or any, without it).
 func _walk(b: Rect2, placed: Array, step: float, reach: float, ok: Callable = Callable()) -> Variant:

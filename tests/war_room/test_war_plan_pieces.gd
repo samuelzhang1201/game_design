@@ -1,8 +1,8 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The supposed pieces on the table (spec 2026-10-07-war-room-annotations-and-
-## planning-pieces §1.3): the arm's carved piece in boxwood on the side's
-## lacquer, a pencilled tag, built and freed with the plans, carried by a drag.
+## The supposed pieces on the table: the arm's carved piece in boxwood on the
+## side's lacquer, a pencilled tag, built and freed with the plans, carried by
+## a drag.
 
 var repo: DataRepository
 var state: GameState

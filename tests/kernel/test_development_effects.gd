@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Tier modifiers reach the ledger, arm power and cavalry upkeep (spec
-## 2026-10-12-development-axes §4). Hand values in each test.
+## Tier modifiers reach the ledger, arm power and cavalry upkeep. Hand
+## values in each test.
 
 var repo: DataRepository
 var s: GameState

@@ -1,17 +1,17 @@
 class_name Map3DHudManorBars
 extends Map3DHudPiece
-## MANORS' bars (玩家自己省内的每个manor以柱状图显示人口和财富):
-## over each manor ManorBars.rows names — every manor of a province the crown
-## controls, and another only once a credible spy's report on it has come in —
-## two bars standing on its ground: its PEOPLE and its WORTH a month (tax and
-## goods in gold), each against its own kind's most among all the rows, so a
-## bar compares across the realm. Known figures are solid ink-edged bars; a
-## scouted manor's are its report's middle, hatched in the bar's colour inside
-## a dashed outline in the intel ink, with a thin whisker over the report's
-## range — an estimate, never the truth. A pair steps right of a working
-## manor's output badge and out from under the regiments' counters. A key
-## bottom-left names the two bars and the hatching. The look is these exports,
-## edited on the Hud's ManorBars node in world_map_3d.tscn.
+## MANORS' bars: over each manor ManorBars.rows names — every manor of a
+## province the crown controls, and another only once a credible spy's report
+## on it has come in — two bars standing on its ground: its PEOPLE and its
+## WORTH a month (tax and goods in gold), each against its own kind's most
+## among all the rows, so a bar compares across the realm. Known figures are
+## solid ink-edged bars; a scouted manor's are its report's middle, hatched in
+## the bar's colour inside a dashed outline in the intel ink, with a thin
+## whisker over the report's range — an estimate, never the truth. A pair
+## steps right of a working manor's output badge and out from under the
+## regiments' counters. A key bottom-left names the two bars and the hatching.
+## The look is these exports, edited on the Hud's ManorBars node in
+## world_map_3d.tscn.
 
 ## A bar's width and the gap between the pair, design px.
 @export var bar_px := 7.0
@@ -61,7 +61,7 @@ var _cut_key: Array = []
 ## The rows, read again only when the date, the letters, the holdings or DEV
 ## MODE change (a row's line is the month's, a report is a letter).
 func rows() -> Array:
-	var st := ctx.state()
+	var st := src.game.state()
 	if st == null:
 		return []
 	var key := [st.tick, st.next_missive_id, st.manor_owner.size(), st.manor_province.size(),
@@ -76,10 +76,10 @@ func rows() -> Array:
 ## The pairs on the screen: {cell, at (design px, the pair's foot centre), row}.
 ## Cut once per camera pose. [] off MANORS or past view_m.
 func bars() -> Array:
-	if not bound() or src.mode.theme != "manors" or ctx.distance > view_m:
+	if not bound() or src.mode.theme != "manors" or cam.distance > view_m:
 		return []
 	var all := rows()
-	var key := [ctx.camera.global_transform, ctx.view_size, ctx.viewport_px_scale(), _rows_key,
+	var key := [cam.camera.global_transform, cam.view_size, cam.viewport_px_scale(), _rows_key,
 		hud().armies().unit_rects().size(), src.units.moves()]
 	if key == _cut_key:
 		return _cut_cache
@@ -90,22 +90,22 @@ func bars() -> Array:
 	var counters: Array = []
 	var armies := sibling("Armies") as Map3DHudArmies
 	if armies != null:
-		for m: Dictionary in armies.markers():
-			counters.append((m["rect"] as Rect2).grow(2.0))
+		for m: ArmyMark in armies.markers():
+			counters.append(m.rect.grow(2.0))
 	for r: Rect2 in hud().armies().unit_rects().values():
 		counters.append(r)
-	var s := ctx.viewport_px_scale()
-	var frame := Rect2(Vector2.ZERO, ctx.view_size).grow(max_h_px)
+	var s := cam.viewport_px_scale()
+	var frame := Rect2(Vector2.ZERO, cam.view_size).grow(max_h_px)
 	var out: Array = []
 	for r: Dictionary in all:
 		var ground := ctx.cell_ground(int(r["cell"]))
-		if ctx.camera.is_position_behind(ground):
+		if cam.camera.is_position_behind(ground):
 			continue
-		var at := ctx.camera.unproject_position(ground) / s
+		var at := cam.camera.unproject_position(ground) / s
 		if not frame.has_point(at):
 			continue
-		for bd: Dictionary in badges:
-			if int(bd["cell"]) == int(r["cell"]):
+		for bd: ManorBadge in badges:
+			if bd.cell == int(r["cell"]):
 				at.x += badge_clear_px + bar_px
 				break
 		for i in clear_steps:

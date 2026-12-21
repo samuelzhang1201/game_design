@@ -1,12 +1,11 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
-## Home garrisons are fed (final review 1, spec 2026-10-07-army-supply-lines
-## §3.2 step 4): a campaign left to run a YEAR with no orders keeps every
-## land unit of the realm camped by a town above army_supply_low_days, the
-## towns that run dry topped up from the depot and then the crown's stores in
-## the other realm towns (option A), and the two pools equal
-## to the towns all the while.
+## Home garrisons are fed: a campaign left to run a YEAR with no orders keeps
+## every land unit of the realm camped by a town above army_supply_low_days,
+## the towns that run dry topped up from the depot and then the crown's
+## stores in the other realm towns (option A), and the two pools equal to the
+## towns all the while.
 
 ## "" when every camped land unit holds army_supply_low_days and the pools are
 ## the towns', else what is wrong.
@@ -17,9 +16,9 @@ func _check(repo: DataRepository, s: GameState, low: int) -> String:
 		var reg := Units.row(repo, String(c), s)
 		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
 			continue
-		# camped by a town of the realm (ArmyGround.camped_by, spec
-		# 2026-10-07-army-split-and-ground §4.1): every camped unit, the seat's
-		# and the camp's beyond the town's reach alike, is fed by its town
+		# camped by a town of the realm (ArmyGround.camped_by): every camped
+		# unit, the seat's and the camp's beyond the town's reach alike, is fed
+		# by its town
 		if ArmyGround.camped_by(repo, s, String(c)) == "":
 			continue
 		var days := ArmyStores.days_in_hand(int(s.regiments[c]["supplies"]), ArmyStores.supply_use(repo, reg, s))

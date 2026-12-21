@@ -1,7 +1,7 @@
 # tests/ledger3d/test_ledger_link_mesh.gd
 extends GutTest
 ## Every link of the galaxy is one quad of ONE mesh, widened on screen by
-## link.gdshader (spec 2026-09-30-ledger-galaxy-design §5).
+## link.gdshader.
 
 func _seg(a: Vector3, b: Vector3) -> Dictionary:
 	return {"id": "x", "a": a, "b": b, "ca": Color(1, 0, 0, 0.5), "cb": Color(0, 0, 1, 0.5),

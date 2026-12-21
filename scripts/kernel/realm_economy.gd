@@ -1,29 +1,25 @@
 class_name RealmEconomy
 extends RefCounted
-## The realm's economy from its manors (spec 2026-09-14 §4.4, §11): every
-## manor's month kept COLUMNAR — five PackedInt32Array, people / tax /
-## strategic / civil / units, one entry per manor, province-major
-## (provinces by code, manors by cell id), so a province is a contiguous
+## The realm's economy from its manors: every manor's month kept COLUMNAR — five
+## PackedInt32Array, people / tax / strategic / civil / units, one entry per manor,
+## province-major (provinces by code, manors by cell id), so a province is a contiguous
 ## slice — with a KEY per province standing in for a dirty flag: the key strings together
-## everything a line depends on (the tick, the tax and tariff in force in
-## the province, the province's
-## two ledger figures, and its manors' owner, buildings, focus and idle
-## buildings), so a
-## province is recomputed exactly when one of those moved and never
-## otherwise, and nothing can forget to mark it (architecture RK-1). The
-## realm's answer is cached on a signature of the same state, so a day
-## step and a top-bar refresh are one string compare.
+## everything a line depends on (the tick, the tax and tariff in force in the province,
+## the province's two ledger figures, and its manors' owner, buildings, focus and idle
+## buildings), so a province is recomputed exactly when one of those moved and never
+## otherwise, and nothing can forget to mark it. The realm's answer is cached on a
+## signature of the same state, so a day step and a top-bar refresh are one string
+## compare.
 ##
 ## The month's work is spread over its days: step_day recomputes the
 ## provinces of the day's bucket whose key went stale, so the month's end
-## has almost nothing left (architecture R-5; the bucket count is the
-## calendar's, in the save by construction). The buckets are BALANCED BY
-## MANOR COUNT, not `province index mod 30` (after the bench
-## found a 196-manor bucket against a 117 mean and an 18 ms day step):
-## layout() walks the provinces heaviest first and drops each into the
-## lightest bucket so far. Deterministic — pack data, a fixed sort, ties
-## to the lower index and the lower bucket; no RNG, nothing stored, so a
-## save is unaffected.
+## has almost nothing left (the bucket count is the calendar's, in the
+## save by construction). The buckets are BALANCED BY MANOR COUNT, not
+## `province index mod 30` (after the bench found a 196-manor bucket
+## against a 117 mean and an 18 ms day step): layout() walks the
+## provinces heaviest first and drops each into the lightest bucket so
+## far. Deterministic — pack data, a fixed sort, ties to the lower index
+## and the lower bucket; no RNG, nothing stored, so a save is unaffected.
 
 ## Everything below is cached per state (StateCache, bucket &"realm_economy"):
 ## one Cache, rebuilt when the repository or the set of annexations changes.
@@ -122,7 +118,7 @@ static func figure(repo: DataRepository, state: GameState, path: String) -> int:
 static func province_key(repo: DataRepository, state: GameState, code: String) -> String:
 	var parts := PackedStringArray()
 	parts.append(str(state.tick))
-	# the tax and tariff in force HERE (laws, spec 2026-10-08 §4.3): a
+	# the tax and tariff in force HERE (laws): a
 	# courier's arrival recomputes his province alone
 	var rates := ManorEconomy.rates_of(repo, state, code)
 	parts.append(str(rates.x))
@@ -137,7 +133,7 @@ static func province_key(repo: DataRepository, state: GameState, code: String) -
 			parts.append("b%s=%s" % [k, str(state.manor_buildings[k])])
 		if state.manor_focus.has(k):
 			parts.append("f%s=%s" % [k, str(state.manor_focus[k])])
-		# An idle building makes and eats nothing (M5): its line moves.
+		# An idle building makes and eats nothing: its line moves.
 		if state.idle_buildings.has(k):
 			parts.append("i%s=%s" % [k, str(state.idle_buildings[k])])
 		# A hazard there may cut its yield (Hazards.yield_permille): the
@@ -241,7 +237,7 @@ static func tax_table(repo: DataRepository, state: GameState, cells: Array) -> D
 ## only what moved hash in C++ — ownership included, so a conquest that
 ## moves no manor and touches no ledger figure still turns the signature;
 ## the laws in force too, so a courier's arrival turns it (the rate metrics
-## stay for a state with no law state, which reads them, R8).
+## stay for a state with no law state, which reads them).
 static func realm_signature(state: GameState) -> String:
 	return "%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d" % [state.tick, state.hazards_rev, state.manor_owner.hash(),
 		state.manor_buildings.hash(), state.manor_focus.hash(), state.idle_buildings.hash(),

@@ -1,10 +1,9 @@
 class_name Map3DHudRuler
 extends Map3DHudPiece
-## The MARCH aim's ruler on the 3D map's HUD, over the
-## scale bar: draped on the ground, the reading the HORIZONTAL ground distance
-## in the pack's own measure (map_units_per_metre); ticks on the 1-2-5 step at
-## the target's scale. The MEASUREMENT tab's free ruler it also drew went
-## (移除measurement tab和相关功能).
+## The MARCH aim's ruler on the 3D map's HUD, over the scale bar: draped on
+## the ground, the reading the HORIZONTAL ground distance in the pack's own
+## measure (map_units_per_metre); ticks on the 1-2-5 step at the target's
+## scale. The MEASUREMENT tab's free ruler it also drew went.
 
 
 var _eta_key := ""
@@ -17,12 +16,12 @@ func _process(_delta: float) -> void:
 		queue_redraw()
 
 
-## Days for a courier sent now to reach the column (spec 2026-09-27-courier-core
-## §2): one Dijkstra per aim, not per frame — the route depends only on where
-## the column stands, and the weather only on the day.
+## Days for a courier sent now to reach the column: one Dijkstra per aim, not
+## per frame — the route depends only on where the column stands, and the
+## weather only on the day.
 func _courier_eta(code: String) -> int:
-	var st := ctx.state()
-	var reg := Units.row(ctx.repo, code, ctx.state())
+	var st := src.game.state()
+	var reg := Units.row(ctx.repo, code, src.game.state())
 	if st == null or reg.is_empty() or not CourierSystem.carries_orders(reg):
 		return 0
 	var key := "%s|%s|%d" % [code, ArmyRoute.position_of(ctx.repo, st, reg), st.absolute_day()]
@@ -38,13 +37,12 @@ func _draw() -> void:
 	_draw_aim()
 
 
-## A MARCH being aimed: the measuring ruler from the
-## regiment's piece to the ground under the pointer, in the player's own
-## realm colour and ending in an arrowhead, reading the distance and the days
-## it will take, walked over the ground and the weather on the way
-## (ArmyRoute.march_days_between) — the card's "days out" figure. Through its
-## waypoints it runs along the CURVE the column will walk (ArmyRoute.curve_px,
-## spec 2026-10-07-march-waypoints), each waypoint a small ring to grab
+## A MARCH being aimed: the measuring ruler from the regiment's piece to the
+## ground under the pointer, in the player's own realm colour and ending in an
+## arrowhead, reading the distance and the days it will take, walked over the
+## ground and the weather on the way (ArmyRoute.march_days_between) — the
+## card's "days out" figure. Through its waypoints it runs along the CURVE the
+## column will walk (ArmyRoute.curve_px), each waypoint a small ring to grab
 ## (Map3DRouteEdit), and measures along it.
 func _draw_aim() -> void:
 	var code: String = src.aim.code
@@ -52,16 +50,16 @@ func _draw_aim() -> void:
 		return
 	# To the pointer while aiming; to the clicked destination while its
 	# confirm is asked.
-	var hit: Variant = ctx.ground_at(get_local_mouse_position())
+	var hit: Variant = cam.ground_at(get_local_mouse_position())
 	if src.aim.dest.x >= 0.0:
 		hit = ctx.ground_of_pack(src.aim.dest)
 	if hit == null:
 		return
 	var repo := ctx.repo
-	var reg := Units.row(repo, code, ctx.state())
+	var reg := Units.row(repo, code, src.game.state())
 	var b3 := hit as Vector3
 	var to_px := ctx.to_pack(Vector2(b3.x, b3.z))
-	var pts := Map3DRouteEdit.control_points(src.aim, ctx, src.units, to_px)
+	var pts := Map3DRouteEdit.control_points(src.aim, ctx, src.game, src.units, to_px)
 	var from: Vector2 = pts[0]
 	var wps := src.aim.waypoints
 	# from where the piece is DRAWN, along the ground it will walk
@@ -79,7 +77,7 @@ func _draw_aim() -> void:
 	for i in range(1, world.size()):
 		total += (world[i - 1] as Vector2).distance_to(world[i])
 	total *= k
-	var step := MapRuler.tick_step(ctx.metres_per_pixel() * k, repo.bal("map_ruler_tick_min_px"))
+	var step := MapRuler.tick_step(cam.metres_per_pixel() * k, repo.bal("map_ruler_tick_min_px"))
 	var ticks := PackedVector2Array()
 	if total > 0.0:
 		for d in MapRuler.ticks(total, step):
@@ -87,9 +85,9 @@ func _draw_aim() -> void:
 			if t != null:
 				ticks.append(t)
 	# ONE arrival day: the courier's ride, then the march over the ground and
-	# the weather it will meet (spec 2026-10-06 §6)
+	# the weather it will meet
 	var days := 0
-	var st := ctx.state()
+	var st := src.game.state()
 	if st != null and ArmyRoute.day_march_m(repo, st, code) > 0:
 		var ride := _courier_eta(code)
 		days = ride + ArmyRoute.march_days_between(repo, st, code,

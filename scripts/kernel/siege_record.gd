@@ -1,21 +1,18 @@
 class_name SiegeRecord
 extends RefCounted
-## One saved record per besieged town (spec docs/superpowers/specs/
-## 2026-11-18-player-siege-design.md §3): GameState.sieges[id], id "s<n>" from
+## One saved record per besieged town: GameState.sieges[id], id "s<n>" from
 ## GameState.siege_next_id. Fields, whole numbers and strings: town, attacker,
 ## defender (kingdom codes; the defender is the town's holder when it opened,
-## SiegeSystem.holder_of: the occupier for an occupied town), hosts (the AI
-## hosts in it, code order), units (a crown besieger's unit codes, code order;
-## [] for the AI), task_id ("" for the AI), opened_day,
-## days, integrity (0..1000, set at open: 1000 for walls or a citadel, else 0),
-## progress (0..1000, transitional: step 10 removes it), assault (1: the next
-## day's battles may storm), assault_due (an assault owed), starved (1: the
-## hunger was told), militia (the militia unit codes it raised, TownMilitia),
-## woken (the standing units it woke, TownMilitia.wake), entries and stores
-## (the blockade, SiegeBlockade), alloc and history (the men's plan and its
+## SiegeSystem.holder_of: the occupier for an occupied town), hosts (the AI hosts in
+## it, code order), units (a crown besieger's unit codes, code order; [] for the AI),
+## task_id ("" for the AI), opened_day, days, integrity (0..1000, set at open: 1000
+## for walls or a citadel, else 0), progress (0..1000), assault (1: the next day's battles may storm), assault_due (an assault owed),
+## starved (1: the hunger was told), militia (the militia unit codes it raised,
+## TownMilitia), woken (the standing units it woke, TownMilitia.wake), entries and
+## stores (the blockade, SiegeBlockade), alloc and history (the men's plan and its
 ## cuts, SiegeTactics; absent in an old save, read empty), engines_built,
-## engine_work, engine_wear and breach (the bombardment, SiegeTactics.bombard;
-## absent in an old save, read 0). A host's mind keeps only `siege_id`, set until the
+## engine_work, engine_wear and breach (the bombardment, SiegeTactics.bombard; absent
+## in an old save, read 0). A host's mind keeps only `siege_id`, set until the
 ## siege's end has been told.
 
 ## The figures an old save kept on the host minds (migrate erases them).
@@ -105,7 +102,7 @@ static func _forget(state: GameState, id: String) -> void:
 	state.sieges.erase(id)
 
 
-## A besieger with no host (the crown's, player siege spec §5): the record of
+## A besieger with no host (the crown's): the record of
 ## `town` with `units` (sorted) besieging for `attacker` and task `task_id`,
 ## opened if the town has none, joined (its units added) when its attacker is
 ## the same. Returns the id; "" when the town's record is another attacker's.
@@ -126,9 +123,9 @@ static func open_units(repo: DataRepository, state: GameState, town: String, att
 	return id
 
 
-## An old save's minds, converted once (spec §3): a mind in DEPLOYING or SIEGE
-## before a town joins its record, which takes the larger of its own and the
-## mind's progress, days, assault_due and starved (an armed `assault` is owed:
+## An old save's minds, converted once: a mind in DEPLOYING or SIEGE before a
+## town joins its record, which takes the larger of its own and the mind's
+## progress, days, assault_due and starved (an armed `assault` is owed:
 ## assault_due 1, assault 0; a walled town's integrity is 1000 − progress); a
 ## mind in any other mode with a `siege_town` names a record of that town with
 ## no host, so its lift is still told once. Every mind loses the six old keys.
@@ -197,6 +194,6 @@ static func open_siege(repo: DataRepository, state: GameState, town: String, att
 	if levy:
 		TownMilitia.wake(repo, state, id)
 		TownMilitia.raise(repo, state, id)
-	# its entries and its food, once its defenders stand (SiegeBlockade, spec §4.1)
+	# its entries and its food, once its defenders stand (SiegeBlockade)
 	SiegeBlockade.ensure(repo, state, id)
 	return id

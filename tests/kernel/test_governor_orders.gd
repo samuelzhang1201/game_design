@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## GOVERNOR_SET and LEDGER_AUDIT (spec 2026-09-30-ledger-governors-design §3).
+## GOVERNOR_SET and LEDGER_AUDIT.
 
 var data: DataRepository
 var s: GameState
@@ -18,7 +18,7 @@ func _steward() -> Character:
 	return s.characters[String(s.council["steward"])]
 
 ## A month of the supply lines banked as the marshal's month banks it: the
-## first land regiment ran a line (spec 2026-10-07-army-supply-lines) that
+## first land regiment ran a line that
 ## skimmed some units, and SupplyLines.settle_month banks the gold to its
 ## governor.
 func _bank_a_supply_month() -> void:
@@ -97,7 +97,7 @@ func test_an_audit_letter_is_no_estimate_of_a_place() -> void:
 	assert_eq(Intel.fact(data, s, subj, "people", 1234), before)
 
 
-# --- final review I1: the books are the FLOW's -----------------------------
+# --- the books are the FLOW's -----------------------------
 
 
 ## A venal marshal skims the supply gold, the lines are given to the
@@ -175,7 +175,7 @@ func test_an_audit_catches_every_skimmer_of_the_flow() -> void:
 	assert_eq(int(s.caught[other][0]["amount"]), 7)
 	assert_eq(s.skims, {other: {"supply_line": 3}})
 
-## M3: a governor id missing from the characters is refused.
+## A governor id missing from the characters is refused.
 func test_a_missing_character_cannot_govern_or_be_audited() -> void:
 	s.council["chancellor"] = "ghost"
 	assert_ne(sys.validate(ActionRequest.make("GOVERNOR_SET", {"flow": "workshop", "character": "ghost"}), s), Msg.ok(),

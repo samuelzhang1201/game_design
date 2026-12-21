@@ -36,7 +36,7 @@ rig = bpy.data.objects["inf_rig"]
 pb = rig.pose.bones
 REST = {b.name: b.matrix_local.copy() for b in rig.data.bones}
 
-# 走路的时候，长矛应该扛在肩上，茅尖指向斜后上方. The right fist holds the
+# Marching, the spear rides on the shoulder, its tip up and behind. The right fist holds the
 # shaft before the right shoulder, the shaft laid over the pauldron, its tip up and behind, its
 # butt down in front; both points ride the chest, so the spear sways with the body.
 SHOULDER = globals().get("SHOULDER", True)

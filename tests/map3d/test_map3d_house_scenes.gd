@@ -1,8 +1,7 @@
 extends GutTest
-## Every house type is a SCENE (每个房屋的模型为什么不是一个
-## 场景): scenes/models/buildings/<type>.tscn (a moored ship's
-## scenes/models/ships/<type>.tscn) inherits its .glb and gives
-## each surface its house_surface.gdshader material in the editor, and the map
+## Every house type is a SCENE: scenes/models/buildings/<type>.tscn (a moored
+## ship's scenes/models/ships/<type>.tscn) inherits its .glb and gives each
+## surface its house_surface.gdshader material in the editor, and the map
 ## draws exactly those materials, adding only the Houses node's tints and the
 ## weather to its own copies.
 

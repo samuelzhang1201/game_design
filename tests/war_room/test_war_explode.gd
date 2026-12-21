@@ -1,5 +1,5 @@
 extends SessionTest
-## The exploded kit (spec 2026-10-01-war-room-design §4): each part of an arm's
+## The exploded kit: each part of an arm's
 ## static parts model flies straight out from the figure's centre.
 
 var fig: WarInkFigure

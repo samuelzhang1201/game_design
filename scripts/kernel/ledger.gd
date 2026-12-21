@@ -1,8 +1,8 @@
 # scripts/kernel/ledger.gd
 class_name Ledger
 extends RefCounted
-## The LEDGER — the realm's ontology (spec 2026-09-30-ledger-ontology-design).
-## Rows of data/ledger_*.csv checked as a schema, and (Task 4) turned with
+## The LEDGER — the realm's ontology.
+## Rows of data/ledger_*.csv checked as a schema, and turned with
 ## the live state into the picture the LEDGER screen draws. It reads, never
 ## writes; it draws no RNG and reads no clock.
 
@@ -71,7 +71,7 @@ static func validate(repo: DataRepository) -> Array[String]:
 		if not clusters.has(String(r.get("cluster", ""))):
 			errors.append("%s: unknown cluster %s" % [id, r.get("cluster", "")])
 		# folding is open only as far as _province_code can place a star
-		# (final review I3, option b)
+		# (option b)
 		var fold := String(r.get("fold_to", ""))
 		if fold != "" and not types.has(fold):
 			errors.append("%s: folds into unknown type %s" % [id, fold])
@@ -157,10 +157,10 @@ static func _check_lenses(errors: Array[String], id: String, r: Dictionary, lens
 
 # --- the picture -----------------------------------------------------------
 
-## The picture of one lens (spec §6-§7). focus is {} (the type level, or the
-## lens's own instances for a lens with an instance_type: the court) or
-## {"id": node id} (that instance's ego network). A focus that no longer
-## exists falls back to the type level with focus_lost set.
+## The picture of one lens. focus is {} (the type level, or the lens's own
+## instances for a lens with an instance_type: the court) or {"id": node id}
+## (that instance's ego network). A focus that no longer exists falls back
+## to the type level with focus_lost set.
 static func snapshot(repo: DataRepository, state: GameState, lens: String, focus: Dictionary) -> Dictionary:
 	var out := {"lens": lens, "focus_id": "", "focus_lost": false, "day": state.absolute_day(),
 		"nodes": [], "links": [], "loops": []}
@@ -187,14 +187,14 @@ static func snapshot(repo: DataRepository, state: GameState, lens: String, focus
 	return out
 
 
-## The whole realm as ONE picture (spec 2026-09-30-ledger-galaxy-design
-## §3): every listed instance, every pool, every planned type as a ghost,
-## and the links that are the union of their egos — read by a worklist that
-## expands every node it finds EXCEPT a foldable one (a manor, building or
-## town) outside a controlled or opened province. Then the fold: each
-## foldable node not in an opened province becomes its province's, its links
-## re-pointed there and merged (counted; flows summed within one Intel
-## level). `opened` is a set of province codes. Nodes and links by id;
+## The whole realm as ONE picture: every listed instance, every pool, every
+## planned type as a ghost, and the links that are the union of their egos —
+## read by a worklist that expands every node it finds EXCEPT a foldable one
+## (a manor, building or town) outside a controlled or opened province. Then
+## the fold: each foldable node not in an opened province becomes its
+## province's, its links re-pointed there and merged (counted; flows summed
+## within one Intel level). `opened` is a set of province codes. Nodes and
+## links by id;
 ## `folded` maps each folded instance's id to its province's star id.
 static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -> Dictionary:
 	var out := {"lens": "galaxy", "focus_id": "", "focus_lost": false, "day": state.absolute_day(),
@@ -567,7 +567,7 @@ static func _planned(repo: DataRepository, state: GameState, r: Dictionary) -> D
 
 
 ## A live link as the crown believes it. A governed flow's reader hands its
-## `claims` (spec 2026-09-30-ledger-governors-design §4): the accounts are
+## `claims`: the accounts are
 ## built from them, and the thread's flow is the first account's (the
 ## governor's word).
 static func _believed(repo: DataRepository, state: GameState, r: Dictionary, t: Dictionary) -> Dictionary:
@@ -581,11 +581,10 @@ static func _believed(repo: DataRepository, state: GameState, r: Dictionary, t: 
 		"planned_note": "", "sentiment": int(t.get("sentiment", 0)), "vacant": bool(t.get("vacant", false))}
 
 
-## The accounts of a governed flow (spec 2026-09-30-ledger-governors-design
-## §4): each claim, then this month's audit's figure for this thread — an
-## instance thread its node's fact, the type level the audit's total (final
-## review M5) — equal figures merged into one account naming every source.
-## The crown's own books: every account is `full`.
+## The accounts of a governed flow: each claim, then this month's audit's
+## figure for this thread — an instance thread its node's fact, the type
+## level the audit's total — equal figures merged into one account naming
+## every source. The crown's own books: every account is `full`.
 static func _claimed(repo: DataRepository, state: GameState, r: Dictionary, t: Dictionary) -> Array:
 	var today := state.absolute_day()
 	var raw: Array = []
@@ -625,12 +624,11 @@ static func governed_flow(repo: DataRepository, r: Dictionary) -> String:
 
 ## The newest audit of `flow` filed THIS month (the letter's `tick`): its
 ## figure for `node` (an AuditWriter fact is keyed by the LEDGER node id, or
-## "total"), or {}. An audit is a snapshot of ITS month and of HIS WORD
-## (final review I2): it stands only while the governor's live claim is
-## the one the audit found beside the truth. When his claim has moved — the
-## civil goods rose, a regiment marched — the audit no longer speaks to it
-## and is dropped, so an honest governor's thread never splits against a
-## stale audit.
+## "total"), or {}. An audit is a snapshot of ITS month and of HIS WORD: it
+## stands only while the governor's live claim is the one the audit found
+## beside the truth. When his claim has moved — the civil goods rose, a
+## regiment marched — the audit no longer speaks to it and is dropped, so an
+## honest governor's thread never splits against a stale audit.
 static func _audit_figure(state: GameState, flow: String, node: String, claim: int) -> Dictionary:
 	for i in range(state.missives.size() - 1, -1, -1):
 		var m: Dictionary = state.missives[i]
@@ -725,7 +723,7 @@ static func _loops(repo: DataRepository, state: GameState, out: Dictionary) -> v
 ## with an instance list takes its orders per instance; a type without one
 ## (a pool) takes them on its type sphere; a thread takes its link's rows.
 ## A row whose params name `character=@council` is generated from the
-## council as it sits (spec 2026-09-30-ledger-governors-design §4): one row
+## council as it sits: one row
 ## per councillor by seat, "<label> <name>", the flow's own governor left
 ## out; without a state there is no council to read, and no such row.
 static func actions_for(repo: DataRepository, node_id: String, state: GameState = null) -> Array:

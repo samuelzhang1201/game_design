@@ -1,7 +1,6 @@
 extends SessionTest
-## The Missive board as the WAR ROOM hangs it on its easel (spec
-## 2026-10-02-war-room-v2 §1.3): the board alone, and a note's press is
-## reported, not read.
+## The Missive board as the WAR ROOM hangs it on its easel: the board
+## alone, and a note's press is reported, not read.
 
 func test_board_only_hides_the_desk_and_reports_a_note() -> void:
 	session.run(&"start_campaign", [44])

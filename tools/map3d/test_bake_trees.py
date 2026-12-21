@@ -34,7 +34,7 @@ def test_no_clump_stands_among_the_houses():
     rules, _ = bake_trees.load_rules()
     clear = rules["house_clear_m"] - 25.0   # the house mask is a square of vertices
     # a hedge is tested at its own spot, nearer (hedge_house_clear_m: a croft's
-    # hedge stands by the houses, spec 2026-10-13-open-field-layout §3c)
+    # hedge stands by the houses)
     by = {s["kind"]: s for s in bake_trees.load_species()}
     hedged = np.array([by[int(k)]["habit"] in (bake_trees.HABITS["hedge"], bake_trees.HABITS["hedgerow"])
                        for k in rows[:, 5]])
@@ -87,7 +87,7 @@ def test_bankside_rows_skip_forbidden_ground():
 
 
 def test_the_poisson_set_keeps_its_spacing_and_is_the_same_every_run():
-    # (树木有点太密集了): a blue-noise set, no two clumps nearer than r
+    # Not too dense: a blue-noise set, no two clumps nearer than r
     a = bake_trees.poisson_disk(600.0, 400.0, 25.0, np.random.default_rng(5), 4)
     b = bake_trees.poisson_disk(600.0, 400.0, 25.0, np.random.default_rng(5), 4)
     assert np.array_equal(a, b), "seeded: the same call plants the same set"
@@ -133,7 +133,7 @@ def _species_rows():
 
 
 def test_species_follow_the_ground():
-    # (树木的品种过于单一): the species by the ground under a clump
+    # Not one species everywhere: the species by the ground under a clump
     sp = _species_rows()
     names = {s["kind"]: s["name"] for s in sp}
     rules, _ = bake_trees.load_rules()
@@ -157,9 +157,9 @@ def test_species_follow_the_ground():
     wet = pick(12, 0.05)
     assert wet.count("birch") > n * 0.5, "birch carr in the wetland"
     bank = pick(6, 0.1, np.full(n, bake_trees.HABITS["bank"]))
-    assert set(bank) <= {"bankside", "willow"} and "bankside" in bank   # willow landed 2026-10-13
+    assert set(bank) <= {"bankside", "willow"} and "bankside" in bank
     hedge = pick(6, 0.1, np.full(n, bake_trees.HABITS["hedge"]))
-    assert set(hedge) <= {"hedge_hornbeam", "hedge_oak", "poplar", "hedge_bush"}   # poplar, hedge_bush landed 2026-10-13
+    assert set(hedge) <= {"hedge_hornbeam", "hedge_oak", "poplar", "hedge_bush"}
     # the same call is the same pick
     assert pick(6, 0.1) == lowland
 

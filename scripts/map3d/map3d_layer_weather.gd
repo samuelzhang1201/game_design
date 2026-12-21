@@ -1,6 +1,6 @@
 class_name Map3DLayerWeather
 extends RefCounted
-## The weather's LOOK on the 3D map (spec 2026-09-29-weather-visuals): the
+## The weather's LOOK on the 3D map: the
 ## Map3DWeatherField of this spell and the next handed to the patched Terrain3D
 ## shader (Map3DGroundTint's weather_* uniforms) and turned from one to the
 ## other over the spell's last `blend_days` by the day's progress,
@@ -8,6 +8,10 @@ extends RefCounted
 ## The clouds and the falling rain and snow read the same field from here.
 
 var ctx: Map3DContext
+## The game this part draws (Map3DGameView), given at bind.
+var game: Map3DGameView
+## The camera the precipitation it builds follows (Map3DCameraView), given at bind.
+var cam: Map3DCameraView
 var field: Map3DWeatherField
 ## How the weather is drawn (scenes/map3d/weather_look.tres, edited in the
 ## inspector).
@@ -38,16 +42,18 @@ var precip: Map3DLayerPrecip
 var houses: Map3DLayerHouses
 
 
-func bind(p_ctx: Map3DContext, tint_material: Resource, p_precip: Map3DLayerPrecip = null,
+func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, tint_material: Resource, p_precip: Map3DLayerPrecip = null,
 		p_houses: Map3DLayerHouses = null) -> void:
 	ctx = p_ctx
+	cam = p_cam
+	game = p_game
 	_mat = tint_material
 	precip = p_precip
 	houses = p_houses
 	if on():
 		field = Map3DWeatherField.new(ctx.repo, look)
 	if precip != null:
-		precip.build(ctx, self)
+		precip.build(ctx, cam, game, self)
 
 
 ## A graphics tier's share of the falling drops.
@@ -122,10 +128,10 @@ func set_override(kind: String) -> void:
 func step() -> void:
 	if not on() or field == null:
 		return
-	var st := ctx.state()
+	var st := game.state()
 	if st == null:
 		return
-	var b := Map3DWeatherField.blend_of(ctx.repo, st.absolute_day(), ctx.day_share(), look)
+	var b := Map3DWeatherField.blend_of(ctx.repo, st.absolute_day(), game.day_share(), look)
 	var now_spell := int(b["spell"])
 	var key := [ctx.repo.map_id, st.rng.seed_value() if st.rng != null else 0, override,
 		st.manor_province.hash()]
@@ -136,7 +142,7 @@ func step() -> void:
 		_take_next()  # nothing re-indexes the field under a worker
 		if key == _key and now_spell == _spell + 1 and not _next.is_empty():
 			# The spell turned as spells do: the next field is this one, and the
-			# one after it is built on a worker (perf 2026-10-02: ~13 ms on the
+			# one after it is built on a worker (~13 ms on the
 			# frame the spell turned). Until it lands the next slot wears this
 			# spell's images; the blend toward it starts only at the spell's end.
 			_now = _next

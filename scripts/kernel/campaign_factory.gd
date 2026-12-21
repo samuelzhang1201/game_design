@@ -2,8 +2,7 @@ class_name CampaignFactory
 extends RefCounted
 ## Builds a new reign's GameState from the data: the opening metrics, the
 ## council, the army and its personnel, the raid hosts, the town stores, the
-## laws, the prologue's scheduled beats. Moved out of GameState (which is now
-## the state alone) for the kernel (docs/architecture/ARCHITECTURE_CHANGES.md).
+## laws, the prologue's scheduled beats. GameState is the state alone.
 
 ## Why the last new_campaign returned null ("" after a good one): the kernel's
 ## own reason, not player wording.
@@ -21,7 +20,7 @@ static func default_metrics(data: DataRepository = null) -> Dictionary:
 		# (marked with the crown).
 		"treasury": b.call("start_treasury"),
 		"strategic": 0.0,
-		"grain": 0.0,  # the CIVIL pool (spec 2026-09-14 §5); the key stays for its readers
+		"grain": 0.0,  # the CIVIL pool; the key stays for its readers
 		# The LORD's own purse — what the player's house holds as lord of its
 		# own provinces and may spend freely (marked with
 		# the family's arms). Its own manors pay into it; manors inside the
@@ -62,7 +61,7 @@ static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 	WorldLedger.seed_metrics(data, s)
 	HouseContract.ensure(data, s)
 	ForeignCourts.ensure(data, s)
-	# The validated army as its units (spec 2026-10-07-army-split-and-ground §3).
+	# The validated army as its units.
 	s.army_roster = split["roster"]
 	s.town_seat = split["seats"]
 	var personnel := MilitaryBootstrap.initialize(data, s)
@@ -71,11 +70,11 @@ static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 		return null
 	ArmySystem.ensure(data, s)
 	HouseLevies.ensure(data, s)
-	# The raid hosts stand at their assembly points until their day (spec
-	# 2026-10-07-enemy-ai-and-battle §2): foes, not regiments.
+	# The raid hosts stand at their assembly points until their day:
+	# foes, not regiments.
 	for host: Dictionary in data.raid_hosts:
 		EnemyAi.spawn(data, s, host)
-	# The pools as each town holds them (spec 2026-10-07-army-supply-lines §3.1).
+	# The pools as each town holds them.
 	TownStores.seed_from_pools(data, s)
 	# The laws start as the metrics and the pack's economy row left them.
 	LawSystem.seed(data, s)
@@ -95,8 +94,8 @@ static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 	s.relationships = RelationshipGraph.init_from_data(data)
 	s.knowledge = KnowledgeBase.init_from_data(data, s)
 	s.source_trust = SourceTrust.init_from_relationships(data, s)
-	# The pack's zones are the reign's opening hazards (spec 2026-10-07-war-room-p2 §2.2).
+	# The pack's zones are the reign's opening hazards.
 	Hazards.seed_pack(data, s, 0)
-	# The reign opens with its provinces' wealth already settled (Ruling 15).
+	# The reign opens with its provinces' wealth already settled.
 	Intel.settle_wealth_tiers(data, s)
 	return s

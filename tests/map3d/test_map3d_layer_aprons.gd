@@ -40,7 +40,7 @@ func before_each() -> void:
 	_aprons.dirt_material = _test_material()
 	_aprons.brick_material = _test_material()
 	add_child_autofree(_aprons)
-	_aprons.bind(_ctx)
+	_aprons.bind(_ctx, _ctx.cam)
 
 
 ## The tests' own stand-in look (the game's are the authored .tres, Phase E6).
@@ -73,7 +73,7 @@ func test_drape_follows_ground() -> void:
 		assert_almost_eq(v.y, 0.1 * v.x, 0.001)
 	var mat := mi.mesh.surface_get_material(0) as ShaderMaterial
 	assert_almost_eq(float(mat.get_shader_parameter("lift_px")),
-		float(_repo.map3d_aprons["dirt"]["lift_px"]) * _ctx.viewport_px_scale(), 0.0001)
+		float(_repo.map3d_aprons["dirt"]["lift_px"]) * _ctx.cam.viewport_px_scale(), 0.0001)
 
 
 func test_layer_fills_dirt_for_villages_brick_for_towns() -> void:
@@ -101,12 +101,12 @@ func test_a_settlement_is_built_once() -> void:
 
 func test_aprons_hide_past_lod() -> void:
 	_aprons.show_burgs([_village], {_village: [_cottage(0.0)]}, {"cottage_a": BOX})
-	_ctx.distance = _repo.bal("map3d_lod_houses_m") + _repo.bal("map3d_lod_margin_m") + 1.0
-	_ctx.camera_moved.emit()
+	_ctx.cam.distance = _repo.bal("map3d_lod_houses_m") + _repo.bal("map3d_lod_margin_m") + 1.0
+	_ctx.cam.camera_moved.emit()
 	assert_false(_aprons.node_of(_village).visible)
 	assert_true(_aprons.vertex_counts().is_empty())
-	_ctx.distance = 1.0
-	_ctx.camera_moved.emit()
+	_ctx.cam.distance = 1.0
+	_ctx.cam.camera_moved.emit()
 	assert_true(_aprons.node_of(_village).visible)
 
 
@@ -130,7 +130,7 @@ func test_no_material_draws_nothing_and_never_crashes() -> void:
 func test_aprons_wear_the_houses_weather() -> void:
 	var houses := Map3DLayerHouses.new()
 	houses.weather = {"weather_on": 1.0, "weather_wet_dark": 0.4}
-	_aprons.bind(_ctx, houses)
+	_aprons.bind(_ctx, _ctx.cam, houses)
 	_aprons.show_burgs([_village], {_village: [_cottage(0.0)]}, {"cottage_a": BOX})
 	var mat := _aprons.node_of(_village).mesh.surface_get_material(0) as ShaderMaterial
 	assert_almost_eq(float(mat.get_shader_parameter("weather_on")), 1.0, 0.0001)
@@ -153,7 +153,7 @@ func test_houses_feed_the_aprons() -> void:
 	houses.houses_override = Map3DHouses.load_csv(csv)
 	houses.aprons = _aprons
 	add_child_autofree(houses)
-	houses.bind(_ctx)
+	houses.bind(_ctx, _ctx.cam, _ctx.game)
 	houses.refresh(at)
 	assert_eq(int(_aprons.vertex_counts().get("dirt", 0)), _grid())
 

@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The economy laws per province (spec 2026-10-08-laws-tab-design §4.3):
+## The economy laws per province:
 ## each province's month reads the tax and tariff in force THERE, the unrest
 ## pressure the people-weighted tax, the court's bread the grain law where
 ## the court sits. A manor's tax is hand-computed from the formula
@@ -207,7 +207,7 @@ func test_ration_halves_the_courts_bread_only_where_the_court_sits() -> void:
 	_set_in_force(capital, "grain_ration", "release")
 	assert_eq(TickEngine.ration_of(data, s), full, "release is market for the court's bread")
 
-## R8: a hand-built repository with no law tables and a state with no law
+## A hand-built repository with no law tables and a state with no law
 ## state read the metrics, as before the laws. The repository is
 ## test_manor_economy.gd's: cell 1 (1 500 people, no town) pays
 ## round(1.5 x 20 x 5 / 5) = 30; cell 2 (2 500 people, Shole's 15 gold of

@@ -1,7 +1,7 @@
 extends GutTest
-## The mixed fight's pure geometry (Map3DScrum; spec 2026-11-21-infantry-melee-scrum-design.md):
-## one fighting area between two fronts, hashed targets inside it, a bounded
-## separation pass and greedy nearest pairing. Hand-computed values.
+## The mixed fight's pure geometry (Map3DScrum): one fighting area between two fronts, hashed
+## targets inside it, a bounded separation pass and greedy nearest pairing. Hand-computed
+## values.
 
 
 func _row(y: float) -> Array[Vector2]:
@@ -55,8 +55,8 @@ func test_two_against_one_fight_in_two_zones_that_never_overlap() -> void:
 
 
 func test_a_crowded_zone_deepens_into_the_ground_between_the_lines_and_never_widens() -> void:
-	# 2026-12-05: 不要擅自把战场扩大！混战战场就是双方对峙的中间那一块
-	# spans (-1, 5): 6 long. 4 figures 3 apart need 4 x 3² = 36, so 6 deep; the lines stand 4 apart,
+	# the fight never widens past the ground between the lines, which spans (-1, 5): 6 long. 4 figures 3 apart need 4 x 3² = 36, so 6
+	# deep; the lines stand 4 apart,
 	# 0.5 clear before each leaves 3: the zone is 3 deep and still 6 long
 	var units := {"A": _unit("a", "A", [0.0, 4.0], -2.0), "B": _unit("b", "B", [0.0, 4.0], 2.0)}
 	var lanes := Map3DScrum.lanes(units, Vector2(1, 0), 1.0, 2.0, 3.0, {"A": true, "B": true}, 0.5)
@@ -208,8 +208,8 @@ func test_inside_holds_a_point_in_the_area() -> void:
 
 
 func test_targets_lean_to_their_side() -> void:
-	# critic 2026-11-22: points anywhere in the area put foes under the other side's standard and crossed
-	# every walk; a side's point lies in its own half and past the centre line by at most `cross` of the other
+	# points anywhere in the area put foes under the other side's standard and crossed every walk; a side's
+	# point lies in its own half and past the centre line by at most `cross` of the other
 	var area := Map3DScrum.zone(Vector2(2, 0), Vector2(1, 0), 2.0, 2.0)
 	for i in 100:
 		var a := Map3DScrum.target("A:%d" % i, area, Vector2(2, -2), 0.5, Vector2(2, -2), INF)

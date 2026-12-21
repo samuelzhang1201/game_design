@@ -326,8 +326,8 @@ func test_encounter_blocks_before_losses_and_resumes_after_roundtrip() -> void:
 		"JSON continuation matches the uninterrupted live transaction")
 
 
-## P1's synthetic paid handler uses the real saved token protocol; P4 owns
-## the production event/finance handler and must repeat this acceptance.
+## This synthetic paid handler uses the real saved token protocol; the
+## production event/finance handler must pass the same acceptance.
 func _paid_fixture_continue(state: GameState, token: String) -> Dictionary:
 	var tx: Dictionary = state.day_resolution
 	if token == String(tx.get("pending_decision", {}).get("token", "")) \

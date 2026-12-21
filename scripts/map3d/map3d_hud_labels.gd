@@ -3,12 +3,12 @@ extends Map3DHudPiece
 ## The kingdom names on the 3D map's HUD (the 2D map's
 ## lettering — MapLettering), under the compass, the scale bar and the ruler,
 ## and the player's capital named under its mark at the far view 
-## (远景时让国都名字更突出 — capital_entry).
+## (the capital's name stands out in the far view — capital_entry).
 
 ## The kingdoms lettered on the last draw (a test seam).
 var _drawn: PackedStringArray = []
 ## Each kingdom's label point on the ground, {code: Vector3}, kept while the
-## provinces' holders stand (perf 2026-10-02: label_anchor walks every
+## provinces' holders stand (label_anchor walks every
 ## province, once per kingdom per camera pose) ...
 var _anchors: Dictionary = {}
 var _anchors_key: Array = []
@@ -22,7 +22,7 @@ var _pose_key: Array = []
 ## {code: ground point} of every kingdom's LIVE label anchor (MapOwnership.
 ## label_anchor), cut again when a province changes hands.
 func _ground_anchors() -> Dictionary:
-	var st := ctx.state()
+	var st := src.game.state()
 	var key := [st.get_instance_id() if st != null else 0,
 		st.province_owner.hash() if st != null else 0, ctx.repo.get_instance_id()]
 	if key == _anchors_key:
@@ -37,7 +37,7 @@ func _ground_anchors() -> Dictionary:
 
 ## Whether entries() and rects() are still this pose's; marks them so.
 func _same_pose() -> bool:
-	var key := [ctx.camera.global_transform, ctx.view_size, ctx.viewport_px_scale(), _anchors_key]
+	var key := [cam.camera.global_transform, cam.view_size, cam.viewport_px_scale(), _anchors_key]
 	if key == _pose_key:
 		return true
 	_pose_key = key
@@ -48,12 +48,11 @@ func _same_pose() -> bool:
 
 ## One entry {code, text, pos (design px), px, fade} per kingdom whose LIVE
 ## label anchor (MapOwnership.label_anchor) is ON SCREEN — a name is pinned to
-## its ground and goes with it when the view leaves it (国家
-## 名不要总是跟随视角变动保持显示) — sized as a word map_label_scale_px pack px
-## tall on the ground seen from its own distance (label_px), so it
-## grows and shrinks with the land, and shown only at the far, strategic zoom:
-## whole up to map_label_fade_from_px, fading out to nothing at
-## map_label_hide_px (label_fade).
+## its ground and goes with it when the view leaves it — sized as a word
+## map_label_scale_px pack px tall on the ground seen from its own distance
+## (label_px), so it grows and shrinks with the land, and shown only at the
+## far, strategic zoom: whole up to map_label_fade_from_px, fading out to
+## nothing at map_label_hide_px (label_fade).
 func entries() -> Array:
 	if not bound():
 		return []
@@ -62,11 +61,11 @@ func entries() -> Array:
 		return _entries
 	var out: Array = []
 	var repo := ctx.repo
-	var camera := ctx.camera
-	var s := ctx.viewport_px_scale()
+	var camera := cam.camera
+	var s := cam.viewport_px_scale()
 	var height_m := repo.bal("map_label_scale_px") * float(ctx.meta.get("m_per_px", 0.0))
 	var eye := camera.global_position
-	var frame := Rect2(Vector2.ZERO, ctx.view_size)
+	var frame := Rect2(Vector2.ZERO, cam.view_size)
 	for code: String in repo.kingdoms:
 		var ground: Vector3 = anchors[code]
 		if camera.is_position_behind(ground):
@@ -75,7 +74,7 @@ func entries() -> Array:
 		if not frame.has_point(pos):
 			continue
 		var mpp := Map3DGeometry.metres_per_pixel(eye.distance_to(ground),
-			repo.bal("map3d_fov_deg"), maxf(ctx.view_size.y, 1.0))
+			repo.bal("map3d_fov_deg"), maxf(cam.view_size.y, 1.0))
 		var px := label_px(height_m, mpp, repo.bal("map_label_min_px"))
 		var fade := label_fade(px, repo.bal("map_label_fade_from_px"),
 			repo.bal("map_label_hide_px"))
@@ -105,18 +104,18 @@ func capital_entry() -> Dictionary:
 	var burg: Dictionary = repo.burgs.get(String((repo.kingdoms.get(realm, {}) as Dictionary)
 		.get("capital_burg", "")), {})
 	if burg.is_empty() \
-			or MapOwnership.owner_of(repo, ctx.state(), String(burg.get("province_code", ""))) != realm:
+			or MapOwnership.owner_of(repo, src.game.state(), String(burg.get("province_code", ""))) != realm:
 		return {}
 	var xz := Map3DGeometry.pack_to_world(ctx.meta, Vector2(float(burg["x"]), float(burg["y"])))
 	var ground := Vector3(xz.x, ctx.height_at(xz), xz.y)
-	var camera := ctx.camera
+	var camera := cam.camera
 	if camera.is_position_behind(ground):
 		return {}
-	var at := camera.unproject_position(ground) / ctx.viewport_px_scale()
-	if not Rect2(Vector2.ZERO, ctx.view_size).has_point(at):
+	var at := camera.unproject_position(ground) / cam.viewport_px_scale()
+	if not Rect2(Vector2.ZERO, cam.view_size).has_point(at):
 		return {}
 	var mpp := Map3DGeometry.metres_per_pixel(camera.global_position.distance_to(ground),
-		repo.bal("map3d_fov_deg"), maxf(ctx.view_size.y, 1.0))
+		repo.bal("map3d_fov_deg"), maxf(cam.view_size.y, 1.0))
 	var px := repo.bal("map_capital_label_px")
 	var fade := capital_fade(mpp, repo.bal("map_capital_label_fade_mpp"),
 		repo.bal("map_capital_label_hide_mpp"))
@@ -204,7 +203,7 @@ func _draw() -> void:
 	var font := UiPalette.map_label_font()
 	if font == null:
 		return
-	var frame := Rect2(Vector2.ZERO, ctx.view_size)
+	var frame := Rect2(Vector2.ZERO, cam.view_size)
 	for e: Dictionary in entries():
 		if MapLettering.draw_centred(self, ctx.repo, font, String(e["text"]), e["pos"],
 				float(e["px"]), frame, float(e["fade"])):

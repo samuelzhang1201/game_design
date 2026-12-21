@@ -1,6 +1,6 @@
 class_name WarDrafts
 extends RefCounted
-## The WAR ROOM's drafts (spec 2026-10-02-war-room-v2 §3.1):
+## The WAR ROOM's drafts:
 ## an order pencilled on the table — no fee, no courier — until the council's
 ## resolutions are sealed (WarDrafts.deploy). One per regiment, the newest
 ## replacing the last, in whole metres; saved (GameState.war_drafts). A real
@@ -11,10 +11,8 @@ const GARRISON := "garrison"
 
 
 ## A march draft may name `waypoints` (pack px, in order), the load it
-## should carry, `carry` days (spec 2026-10-07-march-waypoints ruling 8; -1
-## leaves the load alone), and the town to supply it from at `supply_rate`
-## (spec 2026-10-08-war-room-draw-orders ruling 15; "" none).
-## A front's draft (spec 2026-10-11-war-room-front-line-design §1) carries
+## should carry, `carry` days (-1 leaves the load alone), and the town to
+## supply it from at `supply_rate` ("" none). A front's draft carries
 ## `hold` {stance, facing} — the stance taken where the march arrives (or at
 ## once for a halt), facing a whole degree — and `front`, the stroke's id.
 static func plant(repo: DataRepository, state: GameState, code: String, order: String, target_px: Vector2,
@@ -97,8 +95,8 @@ static func requests_from(repo: DataRepository, state: GameState, code: String, 
 			and int(draft["carry_days"]) != ArmyStores.carry_of(repo, Units.record_or_start(repo, state, code)):
 		out.append(ActionRequest.make("SUPPLY_CARRY_SET", {"regiment": code, "days": int(draft["carry_days"])}))
 	out.append(request_from(repo, code, draft))
-	# a front's hold rides the same courier, taken where the march arrives
-	# (spec 2026-10-11-war-room-front-line-design §1); a halt's at once
+	# a front's hold rides the same courier, taken where the march arrives;
+	# a halt's at once
 	if draft.has("hold"):
 		var hold: Dictionary = draft["hold"]
 		var params := {"regiment": code, "stance": String(hold.get("stance", WarFront.HOLD_STANCE)),
@@ -128,12 +126,11 @@ static func request_from(repo: DataRepository, code: String, draft: Dictionary) 
 	return ActionRequest.make("ARMY_GARRISON", {"regiment": code})
 
 
-## The resolutions as they would be sealed now (spec 2026-10-02-war-room-v2
-## §3.3), in code order. Each line: {code, order, dest_px (a march's target,
-## else (-1, -1)), days, gold, refusal (a Msg; Msg.ok() when it would run), supply_town
-## (a burg code or ""), hold_facing (a front's facing in degrees, else -1)};
-## plus the total. The gold is MEASURED, not summed from tables: the orders
-## run on ONE quiet copy of the state, each line spending before the next is
+## The resolutions as they would be sealed now, in code order. Each line: {code, order,
+## dest_px (a march's target, else (-1, -1)), days, gold, refusal (a Msg; Msg.ok() when
+## it would run), supply_town (a burg code or ""), hold_facing (a front's facing in
+## degrees, else -1)}; plus the total. The gold is MEASURED, not summed from tables:
+## the orders run on ONE quiet copy of the state, each line spending before the next is
 ## weighed, so the review and the seal agree on a paused clock; a line
 ## `actions` refuses (the chest included: the order and its courier) spends
 ## nothing. The live state is not touched. No words: the war room writes them.
@@ -143,8 +140,8 @@ static func review(repo: DataRepository, state: GameState, actions: ActionSystem
 	var sim := StateTx.trial(state)   # a what-if: never committed
 	for code: String in codes(state):
 		var d := of(state, code)
-		# a march draft may carry a new load: its order runs first (spec
-		# 2026-10-07-march-waypoints ruling 8), the line its gold and the march's
+		# a march draft may carry a new load: its order runs first, the line its
+		# gold and the march's
 		var reqs := requests_from(repo, state, code, d)
 		var req: ActionRequest = reqs.back()
 		for r: ActionRequest in reqs:   # the march, when a front's stance rides behind it
@@ -178,12 +175,12 @@ static func review(repo: DataRepository, state: GameState, actions: ActionSystem
 	return {"lines": lines, "total": total}
 
 
-## Seal and send (spec §3.3): every draft the review passes runs as its real
-## order through `actions`, in code order — a courier and a fee each; one the
-## review refuses, or whose order is refused on the live state, stays a draft
-## with its reason. A draft is struck BEFORE its order runs, so ActionSystem's
-## set-aside note never fires for its own deploy. {sent: [codes], refused: {code: why}};
-## each why, and the draft's `refused`, is a Msg (Msg.ok() while it may run).
+## Seal and send: every draft the review passes runs as its real order through
+## `actions`, in code order — a courier and a fee each; one the review refuses, or whose
+## order is refused on the live state, stays a draft with its reason. A draft is struck
+## BEFORE its order runs, so ActionSystem's set-aside note never fires for its own
+## deploy. {sent: [codes], refused: {code: why}}; each why, and the draft's `refused`,
+## is a Msg (Msg.ok() while it may run).
 static func deploy(repo: DataRepository, state: GameState, actions: ActionSystem) -> Dictionary:
 	var sent: Array = []
 	var refused: Dictionary = {}

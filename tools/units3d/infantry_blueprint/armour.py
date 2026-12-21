@@ -966,7 +966,7 @@ VIS_SIDE = 64                   # where its flat cheeks meet the skull's curve
 def vis_proj(z):
     """How far the ridge stands out: little at the chin, most at the upper lip, so the
     visor's face slants UP and forward to a point under the slit (2026-09-29)."""
-    return lerp(0.014, 0.036, (z - VIS_Z0) / (VIS_Z1 - VIS_Z0))    # 面罩太突出了，收进去一点
+    return lerp(0.014, 0.036, (z - VIS_Z0) / (VIS_Z1 - VIS_Z0))    # the visor drawn in, not jutting
 
 
 def vis_pt(z, t, side=1):

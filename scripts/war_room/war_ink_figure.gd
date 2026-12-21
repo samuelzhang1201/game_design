@@ -1,6 +1,6 @@
 class_name WarInkFigure
 extends Control
-## The folio's moving ink figure (spec 2026-10-01-war-room-design §4): the
+## The folio's moving ink figure: the
 ## regiment's arm as its own .glb under the ink shaders, looping a drill's
 ## clip in its own SubViewport on the left page. Never reaches the session.
 

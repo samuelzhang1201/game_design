@@ -95,7 +95,7 @@ var map3d_ground_kinds: Dictionary = {}
 ## data/screens/map3d/map3d_sward.csv rows, nearest first: the blades' levels by distance.
 var map3d_sward: Array = []
 ## data/screens/map3d/map3d_houses.csv rows keyed by type: the 3D MAP's house types, their
-## role, weight, size and roof colour (spec 2026-09-20 §2); the mesh each is
+## role, weight, size and roof colour; the mesh each is
 ## drawn with is GameArt's HOUSE_MODELS.
 var map3d_houses: Dictionary = {}
 ## data/screens/map3d/map3d_animation.csv rows by situation, each an Array of
@@ -117,7 +117,7 @@ var map3d_tree_species: Array = []
 ## about where a cluster ends.
 var map3d_bake: Dictionary = {}
 ## data/screens/ui/graphics_quality.csv rows keyed by tier (low/medium/high/ultra): the
-## 3D map's graphics tiers (Map3DQuality, spec 2026-09-20 §4).
+## 3D map's graphics tiers (Map3DQuality).
 var graphics_quality: Dictionary = {}
 ## data/screens/map3d/army_art.csv: piece -> {piece, stand_deg, size, stride_m, rank_depth, exact_pace, steps, chains, phase_map, pivot} —
 ## how a regiment's 3D piece stands and walks (MapRegiments.army_piece); its
@@ -132,13 +132,13 @@ var army_terrain: Dictionary = {}
 ## town of that group within (ArmyTerrain.town_of).
 var army_town_reach: Dictionary = {}
 ## data/screens/war_room/war_marks.csv: marker type -> {glyph, layer, note} — which marks the
-## WAR ROOM inks, how, and on which layer (spec 2026-10-07-war-room-p2 §1.1).
+## WAR ROOM inks, how, and on which layer.
 var war_marks: Dictionary = {}
 ## data/army/war_mark_hazards.csv: marker type -> {reach_km, permille} — the marks
 ## that take a share of a supply line passing within their reach (§1.2).
 var war_mark_hazards: Dictionary = {}
 ## data/army/war_works.csv: strategic good -> {family, glyph} — the goods that make
-## a town a war works on the WAR ROOM's sheet, by family (spec 2026-10-07-war-room-p3 §1.1).
+## a town a war works on the WAR ROOM's sheet, by family.
 var war_works: Dictionary = {}
 ## data/army/hazard_kinds.csv: zone kind -> {label, months, public, wounds_permille,
 ## morale, supply_loss_permille, pace_permille, ink, yield_permille, goods (Array of
@@ -161,15 +161,14 @@ var army_training_grades: Array[Dictionary] = []
 ## regiment (ARMY_STANCE's stance). A list, not a dictionary, because the
 ## order of the entries is the order they are shown in.
 var army_orders: Array = []
-## data/army/army_carry_loads.csv: [{days, pace_permille, label}], days ascending
-## (spec 2026-10-07-army-supply-lines §3.6).
+## data/army/army_carry_loads.csv: [{days, pace_permille, label}], days ascending.
 var army_carry_loads: Array = []
 ## data/army/army_group_names.csv: the armies' default names in order of use
 ## ("1st Army", …; ArmyGroups.form takes the first not in use).
 var army_group_names: Array = []
 ## data/army/army_hostile_stances.csv: the stances whose regiments cut supply lines.
 var army_hostile_stances: Array[String] = []
-## data/battle/battle_outcomes.csv (spec 2026-10-07-enemy-ai-and-battle §4.3): the five
+## data/battle/battle_outcomes.csv: the five
 ## result tiers in ascending eff_min, {tier, eff_min, eff_max,
 ## attacker_loss_permille, defender_loss_permille, wounded_share_permille,
 ## attacker_morale, defender_morale, rout, siege} — whole numbers; rout is
@@ -189,15 +188,14 @@ var battle_event_choices: Array[Dictionary] = []
 ## data/battle/ai_doctrines.csv (§3.3): host role -> {greed_permille, caution_permille,
 ## dist_cost, engage_odds_permille, retreat_morale, town_bonus, target_kinds (the
 ## kinds of target it may take), leave_after_days (0: never)} and the siege's
-## per-tactic shares SIEGE_DOCTRINE (player siege spec §4, SiegeTactics.plan).
+## per-tactic shares SIEGE_DOCTRINE (SiegeTactics.plan).
 var ai_doctrines: Dictionary = {}
 const SIEGE_DOCTRINE := ["siege_blockade_permille", "siege_mine_permille", "siege_bombard_permille",
 	"siege_ladders_permille", "siege_engines_permille"]
-## data/battle/town_militia.csv (player siege spec §5): a besieged town's militia
-## by works, in file order: [{works, arm, men_permille, men_cap}].
+## data/battle/town_militia.csv: a besieged town's militia by works, in file
+## order: [{works, arm, men_permille, men_cap}].
 var town_militia: Array[Dictionary] = []
-## data/battle/siege_tactics.csv (player siege spec §4.1, §4.2): works ->
-## {stores_days, bombard_damage}.
+## data/battle/siege_tactics.csv: works -> {stores_days, bombard_damage}.
 var siege_tactics: Dictionary = {}
 ## data/battle/siege_entries.csv (§4.1): route group (or "countryside") -> the
 ## raw share of a town's food an entry of it carries.
@@ -208,25 +206,25 @@ var siege_entries: Dictionary = {}
 ## Cleared by MapPackLoader.load_map.
 var raid_hosts: Array[Dictionary] = []
 ## data/story/event_presenters.csv: an event id or an event category -> the council
-## seat whose holder brings that event before the crown (
-## every event waits on the table as a minister's matter); an id wins.
+## seat whose holder brings that event before the crown
+## (every event waits on the table as a minister's matter); an id wins.
 var event_presenters: Dictionary = {}
 ## data/army/army_formations.csv, by min_fit_permille: [{figures, min_fit_permille,
 ## slots: [Vector2]}] — how many figures a regiment's piece shows by its
 ## strength (Map3DFormation).
 var army_formations: Array = []
-## data/army/army_split.csv (spec 2026-10-07-army-split-and-ground §3): the arms a
+## data/army/army_split.csv: the arms a
 ## regiment splits into, in file order: [{arm, start_ring, code_word,
 ## label_word, pooled}]; a POOLED arm is one unit a kingdom, at its capital.
 var army_split: Array = []
-## data/army/army_scouting.csv (spec 2026-10-14-unit-clearance-and-scouting-design §c):
+## data/army/army_scouting.csv:
 ## arm -> {scout_km, arc_deg}, the sector a marching crown unit sees ahead of it
 ## (Sighting.scout_shape).
 var army_scouting: Dictionary = {}
-## data/army/task_kinds.csv (P6.1a, spec 2026-10-16 battle-system §13): kind ->
-## {label, needs_target: bool, default_encounter, allowed_encounters: Array}.
+## data/army/task_kinds.csv: kind -> {label, needs_target: bool,
+## default_encounter, allowed_encounters: Array}.
 var task_kinds: Dictionary = {}
-## data/army/army_clearance.csv (R-A): arm -> the clearance radius in whole metres.
+## data/army/army_clearance.csv: arm -> the clearance radius in whole metres.
 var army_clearance: Dictionary = {}
 ## CF01 calibrated circles and fixed ten-home extents, in simulation metres.
 var unit_footprints: Dictionary = {}
@@ -238,15 +236,15 @@ var army_speed: Dictionary = {}
 ## data/army/army_height_supply.csv: [{tier, min_height, supply_permille}],
 ## highest min_height first (Elevation.tier_of reads the first it reaches).
 var army_height_supply: Array = []
-## data/army/army_morale_bands.csv: [{min_score, band}], highest min_score
-## first (ArmyStores.morale_band reads the first it reaches; spec
-## 2026-09-30-ledger-supply-design §4). A band's words: locale army.morale.<band>.
+## data/army/army_morale_bands.csv: [{min_score, band}], highest min_score first
+## (ArmyStores.morale_band reads the first it reaches). A band's words: locale
+## army.morale.<band>.
 var army_morale_bands: Array = []
 ## data/army/war_plan_kinds.csv: kind -> {label, tool_key, gesture, head, teeth,
-## pen, name_default, cut} — the staff's stroke kinds (WAR ROOM plans, spec
-## 2026-10-07-war-room-annotations-and-planning-pieces §2.1), in file order.
+## pen, name_default, cut} — the staff's stroke kinds (WAR ROOM plans), in file
+## order.
 var war_plan_kinds: Dictionary = {}
-## data/screens/war_room/war_palette.csv: key -> Color (WAR ROOM, spec 2026-10-01 §5).
+## data/screens/war_room/war_palette.csv: key -> Color (WAR ROOM).
 var war_palette: Dictionary = {}
 ## data/screens/war_room/war_drills.csv, file order: [{key, clip, label, arms: PackedStringArray}].
 var war_drills: Array = []
@@ -256,17 +254,15 @@ var war_equipment: Array = []
 var war_folio_sections: Array = []
 ## data/economy/workshop_rates.csv: [{rate_permille, word, ledger_label}], lowest
 ## rate first — the rates WORKSHOP_RATE accepts and how each is said
-## (WorkshopSystem; spec 2026-09-30-ledger-supply-design §2).
+## (WorkshopSystem).
 var workshop_rates: Array = []
 ## data/economy/building_inputs.csv: building code -> [{good, units}] in file order,
-## what one standing building eats a month (IndustrySystem; spec
-## 2026-09-30-ledger-industry-trade-design M5). A building with no rows eats
-## nothing.
+## what one standing building eats a month (IndustrySystem). A building with no rows
+## eats nothing.
 var building_inputs: Dictionary = {}
-## data/intel/courier_kinds.csv: kind -> {speed_permille, fee_gold, offered}
-## (spec 2026-09-27-courier-core §3).
+## data/intel/courier_kinds.csv: kind -> {speed_permille, fee_gold, offered}.
 var courier_kinds: Dictionary = {}
-## data/realm/laws.csv (spec 2026-10-08-laws-tab-design §2.1): law_code -> {law_code,
+## data/realm/laws.csv: law_code -> {law_code,
 ## tab, group, label, kind, values (a range's is [min, max] ints), default,
 ## scope, gold_cost, cooldown_ticks, cost_ops}; `law_order` is the file order.
 var laws: Dictionary = {}
@@ -274,16 +270,16 @@ var law_order: Array = []
 ## data/realm/law_effects.csv: rows as read, in file order (law_code, value, channel,
 ## target, amount, timing, share, reason).
 var law_effects: Array = []
-## data/realm/development_axes.csv (spec 2026-10-12-development-axes §3): rows
+## data/realm/development_axes.csv: rows
 ## as read (axis, tier, min_score, hysteresis, label).
 var development_axes: Array = []
-## data/realm/development_tier_effects.csv (spec §4): rows as read (axis, tier,
-## channel, target, amount, timing, reason); `amount` as `LawEffects.amount_of`.
+## data/realm/development_tier_effects.csv: rows as read (axis, tier, channel,
+## target, amount, timing, reason); `amount` as `LawEffects.amount_of`.
 var development_tier_effects: Array = []
 ## data/realm/honour_bound_options.csv: law_code -> [values] a realm at the
 ## `honour_bound` flag may not decree.
 var honour_bound_options: Dictionary = {}
-## The LEDGER's ontology (spec 2026-09-30-ledger-ontology-design §7.1):
+## The LEDGER's ontology:
 ## rows as read, in file order.
 var ledger_lenses: Array = []
 var ledger_types: Array = []
@@ -298,13 +294,12 @@ var ledger_clusters: Array = []
 var ledger_palette: Dictionary = {}
 ## data/ledger/ledger_governance.csv: flow_type -> {seat, skill, base_permille,
 ## skill_mid, skill_step_permille, min_permille, max_permille, label, books,
-## ledger_type} (LEDGER M3, Governance; spec 2026-09-30-ledger-governors-design
-## §2). `books`: whether the flow keeps books an audit can read (LEDGER_AUDIT
-## refuses one without, M5/M6 ruling); `ledger_type`: the LEDGER type its
-## instances are drawn as (the flow's own name when empty; the works are
-## drawn on the artisans).
+## ledger_type} (Governance). `books`: whether the flow keeps books
+## an audit can read (LEDGER_AUDIT refuses one without);
+## `ledger_type`: the LEDGER type its instances are drawn as (the flow's own
+## name when empty; the works are drawn on the artisans).
 var ledger_governance: Dictionary = {}
-## data/ledger/ledger_static_nodes.csv (spec 2026-09-30-ledger-galaxy-design §3b):
+## data/ledger/ledger_static_nodes.csv:
 ## single nodes written down — {node_id, type_id, label, note}; the type's
 ## row names the instance list `static`.
 var ledger_static_nodes: Array = []
@@ -314,7 +309,7 @@ var ledger_static_links: Array = []
 ## data/screens/map3d/courier_art.csv: kind -> its row (size, stride_m); its model and its
 ## painting are GameArt's tables.
 var courier_art: Dictionary = {}
-## data/intel/intel_facts.csv: key -> {label, round_to, tiers} (spec 2026-09-28 §1).
+## data/intel/intel_facts.csv: key -> {label, round_to, tiers}.
 var intel_facts: Dictionary = {}
 ## data/intel/spy_difficulty.csv: key -> per mille added to a spy's quality roll.
 var spy_difficulty: Dictionary = {}
@@ -333,8 +328,8 @@ var landmark_names: Dictionary = {}
 ## the work takes in civil goods, how long it takes and what it does once it
 ## stands.
 var manor_buildings: Dictionary = {}
-## data/economy/goods_economy.csv: good_code -> {pool, price_gold, growth_permille}
-## (spec 2026-09-14 §3); goods_economy_defaults.csv: tag -> the same, for a
+## data/economy/goods_economy.csv: good_code -> {pool, price_gold, growth_permille};
+## goods_economy_defaults.csv: tag -> the same, for a
 ## good the table does not name.
 var goods_economy: Dictionary = {}
 var goods_economy_defaults: Dictionary = {}
@@ -393,7 +388,7 @@ var province_borders: Dictionary = {}
 ## a province id out of the index bitmap on every mouse move, so this saves
 ## a linear scan there.
 var provinces_by_id: Dictionary = {}
-## Map objects (spec 2026-09-08), keyed by *_code. Route and river rows carry
+## Map objects, keyed by *_code. Route and river rows carry
 ## two derived fields set at load: polyline (PackedVector2Array) and bbox
 ## (Rect2), so hit-testing never re-parses text.
 var routes: Dictionary = {}
@@ -403,7 +398,7 @@ var markers: Dictionary = {}
 var biomes: Dictionary = {}
 ## width/height/distance_unit/distance_scale/population_rate as strings.
 var map_info: Dictionary = {}
-## The pack's terrain geometry (spec 2026-09-11, geography/vertices.csv and
+## The pack's terrain geometry (geography/vertices.csv and
 ## cells.csv): vertex_id -> Vector2, and cell_id -> row with vertex_ids and
 ## neighbor_ids as PackedInt32Array, height as float, biome_id as int, water
 ## as "" (land) / "ocean" / "lake". MapTerrain builds the mesh from these.
@@ -422,9 +417,9 @@ var biome_texture_path: String = ""
 ## data/world/maps.csv sea_texture: world_sea_distance.png, every pixel its
 ## distance to land in native px (MapIndex.bake_sea_distance); SeaLayer.
 var sea_texture_path: String = ""
-## BIOMES LAYER (experiment 2026-09-14). data/world/maps.csv biome_weights: the
-## base path of world_biome_weights_N.png, each biome's blurred share of
-## the land (MapIndex.bake_biome_weights); BiomeLayer. "" when unbaked.
+## BIOMES LAYER. data/world/maps.csv biome_weights: the base path of
+## world_biome_weights_N.png, each biome's blurred share of the land
+## (MapIndex.bake_biome_weights); BiomeLayer. "" when unbaked.
 var biome_weights_path: String = ""
 
 ## BIOMES LAYER (choice B). data/world/maps.csv relief_texture:
@@ -461,12 +456,12 @@ var manor_by_code: Dictionary = {}
 var manor_by_label: Dictionary = {}
 ## maps/<id>/landmark_name_overrides.csv (optional): cell id -> name.
 var landmark_name_overrides: Dictionary = {}
-## Every pack table by domain and area: world_tables[domain][area][code] -> row
-## (spec 2026-09-09 §1). The named fields above (kingdoms, provinces, burgs,
+## Every pack table by domain and area: world_tables[domain][area][code] -> row.
+## The named fields above (kingdoms, provinces, burgs,
 ## routes, rivers, markers, biomes) are the SAME Dictionary objects, so the
 ## old callers and the world ledger see one set of rows.
 var world_tables: Dictionary = {}
-## economy/deals.csv (LEDGER M6, spec 2026-09-30-ledger-industry-trade-design):
+## economy/deals.csv:
 ## the export's trade flows in FILE order, {seller_type, seller, buyer_type,
 ## buyer, good, units (float), price (float)} — a month's units, read by
 ## MarketSystem through live ownership. Cleared by MapPackLoader.load_map.
@@ -530,7 +525,7 @@ static func default_pack_id(maps_csv: String = "res://data/world/maps.csv") -> S
 	return first
 
 ## Where pack `id`'s 3D build lives ("" = the loaded map): its maps.csv
-## `map3d_dir`, else res://assets/3D/terrain/<id> (spec 2026-09-20 §3).
+## `map3d_dir`, else res://assets/3D/terrain/<id>.
 func map3d_dir(id: String = "") -> String:
 	var key := id if id != "" else map_id
 	var row: Dictionary = maps.get(key, {})

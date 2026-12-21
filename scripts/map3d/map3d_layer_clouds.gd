@@ -1,7 +1,7 @@
 @tool
 class_name Map3DLayerClouds
 extends MultiMeshInstance3D
-## The 3D map's clouds as their own layer (spec 2026-09-20 §1, node
+## The 3D map's clouds as their own layer (node
 ## Viewport/Clouds, child Shadows): a deck of drifting quads high over the
 ## land, plus a shadow-only twin sharing its MultiMesh so a cloud's shape and
 ## its shadow always match. Sitting directly under the SubViewport, this node
@@ -22,7 +22,7 @@ extends MultiMeshInstance3D
 const CLOUD_MAT := preload("res://scenes/map3d/materials/cloud_deck.tres")
 const CLOUD_SHADOW_MAT := preload("res://scenes/map3d/materials/cloud_shadow.tres")
 
-## Editor preview (Task 22): one still frame of the drifting deck.
+## Editor preview: one still frame of the drifting deck.
 @export var preview := false: set = set_preview
 
 ## The deck:
@@ -46,15 +46,19 @@ const CLOUD_SHADOW_MAT := preload("res://scenes/map3d/materials/cloud_shadow.tre
 @export var min_gap_m := 18000.0
 @export var candidates := 16
 ## Over bad weather: how hard the overcast pulls the deck, darkens and
-## thickens a cloud (spec 2026-09-29-weather-visuals).
+## thickens a cloud.
 @export_group("Weather")
 @export var weather_pull := 0.3
 @export var weather_dark := 1.0
 @export var weather_thick := 0.0
 
 var ctx: Map3DContext
+## The camera this part reads (Map3DCameraView), given at bind.
+var cam: Map3DCameraView
+## The game this part draws (Map3DGameView), given at bind.
+var game: Map3DGameView
 ## The weather's look (the view hands it over): clouds gather over bad weather
-## and darken there (spec 2026-09-29-weather-visuals).
+## and darken there.
 var weather: Map3DLayerWeather
 var _field: Map3DCloudField
 var _params: Dictionary
@@ -88,9 +92,9 @@ func preview_build(p_ctx: Map3DContext) -> void:
 		ctx = p_ctx
 		Map3DPreview.show_placeholder(self, CLOUD_MAT)
 		return
-	p_ctx.clock_fn = func() -> int: return 1
+	p_ctx.game.clock_fn = func() -> int: return 1
 	var deck := Map3DPreview.proxy(self, get_script(), "CloudsPreview") as Map3DLayerClouds
-	deck.build(p_ctx)
+	deck.build(p_ctx, p_ctx.cam, p_ctx.game)
 	deck.step(0.1)
 
 
@@ -100,8 +104,10 @@ func _wind_deg() -> float:
 	return wind.deg if wind != null else 0.0
 
 
-func build(p_ctx: Map3DContext, p_weather: Map3DLayerWeather = null) -> void:
+func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_weather: Map3DLayerWeather = null) -> void:
 	ctx = p_ctx
+	cam = p_cam
+	game = p_game
 	weather = p_weather
 	_field = Map3DCloudField.new(cloud_seed)
 	_params = {"max": max_clouds, "size_min": size_min_m, "size_max": size_max_m,
@@ -157,19 +163,19 @@ func _cloud_shadow_material(shape: Texture2D) -> ShaderMaterial:
 ## the camera moved), invalidated only when
 ## target, distance, yaw or the view's own size changes.
 func _visible_ground() -> Rect2:
-	if _ground_cache_valid and _ground_cache_target == ctx.target and _ground_cache_distance == ctx.distance \
-			and _ground_cache_yaw == ctx.yaw and _ground_cache_size == ctx.view_size:
+	if _ground_cache_valid and _ground_cache_target == cam.target and _ground_cache_distance == cam.distance \
+			and _ground_cache_yaw == cam.yaw and _ground_cache_size == cam.view_size:
 		return _ground_cache
-	var r := Rect2(ctx.target, Vector2.ZERO)
+	var r := Rect2(cam.target, Vector2.ZERO)
 	for f: Vector2 in [Vector2.ZERO, Vector2(1, 0), Vector2(0, 1), Vector2.ONE]:
-		var hit: Variant = ctx.ground_at(ctx.view_size * f)
+		var hit: Variant = cam.ground_at(cam.view_size * f)
 		r = r.expand(Vector2((hit as Vector3).x, (hit as Vector3).z) if hit != null
-			else ctx.target + Vector2(ctx.distance, ctx.distance) * (f * 2.0 - Vector2.ONE) * 2.0)
+			else cam.target + Vector2(cam.distance, cam.distance) * (f * 2.0 - Vector2.ONE) * 2.0)
 	_ground_cache = r
-	_ground_cache_target = ctx.target
-	_ground_cache_distance = ctx.distance
-	_ground_cache_yaw = ctx.yaw
-	_ground_cache_size = ctx.view_size
+	_ground_cache_target = cam.target
+	_ground_cache_distance = cam.distance
+	_ground_cache_yaw = cam.yaw
+	_ground_cache_size = cam.view_size
 	_ground_cache_valid = true
 	return r
 
@@ -185,7 +191,7 @@ func step(delta: float) -> void:
 		_params["weight_fn"] = func(xz: Vector2) -> float: return weather.look_at(xz).a
 	else:
 		_params.erase("weight_fn")
-	_field.step(delta, ctx.clock_speed() > 0, ctx.clock_speed(), _sky_rect(), _params)
+	_field.step(delta, game.clock_speed() > 0, game.clock_speed(), _sky_rect(), _params)
 	var h := height_m
 	var dark := weather_dark
 	var thick := weather_thick
@@ -202,11 +208,10 @@ func step(delta: float) -> void:
 		multimesh.set_instance_color(i, Color(storm, 0.0, 0.0, minf(a * (1.0 + storm * thick), 1.0)))
 
 
-## The sky the clouds are spread over (云…稀疏的分布在大
-## 地图，不要集中): the WHOLE map, from the build's meta — over the view's
-## ground alone, the sky filled only where the camera stood when play began
-## and read, zoomed out, as one clump there. Without the meta (the editor's
-## preview), the view's ground as before.
+## The sky the clouds are spread over: the WHOLE map, from the build's meta
+## — over the view's ground alone, the sky filled only where the camera
+## stood when play began and read, zoomed out, as one clump there. Without
+## the meta (the editor's preview), the view's ground as before.
 func _sky_rect() -> Rect2:
 	var origin: Array = ctx.meta.get("pack_origin", [])
 	var px: Array = ctx.meta.get("pack_px", [])
@@ -229,7 +234,7 @@ func count() -> int:
 	return multimesh.visible_instance_count if multimesh != null else 0
 
 
-## Task 17's quality tiers: caps the instance count and turns the shadow
+## The quality tiers: caps the instance count and turns the shadow
 ## twin off at a lower tier.
 func set_quality(cap_n: int, shadows: bool) -> void:
 	if multimesh == null:

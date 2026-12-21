@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The Missive log (spec 2026-09-28-missive-board-and-spies §1).
+## The Missive log.
 
 var repo: DataRepository
 
@@ -52,8 +52,8 @@ func _supply(day: int) -> Dictionary:
 		"Supply dispatch", [MissiveLog.words("supply_0", "Low", "x")])
 
 
-## Spec 2026-10-07-army-supply-lines §5.5: the marshal's letters have a cap of
-## their own and never push another kind off the column.
+## the marshal's letters have a cap of their own and never push another kind
+## off the column.
 func test_supply_letters_never_evict_a_spy_report() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var spy := MissiveLog.add(repo, s, _m("credible", 1))

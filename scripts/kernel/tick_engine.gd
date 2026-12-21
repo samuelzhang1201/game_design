@@ -415,7 +415,7 @@ func _restore_day(journal: Dictionary) -> void:
 	day_raid = journal["raids"].duplicate(true)
 
 
-## The day `state.day` ends (顶栏日期滞后一天 — the date shown
+## The day `state.day` ends (the date shown
 ## is the day being played, and all of it happens as that day ends): works
 ## step, the columns march, the couriers ride, the host eats. Returns the
 ## works finished.
@@ -430,8 +430,7 @@ func _before_battles(state: GameState, journal: Dictionary) -> Array:
 	# return value, which is the finished WORKS and is asserted as such by
 	# tests/kernel/test_tick_engine.gd.
 	day_arrivals = ArmyMarch.march_day(data, state)
-	# A seat whose town has fallen is cleared (spec 2026-10-07-army-split-
-	# and-ground §4.4).
+	# A seat whose town has fallen is cleared.
 	ArmyGround.reconcile(data, state)
 	# Following reads the column's actual endpoint after its march and settlement.
 	if not journal.has("king_advanced"):
@@ -441,13 +440,13 @@ func _before_battles(state: GameState, journal: Dictionary) -> Array:
 	if state.king_state.is_empty() and journal.has("king_state"):
 		state.king_state = journal["king_state"].duplicate(true)
 	# A province or a camp the realm lost, or a camp left empty, forgets its
-	# laws (laws spec §2.4, R13).
+	# laws.
 	LawSystem.reconcile(data, state)
 	# The couriers ride AFTER the columns march (a one-day
 	# courier arrives as the day ENDS): he reaches the column where its day
 	# left it, and the order he delivers is marched on from tomorrow.
 	day_couriers = CourierSystem.ride_day(data, state)
-	# The raider realm's hosts (spec 2026-10-07-enemy-ai-and-battle §2-3), ONCE
+	# The raider realm's hosts, ONCE
 	# a day: after the march and the couriers, so a host reads the places and
 	# the garrisons the day's battles will read; BEFORE the battles, so a column
 	# that marched into a garrisoned town's reach today has put its host in
@@ -461,8 +460,7 @@ func _before_battles(state: GameState, journal: Dictionary) -> Array:
 	var news := MissiveWriter.host_news(data, state, day_ai)
 	if not news.is_empty():
 		MissiveLog.add(data, state, news)
-	# The scouts' and contact letters (spec 2026-10-14-unit-clearance-and-scouting-
-	# design §c), once a day after the hosts have moved and before the battles: a
+	# The scouts' and contact letters, once a day after the hosts have moved and before the battles: a
 	# foe at hand of a column of ours is told BEFORE the battle letter that its
 	# contact may start.
 	Sighting.scout_day(data, state)
@@ -470,17 +468,17 @@ func _before_battles(state: GameState, journal: Dictionary) -> Array:
 
 
 func _after_battles(state: GameState) -> void:
-	# The sieges' day (spec §5.1-5.2) right AFTER the battles, once: an
-	# assault is that day's town battle, and its outcome moves the siege. The
-	# siege's news rides in the same battle letter, after the fighting.
+	# The sieges' day right AFTER the battles, once: an assault is that day's
+	# town battle, and its outcome moves the siege. The siege's news rides in
+	# the same battle letter, after the fighting.
 	day_siege = SiegeSystem.settle_day(data, state, day_battles)
-	# The raids' day (spec §5.3) right after the sieges, once: a host the day's
-	# battles beat pays its spoils, a raiding host takes its day (a siege whose
+	# The raids' day right after the sieges, once: a host the day's battles
+	# beat pays its spoils, a raiding host takes its day (a siege whose
 	# garrison left has just turned its host RAID), one that stripped its manor
 	# sets out again. Its own events (TickEngine.day_raid); its news rides in
 	# the same battle letter, after the siege's.
 	day_raid = RaidSystem.settle_day(data, state, day_battles)
-	# A line held another day (spec 2026-10-11-war-room-front-line-design §3),
+	# A line held another day,
 	# read after the stances have settled.
 	CampSystem.finish_day(data, state, state.absolute_day())
 	# the sieges' and the raids' mode changes (EnemyAi.set_mode's host_mode
@@ -489,12 +487,12 @@ func _after_battles(state: GameState) -> void:
 	day_ai.append_array(day_raid.filter(func(e: Dictionary) -> bool: return e.has("type")))
 	var fights: Array = day_battles + SiegeSystem.news(day_siege) + RaidSystem.news(day_raid)
 	_route_battle_reports(state, fights)
-	# The crown's sight (spec 2026-10-10-player-sight-and-ghosts), once a day
+	# The crown's sight, once a day
 	# when every column has marched and fought: the rumour's host ghost on its
 	# day, each foe the crown sees refreshed where it stands, the stale and
 	# the destroyed forgotten.
 	Sighting.update(data, state)
-	# The supply lines' day (spec 2026-10-07-army-supply-lines §3.2): the towns
+	# The supply lines' day: the towns
 	# refill their garrisons, the wagons roll, before the host eats.
 	# a supply warrant a courier delivered today sets its wagons out: said first
 	day_supply = SupplyLines.set_out_events(day_couriers)
@@ -502,16 +500,16 @@ func _after_battles(state: GameState) -> void:
 	# The host eats a day of its month.
 	ArmyStores.eat_day(data, state)
 	EnemyHostMarch.eat_day(data, state)
-	# A hungry host loses heart every day (spec 2026-10-07-army-supply-lines §3.7).
+	# A hungry host loses heart every day.
 	ArmyStores.hunger_day(data, state)
-	# Living off the land and desertion (spec 2026-10-10-foraging-and-desertion
-	# §3.3): after the meal, so the warnings below read what foraging left.
+	# Living off the land and desertion: after the meal, so the warnings below
+	# read what foraging left.
 	day_conduct = ArmyConduct.day_step(data, state)
 	# Assembly completes at the day-end; the new unit first acts tomorrow.
 	RecruitmentSystem.step_day(data, state)
 	# The day's supply warnings, read off what the host has left after eating.
 	day_supply.append_array(SupplyLines.warn_day(data, state))
-	# The month's economy is computed a bucket a day (spec §11.2).
+	# The month's economy is computed a bucket a day.
 	RealmEconomy.step_day(data, state)
 	HouseContract.step_day(data, state)
 	# a foreign host across the border drops its realm's standing
@@ -521,8 +519,8 @@ func _after_battles(state: GameState) -> void:
 	HouseLevies.step_day(data, state)
 	# a house's unpaid regiment held by a battle goes home the day it is free
 	ArmyPay.unpaid_leave(data, state)
-	# The day's supply news goes out as ONE letter, when there is any (spec
-	# 2026-10-07-army-supply-lines §5.5): day_supply holds all of the day now.
+	# The day's supply news goes out as ONE letter, when there is any:
+	# day_supply holds all of the day now.
 	if not day_supply.is_empty():
 		MissiveLog.add(data, state, MissiveWriter.supply_dispatch(data, state, day_supply))
 	if not day_conduct.is_empty():
@@ -603,9 +601,9 @@ var day_raid: Array = []
 ## host_advance, host_mode), for the host-news letter.
 var day_ai: Array = []
 
-## The buildings the last advance() left idle that were working the month
-## before (M5), [{cell, building, missing}] in cell then code order — read
-## by the session for the news bar, ONCE per spell idle; never in the TickReport.
+## The buildings the last advance() left idle that were working the month before,
+## [{cell, building, missing}] in cell then code order — read by the session for
+## the news bar, ONCE per spell idle; never in the TickReport.
 var newly_idle: Array = []
 
 ## The families that began to withhold dues in the month last settled
@@ -649,34 +647,33 @@ func _settle_month(state: GameState) -> TickReport:
 	# are the month's own (growth of tick t), and the ledger reasons carry
 	# its tick.
 	_settle_economy(state, r)
-	# Buildings eat (spec 2026-09-30-ledger-industry-trade-design, M5): with
-	# this month's goods in, the lord's input buildings buy next month's
-	# inputs, or stand idle. No RealmEconomy.forget(): the province key and
-	# the realm signature carry idle_buildings, so only a province whose
-	# idle set moved goes stale — and the tick below stales them all anyway,
-	# to be recomputed by the day buckets, not in one lump at the month's turn.
+	# Buildings eat: with this month's goods in, the lord's input buildings buy
+	# next month's inputs, or stand idle. No RealmEconomy.forget(): the
+	# province key and the realm signature carry idle_buildings, so only a
+	# province whose idle set moved goes stale — and the tick below stales them
+	# all anyway, to be recomputed by the day buckets, not in one lump at the
+	# month's turn.
 	var was_idle: Dictionary = state.idle_buildings.duplicate(true)
 	for l: Dictionary in IndustrySystem.settle_month(data, state):
 		_apply(r, state.metrics, String(l["metric"]), float(int(l["delta"])), l["reason"])
 	newly_idle = _newly_idle(state, was_idle)
-	# The war workshops (spec 2026-09-30-ledger-supply-design §2): this
+	# The war workshops: this
 	# month's civil goods are in; turn the lord's share into arms before the
 	# supply lines ship.
 	for l: Dictionary in WorkshopSystem.settle_month(data, state):
 		_apply(r, state.metrics, String(l["metric"]), float(int(l["delta"])), l["reason"])
-	# The trade tolls (spec 2026-09-30-ledger-industry-trade-design, M6):
-	# after the workshops, with the month's other flows. A toll reads only
-	# ownership, the deals and the steward, and pays into the TREASURY, which
-	# neither the workshops (the lord's goods) nor the supply lines (the
-	# strategic goods) touch — so its place among them changes no figure;
-	# it stands here, before the supply lines. The month's dues and the loans
-	# due and salaries (_settle_economy) are settled before it, so a toll is
-	# in the treasury for the month's tribute (ForeignCourts.settle_month) and
-	# for next month's loans.
+	# The trade tolls: after the workshops, with the month's other flows. A
+	# toll reads only ownership, the deals and the steward, and pays into the
+	# TREASURY, which neither the workshops (the lord's goods) nor the supply
+	# lines (the strategic goods) touch — so its place among them changes no
+	# figure; it stands here, before the supply lines. The month's dues and
+	# the loans due and salaries (_settle_economy) are settled before it, so a
+	# toll is in the treasury for the month's tribute
+	# (ForeignCourts.settle_month) and for next month's loans.
 	for l: Dictionary in MarketSystem.settle_month(data, state):
 		_apply(r, state.metrics, String(l["metric"]), float(int(l["delta"])), l["reason"])
-	# The provinces' wealth tiers are settled with the month (Ruling 15):
-	# state, so no reader's timing can decide what a spy's report says.
+	# The provinces' wealth tiers are settled with the month: state, so
+	# no reader's timing can decide what a spy's report says.
 	Intel.settle_wealth_tiers(data, state)
 	# Whatever else moved the strategic pools this month (the workshops'
 	# lines, the industry's inputs) is settled into the towns.
@@ -692,9 +689,9 @@ func _settle_month(state: GameState) -> TickReport:
 	# tick's too: a house may open the reign ill-disposed.
 	if not began_withholding.is_empty():
 		MissiveLog.add(data, state, MissiveWriter.dues_withheld(data, state, began_withholding))
-	# The regiments' month (morale, spec 2026-09-30-ledger-
-	# supply-design §4): wounded return, morale drifts toward what the stores
-	# just refilled allow, training grows (the supplies are eaten daily).
+	# The regiments' month (morale): wounded return, morale drifts toward
+	# what the stores just refilled allow, training grows (the supplies are
+	# eaten daily).
 	ArmySystem.settle_month(data, state)
 	# What a house remembers of the month's service and pay, after the pay.
 	HouseLevies.settle_month(data, state)
@@ -706,29 +703,28 @@ func _settle_month(state: GameState) -> TickReport:
 	# standing and its treasury refills, after the men's pay (§8); the tribute's
 	# treasury lines are the month's report's.
 	r.metric_deltas.append_array(ForeignCourts.settle_month(data, state))
-	# The columns that lived off the land settle their month right after it
-	# (spec 2026-10-10-foraging-and-desertion §3.3 step 8, ruling R8), so the
-	# drift and the wound recovery above do not undo the foraging's gain and
-	# wounds. Once per advance: once a month, the reign's opening tick included
-	# (no unit has foraged then).
+	# The columns that lived off the land settle their month right after it, so
+	# the drift and the wound recovery above do not undo the foraging's gain
+	# and wounds. Once per advance: once a month, the reign's opening tick
+	# included (no unit has foraged then).
 	ArmyConduct.settle_units(data, state)
-	# The camp laws' month (laws spec §4.2): each realm line scaled by the
-	# share of the host's men under its value.
+	# The camp laws' month: each realm line scaled by the share of the
+	# host's men under its value.
 	for l: Dictionary in LawEffects.month_lines(data, state):
 		_apply(r, state.metrics, String(l["metric"]), float(l["delta"]), l["reason"])
-	# The development axes' month (spec 2026-10-12-development-axes §5): the
+	# The development axes' month: the
 	# laws' drift and the untended decay, one DEVELOPMENT outcome.
 	DevelopmentSystem.settle_month(data, state)
 	# Their tier effects pay AFTER the settlement, so a tier reached this month
 	# pays this month.
 	for l: Dictionary in DevelopmentSystem.month_lines(data, state):
 		_apply(r, state.metrics, String(l["metric"]), float(l["delta"]), l["reason"])
-	# The marshal's month (spec 2026-10-07-army-supply-lines §5.5): his
+	# The marshal's month: his
 	# report, his skims banked, the lines' counters reset.
 	var supply_rows := SupplyLines.settle_month(data, state)
 	if state.tick > 0:
 		MissiveLog.add(data, state, MissiveWriter.marshal_report(data, state, state.tick, supply_rows))
-	# The hazards take their month's toll (spec 2026-10-07-war-room-p2 §2.3).
+	# The hazards take their month's toll.
 	month_hazard_news = Hazards.settle_regiments(data, state)
 	state.tick += 1
 	state.day = 1
@@ -785,8 +781,8 @@ func _settle_economy(state: GameState, r: TickReport) -> void:
 	_apply(r, m, "strategic", float(int(crown_share["strategic"])),
 		Msg.make("world.month.crown_strategic"))
 	_apply(r, m, "grain", float(int(crown_share["civil"])), Msg.make("world.month.crown_civil"))
-	# ...and the same goods into the towns that hold them (spec 2026-10-07-army-
-	# supply-lines §3.1): the metrics just raised are the towns' sums.
+	# ...and the same goods into the towns that hold them: the metrics just
+	# raised are the towns' sums.
 	TownStores.deposit_month(data, state)
 	_set_metric(r, m, "tax_income", float(int(lord["tax"]) + int(crown_share["tax"])), Msg.make("world.month.tax_income"))
 	# The court is the crown's: its ministers and its table.
@@ -840,7 +836,7 @@ static func court_province(repo: DataRepository, state: GameState) -> String:
 
 ## The court's ration of civil goods this month, halved while the grain law
 ## in force where the court sits is `ration` (`market` and `release` feed it
-## in full; spec 2026-10-08-laws-tab-design §4.3). Whole gold (invariant 11).
+## in full). Whole gold (invariant 11).
 static func ration_of(repo: DataRepository, state: GameState) -> int:
 	var ration := int(roundf(float(court_people(repo, state)) / 1000.0 * repo.bal("ration_gold_per_1000")))
 	if LawSystem.value(repo, state, "grain_ration", court_province(repo, state)) == "ration":
@@ -869,7 +865,7 @@ func _drift(state: GameState, r: TickReport) -> void:
 	for toll: Dictionary in Hazards.realm_toll(data, state):
 		_apply(r, m, String(toll["metric"]), float(toll["delta"]), Msg.make("world.month.hazard", {"hazard": toll["hazard"]}))
 	# the tax in force across the realm, weighted by each province's people
-	# (laws, spec 2026-10-08 §4.3), not the decreed mirror
+	# (laws), not the decreed mirror
 	var taxed := LawSystem.weighted_number(data, state, "tax_rate")
 	var unrest_delta: float = (taxed - data.bal("unrest_tax_pivot")) * data.bal("unrest_tax_pressure") - data.bal("unrest_decay")
 	if m["grain"] <= 0.0:

@@ -1,7 +1,7 @@
 extends GutTest
 const People := preload("res://tests/fixtures/military_people.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
-## The fog on the cards (spec 2026-09-28 §1 "Closing the leaks").
+## The fog on the cards.
 
 var repo: DataRepository
 
@@ -11,8 +11,8 @@ func before_each() -> void:
 	Intel.dev_all = false
 
 
-## M9 (final review): DEV MODE is a static — never let one test's switch
-## outlive it, even when the test aborts before its own last line.
+## DEV MODE is a static — never let one test's switch outlive it,
+## even when the test aborts before its own last line.
 func after_each() -> void:
 	Intel.dev_all = false
 
@@ -158,8 +158,8 @@ func test_a_foreign_kingdoms_population_is_a_word() -> void:
 		return
 
 
-## Task 10's look check: our own kingdom's exact population read
-## as a raw run of digits ("4102026") on the hovered country card.
+## our own kingdom's exact population read as a raw run of digits
+## ("4102026") on the hovered country card.
 func test_our_own_kingdoms_population_is_grouped() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var realm := repo.resolve_realm("player_realm")
@@ -175,10 +175,10 @@ func test_dev_mode_lifts_the_fog() -> void:
 	Intel.dev_all = false
 
 
-## I2 / Ruling 12 (final review): "Send a spy" from a town card must change
-## that card. A spy is sent to a foreign town through the real order, rides,
-## files his report — which carries the TOWN's own people as its own
-## estimate — and the town card reads that, never the manor's people.
+## "Send a spy" from a town card must change that card. A
+## spy is sent to a foreign town through the real order, rides, files his
+## report — which carries the TOWN's own people as its own estimate — and
+## the town card reads that, never the manor's people.
 func test_a_spy_sent_to_a_town_answers_its_card() -> void:
 	RoadGraph.forget()
 	var s := SuiteData.campaign(repo, 7)
@@ -225,8 +225,8 @@ func test_a_spy_sent_to_a_town_answers_its_card() -> void:
 	fail_test("no foreign town a spy can reach on this pack")
 
 
-## M5 (final review): a fogged town card says its population once — the
-## intel row, which carries its source — not also as a plain field.
+## A fogged town card says its population once — the intel row,
+## which carries its source — not also as a plain field.
 func test_a_fogged_town_card_shows_its_population_once() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var realm := repo.resolve_realm("player_realm")
@@ -276,7 +276,7 @@ func _two_goods_manor(s: GameState) -> int:
 	return fallback
 
 
-## Ruling 18 N1: the fogged card's output row measures what the spy's report
+## The fogged card's output row measures what the spy's report
 ## measures — the CHIEF good's units a month, named — so a report's estimate
 ## and the card's own words are about one number.
 func test_the_cards_output_is_the_chief_good_the_spy_reports() -> void:

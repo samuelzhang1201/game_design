@@ -1,10 +1,9 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The battle and enemy-AI tables and the foe container (spec
-## 2026-10-07-enemy-ai-and-battle-design §2, §3.3, §4.3, §4.4, §7): the five
-## outcome tiers tile the whole eff range, every stance and host role has its
-## row, every new balance key exists, the pack's raid hosts name real regiments
-## of the raider realm, and a foe lives in GameState.foes — readable through
+## The battle and enemy-AI tables and the foe container: the five outcome tiers
+## tile the whole eff range, every stance and host role has its row, every new
+## balance key exists, the pack's raid hosts name real regiments of the raider
+## realm, and a foe lives in GameState.foes — readable through
 ## Units.record_or_start, never in the player's regiments.
 
 var repo: DataRepository

@@ -1,23 +1,23 @@
 class_name Map3DWorldLoader
 extends RefCounted
-## Opens a pack's BUILT world (tools/map3d) for the view (spec 2026-09-20
-## §1, Task 14). The build is DATA — terrain, meta, rivers, fields; the sun,
-## the sky, the sea and the framing shots belong to the view's authored scene
-## (and to tools/map3d/shoot.gd). A build made before 2026-09-20 still carries
-## its own Sun, Environment, Sea and cameras: they are removed on load, so a
-## world never holds two suns or two skies.
+## Opens a pack's BUILT world (tools/map3d) for the view. The build is DATA —
+## terrain, meta, rivers, fields; the sun, the sky, the sea and the framing
+## shots belong to the view's authored scene (and to tools/map3d/shoot.gd). An
+## older build that still carries its own Sun, Environment, Sea and cameras has
+## them removed on load, so a world never holds two suns or
+## two skies.
 ##
 ## The world SCENE lives in scenes/map3d/worlds/<map>.tscn and its DATA in
 ## the pack's map3d_dir (assets/ holds no scene) — `data_dir`
 ## is the one place that joins them; a world anywhere else (a test fixture)
 ## keeps its data beside it.
 ##
-## Since Task 15 a build also writes `manifest.json` into its data dir (its
+## A build also writes `manifest.json` into its data dir (its
 ## format version, meta and build time), and
 ## `status` says honestly why there is no 3D map — missing, stale (built by an
 ## older pipeline, or the manifest describes another world), bad (damaged) —
 ## with `notice_text` naming the command that fixes it. A build with no
-## manifest (before 2026-09-20, and every test fixture) is `legacy` and loads.
+## manifest (an older build, and every test fixture) is `legacy` and loads.
 
 ## The build's format: 2 is data only (build_terrain.gd writes it into the
 ## `map3d_world` meta); an older build has none and is stripped on load.
@@ -40,7 +40,7 @@ static var _packed: Dictionary = {}
 
 
 ## Start reading the world at `scene_path` on worker threads (the boot asks,
-## so the title's live map opens without a stall; spec 2026-10-10 startup):
+## so the title's live map opens without a stall):
 ## `is_ready` says when it is in; `status` / `instance` take it then, or wait
 ## for it. False when there is no such file.
 static func request(scene_path: String) -> bool:
@@ -202,7 +202,7 @@ static func own_terrain_material(world: Node3D) -> void:
 ## ground through Map3DGeometry.ground_hit), and Terrain3D 1.0.2 keeps its
 ## collision body across a tree exit, so a kept world re-parented into a new
 ## view freed that body after the old view's physics space had died and
-## crashed the kernel (found 2026-09-20). Terrain3D 1.0.2 ignores the mode
+## crashed the kernel. Terrain3D 1.0.2 ignores the mode
 ## off the tree (it reads 1 again), so it is set as each terrain first enters
 ## one; once off it stays off across every later exit and entry.
 static func no_collision(world: Node3D) -> void:

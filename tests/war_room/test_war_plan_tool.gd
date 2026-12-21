@@ -1,8 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The staff's tools (spec 2026-10-07-war-room-annotations-and-planning-pieces
-## §2.4, rulings 15-17): the stick in hand, a drag drawn and smoothed, a ring
-## by compass, a short drag nothing, picking a stroke or its handle, undo.
+## The staff's tools: the stick in hand, a drag drawn and smoothed, a ring by
+## compass, a short drag nothing, picking a stroke or its handle, undo.
 
 var repo: DataRepository
 var tool: WarPlanTool
@@ -39,7 +38,7 @@ func test_the_hand_holds_nothing() -> void:
 	assert_eq(tool.release(Vector2(50, 0), Vector2(100, 0), false, 2.0), {})
 
 
-## Spec 2026-10-08-war-room-draw-orders rulings 1-3: a side first, then a kind.
+## a side first, then a kind.
 func test_no_side_no_kind_and_each_side_keeps_its_last() -> void:
 	assert_false(tool.pick_kind("front"), "no side chosen yet: nothing is taken")
 	assert_false(tool.in_hand())

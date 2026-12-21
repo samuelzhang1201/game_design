@@ -1,7 +1,7 @@
 # tests/kernel/test_ledger_cards.gd
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## A sphere's fact card, a thread's card and Show on map (spec §6.1).
+## A sphere's fact card, a thread's card and Show on map.
 
 var data: DataRepository
 var s: GameState
@@ -44,7 +44,7 @@ func test_a_thread_card_names_its_governor() -> void:
 	assert_eq(Words.text(data, s, e["title"]), "Manors pays tax Gold")
 	assert_has(e["lines"], "Governed by " + (s.characters[chancellor] as Character).display_name)
 
-## Final fix I3: a thread not yet built names the milestone that lights it.
+## A thread not yet built names the milestone that lights it.
 func test_a_planned_thread_names_its_milestone() -> void:
 	for l: Dictionary in Ledger.snapshot(data, s, "all", {})["links"]:
 		if String(l["type"]) == "faction_governs":
@@ -62,7 +62,7 @@ func test_show_on_map_has_a_place_for_places_only() -> void:
 	assert_true(LedgerCards.subject_of(data, s, "character:you").is_empty())
 
 
-## Final review I2: what a province folds reaches its card — counted in the
+## What a province folds reaches its card — counted in the
 ## types' own names, one or many — and a merged thread names how many it
 ## stands for, on the province's card and on its own.
 func test_a_provinces_card_names_what_it_folds() -> void:

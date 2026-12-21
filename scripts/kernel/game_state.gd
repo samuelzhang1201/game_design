@@ -2,8 +2,8 @@ class_name GameState
 extends RefCounted
 
 var tick: int = 0
-## The day within the tick, 1..Calendar.DAYS_PER_TICK (
-## the smallest unit of time is a day; the clock advances it, and the
+## The day within the tick, 1..Calendar.DAYS_PER_TICK
+## (the smallest unit of time is a day; the clock advances it, and the
 ## thirtieth day's end is the tick). Saved; an old save loads at day 1.
 var day: int = 1
 var rng: Rng
@@ -26,8 +26,8 @@ var agent_memory: Dictionary = {}
 ## but an old save may carry it and HouseArms / MapManors still read
 ## house_was, the royal house's name before it was renamed.
 var player_setup: Dictionary = {}
-## The king's physical position and current journey (battle-system spec §11).
-## This is separate from the royal regiment's piece and the prose location.
+## The king's physical position and current journey. This is separate from
+## the royal regiment's piece and the prose location.
 var king_state: Dictionary = {}
 ## Where the player stands (data/story/locations.csv). Moving within a region is
 ## free (LocationSystem); saved with everything else.
@@ -126,9 +126,9 @@ static func encode_values(value):
 		return "f" + float_to_hex(value)
 	return value
 
-## A save written before skims were kept per flow (final review I1) holds
-## one whole number per man: no one can say which flow it came from, so it
-## is kept under "unknown" — his, but no audit of a flow will find it.
+## A save written before skims were kept per flow holds one whole number
+## per man: no one can say which flow it came from, so it is kept under
+## "unknown" — his, but no audit of a flow will find it.
 static func _migrate_skims(raw: Dictionary) -> Dictionary:
 	var out := {}
 	for gid in raw:
@@ -221,7 +221,7 @@ var province_owner: Dictionary = {}
 ## opinion deltas — a border that moved must be able to say why.
 var territory_log: Array = []
 ## The world ledger's overrides: resolved path -> value, holding ONLY fields
-## that have moved (WorldLedger, spec 2026-09-09 §2). An absent path still
+## that have moved (WorldLedger). An absent path still
 ## reads the pack's starting value. Read and write it through WorldLedger,
 ## never directly.
 var world: Dictionary = {}
@@ -243,25 +243,25 @@ var manor_works: Dictionary = {}
 ## whose focus was chosen — an absent manor works its terrain's default.
 var manor_focus: Dictionary = {}
 ## cell id (String) -> permille (0 or 500) for each war workshop set away
-## from full (spec 2026-09-30-ledger-supply-design §2); full is not stored.
+## from full; full is not stored.
 var workshop_rate: Dictionary = {}
-## cell id (String) -> [building codes] idle THIS month for want of inputs
-## (spec 2026-09-30-ledger-industry-trade-design M5): a building whose
-## inputs the lord's stores could not pay for makes and eats nothing.
-## Rewritten whole by every settlement (IndustrySystem.settle_month).
+## cell id (String) -> [building codes] idle THIS month for want of
+## inputs: a building whose inputs the lord's stores could not pay for
+## makes and eats nothing. Rewritten whole by every settlement
+## (IndustrySystem.settle_month).
 var idle_buildings: Dictionary = {}
-## Kingdom codes whose trade route the crown has closed (LEDGER M6): a
+## Kingdom codes whose trade route the crown has closed: a
 ## closed route still carries its trade in the books, and pays no toll.
 var closed_routes: Array = []
-## flow type -> character id, only flows given away from their seat (M3).
+## flow type -> character id, only flows given away from their seat.
 var governors: Dictionary = {}
 ## character id -> {flow type -> whole gold skimmed on that flow since an
-## audit of it last caught him} (M3; the truth). Per FLOW (final review I1):
-## the audit of a flow reads that flow's books, whoever kept them.
+## audit of it last caught him} (the truth). Per FLOW: the audit of a flow
+## reads that flow's books, whoever kept them.
 var skims: Dictionary = {}
-## character id -> [{flow, day, amount}] every time an audit caught him (M3).
+## character id -> [{flow, day, amount}] every time an audit caught him.
 var caught: Dictionary = {}
-## character id -> [record lines], permanent, each a reason (M3; the debrief's data).
+## character id -> [record lines], permanent, each a reason (the debrief's data).
 var records: Dictionary = {}
 ## cell id (String) -> province_code, ONLY for manors moved out of their pack
 ## province: a manor bought across the border joins the realm's province it
@@ -300,22 +300,22 @@ var aids_asked: Array = []
 ## and house names. Only the
 ## player's realm's regiments; the pack's arms stay the headcount.
 var regiments: Dictionary = {}
-## The raider realm's regiments in the field (spec 2026-10-07-enemy-ai-and-
-## battle §2): regiment code -> a state of the same shape as `regiments`, kept
-## APART so the player-only iterations (supply lines, the LEDGER, hazards, the
-## map) never see a foe. Units.record_or_start reads both.
+## The raider realm's regiments in the field: regiment code -> a state of the
+## same shape as `regiments`, kept APART so the player-only iterations (supply
+## lines, the LEDGER, hazards, the map) never see a foe. Units.record_or_start
+## reads both.
 var foes: Dictionary = {}
 ## The enemy hosts' minds (§2, EnemyAi): host code -> {mode, target_kind,
 ## target_id, think_day, plunder, siege_id (the record in `sieges` it is in),
 ## kept_home (why it stayed home on its appear_day: "tribute" / "road_closed",
 ## ForeignCourts.keeps_home)}, ints and strings.
 var ai_hosts: Dictionary = {}
-## One record per besieged town (SiegeRecord, player siege spec §3): id "s<n>"
+## One record per besieged town (SiegeRecord): id "s<n>"
 ## -> {town, attacker, defender, hosts, task_id, opened_day, days, integrity,
 ## progress, assault, assault_due, starved}, ints and strings.
 var sieges: Dictionary = {}
 var siege_next_id := 0
-## One entry per occupied town (SiegeSystem: a capture, player siege spec §7),
+## One entry per occupied town (SiegeSystem: a capture),
 ## either side's: town -> {town, occupier, from (kingdom codes), house (the
 ## house the manors went to), host (the capturing host, "" for the crown), by
 ## (the taker in words), day, cells (manor cell string -> the house before)}.
@@ -330,34 +330,32 @@ var battle_aliases: Dictionary = {}
 var battle_orders: Dictionary = {}
 ## Canonical pending/current unit task warrants and terminal delivery receipts.
 var unit_tasks: Dictionary = {}
-## Area tasks (P6.1c): id -> the saved order, its revisions and each unit's receipt (ArmyTasks).
+## Area tasks: id -> the saved order, its revisions and each unit's receipt (ArmyTasks).
 var army_tasks: Dictionary = {}
 var army_task_next_id := 0
 ## Saved daily offers (including no-event), decisions and durable report receipts.
 var battle_events: Dictionary = {}
-## The towns lost to a siege (spec 2026-10-07-enemy-ai-and-battle §6,
-## DefeatSystem): an Array of {town, host, day (absolute)}, one per loss; the
+## The towns lost to a siege
+## (DefeatSystem): an Array of {town, host, day (absolute)}, one per loss; the
 ## key that makes a loss cost the crown once.
 var town_losses: Array = []
-## The towns the crown took (player siege spec §7, SiegeSystem.occupation_gains): an
+## The towns the crown took (SiegeSystem.occupation_gains): an
 ## Array of {town, day (absolute, the occupation's)}; the key that makes a
 ## capture pay the crown once per occupation.
 var town_takes: Array = []
-## What the crown last knew of the enemy's men (spec 2026-10-10-player-sight-
-## and-ghosts, Sighting): key (a foe unit's code, or Sighting.HOST_KEY + a host
-## code for the border rumour) -> {kind ("unit" | "host"), code, x_m, y_m
-## (whole metres), day (absolute), source ("seen" | "spy" | "rumour"), men
-## (an estimate, 0 unknown)}. Ints and strings.
+## What the crown last knew of the enemy's men (Sighting): key (a foe unit's
+## code, or Sighting.HOST_KEY + a host code for the border rumour) -> {kind
+## ("unit" | "host"), code, x_m, y_m (whole metres), day (absolute), source
+## ("seen" | "spy" | "rumour"), men (an estimate, 0 unknown)}. Ints and
+## strings.
 var sightings: Dictionary = {}
-## The scouts' and contact letters already sent (spec 2026-10-14-unit-clearance-
-## and-scouting-design §c, Sighting.scout_day): a foe unit's code -> {scout, contact}
+## The scouts' and contact letters already sent (Sighting.scout_day): a foe unit's code -> {scout, contact}
 ## (the absolute day of the last letter of each kind; a key is absent until that
 ## kind has been sent). Ints. An old save has none.
 var scout_log: Dictionary = {}
 ## The last id handed to a foe or a battle (a higher id is a newer one).
 var foe_next_id := 0
-## Every kingdom's army as UNITS (spec
-## 2026-10-07-army-split-and-ground §2.1): unit code -> a row shaped as
+## Every kingdom's army as UNITS: unit code -> a row shaped as
 ## military/regiments.csv's, + parent_code, is_royal, camp_town. Split from
 ## the pack once, as the campaign starts (ArmySplit); read through
 ## ArmySystem.roster / regiment, never directly.
@@ -383,10 +381,10 @@ var unit_prize_gold: Dictionary = {}
 var battle_records: Dictionary = {}
 var recruitment_projects: Dictionary = {}
 var military_migration: Dictionary = {}
-## town code -> the one unit holding its seat (ArmyGround, spec §4.4).
+## town code -> the one unit holding its seat (ArmyGround).
 var town_seat: Dictionary = {}
-## The crown's armies as SELECTION GROUPS (spec 2026-11-27-army-groups-design,
-## ArmyGroups): group id -> {name, members: [codes], formed_tick, formed_day};
+## The crown's armies as SELECTION GROUPS
+## (ArmyGroups): group id -> {name, members: [codes], formed_tick, formed_day};
 ## every change with its reason in army_group_log. No rule reads them.
 var army_groups: Dictionary = {}
 var army_group_next_id := 0
@@ -396,12 +394,12 @@ var army_group_log: Array = []
 var couriers: Array = []
 ## The last courier id handed out; a higher id is a NEWER order.
 var next_courier_id := 0
-## The WAR ROOM's pencilled orders (spec 2026-10-02-war-room-v2 §3.1,
-## WarDrafts): regiment code -> {order, dest_x_m, dest_y_m, tick, day, refused}.
+## The WAR ROOM's pencilled orders
+## (WarDrafts): regiment code -> {order, dest_x_m, dest_y_m, tick, day, refused}.
 var war_drafts: Dictionary = {}
-## The WAR ROOM's plans (spec 2026-10-07-war-room-annotations-and-planning-
-## pieces §1.1, WarPlans): the player's own paper — supposed enemy pieces and
-## the staff's strokes, in whole metres; no kernel rule reads them.
+## The WAR ROOM's plans (WarPlans): the player's own paper — supposed enemy
+## pieces and the staff's strokes, in whole metres; no kernel rule reads
+## them.
 var war_plans: Dictionary = WarPlans.empty()
 ## The letters the crown has received (MissiveLog): an Array
 ## of Dictionaries, whole numbers and strings only.
@@ -412,22 +410,21 @@ var next_missive_id := 0
 ## seen; a letter above it is new unless its own `seen` is set (a spy's report
 ## opened in its dialog). MissiveLog.unseen reads it.
 var missives_seen_id := 0
-## Each province's wealth tier, 0 poor / 1 middling / 2 rich (Ruling 15,):
-## settled by TickEngine right after the month's economy
-## (Intel.settle_wealth_tiers), so a card opened mid-month can never decide
-## what a spy's saved report says. province_code -> int.
+## Each province's wealth tier, 0 poor / 1 middling / 2 rich: settled by
+## TickEngine right after the month's economy (Intel.settle_wealth_tiers),
+## so a card opened mid-month can never decide what a spy's saved report
+## says. province_code -> int.
 var wealth_tiers: Dictionary = {}
-## Each realm town's strategic stores in SUPPLY UNITS (spec 2026-10-07-army-
-## supply-lines §2.1, TownStores): burg -> {crown, lord, house}. crown and
-## lord sum to metrics.strategic / lord_strategic; house is a house's stock
-## the crown may buy.
+## Each realm town's strategic stores in SUPPLY UNITS (TownStores): burg ->
+## {crown, lord, house}. crown and lord sum to metrics.strategic /
+## lord_strategic; house is a house's stock the crown may buy.
 var town_stock: Dictionary = {}
-## The supply lines (spec 2026-10-07-army-supply-lines §2.1, SupplyLines):
+## The supply lines (SupplyLines):
 ## regiment code -> {town, rate, state, order_id, ready_day, cut_x_m, cut_y_m,
 ## cut_by, fee_milli, buy_milli, pending, warned, m_*}. Whole numbers only.
 var supply_lines: Dictionary = {}
-## The hazards that come and go (spec 2026-10-07-war-room-p2-tactical-layer §2,
-## Hazards): id -> {kind, label, cells, start, end, source}, whole numbers;
+## The hazards that come and go
+## (Hazards): id -> {kind, label, cells, start, end, source}, whole numbers;
 ## an ended one stays (end <= tick) as the record.
 var hazards: Dictionary = {}
 ## True once the pack's zones were seeded (a new reign, or once for an old save).
@@ -442,12 +439,12 @@ var military_index: Dictionary = {}
 ## What the kernel derives from this state and keeps (StateCache): not saved,
 ## empty in a copy, shared with a transaction's `work` (StateTx.begin).
 var cache := StateCache.new()
-## The laws (spec 2026-10-08-laws-tab-design §2.2, LawSystem). Values are
+## The laws (LawSystem). Values are
 ## Strings ("on", a choice's name, a range's digits).
 ## law_code -> {value, decree_id, day}: what the crown has decreed.
 var law_decree: Dictionary = {}
-## The development axes (spec 2026-10-12-development-axes-design §2,
-## DevelopmentSystem): realm code -> {renaissance, chivalry, tier_renaissance,
+## The development axes
+## (DevelopmentSystem): realm code -> {renaissance, chivalry, tier_renaissance,
 ## tier_chivalry}, whole numbers; and every move with its reason.
 var development: Dictionary = {}
 var development_log: Array = []
@@ -457,7 +454,7 @@ var development_log: Array = []
 var law_in_force: Dictionary = {}
 ## law_code -> the tick until which the law is on cooldown.
 var law_cooldown: Dictionary = {}
-## Foraging and desertion (spec 2026-10-10-foraging-and-desertion §2). Whole
+## Foraging and desertion. Whole
 ## numbers and plain Strings only. province code -> per mille of its stores
 ## stripped by foragers (non-zero entries only).
 var forage_stripped: Dictionary = {}
@@ -484,8 +481,8 @@ var resume_speed := 0
 ## 12: an army_group_log or development_log entry's reason, and a records line,
 ## is a message (I18N step 19a); from_dict wraps an older save's as Msg.legacy.
 const SAVE_VERSION := 12
-## The oldest save this build loads (spec 2026-10-07-army-split-and-ground
-## §2.3): a save from before the split names regiments that no longer exist.
+## The oldest save this build loads: a save from before the split names
+## regiments that no longer exist.
 const MIN_SAVE_VERSION := 6
 ## Provenance for explicit candidate validation, with no production activation.
 var loaded_save_version: int = SAVE_VERSION
@@ -684,13 +681,13 @@ static func from_dict(d: Dictionary) -> GameState:
 			if event is Dictionary and event.get("request", null) is Dictionary \
 					and String(event["request"].get("kind", "")) == "mobilize" and event.get("result", null) is Dictionary:
 				s.military_events[id] = MilitaryRoster.receipt(event["request"], event["result"])
-	# The removed body layer's keys (docs/architecture/ARCHITECTURE_CHANGES.md, step 3) are
-	# dropped from a save that still carries them; no campaign ever wrote them.
+	# The keys of the per-figure body layer the kernel no longer has (CLAUDE.md, "The
+	# kernel stops at the regiment") are dropped from a save that still carries them.
 	for key: String in ["body_version", "body_motion", "body_battle"]:
 		s.military_migration.erase(key)
 	for key: String in ["body_battle", "body_march"]:
 		s.day_resolution.erase(key)
-	# A save from before step 12 kept two screen notes in the unfinished day:
+	# An older save kept two screen notes in the unfinished day:
 	# its start (now the journal's "start") and the chosen speed (now
 	# resume_speed).
 	s.resume_speed = int(decode_values(d.get("resume_speed", s.day_resolution.get("ui_resume_speed", 0))))
@@ -766,9 +763,9 @@ static func from_dict(d: Dictionary) -> GameState:
 			s.records[who] = (s.records[who] as Array).map(
 				func(line: Variant) -> Variant: return Msg.legacy(String(line)) if line is String else line)
 	s.manor_works = decode_values(d.get("manor_works", {}))
-	# Saves from before buildings ate (M5) carry none: nothing stands idle.
+	# Saves from before buildings ate carry none: nothing stands idle.
 	s.idle_buildings = d.get("idle_buildings", {}).duplicate(true)
-	# Saves from before the trade routes (M6) carry none: every route is open.
+	# Saves from before the trade routes carry none: every route is open.
 	s.closed_routes = (d.get("closed_routes", []) as Array).duplicate()
 	s.manor_log = decode_values(d.get("manor_log", []))
 	if s.loaded_save_version < 10:

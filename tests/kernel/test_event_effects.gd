@@ -75,7 +75,7 @@ func test_event_state_round_trip() -> void:
 	assert_eq(SaveLoad.state_hash(s2), SaveLoad.state_hash(s))
 	assert_true("f1" in s2.event_state["flags"])
 
-## Ledger ops (spec 2026-09-09 §2.3): events reach the same fields orders do.
+## Ledger ops: events reach the same fields orders do.
 func test_world_and_attribute_ops_go_through_the_ledger() -> void:
 	var before := int(WorldLedger.value_of(data, s, "military.kingdoms.player_realm.infantry"))
 	var results := EventEffects.apply(

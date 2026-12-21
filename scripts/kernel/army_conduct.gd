@@ -1,10 +1,10 @@
 class_name ArmyConduct
 extends RefCounted
-## How the crown's columns conduct themselves on the land (spec
-## 2026-10-10-foraging-and-desertion §3.3): when a unit starts and stops living
-## off it, the unlawful start's incident (once a unit a month), the grey land's
-## hazard and grievance, and Havoc. Integers only, no RNG, code order; every
-## number a balance key, every legitimacy move carries a reason.
+## How the crown's columns conduct themselves on the land: when a unit starts
+## and stops living off it, the unlawful start's incident (once a unit a
+## month), the grey land's hazard and grievance, and Havoc. Integers only, no
+## RNG, code order; every number a balance key, every legitimacy move carries a
+## reason.
 
 const LAW := "law"
 const DESPERATE := "desperate"
@@ -163,9 +163,9 @@ static func take_day(repo: DataRepository, state: GameState, province: String, c
 		var have := int(entry.get("supplies", 0))
 		var got := maxi(0, mini(int(shares.get(c, 0)), cap - have))
 		entry["supplies"] = have + got
-		if got > 0:   # a day that took nothing is no day of foraging (ruling R7)
+		if got > 0:   # a day that took nothing is no day of foraging
 			entry["forage_days"] = int(entry.get("forage_days", 0)) + 1
-		Forage.strip(repo, state, province, got)   # per taker, floored each (spec §3.3 step 7)
+		Forage.strip(repo, state, province, got)   # per taker, floored each
 		if LawSystem.value(repo, state, "protect_church", c) == "on":
 			protected = true
 	var after := int(state.forage_stripped.get(province, 0))
@@ -179,11 +179,11 @@ static func take_day(repo: DataRepository, state: GameState, province: String, c
 
 
 ## The month's end for the columns that lived off the land, once a month in
-## TickEngine.advance right AFTER ArmySystem.settle_month (ruling R8: the
-## morale drift and the wound recovery come first, so they do not undo it):
-## morale up, training down (never below forage_training_floor) and the
-## wounded by the days they foraged (d/30 of the month's figure, whole),
-## whether or not they are still on that land; forage_days reset.
+## TickEngine.advance right AFTER ArmySystem.settle_month (the morale drift
+## and the wound recovery come first, so they do not undo it): morale up,
+## training down (never below forage_training_floor) and the wounded by the
+## days they foraged (d/30 of the month's figure, whole), whether or not
+## they are still on that land; forage_days reset.
 @warning_ignore("integer_division")
 static func settle_units(repo: DataRepository, state: GameState) -> void:
 	var codes: Array = state.regiments.keys()
@@ -234,13 +234,12 @@ static func settle_provinces(repo: DataRepository, state: GameState) -> void:
 			state.conduct_marks.erase(k)
 
 
-## One day of the crown's columns on the land (spec 2026-10-10-foraging-and-
-## desertion §3.3): pass 1 per land unit in code order (home land: stop living
-## off it and desert; other land: switch), pass 2 the day's take per province
-## (provinces and codes sorted), pass 3 the provinces' month (day 30 only; the
-## units' month is settle_units, from TickEngine.advance).
-## Fleets, foes and units that eat nothing are skipped. Returns the events in
-## the order made; mutates nothing but `state`.
+## One day of the crown's columns on the land: pass 1 per land unit in code
+## order (home land: stop living off it and desert; other land: switch), pass
+## 2 the day's take per province (provinces and codes sorted), pass 3 the
+## provinces' month (day 30 only; the units' month is settle_units, from
+## TickEngine.advance). Fleets, foes and units that eat nothing are skipped.
+## Returns the events in the order made; mutates nothing but `state`.
 static func day_step(repo: DataRepository, state: GameState) -> Array:
 	var out: Array = []
 	var codes: Array = state.regiments.keys()

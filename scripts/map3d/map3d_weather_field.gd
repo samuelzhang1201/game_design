@@ -1,6 +1,6 @@
 class_name Map3DWeatherField
 extends RefCounted
-## The weather as the 3D map draws it (spec 2026-09-29-weather-visuals): a
+## The weather as the 3D map draws it: a
 ## low-resolution FIELD over the pack, one texel per `field_step_px`
 ## pack px, each land texel the look of its cell's province's weather that
 ## spell (data/world/weather.csv's overcast, wet, mud, snow, rainfall, snowfall),
@@ -99,7 +99,7 @@ func build(repo: DataRepository, state: GameState, spell: int, kind_of: Callable
 
 ## Each province's kind of weather that spell, {province: kind} — the part of
 ## build() that reads the STATE, so it stays on the main thread; build_kinds()
-## is pure and may run on a worker (perf 2026-10-02: Map3DLayerWeather builds
+## is pure and may run on a worker (Map3DLayerWeather builds
 ## the next spell's field there).
 func kinds_for(repo: DataRepository, state: GameState, spell: int, kind_of: Callable = Callable()) -> Dictionary:
 	var day := first_day_of(repo, spell)

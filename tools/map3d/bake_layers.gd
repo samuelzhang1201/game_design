@@ -1,5 +1,5 @@
 extends SceneTree
-## Bake the 3D map's static layers (spec 2026-09-20 §2) — rivers, roads,
+## Bake the 3D map's static layers — rivers, roads,
 ## trails, bridges — for every distinct step set in data/screens/ui/graphics_quality.csv,
 ## into <map3d_dir>/layers/. Run after build_world.gd (build_pack.sh does):
 ##   GDAI_MCP_SERVER_PORT=3999 Godot --headless --path . -s tools/map3d/bake_layers.gd [-- --map ID]
@@ -43,9 +43,9 @@ func _run() -> void:
 		if done.has(set_name):
 			continue
 		done[set_name] = true
-		ctx.quality = row
-		var rv := Map3DLayerRivers.arrays_for(ctx, dir)
-		var rd := Map3DLayerRoads.plan_for(ctx, rv["courses"])
+		var qual := Map3DQualityView.new(repo, row)
+		var rv := Map3DLayerRivers.arrays_for(ctx, dir, qual.river_step())
+		var rd := Map3DLayerRoads.plan_for(ctx, rv["courses"], qual.road_step())
 		var meshes := {"rivers": Map3DLayerBake.mesh_of(rv["arrays"]),
 			"roads": Map3DLayerBake.mesh_of(rd["Roads"]), "trails": Map3DLayerBake.mesh_of(rd["Trails"]),
 			"bridges": Map3DLayerRoads.bridge_mesh(ctx, rd["bridges"])}

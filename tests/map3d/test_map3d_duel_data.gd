@@ -1,7 +1,6 @@
 extends GutTest
-## The duel's data (spec 2026-11-16-infantry-duel-animation-design.md): which
-## clips an arm strikes, blocks, takes a hit and falls with (army_art.csv `duel`)
-## and where in each clip the blade meets (`contact`).
+## The duel's data: which clips an arm strikes, blocks, takes a hit and falls
+## with (army_art.csv `duel`) and where in each clip the blade meets (`contact`).
 
 const SuiteData := preload("res://tests/suite_data.gd")
 
@@ -34,11 +33,10 @@ func test_the_infantry_row_names_the_new_infantrys_clips() -> void:
 		"the gun crews never duel, but an arrow strikes them and they fall")
 
 
-## Every arm that duels has what its row names (2026-12-05, the cavalry: 被击中时就是模型
-## 僵硬的移动一下 — a row naming a clip the model lacks leaves him standing frozen): each
-## STRIKE, BLOCK, HIT and DEATH clip is in the installed model and plays once, each
-## STRIKE, BLOCK and HIT has its `contact` share, and each arm that strikes takes a
-## blow with a HIT clip of its own.
+## Every arm that duels has what its row names (a row naming a clip the model lacks leaves him standing frozen): each STRIKE,
+## BLOCK, HIT and DEATH clip is in the installed model and plays once, each STRIKE,
+## BLOCK and HIT has its `contact` share, and each arm that strikes takes a blow
+## with a HIT clip of its own.
 func test_every_duelling_arm_has_its_rows_clips_installed() -> void:
 	var repo: DataRepository = SuiteData.repo()
 	for arm: String in ["infantry", "heavy_infantry", "axemen", "militia", "archers", "cavalry"]:

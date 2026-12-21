@@ -1,5 +1,5 @@
 extends GutTest
-## P2-B2: a resolved battle round feeds FamilyLosses once per unit, replay-safe.
+## A resolved battle round feeds FamilyLosses once per unit, replay-safe.
 
 const SuiteData := preload("res://tests/suite_data.gd")
 const Scenario := preload("res://tests/fixtures/battle_scenario.gd")

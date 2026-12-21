@@ -1,5 +1,5 @@
 extends GutTest
-## The war marker tossed onto the index chart (spec 2026-10-02-war-room-v2 §2.3):
+## The war marker tossed onto the index chart:
 ## an arc, a tumble, a bounce or two, and it stands upright where it landed.
 
 var rules := {"apex_m": 0.2, "fly_s": 0.6, "turns_min": 1.0, "turns_max": 2.0, "bounces": 2,
