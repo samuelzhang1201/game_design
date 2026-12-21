@@ -1,6 +1,6 @@
 class_name TerrainPaint
 extends RefCounted
-## The terrain the game draws itself (spec 2026-09-11): the pack's Voronoi
+## The terrain the game draws itself: the pack's Voronoi
 ## cells (DataRepository.cells / vertices, geometry in MapTerrain) fanned into
 ## one vertex-coloured mesh. Land is its biome's palette tint times a relief
 ## shade computed from the neighbours' heights; the sea is NOT here — SeaLayer

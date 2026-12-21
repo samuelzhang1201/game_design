@@ -1,12 +1,12 @@
 extends SceneTree
-## The WAR ROOM's wooden pieces as scenes (spec 2026-10-06-war-room-wooden-pieces):
+## The WAR ROOM's wooden pieces as scenes:
 ## scenes/models/war_room/piece_<model>.tscn, an inherited scene of
 ## assets/3D/war_room/piece_<model>/piece_<model>.glb whose surface wears
 ## scenes/war_room/materials/piece_<model>.tres (wood_piece.gdshader over the
 ## piece's own maps and lacquer mask) — what New Inherited Scene and the
 ## inspector make. Fills GameArt.WAR_PIECES: each ART piece key
-## (MapRegiments.army_piece) to its scene, artillery to the trebuchet (
-## 统一用投石机); the bombard is built and kept, in no row. Run after a fresh
+## (MapRegiments.army_piece) to its scene, artillery to the trebuchet
+## (one model for all artillery); the bombard is built and kept, in no row. Run after a fresh
 ## import of the .glb files:
 ##
 ##   Godot --path . -s res://tools/war_room/make_piece_scenes.gd

@@ -521,8 +521,7 @@ def reduce():
 
 
 # ------------------------------------------------------------- shield ----
-# Built by hand (盾牌单独做 -- the knight was generated without it; 盾牌不要
-# 那根带子 -- no strap): a heater of the in-game design, green with a white pale, a steel rim
+# Built by hand (the knight was generated without it; no strap): a heater of the in-game design, green with a white pale, a steel rim
 # and boss, LARGER than the old one on the arm (0.47 x 0.65) and slung on the rider's back,
 # its point leaning back over the cantle. Its colours ride corner attributes (`paint`,
 # `pbr`) that texture() bakes into the one atlas, so it needs no image of its own.

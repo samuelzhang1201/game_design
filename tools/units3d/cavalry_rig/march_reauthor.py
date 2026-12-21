@@ -28,7 +28,7 @@ Stance path, lift heights, timing and every other bone are the generator's. The 
 `march_transplant.py`).
 """
 KEYS_PER_FRAME = 8
-FOLD_POWER = 1  # the generator's fold; 2 (eased in) left a lifting hoof dangling toe-down (critic 2026-11-13)
+FOLD_POWER = 1  # the generator's fold; 2 (eased in) left a lifting hoof dangling toe-down
 DENSE_FPS = 30 * KEYS_PER_FRAME
 
 

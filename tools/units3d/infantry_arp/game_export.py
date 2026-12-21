@@ -102,13 +102,13 @@ SOCKET = {"sword": "cc_weapon.r", "shield": "cc_weapon.l"}
 SEAM_FRAMES = 6                          # a loop's last frames that absorb its seam residual
 # The game atlas's metallic (B) as a share of the authored map: on the map's light a near-pure metal
 # mirrors the dark ground and woods round it and reads black; x0.45 keeps the steel lit grey with
-# its sheen (bracketed x0.3 / x0.45 / x0.6 in real-window shots, 2026-10-19; the old knight sat at 0.27).
+# its sheen (bracketed x0.3 / x0.45 / x0.6 in real-window shots; the old knight sat at 0.27).
 GAME_METAL = 0.45
 # The shield's wood in the game atlas: planks and rim drawn to `shield_contrast` of their spread
 # about the mean colour (one ochre plank stood out), then `shield_tone` (saturation share, value share; POLISH). The Tripo wood is new, bright
 # orange (the archers' tabard and roof tiles' hue); (0.55, 0.8) weathered it for the knight's carry,
 # but held up at rest it read as black discs on the map and (0.9, 1.2) as chalky discs brighter
-# than the banner (critics 2026-11-17); (1.25, 0.95) after the spread is the knight's warm mid-brown.
+# than the banner; (1.25, 0.95) after the spread is the knight's warm mid-brown.
 # polish (critic of the first install). Each knob is overridable for a bracketed
 # review through the INFANTRY_POLISH environment variable (a JSON object of the keys below).
 # - Shield hand: the retargeted grip laid the thumb along the handle, past the index (a raised
@@ -117,8 +117,7 @@ GAME_METAL = 0.45
 # - MARCH's blade clears the knee in the .blend itself: the WALK sword arm swings out at the shoulder
 # (the export once turned the wrist for it, a kinked wrist); the export reports
 #   the blade's least distance to the legs (`march.blade_leg_gap`).
-# - Body value: on dark grass the dark mail and green tunic sank into the ground (critic 2026-11-17,
-#   fix it); `body_lift` multiplies the colour of each authored class (2 mail, 1 green leather,
+# - Body value: on dark grass the dark mail and green tunic sank into the ground; `body_lift` multiplies the colour of each authored class (2 mail, 1 green leather,
 #   3 plate) and `body_sat` its saturation, so the limbs read off the turf (x1.55 on the mail read
 #   chalky at play zoom; the tunic's richer green carries the rest).
 # - Mail (class 2 of the authored `textures/body_class.npy`) at play zoom read as dark speckle: in it

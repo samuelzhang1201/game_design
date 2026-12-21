@@ -112,7 +112,7 @@ def canter_pose(u, lance=True, amp=1.0):
     ops = [("rear", pitch, (0.0, 0.15, 0.9)), ("loc", "root", (0, 0, bob))]
     ops += [("rot", "Spine1", (1.5 * amp * wave(u, 0.1), 0, 0)),
             ("rot", "Neck1", (-9 * amp * wave(u, 0.08), 0, 0)), ("rot", "Neck2", (-6 * amp * wave(u, 0.14), 0, 0)),
-            ("rot", "Head", (7 * amp * wave(u, 0.2), 0, 0)),     # the nod (critic 2026-10-06: 6 deg read mechanical)
+            ("rot", "Head", (7 * amp * wave(u, 0.2), 0, 0)),     # the nod (6 deg read mechanical)
             ("rot", "Tail1", (amp * (-14 + 6 * wave(u, 0.2)), 0, 0)), ("rot", "Tail2", (8 * amp * wave(u, 0.3), 0, 0)),
             ("rot", "Tail3", (10 * amp * wave(u, 0.4), 0, 0)), ("rot", "Tail4", (12 * amp * wave(u, 0.5), 0, 0)),
             ("gait", u, STRIDE * amp, amp)]   # LAST of the horse: the forelegs hang from the spine the ops above turn
@@ -134,7 +134,7 @@ def march():
 
 
 # ----------------------------------------------------------------- GARRISON ----
-# 驻防: halted; the shield off his back onto the left arm before him, the lance couched under the
+# halted; the shield off his back onto the left arm before him, the lance couched under the
 # right arm, level, its point across the horse's neck to the front-left (how a lance was couched).
 GARRISON_FRAMES = 120
 COUCH = {"upper": (-0.10, 0.25, -0.96), "fore": (0.10, -0.99, 0.04), "hand": (0.12, -0.99, 0.0),
@@ -168,7 +168,7 @@ def garrison():
 
 
 # ------------------------------------------------------------------- ATTACK ----
-# 攻击: the charge -- gather and couch the lance (0-10), two canter strides with it level (10-42),
+# the charge -- gather and couch the lance (0-10), two canter strides with it level (10-42),
 # the thrust at 34 (he leans into it) and the recoil at 37, the horse braking onto its haunches,
 # the lance raised again and the pair settled. The shield stays on his back (it goes to the arm
 # only on guard, GARRISON / DEFEND).
@@ -213,7 +213,7 @@ def attack():
 
 
 # ------------------------------------------------------------------- DEFEND ----
-# 被攻击: struck at, the horse shies and rears; the shield thrown up over his head on the left arm,
+# struck at, the horse shies and rears; the shield thrown up over his head on the left arm,
 # the lance held up and back out of the way; the blow lands on the shield at 32; the horse comes down.
 DEFEND_FRAMES = 80
 HIGH = {"upper": (0.30, -0.25, 0.92), "fore": (-0.55, -0.45, 0.70)}
@@ -240,7 +240,7 @@ def defend():
 
 
 # ------------------------------------------------------------------ STANDBY ----
-# 待命: mounted at ease, looking
+# mounted at ease, looking
 # about -- left, a held look, right, a held look, back -- the head leading, the neck 2 f and the chest
 # 4 f behind it with less of the turn; the lance upright in his right fist, swaying with him; the
 # shield on his back; the horse idling and turning its head a little after him. A loop.

@@ -106,7 +106,7 @@ static func realm_facts(state: GameState) -> String:
 			parts.append("%s %d" % [m, int(state.metrics[m])])
 	return ", ".join(parts) + ". Season: %s, year %d." % [state.season(), state.year()]
 
-## The single order call (spec 2026-09-09 §4): the kernel-chosen speaker
+## The single order call: the kernel-chosen speaker
 ## answers in character AND translates the words into impacts. Two parts,
 ## one reply, bound by the correlation rules below; the validator and the
 ## ledger clamp everything the model proposes, and the model may only move
@@ -150,7 +150,7 @@ Current tick: %d.""" % [persona, realm_facts(state), catalog,
 		WorldLedger.prompt_catalog(data, state), ids, event_ctx, language_line(), report.tick]
 	return {"system": system, "user": player_text}
 
-# No event prompt exists by design (user ruling 2026-08-31). Event stories
+# No event prompt exists by design. Event stories
 # are fixed authored prose from RANDOM_EVENTS.md, delivered by
 # Voicer.voice_event without a model. Do not add one back: if an event needs
 # different words, write them in the story document.

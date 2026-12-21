@@ -1,8 +1,7 @@
 # scripts/ledger3d/ledger_galaxy_layout.gd
 class_name LedgerGalaxyLayout
 extends RefCounted
-## Where each star of the LEDGER's galaxy stands (spec 2026-09-30-ledger-
-## galaxy-design §4). Every pair of stars repels by their sizes (two of
+## Where each star of the LEDGER's galaxy stands. Every pair of stars repels by their sizes (two of
 ## different clusters only ledger_galaxy_cross_repel as hard —
 ## the clusters closer together, the stars within one more spread),
 ## a link is a spring (weaker across clusters), every star is pulled home to
@@ -133,8 +132,8 @@ func setup(repo: DataRepository, snap: Dictionary) -> void:
 		var same := String(by_id[_ids[a]].get("cluster", "")) == String(by_id[_ids[b]].get("cluster", ""))
 		_edge_k.append(k if same else k * repo.bal("ledger_galaxy_cross_spring"))
 		# a hub's many neighbours stand on a sphere round it: the busier end's
-		# links lengthen its springs so they have room on it (
-		# the King's inner ring crowded while the court's edge spread)
+		# links lengthen its springs so they have room on it
+		# (the King's inner ring crowded while the court's edge spread)
 		# (held to ledger_galaxy_rest_busy_cap links: an opened province's
 		# dozens of manors must not push its stars into the next cluster)
 		var busy := mini(maxi(int(degree.get(_ids[a], 0)), int(degree.get(_ids[b], 0))), busy_cap)
@@ -210,8 +209,8 @@ func step(passes: int) -> void:
 	var cross := _repo.bal("ledger_galaxy_cross_repel")
 	var cl := _cluster_of
 	# two stars nearer than their radii and ledger_galaxy_gap_m are pushed
-	# apart by ledger_galaxy_gap_push of the overlap besides (
-	# no two discs crowd), whichever cluster they are of
+	# apart by ledger_galaxy_gap_push of the overlap besides
+	# (no two discs crowd), whichever cluster they are of
 	var gap := _repo.bal("ledger_galaxy_gap_m")
 	var gap_k := _repo.bal("ledger_galaxy_gap_push")
 	var sz := _size

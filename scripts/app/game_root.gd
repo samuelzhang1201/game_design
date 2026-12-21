@@ -2,7 +2,7 @@ class_name GameRoot
 extends GameShell
 ## Flow state machine (spec §2). Owns exactly one screen scene at a time;
 ## screens signal upward, GameRoot decides what comes next. R restarts (R12).
-## Also owns the pause menu (user ruling 2026-08-31): the TopBar's MENU
+## Also owns the pause menu: the TopBar's MENU
 ## button (via session.menu_requested) or Esc opens Resume / Save / Load /
 ## Restart / Quit to Desktop.
 ##
@@ -154,7 +154,7 @@ func __lay_reign(story: Array = []) -> void:
 ## stall as the game opens): the campaign and its opening month are made in
 ## this one, under the title as it lies; the title hands its map over and the
 ## screen is laid in the next, so no single frame does both. It opens with the
-## game background as a nameless narration beat (user ruling 2026-08-30) —
+## game background as a nameless narration beat —
 ## and only that: the
 ## council's matters then wait on the table by the seal until the player
 ## clicks that minister (audience_with).
@@ -242,8 +242,7 @@ func _process(delta: float) -> void:
 func play_clock() -> PlayClock:
 	return session.clock
 
-## Space pauses and resumes the game (空格键可以暂停或者继续
-## 游戏) on every screen of play — taken in _input, before a focused button
+## Space pauses and resumes the game on every screen of play — taken in _input, before a focused button
 ## could read it as ui_accept, but never from a text box (the talk box) and
 ## never under the pause menu.
 func _input(event: InputEvent) -> void:

@@ -67,7 +67,7 @@ def main() -> None:
     normal = np.asarray(embedded(g, blob, atlas + "_n"), np.float32) / 255.0
     mr = np.asarray(embedded(g, blob, atlas + "_mr"), np.float32)
     steel = mr[..., 2] > args.metal
-    # on the steel only: the shield's paint, its rim and the cloth keep their colour (critic 2026-10-14)
+    # on the steel only: the shield's paint, its rim and the cloth keep their colour
     cav = np.where(gaussian_filter(steel.astype(np.float32), 2.0) > 0.5, cavity(normal, args.min, args.max), 1.0)
     out = np.clip(albedo * cav[..., None], 0.0, 1.0)
     mr[..., 1] = np.where(steel, mr[..., 1] * args.rough, mr[..., 1])

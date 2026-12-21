@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## LedgerSearch (在ledger界面新增一个搜索栏，可以搜索node):
+## LedgerSearch:
 ## stars and folded instances found by label, case-insensitively.
 
 var repo: DataRepository

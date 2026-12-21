@@ -126,7 +126,7 @@ func test_every_star_shader_wobbles_by_the_shared_formula() -> void:
 		assert_true(text.contains(shader_call), path + " calls " + shader_call)
 
 
-## (晃动幅度也可以更大更明显): a link's two ends move by the
+## A link's two ends move by the
 ## same wobble as their stars — link.gdshader includes the shared formula and
 ## moves each end by it, from that end's own star data per vertex.
 func test_the_links_wobble_with_their_stars() -> void:

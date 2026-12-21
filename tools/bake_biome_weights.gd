@@ -1,6 +1,6 @@
 extends SceneTree
 ## Bake world_biome_weights_N.png for a map pack from its biome index
-## (BIOMES LAYER experiment 2026-09-14): per biome 1..12, its share of the
+## (the BIOMES LAYER): per biome 1..12, its share of the
 ## LAND within screens/map3d/balance.csv map_biome_blur_px of every point, at 1/scale of
 ## the index's resolution, four biomes per RGBA image
 ## (MapIndex.bake_biome_weights). biome_tiles.gdshader mixes the ground

@@ -14,8 +14,8 @@ static func error_of(res: Dictionary) -> String:
 
 
 ## The reply's speaker and text, for the transcript: {speaker, text}. A reply
-## that addressed only the absent (user ruling 2026-08-30: no conversations
-## with the absent) is the herald's note.
+## that addressed only the absent (there are no conversations with the absent)
+## is the herald's note.
 static func reply(data: DataRepository, state: GameState, raw: Dictionary) -> Dictionary:
 	if bool(raw.get("absent", false)):
 		return {"speaker": "herald", "text": TemplateVoicer.line_for(data, "converse_no_one", [], state.tick)}

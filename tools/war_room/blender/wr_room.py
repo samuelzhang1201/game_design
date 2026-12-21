@@ -3,7 +3,7 @@ WR = globals().get("WR", "/Users/samuelzhang/game_design/tools/war_room/blender"
 exec(open(WR + "/wr_lib.py").read())
 import numpy as np
 
-# The sunlit chamber (spec 2026-10-13-war-room-sunlit-chamber): the far (north)
+# The sunlit chamber: the far (north)
 # wall closed for the wall map, a paired lancet window in a deep splayed
 # embrasure with a stone seat in the WEST wall beside the table, a plank
 # ceiling on oak beams (it closes the room to the sun). The glazing is its own

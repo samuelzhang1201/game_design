@@ -66,7 +66,7 @@ func _material_only() -> void:
 		return
 	# The tiles first, on the resource as saved: a Terrain3D in a headless
 	# tree drops its texture list (the VRAM textures do not load there), and
-	# saving the assets it holds wrote an empty list (found 2026-10-04). A save
+	# saving the assets it holds wrote an empty list. A save
 	# from this script mode drops the uid= lines (harmless: the world scene names
 	# the assets by path; restore them from git to keep the diff small).
 	var apath := BuildTerrain.root() + "/terrain_assets.tres"

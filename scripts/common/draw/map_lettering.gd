@@ -19,7 +19,7 @@ static func ink(repo: DataRepository) -> Color:
 
 ## A faint parchment halo under the ink (look route Phase 4):
 ## under Forward+ and the new grade the ground went darker and the dark ink
-## sank into it; the ink stays ink (the 2026-09-12 ruling) and the
+## sank into it; the ink stays ink and the
 ## halo lifts it — terrain_palette map_label_halo at map_label_halo_alpha.
 static func halo(repo: DataRepository) -> Color:
 	if MapPalette.war_table(repo) and repo.terrain_palette.has("map_label_halo_table"):

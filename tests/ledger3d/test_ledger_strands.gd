@@ -1,8 +1,7 @@
 # tests/ledger3d/test_ledger_strands.gd
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Accounts that differ are drawn as STRANDS (spec 2026-09-30-ledger-
-## governors-design §4, galaxy-design §5): one ribbon per account,
+## Accounts that differ are drawn as STRANDS: one ribbon per account,
 ## ledger_strand_gap_px apart edge to edge on the screen, each picked as
 ## "<link id>#<i>".
 
@@ -24,7 +23,7 @@ func before_each() -> void:
 	m.traits = ["venal"]
 	m.attributes["integrity"] = 50
 	# the supply lines are the regiments' own now: the first land regiment
-	# runs one (spec 2026-10-07-army-supply-lines)
+	# runs one
 	var codes: Array = state.regiments.keys()
 	codes.sort()
 	for c in codes:

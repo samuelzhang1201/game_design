@@ -78,7 +78,7 @@ var _layer := ""
 ## --laws-page economy|politics|military (with --layer laws): the laws screen's page.
 var _laws_page := ""
 ## --laws-decree LAW=VALUE@DAYS (with --layer laws): decree that law, then run DAYS days, so the
-## screen shows a decree part-way home (spec 2026-10-08-laws-tab §5).
+## screen shows a decree part-way home.
 var _laws_decree := ""
 ## --speaker <portrait_id> stands that courtier up at the talk sheet on the
 ## conversation screen (their beat of this month's report when they have one,
@@ -176,7 +176,7 @@ var _at3d := Vector2(-1, -1)
 ## sun where it stands then: 0.25 noon in the south, 0.75 the north's dusk.
 var _day_share := -1.0
 ## --weather KIND (with --screen root) lays that weather over every province on
-## the 3D map (spec 2026-09-29-weather-visuals) — the look only, the kernel's
+## the 3D map — the look only, the kernel's
 ## weather is untouched.
 var _weather := ""
 ## --march3d fx,fy (with --screen root) plays the player's march as specified
@@ -185,8 +185,8 @@ var _weather := ""
 ## the 3D map (the aim's ruler follows it); with --march-confirm a left click
 ## there opens the confirm panel (MarchConfirmPanel), and --march-commit then
 ## clicks its Confirm. --march-via "fx,fy;fx,fy" clicks those shares first,
-## each followed by a real click on the panel's Add waypoint (spec
-## 2026-10-07-march-waypoints); --march-bend fx,fy then grabs the middle of the
+## each followed by a real click on the panel's Add waypoint;
+## --march-bend fx,fy then grabs the middle of the
 ## route's last leg and drags it there with the left button held. --shot-frame N waits
 ## N frames before the shot (default 40), so a run with --speed can show the
 ## piece walking; without --speed the clock stays stopped and nothing moves.
@@ -203,8 +203,8 @@ var _march_bend := Vector2(-1, -1)
 ## the view's switch, never GameRoot's, which would write the player's settings.
 var _dev := false
 ## --pause-menu (with --screen root): opens the pause menu at frame 20, as the
-## MENU button does, to set it beside the title screen's (
-## the two are one menu).
+## MENU button does, to set it beside the title screen's
+## (the two are one menu).
 var _pause_menu := false
 ## --title (with --screen root): stays on GameRoot's own title screen, the menu
 ## as the player meets it (GameRoot hands it its settings rows; --screen
@@ -304,7 +304,7 @@ var _ledger_select := ""
 ## --war-focus-px x,y leans in on that pack point instead of a piece;
 ## --war-hover fx,fy rests the pointer at that share of the view (a real
 ## motion) until the hover slip is up; --war-drag fx,fy (a share of the view)
-## DRAWS the selection's march there (spec 2026-10-08-war-room-draw-orders):
+## DRAWS the selection's march there:
 ## the piece clicked (or the --war-box selection kept), the blue row's arrow
 ## slot clicked, then a real left drag from the selection along a bent path to
 ## that point (the blue arrow, then its confirm panel; --war-supply then
@@ -324,7 +324,7 @@ var _ledger_select := ""
 ## and skips while the folio, its drill tabs or its Take apart button are not
 ## built; an explode waits out its flight (war_explode_s) before the moment.
 ## The moment is `war`, taken at frame +90 unless --shot-on says otherwise.
-## v2 (spec 2026-10-02-war-room-v2 §1): --war-turn DEG turns the room by a
+## v2: --war-turn DEG turns the room by a
 ## REAL right drag (after any --war-zoom); --war-board clicks the easel's
 ## board (the camera flies to it); --war-board-click fx,fy (implies
 ## --war-board) then clicks that share of the view — a note there opens the
@@ -340,7 +340,7 @@ var _ledger_select := ""
 var _war_deploy := ""
 ## --war-via "fx,fy;…" (after --war-drag): Add waypoint on the confirm panel,
 ## then a real click at each share of the view; --war-bend fx,fy drags the
-## middle of the route's last leg there (spec 2026-10-07-march-waypoints).
+## middle of the route's last leg there.
 var _war_via: Array = []
 var _war_bend := Vector2(-1, -1)
 var _war_leave := ""
@@ -1626,7 +1626,7 @@ func _ledger_step() -> void:
 ## requested sheet laid and the roll over (then a few frames for its ink), the
 ## camera leant, the piece clicked or raked (its screen place read AFTER the
 ## camera and the sheet are settled), then the folio, then the shot.
-## --war-plans-demo (spec 2026-10-07-war-room-annotations-and-planning-pieces):
+## --war-plans-demo:
 ## the staff's marks and two supposed pieces laid through the session near the
 ## --war-focus regiment (else the first land piece), offsets in km — a fixed
 ## scene for the plan layer's look.
@@ -1929,7 +1929,7 @@ func _seed_war_spread() -> void:
 	print("war spread: ", _war_spread_codes)
 
 
-## --hold-line N (spec 2026-10-11-war-room-front-line-design §2): N land
+## --hold-line N: N land
 ## regiments stood in the field (the --war-spread seeding), each holding its
 ## ground in the hold stance facing south, held camp_after_days already, and
 ## the 3D map pointed at their middle (--at3d unless given).

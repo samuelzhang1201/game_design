@@ -2,7 +2,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const ArmyStarts := preload("res://tools/army_starts.gd")
-## The galaxy view (spec 2026-09-30-ledger-galaxy-design §5-§6). Headless
+## The galaxy view. Headless
 ## instancing is fine: the dummy renderer draws nothing, the scene, its nodes
 ## and its maths are all there.
 
@@ -20,7 +20,6 @@ func before_each() -> void:
 	s = SuiteData.campaign(repo, 42)
 	# the supply lines are the regiments' own now: every land regiment runs
 	# one, so the galaxy holds the chain it held under the monthly refill
-	# (spec 2026-10-07-army-supply-lines)
 	for c in s.regiments.keys():
 		if String(Units.row(repo, String(c), s).get("is_naval", "0")) != "1":
 			s.supply_lines[c] = SupplyLines.new_record(TownStores.realm_towns(repo, s)[0], 1000, 1)
@@ -505,7 +504,7 @@ func test_the_selected_star_and_hubs_are_named_larger() -> void:
 
 
 
-## Task 11 (the look pass, 2a): no name or title is drawn in the LEDGER
+## No name or title is drawn in the LEDGER
 ## screen's own top chrome (ledger_frame_top_px: its title, lenses and crumb)
 ## — the framing keeps a title and a name line clear under it — at the
 ## opening view and at every cluster the camera flies to; the framed
@@ -535,7 +534,7 @@ func test_no_name_stands_in_the_top_chrome() -> void:
 			assert_true(titled.has(label), "%s: its own title stands (%s)" % [c, titled.keys()])
 
 
-## Task 11 (2b, spec §7): the selected star is always named, however dense
+## The selected star is always named, however dense
 ## its neighbourhood — selected by a single click at the opening view, with
 ## no web framed.
 func test_the_selected_star_is_always_named() -> void:
@@ -547,7 +546,7 @@ func test_the_selected_star_is_always_named() -> void:
 		assert_true(names.has(view.names.drawn_name(id)), "named: " + id)
 
 
-## Task 11 (2c, spec §7 `ledger_label_hubs`): the hubs — the largest stars in
+## The hubs (`ledger_label_hubs`) — the largest stars in
 ## view — are always named at the opening view, a pool with its gauge row.
 func test_the_hubs_are_always_named_at_the_opening_view() -> void:
 	view.show_snapshot(LedgerScreen.worded(repo, s, Ledger.galaxy(repo, s, {})), false)
@@ -562,7 +561,7 @@ func test_the_hubs_are_always_named_at_the_opening_view() -> void:
 		if not by_name.has(view.names.drawn_name(id)):
 			unnamed.append(id)
 	if not unnamed.is_empty():
-		# the camp lattice's pitch (4400 m, spec 2026-10-14-unit-clearance, R-A) spreads
+		# the camp lattice's pitch (4400 m) spreads
 		# the War cluster over three times the ground, as the army split once packed it
 		# tighter: a layout question for a ruling, like the density rulings above
 		pending("ruling pending: LEDGER hubs after the clearance pitch: unnamed at the opening view: %s" % str(unnamed))
@@ -576,7 +575,7 @@ func test_the_hubs_are_always_named_at_the_opening_view() -> void:
 	assert_false((pool.get("props", []) as Array).is_empty(), "the strategic pool, selected, shows its gauge")
 
 
-## Task 11: a hub dimmed by the selection is named only where there is room —
+## A hub dimmed by the selection is named only where there is room —
 ## it never stands on a star's disc over the web being read.
 func test_a_dimmed_hub_never_stands_on_a_star() -> void:
 	view.show_snapshot(LedgerScreen.worded(repo, s, Ledger.galaxy(repo, s, {})), false)

@@ -1,7 +1,6 @@
 class_name HouseArms
 extends RefCounted
-## The coats of arms of houses and kingdoms (spec
-## docs/superpowers/specs/2026-09-15-house-arms-design.md). The art is
+## The coats of arms of houses and kingdoms. The art is
 ## generated from the map pack's Azgaar `coa` (assets/imagegen/arms_prompts.py)
 ## and installed as assets/2D/arms/<map_id>/<key>.png:
 ##   kingdom_<code>        a kingdom's state arms

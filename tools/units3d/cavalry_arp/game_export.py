@@ -35,16 +35,16 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
-# Game clip <- source rider clip (2026-11-21 task; defaults recorded in the spec). MARCH is the run;
+# Game clip <- source rider clip . MARCH is the run;
 # ATTACK is the rearing three-stab loop (in place: ATTACK / ATTACK_STAB gallop and would run on the spot);
-# PIVOT_LEFT / RIGHT are the source turns, fixtures the provider seeks and never plays. DEATH (2026-12-02:
-# rider and horse go down together) is the fall Map3DDuelDriver plays for a lost rider (army_art.csv duel DEATH):
+# PIVOT_LEFT / RIGHT are the source turns, fixtures the provider seeks and never plays. DEATH (rider and
+# horse go down together) is the fall Map3DDuelDriver plays for a lost rider (army_art.csv duel DEATH):
 # the horse on its left side drawn in toward the origin, the rider rolled off over its back beside it, so the
 # whole fall stays inside the run's body envelope every footprint is measured from (cf01); played once.
 # ATTACK_CLEAVE (both hands, a leant cut down to the right) and ATTACK_ARC (one hand, a rising arc) are the two
 # in-place strikes, played ONCE from and back to GARRISON's guard: army_art.csv `chains`.
-# The melee's replies and two more strikes (2026-12-05: the mounted melee was one motion over and over, a struck
-# rider only slid), authored by melee_clips.py beside this file, each played ONCE from and back to GARRISON's guard,
+# The melee's replies and two more strikes (so the mounted melee is not one motion over and over and a struck
+# rider does not only slide), authored by melee_clips.py beside this file, each played ONCE from and back to GARRISON's guard,
 # the horse reacting under the rider: HIT (the frontal blow: the horse thrown up off its forehand, the rider rocked
 # back), HIT_2 (struck from the left), HIT_3 (struck from the right, the horse shying a step), BLOCK (the shaft
 # laid across his front: the crossing guard), BLOCK_2 (the shaft beaten out low to the right), ATTACK_THRUST (a low thrust on

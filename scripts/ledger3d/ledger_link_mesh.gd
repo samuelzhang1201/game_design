@@ -1,8 +1,7 @@
 # scripts/ledger3d/ledger_link_mesh.gd
 class_name LedgerLinkMesh
 extends RefCounted
-## The galaxy's links as ONE ribbon mesh (spec 2026-09-30-ledger-galaxy-
-## design §5): a quad per link, its four vertices at the two ends; link.gdshader
+## The galaxy's links as ONE ribbon mesh: a quad per link, its four vertices at the two ends; link.gdshader
 ## widens each quad across the view by its width in SCREEN px, so a link keeps
 ## its weight at every zoom. Colour runs from the source's end to the far end
 ## (the clusters' shading), its alpha the drawn opacity. Each vertex also

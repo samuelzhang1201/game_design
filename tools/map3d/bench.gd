@@ -1,5 +1,5 @@
 extends Node
-## Frame time of the 3D MAP as the player sees it (spec 2026-09-18 §5): the
+## Frame time of the 3D MAP as the player sees it: the
 ## real GameRoot, the court, the 3D tab lit, the clock at 4x — at the near,
 ## close (300 m, where the ground fills the view), mid and far zoom with every layer on, then each layer off in turn to price
 ## it. Vsync off, so the numbers are the real cost. Exits 3 over budget.
@@ -70,7 +70,7 @@ extends Node
 ##                       decree's couriers are on the road while it is priced (a
 ##                       camp law sends one to each camp and each unit in the field).
 ##
-## STILL vs PAN (final review 2026-09-20). Without --pan the camera stands
+## STILL vs PAN. Without --pan the camera stands
 ## still for the whole row, so everything the view cuts once per camera pose —
 ## the output badges, the army counters, the kingdom names, the landmark marks,
 ## the hover pick and the HUD's own redraw — is computed on the row's first
@@ -217,8 +217,7 @@ func _ready() -> void:
 		while not session.kernel.state.battles.is_empty() \
 				and session.kernel.state.battles.all(func(b: Dictionary) -> bool: return int(b.get("rounds", 0)) < until):
 			await get_tree().process_frame
-	# --weather KIND[,KIND] lays that weather over the map (spec 2026-09-29-
-	# weather-visuals) so the rain and snow are priced where they fall
+	# --weather KIND[,KIND] lays that weather over the map so the rain and snow are priced where they fall
 	var wi := args.find("--weather")
 	if wi >= 0 and wi + 1 < args.size():
 		v._weather.set_override(args[wi + 1])
@@ -267,7 +266,7 @@ func _ready() -> void:
 			# Restore the LAYER's own tier value, not a hardcoded true: at low
 			# (sun_shadows 0) this used to turn shadows back ON after pricing
 			# them, so every row after "- Shadows" was priced with shadows the
-			# tier does not actually pay for (Task 17 review).
+			# tier does not actually pay for.
 			var restore := true
 			if layer == "Shadows":
 				restore = Map3DQuality.num(row, "sun_shadows", 1.0) != 0.0

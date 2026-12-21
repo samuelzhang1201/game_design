@@ -886,8 +886,7 @@ def _merge(*poses):
 
 def actions(arm):
     neutral = {}
-    # GARRISON stands ON GUARD (骑士把盾牌竖起挡在身前，长矛改为
-    # 指向向前，马匹也轻微晃动一下脖颈): the shield raised square in front of him,
+    # GARRISON stands ON GUARD: the shield raised square in front of him,
     # the lance couched forward as in ATTACK's surge but a touch higher, held
     # through every key; the horse's neck sways gently side to side.
     guard = {"lance": {"rot": [("x", -72.0)]},

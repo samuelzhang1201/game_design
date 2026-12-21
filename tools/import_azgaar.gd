@@ -5,7 +5,7 @@ extends SceneTree
 ## (or in any pack folder under it, or under assets/maps/model_wip/) and writes (all committed to git; re-run
 ## after every re-export):
 ##
-## Tables are grouped by domain (spec 2026-09-09 §1.1); <pack> = data/maps/<map-id>:
+## Tables are grouped by domain; <pack> = data/maps/<map-id>:
 ##   <pack>/map_info.csv               width, height, distance unit/scale, population rate
 ##   (<pack>/realm_bindings.csv and house_bindings.csv are hand-maintained,
 ##    never written here: they bind authored realms and houses to this map)
@@ -93,7 +93,7 @@ const DATA := "res://data"
 const SNAP_RADIUS := 3.0
 ## Title words for routes Azgaar left nameless (most trails and sea routes).
 const ROUTE_WORDS := {"roads": "Road", "trails": "Trail", "searoutes": "Sea route"}
-## Pack tables are grouped by domain (spec 2026-09-09 §1.1). Each folder carries
+## Pack tables are grouped by domain. Each folder carries
 ## a .gdignore so Godot does not import game tables as translations; FileAccess
 ## reads them regardless. An export preset must include data/** explicitly.
 const DOMAINS: Array[String] = ["geography", "political", "economy", "military", "society"]
@@ -1092,8 +1092,7 @@ func _run() -> int:
 			if kc != "" and not kings.has(kc):
 				kings.append(kc)
 		var n := maxi(zcells.size(), 1)
-		# the cells themselves, de-duplicated and ascending (spec 2026-10-07-war-room-p2
-		# §2.1: a hazard's extent is drawn and tested by its cells)
+		# the cells themselves, de-duplicated and ascending (a hazard's extent is drawn and tested by its cells)
 		var ids: Array = []
 		for ci in zcells:
 			if not ids.has(int(ci)):
@@ -1192,7 +1191,7 @@ func _run() -> int:
 		if not m.has("x") or not m.has("y"):
 			push_error("error: marker %d has no coordinates" % int(m.get("i", -1)))
 			return 1
-		# ruling 2026-09-12: this world is medieval and hard. Azgaar
+		# This world is medieval and hard. Azgaar
 		# ships monsters, dungeons and an adventuring party by default, so a
 		# marker whose type is not in data/world/marker_types.csv never enters the
 		# pack — and a re-export cannot bring it back.
@@ -1232,7 +1231,7 @@ func _run() -> int:
 		return 1
 
 	# --- geography/cells.csv ----------------------------------------------
-	# The terrain itself (spec 2026-09-11): MapTerrain fans every cell into a
+	# The terrain itself: MapTerrain fans every cell into a
 	# mesh, shades land by its neighbours' heights, and grades the sea by depth.
 	var feat_type: Dictionary = {}
 	for f in (pack.get("features", []) as Array):
@@ -1325,7 +1324,7 @@ func _run() -> int:
 	out += _csv_line(["distance_unit", String(settings.get("distanceUnit", "km"))])
 	out += _csv_line(["distance_scale", _num2(float(settings.get("distanceScale", 1)))])
 	out += _csv_line(["population_rate", _num2(rate)])
-	# mapCoordinates (spec 2026-10-02-war-room-v2 §2.1): the latitudes and
+	# mapCoordinates: the latitudes and
 	# longitudes the map's edges stand at — the WAR ROOM's graticule
 	var coords: Dictionary = world.get("mapCoordinates", {})
 	out += _csv_line(["lat_n", _num2(float(coords.get("latN", 90)))])

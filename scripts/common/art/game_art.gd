@@ -8,10 +8,9 @@ const ARMY_PAINTINGS := "res://assets/2D/paintings/armies/army_paintings.tres"
 ## The .glb each arm's 3D piece wears (a fleet has none: its flat counter).
 const ARMY_MODELS := "res://assets/3D/units/army_models.tres"
 ## The WAR ROOM's wooden piece by art piece key (MapRegiments.army_piece; a
-## fleet has none: its tin token). Spec 2026-10-06-war-room-wooden-pieces.
+## fleet has none: its tin token).
 const WAR_PIECES := "res://assets/3D/war_room/war_pieces.tres"
-## The WAR ROOM's plan layer: the wax crayon's tooth (spec
-## 2026-10-07-war-room-annotations-and-planning-pieces §2.5).
+## The WAR ROOM's plan layer: the wax crayon's tooth.
 const WAR_PLAN_ART := "res://assets/2D/war_room/plan/war_plan_art.tres"
 ## Saved field-camp stages on the 3D map: building/camped/packing.
 ## The editor table supplies the scene; snapshot progress stages its facilities.

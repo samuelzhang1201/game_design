@@ -10,7 +10,7 @@
 # the origin and scaled to a diameter of 1 (the game sizes it by
 # war_piece_base_mm), collapsed to TRIS triangles on Tripo's own UVs, the
 # textures cut to TEX px. The plinth's lacquer is the realm's colour in the
-# game (底座漆色按国家颜色), so the blue Tripo painted is read off the
+# game (the base lacquered in the realm's colour), so the blue Tripo painted is read off the
 # albedo into piece_<arm>_lacquer.png: R = how much of the pixel is lacquer,
 # G = the paint's own light and shade (V over twice its mean), B unused.
 import bpy, bmesh, glob, os

@@ -4,7 +4,7 @@ exec(open(WR + "/wr_lib.py").read())
 import random
 import numpy as np
 
-# The sunlit chamber's dressing (spec 2026-10-13-war-room-sunlit-chamber), game
+# The sunlit chamber's dressing, game
 # budget: no subdivision, hard edges by angle, real sizes in metres. Each object
 # has its origin at its foot's centre and its FRONT toward Blender -y (game +Z);
 # the scene turns and places it. References: assets/imagegen/room_prop_prompts.csv
