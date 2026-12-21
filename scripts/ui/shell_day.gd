@@ -35,15 +35,16 @@ func announce_waiting_matter() -> void:
 ## The map of the current screen kept up with the state: the king's order menu
 ## bound once, the battles' and the king's snapshots handed on when they moved.
 func refresh_king_map() -> void:
-	if host.session.kernel.state == null or host.current_screen == null or not host.current_screen.has_method("map3d_view"):
+	var screen := host.reign_screen()
+	if host.session.kernel.state == null or screen == null:
 		return
-	var view: Map3DView = host.current_screen.map3d_view()
+	var view := screen.map3d_view()
 	if view == null: return
 	if not view.has_meta("king_orders_bound"):
 		var menu := load("res://scenes/panels/king_order_menu.tscn").instantiate() as KingOrderMenu
-		host.current_screen.add_child(menu)
-		menu.follow(view, host.current_screen.find_child("ArmyOrders", true, false) as ArmyOrderMenu,
-			host.current_screen.find_child("SpyOrders", true, false) as SpyOrderMenu)
+		screen.add_child(menu)
+		menu.follow(view, screen.find_child("ArmyOrders", true, false) as ArmyOrderMenu,
+			screen.find_child("SpyOrders", true, false) as SpyOrderMenu)
 		view.set_meta("king_orders_bound", true)
 	if int(view.get_meta("battle_snapshot_revision", -1)) != host.battles.view_revision:
 		view.apply_battle_snapshot(BattlePresentation.map_snapshot(host.session.kernel.data, host.session.kernel.state, host.session.kernel.data.resolve_realm("player_realm")))
@@ -94,8 +95,8 @@ func on_day_ended(out: Dictionary) -> void:
 			# never stops the clock (the same day: 玩家不点开的话，
 			# 游戏照样继续); the kernel holds it, and any chapter beat behind
 			# it, until it is heard.
-			if host.current_screen != null and host.current_screen.has_method("council_handle"):
-				var seal := host.current_screen.council_handle() as WaxSeal
+			if host.reign_screen() != null:
+				var seal := host.reign_screen().council_handle() as WaxSeal
 				if seal != null:
 					seal.nudge()
 	host.session.news_day = -1
