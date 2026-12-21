@@ -3,8 +3,8 @@ extends GutTest
 ## script under scripts/map3d/ calls `play`, `seek` or `stop` on an
 ## AnimationPlayer. The scan knows a player by its name's declared type
 ## (`anim: AnimationPlayer`, a parameter or a loop variable alike), by a cast
-## (`(x as AnimationPlayer).play(`) and by a piece's `["anim"]` / `["anims"]`
-## entries. Audio players and other nodes are untouched.
+## (`(x as AnimationPlayer).play(`), by a duel figure's `["anim"]` and by a
+## piece's `build.anims[i]`. Audio players and other nodes are untouched.
 
 const ROOT := "res://scripts/map3d"
 const ANIMATOR := "res://scripts/map3d/map3d_animator.gd"
@@ -33,7 +33,7 @@ static func offences(text: String) -> Array:
 	var names: Dictionary = {}
 	for m in RegEx.create_from_string("\\b([A-Za-z_]\\w*)\\s*:\\s*AnimationPlayer\\b").search_all(text):
 		names[m.get_string(1)] = true
-	var parts: Array = ["as AnimationPlayer\\)", "\\[\"anims?\"\\](?:\\[[^\\]]*\\])?\\)?"]
+	var parts: Array = ["as AnimationPlayer\\)", "\\[\"anims?\"\\](?:\\[[^\\]]*\\])?\\)?", "\\.build\\.anims\\[[^\\]]*\\]\\)?"]
 	if not names.is_empty():
 		parts.append("(?<![\\w.])(?:%s)" % "|".join(names.keys()))
 	var call_re := RegEx.create_from_string("(?:%s)\\.%s\\(" % ["|".join(parts), CALLS])
@@ -53,9 +53,10 @@ func test_the_scan_sees_each_way_a_player_is_named() -> void:
 		"\tsound.play()",
 		"\t(f[\"anim\"] as AnimationPlayer).seek(0.0, true)",
 		"\tpiece[\"anim\"].stop()",
+		"\tpiece.build.anims[0].play(\"MARCH\")",
 		"\tMap3DAnimator.play(anim, \"MARCH\", 0.2)  # anim.play(...) in a comment",
 	])
-	assert_eq(offences(text).size(), 3, "a typed name, a cast and a piece entry are caught; audio, the animator and comments are not")
+	assert_eq(offences(text).size(), 4, "a typed name, a cast and a piece's players are caught; audio, the animator and comments are not")
 
 
 func test_no_map3d_script_plays_a_clip_but_the_animator() -> void:
