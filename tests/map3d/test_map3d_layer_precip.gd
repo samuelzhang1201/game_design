@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The falling rain and snow (spec 2026-09-29-weather-visuals): only while the
+## The falling rain and snow: only while the
 ## clock runs, only near the camera, sized by the scene's Precip nodes.
 
 var repo: DataRepository

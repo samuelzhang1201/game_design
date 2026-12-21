@@ -1,9 +1,8 @@
 class_name Map3DVolley
 extends RefCounted
-## The arrow rain's pure math (spec 2026-11-28-archer-arrow-rain-design.md;
-## view-only): when a figure's clip crosses its release share, where its arrow
-## lands among the target's figures (hashed, never an RNG draw) and the arc it
-## flies. Shares are of the clip, 0..1.
+## The arrow rain's pure math (view-only): when a figure's clip crosses its
+## release share, where its arrow lands among the target's figures (hashed,
+## never an RNG draw) and the arc it flies. Shares are of the clip, 0..1.
 
 
 ## True when the clip went from `prev` to `now` past `share` (a wrap counts).

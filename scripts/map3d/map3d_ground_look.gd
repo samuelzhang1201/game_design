@@ -11,10 +11,10 @@ const PATH := "res://scenes/map3d/ground_look.tres"
 
 @export_group("Themes")
 ## MANORS: how far the ground mixes toward its manor's
-## ManorPalette colour, lit by the relief like the ground (
-## a tincture, not a pastel highlighter).
+## ManorPalette colour, lit by the relief like the ground
+## (a tincture, not a pastel highlighter).
 @export var manor_tint := 0.6
-## HEIGHTS (spec 2026-09-19-map3d-heights §4): how far the ground mixes toward
+## HEIGHTS: how far the ground mixes toward
 ## the height ramp over 0..elevation_m_per_unit × (100 - elevation_sea_level).
 @export var heat_tint := 0.85
 ## The ramp, lowland to summit: lowland green, rising

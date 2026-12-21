@@ -1,7 +1,7 @@
 extends GutTest
-## Falls on the map (spec 2026-11-16-infantry-duel-animation-design.md; 前排倒，后排补位):
-## a lost group's fall is shown on a duellist, the removed figure walks up into
-## its place, the body falls, holds and fades; a regroup frees as before.
+## Falls on the map: a lost group's fall is shown on a duellist, the removed
+## figure walks up into its place, the body falls, holds and fades; a regroup
+## frees as before.
 
 const SuiteData := preload("res://tests/suite_data.gd")
 
@@ -120,7 +120,7 @@ func test_no_death_clip_frees_as_today() -> void:
 	assert_true((body["node"] as Node3D).is_queued_for_deletion())
 
 
-## Review 2026-11-17: a duellist that falls as itself must not be released back to its piece's action.
+## A duellist that falls as itself must not be released back to its piece's action.
 func test_a_fallen_duellist_stays_down() -> void:
 	var driver := Map3DDuelDriver.new()
 	var body := _child(["GARRISON", "ATTACK", "SLASH", "BLOCK", "HIT", "DEATH"])
@@ -138,7 +138,7 @@ func test_a_fallen_duellist_stays_down() -> void:
 	assert_false(driver.is_duelling(fig_a["anim"]), "and handed back")
 
 
-## Review 2026-11-17: the figure stepping up from the tail turns into its way, never slides across the block.
+## The figure stepping up from the tail turns into its way, never slides across the block.
 func test_the_step_up_walker_turns_into_its_way() -> void:
 	var driver := Map3DDuelDriver.new()
 	var walker := {"step_up": true}
@@ -185,8 +185,8 @@ func test_a_short_step_up_sets_off_to_arrive_as_the_body_is_gone() -> void:
 	assert_eq(float(walker["walk"]["t0"]), 7.0, "and sets off to arrive as it is gone")
 
 
-## 2026-12-01 (游戏战斗中我没有看到士兵死亡的动画): a figure stands for 100 men, so
-## removed groups alone fell once in ~5 days; every whole `per` men lost owes a fall.
+## a figure stands for 100 men, so removed groups alone fell once in ~5 days; every
+## whole `per` men lost owes a fall.
 func test_every_whole_share_of_men_lost_owes_a_fall() -> void:
 	var piece := {"groups": [{"count": 100}, {"count": 100}, {"count": 37}]}
 	# 237 -> 214: 23 lost, per 10 -> 2 falls owed, 3 men carried
@@ -211,7 +211,7 @@ func test_the_rear_figure_walks_up_to_a_falling_duellist() -> void:
 	assert_eq(Map3DFall.rear_fall("A", [1], [1], 0), {}, "the walker is the only duellist")
 
 
-## No duellist stands (archers against archers, spec 2026-12-03 R3 中箭倒下): the loss is shown on a
+## No duellist stands (archers against archers, shot down): the loss is shown on a
 ## figure of the front half shot down where he stands; the rearmost walks up into his row.
 func test_with_no_duellist_a_front_figure_is_shot_down() -> void:
 	for n: int in 6:

@@ -1,19 +1,17 @@
 @tool
 class_name Map3DLayerTrees
 extends Node3D
-## The 3D map's woods (look route 2026-09-30, node Viewport/Trees): the
-## bake's tree clumps (tools/map3d/bake_trees.py → bake/trees.bin) drawn as
-## MultiMeshes in fixed map_tree_chunk_m squares, one per species (the kind
-## column, data/screens/map3d/map3d_tree_species.csv), variant and level of detail, each
-## square shown by Godot's own visibility range — the photo cards out to
-## map3d_tree_card_far_m from the camera, then the same clumps thinned to
-## map3d_tree_card_thin out to map3d_tree_card_thin_far_m (each switch faded
-## over map3d_tree_card_fade_m), nothing past it (the ground's canopy tint).
-## Past map3d_lod_trees_m of camera distance the whole wood is HIDDEN
-## (镜头抬高到很高，不需要渲染树木 — LOD like other games),
-## shown again under it by map3d_lod_margin_m. Built ONCE at load: no
-## per-pose rebuild. Takes everything from Map3DContext — never the session.
-## The crown atlas the photo cards wear (tools/map3d/build_tree_atlas.py).
+## The 3D map's woods (node Viewport/Trees): the bake's tree clumps
+## (tools/map3d/bake_trees.py → bake/trees.bin) drawn as MultiMeshes in fixed
+## map_tree_chunk_m squares, one per species (the kind column,
+## data/screens/map3d/map3d_tree_species.csv), variant and level of detail, each square
+## shown by Godot's own visibility range — the photo cards out to map3d_tree_card_far_m
+## from the camera, then the same clumps thinned to map3d_tree_card_thin out to
+## map3d_tree_card_thin_far_m (each switch faded over map3d_tree_card_fade_m), nothing
+## past it (the ground's canopy tint). Past map3d_lod_trees_m of camera distance the
+## whole wood is HIDDEN, shown again under it by map3d_lod_margin_m. Built ONCE at load:
+## no per-pose rebuild. Takes everything from Map3DContext — never the session. The
+## crown atlas the photo cards wear (tools/map3d/build_tree_atlas.py).
 const CROWN_ATLAS := "res://assets/3D/vegetation/crowns/crowns_atlas.png"
 const ROW := 6
 

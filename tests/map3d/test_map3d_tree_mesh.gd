@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Map3DTreeMesh: the woods' clumps (look route 2026-09-30), built from
+## Map3DTreeMesh: the woods' clumps, built from
 ## numbers alone — the same (kind, variant) is always the same mesh.
 
 
@@ -60,7 +60,7 @@ func test_a_photo_card_clump_is_two_triangles_a_crown_from_its_own_cells() -> vo
 
 
 func test_a_species_clump_wears_its_own_row() -> void:
-	# (树木的品种过于单一): data/screens/map3d/map3d_tree_species.csv
+	#: data/screens/map3d/map3d_tree_species.csv
 	var repo := SuiteData.repo()
 	var drawn := 0
 	for r: Dictionary in repo.map3d_tree_species:

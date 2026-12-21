@@ -1,7 +1,7 @@
 @tool
 class_name Map3DPreview
 extends RefCounted
-## What an EDITOR preview needs (spec 2026-09-20 §2, "clicking a node
+## What an EDITOR preview needs ("clicking a node
 ## in the editor shows the real picture"): a repository loaded straight from
 ## data/ — never the session, which does not exist in the editor — the
 ## built world's metadata, a blank GameState, and the high tier's row. Every
@@ -102,8 +102,8 @@ static func show_placeholder(node: Node3D, mat: Material) -> void:
 
 ## A layer node of `node`'s own kind, added under it WITHOUT an owner, for a
 ## preview to build into: a mesh or a material written onto the AUTHORED node
-## would be saved into the scene as a sub-resource (Ruling: nothing generated
-## is ever saved). Replaces any preview before it.
+## would be saved into the scene as a sub-resource (nothing generated is ever
+## saved). Replaces any preview before it.
 static func proxy(node: Node3D, script: Script, proxy_name: String) -> Node3D:
 	clear_generated(node)
 	var p: Node3D = script.new()
@@ -207,7 +207,7 @@ static func display_of(vp: SubViewport) -> TextureRect:
 ## The Display's texture at load (the view's _ready): at RUNTIME the
 ## SubViewport's own live texture; in the EDITOR the scene's own one is KEPT —
 ## Viewport.get_texture()'s viewport_path is EMPTY, so binding it there would
-## save an unbound texture over the authored `viewport_path` (Task 22 review).
+## save an unbound texture over the authored `viewport_path`.
 static func bind_display(display: TextureRect, vp: SubViewport) -> void:
 	if not Engine.is_editor_hint() or not (display.texture is ViewportTexture):
 		display.texture = vp.get_texture()
@@ -217,7 +217,6 @@ static func bind_display(display: TextureRect, vp: SubViewport) -> void:
 ## authored one is kept aside and put back when the last preview goes off (and
 ## before any save). Viewport.get_texture()'s own viewport_path is EMPTY, so a
 ## scene saved with it on the Display would open with an unbound picture
-## (Task 22 review).
 static func show_live(display: TextureRect, vp: SubViewport, on: bool) -> void:
 	if display == null:
 		return
@@ -254,7 +253,7 @@ static func authored_texture(display: TextureRect, vp: SubViewport) -> Texture2D
 ## texture. The view calls it on NOTIFICATION_EDITOR_PRE_SAVE, so a save can
 ## never write preview state.
 static func reset(root: Node) -> void:
-	# the world's exported switches would otherwise be SAVED (final review):
+	# the world's exported switches would otherwise be SAVED:
 	# back to the scene's defaults, wherever the world stands
 	for w: Node in [root] + authored(root):
 		if w is Map3DWorld:

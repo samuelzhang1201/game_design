@@ -1,9 +1,9 @@
 extends GutTest
-## Map3DCommanderRider: a unit's mounted commander drawn alone ahead of its first rank (spec
-## 2026-11-27-commander-figure-design, step 2). He takes no formation place and changes no
-## number; the king's own unit and a ghost have none; he walks ahead of foot and gallops ahead of
-## cavalry; in a battle block he stands ahead through the stand-off, and in the fight rides round
-## the unit's left flank to its left rear and commands there (step 3).
+## Map3DCommanderRider: a unit's mounted commander drawn alone ahead of its first rank (step 2).
+## He takes no formation place and changes no number; the king's own unit and a ghost have none;
+## he walks ahead of foot and gallops ahead of cavalry; in a battle block he stands ahead through
+## the stand-off, and in the fight rides round the unit's left flank to its left rear and
+## commands there (step 3).
 
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
@@ -274,9 +274,8 @@ func test_in_a_stand_off_he_stands_clear_outside_his_blocks_left_rear_corner() -
 	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
 	assert_eq(int(state.battles[0].get("rounds", 0)), 0, "contact made, no round fought: the stand-off")
 	var layer := _layer(ctx)  # a view opened on the battle: its figures stand on their points, nobody walks in
-	# each stands clear outside his own block's left-rear corner (2026-12-03: 指挥官在各自军队
-	# 左边指挥; 2026-12-05: 双方的指挥官各占一角设置一个矩形), the lines close or wide apart:
-	# outside the left file by his gap and half his width, behind the rear rank by half his length
+	# each stands clear outside his own block's left-rear corner, the lines close or wide apart: outside the left file by his gap and half
+	# his width, behind the rear rank by half his length
 	var ends := {}
 	for code: String in [own, foe]:
 		var piece := layer.built_piece(code)
@@ -335,8 +334,8 @@ func test_in_a_stand_off_he_stands_clear_outside_his_blocks_left_rear_corner() -
 		var ahead := -rider.global_basis.z
 		assert_almost_eq(Vector2(ahead.x, ahead.z).normalized().dot(face), 1.0, 1e-4, code + " faces the enemy with his unit")
 		assert_eq(int(piece["figures"]), (piece["groups"] as Array).size(), "no group is his")
-	# while a block's figures still walk to their points he is drawn all the same (
-	# 跟着走进来), where he stands: the room is measured where the lines WILL stand
+	# while a block's figures still walk to their points he is drawn all the
+	# same, where he stands: the room is measured where the lines WILL stand
 	var held := (riders[own] as Node3D).global_position
 	layer.built_piece(own)["easing"] = true
 	(riders[own] as Map3DCommanderRider).stand(0.1)
@@ -532,7 +531,7 @@ func _block(ctx: Map3DContext, piece: Dictionary) -> Dictionary:
 
 
 ## Where his centre stands along his block's facing: behind its rear rank's line by
-## `map3d_commander_corner_back` of his own lengths (2026-12-05: outside the left-rear corner).
+## `map3d_commander_corner_back` of his own lengths (outside the left-rear corner).
 func _corner(block: Dictionary, rider: Map3DCommanderRider) -> float:
 	return float(block["rear"]) - rider._repo.bal("map3d_commander_corner_back") * 2.0 * rider._half.y * rider.global_basis.get_scale().x
 
@@ -648,8 +647,8 @@ func test_his_phase_is_his_units_own_not_the_battles() -> void:
 
 
 func test_in_the_fight_he_stays_on_his_lines_left_while_his_men_go_into_the_mixed_fight() -> void:
-	# 2026-12-03: 指挥官莫名其妙的出现在战场中间 — he follows his unit's SAVED points (the
-	# kernel's closing), never the men's steps into the fight
+	# he never turns up in the middle of the field: he follows his unit's SAVED points (the kernel's
+	# closing), never the men's steps into the fight
 	var f := _field(3000.0)
 	(f["state"] as GameState).battles[0]["rounds"] = 1
 	var layer := _layer(f["ctx"])
@@ -672,8 +671,8 @@ func test_in_the_fight_he_stays_on_his_lines_left_while_his_men_go_into_the_mixe
 
 
 func test_in_the_fight_he_keeps_the_corner_of_his_line_when_his_unit_steps_up() -> void:
-	# 2026-12-05: 双方的指挥官各占一角设置一个矩形 — the kernel steps his unit up to the middle
-	# to fight (BattleDeployment.meeting); his corner is his block's on its stand-off LINE
+	# each commander keeps his own corner — the kernel steps his unit up to the middle to fight
+	# (BattleDeployment.meeting); his corner is his block's on its stand-off LINE
 	var f := _field(3000.0)
 	var repo: DataRepository = f["repo"]
 	var state: GameState = f["state"]
@@ -959,7 +958,7 @@ func test_he_comes_in_with_his_block_to_the_close_stand_offs_place() -> void:
 		var k := rider.global_basis.get_scale().x
 		var at := _from_root(rider)
 		var slack := repo.bal("map3d_commander_ride_min") * 2.0 * rider._half.y * k + 0.01
-		# beside the left end of his first rank (R6), within the quarter length a place may drift
+		# beside the left end of his first rank, within the quarter length a place may drift
 		assert_almost_eq(at.dot(block["across"]), float(block["left"])
 			- (rider._half.x + 2.0 * rider._half.y * repo.bal("map3d_commander_rear_gap")) * k, slack, code + " ended outside his left file")
 		assert_almost_eq(at.dot(block["face"]), _corner(block, rider), slack, code + " ended behind his rear rank")

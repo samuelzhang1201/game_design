@@ -348,7 +348,7 @@ static func _run_out(course: Dictionary, extend_w: float, sea_y: float) -> Dicti
 
 
 ## A course with points added between its samples so no two consecutive
-## points are more than `step_m` apart in the ground plane (final review,).
+## points are more than `step_m` apart in the ground plane.
 ## The ground-plane path is a CENTRIPETAL Catmull-Rom
 ## curve through every original sample — the samples stay exactly on it, and
 ## the centripetal knots never loop or overshoot on the bake's unevenly

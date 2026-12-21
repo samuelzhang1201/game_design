@@ -1,6 +1,5 @@
 extends SessionTest
-## MILITARY on the 3D map ("点击兵棋可以看到该部队信息";
-## 请移除大地图上军事单位的所有标记和数字的mark): a land regiment is
+## MILITARY on the 3D map, with no marks or numbers on the units: a land regiment is
 ## its 3D piece nearby with nothing drawn over it; far out it is one symbol.
 ## A fleet nearby keeps its flat counter (ArmyCounters), sized by the view but held
 ## between the Armies piece's badge_min_px and badge_max_px; a click on either
@@ -268,7 +267,7 @@ func test_glow_look_is_authored() -> void:
 	assert_null(mat.get_shader_parameter("peak"))
 
 
-## A piece no longer drawn is FREED, not hidden (perf P0 2026-10-11): hidden,
+## A piece no longer drawn is FREED, not hidden: hidden,
 ## every ghost gone and every foe out of sight kept its figures' skeletons in
 ## the tree, and the pieces piled up over a campaign. It is built anew if it
 ## comes back.
@@ -297,7 +296,7 @@ func test_a_piece_no_longer_drawn_is_freed() -> void:
 
 
 ## The drawn set is cut once per change of the state it reads, not per camera
-## move (perf P0 2026-10-11) — but a stance set on a stopped clock, with the
+## move — but a stance set on a stopped clock, with the
 ## camera still and the day unchanged, still re-forms the piece (front line §2).
 func test_a_stance_set_on_a_stopped_clock_reforms_the_piece_with_the_camera_still() -> void:
 	var v := _view()
@@ -314,8 +313,8 @@ func test_a_stance_set_on_a_stopped_clock_reforms_the_piece_with_the_camera_stil
 	assert_eq(String(units._build.pieces[code]["layout"]), Map3DFormation.LINE, "re-formed in line, no pan needed")
 
 
-## A standing piece keeps its facing when the camera moves (
-## 他会经常乱改变朝向): no camera term in its yaw.
+## A standing piece keeps its facing when the camera moves:
+## no camera term in its yaw.
 func test_a_standing_piece_does_not_turn_with_the_camera() -> void:
 	var v := _view()
 	v.set_military(true)
@@ -353,7 +352,7 @@ func test_military_stays_on_the_3d_map() -> void:
 	session.kernel.data.balance["map3d_default"] = 0.0
 
 
-## The counters are cut once per camera pose (final review 2026-09-20): the
+## The counters are cut once per camera pose: the
 ## HUD's draw, Map3DPicker.pick_at and the landmarks' clearance all ask for them
 ## every frame the pointer moves, so a second call at the same pose is the SAME
 ## array, and a moved camera a new one — Map3DHudLandmarks.marks()' rule.
@@ -377,8 +376,7 @@ func after_all() -> void:
 	Map3DWorldCache.clear()
 
 
-## Every unit holds its own ground (spec 2026-10-07-army-split-and-ground §5.1,
-## overturning 2026-10-06's garrison counter): the units round the capital
+## Every unit holds its own ground: the units round the capital
 ## each stand as their own counter or piece, nothing merged into one.
 func _capital() -> String:
 	return String(session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])

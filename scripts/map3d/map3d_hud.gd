@@ -17,8 +17,8 @@ extends Control
 ## wheel rather than pasted flat on it. The HUD's look is edited on its
 ## nodes in the inspector.
 
-## One child per job (spec 2026-09-20 §1), in PAINT ORDER — a CanvasItem
-## child draws over its earlier siblings (Ruling 17): the kingdom names, then
+## One child per job, in PAINT ORDER — a CanvasItem
+## child draws over its earlier siblings: the kingdom names, then
 ## HEIGHTS' landmarks and legend, MANORS' badges, MILITARY's counters, the
 ## wheel's backdrop, the scale bar, the MARCH aim's ruler, the wheel
 ## (CompassLayer) and last its needle. Every piece reads the context the view
@@ -191,8 +191,8 @@ func has_compass_art() -> bool:
 
 
 ## {distance, text, width_px} for the largest 1-2-5 distance whose bar fits
-## in `max_px` at `units_per_px` (the pack's distance_unit per screen px, so
-## the bar reads what the 2D map's does — 2026-09-18); {} when nothing
+## in `max_px` at `units_per_px` (the pack's distance_unit per screen px); {}
+## when nothing
 ## sensible fits.
 static func scale_bar_for(units_per_px: float, max_px: float, unit: String) -> Dictionary:
 	if units_per_px <= 0.0 or max_px <= 0.0:

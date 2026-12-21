@@ -1,8 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The drawn rider follows his ROAD (found through the real game, 2026-09-28:
-## he cut straight across the fields to where the kernel had put him, and his
-## dashed road began ahead of him with nothing between) — today's, as the day
+## The drawn rider follows his ROAD (not straight across the fields to where
+## the kernel put him, with his dashed road beginning ahead of him) — today's, as the day
 ## runs (CourierSystem.ride_ahead). The helpers are pure.
 
 
@@ -42,7 +41,7 @@ func test_a_moving_rider_gallops_and_a_paused_one_idles() -> void:
 	assert_eq(Map3DSituations.courier(false, true), Map3DSituations.COURIER_WAITING, "not yet set out")
 
 
-## (信使送到信息后要立即淡化消失): he fades the moment he
+##: he fades the moment he
 ## delivers, over the Couriers node's fade_s of real time — as
 ## the day ends, when the kernel lets him go: a GHOST of his piece stays where
 ## he reached the column until it has faded; a courier whose ride did not

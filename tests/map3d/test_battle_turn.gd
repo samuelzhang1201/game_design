@@ -1,7 +1,7 @@
 extends GutTest
-## A battle figure's turn in place is STEPPED (2026-12-05: 直接模型旋转一个角度，而不是实际
-## 人物走路转向): Map3DBattleWalk.eased names its turns, Map3DUnitTurn.step_figure poses the
-## figure by its arm's pivot provider from the shared cache, a bounded number of solves a frame.
+## A battle figure's turn in place is STEPPED: Map3DBattleWalk.eased names its turns,
+## Map3DUnitTurn.step_figure poses the figure by its arm's pivot provider from the shared cache,
+## a bounded number of solves a frame.
 
 const SuiteData := preload("res://tests/suite_data.gd")
 
@@ -84,7 +84,7 @@ func test_a_quarter_turn_is_posed_by_the_provider_and_ends_on_its_saved_facing()
 
 
 ## The turn over, a standing figure eases back into its guard and IS in it once the blend is done
-## (review 2026-12-05: it hung in the pivot's last pose).
+## (it hung in the pivot's last pose).
 func test_a_standing_figure_is_back_in_its_guard_after_the_blend() -> void:
 	var f := _figure("infantry")
 	var anim: AnimationPlayer = f[2]

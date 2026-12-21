@@ -42,8 +42,8 @@ static func pace(code: String, index: int, base: float, spread: float, lo: float
 	return clampf(base * jitter, lo, hi)
 
 
-## A standing figure's playback rate, 1 +/- `spread` (骑兵攻击
-## 过于整齐): a looped ATTACK / GARRISON / STANDBY drifts out of step across a rank.
+## A standing figure's playback rate, 1 +/- `spread`: a looped ATTACK / GARRISON
+## / STANDBY drifts out of step across a rank.
 static func rest_rate(code: String, index: int, spread: float) -> float:
 	return 1.0 + (_unit("%s|rest_pace|%d" % [code, index]) * 2.0 - 1.0) * spread
 

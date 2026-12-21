@@ -133,11 +133,11 @@ static func one_shot(repo: DataRepository, camera: Camera3D, piece: Dictionary, 
 	_play(repo, camera, node, stream, repo.bal("map3d_unit_settle_db"), "SettleSound")
 
 
-## A duel blow's one-shot (spec 2026-11-21-infantry-melee-scrum-design.md: a clash
-## on a block, a thud on a hit) on the struck figure's `at_node`, at gain_db +
-## map3d_impact_db; null (refused) once `live` reach map3d_impact_voices, past far,
-## or hidden. Each clip's attack is at its first sample, so the frame that tells
-## the contact (its instant: there is no look-ahead) is the frame it sounds.
+## A duel blow's one-shot (a clash on a block, a thud on a hit) on the struck
+## figure's `at_node`, at gain_db + map3d_impact_db; null (refused) once `live`
+## reach map3d_impact_voices, past far, or hidden. Each clip's attack is at its
+## first sample, so the frame that tells the contact (its instant: there is no
+## look-ahead) is the frame it sounds.
 static func impact(repo: DataRepository, camera: Camera3D, at_node: Node3D, stream: AudioStream, live: int) -> AudioStreamPlayer3D:
 	if live >= int(repo.bal("map3d_impact_voices")):
 		return null

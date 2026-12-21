@@ -813,8 +813,7 @@ func test_saved_size_cannot_override_the_current_people_per_figure() -> void:
 
 
 func test_glow_follows_each_figure() -> void:
-	# the mixed fight (spec 2026-11-21-infantry-melee-scrum-design.md): a selected unit's men are lit where they fight,
-	# and each drawn soldier has its own pick box
+	# the mixed fight: a selected unit's men are lit where they fight, and each drawn soldier has its own pick box
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
 	var reg: Dictionary = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state)[0]

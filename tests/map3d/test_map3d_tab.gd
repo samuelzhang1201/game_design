@@ -1,9 +1,8 @@
 extends SessionTest
-## The 3D map is THE map (spec
-## 2026-09-18-map3d-default-design.md; the 2D map was deleted 2026-09-24):
-## the map panel shows Map3DView on every screen, with every theme on it, and
-## without a built scene the view shows its notice naming build_pack.sh.
-## The scene is git-ignored, so the tests force its presence through
+## The 3D map is THE map (there is no 2D map): the map panel
+## shows Map3DView on every screen, with every theme on it, and without a
+## built scene the view shows its notice naming build_pack.sh. The scene is
+## git-ignored, so the tests force its presence through
 ## GameRoot.force_map3d_scene, and open the empty fixture world in its place
 ## (tests/map3d/fixture_world.gd) — all but one, which opens the real build.
 ## The suite holds the view unloaded (tests/session_test.gd, map3d_default 0);
@@ -52,7 +51,7 @@ func test_the_court_opens_on_the_3d_map() -> void:
 	assert_true(_shows_3d(r))
 
 
-## HEIGHTS draws on the 3D map (spec 2026-09-19-map3d-heights).
+## HEIGHTS draws on the 3D map.
 func test_heights_stays_on_the_3d_map_and_reaches_it() -> void:
 	var r: GameRoot = await _court()
 	r.set_height_view(true)

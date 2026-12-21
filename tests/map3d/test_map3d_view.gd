@@ -201,10 +201,7 @@ func test_a_far_village_carries_its_max_view_m_from_the_table() -> void:
 		0.001, "the shader and pick_at read one fade start")
 
 
-## Regression (final review, 2026-09-20; rewritten 2026-09-21
-## when map3d_dot_min_view_m turned out to be an ABSOLUTE metres value that
-## sat past a ceiling the camera could never reach — see
-## task-dot-threshold-report.md). settlement_ring.gdshader's vertex()
+## settlement_ring.gdshader's vertex()
 ## multiplies far_fade by near_fade, so a tier is drawn at all only where
 ## its far window (0..max_view_m) and the near window (min_view_m..) meet
 ## WITHIN what the rig can actually zoom to: the far side starts fading at
@@ -212,9 +209,7 @@ func test_a_far_village_carries_its_max_view_m_from_the_table() -> void:
 ## reachable ceiling (Map3DCameraRig.max_distance / Map3DGeometry.
 ## zoom_ceiling_m), so the draw window is minf(max_view_m * fade_start,
 ## ceiling) and that must clear the near threshold, not just the raw far
-## cutoff (the old assertion's blind spot: it never checked the near
-## threshold against the ceiling at all, which is exactly how a 40 km
-## threshold shipped against a 33 km ceiling unnoticed).
+## cutoff (a 40 km threshold against a 33 km ceiling draws nothing).
 func test_every_tier_has_a_nonempty_draw_window() -> void:
 	var ceiling := Map3DGeometry.zoom_ceiling_m(session.kernel.data.bal("map3d_zoom_max_m"),
 		session.kernel.data.bal("map3d_zoom_max_scale"), Map3DGeometry.map_units_per_metre(session.kernel.data.map_info, WORLD),
@@ -275,8 +270,7 @@ func test_ring_render_priority_rises_with_tier() -> void:
 	assert_eq(priority.call("village"), Map3DPriority.RING_BASE, "the lowest tier sits at the table's base")
 
 
-## The render-priority table (final review, 2026-09-18; the border's
-## band and halo 2026-09-19): sea < rivers < roads < manor edges < realm band
+## The render-priority table: sea < rivers < roads < manor edges < realm band
 ## < seams < kingdom halo < kingdom ink < hover outline < province outline <
 ## clouds < every ring, so a settlement pin always stands over the weather
 ## and the weather over lines.
@@ -380,7 +374,7 @@ func test_hiding_the_view_stops_its_rendering() -> void:
 	v.deactivate()
 	assert_eq(v._viewport.render_target_update_mode, SubViewport.UPDATE_DISABLED)
 	assert_false(v.visible)
-	# perf 2026-10-02: nothing under it runs unseen (animations, wind, clouds)
+	# nothing under it runs unseen (animations, wind, clouds)
 	assert_eq(v._viewport.process_mode, Node.PROCESS_MODE_DISABLED)
 	v.activate()
 	assert_eq(v._viewport.process_mode, Node.PROCESS_MODE_INHERIT, "and runs again when shown")
@@ -527,7 +521,7 @@ func test_borders_and_seams_are_laid_from_the_live_outlines() -> void:
 	assert_not_null(v._lines.line_mesh("Seams"))
 
 
-## The kingdom border (spec 2026-09-19-map3d-border-look): a realm band in
+## The kingdom border: a realm band in
 ## each kingdom's colour inside its outline (ONE one-sided mesh, a colour per
 ## vertex, fading inward), a pale halo, and the warm ink over both.
 func test_the_kingdom_border_is_band_halo_and_ink() -> void:

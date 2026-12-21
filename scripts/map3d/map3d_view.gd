@@ -182,7 +182,7 @@ func deactivate() -> void:
 	_picker.clear_hover()
 	if _viewport != null:
 		_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		_viewport.process_mode = Node.PROCESS_MODE_DISABLED  # no animation, wind or cloud runs unseen (perf 2026-10-02)
+		_viewport.process_mode = Node.PROCESS_MODE_DISABLED  # no animation, wind or cloud runs unseen
 	set_process(false)
 
 ## Put the built world (Map3DWorldCache's kept one when free) under WorldSlot and
@@ -277,7 +277,7 @@ func release_world() -> void:
 		Map3DWorldCache.give_back(_scene_path, _built)
 		_built = null
 
-## The editor NEVER saves a preview (Task 22 review): whatever a preview
+## The editor NEVER saves a preview: whatever a preview
 ## switched on goes back before the scene is written — every layer's switch,
 ## the SubViewport's update mode, the built world and the Display's texture.
 func _notification(what: int) -> void:
@@ -291,7 +291,7 @@ func is_loaded() -> bool: return _loaded
 
 ## Wear a graphics tier (Map3DQuality; `overrides` over single values — the
 ## bench's --render-scale). All of it applies now but the line, road and river
-## steps, which wait for the layers' next build (Ruling 6).
+## steps, which wait for the layers' next build.
 func set_quality(tier: String, overrides: Dictionary = {}) -> void:
 	_tier = tier
 	_overrides = overrides

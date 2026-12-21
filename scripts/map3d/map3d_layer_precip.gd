@@ -1,6 +1,6 @@
 class_name Map3DLayerPrecip
 extends Node3D
-## The falling rain and snow (spec 2026-09-29-weather-visuals; node
+## The falling rain and snow (node
 ## Viewport/Precip, children Rain and Snow): two world-space GPUParticles3D
 ## born over a box round the camera's target and kept only where the weather
 ## field says it rains or snows (precip_fall.gdshader), drawn as faint streaks

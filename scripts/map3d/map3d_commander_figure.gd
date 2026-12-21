@@ -1,8 +1,8 @@
 class_name Map3DCommanderFigure
 extends RefCounted
-## The mounted commander's model (scenes/models/units/commander.tscn; spec
-## 2026-11-27-commander-figure-design): one mesh of two surfaces, the body, horse and
-## staff on the atlas and the banner's CLOTH, which carries its realm's flag.
+## The mounted commander's model (scenes/models/units/commander.tscn): one mesh of
+## two surfaces, the body, horse and staff on the atlas and the banner's CLOTH, which
+## carries its realm's flag.
 
 const SCENE := "res://scenes/models/units/commander.tscn"
 const CLOTH := "banner_cloth"  ## the cloth surface's material name in the .glb

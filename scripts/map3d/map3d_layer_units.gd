@@ -18,7 +18,7 @@ const MARCH := "MARCH"
 ## Degrees a second a piece turns (instant turning read as a glitch).
 @export var turn_deg_per_s := 220.0
 ## How far behind a held line its camp is pitched, in the model's own metres
-## past the line's half depth (spec 2026-10-11-war-room-front-line-design §3).
+## past the line's half depth.
 @export var camp_back_m := 6.0
 ## Camp facilities relative to the regiment figure scale.
 @export var camp_size_ratio := 0.45
@@ -41,7 +41,7 @@ var _battle := Map3DBattleSignals.new()
 var _scouts := Map3DUnitScout.new()  ## the fans of the marching crown units
 var _camps := Map3DUnitCamps.new()  ## the camps pitched behind held lines
 var _sound := Map3DUnitSound.new()  ## the marching pieces' loops
-## How solid a GHOST's figures stand (spec 2026-10-10-player-sight-and-ghosts),
+## How solid a GHOST's figures stand,
 ## 1 opaque — see-through as a courier's fading piece (Map3DCourierRide.apply).
 @export_range(0.0, 1.0) var ghost_alpha := 0.35
 
@@ -61,7 +61,7 @@ var shown := false
 var _build := Map3DUnitBuild.new()
 var _walk := Map3DUnitWalk.new()
 var _act := Map3DUnitAction.new()
-var _duels := Map3DDuelDriver.new()  ## the front ranks' duels (spec 2026-11-16 infantry duels)
+var _duels := Map3DDuelDriver.new()  ## the front ranks' duels
 ## code -> the piece's box on screen, design px. What a click hits.
 var _rects: Dictionary = {}
 var _unboxed: Dictionary = {}  ## the battle pieces whose boxes are owed (screen_rects)

@@ -1,9 +1,7 @@
 extends SessionTest
-## MANORS on the 3D map (spec
-## 2026-09-19-map3d-manor-themes-design; ECONOMY folded into it the same day):
-## the ground wears each manor's house colour (ManorPalette) (a LUT the patched Terrain3D shader reads), the
-## cell edges are ruled in, and a click on land picks the manor. The fixture
-## world has no Terrain3D — the shader patch is skipped there — so these
+## MANORS on the 3D map (ECONOMY folded into it the same day): the ground wears each manor's house colour
+## (ManorPalette) (a LUT the patched Terrain3D shader reads), the cell edges are ruled in, and a click on
+## land picks the manor. The fixture world has no Terrain3D — the shader patch is skipped there — so these
 ## tests hold the LUT, the edges and the picking.
 
 const RunDir := preload("res://tests/run_dir.gd")
@@ -170,8 +168,7 @@ func test_hovering_a_manor_names_it_and_its_holder() -> void:
 
 # --- the output badges (ECONOMY's, folded into MANORS) -------
 
-## The busiest manor whose badge the fog still allows to show (Intel, spec
-## §1: a badge is a true output figure, so only a manor of a
+## The busiest manor whose badge the fog still allows to show (Intel: a badge is a true output figure, so only a manor of a
 ## province the crown controls wears one) — every test below needs a manor
 ## whose badge actually draws.
 ## Found once: every test starts the same campaign (seed 42), whose answer
@@ -264,7 +261,7 @@ func test_the_hud_draws_the_badges() -> void:
 	assert_gt(v._hud.badges().drawn_count(), 0)
 
 
-## The badges are cut once per camera pose (final review 2026-09-20): the HUD's
+## The badges are cut once per camera pose: the HUD's
 ## draw and Map3DPicker.pick_at both ask for them every frame the pointer moves,
 ## so a second call at the same pose is the SAME array, and a moved camera a new
 ## one — Map3DHudLandmarks.marks()' rule.

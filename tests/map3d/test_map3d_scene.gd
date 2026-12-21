@@ -1,5 +1,5 @@
 extends SessionTest
-## The 3D map is an AUTHORED scene (spec 2026-09-20 §2, "clicking a
+## The 3D map is an AUTHORED scene ("clicking a
 ## node in the editor shows the real picture"): the tree, flags and anchors
 ## live in scenes/map3d/world_map_3d.tscn; nothing generated at runtime is
 ## ever saved into it.

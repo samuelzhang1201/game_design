@@ -1,9 +1,8 @@
 extends GutTest
-## The mixed fight in the duel driver (Map3DDuelDriver + Map3DDuelScrum; spec
-## 2026-11-21-infantry-melee-scrum-design.md): both ranks of two opposed
-## infantry sides leave their blocks for the fighting zone of their unit
-## pairing (spec 2026-12-03-battle-standoff-and-lanes §3), keep their space,
-## pair nearest across it.
+## The mixed fight in the duel driver (Map3DDuelDriver + Map3DDuelScrum):
+## both ranks of two opposed infantry sides leave their blocks for the
+## fighting zone of their unit pairing, keep their space, pair nearest across
+## it.
 
 const SuiteData = preload("res://tests/suite_data.gd")
 const ART := {"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
@@ -223,7 +222,7 @@ func test_no_scrum_against_unseen_figures() -> void:
 
 
 func test_each_pairing_fights_in_its_own_zone_archers_stay_out() -> void:
-	# spec 2026-12-03 §3: units never fight in front of one another; archers own no lane
+	# units never fight in front of one another; archers own no lane
 	var att := {"A1": _piece(4, 0, 0, -1), "A2": _piece(4, 20, 0, -1), "A3": _piece(4, 40, 0, -1),
 		"AR": _piece(4, 60, 0, -1, "bowman")}
 	var def := {"B1": _piece(4, 0, 8, 1), "B2": _piece(4, 20, 8, 1)}
@@ -256,7 +255,7 @@ func test_each_pairing_fights_in_its_own_zone_archers_stay_out() -> void:
 
 
 func test_a_unit_standing_off_keeps_its_line() -> void:
-	# spec 2026-12-03 §3: a unit standing off (kernel) has no lane and stands on its line
+	# a unit standing off (kernel) has no lane and stands on its line
 	var att := {"A1": _piece(4, 0, 0, -1), "A2": _piece(4, 20, 0, -1)}
 	var def := {"B1": _piece(4, 0, 8, 1), "B2": _piece(4, 20, 8, 1)}
 	var pieces := _fight(att, def)
@@ -273,9 +272,9 @@ func test_a_unit_standing_off_keeps_its_line() -> void:
 
 
 func test_the_battlefield_is_drawn_between_the_units_lines() -> void:
-	# 2026-12-05: 混战战场就是双方对峙的中间那一块. A's front stands at 0 and B's at 8 (figures 2 tall),
-	# but A's saved LINE lies 6 behind it (BattleDeployment.line_offset_m, hung as `line_back`): the open
-	# ground runs -6..8, so the zone is centred at 1, not at 4 midway between the units as they stand
+	# The mixed fight is the ground between the two lines. A's front stands at 0 and B's at 8 (figures 2 tall), but A's saved LINE lies 6
+	# behind it (BattleDeployment.line_offset_m, hung as `line_back`): the open ground runs -6..8, so the
+	# zone is centred at 1, not at 4 midway between the units as they stand
 	var a := _piece(10, 0, 0, -1)
 	var b := _piece(10, 0, 8, 1)
 	var pieces := _fight({"A": a}, {"B": b})
@@ -294,7 +293,7 @@ func test_the_battlefield_is_drawn_between_the_units_lines() -> void:
 
 
 func test_a_figure_charges_into_the_fight_and_walks_after() -> void:
-	# 2026-12-05: 战斗开始后快速行进到战场双方战斗
+	# once the battle starts the figures charge into the fight
 	var f := {"key": "A:1", "xz": Vector2.ZERO, "h": 1.0, "scrum": 1, "child": {"stand_deg": 0.0, "clip_s": 1.0, "stride_m": 2.0}}
 	var foe := {"key": "B:1", "xz": Vector2(0, 9)}
 	var scrum := Map3DDuelScrum.new()
@@ -318,8 +317,8 @@ func test_a_figure_charges_into_the_fight_and_walks_after() -> void:
 
 
 func test_a_walking_figure_keeps_its_way_through_small_pushes() -> void:
-	# critic 2026-11-22: a walk restarted by every small push re-begins its turn into its way, so the
-	# figure moved sideways at a slow cadence (a glide); while it walks only a long change re-aims it
+	# a walk restarted by every small push re-begins its turn into its way, so the figure moved
+	# sideways at a slow cadence (a glide); while it walks only a long change re-aims it
 	var f := {"key": "A:1", "xz": Vector2.ZERO, "h": 1.0, "scrum": 1, "child": {"stand_deg": 0.0}}
 	var foe := {"key": "B:1", "xz": Vector2(0, 5)}
 	var scrum := Map3DDuelScrum.new()
@@ -336,7 +335,7 @@ func test_a_walking_figure_keeps_its_way_through_small_pushes() -> void:
 
 
 func test_a_figure_left_waiting_at_its_reach_steps_back() -> void:
-	# final review: under the scrum a figure whose partner went mid-turn waited displaced for good
+	# under the scrum a figure whose partner went mid-turn waited displaced for good
 	var a := _piece(10, 0, 0, -1)
 	var b := _piece(10, 0, 8, 1)
 	var pieces := _fight({"A": a}, {"B": b})
@@ -355,9 +354,9 @@ func test_a_figure_left_waiting_at_its_reach_steps_back() -> void:
 
 
 func test_a_wide_battle_fights_where_its_units_stand() -> void:
-	# final review: points spread over the whole front sent men tens of metres across a battle of several
+	# points spread over the whole front sent men tens of metres across a battle of several
 	# units a side; a point stays near its stand along the front. A unit facing no foe turns to the nearest
-	# (spec 2026-12-03 §3, ruling 5): every unit the kernel has fighting is seen fighting
+	# every unit the kernel has fighting is seen fighting
 	var att := {"A1": _piece(4, 0, 0, -1), "A2": _piece(4, 80, 0, -1)}
 	var def := {"B1": _piece(4, 0, 8, 1)}
 	var pieces := _fight(att, def)

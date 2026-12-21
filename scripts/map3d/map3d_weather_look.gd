@@ -1,8 +1,8 @@
 @tool
 class_name Map3DWeatherLook
 extends Resource
-## How the weather is DRAWN on the 3D map (spec 2026-09-29-weather-visuals;
-## the look is edited in the editor) —
+## How the weather is DRAWN on the 3D map
+## (the look is edited in the editor) —
 ## scenes/map3d/weather_look.tres. The ground's weather stage is spliced into
 ## the shader Terrain3D generates, so it has no material of its own to save:
 ## its uniforms are these, handed over by Map3DLayerWeather (`weather_<name>`).
@@ -28,8 +28,8 @@ const PATH := "res://scenes/map3d/weather_look.tres"
 @export var warp_scale_m := 3000.0
 
 @export_group("Cell")
-## A province's weather is a CELL round its centre (天气效果
-## 不用铺满整个省份，再小一点): whole out to `cell_core` of its radius, gone by
+## A province's weather is a CELL round its centre: whole out to
+## `cell_core` of its radius, gone by
 ## `cell_edge` (the whole province still slows a march; the HUD mark names it),
 ## its rim wobbled by `cell_wobble` of the radius so no cell is a circle.
 @export var cell_core := 0.35
@@ -80,7 +80,7 @@ const PATH := "res://scenes/map3d/weather_look.tres"
 @export var snow_rough := 0.7
 @export var snow_detail := 0.15
 @export var snow_soft := 0.35
-## How much of its snow a wood shows from above (visual review 2026-10-05: a
+## How much of its snow a wood shows from above (a
 ## snowfall over a forest painted it out as a white blob): the crowns keep
 ## their dark, snow lies only between them.
 @export var snow_wood := 0.25

@@ -1,6 +1,6 @@
 class_name Map3DGroundRelief
 extends RefCounted
-## The relief's sky occlusion on the ground (visual review 2026-10-05: the
+## The relief's sky occlusion on the ground (the
 ## land read flat at the opening zoom). The sun rides high,
 ## so the slopes facing the camera get little modelling from it; the light
 ## the map lacked is the SKY's — a valley floor, a terrace's foot and a gorge

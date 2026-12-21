@@ -1,7 +1,7 @@
 class_name Map3DHouseMaterials
 extends RefCounted
 ## The house meshes' surfaces as Map3DLayerHouses draws them (moved out of the
-## layer, perf 2026-10-02, to keep it small). Every surface's material is
+## layer, to keep it small). Every surface's material is
 ## AUTHORED in its house type's scene (scenes/models/buildings/<type>.tscn,
 ## each house model is a scene, edited in the editor) —
 ## house_surface.gdshader with its texture, roughness and role; the layer

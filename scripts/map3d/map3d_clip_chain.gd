@@ -1,9 +1,8 @@
 class_name Map3DClipChain
 extends RefCounted
 ## An action that names SEVERAL clips (army_art.csv `chains`, e.g. the infantry's
-## `ATTACK:ATTACK;SLASH;ATTACK_VAR1`) is a chain (士兵的动作能够
-## 根据实际情况做出自动的选择): each figure plays one of its clips ONCE, stands
-## in its guard (map3d_animation.csv's chain_guard row: GARRISON) for a pause, then plays the next. Which clip and how
+## `ATTACK:ATTACK;SLASH;ATTACK_VAR1`) is a chain (a soldier picks his move by
+## the moment): each figure plays one of its clips ONCE, stands in its guard (map3d_animation.csv's chain_guard row: GARRISON) for a pause, then plays the next. Which clip and how
 ## long a pause are hashed from the regiment, the figure and the strike's count
 ## (Map3DMarchLag.unit), so a rank never strikes in step and a replay looks the
 ## same. View-only: the kernel never sees it.

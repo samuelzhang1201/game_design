@@ -109,7 +109,7 @@ func test_a_militia_wears_its_own_figure_and_no_other_unit_of_its_arm_does() -> 
 	assert_almost_eq(float(built["height_m"]), 1.7051, 0.001)
 
 
-## The front-rank duel and the falls (spec 2026-11-26-militia-figure-wiring-design steps 1 and 1b), and its
+## The front-rank duel and the falls, and its
 ## pivot pair.
 func test_the_militia_duels_and_falls() -> void:
 	var repo: DataRepository = SuiteData.repo()

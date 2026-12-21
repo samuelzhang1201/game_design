@@ -23,10 +23,10 @@ static func world_to_pack(world: Dictionary, xz: Vector2) -> Vector2:
 
 
 ## Every world XZ of a dictionary as its pack pixel, keyed the same. The WAR
-## ROOM's pieces stand where the 3D map DRAWS each regiment (
-## 位置一定要和大地图一致): Map3DView.unit_pack_positions steps the units layer
-## at no time passed first, so a view put away under the room answers where it
-## WILL draw each piece the moment it is shown again at this share of the day.
+## ROOM's pieces stand where the 3D map DRAWS each regiment:
+## Map3DView.unit_pack_positions steps the units layer at no time passed
+## first, so a view put away under the room answers where it WILL draw each
+## piece the moment it is shown again at this share of the day.
 static func world_to_pack_all(world: Dictionary, xz_by_key: Dictionary) -> Dictionary:
 	var out: Dictionary = {}
 	for k: Variant in xz_by_key:
@@ -118,8 +118,7 @@ static func metres_per_pixel(distance: float, fov_deg: float, view_height_px: fl
 
 
 ## The farthest the camera may sit while its SCALE BAR still reads at or
-## under `max_units` of the pack's own measure ("设置zoom
-## out标尺最多150km"). The bar lands on MapGeometry.nice_step's 1-2-5 ladder,
+## under `max_units` of the pack's own measure. The bar lands on MapGeometry.nice_step's 1-2-5 ladder,
 ## so a cap of 150 km prints as 100 km: the distance returned is the one just
 ## under the next rung (200). INF when there is nothing to measure, so a
 ## caller can min() it with its own ceiling.
@@ -139,8 +138,7 @@ static func distance_for_span(units: float, units_per_metre: float, bar_max_px: 
 		/ (2.0 * tan(deg_to_rad(fov_deg) * 0.5))
 
 
-## How a zoom is named: by the SCALE BAR ("是比例尺，
-## 不是高度") — the camera distance at which the bar's full run
+## How a zoom is named: by the SCALE BAR, not the height — the camera distance at which the bar's full run
 ## (map_scale_bar_max_px) spans `units` of the pack's measure, so the bar
 ## reads the 1-2-5 rung at or under it (25 -> "20 km"; 50 -> "50 km").
 static func distance_for_bar(repo: DataRepository, meta: Dictionary, units: float,
@@ -185,9 +183,9 @@ static func threshold_from_share(ceiling: float, bottom: float, share: float) ->
 	return ceiling - share * (ceiling - bottom)
 
 
-## The settlement dot's near threshold in world metres (2026-09-21
-## ruling): the farthest map3d_dot_min_view_share of the RIGHT-NOW reachable
-## range (zoom_ceiling_m, which depends on `meta` and the view's own height
+## The settlement dot's near threshold in world metres: the farthest
+## map3d_dot_min_view_share of the RIGHT-NOW reachable range
+## (zoom_ceiling_m, which depends on `meta` and the view's own height
 ## through the scale bar cap) counted down toward map3d_zoom_min_m. The one
 ## place this is computed — Map3DContext.settlement_rects() and
 ## Map3DLayerSettlements (build and apply_scale, the latter because a resize

@@ -90,9 +90,9 @@ func test_strength_is_fit_men_per_mille_of_the_headcount() -> void:
 	assert_eq(ArmySystem.fit_permille(repo, state, code), 0, "no fit personnel remain")
 
 
-## A held regiment's piece stands in a LINE (spec 2026-10-11-war-room-front-
-## line-design §2, the architect's T2.1 / T2.2): one rank abreast from
-## army_formations.csv line_slots, picked by the stance's formation.
+## A held regiment's piece stands in a LINE (the architect's T2.1 / T2.2):
+## one rank abreast from army_formations.csv line_slots, picked by the
+## stance's formation.
 func test_the_nine_figure_line_is_one_rank_abreast() -> void:
 	var nine := Map3DFormation.tier_of(repo, 1000)
 	assert_eq((nine["line_slots"] as Array).size(), 9)

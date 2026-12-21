@@ -1,7 +1,7 @@
 class_name Map3DUnitDress
 extends RefCounted
-## Each map figure's tunic in its realm's colour (spec 2026-11-21-infantry-melee-scrum-design,
-## step 1: the sides of a mixed fight told apart at a glance). A figure mesh of an arm listed in
+## Each map figure's tunic in its realm's colour
+## (step 1: the sides of a mixed fight told apart at a glance). A figure mesh of an arm listed in
 ## GameArt.UNIT_REALM_TINT takes that table's overlay material (it paints the model's tunic mask
 ## over the scene's own material, which the WAR ROOM's tin and ink keep reading) and the realm's
 ## colour as its `realm_tint` instance parameter. An arm with no entry keeps its own colours; a mesh

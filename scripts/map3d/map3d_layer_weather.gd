@@ -1,6 +1,6 @@
 class_name Map3DLayerWeather
 extends RefCounted
-## The weather's LOOK on the 3D map (spec 2026-09-29-weather-visuals): the
+## The weather's LOOK on the 3D map: the
 ## Map3DWeatherField of this spell and the next handed to the patched Terrain3D
 ## shader (Map3DGroundTint's weather_* uniforms) and turned from one to the
 ## other over the spell's last `blend_days` by the day's progress,
@@ -142,7 +142,7 @@ func step() -> void:
 		_take_next()  # nothing re-indexes the field under a worker
 		if key == _key and now_spell == _spell + 1 and not _next.is_empty():
 			# The spell turned as spells do: the next field is this one, and the
-			# one after it is built on a worker (perf 2026-10-02: ~13 ms on the
+			# one after it is built on a worker (~13 ms on the
 			# frame the spell turned). Until it lands the next slot wears this
 			# spell's images; the blend toward it starts only at the spell's end.
 			_now = _next

@@ -1,7 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The impact's pure curves (Map3DImpact; spec 2026-11-21-infantry-melee-scrum-design.md):
-## the hit-stop window, hand-computed.
+## The impact's pure curves (Map3DImpact): the hit-stop window, hand-computed.
 
 
 func test_held_is_the_hitstop_window() -> void:

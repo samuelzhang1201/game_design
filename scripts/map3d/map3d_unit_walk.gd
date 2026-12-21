@@ -95,7 +95,7 @@ func turn_piece(ctx: Map3DContext, game: Map3DGameView, code: String, piece: Dic
 
 
 ## Stand a marching piece where it is SHOWN, at the camera's scale, facing its
-## way, SEATED on its footprint (Map3DUnits.seat; 2026-09-24: 斜面上兵人的一部分会被地图盖住).
+## way, SEATED on its footprint (Map3DUnits.seat), so no part of a figure sinks into the slope.
 ## Its scale is kept on the piece (`camp_scale`).
 func seat(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, code: String, piece: Dictionary) -> void:
 	var repo := ctx.repo

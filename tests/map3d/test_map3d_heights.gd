@@ -1,5 +1,5 @@
 extends SessionTest
-## HEIGHTS on the 3D map (spec 2026-09-19-map3d-heights).
+## HEIGHTS on the 3D map.
 
 const RunDir := preload("res://tests/run_dir.gd")
 var _fixture := RunDir.dir("map3d_heights").path_join("test_map3d_heights_world.tscn")
@@ -162,7 +162,7 @@ func test_marks_never_overlap() -> void:
 			assert_false((marks[i]["rect"] as Rect2).intersects(marks[j]["rect"]))
 
 ## A mark and its height lie wholly inside the view: a number cut by the
-## edge reads as a wrong number (Task 7 look pass).
+## edge reads as a wrong number.
 func test_marks_lie_wholly_in_the_view() -> void:
 	var v := _view()
 	v.set_manor_theme("heights")
@@ -225,19 +225,6 @@ func test_the_legend_names_the_tier_lines_under_heights() -> void:
 		assert_almost_eq(float(ticks[i]["y"]), box.end.y - h * float(want[i][1]) / top_m, 0.01)
 		assert_true(float(ticks[i]["y"]) >= box.position.y and float(ticks[i]["y"]) <= box.end.y, "inside the ramp")
 
-## test_a_click_on_a_settlement_dot_beside_a_mark_opens_the_settlement was
-## removed here (final review): it probed a two-tier pick_reach_px
-## (a tight "exact dot" that always beat a mark, inside a looser "click
-## floor" that could lose to a mark's grown rect) which 2026-09-20
-## change 3 replaced with pick_reach_px as the settlement's ONE click
-## geometry — see map3d_picker.gd's pick_at doc comment: "a settlement
-## within reach always beats a mark". The test's probe point was constructed
-## to sit inside a settlement's reach BY CONSTRUCTION (c.distance_to(at) <
-## r), which under the current, single-geometry pick_at guarantees a burg
-## regardless of whether marks are consulted before or after it, so the
-## assertion could never fail and the precedence it named no longer exists
-## as a concept to test.
-
 ## Landmarks keep off the legend's box, bottom-left.
 func test_marks_keep_off_the_legend() -> void:
 	var v := _view()
@@ -256,7 +243,7 @@ func test_marks_keep_off_the_legend() -> void:
 	for mk: Map3DLandmarkMark in v._hud.landmarks().marks():
 		assert_false(mk.rect.intersects(box), "mark %d over the legend" % mk.cell)
 
-## The marks are cut once per camera pose (Task 7 bench): asked again at the
+## The marks are cut once per camera pose: asked again at the
 ## same pose they are the same cut; a moved camera cuts them anew.
 func test_marks_are_cut_once_per_pose() -> void:
 	var v := _view()

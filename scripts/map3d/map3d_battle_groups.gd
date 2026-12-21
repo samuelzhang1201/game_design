@@ -125,11 +125,11 @@ static func tick(piece: Dictionary, delta: float) -> bool:
 	return true
 
 
-## Where a group's figure is DRAWN now: on its saved point, or walking to it
-## over `map3d_battle_walk_s` from where it last stood (
-## 进入对峙的动画非常突兀); a duel's step from where it stands (in, to a blow's reach, out
-## or up: `step_facing` / `step_up`) over `paced_s` instead, so its MARCH plays at its
-## own cadence (Map3DDuelPace.step_rate). View-only; the saved point is never moved.
+## Where a group's figure is DRAWN now: on its saved point, or walking to it over
+## `map3d_battle_walk_s` from where it last stood; a duel's step from where it stands
+## (in, to a blow's reach, out or up: `step_facing` / `step_up`) over `paced_s`
+## instead, so its MARCH plays at its own cadence (Map3DDuelPace.step_rate).
+## View-only; the saved point is never moved.
 static func walk_figure(repo: DataRepository, piece: Dictionary, child: Dictionary, xz: Vector2, yaw: float,
 		k := 0.0) -> Dictionary:
 	var to := {"xz": xz, "yaw": yaw}
@@ -272,7 +272,7 @@ static func place(ctx: Map3DContext, cam: Map3DCameraView, piece: Dictionary, an
 		if child.get("stand_key", []) != stand or not group.has("bounds_world"):
 			child["stand_key"] = stand
 			# seated as a marching piece is (Map3DUnitRig.seat): tilted with its own ground, never
-			# raised to the highest point under its footprint (2026-12-01: 飘在地图上)
+			# raised to the highest point under its footprint
 			var sit := Map3DUnits.seat_at(repo, ctx.height_at, xz, child["extent"], yaw, k)
 			var y := float(sit["y"]) + float(child["height_m"]) * k * repo.bal("map3d_unit_seat_clear") - repo.bal("map3d_unit_sink_m")
 			node.global_transform = Transform3D(seat_basis(sit["normal"], yaw).scaled(Vector3.ONE * k), Vector3(xz.x, y, xz.y))
@@ -352,11 +352,10 @@ static func saved_xz(ctx: Map3DContext, piece: Dictionary, group: Dictionary) ->
 	return ctx.to_world(pack_px)
 
 
-## Where a group's figure STANDS, world XZ (行军和对峙时兵人的
-## 位置不变): its saved point drawn in toward the unit's place (`centre`, the
-## layer's) across and along the saved facing by `close`, so neighbours stand
-## the ordinary block's pitch apart. View-only; a piece given neither stands
-## on its saved points.
+## Where a group's figure STANDS, world XZ: its saved point drawn in toward
+## the unit's place (`centre`, the layer's) across and along the saved facing
+## by `close`, so neighbours stand the ordinary block's pitch apart.
+## View-only; a piece given neither stands on its saved points.
 static func stand_xz(ctx: Map3DContext, piece: Dictionary, group: Dictionary) -> Vector2:
 	var saved := saved_xz(ctx, piece, group)
 	if not piece.has("close") or not piece.has("centre"):

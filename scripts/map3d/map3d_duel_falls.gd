@@ -1,6 +1,6 @@
 class_name Map3DDuelFalls
 extends RefCounted
-## The fallen of the duels (Map3DDuelDriver's falling; 前排倒，后排补位): which
+## The fallen of the duels (Map3DDuelDriver's falling: the front rank falls, the rear steps up): which
 ## figures fall for a unit's losses (Map3DFall.plan), each body playing its
 ## death, holding, fading and freed, and the man walking up into its slot held
 ## back until it lies. It owns the bodies and the losses shown.

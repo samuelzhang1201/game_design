@@ -1,10 +1,9 @@
 class_name Map3DHudRuler
 extends Map3DHudPiece
-## The MARCH aim's ruler on the 3D map's HUD, over the
-## scale bar: draped on the ground, the reading the HORIZONTAL ground distance
-## in the pack's own measure (map_units_per_metre); ticks on the 1-2-5 step at
-## the target's scale. The MEASUREMENT tab's free ruler it also drew went
-## (移除measurement tab和相关功能).
+## The MARCH aim's ruler on the 3D map's HUD, over the scale bar: draped on
+## the ground, the reading the HORIZONTAL ground distance in the pack's own
+## measure (map_units_per_metre); ticks on the 1-2-5 step at the target's
+## scale. The MEASUREMENT tab's free ruler it also drew went.
 
 
 var _eta_key := ""
@@ -17,9 +16,9 @@ func _process(_delta: float) -> void:
 		queue_redraw()
 
 
-## Days for a courier sent now to reach the column (spec 2026-09-27-courier-core
-## §2): one Dijkstra per aim, not per frame — the route depends only on where
-## the column stands, and the weather only on the day.
+## Days for a courier sent now to reach the column: one Dijkstra per aim, not
+## per frame — the route depends only on where the column stands, and the
+## weather only on the day.
 func _courier_eta(code: String) -> int:
 	var st := src.game.state()
 	var reg := Units.row(ctx.repo, code, src.game.state())
@@ -38,13 +37,12 @@ func _draw() -> void:
 	_draw_aim()
 
 
-## A MARCH being aimed: the measuring ruler from the
-## regiment's piece to the ground under the pointer, in the player's own
-## realm colour and ending in an arrowhead, reading the distance and the days
-## it will take, walked over the ground and the weather on the way
-## (ArmyRoute.march_days_between) — the card's "days out" figure. Through its
-## waypoints it runs along the CURVE the column will walk (ArmyRoute.curve_px,
-## spec 2026-10-07-march-waypoints), each waypoint a small ring to grab
+## A MARCH being aimed: the measuring ruler from the regiment's piece to the
+## ground under the pointer, in the player's own realm colour and ending in an
+## arrowhead, reading the distance and the days it will take, walked over the
+## ground and the weather on the way (ArmyRoute.march_days_between) — the
+## card's "days out" figure. Through its waypoints it runs along the CURVE the
+## column will walk (ArmyRoute.curve_px), each waypoint a small ring to grab
 ## (Map3DRouteEdit), and measures along it.
 func _draw_aim() -> void:
 	var code: String = src.aim.code
@@ -87,7 +85,7 @@ func _draw_aim() -> void:
 			if t != null:
 				ticks.append(t)
 	# ONE arrival day: the courier's ride, then the march over the ground and
-	# the weather it will meet (spec 2026-10-06 §6)
+	# the weather it will meet
 	var days := 0
 	var st := src.game.state()
 	if st != null and ArmyRoute.day_march_m(repo, st, code) > 0:

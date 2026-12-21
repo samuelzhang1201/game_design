@@ -1,13 +1,9 @@
 class_name Map3DCommanderRider
 extends Node3D
-## A unit's mounted commander on the map (spec 2026-11-27-commander-figure-design): one rider
-## under his realm's banner, alone and centred ahead of his unit's first rank; in a battle, on
-## his unit's LEFT REAR seen facing the enemy: clear outside the left-rear corner of its block on
-## its stand-off line, forming, standing off and fighting alike (2026-12-05: 双方的指挥官各占
-## 一角), so two opposed commanders stand on opposite corners of the battlefield. He RIDES to it round the unit's left flank. He is a child of the unit's piece (Map3DUnitDress.sync hangs him
-## there), so he is shown, hidden and freed with it; each frame he reads the piece and stands,
-## sizes and plays himself. He is no formation slot, no figure of the piece and no number: neither
-## the kernel nor the save knows him. Never reaches for the session.
+## A unit's mounted commander on the map: one rider under his realm's banner, alone and centred ahead of his unit's first rank; in a battle, on his unit's LEFT REAR seen facing the enemy:
+## clear outside the left-rear corner of its block on its stand-off line, forming, standing off and fighting alike, so two opposed commanders stand on opposite corners of the battlefield.
+## He RIDES to it round the unit's left flank. He is a child of the unit's piece (Map3DUnitDress.sync hangs him there), so he is shown, hidden and freed with it; each frame he reads the
+## piece and stands, sizes and plays himself. He is no formation slot, no figure of the piece and no number: neither the kernel nor the save knows him. Never reaches for the session.
 
 const NAME := "Commander"
 const BATTLE := "physical_groups"
@@ -252,16 +248,16 @@ func _gait_m(gallop: bool) -> float:
 	return _repo.bal("map3d_commander_gallop_stride_m" if gallop else "map3d_commander_walk_stride_m") / maxf(_clip_s(_gait), 0.0001)
 
 
-## His place in the piece's own flat frame (x right, z to the rear, the front −z; a battle
-## block's root is upright and unscaled at the unit's place): centred ahead of the first rank; in
-## a battle block — forming, standing off and in the `fight` alike — clear outside the LEFT-REAR
-## corner of the block as it stands on its stand-off LINE (2026-12-05: 双方的指挥官各占一角
-## 设置一个矩形): outside its left file by `map3d_commander_rear_gap` of his lengths, behind its rear
-## rank by `map3d_commander_corner_back`. The line is where his men are (walking in he comes with
-## them; one gone into the fight counts where it stands), moved back by `Map3DDuelScrum.line_back`
-## once the kernel has stepped the unit up to the middle to fight, so he never rides forward with
-## them, let alone into the crowd. Ridden to from where he stands
-## (Map3DCommanderWay), then planted on his own ground like every figure (Map3DUnitRig.plant).
+## His place in the piece's own flat frame (x right, z to the rear, the front −z; a battle block's
+## root is upright and unscaled at the unit's place): centred ahead of the first rank; in a battle
+## block — forming, standing off and in the `fight` alike — clear outside the LEFT-REAR corner of
+## the block as it stands on its stand-off LINE: outside its left file by
+## `map3d_commander_rear_gap` of his lengths, behind its rear rank by
+## `map3d_commander_corner_back`. The line is where his men are (walking in he comes with them;
+## one gone into the fight counts where it stands), moved back by `Map3DDuelScrum.line_back` once
+## the kernel has stepped the unit up to the middle to fight, so he never rides forward with them,
+## let alone into the crowd. Ridden to from where he stands (Map3DCommanderWay), then planted on
+## his own ground like every figure (Map3DUnitRig.plant).
 func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, delta: float) -> void:
 	var face := Vector2(0.0, -1.0)
 	var points := PackedVector2Array()

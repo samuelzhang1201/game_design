@@ -237,7 +237,7 @@ func test_clear_terrain_keeps_the_join_fade() -> void:
 	assert_almost_eq(float(cleared[1]["end_fade_m"]), 20.0, 0.001)
 
 
-# --- densify (final review) ----------------------------------
+# --- densify ----------------------------------
 
 const BEND_TEXT := '{"rivers": [{"code": "b", "points": [[0, 0, 10, 6, 0], [50, 0, 9, 10, 0], ' \
 	+ '[90, 30, 8, 14, 0], [100, 80, 7, 20, 1]]}]}'

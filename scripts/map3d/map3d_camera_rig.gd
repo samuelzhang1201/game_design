@@ -1,13 +1,13 @@
 @tool
 class_name Map3DCameraRig
 extends Node3D
-## The 3D map's camera (spec 2026-09-20 §1): a target on the ground, a
+## The 3D map's camera: a target on the ground, a
 ## distance, a yaw, and a tilt that follows the distance (Map3DGeometry). The
 ## pose lives in the context — every layer reads it there — and each move
 ## ends in cam.camera_moved. A press on the compass eases the view back to
 ## north over map3d_compass_reset_s.
 
-## Editor preview (Task 22): an UNOWNED camera of its own over the map's
+## Editor preview: an UNOWNED camera of its own over the map's
 ## centre at the opening zoom, so the other layers' previews are seen from
 ## where the game opens and nothing is written to the scene's own RigCamera.
 @export var preview := false: set = set_preview
@@ -37,7 +37,7 @@ func set_preview(on: bool) -> void:
 		_camera = get_node_or_null("RigCamera") as Camera3D
 		if _camera != null:
 			# The preview camera is gone: the scene's own must take the view
-			# back, or the SubViewport draws nothing (Task 22 review). The
+			# back, or the SubViewport draws nothing. The
 			# `current` this writes is cleared again before any save
 			# (Map3DPreview.reset).
 			_camera.make_current()
@@ -95,7 +95,7 @@ func camera() -> Camera3D:
 
 
 ## Where the view opens: the scale bar spanning map3d_zoom_start_scale of the
-## pack's measure (初始默认…25km, by the scale bar).
+## pack's measure (25 km by the scale bar).
 func start_distance() -> float:
 	return Map3DGeometry.distance_for_bar(ctx.repo, ctx.meta,
 		ctx.repo.bal("map3d_zoom_start_scale"), cam.view_size.y)
@@ -103,7 +103,7 @@ func start_distance() -> float:
 
 ## The farthest the rig may sit: screens/map3d/balance.csv's ceiling, and never so far that
 ## the SCALE BAR would read above map3d_zoom_max_scale of the pack's own
-## measure ("设置zoom out标尺最多150km" — 150 km lands on the
+## measure (150 km at most, which lands on the
 ## ladder's 100 km rung). Before the view has a size there is no bar to read,
 ## so only the ceiling applies.
 func max_distance() -> float:
@@ -139,7 +139,7 @@ func apply() -> void:
 
 ## While true (the view handling a frame's input events), apply() moves the
 ## camera at once but holds camera_moved; flush() tells the listeners once
-## (perf 2026-10-02: a trackpad sends several gestures a frame, and each
+## (a trackpad sends several gestures a frame, and each
 ## re-placed every piece, re-checked the houses and redrew the HUD).
 var hold_moved := false
 var _moved_held := false

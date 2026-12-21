@@ -78,7 +78,7 @@ func _cut(ctx: Map3DContext, game: Map3DGameView) -> void:
 		if pieces.has(key):
 			drawn[key] = true
 			walk.put(key, ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo, Vector2i(int(g["x_m"]), int(g["y_m"])))))
-	for code: String in pieces.keys():  # no longer drawn: FREED, not hidden (hidden ones piled up, perf P0 2026-10-11)
+	for code: String in pieces.keys():  # no longer drawn: FREED, not hidden (hidden ones pile up)
 		if not drawn.has(code): part(ctx, game, code)
 	live = drawn.keys()
 

@@ -1,5 +1,5 @@
 extends SessionTest
-## Map3DCameraRig and Map3DInput (spec 2026-09-20 §1): the pose lives in the
+## Map3DCameraRig and Map3DInput: the pose lives in the
 ## context and the rig moves it; the input says which events the view takes.
 
 const RunDir := preload("res://tests/run_dir.gd")
@@ -56,9 +56,9 @@ func test_the_rig_pans_zooms_and_turns_through_the_context() -> void:
 	assert_eq(v.context().cam.yaw, c.cam.yaw)
 
 
-## Perf 2026-10-02: a trackpad sends several gestures a frame; each moved the
-## camera at once but told the listeners (pieces, houses, HUD) every time.
-## Through the view's input they hear ONE camera_moved a frame.
+## a trackpad sends several gestures a frame; each moved the camera at once
+## but told the listeners (pieces, houses, HUD) every time. Through the
+## view's input they hear ONE camera_moved a frame.
 func test_a_frames_gestures_tell_the_listeners_once() -> void:
 	var v := _view()
 	var c := v.context()
@@ -118,7 +118,7 @@ func after_all() -> void:
 
 
 ## Zooming out stops where the SCALE BAR would read past its cap 
-## ("设置zoom out标尺最多150km"; the 1-2-5 ladder makes that 100 km).
+## (150 km; the 1-2-5 ladder makes that 100 km).
 func _bar_reading(v: Map3DView) -> float:
 	var bar := Map3DHud.scale_bar_for(v.context().cam.metres_per_pixel() * Map3DGeometry.map_units_per_metre(v.context().repo.map_info, v.context().meta),
 		session.kernel.data.bal("map_scale_bar_max_px"), Map3DGeometry.map_unit(v.context().repo.map_info, v.context().meta))

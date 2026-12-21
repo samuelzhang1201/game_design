@@ -18,7 +18,7 @@ func badges() -> Array:
 		return []
 	# Asked twice a frame while the pointer moves under MANORS — the HUD's draw
 	# and Map3DPicker.pick_at — so it is cut once per camera pose, exactly as
-	# Map3DHudLandmarks.marks() is (final review 2026-09-20). Same key shape:
+	# Map3DHudLandmarks.marks() is. Same key shape:
 	# the pose, the view's size, the render scale, the layer's own switch and
 	# the date (the ledger's output moves with the month).
 	var st := src.game.state()
@@ -45,7 +45,7 @@ func _cut() -> Array:
 	for id: int in all:
 		var m: Dictionary = all[id]
 		var cell: int = int(m["cell"])
-		# The fog (Intel, spec 2026-09-28 §1): a badge is a true output figure,
+		# The fog (Intel): a badge is a true output figure,
 		# so it wears only on land the crown controls. No session here — Intel
 		# and src.game.state() are kernel-side.
 		if Intel.level(ctx.repo, src.game.state(), {"kind": "manor", "cell": cell, "code": "", "x": 0, "y": 0}) != "full":

@@ -1,6 +1,6 @@
 class_name Map3DHudCouriers
 extends Map3DHudPiece
-## The couriers on the HUD (spec 2026-09-27-courier-core §2): each courier's
+## The couriers on the HUD: each courier's
 ## road still ahead as a thin dashed line in the realm's colour, finer than a
 ## march line; a march order still on the road as a faint dotted line from
 ## the column to where it will go, an envelope in its end ring; and, past the
@@ -82,7 +82,6 @@ func _pending_ends(c: Dictionary) -> Dictionary:
 	if from == null or to == null:
 		return {}
 	# through its waypoints and round any scarp, along the road it will walk
-	# (specs 2026-10-07-march-waypoints, 2026-10-10-march-slope-detour)
 	var pts := PackedVector2Array()
 	for p: Vector2 in ArmyRoute.curve_px(ctx.repo, ArmyRoute.position_of(ctx.repo, src.game.state(), reg),
 			CourierSystem.waypoints_px(ctx.repo, order),

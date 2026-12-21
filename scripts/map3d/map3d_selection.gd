@@ -1,6 +1,6 @@
 class_name Map3DSelection
 extends RefCounted
-## What the player clicked on the 3D map (spec 2026-09-20 §1): a settlement
+## What the player clicked on the 3D map: a settlement
 ## (its gold ring), a province or — under MANORS — a manor (its gold outline),
 ## a regiment or a landmark, and the signals the 2D map sends for each. The
 ## view re-emits them under its own names, so the screens change nothing.
@@ -41,7 +41,7 @@ var burg := ""
 var manor := -1
 var king := false
 var army := ""
-## The units selected together (spec §5.6); [army] after a plain click.
+## The units selected together; [army] after a plain click.
 var armies: Array = []
 
 
@@ -103,7 +103,7 @@ func _select_king(on: bool) -> void:
 
 
 ## A left click. On one of the player's regiments it selects him AND opens
-## his orders (左键点击兵人，会出现行动清单 — GARRISON, or
+## his orders (GARRISON, or
 ## MARCH, which is then aimed with a ruler and confirmed by the next left
 ## click); on a stack of far symbols it opens the stack and the selection stays;
 ## anywhere else it selects what it hit. `pos` is design px.
@@ -201,7 +201,7 @@ func select(picked: Dictionary) -> void:
 			clear()
 
 
-## Shift-click (spec 2026-10-07-army-split-and-ground §5.6): one of the
+## Shift-click: one of the
 ## player's units in or out of the selection; anything else is ignored.
 func toggle_pick(picked: Dictionary) -> void:
 	if _opens_stack(picked): return
@@ -217,9 +217,9 @@ func toggle_pick(picked: Dictionary) -> void:
 
 
 ## A drag box (design px): every LAND unit of the player's whose piece it
-## touches (spec §5.6; a piece is drawn at every zoom), sorted; `add` (a Shift
-## drag) keeps the units already selected. A held box lights these codes
-## before release (box_codes); the release selects them.
+## touches (a piece is drawn at every zoom), sorted; `add` (a Shift drag)
+## keeps the units already selected. A held box lights these codes before
+## release (box_codes); the release selects them.
 func select_box(r: Rect2, add := false) -> void:
 	_select_armies(box_codes(r, add))
 
@@ -265,7 +265,7 @@ func light(units: Map3DLayerUnits) -> void:
 
 
 ## A plain click on a member of an army selects the whole army, the clicked
-## one first (spec 2026-11-27-army-groups-design); else the unit alone.
+## one first; else the unit alone.
 func group_with(code: String) -> Array:
 	var state := game.state()
 	var id := ArmyGroups.group_of(state, code) if state != null else ""
@@ -332,8 +332,8 @@ func forget_manor() -> void:
 
 
 ## The clicked province's outline — its own seam EMPHASISED: the same dark
-## dashes at full ink and heavier ("黄色实心线…不需要这个，
-## 它本身就是一个黑色的虚线，你highlight那个黑色虚线即可"); under a theme the
+## dashes at full ink and heavier (the border is already a black dashed line; it is lit, not
+## replaced by a solid one); under a theme the
 ## clicked manor's stays solid gold over the borders.
 func redraw() -> void:
 	var repo := ctx.repo

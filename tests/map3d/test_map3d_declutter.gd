@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Spreading boxes so none overlaps (spec 2026-10-07-army-split-and-ground §5.2).
+## Spreading boxes so none overlaps.
 
 
 func test_the_spiral_starts_at_home_and_grows() -> void:
@@ -153,7 +153,7 @@ func test_each_offset_is_the_first_clear_one_of_the_spiral() -> void:
 				placed.append(Rect2(b.position + (walked as Vector2), b.size))
 
 
-# --- the land and the gap (2026-10-08 visual review) -------------------------
+# --- the land and the gap -------------------------
 
 ## The first clear offset of the spiral that `ok` takes (or any, without it).
 func _walk(b: Rect2, placed: Array, step: float, reach: float, ok: Callable = Callable()) -> Variant:

@@ -1,7 +1,7 @@
 @tool
 class_name Map3DLayerLines
 extends Node3D
-## The ribbon host (spec 2026-09-20 §1): Roads, Trails (the pack's paths), ManorEdges, Seams, the supply lines,
+## The ribbon host: Roads, Trails (the pack's paths), ManorEdges, Seams, the supply lines,
 ## KingdomBand, KingdomHalo, Kingdoms, Hover and Selection, each ONE
 ## MeshInstance3D named for its line, draped on the relief
 ## (Map3DBorders.ribbon_arrays) and kept a constant SCREEN width by its shader.
@@ -17,7 +17,7 @@ const KINGDOM_HALO := preload("res://scenes/map3d/materials/lines/kingdom_halo.t
 const KINGDOM_INK := preload("res://scenes/map3d/materials/lines/kingdom_ink.tres")
 const SEAM := preload("res://scenes/map3d/materials/lines/seam.tres")
 const HOVER := preload("res://scenes/map3d/materials/lines/hover.tres")
-## The player's own realm: a soft light rim inside its land border (review 2026-10-12).
+## The player's own realm: a soft light rim inside its land border.
 const REALM_GLOW := preload("res://scenes/map3d/materials/lines/realm_glow.tres")
 const SELECTION_MANOR := preload("res://scenes/map3d/materials/lines/selection_manor.tres")
 const SELECTION_PROVINCE := preload("res://scenes/map3d/materials/lines/selection_province.tres")
@@ -37,7 +37,7 @@ const SUPPLY_BROKEN_HALO := preload("res://scenes/map3d/materials/lines/supply_b
 ## The px values a line's look gives in DESIGN px, scaled to the SubViewport.
 const PX_PARAMS := ["width_px", "dash_px", "gap_px", "lift_px"]
 
-## Editor preview (Task 22): the borders, the seams and the pack's roads,
+## Editor preview: the borders, the seams and the pack's roads,
 ## drawn from the data alone. Nothing it makes is ever saved (no owner).
 @export var preview := false: set = set_preview
 
@@ -170,7 +170,7 @@ func line_mesh(line_name: String) -> ArrayMesh:
 ## Every line's screen-px values in SubViewport px (on load, resize, a tier change).
 func apply_scale() -> void:
 	for mi: MeshInstance3D in get_children():
-		# a baked mesh (Task 20) carries its material as an override
+		# a baked mesh carries its material as an override
 		var mat := (mi.material_override if mi.material_override != null
 			else mi.mesh.surface_get_material(0)) as ShaderMaterial
 		if mat != null:

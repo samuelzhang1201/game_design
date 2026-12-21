@@ -1,14 +1,14 @@
 @tool
 class_name Map3DLayerSea
 extends MeshInstance3D
-## The 3D map's sea as its own layer (spec 2026-09-20 §1, node Sea of
-## scenes/map3d/map3d_world.tscn): the scene's OWN flat plane (Task 14: the
-## build no longer makes one) in the banded water. The water's LOOK is
-## scenes/map3d/materials/water_sea.tres (edited in the
-## inspector — the four bands and their widths, the natural water, the
-## ripples, the glint, the foam); the layer sets only what comes from the
-## pack (its sea distance, origin, size and scale) and how natural the water
-## reads at the camera's distance. The plane is the pack's size times
+## The 3D map's sea as its own layer (node Sea of
+## scenes/map3d/map3d_world.tscn): the scene's OWN flat plane (the build no
+## longer makes one) in the banded water. The water's LOOK is
+## scenes/map3d/materials/water_sea.tres (edited in the inspector — the four
+## bands and their widths, the natural water, the ripples, the glint, the
+## foam); the layer sets only what comes from the pack (its sea distance,
+## origin, size and scale) and how natural the water reads at the camera's
+## distance. The plane is the pack's size times
 ## `plane_span`, centred on the world origin at the build's sea_y — its edge
 ## must sit past the far camera's horizon. has_water() is false until a
 ## world is built. The rivers wear the same water (Map3DLayerRivers reads
@@ -17,7 +17,7 @@ extends MeshInstance3D
 ## The sea's look (shader, colours, bands, ripples, render priority).
 const SEA_MAT := preload("res://scenes/map3d/materials/water_sea.tres")
 
-## Editor preview (Task 22): the banded water over the pack's own plane.
+## Editor preview: the banded water over the pack's own plane.
 @export var preview := false: set = set_preview
 ## The plane's side in packs: past the far camera's horizon.
 @export var plane_span := 12.0

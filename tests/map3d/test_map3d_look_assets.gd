@@ -1,8 +1,8 @@
 extends SessionTest
-## The 3D map's look as editor-visible assets (spec 2026-09-20 §2): each
+## The 3D map's look as editor-visible assets: each
 ## material a .tres of its shader, with committed 512 px preview textures for
-## a checkout without the git-ignored full-resolution ones. Since 2026-10-02
-## (the look lives in the editor) a CONVERTED material carries its
+## a checkout without the git-ignored full-resolution ones. The look lives in the
+## editor, so a CONVERTED material carries its
 ## tuned numbers too — test_map3d_editor_owned_look.gd holds those — and the
 ## rest still hold only their look assets until they are converted.
 
@@ -76,7 +76,7 @@ func test_an_unconverted_material_carries_no_tuned_number() -> void:
 ## its exact values. The 3D map hands two of them to 3D shaders (the sea's
 ## distance field, the cell index under the manor tint), and the editor's
 ## "detect 3D" then re-imports them as VRAM COMPRESSED, which scrambles manor
-## ids and bands the sea (found in Task 22's editor pass). Every one of them
+## ids and bands the sea. Every one of them
 ## stays lossless with that detection off.
 const DATA_BITMAPS := ["index_texture", "province_texture", "biome_texture", "sea_texture",
 	"cell_texture", "relief_texture", "settlement_texture"]
@@ -126,6 +126,6 @@ func test_a_views_materials_are_its_own_copies() -> void:
 
 ## The kept world (Map3DWorldCache) must not leak into the next file: this file
 ## builds two views over the same fixture, so one of them hands its world back
-## to the cache on free (final review 2026-09-20).
+## to the cache on free.
 func after_all() -> void:
 	Map3DWorldCache.clear()

@@ -1,6 +1,6 @@
 extends GutTest
-## The arrow rain's wiring (spec 2026-11-28-archer-arrow-rain-design.md): the
-## archers' measured release share and the authored MultiMesh scene.
+## The arrow rain's wiring: the archers' measured release share and the
+## authored MultiMesh scene.
 
 const SuiteData := preload("res://tests/suite_data.gd")
 

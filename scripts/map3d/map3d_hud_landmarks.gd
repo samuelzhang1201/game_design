@@ -1,8 +1,7 @@
 class_name Map3DHudLandmarks
 extends Map3DHudPiece
-## HEIGHTS' high and low points on the 3D map's HUD (spec
-## 2026-09-19-map3d-heights §4), over the kingdom names. Its look is edited
-## on the node.
+## HEIGHTS' high and low points on the 3D map's HUD, over the kingdom
+## names. Its look is edited on the node.
 
 ## At/above this camera distance only lod-0 landmarks are marked; at/above
 ## `lod_mid_view_m` lod 2 is left off.
@@ -28,7 +27,7 @@ func marks() -> Array:
 		return []
 	# ~1.5 ms a call (the settlement dots dominate) and asked up to three
 	# times a frame — HUD draw, hover, click — so it is cut once per camera
-	# pose (Task 7 bench): the pose, the view's size, whether the counters
+	# pose: the pose, the view's size, whether the counters
 	# are shown and the date (regiments) key it.
 	var st := src.game.state()
 	var key := [cam.camera.global_transform, cam.view_size, cam.viewport_px_scale(),
@@ -77,7 +76,7 @@ func _cut() -> Array:
 		var tall := maxf(px, float(font_px))
 		var rect := Rect2(p - Vector2(px * 0.5, tall * 0.5), Vector2(px + 4.0 + tw, tall))
 		# the whole mark and its height inside the view: a "15" cut by the edge
-		# (or under the council tab) reads as a wrong number (Task 7 look pass)
+		# (or under the council tab) reads as a wrong number
 		if not frame.encloses(rect):
 			continue
 		var clear := true

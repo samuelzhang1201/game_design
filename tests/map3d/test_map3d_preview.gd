@@ -1,5 +1,5 @@
 extends SessionTest
-## Editor previews (spec 2026-09-20 §2): each layer node is @tool with a
+## Editor previews: each layer node is @tool with a
 ## `preview` switch that loads the repo itself (no autoload), builds the
 ## layer as the game would, and adds its children WITHOUT an owner, so
 ## nothing generated is ever saved into the scene.
@@ -60,7 +60,7 @@ func test_a_pack_with_no_build_gets_the_placeholder() -> void:
 	assert_null(sea.mesh, "nothing generated is ever written onto the AUTHORED node")
 
 
-## Task 22 review: Viewport.get_texture() carries an EMPTY viewport_path, so a
+## Viewport.get_texture() carries an EMPTY viewport_path, so a
 ## scene saved with it on the Display opens UNBOUND. The editor keeps the
 ## authored texture, a preview swaps the live one in, and whatever a save
 ## finds there must carry the path again.
@@ -92,7 +92,7 @@ func test_a_saved_display_keeps_its_viewport_path() -> void:
 				"a save never writes an unbound Display texture")
 
 
-## Task 22 review: a save can never write preview state, whatever the editor
+## A save can never write preview state, whatever the editor
 ## was left in — the view puts everything back on NOTIFICATION_EDITOR_PRE_SAVE.
 func test_an_editor_save_puts_every_preview_back() -> void:
 	var v := (load(Map3DView.VIEW_SCENE) as PackedScene).instantiate() as Map3DView
@@ -114,8 +114,8 @@ func test_an_editor_save_puts_every_preview_back() -> void:
 	assert_false((display.texture as ViewportTexture).get_viewport_path_in_scene().is_empty())
 	assert_false((rig.get_node("RigCamera") as Camera3D).current,
 		"the authored camera's `current` is the scene's own: false")
-	# final review 2026-09-20: the root's own two are EXPORTED, so a save while
-	# previewing another pack would pin every checkout to it.
+	# the root's own two are EXPORTED, so a save while previewing another pack
+	# would pin every checkout to it.
 	assert_eq(world.preview_pack, "", "the world's preview pack is never saved")
 	assert_true(world.preview_terrain, "and its terrain switch goes back to the scene's own")
 

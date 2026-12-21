@@ -1,6 +1,6 @@
 extends SessionTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Map3DContext (spec 2026-09-20 §1): what every layer of the 3D map shares —
+## Map3DContext: what every layer of the 3D map shares —
 ## the pack <-> world round trip, the ground under a point, the scales and the
 ## camera pose, with no session and no view.
 

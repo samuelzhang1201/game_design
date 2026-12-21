@@ -1,16 +1,14 @@
 class_name Map3DSupplyLines
 extends RefCounted
-## The supply lines on the 3D map (spec 2026-10-07-army-supply-lines §5.3;
-## 实心的金色线，带流动感，实时跟随军队移动): one solid gold
-## ribbon per FLOWING line, flowing from its town to the column along the
-## road, its end following the piece where Map3DLayerUnits draws it every
-## frame (a body and a tail, Map3DSupplyRoad); an ordered, riding or
-## cut line is not drawn (the card and the missives say why), a FRONT one is
-## Map3DSupplyBroken's dark dashed road, and none while
-## the regiments are hidden. While a supply point is picked (the aim's
-## supply_towns, burg -> Msg.ok() lit or the reason it is greyed), a ring round each
-## realm town at its reach — the ground a click names it by (ArmyTerrain.town_at)
-## — and the chosen town's road dashed (supply_road, pack px). Looks:
+## The supply lines on the 3D map: one solid gold ribbon per FLOWING line, flowing
+## from its town to the column along the road, its end following the piece where
+## Map3DLayerUnits draws it every frame (a body and a tail, Map3DSupplyRoad); an
+## ordered, riding or cut line is not drawn (the card and the missives say why), a
+## FRONT one is Map3DSupplyBroken's dark dashed road, and none while the regiments
+## are hidden. While a supply point is picked (the aim's supply_towns, burg ->
+## Msg.ok() lit or the reason it is greyed), a ring round each realm town at its
+## reach — the ground a click names it by (ArmyTerrain.town_at) — and the chosen
+## town's road dashed (supply_road, pack px). Looks:
 ## scenes/map3d/materials/lines/supply_*.tres. Never the session.
 
 var ctx: Map3DContext
