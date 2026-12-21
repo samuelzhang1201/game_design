@@ -1,17 +1,17 @@
 class_name WarRoomTable
 extends RefCounted
-## The plotting table's maths (spec 2026-10-01-war-room-design
-## §2): a sheet laid war_table_w_m wide, centred on the table's origin, x east
-## and z south as the pack's own y; the relief from the pack's height field in
-## REAL metres, raised by war_relief_exaggeration over the table's true scale.
-## Pure but for build_mesh, which only makes an ArrayMesh.
+## The plotting table's maths: a sheet laid war_table_w_m wide, centred on the
+## table's origin, x east and z south as the pack's own y; the relief from the
+## pack's height field in REAL metres, raised by war_relief_exaggeration over
+## the table's true scale. Pure but for build_mesh, which only makes an
+## ArrayMesh.
 
 
 static func depth_m(sheet_rect: Rect2, table_w: float) -> float:
 	return table_w * sheet_rect.size.y / sheet_rect.size.x
 
 
-## The laid sheet's width on the oak (R11): war_table_w_m for one cell (always),
+## The laid sheet's width on the oak: war_table_w_m for one cell (always),
 ## else narrowed so a deep union (a 1 x 4 column of cells) is no deeper than
 ## war_table_max_depth_m. `sheet` is the WarSheets row or union.
 static func width_for(repo: DataRepository, sheet: Dictionary) -> float:
@@ -185,8 +185,8 @@ static func build_mesh(heights_m: PackedFloat32Array, nx: int, nz: int, table_w:
 		shape_m: PackedFloat32Array = PackedFloat32Array()) -> ArrayMesh:
 	# `shape_m` (when given) raises the vertices and turns the normals — the
 	# collar tapered flat — while `heights_m` / `raw_m` still carry the TRUE
-	# metres for the contours and the shore (final review M1: tapered metres
-	# drew false rings and a phantom coast in the collar)
+	# metres for the contours and the shore (tapered metres drew false rings
+	# and a phantom coast in the collar)
 	var form := shape_m if not shape_m.is_empty() else heights_m
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()

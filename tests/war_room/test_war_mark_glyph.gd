@@ -1,5 +1,5 @@
 extends GutTest
-## Every glyph the data may name draws without error (spec 2026-10-07-war-room-p2 §1.3).
+## Every glyph the data may name draws without error.
 
 
 class Probe:

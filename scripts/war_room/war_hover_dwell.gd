@@ -1,8 +1,8 @@
 class_name WarHoverDwell
 extends RefCounted
-## The pointer's dwell on the WAR ROOM's table (spec
-## 2026-10-07-war-room-scale-hover §4.2): resting `delay_s` within `still_px`
-## completes once; a move past the radius clears what was showing. Pure.
+## The pointer's dwell on the WAR ROOM's table: resting `delay_s` within
+## `still_px` completes once; a move past the radius clears what was showing.
+## Pure.
 
 var at := Vector2(-1, -1)
 var _still_s := 0.0

@@ -10,7 +10,7 @@ var repo: DataRepository
 func before_all() -> void:
 	repo = SuiteData.flat_ground(SuiteData.repo())
 	# the march's own arithmetic, from a camp slot with neighbours round it: no
-	# clearance (spec 2026-10-14), whose halts and detours have test_army_clearance.gd
+	# clearance, whose halts and detours have test_army_clearance.gd
 	SuiteData.no_clearance(repo)
 	# Force clear skies so every hand-sum march still holds (task 7)
 	for key in repo.weather_odds:
@@ -136,10 +136,9 @@ func test_the_clock_marches_it_a_day_at_a_time() -> void:
 	assert_eq(ArmyRoute.order_of(repo, s, code), ArmySystem.ORDER_GARRISON)
 
 
-## (军队是匀速移动的，如果他应该在第N天到达目的地，则应该是第N天
-## 结束的时候到达，而不是第N天刚开始到达): a march of N days is covered at ONE
-## pace over all N — not N-1 full days and a stub — so it ends exactly as the
-## Nth day ends, its days out falling by one each day.
+## A march of N days is covered at ONE pace over all N — not N-1 full days
+## and a stub — so it ends exactly as the Nth day ends, its days out falling
+## by one each day.
 func test_a_march_is_even_and_ends_as_its_last_day_ends() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var engine := TickEngine.new(repo)
@@ -166,7 +165,7 @@ func test_a_march_is_even_and_ends_as_its_last_day_ends() -> void:
 	assert_almost_eq(ArmyRoute.position_of(repo, s, r).x, dest.x, 0.0011)
 
 
-## (加一条军队到达目的地的新闻): an arrival is told in the news,
+## An arrival is told in the news,
 ## naming the regiment and where it now stands; a foreign column's is not
 ## the crown's to know.
 func test_an_arrival_has_its_headline() -> void:
@@ -186,7 +185,7 @@ func test_an_arrival_has_its_headline() -> void:
 
 
 func test_the_months_last_day_is_a_day_on_the_road_too() -> void:
-	# (行进速度必须和给定的速度相符): the thirtieth day's end
+	# The thirtieth day's end
 	# runs the TICK rather than advance_day, and until then the regiments
 	# stood still on it — 29 days' march in every 30. Over a month boundary
 	# a column must cover one day's march per day, the tick included; the
@@ -334,9 +333,9 @@ func test_the_weather_where_it_stands_scales_its_day() -> void:
 	repo.weather_odds = saved
 
 
-## Final review I2 (spec §1): the card shows the base pace and a separate
-## weather line, and its "days out" and the aim ruler's figure are one
-## function (ArmyRoute.march_days_between: in steady rain, today's pace).
+## The card shows the base pace and a separate weather
+## line, and its "days out" and the aim ruler's figure are one function
+## (ArmyRoute.march_days_between: in steady rain, today's pace).
 func test_in_rain_the_card_the_days_out_and_the_ruler_agree() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := String(_marcher()["regiment_code"])

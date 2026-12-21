@@ -1,7 +1,6 @@
 class_name NewsTicker
 extends Control
-## The news bar (user request 2026-08-31, remade 2026-09-14): a
-## TRANSLUCENT rounded bar in the gap between the map and the bottom tab bar,
+## The news bar: a TRANSLUCENT rounded bar in the gap between the map and the bottom tab bar,
 ## where the realm's news crawls right to left. It moves only while TIME
 ## RUNS — pausing the clock stops the crawl where it is — and every headline
 ## is kept, dated, in a history the LOG button opens. Purely presentational:

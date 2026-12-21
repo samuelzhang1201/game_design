@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
-## The enemy hosts' minds (spec 2026-10-07-enemy-ai-and-battle-design §3.2–3.5):
+## The enemy hosts' minds:
 ## one scoring formula over the player's manors and towns within reach, a
 ## decision every ai_think_days, hosts that split rather than pile on one
 ## target, the reserve behind the main host, the engage and retreat checks,
@@ -180,7 +180,7 @@ func test_raider_prefers_undefended_manor_main_prefers_town() -> void:
 		return EnemyTargets.rank([
 			_cand("town", "t", EnemyTargets.target_value(3000, "town", doc), 5, 2000),
 			_cand("manor", "m", EnemyTargets.target_value(2500, "manor", doc), 5, 0)], doc, {}, 500)
-	# main:   town 5000 - 500 - 600 = 3900; manor 2500 - 500 - 0 = 2000
+	# main: town 5000 - 500 - 600 = 3900; manor 2500 - 500 - 0 = 2000
 	var m: Dictionary = pick.call(main)
 	assert_eq(String(m["kind"]), "town")
 	assert_eq(int(m["score"]), 3900)
@@ -315,7 +315,7 @@ func test_ai_sees_only_what_is_in_sight() -> void:
 	var far: Dictionary = find.call()
 	assert_false(far.is_empty(), "the town is a candidate")
 	# a garrison out of sight is no defence: the host weighs the militia an
-	# empty town would raise (player siege spec §5)
+	# empty town would raise
 	assert_eq(int(far["defence"]), TownMilitia.defend_power(repo, s, town), "out of sight: the would-be militia")
 	assert_false(mine in EnemyTargets.seen_by(repo, s, host))
 	repo.balance["ai_sight_km"] = 61.0
@@ -537,7 +537,7 @@ func test_a_beaten_host_retreats() -> void:
 	assert_string_contains(EnemyAi.should_retreat(repo, s, host), "beaten")
 
 
-## --- arrival (Ruling 5) -------------------------------------------------------------
+## --- arrival -------------------------------------------------------------
 
 func _aim(s: GameState, host: String, kind: String, id: String) -> void:
 	var mind: Dictionary = s.ai_hosts[host]
@@ -582,7 +582,7 @@ func test_arrival_at_an_ungarrisoned_town_besieges_it() -> void:
 	_aim(s, host, "town", town)
 	_place_host(s, host, _town_m(town))
 	EnemyAi.step_day(repo, s)
-	# player siege spec §5: RAID is for a plain manor; the town's militia defends it
+	# RAID is for a plain manor; the town's militia defends it
 	assert_true(String(s.ai_hosts[host]["mode"]) in ["DEPLOYING", "SIEGE"], "no garrison: the town is besieged")
 	assert_eq((SiegeRecord.of_host(s, host)["militia"] as Array).size(), 1, "its militia raised")
 
@@ -648,7 +648,7 @@ func test_raid_begins_when_the_first_column_reaches_the_manor() -> void:
 		assert_eq(Vector2i(int(s.foes[c]["dest_x_m"]), int(s.foes[c]["dest_y_m"])), at)
 
 
-## I1: the columns come on at their own paces from their own places; the
+## The columns come on at their own paces from their own places; the
 ## first to touch the garrisoned town puts the HOST in DEPLOYING before the day's
 ## battles, so no lone column ever starts a town battle of its own.
 func test_siege_begins_with_the_first_deployed_column_and_no_lone_battle() -> void:
@@ -698,7 +698,7 @@ func test_siege_begins_with_the_first_deployed_column_and_no_lone_battle() -> vo
 		assert_lte(Vector2(Vector2i(int(e["dest_x_m"]), int(e["dest_y_m"])) - at).length(), float(repo.bal("army_spread_reach_m")), c + " came on for the town")
 
 
-## I2: a target another host holds is BANNED (ai_target_overlap_permille is
+## A target another host holds is BANNED (ai_target_overlap_permille is
 ## 1000: it scores 0), however rich.
 func test_a_taken_target_is_banned_however_rich() -> void:
 	var doc := {"greed_permille": 1000, "caution_permille": 0, "dist_cost": 0}
@@ -710,7 +710,7 @@ func test_a_taken_target_is_banned_however_rich() -> void:
 	assert_eq(EnemyTargets.rank([rich], doc, {"town|a": true}, permille), {}, "taken and alone: nothing")
 
 
-## I2: a host that reaches a town another (non-reserve) host already besieges
+## A host that reaches a town another (non-reserve) host already besieges
 ## does not sit down to a second siege: it drops the target and chooses again.
 func test_a_host_reaching_a_town_another_besieges_rethinks() -> void:
 	var host := _host("main")

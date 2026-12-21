@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The table's maths (spec 2026-10-01-war-room-design §2).
+## The table's maths.
 
 var repo: DataRepository
 const R := Rect2(630, 0, 670, 485)

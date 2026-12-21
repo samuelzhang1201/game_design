@@ -55,14 +55,14 @@ JOBS = {
     "wall_tower": dict(cat="buildings", src="wall_tower_tripo.glb", yaw=0, fit=18.0, z0=0.0,
                        budget=2500, px=1024, voxel=0.08, kind="fort"),
     # passage: (width, springing height) of an arched way cut through it along y
-    # (加城门洞 — the voxel shell filled Tripo's door in, so the
+    # (a gate passage: the voxel shell filled Tripo's door in, so the
     # gate read as a tower on an unbroken curtain)
     "wall_gate": dict(cat="buildings", src="wall_gate_tripo.glb", yaw=0, fit=23.0, z0=0.0,
                       budget=4000, px=2048, voxel=0.1, kind="fort", passage=(5.0, 5.5)),
     "pier": dict(cat="buildings", src="pier_tripo.glb", yaw=-90, fit=60.0, z0=5.9, budget=3000,
                  px=2048, voxel=0.1, kind="pier"),
     # the capital's cliff harbour:
-    # its ROCK KEPT (2026-10-04 — cut away, the zigzag stair and walls built onto it
+    # its ROCK KEPT (cut away, the zigzag stair and walls built onto it
     # would hang in the air or sink into a real cliff they do not match), turned so the
     # rock is landward (-X) and the timber quay runs out to sea (+X), its deck at z = 0
     # z0 9.5, not the gate platform's 12: the timber walkway slopes 3 m down to its
@@ -256,7 +256,7 @@ def _scrub(ob, rounds=6):
     return c
 
 
-PASSAGE_STONE = (0.34, 0.31, 0.27, 1.0)   # (0.20 read as a flat black hole, critic 2026-10-14)   # the passage's own masonry, baked as the atlas colour inside it
+PASSAGE_STONE = (0.34, 0.31, 0.27, 1.0)   # (0.20 read as a flat black hole)   # the passage's own masonry, baked as the atlas colour inside it
 
 
 def _passage(ob, width, spring):

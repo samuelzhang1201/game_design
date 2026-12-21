@@ -1,12 +1,12 @@
 extends GutTest
 const Play := preload("res://tests/invasion_play.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
-## The raid hosts take the field (spec 2026-10-07-enemy-ai-and-battle-design
-## §2): every row of the pack's raid_hosts.csv raises the UNITS split from its
-## pack regiments (EnemyAi.host_units, the army split) as foes in
-## GameState.foes (never in regiments) and a mind in GameState.ai_hosts,
-## stands at its assembly point until its appear_day, and marches EVENLY as
-## the player's columns do. A raised unit leaves its camp and seat.
+## The raid hosts take the field: every row of the pack's raid_hosts.csv
+## raises the UNITS split from its pack regiments (EnemyAi.host_units, the
+## army split) as foes in GameState.foes (never in regiments) and a mind in
+## GameState.ai_hosts, stands at its assembly point until its appear_day, and
+## marches EVENLY as the player's columns do. A raised unit leaves its camp
+## and seat.
 
 var repo: DataRepository
 
@@ -93,7 +93,7 @@ func test_new_campaign_spawns_every_host() -> void:
 			assert_eq(String(f["host"]), code)
 			var at := Vector2i(int(f["x_m"]), int(f["y_m"]))
 			if first:
-				# unit clearance (spec 2026-10-14): the first unit stands ON the
+				# unit clearance: the first unit stands ON the
 				# assembly point, the rest are spread round it (test_army_clearance.gd)
 				assert_eq(at, start, "the first unit stands at the assembly point")
 				first = false

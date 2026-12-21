@@ -45,7 +45,7 @@ func clone() -> Rng:
 	return r
 
 static func from_dict(d: Dictionary) -> Rng:
-	# a save written before 2026-09-28 carries the seed as a JSON number
+	# an older save carries the seed as a JSON number
 	var seed_in: Variant = d["seed"]
 	var r := Rng.new(String(seed_in).to_int() if seed_in is String else int(seed_in))
 	r._rng.state = int(d["state"])  # String is auto-converted to int

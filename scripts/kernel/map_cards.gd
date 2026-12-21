@@ -4,7 +4,7 @@ extends RefCounted
 ## rates and the orders they offer, each a code or a message the panel words.
 ## Read only.
 
-## --- Info cards (user request 2026-09-09, after Azgaar's burg editor) ------
+## --- Info cards (after Azgaar's burg editor) ------
 ## A card is structured, not lines: {title, subtitle, kingdom_code, initial,
 ## fields: [[label, value], ...], features: [feature keys], production:
 ## [{label, units, tag}], wealth, treasury, center: Vector2, known}. The
@@ -85,7 +85,7 @@ static func burg_card(repo: DataRepository, state: GameState, code: String) -> D
 		card["treasury"] = 0.0
 		var true_pop := int(float(b.get("population", 0)))
 		# The population is said ONCE, by the intel row (which carries its
-		# source), not also as a plain field (final review M5).
+		# source), not also as a plain field.
 		for i in range(fields.size() - 1, -1, -1):
 			if String(fields[i][0]) == "population":
 				fields.remove_at(i)
@@ -220,7 +220,7 @@ static func province_card(repo: DataRepository, state: GameState, code: String) 
 			regs.append(String(army[c]["label"]))
 	if not regs.is_empty():
 		fields.append(["regiments", LIST_SEP.join(regs)])
-	if state != null:   # the hazards in play there that the crown knows (spec 2026-10-07-war-room-p2 ruling 7)
+	if state != null:   # the hazards in play there that the crown knows
 		for id: String in Hazards.active_ids(state):
 			if Hazards.known(repo, state, id) and Hazards.touches_province(repo, state, id, code):
 				var h: Dictionary = state.hazards[id]
@@ -324,7 +324,7 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 		var output_total := 0
 		for g: String in (line["units"] as Dictionary):
 			output_total += int((line["units"] as Dictionary)[g])
-		# the chief good's units, named, as a spy's report measures them (N1)
+		# the chief good's units, named, as a spy's report measures them
 		var made := SpySystem.chief_output(repo, state, cell, int(line["people"]), output_total)
 		var facts: Array = [
 			["people", Msg.make("card.field.people"), int(line["people"])],
@@ -386,8 +386,8 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 	fields.append(["defence", str(roundi(ManorFocus.defence_of(repo, state, cell)))])
 	var built: Array = ManorBuildings.buildings_of(state, cell)
 	card["buildings"] = built
-	# An idle building (M5: its inputs went unpaid) says so and why: the slot
-	# row reads `idle`, the field names it.
+	# An idle building (its inputs went unpaid) says so and why: the slot row
+	# reads `idle`, the field names it.
 	var idle: Dictionary = {}
 	var names: Array = []   # a message each
 	for b: String in built:
@@ -397,10 +397,9 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 		else:
 			names.append(Msg.make("card.building", {"building": b}))
 	card["idle"] = idle
-	# Works in progress: the slot row draws them dim with the
-	# days left; the field names them too. Its artisans (M5, the province's
-	# townsfolk under the master of works) may be speeding it along, and the
-	# row says so.
+	# Works in progress: the slot row draws them dim with the days left; the
+	# field names them too. Its artisans (the province's townsfolk under the
+	# master of works) may be speeding it along, and the row says so.
 	var works: Array = []
 	var artisan_pct := roundi(float(ManorBuildings.work_speed_permille(repo, state, province) - 1000) / 10.0)
 	var province_label := String(prov.get("label", province))
@@ -510,7 +509,7 @@ static func _manor_price_stat(repo: DataRepository, state: GameState, cell: int,
 	var ask := roundi(MapManors.price_of(repo, state, cell))
 	return stat_row("manor_price", _short_num(ask), Msg.make("card.tip.asking", {"gold": ask}))
 
-## The rows a fogged card shows (spec 2026-09-28): each fact through Intel,
+## The rows a fogged card shows: each fact through Intel,
 ## named by its key and tagged with where it came from.
 static func _intel_rows(repo: DataRepository, state: GameState, subj: Dictionary, facts: Array) -> Array:
 	var rows: Array = []
@@ -632,8 +631,8 @@ static func manor_actions(repo: DataRepository, state: GameState, cell: int) -> 
 			if not ManorBuildings.building_land_ok(repo, state, cell, b):
 				continue
 			var row: Dictionary = repo.manor_buildings[b]
-			# A building is paid for in CIVIL GOODS, not gold (spec §5), so
-			# the button says so; gold only hurries it (HURRY below).
+			# A building is paid for in CIVIL GOODS, not gold, so the
+			# button says so; gold only hurries it (HURRY below).
 			specs.append({"action_code": "MANOR_BUILD", "params": {"manor": code, "building": b},
 				"label": Msg.make("card.order.build", {"building_upper": b,
 					"civil": int(float(row.get("civil_cost", 0))), "days": int(float(row.get("build_days", 0)))})})

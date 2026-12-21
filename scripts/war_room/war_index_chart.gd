@@ -1,6 +1,6 @@
 class_name WarIndexChart
 extends RefCounted
-## The graticule index (spec 2026-10-02-war-room-v2 §2.3):
+## The graticule index:
 ## the continent drawn on parchment (its coast inked, the
 ## sea washed and lined), every war_sheet_deg cell ruled faint, the land's
 ## framed in rubric; a click on a land cell lays its
@@ -39,7 +39,7 @@ static func image(repo: DataRepository, px: int) -> Image:
 	return img
 
 
-## The WALL MAP (spec 2026-10-13-war-room-sunlit-chamber): the same continent
+## The WALL MAP: the same continent
 ## on parchment with no cells, `px` across, filling a sheet of `aspect` (w / h)
 ## — a pack of another shape is centred on the parchment, never stretched.
 static func wall_image(repo: DataRepository, px: int, aspect: float) -> Image:
@@ -79,8 +79,7 @@ static func _burn_rim(img: Image, ink: Color, reach: int, alpha: float) -> void:
 		_blend_rect(img, Rect2i(w - 1 - k, 0, 1, h), c)
 
 
-## The chart's ground (选择地图的格子那个纸也换成羊皮纸，然后画
-## 上整个大陆地图的形状): parchment blotched toward its aged colour and darker at
+## The chart's ground: parchment blotched toward its aged colour and darker at
 ## the rim, the sea washed in sea ink with two water lines following the
 ## shore, the coast inked — the land read from the pack's relief bitmap at its
 ## waterline. Without the bitmap, the bare parchment.

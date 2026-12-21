@@ -1,10 +1,9 @@
 class_name MainMenu
 extends Control
-## Title screen (user rulings 2026-08-30): a visible menu — Start Game, Load
+## Title screen: a visible menu — Start Game, Load
 ## Game, the settings rows and Quit to Desktop, the SAME settings rows, Quit
-## and window as the pause menu (游戏开始的UI和游戏内的menu
-## 功能要一致; GameRoot hands both menus their rows) — instead of the old
-## press-Space-only screen. Start Game and
+## and window as the pause menu (GameRoot hands both menus their rows).
+## Start Game and
 ## Space both begin the reign at once with the founding names: the realm and
 ## the ruler are not customised (the character-creation
 ## panel is gone).
@@ -34,11 +33,10 @@ var _status: Label
 var _realm: TitleRealm
 var _preview: GameState
 var _starting := false
-## The launch (点击游戏图标后有一个短暂的黑屏加载时间，游戏主界面仍然是
-## 近景首都旋转的视角): the scene's Curtain holds the window black while the
-## boot's threaded loads come in (`world_ready`) and the living map is
-## made behind it a step a frame; then the black lifts off the turning capital
-## and the words come in one by one (data/screens/ui/title_entrance.csv, `_enter`).
+## The launch: the scene's Curtain holds the window black while the boot's threaded
+## loads come in (`world_ready`) and the living map is made behind it a step a
+## frame; then the black lifts off the turning capital and the words come in one by
+## one (data/screens/ui/title_entrance.csv, `_enter`).
 var _realm_waiting := false
 ## Whether the boot's threaded loads the living map reads are in: the flow
 ## hands its own check (GameRoot._wire_title); with none, the title reads them
@@ -160,12 +158,12 @@ func _start() -> void:
 		start_requested.emit()
 
 ## The living title's way into the game, the SAME for Take the Throne and
-## Continue the Chronicle (点击Continue the Chronicle时，也要有
-## 同样的动画效果): the words fade, the camera sweeps down to the opening view
-## over the home of `to` (the loaded reign; null the preview's), the map as it
-## lies then is kept for TableLanding, then `done` (GameRoot takes the live
-## view through `hand_over` as it lays the first screen). False — nothing
-## done — without a living map (none, or not yet open): the caller goes on.
+## Continue the Chronicle: the words fade, the camera sweeps down to the
+## opening view over the home of `to` (the loaded reign; null the preview's),
+## the map as it lies then is kept for TableLanding, then `done` (GameRoot
+## takes the live view through `hand_over` as it lays the first screen). False
+## — nothing done — without a living map (none, or not yet open): the caller
+## goes on.
 func leave(done: Callable, to: GameState = null) -> bool:
 	if _starting:
 		return true

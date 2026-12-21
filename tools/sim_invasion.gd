@@ -1,6 +1,6 @@
 extends SceneTree
 ## The prologue's invasion played headless, day by day, for tuning and as a
-## demo (spec docs/superpowers/specs/2026-10-07-enemy-ai-and-battle-design.md):
+## demo:
 ##   Godot --headless --path . -s tools/sim_invasion.gd [-- --map ID --seed N
 ##         --defence none|weak|strong --days N --walls --bal key=value ...]
 ## The campaign opens as GameRoot opens it and the clock runs as
@@ -286,8 +286,7 @@ func _hosts(repo: DataRepository, s: GameState) -> String:
 	return " | ".join(parts)
 
 
-## What the crown SEES as the day ends (Sighting, spec 2026-10-10-player-sight-
-## and-ghosts): the enemy units in sight by host, and the ghosts the map would
+## What the crown SEES as the day ends (Sighting): the enemy units in sight by host, and the ghosts the map would
 ## draw by source with their places in km; "" when it knows of nothing.
 func _sight(repo: DataRepository, s: GameState) -> String:
 	var seen := Sighting.seen_foes(repo, s)

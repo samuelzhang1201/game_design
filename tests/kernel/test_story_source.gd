@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## Event scene prose comes from RANDOM_EVENTS.md, the author's own story
-## document (user ruling 2026-08-31). No model ever writes or rewrites an
+## document. No model ever writes or rewrites an
 ## event; the markdown is the single source and templates.csv no longer
 ## carries a duplicate that could drift from it.
 

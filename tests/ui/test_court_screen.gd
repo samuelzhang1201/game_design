@@ -1,8 +1,7 @@
 extends SessionTest
-## Migrated from the old council screen's test suite (Task 6): CourtScreen is
-## the trimmed order screen - numbers + orders only, no event panel/portraits
-## (R10, that's the conversation stage's job now - Task 5). Each test below
-## comments which old test it migrates and what changed and why.
+## Migrated from the old council screen's test suite: CourtScreen is the
+## trimmed order screen - numbers + orders only, no event panel/portraits
+## (that is the conversation stage's job).
 
 func _report_after_resolving_pending_event() -> TickReport:
 	var report: TickReport = session.run(&"next_tick")
@@ -19,12 +18,9 @@ func _screen() -> CourtScreen:
 	add_child_autofree(screen)
 	return screen
 
-## Migrates the old council screen's test_screen_builds_and_click_executes,
-## adapted for R8 (natural-language suggestion labels replace bare action
-## codes - old assertion was `assert_between(buttons.size(), 2, 3)` plus a
-## click/state-change/end-turn-emit check; new assertions add the label
-## checks) and R10 (no court event panel any more - the incidental pending
-## event is resolved directly on state, not via a court event button).
+## The suggestions build, carry natural-language labels rather than bare
+## action codes, and execute on a click. There is no court event panel: the
+## pending event is resolved directly on state.
 func test_screen_builds_suggestion_executes_and_labels_are_natural_language() -> void:
 	session.run(&"start_campaign", [42])
 	var report := _report_after_resolving_pending_event()
@@ -43,7 +39,7 @@ func test_screen_builds_suggestion_executes_and_labels_are_natural_language() ->
 	assert_null(screen.find_child("EndTurn", true, false))
 	assert_eq(session.kernel.state.tick, 1)
 
-## User ruling (UI_example chrome, supersedes R1's card dock):
+## The UI_example chrome:
 ## metrics live in the TopBar strip along the top edge; the lettered
 ## suggestion buttons live in the right advice panel.
 func test_top_bar_up_top_and_lettered_suggestions_in_side_panel() -> void:
@@ -61,7 +57,7 @@ func test_top_bar_up_top_and_lettered_suggestions_in_side_panel() -> void:
 	assert_true(side.is_ancestor_of(screen.suggestion_buttons()[0]),
 		"the suggestions live in the right advice panel")
 
-## New CourtScreen-specific coverage (R1/R7/R9): the TopBar must reflect
+## New CourtScreen-specific coverage: the TopBar must reflect
 ## state immediately after an executed order, not just at enter_court time.
 func test_top_bar_refreshes_after_suggestion_executes() -> void:
 	session.run(&"start_campaign", [42])
@@ -82,7 +78,7 @@ func test_top_bar_refreshes_after_suggestion_executes() -> void:
 		"the TopBar's Gold value must refresh after the order executes")
 
 ## Hovering a country swaps the left column to its card and restores the
-## council log on the way out (user request 2026-09-09).
+## council log on the way out.
 func test_hovering_a_country_swaps_the_left_column() -> void:
 	session.run(&"start_campaign", [42])
 	var screen := _screen()
@@ -140,7 +136,7 @@ func test_map_ask_fills_the_order_box_without_sending() -> void:
 	screen.detail_panel().ask_button().pressed.emit()
 	assert_eq(screen.free_text.text, "What do we know of %s?" % String(capital["label"]))
 	assert_eq(screen.log_box.get_child_count(), 0, "nothing was sent")
-## Province view (user request 2026-09-09): selecting one of the player's own
+## Province view: selecting one of the player's own
 ## provinces shows its CARD in the right detail column (a field grid after
 ## Azgaar's burg editor); a foreign one shows only what is commonly known;
 ## water clears the column.
@@ -181,7 +177,7 @@ func test_selecting_a_province_shows_its_card_in_the_detail_column() -> void:
 	assert_false(panel.visible, "clearing the selection closes the column")
 
 ## The court's council column (record, order box, suggestions) is
-## hidden until the player enters it (user ruling 2026-09-09).
+## hidden until the player enters it.
 func test_council_column_opens_from_the_handle_and_leaves() -> void:
 	session.run(&"start_campaign", [42])
 	var report := _report_after_resolving_pending_event()

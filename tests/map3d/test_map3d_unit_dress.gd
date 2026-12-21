@@ -1,7 +1,7 @@
 extends GutTest
-## Map3DUnitDress: each map figure's tunic wears its realm's colour (spec
-## 2026-11-21-infantry-melee-scrum-design, step 1), through an overlay
-## material and a per-instance tint; the scene's own material is left alone.
+## Map3DUnitDress: each map figure's tunic wears its realm's colour (step
+## 1), through an overlay material and a per-instance tint; the scene's own
+## material is left alone.
 const SuiteData := preload("res://tests/suite_data.gd")
 
 

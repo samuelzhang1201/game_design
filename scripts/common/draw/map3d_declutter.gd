@@ -1,7 +1,7 @@
 class_name Map3DDeclutter
 extends RefCounted
-## Spread boxes so none covers another (所有单位在地图上不要
-## 重叠 … 数量marker也不要重叠; spec 2026-10-07-army-split-and-ground §5.2).
+## Spread boxes so none covers another: no unit and no count marker on the
+## map overlaps another.
 ## Pure: boxes in any one plane (design px on the map's HUD, table metres in
 ## the war room), placed in the order given — the first never moves — each at
 ## the first offset of a fixed outward spiral that touches nothing placed and

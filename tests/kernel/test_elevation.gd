@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Elevation (spec 2026-09-19-map3d-heights-design §1):
+## Elevation:
 ## cell height into metres and supply tiers.
 
 var repo: DataRepository
@@ -40,7 +40,7 @@ func test_the_table_is_read_highest_first() -> void:
 	for i in range(1, mins.size()):
 		assert_lt(int(mins[i]), int(mins[i - 1]), "row %d is lower than the one before" % i)
 
-## The supply tiers ARE the ground bands (spec §1: "the lines are the biome
+## The supply tiers ARE the ground bands ("the lines are the biome
 ## bands'"), so army_height_supply.csv must never drift from balance.csv.
 func test_the_tiers_match_the_biome_bands() -> void:
 	var by_tier := {}

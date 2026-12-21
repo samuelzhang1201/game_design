@@ -1,8 +1,8 @@
 class_name BattleRounds
 extends RefCounted
 ## A battle's arithmetic: tiers and odds, each unit's action and strength, a
-## side's power, and a round's losses split and apportioned in whole men
-## (spec 2026-10-07-enemy-ai-and-battle §4.2). Static and pure; BattleSystem
+## side's power, and a round's losses split and apportioned in whole men.
+## Static and pure; BattleSystem
 ## runs the rounds.
 
 ## The roll's pull on the odds, per mille: odds + (roll - 500) x variance / 1000,
@@ -56,7 +56,7 @@ static func unit_action(repo: DataRepository, state: GameState, battle: Dictiona
 
 
 ## `battle[side]` in order without the units still forming or standing off:
-## they neither deal nor take a round (spec 2026-12-03-battle-standoff-and-lanes-design.md).
+## they neither deal nor take a round.
 static func participants(repo: DataRepository, state: GameState, battle: Dictionary, side: String) -> Array:
 	return (battle[side] as Array).filter(func(code: String) -> bool:
 		return Msg.is_blank(BattleDeployment.standing_off(repo, state, battle, code)))

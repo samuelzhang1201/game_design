@@ -1,6 +1,6 @@
 class_name Map3DLayerThemes
 extends RefCounted
-## MANORS and HEIGHTS on the 3D ground (spec 2026-09-20 §1;):
+## MANORS and HEIGHTS on the 3D ground ():
 ## the patched Terrain3D shader (Map3DGroundTint) with its field
 ## map, MANORS' LUT of each cell's ManorPalette colour and the cell edges
 ## (Lines/ManorEdges), HEIGHTS' heat mix. One theme at a time. The theme is

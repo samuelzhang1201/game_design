@@ -1,8 +1,8 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## data/economy/goods_economy.csv (spec §3): every good of the pack has a pool, a
-## whole-gold price and an integer growth; a good the table does not name
-## takes its first tag's default row.
+## data/economy/goods_economy.csv: every good of the pack has a pool, a
+## whole-gold price and an integer growth; a good the table does not name takes
+## its first tag's default row.
 
 var data: DataRepository
 

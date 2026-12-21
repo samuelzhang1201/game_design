@@ -1,6 +1,6 @@
 class_name Desertion
 extends RefCounted
-## Desertion (spec 2026-10-10-foraging-and-desertion §3.2): a land unit that is
+## Desertion: a land unit that is
 ## broken, untrained, unfed or unpaid (ECONOMY_SYSTEM.md §8 step 3) loses men
 ## each day. Whole men, integers only: the rate is per 100000 of the fit men
 ## and the fraction carries in `desert_rem`.

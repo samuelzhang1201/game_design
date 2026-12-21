@@ -26,7 +26,7 @@ const TEXTURES := [
 	# fields — at 260 m the critic read them 2-3x too big, and the old crag's
 	# 533 m only suited that picture's own larger forms
 	["p3_rock_face", 120.0, 0.1, 0.0],   # a frontal rock face: projected on the steep faces; the aerial crag (T-73) laid on a vertical face read as streaks
-	["g2_meadow_a", 240.0, 0.16, 0.5],   # the meadow (spec 2026-10-12-ground-detail-textures: low-feature variant sets; aerial pictures since the look route 2026-09-30, tools/map3d/pack_aerial.py)
+	["g2_meadow_a", 240.0, 0.16, 0.5],   # the meadow (low-feature variant sets; aerial pictures, tools/map3d/pack_aerial.py)
 	["dry_decay_leaves", 160.0, 0.2, 0.5],
 	["dirt_floor", 180.0, 0.16, 0.5],
 	# the upland (T-74, scree patches tens of metres across)
@@ -35,8 +35,8 @@ const TEXTURES := [
 	["excavated_soil_wall", 240.0, 0.1, 0.0],
 	["sand_03", 120.0, 0.2, 0.0],
 	["aerial_canopy", 170.0, 0.22, 0.5],
-	["p2_snow", 220.0, 0.14, 0.0],   # snow with rock ribs (spec 2026-10-13-map-art-phase2, B; T-88)
-	["g2_crop_a", 140.0, 0.18, 0.5],  # the crops (open fields): a pale straw ground the bake's colour map darkens to gold, green or tan — tools/map3d/pack_aerial.py  # the snow line — an aerial snow picture (山顶雪帽, tools/map3d/pack_aerial.py); was (snow_02 at 110 m, not snow_field_aerial: at 260 m its dark marks read as ink worms)
+	["p2_snow", 220.0, 0.14, 0.0],   # snow with rock ribs
+	["g2_crop_a", 140.0, 0.18, 0.5],  # the crops (open fields): a pale straw ground the bake's colour map darkens to gold, green or tan — tools/map3d/pack_aerial.py  # the snow line — an aerial snow picture (the snow caps, tools/map3d/pack_aerial.py); was (snow_02 at 110 m, not snow_field_aerial: at 260 m its dark marks read as ink worms)
 	# the variant sets bake_world.split_variants spreads the grass and the crops over
 	["g2_meadow_b", 240.0, 0.16, 0.5],
 	["g2_meadow_c", 240.0, 0.16, 0.5],
@@ -52,9 +52,9 @@ const TEXTURES := [
 # fresh Terrain3DMaterial saved the rest as null and drew flat grey.
 const SHADER_PARAMS := {
 	"bias_distance": 512.0,
-	# softer than the demo's 0.85 (visual review 2026-10-05): the texture change
+	# softer than the demo's 0.85: the texture change
 	# between two 20 m vertices stepped every field's rim into a crenellation;
-	# 0 (critic 2026-10-13, ranked blind against 0.35 and 0.1): at 0.35 the
+	# 0 (ranked blind against 0.35 and 0.1): at 0.35 the
 	# height blend still left a speckled fringe along every field edge
 	"blend_sharpness": 0.0,
 	"depth_blur": 0.0,
@@ -136,8 +136,7 @@ static func apply_tiles(textures: Array) -> void:
 		var ta: Terrain3DTextureAsset = textures[t]
 		ta.uv_scale = 1.0 / float(TEXTURES[t][1])
 		ta.detiling_rotation = TEXTURES[t][2]
-		# a random offset per detiling cell (spec 2026-10-12-ground-detail-textures,
-		# Phase 0): the same picture never lines up with its neighbour
+		# a random offset per detiling cell: the same picture never lines up with its neighbour
 		ta.detiling_shift = float(TEXTURES[t][3]) if TEXTURES[t].size() > 3 else 0.0
 
 

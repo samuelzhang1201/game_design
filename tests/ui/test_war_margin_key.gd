@@ -1,6 +1,6 @@
 extends SessionTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The WAR ROOM margin's key (spec 2026-10-01-war-room-design §2): a compass
+## The WAR ROOM margin's key: a compass
 ## rose, the shared scale bar in the pack's measure restated on zoom, and the
 ## legend of the sheet's ink.
 

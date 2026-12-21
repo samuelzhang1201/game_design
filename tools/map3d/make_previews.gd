@@ -1,5 +1,5 @@
 extends SceneTree
-## The 3D map's committed PREVIEW textures (spec 2026-09-20 §2, Ruling 15):
+## The 3D map's committed PREVIEW textures:
 ## 512 px copies of the git-ignored Poly Haven pairs the roads and bridges
 ## wear, plus the clouds' shape, into res://assets/3D/terrain/textures_preview/, so the
 ## look's .tres (scenes/map3d/materials/) show a real texture in the editor on

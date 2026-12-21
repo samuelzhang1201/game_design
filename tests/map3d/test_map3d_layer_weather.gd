@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The weather's look on the ground (spec 2026-09-29-weather-visuals):
+## The weather's look on the ground:
 ## Map3DLayerWeather hands the field to the terrain material and turns it to
 ## the next spell's as the spell ends. The material is a stand-in: headless
 ## has no Terrain3D.
@@ -112,9 +112,9 @@ func test_a_blend_moves_the_turns_but_uploads_no_maps() -> void:
 	assert_gt(w.maps(), maps, "a turned spell uploads its maps")
 
 
-## Perf 2026-10-02: when a spell turns, the field after it is built OFF the
-## main thread (it cost ~13 ms on that frame); once it lands it is exactly the
-## field a synchronous build gives.
+## when a spell turns, the field after it is built OFF the main thread (it
+## cost ~13 ms on that frame); once it lands it is exactly the field a
+## synchronous build gives.
 func test_the_spell_after_next_is_built_off_the_main_thread_and_lands_whole() -> void:
 	var w := _layer()
 	w.step()

@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
-## Player siege spec §5, §8, step 4b: a foreign town's standing roster units
+## A foreign town's standing roster units
 ## wake as its defenders when a siege opens and go back with their losses; the
 ## enemy weighs the militia an empty town would raise, and besieges an empty
 ## town instead of raiding it (RAID only for a plain manor).
@@ -17,7 +17,7 @@ func before_each() -> void:
 ## --- helpers ----------------------------------------------------------------
 
 ## Kingdom `k`'s land roster units with no state, on `town`'s seat or camped by
-## it, in code order (what the spec calls the town's standing roster units).
+## it, in code order (the town's standing roster units).
 func _standing(s: GameState, town: String, k: String) -> Array:
 	var out: Array = []
 	for c: String in s.army_roster:

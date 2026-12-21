@@ -1,15 +1,13 @@
 class_name WarHud
 extends Control
-## The war room's 2D overlay (spec 2026-10-01-war-room-design §3,
-## 2026-10-08-war-room-draw-orders rulings 13, 14, 16, 18), in screen px: a
-## selected intel hint's ring (a selected piece glows on the table instead,
-## WarPieces.show_selected), Shift-drag's chalk marquee, every
-## intel hint as a red ring of MARCHING ANTS (its dashes walk round as `phase`
-## turns — redrawn each frame, never baked into a sheet's ink), the pending
-## route's waypoint rings (the marches themselves are crayon arrows in
-## WarPlanHud), the towns that may supply a pending march (lit, or faint) and the
-## BOLD DASHED GOLD road from the chosen one to the march's end. Draws only
-## what WarRoomPointer hands it.
+## The war room's 2D overlay, in screen px: a selected intel hint's ring (a
+## selected piece glows on the table instead, WarPieces.show_selected),
+## Shift-drag's chalk marquee, every intel hint as a red ring of MARCHING ANTS
+## (its dashes walk round as `phase` turns — redrawn each frame, never baked into
+## a sheet's ink), the pending route's waypoint rings (the marches themselves are
+## crayon arrows in WarPlanHud), the towns that may supply a pending march (lit,
+## or faint) and the BOLD DASHED GOLD road from the chosen one to the march's
+## end. Draws only what WarRoomPointer hands it.
 
 var _repo: DataRepository
 var _rings: Array = []          # [{at, r, colour}]: the selected intel hints
@@ -37,14 +35,14 @@ func draw_state(rings: Array, marquee: Rect2, hints: Array, hint_c: Color, chalk
 	queue_redraw()
 
 
-## The pending route's waypoints' rings (spec 2026-10-07-march-waypoints).
+## The pending route's waypoints' rings.
 func set_route(handles: PackedVector2Array, colour: Color) -> void:
 	_handles = handles
 	_handle_c = colour
 	queue_redraw()
 
 
-## The towns lit for the pending march (ruling 13).
+## The towns lit for the pending march.
 func set_supply(towns: Array, gold: Color) -> void:
 	_towns = towns
 	_gold = gold

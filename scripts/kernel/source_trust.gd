@@ -1,8 +1,8 @@
 class_name SourceTrust
 extends RefCounted
-## How much one character's word is worth to another (spec §4.3). Directed:
-## trust in A as a source, held by B. Derived from the listener's sentiment
-## toward the speaker at campaign start, then moved only by the reckoning
+## How much one character's word is worth to another. Directed: trust in A
+## as a source, held by B. Derived from the listener's sentiment toward the
+## speaker at campaign start, then moved only by the reckoning
 ## (ClaimLedger), so every change carries a reason.
 ##
 ## GameState.source_trust maps "speaker>listener" to

@@ -87,8 +87,8 @@ func step(delta: float, may_run: Callable, on_day: Callable) -> void:
 			break
 		on_day.call(out)
 
-## A courier sets out as the clock starts the day he rides (
-## 收到命令-》游戏开始信使出发), so the news says so now — not at the day's
+## A courier sets out as the clock starts the day he rides,
+## so the news says so now — not at the day's
 ## end, when a one-day courier is already delivering. A decree's couriers are
 ## said as one line (CourierSystem.news); a new reign counts afresh.
 func __say_couriers_setting_out() -> void:
@@ -174,7 +174,7 @@ func set_deciding(deciding: bool) -> void:
 
 ## A decision the player answered (Kernel `resolve_battle_decision`'s reply):
 ## an accepted answer leaves the clock stopped; a face-off's notice runs it on
-## at the remembered speed (2026-12-03: 对峙界面照常弹出，点击后不要暂停游戏).
+## at the remembered speed.
 func decision_answered(reply: Dictionary) -> void:
 	if String(reply.get("status", "")) != "accepted":
 		return

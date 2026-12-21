@@ -1,6 +1,6 @@
 extends SessionTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The folio opens on a chosen piece and closes on ×, Escape or a click outside (spec §4).
+## The folio opens on a chosen piece and closes on ×, Escape or a click outside.
 
 const RunDir := preload("res://tests/run_dir.gd")
 

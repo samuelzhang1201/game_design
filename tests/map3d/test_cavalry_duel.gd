@@ -1,6 +1,6 @@
 extends GutTest
-## The cavalry in the mixed fight (无论是何种兵种，都应该接触混战;
-## 2026-12-05: 骑兵近身战斗…动作单一没有变化…被击中时就是模型僵硬的移动一下): its
+## The cavalry in the mixed fight (every arm closes into the melee, and not
+## with one motion over and over or a stiff jolt when struck): its
 ## `duel` row names five strikes, two parries and three hit reactions, all in the
 ## installed model, so it pairs and strikes, a blow it takes is answered with a
 ## BLOCK or a HIT clip (never a frozen stand), and two riders strike by turns.

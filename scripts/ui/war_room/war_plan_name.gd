@@ -1,8 +1,7 @@
 class_name WarPlanName
 extends PanelContainer
-## The one-line box that names a phase line or an objective (spec
-## 2026-10-07-war-room-annotations-and-planning-pieces ruling 16): opened at
-## the release point prefilled with the next free default; Enter keeps what is
+## The one-line box that names a phase line or an objective: opened at the
+## release point prefilled with the next free default; Enter keeps what is
 ## written, Escape keeps the default. Its look is the scene's.
 
 signal named(id: String, text: String)

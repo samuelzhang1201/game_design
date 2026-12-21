@@ -1,10 +1,10 @@
 class_name Belief
 extends RefCounted
-## Turns an externally supplied plausibility into this listener's belief
-## (spec 2.1). The model may judge how credible a claim sounds in the
-## abstract; who is speaking, who is listening, and what they already know
-## are kernel business, so relationship maths stays testable and a model can
-## never adjudicate its own trust with the player.
+## Turns an externally supplied plausibility into this listener's belief.
+## The model may judge how credible a claim sounds in the abstract; who is
+## speaking, who is listening, and what they already know are kernel
+## business, so relationship maths stays testable and a model can never
+## adjudicate its own trust with the player.
 ##
 ## Pure and deterministic: no RNG, no Nodes, no state mutation.
 
@@ -35,9 +35,8 @@ static func score(data: DataRepository, state: GameState, listener: String,
 ## Net count of the listener's known facts on the same claim_type and subject
 ## that did not come from this same speaker: +1 each when their truth agrees
 ## with the claim, -1 each when it does not. A speaker's own earlier claims on
-## the same subject are excluded — corroboration must come from an
-## independent source, or a speaker could corroborate himself by repetition
-## (spec §6).
+## the same subject are excluded — corroboration must come from an independent
+## source, or a speaker could corroborate himself by repetition.
 static func _corroboration(state: GameState, listener: String, speaker: String,
 		claim: Dictionary) -> int:
 	var net := 0

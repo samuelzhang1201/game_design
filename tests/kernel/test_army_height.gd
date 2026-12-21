@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Height in war (spec 2026-09-19-map3d-heights-design §2):
+## Height in war:
 ## the higher side of a fight gains, the lower loses by as much; a regiment
 ## uses supplies by its cell's height tier.
 
@@ -96,7 +96,7 @@ func test_battle_odds_swap_symmetrically_with_the_ground() -> void:
 	var expected := float(pa * fa / 1000) / float(pa * fa / 1000 + pd * fd / 1000)
 	var odds := ArmyPower.battle_odds(repo, s, a, b)
 	assert_almost_eq(odds, expected, 0.0001, "hand-checked against the formula")
-	# The spec's property: the higher side's odds beat the equal-ground
+	# The rule: the higher side's odds beat the equal-ground
 	# expectation (height_factor 1000 both ways, power only).
 	var equal_ground := float(pa) / float(pa + pd) if pa + pd > 0 else 0.5
 	if ea > eb:

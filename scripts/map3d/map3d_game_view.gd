@@ -52,10 +52,10 @@ func per_revision(name: StringName, make: Callable) -> Variant:
 	return _per_revision[name]
 
 
-## The units the map draws, a foe under the fog, the ghosts: Map3DSight (spec 2026-10-10-player-sight-and-ghosts).
+## The units the map draws, a foe under the fog, the ghosts: Map3DSight.
 func regiments() -> Array:
 	return per_revision(&"regiments_dev" if dev else &"regiments", func() -> Array: return _sight.regiments(repo, state(), dev))
 func fogged(code: String) -> bool: return not dev and ArmySystem.is_foe(state(), code)
 func ghosts() -> Array: return [] if dev else Sighting.ghosts(repo, state())
-## The couriers on the road (spec 2026-09-27-courier-core §2), from the live state.
+## The couriers on the road, from the live state.
 func couriers() -> Array: return state().couriers if state() != null else []

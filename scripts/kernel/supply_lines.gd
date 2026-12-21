@@ -1,13 +1,11 @@
 class_name SupplyLines
 extends RefCounted
-## Supply lines (spec docs/superpowers/specs/2026-10-07-army-
-## supply-lines-design.md): ONE per regiment at most, from a realm town, over
-## the road to where the column stands each day. A line is ORDERED while the
-## courier rides to the town, RIDING while its first wagons are on the road,
-## then FLOWING — or CUT on a day a hostile regiment stands by its road (no
-## rerouting), or FRONT on a day its town lies AHEAD of the column (ruling 20
-## kept daily). GameState.supply_lines; whole numbers;
-## regiment code order.
+## Supply lines: ONE per regiment at most, from a realm town, over the road
+## to where the column stands each day. A line is ORDERED while the courier
+## rides to the town, RIDING while its first wagons are on the road, then
+## FLOWING — or CUT on a day a hostile regiment stands by its road (no
+## rerouting), or FRONT on a day its town lies AHEAD of the column.
+## GameState.supply_lines; whole numbers; regiment code order.
 
 const ORDERED := "ordered"
 const RIDING := "riding"
@@ -50,10 +48,10 @@ static func road_px(repo: DataRepository, state: GameState, code: String, town: 
 	return road_between_px(repo, town, ArmyRoute.position_of(repo, state, reg))
 
 
-## The road from `town` to any pack point (the courier's road), the town
-## first and the point last — a march's end, for the supply town chosen on
-## its confirm (spec 2026-10-08-war-room-draw-orders ruling 13). The courier's
-## road already goes round ground a horse cannot climb and crosses water.
+## The road from `town` to any pack point (the courier's road), the town first
+## and the point last — a march's end, for the supply town chosen on its
+## confirm. The courier's road already goes round ground a horse cannot climb
+## and crosses water.
 static func road_between_px(repo: DataRepository, town: String, to: Vector2) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	if not repo.burgs.has(town):
@@ -108,11 +106,11 @@ static func eligibility(repo: DataRepository, state: GameState, code: String) ->
 	return out
 
 
-## The towns that may supply `code` on a march to `dest_px` (ruling 13):
-## those the kernel takes NOW (eligibility, measured from where the column
-## stands, as the order is validated when sent) whose wagons also reach the
-## march's end within supply_point_max_days, and none AHEAD of the column
-## (ruling 20, `mark_ahead`); town -> Msg.ok() or why not (a message:
+## The towns that may supply `code` on a march to `dest_px`: those the
+## kernel takes NOW (eligibility, measured from where the column stands, as
+## the order is validated when sent) whose wagons also reach the march's
+## end within supply_point_max_days, and none AHEAD of the column
+## (`mark_ahead`); town -> Msg.ok() or why not (a message:
 ## order.refused.supply_too_far_end, supply_ahead).
 static func march_eligibility(repo: DataRepository, state: GameState, code: String, dest_px: Vector2) -> Dictionary:
 	var out := eligibility(repo, state, code)
@@ -127,8 +125,8 @@ static func march_eligibility(repo: DataRepository, state: GameState, code: Stri
 
 
 ## `why` (town -> Msg.ok() or why not) with every allowed town AHEAD of `code`
-## greyed (ruling 20), whichever way or whether it marches; the column is
-## where the kernel has it. Returns `why`, changed in place.
+## greyed, whichever way or whether it marches; the column is where the
+## kernel has it. Returns `why`, changed in place.
 static func mark_ahead(repo: DataRepository, state: GameState, code: String, why: Dictionary) -> Dictionary:
 	var reg := Units.row(repo, code, state)
 	if reg.is_empty():
@@ -141,10 +139,10 @@ static func mark_ahead(repo: DataRepository, state: GameState, code: String, why
 	return why
 
 
-## A town is AHEAD of a column at `at` (ruling 20) when it
-## lies FARTHER from the crown's rear `rear` (its capital's point) than the
-## column by more than supply_ahead_km: the frontier side, whichever way the
-## column marches. Nearer the rear, or within the tolerance, is not ahead.
+## A town is AHEAD of a column at `at` when it lies FARTHER from the crown's
+## rear `rear` (its capital's point) than the column by more than
+## supply_ahead_km: the frontier side, whichever way the column marches.
+## Nearer the rear, or within the tolerance, is not ahead.
 ## `less_km` narrows the tolerance (a broken line's way back, `front_of`).
 static func is_ahead(repo: DataRepository, rear: Vector2, at: Vector2, town: Vector2, less_km := 0.0) -> bool:
 	var tol := (repo.bal("supply_ahead_km") - less_km) * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
@@ -152,10 +150,10 @@ static func is_ahead(repo: DataRepository, rear: Vector2, at: Vector2, town: Vec
 
 
 ## Whether `code`'s line from `town` is broken today because the town lies
-## AHEAD of the column where it stands now (ruling 20 kept daily,):
-## past supply_ahead_km it breaks; a line already broken
-## (`broken`) flows again only within supply_ahead_km less
-## supply_front_resume_km, so a column on the boundary does not flicker.
+## AHEAD of the column where it stands now: past supply_ahead_km it
+## breaks; a line already broken (`broken`) flows again only within
+## supply_ahead_km less supply_front_resume_km, so a column on the
+## boundary does not flicker.
 static func front_of(repo: DataRepository, state: GameState, code: String, town: String, broken: bool) -> bool:
 	var reg := Units.row(repo, code, state)
 	if reg.is_empty() or not repo.burgs.has(town):
@@ -225,9 +223,9 @@ static func event_words(repo: DataRepository, state: GameState, e: Dictionary, k
 	return words(key, {"regiment": String(e["regiment"]), "town": String(e.get("town", "")), "days": int(e.get("days", 0))})
 
 
-## The towns in the order the march's confirm lists them (ruling 20): the
-## allowed ones first, nearest the column by road first, a tie to the one
-## nearer the crown's capital, then by code; the refused after, the same way.
+## The towns in the order the march's confirm lists them: the allowed ones
+## first, nearest the column by road first, a tie to the one nearer the
+## crown's capital, then by code; the refused after, the same way.
 ## `km` town -> road km to the column, `to_capital` town -> distance to it.
 static func rear_sorted(why: Dictionary, km: Dictionary, to_capital: Dictionary) -> Array:
 	var towns: Array = why.keys()
@@ -275,8 +273,8 @@ static func hostiles(repo: DataRepository, state: GameState) -> Array:
 ## SiegeSystem.besieged) is cut by the besiegers only where its road (`route`,
 ## pack px; its line's road_px when empty) passes within siege_entry_reach_m of
 ## a CLOSED road entry of the town (SiegeBlockade; never the countryside or a
-## sea entry; entry id order) (player siege spec §4.1): {at (that entry's
-## point, PACK px), by (the leading host's kingdom), host}; {} otherwise.
+## sea entry; entry id order): {at (that entry's point, PACK px), by (the
+## leading host's kingdom), host}; {} otherwise.
 static func siege_cut(repo: DataRepository, state: GameState, code: String,
 		route := PackedVector2Array()) -> Dictionary:
 	var held := ArmyGround.garrison_town(repo, state, code)
@@ -402,7 +400,7 @@ static func deliver(repo: DataRepository, state: GameState, c: Dictionary, order
 			var p: Dictionary = ln.get("pending", {}) if not ln.is_empty() else {}
 			if not p.is_empty() and int(p["order_id"]) == id and String(p["town"]) == String(ln["town"]) \
 					and String(ln["state"]) in [FLOWING, CUT]:
-				# a new rate from the same town: the wagons already roll (final review 3)
+				# a new rate from the same town: the wagons already roll
 				ln["rate"] = int(p["rate"])
 				ln["order_id"] = id
 				ln.erase("pending")
@@ -432,9 +430,9 @@ static func deliver(repo: DataRepository, state: GameState, c: Dictionary, order
 	return ev
 
 
-## Draws up to `units` from `town` (spec §3.3): crown, lord, then the house's
-## stock BOUGHT at value × (1000 + supply_buy_markup_permille) / 1000 while
-## the treasury can pay, the price accrued in milligold on `acc["buy_milli"]`
+## Draws up to `units` from `town`: crown, lord, then the house's stock
+## BOUGHT at value × (1000 + supply_buy_markup_permille) / 1000 while the
+## treasury can pay, the price accrued in milligold on `acc["buy_milli"]`
 ## (owed, not yet charged) and whole gold taken as it crosses — never past
 ## what the treasury holds. {got, house, house_gold}.
 static func _draw(repo: DataRepository, state: GameState, town: String, units: int, acc: Dictionary) -> Dictionary:
@@ -507,14 +505,13 @@ static func fed_from_words(repo: DataRepository, from: String) -> Variant:
 	return String((repo.burgs.get(from, {}) as Dictionary).get("label", from))
 
 
-## A land regiment standing in a realm town is topped up to its carried load
-## each day, free of cartage and road (spec §3.2 step 4), from: its own town
-## (crown, lord, the houses' stock bought); then the depot (crown, lord);
-## then the CROWN's stock of the other realm towns, nearest first 
-## (option A) — but a town under siege (SiegeSystem.besieged)
-## feeds its garrison from its own stores alone. Nothing past its own town is bought. The first day
-## its town falls short returns a `town_dry` event {depot, realm: the other
-## towns were drawn}, said once until its town fills it again (`supply_dry`);
+## A land regiment standing in a realm town is topped up to its carried load each day, free of
+## cartage and road, from: its own town (crown, lord, the houses' stock bought); then the depot
+## (crown, lord); then the CROWN's stock of the other realm towns, nearest first (option A) — but a
+## town under siege (SiegeSystem.besieged) feeds its garrison from its own stores alone. Nothing
+## past its own town is bought. The first day its town falls short returns a `town_dry` event
+## {depot, realm: the other towns were drawn}, said once until its town fills it again
+## (`supply_dry`);
 ## `supply_fed` keeps where it was fed from last (the depot, "" the realm's).
 ## A house's regiment not serving eats its house's stock in a town of its
 ## house's provinces first, free (ECONOMY_SYSTEM.md §5.2), then draws as every
@@ -605,9 +602,9 @@ static func _carry(ln: Dictionary, key: String, thou: int) -> int:
 	return t / 1000
 
 
-## A flowing line's day (spec §3.2 step 3, §3.4): the day's quota at its
-## rate, drawn, thinned by the road (`loss`, per mille: its length's and its
-## robbers', SupplySystem.total_loss) and the marshal, its cartage charged.
+## A flowing line's day: the day's quota at its rate, drawn, thinned by the
+## road (`loss`, per mille: its length's and its robbers',
+## SupplySystem.total_loss) and the marshal, its cartage charged.
 static func _deliver_line(repo: DataRepository, state: GameState, code: String, reg: Dictionary,
 		ln: Dictionary, km: int, loss: int) -> void:
 	var entry: Dictionary = state.regiments[code]
@@ -773,8 +770,8 @@ static func day_step(repo: DataRepository, state: GameState) -> Array:
 			ln["cut_y_m"] = -1
 			ln["cut_by"] = ""
 			events.append({"type": "restored", "regiment": code, "town": town})
-		# the road's length and its robbers (main's marks and hazards, spec
-		# 2026-10-07-war-room-p2 §1.2, §2.3) read once a line a day
+		# the road's length and its robbers (main's marks and hazards) read
+		# once a line a day
 		var km := road_km(repo, route)
 		var robbed := SupplySystem.road_loss(repo, state, code, route)
 		var loss := SupplySystem.total_loss(repo, km, int(robbed["permille"]))

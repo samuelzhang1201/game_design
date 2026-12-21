@@ -3,12 +3,12 @@ extends Map3DHudPiece
 ## The kingdom names on the 3D map's HUD (the 2D map's
 ## lettering — MapLettering), under the compass, the scale bar and the ruler,
 ## and the player's capital named under its mark at the far view 
-## (远景时让国都名字更突出 — capital_entry).
+## (the capital's name stands out in the far view — capital_entry).
 
 ## The kingdoms lettered on the last draw (a test seam).
 var _drawn: PackedStringArray = []
 ## Each kingdom's label point on the ground, {code: Vector3}, kept while the
-## provinces' holders stand (perf 2026-10-02: label_anchor walks every
+## provinces' holders stand (label_anchor walks every
 ## province, once per kingdom per camera pose) ...
 var _anchors: Dictionary = {}
 var _anchors_key: Array = []
@@ -48,12 +48,11 @@ func _same_pose() -> bool:
 
 ## One entry {code, text, pos (design px), px, fade} per kingdom whose LIVE
 ## label anchor (MapOwnership.label_anchor) is ON SCREEN — a name is pinned to
-## its ground and goes with it when the view leaves it (国家
-## 名不要总是跟随视角变动保持显示) — sized as a word map_label_scale_px pack px
-## tall on the ground seen from its own distance (label_px), so it
-## grows and shrinks with the land, and shown only at the far, strategic zoom:
-## whole up to map_label_fade_from_px, fading out to nothing at
-## map_label_hide_px (label_fade).
+## its ground and goes with it when the view leaves it — sized as a word
+## map_label_scale_px pack px tall on the ground seen from its own distance
+## (label_px), so it grows and shrinks with the land, and shown only at the
+## far, strategic zoom: whole up to map_label_fade_from_px, fading out to
+## nothing at map_label_hide_px (label_fade).
 func entries() -> Array:
 	if not bound():
 		return []

@@ -1,11 +1,11 @@
 class_name InfoScreen
 extends Control
 ## Centered table overlay for the bottom bar's RELIGION / FAMILIES tabs
-## (REALM went 2026-10-02; LAWS is its own screen, LawsScreen): a
+## (LAWS is its own screen, LawsScreen): a
 ## titled two-column table of kernel truth (metrics and office holders),
 ## refreshed live on each new kernel revision while visible.
 ##
-## MILITARY is no longer one of them (user request 2026-09-10): it is a map
+## MILITARY is no longer one of them: it is a map
 ## layer plus the host in the screen's left column, so it never dims the map.
 
 ## This view's session: the nearest provider above it, found once as the view

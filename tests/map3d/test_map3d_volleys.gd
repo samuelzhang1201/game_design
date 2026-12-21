@@ -1,6 +1,6 @@
 extends GutTest
-## The arrow rain's live arrows (spec 2026-11-28-archer-arrow-rain-design.md):
-## one arrow per release, flight, stick, fade, cap and the paused clock.
+## The arrow rain's live arrows: one arrow per release, flight, stick, fade,
+## cap and the paused clock.
 
 const SuiteData := preload("res://tests/suite_data.gd")
 
@@ -227,7 +227,7 @@ func test_a_paused_clock_holds_the_hit() -> void:
 	assert_eq(anim.current_animation, "HIT")
 
 
-## Arrows in bodies (spec 2026-12-03-ranged-duel-at-range-design.md R3: 箭插在人身上+中箭倒下).
+## Arrows in bodies: they stick in men, and a man struck falls.
 
 ## A figure at `at` 4 m tall: a node with a skeleton (root at its feet, a spine bone 2.4 m up, a hand
 ## 2.5 m up and 1 m out) and an AnimationPlayer with HIT.

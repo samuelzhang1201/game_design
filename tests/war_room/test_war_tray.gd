@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The war markers' tray (items 6-7; R11 approved): up
+## The war markers' tray: up
 ## to war_tray_max markers, one per cell, the held cells laid as ONE sheet over
 ## their bounding box of at most war_tray_max cells; a toss past it is refused,
 ## an edge arrow moves every marker one cell. Plus the barrier bars across a
@@ -96,7 +96,7 @@ func test_a_held_cell_gives_its_marker_back_but_never_the_last() -> void:
 
 ## A lay without a toss (the first lay, a margin row, the Tab's home sheet)
 ## starts over on one cell: every marker back but the newest, which stands
-## there — only a TOSS adds a cell to the union (R11; a second lay supersedes).
+## there — only a TOSS adds a cell to the union (a second lay supersedes).
 func test_hold_starts_over_on_one_cell_and_only_a_toss_adds_one() -> void:
 	var t := WarTray.new(4, 4, _cells())
 	assert_eq(t.hold(0), 0)
@@ -171,7 +171,7 @@ func test_union_table_fits_the_oak() -> void:
 	assert_lt(w, repo.bal("war_table_w_m"))
 	assert_almost_eq(WarRoomTable.depth_m(column, w), repo.bal("war_table_max_depth_m"), 0.0001)
 	# the deepest sheet still leaves the index chart its north band of the oak
-	var chart_south := repo.bal("war_chart_z_m")   # the leaning chart's near edge (R10)
+	var chart_south := repo.bal("war_chart_z_m")   # the leaning chart's near edge
 	assert_lte(chart_south, -repo.bal("war_table_max_depth_m") * 0.5, "the chart's south edge north of the sheet")
 	var row := MapCoords.cell_rect(repo, Vector2i(3, 2), deg).merge(MapCoords.cell_rect(repo, Vector2i(6, 2), deg)).grow(collar)
 	assert_almost_eq(WarRoomTable.width_for(repo, {"rect": row, "cols": 4, "rows": 1}), repo.bal("war_table_w_m"), 0.0001, "a 4 x 1 row is shallow")

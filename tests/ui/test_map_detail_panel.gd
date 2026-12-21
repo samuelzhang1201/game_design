@@ -1,5 +1,5 @@
 extends SessionTest
-## The detail column's cards (user request 2026-09-09, after Azgaar's burg
+## The detail column's cards (after Azgaar's burg
 ## editor): heraldry, a field grid, feature and goods glyphs, money, and a
 ## preview of the map around the place — for towns and the player's own
 ## provinces; lines for everything else and only the basics abroad.
@@ -55,7 +55,7 @@ func test_own_province_gets_a_card_and_foreign_land_the_basics() -> void:
 	var p := _panel()
 	await wait_process_frames(1)
 	# The crown's OWN province (not merely any province of the realm — the
-	# fog, spec 2026-09-28-missive-board-and-spies §1, reads "full" only
+	# fog reads "full" only
 	# where the crown itself controls, MapManors.home_province).
 	var mine := MapManors.home_province(session.kernel.data, session.kernel.state)
 	p.show_province(mine)
@@ -163,8 +163,8 @@ func test_a_broken_supply_line_is_written_in_the_warning_ink() -> void:
 	assert_eq(cell.theme_type_variation, &"CardFigure", "a flowing line in the card's own ink")
 
 
-## A courier's card flies his kingdom's arms, as his regiment's does (b0848aa;
-## spec 2026-09-27-courier-core §2).
+## A courier's card flies his kingdom's arms, as his regiment's does
+## (b0848aa).
 func test_a_courier_flies_his_kingdoms_arms() -> void:
 	session.run(&"start_campaign", [42])
 	var p := _panel()
@@ -226,7 +226,7 @@ func test_a_manor_card_buys_the_manor_from_its_button() -> void:
 	assert_true(p.visible)
 	assert_eq(p.shown_manor(), cell)
 	assert_eq(p.title_label().text, MapManors.label_of(session.kernel.data, cell))
-	# Fog (spec 2026-09-28-missive-board-and-spies §1): this manor is
+	# Fog: this manor is
 	# "general" — a house's, in a realm province the crown does not
 	# control — but the price is not one of the fogged figures, so it still
 	# carries the exact asking price beside the BUY button that names it.
@@ -326,7 +326,7 @@ func test_a_manor_card_shows_its_slots_and_a_build_fills_one() -> void:
 	var days: Label = p.card_slots.slots_node.find_child("Days", true, false)
 	assert_not_null(days, "a work shows its days")
 	assert_eq(days.text, "%dd" % int(float(row["build_days"])))
-	# Gold hurries the masons (spec 2026-09-14 §5): one HURRY button per work.
+	# Gold hurries the masons: one HURRY button per work.
 	var hurry: Button = p.actions_box().find_child("MANOR_RUSH_" + code, true, false)
 	assert_not_null(hurry, "a work in progress offers to be hurried")
 	var per_click := int(session.kernel.data.bal("manor_rush_days_per_click"))
@@ -418,11 +418,10 @@ func test_a_manor_card_shows_its_painting_its_facts_as_icons_and_its_output_rate
 					assert_eq(pic.texture.resource_path, icon_path, "%s wears its colour icon" % good)
 					assert_eq(pic.modulate, Color.WHITE, "a colour icon is not tinted")
 
-## A reported fact on a card (Task 10's look check): in the fixed
-## 240 px column "≈ 9,600–18,800 (spy · Spring 5, Year 1)" wrapped over four
-## lines beside a label column as wide as itself. The estimate stands alone,
-## the tag under it small and in its column's colour, and the label column
-## only as wide as its words.
+## A reported fact on a card: in the fixed 240 px column "≈ 9,600–18,800
+## (spy · Spring 5, Year 1)" wrapped over four lines beside a label column
+## as wide as itself. The estimate stands alone, the tag under it small and
+## in its column's colour, and the label column only as wide as its words.
 func test_a_reported_fact_wears_a_small_tag_under_its_estimate() -> void:
 	session.run(&"start_campaign", [42])
 	Intel.dev_all = false
@@ -463,11 +462,11 @@ func test_a_reported_fact_wears_a_small_tag_under_its_estimate() -> void:
 	assert_eq(tags, 1, "one tag for one letter's run of facts")
 
 
-## A foreign manor's card (Task 10's look check): the facts read
-## "—", and Send a spy must stand close by them — the FIRST order, with no
-## empty section's spacing between the facts and the orders. At 2560x1600
-## the spy button sat below the card's scroll fold, behind BUY and five
-## empty sections' separations.
+## A foreign manor's card: the facts read "—", and Send a spy must stand
+## close by them — the FIRST order, with no empty section's spacing
+## between the facts and the orders. At 2560x1600 the spy button sat below
+## the card's scroll fold, behind BUY and five empty sections'
+## separations.
 func test_a_foreign_manor_card_offers_its_spy_first_and_wastes_no_room() -> void:
 	session.run(&"start_campaign", [42])
 	Intel.dev_all = false
@@ -546,13 +545,12 @@ func _point_report(centre: Vector2) -> void:
 		[MissiveLog.span("people", "People", 9600, 18800)])))
 
 
-## The fogged/reported cards' fact LABELS
-## (_intel_rows' row["label"], e.g. "People"/"Tax"/"Wealth"/"Stance") are
-## drawn with autowrap OFF ("only as wide as their words", Task 10's look
-## check) — nothing catches a label that runs wide. This builds the
-## longest-labelled cards the left column ever shows — a foreign manor,
-## province and burg, each fogged and then with a spy report on top — and
-## holds the whole card's minimum width under the fixed 240 px column
+## The fogged/reported cards' fact LABELS (_intel_rows' row["label"], e.g.
+## "People"/"Tax"/"Wealth"/"Stance") are drawn with autowrap OFF ("only as
+## wide as their words") — nothing catches a label that runs wide. This
+## builds the longest-labelled cards the left column ever shows — a foreign
+## manor, province and burg, each fogged and then with a spy report on top
+## — and holds the whole card's minimum width under the fixed 240 px column
 ## (ScreenLayout.LEFT_WIDTH); the panel sits in the column with nothing
 ## between it and the column's own edge, so this is the real invariant, not
 ## an approximation of it.

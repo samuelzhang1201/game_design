@@ -1,5 +1,5 @@
 extends GutTest
-## The board's art pieces (spec 2026-09-28-courier-art §5) are styles edited
+## The board's art pieces are styles edited
 ## in the inspector: assets/2D/ui/missive_board/styles/.
 ## Each is a ScaledNineSlice of its installed art, nine-sliced by its margin in
 ## TEXTURE px and drawn at its scale — the art is installed at 3 texture px per

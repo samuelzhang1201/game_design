@@ -1,15 +1,13 @@
 class_name MarketSystem
 extends RefCounted
-## Markets and trade routes (spec 2026-09-30-ledger-industry-trade-design,
-## M6): the pack's markets and trade flows (deals.csv) read through LIVE
-## ownership (invariant 6). A trade route is every deal a market the realm
-## holds makes with a buyer of one foreign kingdom, a month's units × price; the crown takes
+## Markets and trade routes: the pack's markets and trade flows (deals.csv) read through
+## LIVE ownership (invariant 6). A trade route is every deal a market the realm holds makes
+## with a buyer of one foreign kingdom, a month's units × price; the crown takes
 ## trade_toll_permille of an open route, scaled by the buyer realm's band
-## (ForeignCourts.toll_permille), then scaled and skimmed by the steward
-## (Governance flow "trade_route"). Only a realm MARKET sells abroad: a
-## town's sale into a market supplies that market, domestic and never
-## tolled (Task 3 review ruling — counting a town's sales made losing the
-## home province RAISE the crown's tolls). Pure; no RNG.
+## (ForeignCourts.toll_permille), then scaled and skimmed by the steward (Governance flow
+## "trade_route"). Only a realm MARKET sells abroad: a town's sale into a market supplies
+## that market, domestic and never tolled (counting a town's sales would
+## make losing the home province RAISE the crown's tolls). Pure; no RNG.
 
 ## The routes' per-kingdom sums ({kingdom: {value (float), deals}}) are
 ## cached on the state (StateCache, bucket &"market_system") against the
@@ -35,8 +33,8 @@ static func market_key(id: Variant) -> String:
 
 
 ## The province a town lies in NOW: the province its manor was annexed into
-## when the crown bought that manor across the border (GameState
-## .manor_province), else the pack's.
+## when the crown bought that manor across the border
+## (GameState.manor_province), else the pack's.
 static func province_of_burg(repo: DataRepository, state: GameState, burg: String) -> String:
 	if state != null:
 		for cell_s: String in state.manor_province:

@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Dispatch (spec 2026-09-27-courier-core §1): from the capital, along the
+## Dispatch: from the capital, along the
 ## road network, to the regiment where it stands.
 
 var repo: DataRepository

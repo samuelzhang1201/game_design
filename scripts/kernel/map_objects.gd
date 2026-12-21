@@ -1,6 +1,6 @@
 class_name MapObjects
 extends RefCounted
-## The world map's interactive objects (spec 2026-09-08): what lies under a
+## The world map's interactive objects: what lies under a
 ## point, which town pins show at a given zoom, and the text on each info
 ## card. Pure functions over a DataRepository and the pack's index bitmaps —
 ## no Nodes, no RNG, no game state — so GUT can pin every rule headless.
@@ -137,7 +137,7 @@ static func landmark_where_line(where: String, holder: String) -> String:
 		return holder
 	return "%s — %s" % [where, holder]
 
-## A landmark's facts, one per line (spec 2026-09-19-map3d-heights §4):
+## A landmark's facts, one per line:
 ## height · tier · biome; province — holder; the garrison's supply; the
 ## edge over the land round it and what it is worth in a fight.
 static func landmark_lines(repo: DataRepository, state: GameState, cell: int) -> Array:
@@ -163,7 +163,7 @@ static func landmark_lines(repo: DataRepository, state: GameState, cell: int) ->
 		out.append(Msg.make("card.landmark.below", {"metres": -edge, "pct": pct}))
 	return out
 
-## The kingdom overview lines (the pre-2026-09-08 card, unchanged in content):
+## The kingdom overview lines:
 ## each a String or a message (Msg) the screen words.
 static func kingdom_lines(repo: DataRepository, row: Dictionary,
 		state: GameState = null) -> Array:
@@ -186,11 +186,10 @@ static func kingdom_lines(repo: DataRepository, row: Dictionary,
 	for role: Dictionary in repo.roles:
 		if String(role.get("kingdom", "")) == code:
 			court.append(String(role["display_name"]))
-	# A foreign kingdom's population is a word, not a figure (spec
-	# §1) — but its provinces and towns stay exact: the map draws
-	# every border and every town for all to see, so counting them leaks
-	# nothing a spyglass would not (a deliberate deviation from the spec's
-	# blanket "magnitude words" rule, per the task-5 controller ruling).
+	# A foreign kingdom's population is a word, not a figure — but its
+	# provinces and towns stay exact: the map draws every border and every
+	# town for all to see, so counting them leaks nothing a spyglass would
+	# not (an exception to the "magnitude words" rule).
 	var foreign := code != repo.resolve_realm("player_realm") and not Intel.dev_all
 	var pop_text: Variant = Intel.magnitude(repo, int(float(row.get("population", 0)))) if foreign \
 		else Intel.num(int(float(row.get("population", 0))))
@@ -205,7 +204,7 @@ static func kingdom_lines(repo: DataRepository, row: Dictionary,
 		lines.append(Msg.make("card.kingdom.stance", {"what": Intel.stance_word(Intel.stance_of(repo, state, code))}))
 		if state != null:
 			lines.append(Msg.make("card.kingdom.wealth", {"what": Intel.wealth_word(repo, Intel.kingdom_wealth_tier(repo, state, code))}))
-	# the grievance the crown's foraging has stored there (spec 2026-10-10 §4)
+	# the grievance the crown's foraging has stored there
 	if state != null and int(state.grievance.get(code, 0)) > 0:
 		lines.append(Msg.make("conduct.grievance_line", {"grievance": int(state.grievance[code])}))
 	if not court.is_empty():

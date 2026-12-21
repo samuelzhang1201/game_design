@@ -1,7 +1,7 @@
 class_name WarSlopeBars
 extends RefCounted
-## Where the router goes round ground too steep for a column (
-## item 5): the march's runs of closed dry cells on the legs the router replaces
+## Where the router goes round ground too steep for a column
+## (item 5): the march's runs of closed dry cells on the legs the router replaces
 ## by a detour (MarchPath.blocked_runs) each get ONE barrier bar laid across the
 ## crayon where it turns off to go round the run's ENTRY, so the table says "no
 ## passing here, the column goes round" exactly where the crayon bends. A leg the
@@ -12,7 +12,7 @@ extends RefCounted
 
 ## chain: pack-px points, from the regiment's TRUE spot through its waypoints
 ## to the tip — which cells are blocked stays the router's truth. Each bar is
-## laid across the CRAYON the player sees (R19): the route the column walks
+## laid across the CRAYON the player sees: the route the column walks
 ## (ArmyRoute.curve_px, as WarOrderArrows.screen_line draws it), starting from
 ## `shown`, the piece's DISPLAYED spot (WarPieces spreads a camp's pieces
 ## apart; Vector2(-1, -1), the default, = the true spot), at the place it meets
@@ -164,7 +164,7 @@ static func hatches(a: Vector2, b: Vector2, dir: Vector2, gap: float, length: fl
 ## ahead or back, the nearest spot first, `step` px at a time and at most
 ## `reach` px (about the steep run's length); when no spot clears it whole, the
 ## longest stretch that touches none of them, nearest spot first, kept when at
-## least `min_len` px. [] when nothing is kept (the bar is then not drawn). R19.
+## least `min_len` px. [] when nothing is kept (the bar is then not drawn).
 static func clear_of(a: Vector2, b: Vector2, dir: Vector2, keep_off: Array, reach: float, step: float,
 		min_len := INF) -> Array:
 	var shifts: Array = [0.0]
@@ -235,7 +235,7 @@ static func _span(p: Vector2, d: Vector2, lo: Vector2, hi: Vector2) -> Vector2:
 
 ## The name boxes (ring, name, marks; WarSheetInk's layout) of every town on
 ## `sheet` whose name could reach into `around`, pack px: what a bar must keep
-## off (the seat's town and any other name by the march's start). R19.
+## off (the seat's town and any other name by the march's start).
 static func town_boxes(repo: DataRepository, sheet: Dictionary, around: Rect2) -> Array:
 	var out: Array = []
 	if sheet.is_empty():

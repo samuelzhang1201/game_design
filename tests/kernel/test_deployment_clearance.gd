@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## P4.4d3: a battle unit's deployed groups are the ground it holds. Its blocker
+## A battle unit's deployed groups are the ground it holds. Its blocker
 ## radius is the larger of its arm radius and the farthest group's distance from
 ## the anchor (rounded up) + its installed piece radius (synthetic 25 m here), so a column
 ## outside the battle keeps clear of the deployment. Hand-computed.

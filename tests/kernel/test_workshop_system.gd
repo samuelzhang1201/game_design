@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The war workshop (spec 2026-09-30-ledger-supply-design §2): the lord's
+## The war workshop: the lord's
 ## civil goods into strategic goods, capacity × rate, at a loss.
 
 var data: DataRepository
@@ -12,8 +12,8 @@ func before_each() -> void:
 	s = SuiteData.campaign(data, 42)
 	_able_honest_governors()
 
-## An able, honest governor: efficiency 1000, no skim — so the M1/M2
-## figures stay the plain arithmetic they were written against (M3 Task 2).
+## An able, honest governor: efficiency 1000, no skim — so the
+## figures stay the plain arithmetic they were written against.
 func _able_honest_governors() -> void:
 	for pair in [["steward", "sk_steward"], ["marshal", "sk_admin"]]:
 		var c: Character = s.characters[String(s.council[pair[0]])]
@@ -127,7 +127,7 @@ func test_a_workshop_sold_away_works_for_nobody() -> void:
 	assert_false(s.workshop_rate.has(str(cell)), "and it forgets its rate")
 
 ## A rate survives a save — through JSON as the same whole number, never a
-## float (Minor1, final review).
+## float.
 func test_workshop_rates_survive_a_save() -> void:
 	var cell: int = _home_cells(1)[0]
 	_build(cell)
@@ -142,7 +142,7 @@ func test_workshop_rates_survive_a_save() -> void:
 	old.erase("workshop_rate")
 	assert_eq(WorkshopSystem.rate_of(GameState.from_dict(old), cell), 1000, "an old save runs every workshop in full")
 
-## Minor2 (final review): a rate never outlives its workshop.
+## A rate never outlives its workshop.
 func test_a_demolished_workshop_forgets_its_rate() -> void:
 	var cell: int = _home_cells(1)[0]
 	_build(cell)
@@ -157,7 +157,7 @@ func test_a_cell_without_a_workshop_reads_in_full() -> void:
 	s.workshop_rate[str(cell)] = 0
 	assert_eq(WorkshopSystem.rate_of(s, cell), 1000, "no standing workshop: no rate")
 
-## Minor7 (final review): the rates and their words are data.
+## The rates and their words are data.
 func test_the_rates_are_a_table() -> void:
 	var rates: Array = data.workshop_rates.map(func(r: Dictionary) -> int: return int(r["rate_permille"]))
 	assert_has(rates, 1000, "full, the default, is a rate")

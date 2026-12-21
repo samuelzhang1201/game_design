@@ -1,22 +1,19 @@
 class_name WarPlanInput
 extends RefCounted
-## The left button for the room's PLANS and its SELECTION (spec
-## 2026-10-07-war-room-annotations-and-planning-pieces §1.5, §1.6, §2.4;
-## 2026-10-08-war-room-draw-orders rulings 1-4, 6, 12, 16-18). What is in
-## hand is a SIDE (red theirs, blue ours) and a kind: a press-drag-release
-## draws (WarPlanTool). The ARROW of a side is drawn only for a SELECTION of
-## that side — ours: the selected regiments, and the stroke is their march's
-## route (`order_drawn`); theirs: a supposed piece or an intel hint, the arrow
-## drawn for it (`of`). The piece slot asks for the Place form; the scraper
-## removes what it lands on (its side's, and ink); with the hand a supposed
-## piece is carried by a drag (a click chooses and selects it), a stroke's
-## handle reshapes it, its line moves it, a front's facing handle turns its
-## teeth; a click on an intel hint selects it; Shift-click adds to the
-## selection; with a side's row lit and nothing in hand a drag on open table
-## boxes that side's pieces (Shift: adds them). Crown
-## pieces are clicked through the view (`WarRoomPointer`), which hands them here.
-## The live stroke is WarPlanHud's. It only says what was done; the screen
-## writes it. Never reaches the autoload.
+## The left button for the room's PLANS and its SELECTION. What is in hand is a
+## SIDE (red theirs, blue ours) and a kind: a press-drag-release draws
+## (WarPlanTool). The ARROW of a side is drawn only for a SELECTION of that side
+## — ours: the selected regiments, and the stroke is their march's route
+## (`order_drawn`); theirs: a supposed piece or an intel hint, the arrow drawn
+## for it (`of`). The piece slot asks for the Place form; the scraper removes
+## what it lands on (its side's, and ink); with the hand a supposed piece is
+## carried by a drag (a click chooses and selects it), a stroke's handle reshapes
+## it, its line moves it, a front's facing handle turns its teeth; a click on an
+## intel hint selects it; Shift-click adds to the selection; with a side's row
+## lit and nothing in hand a drag on open table boxes that side's pieces (Shift:
+## adds them). Crown pieces are clicked through the view (`WarRoomPointer`),
+## which hands them here. The live stroke is WarPlanHud's. It only says what was
+## done; the screen writes it. Never reaches the autoload.
 
 signal drawn(stroke: Dictionary)                       # {kind, colour, pts (pack px), r, of}
 signal order_drawn(codes: Array, samples: PackedVector2Array, tol: float)   # pack px, the smoothing's tolerance
@@ -357,8 +354,8 @@ func _release(mb: InputEventMouseButton) -> bool:
 		else:
 			var before: Array = _view.state().war_plans[WarPlans.STROKES].keys()
 			if String(dr["kind"]) == "front" and String(dr.get("colour", "")) == "blue" and not sel.is_empty():
-				# a blue front with our regiments chosen posts them along it
-				# (spec 2026-10-11-war-room-front-line-design §1); fleets alone: the mark only
+				# a blue front with our regiments chosen posts them along it;
+				# fleets alone: the mark only
 				var land := sel.filter(func(c: Variant) -> bool: return not naval(String(c)))
 				if land.is_empty():
 					refused.emit(Words.say(_repo, _view.state(), "ui.war.input.fleets_on_map"))
@@ -683,7 +680,7 @@ func redraw_live() -> void:
 				handles = WarPlanTool.handles_of(_repo, row)
 	var facing := _facing_handle()
 	var look := WarRoomInk.plan_look(_repo, WarRoomInk.tooth(), mm, _view.lettering(), _view.caps_font())
-	var runs: Array = []   # the supply road under the pending march (ruling 14), screen px
+	var runs: Array = []   # the supply road under the pending march, screen px
 	var exit_mark: Dictionary = {}
 	if _view.aim.aiming and not _view.rolling():
 		var pack := _view.aim.supply_road

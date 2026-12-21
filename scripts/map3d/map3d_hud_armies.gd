@@ -1,23 +1,21 @@
 class_name Map3DHudArmies
 extends Map3DHudPiece
 ## MILITARY on the 3D map's HUD: near, a land unit is its 3D piece (Map3DLayerUnits)
-## with NOTHING drawn over it — no counter, chip, number, bar or leader line
-## (请移除大地图上军事单位的所有标记和数字的mark); a selected
-## one glows on the ground under it (Map3DUnitGlow, in 3D). A unit with
-## no piece (a fleet) keeps its flat counter (ArmyCounters). Strategic mode
-## instead draws one shared-resource symbol per stack of admitted units
-## (Map3DUnitStacks), which a click opens into one card a unit. Each march's road
-## ahead and its end ring are drawn here too. Its sizes are edited on the node.
+## with NOTHING drawn over it — no counter, chip, number, bar or leader line; a
+## selected one glows on the ground under it (Map3DUnitGlow, in 3D). A unit with no
+## piece (a fleet) keeps its flat counter (ArmyCounters). Strategic mode instead
+## draws one shared-resource symbol per stack of admitted units (Map3DUnitStacks),
+## which a click opens into one card a unit. Each march's road ahead and its end
+## ring are drawn here too. Its sizes are edited on the node.
 
-## A fleet counter's height, design px, held between these (
-## 注意兵棋大小) — it reads far out and never swamps the ground close in.
+## A fleet counter's height, design px, held between these — it
+## reads far out and never swamps the ground close in.
 @export var badge_min_px := 18.0
 @export var badge_max_px := 30.0
 ## The dashed road a marching regiment still has ahead, design px wide (in
 ## the realm's own colour); its end ring is four times it.
 @export var route_px := 2.0
-## The drag selection box's line (spec 2026-10-07-army-split-and-ground
-## §5.6), design px; edited on the node.
+## The drag selection box's line, design px; edited on the node.
 @export var box_color := Color(1.0, 0.92, 0.6, 0.9)
 @export var box_width_px := 1.5
 @export var symbols: Map3DUnitSymbols
@@ -186,7 +184,7 @@ func _cut() -> Array:
 		return []
 	var keep_off: Array = cam.settlement_rects()
 	keep_off.append_array(unit_rects().values())
-	# the names: the kingdoms' and the capital's (review 2026-10-12: a fleet in
+	# the names: the kingdoms' and the capital's (a fleet in
 	# port lay over the capital's, then dodged onto the kingdom's)
 	var labels := sibling("Labels") as Map3DHudLabels
 	if labels != null:
@@ -306,7 +304,7 @@ func _draw_routes(regiments: Array) -> void:
 		if not origins_ready:
 			shown = src.units.drawn_positions()
 			origins_ready = true
-		# along its route still ahead, the curve it walks (spec 2026-10-07-march-waypoints)
+		# along its route still ahead, the curve it walks
 		var prev: Vector2 = shown.get(code, ctx.to_world(ArmyRoute.position_of(repo, st, r)))
 		var pts := PackedVector2Array()
 		for p: Vector2 in ArmyRoute.route_px(repo, st, code):

@@ -197,8 +197,8 @@ func test_camp_pack_deadline_survives_blocked_json_resume() -> void:
 	assert_eq(int(restored.regiments[code]["camp_state"]["move_not_before_day"]), move_day)
 
 
-## The day's journal keeps where the day began (step 12: no longer the UI's
-## note in the save): taken once, before anything moves, and kept through a
+## The day's journal keeps where the day began (not a UI note in the
+## save): taken once, before anything moves, and kept through a
 ## pause and a save until the day completes.
 func test_the_journal_keeps_where_the_day_began_across_a_pause() -> void:
 	var s := Scenario.contact(repo, 10)

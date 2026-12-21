@@ -1,8 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
-## The crown's sight on the REAL day loop (spec docs/superpowers/specs/
-## 2026-10-10-player-sight-and-ghosts-design.md), in the no-orders run of the
+## The crown's sight on the REAL day loop, in the no-orders run of the
 ## prologue's invasion: the border rumour leaves its host's ghost on its day;
 ## nothing is seen while the hosts gather beyond sight; the main host is seen
 ## once it comes within player_sight_km of the crown's towns or units, and

@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The hex ground (spec 2026-10-07-army-split-and-ground §4.2).
+## The hex ground.
 
 var repo: DataRepository
 
@@ -48,8 +48,8 @@ func _ring_of(c_m: Vector2i, p_m: Vector2i, pitch: int) -> int:
 
 
 func test_a_taken_point_blocks_the_sum_of_the_two_radii_round_it() -> void:
-	# army_clearance.csv (spec 2026-10-14-unit-clearance-and-scouting-design, R-A):
-	# no centre within r_a + r_b of a held one, the metre at it free
+	# army_clearance.csv: no centre within r_a + r_b of a held one,
+	# the metre at it free
 	var taken := ArmyGround.new_taken(repo)
 	var p := _land_m()
 	var foot := ArmyGround.arm_radius(repo, "infantry")
@@ -95,7 +95,7 @@ func test_free_slot_starts_at_the_arms_ring() -> void:
 		assert_eq(ArmyGround.first_ring(repo, arm, ""), maxi(int(row["start_ring"]), 1), arm + " in the field")
 
 
-## R16: the rings a town's reach covers, ceil(reach / pitch), at least one.
+## The rings a town's reach covers, ceil(reach / pitch), at least one.
 func test_the_rings_a_reach_clears() -> void:
 	assert_eq(ArmyGround.clear_rings(3000.0, 1500), 2, "3 km at 1500 m")
 	assert_eq(ArmyGround.clear_rings(1000.0, 1500), 1, "1 km at 1500 m")
@@ -103,7 +103,7 @@ func test_the_rings_a_reach_clears() -> void:
 	assert_eq(ArmyGround.clear_rings(0.0, 1500), 1, "no reach: still one")
 
 
-## R16: round the capital the first infantry camp lies past its reach (城外).
+## Round the capital the first infantry camp lies past its reach.
 func test_the_first_camp_round_the_capital_is_outside_its_reach() -> void:
 	var c := _land_m()
 	var spacing := int(repo.bal("army_slot_spacing_m"))
@@ -152,7 +152,7 @@ func test_two_slots_in_order_are_distinct() -> void:
 	assert_gte(Vector2(a - b).length(), float(int(repo.bal("army_slot_spacing_m")) / 2))
 
 
-# --- seats and camps (spec §4.1, §4.3–4.4) -----------------------------------
+# --- seats and camps -----------------------------------
 
 func _state() -> GameState:
 	return SuiteData.campaign(repo, 3)
@@ -192,7 +192,7 @@ func test_works_and_morale_go_to_the_seat_supply_to_the_camp() -> void:
 	assert_eq(SupplyLines.home_town(repo, s, String(camper["regiment_code"])), String(cap["town"]))
 
 
-## (我不想要他自动填补空位): a seat its holder marches out of
+## A seat its holder marches out of
 ## stays EMPTY — no camped unit is moved onto the town's point; the camp stands
 ## where it is, ready for orders, and a unit marched into the town takes it.
 func test_marching_out_empties_the_seat_and_the_camp_stays_put() -> void:
@@ -333,7 +333,7 @@ func test_a_unit_with_no_free_slot_stands_where_it_arrived() -> void:
 	assert_eq(at.distance_to(dest) < 2.0, true, "it holds the ground it reached")
 
 
-## Ruling (Task 2/4): a town ringed by blocked ground still camps its units —
+## A town ringed by blocked ground still camps its units —
 ## settle retries on any terrain before it keeps the arrival point.
 func test_a_town_among_blocked_ground_still_camps_its_arrivals() -> void:
 	var s := _state()
@@ -430,7 +430,7 @@ func test_a_lost_town_loses_its_seat() -> void:
 
 
 ## A state with no roster reads the pack's split (ArmySystem.roster), and so
-## its opening seats too (spec §2.4: one way in).
+## its opening seats too (one way in).
 func test_a_state_with_no_roster_reads_the_packs_seats() -> void:
 	var s := GameState.new()
 	assert_true(s.army_roster.is_empty(), "premise: no roster")

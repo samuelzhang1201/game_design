@@ -28,7 +28,7 @@ static func __sync() -> void:
 
 ## The province a cell lies in: an annexed manor's new province
 ## (state.manor_province), else the pack's (manors.csv, which agrees with the
-## province index at every land cell's centre — checked 2026-09-19).
+## province index at every land cell's centre).
 static func province(repo: DataRepository, state: GameState, cell_id: int) -> String:
 	return MapManors.province_of(repo, cell_id, state)
 

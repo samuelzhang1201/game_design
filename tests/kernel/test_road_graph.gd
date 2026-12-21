@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The road network (spec 2026-09-27-courier-core §1). Fixtures in pack px on
+## The road network. Fixtures in pack px on
 ## beria's measure (1 px = 1000 m). Every height tier is forced to 1000‰ so
 ## the hand sums hold whatever cells lie under the fixture.
 
@@ -54,8 +54,8 @@ func test_a_separate_network_is_unreached() -> void:
 		"among the reached, the nearest is on the capital's own network")
 
 
-## Perf 2026-10-02: a graph never changes once built, so a start's tree is
-## run once and kept — the same tree, asked again, with no second Dijkstra.
+## a graph never changes once built, so a start's tree is run once and kept
+## — the same tree, asked again, with no second Dijkstra.
 func test_a_start_s_tree_is_run_once_and_kept() -> void:
 	var g := RoadGraph.build(repo, _routes())
 	var a := g.shortest(0)

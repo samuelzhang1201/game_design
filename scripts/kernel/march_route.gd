@@ -1,6 +1,6 @@
 class_name MarchRoute
 extends RefCounted
-## A march's route (spec 2026-10-07-march-waypoints §1): a CENTRIPETAL
+## A march's route: a CENTRIPETAL
 ## Catmull-Rom through the column, its waypoints and its end — the ends'
 ## missing neighbours reflected — sampled into WHOLE-METRE points, every
 ## control point exactly on it. The maps draw these points and the column

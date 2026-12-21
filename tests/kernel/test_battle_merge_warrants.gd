@@ -1,5 +1,5 @@
 extends GutTest
-## P4.4e4: a merge carries pending side warrants onto the survivor's sides and the
+## A merge carries pending side warrants onto the survivor's sides and the
 ## presentation reads stored battle ids through BattleSystem.canonical.
 const SuiteData := preload("res://tests/suite_data.gd")
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")

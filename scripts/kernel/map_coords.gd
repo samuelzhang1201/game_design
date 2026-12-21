@@ -1,10 +1,10 @@
 class_name MapCoords
 extends RefCounted
-## The pack's own graticule (spec 2026-10-02-war-room-v2
-## §2.1): Azgaar's mapCoordinates — the latitudes and longitudes the map's
-## edges stand at — imported into map_info.csv as lat_n / lat_s / lon_w /
-## lon_e. Pack px run east and SOUTH; latitude north. A pack imported before
-## the rows existed spans the whole globe (and warns once). Pure.
+## The pack's own graticule: Azgaar's mapCoordinates — the latitudes and
+## longitudes the map's edges stand at — imported into map_info.csv as lat_n
+## / lat_s / lon_w / lon_e. Pack px run east and SOUTH; latitude north. A
+## pack imported before the rows existed spans the whole globe (and warns
+## once). Pure.
 
 static var _warned := false
 

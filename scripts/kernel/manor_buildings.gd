@@ -140,12 +140,12 @@ static func start_work(repo: DataRepository, state: GameState, cell_id: int, bui
 
 ## Days a work still needs, 0 when it is done; -1 for no such work. Once
 ## advance_works has stepped the work at least once (its "done"
-## permille-days set — M5, the artisans' pace), this is
+## permille-days set at the artisans' pace), this is
 ## ceil((build_days*1000 - done) / work_speed_permille(province)) at the
 ## province's CURRENT speed, the same figure MANOR_RUSH caps its cut by and
 ## prices in gold — so a province with faster artisans shows fewer days to
-## go and costs less to hurry. A work with no "done" (a save from before
-## M5, or one advance_works has never touched) falls back to the plain
+## go and costs less to hurry. A work with no "done" (an older save,
+## or one advance_works has never touched) falls back to the plain
 ## elapsed-days share, as before.
 static func work_days_left(repo: DataRepository, state: GameState, cell_id: int, building_code: String) -> int:
 	for w: Dictionary in works_of(state, cell_id):
@@ -161,7 +161,7 @@ static func work_days_left(repo: DataRepository, state: GameState, cell_id: int,
 	return -1
 
 ## How far along a work is, 0..1. Once advance_works has touched it at
-## least once, its "done" field (permille-days, M5: the artisans' pace) is
+## least once, its "done" field (permille-days at the artisans' pace) is
 ## the true measure; before that (and for a work with no days) the plain
 ## elapsed-days share stands in.
 static func work_progress(state: GameState, cell_id: int, building_code: String) -> float:
@@ -175,15 +175,15 @@ static func work_progress(state: GameState, cell_id: int, building_code: String)
 			return clampf(float(state.absolute_day() - int(w["start"])) / float(days), 0.0, 1.0)
 	return 0.0
 
-## Cut `days` off a work in progress (spec 2026-09-14 §5: gold hurries the
+## Cut `days` off a work in progress (gold hurries the
 ## masons), never past what work_days_left already reports for the
 ## province's own artisan pace — the cap and the price both follow that
 ## corrected figure. A work advance_works has already touched (its "done"
-## permille-days set, M5) is hurried by ADDING cut*work_speed_permille to
+## permille-days set) is hurried by ADDING cut*work_speed_permille to
 ## "done" (the same currency advance_works itself spends each day), so a
 ## rush at a faster province's pace finishes the same number of DAYS
 ## sooner, not the same number of permille-days; a work with no "done" yet
-## (never ticked, or a save from before M5) falls back to cutting the plain
+## (never ticked, or an older save) falls back to cutting the plain
 ## "days" field, exactly as before. Returns the days actually cut; 0 for no
 ## such work or an empty reason. Logs into manor_log with a "rushed" field.
 static func rush_work(repo: DataRepository, state: GameState, cell_id: int, building_code: String,
@@ -210,24 +210,21 @@ static func rush_work(repo: DataRepository, state: GameState, cell_id: int, buil
 		return cut
 	return 0
 
-## How fast a province's works go (spec 2026-09-30-ledger-industry-trade-design,
-## M5): 1000 per mille a day, plus its townsfolk's bonus scaled by the master
-## of works' efficiency (Governance flow "works"), exactly as every other
-## governed flow reads it (WorkshopSystem, SupplySystem) — an empty Master of
-## Works seat (never filled by data/council/founding_council.csv on a fresh
-## campaign) is not a special case: Governance.factors gives a vacant flow
-## the row's min_permille (600) like any other, which is also the FLOOR a
-## seated governor's efficiency clamps to — so appointing anyone, however
-## unskilled or resentful, can never make the artisans slower than having no
-## Master of Works at all (controller ruling 2026-09-30, reversing an
-## earlier "unscaled when vacant" implementation choice: that would have let
-## a poor appointment be WORSE than an empty seat, which no appointment
-## should ever be).
+## How fast a province's works go: 1000 per mille a day, plus its townsfolk's
+## bonus scaled by the master of works' efficiency (Governance flow "works"),
+## exactly as every other governed flow reads it (WorkshopSystem,
+## SupplySystem) — an empty Master of Works seat (never filled by
+## data/council/founding_council.csv on a fresh campaign) is not a special
+## case: Governance.factors gives a vacant flow the row's min_permille (600)
+## like any other, which is also the FLOOR a seated governor's efficiency
+## clamps to — so appointing anyone, however unskilled or resentful, can never
+## make the artisans slower than having no Master of Works at all (no
+## appointment is ever WORSE than an empty seat).
 static func work_speed_permille(repo: DataRepository, state: GameState, province: String) -> int:
-	# The artisans are the LEDGER's own (final fix wave, Minor2): a province
-	# the crown does not control has no master of works speeding anything,
-	# so a manor bought abroad builds at the plain pace, like the LEDGER's
-	# own artisans:<p> node, which names nothing there either.
+	# The artisans are the LEDGER's own: a province the crown does not
+	# control has no master of works speeding anything, so a manor bought
+	# abroad builds at the plain pace, like the LEDGER's own artisans:<p>
+	# node, which names nothing there either.
 	if not MapManors.controlled_provinces(repo, state).has(province):
 		return 1000
 	var urban := RealmEconomy.figure(repo, state, "economy.provinces.%s.urban_population" % province)
@@ -239,9 +236,9 @@ static func work_speed_permille(repo: DataRepository, state: GameState, province
 	return 1000 + bonus * eff / 1000
 
 ## The day's step for every work: those whose progress (permille-days,
-## accumulated in "done" — M5, the artisans' pace) has reached days × 1000
-## become buildings. An old work carrying only "start" (a save from before
-## M5) is not stalled or jumped: its days already spent are reconstructed at
+## accumulated in "done" at the artisans' pace) has reached days × 1000
+## become buildings. An old work carrying only "start" (an older save)
+## is not stalled or jumped: its days already spent are reconstructed at
 ## the plain 1000‰ pace before today's own speed is added. Returns
 ## [{cell, building}] finished today, cell order.
 static func advance_works(repo: DataRepository, state: GameState) -> Array:
@@ -284,7 +281,7 @@ static func demolish(repo: DataRepository, state: GameState, cell_id: int, build
 			state.manor_buildings.erase(key)
 		if building_code == WorkshopSystem.BUILDING:
 			WorkshopSystem.forget(state, cell_id)  # its rate goes with it
-		# An idle mark goes with it too (M5): a new one raised this month
+		# An idle mark goes with it too: a new one raised this month
 		# starts working, not idle for its predecessor's unpaid bill.
 		if state.idle_buildings.has(key):
 			(state.idle_buildings[key] as Array).erase(building_code)
@@ -328,12 +325,12 @@ static func crown_building_effects(repo: DataRepository, state: GameState) -> Di
 		MapManors.manors_of_house(repo, state, MapManors.crown(state), repo.resolve_realm("player_realm")))
 
 ## Whether a standing building stands IDLE this month for want of inputs
-## (spec 2026-09-30-ledger-industry-trade-design M5; IndustrySystem).
+## (IndustrySystem).
 static func is_idle(state: GameState, cell_id: int, code: String) -> bool:
 	return code in (state.idle_buildings.get(str(cell_id), []) as Array)
 
 ## Goods a manor's finished buildings make: {good: units}. An idle building
-## (M5: its inputs went unpaid) makes nothing.
+## (its inputs went unpaid) makes nothing.
 static func building_output_of(repo: DataRepository, state: GameState, cell_id: int) -> Dictionary:
 	var out: Dictionary = {}
 	for code: String in buildings_of(state, cell_id):
@@ -347,9 +344,9 @@ static func building_output_of(repo: DataRepository, state: GameState, cell_id: 
 	return out
 
 ## The sum of one bonus column over a manor's WORKING buildings: an idle
-## one (M5: its inputs went unpaid) gives nothing while idle — no goods and
-## no bonus, so its tax, output, defence and church bonuses and its
-## *_per_tick effects all lapse (controller ruling 2026-09-30).
+## one (its inputs went unpaid) gives nothing while idle — no goods and no
+## bonus, so its tax, output, defence and church bonuses and its
+## *_per_tick effects all lapse.
 static func building_bonus(repo: DataRepository, state: GameState, cell_id: int, column: String) -> float:
 	var sum := 0.0
 	for code: String in buildings_of(state, cell_id):

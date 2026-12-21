@@ -1,17 +1,17 @@
 class_name MissiveLog
 extends RefCounted
-## The crown's letters (spec docs/superpowers/specs/2026-09-28-missive-board-and-spies-design.md):
-## GameState.missives, the one writer. Each column keeps missive_keep_per_column
-## letters; the oldest leaves when one more arrives. Whole numbers and strings only.
+## The crown's letters: GameState.missives, the one writer. Each column keeps
+## missive_keep_per_column letters; the oldest leaves when one more arrives. Whole numbers and
+## strings only.
 
 const COLUMNS := ["truth", "credible", "consult", "rumour"]
 ## The marshal's letters: capped apart (missive_keep_supply), so a campaign's
 ## daily dispatches never push a spy's report or a receipt off a column.
 const SUPPLY_KINDS := ["supply", "supply_month"]
-## The battle reports (spec 2026-10-07-enemy-ai-and-battle §4.5), a letter a
+## The battle reports, a letter a
 ## day for as long as a fight lasts: capped apart too (missive_keep_battle).
 const BATTLE_KINDS := ["battle", "king_report"]
-## A decree's letters (laws spec §3: its sending and its reach): capped apart
+## A decree's letters (its sending and its reach): capped apart
 ## too (missive_keep_law), so a decree to every camp never pushes a spy's
 ## report or a receipt off a column.
 const LAW_KINDS := ["law"]
@@ -19,8 +19,7 @@ const LAW_KINDS := ["law"]
 ## truth): capped apart too (missive_keep_receipt), so a campaign's orders
 ## never push the steward's monthly report off the truth column.
 const RECEIPT_KINDS := ["receipt"]
-## The scouts' and contact letters (spec 2026-10-14-unit-clearance-and-scouting-
-## design §c): capped apart too (missive_keep_scout), so a march across the
+## The scouts' and contact letters: capped apart too (missive_keep_scout), so a march across the
 ## border never pushes a spy's report or a receipt off a column.
 const SCOUT_KINDS := ["scout", "contact"]
 
@@ -142,9 +141,9 @@ static func unread(state: GameState) -> int:
 	return n
 
 
-## The letters the player has not yet SEEN (括号的数字只显示
-## 玩家没看过的): ids above GameState.missives_seen_id not marked `seen` one by
-## one. The MISSIVE tab's count; `read` is the note's own gold edge, apart.
+## The letters the player has not yet SEEN: ids above
+## GameState.missives_seen_id not marked `seen` one by one. The MISSIVE
+## tab's count; `read` is the note's own gold edge, apart.
 static func unseen(state: GameState) -> int:
 	var n := 0
 	for m: Dictionary in state.missives:

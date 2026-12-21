@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The LEDGER's ontology is data (spec 2026-09-30-ledger-ontology-design §7.1).
+## The LEDGER's ontology is data.
 
 var data: DataRepository
 
@@ -44,7 +44,7 @@ func test_the_look_numbers_are_balance() -> void:
 			"ledger_link_max_px", "ledger_star_max"]:
 		assert_true(data.balance.has(key), key)
 
-## Final fix I3: an order that needs the map promises only what it does —
+## An order that needs the map promises only what it does —
 ## it shows the place on the map; the order itself is given there.
 func test_an_order_that_needs_the_map_says_it_shows_the_map() -> void:
 	for a: Dictionary in data.ledger_actions:

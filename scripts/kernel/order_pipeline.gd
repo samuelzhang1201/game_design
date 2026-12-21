@@ -1,6 +1,6 @@
 class_name OrderPipeline
 extends RefCounted
-## One order end to end (spec 2026-09-09 §4.3): execute the actions through
+## One order end to end: execute the actions through
 ## ActionSystem, apply the validated world impacts through the ledger, apply
 ## the court reaction, charge the generic cost when a pure-impact order cost
 ## nothing, and write the ledger lines the screens print beneath the

@@ -27,11 +27,10 @@ func test_the_patch_mixes_the_albedo_toward_the_cells_colour() -> void:
 	assert_string_contains(out, "mix(base_albedo, tint_linear, tint_mix * tint.a)")
 
 
-## The field map: furrows along each estate's strips up
-## close, the crops' colour eased back far out.
-## (拉近尽头manor交界处会有很明显的锯齿形): a manor's edge is
-## not the index's 50 m staircase — four texels weighed, the meeting line
-## anti-aliased over a screen px.
+## The field map: furrows along each estate's strips up close, the crops'
+## colour eased back far out.: a manor's edge is not the index's 50 m
+## staircase — four texels weighed, the meeting line anti-aliased over a
+## screen px.
 func test_the_manor_edge_is_smoothed_not_stepped() -> void:
 	var out := Map3DGroundTint.patch(SAMPLE)
 	assert_string_contains(out, "mt_w[i] = ")
@@ -64,7 +63,7 @@ func test_code_without_the_albedo_line_is_not_patched() -> void:
 	assert_eq(Map3DGroundTint.patch("shader_type spatial;\nvoid fragment() {}\n"), "")
 
 
-## The HEIGHTS heat ramp (spec 2026-09-19-map3d-heights):
+## The HEIGHTS heat ramp:
 ## the ground's world height mixed toward the ground look's heat_ramp.
 func test_the_patch_carries_the_heat_ramp() -> void:
 	var code := "shader_type spatial;\nrender_mode blend_mix;\nvoid fragment() {\n\t" \
@@ -77,8 +76,8 @@ func test_the_patch_carries_the_heat_ramp() -> void:
 
 ## The heat stops arrive as the palette's raw sRGB (a Color uniform passes
 ## straight through under GL Compatibility; a source_color hint left them
-## unconverted and the lowland read a washed mint, Task 7): the ramp is blended
-## in sRGB like the 2D map and turned linear in the shader, as the LUT is.
+## unconverted and the lowland read a washed mint): the ramp is blended in sRGB
+## like the 2D map and turned linear in the shader, as the LUT is.
 func test_the_heat_ramp_is_turned_linear_in_the_shader() -> void:
 	var code := "shader_type spatial;\nrender_mode blend_mix;\nvoid fragment() {\n\t" \
 		+ Map3DGroundTint.ALBEDO_LINE + "\n}\n"

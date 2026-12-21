@@ -1,9 +1,9 @@
 class_name Map3DLayerBake
 extends RefCounted
-## The build's baked static layers (spec 2026-09-20 §2): rivers, roads,
+## The build's baked static layers: rivers, roads,
 ## trails and bridges never move, so tools/map3d/bake_layers.gd saves their
 ## ArrayMeshes beside the world, one set per distinct step set of
-## data/screens/ui/graphics_quality.csv (Ruling 14), with layers/manifest.json naming the
+## data/screens/ui/graphics_quality.csv, with layers/manifest.json naming the
 ## key each was baked under. The runtime uses a set only when it is complete
 ## and its key matches every input today; otherwise it builds as before.
 

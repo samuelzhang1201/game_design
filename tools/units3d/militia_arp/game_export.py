@@ -133,7 +133,7 @@ def tunic_mask():
     sat = (hi - px.min(2)) / np.maximum(hi, 1e-4)
     # The tunic's faces also carry the linen at the neck (bright, unsaturated): it stays white. A grey stain on the
     # wool is cloth all the same: cut by saturation alone it showed as a rust spot on the tinted skirt, and a mask
-    # softened INTO its own islands left a rust seam where two islands lie close (critic 2026-11-24). So the
+    # softened INTO its own islands left a rust seam where two islands lie close. So the
     # cloth's texels are fully set, the softening runs outward only, and never onto another part's faces.
     m &= ~((sat < LINEN[0]) & (hi > LINEN[1]))
     soft = np.maximum(inf.tunic_mask.box(m.astype(np.float32), 2), m.astype(np.float32))

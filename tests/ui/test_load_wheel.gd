@@ -1,8 +1,8 @@
 extends SessionTest
-## The loading wheel: the map compass's ship's wheel turns in
-## the launch black's bottom-right corner, and the black shows (with the wheel
-## turning) before GameRoot has made its overlays, which it makes one per frame
-## (R3, approved).
+## The loading wheel: the map compass's ship's wheel turns in the launch
+## black's bottom-right corner, and the black shows (with the wheel turning)
+## before GameRoot has made its overlays, which it makes one per frame
+## (approved).
 
 const SuiteData := preload("res://tests/suite_data.gd")
 const WHEEL_SCENE := "res://scenes/hud/load_wheel.tscn"

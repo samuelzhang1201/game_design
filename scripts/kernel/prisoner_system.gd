@@ -387,7 +387,7 @@ static func _record(state: GameState, id: String, request: Dictionary, result: D
 	state.prisoner_events[id] = {"request": request.duplicate(true), "result": result.duplicate(true)}
 	return result
 
-## P4.2 receipts moved personnel without creating custody. Reconstruct only
+## Older receipts moved personnel without creating custody. Reconstruct only
 ## exact, unambiguous surviving captures; never move those personnel again.
 static func migrate_legacy(repo: DataRepository, state: GameState) -> Dictionary:
 	var held: Dictionary = {}

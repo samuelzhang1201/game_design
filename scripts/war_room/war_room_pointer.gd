@@ -1,19 +1,13 @@
 class_name WarRoomPointer
 extends RefCounted
-## The room's left button and its marks on the HUD (spec 2026-10-01-war-room-
-## design §3, 2026-10-08-war-room-draw-orders rulings 11, 13, 16): a click
-## picks, in turn, a pennant (its route menu), one of our pieces (its unit
-## selected; Shift adds or takes it out), an edge arrow, the wall chart, else the ground of a march waiting on
-## its confirm (a lit town there is chosen to supply it); a click on open
-## table lets the selection go. A drag pans, from a piece too (orders are
-## DRAWN: WarPlanInput). While the confirm stands, a press near the pending
-## route bends it. Marks the selection: a piece (ours or a supposed one)
-## glows faintly on the table under itself (WarPieces.show_selected), a
-## selected intel hint is ringed in red through WarHud with the chalk marquee, the intel hints' marching ants, every march's
-## BLUE CRAYON ARROW — drafted or sealed, never a dashed line (WarOrderArrows;
-## none for a regiment whose march the confirm is drawing), the waypoints'
-## rings and the towns that may supply the march.
-## Never reaches the session.
+## The room's left button and its marks on the HUD: a click picks, in turn, a pennant (its route menu), one of our pieces
+## (its unit selected; Shift adds or takes it out), an edge arrow, the wall chart, else the ground of a march waiting on its
+## confirm (a lit town there is chosen to supply it); a click on open table lets the selection go. A drag pans, from a piece
+## too (orders are DRAWN: WarPlanInput). While the confirm stands, a press near the pending route bends it. Marks the
+## selection: a piece (ours or a supposed one) glows faintly on the table under itself (WarPieces.show_selected), a selected
+## intel hint is ringed in red through WarHud with the chalk marquee, the intel hints' marching ants, every march's BLUE
+## CRAYON ARROW — drafted or sealed, never a dashed line (WarOrderArrows; none for a regiment whose march the confirm is
+## drawing), the waypoints' rings and the towns that may supply the march. Never reaches the session.
 
 var _bend := -1                   # the planned route's waypoint in hand, -1 none
 var _press_at := Vector2.ZERO
@@ -147,13 +141,13 @@ func redraw() -> void:
 ## one, on the screen: [{a, b, hatches}] (item 5). The runs
 ## come from the regiment's true spot, each bar lies on the crayon drawn from
 ## the piece's displayed one, and none lies over a standing piece or a town's
-## name by the march (R19).
+## name by the march.
 func _slope_bars(groups: Array) -> Array:
 	var marches: Array = []   # [{chain: true pack px, shown: the displayed start}]
 	if _view.rolling() or _view.sheet_index() < 0:
 		return []
 	var spots := _view.piece_pack_positions()
-	for g: Dictionary in groups:   # drafts only: a sealed march is the courier's now (R12)
+	for g: Dictionary in groups:   # drafts only: a sealed march is the courier's now
 		if g.has("chain") and String(g["kind"]) == WarOrderArrows.DRAFT:
 			marches.append({"chain": g["chain"], "shown": spots.get(String(g["lead"]), Vector2(-1, -1))})
 	if _view.aim.aiming and _view.aim.code != "" and _view.aim.dest.x >= 0.0:
@@ -262,14 +256,13 @@ func _supply_rings() -> Array:
 	return out
 
 
-## Every march of ours on the laid sheet as its blue crayon arrow 
-## (spec 2026-10-08-war-room-draw-orders rulings 10, 19): each
-## SEALED march (its pennant on the sheet: riding, received, countermanded)
-## and each DRAFT (not one the confirm is drawing again), from where its piece
-## is drawn along the curve the column will walk to its end — so a marching
-## arrow shortens as the piece advances. Columns on one drawn path are one
-## arrow (WarOrderArrows.group). None while the table rolls.
-## [{lead, kind, dest, members, lines: screen polylines, the lead's first}].
+## Every march of ours on the laid sheet as its blue crayon arrow: each SEALED
+## march (its pennant on the sheet: riding, received, countermanded) and each
+## DRAFT (not one the confirm is drawing again), from where its piece is drawn
+## along the curve the column will walk to its end — so a marching arrow
+## shortens as the piece advances. Columns on one drawn path are one arrow
+## (WarOrderArrows.group). None while the table rolls. [{lead, kind, dest,
+## members, lines: screen polylines, the lead's first}].
 func orders() -> Array:
 	var out: Array = []
 	if _view.rolling():
@@ -342,9 +335,9 @@ func _handles(who: String) -> PackedVector2Array:
 	return out
 
 
-## A left press while the march's confirm stands (spec 2026-10-07-march-waypoints
-## ruling 9): within war_route_grab_px of a waypoint takes it; of the line,
-## inserts one there on the leg it lies on. True when a waypoint is in hand.
+## A left press while the march's confirm stands: within war_route_grab_px of a
+## waypoint takes it; of the line, inserts one there on the leg it lies on. True
+## when a waypoint is in hand.
 func _press_bend(at: Vector2) -> bool:
 	if not _view.aim.aiming or _view.aim.dest.x < 0.0 or _view.aim.code == "" or _view.rolling():
 		return false

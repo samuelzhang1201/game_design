@@ -1,6 +1,6 @@
 class_name LawRow
 extends VBoxContainer
-## One law on the laws screen (spec 2026-10-08-laws-tab-design §5): its name,
+## One law on the laws screen: its name,
 ## the decreed value, how far the decree has got, what the chosen value does,
 ## one menu of the law's values (a toggle's two, a choice's names, a range's
 ## levels), the preview's cost or refusal beside it, Decree, and Places (the

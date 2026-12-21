@@ -1,8 +1,8 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Terrain under a regiment (spec §4): height makes hills
-## and mountains, else the cell's biome decides; walls or a citadel in the
-## same cell fortify it; the modifier table is per mille and defaults to 1000.
+## Terrain under a regiment: height makes hills and mountains, else the cell's
+## biome decides; walls or a citadel in the same cell fortify it; the modifier
+## table is per mille and defaults to 1000.
 
 var repo: DataRepository
 
@@ -31,10 +31,10 @@ func test_cell_at_finds_the_cell_it_stands_in() -> void:
 	var id := _land_cell(func(_c: Dictionary) -> bool: return true)
 	assert_eq(MapEconomy.cell_at(repo, MapTerrain.cell_center(repo, repo.cells[id])), id)
 
-## The cached search (land cells' polygons and centres kept per repository,
-## perf 2026-10-02) answers exactly what a search building them afresh does:
-## the cell whose polygon holds the point, else the nearest centre in the
-## neighbouring buckets — checked over a grid of points across the pack.
+## The cached search (land cells' polygons and centres kept per repository)
+## answers exactly what a search building them afresh does: the cell whose
+## polygon holds the point, else the nearest centre in the neighbouring
+## buckets — checked over a grid of points across the pack.
 func test_cell_at_agrees_with_an_uncached_search_everywhere() -> void:
 	var lg := MapEconomy.land_grid(repo)
 	var bucket: float = lg["bucket"]

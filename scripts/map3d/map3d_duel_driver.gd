@@ -1,19 +1,11 @@
 class_name Map3DDuelDriver
 extends RefCounted
-## Plays the front-rank duels (Map3DDuel; spec 2026-11-16-infantry-duel-animation-design.md)
-## on the drawn battle groups, once a frame from Map3DLayerUnits.step. A paired
-## figure leaves its chain (Map3DClipChain) for its pair's turns: one schedule
-## drives both figures, so the strike and the reply meet; the duel's own clock
-## stops with the game's and runs in real seconds at any speed. Each figure of a
-## pair steps toward the other (`duel_offset`, `duel_yaw` on its group child, which
-## Map3DBattleGroups walks it to), and before each turn's blow on to that blow's reach (`reach_offset`,
-## Map3DDuelMelee.lay) — the saved point never moves. Every step (in, to a blow's reach, back out once released, a tail man's up) walks its MARCH paced to the ground it covers (`step_rate`), backwards when it backs away.
-## Every blow lands (spec 2026-11-21-infantry-melee-scrum-design.md): at the turn's contact instant both figures hold a hit-stop (Map3DImpact), a
-## pooled burst shows (Map3DImpactBursts), the struck one plays its HIT or BLOCK where it stands
-## and the contact is told (`take_impacts`); the archers' arrows fly in `volleys`.
-## The driver keeps the pairs and the figures stepping or waiting and runs the
-## frame; who pairs is Map3DDuelPairing's, a figure's steps and claims
-## Map3DDuelPace's, a pair's turns Map3DDuelBout's, the fallen Map3DDuelFalls'.
+## Plays the front-rank duels (Map3DDuel) on the drawn battle groups, once a frame from Map3DLayerUnits.step. A paired figure leaves its chain (Map3DClipChain) for its pair's turns: one schedule drives both figures, so
+## the strike and the reply meet; the duel's own clock stops with the game's and runs in real seconds at any speed. Each figure of a pair steps toward the other (`duel_offset`, `duel_yaw` on its group child, which
+## Map3DBattleGroups walks it to), and before each turn's blow on to that blow's reach (`reach_offset`, Map3DDuelMelee.lay) — the saved point never moves. Every step (in, to a blow's reach, back out once released, a tail
+## man's up) walks its MARCH paced to the ground it covers (`step_rate`), backwards when it backs away. Every blow lands: at the turn's contact instant both figures hold a hit-stop (Map3DImpact), a pooled burst shows
+## (Map3DImpactBursts), the struck one plays its HIT or BLOCK where it stands and the contact is told (`take_impacts`); the archers' arrows fly in `volleys`. The driver keeps the pairs and the figures stepping or waiting
+## and runs the frame; who pairs is Map3DDuelPairing's, a figure's steps and claims Map3DDuelPace's, a pair's turns Map3DDuelBout's, the fallen Map3DDuelFalls'.
 
 var _pairs: Dictionary = {}  ## "code:slot|code:slot" -> {figs, t, n, turn}
 var falls := Map3DDuelFalls.new()  ## the fallen bodies and the losses shown (Map3DDuelFalls)
@@ -21,9 +13,9 @@ var _stepping: Array = []  ## released figures walking back to their saved point
 var _waiting: Dictionary = {}  ## key -> figure: front figures left unpaired, guarding toward a foe
 var _impacts: Array = []  ## this frame's contacts, [{kind, at, striker, struck}] (take_impacts)
 var bursts: Map3DImpactBursts  ## the meeting-point bursts; made by `step` on first use (none in a bare run)
-var scrum := Map3DDuelScrum.new()  ## the mixed fight's areas and points (spec 2026-11-21 melee scrum)
+var scrum := Map3DDuelScrum.new()  ## the mixed fight's areas and points
 var sound := Map3DUnitSound.new()  ## the blows' clash and thud, sounded from `step`
-var volleys := Map3DVolleys.new()  ## the archers' drawn arrows (spec 2026-11-28 arrow rain), flown from `step`
+var volleys := Map3DVolleys.new()  ## the archers' drawn arrows, flown from `step`
 
 
 ## The contacts of the last frame run, each {"kind": "HIT"|"BLOCK", "at": Vector3,

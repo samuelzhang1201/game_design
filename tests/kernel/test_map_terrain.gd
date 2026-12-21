@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The terrain the game draws itself (spec 2026-09-11): hand-computed colour
+## The terrain the game draws itself: hand-computed colour
 ## and shading formulas over tiny fixture repos, no map pack needed.
 
 ## Two 10x10 land squares side by side: cell 1 at (0..10, 0..10) height 50,

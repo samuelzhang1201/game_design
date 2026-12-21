@@ -1,22 +1,19 @@
 class_name Map3DVolleys
 extends RefCounted
-## The arrow rain (spec 2026-11-28-archer-arrow-rain-design.md; view-only, no
-## kernel state written, no RNG draw): each archer figure of a unit the kernel
-## has firing (BattleRanged) loops ATTACK, sped up `map3d_volley_rate` times, and looses
-## ONE arrow as that clip crosses its release share (`army_art.csv` `contact` ATTACK), arcing to a
-## hashed point among the nearest foe piece's figures of its battle; it sticks
-## in the ground `map3d_volley_stick_s`, then fades. Every live arrow is one
-## instance of the authored MultiMesh (`GameArt.ARROW_VOLLEY`; its mesh tip at
-## the origin, the shaft along +Z, one figure height long). Run from
-## Map3DDuelDriver.step in real seconds while the clock runs; paused, they stand.
-## A landed arrow, by the hashed share `map3d_volley_hit`, makes the target figure
-## nearest its point (within `map3d_volley_hit_h` heights) play one of its arm's
+## The arrow rain (view-only, no kernel state written, no RNG draw): each archer figure of a unit
+## the kernel has firing (BattleRanged) loops ATTACK, sped up `map3d_volley_rate` times, and
+## looses ONE arrow as that clip crosses its release share (`army_art.csv` `contact` ATTACK),
+## arcing to a hashed point among the nearest foe piece's figures of its battle; it sticks in the
+## ground `map3d_volley_stick_s`, then fades. Every live arrow is one instance of the authored
+## MultiMesh (`GameArt.ARROW_VOLLEY`; its mesh tip at the origin, the shaft along +Z, one figure
+## height long). Run from Map3DDuelDriver.step in real seconds while the clock runs; paused, they
+## stand. A landed arrow, by the hashed share `map3d_volley_hit`, makes the target figure nearest
+## its point (within `map3d_volley_hit_h` heights) play one of its arm's
 ## `duel` HIT clips once, at most once per `map3d_volley_hit_cool_s`; then it
 ## is handed back. Such a HITTING arrow flies at the struck figure's chest (`body_h`) and
 ## stays IN him, pinned to his nearest spine bone so it moves and falls with him, `body_stick_s`
 ## (at most `body_max` in one man); a man shot down (`pierce`: a fall owed with no duellist while
-## his unit is under fire, Map3DFall.rear_fall) is struck by one as he falls (spec
-## 2026-12-03-ranged-duel-at-range-design.md R3). Losses still come only from the kernel. Each release and each
+## his unit is under fire, Map3DFall.rear_fall) is struck by one as he falls. Losses still come only from the kernel. Each release and each
 ## landing is told in `sounds` and heard at its point (Map3DUnitSound.play_points).
 
 var _was: Dictionary = {}  ## figure key -> its clip share last frame

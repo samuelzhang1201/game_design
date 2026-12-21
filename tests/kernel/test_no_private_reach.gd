@@ -4,7 +4,7 @@ extends GutTest
 ## the game's scripts, the tests and the tools alike. A member another class
 ## needs is public (no leading underscore); one only its own class uses keeps
 ## `_` (or `__`, root CLAUDE.md). A comment may mention a private; code may not.
-## A script reached through a preload alias (`const _Math := preload(...)`)
+## A script reached through a preload alias (`const _Math:= preload(...)`)
 ## counts as another class too.
 
 const ROOTS := ["res://scripts", "res://tests", "res://tools"]

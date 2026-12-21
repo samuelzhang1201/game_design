@@ -49,8 +49,8 @@ func test_host_hungry_reads_the_regiments() -> void:
 		s.regiments[c]["supplies"] = ArmyStores.max_units(data, use)
 	assert_false(TriggerDsl.evaluate("host_hungry", s, data))
 
-## Final review 8: hungry is under army_supply_low_days days in hand (spec
-## 2026-10-07-army-supply-lines §3.7), the same line the morale loss starts at.
+## Hungry is under army_supply_low_days days in hand, the same
+## line the morale loss starts at.
 func test_host_hungry_is_under_the_low_days() -> void:
 	var low := int(data.bal("army_supply_low_days"))
 	var codes: Array = s.regiments.keys()

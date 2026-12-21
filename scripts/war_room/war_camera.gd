@@ -1,13 +1,13 @@
 class_name WarCamera
 extends RefCounted
-## The officer's view over the plotting table (spec 2026-10-02-war-room-v2
-## §1.1, after the 3D map): an orbit about a point on the table that turns all
-## the way round, its pitch following the distance on two log segments
-## (Map3DGeometry.pitch_for): oblique leaning in over the pieces, the
-## officer's steep look at the opening distance, and flatter again stepped
-## back, so the room — its easel and furniture — comes into view (a ruling of
-## plan A's Task 9: a steeper far pitch never showed anything beyond the
-## table). Kept inside the room's walls; the compass eases it to the foot.
+## The officer's view over the plotting table (after the 3D map): an orbit
+## about a point on the table that turns all the way round, its pitch
+## following the distance on two log segments (Map3DGeometry.pitch_for):
+## oblique leaning in over the pieces, the officer's steep look at the opening
+## distance, and flatter again stepped back, so the room — its easel and
+## furniture — comes into view (a steeper far pitch would show nothing beyond the
+## table). Kept inside the room's
+## walls; the compass eases it to the foot.
 
 var target := Vector3.ZERO
 var distance := 1.6
@@ -122,7 +122,7 @@ func step(delta: float, seconds: float) -> bool:
 
 ## The rig holds only a distance it can stand at: against a wall it IS the
 ## shortened one, so the scale bar, the tag cutoff and the next notch all read
-## the camera where it is drawn (final review I4).
+## the camera where it is drawn.
 func _settle() -> void:
 	distance = clear_distance()
 

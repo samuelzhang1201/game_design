@@ -73,7 +73,7 @@ func test_label_of_each_kind() -> void:
 	assert_eq(MapObjects.label_of(repo, {"kind": "marker", "code": "inn"}), "The Inn")
 	assert_eq(MapObjects.label_of(repo, {"kind": "water"}), "")
 
-# --- the province panel (user request 2026-09-09) ----------------------------
+# --- the province panel ----------------------------
 
 func _player_realm() -> String:
 	return session.kernel.data.resolve_realm("player_realm")
@@ -98,7 +98,7 @@ func test_house_of_uses_the_binding_then_the_capital_town() -> void:
 	assert_eq(Words.text(session.kernel.data, null, MapObjects.house_of(session.kernel.data, unbound)), "House " + String(cap["label"]),
 		"an unbound province is held by the house of its seat")
 
-# --- info cards after Azgaar's burg editor (user request 2026-09-09) --------
+# --- info cards after Azgaar's burg editor --------
 
 func test_burg_card_carries_the_towns_facts_and_goods() -> void:
 	session.run(&"start_campaign", [42])
@@ -160,7 +160,7 @@ func test_goods_are_shown_under_a_tag_with_a_glyph() -> void:
 			tagged += 1
 	assert_gt(float(tagged), goods.size() / 2.0, "most goods fall under a tagged glyph")
 
-## Settlement art (user request 2026-09-09): every burg group in the pack has
+## Settlement art: every burg group in the pack has
 ## a drawing, walled towns draw behind walls, and every drawing exists.
 ## A regiment's card: the painting of its piece, its arms
 ## as icons with their counts, the host under arms, where it is quartered.
@@ -368,7 +368,7 @@ func test_the_manor_card_offers_the_orders_the_crown_can_give() -> void:
 	assert_eq(codes.count("MANOR_FOCUS"), ManorFocus.focuses_for(real, own).size() - 1,
 		"one WORK per chief good the land allows, less the one it works")
 	# Another house's manor in the realm: buy, no seize while the flag is off.
-	# Fog (spec 2026-09-28-missive-board-and-spies §1): a manor of the realm
+	# Fog: a manor of the realm
 	# the crown does not itself control reads "general", not "full" — its
 	# BUY order still stands (the button's own label and error carry the
 	# real price; that mechanism was never fogged, before this task or
@@ -408,7 +408,7 @@ func test_the_manor_card_offers_the_orders_the_crown_can_give() -> void:
 		far_codes.append(String(a["action_code"]))
 	assert_eq(far_codes, ["SPY_SEND"])
 
-## The card's BUILD button spends CIVIL GOODS (spec 2026-09-14 §5), and a
+## The card's BUILD button spends CIVIL GOODS, and a
 ## work in progress gets a HURRY button that buys days with gold.
 func test_the_manor_card_prices_a_build_in_civil_goods_and_offers_to_hurry_it() -> void:
 	var state := _campaign()
@@ -471,7 +471,7 @@ func test_the_province_card_lists_only_active_known_hazards() -> void:
 	assert_false(lines.any(func(t: String) -> bool: return t.contains("Old Flood")))
 
 
-## The crown's piece is the roster's household (spec 2026-10-07 §5.1): exactly
+## The crown's piece is the roster's household: exactly
 ## the unit whose `is_royal` is "1" stands as the royal piece.
 func test_the_crown_is_the_household() -> void:
 	var data := SuiteData.repo()

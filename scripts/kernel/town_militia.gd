@@ -1,7 +1,7 @@
 class_name TownMilitia
 extends RefCounted
-## A besieged town's militia (player siege spec §5, step 4a). A town with no
-## defenders when its siege opens raises ONE unit from its townsfolk:
+## A besieged town's militia. A town with no defenders when its siege opens
+## raises ONE unit from its townsfolk:
 ##
 ##   men(arm) = min(population x men_permille / 1000, men_cap), whole crews
 ##
@@ -121,10 +121,10 @@ static func at_post(repo: DataRepository, state: GameState, code: String, town: 
 	return dx * dx + dy * dy <= reach * reach
 
 
-## The defence the enemy reads in the militia `town` would raise (spec §5,
-## EnemyTargets.gather): ArmyPower.power_of_arms "defend" of size's men (whole
-## crews as elements), at the start training and morale, on the town's ground
-## behind its works at full strength (spec §14). 0 for no militia.
+## The defence the enemy reads in the militia `town` would raise
+## (EnemyTargets.gather): ArmyPower.power_of_arms "defend" of size's men
+## (whole crews as elements), at the start training and morale, on the town's
+## ground behind its works at full strength. 0 for no militia.
 static func defend_power(repo: DataRepository, state: GameState, town: String) -> int:
 	var arms := size(repo, state, town)
 	if arms.is_empty():
@@ -168,8 +168,8 @@ static func size(repo: DataRepository, state: GameState, town: String) -> Dictio
 
 
 ## Raises the militia of siege `id`'s town when it has no defenders
-## (SiegeSystem.defenders_of) and no unit on its seat (step 4b wakes a
-## standing one): one unit "militia:<id>" of the size (size), for the record's
+## (SiegeSystem.defenders_of) and no unit on its seat (a standing one
+## is woken instead): one unit "militia:<id>" of the size (size), for the record's
 ## defender, its men one commoner cohort enlisted from the town's province
 ## (MilitaryRoster.mobilize, reason "militia of <town> raised"), an army_roster
 ## row with its equipment and its `figure` (FIGURE), standing on the town's

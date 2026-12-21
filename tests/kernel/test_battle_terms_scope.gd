@@ -1,5 +1,5 @@
 extends GutTest
-## P4.4e3: an agreement binds and protects only its own parties, wherever they later
+## An agreement binds and protects only its own parties, wherever they later
 ## fight. Battle 1 (f1 attacks p1) agreed a ceasefire; battle 2 (p2 attacks f2) none.
 const SuiteData := preload("res://tests/suite_data.gd")
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")

@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The supply lines on the war room's table (实心的金色线，带流动感，
-## 实时跟随军队移动): only our FLOWING lines, ending where the piece stands now.
+## The supply lines on the war room's table: only our FLOWING lines,
+## ending where the piece stands now.
 
 var repo: DataRepository
 var state: GameState

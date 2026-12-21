@@ -125,7 +125,7 @@ func test_unit_applies_identity_training_morale_discipline_supply_and_action_onc
 	assert_true(Strength.unit(repo, state, code, true, duplicate).has("error"))
 	assert_false(extra[0].has("min_permille"), "unit never mutates caller factors")
 
-## Player siege step 2 (spec 2026-11-18-player-siege-design §4.4): a unit attacking a town
+## A unit attacking a town
 ## gets its arm's army_town_defence attack_permille for the town's works; nobody else does.
 func test_unit_storming_weights_attack_permille_for_the_attacker_only() -> void:
 	var fixture := _unit_fixture()

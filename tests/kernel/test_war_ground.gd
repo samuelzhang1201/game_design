@@ -6,7 +6,7 @@ const TimeBudget := preload("res://tests/time_budget.gd")
 const HOVER_TRIPWIRE_REFS := 0.55
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
-## The WAR ROOM slip's facts (spec 2026-10-07-war-room-scale-hover §4.1): the
+## The WAR ROOM slip's facts: the
 ## ground under the pointer, read for the chosen regiment; never a foreign force.
 
 var repo: DataRepository
@@ -71,7 +71,7 @@ func test_a_chosen_regiment_reads_its_factors_against_open_plains() -> void:
 	var g: Dictionary = r["regiment"]
 	var town := String(r["town"])
 	# a town's works only for the unit on its seat, or one that would take an
-	# empty seat (spec 2026-10-07-army-split-and-ground §4.1, §4.3)
+	# empty seat
 	var seat := ArmyGround.seat_of(repo, state, town) if town != "" else ""
 	var works := String(r["works"]) if town != "" and String(r["town_holder"]) == String(Units.row(repo, code)["kingdom_code"]) \
 		and (seat == "" or seat == code) else ""
@@ -124,7 +124,7 @@ func test_a_foreign_town_never_shows_a_garrison() -> void:
 
 
 ## The capital, the unit on its seat and the units camped round it off the
-## seat (spec 2026-10-07-army-split-and-ground §4.1).
+## seat.
 func _capital_camp() -> Dictionary:
 	var realm := repo.resolve_realm("player_realm")
 	var town := String(repo.kingdoms[realm]["capital_burg"])
@@ -201,7 +201,7 @@ func test_a_reading_stays_inside_its_budget() -> void:
 		WarGround.reading(repo, state, far, code)
 		ms = minf(ms, float(Time.get_ticks_usec() - t0) / 1000.0)
 	# a regression tripwire in TimeBudget references (#593): the balance's
-	# war_hover_budget_ms is the spec's budget on a quiet machine
+	# war_hover_budget_ms is the budget on a quiet machine
 	var ref := TimeBudget.reference_ms()
 	gut.p("hover: %.2f ms = %.2f references of %.2f ms" % [ms, ms / ref, ref])
 	assert_lt(ms / ref, HOVER_TRIPWIRE_REFS, "%.2f ms, %.2f references" % [ms, ms / ref])

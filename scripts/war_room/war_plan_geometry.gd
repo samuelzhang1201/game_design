@@ -1,8 +1,7 @@
 class_name WarPlanGeometry
 extends RefCounted
-## The shapes of the staff's strokes (spec 2026-10-07-war-room-annotations-
-## and-planning-pieces §2.3), in any 2D frame with y DOWN (texture px, pack
-## px, screen px): a drag smoothed to a few control points, a centripetal
+## The shapes of the staff's strokes, in any 2D frame with y DOWN (texture px,
+## pack px, screen px): a drag smoothed to a few control points, a centripetal
 ## Catmull-Rom through every one of them, the axis arrow's widening band and
 ## filled head (its tail notched like a pennon), a front's saw teeth on the
 ## drawer's right, dashes, a crayon band round a line, and hit distances. Pure.

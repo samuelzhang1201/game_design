@@ -1,11 +1,11 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
-## Town militia (player siege spec §5, step 4a): a besieged town with no
-## defenders raises a militia from its population (town_militia.csv by works,
-## capped, bounded by what its province can still mobilise), enlisted and
-## released through the personnel model, so the people are conserved over
-## raise -> dead -> stand down; militia never march.
+## Town militia: a besieged town with no defenders raises a militia from its
+## population (town_militia.csv by works, capped, bounded by what its
+## province can still mobilise), enlisted and released through the personnel
+## model, so the people are conserved over raise -> dead -> stand down;
+## militia never march.
 
 var repo: DataRepository
 

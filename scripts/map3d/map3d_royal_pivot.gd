@@ -1,7 +1,7 @@
 class_name Map3DRoyalPivot
 extends RefCounted
 ## The royal piece's pivot for ANY committed turn, leaving and rejoining MARCH (LOCO-ROY-PROVIDER;
-## rulings R-A / R-C 2026-11-10; coordinator ruling 2026-11-11: stop, start and hold only at
+## coordinator stop, start and hold only at
 ## the admitted MARCH phase, PLAN.march_phase). data/army/unit_locomotion.csv names it as the
 ## royal arm's provider (Map3DLocomotionPolicy, Map3DUnitTurn); its interface is
 ## the shared Map3DPivotProvider `solve`, so the body's yaw is the caller's (yaw0 - turn x phase)
@@ -182,7 +182,7 @@ static func _segment(start: float, end: float, mode: String, from: Transform3D, 
 	return {"start": start, "end": end, "mode": mode, "from": from, "to": to, "from_derivative": _ZERO, "to_derivative": _ZERO}
 
 
-## Kernel rest from the installed skin (inverse binds) and R1's anatomical landmarks.
+## Kernel rest from the installed skin (inverse binds) and the anatomical landmarks.
 static func rest_of(skeleton: Skeleton3D, skin: Skin, landmarks: Dictionary) -> Dictionary:
 	var binds: Dictionary = {}
 	for i: int in skin.get_bind_count():

@@ -1,10 +1,9 @@
 extends GutTest
-## ManorEconomy (spec §4): one manor's month in whole gold, hand-computed.
-## Province p (rural 3 000, urban 1 000): cell 1 is 10x10 on land 0.8 and
-## works grain; cell 2 is 20x10 on land 0.4, holds Shole (1 000 townsfolk)
-## which makes 7 wood and 2 iron a month, and works nothing. Balance: 20
-## gold a month per 1 000 people at tax level 5; tariff 2 per level per
-## hundred.
+## ManorEconomy: one manor's month in whole gold, hand-computed. Province
+## p (rural 3 000, urban 1 000): cell 1 is 10x10 on land 0.8 and works
+## grain; cell 2 is 20x10 on land 0.4, holds Shole (1 000 townsfolk) which
+## makes 7 wood and 2 iron a month, and works nothing. Balance: 20 gold a
+## month per 1 000 people at tax level 5; tariff 2 per level per hundred.
 
 func _repo() -> DataRepository:
 	var r := DataRepository.new()

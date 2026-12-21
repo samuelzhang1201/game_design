@@ -1,11 +1,10 @@
 class_name WarLeavePrompt
 extends Control
-## Leaving the WAR ROOM with orders still pencilled (spec
-## 2026-10-02-war-room-v2 §3.2): Deploy… (unroll the resolutions and seal
-## them), Discard (rub them out), Keep (they stay on the table, saved, for the
-## next visit) — or Stay, Escape or a click on the dim to remain in the room.
-## A leather window, as everything held up to the eye; it covers the room so
-## no click passes through to a piece.
+## Leaving the WAR ROOM with orders still pencilled: Deploy… (unroll the
+## resolutions and seal them), Discard (rub them out), Keep (they stay on the
+## table, saved, for the next visit) — or Stay, Escape or a click on the dim
+## to remain in the room. A leather window, as everything held up to the eye;
+## it covers the room so no click passes through to a piece.
 
 signal chosen(choice: String)
 

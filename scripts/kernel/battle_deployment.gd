@@ -2,13 +2,13 @@ class_name BattleDeployment
 extends RefCounted
 ## How the two sides stand in a battle: the deployment axis and each side's
 ## lines, the close front and a stand-off, where the lines meet, and the
-## day's deployment steps (spec 2026-10-17-unit-behavior-and-battlefield).
+## day's deployment steps.
 
-## Every unit's target anchor on its side's deployment line (P4.4d2). The axis
-## runs from the defenders' mean anchor toward the attackers' (+x when they
-## coincide); each line centre is the battle place +- axis * gap / 2 (att on the
-## + side); a side's units stand abreast in sorted code order, each as wide as
-## its front groups, the side centred. Pure; each target rounded to metres once.
+## Every unit's target anchor on its side's deployment line. The axis runs from
+## the defenders' mean anchor toward the attackers' (+x when they coincide);
+## each line centre is the battle place +- axis * gap / 2 (att on the + side); a
+## side's units stand abreast in sorted code order, each as wide as its front
+## groups, the side centred. Pure; each target rounded to metres once.
 static func deployment_axis(repo: DataRepository, state: GameState, battle: Dictionary) -> Vector2:
 	if battle.has("deployment_axis_deg"):
 		var saved: Variant = battle.deployment_axis_deg
@@ -189,10 +189,9 @@ static func _close_front(repo: DataRepository, state: GameState, battle: Diction
 ## half of (`battle_ranged_reach_m` - `battle_line_gap_m`), cut so the best-placed pair of its
 ## front rows and the foes' rows, lateral stagger included, stays within reach (both radii plus
 ## reach) once moved. NEGATIVE when no pair is in reach from the line (a stand-off line whose rows
-## stagger): it steps IN just far enough for that pair, never into contact (2026-12-03:
-## 双方都是远程士兵战斗的时候，应该是隔了一段距离). 0 when no pair lies ahead within reach
-## across. Each round to metres takes up to sqrt(2) of the margin. Measured against the foes'
-## rows where they stand now.
+## stagger): it steps IN just far enough for that pair, never into contact. 0 when no pair lies
+## ahead within reach across. Each round to metres takes up to sqrt(2) of the margin. Measured
+## against the foes' rows where they stand now.
 static func standoff_back(repo: DataRepository, state: GameState, battle: Dictionary, code: String,
 		from: Vector2i, to: Vector2i) -> float:
 	var half := maxf(0.0, float(repo.bal("battle_ranged_reach_m") - repo.bal("battle_line_gap_m")) / 2.0 - sqrt(2.0))
@@ -213,13 +212,12 @@ static func standoff_back(repo: DataRepository, state: GameState, battle: Dictio
 	return minf(best, half) if best > -INF else 0.0
 
 
-## One deployment step, once per absolute day (`battle.deployed_day`): every
-## unit but a withdrawing, captured, fitless or town-seated one steps its anchor
+## One deployment step, once per absolute day (`battle.deployed_day`): every unit
+## but a withdrawing, captured, fitless or town-seated one steps its anchor
 ## toward its target by at most `battle_deploy_step_m` whole metres. The groups
-## are refreshed by the caller.
-## The stand-off (spec 2026-12-03-battle-standoff-and-lanes-design.md §1) rules a
-## FIELD battle begun under it: one with the `standoff` flag, or not yet fought
-## (a battle already fighting with no flag is a save from before it).
+## are refreshed by the caller. The stand-off rules a FIELD battle begun under
+## it: one with the `standoff` flag, or not yet fought (a battle already fighting
+## with no flag is a save from before it).
 static func standoff_on(repo: DataRepository, battle: Dictionary) -> bool:
 	return int(repo.bal("battle_standoff_days")) > 0 and String(battle.get("town", "")) == "" \
 		and (battle.has("standoff") or int(battle.get("rounds", 0)) == 0)
@@ -237,15 +235,14 @@ static func standing_off(repo: DataRepository, state: GameState, battle: Diction
 	return Msg.make("battle.reason.standing_off", {"formed": int(formed[code]), "from": from})
 
 
-## The fight is joined in the MIDDLE of the stand-off's ground (2026-12-05: 战斗开始后
-## 快速行进到战场双方战斗; 混战战场就是双方对峙的中间那一块). `lines` is `deployment`'s
-## targets; once both sides have a unit in the round and one of them attacks hand to hand — and
-## from then on, a round once fought (no falling back to the lines in a lull or a pursuit) —
-## every unit of both sides that is clear of its stand-off and free to close steps
-## (`battle_standoff_gap_m` - `battle_group_contact_m`) / 2 whole metres forward of its line,
-## so the fronts meet about the battle's place. A ranged unit keeps its own distance
-## (standoff_back), a reserve and a unit under any task but an attacking advance keep their line,
-## a seated or captured one its place. Returns `lines` itself when nobody steps up.
+## The fight is joined in the MIDDLE of the stand-off's ground, which
+## the figures charge into once the battle starts. `lines` is `deployment`'s targets; once both sides have a unit in the round
+## and one of them attacks hand to hand — and from then on, a round once fought (no falling back
+## to the lines in a lull or a pursuit) — every unit of both sides that is clear of its stand-off
+## and free to close steps (`battle_standoff_gap_m` - `battle_group_contact_m`) / 2 whole metres
+## forward of its line, so the fronts meet about the battle's place. A ranged unit keeps its own
+## distance (standoff_back), a reserve and a unit under any task but an attacking advance keep
+## their line, a seated or captured one its place. Returns `lines` itself when nobody steps up.
 static func meeting(repo: DataRepository, state: GameState, battle: Dictionary, lines: Dictionary) -> Dictionary:
 	if not standoff_on(repo, battle): return lines
 	@warning_ignore("integer_division")
@@ -391,7 +388,7 @@ static func _deploy_steps(repo: DataRepository, state: GameState, battle: Dictio
 		var forward := -deployment_axis(repo, state, battle) if BattleRules.side_of(battle, code) == "att" else deployment_axis(repo, state, battle)
 		var task := BattleTaskSystem.current(state, code)
 		var close_line: bool = task.is_empty() or (task.get("request", {}).get("task", "") == "advance" and action["kind"] == "attack")
-		# Under the stand-off only a unit clear of it and attacking closes (双方向前进入中间的战场).
+		# Under the stand-off only a unit clear of it and attacking closes.
 		if standoff_on(repo, battle) and (action["kind"] != "attack" or not Msg.is_blank(standing_off(repo, state, battle, code))):
 			close_line = false
 		if close_line and not ranged_standoff and not action.has("pursuit_target") and not battle.get("reserves", {}).has(code) \

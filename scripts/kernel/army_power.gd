@@ -1,10 +1,9 @@
 class_name ArmyPower
 extends RefCounted
 ## A unit's fighting power: each arm's heads times its hidden monthly base,
-## the training, morale and terrain factors, rounded once (spec
-## 2026-09-17-regiment-state-design). Static and pure.
+## the training, morale and terrain factors, rounded once. Static and pure.
 
-## --- Hidden strength (spec §5) ------------------------------------------
+## --- Hidden strength ------------------------------------------
 
 ## A regiment's hidden value against an arm floats round its base, month by
 ## month: a hash of (regiment, arm, tick), never a draw from the kernel's
@@ -41,7 +40,7 @@ static func power(repo: DataRepository, state: GameState, code: String, stance: 
 
 ## power(), on a given ground: `terrain` (terrain_at's words) and `works`
 ## ("citadel", "walls", "town" or ""). The WAR ROOM's slip reads a regiment
-## on ground it does not stand on (spec 2026-10-07-war-room-scale-hover §4.1).
+## on ground it does not stand on.
 static func power_on(repo: DataRepository, state: GameState, code: String, stance: String,
 		terrain: String, works: String) -> int:
 	var reg := Units.row(repo, code, state)
@@ -60,9 +59,9 @@ static func power_on(repo: DataRepository, state: GameState, code: String, stanc
 
 ## The power of equipment `arms` (arm -> elements, a regiment's row will do) with
 ## `fit` of its heads fit, at a training and a morale, on a ground — the body
-## of power_on, for a host with no state: the WAR ROOM's supposed enemy (spec
-## 2026-10-07-war-room-annotations-and-planning-pieces §1.2). `float_code`
-## names whose hidden monthly float to apply at `tick`; "" applies none.
+## of power_on, for a host with no state: the WAR ROOM's supposed enemy.
+## `float_code` names whose hidden monthly float to apply at `tick`; ""
+## applies none.
 ## `dev_permille` (arm -> per mille, DevelopmentSystem.arm_permille) scales each
 ## arm's term inside the same pipeline, rounded once at the end; an arm it does
 ## not name, or {}, is 1000 (unchanged).
@@ -85,7 +84,7 @@ static func _power_of_counts(repo: DataRepository, arms: Dictionary, heads: int,
 		var n := int(float(arms.get(arm, 0)))
 		if n <= 0:
 			continue
-		# Carry precision through the chain (2026-09-17 review): the
+		# Carry precision through the chain: the
 		# naive n * fit / heads truncated to 0 whenever an arm's fit heads
 		# were a small share of the regiment (a 1-ship fleet, a 1-gun
 		# artillery train), which then zeroed every factor after it. Scale
@@ -116,10 +115,9 @@ static func _power_of_counts(repo: DataRepository, arms: Dictionary, heads: int,
 
 ## The attacker's power in the attack stance over both sides' powers, each on
 ## its own ground, as a float for a single pair. A battle's round is
-## BattleSystem (spec 2026-10-07-enemy-ai-and-battle §4.2), which sums whole
-## sides and settles in per mille with the same height factor (spec
-## 2026-09-19-map3d-heights §2): the higher side's power is scaled up and the
-## lower side's down by the same height_factor.
+## BattleSystem, which sums whole sides and settles in per mille with the
+## same height factor: the higher side's power is scaled up and the lower
+## side's down by the same height_factor.
 static func battle_odds(repo: DataRepository, state: GameState, attacker_code: String, defender_code: String) -> float:
 	var delta := ArmyTerrain.elevation_of(repo, Units.row(repo, attacker_code, state), state) \
 		- ArmyTerrain.elevation_of(repo, Units.row(repo, defender_code, state), state)

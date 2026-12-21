@@ -120,7 +120,7 @@ func reword() -> void:
 	refresh()
 
 ## Rebuild the rows from the live state — only when something the table
-## shows can have moved (perf 2026-10-02: it was rebuilt every game day while
+## shows can have moved (it was rebuilt every game day while
 ## MANORS was lit, 9-20 ms on that frame): the economy's own signature (the
 ## month, holdings, buildings, focus, idle works, ledger figures, borders,
 ## tax rates), the letters that lift the fog, DEV MODE, and the table's
@@ -194,7 +194,7 @@ func _rebuild() -> void:
 			rents += rent
 		if _house_filter != "" and house != _house_filter:
 			continue
-		# The fog (Intel, spec 2026-09-28 §1): a row about land the crown does
+		# The fog (Intel): a row about land the crown does
 		# not control shows no true people/rent/value — only what a letter has
 		# said, or nothing. A subject built fresh, per row, since a manor's
 		# own centre never moves.
@@ -234,7 +234,7 @@ func _rebuild() -> void:
 func _compare(a: Dictionary, b: Dictionary) -> bool:
 	# A fogged row (Intel: not full) carries no true value to sort by, so it
 	# always falls after every full row, whatever column or direction is
-	# chosen (spec 2026-09-28 §1).
+	# chosen.
 	var a_full := bool(a.get("full", true))
 	var b_full := bool(b.get("full", true))
 	if a_full != b_full:

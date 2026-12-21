@@ -1,8 +1,7 @@
 class_name Map3DFormation
 extends RefCounted
 ## A regiment's piece as a FORMATION of figures by its STRENGTH 
-## (满员 3×3; 减员 前中后 1/2/3; 残兵 前后排 1/2 — replacing the six
-## headcount tiers). The tiers and their slots are
+## (full strength 3×3; depleted 1/2/3 front to back; remnants 1/2). The tiers and their slots are
 ## data/army/army_formations.csv; the maths is pure and the one scene-tree
 ## function, build(), only instances and places figures. Never reaches for
 ## the session.
@@ -26,8 +25,8 @@ static func fit_tier(repo: DataRepository, fit: int, layout: String) -> Dictiona
 	return {"figures": n, "slots": slots, "line_slots": slots}
 
 
-## A tier's slots for `layout`: "line" its line_slots (one rank abreast,
-## spec 2026-10-11-war-room-front-line-design §2), else its block.
+## A tier's slots for `layout`: "line" its line_slots (one rank
+## abreast), else its block.
 static func slots_of(row: Dictionary, layout: String) -> Array:
 	var parts := layout.split(":")
 	if parts[0] in ["wedge", "diamond", "double_rank"] or parts.size() == 2:

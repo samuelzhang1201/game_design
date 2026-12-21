@@ -1,5 +1,5 @@
 extends SessionTest
-## Map3DLayerLines (spec 2026-09-20 §1): every see-through ribbon of the 3D
+## Map3DLayerLines: every see-through ribbon of the 3D
 ## map — roads, trails, manor edges, seams, the kingdom band/halo/ink, the
 ## hover and the selection — lives under one Lines node, one MeshInstance3D
 ## per name, in border_line.gdshader at its row of the priority table.

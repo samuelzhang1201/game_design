@@ -841,8 +841,7 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
         landmark, yaw0, spot = site
     if landmark is not None and spot is None:
         return []
-    # THE SETTLEMENT STANDS ROUND ITS LANDMARK ("标志性建筑要
-    # 在中间附近" — the capital's palace had been moved 59 m off its burg's
+    # THE SETTLEMENT STANDS ROUND ITS LANDMARK (the capital's palace had been moved 59 m off its burg's
     # point onto level ground and every house was still packed round the
     # point, all to one side of it). Everything below is laid out in a frame
     # centred on the landmark's own spot, and shifted back at the end.
@@ -944,7 +943,7 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
             return False
         half = half_extents(types[pick])
         half = (half[0], half[1] * stretch)
-        # (不可以被地面遮住部分): the runtime stands a house on
+        # (no part may sink under the ground): the runtime stands a house on
         # its highest ground over a foundation down to its lowest, so a plot
         # the ground falls across by more than this would stand on a tower
         # of stone -- the house is placed elsewhere instead
@@ -1144,8 +1143,8 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
 
 
 # -- walls and piers ------------------------------------------------------------------
-# 城镇里的feature如果有城墙我希望城镇的外围能增加城墙；城镇的feature里
-# 如果有码头，我希望城镇能够延伸出去一个码头到海里. Both are extra rows of the
+# A town with walls gets a wall round its edge, and a town with a harbour
+# gets a pier out into the sea. Both are extra rows of the
 # settlement's houses.csv (roles `wall` / `pier` in data/screens/map3d/map3d_houses.csv), so the
 # runtime's houses layer draws them with no new layer; every number is
 # data/screens/map3d/map3d_bake.csv's wall_* / pier_*.
@@ -1380,14 +1379,12 @@ def fortify(burg, rows, rules, types, land, wet, k, vw, vh, roads, height=None):
 
 
 # a cliff harbour (pier_cliff) where a port's shore is a
-# cliff — the capital's first (适合那种我的首都建在悬崖边上的那种风格) — and SHIPS moored
-# in every port (港口城市停留在港口的船舶装饰 … 每个不同港口根据其城市大小放置不同的船舶，
-# 根据大小1-2艘即可), rows of role `ship` the runtime floats and rocks on the sea.
-# Then, on seeing them (港口和城市脱节的太远了 … 港口的结构应当和城市融为一体 … 船要规整的
-# 贴着码头停留): a pier stands on the shore NEAREST THE HOUSES and a ship lies
-# alongside it. A cliff harbour keeps its own proportions (这岩堡大小
-# 太不合理了) and a walled town's wall closes round its houses (有城墙必须要合拢:
-# fortify), a pier's quay gate in it (clear_under). Every number is
+# cliff — the capital's first — and SHIPS moored in every port, one or two by
+# the town's size: rows of role `ship` the runtime floats and rocks on the sea.
+# The harbour is part of the town: a pier stands on the shore NEAREST THE
+# HOUSES and a ship lies square alongside it. A cliff harbour keeps its own
+# proportions and a walled town's wall closes round its houses (fortify), a
+# pier's quay gate in it (clear_under). Every number is
 # data/screens/map3d/map3d_bake.csv's pier_*, pier_cliff_* / ship_*.
 
 # A ship's berths in its pier's own frame — the model's Blender metres at

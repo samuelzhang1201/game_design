@@ -2,11 +2,10 @@ extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 const H := preload("res://tests/kernel/conduct_helpers.gd")
-## The lines of foraging and desertion (spec 2026-10-10-foraging-and-desertion
-## §4): folio rows, the unit card, the hover slip, the kingdom card, the word
-## of a province, the bare list. The words are locale conduct.* (tests/ui/test_words.gd guards the table).
-## High summer, day 1, a province of 100 food units: 100 x 30 supplies a month
-## x 1000 per mille = 3000, 100 a day.
+## The lines of foraging and desertion: folio rows, the unit card, the hover slip, the kingdom card, the
+## word of a province, the bare list. The words are locale conduct.* (tests/ui/test_words.gd guards the
+## table). High summer, day 1, a province of 100 food units: 100 x 30 supplies a month x 1000 per mille =
+## 3000, 100 a day.
 
 var repo: DataRepository
 var state: GameState

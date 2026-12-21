@@ -18,8 +18,8 @@ var location_code := "":
 		location_code = value
 		queue_redraw()
 
-## The glow and the vignette are smooth radial gradients (
-## second critique: the stacked rings and circles that drew them showed as
+## The glow and the vignette are smooth radial gradients
+## (second critique: the stacked rings and circles that drew them showed as
 ## steps). Built once, stretched over the rect.
 static var _vignette: GradientTexture2D
 static var _glow: GradientTexture2D

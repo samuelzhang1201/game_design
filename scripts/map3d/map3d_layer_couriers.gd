@@ -1,6 +1,6 @@
 class_name Map3DLayerCouriers
 extends Node3D
-## The couriers on the 3D map (spec 2026-09-27-courier-core §2): one small rider
+## The couriers on the 3D map: one small rider
 ## per courier of GameState.couriers, drawn RIDING the day the clock is running
 ## (CourierSystem.ride_ahead) at one pace over the whole day, reaching the column
 ## as the day ends, out of and home into the palace's door
@@ -13,8 +13,8 @@ extends Node3D
 ## His square counter past the counter scale, and its click box, design px
 ## (edited on the node).
 @export var counter_px := 16.0
-## The real seconds he takes to fade out once he delivers (
-## 信使送到信息后要立即淡化消失) — as the day ends, when the kernel lets him go.
+## The real seconds he takes to fade out once he delivers — as the
+## day ends, when the kernel lets him go.
 @export var fade_s := 0.6
 ## How far outside the palace's walls he waits and rides out (Map3DCourierPalace.door), metres.
 @export var palace_gap_m := 20.0

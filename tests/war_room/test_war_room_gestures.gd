@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The room takes the 3D map's mouse (spec 2026-10-02-war-room-v2 §1.1): a
+## The room takes the 3D map's mouse: a
 ## right drag turns and never opens a menu, a right click does, a left drag on
 ## open table pans in screen directions, the wheel leans about the pointer.
 

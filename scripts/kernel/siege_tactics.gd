@@ -1,14 +1,13 @@
 class_name SiegeTactics
 extends RefCounted
-## The besiegers' men and their plan (player siege spec docs/superpowers/specs/
-## 2026-11-18-player-siege-design.md §3, §4 "The men pool", step 7). Each day
-## the POOL is the fit men of the record's stationed besiegers (SiegeSystem.
-## stationed): no wounded, no captives, no guards of prisoners, none fighting a
-## battle elsewhere. The record's `alloc` (tactic -> whole men; {} = no plan
-## received) never sums above it. An AI commander plans afresh each day from its
-## doctrine (ai_doctrines.csv siege_<tactic>_permille); a standing plan (the
-## crown's) is cut when the pool shrinks, in CUT_ORDER, each cut a reasoned line
-## in the record's `history`. Whole men, fixed orders, no random number.
+## The besiegers' men and their plan. Each day the POOL is the fit men of the
+## record's stationed besiegers (SiegeSystem. stationed): no wounded, no
+## captives, no guards of prisoners, none fighting a battle elsewhere. The
+## record's `alloc` (tactic -> whole men; {} = no plan received) never sums
+## above it. An AI commander plans afresh each day from its doctrine
+## (ai_doctrines.csv siege_<tactic>_permille); a standing plan (the crown's) is
+## cut when the pool shrinks, in CUT_ORDER, each cut a reasoned line in the
+## record's `history`. Whole men, fixed orders, no random number.
 
 const TACTICS := ["blockade", "mine", "bombard", "ladders", "engines"]
 const CUT_ORDER := ["engines", "ladders", "mine", "bombard", "blockade"]
@@ -130,7 +129,7 @@ static func men_for(repo: DataRepository, state: GameState, id: String, tactic: 
 	return int(alloc.get(tactic, 0))
 
 
-## --- bombardment (spec §4.2, step 8) ----------------------------------------
+## --- bombardment ----------------------------------------
 
 ## The guns unit `code` can fire: its `artillery` × fit / personnel capacity,
 ## whole (guns whose crews still stand).
@@ -227,7 +226,7 @@ static func _pay_engine(repo: DataRepository, state: GameState, rec: Dictionary)
 	return true
 
 
-## The "siege works" figure for one arm (spec §4.4): the walls' bonus
+## The "siege works" figure for one arm: the walls' bonus
 ## `defend` (army_town_defence.csv) scaled by `integrity`,
 ## 1000 + (defend − 1000) × integrity / 1000; for a unit that already `holds`
 ## the works (ArmyTerrain.works_of), that over the full figure, never above 1000.

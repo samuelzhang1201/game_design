@@ -55,7 +55,7 @@ static func freeze(repo: DataRepository, state: GameState, battle: Dictionary) -
 	ensure_parties(battle)
 
 
-## P4.4e3: an agreement binds only the units that were its parties (the sides' members at contact, plus
+## An agreement binds only the units that were its parties (the sides' members at contact, plus
 ## the reinforcements that joined that battle). A parley saved without them takes the battle's current members.
 static func ensure_parties(battle: Dictionary) -> void:
 	var parley: Dictionary = battle.get("parley", {})

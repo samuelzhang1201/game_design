@@ -1,5 +1,5 @@
 extends SessionTest
-## The left column's default content (user ruling 2026-09-09): the realm at a
+## The left column's default content: the realm at a
 ## glance — icons with tooltips, and bars and a pie of kernel truth.
 
 func _dashboard() -> RealmDashboard:
@@ -111,7 +111,7 @@ func test_every_dimension_has_its_art() -> void:
 		assert_true(ResourceIconSet.has_art(key), key + " has its art (assets/2D/icons/resource_icons.tres)")
 
 ## Every good the manor card can list has its colour icon installed
-## (goods_icons.tres, 2026-09-14: every icon on the card is game art).
+## (goods_icons.tres: every icon on the card is game art).
 func test_every_good_has_its_colour_icon() -> void:
 	session.run(&"start_campaign", [42])
 	var icons := GameArt.table(GameArt.GOODS_ICONS)

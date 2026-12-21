@@ -1,8 +1,8 @@
 class_name WorldLedger
 extends RefCounted
-## One addressable schema over everything the game can move (spec 2026-09-09
-## §2): the player's metrics, the court's opinions and attributes, and the
-## pack's domain tables. Paths read `metrics.<name>`, `opinion.<id>`,
+## One addressable schema over everything the game can move: the player's
+## metrics, the court's opinions and attributes, and the pack's domain
+## tables. Paths read `metrics.<name>`, `opinion.<id>`,
 ## `attribute.<id>.<name>`, or `<domain>.<area>.<code>.<field>`; a code may be
 ## a realm slot. data/realm/world_schema.csv says what each field is, its range,
 ## which way is good for the crown, and how far the model may move it.
@@ -228,8 +228,8 @@ static func belongs_to_player(data: DataRepository, state: GameState, path: Stri
 	if p.size() != 4:
 		return false
 	var mine := data.resolve_realm("player_realm")
-	# The crown's economy is the provinces it CONTROLS (
-	# the king starts with the capital's province and nothing more); the
+	# The crown's economy is the provinces it CONTROLS
+	# (the king starts with the capital's province and nothing more); the
 	# host is the realm's, so military figures stay the kingdom's.
 	match p[1]:
 		"kingdoms":
@@ -302,8 +302,8 @@ static func seed_metrics(data: DataRepository, state: GameState) -> void:
 		roundf(float(row["poll_tax"]) * data.bal("tax_rate_per_poll_tax")), 1.0, 10.0)
 	state.metrics["tariff_rate"] = clampf(
 		roundf(float(row["sales_tax"]) * data.bal("tariff_rate_per_sales_tax")), 0.0, 10.0)
-	# The pools start with months of their own month (spec §5): the lord's
-	# of his provinces' goods, the crown's of its share of the realm's.
+	# The pools start with months of their own month: the lord's of his
+	# provinces' goods, the crown's of its share of the realm's.
 	var p := RealmEconomy.purses(data, state)
 	var st_months := int(data.bal("start_strategic_months"))
 	var cv_months := int(data.bal("start_civil_months"))

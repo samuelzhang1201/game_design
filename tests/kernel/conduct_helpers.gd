@@ -1,7 +1,6 @@
 extends RefCounted
-## Shared fixtures for the foraging and desertion tests (spec
-## 2026-10-10-foraging-and-desertion). Nothing here names a pack, a kingdom or a
-## province: all of it is read off the repository.
+## Shared fixtures for the foraging and desertion tests. Nothing here names a
+## pack, a kingdom or a province: all of it is read off the repository.
 
 
 ## A good tagged `food`, the first by code.

@@ -65,9 +65,9 @@ func _fixture() -> Dictionary:
 	for code: String in battle.att + battle.def:
 		placed[code] = Units.at_m(repo, state, code)
 	assert_true(BattleGroups.refresh(repo, state, battle))
-	# Units deploy as one block (R-H); these loss fixtures deliberately bypass
-	# that deployment and keep hand-laid single-rank fronts at the placed anchors,
-	# 80 m apart across each facing, as saved rows the kernel then reads.
+	# Units deploy as one block; these loss fixtures deliberately bypass that
+	# deployment and keep hand-laid single-rank fronts at the placed anchors, 80 m
+	# apart across each facing, as saved rows the kernel then reads.
 	for code: String in battle.att + battle.def:
 		var rows: Array = battle.groups[code]
 		var spot: Vector2i = placed[code]

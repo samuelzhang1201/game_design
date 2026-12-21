@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The near look by the camera's distance (spec 2026-10-07-war-room-scale-hover §3).
+## The near look by the camera's distance.
 
 var repo: DataRepository
 

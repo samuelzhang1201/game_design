@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The courier core's tables (spec 2026-09-27-courier-core §3).
+## The courier core's tables.
 
 var repo: DataRepository
 

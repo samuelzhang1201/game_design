@@ -1,12 +1,10 @@
 class_name UiPalette
 extends RefCounted
-## Single source of UI colors, shared styles, and chrome art (architecture
-## review 2026-08-29). Screens own their structure; every color, panel style,
+## Single source of UI colors, shared styles, and chrome art. Screens own their structure; every color, panel style,
 ## and the map backdrop come from here. Stateless statics on purpose - no
 ## autoload, no tree presence needed.
 ##
-## Retuned 2026-09-15 to a DARK theme after Crusader Kings III (request,
-## with the audience window): light parchment ink on dark leather cards, a
+## The dark theme: light parchment ink on dark leather cards, a
 ## gold accent for headers and names, and the ornament drawn in gold. It
 ## reverses the BRIGHT, MODERN theme, whose values are kept
 ## beside each line, so going back is a find-and-replace in this one file.
@@ -78,8 +76,7 @@ static func _chart_or(key: String, fallback: Color) -> Color:
 			return Color(hex)
 	return fallback
 
-## THE WAR TABLE (B3 + C1's bookmarks; spec
-## docs/superpowers/specs/2026-10-01-war-table-ui-design.md): the main screens
+## THE WAR TABLE: the main screens
 ## laid out as objects on an oak table by daylight. balance ui_war_table 1 is
 ## on; 0 keeps the dark leather chrome.
 static func war_table() -> bool:
@@ -136,7 +133,7 @@ static func ink(role: String) -> Color:
 static func skill_color(sk: String) -> Color:
 	return _chart_or("skill_" + sk, SKILL_COLORS.get(sk, TEXT_MUTED))
 
-## Dossier SKILLS-tab tool colors (user request 2026-08-31): the accent for a
+## Dossier SKILLS-tab tool colors: the accent for a
 ## seat's kingdom operations, teal for person-to-person tools, so the two
 ## kinds read apart at a glance.
 const TOOL_KINGDOM := GOLD
@@ -146,7 +143,7 @@ const TOOL_PERSONAL := Color("4cc3b0")  # (bright: 13897b)
 ## Which file plays which role is data/screens/ui/ui_fonts.csv (see role_font below); the
 ## The pick is Crimson Pro for everything read, Alegreya SC
 ## for headers and tabs, and the blackletter only for titles. These paths are
-## the 2026-09-13 set (scheme 0), used only when no table is loaded.
+## scheme 0, used only when no table is loaded.
 const TITLE_FONT_PATH := "res://assets/fonts/UnifrakturMaguntia-Book.ttf"
 const TAB_FONT_PATH := "res://assets/fonts/CinzelDecorative-Regular.ttf"
 const CONTENT_FONT_PATH := "res://assets/fonts/Cinzel.ttf"
@@ -559,7 +556,7 @@ static func load_art(path: String) -> Texture2D:
 
 ## The art load_art keeps, least recently asked first, and its bytes: every
 ## portrait, painting and icon a session ever drew stayed in video memory
-## (perf 2026-10-02, up to ~330 MB). Past ui_art_cache_mb the oldest go; one
+## (up to ~330 MB). Past ui_art_cache_mb the oldest go; one
 ## still on screen lives on through its own references, and asked again it
 ## is loaded again.
 static var _art_lru: Array[String] = []
@@ -579,8 +576,7 @@ static func _keep_art(path: String, tex: Texture2D) -> void:
 		_art_bytes.erase(old)
 		art_cache.erase(old)
 
-## The faces are RESOURCES (after 2026-09-28's data
-## table): one FontVariation per role in assets/fonts/roles/<role>.tres —
+## The faces are RESOURCES: one FontVariation per role in assets/fonts/roles/<role>.tres —
 ## title (the game's name, window and screen titles, the map's kingdom names),
 ## header (section headers, names, the date), body (the theme default and the
 ## transcript) with its bold and italic, tab, display (the scale bar, ruler,
@@ -692,8 +688,8 @@ static func chart_color(key: String) -> Color:
 		hex = String(data().chart_palette.get("cat_%d" % n, ""))
 	return Color(hex) if hex != "" else TEXT_MUTED
 
-## A whole number with its thousands grouped ("13,272"; 2026-09-28:
-## "13272" beside "179k" read as two different kinds of figure).
+## A whole number with its thousands grouped ("13,272": "13272" beside "179k" would read as two different kinds of
+## figure).
 static func format_int(v: int) -> String:
 	var digits := str(absi(v))
 	var out := ""

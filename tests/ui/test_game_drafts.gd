@@ -1,6 +1,6 @@
 extends SessionTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The session's drafts (spec 2026-10-02-war-room-v2 §3): planted, reviewed, sealed —
+## The session's drafts: planted, reviewed, sealed —
 ## each draft runs as the real order, in code order; what the chest cannot pay
 ## stays a draft with its reason.
 
@@ -114,8 +114,8 @@ func test_a_seal_of_many_drafts_tells_the_screens_once() -> void:
 	assert_eq(tally.count(&"revision"), 1, "one seal, one change")
 
 
-## Spec 2026-10-07-march-waypoints ruling 8: a march draft's new load rides as
-## its own order before the march when sealed, and the line counts both.
+## a march draft's new load rides as its own order before the march when
+## sealed, and the line counts both.
 func test_a_draft_with_a_new_load_seals_the_load_then_the_march() -> void:
 	var code := String(codes[0])
 	var carry := ArmyStores.carry_of(session.kernel.data, session.kernel.state.regiments[code])

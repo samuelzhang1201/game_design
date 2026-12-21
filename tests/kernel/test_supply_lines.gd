@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Supply lines: the road, eligibility, interception (spec 2026-10-07-army-supply-lines §3.2, §3.5).
+## Supply lines: the road, eligibility, interception.
 
 var repo: DataRepository
 var s: GameState
@@ -97,7 +97,7 @@ func test_day_fee_milli_is_the_months_draw_over_the_road_a_day() -> void:
 	assert_eq(SupplyLines.day_fee_milli(repo, s, code, town, 1200, km), want, "a given length is the road's")
 	assert_eq(SupplyLines.day_fee_milli(repo, s, code, town, 1200, 0), 0, "no road, no fee")
 
-## Final review 4: under a gold a day the three rates still read apart, in
+## Under a gold a day the three rates still read apart, in
 ## tenths of a gold, on a road of 100 km or more.
 func test_the_three_rates_read_three_fees_on_a_long_road() -> void:
 	var codes: Array = s.regiments.keys()
@@ -125,7 +125,7 @@ func test_gold_words_read_tenths() -> void:
 	assert_eq(SupplyLines.gold_words(12345), "12.3")
 
 
-# --- the supply town chosen on the march's confirm (spec 2026-10-08-war-room-draw-orders ruling 13)
+# --- the supply town chosen on the march's confirm
 
 func test_the_road_between_a_town_and_any_point() -> void:
 	var code := _land()
@@ -147,7 +147,7 @@ func test_a_march_supply_town_must_reach_the_column_now_and_the_end() -> void:
 	assert_eq(SupplyLines.march_eligibility(repo, s, code, here), SupplyLines.mark_ahead(repo, s, code, now.duplicate()),
 		"a march that ends where it stands: the same towns, less those ahead")
 	repo.balance["supply_point_max_days"] = 1000
-	repo.balance["supply_ahead_km"] = 1000000   # the reach alone (no town ahead: ruling 20 is tested below)
+	repo.balance["supply_ahead_km"] = 1000000   # the reach alone (no town ahead is tested below)
 	var lax := SupplyLines.march_eligibility(repo, s, code, here + Vector2(400, 0))
 	for town: String in lax:
 		assert_eq(lax[town], Msg.ok(), "within a thousand wagon days every town reaches")
@@ -159,7 +159,7 @@ func test_a_march_supply_town_must_reach_the_column_now_and_the_end() -> void:
 			assert_eq(Msg.key_of(strict[town]), "order.refused.supply_too_far_end", "a town reaching the column now but not the end says so")
 
 
-# --- never a town ahead of the column (spec 2026-10-08-war-room-draw-orders ruling 20)
+# --- never a town ahead of the column
 
 ## supply_ahead_km set so the tolerance is exactly 5 pack px.
 func _tol5() -> void:
@@ -228,8 +228,7 @@ func test_a_town_farther_from_the_capital_than_the_column_is_greyed_with_why() -
 	assert_gt(checked, 0)
 
 
-# --- the wagons go round ground a column cannot climb (
-# 补给线没有遵守坡度绕道; spec 2026-10-10-march-slope-detour)
+# --- the wagons go round ground a column cannot climb
 
 ## An open grid over the whole pack with a scarp across the middle of the
 ## leg `a` -> `b` (whole metres): 13 cells square to it, the ends' own cells

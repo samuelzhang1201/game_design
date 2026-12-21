@@ -1,11 +1,9 @@
 class_name Elevation
 extends RefCounted
-## Height as numbers (spec
-## docs/superpowers/specs/2026-09-19-map3d-heights-design.md): the pack's
-## CELL height in metres, the supply tier it falls in, and (§3) the named
-## high and low points. Pure and deterministic; the 3D mesh's synthesized
-## ridges are look only and never enter here. Caches are per pack, forgotten
-## by MapPackLoader.load_map.
+## Height as numbers: the pack's CELL height in metres, the supply tier it
+## falls in, and (§3) the named high and low points. Pure and deterministic;
+## the 3D mesh's synthesized ridges are look only and never enter here.
+## Caches are per pack, forgotten by MapPackLoader.load_map.
 
 static var _landmarks: Array = []
 static var _landmarks_map := ""

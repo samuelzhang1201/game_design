@@ -1,6 +1,6 @@
 extends SceneTree
-## Bake the SETTLEMENT EARTH HALO field into a map pack (
-## "定居点周边的地图渐变为土色，然后定居点从这个土色中无缝建立起来").
+## Bake the SETTLEMENT EARTH HALO field into a map pack: the map round a
+## settlement fades to earth, and the settlement rises out of that earth.
 ##
 ## A town on a real map does not sit on untouched forest: it sits in a ring of
 ## trodden earth, yards, tracks and worked ground that fades outward into the

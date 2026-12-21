@@ -1,5 +1,5 @@
 extends SessionTest
-## FORM ARMY on the regiment card (spec 2026-11-27-army-groups-design), driven
+## FORM ARMY on the regiment card, driven
 ## through the view's real input path (Map3DView._gui_input, Shift-click as in
 ## test_army_multi_select.gd) with the card wired the way the screens wire it
 ## (MapScreen.attach): form, a plain click selects the whole army, SELECT ARMY,

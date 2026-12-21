@@ -1,11 +1,10 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
-## What a crown capture gives, and where the crown's control stops (player
-## siege spec §7, step 3b): control counts only the realm's provinces; a
-## crown capture of a foreign town moves the council by TOWN_TAKEN (the mirror
-## of DefeatSystem's BATTLE_LOST), sacks the town under plunder: allow, once
-## per occupation (GameState.town_takes).
+## What a crown capture gives, and where the crown's control stops: control
+## counts only the realm's provinces; a crown capture of a foreign town moves
+## the council by TOWN_TAKEN (the mirror of DefeatSystem's BATTLE_LOST), sacks
+## the town under plunder: allow, once per occupation (GameState.town_takes).
 
 var repo: DataRepository
 

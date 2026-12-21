@@ -1,6 +1,6 @@
 extends "res://tests/ui/war_room_court.gd"
 ## Marches drawn in the WAR ROOM: an arrow pencils a draft, a pennant edits or
-## strikes it (spec 2026-10-08-war-room-draw-orders).
+## strikes it.
 
 ## The clock is held in the room, so the map's "pause the
 ## clock first" never stands between a drawn arrow and its march.
@@ -47,9 +47,9 @@ func test_a_committed_march_pencils_a_draft_pennant() -> void:
 	assert_eq((pennants.pennant(code + "_draft").get_node("Slip") as Label3D).text, "draft")
 
 
-## Spec 2026-10-08-war-room-draw-orders rulings 6-10, 16: a click selects
-## the piece, the blue row's arrow is drawn by real input from anywhere, the
-## confirm opens with the stroke as the route, Confirm pencils the draft.
+## a click selects the piece, the blue row's arrow is drawn by real input
+## from anywhere, the confirm opens with the stroke as the route, Confirm
+## pencils the draft.
 func test_a_real_blue_arrow_drawn_for_a_selected_piece_pencils_its_march() -> void:
 	var r: GameRoot = await _court()
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
@@ -162,9 +162,8 @@ func test_a_regiment_unticked_on_the_confirm_stays() -> void:
 	assert_eq(String(WarDrafts.of(session.kernel.state, codes[1]).get("order", "")), "march")
 
 
-## Spec 2026-10-07-march-waypoints ruling 9: with the confirm standing, a real
-## press on the planned line inserts a waypoint and a drag moves it; Confirm
-## pencils the draft with it.
+## with the confirm standing, a real press on the planned line inserts a
+## waypoint and a drag moves it; Confirm pencils the draft with it.
 func test_a_drag_on_the_planned_line_bends_it_into_the_draft() -> void:
 	var r: GameRoot = await _court()
 	r.bottom_bar().button("WAR ROOM").pressed.emit()

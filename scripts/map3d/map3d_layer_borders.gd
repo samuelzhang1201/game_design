@@ -1,7 +1,7 @@
 class_name Map3DLayerBorders
 extends RefCounted
-## The kingdom borders, the province seams and the hovered kingdom's outline
-## (spec 2026-09-20 §1), drawn as ribbons through Map3DLayerLines
+## The kingdom borders, the province seams and the hovered kingdom's outline,
+## drawn as ribbons through Map3DLayerLines
 ## (Lines/KingdomBand, KingdomHalo, Kingdoms, Seams, Hover, and RealmGlow round
 ## the player's own realm) from the live
 ## MapOwnership outlines, and rebuilt only when ownership moves — the same
@@ -44,8 +44,8 @@ func refresh() -> bool:
 func _build(st: GameState) -> void:
 	var repo := ctx.repo
 	var step := qual.line_step()
-	# The kingdom border (spec 2026-09-19-map3d-border-look,
-	# replacing the thin solid black line): a band in the realm's
+	# The kingdom border
+	# (replacing the thin solid black line): a band in the realm's
 	# own colour inside each outline, fading inward — ONE mesh, the colour per
 	# vertex; where two kingdoms meet each draws its band on its own side — a
 	# pale halo, and the warm ink line over both.
@@ -59,7 +59,7 @@ func _build(st: GameState) -> void:
 		for r: PackedVector2Array in Map3DBorders.inward_rings(own):
 			bands.append(r)
 			band_colours.append(c)
-	# the coast is the shore's to draw (look route 2026-09-30): the ink, the
+	# the coast is the shore's to draw: the ink, the
 	# halo and the band keep to the land borders
 	# (without a terrain — a fixture — every point would read as water)
 	if _skips_coast():
@@ -84,8 +84,8 @@ func _build(st: GameState) -> void:
 		Map3DPriority.REALM_GLOW)
 
 
-## The player's own realm, lit (王国疆域加一圈淡淡的亮边 —
-## the far view's focal point): its outline's inward rings on land only, which
+## The player's own realm, lit with a faint bright rim (the far
+## view's focal point): its outline's inward rings on land only, which
 ## lines/realm_glow.tres draws as a pale rim fading inward.
 func realm_glow_lines(st: GameState, step: float) -> Array:
 	var code := ctx.repo.resolve_realm("player_realm")
@@ -110,7 +110,7 @@ func _land_only(rings: Array) -> Array:
 
 ## The hovered kingdom's live outline in the border's own ink, wider — the
 ## 2D map's hover ribbon (map3d_hover_border_width_px); "" clears it. Like the
-## border it keeps to the land (visual review 2026-10-05: a hover inked the
+## border it keeps to the land (a hover inked the
 ## whole coast, which is the shore's to draw).
 func draw_hover(kingdom: String) -> void:
 	_hover = kingdom

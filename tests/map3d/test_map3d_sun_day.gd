@@ -1,8 +1,7 @@
 extends GutTest
-## The sun turns once round a game day (随着时间的流逝，光照
-## 光源从西向东缓慢变化), by hand at yaw0 -90, high -40, low -18:
-## pitch = -18 + (-22) x (0.5 + 0.5 sin(2 pi f)), yaw = -90 + 360 f. Its day
-## is the world scene's Sun (Map3DSun, 2026-10-02: edited in the editor).
+## The sun turns once round a game day, by hand at yaw0 -90, high -40, low
+## -18: pitch = -18 + (-22) x (0.5 + 0.5 sin(2 pi f)), yaw = -90 + 360 f.
+## Its day is the world scene's Sun (Map3DSun, edited in the editor).
 
 var sun: Map3DSun
 var fill: DirectionalLight3D

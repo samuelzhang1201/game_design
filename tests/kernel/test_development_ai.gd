@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Foreign realms follow their ruler (spec 2026-10-12-development-axes §6).
+## Foreign realms follow their ruler.
 ## Hand values: start 100, target = 100 + preference x 15, step 15 a month.
 
 var repo: DataRepository

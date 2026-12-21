@@ -38,8 +38,8 @@ const PAPER_PATH := "res://assets/2D/ui/missive_board/letter_aged.png"
 ## own rules, so it takes only the paper's middle).
 @export var uv_inset := Vector2.ZERO
 ## Slides that window across the texture (a long slip taking one quarter of
-## the letter, clear of its folds — 2026-10-02: 拉长log tab showed the
-## centre fold as a seam).
+## the letter, clear of its folds, so a long slip shows no centre fold as a
+## seam).
 @export var uv_shift := Vector2.ZERO
 ## A pale wash laid over the texture (paler paper than the art's own ochre).
 @export var lift := Color(1, 1, 1, 0)

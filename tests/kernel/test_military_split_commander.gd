@@ -1,6 +1,6 @@
 extends "res://tests/kernel/military_reorganization_fixture.gd"
 ## a split-off leaf takes a free, qualified officer of its realm, who is one of
-## the leaf's own fit people named (spec 2026-11-27-commander-figure-design, "Split-off units").
+## the leaf's own fit people named ("Split-off units").
 const Commanders := preload("res://scripts/kernel/military_commanders.gd")
 
 var officer: String

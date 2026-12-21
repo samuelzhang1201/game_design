@@ -1,14 +1,12 @@
 class_name WarPlanHud
 extends Control
-## The staff's strokes LIVE on the screen (spec 2026-10-07-war-room-
-## annotations-and-planning-pieces §2.5): the one being drawn, one being
-## dragged, the march pending on its confirm (spec 2026-10-08-war-room-draw-
-## orders ruling 10), a chosen stroke's chalk handles and a chosen front's
-## facing arrow (ruling 12) — in screen px, drawn as the plan layer draws
-## (WarPlanDraw) until the release paints them into plan_tex. Under them all,
-## every march's blue crayon arrow, drafted or sealed (ruling 19,
-## WarRoomPointer.orders), redrawn from the state so it follows its piece.
-## Takes no mouse.
+## The staff's strokes LIVE on the screen: the one being drawn, one being
+## dragged, the march pending on its confirm, a chosen stroke's chalk handles
+## and a chosen front's facing arrow — in screen px, drawn as the
+## plan layer draws (WarPlanDraw) until the release paints them into
+## plan_tex. Under them all, every march's blue crayon arrow, drafted or
+## sealed (WarRoomPointer.orders), redrawn from the state so it
+## follows its piece. Takes no mouse.
 
 var _ink: Dictionary = {}
 var _look: Dictionary = {}
@@ -45,8 +43,8 @@ func show_live(ink: Dictionary, look: Dictionary, handles: PackedVector2Array, c
 	queue_redraw()
 
 
-## The bold dashed gold supply road of a pending march, under its crayon
-## (spec 2026-10-08-war-room-draw-orders ruling 14); empty: none.
+## The bold dashed gold supply road of a pending march, under its
+## crayon; empty: none.
 func show_road(road: Array, gold: Color, width: float, dash: float, p_exit_mark: Dictionary = {},
 		font_px := 18, halo_px := 5, halo_alpha := 0.85) -> void:
 	_road = road
@@ -61,7 +59,7 @@ func show_road(road: Array, gold: Color, width: float, dash: float, p_exit_mark:
 
 
 ## Every march's blue crayon arrow, UNDER the pending march and the supply
-## road (spec 2026-10-08-war-room-draw-orders ruling 19).
+## road.
 func show_orders(ink: Dictionary, look: Dictionary) -> void:
 	if ink.is_empty() and _orders.is_empty():
 		return
@@ -140,7 +138,7 @@ func _draw() -> void:
 		_draw_exit()
 	if not _ink.is_empty():
 		WarPlanDraw.paint(self, _ink, _look)
-	_draw_slope()   # over every crayon, the pending one too: one stacking for draft and pending (R19)
+	_draw_slope()   # over every crayon, the pending one too: one stacking for draft and pending
 	for h in _handles:
 		draw_circle(h, _handle_r, Color(_chalk, 0.35))
 		draw_arc(h, _handle_r, 0.0, TAU, 20, _chalk, 1.5, true)

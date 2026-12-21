@@ -1,5 +1,5 @@
 extends SessionTest
-## The persistent bottom news strip (user request 2026-08-31): transparent,
+## The persistent bottom news strip: transparent,
 ## pinned above the bottom tab bar on every gameplay screen, fed by the
 ## Royal Chronicle via SignalHub.news_published, crawling at the balance-driven
 ## speed.
@@ -26,8 +26,7 @@ func test_ticker_hidden_on_menu_pinned_bottom_and_transparent_in_game() -> void:
 		# THE WAR TABLE: a paper slip lying in the bookmarks' band, between the groups
 		assert_gt(rect.position.y, r.size.y - BottomBar.BAR_HEIGHT - 1.0, "the slip lies in the bookmarks' band")
 		assert_lt(rect.end.y, r.size.y + 1.0, "and on the screen")
-		# between the lenses and the screens (log界面挪到measurement和
-		# realm tab中间; 2026-10-02: 拉长log tab, both tabs gone), clear of every bookmark
+		# between the lenses and the screens, clear of every bookmark
 		assert_eq(r.size.x, 1280.0, "measured at the design width (the gap is a width; an earlier test may leave the window taller)")
 		assert_gt(rect.position.x, r.bottom_bar().button("MANORS").get_global_rect().end.x - 0.5,
 			"right of MANORS")

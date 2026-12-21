@@ -1,17 +1,12 @@
 class_name ArmyGround
 extends RefCounted
-## The ground a unit holds (spec docs/superpowers/specs/
-## 2026-10-07-army-split-and-ground-design.md §4; clearance, 2026-10-14,
-## spec 2026-10-14-unit-clearance-and-scouting-design): every land unit holds
-## ground — a column on the march too (`held_taken`), a fleet never — and no
-## two stand within the sum of their arms' clearance radii (army_clearance.csv) of each other (MarchClearance, the
-## march's side of the rule). Around a centre the camps lie on a hex
-## lattice of army_slot_spacing_m, ring by ring (ring k has 6k slots, taken
-## from the east counter-clockwise); a unit takes the first free slot at its
-## arm's ring (data/army/army_split.csv start_ring) or further out. Ring 0 is a
-## town's SEAT, never a camp; in the field it goes to whoever comes first.
-## Round a TOWN the camps stand outside the walls (R16, 2026-10-08: 城外):
-## the arm's ring counts from the first past the town's reach.
+## The ground a unit holds (clearance): every land unit holds ground — a column on the march too (`held_taken`), a
+## fleet never — and no two stand within the sum of their arms' clearance radii (army_clearance.csv) of each other
+## (MarchClearance, the march's side of the rule). Around a centre the camps lie on a hex lattice of
+## army_slot_spacing_m, ring by ring (ring k has 6k slots, taken from the east counter-clockwise); a unit takes
+## the first free slot at its arm's ring (data/army/army_split.csv start_ring) or further out. Ring 0 is a town's
+## SEAT, never a camp; in the field it goes to whoever comes first. Round a TOWN the camps stand outside the
+## walls: the arm's ring counts from the first past the town's reach.
 
 ## No slot (none free within army_slot_max_rings).
 const NONE := Vector2i(-1, -1)
@@ -139,7 +134,7 @@ static func is_clear(repo: DataRepository, taken: Dictionary, p_m: Vector2i, rad
 
 
 ## The whole rings a town's reach covers at `pitch`: ceil(reach / pitch), at
-## least 1. A town's camps count their arm's ring from the last of them (R16).
+## least 1. A town's camps count their arm's ring from the last of them.
 static func clear_rings(reach_m: float, pitch: int) -> int:
 	return maxi(ceili(reach_m / float(maxi(pitch, 1))), 1)
 
@@ -222,7 +217,7 @@ static func town_point_m(repo: DataRepository, town: String) -> Vector2i:
 	return ArmyRoute.pack_to_metres(repo, Vector2(float(b["x"]), float(b["y"])))
 
 
-## --- Seats and camps (spec §4.1, §4.3–4.4) -----------------------------
+## --- Seats and camps -----------------------------
 
 ## The seats in play: the campaign's, else — no state, or a state with no
 ## roster, as ArmySystem.roster reads it — the pack's opening ones.
@@ -260,9 +255,9 @@ static func seated_in(repo: DataRepository, state: GameState, code: String) -> S
 	return found if not reg.is_empty() and holds(repo, state, String(reg["kingdom_code"]), found) else ""
 
 
-## The held town a STANDING land unit settled around (R3: the town it camped
-## by, `camp_town`), the seat's own town included; "" on the march, in the
-## field, afloat, or round a town its kingdom no longer holds. What feeds it.
+## The held town a STANDING land unit settled around (the town it camped by,
+## `camp_town`), the seat's own town included; "" on the march, in the field,
+## afloat, or round a town its kingdom no longer holds. What feeds it.
 static func camped_by(repo: DataRepository, state: GameState, code: String) -> String:
 	var reg := Units.row(repo, code, state)
 	if reg.is_empty() or String(reg.get("is_naval", "0")) == "1" or ArmySystem.is_foe(state, code):
@@ -277,7 +272,7 @@ static func camped_by(repo: DataRepository, state: GameState, code: String) -> S
 
 
 ## The town a player's land unit DEFENDS (the enemy's town battles and
-## sieges, spec 2026-10-07-enemy-ai-and-battle §4.1, §5.1; guide/siege.md):
+## sieges; guide/siege.md):
 ## the town whose seat it holds (seated_in) or whose camp it stands in
 ## (camped_by) — a town and its camp are invested together, whatever the
 ## standing order — else a held town within whose reach it stands under a
@@ -326,7 +321,7 @@ static func put(entry: Dictionary, p_m: Vector2i) -> void:
 ## A unit has ARRIVED (ArmyMarch.march_day) or halted on the road
 ## (ArmyRoute.set_garrison): it takes an empty seat of a held town it
 ## stands in the reach of, else the first free slot round the town, or round
-## the point it reached in the field — outside the town's reach (R16), on any
+## the point it reached in the field — outside the town's reach, on any
 ## terrain when the free ground is all blocked (a mountain hold, as the split
 ## places); with none free it holds the point it reached (§4.3). Its
 ## camp_town is the town, "" in the field. `near_m` (a halt point) makes it the
@@ -363,7 +358,7 @@ static func settle(repo: DataRepository, state: GameState, code: String, near_m 
 				put(entry, open_slot)
 				return
 	entry["camp_town"] = town
-	# it takes the newer of its own laws and the camp's (laws spec §2.4)
+	# it takes the newer of its own laws and the camp's
 	LawSystem.on_settle(repo, state, code)
 	var centre := town_point_m(repo, town) if town != "" else here
 	var taken := held_taken(repo, state, code)
@@ -385,8 +380,8 @@ static func settle(repo: DataRepository, state: GameState, code: String, near_m 
 ## (no camped unit is moved in to fill it); a unit that arrives in
 ## the town (`settle`) or is ordered to it (ARMY_SEAT, `take_seat`) takes it.
 static func leave(repo: DataRepository, state: GameState, code: String) -> void:
-	# what it followed in camp marches on as its own (laws spec §2.4): read
-	# while its camp_town still names the camp
+	# what it followed in camp marches on as its own: read while its
+	# camp_town still names the camp
 	LawSystem.on_leave(repo, state, code)
 	if state.regiments.has(code):
 		state.regiments[code]["camp_town"] = ""

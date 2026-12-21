@@ -1,5 +1,5 @@
 extends SessionTest
-## The WAR ROOM's hover slip (spec 2026-10-07-war-room-scale-hover §4.2).
+## The WAR ROOM's hover slip.
 
 
 func test_the_slip_sits_below_right_and_flips_at_the_edges() -> void:

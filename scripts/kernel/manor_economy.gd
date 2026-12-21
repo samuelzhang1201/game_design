@@ -1,6 +1,6 @@
 class_name ManorEconomy
 extends RefCounted
-## A manor's MONTH in whole gold (spec 2026-09-14 §4): tax, the tariff its
+## A manor's MONTH in whole gold: tax, the tariff its
 ## town pays, and the goods it makes — its chief good, its buildings' and
 ## its settlement's lines — each rounded to whole units and valued at
 ## goods_economy.csv prices into the strategic or the civil pool. THE ONLY
@@ -18,7 +18,7 @@ static func forget() -> void:
 ## A good's growth index at a tick, per mille: 1000 at tick 0, compounding
 ## growth_permille a month in INTEGERS (next = round(prev x (1000 + g) /
 ## 1000)), tabulated once per good as ticks pass. Integer, so a save ticks
-## to the same numbers on every machine (invariant 2, architecture R-7).
+## to the same numbers on every machine (invariant 2).
 static func growth_index(repo: DataRepository, good: String, tick: int) -> int:
 	var g := int(repo.goods_economy_of(good)["growth_permille"])
 	var key := "%d|%s" % [repo.get_instance_id(), good]
@@ -48,11 +48,11 @@ static func focus_units(repo: DataRepository, state: GameState, cell: int, peopl
 
 ## The tax and tariff rates in force in a province, (tax, tariff): each the
 ## law's value there (`LawSystem.value`), so a province pays at what its
-## last courier brought and an annexed one at the default (spec
-## 2026-10-08-laws-tab-design §4.3, R13). Ranges are whole, so the rates are
-## ints. A bare repository with neither the law nor the metric reads
-## tax_rate_base and no tariff. Resolve it ONCE per province and pass it to
-## line_of for every manor of it (RealmEconomy.recompute_province).
+## last courier brought and an annexed one at the default. Ranges are
+## whole, so the rates are ints. A bare repository with neither the law nor
+## the metric reads tax_rate_base and no tariff. Resolve it ONCE per
+## province and pass it to line_of for every manor of it
+## (RealmEconomy.recompute_province).
 static func rates_of(repo: DataRepository, state: GameState, province: String) -> Vector2i:
 	var tax := LawSystem.value(repo, state, "tax_rate", province)
 	var tariff := LawSystem.value(repo, state, "tariff_rate", province)
@@ -61,7 +61,7 @@ static func rates_of(repo: DataRepository, state: GameState, province: String) -
 
 ## The manor's month: {people, tax, tariff, strategic, civil, units, fed}
 ## — `fed` is building code -> {good: own units eaten} for each working
-## input building (M5), `units` what is left after it ate.
+## input building, `units` what is left after it ate.
 ## `tax` INCLUDES the tariff (the tariff is also given on its own for the
 ## card). tax = round(people / 1000 x manor_tax_per_1000 x tax_rate /
 ## tax_rate_base x (1 + Σ tax_bonus)); tariff = round(town goods' gold x
@@ -103,12 +103,12 @@ static func line_of(repo: DataRepository, state: GameState, cell: int, tick: int
 	if town_gold > 0:
 		tariff = int(roundf(float(town_gold) * float(rates.y)
 			* repo.bal("tariff_per_sales_tax") / 100.0))
-	# Buildings eat (spec 2026-09-30-ledger-industry-trade-design, M5): each
-	# standing, working input building is fed from this manor's own units
-	# first — so the pools below count only what is left, and a forge's own
-	# iron is not sold as well as eaten; what it still needs the lord's
-	# stores sell it at the month's end (IndustrySystem). Buildings in code
-	# order, inputs in file order: one order on every machine.
+	# Buildings eat: each standing, working input building is fed from this
+	# manor's own units first — so the pools below count only what is left,
+	# and a forge's own iron is not sold as well as eaten; what it still
+	# needs the lord's stores sell it at the month's end (IndustrySystem).
+	# Buildings in code order, inputs in file order: one order on every
+	# machine.
 	var fed: Dictionary = {}
 	var standing: Array = ManorBuildings.buildings_of(state, cell)
 	standing.sort()

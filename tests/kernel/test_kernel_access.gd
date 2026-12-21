@@ -6,7 +6,7 @@ extends GutTest
 
 const ENGINE_DIR := "res://scripts/kernel"
 
-## Every .gd directly in `dir`, sorted.
+## Every.gd directly in `dir`, sorted.
 static func _scripts_in(dir: String) -> PackedStringArray:
 	var out := PackedStringArray()
 	var d := DirAccess.open(dir)
@@ -27,7 +27,7 @@ static func _code_of(line: String) -> String:
 	return line if hash_at < 0 else line.substr(0, hash_at)
 
 
-## The war's classes (spec 2026-10-07-enemy-ai-and-battle §1, §7) by name:
+## The war's classes by name:
 ## each is a script at the top of scripts/kernel and RefCounted.
 const WAR_CLASSES := ["BattleSystem", "EnemyAi", "SiegeSystem", "RaidSystem", "DefeatSystem"]
 
@@ -47,7 +47,7 @@ func test_the_war_classes_are_refcounted() -> void:
 
 # --- The kernel's own rules (KERNEL_INTERFACE.md §1–§3) --------------------------
 
-## Every .gd under `dir`, recursively.
+## Every.gd under `dir`, recursively.
 static func _scripts_under(dir: String) -> PackedStringArray:
 	var out := _scripts_in(dir)
 	var d := DirAccess.open(dir)

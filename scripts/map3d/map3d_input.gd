@@ -1,12 +1,11 @@
 class_name Map3DInput
 extends RefCounted
-## The 3D map's pointer and keys (spec 2026-09-20 §1). A left drag on open
-## map draws the selection box (Shift + left drag adds to the selection), a
-## right drag pans, a middle drag turns, the wheel and a trackpad pinch zoom
-## about the pointer, a two-finger drag pans, WASD / arrows pan. A left click
-## selects, a Shift + left click toggles a unit; a right click opens the order
-## menu or the spy offer. A press on the compass eases north (spec
-## 2026-11-27-map3d-rts-drag-bindings, which replaces ruling R4).
+## The 3D map's pointer and keys. A left drag on open map draws the selection
+## box (Shift + left drag adds to the selection), a right drag pans, a middle
+## drag turns, the wheel and a trackpad pinch zoom about the pointer, a
+## two-finger drag pans, WASD / arrows pan. A left click selects, a Shift +
+## left click toggles a unit; a right click opens the order menu or the spy
+## offer. A press on the compass eases north.
 ## handle() returns true exactly where the view used to accept_event().
 
 ## A press and release further apart than this is a drag (WorldMapView.CLICK_SLOP).
@@ -48,7 +47,7 @@ func bind(p_area: Control, p_aim: Map3DAim, p_rig: Map3DCameraRig, p_repo: DataR
 
 ## Takes one event; true when the view takes it. Its camera moves are told to
 ## the listeners once a frame (Map3DCameraRig.hold_moved, flushed by the rig's
-## step) — a trackpad sends several gestures a frame (perf 2026-10-02); a click
+## step) — a trackpad sends several gestures a frame; a click
 ## is picked against what they placed, so they hear first.
 func handle(event: InputEvent) -> bool:
 	var mb := event as InputEventMouseButton

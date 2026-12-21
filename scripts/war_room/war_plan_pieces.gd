@@ -1,14 +1,12 @@
 class_name WarPlanPieces
 extends WarPieces
-## The SUPPOSED enemy pieces on the table (spec
-## 2026-10-07-war-room-annotations-and-planning-pieces §1.3, ruling 7): each
-## WarPlans piece on the laid sheet is its arm's carved piece (GameArt.WAR_PIECES,
-## artillery the trebuchet) in PALE BOXWOOD (wood_piece's instance `blank`,
-## war_plan_blank; `boxwood` war_palette plan_boxwood) on a plinth lacquered
-## in its side's colour (Unknown: plan_unknown), its paper tag in PENCIL. The
-## crown's pieces' seat, picking and tags are WarPieces'; a supposed piece is
-## never pushed — it stands where the player set it, and a drag carries it
-## (`follow`). Never reaches the session.
+## The SUPPOSED enemy pieces on the table: each WarPlans piece on the laid sheet
+## is its arm's carved piece (GameArt.WAR_PIECES, artillery the trebuchet) in PALE
+## BOXWOOD (wood_piece's instance `blank`, war_plan_blank; `boxwood` war_palette
+## plan_boxwood) on a plinth lacquered in its side's colour (Unknown:
+## plan_unknown), its paper tag in PENCIL. The crown's pieces' seat, picking and
+## tags are WarPieces'; a supposed piece is never pushed — it stands where the
+## player set it, and a drag carries it (`follow`). Never reaches the session.
 
 var _plan_sig: Dictionary = {}   # id -> [arm, side]
 

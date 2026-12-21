@@ -1,9 +1,9 @@
 class_name AgentMemory
 extends RefCounted
-## What each character remembers being told (spec D4, §4.3). Distinct from
-## KnowledgeBase: remembering that the king said a thing is not the same as
-## believing it, and belief is ClaimLedger's business. This unit only records
-## that words were spoken, to whom, and in whose company.
+## What each character remembers being told. Distinct from KnowledgeBase:
+## remembering that the king said a thing is not the same as believing it,
+## and belief is ClaimLedger's business. This unit only records that words
+## were spoken, to whom, and in whose company.
 ##
 ## GameState.agent_memory maps character_id to an Array of exchanges, oldest
 ## first, capped at council/balance.csv's memory_exchanges_kept:
@@ -42,8 +42,7 @@ static func exchanges_for(state: GameState, char_id: String) -> Array:
 
 ## Prompt-ready recap for this character's LLM context: what was said in
 ## their hearing — the ruler's words, their own replies, and other speakers
-## — and whether it was said in private or in company (review finding
-## memory used to hold only the ruler's voice).
+## — and whether it was said in private or in company.
 static func describe_for(state: GameState, char_id: String) -> String:
 	var lines: Array = []
 	for entry in exchanges_for(state, char_id):

@@ -1,7 +1,6 @@
 class_name Map3DUnitScout
 extends RefCounted
-## A marching crown unit's SCOUTING FAN (spec 2026-10-14-unit-clearance-and-
-## scouting-design (d)): the sector it sweeps (`Sighting.scout_shape`), drawn as
+## A marching crown unit's SCOUTING FAN: the sector it sweeps (`Sighting.scout_shape`), drawn as
 ## a polar-grid mesh draped on the ground, a WORLD-space sibling of the pieces
 ## under the Units node (not a child of the tilted piece), at the piece's drawn
 ## XZ and turned to its drawn yaw. View-only: it has no owner (never saved) and

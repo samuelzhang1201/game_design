@@ -1,6 +1,6 @@
 class_name Map3DPicker
 extends RefCounted
-## What a point of the 3D view names, and the hover (spec 2026-09-20 §1): the
+## What a point of the 3D view names, and the hover: the
 ## pick ranking of the click and the hover, the index bitmaps under the ground,
 ## and the hover's name beside the cursor and the hovered kingdom. The view
 ## re-emits kingdom_changed as its own country_hovered.
@@ -50,7 +50,7 @@ func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_
 ## within map3d_pick_px of it (or on its ring), {"kind": "province", "code"}
 ## for the province under it, {} for the sea or the sky.
 ##
-## Only a SHOWN ring is picked (final review): a burg whose
+## Only a SHOWN ring is picked: a burg whose
 ## camera distance has reached its tier's max_view_m x the ring's fade_start
 ## — where settlement_ring.gdshader begins to fade it — is skipped, so a
 ## click on a thinned village's empty spot names the province under it.
@@ -86,12 +86,11 @@ func pick_at(pos: Vector2) -> Dictionary:
 		return {}
 	var p := hit as Vector3
 	var xz := Vector2(p.x, p.z)
-	# A regiment is picked first, as on the 2D map: its 3D PIECE (drawn at
-	# every zoom, nothing over it) or a fleet's counter. A regiment is quartered
-	# IN a town, beside its point: where a town's dot is in reach too, the
-	# nearer of the two centres takes the click (spec
-	# 2026-10-06-army-location-and-town-defence §5.3); a town's output badge
-	# under the click counts as its dot.
+	# A regiment is picked first, as on the 2D map: its 3D PIECE (drawn at every
+	# zoom, nothing over it) or a fleet's counter. A regiment is quartered IN a
+	# town, beside its point: where a town's dot is in reach too, the nearer of
+	# the two centres takes the click; a town's output badge under the click
+	# counts as its dot.
 	var near := _settlement_at(pos)
 	var town := String(near[0])
 	var town_d := float(near[1])
@@ -143,7 +142,7 @@ func pick_at(pos: Vector2) -> Dictionary:
 	for id in ids:
 		if (drawn[id] as Map3DCourierBox).rect.has_point(pos):
 			# one on the road ranks before the settlements; one not yet ridden
-			# stands in the capital, and the town under him wins (final review)
+			# stands in the capital, and the town under him wins
 			if not (drawn[id] as Map3DCourierBox).waiting:
 				return {"kind": "courier", "id": int(id)}
 			if waiting < 0:
@@ -153,11 +152,10 @@ func pick_at(pos: Vector2) -> Dictionary:
 	for b: ManorBadge in hud.badges().badges():
 		if b.rect.has_point(pos):
 			return {"kind": "burg", "code": b.burg}
-	# Under HEIGHTS a high or low point (spec 2026-09-19-map3d-heights), ranked
-	# against the settlements (Task 7; simplified 2026-09-20, change 3:
-	# pick_reach_px is now the settlement's ONE click geometry, no longer a
-	# tighter "exact dot" inside a looser "click floor" — a settlement within
-	# reach always beats a mark, a mark's own box beats its grown rect).
+	# Under HEIGHTS a high or low point, ranked against the settlements
+	# (pick_reach_px is the settlement's ONE click geometry, no longer a tighter "exact dot" inside a looser
+	# "click floor" — a settlement within reach always beats a mark, a mark's
+	# own box beats its grown rect).
 	if town != "":
 		return {"kind": "burg", "code": town}
 	if waiting >= 0:

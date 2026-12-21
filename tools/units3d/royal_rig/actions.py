@@ -241,7 +241,7 @@ def horse_idle(u):
 
 
 # -------------------------------------------------------------------- MARCH ----
-# 骑马飞奔: a transverse four-beat gallop -- near hind, off hind, near fore, off fore, then the
+# a transverse four-beat gallop -- near hind, off hind, near fore, off fore, then the
 # suspension -- each leg on the ground for STANCE of the stride, swinging back under the body;
 # the body pitching and bobbing with it, the neck nodding, the tail streaming. The king rides it
 # forward-leaning with the sword held up in his right hand.
@@ -298,7 +298,7 @@ def march():
 
 
 # ----------------------------------------------------------------- GARRISON ----
-# 驻防: the horse halted and idling; the king's right arm out straight before him, the sword
+# the horse halted and idling; the king's right arm out straight before him, the sword
 # pointed forward and a little up, held there breathing.
 GARRISON_FRAMES = 120
 POINT = {"upper": (0.05, -0.85, 0.35), "fore": (0.08, -1.0, 0.18), "hand": (0.05, -1.0, 0.12),
@@ -325,7 +325,7 @@ def garrison():
 
 
 # ------------------------------------------------------------------- ATTACK ----
-# 攻击: the horse gathers and rears, forelegs tucked; the king winds the sword back over his
+# the horse gathers and rears, forelegs tucked; the king winds the sword back over his
 # shoulder, raises it over his head at the top of the rear, and cuts forward and down as the
 # horse comes down; the forehand lands and the pair settle. One shot.
 ATTACK_FRAMES = 90
@@ -368,7 +368,7 @@ def attack():
 
 
 # ------------------------------------------------------------------- DEFEND ----
-# 被攻击: struck at, the horse shies and rears; the king throws the sword up crosswise over his
+# struck at, the horse shies and rears; the king throws the sword up crosswise over his
 # head to parry, takes the blow, and the horse comes down. One shot.
 DEFEND_FRAMES = 80
 PARRY = ((-0.25, -0.05, 0.97), (0.6, -0.1, 0.8), (0.95, -0.1, 0.3))   # upper arm, forearm, the blade across above the crown
@@ -395,7 +395,7 @@ def defend():
 
 
 # ------------------------------------------------------------------ STANDBY ----
-# 待命: the king on foot at the horse's head, on its off (right) side, facing the way the horse
+# the king on foot at the horse's head, on its off (right) side, facing the way the horse
 # faces: the reins in his left hand by the bit, the sword in his right, point down. The horse
 # idles; he breathes and glances at it. A loop.
 STANDBY_FRAMES = 120

@@ -1,19 +1,18 @@
 class_name ArmyCounters
 extends RefCounted
-## The flat counter of a unit that has NO 3D piece on the map — a fleet
-## (2026-09-13 on the 2D map, 2026-09-19 on the 3D map): a glyph square
+## The flat counter of a unit that has NO 3D piece on the map — a fleet: a
+## glyph square
 ## (waves for a fleet; swords, or a crown for the household — the roster's
 ## `is_royal` — for a land unit with no model) joined to a box in the realm's
 ## hue stating its headcount. A land unit is its 3D piece alone, with no
 ## counter, chip, bar or number over it. Nothing is merged
-## into one counter (spec 2026-10-07-army-split-and-ground §5.1).
+## into one counter.
 ## Every colour and size is political_palette.csv army_* / balance.csv
 ## map_army_*.
 
 
 ## The counters for `points` ([{reg, pos}], pos in the map's screen px) at
-## height `h`: an ArmyCounter a unit. Spread by Map3DDeclutter (spec
-## 2026-10-07-army-split-and-ground §5.2) in priority order — `first` (the
+## height `h`: an ArmyCounter a unit. Spread by Map3DDeclutter in priority order — `first` (the
 ## selected codes), the royal household, then by men, then by code — so no
 ## counter covers an obstacle (a settlement mark, a 3D piece) or another: the
 ## first never moves, each other takes the nearest clear place out to
@@ -26,7 +25,7 @@ static func layout(repo: DataRepository, points: Array, h: float, obstacles: Arr
 	var pad := repo.bal("map_army_count_pad_px")
 	var font := UiPalette.body_font()
 	var out: Array = []
-	var colors: Dictionary = {}  # kingdom -> count_color, once a layout (perf 2026-10-02)
+	var colors: Dictionary = {}  # kingdom -> count_color, once a layout
 	for p: Dictionary in points:
 		var r: Dictionary = p["reg"]
 		var sp: Vector2 = p["pos"]

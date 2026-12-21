@@ -1,7 +1,7 @@
 # scripts/ledger3d/ledger_view_3d.gd
 class_name LedgerView3D
 extends Control
-## The LEDGER's galaxy (spec 2026-09-30-ledger-galaxy-design §5-§6): every
+## The LEDGER's galaxy: every
 ## object the crown knows of is a small bright star in its tab's cluster, the
 ## links shade from one cluster's colour to the other's, on a warm black
 ## night. It draws a snapshot (Ledger.galaxy) and signals what the player did;
@@ -169,7 +169,7 @@ func set_active(on: bool) -> void:
 	if on:
 		_fit_viewport()
 	else:
-		_viewport.size = Vector2i(2, 2)  # its render targets freed while shut (perf 2026-10-02)
+		_viewport.size = Vector2i(2, 2)  # its render targets freed while shut
 
 
 ## Draw a snapshot. Stars already placed keep their places (the layout is

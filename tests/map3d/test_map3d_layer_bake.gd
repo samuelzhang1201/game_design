@@ -1,5 +1,5 @@
 extends SessionTest
-## Static layers baked by the build (spec 2026-09-20 §2): rivers, roads,
+## Static layers baked by the build: rivers, roads,
 ## trails and bridges never move, so tools/map3d/bake_layers.gd saves their
 ## meshes per step set; the view uses them only when every input matches.
 

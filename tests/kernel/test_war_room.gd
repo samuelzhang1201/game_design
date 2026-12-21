@@ -1,7 +1,7 @@
 # tests/kernel/test_war_room.gd
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## What the plotting table draws (spec 2026-10-01-war-room-design §3).
+## What the plotting table draws.
 
 var repo: DataRepository
 var state: GameState
@@ -181,7 +181,7 @@ func test_a_regiment_in_a_sheets_collar_is_on_that_sheet_and_off_no_other_twice(
 
 
 
-## war room的军队单位位置一定要和大地图一致 — a spot the 3D map
+## The war room's pieces stand where the 3D map draws them — a spot the 3D map
 ## draws wins over the kernel's; a regiment it does not name keeps the kernel's.
 func test_a_drawn_spot_is_where_the_piece_stands() -> void:
 	var code := _marching_code()
@@ -214,7 +214,7 @@ func test_the_sheets_split_by_the_drawn_spot() -> void:
 	assert_true(code in there, "and on the sheet the map draws it on")
 
 
-## Every unit holds its own ground (spec 2026-10-07-army-split-and-ground §5.4):
+## Every unit holds its own ground:
 ## the units round the capital are each their own piece, the seat's on the
 ## town's point, every tag one unit's own.
 func test_every_unit_round_a_town_is_its_own_piece() -> void:
@@ -239,7 +239,7 @@ func test_every_unit_round_a_town_is_its_own_piece() -> void:
 	assert_eq(pieces[seat]["at"], Vector2(float(b["x"]), float(b["y"])), "the seat on the town's point")
 
 
-# --- intel hints (spec 2026-10-08-war-room-draw-orders ruling 18) ------------
+# --- intel hints ------------
 
 func _spy_report(at: Vector2, lo: int, hi: int, day: int) -> int:
 	var facts: Array = [MissiveLog.span("troops_own", "Our men", 0, 0), MissiveLog.span("troops_foreign", "Foreign men", lo, hi)]

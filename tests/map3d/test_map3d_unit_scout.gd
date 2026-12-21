@@ -1,6 +1,5 @@
 extends SessionTest
-## The scouting fan on the 3D map (spec 2026-10-14-unit-clearance-and-scouting-
-## design (d)): a marching crown land unit with men draws a faint sector on the
+## The scouting fan on the 3D map: a marching crown land unit with men draws a faint sector on the
 ## ground ahead of its piece (Map3DUnitScout), at the radius the kernel sweeps
 ## (30 km cavalry, 15 km infantry, at 50 m a pack px over 1000 m a pack px),
 ## across the arc of +-60 degrees about its heading. Never a standing unit's,

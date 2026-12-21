@@ -17,7 +17,7 @@ extends RefCounted
 ## PackedFloat32Array, on its value at each point that is not NAN (a road's
 ## bridge deck, Map3DBridges). [] when there is nothing to draw.
 ##
-## `one_sided` (the realm band, spec 2026-09-19-map3d-border-look): both
+## `one_sided` (the realm band): both
 ## vertices of a point carry the SAME side, the line's own at UV.y 0 and the
 ## far one at UV.y 1, and border_line.gdshader's one_sided pushes only the far
 ## one, a full width — so the ribbon starts on the line and reaches one way
@@ -201,7 +201,7 @@ static func kingdom_lines(repo: DataRepository, state: GameState, world: Diction
 ## open polylines in the rings' own direction — so a one-sided band keeps its
 ## side. A point is coast when the ground `probe_m` to either side of it is
 ## water (`is_water(xz)`): a kingdom's outline along the sea or a lake is the
-## coast itself, which the shore already draws (look route 2026-09-30: an ink
+## coast itself, which the shore already draws (an ink
 ## line and a band round every coast read as a tray). A run shorter than
 ## `min_points` (a river mouth's sliver) is dropped.
 static func land_runs(rings: Array, is_water: Callable, probe_m: float, min_points: int = 3) -> Array:

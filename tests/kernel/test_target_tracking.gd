@@ -1,6 +1,6 @@
 extends GutTest
-## P4.4c4: known-target tracking and the limited search for a received flank /
-## pursuit task (spec 2026-10-17-unit-behavior-and-battlefield-design §9). Flat
+## Known-target tracking and the limited search for a received flank /
+## pursuit task. Flat
 ## ground, the player_sight_km of 12 km (12 000 m) and battle_search_days 2 and
 ## battle_search_range_m 8 000. Unit at (1 000 000, 1 000 000); a foe 5 000 m
 ## east is seen (25e6 <= 144e6): the unit aims at it. The foe 20 000 m away is

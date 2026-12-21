@@ -27,11 +27,11 @@ static func load_config(env_path: String = ENV_PATH,
 ## OPENAI_API_KEY, OPENAI_API_NAME (informational label for which key/project
 ## this config is — logged/shown only, never sent to the API), LLM_MODEL
 ## (sets all four tiers), LLM_MODEL_PARSE/_ORDER/_VOICE/_FLAGSHIP (per-tier
-## overrides; the order tier is the two-part order call, spec 2026-09-09 §4,
+## overrides; the order tier is the two-part order call,
 ## and defaults to the parse tier), LLM_MAX_OUTPUT_TOKENS, LLM_REASONING_EFFORT (reasoning-model
 ## budget, e.g. "minimal" — REQUIRED with gpt-5-family models, whose default
 ## effort can spend the whole output cap on hidden reasoning and return empty
-## dialogue, verified live 2026-08-30; sent only to models that accept it —
+## dialogue, verified live; sent only to models that accept it —
 ## see _supports_reasoning_effort — so it is safe to leave set when switching
 ## LLM_MODEL to a non-reasoning model), LLM_STORE_REQUESTS (1/true: send
 ## "store": true so requests appear on the platform's Logs page — OpenAI
@@ -143,14 +143,14 @@ func _build_body(system_prompt: String, user_prompt: String,
 		model: String, force_json: bool) -> String:
 	# max_completion_tokens, not the legacy max_tokens: the gpt-5 family
 	# rejects max_tokens with HTTP 400 ("Unsupported parameter", verified
-	# live 2026-08-30), and every current chat-completions model accepts
+	# live), and every current chat-completions model accepts
 	# max_completion_tokens.
 	var body := {"model": model, "messages": [
 		{"role": "system", "content": system_prompt},
 		{"role": "user", "content": user_prompt}],
 		"max_completion_tokens": int(_config.get("llm_max_output_tokens", 600))}
 	# Only sent when configured AND the model is a reasoning model:
-	# non-reasoning models (gpt-4.1-mini verified live 2026-08-30) reject the
+	# non-reasoning models (gpt-4.1-mini verified live) reject the
 	# parameter with HTTP 400, so gating here lets LLM_MODEL switch freely
 	# without .env surgery.
 	var effort := String(_config.get("llm_reasoning_effort", ""))

@@ -37,9 +37,8 @@ SOURCES = ["clay_roof_tiles_03", "roof_slates_02", "rustic_stone_wall_02", "medi
            "painted_plaster_wall", "clay_plaster", "old_planks_02", "rough_wood"]
 
 # key: (source, target hex, saturation, contrast). Roofs: tile or slate, never
-# thatch and never a dark brown tile (taste.md 2026-09-24); the houses' tiles
-# are all WARM, orange-red terracotta in five shades (
-# "房顶颜色还是用那种带橘红色元素的暖色系比较好看"), slate is kept for the
+# thatch and never a dark brown tile; the houses' tiles
+# are all WARM, orange-red terracotta in five shades; slate is kept for the
 # church landmarks only.
 KEYS = {
     "roof_red":         ("clay_roof_tiles_03", "#84301A", 1.1, 0.95),
@@ -60,7 +59,7 @@ KEYS = {
 }
 
 
-# "颜色可以再鲜艳一点". Every target moves BOOST of the way
+# Brighter colours: every target moves BOOST of the way
 # from its saturation (HLS) toward full, at the same lightness — a share, not
 # a factor, so the near-grey walls gain as much as the already-red roofs —
 # and the texture's own variation is kept that much more colourful too. The
@@ -105,8 +104,7 @@ def tint(src, hexcol, sat, con):
                                for i in range(3)])
 
 
-# The window ("窗子就是个黑色的贴图，稍微处理下，加个窗框，
-# 在不影响成本的前提下"): the recess material's texture, so a window gains
+# The window (no longer a black texture, framed at no extra cost): the recess material's texture, so a window gains
 # a frame, a mullion and transom and glass that catches the sky with no
 # geometry and no new surface. Its left WINDOW_U of the width is one window,
 # stretched over each opening's own rectangle by kit.py; the strip right of

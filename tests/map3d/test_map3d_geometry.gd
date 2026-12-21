@@ -215,8 +215,8 @@ func test_ease_yaw_runs_the_short_way_home() -> void:
 	assert_almost_eq(Map3DGeometry.ease_yaw(350.0, 0.5), -5.0, 0.001)
 
 
-## The zoom-out limit reads off the SCALE BAR ("设置zoom out
-## 标尺最多150km"): the bar lands on the 1-2-5 ladder, so a cap of 150 prints
+## The zoom-out limit reads off the SCALE BAR (150 km at most):
+## the bar lands on the 1-2-5 ladder, so a cap of 150 prints
 ## as 100 and the distance is the one just under the next rung.
 func test_distance_for_scale_keeps_the_bar_under_its_cap() -> void:
 	# beria's measure: 1 km per pack px at 50 m per px, a 220 px bar, a 600 px view.

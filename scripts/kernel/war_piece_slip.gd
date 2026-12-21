@@ -1,13 +1,11 @@
 class_name WarPieceSlip
 extends RefCounted
-## The slip a pointer resting on a WAR ROOM piece raises (
-## 棋子的tooltip显示基本战斗数据): the unit the piece stands for (one piece a
-## unit, spec 2026-10-07-army-split-and-ground §5.4; `lines` still lists several
-## when given them) with its arm and heads, its defend and attack on the
-## ground where it stands now (ArmyPower.power), its readiness and morale, and
-## its supplies with the days they last ("Supplies 1,240 (≈ 18 days)") —
-## and a supply line broken because its town lies ahead of it, its name in
-## rubric (`SupplyLines.slip_words`). Pure and read-only; only the player's own regiments are pieces.
+## The slip a pointer resting on a WAR ROOM piece raises: the unit the piece stands for (one piece a
+## unit; `lines` still lists several when given them)
+## with its arm and heads, its defend and attack on the ground where it stands now (ArmyPower.power),
+## its readiness and morale, and its supplies with the days they last ("Supplies 1,240 (≈ 18 days)")
+## — and a supply line broken because its town lies ahead of it, its name in rubric
+## (`SupplyLines.slip_words`). Pure and read-only; only the player's own regiments are pieces.
 
 
 ## One reading per regiment code, in the order given.
@@ -50,7 +48,7 @@ static func lines(repo: DataRepository, readings: Array, town := "") -> Array:
 		out.append({"text": _readiness(r), "kind": "line"})
 		out.append({"text": supplies_text(r), "kind": "line"})
 		var broken: Dictionary = r.get("line_broken", {})
-		if not broken.is_empty():   # its supply town ahead of it (ruling 20 kept daily)
+		if not broken.is_empty():   # its supply town ahead of it
 			out.append({"text": broken["title"], "kind": "rubric"})
 			out.append({"text": broken["text"], "kind": "line"})
 		return out

@@ -1,8 +1,7 @@
 class_name BattleRetreat
 extends RefCounted
 ## How battles end for a side: a rout, a withdrawal or a retreat, the exits
-## and the fall-back march, a call-off, and the battle's end (spec
-## 2026-10-07-enemy-ai-and-battle §4.4).
+## and the fall-back march, a call-off, and the battle's end.
 
 ## A host's homeward intent initiates a real retreat, never contact immunity.
 static func homeward(state: GameState, code: String) -> bool:
@@ -69,7 +68,7 @@ static func separated(repo: DataRepository, state: GameState, code: String, enem
 static func start_retreat(repo: DataRepository, state: GameState, code: String, battle: Dictionary) -> bool:
 	var entry := Units.record(state, code)
 	if TownMilitia.town_of(state, code) != "":
-		# a militia never marches: beaten, it breaks up into its town (player siege spec §5)
+		# a militia never marches: beaten, it breaks up into its town
 		TownMilitia.disperse(repo, state, code)
 		entry["withdrawal_reason"] = Msg.make("battle.reason.militia_breaks")
 		return false
@@ -136,7 +135,7 @@ static func exits(repo: DataRepository, state: GameState, b: Dictionary, rout: S
 				1000 if out_of_round else (odds if side == "att" else 1000 - odds))
 			if TownMilitia.town_of(state, code) != "" \
 					and (why != "" or BattleRounds.unit_action(repo, state, b, code)["kind"] == "retreat"):
-				# a militia leaves no other way: it breaks up where it stands (player siege spec §5)
+				# a militia leaves no other way: it breaks up where it stands
 				TownMilitia.disperse(repo, state, code)
 				why = "broken"
 			elif why in ["ordered", "evade", "retreat"] or BattleRounds.unit_action(repo, state, b, code)["kind"] == "retreat":
@@ -215,7 +214,7 @@ static func fall_back(repo: DataRepository, state: GameState, code: String, b: D
 	ArmyRoute.aim_entry(repo, e, best_m, ArmyRoute.is_naval(repo, state, code))
 	if not ArmySystem.is_foe(state, code) and CampSystem.can_march(state, code, state.absolute_day()):
 		# a unit of the crown's leaves its camp and, holding a seat, empties it
-		# (refilled from the camp; spec 2026-10-07-army-split-and-ground §4.4)
+		# (refilled from the camp)
 		ArmyGround.leave(repo, state, code)
 	return true
 

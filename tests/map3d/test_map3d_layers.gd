@@ -1,5 +1,5 @@
 extends SessionTest
-## The 3D map's layers, each its own script (spec 2026-09-20 §1, §5 step 4):
+## The 3D map's layers, each its own script (§5 step 4):
 ## the view builds them and forwards to them; these tests hold that each
 ## layer is the node the view's seams name, with the same look as before.
 
@@ -131,8 +131,8 @@ func test_a_camera_move_refreshes_the_houses() -> void:
 	assert_true(node is Map3DLayerHouses, "the view owns a houses layer")
 	var houses := node as Map3DLayerHouses
 	assert_eq(houses.counts(), v._houses.counts())
-	# Task 7: build() (which warms Map3DHouses.load_csv) runs during _load(), not
-	# on the first refresh() mid-play — one MultiMeshInstance3D per house type.
+	# build() (which warms Map3DHouses.load_csv) runs during _load(), not on the
+	# first refresh() mid-play — one MultiMeshInstance3D per house type.
 	assert_gt(houses.get_child_count(), 0, "build() ran at load")
 	var at_home := houses.counts().duplicate()
 	var total_home := 0
@@ -183,7 +183,7 @@ func test_the_borders_rebuild_only_when_ownership_moves() -> void:
 	assert_null(v._lines.line_mesh("Hover"))
 	# Given back: before_all starts ONE campaign for the whole file, so a
 	# conquest left standing would run every later test on a map whose borders
-	# have moved (final review 2026-09-20).
+	# have moved.
 	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.kernel.data, st, province, raider, "test: conquest undone"))
 	assert_eq(MapOwnership.owner_of(session.kernel.data, session.kernel.state, province), raider)
 

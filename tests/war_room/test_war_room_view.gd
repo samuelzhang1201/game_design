@@ -1,5 +1,5 @@
 extends "res://tests/war_room/war_room_view_test.gd"
-## The room's view laid with a sheet: the table, the ink, the chart, a swap and a toss (spec §1–2).
+## The room's view laid with a sheet: the table, the ink, the chart, a swap and a toss.
 
 func test_laying_a_sheet_builds_the_table_at_the_sheets_ratio() -> void:
 	view.lay_sheet(0)
@@ -60,8 +60,8 @@ func test_the_ink_cache_keeps_the_laid_sheet_and_one_other() -> void:
 	assert_false(view._inks.cache.has(0), "the oldest is let go")
 
 
-## Perf 2026-10-02: the room shut gives its render targets back and keeps
-## only the laid sheet's ink; opened again it is the window's size.
+## the room shut gives its render targets back and keeps only the laid
+## sheet's ink; opened again it is the window's size.
 func test_a_shut_room_gives_back_its_render_targets_and_all_but_the_laid_ink() -> void:
 	var img := Image.create(8, 8, false, Image.FORMAT_RGBA8)
 	for sheet in [0, 1]:

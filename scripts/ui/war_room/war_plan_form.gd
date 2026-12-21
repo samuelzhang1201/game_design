@@ -1,11 +1,11 @@
 class_name WarPlanForm
 extends PanelContainer
-## The Place form of a supposed enemy (spec 2026-10-07-war-room-annotations-
-## and-planning-pieces §1.5): the arm (four icon buttons), the heads (a spin
-## box stepped by war_plan_heads_step and quick counts), the side (the foreign
-## kingdoms and Unknown), and the would-be piece's two figure lines read live;
-## Place / Cancel, Escape cancels. Its look is the scene's; it fills the
-## choices and says what was chosen — the screen writes it through session.
+## The Place form of a supposed enemy: the arm (four icon buttons), the heads
+## (a spin box stepped by war_plan_heads_step and quick counts), the side (the
+## foreign kingdoms and Unknown), and the would-be piece's two figure lines
+## read live; Place / Cancel, Escape cancels. Its look is the scene's; it
+## fills the choices and says what was chosen — the screen writes it through
+## session.
 
 ## This view's session: the nearest provider above it, found once as the view
 ## enters the tree (Session.of). A node used before it enters is handed it.

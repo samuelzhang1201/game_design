@@ -1,6 +1,6 @@
 class_name SpyOrderMenu
 extends PopupMenu
-## "Send a spy here…" (spec 2026-09-28 §2): a right click on
+## "Send a spy here…": a right click on
 ## open ground offers one row — the fee and the estimated days — and runs
 ## SPY_SEND there. Lives in court.tscn / conversation.tscn as %SpyOrders.
 
@@ -25,7 +25,7 @@ func _ready() -> void:
 
 ## Follow a map, as ArmyOrderMenu.follow does. `army` is the same screen's
 ## regiment menu: while it is aiming a march, the ground's right click is
-## its to answer (final review M14).
+## its to answer.
 func follow(map: Map3DOrderView, army: ArmyOrderMenu = null) -> void:
 	_map = map
 	_army = army
@@ -34,7 +34,7 @@ func follow(map: Map3DOrderView, army: ArmyOrderMenu = null) -> void:
 
 func _open_at(pack_px: Vector2, at: Vector2) -> void:
 	# A march being aimed: a right click on the ground gives the aim up, as
-	# Escape does, rather than offering a spy (final review M14).
+	# Escape does, rather than offering a spy.
 	if _army != null and (_army.aiming() != "" or _army.supply_picking() != ""):
 		_army.withdraw_aim()
 		return

@@ -1,14 +1,12 @@
 class_name TownStores
 extends RefCounted
-## Each realm town's strategic stores (spec
-## docs/superpowers/specs/2026-10-07-army-supply-lines-design.md §2–3):
-## GameState.town_stock, burg -> {crown, lord, house} in SUPPLY UNITS. Every
-## manor of the realm feeds the nearest town of its province (the catchment);
-## the crown's and the lord's units ARE metrics.strategic / lord_strategic
-## (their gold, rounded down once over the whole pool), the house's are a
-## house's stock the crown may buy. A writer that moves those two metrics
-## without touching a town is absorbed by reconcile(). Whole numbers, burg
-## code order.
+## Each realm town's strategic stores: GameState.town_stock, burg -> {crown,
+## lord, house} in SUPPLY UNITS. Every manor of the realm feeds the nearest
+## town of its province (the catchment); the crown's and the lord's units ARE
+## metrics.strategic / lord_strategic (their gold, rounded down once over the
+## whole pool), the house's are a house's stock the crown may buy. A writer
+## that moves those two metrics without touching a town is absorbed by
+## reconcile(). Whole numbers, burg code order.
 
 const POOLS := ["crown", "lord", "house"]
 const METRIC := {"crown": "strategic", "lord": "lord_strategic"}
@@ -78,8 +76,8 @@ static func nearest(repo: DataRepository, at: Vector2, towns: Array) -> String:
 
 
 ## The other realm towns, nearest `burg` first (straight line; ties by burg
-## code) — where a dry town's garrison draws on the crown's stores (spec
-## §3.2 step 4, 2026-10-07 option A). Cached on who holds what.
+## code) — where a dry town's garrison draws on the crown's stores. Cached
+## on who holds what.
 static func nearest_first(repo: DataRepository, state: GameState, burg: String) -> Array:
 	var key := hash([repo.get_instance_id(), state.province_owner.hash()])
 	var near := _cache(state, "near")
@@ -102,9 +100,9 @@ static func nearest_first(repo: DataRepository, state: GameState, burg: String) 
 	return out
 
 
-## cell -> burg for every manor of the realm (spec §2.2): the nearest realm
-## town of the same province; a province with none sends to the nearest
-## realm town anywhere. Cached on what moves it.
+## cell -> burg for every manor of the realm: the nearest realm town of the
+## same province; a province with none sends to the nearest realm town
+## anywhere. Cached on what moves it.
 static func catchment(repo: DataRepository, state: GameState) -> Dictionary:
 	var key := hash([repo.get_instance_id(), state.manor_province.hash(), state.province_owner.hash()])
 	var caught := _cache(state, "catchment")
@@ -207,18 +205,18 @@ static func apportion(amount: int, weights: Dictionary) -> Dictionary:
 	return out
 
 
-## The two metrics are the gold of their pools' units (spec §2.1).
+## The two metrics are the gold of their pools' units.
 static func sync_metrics(repo: DataRepository, state: GameState) -> void:
 	for pool: String in METRIC:
 		state.metrics[METRIC[pool]] = float(gold_of_units(repo, total(state, pool)))
 
 
-## Absorb what other writers did to the two metrics (spec §3.1, plan
-## "Measures"): a rise lands in the depot, a fall is taken from the towns in
-## proportion to their stock. Then the metrics are re-synced. A town the realm
-## has lost takes its stores with it (its entry is erased first, and the
-## metric follows the towns down). A realm with no town keeps no strategic
-## stores: a rise with no depot to land in is dropped.
+## Absorb what other writers did to the two metrics (plan "Measures"): a rise
+## lands in the depot, a fall is taken from the towns in proportion to their
+## stock. Then the metrics are re-synced. A town the realm has lost takes its
+## stores with it (its entry is erased first, and the metric follows the towns
+## down). A realm with no town keeps no strategic stores: a rise with no depot
+## to land in is dropped.
 static func reconcile(repo: DataRepository, state: GameState) -> void:
 	var upg := units_per_gold(repo)
 	var before: Dictionary = {}
@@ -248,12 +246,12 @@ static func reconcile(repo: DataRepository, state: GameState) -> void:
 	sync_metrics(repo, state)
 
 
-## The month's strategic goods by town, in GOLD (spec §3.1): a manor of a
-## province the crown controls gives all of it to `lord`; any other realm
-## manor's goods are split between `crown` (crown_share_permille of the
-## realm's, apportioned over the towns by what reaches them, so the crown's
-## sum equals RealmEconomy.purses exactly) and `house` (the rest).
-## burg -> {lord, crown, house}.
+## The month's strategic goods by town, in GOLD: a manor of a province the
+## crown controls gives all of it to `lord`; any other realm manor's goods
+## are split between `crown` (crown_share_permille of the realm's,
+## apportioned over the towns by what reaches them, so the crown's sum
+## equals RealmEconomy.purses exactly) and `house` (the rest). burg ->
+## {lord, crown, house}.
 static func month_inflow(repo: DataRepository, state: GameState) -> Dictionary:
 	var catch := catchment(repo, state)
 	var home := depot(repo, state)
@@ -293,7 +291,7 @@ static func month_inflow(repo: DataRepository, state: GameState) -> Dictionary:
 ## the purse lines that raise the two metrics by the same gold). A house keeps
 ## at most `town_house_stock_months` of its own goods in a town. A besieged
 ## town (SiegeSystem.besieged) takes each pool x its open share / 1000
-## (SiegeBlockade.open_share, player siege spec §4.1); the crown's and the
+## (SiegeBlockade.open_share); the crown's and the
 ## lord's goods its blockade keeps out land in the nearest realm town not
 ## besieged (itself when there is none), the house's are lost.
 static func deposit_month(repo: DataRepository, state: GameState) -> void:

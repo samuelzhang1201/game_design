@@ -1,5 +1,5 @@
 extends SessionTest
-## Map3DPicker and Map3DSelection (spec 2026-09-20 §1): the pick and the hover
+## Map3DPicker and Map3DSelection: the pick and the hover
 ## are one script, the selection another; the view re-emits their signals
 ## under its own names, so the screens change nothing.
 
@@ -223,7 +223,7 @@ func test_overlapping_symbols_pick_the_top_painted_unit_on_land_and_off_terrain(
 	picker.mode = real_view._mode
 
 
-## (有时候我无法选择一个我方军队): round a town the camps' pieces
+## Round a town the camps' pieces
 ## overlap on screen — the near piece's box covers the far one's figures — so
 ## the box whose CENTRE was nearest took the click, and a camped regiment beside
 ## its town was often unclickable until the refill moved it onto the town's
@@ -295,7 +295,7 @@ func _first_on_ray(piece: Dictionary, from: Vector3, dir: Vector3) -> float:
 
 
 func test_a_click_on_a_scrum_figure_picks_its_unit() -> void:
-	# the mixed fight (spec 2026-11-21-infantry-melee-scrum-design.md): two units' boxes overlap; the soldier under the click names his
+	# the mixed fight: two units' boxes overlap; the soldier under the click names his
 	var figures := {"A": [Rect2(0, 0, 10, 20), Rect2(40, 0, 10, 20)], "B": [Rect2(20, 0, 10, 20)]}
 	assert_eq(Map3DPicker.figure_at(figures, Vector2(25, 10)), "B", "inside only B's soldier")
 	assert_eq(Map3DPicker.figure_at(figures, Vector2(45, 10)), "A")

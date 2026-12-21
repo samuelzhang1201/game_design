@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## A day's ride and delivery (spec 2026-09-27-courier-core §1). Every
+## A day's ride and delivery. Every
 ## height tier and the weather are forced so the hand sums hold. Since
 ## (a one-day courier arrives as the day ENDS) he rides
 ## EVENLY: each day what is left over the whole days it takes (day_pace).
@@ -186,8 +186,8 @@ func _types(events: Array) -> Array:
 	return out
 
 
-## Spec §2's news line: once, as the day he rides
-## begins (游戏开始信使出发 — said at the day's end, a
+## The news line: once, as the day he rides
+## begins (said at the day's end, a
 ## one-day courier left and delivered in the same breath); "the capital" only
 ## when he rode from it. GameRoot asks while the clock runs, past the last id
 ## it has said.
@@ -407,7 +407,7 @@ func test_a_redirect_rebuilds_tomorrows_waypoint_route_from_todays_final_positio
 		assert_eq(entry.get("waypoints_m"), [[waypoint.x, waypoint.y]])
 
 
-## (显示一个总的到达日): ONE arrival figure — the courier's
+## ONE arrival figure — the courier's
 ## ride, then the march at today's pace — wherever days are shown.
 func test_the_arrival_day_is_the_ride_and_then_the_march() -> void:
 	var s := SuiteData.campaign(repo, 7)

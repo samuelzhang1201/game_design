@@ -1,7 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## A selected star's LINEAGE (我需要点击一个node的时候，
-## highlight整个lineage — the hybrid): its own links, its whole flow chain down
+## A selected star's LINEAGE (the hybrid): its own links, its whole flow chain down
 ## and up but never its siblings, its ties two hops (the
 ## second far).
 
@@ -77,7 +76,7 @@ func test_the_hybrid_by_hand() -> void:
 func test_the_real_pack_anchors() -> void:
 	var s := SuiteData.campaign(repo, 42)
 	# the supply lines are the regiments' own now: the first land regiment
-	# runs one (spec 2026-10-07-army-supply-lines)
+	# runs one
 	var codes: Array = s.regiments.keys()
 	codes.sort()
 	for c in codes:

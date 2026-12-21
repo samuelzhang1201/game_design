@@ -1,10 +1,9 @@
 class_name WarGround
 extends RefCounted
-## What the ground under the WAR ROOM's pointer means (spec
-## 2026-10-07-war-room-scale-hover §4.1): the place, the ground, the town and
-## the weather; with a regiment chosen, its defend and attack against open
-## plains, its height against where it stands, its pace and the days to get
-## there. Read-only; never a foreign force or a foreign garrison.
+## What the ground under the WAR ROOM's pointer means: the place, the ground,
+## the town and the weather; with a regiment chosen, its defend and attack
+## against open plains, its height against where it stands, its pace and the
+## days to get there. Read-only; never a foreign force or a foreign garrison.
 
 
 static func reading(repo: DataRepository, state: GameState, at: Vector2, code: String) -> Dictionary:
@@ -15,7 +14,7 @@ static func reading(repo: DataRepository, state: GameState, at: Vector2, code: S
 	var town_holder := ""
 	var works := ""
 	# the garrison is the unit on the seat; the rest of the camp round the town
-	# a count (spec 2026-10-07-army-split-and-ground §4.1) — our own towns only
+	# a count — our own towns only
 	var garrison: Array[String] = []
 	var camped := 0
 	if town != "":
@@ -48,7 +47,7 @@ static func reading(repo: DataRepository, state: GameState, at: Vector2, code: S
 			if state != null else [],
 		"regiment": {},
 	}
-	# what the land would feed a column (spec 2026-10-10-foraging-and-desertion §4)
+	# what the land would feed a column
 	out["forage"] = {}
 	if state != null and not sea and prov != "":
 		var kind := Forage.land_kind(repo, state, prov)
@@ -57,7 +56,7 @@ static func reading(repo: DataRepository, state: GameState, at: Vector2, code: S
 		elif kind != Forage.NONE:
 			out["forage"] = {"kind": kind, "province": prov, "word": Forage.word_of(repo, state, prov),
 				"day": Forage.day_capacity(repo, state, prov, state.day)}
-	# the war economy at the point (spec 2026-10-07-war-room-p3 §1.3): public,
+	# the war economy at the point: public,
 	# save a home works' live month
 	out["trade"] = 0 if sea or String(out["road"]) == "" else WarEconomy.trade_at(repo, at)
 	out["making"] = WarEconomy.works(repo).get(town, {}) if town != "" else {}
@@ -158,7 +157,7 @@ static func lines(repo: DataRepository, r: Dictionary, raking := false) -> Array
 	return out
 
 
-## Foraging at the point (spec 2026-10-10-foraging-and-desertion §4; each line a
+## Foraging at the point (each line a
 ## message, conduct.slip_*): in enemy or grey land the word and the day's yield,
 ## at home that it is not foraged. With a unit chosen, what it would be fed.
 static func _forage_lines(repo: DataRepository, r: Dictionary, out: Array) -> void:
@@ -195,7 +194,7 @@ static func _hazard_lines(repo: DataRepository, r: Dictionary, out: Array) -> vo
 			_add(out, Msg.make("war.ground.hazard_left", {"hazard": h["label"], "n": left, "what": hazard_words(repo, String(h["kind"]))}))
 
 
-## The war economy at the point (spec 2026-10-07-war-room-p3 §1.3): the trade
+## The war economy at the point: the trade
 ## passing on the road, a works' goods (at home with this month's gold), a
 ## market and its food price against the catalogue.
 static func _economy_lines(repo: DataRepository, r: Dictionary, out: Array) -> void:
@@ -267,7 +266,7 @@ static func legend_of(repo: DataRepository, text: String) -> String:
 	return cut.rstrip(" ,;:—-") + "…"
 
 
-## The marks near the pointer (spec 2026-10-07-war-room-p2 §1.3): one line
+## The marks near the pointer: one line
 ## each, nearest first, a hazard's toll on supply; the nearest one's legend.
 static func _place_lines(repo: DataRepository, r: Dictionary, out: Array) -> void:
 	var places: Array = r.get("places", [])
@@ -313,7 +312,7 @@ static func _regiment_lines(_repo: DataRepository, r: Dictionary, raking: bool, 
 	_add(out, Msg.make("war.ground.pace", pace) if raking else Msg.make("war.ground.pace_days", pace))
 
 
-# --- a supposed piece (spec 2026-10-07-war-room-annotations-and-planning-pieces §1.2)
+# --- a supposed piece
 
 ## What the slip says of a supposed piece (WarPlans): the ground under it (as
 ## `reading`), and in `plan` its men on this ground — heads × its power here

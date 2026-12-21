@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const H := preload("res://tests/kernel/conduct_helpers.gd")
-## Forage (spec 2026-10-10-foraging-and-desertion §3.1): capacity, the day's
+## Forage: capacity, the day's
 ## share, land kind, the protection cut and the stripping, hand-computed.
 
 var repo: DataRepository

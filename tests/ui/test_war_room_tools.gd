@@ -1,8 +1,7 @@
 extends SessionTest
 const ClearPiece := preload("res://tests/war_room/clear_piece.gd")
-## The WAR ROOM's tools through the room's own input (spec 2026-10-08-war-room-
-## tools-polish): a red selection holds over a docked book, Esc lays the stick
-## down before the book closes.
+## The WAR ROOM's tools through the room's own input: a red selection holds
+## over a docked book, Esc lays the stick down before the book closes.
 
 func _room() -> WarRoomScreen:
 	session.run(&"start_campaign", [44])
@@ -770,10 +769,9 @@ func test_a_held_up_book_is_blocked_whole() -> void:
 	assert_true(found, "the held-up book's rect %s is blocked (%s)" % [want, screen.blocked_rects()])
 
 
-## A blue FRONT drawn with our piece chosen (spec 2026-10-11-war-room-front-
-## line-design §1): the stroke is written as any mark, and the regiment gets a
-## march draft to its post on the line carrying a hold facing the teeth; the
-## front stays in hand.
+## A blue FRONT drawn with our piece chosen: the stroke is written as any
+## mark, and the regiment gets a march draft to its post on the line carrying
+## a hold facing the teeth; the front stays in hand.
 func test_a_blue_front_with_our_piece_chosen_pencils_a_hold_draft() -> void:
 	var screen := await _room()
 	var view := screen.view()

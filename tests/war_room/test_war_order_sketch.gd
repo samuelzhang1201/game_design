@@ -1,8 +1,8 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## A drawn blue arrow as a march's route (spec 2026-10-08-war-room-draw-orders
-## ruling 7): the stroke smoothed into whole-metre control points, its tip the
-## end; each selected regiment joins it at its nearest point.
+## A drawn blue arrow as a march's route: the stroke smoothed into whole-metre
+## control points, its tip the end; each selected regiment joins it at its
+## nearest point.
 
 var repo: DataRepository
 

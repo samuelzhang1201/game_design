@@ -9,7 +9,7 @@ const Commanders := preload("res://scripts/kernel/military_commanders.gd")
 const COUNTS := ["fit", "wounded", "captured_current", "dead", "released"]
 
 static func reconcile(repo: DataRepository, state: GameState) -> Dictionary:
-	# a destroyed or lost regiment leaves its army (spec 2026-11-27-army-groups)
+	# a destroyed or lost regiment leaves its army
 	ArmyGroups.reconcile(repo, state)
 	var living_complete := int(state.military_migration.get("living_cap_version", 0)) == 2 \
 		and not bool(state.military_migration.get("organization_pending", false))
@@ -386,8 +386,8 @@ static func _personnel(state: GameState, code: String, children: Array, targets:
 		mapping[id] = fragment_ids
 	return ""
 
-## Each split-off leaf takes a free officer of its realm qualified for its arm (
-## `MilitaryCommanders.pick`). He is one of the leaf's own fit people named — a noble's place
+## Each split-off leaf takes a free officer of its realm qualified for its arm
+## (`MilitaryCommanders.pick`). He is one of the leaf's own fit people named — a noble's place
 ## before a commoner's, by cohort ID — so no head is added. No free officer, or no fit person,
 ## leaves the leaf vacant.
 static func _appoint(repo: DataRepository, state: GameState, children: Array, mapping: Dictionary) -> Variant:

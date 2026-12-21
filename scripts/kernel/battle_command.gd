@@ -49,7 +49,7 @@ static func update_battle(repo: DataRepository, state: GameState, battle: Dictio
 	return selected
 
 
-## P4.4e2: a merge leaves ONE commander per side. Candidates are the survivor's and the absorbed
+## A merge leaves ONE commander per side. Candidates are the survivor's and the absorbed
 ## source's commanders (mapped by allegiance) still eligible for a unit now on that side; a valid
 ## explicit nominee wins (both: the newer `commander_nominee_seq`, then the smaller id), else
 ## `select`. Each choice is journaled in `command_unions`.

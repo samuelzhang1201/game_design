@@ -1,6 +1,6 @@
 extends GutTest
-## A unit's battle phase for the view (spec 2026-12-03-battle-standoff-and-lanes-design.md §2):
-## battle_standoff_days 1 (SuiteData.with_standoff), today = absolute day D.
+## A unit's battle phase for the view: battle_standoff_days 1 (SuiteData.with_standoff), today
+## = absolute day D.
 const SuiteData := preload("res://tests/suite_data.gd")
 
 

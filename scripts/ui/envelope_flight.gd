@@ -1,9 +1,9 @@
 class_name EnvelopeFlight
 extends Control
-## A wax-sealed envelope flying to the Missive tab (spec
-## §2): it shrinks from `from` toward an envelope over
-## missive_seal_s, then rides a quadratic arc to `to` over missive_fly_s,
-## turning missive_fly_turns times, and frees itself. The project's first Tween.
+## A wax-sealed envelope flying to the Missive tab: it shrinks from `from`
+## toward an envelope over missive_seal_s, then rides a quadratic arc to `to`
+## over missive_fly_s, turning missive_fly_turns times, and frees itself. The
+## project's first Tween.
 
 ## This view's session: the nearest provider above it, found once as the view
 ## enters the tree (Session.of). A node used before it enters is handed it.

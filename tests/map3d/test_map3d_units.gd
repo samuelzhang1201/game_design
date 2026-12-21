@@ -64,9 +64,8 @@ func test_far_out_a_courier_becomes_his_mark() -> void:
 
 
 ## A piece walks while it has somewhere to go and its start has come — not
-## "it moved this frame".
-## Perf 2026-10-02: a figure's animation runs only while its piece is shown
-## (behind the camera it is hidden).
+## "it moved this frame". a figure's animation runs only while its piece is
+## shown (behind the camera it is hidden).
 func test_a_hidden_piece_stops_animating() -> void:
 	var node := Node3D.new()
 	var anim := AnimationPlayer.new()
@@ -117,10 +116,9 @@ func test_a_marching_piece_faces_its_heading() -> void:
 		PI * 0.5, 0.0001)
 
 
-## A regiment piece faces the way it last ADVANCED (
-## 应当固定向他们之前前进的方向前方): with no heading it stands at REST — south,
-## +Z, toward where the opening camera stands — a fixed world heading with no
-## camera term, so a pan never turns it.
+## A regiment piece faces the way it last ADVANCED: with no heading it stands
+## at REST — south, +Z, toward where the opening camera stands — a fixed
+## world heading with no camera term, so a pan never turns it.
 func test_a_piece_with_no_heading_stands_at_rest() -> void:
 	assert_almost_eq(absf(Map3DUnits.facing_yaw(Vector2.ZERO)), PI, 0.0001, "facing +Z")
 	assert_almost_eq(Map3DUnits.facing_yaw(Vector2(-1.0, 0.0)), PI * 0.5, 0.0001,
@@ -312,9 +310,9 @@ func test_the_gait_rate_follows_the_ground_within_its_bounds() -> void:
 	assert_eq(Map3DUnitRig.gait_rate(12.0, 4.0, 1.2, 0.0, 0.5, 3.0), 1.0, "no stride known: normal speed")
 
 
-## The gait is timed from the day's PLAN (走路速度怎么时快时
-## 慢), by hand: 800 world m over a whole 8 s day at 1x is 100 m/s; at 4x 400;
-## a day whose march starts at share 0.5 has 4 s left, so 200 m/s at 1x.
+## The gait is timed from the day's PLAN, by hand: 800 world m over a whole 8
+## s day at 1x is 100 m/s; at 4x 400; a day whose march starts at share 0.5
+## has 4 s left, so 200 m/s at 1x.
 func test_the_walk_speed_is_the_days_plan() -> void:
 	var day := {"from": Vector2.ZERO, "to": Vector2(800.0, 0.0), "s0": 0.0}
 	assert_almost_eq(Map3DUnitRig.walk_speed(day, 8.0, 1), 100.0, 0.001)
@@ -333,8 +331,8 @@ func test_the_walk_speed_follows_the_route_corners() -> void:
 	assert_almost_eq(Map3DUnitRig.walk_speed(day, 8.0, 1), 87.5, 0.001)
 
 
-## An exact-pace arm (army_art.csv exact_pace, 2026-10-14: 步伐和移动能够
-## 完全匹配): its feet keep the ground at ANY speed — no anim bounds, no
+## An exact-pace arm (army_art.csv exact_pace: the steps match the
+## movement): its feet keep the ground at ANY speed — no anim bounds, no
 ## per-figure jitter. By hand: 100 m/s world at k 10 is 10 model m/s; a 2 s
 ## loop over 4 m is 2 m/s natural, so x5 — past anim_max 2.0, every figure alike.
 func test_an_exact_pace_piece_plays_the_true_rate_on_every_figure() -> void:
@@ -363,9 +361,9 @@ func test_the_infantry_keeps_exact_pace() -> void:
 	assert_eq(String(repo.army_art["infantry"].get("exact_pace", "")), "1")
 
 
-## The chip hangs over the HEAD (兵人的icon和模型间隔太远了),
-## never above the figure's box: with a spear the box's top is its tip, with the
-## sword-and-shield knight it is the helmet itself.
+## The chip hangs over the HEAD, never above the figure's box: with a spear the
+## box's top is its tip, with the sword-and-shield knight it is the helmet
+## itself.
 func test_the_chip_hangs_at_the_head() -> void:
 	var node := (load("res://assets/3D/units/infantry/infantry.glb") as PackedScene).instantiate() as Node3D
 	var box := Map3DUnits.model_size(node).y
@@ -378,9 +376,9 @@ func test_the_chip_hangs_at_the_head() -> void:
 	node.free()
 
 
-## The clip a held piece plays (spec 2026-10-11-war-room-front-line-design
-## §2): DEFEND standing in hold (map3d_animation.csv's stance_hold row),
-## GARRISON when the model has no DEFEND.
+## The clip a held piece plays: DEFEND standing in hold
+## (map3d_animation.csv's stance_hold row), GARRISON when the model has no
+## DEFEND.
 func test_the_action_for_a_held_piece_is_its_standing_clip() -> void:
 	var rows: Dictionary = SuiteData.repo().map3d_animation
 	var act := func(walking: bool, order: String, stance: String) -> String:
@@ -437,8 +435,8 @@ func test_a_held_facing_turns_the_piece_about() -> void:
 	assert_eq(ArmyRoute.facing_of(s, code), Vector2.ZERO, "a marching column shows no held facing")
 
 
-## A camp pitched behind a held line (spec 2026-10-11-war-room-front-line-
-## design §3, T3.3): behind a line facing south lies north; the +Z rear.
+## A camp pitched behind a held line (T3.3): behind a line facing south
+## lies north; the +Z rear.
 func test_behind_a_south_facing_line_is_north() -> void:
 	var at := Map3DUnitCamps.behind(Vector2(100, 200), PI, 28.0)
 	assert_almost_eq(at.x, 100.0, 0.001)

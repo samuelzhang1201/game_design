@@ -1,12 +1,10 @@
 class_name Map3DRouteEdit
 extends RefCounted
-## Bending a planned march on the 3D map (玩家可以抓住路线，按住
-## 左键拖动使路径弯曲——起点终点不变; spec 2026-10-07-march-waypoints ruling 9).
-## While the march's confirm stands (`aim_dest` held) a left press within
-## map3d_route_grab_px of a waypoint takes it, of the line inserts a waypoint
-## there on the leg it lies on; dragging moves it over the ground and the
-## release hands the waypoints on (`bent`, the view's `route_bent` for
-## ArmyOrderMenu), which keeps or
+## Bending a planned march on the 3D map. While the march's confirm stands
+## (`aim_dest` held) a left press within map3d_route_grab_px of a waypoint
+## takes it, of the line inserts a waypoint there on the leg it lies on;
+## dragging moves it over the ground and the release hands the waypoints on
+## (`bent`, the view's `route_bent` for ArmyOrderMenu), which keeps or
 ## refuses them. The line is the curve the column will walk
 ## (ArmyRoute.curve_px), from where its piece is drawn.
 

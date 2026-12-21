@@ -1,6 +1,6 @@
 extends GutTest
-## P4.4c1: integer walk/run ground speed and the run supply increment
-## (spec 2026-10-17-unit-behavior-and-battlefield-design §5, §14). Every
+## Integer walk/run ground speed and the run supply increment.
+## Every
 ## expected value below is hand-computed from army_run_speed_permille = 1200,
 ## army_run_supply_permille = 1300 and battle_substeps = 10.
 const SuiteData := preload("res://tests/suite_data.gd")

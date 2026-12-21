@@ -234,7 +234,7 @@ static func _held(repo: DataRepository, town: String, k: String) -> String:
 
 
 ## Put `unit` on the first free slot round `centre` — round `town` ("" in the
-## field) outside its reach (R16) — its centre when none is free.
+## field) outside its reach — its centre when none is free.
 static func _place(repo: DataRepository, unit: Dictionary, centre: Vector2i, arm: String,
 		taken: Dictionary, town: String, strict := false) -> bool:
 	var slot := ArmyGround.free_slot(repo, centre, arm, taken, town)
@@ -311,7 +311,7 @@ static func _train(repo: DataRepository, k: String, men: int, home: Dictionary) 
 	return out
 
 
-## The royal household (§3.1 step 5): in each kingdom, the land regiment
+## The royal household: in each kingdom, the land regiment
 ## nearest its capital (ties to the earlier code) gives its largest horse
 ## unit — else its largest foot, else its largest unit — the crown.
 static func _crown(repo: DataRepository, rows: Array, roster: Dictionary) -> void:

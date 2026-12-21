@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The marks the WAR ROOM inks (spec 2026-10-07-war-room-p2-tactical-layer §1.1).
+## The marks the WAR ROOM inks.
 
 var repo: DataRepository
 

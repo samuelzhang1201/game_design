@@ -1,8 +1,8 @@
 class_name WarSheetSwap
 extends RefCounted
-## The roll-up that changes the laid sheet (spec 2026-10-01-war-room-design
-## §2): the table's depth goes 1 -> 0 -> 1 over `total` seconds and the new
-## sheet is laid at the midpoint. Pure timing; the view applies the scale.
+## The roll-up that changes the laid sheet: the table's depth goes 1 -> 0
+## -> 1 over `total` seconds and the new sheet is laid at the midpoint.
+## Pure timing; the view applies the scale.
 
 var left := 0.0
 var total := 0.0

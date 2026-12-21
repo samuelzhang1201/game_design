@@ -284,7 +284,7 @@ func submit_free_text(text: String, cb: Callable, speaker_hint: String = "",
 	__prompts_this_tick += 1
 	var heard_by := CourtSpeech.listeners(kernel.data, kernel.state, audience)
 	run(&"hear", ["you", text, heard_by])
-	# One call, two parts (spec 2026-09-09 §4): the kernel picks who answers
+	# One call, two parts: the kernel picks who answers
 	# BEFORE the call so the model speaks in one persona.
 	var speaker := CourtSpeech.speaker_for(kernel.data, kernel.state, text, speaker_hint, heard_by)
 	__voice.voicer().order(text, speaker, kernel.current_report, kernel.state, kernel.data,
@@ -298,7 +298,7 @@ func submit_free_text(text: String, cb: Callable, speaker_hint: String = "",
 				"world_rejected": out["world_rejected"]}
 			var narrative := String(res.get("narrative", ""))
 			if CourtSpeech.addressed_absent(kernel.state, res["court_reaction"], heard_by):
-				# The player named someone who is NOT here (user ruling):
+				# The player named someone who is NOT here:
 				# the herald's note replaces the model's voice.
 				result["reply"] = {"speaker_id": "", "text": "", "absent": true}
 			elif narrative != "":

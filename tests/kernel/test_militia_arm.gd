@@ -1,8 +1,8 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The militia (spec 2026-11-26-militia-arm-design): townsmen under arms, cheap and quick to raise,
-## weaker than the infantry in the open and worth its rows on their own walls. Hand sums from the
-## spec's first-draft rows.
+## The militia: townsmen under arms, cheap and quick to raise,
+## weaker than the infantry in the open and worth its rows on their own walls. Hand sums from its
+## rows.
 
 var repo: DataRepository
 
@@ -85,7 +85,7 @@ func test_militia_has_every_land_arm_row() -> void:
 
 
 func test_the_pack_carries_a_militia_column() -> void:
-	# A whole number in every row; the opening regiments that fill it are the spec's step 2
+	# A whole number in every row; the opening regiments that fill it
 	# (data/army/game_arm_starts.csv, checked in test_army_starts.gd).
 	for table: String in ["regiments", "kingdoms"]:
 		var rows: Dictionary = SuiteData.repo().world_table("military", table)

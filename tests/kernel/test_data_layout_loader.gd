@@ -1,5 +1,5 @@
 extends GutTest
-## The data folders' loader (spec 2026-10-11-data-folders-by-scene): a table's
+## The data folders' loader: a table's
 ## folder comes from <dir>/tables.csv, and every indexed folder's balance.csv
 ## merges into the one balance dict — a key in two files fails, naming both.
 

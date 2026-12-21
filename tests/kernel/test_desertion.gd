@@ -2,7 +2,7 @@ extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 const H := preload("res://tests/kernel/conduct_helpers.gd")
-## Desertion (spec 2026-10-10-foraging-and-desertion §3.2): the conditions held,
+## Desertion: the conditions held,
 ## the law's multiplier and the day's loss with its remainder, hand-computed.
 ## With desert_permille_per_day 3: rate = 3 * 100 * n * mult / 1000 per 100000.
 

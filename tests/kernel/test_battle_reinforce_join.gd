@@ -1,7 +1,7 @@
 extends GutTest
-## A reinforcement joins a live field battle (spec 2026-12-03-battle-standoff-and-lanes-design.md
-## rule 2): within battle_contact_km of a foe it is admitted at its side's line end
-## with real unit footprints (rows ~9.6 km wide), forms there and stands off first.
+## A reinforcement joins a live field battle: within battle_contact_km of a foe it is admitted at
+## its side's line end with real unit footprints (rows ~9.6 km wide), forms there and stands off
+## first.
 const SuiteData := preload("res://tests/suite_data.gd")
 
 func _fixture() -> Dictionary:

@@ -1,7 +1,6 @@
 class_name WarFront
 extends RefCounted
-## A blue FRONT LINE's posts (spec 2026-10-11-war-room-
-## front-line-design §1): the drawn line cut into one equal length per
+## A blue FRONT LINE's posts: the drawn line cut into one equal length per
 ## regiment, each regiment sent to its length's middle to HOLD facing the
 ## teeth. Pure maths; whole metres and a whole degree out, no state written,
 ## no RNG. The facing is the pack's y-down frame: 0 east, 90 south, 180 west,
@@ -92,8 +91,8 @@ static func along_of(path_m: Array, p_m: Vector2) -> float:
 ## whole-metre pairs, `flip`): [{code, dest_m, facing_deg}] — the line is the
 ## stroke's own curve (MarchRoute.curve at army_route_sample_m), the posts
 ## taken in the order of each regiment's place projected along it (ties by
-## code), so columns never cross (ruling 2). `positions_m` is code -> Vector2
-## (metres) where each stands.
+## code), so columns never cross. `positions_m` is code -> Vector2 (metres)
+## where each stands.
 static func assign(repo: DataRepository, stroke: Dictionary, codes: Array, positions_m: Dictionary) -> Array:
 	var out: Array = []
 	if codes.is_empty():
@@ -123,9 +122,9 @@ static func compass_words(deg: int) -> Dictionary:
 	return Msg.make("army.facing", {"point": Msg.make("army.compass." + String(points[idx])), "bearing": bearing})
 
 
-## A blue front drawn for `codes` (spec 2026-10-11-war-room-front-line-design
-## §1): each regiment's post along the stroke `stroke_id` (assign, by its
-## place along the line) becomes its draft — a march to the post holding a
+## A blue front drawn for `codes`: each regiment's post along the stroke
+## `stroke_id` (assign, by its place along the line) becomes its draft — a
+## march to the post holding a
 ## `hold` facing the teeth on arrival, or a halt with the hold where it
 ## already stands (within 1 pack px). A march `actions` cannot place is
 ## refused with its reason. {planted: [codes], refused: {code: why}}.

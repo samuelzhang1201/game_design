@@ -18,7 +18,7 @@ func _repo() -> DataRepository:
 		"manor_price_per_unit": 2.0, "manor_price_building_ratio": 0.5,
 		"manor_price_land_swing": 0.6, "manor_markup_max": 0.5, "manor_sell_ratio": 0.7,
 		"manor_defence_base": 10.0,
-		# LEDGER M5: no urban population is seeded on this fixture's state, so
+		# no urban population is seeded on this fixture's state, so
 		# these three never move the artisans' bonus off 0 — they only keep
 		# work_speed_permille's repo.bal() calls from asserting.
 		"artisan_per_step": 2000.0, "artisan_step_permille": 50.0, "artisan_speed_cap_permille": 500.0}
@@ -56,7 +56,7 @@ func _repo() -> DataRepository:
 		"wick": {"burg_code": "wick", "label": "Wick", "province_code": "q", "population": "500"},
 	}
 	r.house_bindings = {"p": "Valorin"}
-	r.realm_bindings = {"player_realm": "k"}  # p is the realm's: the crown controls only its own (siege step 3b)
+	r.realm_bindings = {"player_realm": "k"}  # p is the realm's: the crown controls only its own
 	r.manor_buildings = {
 		"mill": {"building_code": "mill", "label": "Mill", "cost_gold": "40", "civil_cost": "30",
 			"tax_bonus": "0.05", "output_bonus": "0.15", "defence_bonus": "0", "church_bonus": "0"},
@@ -198,8 +198,8 @@ func test_provinces_that_touch_take_different_shades() -> void:
 
 ## Character creation renames the royal house; the pack still binds the
 ## demesne to the old name, so those manors are the crown's under the new.
-## Perf 2026-10-02: manors_of_house is kept between asks (it walked every
-## manor twice a month), so it must follow every change it depends on.
+## manors_of_house is kept between asks (it walked every manor twice a
+## month), so it must follow every change it depends on.
 func test_a_houses_manors_follow_every_change_they_depend_on() -> void:
 	var r := _repo()
 	var s := _state()
@@ -262,7 +262,7 @@ func test_people_are_the_provinces_shared_by_land_and_town() -> void:
 	assert_eq(MapManors.people_table(r, s, "p"), {1: 1001, 2: 2000},
 		"an odd one goes to the lower id; the cache keys on the figure")
 
-## The card's "rent" IS the manor's month of tax (spec 2026-09-14 §4.2):
+## The card's "rent" IS the manor's month of tax:
 ## 2 500 people x 20 gold per 1 000 at tax level 5 = 50 whole gold, and a
 ## mill's 0.05 tax_bonus raises it. Defence: 10 base, 20 with a palisade.
 func test_buildings_rent_and_defence() -> void:
@@ -351,15 +351,15 @@ func test_the_house_with_most_manors_controls_the_province() -> void:
 	assert_eq(MapManors.controller_of(r, s, "p"), "Wick")
 	assert_eq(MapManors.controlled_provinces(r, s), [], "and the crown lost it")
 
-## The chief good. Focus rows are added here so the
-## hand-computed prices and rents above stay as they were. Cell 1 (biome 1,
-## touching the sea cell 3, 1 500 people, land 0.8) may work grain or fish;
-## cell 2 (biome 2, inland) grain or ore; the default is the first allowed.
-## Grain: 1.5 x 10 x 0.8 = 12 units a month. Switched to fish at tick 3 with
-## two ticks to settle: 0 at tick 3, half of 1.5 x 8 x 0.8 = 9.6 -> 5 at tick
-## 4, all of it -> 10 at tick 5 (the yield is WHOLE units, rounded once, spec
-## §4.2). The chief good no longer touches the month's TAX — it
-## pays in goods — so the card's rent stays what ManorEconomy's line says.
+## The chief good. Focus rows are added here so the hand-computed prices and
+## rents above stay as they were. Cell 1 (biome 1, touching the sea cell 3, 1
+## 500 people, land 0.8) may work grain or fish; cell 2 (biome 2, inland)
+## grain or ore; the default is the first allowed. Grain: 1.5 x 10 x 0.8 = 12
+## units a month. Switched to fish at tick 3 with two ticks to settle: 0 at
+## tick 3, half of 1.5 x 8 x 0.8 = 9.6 -> 5 at tick 4, all of it -> 10 at
+## tick 5 (the yield is WHOLE units, rounded once). The chief good no longer
+## touches the month's TAX — it pays in goods — so the card's rent stays what
+## ManorEconomy's line says.
 func test_a_manor_works_a_chief_good_its_land_allows() -> void:
 	var r := _repo()
 	r.manor_focus = {
@@ -455,9 +455,9 @@ func test_works_take_days_and_slots_and_can_be_pulled_down() -> void:
 	assert_eq(ManorBuildings.advance_works(r, s), [], "nothing done yet")
 	assert_almost_eq(ManorBuildings.work_progress(s, 1, "mill"), 0.5, 0.001)
 	assert_eq(ManorBuildings.work_days_left(r, s, 1, "mill"), 2)
-	# advance_works is a once-a-day step (spec 2026-09-30-ledger-industry-
-	# trade-design, M5: its "done" permille-days only accrue one day's speed
-	# a call), so day 4 must be stepped through too, not skipped.
+	# advance_works is a once-a-day step (its "done" permille-days only
+	# accrue one day's speed a call), so day 4 must be stepped through too,
+	# not skipped.
 	s.day = 4
 	assert_eq(ManorBuildings.advance_works(r, s), [], "still not, one day short")
 	s.day = 5
@@ -553,7 +553,7 @@ func test_the_default_focus_follows_the_terrain() -> void:
 	r.cells[2]["biome_id"] = 3
 	assert_eq(ManorFocus.default_focus(r, 2), "grain", "biome 3 is claimed by ore but ore is not allowed there")
 
-## Integer people (spec §4.1): largest remainder, ties to the lower id.
+## Integer people: largest remainder, ties to the lower id.
 func test_apportion_hands_the_remainder_to_the_largest_fractions() -> void:
 	var out := MapManors.apportion([1, 2, 3], PackedFloat64Array([1.0, 1.0, 1.0]), 1000)
 	assert_eq(out, {1: 334, 2: 333, 3: 333})
@@ -562,7 +562,7 @@ func test_apportion_hands_the_remainder_to_the_largest_fractions() -> void:
 	assert_eq(MapManors.apportion([4], PackedFloat64Array([0.0]), 5), {4: 0}, "no weight, no people")
 
 
-## Rushing (spec §5): gold takes days off a work, never below done.
+## Rushing: gold takes days off a work, never below done.
 func test_rushing_cuts_days_off_a_work() -> void:
 	var r := _repo()
 	r.balance["manor_slots_base"] = 1.0
@@ -579,7 +579,7 @@ func test_rushing_cuts_days_off_a_work() -> void:
 	assert_eq(ManorBuildings.work_days_left(r, s, 1, "mill"), 0)
 	assert_eq(ManorBuildings.rush_work(r, s, 1, "chapel", 5, "test"), 0, "no such work")
 
-## Final fix wave (I1): once advance_works has stepped a work (its "done"
+## Once advance_works has stepped a work (its "done"
 ## permille-days set), work_days_left follows the province's own artisan
 ## PACE, not the plain elapsed-days count — a brewery (build_days 35) in a
 ## province whose artisans run at 1300‰ is further along after 12 real days
@@ -599,9 +599,9 @@ func test_work_days_left_follows_the_artisans_pace() -> void:
 	r.balance["artisan_step_permille"] = 100.0
 	r.balance["artisan_speed_cap_permille"] = 1000.0
 	# The crown must CONTROL "p" for its artisans to run above the plain
-	# 1000‰ (Minor2: an uncontrolled province's artisans are not the
-	# LEDGER's) — bind it to the crown's own family, so every manor there
-	# defaults to the crown's house, exactly as house_bindings.csv would.
+	# 1000‰ (an uncontrolled province's artisans are not the LEDGER's) —
+	# bind it to the crown's own family, so every manor there defaults to
+	# the crown's house, exactly as house_bindings.csv would.
 	r.house_bindings["p"] = "Rex"
 	r.register_table("economy", "provinces", {
 		"p": {"province_code": "p", "rural_population": "3000", "urban_population": "30"},

@@ -1,12 +1,11 @@
 @tool
 class_name Map3DLayerAprons
 extends Node3D
-## The aprons at the houses' feet (房屋模型现在硬生生放在地面上，
-## 我希望房屋脚下加上一点点小小的过渡，乡村可以是泥土，城市可以是砖头地面; R7):
-## packed dirt round a village's houses, brick paving round a fort's, town's,
-## city's or capital's. Node World/Aprons, fed by its sibling Houses layer
-## (Map3DLayerHouses.aprons): every settlement Houses shows, with the same
-## houses and mesh boxes, so an apron never stands without its house.
+## The aprons at the houses' feet: packed dirt round a village's houses,
+## brick paving round a fort's, town's, city's or capital's. Node
+## World/Aprons, fed by its sibling Houses layer (Map3DLayerHouses.aprons):
+## every settlement Houses shows, with the same houses and mesh boxes, so an
+## apron never stands without its house.
 ##
 ## Each settlement is ONE mesh of its kind, a grid per house draped on the
 ## ground (Map3DHouseApron.drape — the geometry is map3d_aprons.csv's), built

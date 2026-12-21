@@ -1,15 +1,14 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Where a regiment stands (spec 2026-10-06-army-location-
-## and-town-defence): IN a town within its group's reach, the town's works
-## defending the side that holds it, a garrison only inside a held town, and
-## a march paced by the road or the ground under it each day.
+## Where a regiment stands: IN a town within its group's reach, the town's
+## works defending the side that holds it, a garrison only inside a held
+## town, and a march paced by the road or the ground under it each day.
 
 var repo: DataRepository
 
 func before_all() -> void:
 	# its marches are short hops between the capital and its towns, which the
-	# pack's bay and scarps would bend: walked straight (spec 2026-10-10-march-slope-detour)
+	# pack's bay and scarps would bend: walked straight
 	repo = SuiteData.open_country(SuiteData.repo())
 
 func _xy(code: String) -> Vector2:
@@ -23,7 +22,7 @@ func _reg_at(at: Vector2, kingdom: String) -> Dictionary:
 		"is_naval": "0", "infantry": "100", "cavalry": "100"}
 
 ## `town`'s seat given, in campaign `s`, to a stand-in unit of `kingdom` on
-## the town's point (spec 2026-10-07-army-split-and-ground §4.1: the works
+## the town's point (the works
 ## are the seat's). Returns the stand-in's row.
 func _seat_at(s: GameState, town: String, kingdom: String) -> Dictionary:
 	var reg := _reg_at(_xy(town), kingdom)
@@ -215,8 +214,7 @@ func _field_of(s: GameState, realm: String) -> Vector2:
 			return at
 	return Vector2(-1, -1)
 
-## A unit arriving in a held town whose seat is empty garrisons THAT town
-## (spec 2026-10-07-army-split-and-ground §4.3).
+## A unit arriving in a held town whose seat is empty garrisons THAT town.
 func test_a_garrison_is_the_held_town_it_stands_in() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := _player_land(s)
@@ -368,7 +366,7 @@ func test_the_days_out_are_the_days_it_takes() -> void:
 
 # --- the pack's quarters ------------------------------------------------------
 
-## (开局部队挪进城里): every land regiment opens the game
+## Every land regiment opens the game
 ## inside a town its kingdom holds, on land in its own province.
 func test_every_land_regiment_starts_in_a_town_its_kingdom_holds() -> void:
 	var rows: Dictionary = repo.world_table("military", "regiments")
@@ -383,10 +381,10 @@ func test_every_land_regiment_starts_in_a_town_its_kingdom_holds() -> void:
 		assert_true(_land_at(ArmyRoute.position_of(repo, null, reg)), code + " stands on land")
 		assert_eq(ArmyTerrain.province_of(repo, null, reg), String(reg["province_code"]), code + " in its province")
 
-## The LIVE units the split made of them (spec 2026-10-07-army-split-and-ground
-## §4.3): every land unit whose regiment stood in a held town camps by that
-## town (a royal train by its capital), and every unit with a camp_town is
-## camped by a town its kingdom holds — so every one of them is fed.
+## The LIVE units the split made of them: every land unit whose regiment stood
+## in a held town camps by that town (a royal train by its capital), and every
+## unit with a camp_town is camped by a town its kingdom holds — so every one
+## of them is fed.
 func test_every_live_land_unit_starts_camped_by_a_town_its_kingdom_holds() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var parents: Dictionary = repo.world_table("military", "regiments")
@@ -416,9 +414,9 @@ func test_every_live_land_unit_starts_camped_by_a_town_its_kingdom_holds() -> vo
 			assert_true(ArmyGround.holds(repo, s, String(unit["kingdom_code"]), camp), code + ": its kingdom holds it")
 	assert_gt(land, 0)
 
-## The crown's banner flies over the roster's household (`is_royal`, spec
-## 2026-10-07-army-split-and-ground §5.1), one unit of the regiment that stood
-## nearest the capital, and that unit camps by the capital.
+## The crown's banner flies over the roster's household (`is_royal`), one unit
+## of the regiment that stood nearest the capital, and that unit camps by the
+## capital.
 func test_the_household_camps_by_the_capital() -> void:
 	var realm := repo.resolve_realm("player_realm")
 	var capital := String(repo.kingdoms[realm]["capital_burg"])

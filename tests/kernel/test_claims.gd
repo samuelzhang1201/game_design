@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Recording claims (spec §6, "Telling"). Resolution is Task 6.
+## Recording claims ("Telling"), then the reckoning.
 
 var data: DataRepository
 var state: GameState
@@ -74,7 +74,7 @@ func test_pre_feature_save_loads_with_no_claims() -> void:
 	assert_not_null(restored)
 	assert_eq(restored.claims.size(), 0)
 
-## --- Task 6: the reckoning (spec §6) ---
+## --- the reckoning ---
 
 func _tell_lie_to_malvern() -> Dictionary:
 	var lie := _claim("grain", "eastmarch", "The eastmarch granaries are full", 400.0, false)
@@ -185,7 +185,7 @@ func test_caught_lie_is_unlearned() -> void:
 	assert_true(KnowledgeBase.knows(state, "char_lord_malvern", betrayal),
 		"the betrayal fact itself is still known")
 
-## --- Task 7: tick integration ---
+## --- tick integration ---
 
 func test_tick_engine_resolves_claims_and_reports_them() -> void:
 	_tell_lie_to_malvern()

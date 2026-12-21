@@ -1,8 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
-## The map draws what the crown SEES (spec docs/superpowers/specs/
-## 2026-10-10-player-sight-and-ghosts-design.md): out of DEV MODE
+## The map draws what the crown SEES (GAME_RULES.md, sight): out of DEV MODE
 ## Map3DContext.regiments() is the player's units and the foe units within
 ## sight (Sighting.seen_foes), each at its true place; ghosts() is the rest of
 ## what the crown knows, as data. DEV MODE draws every realm's units, no ghost.

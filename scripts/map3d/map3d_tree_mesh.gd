@@ -1,6 +1,6 @@
 class_name Map3DTreeMesh
 extends RefCounted
-## The 3D map's tree CLUMPS (look route 2026-09-30), built from numbers alone:
+## The 3D map's tree CLUMPS, built from numbers alone:
 ## a clump is a few crowns — rounded, lumpy broadleaf crowns or two-tier
 ## conifers — on short trunks, coloured by vertex (dark under the crown, lit
 ## on top) so it reads at 5-15 px as silhouette and colour, the way the
@@ -193,7 +193,7 @@ static func cards(kind: int, variant: int, cells: PackedInt32Array, count := -1,
 	var reach := 0.0
 	for i in count:
 		var at := Vector2.ZERO
-		# a ROW species (a hedge, spec 2026-10-13-open-field-layout §3c): its
+		# a ROW species (a hedge): its
 		# crowns evenly along local x, -spread..spread, a little off the line;
 		# the bake turns the clump along its hedge line
 		if in_row:
@@ -234,8 +234,7 @@ static func cards(kind: int, variant: int, cells: PackedInt32Array, count := -1,
 	return mesh
 
 
-## A species' clump (data/screens/map3d/map3d_tree_species.csv row, 2026-10-10: 树木
-## 的品种过于单一): its form, atlas cells, crowns, spread and size; variant
+## A species' clump (data/screens/map3d/map3d_tree_species.csv row): its form, atlas cells, crowns, spread and size; variant
 ## `variant` of it, seeded by the species' kind so no two species share a layout.
 static func species_cards(row: Dictionary, variant: int) -> ArrayMesh:
 	var cells := PackedInt32Array()

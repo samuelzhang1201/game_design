@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## ARMY_MARCH through waypoints (spec 2026-10-07-march-waypoints §1): every
+## ARMY_MARCH through waypoints: every
 ## point checked as the end is, the courier carrying them in whole metres, the
 ## days measured along the curve; the war room's draft keeps them and the load.
 

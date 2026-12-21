@@ -1,9 +1,9 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The five old policy actions became laws (spec 2026-10-08-laws-tab-design
-## §2.5, §3): no code or table names them any more; their drift signatures
-## live on as LAW_SET variants; the council suggests, the model orders and the
-## events move the laws through LAW_SET and the `law:` effect op.
+## The five old policy actions became laws: no code or table names them any
+## more; their drift signatures live on as LAW_SET variants; the council
+## suggests, the model orders and the events move the laws through LAW_SET and
+## the `law:` effect op.
 
 const OLD_CODES := ["TAX_RATE_ADJUST", "TARIFF_ADJUST", "GRAIN_POLICY_SET", "JUSTICE_SEVERITY", "CHURCH_POLICY"]
 

@@ -1,6 +1,6 @@
 class_name Map3DGroundEdge
 extends RefCounted
-## The grounds' EDGES drawn per pixel (visual review 2026-10-05, lever ③: the
+## The grounds' EDGES drawn per pixel (lever ③: the
 ## fields read as paper cut-outs). Terrain3D blends its textures and colour
 ## map between 20 m vertices, so every edge — a field against the grass, a
 ## furlong against its neighbour, a wood's floor — runs in 20 m stair-steps.

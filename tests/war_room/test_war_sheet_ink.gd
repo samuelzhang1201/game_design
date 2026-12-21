@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The sheet's ink (spec 2026-10-01-war-room-design §2).
+## The sheet's ink.
 
 var repo: DataRepository
 var state: GameState

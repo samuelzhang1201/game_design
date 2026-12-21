@@ -2,9 +2,8 @@ extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const RunDir := preload("res://tests/run_dir.gd")
 const Play := preload("res://tests/invasion_play.gd")
-## The invasion on the real day loop (spec 2026-10-07-enemy-ai-and-battle-design
-## §2 timeline, §3): TickEngine runs the hosts' minds once a day between the
-## march and the battles, the border rumour reaches the crown
+## The invasion on the real day loop: TickEngine runs the hosts' minds once a
+## day between the march and the battles, the border rumour reaches the crown
 ## raid_rumour_lead_days before the first host crosses, a spy who stands near a
 ## foe column counts it, the hosts' moves are told in a letter, and the whole
 ## run is deterministic and whole-numbered. No player order is given.
@@ -67,7 +66,7 @@ func _floats_in(v: Variant, path: String, out: Array) -> void:
 	Play.floats_in(v, path, out)
 
 
-## --- the rumour (spec §2: about day 8, vague, source "rumour") ------------------
+## --- the rumour (about day 8, vague, source "rumour") ------------------
 
 func test_rumour_arrives_before_the_invasion() -> void:
 	var engine := TickEngine.new(repo)
@@ -137,7 +136,7 @@ func test_warnings_are_once_and_only_for_a_campaign_with_hosts() -> void:
 	assert_eq(EnemyAi.warnings(repo, old), [], "a save without hosts hears nothing")
 
 
-## --- the scout (spec §2: about day 12, a spy's credible report) -------------------
+## --- the scout (about day 12, a spy's credible report) -------------------
 
 func test_scout_report_names_a_credible_estimate() -> void:
 	var s := SuiteData.campaign(repo, 11)
@@ -189,7 +188,7 @@ func test_scout_report_names_a_credible_estimate() -> void:
 		assert_false("foe_columns" in keys, "no foe in reach, no foe fact")
 
 
-## --- the wiring (spec §7: march → couriers → minds → battles) ----------------------
+## --- the wiring (march → couriers → minds → battles) ----------------------
 
 func test_the_minds_run_once_a_day_through_the_tick() -> void:
 	# nothing within reach: every host withdraws where it stands (its home),
@@ -309,10 +308,10 @@ func test_save_and_load_mid_invasion_changes_nothing() -> void:
 	assert_eq(SaveLoad.state_hash(c), SaveLoad.state_hash(a), "a save mid-invasion plays on the same")
 
 
-## The minds and their letters draw no random number (spec §3.2): the
-## stream's STATE (Rng.to_dict) is the same before and after step_day,
-## think_day, warnings and host_news, every day from the rumour through the
-## crossing and the march. (The rest of the day loop may draw; not asserted.)
+## The minds and their letters draw no random number: the stream's STATE
+## (Rng.to_dict) is the same before and after step_day, think_day, warnings
+## and host_news, every day from the rumour through the crossing and the
+## march. (The rest of the day loop may draw; not asserted.)
 func test_the_minds_and_their_letters_draw_no_random_number() -> void:
 	var s := SuiteData.campaign(repo, 11)
 	s.tick = 1

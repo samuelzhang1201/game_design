@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Brigands and pirates on a supply line (spec 2026-10-07-war-room-p2-tactical-layer §1.2).
+## Brigands and pirates on a supply line.
 
 var repo: DataRepository
 

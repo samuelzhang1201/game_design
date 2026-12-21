@@ -1,6 +1,6 @@
 class_name SpySystem
 extends RefCounted
-## Spies (spec 2026-09-28-missive-board-and-spies §1): a
+## Spies: a
 ## spy courier's arrival becomes a report. One quality roll per mission from
 ## GameState.rng, shifted by the place (data/intel/spy_difficulty.csv), decides the
 ## column — highly credible or rumour — and how wide and how biased every
@@ -85,9 +85,9 @@ static func _label(repo: DataRepository, key: String) -> Variant:
 
 
 ## What a manor's "output" fact measures — the one measure the spy's report
-## and the fogged manor card share (Ruling 18 N1): its CHIEF good, named,
-## and that good's units a month; land that works nothing keeps the plain
-## output label over `all_units`, every unit it makes. {label, units}.
+## and the fogged manor card share: its CHIEF good, named, and that good's
+## units a month; land that works nothing keeps the plain output label over
+## `all_units`, every unit it makes. {label, units}.
 static func chief_output(repo: DataRepository, state: GameState, cell: int, people: int,
 		all_units: int) -> Dictionary:
 	var chief := ManorEconomy.focus_units(repo, state, cell, people, state.tick)
@@ -110,7 +110,7 @@ static func report(repo: DataRepository, state: GameState, at: Vector2, q: int, 
 			var lh := estimate(repo, int(line[key]), q, bias, _round_to(repo, key))
 			facts.append(MissiveLog.span(key, _label(repo, key), int(lh[0]), int(lh[1])))
 			# A town in the cell: its own people too, under their own key
-			# (Ruling 12) — the town card reads this, never the manor's.
+			# — the town card reads this, never the manor's.
 			var town := town_at(repo, cell) if key == "people" else ""
 			if town != "":
 				var tp := estimate(repo, int(float((repo.burgs[town] as Dictionary).get("population", 0))),
@@ -120,7 +120,7 @@ static func report(repo: DataRepository, state: GameState, at: Vector2, q: int, 
 		# for land the crown does not hold.
 		var wl := estimate(repo, ManorBars.worth_of(line), q, bias, _round_to(repo, "worth"))
 		facts.append(MissiveLog.span("worth", _label(repo, "worth"), int(wl[0]), int(wl[1])))
-		# The chief good by name and ITS units a month (final review M2).
+		# The chief good by name and ITS units a month.
 		var made := chief_output(repo, state, cell, int(line["people"]), int(line.get("units", 0)))
 		var units := estimate(repo, int(made["units"]), q, bias, _round_to(repo, "output"))
 		facts.append(MissiveLog.span("output", made["label"], int(units[0]), int(units[1])))
@@ -140,8 +140,8 @@ static func report(repo: DataRepository, state: GameState, at: Vector2, q: int, 
 	for key in ["troops_own", "troops_foreign"]:
 		var tl := estimate(repo, int(troops[key]), q, bias, _round_to(repo, key))
 		facts.append(MissiveLog.span(key, _label(repo, key), int(tl[0]), int(tl[1])))
-	# The enemy hosts' columns he can count (spec 2026-10-07-enemy-ai-and-battle
-	# §2: "how many, about how many men"), only when there is one in reach.
+	# The enemy hosts' columns he can count ("how many, about how many men"),
+	# only when there is one in reach.
 	var foes := foes_near(repo, state, at)
 	if int(foes["foe_columns"]) > 0:
 		for key in ["foe_columns", "foe_troops"]:
@@ -219,7 +219,7 @@ static func observe(repo: DataRepository, state: GameState, c: Dictionary) -> Di
 		bias = state.rng.randi_range(-most, most)
 	var id := MissiveLog.add(repo, state, report(repo, state, at, q, bias))
 	# what he saw of the enemy's columns stays on the map as their ghosts
-	# (spec 2026-10-10-player-sight-and-ghosts §2): his own estimate, no new roll
+	# His own estimate, no new roll
 	Sighting.on_spy(repo, state, at, q, bias)
 	return {"type": "spy_report", "courier": int(c["id"]), "missive": id, "regiment": "",
 		"place": Intel.place_label(repo, state, at), "weather": ""}

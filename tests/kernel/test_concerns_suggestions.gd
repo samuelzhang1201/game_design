@@ -40,7 +40,7 @@ func test_quiet_tick_still_offers_something() -> void:
 	var sugs := gen.generate(s, [])
 	assert_between(sugs.size(), 2, 3)
 
-## User request 2026-08-31: every suggestion says where it came from, so the
+## User every suggestion says where it came from, so the
 ## conversation stage can offer only topic-raised options while the court
 ## order bar keeps the standing menu too.
 func test_suggestions_carry_their_source() -> void:

@@ -1,6 +1,6 @@
 extends SessionTest
-## Map3DHouses: which baked houses are shown, and where (spec 2026-09-20 §3,
-## redesign 2026-09-20). Pure — no world, no terrain, no session beyond
+## Map3DHouses: which baked houses are shown, and where
+## Pure — no world, no terrain, no session beyond
 ## the data repository.
 
 const RunDir := preload("res://tests/run_dir.gd")
@@ -36,11 +36,9 @@ func test_a_missing_file_is_empty_not_an_error() -> void:
 	assert_eq(Map3DHouses.load_csv("user://no_such_houses.csv"), {})
 
 
-## shown_count() / max_houses() are gone (redesign 2026-09-20): a
-## settlement's house count is now a bake-time target by its KIND
-## (house_count_<group> in map3d_bake.csv), not something derived from its
-## live population at runtime, so there is nothing left for either function
-## to compute at this layer. visible_set() now shows every baked house of a
+## A settlement's house count is a bake-time target by its KIND
+## (house_count_<group> in map3d_bake.csv), not its live population, so
+## visible_set() shows every baked house of a
 ## settlement it decides to build at all.
 func test_visible_set_shows_every_baked_house_of_a_built_settlement() -> void:
 	var pos := {"alpha": Vector2(100, 200)}

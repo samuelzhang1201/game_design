@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The WAR ROOM's drafts (spec 2026-10-02-war-room-v2 §3.1): pencilled orders,
+## The WAR ROOM's drafts: pencilled orders,
 ## saved, one per regiment, set aside by a real order.
 
 var repo: DataRepository
@@ -131,7 +131,7 @@ func test_a_quiet_copy_leaves_the_live_border_caches_alone() -> void:
 	assert_eq(copy.tick, state.tick)
 
 
-# --- the supply town on a march draft (spec 2026-10-08-war-room-draw-orders ruling 15)
+# --- the supply town on a march draft
 
 func test_a_march_draft_carries_its_supply_town_and_runs_it_first() -> void:
 	var town: String = TownStores.realm_towns(repo, state)[0]

@@ -55,7 +55,7 @@ func _enter_tree() -> void:
 ## edited in the editor) — the brass dial, the four studs, the tally board
 ## with its two named rows of pools, Menu — dressed for THE WAR TABLE. This
 ## only finds its nodes, wires them and fills them; under ui_war_table 0 it
-## puts the 2026-09-28 leather on them instead (_dress_leather).
+## puts the leather on them instead (_dress_leather).
 func _ready() -> void:
 	for m: String in ORDER + LORD:
 		var cell := %Purses.get_node("Cell_" + m) as HBoxContainer
@@ -86,7 +86,7 @@ func _on_crown_input(event: InputEvent) -> void:
 		session.realm_card_requested.emit()
 		accept_event()
 
-## The leather chrome (balance ui_war_table 0): the 2026-09-28 bar — a leather
+## The leather chrome (balance ui_war_table 0): a leather
 ## strip, the arms beside the date, the clock and Menu as dark chips wearing
 ## their painted art, the purses with no board under them.
 func _dress_leather() -> void:
@@ -195,7 +195,7 @@ func refresh() -> void:
 	%EventChip.visible = not session.kernel.state.pending_event.is_empty() and not UiPalette.war_table()
 	# What the month brings (RealmEconomy.purses). Right after the month's
 	# settlement every province's line is stale and the first read recomputes
-	# the realm (~9 ms, perf 2026-10-02): a settled month shows its report's
+	# the realm (~9 ms): a settled month shows its report's
 	# figures, so that read waits for the NEXT frame instead of landing on the
 	# tick's. Before a month is settled the figures are the label itself.
 	if settled and not _read_now and not RealmEconomy.is_warm(session.kernel.data, session.kernel.state) and is_inside_tree():

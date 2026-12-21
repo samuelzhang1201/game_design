@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## What we KNOW, inked over the laid sheet once a day (spec 2026-10-02-war-room-v2
-## §2.4): our couriers, the weather, spy reports that came in.
+## What we KNOW, inked over the laid sheet once a day: our couriers, the weather,
+## spy reports that came in.
 
 var repo: DataRepository
 var state: GameState

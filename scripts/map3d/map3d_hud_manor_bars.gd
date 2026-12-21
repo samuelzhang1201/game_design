@@ -1,17 +1,17 @@
 class_name Map3DHudManorBars
 extends Map3DHudPiece
-## MANORS' bars (玩家自己省内的每个manor以柱状图显示人口和财富):
-## over each manor ManorBars.rows names — every manor of a province the crown
-## controls, and another only once a credible spy's report on it has come in —
-## two bars standing on its ground: its PEOPLE and its WORTH a month (tax and
-## goods in gold), each against its own kind's most among all the rows, so a
-## bar compares across the realm. Known figures are solid ink-edged bars; a
-## scouted manor's are its report's middle, hatched in the bar's colour inside
-## a dashed outline in the intel ink, with a thin whisker over the report's
-## range — an estimate, never the truth. A pair steps right of a working
-## manor's output badge and out from under the regiments' counters. A key
-## bottom-left names the two bars and the hatching. The look is these exports,
-## edited on the Hud's ManorBars node in world_map_3d.tscn.
+## MANORS' bars: over each manor ManorBars.rows names — every manor of a
+## province the crown controls, and another only once a credible spy's report
+## on it has come in — two bars standing on its ground: its PEOPLE and its
+## WORTH a month (tax and goods in gold), each against its own kind's most
+## among all the rows, so a bar compares across the realm. Known figures are
+## solid ink-edged bars; a scouted manor's are its report's middle, hatched in
+## the bar's colour inside a dashed outline in the intel ink, with a thin
+## whisker over the report's range — an estimate, never the truth. A pair
+## steps right of a working manor's output badge and out from under the
+## regiments' counters. A key bottom-left names the two bars and the hatching.
+## The look is these exports, edited on the Hud's ManorBars node in
+## world_map_3d.tscn.
 
 ## A bar's width and the gap between the pair, design px.
 @export var bar_px := 7.0

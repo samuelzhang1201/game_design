@@ -1,7 +1,7 @@
 class_name CharacterTools
 extends RefCounted
 ## The "tools" a courtier can be called on to use, for the dossier's SKILLS
-## tab (user request 2026-08-31). Two kinds, both read from the data CSVs:
+## tab. Two kinds, both read from the data CSVs:
 ## - kingdom tools: the seated minister's kingdom operations — their seat's
 ##   advises_on codes (council_seats.csv), shown only when the action is
 ##   actually implemented (present in the actions tables) so every listed

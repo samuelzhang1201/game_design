@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Governance (spec 2026-09-30-ledger-governors-design §2-3).
+## Governance.
 
 var data: DataRepository
 var s: GameState
@@ -27,9 +27,9 @@ func test_a_gone_governor_falls_back_to_the_seat() -> void:
 	assert_eq(Governance.governor_of(data, s, "workshop"), String(s.council["steward"]))
 
 func test_a_governor_who_leaves_the_council_loses_the_flow() -> void:
-	# Controller ruling (Task 1 review): a governor given a flow who no
-	# longer sits on the council loses it, falling back to the seat holder,
-	# same as a governor who never existed.
+	# A governor given a flow who no longer sits on the
+	# council loses it, falling back to the seat holder, same as a governor
+	# who never existed.
 	var former := String(s.council["chancellor"])
 	s.governors["workshop"] = former
 	assert_eq(Governance.governor_of(data, s, "workshop"), former, "still on the council")
@@ -87,7 +87,7 @@ func test_the_new_state_survives_a_save() -> void:
 
 
 ## A save from before skims were kept per flow: his number is kept under
-## "unknown" (final review I1), which no audit of a flow finds.
+## "unknown", which no audit of a flow finds.
 func test_an_old_save_keeps_a_skim_under_unknown() -> void:
 	var d := s.to_dict()
 	d["skims"] = {"char_x": "i12", "char_y": "i0"}

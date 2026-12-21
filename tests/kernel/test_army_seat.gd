@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## ARMY_SEAT (spec 2026-10-07-army-split-and-ground §4.5) and the seat's refill rule.
+## ARMY_SEAT and the seat's refill rule.
 
 var repo: DataRepository
 

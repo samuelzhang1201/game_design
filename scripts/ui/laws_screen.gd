@@ -1,11 +1,11 @@
 class_name LawsScreen
 extends Control
-## The laws (spec 2026-10-08-laws-tab-design §5): LAWS in the bottom bar
+## The laws: LAWS in the bottom bar
 ## opens it over the map; it does NOT hold the clock — a decree may be given
 ## while time runs. Three pages (economy, politics, military), a row a law
 ## (LawRow, scenes/panels/law_row.tscn), the military rows under their group
 ## titles. Decree gives LAW_SET through the kernel's try_execute; Places opens the list
-## of places not yet told, a lost one offered again (plan ruling R5). Esc
+## of places not yet told, a lost one offered again. Esc
 ## closes it before the pause menu. The look is scenes/screens/laws_screen.tscn;
 ## the screen reads the state and computes nothing.
 

@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Personnel := preload("res://scripts/kernel/military_roster.gd")
-## The opening army as units (spec 2026-10-07-army-split-and-ground §3).
+## The opening army as units.
 
 var repo: DataRepository
 var split: Dictionary
@@ -164,7 +164,7 @@ func test_no_two_standing_units_share_ground() -> void:
 				"units %d and %d overlap" % [i, j])
 
 
-## R16: no standing unit but the seat holder stands within its town's reach
+## No standing unit but the seat holder stands within its town's reach
 ## at the start — the camp lies outside the walls.
 func test_only_the_seat_stands_within_its_towns_reach() -> void:
 	var seats: Dictionary = split["seats"]
@@ -260,8 +260,8 @@ func test_lists_put_the_crown_first_then_group_by_regiment() -> void:
 		last = p
 
 
-## A kingdom with no capital still keeps every gun (§3.1 step 3: no unit
-## added or lost): its train camps where its first land regiment, by code,
+## A kingdom with no capital still keeps every gun (no unit added
+## or lost): its train camps where its first land regiment, by code,
 ## stands.
 func test_a_kingdom_with_no_capital_keeps_its_guns() -> void:
 	var r2 := SuiteData.repo()

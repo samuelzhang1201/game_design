@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The faint supply lines (spec 2026-10-07-army-supply-lines §5.3): only
+## The faint supply lines: only
 ## FLOWING lines are drawn, town first, and the line's end follows the piece
 ## where the map draws it; a supply pick rings the realm's towns.
 

@@ -1,7 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The development axes' core: scores, tiers with hysteresis, flags, save
-## (spec 2026-10-12-development-axes-design §2).
+## The development axes' core: scores, tiers with hysteresis, flags, save.
 
 var repo: DataRepository
 var s: GameState

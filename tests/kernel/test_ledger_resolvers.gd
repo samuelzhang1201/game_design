@@ -1,8 +1,8 @@
 # tests/kernel/test_ledger_resolvers.gd
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The LEDGER's readers return the truth the real systems hold (spec
-## §7.2); Ledger turns it into belief (Task 4).
+## The LEDGER's readers return the truth the real systems hold;
+## Ledger turns it into belief.
 
 var data: DataRepository
 var s: GameState
@@ -101,7 +101,7 @@ func test_what_is_gone_has_no_label() -> void:
 	assert_eq(LedgerResolvers.label_of(data, s, "courier:424242"), "")
 	assert_eq(Words.text(data, s, LedgerResolvers.label_of(data, s, "type:regiment")), "Regiments")
 
-## Final fix, deferred #4: a demolished building's node names nothing, so a
+## A demolished building's node names nothing, so a
 ## focus on it falls back to the type level.
 func test_a_building_that_no_longer_stands_has_no_name() -> void:
 	var cell := _home_manor()
@@ -117,11 +117,11 @@ func test_a_building_that_no_longer_stands_has_no_name() -> void:
 	assert_eq(LedgerResolvers.label_of(data, s, id), "", "demolished: it names nothing")
 	assert_true(Ledger.snapshot(data, s, "economy", {"id": id})["focus_lost"])
 
-## Final fix wave, I2a: an artisans node for a province the crown does not
-## control names nothing (Minor2: work_speed_permille gives that province
-## the plain 1000‰ too — the artisans are the LEDGER's own), and a market
-## node for a market that is not the crown's own kingdom's names nothing
-## (Task 4's ruled minors) — both fall back to the type level, like the
+## An artisans node for a province the crown does not
+## control names nothing (work_speed_permille gives that province the
+## plain 1000‰ too — the artisans are the LEDGER's own), and a market node
+## for a market that is not the crown's own kingdom's names nothing (Task
+## 4's ruled minors) — both fall back to the type level, like the
 ## demolished building above.
 func test_artisans_and_a_foreign_market_have_no_name() -> void:
 	var home := MapManors.home_province(data, s)
@@ -146,7 +146,7 @@ func test_artisans_and_a_foreign_market_have_no_name() -> void:
 	assert_eq(LedgerResolvers.label_of(data, s, "market:" + foreign_market), "", "not the realm's: no name")
 
 
-## Final review minors: the memoised burg_province is the uncached scan,
+## The memoised burg_province is the uncached scan,
 ## a town annexed into another province included.
 func test_the_memoised_burg_province_is_the_scan() -> void:
 	var moved := ""

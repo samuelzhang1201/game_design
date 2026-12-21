@@ -678,7 +678,7 @@ def shoot(out_prefix, action, frames=(1,), views=("front", "side", "q"), centre=
 
 
 # ---------------------------------------------------------- the look ----
-# (同意): the spear to ~2.6 m, as the blueprint piece's (the runtime sizes a piece
+# The spear to ~2.6 m, as the blueprint piece's (the runtime sizes a piece
 # by its whole box, spear included: at 2.06 m the man was drawn 1.3x bigger and the spear vanished),
 # and the steel toned down toward the cavalry's warm dark plate (Tripo's delit silver read white).
 SPEAR_LONGER = 0.60              # metres added to the shaft between the fist and the head

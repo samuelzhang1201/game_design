@@ -8,9 +8,8 @@ func _lines(path: String) -> int:
 	return FileAccess.get_file_as_string(path).split("\n").size()
 
 
-## 536, not the 498 of Task 7, which was not the 495 of Task 22: each rise is
-## one more LAYER or one more INTERACTION hung on the coordinator, and nothing
-## else. Task 7 put the houses layer's @onready field, its bind()/build() at
+## 536: each rise is one more LAYER or one more INTERACTION hung on the
+## coordinator, and nothing else. The houses put their layer's @onready field, its bind()/build() at
 ## load (Map3DHouses.load_csv costs ~91 ms — warmed here, not on the first
 ## refresh() mid-play) and a house_counts() getter on the root.
 ##
@@ -66,7 +65,7 @@ func _lines(path: String) -> int:
 ## step functions' heads — the layers still do the work.
 ## The independent king adds snapshot dispatch, selection/menu forwarding and one layer step.
 ## Its geometry, interpolation, animation and card prose remain in Map3DKing.
-## Armies (spec 2026-11-27-army-groups) add select_armies and its card wiring: two forwarding lines.
-## The held drag box's preview (spec 2026-11-27-map3d-rts-drag-bindings) adds box_add and lit_armies: two lines.
+## Armies add select_armies and its card wiring: two forwarding lines.
+## The held drag box's preview adds box_add and lit_armies: two lines.
 func test_the_view_is_a_coordinator() -> void:
 	assert_lte(_lines("res://scripts/map3d/map3d_view.gd"), 640)

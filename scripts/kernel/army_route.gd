@@ -1,8 +1,8 @@
 class_name ArmyRoute
 extends RefCounted
 ## A unit's place, its order and its route: the pack's metres, where a unit
-## stands and faces, its pace, the march it is set on and the days it takes
-## (spec 2026-10-07-march-waypoints). The day's walking is ArmyMarch.
+## stands and faces, its pace, the march it is set on and the days it takes.
+## The day's walking is ArmyMarch.
 
 
 ## The km a day a regiment's SLOWEST arm marches (data/army/army_speed.csv): horse
@@ -33,7 +33,7 @@ static func speed_km_per_day(repo: DataRepository, state: GameState, code: Strin
 	var st := Units.record_or_start(repo, state, code)
 	if reg.is_empty() or st.is_empty():
 		return 0.0
-	# the ground it stands on now (spec 2026-10-06 §6); the weather is its own line
+	# the ground it stands on now; the weather is its own line
 	return pace_tenths(repo, base_pace_km(repo, reg),
 		ArmyStores.supply_score(repo, int(st["supplies"]), ArmyStores.supply_use(repo, reg, state)),
 		int(st["morale"]), int(st["training"])) / 10.0 \
@@ -90,11 +90,10 @@ static func position_of(repo: DataRepository, state: GameState, reg: Dictionary)
 	return metres_to_pack(repo, Vector2i(int(entry["x_m"]), int(entry["y_m"])))
 
 
-## A battle stance taking hold (spec 2026-10-07-enemy-ai-and-battle §4.4,
-## 2026-10-11-war-room-front-line-design §1): `stance_next` and its
-## newest-wins `stance_order_id`; BattleSystem.settle_stances makes it the
-## stance at the day's end. `facing` >= 0 is a whole degree the regiment faces
-## (WarFront's frame); < 0 leaves the facing alone.
+## A battle stance taking hold: `stance_next` and its newest-wins
+## `stance_order_id`; BattleSystem.settle_stances makes it the stance at the
+## day's end. `facing` >= 0 is a whole degree the regiment faces (WarFront's
+## frame); < 0 leaves the facing alone.
 static func apply_hold(entry: Dictionary, stance: String, facing: int, order_id: int) -> void:
 	entry["stance_next"] = stance
 	entry["stance_order_id"] = order_id
@@ -103,14 +102,14 @@ static func apply_hold(entry: Dictionary, stance: String, facing: int, order_id:
 
 
 ## A hold parked for a march's arrival (`hold_after`) is dropped by any new
-## order or a halt: a column caught on the road takes no front (ruling 3).
+## order or a halt: a column caught on the road takes no front.
 static func drop_hold(entry: Dictionary) -> void:
 	entry.erase("hold_after")
 
 
 ## The way a regiment of the crown FACES where it stands (WarFront's frame,
 ## a unit vector in pack px): ZERO while marching or with none set; a foe's too
-## (a column halted before a unit faces it, spec 2026-10-14-unit-clearance).
+## (a column halted before a unit faces it).
 static func facing_of(state: GameState, code: String) -> Vector2:
 	var entry: Dictionary = state.regiments.get(code, state.foes.get(code, {}))
 	if entry.is_empty() or String(entry.get("order", ArmySystem.ORDER_STANDBY)) == ArmySystem.ORDER_MARCH or not entry.has("facing_deg"):
@@ -157,7 +156,7 @@ static func destination_of(repo: DataRepository, state: GameState, code: String)
 static func heading_of(repo: DataRepository, state: GameState, code: String) -> Vector2:
 	if order_of(repo, state, code) != ArmySystem.ORDER_MARCH:
 		return Vector2.ZERO
-	# the next point of its route (spec 2026-10-07-march-waypoints), else the end
+	# the next point of its route, else the end
 	var ahead := route_px(repo, state, code)
 	var next := ahead[0] if not ahead.is_empty() else destination_of(repo, state, code)
 	var away := next - position_of(repo, state, Units.row(repo, code, state))
@@ -170,7 +169,7 @@ static func heading_of(repo: DataRepository, state: GameState, code: String) -> 
 ## 0 for a banner with no one under arms, which is why an order to march is
 ## refused for one rather than leaving it crawling toward a place forever.
 ## `carry` (days) prices another load than the standing order — the march
-## confirm's rows (spec 2026-10-07-march-waypoints §2); -1 is the regiment's own.
+## confirm's rows; -1 is the regiment's own.
 static func day_step_m(repo: DataRepository, state: GameState, code: String, carry := -1) -> int:
 	var reg := Units.row(repo, code, state)
 	var st := Units.record_or_start(repo, state, code)
@@ -187,7 +186,7 @@ static func day_step_m(repo: DataRepository, state: GameState, code: String, car
 	return step * PrisonerBurden.pace_permille(repo, state, code) / 1000
 
 
-## Metres a regiment covers TODAY (spec 2026-09-27-courier-core §1): its
+## Metres a regiment covers TODAY: its
 ## day_step_m under the weather of the province it stands in and on the ground
 ## under it — on `abs_day` when given (the map's preview of the next day),
 ## else today.
@@ -196,8 +195,8 @@ static func day_march_m(repo: DataRepository, state: GameState, code: String, ab
 
 
 ## day_march_m for a column standing at `at` (pack px): its day_step_m under
-## that place's weather on the day and on its ground (ground_permille, spec
-## §6) — a march reads where the column IS each day.
+## that place's weather on the day and on its ground (ground_permille) — a
+## march reads where the column IS each day.
 static func day_march_at(repo: DataRepository, state: GameState, code: String, at: Vector2,
 		abs_day: int = -1, carry := -1) -> int:
 	var step := day_step_m(repo, state, code, carry)
@@ -213,7 +212,7 @@ static func day_march_at(repo: DataRepository, state: GameState, code: String, a
 
 
 ## Send a regiment to `dest` (pack pixels) through `waypoints` (pack px, in
-## order; spec 2026-10-07-march-waypoints). The kernel's only writer of a
+## order). The kernel's only writer of a
 ## march order; ActionSystem calls it after ARMY_MARCH validates. The unit
 ## leaves its camp and, holding a seat, empties it (ArmyGround.leave).
 static func set_march(repo: DataRepository, state: GameState, code: String, dest: Vector2,
@@ -295,7 +294,7 @@ static func is_naval(repo: DataRepository, state: GameState, code: String) -> bo
 ## The road from `from` (left off) through `waypoints` to `to`, whole metres —
 ## what a march through them walks: the curve through the waypoints
 ## (MarchRoute), each leg that would cross ground a column cannot climb
-## replaced by MarchPath's way round it (spec 2026-10-10-march-slope-detour);
+## replaced by MarchPath's way round it;
 ## [to] for a straight march with nothing in the way. A fleet (`naval`) keeps
 ## the curve as it is.
 static func route_m_of(repo: DataRepository, from: Vector2i, waypoints: Array, to: Vector2i,
@@ -333,10 +332,9 @@ static func leg_clear(grid: MarchPath, start: Vector2i, leg: Array) -> bool:
 	return true
 
 
-## The road a march from `from` through `waypoints` to `to` (all pack px)
-## would walk, the start included, in pack px — the line the maps draw while
-## it is planned (spec 2026-10-07-march-waypoints rulings 1, 11; round a scarp,
-## spec 2026-10-10-march-slope-detour). `naval` for a fleet's.
+## The road a march from `from` through `waypoints` to `to` (all pack px) would
+## walk, the start included, in pack px — the line the maps draw while it is
+## planned (round a scarp). `naval` for a fleet's.
 static func curve_px(repo: DataRepository, from: Vector2, waypoints: Array, to: Vector2,
 		naval := false) -> PackedVector2Array:
 	var out := PackedVector2Array([from])

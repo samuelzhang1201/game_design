@@ -70,7 +70,7 @@ func parse_player_text(text: String, report: TickReport, state: GameState,
 	client.request_completion(p["system"], p["user"],
 		String(_config["model_parse"]), true)
 
-## The two-part order call (spec 2026-09-09 §4): one request returns the
+## The two-part order call: one request returns the
 ## speaker's narrative and the impacts. Busy or failing degrades exactly as
 ## the parse does — no state moves without a validated reply.
 func order(text: String, speaker_id: String, report: TickReport, state: GameState,

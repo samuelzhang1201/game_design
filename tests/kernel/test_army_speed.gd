@@ -1,7 +1,7 @@
 extends SessionTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## A regiment's march in km a day ("每个兵种都要有自己的速度，
-## 多少km每天，速度需要有一套计算公式，取决于兵种，物资，士气，训练四方面按一定权重").
+## A regiment's march in km a day: each arm its own speed, by a formula that
+## weighs the arm, the supplies, the morale and the training.
 ## Whole numbers throughout: the pace is kept in TENTHS of a km.
 ##
 ##   base   = the slowest arm under the banner, data/army/army_speed.csv (km/day)
@@ -73,7 +73,7 @@ func test_a_real_regiment_of_the_player_has_a_speed() -> void:
 	var expect := ArmyRoute.pace_tenths(session.kernel.data, ArmyRoute.base_pace_km(session.kernel.data, reg),
 		ArmyStores.supply_score(session.kernel.data, int(st["supplies"]), ArmyStores.supply_use(session.kernel.data, reg, session.kernel.state)),
 		int(st["morale"]), int(st["training"]))
-	# on the ground it stands on (spec 2026-10-06 §6)
+	# on the ground it stands on
 	var ground := ArmyTerrain.ground_permille(session.kernel.data, reg, ArmyRoute.position_of(session.kernel.data, session.kernel.state, reg))
 	var carried := ArmyStores.load_permille(session.kernel.data, ArmyStores.carry_of(session.kernel.data, st))
 	assert_almost_eq(km, expect / 10.0 * float(carried) / 1000.0 * float(ground) / 1000.0, 0.0001)

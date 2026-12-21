@@ -1,6 +1,6 @@
 extends SessionTest
-## The Missive board screen (spec 2026-09-28-missive-board-and-spies §2,
-## Task 7): four credibility columns, a reading desk, Show on map.
+## The Missive board screen: four credibility columns, a reading
+## desk, Show on map.
 
 var _keep_before: Variant
 
@@ -95,10 +95,10 @@ func test_the_frame_fits_inside_the_viewport_with_all_art_installed() -> void:
 		"the frame's bottom edge (%.1f) fits inside the %d-tall viewport" % [rect.end.y, int(viewport.y)])
 
 
-## The marshal's monthly report has a row per land regiment (spec 2026-10-07-
-## army-supply-lines §5.5), far more than the desk's height: the desk scrolls
-## its facts, so the frame stays inside the window and Show on map stays in
-## reach (a real-window shot showed the report running off the bottom).
+## The marshal's monthly report has a row per land regiment, far more than
+## the desk's height: the desk scrolls its facts, so the frame stays inside
+## the window and Show on map stays in reach (a real-window shot showed the
+## report running off the bottom).
 func test_a_long_marshal_report_scrolls_inside_the_desk() -> void:
 	session.run(&"start_campaign", [42])
 	var rows: Array = session.fixture(func(st: GameState) -> Variant: return SupplyLines.settle_month(session.kernel.data, st))
@@ -214,8 +214,8 @@ func test_a_capped_away_letter_empties_the_desk() -> void:
 	assert_string_contains(ms.desk_text(), "Choose a letter")
 
 
-## Task 10's look check: the letter on the desk looked like any
-## other read note, and a note's date broke as "Spring 30, Year / 1".
+## the letter on the desk looked like any other read note, and a
+## note's date broke as "Spring 30, Year / 1".
 func test_the_selected_note_stands_out_and_its_date_never_breaks() -> void:
 	session.run(&"start_campaign", [42])
 	var a := _letter("credible")
@@ -248,7 +248,7 @@ func test_the_selected_note_stands_out_and_its_date_never_breaks() -> void:
 	assert_lt(widest, room, "the longest date fits a note (%d of %d px)" % [widest, room])
 
 
-## M4 (final review): an open board takes a letter in as it lands — the
+## An open board takes a letter in as it lands — the
 ## clock can run with the board up, and it used to refresh only on showing.
 func test_an_open_board_takes_in_a_letter_as_it_lands() -> void:
 	session.run(&"start_campaign", [42])
@@ -268,7 +268,7 @@ func test_an_open_board_takes_in_a_letter_as_it_lands() -> void:
 	assert_not_null(ms.find_child("Note%d" % id, true, false), "the landed letter is on the open board")
 
 
-## M7 (final review): reading a letter is a state change, so it goes
+## Reading a letter is a state change, so it goes
 ## through the session (session.mark_missive_read), never by the screen writing
 ## session.kernel.state itself.
 func test_reading_a_letter_goes_through_game() -> void:
@@ -372,7 +372,7 @@ func test_the_desk_paintings_height_follows_its_width_at_the_aspect_key() -> voi
 			[painting.size.y, painting.size.x, aspect])
 
 
-## Final review M1 (LEDGER M3): an audit letter is about the LEDGER's books,
+## An audit letter is about the LEDGER's books,
 ## not a place — its button opens the LEDGER on a lens that draws the flow.
 func test_an_audit_letter_opens_the_ledger() -> void:
 	session.run(&"start_campaign", [42])

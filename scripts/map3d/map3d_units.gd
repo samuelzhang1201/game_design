@@ -35,7 +35,7 @@ static func height_m(repo: DataRepository, fov_deg: float, view_h_px: float, ref
 
 
 ## A piece ({node, anims}) shown or hidden; its AnimationPlayers run only while
-## it is shown (perf 2026-10-02; under the LEDGER or the WAR ROOM the view stops).
+## it is shown (under the LEDGER or the WAR ROOM the view stops).
 static func show_piece(piece: Dictionary, on: bool, animate: bool = true) -> void:
 	(piece["node"] as Node3D).visible = on
 	var active := on and animate
@@ -57,8 +57,7 @@ static func as_counters(repo: DataRepository, meta: Dictionary, camera_distance_
 
 
 ## That height as a scale on the model's own metres, times `size`
-## (data/screens/map3d/army_art.csv): one arm may stand bigger than the rest (all 1 since
-## the 2026-09-27 "1.5倍不合适").
+## (data/screens/map3d/army_art.csv): one arm may stand bigger than the rest (all 1 now).
 static func scale_for(repo: DataRepository, fov_deg: float, view_h_px: float, ref_m: float,
 		model_h_m: float, size: float = 1.0) -> float:
 	if model_h_m <= 0.0:
@@ -71,7 +70,7 @@ static func scale_for(repo: DataRepository, fov_deg: float, view_h_px: float, re
 ## world heading, never the camera's live pose, so a pan turns no piece.
 const REST := Vector2(0.0, 1.0)
 ## How far, world metres, the DRAWN piece must go from where its heading was last taken before it
-## turns (sub-metre creep or a halt keeps it; 2026-10-10: 应当固定向他们之前前进的方向).
+## turns (sub-metre creep or a halt keeps it: they face the way they were going).
 const TRACK_MIN_M := 0.5
 
 
@@ -159,11 +158,11 @@ static func snap_m(repo: DataRepository, state: GameState, code: String, meta: D
 	return day_world_m(repo, state, code, meta) * repo.bal("map3d_unit_snap_days")
 
 
-## Where a piece samples the ground (斜面上兵人的一
-## 部分会被地图盖住): its centre, an inner ring and its own outline — an
-## ellipse of its half extents (stand_extent), so a horse's long axis is
-## sampled where it actually reaches — turned by the piece's yaw and scaled to
-## the size it is drawn at. Offsets in world XZ from the piece's centre.
+## Where a piece samples the ground: its centre, an inner ring and its own
+## outline — an ellipse of its half extents (stand_extent), so a horse's long
+## axis is sampled where it actually reaches — turned by the piece's yaw and
+## scaled to the size it is drawn at. Offsets in world XZ from the piece's
+## centre.
 static func footprint(half_extents: Vector2, yaw: float, k: float, ring: int) -> PackedVector2Array:
 	var out := PackedVector2Array([Vector2.ZERO])
 	for share: float in [0.5, 1.0]:

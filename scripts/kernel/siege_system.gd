@@ -1,9 +1,8 @@
 class_name SiegeSystem
 extends RefCounted
-## The siege (spec docs/superpowers/specs/2026-10-07-enemy-ai-and-battle-design.md
-## §5.1-5.2). A host in mode SIEGE (EnemyAi sets it on arrival) sits before a
-## town the player's regiments GARRISON (ArmyGround.garrison_town) and wears
-## it down a day at a time:
+## The siege. A host in mode SIEGE (EnemyAi sets it on arrival) sits before a town
+## the player's regiments GARRISON (ArmyGround.garrison_town) and wears it down a
+## day at a time:
 ##
 ##   step  = siege_rate x A / (A + D)        (0 when A + D == 0)
 ##   gain  = step, + step x siege_starve_bonus_permille / 1000 while the town
@@ -13,7 +12,7 @@ extends RefCounted
 ## A = the besiegers' columns at the town, ArmyPower.power "attack"; D = the
 ## garrison's ArmyPower.power "defend" (the town's works are inside it). Every
 ## siege_assault_days days of siege the host STORMS the town: the assault is the
-## ordinary town battle (Ruling 3), let through BattleSystem by the record's
+## ordinary town battle, let through BattleSystem by the record's
 ## `assault` flag (assault_armed); each of its rounds moves the siege by its tier's `siege`
 ## column (data/battle/battle_outcomes.csv). At 1000, or with the garrison slain to the
 ## last man, the town falls — at the MANOR level (capture): the province, its
@@ -22,12 +21,11 @@ extends RefCounted
 ##
 ## The figures live on the town's record (SiegeRecord, GameState.sieges:
 ## progress, days, assault, assault_due, starved); a besieger's mind keeps
-## only siege_id, until the siege's end is told. The record's SIDES drive it
-## (player siege spec §5, §7, step 3): its attacker besieges with the hosts'
-## stationed columns and the record's own `units` (a crown besieger), its
-## defender holds the town with defenders_of. A town taken is OCCUPIED
-## (GameState.occupations[town], either side's); its holder (holder_of) is
-## the occupier until it is freed.
+## only siege_id, until the siege's end is told. The record's SIDES drive
+## it: its attacker besieges with the hosts' stationed columns and the
+## record's own `units` (a crown besieger), its defender holds the town with
+## defenders_of. A town taken is OCCUPIED (GameState.occupations[town],
+## either side's); its holder (holder_of) is the occupier until it is freed.
 
 const SIEGE := "SIEGE"
 const HOLD := "HOLD"
@@ -319,7 +317,7 @@ static func starving(repo: DataRepository, state: GameState, town: String) -> bo
 
 ## The events settle_day returns that make a letter's line: the siege_* kinds
 ## but the quiet day's wearing down and the crown's own sieges (siege_ours_*:
-## their letters ride by the commander's courier, player siege spec §9), and a
+## their letters ride by the commander's courier), and a
 ## fall's cost (defeat_*, DefeatSystem); host_mode events are EnemyAi's.
 static func news(events: Array) -> Array:
 	return events.filter(func(e: Dictionary) -> bool:
@@ -381,7 +379,7 @@ static func settle_day(repo: DataRepository, state: GameState, battle_events: Ar
 			if mind.has("siege_id"):
 				_lifted(repo, state, h, mode.to_lower(), events)
 	_crown_sieges(repo, state, battle_events, events)
-	# a siege over, its militia stand down and its woken units go back (spec §5, §8)
+	# a siege over, its militia stand down and its woken units go back (§8)
 	events.append_array(TownMilitia.stand_down(repo, state))
 	events.append_array(TownMilitia.send_back(repo, state))
 	return events
@@ -441,12 +439,12 @@ static func capture(repo: DataRepository, state: GameState, host_code: String, e
 		host_label(repo, host_code), host_code, besiegers(repo, state, town), [], events)
 
 
-## The fall of `town` to `attacker`, either side's (player siege spec §7): the
-## assault under way there is called off (the attacker's side the victor); the
-## manors move (_occupy: a fresh occupation, or the town taken back from its
-## occupier); the defenders leave — a crown garrison marches out, an
-## occupying host in HOLD there turns home; the besieging hosts turn HOLD;
-## the crown's record is closed. A fall of a crown town then costs the crown
+## The fall of `town` to `attacker`, either side's: the assault under way
+## there is called off (the attacker's side the victor); the manors move
+## (_occupy: a fresh occupation, or the town taken back from its occupier);
+## the defenders leave — a crown garrison marches out, an occupying host in
+## HOLD there turns home; the besieging hosts turn HOLD; the crown's record is
+## closed. A fall of a crown town then costs the crown
 ## (DefeatSystem.on_town_lost). Returns siege_fallen (siege_ours_taken for a
 ## crown besieger); `events` gets the host_mode events, then the defeat's.
 static func _take(repo: DataRepository, state: GameState, town: String, attacker: String, defender: String,
@@ -493,14 +491,14 @@ static func _take(repo: DataRepository, state: GameState, town: String, attacker
 	if attacker == player and state.sieges.has(id):
 		state.sieges.erase(id)
 	if defender == player:
-		# what the fall costs the crown, once the manors have moved (spec §6)
+		# what the fall costs the crown, once the manors have moved
 		events.append_array(DefeatSystem.on_town_lost(repo, state, town, lead))
 	return {"kind": (OURS + "taken") if attacker == player else "siege_fallen", "host": lead, "town": town,
 		"day": state.absolute_day(), "progress": maxi(progress, 1000), "days": days, "reason": reason,
 		"garrison_out": out, "opinion": gains["opinion"], "sack": gains["sack"]}
 
 
-## What a capture gives the crown (spec §7), once per occupation
+## What a capture gives the crown, once per occupation
 ## (GameState.town_takes {town, day}, the occupation's day):
 ##  - the council: each seat +round(battle_victory_opinion x (1 + w)), w the
 ##    OpinionDrift.weight of TOWN_TAKEN (the mirror of DefeatSystem's loss), so
@@ -690,8 +688,7 @@ static func _go_home(repo: DataRepository, state: GameState, host_code: String, 
 
 ## One town's siege day: an AI record kept by its leading host `lead`, or —
 ## `lead` "" — the crown's record `id`. The same rules for both sides; the
-## crown's has no assault timer (an assault is owed only by order, player
-## siege spec §4.4) and its events are siege_ours_*.
+## crown's has no assault timer (an assault is owed only by order) and its events are siege_ours_*.
 static func _siege_day(repo: DataRepository, state: GameState, lead: String, id: String, battle_events: Array,
 		events: Array) -> void:
 	var crown := lead == ""
@@ -750,10 +747,10 @@ static func _siege_day(repo: DataRepository, state: GameState, lead: String, id:
 	if progress >= 1000:
 		_fall(repo, state, lead, id, hosts, events)
 		return
-	# the men's plan for today (spec §4, SiegeTactics), the engines and the
-	# bombardment against the repair (§4.2), then the blockade's
-	# day (spec §4.1): entries close, the stores move, and a
-	# starving garrison may yield under the laws, handing the town over
+	# the men's plan for today (SiegeTactics), the engines and the
+	# bombardment against the repair (§4.2), then the blockade's day:
+	# entries close, the stores move, and a starving garrison may yield
+	# under the laws, handing the town over
 	var sid := id if crown else SiegeRecord.of_town(state, town)
 	SiegeTactics.day(repo, state, sid)
 	SiegeTactics.bombard(repo, state, sid)

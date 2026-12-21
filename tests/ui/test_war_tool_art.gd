@@ -14,7 +14,7 @@ func test_the_table_has_every_tool_and_the_scroll() -> void:
 		assert_true(t.of(k) is Texture2D, "%s is a texture in war_tool_art.tres" % k)
 
 
-## Item 15 (R4): the pale-yellow smear was the Hand slot's glyph; Phase E4
+## Item 15: the pale-yellow smear was the Hand slot's glyph; Phase E4
 ## deletes Row/Hand and Row/Sep0 in the editor. Pending until then, so the step
 ## is not forgotten.
 func test_the_roll_has_no_hand_slot() -> void:
@@ -45,7 +45,7 @@ func test_a_crayon_is_inked_in_its_own_colour_and_the_hand_in_the_pale_ink() -> 
 	assert_eq(red.glyph_colour(), red.stick_color)
 	assert_eq(blue.glyph_colour(), blue.stick_color)
 	assert_ne(red.inked_glyph(), blue.inked_glyph(), "each crayon is inked in its side's colour")
-	var hand := roll.slot("hand")   # R4: the roll needs no hand slot; if one stands, it is pale
+	var hand := roll.slot("hand")   # the roll needs no hand slot; if one stands, it is pale
 	if hand != null:
 		assert_eq(hand.glyph_colour(), hand.glyph_ink)
 	# the inking itself, on a drawing made here (CI's headless renderer reads no

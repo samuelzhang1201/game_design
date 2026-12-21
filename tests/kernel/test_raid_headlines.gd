@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The news bar's raid lines (加一行劫掠进 Log):
+## The news bar's raid lines:
 ## RaidSystem.headlines turns the day's raid_begin and raid_spoils events into
 ## one message each (news.raid.*); in words the bound raider realm is filled
 ## in. It says nothing for the quiet raid_day or a host_mode event.

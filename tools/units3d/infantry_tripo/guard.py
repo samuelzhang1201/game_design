@@ -85,7 +85,7 @@ W0 = Matrix.Translation(Vector(P["shield_c"])) @ (F_T @ F_R.transposed()).to_4x4
 S_L = REST["upperarm.L"].translation
 GRIP_L = W0 @ (C_R - N_R * P["grip_back"]) + Vector(P["grip_shift_L"])
 # where the shaft passes: on the rim (via_up ~1, via_front 0), or before the shield's face (the
-# reference, 2026-09-29: the spear held high and driven down across the front of the shield)
+# reference: the spear held high and driven down across the front of the shield)
 RIM = W0 @ (C_R + U_R * (HALF * P["via_up"]) + N_R * P["via_front"] + (F_R @ Vector((1, 0, 0))) * P["rim_side"])
 print("guard: shield centre %s, rim %s, left grip %s" % (tuple(round(x, 3) for x in (W0 @ C_R)), tuple(round(x, 3) for x in RIM), tuple(round(x, 3) for x in GRIP_L)))
 

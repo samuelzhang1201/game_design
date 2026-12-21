@@ -1,9 +1,9 @@
 class_name Map3DContext
 extends RefCounted
-## What every piece of the 3D map shares (spec 2026-09-20 §1): the data, the
+## What every piece of the 3D map shares: the data, the
 ## built world's metadata, the camera and its pose, the terrain, the live
 ## state and the scales — so a layer never reaches for the session or
-## for the view. Map3DView makes one at load; an editor preview (Task 22)
+## for the view. Map3DView makes one at load; an editor preview
 ## makes one from the pack alone.
 
 
@@ -43,7 +43,7 @@ func _init(p_repo: DataRepository, p_meta: Dictionary, p_world: Node3D = null) -
 		terrain = world.get_node_or_null("Terrain3D")
 
 
-## The built world at `scene_path` — Map3DWorldLoader.instance (Task 14).
+## The built world at `scene_path` — Map3DWorldLoader.instance.
 static func instance_world(scene_path: String) -> Node3D:
 	return Map3DWorldLoader.instance(scene_path)
 
@@ -108,8 +108,8 @@ func marked_burgs() -> Array:
 	return _marked
 
 
-## Every marked burg's ground point, read ONCE at load (spec §1: the data
-## never moves, so nothing asks the terrain per frame).
+## Every marked burg's ground point, read ONCE at load (the data never
+## moves, so nothing asks the terrain per frame).
 func settle_ground() -> void:
 	_burg_ground.clear()
 	for code: String in marked_burgs():
@@ -125,7 +125,7 @@ func burg_ground(code: String) -> Vector3:
 	return _burg_ground[code]
 
 
-## A fixed pack point's ground, looked up once (cells, landmarks — Ruling 4).
+## A fixed pack point's ground, looked up once (cells, landmarks).
 func pack_ground(pack_px: Vector2) -> Vector3:
 	if not _pack_ground.has(pack_px):
 		_pack_ground[pack_px] = ground_of_pack(pack_px)
@@ -136,7 +136,7 @@ func cell_ground(id: int) -> Vector3:
 	return pack_ground(MapTerrain.cell_center(repo, repo.cells[id]))
 
 
-## The build's baked houses, grouped by burg (spec 2026-09-20 §3), parsed once
+## The build's baked houses, grouped by burg, parsed once
 ## (Map3DAssetCache); a build without them is {} and no houses are drawn.
 func houses() -> Dictionary:
 	if not _houses_loaded:

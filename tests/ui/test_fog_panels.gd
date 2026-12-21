@@ -1,6 +1,5 @@
 extends SessionTest
-## No panel shows a true figure about land the crown does not control
-## (spec 2026-09-28 §1 "Closing the leaks"). A
+## No panel shows a true figure about land the crown does not control. A
 ## BarChart draws its rows on its own canvas (draw_string), never as
 ## Label/Button nodes or a tooltip_text property, and a Tree's cells live in
 ## TreeItems, which are not Nodes at all — so a naive Node-tree text walk
@@ -101,7 +100,7 @@ func test_the_manor_master_shows_no_foreign_figures() -> void:
 			break
 
 
-## I4 / Ruling 14 (final review): a spy's count is the headcount within
+## A spy's count is the headcount within
 ## spy_radius_km of ONE point — never a kingdom's strength. The kingdom's
 ## row keeps its common-talk magnitude, and the newest sighting inside it is
 ## a line of its own beneath, saying where and when it was seen.

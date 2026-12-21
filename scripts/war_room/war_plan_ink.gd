@@ -1,7 +1,6 @@
 class_name WarPlanInk
 extends RefCounted
-## The staff's strokes (WarPlans) as one sheet's plan layer (spec
-## 2026-10-07-war-room-annotations-and-planning-pieces §2.5), in that sheet's
+## The staff's strokes (WarPlans) as one sheet's plan layer, in that sheet's
 ## texture px, every width a table millimetre (`war_plan_*_mm`): CRAYON
 ## polygons (an axis arrow's band and head, a front's line and teeth) the
 ## painter fills with the wax tooth, PEN lines (phase lines, objective rings)
@@ -69,7 +68,7 @@ static func add(repo: DataRepository, out: Dictionary, s: Dictionary, kind: Dict
 		var body := WarPlanGeometry.cut(path, 0.0, maxf(neck, 0.0))
 		var w := (repo.bal("war_plan_arrow_tail_mm") + repo.bal("war_plan_arrow_neck_mm")) * 0.5 * mm
 		if dashed:
-			# a dash a few widths long, or the broad band breaks into squares (critic 2026-10-08)
+			# a dash a few widths long, or the broad band breaks into squares
 			for d: PackedVector2Array in WarPlanGeometry.dashes(body, maxf(repo.bal("war_plan_dash_mm") * mm, w * 2.5),
 					maxf(repo.bal("war_plan_gap_mm") * mm, w * 0.8)):
 				_band(out, d, w, colour)

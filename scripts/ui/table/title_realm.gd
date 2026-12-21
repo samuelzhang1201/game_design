@@ -59,7 +59,7 @@ func _ready() -> void:
 func is_open() -> bool:
 	return _open
 
-## The map's load a step a frame (Map3DView.load_step; 2026-10-10: the
+## The map's load a step a frame (Map3DView.load_step: the
 ## title never stalls for the whole of it), then shown as a picture.
 func _open_step() -> void:
 	if view.load_step():

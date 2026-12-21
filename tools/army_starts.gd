@@ -1,7 +1,5 @@
 extends RefCounted
-## The opening regiments of the game's own arms (data/army/game_arm_starts.csv; spec
-## docs/superpowers/specs/2026-11-20-heavy-infantry-arm-design.md, "Opening regiments"; the share
-## rule: 2026-11-26-militia-arm-design.md): which
+## The opening regiments of the game's own arms (data/army/game_arm_starts.csv): which
 ## kingdom gets how many, how large, standing where. Pure and deterministic (fixed order, whole
 ## numbers but for the pack's own coordinates), so tools/import_azgaar.gd writes the same rows on
 ## every import and `--starts-only` re-derives them on a committed pack. The rule itself is the

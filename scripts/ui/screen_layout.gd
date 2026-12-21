@@ -1,6 +1,6 @@
 class_name ScreenLayout
 extends RefCounted
-## The gameplay screens' shared frame (user rulings 2026-09-09): a left
+## The gameplay screens' shared frame: a left
 ## column that is always on, the map filling the middle, and ONE right slot
 ## that is empty by default — the council column takes it when the player
 ## enters the council (the ENTER THE COUNCIL handle on the right edge) — and

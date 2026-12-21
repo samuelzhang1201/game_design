@@ -1,7 +1,7 @@
 class_name LocationView
 extends Control
-## One location's visual as a self-contained scene (user ruling 2026-08-30:
-## each location is a scene), mirroring CharacterPortrait's pattern so art
+## One location's visual as a self-contained scene (each location is a
+## scene), mirroring CharacterPortrait's pattern so art
 ## can be dropped in per location without touching any screen:
 ##   1. Open the location's scene in scenes/locations/ (e.g. war_room.tscn).
 ##   2. Add your art as a child node named exactly "CustomArt".

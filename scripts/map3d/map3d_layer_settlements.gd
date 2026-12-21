@@ -1,7 +1,7 @@
 @tool
 class_name Map3DLayerSettlements
 extends Node3D
-## Settlement markers as their own layer (spec 2026-09-20 §1, node
+## Settlement markers as their own layer (node
 ## Viewport/Markers): one MultiMesh of billboard rings per settlement group,
 ## each over the ground under its burg, plus a hidden gold ring for the
 ## current selection (was Map3DView._place_markers / _ring_material /
@@ -22,7 +22,7 @@ const SELECTED_RING_ALWAYS_M := 1000000.0
 ## The clicked settlement's ring is this much larger than its dot.
 @export var selected_ring_scale := 1.5
 
-## Editor preview (Task 22): every marked burg's ring, from the pack alone.
+## Editor preview: every marked burg's ring, from the pack alone.
 @export var preview := false: set = set_preview
 
 var ctx: Map3DContext
@@ -72,7 +72,7 @@ func preview_build(p_ctx: Map3DContext) -> void:
 func build() -> void:
 	_ring_mats.clear()
 	# Only what a build (or a preview) made: an AUTHORED child is never
-	# touched, so its deletion could never be saved (Task 22 review).
+	# touched, so its deletion could never be saved.
 	Map3DPreview.clear_generated(self)
 	_selected_ring = null
 	var by_group: Dictionary = {}

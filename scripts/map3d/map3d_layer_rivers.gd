@@ -1,7 +1,7 @@
 @tool
 class_name Map3DLayerRivers
 extends MeshInstance3D
-## The 3D map's rivers as their own layer (spec 2026-09-20 §1, node
+## The 3D map's rivers as their own layer (node
 ## Viewport/Rivers): rivers.json beside the built scene (tools/map3d), drawn
 ## as one ribbon mesh in water_river.gdshader; none without the file. Split
 ## at each lake exit (Map3DRivers.parse) so a jump in the water line never
@@ -13,7 +13,7 @@ extends MeshInstance3D
 ## The rivers' look (shader, ripples, render priority); every number is bound below.
 const RIVER_MAT := preload("res://scenes/map3d/materials/water_river.tres")
 
-## Editor preview (Task 22): the build's rivers.json, drawn as the game draws it.
+## Editor preview: the build's rivers.json, drawn as the game draws it.
 @export var preview := false: set = set_preview
 
 var ctx: Map3DContext
@@ -63,7 +63,7 @@ func preview_build(p_ctx: Map3DContext) -> void:
 
 ## The rivers' ribbon arrays and their drawn courses for `scene_path`'s
 ## rivers.json ({arrays: [] , courses: []} without the file): what build()
-## draws and what tools/map3d/bake_layers.gd saves (Task 20).
+## draws and what tools/map3d/bake_layers.gd saves.
 static func arrays_for(p_ctx: Map3DContext, scene_dir: String, step: float) -> Dictionary:
 	var path := scene_dir.path_join("rivers.json")
 	if not FileAccess.file_exists(path):

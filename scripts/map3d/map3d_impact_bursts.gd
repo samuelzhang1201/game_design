@@ -1,8 +1,7 @@
 class_name Map3DImpactBursts
 extends RefCounted
-## The pooled one-shot bursts at a blow's meeting point (spec
-## 2026-11-21-infantry-melee-scrum-design.md): sparks on a block, dust on a hit,
-## each kind a one-shot GPUParticles3D scene authored in the editor
+## The pooled one-shot bursts at a blow's meeting point: sparks on a block, dust
+## on a hit, each kind a one-shot GPUParticles3D scene authored in the editor
 ## (`GameArt.IMPACT_BURSTS`, an ArtTable by kind) in FIGURE HEIGHTS: a burst is
 ## sized to the pair's figure height, its node scaled (spread and speed) and its
 ## own copy of the quad sized (the particles; a node's scale never reaches

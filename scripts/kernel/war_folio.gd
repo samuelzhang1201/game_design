@@ -1,11 +1,10 @@
 # scripts/kernel/war_folio.gd
 class_name WarFolio
 extends RefCounted
-## The WAR ROOM folio's right page and drill tabs (spec
-## 2026-10-01-war-room-design §4). Sections are data/screens/war_room/war_folio_sections.csv
-## rows, each with a builder here; every figure is gated by Intel (exact for
-## the crown's own, so intel P2's blur reaches the folio unchanged). Training
-## shows only as its grade word. No history: nothing stores it.
+## The WAR ROOM folio's right page and drill tabs. Sections are
+## data/screens/war_room/war_folio_sections.csv rows, each with a builder here; every figure
+## is gated by Intel (exact for the crown's own, so intel's blur reaches the folio
+## unchanged). Training shows only as its grade word. No history: nothing stores it.
 
 const BUILDERS := ["composition", "arms", "morale", "supply", "ground", "march"]
 
@@ -89,7 +88,7 @@ static func brief(repo: DataRepository, state: GameState, code: String) -> Dicti
 		"metres": ArmyTerrain.elevation_of(repo, reg, state)})))
 	var order := ArmyRoute.order_of(repo, state, code)
 	var shown := order
-	# the garrison is the seat's alone (spec 2026-10-07-army-split-and-ground §4.1)
+	# the garrison is the seat's alone
 	if order == ArmySystem.ORDER_GARRISON and ArmyGround.seated_in(repo, state, code) == "":
 		shown = "camped" if ArmyGround.camped_by(repo, state, code) != "" else "camp"
 	var said := order_word(shown)
@@ -122,8 +121,8 @@ static func _state_of(repo: DataRepository, state: GameState, code: String, reg:
 	return st if not st.is_empty() else ArmySystem.starting_state(repo, reg)
 
 
-## The rows foraging and desertion add (spec 2026-10-10-foraging-and-desertion
-## §4; labels and words are messages, conduct.*): how the unit is living, and its deserters.
+## The rows foraging and desertion add (labels and words are messages, conduct.*): how the
+## unit is living, and its deserters.
 static func conduct_rows(repo: DataRepository, state: GameState, code: String) -> Array:
 	var st := Units.record_or_start(repo, state, code)
 	var rows: Array = []
@@ -232,7 +231,7 @@ static func _morale(repo: DataRepository, state: GameState, code: String, reg: D
 	var st := _state_of(repo, state, code, reg)
 	var score := ArmyStores.supply_score(repo, int(st["supplies"]), ArmyStores.supply_use(repo, reg, state))
 	var garrison := ArmyGround.seated_in(repo, state, code) != ""
-	# the camp laws it follows add their mark (laws spec §4.1), as settle_month does
+	# the camp laws it follows add their mark, as settle_month does
 	var laws := LawEffects.unit_mark(repo, state, code)
 	var mark := clampi(ArmyStores.morale_mark(repo, score, garrison) + laws, 0, 100)
 	var rows: Array = [_row(Msg.make("war.folio.label.morale"), Msg.make("war.folio.morale_of", {"morale": int(st["morale"])})),
@@ -321,7 +320,7 @@ static func _march(repo: DataRepository, state: GameState, code: String, reg: Di
 	var supplies_pct := clampi(score, 0, 1000) / 10
 	var grade: Variant = ArmySystem.training_grade(repo, int(st["training"]))
 	# the four parts of readiness (ArmySystem.readiness_permille): the arm is
-	# always whole; training stays hidden, its grade word only (spec §4)
+	# always whole; training stays hidden, its grade word only
 	var rows: Array = [_row(Msg.make("war.folio.label.pace"), Msg.make("war.folio.km_day", {"km": "%.1f" % ArmyRoute.speed_km_per_day(repo, state, code)})),
 		_row(Msg.make("war.folio.label.ground_pace"), ArmyTerrain.ground_word(repo, state, reg)),
 		_row(Msg.make("war.folio.label.readiness"), "%d%%" % readiness),
@@ -334,7 +333,7 @@ static func _march(repo: DataRepository, state: GameState, code: String, reg: Di
 		_row(Msg.make("war.folio.label.training"), grade)]
 	var order := ArmyRoute.order_of(repo, state, code)
 	# a standing unit: the garrison is the seat's alone, the rest are camped
-	# round its town or in the field (spec 2026-10-07-army-split-and-ground §4.1)
+	# round its town or in the field
 	var shown := order
 	if order == ArmySystem.ORDER_GARRISON and ArmyGround.seated_in(repo, state, code) == "":
 		shown = "camped" if ArmyGround.camped_by(repo, state, code) != "" else "camp"

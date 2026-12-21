@@ -2,17 +2,16 @@ class_name ArmyStores
 extends RefCounted
 ## A regiment's supplies and morale: what it uses a month, what it eats a day,
 ## the days its stores last and the load it carries, and how hunger and
-## stores move its morale (spec 2026-10-07-army-supply-lines). Static and pure;
+## stores move its morale. Static and pure;
 ## the month's settlement is ArmySystem.settle_month.
 
 ## Supplies a regiment uses in a month: living personnel weighted by identity
-## (noble_quality.csv) times the per-head use and height
-## tier of the cell it stands on NOW (position_of; the pack's own quarters
-## when `state` is null — a campaign's opening stores, a regiment with no
-## state) (data/army/army_height_supply.csv, spec 2026-09-19-map3d-heights §2) —
-## a fleet is not scaled. ONE rounding, at the end (review):
-## two per-mille divisions in a row lost heads a first
-## regiment's worth of supply to truncation twice.
+## (noble_quality.csv) times the per-head use and height tier of the cell it
+## stands on NOW (position_of; the pack's own quarters when `state` is null —
+## a campaign's opening stores, a regiment with no state)
+## (data/army/army_height_supply.csv) — a fleet is not scaled. ONE rounding,
+## at the end: two per-mille divisions in a row lost heads a first regiment's
+## worth of supply to truncation twice.
 static func supply_use(repo: DataRepository, reg: Dictionary, state: GameState = null) -> int:
 	var supply_milli := ArmySystem.personnel_capacity(repo, reg) * 1000 if state == null else int(
 		MilitaryQuality.profile(repo, state, String(reg.get("regiment_code", "")))["supply_milli"])
@@ -29,8 +28,7 @@ static func supply_use(repo: DataRepository, reg: Dictionary, state: GameState =
 
 ## The supplies a regiment eats on day `day` (1..DAYS_PER_TICK) of a month
 ## whose use is `use`: the month spread over its days in whole supplies, so
-## the thirty days sum to exactly `use` (每天都在以一定速率
-## 减少).
+## the thirty days sum to exactly `use`.
 static func day_bite(use: int, day: int) -> int:
 	var n := Calendar.DAYS_PER_TICK
 	var d := clampi(day, 1, n)
@@ -60,8 +58,8 @@ static func eat_one(repo: DataRepository, state: GameState, reg: Dictionary, ent
 	entry["supplies"] = maxi(0, int(entry["supplies"]) - day_bite(supply_use(repo, reg, state), state.day))
 
 
-## Whole days a regiment's `supplies` last at `use` a month (spec
-## 2026-10-07-army-supply-lines §2.1): never saved, always read off the units.
+## Whole days a regiment's `supplies` last at `use` a month: never saved,
+## always read off the units.
 static func days_in_hand(supplies: int, use: int) -> int:
 	if use <= 0:
 		return 999
@@ -96,7 +94,7 @@ static func stores_permille(_repo: DataRepository, supplies: int, use_per_month:
 	return clampi(maxi(supplies, 0) * Calendar.DAYS_PER_TICK * 1000 / (use_per_month * full), 0, 1000)
 
 ## A day of hunger for every land regiment of the player's realm, in code
-## order (spec §3.7): under army_supply_low_days days in hand morale falls
+## order: under army_supply_low_days days in hand morale falls
 ## army_morale_hungry_day, at none army_morale_starving_day instead.
 static func hunger_day(repo: DataRepository, state: GameState) -> void:
 	var codes := state.regiments.keys()
@@ -119,9 +117,8 @@ static func hunger_day(repo: DataRepository, state: GameState) -> void:
 		entry["morale"] = maxi(0, int(entry["morale"]) - loss)
 
 
-## Where a regiment's morale is heading (spec 2026-09-30-ledger-supply-design
-## §4): from army_morale_starving with no stores to army_morale_fed with
-## full ones, higher in garrison.
+## Where a regiment's morale is heading: from army_morale_starving with no
+## stores to army_morale_fed with full ones, higher in garrison.
 static func morale_mark(repo: DataRepository, score: int, garrison: bool) -> int:
 	var lo := int(repo.bal("army_morale_starving"))
 	var hi := int(repo.bal("army_morale_fed"))
@@ -147,7 +144,7 @@ static func morale_band(repo: DataRepository, score: int) -> String:
 	return ""
 
 
-## Supplies as a score, per mille (spec 2026-10-07-army-supply-lines §3.6):
+## Supplies as a score, per mille:
 ## full at army_supply_low_days days in hand or more, falling linearly to 0
 ## at none — only a hungry column is slowed and loses heart. A banner that
 ## uses nothing never runs short.

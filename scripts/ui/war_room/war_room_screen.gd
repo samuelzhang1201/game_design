@@ -1,13 +1,13 @@
 class_name WarRoomScreen
 extends Control
-## The WAR ROOM screen (spec 2026-10-01-war-room-design §1):
+## The WAR ROOM screen:
 ## laid exactly over the map panel (GameRoot fits it) like the LEDGER, so the
 ## left column keeps FACTS and the right column the council (invariant 10).
 ## The only WAR ROOM piece that touches the session: it binds the view, redraws it
 ## after a state change (at most once a frame), opens a chosen regiment's
 ## folio docked in its upper-left, and runs orders through the map's own
-## ArmyOrderMenu — an order is a blue arrow drawn for the selected regiments
-## (spec 2026-10-08-war-room-draw-orders): the stroke is fitted into a route
+## ArmyOrderMenu — an order is a blue arrow drawn for the selected regiments:
+## the stroke is fitted into a route
 ## (WarOrderSketch) and the march's confirm opens with it.
 
 ## This view's session: the nearest provider above it, found once as the view
@@ -22,15 +22,13 @@ var _board_vp: SubViewport
 var _board_screen: MissiveScreen
 var _margin_sig: Array = []   # [sheet, the off-sheet (code, sheet) pairs, none on this sheet] last filled
 ## Where the 3D map DRAWS each regiment, pack px (Map3DView.unit_pack_positions):
-## the room's pieces stand there (war room的军队单位位置一定要
-## 和大地图一致). Read on open and after each state change; the clock is held
-## while the room is open, so no day moves it in between.
+## the room's pieces stand there. Read on open and after each state change; the
+## clock is held while the room is open, so no day moves it in between.
 var _drawn: Dictionary = {}
 ## Where `_drawn` comes from: the map under the room (_map_drawn); a test hands
 ## in its own (the suite has no 3D map).
 var drawn_source := Callable()
-## The plans' menus, form, name box, tool roll and keys (spec
-## 2026-10-07-war-room-annotations-and-planning-pieces).
+## The plans' menus, form, name box, tool roll and keys.
 var _plans := WarPlanDesk.new()
 
 @onready var _view: WarRoomView = %View
@@ -66,7 +64,7 @@ func _ready() -> void:
 	_orders.id_pressed.connect(func(id: int) -> void:
 		if id == ArmyOrderMenu.EDIT and _orders.aiming() != "":
 			_view.plan_input().select("blue", [_orders.aiming()]))
-	_orders.drafting = true   # orders given in the room are drafts until sealed (spec 2026-10-02-war-room-v2 §3.1)
+	_orders.drafting = true   # orders given in the room are drafts until sealed
 	_view.sheet_requested.connect(_view.swap_to)
 	_view.sheet_laid.connect(_on_laid)
 	_folio.escape_closes = false   # Esc is the desk's: the stick, a chosen stroke, the selection, then the book
@@ -153,8 +151,7 @@ func open() -> void:
 		_view.set_caps_font(UiPalette.role_font("header"))
 		session.on(&"plans_changed", _view.refresh_plans)
 		_plans.bind(self, _view, %GroundMenu, %PlanForm, %PlanName, %ToolRoll, slip, _orders)
-	# the clock stops and nothing starts it while the room is open 
-	# (进入war room时间也一直是暂停的，无法继续，直到下达命令并退出)
+	# the clock stops and nothing starts it while the room is open
 	session.clock.hold("war_room")
 	_drawn = _read_drawn()
 	visible = true
@@ -168,7 +165,7 @@ func open() -> void:
 
 
 ## Facing the easel, the margin's slips would lie over the board: they make
-## way, and Back to the table stands in the top row (spec §1.3).
+## way, and Back to the table stands in the top row.
 func _show_board_chrome(on: bool) -> void:
 	if on:
 		# an armed march (MARCH… from the menu, or a destination waiting for
@@ -193,7 +190,7 @@ func board_screen() -> MissiveScreen:
 	return _board_screen
 
 
-## The easel's board (spec 2026-10-02-war-room-v2 §1.3): the Missive screen,
+## The easel's board: the Missive screen,
 ## board-only, in its own SubViewport whose texture the panel wears; rendered
 ## only while it is seen (_process).
 func _build_board() -> void:
@@ -312,7 +309,7 @@ func _dress_leather() -> void:
 
 
 ## One flat button per regiment off this sheet ("label → numeral") that lays
-## its sheet; an empty sheet says so (spec §6).
+## its sheet; an empty sheet says so.
 func _fill_margin() -> void:
 	var series := WarSheets.series(session.kernel.data)
 	var sheet := _view.sheet_key()
@@ -373,8 +370,8 @@ func request_close() -> void:
 		close()
 
 
-## Ask before leaving with drafts on the table (spec 2026-10-02-war-room-v2
-## §3.2); `then` runs once the room is left.
+## Ask before leaving with drafts on the table; `then` runs once the room
+## is left.
 func ask_leave(then: Callable) -> void:
 	_leave_then = then
 	(%LeavePrompt as WarLeavePrompt).open()
@@ -418,14 +415,14 @@ func _on_sealed(_result: Dictionary) -> void:
 
 
 ## `animate` false when the screen under the room is being replaced: its
-## column (and the report captured from it) is gone (final review I3).
+## column (and the report captured from it) is gone.
 func close(animate := true) -> void:
 	if not visible:
 		return
 	(%HoverSlip as WarHoverSlip).hide_slip()   # not rolled up with the room's picture
 	# the room as it hangs now: it rolls back up off the screen beneath 
 	# (the hanging scroll); none when the screen beneath is being
-	# replaced (final review I3: nothing is drawn over the new screen)
+	# replaced (nothing is drawn over the new screen)
 	var picture := WarScrollReveal.capture(get_viewport(), get_global_rect()) if animate else null
 	var rect := get_global_rect()
 	(%LeavePrompt as WarLeavePrompt).visible = false   # a forced close answers no question
@@ -468,15 +465,14 @@ func _process(_delta: float) -> void:
 			_board_vp.render_target_update_mode = want
 
 
-## The pointer rested on the table: read the ground for the chosen regiment
-## (spec 2026-10-07-war-room-scale-hover §4).
+## The pointer rested on the table: read the ground for the chosen regiment.
 func _on_ground_hovered(pack_px: Vector2, screen_px: Vector2) -> void:
 	var r := WarGround.reading(session.kernel.data, session.kernel.state, pack_px, _view.selected_army())
 	_show_slip(WarGround.lines(session.kernel.data, r), screen_px)
 
 
 ## The pointer rested on a piece: the one unit it stands for (one piece a
-## unit, spec 2026-10-07-army-split-and-ground §5.4), its combat figures
+## unit), its combat figures
 ## (WarPieceSlip).
 func _on_piece_hovered(code: String, screen_px: Vector2) -> void:
 	_show_slip(WarPieceSlip.lines(session.kernel.data, WarPieceSlip.reading(session.kernel.data, session.kernel.state, [code])), screen_px)
@@ -497,8 +493,7 @@ func _show_slip(lines: Array, view_px: Vector2, left := false) -> void:
 	slip.show_lines(lines, origin + view_px, Rect2(origin, _view.size), left)
 
 
-## A piece picked (左上角显示缩小的书, no card beside it —
-## the hover slip has said it already): its folio opens docked in the room's
+## A piece picked (no card beside it — the hover slip has said it already): its folio opens docked in the room's
 ## upper-left, or swaps to it, and the margin slip steps right of the book.
 func _on_piece(code: String) -> void:
 	(%HoverSlip as WarHoverSlip).hide_slip()
@@ -529,10 +524,10 @@ func _make_way() -> void:
 	slip.visible = room and _view.board.mode == "table"
 
 
-## A blue arrow drawn for the selected regiments (spec 2026-10-08-war-room-
-## draw-orders rulings 7-9): the stroke fitted into the drawn path, each
-## regiment joining it where it stands nearest, and the march's confirm opened
-## with every regiment's route — or the news says why not.
+## A blue arrow drawn for the selected regiments: the stroke fitted into the
+## drawn path, each regiment joining it where it stands nearest, and the
+## march's confirm opened with every regiment's route — or the news says why
+## not.
 func _on_order_drawn(codes: Array, samples: PackedVector2Array, tol: float) -> void:
 	var path := WarOrderSketch.fit(session.kernel.data, samples, tol)
 	if path.size() < 2:

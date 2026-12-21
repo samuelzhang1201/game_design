@@ -1,6 +1,6 @@
 class_name MilitaryPanel
 extends VBoxContainer
-## The MILITARY tab (user request 2026-09-09): the realm's host by arm with
+## The MILITARY tab: the realm's host by arm with
 ## an icon per type and a bar for its size, every regiment with the arm it
 ## is mostly made of, and the neighbours' strength as far as it is commonly
 ## known. Kernel truth through the ledger and the pack; refreshed on show.
@@ -152,7 +152,7 @@ func refresh() -> void:
 	if hale != null:
 		lines.append(Words.say(data, state, "ui.military.guard_captain", {"name": hale.display_name}))
 	# What the old MILITARY table said about the threat, kept when the table
-	# gave way to this column (user request 2026-09-10).
+	# gave way to this column.
 	var osric: Character = state.characters.get("char_king_osric")
 	if osric != null:
 		lines.append(Words.say(data, state, "ui.military.hostile", {"realm": data.realm_label("raider_realm"), "opinion": osric.opinion}))
@@ -169,8 +169,7 @@ func _row(text: String) -> Label:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
 
-## The newest spy sighting inside kingdom `code` (Ruling 14, final review
-## I4), or "". A spy counts heads within spy_radius_km of ONE point — every
+## The newest spy sighting inside kingdom `code`, or "". A spy counts heads within spy_radius_km of ONE point — every
 ## foreign regiment near it, whoever's — so it is never the kingdom's
 ## strength: the kingdom's row keeps its common-talk magnitude, and this
 ## line beneath says what was seen, where and when. This is a KINGDOM-level

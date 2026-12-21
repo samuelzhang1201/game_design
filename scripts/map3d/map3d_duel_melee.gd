@@ -1,9 +1,9 @@
 class_name Map3DDuelMelee
 extends RefCounted
-## The melee's additions to the duel (spec 2026-11-21-infantry-melee-scrum-design.md),
-## run by Map3DDuelDriver: every blow lands (the contact told, a burst at the
-## meeting point; the struck figure answers with its own clip, never moved) and no one
-## fights air (a front figure left unpaired waits facing a foe). View-only.
+## The melee's additions to the duel, run by Map3DDuelDriver: every blow lands (the
+## contact told, a burst at the meeting point; the struck figure answers with its own
+## clip, never moved) and no one fights air (a front figure left unpaired waits facing
+## a foe). View-only.
 
 
 ## A figure whose partner is gone steps back to its stand, facing its foe, its reach cleared.

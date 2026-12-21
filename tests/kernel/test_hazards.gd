@@ -1,7 +1,7 @@
 extends GutTest
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
-## Hazards as state (spec 2026-10-07-war-room-p2-tactical-layer §2).
+## Hazards as state.
 
 var repo: DataRepository
 
