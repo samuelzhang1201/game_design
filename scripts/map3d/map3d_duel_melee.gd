@@ -14,7 +14,7 @@ static func unstep(f: Dictionary) -> void:
 	steps.offset = Vector2.ZERO
 	steps.reach_offset = Vector2.ZERO
 	steps.step_facing = true
-	child.figure.walking = true  # its walk back starts when its piece is placed (paced as it waits)
+	Map3DBattleGroups.walk_off(child)  # its walk back (paced as it waits)
 
 
 ## A waiting figure turns toward the nearest of `foes`; whether its facing changed.
@@ -87,7 +87,7 @@ static func reach(child: Map3DPiece, offset: Vector2) -> bool:
 	steps.reach_offset = offset
 	if not steps.step_up:
 		steps.step_facing = true
-	child.figure.walking = true  # its walk starts when its piece is placed
+	Map3DBattleGroups.walk_off(child)
 	return true
 
 

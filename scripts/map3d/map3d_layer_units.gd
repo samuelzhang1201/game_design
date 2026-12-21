@@ -180,8 +180,7 @@ func _forget(code: String, piece: Map3DPiece) -> void:
 ## piece seated where it is drawn (Map3DUnitWalk.seat); then its box and glow.
 func _place(code: String, piece: Map3DPiece) -> void:
 	if piece.in_battle():
-		piece.battle.gap = formation_gap  # the block's spacing (stand_xz)
-		piece.battle.centre = Map3DUnitWalk.target_xz(ctx, game, Units.row(ctx.repo, code, game.state()))
+		BattleGroupsView.stand_on(piece, formation_gap, Map3DUnitWalk.target_xz(ctx, game, Units.row(ctx.repo, code, game.state())))
 		BattleGroupsView.place(ctx, cam, piece, _walk.position_of(code), figure_footprint_gap, _selected.has(code))
 		_walk.face_front(code, piece)
 		_box(code, piece)

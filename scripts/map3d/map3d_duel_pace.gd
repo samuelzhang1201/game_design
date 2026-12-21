@@ -37,7 +37,7 @@ static func release(f: Dictionary) -> bool:
 	steps.scrum_far = false
 	if not is_instance_valid(f["anim"]) or (f["anim"] as AnimationPlayer).has_meta("fallen"):
 		return false
-	child.figure.walking = true  # its walk back starts when its piece is placed
+	Map3DBattleGroups.walk_off(child)  # its walk back
 	return true
 
 

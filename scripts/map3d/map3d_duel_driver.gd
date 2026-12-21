@@ -107,7 +107,7 @@ static func gather(ctx: Map3DContext, game: Map3DGameView, pieces: Dictionary) -
 		if battle.is_empty() or BattlePresentation.unit_phase(ctx.repo, game.state(), battle, code) != "fight":
 			continue
 		var id := int(battle.get("id", 0))  # a hand-built battle may carry none
-		piece.battle.line_back = Map3DDuelScrum.line_back(ctx, game, battle, code)  # its line, where the battlefield is drawn from
+		Map3DBattleGroups.line_at(piece, Map3DDuelScrum.line_back(ctx, game, battle, code))
 		if not by_id.has(id):
 			by_id[id] = {"id": id, "rounds": int(battle["rounds"]), "across": Vector2.ZERO, "across_code": "", "a": [], "b": [], "scrum": scrum_on}
 		if code in battle["att"] and (by_id[id]["across_code"] == "" or code < by_id[id]["across_code"]):

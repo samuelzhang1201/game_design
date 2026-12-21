@@ -113,7 +113,7 @@ static func leave(layer: Node3D, leaving: Array, piece: Map3DPiece, code: String
 		if dead:
 			duels.fall(child, art, {"rows": repo.map3d_animation})
 			continue
-		child.figure.walking = false  # a duel's step he was on is over
+		Map3DBattleGroups.halt(child)  # a duel's step he was on is over
 		var k := node.global_basis.get_scale().x
 		_set_off(leaving, code, node, child.build.anims[0],
 			String(Map3DAnimator.row_of(repo.map3d_animation, Map3DSituations.LEAVING_FIELD).get("action", "")), hurry,

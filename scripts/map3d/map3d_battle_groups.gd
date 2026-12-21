@@ -243,6 +243,30 @@ static func sync(repo: DataRepository, reg: Dictionary, piece: Map3DPiece, sampl
 	battle.sample_key = sampled["key"].duplicate(true) if sampled.has("key") else []
 
 
+## Hands `piece` the block's spacing (`gap`, `stand_xz`) and the point its groups are laid
+## out around (`centre`), each time the layer places it.
+static func stand_on(piece: Map3DPiece, gap: float, centre: Vector2) -> void:
+	piece.battle.gap = gap
+	piece.battle.centre = centre
+
+
+## Hands `piece` its line's offset back from where it stands (`line_back`,
+## Map3DDuelScrum.line_back), where the battlefield is drawn from.
+static func line_at(piece: Map3DPiece, back: Vector2) -> void:
+	piece.battle.line_back = back
+
+
+## Starts `child`'s walk to where it is drawn now: it sets off when its piece is next placed
+## (`walk_figure`). The duel asks for it when a figure steps in, out or to a blow's reach.
+static func walk_off(child: Map3DPiece) -> void:
+	child.figure.walking = true
+
+
+## Ends `child`'s walk where it is (a rallied man leaving his piece).
+static func halt(child: Map3DPiece) -> void:
+	child.figure.walking = false
+
+
 ## One group's figure, built alone and measured by its meshes' box (`model_bounds`): its
 ## `height_m` and `extent` are the box's, its model's own height kept as `reference_height_m`.
 static func figure_of(repo: DataRepository, reg: Dictionary) -> Map3DPiece:
