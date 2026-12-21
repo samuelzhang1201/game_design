@@ -62,12 +62,11 @@ The **kernel** is the module that simulates every event and every calculation: `
 
 ## Writing things down
 
-A convention nobody wrote down is a quirk: the next agent cannot know it, so it copies whatever it saw last. Every rule the code follows is written in exactly one place, and checked by a test where a test can check it.
+A convention nobody wrote down is a quirk: the next agent cannot know it, so it copies whatever it saw last. Every rule the code follows is written in exactly one place.
 
 - **Where a rule goes.** Invariants and layers: this file. How the kernel is called and changes state: `KERNEL_INTERFACE.md`. How it is built: `KERNEL_INTERNALS.md`. Data schema and lineage: `DATA_ARCHITECTURE.md`. How the 3D map's parts reach each other: `docs/architecture/MAP3D.md`. Game rules: `docs/design/`. CI and the PR gate: `cicd_procedure.md`. Why the structure changed: one section in `ARCHITECTURE_CHANGES.md` per structural PR.
 - **Documents state the current rule.** When code changes a rule, the same PR changes its document. History goes to `ARCHITECTURE_CHANGES.md` and git, not into the rule documents. A superseded document is deleted, not left beside its successor.
 - **Point, don't copy.** Name the one place a rule lives; a copy drifts.
-- **A new convention needs its guard.** If a source scan or an equivalence test can check it (see `KERNEL_INTERNALS.md` §9), add it in the same PR.
 - **A comment states the rule, now.** It says what the code does and why, in the present tense. It does not say who asked, when, or in which review round (`2026-09-14, asked for in review`, `fix round 1`, a quoted instruction): that is history, and git and the issue keep it. Never write "owner" for a person. A decision of Tommy's is written as his, in a document, and only where it is certainly his; where who decided is not certain, the sentence stands without a name. `tools/check_attribution_wording.py` checks the common phrasings; "owner" in the game's or the code's own sense (a manor's owner, a node's `owner`) is not what it checks.
 - **Not in the repo:** notes about one session, one machine or one tool (paths, credentials, which API a sandbox allows), and anyone's personal preferences. Those belong to the agent's own instructions or memory.
 - **Links are promises.** A Markdown link, or a document named by its path in backticks, must point at a file that exists; a code or data file named in backticks may still be planned, and a file in a `model_wip/` work folder is local. `tools/check_doc_links.py` checks every tracked Markdown file but the history log.
