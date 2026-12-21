@@ -171,6 +171,14 @@ static func plant_figs(repo: DataRepository, height_at: Callable, node: Node3D, 
 		fig.position = p
 
 
+## Keeps where `piece` stands (`ground`, its node's position) and how far over its seat
+## (`lift`): a marching piece's from `seat`, a battle block's and its figures' from
+## Map3DBattleGroups.place.
+static func planted(piece: Map3DPiece, ground: Vector3, lift: float) -> void:
+	piece.seat.ground = ground
+	piece.seat.lift = lift
+
+
 ## Seats `piece` at world `xz` facing `yaw` at scale `k` (Map3DUnits.seat, so no
 ## part of a figure sinks into a slope): tilted with its footprint's ground,
 ## raised by a clearance that grows with it — far out the ground is DRAWN by a
@@ -185,8 +193,7 @@ static func seat(repo: DataRepository, height_at: Callable, piece: Map3DPiece, x
 	var up: Vector3 = sit["normal"]
 	piece.build.node.transform = Transform3D((Basis(Quaternion(Vector3.UP, up))
 		* Basis(Vector3.UP, yaw)).scaled(Vector3(k, k, k)), ground)
-	piece.seat.ground = ground
-	piece.seat.lift = ground.y - float(sit["y"])
+	planted(piece, ground, ground.y - float(sit["y"]))
 	if not piece.build.figs.is_empty():
 		plant(repo, height_at, piece)  # the plane moved: every figure back on its own ground
 

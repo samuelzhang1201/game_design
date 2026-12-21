@@ -269,8 +269,8 @@ static func place(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece, an
 	root.global_transform = Transform3D(Basis.IDENTITY, Vector3(anchor.x, ctx.height_at(anchor), anchor.y))
 	var repo := ctx.repo
 	var ref_piece := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), cam.view_size.y)
-	piece.seat.camp_scale = Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), cam.view_size.y, ref_piece,
-		battle.reference_height_m, battle.reference_size)
+	Map3DUnitWalk.size_seat(piece, Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), cam.view_size.y, ref_piece,
+		battle.reference_height_m, battle.reference_size))
 	if battle.gap > 0.0:
 		battle.close = close_of(ctx, piece, battle.gap)
 		battle.has_close = true
@@ -307,8 +307,7 @@ static func place(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece, an
 			var sit := Map3DUnits.seat_at(repo, ctx.height_at, xz, child.build.extent, yaw, k)
 			var y := float(sit["y"]) + child.build.height_m * k * repo.bal("map3d_unit_seat_clear") - repo.bal("map3d_unit_sink_m")
 			node.global_transform = Transform3D(seat_basis(sit["normal"], yaw).scaled(Vector3.ONE * k), Vector3(xz.x, y, xz.y))
-			child.seat.ground = node.position
-			child.seat.lift = y - ctx.height_at(xz)
+			Map3DUnitRig.planted(child, node.position, y - ctx.height_at(xz))
 			var round_it := Rect2(xz, Vector2.ZERO)
 			for i in 8:
 				var point: Vector3 = node.global_transform * child.build.bounds_model.get_endpoint(i)
@@ -329,7 +328,7 @@ static func place(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece, an
 	battle.height_m = height
 	battle.extent = extent
 	battle.half_w_m = maxf(extent.x, extent.y)
-	piece.seat.ground = root.position
+	Map3DUnitRig.planted(piece, root.position, piece.seat.lift)
 	battle.easing = easing
 	Map3DUnits.show_piece(piece, not battle.groups.is_empty())
 

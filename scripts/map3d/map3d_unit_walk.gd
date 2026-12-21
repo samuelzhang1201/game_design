@@ -94,6 +94,12 @@ func turn_piece(ctx: Map3DContext, game: Map3DGameView, code: String, piece: Map
 	Map3DRally.step(repo, piece, code, delta, ctx.height_at)  # its men walking out of a battle
 
 
+## Keeps `k`, the camera's scale `piece` is drawn at, on its seat (`camp_scale`): a marching
+## piece's from `seat`, a battle block's from Map3DBattleGroups.place. Its camp and its rider read it.
+static func size_seat(piece: Map3DPiece, k: float) -> void:
+	piece.seat.camp_scale = k
+
+
 ## Stand a marching piece where it is SHOWN, at the camera's scale, facing its
 ## way, SEATED on its footprint (Map3DUnits.seat), so no part of a figure sinks into the slope.
 ## Its scale is kept on the piece (`camp_scale`).
@@ -103,7 +109,7 @@ func seat(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, code: St
 	var ref_m := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), cam.view_size.y)
 	var k := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), cam.view_size.y, ref_m,
 		piece.build.height_m, piece.build.size)
-	piece.seat.camp_scale = k
+	size_seat(piece, k)
 	var heading := Map3DUnitRig.heading_for(repo, game.state(), code, _track.get(code, {}))
 	_want_yaw[code] = Map3DUnits.facing_yaw(heading, piece.build.stand_deg)
 	_yaw[code] = _yaw.get(code, _want_yaw[code])
