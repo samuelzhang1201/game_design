@@ -30,7 +30,7 @@ const OVERLAY_SCENES := ["res://scenes/screens/ledger_screen.tscn", "res://scene
 	"res://scenes/panels/military_panel.tscn", "res://scenes/panels/map_detail_panel.tscn"]
 
 var state: State = State.MENU
-var current_screen: Node
+var current_screen: Control
 var pending_report: TickReport
 var _pause_menu: Control
 var _ledger_screen: LedgerScreen
@@ -368,8 +368,8 @@ func set_manor_view(on: bool) -> void:
 			set_height_view(false)
 	if _bottom_bar != null:
 		_bottom_bar.set_toggled("MANORS", on)
-	if current_screen != null and current_screen.has_method("set_manor_view"):
-		current_screen.set_manor_view(on)
+	if current_screen is CourtScreen:
+		(current_screen as CourtScreen).set_manor_view(on)
 	sync_map_view()
 
 func manor_view() -> bool:
@@ -380,8 +380,8 @@ func manor_view() -> bool:
 ## host opens from a regiment's card). Kept as the root's switch for it.
 func set_army_view(on: bool) -> void:
 	_army_view = on
-	if current_screen != null and current_screen.has_method("set_military_view"):
-		current_screen.set_military_view(on)
+	if reign_screen() != null:
+		reign_screen().set_military_view(on)
 
 func army_view() -> bool:
 	return _army_view
@@ -395,15 +395,16 @@ func army_view() -> bool:
 func sync_map_view() -> void:
 	var on := session.kernel.data.bal("map3d_default") > 0.0
 	_map3d_view = on and map3d_available()
-	if current_screen != null and current_screen.has_method("set_map3d_theme"):
+	var screen := reign_screen()
+	if screen != null:
 		var theme_name := "manors" if _manor_view else ("heights" if _height_view else "")
-		current_screen.set_map3d_theme(theme_name, true)   # the regiments always show
-	if current_screen != null and current_screen.has_method("set_map3d_view"):
+		screen.set_map3d_theme(theme_name, true)   # the regiments always show
+	if screen != null:
 		# The map stays put away under an open LEDGER (a theme, DEV MODE or a
 		# screen swap must not wake it); the LEDGER's `closed` syncs it back.
 		var covered := (_ledger_screen != null and _ledger_screen.visible) \
 			or (_war_room_screen != null and _war_room_screen.visible)
-		current_screen.set_map3d_view(on and not covered)
+		screen.set_map3d_view(on and not covered)
 	_apply_dev_mode()
 
 func map3d_available() -> bool:
@@ -433,35 +434,43 @@ func info_screen() -> InfoScreen:
 func pause_menu() -> Control:
 	return _pause_menu
 
+## The showing screen when it is one of a reign's (the court, the conversation
+## stage), else null (the title, or between screens).
+func reign_screen() -> ReignScreen:
+	return current_screen as ReignScreen
+
 func _switch_to(new_state: State) -> void:
 	if current_screen != null:
 		# the old screen dies at the frame's end, the new one loads now: its
 		# 3D world goes back to Map3DWorldCache first, to be re-parented
-		if current_screen.has_method("map3d_view") and current_screen.map3d_view() != null:
-			(current_screen.map3d_view() as Map3DView).release_world()
+		if reign_screen() != null and reign_screen().map3d_view() != null:
+			reign_screen().map3d_view().release_world()
 		current_screen.queue_free()
 		current_screen = null
 	state = new_state
 	match new_state:
 		State.MENU:
-			current_screen = MENU_SCENE.instantiate()
-			_wire_title(current_screen)
-			current_screen.settings = game_settings.buttons()
-			current_screen.quit = quit_button()
+			var menu := MENU_SCENE.instantiate() as MainMenu
+			_wire_title(menu)
+			menu.settings = game_settings.buttons()
+			menu.quit = quit_button()
+			current_screen = menu
 		State.CONVERSATION:
-			current_screen = CONVERSATION_SCENE.instantiate()
-			current_screen.finished.connect(_on_conversation_finished)
-			current_screen.audience_requested.connect(audience_with)
+			var stage := CONVERSATION_SCENE.instantiate() as ConversationScene
+			stage.finished.connect(_on_conversation_finished)
+			stage.audience_requested.connect(audience_with)
+			current_screen = stage
 		State.COURT:
-			current_screen = COURT_SCENE.instantiate()
-			current_screen.audience_requested.connect(audience_with)
+			var court := COURT_SCENE.instantiate() as CourtScreen
+			court.audience_requested.connect(audience_with)
+			current_screen = court
 	add_child(current_screen)
-	if current_screen.has_method("military_panel"):
-		current_screen.military_panel().recruitment_requested.connect(open_recruitment)
-		current_screen.military_panel().prisoners_requested.connect(battles.open_prisoners)
-		current_screen.military_panel().battle_reports_requested.connect(battles.open_reports)
-	if current_screen != null and current_screen.has_method("set_military_view"):
-		current_screen.set_military_view(_army_view)
+	var screen := reign_screen()
+	if screen != null:
+		screen.military_panel().recruitment_requested.connect(open_recruitment)
+		screen.military_panel().prisoners_requested.connect(battles.open_prisoners)
+		screen.military_panel().battle_reports_requested.connect(battles.open_reports)
+		screen.set_military_view(_army_view)
 	sync_map_view()
 	# Overlays stay above screens across swaps: bottom bar, then info and
 	# the LEDGER, with the pause menu topmost.
@@ -506,7 +515,7 @@ func audience_with(id: String) -> void:
 ## (metrics + suggestions), not a re-rendered briefing/outcome transcript.
 func _on_conversation_finished() -> void:
 	_switch_to(State.COURT)
-	current_screen.enter_court(pending_report)
+	(current_screen as CourtScreen).enter_court(pending_report)
 	pending_report = null
 
 

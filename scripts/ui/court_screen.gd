@@ -1,5 +1,5 @@
 class_name CourtScreen
-extends Control
+extends ReignScreen
 ## Court screen (Task 6, replaces CouncilScreen): the trimmed order screen.
 ## All minister speech, briefing, and event resolution now happen on the
 ## conversation stage (Task 5) before GameRoot ever switches here — this
@@ -17,9 +17,6 @@ extends Control
 ## map click never displaces the council, and _refresh_left decides which
 ## of the four holds the left column.
 
-## This view's session: the nearest provider above it, found once as the view
-## enters the tree (Session.of). A node used before it enters is handed it.
-var session: Session
 
 ## A councillor's miniature by the seal was clicked: GameRoot
 ## takes the player to the conversation stage for an audience with them.
@@ -43,24 +40,14 @@ var _suggestion_buttons: Array = []
 var _country_panel: CountryPanel
 ## The clicked map element's fact card, in the left column.
 var _detail: MapDetailPanel
-## The realm's host, in the left column while the MILITARY layer is on.
-var _military: MilitaryPanel
 ## The left column's default content: the realm dashboard.
 var _dashboard: RealmDashboard
-## Whether the MILITARY tab is lit (GameRoot owns the state; this follows).
-var _military_view := false
 var _manor_master: ManorMasterPanel
 var _manor_view := false
 ## Whether the Crown has asked for the realm's card (session.realm_card_requested).
 var _realm_view := false
 ## What the left column showed last, kept on it while it slides out.
 var _left_shown: Control
-var _map3d: Map3DView
-var _map3d_theme := ""
-var _map3d_military := false
-
-func _enter_tree() -> void:
-	session = Session.of(self)
 
 
 ## The screen's look lives in scenes/screens/court.tscn and is edited in the editor
@@ -203,13 +190,6 @@ func toggle_realm_card() -> void:
 	_realm_view = not _realm_view
 	_refresh_left()
 
-## The host in the left column (opened from a regiment's
-## card, closed by its own ×; the regiments are always on the map).
-func set_military_view(on: bool) -> void:
-	_military_view = on
-	if on:
-		_military.refresh()
-	_refresh_left()
 
 ## The MANORS tab (GameRoot): the Manor Master takes the left column while
 ## the manors are coloured by house on the map (MANOR_SYSTEM.md §6).
@@ -219,30 +199,6 @@ func set_manor_view(on: bool) -> void:
 		_manor_master.refresh()
 	_refresh_left()
 
-## The map shown or put away (GameRoot): it loads the built world the first
-## time it is shown, and shows the notice naming build_pack.sh without one.
-func set_map3d_view(on: bool) -> void:
-	if on:
-		_map3d.activate()
-		_map3d.set_manor_theme(_map3d_theme)
-		_map3d.set_military(_map3d_military)
-	else:
-		_map3d.deactivate()
-
-## The theme on the 3D ground ("", "manors" or "heights"; ECONOMY was folded
-## into MANORS, 2026-09-19; HEIGHTS joined it the same day, spec
-## 2026-09-19-map3d-heights) and the MILITARY counters (GameRoot); kept for a
-## view made later.
-func set_map3d_theme(theme_name: String, military := false) -> void:
-	_map3d_theme = theme_name
-	_map3d_military = military
-	if _map3d != null:
-		_map3d.set_manor_theme(theme_name)
-		_map3d.set_military(military)
-
-## Test seam: the 3D view, or null until the tab was first lit.
-func map3d_view() -> Map3DView:
-	return _map3d
 
 func manor_master() -> ManorMasterPanel:
 	return _manor_master
@@ -279,8 +235,6 @@ func council_handle() -> Button:
 func detail_panel() -> MapDetailPanel:
 	return _detail
 
-func military_panel() -> MilitaryPanel:
-	return _military
 
 func dashboard() -> RealmDashboard:
 	return _dashboard

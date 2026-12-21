@@ -96,10 +96,10 @@ func _read_drawn() -> Dictionary:
 ## is no map (none built, the suite): the pieces then stand at the kernel's spot.
 func _map_drawn() -> Dictionary:
 	var root := get_parent() as GameShell
-	var screen: Node = root.current_screen if root != null else null
-	if screen == null or not screen.has_method("map3d_view"):
+	var screen := root.reign_screen() if root != null else null
+	if screen == null:
 		return {}
-	var map: Map3DView = screen.map3d_view()
+	var map := screen.map3d_view()
 	return map.unit_pack_positions() if map != null else {}
 
 

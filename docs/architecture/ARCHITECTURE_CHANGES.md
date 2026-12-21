@@ -4102,3 +4102,24 @@ now is the ground, and it assembles the three views (`qual`, `game`, `cam`); see
 | `bind(ctx, …)` / `build(ctx, …)` of the camera rig, the units, king, couriers, dust, clouds, precipitation, weather, wind, sward, trees, houses, aprons, lines, settlements, picker and selection | each takes `p_cam: Map3DCameraView` right after the context (before the game, where both) |
 | `Map3DHudSources.new(…, game)` | `…, game, cam)`; a HUD piece's `cam` |
 | `Map3DBattleGroups.place(ctx, piece, …)` / `boxes(ctx, piece)`, `Map3DEnvironment.follow_camera(repo, sky, sun, ctx, qual)`, `Map3DUnitWalk.seat(ctx, game, …)`, `Map3DDuelDriver.step(ctx, game, …)`, `Map3DVolleys.step` / `shots_of(ctx, game, …)` | each takes the camera right after the context |
+
+## The shell knows its screen's type: `ReignScreen`
+
+**Date:** 2026-12-21. Issue #787.
+
+`GameShell.current_screen` was a bare `Node`, and the shell, `GameRoot`, the table's landing
+and the war room screen found out what it was by asking for method names (27
+`has_method("map3d_view")`, `has_method("map_panel")`, …). The two screens that answered,
+`CourtScreen` and `ConversationScene`, now extend the abstract `ReignScreen`, which holds the
+code they had in two copies and declares what the shell needs from either. The shell asks
+`reign_screen()`; the MANORS switch, which only the court has, is called as `CourtScreen`.
+How classes call each other is in `CLAUDE.md`, "Code architecture".
+
+| Was | Now |
+|---|---|
+| `GameShell.current_screen: Node` | `current_screen: Control`; `GameShell.reign_screen() -> ReignScreen` (null on the title) |
+| `current_screen.has_method("map3d_view")` / `"map_panel"` / `"left_column"` / `"top_bar"` / `"council_handle"` / `"military_panel"` / `"set_military_view"` / `"set_map3d_view"` / `"set_map3d_theme"`, then the call | `reign_screen()`, then the typed call |
+| `current_screen.has_method("set_manor_view")` | `current_screen is CourtScreen` |
+| `session`, `_map3d`, `_map3d_theme`, `_map3d_military`, `_military`, `_military_view`, `set_military_view`, `set_map3d_view`, `set_map3d_theme`, `map3d_view`, `military_panel` on `CourtScreen` and on `ConversationScene` | once, on `ReignScreen` |
+| `TableLanding.play(root, screen: Control, …)` | `screen: ReignScreen` |
+| a stand-in screen in a test, a `Control` with `map3d_view()` | a `ReignScreen` |

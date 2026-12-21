@@ -65,8 +65,8 @@ func __next() -> void:
 		var m := MissiveLog.find(host.session.kernel.state, int(pending.pop_front()))
 		if not m.is_empty():
 			# Centred on the map panel, not the window — the active screen's own %MapPanel rect.
-			if host.current_screen != null and host.current_screen.has_method("map_panel"):
-				host.report_popup().center_on(host.current_screen.map_panel().get_global_rect())
+			if host.reign_screen() != null:
+				host.report_popup().center_on(host.reign_screen().map_panel().get_global_rect())
 			# Play may have been pressed while the last one flew to the tab:
 			# a report always opens on a stopped clock.
 			host.session.clock.set_speed(0)

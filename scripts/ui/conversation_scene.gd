@@ -1,5 +1,5 @@
 class_name ConversationScene
-extends Control
+extends ReignScreen
 ## VN stage (R3/R4/R5). Layout (user rulings 2026-09-09, ScreenLayout): the
 ## LEFT column is FACTS — the realm dashboard, the hovered country, the host,
 ## a clicked map element's card; the MAP fills the middle; the RIGHT slot is
@@ -19,9 +19,6 @@ extends Control
 ## presenter; the opening narration's two busts stand over its two ends.
 ## Beats advance on Continue / reply / choice.
 
-## This view's session: the nearest provider above it, found once as the view
-## enters the tree (Session.of). A node used before it enters is handed it.
-var session: Session
 
 signal finished
 ## A councillor's miniature by the seal was clicked while they bring an event
@@ -63,19 +60,12 @@ var _text_label: RichTextLabel
 var _speech_label: RichTextLabel
 var _replies_box: VBoxContainer
 var _free_text: LineEdit
-var _map3d: Map3DView
-var _map3d_theme := ""
-var _map3d_military := false
 ## The hovered country's card, overlaying the minister column.
 var _country_panel: CountryPanel
 ## The clicked map element's fact card, in the left column (MapDetailPanel).
 var _detail: MapDetailPanel
 ## The left column's default content.
 var _dashboard: RealmDashboard
-## The realm's host, in the left column while the MILITARY layer is on.
-var _military: MilitaryPanel
-## Whether the MILITARY tab is lit (GameRoot owns the state; this follows).
-var _military_view := false
 ## Whether the Crown has asked for the realm's card (session.realm_card_requested).
 var _realm_view := false
 ## What the left column showed last, kept on it while it slides out.
@@ -101,9 +91,6 @@ const REPLY_REVEAL_STEP := 0.3
 @export var event_sheet_height := 330.0
 ## Seconds the sheet takes to be laid down when the stage opens.
 const SHEET_LAY_TIME := 0.2
-
-func _enter_tree() -> void:
-	session = Session.of(self)
 
 
 ## The screen's look lives in scenes/screens/conversation.tscn and is edited in the
@@ -288,38 +275,6 @@ func toggle_realm_card() -> void:
 	_realm_view = not _realm_view
 	_refresh_left()
 
-## The host in the left column (opened from a regiment's
-## card, closed by its own ×; the regiments are always on the map).
-func set_military_view(on: bool) -> void:
-	_military_view = on
-	if on:
-		_military.refresh()
-	_refresh_left()
-
-## The map shown or put away (GameRoot): it loads the built world the first
-## time it is shown, and shows the notice naming build_pack.sh without one.
-func set_map3d_view(on: bool) -> void:
-	if on:
-		_map3d.activate()
-		_map3d.set_manor_theme(_map3d_theme)
-		_map3d.set_military(_map3d_military)
-	else:
-		_map3d.deactivate()
-
-## The theme on the 3D ground ("", "manors" or "heights"; ECONOMY was folded
-## into MANORS, 2026-09-19; HEIGHTS joined it the same day, spec
-## 2026-09-19-map3d-heights) and the MILITARY counters (GameRoot); kept for a
-## view made later.
-func set_map3d_theme(theme_name: String, military := false) -> void:
-	_map3d_theme = theme_name
-	_map3d_military = military
-	if _map3d != null:
-		_map3d.set_manor_theme(theme_name)
-		_map3d.set_military(military)
-
-## Test seam: the 3D view, or null until the tab was first lit.
-func map3d_view() -> Map3DView:
-	return _map3d
 
 ## Columns, map, and whichever panel holds the right slot (ScreenLayout). The
 ## council column is narrower here than on the court (TALK_WIDTH): the talk
@@ -1208,7 +1163,6 @@ func _reveal_replies_staggered() -> void:
 			i += 1
 
 
-
 func _on_quick_reply(sug: Dictionary) -> void:
 	var since := _opinion_mark()
 	var result: Dictionary = await session.ask(&"try_execute", [sug["request"]])
@@ -1352,8 +1306,5 @@ func detail_panel() -> MapDetailPanel:
 
 func dashboard() -> RealmDashboard:
 	return _dashboard
-
-func military_panel() -> MilitaryPanel:
-	return _military
 
 

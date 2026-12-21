@@ -33,9 +33,8 @@ const MIN_WINDOW_SIZE := Vector2i(1280, 720)
 ## the showing screen's world is handed back first so the clear frees it
 ## (a world still lent would be kept by its view's own teardown, and leak).
 func _exit_tree() -> void:
-	if current_screen != null and current_screen.has_method("map3d_view") \
-			and current_screen.map3d_view() != null:
-		(current_screen.map3d_view() as Map3DView).release_world()
+	if reign_screen() != null and reign_screen().map3d_view() != null:
+		reign_screen().map3d_view().release_world()
 	Map3DWorldCache.clear()
 
 func _enter_tree() -> void:
@@ -143,10 +142,10 @@ func __lay_reign(story: Array = []) -> void:
 		(current_screen as MainMenu).hand_over()
 	if not story.is_empty():
 		_switch_to(State.CONVERSATION)
-		current_screen.start(story, pending_report)
+		(current_screen as ConversationScene).start(story, pending_report)
 	else:
 		_switch_to(State.COURT)
-		current_screen.enter_court(pending_report)
+		(current_screen as CourtScreen).enter_court(pending_report)
 		pending_report = null
 	day.announce_waiting_matter()
 	_land_on_table()
@@ -171,7 +170,7 @@ func begin_new_reign() -> void:
 	if started["result"] != Kernel.Result.OK:
 		__entering = false
 		if current_screen is MainMenu:
-			current_screen.show_load_failed(CampaignMessages.text(session.kernel.data, session.kernel.state, started["result"], session.kernel.last_error_detail))
+			(current_screen as MainMenu).show_load_failed(CampaignMessages.text(session.kernel.data, session.kernel.state, started["result"], session.kernel.last_error_detail))
 		return
 	__reign_replaced(opening)
 	await get_tree().process_frame
@@ -193,7 +192,7 @@ func continue_saved_reign() -> void:
 	var loaded: Kernel.Result = await session.ask(&"load_campaign", [session.save_path])
 	if loaded != Kernel.Result.OK:
 		if current_screen is MainMenu:
-			current_screen.show_load_failed(CampaignMessages.text(session.kernel.data, session.kernel.state, loaded, session.kernel.last_error_detail))
+			(current_screen as MainMenu).show_load_failed(CampaignMessages.text(session.kernel.data, session.kernel.state, loaded, session.kernel.last_error_detail))
 		return
 	__reign_replaced(null)
 	var menu := current_screen as MainMenu
@@ -228,7 +227,7 @@ func _land_on_table() -> void:
 	var frame := session.landing_frame
 	session.landing_frame = null
 	var table_pieces: Array[Control] = [_bottom_bar, _news_ticker]
-	var landing := TableLanding.play(self, current_screen, frame, table_pieces)
+	var landing := TableLanding.play(self, reign_screen(), frame, table_pieces)
 	if landing != null and _pause_menu != null:
 		move_child(_pause_menu, get_child_count() - 1)
 
@@ -330,8 +329,8 @@ func __on_setting_changed(kind: String) -> void:
 			reword_all()
 		"quality":
 			# worn at once by the showing 3D map and the war room
-			if current_screen != null and current_screen.has_method("map3d_view"):
-				var v: Map3DView = current_screen.map3d_view()
+			if reign_screen() != null:
+				var v := reign_screen().map3d_view()
 				if v != null:
 					v.set_quality(game_settings.quality_here())
 			if _war_room_screen != null:
@@ -356,8 +355,8 @@ func reword_all() -> void:
 ## sync; the LEDGER's fog lifts on its next snapshot.
 func _apply_dev_mode() -> void:
 	Intel.dev_all = game_settings.dev_mode()
-	if current_screen != null and current_screen.has_method("map3d_view"):
-		var v: Map3DView = current_screen.map3d_view()
+	if reign_screen() != null:
+		var v := reign_screen().map3d_view()
 		if v != null:
 			v.set_dev_mode(game_settings.dev_mode())
 	if _ledger_screen != null:
