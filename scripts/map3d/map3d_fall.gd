@@ -87,7 +87,7 @@ static func fall_swap(previous: Dictionary, rows: Array) -> Array:
 			bodies.append(previous[faller])
 			(previous[faller] as Map3DPiece).figure.walker = previous[removed]
 			previous[faller] = previous[removed]
-			(previous[faller] as Map3DPiece).figure.steps.step_up = true  # its walk up turns into its way (Map3DDuelPace.aim)
+			Map3DDuelPace.walk_up((previous[faller] as Map3DPiece).figure.steps)
 		else:
 			bodies.append(previous[removed])
 		previous.erase(removed)

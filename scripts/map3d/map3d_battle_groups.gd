@@ -167,8 +167,7 @@ static func walk_figure(repo: DataRepository, piece: Map3DPiece, child: Map3DPie
 		steps.step_facing) if t < 1.0 else to
 	fig.walking = t < 1.0
 	if t >= 1.0:
-		steps.step_facing = false  # a later walk to a new saved point turns into its way again
-		steps.step_up = false
+		Map3DDuelPace.arrived(steps)
 	return fig.at
 
 ## Optional saved slots retain their model and animation player across removal/refresh.

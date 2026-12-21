@@ -41,6 +41,18 @@ static func release(f: Dictionary) -> bool:
 	return true
 
 
+## A step walked to its end: a later walk to a new saved point turns into its way again
+## (Map3DBattleGroups.walk_figure asks it on arrival).
+static func arrived(steps: Map3DPiece.Steps) -> void:
+	steps.step_facing = false
+	steps.step_up = false
+
+
+## A tail man taking a fallen man's row (Map3DFall.fall_swap): his walk up turns into his way.
+static func walk_up(steps: Map3DPiece.Steps) -> void:
+	steps.step_up = true
+
+
 ## Arrived: back to the piece's own action (its chain, if it chains).
 static func hand_back(f: Dictionary, tune: Dictionary) -> void:
 	var anim: AnimationPlayer = f["anim"]
