@@ -361,3 +361,17 @@ How a language change runs is in `docs/design/I18N.md`, "Changing the language".
 | `GameRoot.reword_all()`, called on the `"language"` setting and by tests after `set_locale` | `GameRoot._notification` → `__reword_scenes()` (SceneWords and `GameSettings.reword`); setting the locale is enough |
 | `n.has_method("reword")`, then `n.call("reword")` | each of `TopBar`, `BottomBar`, `MainMenu`, `ConversationScene`, `NewsTicker`, `LawRow`, `ManorMasterPanel`, `PrisonerPanel`, `ResourceIcon` calls its own `reword()` on the notification, once ready |
 | a new node with words of its own: a `reword()` GameRoot would find | a `reword()` and the same `_notification` |
+
+## The shell's overlay steps are methods, and the UI has its structure document
+
+**Date:** 2026-12-21.
+
+`GameShell.make_overlays` ran each step with `call(step)` from a list of method names; it now
+runs the methods themselves, so the parser checks each name. The UI's structure (the flow, the
+shell, the screens, the overlays, the map panel and who owns what) is written in
+`docs/architecture/UI.md`, as the 3D map's is in `MAP3D.md`.
+
+| Was | Now |
+|---|---|
+| `GameShell.OVERLAY_STEPS: Array[StringName]`, run by `call(step)` | `GameShell.overlay_steps() -> Array[Callable]`, run by `step.call()` |
+| `GameShell.OVERLAY_SCENE_OF[step]` | `GameShell.overlay_scene_of(step)` ("" for a step that reads no big scene) |

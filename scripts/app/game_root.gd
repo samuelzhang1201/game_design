@@ -1,7 +1,7 @@
 class_name GameRoot
 extends GameShell
-## Flow state machine (spec §2). Owns exactly one screen scene at a time;
-## screens signal upward, GameRoot decides what comes next. R restarts (R12).
+## Flow state machine. Owns exactly one screen scene at a time; screens
+## signal upward, GameRoot decides what comes next. R restarts.
 ## Also owns the pause menu: the TopBar's MENU
 ## button (via session.menu_requested) or Esc opens Resume / Save / Load /
 ## Restart / Quit to Desktop.
@@ -13,7 +13,7 @@ extends GameShell
 ## DayNews words each day), Settings (GameSettings keeps them, this applies
 ## them), the tools over the map (one door, one at a time), then the screens.
 ##
-## #513 step 5: this is the flow (layer 4): the launch, the title, entering and
+## This is the flow (layer 4): the launch, the title, entering and
 ## leaving a reign, the play clock's frame, the pause menu, the settings and the
 ## music. The in-game shell it runs is GameShell (scripts/ui/game_shell.gd), which
 ## it extends; the shell's hooks (toggle_pause_menu, quit_button, _apply_dev_mode,
