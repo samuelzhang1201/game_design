@@ -684,8 +684,8 @@ static func from_dict(d: Dictionary) -> GameState:
 			if event is Dictionary and event.get("request", null) is Dictionary \
 					and String(event["request"].get("kind", "")) == "mobilize" and event.get("result", null) is Dictionary:
 				s.military_events[id] = MilitaryRoster.receipt(event["request"], event["result"])
-	# The removed body layer's keys (docs/architecture/ARCHITECTURE_CHANGES.md, step 3) are
-	# dropped from a save that still carries them; no campaign ever wrote them.
+	# The keys of the per-figure body layer the kernel no longer has (CLAUDE.md, "The
+	# kernel stops at the regiment") are dropped from a save that still carries them.
 	for key: String in ["body_version", "body_motion", "body_battle"]:
 		s.military_migration.erase(key)
 	for key: String in ["body_battle", "body_march"]:

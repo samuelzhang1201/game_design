@@ -1,7 +1,6 @@
 class_name Units
 extends RefCounted
-## One unit's records, read one way everywhere (docs/architecture/ARCHITECTURE_CHANGES.md,
-## step 10). A unit — a regiment of the crown, a foe's host, a fleet — has a
+## One unit's records, read one way everywhere. A unit — a regiment of the crown, a foe's host, a fleet — has a
 ## ROW (the roster: what it is) and, once it has acted, a RECORD in the state
 ## (GameState.regiments for the crown's, GameState.foes for a foe's: where it
 ## stands, its order, its stance, its supplies). Ask here:

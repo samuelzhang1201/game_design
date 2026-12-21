@@ -1,7 +1,7 @@
 class_name StateTx
 extends RefCounted
 ## The one way to change GameState all-or-nothing
-## (docs/architecture/ARCHITECTURE_CHANGES.md, "StateTx", "StateTx journal").
+## (docs/architecture/KERNEL_INTERNALS.md §5).
 ##
 ##     var tx := StateTx.begin(state)
 ##     var work := tx.work            # change this, never `state`
