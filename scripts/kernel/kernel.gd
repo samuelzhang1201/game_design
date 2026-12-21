@@ -1,6 +1,6 @@
 class_name Kernel
 extends RefCounted
-## The kernel (2026-12-07): the one object that holds a running
+## The kernel: the one object that holds a running
 ## campaign — `data`, `state`, the `TickEngine` — and the only code that
 ## changes it. docs/architecture/KERNEL_INTERFACE.md is its interface.
 ##
@@ -46,8 +46,7 @@ var __last_error_detail: Variant = ""
 
 ## Counts the steps that changed the state the views mirror. The war room's
 ## plans are kept apart: a plans write raises the `plans_changed` event and
-## does not move `revision`, so a crayon stroke redraws nothing else (spec
-## 2026-10-07-war-room-annotations-and-planning-pieces §1.1).
+## does not move `revision`, so a crayon stroke redraws nothing else.
 var revision: int:
 	get: return __revision
 var __revision := 0
@@ -281,7 +280,7 @@ func __load_campaign(path: String) -> Result:
 	__begin_reign(loaded, "loaded")
 	# Older saves: what each system added since is computed once from the
 	# state that loaded.
-	Intel.ensure_wealth_tiers(data, state)  # the wealth tiers (Ruling 15)
+	Intel.ensure_wealth_tiers(data, state)  # the wealth tiers
 	ArmySystem.ensure(data, state)  # a save from before the carried load: its load and cap now
 	EnemyHostMarch.ensure_deployments(data, state)  # restore actual siege deployment without replaying the day
 	TownStores.ensure(data, state)  # a save from before the town stores
@@ -418,7 +417,7 @@ func __try_execute(req: ActionRequest) -> Dictionary:
 	__changed = true
 	return {"ok": true, "error": Msg.ok(), "outcome": outcome}
 
-## Armies as selection groups (spec 2026-11-27-army-groups-design): the
+## Armies as selection groups: the
 ## crown's bookkeeping, not an order. {ok, id} or {ok: false, error}.
 func __form_army_group(codes: Array) -> Dictionary:
 	var out := ArmyGroups.form(data, state, codes, Msg.make("army.group.reason.formed_by_crown"))
@@ -431,7 +430,7 @@ func __disband_army_group(id: String) -> bool:
 	__changed = __changed or done
 	return done
 
-## Free movement within the current region (user ruling 2026-08-30: no time
+## Free movement within the current region (no time
 ## cost). False (and nothing moves) for an unknown or out-of-region location.
 func __move_to(location_code: String) -> bool:
 	if state == null or not LocationSystem.can_move(data, state, location_code):
@@ -458,7 +457,7 @@ func __apply_order(actions: Array, world: Array, court_reaction: Dictionary) -> 
 
 # --- The war room's drafts and plans ---------------------------------------------
 
-## Pencilled, not sent (spec 2026-10-02-war-room-v2 §3).
+## Pencilled, not sent.
 func __plant_draft(code: String, order: String, dest_px: Vector2, waypoints: Array = [], carry := -1,
 		supply_town := "", supply_rate := 0, hold: Dictionary = {}, front := "") -> void:
 	WarDrafts.plant(data, state, code, order, dest_px, waypoints, carry, supply_town, supply_rate, hold, front)

@@ -1,6 +1,6 @@
 class_name RoadGraph
 extends RefCounted
-## The pack's land routes as one network (spec 2026-09-27-courier-core §1):
+## The pack's land routes as one network:
 ## roads and trails, their polyline vertices snapped to a courier_graph_snap_px
 ## grid and merged into nodes. The routes join each other MID-LINE, so by
 ## their burg endpoints alone the network falls into dozens of pieces; by
@@ -217,7 +217,7 @@ func nearest(at_m: Vector2i, reached: Array = []) -> int:
 
 ## Dijkstra from one node over a binary heap of [cost, id] (ties by id). A
 ## graph never changes once built, so each start's tree is run ONCE and kept
-## (perf 2026-10-02: the month's supply plan ran it afresh every time, ~4 ms);
+## (the month's supply plan ran it afresh every time, ~4 ms);
 ## the tree is shared, so its arrays are read-only.
 func shortest(from_id: int) -> Dictionary:
 	if _trees.has(from_id):

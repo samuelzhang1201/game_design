@@ -1,9 +1,8 @@
 class_name EnemyTargets
 extends RefCounted
-## What a raider host could take and how much it wants it: the score, what
-## the host sees, the candidates within its supply reach, a target's point and
-## its defenders, and the pick of the best (spec 2026-10-07-enemy-ai-and-battle-
-## design §3.2-3.3). Read only.
+## What a raider host could take and how much it wants it: the score, what the
+## host sees, the candidates within its supply reach, a target's point and its
+## defenders, and the pick of the best. Read only.
 
 ## "repo instance id|map id" -> {burg code -> its manor cell}, built once per
 ## repository and map.
@@ -14,7 +13,7 @@ static func forget() -> void:
 	_town_cells.clear()
 
 
-## --- the score (spec §3.3) ---------------------------------------------------------
+## --- the score ---------------------------------------------------------
 
 ## A target's worth to a host, in whole gold:
 ## value x greed_permille / 1000 - distance_days x dist_cost
@@ -75,7 +74,7 @@ static func taken_by_others(repo: DataRepository, state: GameState, host_code: S
 ## --- what a host sees and could take ------------------------------------------------
 
 ## The player's land regiments with fit men that this host sees: within
-## ai_sight_km of any of its live regiments, in code order (spec §2: the fog is
+## ai_sight_km of any of its live regiments, in code order (the fog is
 ## symmetric).
 static func seen_by(repo: DataRepository, state: GameState, host_code: String) -> Array:
 	var eyes: Array = []
@@ -100,19 +99,18 @@ static func seen_by(repo: DataRepository, state: GameState, host_code: String) -
 	return out
 
 
-## The targets a host could choose (spec §3.3): every manor of a province the
-## player's realm holds whose point lies within ai_target_reach_km of the host
-## (its anchor, the slowest live column), as {kind, id, cell, value,
-## distance_days, defence}, in id order. A manor with a town is the TOWN (kind
-## "town", id the burg code, its value plus the doctrine's town_bonus); any
-## other is kind "manor", id its cell id. Only the kinds the doctrine's
-## target_kinds lists are candidates. value = MapManors.value_of_line,
-## whole; distance_days = ArmyRoute.march_days_between for the anchor;
-## defence = the summed ArmyPower.power in the defend stance (the town's works,
-## data/army/army_town_defence.csv, in it) of the player's regiments the host SEES
-## (seen_by) that stand at the target. A target more march days away than the
-## host's supply_reach_days is none, and so is a manor a raid has stripped
-## bare (RaidSystem.stripped). [] for a host with no live column.
+## The targets a host could choose: every manor of a province the player's realm
+## holds whose point lies within ai_target_reach_km of the host (its anchor, the
+## slowest live column), as {kind, id, cell, value, distance_days, defence}, in id
+## order. A manor with a town is the TOWN (kind "town", id the burg code, its
+## value plus the doctrine's town_bonus); any other is kind "manor", id its cell
+## id. Only the kinds the doctrine's target_kinds lists are candidates. value =
+## MapManors.value_of_line, whole; distance_days = ArmyRoute.march_days_between
+## for the anchor; defence = the summed ArmyPower.power in the defend stance (the
+## town's works, data/army/army_town_defence.csv, in it) of the player's regiments
+## the host SEES (seen_by) that stand at the target. A target more march days away
+## than the host's supply_reach_days is none, and so is a manor a raid has
+## stripped bare (RaidSystem.stripped). [] for a host with no live column.
 static func candidates(repo: DataRepository, state: GameState, host_code: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var anchor := anchor_of(repo, state, host_code)
@@ -250,7 +248,7 @@ static func gather(repo: DataRepository, state: GameState, host_code: String) ->
 			for p: String in seen_here:
 				defence += ArmyPower.power(repo, state, p, "defend")
 			if kind == EnemyAi.KIND_TOWN and seen_here.is_empty():
-				# no garrison in sight: the militia it would raise (player siege spec §5)
+				# no garrison in sight: the militia it would raise
 				defence = TownMilitia.defend_power(repo, state, id)
 			out.append({"kind": kind, "id": id, "cell": cell, "value": target_value(base, kind, doctrine),
 				"distance_days": -1, "defence": defence})

@@ -91,7 +91,7 @@ func _touches_state(img: Image, p: Vector2, sid: int) -> bool:
 				return true
 	return false
 
-## Map objects (spec 2026-09-08): routes, rivers, markers, biomes, map info,
+## Map objects: routes, rivers, markers, biomes, map info,
 ## plus the province and biome index bitmaps, all from tools/import_azgaar.gd.
 func test_map_object_tables_load() -> void:
 	assert_gt(repo.routes.size(), 0, "routes.csv loaded")
@@ -187,7 +187,7 @@ func test_biome_bitmap_marks_land_with_a_real_biome() -> void:
 		assert_true(biome > 0 and repo.biomes.has(biome),
 			"%s center is land with a named biome, got %d" % [code, biome])
 
-## The terrain tables (spec 2026-09-11): the game draws the map from these,
+## The terrain tables: the game draws the map from these,
 ## so every reference in them must resolve.
 func test_terrain_tables_load_and_cross_reference() -> void:
 	assert_gt(repo.vertices.size(), 0, "vertices.csv loaded")
@@ -236,7 +236,7 @@ func test_terrain_palette_names_every_colour_the_map_draws() -> void:
 			"biome %d (%s) has a land tint" % [id, repo.biomes[id]["label"]])
 
 ## The terrain tables live in the same native space as the hit-test bitmaps
-## (spec 2026-09-11 §8): a sampled cell's land/water class agrees with the
+## A sampled cell's land/water class agrees with the
 ## biome bitmap under its centre. A shifted, scaled or mirrored terrain would
 ## fail this wholesale — it is the guard the deleted render calibration used
 ## to be.

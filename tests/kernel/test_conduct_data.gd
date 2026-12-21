@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Foraging and desertion, data layer (spec 2026-10-10-foraging-and-desertion §1, §4).
+## Foraging and desertion, data layer.
 
 const KEYS: Array[String] = [
 	"forage_start_days", "forage_start_morale", "forage_start_training",
@@ -18,7 +18,7 @@ const KEYS: Array[String] = [
 	"desert_news_cumulative_permille",
 ]
 
-## Task 8's dispatch keys and the number of %s each text carries.
+## The dispatch keys and the number of %s each text carries.
 ## Each conduct message and the params its words fill (locale conduct.<key>).
 const WORDS: Dictionary = {
 	"forage_unlawful": ["regiment", "province"], "forage_incident": ["regiment", "province", "kingdom"],

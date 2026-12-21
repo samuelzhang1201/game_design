@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The supply helpers (spec 2026-10-07-army-supply-lines): the road's loss,
+## The supply helpers: the road's loss,
 ## a regiment's line as the cards read it, the garrison test. The day's
 ## supply itself is tests/kernel/test_supply_day.gd.
 
@@ -9,13 +9,13 @@ var s: GameState
 
 func before_each() -> void:
 	# its marches are short hops between the capital and its towns, which the
-	# pack's bay and scarps would bend: walked straight (spec 2026-10-10-march-slope-detour)
+	# pack's bay and scarps would bend: walked straight
 	data = SuiteData.open_country(SuiteData.repo())
 	s = SuiteData.campaign(data, 42)
 	_able_honest_governors()
 
 ## An able, honest governor: efficiency 1000, no skim — so the figures stay
-## the plain arithmetic they were written against (M3 Task 2).
+## the plain arithmetic they were written against.
 func _able_honest_governors() -> void:
 	for pair in [["steward", "sk_steward"], ["marshal", "sk_admin"]]:
 		var c: Character = s.characters[String(s.council[pair[0]])]
@@ -40,7 +40,7 @@ func _place(code: String, px: Vector2) -> void:
 	s.regiments[code]["dest_y_m"] = m.y
 
 ## Marches a unit into the crown's home province's capital town and has it
-## arrive (spec 2026-10-07-army-split-and-ground §4.3): SEATED — the seat
+## arrive: SEATED — the seat
 ## emptied first, so the arrival takes it — or CAMPED round the town, its
 ## seat held by another.
 func _arrive_at_home(code: String, seated: bool) -> Dictionary:
@@ -111,7 +111,7 @@ func test_a_garrison_reads_in_garrison_at_its_town() -> void:
 	assert_string_contains(Words.text(data, s, _card_stat(code, "army_supply_line")["tooltip"]).to_lower(),
 		(town + " tops it up").to_lower())
 
-## Final review 6: a unit CAMPED round its realm town (not on its seat) is
+## A unit CAMPED round its realm town (not on its seat) is
 ## topped up by it all the same, and the card says so.
 func test_a_standing_regiment_reads_that_its_town_tops_it_up() -> void:
 	var code: String = _land_codes()[0]
@@ -121,7 +121,7 @@ func test_a_standing_regiment_reads_that_its_town_tops_it_up() -> void:
 	var tip := Words.text(data, s, _card_stat(code, "army_supply_line")["tooltip"])
 	assert_string_contains(tip.to_lower(), (town + " tops it up").to_lower())
 
-## Final review 1: a regiment whose own town has run dry reads the depot
+## A regiment whose own town has run dry reads the depot
 ## that feeds it.
 func test_a_regiment_whose_town_is_dry_reads_the_depot_that_feeds_it() -> void:
 	var dep := TownStores.depot(data, s)
@@ -137,7 +137,7 @@ func test_a_regiment_whose_town_is_dry_reads_the_depot_that_feeds_it() -> void:
 	pending("no regiment stands in a realm town other than the depot")
 
 ## A regiment quartered in a realm town with stores to spare is topped up
-## every day to its carried load (spec 2026-10-07-army-supply-lines §3.2):
+## every day to its carried load:
 ## a month on, its ranks are well fed.
 func test_a_month_in_a_stocked_town_leaves_the_ranks_well_fed() -> void:
 	var code: String = _land_codes()[0]
@@ -194,8 +194,8 @@ func test_a_regiment_on_the_mountains_uses_more_than_at_home() -> void:
 			height_text = String(st["tooltip"])
 	assert_string_contains(height_text, String(there["tier"]))
 
-## Only the seat earns the garrison's morale (spec 2026-10-07-army-split-and-
-## ground §4.1); a unit camped round the town is fed, not behind its walls.
+## Only the seat earns the garrison's morale; a unit camped round the town is
+## fed, not behind its walls.
 func test_only_the_seat_earns_the_garrison_morale() -> void:
 	var codes := _land_codes()
 	var standing: String = codes[0]

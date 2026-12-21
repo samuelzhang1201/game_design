@@ -1,11 +1,10 @@
 # tests/kernel/test_ledger_galaxy.gd
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The realm as one galaxy (spec 2026-09-30-ledger-galaxy-design §3): every
+## The realm as one galaxy: every
 ## instance once, in its cluster; the economy counted by province.
 
-## Spec 2026-09-30-ledger-galaxy-design §3: a warm galaxy read on the default
-## pack after play is at most this.
+## a warm galaxy read on the default pack after play is at most this.
 const GALAXY_BUDGET_MS := 60.0
 ## The galaxy's read, in TimeBudget references, past which it trips: twice
 ## the ratio measured when the wire was set (14–15).
@@ -234,9 +233,9 @@ func test_the_galaxy_is_read_within_its_budget() -> void:
 		links = (g["links"] as Array).size()
 	gut.p("galaxy: %d stars, %d links, %.1f/%.1f/%.1f ms" % [stars, links, times[0], times[1], times[2]])
 	var ms: float = minf(minf(times[0], times[1]), times[2])
-	# A regression tripwire, not the budget: spec §3's budget is 60 ms warm,
-	# measured on a quiet machine (Task 11; a dev Mac reads ~46 ms). The wire
-	# is machine-relative (TimeBudget, #593): the read in units of a fixed
+	# A regression tripwire, not the budget: the budget is 60 ms warm,
+	# measured on a quiet machine (a dev Mac reads ~46 ms). The wire is
+	# machine-relative (TimeBudget, #593): the read in units of a fixed
 	# reference workload timed in this run, so a shared or slow runner moves
 	# both sides alike.
 	var ref := TimeBudget.reference_ms()
@@ -286,7 +285,7 @@ func test_the_opened_galaxys_governors_are_the_readers() -> void:
 	assert_gt(n, 0)
 
 
-## Final review minors: _merge_into on its own — a worse-level account
+## _merge_into on its own — a worse-level account
 ## brings its own words, source and level; a better one merged into words
 ## keeps the words and their source; two figures at one level sum.
 func test_a_merge_takes_the_worse_accounts_words_and_source() -> void:

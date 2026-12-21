@@ -1,8 +1,8 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The WAR ROOM's series cut by the pack's graticule (spec 2026-10-02-war-room-v2
-## §2.2): a sheet per war_sheet_deg cell with land, id "D4", a neat line and a
-## collar, places written "D4 · c7 · 24°N 51°E".
+## The WAR ROOM's series cut by the pack's graticule: a sheet per war_sheet_deg
+## cell with land, id "D4", a neat line and a collar, places written "D4 · c7 ·
+## 24°N 51°E".
 
 var repo: DataRepository
 

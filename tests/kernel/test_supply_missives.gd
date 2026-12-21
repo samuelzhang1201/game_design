@@ -1,7 +1,7 @@
 extends GutTest
 const ConductHelpers := preload("res://tests/kernel/conduct_helpers.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
-## Supply missives (spec 2026-10-07-army-supply-lines §5.5).
+## Supply missives.
 
 var repo: DataRepository
 var s: GameState
@@ -44,7 +44,7 @@ func test_every_event_kind_reads_as_a_sentence() -> void:
 		assert_ne(Words.text(repo, s, f["text"]), "")
 		assert_false(Words.text(repo, s, f["text"]).contains("%"), "no unfilled placeholder")
 
-## Final review 1: a dry town's regiment fed from the depot says both towns.
+## A dry town's regiment fed from the depot says both towns.
 func test_a_dry_town_names_the_depot_that_feeds_the_regiment() -> void:
 	var code := _land()
 	var towns := TownStores.realm_towns(repo, s)
@@ -98,7 +98,7 @@ func test_a_day_with_events_files_one_letter_and_a_quiet_day_none() -> void:
 	var before := s.missives.size()
 	s.regiments[code]["supplies"] = 0     # it goes hungry today: one "empty" event
 	# the land under it yields no food, or it would forage and not be empty
-	# (spec 2026-10-10-foraging-and-desertion §3.3: warnings read after foraging)
+	# (warnings read after foraging)
 	ConductHelpers.set_food(repo, ArmyTerrain.province_of(repo, s, Units.row(repo, code, s)), 0)
 	engine.advance_day(s)
 	var supply: Array = s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "supply" and Words.text(repo, s, m["title"]) == "Supply dispatch")
@@ -257,7 +257,7 @@ func test_the_report_names_the_robbers_of_a_line() -> void:
 	assert_string_contains(text, "17% lost on the road (Test Brigands)")
 
 
-## Final review 10: the houses' facts say units, the total says gold, and a
+## The houses' facts say units, the total says gold, and a
 ## town no house holds is not "House ".
 func test_the_marshals_purchases_say_units_and_gold() -> void:
 	var code := _land()
@@ -279,7 +279,7 @@ func test_the_marshals_purchases_say_units_and_gold() -> void:
 		assert_false(said.contains("House  ") or said.ends_with("House "))
 
 
-## Final review 12: the cut letter says where on the road.
+## The cut letter says where on the road.
 func test_the_cut_letter_says_where() -> void:
 	var code := _land()
 	var town: String = TownStores.realm_towns(repo, s)[0]

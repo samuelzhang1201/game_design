@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
-## ARMY_STANCE (spec 2026-10-07-enemy-ai-and-battle-design §4.4): a regiment's
+## ARMY_STANCE: a regiment's
 ## standing battle order, set by courier like ARMY_GARRISON; it takes effect
 ## from the day AFTER he arrives, in battle or out of it.
 
@@ -119,7 +119,7 @@ func test_the_stance_rides_by_courier_and_waits_for_the_day_to_end() -> void:
 	assert_false(s.regiments[code].has("stance_next"))
 
 
-## The day's order as TickEngine runs it (Task 5 hooks BattleSystem there):
+## The day's order as TickEngine runs it:
 ## the columns march, the couriers ride, then the battles are settled.
 func _end_day(s: GameState) -> Array:
 	ArmyMarch.march_day(repo, s)

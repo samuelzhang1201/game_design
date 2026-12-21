@@ -2,8 +2,8 @@ extends GutTest
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 const H := preload("res://tests/kernel/conduct_helpers.gd")
-## ArmyConduct taking and the month's settlement (settle_units, settle_provinces; spec
-## 2026-10-10-foraging-and-desertion §3.3 steps 7-8), hand-computed from the
+## ArmyConduct taking and the month's settlement (settle_units, settle_provinces),
+## hand-computed from the
 ## balance defaults: 30 supply per food unit, summer 1000, share 1000, strip_k
 ## 500, recover 100, hazard line 500 (750 protected), bare 900, morale +4,
 ## training -3 and harass 10 per mille a month.
@@ -183,7 +183,7 @@ func test_settle_caps_morale_and_floors_training() -> void:
 
 
 func test_training_loss_stops_at_the_floor() -> void:
-	# ruling R7: forage_training_floor 5; 6 - 3 x 30 / 30 = 3 -> 5
+	# forage_training_floor 5; 6 - 3 x 30 / 30 = 3 -> 5
 	assert_eq(repo.bal("forage_training_floor"), 5.0)
 	state.regiments[code]["training"] = 6
 	var r := _settle_with(30)
@@ -198,7 +198,7 @@ func test_training_under_the_floor_is_kept() -> void:
 
 
 func test_a_day_that_takes_nothing_is_no_forage_day() -> void:
-	# ruling R7: full stores take 0, so the day does not count
+	# full stores take 0, so the day does not count
 	H.set_food(repo, prov, 9)
 	var entry: Dictionary = state.regiments[code]
 	var reg := Units.row(repo, code, state)
@@ -223,7 +223,7 @@ func test_province_recovery_waits_for_the_month_end() -> void:
 
 
 func test_settle_runs_after_marching_home() -> void:
-	# Review Focus 1: the unit stands on home land now, forage "" - it still settles
+	# The unit stands on home land now, forage "" - it still settles
 	state.regiments[code]["forage"] = ""
 	var r := _settle_with(12)
 	assert_eq(int((r["entry"] as Dictionary)["morale"]), 51, "4 x 12 / 30 = 1")
@@ -258,7 +258,7 @@ func test_settle_drops_old_marks() -> void:
 
 
 func test_hazard_drags_the_march_too() -> void:
-	# Review Focus 7: a point inside the province is slowed to the kind's pace
+	# A point inside the province is slowed to the kind's pace
 	ArmyConduct.lay_hazard(repo, state, prov)
 	var kind_pace := int(Hazards.kind_of(repo, "Raided")["pace_permille"])
 	assert_eq(kind_pace, 800)

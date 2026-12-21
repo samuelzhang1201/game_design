@@ -2,8 +2,8 @@ class_name StorySource
 extends RefCounted
 ## Event scene prose, read from the author's own story documents
 ## (RANDOM_EVENTS.md for the random pool, game_story/chapter_0/ for the
-## prologue) rather than from CSV or from a model (user ruling 2026-08-31:
-## every event story is fixed, authored text; no prompt ever generates or
+## prologue) rather than from CSV or from a model
+## (every event story is fixed, authored text; no prompt ever generates or
 ## rewrites one).
 ##
 ## A document's shape is therefore a runtime contract:

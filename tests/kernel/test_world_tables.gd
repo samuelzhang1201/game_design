@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## The Azgaar export's economic, military, political, and social data, imported
-## into domain folders under the pack (spec 2026-09-09 §1). Nothing here names
+## into domain folders under the pack. Nothing here names
 ## a kingdom: everything hangs off the realm the pack binds player_realm to.
 
 var repo: DataRepository
@@ -121,7 +121,7 @@ func test_absent_table_reads_as_empty() -> void:
 	assert_eq(repo.world_row("economy", "kingdoms", "no_such_kingdom"), {})
 
 ## house_bindings.csv binds the court's houses to provinces of the player's
-## realm (spec addendum 2026-09-09): every code must be real and start in the
+## realm: every code must be real and start in the
 ## player's realm, every house must be a house of the roster.
 func test_house_bindings_name_real_land_of_the_realm_and_real_houses() -> void:
 	assert_false(repo.house_bindings.is_empty(), "the pack binds houses")

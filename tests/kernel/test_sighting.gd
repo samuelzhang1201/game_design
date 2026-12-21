@@ -2,8 +2,7 @@ extends GutTest
 const People := preload("res://tests/fixtures/military_people.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
-## The crown's sight and the enemy's ghosts (spec docs/superpowers/specs/
-## 2026-10-10-player-sight-and-ghosts-design.md, Sighting): a foe unit is SEEN
+## The crown's sight and the enemy's ghosts (Sighting): a foe unit is SEEN
 ## within player_sight_km of a land unit of the crown's or of a town it holds;
 ## what the crown last knew — a sight, a spy's count, the border rumour — is a
 ## ghost in GameState.sightings, forgotten after ghost_keep_days or with its

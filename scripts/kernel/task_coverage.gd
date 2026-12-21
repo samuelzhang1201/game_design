@@ -1,9 +1,9 @@
 class_name TaskCoverage
 extends RefCounted
-## The search coverage of an area task (P6.1a, spec 2026-10-16 battle-system §13.2):
-## the map is cut into square cells of balance `task_cell_m` whole metres, and a
-## coverage Dictionary maps "x:y" to the newest day the cell was searched. Pure
-## integers; geometric coverage never means "no enemy there".
+## The search coverage of an area task: the map is cut into square cells of balance
+## `task_cell_m` whole metres, and a coverage Dictionary maps "x:y" to the newest
+## day the cell was searched. Pure integers; geometric coverage never means "no
+## enemy there".
 
 
 static func _cell_m(repo: DataRepository) -> int:

@@ -1,6 +1,6 @@
 class_name Governance
 extends RefCounted
-## Who governs a flow and how (spec 2026-09-30-ledger-governors-design §2-3):
+## Who governs a flow and how:
 ## the seat holder unless the flow was given to another councillor; his
 ## skill sets the ceiling, his opinion of the king how much he gives, his
 ## traits and integrity whether he skims. Pure; no RNG.
@@ -34,14 +34,14 @@ static func keeps_books(repo: DataRepository, flow: String) -> bool:
 
 static func governor_of(repo: DataRepository, state: GameState, flow: String) -> String:
 	var given := String(state.governors.get(flow, ""))
-	# A governor given a flow who no longer sits on the council loses it
-	# (controller ruling, Task 1 review): falls back to the seat holder,
-	# same as a governor who never existed.
+	# A governor given a flow who no longer sits on the council loses
+	# it: falls back to the seat holder, same as a governor who never
+	# existed.
 	if given != "" and state.characters.has(given) and given in state.council.values():
 		return given
 	var seat := String((repo.ledger_governance.get(flow, {}) as Dictionary).get("seat", ""))
 	var holder := String(state.council.get(seat, ""))
-	# A seat naming no living character governs nothing (final review M3):
+	# A seat naming no living character governs nothing:
 	# every reader of a governor then sees an ungoverned flow, never a
 	# missing Character.
 	return holder if state.characters.has(holder) else ""
@@ -86,9 +86,9 @@ static func factors(repo: DataRepository, state: GameState, flow: String) -> Dic
 
 
 ## A settled month's skim into each governor's own purse on THAT flow
-## (GameState.skims[character][flow], whole gold; final review I1): every
-## plan row carrying `governor` and `skimmed` (the workshops', the supply
-## lines'). Nobody governs "", and a zero skim leaves no entry.
+## (GameState.skims[character][flow], whole gold): every plan row
+## carrying `governor` and `skimmed` (the workshops', the supply lines').
+## Nobody governs "", and a zero skim leaves no entry.
 static func add_skims(state: GameState, rows: Array, flow: String) -> void:
 	for row: Dictionary in rows:
 		var gid := String(row.get("governor", ""))

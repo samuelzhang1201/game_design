@@ -43,7 +43,7 @@ static func _index(dir: String) -> Dictionary:
 	return _index_cache[dir]
 
 ## A table's file: the folder <dir>/tables.csv names for it (the data is
-## sorted into scene folders, spec 2026-10-11-data-folders-by-scene).
+## sorted into scene folders).
 static func table_path(dir: String, table: String) -> String:
 	var index := _index(dir)
 	if not index.has(table):

@@ -1,8 +1,8 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The march confirm's rows (spec 2026-10-07-march-waypoints ruling 6): one per
-## carried load — the arrival day at its pace, the supplies a train of it holds,
-## the days they last, and how many days short the column would fall.
+## The march confirm's rows: one per carried load — the arrival day at its pace,
+## the supplies a train of it holds, the days they last, and how many days short
+## the column would fall.
 
 var repo: DataRepository
 

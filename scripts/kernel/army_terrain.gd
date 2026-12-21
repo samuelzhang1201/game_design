@@ -2,10 +2,10 @@ class_name ArmyTerrain
 extends RefCounted
 ## Where a unit stands, read off the map pack: its terrain, the town whose
 ## reach holds it and that town's works, its province, its height and the
-## roads' pace there (spec 2026-10-06-army-location-and-town-defence). The
+## roads' pace there. The
 ## grids of towns and roads are per pack, the same for every campaign.
 
-## --- Terrain (spec §4) ---------------------------------------------------
+## --- Terrain ---------------------------------------------------
 
 ## The ground a regiment stands on: sea for a fleet; mountains and hills by
 ## the cell's height (the supply tiers' lines, Elevation.tier_of); else its
@@ -30,7 +30,7 @@ static func terrain_at(repo: DataRepository, at: Vector2) -> String:
 			return "hills"
 	return String(repo.army_terrain_biomes.get(int(cell["biome_id"]), "plains"))
 
-## --- Towns (spec 2026-10-06-army-location-and-town-defence §2-3) -------
+## --- Towns -------
 
 static var _town_grid_cache: Dictionary = {}
 static var _road_grid_cache: Dictionary = {}
@@ -107,10 +107,9 @@ static func held_town_of(repo: DataRepository, reg: Dictionary, state: GameState
 		return ""
 	return town
 
-## The works a unit fights from: "citadel", "walls" or "town" for the best
-## the town whose SEAT it holds has (ArmyGround.seated_in; political/burgs.csv
-## features), "" in the field and in a camp round a town (spec
-## 2026-10-07-army-split-and-ground §4.1).
+## The works a unit fights from: "citadel", "walls" or "town" for the best the
+## town whose SEAT it holds has (ArmyGround.seated_in; political/burgs.csv
+## features), "" in the field and in a camp round a town.
 static func works_of(repo: DataRepository, reg: Dictionary, state: GameState = null) -> String:
 	var town := ArmyGround.seated_in(repo, state, String(reg.get("regiment_code", "")))
 	if town == "":
@@ -162,7 +161,7 @@ static func province_of(repo: DataRepository, state: GameState, reg: Dictionary)
 	var here := MapManors.province_of(repo, id, state) if id >= 0 else ""
 	return here if here != "" else String(reg.get("province_code", ""))
 
-## --- Height (spec 2026-09-19-map3d-heights §2) ---------------------------
+## --- Height ---------------------------
 
 ## The cell under a regiment, -1 for a fleet or off the land.
 static func _cell_of(repo: DataRepository, reg: Dictionary, state: GameState = null) -> int:
@@ -190,7 +189,7 @@ static func height_factor(repo: DataRepository, delta_m: int) -> int:
 	return 1000 + clampi(delta_m * int(repo.bal("army_height_bonus_permille_per_100m")) / 100, -cap, cap)
 
 
-## --- The ground's pace (spec 2026-10-06-army-location-and-town-defence §6)
+## --- The ground's pace
 
 ## The roads' and trails' segments bucketed by a grid of the road reach, each
 ## segment in every bucket its box (grown by the reach) touches.
@@ -262,7 +261,7 @@ static func ground_permille(repo: DataRepository, reg: Dictionary, at: Vector2, 
 		base = maxi(1, int(repo.army_ground_speed.get(terrain_at(repo, at), 1000)))
 	if state == null:
 		return base
-	@warning_ignore("integer_division")  # whole per-mille: a flood, an avalanche (spec 2026-10-07-war-room-p2 §2.3)
+	@warning_ignore("integer_division")  # whole per-mille: a flood, an avalanche
 	return maxi(1, base * Hazards.pace_permille(repo, state, at) / 1000)
 
 ## The ground a regiment's pace reads now, in words: "road ×1.25",

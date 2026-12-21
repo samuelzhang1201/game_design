@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Days in hand, the carried load and hunger (spec 2026-10-07-army-supply-lines §3.6–3.7).
+## Days in hand, the carried load and hunger.
 
 var repo: DataRepository
 var s: GameState
@@ -81,7 +81,7 @@ func test_hunger_costs_morale_every_day_under_five_days() -> void:
 	ArmyStores.hunger_day(repo, s)
 	assert_eq(int(s.regiments[code]["morale"]), 56)
 
-## Final review 13: a regiment that eats nothing (no one under arms, or a
+## A regiment that eats nothing (no one under arms, or a
 ## use of 0) never starves, whatever it carries.
 func test_a_regiment_that_eats_nothing_never_starves() -> void:
 	var code := _land()
@@ -92,7 +92,7 @@ func test_a_regiment_that_eats_nothing_never_starves() -> void:
 	ArmyStores.hunger_day(repo, s)
 	assert_eq(int(s.regiments[code]["morale"]), 60)
 
-## Final review 11: the old save's migration is idempotent — a second ensure
+## The old save's migration is idempotent — a second ensure
 ## (the load's, then the month's) changes nothing.
 func test_ensure_twice_is_ensure_once() -> void:
 	var code := _land()

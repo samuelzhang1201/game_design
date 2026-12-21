@@ -6,7 +6,7 @@ extends RefCounted
 ## leaves BattleRetreat.
 
 
-## --- A battle's life (spec §4.1, §4.4) --------------------------------------
+## --- A battle's life --------------------------------------
 ##
 ## A battle is a Dictionary in GameState.battles: {id (from foe_next_id), att,
 ## def (regiment codes, in the order they came), start_day (absolute),

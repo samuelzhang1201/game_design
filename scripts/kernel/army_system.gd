@@ -1,25 +1,22 @@
 class_name ArmySystem
 extends RefCounted
 const Quality := preload("res://scripts/kernel/military_quality.gd")
-## The player's regiments as more than a headcount (spec
-## docs/superpowers/specs/2026-09-17-regiment-state-design.md): morale,
-## wounded, supplies and a hidden training value, stored in
-## GameState.regiments, moved once a month by settle_month — but for the
-## supplies, eaten a DAY at a time by ArmyStores.eat_day (军事单位的补给
-## 要每天都在以一定速率减少). Every number is a whole number and every rate is
-## data (army/balance.csv army_*).
+## The player's regiments as more than a headcount: morale, wounded,
+## supplies and a hidden training value, stored in GameState.regiments,
+## moved once a month by settle_month — but for the supplies, eaten a
+## DAY at a time by ArmyStores.eat_day. Every number is a whole number
+## and every rate is data (army/balance.csv army_*).
 
-## The army as it stands (spec 2026-10-07-army-split-and-ground §2.4): the
+## The army as it stands: the
 ## campaign's roster, else — no state, or a state with none — the pack's split.
 static func roster(repo: DataRepository, state: GameState = null) -> Dictionary:
 	if state != null and not state.army_roster.is_empty():
 		return state.army_roster
 	return ArmySplit.roster_of(repo)
 
-## Units in the order the lists show them (spec 2026-10-07-army-split-and-
-## ground §5.5): the royal household, the royal train, then each regiment's
-## units together (by the regiment's code) in arm order, then the rest (the
-## fleets) by code.
+## Units in the order the lists show them: the royal household, the royal
+## train, then each regiment's units together (by the regiment's code) in
+## arm order, then the rest (the fleets) by code.
 static func ordered(repo: DataRepository, state: GameState, codes: Array) -> Array:
 	var arm_at: Dictionary = {}
 	for i in repo.army_split.size():
@@ -88,8 +85,8 @@ static func fit_heads(heads: int, st: Dictionary) -> int:
 	return maxi(0, heads - maxi(0, int(st.get("wounded", 0))) - maxi(0, int(st.get("dead", 0))) - maxi(0, int(st.get("deserted", 0))) - maxi(0, int(st.get("captured_current", 0))))
 
 ## A regiment's STRENGTH: its fit men (headcount less the wounded, the dead and the deserted)
-## per mille of its headcount — what its piece shows (满员 / 减员 /
-## 残兵, Map3DFormation). A regiment that is not the player's has no state and
+## per mille of its headcount — what its piece shows (full, depleted,
+## remnant: Map3DFormation). A regiment that is not the player's has no state and
 ## reads as it would start (full); one with no one under arms is 0.
 static func fit_permille(repo: DataRepository, state: GameState, code: String) -> int:
 	var reg := Units.row(repo, code, state)
@@ -141,13 +138,12 @@ static func ensure(repo: DataRepository, state: GameState) -> void:
 			entry["dest_x_m"] = home.x
 			entry["dest_y_m"] = home.y
 			entry["order"] = ORDER_STANDBY
-		# A save from before the carried load (spec 2026-10-07-army-supply-lines
-		# §6): the default load, and no more than the most a train can carry.
+		# A save from before the carried load: the default load, and no more
+		# than the most a train can carry.
 		if not entry.has("carry_days"):
 			entry["carry_days"] = int(repo.bal("army_carry_default_days"))
 			entry["supplies"] = mini(int(entry["supplies"]), ArmyStores.max_units(repo, ArmyStores.supply_use(repo, reg, state)))
-		# A save from before the battle stances (spec 2026-10-07-enemy-ai-and-
-		# battle §4.4): every regiment stood steady.
+		# A save from before the battle stances: every regiment stood steady.
 		if not entry.has("stance"):
 			entry["stance"] = STANCE_DEFAULT
 
@@ -194,9 +190,9 @@ static func settle_month(repo: DataRepository, state: GameState) -> void:
 ## stores in hand as the month turns, after the supply lines refilled them and
 ## before the month is eaten. Only the unit holding a town's seat earns the
 ## garrison's bonus; one camped round the town is fed by it but is not behind
-## its walls (spec 2026-10-07-army-split-and-ground §4.1). The camp laws it
-## follows add their mark (laws spec §4.1), and a regiment the crown left
-## unpaid (owed_months > 0) army_morale_unpaid_mark (ECONOMY_SYSTEM.md §8).
+## its walls. The camp laws it follows add their mark, and a regiment the
+## crown left unpaid (owed_months > 0) army_morale_unpaid_mark
+## (ECONOMY_SYSTEM.md §8).
 static func month_mark(repo: DataRepository, state: GameState, code: String) -> int:
 	var entry: Dictionary = state.regiments[code]
 	var use := ArmyStores.supply_use(repo, Units.row(repo, code, state), state)
@@ -298,8 +294,8 @@ static func readiness_permille(repo: DataRepository, supply_permille: int, moral
 		+ wm * clampi(morale, 0, 100) * 10 + wt * clampi(training, 0, 100) * 10) / total
 
 
-## The two bars over a regiment on the map (红色是健康度 — 综合
-## 战备, the readiness — 黄色是战略补给数), per mille: Vector2i(readiness,
+## The two bars over a regiment on the map (red the readiness, yellow
+## the strategic supplies), per mille: Vector2i(readiness,
 ## days in hand over the carried load, stores_permille — it falls every day). A
 ## regiment that is not the player's has no state, and reads as it would
 ## start (dev mode shows every realm's).

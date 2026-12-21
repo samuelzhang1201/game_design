@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Supply orders ride by courier (spec 2026-10-07-army-supply-lines §4).
+## Supply orders ride by courier.
 
 var repo: DataRepository
 var s: GameState
@@ -234,7 +234,7 @@ func test_a_town_bound_courier_is_named_by_its_town() -> void:
 	var carry: Dictionary = s.couriers[s.couriers.size() - 1]
 	assert_eq(Words.text(repo, s, CourierCard.card(repo, s, int(carry["id"]))["fields"][0][1]), "Orders to carry 25 days")
 
-## Final review 3: a new rate from the town the line already draws on keeps
+## A new rate from the town the line already draws on keeps
 ## the wagons rolling — only the rate (and the order) change, no fresh ride.
 func test_a_new_rate_from_the_same_town_keeps_the_line_flowing() -> void:
 	var code := _land()
@@ -282,7 +282,7 @@ func test_a_new_town_rides_afresh() -> void:
 	assert_eq(String(SupplyLines.line(s, code)["state"]), SupplyLines.RIDING)
 	assert_eq(String(SupplyLines.line(s, code)["town"]), String(towns[1]))
 
-## Final review 5: the supply courier rides to the TOWN, and the estimate the
+## The supply courier rides to the TOWN, and the estimate the
 ## rate menu shows is his ride there.
 func test_the_town_estimate_is_the_supply_couriers_ride() -> void:
 	var code := _land()

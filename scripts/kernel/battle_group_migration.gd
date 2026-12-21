@@ -2,7 +2,7 @@ class_name BattleGroupMigration
 extends RefCounted
 ## A battle's groups brought to the current build: an older save's group size
 ## and geometry migrated, and groups placed onto open ground where they
-## overlap (spec §6-§8). BattleGroups lays out and moves the groups.
+## overlap. BattleGroups lays out and moves the groups.
 
 ## Explicit boundary migration; the caller publishes this private candidate atomically.
 static func migrate_size(repo: DataRepository, state: GameState, battle: Dictionary) -> Dictionary:

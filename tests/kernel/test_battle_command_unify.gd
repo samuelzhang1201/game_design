@@ -1,5 +1,5 @@
 extends GutTest
-## P4.4e2: a merge picks ONE commander per surviving side. Fixture as test_battle_merge:
+## A merge picks ONE commander per surviving side. Fixture as test_battle_merge:
 ## battle 1 (survivor) foe f1 att / crown p1 def; battle 2 crown p2 att / foe f2 def; so the
 ## absorbed battle's att commander (p2's officer, B) joins survivor def (p1's officer, A).
 const SuiteData := preload("res://tests/suite_data.gd")

@@ -17,7 +17,7 @@ func test_pool_inventory() -> void:
 		assert_between(n, 2, 4, id + " choice count")
 		assert_gt(float(row["weight"]), 0.0, id)
 
-## No event may be model-voiced (user ruling 2026-08-31): event stories are
+## No event may be model-voiced: event stories are
 ## fixed authored prose. This asserts the data agrees with the code, which
 ## has no branch to a model at all.
 func test_no_event_is_model_voiced() -> void:
@@ -75,16 +75,16 @@ func test_every_event_reachable_or_chained() -> void:
 		var ok: bool = trig != "never" or chained.has(String(row["event_id"]))
 		assert_true(ok, String(row["event_id"]) + " unreachable")
 
-## --- Mandatory additions (controller rulings) ---
+## --- Mandatory additions ---
 
-## Ruling 1: colon safety. Each effect op must split(":") into EXACTLY the
+## Colon safety. Each effect op must split(":") into EXACTLY the
 ## declared arity for its kind — a colon inside a reason/arg silently
 ## truncates downstream (EventEffects indexes p[1]/p[2]/p[3] positionally),
 ## so wrong arity must fail loud here instead of misbehaving at runtime.
 ## Also assert no ";" survives inside a single op's own args (a raw op is
 ## already the result of splitting the whole effects string on ";", so this
 ## catches nothing new by itself — it documents the invariant explicitly,
-## as the ruling requires).
+## on purpose).
 func test_effect_op_arity_and_colon_safety() -> void:
 	var arity := {"metric": 3, "gold": 2, "opinion": 4, "schedule": 3, "flag": 2, "promise": 4, "law": 3}
 	for c in data.event_choices:
@@ -102,7 +102,7 @@ func test_effect_op_arity_and_colon_safety() -> void:
 				"%s op wrong arity (got %d parts, want %d) in %s/%s: '%s'" % [
 					head, parts.size(), arity[head], c["event_id"], c["choice_id"], op])
 
-## Ruling 2: target resolution. Every opinion:/promise: op's target (part 1)
+## Target resolution. Every opinion:/promise: op's target (part 1)
 ## must resolve the same way EventEffects._resolve resolves it at runtime:
 ## a founding seat code (state.council key) or an existing character id
 ## (state.characters key): founding_council.csv's seat/id columns, or a
@@ -129,7 +129,7 @@ func test_opinion_and_promise_targets_resolve() -> void:
 				assert_true(ok,
 					"unresolved %s target '%s' in %s/%s" % [parts[0], target, c["event_id"], c["choice_id"]])
 
-## Ruling 3: every event must have at least one choice with empty requires,
+## Every event must have at least one choice with empty requires,
 ## or the kernel can gate every choice off and silently skip the event
 ## every time it is rolled (EventSystem._fire drops it when choices.is_empty()).
 func test_every_event_has_unconditional_choice() -> void:
@@ -141,7 +141,7 @@ func test_every_event_has_unconditional_choice() -> void:
 				has_open = true
 		assert_true(has_open, id + " has no choice with empty requires (all choices gate-able off)")
 
-## Ruling 4: requires clauses must parse through TriggerDsl without an
+## Requires clauses must parse through TriggerDsl without an
 ## unknown-clause error. TriggerDsl.push_error on an unrecognized clause is
 ## caught by GUT itself (gut.gd _fail_for_error, treat_error_as_failure is
 ## on by default) which fails whichever test is running when the error

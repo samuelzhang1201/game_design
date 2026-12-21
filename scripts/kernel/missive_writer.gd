@@ -1,11 +1,11 @@
 class_name MissiveWriter
 extends RefCounted
-## The routine letters (spec 2026-09-28 §1): a courier's delivery receipt
+## The routine letters: a courier's delivery receipt
 ## (ground truth — the crown's own orders received and the regiment's state
 ## that day, exact) and the steward's
 ## monthly report on the provinces the crown controls (ground truth, exact),
-## and the marshal's supply dispatch and month (spec 2026-10-07-army-supply-lines),
-## and a decree's two letters (spec 2026-10-08-laws-tab §3).
+## and the marshal's supply dispatch and month,
+## and a decree's two letters.
 ## Builds missives; MissiveLog files them.
 
 static func receipt(repo: DataRepository, state: GameState, c: Dictionary, said: Array) -> Dictionary:
@@ -276,8 +276,8 @@ static func _last_total(state: GameState) -> int:
 
 
 
-## The day's supply news in ONE letter (spec 2026-10-07-army-supply-lines
-## §5.5): a fact per event, about the first event's regiment.
+## The day's supply news in ONE letter: a fact per event, about the first
+## event's regiment.
 static func supply_dispatch(repo: DataRepository, state: GameState, events: Array) -> Dictionary:
 	var facts: Array = []
 	for i in events.size():
@@ -289,8 +289,8 @@ static func supply_dispatch(repo: DataRepository, state: GameState, events: Arra
 		var fact: Variant = Msg.make("letter.label.supply_" + String(e["type"]))
 		match String(e["type"]):
 			"front", "front_cleared":
-				# a line whose town lies ahead of its column (ruling 20 kept
-				# daily): order.supply.front_news / front_cleared_news
+				# a line whose town lies ahead of its column:
+				# order.supply.front_news / front_cleared_news
 				var key := "front_news" if String(e["type"]) == "front" else "front_cleared_news"
 				text = Msg.make("letter.supply.sentence", {"line": SupplyLines.event_words(repo, state, e, key)})
 				fact = _data_label(repo, key, fact)
@@ -328,9 +328,9 @@ const CONDUCT_KEYS := {"forage_unlawful": "conduct.forage_unlawful", "forage_inc
 	"deserting": "conduct.deserting", "deserting_big": "conduct.deserting_big"}
 
 
-## The marshal's report on foraging and desertion (spec
-## 2026-10-10-foraging-and-desertion §4): ONE supply-kind letter for the day's
-## conduct events (each carries its regiment); each fact a message (conduct.<type>).
+## The marshal's report on foraging and desertion: ONE supply-kind letter for the
+## day's conduct events (each carries its regiment); each fact a message
+## (conduct.<type>).
 static func conduct_dispatch(repo: DataRepository, state: GameState, events: Array) -> Dictionary:
 	var facts: Array = []
 	for i in events.size():
@@ -365,8 +365,8 @@ static func _fed_from(town: String) -> Dictionary:
 	return Msg.make("letter.supply.fed_from", {"town": town}) if town != "" else Msg.make("letter.supply.no_point")
 
 
-## The marshal's month (spec §5.5): a row per land regiment — his CLAIM of
-## what arrived, beside days in hand, load, point, rate, road, cartage and
+## The marshal's month: a row per land regiment — his CLAIM of what
+## arrived, beside days in hand, load, point, rate, road, cartage and
 ## purchases.
 static func marshal_report(repo: DataRepository, state: GameState, tick: int, rows: Array) -> Dictionary:
 	var facts: Array = []
@@ -404,9 +404,9 @@ static func marshal_report(repo: DataRepository, state: GameState, tick: int, ro
 		Msg.make("letter.title.supply_month", {"season": Calendar.season_name(tick), "month": Calendar.MONTH_ORDINALS[Calendar.month_ordinal_in_season(tick) - 1], "year": Calendar.year_of(tick)}), facts)
 
 
-## A decree's letters (laws spec §3 "News and letters"): kind `law`, the
-## ground-truth column (the crown's own act), about the realm's home province (its capital town's
-## point). Kept apart from the column's count (missive_keep_law).
+## A decree's letters: kind `law`, the ground-truth column (the crown's own act), about the
+## realm's home province (its capital town's point). Kept apart from the column's count
+## (missive_keep_law).
 static func _law_subject(repo: DataRepository, state: GameState) -> Dictionary:
 	var home := MapManors.home_province(repo, state)
 	return MissiveLog.subject("province", home, -1, LawSystem.province_px(repo, home))
@@ -450,7 +450,7 @@ static func law_reach(repo: DataRepository, state: GameState, law: String, reach
 	return MissiveLog.make("law", "truth", state.absolute_day(), _law_subject(repo, state), title, facts)
 
 
-## --- The battle report (spec 2026-10-07-enemy-ai-and-battle §4.5) -------------
+## --- The battle report -------------
 
 ## A letter's words (I18N.md §9, step 20c): `letter.battle.<key>` with `vars`,
 ## worded by the screen (Words binds the realm slots, invariant 5). The battle,
@@ -626,7 +626,7 @@ static func _siege_fact(repo: DataRepository, e: Dictionary) -> Dictionary:
 		letter_words(kind, vars))
 
 
-## --- Scouts and contact (spec 2026-10-14-unit-clearance-and-scouting-design §c) ---
+## --- Scouts and contact ---
 
 ## A scouts' letter: each of `rows` ({foe, unit}: a foe unit in one of our marching
 ## units' sectors, and that unit) as a fact (`letter.battle.scout_line`) — which
@@ -685,7 +685,7 @@ static func _arm_word(repo: DataRepository, code: String) -> Dictionary:
 	return Msg.make("army.arm." + MapRegiments.regiment_arm(repo, Units.row(repo, code)))
 
 
-## --- Word of the enemy (spec 2026-10-07-enemy-ai-and-battle §2) ---------------
+## --- Word of the enemy ---------------
 
 ## The border rumour (EnemyAi.warnings): men gathering beyond the border near
 ## `at_m` (a host's assembly point, whole metres), under the raider realm's
@@ -754,8 +754,8 @@ static func battle_place(repo: DataRepository, state: GameState, e: Dictionary) 
 	return "" if e.is_empty() else BattleSystem.place_label(repo, state, e)
 
 
-## One round, told through the fog (spec §2): the tier, OUR side's dead and
-## wounded exactly, the enemy's dead and wounded together as our men count them
+## One round, told through the fog: the tier, OUR side's dead and wounded
+## exactly, the enemy's dead and wounded together as our men count them
 ## (SpySystem.estimate at battle_foe_estimate_quality, rounded out to
 ## intel_facts `foe_losses`); no side's strength and no odds (they would give
 ## the enemy's strength away). Then a line per regiment of OURS (its dead,

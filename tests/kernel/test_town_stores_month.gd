@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The month's goods into the towns (spec 2026-10-07-army-supply-lines §3.1).
+## The month's goods into the towns.
 
 var repo: DataRepository
 var s: GameState

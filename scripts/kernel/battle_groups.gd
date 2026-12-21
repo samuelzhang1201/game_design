@@ -1,8 +1,8 @@
 class_name BattleGroups
 extends RefCounted
-## P4.4d1: a battle unit's fit personnel as representative groups of at most
+## A battle unit's fit personnel as representative groups of at most
 ## `battle_group_size`, each with a saved whole-metre position laid out by the
-## unit's formation around its anchor (spec §6-§8).
+## unit's formation around its anchor.
 
 
 ## Group sizes for `n` people: full groups, the last one the remainder.
@@ -26,7 +26,7 @@ static func saved_size(repo: DataRepository, battle: Dictionary) -> int:
 
 
 ## Whole-metre positions of `count` groups around `anchor`, always the one
-## fixed block of `BattleFormation.DEFAULT` (spec 2026-10-25 §2 rules 1-2: a
+## fixed block of `BattleFormation.DEFAULT` (a
 ## unit has no internal tactical shape). Slot x runs across
 ## the front, slot y away from the enemy; facing is a WarFront angle (0 = +x,
 ## y down, degrees), so across = the facing turned +90 degrees and back = -facing.
@@ -440,7 +440,7 @@ static func engaged_counts(repo: DataRepository, state: GameState, battle: Dicti
 	return Vector2i(engaged, fit)
 
 
-## P4.4d4: the share of a unit's fit people that fight in full, in permille:
+## The share of a unit's fit people that fight in full, in permille:
 ## engaged people count whole, every other fit person (reserve ranks, a front
 ## still approaching) counts `battle_reserve_permille`. 1000 with no groups.
 static func engaged_permille(repo: DataRepository, state: GameState, battle: Dictionary, code: String) -> int:

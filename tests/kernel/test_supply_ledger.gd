@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The LEDGER's supply chain (spec 2026-10-07-army-supply-lines §2.3).
+## The LEDGER's supply chain.
 
 var repo: DataRepository
 var s: GameState

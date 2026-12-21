@@ -1,13 +1,11 @@
 class_name WarPlans
 extends RefCounted
-## The WAR ROOM's plans (spec
-## 2026-10-07-war-room-annotations-and-planning-pieces §1.1, §2.2): the
-## player's own paper on the plotting table — SUPPOSED enemy pieces (one land
-## arm, a headcount, a side) and the staff's STROKES (axis arrows, front lines,
-## phase lines, objectives). Saved whole in `GameState.war_plans`, whole metres
-## of the pack's measure; no kernel rule reads them (WarGround's read-only
-## reading of a supposed piece aside). Written only through the kernel's commands. Every write
-## raises `rev`, the key the room's caches turn on.
+## The WAR ROOM's plans: the player's own paper on the plotting table — SUPPOSED enemy pieces
+## (one land arm, a headcount, a side) and the staff's STROKES (axis arrows, front lines,
+## phase lines, objectives). Saved whole in `GameState.war_plans`, whole metres of the pack's
+## measure; no kernel rule reads them (WarGround's read-only reading of a supposed piece
+## aside). Written only through the kernel's commands. Every write raises `rev`, the key the
+## room's caches turn on.
 
 const UNKNOWN := "unknown"
 const PIECES := "pieces"
@@ -241,8 +239,7 @@ static func _pts_m(repo: DataRepository, pts_px: PackedVector2Array) -> Array:
 
 ## Draws a stroke; its id, "" when refused. `flip` its facing (a front's
 ## teeth: 0 the drawer's right, 1 the left; -1 the right); `of` the supposed
-## piece or intel hint a red arrow is drawn for (spec 2026-10-08-war-room-
-## draw-orders rulings 12, 17), "" none.
+## piece or intel hint a red arrow is drawn for, "" none.
 static func draw(repo: DataRepository, state: GameState, kind: String, colour: String,
 		pts_px: PackedVector2Array, r_px: float, name: String, dashed := false, flip := -1, of := "") -> String:
 	if not Msg.is_blank(stroke_refusal(repo, state, kind, colour, pts_px, r_px, name)):
@@ -256,10 +253,10 @@ static func draw(repo: DataRepository, state: GameState, kind: String, colour: S
 	return id
 
 
-## A front's facing (spec 2026-10-08-war-room-draw-orders ruling 12): the
-## stored `flip` that puts its teeth on the side of `pts` (its control
-## points, any y-down frame) where the NEAREST of `targets` lies — 0 the
-## drawer's right, 1 the left; with no target, the left.
+## A front's facing: the stored `flip` that puts its teeth on the side of
+## `pts` (its control points, any y-down frame) where the NEAREST of
+## `targets` lies — 0 the drawer's right, 1 the left; with no target, the
+## left.
 static func facing_flip(pts: PackedVector2Array, targets: Array) -> int:
 	if pts.size() < 2 or targets.is_empty():
 		return 1

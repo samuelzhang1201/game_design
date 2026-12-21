@@ -1,7 +1,7 @@
 # tests/kernel/test_ledger_schema.gd
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The ontology is checked as data (spec 2026-09-30 §7.2, §9).
+## The ontology is checked as data.
 
 var data: DataRepository
 

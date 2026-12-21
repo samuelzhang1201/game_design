@@ -67,8 +67,8 @@ func test_bake_sea_distance_writes_capped_bytes() -> void:
 	assert_eq(baked.get_pixel(255, 0).r8, 255)
 	assert_eq(baked.get_pixel(299, 0).r8, 255, "capped")
 
-## BIOMES LAYER (experiment 2026-09-14). box_sum over a 4-wide row with
-## radius 1, clipped at the edges: [1,2,3,4] -> [3,6,9,7].
+## BIOMES LAYER. box_sum over a 4-wide row with radius 1, clipped at
+## the edges: [1,2,3,4] -> [3,6,9,7].
 func test_box_sum_is_the_clipped_window_sum() -> void:
 	var out := MapIndex.box_sum(PackedFloat32Array([1, 2, 3, 4]), 4, 1, 1)
 	assert_eq(out, PackedFloat32Array([3, 6, 9, 7]))

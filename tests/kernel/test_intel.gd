@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The knowledge gate (spec 2026-09-28 §1).
+## The knowledge gate.
 
 var repo: DataRepository
 
@@ -224,8 +224,8 @@ func test_place_label_names_the_open_sea() -> void:
 	assert_eq(Words.text(repo, s, Intel.place_label(repo, s, Vector2(-999999.0, -999999.0))), "the open sea")
 
 
-## Task 10's look check: a spy who counted nobody read
-## "≈ 0–0". An estimate with no width is one number, and nothing is "none".
+## a spy who counted nobody read "≈ 0–0". An estimate with no width is one
+## number, and nothing is "none".
 func test_an_estimate_with_no_width_reads_as_one_number() -> void:
 	assert_eq(Words.text(repo, null, Intel.text_of({"lo": 0, "hi": 0})), "none")
 	assert_eq(Words.text(repo, null, Intel.text_of({"lo": 1500, "hi": 1500})), "≈ " + Intel.num(1500))
@@ -239,8 +239,8 @@ func _foreign_manor_cell(s: GameState) -> int:
 	return int(cells[0]) if not cells.is_empty() else -1
 
 
-## T3 (final review): the positive tier-1 case — a report on a manor answers
-## a query about that same manor.
+## The positive tier-1 case — a report on a manor answers a query about
+## that same manor.
 func test_a_manor_report_answers_the_same_manor() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var cell := _foreign_manor_cell(s)
@@ -253,7 +253,7 @@ func test_a_manor_report_answers_the_same_manor() -> void:
 	assert_eq(Words.text(repo, s, got["source"]), "spy")
 
 
-## T3: tier 3 alone — a POINT report near a manor, in its province, answers
+## Tier 3 alone — a POINT report near a manor, in its province, answers
 ## a query about that manor (tier 1 needs a manor report, tier 2 a province
 ## query, so only the distance rule can match here).
 func test_a_point_report_answers_a_manor_query_by_distance_alone() -> void:
@@ -273,7 +273,7 @@ func test_a_point_report_answers_a_manor_query_by_distance_alone() -> void:
 		"out of reach, a point report says nothing of the manor")
 
 
-## I1 / Ruling 11: a manor report answers its PROVINCE only in the
+## A manor report answers its PROVINCE only in the
 ## province's own words (stance, wealth) — never with that one manor's
 ## people, tax, output or holder, which would read at province scale.
 func test_a_manor_report_answers_its_province_only_for_stance_and_wealth() -> void:
@@ -300,7 +300,7 @@ func test_a_manor_report_answers_its_province_only_for_stance_and_wealth() -> vo
 	assert_eq(Words.text(repo, s, Intel.fact(repo, s, _manor_subj(cell), "holder", "x")["text"]), "House Spyglass")
 
 
-## I3 / Ruling 13: holder, stance and wealth are always given — a poor
+## Holder, stance and wealth are always given — a poor
 ## report's "unclear" never overrides them on a card (the letter still
 ## says "unclear").
 func test_an_unclear_word_never_overrides_what_is_always_given() -> void:
@@ -351,8 +351,7 @@ func _tiers_by_hand(s: GameState) -> Dictionary:
 ## A change within the month that moves provinces' tax per head apart: the
 ## tariff lands only on towns, so town-heavy provinces climb the terciles.
 ## Every province of the map, abroad too, takes tax 1 and tariff 10 as its
-## in-force entry (a province pays its own rates, laws spec 2026-10-08
-## §4.3), so foreign provinces move as well as the realm's.
+## in-force entry (a province pays its own rates), so foreign provinces move as well as the realm's.
 func _mid_month_change(s: GameState) -> void:
 	for c: String in repo.provinces:
 		var key := LawSystem.PROVINCE_PREFIX + c
@@ -362,11 +361,11 @@ func _mid_month_change(s: GameState) -> void:
 		s.law_in_force[key] = here
 
 
-## I5 / Ruling 15 (final review): the wealth tiers are STATE, settled with
-## the month — never filled on demand at a moment the UI chooses. Two
-## identical states take the same mid-month change; on one a card is opened
-## BEFORE the change (and the game is then reloaded, as a player may), on
-## the other nothing is opened. Their spies must file identical reports.
+## The wealth tiers are STATE, settled with the month —
+## never filled on demand at a moment the UI chooses. Two identical states
+## take the same mid-month change; on one a card is opened BEFORE the
+## change (and the game is then reloaded, as a player may), on the other
+## nothing is opened. Their spies must file identical reports.
 func test_opening_a_card_mid_month_never_changes_a_report() -> void:
 	var a := SuiteData.campaign(repo, 7)
 	var b := SuiteData.campaign(repo, 7)
@@ -400,7 +399,7 @@ func test_opening_a_card_mid_month_never_changes_a_report() -> void:
 	assert_eq(report_a, report_b, "what a spy files never depends on when a card was opened")
 
 
-## Ruling 15: the tick settles the tiers into the state right after the
+## The tick settles the tiers into the state right after the
 ## month's economy, and they survive a save.
 func test_the_tick_settles_the_wealth_tiers_into_the_state() -> void:
 	var s := SuiteData.campaign(repo, 7)
@@ -416,7 +415,7 @@ func test_the_tick_settles_the_wealth_tiers_into_the_state() -> void:
 	assert_eq(Intel.wealth_tier(repo, s, home), int(s.wealth_tiers.get(home, 1)), "readers read the state")
 
 
-## Ruling 15: a save written before the tiers existed computes them once,
+## A save written before the tiers existed computes them once,
 ## from the loaded state.
 func test_an_old_save_computes_its_wealth_tiers_once_on_load() -> void:
 	var s := SuiteData.campaign(repo, 7)
@@ -428,8 +427,8 @@ func test_an_old_save_computes_its_wealth_tiers_once_on_load() -> void:
 	assert_eq(back.wealth_tiers, _tiers_by_hand(back))
 
 
-## M13 (final review): a manor with no province (the wildlands) is named
-## without empty parentheses.
+## A manor with no province (the wildlands) is named without empty
+## parentheses.
 func test_place_label_drops_empty_parentheses() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var ids := repo.manors.keys()
@@ -444,8 +443,8 @@ func test_place_label_drops_empty_parentheses() -> void:
 	pending("no manor outside every province on this pack")
 
 
-## M2 (final review): a foreign kingdom's card gives its wealth tier — the
-## mean of its provinces' settled tiers, rounded — in words.
+## A foreign kingdom's card gives its wealth tier — the mean of its
+## provinces' settled tiers, rounded — in words.
 func test_a_foreign_kingdoms_card_gives_its_wealth() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var realm := repo.resolve_realm("player_realm")

@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## A march through waypoints (spec 2026-10-07-march-waypoints §1): the column
+## A march through waypoints: the column
 ## walks the sampled curve (MarchRoute) leg by leg, its days measured along it;
 ## a march without waypoints walks the straight line exactly as before.
 
@@ -10,7 +10,7 @@ var repo: DataRepository
 func before_all() -> void:
 	repo = SuiteData.flat_ground(SuiteData.repo())
 	# the march's own arithmetic, from a camp slot with neighbours round it: no
-	# clearance (spec 2026-10-14), whose halts and detours have test_army_clearance.gd
+	# clearance, whose halts and detours have test_army_clearance.gd
 	SuiteData.no_clearance(repo)
 	for key in repo.weather_odds:
 		repo.weather_odds[key] = {"clear": 1, "rain": 0, "mud": 0, "snow": 0, "blizzard": 0}

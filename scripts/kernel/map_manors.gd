@@ -11,7 +11,7 @@ extends RefCounted
 ##   manor-owner table and a re-export changes nothing.
 ## - GameState.manor_owner holds ONLY manors that moved, as province_owner
 ##   does; set_owner needs a reason and writes manor_log.
-## - Population is never stored, and is WHOLE (spec 2026-09-14 §4.1): a
+## - Population is never stored, and is WHOLE: a
 ##   province's country folk are apportioned to its manors by area x land
 ##   value and its townsfolk to its burgs' cells, by largest remainder — so
 ##   the manors of a province always sum EXACTLY to the province, and a
@@ -283,9 +283,9 @@ static func controller_among(repo: DataRepository, state: GameState, province_co
 			best = h
 	return best
 
-## The crown's control stops at its realm (player siege spec §7): a foreign
-## province whose manors the crown's house mostly holds by occupation is no
-## crown province — no BUILD, FOCUS or world-delta path there.
+## The crown's control stops at its realm: a foreign province whose manors
+## the crown's house mostly holds by occupation is no crown province — no
+## BUILD, FOCUS or world-delta path there.
 static func crown_controls(repo: DataRepository, state: GameState, province_code: String) -> bool:
 	var c := crown(state)
 	return c != "" and MapOwnership.owner_of(repo, state, province_code) == repo.resolve_realm("player_realm") \
@@ -311,8 +311,7 @@ static func controlled_provinces(repo: DataRepository, state: GameState) -> Arra
 	c["control"] = {"sig": sig, "provinces": out}
 	return out
 
-## The province the player's view opens on ("focus在玩家控制的
-## 省份"): the controlled province holding the realm's capital, else the first
+## The province the player's view opens on: the controlled province holding the realm's capital, else the first
 ## controlled one, else "".
 static func home_province(repo: DataRepository, state: GameState) -> String:
 	var held := controlled_provinces(repo, state)
@@ -334,7 +333,7 @@ static func holdings_of_province(repo: DataRepository, state: GameState, provinc
 ## named, in which case only its provinces' manors.
 static func manors_of_house(repo: DataRepository, state: GameState, family: String,
 		kingdom_code: String = "") -> Array:
-	# Kept between asks on everything the answer reads (perf 2026-10-02: the
+	# Kept between asks on everything the answer reads (the
 	# month's settlement walked all ~3,500 manors twice, ~3 ms a walk): the
 	# moved manors and provinces, the conquered provinces, and what names the
 	# crown (owner_of's default falls to it, default_owner).
@@ -457,7 +456,7 @@ static func _ledger(repo: DataRepository, state: GameState, path: String) -> flo
 	var v: Variant = WorldLedger.value_of(repo, state, path)
 	return float(v) if v != null else 0.0
 
-## --- Integer people (spec 2026-09-14 §4.1) -----------------------------------
+## --- Integer people -----------------------------------
 ## The float share of a province a manor used to be given (population_of /
 ## population_table / _share) is GONE: it was a second economy
 ## beside the integer one below, and the manor card printed one figure from

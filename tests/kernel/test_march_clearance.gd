@@ -1,7 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The geometry of unit clearance (spec 2026-10-14-unit-clearance-and-scouting-
-## design §a-b), hand-computed for a pair clearance D 1400: R8 = ceil(1400 /
+## The geometry of unit clearance, hand-computed for a pair clearance D 1400: R8 = ceil(1400 /
 ## cos 22.5) + 1 = 1517 (the metre is the margin whole-metre rounding cannot
 ## eat), its 45 degree part ceil(1517 * 0.7071) = 1073, an edge's midpoint 1517 *
 ## cos 22.5 = 1401.6 from the centre; a halt stands D + 1 off.

@@ -2,22 +2,20 @@ class_name ArmyMarch
 extends RefCounted
 ## The march day: every column walks its share of the road in whole metres,
 ## gives way or halts before a blocker, arrives, and its state is published
-## for the map (spec 2026-10-07-march-waypoints, 2026-10-14-unit-clearance-
-## and-scouting-design). Writes only the march entries it is handed.
+## for the map. Writes only the march entries it is handed.
 
 ## One DAY of marching for every regiment under a march order, in code order,
 ## the player's first and then the foes' (GameState.foes).
 ## Each arrival settles at once (ArmyGround.settle: first come, first in).
 ## Returns the player's codes that arrived today, for the news bar. The column
-## walks at its own pace along its route (spec 2026-10-07-march-waypoints), else
+## walks at its own pace along its route, else
 ## the straight line. The route goes round ground a column cannot climb and
 ## round water (MarchPath, set when the march is ordered); a fleet's does not.
 static func march_day(repo: DataRepository, state: GameState, pace_divisor := 1, substep_index := 0,
 		restrict_to_codes := false, allowed_codes: Array = [], daily_budgets: Dictionary = {}) -> Array:
 	ArmySystem.ensure(repo, state)
 	var arrived: Array = []
-	# who stands where, the clearance's discs (spec 2026-10-14-unit-clearance-and-
-	# scouting-design §a): each unit walks its day against the places the units
+	# who stands where, the clearance's discs: each unit walks its day against the places the units
 	# before it have left theirs at, and writes its own back
 	var blockers := MarchClearance.clearance_blockers(repo, state)
 	var codes := state.regiments.keys()
@@ -67,9 +65,9 @@ static func march_day(repo: DataRepository, state: GameState, pace_divisor := 1,
 				entry["facing_deg"] = ArmyRoute.facing_to(Vector2i(int(entry["x_m"]), int(entry["y_m"])),
 					(blockers["pos"] as Dictionary)[halted_by])
 			arrived.append(code)
-			# a front's hold parked for the arrival takes effect now (spec
-			# 2026-10-11-war-room-front-line-design §1): the facing always, the
-			# stance only when no newer stance order has come since
+			# a front's hold parked for the arrival takes effect now: the
+			# facing always, the stance only when no newer stance order has
+			# come since
 			if entry.has("hold_after"):
 				var hold: Dictionary = entry["hold_after"]
 				entry.erase("hold_after")
@@ -85,7 +83,7 @@ static func march_day(repo: DataRepository, state: GameState, pace_divisor := 1,
 		for battle: Dictionary in state.battles:
 			BattleGroups.follow_anchor(repo, state, battle, code, passed)
 		MarchClearance.note_place(blockers, code, state.regiments[code])
-	# The foes' second pass (spec 2026-10-07-enemy-ai-and-battle §2), in code
+	# The foes' second pass, in code
 	# order and by the same even step: a column in a battle stands; one that
 	# arrives holds its ground, and a foreign column's arrival is not news, so
 	# it is not in `arrived`.
@@ -135,13 +133,13 @@ static func resume_departure(repo: DataRepository, state: GameState, code: Strin
 		entry["waypoints_m"] = MarchRoute.to_pairs(waypoints)
 
 
-## A host column halted by a FRIENDLY unit near its target (
-## R-B) does not queue down the road: it takes the nearest free camp-lattice
-## slot round the target (ArmyGround.free_slot from ring 1, `near_m` its halt
-## point, held_taken), so the whole host stands at the town. Further than
-## army_spread_reach_m from the target it stays where it halted unless its
-## actual friendly blocker is inside that circle and touching within the
-## two clearance radii plus army_clearance_touch_m. Slots remain inside the circle.
+## A host column halted by a FRIENDLY unit near its target does not queue down the
+## road: it takes the nearest free camp-lattice slot round the target
+## (ArmyGround.free_slot from ring 1, `near_m` its halt point, held_taken), so the
+## whole host stands at the town. Further than army_spread_reach_m from the target
+## it stays where it halted unless its actual friendly blocker is inside that
+## circle and touching within the two clearance radii plus army_clearance_touch_m.
+## Slots remain inside the circle.
 static func spread_foe(repo: DataRepository, state: GameState, code: String, entry: Dictionary,
 		aim: Vector2i, blockers: Dictionary) -> void:
 	var at := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
@@ -175,10 +173,9 @@ static func spread_foe(repo: DataRepository, state: GameState, code: String, ent
 	entry["facing_deg"] = ArmyRoute.facing_to(slot, aim)
 
 
-## The news bar's line for a regiment that arrived today (
-## 加一条军队到达目的地的新闻): its name and where it now stands. "" for a
-## regiment not the player's realm's — a foreign column's march is not news.
-## A message.
+## The news bar's line for a regiment that arrived today: its name and where
+## it now stands. "" for a regiment not the player's realm's — a foreign
+## column's march is not news. A message.
 static func arrival_headline(repo: DataRepository, state: GameState, code: String) -> Variant:
 	var reg := Units.row(repo, code, state)
 	if reg.is_empty() or String(reg.get("kingdom_code", "")) != repo.resolve_realm("player_realm"):
@@ -211,11 +208,10 @@ static func march_ahead(repo: DataRepository, state: GameState, code: String, en
 
 
 ## One regiment's day on the road, written to `entry`; true when it arrives.
-## It marches EVENLY, as a courier rides (军队是匀速移动的，
-## 如果他应该在第N天到达目的地，则应该是第N天结束的时候到达): each day only its
-## share of what is left — the metres ahead over the whole days they take at
-## the day's pace (march_days), rounded up — so an N-day march is covered at
-## one pace over all N and ends exactly as the Nth day ends.
+## It marches EVENLY, as a courier rides: each day only its share of what is
+## left — the metres ahead over the whole days they take at the day's pace
+## (march_days), rounded up — so an N-day march is covered at one pace over
+## all N and ends exactly as the Nth day ends.
 static func day_walk_budget(repo: DataRepository, state: GameState, code: String) -> int:
 	var entry: Dictionary = state.foes.get(code, state.regiments.get(code, {}))
 	if entry.is_empty() or String(entry.get("order", ArmySystem.ORDER_STANDBY)) != ArmySystem.ORDER_MARCH:
@@ -292,7 +288,7 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 				step_budget += 1
 			if substep_index == pace_divisor - 1:
 				step_budget = maxi(step_budget, budget - walked_today)
-			# a running substep (spec 2026-10-17 §5), paid first; packing is never shortened
+			# a running substep, paid first; packing is never shortened
 			if String(saved.get("order", "")) == ArmySystem.ORDER_MARCH \
 					and UnitGait.pays_run(repo, state, code, current, pace_divisor):
 				step_budget = UnitGait.run_step_m(repo, step_budget)
@@ -508,10 +504,10 @@ static func _walk_one(repo: DataRepository, state: GameState, code: String, entr
 			full += 1
 	if full <= 0:
 		return false
-	# along its route when it has one (spec 2026-10-07-march-waypoints), else
+	# along its route when it has one, else
 	# the straight line to the end — the same sums either way
 	var path := ArmyRoute.path_of(entry)
-	# the clearance (spec 2026-10-14-unit-clearance-and-scouting-design §a): the
+	# the clearance: the
 	# day's walk stops short of an enemy or an occupied end (a halt, which is an
 	# arrival), goes round any other unit it would meet, or waits behind it
 	var detoured := false
@@ -560,8 +556,8 @@ static func _walk_one(repo: DataRepository, state: GameState, code: String, entr
 				break
 	if wait_m >= 0:
 		# a column that waits two days running for a road that does not clear
-		# stops where it stands (R-C): of two waiting on each other, the later
-		# code; the crown is told (arrival_headline), the AI simply re-plans
+		# stops where it stands: of two waiting on each other, the later code;
+		# the crown is told (arrival_headline), the AI simply re-plans
 		if int(entry.get("waited_day", -1)) != abs_day:
 			entry["waited"] = int(entry.get("waited", 0)) + 1
 			entry["waited_day"] = abs_day

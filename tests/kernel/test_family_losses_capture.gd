@@ -1,5 +1,5 @@
 extends GutTest
-## P2-B3: a capture feeds FamilyLosses once, replay-safe, and lands in the battle's family_changes.
+## A capture feeds FamilyLosses once, replay-safe, and lands in the battle's family_changes.
 
 const SuiteData := preload("res://tests/suite_data.gd")
 var repo: DataRepository

@@ -25,7 +25,7 @@ static func record(state: GameState, code: String) -> Dictionary:
 		return state.foes[code]
 	return state.regiments.get(code, {})
 
-## A foe's stored record (spec 2026-10-07-enemy-ai-and-battle §2), else the
+## A foe's stored record, else the
 ## crown's stored one, else what a crown unit would start with. Never writes.
 ## {} for a unit that is neither a foe's nor the crown's.
 static func record_or_start(repo: DataRepository, state: GameState, code: String) -> Dictionary:

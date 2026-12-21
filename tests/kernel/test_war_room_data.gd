@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The WAR ROOM's tables (spec 2026-10-01-war-room-design §5): they load, and
+## The WAR ROOM's tables: they load, and
 ## every row names something that exists.
 
 var repo: DataRepository

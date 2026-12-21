@@ -1,8 +1,8 @@
 extends GutTest
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
-## The thirteen military laws pay their effects (spec 2026-10-08-laws-tab-design
-## §2.4, §4.1, §4.2, §4.4; rows in data/realm/law_effects.csv).
+## The thirteen military laws pay their effects (rows in
+## data/realm/law_effects.csv).
 ##
 ## - A UNIT channel (morale mark, pace) is paid by each land unit on its own
 ##   value in force (`LawSystem.value`).
@@ -168,8 +168,8 @@ func test_a_unit_pays_the_mark_of_its_own_value() -> void:
 
 
 func test_a_fresh_host_carries_no_law_mark() -> void:
-	# every toggle defaults off and plunder to forbid (spec §4.4, default
-	# first): no default value has a unit row
+	# every toggle defaults off and plunder to forbid (default first): no
+	# default value has a unit row
 	for code: String in _land_units():
 		assert_eq(LawEffects.unit_mark(repo, s, code), 0, code)
 		assert_eq(LawEffects.unit_pace_permille(repo, s, code), 1000, code)
@@ -260,7 +260,7 @@ func test_a_realm_channel_is_scaled_by_the_share_of_men() -> void:
 func test_the_default_rows_pay_too() -> void:
 	var n := _land_units().size()
 	var lines := LawEffects.month_lines(repo, s)
-	# a fresh host pays only the two defaults that carry rows (spec §4.4)
+	# a fresh host pays only the two defaults that carry rows
 	assert_eq(lines.size(), 3, "give quarter (legitimacy, church) and ransom (legitimacy)")
 	assert_eq(lines.size(), _lines_named(lines, "give quarter").size() + _lines_named(lines, "ransom captives").size())
 	var give := _line_of(lines, "give quarter", "legitimacy")
@@ -440,7 +440,7 @@ func test_reconcile_forgets_a_lost_province_and_a_campless_town() -> void:
 	assert_false(s.law_in_force.has(LawSystem.TOWN_PREFIX + empty), "a campless town is forgotten")
 	assert_true(s.law_in_force.has(LawSystem.TOWN_PREFIX + town), "a camp keeps its entry")
 	assert_true(s.law_in_force.has(LawSystem.PROVINCE_PREFIX + other), "a held province keeps its entry")
-	# the province is lost, then retaken: it reads the default (R13)
+	# the province is lost, then retaken: it reads the default
 	MapOwnership.set_owner(repo, s, other, _another_kingdom(), "test: lost")
 	LawSystem.reconcile(repo, s)
 	assert_false(s.law_in_force.has(LawSystem.PROVINCE_PREFIX + other), "a lost province is forgotten")

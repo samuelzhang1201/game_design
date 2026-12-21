@@ -1,9 +1,9 @@
 extends GutTest
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
-## Hidden strength (spec §5-6): a float round each arm's
-## base, power from heads, training, morale and terrain, grades that show only
-## words, and a placeholder battle odds.
+## Hidden strength: a float round each arm's base, power from heads, training,
+## morale and terrain, grades that show only words, and a placeholder battle
+## odds.
 
 var repo: DataRepository
 
@@ -60,7 +60,7 @@ func test_power_follows_training_morale_and_wounds() -> void:
 	assert_false(Personnel.move(repo, s, code, "fit", "wounded", ArmySystem.fit_count(repo, s, code)).has("error"))
 	assert_eq(ArmyPower.power(repo, s, code, "defend"), 0, "a regiment of wounded has no power")
 
-## Regression (2026-09-17 review): power's n * fit / heads step used
+## Regression: power's n * fit / heads step used
 ## to truncate to 0 whenever an arm's fit heads were fewer than the
 ## regiment's total, so a small fleet (few ships against the regiment's
 ## whole headcount) always read as 0 power no matter its training.
@@ -96,7 +96,7 @@ func test_strength_grades_against_the_mean_of_its_kind() -> void:
 func test_a_lone_kind_is_average() -> void:
 	# The pack's player realm has more than one fleet, so this test strips
 	# every fleet but the first from its campaign's roster, to assert the
-	# spec's rule ("a kind with one regiment is Average") for real rather
+	# rule ("a kind with one regiment is Average") for real rather
 	# than skipping via pass_test whenever the pack happens to have several.
 	var s := SuiteData.campaign(repo, 7)
 	var realm := repo.resolve_realm("player_realm")
@@ -122,9 +122,9 @@ func test_battle_odds_placeholder() -> void:
 	s.regiments[codes[0]]["training"] = 100
 	assert_gt(ArmyPower.battle_odds(repo, s, codes[0], codes[1]), odds, "a better drilled attacker has better odds")
 
-## Power is read where the regiment stands NOW (军事单位的
-## 地理位置数据跟随单位移动变动): a column marched behind walls fights with
-## them, exactly as a regiment the pack quartered there would.
+## Power is read where the regiment stands NOW: a column
+## marched behind walls fights with them, exactly as a
+## regiment the pack quartered there would.
 func test_power_reads_the_ground_the_regiment_stands_on_now() -> void:
 	var realm := repo.resolve_realm("player_realm")
 	var code: String = _land_codes()[0]
@@ -154,7 +154,7 @@ func test_power_reads_the_ground_the_regiment_stands_on_now() -> void:
 	entry["dest_x_m"] = m.x
 	entry["dest_y_m"] = m.y
 	assert_eq(ArmyTerrain.held_town_of(repo, reg, s), target)
-	_seat(s, code, target)   # the works are the seat's (spec 2026-10-07-army-split-and-ground §4.1)
+	_seat(s, code, target)   # the works are the seat's
 	var moved := ArmyPower.power(repo, s, code, "defend")
 	# The same unit quartered there by the roster, with the same state.
 	var s2 := SuiteData.campaign(repo, 7)
@@ -248,11 +248,9 @@ func test_the_dead_never_recover() -> void:
 	assert_lt(ArmySystem.wounded_count(repo, s, code), 100)
 
 
-## power_of_arms (spec 2026-10-07-war-room-annotations-and-planning-pieces
-## §1.2): a host of given arms with no state — no wounds, the float at 1000.
-## By hand from the CSVs: archers' base is the mean of (1200+800)/2,
-## (1000+1000)/2, (800+700)/2, (1000+900)/2, (1200+800)/2, (900+800)/2, (1300+900)/2 = 6650/7 = 950; training 10 -> 600,
-## morale 75 -> 875; hills archers defend 1150; a citadel archers 1350.
+## power_of_arms: a host of given arms with no state — no wounds, the float at 1000. By hand from the CSVs: archers'
+## base is the mean of (1200+800)/2, (1000+1000)/2, (800+700)/2, (1000+900)/2, (1200+800)/2, (900+800)/2, (1300+900)/2 =
+## 6650/7 = 950; training 10 -> 600, morale 75 -> 875; hills archers defend 1150; a citadel archers 1350.
 func test_power_of_arms_is_worked_by_hand() -> void:
 	var arms := {"archers": 2000}
 	# 2000 * 1000 milli-heads * 950 * 600 * 875 / 1000^3 = 997,500 -> ceil to 998

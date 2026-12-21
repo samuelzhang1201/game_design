@@ -431,7 +431,7 @@ static func credit_pursuit(repo: DataRepository, state: GameState, unit: String,
 
 
 ## Whether the record is a flank or a pursuit with a designated enemy that is
-## still received: the kinds that follow the known target (P4.4c4).
+## still received: the kinds that follow the known target.
 static func _tracks(repo: DataRepository, record: Dictionary) -> bool:
 	if record.is_empty() or record["status"] != "received" or String(record["request"]["target_unit"]) == "":
 		return false

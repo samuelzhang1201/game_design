@@ -1,25 +1,20 @@
 class_name CourierSystem
 extends RefCounted
-## Couriers (spec docs/superpowers/specs/2026-09-27-courier-core-design.md):
-## an order to a regiment rides from the king's physical position and takes effect only when
-## the courier reaches the column. One courier per TARGET BATCH 
-## (如果信息传递的target是同一个object，只需要一个信使): an order for a
-## regiment whose courier has not yet set out rides with him (`orders`, run in
-## sequence on delivery, one fee, one receipt); gone on delivery.
-## The route is the road network's fastest (RoadGraph); the pace each day is
-## the stretch's kind, the height tier it starts on and the province's
-## weather (Weather). Whole metres and whole per-mille throughout; couriers
-## ride in id order.
+## Couriers: an order to a regiment rides from the king's physical position and takes effect
+## only when the courier reaches the column. One courier per TARGET BATCH: an order for a
+## regiment whose courier has not yet set out rides with him (`orders`, run in sequence on
+## delivery, one fee, one receipt); gone on delivery. The route is the road network's
+## fastest (RoadGraph); the pace each day is the stretch's kind, the height tier it starts
+## on and the province's weather (Weather). Whole metres and whole per-mille throughout;
+## couriers ride in id order.
 ##
-## A courier rides EVENLY to the end of the day he arrives (
-## 信使移动的逻辑不对，应该是收到命令-》游戏开始信使出发，如果是一天的话，意味着这天
-## 结束的时候到达目的地。而不是一下子就飞快的到达！游戏显示的到达天数全部以当天结束为准):
-## each day he rides only his share of what is left — the clear-road metres
-## still ahead over the whole days they take (day_pace) — so a trip of N days
-## is covered at one pace over all N and ends exactly as the Nth day ends; the
-## order takes effect then, AFTER that day's march (TickEngine), so the column
-## acts on it from the next day. Every day count shown is a count of day-ends,
-## the day the clock is started on being the first.
+## A courier rides EVENLY to the end of the day he arrives: each day he rides
+## only his share of what is left — the clear-road metres still ahead over the
+## whole days they take (day_pace) — so a trip of N days is covered at one
+## pace over all N and ends exactly as the Nth day ends; the order takes
+## effect then, AFTER that day's march (TickEngine), so the column acts on it
+## from the next day. Every day count shown is a count of day-ends, the day
+## the clock is started on being the first.
 
 const ORDINARY := "ordinary"
 const SECRET := "secret"
@@ -28,7 +23,7 @@ const KING_REPORT := "king_report"
 
 
 ## Whether a regiment's orders ride by courier: every land regiment; a fleet
-## is exempt in this sub-project (spec §1).
+## is exempt in this sub-project.
 static func carries_orders(reg: Dictionary) -> bool:
 	return String(reg.get("is_naval", "0")) != "1"
 
@@ -158,9 +153,9 @@ static func dispatch(repo: DataRepository, state: GameState, kind: String, code:
 
 
 ## A courier for regiment `code` whose road ends at `to_px` — the regiment
-## itself (dispatch), or its supply TOWN (spec 2026-10-07-army-supply-lines
-## §4, `order.to_town`): such a courier is never re-aimed at the column.
-## Returns {} for a foe's code (GameState.foes): callers must validate first.
+## itself (dispatch), or its supply TOWN (`order.to_town`): such a courier is
+## never re-aimed at the column. Returns {} for a foe's code
+## (GameState.foes): callers must validate first.
 static func dispatch_to(repo: DataRepository, state: GameState, kind: String, code: String,
 		order: Dictionary, to_px: Vector2) -> Dictionary:
 	if ArmySystem.is_foe(state, code):
@@ -183,7 +178,7 @@ static func dispatch_to(repo: DataRepository, state: GameState, kind: String, co
 	return c
 
 
-## A spy bound for a point (spec 2026-09-28 §1): A's courier, whose target is
+## A spy bound for a point: A's courier, whose target is
 ## the point itself; his road is set once and never re-aimed.
 static func dispatch_spy(repo: DataRepository, state: GameState, to_px: Vector2) -> Dictionary:
 	var from := origin(repo, state)
@@ -321,7 +316,7 @@ static func days_left(repo: DataRepository, state: GameState, c: Dictionary) -> 
 
 
 ## Days a spy sent now would ride to reach `to_px`, the route and today's
-## weather held (SPY_SEND's refusal past the fuse, final review M15).
+## weather held (SPY_SEND's refusal past the fuse).
 static func spy_eta_days(repo: DataRepository, state: GameState, to_px: Vector2) -> int:
 	var from := origin(repo, state)
 	var path := path_between(repo, from, to_px)
@@ -329,9 +324,9 @@ static func spy_eta_days(repo: DataRepository, state: GameState, to_px: Vector2)
 		path, _ride_day_of(state)))
 
 
-## The aim ruler's estimate (spec §1): days for a courier sent now to reach
-## the regiment — counted in day-ends, the day now running (or about to run)
-## the first — the route and his first day's weather held. 0 for no regiment.
+## The aim ruler's estimate: days for a courier sent now to reach the
+## regiment — counted in day-ends, the day now running (or about to run) the
+## first — the route and his first day's weather held. 0 for no regiment.
 static func eta_days(repo: DataRepository, state: GameState, kind: String, code: String) -> int:
 	var reg := Units.row(repo, code, state)
 	if reg.is_empty():
@@ -352,13 +347,13 @@ static func eta_days_to(repo: DataRepository, state: GameState, kind: String, to
 
 
 ## Days until `code` stands at `dest_px` if a march there were ordered now —
-## ONE figure, the courier's ride and the march after it (
-## 显示一个总的到达日): his days (none for a regiment that takes its orders
-## directly), then the march from where it stands, walked over the ground and
-## the weather it will meet (ArmyRoute.march_days_between), each counted in
-## day-ends. 0 for a regiment that cannot march.
-## Through `waypoints` (pack px) along the curve it would walk, under the load
-## `carry` (days; -1 its own) — spec 2026-10-07-march-waypoints.
+## ONE figure, the courier's ride and the march after it: his days (none for a
+## regiment that takes its orders directly), then the march from where it
+## stands, walked over the ground and the weather it will meet
+## (ArmyRoute.march_days_between), each counted in day-ends. 0 for a regiment
+## that cannot march. Through `waypoints` (pack px) along the curve it would
+## walk, under the load
+## `carry` (days; -1 its own).
 static func arrival_days(repo: DataRepository, state: GameState, code: String, dest_px: Vector2,
 		from_px := Vector2(-1, -1), ride := -1, waypoints: Array = [], carry := -1) -> int:
 	var reg := Units.row(repo, code, state)
@@ -410,7 +405,7 @@ static func ride_day(repo: DataRepository, state: GameState) -> Array:
 		if ride_one(repo, state, c, today, events):
 			keep.append(c)
 	state.couriers = keep
-	# a decree whose last courier is home files its reach letter (laws spec §3)
+	# a decree whose last courier is home files its reach letter
 	LawSystem.close_rides(repo, state, events)
 	return events
 
@@ -516,8 +511,8 @@ static func house_bound(c: Dictionary) -> bool:
 
 
 ## A decree (LAW_SET) riding to a place — a province or a camp's town — not
-## to a unit (laws plan ruling R6): his target is the place's scope key; he
-## is never lost for want of a regiment and never re-aimed.
+## to a unit: his target is the place's scope key; he is never lost for
+## want of a regiment and never re-aimed.
 static func place_bound(c: Dictionary) -> bool:
 	if String(first_order(c).get("action_code", "")) != LawSystem.ACTION:
 		return false
@@ -543,7 +538,7 @@ static func _is_king_report(c: Dictionary) -> bool:
 ## day leaves him ([] when he will not ride); share: the share of the day his
 ## ride takes — the whole day, since he rides evenly to the day's end;
 ## ends: true when that day's ride delivers, AS THE DAY ENDS (the
-## map fades him out then, 2026-09-30: 信使送到信息后要立即淡化消失)}.
+## map fades him out then)}.
 ## Nothing of `state` or `c` is written.
 static func ride_ahead(repo: DataRepository, state: GameState, c: Dictionary) -> Dictionary:
 	var before: Array = []
@@ -707,7 +702,7 @@ static func _note_slow(repo: DataRepository, state: GameState, c: Dictionary, we
 
 
 ## A spy rides for no regiment: his event names the place he was sent to,
-## so the news bar can say where (final review M1).
+## so the news bar can say where.
 static func _spy_placed(repo: DataRepository, state: GameState, c: Dictionary, e: Dictionary) -> Dictionary:
 	if _is_spy(c):
 		e["place"] = Intel.place_label(repo, state, ArmyRoute.metres_to_pack(repo,
@@ -823,7 +818,7 @@ static func deliver_one(repo: DataRepository, state: GameState, c: Dictionary, o
 		return out
 	var entry: Dictionary = state.regiments.get(code, {})
 	if action == "BATTLE_FORMATION":
-		# A formation courier from an old save arrives to retired formations (R-H).
+		# A formation courier from an old save arrives to retired formations.
 		return {"type": "lapsed", "said": Msg.make(BattleFormation.RETIRED)}
 	if action == "ARMY_STANCE":
 		return _deliver_stance(repo, state, c, order, entry)
@@ -852,12 +847,11 @@ static func deliver_one(repo: DataRepository, state: GameState, c: Dictionary, o
 ## A standing battle order (ARMY_STANCE) has its own newest-wins count
 ## (`stance_order_id`), apart from the march's: it waits in `stance_next` and
 ## BattleSystem.settle_stances makes it the stance at the end of the day's
-## battles, so it fights from the next day (spec 2026-10-07-enemy-ai-and-battle §4.4).
-## A front's `on_arrival` stance (spec 2026-10-11-war-room-front-line-design
-## §1) is parked as `hold_after` {stance, facing, id} while its march (the
-## same courier's, delivered just before) runs, and ArmyMarch.march_day gives
-## it on the day the column arrives; a stale march (a newer order_id) makes
-## it stale too, and a column not marching takes it at once.
+## battles, so it fights from the next day. A front's `on_arrival` stance is
+## parked as `hold_after` {stance, facing, id} while its march (the same
+## courier's, delivered just before) runs, and ArmyMarch.march_day gives it
+## on the day the column arrives; a stale march (a newer order_id) makes it
+## stale too, and a column not marching takes it at once.
 static func _deliver_stance(repo: DataRepository, _state: GameState, c: Dictionary, order: Dictionary, entry: Dictionary) -> Dictionary:
 	if entry.is_empty() or int(entry.get("stance_order_id", 0)) > int(c["id"]):
 		return {"type": "stale", "said": stale_said()}
@@ -981,16 +975,15 @@ static func headline(repo: DataRepository, e: Dictionary) -> Variant:
 
 ## The news bar's lines for a batch of courier events (setting_out's, or a
 ## day's ride_day), in order. A decree's couriers are said as the DECREE, not
-## one by one (laws spec §3 "News and letters"): their setting out is ONE
-## line per decree ("The decree on <law> is sent: N couriers."), their
-## deliveries and weather nothing, and the event that closes the decree
-## (`reach`, LawSystem.close_rides) ONE line — "is in force everywhere" when
-## it reached every place, else how many it reached. A decree's couriers set
-## aside, lost or out of time in the batch are ONE counted line ("N couriers
-## of the decree on <law> were set aside"), a lone one its `headline` — so an
-## event that overrides a riding decree is no flood. Every other courier is
-## said by `headline`.
-## The lines are messages.
+## one by one: their setting out is ONE line per decree ("The decree on <law>
+## is sent: N couriers."), their deliveries and weather nothing, and the
+## event that closes the decree (`reach`, LawSystem.close_rides) ONE line —
+## "is in force everywhere" when it reached every place, else how many it
+## reached. A decree's couriers set aside, lost or out of time in the batch
+## are ONE counted line ("N couriers of the decree on <law> were set aside"),
+## a lone one its `headline` — so an event that overrides a riding decree is
+## no flood. Every other courier is said by `headline`. The lines are
+## messages.
 static func news(repo: DataRepository, events: Array) -> Array:
 	var counts := {}
 	var missed := {}  # law#decree_id -> [set aside, lost or out of time]

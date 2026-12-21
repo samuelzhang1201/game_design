@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## WORKSHOP_RATE (spec 2026-09-30-ledger-supply-design §2).
+## WORKSHOP_RATE.
 
 var data: DataRepository
 var s: GameState
@@ -43,7 +43,7 @@ func test_refused_on_a_manor_the_crown_does_not_hold() -> void:
 		"order.refused.manor_not_crowns")
 
 
-## Minor7: the order's rates are the table's, not a constant.
+## The order's rates are the table's, not a constant.
 func test_the_order_reads_the_rate_table() -> void:
 	var req := ActionRequest.make("WORKSHOP_RATE", {"cell": cell, "rate": 250})
 	assert_ne(sys.validate(req, s), Msg.ok(), "no such rate in the table")

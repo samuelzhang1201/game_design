@@ -1,10 +1,9 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## One courier per target batch (同一个信使发送目的地和补给信息，
-## 如果信息传递的target是同一个object，只需要一个信使): the march's supply point, load
-## and march ride as ONE courier to the regiment, for one fee, run in sequence
-## on delivery under one id, with one receipt (ground truth); a courier record
-## holds `orders`, and an old save's single `order` loads as `orders` of one.
+## One courier per target batch: the march's supply point, load and march ride
+## as ONE courier to the regiment, for one fee, run in sequence on delivery
+## under one id, with one receipt (ground truth); a courier record holds
+## `orders`, and an old save's single `order` loads as `orders` of one.
 
 var repo: DataRepository
 var s: GameState

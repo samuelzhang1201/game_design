@@ -1,15 +1,14 @@
 class_name WarSheets
 extends RefCounted
-## The WAR ROOM's map series (v2 2026-10-02, spec
-## 2026-10-02-war-room-v2 §2.2): the pack cut by its own graticule
-## (MapCoords) into war_sheet_deg cells, a sheet for every cell with land,
-## named "D4" — the column letter and row number from the north-west — and
-## after the kingdom with the most land on it by the STARTING border. A
-## sheet's `cell` is its neat line; its `rect`, what the table shows, is the
-## cell grown by a war_sheet_collar_km collar of the neighbouring ground. A
-## place is written "D4 · c7 · 24°N 51°E". Generated from the pack alone; no
-## pack is named. Pure and cached per repository. Up to war_tray_max cells
-## held by the war markers are laid as ONE sheet (`union`, R11).
+## The WAR ROOM's map series: the pack cut by its own graticule (MapCoords)
+## into war_sheet_deg cells, a sheet for every cell with land, named "D4" —
+## the column letter and row number from the north-west — and after the
+## kingdom with the most land on it by the STARTING border. A sheet's `cell`
+## is its neat line; its `rect`, what the table shows, is the cell grown by
+## a war_sheet_collar_km collar of the neighbouring ground. A place is
+## written "D4 · c7 · 24°N 51°E". Generated from the pack alone; no pack is
+## named. Pure and cached per repository. Up to war_tray_max cells held by
+## the war markers are laid as ONE sheet (`union`).
 
 static var _cache: Dictionary = {}
 
@@ -25,7 +24,7 @@ static func px_per_unit(repo: DataRepository) -> float:
 
 
 ## A column's letters, spreadsheet style: A..Z, then AA..AZ, BA.. (a 10°
-## series runs past Z: spec 2026-10-07-war-room-scale-hover §1).
+## series runs past Z).
 static func column_letters(col: int) -> String:
 	var out := ""
 	var n := col + 1
@@ -71,10 +70,10 @@ static func series(repo: DataRepository) -> Array:
 	return out
 
 
-## One sheet laid over the cells of sheets `indices` (item 7;
-## R11): its `cell` the bounding box of their neat lines (cells between them
-## with no land of their own included), its `rect` that grown by the
-## war_sheet_collar_km collar, `col` / `row` its north-west cell, `cols` /
+## One sheet laid over the cells of sheets `indices` (item 7): its `cell`
+## the bounding box of their neat lines (cells between them with no land of
+## their own included), its `rect` that grown by the war_sheet_collar_km
+## collar, `col` / `row` its north-west cell, `cols` /
 ## `rows` its size in cells, `indices` the sheets it was laid from (sorted) and
 ## `key` their indices joined by "+" — what the ink caches are keyed on. Its
 ## `id` is the sheet's own for one cell, else "NW–SE"; its `name` and

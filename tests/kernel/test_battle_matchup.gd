@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
-## Matchups against the arms actually faced (spec 2026-11-18-axemen-arm-design, step 2). The rows are
+## Matchups against the arms actually faced. The rows are
 ## pinned here so the hand sums hold whatever the design data is tuned to later.
 
 var repo: DataRepository

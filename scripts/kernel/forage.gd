@@ -1,6 +1,6 @@
 class_name Forage
 extends RefCounted
-## Foraging (spec 2026-10-10-foraging-and-desertion §3.1): what the land under
+## Foraging: what the land under
 ## a column can feed it. A province's capacity is its FOOD production (the
 ## economy tables, goods tagged `food`) × forage_supply_per_food_unit × the
 ## season's per mille; the days of a month share it out, foragers strip it

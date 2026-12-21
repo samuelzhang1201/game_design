@@ -1,11 +1,11 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## A decree's letters and its news (spec 2026-10-08-laws-tab-design §3 "News
-## and letters"): the decree files a letter with its count of couriers at
-## once; its last delivery, or its last courier's loss, files a second —
-## "reached X of Y places in N days" — exactly once. The law letters keep a
-## count of their own (missive_keep_law). The news bar says a decree ONCE as
-## it is sent and ONCE when all have arrived, never courier by courier.
+## A decree's letters and its news: the decree files a letter with its count
+## of couriers at once; its last delivery, or its last courier's loss, files
+## a second — "reached X of Y places in N days" — exactly once. The law
+## letters keep a count of their own (missive_keep_law). The news bar says a
+## decree ONCE as it is sent and ONCE when all have arrived, never courier
+## by courier.
 
 var repo: DataRepository
 var s: GameState

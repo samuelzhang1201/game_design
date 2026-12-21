@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Morale follows the stores (spec 2026-09-30-ledger-supply-design §4).
+## Morale follows the stores.
 
 var data: DataRepository
 var s: GameState
@@ -44,7 +44,7 @@ func test_the_words_name_the_stores() -> void:
 	assert_eq(ArmyStores.morale_band(data, 0), "starving")
 
 
-## Minor6 (final review): the stores' word belongs to the MORALE row, once.
+## The stores' word belongs to the MORALE row, once.
 func test_the_morale_row_names_the_stores() -> void:
 	var codes: Array = []
 	for c in s.regiments.keys():

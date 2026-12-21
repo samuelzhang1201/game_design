@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The war economy on the sheet (spec 2026-10-07-war-room-p3-economy-layer §1).
+## The war economy on the sheet.
 
 var repo: DataRepository
 

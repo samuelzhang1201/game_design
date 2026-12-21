@@ -4,7 +4,7 @@ extends RefCounted
 ## size, equipment, personnel and chief arm, its piece, the grouping of pieces
 ## and the army card. Read only.
 
-## --- Regiments (user request 2026-09-10) -------------------------------
+## --- Regiments -------------------------------
 ## The military layer draws the realm's own regiments where the pack puts
 ## them. The counts per arm live in data/maps/<id>/military/regiments.csv;
 ## these read them so the map and the MILITARY panel agree on every number.
@@ -71,13 +71,13 @@ static func grouped(n: int) -> String:
 		digits = digits.substr(0, digits.length() - 3)
 	return ("-" if n < 0 else "") + digits + out
 
-## A regiment's fact card ("军队的 card info 还是 2D 彩绘风格"):
+## A regiment's fact card, painted in the 2D style:
 ## its piece's painting over the card, and its facts as icons — each arm it
 ## musters, the whole host under arms, and where it is quartered, and, for
 ## the player's own regiment with a state, its terrain, morale, wounded,
 ## supplies, training and strength (ArmySystem).
 static func army_card(repo: DataRepository, code: String, state: GameState = null) -> Dictionary:
-	# a ghost's piece (spec 2026-10-10-player-sight-and-ghosts): what the crown knows
+	# a ghost's piece: what the crown knows
 	if code.begins_with(Sighting.GHOST_CODE):
 		return Sighting.ghost_card(repo, state, code.trim_prefix(Sighting.GHOST_CODE))
 	var r: Dictionary = Units.row(repo, code, state)
@@ -101,7 +101,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 	var total_text: Variant = Msg.make("card.army.awaiting_report") if pending_report else str(total) if reg_known == "full" else Intel.magnitude(repo, total)
 	if reg_known == "full":
 		# one row an arm, when there is more than one (one arm is the title's
-		# and the painting's, and its men the Under arms row: critic 2026-11-27)
+		# and the painting's, and its men the Under arms row)
 		var arms := 0
 		for unit: String in repo.world_table("military", "unit_types"):
 			if int(float(r.get(unit, 0))) > 0:
@@ -185,7 +185,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 					tip = Msg.make("card.supply.flowing_tip", {
 						"town": from, "times": "%.1f" % (float(int(line["rate"])) / 1000.0), "fee": fee, "km": int(line["length_km"]), "lost": lost})
 				SupplyLines.FRONT:
-					# broken: its town now lies ahead of the column (ruling 20 kept daily)
+					# broken: its town now lies ahead of the column
 					text = SupplyLines.words("front_card", {}, "label")
 					tip = SupplyLines.front_words(repo, state, code)
 					tone = "warn"
@@ -236,7 +236,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 			stats.append(MapCards.stat_row("army_march", Msg.make("card.army.km_day", {"km": roundi(km)}),
 				Msg.make("card.tip.march", {"km": "%.1f" % km, "ground": ArmyTerrain.ground_word(repo, state, r)})))
 		# the base pace above is weather-free; the weather is its own line
-		# (spec 2026-09-27-courier-core §1)
+		#
 		var wx := Weather.at(repo, state, ArmyRoute.position_of(repo, state, r), state.absolute_day())
 		# the word alone; its tooltip says what it does to the roads (no ×0.85 on the card)
 		stats.append(MapCards.stat_row("army_weather", Weather.label_of(repo, wx),
@@ -252,7 +252,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 		"actions": house.get("actions", []), "links": house.get("links", {}),
 		"known": "army", "center": ArmyRoute.position_of(repo, state, r),
 		"ask": Msg.make("card.ask.army_state", {"name": label}),
-		# its army, a selection group (spec 2026-11-27-army-groups): {} for none
+		# its army, a selection group: {} for none
 		"group": ArmyGroups.summary(repo, state, ArmyGroups.group_of(state, code)) if state != null else {},
 	}
 

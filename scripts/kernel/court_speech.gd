@@ -1,9 +1,9 @@
 class_name CourtSpeech
 extends RefCounted
-## Who hears the ruler's words and who answers them (spec 2026-09-09 §4).
+## Who hears the ruler's words and who answers them.
 ## The kernel picks the speaker BEFORE the model is called, so the model
 ## speaks in one persona (root CLAUDE.md, invariant 1). Only someone at the
-## player's location may answer or hear (user ruling 2026-08-30: no
+## player's location may answer or hear (no
 ## conversations with the absent). Pure functions over the repository and
 ## the state; `hear` is the one writer (AgentMemory).
 
@@ -60,9 +60,9 @@ static func addressed_absent(state: GameState, court_reaction: Dictionary, heard
 
 
 ## Words spoken aloud by `speaker_id` ("you" for the ruler): everyone who
-## heard them remembers them, the speaker included (review finding).
-## A speaker who is no character (the herald, "") is not
-## remembered. True when anything was written.
+## heard them remembers them, the speaker included. A speaker who is no
+## character (the herald, "") is not remembered. True when anything was
+## written.
 static func hear(repo: DataRepository, state: GameState, speaker_id: String, text: String,
 		heard_by: Array) -> bool:
 	if speaker_id == "" or (speaker_id != "you" and not state.characters.has(speaker_id)):

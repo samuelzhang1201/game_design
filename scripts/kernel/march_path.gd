@@ -1,14 +1,13 @@
 class_name MarchPath
 extends RefCounted
-## The way round ground a land column cannot climb (如果山坡
-## 斜度超过一定限制，军队必须走最近的绕道; spec 2026-10-10-march-slope-detour).
+## The way round ground a land column cannot climb.
 ##
 ## The grid is the pack's geography/march_grid.png (tools/map3d/
 ## bake_march_grid.py, from the heights the 3D world is built from): a cell
 ## every army_march_grid_px pack px holding the steepest rise per run in it, in
 ## hundredths, or WATER. A cell steeper than army_max_slope, or water, is
 ## CLOSED. A march whose straight line crosses no closed cell walks it as ever;
-## one that does takes the SHORTEST way round them (最近的绕道: distance alone;
+## one that does takes the SHORTEST way round them (distance alone;
 ## the ground's pace is the march's own, day by day, never the choice): A*
 ## eight ways over the open cells, then the cells pulled taut into a few
 ## straight legs by line of sight. Every cost and estimate is a whole number,
@@ -57,8 +56,8 @@ static func forget() -> void:
 ## has none (a fresh pack before its build) or army_march_grid_px is 0 (open
 ## country: a test of the march's own mechanics) — every march then walks the
 ## straight line.
-## `water_open` is the courier's and the supply wagon's grid (
-## crossing water is fine; only a scarp turns them): water cells are open.
+## `water_open` is the courier's and the supply wagon's grid
+## (crossing water is fine; only a scarp turns them): water cells are open.
 ## Armies keep the land grid.
 static func of_pack(repo: DataRepository, open_water := false) -> MarchPath:
 	if int(repo.bal("army_march_grid_px")) <= 0:

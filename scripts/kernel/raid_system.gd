@@ -1,10 +1,8 @@
 class_name RaidSystem
 extends RefCounted
-## Raiding and spoils (spec docs/superpowers/specs/2026-10-07-enemy-ai-and-battle-design.md
-## §5.3). A host in mode RAID (EnemyAi sets it on arrival at an open manor —
-## an empty town is besieged instead, its militia raised (player siege spec
-## §5); SiegeSystem when a garrison marches off) that stands
-## at its target lives off it, a day at a time:
+## Raiding and spoils. A host in mode RAID (EnemyAi sets it on arrival at an open manor —
+## an empty town is besieged instead, its militia raised; SiegeSystem when a garrison
+## marches off) that stands at its target lives off it, a day at a time:
 ##
 ##   cap   = month x raid_plunder_permille / 1000      (the manor's share)
 ##   take  = min(cap, month x raid_plunder_permille x n / (1000 x 30)) - taken
@@ -13,19 +11,19 @@ extends RefCounted
 ## ManorBars.worth_of(ManorEconomy.line_of(...)), read, never rounded again
 ## (invariant 11) — `n` the host's raid days on the manor, `taken` what it has
 ## had of it: whole gold every day, the remainders carried on the running sum,
-## and never more than the share of the month from one manor (summed over
-## every host). Of the take, raid_supply_permille is FOOD: units at a supply
-## unit's gold (army_supply_gold_permille), loaded into the host's live columns
-## by their free room (never past army_supply_max_days); the rest — and what
-## they cannot carry — is the host's `plunder`. The crown's books lose it as a
-## ledger line WITH a reason (Ruling 4, WorldLedger.apply, source "raid"): the
-## lord's purse the whole take when the crown's house holds the manor, else the
-## treasury its crown_share_permille of it (on the running sum) and the house
-## that holds the manor the rest, as far as its purse goes. The first take from
-## a manor marks it `Raided` (Hazards, public, id raided_<cell>). A host that
-## has stripped its manor bare — or whose target is no longer the crown's — sets
-## out again (ADVANCE, no target, thinks at once) and never chooses that manor
-## again (EnemyTargets.candidates skips it).
+## and never more than the share of the month from one manor (summed over every
+## host). Of the take, raid_supply_permille is FOOD: units at a supply unit's
+## gold (army_supply_gold_permille), loaded into the host's live columns by
+## their free room (never past army_supply_max_days); the rest — and what they
+## cannot carry — is the host's `plunder`. The crown's books lose it as a ledger
+## line WITH a reason (WorldLedger.apply, source "raid"): the lord's purse the
+## whole take when the crown's house holds the manor, else the treasury its
+## crown_share_permille of it (on the running sum) and the house that holds the
+## manor the rest, as far as its purse goes. The first take from a manor marks
+## it `Raided` (Hazards, public, id raided_<cell>). A host that has stripped its
+## manor bare — or whose target is no longer the crown's — sets out again
+## (ADVANCE, no target, thinks at once) and never chooses that manor again
+## (EnemyTargets.candidates skips it).
 ##
 ## A host BEATEN by the crown (a column routed, retreating or broken in a
 ## battle, BattleSystem's `left`) hands battle_spoils_permille of its plunder to
@@ -296,8 +294,8 @@ static func _feed(repo: DataRepository, state: GameState, h: String, take: int) 
 	return {"units": carried, "gold": mini(take, food_gold(carried, gp))}
 
 
-## The crown's ledger line for the take (Ruling 4): the lord's purse the whole
-## take when the crown's house holds the manor, else the treasury its
+## The crown's ledger line for the take: the lord's purse the whole take when
+## the crown's house holds the manor, else the treasury its
 ## crown_share_permille of it, on the host's running sum there; the rest comes
 ## out of the purse of the house that holds the manor. {gold, purse}.
 static func _debit(repo: DataRepository, state: GameState, h: String, cell: int, before: int, take: int) -> Dictionary:

@@ -1,8 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
-## Unit clearance on the march (spec 2026-10-14-unit-clearance-and-scouting-
-## design §a-b, rulings 2026-10-14 and 2026-10-15): no two land units
+## Unit clearance on the march: no two land units
 ## stand within the sum of their arms' clearance radii (data/army/
 ## army_clearance.csv, D) of each other; a column whose end is occupied halts in
 ## front of the occupant on the side it came from, FACING it; a unit AT WAR with
@@ -611,7 +610,7 @@ func _within_at_start(r: DataRepository, s: GameState) -> Array:
 	return out
 
 
-## --- a host at its target is spread round it, not queued down the road (R-B) -------
+## --- a host at its target is spread round it, not queued down the road -------
 
 func test_each_seed_establishes_a_siege_with_only_physically_deployed_columns() -> void:
 	for seed_value in [11, 42, 7]:

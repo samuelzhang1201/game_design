@@ -1,7 +1,7 @@
 # tests/kernel/test_ledger_governors.gd
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The governor is the reporter (spec 2026-09-30-ledger-governors-design §4).
+## The governor is the reporter.
 
 var data: DataRepository
 var s: GameState
@@ -19,7 +19,7 @@ func before_each() -> void:
 	for c in s.regiments.keys():
 		s.regiments[c]["supplies"] = 0
 	# the supply lines are the regiments' own now: the first two land
-	# regiments run one each (spec 2026-10-07-army-supply-lines)
+	# regiments run one each
 	var codes: Array = s.regiments.keys()
 	codes.sort()
 	var given := 0
@@ -228,9 +228,9 @@ func test_a_characters_card_carries_his_record() -> void:
 	assert_has(e["lines"], "Caught skimming the war workshops, spring of year 1 (5 gold)")
 
 
-# --- final review fixes ---------------------------------------------------------
+# --- audits and the lord's goods ---------------------------------------------
 
-## I2: an honest steward's audit, then the lord's civil goods move the same
+## An honest steward's audit, then the lord's civil goods move the same
 ## month — his claim moves with them, the audit no longer speaks to it and
 ## is dropped: one account, never a false split.
 func test_an_audit_of_an_honest_man_drops_once_his_claim_moves() -> void:
@@ -248,7 +248,7 @@ func test_an_audit_of_an_honest_man_drops_once_his_claim_moves() -> void:
 		assert_eq(out["accounts"].size(), 1, "one account at %d civil goods" % int(civil))
 		assert_false(Words.text(data, s, out["accounts"][0]["source"]).contains("audit"), "the audit is dropped")
 
-## I2: an honest marshal's audit, then the line's rate moves — one account.
+## An honest marshal's audit, then the line's rate moves — one account.
 func test_an_audit_of_an_honest_marshal_drops_once_the_line_moves() -> void:
 	_marshal(["honest"])
 	var code := String(SupplySystem.plan(data, s)[0]["code"])
@@ -258,7 +258,7 @@ func test_an_audit_of_an_honest_marshal_drops_once_the_line_moves() -> void:
 	assert_eq(out["accounts"].size(), 1, "his word and the count, one account")
 	assert_false(Words.text(data, s, out["accounts"][0]["source"]).contains("audit"))
 
-## I2: a venal steward's audit stands beside his word while his word stands.
+## A venal steward's audit stands beside his word while his word stands.
 func test_an_audit_of_a_venal_man_stands_beside_his_word() -> void:
 	var st: Character = s.characters[String(s.council["steward"])]
 	st.traits = ["venal"]
@@ -275,7 +275,7 @@ func test_an_audit_of_a_venal_man_stands_beside_his_word() -> void:
 	assert_eq(int(fact["claimed"]), int(row["claimed"]), "the letter keeps his word beside the truth")
 	assert_eq(Words.text(data, s, Intel.text_of(fact)), "%s (he reported %s)" % [Intel.num(int(row["make"])), Intel.num(int(row["claimed"]))])
 
-## M5: the type level carries the audit's total under the same rule.
+## The type level carries the audit's total under the same rule.
 func test_the_type_level_carries_the_audits_total() -> void:
 	var st: Character = s.characters[String(s.council["steward"])]
 	st.traits = ["venal"]
@@ -297,7 +297,7 @@ func test_an_audit_speaks_only_for_its_own_flow() -> void:
 	var out := _link(Ledger.snapshot(data, s, "economy", {}), "converts_out")
 	assert_eq(out["accounts"].size(), 1, "the supply lines' total is not the workshops'")
 
-## M4: a governor's card folds his ties into one line per flow, with his factors.
+## A governor's card folds his ties into one line per flow, with his factors.
 func test_a_governors_card_has_one_line_per_flow() -> void:
 	var st: Character = s.characters[String(s.council["steward"])]
 	st.skills["sk_steward"] = 8
@@ -309,7 +309,7 @@ func test_a_governors_card_has_one_line_per_flow() -> void:
 	assert_gt(n, 1, "a tie per supply line on the ego")
 	var lines: Array = Array(Words.each(data, s, LedgerCards.entry(data, s, "character:" + st.id, snap)["lines"]))
 	var gov: Array = lines.filter(func(t: String) -> bool: return t.begins_with("governs "))
-	# the steward governs the war workshops and (M6) the trade tolls too
+	# the steward governs the war workshops and the trade tolls too
 	assert_eq(gov.size(), 3, "one line per flow: " + str(gov))
 	assert_has(lines, "governs the trade tolls (%d) — %s" % [MarketSystem.routes(data, s).size(),
 		Words.text(data, s, LedgerCards.factors_text(data, s, "trade_route"))])
@@ -317,7 +317,7 @@ func test_a_governors_card_has_one_line_per_flow() -> void:
 		Words.text(data, s, LedgerCards.factors_text(data, s, "supply_line"))])
 	assert_has(lines, "governs the war workshops (1) — runs it at 85% of what it could — skill 8")
 
-## M6: the governs tie carries the flow's audit and give orders.
+## The governs tie carries the flow's audit and give orders.
 func test_the_governs_tie_offers_audit_and_give() -> void:
 	for pair: Array in [["governs", "workshop:%d" % cell, "workshop"], ["governs_supply", "", "supply_line"]]:
 		var rows := Ledger.actions_for(data, "%s|character:%s|%s" % [pair[0], String(s.council["steward"]), pair[1]], s)
@@ -326,7 +326,7 @@ func test_the_governs_tie_offers_audit_and_give() -> void:
 		assert_eq(String(Ledger.params_of(audit[0], "x")["flow"]), String(pair[2]))
 		assert_gt(rows.filter(func(a: Dictionary) -> bool: return String(a["code"]) == "GOVERNOR_SET").size(), 0)
 
-## M8: an empty seat's flow is still tied at the type level — greyed, "no
+## An empty seat's flow is still tied at the type level — greyed, "no
 ## one governs it" — and its card says so.
 func test_an_empty_seat_draws_a_vacant_tie() -> void:
 	s.council["steward"] = ""
@@ -339,12 +339,12 @@ func test_an_empty_seat_draws_a_vacant_tie() -> void:
 	assert_true(_link(Ledger.snapshot(data, s, "economy", {"id": "workshop:%d" % cell}), "governs").is_empty(),
 		"no man to draw it from on the instance")
 
-## I3: an unknown flow has no instances and no books, and says so.
+## An unknown flow has no instances and no books, and says so.
 func test_an_unknown_flow_has_no_instances_and_no_books() -> void:
 	assert_eq(LedgerFlows.instances_of_flow(data, s, "moat"), [])
 	assert_eq(AuditWriter.facts(data, s, "moat"), [])
 
-## M7: a fresh snapshot never reads a plan memoised before it began.
+## A fresh snapshot never reads a plan memoised before it began.
 func test_begin_memo_clears_a_stale_memo() -> void:
 	LedgerResolvers.begin_memo()
 	var stale := LedgerResolvers.workshop_plan(data, s)

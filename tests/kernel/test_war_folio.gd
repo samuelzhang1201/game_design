@@ -2,7 +2,7 @@
 extends GutTest
 const People := preload("res://tests/fixtures/military_people.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
-## The folio's right page and its drill tabs (spec 2026-10-01-war-room-design §4).
+## The folio's right page and its drill tabs.
 
 var repo: DataRepository
 var state: GameState
@@ -56,7 +56,7 @@ func test_morale_names_its_mark_and_the_months_drift() -> void:
 	var st := Units.record_or_start(repo, state, code)
 	var reg := Units.row(repo, code)
 	var score := ArmyStores.supply_score(repo, int(st["supplies"]), ArmyStores.supply_use(repo, reg, state))
-	# the seat's unit heads for the garrison's mark (spec 2026-10-07-army-split-and-ground §4.1)
+	# the seat's unit heads for the garrison's mark
 	var mark := ArmyStores.morale_mark(repo, score, ArmyGround.seated_in(repo, state, code) != "")
 	var rows := _rows("morale")
 	assert_eq(rows["Morale"], "%d / 100" % int(st["morale"]))
@@ -172,7 +172,7 @@ func test_garrison_adds_its_morale_row() -> void:
 	assert_true(String(supply["Line"]).contains(" tops it up"), supply["Line"])
 
 
-## Final review 6: a unit camped round its realm town (not on the seat) is
+## A unit camped round its realm town (not on the seat) is
 ## topped up by it, and the folio says so.
 func test_a_standing_regiment_reads_the_town_that_tops_it_up() -> void:
 	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
@@ -190,7 +190,7 @@ func test_a_standing_regiment_reads_the_town_that_tops_it_up() -> void:
 	fail_test("no standing regiment in a realm town, or no Line row")
 
 
-## The Order row (spec 2026-10-07-army-split-and-ground §4.1): only the unit
+## The Order row: only the unit
 ## on a town's seat is its garrison; a unit camped round the town reads as
 ## camped by it, one halted in the open as encamped in the field.
 func test_the_order_row_tells_the_seat_from_the_camp_and_the_field() -> void:

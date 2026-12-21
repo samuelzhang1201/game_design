@@ -2,10 +2,10 @@ extends GutTest
 const People := preload("res://tests/fixtures/military_people.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
-## The battle report and the day hook (spec 2026-10-07-enemy-ai-and-battle-design
-## §4.5): each local battlefield files its own letter after the round;
-## remote reports ride separately and publish only at arrival. Numbers are
-## the kernel's and words are templates.csv `battle_*`; a calm day files nothing.
+## The battle report and the day hook: each local battlefield files its own
+## letter after the round; remote reports ride separately and publish only at
+## arrival. Numbers are the kernel's and words are templates.csv `battle_*`; a
+## calm day files nothing.
 
 var repo: DataRepository
 
@@ -308,7 +308,7 @@ func test_a_regiment_that_leaves_is_named_with_why() -> void:
 	assert_false(text.contains("[missing template"), text)
 
 
-## --- the fog (spec §2: the enemy's figures are estimates) --------------------------
+## --- the fog (the enemy's figures are estimates) --------------------------
 
 ## A battle letter tells our own regiments' dead, wounded and morale exactly,
 ## with the kernel's reasons; of the enemy it gives ONE estimated span of its
@@ -463,7 +463,7 @@ func test_the_cap_key_exists() -> void:
 	assert_gt(int(repo.bal("missive_keep_battle")), 0)
 
 
-## --- Under arms (Task 3 review) --------------------------------------------------
+## --- Under arms --------------------------------------------------
 
 func test_under_arms_does_not_count_the_dead() -> void:
 	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))

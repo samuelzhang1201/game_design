@@ -1,6 +1,6 @@
 class_name DevelopmentSystem
 extends RefCounted
-## The development axes (spec 2026-10-12-development-axes-design §2): every
+## The development axes: every
 ## realm has a Renaissance and a Chivalry score (whole numbers, 0..1000) and a
 ## confirmed tier per axis. Tiers are cut by data/realm/development_axes.csv
 ## with hysteresis, so a score hovering on a bound does not flicker. Every move
@@ -128,12 +128,11 @@ static func _flag(repo: DataRepository, state: GameState, realm: String, axis: S
 	state.event_state["flags"] = flags
 
 
-## The player realm's drift lines on `axis` from the laws (spec §5): every
-## law_effects row whose channel is `dev_<axis>`, monthly, whose value is the
-## one the crown has DECREED (decree_id above 0) (`LawSystem.decreed`), in file order. A row of a
-## range law has a blank value and pays amount x (decreed value - the law's
-## default). Each {delta: int, reason: String}; a row that pays nothing is
-## skipped.
+## The player realm's drift lines on `axis` from the laws: every law_effects row whose channel is
+## `dev_<axis>`, monthly, whose value is the one the crown has DECREED (decree_id above 0)
+## (`LawSystem.decreed`), in file order. A row of a range law has a blank value and pays amount x
+## (decreed value - the law's default). Each {delta: int, reason: String}; a row that pays
+## nothing is skipped.
 static func law_drift(repo: DataRepository, state: GameState, axis: String) -> Array:
 	var out: Array = []
 	var channel := LawEffects.DEV_PREFIX + axis
@@ -332,7 +331,7 @@ static func _file(repo: DataRepository, state: GameState, lines: Array) -> void:
 		"notes": Msg.make("law.development_moved"), "target": "", "params": {}, "drift": []})
 
 
-# --- tier effects (spec §4) ---------------------------------------------------
+# --- tier effects ---------------------------------------------------
 
 ## The rows of both axes at the realm's CONFIRMED tier, only that tier's own
 ## (the table lists each tier's full modifier, so tiers do not add up), for one

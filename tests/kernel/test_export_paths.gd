@@ -1,8 +1,8 @@
 extends GutTest
 ## An exported game reads everything through res://: the res:// tree is the
 ## pack, and a ProjectSettings.globalize_path()'d path points beside the
-## executable, where nothing is (perf audit 2026-10-02: the woods, the fields
-## and the trees would have vanished from a shipped build). Game code never
+## executable, where nothing is (the woods, the fields and
+## the trees would vanish from a shipped build). Game code never
 ## globalizes a path it READS; only the build's own writers may.
 
 ## Scripts that globalize a path to WRITE the build (never run in a shipped game).

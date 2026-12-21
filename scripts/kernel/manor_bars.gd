@@ -1,12 +1,11 @@
 class_name ManorBars
 extends RefCounted
-## What the MANORS bars show (玩家自己省内的每个manor以柱状图显示
-## 人口和财富。除非玩家探查清楚非自己掌控的地区，否则不显示): each manor's people
-## and its wealth — its worth a month, tax and goods in gold — exact for every
-## manor of a province the crown controls; for any other manor only once a
-## CREDIBLE spy's report on that very manor has come in, as that report's
-## estimate (its range and middle), never the truth. Pure: the 3D map's HUD
-## draws the rows (Map3DHudManorBars).
+## What the MANORS bars show: each manor's people and its wealth — its worth a
+## month, tax and goods in gold — exact for every manor of a province the
+## crown controls; for any other manor only once a CREDIBLE spy's report on
+## that very manor has come in, as that report's estimate (its range and
+## middle), never the truth. Pure: the 3D map's HUD draws the rows
+## (Map3DHudManorBars).
 
 
 ## A manor's wealth a month, whole gold: what its line (ManorEconomy.line_of)

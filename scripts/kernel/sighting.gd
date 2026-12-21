@@ -1,8 +1,6 @@
 class_name Sighting
 extends RefCounted
-## The crown's SIGHT of the enemy and its GHOSTS (spec docs/superpowers/specs/
-## 2026-10-10-player-sight-and-ghosts-design.md; the fog: spec
-## 2026-10-07-enemy-ai-and-battle §2). A foe unit is SEEN while it stands within
+## The crown's SIGHT of the enemy and its GHOSTS (the fog). A foe unit is SEEN while it stands within
 ## player_sight_km of a land unit of the crown's with men under arms or of a
 ## town the crown holds (seen_foes) — the map draws it then, at its true place.
 ## What the crown last knew of the enemy — a unit seen, a spy's count, the
@@ -100,7 +98,7 @@ static func seen_foes(repo: DataRepository, state: GameState) -> Array:
 	return out
 
 
-## --- Scouting (spec 2026-10-14-unit-clearance-and-scouting-design §c) ----------
+## --- Scouting ----------
 
 ## The sector a crown land unit scouts as it marches: {r_m (whole metres), arc_deg
 ## (the whole sweep)} from data/army/army_scouting.csv by its chief arm (a royal
@@ -183,8 +181,8 @@ static func _land_units(repo: DataRepository, state: GameState) -> Array:
 
 ## The units the crown's contact and scouting letters may name, in code order,
 ## all with men under arms: the foes (the raiders' hosts in the field) and the
-## raider realm's STANDING roster units at their pack places (2026-10-15
-## R-D: they are the crown's enemies too).
+## raider realm's STANDING roster units at their pack places (they are
+## the crown's enemies too).
 static func hostile_units(repo: DataRepository, state: GameState) -> Array:
 	var out: Array = []
 	var raider := repo.resolve_realm("raider_realm")

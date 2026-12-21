@@ -1,7 +1,7 @@
 # tests/kernel/test_ledger_snapshot.gd
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The picture the LEDGER draws (spec 2026-09-30 §6-§7): belief, not truth.
+## The picture the LEDGER draws: belief, not truth.
 
 var data: DataRepository
 var s: GameState
@@ -28,7 +28,7 @@ func test_the_type_level_draws_every_type_of_its_lens_built_or_not() -> void:
 	assert_has(_ids(snap), "type:manor")
 	for n: Dictionary in snap["nodes"]:
 		assert_true(n.has("x") and n.has("z"), "a type sphere stands at its hand-set place")
-	# M6 built the last economy type; the factions are still to come (PRD Step 5)
+	# the economy types are all built; the factions are still to come (PRD Step 5)
 	var all := Ledger.snapshot(data, s, "all", {})
 	assert_has(_ids(all), "type:faction", "a type not yet built is still drawn")
 	var planned := _link(all, "faction_governs")
@@ -157,10 +157,10 @@ func test_orders_follow_the_node() -> void:
 	assert_eq(Ledger.params_of({"params": "regiment=@id"}, "regiment:r7"), {"regiment": "r7"})
 	var buy: Dictionary = Ledger.actions_for(data, "type:civil_goods")[0]
 	assert_eq(Ledger.params_of(buy, "type:civil_goods"), {"pool": "civil", "gold": 50})
-	# final fix M2: a numeric id is a number, as an order's params expect
+	# a numeric id is a number, as an order's params expect
 	assert_eq(Ledger.params_of({"params": "cell=@id|rate=0"}, "manor:12"), {"cell": 12, "rate": 0})
 
-## Final fix M1: an order that spends a sum says so, and its fee apart.
+## An order that spends a sum says so, and its fee apart.
 func test_an_order_names_what_it_spends_and_its_fee() -> void:
 	var buy: Dictionary = Ledger.actions_for(data, "type:civil_goods")[0]
 	var gold := int(Ledger.params_of(buy, "type:civil_goods")["gold"])
@@ -171,7 +171,7 @@ func test_an_order_names_what_it_spends_and_its_fee() -> void:
 	for a: Dictionary in Ledger.actions_for(data, "regiment:r7"):
 		assert_false(Words.text(data, s, Ledger.order_text(data, a, "regiment:r7")).contains("{"), "no placeholder left")
 
-## Final fix I1: a spy's `tax` estimate reaches the LEDGER's `taxed` thread —
+## A spy's `tax` estimate reaches the LEDGER's `taxed` thread —
 ## the first report to reach a LEDGER thread. Shaped as SpySystem.report
 ## files one: a "spy" letter in the credible column about a manor subject of
 ## that cell, its tax as a span under the key `tax`.

@@ -1,9 +1,9 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## HouseArms (docs/superpowers/specs/2026-09-15-house-arms-design.md): every
-## house wears the generated arms of its seat — its first province's capital
-## town — and every kingdom its state's; the crown keeps its arms when
-## character creation renames it. Families and codes come from the pack.
+## HouseArms: every house wears the generated arms of its seat — its first
+## province's capital town — and every kingdom its state's; the crown keeps
+## its arms when character creation renames it. Families and codes come from
+## the pack.
 
 var data: DataRepository
 

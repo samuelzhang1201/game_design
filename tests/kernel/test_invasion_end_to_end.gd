@@ -3,13 +3,12 @@ const People := preload("res://tests/fixtures/military_people.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 const RunDir := preload("res://tests/run_dir.gd")
 const Play := preload("res://tests/invasion_play.gd")
-## The prologue's invasion end to end (spec 2026-10-07-enemy-ai-and-battle-
-## design, all of it) on the REAL day loop of a suite campaign. Weak trials
-## use the authored defender-routed outcome and main-host HOLD; strong trials
+## The prologue's invasion end to end (all of it) on the REAL day loop of a suite campaign.
+## Weak trials use the authored defender-routed outcome and main-host HOLD; strong trials
 ## retain normal combat rules. For the player's defence: on the main host's crossing day the
-## town it chose is garrisoned as if the march had already been carried out
-## (Play.arrive: the first unit takes the seat, the rest camp round the town —
-## the town's garrison all the same, ArmyGround.garrison_town).
+## town it chose is garrisoned as if the march had already been carried out (Play.arrive:
+## the first unit takes the seat, the rest camp round the town — the town's garrison all the
+## same, ArmyGround.garrison_town).
 ##   A  WEAK: the units of the pack's smallest land regiment hold it — the rumour comes,
 ##      the hosts cross on their days, the main host sits down before the
 ##      town, fights its defenders and occupies its gate; the loss costs the crown
@@ -276,7 +275,7 @@ func test_weak_defence_loses_the_town_and_the_campaign_plays_on() -> void:
 	var first_contact := int(contacts[0]["on"]) if not contacts.is_empty() else -1
 	assert_gte(first_contact, begun, "contact follows the host's deployment")
 	# the host holds its ground, so the first fight is the storm it owes
-	# siege_assault_days into the siege (player siege step 5's pacing)
+	# siege_assault_days into the siege
 	assert_eq(first_contact, begun + int(repo.bal("siege_assault_days")), "the first storm is the first contact")
 	assert_true(first_contact in seen["battle_letters"], "the engagement has a battle report")
 	var fell := int(seen["fell"])

@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Belief scoring (spec 2.1, 5 node 2). Plausibility comes from outside;
+## Belief scoring. Plausibility comes from outside;
 ## this unit is the kernel half that turns it into a number, so every value
 ## below is hand-computed.
 
@@ -84,7 +84,7 @@ func test_trusting_listener_inflates_the_same_claim() -> void:
 func test_repetition_does_not_corroborate() -> void:
 	# The same speaker's own earlier believed claim mints a fact with
 	# "source" set to that speaker, so it must not count as corroboration for
-	# a second telling of the same thing (spec §6 — corroboration must come
+	# a second telling of the same thing (corroboration must come
 	# from an independent source). Malvern knows nothing about grain in
 	# eastmarch beforehand, so any corroboration here can only come from the
 	# king's own first telling.

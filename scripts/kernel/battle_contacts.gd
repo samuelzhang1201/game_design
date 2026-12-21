@@ -2,7 +2,7 @@ class_name BattleContacts
 extends RefCounted
 ## How battles begin: contact between hostile units or with a town, who joins
 ## which side, reinforcements, and the day's contact scan before the battles
-## step (spec 2026-10-07-enemy-ai-and-battle §4.1).
+## step.
 
 ## The town a foe's host besieges while it waits for its assault: its host
 ## (GameState.ai_hosts) deploying or in an active siege without an assault; "" any
@@ -88,7 +88,7 @@ static func halt(state: GameState, code: String, toward := Vector2i(-1, -1)) -> 
 	e["order"] = ArmySystem.ORDER_GARRISON
 	e["dest_x_m"] = int(e.get("x_m", 0))
 	e["dest_y_m"] = int(e.get("y_m", 0))
-	ArmyRoute.drop_hold(e)   # caught on the road: no front (front-line ruling 3)
+	ArmyRoute.drop_hold(e)   # caught on the road: no front
 	if toward != Vector2i(-1, -1) and not e.has("facing_deg"):
 		e["facing_deg"] = WarFront.facing_deg(Vector2(toward - Vector2i(int(e.get("x_m", 0)), int(e.get("y_m", 0)))))
 
@@ -182,9 +182,9 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 	var foe_px: Dictionary = {}                   # f -> where it stands, pack px (town_contact_at)
 	var scan := contact_scan(repo)                # town_contact_at's reads for the whole scan
 	var at: Dictionary = {}                       # code -> where it stands, metres
-	# the mirror (player siege spec §5): a crown besieger waits for its assault
-	# before the town's defenders, and storms them in the town battle once its
-	# record's flag is up; read only while the crown besieges somewhere
+	# the mirror: a crown besieger waits for its assault before the town's
+	# defenders, and storms them in the town battle once its record's flag is
+	# up; read only while the crown besieges somewhere
 	var crown_sieges := state.sieges.values().any(func(r: Dictionary) -> bool:
 		return not (r.get("units", []) as Array).is_empty())
 	var invest: Dictionary = {}   # p -> the town it besieges while the flag is down

@@ -1,7 +1,6 @@
 class_name MarchClearance
 extends RefCounted
-## The geometry of unit clearance (spec docs/superpowers/specs/2026-10-14-unit-
-## clearance-and-scouting-design.md §a, §b): every land unit is a disc whose
+## The geometry of unit clearance: every land unit is a disc whose
 ## radius is its arm's (`data/army/army_clearance.csv`); two units' centres stay
 ## at least D = r_a + r_b apart. Every function takes D per blocker, and works
 ## on the disc of D + 1 (the metre's margin that whole-metre rounding cannot eat).
@@ -500,7 +499,7 @@ static func hostile(blockers: Dictionary, ka: String, kb: String) -> bool:
 
 
 ## Whether two of the record's units are at war: their kingdoms are (the raider
-## realm's standing units too, not only its hosts, 2026-10-15 R-D).
+## realm's standing units too, not only its hosts).
 static func enemies(blockers: Dictionary, a: String, b: String) -> bool:
 	if blockers.is_empty():
 		return false

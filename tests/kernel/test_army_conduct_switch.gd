@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const H := preload("res://tests/kernel/conduct_helpers.gd")
-## ArmyConduct switching (spec 2026-10-10-foraging-and-desertion §3.3 steps 1-6):
+## ArmyConduct switching:
 ## the start and stop lines, the unlawful incident once a month, grey land and
 ## Havoc, hand-computed from the balance defaults (start 3 days / 25 morale / 5
 ## training, obey 2 / 20 / 3, stop 10 days and 40 morale, legitimacy 3,

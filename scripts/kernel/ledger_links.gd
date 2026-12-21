@@ -2,7 +2,7 @@ class_name LedgerLinks
 extends RefCounted
 ## The LEDGER's links between things as they stand: what a manor works and
 ## yields, who stands on and holds what, who sits where, the couriers, the
-## reports and the court's relations (spec 2026-09-30-ledger-ontology-design).
+## reports and the court's relations.
 ## Read only; LedgerResolvers.run dispatches a link type to them.
 
 # --- the links -------------------------------------------------------------
@@ -20,9 +20,9 @@ static func rest(id: String) -> String:
 	return id.substr(id.get_slice(":", 0).length() + 1)
 
 
-## A link type whose links are written down (data/ledger/ledger_static_links.csv,
-## spec 2026-09-30-ledger-galaxy-design §3b): the crown's own figure, no
-## Intel subject. The type level is one link counting them.
+## A link type whose links are written down
+## (data/ledger/ledger_static_links.csv): the crown's own figure, no Intel
+## subject. The type level is one link counting them.
 static func static_links(row: Dictionary, repo: DataRepository, id: String, all: bool) -> Array:
 	var out: Array = []
 	for l: Dictionary in repo.ledger_static_links:
@@ -160,7 +160,7 @@ static func stands_on(repo: DataRepository, state: GameState, id: String) -> Arr
 		return out
 	if id.begins_with("building:"):
 		var cell := int(rest(id).get_slice(":", 0))
-		# a work still in hand stands on nothing yet (M5: the artisans raise it)
+		# a work still in hand stands on nothing yet (the artisans raise it)
 		if not ManorBuildings.has_building(state, cell, rest(id).get_slice(":", 1)):
 			return []
 		return [link(id, "manor:%d" % cell, -1, "count", manor_subj(repo, cell))]
@@ -230,12 +230,10 @@ static func province_now(repo: DataRepository, state: GameState, reg: Dictionary
 	return Intel.province_of(repo, state, MissiveLog.subject("point", "", -1, at))
 
 
-## Every regiment's province NOW (province_now) plus its own row, from ONE
-## pass — a galaxy asks `based_in` once per province AND once per regiment,
-## and each call scanned every regiment's position afresh (the costliest
-## reader after `holds`'s house index, spec 2026-09-30-ledger-galaxy-design
-## §3). Built once regardless of the memo (no duplicated loop) and cached only while a memo is on, so `based_in` never has to
-## call `MapRegiments.regiments_of` a second time to get at the regiment rows.
+## Every regiment's province NOW (province_now) plus its own row, from ONE pass — a galaxy asks `based_in` once per province
+## AND once per regiment, and each call scanned every regiment's position afresh (the costliest reader after `holds`'s house
+## index). Built once regardless of the memo (no duplicated loop) and cached only while a memo is on, so `based_in` never has
+## to call `MapRegiments.regiments_of` a second time to get at the regiment rows.
 static func regiment_provinces(repo: DataRepository, state: GameState) -> Dictionary:
 	if LedgerResolvers.memo_active() and LedgerResolvers.memo_has("regiment_provinces"):
 		return LedgerResolvers.memo_value("regiment_provinces")

@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The honour bound (spec 2026-10-12-development-axes-design §4): at the
+## The honour bound: at the
 ## Chivalry tier carrying the `honour_bound` flag the crown may not decree the
 ## two ways of denying a beaten foe mercy.
 

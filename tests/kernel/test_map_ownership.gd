@@ -1,8 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Province ownership and the borders that follow from it (user request
-## territory must be able to change hands and the map must show
-## it). The pack ships the starting map; GameState carries what moved.
+## Province ownership and the borders that follow from it (territory changes
+## hands and the map shows it). The pack ships the starting map; GameState carries what moved.
 
 var data: DataRepository
 var state: GameState
@@ -112,7 +111,7 @@ func test_describe_counts_follow_ownership() -> void:
 	assert_ne(after["lines"], before["lines"],
 		"the kingdom card reports what it holds now, not the pack's map")
 
-## Province seams (spec 2026-09-09 §5): the edges two held provinces share,
+## Province seams: the edges two held provinces share,
 ## and never an edge on the kingdom's outline.
 func test_seams_are_shared_edges_inside_the_kingdom() -> void:
 	var seams := MapOwnership.seams_of(data, state, _player())

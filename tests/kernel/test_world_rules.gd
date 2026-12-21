@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The deterministic floor that overrides any model verdict (spec D8).
+## The deterministic floor that overrides any model verdict.
 
 var data: DataRepository
 

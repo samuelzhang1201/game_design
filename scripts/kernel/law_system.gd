@@ -1,6 +1,6 @@
 class_name LawSystem
 extends RefCounted
-## The laws (spec 2026-10-08-laws-tab-design §2): data-driven rules the crown
+## The laws: data-driven rules the crown
 ## decrees and each place follows. This file holds the tables' reads and the
 ## state's seeding, and the order LAW_SET: who it is sent to, the couriers
 ## that carry it and what their arrival writes (§3).
@@ -30,7 +30,7 @@ static func inherit_unit_scopes(state: GameState, source: String, children: Arra
 		state.law_in_force[UNIT_PREFIX + child] = state.law_in_force[key].duplicate(true)
 
 ## The three laws that mirror a realm-wide metric: law -> metric key. The
-## metric is the law's initial value and its display mirror (spec §2.5).
+## metric is the law's initial value and its display mirror.
 const METRIC_OF := {"tax_rate": "tax_rate", "tariff_rate": "tariff_rate", "grain_ration": "grain_ration"}
 
 ## A law's row; {} for a code that is no law.
@@ -56,7 +56,7 @@ static func metric_value(law: String, state: GameState, fallback: String) -> Str
 	return str(int(m))
 
 ## What the crown has decreed. With no law state at all (a hand-built test
-## state, R8) the metric stands in; a law with no entry reads its default.
+## state) the metric stands in; a law with no entry reads its default.
 static func decreed(repo: DataRepository, state: GameState, law: String) -> String:
 	var d := def(repo, law)
 	if d.is_empty():
@@ -69,21 +69,21 @@ static func decreed(repo: DataRepository, state: GameState, law: String) -> Stri
 
 ## The value in force in one place: a province code for a province-scoped law,
 ## a unit code for a camp-scoped one. The place's own entry; else the metric
-## when the law state is empty (R8); else the law's default (R13: a province
-## annexed after the start, a unit no courier has reached). A repository
-## without the law (a hand-built test one) reads the metric, else "".
+## when the law state is empty; else the law's default (a province annexed
+## after the start, a unit no courier has reached). A repository without the
+## law (a hand-built test one) reads the metric, else "".
 static func value(repo: DataRepository, state: GameState, law: String, scope_code: String) -> String:
 	var d := def(repo, law)
 	if d.is_empty():
-		# a hand-built repository with no law tables (R8): the metric
+		# a hand-built repository with no law tables: the metric
 		return metric_value(law, state, "")
 	var entry := {}
 	if String(d["scope"]) == "province":
 		entry = _entry_of(state, PROVINCE_PREFIX + scope_code, law)
 	else:
 		# A unit camped by a held town follows the newer of the town's entry
-		# and its own (a newer decree it carried in is not forgotten, spec
-		# §2.4); one in the field or on the march follows its own (§2.3).
+		# and its own (a newer decree it carried in is not forgotten); one
+		# in the field or on the march follows its own (§2.3).
 		entry = _camp_read(state, ArmyGround.camped_by(repo, state, scope_code), scope_code, law)
 	if not entry.is_empty():
 		return String(entry["value"])
@@ -157,7 +157,7 @@ static func _camp_read(state: GameState, town: String, code: String, law: String
 
 
 ## The unit `code` makes what it follows round `town` its own entry, law by
-## law (spec §2.4): the higher decree of its own and the camp's.
+## law: the higher decree of its own and the camp's.
 static func _take_camp(repo: DataRepository, state: GameState, code: String, town: String) -> void:
 	if town == "":
 		return
@@ -210,13 +210,13 @@ static func _realm_land(repo: DataRepository, state: GameState, code: String) ->
 		and String(reg.get("kingdom_code", "")) == repo.resolve_realm("player_realm")
 
 
-## The day's forgetting (TickEngine._end_day, after ArmyGround.reconcile; spec
-## §2.4): a province the realm no longer holds loses its entries — retaken, it
-## reads the default until a courier reaches it (R13) — and so does a town the
-## realm no longer holds or that has no camp left; the realm's units still
-## camped round a lost town first keep what they followed there (another
-## kingdom's never take a law). A unit's entry goes with the unit (gone, or
-## no land unit of the realm's any more).
+## The day's forgetting (TickEngine._end_day, after ArmyGround.reconcile): a
+## province the realm no longer holds loses its entries — retaken, it reads
+## the default until a courier reaches it — and so does a town the realm no
+## longer holds or that has no camp left; the realm's units still camped round
+## a lost town first keep what they followed there (another kingdom's never
+## take a law). A unit's entry goes with the unit (gone, or no land unit of
+## the realm's any more).
 static func reconcile(repo: DataRepository, state: GameState) -> void:
 	var realm := repo.resolve_realm("player_realm")
 	var camped := _camped_towns(repo, state)
@@ -267,7 +267,7 @@ static func people_of(repo: DataRepository, state: GameState, code: String) -> i
 ## The in-force numbers of the realm's provinces weighted by each province's
 ## people (rural plus urban, the figures `TickEngine.court_people` sums).
 ## With no people anywhere, what a place with no entry reads (the default;
-## the metric with no law state, R8).
+## the metric with no law state).
 static func weighted_number(repo: DataRepository, state: GameState, law: String) -> float:
 	var weighted := 0
 	var people := 0
@@ -431,7 +431,7 @@ static func _decree_id(state: GameState, law: String) -> int:
 	return int((state.law_decree.get(law, {}) as Dictionary).get("decree_id", 0))
 
 
-## Whether a decree of `value` re-sends the standing decree (R5): the same
+## Whether a decree of `value` re-sends the standing decree: the same
 ## value, with places it has not reached and no courier riding for.
 static func _resend(repo: DataRepository, state: GameState, law: String, val: String) -> bool:
 	return decreed(repo, state, law) == val and not (_tally(repo, state, law)["missing"] as Array).is_empty()
@@ -449,7 +449,7 @@ static func _ops_gold(ops: String) -> int:
 
 ## The gold a decree of `law` costs besides its couriers: the order's own row
 ## (order_costs.csv), the law's gold_cost and its cost ops' gold. A re-send
-## (R5) changes no law, so it pays the order's row alone.
+## changes no law, so it pays the order's row alone.
 static func order_gold(repo: DataRepository, law: String, resend := false) -> int:
 	var d := def(repo, law)
 	if resend:
@@ -457,7 +457,7 @@ static func order_gold(repo: DataRepository, law: String, resend := false) -> in
 	return int(OrderCosts.gold_of(repo, ACTION)) + int(d.get("gold_cost", 0)) + _ops_gold(String(d.get("cost_ops", "")))
 
 
-## Whether a decree of `value` would re-send the standing decree (R5).
+## Whether a decree of `value` would re-send the standing decree.
 static func is_resend(repo: DataRepository, state: GameState, law: String, val: Variant) -> bool:
 	return _resend(repo, state, law, canonical(repo, law, val))
 
@@ -534,13 +534,12 @@ static func preview(repo: DataRepository, state: GameState, law: String, val: St
 
 
 ## Decree `law` to `value` (validated by the caller): a new value is a new
-## decree — the decree, its cooldown, the metric mirror (ruling P1) — sent to
-## every recipient; the standing value re-sends that decree, same id, to the
-## places it is missing in (R5). The decree's `sent` lists every place a
-## courier of it set out for (so a missing place is told apart: its courier
-## lost, or none sent — a place gained since). Returns the couriers sent, in
-## scope-key order.
-## Charges nothing: the fees are ActionSystem's ledger lines.
+## decree — the decree, its cooldown, the metric mirror — sent to every
+## recipient; the standing value re-sends that decree, same id, to the places
+## it is missing in. The decree's `sent` lists every place a courier of it
+## set out for (so a missing place is told apart: its courier lost, or none
+## sent — a place gained since). Returns the couriers sent, in scope-key
+## order. Charges nothing: the fees are ActionSystem's ledger lines.
 static func decree(repo: DataRepository, state: GameState, law: String, val: String) -> Array:
 	val = canonical(repo, law, val)
 	var resend := _resend(repo, state, law, val)
@@ -587,7 +586,7 @@ static func decree(repo: DataRepository, state: GameState, law: String, val: Str
 ## day counted) and marks that day's LAST event of it with `reach`
 ## ({reached, total, days}), which the news bar says once
 ## (`CourierSystem.news`). A courier of an older decree closes nothing; a
-## re-send (R5) closes again when its own couriers are home.
+## re-send closes again when its own couriers are home.
 static func close_rides(repo: DataRepository, state: GameState, events: Array) -> void:
 	var seen := {}
 	for i in range(events.size() - 1, -1, -1):
@@ -607,7 +606,7 @@ static func close_rides(repo: DataRepository, state: GameState, events: Array) -
 			int(t["total"]), days))
 
 
-## The metric a law mirrors, set to the decreed value (ruling P1; spec §2.5).
+## The metric a law mirrors, set to the decreed value.
 static func _mirror(state: GameState, law: String, val: String) -> void:
 	if METRIC_OF.has(law):
 		state.metrics[String(METRIC_OF[law])] = (1.0 if val == "ration" else 0.0) \
@@ -670,7 +669,7 @@ static func deliver(repo: DataRepository, state: GameState, c: Dictionary) -> Di
 		if int(was["decree_id"]) > id or (int(was["decree_id"]) == id and String(was["value"]) == val):
 			ev["type"] = "stale"
 			return ev
-	# what the province followed until now (its entry, else the default, R13)
+	# what the province followed until now (its entry, else the default)
 	var before := LawSystem.value(repo, state, law, key.trim_prefix(PROVINCE_PREFIX)) \
 		if key.begins_with(PROVINCE_PREFIX) else ""
 	here[law] = {"value": val, "decree_id": id}
@@ -724,7 +723,7 @@ static func _riders(state: GameState, law: String) -> Array:
 ## The places the standing decree of `law` has not reached (the laws
 ## screen's list, §5), sorted by scope key: each {scope_key, label, days: the
 ## ride its courier has left (-1 for none), lost: no courier rides for it — a
-## decree of the same value sends it again (R5) — and sent: a courier set out
+## decree of the same value sends it again — and sent: a courier set out
 ## for it (lost and not sent: a place gained since the decree)}.
 static func untold(repo: DataRepository, state: GameState, law: String) -> Array:
 	var days := {}

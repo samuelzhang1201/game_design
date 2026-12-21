@@ -161,7 +161,7 @@ static func bake_sea_distance(biome: Image) -> Image:
 		bytes[i] = mini(int(d[i] + 0.5), 255)
 	return Image.create_from_data(w, h, false, Image.FORMAT_L8, bytes)
 
-## --- The biomes layer's weight maps (experiment 2026-09-14) -----------------
+## --- The biomes layer's weight maps -----------------
 ## Per biome 1..count, its share of the LAND within `radius` low-res px of
 ## every point, at 1/`scale` of the index's resolution: the land and each
 ## biome's pixels are counted per low-res cell, box-summed twice (two box

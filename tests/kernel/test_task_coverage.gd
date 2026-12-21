@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## P6.1a (spec 2026-10-16-battle-system-design §13): the four area-task kinds are
+## The four area-task kinds are
 ## data and the search coverage is an integer grid of cells (data/army/
 ## balance.csv task_cell_m = 2 000 m) with the newest day each was searched.
 

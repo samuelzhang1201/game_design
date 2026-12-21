@@ -1,7 +1,7 @@
 class_name TriggerDsl
 extends RefCounted
 ## Deterministic trigger evaluator for events.csv, a choice's `requires` and
-## a chapter branch's rule (spec §4.1). No RNG.
+## a chapter branch's rule. No RNG.
 ##
 ## An expression is clauses joined by `&`; a clause may be negated with a
 ## leading `!`. `always` is true, `never` is false — a chapter beat is fired

@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The truth and the claim (spec 2026-09-30-ledger-governors-design §3):
+## The truth and the claim:
 ## a flow runs as its governor runs it — his skill and opinion set how much
 ## is made, a venal man skims a share of it — and he reports it whole.
 
@@ -16,7 +16,7 @@ func before_each() -> void:
 	ManorBuildings.build(data, s, cell, WorkshopSystem.BUILDING, "a test workshop")
 	s.metrics["lord_civil"] = 100.0
 	# the supply lines are the regiments' own now: the first land regiment
-	# runs one (spec 2026-10-07-army-supply-lines)
+	# runs one
 	var code := _first_land()
 	assert_ne(code, "", "a field unit has a reachable, unblocked rear supply town")
 	var town := _supply_town(code)
@@ -33,8 +33,8 @@ func _govern(seat: String, skill: String, value: int, traits: Array) -> Characte
 	return c
 
 ## The first land unit in the field, camped by no town: no town refills it,
-## so its line is all that feeds it. Every land unit starts camped by a town
-## (spec 2026-10-07-army-split-and-ground §4.3), so the first one off a seat
+## so its line is all that feeds it. Every land unit starts camped by a town,
+## so the first one off a seat
 ## that eats a unit a day or more (a small unit's day may draw none) is
 ## marched out.
 func _first_land() -> String:
@@ -190,7 +190,7 @@ func test_a_clumsy_marshal_delivers_less_and_says_so() -> void:
 	assert_lt(int(row["delivered"]), int(row["need"]))
 
 
-# --- Task 2's missing cases (final review) --------------------------------------
+# --- the remaining cases --------------------------------------
 
 ## A clumsy AND venal steward: the skim is taken from what his skill made.
 ## Skill 8: 850‰. made = 40 × 700 × 850 / 10⁶ = 23.8 → 23; skimmed =

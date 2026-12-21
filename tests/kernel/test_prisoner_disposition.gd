@@ -201,7 +201,7 @@ func test_partial_wounds_and_multi_holder_rounding_preserve_captor_credit() -> v
 	assert_eq(result.get("payments", [])[0].captor_gold, 30)
 	assert_eq(result.get("payments", [])[0].crown_gold, 71)
 	assert_eq(state.military_cohorts.source.wounded, 0)
-	state.prisoner_batches[batch_id].erase("captor_code") # A P5.1 save predates explicit captor credit.
+	state.prisoner_batches[batch_id].erase("captor_code") # An older save predates explicit captor credit.
 	_add_unit("next_holder", seller, 20, "commoner")
 	assert_false(PrisonerSystem.holder_defeated(repo, state, "holder", ["next_holder"], "transfer").has("error"))
 	proposal = _proposal("after_transfer", 1)

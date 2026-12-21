@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
-## P6.1b (spec 2026-10-16-battle-system-design §13): the area-task preview is free,
+## The area-task preview is free,
 ## pure, and reads only what the crown knows. Towns it lists are the realm's own
 ## or ones a filed report covers (Intel); a hidden foe or an unknown town never
 ## changes a preview.

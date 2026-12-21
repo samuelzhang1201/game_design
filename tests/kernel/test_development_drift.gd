@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Laws drift the development axes monthly (spec 2026-10-12-development-axes §5).
+## Laws drift the development axes monthly.
 ## Hand values: start 100, decay 2.
 
 var repo: DataRepository

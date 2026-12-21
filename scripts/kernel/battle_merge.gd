@@ -1,13 +1,13 @@
 class_name BattleMerge
 extends RefCounted
-## Compatible live battles join on actual close group contact or lawful
-## ranged fire across their fronts. The
-## lower id survives (the other stays an alias in `GameState.battle_aliases`),
-## unless only the other holds a town: an assault stays linked to its town.
-## Units are unioned by allegiance; every per-unit and accumulated record is
-## carried over without re-running anything. The absorbed battle's side-level
-## state is kept verbatim in `survivor.sources[<id>]` until the unified
-## commander and source-scoped terms land (P4.4e2/e3).
+## Compatible live battles join on actual close group contact or lawful ranged
+## fire across their fronts. The lower id survives (the other stays an alias
+## in `GameState.battle_aliases`), unless only the other holds a town: an
+## assault stays linked to its town. Units are unioned by allegiance; every
+## per-unit and accumulated record is carried over without re-running
+## anything. The absorbed battle's side-level state is kept verbatim in
+## `survivor.sources[<id>]` until the unified commander and source-scoped
+## terms land.
 
 ## Side-level keys of the absorbed battle that are NOT folded into the survivor:
 ## they stay under `sources` (the survivor's own stay as they are).
@@ -125,7 +125,7 @@ static func _units(battle: Dictionary) -> Array:
 static func fold_battles(repo: DataRepository, state: GameState, a: Dictionary, b: Dictionary) -> Dictionary:
 	var survivor := survivor_of(a, b)
 	var gone := a if survivor == b else b
-	BattleRules.ensure_parties(survivor)   # P4.4e3: each agreement keeps its own parties
+	BattleRules.ensure_parties(survivor)   # Each agreement keeps its own parties
 	BattleRules.ensure_parties(gone)
 	var side_map := side_map_of(state, survivor, gone)
 	# union by allegiance: survivor members first, then the absorbed in their old order
@@ -231,9 +231,9 @@ static func absorb(repo: DataRepository, state: GameState, survivor: Dictionary,
 	return event
 
 
-## The stand-off (spec 2026-12-03-battle-standoff-and-lanes-design.md): formed days fold
-## as a union; a unit of a battle already fought before the stand-off (rounds > 0, no
-## flag) counts as formed on day 0, so the merge never stops it fighting.
+## The stand-off: formed days fold as a union; a unit of a battle already fought before
+## the stand-off (rounds > 0, no flag) counts as formed on day 0, so the merge never
+## stops it fighting.
 static func fold_standoff(survivor: Dictionary, gone: Dictionary, moved: Dictionary) -> void:
 	if not survivor.has("standoff") and not gone.has("standoff"): return
 	var formed: Dictionary = survivor.get("formed_day", {})
@@ -249,7 +249,7 @@ static func fold_standoff(survivor: Dictionary, gone: Dictionary, moved: Diction
 	survivor["standoff"] = true
 
 
-## P4.4e4: a pending side warrant of the absorbed battle (or of one it had absorbed) now
+## A pending side warrant of the absorbed battle (or of one it had absorbed) now
 ## names the survivor side its units stand on; id, cost and courier are untouched. The
 ## first remap's `from_side` is kept, so a retry with the original request still matches.
 static func _remap_warrants(state: GameState, gid: int, side_map: Dictionary) -> void:

@@ -1,7 +1,6 @@
 class_name DefeatSystem
 extends RefCounted
-## What a lost town costs the crown (spec docs/superpowers/specs/2026-10-07-
-## enemy-ai-and-battle-design.md §6) — never a Game Over: the campaign plays on.
+## What a lost town costs the crown — never a Game Over: the campaign plays on.
 ## SiegeSystem.capture calls on_town_lost once the town's manors have moved.
 ##
 ##  1. the treasury: battle_defeat_treasury_permille of a POSITIVE treasury,

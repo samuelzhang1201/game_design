@@ -1,10 +1,10 @@
 # scripts/kernel/ledger_cards.gd
 class_name LedgerCards
 extends RefCounted
-## What the LEDGER puts in the left column (spec 2026-09-30 §6.1): a thing
+## What the LEDGER puts in the left column: a thing
 ## the map already has a card for opens that card; anything else is a card
 ## of its threads, every figure with its source and its age. No numeric
-## credibility (the intelligence ruling).
+## credibility.
 
 
 static func entry(repo: DataRepository, state: GameState, node_id: String, snap: Dictionary) -> Dictionary:
@@ -37,7 +37,7 @@ static func entry(repo: DataRepository, state: GameState, node_id: String, snap:
 	if not Msg.is_blank(folds):
 		lines.append(folds)
 	# A governor's ties to each workshop or supply line fold into ONE line
-	# per flow, carrying his factors (final review M4).
+	# per flow, carrying his factors.
 	var governs := {}
 	for l: Dictionary in snap.get("links", []):
 		if String(l["from"]) != node_id and String(l["to"]) != node_id:
@@ -63,9 +63,9 @@ static func entry(repo: DataRepository, state: GameState, node_id: String, snap:
 	return {"title": LedgerResolvers.label_of(repo, state, node_id), "lines": lines}
 
 
-## The first line of a supply chain card (final review): a supply line's
-## road — "from Walbover, 250 km, 15% lost on the way — flowing" — and a war workshop's
-## rate ("Runs at half"). The crown's own depots: exact, like their threads.
+## The first line of a supply chain card: a supply line's road — "from Walbover, 250
+## km, 15% lost on the way — flowing" — and a war workshop's rate ("Runs at half"). The
+## crown's own depots: exact, like their threads.
 static func _head(repo: DataRepository, state: GameState, kind: String, rest: String) -> Variant:
 	match kind:
 		"supply_line":
@@ -76,7 +76,7 @@ static func _head(repo: DataRepository, state: GameState, kind: String, rest: St
 			if String(line["town"]) == "":
 				return ""
 			var said: Variant = String(line["state"])
-			if said == SupplyLines.FRONT:   # its town ahead of the column (ruling 20 kept daily)
+			if said == SupplyLines.FRONT:   # its town ahead of the column
 				said = SupplyLines.words("front_card", {}, "label")
 			@warning_ignore("integer_division")
 			return Msg.make("ledger.card.supply_head", {"town": String(line["town"]), "km": int(line["length_km"]),
@@ -86,7 +86,7 @@ static func _head(repo: DataRepository, state: GameState, kind: String, rest: St
 				return ""
 			return Msg.make("ledger.card.runs", {"rate_word": WorkshopSystem.rate_word(repo, WorkshopSystem.rate_of(state, int(rest)))})
 		"trade_route":
-			# M6: the route's state and its trade.
+			# The route's state and its trade.
 			for r: Dictionary in MarketSystem.routes(repo, state):
 				if String(r["kingdom"]) == rest:
 					var p := {"gold": Intel.num(int(r["value"])), "deals": int(r["deals"])}
@@ -94,9 +94,9 @@ static func _head(repo: DataRepository, state: GameState, kind: String, rest: St
 						else Msg.make("ledger.card.route_closed", p)
 			return ""
 		"artisans":
-			# Uncontrolled: no master of works, no card (final fix wave,
-			# Minor2) — matches work_speed_permille's own plain 1000‰ there
-			# and LedgerResolvers.label_of's "" (the focus falls back).
+			# Uncontrolled: no master of works, no card — matches
+			# work_speed_permille's own plain 1000‰ there and
+			# LedgerResolvers.label_of's "" (the focus falls back).
 			if not repo.provinces.has(rest) or not MapManors.controlled_provinces(repo, state).has(rest):
 				return ""
 			@warning_ignore("integer_division")  # whole percent from per-mille
@@ -104,8 +104,8 @@ static func _head(repo: DataRepository, state: GameState, kind: String, rest: St
 	return ""
 
 
-## What a province's star folds (spec 2026-09-30-ledger-galaxy-design §3:
-## "for its size and its card"), named by the types' own labels in their
+## What a province's star folds
+## ("for its size and its card"), named by the types' own labels in their
 ## table's order — "Folds 37 manors, 2 towns, 1 building" (a type's
 ## `label_one` for one of it) — or "" when it folds nothing.
 static func _folds_line(repo: DataRepository, node_id: String, snap: Dictionary) -> Variant:
@@ -165,7 +165,7 @@ static func thread_entry(repo: DataRepository, state: GameState, link: Dictionar
 	return {"title": title, "lines": lines}
 
 
-## A `governs` tie's factors (spec §4): how well he runs the flow, as a
+## A `governs` tie's factors: how well he runs the flow, as a
 ## percentage, his skill, and his opinion when it holds him back — never
 ## whether he skims. "Runs it at 85% of what it could — skill 8".
 static func _factors_line(repo: DataRepository, state: GameState, flow: String) -> Dictionary:
@@ -173,7 +173,7 @@ static func _factors_line(repo: DataRepository, state: GameState, flow: String) 
 
 
 ## "runs it at 85% of what it could — skill 8"; an empty seat's flow "no one
-## governs it: it runs at 60% of what it could" (final review M8).
+## governs it: it runs at 60% of what it could".
 static func factors_text(repo: DataRepository, state: GameState, flow: String) -> Dictionary:
 	var f := Governance.factors(repo, state, flow)
 	@warning_ignore("integer_division")  # whole percent from per-mille

@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## CharacterTools (user request 2026-08-31): the dossier's SKILLS tab lists
+## CharacterTools: the dossier's SKILLS tab lists
 ## the tools a courtier can be called on to use — kingdom operations bound to
 ## their council seat, and person-to-person tools everyone has — with
 ## human-readable labels from the action CSVs, never raw codes.

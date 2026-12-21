@@ -1,5 +1,5 @@
 extends GutTest
-## The data folders (spec 2026-10-11-data-folders-by-scene): data/tables.csv
+## The data folders: data/tables.csv
 ## and the disk agree, a balance key lives in one file, the kernel reads no
 ## screen's key, and no code names a table by a path the index does not give.
 

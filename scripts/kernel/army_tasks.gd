@@ -1,10 +1,10 @@
 class_name ArmyTasks
 extends RefCounted
-## The area-task PREVIEW (P6.1b, spec 2026-10-16 battle-system §13.1/.3-.5): what
-## a circle order would do, shown before anything is paid or sent. Pure and free:
-## it never writes state and reads only what the crown knows - its own units, the
-## towns it holds or has a filed report on (Intel), the order ETA and the laws
-## received. A hidden foe or an unknown town never reaches it. Whole metres and days.
+## The area-task PREVIEW: what a circle order would do, shown before anything is paid
+## or sent. Pure and free: it never writes state and reads only what the crown knows
+## - its own units, the towns it holds or has a filed report on (Intel), the order
+## ETA and the laws received. A hidden foe or an unknown town never reaches it. Whole
+## metres and days.
 
 ## The laws a kind's actions are limited by: kind -> [law, forbidding value, words key].
 
@@ -123,7 +123,7 @@ static func courier_fees(repo: DataRepository, state: GameState, codes: Array) -
 	return n * CourierSystem.fee_gold(repo, CourierSystem.ORDINARY)
 
 
-## ---- the saved order (P6.1c): GameState.army_tasks ----
+## ---- the saved order: GameState.army_tasks ----
 
 static func _note(state: GameState, task: Dictionary, revision: int, status: String, unit: String, reason: Variant) -> void:
 	(task["history"] as Array).append({"day": state.absolute_day(), "revision": revision,
@@ -375,8 +375,8 @@ static func pause_battles(state: GameState) -> Array:
 	return stopped
 
 
-## Search travel only (P6.1d1). Arrival waits for the search executor; it
-## never marks coverage or claims a search result. Called before route freeze.
+## Search travel only. Arrival waits for the search executor; it never marks
+## coverage or claims a search result. Called before route freeze.
 static func step_day(repo: DataRepository, state: GameState) -> Array:
 	pause_battles(state)
 	var out: Array = []

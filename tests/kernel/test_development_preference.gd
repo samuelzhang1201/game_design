@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## A ruler's hidden development preference and the opinion a decree earns him
-## (spec 2026-10-12-development-axes §6). Hand values: key 6 per 100.
+## A ruler's hidden development preference and the opinion a decree earns him.
+## Hand values: key 6 per 100.
 
 var repo: DataRepository
 var s: GameState

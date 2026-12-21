@@ -1,12 +1,11 @@
 class_name LedgerFlows
 extends RefCounted
 ## The LEDGER's flows: the supply chain (workshops, stocks, dispatches,
-## sales, garrisons, who governs and skims a flow; spec
-## 2026-09-30-ledger-supply-design) and industry and trade (raised, built,
-## consumed, traded, tolls; spec 2026-09-30-ledger-industry-trade-design).
-## Read only; LedgerResolvers.run dispatches a link type to them.
+## sales, garrisons, who governs and skims a flow) and industry and trade
+## (raised, built, consumed, traded, tolls). Read only;
+## LedgerResolvers.run dispatches a link type to them.
 
-# --- the supply chain (spec 2026-09-30-ledger-supply-design §5) --------------
+# --- the supply chain --------------
 # Each reads the ONE plan function the tick settles, so the LEDGER's figures
 # are the month's own; the crown's own depots, so every account is full.
 
@@ -61,8 +60,8 @@ static func supply(repo: DataRepository, state: GameState, id: String) -> Array:
 	return out
 
 
-## manor -> town: the month's strategic goods into its catchment town (gold;
-## spec 2026-10-07-army-supply-lines §2.3).
+## manor -> town: the month's strategic goods into its catchment town
+## (gold).
 static func stocks(repo: DataRepository, state: GameState, id: String) -> Array:
 	if id == "":
 		var inflow := TownStores.month_inflow(repo, state)
@@ -159,7 +158,7 @@ static func sells_to(repo: DataRepository, state: GameState, id: String) -> Arra
 	return out
 
 
-## A supply line's two accounts (spec 2026-09-30-ledger-governors-design §4):
+## A supply line's two accounts:
 ## what the marshal says he delivered, and what the regiment (or, at the
 ## type level, the regiments) counted in.
 static func _supply_claims(repo: DataRepository, state: GameState, said: int, counted: int,
@@ -211,15 +210,15 @@ static func instances_of_flow(repo: DataRepository, state: GameState, flow: Stri
 	return out
 
 
-## Who governs a flow's instances (spec §4): a tie (flow -1) from the man
-## who governs it now to each workshop / supply line / trade route / the
-## artisans of each province. The link row's to_type names the flow through
-## its LEDGER type (Governance.flow_of_type: the artisans are the works').
+## Who governs a flow's instances: a tie (flow -1) from the man who governs
+## it now to each workshop / supply line / trade route / the artisans of
+## each province. The link row's to_type names the flow through its LEDGER
+## type (Governance.flow_of_type: the artisans are the works').
 static func governs(repo: DataRepository, state: GameState, id: String, to_t: String) -> Array:
 	var flow := Governance.flow_of_type(repo, to_t)
 	var gid := Governance.governor_of(repo, state, flow)
 	if gid == "":
-		# An empty seat (final review M8): the type level still draws the tie,
+		# An empty seat: the type level still draws the tie,
 		# greyed and saying no one governs it; there is no man to draw it from
 		# at the instance level.
 		if id != "":
@@ -283,7 +282,7 @@ static func garrisons(repo: DataRepository, state: GameState, id: String) -> Arr
 	return out
 
 
-# --- industry and trade (spec 2026-09-30-ledger-industry-trade-design) -------
+# --- industry and trade -------
 # Each reads the ONE function the tick settles (IndustrySystem.plan,
 # ManorBuildings.work_speed_permille, MarketSystem.routes / market_value): the
 # crown's own books, every account full.
@@ -311,9 +310,9 @@ static func _raised_in(repo: DataRepository, state: GameState, province: String)
 	return out
 
 
-## artisans -> building (M5): the pace the artisans add to a province's
-## works, per mille over the plain 1000 (work_speed_permille − 1000). The type
-## level carries the home province's bonus.
+## artisans -> building: the pace the artisans add to a province's works, per
+## mille over the plain 1000 (work_speed_permille − 1000). The type level
+## carries the home province's bonus.
 static func builds(repo: DataRepository, state: GameState, id: String) -> Array:
 	if id == "":
 		var home := MapManors.home_province(repo, state)
@@ -337,9 +336,9 @@ static func builds(repo: DataRepository, state: GameState, id: String) -> Array:
 	return out
 
 
-## building -> civil / strategic goods (M5): the gold of inputs a building
-## buys from the lord's pool of `to_t` a month (IndustrySystem.plan's rows of
-## that pool, summed per building); the type level every building's.
+## building -> civil / strategic goods: the gold of inputs a building buys
+## from the lord's pool of `to_t` a month (IndustrySystem.plan's rows of that
+## pool, summed per building); the type level every building's.
 static func consumes(repo: DataRepository, state: GameState, id: String, to_t: String) -> Array:
 	var pool := _pool_of_type(to_t)
 	var by: Dictionary = {}  # building node id -> gold, in the plan's order
@@ -355,7 +354,7 @@ static func consumes(repo: DataRepository, state: GameState, id: String, to_t: S
 	return [LedgerLinks.link(id, "type:" + to_t, int(by[id]), "gold")] if by.has(id) else []
 
 
-## market -> civil / strategic goods (M6): a realm market's stock of the
+## market -> civil / strategic goods: a realm market's stock of the
 ## pool's goods at its own prices (MarketSystem.market_value); the type
 ## level every realm market's.
 static func trades(repo: DataRepository, state: GameState, id: String, to_t: String) -> Array:
@@ -371,10 +370,10 @@ static func trades(repo: DataRepository, state: GameState, id: String, to_t: Str
 	return []
 
 
-## trade_route -> gold (M6): the toll a route pays the treasury a month, as
-## a governed flow (spec 2026-09-30-ledger-governors-design §4): the
-## steward's word (the toll he collects, whole) and the treasury's own count
-## (what reaches it, less his skim) — a venal steward splits the thread.
+## trade_route -> gold: the toll a route pays the treasury a month, as a
+## governed flow: the steward's word (the toll he collects, whole) and the
+## treasury's own count (what reaches it, less his skim) — a venal steward
+## splits the thread.
 static func routes_to_gold(repo: DataRepository, state: GameState, id: String) -> Array:
 	var rows := LedgerResolvers.routes(repo, state)
 	if id == "":

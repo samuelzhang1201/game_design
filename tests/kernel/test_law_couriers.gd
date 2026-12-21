@@ -1,11 +1,10 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## A law's couriers (spec 2026-10-08-laws-tab-design §3; plan rulings R5, R6,
-## R10): one to each held province for an economy or political law; one to
-## each camp and one to each land unit outside a camp for a military law;
-## none to a fleet. A place courier rides for a fixed point and is never lost
-## on his first day; delivery writes his place alone, a newer decree beats an
-## older courier, a province lost meanwhile drops him.
+## A law's couriers: one to each held province for an economy or political
+## law; one to each camp and one to each land unit outside a camp for a
+## military law; none to a fleet. A place courier rides for a fixed point and
+## is never lost on his first day; delivery writes his place alone, a newer
+## decree beats an older courier, a province lost meanwhile drops him.
 
 var repo: DataRepository
 var s: GameState
@@ -304,9 +303,9 @@ func test_a_law_courier_is_no_regiment_edge_in_the_ledger() -> void:
 		assert_eq(links.size(), 0, "a courier to a province carries no orders to a regiment")
 
 
-## The laws screen's count by kind of place (spec §5: "8 / 10 camps and 3 / 5
-## units in the field"): a camp law's towns and field units counted apart, a
-## province law's provinces.
+## The laws screen's count by kind of place ("8 / 10 camps and 3 / 5 units in
+## the field"): a camp law's towns and field units counted apart, a province
+## law's provinces.
 func test_the_delivery_counts_each_kind_of_place_apart() -> void:
 	var marcher := _march_one()
 	assert_ne(marcher, "")
@@ -333,8 +332,8 @@ func test_the_delivery_counts_each_kind_of_place_apart() -> void:
 		"undecreed: every province follows the seeded value")
 
 
-## The places not yet told (spec §5's list): each riding courier's place with
-## the days he has left, each missing place marked lost (R5 sends it again),
+## The places not yet told: each riding courier's place with
+## the days he has left, each missing place marked lost (a re-send sends it again),
 ## sorted by scope key; empty once every courier is home.
 func test_the_untold_list_names_each_place_with_its_days_or_lost() -> void:
 	var sent := LawSystem.decree(repo, s, "tax_rate", "7")

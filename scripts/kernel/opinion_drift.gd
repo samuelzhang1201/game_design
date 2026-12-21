@@ -1,6 +1,6 @@
 class_name OpinionDrift
 extends RefCounted
-## Deterministic ideology-distance opinion drift (spec §2.2). No RNG.
+## Deterministic ideology-distance opinion drift. No RNG.
 
 const AXES := ["centralism", "militarism", "orthodoxy", "tax_incidence", "expansionism"]
 

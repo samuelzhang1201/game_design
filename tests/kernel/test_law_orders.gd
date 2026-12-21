@@ -1,9 +1,8 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## LAW_SET, the order that decrees a law (spec 2026-10-08-laws-tab-design §3):
-## its refusals, the per-law cooldown, the re-send to places a courier missed
-## (plan ruling R5) and its cost (R3: the order row, the law's own, one fee a
-## courier), which LawSystem.preview must quote exactly.
+## LAW_SET, the order that decrees a law: its refusals, the per-law cooldown,
+## the re-send to places a courier missed and its cost (the order row, the
+## law's own, one fee a courier), which LawSystem.preview must quote exactly.
 
 var repo: DataRepository
 var s: GameState
@@ -200,7 +199,7 @@ func test_a_raised_tax_drifts_as_the_old_order_did() -> void:
 		assert_eq(float(plain[ax]), 0.0, "a law with no old signature drifts no one")
 
 
-## A re-send (R5) is no change of law: neither drift nor the law's cost ops
+## A re-send is no change of law: neither drift nor the law's cost ops
 ## move any opinion, for a choice law (whose signature row names its value)
 ## as for a range law (whose rows name a direction).
 func _resend_moves_no_opinion(law: String, value: String) -> void:

@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
-## Player siege spec §3 and §4 "The men pool", step 7 (SiegeTactics): each day
+## The men pool (SiegeTactics): each day
 ## the pool is the stationed besiegers' fit men (no wounded, no guards, none
 ## fighting a battle elsewhere); `alloc` splits it over the five tactics in
 ## whole men, never more than the pool; a shrinking pool cuts a standing plan
@@ -58,7 +58,7 @@ func _trim(s: GameState, code: String, men: int) -> void:
 	assert_eq(ArmySystem.fit_count(repo, s, code), men)
 
 
-## --- the plan (P6.2's 300-men fixture) ------------------------------------------
+## --- the plan (a 300-men fixture) ------------------------------------------
 
 func test_three_hundred_men_plan() -> void:
 	var plan := {"mine": 120, "engines": 100, "blockade": 80}

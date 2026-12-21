@@ -1,16 +1,15 @@
 class_name Intel
 extends RefCounted
-## The one place that decides what the player knows (spec
-## 2026-09-28-missive-board-and-spies §1). A caller hands over the TRUE value
-## and gets back what may be shown: exact for land the crown controls; else
-## the newest report's estimate; else, in the player's own realm, a word; else
-## (abroad) only who holds it, the stance and a wealth word. DEV MODE
-## (dev_all, set by GameRoot) sees everything.
+## The one place that decides what the player knows. A caller hands over the
+## TRUE value and gets back what may be shown: exact for land the crown
+## controls; else the newest report's estimate; else, in the player's own
+## realm, a word; else (abroad) only who holds it, the stance and a wealth
+## word. DEV MODE (dev_all, set by GameRoot) sees everything.
 
 static var dev_all := false
 
-## What a poor spy writes for a word he could not make out.
-## The keys a manor's report may answer for its whole province (Ruling 11).
+## What a poor spy writes for a word he could not make out. The keys a
+## manor's report may answer for its whole province.
 const PROVINCE_KEYS := ["stance", "wealth"]
 
 
@@ -85,11 +84,11 @@ static func is_unclear(text: Variant) -> bool:
 	return Msg.key_of(text) == "intel.unclear" or (text is String and String(text) == UNCLEAR_LEGACY)
 
 
-## 0 poor, 1 middling, 2 rich: the province's tier as the STATE holds it
-## (Ruling 15, final review I5) — settled by TickEngine right after the
-## month's economy, never computed here on demand, so no reader (a card the
-## player opens, say) can decide when the month's figures are sampled and
-## what a spy's saved report then says. 1 for a province (or a state) with none.
+## 0 poor, 1 middling, 2 rich: the province's tier as the STATE holds it —
+## settled by TickEngine right after the month's economy, never computed here on
+## demand, so no reader (a card the player opens, say) can decide when the
+## month's figures are sampled and what a spy's saved report then says. 1 for a
+## province (or a state) with none.
 static func wealth_tier(_repo: DataRepository, state: GameState, province: String) -> int:
 	return int(state.wealth_tiers.get(province, 1)) if state != null else 1
 
@@ -130,7 +129,7 @@ static func ensure_wealth_tiers(repo: DataRepository, state: GameState) -> void:
 		settle_wealth_tiers(repo, state)
 
 
-## A kingdom's tier (final review M2): the mean of the settled tiers of
+## A kingdom's tier: the mean of the settled tiers of
 ## the provinces it holds now, rounded half up; 1 for a kingdom with none.
 static func kingdom_wealth_tier(repo: DataRepository, state: GameState, kingdom: String) -> int:
 	var provs := MapOwnership.provinces_of(repo, state, kingdom)
@@ -191,7 +190,7 @@ static func place_label(repo: DataRepository, state: GameState, px: Vector2) -> 
 	if cell < 0 or not MapManors.is_manor(repo, cell):
 		return Msg.make("intel.open_sea")
 	var prov := MapManors.province_of(repo, cell, state)
-	if prov == "":  # the wildlands: no province to name (final review M13)
+	if prov == "":  # the wildlands: no province to name
 		return MapManors.label_of(repo, cell)
 	return "%s (%s)" % [MapManors.label_of(repo, cell), String(repo.provinces.get(prov, {}).get("label", prov))]
 
@@ -257,13 +256,13 @@ static func estimate(repo: DataRepository, state: GameState, subj: Dictionary, k
 ## - tier 1: a manor query matches a report whose own subject is a manor of
 ##   the SAME cell; a town (burg) query resolves to its cell
 ##   (MapEconomy.burg_cells) and matches a report on that cell the same way
-##   (Ruling 12 — the town card asks for `town_people`, never the manor's
+##   (the town card asks for `town_people`, never the manor's
 ##   own `people`);
 ## - tier 2: a province query matches a report whose subject lies in that
 ##   same province — but a manor's report answers its province only in the
 ##   province's own words (PROVINCE_KEYS: stance, wealth); its people, tax,
 ##   output and holder are that one manor's and answer only a query about
-##   the same manor (Ruling 11);
+##   the same manor;
 ## - tier 3 (distance): only a report whose subject kind is "point", within
 ##   intel_match_km of the query's point AND in the SAME province as the
 ##   query (both province_of non-empty and equal). A manor or province
@@ -271,7 +270,7 @@ static func estimate(repo: DataRepository, state: GameState, subj: Dictionary, k
 ##   (two provinces' centers can sit a few px apart on the pack).
 ## A words fact that reads "unclear" (a poor spy's holder, stance or wealth)
 ## answers nothing: those are always given, so the next report or common
-## knowledge speaks instead (Ruling 13; the letter itself still says it).
+## knowledge speaks instead (the letter itself still says it).
 static func _latest(repo: DataRepository, state: GameState, subj: Dictionary, key: String) -> Dictionary:
 	if state == null:
 		return {}
@@ -299,7 +298,7 @@ static func _latest(repo: DataRepository, state: GameState, subj: Dictionary, ke
 			# a place — its subject carries no cell and sits at (0,0), which
 			# province_of's point fallback would otherwise resolve to
 			# whatever cell sits at the map's origin. Never let it stand in
-			# for a place's own estimate (spec 2026-09-30-ledger-governors-design §3).
+			# for a place's own estimate.
 			continue
 		var hit := false
 		if qkind in ["manor", "burg"] and mkind == "manor" and qcell >= 0 \

@@ -76,8 +76,8 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 	if needs > 0 and BattleOrders.available_gold(state) < needs:
 		return Msg.make("order.refused.no_gold", {"action": req.action_code, "gold": int(needs)})
 	# A pool the cost row draws on cannot be spent below empty (the levy's
-	# baggage train, spec §5): EventEffects adds the row straight into
-	# metrics, so the refusal has to happen here.
+	# baggage train): EventEffects adds the row straight into metrics, so
+	# the refusal has to happen here.
 	for pool: String in ["strategic", "civil"]:
 		var metric := pool_metric(pool)
 		var pool_needs := OrderCosts.metric_cost_of(data, req.action_code, metric)
@@ -138,18 +138,18 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 			var flow := String(req.params.get("flow", ""))
 			if not data.ledger_governance.has(flow):
 				return Msg.make("order.refused.no_flow", {"flow": flow})
-			# The building works keep no books (M5 ruling): nothing to audit
-			# until their master has a skim to hide.
+			# The building works keep no books: nothing to audit until their
+			# master has a skim to hide.
 			if not Governance.keeps_books(data, flow):
 				return Msg.make("order.refused.audit_no_books", {"flow": flow})
 			if Governance.governor_of(data, state, flow) == "":
 				return Msg.make("order.refused.audit_no_governor", {"flow": flow})
 		"TRADE_ROUTE_SET":
 			var k := str(req.params.get("kingdom", ""))
-			# A missing or unknown kingdom is refused on its own (final fix
-			# wave, I2b): the "no trade route to %s" wording below is for a
-			# REAL kingdom the realm merely has no route to, and reads oddly
-			# ("to " with nothing after it) for an empty or made-up code.
+			# A missing or unknown kingdom is refused on its own: the "no
+			# trade route to %s" wording below is for a REAL kingdom the
+			# realm merely has no route to, and reads oddly ("to " with
+			# nothing after it) for an empty or made-up code.
 			if k == "" or not data.kingdoms.has(k):
 				return Msg.make("order.refused.no_kingdom") if k == "" else Msg.make("order.refused.unknown_kingdom", {"kingdom": k})
 			var route := {}
@@ -158,9 +158,9 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 					route = r
 			if route.is_empty():
 				return Msg.make("order.refused.no_trade_route", {"kingdom": k})
-			# open must be exactly 0/1 or "0"/"1" (final fix wave, I2b): a
-			# stray value must never fall through int()'s own leniency
-			# (int("abc") is 0, which would silently CLOSE the route).
+			# open must be exactly 0/1 or "0"/"1": a stray value must
+			# never fall through int()'s own leniency (int("abc") is 0,
+			# which would silently CLOSE the route).
 			var open_raw: Variant = req.params.get("open")
 			var open := -1
 			if (open_raw is int or open_raw is float) and int(open_raw) in [0, 1]:
@@ -259,15 +259,15 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 			var gold := int(req.params.get("gold", 0))
 			if gold <= 0:
 				return Msg.make("order.refused.bad_gold_amount")
-			# At a market (M6): only one the realm holds now.
+			# At a market: only one the realm holds now.
 			if req.params.has("market") and not MarketSystem.is_realm_market(data, state, req.params["market"]):
 				return Msg.make("order.refused.no_realm_market", {"market_id": MarketSystem.market_key(req.params["market"])})
 			if req.action_code == "GOODS_BUY":
 				var price := ActionValidators.goods_trade_gold(data, req, state)
 				if BattleOrders.available_gold(state) < price + needs:
 					# A market's price is its own basket, not the factor's flat
-					# rate (final fix wave, Minor9): the refusal must not name
-					# a cut the market never takes.
+					# rate: the refusal must not name a cut the market never
+					# takes.
 					if req.params.has("market"):
 						return Msg.make("order.refused.goods_no_gold_market", {"gold": gold, "pool": pool,
 							"market": MarketSystem.market_key(req.params["market"]), "price": price})
@@ -286,7 +286,7 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 				return Msg.make("order.refused.spy_own_lands")
 			if BattleOrders.available_gold(state) < needs + float(CourierSystem.fee_gold(data, CourierSystem.SPY)):
 				return Msg.make("order.refused.spy_no_fee")
-			# A spy out past the fuse is lost with his fee (final review M15):
+			# A spy out past the fuse is lost with his fee:
 			# refuse the ride he could never finish.
 			var days := CourierSystem.spy_eta_days(data, state, to)
 			if days > int(data.bal("courier_max_days")):
@@ -300,8 +300,8 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 ## crawling toward a place it can never reach, because day_step_m is 0 for it
 ## and march_day would carry the order forever.
 ## An army order's PLACE alone — whose regiment, whether it can march, where
-## to — never the purse: a war-room draft costs nothing until it is sealed
-## (spec 2026-10-02-war-room-v2 §3.1), so a pencil is refused only for a
+## to — never the purse: a war-room draft costs nothing until it is sealed,
+## so a pencil is refused only for a
 ## place no seal could ever send it to.
 func validate_place(req: ActionRequest, state: GameState) -> Dictionary:
 	var not_his := HouseLevies.order_refusal(data, state, req)
@@ -683,7 +683,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			var stance := String(req.params["stance"])
 			var order := {"action_code": "ARMY_STANCE", "stance": stance}
 			var what := Msg.make("outcome.carry.stance", {"stance_label": BattleSystem.stance_label(data, stance)})
-			if req.params.has("facing"):   # a front's post (spec 2026-10-11-war-room-front-line-design §1)
+			if req.params.has("facing"):   # a front's post
 				order["facing"] = int(req.params["facing"])
 				var facing := WarFront.compass_words(int(req.params["facing"]))
 				what = Msg.make("outcome.carry.hold_on_arrival", {"facing": facing}) if bool(req.params.get("on_arrival", false)) \
@@ -754,9 +754,9 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			# the audit day the letter's figures are the live projection.
 			c.change_opinion(int(data.bal("gov_audited_opinion")),
 				Msg.make("opinion.reason.audited", {"flow_lower": flow}), state.tick)
-			# The books are the FLOW's (final review I1): the audit finds every
-			# man's uncaught skim on this flow, the governor now or one the flow
-			# was taken from.
+			# The books are the FLOW's: the audit finds every man's uncaught
+			# skim on this flow, the governor now or one the flow was taken
+			# from.
 			var found := Governance.skimmers_of(state, flow)
 			for who: String in found:
 				_catch(state, effects, who, flow)
@@ -773,7 +773,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 				state.closed_routes.sort()
 				effects.append({"metric": "trade", "delta": 0.0,
 					"reason": Msg.make("outcome.trade.closed", {"kingdom": k})})
-				# The merchants' goodwill (spec M6) and the kingdom's standing
+				# The merchants' goodwill and the kingdom's standing
 				# (ECONOMY_SYSTEM.md §7).
 				var closed := Msg.make("realm.reason.route_closed", {"kingdom": k})
 				effects.append({"metric": "standing", "reason": closed,
@@ -894,7 +894,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			# narration path picks it up for free.
 			effects.append({"metric": "promise", "delta": data.bal("promise_kept_opinion"),
 				"reason": Msg.make("outcome.promise_kept", {"action_label": named})})
-	# Every order carries a cost (spec 2026-09-09 §3): always-rows ride along
+	# Every order carries a cost: always-rows ride along
 	# every time, the fallback row only when nothing above cost anything.
 	if OrderCosts.always(data, req.action_code):
 		effects.append_array(OrderCosts.charge(data, state, req.action_code, req.target))
@@ -969,7 +969,7 @@ func _apply(state: GameState, effects: Array, metric: String, delta: float, reas
 	state.metrics[metric] = state.metrics[metric] + delta
 	effects.append({"metric": metric, "delta": delta, "reason": reason})
 
-## An order that rides (spec 2026-09-27-courier-core): one
+## An order that rides: one
 ## courier from the capital, his fee a ledger line, and the army line saying
 ## when he should get there. The regiment is untouched until he does.
 ## An order for a regiment whose courier has not yet set out rides WITH him
@@ -992,12 +992,11 @@ func _send_courier(state: GameState, effects: Array, code: String, order: Dictio
 	effects.append({"metric": "army", "delta": 0.0, "reason": Msg.make("outcome.courier.rides", {"regiment": code, "what": what, "n": days})})
 	return c
 
-## A supply order's courier: with the column's own when one
-## waits to set out for it (CourierSystem.joinable) or `with_column` asks for
-## one (the march's confirm and the war room's drafts: the warrant rides with
-## the march to the regiment, and the wagons leave the town when he arrives);
-## else to the supply TOWN as the order's own courier (spec
-## 2026-10-07-army-supply-lines §4).
+## A supply order's courier: with the column's own when one waits to set out
+## for it (CourierSystem.joinable) or `with_column` asks for one (the march's
+## confirm and the war room's drafts: the warrant rides with the march to the
+## regiment, and the wagons leave the town when he arrives); else to the
+## supply TOWN as the order's own courier.
 func _send_supply(state: GameState, effects: Array, code: String, order: Dictionary, town: String,
 		with_column: bool, to_column: Variant, to_town: Variant) -> Dictionary:
 	if with_column or not CourierSystem.joinable(state, CourierSystem.ORDINARY, code, order).is_empty():
@@ -1014,7 +1013,7 @@ func _send_supply(state: GameState, effects: Array, code: String, order: Diction
 ## "law" line saying how many ride and how long the last takes. Returns the
 ## params the opinion drift reads: a range law's `delta` (new − old) beside
 ## the law and value, so its signature variant knows the direction. A
-## re-send (R5) changes no law: it pays neither the law's gold nor its cost
+## re-send changes no law: it pays neither the law's gold nor its cost
 ## ops, and its drift params match no variant but the blank, drift-free row.
 func _decree(state: GameState, effects: Array, req: ActionRequest) -> Dictionary:
 	var law := str(req.params["law"])

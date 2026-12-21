@@ -1,5 +1,5 @@
 extends GutTest
-## P4.4d2: deployment lines own a battle unit's movement. Hand-computed with
+## Deployment lines own a battle unit's movement. Hand-computed with
 ## battle_line_gap_m 100, battle_deploy_step_m 2500, spacing 50 (data/battle/balance.csv).
 const SuiteData := preload("res://tests/suite_data.gd")
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")

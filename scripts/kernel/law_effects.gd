@@ -1,16 +1,14 @@
 class_name LawEffects
 extends RefCounted
-## What the laws do (spec 2026-10-08-laws-tab-design §4; rows in
+## What the laws do (rows in
 ## data/realm/law_effects.csv, columns law_code, value, channel, target, amount,
-## timing, share, reason — plan ruling R11).
+## timing, share, reason).
 ##
-## A `once` row is a one-shot (spec §4.3, R7): paid when a province's courier
-## CHANGES the value in force there to the row's value — to pay it again the
-## value must first change — its part of the old order's realm-wide total,
-## apportioned over the realm's provinces by people (`share=people`), so
-## delivered everywhere the provinces pay the old total exactly. A once-row of a RANGE law has no value: it is paid
-## per point of change (justice severity 3 → 5 pays it twice; 5 → 3 twice the
-## other way). Its `channel` is the metric it moves.
+## A `once` row is a one-shot: paid when a province's courier CHANGES the value in force there to the row's value —
+## to pay it again the value must first change — its part of the old order's realm-wide total, apportioned over the
+## realm's provinces by people (`share=people`), so delivered everywhere the provinces pay the old total exactly. A
+## once-row of a RANGE law has no value: it is paid per point of change (justice severity 3 → 5 pays it twice; 5 →
+## 3 twice the other way). Its `channel` is the metric it moves.
 ##
 ## `amount` is a number, or a realm/balance.csv key (a leading "-" negates it), so
 ## the one-shots keep the old orders' keys (`church_endow_cost` …) as their
@@ -129,7 +127,7 @@ static func apply_lines(repo: DataRepository, state: GameState, lines: Array) ->
 	(outcome["effects"] as Array).append_array(lines)
 
 
-## --- The military laws (spec §4.1, §4.2, §4.4) ------------------------------
+## --- The military laws ------------------------------
 ##
 ## A `share=unit` row (channels `morale_mark`, `pace`) is paid by each land
 ## unit of the realm on ITS value in force (`LawSystem.value`): its morale
@@ -281,7 +279,7 @@ static func phrase(law: String, value: String) -> Dictionary:
 	return Msg.make("law.phrase", {"law_phrase": "%s:%s" % [law, value]})
 
 
-## The month's realm lines of the military laws (spec §4.2): for each monthly
+## The month's realm lines of the military laws: for each monthly
 ## `share=army` row, in file order, its amount times the share of the land men
 ## under its value — rounded once to tenths; a whole pool's (treasury) amount
 ## is per 1,000 men under the value, rounded once to whole gold. A line that

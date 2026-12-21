@@ -1,14 +1,13 @@
 class_name SiegeBlockade
 extends RefCounted
-## The blockade of a besieged town (player siege spec docs/superpowers/specs/
-## 2026-11-18-player-siege-design.md §4.1, step 6). A record's `entries`: entry
-## id (a pack route's code, or "countryside") -> {group, x_m, y_m,
-## inflow_share (per mille, the town's entries sum to 1000), closed_by (the
-## besieging unit holding it shut, "" while open)}. Its `stores`: a town with
-## no TownStores (any but the crown's) opens with need x siege_tactics.csv
-## stores_days and moves by stores_day; a crown town keeps 0 there and eats
-## from TownStores, whose inflows its open share gates (TownStores.deposit_month,
-## SupplyLines.siege_cut). Whole numbers, code order, no random number.
+## The blockade of a besieged town. A record's `entries`: entry id (a pack
+## route's code, or "countryside") -> {group, x_m, y_m, inflow_share (per mille,
+## the town's entries sum to 1000), closed_by (the besieging unit holding it
+## shut, "" while open)}. Its `stores`: a town with no TownStores (any but the
+## crown's) opens with need x siege_tactics.csv stores_days and moves by
+## stores_day; a crown town keeps 0 there and eats from TownStores, whose inflows
+## its open share gates (TownStores.deposit_month, SupplyLines.siege_cut). Whole
+## numbers, code order, no random number.
 
 const COUNTRYSIDE := "countryside"
 const SEA := "searoutes"
@@ -90,7 +89,7 @@ static func ensure(repo: DataRepository, state: GameState, id: String) -> void:
 		rec["stores"] = opening_stores(repo, state, id)
 
 
-## One day of stores (spec §4.1): max(0, stores − need + need × open_share / 1000).
+## One day of stores: max(0, stores − need + need × open_share / 1000).
 static func stores_day(stores: int, day_need: int, share: int) -> int:
 	@warning_ignore("integer_division")  # whole supply units
 	return maxi(0, stores - day_need + day_need * share / 1000)
@@ -108,14 +107,13 @@ static func open_share(rec: Dictionary) -> int:
 	return share
 
 
-## The besiegers close the entries (spec §4.1): every entry but a sea one, by
-## share descending then id, takes the stationed besiegers (SiegeSystem.stationed)
-## until it holds siege_blockade_men_per_entry of the plan's blockade men
-## (SiegeTactics.men_for; each unit gives SiegeTactics.men_of at most) — first those already
-## standing at it (a road entry; code order), then the others in code order;
-## an entry short of them stays open, and so does every entry after it. A unit
-## closes one entry at most. The closing units camp at it (_camp), and its closed_by
-## is the first of them that stands at it (_holds), else "".
+## The besiegers close the entries: every entry but a sea one, by share descending then id,
+## takes the stationed besiegers (SiegeSystem.stationed) until it holds
+## siege_blockade_men_per_entry of the plan's blockade men (SiegeTactics.men_for; each unit
+## gives SiegeTactics.men_of at most) — first those already standing at it (a road entry;
+## code order), then the others in code order; an entry short of them stays open, and so
+## does every entry after it. A unit closes one entry at most. The closing units camp at it
+## (_camp), and its closed_by is the first of them that stands at it (_holds), else "".
 static func close(repo: DataRepository, state: GameState, id: String) -> void:
 	var rec: Dictionary = state.sieges[id]
 	var town := String(rec["town"])
@@ -243,10 +241,10 @@ static func mean_morale(repo: DataRepository, state: GameState, town: String) ->
 	return sum / men if men > 0 else 0
 
 
-## True when the town yields to hunger (spec §4.1): it starves
-## (SiegeSystem.starving), its defenders' mean morale is below
-## siege_yield_morale, its first defender's own_surrender is allow and the
-## first stationed besieger's quarter is give (code order each).
+## True when the town yields to hunger: it starves (SiegeSystem.starving),
+## its defenders' mean morale is below siege_yield_morale, its first
+## defender's own_surrender is allow and the first stationed besieger's
+## quarter is give (code order each).
 static func yields(repo: DataRepository, state: GameState, id: String) -> bool:
 	var town := String(state.sieges[id]["town"])
 	var defs := SiegeSystem.defenders_of(repo, state, town)
@@ -259,11 +257,11 @@ static func yields(repo: DataRepository, state: GameState, id: String) -> bool:
 		and LawSystem.value(repo, state, "quarter", String(besiegers[0])) == "give"
 
 
-## The hand-over with no terms (spec §4.1, §7): every defender's fit and
-## wounded become captives of the first stationed besieger
-## (PrisonerSystem.capture, reason "<town> yielded to hunger"), and the
-## prisoners they held pass to it. Returns the capture's result ({error} when
-## it cannot be made; then nothing moved).
+## The hand-over with no terms (§7): every defender's fit and wounded become
+## captives of the first stationed besieger (PrisonerSystem.capture, reason
+## "<town> yielded to hunger"), and the prisoners they held pass to it.
+## Returns the capture's result ({error} when it cannot be made; then nothing
+## moved).
 static func hand_over(repo: DataRepository, state: GameState, id: String) -> Dictionary:
 	var town := String(state.sieges[id]["town"])
 	var besiegers := SiegeSystem.stationed(repo, state, id)

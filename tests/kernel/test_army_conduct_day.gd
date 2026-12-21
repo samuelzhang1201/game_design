@@ -2,7 +2,7 @@ extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 const H := preload("res://tests/kernel/conduct_helpers.gd")
-## ArmyConduct.day_step (spec 2026-10-10-foraging-and-desertion §3.3), hand-
+## ArmyConduct.day_step, hand-
 ## computed from the balance defaults: desertion 3 per mille a day per line
 ## held (x law: fine 1000, lenient 2000), news at 50 per mille of the heads,
 ## stop/start lines as in test_army_conduct_switch, 30 supply per food unit.
@@ -239,7 +239,7 @@ func test_units_settle_apart_from_day_30() -> void:
 
 
 func test_tick_settles_foraging_after_the_regiments_month() -> void:
-	# ruling R8: the unit settlement runs in TickEngine.advance right after
+	# the unit settlement runs in TickEngine.advance right after
 	# ArmySystem.settle_month, so the drift and the wound recovery do not eat it.
 	for c: String in H.land_units(repo, state):
 		_place(c, home)

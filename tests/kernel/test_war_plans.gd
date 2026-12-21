@@ -1,8 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The WAR ROOM's plans (spec 2026-10-07-war-room-annotations-and-planning-pieces
-## §1.1, §2.2): supposed enemy pieces and the staff's strokes — the player's
-## paper, saved whole in whole metres, read by no kernel rule.
+## The WAR ROOM's plans: supposed enemy pieces and the staff's strokes — the
+## player's paper, saved whole in whole metres, read by no kernel rule.
 
 var repo: DataRepository
 var state: GameState
@@ -241,7 +240,7 @@ func test_no_engine_rule_reads_the_plans() -> void:
 	assert_eq(JSON.stringify(da), JSON.stringify(db))
 
 
-## The rake's tip reads a supposed piece within war_plan_contact_km (ruling 10).
+## The rake's tip reads a supposed piece within war_plan_contact_km.
 func test_the_piece_nearest_a_point_within_reach() -> void:
 	var at := _land()
 	var id := WarPlans.place(repo, state, "infantry", 1000, _foreign(), at)
@@ -251,7 +250,7 @@ func test_the_piece_nearest_a_point_within_reach() -> void:
 	assert_true(WarPlans.piece_near(repo, state, at + Vector2(px * 1.5, 0), km).is_empty(), "beyond reach")
 
 
-# --- a front's facing (spec 2026-10-08-war-room-draw-orders ruling 12) -------
+# --- a front's facing -------
 
 ## An eastward line (y down): the drawer's right is SOUTH (+y), flip 0; the
 ## left is north, flip 1.

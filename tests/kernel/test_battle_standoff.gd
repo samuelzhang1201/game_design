@@ -1,6 +1,6 @@
 extends GutTest
-## Battle stand-off (spec 2026-12-03-battle-standoff-and-lanes-design.md §1):
-## battle_standoff_days 1, battle_standoff_gap_m 3000 (SuiteData.with_standoff; 2026-12-05).
+## Battle stand-off: battle_standoff_days 1, battle_standoff_gap_m 3000
+## (SuiteData.with_standoff).
 const SuiteData := preload("res://tests/suite_data.gd")
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 
@@ -230,7 +230,7 @@ func _hundreds(f: Dictionary, melee: bool) -> void:
 	for code: String in [f.a, f.enemy]: Personnel.replace(f.repo, f.state, code, 100)
 
 func test_both_sides_step_to_the_middle_once_the_fight_is_joined() -> void:
-	# 2026-12-05: 战斗开始后快速行进到战场双方战斗; 混战战场就是双方对峙的中间那一块
+	# once the battle starts both sides charge into the ground between their lines
 	var f := _fixture()
 	_hundreds(f, true)
 	assert_eq(BattleRanged.share(f.repo, f.state, f.enemy), 0, "foot against foot")
@@ -440,8 +440,8 @@ func test_field_battle_forms_stands_off_closes_then_fights() -> void:
 
 
 func test_attacking_archers_step_into_bow_range_and_never_close() -> void:
-	# 2026-12-03: 双方都是远程士兵战斗的时候，应该是隔了一段距离 — real bodies, so the
-	# stand-off lines' rows stagger and the nearest pair stands beyond the 400 m reach.
+	# archers against archers fight at a distance — real bodies, so the stand-off lines' rows stagger and
+	# the nearest pair stands beyond the 400 m reach.
 	var f := _fixture(6000)
 	f.repo.unit_footprints = SuiteData.repo().unit_footprints.duplicate(true)
 	var archer := _archer(f)
