@@ -544,8 +544,7 @@ func _refresh_location() -> void:
 	for id in LocationSystem.occupants(session.kernel.data, session.kernel.state, session.kernel.state.current_location):
 		var btn := Button.new()
 		btn.name = "Occupant_" + String(id)
-		# 40px keeps a full council on ONE row of the right column 
-		#.
+		# 40px keeps a full council on ONE row of the right column.
 		btn.custom_minimum_size = Vector2(40, 40)
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.tooltip_text = session.kernel.state.characters[id].display_name

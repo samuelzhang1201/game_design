@@ -240,7 +240,7 @@ func _sky(ssao: bool) -> Map3DSky:
 	return sky
 
 
-##: high wears MSAA 4x and SSAO up close and
+## High wears MSAA 4x and SSAO up close and
 ## SMAA without SSAO past map3d_close_effects_m; ultra as high (battle-site bench
 ## gate: keeping them far out cost ultra ~11 ms at 24 km).
 func test_the_finishing_effects_are_spent_up_close() -> void:

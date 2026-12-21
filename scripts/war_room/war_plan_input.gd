@@ -354,8 +354,8 @@ func _release(mb: InputEventMouseButton) -> bool:
 		else:
 			var before: Array = _view.state().war_plans[WarPlans.STROKES].keys()
 			if String(dr["kind"]) == "front" and String(dr.get("colour", "")) == "blue" and not sel.is_empty():
-				# a blue front with our regiments chosen posts them along it
-				#; fleets alone: the mark only
+				# a blue front with our regiments chosen posts them along it;
+				# fleets alone: the mark only
 				var land := sel.filter(func(c: Variant) -> bool: return not naval(String(c)))
 				if land.is_empty():
 					refused.emit(Words.say(_repo, _view.state(), "ui.war.input.fleets_on_map"))

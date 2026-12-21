@@ -65,8 +65,8 @@ func _ready() -> void:
 		_dress_leather()
 		_handle.pressed.connect(enter_council)
 	%LeaveButton.pressed.connect(leave_council)
-	# Hovering a country swaps the left column to its card and back again
-	#; the column's own content returns when it leaves.
+	# Hovering a country swaps the left column to its card and back again;
+	# the column's own content returns when it leaves.
 	_country_panel = CountryPanel.attach(%LogPanel.get_node("LVBox"))
 	# The left column's own content: the realm at a glance.
 	_dashboard = RealmDashboard.attach(%LogPanel.get_node("LVBox"))

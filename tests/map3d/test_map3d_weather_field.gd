@@ -122,7 +122,7 @@ func test_a_spell_turns_to_the_next_only_at_its_end() -> void:
 	assert_eq(Map3DWeatherField.first_day_of(repo, 1), 4)
 
 
-##: a province's weather
+## A province's weather
 ## is a cell round its centre, fading out well before its border.
 func test_a_provinces_weather_is_a_cell_round_its_centre_not_a_blanket() -> void:
 	var out := field.build(repo, state, 0, func(_p: String) -> String: return "snow")

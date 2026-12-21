@@ -176,8 +176,8 @@ func _note(m: Dictionary) -> Button:
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	b.focus_mode = Control.FOCUS_NONE
 	var id := int(m["id"])
-	# Every note is an AGED SLIP with its own ruled border
-	#: the one on the desk wears the gold-ruled
+	# Every note is an AGED SLIP with its own ruled border:
+	# the one on the desk wears the gold-ruled
 	# slip, hover and press a shade darker, all in the letter's dark ink.
 	b.theme_type_variation = &"MissiveNote"
 	b.add_theme_stylebox_override("normal", NOTE_LIT if id == _selected else NOTE)

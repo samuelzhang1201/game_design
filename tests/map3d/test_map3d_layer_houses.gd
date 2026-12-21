@@ -226,7 +226,7 @@ func test_far_out_no_house_casts() -> void:
 	assert_eq((_drawn_batches("chapel", false)[0] as MultiMeshInstance3D).multimesh.instance_count, 1, "drawn, unshadowed")
 
 
-##: every house wears one of
+## Every house wears one of
 ## the Houses node's wall and roof variants, kept across rebuilds, and a settlement's
 ## houses do not all wear the same one.
 func test_houses_wear_their_own_colour_variants() -> void:

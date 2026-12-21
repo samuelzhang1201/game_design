@@ -6,8 +6,8 @@ extends Control
 ## The only WAR ROOM piece that touches the session: it binds the view, redraws it
 ## after a state change (at most once a frame), opens a chosen regiment's
 ## folio docked in its upper-left, and runs orders through the map's own
-## ArmyOrderMenu — an order is a blue arrow drawn for the selected regiments
-##: the stroke is fitted into a route
+## ArmyOrderMenu — an order is a blue arrow drawn for the selected regiments:
+## the stroke is fitted into a route
 ## (WarOrderSketch) and the march's confirm opens with it.
 
 ## This view's session: the nearest provider above it, found once as the view
@@ -465,8 +465,7 @@ func _process(_delta: float) -> void:
 			_board_vp.render_target_update_mode = want
 
 
-## The pointer rested on the table: read the ground for the chosen regiment
-##.
+## The pointer rested on the table: read the ground for the chosen regiment.
 func _on_ground_hovered(pack_px: Vector2, screen_px: Vector2) -> void:
 	var r := WarGround.reading(session.kernel.data, session.kernel.state, pack_px, _view.selected_army())
 	_show_slip(WarGround.lines(session.kernel.data, r), screen_px)

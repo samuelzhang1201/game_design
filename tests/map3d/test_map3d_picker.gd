@@ -223,7 +223,7 @@ func test_overlapping_symbols_pick_the_top_painted_unit_on_land_and_off_terrain(
 	picker.mode = real_view._mode
 
 
-##: round a town the camps' pieces
+## Round a town the camps' pieces
 ## overlap on screen — the near piece's box covers the far one's figures — so
 ## the box whose CENTRE was nearest took the click, and a camped regiment beside
 ## its town was often unclickable until the refill moved it onto the town's

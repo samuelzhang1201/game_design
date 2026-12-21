@@ -1,7 +1,7 @@
 class_name Map3DLayerBorders
 extends RefCounted
-## The kingdom borders, the province seams and the hovered kingdom's outline
-##, drawn as ribbons through Map3DLayerLines
+## The kingdom borders, the province seams and the hovered kingdom's outline,
+## drawn as ribbons through Map3DLayerLines
 ## (Lines/KingdomBand, KingdomHalo, Kingdoms, Seams, Hover, and RealmGlow round
 ## the player's own realm) from the live
 ## MapOwnership outlines, and rebuilt only when ownership moves — the same

@@ -651,7 +651,7 @@ func _space() -> InputEventKey:
 	key.pressed = true
 	return key
 
-##: Space stops a running clock
+## Space stops a running clock
 ## and runs a stopped one again at the speed it last ran.
 func test_space_pauses_and_resumes_the_game() -> void:
 	var r := _root()

@@ -41,7 +41,7 @@ func test_a_moving_rider_gallops_and_a_paused_one_idles() -> void:
 	assert_eq(Map3DSituations.courier(false, true), Map3DSituations.COURIER_WAITING, "not yet set out")
 
 
-##: he fades the moment he
+## He fades the moment he
 ## delivers, over the Couriers node's fade_s of real time — as
 ## the day ends, when the kernel lets him go: a GHOST of his piece stays where
 ## he reached the column until it has faded; a courier whose ride did not

@@ -87,7 +87,7 @@ func _land_supply_ids() -> Array:
 	return [ArmyOrderMenu.SUPPLY_ADD]
 
 
-##: the regiment's
+## The regiment's
 ## menu has no Garrison row — a march garrisons on arrival.
 func test_the_menu_offers_exactly_the_rows_in_the_table() -> void:
 	_map.army_menu_requested.emit(_marcher(), Vector2(10.0, 10.0))

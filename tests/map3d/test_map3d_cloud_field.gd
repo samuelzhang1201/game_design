@@ -95,7 +95,7 @@ func test_a_weight_gathers_the_sky_over_bad_weather() -> void:
 	assert_gt(east, 20, "of 24, nearly all over the overcast east (%d)" % east)
 
 
-##: with `spread` the sky is
+## With `spread` the sky is
 ## even — best of many candidates, the furthest wins — and the overcast only
 ## nudges it, so a cloudy half no longer draws the whole sky.
 func test_spread_keeps_the_sky_even_under_a_weight() -> void:

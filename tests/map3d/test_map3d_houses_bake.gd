@@ -67,7 +67,7 @@ func test_no_house_stands_in_the_sea() -> void:
 	assert_eq(wet, 0, "every one of %d houses is on land; first wet: %s" % [_rows.size(), worst])
 
 
-##: a settlement is laid out round
+## A settlement is laid out round
 ## its LANDMARK's own spot (rank 0), which moves off water or a slope, and
 ## its cluster is the group's house radius grown by the landmark's square.
 func test_every_house_is_inside_its_own_cluster() -> void:
@@ -121,7 +121,7 @@ func test_every_type_used_is_in_the_table() -> void:
 			String(r["type"]) + " is a known house type")
 
 
-##: every settlement with `walls` in its
+## Every settlement with `walls` in its
 ## features and a cluster to ring wears a wall with at least one gate, and
 ## every module of it stands outside its houses, round them.
 func test_a_walled_town_wears_a_wall_with_a_gate_round_its_houses() -> void:
@@ -157,7 +157,7 @@ func test_a_walled_town_wears_a_wall_with_a_gate_round_its_houses() -> void:
 	assert_gt(walled, 20, "the pack's walled towns are walled")
 
 
-##: a pier runs from the bank out to sea — its
+## A pier runs from the bank out to sea — its
 ## landward end on land or at the shore, its head over water — and only a
 ## port has one.
 func test_a_pier_runs_from_the_shore_out_to_sea() -> void:
@@ -179,7 +179,7 @@ func test_a_pier_runs_from_the_shore_out_to_sea() -> void:
 	assert_gt(piers, 20, "the pack's ports have piers")
 
 
-##: every ship rides
+## Every ship rides
 ## on the water at a port, one or two to
 ## a port by its size, each a type its group allows.
 func test_ships_ride_on_the_water_at_ports_one_or_two_by_size() -> void:

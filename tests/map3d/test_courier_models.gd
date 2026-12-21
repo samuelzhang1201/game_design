@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Every rider courier_art.csv names is a real model that gallops and idles
-##, within the game budget.
+## Every rider courier_art.csv names is a real model that gallops and idles,
+## within the game budget.
 
 
 func test_every_courier_model_gallops_and_idles() -> void:

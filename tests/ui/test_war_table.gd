@@ -229,7 +229,7 @@ func test_the_chancellor_does_not_bring_the_book_that_convicts_him() -> void:
 		s.pending_event = {"event_id": want[0], "choices": []}
 		assert_eq(ConversationBeats.event_presenter(s, repo), want[1], want[0])
 
-##: an event no longer takes the
+## An event no longer takes the
 ## screen — the table stays and the event's presenter (event_presenters.csv by
 ## id, then category) is marked; and an unheard matter never stops time — days pass and the matter still waits.
 func test_a_months_event_waits_on_the_table_while_time_runs() -> void:

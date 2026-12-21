@@ -87,8 +87,8 @@ func step(delta: float, may_run: Callable, on_day: Callable) -> void:
 			break
 		on_day.call(out)
 
-## A courier sets out as the clock starts the day he rides
-##, so the news says so now — not at the day's
+## A courier sets out as the clock starts the day he rides,
+## so the news says so now — not at the day's
 ## end, when a one-day courier is already delivering. A decree's couriers are
 ## said as one line (CourierSystem.news); a new reign counts afresh.
 func __say_couriers_setting_out() -> void:
