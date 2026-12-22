@@ -316,3 +316,92 @@ func test_a_beaten_militia_breaks_up_instead_of_marching() -> void:
 	assert_eq(BattleRetreat.exit_why(repo, s, code, "def", "none", 0), "broken", "the battle reads it broken")
 	assert_eq(TownMilitia.disperse(repo, s, code), 0, "once")
 	assert_eq(MilitaryBootstrap.integrity_error(repo, s), "", "the personnel model holds")
+
+
+## --- the letter of the day it stands down --------------------------------------
+
+## The day's letter is written after the siege's end: the enemy's militia is off
+## the roster by then, and is still named, still the enemy's, its losses told as
+## an estimate and never as ours. The same once the battle has gone on without it.
+func test_the_letter_knows_a_militia_that_has_stood_down() -> void:
+	for ended: bool in [true, false]:
+		repo = SuiteData.repo()
+		var f := _foreign()
+		var s: GameState = f.s
+		var code: String = f.code
+		var name := String(s.army_roster[code]["label"])
+		var battle := {"id": 999, "att": [f.unit], "def": [code], "town": f.town, "place_x_m": 0, "place_y_m": 0, "rounds": 1}
+		BattleReport.enroll(s, battle, f.unit, "att")
+		BattleReport.enroll(s, battle, code, "def")
+		s.battles.append(battle)
+		var left := [{"code": code, "why": "broken"}]
+		var row := {"dead": 7, "wounded": 0, "morale": 0, "reason": ""}
+		var events := [{"kind": "round", "battle_id": 999, "round": 1, "tier": "", "att": [f.unit], "def": [code],
+			"results": {f.unit: row.merged({"dead": 3}, true), code: row}, "left": left,
+			"town": f.town, "place_x_m": 0, "place_y_m": 0}]
+		if ended:
+			events.append({"kind": "end", "battle_id": 999, "why": "withdrawn", "winner": "", "rounds": 1, "att": [f.unit], "def": [],
+				"left": left, "town": f.town, "place_x_m": 0, "place_y_m": 0})
+			BattleReport.snapshot(repo, s, 999)
+			s.battles.clear()
+		else:
+			BattleReport.leave(s, battle, code)
+			battle["def"] = []
+		s.sieges.erase(f.id)
+		assert_eq(TownMilitia.stand_down(repo, s).size(), 1)
+		assert_false(s.foes.has(code) or s.army_roster.has(code), "gone before the letter")
+		var facts: Array = MissiveWriter.battle_report(repo, s, events)["facts"]
+		var by_key := {}
+		for fact: Dictionary in facts:
+			by_key[String(fact["key"])] = fact["text"]
+		var told: Dictionary = by_key["round@999.1"]["params"]
+		assert_eq(told["theirs"], name, "named, on the enemy's side")
+		assert_eq(int(told["own_dead"]), 3, "its dead are not ours")
+		assert_false(by_key.has("loss@999.1." + code), "no exact losses of the enemy's")
+		assert_eq(by_key["left@999.1." + code]["params"]["unit"], name)
+		if ended:
+			assert_eq(by_key["end@999"]["key"], "letter.battle.battle_end_withdrawn", "the enemy drew off, not we")
+			assert_eq(String(s.battle_records["999"]["participants"].filter(
+				func(p: Dictionary) -> bool: return p["code"] == code)[0]["label"]), name)
+		else:
+			var record := BattleReport.snapshot(repo, s, 999)
+			assert_eq(String(record["participants"].filter(
+				func(p: Dictionary) -> bool: return p["code"] == code)[0]["label"]), name, "and in the battle's record")
+
+
+## A contact that came to no battle has no record of it: its event says who met.
+func test_the_letter_of_a_declined_contact_knows_the_militia() -> void:
+	var f := _foreign()
+	var s: GameState = f.s
+	var code: String = f.code
+	var name := String(s.army_roster[code]["label"])
+	var events: Array = []
+	var closed := PackedByteArray()
+	closed.resize(500 * 500)
+	closed.fill(MarchPath.WATER)
+	MarchPath.use(repo, MarchPath.build(repo, 500, 500, 10000, closed))   # no ground to draw up on
+	assert_false(BattleContacts.start_battle(repo, s, f.unit, code, "", events))
+	MarchPath.forget()
+	assert_eq(String(events[0]["kind"]), "declined")
+	s.sieges.erase(f.id)
+	TownMilitia.stand_down(repo, s)
+	assert_false(s.army_roster.has(code), "gone before the letter")
+	var letter := MissiveWriter.battle_report(repo, s, events)
+	var told: Dictionary = letter["facts"][0]["text"]["params"]
+	assert_true(name in [told["att"], told["def"]], str(told))
+	assert_eq(String(letter["subject"]["code"]), String(f.unit), "about our regiment, not theirs")
+
+
+## A battle under way in a save from before its entries said who they are.
+func test_an_older_saves_battle_learns_who_its_units_are() -> void:
+	var f := _foreign()
+	var s: GameState = f.s
+	var battle := {"id": 999, "att": [f.unit], "def": [f.code]}
+	BattleReport.enroll(s, battle, f.code, "def")
+	var entry: Dictionary = battle["unit_entries"][f.code]
+	var was := entry.duplicate(true)
+	entry.erase("label")
+	entry.erase("realm")
+	s.battles.append(battle)
+	BattleReport.ensure(s)
+	assert_eq(battle["unit_entries"][f.code], was)

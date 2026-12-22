@@ -29,7 +29,8 @@ static func enroll(state: GameState, battle: Dictionary, code: String, side: Str
 	if not battle.has("unit_entries"):
 		battle["unit_entries"] = {}
 	if not battle.unit_entries.has(code):
-		battle.unit_entries[code] = {"code": code, "side": side,
+		var who := identity(state, code)
+		battle.unit_entries[code] = {"code": code, "side": side, "label": who.label, "realm": who.realm,
 			"commander_id": UnitRoster.commander_of(state, code),
 			"supplies": int(state.regiments.get(code, state.foes.get(code, {})).get("supplies", 0)),
 			"day": state.absolute_day()}
@@ -82,6 +83,32 @@ static func tally(state: GameState, battle: Dictionary, identity := "") -> Dicti
 		counts.released += maxi(0, int(cohort.released) - int(baseline.released) - released_captives)
 	return out
 
+## Who a unit on the roster is, {label, realm}, for what outlives it there.
+static func identity(state: GameState, code: String) -> Dictionary:
+	var row: Dictionary = state.army_roster.get(code, {})
+	return {"label": String(row.get("label", code)), "realm": String(row.get("kingdom_code", ""))}
+
+## A save from before a battle's entries said who its units are: told from the roster.
+static func ensure(state: GameState) -> void:
+	for battle: Dictionary in state.battles:
+		for code: String in battle.get("unit_entries", {}):
+			battle.unit_entries[code].merge(identity(state, code))
+
+## Who a unit of a battle is, {label, realm}: its roster row, else as it stood when
+## it entered the battle. A militia is off the roster the day its siege ends, before
+## that day's letters are written.
+static func fighter(repo: DataRepository, state: GameState, battle_id: int, code: String) -> Dictionary:
+	var row := Units.row(repo, code, state) if repo != null else {}
+	if not row.is_empty():
+		return {"label": String(row.get("label", code)), "realm": String(row.get("kingdom_code", ""))}
+	var id := BattleSystem.canonical(state, battle_id)
+	var entry: Dictionary = BattleSystem.battle_by_id(state, id).get("unit_entries", {}).get(code, {})
+	if entry.is_empty():
+		for unit: Dictionary in state.battle_records.get(str(id), {}).get("participants", []):
+			if unit.code == code:
+				entry = unit
+	return {"label": String(entry.get("label", code)), "realm": String(entry.get("realm", ""))}
+
 ## Private kernel truth. Delivery/presentation never reads this storage directly.
 static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> Dictionary:
 	var key := str(battle_id)
@@ -112,8 +139,7 @@ static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> 
 	record["participants"] = []
 	for unit: Dictionary in battle.get("unit_entries", {}).values():
 		var participant := unit.duplicate(true)
-		participant["realm"] = ArmySystem.realm_of(repo, unit.code, state) if repo != null else ""
-		participant["label"] = String(Units.row(repo, unit.code, state).get("label", unit.code)) if repo != null else unit.code
+		participant.merge(fighter(repo, state, battle_id, unit.code), true)
 		var commander: Character = state.characters.get(unit.commander_id) as Character
 		participant["commander"] = commander.display_name if commander != null else Msg.make("battle.report.field_officers")
 		record.participants.append(participant)
