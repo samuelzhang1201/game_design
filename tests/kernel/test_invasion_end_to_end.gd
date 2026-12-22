@@ -485,6 +485,7 @@ func test_a_storm_held_costs_both_sides_men() -> void:
 func test_a_storm_lost_costs_both_sides_men() -> void:
 	var seen := _stormed(4, false)
 	assert_gt(int(seen["fell"]), 0, "the open town falls")
+	assert_gt(int(seen["garrison_dead"]) + int(seen["garrison_wounded"]), 300, "and the storm costs its garrison dear")
 	if not (seen["storm_rounds"] as Array).is_empty():
 		assert_gte(int(seen["fell"]), int(seen["storm_rounds"][0]["on"]), "after the storm has reached its defenders")
 
