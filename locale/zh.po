@@ -3741,17 +3741,11 @@ msgstr "统治仍在继续"
 msgid "data.chapter_choice.c0_16.on.effects.2"
 msgstr "四个数字，王室一个也没做到"
 
-msgid "data.chapter_choice.c0_16.on.effects.3"
-msgstr "雪中出发的三名骑手"
-
 msgid "data.chapter_choice.c0_16.on.label"
 msgstr "统治仍在继续"
 
 msgid "data.chapter_choice.c0_16p.on.effects.2"
 msgstr "四个数字，王室一个也没做到"
-
-msgid "data.chapter_choice.c0_16p.on.effects.3"
-msgstr "雪中出发的三名骑手"
 
 msgid "data.chapter_choice.c0_16p.on.label"
 msgstr "统治仍在继续"
