@@ -25,12 +25,11 @@ var mode := Map3DDisplayMode.new()
 ## The LUT of each cell's ManorPalette colour the patched terrain shader reads
 ## (Map3DGroundTint), rebuilt when the theme or an owner turns; the terrain
 ## material carrying the patch (null without a Terrain3D or when the addon's
-## code would not patch); whether the cell edges have been laid.
+## code would not patch).
 var _theme_sig := 0
 var _cell_lut: ImageTexture
 var _lut_image: Image
 var _tint_mat: Resource
-var _edges_built := false
 
 
 func bind(p_ctx: Map3DContext, p_game: Map3DGameView, p_lines: Map3DLayerLines, p_qual: Map3DQualityView = null) -> void:
@@ -100,6 +99,14 @@ func prepare(scene_path: String) -> void:
 			mat.call("set_shader_param", key, float(look.get(key)))
 
 
+## What the themes show that depends on the map alone, made as the map loads:
+## the manors' edges and their provinces' shades, and the high and low points of HEIGHTS.
+func lay_ahead() -> void:
+	_lay_manor_edges()
+	MapManors.province_shades(ctx.repo, int(ctx.repo.bal("map_manor_shade_levels")))
+	Elevation.landmarks(ctx.repo)
+
+
 ## A graphics tier's ground up close (Map3DGroundGrain).
 func apply_quality(row: Dictionary) -> void:
 	Map3DGroundGrain.set_quality(_tint_mat, look, row)
@@ -149,8 +156,6 @@ func refresh() -> void:
 		if sig != _theme_sig or _cell_lut == null:
 			_theme_sig = sig
 			_build_lut()
-		if not _edges_built:
-			_build_manor_edges()
 	if _tint_mat != null:
 		_tint_mat.call("set_shader_param", "tint_mix",
 			look.manor_tint if manors else 0.0)
@@ -161,7 +166,7 @@ func refresh() -> void:
 		edges.visible = manors
 
 
-## Each land cell's ManorPalette colour for the theme at texel (id % w, id / w).
+## Each land cell's ManorPalette colour at texel (id % w, id / w).
 func _build_lut() -> void:
 	var repo := ctx.repo
 	var max_id := 0
@@ -171,9 +176,10 @@ func _build_lut() -> void:
 	var img := Image.create(lut.x, lut.y, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	var st := game.state()
-	for id: int in repo.cells:
+	var colors := ManorPalette.colors_of(repo, st)
+	for id: int in colors:
 		@warning_ignore("integer_division")  # the LUT row this cell id falls in
-		img.set_pixel(id % lut.x, id / lut.x, ManorPalette.theme_color(repo, st, id, mode.theme))
+		img.set_pixel(id % lut.x, id / lut.x, colors[id])
 	_lut_image = img
 	if _cell_lut != null and _cell_lut.get_size() == Vector2(lut):
 		_cell_lut.update(img)
@@ -186,9 +192,8 @@ func _build_lut() -> void:
 
 ## The cell edges (ManorPalette.edges, the 2D map's own) as constant-width
 ## ribbons on the relief, in the 2D map's manor_line ink, alpha and width.
-## Geometry: laid on the first theme and kept.
-func _build_manor_edges() -> void:
-	_edges_built = true
+## Geometry: laid once, hidden until MANORS.
+func _lay_manor_edges() -> void:
 	var repo := ctx.repo
 	var step := qual.line_step()
 	var pairs := ManorPalette.edges(repo)

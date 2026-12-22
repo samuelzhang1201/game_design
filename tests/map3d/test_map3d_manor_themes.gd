@@ -38,7 +38,7 @@ func _crown_cell() -> int:
 	ids.sort()
 	for id: int in ids:
 		if not MapTerrain.is_water(session.kernel.data.cells[id]) \
-				and ManorPalette.owner(session.kernel.data, session.kernel.state, id) == mine:
+				and MapOwnership.owner_of(session.kernel.data, session.kernel.state, MapManors.province_of(session.kernel.data, id, session.kernel.state)) == mine:
 			return id
 	return -1
 
@@ -65,7 +65,7 @@ func test_the_manors_lut_holds_each_houses_colour() -> void:
 	var v := _view()
 	v.set_manor_theme("manors")
 	var id := _crown_cell()
-	assert_true(_close(_texel(v, id), ManorPalette.house_color(session.kernel.data, session.kernel.state, id)))
+	assert_true(_close(_texel(v, id), ManorPalette.colors_of(session.kernel.data, session.kernel.state)[id]))
 	assert_eq(_texel(v, _water_cell()).a, 0.0, "water wears nothing")
 	assert_not_null(v._themes.cell_lut(), "the texture the terrain shader reads")
 
@@ -75,7 +75,7 @@ func test_a_conquest_recolours_the_lut() -> void:
 	v.set_manor_theme("manors")
 	var id := _crown_cell()
 	var before := _texel(v, id)
-	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.kernel.data, st, ManorPalette.province(session.kernel.data, st, id),
+	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.kernel.data, st, MapManors.province_of(session.kernel.data, id, st),
 		session.kernel.data.resolve_realm("raider_realm"), "test: a raid"))
 	v.refresh_borders()
 	assert_false(_close(_texel(v, id), before), "the raiders' colour now")

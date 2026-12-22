@@ -192,7 +192,7 @@ func _load() -> void:
 	while load_step():
 		pass
 
-## The load one heavy step a call (world, houses, the ways, woods, lines, the rest;
+## The load one heavy step a call (world, houses, the ways, woods, lines, themes, the rest;
 ## the title opens its map a step a frame), true while steps remain;
 ## activate() shows it. The SubViewport's processing is off meanwhile.
 func load_step() -> bool:
@@ -204,8 +204,9 @@ func load_step() -> bool:
 		3: __find_ways()
 		4: _trees.build(_ctx, _ctx.cam, _qual)  # once: fixed chunks, Godot's visibility ranges do the rest
 		5: _load_lines()
-		6: _load_finish()
-	return _step < 6
+		6: _themes.lay_ahead()
+		7: _load_finish()
+	return _step < 7
 
 ## The pack's march ground and its couriers' roads, kept once built: the first
 ## march and the first courier of a reign ride on them, not wait for them.

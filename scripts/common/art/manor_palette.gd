@@ -25,26 +25,33 @@ static func __sync() -> void:
 		forget()
 
 
+## The MANORS view's wash over every land cell, {cell id: Color}; clear for
+## land no house holds, and no entry for water. A house's manors in one
+## province look alike, so each such colour is worked out once.
+static func colors_of(repo: DataRepository, state: GameState) -> Dictionary:
+	var out: Dictionary = {}
+	var made: Dictionary = {}  # province -> {house: its colour there}
+	var houses: Dictionary = {}  # province -> the house its manors are when nobody moved them
+	var moved: Dictionary = state.manor_owner if state != null else {}
+	for id: int in repo.cells:
+		if MapTerrain.is_water(repo.cells[id]):
+			continue
+		var province := MapManors.province_of(repo, id, state)
+		if not made.has(province):
+			made[province] = {}
+			houses[province] = MapManors.province_house(repo, state, province)
+		var family := String(moved.get(str(id), houses[province]))
+		if not made[province].has(family):
+			made[province][family] = house_color(repo, state, family, province)
+		out[id] = made[province][family]
+	return out
 
-## The province a cell lies in: an annexed manor's new province
-## (state.manor_province), else the pack's (manors.csv, which agrees with the
-## province index at every land cell's centre).
-static func province(repo: DataRepository, state: GameState, cell_id: int) -> String:
-	return MapManors.province_of(repo, cell_id, state)
 
-
-## Who holds a cell now: its province's live owner, or "" for unheld land.
-static func owner(repo: DataRepository, state: GameState, cell_id: int) -> String:
-	var p := province(repo, state, cell_id)
-	return "" if p == "" else MapOwnership.owner_of(repo, state, p)
-
-
-## The MANORS view's wash: the holding house's colour — the crown its
+## A house's colour in a province: the crown's is its
 ## realm's, deepened map_manor_crown_deep toward manor_rich; another house
-## its own hue — paled map_manor_foreign_pale outside the crown's realm.
-## Transparent for land no house holds.
-static func house_color(repo: DataRepository, state: GameState, cell_id: int) -> Color:
-	var family := MapManors.owner_of(repo, state, cell_id)
+## wears its own hue. Paled map_manor_foreign_pale outside the crown's realm;
+## clear for no house.
+static func house_color(repo: DataRepository, state: GameState, family: String, province: String) -> Color:
 	if family == "":
 		return Color(0, 0, 0, 0)
 	var mine := repo.resolve_realm("player_realm")
@@ -54,9 +61,9 @@ static func house_color(repo: DataRepository, state: GameState, cell_id: int) ->
 			repo.bal("map_manor_crown_deep"))
 	else:
 		c = MapPalette.house_color(repo, family)
-	if owner(repo, state, cell_id) != mine:
+	if province == "" or MapOwnership.owner_of(repo, state, province) != mine:
 		c = c.lerp(MapPalette.named(repo, "manor_pale"), repo.bal("map_manor_foreign_pale"))
-	c = _shaded(repo, state, cell_id, c)
+	c = _shaded(repo, province, c)
 	# Heraldic, not pastel (second critique: pink, lemon and
 	# cyan lay over the photographic ground): every house's hue kept, its
 	# saturation scaled by map_manor_saturation and its value by
@@ -69,26 +76,14 @@ static func house_color(repo: DataRepository, state: GameState, cell_id: int) ->
 	return c
 
 
-## What a land cell wears under `theme`: "manors" its house's colour (ECONOMY
-## was folded into MANORS). Clear for water, unheld land
-## and any other theme.
-static func theme_color(repo: DataRepository, state: GameState, cell_id: int,
-		theme: String) -> Color:
-	var cell: Dictionary = repo.cells.get(cell_id, {})
-	if cell.is_empty() or MapTerrain.is_water(cell) or theme != "manors":
-		return Color(0, 0, 0, 0)
-	return house_color(repo, state, cell_id)
-
-
 ## Neighbouring provinces told apart: the manor's colour
 ## shifted by its province's shade level (MapManors.province_shades), so
 ## two provinces of one house or one realm that touch never look alike.
-static func _shaded(repo: DataRepository, state: GameState, cell_id: int, color: Color) -> Color:
+static func _shaded(repo: DataRepository, province: String, color: Color) -> Color:
 	var levels := int(repo.bal("map_manor_shade_levels"))
 	if levels <= 1:
 		return color
-	var level := int(MapManors.province_shades(repo, levels).get(
-		MapManors.province_of(repo, cell_id, state), 0))
+	var level := int(MapManors.province_shades(repo, levels).get(province, 0))
 	return shade(color, level, repo.bal("map_manor_shade_step"))
 
 
