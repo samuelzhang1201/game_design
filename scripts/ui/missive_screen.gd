@@ -208,6 +208,7 @@ func _fill_desk() -> void:
 		for c in box.get_children():
 			box.remove_child(c)
 			c.queue_free()
+	%LetterHint.visible = false
 	var m := MissiveLog.find(session.kernel.state, _selected)
 	%ShowOnMap.visible = not m.is_empty()
 	if m.is_empty():
@@ -259,10 +260,15 @@ func _fill_orders(m: Dictionary) -> void:
 
 ## A letter's order: through the session to the kernel, which validates and
 ## executes it; then the desk is drawn again, so an order now refused is grey
-## with its reason.
+## with its reason. A refusal of this one (what refuses it came after the desk
+## was drawn) is said under the orders, as a card's is, until the desk is next
+## drawn (_fill_desk).
 func _give_order(request: ActionRequest) -> void:
-	await session.ask(&"try_execute", [request])
+	var result: Dictionary = await session.ask(&"try_execute", [request])
 	refresh()
+	if not bool(result.get("ok", false)):
+		%LetterHint.text = Words.text(session.kernel.data, session.kernel.state, result.get("error", ""))
+		%LetterHint.visible = %LetterHint.text != ""
 
 
 func _show_on_map() -> void:

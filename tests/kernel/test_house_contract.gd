@@ -141,6 +141,22 @@ func test_pay_in_seeds_a_house_with_no_record_and_the_crown_gets_lord_gold() -> 
 	assert_eq(HouseContract.pay_out(data, s, "Nowhere", 9), 0)
 	assert_eq(s.houses, houses_before, "a house outside the realm has no purse")
 
+## Every province that carries Harrow's name is the raider's now.
+func _harrow_loses_its_land() -> void:
+	for province: String in data.provinces:
+		if MapManors.province_house(data, s, province) == "Harrow":
+			s.province_owner[province] = data.resolve_realm("raider_realm")
+	assert_false("Harrow" in HouseContract.houses(data, s))
+
+## Its purse outlives its land, both ways: paid in, it can be paid out of.
+func test_a_house_that_lost_its_land_keeps_its_purse() -> void:
+	_harrow_loses_its_land()
+	HouseContract.pay_in(data, s, "Harrow", 40)
+	assert_eq(HouseContract.purse_of(s, "Harrow"), 1547)
+	assert_eq(HouseContract.pay_out(data, s, "Harrow", 47), 47)
+	assert_eq(HouseContract.purse_of(s, "Harrow"), 1500)
+	assert_eq(HouseContract.pay_out(data, s, "Harrow", 9000), 1500, "never below 0")
+
 func test_find_ignores_case_and_a_leading_house() -> void:
 	assert_eq(HouseContract.find(data, s, "house harrow"), "Harrow")
 	assert_eq(HouseContract.find(data, s, " HARROW "), "Harrow")
