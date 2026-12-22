@@ -128,7 +128,7 @@ Designed types not yet in the data: `friend` `mentor` `debt` `blood_feud`.
 Formation rules, all deterministic — *not yet built*:
 
 - **Rivalry** when ideology distance > 120 AND both `ambition` > 60 AND competing for the same seat
-- **Friendship** when ideology distance < 40 AND `temper` compatible AND co-serving > 8 ticks (a value written for the half-month tick: #711)
+- **Friendship** when ideology distance < 40 AND `temper` compatible AND co-serving > 4 months
 - **Blood feud** when you execute or imprison someone's kin. Never decays. Inherits at 50% strength to their children.
 
 That last one is the sharpest tool in the box. Executing a troublesome noble solves this turn's problem and creates a lifelong enemy in his son, who will be at your court in twenty years. Over a 60-year campaign this compounds into real history.
@@ -141,7 +141,7 @@ Factions form when the kernel detects ≥2 characters sharing a grievance axis, 
 
 **Faction power** = Σ over members of (`sk_intrigue` + `sk_martial` + personal levy + noble title weight) × cohesion. Cohesion falls as membership grows and ideology spread widens — which is what makes `FACTION_SPLIT` work.
 
-Escalation runs through six stages (`faction_escalation.csv`): grumbling → petition → obstruction → conspiracy → open revolt → deposition. Each has a dwell time (`min_ticks_at_stage`: 4, 6, 8, 10 months for stages 1–4) and a power threshold (`min_faction_power`: 5, 15, 25, 40, 55, 75), so nothing goes from grumbling to civil war in one tick.
+Escalation runs through six stages (`faction_escalation.csv`): grumbling → petition → obstruction → conspiracy → open revolt → deposition. Each has a dwell time, the fewest months a faction stands at it (`min_ticks_at_stage`: 2, 5, 7, 3 for stages 1–4) and a power threshold (`min_faction_power`: 5, 15, 25, 40, 55, 75), so nothing goes from grumbling to civil war in one month. The dwell times are set by the prologue's calendar (`PROLOGUE_ACTS.md` §7.3).
 
 **Telegraphing is a hard design rule.** Stage 2 (petition) is always visible and always states the demand explicitly. A player who reaches stage 5 has ignored at least three clear warnings. The exception is stage 4 (conspiracy), which is hidden *without a Spymaster* — that's the mechanical consequence of leaving the seat empty, and it needs to be spelled out in the tutorial.
 
