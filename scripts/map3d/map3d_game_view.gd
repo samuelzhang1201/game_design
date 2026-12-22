@@ -17,12 +17,15 @@ var dev := false
 var state_fn: Callable = Callable()
 ## -> int, the clock's speed. Unset: 0 (paused).
 var clock_fn: Callable = Callable()
-## -> float, the share of the day already run (GameRoot's clock). Unset: 0.
+## -> float, the share of the day already run (PlayClock.banked: past 1, or under 0, as a
+## day settles late or early). Unset: 0.
 var day_fn: Callable = Callable()
 ## -> int, the kernel's revision (Kernel.revision): the state changes only when it moves.
 ## Unset (a state with no kernel: tests, the title): per_revision works its answer out every call.
 var revision_fn: Callable = Callable()
 ## -> bool, whether the kernel is part-way through a day (PlayClock.settling). Unset: no.
+## The day goes on on the map meanwhile: a part walks what it already knows of the day
+## (its march, its ride) and takes nothing new from the state.
 var settling_fn: Callable = Callable()
 var _sight := Map3DSight.new()
 var _revised: Array = []  ## the [state, revision] _per_revision holds answers for
@@ -37,6 +40,10 @@ func state() -> GameState: return state_fn.call() if state_fn.is_valid() else nu
 func clock_speed() -> int: return int(clock_fn.call()) if clock_fn.is_valid() else 0
 func settling() -> bool: return bool(settling_fn.call()) if settling_fn.is_valid() else false
 func day_share() -> float: return clampf(float(day_fn.call()), 0.0, 1.0) if day_fn.is_valid() else 0.0
+## The same, under 0 for a day that came early: a march begins the moment its day does.
+func march_share() -> float: return minf(float(day_fn.call()), 1.0) if day_fn.is_valid() else 0.0
+## The same round the clock: it runs on from one day into the next (the sun).
+func day_round() -> float: return fposmod(float(day_fn.call()), 1.0) if day_fn.is_valid() else 0.0
 
 
 ## What `make` returns for the state now, worked out once a kernel revision and kept under
@@ -60,5 +67,6 @@ func regiments() -> Array:
 	return per_revision(&"regiments_dev" if dev else &"regiments", func() -> Array: return _sight.regiments(repo, state(), dev))
 func fogged(code: String) -> bool: return not dev and ArmySystem.is_foe(state(), code)
 func ghosts() -> Array: return [] if dev else Sighting.ghosts(repo, state())
-## The couriers on the road, from the live state.
-func couriers() -> Array: return state().couriers if state() != null else []
+## The couriers on the road, as they stood at the kernel's last revision.
+func couriers() -> Array:
+	return per_revision(&"couriers", func() -> Array: return state().couriers.duplicate(true)) if state() != null else []

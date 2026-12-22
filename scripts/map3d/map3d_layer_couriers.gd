@@ -140,7 +140,7 @@ func _ride_of(c: Dictionary) -> Dictionary:
 	var path: Array = c["path"]
 	var key := [int(c["x_m"]), int(c["y_m"]), path.size(), int(c.get("aim_x_m", 0)),
 		int(c.get("aim_y_m", 0)), st.absolute_day() if st != null else 0]
-	if _rides.has(id) and _rides[id]["key"] == key:
+	if _rides.has(id) and (game.settling() or _rides[id]["key"] == key):
 		return _rides[id]
 	var day: Dictionary = CourierSystem.ride_ahead(ctx.repo, st, c) if st != null else {"points": [], "share": 1.0, "ends": false}
 	var passed: Array = day["points"]

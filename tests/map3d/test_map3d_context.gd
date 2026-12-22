@@ -260,8 +260,26 @@ func test_the_context_hands_out_the_live_couriers() -> void:
 	var ctx := Map3DContext.new(repo, {}, null)
 	ctx.game.state_fn = func() -> GameState: return s
 	assert_eq(ctx.game.couriers(), [{"id": 1}])
+	ctx.game.revision_fn = func() -> int: return 3
+	assert_eq(ctx.game.couriers(), [{"id": 1}])
+	s.couriers[0]["id"] = 2
+	assert_eq(ctx.game.couriers(), [{"id": 1}], "as they stood at the last revision: half a day's ride is not drawn")
 	ctx.game.state_fn = Callable()
 	assert_eq(ctx.game.couriers(), [])
+
+
+func test_the_sun_goes_round_through_a_days_end() -> void:
+	var game := Map3DGameView.new(SuiteData.repo())
+	var bank := {"days": 0.98}
+	game.day_fn = func() -> float: return bank["days"]
+	assert_almost_eq(game.day_round(), 0.98, 1e-6)
+	bank["days"] = 1.02   # the day settles late
+	assert_almost_eq(game.day_round(), 0.02, 1e-6)
+	assert_eq(game.day_share(), 1.0, "the pieces wait at its end")
+	bank["days"] = -0.01   # it settled early
+	assert_almost_eq(game.day_round(), 0.99, 1e-6)
+	assert_eq(game.day_share(), 0.0)
+	assert_almost_eq(game.march_share(), -0.01, 1e-6, "its march begins at once")
 
 
 ## The kept world (Map3DWorldCache) must not leak into the next file.

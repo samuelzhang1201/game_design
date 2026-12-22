@@ -461,3 +461,32 @@ func test_a_click_on_a_units_piece_selects_that_unit() -> void:
 	assert_eq(v.selected_armies(), [seat], "the one unit is selected")
 	v.clear_selection()
 	assert_eq(v.selected_armies(), [], "and let go")
+
+
+## While the kernel settles a day the map goes on with it: a marching piece walks the road it
+## knows, and takes nothing of the half-made day.
+func test_a_piece_walks_on_while_the_day_settles() -> void:
+	var reg := _first_regiment()
+	var code := String(reg["regiment_code"])
+	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, reg)
+	session.run(&"fixture", [func(st: GameState) -> void:
+		ArmyRoute.set_march(session.kernel.data, st, code, here + Vector2(60.0, 0.0))
+		st.regiments[code].erase("departure")
+		st.regiments[code]["camp_state"] = {"phase": CampSystem.NONE}])
+	var units := _view()._units
+	var now := {"share": 0.5, "settling": false}
+	units.game.day_fn = func() -> float: return now["share"]
+	units.game.settling_fn = func() -> bool: return now["settling"]
+	units.game.clock_fn = func() -> int: return 1
+	units.step(0.1)
+	now["settling"] = true
+	var end: Vector2 = units._walk.day_of(units.ctx, units.game, code)["to"]
+	session.kernel.state.regiments[code]["x_m"] = 0   # what a phase of the day under way would do
+	var was: Vector2 = units.shown_positions()[code]
+	now["share"] = 0.75
+	units.step(0.1)
+	var at: Vector2 = units.shown_positions()[code]
+	assert_gt(at.distance_to(was), 0.5, "it walks on")
+	now["share"] = 1.0
+	units.step(0.1)
+	assert_eq(units.shown_positions()[code], end, "to the day's end it set out for")

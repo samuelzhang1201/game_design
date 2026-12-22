@@ -44,24 +44,37 @@ var __held_said := false
 ## Whether a battle decision is pending (the kernel's `decision` event).
 var __deciding := false
 
-## The days banked toward the next one: the share of the day already gone, and
-## more than 1 only while a long frame catches up. In days, not seconds, so a
+## The days banked toward the next one: the share of the day already gone. Past 1
+## while a long frame catches up or a day settles longer than expected, and a
+## little under 0 when one settled sooner (settle). In days, not seconds, so a
 ## change of speed changes only how fast it grows.
 var __banked := 0.0
 ## Whether a day is being run a share a frame (settle): the state is between
-## two days, so what draws it live waits (Map3DGameView.settling).
+## two days, so what draws it live waits, while the day goes on on the map
+## (Map3DGameView.settling).
 var settling: bool:
 	get: return __settling
 var __settling := false
 ## Whether the day under way spends a banked day (one resumed after a decision does not).
 var __spends := false
+## Real seconds the day under way has settled for, and the last one took: the
+## next begins that much before its end, so it is done as the day is.
+var __settled_s := 0.0
+var __settle_takes_s := 0.0
 ## The couriers already said to set out (by id), in the reign `__said_state`.
 var __said_set_out := 0
 var __said_state: GameState
 
 ## Days run in one frame at most: a long frame catches up this far and no further.
 const MAX_DAYS_PER_FRAME := 8
+## A day begins to settle earlier than its end by this many times what the last one took:
+## done a little early nothing waits, done late the pieces stand at the day's end.
+const LEAD := 1.25
+## The most of a day that may be, whatever the last one took.
+const MAX_LEAD := 0.5
 
+## `day_progress` unclamped: it runs on through a day's end, so what turns round
+## with the day (the sun) never stops or steps back.
 func banked() -> float:
 	return __banked
 
@@ -72,21 +85,29 @@ func set_banked(days: float) -> void:
 ## The day starts again at its dawn, and nothing banked runs behind it.
 func forget_banked() -> void:
 	__banked = 0.0
+	__spends = false
 
 ## One frame of play. `may_run` is asked again before every day (a day's news
 ## can open a report that must stop the next one); `on_day(out)` gets each
 ## completed day's the kernel's advance_day result. A day that stops short (a
 ## decision, an error) forgets the bank and ends the frame.
 func step(delta: float, may_run: Callable, on_day: Callable) -> void:
-	if not settling:
+	var days_per_s := float(__speed) / maxf(__session.kernel.data.bal("time_day_seconds"), 0.001)
+	if settling:
+		__settled_s += delta
+	else:
 		__say_couriers_setting_out()
-		if __session.kernel.state.day_resolution.is_empty():
-			__banked += delta * float(__speed) / maxf(__session.kernel.data.bal("time_day_seconds"), 0.001)
+	if __spends if settling else __session.kernel.state.day_resolution.is_empty():
+		__banked += delta * days_per_s
+		if settling:
+			__banked = minf(__banked, 2.0)   # a day slower to settle than to pass leaves one behind it, no more
 	var steps := 0
-	while settling or ((__banked >= 1.0 or not __session.kernel.state.day_resolution.is_empty()) \
+	var due := 1.0 - minf(__settle_takes_s * LEAD * days_per_s, MAX_LEAD)
+	while settling or ((__banked >= due or not __session.kernel.state.day_resolution.is_empty()) \
 			and steps < MAX_DAYS_PER_FRAME and __speed > 0 and may_run.call()):
 		if not settling:
 			__settling = true
+			__settled_s = 0.0
 			__spends = __session.kernel.state.day_resolution.is_empty()
 			steps += 1
 		if not settle(on_day):
@@ -94,9 +115,9 @@ func step(delta: float, may_run: Callable, on_day: Callable) -> void:
 
 ## Runs the day under way for one frame's share (time_settle_ms, balance.csv;
 ## 0: all of it). True when the day completed and `on_day` heard it; false when
-## it has more to run or stopped short. The day keeps its last moment on the
-## map until then: only a completed day spends the bank. GameRoot calls this
-## itself for a day a pause or a menu caught part-way.
+## it has more to run or stopped short. Only a completed day spends the bank: one
+## done before its time leaves it that much under 0, so no day is shorter for it.
+## GameRoot calls this itself for a day a pause or a menu caught part-way.
 func settle(on_day: Callable) -> bool:
 	var share_ms := __session.kernel.data.bal("time_settle_ms")
 	var until := Time.get_ticks_usec() + int(share_ms * 1000.0)
@@ -109,8 +130,10 @@ func settle(on_day: Callable) -> bool:
 	if out["status"] != "complete":
 		forget_banked()
 		return false
+	if __speed > 0:   # one a stop caught took no time on the clock
+		__settle_takes_s = __settled_s
 	if __spends:
-		__banked = maxf(__banked - 1.0, 0.0)
+		__banked -= 1.0
 	on_day.call(out)
 	return true
 
