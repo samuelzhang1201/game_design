@@ -128,10 +128,12 @@ jobs:
             "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
           unzip /tmp/godot.zip -d "$GODOT_DIR"
 
-      # Cache the asset import output (not committed to git) so the import
-      # pass doesn't reimport the whole ~2.6GB art tree on every run.
-      - name: Cache Godot import cache
-        uses: actions/cache@v4
+      # The imported art, not committed to git: a cold import takes two to four
+      # minutes. Only main saves it (import-cache.yml): a PR reads main's copy, and
+      # copies of its own would push main's out of the repository's 10 GB.
+      - name: Restore Godot import cache
+        id: import-cache
+        uses: actions/cache/restore@v4
         with:
           path: .godot
           key: godot-import-${{ hashFiles('**/*.import', 'project.godot') }}
@@ -142,16 +144,20 @@ jobs:
         env:
           GODOT: ${{ env.GODOT_DIR }}/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64
           TEST_TIMEOUT_SECONDS: 2100
+          # One job of the run checks that every script compiles.
+          PARSE_ALL: ${{ strategy.job-index == 0 && '1' || '0' }}
+          ART_IS_IMPORTED: ${{ steps.import-cache.outputs.cache-hit }}
         run: |
           chmod +x "$GODOT"
-          # Mirror the cloud session's two-pass import (CLAUDE.md: the first
-          # pass prints font/theme load errors that are gone on the next
-          # one) so run_tests.sh's own import is the SECOND pass, same as a
-          # known-green local/cloud run, not the only one.
-          code=0
-          python3 tools/run_with_timeout.py "$TEST_TIMEOUT_SECONDS" "$GODOT" --headless --path . --import || code=$?
-          if [ "$code" != 0 ] && [ "$code" != 134 ]; then
-            exit "$code"
+          # run_tests.sh imports once itself. Art that was not all in the cache needs a
+          # pass before that: the first one prints font and theme errors that are gone
+          # on the second.
+          if [ "$ART_IS_IMPORTED" != true ]; then
+            code=0
+            python3 tools/run_with_timeout.py "$TEST_TIMEOUT_SECONDS" "$GODOT" --headless --path . --import || code=$?
+            if [ "$code" != 0 ] && [ "$code" != 134 ]; then
+              exit "$code"
+            fi
           fi
           time ./run_tests.sh --category "${{ matrix.category }}" --batch "${{ matrix.batch }}"
 

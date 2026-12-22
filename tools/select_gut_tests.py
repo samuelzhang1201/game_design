@@ -42,7 +42,7 @@ def fixture_categories(path):
 
 
 HARNESS_PATHS = {
-    '.github/workflows/tests.yml', 'run_tests.sh', 'tests/categories.json',
+    '.github/workflows/tests.yml', '.github/workflows/import-cache.yml', 'run_tests.sh', 'tests/categories.json',
     'tools/select_gut_tests.py', 'tools/test_select_gut_tests.py',
     'tools/test_run_tests.py', 'tools/run_with_timeout.py', 'tools/suite_times.py',
     'tests/suite_times.json',
