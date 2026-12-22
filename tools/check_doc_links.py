@@ -16,6 +16,7 @@ Run from the repository root; exits 1 and lists what it found.
 """
 import csv
 import pathlib
+import posixpath
 import re
 import subprocess
 import sys
@@ -30,10 +31,13 @@ TABLE_PATH = re.compile(r"\bdata/((?:[a-z0-9_]+/)*)([a-z0-9_]+)\.csv")
 NAMES_TABLES = ("*.md", "*.gd", "*.gdshader", "*.gdshaderinc", "*.glsl", "*.py", "*.sh")
 
 
+def tracked_names(root: pathlib.Path, *patterns: str) -> list[str]:
+    return subprocess.run(["git", "-c", "core.quotePath=false", "ls-files", "--", *patterns], cwd=root,
+                          capture_output=True, text=True, check=True).stdout.splitlines()
+
+
 def tracked(root: pathlib.Path, *patterns: str) -> list[pathlib.Path]:
-    out = subprocess.run(["git", "-c", "core.quotePath=false", "ls-files", "--", *patterns], cwd=root,
-                         capture_output=True, text=True, check=True).stdout.splitlines()
-    return [root / p for p in out if p not in SKIP and not p.startswith(SKIP_DIRS) and (root / p).is_file()]
+    return [root / p for p in tracked_names(root, *patterns) if p not in SKIP and not p.startswith(SKIP_DIRS) and (root / p).is_file()]
 
 
 def documents(root: pathlib.Path) -> list[pathlib.Path]:
@@ -57,6 +61,8 @@ def stale_table_paths(root: pathlib.Path) -> list[str]:
 
 def dead_links(root: pathlib.Path) -> list[str]:
     dead = []
+    # CI's checkout leaves the large art files out, so a tracked file counts as there without being on the disk.
+    files = set(tracked_names(root))
     for doc in documents(root):
         fenced = False
         for n, line in enumerate(doc.read_text(encoding="utf-8").splitlines(), 1):
@@ -69,7 +75,8 @@ def dead_links(root: pathlib.Path) -> list[str]:
                 path = target.split("#", 1)[0]
                 if not path or "://" in path or path.startswith("mailto:"):
                     continue
-                if not (doc.parent / path).exists() and not (root / path).exists():
+                if not any(p.exists() or posixpath.relpath(p, root) in files
+                           for p in (doc.parent / path, root / path)):
                     dead.append(f"{doc.relative_to(root)}:{n}: {target}")
     return dead
 

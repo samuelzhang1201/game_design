@@ -39,6 +39,8 @@ A script or shader (`.gd`, `.gdshader`, `.gdshaderinc`, `.py`, `.sh`, YAML, TOML
 
 Some tests read scripts and shaders as text: the guards of the layers, the kernel's state, the words and the like. A change to any code can fail one, so `source-scan` runs them all, in one job, whenever code changes and the full set does not run already. Such a test reads a source file with `SourceCode.of(path)` (`tests/source_code.gd`), which takes the comments out; that is how the selector finds it, and why a change to comments alone runs none. A check on comments themselves is a Python check in `harness-checks`, which runs on every change (`tools/check_doc_links.py`, `tools/check_attribution_wording.py`).
 
+`harness-checks` checks out the tree without its large art files (the `sparse-checkout` list in `tests.yml`). A check that opens one adds it to that list.
+
 `simulation` and `gameplay` run in the full run and on request (`GUT_INCLUDE`). They hold whole campaigns and long scenarios; a new long sweep goes there. Short tests with hand-computed values stay functional, even when they use a campaign fixture. An unknown name in `GUT_INCLUDE` fails the selector. A manual run takes extra categories in its `include` input.
 
 ## Batches
