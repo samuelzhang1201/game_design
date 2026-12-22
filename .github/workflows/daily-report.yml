@@ -6,6 +6,7 @@ on:
   workflow_run:
     workflows: [tests]
     types: [completed]
+    branches: [main]   # a PR's run would only leave a skipped report behind
   workflow_dispatch:
     inputs:
       run:
