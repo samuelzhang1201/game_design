@@ -34,8 +34,7 @@ func _init(data: DataRepository) -> void:
 ## unrest before the harvest, from the months' reports), error ("" or why the
 ## run stopped)}.
 func play(policy: String, seed_value: int) -> Dictionary:
-	kernel = Kernel.new(repo)
-	run(&"start_campaign", [seed_value])
+	start(seed_value)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(policy)
 	var out := {"policy": policy, "ending": "", "beats": [], "picked": {}, "at_07": {}, "at_12": {},
@@ -43,15 +42,7 @@ func play(policy: String, seed_value: int) -> Dictionary:
 	var harvested := false
 	var hunger := Msg.make("world.month.hazard", {"hazard": Msg.make("hazard.label.dearth")})
 	while state().absolute_day() < LAST_DAY and String(out["ending"]) == "":
-		var day: Dictionary = run(&"advance_day")
-		while String(day["status"]) == "blocked":
-			var d: Dictionary = day["decision"]
-			var token := String(d["token"])
-			var choice := Play.unattended_choice(repo, state(), d)
-			if choice == "":
-				choice = BattleEvents.commander_choice(repo, state(), state().battle_events[token])
-			run(&"resolve_battle_decision", [token, choice])
-			day = run(&"advance_day")
+		var day := play_day()
 		if String(day["status"]) != "complete":
 			out["error"] = "stopped on day %d: %s" % [state().absolute_day(), day]
 			break
@@ -81,6 +72,44 @@ func play(policy: String, seed_value: int) -> Dictionary:
 			run(&"apply_event_choice", [pick])
 	out["day"] = state().absolute_day()
 	return out
+
+
+## A new campaign of `seed_value` on a kernel of its own.
+func start(seed_value: int) -> void:
+	kernel = Kernel.new(repo)
+	run(&"start_campaign", [seed_value])
+
+
+## One day through the queue, each decision of a battle answered as a run with
+## nobody giving orders answers it. The day's reply; its status is "complete"
+## unless the kernel stopped.
+func play_day() -> Dictionary:
+	var day: Dictionary = run(&"advance_day")
+	while String(day["status"]) == "blocked":
+		__answer(day["decision"])
+		day = run(&"advance_day")
+	return day
+
+
+## A whole month at once: its settlement without the days before it, decisions
+## answered the same way. Its report, or null when the kernel stopped.
+func play_month() -> TickReport:
+	var report: TickReport = run(&"next_tick")
+	while report == null:
+		var decision: Dictionary = kernel.query(&"pending_decision")
+		if decision.is_empty():
+			return null
+		__answer(decision)
+		report = run(&"next_tick")
+	return report
+
+
+func __answer(decision: Dictionary) -> void:
+	var token := String(decision["token"])
+	var choice := Play.unattended_choice(repo, state(), decision)
+	if choice == "":
+		choice = BattleEvents.commander_choice(repo, state(), state().battle_events[token])
+	run(&"resolve_battle_decision", [token, choice])
 
 
 func run(kind: StringName, cmd_args: Array = []) -> Variant:
