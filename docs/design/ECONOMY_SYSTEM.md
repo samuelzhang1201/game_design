@@ -71,6 +71,8 @@ Each month, in this order:
 
 A house pays its men after its household. Pay is counted by the day and known only at the month's end, while the month's split of the purse (`RealmEconomy.purses`) is what the house page and `TownStores` read. So the dues and the household settle as above, and the pay is then taken from the purse, never below 0. A house whose purse cannot pay its men owes nothing: the purse stops at 0.
 
+A house that has lost its last province of the realm keeps its purse. No tax fills it and it owes no dues, but what is paid to the house goes in and what it pays comes out, its men's pay included, until the purse is empty.
+
 Rounding: each payment is a whole number, rounded once, and the remainder stays with the payer, so no gold appears or vanishes. Manor income is still rounded only at the manor (invariant 11).
 
 ### 4.2 Regard
@@ -176,7 +178,7 @@ Nobles keep today's ratio, five times a common soldier. The king's own men cost 
 - **Terms**: twelve months, repaid at once at the end or earlier. The lender's "gift" is 100‰ at regard 100 rising to 300‰ at regard −25 *(tune)*; below −25 he does not lend. The guilds' regard is the guildmaster's opinion, a realm's is its standing (§7).
 - **Security**: worth at least the sum: a house takes one crown-held manor outside a town or the revenue of one town in a crown-controlled province; the guilds and a foreign realm take a town's revenue only. A town's revenue is its whole month of tax, the tariff included, and it is worth 36 months of that *(tune)*; in orders and saves its security kind is still the code `tariff`. One security backs one loan at a time, and a manor pledged to a loan is neither sold nor offered to a house in a counter-offer.
 - **Default**: at the term the treasury pays what it holds; on the rest the manor becomes the lender's and the rest is struck out, or the town's month of revenue is paid to him each month until the debt is cleared. A security the crown no longer holds passes or pays nothing. A house that lent stays the lender when it no longer holds a province of the realm: it is repaid, takes the manor and remembers, though it lends nothing new. Only a house takes a manor, so a loan never moves a border. Legitimacy falls.
-- **The church**: while the crown owes more than three months' income, the chaplain's opinion falls each month; in a month whose income is nil or less, any debt at all draws it.
+- **The church**: while the crown owes more than three months' income (the houses' dues less the ministers' salaries: loans are settled before the month's tolls come in), the chaplain's opinion falls each month; in a month whose income is nil or less, any debt at all draws it.
 
 ### 6.2 Aids
 
@@ -219,7 +221,7 @@ At the month's end the crown pays in this order: loans due, ministers, its own m
 | 5 | A loan falls due unpaid: the security is taken | the lender's letters, two months and one month before |
 | 6 | The houses' purses and regiments are there for a faction to use | the faction system's own warnings |
 
-- Step 1 weighs a month of the crown's pay at today's state (each regiment it pays today, for thirty days where it stands, arrears left out) against the month's income: the houses' dues that reach the treasury, less the ministers' salaries; trade tolls are not counted. When the difference empties the treasury within three months, the Steward warns.
+- Step 1 weighs a month of the crown's pay at today's state (each regiment it pays today, for thirty days where it stands, arrears left out) against the month's income: the houses' dues that reach the treasury, less the ministers' salaries, and the month's trade tolls. When the difference empties the treasury within three months, the Steward warns.
 - Steps 2 to 4 count a regiment's months in a row unpaid. From the first, its morale drifts toward a mark 15 lower, and the marshal writes each month while any pay is owed.
 - A house's regiment in a battle or a besieged town goes home the first day it is free. A house leaves through the same send-home as the king's, with no +5. Its memory takes only the month's −8 of §4.2, once a month, not a second line for leaving. The arrears outlive the leaving: a house summoned again while its men are still three months owed takes them home again.
 
