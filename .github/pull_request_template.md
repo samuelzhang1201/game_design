@@ -1,4 +1,6 @@
-issue: #
+Closes #
+
+<!-- `issue: #N` instead when more PRs follow for this issue -->
 
 ## Design
 

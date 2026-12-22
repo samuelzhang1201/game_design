@@ -12,6 +12,24 @@ These rules hold for everyone who changes this repository, people and agents ali
 | PR | one feature | what one feature built and why, as it merges into `main` |
 | Commit | one change | frequent, close to real time: tells the other agents working now what just changed and why |
 
+### How work moves
+
+`main` stays clean, and the issues show what everyone is doing. Each piece of work is at one of these stages, and its issue and its PR say which:
+
+| Stage | Issue status | PR | What moves it on |
+|---|---|---|---|
+| Written down | Backlog | none | someone makes it clear enough to start |
+| Waits for a decision | Backlog, with `question`, assigned to who decides | none | the answer |
+| Ready | Todo | none | anyone claims it |
+| Being worked on | In progress, with a claim comment | none, or a draft | its author finishes it |
+| Being checked | In review | ready for review | CI is green. With an assignee, that person reads it first; without one, its author merges it |
+| On `main` | Done | merged | `Closes #N` in the PR closes the issue as it merges |
+| Dropped | Not planned, or Duplicate | closed, saying why | |
+
+- A PR that finishes its issue says `Closes #N`; one that is a step of it says `issue: #N`, and the issue goes back to In progress. GitHub closes the issue only when the PR merges into `main`, so work that merged elsewhere stays visible as open.
+- A parent issue stays in Backlog while its sub-issues are the work.
+- Set a status with `gh api -X PATCH repos/{owner}/{repo}/issues/<N> -f status="In progress"`; find work with `gh issue list --search 'status:Todo'`.
+
 ### Issues
 
 - **Open an issue before the work starts**, for: a change that breaks other work in progress (an interface, a folder, a rule, CI); a structural change; a feature that will take more than one PR or more than one person; a decision other people's work will depend on. A feature that breaks nothing and fits in one PR still gets an issue, but a short one is enough.
@@ -22,16 +40,7 @@ These rules hold for everyone who changes this repository, people and agents ali
   - **Claim it** when the work itself begins: set the status to In progress and comment with the part you are taking and your branch. Then read the comments again: if someone claimed the same part first, theirs stands. On a large issue, claim a step or a sub-issue, not the whole.
   - **Before you open the PR**: read the issue again, and look for new ones on the same work. Then set In review.
   - **When you stop** without finishing: comment where it stands, and set the status back to Todo or Backlog unless someone else still holds a part. A claim with no push or comment for a day is free to take; say so when you take it.
-- **Status** says where an issue stands. Set it with `gh api -X PATCH repos/{owner}/{repo}/issues/<N> -f status="In progress"`; find work with `gh issue list --search 'status:Todo'`.
-
-  | Status | Meaning |
-  |---|---|
-  | Backlog | written down, but not ready or not urgent: it waits for a decision (with `question`), for other work, or is a parent whose sub-issues are the work |
-  | Todo | clear enough for anyone to take |
-  | In progress | claimed and being worked on |
-  | In review | its PR is open and waits for CI or a reader; back to In progress if more work follows |
-  | Done, Not planned, Duplicate | closed, and why |
-- **Close it when its last PR has merged**, not before.
+- **Split a large topic into sub-issues**: one parent issue for the whole, one attached sub-issue for each piece (`gh api -X POST repos/{owner}/{repo}/issues/<parent>/sub_issues -F sub_issue_id=<the child's id, not its number>`).
 - **Labels** say what an issue is at a glance, and let a search find the same work (`gh issue list --label area:map`). Set them when you open the issue, and change them when it changes. Use these names for these meanings; a new label is added here first.
 
   | Group | Label | Meaning |
@@ -52,7 +61,7 @@ These rules hold for everyone who changes this repository, people and agents ali
 
 - **Your own branches.** Everyone works on branches under their own name: `<name>/<topic>`, such as `tommyz/kernel-queue`. An agent works under the name of the person it works for, never under a tool's name (`claude/`, `codex/`). How you organise work inside your own branches — feature branches, rebases, scratch commits — is up to you. Before a PR is ready for review, its commits become the record `main` keeps (a merge commit keeps them all): one commit per logical change, each in an order that builds, scratch commits squashed. A mechanical change and the changes that need judgement go in separate commits, so a reviewer can skim the one and read the others.
 - **One PR, one complete feature.** A PR to `main` delivers a whole feature: when it merges, the feature works, is tested, and the documents that state its rules are updated. A large change may land as steps, each listed in its issue's `## Plan`, when each step's PR leaves `main` working, tested and documented on its own; a PR that only makes sense once the next one lands (data left half converted, a caller pointing at what is not there yet) is not a step. A rename, a test, a doc fix or a follow-up belongs in the PR of the feature it serves. The one exception: the fix for a red `main` (a failed daily run) lands as its own PR at once.
-- **The PR body is the feature's record**: an `issue: #N` line naming the issue it belongs to (recommended: it links the PR to its plan; CI does not require it), then `## Design` (what was built, how it fits the architecture, and why this way and not another), `## Changes` (what changed, by area) `## Breaking changes` (what breaks for other work in progress, and how to migrate; "None" when nothing breaks) and `## Verification on the current HEAD` (what ran on the commit that merges and with what result, what was not checked, and the risk that remains). The PR points to its issue for the wider plan instead of copying it.
+- **The PR body is the feature's record**: a line naming its issue, `Closes #N` or `issue: #N` ("How work moves"; recommended, CI does not require it), then `## Design` (what was built, how it fits the architecture, and why this way and not another), `## Changes` (what changed, by area) `## Breaking changes` (what breaks for other work in progress, and how to migrate; "None" when nothing breaks) and `## Verification on the current HEAD` (what ran on the commit that merges and with what result, what was not checked, and the risk that remains). The PR points to its issue for the wider plan instead of copying it.
 - **A quick fix keeps its root fix in sight.** A fix that cannot wait for the root fix may land first, as long as it breaks no architecture rule. Before its PR opens, an open issue holds the root fix: what the root cause is, what the real fix is, and what the quick fix leaves behind. That issue carries the `root-fix` label and stays open until the root fix merges; the quick fix's `## Design` says it is a quick fix and names it. Then `label:root-fix` lists every shortcut still standing.
 - **Scope.** In a clean architecture most features touch one or two subsystems under `scripts/`. A PR that spreads wider says why in its `## Design`: a large feature, or a structural change across layers.
 - PRs merge with a merge commit, which keeps the feature's commits on `main`. The branch is deleted once its PR merges (the repository does this by itself); a branch that is no longer needed without merging is deleted by its author.
@@ -65,7 +74,7 @@ People steer the direction; they do not review every change. Most work is done a
 - **Architecture and tech stack: Tommy** (`@Tommy-Zhang3759`): a change to the architecture's overall design logic, such as how the layers divide the work, how the kernel is reached and changes state, how the save and the data are shaped, or what the project builds on. Not code that works within that logic, such as a new value in the save or a new table.
 - **CI and process: Tommy**: a change to how work is checked or merged, such as the workflows, the checks CI runs or the rules in this document. Above all a new check that can fail a PR: its PR says what problem the check solves that a written rule does not. `.github/CODEOWNERS` lists these files, and the ruleset on `main` holds a PR that changes them until he approves it. Tests and test lists are not on it.
 
-Within the design and the architecture as they stand, an agent makes the decisions its work needs, and writes in the issue those that others may want to revise or will build on. When a decision would set or change direction, or the agent is unsure whether it does, it asks in the issue with its proposed answer and mentions the reviewer, or mentions them in the PR. Only the part that depends on the answer waits; other work goes on.
+Within the design and the architecture as they stand, an agent makes the decisions its work needs, and writes in the issue those that others may want to revise or will build on. When a decision would set or change direction, or the agent is unsure whether it does, it asks in the issue or the PR with its proposed answer, and assigns it to the reviewer. Only the part that depends on the answer waits; other work goes on.
 
 ### Commits
 
