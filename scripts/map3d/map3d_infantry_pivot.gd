@@ -55,30 +55,43 @@ static func sample(rest: Dictionary, authored_pose: Dictionary,
 		operation: Dictionary, contacts: Dictionary) -> Dictionary:
 	return _solve(rest, authored_pose, operation, contacts, false)
 
-## Native variable-geometry mode.
+## Native variable-geometry mode, one phase: `prepare_transition`, then `sample_prepared`.
 ## transition has exactly {entry_pose,exit_pose}, complete native absolute locals.
 ## Contact rotations are proper polar frames; actual affine stretch/shear is retained.
 static func sample_transition(rest: Dictionary, authored_pose: Dictionary,
 		operation: Dictionary, contacts: Dictionary, transition: Dictionary) -> Dictionary:
+	var error: String = prepare_transition(rest, operation, contacts, transition)
+	if not error.is_empty():
+		return _failure(error)
+	return sample_prepared(rest, authored_pose, operation, contacts, transition)
+
+## The phase-independent half: solves the native entry and exit themselves, since a turn whose ends
+## are not reproduced would jump there. "" when it may be sampled at any phase, else the reason.
+static func prepare_transition(rest: Dictionary, operation: Dictionary, contacts: Dictionary,
+		transition: Dictionary) -> String:
 	if not _keys(transition, ["entry_pose", "exit_pose"]) \
 			or not transition.entry_pose is Dictionary or not transition.exit_pose is Dictionary:
-		return _failure("invalid transition schema")
-	# Solve the actual endpoints too: a phase-zero bypass would hide a C0 jump.
+		return "invalid transition schema"
 	for endpoint: int in [0, 1]:
 		var ref_pose: Dictionary = transition.entry_pose if endpoint == 0 else transition.exit_pose
 		var op: Dictionary = operation.duplicate(true)
 		if not _keys(op, ["duration_q", "phase", "yaw0_udeg", "turn_udeg", "current_yaw_udeg",
 				"march_entry_phase", "march_exit_phase"]) \
 				or not op.yaw0_udeg is int or not op.turn_udeg is int:
-			return _failure("invalid operation schema/type")
+			return "invalid operation schema/type"
 		op.phase = float(endpoint)
 		op.current_yaw_udeg = fposmod(float(op.yaw0_udeg) + float(op.turn_udeg) * endpoint, float(REV))
 		var solve_out: Dictionary = _solve(rest, ref_pose, op, contacts, true)
 		if not solve_out.ok:
-			return solve_out
+			return solve_out.reason
 		for name: String in ref_pose:
 			if not near(solve_out.pose[name], ref_pose[name]):
-				return _failure("incompatible native endpoint: " + name)
+				return "incompatible native endpoint: " + name
+	return ""
+
+## One phase of a transition `prepare_transition` passed, with the same rest, contacts and transition.
+static func sample_prepared(rest: Dictionary, authored_pose: Dictionary, operation: Dictionary,
+		contacts: Dictionary, transition: Dictionary) -> Dictionary:
 	var result: Dictionary = _solve(rest, authored_pose, operation, contacts, true)
 	if not result.ok:
 		return result
