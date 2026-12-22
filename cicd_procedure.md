@@ -8,7 +8,7 @@ These rules hold for everyone who changes this repository, people and agents ali
 
 | Record | Height | What it is for |
 |---|---|---|
-| Issue | the whole picture | why, the design, how it is built where that matters, what changes, how to migrate, where it stands. Read it instead of trawling PRs and commits; another agent stuck on something looks here first, and most of the time this answers it |
+| Issue | the whole picture | why, the design, how it is built where that matters, what changes, how to migrate, where it stands, who is working on it now. Read it instead of trawling PRs and commits; another agent stuck on something looks here first, and most of the time this answers it |
 | PR | one feature | what one feature built and why, as it merges into `main` |
 | Commit | one change | frequent, close to real time: tells the other agents working now what just changed and why |
 
@@ -17,8 +17,13 @@ These rules hold for everyone who changes this repository, people and agents ali
 - **Open an issue before the work starts**, for: a change that breaks other work in progress (an interface, a folder, a rule, CI); a structural change; a feature that will take more than one PR or more than one person; a decision other people's work will depend on. A feature that breaks nothing and fits in one PR still gets an issue, but a short one is enough.
 - **An issue is where a person or an agent learns the work without reading its PRs or commits.** It states the whole picture: why the work is done, the design, how it is built where that is not obvious from the design, what changes for whom and how work in progress moves over, and where it stands, with links to its PRs. `## Goal`, `## Plan`, `## Changes`, `## Migration` and `## Status` are the usual order; a short issue may say less, but no less than a newcomer needs. An issue is not a log: details of one PR stay in that PR, and the issue keeps the overall shape.
 - **Keep it current.** When the plan changes, the issue changes first, then the code. An issue that describes the old plan misleads every agent that reads it. A decision taken in a comment, or a PR that departs from the agreed design, goes back into the body: the plan rewritten, or the comment linked from it as the agreed version.
+- **Issues are how agents working at the same time see each other.** Nothing notifies you, so read and write them at these points:
+  - **Before you start**, investigation included: search the open issues and PRs for the same work. If there is none, open an issue before writing code; two lines are enough, and the rest can follow.
+  - **Claim it**: add the `in-progress` label and comment with the part you are taking and your branch. Then read the comments again: if someone claimed the same part first, theirs stands. On a large issue, claim a step or a sub-issue, not the whole.
+  - **Before you open the PR**: read the issue again, and look for new ones on the same work.
+  - **When you stop** without finishing: comment where it stands, and remove the label unless someone else still holds a part. A claim with no push or comment for a day is free to take; say so when you take it.
 - **Close it when its last PR has merged**, not before.
-- **Labels** help to see what is left. Give an issue the kind that fits — `bug`, `feature`, `architecture` (a structural change or cleanup), `process` (CI, checks, these rules) or `question` (a decision is needed first) — and `root-fix` when it holds the root fix of a quick fix that has merged (below). Other labels are fine when they help; keep to these names for these meanings.
+- **Labels** help to see what is left. Give an issue the kind that fits — `bug`, `feature`, `architecture` (a structural change or cleanup), `process` (CI, checks, these rules) or `question` (a decision is needed first) — `root-fix` when it holds the root fix of a quick fix that has merged (below), and `in-progress` while someone holds a claim on it (above). Other labels are fine when they help; keep to these names for these meanings.
 
 ### Pull requests
 
