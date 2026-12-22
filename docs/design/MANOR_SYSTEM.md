@@ -289,8 +289,9 @@ bar's clock (`||`, `>`, `2x`, `4x` — `time_day_seconds`,
 `time_speed_fast/faster`) runs on the court and on the council stage (2026-09-14), in `GameRoot._process`, and calls the kernel's `advance_day` command: works
 step, `RealmEconomy.step_day` recomputes the day's bucket of provinces, and
 the thirtieth day's end runs the tick (`TickEngine.advance` resets the day).
-A tick that rolls an event stops the clock and opens the council; there is
-no End Turn (2026-09-14: play is the only switch). Real time never
+A tick that rolls an event does not stop the clock: the event waits with its
+presenter until the player hears it. There is no End Turn (2026-09-14: play
+is the only switch). Real time never
 enters the kernel.
 
 **Building takes time and room.** `data/economy/manor_buildings.csv` `build_days`

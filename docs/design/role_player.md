@@ -248,7 +248,8 @@ loops, both on the talk sheet:
    impacts}` in the voice of a speaker the kernel picks beforehand; any role
    can be a `target` or be `addressed` in the court reaction (every
    character id is in the order prompt).
-2. **Events:** an event stops the clock and opens the council. Its story is
+2. **Events:** an event waits, the clock running on, with the councillor who
+   brings it until the player clicks them. Its story is
    fixed authored prose from `RANDOM_EVENTS.md`, never model-written; the
    pool casts non-council roles via `opinion:` and `rel:` effect ops — a
    demand from Tomas, a sermon by Cassian, an embassy from Petra, ill news

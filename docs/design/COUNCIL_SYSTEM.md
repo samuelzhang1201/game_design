@@ -17,7 +17,7 @@ Right now the loop is: player types → parse → execute → narrate. Adding th
 the clock runs day by day; the 30th day's end is the tick (the month's settlement)
   → [KERNEL] concern scan: which metrics crossed a threshold in whose domain
   → [KERNEL] advisor heuristics generate concrete suggested actions
-  → [KERNEL] event roll — an event stops the clock and opens the council
+  → [KERNEL] event roll — an event waits with the councillor who brings it; the clock runs on
   → [TEMPLATES] ministers voice their concerns and pitch their suggestions
        (trait-tinted lines from data/council/templates.csv, no API call)
   → PLAYER responds on the talk sheet — click a suggestion, or type freely
