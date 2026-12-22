@@ -23,9 +23,15 @@ func _water_cell() -> int:
 	return -1
 
 
+## The kingdom holding a cell's province now.
+func _holder(id: int) -> String:
+	var province := MapManors.province_of(session.kernel.data, id, session.kernel.state)
+	return "" if province == "" else MapOwnership.owner_of(session.kernel.data, session.kernel.state, province)
+
+
 func test_water_wears_nothing() -> void:
 	var id := _water_cell()
-	assert_eq(ManorPalette.theme_color(session.kernel.data, session.kernel.state, id, "manors"), Color(0, 0, 0, 0))
+	assert_false(ManorPalette.colors_of(session.kernel.data, session.kernel.state).has(id))
 
 
 func test_a_conquest_recolours_the_manor() -> void:
@@ -33,23 +39,22 @@ func test_a_conquest_recolours_the_manor() -> void:
 	var raider := session.kernel.data.resolve_realm("raider_realm")
 	var cell := -1
 	for id: int in _land_cells():
-		if ManorPalette.owner(session.kernel.data, session.kernel.state, id) == mine:
+		if _holder(id) == mine:
 			cell = id
 			break
-	var before := ManorPalette.house_color(session.kernel.data, session.kernel.state, cell)
+	var before: Color = ManorPalette.colors_of(session.kernel.data, session.kernel.state)[cell]
 	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.kernel.data, st,
-		ManorPalette.province(session.kernel.data, st, cell), raider, "test: a raid"))
-	assert_eq(ManorPalette.owner(session.kernel.data, session.kernel.state, cell), raider)
-	assert_ne(ManorPalette.house_color(session.kernel.data, session.kernel.state, cell), before,
+		MapManors.province_of(session.kernel.data, cell, st), raider, "test: a raid"))
+	assert_eq(_holder(cell), raider)
+	assert_ne(ManorPalette.colors_of(session.kernel.data, session.kernel.state)[cell], before,
 		"the crown's manor under the raiders reads foreign")
 
 
-## ECONOMY was folded into MANORS: one theme, the houses.
-func test_the_theme_is_the_house_colour() -> void:
+func test_each_land_cell_wears_its_houses_colour_in_its_province() -> void:
 	var repo := session.kernel.data
-	var id := int(_land_cells()[0])
-	assert_eq(ManorPalette.theme_color(repo, session.kernel.state, id, "manors"),
-		ManorPalette.house_color(repo, session.kernel.state, id))
-	assert_eq(ManorPalette.theme_color(repo, session.kernel.state, id, "economy"), Color(0, 0, 0, 0),
-		"no economy theme any more")
+	var st := session.kernel.state
+	var colors := ManorPalette.colors_of(repo, st)
+	assert_eq(colors.size(), _land_cells().size())
+	for id: int in _land_cells():
+		assert_eq(colors[id], ManorPalette.house_color(repo, st, MapManors.owner_of(repo, st, id), MapManors.province_of(repo, id, st)))
 
