@@ -396,3 +396,15 @@ func test_a_besieged_garrison_leaves_only_by_order() -> void:
 	var fight := BattleSystem.battle_of(f.state, f.b)
 	assert_false(fight.is_empty(), "marching out, it fights")
 	assert_true(besieger in (fight.get("att", []) as Array) + (fight.get("def", []) as Array), "against the besieger")
+
+
+func test_two_pairs_that_meet_at_once_fight_one_battle() -> void:
+	var f := _meeting()
+	_stand(f, f.b, Vector2i(4000, 3000))
+	_stand(f, f.foes[1], Vector2i(0, 3000))
+	BattleContacts.detect(f.repo, f.state, [])
+	assert_eq(f.state.battles.size(), 1)
+	var sides: Array = [f.state.battles[0]["att"].duplicate(), f.state.battles[0]["def"].duplicate()]
+	for side: Array in sides:
+		side.sort()
+	assert_true([f.a, f.b] in sides and [f.enemy, f.foes[1]] in sides, str(sides))

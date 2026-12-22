@@ -296,6 +296,8 @@ func test_a_fled_unit_enters_no_battle_until_its_day() -> void:
 	assert_ne(stranger, "")
 	var quiet := 0
 	for i: int in 4:
+		if i == 2:
+			state.battles.clear()   # the battle it fled, which never takes it back, is over
 		# The foe stands by it again each morning, as does its friends' battle on the second day.
 		Drawn.stand(state, f.unit, f.at + Vector2i(1000, 0) if i == 1 else f.at + Vector2i(0, 30000))
 		Drawn.stand(state, stranger, Units.at_m(f.repo, state, f.unit) + Vector2i(1000, 0))

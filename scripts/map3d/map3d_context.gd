@@ -139,5 +139,3 @@ func houses() -> Dictionary:
 		_houses_loaded = true
 		_houses = Map3DAssetCache.houses(repo.map3d_dir() + "/bake/houses.csv", world)
 	return _houses
-
-

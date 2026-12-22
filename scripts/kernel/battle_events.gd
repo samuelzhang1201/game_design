@@ -211,7 +211,8 @@ static func _trigger(repo: DataRepository, state: GameState, battle: Dictionary,
 		var codes: Array = battle.get(side, []).duplicate()
 		codes.sort()
 		for code: String in codes:
-			if not state.regiments.has(code) or ArmySystem.fit_count(repo, state, code) <= 0:
+			if not state.regiments.has(code) or ArmySystem.fit_count(repo, state, code) <= 0 \
+					or battle.get("broken", {}).has(code):   # nobody leads a unit that broke
 				continue
 			var entry: Dictionary = state.regiments[code]
 			var matches := false

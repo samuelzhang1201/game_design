@@ -271,6 +271,9 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 				acted = join_event(repo, state, at_town, p, events) or acted
 			elif bf.is_empty() and bp.is_empty():
 				acted = start_battle(repo, state, p, f, town, events, stormed != "")
+				if acted and town == "":
+					# those beside the two come in before a pair of them opens a battle of its own
+					_reinforce(repo, state, mine + theirs, reach, events, refused)
 			elif bf.is_empty():
 				acted = join_event(repo, state, bp, f, events)
 			else:
