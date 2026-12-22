@@ -147,6 +147,9 @@ func centre_m(c: Vector2i) -> Vector2i:
 ## and one sent onto it may reach it). Every cell the line touches is walked
 ## (cells_on), corners included.
 func clear(a: Vector2i, b: Vector2i, open: Array = []) -> bool:
+	if a == b:
+		var cell := cell_of(a)
+		return not is_closed(cell) or open.has(cell)
 	for c: Vector2i in cells_on(a, b):
 		if is_closed(c) and not open.has(c):
 			return false

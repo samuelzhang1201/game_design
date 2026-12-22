@@ -1,10 +1,12 @@
 extends RefCounted
+## Every campaign here is Play.land_regiments' own (seed 42), and is asked for before the data
+## is changed: SuiteData.campaign then builds one, not one for each.
 
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
 
 static func contact(repo: DataRepository, day: int) -> GameState:
-	var s := SuiteData.campaign(repo, 71)
+	var s := SuiteData.campaign(repo, 42)
 	s.tick = 1
 	s.day = day
 	var mine: Array = Play.land_regiments(repo, 400)
@@ -49,7 +51,8 @@ static func two_battles(repo: DataRepository, day: int) -> GameState:
 	return s
 
 static func moving_contact(repo: DataRepository, day: int) -> GameState:
-	var state := SuiteData.campaign(repo, 24601)
+	var state := SuiteData.campaign(repo, 42)
+	var mine: Array = Play.land_regiments(repo, 1)
 	state.tick = 1
 	state.day = day
 	for arm: String in repo.army_speed:
@@ -64,7 +67,6 @@ static func moving_contact(repo: DataRepository, day: int) -> GameState:
 	repo.balance["battle_contact_km"] = 0.0
 	state.foes.clear()
 	state.ai_hosts.clear()
-	var mine: Array = Play.land_regiments(repo, 1)
 	var host: Dictionary = repo.raid_hosts[0]
 	var enemies: Array = EnemyAi.host_units(repo, state, host)
 	var player_code := String(mine[0])
