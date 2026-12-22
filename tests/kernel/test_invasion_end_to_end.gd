@@ -38,15 +38,21 @@ func before_each() -> void:
 
 ## --- the scenarios ------------------------------------------------------------
 
-## The town the main host chooses on its crossing day (no defence anywhere).
+## The town the main host chooses on its crossing day (no defence anywhere), played
+## once for each content of the data: the same data and seed choose the same town.
+static var _chosen := {}   # SuiteData.content_hash -> town
+
 func _chosen_town() -> String:
-	var engine := TickEngine.new(repo)
-	var s := Play.opened_summoned(repo, engine)
-	Play.play_through(engine, s, Play.first_appear(repo), true)
-	var mind: Dictionary = s.ai_hosts[Play.host(repo, "main")]
-	assert_eq(String(mind["mode"]), "ADVANCE", "the main host has crossed")
-	assert_eq(String(mind["target_kind"]), "town", "the main host goes for a town")
-	return String(mind["target_id"])
+	var key := SuiteData.content_hash(repo)
+	if not _chosen.has(key):
+		var engine := TickEngine.new(repo)
+		var s := Play.opened_summoned(repo, engine)
+		Play.play_through(engine, s, Play.first_appear(repo), true)
+		var mind: Dictionary = s.ai_hosts[Play.host(repo, "main")]
+		assert_eq(String(mind["mode"]), "ADVANCE", "the main host has crossed")
+		assert_eq(String(mind["target_kind"]), "town", "the main host goes for a town")
+		_chosen[key] = String(mind["target_id"])
+	return _chosen[key]
 
 
 ## The defence of `scenario` ("weak" | "strong"): the player's smallest
