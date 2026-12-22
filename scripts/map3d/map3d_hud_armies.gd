@@ -36,6 +36,8 @@ var _box_ink: Node2D
 var _stacked: Dictionary = {}
 var _open := ""
 var _open_m := 0.0
+## Each march's road as last drawn, code -> _road_on_screen.
+var _roads: Dictionary = {}
 
 
 ## A fleet counter's height in design px: map_army_badge_native_px of the map
@@ -297,6 +299,7 @@ func _draw_routes(regiments: Array) -> void:
 	var w := route_px
 	var shown: Dictionary = {}
 	var origins_ready := false
+	var kept: Dictionary = {}
 	for r: Dictionary in regiments:
 		var code := String(r["regiment_code"])
 		if src.game.fogged(code) or ArmyRoute.order_of(repo, st, code) != ArmySystem.ORDER_MARCH:
@@ -305,20 +308,34 @@ func _draw_routes(regiments: Array) -> void:
 			shown = src.units.drawn_positions()
 			origins_ready = true
 		# along its route still ahead, the curve it walks
-		var prev: Vector2 = shown.get(code, ctx.to_world(ArmyRoute.position_of(repo, st, r)))
-		var pts := PackedVector2Array()
-		for p: Vector2 in ArmyRoute.route_px(repo, st, code):
-			var xz := ctx.to_world(p)
-			var leg := draped(prev, xz)
-			pts.append_array(leg if pts.is_empty() else leg.slice(1))
-			prev = xz
+		var route := ArmyRoute.route_px(repo, st, code)
+		if route.is_empty():
+			continue
+		kept[code] = _road_on_screen(code, route)
+		var pts := draped(shown.get(code, ctx.to_world(ArmyRoute.position_of(repo, st, r))), ctx.to_world(route[0]))
+		var rest: PackedVector2Array = kept[code][1]
+		pts.append_array(rest if pts.is_empty() else rest.slice(1))
 		if pts.size() < 2:
 			continue
 		var ink := MapPalette.color_of(repo, String(r.get("kingdom_code", "")))
-		MapRuler.dashed_path(self, pts, ink, w, w * 4.0)
+		MapRuler.dashed_path(self, pts, ink, w, w * 4.0, Rect2(Vector2.ZERO, cam.view_size))
 		var to: Variant = _screen_of(ArmyRoute.destination_of(repo, st, code))
 		if to != null:
 			draw_arc((to as Vector2) / s, w * 4.0, 0.0, TAU, 24, ink, w, true)
+	_roads = kept
+
+
+## A march's road from its next point on, draped on the ground: [what it was cut for, design px].
+## It is cut again when the camera or the road moves; the stretch before it moves with the piece.
+func _road_on_screen(code: String, route: PackedVector2Array) -> Array:
+	var key := [cam.camera.global_transform, cam.view_size, cam.viewport_px_scale(), route]
+	if _roads.has(code) and _roads[code][0] == key:
+		return _roads[code]
+	var pts := PackedVector2Array()
+	for i: int in range(1, route.size()):
+		var leg := draped(ctx.to_world(route[i - 1]), ctx.to_world(route[i]))
+		pts.append_array(leg if pts.is_empty() else leg.slice(1))
+	return [key, pts]
 
 
 ## Every committed march's end ring, an ArmyMark (code, pos) in design px — what a click

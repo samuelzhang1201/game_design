@@ -288,3 +288,18 @@ func test_the_view_holds_its_pixels_under_the_tiers_cap() -> void:
 		assert_gt(Map3DQuality.num(Map3DQuality.row(session.kernel.data, tier), "max_px_scale", 0.0), 0.0, tier + " is capped")
 	assert_gte(Map3DQuality.num(Map3DQuality.row(session.kernel.data, "ultra"), "max_px_scale", 0.0),
 		Map3DQuality.num(Map3DQuality.row(session.kernel.data, "high"), "max_px_scale", 0.0), "ultra draws no fewer pixels than high")
+
+
+## The view asks as its pieces walk, before the HUD's own turn in the frame.
+func test_the_hud_is_drawn_every_frame_something_moves() -> void:
+	var v := _q_view()
+	var hud := v.get_node("Hud") as Map3DHud
+	hud.hz = 0.0
+	hud.refresh()
+	for i: int in 3:
+		hud._process(0.016)
+		assert_true(hud.is_processing(), "it waits for the next frame's asking")
+		hud.refresh()
+	hud._process(0.016)
+	hud._process(0.016)
+	assert_false(hud.is_processing(), "nothing asked: it stops")

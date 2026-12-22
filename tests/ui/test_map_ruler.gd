@@ -15,6 +15,17 @@ func test_the_dashes_run_on_across_a_joint() -> void:
 	]))
 
 
+## Only the dashes in the view are cut, each where the whole path has it.
+func test_the_dashes_off_the_view_are_not_cut() -> void:
+	var pts := PackedVector2Array([Vector2(-95, 5), Vector2(205, 5), Vector2(205, 900)])
+	assert_eq(MapRuler.dash_pieces(pts, 10.0, Rect2(0, 0, 40, 40)), PackedVector2Array([
+		Vector2(5, 5), Vector2(15, 5), Vector2(25, 5), Vector2(35, 5)]))
+	var crossing := PackedVector2Array([Vector2(-85, 5), Vector2(205, 5)])
+	assert_eq(MapRuler.dash_pieces(crossing, 10.0, Rect2(0, 0, 30, 40)), PackedVector2Array([
+		Vector2(0, 5), Vector2(5, 5), Vector2(15, 5), Vector2(25, 5)]), "a dash over the edge is cut there")
+	assert_eq(MapRuler.dash_pieces(pts, 10.0, Rect2(0, 50, 40, 40)).size(), 0, "a road that passes by")
+
+
 func test_a_reading_in_the_packs_unit() -> void:
 	assert_eq(MapRuler.reading(123.4, "km"), "123 km", "whole units from 10 up")
 	assert_eq(MapRuler.reading(2.46, "km"), "2.5 km", "one decimal under 10")
