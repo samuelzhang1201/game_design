@@ -122,14 +122,3 @@ static func draw_round_roller(ci: CanvasItem, r: Rect2) -> void:
 		ci.draw_circle(c, knob, ROLLER_CAP.darkened(0.35))
 		ci.draw_circle(c - Vector2(0.0, knob * 0.12), knob * 0.82, ROLLER_CAP)
 		ci.draw_circle(c - Vector2(knob * 0.2, knob * 0.3), knob * 0.3, ROLLER_CAP.lightened(0.4))
-
-
-## A wooden roller across `r`: a dark core, a lit band along its top, brass
-## end caps.
-static func draw_roller(ci: CanvasItem, r: Rect2) -> void:
-	ci.draw_rect(r, ROLLER_WOOD)
-	ci.draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * 0.35)), ROLLER_WOOD.lightened(0.25))
-	ci.draw_rect(Rect2(r.position + Vector2(0.0, r.size.y * 0.8), Vector2(r.size.x, r.size.y * 0.2)), ROLLER_WOOD.darkened(0.4))
-	var cap := r.size.y * 0.3
-	ci.draw_rect(Rect2(r.position - Vector2(cap, 0.0), Vector2(cap, r.size.y)), ROLLER_CAP)
-	ci.draw_rect(Rect2(Vector2(r.end.x, r.position.y), Vector2(cap, r.size.y)), ROLLER_CAP)

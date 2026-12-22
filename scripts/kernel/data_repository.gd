@@ -418,10 +418,6 @@ var biome_texture_path: String = ""
 ## data/world/maps.csv sea_texture: world_sea_distance.png, every pixel its
 ## distance to land in native px (MapIndex.bake_sea_distance); Map3DLayerSea.
 var sea_texture_path: String = ""
-## data/world/maps.csv biome_weights: the base path of
-## world_biome_weights_N.png, each biome's blurred share of the land
-## (MapIndex.bake_biome_weights). "" when unbaked.
-var biome_weights_path: String = ""
 
 ## data/world/maps.csv relief_texture:
 ## the pack's baked height field (MapIndex.bake_relief, tools/bake_relief.gd);
