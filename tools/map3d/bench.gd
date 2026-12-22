@@ -69,6 +69,16 @@ extends Node
 ##                       the one decreed (LawSystem.decree, no cost charged), so a
 ##                       decree's couriers are on the road while it is priced (a
 ##                       camp law sends one to each camp and each unit in the field).
+##   --zoom              price a ZOOM instead of still poses: the camera goes from the
+##                       farthest zoom to the closest over home, ZOOM_PASSES times, and
+##                       each pass prints its slowest frames with the height they fell
+##                       at; then the settled close poses. A cost only the first pass
+##                       pays is a first use (a pipeline, a batch made and kept).
+##   --days N            price the STOPS of play instead: N days at top speed with the
+##                       MILITARY tab lit, months' ends and battles included, the camera
+##                       carried to another of the player's regiments every CARRY_FRAMES.
+##                       Prints every frame over STOP_MS and what fell in it, then the
+##                       counts. Gates nothing, always exits 0.
 ##
 ## STILL vs PAN. Without --pan the camera stands
 ## still for the whole row, so everything the view cuts once per camera pose —
@@ -101,6 +111,18 @@ const DAY_CEILING := 25
 const SWITCHES := 16
 const SWITCH_FRAMES := 24
 const SWITCH_WARM := 45
+## --zoom: the frames one zoom takes (the same poses every run, however slow a frame is),
+## how many zooms, the slowest frames printed of each, and the heights priced settled.
+const ZOOM_FRAMES := 90
+const ZOOM_PASSES := 3
+const ZOOM_SLOWEST := 6
+const ZOOM_SETTLED_M := [100.0, 300.0, 1000.0, 4500.0]
+## --days: a frame this long is printed; the frames before the first day, between two
+## carries of the camera, and the distance it looks from.
+const STOP_MS := 50.0
+const DAYS_WARM := 600
+const CARRY_FRAMES := 900
+const CARRY_M := 2500.0
 
 var _root: GameRoot
 var _view: Map3DView
@@ -126,6 +148,9 @@ const BattleStage := preload("res://tools/battle_stage.gd")
 ## --march's columns and --switch's layer ("" for none).
 var _march := 0
 var _switch := ""
+## --zoom: when the frame now running began to draw and had drawn (usec).
+var _draw_from := 0
+var _draw_to := 0
 
 
 ## The tool's own session, provided on this node for every view under it.
@@ -169,6 +194,8 @@ func _ready() -> void:
 	DisplayServer.window_set_size(size)
 	get_window().size = size
 	session.run(&"start_campaign", [42])
+	if args.has("--days"):
+		session.run(&"next_tick")  # the opening month, as a new reign has it: day 1 comes once
 	# --bal key=value (repeatable) overrides one balance.csv number for the run
 	for i in args.size() - 1:
 		if args[i] == "--bal":
@@ -241,6 +268,17 @@ func _ready() -> void:
 		RenderingServer.get_current_rendering_driver_name(), get_window().size, tier,
 		Map3DQuality.num(Map3DQuality.merged(session.kernel.data, tier, overrides), "render_scale", 1.0),
 		"PANNING (per-move CPU priced)" if _pan else "still (per-move CPU NOT priced)"])
+	if args.has("--zoom"):
+		await _measure_zoom()
+		Map3DWorldCache.clear()  # the kept world leaks at exit otherwise
+		get_tree().quit()
+		return
+	var dy := args.find("--days")
+	if dy >= 0 and dy + 1 < args.size():
+		await _measure_days(int(args[dy + 1]))
+		Map3DWorldCache.clear()  # the kept world leaks at exit otherwise
+		get_tree().quit()
+		return
 	var worst := 0.0
 	for stop: Array in STOPS:
 		if _battle != "":
@@ -352,6 +390,116 @@ func _measure_switch(stop: String) -> void:
 	print("%-24s on %6.2f ms  off %6.2f ms  %s costs %+5.2f ms (the pairs' middle half %+5.2f .. %+5.2f)" % [
 		stop + "  switch", _median(halves[0]), _median(halves[1]), _switch, _median(costs),
 		_percentile(costs, 0.25), _percentile(costs, 0.75)])
+
+
+## --zoom: ZOOM_PASSES zooms from the farthest to the closest, then the settled poses.
+func _measure_zoom() -> void:
+	RenderingServer.frame_pre_draw.connect(func() -> void: _draw_from = Time.get_ticks_usec())
+	RenderingServer.frame_post_draw.connect(func() -> void: _draw_to = Time.get_ticks_usec())
+	var near := session.kernel.data.bal("map3d_zoom_min_m")
+	var far := _rig.max_distance()
+	print("script: input to the draw; draw: submitting it and any wait for the GPU; tiles: grass tiles laid in the frame; day: game days that ended in it")
+	for n in ZOOM_PASSES:
+		var poses := PackedFloat64Array()
+		for i in WARM:
+			poses.append(far)
+		for i in ZOOM_FRAMES:
+			poses.append(far * pow(near / far, float(i + 1) / ZOOM_FRAMES))
+		var frames := (await _frames_at(poses)).slice(WARM)
+		var ms := PackedFloat64Array(frames.map(func(f: Dictionary) -> float: return f["ms"]))
+		print("ZOOM %d  %s  %.0f m to %.0f m in %d frames: median %.1f ms, p95 %.1f ms, slowest:" % [
+			n + 1, _tier, far, near, ZOOM_FRAMES, _median(ms), _percentile(ms, 0.95)])
+		frames.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["ms"] > b["ms"])
+		for f: Dictionary in frames.slice(0, ZOOM_SLOWEST):
+			print(_zoom_line(f))
+	print("SETTLED  %s, medians:" % _tier)
+	for at: float in ZOOM_SETTLED_M:
+		var poses := PackedFloat64Array()
+		poses.resize(WARM + FRAMES)
+		poses.fill(at)
+		var frames := (await _frames_at(poses)).slice(WARM)
+		var mid := {}
+		for key: String in frames[0]:
+			mid[key] = _median(PackedFloat64Array(frames.map(func(f: Dictionary) -> float: return f[key])))
+		print(_zoom_line(mid))
+
+
+## --days: `days` played at top speed, a frame at a time. A stop's line says the day and
+## its hour, whether the day was settling before and after it, whether it turned, how many
+## frames ago the camera was carried, and the battles under way.
+func _measure_days(days: int) -> void:
+	var kernel := session.kernel
+	_view.set_military(true)
+	for i in DAYS_WARM:
+		_root.day.hold_clock_before_month_end(DAY_CEILING)
+		await get_tree().process_frame
+	var mine: Array = MapRegiments.regiments_of(kernel.data, kernel.data.resolve_realm("player_realm"), kernel.state)
+	var from_day: int = kernel.state.absolute_day()
+	var ms := PackedFloat64Array()
+	var carried := 0
+	while kernel.state.absolute_day() < from_day + days:
+		if ms.size() % CARRY_FRAMES == CARRY_FRAMES - 1:
+			var reg: Dictionary = mine[(ms.size() / CARRY_FRAMES) % mine.size()]
+			_view.look_at_pack(ArmyRoute.position_of(kernel.data, kernel.state,
+				Units.row(kernel.data, String(reg["regiment_code"]), kernel.state)), CARRY_M)
+			carried = ms.size()
+		if session.clock.speed == 0:  # a battle asks: play on
+			var asked: Dictionary = kernel.query(&"pending_decision")
+			if not asked.is_empty():
+				session.run(&"resolve_battle_decision", [String(asked["token"]), "continue"])
+			session.clock.set_speed(4)
+		var day: int = kernel.state.absolute_day()
+		var settling := session.clock.settling
+		var from := Time.get_ticks_usec()
+		await get_tree().process_frame
+		ms.append((Time.get_ticks_usec() - from) / 1000.0)
+		if ms[-1] > STOP_MS:
+			print("STOP %6.1f ms  day %d.%02d  settling %s > %s  day turned %s  camera carried %d frames ago  battles %d" % [
+				ms[-1], kernel.state.absolute_day(), int(session.clock.day_progress * 100.0), settling, session.clock.settling,
+				day != kernel.state.absolute_day(), ms.size() - carried, kernel.state.battles.size()])
+	var over := func(limit: float) -> int:
+		return Array(ms).filter(func(m: float) -> bool: return m > limit).size()
+	print("DAYS  %s  %d days, %d frames: median %.1f ms, p99 %.1f ms, slowest %.1f ms; over 33 ms %d, 50 ms %d, 100 ms %d" % [
+		_tier, days, ms.size(), _median(ms), _percentile(ms, 0.99), _percentile(ms, 1.0),
+		over.call(33.0), over.call(50.0), over.call(100.0)])
+
+
+## One frame at each of `distances` over home: what each took and drew.
+func _frames_at(distances: PackedFloat64Array) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var sward := _view._world.get_node("Sward") as Map3DLayerSward
+	await get_tree().process_frame
+	for d: float in distances:
+		_root.day.hold_clock_before_month_end(DAY_CEILING)
+		var tiles := _sward_tiles(sward)
+		var day := session.kernel.state.absolute_day()
+		var from := Time.get_ticks_usec()
+		_view.look_at_home(d)
+		await get_tree().process_frame  # the frame posed above is over, and the counts are its own
+		var ms := (Time.get_ticks_usec() - from) / 1000.0
+		var drew := _draw_from >= from  # a headless run draws nothing: all of it is script
+		out.append({"ms": ms, "at": d, "script": (_draw_from - from) / 1000.0 if drew else ms,
+			"draw": (_draw_to - _draw_from) / 1000.0 if drew else 0.0,
+			"calls": float(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)),
+			"prims": float(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)),
+			"msaa": float(_view._viewport.msaa_3d), "day": float(session.kernel.state.absolute_day() - day),
+			"tiles": float(_sward_tiles(sward).keys().filter(func(id: int) -> bool: return not tiles.has(id)).size())})
+	return out
+
+
+## The grass tiles standing, by instance id.
+func _sward_tiles(sward: Map3DLayerSward) -> Dictionary:
+	var out := {}
+	for level: Dictionary in sward._levels:
+		for tile: Variant in (level["tiles"] as Dictionary).values():
+			if tile != null:
+				out[(tile as Node).get_instance_id()] = true
+	return out
+
+
+func _zoom_line(f: Dictionary) -> String:
+	return "  %7.0f m  %6.1f ms  (script %6.1f, draw %6.1f)  draw calls %5d  primitives %8d  tiles %3d  day %d  msaa %s" % [
+		f["at"], f["ms"], f["script"], f["draw"], f["calls"], f["prims"], f["tiles"], f["day"], ["off", "2x", "4x", "8x"][int(f["msaa"])]]
 
 
 ## --march: the columns stood west of the camera's target and sent east through it.
