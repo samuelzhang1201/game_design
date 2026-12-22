@@ -17,7 +17,7 @@ func begin(repo: DataRepository, sheet: Dictionary, relief: Image) -> void:
 		return
 	__join()
 	__draft = Draft.new(repo, sheet, relief)
-	__job_id = WorkerThreadPool.add_task(__draft.work, false, "war room relief")
+	__job_id = WorkerThreadPool.add_task(__draft.work, false, "war_relief")
 
 
 ## The relief asked for last, waited for; its holder's from now on.
