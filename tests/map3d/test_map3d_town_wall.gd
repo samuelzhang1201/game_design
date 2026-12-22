@@ -100,7 +100,7 @@ func test_every_triangle_is_drawn_from_the_side_its_normal_faces() -> void:
 			if (v[ids[i + 2]] - v[ids[i]]).cross(v[ids[i + 1]] - v[ids[i]]).dot(n[ids[i]]) <= 0.0:
 				wrong += 1
 	assert_eq(wrong, 0)
-	assert_lt(triangles, 16000, "a whole ring stays light")
+	assert_lt(triangles, 24000, "a whole ring stays light")
 
 
 ## On a slope the walk and the battlements step; only the foot leans with the hill.
@@ -128,6 +128,7 @@ func test_the_layer_shows_a_settlements_wall_with_its_houses() -> void:
 	var layer := Map3DLayerWalls.new()
 	layer.stone = load("res://scenes/map3d/materials/town_wall.tres")
 	layer.slate = load("res://scenes/map3d/materials/town_wall_slate.tres")
+	layer.ashlar = load("res://scenes/map3d/materials/town_wall_ashlar.tres")
 	add_child_autofree(layer)
 	layer.bind(ctx, null)
 	var houses := {"A": __ring([0]), "B": []}

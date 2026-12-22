@@ -1,16 +1,16 @@
 [gd_resource type="ShaderMaterial" format=3]
 
 [ext_resource type="Shader" path="res://scripts/map3d/town_wall.gdshader" id="1"]
-[ext_resource type="Texture2D" path="res://assets/3D/buildings/town_wall/stone.jpg" id="2"]
-[ext_resource type="Texture2D" path="res://assets/3D/buildings/town_wall/stone_nrm.jpg" id="3"]
+[ext_resource type="Texture2D" path="res://assets/3D/buildings/town_wall/rubble.jpg" id="2"]
+[ext_resource type="Texture2D" path="res://assets/3D/buildings/town_wall/rubble_nrm.jpg" id="3"]
+[ext_resource type="Texture2D" path="res://assets/3D/buildings/town_wall/rubble_disp.jpg" id="4"]
 
 [resource]
 shader = ExtResource("1")
 shader_parameter/stone = ExtResource("2")
 shader_parameter/stone_normal = ExtResource("3")
-shader_parameter/tile_m = 7.0
-shader_parameter/tint = Color(0.84, 0.8, 0.72, 1)
-shader_parameter/normal_depth = 0.75
-shader_parameter/roughness = 0.93
-shader_parameter/patch_gain = 0.22
-shader_parameter/patch_m = 17.0
+shader_parameter/stone_height = ExtResource("4")
+shader_parameter/tile_m = 6.5
+shader_parameter/tint = Color(0.88, 0.82, 0.72, 1)
+shader_parameter/normal_depth = 1.0
+shader_parameter/relief_m = 0.35

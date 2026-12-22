@@ -42,6 +42,7 @@
 [ext_resource type="Material" path="res://scenes/map3d/materials/town_wall_slate.tres" id="48_wallslate"]
 [ext_resource type="Script" path="res://scripts/map3d/map3d_layer_fires.gd" id="49_fires"]
 [ext_resource type="Material" path="res://scenes/map3d/materials/fire_flame.tres" id="50_flame"]
+[ext_resource type="Material" path="res://scenes/map3d/materials/town_wall_ashlar.tres" id="51_wallashlar"]
 
 [sub_resource type="QuadMesh" id="QuadMesh_qhspj"]
 material = ExtResource("24_kme1k")
@@ -112,6 +113,7 @@ brick_material = ExtResource("16_jxnve")
 script = ExtResource("46_walls")
 stone = ExtResource("47_wallmat")
 slate = ExtResource("48_wallslate")
+ashlar = ExtResource("51_wallashlar")
 
 [node name="Fires" type="Node3D" parent="." unique_id=645220188]
 script = ExtResource("49_fires")

@@ -8,9 +8,20 @@ render_mode cull_disabled;
 
 uniform sampler2D stone : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D stone_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+// The picture's heights, white standing out. Near the camera the stones are carved to them: the
+// ray is followed `relief_m` metres into the face, so that joints lie deep and stones hide each
+// other; gone by relief_far_m.
+uniform sampler2D stone_height : filter_linear_mipmap, repeat_enable;
+uniform float relief_m = 0.3;
+uniform float relief_near_m = 260.0;
+uniform float relief_far_m = 520.0;
 uniform float tile_m = 7.0;
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float normal_depth = 1.2;
+// how dark a joint lies, and the heights between which it ends
+uniform float joint_dark = 0.5;
+uniform float joint_low = 0.2;
+uniform float joint_high = 0.5;
 uniform float roughness = 0.93;
 // the patches: how far they go to either side, and their size
 uniform float patch_gain = 0.22;
@@ -40,6 +51,8 @@ uniform float weather_wet_dark = 0.22;
 // the least a face looks up (its normal's y) for snow to begin to lie on it
 uniform float snow_steep = 0.3;
 
+const float RELIEF_STEPS = 12.0;
+
 varying vec3 w_pos;
 varying vec3 w_up;
 
@@ -62,10 +75,34 @@ void vertex() {
 void fragment() {
 	float high = UV2.x;
 	vec2 uv = UV / tile_m;
-	// the same picture again, turned about and at another size, where the patches say: no eye finds its repeat
-	float which = smoothstep(0.42, 0.58, noise(UV / 9.0 + 31.0));
-	vec3 c = mix(texture(stone, uv).rgb, texture(stone, uv * 0.83 + vec2(0.37, 0.61)).rgb, which) * tint.rgb;
-	NORMAL_MAP = mix(texture(stone_normal, uv).rgb, texture(stone_normal, uv * 0.83 + vec2(0.37, 0.61)).rgb, which);
+	float deep = relief_m * (1.0 - smoothstep(relief_near_m, relief_far_m, -VERTEX.z));
+	float height = 1.0;
+	if (deep > 0.0) {
+		vec3 to_eye = normalize(-VERTEX);
+		// BINORMAL points up the picture, against UV.y
+		vec3 ray = vec3(dot(to_eye, TANGENT), -dot(to_eye, BINORMAL), max(dot(to_eye, NORMAL), 0.25));
+		vec2 stride = -ray.xy / ray.z * deep / tile_m / RELIEF_STEPS;
+		vec2 dx = dFdx(uv);
+		vec2 dy = dFdy(uv);
+		float at = 1.0;
+		float before = 1.0;
+		height = textureGrad(stone_height, uv, dx, dy).r;
+		for (float k = 0.0; k < RELIEF_STEPS && height < at; k += 1.0) {
+			before = height - at;
+			at -= 1.0 / RELIEF_STEPS;
+			uv += stride;
+			height = textureGrad(stone_height, uv, dx, dy).r;
+		}
+		if (at < 1.0) {  // between the last two steps
+			float past = height - at;
+			uv -= stride * clamp(past / max(past - before, 0.001), 0.0, 1.0);
+		}
+	} else {
+		height = texture(stone_height, uv).r;
+	}
+	vec3 c = texture(stone, uv).rgb * tint.rgb;
+	c *= mix(joint_dark, 1.0, smoothstep(joint_low, joint_high, height));
+	NORMAL_MAP = texture(stone_normal, uv).rgb;
 	NORMAL_MAP_DEPTH = normal_depth;
 	float older = 0.65 * noise(UV / patch_m) + 0.35 * noise(UV / (patch_m * 0.31) + 7.0);
 	c *= 1.0 + patch_gain * (older * 2.0 - 1.0);

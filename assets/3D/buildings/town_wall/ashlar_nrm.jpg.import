@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cm5s5xcjb2534"
-path.s3tc="res://.godot/imported/stone_nrm.jpg-1b4b192543c91c2f5152f6e655dd741d.s3tc.ctex"
+uid="uid://wp820k6x5s7f"
+path.s3tc="res://.godot/imported/ashlar_nrm.jpg-e970f2455fece3df24842857d6b7f0dd.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/3D/buildings/town_wall/stone_nrm.jpg"
-dest_files=["res://.godot/imported/stone_nrm.jpg-1b4b192543c91c2f5152f6e655dd741d.s3tc.ctex"]
+source_file="res://assets/3D/buildings/town_wall/ashlar_nrm.jpg"
+dest_files=["res://.godot/imported/ashlar_nrm.jpg-e970f2455fece3df24842857d6b7f0dd.s3tc.ctex"]
 
 [params]
 

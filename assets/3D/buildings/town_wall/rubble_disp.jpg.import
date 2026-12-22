@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b3ewqihd5124l"
-path="res://.godot/imported/stone.jpg-4f884e8df07a29711f9f95940e0ba243.ctex"
+uid="uid://cbadsyqfykdqc"
+path="res://.godot/imported/rubble_disp.jpg-f5a87a09b593f446b6b8fe9e75348d2e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/3D/buildings/town_wall/stone.jpg"
-dest_files=["res://.godot/imported/stone.jpg-4f884e8df07a29711f9f95940e0ba243.ctex"]
+source_file="res://assets/3D/buildings/town_wall/rubble_disp.jpg"
+dest_files=["res://.godot/imported/rubble_disp.jpg-f5a87a09b593f446b6b8fe9e75348d2e.ctex"]
 
 [params]
 

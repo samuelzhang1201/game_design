@@ -3,14 +3,15 @@ extends Node3D
 ## The walled settlements' curtain walls (node World/Walls), fed by its sibling Houses layer
 ## with the settlements it shows: one mesh a settlement with its gates and towers. The line
 ## is read off the ground here (Map3DTownWall) and the mesh built on a worker (Map3DWallMasonry),
-## one settlement at a time, then kept. The look is the two exported materials
-## (scenes/map3d/materials/town_wall.tres and town_wall_slate.tres, both on town_wall.gdshader). Never reaches for the session.
+## one settlement at a time, then kept. The look is the three exported materials
+## (scenes/map3d/materials/town_wall*.tres, all on town_wall.gdshader). Never reaches for the session.
 
 ## A settlement's wall stands; its fires are fires_of(code).
 signal wall_built(code: String)
 
 @export var stone: ShaderMaterial
 @export var slate: ShaderMaterial
+@export var ashlar: ShaderMaterial
 
 var ctx: Map3DContext
 ## The Houses layer whose weather the walls wear (its surface_mats / weather).
@@ -140,7 +141,7 @@ func __land() -> void:
 
 func __drawn() -> Array[ShaderMaterial]:
 	if __mats.is_empty():
-		for look: ShaderMaterial in [stone, slate]:
+		for look: ShaderMaterial in [stone, slate, ashlar]:
 			var mat := look.duplicate() as ShaderMaterial
 			__mats.append(mat)
 			if houses_layer != null:
