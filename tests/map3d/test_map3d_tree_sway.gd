@@ -1,5 +1,5 @@
 extends SessionTest
-## The woods in the wind (issue #646): one gust for the grass and the trees, stones that
+## The woods in the wind: one gust for the grass and the trees, stones that
 ## stand still, the weather that strengthens it handed over without stalling a frame, and
 ## the cards' edge chosen by the tier and the distance.
 

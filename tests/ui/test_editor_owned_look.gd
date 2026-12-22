@@ -67,7 +67,7 @@ const CODE_OWNED := {
 	"NewsTicker/": ["anchor_left", "anchor_top", "anchor_right", "anchor_bottom", "offset_left",
 		"offset_top", "offset_right", "offset_bottom"],
 	# the card's painting band and its fade are fitted to the card
-	# (_fit_painting), the scroll's foot fade placed over the scroll each frame,
+	# (CardPainting.fit), the scroll's foot fade placed over the scroll each frame,
 	# the stat grid's spacing by its kind of card, the shield the holder's
 	"Detail/Col/Painting": ["custom_minimum_size"],
 	"Detail/Col/Painting/PaintingImage": ["texture", "anchor_left", "anchor_top", "anchor_right",

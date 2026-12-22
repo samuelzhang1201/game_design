@@ -6,8 +6,7 @@ extends RefCounted
 ## assault stays linked to its town. Units are unioned by allegiance; every
 ## per-unit and accumulated record is carried over without re-running
 ## anything. The absorbed battle's side-level state is kept verbatim in
-## `survivor.sources[<id>]` until the unified commander and source-scoped
-## terms land.
+## `survivor.sources[<id>]`.
 
 ## Side-level keys of the absorbed battle that are NOT folded into the survivor:
 ## they stay under `sources` (the survivor's own stay as they are).

@@ -7,9 +7,7 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 	if not report.event.is_empty():
 		beats.append({"kind": "event", "portrait_id": "round_table",
 			"speaker": "council", "event": report.event})
-	# FIX 1 (post-Task-5 review): broken/kept promises were narrated nowhere
-	# under the conversation flow (report.promise_events only ever fed a
-	# now-retired pre-Task-5 screen's begin-turn path). The wronged/vindicated
+	# A promise broken or kept (report.promise_events): the wronged/vindicated
 	# minister speaks about it, before their (or anyone's) concern/pitch
 	# beat, so it reads as the first thing said about them this session.
 	for pe in report.promise_events:
@@ -54,7 +52,7 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 				"speaker": state.characters[id].display_name,
 				"text": " ".join(per_minister[id]["texts"]),
 				"suggestions": per_minister[id]["suggestions"]})
-	# FIX 2 (post-Task-5 review): the summary beat carries no "text" - it's
+	# The summary beat carries no "text" - it's
 	# computed at display time by summary_text below, from whatever has
 	# actually happened by the moment the player reaches it (report.outcomes
 	# PLUS anything the player just decided earlier in this very

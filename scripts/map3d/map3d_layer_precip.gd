@@ -1,7 +1,7 @@
 class_name Map3DLayerPrecip
 extends Node3D
 ## The falling rain and snow (node
-## Viewport/Precip, children Rain and Snow): two world-space GPUParticles3D
+## World/Precip, children Rain and Snow): two world-space GPUParticles3D
 ## born over a box round the camera's target and kept only where the weather
 ## field says it rains or snows (precip_fall.gdshader), drawn as faint streaks
 ## and flakes (precip_drop.gdshader). Everything scales with the camera's
@@ -13,7 +13,7 @@ extends Node3D
 const KINDS := ["rain", "snow"]
 
 ## Nearer than this (camera distance, world metres) the weather falls in full;
-## it thins out to nothing at `fall_far_view_m` (a flake far out read as a
+## it thins out to nothing at `fall_far_view_m` (a flake far out reads as a
 ## settlement dot).
 @export var fall_near_view_m := 6000.0
 @export var fall_far_view_m := 13000.0

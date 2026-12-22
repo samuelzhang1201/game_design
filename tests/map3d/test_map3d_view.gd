@@ -9,7 +9,7 @@ const RunDir := preload("res://tests/run_dir.gd")
 const WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0],
 	"pack_px": [2560, 929], "sea_y": 5.0}
 ## In this run's own directory (tests/run_dir.gd): user:// is shared by every
-## checkout, and a suite running at the same time deleted rivers.json here.
+## checkout, and a suite running at the same time would delete rivers.json here.
 var _dir := RunDir.dir("map3d_view")
 var _fixture := _dir.path_join("world.tscn")
 var _rivers_json := _dir.path_join("rivers.json")
@@ -27,8 +27,7 @@ func before_all() -> void:
 
 
 ## Tests that write rivers.json beside the fixture scene leave nothing
-## behind even when an assert fails before their own cleanup line (final
-## review).
+## behind even when an assert fails before their own cleanup line.
 func after_each() -> void:
 	if _table_was >= 0.0:
 		UiPalette.data().balance["ui_war_table"] = _table_was
@@ -158,14 +157,13 @@ func test_a_clicked_settlement_wears_the_gold_ring_until_cleared() -> void:
 	assert_false(v._markers.selected_visible())
 
 
-## The gold selection ring falls back to dot_px * 2 for every group now that
+## The gold selection ring falls back to dot_px * 2 for every group, since
 ## ring_px is 0 across the board. Pins the formula and
 ## confirms both a capital and a village still show a selection ring at all
 ## — the village's own outer
 ## diameter comes out at 5.25 design px (dot_px 1.75 x 2 x
 ## selected_ring_scale 1.5), against a 2 px stroke, which is small
-## enough that it may read as a filled dot rather than a ring — a look call
-## for a decision, not fixed here.
+## enough that it may read as a filled dot rather than a ring.
 func test_the_selection_ring_falls_back_to_dot_px_for_every_group() -> void:
 	var v := _view()
 	v.activate()
@@ -225,13 +223,12 @@ func test_every_tier_has_a_nonempty_draw_window() -> void:
 			+ "drawn at any camera distance the rig can actually reach")
 
 
-## The bug this fixes: the old map3d_dot_min_view_m was a
-## flat 40000 m and nothing ever checked it against what the rig could
-## actually reach (~33 km at a realistic panel height), so it silently sat
-## past the ceiling and the dot never drew at ANY zoom. Checking only the
+## A dot threshold past the farthest view the rig can reach (~33 km at a
+## realistic panel height) would silently keep the dot from drawing at ANY
+## zoom, so it is checked against that ceiling. Checking only the
 ## ALGEBRA is not enough — ceiling - share * (ceiling - zoom_min) is inside
 ## (zoom_min, ceiling) for any 0 < share < 1 no matter what build() actually
-## does with it — and would miss build() shipping the deleted balance key (which bal() turns into
+## does with it — and would miss build() shipping a missing balance key (which bal() turns into
 ## 0.0) to the shader instead. This reads what the DRAW PATH actually
 ## carries: each tier ring's own `min_view_m` shader parameter, compared to
 ## the one true computation, Map3DGeometry.settlement_dot_min_view_m — and
@@ -437,7 +434,7 @@ func test_a_click_on_open_land_names_its_province() -> void:
 	assert_not_null(v._lines.line_mesh("Selection"), "the clicked province is outlined")
 
 
-## Final review: a ring thinned away by distance is not
+## A ring thinned away by distance is not
 ## picked — at the farthest zoom a click on a village's own spot (no bigger,
 ## still-shown settlement near it) names the province under it instead.
 func test_a_thinned_village_is_not_picked_at_a_far_zoom() -> void:
@@ -710,7 +707,7 @@ func test_the_builds_sea_wears_the_banded_water_in_raw_colours() -> void:
 	assert_not_null(mat, "the sea wears its water (its look: test_map3d_editor_owned_look.gd)")
 
 
-## Natural water near, the bands far (look route Phase 3):
+## Natural water near, the bands far:
 ## the share is 1 up close, 0 far out, and eases between.
 func test_the_sea_turns_natural_near_and_banded_far() -> void:
 	assert_eq(Map3DLayerSea.natural_share(5000.0, 20000.0, 60000.0), 1.0)
@@ -738,7 +735,7 @@ func _button(v: Control, button: MouseButton, pressed: bool, at: Vector2) -> voi
 	v._gui_input(e)
 
 
-## the 3D map MEASURES like the 2D map. Its world is built
+## The map MEASURES in the pack's own units. Its world is built
 ## at 50 m per pack px, but the aim's ruler and the scale bar read the pack's
 ## own distance_scale / distance_unit (map_units_per_metre), so a distance
 ## reads in the pack's measure.

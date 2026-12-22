@@ -896,8 +896,8 @@ func test_transition_native_optimized_failure_and_all_skin_vertices_at_both_endp
 	if legacy.ok:
 		var original: Dictionary = _globals(f.rest, f.pose)
 		var old: Dictionary = _globals(f.rest, legacy.pose)
-		# The retired knight's legacy stance path moved this toe 0.00759866275 m at 25/28; on the
-		# short-sword soldier's re-authored MARCH (the pack walk) it holds the native toe at 8/420.
+		# On the short-sword soldier's MARCH (the pack walk) the legacy stance path holds the
+		# native toe at 8/420.
 		assert_lt(old["toes_01.l"].origin.distance_to(original["toes_01.l"].origin), 0.000002)
 	# Exit contacts must account for committed yaw to remain compatible native endpoints.
 	f = _march_fixture(phase, phase)

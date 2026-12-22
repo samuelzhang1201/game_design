@@ -69,7 +69,7 @@ func click(at: Vector2, shift: bool) -> bool:
 	var pennant := "" if _view.rolling() else WarRoomPicks.nearest(_pennants.screen_hits(_camera, scale), at, radius)
 	var piece := _view.piece_under(at)
 	# what stands ON the sheet (a pennant, a piece) is picked before the flat
-	# chart its top may be drawn over (v2 B: a piece at a sheet's north edge
+	# chart its top may be drawn over (a piece at a sheet's north edge
 	# throws its pennant's head over the index chart)
 	if pennant != "" and not _view.aim.aiming:
 		_view.route_clicked.emit(pennant, at)
@@ -137,8 +137,8 @@ func redraw() -> void:
 	_hud.set_supply(_supply_rings(), pal["supply_route"])
 
 
-## The barrier bars (WarSlopeBars) across every march drawn and the pending
-## one, on the screen: [{a, b, hatches}] (item 5). The runs
+## The barrier bars (WarSlopeBars) across every drafted march and the pending
+## one, on the screen: [{a, b, hatches}]. The runs
 ## come from the regiment's true spot, each bar lies on the crayon drawn from
 ## the piece's displayed one, and none lies over a standing piece or a town's
 ## name by the march.

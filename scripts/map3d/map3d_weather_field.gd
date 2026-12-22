@@ -194,14 +194,13 @@ func _index_provinces(repo: DataRepository, state: GameState) -> void:
 	_cut_cells(repo)
 
 
-## A province's weather is a CELL round its centre, not a blanket over it
-##whole out to
+## A province's weather is a CELL round its centre, not a blanket over it: whole out to
 ## `cell_core` of the province's own radius (its area's), gone by
 ## `cell_edge` (the core never under `cell_min_px`, or
-## the blur ate a small province's weather), the rim wobbled by `cell_wobble` with
+## the blur eats a small province's weather), the rim wobbled by `cell_wobble` with
 ## the angle so no cell is a circle — well inside the province, clear of its
 ## neighbours. The whole province still slows a march: the look is smaller
-## than the rule, and the HUD mark at the centre names it.
+## than the rule.
 func _cut_cells(repo: DataRepository) -> void:
 	var count := PackedInt32Array()
 	count.resize(_prov_codes.size())

@@ -316,8 +316,7 @@ static func bars_of(repo: DataRepository, state: GameState, code: String) -> Vec
 
 ## STANDBY is a column under no order: at the campaign's start. GARRISON is the
 ## order to hold the ground: a march that ARRIVES garrisons where it stops,
-## and ARMY_GARRISON —
-## now only the route menu's Cancel march — halts a column into one 
+## and ARMY_GARRISON halts a column into one
 ## (a garrison stands behind the shield, the spear laid over it). The
 ## 3D piece plays one clip each.
 const ORDER_STANDBY := "standby"

@@ -104,10 +104,10 @@ func test_the_manifests_tris_is_the_meshs_real_triangle_count() -> void:
 				type + "'s houses.json tris must equal the mesh's real triangle count, not its face count")
 
 
-## The largest hole a house mesh may carry, in metres across 
-## It cannot: a game mesh is a SHELL, only its visible surface exists, and
-## demanding a closed solid was the wrong premise — it failed 13 of the 14
-## shipped meshes for cracks nobody can see. What IS a defect is a hole big
+## The largest hole a house mesh may carry, in metres across.
+## Not zero: a game mesh is a SHELL, only its visible surface exists, and
+## demanding a closed solid would fail nearly every shipped mesh for
+## cracks nobody can see. What IS a defect is a hole big
 ## enough to look THROUGH at the size a house is drawn. At the closest zoom
 ## an 18 m building covers 24-50 px, so roughly 0.4 m to a pixel; 1.0 m is
 ## about two pixels. Measured over the shipped set
@@ -125,10 +125,6 @@ func test_no_mesh_has_a_hole_you_could_see_through() -> void:
 	## hole it bounds is big enough to read: boundary edges are grouped into
 	## the holes they actually form and each hole is measured across, rather
 	## than counted.
-	## three rendered tiles (cottage_a, longhouse, townhouse_b)
-	## showed a dark gash suspected to be exactly this; the census
-	## came back clean on all three (the real cause was the UV atlas's
-	## undilated black, now flooded by tools/map3d/dilate_house_atlas.py).
 	for type: String in session.kernel.data.map3d_houses:
 		var mesh: Mesh = _meshes[type]
 		if mesh != null:

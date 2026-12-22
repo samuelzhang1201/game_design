@@ -1,19 +1,19 @@
 class_name MilitaryPanel
 extends VBoxContainer
-## The MILITARY tab: the realm's host by arm with
+## THE HOST: the realm's host by arm with
 ## an icon per type and a bar for its size, every regiment with the arm it
 ## is mostly made of, and the neighbours' strength as far as it is commonly
 ## known. Kernel truth through the ledger and the pack; refreshed on show.
 ##
 ## It lives in the LEFT column (the left column is
-## the facts column) while the MILITARY layer is on, in place of the realm
+## the facts column) while it is open, in place of the realm
 ## dashboard, with the regiments themselves drawn on the map beside it.
 
 ## This view's session: the nearest provider above it, found once as the view
 ## enters the tree (Session.of). A node used before it enters is handed it.
 var session: Session
 
-## CLOSE (opened from a regiment's card now the tab is gone).
+## Its × was pressed (it is opened from a regiment's card).
 signal closed
 signal recruitment_requested
 signal prisoners_requested
@@ -33,7 +33,7 @@ func _enter_tree() -> void:
 	session = Session.of(self)
 
 
-## Put the panel in a screen's left column, hidden until the tab lights it.
+## Put the panel in a screen's left column, hidden until the host is asked for.
 static func attach(column: BoxContainer) -> MilitaryPanel:
 	var p: MilitaryPanel = create()
 	column.add_child(p)
@@ -56,8 +56,8 @@ func _ready() -> void:
 	_regiments = $Regiments
 	_neighbours = $Neighbours
 	_officers = $Officers
-	# The MILITARY table it replaced refreshed live while it was up; so does
-	# this, so a battle or a muster shows in the column as it happens.
+	# It refreshes live while it is up, so a battle or a muster shows in
+	# the column as it happens.
 	session.on(&"revision", func() -> void:
 		if visible:
 			refresh())
@@ -124,7 +124,7 @@ func refresh() -> void:
 	_regiments.set_rows(reg_rows, reg_top)
 	# Neighbours: only what may be SAID of them (Intel) — their strength in
 	# common talk, and beneath it the newest spy sighting inside the kingdom
-	# (a local count, never the kingdom's strength: Ruling 14); text rows,
+	# (a local count, never the kingdom's strength); text rows,
 	# since a bar chart can only draw a number and the true total must never appear.
 	# Own remote losses require a received reading too.
 	for c in _neighbours.get_children():
@@ -141,7 +141,7 @@ func refresh() -> void:
 			_neighbours.add_child(_row(seen))
 	_neighbours.add_child(_row(Words.say(data, state, "ui.military.yours", {"realm": String(data.kingdoms[mine]["label"]),
 		"strength": total_text})))
-	# Officers, as the old table listed them.
+	# Officers: the marshal and the captain of the guard.
 	var lines: Array[String] = []
 	var marshal_id := String(state.council.get("marshal", ""))
 	if state.characters.has(marshal_id):
@@ -151,8 +151,7 @@ func refresh() -> void:
 	var hale: Character = state.characters.get("char_captain_hale")
 	if hale != null:
 		lines.append(Words.say(data, state, "ui.military.guard_captain", {"name": hale.display_name}))
-	# What the old MILITARY table said about the threat, kept when the table
-	# gave way to this column.
+	# The threat: the raider king's opinion of us.
 	var osric: Character = state.characters.get("char_king_osric")
 	if osric != null:
 		lines.append(Words.say(data, state, "ui.military.hostile", {"realm": data.realm_label("raider_realm"), "opinion": osric.opinion}))

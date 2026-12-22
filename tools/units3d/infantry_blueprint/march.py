@@ -1,5 +1,4 @@
-"""MARCH from real motion capture (2026-09-28: 走路动作太像一个机器人了，双腿
-弯曲程度不自然。双手摆动也不自然，要真实双手可以自然下垂，身体随走路动作自然晃动).
+"""MARCH from real motion capture: the knees bend, the hands hang and the body sways as a real walk's.
 One cycle of CMU 02_01 (walk_02_01.json, by mocap_extract.py) drives `inf_rig`:
 the pelvis's bob, sway, turn and roll, the chest's counter-turn, each ankle's
 path (scaled to this soldier's legs, the knee solved by two-bone IK so it

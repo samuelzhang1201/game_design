@@ -59,7 +59,7 @@ static func entry(repo: DataRepository, state: GameState, node_id: String, snap:
 	if kind == "character":
 		# his record (GameState.records): what the crown has caught him at
 		for rec: Variant in state.records.get(rest, []):
-			lines.append(rec)   # a record's message (step 19a), or an older save's String
+			lines.append(rec)   # a record's message, or an older save's String
 	return {"title": LedgerResolvers.label_of(repo, state, node_id), "lines": lines}
 
 
@@ -104,8 +104,7 @@ static func _head(repo: DataRepository, state: GameState, kind: String, rest: St
 	return ""
 
 
-## What a province's star folds
-## ("for its size and its card"), named by the types' own labels in their
+## What a province's star folds, named by the types' own labels in their
 ## table's order — "Folds 37 manors, 2 towns, 1 building" (a type's
 ## `label_one` for one of it) — or "" when it folds nothing.
 static func _folds_line(repo: DataRepository, node_id: String, snap: Dictionary) -> Variant:
@@ -225,7 +224,7 @@ static func _line(repo: DataRepository, state: GameState, l: Dictionary, node_id
 	if String(l["status"]) == "planned":
 		return Msg.make("ledger.card.not_built", {"head": head})
 	var accs: Array = l["accounts"]
-	if accs.size() > 1:  # L1: accounts that differ are all named
+	if accs.size() > 1:  # accounts that differ are all named
 		var each: Variant = _account(accs[0], today)
 		for acc: Dictionary in accs.slice(1):
 			each = Msg.make("ledger.card.or_account", {"first": each, "next": _account(acc, today)})

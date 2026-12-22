@@ -10,9 +10,8 @@ extends RefCounted
 static var overrides: Dictionary = {}
 
 
-## The parts model of `arm`, its own file only: archers get none until they
-## have their own model (their kit rows, sallet, jack and buckler,
-## would label a spearman's close helm and heater).
+## The parts model of `arm`, its own file only: an arm without one gets
+## no exploded view, since its kit rows would label another arm's gear.
 static func parts_path(arm: String) -> String:
 	if overrides.has(arm):
 		return String(overrides[arm])

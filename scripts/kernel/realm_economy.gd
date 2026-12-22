@@ -15,7 +15,7 @@ extends RefCounted
 ## provinces of the day's bucket whose key went stale, so the month's end
 ## has almost nothing left (the bucket count is the calendar's, in the
 ## save by construction). The buckets are BALANCED BY MANOR COUNT, not
-## `province index mod 30` (after the bench found a 196-manor bucket
+## `province index mod 30` (which gives a 196-manor bucket
 ## against a 117 mean and an 18 ms day step): layout() walks the
 ## provinces heaviest first and drops each into the lightest bucket so
 ## far. Deterministic — pack data, a fixed sort, ties to the lower index
@@ -38,7 +38,7 @@ class Cache extends RefCounted:
 	var strategic := PackedInt32Array()
 	var civil := PackedInt32Array()
 	## i -> how many units of goods the manor ships in the month, every good
-	## counted alike: the price input MapManors.value_of_units reads.
+	## counted alike: the price input MapManors.value_of_line reads.
 	var units := PackedInt32Array()
 	var keys: Dictionary = {}             # code -> key computed under
 	var sums: Dictionary = {}             # code -> {tax, strategic, civil}
@@ -247,8 +247,8 @@ static func realm_signature(state: GameState) -> String:
 
 ## Whether realm() (and so purses()) would answer from its cache: the realm
 ## is cut for this state and none of its provinces has gone stale since — a
-## UI that can wait asks this before a read that would recompute (perf
-## the first read after a month's settlement costs ~9 ms).
+## UI that can wait asks this before a read that would recompute (the
+## first read after a month's settlement costs ~9 ms).
 static func is_warm(repo: DataRepository, state: GameState) -> bool:
 	var c: Cache = StateCache.of(state, &"realm_economy").get("cache", null)
 	return c != null and repo.get_instance_id() == c.repo_id and not c.realm.is_empty() \
@@ -292,7 +292,7 @@ static func realm(repo: DataRepository, state: GameState) -> Dictionary:
 ## the crown's house's manors pay the LORD's purse in full, and every other
 ## house of the realm (HouseContract.houses) owes the crown its dues
 ## (HouseContract.month), which make up the crown treasury's tax; what an
-## enemy holds pays nobody. Strategic and civil goods keep the old split: the
+## enemy holds pays nobody. Strategic and civil goods split by who controls the province: the
 ## provinces the crown controls in full to the lord, crown_share_permille of
 ## the rest to the crown. Whole gold; the settlement and the top bar both read
 ## it here, so they never disagree. A house with no record reads as a purse of

@@ -235,7 +235,7 @@ func test_slip_with_a_unit_chosen() -> void:
 		if row.has(arm):
 			row[arm] = "0"
 	row["infantry"] = "900"
-	repo.balance["army_supply_per_head_permille"] = 1000 # 900 × 1000‰ retains the old 9000 × 100‰ demand.
+	repo.balance["army_supply_per_head_permille"] = 1000 # 900 × 1000‰: 900 a month.
 	assert_false(Personnel.replace(repo, state, code, 900).has("error"))
 	var use := ArmyStores.supply_use(repo, Units.row(repo, code, state), state)
 	assert_gt(Forage.need_of(repo, state, code), 100)

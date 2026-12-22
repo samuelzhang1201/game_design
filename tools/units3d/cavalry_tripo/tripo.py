@@ -1,6 +1,5 @@
-"""The cavalry piece from a Tripo 3D generation (2026-09-30: 骑兵改用 tripo 3d 建模，
-使用之前步兵同样的方法). Run step by step IN THE OPEN BLENDER through the Blender MCP
-(2026-09-29: 你接下来的操作都要在我打开的blender instance上进行), never headless:
+"""The cavalry piece from a Tripo 3D generation.
+Run step by step IN THE OPEN BLENDER through the Blender MCP, never headless:
 
     P = ".../cavalry_tripo/tripo.py"; T = {"__file__": P}; exec(open(P).read(), T)
     T["load"]()      # both Tripo files into the scene Tripo_Cavalry
@@ -8,7 +7,7 @@
 
 It was generated on the PAID Tripo plan (terms 5.2.2) from
 assets/3D/model_wip/comfy-out/units/cavalry/references/tripo_kit/zimage_threequarter_s1.png (Z-Image, our own render:
-the in-game design, WITHOUT the shield -- 盾牌单独做，骑士不带盾出图). Two exports of
+the in-game design, WITHOUT the shield, which is modelled on its own). Two exports of
 the same generation, git-ignored in assets/3D/model_wip/tripo_inbox/units/no-rigging/cavalry/tripo/:
   * armored+knight+3d+model.glb -- one 98k-tri mesh with its PBR maps: the TEXTURE source;
   * medieval+knight+on+horse+parts.glb -- the same shape as 69 untextured parts (48k tris):
@@ -385,7 +384,7 @@ HIDDEN_M = 0.04            # a part's face this far from every point of the fuse
 def cull():
     """Drop the faces the fused (textured) mesh does not have: where one part runs on inside
     another (a thigh inside the saddle, the belly under the girth). Nothing shows there at
-    rest, and in motion those faces came out as untextured flaps (the courier's lesson)."""
+    rest, and in motion those faces come out as untextured flaps (as on the courier)."""
     high = bpy.data.objects["tripo_high"]
     bm = bmesh.new(); bm.from_mesh(high.data)
     tree = BVHTree.FromBMesh(bm)
@@ -409,7 +408,7 @@ def cull():
 
 
 LANCE_TIP_M = 3.319        # the scanned cavalry's height_m: the runtime sizes a piece by its whole box
-LANCE_BUTT_M = 0.80        # the butt rests by the off stirrup (Tripo ran it down past the belly)
+LANCE_BUTT_M = 0.80        # the butt rests by the off stirrup (Tripo runs it down past the belly)
 LANCE_R = (0.021, 0.016)   # the shaft's radius at the butt and under the head
 LANCE_HEAD_M = 0.30        # the steel head, a leaf blade
 VAMPLATE = (0.065, 0.10)   # the round steel guard over the fist: radius, its cone's length
@@ -418,7 +417,7 @@ WOOD = (0.36, 0.24, 0.14)
 
 def lance():
     """`cav_lance`, built by hand in place of Tripo's three lance parts (14, 51, 35): they
-    were never coaxial (the lower shaft ran behind the fist) and their seams hid behind the
+    are not coaxial (the lower shaft runs behind the fist) and their seams hide behind the
     fist and the knee, so no slide or stretch keeps them whole. A straight 8-sided shaft
     through the off fist on the line of the upper parts, a leaf head, and the round vamplate
     the design has and Tripo dropped; colours on `paint` / `pbr` corners like the shield.
@@ -522,7 +521,7 @@ def reduce():
 
 # ------------------------------------------------------------- shield ----
 # Built by hand (the knight was generated without it; no strap): a heater of the in-game design, green with a white pale, a steel rim
-# and boss, LARGER than the old one on the arm (0.47 x 0.65) and slung on the rider's back,
+# and boss, slung on the rider's back,
 # its point leaning back over the cantle. Its colours ride corner attributes (`paint`,
 # `pbr`) that texture() bakes into the one atlas, so it needs no image of its own.
 

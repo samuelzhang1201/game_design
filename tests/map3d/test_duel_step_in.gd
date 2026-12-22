@@ -1,5 +1,5 @@
 extends GutTest
-## A duellist moves over the ground only on its feet (issue #704): every step a pair
+## A duellist moves over the ground only on its feet: every step a pair
 ## takes, in to its spacing and on to each blow's reach, is walked by its MARCH at
 ## the rate of the ground it covers. Driven as the map drives it (Map3DLayerUnits.step):
 ## each piece's walks on their clock and placed (Map3DBattleGroups.place), then the duels,

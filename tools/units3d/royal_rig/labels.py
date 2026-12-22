@@ -86,14 +86,14 @@ def thin_mask(o):
 
 
 def straps(seed_r=0.03):
-    """Phase 1d step 5: a strap is thinner than the alignment error, so nearest-part gave
+    """Phase 1d step 5: a strap is thinner than the alignment error, so nearest-part gives
     most of it to the neck. Seed from the strap parts' points and their X-mirror, then flood
     over connected THIN vertices; they become label 1000 + the seeding strap part."""
     o = mesh()
     lab = read_int(o, "part")
     rt = roles()
     # never flood into the rider or what he carries: the sword's blade is as thin as a rein and
-    # touches the fist the right rein runs into (it bent like a rein in GARRISON)
+    # touches the fist the right rein runs into (it would bend like a rein in GARRISON)
     thin = thin_mask(o) & np.array([n >= 1000 or rt[int(n)]["role"] not in ("rider", "rprop") for n in lab])
     V = co(o)
     seeds = {}

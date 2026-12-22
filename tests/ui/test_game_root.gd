@@ -350,13 +350,11 @@ func test_space_starts_campaign() -> void:
 	await wait_process_frames(2)
 	assert_ne(r.state, GameShell.State.MENU)
 	assert_not_null(session.kernel.state)
-	# Regression: the old council screen's auto-start guard used to advance the
-	# tick a second time on top of GameRoot's own next_tick() call, silently discarding tick 1's report.
-	# GameRoot now drives the single next_tick() and renders it via
-	# begin_with, so campaign start lands on exactly tick 1.
+	# GameRoot drives the single next_tick(): a second one from a screen would
+	# silently discard tick 1's report.
 	assert_eq(session.kernel.state.tick, 1)
 
-## (no stall as the game opens): Start makes the reign and
+## No stall as the game opens: Start makes the reign and
 ## its opening month in one frame, under the title, and lays the first screen
 ## in the next; a second Start in between begins nothing more.
 func test_the_reign_begins_over_two_frames() -> void:
@@ -432,7 +430,7 @@ func _menu_btn(r: GameRoot, node_name: String) -> Button:
 	return r.pause_menu().find_child(node_name, true, false)
 
 ## Pause menu: the TopBar's MENU button (via
-## SignalHub.menu_requested) opens Resume / Save / Load / Restart / Quit; it
+## Session.menu_requested) opens Resume / Save / Load / Restart / Quit; it
 ## stays hidden on the main menu, and Restart lands back there.
 func test_pause_menu_opens_via_signal_and_restart_returns_to_menu() -> void:
 	var r := _root()
@@ -515,7 +513,7 @@ func test_heights_tab_toggles_the_maps_height_theme() -> void:
 	assert_true(r.height_view())
 	assert_eq(r.current_screen.map3d_view()._mode.theme, "heights", "the map follows the tab")
 
-## a WAR ROOM tab; it opens the plotting
+## The WAR ROOM tab opens the plotting
 ## room over the map, not an info table.
 func test_the_war_room_tab_opens_the_plotting_room() -> void:
 	assert_true("WAR ROOM" in BottomBar.TABS)
@@ -575,7 +573,7 @@ func test_the_clock_runs_on_the_council_and_the_court_and_stops_paused() -> void
 	session.kernel.data.balance["time_day_seconds"] = day_s
 
 
-## Final review: the bench's clock hold writes the state
+## The bench's clock hold writes the state
 ## through the session, never from GameRoot.
 func test_game_holds_the_day_short_of_the_month_end() -> void:
 	session.run(&"start_campaign", [42])
@@ -586,7 +584,7 @@ func test_game_holds_the_day_short_of_the_month_end() -> void:
 	assert_true(session.run(&"hold_day_before_month_end", [25]))
 	assert_eq(session.kernel.state.day, 1, "rolled back to the month's first day")
 
-## the menu switches the music off, and the choice is
+## The menu switches the music off, and the choice is
 ## remembered across sessions (user settings, apart from any save). The
 ## suite's pre-run hook points the settings at a test file.
 func test_the_menu_switches_the_music_off_and_remembers() -> void:
@@ -607,7 +605,7 @@ func test_the_menu_switches_the_music_off_and_remembers() -> void:
 	assert_false(again.bgm_player().stream_paused, "and back on")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameSettings.path))
 
-## The menus' Language row (I18N step 23a): it offers each loaded table's
+## The menus' Language row: it offers each loaded table's
 ## locale, names the language in its own words, speaks the choice at once and
 ## is remembered; an unknown locale falls back to English.
 func test_the_language_row_speaks_the_choice_and_remembers() -> void:
@@ -624,7 +622,7 @@ func test_the_language_row_speaks_the_choice_and_remembers() -> void:
 	var next := GameSettings.languages()[(GameSettings.languages().find("en") + 1) % GameSettings.languages().size()]
 	assert_eq(r.settings().language(), next, "a press takes the next language")
 	assert_eq(TranslationServer.get_locale(), next)
-	# what is open is re-worded at once (#593): the bottom bar's tab reads its
+	# what is open is re-worded at once: the bottom bar's tab reads its
 	# caption in the chosen language
 	var families := r.find_child("Families", true, false) as Button
 	assert_not_null(families, "the bottom bar is open")
@@ -709,7 +707,7 @@ func test_space_pauses_and_resumes_the_game() -> void:
 	assert_eq(session.clock.speed, 0, "a space typed in a text box is a space")
 	box.queue_free()
 
-## : the title screen and the pause menu carry the same settings rows
+## The title screen and the pause menu carry the same settings rows
 ## and the same Quit, and a setting turned in one is read in the other.
 func test_the_title_and_pause_menus_share_their_settings() -> void:
 	var r := _root()
@@ -729,7 +727,7 @@ func test_the_title_and_pause_menus_share_their_settings() -> void:
 		"the pause menu's row follows")
 	r.settings().set_dev_mode(was)
 
-## : the FPS row shows the frame counter whatever DEV MODE says, and the
+## The FPS row shows the frame counter whatever DEV MODE says, and the
 ## choice is remembered.
 func test_the_fps_row_shows_the_counter_apart_from_dev_mode() -> void:
 	var r := _root()

@@ -201,7 +201,6 @@ static func land(data: DataRepository, tokens: String) -> String:
 	return String(TranslationServer.translate("words.or")).join(parts)
 
 
-## The words for each of `ms`, in order.
 ## A copy of `value` with every message inside it in words: a presentation
 ## builder's card or snapshot, worded once by the screen that shows it. Arrays
 ## and Dictionaries are walked; anything else is kept as it is.
@@ -218,6 +217,7 @@ static func worded(data: DataRepository, state: GameState, value: Variant) -> Va
 	return value
 
 
+## The words for each of `ms`, in order.
 static func each(data: DataRepository, state: GameState, ms: Array) -> PackedStringArray:
 	var out := PackedStringArray()
 	for m: Variant in ms:

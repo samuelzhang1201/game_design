@@ -1,15 +1,15 @@
-// A selected regiment piece's faint glow on the 3D map's ground 
+// A selected regiment piece's faint glow on the 3D map's ground
 // (the selection is a glow under the piece, never a box or a
 // number; Map3DUnitGlow): a flat quad lying on the piece's seat under its
 // figures, depth-tested so they draw over it — a soft ring of warm light,
 // rising from nothing at `inner` (a share of the quad's half) to its brightest
 // at `peak` and fading out to the quad's rim. UV runs 0..1 across the quad.
-// smaller but BRIGHTER, a glow not an outline: the blend is
+// Small but BRIGHT, a glow not an outline: the blend is
 // PREMULTIPLIED (ALBEDO is the light added, ALPHA only a faint darkening skirt
 // that lets the crest read over a bright road; one cheap quad, no extra pass),
 // `gain` lifts the .tres `strength`, the crest runs hot toward white (`hot`)
-// and a faint haze fills inside it. A NARROW band: `inner` (0.75) to `peak`
-// (0.9) are per-piece instance uniforms set from the balance keys
+// and a faint haze fills inside it. A NARROW band: `inner` to `peak`
+// are per-piece instance uniforms set from the balance keys
 // map3d_unit_glow_inner / _peak (Map3DUnitGlow). Defaults here.
 shader_type spatial;
 render_mode unshaded, cull_disabled, blend_premul_alpha, depth_draw_never, shadows_disabled, fog_disabled;

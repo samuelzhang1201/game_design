@@ -57,7 +57,7 @@ func test_alias_reads_and_writes_the_metric() -> void:
 		6.0 / data.bal("tax_rate_per_poll_tax"), 0.0001)
 
 ## The treasury's range is the pools': the month's
-## settlement carries the chest far past the old 100 000 cap, and a clamp
+## settlement carries the chest far past 100 000, and a clamp
 ## there would turn a +10 world delta into a write-off of the difference.
 func test_the_treasury_has_room_for_the_new_scale() -> void:
 	state.metrics["treasury"] = 150000.0

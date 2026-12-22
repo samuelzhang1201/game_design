@@ -17,7 +17,7 @@ var _map3d_theme := ""
 var _map3d_military := false
 ## The realm's host, in the left column while it is open.
 var _military: MilitaryPanel
-## Whether the host holds the left column (GameRoot owns the state; this follows).
+## Whether the host holds the left column.
 var _military_view := false
 
 
@@ -54,7 +54,7 @@ func set_military_view(on: bool) -> void:
 func military_panel() -> MilitaryPanel:
 	return _military
 
-## The map shown or put away (GameRoot): it loads the built world the first
+## The map shown or put away (GameShell.sync_map_view): it loads the built world the first
 ## time it is shown, and shows the notice naming build_pack.sh without one.
 func set_map3d_view(on: bool) -> void:
 	if on:
@@ -65,7 +65,7 @@ func set_map3d_view(on: bool) -> void:
 		_map3d.deactivate()
 
 ## The theme on the 3D ground ("", "manors" or "heights") and the MILITARY
-## counters (GameRoot); kept for a view made later.
+## counters; kept for a view made later.
 func set_map3d_theme(theme_name: String, military := false) -> void:
 	_map3d_theme = theme_name
 	_map3d_military = military

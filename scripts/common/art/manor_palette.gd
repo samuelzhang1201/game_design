@@ -1,9 +1,7 @@
 class_name ManorPalette
 extends RefCounted
-## The colours the MANORS theme paints each manor (ECONOMY
-## was folded into it the same day): moved out of WorldMapView so the 2D map and the 3D map's
-## ground tint (Map3DGroundTint) read ONE palette and can never colour a
-## manor differently. Pure: every colour comes from the repository and the
+## The colours the MANORS theme paints each manor on the 3D map
+## (Map3DLayerThemes). Pure: every colour comes from the repository and the
 ## state it is given. Every value is balance.csv map_manor_* /
 ## political_palette.csv manor_*.
 
@@ -64,8 +62,8 @@ static func house_color(repo: DataRepository, state: GameState, family: String, 
 	if province == "" or MapOwnership.owner_of(repo, state, province) != mine:
 		c = c.lerp(MapPalette.named(repo, "manor_pale"), repo.bal("map_manor_foreign_pale"))
 	c = _shaded(repo, province, c)
-	# Heraldic, not pastel (second critique: pink, lemon and
-	# cyan lay over the photographic ground): every house's hue kept, its
+	# Heraldic, not pastel (pink, lemon and cyan clash with the
+	# photographic ground): every house's hue kept, its
 	# saturation scaled by map_manor_saturation and its value by
 	# map_manor_value (a tincture is deeper than a pastel).
 	if repo.balance.has("map_manor_saturation"):

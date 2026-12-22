@@ -208,7 +208,7 @@ func lit_web(l: Dictionary) -> bool:
 	return host.look(l) in ["tie", "kin"] or (host.cluster_of(a) == c and host.cluster_of(b) == c)
 
 
-## How much of a link shows, as the EYE reads it (spec §6): the selected
+## How much of a link shows, as the EYE reads it: the selected
 ## star's lineage lit (its far ties at ledger_lineage_far_fade) whatever the
 ## tab, the rest at ledger_focus_fade; at rest the court is read
 ## one person's web at a time (the player's ties lit, other ties at

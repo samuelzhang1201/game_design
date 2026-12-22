@@ -28,8 +28,7 @@ static func cell_center(repo: DataRepository, cell: Dictionary) -> Vector2:
 	return sum / float(ids.size())
 
 ## How far the cell reaches from its hub, on average: the mean distance from
-## the centre to its own vertices. Used to scatter a clump of symbols INSIDE
-## a cell rather than stacking them on its centre point.
+## the centre to its own vertices. MapEconomy.land_grid takes its bucket reach from it.
 static func cell_radius(repo: DataRepository, cell: Dictionary) -> float:
 	var ids: PackedInt32Array = cell["vertex_ids"]
 	if ids.is_empty():

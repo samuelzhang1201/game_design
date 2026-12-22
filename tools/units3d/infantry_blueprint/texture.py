@@ -1,10 +1,9 @@
-"""UV + TEXTURES for the blueprint man-at-arms (2026-09-28: 先展UV做贴图
-（钢、皮革、木头、锁子甲、盾面的磨损和颜色）). The 35 rigged pieces of
+"""UV + TEXTURES for the blueprint man-at-arms. The 35 rigged pieces of
 `Infantry` are joined into ONE mesh `infantry` (its bones and MARCH kept), each
 material's faces unwrapped into its own cell of ONE 2048 atlas, the cells
 painted (worn steel, mail rings, leather, ash wood, chipped green / white
 paint), a patina and grime baked over the whole figure in object space so it
-runs across seams, the rubbed edges lightened, and the ambient occlusion
+runs across seams, and the ambient occlusion
 multiplied in with rust in the crevices. Reuses hand_weather.py's library.
 
   blender -b infantry_blueprint_model.blend --python texture.py -- OUT.blend
@@ -14,7 +13,7 @@ from mathutils import Matrix
 
 SRC = "/Users/samuelzhang/game_design/tools/units3d/infantry_blueprint/"
 OUT = sys.argv[sys.argv.index("--") + 1]
-os.environ.setdefault("NO_ETCH", "1")                    # the plain plate (B) was chosen
+os.environ.setdefault("NO_ETCH", "1")                    # the plain plate, not the etched
 KIT = SRC + "swatches/"   # the material swatches (overview_4_materials)
 # The armour dirtied and aged, not clean and bright; no environment mirror on the steel.
 # AGE=A a field harness, worn and dulled; AGE=B campaign-worn, grimy, rust in every crevice
@@ -26,10 +25,10 @@ AGED = {"A": dict(rgb="0.50,0.48,0.45", rough="0.56", edge="0.62,0.61,0.58", pat
         "B": dict(rgb="0.44,0.41,0.37", rough="0.64", edge="0.56,0.55,0.52", patina=(0.55, 0.98), grime=0.48,
                   ao=0.46, rust=0.55)}[AGE]
 # no rubbed-bright edges: Cycles' pointiness is per VERTEX, and on a low-poly plate one sharp corner
-# lit a whole quad into a pale square (and dirt, not polish, was asked for)
+# lights a whole quad into a pale square
 os.environ["EDGE_WEAR"] = ""
 os.environ.setdefault("STEEL_RGB", AGED["rgb"])
-os.environ.setdefault("STEEL_ROUGH", AGED["rough"])       # dull: the sky no longer mirrored in the plate
+os.environ.setdefault("STEEL_ROUGH", AGED["rough"])       # dull: the plate must not mirror the sky
 GREEN = (0.07, 0.20, 0.09)                               # the shield's paint AND the cloak, LINEAR
 FADE = 0.20                                               # how far the paint is sun-faded toward grey
 FADED = tuple(g * (1 - FADE * 0.4) + f * FADE * 0.4 for g, f in zip(GREEN, (0.36, 0.38, 0.33)))   # the paint's mean
@@ -65,7 +64,7 @@ code = open(SRC + "hand_weather.py").read().rsplit("\nmain()", 1)[0]
 for a, b in (("elements[0].color = (0.70, 0.64, 0.58, 1)", "elements[0].color = (%.2f, %.2f, %.2f, 1)" % (AGED["patina"][0], AGED["patina"][0] * 0.93, AGED["patina"][0] * 0.85)),
              ("elements[1].color = (1.06, 1.05, 1.03, 1)", "elements[1].color = (%.2f, %.2f, %.2f, 1)" % ((AGED["patina"][1],) * 3)),
              ("c = c * (1 + fbm(h, w, 48, 3)[..., None] * 0.10)", "c = c * (1 + fbm(h, w, 48, 3)[..., None] * 0.05)"),   # finer: islands differed
-             ("rough = np.clip(base_rough + fbm(h, w, 8, 4) * 0.25", "rough = np.clip(base_rough + fbm(h, w, 8, 4) * 0.06"),   # broad roughness broke at seams
+             ("rough = np.clip(base_rough + fbm(h, w, 8, 4) * 0.25", "rough = np.clip(base_rough + fbm(h, w, 8, 4) * 0.06"),   # broad roughness breaks at seams
              ('grime.inputs["To Min"].default_value = 0.62', 'grime.inputs["To Min"].default_value = %.2f' % AGED["grime"]),
              ("AO_FLOOR = 0.52", "AO_FLOOR = %.2f" % AGED["ao"]),
              ("c[..., :3] * k * (1 - 0.35 * occl) + rust * 0.35 * occl * k", "c[..., :3] * k * (1 - %.2f * occl) + rust * %.2f * occl * k" % (AGED["rust"], AGED["rust"])),
@@ -75,7 +74,7 @@ for a, b in (("elements[0].color = (0.70, 0.64, 0.58, 1)", "elements[0].color = 
               '        bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.006, scale_to_bounds=False)\n'
               '        bpy.ops.uv.pack_islands(rotate=True, margin=0.004)   # smart_project left most of each cell empty'),
              # FACE select with UV sync: in vertex mode the faces of a neighbouring material that share
-             # every vertex came along, and were unwrapped and packed over the cell already placed
+             # every vertex come along, and are unwrapped and packed over the cell already placed
              ('        bpy.ops.object.mode_set(mode="EDIT")\n        bpy.ops.mesh.select_all(action="DESELECT")',
               '        bpy.ops.object.mode_set(mode="EDIT")\n        bpy.ops.mesh.select_mode(type="FACE")\n'
               '        bpy.context.scene.tool_settings.use_uv_select_sync = True\n        bpy.ops.mesh.select_all(action="DESELECT")'),
@@ -317,7 +316,7 @@ def shield_paint(nt, colour):
 
 
 def steel_grime(nt, colour):
-    """2026-09-29: 做脏做旧. Over the patina, in object space so it runs across seams:
+    """Dirt and age over the patina, in object space so it runs across seams:
     rust spots, rain streaks running down, and broad dirty blotches."""
     Lk = nt.links.new
     tc = nt.nodes.new("ShaderNodeTexCoord")
@@ -351,7 +350,7 @@ def steel_grime(nt, colour):
         return n.outputs["Value"]
     stretch = nt.nodes.new("ShaderNodeVectorMath"); stretch.operation = "MULTIPLY"
     Lk(P, stretch.inputs[0]); stretch.inputs[1].default_value = (14.0, 14.0, 1.0)       # long streaks down the plate
-    c = mixc(colour, (0.24, 0.21, 0.17), scale(rng(noise(P, 5.0), 0.55, 0.75), 0.30 * GRIME))       # dirty blotches (darker read as holes)
+    c = mixc(colour, (0.24, 0.21, 0.17), scale(rng(noise(P, 5.0), 0.55, 0.75), 0.30 * GRIME))       # dirty blotches (darker reads as holes)
     c = mixc(c, (0.12, 0.10, 0.08), scale(rng(noise(stretch.outputs["Vector"], 3.0, 4.0), 0.55, 0.70), 0.35 * GRIME))   # streaks
     c = mixc(c, (0.20, 0.095, 0.04), scale(rng(noise(P, 22.0, 8.0), 0.64, 0.72), 0.85 * GRIME))      # rust spots
     return c
@@ -444,9 +443,9 @@ def build_atlas():
     H = CELL // 2
     # steel: the aged tint (steel_tile) carrying D1's scratches, pits and dull patches, 3 x 3 over its cells
     c, r, m = L["steel_tile"](3 * CELL, 3 * CELL)
-    d1 = detail(swatch("D1_steel_worn.png", CELL, 3), 0.6, highpass=6)   # fine scratches only: coarser broke at seams
+    d1 = detail(swatch("D1_steel_worn.png", CELL, 3), 0.6, highpass=6)   # fine scratches only: coarser breaks at seams
     # metallic well under 1: in the game's sky light a fully metallic dark plate reads BLACK at a
-    # piece's 30 px (the cavalry paid for this once, README); STEEL_METAL brackets it
+    # piece's 30 px; STEEL_METAL brackets it
     m = np.full_like(m, float(os.environ.get("STEEL_METAL", "0.25")))
     put("steel", (np.clip(c * d1, 0, 1), np.clip(r + (1 - d1[..., 0]) * 0.5, 0.2, 0.95), m))
     mail = swatch("D6b_mail.png", CELL // 3 + 1, 3)[:CELL, :CELL]
@@ -469,7 +468,7 @@ def build_atlas():
     put("brass", (np.clip(brass, 0, 1), np.clip(0.42 + L["fbm"](H, H, 16, 3) * 0.2, 0.25, 0.75), np.full((H, H), 1.0, np.float32)))
     ys, xs = box("leather")
     yd, xd = box("leather_dark")
-    col[yd, xd, :3] = col[ys, xs, :3] * np.array([0.82, 0.68, 0.58], np.float32)   # dark brown (0.5 read black on the map)
+    col[yd, xd, :3] = col[ys, xs, :3] * np.array([0.82, 0.68, 0.58], np.float32)   # dark brown (0.5 reads black on the map)
     mr[yd, xd] = mr[ys, xs]
     mr[yd, xd, 1] = np.clip(mr[ys, xs, 1] + 0.1, 0, 1)
 

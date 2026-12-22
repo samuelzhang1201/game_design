@@ -34,7 +34,7 @@ static func height_m(repo: DataRepository, fov_deg: float, view_h_px: float, ref
 	return repo.bal("map3d_unit_ref_px") * Map3DGeometry.metres_per_pixel(maxf(ref_m, 1.0), fov_deg, view_h_px)
 
 
-## A piece ({node, anims}) shown or hidden; its AnimationPlayers run only while
+## A piece shown or hidden; its AnimationPlayers run only while
 ## it is shown (under the LEDGER or the WAR ROOM the view stops).
 static func show_piece(piece: Map3DPiece, on: bool, animate: bool = true) -> void:
 	piece.build.node.visible = on
@@ -53,7 +53,7 @@ static func as_counters(repo: DataRepository, meta: Dictionary, camera_distance_
 
 
 ## That height as a scale on the model's own metres, times `size`
-## (data/screens/map3d/army_art.csv): one arm may stand bigger than the rest (all 1 now).
+## (data/screens/map3d/army_art.csv): one arm may stand bigger than the rest.
 static func scale_for(repo: DataRepository, fov_deg: float, view_h_px: float, ref_m: float,
 		model_h_m: float, size: float = 1.0) -> float:
 	if model_h_m <= 0.0:

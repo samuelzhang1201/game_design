@@ -5,8 +5,7 @@ extends Control
 ## and window as the pause menu (GameRoot hands both menus their rows).
 ## Start Game and
 ## Space both begin the reign at once with the founding names: the realm and
-## the ruler are not customised (the character-creation
-## panel is gone).
+## the ruler are not customised.
 
 ## This view's session: the nearest provider above it, found once as the view
 ## enters the tree (Session.of). A node used before it enters is handed it.
@@ -27,7 +26,7 @@ var quit: Button = null
 
 var _menu_col: BoxContainer
 var _status: Label
-## THE LIVING REALM (title plan A): the live map behind the
+## THE LIVING REALM: the live map behind the
 ## title (null without a built world), the reign it shows, and the words that
 ## fade as the camera sweeps in.
 var _realm: TitleRealm
@@ -81,8 +80,8 @@ func _dress_leather() -> void:
 	frame.name = "Page"
 	UiPalette.setup_frame(frame)
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# The painted page by candlelight (second critique: a
-	# bright parchment title screen before a dark-leather game): dimmed by
+	# The painted page by candlelight (bright
+	# parchment would clash with the dark-leather game): dimmed by
 	# the paper alone (menu_page.gdshader), the menu a leather window over it like the game's own.
 	if session != null and session.kernel.data != null:
 		var mat := ShaderMaterial.new()
@@ -119,8 +118,7 @@ func _build_menu() -> void:
 	_menu_col.add_child(rule)
 	var start := _menu_button(Words.say(session.kernel.data, session.kernel.state, "ui.menu.start"), _start, "StartGame")
 	# The screen's one primary action, said where the player looks for it
-	# rather than in a footer line (the footer read as a
-	# debug hint).
+	# rather than in a footer line.
 	UiPalette.primary_button(start, 18)
 	start.tooltip_text = Words.say(session.kernel.data, session.kernel.state, "ui.menu.start_tip")
 	_menu_col.add_child(start)
@@ -190,14 +188,6 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		reword()
 
-## THE LIVING REALM as a hero (after a web hero
-## given): the live capital turning full-bleed behind three layers of shade
-## (the scene's Shade); top left the crown's arms and house, top right the
-## settings and Quit as words in a dark pill and the music as a speaker;
-## bottom left the tagline, the name in two lines, the game's first line and
-## the two ways in — Take the Throne a cream pill, Continue the Chronicle a
-## word; bottom right the place, like a painting's label. Every look is the
-## scene's; this fills the words and wires the rows.
 ## The title's own lines in the current language: the tagline and the
 ## caption under the realm (again on a language change).
 func reword() -> void:
@@ -211,6 +201,13 @@ func reword() -> void:
 	($Caption/When as Label).text = Words.say(session.kernel.data, session.kernel.state, "ui.menu.caption_when", {"season": cap["season"]})
 
 
+## THE LIVING REALM as a hero: the live capital turning full-bleed behind three layers of shade
+## (the scene's Shade); top left the crown's arms and house, top right the
+## settings and Quit as words in a dark pill and the music as a speaker;
+## bottom left the tagline, the name in two lines, the game's first line and
+## the two ways in — Take the Throne a cream pill, Continue the Chronicle a
+## word; bottom right the place, like a painting's label. Every look is the
+## scene's; this fills the words and wires the rows.
 func _fill_living_title() -> void:
 	_preview = CampaignFactory.new_campaign(session.kernel.data, int(session.kernel.data.bal("ui_title_seed")))
 	if _preview == null:

@@ -1,6 +1,6 @@
 class_name Map3DLayerThemes
 extends RefCounted
-## MANORS and HEIGHTS on the 3D ground ():
+## MANORS and HEIGHTS on the 3D ground:
 ## the patched Terrain3D shader (Map3DGroundTint) with its field
 ## map, MANORS' LUT of each cell's ManorPalette colour and the cell edges
 ## (Lines/ManorEdges), HEIGHTS' heat mix. One theme at a time. The theme is
@@ -190,8 +190,8 @@ func _build_lut() -> void:
 		_tint_mat.call("set_shader_param", "lut_size", lut)
 
 
-## The cell edges (ManorPalette.edges, the 2D map's own) as constant-width
-## ribbons on the relief, in the 2D map's manor_line ink, alpha and width.
+## The cell edges (ManorPalette.edges) as constant-width
+## ribbons on the relief, in lines/manor_edge.tres's ink, alpha and width.
 ## Geometry: laid once, hidden until MANORS.
 func _lay_manor_edges() -> void:
 	var repo := ctx.repo

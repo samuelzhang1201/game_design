@@ -1,6 +1,6 @@
 class_name RealmDashboard
 extends VBoxContainer
-## The left column's default content: the player's
+## The realm's card in the left column (the top bar's Crown asks for it): the player's
 ## own realm at a glance — resources as icons with tooltips, the temper of
 ## the realm as bars, the people as a pie, the host by unit type, and the
 ## largest provinces — all kernel truth, refreshed on every state change.
@@ -12,8 +12,8 @@ extends VBoxContainer
 var session: Session
 
 const RESOURCES := ["treasury", "grain", "population", "army"]
-## The army's drill joined the temper when the top bar gave up everything
-## but the purses.
+## The realm's temper, the army's drill among it (the top bar holds only the
+## purses).
 const TEMPER := ["unrest", "legitimacy", "army_quality", "peasant_contentment", "church_opinion"]
 
 var _title: Label
@@ -28,8 +28,8 @@ var _provinces: BarChart
 var _sub: Label
 var _people_line: Label
 var _host_line: Label
-## The card scrolls inside the column (it had outgrown it: its foot ran under
-## the news bar), so its sections live in _body under _scroll.
+## The card scrolls inside the column (it is taller than it), so its sections
+## live in _body under _scroll.
 var _scroll: ScrollContainer
 var _body: VBoxContainer
 ## Emitted when what is written on the card grows or shrinks (the war table
@@ -66,8 +66,8 @@ func _ready() -> void:
 	for key in RESOURCES:
 		_resource_values[key] = _body.get_node("Resources/Pair_%s/Value_%s" % [key, key])
 		var cap: Label = _body.get_node("Resources/Pair_%s/Name_%s" % [key, key])
-		# Each figure names itself under it (second
-		# critique); on the report in the paper's lower case
+		# Each figure names itself under it; on the report in
+		# the paper's lower case
 		cap.visible = named_figures
 		var word := Words.icon_label(session.kernel.data, key, key)
 		cap.text = word.to_lower() if table else word
@@ -116,7 +116,7 @@ func refresh() -> void:
 	for u in host:
 		troops += float(host[u])
 	_resource_values["army"].text = compact(troops)
-	# Temper: four 0-100 gauges in one hue; unrest reads red as it climbs.
+	# Temper: 0-100 gauges in one hue; unrest reads red as it climbs.
 	var temper: Array = []
 	for key in TEMPER:
 		var label := Words.icon_label(data, key, key)

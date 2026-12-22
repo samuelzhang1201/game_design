@@ -1,5 +1,4 @@
-"""House placement for the 3D map's settlements (spec 2026-09-20 §1, redesign
-2026-09-20: lanes, not a jittered grid — ruling below).
+"""House placement for the 3D map's settlements: lanes, not a jittered grid.
 
 Pure: given a burg, the tuning rules, the type table and the bake's own
 vertex-resolution masks, it returns the houses of one cluster with their
@@ -11,12 +10,10 @@ writes the CSV.
 land mask the footprint was multiplied by, so nothing downstream can place a
 house the footprint did not claim.
 
-Verbatim, on the first cut (an evenly-spaced jittered grid with a
-radial density falloff — even specks, no negative space): "你不需要实时严格的计
-算房屋数量，你只需要根据定居点种类不同生成这几种种类的定居点房屋密度即可！房屋的
-位置也可以生成在不同的位置，但不需要每次都重新计算。房屋的摆放要凸显中世纪那种风
-格，紧凑杂乱，形成巷子，高低层次不齐" — the count is a target per settlement
-GROUP now, not derived from population, and the layout GROWS A LANE NETWORK
+The count is a target per settlement GROUP, never derived from population, and
+the positions are baked once, never recomputed. A town must look medieval —
+compact, messy, lanes between the houses, uneven heights — so the layout
+GROWS A LANE NETWORK
 out from the centre first, then packs house rectangles along its frontage,
 then fills whatever block remains between lanes: compact, messy, with real
 negative space (the lanes themselves) and uneven roofs (`height_scale`).
@@ -49,7 +46,7 @@ def house_count(burg, rules):
 
 def house_m2_each(burg, rules):
     """The ground a house is given, in square metres — PER GROUP
-    (`house_m2_each_<group>`), the village value the fallback (2026-09-21, density v4). One shared density could not serve both ends:
+    (`house_m2_each_<group>`), the village value the fallback. One shared density could not serve both ends:
     a settlement at full fill has exactly this much ground per house BY
     CONSTRUCTION, so the value a small awkward village site needs to fill
     at all (loose) is the very value that would leave a capital — which
@@ -63,14 +60,7 @@ def house_radius_m(burg, rules):
     """The cluster's own radius: derived straight from the group's fixed
     house COUNT and that group's per-house density — never from population,
     and never through the footprint. r = sqrt(count * m2_each / pi), the
-    radius of a circle whose area holds `count` houses at that density.
-
-    v1/v2 had this backwards: the house count was already fixed per GROUP
-    (the ruling) while the cluster's radius came from a
-    population-driven footprint formula via house_radius_ratio. The two are
-    unrelated, so the density — count / (ratio * r_foot)^2 — was whatever
-    they happened to produce, and shrinking the footprint simply forced the
-    ratio up to keep the houses fitting, cancelling the shrink."""
+    radius of a circle whose area holds `count` houses at that density."""
     return math.sqrt(max(house_count(burg, rules), 0) * house_m2_each(burg, rules) / math.pi)
 
 
@@ -78,8 +68,8 @@ def footprint_radius_m(burg, rules):
     """The built ground's radius — the same formula bake_world.py uses; kept
     here so this module stands alone, and asserted equal by the bake's test.
     The house cluster grown out by a buffer ring, `house_built_share` the
-    cluster's own share of it: the footprint is DOWNSTREAM of the houses
-    now, not the other way around."""
+    cluster's own share of it: the footprint is DOWNSTREAM of the houses,
+    not the other way around."""
     return house_radius_m(burg, rules) / rules["house_built_share"]
 
 
@@ -96,8 +86,8 @@ def _square_reach(types, group, rules, code=""):
 
 
 def cluster_radius_m(burg, rules, types):
-    """house_radius_m grown by the landmark's open square (house_plaza_m,
-    2026-09-25): the houses keep the ground their group's density gives
+    """house_radius_m grown by the landmark's open square (house_plaza_m):
+    the houses keep the ground their group's density gives
     them, and the square is added to it rather than taken out of it."""
     r = house_radius_m(burg, rules)
     reach = _square_reach(types, str(burg.get("group", "village")), rules, str(burg.get("burg_code", "")))
@@ -124,7 +114,7 @@ def landmark_height_scale(row, rules):
     """A landmark stands house_height_max tall — the tallest thing in its
     settlement — unless its row names its own `landmark_height_scale`: a
     Tripo palace is modelled in true proportion, and stretched 1.5x upright
-    its towers read thin and false (2026-09-30: 宫殿…太失真了)."""
+    its towers read thin and false."""
     own = str(row.get("landmark_height_scale", "") or "").strip()
     return float(own) if own else float(rules["house_height_max"])
 
@@ -134,8 +124,8 @@ def _pick(rng, types, role, group, t=0.0, rules=None):
     (0 the core, 1 the rim of the cluster): past `house_rim_frac` a type's
     `rim_mul` scales its weight (cottages crowd the edge, townhouses thin
     out); inside it a type the group does NOT allow may stray in by its
-    `stray_weight` (a workshop in a village's core), 2026-10-10: more
-    house variants. A table without those columns draws as it always did."""
+    `stray_weight` (a workshop in a village's core). A table without those
+    columns draws by `weight` alone."""
     rim = t >= float((rules or {}).get("house_rim_frac", 1.0))
     keys, ws = [], []
     for k in sorted(types):
@@ -165,7 +155,7 @@ def palette_of(code, salt, palettes):
 
 def assign_variants(rows, code, rules, types):
     """Give every row of one settlement its `wall` and `roof` tint index
-    (2026-10-10: the houses repeat too much): the settlement wears one
+    so that its houses do not repeat: the settlement wears one
     wall palette and one roof palette (palette_of), each house a colour of
     those, and no house takes the (type, wall, roof) of another within
     `house_variant_clear_m` while another pair of the palette is free.
@@ -209,19 +199,17 @@ def identical_neighbours(rows, clear):
 
 def _pick_landmark(types, group, code=""):
     """The building at a settlement's centre: a landmark of the HIGHEST rank
-    its group allows, never a weighted draw across ranks (2026-09-22,
-    要改成按等级固定).
+    its group allows, never a weighted draw across ranks.
 
-    Since density v5 compressed the per-group house counts to 100/80/50/30/20,
-    the centrepiece is the only thing left that tells a capital from a town —
-    and a weighted draw among every allowed landmark undid exactly that:
-    measured over the pack, 4 of the 7 capitals drew a plain church, which is
-    what a TOWN shows, and one drew a chapel, which is what a VILLAGE shows.
+    The per-group house counts lie close together (house_count_<group>), so
+    the centrepiece is what tells a capital from a town — and a weighted draw
+    among every allowed landmark would give most capitals a plain church,
+    which is what a TOWN shows, or a chapel, which is what a VILLAGE shows.
     Ranking by `min_group` gives capital → palace, city → church tower,
     town and fort → church, village → chapel.
 
-    Several landmarks of that one rank are VARIANTS (2026-09-30: the
-    church and the palace keep every Tripo version, 全部用作variant … 增加多样性):
+    Several landmarks of that one rank are VARIANTS (the
+    church and the palace keep every Tripo version):
     the settlement's `code` picks one by weight through its stable _seed, so
     the same burg shows the same building every bake. Without a code, weight
     then name decide, as before."""
@@ -266,7 +254,7 @@ def _footprint_drop(height, vx, vy, half, yaw_deg, vw, vh):
     """How far the ground falls across a building's own rotated rectangle
     (`half` = (half_depth, half_width), metres) centred on vertex (vx, vy):
     highest minus lowest of a 3 x 3 grid over it. The runtime stands a house
-    on its HIGHEST ground and builds a foundation down to its lowest (2026-09-24: 不可以被地面遮住部分), so this drop is that foundation's height."""
+    on its HIGHEST ground and builds a foundation down to its lowest, so no part of it is hidden by the ground: this drop is that foundation's height."""
     (fx, fz), (rx, rz) = _axes(yaw_deg)
     hd, hw = half
     ys = []
@@ -297,15 +285,15 @@ def _find_landmark_spot(cx, cy, land, vw, vh, shore_m, bound_m, on_water=None, d
     nothing within it passes ("never in the sea" is structural even for the
     landmark).
 
-    `on_water(vx, vy)` refuses a river as well (2026-09-21): Azgaar puts a
+    `on_water(vx, vy)` refuses a river as well: Azgaar puts a
     riverside burg's own centre ON its river, so the one building that is
     NOT placed by the house passes — the palace, the church, the chapel a
-    settlement is read by — was the one standing in the water.
+    settlement is read by — would be the one standing in the water.
 
     `drop(vx, vy)` is how far the ground falls across the landmark's own
-    footprint there (2026-09-24: 不可以被地面遮住部分 — the runtime
+    footprint there (the runtime
     stands it on its highest ground over a foundation down to its lowest,
-    and a church across a 155 m fall stood on a tower of stone). The nearest
+    and a church across a 155 m fall would stand on a tower of stone). The nearest
     spot within `max_drop` wins; when none is, the flattest spot searched."""
     def _ok(vx, vy):
         if not (0 <= vx < vw and 0 <= vy < vh):
@@ -355,16 +343,13 @@ def _rects_too_close(ax, az, ahalf, ayaw, bx, bz, bhalf, byaw, gap):
     the separating axis theorem over each box's own two edge normals — a
     circle-distance bound is not tight enough for rotated rectangles (two
     boxes can sit closer, corner to corner, than the sum of their
-    half-widths would suggest along an axis), which is why the "current
-    algorithm" this replaces read as gapped: it was really testing circles.
+    half-widths would suggest along an axis).
 
     `ahalf` / `bhalf` are (half_depth, half_width): half extents along the
     building's own FACING axis and across it, the pair `half_extents()`
-    returns. A scalar is accepted as a square, which is what this took
-    before the types carried a depth (density v5, 2026-09-21 —
-    a square of the LONG side reserved a 14 x 14 m plot for a 14 x 10 m
-    cottage, so a third of every settlement's ground was air the packer
-    had already spent and no density could win it back)."""
+    returns. A scalar is accepted as a square, for a type with no depth (a
+    square of the LONG side reserves a 14 x 14 m plot for a 14 x 10 m
+    cottage: a third of the ground is air the packer has already spent)."""
     aux, auz = _axes(ayaw)
     bux, buz = _axes(byaw)
     ad, aw = (ahalf, ahalf) if np.isscalar(ahalf) else ahalf
@@ -389,7 +374,7 @@ def half_extents(row):
 
     `width_m` / `depth_m` are MEASURED off the built mesh (they are written
     by tools/map3d/scale_houses.py, like height_m); a table that carries
-    neither falls back to the square of footprint_m this used to assume."""
+    neither falls back to the square of footprint_m."""
     w = float(row.get("width_m") or 0.0) or float(row["footprint_m"])
     d = float(row.get("depth_m") or 0.0) or float(row["footprint_m"])
     return 0.5 * d, 0.5 * w
@@ -511,9 +496,9 @@ def _nearest_lane(lanes, x, z):
             else:
                 # a plain min/max, not np.clip: this runs in _nearest_lane's
                 # innermost loop, potentially thousands of times per call
-                # once the ring quotas make the fill try far more
+                # as the ring quotas make the fill try far more
                 # candidates than a flat cap would, and a
-                # scalar np.clip's array-wrapping overhead dominated a
+                # scalar np.clip's array-wrapping overhead dominates a
                 # profile of that (13M calls, ~14s) for no numeric benefit
                 t = min(1.0, max(0.0, ((x - x0) * dx + (z - z0) * dz) / seg_len2))
                 px, pz = x0 + t * dx, z0 + t * dz
@@ -597,7 +582,7 @@ def landmark_centre(burg, rules, types, land, height, k, vw, vh, wet=None):
 
 
 def level_pad(height, vx, vy, half, yaw_deg, rules, land=None, wet=None):
-    """Level the ground under a landmark and its square IN PLACE (2026-09-25: a palace on a hillside stood on a tower of its own stone
+    """Level the ground under a landmark and its square IN PLACE (a palace on a hillside would stand on a tower of its own stone
     footing and read as a skyscraper): every vertex inside the landmark's
     rectangle grown by house_plaza_m and one vertex takes the mean height
     there — cut on the uphill side, fill on the downhill — and the ground
@@ -683,12 +668,11 @@ def _port_bearing(vx, vy, rules, height, sea_y, water):
 
 
 def port_plain(burg, height, vx, vy, rules, types, sea_y, water, land=None, wet=None):
-    """Lower a cliff port onto a coastal plain IN PLACE (2026-10-12, R9
-    and R18: 所有在悬崖边的定居点…改为非悬崖，平原即可 — every cliff-edge
-    port stands on plain ground and takes the timber pier).
+    """Lower a cliff port onto a coastal plain IN PLACE: a cliff-edge
+    port stands on plain ground and takes the timber pier.
 
     A port is lowered when its harbour bearing (_port_bearing) rises over
-    pier_max_shore_m, OR when its built ground (cluster_radius_m /
+    pier_max_shore_m, OR — while port_plain_lofty is 1 — when its built ground (cluster_radius_m /
     house_built_share round its landmark at `vx`, `vy`) stands, by its median,
     pier_stair_town_rise_m or more over the sea though a low shore is in reach
     (a town on a cliff top). Its built ground and a corridor from there to the
@@ -804,9 +788,9 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
     The layout, centred on the landmark's own spot (which moves off water
     or a slope; the houses move with it): an open square round the
     landmark (house_plaza_m) ringed by a lane, a branching lane network
-    grown out from the centre, and houses packed
-    house rectangles along its frontage (both sides, oriented to face the
-    lane), then fill whatever block is left between lanes with a jittered
+    grown out from the centre, house rectangles packed
+    along its frontage (both sides, oriented to face the
+    lane), then whatever block is left between lanes filled with a jittered
     close-spaced grid — oriented to the nearest lane, not spun independently
     — until the group's target count is reached or candidates run out.
 
@@ -841,9 +825,8 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
         landmark, yaw0, spot = site
     if landmark is not None and spot is None:
         return []
-    # THE SETTLEMENT STANDS ROUND ITS LANDMARK (the capital's palace had been moved 59 m off its burg's
-    # point onto level ground and every house was still packed round the
-    # point, all to one side of it). Everything below is laid out in a frame
+    # THE SETTLEMENT STANDS ROUND ITS LANDMARK, not round its burg's point (a palace moved 59 m
+    # onto level ground would have every house to one side of it). Everything below is laid out in a frame
     # centred on the landmark's own spot, and shifted back at the end.
     lx, lz = spot if spot is not None else (0.0, 0.0)
     cx, cy = cx + lx / VERTEX_M, cy + lz / VERTEX_M
@@ -872,12 +855,10 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
     vrng = np.random.default_rng(_seed(code + "|stretch"))
 
     # Filling greedily nearest-first up to a flat
-    # n_target and then stopping cuts a hard circle -- full density right up
+    # n_target and then stopping would cut a hard circle -- full density right up
     # to whatever radius the count happens to run out at, then NOTHING,
-    # however far short of r_house that falls (measured: a capital's fill
-    # stopped at 220 m of its own 342 m r_house). A budget this much smaller
-    # than the disc it's spent in was never going to reach the rim at max
-    # density anyway, so instead of one flat budget the target is split into
+    # however far short of r_house that falls. So
+    # instead of one flat budget the target is split into
     # house_edge_rings concentric quotas, richest at the centre and thinning
     # by house_edge_falloff_gamma toward the rim -- even where the outer
     # rings' own quotas round down to a handful or to zero (a village's 8
@@ -903,10 +884,10 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
         guard += 1
     ring_counts = [0] * n_rings
 
-    # Lane frontage alone was supplying essentially
-    # the WHOLE target (measured: 399 of a capital's 400) before block fill
-    # ever got a slot, so the blocks between lanes stayed empty and the town
-    # read as a starburst of strings rather than a compact, messy mass.
+    # Lane frontage alone can supply essentially
+    # the WHOLE target before block fill ever gets a slot, and then the blocks
+    # between lanes stay empty and the town
+    # reads as a starburst of strings rather than a compact, messy mass.
     # house_frontage_share caps what frontage may take of EACH ring's own
     # quota (not a single flat share of the total), so the cap works WITH
     # the edge-feathering rings rather than against them -- a ring's leftover
@@ -968,7 +949,7 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
                 return False
         # taper size AND height into the rim ("visibly smaller and lower",
         # not merely sparser) -- against
-        # the nominal r_house, which the ring quotas now genuinely reach
+        # the nominal r_house, which the ring quotas reach
         t = float(np.clip(d / max(r_house, 1e-6), 0.0, 1.0))
         base_h = hmax - span * t
         hj = float(rules.get("house_height_jitter", 0.3))
@@ -1064,19 +1045,18 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
     # unlike a single flat budget that shortfall is not automatically spent
     # elsewhere -- so if there is still room after both quota-gated passes,
     # spend it on whatever ring still has candidates, favouring the nearest
-    # (frontage) then whatever is left (infill), same as the very first
-    # design before ring quotas existed. This only ever runs once the
+    # candidate. This only ever runs once the
     # quota-respecting passes above have genuinely exhausted every ring's
     # own allowance or its own ground -- a settlement with room to spare
     # never reaches here (both loops break out via sum(ring_counts) >=
-    # n_target on their very first check, no different from before)
+    # n_target on their very first check)
     # infill runs first here: frontage already had first pick of every ring
     # in pass 2 above, so handing the quota-respecting shortfall to infill
     # FIRST means frontage's uncapped top-up (next) only ever receives what
     # infill genuinely could not place (a block too small, ground infill
-    # refuses) -- reversed, frontage's untried candidates soaked up nearly
-    # every leftover slot before infill got a turn, measured at 60-72% real
-    # frontage share against a 0.45 target
+    # refuses) -- reversed, frontage's untried candidates soak up nearly
+    # every leftover slot before infill gets a turn, far past
+    # house_frontage_share
     if sum(ring_counts) < n_target:
         _infill_pass(enforce_quota=False)
     if sum(ring_counts) < n_target:
@@ -1098,23 +1078,22 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
         if fine_step > 1e-6:
             _infill_pass(enforce_quota=False, candidates=_build_grid(fine_step))
 
-    # 3d. LAST-RESORT RELAXED FOOTPRINT: diagnosed
-    # a second, DIFFERENT cause on a real settlement (chawbigdon, a city):
+    # 3d. LAST-RESORT RELAXED FOOTPRINT: a settlement can also fall short
+    # for a second, DIFFERENT cause (seen at chawbigdon, a city):
     # not water, not slope (both fine everywhere in its disc), but the
-    # footprint/built-ground mask itself sat at ~0.48 at the settlement's OWN
-    # centre and only fell further outward -- the built-ground fray
+    # footprint/built-ground mask itself sits at ~0.48 at the settlement's OWN
+    # centre and only falls further outward -- the built-ground fray
     # (bake_world.py's own footprint_edge_noise, out of this module's scope)
-    # landed low across this settlement's whole disc, on land that is
+    # lands low across this settlement's whole disc, on land that is
     # otherwise flat, dry and unremarkable. No amount of denser sampling
-    # helps here (100% of even the fine grid failed on foot_min alone), so
+    # helps here (100% of even the fine grid fails on foot_min alone), so
     # this is the one hard-coded relaxation: only in this absolute last
     # resort, only after every other pass and the fine grid have all failed,
     # house_foot_min is scaled down by house_small_site_foot_min_ratio. A
-    # settlement whose disc is genuinely too steep (verified separately:
-    # apton, aringham -- 100% slope failures well past the threshold, not a
-    # foot_min problem) is correctly left at its landmark: this never
+    # settlement whose disc is genuinely too steep
+    # is correctly left at its landmark: this never
     # touches the slope or shore tests, so a real cliff or a real sea still
-    # refuses a house exactly as before.
+    # refuses a house.
     if sum(ring_counts) < n_target:
         relaxed_foot_min = rules["house_foot_min"] * float(rules["house_small_site_foot_min_ratio"])
         fine_step = plot_step * float(rules["house_small_site_grid_ratio"])
@@ -1214,7 +1193,7 @@ def wall_ring(rows, types, rules, centre, dry_at=None, river_at=None):
     wall_river_pull_m back, short of where `river_at` (a river's channel)
     begins, past the spread — so the wall runs along the shore and a river's
     near bank, crosses a river that runs through the town (fortify's water
-    gate), and CLOSES (2026-10-05: 有城墙必须要合拢), never inside a
+    gate), and always CLOSES, never inside a
     building's own corner; the pulled-back line is eased, only inwards.
     Returns the ring's points, offsets in metres."""
     n = max(int(rules["wall_bins"]), 8)
@@ -1269,7 +1248,7 @@ def fortify(burg, rows, rules, types, land, wet, k, vw, vh, roads, height=None):
     or a gate. The line keeps wall_shore_m back from the sea,
     off a river's water and, given `height`, back from ground steeper than
     wall_max_slope — a cliff's edge, where a module sheared over the drop
-    stood as a stretched screen (wall_ring) — so the circuit is whole: no
+    would stand as a stretched screen (wall_ring) — so the circuit is whole: no
     module is ever left out. Every row faces OUT
     (yaw puts the module's front, +Z, along its outward normal). `roads` are
     polylines of offsets in metres from the burg's point. [] for a settlement
@@ -1290,8 +1269,8 @@ def fortify(burg, rows, rules, types, land, wet, k, vw, vh, roads, height=None):
 
     def dry(x, z):
         # the coast's land with a shore buffer, as a house's own test (_dry):
-        # at the bare point a module on the shore's last vertex stood in a
-        # cell the game counts as sea (the cell index is 50 m a pixel, the
+        # at the bare point a module on the shore's last vertex can stand in
+        # a cell the game counts as sea (the cell index is 50 m a pixel, the
         # bake 20)
         vx, vy = bx + x / VERTEX_M, bz + z / VERTEX_M
         return _on_land(land, None, vx, vy, vw, vh) and _dry(land, vx, vy, vw, vh, shore) and \
@@ -1378,7 +1357,7 @@ def fortify(burg, rows, rules, types, land, wet, k, vw, vh, roads, height=None):
     return out
 
 
-# a cliff harbour (pier_cliff) where a port's shore is a
+# A cliff harbour (pier_cliff, while pier_cliff_landings is 1) where a port's shore is a
 # cliff — the capital's first — and SHIPS moored in every port, one or two by
 # the town's size: rows of role `ship` the runtime floats and rocks on the sea.
 # The harbour is part of the town: a pier stands on the shore NEAREST THE
@@ -1526,15 +1505,15 @@ def harbour(burg, rows, rules, land, height, k, vw, vh, sea_y, water=None, types
     `types` has it and the group allows it): a capital takes the cliff when it
     has one (pier_cliff_capital_first), any other port only when it has no low
     shore. A cliff harbour keeps its own proportions (pier_cliff_scale,
-    pier_cliff_height_scale — 2026-10-05: 这岩堡大小太不合理了, a castle
-    grown to the plateau stood three houses tall): its rock stands out from
+    pier_cliff_height_scale: a castle
+    grown to the plateau would stand three houses tall): its rock stands out from
     the shore, its centre pier_cliff_root_m inland (negative: out to sea),
     walked further out by pier_cliff_root_step_m (at most pier_cliff_root_max_m)
     until no ground behind it rises over its castle's lowest course (the
     terrain's own cliff would bury it). Of each kind the one NEAREST THE
     SETTLEMENT'S HOUSES wins — a pier by its shore, a cliff harbour by its
     castle (the nearest shore without `types`). A port whose houses stand
-    pier_stair_town_rise_m or more over the sea — a town on a cliff top (2026-10-05: 建在崖顶的小城…配一个更小的崖边码头) — takes the small cliff
+    pier_stair_town_rise_m or more over the sea — a town on a cliff top — takes the small cliff
     landing `pier_stair` off its cliff instead of a timber pier below it,
     placed the same way (pier_stair_root_*), its gate nearest the houses.
     pier_cliff_landings 0 turns both cliff landings off (a cliff port is
@@ -1562,7 +1541,7 @@ def harbour(burg, rows, rules, land, height, k, vw, vh, sea_y, water=None, types
     # walked out to sea, its half length, its head's lowest course
     landings = {}
     # pier_cliff_landings 0: never a
-    # cliff landing — bake_world's port_plain pass lowers a cliff port instead
+    # cliff landing — bake_houses.port_plain lowers a cliff port instead
     cliff_kinds = (("pier_cliff", (sc, hs)), ("pier_stair", (1.0, 1.0))) \
         if int(rules.get("pier_cliff_landings", 1)) else ()
     for kind, (s_k, h_k) in cliff_kinds:

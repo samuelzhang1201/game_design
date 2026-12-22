@@ -11,8 +11,8 @@ extends RefCounted
 ## 3 twice the other way). Its `channel` is the metric it moves.
 ##
 ## `amount` is a number, or a realm/balance.csv key (a leading "-" negates it), so
-## the one-shots keep the old orders' keys (`church_endow_cost` …) as their
-## one source.
+## a one-shot can take its size from there (`church_endow_cost` …), the one
+## source.
 
 const ONCE := "once"
 const PEOPLE := "people"
@@ -68,7 +68,7 @@ static func apportion_by(metric: String, total: float, weights: Dictionary) -> D
 
 
 ## The one-shot lines a province pays when its value of `law` changes from
-## `old_value` to `new_value`: each once-row's old realm-wide total (a range
+## `old_value` to `new_value`: each once-row's realm-wide total (a range
 ## law's per point times the points of change) apportioned over the realm's
 ## provinces by people (`apportion`), this province's part. [] when nothing
 ## changed, no row applies, or the province is not the realm's. Each

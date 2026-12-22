@@ -62,8 +62,8 @@ func test_the_frame_sits_below_the_top_bar() -> void:
 		"the board's frame (%d) clears the top bar's bottom edge (%d)" % [frame_top, top_bar_bottom])
 
 
-## At 1280x720 the desk's right edge (and
-## CLOSE) ran past the window in board_art_v2_desk.png. With all installed
+## At 1280x720 the desk's right edge (and CLOSE)
+## must not run past the window. With all installed
 ## art (the frame's texture margin, the content inset, four plaques' own
 ## texture-margin floor, a note's unbreakable date, the letter's inset) the
 ## Frame's combined minimum width must still fit inside its own offsets —
@@ -71,7 +71,7 @@ func test_the_frame_sits_below_the_top_bar() -> void:
 func test_the_frame_fits_inside_the_viewport_with_all_art_installed() -> void:
 	session.run(&"start_campaign", [42])
 	# the real steward's report (five facts, unbreakable names like "Tax,
-	# all your provinces") is the letter board_art_v2_desk.png showed cut off.
+	# all your provinces") is the widest letter.
 	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveWriter.monthly(session.kernel.data, st, 3)))
 	_letter("credible")
 	_letter("consult")
@@ -97,8 +97,7 @@ func test_the_frame_fits_inside_the_viewport_with_all_art_installed() -> void:
 
 ## The marshal's monthly report has a row per land regiment, far more than
 ## the desk's height: the desk scrolls its facts, so the frame stays inside
-## the window and Show on map stays in reach (a real-window shot showed the
-## report running off the bottom).
+## the window and Show on map stays in reach.
 func test_a_long_marshal_report_scrolls_inside_the_desk() -> void:
 	session.run(&"start_campaign", [42])
 	var rows: Array = session.fixture(func(st: GameState) -> Variant: return SupplyLines.settle_month(session.kernel.data, st))
@@ -122,11 +121,10 @@ func test_a_long_marshal_report_scrolls_inside_the_desk() -> void:
 	assert_true(ms.get_node("%LetterFacts").get_parent() is ScrollContainer, "the facts scroll")
 
 
-## Plaques on one line: board_art_v3_desk.png showed "WORTH CONSULTING"
-## breaking INSIDE a word ("CONSULTI / NG"), spilling a third line below the
-## plaque's own box, while the other three plaques wrapped to one or two
-## lines each — the four plaques (and the hints under them) sat at
-## different heights. Every plaque must read on ONE line, at both the
+## Plaques on one line: a plaque that wrapped ("WORTH CONSULTING" breaking
+## INSIDE a word) would spill below its own box, and the four plaques (and the
+## hints under them) would sit at different heights. Every plaque must read on
+## ONE line, at both the
 ## default design size and the smallest supported window.
 func test_every_plaque_reads_on_one_line_and_all_are_the_same_height() -> void:
 	session.run(&"start_campaign", [42])
@@ -156,7 +154,7 @@ func test_every_plaque_reads_on_one_line_and_all_are_the_same_height() -> void:
 		await wait_process_frames(1)
 
 
-## the tab counts letters not yet SEEN — showing the board
+## The tab counts letters not yet SEEN — showing the board
 ## sees them all (each note keeps its own unread gold edge until selected),
 ## and a letter landing while the board is open is seen at once.
 func test_showing_the_board_sees_the_letters_and_selecting_reads_one() -> void:
@@ -214,8 +212,8 @@ func test_a_capped_away_letter_empties_the_desk() -> void:
 	assert_string_contains(ms.desk_text(), "Choose a letter")
 
 
-## the letter on the desk looked like any other read note, and a
-## note's date broke as "Spring 30, Year / 1".
+## The letter on the desk must not look like any other read note, nor a
+## note's date break as "Spring 30, Year / 1".
 func test_the_selected_note_stands_out_and_its_date_never_breaks() -> void:
 	session.run(&"start_campaign", [42])
 	var a := _letter("credible")
@@ -239,7 +237,7 @@ func test_the_selected_note_stands_out_and_its_date_never_breaks() -> void:
 	var date := Words.text(null, null, Calendar.date_of_day(3))
 	assert_string_contains(picked.text, date.replace(" ", "\u00a0"), "the date is one unbreakable unit")
 	# ...and a long one still fits a column's note (at the body's 18 px the
-	# date overflowed and was clipped)
+	# date would overflow and be clipped)
 	await wait_process_frames(2)
 	var font := picked.get_theme_font("font")
 	var px := picked.get_theme_font_size("font_size")
@@ -249,7 +247,7 @@ func test_the_selected_note_stands_out_and_its_date_never_breaks() -> void:
 
 
 ## An open board takes a letter in as it lands — the
-## clock can run with the board up, and it used to refresh only on showing.
+## clock can run with the board up.
 func test_an_open_board_takes_in_a_letter_as_it_lands() -> void:
 	session.run(&"start_campaign", [42])
 	var keep_fly: Variant = session.kernel.data.balance.get("missive_fly_s")
@@ -281,8 +279,7 @@ func test_reading_a_letter_goes_through_game() -> void:
 	assert_true(bool(MissiveLog.find(session.kernel.state, id)["read"]), "the kernel's mark_missive_read ran")
 
 
-## Main's look, adopted on the rebase: the board and the spy's
-## report FLOAT, so they are windows, titled in the title face; once plaque
+## The board and the spy's report FLOAT, so they are windows, titled in the title face; once plaque
 ## art is installed it nine-slices over the plaque's rule; an empty column
 ## is simply empty.
 func test_the_board_and_the_report_wear_mains_window_look() -> void:
@@ -347,11 +344,10 @@ func test_a_receipt_on_the_desk_wears_the_delivered_painting() -> void:
 	assert_false(ms.desk_painting().visible, "other letters show none")
 
 
-## Desk painting aspect fix: the box was a fixed 150 design px tall
-## regardless of its own (flexible, per-screen-width) column — far wider and
-## shallower than delivered.png's 5:4, so the cover-crop cut the mounted
-## courier's head off (card-look-report.md, desk_receipt.png). The box's
-## height now follows its OWN width at ui_missive_desk_painting_aspect.
+## The desk painting's box follows its OWN (flexible, per-screen-width) width
+## at ui_missive_desk_painting_aspect: a fixed height would be far wider and
+## shallower than delivered.png's 5:4, and the cover-crop would cut the mounted
+## courier's head off.
 func test_the_desk_paintings_height_follows_its_width_at_the_aspect_key() -> void:
 	session.run(&"start_campaign", [42])
 	var subj := MissiveLog.subject("point", "", -1, Vector2(500, 300))

@@ -120,8 +120,8 @@ func test_a_building_that_no_longer_stands_has_no_name() -> void:
 ## An artisans node for a province the crown does not
 ## control names nothing (work_speed_permille gives that province the
 ## plain 1000‰ too — the artisans are the LEDGER's own), and a market node
-## for a market that is not the crown's own kingdom's names nothing (Task
-## 4's ruled minors) — both fall back to the type level, like the
+## for a market that is not the crown's own kingdom's names nothing
+## — both fall back to the type level, like the
 ## demolished building above.
 func test_artisans_and_a_foreign_market_have_no_name() -> void:
 	var home := MapManors.home_province(data, s)

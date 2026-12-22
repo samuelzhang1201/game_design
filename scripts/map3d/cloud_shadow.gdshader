@@ -1,19 +1,18 @@
-// The 3D map's cloud shadows (Task 9): the shadow-only
+// The 3D map's cloud shadows: the shadow-only
 // twin of cloud_deck.gdshader's MultiMesh — same shape texture, same
 // MODEL_MATRIX per instance, but its OWN shader file. It must stay separate
 // from the paint shader: a shader that references ALPHA_SCISSOR_THRESHOLD
-// anywhere pushes the WHOLE material into an alpha-scissor pipeline under
-// this GL Compatibility build (see cloud_deck.gdshader's note), which
-// blanked the paint pass entirely when the two were one file gated by a
-// `shadow_pass` uniform. This shader is only ever bound to the twin
-// (GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY), so it never
-// draws in the colour pass — only into the sun's shadow map.
+// anywhere pushes the WHOLE material into an alpha-scissor pipeline (see
+// cloud_deck.gdshader's note), which blanks the paint pass entirely when the
+// two are one file gated by a `shadow_pass` uniform. This shader is only ever
+// bound to the twin (GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY),
+// so it never draws in the colour pass — only into the sun's shadow map.
 shader_type spatial;
 render_mode depth_draw_opaque, cull_disabled;
 
 uniform sampler2D shape : source_color, filter_linear_mipmap, repeat_disable;
 uniform float shadow_cut = 0.35;
-// The share of texels that cast (map3d_cloud_shadow_density): an ordered 4x4
+// The share of texels that cast: an ordered 4x4
 // stipple the shadow blur smooths into a lighter shadow, since the sun's
 // shadow_opacity would lighten every other shadow with it.
 uniform float shadow_density = 1.0;

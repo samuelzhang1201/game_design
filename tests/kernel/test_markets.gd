@@ -123,9 +123,9 @@ func _tolls() -> int:
 		n += int(r["toll"])
 	return n
 
-## Only a realm MARKET sells abroad. Counting a
-## town's sales made LOSING the home province raise the crown's tolls (its
-## towns' sales into its market turned foreign on the realm's side).
+## Only a realm MARKET sells abroad. Were a
+## town's sales counted, LOSING the home province would raise the crown's
+## tolls (its towns' sales into its market turn foreign on the realm's side).
 func test_losing_a_province_and_its_market_never_raises_the_tolls() -> void:
 	var before := _tolls()
 	var home := MapManors.home_province(data, s)

@@ -1,8 +1,8 @@
 # tests/kernel/test_ledger_open_schema.gd
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Nodes and edges are added, changed or removed at any time, in data
-## A new type, a new link type,
+## Nodes and edges are added, changed or removed at any time, in data:
+## a new type, a new link type,
 ## single nodes and edges written down — with no code.
 
 var data: DataRepository

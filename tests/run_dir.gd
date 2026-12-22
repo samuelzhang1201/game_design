@@ -1,10 +1,9 @@
 extends RefCounted
 ## This test RUN's own directory under user://. Godot names user:// after
 ## config/name, so it is ONE directory for every checkout of the project —
-## the main one and every worktree — and two suites running at once shared
-## every fixed user:// path: one run's after_each deleted the other's
-## rivers.json between its write and its Map3DView load (the
-## river tests failing a different one each run). Every fixture a test
+## the main one and every worktree — and two suites running at once would
+## share every fixed user:// path: one run's after_each would delete the
+## other's rivers.json between its write and its Map3DView load. Every fixture a test
 ## removes again, and the suite's settings file, lives under here.
 ## tests/post_run.gd removes the run's directory. Nothing sweeps another
 ## run's: OS.is_process_running answers through waitpid, which only knows

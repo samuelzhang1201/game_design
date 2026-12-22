@@ -49,8 +49,7 @@ func _reach() -> float:
 
 
 ## Two distinct provinces whose centers sit within intel_match_km of each
-## other (the reviewer found 8 such pairs on the shipped `beria` pack, e.g.
-## winkwarne/altnesbury at 6.72px), else [].
+## other (on the shipped `beria` pack e.g. winkwarne/altnesbury, at 6.72px), else [].
 func _nearby_province_pair() -> Array:
 	var reach := _reach()
 	var codes := repo.provinces.keys()
@@ -224,8 +223,8 @@ func test_place_label_names_the_open_sea() -> void:
 	assert_eq(Words.text(repo, s, Intel.place_label(repo, s, Vector2(-999999.0, -999999.0))), "the open sea")
 
 
-## a spy who counted nobody read "≈ 0–0". An estimate with no width is one
-## number, and nothing is "none".
+## An estimate with no width is one number, and nothing is "none", never
+## "≈ 0–0".
 func test_an_estimate_with_no_width_reads_as_one_number() -> void:
 	assert_eq(Words.text(repo, null, Intel.text_of({"lo": 0, "hi": 0})), "none")
 	assert_eq(Words.text(repo, null, Intel.text_of({"lo": 1500, "hi": 1500})), "≈ " + Intel.num(1500))

@@ -1,5 +1,4 @@
-"""The Tripo 3D input pictures for the four pieces that still borrow another's model (2026-10-05: 先做弓兵炮兵国王密探四个图片): the archers (today the spearman), the artillery
-(the spearman), the royal regiment (the knight) and the spy (the knight). Each is drawn in the
+"""The Tripo 3D input pictures for four pieces: the archers, the artillery, the royal regiment and the spy. Each is drawn in the
 look of the pieces already built -- plain matte steel, dark green cloth, a plain grey ground --
 in one three-quarter view, on Z-Image and Qwen-Image-2512 side by side, to pick
 the one to feed Tripo.
@@ -33,9 +32,8 @@ ARCHER = (
     "shoulder-width apart, his left hand holding a tall plain yew longbow upright beside him, the bow "
     "as tall as he is, its string taut, his right arm hanging slightly away from the body"
 )
-# v2: the wheeled
-# carriage of v1 drew an 18th-century field gun -- a hooped iron bombard bedded on timbers, no
-# wheels, two gunners beside it
+# a wheeled carriage in the prompt draws an 18th-century field gun -- so a hooped iron bombard
+# bedded on timbers, no wheels, two gunners beside it
 ARTILLERY = (
     "a fifteenth-century siege bombard with its two gunners standing beside it, as in a late medieval "
     "manuscript: a short, massive gun barrel of dark forged iron built from long iron staves bound by "
@@ -60,8 +58,8 @@ ROYAL = (
     "one round gold boss on the chest, a leather bridle and reins. The horse stands still and square, "
     "all four hooves flat on the ground and clearly apart, head up, tail hanging"
 )
-# v2: v1's felt hat and buttoned coat read as a cowboy --
-# a hood with a shoulder cape and a belted knee-length tunic, as a manuscript draws a traveller
+# a felt hat and a buttoned coat read as a cowboy --
+# so a hood with a shoulder cape and a belted knee-length tunic, as a manuscript draws a traveller
 SPY = (
     "a fifteenth-century travelling merchant on horseback, an ordinary unremarkable man with a short "
     "dark beard, dressed as in a late medieval manuscript: a russet-brown wool hood with a short "
@@ -75,9 +73,9 @@ SPY = (
     "flank. The horse stands still and square, all four hooves flat on the ground and clearly apart, "
     "head up, tail hanging"
 )
-# v3: the bombard on the march, drawn by one horse between
-# shafts -- with a gunner at the horse's head, and alone. v4 (B): v3 drew a long smooth gun
-# twice the cart's length, raised and unlashed -- the barrel is v2's own words, short, flat and roped
+# the bombard on the march, drawn by one horse between shafts -- with a gunner at the horse's head,
+# and alone. The barrel is told short, flat and roped: else the model draws a long smooth gun twice
+# the cart's length, raised and unlashed
 TOW = (
     "a fifteenth-century siege bombard on the march, as in a late medieval manuscript: a SHORT, "
     "squat, massive gun barrel of dark forged iron built from long iron staves bound side by side by "

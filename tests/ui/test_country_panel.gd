@@ -1,7 +1,7 @@
 extends SessionTest
-## The country card: the realm's temper — unrest,
-## legitimacy, the army's drill and the church — left the top bar for the
-## player's own country's card; a foreign card does not show it.
+## The country card: the realm's temper — unrest, legitimacy, the army's drill
+## and the church — is on the player's own country's card; a foreign card does
+## not show it.
 
 func test_the_players_own_card_carries_the_realms_temper() -> void:
 	session.run(&"start_campaign", [42])

@@ -118,8 +118,8 @@ static func _normal(v: Vector2, fallback: Vector2) -> Vector2:
 
 ## A dashed polyline whose dashes run on across its joints (draw_dashed_line
 ## per segment would restart the pattern at every sample) — the draped rule
-## and a march's road ahead. The dashes go down as ONE draw_multiline (perf
-## a draw call per dash was ~30 calls a route at mid zoom).
+## and a march's road ahead. The dashes go down as ONE draw_multiline (a draw
+## call per dash is ~30 calls a route at mid zoom).
 static func dashed_path(ci: CanvasItem, pts: PackedVector2Array, ink: Color, w: float,
 		dash: float, view := Rect2()) -> void:
 	if dash <= 0.0:

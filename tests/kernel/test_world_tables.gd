@@ -25,7 +25,7 @@ func test_every_domain_table_loads() -> void:
 		assert_gt(repo.world_table(spec[0], spec[1]).size(), 0,
 			"%s/%s.csv loaded" % [spec[0], spec[1]])
 
-## The old named fields and the domain store are one set of rows, not copies.
+## The named fields and the domain store are one set of rows, not copies.
 func test_named_tables_share_rows_with_world_tables() -> void:
 	assert_true(is_same(repo.world_table("political", "kingdoms"), repo.kingdoms))
 	assert_true(is_same(repo.world_table("political", "provinces"), repo.provinces))

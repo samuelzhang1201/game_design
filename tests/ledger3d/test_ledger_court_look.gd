@@ -1,12 +1,11 @@
 # tests/ledger3d/test_ledger_court_look.gd
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The LEDGER's look rulings (choosing variant A): the
-## court is read one person's web at a time — thin cords whose width follows
-## the feeling, the selected person's ties lit once one is (the player's own
-## at rest: test_ledger_view_galaxy's at-rest test). And
-## (tan, red and green ties jarred against the links round them) a tie wears its two clusters' colours like every other link — the
-## feeling is its width and its card, never a hue.
+## The LEDGER's court is read one person's web at a time — thin cords whose
+## width follows the feeling, the selected person's ties lit once one is (the
+## player's own at rest: test_ledger_view_galaxy's at-rest test). A tie wears its
+## two clusters' colours like every other link — the feeling is its width and its
+## card, never a hue.
 
 var repo: DataRepository
 var view: LedgerView3D

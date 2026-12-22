@@ -1,7 +1,7 @@
 extends GutTest
-## A command is small capitals in title case whatever case it was written in
-## (second critique: "Start Game", "ASK THE COUNCIL" and
-## "Wave them on" were three rules on one screen).
+## A command is small capitals in title case whatever case it was written in,
+## so one screen never shows three rules ("Start Game", "ASK THE COUNCIL",
+## "Wave them on").
 
 func test_command_text_is_title_case_from_any_case() -> void:
 	assert_eq(UiPalette.command_text("ASK THE COUNCIL"), "Ask the Council")

@@ -10,7 +10,7 @@ var repo: DataRepository
 
 func before_all() -> void:
 	repo = SuiteData.repo()
-	# Force clear skies so every hand-sum match still holds (task 7)
+	# Force clear skies so every hand-sum match still holds
 	for key in repo.weather_odds:
 		repo.weather_odds[key] = {"clear": 1, "rain": 0, "mud": 0, "snow": 0, "blizzard": 0}
 	Weather.forget()
@@ -45,7 +45,7 @@ func test_the_window_height_does_not_change_a_pieces_world_size() -> void:
 		Map3DUnits.height_m(repo, 45.0, 1080.0, 25000.0), 0.01)
 
 
-## A COURIER's mark by a rider's own px (a regiment piece has no mark,):
+## A COURIER's mark by a rider's own px (a regiment piece has no mark):
 ## 1 km per pack px, 50 m per pack px, a 220 px bar, fov 45, a
 ## 600 px view, the opening bar 25 km — the reference 25 / 220 / 0.02 x 600 /
 ## 0.828427 = 4115.1 m. At 12 px there and a 14 px mark, the riders go at
@@ -65,7 +65,7 @@ func test_far_out_a_courier_becomes_his_mark() -> void:
 
 
 ## A piece walks while it has somewhere to go and its start has come — not
-## "it moved this frame". a figure's animation runs only while its piece is
+## "it moved this frame". A figure's animation runs only while its piece is
 ## shown (behind the camera it is hidden).
 func test_a_hidden_piece_stops_animating() -> void:
 	var node := Node3D.new()
@@ -439,7 +439,7 @@ func test_a_held_facing_turns_the_piece_about() -> void:
 	assert_eq(ArmyRoute.facing_of(s, code), Vector2.ZERO, "a marching column shows no held facing")
 
 
-## A camp pitched behind a held line (T3.3): behind a line facing south
+## A camp pitched behind a held line: behind a line facing south
 ## lies north; the +Z rear.
 func test_behind_a_south_facing_line_is_north() -> void:
 	var at := Map3DUnitCamps.behind(Vector2(100, 200), PI, 28.0)

@@ -15,7 +15,7 @@ extends RefCounted
 ##
 ## `rules` (screens/map3d/balance.csv map3d_bridge_*): abut_m, clear_m, clear_per_width,
 ## hump_m, min_sin, merge_m, deck_step_m, deck_m, parapet_h_m, parapet_w_m,
-## arch_max_m, pier_m, end_over_water_m.
+## arch_max_m, pier_m, end_over_water_m, max_drop_m.
 
 ## A river segment grid's cell, metres: a road point looks only at its own
 ## and the neighbouring cells.
@@ -46,7 +46,7 @@ static func river_grid(courses: Array) -> Dictionary:
 	return grid
 
 
-## Where `line` crosses a river: [{arc, at, water_y, width, river_dir}],
+## Where `line` crosses a river: [{arc, at, water_y, width, river_dir, road_dir}],
 ## by arc length along the line.
 static func crossings(line: PackedVector2Array, grid: Dictionary) -> Array:
 	var out: Array = []
@@ -163,10 +163,8 @@ static func _splice(line: PackedVector2Array, spans: Array, height_fn: Callable,
 		var water := float(s["water_y"])
 		var ga := float(height_fn.call(a))
 		var gb := float(height_fn.call(b))
-		# a deck end never lies under the water it crosses (the drawn water
-		# line can stand over a carved bank)
 		# no bridge whose two ends lie that far apart in height (one on a
-		# cliff top, one at its foot): the deck stood on a curtain of masonry
+		# cliff top, one at its foot): the deck would stand on a curtain of masonry
 		# down the cliff; the road keeps to the ground there
 		if absf(ga - gb) > float(rules.get("max_drop_m", INF)):
 			while k < line.size() and arcs[k] <= float(s["to"]):
@@ -174,6 +172,8 @@ static func _splice(line: PackedVector2Array, spans: Array, height_fn: Callable,
 				hs.append(NAN)
 				k += 1
 			continue
+		# a deck end never lies under the water it crosses (the drawn water
+		# line can stand over a carved bank)
 		var ya := maxf(ga, water + float(rules["end_over_water_m"]))
 		var yb := maxf(gb, water + float(rules["end_over_water_m"]))
 		var clear := water + float(rules["clear_m"]) + float(rules["clear_per_width"]) * float(s["width"])
@@ -235,7 +235,7 @@ static func soffit_y(b: Dictionary, rules: Dictionary, t: float, span: float) ->
 	if u < lo or u > hi:
 		return bed
 	# a segmental arch: a low parabola off the pier's face, never the
-	# vertical springing of a half-ellipse (it drew a dark slab at each bank)
+	# vertical springing of a half-ellipse (it draws a dark slab at each bank)
 	var x := (u - lo) / maxf(hi - lo, 0.0001) * 2.0 - 1.0
 	var spring := minf(water, under)
 	var rise := maxf(under - spring - 0.3, 0.0)

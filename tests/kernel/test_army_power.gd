@@ -60,10 +60,10 @@ func test_power_follows_training_morale_and_wounds() -> void:
 	assert_false(Personnel.move(repo, s, code, "fit", "wounded", ArmySystem.fit_count(repo, s, code)).has("error"))
 	assert_eq(ArmyPower.power(repo, s, code, "defend"), 0, "a regiment of wounded has no power")
 
-## Regression: power's n * fit / heads step used
-## to truncate to 0 whenever an arm's fit heads were fewer than the
-## regiment's total, so a small fleet (few ships against the regiment's
-## whole headcount) always read as 0 power no matter its training.
+## Power's n * fit / heads step must not truncate to 0 where an arm's fit
+## heads are fewer than the regiment's total: a small fleet (few ships
+## against the regiment's whole headcount) would read as 0 power no matter
+## its training.
 func test_the_smallest_fleet_has_power_and_training_still_raises_it() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var codes := _naval_codes()

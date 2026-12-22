@@ -2,7 +2,7 @@ extends GutTest
 ## The kernel's own access rules (KERNEL_INTERFACE.md §1–§3), as source scans:
 ## nothing outside scripts/kernel/ writes its state or steps it, the kernel
 ## starts no thread, and the war's classes are RefCounted. What the kernel may
-## name is the layer guard's (tests/test_layers.gd, #513).
+## name is the layer guard's (tests/test_layers.gd).
 
 const ENGINE_DIR := "res://scripts/kernel"
 

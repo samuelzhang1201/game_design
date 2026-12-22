@@ -89,8 +89,8 @@ func test_a_quarter_turn_is_posed_by_the_provider_and_ends_on_its_saved_facing()
 		assert_true(child.figure.pivot.is_empty())
 
 
-## The turn over, a standing figure eases back into its guard and IS in it once the blend is done
-## (it hung in the pivot's last pose).
+## The turn over, a standing figure eases back into its guard and IS in it once the blend is done,
+## not hung in the pivot's last pose.
 func test_a_standing_figure_is_back_in_its_guard_after_the_blend() -> void:
 	var f := _figure("infantry")
 	var anim: AnimationPlayer = f[2]

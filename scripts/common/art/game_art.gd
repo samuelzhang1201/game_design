@@ -1,6 +1,6 @@
 class_name GameArt
 extends RefCounted
-## Where each key → art table lives (ArtTable .tres, edited in the inspector;).
+## Where each key → art table lives (ArtTable .tres, edited in the inspector).
 ## Pure: a table loads once and is kept.
 
 ## The army card's paintings by piece (library B-37..B-42).

@@ -283,18 +283,16 @@ static func prompt_catalog(data: DataRepository, state: GameState) -> String:
 	return "\n".join(lines)
 
 ## One truth: the player's realm starts with the
-## pack's own treasury and tax rates, converted by balance factors. A pack
+## pack's own town treasuries and tax rates, converted by balance factors. A pack
 ## without an economy row leaves balance.csv's start values in place.
 static func seed_metrics(data: DataRepository, state: GameState) -> void:
 	var row: Dictionary = data.world_row("economy", "kingdoms", data.resolve_realm("player_realm"))
 	if row.is_empty():
 		return
-	# The chest holds what the crown's OWN provinces' towns hold 
-	# (the starting economy is the capital province's), scaled
-	# like the pack's kingdom treasury was; the rates are still the realm's.
-	# Two purses: the LORD's holds what the towns of the
+	# Two purses, scaled by pack_treasury_scale: the LORD's holds what the towns of the
 	# player's own provinces hold; the CROWN's treasury its share of the rest
 	# of the realm's towns (crown_share_permille, the rate of the houses' dues).
+	# The tax and tariff rates are the realm's.
 	var scale := data.bal("pack_treasury_scale")
 	state.metrics["lord_gold"] = roundf(crown_town_treasury(data, state) * scale * data.bal("start_lord_gold_scale"))
 	state.metrics["treasury"] = roundf(realm_share_town_treasury(data, state) * scale)

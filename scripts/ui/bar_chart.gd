@@ -15,9 +15,7 @@ extends Control
 var session: Session
 
 const ROW_H := 22.0
-## Widened 68 -> 92 with the label 14 -> 13 px for Cinzel Decorative,
-## which runs far wider than EB Garamond did and cut
-## "Legitimacy" to "Legitima".
+## The label's column, wide enough for "Legitimacy" at LABEL_PX.
 const LABEL_W := 92.0
 const LABEL_PX := 13
 const VALUE_W := 44.0
@@ -25,8 +23,8 @@ const VALUE_W := 44.0
 const ICON_W := 30.0
 const ICON_PX := 22.0
 const BAR_H := 8.0
-## NAMED rows (after the UI critique: five gauges told apart
-## only by their art had to be hovered to be read): the art, then the name
+## NAMED rows (gauges told apart
+## only by their art have to be hovered to be read): the art, then the name
 ## over a thin bar, the value at the end. Taller, so the bar can sit under
 ## the name instead of beside it in a 240 px column.
 const NAMED_ROW_H := 26.0
@@ -181,6 +179,6 @@ func _draw_tally_row(font: Font, r: Dictionary, y: float, x0: float, x1: float) 
 		UiPalette.ink("soft"))
 
 ## How many strokes a value writes: its WHOLE tens (49 is four strokes, 50 a
-## gate of five) — the critic: rounded, 49 and 50 drew alike.
+## gate of five): rounded, 49 and 50 would draw alike.
 static func tally_marks(value: float, per: float) -> int:
 	return maxi(floori(value / maxf(per, 1.0)), 0)

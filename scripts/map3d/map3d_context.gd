@@ -1,8 +1,9 @@
 class_name Map3DContext
 extends RefCounted
-## What every piece of the 3D map shares: the data, the
-## built world's metadata, the camera and its pose, the terrain, the live
-## state and the scales — so a layer never reaches for the session or
+## What every piece of the 3D map stands on (docs/architecture/MAP3D.md): the data, the
+## built world's metadata, its terrain, the heights and the coordinates. It also
+## assembles the three views (`qual`, `game`, `cam`), each given to the parts that read
+## it — so a layer never reaches for the session or
 ## for the view. Map3DView makes one at load; an editor preview
 ## makes one from the pack alone.
 
@@ -44,7 +45,7 @@ func _init(p_repo: DataRepository, p_meta: Dictionary, p_world: Node3D = null) -
 
 
 ## Ground height at a world XZ: the terrain's where it has data, never below
-## the sea plane (was Map3DView._height_at).
+## the sea plane.
 func height_at(xz: Vector2) -> float:
 	if height_fn.is_valid():
 		return float(height_fn.call(xz))
@@ -80,7 +81,7 @@ func ground_of_pack(pack_px: Vector2) -> Vector3:
 	return Vector3(xz.x, height_at(xz), xz.y)
 
 
-## The ripple normal map both waters share (was Map3DView.water_normals): the
+## The ripple normal map both waters share: the
 ## generator is scenes/map3d/materials/water_ripples.tres (its seed set there).
 func water_normals() -> Texture2D:
 	if _water_normals == null:
@@ -89,7 +90,7 @@ func water_normals() -> Texture2D:
 
 
 ## The burgs that get a marker (their group has a map3d_settlements row),
-## sorted by code (was Map3DView._sorted_burgs).
+## sorted by code.
 func marked_burgs() -> Array:
 	if _marked.is_empty():
 		var out: Array = []

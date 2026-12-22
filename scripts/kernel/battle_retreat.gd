@@ -214,7 +214,6 @@ static func fall_back(repo: DataRepository, state: GameState, code: String, b: D
 	ArmyRoute.aim_entry(repo, e, best_m, ArmyRoute.is_naval(repo, state, code))
 	if not ArmySystem.is_foe(state, code) and CampSystem.can_march(state, code, state.absolute_day()):
 		# a unit of the crown's leaves its camp and, holding a seat, empties it
-		# (refilled from the camp)
 		ArmyGround.leave(repo, state, code)
 	return true
 

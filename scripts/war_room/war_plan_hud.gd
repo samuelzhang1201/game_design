@@ -26,7 +26,7 @@ var _gold := Color.GOLD
 var _road_w := 6.0
 var _road_dash := 16.0
 var _slope: Array = []   # barrier bars where the ground is too steep to climb: [{a, b, hatches}] screen px
-var _slope_look: Dictionary = {}   # {colour, width, hatch_w}
+var _slope_look: Dictionary = {}   # {colour, width}
 
 
 func show_live(ink: Dictionary, look: Dictionary, handles: PackedVector2Array, chalk: Color, handle_r: float,
@@ -70,8 +70,8 @@ func show_orders(ink: Dictionary, look: Dictionary) -> void:
 
 
 ## Barrier bars across the marches where the ground is too steep for a column
-## (item 5; WarSlopeBars): each a bar with hachure ticks,
-## under the pending crayon. `look`: {colour, width}. Empty clears.
+## (WarSlopeBars): each a bar with hachure ticks,
+## over every crayon, the pending one too. `look`: {colour, width}. Empty clears.
 func show_slope(bars: Array, look: Dictionary) -> void:
 	if bars.is_empty() and _slope.is_empty():
 		return

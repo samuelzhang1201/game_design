@@ -1,13 +1,11 @@
-"""The settlement houses from Tripo 3D, processed INSIDE the Blender.
+"""The settlement houses from Tripo 3D, processed INSIDE Blender.
 
-2026-09-30: 重构房屋3d模型 — the fourteen hand-modelled types are
-remade from Tripo generations (the PAID plan, whose outputs are ours:
+The house types are made from Tripo generations (the PAID plan, whose outputs are ours:
 Tripo terms §5.2.2) of the Qwen-Image-2512 references
 (tools/map3d/gen_house_refs.py), and the church and palace keep every version
 that was exported as a VARIANT (church_b, palace_b, palace_c: same rank,
 picked per settlement by bake_houses._pick_landmark). Everything runs in the
-the open Blender through the Blender MCP (你在blender里的操作，
-把所有房屋模型放到一个instance操作给我看), in the scene "Tripo_Houses":
+open Blender through the Blender MCP, every house in the one scene "Tripo_Houses":
 
     T = {}; exec(open("/Users/samuelzhang/game_design/tools/map3d/tripo_houses/tripo_houses.py").read(), T)
     T["load_all"]()                  # every source into the scene, fitted to its footprint
@@ -31,11 +29,11 @@ The sources are git-ignored: assets/3D/model_wip/tripo_inbox/buildings/<type>/tr
   * BAKED: the Tripo texture's diffuse colour onto a smart-projected atlas of
     the reduced mesh (Cycles, selected to active), JOBS' size.
   * FOOTED: a stone footing kit.FOOT_M below the floor, traced from the
-    walls' own cross-section just above the floor (never the mesh's box,
-    2026-09-25), kit.FOOT_PROUD out, capped at both ends so it is a
+    walls' own cross-section just above the floor (never the mesh's box),
+    kit.FOOT_PROUD out, capped at both ends so it is a
     closed solid, its UVs the nearest wall's, so it wears the wall's stone.
   * GRIMED: kit._grime's vertex colour on the wall and the footing, white on
-    the roof (2026-09-24: 墙根加上有污渍、做旧).
+    the roof (the foot of a wall is stained and aged).
 """
 import json
 import math
@@ -193,13 +191,13 @@ def _reduce(ob, budget, foot):
     """A voxel remesh first — a clean closed shell, every hole and every
     loose tile gone, at foot * VOXEL_PER_M — then a collapse to the budget:
     straight onto Tripo's 100k-triangle tile-by-tile roofs, a 1% collapse
-    tore them into spikes (2026-09-30, cottage_a). The shell is also what
+    tears them into spikes. The shell is also what
     closes the mesh: a Tripo palace is open sheets (1,800 open loops, its
     whole base one 94 m hole) and tests/map3d/test_map3d_houses_meshes.gd
     allows no hole a metre across. The voxel is never coarser than
     VOXEL_MAX_M. A palace (SHEETS) cannot take one: its open base leaves
-    the remesh no inside, and palace v1 came back a solid wedge at 0.2 m and
-    a bare courtyard at 0.49 m — a 12% collapse keeps Tripo's own surface
+    the remesh no inside, and a palace comes back a solid wedge at 0.2 m and
+    a bare courtyard at 0.49 m — a collapse keeps Tripo's own surface
     clean, and _close() then welds and fills it."""
     if ob.get("house_type") in SHEETS:
         closed = _close(ob)          # BEFORE the collapse, which pulls unwelded seams apart
@@ -382,7 +380,7 @@ def census(ob):
 
 def _outward(bm):
     """Every connected piece faces OUT: recalc_face_normals guesses inside
-    from outside, and on open Tripo sheets it guessed palace_b inside out
+    from outside, and on open Tripo sheets it guesses palace_b inside out
     (4,565 of its high faces pointing down) — a piece whose signed volume is
     negative is turned over whole."""
     seen = set()
@@ -513,8 +511,8 @@ def _mean_colour(ob):
 def _bake(low, high, img, extrusion):
     """Diffuse colour, selected to active, onto an atlas PRE-FILLED with the
     source's mean colour and never cleared: on a black ground the gutters
-    and the missed texels bled black into every mip (2026-09-30, the
-    palaces read speckled)."""
+    and the missed texels bleed black into every mip (a
+    palace reads speckled)."""
     import numpy as np
     fill = _mean_colour(high)
     img.pixels.foreach_set(np.tile(np.array(fill, dtype=np.float32), img.size[0] * img.size[1]))
@@ -632,7 +630,7 @@ def _footing(ob, slot=1, tile_m=0.0):
     floor to kit.FOOT_M below it, kit.FOOT_PROUD proud of the wall; material
     `slot` (the wall), UVs from the nearest wall vertex near the floor — or,
     with `tile_m`, its own tiling stone laid by world position (a palace's
-    footing took one texel of the atlas per column and read as streaks)."""
+    footing would take one texel of the atlas per column and read as streaks)."""
     loops = [l for l in _loops_at(ob, SLICE_Z) if abs(_area(l)) > 4.0]
     outer = [l for l in loops if not any(m is not l and _inside(l[0], m) for m in loops)]
     if not outer:
@@ -641,7 +639,7 @@ def _footing(ob, slot=1, tile_m=0.0):
     wall_loops = [li for p in ob.data.polygons if p.material_index == 1 for li in p.loop_indices
                   if ob.data.vertices[ob.data.loops[li].vertex_index].co.z < 3.0]
     kd = kdtree.KDTree(len(wall_loops))
-    for li in wall_loops:   # only the wall's foot: the eaves' roof UVs painted the footing orange
+    for li in wall_loops:   # only the wall's foot: the eaves' roof UVs would paint the footing orange
         co = ob.data.vertices[ob.data.loops[li].vertex_index].co
         kd.insert((co.x, co.y, co.z * 4.0), li)
     kd.balance()
@@ -781,7 +779,7 @@ def arrange():
 
 # The palaces in HIGH DEFINITION (more polygons, clear, with detail). Only seven stand on the
 # map, so a palace keeps Tripo's OWN UVs and 2K texture — no re-bake, which
-# blurred it — collapsed only to HD_BUDGET, with its colour sharpened by
+# blurs it — collapsed only to HD_BUDGET, with its colour sharpened by
 # HD_SHARPEN and Tripo's normal map carried into the glb (house_surface.gdshader
 # draws it where a surface has one). Walls and roofs take no runtime tint
 # (hh_stone_ / hh_slate_: the palace's own white stone and blue slate), and the
@@ -881,7 +879,7 @@ def _uv_new_faces(ob, src):
 
 
 def _shade_by_angle(ob, deg):
-    """Smooth below `deg`, hard above: Tripo's own smooth normals rounded
+    """Smooth below `deg`, hard above: Tripo's own smooth normals round
     every ridge and eave into a melted slope."""
     _select(ob)
     if ob.data.has_custom_normals:
@@ -1002,7 +1000,7 @@ def flatten_roofs(ob):
     return out
 
 
-# Slate roofs laid straight. Flattening fixed the
+# Slate roofs laid straight. Flattening fixes the
 # roofs' SHAPE, but Tripo paints its slates in wavering courses. A palace's roof
 # faces — tilted up past SLATE_NZ and painted slate-coloured in the source
 # texture (darker than SLATE_LUM_MAX and bluer than red by SLATE_BLUE_MIN, so a

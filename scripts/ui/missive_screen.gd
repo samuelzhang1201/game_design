@@ -3,7 +3,7 @@ extends Control
 ## The Missive board (layout B): four credibility columns on the left
 ## two-thirds, the reading desk on the right third. Letters come from
 ## MissiveLog; selecting one reads it; Show on map hands the subject to
-## GameRoot. Columns are the letters' own — nothing is dragged.
+## the shell. Columns are the letters' own — nothing is dragged.
 
 ## This view's session: the nearest provider above it, found once as the view
 ## enters the tree (Session.of). A node used before it enters is handed it.
@@ -18,9 +18,9 @@ const HEADERS := ["truth", "credible", "consult", "rumour"]
 ## An empty column is simply empty: no column carries a description.
 
 ## A note's type, design px (at the body's 18 px the date "Spring
-## 30, Year 1" overflowed a column).
+## 30, Year 1" overflows a column).
 const NOTE_FONT_SIZE := 13
-## The pin astride a note's top edge, design px (at 12 it read as a speck).
+## The pin astride a note's top edge, design px (at 12 it reads as a speck).
 const PIN_PX := 18.0
 ## A note's width, design px: a slip pinned in its column, not the column's
 ## full width.
@@ -66,7 +66,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	%Close.pressed.connect(func() -> void: visible = false)
 	%ShowOnMap.pressed.connect(_show_on_map)
-	# Receipt look fix: the desk's painting follows its OWN width at
+	# The desk's painting follows its OWN width at
 	# ui_missive_desk_painting_aspect, recomputed live as the column changes.
 	%DeskPainting.resized.connect(_fit_desk_painting)
 	visibility_changed.connect(func() -> void:
@@ -96,10 +96,6 @@ func _fit_desk_painting() -> void:
 		%DeskPainting.custom_minimum_size.y = h
 
 
-## The frame's top edge, at least the fixed corner margin and never above
-## the active screen's own top bar (the fixed 48 px margin alone is shorter
-## than a two-line TopBar and sits under the purse row's lower half). GameRoot calls this with that screen's TopBar.bar_height() —
-## 0.0 before one is known, which keeps the fixed margin.
 ## The board alone, filling this control, for the WAR ROOM's easel: no
 ## desk, no close, no dim.
 func set_board_only(on: bool) -> void:
@@ -116,6 +112,11 @@ func board_only() -> bool:
 	return _board_only
 
 
+## The frame's top edge, at least the fixed corner margin and never above
+## the active screen's own top bar (the fixed 48 px margin alone is shorter
+## than a two-line TopBar and sits under the purse row's lower half).
+## ShellTools calls this with that screen's TopBar.bar_height() —
+## 0.0 before one is known, which keeps the fixed margin.
 func set_top_inset(top_bar_bottom: float) -> void:
 	%Frame.offset_top = maxf(FRAME_MARGIN, top_bar_bottom + FRAME_TOP_GAP)
 
@@ -168,7 +169,7 @@ func desk_painting() -> TextureRect:
 func _note(m: Dictionary) -> Button:
 	var b := Button.new()
 	b.name = "Note%d" % int(m["id"])
-	# the date is one unbreakable unit: a narrow column broke it "Year / 1"
+	# the date is one unbreakable unit: a narrow column breaks it "Year / 1"
 	b.text = "%s\n%s" % [Words.text(session.kernel.data, session.kernel.state, m["title"]), Words.text(session.kernel.data, session.kernel.state, Calendar.date_of_day(int(m["day"]))).replace(" ", "\u00a0")]
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -194,7 +195,7 @@ func _note(m: Dictionary) -> Button:
 		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		chip.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		chip.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		# anchored top-centre: a 14x14 pin astride the note's top edge
+		# anchored top-centre: the pin astride the note's top edge
 		chip.anchor_left = 0.5
 		chip.anchor_right = 0.5
 		chip.anchor_top = 0.0

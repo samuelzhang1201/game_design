@@ -3,7 +3,7 @@ extends Map3DHudPiece
 ## The MARCH aim's ruler on the 3D map's HUD, over the scale bar: draped on
 ## the ground, the reading the HORIZONTAL ground distance in the pack's own
 ## measure (map_units_per_metre); ticks on the 1-2-5 step at the target's
-## scale. The MEASUREMENT tab's free ruler it also drew went.
+## scale.
 
 
 var _eta_key := ""

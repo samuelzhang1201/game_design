@@ -1,12 +1,12 @@
 extends GutTest
-## BattleContacts.town_contact_at's distance bound (#490, M5): past any two units'
+## BattleContacts.town_contact_at's distance bound: past any two units'
 ## clearance radii and the touch, no town contact is possible, so the scan stops
 ## there. Checked against the formula without the bound for every town and foe.
 
 const Corpus := preload("res://tests/state_corpus.gd")
 
 
-## town_contact as it was before the bound (no early return).
+## town_contact without the bound (no early return).
 func _unbounded(repo: DataRepository, state: GameState, town: String, f: String) -> String:
 	var b: Dictionary = repo.burgs[town]
 	var at := ArmyRoute.position_of(repo, state, Units.row(repo, f, state))

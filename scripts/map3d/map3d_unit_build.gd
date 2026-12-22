@@ -16,7 +16,7 @@ const BattleGroupsView := preload("res://scripts/map3d/map3d_battle_groups.gd")
 
 ## The node the pieces stand under (the units layer).
 var parent: Node3D
-## The layer's look, handed in at bind: figure spacing, a ghost's opacity, the flags.
+## The layer's look, handed in at each refresh: figure spacing, a ghost's opacity, the flags.
 var formation_gap := 1.6
 var ghost_alpha := 0.35
 var realm_flags: ArtTable
@@ -35,7 +35,7 @@ var leaving: Array[Map3DRally.Leaver] = []  ## men of units drawn no more, walki
 
 ## What the drawn set reads: the state, its day, its regiments (orders, stances, fronts), foes, sightings, DEV MODE.
 static func roster_key(ctx: Map3DContext, game: Map3DGameView) -> Array:
-	var st := game.state()  # native hashes see same-day edits; worked out once a kernel revision (Map3DContext.per_revision)
+	var st := game.state()  # native hashes see same-day edits; worked out once a kernel revision (Map3DGameView.per_revision)
 	return [st, game.per_revision(&"units", func() -> Array: return [st.absolute_day(), st.regiments.hash(), st.foes.hash(),
 		st.sightings.hash(), st.army_roster.hash(), st.military_rosters.hash(), UnitRoster.revision_of(st.military_rosters),
 		st.military_cohorts.hash(), st.battles.hash(), st.province_owner.hash(), st.manor_owner.hash(), st.ai_hosts.hash()]),
@@ -68,7 +68,7 @@ func _cut(ctx: Map3DContext, game: Map3DGameView) -> void:
 		drawn[code] = true
 		if not walk.has_position(code):
 			walk.put(code, Map3DUnitWalk.target_xz(ctx, game, reg))
-	# the GHOSTS (Map3DContext.ghosts): where the crown last knew a foe, its unit's
+	# the GHOSTS (Map3DGameView.ghosts): where the crown last knew a foe, its unit's
 	# piece (a host's: its first column's) as strong as it was reckoned then (one figure when
 	# nobody knew), see-through, standing still
 	for g: Dictionary in game.ghosts():

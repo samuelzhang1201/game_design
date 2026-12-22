@@ -4,7 +4,7 @@ const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
 ## The battle report and the day hook: each local battlefield files its own
 ## letter after the round; remote reports ride separately and publish only at
-## arrival. Numbers are the kernel's and words are templates.csv `battle_*`; a
+## arrival. Numbers are the kernel's and words are locale/en.po `letter.battle.*`; a
 ## calm day files nothing.
 
 var repo: DataRepository
@@ -515,8 +515,7 @@ func test_delivered_battle_reports_share_battle_cap_and_preserve_general_letters
 	battles = s.missives.filter(func(letter: Dictionary) -> bool: return letter.kind in ["battle", "king_report"])
 	assert_eq(battles.map(func(letter: Dictionary) -> String: return String(letter.title)), ["Remote battle 2", "Remote battle 3", "Newest local battle"])
 
-## The English table's letter.battle.* lines (I18N step 20c moved the battle
-## templates out of templates.csv): {key without the prefix: text}.
+## The English table's letter.battle.* lines: {key without the prefix: text}.
 static func _battle_lines() -> Dictionary:
 	var table: Translation = load("res://locale/en.po")
 	var out := {}

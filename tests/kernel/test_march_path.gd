@@ -99,7 +99,7 @@ func test_every_leg_of_the_road_is_clear() -> void:
 	assert_between(MarchRoute.length_from(from, road), 10900.0, 12314.0)
 
 
-## --- the march (ArmySystem) on a hand-built grid over the pack ---------------
+## --- the march (ArmyRoute, ArmyMarch) on a hand-built grid over the pack ---------------
 
 func _marcher() -> Dictionary:
 	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):

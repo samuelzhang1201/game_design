@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
-// The WAR ROOM's lattice shadow (spec 2026-10-13-war-room-sunlit-chamber): a
+// The WAR ROOM's lattice shadow: a
 // SHADOW-ONLY quad over the window's opening, cut by the lead texture, so the
 // sun throws the diamond cames across what it reaches while the glass lets the
 // light through. Its node casts shadows only; its look: war_window_lattice.tres.

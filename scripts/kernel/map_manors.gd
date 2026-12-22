@@ -53,7 +53,7 @@ static func code_of(repo: DataRepository, cell_id: int) -> String:
 	return String((repo.manors.get(cell_id, {}) as Dictionary).get("manor_code", ""))
 
 ## The province a manor lies in NOW: the campaign's annexation when the
-## crown bought it across the border (GameState.manor_province,),
+## crown bought it across the border (GameState.manor_province),
 ## else the pack's. A null state reads the pack alone, which is
 ## right for geometry that never moves (neighbours, shades).
 static func province_of(repo: DataRepository, cell_id: int, state: GameState = null) -> String:
@@ -230,7 +230,7 @@ static func is_known_house(repo: DataRepository, state: GameState, family: Strin
 
 ## Whether `reason` says nothing: an empty or blank sentence, or Msg.ok(). A
 ## manor never moves without a reason (invariant 4); the kernel's own reasons
-## are messages (manor.reason.*, I18N step 17).
+## are messages (manor.reason.*).
 static func no_reason(reason: Variant) -> bool:
 	return Msg.is_ok(reason) if reason is Dictionary else String(reason).strip_edges() == ""
 
@@ -334,7 +334,7 @@ static func holdings_of_province(repo: DataRepository, state: GameState, provinc
 static func manors_of_house(repo: DataRepository, state: GameState, family: String,
 		kingdom_code: String = "") -> Array:
 	# Kept between asks on everything the answer reads (the
-	# month's settlement walked all ~3,500 manors twice, ~3 ms a walk): the
+	# month's settlement would walk all ~3,500 manors twice, ~3 ms a walk): the
 	# moved manors and provinces, the conquered provinces, and what names the
 	# crown (owner_of's default falls to it, default_owner).
 	var key := [repo.get_instance_id(), repo.manors.size(), family, kingdom_code,
@@ -457,10 +457,7 @@ static func _ledger(repo: DataRepository, state: GameState, path: String) -> flo
 	return float(v) if v != null else 0.0
 
 ## --- Integer people -----------------------------------
-## The float share of a province a manor used to be given (population_of /
-## population_table / _share) is GONE: it was a second economy
-## beside the integer one below, and the manor card printed one figure from
-## each. People are whole and sum exactly to their province — people_of and
+## People are whole and sum exactly to their province — people_of and
 ## people_table are the only reading.
 ##
 ## The province's country folk apportioned to its manors by weight with the

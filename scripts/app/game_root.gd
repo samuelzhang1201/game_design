@@ -39,7 +39,7 @@ func _exit_tree() -> void:
 
 func _enter_tree() -> void:
 	# every scene that enters reads its own texts in the current language
-	# (SceneWords; I18N step 24e), before its script's _ready
+	# (SceneWords), before its script's _ready
 	if not get_tree().node_added.is_connected(__scene_entered):
 		get_tree().node_added.connect(__scene_entered)
 		SceneWords.apply(self)

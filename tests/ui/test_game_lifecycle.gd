@@ -56,9 +56,8 @@ func test_a_restart_leaves_no_reign_and_a_clean_kernel() -> void:
 	_assert_clean("restart")
 
 
-## The chosen speed rides the save as GameState.resume_speed (step 12: no
-## longer a screen note inside the unfinished day), and an older save's note
-## is read once and dropped.
+## The chosen speed rides the save as GameState.resume_speed; an older save's
+## screen note of it inside the unfinished day is read once and dropped.
 func test_the_chosen_speed_rides_the_save() -> void:
 	var path := "user://lifecycle_speed_test.json"
 	assert_eq(session.run(&"start_campaign", [7]), Kernel.Result.OK)
@@ -80,8 +79,8 @@ func test_the_chosen_speed_rides_the_save() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
-## The session's read-only properties (clock_speed, resume_speed, day_progress,
-## last_error_detail, clock_held) have no setter, so `session.clock.speed = 1`
+## PlayClock's read-only properties (speed, resume_speed, day_progress, held)
+## and the kernel's members have no setter, so `session.clock.speed = 1`
 ## writes a dead backing field and changes nothing. Every write goes through
 ## the kernel's commands or session.clock's setters.
 func test_no_script_assigns_a_read_only_game_property() -> void:

@@ -5,7 +5,7 @@ extends RefCounted
 ## man of the battle stood and walks to his own place in it. He moves only the way he faces
 ## (he wheels as he goes, so he never slides), faster than his piece marches, so a unit that
 ## leaves the field gathers on the road. His player is held from the piece's (meta `duel`,
-## Map3DUnitRig.play) until he is in his place. A unit drawn no more when its battle ends (beaten
+## Map3DAnimator.act) until he is in his place. A unit drawn no more when its battle ends (beaten
 ## and gone out of sight) has no block to walk to: its men turn their backs on the foe, walk away
 ## and fade (`leave`); one with no man left falls. View-only; real seconds, no RNG.
 

@@ -178,7 +178,7 @@ func _some_burg(group: String) -> String:
 	return ""
 
 
-## A settlement's click reach is its footprint's projected radius (change 3,):
+## A settlement's click reach is its footprint's projected radius:
 ## the capital's far bigger population reaches farther on
 ## screen than a village's, at the same distance.
 func test_a_bigger_settlement_has_a_wider_pick_reach_at_the_same_distance() -> void:
@@ -194,7 +194,7 @@ func test_a_bigger_settlement_has_a_wider_pick_reach_at_the_same_distance() -> v
 
 ## The reach never falls below map3d_pick_px, however small the footprint's
 ## screen size becomes — the floor that keeps a settlement clickable even
-## where its dot is not drawn (change 3's whole point).
+## where its dot is not drawn.
 func test_pick_reach_never_falls_below_the_pick_floor() -> void:
 	var v := _view()
 	var c := v.context()
@@ -248,14 +248,10 @@ func test_settlement_rects_sizes_on_the_drawn_dot_not_the_footprint() -> void:
 	var pack_pos := Vector2(float(burg["x"]), float(burg["y"]))
 	v.look_at_pack(pack_pos, min_m * 0.5)
 	var reach := c.cam.pick_reach_px(capital, session.kernel.data.map3d_settlements["capital"], min_m * 0.5)
-	# 1.4x the floor, not the 2x this was written with: a capital's built
-	# ground is derived from its house COUNT (house_radius_m), and density v5
-	# cut that count from 400 to 100, so the disc this
-	# measures went from ~393 m to ~274 m and 2x stopped holding — at HEAD's
-	# own values it measured 20.0 px against a 28.0 bar. What the assertion
-	# is for is that the footprint reach is a real, large number here and not
-	# the map3d_pick_px floor the far view falls back to; that still holds
-	# with room to spare, and it is no longer pinned to one house count.
+	# The footprint reach is a real, large number here and not the
+	# map3d_pick_px floor the far view falls back to. 1.4x the floor leaves
+	# room: a capital's built ground is derived from its house COUNT
+	# (house_radius_m), and this is not pinned to one count.
 	assert_gt(reach, session.kernel.data.bal("map3d_pick_px") * 1.4,
 		"the ground footprint reach is real and large this close, well past the floor")
 	var p := v.size * 0.5  # look_at_pack centres the target on screen

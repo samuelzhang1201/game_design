@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
-// The WAR ROOM's leaded window (spec 2026-10-13-war-room-sunlit-chamber): small
+// The WAR ROOM's leaded window: small
 // panes of uneven greenish crown glass in dark lead cames, the bright day
 // outside seen blurred through them. Unshaded and brighter than 1 so the glow
 // blooms the panes and never the cames. Its look: war_window_glass.tres.

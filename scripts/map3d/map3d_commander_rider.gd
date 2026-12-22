@@ -243,7 +243,7 @@ func clear_at() -> Array:
 	return []
 
 
-## Sets the gait he rides at (`_gait`: MARCH, the gallop, or the walk) and returns its own pace,
+## Sets the gait he rides at (`_gait`: the gallop or the walk) and returns its own pace,
 ## model metres a second: its measured stride over its clip's length.
 func _gait_m(gallop: bool) -> float:
 	_gait = Map3DSituations.COMMANDER_GALLOP if gallop else Map3DSituations.COMMANDER_WALK

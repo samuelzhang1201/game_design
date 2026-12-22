@@ -5,8 +5,7 @@ extends RefCounted
 ## regiment stands: believed_position is the one place the table reads. The
 ## crown's OWN hosts are always drawn at their true state (the crown's own
 ## moves are ground truth); intel's blur — the last ARRIVED report's
-## place — is for foreign hosts only: believed_hosts, empty until the raid
-## host exists.
+## place — is for foreign hosts only: believed_hosts, which names none.
 ##
 ## `drawn` (code -> pack px) is where the 3D map DRAWS each regiment — its
 ## piece walks the kernel's next day by the day's share, so mid-day it stands
@@ -25,8 +24,8 @@ static func believed_position(repo: DataRepository, state: GameState, reg: Dicti
 	return ArmyRoute.position_of(repo, state, reg)
 
 
-## Intel fills this with {code, at, low, high, source, day}; the table draws each
-## as a translucent piece over an inked ring of uncertainty.
+## The foreign hosts the crown believes in, as intel_hints reads them: {code, at,
+## low, high, source, day}. None: the table's foreign hosts are the spy reports'.
 static func believed_hosts(_repo: DataRepository, _state: GameState) -> Array:
 	return []
 

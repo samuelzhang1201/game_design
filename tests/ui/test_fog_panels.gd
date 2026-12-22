@@ -4,7 +4,7 @@ extends SessionTest
 ## Label/Button nodes or a tooltip_text property, and a Tree's cells live in
 ## TreeItems, which are not Nodes at all — so a naive Node-tree text walk
 ## never sees either widget's real numbers and the leak test could never
-## fail. This file now also reads BarChart.rows directly (both a row's
+## fail. So this file also reads BarChart.rows directly (both a row's
 ## rendered "text" and its raw "value", in case the text itself is a
 ## RealmDashboard-style compaction like "1.2k" rather than the true figure)
 ## and walks the Manor Master's Tree the way its own test does

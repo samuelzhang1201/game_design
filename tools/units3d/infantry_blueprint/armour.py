@@ -1,5 +1,4 @@
-"""The man-at-arms ARMOUR over the blueprint base mesh (2026-09-28:
-继续，按这个顺序做盔甲). Every plate is a one-sided shell of quads whose free
+"""The man-at-arms ARMOUR over the blueprint base mesh. Every plate is a one-sided shell of quads whose free
 edges ROLL outward (four extra loops: the steel's visible thickness and the
 edge's support loops in one), half-built on +X under a Mirror modifier like the
 base. Shapes come from the base mesh's own tables (base_mesh.py), offset a few
@@ -84,7 +83,7 @@ def roll(rows, r, end=True, angles=(60, 120, 180, 240), normals=None, taper=0):
     """Extra rows that roll the last (or first) row's edge OUT over the plate.
     taper > 0 fades the roll to nothing over that many points at both ends of
     the edge: where two rolled edges meet at a plate's corner, the second must
-    not roll the first again (it curled into a spike)."""
+    not roll the first again (it curls into a spike)."""
     ns = normals or normals_of(rows)
     i, k = (-1, -2) if end else (0, 1)
     edge, prev, nn = rows[i], rows[k], ns[i]
@@ -509,8 +508,8 @@ def fan(name, c, n, up, radius, spread=150, flutes=5, dome=0.018):
 def pauldron():
     """A big shell over the shoulder: a chart swept front (u -) to back (u +) and from the
     neck side over the top down the arm (lam), each point pulled onto the body's nearest
-    surface and stood off it, the edges flaring a little further out (critic:
-    'mushroom caps' - the blueprint's sweep onto the breast and the shoulder blade)."""
+    surface and stood off it, the edges flaring a little further out (the blueprint's sweep
+    onto the breast and the shoulder blade, not a mushroom cap)."""
     C = Vector((0.175, -0.005, 1.37))
     RX, RY, RZ = 0.21, 0.27, 0.165
     phis = [-80, -67, -54, -41, -28, -14, 0, 14, 28, 41, 54, 67, 80]
@@ -591,7 +590,7 @@ def greave_pt(z, ph):
 
 
 def leg_pieces():
-    """2026-09-29: the thigh wears dark brown LEATHER over the mail (no steel
+    """The thigh wears dark brown LEATHER over the mail (no steel
     cuisse); the knee is its own plate, strapped round the back of the knee; the greave
     stops short of it, so knee plate and greave are two pieces with the leg between."""
     names = []
@@ -720,7 +719,7 @@ FACE_SINK = 0.018        # how far the face is set back behind the visor (dark, 
 
 
 def helmet():
-    """2026-09-29: a real eye slit between the visor and the brim. The skull's
+    """A real eye slit between the visor and the brim. The skull's
     face is set back (dark, the helmet's inside) so the gap under the brim is OPEN: you
     look through it into shadow. The brim over it juts forward with a turned lip."""
     bm = bmesh.new()
@@ -965,7 +964,7 @@ VIS_SIDE = 64                   # where its flat cheeks meet the skull's curve
 
 def vis_proj(z):
     """How far the ridge stands out: little at the chin, most at the upper lip, so the
-    visor's face slants UP and forward to a point under the slit (2026-09-29)."""
+    visor's face slants UP and forward to a point under the slit."""
     return lerp(0.014, 0.036, (z - VIS_Z0) / (VIS_Z1 - VIS_Z0))    # the visor drawn in, not jutting
 
 
@@ -1258,7 +1257,7 @@ CLOAK_UNDER = ("base_body", "breastplate", "backplate", "pauldron", "besagew", "
 
 
 def cloak():
-    """2026-09-29: 加上披风，和盾牌同色. A knee-length cloak hung from the collar
+    """A knee-length cloak in the shield's colour, hung from the collar
     (tucked under the neck rope) over the back and the backs of the pauldrons: each
     point laid over the outermost armour behind it (a ray from behind), then HUNG — it
     may stand off a narrower waist but never cling to it — pleated, deeper toward the

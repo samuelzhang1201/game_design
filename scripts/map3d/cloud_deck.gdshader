@@ -2,16 +2,13 @@
 // a soft noise alpha (Map3DCloudField.cloud_texture), lit by
 // the sun so their undersides read, faded by the field (COLOR.a) and by
 // nearness so a camera under the deck is never blinded. The shadow-only
-// twin is a SEPARATE shader (cloud_shadow.gdshader, fix below) — never
-// merge them back into one file gated by a `shadow_pass` uniform: under
-// this GL Compatibility build, a shader that references
-// ALPHA_SCISSOR_THRESHOLD anywhere is pushed into an alpha-scissor pipeline
-// for the WHOLE material, even in a branch that never runs (`if (shadow_pass)`
-// false at runtime) — it is a static, not a dynamic, switch. That silently
-// killed this shader's own blended paint pass (proven: identical shader
-// minus the shadow branch's ALPHA_SCISSOR_THRESHOLD line rendered fine;
-// putting it back, even as plain dead code behind `if (false)`, was enough
-// to blank the whole deck at every zoom, fully faded in, no error emitted).
+// twin is a SEPARATE shader (cloud_shadow.gdshader) — never
+// merge them back into one file gated by a `shadow_pass` uniform: a shader
+// that references ALPHA_SCISSOR_THRESHOLD anywhere is pushed into an
+// alpha-scissor pipeline for the WHOLE material, even in a branch that never
+// runs (`if (shadow_pass)` false at runtime) — it is a static, not a dynamic,
+// switch. That silently blanks this shader's own blended paint pass at every
+// zoom, with no error emitted.
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled, diffuse_lambert, specular_disabled;
 
@@ -25,11 +22,10 @@ uniform vec4 storm_color : source_color = vec4(0.36, 0.39, 0.42, 1.0);
 uniform float storm_full = 0.6;
 
 // VERTEX in fragment() is not a usable view-space position for a MultiMesh
-// instance here (fix, 2026-09-18, Task 9: it read near zero for every
-// cloud, so a first near-fade pass using length(VERTEX) zeroed ALPHA
-// everywhere) — MODEL_MATRIX already carries the per-instance transform in
-// vertex(), so the world position is found there instead and carried down
-// as a varying.
+// instance here (it reads near zero for every cloud, so a near-fade by
+// length(VERTEX) would zero ALPHA everywhere) — MODEL_MATRIX already carries
+// the per-instance transform in vertex(), so the world position is found
+// there instead and carried down as a varying.
 varying vec3 world_pos;
 
 void vertex() {

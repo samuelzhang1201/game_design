@@ -75,7 +75,7 @@ func preview_build(p_ctx: Map3DContext) -> void:
 	var borders := Map3DLayerBorders.new()
 	borders.bind(p_ctx, p_ctx.game, self)
 	borders.refresh()
-	# The bridges hang off this layer's SIBLING (Viewport/Bridges), so a lines
+	# The bridges hang off this layer's SIBLING (World/Bridges), so a lines
 	# preview draws the roads themselves and no bridges.
 	var roads := Map3DLayerRoads.new()
 	roads.bind(p_ctx, self, null)

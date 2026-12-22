@@ -7,8 +7,7 @@ Headless, nothing saved:
   Blender -b -y SOURCE.blend --python tools/units3d/militia_arp/game_export.py -- ROOT [OUT.json]
 Writes ROOT/assets/3D/units/militia/: militia.glb (armature `mil_rig`, one skinned mesh `militia`) and
 militia_militia_atlas{,_mr,_n}.jpg. The ten clips are named as the infantry's first ten (MARCH ... SLASH_3), then
-the duel's BLOCK..BLOCK_4 and HIT..HIT_3, then the falls DEATH and DEATH_2 (their skirt by the lying-cloth rule, spec
-2026-11-26-militia-figure-wiring-design step 1b), then CHEER; they get the same loop closing, in-place lunges, MARCH contact lock and shield-hand thumb; the body has no authored
+the duel's BLOCK..BLOCK_4 and HIT..HIT_3, then the falls DEATH and DEATH_2 (their skirt by the lying-cloth rule), then CHEER; they get the same loop closing, in-place lunges, MARCH contact lock and shield-hand thumb; the body has no authored
 material classes, so its baked atlas goes in as it is; the realm tint's mask (militia_tunic_mask.png) is drawn
 from the body's `part_id`: the tunic's and the skirt's faces.
 Then check what was written: check_glb.py (leg through skirt in the installed file must be none).
@@ -133,8 +132,8 @@ def tunic_mask():
     hi = px.max(2)
     sat = (hi - px.min(2)) / np.maximum(hi, 1e-4)
     # The tunic's faces also carry the linen at the neck (bright, unsaturated): it stays white. A grey stain on the
-    # wool is cloth all the same: cut by saturation alone it showed as a rust spot on the tinted skirt, and a mask
-    # softened INTO its own islands left a rust seam where two islands lie close. So the
+    # wool is cloth all the same: cut by saturation alone it shows as a rust spot on the tinted skirt, and a mask
+    # softened INTO its own islands leaves a rust seam where two islands lie close. So the
     # cloth's texels are fully set, the softening runs outward only, and never onto another part's faces.
     m &= ~((sat < LINEN[0]) & (hi > LINEN[1]))
     soft = np.maximum(inf.tunic_mask.box(m.astype(np.float32), 2), m.astype(np.float32))
@@ -151,8 +150,8 @@ def _tunic_luminance(albedo_jpg, mask):
 
 
 def install(root):
-    # the clips are authored at 30 a second (the infantry's); the source's scene was left at Blender's 24, and
-    # the glTF exporter times keys by the scene: at 24 every clip played a fifth slow
+    # the clips are authored at 30 a second (the infantry's); the source's scene is at Blender's 24, and
+    # the glTF exporter times keys by the scene: at 24 every clip plays a fifth slow
     scn = bpy.context.scene
     scn.render.fps, scn.render.fps_base = FPS, 1.0
     mask = tunic_mask()                      # from the source body, before the export joins and renames

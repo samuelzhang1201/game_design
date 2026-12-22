@@ -156,7 +156,7 @@ func test_eligible_population_subtracts_service_and_promises_and_blocks_conflict
 	assert_eq(Population.available(repo, state, province, "rural_population"), 0)
 
 
-## MilitaryPopulation.service_refusal as first written: the whole ledger's ids sorted for
+## MilitaryPopulation.service_refusal in its plain form: the whole ledger's ids sorted for
 ## every question, the person's first cohort (by id) with an active promise answering.
 func _service_refusal_reference(state: GameState, person: String) -> Dictionary:
 	if person.is_empty():

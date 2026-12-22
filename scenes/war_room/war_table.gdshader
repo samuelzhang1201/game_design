@@ -1,11 +1,12 @@
-// The laid sheet (spec 2026-10-01-war-room-design §2): vellum over the relief,
+// The laid sheet: vellum over the relief,
 // contours from the vertex's REAL metres (UV2.x), the sea hatched only in a
 // coastal band by its distance off the shore (COLOR.r, built from the grid;
 // the relief has no depth below the waterline), the shore itself found from
 // UV2.y, the unclamped metres: negative at sea, so it falls between vertices),
 // the lettered grid, the paper's age toward the edges, two fold creases, and
 // the sheet's ink texture over it all. Sharp at every lean: lines are drawn by fwidth, not sampled, and fade as they
-// crowd. Every number is a uniform bound at lay from data/balance.csv war_*;
+// crowd. The uniforms are bound at every lay by WarRoomMaterial, from
+// data/screens/war_room/balance.csv war_* and the palette;
 // every line term is computed OUTSIDE any branch (fwidth in a branch is
 // undefined) and selected by weight.
 shader_type spatial;
@@ -40,7 +41,7 @@ uniform vec2 grid_cells = vec2(16.75, 12.125); // sheet size / grid square
 uniform vec2 grid_phase = vec2(0.0);           // the grid stays on whole degrees whatever the collar
 uniform float tex_aspect = 1.0;                // the share of the ink texture's height the sheet fills
 uniform vec2 table_m = vec2(1.4, 1.0);         // the sheet's width and depth in table metres
-uniform vec4 neat_uv = vec4(0.0, 0.0, 1.0, 1.0); // the sheet's neat line in the table's UV (v2 B)
+uniform vec4 neat_uv = vec4(0.0, 0.0, 1.0, 1.0); // the sheet's neat line in the table's UV
 uniform float collar_ink = 0.35;   // ink and contours beyond the neat line, as a share
 uniform float collar_shade = 0.12; // the collar's paper a touch darker
 uniform float neat_px = 1.6;       // the neat line's rule, screen px
@@ -59,19 +60,18 @@ uniform float sea_wash = 0.12;             // the sea washed this share toward s
 uniform float grid_deg = 2.0;
 uniform vec4 grid_ink : source_color = vec4(0.608, 0.173, 0.122, 1.0); // faded rubric: apart from the seams' sepia
 uniform float neat_band_alpha = 0.85;
-// the intelligence layer (v2 B Task 9): premultiplied sRGB bytes, as ink_tex
+// the intelligence layer: premultiplied sRGB bytes, as ink_tex
 uniform sampler2D intel_tex : filter_linear_mipmap_anisotropic, hint_default_transparent;
-// the staff's plan layer (spec 2026-10-07-war-room-annotations-and-planning-pieces
-// §2.5): crayon and pen over everything inked, the collar included
+// the staff's plan layer: crayon and pen over everything inked, the collar included
 uniform sampler2D plan_tex : filter_linear_mipmap_anisotropic, hint_default_transparent;
-// the fine print (spec 2026-10-07-war-room-scale-hover §3): premultiplied sRGB
-// bytes as ink_tex, faded in by the camera's distance (WarNear.fine_alpha)
-// the near-zoom detail patch (spec 2026-10-07-war-room-scale-hover §2): the ink
+// the near-zoom detail patch: the ink
 // over detail_uv at the patch's resolution, cross-faded at its edge
 uniform sampler2D detail_tex : filter_linear_mipmap, hint_default_transparent;
 uniform vec4 detail_uv = vec4(0.0);
 uniform float detail_on = 0.0;
 uniform float detail_feather = 0.04;
+// the fine print: premultiplied sRGB
+// bytes as ink_tex, faded in by the camera's distance (WarNear.fine_alpha)
 uniform sampler2D fine_tex : filter_linear_mipmap_anisotropic, hint_default_transparent;
 uniform float fine_alpha = 0.0;
 uniform float fine_texels_per_px = 1.6;   // fine print fades where a screen px spans more texels than this
@@ -139,7 +139,7 @@ void fragment() {
 	float rim = smoothstep(0.93, 1.0, edge + (fbm(tm * 9.0) - 0.5) * 0.05);
 	col *= 1.0 - rim * parchment_rim;
 
-	// beyond the neat line: the collar — the neighbouring ground, faint (spec §2.2)
+	// beyond the neat line: the collar — the neighbouring ground, faint
 	vec2 inside2 = step(neat_uv.xy, UV) * step(UV, neat_uv.zw);
 	float inside = inside2.x * inside2.y;
 	float collar = 1.0 - inside;
@@ -169,7 +169,7 @@ void fragment() {
 	float crease = max(line_at(UV.x + 0.5, crease_px), line_at(UV.y + 0.5, crease_px));
 	col *= 1.0 - crease * crease_alpha;
 
-	// the near-zoom patch (spec 2026-10-07 §2) replaces the sheet's ink over
+	// the near-zoom patch replaces the sheet's ink over
 	// detail_uv, cross-faded at its edge
 	vec2 du = (UV - detail_uv.xy) / max(detail_uv.zw - detail_uv.xy, vec2(1e-5));
 	vec2 dedge = min(du, 1.0 - du);

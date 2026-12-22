@@ -1,5 +1,5 @@
 // scenes/ledger/star.gdshader
-// A galaxy star (spec 2026-09-30-ledger-galaxy-design §5): one MultiMesh of
+// A galaxy star: one MultiMesh of
 // spheres, each instance's COLOR its cluster's sRGB colour. Emission plus a
 // real specular and a rim, so close in a star reads as polished metal or
 // glass and far out as a point of light under the view's glow.

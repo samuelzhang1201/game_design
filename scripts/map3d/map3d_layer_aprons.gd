@@ -32,7 +32,7 @@ var houses_layer: Map3DLayerHouses
 var _mats: Dictionary = {}    # kind -> the drawn copy, null when the kind has no material
 var _nodes: Dictionary = {}   # burg code -> MultiMeshInstance3D, null when it has no apron
 var _grids: Dictionary = {}   # cells a side -> the grid
-var _shown: Dictionary = {}   # burg code -> true, the last show()
+var _shown: Dictionary = {}   # burg code -> true, the last show_burgs()
 var _of: Variant = null       # the houses dictionary the meshes were built from
 var _lod_shown := true
 

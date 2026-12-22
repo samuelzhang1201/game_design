@@ -6,8 +6,8 @@ extends SessionTest
 func _court() -> GameRoot:
 	session.run(&"start_campaign", [44])   # the seed Start Game begins
 	session.run(&"next_tick")
-	# the opening event waits on the table and holds the clock 
-	#answer it, so these tests measure the LEDGER's own hold
+	# the opening event waits on the table and holds the clock:
+	# answer it, so these tests measure the LEDGER's own hold
 	if not session.kernel.state.pending_event.is_empty():
 		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
@@ -88,7 +88,7 @@ func test_a_double_clicked_person_opens_their_card_and_is_selected() -> void:
 	assert_eq(screen.view().selected(), "character:you")
 
 
-## The flat 2D view was removed.
+## The LEDGER is the galaxy alone: no flat 2D view.
 func test_there_is_no_2d_mode() -> void:
 	var r: GameRoot = await _court()
 	var screen := await _open(r)
@@ -233,7 +233,7 @@ func test_opening_the_ledger_stops_the_clock_until_the_player_starts_it() -> voi
 	assert_eq(session.clock.speed, 0, "closing leaves it paused")
 	assert_false(session.clock.held)
 	assert_false(bar.clock_button(1).disabled, "the play buttons are back")
-	if session.has_method("toggle_clock"):  # Space pauses and resumes play (main)
+	if session.has_method("toggle_clock"):  # Space pauses and resumes play
 		_space()
 		await wait_process_frames(1)
 		assert_gt(session.clock.speed, 0, "after closing, Space starts it again")
@@ -243,7 +243,7 @@ func test_opening_the_ledger_stops_the_clock_until_the_player_starts_it() -> voi
 	session.clock.set_speed(0)
 
 
-## Final review minors: the crumb names the realm, the chosen cluster and
+## The crumb names the realm, the chosen cluster and
 ## each opened province in order, and Back shows only while one is open;
 ## closing the LEDGER forgets what this viewing opened.
 func test_the_crumb_and_back_follow_the_opened_provinces() -> void:
@@ -274,7 +274,7 @@ func test_the_crumb_and_back_follow_the_opened_provinces() -> void:
 	assert_false((screen.find_child("Back", true, false) as Button).visible)
 
 
-## Final review minors: the selected star's card follows a redraw (its
+## The selected star's card follows a redraw (its
 ## figures are the day's it was redrawn on).
 func test_the_selected_stars_card_follows_a_redraw() -> void:
 	var r: GameRoot = await _court()

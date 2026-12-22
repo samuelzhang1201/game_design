@@ -647,9 +647,9 @@ func test_new_contact_on_a_closed_reserve_row_starts_the_battle() -> void:
 	MarchPath.forget()
 
 # The real pack: a contact beside blocked ground, where the march grid's 4000 m cell is
-# wider than the shift could once reach (2 pitches of 1954 m), so the foe's rear rows had no
-# open point and the contact was declined forever (#716). It is fought, every row on open
-# ground its unit can walk to.
+# wider than 2 pitches of 1954 m, so a shift no longer than that finds the foe's rear rows no
+# open point. The contact is not declined: it is fought, every row on open ground its unit can
+# walk to.
 func test_a_contact_beside_blocked_ground_on_the_real_pack_is_fought() -> void:
 	var repo := SuiteData.repo()
 	var grid := MarchPath.of_pack(repo)
@@ -851,8 +851,8 @@ func test_overlap_cannot_hide_a_later_closed_rank_during_geometry_migration() ->
 
 ## A battle-bound column whose step the battle refuses stays refused every day of
 ## a forecast (nothing in a forecast ends the battle): march_days_between gives
-## the cap at once instead of walking every day to it (the march confirm froze
-## the game for minutes on 5 loads x 3650 days of rigid steps).
+## the cap at once instead of walking every day to it (5 loads x 3650 days of
+## rigid steps would freeze the march confirm for minutes).
 func test_forecast_of_a_refused_battle_step_stops_at_once() -> void:
 	var f := _fixture()
 	BattleGroups.refresh(f.repo, f.state, f.battle)
@@ -932,7 +932,7 @@ func _many_rows(wide: int, far: int) -> Dictionary:
 	return {"repo": repo, "state": state, "big": big}
 
 
-## BattleGroups.placement as first written: every row against every prior row through
+## BattleGroups.placement in its plain form: every row against every prior row through
 ## BattleGroupGeometry.pair. The reference its faster form must answer like, word for word.
 func _placement_reference(repo: DataRepository, state: GameState, battle: Dictionary, include_other_fields := true) -> Dictionary:
 	var occupied: Array = []
@@ -1028,7 +1028,7 @@ func test_placement_of_a_large_battle_costs_a_fraction_of_every_pair_checked() -
 	assert_lt(now * 3, checked, "5 placements %d us, every pair checked %d us" % [now, checked])
 
 
-## BattleGroups.motion as first written: every other row on every field handed to
+## BattleGroups.motion in its plain form: every other row on every field handed to
 ## BattleGroupGeometry.rigid_step as a blocker. The reference its faster form must answer like.
 func _motion_reference(repo: DataRepository, state: GameState, battle: Dictionary, code: String,
 		from: Vector2i, movement: Vector2i, budget: int) -> bool:

@@ -158,7 +158,7 @@ func test_starting_the_clock_withdraws_the_pick() -> void:
 	assert_eq(_map.aim.supply_towns, {})
 	session.clock.set_speed(0)
 
-## (item 7): the regiment's menu offers no load — it is
+## The regiment's menu offers no load — it is
 ## asked on the march's confirm (test_army_order_menu).
 func test_the_menu_offers_no_load_rows() -> void:
 	_map.army_menu_requested.emit(_land(), Vector2(10, 10))
@@ -173,7 +173,7 @@ func test_the_menu_greys_add_while_time_runs_and_says_why() -> void:
 	assert_eq(_menu.get_item_tooltip(i), Words.say(session.kernel.data, session.kernel.state, "order.route.paused_only.hint"))
 	session.clock.set_speed(0)
 
-## Final review 9: Withdraw is a paused-clock order too.
+## Withdraw is a paused-clock order too.
 func test_the_menu_greys_withdraw_while_time_runs() -> void:
 	var code := _land()
 	var town: String = TownStores.realm_towns(session.kernel.data, session.kernel.state)[0]

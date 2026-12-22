@@ -4,7 +4,7 @@ extends SceneTree
 ##   Godot --path . -s res://tools/units3d/royal_install/pivot_frames.gd -- --out DIR
 ##       [--arm royal|cavalry|militia|archers|artillery] [--dist M] [--turn UDEG] [--frames N] [--mode provider|native] [--plan key=value ...] [--yaw DEG]
 ## provider: the pivot posed by the arm's provider `solve`. native: the installed PIVOT clip seeked
-## (the bake-only playback the provider replaces). Either way the node yaws as BodyMotion does
+## (the bake-only playback the provider replaces). Either way the node yaws as the map turns a piece
 ## (positive turn = RIGHT, decreasing yaw), on a plane at the seat (the seated plane), lit by
 ## one sun. Frames 0 and N - 1 are the operation's ends; frame -1 is MARCH at the plan's phase.
 

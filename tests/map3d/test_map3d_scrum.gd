@@ -208,7 +208,7 @@ func test_inside_holds_a_point_in_the_area() -> void:
 
 
 func test_targets_lean_to_their_side() -> void:
-	# points anywhere in the area put foes under the other side's standard and crossed every walk; a side's
+	# points anywhere in the area would put foes under the other side's standard and cross every walk; a side's
 	# point lies in its own half and past the centre line by at most `cross` of the other
 	var area := Map3DScrum.zone(Vector2(2, 0), Vector2(1, 0), 2.0, 2.0)
 	for i in 100:

@@ -1,8 +1,7 @@
 @tool
 class_name Map3DPreview
 extends RefCounted
-## What an EDITOR preview needs ("clicking a node
-## in the editor shows the real picture"): a repository loaded straight from
+## What an EDITOR preview needs: a repository loaded straight from
 ## data/ — never the session, which does not exist in the editor — the
 ## built world's metadata, a blank GameState, and the high tier's row. Every
 ## layer of scenes/map3d/map3d_world.tscn is @tool with a `preview` switch
@@ -14,8 +13,7 @@ extends RefCounted
 
 ## The placeholder plane's side in metres: what a pack with no built world
 ## shows in the layer's own material, so a preview is never a blank screen.
-## A scaffold, not a tuned look value (Global Constraints: no tuned number in
-## a script) — nothing in the game draws it.
+## A scaffold, not a tuned look value — nothing in the game draws it.
 const PLACEHOLDER_M := 4000.0
 ## One repository per pack id, and one instanced world per 3D build: a
 ## preview is switched on and off over and over, and both are expensive.
@@ -216,7 +214,7 @@ static func bind_display(display: TextureRect, vp: SubViewport) -> void:
 ## While a preview runs, the Display shows the SubViewport's LIVE texture; its
 ## authored one is kept aside and put back when the last preview goes off (and
 ## before any save). Viewport.get_texture()'s own viewport_path is EMPTY, so a
-## scene saved with it on the Display would open with an unbound picture
+## scene saved with it on the Display would open with an unbound picture.
 static func show_live(display: TextureRect, vp: SubViewport, on: bool) -> void:
 	if display == null:
 		return

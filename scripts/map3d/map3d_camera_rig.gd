@@ -3,7 +3,7 @@ class_name Map3DCameraRig
 extends Node3D
 ## The 3D map's camera: a target on the ground, a
 ## distance, a yaw, and a tilt that follows the distance (Map3DGeometry). The
-## pose lives in the context — every layer reads it there — and each move
+## pose lives in Map3DCameraView — every part reads it there — and each move
 ## ends in cam.camera_moved. A press on the compass eases the view back to
 ## north over map3d_compass_reset_s.
 
@@ -122,7 +122,7 @@ func place(target_xz: Vector2, distance_m: float, yaw_deg: float) -> void:
 	apply()
 
 
-## The camera at the context's pose (was Map3DView._apply_camera).
+## The camera at the pose Map3DCameraView holds.
 func apply() -> void:
 	var r := ctx.repo
 	var pitch := Map3DGeometry.pitch_for(cam.distance, r.bal("map3d_zoom_min_m"),
@@ -139,8 +139,8 @@ func apply() -> void:
 
 ## While true (the view handling a frame's input events), apply() moves the
 ## camera at once but holds camera_moved; flush() tells the listeners once
-## (a trackpad sends several gestures a frame, and each
-## re-placed every piece, re-checked the houses and redrew the HUD).
+## (a trackpad sends several gestures a frame, and each would
+## re-place every piece, re-check the houses and redraw the HUD).
 var hold_moved := false
 var _moved_held := false
 

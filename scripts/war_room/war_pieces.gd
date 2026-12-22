@@ -174,7 +174,7 @@ func _process(delta: float) -> void:
 		n.position = pos
 		if t >= 1.0:
 			_push.erase(code)
-	_view.redraw_marks()   # the pennant's dashes and the supply line follow a pushed piece, only while one moves
+	_view.redraw_marks()   # the marches' arrows and the supply lines follow a pushed piece, only while one moves
 
 
 ## Every piece on the screen (the view's design px): its foot's centre `at`,
@@ -464,7 +464,7 @@ func _fill_figures(state: GameState, code: String, reg: Dictionary, into: Node3D
 		push_error("WarPieces: no army_formations row for %d figures (%s)" % [n, code])
 	var offs := Map3DFormation.offsets(row.get("slots", []), ext, _repo.bal("war_piece_gap"), Map3DFormation.rank_depth(art))
 	# The slots run from the front rank at 0 to the rear, so the formation is
-	# CENTRED on its base (it stood in the base's rear two thirds) and its half
+	# CENTRED on its base and its half
 	# extent is about that centre.
 	var lo := Vector2(INF, INF)
 	var hi := Vector2(-INF, -INF)

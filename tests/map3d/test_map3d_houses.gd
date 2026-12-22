@@ -47,7 +47,7 @@ func test_the_budget_drops_the_farthest_settlements_whole() -> void:
 	assert_eq(Map3DHouses.visible_burgs(_houses, pos, Vector2(100, 200), 100000.0, 3), ["alpha"])
 
 
-## density v4: a cluster's radius is the group's fixed
+## A cluster's radius is the group's fixed
 ## house COUNT at that group's own ground-per-house, and the footprint is
 ## that radius over the built share — population plays no part in either.
 func test_the_cluster_and_footprint_radius_match_the_bake_table() -> void:
@@ -67,7 +67,7 @@ func test_the_cluster_and_footprint_radius_match_the_bake_table() -> void:
 		"an unknown group falls back to the village row, as the bake does")
 
 
-## (more house variants): the bake's width stretch and tint
+## The bake's width stretch and tint
 ## indices load, and a blank cell means "no stretch, hash the tint".
 func test_the_bakes_stretch_and_tint_columns_load() -> void:
 	var path := RunDir.dir("map3d_houses").path_join("variants.csv")
