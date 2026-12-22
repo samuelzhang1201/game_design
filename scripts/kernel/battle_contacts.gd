@@ -511,14 +511,19 @@ static func start_battle(repo: DataRepository, state: GameState, p: String, f: S
 ## A contact no lawful deployment admits starts no battle and halts no one;
 ## the player hears it once per standoff (`contact_declined`: foe -> the last
 ## day it was declined, on the player's regiment; a day's gap is a new one) as
-## {kind: "declined", battle_id: -1, att, def, town, place_x_m, place_y_m, reason}.
+## {kind: "declined", battle_id: -1, att, def, fighters, town, place_x_m, place_y_m, reason};
+## `fighters` (code -> BattleReport.identity) stands in for the battle that was not.
 static func _decline(state: GameState, p: String, f: String, b: Dictionary, reason: Variant, events: Array) -> void:
 	var today := state.absolute_day()
 	var seen: Dictionary = Units.record(state, p).get_or_add("contact_declined", {})
 	var last := int(seen.get(f, -2))
 	seen[f] = today
 	if last >= today - 1: return
+	var fighters := {}
+	for code: String in b.att + b.def:
+		fighters[code] = BattleReport.identity(state, code)
 	events.append({"kind": "declined", "battle_id": -1, "att": (b.att as Array).duplicate(), "def": (b.def as Array).duplicate(),
+		"fighters": fighters,
 		"town": String(b.town), "place_x_m": int(b.place_x_m), "place_y_m": int(b.place_y_m), "reason": reason})
 
 

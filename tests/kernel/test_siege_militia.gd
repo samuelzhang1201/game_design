@@ -367,3 +367,41 @@ func test_the_letter_knows_a_militia_that_has_stood_down() -> void:
 			var record := BattleReport.snapshot(repo, s, 999)
 			assert_eq(String(record["participants"].filter(
 				func(p: Dictionary) -> bool: return p["code"] == code)[0]["label"]), name, "and in the battle's record")
+
+
+## A contact that came to no battle has no record of it: its event says who met.
+func test_the_letter_of_a_declined_contact_knows_the_militia() -> void:
+	var f := _foreign()
+	var s: GameState = f.s
+	var code: String = f.code
+	var name := String(s.army_roster[code]["label"])
+	var events: Array = []
+	var closed := PackedByteArray()
+	closed.resize(500 * 500)
+	closed.fill(MarchPath.WATER)
+	MarchPath.use(repo, MarchPath.build(repo, 500, 500, 10000, closed))   # no ground to draw up on
+	assert_false(BattleContacts.start_battle(repo, s, f.unit, code, "", events))
+	MarchPath.forget()
+	assert_eq(String(events[0]["kind"]), "declined")
+	s.sieges.erase(f.id)
+	TownMilitia.stand_down(repo, s)
+	assert_false(s.army_roster.has(code), "gone before the letter")
+	var letter := MissiveWriter.battle_report(repo, s, events)
+	var told: Dictionary = letter["facts"][0]["text"]["params"]
+	assert_true(name in [told["att"], told["def"]], str(told))
+	assert_eq(String(letter["subject"]["code"]), String(f.unit), "about our regiment, not theirs")
+
+
+## A battle under way in a save from before its entries said who they are.
+func test_an_older_saves_battle_learns_who_its_units_are() -> void:
+	var f := _foreign()
+	var s: GameState = f.s
+	var battle := {"id": 999, "att": [f.unit], "def": [f.code]}
+	BattleReport.enroll(s, battle, f.code, "def")
+	var entry: Dictionary = battle["unit_entries"][f.code]
+	var was := entry.duplicate(true)
+	entry.erase("label")
+	entry.erase("realm")
+	s.battles.append(battle)
+	BattleReport.ensure(s)
+	assert_eq(battle["unit_entries"][f.code], was)

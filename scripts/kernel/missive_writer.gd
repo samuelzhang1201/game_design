@@ -527,26 +527,26 @@ static func battle_report(repo: DataRepository, state: GameState, events: Array)
 				facts.append(MissiveLog.words(String(e.token), StorySource.title_of(repo, String(e.event_id), Msg.make("letter.label.battlefield_decision")), text))
 			"start":
 				facts.append(MissiveLog.words("start@%d" % id, Msg.make("letter.label.contact"), letter_words("battle_start",
-					{"att": _battle_names(repo, state, id, e["att"]), "def": _battle_names(repo, state, id, e["def"]),
+					{"att": _battle_names(repo, state, e, e["att"]), "def": _battle_names(repo, state, e, e["def"]),
 						"place": place})))
 			"declined":
 				facts.append(MissiveLog.words("declined@%d.%s.%s" % [pick, ",".join(e["att"]), ",".join(e["def"])], Msg.make("letter.label.no_battle"),
-					letter_words("battle_declined", {"att": _battle_names(repo, state, id, e["att"]), "def": _battle_names(repo, state, id, e["def"]),
+					letter_words("battle_declined", {"att": _battle_names(repo, state, e, e["att"]), "def": _battle_names(repo, state, e, e["def"]),
 						"place": battle_place(repo, state, e)})))
 			"join":
 				facts.append(MissiveLog.words("join@%d.%s" % [id, e["code"]], Msg.make("letter.label.joined"),
-					letter_words("battle_join_" + String(e["side"]), {"unit": _fighter_label(repo, state, id, String(e["code"])),
+					letter_words("battle_join_" + String(e["side"]), {"unit": _fighter_label(repo, state, e, String(e["code"])),
 						"place": place})))
 			"round":
 				_round_facts(repo, state, e, place, facts)
 			"withdrawal":
 				for departure: Dictionary in e["left"]:
 					facts.append(MissiveLog.words("withdrawal@%d.%d.%s" % [id, int(e["day"]), departure["code"]], Msg.make("letter.label.left_field"),
-						letter_words("battle_left_" + String(departure["why"]), {"unit": _fighter_label(repo, state, id, String(departure["code"]))})))
+						letter_words("battle_left_" + String(departure["why"]), {"unit": _fighter_label(repo, state, e, String(departure["code"]))})))
 			"end":
 				for departure: Dictionary in e.get("left", []):
 					facts.append(MissiveLog.words("left@%d.%d.%s" % [id, int(e["rounds"]), departure["code"]], Msg.make("letter.label.left_field"),
-						letter_words("battle_left_" + String(departure["why"]), {"unit": _fighter_label(repo, state, id, String(departure["code"]))})))
+						letter_words("battle_left_" + String(departure["why"]), {"unit": _fighter_label(repo, state, e, String(departure["code"]))})))
 				facts.append(MissiveLog.words("end@%d" % id, Msg.make("letter.label.result"),
 					letter_words(_end_key(repo, state, e, rounds.get(id, {})),
 						{"place": place, "rounds": int(e["rounds"])})))
@@ -772,7 +772,7 @@ static func _round_facts(repo: DataRepository, state: GameState, e: Dictionary, 
 	for side: String in BattleSystem.SIDES:
 		for c: Variant in e[side]:
 			var r: Dictionary = results.get(String(c), {})
-			if _is_theirs(repo, state, id, String(c)):
+			if _is_theirs(repo, state, e, String(c)):
 				theirs.append(c)
 				foe_men += int(r.get("dead", 0)) + int(r.get("wounded", 0))
 			else:
@@ -783,21 +783,21 @@ static func _round_facts(repo: DataRepository, state: GameState, e: Dictionary, 
 		int((repo.intel_facts.get("foe_losses", {}) as Dictionary).get("round_to", 1)))
 	facts.append(MissiveLog.words("round@%d.%d" % [id, n], Msg.make("letter.label.battle_day", {"day": n}), letter_words("battle_round", {
 		"round": n, "place": place, "tier": BattleSystem.outcome_word(repo, String(e["tier"])),
-		"ours": _battle_names(repo, state, id, ours), "theirs": _battle_names(repo, state, id, theirs),
+		"ours": _battle_names(repo, state, e, ours), "theirs": _battle_names(repo, state, e, theirs),
 		"own_dead": own[0], "own_wounded": own[1], "foe_lo": int(span[0]), "foe_hi": int(span[1])})))
 	var codes: Array = results.keys()
 	codes.sort()
 	for code: String in codes:
-		if _is_theirs(repo, state, id, code):
+		if _is_theirs(repo, state, e, code):
 			continue
 		var r: Dictionary = results[code]
 		var morale := int(r["morale"])
 		facts.append(MissiveLog.words("loss@%d.%d.%s" % [id, n, code], Msg.make("letter.label.losses"), letter_words("battle_loss", {
-			"unit": _fighter_label(repo, state, id, code), "dead": int(r["dead"]), "wounded": int(r["wounded"]),
+			"unit": _fighter_label(repo, state, e, code), "dead": int(r["dead"]), "wounded": int(r["wounded"]),
 			"morale": ("%+d" % morale) if morale != 0 else "0", "reason": r["reason"]})))
 	for l: Dictionary in e["left"]:
 		facts.append(MissiveLog.words("left@%d.%d.%s" % [id, n, l["code"]], Msg.make("letter.label.left_field"),
-			letter_words("battle_left_" + String(l["why"]), {"unit": _fighter_label(repo, state, id, String(l["code"]))})))
+			letter_words("battle_left_" + String(l["why"]), {"unit": _fighter_label(repo, state, e, String(l["code"]))})))
 
 
 ## How a battle ended, from the player's side: the template key.
@@ -814,7 +814,7 @@ static func _end_key(repo: DataRepository, state: GameState, e: Dictionary, roun
 	var codes: Array = round_ev.get(winner, e[winner])
 	if codes.is_empty():
 		return "battle_end_none"
-	return "battle_end_lost" if _is_theirs(repo, state, int(e["battle_id"]), String(codes[0])) else "battle_end_won"
+	return "battle_end_lost" if _is_theirs(repo, state, e, String(codes[0])) else "battle_end_won"
 
 
 ## A battle ended "withdrawn" (BattleSystem's quiet end) by who drew off,
@@ -824,7 +824,7 @@ static func _withdrawn_key(repo: DataRepository, state: GameState, e: Dictionary
 	var ours := false
 	var theirs := false
 	for departure: Dictionary in e.get("left", []):
-		if _is_theirs(repo, state, int(e["battle_id"]), String(departure["code"])):
+		if _is_theirs(repo, state, e, String(departure["code"])):
 			theirs = true
 		else:
 			ours = true
@@ -842,7 +842,7 @@ static func _first_mine(repo: DataRepository, state: GameState, e: Dictionary) -
 	if e.has("code"):
 		seen.append(e["code"])
 	for c: Variant in seen:
-		if not _is_theirs(repo, state, int(e["battle_id"]), String(c)):
+		if not _is_theirs(repo, state, e, String(c)):
 			return String(c)
 	return ""
 
@@ -851,26 +851,31 @@ static func _unit_label(repo: DataRepository, state: GameState, code: String) ->
 	return String(Units.row(repo, code, state).get("label", code))
 
 
-## The same for a unit of battle `id`, which may be off the roster since it fought.
-static func _fighter_label(repo: DataRepository, state: GameState, id: int, code: String) -> String:
-	return String(BattleReport.fighter(repo, state, id, code)["label"])
+## Who a unit in battle event `e` is, {label, realm}: it may be off the roster since.
+static func _fighter(repo: DataRepository, state: GameState, e: Dictionary, code: String) -> Dictionary:
+	var told: Dictionary = e.get("fighters", {})   # a declined contact's own
+	return told[code] if told.has(code) else BattleReport.fighter(repo, state, int(e["battle_id"]), code)
 
 
-## Whether a unit of battle `id` is the enemy's: in the field against us now, or
+static func _fighter_label(repo: DataRepository, state: GameState, e: Dictionary, code: String) -> String:
+	return String(_fighter(repo, state, e, code)["label"])
+
+
+## Whether a unit in battle event `e` is the enemy's: in the field against us now, or
 ## off the roster since and another realm's when it fought.
-static func _is_theirs(repo: DataRepository, state: GameState, id: int, code: String) -> bool:
+static func _is_theirs(repo: DataRepository, state: GameState, e: Dictionary, code: String) -> bool:
 	if ArmySystem.is_foe(state, code):
 		return true
 	if not Units.row(repo, code, state).is_empty():
 		return false
-	return not String(BattleReport.fighter(repo, state, id, code)["realm"]) in ["", repo.resolve_realm("player_realm")]
+	return not String(_fighter(repo, state, e, code)["realm"]) in ["", repo.resolve_realm("player_realm")]
 
 
 ## "A", "A and B", "A, B and C", in code order.
-static func _battle_names(repo: DataRepository, state: GameState, id: int, codes: Array) -> Variant:
+static func _battle_names(repo: DataRepository, state: GameState, e: Dictionary, codes: Array) -> Variant:
 	var sorted: Array = codes.duplicate()
 	sorted.sort()
-	var labels: Array = sorted.map(func(c: Variant) -> String: return _fighter_label(repo, state, id, String(c)))
+	var labels: Array = sorted.map(func(c: Variant) -> String: return _fighter_label(repo, state, e, String(c)))
 	if labels.size() <= 1:
 		return "" if labels.is_empty() else String(labels[0])
 	return Msg.make("words.and", {"items": labels.slice(0, labels.size() - 1), "last": String(labels[labels.size() - 1])})

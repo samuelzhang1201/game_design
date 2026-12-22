@@ -29,9 +29,8 @@ static func enroll(state: GameState, battle: Dictionary, code: String, side: Str
 	if not battle.has("unit_entries"):
 		battle["unit_entries"] = {}
 	if not battle.unit_entries.has(code):
-		var row: Dictionary = state.army_roster.get(code, {})
-		battle.unit_entries[code] = {"code": code, "side": side,
-			"label": String(row.get("label", code)), "realm": String(row.get("kingdom_code", "")),
+		var who := identity(state, code)
+		battle.unit_entries[code] = {"code": code, "side": side, "label": who.label, "realm": who.realm,
 			"commander_id": UnitRoster.commander_of(state, code),
 			"supplies": int(state.regiments.get(code, state.foes.get(code, {})).get("supplies", 0)),
 			"day": state.absolute_day()}
@@ -83,6 +82,17 @@ static func tally(state: GameState, battle: Dictionary, identity := "") -> Dicti
 		counts.captured += captured_here
 		counts.released += maxi(0, int(cohort.released) - int(baseline.released) - released_captives)
 	return out
+
+## Who a unit on the roster is, {label, realm}, for what outlives it there.
+static func identity(state: GameState, code: String) -> Dictionary:
+	var row: Dictionary = state.army_roster.get(code, {})
+	return {"label": String(row.get("label", code)), "realm": String(row.get("kingdom_code", ""))}
+
+## A save from before a battle's entries said who its units are: told from the roster.
+static func ensure(state: GameState) -> void:
+	for battle: Dictionary in state.battles:
+		for code: String in battle.get("unit_entries", {}):
+			battle.unit_entries[code].merge(identity(state, code))
 
 ## Who a unit of a battle is, {label, realm}: its roster row, else as it stood when
 ## it entered the battle. A militia is off the roster the day its siege ends, before
