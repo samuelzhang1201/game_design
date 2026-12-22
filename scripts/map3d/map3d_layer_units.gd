@@ -23,13 +23,10 @@ const MARCH := "MARCH"
 ## Camp facilities relative to the regiment figure scale.
 @export var camp_size_ratio := 0.45
 ## The scouting fan of a marching crown unit (Map3DUnitScout): the polar grid's
-## rings and spokes, its metres over the ground, and how far the piece moves
-## (metres) or turns (degrees) before the fan is draped afresh.
+## rings and spokes, and its metres over the ground.
 @export var scout_rings := 6
 @export var scout_spokes := 24
 @export var scout_lift_m := 4.0
-@export var scout_redrape_m := 150.0
-@export var scout_redrape_deg := 3.0
 @export var national_standard: PackedScene
 @export var realm_flags: ArtTable
 @export var battle_refusal_flag: PackedScene
@@ -98,6 +95,7 @@ func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_
 	cam = p_cam
 	game = p_game
 	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
+	_scouts.ground_of(ctx.terrain, float(ctx.meta.get("sea_y", 0.0)), scout_lift_m)
 	if not cam.camera_moved.is_connected(_on_camera_moved):
 		cam.camera_moved.connect(_on_camera_moved)
 
@@ -308,8 +306,8 @@ func _sync_action(code: String) -> void:
 
 ## The fans (Map3DUnitScout.wanted), where the pieces are drawn, turned as they are drawn.
 func _sync_scouts() -> void:
-	_scouts.sync(self, ctx.height_at, ctx.repo, ctx.meta, Map3DUnitScout.wanted(ctx.repo, game.state(), _build.pieces, _walk.shown_positions(), _walk.yaws()),
-		scout_rings, scout_spokes, scout_lift_m, scout_redrape_m, scout_redrape_deg)
+	_scouts.sync(self, ctx.repo, ctx.meta, Map3DUnitScout.wanted(ctx.repo, game.state(), _build.pieces,
+		_walk.shown_positions(), _walk.yaws()), scout_rings, scout_spokes)
 
 
 ## The codes whose scouting fan stands (tests).
