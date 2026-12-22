@@ -212,7 +212,7 @@ func load_saved_reign() -> void:
 	__reign_replaced(null)
 	__lay_reign()
 
-## Restart (R12): back to the title with a clean campaign and LLM seam.
+## Restart: back to the title with a clean campaign and LLM seam.
 func restart_reign() -> void:
 	reports.reset()
 	pending_report = null

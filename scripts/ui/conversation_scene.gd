@@ -40,7 +40,7 @@ var _index := -1
 @export var narration_dim: Color = Color(1, 1, 1)
 ## Running transcript of the conversation, newest last — each entry
 ## {"speaker": name, "line": bbcode, "n": serial}. The right column's record
-## shows the whole exchange, not just the latest line (user requirement);
+## shows the whole exchange, not just the latest line;
 ## when the player has singled people out, only lines between
 ## them and the player are shown. Reset per
 ## conversation, capped.
