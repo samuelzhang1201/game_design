@@ -54,7 +54,7 @@ house_card_max_log,6,house page: how many of the newest entries of its log to li
 house_purse_poor_months,2,HOUSE PAGE: a purse under this many months of income reads poor
 house_purse_rich_months,8,HOUSE PAGE: a purse over this many months of income reads rich
 house_free_days,40,HOUSE SERVICE: days a summoned regiment serves free of the crown's pay each year
-house_free_days_warn,7,HOUSE SERVICE: the marshal writes once a summons when the fewest free days left of a house's serving regiments reach this
+house_free_days_warn,7,HOUSE SERVICE: the marshal writes when the fewest free days left of a house's serving regiments he has not written of reach this
 army_pay_home_permille,200,ARMY PAY: per mille of the field rate a man draws at home in his own house's provinces
 house_memory_kept_late,-3,HOUSE MEMORY: the memory a house keeps of a regiment kept past its free days
 house_memory_unpaid,-8,HOUSE MEMORY: the memory a house keeps of its men held unpaid

@@ -71,7 +71,7 @@ var __on_reply: Dictionary = {}
 ## Handlers by event kind (and &"revision").
 var __handlers: Dictionary = {}
 var __seen_revision := 0
-## LLM parse calls per month are capped (balance: prompt_calls_per_tick).
+## Typed words sent to the model per month are capped (balance: prompt_calls_per_tick).
 var __prompts_this_tick := 0
 var __prompts_tick := -1
 

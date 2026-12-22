@@ -107,8 +107,45 @@ func test_the_crown_taking_the_province_takes_its_regiment_at_the_months_end() -
 	assert_eq(HouseLevies.house_of(data, s, code), "Harrow", "it moves only at the month's end")
 	HouseLevies.settle_owners(data, s)
 	assert_eq(HouseLevies.house_of(data, s, code), MapManors.crown(s))
-	assert_eq(s.regiments[code]["service"], {"from_day": 3}, "its service stays")
+	assert_false(s.regiments[code].has("service"), "the king's own men serve nobody")
 	assert_eq(int(s.regiments[code]["free_days"]), 12, "its free days stay")
+
+## The forty days are the regiment's for the year, whoever's it is: a province
+## that goes to the crown and back gives it no new ones (ECONOMY_SYSTEM.md §5.1).
+func test_a_regiment_that_goes_to_the_crown_and_back_keeps_the_free_days_it_had_left() -> void:
+	var code := _harrow_regiment()
+	var province := String(Units.row(data, code, s)["province_code"])
+	s.tick = 2
+	s.day = 1
+	s.regiments[code]["service"] = {"from_day": s.absolute_day() - 28}
+	s.regiments[code]["free_days"] = 12
+	s.regiments[code]["order"] = ArmySystem.ORDER_MARCH
+	_give_province(province, MapManors.crown(s))
+	HouseLevies.settle_owners(data, s)
+	for i in 5:
+		HouseLevies.step_day(data, s)
+		_next_day()
+	assert_eq(int(s.regiments[code]["free_days"]), 12, "the crown pays its own men: their days spend none")
+	_give_province(province, "Harrow")
+	HouseLevies.settle_owners(data, s)
+	assert_eq(HouseLevies.house_of(data, s, code), "Harrow")
+	assert_eq(s.regiments[code]["service"], {"from_day": s.absolute_day()}, "in the field, it serves from that day")
+	assert_eq(int(s.regiments[code]["free_days"]), 12, "with the days it has left this year")
+
+## A regiment the crown let stand at home goes back to its house as one of its
+## men at home, not as one still summoned.
+func test_a_regiment_the_crown_gives_back_at_home_is_at_home() -> void:
+	var code := _harrow_regiment()
+	var province := String(Units.row(data, code, s)["province_code"])
+	s.regiments[code]["service"] = {"from_day": 3}
+	_at_home(code)
+	_give_province(province, MapManors.crown(s))
+	HouseLevies.settle_owners(data, s)
+	_give_province(province, "Harrow")
+	HouseLevies.settle_owners(data, s)
+	assert_eq(HouseLevies.house_of(data, s, code), "Harrow")
+	assert_false(s.regiments[code].has("service"))
+	assert_false(HouseLevies.is_kings(data, s, code))
 
 func test_an_enemy_controlling_the_province_leaves_the_regiment_harrows() -> void:
 	var code := _harrow_regiment()
@@ -768,7 +805,7 @@ func test_a_crown_column_on_campaign_whose_province_is_sold_keeps_his_orders() -
 	HouseLevies.settle_owners(data, s)
 	assert_eq(HouseLevies.house_of(data, s, code), "Harrow")
 	assert_eq(s.regiments[code]["service"], {"from_day": s.absolute_day()}, "it serves from that day")
-	assert_eq(int(s.regiments[code]["free_days"]), int(data.bal("house_free_days")), "with full free days")
+	assert_eq(int(s.regiments[code]["free_days"]), 3, "with the free days it has left this year")
 	assert_true(HouseLevies.is_kings(data, s, code))
 	assert_eq(HouseLevies.order_refusal(data, s, _march(code)), Msg.ok())
 
@@ -816,11 +853,32 @@ func test_the_marshal_writes_once_when_a_houses_free_days_run_low() -> void:
 	for i in 3:
 		_next_day()
 		HouseLevies.step_day(data, s)
-	assert_eq(_free_days_letters().size(), 1, "once a summons")
+	assert_eq(_free_days_letters().size(), 1, "once for the men who came together")
+	_serving(s.absolute_day(), warn)
 	_summoned(0)
 	_next_day()
 	HouseLevies.step_day(data, s)
-	assert_eq(_free_days_letters().size(), 2, "a new summons may warn again")
+	assert_eq(_free_days_letters().size(), 2, "men summoned anew are warned of again")
+
+## A crown's column that passed to a house in the field serves it with no
+## summons on record: its free days run out under a letter all the same.
+func test_the_marshal_writes_for_a_crown_column_put_into_a_houses_service() -> void:
+	var found := _crown_raised()
+	var code := String(found[0])
+	var warn := int(data.bal("house_free_days_warn"))
+	s.regiments[code]["order"] = ArmySystem.ORDER_MARCH
+	s.regiments[code]["free_days"] = warn + 2
+	_give_province(String(found[1]), "Harrow")
+	HouseLevies.settle_owners(data, s)
+	assert_true((s.houses["Harrow"] as Dictionary).get("summons", {}).is_empty(), "nobody summoned it")
+	HouseLevies.step_day(data, s)
+	assert_true(_free_days_letters().is_empty(), "one day above the warning")
+	for i in 3:
+		_next_day()
+		HouseLevies.step_day(data, s)
+	var letters := _free_days_letters()
+	assert_eq(letters.size(), 1, "once")
+	assert_eq(int((letters[0]["facts"] as Array)[0]["exact"]), warn)
 
 func test_a_regiment_not_yet_come_raises_no_free_days_letter() -> void:
 	_serving(s.absolute_day() + 5, 1)

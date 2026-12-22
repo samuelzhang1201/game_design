@@ -463,7 +463,7 @@ static func validate_manor(data: DataRepository, req: ActionRequest, state: Game
 			if buyer == "" or buyer == MapManors.crown(state):
 				return Msg.make("order.refused.manor_no_buyer", {"manor": cell})
 			var asked := int(MapManors.sell_price_of(data, state, cell))
-			if buyer in HouseContract.houses(data, state) and HouseContract.purse_of(state, buyer) < asked:
+			if HouseContract.has_purse(data, state, buyer) and HouseContract.purse_of(state, buyer) < asked:
 				return Msg.make("order.refused.house_cannot_pay", {"house": buyer, "price": asked})
 		"MANOR_BUILD":
 			if not crowns:
