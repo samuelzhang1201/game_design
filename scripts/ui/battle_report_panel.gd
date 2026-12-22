@@ -45,9 +45,7 @@ func _selected(index: int) -> void:
 		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.participant", {"who": unit.get("label", Words.say(session.kernel.data, session.kernel.state, "ui.report.the_regiment")), "commander": unit.get("commander", Words.say(session.kernel.data, session.kernel.state, "ui.report.field_officers")), "day": _number(unit.get("day"))}))
 	for unit: Dictionary in _report.get("reinforcements", []):
 		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.reinforcement", {"who": _unit(String(unit.get("unit", ""))), "day": _number(unit.get("day")), "why": unit.get("reason", "")}))
-	lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.section.formation"))
-	for formation: Dictionary in _report.get("formations", {}).values():
-		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.formation", {"formation": _label(session.kernel.data.battle_formations, String(formation.get("current", "unreported")))}))
+	lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.section.command"))
 	for order: Dictionary in _report.get("orders", []):
 		var request: Dictionary = order.get("request", {})
 		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.order", {"order": order.get("label", _label(session.kernel.data.battle_orders, String(request.get("kind", "Order")))), "status": Words.word("battle.warrant_status", String(order.get("status", "unreported"))), "why": order.get("reason", "")}))
