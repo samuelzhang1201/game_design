@@ -1,6 +1,7 @@
 extends GutTest
 ## Map3DUnitGround: the ground a drawn piece stands on is cleared of trees and shaded at its feet.
 
+const SourceCode := preload("res://tests/source_code.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 
 
@@ -71,7 +72,7 @@ func test_the_boxes_follow_the_drawn_pieces() -> void:
 
 
 func test_the_shader_holds_as_many_boxes_as_are_handed_over() -> void:
-	var code := FileAccess.get_file_as_string("res://scripts/map3d/tree_card.gdshaderinc")
+	var code := SourceCode.of("res://scripts/map3d/tree_card.gdshaderinc")
 	assert_string_contains(code, "CLEAR_MAX = %d;" % Map3DUnitGround.MAX_BOXES)
 
 

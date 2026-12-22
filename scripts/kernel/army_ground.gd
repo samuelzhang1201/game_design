@@ -81,6 +81,11 @@ static func take(taken: Dictionary, p_m: Vector2i, radius := 0) -> void:
 	taken["max_r"] = maxi(int(taken["max_r"]), radius)
 
 
+## Give back ground `take` held: one unit of `radius` at `p_m`.
+static func give_back(taken: Dictionary, p_m: Vector2i, radius: int) -> void:
+	(taken["grid"].get(_bucket(taken, p_m), []) as Array).erase(Vector3i(p_m.x, p_m.y, radius))
+
+
 static func _bucket(taken: Dictionary, p_m: Vector2i) -> Vector2i:
 	var cell := int(taken["cell"])
 	return Vector2i(floori(float(p_m.x) / cell), floori(float(p_m.y) / cell))
@@ -94,12 +99,10 @@ static func _bucket(taken: Dictionary, p_m: Vector2i) -> Vector2i:
 ## mountain, the one ground it has.
 static func is_free(repo: DataRepository, taken: Dictionary, p_m: Vector2i,
 		any_terrain := false, radius := 0) -> bool:
-	var px := ArmyRoute.metres_to_pack(repo, p_m)
-	if not is_dry_disc(repo, p_m, radius):
+	# the units first: most ground refused is held, and that costs less to find than the shore
+	if not is_clear(repo, taken, p_m, radius) or not is_dry_disc(repo, p_m, radius):
 		return false
-	if not any_terrain and repo.army_camp_blocked.has(ArmyTerrain.terrain_at(repo, px)):
-		return false
-	return is_clear(repo, taken, p_m, radius)
+	return any_terrain or not repo.army_camp_blocked.has(ArmyTerrain.terrain_at(repo, ArmyRoute.metres_to_pack(repo, p_m)))
 
 
 ## The piece a unit of clearance `radius` draws round `p_m` (the radius is
@@ -245,6 +248,8 @@ static func seated_in(repo: DataRepository, state: GameState, code: String) -> S
 	if ArmySystem.is_foe(state, code) and String(state.foes[code].get("host", "")) != "":
 		return ""   # a raised host's unit left its camp (EnemyAi.spawn); a host-less foe (a militia) may hold one
 	var seats := _seats(repo, state)
+	if seats.find_key(code) == null:
+		return ""
 	var found := ""
 	for town: String in seats:
 		if String(seats[town]) == code and (found == "" or town < found):
@@ -301,14 +306,17 @@ static func garrison_town(repo: DataRepository, state: GameState, code: String) 
 static func held_taken(repo: DataRepository, state: GameState, except_code: String) -> Dictionary:
 	var taken := new_taken(repo)
 	var all := ArmySystem.roster(repo, state)
-	var codes := all.keys()
-	codes.sort()
-	for c: String in codes:
+	for c: String in all:
 		var r: Dictionary = all[c]
-		if c == except_code or String(r.get("is_naval", "0")) == "1":
-			continue
-		take(taken, ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, r)), unit_radius(repo, r))
+		if c != except_code:
+			take_unit(repo, state, taken, r)
 	return taken
+
+
+## Hold the ground the unit of roster row `reg` stands on; a fleet holds none.
+static func take_unit(repo: DataRepository, state: GameState, taken: Dictionary, reg: Dictionary) -> void:
+	if String(reg.get("is_naval", "0")) != "1":
+		take(taken, ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, reg)), unit_radius(repo, reg))
 
 
 static func put(entry: Dictionary, p_m: Vector2i) -> void:

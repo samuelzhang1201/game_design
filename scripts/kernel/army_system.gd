@@ -32,8 +32,11 @@ static func ordered(repo: DataRepository, state: GameState, codes: Array) -> Arr
 			rank = 2
 		return "%d|%s|%02d|%s" % [rank, r.get("parent_code", ""),
 			int(arm_at.get(MapRegiments.regiment_arm(repo, r), 99)), c]
+	var keys: Dictionary = {}   # each unit's key once, not once a comparison
+	for c: String in codes:
+		keys[c] = key.call(c)
 	var out := codes.duplicate()
-	out.sort_custom(func(a: String, b: String) -> bool: return key.call(a) < key.call(b))
+	out.sort_custom(func(a: String, b: String) -> bool: return keys[a] < keys[b])
 	return out
 
 ## Equipment capacity is a preview, never the current personnel balance.
@@ -76,13 +79,6 @@ static func personnel_by_arm(repo: DataRepository, state: GameState, realm: Stri
 			counts[arms[i]] += int(shares[i])
 	return counts
 
-
-## The men able to fight: `heads` less the wounded, the dead and the deserted
-## of a regiment's state `st` (a state with no `dead` or `deserted`, an old
-## save's, has none), never below 0.
-## The pack's headcount is immutable, so the dead are a count beside it.
-static func fit_heads(heads: int, st: Dictionary) -> int:
-	return maxi(0, heads - maxi(0, int(st.get("wounded", 0))) - maxi(0, int(st.get("dead", 0))) - maxi(0, int(st.get("deserted", 0))) - maxi(0, int(st.get("captured_current", 0))))
 
 ## A regiment's STRENGTH: its fit men (headcount less the wounded, the dead and the deserted)
 ## per mille of its headcount — what its WAR ROOM piece shows (full, depleted,

@@ -447,3 +447,20 @@ file to file: a figure's walk, a duel's figures and turns, the fallen, the couri
 | a body `{child, t, clip_s, key}` | `Map3DFall.Body` |
 | `Map3DDuelPace.hand_back(f, tune)` | `hand_back(anim, piece, key, tune)` |
 | a courier's piece, a man leaving the field | `Map3DLayerCouriers.Courier`, `Map3DRally.Leaver`, both a `Map3DCourierRide.Fading` |
+
+## Code nothing reads is gone
+
+**Date:** 2026-12-23. Issue #885.
+
+Functions, fields, a data column and a tool that no code outside their own tests reached.
+A branch that adds a reader of one brings it back with it.
+
+| Was | Now |
+|---|---|
+| `MapGeometry.ribbon`, `ArmySystem.fit_heads` | gone; a regiment's fit men are `ArmySystem.fit_count` |
+| `DataRepository.biome_weights_path` | gone; the bakes and their pictures stay, and so does the `maps.csv` column |
+| `DataRepository.settlement_path`, `maps.csv` `settlement_texture`, `tools/bake_settlements.gd`, `world_settlement_distance.png`, `map_town_halo_*` | gone: the 2D map's ground shader was their reader |
+| `Voicer.parse_player_text`, `PromptBuilder.parse_prompts`, `ResponseValidator.parse`, the `model_parse` tier (`LLM_MODEL_PARSE`) | gone; typed words are one call, `Voicer.order` |
+| `WarTable.report_style`, `slip_style`, `PaperStyle.make`, `WarScrollReveal.draw_roller` | gone; a paper's look is its `.tres` |
+| `ui_paper_deckle_px`, `ui_paper_deckle_step_px`, `ui_pin_px`, `ui_table_shadow_soft_px`; colours `paper_rule`, `paper_lift` | gone with `PaperStyle.make` |
+| the army menu's `_open_for` | `open_for` |

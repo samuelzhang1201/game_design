@@ -216,3 +216,29 @@ func test_installing_a_grid_rebuilds_the_courier_network() -> void:
 	MarchPath.use(fresh, MarchPath.of_pack(fresh, true), true)
 	assert_false(is_same(g, RoadGraph.courier_of_pack(fresh)))
 	RoadGraph.forget()
+
+
+## The squares are only a quicker way round the nodes: every point, on a node, half way
+## between two or off the map, gets the node a look at each of them gives, reached or not.
+func test_the_nearest_node_is_the_one_a_scan_of_them_all_finds() -> void:
+	var g := RoadGraph.of_pack(SuiteData.repo())
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var cut: Array = g.shortest(0)["dist"].duplicate()
+	for id in cut.size():
+		if id % 50 != 0:
+			cut[id] = -1   # few nodes reached: the search goes far out
+	var wrong: Array = []
+	for i in 200:
+		var a := g.nodes[rng.randi() % g.nodes.size()]
+		var b := g.nodes[rng.randi() % g.nodes.size()]
+		var at: Vector2i = [a, (a + b) / 2, a - b][i % 3]
+		for reached: Array in [[], cut]:
+			var best := -1
+			for id in g.nodes.size():
+				if (reached.is_empty() or int(reached[id]) >= 0) and (best < 0
+						or Vector2(g.nodes[id]).distance_squared_to(Vector2(at)) < Vector2(g.nodes[best]).distance_squared_to(Vector2(at))):
+					best = id
+			if g.nearest(at, reached) != best:
+				wrong.append(at)
+	assert_eq(wrong, [])

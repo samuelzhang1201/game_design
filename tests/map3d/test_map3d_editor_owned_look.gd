@@ -5,6 +5,7 @@ extends SessionTest
 ## comes from the pack and the camera, never a tuned number of its own, and
 ## no script reads a key that went to the editor.
 
+const SourceCode := preload("res://tests/source_code.gd")
 const RunDir := preload("res://tests/run_dir.gd")
 const WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0],
 	"pack_px": [2560, 929], "sea_y": 5.0}
@@ -240,7 +241,7 @@ func test_no_script_reads_a_key_that_went_to_the_editor() -> void:
 		for f: String in DirAccess.get_files_at(dir):
 			if not f.ends_with(".gd"):
 				continue
-			var text := FileAccess.get_file_as_string(dir.path_join(f))
+			var text := SourceCode.of(dir.path_join(f))
 			for prefix: String in GONE:
 				assert_false(text.contains('"%s' % prefix), "%s reads a %s* key, which is the editor's now" % [f, prefix])
 

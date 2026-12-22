@@ -6,6 +6,8 @@ extends GutTest
 ## `static var` fails until it is added to the one list its reason fits; a
 ## listed one that is gone fails too, so the lists stay true.
 
+const SourceCode := preload("res://tests/source_code.gd")
+
 ## Derived only from the repository or the map pack, and keyed by it (or by the
 ## repository's derived_generation): right for every state.
 const DATA := [
@@ -43,6 +45,7 @@ const DATA := [
 	"map3d/map3d_world_loader.gd:_packed",
 	"common/theme/ui_palette.gd:__look",
 	"war_room/war_bake.gd:_opened",
+	"war_room/war_room_wall.gd:_pictures", "war_room/war_room_wall.gd:__generation",
 ]
 
 ## Loaded resources and memos of pure functions of constants: scenes, materials,
@@ -141,7 +144,7 @@ func _found() -> Array:
 	var out: Array = []
 	var re := RegEx.create_from_string("(?m)^static var (\\w+)")
 	for path in _scripts_under("res://scripts"):
-		for m in re.search_all(FileAccess.get_file_as_string(path)):
+		for m in re.search_all(SourceCode.of(path)):
 			out.append("%s:%s" % [path.trim_prefix("res://scripts/"), m.get_string(1)])
 	return out
 

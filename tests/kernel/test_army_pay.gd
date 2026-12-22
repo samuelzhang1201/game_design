@@ -3,6 +3,12 @@ extends GutTest
 ## pays it, the crown's arrears, the houses' purses.
 
 const SuiteData := preload("res://tests/suite_data.gd")
+const TimeBudget := preload("res://tests/time_budget.gd")
+## A day's pay, a month's bill, its settlement and the regiments' owners
+## together, in TimeBudget references, past which they trip: who controls a
+## province is counted once a change of land, not once a regiment (which took
+## more than one and a half).
+const PAY_TRIPWIRE_REFS := 1.0
 
 var data: DataRepository
 var s: GameState
@@ -106,6 +112,20 @@ func test_a_house_pays_its_men_at_home_from_its_purse() -> void:
 	assert_eq(int(s.houses["Harrow"]["purse"]), 475)
 	assert_eq(int(out["crown"]), 0)
 	assert_eq(int(s.metrics["treasury"]), 1000)
+
+## Its regiments keep the house they had when an enemy takes its land, and the
+## house goes on paying them from what its purse holds (ECONOMY_SYSTEM.md §4.1).
+func test_a_house_that_lost_its_land_pays_its_men_while_its_purse_holds() -> void:
+	_men(harrow_reg, 1000)
+	_place(harrow_reg, crown_home)
+	for province: String in data.provinces:
+		if MapManors.province_house(data, s, province) == "Harrow":
+			s.province_owner[province] = data.resolve_realm("raider_realm")
+	assert_false("Harrow" in HouseContract.houses(data, s))
+	s.houses["Harrow"]["purse"] = 200
+	assert_eq(int(_month()["houses"]["Harrow"]), 125)
+	assert_eq(int(_month()["houses"]["Harrow"]), 75, "as far as it goes")
+	assert_eq(HouseContract.purse_of(s, "Harrow"), 0)
 
 func test_a_summoned_regiment_is_its_houses_for_the_free_days_then_the_crowns() -> void:
 	_men(harrow_reg, 1000)
@@ -362,3 +382,19 @@ func test_a_houses_pay_to_its_men_is_a_line_of_its_log() -> void:
 	var before := (s.houses["Harrow"]["log"] as Array).size()
 	_month()
 	assert_eq((s.houses["Harrow"]["log"] as Array).size(), before, "nothing paid, no line")
+
+func test_the_pay_of_the_realms_regiments_stays_inside_its_budget() -> void:
+	var live := SuiteData.campaign(data, 44)   # every regiment of the pack, its men in it
+	HouseLevies.ensure(data, live)
+	assert_gt(live.regiments.size(), 40)
+	var ms := INF
+	for i in 4:   # the first warms the caches
+		var t0 := Time.get_ticks_usec()
+		ArmyPay.step_day(data, live)
+		ArmyPay.month_bill(data, live)
+		ArmyPay.settle_month(data, live)
+		HouseLevies.settle_owners(data, live)
+		ms = minf(ms, float(Time.get_ticks_usec() - t0) / 1000.0)
+	var ref := TimeBudget.reference_ms()
+	gut.p("pay: %.2f ms = %.2f references of %.2f ms" % [ms, ms / ref, ref])
+	assert_lt(ms / ref, PAY_TRIPWIRE_REFS, "%.2f ms, %.2f references" % [ms, ms / ref])

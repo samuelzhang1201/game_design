@@ -2,6 +2,7 @@ extends GutTest
 ## Map3DFigureFront: a map figure is drawn over houses and woods by wearing a
 ## depth-pulled copy of its scene's own material; the scene's material (the WAR ROOM's) is untouched.
 
+const SourceCode := preload("res://tests/source_code.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 const SCENE := "res://scenes/models/units/infantry.tscn"
 
@@ -55,7 +56,7 @@ func test_next_passes_kept_and_overrides_left_alone() -> void:
 func test_pull_is_a_project_global_and_the_tint_pulls_alike() -> void:
 	assert_gt(float(ProjectSettings.get_setting("shader_globals/figure_pull")["value"]), 0.0)
 	var tint := (load("res://scenes/map3d/materials/unit_realm_tint.gdshader") as Shader).code
-	assert_string_contains(tint, "figure_front_depth(")
+	assert_string_contains(tint, "POSITION = figure_front_position(")
 
 
 ## The tunic's overlay covers the figure's own surface, so a rim on one alone has holes.
@@ -68,7 +69,7 @@ func test_the_rim_is_a_project_global_worn_by_the_figure_and_his_tunic_alike() -
 
 ## The shipped mapping (figure_front.gdshaderinc, pulled_distance) as an Expression of d, near, pull.
 func _pulled(d: float, near: float, pull: float) -> float:
-	var code := FileAccess.get_file_as_string("res://scenes/map3d/materials/figure_front.gdshaderinc")
+	var code := SourceCode.of("res://scenes/map3d/materials/figure_front.gdshaderinc")
 	var found := RegEx.create_from_string("float pulled_distance\\([^)]*\\) \\{\\s*return ([^;]+);").search(code)
 	if found == null:
 		return NAN

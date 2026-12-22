@@ -69,6 +69,9 @@ func update_hud() -> void:
 	# name line above that, set outward from the galaxy's middle — sideways,
 	# and up but never down, nor into the screen's top chrome — so it never
 	# sits on a star of its own.
+	var members := {}   # cluster -> its stars in view, in their order
+	for id: String in seen:
+		(members.get_or_add(host.cluster_of(id), []) as Array).append(id)
 	for row: Dictionary in host.st.repo.ledger_clusters:
 		var c := String(row["cluster"])
 		var n := 0
@@ -76,9 +79,7 @@ func update_hud() -> void:
 		var left := INF
 		var right := -INF
 		var top := INF
-		for id: String in seen:
-			if host.cluster_of(id) != c:
-				continue
+		for id: String in members.get(c, []):
 			var at: Vector2 = seen[id][0]
 			var r: float = seen[id][1]
 			n += 1

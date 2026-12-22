@@ -42,7 +42,7 @@ def fixture_categories(path):
 
 
 HARNESS_PATHS = {
-    '.github/workflows/tests.yml', 'run_tests.sh', 'tests/categories.json',
+    '.github/workflows/tests.yml', '.github/workflows/import-cache.yml', 'run_tests.sh', 'tests/categories.json',
     'tools/select_gut_tests.py', 'tools/test_select_gut_tests.py',
     'tools/test_run_tests.py', 'tools/run_with_timeout.py', 'tools/suite_times.py',
     'tests/suite_times.json',
@@ -62,7 +62,7 @@ GDSCRIPT = re.compile(r'''(?P<string>"""(?:\\.|[^\\])*?"""|\'{3}(?:\\.|[^\\])*?\
 SHADER = re.compile(r'''(?P<string>"(?:\\.|[^"\\\n])*")|//[^\n]*|/\*.*?\*/''', re.DOTALL)
 # Here only a line that holds nothing but a comment is told from code.
 WHOLE_LINE = re.compile(r'^[ \t]*\#(?!!)[^\n]*', re.MULTILINE)
-COMMENTS = {'.gd': GDSCRIPT, '.gdshader': SHADER, '.gdshaderinc': SHADER,
+COMMENTS = {'.gd': GDSCRIPT, '.gdshader': SHADER, '.gdshaderinc': SHADER, '.glsl': SHADER,
             '.sh': WHOLE_LINE, '.yml': WHOLE_LINE, '.yaml': WHOLE_LINE, '.toml': WHOLE_LINE}
 
 
@@ -103,11 +103,30 @@ def comments_only(path, base, cwd=ROOT):
 
 
 def gut_relevant_paths(base, cwd=ROOT):
-    return [path for path in changed_paths(base, cwd) if not comments_only(path, base, cwd)]
+    paths = changed_paths(base, cwd)
+    read = [path for path in paths if Path(path).suffix in {'.py', *COMMENTS}]
+    if read:
+        # A checkout without the base's files (CI's) gets them here in one request; comments_only would ask file by file.
+        subprocess.run(['git', 'diff', '--shortstat', '--no-renames', base, '--', *read], cwd=cwd, check=True, stdout=subprocess.DEVNULL)
+    return [path for path in paths if not comments_only(path, base, cwd)]
 
 
 def functional_categories():
     return [name for name, config in CATEGORIES.items() if not config.get('opt_in')]
+
+
+# The tests that read scripts and shaders as text, such as the guards of the layers and of the kernel's
+# state. A change to any code can fail one, wherever the code is. They are found by how they read, not
+# listed; each is in its own category as well. They read through SourceCode (tests/source_code.gd), which
+# takes the comments out, so a change to comments alone needs none of them.
+SOURCE_SCAN = 'source-scan'
+SOURCES = ('.gd', '.gdshader', '.gdshaderinc', '.glsl')
+READS_SOURCE = re.compile(r'SourceCode\.')
+
+
+def source_scans(groups):
+    return sorted(path for name in functional_categories() for path in groups[name]
+                  if READS_SOURCE.search((ROOT / path).read_text(encoding='utf-8')))
 
 
 def catalog():
@@ -143,21 +162,30 @@ def changed_paths(base, cwd=ROOT):
 
 
 def result(categories, groups):
+    if SOURCE_SCAN in categories:
+        groups = {**groups, SOURCE_SCAN: source_scans(groups)}
     names = sorted(name for name in categories if groups[name])
     files = sorted({path for name in names for path in groups[name]})
     jobs = [{'category': name, 'batch': batch}
-            for name in names for batch in range(1, CATEGORIES[name].get('ci_batches', 1) + 1)]
+            for name in names for batch in range(1, CATEGORIES.get(name, {}).get('ci_batches', 1) + 1)]
     return {'categories': names, 'files': files, 'matrix': {'include': jobs}, 'run_gut': bool(files)}
 
 
 def select(paths, groups, include=()):
-    selected = set(include)
+    selected = set(include) | routed(paths)
+    if any(path.endswith(SOURCES) for path in paths) and not selected.issuperset(functional_categories()):
+        selected.add(SOURCE_SCAN)
+    return result(selected, groups)
+
+
+def routed(paths):
+    selected = set()
     functional = set(functional_categories())
     # Harness behavior is validated by the dedicated Python/shell self-checks.
     if paths and all(path in HARNESS_PATHS or (path.endswith('.md') and path not in {'RANDOM_EVENTS.md'}
                      and not path.startswith('game_story/'))
                      or not_game_input(path) for path in paths):
-        return result(selected, groups)
+        return selected
     for path in paths:
         if path in HARNESS_PATHS:
             continue
@@ -183,7 +211,7 @@ def select(paths, groups, include=()):
             else:
                 # Shared kernel/data/assets and unknown runtime changes can reach every consumer.
                 selected.update(functional)
-    return result(selected, groups)
+    return selected
 
 
 def requested_categories(text):
@@ -202,7 +230,7 @@ def main():
     scope.add_argument('--functional', action='store_true', help='All functional categories (manual runs).')
     scope.add_argument('--base', help='Compare this Git revision with the current worktree (includes deletions).')
     parser.add_argument('--include', action='append', choices=CATEGORIES, default=[], help='Explicit plan/PR/manual category request, including expensive suites.')
-    parser.add_argument('--category', action='append', choices=CATEGORIES, default=[], help='Run exactly this explicitly requested category.')
+    parser.add_argument('--category', action='append', choices=[*CATEGORIES, SOURCE_SCAN], default=[], help='Run exactly this explicitly requested category.')
     parser.add_argument('--test', action='append', default=[], help='Run exactly this explicitly requested test script.')
     parser.add_argument('--batch', type=int, help='One CI batch of a single explicit category (count from manifest).')
     parser.add_argument('--format', choices=['json', 'files'], default='json')
@@ -227,7 +255,7 @@ def main():
     if args.batch is not None:
         if len(args.category) != 1 or args.test or args.base or args.functional or args.include:
             parser.error('--batch requires exactly one --category and no other scope')
-        count = CATEGORIES[args.category[0]].get('ci_batches', 1)
+        count = CATEGORIES.get(args.category[0], {}).get('ci_batches', 1)
         if not 1 <= args.batch <= count or count > len(chosen['files']):
             parser.error('--batch is outside the nonempty manifest batches')
         chosen['files'] = batches(chosen['files'], count)[args.batch - 1]

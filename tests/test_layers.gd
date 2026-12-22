@@ -19,6 +19,8 @@ extends GutTest
 ##   not in KNOWN and on an entry of KNOWN that no longer occurs. Nothing joins
 ##   KNOWN.
 
+const SourceCode := preload("res://tests/source_code.gd")
+
 ## The layer of each folder under scripts/.
 const LAYERS := {
 	"kernel": 0,
@@ -88,7 +90,7 @@ static func violations() -> Array:
 	var paths := __scripts_under("res://scripts")
 	var decl := RegEx.create_from_string("(?m)^class_name\\s+(\\w+)")
 	for p in paths:
-		var m := decl.search(FileAccess.get_file_as_string(p))
+		var m := decl.search(SourceCode.of(p))
 		if m != null:
 			classes[m.get_string(1)] = p
 			class_of[p] = m.get_string(1)
@@ -99,7 +101,7 @@ static func violations() -> Array:
 	var out := {}
 	for p in paths:
 		var layer := layer_of(p)
-		var code := __code_of(p)
+		var code := SourceCode.of(p)
 		var targets := {}
 		for m in name_re.search_all(code):
 			targets[classes[m.get_string(1)]] = true
@@ -133,24 +135,13 @@ static func __scripts_of(res_path: String, seen: Dictionary) -> Array:
 	seen[res_path] = true
 	var out: Array = []
 	var ext := RegEx.create_from_string("(?m)^\\[ext_resource[^\\]]*\\bpath=\"([^\"]+)\"")
-	for m in ext.search_all(FileAccess.get_file_as_string(res_path)):
+	for m in ext.search_all(SourceCode.of(res_path)):
 		var p := m.get_string(1)
 		if p.ends_with(".gd"):
 			out.append(p)
 		elif p.ends_with(".tscn") or p.ends_with(".tres"):
 			out.append_array(__scripts_of(p, seen))
 	return out
-
-
-## The script's code with its comments cut at the first #.
-static func __code_of(path: String) -> String:
-	var out := PackedStringArray()
-	for line in FileAccess.get_file_as_string(path).split("\n"):
-		if line.strip_edges().begins_with("#"):
-			continue
-		var hash_at := line.find("#")
-		out.append(line if hash_at < 0 else line.substr(0, hash_at))
-	return "\n".join(out)
 
 
 static func __scripts_under(dir: String) -> PackedStringArray:

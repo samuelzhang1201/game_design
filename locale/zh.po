@@ -1573,6 +1573,9 @@ msgstr "他讲了一个小时，从头到尾没有要求任何东西。他说完
 msgid "council.template.event_c0_04s_hold_him.any.0.text"
 msgstr "护行文书当着他的面被撕碎。他一言不发地下了牢房，宫廷神父一直跟到楼梯口。"
 
+msgid "council.template.event_c0_04s_hold_him_by_law.any.0.text"
+msgstr "护行文书当着他的面被撕碎，接着念给他听的是法条。宫廷里没有一个人抬头；这法律是你给他们的。他一言不发地下了牢房，不到周末，整个河谷都知道了那是哪一条法律。"
+
 msgid "council.template.event_c0_05_confront.any.0.text"
 msgstr "账簿在桌边传阅，静得能听见寂静本身。首相说了两次“来龙去脉”，却没帮上自己什么忙。"
 
@@ -1610,13 +1613,13 @@ msgid "council.template.event_c0_06p_split.any.0.text"
 msgstr "钥匙配了两套。总管当着众人的面签收了她的那套，并把所签的内容大声念了出来。"
 
 msgid "council.template.event_c0_07_lend.any.0.text"
-msgstr "从储备中拨出六千，在一年里最难熬的那一周沿 Louthton 河运下去，在磨坊的院子里分发。不管怎样，他们都不会忘记是谁送来的。"
+msgstr "从储备中拨出六千，在一年里最难熬的那一周沿 Louthton 河运下去，在磨坊的院子里分发。法令走在粮车前头，每个省份一名信使，他到的那一刻起，那里的粮仓便敞开了门。不管怎样，他们都不会忘记是谁送来的。"
 
 msgid "council.template.event_c0_07_refuse.any.0.text"
-msgstr "粮仓依旧紧闭。信没有得到回复，到了礼拜日，宫廷神父就此布道，讲了很久。"
+msgstr "粮仓依旧紧闭，每个省份都有一名信使去宣布配给。这就是那封信得到的唯一答复；到了礼拜日，宫廷神父就此布道，讲了很久。"
 
 msgid "council.template.event_c0_07_sell.any.0.text"
-msgstr "他们能买多少就买多少。王室多了九百金，而河谷也明白了这是怎样的一个王室。"
+msgstr "每个省份都有一名信使带着法令去了，法令说的是：粮食有价。他们能买多少就买多少。王室多了九百金，而河谷也明白了这是怎样的一个王室。"
 
 msgid "council.template.event_c0_08_deny.any.0.text"
 msgstr "请愿被客气地拒绝了。两百一十一个印记没有得到答复，沿着来路回去了。"
@@ -1636,11 +1639,14 @@ msgstr "他在同一个小时里走出牢房，走进觐见厅，用一只不太
 msgid "council.template.event_c0_08s_try_him.any.0.text"
 msgstr "审判简短而合法，这已是对它最坏的评价。宫廷神父不在大厅里。"
 
+msgid "council.template.event_c0_08s_try_him_by_law.any.0.text"
+msgstr "审判只用了一个上午。照你颁布的法律，这案子没有什么可争辩的，宫廷里也没有人争辩。河谷的人把请愿书上的印记又数了一遍，想着同一条法律够得着其中的多少个。宫廷神父不在大厅里。"
+
 msgid "council.template.event_c0_09_accept.any.0.text"
-msgstr "钱箱抬了进来，婚约盖上了印。你的堂妹按正确的顺序说出了所有正确的话，一次也没有看你。"
+msgstr "钱箱抬了进来，婚约盖上了印。你的堂妹按正确的顺序说出了所有正确的话，一次也没有看你。不到一周她就走了，随使节一行，沿着北去的大路。"
 
 msgid "council.template.event_c0_09_accept_told.any.0.text"
-msgstr "钱箱抬了进来，婚约盖上了印。你的堂妹自始至终看着你。事毕，她说，她把嫁妆的去处告诉你，是因为你问了；如今她明白你要那个数目做什么了。"
+msgstr "钱箱抬了进来，婚约盖上了印。你的堂妹自始至终看着你。事毕，她说，她把嫁妆的去处告诉你，是因为你问了；如今她明白你要那个数目做什么了。不到一周她就走了，随使节一行，沿着北去的大路。"
 
 msgid "council.template.event_c0_09_refuse.any.0.text"
 msgstr "使节优雅地接受了拒绝，一如她接受一切；钱箱原封未动，运回了北方。"
@@ -3210,6 +3216,21 @@ msgstr "违背了平安往来的许诺"
 msgid "data.chapter_choice.c0_04s.hold_him.label"
 msgstr "平安往来只到我门前为止——扣下他"
 
+msgid "data.chapter_choice.c0_04s.hold_him_by_law.effects.2"
+msgstr "依严法扣押布道者"
+
+msgid "data.chapter_choice.c0_04s.hold_him_by_law.effects.3"
+msgstr "依严法扣押布道者"
+
+msgid "data.chapter_choice.c0_04s.hold_him_by_law.effects.4"
+msgstr "违背了平安往来的许诺"
+
+msgid "data.chapter_choice.c0_04s.hold_him_by_law.effects.5"
+msgstr "违背了平安往来的许诺"
+
+msgid "data.chapter_choice.c0_04s.hold_him_by_law.label"
+msgstr "平安往来只到我门前为止——法律会扣下他"
+
 msgid "data.chapter_choice.c0_05.confront.effects.1"
 msgstr "在整个议会面前被点名"
 
@@ -3349,7 +3370,7 @@ msgid "data.chapter_choice.c0_07.refuse.effects.2"
 msgstr "青黄不接时粮仓紧闭"
 
 msgid "data.chapter_choice.c0_07.refuse.label"
-msgstr "储备属于王室"
+msgstr "储备属于王室，全国实行配给"
 
 msgid "data.chapter_choice.c0_07.sell.effects.0"
 msgstr "赈济粮按市价卖给河谷"
@@ -3447,6 +3468,18 @@ msgstr "布道者因布道受审"
 msgid "data.chapter_choice.c0_08s.try_him.label"
 msgstr "以煽动叛乱罪审判他"
 
+msgid "data.chapter_choice.c0_08s.try_him_by_law.effects.1"
+msgstr "依严法审判布道者"
+
+msgid "data.chapter_choice.c0_08s.try_him_by_law.effects.2"
+msgstr "依严法审判布道者"
+
+msgid "data.chapter_choice.c0_08s.try_him_by_law.effects.3"
+msgstr "布道者因布道受审"
+
+msgid "data.chapter_choice.c0_08s.try_him_by_law.label"
+msgstr "以煽动叛乱罪审判他——法律早已写明"
+
 msgid "data.chapter_choice.c0_09.accept.effects.1"
 msgstr "北方的嫁资"
 
@@ -3455,6 +3488,9 @@ msgstr "为一只钱箱被送往北方"
 
 msgid "data.chapter_choice.c0_09.accept.effects.3"
 msgstr "与北方的友谊"
+
+msgid "data.chapter_choice.c0_09.accept.effects.5"
+msgstr "北上去赴王室为她定下的婚事"
 
 msgid "data.chapter_choice.c0_09.accept.label"
 msgstr "接受婚事和钱箱"
@@ -3467,6 +3503,9 @@ msgstr "她对你和盘托出之后，仍被卖往北方"
 
 msgid "data.chapter_choice.c0_09.accept_told.effects.3"
 msgstr "与北方的友谊"
+
+msgid "data.chapter_choice.c0_09.accept_told.effects.6"
+msgstr "北上去赴王室为她定下的婚事"
 
 msgid "data.chapter_choice.c0_09.accept_told.label"
 msgstr "接受婚事和钱箱"
@@ -5953,7 +5992,7 @@ msgid "data.ledger_action.trade_gold.goods_buy.0.label"
 msgstr "买入 {gold} 金的民用物资"
 
 msgid "data.ledger_action.trade_route.trade_route_set.0.hint"
-msgstr "只停收过路税——与该王国的关系不受影响；目前尚无外交。"
+msgstr "停收这条商路的过路税。该国邦交下降，行会会长对王室的好感也降低。"
 
 msgid "data.ledger_action.trade_route.trade_route_set.0.label"
 msgstr "关闭商路"

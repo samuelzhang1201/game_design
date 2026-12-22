@@ -233,13 +233,12 @@ func test_opening_the_ledger_stops_the_clock_until_the_player_starts_it() -> voi
 	assert_eq(session.clock.speed, 0, "closing leaves it paused")
 	assert_false(session.clock.held)
 	assert_false(bar.clock_button(1).disabled, "the play buttons are back")
-	if session.has_method("toggle_clock"):  # Space pauses and resumes play
-		_space()
-		await wait_process_frames(1)
-		assert_gt(session.clock.speed, 0, "after closing, Space starts it again")
-	else:
-		bar.clock_button(1).pressed.emit()
-		assert_eq(session.clock.speed, 1, "after closing, play starts it again")
+	_space()  # Space pauses and resumes play
+	await wait_process_frames(1)
+	assert_gt(session.clock.speed, 0, "after closing, Space starts it again")
+	session.clock.set_speed(0)
+	bar.clock_button(1).pressed.emit()
+	assert_eq(session.clock.speed, 1, "and so does the play button")
 	session.clock.set_speed(0)
 
 

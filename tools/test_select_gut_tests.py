@@ -1,6 +1,7 @@
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -47,11 +48,19 @@ class SelectionTests(unittest.TestCase):
                          set(selector.functional_categories()))
 
     def test_expensive_files_require_explicit_opt_in_even_when_changed(self):
-        for category in ['simulation', 'gameplay']:
-            path = self.catalog[category][0]
-            self.assertEqual(self.select(path)['files'], [])
-            self.assertIn(category, self.select(path, include=[category])['categories'])
+        path = self.catalog['simulation'][0]
+        self.assertEqual(self.select(path)['categories'], ['source-scan'])
+        self.assertIn('simulation', self.select(path, include=['simulation'])['categories'])
         self.assertNotIn('tests/kernel/test_determinism.gd', self.select('scripts/kernel/tick_engine.gd')['files'])
+
+    def test_a_change_to_the_rules_plays_the_campaign_scenarios(self):
+        for path in ['scripts/kernel/battle_groups.gd', 'scripts/kernel/house_levies.gd', 'data/battle/balance.csv']:
+            self.assertIn('gameplay', self.select(path)['categories'], path)
+        for path in ['scripts/ui/top_bar.gd', 'scripts/map3d/map3d_view.gd']:
+            self.assertNotIn('gameplay', self.select(path)['categories'], path)
+
+    def test_a_change_that_runs_every_category_fits_the_jobs_that_run_at_once(self):
+        self.assertLessEqual(len(self.select('scripts/kernel/tick_engine.gd')['matrix']['include']), 20)
 
     def test_campaign_scenarios_are_classified_by_content_not_kernel_folder(self):
         for name in ['army_clearance', 'raid', 'siege', 'invasion_end_to_end', 'sighting_invasion']:
@@ -64,7 +73,7 @@ class SelectionTests(unittest.TestCase):
         self.assertIn(path, self.select('README.md', include=['simulation'])['files'])
 
     def test_model_runtime_still_selects_kernel_and_ui_consumers(self):
-        self.assertEqual(set(self.select('scripts/llm/openai_client.gd')['categories']), {'kernel-core', 'ui'})
+        self.assertEqual(set(self.select('scripts/llm/openai_client.gd')['categories']), {'kernel-core', 'ui', 'source-scan'})
 
     def test_conduct_unit_neighbors_survive_extraction(self):
         self.assertIn('tests/kernel/test_army_conduct_day.gd', self.catalog['kernel-military'])
@@ -116,9 +125,35 @@ class SelectionTests(unittest.TestCase):
             self.assertEqual(self.select(path)['categories'], [])
 
     def test_deleted_tests_select_their_affected_categories_and_mixed_changes_union(self):
-        self.assertEqual(set(self.select('tests/ui/test_deleted.gd')['categories']), {'ui'})
+        self.assertEqual(set(self.select('tests/ui/test_deleted.gd')['categories']), {'ui', 'source-scan'})
         self.assertEqual(set(self.select('tests/ui/test_deleted.gd', 'tests/ledger3d/test_deleted.gd')['categories']),
-                         {'ui', 'ledger3d'})
+                         {'ui', 'ledger3d', 'source-scan'})
+
+    def test_any_code_change_runs_the_tests_that_read_source(self):
+        scans = {'tests/test_layers.gd', 'tests/kernel/test_message_guard.gd', 'tests/kernel/test_static_state.gd',
+                 'tests/ui/test_words.gd', 'tests/map3d/test_map3d_structure.gd'}
+        for path in ['scripts/ui/top_bar.gd', 'scripts/map3d/sward.gdshader', 'scripts/llm/openai_client.gd']:
+            chosen = self.select(path)
+            self.assertIn({'category': 'source-scan', 'batch': 1}, chosen['matrix']['include'], path)
+            self.assertLessEqual(scans, set(chosen['files']), path)
+        # Every functional category holds them already, and a picture is no source.
+        self.assertNotIn('source-scan', self.select('scripts/kernel/tick_engine.gd')['categories'])
+        self.assertNotIn('source-scan', self.select('assets/3D/units/knight/knight.glb')['categories'])
+        job = json.loads(subprocess.check_output(
+            ['python3', 'tools/select_gut_tests.py', '--category', 'source-scan', '--batch', '1']))
+        self.assertEqual(job['files'], selector.source_scans(self.catalog))
+
+    def test_no_test_reads_source_but_through_source_code(self):
+        # What it reads with the comments in, a change to comments could break unseen: CI runs no GUT for one.
+        raw = re.compile(r'get_file_as_string\([^\n]*\.(?:gd|gdshader|gdshaderinc|glsl)"|\.source_code\b')
+        walks, reads = 'ends_with(".gd")', re.compile(r'get_file_as_string\((?!"res://|EN\))')
+        found = []
+        for path in sorted(Path('tests').rglob('*.gd')):
+            text = path.read_text(encoding='utf-8')
+            if path.name not in ('source_code.gd', 'test_source_code.gd') \
+                    and (raw.search(text) or walks in text and reads.search(text)):
+                found.append(str(path))
+        self.assertEqual(found, [], 'read it with SourceCode.of (tests/source_code.gd)')
 
     def test_a_file_changed_in_its_comments_alone_selects_nothing(self):
         cases = [  # path, before, after, comments only?
@@ -133,6 +168,7 @@ class SelectionTests(unittest.TestCase):
             ('a.gd', "# it's\nvar a := 1\n", '# it is\nvar a := 1\n', True),
             ('a.gdshader', 'float a; // one\n', '/* two\nlines */\nfloat a;\n', True),
             ('a.gdshader', '#include "res://a.gdshaderinc"\n', '#include "res://b.gdshaderinc"\n', False),
+            ('a.glsl', '#[compute]\nint a; // one\n', '#[compute]\nint a;\n', True),
             ('a.gdshader', '#define A\n', '#define B\n', False),
             ('a.py', '"""One."""\na = 1\n', '"""Two."""\na = 1  # one\n', True),
             ('a.py', 'a = "one"\n', 'a = "two"\n', False),
@@ -250,7 +286,8 @@ class SelectionTests(unittest.TestCase):
             fake = Path(tmp, 'godot')
             fake.write_text("#!/usr/bin/env python3\nimport os, sys\nassert os.environ['CC_FORCE_OFFLINE'] == '1'\nif '--import' in sys.argv: sys.exit(0)\nif 'tools/parse_all.gd' in sys.argv: print('parse_all: 1 scripts compile'); sys.exit(0)\nfiles = next(arg for arg in sys.argv if arg.startswith('-gtest=')).split('=', 1)[1].split(',')\nassert files\nprint('Scripts', len(files))\nsys.exit(int(os.environ['FAKE_EXIT']))\n")
             fake.chmod(0o755)
-            for batch, code in [(1, 0), (2, 0), (3, 0), (4, 0), (4, 3)]:
+            last = json.loads(Path('tests/categories.json').read_text())['categories']['kernel-military']['ci_batches']
+            for batch, code in [*((n, 0) for n in range(1, last + 1)), (last, 3)]:
                 result = subprocess.run(['./run_tests.sh', '--category', 'kernel-military',
                                          '--batch', str(batch)], capture_output=True, text=True,
                     env={**os.environ, 'GODOT': str(fake), 'FAKE_EXIT': str(code)})

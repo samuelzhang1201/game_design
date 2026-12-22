@@ -287,7 +287,7 @@ var aids_asked: Array = []
 ## other side's units) while it marches on, still near them, from a battle
 ## that ended quiet, disengaged_until (the
 ## last absolute day of a pause with no contact) after a drawn battle, and the
-## house fields of HouseLevies: house, free_days, service {from_day}, going_home,
+## house fields of HouseLevies: house, free_days, service {from_day, warned}, going_home,
 ## crown_raised, and ArmyPay's pay_days {crown_home, crown_field, house_home,
 ## house_field}, owed and owed_months}, whole numbers but the stance, order
 ## and house names. Only the
@@ -774,7 +774,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.manor_owner = d.get("manor_owner", {}).duplicate()
 	s.manor_province = d.get("manor_province", {}).duplicate()
 	s.manor_buildings = d.get("manor_buildings", {}).duplicate(true)
-	s.manor_focus = d.get("manor_focus", {}).duplicate(true)
+	s.manor_focus = whole(d.get("manor_focus", {}))
 	# Saves from before the war workshops carry no key: every workshop runs
 	# in full (WorkshopSystem.rate_of's own default).
 	s.workshop_rate = decode_values(d.get("workshop_rate", {}))

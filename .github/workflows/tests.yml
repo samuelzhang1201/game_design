@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       include:
-        description: 'Explicit extra categories: simulation,gameplay (comma separated)'
+        description: 'Explicit extra categories, such as simulation (comma separated)'
         type: string
         default: ''
 
@@ -32,6 +32,25 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
+          # The checks read text; the art is nine tenths of the tree. Only the models a check opens come along.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/assets/**/*.png
+            !/assets/**/*.jpg
+            !/assets/**/*.glb
+            !/assets/**/*.res
+            !/assets/**/*.r16
+            !/assets/**/*.bin
+            !/assets/**/*.wav
+            !/assets/**/*.mp3
+            !/addons/*/bin/
+            !/addons/**/*.exr
+            /assets/3D/units/infantry/infantry.glb
+            /assets/3D/units/heavy_infantry/heavy_infantry.glb
+            /assets/3D/units/axemen/axemen.glb
+            /assets/3D/units/militia/militia.glb
+            /assets/3D/units/archers/archers.glb
       - name: Check harness rules
         run: |
           python3 tools/test_check_pr_gate.py
@@ -67,7 +86,7 @@ jobs:
               --request-text "$PR_BODY" --github-output "$GITHUB_OUTPUT"
           else
             # The daily run is the only one that plays whole campaigns unasked.
-            if [ "$EVENT_NAME" = schedule ]; then MANUAL_INCLUDE=simulation,gameplay; fi
+            if [ "$EVENT_NAME" = schedule ]; then MANUAL_INCLUDE=simulation; fi
             python3 tools/select_gut_tests.py --functional \
               --request-text "GUT_INCLUDE: $MANUAL_INCLUDE" --github-output "$GITHUB_OUTPUT"
           fi
@@ -109,10 +128,12 @@ jobs:
             "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
           unzip /tmp/godot.zip -d "$GODOT_DIR"
 
-      # Cache the asset import output (not committed to git) so the import
-      # pass doesn't reimport the whole ~2.6GB art tree on every run.
-      - name: Cache Godot import cache
-        uses: actions/cache@v4
+      # The imported art, not committed to git: a cold import takes two to four
+      # minutes. Only main saves it (import-cache.yml): a PR reads main's copy, and
+      # copies of its own would push main's out of the repository's 10 GB.
+      - name: Restore Godot import cache
+        id: import-cache
+        uses: actions/cache/restore@v4
         with:
           path: .godot
           key: godot-import-${{ hashFiles('**/*.import', 'project.godot') }}
@@ -123,16 +144,20 @@ jobs:
         env:
           GODOT: ${{ env.GODOT_DIR }}/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64
           TEST_TIMEOUT_SECONDS: 2100
+          # One job of the run checks that every script compiles.
+          PARSE_ALL: ${{ strategy.job-index == 0 && '1' || '0' }}
+          ART_IS_IMPORTED: ${{ steps.import-cache.outputs.cache-hit }}
         run: |
           chmod +x "$GODOT"
-          # Mirror the cloud session's two-pass import (CLAUDE.md: the first
-          # pass prints font/theme load errors that are gone on the next
-          # one) so run_tests.sh's own import is the SECOND pass, same as a
-          # known-green local/cloud run, not the only one.
-          code=0
-          python3 tools/run_with_timeout.py "$TEST_TIMEOUT_SECONDS" "$GODOT" --headless --path . --import || code=$?
-          if [ "$code" != 0 ] && [ "$code" != 134 ]; then
-            exit "$code"
+          # run_tests.sh imports once itself. Art that was not all in the cache needs a
+          # pass before that: the first one prints font and theme errors that are gone
+          # on the second.
+          if [ "$ART_IS_IMPORTED" != true ]; then
+            code=0
+            python3 tools/run_with_timeout.py "$TEST_TIMEOUT_SECONDS" "$GODOT" --headless --path . --import || code=$?
+            if [ "$code" != 0 ] && [ "$code" != 134 ]; then
+              exit "$code"
+            fi
           fi
           time ./run_tests.sh --category "${{ matrix.category }}" --batch "${{ matrix.batch }}"
 

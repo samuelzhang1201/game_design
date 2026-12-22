@@ -570,7 +570,8 @@ static func _keep_art(path: String, tex: Texture2D) -> void:
 ## header (section headers, names, the date), body (the theme default and the
 ## transcript) with its bold and italic, tab, display (the scale bar, ruler,
 ## landmark metres, shield letters), figures — opened and changed in the
-## editor (its base font, weight, slant, tracking, OpenType features). What
+## editor (its base font, weight, slant, tracking, OpenType features, and the
+## Chinese face behind it: I18N.md §4). What
 ## stays in data/screens/ui/ui_fonts.csv is a role's size_scale and title_case. The
 ## constants above are the fallback when a role file is missing.
 const FONT_DIR := "res://assets/fonts/"

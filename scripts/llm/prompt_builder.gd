@@ -64,29 +64,6 @@ static func action_catalog(state: GameState, data: DataRepository) -> String:
 				LawSystem.decreed(data, state, law)]
 	return catalog
 
-static func parse_prompts(player_text: String, report: TickReport, state: GameState,
-		data: DataRepository) -> Dictionary:
-	var catalog := action_catalog(state, data)
-	var ids := ", ".join(state.characters.keys())
-	var event_ctx := ""
-	if not state.pending_event.is_empty():
-		var choice_ids := []
-		for ch in state.pending_event["choices"]:
-			choice_ids.append("%s (%s)" % [ch["choice_id"], _choice_label(data, String(state.pending_event["event_id"]), String(ch["choice_id"]))])
-		event_ctx = ("\nAn event awaits a decision. To resolve it use action_code"
-			+ " EVENT_CHOICE with params {\"choice_id\": one of: %s}.") % ", ".join(choice_ids)
-	var promise_rule := "\npromise_code in promises MUST be one of the legal action codes above."
-	var system := """You translate a ruler's plain-language order into game actions.
-Output ONLY a JSON object, no prose, shaped exactly:
-{"actions":[{"action_code":"...","params":{},"target":""}],
- "court_reaction":{"addressed":[],"tone":"neutral","promises":[]}}
-Legal action codes (use ONLY these; leave "actions" empty if nothing fits):
-%s
-Character ids for target/addressed: %s
-tone is one of respectful|neutral|curt|flattering|threatening|dismissive.%s
-Current tick: %d.""" % [catalog, ids, event_ctx + promise_rule, report.tick]
-	return {"system": system, "user": player_text}
-
 ## The model's language (I18N.md §6): its narrative and reasons
 ## are model text, kept as written, so they are asked for in the language the
 ## player reads now (TranslationServer's locale, named in English for the

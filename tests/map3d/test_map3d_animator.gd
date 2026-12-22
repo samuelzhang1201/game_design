@@ -6,6 +6,8 @@ extends GutTest
 ## (`(x as AnimationPlayer).play(`), by a duel figure's `["anim"]` and by a
 ## piece's `build.anims[i]`. Audio players and other nodes are untouched.
 
+const SourceCode := preload("res://tests/source_code.gd")
+
 const ROOT := "res://scripts/map3d"
 const ANIMATOR := "res://scripts/map3d/map3d_animator.gd"
 const CALLS := "(?:play|play_backwards|seek|stop|queue|advance)"
@@ -22,12 +24,6 @@ static func _scripts_under(dir: String, out: PackedStringArray) -> void:
 		_scripts_under(dir + "/" + sub, out)
 
 
-## The line with its comment cut off.
-static func _code_of(line: String) -> String:
-	var hash_at := line.find("#")
-	return line if hash_at < 0 else line.substr(0, hash_at)
-
-
 ## Every line of `text` that drives an AnimationPlayer by hand, as "line: code".
 static func offences(text: String) -> Array:
 	var names: Dictionary = {}
@@ -41,7 +37,7 @@ static func offences(text: String) -> Array:
 	var n := 0
 	for line in text.split("\n"):
 		n += 1
-		if call_re.search(_code_of(line)) != null:
+		if call_re.search(line) != null:
 			out.append("%d: %s" % [n, line.strip_edges()])
 	return out
 
@@ -54,9 +50,9 @@ func test_the_scan_sees_each_way_a_player_is_named() -> void:
 		"\t(f[\"anim\"] as AnimationPlayer).seek(0.0, true)",
 		"\tpiece[\"anim\"].stop()",
 		"\tpiece.build.anims[0].play(\"MARCH\")",
-		"\tMap3DAnimator.play(anim, \"MARCH\", 0.2)  # anim.play(...) in a comment",
+		"\tMap3DAnimator.play(anim, \"MARCH\", 0.2)",
 	])
-	assert_eq(offences(text).size(), 4, "a typed name, a cast and a piece's players are caught; audio, the animator and comments are not")
+	assert_eq(offences(text).size(), 4, "a typed name, a cast and a piece's players are caught; audio and the animator are not")
 
 
 func test_no_map3d_script_plays_a_clip_but_the_animator() -> void:
@@ -67,7 +63,7 @@ func test_no_map3d_script_plays_a_clip_but_the_animator() -> void:
 	for path in paths:
 		if path == ANIMATOR:
 			continue
-		for o: String in offences(FileAccess.get_file_as_string(path)):
+		for o: String in offences(SourceCode.of(path)):
 			found.append("%s:%s" % [path.trim_prefix("res://"), o])
 	assert_eq(found, [], "start the clip through Map3DAnimator")
 

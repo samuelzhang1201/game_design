@@ -4,6 +4,7 @@ extends GutTest
 ## hands over keys and ids; the words, and the names of the ids, are chosen
 ## here, at display time, in the language of the moment.
 
+const SourceCode := preload("res://tests/source_code.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 const EN := "res://locale/en.po"
 
@@ -108,7 +109,7 @@ func _table() -> Dictionary:
 func _sources() -> String:
 	var src := ""
 	for path: String in _scripts("res://scripts"):
-		src += FileAccess.get_file_as_string(path) + "\n"
+		src += SourceCode.of(path) + "\n"
 	return src
 
 
@@ -321,7 +322,7 @@ func test_a_screens_line_names_no_reserved_param() -> void:
 ## Words.RESERVED is exactly the names its formatter matches, so the list the
 ## guard above reads cannot fall behind the formatter.
 func test_the_reserved_names_are_the_formatters() -> void:
-	var src := FileAccess.get_file_as_string("res://scripts/common/words/words.gd")
+	var src := SourceCode.of("res://scripts/common/words/words.gd")
 	var body := src.substr(src.find("static func __shown("))
 	body = body.substr(body.find("\tmatch name:"))
 	body = body.substr(0, body.find("\n\treturn id"))

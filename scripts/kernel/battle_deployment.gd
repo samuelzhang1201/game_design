@@ -286,7 +286,8 @@ static func line_offset_m(repo: DataRepository, state: GameState, battle: Dictio
 		- Units.at_m(repo, state, code)
 
 
-## One deployment step, once per absolute day (`battle.deployed_day`): every unit
+## One deployment step, once per absolute day (`battle.deployed_day`, the last day the battle
+## stepped; while a unit withdraws, only a day somebody pursued: pursue): every unit
 ## but a withdrawing, captured, fitless or town-seated one steps its anchor
 ## toward its target by at most `battle_deploy_step_m` whole metres. The groups
 ## are refreshed by the caller.
@@ -302,16 +303,20 @@ static func deploy_day(repo: DataRepository, state: GameState, battle: Dictionar
 			var axis := deployment_axis(repo, state, battle)
 			if axis != Vector2.ZERO: battle["deployment_axis_deg"] = WarFront.facing_deg(axis)
 	var formed: Dictionary = battle.get("formed_day", {})
-	if BattleGroups.withdrawing(state, battle) or not (battle.get("pending_round", {}) as Dictionary).is_empty():
-		# No deployment step today: every unit is held where it stands, so it is formed there.
+	var pending := not (battle.get("pending_round", {}) as Dictionary).is_empty()
+	if BattleGroups.withdrawing(state, battle) or pending:
+		# No line to step to today: every unit is formed where it stands, and only a pursuer in the
+		# field moves. At a town the defenders keep their posts, and SiegeStorm brings the stormers up.
 		if standoff:
 			for side: String in BattleSystem.SIDES:
 				for code: String in battle[side]:
 					if not formed.has(code): formed[code] = today
 			battle["formed_day"] = formed
+		if not pending and String(battle.get("town", "")) == "" and pursue(repo, state, battle):
+			battle["deployed_day"] = today
 		return
 	battle["deployed_day"] = today
-	var lines := deployment(repo, state, battle)
+	var lines := deployment(repo, state, battle) if String(battle.get("town", "")) == "" else __places(repo, state, battle)
 	var targets := meeting(repo, state, battle, lines)
 	var before := {}
 	for code: String in targets: before[code] = Units.at_m(repo, state, code)
@@ -336,6 +341,72 @@ static func deploy_day(repo: DataRepository, state: GameState, battle: Dictionar
 			var offset := Vector2(lines[code]) - place
 			slots[code] = [int(roundf(offset.dot(across))), int(roundf(-offset.dot(forward)))]
 	battle["line_slot_m"] = slots
+
+
+## The day's pursuit in a field battle, while a unit of it withdraws and the lines are given up: every unit
+## that attacks, is clear of its stand-off and touches nobody steps toward the nearest enemy row it
+## may lawfully follow, at most `battle_deploy_step_m` and within its pursuit task's bounds. A ranged
+## unit stops within its reach. True when somebody stepped: the pursuit is closing (BattleSystem.fight).
+static func pursue(repo: DataRepository, state: GameState, battle: Dictionary) -> bool:
+	if not BattleGroups.refresh(repo, state, battle): return false
+	var budget := int(repo.bal("battle_deploy_step_m"))
+	var stepped := false
+	for side: String in BattleSystem.SIDES:
+		var codes := BattleRounds.participants(repo, state, battle, side)
+		codes.sort()
+		for code: String in codes:
+			var entry := Units.record(state, code)
+			if ArmySystem.fit_count(repo, state, code) <= 0 or bool(entry.get("captured", false)) \
+					or battle.get("reserves", {}).has(code) or ArmyGround.seated_in(repo, state, code) != "" \
+					or BattleRounds.unit_action(repo, state, battle, code)["kind"] != "attack" \
+					or BattleGroups.engaged_counts(repo, state, battle, code).x > 0:
+				continue
+			var from := Units.at_m(repo, state, code)
+			var to := __pursuit_target(repo, state, battle, code, from, budget)
+			if to == from: continue
+			var walked := BattleTaskSystem.pursuit_walk(repo, state, code, entry, from, [to],
+				mini(budget, ceili(Vector2(to - from).length())))
+			var step: Vector2i = walked["at"] - from
+			if Vector2(step).length() > budget:   # rounding a diagonal to metres can add one
+				step = Vector2i(Vector2(step).normalized() * budget)
+			var moved := step != Vector2i.ZERO and BattleGroups.translate(repo, state, battle, code, step, budget)
+			stepped = stepped or moved
+			BattleTaskSystem.credit_pursuit(repo, state, code, ceili(Vector2(step).length()) if moved else 0,
+				walked["pursuit_reason"])
+	if stepped: BattleGroups.refresh(repo, state, battle)
+	return stepped
+
+
+## Where `code` closes to in a pursuit: contact with the nearest enemy row it may lawfully attack or
+## pursue, or for a ranged unit the edge of its reach; `from` when there is none or no way to it.
+static func __pursuit_target(repo: DataRepository, state: GameState, battle: Dictionary, code: String,
+		from: Vector2i, budget: int) -> Vector2i:
+	var side := BattleRules.side_of(battle, code)
+	var other := "def" if side == "att" else "att"
+	var action := BattleRounds.unit_action(repo, state, battle, code)
+	var foes := {}
+	for foe: String in BattleRounds.participants(repo, state, battle, other):
+		if not Units.can_fight(repo, state, foe) or not String(action.get("pursuit_target", "")) in ["", foe]: continue
+		var leaving: bool = BattleRounds.unit_action(repo, state, battle, foe)["kind"] == "retreat"
+		if ("pursue" if leaving else "attack") in BattleRules.legal_actions(repo, state, int(battle["id"]), side, code, foe):
+			foes[foe] = Units.at_m(repo, state, foe)
+	var to: Vector2i = _close_front(repo, state, battle, code, from, budget, foes).get("target", from)
+	if BattleRanged.share(repo, state, code) < int(repo.bal("battle_context_arm_threshold_permille")):
+		return to
+	# _close_front ends in contact; two metres inside the reach, for the rounding
+	var stand_off := repo.bal("battle_ranged_reach_m") - repo.bal("battle_group_contact_m") - 2.0
+	var way := Vector2(to - from)
+	return from + Vector2i((way.normalized() * maxf(0.0, way.length() - stand_off)).round())
+
+
+## Where every unit of `battle` stands: a storm forms no line. The defenders hold their seat
+## and camps, and the stormers come up to them (SiegeStorm.close_in).
+static func __places(repo: DataRepository, state: GameState, battle: Dictionary) -> Dictionary:
+	var out := {}
+	for side: String in BattleSystem.SIDES:
+		for code: String in battle[side]:
+			out[code] = Units.at_m(repo, state, code)
+	return out
 
 
 ## False when the rows cannot be refreshed (nothing moved, so nothing is formed).

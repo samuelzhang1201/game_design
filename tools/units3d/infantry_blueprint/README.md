@@ -1,19 +1,21 @@
-# The blueprint man-at-arms (the game's infantry piece)
+# The blueprint man-at-arms
 
-`assets/3D/units/infantry/infantry.glb` since 2026-09-29: hand-built in Blender from the
-turnaround blueprint (`assets/3D/model_wip/comfy-out/units/infantry/references/infantry_kit/blueprint/`, git-ignored) and textured
+A man-at-arms hand-built in Blender from the turnaround blueprint
+(`assets/3D/model_wip/comfy-out/units/infantry/references/infantry_kit/blueprint/`, git-ignored) and textured
 with the material swatches (`infantry_kit/D`, the seven it uses copied here at 512 px
-into `swatches/`). It replaced `infantry_scan.py`'s Graf Salm scan. One command:
+into `swatches/`). The game's `assets/3D/units/infantry/infantry.glb` is not this figure:
+`../infantry_arp/` makes it. `../infantry_tripo/` drives this folder's clips and export. One command:
 
 ```
 tools/units3d/infantry_blueprint/build.sh [WORK_DIR]
 ```
 
 builds from an EMPTY scene (`build_model.py`: `base_mesh.py` → `armour.py` → `rig.py` →
-`march.py` → `garrison.py`), bakes the atlas (`texture.py`), and exports (`export.py`) into
-`assets/3D/units/` with its `units3d.json` entry. `WORK_DIR` (default
-`assets/3D/model_wip/blender_output/units/infantry/infantry_build/`, git-ignored) keeps the untextured and the textured
-`.blend` to open by hand. Then run Godot's import (`Godot --headless --path . --import`).
+`march.py` → `garrison.py`), bakes the atlas (`texture.py`), and exports (`export.py`)
+`infantry.glb` into `WORK_DIR` (default
+`assets/3D/model_wip/blender_output/units/infantry/infantry_build/`, git-ignored), which also keeps the untextured and the textured
+`.blend` to open by hand. With `OUT=assets/3D/units` the export overwrites the game's infantry and
+writes its `units3d.json` entry; then run Godot's import (`Godot --headless --path . --import`).
 23,570 tris, 29 bones (the humanoid, the spear, three three-link cloak chains), one 2048 atlas.
 
 | file | what it does |
