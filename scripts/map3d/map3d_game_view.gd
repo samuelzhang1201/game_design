@@ -22,6 +22,8 @@ var day_fn: Callable = Callable()
 ## -> int, the kernel's revision (Kernel.revision): the state changes only when it moves.
 ## Unset (a state with no kernel: tests, the title): per_revision works its answer out every call.
 var revision_fn: Callable = Callable()
+## -> bool, whether the kernel is part-way through a day (PlayClock.settling). Unset: no.
+var settling_fn: Callable = Callable()
 var _sight := Map3DSight.new()
 var _revised: Array = []  ## the [state, revision] _per_revision holds answers for
 var _per_revision: Dictionary = {}
@@ -33,6 +35,7 @@ func _init(p_repo: DataRepository) -> void:
 
 func state() -> GameState: return state_fn.call() if state_fn.is_valid() else null
 func clock_speed() -> int: return int(clock_fn.call()) if clock_fn.is_valid() else 0
+func settling() -> bool: return bool(settling_fn.call()) if settling_fn.is_valid() else false
 func day_share() -> float: return clampf(float(day_fn.call()), 0.0, 1.0) if day_fn.is_valid() else 0.0
 
 

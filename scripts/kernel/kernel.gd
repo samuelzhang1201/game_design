@@ -62,6 +62,10 @@ var __queries: Dictionary = {}
 var __changed := false
 ## The pending decision as last announced (the `decision` event).
 var __announced_decision: Dictionary = {}
+## Whether a day is part-way through (advance_day with `parts`).
+var __day_running := false
+## The reply of a day another command ran to its end, for the next `advance_day`.
+var __day_ended: Dictionary = {}
 var __seal := 0
 var __sealed := false
 var __sealed_at := 0
@@ -112,12 +116,15 @@ func post(kind: StringName, args: Array = []) -> int:
 ## Runs every command queued so far, in the order posted. A command posted
 ## while the step runs waits for the next step.
 func step() -> void:
-	__check_seal()
+	if not __day_running:
+		__check_seal()
 	__steps += 1
 	var batch := __inbound
 	__inbound = []
 	for cmd: Dictionary in batch:
 		__changed = false
+		if __day_running and cmd["kind"] != &"advance_day":
+			__day_ended = __advance_day()
 		var reply: Variant = (__commands[cmd["kind"]] as Callable).callv(cmd["args"])
 		# A command's events go out before its reply, so whoever handles the
 		# reply already sees what the events changed (the clock's holds).
@@ -125,7 +132,8 @@ func step() -> void:
 		__outbound.append({"id": cmd["id"], "kind": cmd["kind"], "reply": reply})
 		if __changed:
 			__revision += 1
-	__seal_state()
+	if not __day_running:
+		__seal_state()
 
 ## The outbound queue, emptied: replies `{id, kind, reply}` in the order their
 ## commands ran, and events `{id: 0, kind, payload}` where they were raised.
@@ -233,6 +241,8 @@ func __begin_reign(reign: GameState, how: String) -> void:
 	state = reign
 	engine = TickEngine.new(data) if reign != null else null
 	current_report = null
+	__day_running = false
+	__day_ended = {}
 	__last_error_detail = ""
 	__changed = true
 	__event(&"reign_began", how)
@@ -301,11 +311,23 @@ func __restart() -> void:
 ## missives_from, day_start, idled, hazards}. A day that stops short replies
 ## its status, error and the raw pending `decision`; a kernel error also
 ## raises `day_stopped`.
-func __advance_day() -> Dictionary:
+##
+## With `parts` > 0 it runs that many parts of the day (TickEngine.resolve_day)
+## and replies {status: "running"} until the last; the revision moves only then.
+## Any other command first runs the rest of the day, so no order and no save
+## meets half a day; the next `advance_day` then gives that day's reply.
+func __advance_day(parts := 0) -> Dictionary:
+	if not __day_ended.is_empty():
+		var reply := __day_ended
+		__day_ended = {}
+		return reply
 	var ended := state.absolute_day()
 	var now := {"tick": state.tick, "day": state.day, "missive_id": state.next_missive_id,
 		"works": state.manor_works.duplicate(true)}
-	var result := engine.resolve_day(state)
+	var result := engine.resolve_day(state, false, parts)
+	__day_running = result["status"] == "running"
+	if __day_running:
+		return {"status": "running"}
 	__changed = true
 	if result["status"] != "complete":
 		if result["status"] == "error":

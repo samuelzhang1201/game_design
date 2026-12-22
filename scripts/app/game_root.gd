@@ -237,6 +237,8 @@ func _process(delta: float) -> void:
 	day.refresh_king_map()
 	if day.time_may_run():
 		session.clock.step(delta, reports.none_waiting, day.on_day_ended)
+	elif session.clock.settling:
+		session.clock.settle(day.on_day_ended)
 
 ## The play clock (session.clock): days run only through it.
 func play_clock() -> PlayClock:

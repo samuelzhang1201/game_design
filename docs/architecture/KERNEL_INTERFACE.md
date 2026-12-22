@@ -70,7 +70,7 @@ The `kind` is the name; `args` the parameters in order. Replies:
 | | `load_campaign(path)` | `Kernel.Result`: `OK`, `NO_SAVE`, `MAP_MISSING`, `PERSONNEL`, `ORGANIZATION`, `OUTDATED`, `CAMPAIGN_INVALID` |
 | | `save_campaign(path, resume_speed := 1)` | `bool`; writes `GameState.to_dict()` as one JSON file |
 | | `restart()` | — ; drops the reign |
-| Day | `advance_day()` | `{status, ticked, finished, arrived, couriers, supply, raids, ended, missives_from, day_start, idled, hazards}` |
+| Day | `advance_day(parts := 0)` | `{status, ticked, finished, arrived, couriers, supply, raids, ended, missives_from, day_start, idled, hazards}`; with `parts` > 0, `{status: "running"}` until the day's last part (section 5) |
 | | `next_tick()` | `TickReport`, or `null` when a decision blocks the month |
 | | `resolve_battle_decision(token, choice)` | `{status: "accepted" \| "duplicate" \| "stale" \| "invalid" \| "error", ..., encounter}` |
 | | `apply_event_choice(choice_id)` | the event's effects and the choice's authored `pose` (a `talk_poses.csv` code or `""`), `{}` when no such choice waits |
@@ -115,7 +115,8 @@ what changed itself with a cheap change key (section 6.3).
 ### 2.5 The write seal
 
 In debug builds and in the test suite (`Kernel.check_writes`), the kernel hashes its
-state's save form at the end of every step and checks it at the start of the next. A
+state's save form at the end of every step and checks it at the start of the next. A day
+run in parts is checked before its first part and sealed after its last. A
 write between two steps, by any route, fails an assertion that names the two steps.
 Release builds skip the check.
 
@@ -170,7 +171,13 @@ Two places step the kernel: `Session.pump` and `Session.run`. In `scripts/`, onl
 
 Time flows; there is no End Turn. The kernel never sees a second (invariant 2): the
 clock is the player's pacing and lives outside it, in `PlayClock` (`session.clock`).
-`GameRoot._process` (`scripts/app/game_root.gd`) steps it; it runs each due day with `session.run(&"advance_day")`.
+`GameRoot._process` (`scripts/app/game_root.gd`) steps it; it runs each due day with `session.run(&"advance_day", …)`.
+
+A day's end is spread over frames: each frame runs parts of it for `time_settle_ms`
+(`balance.csv`; 0 runs it whole, as the test suite does). Until it completes `settling` is
+true, `day_progress` stays at the day's last moment, `revision` does not move, and what
+draws the live state each frame waits (`Map3DGameView.settling`). A day caught part-way by
+a pause or a menu still runs to its end.
 
 | Member | Meaning |
 |---|---|
@@ -266,6 +273,11 @@ lines, so an overreaching narrative shows as such. Low-stakes minister lines use
 and the month settlement are listed in `KERNEL_INTERNALS.md` §6. For a caller:
 
 - one call ends the current day, unless it blocks on a decision;
+- with `parts` > 0 a call runs that many parts (a phase, a piece of a long
+  one, or one tactical substep) and
+  replies `running` while more are left; the day ends exactly as one run whole. Between
+  parts no command meets half a day: the kernel runs the rest of the day before any other
+  command, and the next `advance_day` gives that day's reply;
 - a blocked day is saved half-done; saving and loading in between is allowed, and the
   day resumes at the same phase, substep and battle;
 - the thirtieth day's end closes the month (`TickReport`);
