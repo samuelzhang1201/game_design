@@ -159,16 +159,16 @@ func test_the_tariff_event_moves_the_law() -> void:
 
 
 func test_the_trigger_reads_the_law_stamp() -> void:
-	assert_eq(String(repo.events_by_id["ev_07"]["trigger"]), "action_since=LAW_tariff_rate:24")
+	assert_eq(String(repo.events_by_id["ev_07"]["trigger"]), "action_since=LAW_tariff_rate:12")
 	s.tick = 40
-	assert_false(TriggerDsl.evaluate("action_since=LAW_tariff_rate:24", s, repo))
+	assert_false(TriggerDsl.evaluate("action_since=LAW_tariff_rate:12", s, repo))
 	var now := int(LawSystem.decreed(repo, s, "tariff_rate"))
 	var other := now + 1 if now < int(LawSystem.def(repo, "tariff_rate")["values"][1]) else now - 1
 	engine.actions.execute(_law("tariff_rate", str(other)), s)
 	assert_eq(int(s.event_state["last_action_tick"]["LAW_tariff_rate"]), 40)
-	assert_true(TriggerDsl.evaluate("action_since=LAW_tariff_rate:24", s, repo))
-	s.tick = 65
-	assert_false(TriggerDsl.evaluate("action_since=LAW_tariff_rate:24", s, repo))
+	assert_true(TriggerDsl.evaluate("action_since=LAW_tariff_rate:12", s, repo))
+	s.tick = 53
+	assert_false(TriggerDsl.evaluate("action_since=LAW_tariff_rate:12", s, repo))
 
 
 ## An event's law change and a typed decree each print their ledger line
