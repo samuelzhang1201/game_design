@@ -206,7 +206,7 @@ func test_the_months_last_day_is_a_day_on_the_road_too() -> void:
 	var day1 := (ArmyRoute.position_of(repo, s, r).x - home.x) * k
 	assert_almost_eq(day1, step, 1.0, "day 29 is one day's march")
 	# the second day is paced after day 29's bite is eaten; the march is even
-	#what is left over the whole days it takes
+	# what is left over the whole days it takes
 	var step2 := float(ArmyRoute.day_step_m(repo, s, code))
 	# what is left in the whole metres the kernel stores (the float day1 can
 	# tip an exact quotient over a whole day)

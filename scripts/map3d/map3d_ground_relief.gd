@@ -18,7 +18,7 @@ uniform float relief_ao_m_per_texel = 40.0;
 uniform float relief_ao_near = 0.35;
 uniform float relief_ao_near_m = 2500.0;
 uniform float relief_ao_far_m = 10000.0;
-// The open grass's patches (visual review 2026-10-06: near grass read as felt):
+// The open grass's patches (without them near grass reads as felt):
 // lusher and drier swards at two sizes, on open, level, unsown ground, near only.
 uniform float meadow_mottle = 0.0;
 uniform float meadow_mottle_m = 90.0;

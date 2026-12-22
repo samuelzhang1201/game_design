@@ -75,7 +75,7 @@ func test_the_patch_carries_the_heat_ramp() -> void:
 
 
 ## The heat stops arrive as the palette's raw sRGB (a Color uniform passes
-## straight through under GL Compatibility; a source_color hint leaves them
+## straight through; a source_color hint leaves them
 ## unconverted and the lowland reads a washed mint): the ramp is blended in sRGB
 ## and turned linear in the shader, as the LUT is.
 func test_the_heat_ramp_is_turned_linear_in_the_shader() -> void:
