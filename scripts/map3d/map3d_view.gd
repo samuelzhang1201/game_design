@@ -282,6 +282,7 @@ func release_world() -> void:
 		deactivate()
 		_loaded = false
 		_sync_unit_mode(true)
+		_borders.release()
 		Map3DWorldCache.give_back(_scene_path, _built)
 		_built = null
 
@@ -290,6 +291,7 @@ func release_world() -> void:
 ## the SubViewport's update mode, the built world and the Display's texture.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and _built != null and not Engine.is_editor_hint():
+		_borders.release()
 		Map3DWorldCache.give_back(_scene_path, _built)
 	elif what == NOTIFICATION_EDITOR_PRE_SAVE:
 		Map3DPreview.reset(self)
@@ -319,7 +321,7 @@ func _apply_quality() -> void:
 
 func context() -> Map3DContext: return _ctx
 
-## Rebuild the borders if ownership moved, and the theme, names and selection.
+## Redraw the borders if ownership moved (a worker works them out first), and the theme, names and selection.
 func refresh_borders() -> void:
 	if not _loaded:
 		return
@@ -364,7 +366,7 @@ func _process(delta: float) -> void:
 	# each part already knows of it (Map3DGameView.settling), and the parts below `live` wait
 	var live := _loaded and not _ctx.game.settling()
 	_border_clock += delta
-	if live and _border_clock >= _repo.bal("map3d_border_refresh_s"):
+	if live and (_border_clock >= _repo.bal("map3d_border_refresh_s") or _borders.ready()):
 		_border_clock = 0.0
 		refresh_borders()
 	if _loaded:

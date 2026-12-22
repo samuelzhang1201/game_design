@@ -34,6 +34,16 @@ static func owner_of(data: DataRepository, state: GameState,
 	return String(row.get("kingdom_code", ""))
 
 
+## A state that knows only who holds what now: for a reader on another thread,
+## which must not read the game's own.
+static func copy_of(state: GameState) -> GameState:
+	var out := GameState.new()
+	if state != null:
+		out.province_owner = state.province_owner.duplicate()
+		out.manor_province = state.manor_province.duplicate()
+	return out
+
+
 ## Every province a kingdom holds, in pack order so the result is stable.
 static func provinces_of(data: DataRepository, state: GameState,
 		kingdom_code: String) -> Array[String]:

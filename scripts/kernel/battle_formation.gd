@@ -88,25 +88,11 @@ static func refusal(repo: DataRepository, state: GameState, battle_id: int, side
 	return Msg.make(RETIRED)
 
 
-## Shape only; views own spacing, rotation, ink and figure-count tiers.
-static func slots(formation: String, figures: int, frontage_permille := 1000) -> Array[Vector2]:
+## The two ranks `figures` groups are seeded in, front rank first (x across the front, y toward the
+## rear, in groups). Shape only: the caller owns pitch and rotation.
+static func slots(figures: int) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	for i: int in figures:
-		match formation:
-			"line":
-				var columns := maxi(1, ceili(float(figures * frontage_permille) / 1000.0))
-				@warning_ignore("integer_division")
-				out.append(Vector2(float(i % columns) - float(columns - 1) / 2.0, i / columns))
-			"wedge":
-				var rank := ceili(float(i) / 2.0)
-				out.append(Vector2(rank * (-1 if i % 2 else 1), rank))
-			"diamond":
-				if i == 0:
-					out.append(Vector2.ZERO)
-				else:
-					var ring := float(ceili(float(i) / 4.0))
-					out.append([Vector2(0, -ring), Vector2(ring, 0), Vector2(0, ring), Vector2(-ring, 0)][(i - 1) % 4])
-			_:
-				@warning_ignore("integer_division")
-				out.append(Vector2(float(i / 2) - float(ceili(float(figures) / 2.0) - 1) / 2.0, i % 2))
+		@warning_ignore("integer_division")
+		out.append(Vector2(float(i / 2) - float(ceili(float(figures) / 2.0) - 1) / 2.0, i % 2))
 	return out

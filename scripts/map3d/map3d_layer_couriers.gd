@@ -9,7 +9,6 @@ extends Node3D
 ## he delivered (Map3DCourierRide). Model: courier_art.csv. Never the session.
 
 
-
 ## His square counter past the counter scale, and its click box, design px
 ## (edited on the node).
 @export var counter_px := 16.0

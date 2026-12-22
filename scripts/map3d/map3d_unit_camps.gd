@@ -1,15 +1,15 @@
 class_name Map3DUnitCamps
 extends RefCounted
 ## Snapshot-only camp presentation. Facilities stay at the saved site, stand
-## plumb on their own ground and dismantle through the saved packing day.
+## plumb on their own ground and dismantle through the saved packing day. The first camp of a view
+## has its ground worked out on a worker thread (Map3DCampGround) and is pitched once that is there.
 
 const FACILITIES := ["CommandTent", "TentA", "TentB", "SupplyCart", "Stores", "Watch"]
 var camps: Dictionary = {}  ## code -> unowned runtime camp root
 var _snapshot: Dictionary = {}
-var _geometry_ctx: Map3DContext
-var _obstacles: Array = []  ## {box: Rect2, polygon: PackedVector2Array}
-var _at_sea: Callable
-var _woods: Image
+var _ground: Map3DCampGround  ## what the camps keep off, null until it is worked out
+var _job := {}  ## the worker's: {ground}
+var _job_id := -1
 
 
 func apply_snapshot(snapshot: Dictionary) -> void:
@@ -66,6 +66,8 @@ func sync(layer: Node3D, ctx: Map3DContext, game: Map3DGameView, road_step: floa
 	if key == "" or not state.has("site"):
 		_drop(code)
 		return
+	if not _grounded(ctx, road_step):
+		return
 	if not camps.has(code):
 		var path := GameArt.path(GameArt.CAMP_MODELS, key)
 		var scene := Map3DAssetCache.scene(path) if path != "" else null
@@ -86,7 +88,7 @@ func sync(layer: Node3D, ctx: Map3DContext, game: Map3DGameView, road_step: floa
 	if node.get_meta("layout_key", []) != layout_key:
 		var anchor := behind(at, 0.0, back_m * k)
 		node.transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * k), Vector3(anchor.x, 0.0, anchor.y))
-		_layout(ctx, road_step, node)
+		_layout(ctx, node)
 		node.set_meta("layout_key", layout_key)
 	var share := 1.0 if bool(_snapshot.get("day_committed", false)) else game.day_share()
 	var standing := progress(state, int(_snapshot.get("absolute_day", 0)), share,
@@ -127,8 +129,7 @@ static func authored_box(node: Node3D) -> AABB:
 	return out
 
 
-func _layout(ctx: Map3DContext, road_step: float, root: Node3D) -> void:
-	_geometry(ctx, road_step)
+func _layout(ctx: Map3DContext, root: Node3D) -> void:
 	var placed: Array = []
 	var facilities: Array = []
 	for name: String in FACILITIES:
@@ -154,71 +155,49 @@ func _layout(ctx: Map3DContext, road_step: float, root: Node3D) -> void:
 				int(ctx.repo.bal("map3d_house_ground_samples")), ctx.height_at)
 			node.global_position = Vector3(found.x,
 				ground.y + ctx.repo.bal("map3d_house_seat_clear_m") - box.position.y * scale, found.y)
-			placed.append(_footprint(h, box))
+			placed.append(Map3DHouseApron.corners(h, box, 0.0))
 		facilities.append({"node": node, "scale": original, "placed": found != null})
 	root.set_meta("facilities", facilities)
 
 
-static func _footprint(h: Dictionary, box: AABB) -> Dictionary:
-	var polygon := Map3DHouseApron.corners(h, box, 0.0)
-	return {"polygon": polygon, "box": MapGeometry.bounds(polygon)}
-
-
+## Whether a facility of bounds `box` may stand at `h` ({at, scale, yaw_deg}): level enough, off
+## the ground's obstacles and the `placed` footprints, on dry land with no trees.
 func _clear(ctx: Map3DContext, h: Dictionary, box: AABB, placed: Array) -> bool:
-	var ground := Map3DHouses.ground_under(h, box, ctx.repo.bal("map3d_house_ground_inset"),
-		int(ctx.repo.bal("map3d_house_ground_samples")), ctx.height_at)
+	var footprint := Map3DHouseApron.corners(h, box, 0.0)
+	if not _ground.clear(footprint) or placed.any(func(other: PackedVector2Array) -> bool:
+			return not Geometry2D.intersect_polygons(footprint, other).is_empty()):
+		return false
+	var samples_a_side := int(ctx.repo.bal("map3d_house_ground_samples"))
+	var ground := Map3DHouses.ground_under(h, box, ctx.repo.bal("map3d_house_ground_inset"), samples_a_side, ctx.height_at)
 	if ground.y - ground.x > float(ctx.repo.map3d_bake["house_max_drop_m"]):
 		return false
-	var samples := Map3DHouses.footprint_grid(h, box, 1.0, int(ctx.repo.bal("map3d_house_ground_samples")))
-	for p: Vector2 in samples:
-		if not MapEconomy.contains_land(ctx.repo, ctx.to_pack(p)) or bool(_at_sea.call(p)):
-			return false
-		if _woods != null and not _woods.is_empty():
-			var origin: Array = ctx.meta["pack_origin"]
-			var pixel := Vector2i(((p - Vector2(float(origin[0]), float(origin[1])))
-				/ Map3DLayerThemes.FIELD_MAP_M_PER_TEXEL).floor())
-			if pixel.x >= 0 and pixel.y >= 0 and pixel.x < _woods.get_width() and pixel.y < _woods.get_height() \
-					and _woods.get_pixelv(pixel).r > 0.0:
-				return false
-	var footprint := _footprint(h, box)
-	for obstacle: Dictionary in _obstacles + placed:
-		if (footprint["box"] as Rect2).intersects(obstacle["box"]) \
-				and not Geometry2D.intersect_polygons(footprint["polygon"], obstacle["polygon"]).is_empty():
+	var origin := Vector2(float(ctx.meta["pack_origin"][0]), float(ctx.meta["pack_origin"][1]))
+	for p: Vector2 in Map3DHouses.footprint_grid(h, box, 1.0, samples_a_side):
+		if _ground.wooded(p, origin) or bool(_ground.at_sea.call(p)) or not MapEconomy.contains_land(ctx.repo, ctx.to_pack(p)):
 			return false
 	return true
 
 
-func _geometry(ctx: Map3DContext, road_step: float) -> void:
-	if _geometry_ctx == ctx:
-		return
-	_geometry_ctx = ctx
-	_obstacles.clear()
-	_at_sea = Map3DLayerRoads.sea_test(ctx)
-	var woods_path := ctx.repo.map3d_dir().path_join("bake/woods.png")
-	_woods = Image.load_from_file(woods_path) if FileAccess.file_exists(woods_path) else null
-	for list: Array in ctx.houses().values():
-		for h: Dictionary in list:
-			var row: Dictionary = ctx.repo.map3d_houses.get(String(h["type"]), {})
-			var w := float(row.get("width_m", row.get("footprint_m", 0.0)))
-			var d := float(row.get("depth_m", row.get("footprint_m", 0.0)))
-			_obstacles.append(_footprint(h, AABB(Vector3(-w * 0.5, 0, -d * 0.5), Vector3(w, 1, d))))
-	for group: String in ["roads", "trails"]:
-		var half := ctx.repo.bal("map3d_road_width_m" if group == "roads" else "map3d_trail_width_m") * 0.5
-		for line: PackedVector2Array in Map3DBorders.route_lines(ctx.repo, ctx.meta, group, road_step):
-			for i: int in range(1, line.size()):
-				_obstacle_segment(line[i - 1], line[i], half)
-	var path := ctx.repo.map3d_dir().path_join("rivers.json")
-	if FileAccess.file_exists(path):
-		for river: Dictionary in Map3DRivers.parse(FileAccess.get_file_as_string(path), ctx.repo.bal("map3d_river_split_rise_m")):
-			var points: PackedVector3Array = river["pos"]
-			var widths: PackedFloat32Array = river["width"]
-			for i: int in range(1, points.size()):
-				_obstacle_segment(Vector2(points[i - 1].x, points[i - 1].z), Vector2(points[i].x, points[i].z),
-					maxf(widths[i - 1], widths[i]) * 0.5)
+## Whether the camps' ground is known; asked for the first time, a worker sets out to find it.
+func _grounded(ctx: Map3DContext, road_step: float) -> bool:
+	if _ground != null:
+		return true
+	if _job_id < 0:
+		var job := _job
+		var repo := ctx.repo
+		var meta := ctx.meta
+		var houses := ctx.houses()  # parsed here: the context keeps them
+		var sea := Map3DLayerRoads.sea_test(ctx)
+		_job_id = WorkerThreadPool.add_task(func() -> void:
+			job["ground"] = Map3DCampGround.of(repo, meta, houses, sea, road_step), false, "map3d camp ground")
+	elif WorkerThreadPool.is_task_completed(_job_id):
+		WorkerThreadPool.wait_for_task_completion(_job_id)
+		_job_id = -1
+		_ground = _job["ground"]
+		_job = {}
+	return _ground != null
 
 
-func _obstacle_segment(a: Vector2, b: Vector2, half: float) -> void:
-	var d := (b - a).normalized()
-	var n := Vector2(-d.y, d.x) * half
-	var polygon := PackedVector2Array([a - n - d * half, b - n + d * half, b + n + d * half, a + n - d * half])
-	_obstacles.append({"polygon": polygon, "box": MapGeometry.bounds(polygon)})
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _job_id >= 0:
+		WorkerThreadPool.wait_for_task_completion(_job_id)

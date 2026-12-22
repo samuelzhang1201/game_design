@@ -97,19 +97,6 @@ func ring_px() -> float:
 	return (armies.route_px if armies != null else 2.0) * 4.0
 
 
-## Each pending order's envelope ring, as a box in design px.
-func pending_rects() -> Array:
-	var out: Array = []
-	if not bound() or src.game.state() == null:
-		return out
-	var r := ring_px() + route_px
-	for c: Dictionary in src.game.couriers():
-		var ends := _pending_ends(c)
-		if not ends.is_empty():
-			out.append(Rect2((ends["to"] as Vector2) - Vector2(r, r), Vector2(r, r) * 2.0))
-	return out
-
-
 func _draw_counter(rect: Rect2, ink: Color) -> void:
 	draw_rect(rect, MapPalette.named(ctx.repo, "army_icon_bg"))
 	draw_rect(rect, MapPalette.named(ctx.repo, "army_outline"), false, 1.0)

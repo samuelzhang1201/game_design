@@ -81,26 +81,10 @@ static func footprint_radius_m(burg: Dictionary, repo: DataRepository) -> float:
 	return house_radius_m(burg, repo) / float(repo.map3d_bake["house_built_share"])
 
 
-## The houses to instance now, bucketed by type. `burg_pos` is {code: world
-## XZ}. A settlement past `view_m` is not built at all; over `budget`, whole
-## settlements are dropped farthest first — never half a village. Every
-## settlement that IS built shows every house the bake gave it: the bake's
-## own house_count_<group> already decided how many that is, so there is no
-## further thinning by population here.
-static func visible_set(houses: Dictionary, _repo: DataRepository, burg_pos: Dictionary,
-		camera_xz: Vector2, view_m: float, budget: int) -> Dictionary:
-	var out: Dictionary = {}
-	for code: String in visible_burgs(houses, burg_pos, camera_xz, view_m, budget):
-		for h: Dictionary in houses[code]:
-			var type: String = h["type"]
-			if not out.has(type):
-				out[type] = []
-			(out[type] as Array).append(h)
-	return out
-
-
-## The settlements visible_set builds, nearest first (ties by code): those
-## within `view_m`, whole, until the next would pass `budget` houses.
+## The settlements to build now, nearest first (ties by code): those within
+## `view_m` until the next would pass `budget` houses — whole settlements are
+## dropped, never half a village. `burg_pos` is {code: world XZ}. One that IS
+## built shows every house the bake gave it (house_count_<group>).
 static func visible_burgs(houses: Dictionary, burg_pos: Dictionary, camera_xz: Vector2,
 		view_m: float, budget: int) -> Array:
 	var near: Array = []

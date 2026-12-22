@@ -144,7 +144,7 @@ static func lag(repo: DataRepository, piece: Map3DPiece, code: String, world_v: 
 
 ## Stands every figure of `piece` on the ground UNDER IT. The piece is one plane, raised until no
 ## ground under its footprint stands above it, so on a slope the low figures hover
-## by the slope's fall across the formation; each figure's local y is solved so its
+## by the slope's fall across the piece; each figure's local y is solved so its
 ## foot is at the heightmap under its own (x, z) plus the seat's clearance. The lift
 ## moves a foot sideways on a tilted piece, so it is solved three times. Call after
 ## `seat` (which calls it) and `lag` (it reads the figures' own x, z, the slot and its trail).

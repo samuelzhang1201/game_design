@@ -462,7 +462,7 @@ func _fill_figures(state: GameState, code: String, reg: Dictionary, into: Node3D
 			row = f
 	if row.is_empty():
 		push_error("WarPieces: no army_formations row for %d figures (%s)" % [n, code])
-	var offs := Map3DFormation.offsets(row, ext, _repo.bal("war_piece_gap"), Map3DFormation.rank_depth(art))
+	var offs := Map3DFormation.offsets(row.get("slots", []), ext, _repo.bal("war_piece_gap"), Map3DFormation.rank_depth(art))
 	# The slots run from the front rank at 0 to the rear, so the formation is
 	# CENTRED on its base (it stood in the base's rear two thirds) and its half
 	# extent is about that centre.

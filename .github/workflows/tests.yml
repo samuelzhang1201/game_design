@@ -5,6 +5,7 @@ on:
     branches: [main]
     types: [opened, synchronize, reopened, edited]
   schedule:
+    - cron: '17 6 * * *'
     - cron: '17 18 * * *'
   workflow_dispatch:
     inputs:
@@ -37,6 +38,7 @@ jobs:
           python3 tools/test_select_gut_tests.py
           python3 tools/test_run_tests.py
           python3 tools/test_run_with_timeout.py
+          python3 tools/test_daily_report.py
           python3 tools/test_po_insert.py
           python3 tools/check_doc_links.py
           python3 tools/test_check_attribution_wording.py

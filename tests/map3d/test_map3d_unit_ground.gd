@@ -16,9 +16,9 @@ class FakeUnits extends Map3DLayerUnits:
 		return pieces.get(code)
 
 
-func _piece(at: Vector2, k := 10.0) -> Map3DPiece:
+func _piece(at: Vector2, figures := 2, k := 10.0) -> Map3DPiece:
 	var piece := Map3DFormation.of_regiment(SuiteData.repo(), {"regiment_code": "r", "type": "infantry"},
-		{"figures": 2, "slots": [Vector2(-0.5, 0), Vector2(0.5, 0)]}, 1.0)
+		figures, 1.0)
 	add_child_autofree(piece.build.node)
 	piece.build.node.transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * k), Vector3(at.x, 0, at.y))
 	return piece
@@ -53,7 +53,7 @@ func test_the_boxes_follow_the_drawn_pieces() -> void:
 	autofree(units)
 	units.shown = true
 	units.pos = {"near": Vector2(100, 0), "far": Vector2(9000, 0)}
-	units.pieces = {"near": _piece(Vector2(100, 0)), "far": _piece(Vector2(9000, 0))}
+	units.pieces = {"near": _piece(Vector2(100, 0), 1), "far": _piece(Vector2(9000, 0), 1)}
 	var ground := Map3DUnitGround.new()
 	var got := ground.boxes(units, SuiteData.repo(), Vector2.ZERO, 5000.0, 0.1)
 	assert_eq(got.size(), 1, "none past the farthest crown drawn")

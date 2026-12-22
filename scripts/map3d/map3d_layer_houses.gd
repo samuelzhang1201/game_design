@@ -82,6 +82,14 @@ var _roof_tints := PackedVector3Array()
 var _trim_tints := PackedVector3Array()
 
 
+func _ready() -> void:
+	set_process(not Engine.is_editor_hint())
+
+
+func _process(_delta: float) -> void:
+	seat_ahead(SEAT_AHEAD_USEC)
+
+
 ## The layer self-connects to the rig's
 ## camera_moved, the same idiom Map3DHud.bind() uses — Map3DView stays a
 ## coordinator and never dispatches this itself. Guarded exactly like
@@ -166,6 +174,7 @@ func build() -> void:
 	_transforms.clear()
 	_variants.clear()
 	_chunks.clear()
+	_by_type.clear()
 	_built_at = Vector2.INF
 	_built = true
 	if aprons: aprons.clear()
@@ -208,7 +217,10 @@ func refresh(camera_xz: Vector2) -> bool:
 				var b: Dictionary = ctx.repo.burgs[code]
 				_burg_pos[code] = ctx.to_world(Vector2(float(b["x"]), float(b["y"])))
 		_pos_of = houses
+		_unseated = _burg_pos.keys()
+		_seating = []
 		_chunks.clear()
+		_by_type.clear()
 		for node: MultiMeshInstance3D in _instances.values() + _far.values(): node.hide(); node.queue_free()
 		_instances.clear(); _far.clear()
 		_selected_batches.clear()
@@ -309,13 +321,19 @@ var _pos_of: Variant = null
 ## houses of a type, kept for the next rebuild: they never change for a houses
 ## dictionary (refresh() forgets them when it is another, as does build()).
 var _chunks: Dictionary = {}
+var _by_type: Dictionary = {}  ## burg code -> {type: its houses of it}, forgotten with the chunks
 
 
 func _chunk(code: String, type: String, all_rows: Array) -> Dictionary:
 	var key := code + "|" + type
 	if not _chunks.has(key):
-		var rows: Array = all_rows.filter(func(h: Dictionary) -> bool: return h["type"] == type)
-		_chunks[key] = Map3DHouses.pack(rows, _seat.bind(type), _wall_tints.size(), _roof_tints.size(),
+		if not _by_type.has(code):  # dealt once, not looked through again for every type
+			_by_type[code] = {}
+			for h: Dictionary in all_rows:
+				if not _by_type[code].has(h["type"]):
+					_by_type[code][h["type"]] = []
+				(_by_type[code][h["type"]] as Array).append(h)
+		_chunks[key] = Map3DHouses.pack(_by_type[code].get(type, []), _seat.bind(type), _wall_tints.size(), _roof_tints.size(),
 			_trim_tints.size())
 	return _chunks[key]
 
@@ -330,6 +348,31 @@ func _seat(h: Dictionary, type: String) -> Vector2:
 			float(ctx.meta.get("sea_y", 0.0)), r.bal("map3d_pier_deck_m"), r.bal("map3d_house_ground_inset"),
 			int(r.bal("map3d_house_ground_samples")), r.bal("map3d_house_seat_clear_m"), ctx.height_at)
 	return h["_seat"]
+
+
+const SEAT_AHEAD_USEC := 800  ## how long of each frame seats houses not seen yet
+var _unseated: Array = []  ## the settlements whose houses seat_ahead has still to take up, by code
+var _seating: Array = []  ## the houses left of the one it is at
+
+
+## Seats houses no view has asked for yet, for `usec` microseconds, the settlement nearest to the
+## camera first: the first look at a place then costs what a later one does.
+func seat_ahead(usec: int) -> void:
+	var until := Time.get_ticks_usec() + usec
+	while Time.get_ticks_usec() < until:
+		if _seating.is_empty():
+			if _unseated.is_empty():
+				return
+			var next: String = _unseated[0]
+			for code: String in _unseated:
+				if cam.target.distance_squared_to(_burg_pos[code]) < cam.target.distance_squared_to(_burg_pos[next]):
+					next = code
+			_unseated.erase(next)
+			_seating = (_pos_of[next] as Array).duplicate()
+			continue
+		var h: Dictionary = _seating.pop_back()
+		if _aabbs.has(h["type"]):
+			_seat(h, h["type"])
 
 
 ## Instances per type, for the tests and the bench.

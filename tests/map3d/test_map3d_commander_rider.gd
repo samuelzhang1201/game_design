@@ -57,20 +57,20 @@ func test_a_commanded_unit_leads_and_the_kings_own_does_not() -> void:
 
 func test_the_clip_follows_the_units_action_and_arm() -> void:
 	var rows: Dictionary = SuiteData.repo().map3d_animation
-	var clip_for := func(action: String, layout: String, gallops: bool, fight: bool) -> String:
-		return String(Map3DAnimator.row_of(rows, Map3DSituations.commander(action, layout, gallops, fight))["action"])
-	assert_eq(clip_for.call("MARCH", "block", false, false), "MARCH_WALK", "he walks ahead of foot")
-	assert_eq(clip_for.call("MARCH", "block", true, false), "MARCH", "he gallops ahead of cavalry")
+	var clip_for := func(action: String, in_battle: bool, gallops: bool, fight: bool) -> String:
+		return String(Map3DAnimator.row_of(rows, Map3DSituations.commander(action, in_battle, gallops, fight))["action"])
+	assert_eq(clip_for.call("MARCH", false, false, false), "MARCH_WALK", "he walks ahead of foot")
+	assert_eq(clip_for.call("MARCH", false, true, false), "MARCH", "he gallops ahead of cavalry")
 	for action: String in ["STANDBY", "GARRISON", "DEFEND", "ATTACK", ""]:
-		assert_eq(clip_for.call(action, "line", true, false), "STANDBY", action)
-	assert_eq(clip_for.call("MARCH", "physical_groups", false, false), "STANDBY",
+		assert_eq(clip_for.call(action, false, true, false), "STANDBY", action)
+	assert_eq(clip_for.call("MARCH", true, false, false), "STANDBY",
 		"a battle block's figures walking in are no march of his")
 	# the fight (a round fought): he commands, whatever his unit's figures play and whatever arm he leads
 	for action: String in ["ATTACK", "DEFEND", "MARCH", "GARRISON", ""]:
-		assert_eq(clip_for.call(action, "physical_groups", false, true), "COMMAND", action)
-		assert_eq(clip_for.call(action, "physical_groups", true, true), "COMMAND", action)
-	assert_eq(clip_for.call("ATTACK", "physical_groups", false, false), "STANDBY", "the stand-off")
-	assert_eq(clip_for.call("MARCH", "block", false, true), "MARCH_WALK", "only a battle block fights")
+		assert_eq(clip_for.call(action, true, false, true), "COMMAND", action)
+		assert_eq(clip_for.call(action, true, true, true), "COMMAND", action)
+	assert_eq(clip_for.call("ATTACK", true, false, false), "STANDBY", "the stand-off")
+	assert_eq(clip_for.call("MARCH", false, false, true), "MARCH_WALK", "only a battle block fights")
 	var repo := SuiteData.repo()
 	assert_eq(String(repo.army_art["cavalry"]["commander_gallops"]), "1")
 	for arm: String in FOOT:
@@ -157,9 +157,9 @@ func test_he_stands_alone_ahead_of_the_first_rank_and_takes_no_place() -> void:
 		rider.stand()
 		assert_true(rider.visible)
 		# no formation place, no number: the piece's figures are its fit groups, he is none of them
-		var tier := Map3DFormation.fit_tier(repo, ArmySystem.fit_count(repo, state, code), String(piece.build.layout))
-		assert_eq((piece.build.figs as Array).size(), int(tier["figures"]))
-		assert_eq(int(piece.build.figures), int(tier["figures"]))
+		var men := Map3DFormation.figures_of(repo, ArmySystem.fit_count(repo, state, code))
+		assert_eq((piece.build.figs as Array).size(), men)
+		assert_eq(int(piece.build.figures), men)
 		assert_false((piece.build.figs as Array).has(rider))
 		assert_false((piece.build.anims as Array).has(rider._anim))
 		# his horse at the cavalry's world scale, whatever arm he leads
@@ -317,7 +317,7 @@ func test_in_a_stand_off_he_stands_clear_outside_his_blocks_left_rear_corner() -
 	var riders := {}
 	for code: String in [own, foe]:
 		var piece := layer.built_piece(code)
-		assert_eq(piece.build.layout, "physical_groups")
+		assert_true(piece.in_battle())
 		var rider := Map3DCommanderRider.of_piece(piece)
 		assert_not_null(rider, code)
 		rider.stand()
@@ -834,7 +834,7 @@ func _walk_in(gap_m: float, right_m := 0.0, bal := {}) -> Dictionary:
 	var stood := {}
 	for code: String in [own, foe]:
 		var block := layer.built_piece(code)
-		assert_ne(block.build.layout, "physical_groups")
+		assert_false(block.in_battle())
 		var before := Map3DCommanderRider.of_piece(block)
 		before.stand()
 		assert_true(before.visible, code + " leads his standing block")
@@ -854,7 +854,7 @@ func _walk_in(gap_m: float, right_m := 0.0, bal := {}) -> Dictionary:
 	var rode := {}
 	for code: String in [own, foe]:
 		var piece := layer.built_piece(code)
-		assert_eq(piece.build.layout, "physical_groups")
+		assert_true(piece.in_battle())
 		assert_true(bool(piece.battle.easing), code + "'s figures walk in")
 		var rider := Map3DCommanderRider.of_piece(piece)
 		if right_m > 0.0:
@@ -978,7 +978,7 @@ func test_he_comes_in_with_his_block_to_the_close_stand_offs_place() -> void:
 	ctx.game.state_fn = func() -> GameState: return loaded
 	layer.refresh()
 	var piece := layer.built_piece(own)
-	assert_eq(piece.build.layout, "physical_groups")
+	assert_true(piece.in_battle())
 	assert_false(bool(piece.battle.easing))
 	var rider := Map3DCommanderRider.of_piece(piece)
 	rider.stand(0.1)
@@ -1043,8 +1043,8 @@ func test_from_his_blocks_far_side_he_gallops_round_and_stands_as_his_men_do() -
 	# (every frame of _walk_in: no jump, never inside his block)
 	var slow := _walk_in(0.0, 150.0, {"map3d_commander_hurry_far": 1000000.0})
 	assert_eq(int(slow["ran"][foot]), 0)
-	for code: String in [foot, horse]:
-		assert_lt(int(f["late"][code]), int(slow["late"][code]), code + " stands sooner after his men for the gallop")
+	assert_lt(int(f["late"][foot]), int(slow["late"][foot]), "ahead of foot he stands sooner after his men for the gallop")
+	assert_lt(int(f["late"][horse]), 10, "ahead of horse he stands within a second of them too")
 	# the short hook from ahead of his first rank is still walked
 	var near := _walk_in(0.0)
 	assert_eq(int(near["ran"][foot]), 0, "a short way is walked")
@@ -1145,7 +1145,7 @@ func test_out_of_the_battle_he_rides_back_to_the_front_of_the_new_block() -> voi
 	var frozen := SaveLoad.state_hash(state)
 	layer.refresh()
 	var piece := layer.built_piece(own)
-	assert_ne(String(piece.build.layout), "physical_groups")
+	assert_false(piece.in_battle())
 	var rider := Map3DCommanderRider.of_piece(piece)
 	assert_ne(rider, old, "the new block's own rider")
 	rider.stand()
@@ -1186,7 +1186,7 @@ func test_out_of_the_battle_he_rides_back_to_the_front_of_the_new_block() -> voi
 	(f["ctx"] as Map3DContext).game.state_fn = func() -> GameState: return loaded
 	layer.refresh()
 	rider = Map3DCommanderRider.of_piece(layer.built_piece(own))
-	assert_ne(String(layer.built_piece(own).build.layout), "physical_groups")
+	assert_false(layer.built_piece(own).in_battle())
 	rider.stand(0.1)
 	assert_true(rider.visible)
 	assert_false(rider.riding(), "a loaded save stands him at the front at once")

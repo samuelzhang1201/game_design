@@ -6,7 +6,6 @@ extends Node3D
 ## piece and stands, sizes and plays himself. He is no formation slot, no figure of the piece and no number: neither the kernel nor the save knows him. Never reaches for the session.
 
 const NAME := "Commander"
-const BATTLE := "physical_groups"
 const PICK_TOP := &"commander_pick_top"  ## on his meshes: the height (mesh metres) a click's ray tests him to
 
 var _repo: DataRepository
@@ -206,7 +205,7 @@ func stand(delta := 0.0) -> void:
 		elif Map3DUnitTurn.turning(_piece):  # his men step round where they stand: his horse walks round with them
 			_play(Map3DSituations.COMMANDER_WALK, 1.0)
 		else:
-			var clip := Map3DSituations.commander(_piece.clip.action, _piece.build.layout, _gallops, fight)
+			var clip := Map3DSituations.commander(_piece.clip.action, _piece.in_battle(), _gallops, fight)
 			var pace_key: Array = _piece.lag.pace_key
 			_play(clip, 1.0 if clip in [Map3DSituations.COMMANDER_STANDING, Map3DSituations.COMMANDER_FIGHTING] or pace_key.size() != 2 or not bool(pace_key[1]) else march_rate(
 				float(pace_key[0]), _piece.build.stride_m, _piece.build.clip_s, root_k,
@@ -284,7 +283,7 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 			var reach: Vector2 = group.figure.build.extent * node.global_basis.get_scale().x
 			reaches.append(reach.y)
 			sides.append(reach.x)
-	else:  # the formation's slots, not its half extent: a block's ranks need not straddle its centre
+	else:  # his men's places, not the piece's half extent: a crowd need not straddle its middle
 		for slot: Vector3 in _piece.build.slots:
 			points.append(Vector2(slot.x, slot.z))
 			reaches.append(_piece.build.figure_extent.y)

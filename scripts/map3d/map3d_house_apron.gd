@@ -3,8 +3,8 @@ extends RefCounted
 ## The skirt round a house's foot:
 ## packed dirt round a countryside house, brick paving round a town's or a
 ## city's. GEOMETRY only, pure and static: the apron's corners from the mesh's
-## footprint, and a grid draped on the ground under them; Map3DLayerAprons
-## merges them per settlement and draws them in its authored materials. Every
+## footprint, and where the one grid lies to cover them; Map3DLayerAprons
+## draws a settlement's at once in its authored materials. Every
 ## number is in data/screens/map3d/map3d_aprons.csv; which kind a settlement gets
 ## is `map3d_settlements.apron`, which types wear one `map3d_houses.apron`.
 ## Never reaches for the session.
@@ -38,50 +38,37 @@ static func corners(h: Dictionary, box: AABB, margin_m: float) -> PackedVector2A
 	return out
 
 
-## Empty arrays for drape() to append to.
-static func new_arrays() -> Dictionary:
-	return {"v": PackedVector3Array(), "n": PackedVector3Array(), "uv": PackedVector2Array(),
-		"uv2": PackedVector2Array(), "i": PackedInt32Array()}
-
-
-## One apron appended to `a`: `n` x `n` cells over the quad `c` (corners()),
-## each of its (n+1)^2 vertices ON the ground (`height_fn` of its XZ; the lift
-## is the shader's, in screen px, as the roads'), its normal from its grid
-## neighbours; UV runs 0..1 across the apron, UV2 is its size in metres (the
-## shader fades the edge by it).
-static func drape(a: Dictionary, c: PackedVector2Array, n: int, height_fn: Callable) -> void:
+## The grid every apron is: `n` x `n` cells over the unit square (x, z 0..1), UV the same.
+static func grid(n: int) -> ArrayMesh:
 	n = maxi(n, 1)
-	var base: int = (a["v"] as PackedVector3Array).size()
-	var du := c[1] - c[0]
-	var dv := c[3] - c[0]
-	var size := Vector2(du.length(), dv.length())
-	var pts: Array[Vector3] = []
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var idx := PackedInt32Array()
 	for j in n + 1:
 		for i in n + 1:
-			var xz := c[0] + du * (float(i) / n) + dv * (float(j) / n)
-			pts.append(Vector3(xz.x, float(height_fn.call(xz)), xz.y))
-	for j in n + 1:
-		for i in n + 1:
-			var along: Vector3 = pts[j * (n + 1) + mini(i + 1, n)] - pts[j * (n + 1) + maxi(i - 1, 0)]
-			var across: Vector3 = pts[mini(j + 1, n) * (n + 1) + i] - pts[maxi(j - 1, 0) * (n + 1) + i]
-			var up := across.cross(along).normalized()
-			a["v"].append(pts[j * (n + 1) + i])
-			a["n"].append(up if up.y >= 0.0 else -up)
-			a["uv"].append(Vector2(float(i) / n, float(j) / n))
-			a["uv2"].append(size)
+			var uv := Vector2(float(i) / n, float(j) / n)
+			verts.append(Vector3(uv.x, 0.0, uv.y))
+			normals.append(Vector3.UP)
+			uvs.append(uv)
 	for j in n:
 		for i in n:
-			var k := base + j * (n + 1) + i
-			a["i"].append_array(PackedInt32Array([k, k + 1, k + n + 1, k + 1, k + n + 2, k + n + 1]))
-
-
-## `a` as ArrayMesh surface arrays.
-static func arrays_of(a: Dictionary) -> Array:
+			var k := j * (n + 1) + i
+			idx.append_array([k, k + 1, k + n + 1, k + 1, k + n + 2, k + n + 1])
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = a["v"]
-	arrays[Mesh.ARRAY_NORMAL] = a["n"]
-	arrays[Mesh.ARRAY_TEX_UV] = a["uv"]
-	arrays[Mesh.ARRAY_TEX_UV2] = a["uv2"]
-	arrays[Mesh.ARRAY_INDEX] = a["i"]
-	return arrays
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+## Where the grid lies to cover the quad `c` (corners()), at height 0: its shader lays it on the
+## ground, and lifts it in screen px, as the roads'.
+static func place(c: PackedVector2Array) -> Transform3D:
+	var du := c[1] - c[0]
+	var dv := c[3] - c[0]
+	return Transform3D(Vector3(du.x, 0.0, du.y), Vector3.UP, Vector3(dv.x, 0.0, dv.y), Vector3(c[0].x, 0.0, c[0].y))

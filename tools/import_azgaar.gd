@@ -53,8 +53,8 @@ extends SceneTree
 ##   assets/maps/<map-id>/world_province_index.png  same encoding, province id
 ##   assets/maps/<map-id>/world_biome_index.png     R = biome id (land cells only)
 ##   assets/maps/<map-id>/world_sea_distance.png    L8: distance to land in px, capped at 255
-##   assets/maps/<map-id>/world_cell_index.png      R | G<<8 = land cell id (manors), white = water
-##   <pack>/political/manors.csv       one named manor per land cell (ManorNames)
+##   (<pack>/political/manors.csv and world_cell_index.png, the manors, are
+##    tools/bake_manors.gd's, run after this)
 ##
 ## Polygons are filled with an even-odd scanline rasterizer. Deterministic:
 ## same inputs => byte-identical outputs. Hand-edits to the generated CSVs
@@ -64,6 +64,8 @@ extends SceneTree
 ##   /Applications/Godot.app/Contents/MacOS/Godot --headless --path . \
 ##     --script res://tools/import_azgaar.gd \\
 ##       [-- --map-id ID --json PATH]   (default id: data/world/maps.csv is_default)
+##   [-- --out DIR]                       write the pack to DIR/data and DIR/art instead, leaving
+##                                       the game's own files alone
 ##   [-- --map-id ID --starts-only]       only re-derive the opening regiments of the game's own
 ##                                       arms on the pack as it is (its regiments, kingdoms, burgs
 ##                                       and map_info), leaving every other row and file alone
@@ -622,6 +624,7 @@ func _run() -> int:
 	# kingdoms, and the pack's realm_bindings.csv binds each slot to one of
 	# that map's kingdoms — so the check below is per map, not a global list.
 	var map_id := DataRepository.default_pack_id()
+	var out_dir := ""
 	var user_args := OS.get_cmdline_user_args()
 	var i := 0
 	while i < user_args.size() - 1:
@@ -629,6 +632,8 @@ func _run() -> int:
 			json_path = user_args[i + 1]
 		elif user_args[i] == "--map-id":
 			map_id = user_args[i + 1]
+		elif user_args[i] == "--out":
+			out_dir = user_args[i + 1]
 		i += 1
 	var out_data := DATA + "/maps/" + map_id
 	if user_args.has("--starts-only"):
@@ -639,6 +644,9 @@ func _run() -> int:
 		return _write_starts(out_data, _metres_per_px(pack_info), Image.load_from_file(
 			ProjectSettings.globalize_path(MAPS + "/" + map_id + "/world_province_index.png")))
 	var out_art := MAPS + "/" + map_id
+	if out_dir != "":
+		out_data = out_dir + "/data"
+		out_art = out_dir + "/art"
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_data))
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_art))
 	_ensure_domains(out_data)
@@ -1254,47 +1262,6 @@ func _run() -> int:
 	if not _write_text(out_data + "/geography/cells.csv", out):
 		return 1
 
-	# --- political/manors.csv + world_cell_index.png ----------
-	# One named manor per land cell (MANOR_SYSTEM.md §1): a burg's cell takes
-	# the burg's name, every other cell a name forged in its culture's bank
-	# (ManorNames / NameForge, seeded from the export's own seed). The cell
-	# index is how a click finds its manor. tools/bake_manors.gd writes the
-	# same two files from the same export for a pack imported earlier.
-	var banks: Dictionary = {}
-	for nb in (world.get("nameBases", []) as Array):
-		if nb is Dictionary:
-			banks[int((nb as Dictionary).get("i", 0))] = {
-				"names": String((nb as Dictionary).get("b", "")).split(",", false),
-				"min": int((nb as Dictionary).get("min", 5)), "max": int((nb as Dictionary).get("max", 12))}
-	var culture_bank: Dictionary = {}
-	for cu in (pack.get("cultures", []) as Array):
-		if cu is Dictionary:
-			culture_bank[int((cu as Dictionary).get("i", 0))] = int((cu as Dictionary).get("base", 0))
-	var burg_in: Dictionary = {}
-	for b in _active(pack.get("burgs", [])):
-		burg_in[int(b.get("cell", -1))] = b
-	var specs: Array = []
-	for c: Dictionary in cells:
-		if int(round(float(c.get("h", 0)))) < SEA_LEVEL:
-			continue
-		var cid := int(c["i"])
-		var b: Dictionary = burg_in.get(cid, {})
-		specs.append({"cell_id": cid, "bank": int(culture_bank.get(int(c.get("culture", 0)), 0)),
-			"burg_label": String(b.get("name", "")),
-			"province_code": String(prov_code.get(int(c.get("province", 0)), "")),
-			"burg_code": String(burg_code.get(int(b.get("i", -1)), "")),
-			"culture_code": String(culture_code.get(int(c.get("culture", 0)), ""))})
-	out = _csv_line(["cell_id", "manor_code", "label", "province_code", "burg_code", "culture_code"])
-	for row: Dictionary in ManorNames.forge_table(int(String(info.get("seed", "0"))), specs, banks):
-		out += _csv_line([str(int(row["cell_id"])), String(row["manor_code"]), String(row["label"]),
-			String(row["province_code"]), String(row["burg_code"]), String(row["culture_code"])])
-	if not _write_text(out_data + "/political/manors.csv", out):
-		return 1
-	var cell_img := _rasterize(cells, vertices, width, height, func(c: Dictionary) -> int:
-		return int(c["i"]) if int(round(float(c.get("h", 0)))) >= SEA_LEVEL else -1)
-	if not _save_png(cell_img, out_art + "/world_cell_index.png"):
-		return 1
-
 	# --- geography/coasts.csv ---------------------------------------------
 	# Shores as closed loops: the outline of all land (every island, plus an
 	# inner loop around any lake inside it) and each lake's own shore.
@@ -1361,7 +1328,7 @@ func _run() -> int:
 
 	# --- report -----------------------------------------------------------
 	var missing: Array[String] = []
-	for bound in _bound_kingdoms(out_data + "/realm_bindings.csv"):
+	for bound in _bound_kingdoms(DATA + "/maps/" + map_id + "/realm_bindings.csv"):
 		if not unique_codes.has(bound):
 			missing.append(bound)
 	if not missing.is_empty():

@@ -167,10 +167,10 @@ func test_the_shot_is_chained_and_nothing_else_is_claimed() -> void:
 	assert_true(Map3DDuel.contact_of(art).is_empty(), "no contact share: no arrow leaves a gun")
 
 
-## Files and ranks are set from the piece's SKINNED box (the rest box only sizes a slot): no gun or
-## gunner reaches the next file at a shot's widest step, nor the next rank standing or firing, at
-## the tallest stature. Ranks are as deep as the 2200 m clearance radius allows
-## (test_map3d_unit_clearance.gd): on the MARCH the piece, 3.19 m with the man behind his gun, fits
+## A gun's room is set from the piece's SKINNED box (the rest box only sizes it): no gun or
+## gunner reaches out of it sideways at a shot's widest step, nor lengthwise standing or firing, at
+## the tallest stature. It is as deep as three in the 2200 m clearance radius allow
+## (army_clearance.csv): on the MARCH the piece, 3.19 m with the man behind his gun, fits
 ## its 3.24 m at stature 1 only, and a taller gunner's heels reach the muzzle behind.
 func test_files_and_ranks_clear_the_piece_in_every_stance() -> void:
 	var repo := SuiteData.repo()
@@ -178,7 +178,7 @@ func test_files_and_ranks_clear_the_piece_in_every_stance() -> void:
 	var layer := Map3DLayerUnits.new()
 	var gap := layer.formation_gap
 	layer.free()
-	var built := Map3DFormation.piece(repo, load(SCENE), art, {"figures": 1, "slots": [Vector2.ZERO]}, gap)
+	var built := Map3DFormation.piece(repo, load(SCENE), art, "guns", 1, gap)
 	(built.build.node as Node).free()
 	var pitch: Vector2 = built.build.pitch
 	# rest half extents 1.35359 x 0.999536 m, gap 1.6, spacing 0.6, rank_depth 1.69

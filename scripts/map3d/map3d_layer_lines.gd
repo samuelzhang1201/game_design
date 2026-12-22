@@ -84,14 +84,16 @@ func preview_build(p_ctx: Map3DContext) -> void:
 
 
 ## One ribbon layer wearing `look` (one of the line .tres above), drawn in
-## `priority`'s row, a colour per line from `colours` when the look takes
-## vertex colours (the realm band); replacing any before.
-func set_lines(line_name: String, lines: Array, look: ShaderMaterial, priority: int,
-		colours: Array = []) -> void:
+## `priority`'s row, replacing any before.
+func set_lines(line_name: String, lines: Array, look: ShaderMaterial, priority: int) -> void:
 	var side: Variant = look.get_shader_parameter("one_sided")  # null on a look without it (supply_flow)
 	var one_sided := side != null and float(side) > 0.5
-	put_mesh(line_name, Map3DBorders.ribbon_arrays(lines, ctx.height_at, [], one_sided, colours),
-		_look_material(look, priority))
+	lay(line_name, Map3DBorders.ribbon_arrays(lines, ctx.height_at, [], one_sided), look, priority)
+
+
+## Ribbon `arrays` made elsewhere (Map3DBorderDraft) wearing `look`, replacing any before.
+func lay(line_name: String, arrays: Array, look: ShaderMaterial, priority: int) -> void:
+	put_mesh(line_name, arrays, _look_material(look, priority))
 
 
 ## Prebuilt ribbon `arrays` wearing `look` in `priority`'s row: the node's
@@ -100,7 +102,7 @@ func set_lines(line_name: String, lines: Array, look: ShaderMaterial, priority: 
 func put_look(line_name: String, arrays: Array, look: ShaderMaterial, priority: int) -> void:
 	var mi := get_node_or_null(line_name) as MeshInstance3D
 	if mi == null or arrays.is_empty():
-		put_mesh(line_name, arrays, _look_material(look, priority))
+		lay(line_name, arrays, look, priority)
 		return
 	var mesh := mi.mesh as ArrayMesh
 	var mat := mesh.surface_get_material(0)

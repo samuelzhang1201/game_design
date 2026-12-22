@@ -265,7 +265,7 @@ func _write(col: Dictionary, h: float) -> MultiMeshInstance3D:
 	if node.multimesh.instance_count != n:
 		node.multimesh.instance_count = n
 	node.multimesh.buffer = buffer
-	node.custom_aabb = box.grow(h * 4.0)  # the formation's reach, the drift and the swelling
+	node.custom_aabb = box.grow(h * 4.0)  # the piece's reach, the drift and the swelling
 	_writes += 1
 	return node
 

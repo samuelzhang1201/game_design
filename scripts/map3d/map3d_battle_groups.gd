@@ -64,7 +64,6 @@ static func sample(ctx: Map3DContext, game: Map3DGameView, code: String) -> Dict
 static func build(repo: DataRepository, reg: Dictionary, sampled: Dictionary, starts: Array = []) -> Map3DPiece:
 	var b := Map3DPieceBuild.new()
 	b.node = Node3D.new()
-	b.layout = BATTLE
 	b.model = Map3DFormation.figure_of(repo, reg)
 	b.footprint = MapRegiments.army_piece(repo, reg)
 	b.node.top_level = true
@@ -74,10 +73,6 @@ static func build(repo: DataRepository, reg: Dictionary, sampled: Dictionary, st
 	if not starts.is_empty():
 		piece.battle.starts = starts   # paired to the groups at their first placing (Map3DBattleWalk.lanes)
 	return piece
-
-
-## The layout of a battle piece (Map3DPieceBuild.layout).
-const BATTLE := "physical_groups"
 
 
 ## Where an ordinary piece's figures stand as drawn, [{xz, yaw}] in figure order; [] for one never seated.
@@ -265,7 +260,7 @@ static func halt(child: Map3DPiece) -> void:
 ## One group's figure, built alone and measured by its meshes' box (`model_bounds`): its
 ## `height_m` and `extent` are the box's, its model's own height kept as `reference_height_m`.
 static func figure_of(repo: DataRepository, reg: Dictionary) -> Map3DPiece:
-	var child := Map3DFormation.of_regiment(repo, reg, {"figures": 1, "slots": [Vector2.ZERO]}, 1.0)
+	var child := Map3DFormation.of_regiment(repo, reg, 1, 1.0)
 	if child == null:
 		return null
 	var b := child.build
@@ -404,7 +399,7 @@ static func saved_xz(ctx: Map3DContext, group: Map3DPiece.Group) -> Vector2:
 
 ## Where a group's figure STANDS, world XZ: its saved point drawn in toward
 ## the unit's place (`centre`, the layer's) across and along the saved facing
-## by `close`, so neighbours stand the ordinary block's pitch apart.
+## by `close`, so neighbours stand the ordinary piece's pitch apart.
 ## View-only; a piece given neither stands on its saved points.
 static func stand_xz(ctx: Map3DContext, piece: Map3DPiece, group: Map3DPiece.Group) -> Vector2:
 	var saved := saved_xz(ctx, group)
@@ -418,7 +413,7 @@ static func stand_xz(ctx: Map3DContext, piece: Map3DPiece, group: Map3DPiece.Gro
 
 
 ## The share of the kernel's body pitch at which `piece`'s figures stand, across
-## and back: the ordinary block's pitch (Map3DFormation.piece `pitch` x `gap`,
+## and back: the ordinary piece's pitch (Map3DFormation.piece `pitch` x `gap`,
 ## the layer's formation_gap, at the piece's scale) over the arm's
 ## unit_footprints.csv pitch_m in world metres; ONE for an arm with no footprint.
 static func close_of(ctx: Map3DContext, piece: Map3DPiece, gap: float) -> Vector2:

@@ -59,9 +59,6 @@ static func rear_fall(code: String, standing: Array, paired: Array, n: int) -> D
 	return {} if int(row["faller"]) == walker else row
 
 
-
-
-
 ## The men of a battle piece's groups.
 static func men_of(piece: Map3DPiece) -> int:
 	return piece.battle.groups.reduce(func(n: int, group: Map3DPiece.Group) -> int: return n + group.count, 0) \

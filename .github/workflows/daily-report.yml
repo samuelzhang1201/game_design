@@ -1,0 +1,38 @@
+name: daily report
+
+# After the scheduled full run on main has finished: one issue for what it found
+# (docs/architecture/CI.md, "The full run"). Never runs for a pull request.
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run:
+        description: 'Id of a finished tests run to look at (dry run: only prints)'
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+concurrency:
+  group: daily-report
+
+jobs:
+  report:
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'schedule' && github.event.workflow_run.head_branch == 'main') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id || inputs.run }}
+      DRY: ${{ github.event_name == 'workflow_dispatch' && '--dry-run' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/daily_report.py
+          sparse-checkout-cone-mode: false
+      - run: python3 tools/daily_report.py --run "$RUN_ID" $DRY

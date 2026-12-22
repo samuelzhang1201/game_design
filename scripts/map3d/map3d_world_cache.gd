@@ -86,7 +86,6 @@ static func _drop() -> void:
 	_world = null
 
 
-
 ## Out of its view's tree. Its terrain has no collision to outlive the view's
 ## physics space: Map3DWorldLoader.no_collision took it down at load.
 static func _detach(world: Node3D) -> void:

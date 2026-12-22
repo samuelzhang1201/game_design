@@ -41,7 +41,7 @@ func _battle() -> Dictionary:
 	layer.shown = true
 	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
 	layer.refresh()
-	assert_eq(layer.built_piece(foe).build.layout, "physical_groups")
+	assert_true(layer.built_piece(foe).in_battle())
 	layer._build.same_state = true  # in a running game, not the frame a save was loaded
 	return {"repo": repo, "state": state, "foe": foe, "layer": layer}
 
@@ -61,7 +61,7 @@ func test_a_battle_over_walks_the_unit_out() -> void:
 	var kept := SaveLoad.state_hash(state)
 	layer.refresh()
 	var piece: Map3DPiece = layer.built_piece(foe)
-	assert_ne(piece.build.layout, "physical_groups")
+	assert_false(piece.in_battle())
 	assert_eq(layer.shown_positions()[foe], fought, "the unit sets off from where it fought")
 	for fig: Node3D in piece.build.figs:
 		var at := Vector2(fig.global_position.x, fig.global_position.z)
@@ -118,7 +118,7 @@ func test_the_commander_leaves_with_his_men() -> void:
 	var led := 0
 	for code: String in layer._build.pieces.keys():
 		var rider := Map3DCommanderRider.of_piece(layer._build.pieces[code])
-		if rider == null or layer._build.pieces[code].build.layout != "physical_groups":
+		if rider == null or not layer._build.pieces[code].in_battle():
 			continue
 		rider.stand()
 		var men: int = (layer._build.pieces[code].battle.groups as Array).size()

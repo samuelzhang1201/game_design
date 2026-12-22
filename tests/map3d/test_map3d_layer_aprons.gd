@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## Map3DLayerAprons: the dirt / brick aprons at the
-## houses' feet as their own layer — draped grids merged per settlement, drawn
+## houses' feet as their own layer — one grid a house, a MultiMesh a settlement, drawn
 ## in the exported materials, under the roads, hidden past the houses' LOD.
 
 const RunDir := preload("res://tests/run_dir.gd")
@@ -35,7 +35,6 @@ func before_all() -> void:
 
 func before_each() -> void:
 	_ctx = Map3DContext.new(_repo, WORLD)
-	_ctx.height_fn = func(xz: Vector2) -> float: return 0.1 * xz.x
 	_aprons = Map3DLayerAprons.new()
 	_aprons.dirt_material = _test_material()
 	_aprons.brick_material = _test_material()
@@ -54,26 +53,17 @@ func _cottage(x: float) -> Dictionary:
 	return {"type": "cottage_a", "at": Vector2(x, 0.0), "scale": 1.0, "yaw_deg": 0.0}
 
 
-func _grid() -> int:
-	var n := int(_repo.map3d_aprons["dirt"]["grid_n"])
-	return (n + 1) * (n + 1)
-
-
-func test_drape_follows_ground() -> void:
-	# ground y = 0.1 x: the corner at x = 20 stands at 2.0 (the lift is the
-	# shader's, in px: lift_px scaled to the SubViewport)
+func test_an_apron_is_lifted_in_px_and_lies_on_the_sea_without_a_terrain() -> void:
 	_aprons.show_burgs([_village], {_village: [_cottage(30.0)]}, {"cottage_a": BOX})
-	var mi := _aprons.node_of(_village)
-	assert_not_null(mi)
-	var verts: PackedVector3Array = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-	assert_eq(verts.size(), _grid())
-	assert_almost_eq(verts[0].x, 20.0, 0.001)
-	assert_almost_eq(verts[0].y, 2.0, 0.001)
-	for v: Vector3 in verts:
-		assert_almost_eq(v.y, 0.1 * v.x, 0.001)
-	var mat := mi.mesh.surface_get_material(0) as ShaderMaterial
+	var node := _aprons.node_of(_village)
+	assert_not_null(node)
+	# the cottage at x 30: 7.5 m of house and 2.5 m of margin either side
+	assert_almost_eq(node.custom_aabb.position.x, 20.0, 0.001)
+	assert_almost_eq(node.custom_aabb.size.x, 20.0, 0.001)
+	var mat := node.material_override as ShaderMaterial
 	assert_almost_eq(float(mat.get_shader_parameter("lift_px")),
 		float(_repo.map3d_aprons["dirt"]["lift_px"]) * _ctx.cam.viewport_px_scale(), 0.0001)
+	assert_almost_eq(float(mat.get_shader_parameter("sea_y")), 5.0, 0.0001)
 
 
 func test_layer_fills_dirt_for_villages_brick_for_towns() -> void:
@@ -82,11 +72,11 @@ func test_layer_fills_dirt_for_villages_brick_for_towns() -> void:
 	var wall := {"type": "wall", "at": Vector2(0, 0), "scale": 1.0, "yaw_deg": 0.0}
 	var houses := {_village: [_cottage(0.0), _cottage(40.0), wall], _town: [_cottage(80.0)]}
 	_aprons.show_burgs([_village, _town], houses, {"cottage_a": BOX, "wall": BOX})
-	var counts := _aprons.vertex_counts()
-	assert_eq(int(counts.get("dirt", 0)), 2 * _grid(), "two cottages, the wall wears none")
-	assert_eq(int(counts.get("brick", 0)), 1 * _grid())
+	var counts := _aprons.counts()
+	assert_eq(int(counts.get("dirt", 0)), 2, "two cottages, the wall wears none")
+	assert_eq(int(counts.get("brick", 0)), 1)
 	_aprons.show_burgs([_town], houses, {"cottage_a": BOX, "wall": BOX})
-	assert_false(_aprons.vertex_counts().has("dirt"), "a settlement not shown is hidden")
+	assert_false(_aprons.counts().has("dirt"), "a settlement not shown is hidden")
 
 
 func test_a_settlement_is_built_once() -> void:
@@ -104,7 +94,7 @@ func test_aprons_hide_past_lod() -> void:
 	_ctx.cam.distance = _repo.bal("map3d_lod_houses_m") + _repo.bal("map3d_lod_margin_m") + 1.0
 	_ctx.cam.camera_moved.emit()
 	assert_false(_aprons.node_of(_village).visible)
-	assert_true(_aprons.vertex_counts().is_empty())
+	assert_true(_aprons.counts().is_empty())
 	_ctx.cam.distance = 1.0
 	_ctx.cam.camera_moved.emit()
 	assert_true(_aprons.node_of(_village).visible)
@@ -114,7 +104,7 @@ func test_aprons_under_roads() -> void:
 	assert_lt(Map3DPriority.APRONS, Map3DPriority.SEA)
 	assert_lt(Map3DPriority.APRONS, Map3DPriority.ROADS)
 	_aprons.show_burgs([_village], {_village: [_cottage(0.0)]}, {"cottage_a": BOX})
-	var mat := _aprons.node_of(_village).mesh.surface_get_material(0)
+	var mat := _aprons.node_of(_village).material_override
 	assert_eq(mat.render_priority, Map3DPriority.APRONS)
 	assert_ne(mat, _aprons.dirt_material, "a copy: the authored look is never edited")
 
@@ -124,7 +114,7 @@ func test_no_material_draws_nothing_and_never_crashes() -> void:
 	_aprons.show_burgs([_village, _town], {_village: [_cottage(0.0)], _town: [_cottage(9.0)]},
 		{"cottage_a": BOX})
 	assert_null(_aprons.node_of(_village))
-	assert_eq(int(_aprons.vertex_counts().get("brick", 0)), _grid(), "the other kind still draws")
+	assert_eq(int(_aprons.counts().get("brick", 0)), 1, "the other kind still draws")
 
 
 func test_aprons_wear_the_houses_weather() -> void:
@@ -132,7 +122,7 @@ func test_aprons_wear_the_houses_weather() -> void:
 	houses.weather = {"weather_on": 1.0, "weather_wet_dark": 0.4}
 	_aprons.bind(_ctx, _ctx.cam, houses)
 	_aprons.show_burgs([_village], {_village: [_cottage(0.0)]}, {"cottage_a": BOX})
-	var mat := _aprons.node_of(_village).mesh.surface_get_material(0) as ShaderMaterial
+	var mat := _aprons.node_of(_village).material_override as ShaderMaterial
 	assert_almost_eq(float(mat.get_shader_parameter("weather_on")), 1.0, 0.0001)
 	assert_true(houses.surface_mats.has(mat), "Map3DLayerWeather lays each turn on it")
 	_aprons.clear()
@@ -155,7 +145,7 @@ func test_houses_feed_the_aprons() -> void:
 	add_child_autofree(houses)
 	houses.bind(_ctx, _ctx.cam, _ctx.game)
 	houses.refresh(at)
-	assert_eq(int(_aprons.vertex_counts().get("dirt", 0)), _grid())
+	assert_eq(int(_aprons.counts().get("dirt", 0)), 1)
 
 
 func test_apron_materials_are_the_tres() -> void:

@@ -210,8 +210,8 @@ var raid_hosts: Array[Dictionary] = []
 ## (every event waits on the table as a minister's matter); an id wins.
 var event_presenters: Dictionary = {}
 ## data/army/army_formations.csv, by min_fit_permille: [{figures, min_fit_permille,
-## slots: [Vector2]}] — how many figures a regiment's piece shows by its
-## strength (Map3DFormation).
+## slots: [Vector2]}] — how many tin figures a regiment's WAR ROOM piece and its
+## folio's diagram show by its strength (WarFolio.figures).
 var army_formations: Array = []
 ## data/army/army_split.csv: the arms a
 ## regiment splits into, in file order: [{arm, start_ring, code_word,
@@ -447,7 +447,7 @@ var house_bindings: Dictionary = {}
 var arms_bindings: Dictionary = {}
 ## maps/<id>/political/manors.csv: cell_id (int) -> {manor_code, label,
 ## province_code, burg_code, culture_code} — one named manor per land cell,
-## forged by the importer (ManorNames); maps/<id>/manor_name_overrides.csv
+## forged by tools/bake_manors.gd (ManorNames); maps/<id>/manor_name_overrides.csv
 ## (cell_id,label), hand-maintained, replaces labels last. MANOR_SYSTEM.md §1.
 var manors: Dictionary = {}
 ## manor_code -> cell_id, and lower-cased label -> cell_id, for orders that
