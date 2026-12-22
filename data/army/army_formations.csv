@@ -1,4 +1,4 @@
 figures,min_fit_permille,slots,notes
-3,0,0:-0.5|-0.5:0.5|0.5:0.5,"2026-09-30 (单个军事模型的密度增加): a regiment's WAR ROOM piece shows its STRENGTH, three tiers by its FIT men — headcount less the wounded — per mille of its headcount (ArmySystem.fit_permille). REMNANTS (残兵), under a third: three figures, one in front and two behind. Slots are x:z in spacing units (x to the figure's right, z toward its REAR), Map3DFormation.offsets. Replaced the six headcount tiers of 2026-09-27"
+3,0,0:-0.5|-0.5:0.5|0.5:0.5,"a regiment's WAR ROOM piece shows its STRENGTH, three tiers by its FIT men — headcount less the wounded — per mille of its headcount (ArmySystem.fit_permille). REMNANTS (残兵), under a third: three figures, one in front and two behind. Slots are x:z in spacing units (x to the figure's right, z toward its REAR), Map3DFormation.offsets"
 6,334,0:-1|-0.5:0|0.5:0|-1:1|0:1|1:1,"DEPLETED (减员), a third or more: six, one, two and three from the front back"
 9,667,-1:-1|0:-1|1:-1|-1:0|0:0|1:0|-1:1|0:1|1:1,"FULL STRENGTH (满员), two thirds or more: nine, three ranks of three"

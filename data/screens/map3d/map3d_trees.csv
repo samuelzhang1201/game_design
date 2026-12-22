@@ -1,5 +1,5 @@
 key,value,notes
-poisson_r_m,25,"woods (2026-10-10: 树木有点太密集了，请使用合理的算法): no two clumps nearer than this, metres — a blue-noise (Poisson-disk) set about a clump's footprint, so a wood is trees with room between them, never a carpet on a grid"
+poisson_r_m,25,"woods: no two clumps nearer than this, metres — a blue-noise (Poisson-disk) set about a clump's footprint, so a wood is trees with room between them, never a carpet on a grid"
 poisson_trials,4,"woods: the darts thrown per empty cell of the Poisson-disk set (more: a fuller set, nearer the densest packing)"
 wood_cap,0.9,woods: the most a place's chance of a clump may reach after the edge squeeze — a wood keeps its edge but holds gaps inside
 glade_wave_m,420,woods: the wavelength of the noise that opens GLADES inside a wood
@@ -12,12 +12,12 @@ species_dither,0.3,woods: how far each clump's own draw blurs the edge between t
 grove_wave_m,2400,woods: the wavelength of the noise that gathers woods and opens clearings (taste: clustered not scattered)
 grove_gain,1.1,woods: how far that noise swings a place's woodedness (0 = the biome's share everywhere)
 edge_sharp,2.4,"woods: how hard the chance is squeezed toward 0 or 1 round 0.5, so a wood has an edge instead of thinning out over kilometres (1 = no squeeze)"
-lone_chance,0.035,woods: the chance of a lone clump on open land (savanna and grassland) — hedgerow and field trees; 0.006 left the open pasture featureless felt (visual review 2026-10-06)
-lone_gain,2.5,"woods (critic 2026-10-13: lone trees sprinkled evenly over the pasture read as stamped copies; taste: nature clusters): the lone clumps gather into parkland patches this many times as dense, the pasture between left open (bake_trees.lone_chance; 0 = the old even scatter)"
+lone_chance,0.035,woods: the chance of a lone clump on open land (savanna and grassland) — hedgerow and field trees; 0.006 left the open pasture featureless felt
+lone_gain,2.5,"woods: the lone clumps gather into parkland patches this many times as dense, the pasture between left open (bake_trees.lone_chance; 0 = scattered evenly)"
 lone_wave_m,700,woods: the wavelength of the noise that gathers the lone clumps
 lone_cut,0.55,woods: where that noise passes this a parkland patch begins
 lone_soft,0.15,woods: ...and over how much more of it the patch reaches full density
-lone_upland,0.6,"woods (map art phase 2 C, 2026-10-13): how much of the open high ground (heath, hills, mountains) counts as open land for the lone clumps — where the wind-bent pines, boulders and heather stand (0: lowland only, which left them none)"
+lone_upland,0.6,"woods: how much of the open high ground (heath, hills, mountains) counts as open land for the lone clumps — where the wind-bent pines, boulders and heather stand (0: lowland only, which left them none)"
 min_above_sea_m,3,woods: no clump lower than this over the water plane (the shore and every lake)
 max_slope,0.55,woods: no clump on ground steeper than this rise over run (cliff faces stay bare rock)
 max_height_share,0.62,woods: no clump above this share of the highest ground (bake snow_line_lo — the tree line)
@@ -37,30 +37,30 @@ biome_12,0.25,wetland: carr woods
 biome_13,0.32,hill band: woods on the hills
 biome_14,0.14,mountain band: pines on the lower mountains
 canopy_blur_texels,3,woods: woods.png is box-blurred this many 40 m texels each way so the canopy's edge is soft on the ground
-canopy_gain,1.35,"woods (critic 2026-10-11: with the trees hidden past map3d_lod_trees_m the far woods read barely darker than the grass): woods.png's canopy share is multiplied by this (clipped at 1) — seen from above a wood's crowns close over the gaps between them"
-species_wave_m,900,"woods: the wavelength of the noise each species scores by, which gathers each into patches inside a mixed wood (critic: cones and spheres mixed tree by tree read as salt and pepper)"
+canopy_gain,1.35,woods: woods.png's canopy share is multiplied by this (clipped at 1) — seen from above a wood's crowns close over the gaps between them
+species_wave_m,900,"woods: the wavelength of the noise each species scores by, which gathers each into patches inside a mixed wood"
 sown_keep_chance,0.97,woods: a sown field is left clear unless the wood's chance there is at least this (deep woods cover the patchwork instead of showing it as a grid)
 fray_wave_m,260,"woods: the wavelength of a fine noise laid on the woodedness before the edge squeeze, so a wood's rim frays in tongues and outliers instead of following its cells' straight sides"
 fray_gain,0.35,woods: how far that noise swings the woodedness
-settled_clear,0.35,"woods (visual review 2026-10-05: the fields read scattered in the woods, not round the towns; 0.9 left the towns in bare country): how far the settled ground round each village (bake_world's settled.png — crofts, fields and meadow 1, the common pasture its pasture_open) takes the woods' chance down, before the edge squeeze"
-hedge_chance,0,"woods (spec 2026-10-13-open-field-layout §3c): the chance of a hedge clump at each candidate along the closes INSIDE the crofts (field_edges.png within hedge_band_m, where hedge_lines.png ranks the ground a croft). 0 since 2026-10-13: scattered on a jittered grid they read as beads over the croft plots, never a line; the crofts' hedge is the continuous row round their outside (hedge_line_spacing_m) and the closes keep their darker rims (map3d_bake.csv croft_hedge_depth)"
+settled_clear,0.35,"woods: how far the settled ground round each village (bake_world's settled.png — crofts, fields and meadow 1, the common pasture its pasture_open) takes the woods' chance down, before the edge squeeze"
+hedge_chance,0,"woods: the chance of a hedge clump at each candidate along the closes INSIDE the crofts (field_edges.png within hedge_band_m, where hedge_lines.png ranks the ground a croft). 0: the crofts' hedge is the continuous row round their outside (hedge_line_spacing_m) and the closes keep their darker rims (map3d_bake.csv croft_hedge_depth)"
 hedge_spacing_m,22,woods: the jittered grid the croft closes' hedge candidates are offered on
 hedge_band_m,9,woods: how near a croft close's edge (metres) its hedge clump stands
 hedge_run_m,500,"woods: the wavelength of the noise that breaks the hedges (under hedge_gap_cut a gap: a gateway, a gappy stretch)"
 hedge_scale,0.7,woods: a hedgerow clump's scale against a wood's
-hedge_line_spacing_m,10,"woods (spec 2026-10-13-open-field-layout §3c, 2026-10-13: hedges where they stood, 按历史): a hedge clump every this many metres along each hedge line of bake_world's hedge_lines.png — round the crofts, the open field's outside, the meadows, never between furlongs; each clump a row of cards turned along the line (hedgerow species, Map3DTreeMesh row layout) so the hedge reads continuous. 0: none"
-hedge_gap_cut,0.2,"woods: where the hedge_run_m noise falls under this, the hedge has a gap (over 0.1 more of it, whole again) — a few gateways a field, not the long bare stretches of 2026-10-13's per-field hedges"
+hedge_line_spacing_m,10,"woods: a hedge clump every this many metres along each hedge line of bake_world's hedge_lines.png — round the crofts, the open field's outside, the meadows, never between furlongs; each clump a row of cards turned along the line (hedgerow species, Map3DTreeMesh row layout) so the hedge reads continuous. 0: none"
+hedge_gap_cut,0.2,"woods: where the hedge_run_m noise falls under this, the hedge has a gap (over 0.1 more of it, whole again) — a few gateways a field"
 hedge_tree_every_m,60,"woods: on average one clump in this many metres of hedge is a hedge TREE (an oak or hornbeam of habit hedge) standing out of the row"
 hedgerow_scale,0.8,"woods: a hedge row clump's scale (x 0.85..1.15: a hedge is kept to one height), against a wood's"
-hedgerow_canopy,0,"woods (visual review 2026-10-14): how much of a hedge row clump counts in woods.png's canopy (the wood carried far out where no tree is drawn); 1 smeared every hedge over its 40 m texels into a dark ink line round the fields at the opening zoom. The hedge trees standing out of the row count the same: whole, they still joined into the line at 3 km"
+hedgerow_canopy,0,"woods: how much of a hedge row clump counts in woods.png's canopy (the wood carried far out where no tree is drawn); 1 smeared every hedge over its 40 m texels into a dark ink line round the fields at the opening zoom. The hedge trees standing out of the row count the same: whole, they still joined into the line at 3 km"
 lane_hedge_chance,1,"woods: the share of the lanes' verges within a village's reach (settled.png) and outside its in-field (hedge_lines.png R: a lane through the open field ran unhedged) that are hedged (0: none)"
 lane_hedge_off_road_m,24,woods: how far out from a road's middle its verge hedge stands (the drawn road is map3d_road_width_m 38 wide)
 lane_hedge_off_trail_m,12,woods: how far out from a trail's middle its verge hedge stands (map3d_trail_width_m 16)
-hedge_max_slope,0.9,"woods (spec 2026-10-13-open-field-layout §3c): a hedge clump stands on ground up to this rise over run (a hedge runs along a bank a wood would not take: max_slope cut a tenth of the hedge lines)"
+hedge_max_slope,0.9,woods: a hedge clump stands on ground up to this rise over run (a hedge runs along a bank a wood would not take: max_slope cut a tenth of the hedge lines)
 hedge_house_clear_m,12,"woods: no hedge clump within this many metres of a house (house_clear_m, the woods' 50, cut every croft's hedge)"
 hedge_road_clear_road_m,21,woods: no hedge clump within this many metres of a road's middle (the drawn road is map3d_road_width_m 38 wide)
 hedge_road_clear_trail_m,10,woods: ...and of a trail's (map3d_trail_width_m 16)
-riparian_chance,0.7,"woods (critic 2026-10-06: the rivers read as ribbons laid on the land): BANKSIDE trees — the chance of a clump at each offer along a river's bank, times the run noise (bake_trees.riparian); 0 plants none"
+riparian_chance,0.7,"woods: BANKSIDE trees — the chance of a clump at each offer along a river's bank, times the run noise (bake_trees.riparian); 0 plants none"
 riparian_spacing_m,16,woods: how far apart along the river the bankside clumps are offered (each bank)
 riparian_gap_m,22,woods: how far out from the water's edge the bankside row begins
 riparian_band_m,30,woods: ...and how deep the row is scattered beyond that
