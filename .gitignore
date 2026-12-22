@@ -59,3 +59,5 @@ assets/3D/units/shots/
 
 # Session checkpoints are worktree-local, never committed.
 /HANDOVER.md
+# An editor's own settings: they name paths on one machine
+.cursor/
