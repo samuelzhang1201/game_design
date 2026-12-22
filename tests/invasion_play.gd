@@ -16,6 +16,13 @@ static func opened(repo: DataRepository, engine: TickEngine, seed_value: int = 1
 	return s
 
 
+## The same with every house's regiments serving the king (SuiteData.summoned),
+## so each stands where the test puts it: for a run of one host against one
+## garrison. Free ones would march on the host or go home (HouseLevies.defend_day).
+static func opened_summoned(repo: DataRepository, engine: TickEngine, seed_value: int = 11) -> GameState:
+	return SuiteData.summoned(repo, opened(repo, engine, seed_value))
+
+
 ## The raid hosts of a campaign that opens on the invasion, as [host_code,
 ## regiments, appear_day]: whole regiments of every arm,
 ## over the border in the first month. A test that fights the hosts sets these
