@@ -205,6 +205,23 @@ func test_pick_reach_never_falls_below_the_pick_floor() -> void:
 		"far enough that the footprint's screen size shrinks under the floor")
 
 
+## The reach the projection gives a town is pick_reach_px at the town's own distance,
+## close up (footprints) and far out (the floor).
+func test_the_projection_carries_every_shown_towns_reach() -> void:
+	var v := _view()
+	var cam := v.context().cam
+	var capital: Dictionary = session.kernel.data.burgs[String(session.kernel.data.kingdoms[
+		session.kernel.data.resolve_realm("player_realm")]["capital_burg"])]
+	for dist: float in [300.0, 5000.0, 30000.0]:
+		v.look_at_pack(Vector2(float(capital["x"]), float(capital["y"])), dist)
+		var shown := cam.projected_settlements().filter(func(e: Dictionary) -> bool: return bool(e["shown"]))
+		assert_gt(shown.size(), 0, "towns are shown at %d m" % dist)
+		var wrong := shown.filter(func(e: Dictionary) -> bool:
+			var want := cam.pick_reach_px(e["code"], e["spec"], cam.camera.global_position.distance_to(e["world"]))
+			return absf(float(e["reach"]) - want) > 0.001 * want)
+		assert_eq(wrong, [], "at %d m" % dist)
+
+
 ## settlement_rects() sizes on the DRAWN dot (Map3DLayerSettlements.drawn_px),
 ## pick_reach_px on the ground footprint: conflating them crowds landmark
 ## marks out of a huge area where nothing is even drawn.

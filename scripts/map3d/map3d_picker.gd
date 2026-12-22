@@ -278,13 +278,9 @@ func _settlement_at(pos: Vector2) -> Array:
 		if not bool(e["shown"]):
 			continue
 		var d := (e["screen"] as Vector2).distance_to(pos)
-		if d >= best_d:
-			continue
-		var code := String(e["code"])
-		var dist_m := cam.camera.global_position.distance_to(e["world"] as Vector3)
-		if d <= cam.pick_reach_px(code, e["spec"], dist_m):
+		if d < best_d and d <= float(e["reach"]):
 			best_d = d
-			best = code
+			best = String(e["code"])
 	return [best, best_d]
 
 
