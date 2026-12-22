@@ -50,7 +50,7 @@ func resolve_decision(state: GameState, token: String, choice: String) -> Dictio
 
 ## close_month retains advance()'s one-day-plus-month snapshot contract.
 ## Once begun, the saved transaction decides whether this day closes a month.
-## `parts` > 0 runs that many parts (a phase, a piece of a long one, or one tactical substep) and
+## `parts` > 0 runs that many parts (a phase, a piece of a long one, or of a tactical substep the march with its contacts, then each battle) and
 ## replies {"status": "running"} while the day has more; 0 runs it to its end.
 ## A day run in parts ends as the same day run whole.
 func resolve_day(state: GameState, close_month := false, parts := 0) -> Dictionary:
@@ -188,7 +188,7 @@ func _save_host_events(journal: Dictionary, saved_events: Array) -> void:
 	journal["reports"] = reports
 
 
-## One phase; with `in_parts` the tactical substeps and the pieces of a long phase run one a call ({"status": "running"} while more are left).
+## One phase; with `in_parts` the pieces of a long phase and of a tactical substep run one a call ({"status": "running"} while more are left).
 func _resolve_phase(state: GameState, tx: Dictionary, phase: String, in_parts := false) -> Dictionary:
 	var journal: Dictionary = tx["journal"]
 	match phase:
@@ -360,6 +360,8 @@ func _resolve_battles(state: GameState, tx: Dictionary, in_parts := false) -> Di
 			tx["battle_ids"] = ids
 			tx["battle_index"] = 0
 			tx["battle_step"] = "fighting"
+			if in_parts and not ids.is_empty():
+				return {"status": "running"}
 		while int(tx["battle_index"]) < (tx["battle_ids"] as Array).size():
 			var index := int(tx["battle_index"])
 			var battle_id := int(tx["battle_ids"][index])
@@ -381,6 +383,8 @@ func _resolve_battles(state: GameState, tx: Dictionary, in_parts := false) -> Di
 			_append_substep_battle_events(journal, result["events"], int(tx["substep_index"]))
 			(tx["processed_battle_ids"] as Array).append(battle_id)
 			tx["battle_index"] = index + 1
+			if in_parts and index + 1 < (tx["battle_ids"] as Array).size():
+				return {"status": "running"}
 		if not (tx["over_battle_ids"] as Array).is_empty():
 			state.battles = state.battles.filter(func(b: Dictionary) -> bool:
 				return not int(b["id"]) in (tx["over_battle_ids"] as Array))

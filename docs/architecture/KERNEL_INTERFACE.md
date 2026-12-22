@@ -279,9 +279,9 @@ lines, so an overreaching narrative shows as such. Low-stakes minister lines use
 and the month settlement are listed in `KERNEL_INTERNALS.md` §6. For a caller:
 
 - one call ends the current day, unless it blocks on a decision;
-- with `parts` > 0 a call runs that many parts (a phase, a piece of a long
-  one, or one tactical substep) and
-  replies `running` while more are left; the day ends exactly as one run whole. Between
+- with `parts` > 0 a call runs that many parts (a phase, a piece of a long one,
+  or of a tactical substep the march with its contacts, then each battle) and replies
+  `running` while more are left; the day ends exactly as one run whole. Between
   parts no command meets half a day: the kernel runs the rest of the day before any other
   command, and the next `advance_day` gives that day's reply;
 - a blocked day is saved half-done; saving and loading in between is allowed, and the
