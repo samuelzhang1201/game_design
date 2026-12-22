@@ -5,6 +5,8 @@ extends SessionTest
 ## bottom left, the SAME rows as the pause menu top right, the music as a
 ## speaker, and a caption naming the place — after the black of launch.
 
+const FixtureWorld := preload("res://tests/map3d/fixture_world.gd")
+
 func _root() -> GameRoot:
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
@@ -87,3 +89,62 @@ func test_the_speaker_turns_the_music() -> void:
 	assert_eq(sound.icon, menu.speaker_off if menu.row("MusicToggle").text.ends_with("Off") else menu.speaker_on)
 	sound.pressed.emit()
 	assert_eq(menu.row("MusicToggle").text, was, "and back")
+
+## The title's map once it is being made, or (`whole`) once it is open; the title makes it
+## behind the black, a step a frame.
+func _realm_of(r: GameRoot, whole: bool) -> TitleRealm:
+	for i in 600:
+		var realm := r.current_screen.find_child("LivingRealm", true, false) as TitleRealm
+		if realm != null and (realm.is_open() or not whole):
+			assert_eq(realm.is_open(), whole)
+			return realm
+		await get_tree().process_frame
+	fail_test("the title makes no map")
+	return null
+
+func _live_title(world: String) -> GameRoot:
+	Map3DView.world_override = world
+	session.kernel.data.balance["map3d_default"] = 1.0
+	session.run(&"start_campaign", [42])
+	return _root()
+
+func after_each() -> void:
+	session.kernel.data.balance["map3d_default"] = 0.0
+	FixtureWorld.close_in_views()
+
+## However the title is left, the reign's first screen takes its map: opened whole, or
+## finished on the way when it was still being made. Never a second world beside it.
+func test_the_first_screen_takes_the_titles_map_made_or_half_made() -> void:
+	for whole: bool in [false, true]:
+		var r := _live_title(FixtureWorld.save("title_living"))
+		var realm: TitleRealm = await _realm_of(r, whole)
+		var view := realm.view
+		r._switch_to(GameShell.State.COURT)
+		var taken := (r.current_screen as CourtScreen).map3d_view()
+		assert_true(is_same(taken, view), "the court shows the title's map")
+		assert_true(taken.is_loaded(), "all of it made")
+		var world := taken.get_node("Viewport/World/WorldSlot").get_child(0)
+		taken.release_world()
+		assert_true(is_instance_valid(world), "its world is the kept one: a second beside it is dropped by its view")
+		r.free()
+
+## A save of another pack swaps the pack under the title: that map is no use to the reign,
+## and its world is given back before the new one is loaded.
+func test_the_map_of_another_pack_is_given_back() -> void:
+	for whole: bool in [false, true]:
+		var r := _live_title(FixtureWorld.save("title_living"))
+		var realm: TitleRealm = await _realm_of(r, whole)
+		if not whole:
+			realm._open_step()   # its world is out, nothing else is made
+		assert_true(Map3DWorldCache.lent())
+		realm._map_id = "elsewhere"
+		(r.current_screen as MainMenu).hand_over()
+		assert_null(session.handed_map, "not handed to the reign")
+		assert_false(Map3DWorldCache.lent(), "its world is free again")
+		r.free()
+
+func test_a_world_that_would_not_open_hands_over_nothing() -> void:
+	var r := _live_title("res://no_such_world.tscn")
+	await _realm_of(r, true)
+	(r.current_screen as MainMenu).hand_over()
+	assert_null(session.handed_map)
