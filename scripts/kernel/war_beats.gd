@@ -25,18 +25,30 @@ static func settle_day(repo: DataRepository, state: GameState, battle_events: Ar
 
 
 ## Marks every host that lost a battle ended today: a column of it left the
-## battle, routed or withdrawing, and the other side kept the field.
+## battle, routed or withdrawing, and the other side kept the field (__field_kept_by).
 static func _note_lost_fields(state: GameState, battle_events: Array) -> void:
 	var winners := {}
 	for e: Dictionary in battle_events:
-		if String(e.get("kind", "")) == "end" and String(e["winner"]) != "":
-			winners[int(e["battle_id"])] = String(e["winner"])
+		if String(e.get("kind", "")) == "end":
+			winners[int(e["battle_id"])] = __field_kept_by(e)
 	for e: Dictionary in battle_events:
 		var winner := String(winners.get(int(e.get("battle_id", -1)), ""))
 		for l: Dictionary in e.get("left", []):
 			var h := String((state.foes.get(String(l["code"]), {}) as Dictionary).get("host", ""))
 			if winner != "" and String(l.get("side", winner)) != winner and state.ai_hosts.has(h):
 				state.ai_hosts[h]["field_lost_day"] = state.absolute_day()
+
+
+## The side that kept the field of the battle `end` closes, "" for neither: its winner, or, where the
+## battle was fought and then ended "withdrawn" (BattleSystem's quiet end, which names no winner), the
+## side with a unit that did not draw off when every unit of the other did.
+static func __field_kept_by(end: Dictionary) -> String:
+	if String(end["winner"]) != "" or end.get("why", "") != "withdrawn" or int(end["rounds"]) == 0:
+		return String(end["winner"])
+	var gone_codes: Array = (end["left"] as Array).map(func(l: Dictionary) -> String: return String(l["code"]))
+	var standing := BattleSystem.SIDES.filter(func(side: String) -> bool:
+		return (end[side] as Array).any(func(code: String) -> bool: return not code in gone_codes))
+	return String(standing[0]) if standing.size() == 1 else ""
 
 
 ## Whether a host that crossed the border is over: it has no man left to fight,

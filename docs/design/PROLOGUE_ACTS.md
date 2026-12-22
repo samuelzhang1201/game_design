@@ -116,7 +116,7 @@ In the first summer some sixteen hundred riders cross the border for plunder. Th
 
 | Id | Title | When | What happens |
 |---|---|---|---|
-| W-02 | Riders in the West | the first council after the foray ends (no column of it left on the crown's land) | Three variants, read from the state by the branch `war_br_foray`: turned back (it left the crown a battle's field, or gave itself up), gone home loaded (at least 50 gold of plunder, *tune*), gone home with little. The Marshal and the Steward disagree about what the border is owed. Choices: pay the plundered manors' losses, spend it on patrols, or let the lords of the march bear it |
+| W-02 | Riders in the West | the first council after the foray ends (no column of it left on the crown's land) | Three variants, read from the state by the branch `war_br_foray`: turned back (it left the crown a battle's field, beaten or drawing off alone once a round was fought, or gave itself up), gone home loaded (at least 50 gold of plunder, *tune*), gone home with little. The Marshal and the Steward disagree about what the border is owed. Choices: pay the plundered manors' losses, spend it on patrols, or let the lords of the march bear it |
 
 W-01 (*A Town Lost*) stays as the beat for any fallen town, in either wave.
 
