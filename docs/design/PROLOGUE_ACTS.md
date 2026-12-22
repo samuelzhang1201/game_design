@@ -306,7 +306,7 @@ The laws were built after the prologue was written and no beat uses them; as the
 - *(Built)* **A condition on a host's row**: the reserve does not cross when `c0_smuggling_cut` is set (§4.1): the row's `stays_if_flag`, read by `ForeignCourts.keeps_home`, which also keeps the reserve home after three months of tribute (`ECONOMY_SYSTEM.md` §7).
 - *(Built)* **A rumour for each wave**: `EnemyAi.rumoured_host` names the host that opens each wave.
 - A revolt (PRD FS-3) can take a character's units with her: Nora's, under `nora_defected` (twist 3).
-- **The pack's diplomacy** has {raider_realm} hostile to the player's realm and {neighbor_realm} an independent kingdom; the pack's `diplomacy.csv` does not yet (#712).
+- *(Built)* **The pack's diplomacy**: {neighbor_realm} is an independent kingdom, no one's vassal. {raider_realm} opens Neutral and pays its tolls; it is an Enemy from the day the foray crosses the border (`ECONOMY_SYSTEM.md` §7).
 - *(Built)* The tests that fight the opening invasion set their own host rows (`tests/invasion_play.gd`, `open_on_invasion`) rather than lean on the pack's.
 
 ### 7.5 Content and art
