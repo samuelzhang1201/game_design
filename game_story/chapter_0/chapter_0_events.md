@@ -44,7 +44,7 @@ C0-06 puts four numbers on the table. They are checked once, in the last reckoni
 | The peace | `unrest<25` | repression is the fastest way to lose this |
 | The people | `peasant_contentment>45` | relief costs goods and buys quiet |
 
-The reign opens on a lean year (`docs/design/PROLOGUE_ACTS.md` §3.4) and a granary a quarter of a month deep. Answering every beat with no order on the map, the reckoning finds 11,564–22,764 gold and 34,161–43,861 in stores (`tools/chapter0_balance.gd`), so the bond is not a grind — it is a budget. Every choice below is priced against that trajectory, and the dearest answers break the purse.
+The reign opens on a lean year (`docs/design/PROLOGUE_ACTS.md` §3.4) and a granary a quarter of a month deep. Answering every beat with no order on the map, the reckoning finds 11,523–22,723 gold and 34,161–43,761 in stores (`tools/chapter0_balance.gd`), so the bond is not a grind — it is a budget. Every choice below is priced against that trajectory, and the dearest answers break the purse.
 
 ## Who is who
 

@@ -18,6 +18,8 @@ extends RefCounted
 const Play := preload("res://tests/invasion_play.gd")
 const ENDINGS := ["c0_13", "c0_13k", "c0_14", "c0_14p", "c0_14l", "c0_14lh", "c0_15", "c0_15p", "c0_16", "c0_16p"]
 const LAST_DAY := 420
+## The province whose granaries C0-07 is about.
+const VALLEY := "bineterston"
 
 var repo: DataRepository
 var kernel: Kernel
@@ -28,7 +30,9 @@ func _init(data: DataRepository) -> void:
 
 
 ## One campaign of `seed_value` under `policy`: {policy, ending, day, beats,
-## picked (event id -> choice id), at_07 {grain}, at_12 {treasury, grain,
+## picked (event id -> choice id), at_07 {grain, decree (the id of the decree
+## the answer sent)}, told_07 (the day the valley's law became that decree; -1
+## before), harvest (the day of the harvest beat; -1 before), at_12 {treasury, grain,
 ## unrest, content} (when the last reckoning opens, before its answer reads the
 ## bond), peak_unrest (before the harvest), hunger_unrest (the hazards' own
 ## unrest before the harvest, from the months' reports), error ("" or why the
@@ -38,9 +42,9 @@ func play(policy: String, seed_value: int) -> Dictionary:
 	run(&"start_campaign", [seed_value])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(policy)
-	var out := {"policy": policy, "ending": "", "beats": [], "picked": {}, "at_07": {}, "at_12": {},
+	var out := {"policy": policy, "ending": "", "beats": [], "picked": {}, "at_07": {}, "told_07": -1,
+		"harvest": -1, "at_12": {},
 		"peak_unrest": 0.0, "hunger_unrest": 0.0, "error": ""}
-	var harvested := false
 	var hunger := Msg.make("world.month.hazard", {"hazard": Msg.make("hazard.label.dearth")})
 	while state().absolute_day() < LAST_DAY and String(out["ending"]) == "":
 		var day: Dictionary = run(&"advance_day")
@@ -56,7 +60,11 @@ func play(policy: String, seed_value: int) -> Dictionary:
 			out["error"] = "stopped on day %d: %s" % [state().absolute_day(), day]
 			break
 		var m: Dictionary = state().metrics
-		if not harvested:
+		if int(out["told_07"]) < 0 and not (out["at_07"] as Dictionary).is_empty() \
+				and int(state().law_in_force[LawSystem.PROVINCE_PREFIX + VALLEY]["grain_ration"]["decree_id"]) \
+					== int(out["at_07"]["decree"]):
+			out["told_07"] = state().absolute_day()
+		if int(out["harvest"]) < 0:
 			out["peak_unrest"] = maxf(float(out["peak_unrest"]), float(m["unrest"]))
 			if kernel.current_report != null and bool(day.get("ticked", false)):
 				for delta: Dictionary in kernel.current_report.metric_deltas:
@@ -69,7 +77,7 @@ func play(policy: String, seed_value: int) -> Dictionary:
 			if id == "c0_07":
 				out["at_07"] = {"grain": float(m["grain"])}
 			if id in ["c0_11h", "c0_11t"]:
-				harvested = true
+				out["harvest"] = state().absolute_day()
 			if id in ["c0_12", "c0_12p"]:
 				out["at_12"] = {"treasury": float(m["treasury"]), "grain": float(m["grain"]),
 					"unrest": float(m["unrest"]), "content": float(m["peasant_contentment"])}
@@ -79,6 +87,8 @@ func play(policy: String, seed_value: int) -> Dictionary:
 			var pick := String(pick_of(policy, rows_of(id, ev["choices"]), roll)["choice_id"])
 			out["picked"][id] = pick
 			run(&"apply_event_choice", [pick])
+			if id == "c0_07":
+				out["at_07"]["decree"] = int(state().law_decree["grain_ration"]["decree_id"])
 	out["day"] = state().absolute_day()
 	return out
 
