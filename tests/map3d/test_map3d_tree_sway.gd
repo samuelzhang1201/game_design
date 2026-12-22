@@ -112,7 +112,7 @@ func test_the_weather_reaches_the_woods_and_its_maps_only_when_it_turns() -> voi
 	var wind := Map3DLayerWind.new()
 	parent.add_child(wind)
 	var weather := FakeWeather.new()
-	var wctx := Map3DContext.new(repo, WORLD)
+	var wctx := Map3DContext.new(SuiteData.repo(), WORLD)
 	wind.bind(wctx, wctx.cam, weather)
 	wind._process(0.1)
 	var m := trees.material
