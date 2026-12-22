@@ -88,13 +88,13 @@ func test_entering_a_battle_walks_the_figures_in() -> void:
 	layer.shown = true
 	layer.refresh()
 	var block: Map3DPiece = layer.built_piece(foe)
-	assert_ne(block.build.layout, "physical_groups")
+	assert_false(block.in_battle())
 	var stood: Array = (block.build.figs as Array).map(func(fig: Node3D) -> Vector2: return Vector2(fig.global_position.x, fig.global_position.z))
 	assert_false(BattleContacts.discover_contacts(repo, state).is_empty(), "real contact starts the encounter")
 	var frozen := SaveLoad.state_hash(state)
 	layer.refresh()
 	var piece: Map3DPiece = layer.built_piece(foe)
-	assert_eq(piece.build.layout, "physical_groups")
+	assert_true(piece.in_battle())
 	var node: Node3D = piece.battle.groups[0].figure.build.node
 	var at := Vector2(node.global_position.x, node.global_position.z)
 	assert_true(stood.any(func(xz: Vector2) -> bool: return xz.distance_to(at) < 0.01),
@@ -141,7 +141,7 @@ func test_a_loaded_save_places_its_battle_without_a_walk() -> void:
 	ctx.game.state_fn = func() -> GameState: return loaded
 	layer.refresh()
 	var piece: Map3DPiece = layer.built_piece(foe)
-	assert_eq(piece.build.layout, "physical_groups")
+	assert_true(piece.in_battle())
 	assert_false(bool(piece.battle.easing), "nobody walks in from the previous campaign's ground")
 
 
@@ -250,7 +250,7 @@ func test_battle_figures_stand_on_a_hillside() -> void:
 	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
 	layer.refresh()
 	var piece: Map3DPiece = layer.built_piece(foe)
-	assert_eq(piece.build.layout, "physical_groups")
+	assert_true(piece.in_battle())
 	layer.step(60.0)  # the walk-in done
 	for group: Map3DPiece.Group in piece.battle.groups:
 		var child: Map3DPiece = group.figure

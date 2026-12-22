@@ -26,7 +26,7 @@ static func saved_size(repo: DataRepository, battle: Dictionary) -> int:
 
 
 ## Whole-metre positions of `count` groups around `anchor`, always the one
-## fixed block of `BattleFormation.DEFAULT` (a
+## fixed block of `BattleFormation.slots` (a
 ## unit has no internal tactical shape). Slot x runs across
 ## the front, slot y away from the enemy; facing is a WarFront angle (0 = +x,
 ## y down, degrees), so across = the facing turned +90 degrees and back = -facing.
@@ -37,7 +37,7 @@ static func layout(repo: DataRepository, count: int, anchor: Vector2i,
 	var across := Vector2(-face.y, face.x) * (float(pitch_m) if pitch_m > 0 else float(repo.bal("battle_group_spacing_m")))
 	var back := -face * (float(pitch_m) if pitch_m > 0 else float(repo.bal("battle_group_depth_m")))
 	var out: Array[Vector2i] = []
-	for slot: Vector2 in BattleFormation.slots(BattleFormation.DEFAULT, count):
+	for slot: Vector2 in BattleFormation.slots(count):
 		out.append(anchor + Vector2i((across * slot.x + back * slot.y).round()))
 	return out
 
@@ -103,7 +103,7 @@ static func refresh(repo: DataRepository, state: GameState, battle: Dictionary, 
 				left -= added
 			sizes.append_array(counts(left, size))
 			var at := layout(repo, sizes.size(), anchor, face, int(footprint.pitch_m))
-			var slots := BattleFormation.slots(BattleFormation.DEFAULT, sizes.size())
+			var slots := BattleFormation.slots(sizes.size())
 			var front := 0.0
 			for slot: Vector2 in slots:
 				front = minf(front, slot.y)

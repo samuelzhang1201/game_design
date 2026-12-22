@@ -1,7 +1,10 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## A regiment's piece as three, six or nine figures by its strength,
-## data/army/army_formations.csv.
+## A unit's piece as a loose crowd, a figure per battle_group_size fit men
+## (Map3DFormation.crowd), and the WAR ROOM's tin pieces in their tiers'
+## slots (data/army/army_formations.csv).
+
+const ROOM := Vector2(2.0, 3.0)
 
 var repo: DataRepository
 
@@ -10,58 +13,75 @@ func before_all() -> void:
 	repo = SuiteData.repo()
 
 
-func test_three_tiers_three_six_nine_figures() -> void:
-	assert_eq(repo.army_formations.size(), 3)
-	for i in 3:
-		var row: Dictionary = repo.army_formations[i]
-		assert_eq(int(row["figures"]), 3 * (i + 1))
-		assert_eq((row["slots"] as Array).size(), 3 * (i + 1), "tier %d has one slot a figure" % i)
+func test_a_figure_shows_a_hundred_men_and_a_remainder_its_own() -> void:
+	assert_eq(int(repo.bal("battle_group_size")), 100)
+	for pair: Array in [[0, 0], [1, 1], [100, 1], [101, 2], [900, 9], [1000, 10]]:
+		assert_eq(Map3DFormation.figures_of(repo, int(pair[0])), int(pair[1]))
 
 
-func test_the_tier_is_the_last_threshold_reached() -> void:
-	# thresholds 0 / 334 / 667 per mille fit
-	assert_eq(int(Map3DFormation.tier_of(repo, 0)["figures"]), 3)
-	assert_eq(int(Map3DFormation.tier_of(repo, 333)["figures"]), 3)
-	assert_eq(int(Map3DFormation.tier_of(repo, 334)["figures"]), 6)
-	assert_eq(int(Map3DFormation.tier_of(repo, 666)["figures"]), 6)
-	assert_eq(int(Map3DFormation.tier_of(repo, 667)["figures"]), 9)
-	assert_eq(int(Map3DFormation.tier_of(repo, 1000)["figures"]), 9)
+func test_no_figure_of_a_crowd_stands_in_another_s_room() -> void:
+	for n in 40:
+		var spots := Map3DFormation.crowd("unit_%d" % n, 12, ROOM)
+		assert_eq(spots.size(), 12)
+		for i in spots.size():
+			for j in i:
+				var d := (spots[i] - spots[j]).abs()
+				if d.x < ROOM.x - 0.001 and d.y < ROOM.y - 0.001:
+					fail_test("unit_%d: %d and %d stand %s apart" % [n, i, j, d])
 
 
-func test_full_strength_is_three_ranks_of_three() -> void:
-	# a figure 0.5 m half wide, 1.5 m half long, gap 1.0: one spacing unit is
-	# 1 m across and 3 m front to back
-	var offs := Map3DFormation.offsets(Map3DFormation.tier_of(repo, 1000), Vector2(0.5, 1.5), 1.0)
-	assert_eq(offs, PackedVector2Array([Vector2(-1, -3), Vector2(0, -3), Vector2(1, -3),
-		Vector2(-1, 0), Vector2(0, 0), Vector2(1, 0),
-		Vector2(-1, 3), Vector2(0, 3), Vector2(1, 3)]))
-	assert_eq(Map3DFormation.half_extent(offs, Vector2(0.5, 1.5)), Vector2(1.5, 4.5))
+## In ranks and files every figure is level with a neighbour, abreast of him or behind him.
+func test_a_crowd_has_no_ranks_and_no_files() -> void:
+	for room: Vector2 in [ROOM, Vector2(1.0, 2.5)]:  # a man's, a horse's
+		for count: int in [3, 6, 10]:
+			var level := 0
+			for n in 40:
+				var spots := Map3DFormation.crowd("unit_%d" % n, count, room)
+				for i in spots.size():
+					for j in spots.size():
+						var d := (spots[i] - spots[j]).abs() / room
+						if i != j and minf(d.x, d.y) < 0.15 and maxf(d.x, d.y) < 2.0:
+							level += 1
+							break
+			assert_lt(float(level) / (count * 40), 0.1, "%s, %d figures: %d of %d level" % [room, count, level, count * 40])
 
 
-func test_depleted_is_one_two_three_from_the_front() -> void:
-	# a figure 0.5 m half wide, 1.5 m half long, gap 1.25: one spacing unit is
+func test_a_crowd_keeps_together() -> void:
+	# twelve boxes of 2 x 3 packed solid fill a disc of radius sqrt(72 / PI) = 4.8 m
+	for n in 40:
+		for spot: Vector2 in Map3DFormation.crowd("unit_%d" % n, 12, ROOM):
+			assert_lt(spot.length(), 2.0 * 4.8, "unit_%d" % n)
+
+
+func test_a_unit_stands_alike_each_time_and_no_other_moves_for_a_figure_lost() -> void:
+	var full := Map3DFormation.crowd("a", 10, ROOM)
+	assert_eq(Map3DFormation.crowd("a", 10, ROOM), full)
+	assert_eq(Map3DFormation.crowd("a", 7, ROOM), full.slice(0, 7))
+	assert_ne(Map3DFormation.crowd("b", 10, ROOM), full, "another unit stands otherwise")
+	assert_eq(full[0], Vector2.ZERO, "one figure alone stands on its unit's place")
+
+
+func test_slots_are_spaced_by_the_figure() -> void:
+	# a figure 0.5 m half wide, 1.5 m half long, gap 1.25: one slot is
 	# 1.25 m across and 3.75 m front to back
-	var offs := Map3DFormation.offsets(Map3DFormation.tier_of(repo, 500), Vector2(0.5, 1.5), 1.25)
-	assert_eq(offs, PackedVector2Array([Vector2(0, -3.75), Vector2(-0.625, 0), Vector2(0.625, 0),
-		Vector2(-1.25, 3.75), Vector2(0, 3.75), Vector2(1.25, 3.75)]))
+	var offs := Map3DFormation.offsets([Vector2(0, -1), Vector2(-0.5, 0), Vector2(1, 1)], Vector2(0.5, 1.5), 1.25)
+	assert_eq(offs, PackedVector2Array([Vector2(0, -3.75), Vector2(-0.625, 0), Vector2(1.25, 3.75)]))
 	# the farthest slot plus one figure's own half: (1.25 + 0.5, 3.75 + 1.5)
 	assert_eq(Map3DFormation.half_extent(offs, Vector2(0.5, 1.5)), Vector2(1.75, 5.25))
 
 
 func test_rank_depth_spreads_the_ranks_only() -> void:
-	var offs := Map3DFormation.offsets(Map3DFormation.tier_of(repo, 1000), Vector2(0.5, 1.5), 1.0, 1.6)
-	assert_eq(offs[0], Vector2(-1, -4.8))
-	assert_eq(offs[4], Vector2(0, 0))
-	assert_eq(offs[8], Vector2(1, 4.8))
-	# the man-at-arms' ranks stand further apart than his files (seen from the
-	# front they hid each other), the horse's no closer than its own length
+	assert_eq(Map3DFormation.offsets([Vector2(-1, -1)], Vector2(0.5, 1.5), 1.0, 1.6), PackedVector2Array([Vector2(-1, -4.8)]))
+	# a man-at-arms' room is deeper than it is wide (seen from the front a man
+	# hides the one behind him), a horse's no shorter than its own length
 	assert_gt(Map3DFormation.rank_depth(repo.army_art["infantry"]), 1.0)
 	assert_gte(Map3DFormation.rank_depth(repo.army_art["cavalry"]), 1.0)
 
 
-func test_remnants_are_one_in_front_two_behind() -> void:
-	var offs := Map3DFormation.offsets(Map3DFormation.tier_of(repo, 100), Vector2(0.5, 1.5), 1.0)
-	assert_eq(offs, PackedVector2Array([Vector2(0, -1.5), Vector2(-0.5, 1.5), Vector2(0.5, 1.5)]))
+func test_the_tin_tiers_have_a_slot_a_figure() -> void:
+	assert_eq(repo.army_formations.map(func(row: Dictionary) -> int: return int(row["figures"])), [3, 6, 9])
+	for row: Dictionary in repo.army_formations:
+		assert_eq((row["slots"] as Array).size(), int(row["figures"]))
 
 
 func test_strength_is_fit_men_per_mille_of_the_headcount() -> void:
@@ -83,105 +103,7 @@ func test_strength_is_fit_men_per_mille_of_the_headcount() -> void:
 	assert_false(result.has("error"), str(result))
 	@warning_ignore("integer_division")
 	assert_eq(ArmySystem.fit_permille(repo, state, code), (heads - heads / 2) * 1000 / heads)
-	assert_eq(int(Map3DFormation.tier_of(repo, ArmySystem.fit_permille(repo, state, code))["figures"]), 6)
 	result = MilitaryRoster.transfer_units(repo, state, "formation-all", [
 		{"unit_code": code, "from": "fit", "to": "wounded", "count": heads - wounded}], "formation test injury")
 	assert_false(result.has("error"), str(result))
 	assert_eq(ArmySystem.fit_permille(repo, state, code), 0, "no fit personnel remain")
-
-
-## A held regiment's piece stands in a LINE (the architect's T2.1 / T2.2):
-## one rank abreast from army_formations.csv line_slots, picked by the
-## stance's formation.
-func test_the_nine_figure_line_is_one_rank_abreast() -> void:
-	var nine := Map3DFormation.tier_of(repo, 1000)
-	assert_eq((nine["line_slots"] as Array).size(), 9)
-	var offs := Map3DFormation.offsets(nine, Vector2(0.5, 0.8), 1.6, 1.0, Map3DFormation.LINE)
-	assert_eq(offs.size(), 9)
-	var want := [-6.4, -4.8, -3.2, -1.6, 0.0, 1.6, 3.2, 4.8, 6.4]
-	for i in 9:
-		assert_almost_eq(offs[i].x, want[i], 0.0001, "figure %d across" % i)
-		assert_almost_eq(offs[i].y, 0.0, 0.0001, "figure %d in the one rank" % i)
-	var half := Map3DFormation.half_extent(offs, Vector2(0.5, 0.8))
-	assert_almost_eq(half.x, 6.9, 0.0001)
-	assert_almost_eq(half.y, 0.8, 0.0001)
-	for row: Dictionary in repo.army_formations:
-		assert_eq((row["line_slots"] as Array).size(), (row["slots"] as Array).size(), "a line slot a figure")
-	assert_eq(Map3DFormation.offsets(nine, Vector2(0.5, 0.8), 1.6).size(), 9, "the block is untouched")
-	assert_eq(int(Map3DFormation.tier_of(repo, 500)["figures"]), 6, "the tiers stay by fit")
-
-
-func test_the_layout_is_the_stance_s_once_the_column_stands() -> void:
-	assert_eq(String(repo.battle_stances["hold"]["formation"]), "line")
-	assert_eq(String(repo.battle_stances["steady"]["formation"]), "block")
-	var s := SuiteData.campaign(repo, 7)
-	var code := ""
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
-		if String(r.get("is_naval", "0")) != "1":
-			code = String(r["regiment_code"])
-			break
-	var e: Dictionary = s.regiments[code]
-	e["order"] = ArmySystem.ORDER_GARRISON
-	e["stance"] = "hold"
-	assert_eq(Map3DFormation.layout_of(repo, s, code), Map3DFormation.LINE)
-	e["order"] = ArmySystem.ORDER_MARCH
-	assert_eq(Map3DFormation.layout_of(repo, s, code), Map3DFormation.BLOCK, "a marching column is a block")
-	e["order"] = ArmySystem.ORDER_GARRISON
-	e["stance"] = "steady"
-	assert_eq(Map3DFormation.layout_of(repo, s, code), Map3DFormation.BLOCK)
-	assert_eq(Map3DFormation.layout_of(repo, null, code), Map3DFormation.BLOCK)
-
-func test_tactical_shapes_and_narrow_line_use_shared_slots() -> void:
-	var tier := Map3DFormation.tier_of(repo, 1000)
-	assert_eq(Map3DFormation.slots_of(tier, "wedge"), BattleFormation.slots("wedge", 9))
-	assert_eq(Map3DFormation.slots_of(tier, "diamond"), BattleFormation.slots("diamond", 9))
-	var line := Map3DFormation.slots_of(tier, "line:500")
-	var xs := {}
-	var ys := {}
-	for slot: Vector2 in line:
-		xs[slot.x] = true
-		ys[slot.y] = true
-	assert_eq(line.size(), 9)
-	assert_eq(xs.size(), 5, "narrow front folds into ranks")
-	assert_eq(ys.size(), 2)
-
-func test_a_battle_formation_never_changes_the_stance_layout() -> void:
-	var data := SuiteData.repo()
-	var state := SuiteData.campaign(data, 99)
-	var places := {}
-	for id: int in data.cells:
-		var cell: Dictionary = data.cells[id]
-		if MapTerrain.is_water(cell):
-			continue
-		var at := MapTerrain.cell_center(data, cell)
-		places[ArmyTerrain.terrain_at(data, at)] = ArmyRoute.pack_to_metres(data, at)
-		if places.size() == 2:
-			break
-	assert_eq(places.size(), 2)
-	var codes: Array = state.regiments.keys().filter(func(code: String) -> bool:
-		return String(Units.row(data, code, state).get("is_naval", "0")) != "1")
-	codes.sort()
-	var terrains: Array = places.keys()
-	data.battle_formations.line.narrow_terrains = terrains[1]
-	data.battle_formations.line.frontage_m = 500
-	data.battle_formations.line.narrow_width_m = 250
-	for i: int in 2:
-		state.regiments[codes[i]].x_m = places[terrains[i]].x
-		state.regiments[codes[i]].y_m = places[terrains[i]].y
-		state.regiments[codes[i]].order = ArmySystem.ORDER_GARRISON
-	var battle := {"id": 989, "att": [codes[0], codes[1]], "def": [], "place_x_m": 0, "place_y_m": 0}
-	state.battles = [battle]
-	var plain := [Map3DFormation.layout_of(data, state, codes[0]), Map3DFormation.layout_of(data, state, codes[1])]
-	BattleFormation.ensure(battle)
-	battle.formations.att.current = "line"
-	battle.unit_formations = {codes[0]: battle.formations.att.duplicate(true)}
-	assert_eq([Map3DFormation.layout_of(data, state, codes[0]), Map3DFormation.layout_of(data, state, codes[1])], plain,
-		"formations are retired (R-H): only the stance lays a standing piece out")
-
-func test_fit_tier_counts_people_and_reuses_tactical_slots() -> void:
-	for layout: String in ["block", "line", "wedge", "diamond", "double_rank", "line:500"]:
-		for pair: Array in [[0, 0], [1, 1], [100, 1], [101, 2], [900, 9], [1000, 10]]:
-			var tier := Map3DFormation.fit_tier(repo, int(pair[0]), layout)
-			assert_eq(tier.figures, int(pair[1]))
-			var parts := layout.split(":")
-			assert_eq(Map3DFormation.slots_of(tier, layout), BattleFormation.slots(parts[0], int(pair[1]), int(parts[1]) if parts.size() == 2 else 1000))

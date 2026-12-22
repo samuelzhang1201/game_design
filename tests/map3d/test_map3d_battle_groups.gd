@@ -68,7 +68,7 @@ func test_real_encounter_retains_ordinary_figure_size_and_returns_to_it() -> voi
 	var frozen := SaveLoad.state_hash(state)
 	for code: String in [own, foe]:
 		var piece := layer._build.piece_of(layer.ctx, layer.ctx.game, code)
-		assert_eq(piece.build.layout, "physical_groups")
+		assert_true(piece.in_battle())
 		layer._place(code, piece)
 		for group: Map3DPiece.Group in piece.battle.groups:
 			assert_almost_eq(group.figure.build.node.scale.x, float(scales[code]), 0.0001,
@@ -77,7 +77,7 @@ func test_real_encounter_retains_ordinary_figure_size_and_returns_to_it() -> voi
 	state.battles.clear()
 	for code: String in [own, foe]:
 		var piece := layer._build.piece_of(layer.ctx, layer.ctx.game, code)
-		assert_ne(piece.build.layout, "physical_groups")
+		assert_false(piece.in_battle())
 		layer._walk.put(code, Vector2.ZERO)
 		layer._place(code, piece)
 		assert_almost_eq(piece.build.node.scale.x, float(scales[code]), 0.0001)
@@ -90,7 +90,7 @@ func test_every_battle_arm_uses_its_ordinary_reference_scale() -> void:
 	for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
 		var arm := MapRegiments.army_piece(repo, reg)
 		if checked.has(arm) or String(reg.get("is_naval", "0")) == "1": continue
-		var ordinary := Map3DFormation.of_regiment(repo, reg, {"figures": 1, "slots": [Vector2.ZERO]}, 1.6)
+		var ordinary := Map3DFormation.of_regiment(repo, reg, 1, 1.6)
 		autofree(ordinary.build.node)
 		var piece := Map3DBattleGroups.build(repo, reg, {"rows": [
 			{"slot": 0, "count": 1, "role": "front", "x_m": 0, "y_m": 0}], "facing_deg": 90})
@@ -276,8 +276,8 @@ func test_reload_and_casualty_remove_stale_nodes() -> void:
 	layer.bind(ctx, ctx.cam, ctx.game)
 	layer._battle.apply_snapshot({"map_units": {code: {"action": "MARCH"}}})
 	var piece := layer._build.piece_of(layer.ctx, layer.ctx.game, code)
-	assert_eq(piece.build.layout, "physical_groups")
-	if piece.build.layout != "physical_groups":
+	assert_true(piece.in_battle())
+	if not piece.in_battle():
 		return
 	var survivor: Node3D = piece.battle.groups[0].figure.build.node
 	var animator: AnimationPlayer = piece.battle.groups[0].figure.build.anims[0]
@@ -293,7 +293,7 @@ func test_reload_and_casualty_remove_stale_nodes() -> void:
 	assert_almost_eq(animator.current_animation_position, phase, 0.0001, "another slot removal cannot reseed surviving clip phase")
 	state.battles = []
 	piece = layer._build.piece_of(layer.ctx, layer.ctx.game, code)
-	assert_ne(piece.build.layout, "physical_groups", "leaving battle restores ordinary layout")
+	assert_false(piece.in_battle(), "leaving battle restores the ordinary piece")
 	assert_false(layer._walk.has_day(code), "no stale march forecast across mode changes")
 	layer._build.drop(code)
 	assert_false(layer.has_piece(code))
@@ -318,8 +318,8 @@ func test_group_mode_preserves_unit_seams() -> void:
 	add_child_autofree(layer)
 	layer.bind(ctx, ctx.cam, ctx.game)
 	var piece := layer._build.piece_of(layer.ctx, layer.ctx.game, code)
-	assert_eq(piece.build.layout, "physical_groups")
-	if piece.build.layout != "physical_groups":
+	assert_true(piece.in_battle())
+	if not piece.in_battle():
 		return
 	layer._walk.put(code, Vector2.ZERO)
 	layer._place(code, piece)
@@ -366,7 +366,7 @@ func test_group_signal_uses_built_dimensions_and_camp_keeps_ordinary_scale() -> 
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
 	ctx.cam.view_size = Vector2(1920, 1080)
 	Map3DBattleGroups.place(ctx, ctx.cam, piece, Vector2.ZERO, 1.6, false)
-	var ordinary := Map3DFormation.of_regiment(repo, reg, {"figures": 1, "slots": [Vector2.ZERO]}, 1.6)
+	var ordinary := Map3DFormation.of_regiment(repo, reg, 1, 1.6)
 	autofree(ordinary.build.node)
 	var reference := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), ctx.cam.view_size.y)
 	var expected := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.cam.view_size.y, reference,
@@ -625,7 +625,7 @@ func test_ghost_nodes_keep_last_known_geometry_after_hidden_mutation() -> void:
 	assert_eq(layer.built_piece(key).build.node, node)
 	assert_eq(node.global_transform, before, "hidden live movement/facing/losses cannot move a ghost")
 	assert_eq(layer.built_piece(key).build.figures, figures, "ghost keeps its existing last-known presentation")
-	assert_ne(layer.built_piece(key).build.layout, "physical_groups")
+	assert_false(layer.built_piece(key).in_battle())
 	assert_eq(layer.group_geometry(), {})
 
 func test_physical_groups_keep_informed_attack_chains_and_slot_keys() -> void:

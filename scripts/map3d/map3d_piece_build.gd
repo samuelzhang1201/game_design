@@ -7,14 +7,12 @@ extends RefCounted
 
 ## The piece's root; not in the tree when made, never owned (never saved into a scene).
 var node: Node3D
-## Every figure's AnimationPlayer, in slot order (a battle piece: every group's).
+## Every figure's AnimationPlayer, in order (a battle piece: every group's).
 var anims: Array = []
-## The figures under `node`, in slot order, taken at build (before any glow quad is a child).
+## The figures under `node`, in order, taken at build (before any glow quad is a child).
 var figs: Array = []
-## Each figure's slot in the model's own frame, Vector3 (x right, z to the rear).
+## Each figure's place in the model's own frame, Vector3 (x right, z to the rear; Map3DFormation.crowd).
 var slots: Array = []
-## The layout it stands in (Map3DFormation.BLOCK, LINE, a battle's BATTLE).
-var layout := ""
 ## Its figure's army_models.tres / army_art.csv key (Map3DFormation.figure_of).
 var model := ""
 ## Its kernel bodies' unit_footprints.csv row (MapRegiments.army_piece).
@@ -22,10 +20,10 @@ var footprint := ""
 var figures := 0
 var height_m := 0.0  ## the whole model's height
 var head_m := 0.0  ## where the headcount chip hangs (Map3DUnitRig.head_m)
-var half_w_m := 0.0  ## the formation's larger half extent
-var extent := Vector2.ZERO  ## the formation's half extents, across and back
+var half_w_m := 0.0  ## the piece's larger half extent
+var extent := Vector2.ZERO  ## the piece's half extents, across and back
 var figure_extent := Vector2.ZERO  ## one figure's half extents
-var pitch := Vector2.ZERO  ## one slot unit across and back
+var pitch := Vector2.ZERO  ## one figure's room, across and back
 var size := 1.0  ## army_art.csv size
 var statures: Array = []  ## an exact-pace arm's: each man's height share (Map3DMarchLag.stature), float
 var stride_m := 0.0  ## the model metres one MARCH loop walks

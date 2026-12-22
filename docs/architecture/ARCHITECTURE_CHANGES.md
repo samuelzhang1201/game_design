@@ -404,3 +404,24 @@ by `Map3DBattleGroups` for a battle block) and one typed part per owner. `docs/a
 | an empty piece `{}` from `built_piece`, `piece_of`, `of_regiment` | `null` |
 
 Tests build pieces with `tests/map3d/piece_fixture.gd`.
+
+## A unit on the map is a loose crowd, not ranks
+
+**Date:** 2026-12-22. Issue #817.
+
+Formations are no rule of combat (#315), but a unit outside a battle was still drawn in two
+ranks, or in one line under Hold. Its figures now stand loosely, one per `battle_group_size`
+fit men, each on a spot of its own (`Map3DFormation.crowd`). A foe last seen is drawn as
+strong as it was reckoned then, one figure when nobody knew. The WAR ROOM's tin pieces keep
+their three tiers.
+
+| Was | Now |
+|---|---|
+| `Map3DFormation.fit_tier(repo, fit, layout)`, `tier_of(repo, permille)` | `Map3DFormation.figures_of(repo, men)` |
+| `Map3DFormation.of_regiment(repo, reg, tier, gap, layout)` | `of_regiment(repo, reg, figures, gap)` |
+| `Map3DFormation.piece(repo, scene, art, tier, gap, layout)` | `piece(repo, scene, art, code, figures, gap)` |
+| `Map3DFormation.offsets(row, extent, gap, depth, layout)` | `offsets(row["slots"], extent, gap, depth)`, the WAR ROOM's |
+| `Map3DFormation.layout_of`, `slots_of`, `BLOCK`, `LINE`; `battle_stances.csv` `formation`; `army_formations.csv` `line_slots` | gone |
+| `piece.build.layout == "physical_groups"` | `piece.in_battle()` |
+| `Map3DSituations.commander(action, layout, …)` | `commander(action, in_battle, …)` |
+| `BattleFormation.slots(shape, figures, frontage)` | `BattleFormation.slots(figures)`, the two ranks groups are seeded in |

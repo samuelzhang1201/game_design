@@ -85,8 +85,8 @@ static func fit_heads(heads: int, st: Dictionary) -> int:
 	return maxi(0, heads - maxi(0, int(st.get("wounded", 0))) - maxi(0, int(st.get("dead", 0))) - maxi(0, int(st.get("deserted", 0))) - maxi(0, int(st.get("captured_current", 0))))
 
 ## A regiment's STRENGTH: its fit men (headcount less the wounded, the dead and the deserted)
-## per mille of its headcount — what its piece shows (full, depleted,
-## remnant: Map3DFormation). A regiment that is not the player's has no state and
+## per mille of its headcount — what its WAR ROOM piece shows (full, depleted,
+## remnant: WarFolio.figures). A regiment that is not the player's has no state and
 ## reads as it would start (full); one with no one under arms is 0.
 static func fit_permille(repo: DataRepository, state: GameState, code: String) -> int:
 	var reg := Units.row(repo, code, state)

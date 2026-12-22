@@ -2,8 +2,7 @@ extends GutTest
 
 const SuiteData = preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
-## A unit's figures stand the same distance apart on the march, standing and in
-## a battle.
+## A unit's figures have the same room each on the march, standing and in a battle.
 
 
 ## The nearest-neighbour distance among `points`, world metres.
@@ -45,8 +44,10 @@ func test_entering_a_battle_keeps_the_figures_spacing() -> void:
 	var before := {}
 	for code: String in [foe, String(Play.land_regiments(repo, 400)[0])]:
 		var block: Map3DPiece = layer.built_piece(code)
-		assert_ne(block.build.layout, "physical_groups")
-		before[code] = [_pitch((block.build.figs as Array).map(xz)), _span((block.build.figs as Array).map(xz))]
+		assert_false(block.in_battle())
+		var figs: Array = (block.build.figs as Array).map(xz)
+		before[code] = [block.build.pitch.x * block.build.node.scale.x, _span(figs)]
+		assert_between(_pitch(figs), float(before[code][0]) - 0.5, float(before[code][0]) * 1.5, code + " stands loose")
 	assert_false(BattleContacts.discover_contacts(repo, state).is_empty(), "real contact starts the encounter")
 	layer.refresh()
 	layer.step(0.1)  # the walk-in begins: it lasts its farthest walker's paced length (Map3DBattleWalk.walk_in_s)
@@ -57,8 +58,8 @@ func test_entering_a_battle_keeps_the_figures_spacing() -> void:
 	layer.step(walk_s + 0.1)
 	for code: String in before:
 		var piece: Map3DPiece = layer.built_piece(code)
-		assert_eq(piece.build.layout, "physical_groups")
+		assert_true(piece.in_battle())
 		var stood: Array = piece.battle.groups.map(func(group: Map3DPiece.Group) -> Vector2: return xz.call(group.figure.build.node))
-		gut.p("%s: block %.2f / %.2f m, battle %.2f / %.2f m" % [code, before[code][0], before[code][1], _pitch(stood), _span(stood)])
-		assert_almost_eq(_pitch(stood), float(before[code][0]), 0.5, code + " keeps its spacing into the battle")
-		assert_almost_eq(_span(stood), float(before[code][1]), 0.5, code + " keeps its whole block into the battle")
+		gut.p("%s: room %.2f, crowd %.2f m, battle %.2f / %.2f m" % [code, before[code][0], before[code][1], _pitch(stood), _span(stood)])
+		assert_almost_eq(_pitch(stood), float(before[code][0]), 0.5, code + " keeps its figures' room into the battle")
+		assert_lt(_span(stood), float(before[code][1]) * 1.5, code + " spreads no wider in the battle")

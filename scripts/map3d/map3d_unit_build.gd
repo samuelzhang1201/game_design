@@ -1,7 +1,7 @@
 class_name Map3DUnitBuild
 extends RefCounted
 ## The regiments' pieces (Map3DLayerUnits' building): which are drawn, each
-## built on first sight and anew when its strength crosses a tier or its battle
+## built on first sight and anew when its figures' number changes or its battle
 ## begins or ends, the GHOSTS where the crown last knew a foe, and the pieces
 ## freed when no longer drawn (out of a battle, their men walk off the field
 ## first). It owns the pieces and the drawn set; where a piece stands is
@@ -69,11 +69,15 @@ func _cut(ctx: Map3DContext, game: Map3DGameView) -> void:
 		if not walk.has_position(code):
 			walk.put(code, Map3DUnitWalk.target_xz(ctx, game, reg))
 	# the GHOSTS (Map3DContext.ghosts): where the crown last knew a foe, its unit's
-	# piece (a host's: its first column's) at full strength, see-through, standing still
+	# piece (a host's: its first column's) as strong as it was reckoned then (one figure when
+	# nobody knew), see-through, standing still
 	for g: Dictionary in game.ghosts():
 		var key := Sighting.GHOST_CODE + String(g["key"])
-		if not pieces.has(key) and not build(ctx, key, Units.row(ctx.repo, Sighting.model_unit(
-				game.state(), g), game.state()), Map3DFormation.tier_of(ctx.repo, 1000)) != null:
+		var men := maxi(1, Map3DFormation.figures_of(ctx.repo, int(g["men"])))
+		if pieces.has(key) and pieces[key].build.figures != men:
+			drop(key)
+		if not pieces.has(key) and build(ctx, key, Units.row(ctx.repo, Sighting.model_unit(
+				game.state(), g), game.state()), men) != null:
 			Map3DCourierRide.fade((pieces[key] as Map3DPiece).build.node, ghost_alpha)
 			var ghost := Map3DAnimator.row_of(ctx.repo.map3d_animation, Map3DSituations.GHOST_STANDING)
 			Map3DUnitAction.play_row(ctx.repo, key, pieces[key], String(ghost["action"]), float(ghost["blend_s"]))
@@ -118,18 +122,17 @@ func piece_of(ctx: Map3DContext, game: Map3DGameView, code: String) -> Map3DPiec
 		drop(code)
 		was = null
 		if not left.is_empty(): walk.put(code, fought)
-	var layout := Map3DFormation.layout_of(ctx.repo, game.state(), code)
-	var tier := Map3DFormation.fit_tier(ctx.repo, ArmySystem.fit_count(ctx.repo, game.state(), code), layout)
-	if int(tier.figures) == 0:
+	var figures := Map3DFormation.figures_of(ctx.repo, ArmySystem.fit_count(ctx.repo, game.state(), code))
+	if figures == 0:
 		if pieces.has(code): drop(code)
 		return null
-	if was != null and was.build.figures == (tier["slots"] as Array).size() and was.build.layout == layout:
+	if was != null and was.build.figures == figures:
 		piece_ready.emit(code)
 		return was
-	if was != null:  # its strength crossed a tier or it formed a line: built anew
+	if was != null:  # a figure more or fewer: built anew
 		was.build.node.queue_free()
 		pieces.erase(code)
-	if build(ctx, code, reg, tier, layout) == null:
+	if build(ctx, code, reg, figures) == null:
 		return null
 	Map3DRally.begin(pieces[code], left)
 	piece_ready.emit(code)
@@ -155,10 +158,10 @@ func drop(code: String) -> void:
 	pieces.erase(code)
 
 
-## Builds the piece of `reg` in formation `tier` as `pieces[key]`; null when its
+## Builds the piece of `reg`, `figures` strong, as `pieces[key]`; null when its
 ## arm has no model.
-func build(ctx: Map3DContext, key: String, reg: Dictionary, tier: Dictionary, layout := Map3DFormation.BLOCK) -> Map3DPiece:
-	var built := Map3DFormation.of_regiment(ctx.repo, reg, tier, formation_gap, layout)
+func build(ctx: Map3DContext, key: String, reg: Dictionary, figures: int) -> Map3DPiece:
+	var built := Map3DFormation.of_regiment(ctx.repo, reg, figures, formation_gap)
 	if built == null:
 		return null
 	built.build.node.name = key.replace(":", "_")
