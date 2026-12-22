@@ -373,18 +373,8 @@ func test_weak_defence_loses_the_town_and_the_campaign_plays_on() -> void:
 ## --- B: a strong defence holds until the besieger retreats ----------------------
 
 func test_strong_walled_defence_holds_and_forces_supply_retreat() -> void:
-	_prepare("weak")
-	var weak_garrison := _garrison("weak")
-	var weak_state := _opened_trial(TickEngine.new(repo), "weak")
-	var weak_seen := _run(TickEngine.new(repo), weak_state, DAYS, weak_garrison)
-	var weak_fall := int(weak_seen["fell"])
-	repo = Play.open_on_invasion(SuiteData.repo())
-	Weather.forget()
 	var town := _prepare("strong")
 	var garrison := _garrison("strong")
-	var starting_heads := 0
-	for code: String in garrison:
-		starting_heads += ArmySystem.headcount(repo, Units.row(repo, code))
 	var engine := TickEngine.new(repo)
 	var s := Play.opened_summoned(repo, engine)
 	var seen := _run(engine, s, DAYS, garrison)
@@ -495,8 +485,8 @@ func test_a_storm_lost_costs_both_sides_men() -> void:
 
 ## --- determinism ------------------------------------------------------------------
 
-## `scenario` from one opened save: played twice to DAYS, and saved to disk on
-## SAVE_DAY, loaded and played on — all three the same state.
+## `scenario` from one opened save: played twice to DAYS, the second run saved to disk
+## on SAVE_DAY on its way, and that save loaded and played on: all three the same state.
 func _deterministic(scenario: String) -> void:
 	_prepare(scenario)
 	var garrison := _garrison(scenario)
@@ -504,13 +494,13 @@ func _deterministic(scenario: String) -> void:
 	var a := GameState.from_dict(opened)
 	var seen := _run(TickEngine.new(repo), a, DAYS, garrison)
 	var b := GameState.from_dict(opened)
-	_run(TickEngine.new(repo), b, DAYS, garrison)
-	assert_eq(SaveLoad.state_hash(b), SaveLoad.state_hash(a), scenario + ": the same save twice, the same state")
-	var c := GameState.from_dict(opened)
-	var mid := _run(TickEngine.new(repo), c, SAVE_DAY, garrison)
+	var engine := TickEngine.new(repo)
+	var mid := _run(engine, b, SAVE_DAY, garrison)
 	assert_gt(int(mid["siege_begin"]), 0, scenario + ": saved mid-siege")
 	var path := RunDir.dir("invasion_e2e").path_join("%s_day_%d.json" % [scenario, SAVE_DAY])
-	assert_true(SaveLoad.save_game(c, path), "saved")
+	assert_true(SaveLoad.save_game(b, path), "saved")
+	_run(engine, b, DAYS, garrison, mid.duplicate(true))
+	assert_eq(SaveLoad.state_hash(b), SaveLoad.state_hash(a), scenario + ": the same save twice, the same state")
 	var loaded := SaveLoad.load_game(path)
 	_run(TickEngine.new(repo), loaded, DAYS, garrison, mid)
 	assert_eq(SaveLoad.state_hash(loaded), SaveLoad.state_hash(a), scenario + ": a save on day %d plays on the same" % SAVE_DAY)
