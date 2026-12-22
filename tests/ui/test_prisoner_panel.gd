@@ -91,10 +91,13 @@ func test_report_panel_only_renders_delivered_rows() -> void:
 	assert_string_contains(panel.get_node("%Summary").text, "delivered")
 	panel.show_view({"detailed_reports":[{"battle_id":7,"place":"The ford", "duration_days":3,
 		"personnel":{"own":{"participants":600,"fit":430,"wounded":70,"dead":40,"captured":60,"released":0},"enemy":{"dead":{"lo":20,"hi":40}}},
-		"participants":[],"reinforcements":[],"formations":{},"orders":[],"events":[],"prisoners":[],"equipment":[],"supplies":[],"family_changes":[{"reason":"Rescued the heir"}],"outcome":{"result":"victory"}}]})
+		"participants":[],"reinforcements":[],"formations":{"att":{"current":"wedge"}},"orders":[],"events":[],"prisoners":[],"equipment":[],"supplies":[],"family_changes":[{"reason":"Rescued the heir"}],"outcome":{"result":"victory"}}]})
 	assert_string_contains(panel.get_node("%Summary").text, "600")
 	assert_string_contains(panel.get_node("%Summary").text, "20–40")
 	assert_string_contains(panel.get_node("%Summary").text, "Rescued the heir")
+	assert_string_contains(panel.get_node("%Summary").text, "COMMAND")
+	assert_false("ormation" in panel.get_node("%Summary").text.to_lower(), "formations are retired: the report prints none")
+	assert_false("wedge" in panel.get_node("%Summary").text.to_lower(), "nor the saved record's name")
 
 func test_read_only_dossier_keeps_character_identity_and_game_state() -> void:
 	var old_state: GameState = session.kernel.state
