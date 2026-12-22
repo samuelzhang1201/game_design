@@ -41,12 +41,14 @@ static func touching(repo: DataRepository, battle: Dictionary, code: String, sta
 	for foe: String in battle["def" if side == "att" else "att"]:
 		var others: Array = battle.get("groups", {}).get(foe, [])
 		var theirs := BattleGroups.piece(repo, state, foe)
-		if own.ok and theirs.ok and BattleGroupGeometry.apart(rows, int(own.radius_m), others, int(theirs.radius_m), reach):
+		if not own.ok or not theirs.ok:
+			continue
+		if BattleGroupGeometry.apart(rows, int(own.radius_m), others, int(theirs.radius_m), reach):
 			continue    # a unit far along the line: none of its rows is in reach of any of ours
 		for row: Dictionary in rows:
 			for other: Dictionary in others:
 				if int(row["count"]) > 0 and int(other["count"]) > 0 \
-						and BattleGroups.in_reach(repo, state, code, row, foe, other, reach):
+						and BattleGroups.rows_in_reach(repo, row, int(own.radius_m), other, int(theirs.radius_m), reach):
 					return true
 	return false
 

@@ -113,6 +113,9 @@ func show_result(duel: Dictionary) -> void:
 		var crown_won := String(duel["winner"]) == crown_side
 		lines.append(Words.say(d, s, "ui.battle.parley.duel_won", {"character": (crown if crown_won else enemy)["id"],
 			"character_to": (enemy if crown_won else crown)["id"]}))
+		if String(duel["fate"]) == "unhorsed":   # it costs him nothing, so no effect below tells it
+			lines.append(Words.say(d, s, "battle.reason.duel_fate", {"character": (enemy if crown_won else crown)["id"],
+				"fate": duel["fate"]}))
 	elif String(duel.get("refused_by", "")) == crown_side and crown_side != "":
 		lines.append(Words.say(d, s, "letter.battle.duel_refused_crown", {"character": enemy.get("id", ""), "place": _place()}))
 	elif String(duel.get("refused_by", "")) != "":
