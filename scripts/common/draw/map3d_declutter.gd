@@ -5,7 +5,7 @@ extends RefCounted
 ## Pure: boxes in any one plane (design px on the map's HUD, table metres in
 ## the war room), placed in the order given — the first never moves — each at
 ## the first offset of a fixed outward spiral that touches nothing placed and
-## no obstacle. A HIDEABLE box (a headcount chip) with no clear offset within
+## no obstacle. A HIDEABLE box with no clear offset within
 ## reach hides (null); any other (a counter) takes the least-covered offset
 ## of the spiral, so a unit is never lost from the map. An optional `allowed`
 ## (the box's centre -> bool; the HUD's: on land) is asked only of clear

@@ -1,5 +1,5 @@
 extends SessionTest
-## Final review 11: an old save is migrated as it loads (the kernel's load_campaign
+## An old save is migrated as it loads (the kernel's load_campaign
 ## runs ArmySystem.ensure), not on the first day — its regiments read the
 ## carried load and no more than a train can carry the moment it is shown.
 

@@ -2,8 +2,8 @@ extends GutTest
 const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 ## Every figure of a piece stands on ITS OWN ground. The piece is one tilted plane raised over the
-## highest ground under its footprint, so on a slope the lower figures hovered;
-## the lag spring's offset, taken in the tilted frame, also lifted a figure off
+## highest ground under its footprint, so on a slope the lower figures would hover;
+## the lag spring's offset, taken in the tilted frame, would also lift a figure off
 ## the plane. Map3DUnitRig.plant puts each figure's foot on the ground under it.
 
 var repo: DataRepository

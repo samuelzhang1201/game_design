@@ -36,7 +36,7 @@ var _job_id := -1
 var _job: Dictionary = {}
 
 
-## The falling rain and snow (the scene's Viewport/Precip), stepped with the
+## The falling rain and snow (the scene's World/Precip), stepped with the
 ## field, and the houses, whose roofs take the snow.
 var precip: Map3DLayerPrecip
 var houses: Map3DLayerHouses
@@ -142,8 +142,8 @@ func step() -> void:
 		_take_next()  # nothing re-indexes the field under a worker
 		if key == _key and now_spell == _spell + 1 and not _next.is_empty():
 			# The spell turned as spells do: the next field is this one, and the
-			# one after it is built on a worker (~13 ms on the
-			# frame the spell turned). Until it lands the next slot wears this
+			# one after it is built on a worker (~13 ms, too long for one
+			# frame). Until it lands the next slot wears this
 			# spell's images; the blend toward it starts only at the spell's end.
 			_now = _next
 			var next_kinds := field.kinds_for(ctx.repo, st, now_spell + 1, pick_kind)

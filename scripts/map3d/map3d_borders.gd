@@ -1,7 +1,7 @@
 class_name Map3DBorders
 extends RefCounted
 ## The 3D map's kingdom borders and province seams, taken
-## from the same LIVE outlines the 2D map draws (MapOwnership: a conquest or
+## from the LIVE outlines (MapOwnership: a conquest or
 ## an annexed manor moves them with nothing rebuilt by hand), carried into
 ## world metres and laid on the ground as ribbons.
 ##
@@ -175,7 +175,7 @@ static func chain_segments(segments: Array) -> Array:
 
 
 ## A kingdom's live outline rings in world metres, smoothed through the
-## province corners exactly as the 2D border is (map_border_smoothing_steps),
+## province corners (map_border_smoothing_steps),
 ## closed, and resampled to `step_m` so they drape over the relief.
 static func kingdom_lines(repo: DataRepository, state: GameState, world: Dictionary,
 		kingdom_code: String, step_m: float) -> Array:
@@ -264,7 +264,7 @@ static func seam_lines(repo: DataRepository, state: GameState, world: Dictionary
 
 
 ## The pack's routes of one `group` ("roads", "trails") in world metres,
-## smoothed exactly as the 2D map smooths them (map_route_smoothing_steps)
+## smoothed (map_route_smoothing_steps)
 ## and resampled to `step_m` so they drape over the relief.
 static func route_lines(repo: DataRepository, world: Dictionary, group: String,
 		step_m: float) -> Array:

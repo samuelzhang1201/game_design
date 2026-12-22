@@ -1,5 +1,5 @@
 extends GutTest
-## Map3DGroundEdge (lever ③): the fragment's vertex
+## Map3DGroundEdge: the fragment's vertex
 ## coordinates are bent by a fine noise before Terrain3D looks its vertices
 ## up, so a field's edge wanders instead of stepping every 20 m. These hold
 ## the line it rewrites and that it rides on the tint patch's noise.

@@ -3,7 +3,7 @@
 // drifts in a Lissajous loop round its layout place, in the plane facing the
 // camera, its
 // amplitude `wobble_share` of its DRAWN radius (the instance's scale;
-// 晃动幅度也可以更大更明显: large enough to read as motion, so
+// large enough to read as motion, so
 // link.gdshader moves each link's ends by this same formula), the selected
 // star's `wobble_selected_share` (seed.w 1: it keeps inside its gold ring),
 // its period between `wobble_period_min` and `_max` s and its phases from its

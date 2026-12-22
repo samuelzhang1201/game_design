@@ -42,7 +42,7 @@ func before_each() -> void:
 	_aprons.bind(_ctx, _ctx.cam)
 
 
-## The tests' own stand-in look (the game's are the authored .tres, Phase E6).
+## The tests' own stand-in look (the game's are the authored .tres).
 func _test_material() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = SHADER

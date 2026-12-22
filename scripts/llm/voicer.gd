@@ -1,9 +1,9 @@
 class_name Voicer
 extends Node
 
-# Slice 1 is turn-gated (briefing, then wait for player input, then parse —
-# never two in-flight calls in practice), but this class must not rely on
-# that being true. Both methods attach a one-shot listener to the same
+# The screens wait for one answer before they send the next line, but this
+# class must not rely on that. Both calls to the model (parse_player_text and
+# order) attach a one-shot listener to the same
 # client.completed signal; if a second call arrived while a first was still
 # in flight, the two would cross-fire (one completed() emission resolving
 # the wrong cb, and the other cb never firing). _busy defends the
@@ -16,13 +16,9 @@ func _init(c: Node) -> void:
 	client = c
 	_config = OpenAIClient.load_config()
 
-## Voices one event scene. The "template" tier IS the intended voice for that
-## event (not a degraded fallback) — its callback fires deferred without ever
-## touching client. mini/flagship tiers ask the model to rewrite the same
-## template line; any model failure (or a busy Voicer) degrades back to it.
-## Delivers an event's scene. NO MODEL IS INVOLVED, ever (user ruling
-## every event story is fixed, authored prose). The text is the
-## author's own, read from RANDOM_EVENTS.md via StorySource; templates.csv
+## Delivers an event's scene; `cb` fires deferred. NO MODEL IS INVOLVED, ever:
+## every event story is fixed, authored prose. The text is the
+## author's own, read from the story documents via StorySource; templates.csv
 ## keeps only the per-choice outcome lines.
 ##
 ## This makes the guarantee structural rather than a data value: there is no

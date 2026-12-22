@@ -3,8 +3,8 @@ extends RefCounted
 ## `map3d_world` meta — no Terrain3D, no rivers, no layers of its own — saved
 ## in this run's own directory (tests/run_dir.gd). GameRoot's tests point
 ## every new view at it through Map3DView.world_override (a
-## GameRoot that opened the pack's real build loaded a 514 MB Terrain3D and
-## 31,911 houses, ~4 s a test, for assertions about signals and panels).
+## GameRoot that opens the pack's real build loads the whole Terrain3D and
+## every house, seconds a test, for assertions about signals and panels).
 
 const RunDir := preload("res://tests/run_dir.gd")
 const WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0],

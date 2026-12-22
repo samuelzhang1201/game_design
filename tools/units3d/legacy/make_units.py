@@ -8,18 +8,17 @@ per unit holding TWO things:
   * the retopologised, texture-baked figure, skinned to a skeleton,
   * that skeleton, carrying its actions, GARRISON, MARCH and ATTACK.
 
-There is no base (2026-09-27: 撤除所有底座; until then a separate,
-unskinned disc stood under each figure): the feet stand on z = 0.
+There is no base: the feet stand on z = 0.
 
-The retopo half is tools/map3d/retopo_houses.py's, proven on the houses:
-voxel remesh the AI's marching-cubes surface, ONE collapse pass down to the
-budget, then bake the original's albedo and normal onto the result through an
-explicit cage. Two of that script's steps are deliberately NOT here:
+The retopo half: voxel remesh the AI's marching-cubes surface, ONE collapse
+pass down to the budget, then bake the original's albedo and normal onto the
+result through an explicit cage. Two steps a house needs are deliberately NOT
+here:
 
-  * solidify() — the houses are hollow shells whose remesh needs wall
+  * solidifying — the houses are hollow shells whose remesh needs wall
     thickness. A Hunyuan character is already a closed solid; solidifying it
     inward eats the spear shaft and the fingers.
-  * strip_base_plate() — these sources came out with no ground disc at all
+  * stripping a base plate — these sources came out with no ground disc at all
     (the prompt refused one), and the pieces stand on no base anyway.
 
 Every joint position is a FRACTION of the figure's measured height, not a
@@ -54,8 +53,8 @@ def repair(ob):
     """Weld, drop degenerate faces and point every normal outward.
 
     Collapse decimation leaves slivers behind, and a face with no usable
-    normal gets a bake ray pointing anywhere at all — which is what the black
-    patches on the houses' walls were. Bone-heat weighting is just as fussy:
+    normal gets a bake ray pointing anywhere at all, which paints black
+    patches. Bone-heat weighting is just as fussy:
     a degenerate face makes its solver fail outright.
     """
     import bmesh
@@ -73,11 +72,11 @@ def repair(ob):
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.to_mesh(ob.data)
     bm.free()
-    # The last word, and not a nicety: Blender reported this mesh "not valid"
-    # and bone heat then failed to solve for a SINGLE bone on the horse — it
-    # is a warning, not an error, so the build went on and shipped a rider
-    # and a mount welded to the exporter's neutral_bone, animated and
-    # perfectly motionless. validate() is what stops that at the source.
+    # The last word, and not a nicety: on a mesh Blender calls "not valid"
+    # bone heat can fail to solve for a SINGLE bone — a warning, not an
+    # error, so the build goes on and ships a figure welded to the exporter's
+    # neutral_bone, animated and perfectly motionless. validate() stops that
+    # at the source.
     ob.data.validate(verbose=False)
     ob.data.update()
 
@@ -506,8 +505,7 @@ def lock_props(ob, spec_text, h, z0):
     the man's side, so it is welded to his torso in the source and bone heat
     flows straight into it from the chest and the hip. Half the shield then
     belongs to the arm and half to the body, and the first frame that turns
-    one against the other shears the plate in two — which is exactly what the
-    first attack render showed.
+    one against the other shears the plate in two.
 
     Pinning it to the forearm costs nothing in the pose, because no action
     turns the forearm or the upper arm on that side against each other: the
@@ -686,8 +684,7 @@ def humanoid_actions(arm, h):
     """GARRISON: a man standing his post, not a statue. ATTACK: a spear thrust.
 
     The thrust is driven by the LUNGE and the twist of the body, not by
-    swinging the arm through the shoulder. That was the first attempt and it
-    was wrong on its own terms: the spear is one rigid stick pinned to the
+    swinging the arm through the shoulder: the spear is one rigid stick pinned to the
     glove, so turning the arm pivots the whole weapon about the SHOULDER —
     well above the grip — which sends the head arcing down and back past his
     own feet and reads as a man swinging a pole, not thrusting a spear.
@@ -915,7 +912,7 @@ def main():
             log("no source for " + code)
             continue
         h = float(row["height_m"])
-        z0 = 0.0          # no base any more: the feet stand on z = 0
+        z0 = 0.0          # no base: the feet stand on z = 0
         clear()
         bpy.context.scene.render.fps = FPS
 
@@ -977,5 +974,5 @@ def main():
     log("wrote " + manifest_path)
 
 
-if __name__ == "__main__":  # model_cavalry.py imports the helpers below
+if __name__ == "__main__":  # model_cavalry.py imports the helpers above
     main()

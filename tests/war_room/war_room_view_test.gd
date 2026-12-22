@@ -21,7 +21,7 @@ func before_each() -> void:
 	view.set_active(true)
 
 
-## The sheet with the most towns inside it (v2's sheets are small: index 0 may
+## The sheet with the most towns inside it (the sheets are small: index 0 may
 ## hold none).
 func _town_sheet() -> int:
 	var best := 0

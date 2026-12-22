@@ -1,8 +1,9 @@
 class_name AudienceBackdrop
 extends Control
-## The scene behind the person in the audience window (after
-## Crusader Kings III, where a courtier stands before the room they are met
-## in). There is no room painting yet, so the scene is drawn: the location
+## The scene behind the person in the character record window
+## (character_dossier.tscn; after Crusader Kings III, where a courtier stands
+## before the room they are met
+## in). No location names a room painting yet, so the scene is drawn: the location
 ## kind's tint (LocationView.KIND_COLORS) washing down into the dark, a warm
 ## glow on the floor where the figure stands, and a vignette closing the
 ## corners. A location that names a painting in data/story/locations.csv `backdrop`
@@ -18,9 +19,8 @@ var location_code := "":
 		location_code = value
 		queue_redraw()
 
-## The glow and the vignette are smooth radial gradients
-## (second critique: the stacked rings and circles that drew them showed as
-## steps). Built once, stretched over the rect.
+## The glow and the vignette are smooth radial gradients (stacked rings and
+## circles show as steps). Built once, stretched over the rect.
 static var _vignette: GradientTexture2D
 static var _glow: GradientTexture2D
 

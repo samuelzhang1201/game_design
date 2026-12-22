@@ -251,11 +251,9 @@ def test_pick_crop_follows_the_shares():
 
 
 def test_the_footprint_is_the_house_radius_over_the_built_share():
-    """density v4 (2026-09-21): the footprint no longer grows with the
-    square root of the people at all — it is downstream of the house
+    """The footprint is downstream of the house
     cluster, which is sized from the burg's GROUP (a fixed house count and
-    that group's own per-house density), never from population. See
-    house_m2_each_capital's note in data/screens/map3d/map3d_bake.csv."""
+    that group's own per-house density), never from population."""
     rules = {"house_count_town": 40, "house_count_village": 20,
              "house_m2_each_town": 480.0, "house_m2_each_village": 520.0,
              "house_built_share": 0.53}
@@ -419,7 +417,7 @@ def test_the_edge_map_carries_each_fields_id():
 
 def test_footprint_radius_agrees_between_the_two_modules():
     """bake_houses keeps its own copy so it can stand alone; the two must
-    never drift (density v4: house_radius_m too, the primitive the footprint
+    never drift (house_radius_m too, the primitive the footprint
     is derived from)."""
     import bake_houses
     import bake_world
@@ -489,7 +487,7 @@ def test_terrace_leaves_the_fringe_alone():
 
 
 def test_green_cut_moves_cliff_rock_and_soil_to_grass_by_the_cut():
-    """A port plain's cut face (R18): over its window CLIFF, ROCKY and SOIL
+    """A port plain's cut face: over its window CLIFF, ROCKY and SOIL
     weight moves to GRASS by the cut's weight; outside it nothing moves."""
     tw = np.zeros((4, 6, bw.NT), np.float32)
     tw[..., bw.CLIFF], tw[..., bw.ROCKY], tw[..., bw.SOIL], tw[..., bw.GRASS] = 0.6, 0.2, 0.1, 0.1
@@ -506,7 +504,7 @@ def test_green_cut_moves_cliff_rock_and_soil_to_grass_by_the_cut():
 
 
 def test_split_variants_moves_weight_only_within_a_class():
-    """Spec 2026-10-12-ground-detail-textures: the grass's weight goes to its
+    """split_variants: the grass's weight goes to its
     meadows below variant_upland_lo_m and to the upland turfs above
     variant_upland_hi_m, the crops' to the two crops; each class keeps its
     total, so the colour map is unchanged, and every other layer is untouched."""
@@ -548,7 +546,7 @@ def test_a_split_class_still_wins_its_vertex():
 
 
 def test_a_valley_starts_in_a_notch():
-    """river_fade (spec 2026-10-13-landform-rework): the first head_v
+    """river_fade: the first head_v
     vertices of a course hold only head_share of the reach, so 20 vertices
     beside the source is already full (reach 40 x 0.25 = 10) while beside the
     body 20 vertices is still mid-fade."""
@@ -584,7 +582,7 @@ def test_a_concave_bank_is_gentle_by_the_water():
 
 
 def test_stream_power_one_implicit_step():
-    """Architect's hand values (spec 2026-10-13-landform-rework): a chain of 4
+    """Hand-worked values: a chain of 4
     cells, dx 100, k 10, m 0.5, heights [300, 200, 100, 0], the outlet held,
     drained area [1, 2, 3, 4]: F = k sqrt(A) / dx, worked from the outlet."""
     h = np.array([[300.0, 200.0, 100.0, 0.0]])

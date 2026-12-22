@@ -4,8 +4,8 @@ extends Button
 ## THE WAR TABLE's council seal: ENTER THE COUNCIL, the screen's one primary
 ## action, as a red wax seal pressed with the crown (its wax_* exports). The
 ## whole of it is the button; hover warms the wax, a press sinks it. Its text
-## stays the order (tests read it) but is no longer written on a tag under
-## it: the order is the seal's tooltip.
+## is the order (tests read it) but is never drawn: the player reads it in
+## the seal's tooltip.
 ##
 ## Under it stands THE COUNCIL: every sitting councillor's miniature in a brass ring, in seat
 ## order, those this month's report would have speak (ConversationBeats.waiting)
@@ -54,8 +54,8 @@ var session: Session
 ## While anyone waits, the others are drawn this much toward the table's
 ## shade, so the waiting stand out by light, not only by their ring.
 @export_range(0.0, 1.0) var quiet_dim := 0.3
-## The cream bubble that rises under the first councillor with a matter
-##how long
+## The cream bubble that rises under the first councillor with a matter:
+## how long
 ## after they are marked it starts, how long it takes to rise, its gap under
 ## the miniature, and its slow float once up.
 @export var bubble_delay_s := 0.6
@@ -82,7 +82,7 @@ func _enter_tree() -> void:
 
 ## `ids` heard this tick in `s` (an audience, a council that opened itself);
 ## with `all`, every minister of the tick's report. The record is the
-## session's (Session.heard_*), not the process's (#513 step 4).
+## session's (Session.heard_*), not the process's.
 static func hear(s: Session, tick: int, ids: Array, all := false) -> void:
 	if s.heard_tick != tick:
 		s.heard_tick = tick
@@ -211,7 +211,8 @@ func _place_bubble() -> void:
 	_bubble.tail_x = c.x - x
 	_bubble.pivot_offset = Vector2(_bubble.tail_x, 0.0)
 
-## Play was pressed with a matter unheard: the bubble rises again.
+## The bubble rises again for a matter still unheard (ShellDay, at a month's
+## end with an event waiting).
 func nudge() -> void:
 	if not _waiting.is_empty():
 		_show_bubble(_waiting[0], true)
@@ -331,8 +332,8 @@ func _closed(pts: PackedVector2Array) -> PackedVector2Array:
 	out.append(pts[0])
 	return out
 
-## The council as round miniatures in brass rims (the approved mock's council
-## miniatures), lit from the upper left like every piece on the table; the
+## The council as round miniatures in brass rims,
+## lit from the upper left like every piece on the table; the
 ## waiting ones ringed in gold with a drop of the seal's wax on the ring.
 func _draw_minis() -> void:
 	var cs := mini_centres()

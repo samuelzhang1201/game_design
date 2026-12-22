@@ -5,23 +5,21 @@ extends StyleBox
 ##
 ## Godot's StyleBoxTexture ties them together — it draws one texture pixel per
 ## design pixel — so a 20-design-px corner can only ever sample a 20 px region
-## of the plate. On a 1280x720 window (canvas_items stretch over a 640x360
-## base, so a canvas scale of 2) that is a 2x upscale and the ornament goes
-## soft. Every other asset in the game is authored for that scale and lands at
-## 1:1 or better: 96 px portrait chips in 48 design px, a 256 px settlement in
-## 40, a 1008 px menu frame in 360. The panel was the one exception, and it
-## was an exception only because of this coupling.
+## of the plate. The UI is laid out at 1280x720 and stretched to the window
+## (canvas_items), so on a larger one that is an upscale and the ornament goes
+## soft.
 ##
-## Here a 475 px plate draws a 20-design-px corner: 75 source px into 40 real
-## px, downsampled, crisp — and the hand-drawn ornament survives, which is
-## what drawing the border in code would have cost.
+## Here a 475 px plate's corner is 75 source px drawn into 40 design px
+## (UiPalette.PANEL_ART_SOURCE_INSET, PANEL_ART_INSET): crisp up to nearly
+## twice the design size, and the hand-drawn ornament survives, which drawing
+## the border in code would cost.
 
 @export var texture: Texture2D = null
 ## How much of the plate is corner, in TEXTURE px.
 @export var source_inset := 75.0
 ## How much of the drawn box is corner, in DESIGN px.
 @export var draw_inset := 20.0
-## Drawn first, under the plate: the bright card, when the
+## Drawn first, under the plate: the card, when the
 ## plate is the ornament alone — its rules and corner flourishes on a clear
 ## ground — rather than the whole vellum sheet. null draws the plate only.
 @export var base: StyleBox = null
@@ -29,8 +27,7 @@ extends StyleBox
 ## which disappear on the dark theme's card, so it is drawn multiplied by this.
 ## White draws the art as it is.
 @export var tint := Color.WHITE
-## The card's material (after the UI critique: the flat
-## card read cheap): a seamless grain tiled over the body at `grain_px` design
+## The card's material: a seamless grain tiled over the body at `grain_px` design
 ## px a texel and `grain_alpha`, a light-to-dark shade from top to bottom, and
 ## an inner hairline `inner_inset` in from the edge. All zero draws nothing.
 @export var grain: Texture2D = null
@@ -42,7 +39,7 @@ extends StyleBox
 @export var shade_bottom := 0.0
 @export var inner_rule := Color(0, 0, 0, 0)
 ## The light that the grain's bright half and the top shade are laid in: warm
-## parchment, so the leather stays brown (white laid over it greyed it).
+## parchment, so the leather stays brown (white laid over it greys it).
 @export var light := Color(1.0, 0.88, 0.68)
 @export var inner_inset := 4.0
 

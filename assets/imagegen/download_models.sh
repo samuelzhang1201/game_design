@@ -1,26 +1,25 @@
 #!/usr/bin/env bash
 # Download the open-weight text-to-image models behind generate.py's
-# zimage / qwen2512 / qwen2512fast presets into the folder Comfy Desktop reads
+# qwen2512 / qwen2512fast / qwenedit / qwenedit_fast presets into the folder Comfy Desktop reads
 # models from (~/ComfyUI-Shared/models), and install the Python deps of the
 # ComfyUI-GGUF node (installed into custom_nodes/ComfyUI-GGUF).
 #
-#   bash assets/imagegen/download_models.sh           # the Qwen stacks, ~35 GB
+#   bash assets/imagegen/download_models.sh           # both Qwen stacks below
 #   bash assets/imagegen/download_models.sh qwen      # Qwen-Image-2512 stack only, ~35 GB
 #   bash assets/imagegen/download_models.sh qwenedit  # Qwen-Image-Edit-2511 (+ the qwen stack's encoder/VAE), ~18 GB more
 #
 # Resumable: re-run after an interruption and curl continues each .part file.
-# Every model here is Apache 2.0 (checked 2026-09-24; see the Claude project doc
-# claude/t2i-model-evaluation-2026-09.md). Restart ComfyUI afterwards so it
+# Every model here is Apache 2.0 (checked 2026-09-24). Restart ComfyUI afterwards so it
 # loads the GGUF node. Runs on macOS (uses BSD stat).
 set -euo pipefail
 # Z-Image never runs on the Mac: its weights live on the
 # Windows desktop's Comfy Desktop, where generate.py sends every --model zimage
-# job (ZIMAGE_URL). This script no longer fetches them.
+# job (ZIMAGE_URL). This script does not fetch them.
 MODELS="${COMFY_MODELS:-$HOME/ComfyUI-Shared/models}"
 # Comfy Desktop runs ComfyUI from ComfyUI/.venv (created by uv from
 # standalone-env, include-system-site-packages = false), so node deps must go
-# into THAT venv. It has no pip, so uv installs into it. (2026-09-24 fix: the
-# first version installed into standalone-env, which ComfyUI never imports.)
+# into THAT venv. It has no pip, so uv installs into it; ComfyUI
+# never imports what is installed into standalone-env.
 PY="${COMFY_PY:-$HOME/ComfyUI-Installs/GameDev/ComfyUI/.venv/bin/python}"
 UV="${COMFY_UV:-$HOME/ComfyUI-Installs/GameDev/standalone-env/bin/uv}"
 WHAT="${1:-all}"

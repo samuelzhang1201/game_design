@@ -8,7 +8,7 @@ extends RefCounted
 ## (build_world.gd runs build_scene(), puts the scene in the tree, then
 ## import_into() and saves).
 ## The ground wears the Poly Haven sets (textures/, packed by
-## pack_textures.py) plus the ambientCG Cliff. No trees yet.
+## pack_textures.py) and the aerial pictures (pack_aerial.py).
 ## The root carries `map3d_world` metadata (scale, origin, canvas, sea level,
 ## format_version): Map3DView reads it rather than the git-ignored, .gdignored
 ## bake/. The build is DATA only — no sun, sky, sea or cameras.
@@ -21,44 +21,42 @@ static var map_id := ""
 # texture ids. No per-texture tint: bake_world.py's colour map carries every
 # colour, so the far view and the near view agree.
 const TEXTURES := [
-	# the escarpments (a new top-down, warm rock; T-73,
-	# tools/map3d/pack_aerial.py) at 200 m: its blocks against the houses and
-	# fields — at 260 m the critic read them 2-3x too big, and the old crag's
-	# 533 m only suited that picture's own larger forms
-	["p3_rock_face", 120.0, 0.1, 0.0],   # a frontal rock face: projected on the steep faces; the aerial crag (T-73) laid on a vertical face read as streaks
+	# the escarpments, the tile sized so the rock's blocks sit right against the
+	# houses and fields
+	["p3_rock_face", 120.0, 0.1, 0.0],   # a frontal rock face: projected on the steep faces (an aerial picture laid on a vertical face reads as streaks)
 	["g2_meadow_a", 240.0, 0.16, 0.5],   # the meadow (low-feature variant sets; aerial pictures, tools/map3d/pack_aerial.py)
 	["dry_decay_leaves", 160.0, 0.2, 0.5],
 	["dirt_floor", 180.0, 0.16, 0.5],
-	# the upland (T-74, scree patches tens of metres across)
-	# at 350 m: at 200 m its patches read as specks and their repeat showed
+	# the upland (scree patches tens of metres across)
+	# at 350 m: at 200 m its patches read as specks and their repeat shows
 	["aerial_upland", 350.0, 0.12, 0.5],
 	["excavated_soil_wall", 240.0, 0.1, 0.0],
 	["sand_03", 120.0, 0.2, 0.0],
 	["aerial_canopy", 170.0, 0.22, 0.5],
 	["p2_snow", 220.0, 0.14, 0.0],   # snow with rock ribs
-	["g2_crop_a", 140.0, 0.18, 0.5],  # the crops (open fields): a pale straw ground the bake's colour map darkens to gold, green or tan — tools/map3d/pack_aerial.py  # the snow line — an aerial snow picture (the snow caps, tools/map3d/pack_aerial.py); was (snow_02 at 110 m, not snow_field_aerial: at 260 m its dark marks read as ink worms)
+	["g2_crop_a", 140.0, 0.18, 0.5],  # the crops (open fields): a pale straw ground the bake's colour map darkens to gold, green or tan — tools/map3d/pack_aerial.py
 	# the variant sets bake_world.split_variants spreads the grass and the crops over
 	["g2_meadow_b", 240.0, 0.16, 0.5],
 	["g2_meadow_c", 240.0, 0.16, 0.5],
 	["g2_upturf_a", 320.0, 0.16, 0.5],   # the grass on high ground
 	["g2_upturf_b", 320.0, 0.16, 0.5],
 	["g2_crop_b", 140.0, 0.18, 0.5],
-	# the high ground (phase 2 B): scree under the caps, ridges on the plateaus
+	# the high ground: scree under the caps, ridges on the plateaus
 	["p2_scree", 200.0, 0.2, 0.5],
 	["p2_ridge", 300.0, 0.25, 0.5],
 ]
 
-# Terrain3D material: demo/Demo.tscn's parameters, every one of them — a
-# fresh Terrain3DMaterial saved the rest as null and drew flat grey.
+# Terrain3D material: every parameter the plugin's demo scene sets — a
+# fresh Terrain3DMaterial saves the rest as null and draws flat grey.
 const SHADER_PARAMS := {
 	"bias_distance": 512.0,
-	# softer than the demo's 0.85: the texture change
-	# between two 20 m vertices stepped every field's rim into a crenellation;
-	# 0 (ranked blind against 0.35 and 0.1): at 0.35 the
-	# height blend still left a speckled fringe along every field edge
+	# softer than the demo's 0.85, where the texture change
+	# between two 20 m vertices steps every field's rim into a crenellation;
+	# 0, since at 0.35 the
+	# height blend still leaves a speckled fringe along every field edge
 	"blend_sharpness": 0.0,
 	"depth_blur": 0.0,
-	# dual scale: grass far away at 0.3x its tile, near/far past the rig's 800 m
+	# dual scale: grass far away at 0.3x its tile, near/far well past the closest zoom
 	"dual_scale_far": 4000.0,
 	"dual_scale_near": 1200.0,
 	"dual_scale_reduction": 0.3,
@@ -117,10 +115,10 @@ static func pack_to_world(world: Dictionary, px: Vector2) -> Vector2:
 ## The build's Terrain3D material: no auto shader, dual scaling, every
 ## SHADER_PARAMS value. dual_scaling goes on FIRST: its uniforms
 ## exist only once the shader carries the dual-scale code, and a parameter
-## written before that is kept as null — every build from 43d7782 on saved
-## dual_scale_* and tri_scale_reduction as null, so the shader ran its own
-## defaults (texture 0, the CLIFF, at 0.3x from 100-170 m: always, since the
-## camera never comes nearer than 400 m) and the grass was never dual-scaled.
+## written before that is kept as null: dual_scale_* and
+## tri_scale_reduction saved as null leave the shader its own
+## defaults (texture 0, the CLIFF, at 0.3x from 100-170 m) and the grass
+## never dual-scaled.
 ## The uniforms' hint_range (dual_scale_far 0..1000) is the inspector's only:
 ## 4000 reaches the renderer as written.
 static func apply_material(mat: Terrain3DMaterial) -> void:

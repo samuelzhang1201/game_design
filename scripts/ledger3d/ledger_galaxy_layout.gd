@@ -9,10 +9,10 @@ extends RefCounted
 ## first place is hashed from its id (no RNG) and passes run over sorted ids,
 ## so one snapshot always lays out the same way; a star keeps its place
 ## across snapshots — a redraw of the same stars runs no pass, one that adds
-## or drops stars only a short settle (final review I1b) — and `step` runs a
+## or drops stars only a short settle — and `step` runs a
 ## few passes at a time so the chart settles over some frames and then stops.
 ## Past ledger_galaxy_grid_min_stars a pass repels only pairs within
-## ledger_galaxy_repel_cutoff_m, found through a uniform grid (I1c). No nodes; the FORCES use no clock
+## ledger_galaxy_repel_cutoff_m, found through a uniform grid. No nodes; the FORCES use no clock
 ## (only `step_within` reads one, to stop a frame's share inside its budget).
 
 var pos: Dictionary = {}        # node id -> Vector3, where it stands now
@@ -64,8 +64,8 @@ static func jitter(id: String, r: float) -> Vector3:
 
 
 ## Takes a snapshot: every star it already placed keeps its place, a new one starts round its home star (or its cluster's
-## anchor), and a pin on a star no longer drawn is let go. What runs then
-## (final review I1b): the first chart settles fully (ledger_galaxy_passes); the same stars as before run nothing
+## anchor), and a pin on a star no longer drawn is let go. What runs then:
+## the first chart settles fully (ledger_galaxy_passes); the same stars as before run nothing
 ## more than they had left; other stars, ledger_galaxy_resettle_passes.
 func setup(repo: DataRepository, snap: Dictionary) -> void:
 	_repo = repo
@@ -266,7 +266,7 @@ const _FORWARD: Array[Vector3i] = [Vector3i(1, -1, -1), Vector3i(1, -1, 0), Vect
 	Vector3i(1, 1, 1), Vector3i(0, 1, -1), Vector3i(0, 1, 0), Vector3i(0, 1, 1), Vector3i(0, 0, 1)]
 
 
-## Repulsion between the pairs nearer than `cut` only (final review I1c): the
+## Repulsion between the pairs nearer than `cut` only: the
 ## stars dealt into cells `cut` wide in index (sorted id) order, every cell
 ## met with itself and its 13 forward neighbours (gathered once a cell, in
 ## _FORWARD's order) in the order it was first filled — the same sums in the

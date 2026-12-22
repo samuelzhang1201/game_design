@@ -1,6 +1,6 @@
 class_name Map3DAnimator
 extends RefCounted
-## The one place the 3D map starts a clip on a figure (#739, layer 2). Every
+## The one place the 3D map starts a clip on a figure. Every
 ## `AnimationPlayer.play`, `seek` and `stop` in `scripts/map3d/` is made here,
 ## so what a figure is doing changes in one class; `test_map3d_animator.gd`
 ## scans the folder and fails on a call anywhere else.

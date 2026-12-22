@@ -1,4 +1,4 @@
-"""GARRISON: standing guard (2026-09-28: 再做驻防动作). The spear's butt
+"""GARRISON: standing guard. The spear's butt
 grounded beside the right foot, the shaft upright, the right hand holding it at
 chest height (the spear slides in the fist so the butt stays on the ground);
 the shield hanging on the relaxed left arm; the feet planted, the knees soft,
@@ -82,8 +82,8 @@ def pose_g(t):
             Rab = Rc @ rot("Y", 5.0 + SHIELD_ABD)
             Rua = Rab @ rot("X", -(3.0 + SHIELD_FWD + 0.8 * breath))
             # the upper arm turned in about its own length so the shield's face comes round to the
-            # front: standing square to the camera, a piece showed its shield edge-on and lost its
-            # colour (independent critic)
+            # front: standing square to the camera, a piece shows its shield edge-on and loses its
+            # colour
             Rtw = Matrix.Rotation(math.radians(SHIELD_TURN), 3, Rua @ (REST[fa].translation - REST[ua].translation).normalized())
             Rua = Rtw @ Rua
             put(ua, Rua, ua_head)

@@ -4,9 +4,8 @@ extends SceneTree
 ##
 ## A town on a real map does not sit on untouched forest: it sits in a ring of
 ## trodden earth, yards, tracks and worked ground that fades outward into the
-## countryside. Drawing the settlement art straight onto green ground is what
-## made it read as a sticker. This bakes the field the ground shader needs to
-## make that ring itself:
+## countryside. Settlement art drawn straight onto green ground reads as a
+## sticker. This bakes the field a ground shader needs to make that ring itself:
 ##
 ##   world_settlement_distance.png   every pixel its distance IN KM to the
 ##                                   nearest settlement's worked ground, L8,

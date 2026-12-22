@@ -1,8 +1,8 @@
 extends SessionTest
-## THE WAR TABLE (B3 + C1's bookmarks): the main screens laid out as objects
+## THE WAR TABLE: the main screens laid out as objects
 ## on an oak table. These hold the pieces that carry meaning — the switch, the
-## paper ink, the bookmark colours as data, the report that no longer runs
-## under the bottom bar, the seal as the one primary action — not the look,
+## paper ink, the bookmark colours as data, the report that ends above
+## the bottom bar, the seal as the one primary action — not the look,
 ## which the snapshots judge.
 
 func _root() -> GameRoot:
@@ -126,9 +126,9 @@ func test_the_seal_shows_who_waits_until_the_council_is_entered() -> void:
 	seal.refresh()
 	assert_eq(seal.waiting_ids().size(), 0, "entering the council hears them")
 
-## (plan A, A2): the whole council stands in a row by the
+## The whole council stands in a row by the
 ## seal in seat order, each miniature naming its councillor; the order is the
-## seal's tooltip, no longer words under it.
+## seal's tooltip, not words under it.
 func test_the_council_stands_in_a_row_by_the_seal() -> void:
 	var r := _root()
 	var court := _court(r)
@@ -154,7 +154,7 @@ func test_the_council_stands_in_a_row_by_the_seal() -> void:
 	assert_eq(seal.councillor_at(Vector2(seal.size.x - seal.seal_px * 0.5, seal.seal_px * 0.5)), "",
 		"the seal itself is no councillor")
 
-## (b): a click on a councillor's miniature opens an audience
+## A click on a councillor's miniature opens an audience
 ## with them alone; waving them on returns to the court.
 func test_a_councillor_miniature_opens_an_audience() -> void:
 	var r := _root()
@@ -175,7 +175,7 @@ func test_a_councillor_miniature_opens_an_audience() -> void:
 	await wait_process_frames(2)
 	assert_true(r.current_screen is CourtScreen, "waving them on returns to the court")
 
-## after the opening narration the reign does not run into
+## After the opening narration the reign does not run into
 ## its first event; the event waits on the table with its presenter marked,
 ## and clicking the presenter brings it before the crown.
 func test_the_first_event_waits_with_its_presenter() -> void:
@@ -257,7 +257,7 @@ func test_the_stewards_accounts_lead_to_a_manors_card() -> void:
 	assert_eq(court.detail_panel().shown_manor(), site, "on the manor where the mill can stand")
 
 
-## An event no longer takes the
+## An event does not take the
 ## screen — the table stays and the event's presenter (event_presenters.csv by
 ## id, then category) is marked; and an unheard matter never stops time — days pass and the matter still waits.
 func test_a_months_event_waits_on_the_table_while_time_runs() -> void:
@@ -280,8 +280,8 @@ func test_a_months_event_waits_on_the_table_while_time_runs() -> void:
 	seal.refresh()
 	assert_eq(seal.bubble_for(), String(session.kernel.state.council["chaplain"]))
 
-## No compass lies on the table any
-## more (the map draws its own at its top-left), so the report's column runs
+## No compass lies on the table
+## (the map draws its own at its top-left), so the report's column runs
 ## on down to the screen's foot margin, clear of every bookmark.
 func test_the_report_runs_down_where_the_compass_lay() -> void:
 	var was := get_tree().root.size
@@ -308,8 +308,8 @@ func test_the_report_runs_down_where_the_compass_lay() -> void:
 
 func test_a_tooltip_over_the_paper_keeps_the_chip_light_ink() -> void:
 	# Godot resolves a tooltip's label through the HOVERED control's theme,
-	# and TooltipLabel falls back to Label — the paper's dark ink drew the
-	# town card's icon tooltips dark on their dark chip.
+	# and TooltipLabel falls back to Label — the paper's dark ink would draw
+	# the town card's icon tooltips dark on their dark chip.
 	var holder := Control.new()
 	holder.theme = WarTable.paper_theme()
 	var tip := Label.new()

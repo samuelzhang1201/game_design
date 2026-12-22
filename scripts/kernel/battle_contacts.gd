@@ -143,7 +143,7 @@ static func join(repo: DataRepository, state: GameState, battle_id: int, code: S
 	return true
 
 
-## Find the day's contacts (§4.1) and start or join battles; fights no round.
+## Find the day's contacts and start or join battles; fights no round.
 static func detect_contacts(repo: DataRepository, state: GameState) -> void:
 	detect(repo, state, [])
 
@@ -527,7 +527,7 @@ static func _decline(state: GameState, p: String, f: String, b: Dictionary, reas
 		"town": String(b.town), "place_x_m": int(b.place_x_m), "place_y_m": int(b.place_y_m), "reason": reason})
 
 
-## The day's battles (§4.1): contacts, then one round for every battle in id
+## The day's battles: contacts, then one round for every battle in id
 ## order, then who leaves and which battles end; then today's delivered
 ## stances take hold. Returns the day's events, for the battle report:
 ## {kind: "start", battle_id, att, def, town, place_x_m, place_y_m},

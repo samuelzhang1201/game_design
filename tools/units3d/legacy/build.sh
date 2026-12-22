@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the 3D military units and photograph them. See README.md.
+# Build the 3D military units and photograph them. See ../README.md.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 BLENDER="${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}"

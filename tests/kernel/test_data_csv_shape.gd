@@ -3,9 +3,8 @@ extends GutTest
 ## than the fields code actually reads (`required_cols`) — a row with MORE
 ## columns than the header (a stray unquoted comma splitting a notes field
 ## in two) parses "successfully" and just has its tail silently dropped,
-## since parse_csv only ever indexes header.size() fields off the line. That
-## bit twice: data/missive_art.csv's `board` row and the balance table's
-## `map3d_sun_yaw_deg` row. This scans every data CSV in the scene folders
+## since parse_csv only ever indexes header.size() fields off the
+## line. This scans every data CSV in the scene folders
 ## (not data/maps/<id>/, whose pack tables are a different shape and are read
 ## by other code) with the same quote-aware line reader DataRepository uses
 ## (FileAccess.get_csv_line) and fails, naming file, line and field count,

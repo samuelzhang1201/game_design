@@ -1,5 +1,5 @@
 extends GutTest
-## MilitaryCohort (#490, M3): the typed cohort reads and writes the same saved
+## MilitaryCohort: the typed cohort reads and writes the same saved
 ## record, copies apart, and is written only by its owners.
 
 const Corpus := preload("res://tests/state_corpus.gd")

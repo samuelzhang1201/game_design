@@ -1,8 +1,7 @@
 class_name CourtScreen
 extends ReignScreen
-## Court screen (replaces CouncilScreen): the trimmed order screen. All
-## minister speech, briefing, and event resolution now happen on the
-## conversation stage before GameRoot ever switches here — this screen is
+## Court screen: the order screen. The ministers speak and events are told on
+## the conversation stage — this screen is
 ## numbers + orders only. Layout (ScreenLayout): the realm's
 ## own information in the LEFT column, the BRIGHT map in the middle, and a
 ## RIGHT slot that is empty by default — the council column (the court
@@ -11,13 +10,13 @@ extends ReignScreen
 ##
 ## The columns divide by kind: the LEFT column
 ## holds FACTS — the realm dashboard, the hovered country, the host while
-## the military layer is on, and the card of whatever the player clicks on
+## it is open, the Manor Master, and the card of whatever the player clicks on
 ## the map — and the RIGHT slot holds PEOPLE AND TALK, the council. So a
 ## map click never displaces the council, and _refresh_left decides which
-## of the four holds the left column.
+## of them holds the left column.
 
 
-## A councillor's miniature by the seal was clicked: GameRoot
+## A councillor's miniature by the seal was clicked: the shell
 ## takes the player to the conversation stage for an audience with them.
 signal audience_requested(id: String)
 
@@ -38,7 +37,7 @@ var _suggestion_buttons: Array = []
 var _country_panel: CountryPanel
 ## The clicked map element's fact card, in the left column.
 var _detail: MapDetailPanel
-## The left column's default content: the realm dashboard.
+## The realm's card in the left column, up while the Crown asks for it.
 var _dashboard: RealmDashboard
 var _manor_master: ManorMasterPanel
 var _manor_view := false
@@ -48,8 +47,8 @@ var _realm_view := false
 var _left_shown: Control
 
 
-## The screen's look lives in scenes/screens/court.tscn and is edited in the editor
-##THE WAR TABLE's oak (%Table), the map's vellum sheet,
+## The screen's look lives in scenes/screens/court.tscn and is edited in the
+## editor: THE WAR TABLE's oak (%Table), the map's vellum sheet,
 ## the steward's report, the council's wax seal,
 ## the council column's leather. _ready fetches the nodes and wires signals;
 ## log lines and suggestion buttons are spawned at runtime below. Under
@@ -94,7 +93,7 @@ func _ready() -> void:
 	%SpyOrders.follow(_map3d, %ArmyOrders)
 	_detail.visibility_changed.connect(_refresh_left)
 	# The host opens from a regiment's card and closes back
-	# (the MILITARY tab is gone; the regiments are always on the map).
+	# (the regiments are always on the map).
 	_detail.host_requested.connect(func() -> void:
 		_detail.show_card({})
 		set_military_view(true))
@@ -135,7 +134,7 @@ func _dress_leather() -> void:
 	add_child(_handle)
 
 ## What holds the right slot: "" (nothing) or "council". The detail card
-## lives in the left column, so it never competes for this (ruling).
+## lives in the left column, so it never competes for this.
 var _right := ""
 var _handle: Button
 ## The table between the map and the council column while it is open, design
@@ -187,7 +186,7 @@ func toggle_realm_card() -> void:
 	_refresh_left()
 
 
-## The MANORS tab (GameRoot): the Manor Master takes the left column while
+## The MANORS tab (GameShell): the Manor Master takes the left column while
 ## the manors are coloured by house on the map (MANOR_SYSTEM.md §6).
 func set_manor_view(on: bool) -> void:
 	_manor_view = on
@@ -246,10 +245,10 @@ func detail_panel() -> MapDetailPanel:
 func dashboard() -> RealmDashboard:
 	return _dashboard
 
-## Post-conversation court entry: numbers + orders only, speech already
-## happened on the conversation stage. Called by GameRoot after the
-## conversation scene finishes (see game_shell.gd's _on_conversation_finished),
-## and with null after loading a save (no report survives a save: the court
+## Court entry: numbers + orders only, speech
+## happens on the conversation stage. Called after the
+## conversation scene finishes (GameShell._on_conversation_finished),
+## and with null after loading a save (GameRoot; no report survives a save: the court
 ## reconvenes without suggestions until the next tick).
 func enter_court(report: TickReport) -> void:
 	if report == null:
@@ -263,9 +262,6 @@ func enter_court(report: TickReport) -> void:
 func top_bar() -> TopBar:
 	return %TopBar
 
-## The map panel's own Control: GameRoot centres the
-## spy report dialog over it, the way conversation_scene.gd already exposes
-## its own %MapPanel.
 ## The left column (the FACTS column, invariant 10): the WAR ROOM widens over it.
 func left_column() -> PanelContainer:
 	return %LogPanel
@@ -290,7 +286,7 @@ func _render_suggestions(report: TickReport) -> void:
 		var sug: Dictionary = report.suggestions[i]
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
-		# Mock-style lettered response ("A. Raise the levies"), left-aligned.
+		# A lettered response ("A. Raise the levies"), left-aligned.
 		b.text = "%s.  %s" % [char(65 + i), TemplateVoicer.line_for(session.kernel.data,
 			"pitch_" + String(sug["pitch_key"]), [],
 			session.kernel.state.tick, {"tradeoff": ""}).strip_edges()]
@@ -364,7 +360,7 @@ func _on_place_asked(text: String) -> void:
 	free_text.caret_column = text.length()
 	free_text.grab_focus()
 
-## Ported from conversation_scene.gd: a kept promise rides along as a
+## As ConversationScene's: a kept promise rides along as a
 ## pseudo-effect on the outcome (metric == "promise" - see
 ## ActionSystem.execute's promise loop), with no template lookup of its own;
 ## its reason string IS the line ("a promise kept: <label>"), so it's

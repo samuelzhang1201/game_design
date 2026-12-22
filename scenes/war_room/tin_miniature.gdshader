@@ -1,5 +1,4 @@
-// A painted tin miniature (spec 2026-10-01-war-room-design
-// §3): the model's own albedo posterised into a few flat paint colours, its
+// A painted tin miniature: the model's own albedo posterised into a few flat paint colours, its
 // raised edges worn through to grey tin, under a thin varnish. The levels,
 // the wear and the tin colour are bound from balance.csv / war_palette.csv
 // by WarPieces; the defaults here only keep an unbound material sane.
@@ -26,7 +25,7 @@ void fragment() {
 		base *= texture(albedo_tex, UV).rgb;
 	}
 	// posterised in display (sRGB) space: a linear step crushes every dark paint
-	// on the units' atlases to black (art pass 2026-10-01)
+	// on the units' atlases to black
 	vec3 shown = pow(max(base, vec3(0.0)), vec3(1.0 / 2.2));
 	vec3 painted = pow(floor(shown * levels + 0.5) / levels, vec3(2.2));
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), rim_power);

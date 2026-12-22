@@ -1,25 +1,22 @@
-// The 3D map's sea: the
-// 2D map's four bands by distance from the shore — the pack's
+// The 3D map's sea: far out, flat bands by distance from the shore — the pack's
 // world_sea_distance.png, every pixel its distance to land in pack px, 0 on
 // land — found by mapping world XZ back to pack px; slow drifting ripples;
 // the sky by fresnel; and a fade to clear at the shore so the smooth coast
 // shows through the shallows. One plane, one draw call; near the coast it
 // reads the depth buffer for the ground under it (shore_depth_m).
 //
-// Lit as an ordinary albedo, the bands read as saturated tropical cyan against the
-// 2D map's muted scheme — a spatial material's ALBEDO is fully relit (sun +
-// sky ambient + a specular highlight), which brightens and desaturates a
-// flat band colour well past what it reads as on the unlit 2D map. Most of
-// the band colour now goes out through EMISSION (a straight, unlit
-// passthrough — matches the flat 2D paint) and only a small share through
-// ALBEDO/SPECULAR (emission_share, roughness, specular, all balance.csv),
+// Lit as an ordinary albedo, the bands read as saturated tropical cyan: a
+// spatial material's ALBEDO is fully relit (sun + sky ambient + a specular
+// highlight), which brightens and desaturates a flat band colour well past
+// what it is. So most of the band colour goes out through EMISSION (a
+// straight, unlit passthrough) and only a small share through
+// ALBEDO/SPECULAR (emission_share, roughness, specular, all water_sea.tres),
 // so the water still catches a highlight and shows the ripple normal map
-// without being relit into a different colour. The canvas-edge seam (a
-// hard 1px jump where world_sea_distance.png's valid area ends and the
-// extended plane begins, caught by the independent visual critic) is fixed
-// by clamping the sample to the canvas and adding the straight-line
-// distance beyond it, so `d` grows continuously past the edge instead of
-// jumping straight to the 255 cap; past horizon_fade_px it also mixes
+// without being relit into a different colour. world_sea_distance.png ends at
+// the canvas and the plane runs far past it: the sample is clamped to the
+// canvas and the straight-line distance beyond it added, so `d` grows
+// continuously past the edge instead of jumping (a hard 1px seam) to the 255
+// cap; from horizon_fade_start_px on it also mixes
 // toward the sky colour so the extended plane reads as haze, not a wall of
 // flat colour, if it is ever framed.
 shader_type spatial;
@@ -52,48 +49,45 @@ uniform float specular = 0.12;
 uniform float fresnel_sky_mix = 0.25;
 uniform float horizon_fade_start_px = 1500.0;
 uniform float horizon_fade_end_px = 6000.0;
-// Near-zoom water (final review): up close the 900 m
-// ripple is flat for a whole screen and the sea read as milky jade. A
+// Near-zoom water: up close the ripple_m
+// swell is flat for a whole screen and alone reads as milky jade. A
 // second, fine ripple layer (ripple_near_m) crossfades in as the camera
 // comes closer than ripple_lod_far_m, fully in by ripple_lod_near_m; the
 // ripples also modulate the EMISSION (ripple_emission_gain) — emission is
-// most of the colour, so without this they only showed in the small lit
+// most of the colour, so without this they would only show in the small lit
 // share — and the lit share grows up close (emission_share_near) so the
 // sun's highlight reads. All of it is weighted by the same near factor, so
-// the far bands (24 km) are exactly what they were.
+// the far bands do not change with it.
 uniform float ripple_near_m = 40.0;
 uniform float ripple_lod_near_m = 1500.0;
 uniform float ripple_lod_far_m = 8000.0;
 uniform float ripple_emission_gain = 0.1;
 uniform float emission_share_near = 0.6;
 // The shore's alpha fade reads `d` off a 50 m-per-texel distance map, so up
-// close the waterline is a chain of straight 50 m facets. A fixed world
-// noise warps `d` by up to shore_warp_px (pack px) before the fade — a
-// stopgap until a finer coast coverage map exists.
+// close the raw waterline is a chain of straight 50 m facets. A fixed world
+// noise warps `d` by up to shore_warp_px (pack px) before the fade.
 uniform float shore_warp_px = 0.5;
 uniform float shore_warp_m = 160.0;
-// The finer coast (the square grass edges beside a river's
-// mouth): within shore_reach_px of the map's coast the sea is also drawn
+// The finer coast (beside a river's
+// mouth above all): within shore_reach_px of the map's coast the sea is also drawn
 // wherever the real ground lies under its surface — read from the depth
 // buffer, whole by shore_depth_m of water — so the waterline follows the
 // terrain's own 20 m contour. Off the raster alone, the carved banks beside
-// a mouth sank under the sea's level where the map said land, and the land
-// showed cut in 50 m blocks: a right-angled notch and a dead-straight shore.
+// a mouth sink under the sea's level where the map says land, and the land
+// shows cut in 50 m blocks: a right-angled notch and a dead-straight shore.
 // Near only, gone by a camera shore_depth_far_m away: far out Terrain3D
-// draws a coarser mesh whose ground dipped under the beaches and drowned
+// draws a coarser mesh whose ground dips under the beaches, which would drown
 // the pale shore ring the far view keeps.
 uniform float shore_reach_px = 3.0;
 uniform float shore_depth_m = 1.0;
 uniform float shore_depth_far_m = 12000.0;
 uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
-// NATURAL WATER NEAR, BANDS FAR (the look route's Phase 3,
-// spec 2026-09-24-map3d-humankind-look-gap §2.6): `natural` (0..1, set by
+// NATURAL WATER NEAR, BANDS FAR: `natural` (0..1, set by
 // the layer from the camera's distance) crossfades the flat bands into
 // natural water — a continuous shallow -> mid -> deep gradient by distance
 // from the shore, mostly LIT (a small emission share, a glossy surface) so
 // it takes the sun's highlight and the sky's reflection, with a line of
-// drifting foam along the shore. At natural 0 the bands are exactly what
-// they were.
+// drifting foam along the shore. At natural 0 only the bands are drawn.
 uniform float natural = 0.0;
 uniform vec4 nat_shallow : source_color = vec4(0.24, 0.5, 0.52, 1.0);
 uniform vec4 nat_mid : source_color = vec4(0.12, 0.33, 0.45, 1.0);
@@ -155,16 +149,12 @@ void fragment() {
 	float foam_line = (1.0 - smoothstep(0.0, foam_px, d)) * smoothstep(0.45, 0.8, foam_noise)
 		* smoothstep(0.35, 0.65, foam_break);
 	// only where the map's own coast drew the sea: on the water the finer
-	// coast adds (shore_depth_m) the line lay on the ground the map calls land
+	// coast adds (shore_depth_m) the line would lie on the ground the map calls land
 	foam_line *= sea_shore_alpha(ripples, v_xz, d, shore_fade_px, shore_warp_px, shore_warp_m);
 	cn = mix(cn, foam.rgb, clamp(foam_line * foam_strength, 0.0, 1.0));
-	// The palette colours arrive RAW (a Color uniform set from GDScript
-	// passes straight through under GL Compatibility), and the environment's
-	// Filmic tonemap LIFTS a flat EMISSION colour (0.5 -> 162/255), more in
-	// the darker channels. emission_gamma (> 1 darkens the darker channels
-	// more) undoes that lift well enough to land back near the flat 2D hex
-	// (final review, 2026-09-18: fitted by sampling rendered bands
-	// against the palette at 24 km; refit it if the tonemap changes).
+	// The environment's tonemap changes a flat EMISSION colour; emission_gamma
+	// (> 1 darkens the darker channels more) offsets it. It is fitted by eye and
+	// by sampling rendered bands: refit it if the tonemap changes.
 	float slope = clamp((n.x - n.y) * 2.0, -1.0, 1.0);
 	vec3 albedo;
 	vec3 emission;

@@ -1,4 +1,4 @@
-// A BROKEN supply line on the WAR ROOM's sheet (WarSupplyFlow.broken_lines;):
+// A BROKEN supply line on the WAR ROOM's sheet (WarSupplyFlow.broken_lines):
 // a FRONT line — its town ahead of the column — inked as
 // dark dashes from its town along the road, stopping short of the column's
 // piece, and a solid tick across the road where it breaks. The mesh is the

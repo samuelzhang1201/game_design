@@ -170,8 +170,8 @@ func test_the_chart_stand_sits_under_the_chart() -> void:
 	assert_lte(box.size.x, quad.x, "no wider than the chart")
 
 
-## Item 7: four markers stand by the chart. Phase E7 authors Marker2..4 as siblings of
-## %Marker and assigns tray_markers; pending until then, so the step is not forgotten.
+## Four markers stand by the chart: %Marker and its siblings Marker2..4, assigned to
+## the view's tray_markers; pending in a scene that has fewer.
 func test_four_tray_markers_are_authored() -> void:
 	if view.tray_markers.size() < 4:
 		pending("Phase E7: author Marker2-4 beside %%Marker and assign tray_markers (has %d)" % view.tray_markers.size())

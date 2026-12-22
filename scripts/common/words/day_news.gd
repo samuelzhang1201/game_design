@@ -1,7 +1,7 @@
 class_name DayNews
 extends RefCounted
-## The news bar's lines for one completed day, from its
-## the kernel's advance_day result, in the order they are said: works completed, the
+## The news bar's lines for one completed day, from the
+## kernel's advance_day result, in the order they are said: works completed, the
 ## columns that arrived (they march before the couriers ride, TickEngine),
 ## the couriers, the supply lines, buildings newly idle, the month's hazards,
 ## the raids. The works' milestones are ShellDay's (announce_milestones).
@@ -16,9 +16,9 @@ static func lines(data: DataRepository, state: GameState, out: Dictionary) -> Ar
 			said.append(Words.text(data, state, arrived))
 	said.append_array(Words.each(data, state, CourierSystem.news(data, out.get("couriers", []))))
 	# a supply line broken because its town now lies ahead of the column,
-	# and flowing again (ruling 20 kept daily): said once each
+	# and flowing again (checked daily): said once each
 	said.append_array(Words.each(data, state, SupplyLines.news(data, state, out.get("supply", []))))
-	# A building that first stands idle for want of inputs (M5), once.
+	# A building that first stands idle for want of inputs, once.
 	for w: Dictionary in out.get("idled", []):
 		said.append(Words.say(data, state, "ui.news.stands_idle", {"what": __building(data, w),
 			"where": MapManors.label_of(data, int(w["cell"])), "how": IndustrySystem.idle_words(w["missing"] as Array)}))

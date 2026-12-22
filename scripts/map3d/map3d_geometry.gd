@@ -79,9 +79,9 @@ static func pitch_for(distance: float, min_d: float, max_d: float, near_deg: flo
 ## stands clear of the ground: every point of its sight line at share s from
 ## the target to the camera at least `clear_m` * s over `height_fn(xz)`.
 ## `pitch_deg` when that already holds, else steepened by `step_deg` until it
-## does, no further than `limit_deg`. The oblique near pitch put the camera
-## INSIDE a ridge behind the target: the hill, seen from within,
-## was culled away and a trail over it crossed the view as a black streak.
+## does, no further than `limit_deg`. Unsteepened, the oblique near pitch can
+## put the camera INSIDE a ridge behind the target: the hill, seen from within,
+## is culled away and a trail over it crosses the view as a black streak.
 ## Steepening keeps the target and the distance, so the scale bar holds.
 static func clear_pitch(target: Vector3, distance: float, yaw_deg: float, pitch_deg: float,
 		height_fn: Callable, clear_m: float, step_deg: float, samples: int, limit_deg := -89.0) -> float:
@@ -172,13 +172,10 @@ static func zoom_ceiling_m(zoom_max_m: float, max_units: float, units_per_metre:
 		fov_deg, view_height_px))
 
 
-## A value counted DOWN `share` of the way from `ceiling` toward `floor` —
-## the settlement dot's near threshold uses this (replacing
-## an absolute metres value that once sat past an unreachable ceiling), but
-## the maths itself names neither: share 0 returns `ceiling`, 1 returns
-## `floor`. Pure and generic on purpose, so its name cannot be mistaken for
-## settlement_dot_min_view_m below, which is the one settlement-specific
-## reader.
+## A value counted DOWN `share` of the way from `ceiling` toward `bottom`:
+## share 0 returns `ceiling`, 1 returns `bottom`. Pure and generic on purpose,
+## so its name cannot be mistaken for settlement_dot_min_view_m below, which is
+## the one settlement-specific reader.
 static func threshold_from_share(ceiling: float, bottom: float, share: float) -> float:
 	return ceiling - share * (ceiling - bottom)
 
@@ -187,12 +184,9 @@ static func threshold_from_share(ceiling: float, bottom: float, share: float) ->
 ## map3d_dot_min_view_share of the RIGHT-NOW reachable range
 ## (zoom_ceiling_m, which depends on `meta` and the view's own height
 ## through the scale bar cap) counted down toward map3d_zoom_min_m. The one
-## place this is computed — Map3DContext.settlement_rects() and
+## place this is computed — Map3DCameraView.settlement_rects() and
 ## Map3DLayerSettlements (build and apply_scale, the latter because a resize
-## changes the ceiling) all call this, rather than each other, so neither a
-## layer nor the context depends on the other (the context calling a layer
-## class would invert the sharing direction every other piece of the 3D map
-## follows).
+## changes the ceiling) all call this, rather than each other.
 static func settlement_dot_min_view_m(repo: DataRepository, meta: Dictionary,
 		view_height_px: float) -> float:
 	var ceiling := zoom_ceiling_m(repo.bal("map3d_zoom_max_m"), repo.bal("map3d_zoom_max_scale"),
@@ -255,8 +249,7 @@ static func ease_yaw(from_deg: float, t: float) -> float:
 	return start * (1.0 - smoothstep(0.0, 1.0, clampf(t, 0.0, 1.0)))
 
 
-## The pack's measure per world metre (the 3D map MEASURES
-## LIKE THE 2D MAP): world metres back to pack px (meta m_per_px) times
+## The pack's measure per world metre: world metres back to pack px (meta m_per_px) times
 ## map_info.csv distance_scale; 0.001 (km) when either is missing.
 static func map_units_per_metre(map_info: Dictionary, meta: Dictionary) -> float:
 	var per_px := float(map_info.get("distance_scale", "0"))

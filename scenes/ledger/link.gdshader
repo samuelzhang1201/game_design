@@ -1,5 +1,5 @@
 // scenes/ledger/link.gdshader
-// The galaxy's links (spec 2026-09-30-ledger-galaxy-design §5), from
+// The galaxy's links, from
 // LedgerLinkMesh: each vertex sits at its end of the link and knows the other
 // end (CUSTOM0.xyz) and its side (CUSTOM0.w); the vertex stage pushes it
 // across the view by half the link's width in SCREEN px (CUSTOM1.x) plus its
@@ -8,11 +8,10 @@
 // blends in linear light), its alpha the drawn opacity; light runs along a
 // flow at its speed (UV2.x) as a brightening of its own colour, a planned link is dashed (UV2.y), a running
 // loop glows (CUSTOM1.z: 1 virtuous, 2 vicious). Each end moves with its
-// star's WOBBLE (star_motion.gdshaderinc; 2026-10-01, a wobble large
+// star's WOBBLE (star_motion.gdshaderinc; a wobble large
 // enough to read would otherwise leave the link's end behind): CUSTOM2 is this
 // end's star — seed, drawn radius, selected — and CUSTOM3 the far end's, each
 // radius held to the screen cap the stars are drawn under (`star_cap_px`).
-// Every number is a uniform.
 shader_type spatial;
 render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled,
 	world_vertex_coords;

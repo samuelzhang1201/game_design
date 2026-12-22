@@ -2,10 +2,10 @@ class_name WarDeployScroll
 extends Control
 ## The council's resolutions. A rolled scroll in the room's bottom-right corner,
 ## grey with nothing pencilled. Unrolled, it lists the drafts — regiment →
-## where, days, gold, and why a line would be refused (session.review_drafts) —
+## where, days, gold, and why a line would be refused (the kernel's review_drafts) —
 ## with the total. Seal and send drips the wax, presses the crown's own arms
 ## into it, rolls the scroll and flies it off (EnvelopeFlight); then every draft
-## runs ONCE as its real order (session.deploy_drafts). Not yet rolls it away
+## runs ONCE as its real order (the command deploy_drafts). Not yet rolls it away
 ## and keeps the drafts. It works on a running clock too: only planning a march
 ## needs the clock stopped.
 
@@ -138,7 +138,7 @@ func unroll() -> void:
 
 
 ## A review line's words (WarDrafts.review gives the raw line): who, where
-## to, its supply point (ruling 15) and a front's hold (front-line §1).
+## to, its supply point and a front's hold.
 static func line_words(data: DataRepository, state: GameState, l: Dictionary) -> String:
 	var who := String(Units.row(data, String(l["code"]), state).get("label", l["code"]))
 	var text := Words.say(data, state, "ui.war.deploy.march", {"who": who, "place": Intel.place_label(data, state, l["dest_px"])}) \
@@ -295,7 +295,7 @@ func _draw_rolled() -> void:
 		b.draw_rect(Rect2(c.position, Vector2(c.size.x, c.size.y * 0.14)), WarScrollReveal.ROLLER_CAP)
 		b.draw_rect(Rect2(c.position + Vector2(0, c.size.y * 0.86), Vector2(c.size.x, c.size.y * 0.14)), WarScrollReveal.ROLLER_CAP)
 		b.draw_rect(c, edge, false, 1.0, true)
-	# Nothing pencilled: only the ribbon and the seal grey (taste: never wash
+	# Nothing pencilled: only the ribbon and the seal grey (never wash
 	# the whole object, never grey it by alpha).
 	var grey := func(c: Color) -> Color:
 		return Color.from_hsv(c.h, c.s * idle_sat,

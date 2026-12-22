@@ -2,7 +2,7 @@ class_name Map3DDisplayMode
 extends RefCounted
 ## How the 3D map shows itself: whether the regiments show at all, whether far
 ## out they are symbols rather than figures, and the ground's theme. (DEV MODE
-## is the context's: it changes which regiments the map reads, not how.)
+## is Map3DGameView's: it changes which regiments the map reads, not how.)
 ## The view sets it from the screens' commands and the camera; the parts that
 ## draw read it.
 

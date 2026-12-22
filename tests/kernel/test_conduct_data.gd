@@ -18,7 +18,6 @@ const KEYS: Array[String] = [
 	"desert_news_cumulative_permille",
 ]
 
-## The dispatch keys and the number of %s each text carries.
 ## Each conduct message and the params its words fill (locale conduct.<key>).
 const WORDS: Dictionary = {
 	"forage_unlawful": ["regiment", "province"], "forage_incident": ["regiment", "province", "kingdom"],

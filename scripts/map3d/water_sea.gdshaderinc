@@ -1,6 +1,6 @@
 // The sea's water as functions, shared by water_sea.gdshader (the sea
 // itself) and water_river.gdshader (a river turns into this water over its
-// last stretch, 2026-10-05: 把入海口附近的河水颜色渐变成海水颜色), so a
+// last stretch, its colour grading into the sea's), so a
 // river's mouth and the sea around it are computed by the same code and
 // cannot drift apart. Every value comes in as an argument; the sea's own
 // uniforms are the source of truth (water_sea.tres), and Map3DLayerRivers
@@ -58,7 +58,7 @@ float sea_value_noise(vec2 p) {
 
 // The natural water's near-shore dress, up close only (cam_m: the camera's
 // distance): the shallows over the shelf lighter and greener — far out
-// this drew a pale ring round every coast — and wind lanes, broad slicks of
+// this would draw a pale ring round every coast — and wind lanes, broad slicks of
 // calmer, brighter water drifting over the open sea, the way it reads from
 // a height (two slow octaves; farther out they shrink into a mottle like
 // cloud shadow). shelf = (px, mix, far_m); sheen = (amount, m, far_m);
@@ -110,8 +110,7 @@ vec3 sea_ripple_normal(sampler2D ripples, vec2 xz, float time, float ripple_m, f
 // The sea's opacity at the shore: clear on land, whole fade_px out, the
 // distance warped by a fixed world noise (up to warp_px, one bump every
 // warp_m) so the 50 m texels of the distance map do not facet the
-// waterline. A river's mouth takes the rest (1 - this), so river and sea
-// hand over at the same line.
+// waterline.
 float sea_shore_alpha(sampler2D ripples, vec2 xz, float d, float fade_px, float warp_px, float warp_m) {
 	// The noise tile holds about eight bumps: one every warp_m.
 	float warp = texture(ripples, xz / (warp_m * 8.0)).x * 2.0 - 1.0;
@@ -120,11 +119,10 @@ float sea_shore_alpha(sampler2D ripples, vec2 xz, float d, float fade_px, float 
 
 // The sea's light from its two colours, each already mixed with the sky by
 // fresnel (and the natural one foamed): the banded colour goes out mostly
-// through EMISSION with a gamma fitted to the Filmic tonemap (the palette
-// arrives RAW, and the tonemap lifts a flat emissive colour), the natural
-// water as itself, mostly lit — and up close its light follows its ripples
-// by nat_ripple_gain (a lit share alone, under one even sky, left the sea a
-// flat plastic sheet). share = (emission_share, emission_share_near,
+// through EMISSION with a gamma fitted to the environment's tonemap,
+// the natural water as itself, mostly lit — and up close its light follows its
+// ripples by nat_ripple_gain (a lit share alone, under one even sky, leaves the
+// sea a flat plastic sheet). share = (emission_share, emission_share_near,
 // nat_emission_share); finish = (roughness, nat_roughness, specular,
 // nat_specular). Out: albedo, emission, roughness, specular.
 void sea_light(vec3 band, vec3 cn, float natural, float near_w, float slope, float emission_gamma,

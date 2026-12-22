@@ -198,8 +198,7 @@ func test_provinces_that_touch_take_different_shades() -> void:
 
 ## Character creation renames the royal house; the pack still binds the
 ## demesne to the old name, so those manors are the crown's under the new.
-## manors_of_house is kept between asks (it walked every manor twice a
-## month), so it must follow every change it depends on.
+## manors_of_house is kept between asks, so it must follow every change it depends on.
 func test_a_houses_manors_follow_every_change_they_depend_on() -> void:
 	var r := _repo()
 	var s := _state()
@@ -357,8 +356,8 @@ func test_the_house_with_most_manors_controls_the_province() -> void:
 ## grain or ore; the default is the first allowed. Grain: 1.5 x 10 x 0.8 = 12
 ## units a month. Switched to fish at tick 3 with two ticks to settle: 0 at
 ## tick 3, half of 1.5 x 8 x 0.8 = 9.6 -> 5 at tick 4, all of it -> 10 at
-## tick 5 (the yield is WHOLE units, rounded once). The chief good no longer
-## touches the month's TAX — it pays in goods — so the card's rent stays what
+## tick 5 (the yield is WHOLE units, rounded once). The chief good does
+## not touch the month's TAX — it pays in goods — so the card's rent stays what
 ## ManorEconomy's line says.
 func test_a_manor_works_a_chief_good_its_land_allows() -> void:
 	var r := _repo()
@@ -421,7 +420,7 @@ func test_a_manor_works_a_chief_good_its_land_allows() -> void:
 ## manor_slots_base slots (one more with a town), a work takes build_days
 ## from the day it begins, and a building or a work can be pulled down for
 ## manor_demolish_refund of its cost. Cell 2 holds Shole, so 3 slots; cell 1
-## has 2. The fixture's tick 3 is absolute day 31..45.
+## has 2. The fixture's tick 3 is absolute days 61..90.
 func test_works_take_days_and_slots_and_can_be_pulled_down() -> void:
 	var r := _repo()
 	r.balance["manor_slots_base"] = 2.0
@@ -617,7 +616,7 @@ func test_work_days_left_follows_the_artisans_pace() -> void:
 		s.day += 1
 		ManorBuildings.advance_works(r, s)
 	# done = 12 * 1300 = 15,600 permille-days; remaining = 35,000 - 15,600 =
-	# 19,400; ceil(19,400 / 1300) = 15 — not the old formula's 35-12=23.
+	# 19,400; ceil(19,400 / 1300) = 15 — not the unpaced 35-12=23.
 	assert_eq(ManorBuildings.work_days_left(r, s, 1, "brewery"), 15)
 	assert_eq(ManorBuildings.rush_work(r, s, 1, "brewery", 100, "test: gold"), 15,
 		"capped at the true (artisan-paced) days left, not the old elapsed figure")

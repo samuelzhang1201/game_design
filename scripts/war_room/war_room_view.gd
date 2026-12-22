@@ -2,8 +2,8 @@ class_name WarRoomView
 extends Map3DOrderView
 ## The WAR ROOM: a stone
 ## room, an oak table, ONE numbered sheet laid on it as inked vellum over the
-## relief, the crown's regiments as tin pieces. It draws and signals; it reads
-## no autoload and changes no state — the screen (scripts/ui/war_room/war_room_screen.gd)
+## relief, the crown's regiments as wooden pieces. It draws and signals; it reads
+## no session and changes no state — the screen (scripts/ui/war_room/war_room_screen.gd)
 ## hands it the repository, a state getter and a paused-clock getter, and runs
 ## its orders. It is a Map3DOrderView (the shared signals, the `aim` the order
 ## menus write), so the 3D map's own confirm serves the table. Renders into a SubViewport
@@ -45,7 +45,7 @@ signal plan_hovered(id: String, screen_px: Vector2)
 signal table_pressed
 
 
-## The war markers, one a tray slot (item 7): Marker,
+## The war markers, one a tray slot: Marker,
 ## Marker2..4 authored in the scene; empty, the scene's %Marker alone.
 @export var tray_markers: Array[Node3D] = []
 
@@ -448,7 +448,7 @@ func tossing() -> bool:
 	return _tray_nodes.tossing()
 
 
-## A click on sheet `index`'s cell of the index chart (item 7): a held cell gives
+## A click on sheet `index`'s cell of the index chart: a held cell gives
 ## its marker back to the tray (never the last one out) and the rest are laid
 ## again; else a marker is tossed from its tray slot onto it (WarTray.take:
 ## refused when the held cells' box would pass war_tray_max cells) and the cells
@@ -766,7 +766,7 @@ func refresh() -> void:
 	_pointer.redraw()
 
 
-## Redraw the HUD's marks (the rake, the chalk ring, the pennants' dashes)
+## Redraw the HUD's marks (the marquee, the rings, the marches' arrows)
 ## and lay the supply lines' ends again: WarPieces asks each frame a piece is
 ## pushed, so they follow it.
 func redraw_marks() -> void:
@@ -810,7 +810,7 @@ func rolling() -> bool:
 
 ## One of our pieces clicked: its unit is the blue selection — `additive`
 ## (Shift) toggles it in or out — and the piece's folio opens docked;
-## `quiet` leaves the selection as it is (the box has set it).
+## `quiet` leaves the selection as it is.
 func select(code: String, additive := false, quiet := false) -> void:
 	if not quiet:
 		_plan_input.select("blue", [code], additive)

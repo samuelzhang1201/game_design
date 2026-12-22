@@ -188,7 +188,7 @@ static func strip_old_build(world: Node3D) -> void:
 
 
 ## Each instance gets its OWN terrain material: the loaded one is shared, and
-## the first view's teardown left the second's ground untinted.
+## with it the first view's teardown would leave the second's ground untinted.
 static func own_terrain_material(world: Node3D) -> void:
 	for t in world.find_children("*", "Terrain3D", true, false):
 		var m: Resource = t.get("material")
@@ -199,8 +199,8 @@ static func own_terrain_material(world: Node3D) -> void:
 ## Terrain3D collision OFF: nothing raycasts the terrain (a pick meets the
 ## ground through Map3DGeometry.ground_hit), and Terrain3D 1.0.2 keeps its
 ## collision body across a tree exit, so a kept world re-parented into a new
-## view freed that body after the old view's physics space had died and
-## crashed the kernel. Terrain3D 1.0.2 ignores the mode
+## view would free that body after the old view's physics space has died, which
+## crashes the engine. Terrain3D 1.0.2 ignores the mode
 ## off the tree (it reads 1 again), so it is set as each terrain first enters
 ## one; once off it stays off across every later exit and entry.
 static func no_collision(world: Node3D) -> void:

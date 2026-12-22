@@ -82,7 +82,7 @@ def make_sockets(rig):
     frames = {side: fist_frame(rig, side)[0] for side in SOCKETS}
     rest = {side: rig.data.bones["hand" + side].matrix_local.copy() for side in SOCKETS}
     bpy.context.view_layer.objects.active = rig
-    mirror, rig.data.use_mirror_x = rig.data.use_mirror_x, False   # ARP edits mirrored: .l overwrote .r
+    mirror, rig.data.use_mirror_x = rig.data.use_mirror_x, False   # ARP edits mirrored: .l overwrites .r
     bpy.ops.object.mode_set(mode="EDIT")
     eb = rig.data.edit_bones
     for side, name in SOCKETS.items():
@@ -119,7 +119,7 @@ def world_offset(rig, action, bone, axis, deg):
 
 
 # The walk's own arm swing, kept hanging: a few degrees out at the shoulder, the forearm brought
-# back in at the elbow (the forearm flaring out looked ugly; the clip's own forearm is
+# back in at the elbow (the forearm flaring out looks ugly; the clip's own forearm is
 # ~12 degrees out), the forearms turned so the shield hangs flat outside the left leg and the
 # blade lies outside the right with its point raised. The least turns that clear all 36 frames
 # (grid search: abduction x elbow x forearm turn x wrist pitch). Applied in this order.

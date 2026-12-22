@@ -4,7 +4,7 @@ const Play := preload("res://tests/invasion_play.gd")
 ## Home garrisons are fed: a campaign left to run a YEAR with no orders keeps
 ## every land unit of the realm camped by a town above army_supply_low_days,
 ## the towns that run dry topped up from the depot and then the crown's
-## stores in the other realm towns (option A), and the two pools equal to the
+## stores in the other realm towns, and the two pools equal to the
 ## towns all the while.
 
 ## "" when every camped land unit holds army_supply_low_days and the pools are

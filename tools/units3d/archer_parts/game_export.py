@@ -1,4 +1,4 @@
-"""Install build of the archers' figure: the parts Tripo archer (2026-11-27) on the infantry's rig
+"""Install build of the archers' figure: the parts Tripo archer on the infantry's rig
 contract, exported by the infantry's exporter (tools/units3d/infantry_arp/game_export.py) with the archer's
 clips and gear (README beside this file).
 
@@ -29,8 +29,8 @@ FPS = 30
 inf.UNIT = "archers"
 inf.BODY_CLASSES = False
 # source action -> game clip. The map plays MARCH, GARRISON, STANDBY and ATTACK (Map3DAnimator.clip_named; DEFEND
-# falls back to GARRISON); the rest ship for the battle hooks still to come. CHEER is the line's for its champion
-# (Map3DDuelShow; soldier_arp/cheer_clip.py).
+# falls back to GARRISON), and the HITs and DEATH army_art.csv's duel column lists; the rest are shipped unplayed.
+# CHEER is the line's for its champion (Map3DDuelShow; soldier_arp/cheer_clip.py).
 inf.GAME = {"WALK": "MARCH", "AIM": "GARRISON", "IDLE": "STANDBY", "SHOOT": "ATTACK", "DRAW": "DRAW",
             "RUN": "SPRINT", "HIT": "HIT", "HIT_2": "HIT_2", "HIT_3": "HIT_3", "DODGE": "DODGE",
             "DODGE_L": "DODGE_L", "DODGE_R": "DODGE_R", "DEATH": "DEATH", "CHEER": "CHEER"}

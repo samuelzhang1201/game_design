@@ -67,9 +67,9 @@ func test_the_first_fill_keeps_a_minimum_gap() -> void:
 			assert_gt(d, 4999.0, "cloud %d and %d are only %.0f m apart" % [i, j, d])
 
 
-## With no min_gap_m in `p` the old, ungapped placement is unchanged — a
-## test seam so a caller that never sets it (none did before this fix) sees
-## byte-identical behaviour, not just "close enough".
+## With no min_gap_m in `p` the placement is the ungapped one, exactly: a
+## caller that never sets it gets the same field to the byte, not just
+## "close enough".
 func test_no_min_gap_key_behaves_exactly_as_before() -> void:
 	var a := Map3DCloudField.new(11)
 	var b := Map3DCloudField.new(11)
@@ -97,7 +97,7 @@ func test_a_weight_gathers_the_sky_over_bad_weather() -> void:
 
 ## With `spread` the sky is
 ## even — best of many candidates, the furthest wins — and the overcast only
-## nudges it, so a cloudy half no longer draws the whole sky.
+## nudges it, so a cloudy half does not draw the whole sky to itself.
 func test_spread_keeps_the_sky_even_under_a_weight() -> void:
 	var p := P.duplicate()
 	p["max"] = 8

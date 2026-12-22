@@ -1,8 +1,8 @@
 @tool
 class_name Map3DGroundLook
 extends Resource
-## How the GROUND wears its themes and its country (the look
-## is edited in the editor) — scenes/map3d/ground_look.tres. These stages are
+## How the GROUND wears its themes and its country (edited
+## in the editor) — scenes/map3d/ground_look.tres. These stages are
 ## spliced into the shader Terrain3D generates (Map3DGroundTint), so they have
 ## no material of their own to save: Map3DLayerThemes hands these over, and
 ## the HEIGHTS legend draws the same ramp.
@@ -41,14 +41,14 @@ const PATH := "res://scenes/map3d/ground_look.tres"
 ## opening zoom (0: none).
 @export var strip_far_m := 80.0
 @export var strip_far_shade := 0.0
-## How much of the fields' own colour is taken back far out (0.9 until
-## washed the crops out), from `field_fade_near_m` to full at
+## How much of the fields' own colour is taken back far out (0.9
+## washes the crops out), from `field_fade_near_m` to full at
 ## `field_fade_far_m` camera distance.
 @export var field_fade := 0.35
 @export var field_fade_near_m := 5000.0
 @export var field_fade_far_m := 22000.0
 ## Far out (with field_fade) the sown ground's value is pulled by this (1: none):
-## the crop layer's pale straw drew a camouflage patchwork at 24 km.
+## the crop layer's pale straw draws a camouflage patchwork at 24 km.
 @export var field_far_value := 1.0
 
 ## The grounds' edges per pixel (Map3DGroundEdge): how far (metres) a field's,
@@ -115,7 +115,7 @@ const PATH := "res://scenes/map3d/ground_look.tres"
 ## The canopy's light and dark mottle: its wavelength (metres) and strength.
 @export var wood_mottle_m := 160.0
 @export var wood_mottle := 0.45
-## The canopy colours, sRGB — darkened with the photo cards: the
+## The canopy colours, sRGB — dark, to match the photo cards: the
 ## floor between the crowns reads dark, a far wood 20-30% darker than grass.
 @export var wood_broadleaf := Color("34461F")
 @export var wood_conifer := Color("2C3F26")

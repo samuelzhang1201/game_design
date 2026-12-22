@@ -1,5 +1,5 @@
-// One surface of a settlement house ("房屋墙壁和房顶的颜色
-// 可以多样化一点，主色调不变，但可以有不同variant"). Each surface's material is
+// One surface of a settlement house. The houses vary in the colour of their
+// walls and roofs, round one main tone. Each surface's material is
 // set in its house type's scene (scenes/models/buildings/<type>.tscn, a
 // ship's scenes/models/ships/<type>.tscn, edited in the editor): its albedo
 // texture, its roughness, the grime baked into its
@@ -14,9 +14,9 @@ uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, r
 uniform vec4 albedo_color : source_color = vec4(1.0);
 uniform float roughness = 0.9;
 uniform bool use_vertex_color = true;
-// A surface whose .glb material carries a normal map draws it (the palaces
-//Tripo's own normals, 宫殿…整体要清晰，有细节); every
-// other house has none and draws exactly as before.
+// A surface whose .glb material carries a normal map draws it (the palaces:
+// Tripo's own normals, which keep their detail clear); every
+// other house has none and draws without.
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool use_normal = false;
 uniform float normal_depth = 1.0;
@@ -35,7 +35,7 @@ uniform int roof_count = 0;
 uniform int trim_count = 0;
 
 varying flat vec3 tint;
-// The weather (spec 2026-09-29-weather-visuals, Map3DLayerWeather): the
+// The weather (Map3DLayerWeather): the
 // field's (wet, mud, snow, overcast) under the house — snow lies on what faces
 // up (roofs), rain darkens every surface.
 uniform highp sampler2D weather_now : filter_linear, repeat_disable;
@@ -62,7 +62,7 @@ uniform float bob_pitch_deg = 1.0;
 uniform float bob_heave_m = 0.3;
 uniform float bob_period_s = 7.0;
 
-// A fortification's weathering, per pixel (墙面污迹 — the
+// A fortification's weathering, per pixel (the
 // grime baked into the vertex colour is off on the walls, and a few vertices
 // a 24 m module could not carry it): a damp stain rising from the ground to
 // about stain_foot_m of the model's own height, its top edge ragged, and rain
@@ -123,7 +123,7 @@ void fragment() {
 		float along = w_pos.x * 0.7071 + w_pos.z * 0.7071;
 		// the footing below the ground line (bared on a downhill side) is its
 		// lowest course stretched 8 m: the texture's blurred mean there, not its
-		// stretched stripes (critic 2026-10-14: a near-black barcode skirt)
+		// stretched stripes (they read as a near-black barcode skirt),
 		// mottled like rubble and earth banked against it, darker as it goes down
 		float rubble = 0.62 + 0.45 * stain_noise(vec2(along / 1.1, l_up / 0.8))
 			+ 0.25 * (stain_noise(vec2(along / 0.35, l_up / 0.3)) - 0.5);

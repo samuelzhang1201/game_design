@@ -6,7 +6,7 @@ extends RefCounted
 ## look `scenes/war_room/materials/war_supply_flow.tres`). Out of the baked intel ink so it
 ## can move: the roads are found when the state changes (`routes`), the ends follow the
 ## pieces every frame they move (`lines`), and the mesh is rebuilt from those (`ribbon`).
-## Reads no autoload.
+## Reads no session.
 
 
 ## Each FLOWING line of the player's realm whose road touches `rect` (pack

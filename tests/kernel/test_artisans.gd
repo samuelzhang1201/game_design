@@ -28,7 +28,7 @@ func test_the_speed_grows_with_the_townsfolk_and_is_capped() -> void:
 	@warning_ignore("integer_division")
 	assert_eq(ManorBuildings.work_speed_permille(data, s, home), 1000 + bonus * eff / 1000)
 
-## Controller appointing a Master of Works, at any skill
+## Appointing a Master of Works, at any skill
 ## or opinion, must never make the artisans SLOWER than having no one govern
 ## the flow at all — Governance.factors clamps a seated governor's
 ## efficiency to the same min_permille floor a vacant flow reads, so this

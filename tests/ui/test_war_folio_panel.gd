@@ -429,7 +429,7 @@ func test_take_apart_shows_only_when_the_arms_parts_exist() -> void:
 
 
 ## The parts exports are installed: infantry and cavalry take apart,
-## archers do not until they have their own model (Ruling 23).
+## archers have no parts file and do not.
 func test_take_apart_shows_for_the_installed_arms_only() -> void:
 	panel.open_for(code)
 	for arm: String in ["infantry", "cavalry"]:
@@ -531,7 +531,7 @@ func test_closing_puts_the_kit_back_together() -> void:
 	assert_true((panel.get_node("%Drills") as Control).visible)
 
 
-## P4.4b9: a battlefield unit's docked page carries its task block; Send task
+## A battlefield unit's docked page carries its task block; Send task
 ## runs the quoted BATTLE_TASK through the session and the page then reads it pending.
 func _on_battlefield() -> String:
 	var enemy := String(session.kernel.state.foes.keys()[0])

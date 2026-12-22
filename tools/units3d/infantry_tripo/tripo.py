@@ -1,6 +1,4 @@
-"""The infantry piece from a Tripo 3D generation (2026-09-29: 用 tripo 3d 辅助生产
-3d 模型). Run step by step IN THE OPEN BLENDER (2026-09-29: 你接下来的操作都要
-在我打开的blender instance上进行), through the Blender MCP:
+"""The infantry piece from a Tripo 3D generation. Run step by step IN THE OPEN BLENDER, through the Blender MCP:
 
     T = {}; exec(open(".../infantry_tripo/tripo.py").read(), T)
     T["load"]()          # both Tripo files into the scene Tripo_Infantry, aligned, in metres
@@ -47,7 +45,7 @@ ALIGN_T = [-0.08326, 0.56313, 0.05812]
 BUDGET = 19000                   # tris, the whole piece (the blueprint's: 23,570)
 MIN_PART_TRIS = 60
 ATLAS = 2048
-STEEL_METAL = 0.25               # the lesson: fully metallic plate reads BLACK at 30 px
+STEEL_METAL = 0.25               # fully metallic plate reads BLACK at 30 px
 AO_FLOOR = 0.62
 
 # --------------------------------------------------------------- parts ----
@@ -68,11 +66,11 @@ PART_BONES = {
     1: ["hips", "thigh.L", "thigh.R"],                                 # the mail skirt
     0: ["cloak"],                                                      # the cloak (its chains)
     # pauldrons and the armpits' gussets ride the upper arm WHOLE:
-    # shared with the clavicle / chest by distance, they tore to shreds the moment GARRISON raised the arm
+    # shared with the clavicle / chest by distance, they tear to shreds the moment GARRISON raises the arm
     10: ["upperarm.S"], 32: ["upperarm.S"],
     38: ["upperarm.S"], 27: ["upperarm.S"],
     11: ["upperarm.S"], 9: ["upperarm.S"],                             # rerebraces
-    22: ["forearm.S"], 18: ["forearm.S"],                              # couters, whole on the forearm (shared, they tore when GARRISON bent the elbow)
+    22: ["forearm.S"], 18: ["forearm.S"],                              # couters, whole on the forearm (shared, they tear when GARRISON bends the elbow)
     43: ["forearm.S", "hand.S"], 46: ["forearm.S", "hand.S"],          # the right vambrace and cuff
     33: ["hand.S"],                                                    # the right fist on the spear
     35: ["forearm.S"], 6: ["forearm.S", "hand.S"],                     # the left vambrace, gauntlet
@@ -220,7 +218,7 @@ def reduce(budget=BUDGET):
         low["part"] = n
         game.objects.link(low)
         t = tris(o)
-        # the spear is left whole: collapsed, its thin shaft pinched into a spike under the fist
+        # the spear is left whole: collapsed, its thin shaft pinches into a spike under the fist
         r = 1.0 if n in SPEAR_PARTS else min(1.0, max(ratio, MIN_PART_TRIS / max(1, t)))
         if r < 0.999:
             d = low.modifiers.new("decimate", "DECIMATE")
@@ -259,7 +257,7 @@ SABATON = {"L": 7, "R": 5}
 def foot_toe(sd):
     """The foot bone's tail along the sabaton's OWN length: Tripo's feet are splayed (19 and 26
     degrees out), and a bone that does not follow the foot leaves the foot splayed once MARCH turns
-    the bone straight ahead (2026-09-29: 士兵走路外八字太严重)."""
+    the bone straight ahead."""
     o = bpy.data.objects.get("tripo_part_%d" % SABATON[sd])
     ank = ANKLE if sd == "L" else mx(ANKLE)
     if o is None:
@@ -299,7 +297,7 @@ def bone_table():
               ("foot." + sd, "shin." + sd, f(ANKLE), foot_toe(sd))]
     B.append(("spear", "hand.R", SPEAR_GRIP, SPEAR_GRIP + Vector((0, 0, 0.3))))
     # the shield rides its own bone under the left forearm:
-    # fixed to the forearm, holding it upright before the chest wrenched the whole arm out straight
+    # fixed to the forearm, holding it upright before the chest wrenches the whole arm out straight
     sc_, su_ = shield_centre()
     B.append(("shield", "forearm.L", sc_, sc_ + su_ * 0.2))
     for side, joints in cloak_joints().items():
@@ -597,8 +595,8 @@ SHIELD_PARTS = (4, 13, 26, 34, 42, 44)
 
 
 def animate():
-    """MARCH (the blueprint's, the feet under him and square), STANDBY (the blueprint's old
-    garrison stance, 2026-09-29: 你现在的驻防动作其实应该算是待命动作) and GARRISON (guard.py:
+    """MARCH (the blueprint's, the feet under him and square), STANDBY (the blueprint's
+    garrison stance, which reads as waiting) and GARRISON (guard.py:
     the shield before the chest, the spear laid over it)."""
     for n in CLIPS:
         a = bpy.data.actions.get(n)
@@ -679,8 +677,8 @@ def shoot(out_prefix, action, frames=(1,), views=("front", "side", "q"), centre=
 
 # ---------------------------------------------------------- the look ----
 # The spear to ~2.6 m, as the blueprint piece's (the runtime sizes a piece
-# by its whole box, spear included: at 2.06 m the man was drawn 1.3x bigger and the spear vanished),
-# and the steel toned down toward the cavalry's warm dark plate (Tripo's delit silver read white).
+# by its whole box, spear included: at 2.06 m the man is drawn 1.3x bigger and the spear vanishes),
+# and the steel toned down toward the cavalry's warm dark plate (Tripo's delit silver reads white).
 SPEAR_LONGER = 0.60              # metres added to the shaft between the fist and the head
 STEEL_TARGET = 0.32              # the steel's median value (the atlas's own 0..1) after toning; Tripo's baked ~0.39
 STEEL_ROUGH_MIN = 0.55           # and no glossier than this: at Tripo's 0.32 a dielectric sheen read white in the game

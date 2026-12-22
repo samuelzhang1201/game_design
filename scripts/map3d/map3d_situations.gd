@@ -1,6 +1,6 @@
 class_name Map3DSituations
 extends RefCounted
-## What a figure on the 3D map is doing, as situation codes (#739, layer 2).
+## What a figure on the 3D map is doing, as situation codes.
 ## A resolver reads the kernel's state and the battle's projection and says
 ## which situations hold; `map3d_animation.csv` says which clip each plays, and
 ## Map3DAnimator.pick takes the one of highest priority that has a row. Logic

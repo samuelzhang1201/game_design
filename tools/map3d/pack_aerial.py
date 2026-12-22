@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Pack a generated AERIAL ground picture into Terrain3D's two maps (look
-route 2026-09-30: the Poly Haven sets are ground-level photos of 1-2 m of
+"""Pack a generated AERIAL ground picture into Terrain3D's two maps
+(the Poly Haven sets are ground-level photos of 1-2 m of
 ground stretched to 160-320 m tiles, which at map height average to grey
 noise; these are pictures of the ground as seen from 200 m up).
 

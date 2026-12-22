@@ -81,7 +81,7 @@ func test_stripped_bare_event_names_the_last_taker() -> void:
 		if row.has(arm):
 			row[arm] = "0"
 	row["infantry"] = "1000"
-	repo.balance["army_supply_per_head_permille"] = 10000 # Same 10000 monthly commoner demand within the cap.
+	repo.balance["army_supply_per_head_permille"] = 10000 # 1000 commoners use 10000 a month.
 	assert_false(Personnel.replace(repo, state, first, 1000).has("error"))
 	state.regiments[first]["supplies"] = 0
 	state.regiments[first]["carry_days"] = 30
@@ -123,7 +123,7 @@ func test_engine_files_one_letter_a_day() -> void:
 
 
 func test_old_save_plays_a_month() -> void:
-	# The invasion is not this test's: an empty town's militia (player siege 4b) fights the hosts in
+	# The invasion is not this test's: an empty town's militia fights the hosts in
 	# the first months, and its battle waits for the player's acknowledgement.
 	state.ai_hosts.clear()
 	state.foes.clear()

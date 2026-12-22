@@ -909,10 +909,10 @@ leaning in confidentially, eyebrows raised, a broad genuinely warm salesman's sm
 
 **角色 id**：`char_princess`
 
-**外貌**：`a young European woman of nineteen with warm brown skin, strong straight brows and close-cropped black curls uncovered, an athletic build, wearing a short riding cotehardie of dark green wool cut for movement over hose and calf boots, a narrow belt, and no jewellery but a small gold ring`
+**外貌**：`a young white European woman of nineteen with fair skin lightly tanned by riding, strong straight brows and close-cropped black curls uncovered, an athletic build, wearing a short riding cotehardie of dark green wool cut for movement over hose and calf boots, a narrow belt, and no jewellery but a small gold ring`
 
 ```
-[S], a young woman of nineteen with warm brown skin and cropped black curls, athletic, in a short green riding cotehardie and boots, weight on one leg with her chin up, restless and openly impatient, [C-PORTRAIT]
+[S], a young white European woman of nineteen with fair sun-touched skin and cropped black curls, athletic, in a short green riding cotehardie and boots, weight on one leg with her chin up, restless and openly impatient, [C-PORTRAIT]
 ```
 
 #### `K-09` 托马斯公爵 · Duke Tomas Valorin

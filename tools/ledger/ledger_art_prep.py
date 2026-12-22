@@ -8,10 +8,10 @@ into the textures the galaxy's shaders sample.
 orb: a star's MATCAP. The sphere is found on its black ground (the brightest
 pixels' bounding circle), cropped to exactly its disc so a view-space normal
 maps onto it (uv = n.xy * 0.5 + 0.5), and turned to VALUE: the shader tints
-it with the cluster's colour (taste: greyscale art takes the realm's hue).
+it with the cluster's colour (greyscale art takes the realm's hue).
 Size: a star is drawn at most ledger_star_max_px (14 design px) in radius,
 × 3 window scale = 84 px across, so 256 px is ample and mipmaps cover the
-rest (asset-resolution-per-use).
+rest.
 
 strand: a link's texture. The strand's band is found (rows whose brightness
 rises above the ground), cropped to it with its glow, turned to value and

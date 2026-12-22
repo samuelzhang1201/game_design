@@ -1,11 +1,11 @@
 @tool
 class_name WarTableBackdrop
 extends Control
-## THE WAR TABLE's table (B3 + C1's bookmarks): pale oak
+## THE WAR TABLE's table: pale oak
 ## planks by daylight behind every panel of a main screen — the planks tiled at
-## balance ui_table_tile_px, a warm tone laid over them, one broad soft shaft
-## of window light falling from the upper left (ui_table_light_*), and the far
-## corners darkened. Every colour is data/screens/ui/ui_table_palette.csv. It takes no
+## `tile_px`, a warm tone laid over them, one broad soft shaft
+## of window light falling from the upper left (light_*), and the far
+## corners darkened. It takes no
 ## input and draws only when resized.
 
 const ART_PATH := "res://assets/2D/ui/war_table/table_oak.jpg"

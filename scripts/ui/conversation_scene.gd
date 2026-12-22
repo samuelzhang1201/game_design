@@ -20,8 +20,8 @@ extends ReignScreen
 
 
 signal finished
-## A councillor's miniature by the seal was clicked while they bring an event
-##GameRoot opens it in an audience with them.
+## A councillor's miniature by the seal was clicked while they bring an event:
+## the shell opens it in an audience with them.
 signal audience_requested(id: String)
 
 ## The answer just given sends the player to a manor on the map (an event's
@@ -67,7 +67,7 @@ var _free_text: LineEdit
 var _country_panel: CountryPanel
 ## The clicked map element's fact card, in the left column (MapDetailPanel).
 var _detail: MapDetailPanel
-## The left column's default content.
+## The realm's card in the left column, up while the Crown asks for it.
 var _dashboard: RealmDashboard
 ## Whether the Crown has asked for the realm's card (session.realm_card_requested).
 var _realm_view := false
@@ -121,14 +121,14 @@ func _ready() -> void:
 		_dress_leather()
 		_handle.pressed.connect(enter_council)
 	%LeaveButton.pressed.connect(leave_council)
-	# %MinisterPanel is the LEFT column — the facts column (ruling).
+	# %MinisterPanel is the LEFT column — the facts column.
 	# Hovering a country swaps the column to its card and back
 	# again.
 	_country_panel = CountryPanel.attach(%MinisterPanel.get_node("MVBox"))
-	# The left column shows the realm at a glance by default.
+	# The realm at a glance, when the Crown asks for it.
 	_dashboard = RealmDashboard.attach(%MinisterPanel.get_node("MVBox"))
 	# The rest of the facts column: the host while
-	# the military layer is on, and the card of whatever was clicked.
+	# it is open, and the card of whatever was clicked.
 	_military = MilitaryPanel.attach(%MinisterPanel.get_node("MVBox"))
 	_detail = MapDetailPanel.create()
 	_detail.name = "DetailPanel"
@@ -144,7 +144,7 @@ func _ready() -> void:
 	%SpyOrders.follow(_map3d, %ArmyOrders)
 	_detail.visibility_changed.connect(_refresh_left)
 	# The host opens from a regiment's card and closes back
-	# (the MILITARY tab is gone; the regiments are always on the map).
+	# (the regiments are always on the map).
 	_detail.host_requested.connect(func() -> void:
 		_detail.show_card({})
 		set_military_view(true))
@@ -184,7 +184,7 @@ func _ready() -> void:
 
 ## The leather chrome (balance ui_war_table 0): no table, no seal;
 ## the map and the facts column in the dark leather, and ENTER THE
-## COUNCIL the screen's primary button. The audience window, the popup and
+## COUNCIL the screen's primary button. The popup and
 ## the council column are leather either way (scenes/screens/conversation.tscn).
 func _dress_leather() -> void:
 	_leather = true
@@ -349,7 +349,7 @@ func _fill_talk_box(text: String) -> void:
 ## beat can compose its text at display time (see ConversationBeats.summary_text)
 ## rather than baking it in at build time, since a quick-reply/free-text order
 ## taken earlier in THIS conversation can change what "resolved this session"
-## means by the time the player reaches the summary (FIX 2, post-Task-5 review).
+## means by the time the player reaches the summary.
 func start(beats: Array, report: TickReport) -> void:
 	_beats = beats
 	_report = report
@@ -404,8 +404,7 @@ func _render_history() -> void:
 				allowed[session.kernel.state.characters[id].display_name] = true
 	var shown: Array = []
 	var speech: Array = []
-	# The record holds what has PASSED (second critique: it
-	# repeated in full the line the window was showing): while the audience
+	# The record holds what has PASSED: while the audience
 	# window is up, this beat's lines are the window's, and they join the
 	# record when the next beat takes the stage.
 	var window_up: bool = %AudienceLayer.visible
@@ -438,8 +437,7 @@ func _render_history() -> void:
 
 ## Deterministic per-speaker name color: fixed for You/Herald, hashed into a
 ## small palette for everyone else so each courtier keeps one color.
-## Picked to read on the dark panel; the bright theme's
-## were 2f8a3e c43c3c 6d42c8 2468c0 b86e0e 11806f b3367f.
+## Picked to read on the dark panel.
 const SPEAKER_PALETTE := [Color("7fcf6e"), Color("ec6f5e"), Color("a383ee"),
 	Color("5aa2ec"), Color("e6a04a"), Color("4cc3b0"), Color("e07bb5")]
 
@@ -543,7 +541,7 @@ func _refresh_location() -> void:
 		_render_history()
 		_update_reply_relevance()
 	_refresh_heading()
-	# Same rename-then-free dance as _show_speaker: replacements arrive this
+	# Renamed, then freed: the replacements arrive this
 	# frame while the outgoing nodes are still pending delete, and a name
 	# collision would permanently auto-rename the new nodes.
 	for child in %LocationSlot.get_children():
@@ -815,10 +813,6 @@ func _react(since: int, authored := "") -> void:
 	if _figure_drawn != was:
 		await get_tree().create_timer(session.kernel.data.bal("ui_talk_pose_fade_s")).timeout
 
-## Adds or removes someone from the address list. Selecting nobody means the
-## whole room, so deselecting the last target quietly returns to addressing
-## everyone. The window follows the click so you still see who you are
-## dealing with.
 ## An audience with `id` (a click on a councillor's
 ## miniature by the seal): the player goes to where they are, if it is in
 ## reach, and the window turns to them alone (`address` false: the player only
@@ -845,6 +839,10 @@ func seek(id: String, address := true) -> bool:
 		_refresh_location()
 	return true
 
+## Adds or removes someone from the address list. Selecting nobody means the
+## whole room, so deselecting the last target quietly returns to addressing
+## everyone. The window follows the click so you still see who you are
+## dealing with.
 func _toggle_target(id: String) -> void:
 	if id in _selected_ids:
 		_selected_ids.erase(id)
@@ -982,9 +980,6 @@ func left_column() -> PanelContainer:
 func map_panel() -> PanelContainer:
 	return %MapPanel
 
-## One row per council skill, mock-style: muted name, a bar in that skill's
-## own color (UiPalette.skill_color), the value. Built once; values set
-## per speaker in _show_speaker.
 
 
 func _advance() -> void:
@@ -1016,12 +1011,10 @@ func _advance() -> void:
 	_render_history()
 	dossier.show_speaker(b)
 	_continue_btn.text = Words.say(session.kernel.data, session.kernel.state, "ui.talk.wave_on")
-	# Deviation from the brief (pre-approved): the brief's literal `child.free()`
-	# here frees while iterating the container's own get_children() snapshot -
-	# a crash hazard idiom. queue_free() defers the actual removal to end of
-	# frame; the fresh reply buttons added just below this block coexist with
-	# the outgoing (pending-delete) ones for at most one frame, which is fine
-	# since every test awaits frames before asserting on reply_buttons().
+	# queue_free(), never free(): a reply button may be the one whose press
+	# is running now. The fresh reply buttons added below coexist with
+	# the outgoing (pending-delete) ones for at most one frame, so a test
+	# awaits a frame before asserting on reply_buttons().
 	for child in _replies_box.get_children():
 		child.queue_free()
 	for child in %PopupChoices.get_children():
@@ -1047,14 +1040,12 @@ func _advance() -> void:
 	match kind:
 		"event":
 			_continue_btn.visible = false
-			# The authored scene (RANDOM_EVENTS.md, never the model) arrives
+			# The authored scene (the story documents, never the model) arrives
 			# through the voicer; the choices are the window's options.
 			session.voice_event_scene(b["event"], func(res: Dictionary):
-				# F2 (final-review fix wave): choice buttons render immediately
-				# while this call is in flight. With real latency the player can
-				# resolve the event (via button or free text) before this
-				# callback returns; without this guard the late scene-setting
-				# narration would land after the outcome line already shown.
+				# The choice buttons render at once, while the scene comes
+				# deferred: an event answered before it lands must not
+				# have its scene told after its outcome.
 				if _resolved_event:
 					return
 				_say(String(b["speaker"]), String(res["text"])))
@@ -1086,7 +1077,7 @@ func _advance() -> void:
 	# options may show.
 	_update_reply_relevance()
 	# Event beats accept free text too: it is the only path back to EVENT_CHOICE
-	# via typed orders (session.submit_free_text's EVENT_CHOICE branch). The box
+	# via typed orders (OrderPipeline's EVENT_CHOICE branch). The box
 	# stays available on
 	# EVERY beat where people can be spoken to — minister, event and summary alike.
 	# Only the opening narration, which has its own continue option and no one to
@@ -1191,7 +1182,7 @@ func _on_quick_reply(sug: Dictionary) -> void:
 		"outcome_" + String(sug["request"].action_code), [], session.kernel.state.tick) \
 		+ _promise_kept_suffix(result["outcome"]["effects"]))
 
-## Post-Task-5 review "also": a kept promise rides along as a pseudo-effect
+## A kept promise rides along as a pseudo-effect
 ## on the outcome (metric == "promise" - see ActionSystem.execute's promise
 ## loop), with no template lookup of its own; its reason string IS the line
 ## ("a promise kept: <label>"), so it's appended verbatim rather than routed
@@ -1211,9 +1202,9 @@ func _on_event_choice(choice_id: String) -> void:
 	_resolve_event(out, since)
 
 ## Shared by the choice-button path (_on_event_choice) and the free-text path
-## (_on_free_text, F1 final-review fix wave) so both resolve an event
+## (_on_free_text) so both resolve an event
 ## identically: clear the choice buttons, mark resolved (also guards the
-## in-flight voice callback - see F2 above), re-enable Continue, and speak
+## in-flight scene callback, _advance), re-enable Continue, and speak
 ## the same per-choice outcome line, after the presenter's face has answered
 ## (the choice's authored `pose`, else the change of opinion since
 ## `since`: _react). `out` is the kernel's reply to the answer: its event_id,
@@ -1266,20 +1257,17 @@ func _on_free_text(text: String) -> void:
 	session.submit_free_text(text, func(res: Dictionary):
 		_free_text.editable = true
 		_free_text.clear()
-		# Swallow ONLY the genuinely stale case above. The old blanket
-		# `if _resolved_event: return` also ate every conversational reply
-		# typed AFTER an event was resolved on this beat (user bug
-		# greeted Malvern, reply never shown) — chat after
-		# resolution must display normally.
+		# Swallow ONLY the genuinely stale case above: chat typed AFTER
+		# the event was resolved on this beat must display normally.
 		if aimed_at_open_event and _resolved_event:
 			return
 		if not res["ok"]:
 			_say("herald", Words.say(session.kernel.data, session.kernel.state, "ui.talk.not_followed", {"why": CourtWords.error_of(res)}))
 			return
-		# F1: a free-text reply that parses to EVENT_CHOICE and actually
+		# A free-text reply that parses to EVENT_CHOICE and actually
 		# resolves the pending event must resolve it exactly as the button
-		# path does (session.submit_free_text already ran apply_event_choice -
-		# see game.gd's EVENT_CHOICE branch). A parse that rejects (no such
+		# path does (the kernel already applied the choice:
+		# OrderPipeline.apply_order). A parse that rejects (no such
 		# choice awaits) or resolves to a normal action instead falls through
 		# to the existing spoken-outcome loop below, leaving the event
 		# pending and the free-text box visible.

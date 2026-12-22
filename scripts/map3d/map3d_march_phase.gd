@@ -1,11 +1,11 @@
 class_name Map3DMarchPhase
 extends RefCounted
-## A MARCH clip's distance-to-phase map (the cavalry march contract; its
+## A MARCH clip's distance-to-phase map (a
 ## measured atlas is tools/units3d/data/cavalry_march_phase.json): F(z) = floor(z) * S + f(frac(z)), f piecewise linear
 ## through the knots (phase, model metres) of army_art.csv `phase_map`, f(0) = 0,
-## f(1) = S, strictly increasing. Where a constant stride_m slides a planted hoof
-## (cavalry's 5.9: 8.03 world m a stance), the map plays each part of the clip at the
-## travel its native hooves actually carry. Pure; no clock, no autoload.
+## f(1) = S, strictly increasing. Where a constant stride_m would slide a planted hoof,
+## the map plays each part of the clip at the
+## travel its native hooves actually carry. No installed arm names a `phase_map`. Pure; no clock, no autoload.
 
 
 ## The knots of an army_art.csv row's `phase_map` ("phase:distance;…") as a flat

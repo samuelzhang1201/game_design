@@ -82,7 +82,7 @@ func test_a_spy_report_stops_the_clock_and_opens_the_dialog() -> void:
 ## panel", not the window — with the fixed left column always on, the map
 ## panel's own centre sits well right of the window's, so a window-centred
 ## dialog does not sit over it. Checked on the court screen; conversation_scene
-## exposes the same map_panel() and GameRoot's fix reads neither by name.
+## exposes the same map_panel(), and GameRoot reads neither by name.
 func test_the_report_dialog_centres_on_the_map_panel_not_the_window() -> void:
 	var r: GameRoot = await _root()
 	var id := _spy_letter()
@@ -190,7 +190,7 @@ func test_a_load_mid_report_discards_a_stale_id_without_crashing() -> void:
 ## on_new_missives can open a report and, in the very same
 ## stepped day, a pending event can still switch to CONVERSATION — an
 ## actively-open report must survive that (nothing is left in
-## _pending_reports to reopen it if it were hidden), staying stacked above
+## ShellReports.pending to reopen it if it were hidden), staying stacked above
 ## the new screen; only a switch to MENU forces it shut (a reset already ran,
 ## or the campaign is being left outright).
 func test_the_popup_survives_a_switch_to_conversation_but_not_to_menu() -> void:

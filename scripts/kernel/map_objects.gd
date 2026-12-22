@@ -1,12 +1,12 @@
 class_name MapObjects
 extends RefCounted
-## The world map's interactive objects: what lies under a
-## point, which town pins show at a given zoom, and the text on each info
-## card. Pure functions over a DataRepository and the pack's index bitmaps —
-## no Nodes, no RNG, no game state — so GUT can pin every rule headless.
-## Coordinates are native map px; the view converts screen radii by its scale.
+## The world map's interactive objects: which town pins show at a given
+## zoom, the estate a manor wears, an object's name, and the landmark and
+## kingdom lines of the info cards. Pure functions over a DataRepository and
+## the GameState they read — no Nodes, no RNG — so GUT can pin every rule
+## headless. Coordinates are native map px; the view converts screen radii by its scale.
 
-## min_burg_pop sentinel: only capitals get pins.
+## min_burg_pop_for_scale's sentinel: only capitals get pins.
 const CAPITALS_ONLY := -1
 
 ## LOD rule from balance.csv. view_scale = screen px per native map px.
@@ -39,8 +39,7 @@ static func burg_visible(b: Dictionary, min_pop: int) -> bool:
 
 
 ## The estate a manor wears in the MANORS view (ONE
-## drawing per manor, its house and its INDUSTRY's workplace together —
-## the scattered houses-and-fields marks it replaced were vetoed).
+## drawing per manor, its house and its INDUSTRY's workplace together).
 ## The rows of data/economy/manor_estates.csv for the manor's focus (the
 ## first industry's rows when its focus has none), and among them the
 ## last whose min_people the manor's ledger people reach: {} for no rows.

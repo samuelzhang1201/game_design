@@ -15,7 +15,7 @@ func before_each() -> void:
 	cell = int(MapManors.manors_of_province(data, MapManors.home_province(data, s), s)[0])
 	ManorBuildings.build(data, s, cell, WorkshopSystem.BUILDING, "a test workshop")
 	s.metrics["lord_civil"] = 100.0
-	# the supply lines are the regiments' own now: the first land regiment
+	# the supply lines are the regiments' own: the first land regiment
 	# runs one
 	var code := _first_land()
 	assert_ne(code, "", "a field unit has a reachable, unblocked rear supply town")
@@ -189,8 +189,6 @@ func test_a_clumsy_marshal_delivers_less_and_says_so() -> void:
 	assert_eq(int(row["delivered"]), int(row["claimed"]))
 	assert_lt(int(row["delivered"]), int(row["need"]))
 
-
-# --- the remaining cases --------------------------------------
 
 ## A clumsy AND venal steward: the skim is taken from what his skill made.
 ## Skill 8: 850‰. made = 40 × 700 × 850 / 10⁶ = 23.8 → 23; skimmed =

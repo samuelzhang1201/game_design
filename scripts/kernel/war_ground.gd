@@ -83,8 +83,8 @@ static func _for_regiment(repo: DataRepository, state: GameState, at: Vector2, c
 		"afloat": not naval and bool(g["sea"])}   # ARMY_MARCH refuses the sea: no pace, no days
 	if bool(out["ashore"]) or bool(out["afloat"]):
 		return out
-	# the town's works are the seat's alone (§4.1): the unit on it, or one
-	# that would take it empty on arrival (§4.3); a camp fights on the field
+	# the town's works are the seat's alone: the unit on it, or one
+	# that would take it empty on arrival; a camp fights on the field
 	var works := ""
 	if String(g["town"]) != "" and String(g["town_holder"]) == String(reg.get("kingdom_code", "")):
 		var seat := ArmyGround.seat_of(repo, state, String(g["town"]))

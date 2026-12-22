@@ -86,7 +86,7 @@ func test_apply_choice_runs_effects_and_signature_drift() -> void:
 	# tax_incidence +20 signature drifts seated ministers (e.g. Mirella -40 axis)
 	assert_gt(out["drift"].size(), 0)
 
-## FIX 2(a): a resolved choice's metric effects must carry a human reason
+## A resolved choice's metric effects must carry a human reason
 ## (the choice's own label) so the UI layer can narrate them — see
 ## conversation_scene._on_event_choice / court_screen's EVENT_CHOICE log line.
 func test_apply_choice_metric_effect_carries_choice_label_as_reason() -> void:

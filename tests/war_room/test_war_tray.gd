@@ -4,7 +4,7 @@ const SuiteData := preload("res://tests/suite_data.gd")
 ## to war_tray_max markers, one per cell, the held cells laid as ONE sheet over
 ## their bounding box of at most war_tray_max cells; a toss past it is refused,
 ## an edge arrow moves every marker one cell. Plus the barrier bars across a
-## march where the ground is too steep (item 5).
+## march where the ground is too steep.
 
 var repo: DataRepository
 
@@ -71,8 +71,8 @@ func test_a_one_by_four_column_fits_and_a_fifth_cell_never_does() -> void:
 	assert_eq(t.take(4), -1, "five cells never fit in four")
 
 
-## Before Marker2-4 are authored the tray has one slot: a toss moves it, as
-## the single marker always did.
+## A tray with one slot (a scene that authors only %Marker): a toss moves the
+## one marker.
 func test_one_marker_moves_with_every_toss() -> void:
 	var c := _cells()
 	var t := WarTray.new(1, 4, c)

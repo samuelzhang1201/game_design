@@ -2,8 +2,8 @@ class_name Map3DSelection
 extends RefCounted
 ## What the player clicked on the 3D map: a settlement
 ## (its gold ring), a province or — under MANORS — a manor (its gold outline),
-## a regiment or a landmark, and the signals the 2D map sends for each. The
-## view re-emits them under its own names, so the screens change nothing.
+## a regiment or a landmark, and the signals it sends for each. The
+## view re-emits them under its own names.
 
 signal object_selected(entry: Dictionary)
 signal province_selected(province_code: String)
@@ -103,8 +103,7 @@ func _select_king(on: bool) -> void:
 
 
 ## A left click. On one of the player's regiments it selects him AND opens
-## his orders (GARRISON, or
-## MARCH, which is then aimed with a ruler and confirmed by the next left
+## his orders (MARCH is then aimed with a ruler and confirmed after the next left
 ## click); on a stack of far symbols it opens the stack and the selection stays;
 ## anywhere else it selects what it hit. `pos` is design px.
 func click(picked: Dictionary, pos: Vector2) -> void:
@@ -120,8 +119,7 @@ func click(picked: Dictionary, pos: Vector2) -> void:
 
 
 ## The click: a settlement opens its card, land names its province (its
-## manor under a theme), the sea clears — exactly the signals WorldMapView
-## sends.
+## manor under a theme), the sea clears.
 func select(picked: Dictionary) -> void:
 	if picked.is_empty():
 		clear()

@@ -3,8 +3,8 @@ extends RefCounted
 ## The finishing effects are spent up close:
 ## within map3d_close_effects_m a tier wears its msaa / screen_aa / ssao,
 ## farther out its far_* values (graphics_quality.csv, blank: the same) — at
-## the opening view MSAA 4x with SSAO cost the high tier ~9 ms and matched
-## shots showed no difference. Called on every camera move
+## the opening view MSAA 4x with SSAO costs the high tier ~9 ms and matched
+## shots show no difference. Called on every camera move
 ## (Map3DEnvironment.follow_camera); only a value that changes is set, so a
 ## move costs nothing and only a crossing reallocates MSAA's targets.
 

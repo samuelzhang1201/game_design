@@ -19,9 +19,7 @@ const BASE_SCENE := SCENE_DIR + "base_location.tscn"
 
 ## Banner tint per location kind (data/story/locations.csv `kind`). Dark tints for
 ## the dark theme: the name is drawn in the gold accent.
-## The same tint washes the audience window's backdrop (AudienceBackdrop).
-## Bright-theme values: court f6e7bf, martial f7d6d2, home e5dcf5,
-## private d9e6f5, city d7efd9, field efe8cf, fallback e6ebf1.
+## The same tint washes the character record's backdrop (AudienceBackdrop).
 const KIND_COLORS := {
 	"court": Color("4a3a22"), "martial": Color("4a2622"),
 	"home": Color("372c4a"), "private": Color("22324a"),
@@ -49,9 +47,9 @@ static func instantiate_for(code: String) -> LocationView:
 
 func _ready() -> void:
 	# The slot decides how much room there is. The conversation column gives
-	# this a thin strip (128x22) and clips it, so a view that keeps the full
-	# design size has its name label cut in half — the banner showed as a bare
-	# brown bar. Take the slot's own minimum when it has one, and fill it.
+	# this a thin strip (128x30) and clips it, so a view that kept the full
+	# design size would have its name label cut off.
+	# Take the slot's own minimum when it has one, and fill it.
 	custom_minimum_size = VIEW_SIZE
 	_band = VIEW_SIZE.y
 	var slot := get_parent() as Control

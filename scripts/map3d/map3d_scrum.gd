@@ -165,7 +165,7 @@ static func deal(keys: Array, shares: Array) -> Array:
 	return out
 
 
-## Figure `key`'s point inside `area`, the same every call: across the line in
+## Figure `key`'s point inside `zone`, the same every call: across the line in
 ## its own side's half (the side whose mean stand is `side`) and past the centre
 ## line by at most `cross` of the other half (1: anywhere across); along the
 ## front within `spread` of its own `stand` (a wide battle is fought where its
@@ -179,7 +179,7 @@ static func target(key: String, zone: Dictionary, side: Vector2, cross: float, s
 	return zone["centre"] + (zone["along"] as Vector2) * u + (zone["across"] as Vector2) * v * float(zone["half_depth"])
 
 
-## `p` held inside `area` (its along and across coordinates clamped).
+## `p` held inside `zone` (its along and across coordinates clamped).
 static func inside(p: Vector2, zone: Dictionary) -> Vector2:
 	var d: Vector2 = p - zone["centre"]
 	var hl := float(zone["half_len"])

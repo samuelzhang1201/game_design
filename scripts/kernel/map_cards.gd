@@ -101,7 +101,7 @@ static func burg_card(repo: DataRepository, state: GameState, code: String) -> D
 			return String((state.supply_lines[k] as Dictionary)["town"]) == code)
 		@warning_ignore("integer_division")
 		var markup := int(repo.bal("supply_buy_markup_permille")) / 10
-		# the whole, then only the purses that hold any (a "crown 0" said nothing)
+		# the whole, then only the purses that hold any (a "crown 0" says nothing)
 		var owners: Array = []
 		var parts: Array = []
 		for p: String in ["crown", "lord", "house"]:
@@ -307,11 +307,11 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 	# and the ECONOMY column sums.
 	var line := ManorEconomy.line_of(repo, state, cell, state.tick)
 	if card["known"] != "full":
-		# The orders stand as they always did for realm land:
+		# Realm land carries its orders:
 		# a general manor — the crown's own house holds it, or another
 		# house's, either within a province the crown does not itself
-		# control — offers manor_actions unconditionally, exactly as a
-		# crown-controlled manor's card always has, each action's own error
+		# control — offers manor_actions unconditionally, as a
+		# crown-controlled manor's card does, each action's own error
 		# saying when the purse, the border or (BUILD/FOCUS) the missing
 		# control refuses it. Truly foreign land (known "basic") only
 		# carries the one BUY order, and only when it touches the realm's
@@ -374,7 +374,7 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 	if tier and not repo.manor_estates.is_empty():
 		var est := MapObjects.estate_tier(repo, ManorFocus.focus_of(repo, state, cell), float(people))
 		if not est.is_empty():
-			# Its name says its size ("3 of 3" said nothing);
+			# Its name says its size ("3 of 3" says nothing);
 			# the field keeps the industry and the rank for tools and tooltips.
 			var est_label: Variant = DataRepository.authored(est, "label")
 			var size := Msg.make("card.estate_size", {"tier": int(float(est["tier"])), "of": MapObjects.estate_rows(repo, String(est["focus_code"])).size()})
@@ -531,7 +531,7 @@ static func _field_value(fields: Array, name: String) -> Variant:
 			return f[1]
 	return ""
 
-## 1234 -> "1234", 45678 -> "45.7k", 1234567 -> "1.2M": a value that fits
+## 1234 -> "1,234", 45678 -> "45.7k", 1234567 -> "1.2M": a value that fits
 ## beside an icon; the tooltip carries the exact figure.
 static func _short_num(v: float) -> String:
 	if absf(v) >= 1000000.0:
@@ -673,7 +673,7 @@ static func holdings_text(repo: DataRepository, state: GameState, province_code:
 		parts.append(Msg.make("card.holding", {"who": _holder(state, h), "count": int(counts[h])}))
 	if total == 0:
 		return Msg.make("card.none")
-	if parts.size() == 1:   # "12 — the crown 12" said the number twice
+	if parts.size() == 1:   # "12 — the crown 12" would say the number twice
 		return Msg.make("card.holdings_one", {"count": total, "who": _holder(state, String(houses[0]))})
 	return Msg.make("card.holdings", {"count": total, "items": parts})
 

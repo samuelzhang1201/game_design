@@ -77,7 +77,7 @@ func test_every_default_is_an_allowed_value() -> void:
 			assert_true((d["values"] as Array).has(String(d["default"])), law)
 
 ## Every law's default, pinned (the default first: a law is a tool the crown imposes, so every
-## toggle starts off) and the five old settings' starting values — a slip in
+## toggle starts off) and the starting values of the tax, tariff, grain, justice and church laws — a slip in
 ## laws.csv fails here by name.
 func test_every_default_is_the_specs() -> void:
 	var want := {

@@ -2,8 +2,8 @@
 
   Blender -b SOURCE/gun_04_low.blend --python tools/units3d/artillery_arp/pivot_clips.py -- [RIGHT] [LEFT] [--preview DIR] [--no-save]
 
-2026-12-05: 兵人的所有转向动作都表现的非常僵硬，直接模型旋转一个角度 - a standing battery span as a board because the gun
-crew had no pivot clips.  The source folder's `scripts/crew.py` (the engine) and `scripts/clips.py` are used as a library.
+Without pivot clips a standing battery spins as a board.
+The source folder's `scripts/crew.py` (the engine) and `scripts/clips.py` are used as a library.
 
 The convention is every arm's: the clip is IN PLACE in the model's frame and turns nothing itself - the map turns the piece 90
 degrees at an even rate while the clip plays, so what is planted on the ground turns the other way under the model.  Here:

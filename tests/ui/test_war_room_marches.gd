@@ -47,7 +47,7 @@ func test_a_committed_march_pencils_a_draft_pennant() -> void:
 	assert_eq((pennants.pennant(code + "_draft").get_node("Slip") as Label3D).text, "draft")
 
 
-## a click selects the piece, the blue row's arrow is drawn by real input
+## A click selects the piece, the blue row's arrow is drawn by real input
 ## from anywhere, the confirm opens with the stroke as the route, Confirm
 ## pencils the draft.
 func test_a_real_blue_arrow_drawn_for_a_selected_piece_pencils_its_march() -> void:
@@ -85,7 +85,7 @@ func test_a_real_blue_arrow_drawn_for_a_selected_piece_pencils_its_march() -> vo
 	assert_eq(int(session.kernel.state.war_plans["rev"]), 0, "an order is no mark on the paper")
 
 
-## Rulings 9, 13, 15: a march drawn for several lists each; the supply town
+## A march drawn for several lists each; the supply town
 ## chosen rides with every one's draft.
 func test_a_march_drawn_for_two_pencils_two_drafts_with_their_supply_town() -> void:
 	var r: GameRoot = await _court()
@@ -135,7 +135,7 @@ func test_a_march_drawn_for_two_pencils_two_drafts_with_their_supply_town() -> v
 	assert_true(view.aim.supply_road.is_empty(), "the road is put away with the confirm")
 
 
-## Ruling 9: a regiment left unticked on the confirm is not sent.
+## A regiment left unticked on the confirm is not sent.
 func test_a_regiment_unticked_on_the_confirm_stays() -> void:
 	var r: GameRoot = await _court()
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
@@ -162,7 +162,7 @@ func test_a_regiment_unticked_on_the_confirm_stays() -> void:
 	assert_eq(String(WarDrafts.of(session.kernel.state, codes[1]).get("order", "")), "march")
 
 
-## with the confirm standing, a real press on the planned line inserts a
+## With the confirm standing, a real press on the planned line inserts a
 ## waypoint and a drag moves it; Confirm pencils the draft with it.
 func test_a_drag_on_the_planned_line_bends_it_into_the_draft() -> void:
 	var r: GameRoot = await _court()

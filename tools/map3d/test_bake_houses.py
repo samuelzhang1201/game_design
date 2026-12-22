@@ -1,5 +1,4 @@
-"""Unit tests for the house placement (spec 2026-09-20 §1, redesign
-2026-09-20: lanes, not a jittered grid).
+"""Unit tests for the house placement (lanes, not a jittered grid).
 
   python3 -m pytest tools/map3d/test_bake_houses.py
 """
@@ -22,11 +21,10 @@ CENTRE = 32.0     # vertex coords of the toy burg
 CENTRE_COL = 32   # the column the toy sea stops at
 
 RULES = {
-    # density v4: the cluster's radius comes from the
+    # the cluster's radius comes from the
     # group's own fixed house count and that group's per-house density,
     # never from population -- see house_radius_m's own note in
-    # bake_houses.py. The real data/screens/map3d/map3d_bake.csv values, so this
-    # fixture's magnitudes stand for something.
+    # bake_houses.py.
     "house_m2_each_capital": 340, "house_m2_each_city": 400, "house_m2_each_town": 480,
     "house_m2_each_fort": 480, "house_m2_each_village": 520,
     "house_built_share": 0.53, "house_barn_ratio": 0.75,
@@ -141,7 +139,7 @@ def test_steep_ground_is_refused():
 
 
 def test_no_house_needs_a_foundation_taller_than_the_limit():
-    """2026-09-24 (不可以被地面遮住部分): the runtime stands a house on
+    """No part of a house may be hidden by the ground: the runtime stands a house on
     its highest ground over a foundation down to its lowest, so the bake
     refuses a plot the ground falls across by more than house_max_drop_m.
     A slope gentle enough for house_max_slope still falls ~4 m across a
@@ -202,10 +200,8 @@ def test_rank_is_dense_and_grows_outward():
 def test_far_houses_lean_towards_barns():
     # role is decided from the lane sample (or grid cell) a candidate grows
     # out of, before its actual footprint -- and so before its exact final
-    # offset -- is known, so the boundary allows slack rather than the old
-    # algorithm's pixel-exact ring (the old test's premise, that EVERY house
-    # past the ring is a barn with no tolerance, no longer holds now that
-    # role and final position are decided a step apart). A uniform footprint
+    # offset -- is known, so the boundary allows slack: a house a little past
+    # the ring need not be a barn. A uniform footprint
     # mask (not flat_world()'s own, which decays to nothing by 400 m) and a
     # count target pushed well past what the cluster can actually hold, so
     # placement is forced to reach all the way out to the barn ring rather
@@ -240,7 +236,7 @@ def test_a_village_never_gets_a_palace():
 
 
 def test_houses_do_not_overlap():
-    """Rectangle-vs-rectangle, not the old circle test: two squares can sit
+    """Rectangle-vs-rectangle, not a circle test: two squares can sit
     corner to corner closer than the sum of their half-widths, so this checks
     the true oriented overlap, inflated by house_gap_m, with a from-scratch
     SAT test independent of the module's own _rects_too_close."""
@@ -310,7 +306,7 @@ def test_a_burg_with_no_land_within_the_search_bound_gets_nothing():
 
 def test_a_small_burg_never_gets_a_landmark_outside_its_own_cluster():
     # house_landmark_search_m (300 m) is an outer bound only: a village's
-    # own r_house is far smaller (density v4: sqrt(house_count_village *
+    # own r_house is far smaller (sqrt(house_count_village *
     # house_m2_each_village / pi), fixed by group, never by this burg's
     # population of 1).
     # Water at the burg's own centre with the only dry ground well past its
@@ -328,10 +324,10 @@ def test_a_small_burg_never_gets_a_landmark_outside_its_own_cluster():
     assert rows == [], "the only dry ground lies outside the cluster: no landmark, no houses"
 
 
-# ---- the redesign's own behaviour ("lanes not a grid") ----
+# ---- lanes, not a grid ----
 
 def test_the_cluster_radius_comes_from_the_count_and_the_group_density():
-    """density v4 (2026-09-21): a cluster's radius is the radius of a
+    """A cluster's radius is the radius of a
     circle whose area holds the group's fixed house COUNT at that group's
     own per-house density — never population, never the footprint."""
     for group in ("village", "fort", "town", "city", "capital"):
@@ -348,7 +344,7 @@ def test_the_cluster_radius_comes_from_the_count_and_the_group_density():
 
 
 def test_the_density_is_per_group_so_a_capital_packs_tighter_than_a_village():
-    """The whole point of the per-group split (2026-09-21): one shared
+    """The whole point of the per-group split: one shared
     density could not serve both ends, because a settlement at full fill has
     exactly its density's ground per house BY CONSTRUCTION — the loose value
     a small awkward village site needs to fill at all is the very value that
@@ -364,8 +360,8 @@ def test_the_density_is_per_group_so_a_capital_packs_tighter_than_a_village():
 
 
 def test_footprint_radius_is_the_house_radius_over_the_built_share():
-    """density v4: the footprint (the built ground the terrain bake stamps)
-    is DOWNSTREAM of the house cluster now, not the other way around — the
+    """The footprint (the built ground the terrain bake stamps)
+    is DOWNSTREAM of the house cluster, not the other way around — the
     buffer ring asked for is house_built_share of it, and it never
     moves with population."""
     for group in ("village", "town", "capital"):
@@ -385,13 +381,9 @@ def test_house_count_tracks_group_not_population():
 
 
 def test_lanes_exist_as_negative_space():
-    # The previous version sampled points along the
-    # lane centreline and checked how many were free of a building -- true
-    # by construction, since EVERY placement rule already keeps rectangles
-    # off the centrelines (proven: deleting the block-fill lane guard
-    # entirely and re-running still passed, free fraction ~0.93-0.95 against
-    # a > 0.5 bar -- with such a sparse cluster relative to its own area,
-    # almost any point reads "free" whether the guard does anything or not).
+    # Sampling points along the lane centreline for a building would prove
+    # nothing: in so sparse a cluster almost any point reads "free" whether
+    # the block-fill lane guard does anything or not.
     #
     # This asserts the actual MECHANISM instead: every accepted block-fill
     # house must clear its nearest lane by at least lane_half_width_m plus
@@ -401,17 +393,13 @@ def test_lanes_exist_as_negative_space():
     # Lane-frontage houses are deliberately excluded by DISABLING that phase
     # entirely (mocking _frontage_candidates to return nothing), rather than
     # trying to tell frontage and block-fill houses apart in a normal run:
-    # a first attempt at this test left frontage active and found it kept
-    # accidentally supplying the clearance around every lane before
-    # block-fill ever got a candidate close enough to matter, so the guard's
-    # own effect was invisible either way. With frontage disabled, EVERY
+    # with frontage active it
+    # accidentally supplies the clearance around every lane before
+    # block-fill ever gets a candidate close enough to matter, so the guard's
+    # own effect is invisible. With frontage disabled, EVERY
     # non-landmark house here is block-fill, and the guard is the only thing
-    # keeping any of them off the lanes.
-    #
-    # Verified both directions by hand: with bake_houses.py's guard deleted,
-    # this exact test setup produces a minimum margin of -5.99 m (a house
-    # sitting on top of a lane); with the guard restored, +0.15 m (never
-    # negative).
+    # keeping any of them off the lanes: without it the minimum margin goes
+    # negative (a house sitting on top of a lane).
     foot, land, height = flat_world()
     code = "toy"
     b = burg(code=code, pop=20000, group="city")
@@ -434,16 +422,13 @@ def test_lanes_exist_as_negative_space():
 
 
 def test_frontage_houses_face_their_lane():
-    # The old version asserted
-    # `want = bearing + side*90`, which is the SAME expression place() itself
-    # used to compute the (broken) yaw -- a test that restates the formula it
-    # is checking can only ever agree with it, broken or not. This asserts
+    # Asserting place()'s own yaw expression would only restate the formula
+    # under test, broken or not. This asserts
     # the actual GEOMETRIC property instead: a frontage house's forward
     # vector must point back toward the lane point it was plotted from, i.e.
     # dot(forward, lane_point - house_point) > 0. Under this module's own
     # convention (_axes: forward = (sin(yaw), cos(yaw))), turning the house
-    # around flips that dot negative, so this catches the bug the old test
-    # could not.
+    # around flips that dot negative.
     #
     # Candidates are matched to accepted rows by exact predicted position
     # (not a nearest-lane distance heuristic, which is unreliable here: a
@@ -515,7 +500,7 @@ def test_height_scale_varies_and_is_higher_near_the_centre():
 
 def test_edge_density_feathers_not_a_cliff():
     """A greedy nearest-first fill against a flat
-    per-group count target cuts a hard CIRCLE where the count runs out --
+    per-group count target would cut a hard CIRCLE where the count runs out --
     full density right up to some radius, then nothing, however far short
     of r_house that radius falls. Divide the settlement's own r_house into
     shells and look at the density (count per unit area) in each: the
@@ -540,7 +525,7 @@ def test_edge_density_feathers_not_a_cliff():
     print("shell counts:", counts)
     print("shell density (per sqm):", [round(v, 6) for v in density])
     last_occupied = max(i for i, c in enumerate(counts) if c > 0)
-    # the core starts outside the landmark's open square (house_plaza_m,),
+    # the core starts outside the landmark's open square (house_plaza_m),
     # which is empty by design
     first = int(bake_houses.square_inner_m(b, rules, TYPES) // shell_w) + 1
     core = sum(density[first: first + n_shells // 3]) / (n_shells // 3)
@@ -558,9 +543,8 @@ def test_edge_density_feathers_not_a_cliff():
 
 
 def test_the_blocks_between_lanes_are_not_empty():
-    """Lane frontage alone was supplying essentially
-    the whole per-group target (measured on the real pack: 399 of a
-    capital's 400) before block fill ever got a slot -- the town rendered as
+    """Lane frontage alone can supply essentially
+    the whole per-group target before block fill ever gets a slot -- the town is then
     a starburst of strings radiating from the centre, with the wedges
     between them bare. house_frontage_share caps what frontage may spend of
     EACH ring's own quota, reserving the rest for block fill.
@@ -569,10 +553,9 @@ def test_the_blocks_between_lanes_are_not_empty():
     from every lane (more than 5x lane_half_width_m from the nearest one) --
     a starburst puts almost nothing out there, since only frontage-adjacent
     positions get built; a compact, messy town puts a real share of its
-    houses deep in the blocks. Verified against the pre-fix behaviour
-    (house_frontage_share=1.0, no cap): 8.75% of houses fall in the blocks
-    -- this test's own threshold (25%) fails against it. With the fix
-    (0.45): 48.75%."""
+    houses deep in the blocks. With no cap (house_frontage_share=1.0)
+    8.75% of the houses fall in the blocks, under this test's threshold
+    (25%); with 0.45, 48.75%."""
     foot = np.ones((VH, VW), np.float32)
     land = np.ones((VH, VW), np.float32)
     height = np.zeros((VH, VW), np.float32)
@@ -613,12 +596,10 @@ def test_a_village_on_a_narrow_wedge_site_still_gets_more_houses():
     house_count_village is overridden well above its real value here: at a
     24-degree wedge and the real house_shore_min_m (25 m), a candidate's own
     shore-buffer window only clears the water past roughly 118 m out
-    (25 / tan(12 deg)) -- and under density v4 a village's cluster radius no
-    longer grows with population (RULES's own 57 m never reaches that ring
+    (25 / tan(12 deg)) -- and a village's cluster radius does not
+    grow with population (RULES's own 57 m never reaches that ring
     at all, landmark included). The override stands in for a populous
-    coastal town, the scale this mechanism was written to cover, and lands
-    the cluster radius (182 m) close to what this test's pop=12000 village
-    used to get from the retired population formula (164 m)."""
+    coastal town, the scale this mechanism is written to cover."""
     vw = vh = 64
     centre = 32.0
     yy, xx = np.mgrid[0:vh, 0:vw].astype(np.float32)
@@ -699,20 +680,18 @@ def _load_real_house_types():
 
 
 def test_the_frontage_share_matches_its_target_on_ample_open_ground():
-    """Reviewer finding: house_frontage_share is 0.45, but the real pack
-    measured 60-72% (stotreso 61.3%, carden 67.7%, shole 60.0%, staptonsey
-    72.0%; only shorough, whose own lanes already ran infill-heavy, at
-    28.5%). The cause was precise: the uncapped top-up (run only once the
+    """The uncapped top-up (run only once the
     quota-respecting passes above have genuinely exhausted a ring's own
-    allowance -- see the "3b. TOP UP" comment in place()) tried
-    `_frontage_pass(enforce_quota=False)` before
-    `_infill_pass(enforce_quota=False)`. Since frontage places first and
+    allowance -- see the "3b. TOP UP" comment in place()) must try
+    `_infill_pass(enforce_quota=False)` before
+    `_frontage_pass(enforce_quota=False)`. Since frontage places first and
     already holds the near-lane ground, infill's own grid routinely cannot
-    spend its full share of a ring -- and with the old order, that
-    shortfall went straight back to frontage's own untried candidates
-    instead of infill's, which is what leaked the share upward.
+    spend its full share of a ring -- and in the other order that
+    shortfall goes straight back to frontage's own untried candidates
+    instead of infill's, which leaks the frontage's share far past
+    house_frontage_share.
 
-    This reproduces the leak with the REAL production rules and house
+    This exercises the top-up with the REAL production rules and house
     types (map3d_bake.csv / map3d_houses.csv, not the toy fixture, whose
     target counts are too small relative to its footprint to ever reach
     the uncapped top-up at all -- see test_the_blocks_between_lanes_are_not_empty's
@@ -735,20 +714,11 @@ def test_the_frontage_share_matches_its_target_on_ample_open_ground():
     cap = rules["house_frontage_share"]
     leak_slack = 0.05
     floor = 0.20
-    # Density v4 moved this measurement, and the
-    # assertion with it. house_frontage_share is a CAP on what frontage may
+    # house_frontage_share is a CAP on what frontage may
     # take of each ring's own quota, never a promise of what is achieved:
     # the achieved share also depends on how much LANE frontage a cluster
-    # grows relative to the count it has to seat, and v4 fixed the cluster's
-    # radius per group instead of letting it grow with population -- which
-    # for these deliberately huge test populations shrinks the lane network
-    # far faster than the target count it must seat. Measured here with the
-    # real production values: capital 26.3%, city 31.5%, town 31.4%, fort
-    # 36.4%, village 28.0% -- every group comfortably BELOW the cap, the
-    # opposite direction from the leak this test exists to catch (frontage
-    # spending past its own share of a ring; the real pack measured 60-72%
-    # before that fix). So this asserts the two things that still mean
-    # something: never past the cap, and never collapsed to a sliver that
+    # grows relative to the count it has to seat. So this asserts two
+    # things: never past the cap (the leak), and never collapsed to a sliver that
     # would read as an all-infill town with no street frontage at all.
     cases = (("capital", 180000), ("city", 200000), ("town", 50000), ("village", 8000))
     for group, pop in cases:
@@ -761,11 +731,9 @@ def test_the_frontage_share_matches_its_target_on_ample_open_ground():
             f"({len(rows) - 1} of {house_count(b, rules)})"
         )
         total = debug["frontage"] + debug["infill"]
-        # a flat "> 20" was really "the village's own target, which was 25";
-        # density v5 set it to 20 and the guard started failing on a cluster
-        # that had seated every house it was asked for. What it is actually
-        # guarding is that the split is measured over essentially the whole
-        # cluster, so say that instead of a number.
+        # the split must be measured over essentially the whole cluster: a
+        # share of the group's own target, not a flat number, which a small
+        # village that seats every house it is asked for could miss
         assert total >= 0.8 * house_count(b, rules), \
             "need a real cluster to measure a frontage/infill split"
         share = debug["frontage"] / total
@@ -791,7 +759,7 @@ if __name__ == "__main__":
 
 
 def test_the_houses_stand_round_a_moved_landmark():
-    """2026-09-25 (标志性建筑要在中间附近): when the landmark has to move
+    """The landmark stands near the middle: when it has to move
     off its burg's own point (water, a slope), the houses are laid round
     where it stands, not round the point it left."""
     foot = np.ones((VH, VW), np.float32)
@@ -834,8 +802,8 @@ def test_no_house_stands_in_the_landmark_square():
 
 
 def test_a_landmark_stands_on_a_levelled_terrace():
-    """2026-09-25: a palace on a hillside stood on a tower of its own
-    footing. level_pad cuts and fills the ground under the landmark and its
+    """A palace on a hillside must not stand on a tower of its own
+    footing: level_pad cuts and fills the ground under the landmark and its
     square to one height and eases back to the hill; the sea is untouched."""
     height = np.tile(np.arange(VW, dtype=np.float32) * 6.0, (VH, 1))   # a 0.3 slope
     land = np.ones((VH, VW), np.float32)
@@ -852,7 +820,7 @@ def test_a_landmark_stands_on_a_levelled_terrace():
 
 
 def test_landmark_variants_of_one_rank_are_picked_per_settlement():
-    """2026-09-30: the church and the palace keep every Tripo version as
+    """The church and the palace keep every Tripo version as
     a VARIANT of the same rank. A capital still shows a palace (never a lower
     rank), the same burg shows the same palace every bake, and across burgs
     every variant turns up."""
@@ -886,7 +854,7 @@ def test_the_real_table_gives_every_capital_a_palace_variant():
 
 
 def test_a_landmark_keeps_its_own_height_scale_when_its_row_names_one():
-    """2026-09-30: the palaces stand in true proportion (1.0), every
+    """The palaces stand in true proportion (1.0), every
     other landmark still at house_height_max."""
     assert bake_houses.landmark_height_scale({"landmark_height_scale": "1.0"}, RULES) == 1.0
     assert bake_houses.landmark_height_scale({"landmark_height_scale": ""}, RULES) == RULES["house_height_max"]
@@ -900,8 +868,8 @@ def test_a_landmark_keeps_its_own_height_scale_when_its_row_names_one():
 
 def test_the_world_bake_hands_the_landmark_height_scale_through():
     """bake_world reads the house table for the bake: it must carry the
-    palaces' landmark_height_scale (it dropped the column once, 2026-09-30,
-    and every palace still stood 1.5x tall)."""
+    palaces' landmark_height_scale (without the column
+    every palace would stand 1.5x tall)."""
     import bake_world
     types = bake_world.house_types()
     for t in ("palace", "palace_b", "palace_c"):
@@ -957,7 +925,7 @@ def test_a_walled_town_is_ringed_outside_its_houses_with_a_gate_on_its_road():
 
 def _circuit_closes(out, gap=3.0):
     """Every wall module's two ends touch another module (or a gate): the
-    circuit is whole (2026-10-05: 有城墙必须要合拢)."""
+    circuit is whole."""
     segs = []
     for r in out:
         if r["type"] not in ("wall", "wall_gate"):
@@ -1117,7 +1085,7 @@ def test_a_capital_takes_its_cliff_over_a_nearer_low_shore():
 
 
 def test_a_ship_lies_alongside_its_pier():
-    """2026-10-04 (船要规整的贴着码头停留。不要离的太远): parallel to the pier,
+    """A ship lies close alongside its pier: parallel to it,
     its hull ship_gap_m off the deck's side."""
     sea, height = _west_sea()
     rows = _toy_town()
@@ -1137,7 +1105,7 @@ def test_a_ship_lies_alongside_its_pier():
 
 
 def test_a_pier_takes_the_shore_nearest_the_houses():
-    """2026-10-04 (普通城市的小港口也离主城太远了，要融为一体): the town lies
+    """A harbour is one with its town: the town lies
     to the north, by a north sea; the west sea is nearer its centre, but the
     pier goes north, to the houses."""
     _, land, height = flat_world()
@@ -1154,7 +1122,7 @@ def test_a_pier_takes_the_shore_nearest_the_houses():
 
 
 def test_a_cliff_harbour_keeps_its_proportions_clear_of_a_taller_cliff():
-    """2026-10-05 (这岩堡大小太不合理了): on a 170 m plateau the harbour is
+    """On a 170 m plateau the harbour is
     never grown or stretched to the top — it keeps scale 1 and stands out
     from the cliff, walked out to sea until no ground rises over its castle's
     lowest course."""
@@ -1177,7 +1145,7 @@ def test_a_cliff_harbour_keeps_its_proportions_clear_of_a_taller_cliff():
 
 
 def test_a_walled_capital_closes_its_wall_with_its_cliff_harbour_below():
-    """2026-10-05 (有城墙必须要合拢): the capital's wall closes round its
+    """The capital's wall closes round its
     houses; its cliff harbour stands below on the shore, outside it, and the
     ranks stay dense from the landmark."""
     sea, height = _west_sea(shore_h=40.0)
@@ -1251,7 +1219,7 @@ def test_a_low_town_keeps_its_timber_pier_and_a_walled_cliff_town_its_quay_gate(
     assert _circuit_closes([r for r in merged if STAIR_TYPES[r["type"]]["role"] == "wall"])
 
 
-# -- variants (the houses repeat too much) ---------------------------
+# -- variants (so the houses do not repeat) ---------------------------
 
 VARIANT_RULES = dict(RULES, house_wall_palettes=4, house_wall_palette_size=4,
                      house_roof_palettes=4, house_roof_palette_size=3,
@@ -1315,7 +1283,7 @@ def test_a_village_lets_a_town_type_stray_into_its_core_only():
     assert rim.count("cottage_a") > core.count("cottage_a")   # rim_mul 1.5
 
 
-# -- port plains (R9 and R18: every cliff-edge port on plain ground) --------
+# -- port plains (every cliff-edge port on plain ground) --------
 PLAIN_RULES = dict(SHIP_RULES, pier_cliff_landings=0, port_plain_rise_m=3, port_plain_blend_m=120,
                    port_plain_corridor_m=80, port_plain_max_cut_m=350, port_plain_max_grade=0.5,
                    port_plain_keep_river_band=1, port_plain_lofty=1)
@@ -1365,7 +1333,7 @@ def test_the_plain_opens_onto_the_sea_as_wide_as_the_town():
 
 
 def test_a_cliff_top_town_with_a_low_shore_in_reach_is_lowered_too():
-    """R18: the old lofty test also triggers — a town whose built ground
+    """port_plain_lofty 1: a town whose built ground
     stands pier_stair_town_rise_m or more over the sea is lowered though a low
     shore (a 3 m strand under its cliff) is in reach; under that it is left."""
     for top, cut in ((40.0, True), (20.0, False)):
@@ -1481,8 +1449,8 @@ def test_a_port_with_only_a_far_low_shore_takes_one_normal_pier_by_the_fallback(
 
 
 def test_the_fallback_walks_past_a_high_banked_river_to_the_low_sea():
-    """Horsfield's cause: every bearing met inland water (a river, high banks)
-    first, and the fallback stopped there. The sea lies beyond, past a low
+    """Every bearing meets inland water first (a river, high banks). The
+    sea lies beyond, past a low
     plain: the walk must continue past the river to it."""
     sea, height = _west_sea()
     sea[:, :] = 1.0
@@ -1546,9 +1514,9 @@ def _root_and_axis(p):
 
 
 def test_a_fallback_pier_never_roots_on_a_shoal_out_in_the_strait():
-    """Horsfield: the fallback walked past the town's cliff and the strait to
-    a SHOAL the coarse cell index calls land (its ground under the sea) and
-    rooted the pier there, afloat. A run of land that never rises out of the
+    """Past the town's cliff and the strait lies
+    a SHOAL the coarse cell index calls land (its ground under the sea): a
+    pier rooted there would float. A run of land that never rises out of the
     sea is no shore: the pier lands on the real low shore, its root on ground
     at or over the sea."""
     sea, height = _west_sea()
@@ -1573,9 +1541,9 @@ def test_a_fallback_pier_never_roots_on_a_shoal_out_in_the_strait():
 
 
 def test_a_pier_deck_never_runs_into_the_bank_behind_its_shore():
-    """Malton: the shore's ground was low enough (pier_max_shore_m) but the
-    bank behind it rose steeply, and the deck — 1.6 m over the sea — ran
-    into it. No ground from pier_root_back_m behind the landward end out to
+    """The shore's ground is low enough (pier_max_shore_m) but the
+    bank behind it rises steeply, and the deck — 1.6 m over the sea — must
+    not run into it. No ground from pier_root_back_m behind the landward end out to
     the head stands over the deck by more than pier_root_rise_m, and the end
     stays within pier_root_out_max_m of the drawn waterline."""
     sea, height = _west_sea()
@@ -1596,8 +1564,8 @@ def test_a_pier_deck_never_runs_into_the_bank_behind_its_shore():
 
 
 def test_a_pier_never_runs_along_a_beach():
-    """Walbover: the bearing from the town met its beach obliquely and the
-    deck ran along the shore, not out from it. The ground pier_side_clear_m
+    """The bearing from the town meets its beach obliquely: the
+    deck runs out from the shore, never along it. The ground pier_side_clear_m
     either side of a pier's outer half lies under the sea."""
     sea, height = _west_sea()
     height[:, : CENTRE_COL - 8] = 4.0
@@ -1617,7 +1585,7 @@ def test_a_pier_never_runs_along_a_beach():
 
 
 def test_a_pier_runs_down_the_shore_not_across_it():
-    """Walbover, cambrid_2: the houses' nearest shore met its bearing
+    """The houses' nearest shore meets its bearing
     obliquely. The ground here falls to the west and +z; the pier runs out
     within pier_max_skew_deg of that fall."""
     sea, height = _west_sea()

@@ -141,7 +141,7 @@ func test_three_pages_show_their_laws() -> void:
 			titles.append(row.group_title().text)
 			last = group
 	assert_eq(titles, [_word("group_conduct"), _word("group_discipline"), _word("group_chivalry"), _word("group_arms")])
-	# seventeen rows and four titles overflow the frame: the page scrolls
+	# the rows and four titles overflow the frame: the page scrolls
 	var scroll := screen.get_node("%Scroll") as ScrollContainer
 	await wait_process_frames(2)
 	assert_gt(scroll.get_v_scroll_bar().max_value, scroll.size.y + 1.0, "the military page scrolls")

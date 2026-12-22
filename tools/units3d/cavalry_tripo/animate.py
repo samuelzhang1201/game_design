@@ -1,4 +1,4 @@
-"""The Tripo cavalry's four clips (tripo.py builds the rig they drive). Run in the
+"""The Tripo cavalry's four clips (tripo.py builds the rig they drive). Run in
 Blender after tripo.join():
 
     A = {"__file__": ".../animate.py", "T": T}; exec(open(A["__file__"]).read(), A)
@@ -7,12 +7,12 @@ Blender after tripo.join():
 Every key starts from the REST pose (make_units.make_action leaves a bone a key does not
 name where the last key put it), keyed at 30 fps like the scanned cavalry's clips.
 
-  * MARCH and ATTACK are model_cavalry's, number for number (2026-09-27: 行进动作设计
-    幅度再大一点，人和马都要有动作), minus its shield: the shield rides the back now.
-  * STANDBY is new (2026-09-30: 加 STANDBY): the horse at rest shifting its weight
+  * MARCH and ATTACK are model_cavalry's, number for number (a wide swing, man and
+    horse both moving), minus its shield: the shield rides the back.
+    * STANDBY: the horse at rest shifting its weight
     between its hind legs, a swish, a nod; the rider breathing and looking about; the lance
     upright, the shield on his back.
-  * GARRISON is ON GUARD (2026-09-27) with the shield TAKEN TO THE ARM (2026-09-30: 用第一种 -- the shield leaves the back for the near arm, raised before him):
+  * GARRISON is ON GUARD with the shield TAKEN TO THE ARM (the shield leaves the back for the near arm, raised before him):
     the lance couched forward, the `shield` bone keyed in pose space onto a frame before his
     left side that turns with his chest, the near arm reaching it by IK; the neck sways.
     The swap itself is the runtime's MARCH/STANDBY <-> GARRISON blend.
@@ -169,7 +169,7 @@ def charge(body, fore_u, fore_l, lance_x, arm_r, lean, surge, neck):
 
 
 # the lance's turns are model_cavalry's LESS LANCE_REST: this lance leans 9.5 deg forward at
-# rest (the scanned one stood upright), and the old numbers drove its tip into the ground
+# rest (the scanned one stands upright), and the scanned one's numbers drive its tip into the ground
 LANCE_REST = 12.0
 
 
@@ -384,7 +384,7 @@ def export(out_dir):
     sc.frame_start, sc.frame_end = 0, max(int(x.frame_range[1]) for x in acts)
     reset(a)
     # a HIDDEN object cannot be selected, and the exporter writes the selection: a hidden
-    # rig once went out as a bare mesh with no skeleton and no clips
+    # rig goes out as a bare mesh with no skeleton and no clips
     for o in (a, ob):
         o.hide_set(False)
         o.hide_viewport = False

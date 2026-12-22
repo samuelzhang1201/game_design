@@ -70,8 +70,8 @@ func test_describe_for_is_prompt_ready_and_names_the_company() -> void:
 func test_describe_for_is_empty_when_nothing_was_said() -> void:
 	assert_eq(AgentMemory.describe_for(state, "char_marshal"), "")
 
-## Memory used to hold only the ruler's voice.
-## Replies and other speakers now render under who actually said them.
+## Memory holds every voice, not only the ruler's: replies and other
+## speakers render under who actually said them.
 func test_describe_for_renders_replies_and_other_speakers() -> void:
 	AgentMemory.remember(data, state, "char_marshal", "you",
 		"Hold the border.", ["char_marshal"], "war_room", 4)

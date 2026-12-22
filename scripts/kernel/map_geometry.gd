@@ -44,8 +44,8 @@ static func nice_step(raw: float) -> float:
 		return 2.0 * base
 	return base
 
-## smooth_closed's open sibling: the same uniform cubic B-spline over a line
-## with two ends. The ends are clamped by repeating the endpoint through the
+## A uniform cubic B-spline over a line with two ends. The ends are
+## clamped by repeating the endpoint through the
 ## span, so the curve starts and finishes exactly on them — a smoothed river
 ## must still meet its coast. Returns (n + 1) * steps + 1 points.
 static func smooth_open(pts: PackedVector2Array, steps: int) -> PackedVector2Array:
@@ -74,8 +74,8 @@ static func smooth_open(pts: PackedVector2Array, steps: int) -> PackedVector2Arr
 
 
 ## A polyline swollen into a filled ribbon whose half-width varies PER POINT.
-## draw_polyline takes one width for the whole line, which is why every river
-## on the sheet came out the same thickness from source to sea; a drawn river
+## draw_polyline takes one width for the whole line, which would draw a river
+## the same thickness from source to sea; a drawn river
 ## is a hairline where it rises and widest where it empties. Returns a
 ## triangle LIST — three points per triangle, ready for
 ## RenderingServer.canvas_item_add_triangle_array. Empty unless there is one
@@ -108,10 +108,10 @@ static func ribbon(pts: PackedVector2Array, half: PackedFloat32Array) -> PackedV
 	return tris
 
 
-## smooth_closed's interpolating sibling: a closed Catmull-Rom ring that runs
+## A closed Catmull-Rom ring that runs
 ## THROUGH every control point instead of cutting the corners off.
 ##
-## The B-spline above only approximates, which is fine for a decorative shore
+## A B-spline (smooth_open) only approximates, which is fine for a river
 ## but wrong for a border: a kingdom's outline is the merge of real province
 ## loops, and drifting inside them means the line no longer sits on the
 ## boundary it claims to draw. Catmull-Rom keeps the fit

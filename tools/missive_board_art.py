@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Derive the Missive board's wood and aged-paper pieces from art already in
-the repo (2026-09-30: 外框和木质我是满意的，但是背景就是平淡整齐的羊皮纸颜色
-很突兀，请改的有真实木质的质感；我想要每一个信息框都有边框，做旧的感觉).
+the repo: the ground behind the notes is real wood, never flat even parchment,
+and every note has a border and an aged look.
 
 No new generation: every output is a refit of an existing picture.
 
@@ -9,8 +9,8 @@ No new generation: every output is a refit of an existing picture.
                   clear, the moulding's inner shadow kept as a dark fade, so the
                   wood below shows through (ScaledNineSlice.hollow).
   board_wood.jpg  the backboard: Poly Haven rough_wood (CC0; the houses'
-                  source in assets/3D/model_wip/sources/buildings/polyhaven/ — the
-                  critic ranked it over old_planks_02, whose even seams read
+                  source in assets/3D/model_wip/sources/buildings/polyhaven/ —
+                  chosen over old_planks_02, whose even seams read
                   as ruled lines), its grain laid across, its splits lifted, warmed toward the frame's own oak and darkened
                   so the notes and the frame read on it. Seamless (the source
                   tiles), tiled by ScaledNineSlice at the board's texel density.
@@ -18,8 +18,8 @@ No new generation: every output is a refit of an existing picture.
                   its rim frayed, with a faded ink double rule inside the edge.
   note_lit.png    the same slip, its rule in gold: the letter on the desk.
   letter_aged.png the desk's open letter (letter.png, U-24) warmed and foxed
-                  to the slips' paper, its edge darkened — the clean white
-                  sheet read as a second medium beside the aged slips.
+                  to the slips' paper, its edge darkened — a clean white
+                  sheet reads as a second medium beside the aged slips.
 
 Run from the repo root: python3 tools/missive_board_art.py [--wood planks|rough]
 Seeded, so a rerun writes the same files.
@@ -65,7 +65,7 @@ def frame_open(out: str) -> None:
 def board_wood(out: str, wood: str, polyhaven: str = POLYHAVEN, tile: int = 2048) -> None:
     src = Image.open(os.path.join(polyhaven, WOODS[wood])).convert("RGB")
     src = src.rotate(90, expand=True)  # planks laid across the board
-    # the splits and knots lifted: at full depth they were the darkest marks
+    # the splits and knots lifted: at full depth they are the darkest marks
     # on the board, louder than the notes' ink
     src = src.point(lambda v: int(38 + v * 0.85))
     r, g, b = src.split()
@@ -74,7 +74,7 @@ def board_wood(out: str, wood: str, polyhaven: str = POLYHAVEN, tile: int = 2048
     b = b.point(lambda v: min(255, int(v * WOOD_MUL[2] * WOOD_GAIN)))
     im = Image.merge("RGB", (r, g, b))
     # ~680 design px a tile at 3 texture px each: a 256 px tile's knots read
-    # as a repeating grid across the board, and 512 still repeated its splits
+    # as a repeating grid across the board, and 512 still repeats its splits
     im = im.resize((tile, tile), Image.LANCZOS)
     im.save(out, quality=90)  # a photograph: JPEG, not a 4 MB PNG
 

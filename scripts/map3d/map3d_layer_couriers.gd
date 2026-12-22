@@ -18,12 +18,24 @@ extends Node3D
 ## How far outside the palace's walls he waits and rides out (Map3DCourierPalace.door), metres.
 @export var palace_gap_m := 20.0
 
+
+## A courier's drawn piece.
+class Courier extends Map3DCourierRide.Fading:
+	var height_m := 0.01  ## the model's, its own metres
+	var half_w_m := 0.0
+	var extent := Vector2.ZERO  ## its rest half extents on the ground
+	var size := 1.0  ## courier_art.csv's
+	var stride_m := 0.0
+	var clip_s := 1.0  ## its gallop's length
+	var action := ""  ## the action it plays; "" before its first
+
+
 var ctx: Map3DContext
 ## The camera this part reads (Map3DCameraView), given at bind.
 var cam: Map3DCameraView
 ## The game this part draws (Map3DGameView), given at bind.
 var game: Map3DGameView
-var _pieces: Dictionary = {}
+var _pieces: Dictionary[int, Courier] = {}
 var _shown_xz: Dictionary = {}
 var _rects: Dictionary = {}
 var _scenes: Dictionary = {}
@@ -68,7 +80,7 @@ func refresh() -> void:
 		_place(c, _shown_xz[id])
 	for id in _pieces.keys():
 		if not live.has(id) and not _ghost(id):
-			(_pieces[id]["node"] as Node3D).queue_free()
+			_pieces[id].node.queue_free()
 			_pieces.erase(id)
 	for id in _shown_xz.keys():
 		if not live.has(id):
@@ -96,10 +108,10 @@ func step(delta: float) -> bool:
 		var moving: bool = _shown_xz.has(id) and _shown_xz[id] != xz
 		var prev: Vector2 = _shown_xz.get(id, xz)
 		if _pieces.has(id):
-			var piece: Dictionary = _pieces[id]
-			var k := (piece["node"] as Node3D).transform.basis.get_scale().x
+			var piece := _pieces[id]
+			var k := piece.node.transform.basis.get_scale().x
 			var pace := Map3DUnitRig.march_rate(ctx.repo, prev.distance_to(xz) / maxf(delta, 0.001), k,
-				float(piece["clip_s"]), float(piece["stride_m"]))
+				piece.clip_s, piece.stride_m)
 			_sync(piece, Map3DSituations.courier(moving or not _waiting(c, xz), game.clock_speed() > 0.0), pace)
 		if not _shown_xz.has(id) or _shown_xz[id] != xz:
 			_shown_xz[id] = xz
@@ -187,33 +199,33 @@ func _place(c: Dictionary, xz: Vector2) -> void:
 	var centre := Vector3(xz.x, ctx.height_at(xz), xz.y)
 	if cam.camera.is_position_behind(centre):
 		if _pieces.has(id):
-			(_pieces[id]["node"] as Node3D).visible = false
+			_pieces[id].node.visible = false
 		return
 	var counter := Map3DUnits.as_counters(repo, ctx.meta, cam.distance, cam.view_size.y)
-	var piece: Dictionary = {} if counter else _piece_of(c)
-	if piece.is_empty():
+	var piece: Courier = null if counter else _piece_of(c)
+	if piece == null:
 		if _pieces.has(id):
-			(_pieces[id]["node"] as Node3D).visible = false
+			_pieces[id].node.visible = false
 		var at: Vector2 = cam.camera.unproject_position(centre) / s_px
 		var half := counter_px * 0.5
 		_rects[id] = _box_of(Rect2(at - Vector2(half, half), Vector2(half, half) * 2.0), true, id, xz, c)
 		return
-	var node: Node3D = piece["node"]
+	var node := piece.node
 	node.visible = true
 	var ref_m := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), cam.view_size.y)
 	var k := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), cam.view_size.y, ref_m,
-		float(piece["height_m"]), float(piece["size"]))
+		piece.height_m, piece.size)
 	var eye := Vector2(cam.camera.global_position.x, cam.camera.global_position.z)
 	var heading := _heading_from(id, xz, c)
 	var yaw := Map3DUnits.yaw_for(heading, eye, xz)
-	var sit := Map3DUnits.seat_at(repo, ctx.height_at, xz, piece["extent"], yaw, k)
-	var high := float(piece["height_m"]) * k
+	var sit := Map3DUnits.seat_at(repo, ctx.height_at, xz, piece.extent, yaw, k)
+	var high := piece.height_m * k
 	var ground := Vector3(xz.x, float(sit["y"]) + high * repo.bal("map3d_unit_seat_clear")
 		- repo.bal("map3d_unit_sink_m"), xz.y)
 	var up: Vector3 = sit["normal"]
 	node.transform = Transform3D((Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, yaw))
 		.scaled(Vector3(k, k, k)), ground)
-	_rects[id] = _box_of(Map3DUnits.screen_box(cam.camera, ground, high, float(piece["half_w_m"]) * k, s_px),
+	_rects[id] = _box_of(Map3DUnits.screen_box(cam.camera, ground, high, piece.half_w_m * k, s_px),
 		false, id, xz, c)
 
 
@@ -238,8 +250,8 @@ func _lead(id: int, xz: Vector2) -> Array:
 
 ## Put his AnimationPlayer into his `situation`'s clip (map3d_animation.csv), blended;
 ## a pace for the gallop.
-func _sync(piece: Dictionary, situation: String, pace: float) -> void:
-	var anim: AnimationPlayer = piece.get("anim")
+func _sync(piece: Courier, situation: String, pace: float) -> void:
+	var anim := piece.anim
 	if anim == null:
 		return
 	var row := Map3DAnimator.row_of(ctx.repo.map3d_animation, situation)
@@ -247,13 +259,14 @@ func _sync(piece: Dictionary, situation: String, pace: float) -> void:
 	var clip := Map3DAnimator.clip_named(anim, action)
 	if clip == "":
 		return
-	if String(piece["action"]) != action:
+	if piece.action != action:
 		Map3DAnimator.play(anim, clip, float(row["blend_s"]))
-		piece["action"] = action
+		piece.action = action
 	anim.speed_scale = pace if situation == Map3DSituations.COURIER_GALLOPING else 1.0
 
 
-func _piece_of(c: Dictionary) -> Dictionary:
+## The courier's piece, made on first sight; null for a kind with no model.
+func _piece_of(c: Dictionary) -> Courier:
 	var id := int(c["id"])
 	if _pieces.has(id):
 		return _pieces[id]
@@ -261,7 +274,7 @@ func _piece_of(c: Dictionary) -> Dictionary:
 	var path := GameArt.path(GameArt.COURIER_MODELS, String(c["kind"]))
 	var scene := _scene(path) if path != "" else null
 	if scene == null:
-		return {}
+		return null
 	var node := scene.instantiate() as Node3D
 	node.name = "Courier%d" % id
 	add_child(node)  # no owner: never saved into the authored scene
@@ -270,12 +283,14 @@ func _piece_of(c: Dictionary) -> Dictionary:
 	var anims := Map3DUnits.find_anim(node)
 	var gallop := Map3DAnimator.clip_named(anims, String(Map3DAnimator.row_of(ctx.repo.map3d_animation,
 		Map3DSituations.COURIER_GALLOPING).get("action", ""))) if anims != null else ""
-	var clip_s := anims.get_animation(gallop).length if gallop != "" else 1.0
-	# span.x is already a HALF-width (model_size measures from the node's own
-	# origin); a courier has no formation, so it is used as-is, like half_w_m.
-	var piece := {"node": node, "height_m": maxf(span.y, 0.01), "half_w_m": span.x,
-		"extent": Map3DUnits.stand_extent(node), "size": float(art.get("size", "1")),
-		"anim": anims, "clip_s": clip_s, "stride_m": float(art.get("stride_m", "0")), "action": ""}
+	var piece := Courier.new(node, anims)
+	piece.height_m = maxf(span.y, 0.01)
+	piece.half_w_m = span.x  # already a half width: model_size measures from the node's own origin
+	piece.extent = Map3DUnits.stand_extent(node)
+	piece.size = float(art.get("size", "1"))
+	piece.stride_m = float(art.get("stride_m", "0"))
+	if gallop != "":
+		piece.clip_s = anims.get_animation(gallop).length
 	_pieces[id] = piece
 	return piece
 

@@ -39,7 +39,7 @@ group_uniforms;
 // the gust, wind_time and wind_dir, and the noise the weather's warp uses too
 #include "res://scripts/map3d/wind_gust.gdshaderinc"
 
-// the weather, as the ground wears it (Map3DLayerWeather.dress)
+// the weather, as the ground wears it (Map3DLayerWeather.ground_uniforms)
 uniform highp sampler2D weather_now : filter_linear, repeat_disable;
 uniform highp sampler2D weather_next : filter_linear, repeat_disable;
 uniform vec2 pack_origin;

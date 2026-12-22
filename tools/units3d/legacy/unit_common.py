@@ -1,10 +1,9 @@
-"""Shared helpers for the 3D military unit pipeline (2026-09-21).
+"""Shared helpers for the 3D military unit pipeline.
 
 The units are Hunyuan3D sources retopologised, rigged and animated into one
-glTF each, the same way tools/map3d/retopo_houses.py treats the houses —
-voxel remesh, one collapse pass, bake the AI surface onto the result — with
-two things the houses never needed: a skeleton and its actions (GARRISON,
-MARCH, ATTACK). The pieces stand on no base (2026-09-27).
+glTF each: voxel remesh, one collapse pass, bake the AI surface onto the
+result, then a skeleton and its actions (GARRISON, MARCH, ATTACK). The pieces
+stand on no base.
 """
 
 import bpy
@@ -55,10 +54,9 @@ def bounds(ob):
     Never from `ob.bound_box`: that is a cache, and in background Blender
     nothing refreshes it between an operator and the next read, so a mesh
     that has just had a rotation applied into it still reports the box it had
-    before. That cost a whole build — the figures were turned to face +Y
-    exactly as asked, the measurement said they had not moved, and every
-    box measured off it (the spear's, the shield's) came out on the wrong
-    side of the man.
+    before: a figure turned to face +Y measures as if it had not moved, and
+    every box measured off it (the spear's, the shield's) comes out on the
+    wrong side of the man.
     """
     import numpy as np
     from mathutils import Vector
@@ -115,7 +113,7 @@ def place(ob, height_m, yaw_offset_deg):
         # every object in QUATERNION rotation mode, where assigning
         # rotation_euler changes nothing at all and transform_apply then
         # cheerfully reports FINISHED having baked an identity. That is a
-        # silent failure with no error anywhere — the figures simply stayed
+        # silent failure with no error anywhere — the figures simply stay
         # facing the way they were imported.
         ob.matrix_world = (Matrix.Rotation(math.radians(yaw_offset_deg), 4, "Z")
                            @ ob.matrix_world)

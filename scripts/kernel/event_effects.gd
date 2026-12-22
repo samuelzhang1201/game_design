@@ -2,13 +2,12 @@ class_name EventEffects
 extends RefCounted
 ## Executes an event choice's effect ops. Deterministic, no RNG.
 
-## `reason_label`: FIX 2(a) — when non-empty (EventSystem.apply_choice passes
+## `reason_label`: when non-empty (EventSystem.apply_choice passes
 ## the resolved choice's label), metric/gold results carry it as "reason" so
 ## the conversation and court screens can narrate them the same way
 ## ActionSystem outcomes already are (see ConversationScene._on_event_choice /
 ## CourtScreen's outcome logging). Left "" for callers (e.g. direct unit tests)
-## that don't need narration; those results simply omit the "reason" key, as
-## before this fix.
+## that don't need narration; those results simply omit the "reason" key.
 ## `line`: the key the ops' own reasons stand under in the translation table
 ## (DataRepository.ops_line), so an op's reason is the message `<line>.<n>`, n the
 ## op's place in `ops`; "" for ops no table mirrors, whose reasons are handed as written.
