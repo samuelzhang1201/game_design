@@ -90,7 +90,7 @@ func step(delta: float) -> bool:
 		return false
 	Map3DCourierRide.fade_ghosts(_ghosts, _pieces, delta, fade_s)
 	var list := game.couriers()
-	var dirty := list.size() != _rects.size()
+	var dirty := list.size() != _shown_xz.size()
 	for c: Dictionary in list:
 		var id := int(c["id"])
 		var xz := _drawn_xz(c)

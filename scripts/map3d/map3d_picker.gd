@@ -176,8 +176,6 @@ func pick_at(pos: Vector2) -> Dictionary:
 	return {"kind": "province", "code": province} if province != "" else {}
 
 
-## The piece whose box, grown by `reach` design px, holds `pos` with its centre
-## nearest it (ties: the lower code); "" for none.
 ## The unit whose drawn soldier's box holds `pos` (`figure_rects`: code ->
 ## Array[Rect2]); several, the one whose box's bottom edge is lowest on screen
 ## (nearest the camera; ties: the smaller code); "" for none.
@@ -203,6 +201,8 @@ static func _soldier_at(pieces: Map3DLayerUnits, shown: Map3DDisplayMode, rects:
 	return figure_at(figures, pos)
 
 
+## The piece whose box, grown by `reach` design px, holds `pos` with its centre
+## nearest it (ties: the lower code); "" for none.
 static func nearest_piece(rects: Dictionary, pos: Vector2, reach: float) -> String:
 	var best := ""
 	var best_d := INF
