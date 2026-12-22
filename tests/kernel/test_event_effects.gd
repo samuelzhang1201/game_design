@@ -56,8 +56,10 @@ func test_leave_court_vacates_the_seat_and_the_chamber() -> void:
 	assert_does_not_have(LocationSystem.occupants(data, s, "council_chamber"), "char_chancellor")
 	assert_has(LocationSystem.occupants(data, s, "council_chamber"), "char_steward")
 	assert_eq(EventEffects.apply("leave_court:char_chancellor:again", s, data), [], "he goes once")
+	assert_has(LocationSystem.occupants(data, s, "royal_apartments"), "char_lady_ysolde")
 	EventEffects.apply("leave_court:char_lady_ysolde:sent north", s, data)
 	assert_eq(s.council.size(), 4, "a person with no seat empties none")
+	assert_does_not_have(LocationSystem.occupants(data, s, "royal_apartments"), "char_lady_ysolde")
 	assert_eq(SaveLoad.state_hash(GameState.from_dict(s.to_dict())), SaveLoad.state_hash(s))
 
 func test_clear_flag_ends_a_standing_fact() -> void:
@@ -92,3 +94,55 @@ func test_gold_and_metric_ops_take_an_optional_reason() -> void:
 	var results := EventEffects.apply("gold:-5:the clerks;metric:grain:3:a gift", s, data)
 	assert_eq(String(results[0]["reason"]), "the clerks")
 	assert_eq(String(results[1]["reason"]), "a gift")
+
+# --- the decree op ---------------------------------------------------------------
+
+## A law decreed by an event costs what the LAWS screen's order costs, rides by
+## the same couriers, and is in force nowhere until one arrives.
+func test_a_decree_is_the_laws_screens_order() -> void:
+	var twin := GameState.from_dict(s.to_dict())
+	var quote := LawSystem.preview(data, s, "grain_ration", "release")
+	var purse := float(s.metrics["treasury"])
+	var res := EventEffects.apply("decree:grain_ration:release", s, data)
+	ActionSystem.new(data).execute(ActionRequest.make("LAW_SET", {"law": "grain_ration", "value": "release"}), twin)
+	assert_eq(purse - float(s.metrics["treasury"]), float(int(quote["gold"]) + int(quote["fee"])), "the quoted price")
+	assert_eq(s.metrics["treasury"], twin.metrics["treasury"])
+	assert_eq(s.law_decree, twin.law_decree)
+	assert_eq(s.law_cooldown, twin.law_cooldown)
+	assert_eq(s.couriers, twin.couriers)
+	assert_eq(s.law_in_force, twin.law_in_force, "nothing is in force before a courier arrives")
+	for code: String in MapOwnership.provinces_of(data, s, data.resolve_realm("player_realm")):
+		assert_eq(LawSystem.value(data, s, "grain_ration", code), "market", code)
+	var law: Dictionary = res.filter(func(e: Dictionary) -> bool: return String(e.get("kind", "")) == "decree")[0]
+	assert_eq([law["law"], law["value"], law["was"], law["couriers"]], ["grain_ration", "release", "market", s.couriers.size()])
+	assert_eq(int(law["days"]), int(quote["max_days"]))
+	assert_eq(Msg.key_of(law["reason"]), "law.reason.decreed")
+
+
+## The council proclaims the law that already stands: riders go out and are paid,
+## and the law, which has not changed, is not paid for again.
+func test_a_decree_of_the_standing_law_is_proclaimed() -> void:
+	var purse := float(s.metrics["treasury"])
+	var steward := (s.characters["char_steward"] as Character).opinion
+	EventEffects.apply("decree:grain_ration:market", s, data)
+	assert_eq(s.couriers.size(), LawSystem.recipients(data, s, "grain_ration").size())
+	assert_eq(purse - float(s.metrics["treasury"]), OrderCosts.gold_of(data, "LAW_SET")
+		+ s.couriers.size() * CourierSystem.fee_gold(data, CourierSystem.ORDINARY))
+	assert_eq((s.characters["char_steward"] as Character).opinion, steward)
+
+
+## A council's matter is answered whatever was decreed a month ago: the
+## cooldown that refuses an order does not refuse it, and it starts again.
+func test_a_decree_is_not_refused_by_the_cooldown() -> void:
+	EventEffects.apply("decree:grain_ration:ration", s, data)
+	s.tick += 1
+	assert_ne(LawSystem.refusal(data, s, "grain_ration", "release"), Msg.ok(), "an order would be refused")
+	EventEffects.apply("decree:grain_ration:release", s, data)
+	assert_eq(LawSystem.decreed(data, s, "grain_ration"), "release")
+	assert_eq(int(s.law_cooldown["grain_ration"]), s.tick + int(LawSystem.def(data, "grain_ration")["cooldown_ticks"]))
+
+
+func test_a_decree_of_no_law_or_no_value_changes_nothing() -> void:
+	var before := SaveLoad.state_hash(s)
+	assert_eq(EventEffects.apply("decree:no_such_law:on; decree:grain_ration:feast", s, data), [])
+	assert_eq(SaveLoad.state_hash(s), before)
