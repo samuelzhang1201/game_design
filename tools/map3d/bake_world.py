@@ -40,7 +40,7 @@ SEED = 954159497         # a look, never simulation: the same for every pack
 
 M_PER_PX = 50.0          # world metres per pack px
 VERTEX_M = 20.0          # Terrain3D vertex_spacing
-REGION = 2048            # Terrain3D region_size (vertices)
+REGION = 256             # Terrain3D region_size (vertices)
 def _balance(key):
     """A balance value — the engine's Elevation reads the same row."""
     return data_index.balance()[key]
@@ -2073,7 +2073,7 @@ def main(argv=None):
     hp.tofile(os.path.join(OUT, "height.r32"))
     # the WAR ROOM reads the heights directly (WarBake): the pack's own vertices
     # as half floats (~1 m at these heights, its contours are 100 m) — the
-    # padded float32 grid is 128 MB, past what a git host takes in one file
+    # padded float32 grid is more than twice the size and stays out of git
     height.astype(np.float16).tofile(os.path.join(OUT, "height_war.r16"))
     cp.view(np.float32).tofile(os.path.join(OUT, "control.r32"))
     colp.tofile(os.path.join(OUT, "color.rgba8"))
