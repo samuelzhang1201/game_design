@@ -131,6 +131,9 @@ event_c0_06_split,,"Two sets of keys are cut, and the Steward is at the valley g
 event_c0_06p_accept,,"The keys stay where they are. Nobody at the table objects, and nobody looks up, and the four figures are written down in a very quiet room."
 event_c0_06p_revoke,,"Four and a half thousand gold buys locks and clerks. The council that heard the figures watches your brother lay the keys on the book, one ring after another."
 event_c0_06p_split,,"Two sets of keys are cut. The Steward signs for hers in front of everyone, and reads what she is signing aloud."
+event_c0_06m_show_me,,"She turns the thin book round so that you can read it, puts one finger on a name, and sends for the map."
+event_c0_06m_see_to_it,,"She has the order written before you have finished the sentence: timber and stone from your own stores, and a month's work for the masons."
+event_c0_06m_later,,"She closes the thin book and takes it away with her. It will say the same thing next month, she remarks, only later in the year."
 event_c0_07_lend,,"Six thousand out of the stores, carted down the Louthton in the worst week of the year and handed out in the mill yards. They will not forget who sent it, one way or the other."
 event_c0_07_sell,,They buy what they can. The crown is nine hundred gold richer and the valley has learned what kind of crown it is.
 event_c0_07_refuse,,"The stores stay shut. The letter is not answered, and the Chaplain preaches on it, at length, on Sunday."

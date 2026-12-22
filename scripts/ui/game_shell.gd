@@ -361,6 +361,12 @@ func set_manor_view(on: bool) -> void:
 func manor_view() -> bool:
 	return _manor_view
 
+## Take the player to a manor: the MANORS layer lit and its card open.
+func show_manor(cell: int) -> void:
+	set_manor_view(true)
+	if current_screen is CourtScreen:
+		(current_screen as CourtScreen).show_manor(cell)
+
 ## The host in the current screen's LEFT column (the regiments are always on
 ## the map and the host opens from a regiment's card): the root's switch for it.
 func set_army_view(on: bool) -> void:
@@ -442,6 +448,7 @@ func _switch_to(new_state: State) -> void:
 		State.CONVERSATION:
 			var stage := CONVERSATION_SCENE.instantiate() as ConversationScene
 			stage.finished.connect(_on_conversation_finished)
+			stage.manor_requested.connect(show_manor)
 			stage.audience_requested.connect(audience_with)
 			current_screen = stage
 		State.COURT:
