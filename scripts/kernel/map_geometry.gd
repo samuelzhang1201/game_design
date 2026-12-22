@@ -73,41 +73,6 @@ static func smooth_open(pts: PackedVector2Array, steps: int) -> PackedVector2Arr
 	return out
 
 
-## A polyline swollen into a filled ribbon whose half-width varies PER POINT.
-## draw_polyline takes one width for the whole line, which would draw a river
-## the same thickness from source to sea; a drawn river
-## is a hairline where it rises and widest where it empties. Returns a
-## triangle LIST — three points per triangle, ready for
-## RenderingServer.canvas_item_add_triangle_array. Empty unless there is one
-## half-width per point and at least two points.
-static func ribbon(pts: PackedVector2Array, half: PackedFloat32Array) -> PackedVector2Array:
-	var n := pts.size()
-	if n < 2 or half.size() != n:
-		return PackedVector2Array()
-	var left := PackedVector2Array()
-	var right := PackedVector2Array()
-	left.resize(n)
-	right.resize(n)
-	for i in n:
-		# At a bend the offset follows the bisector of the two legs, so the
-		# band neither pinches on the inside nor tears on the outside.
-		var dir := Vector2.ZERO
-		if i > 0:
-			dir += (pts[i] - pts[i - 1]).normalized()
-		if i < n - 1:
-			dir += (pts[i + 1] - pts[i]).normalized()
-		if dir.length_squared() == 0.0:
-			dir = Vector2.RIGHT
-		var off := dir.normalized().orthogonal() * half[i]
-		left[i] = pts[i] + off
-		right[i] = pts[i] - off
-	var tris := PackedVector2Array()
-	for i in range(n - 1):
-		tris.append(left[i]); tris.append(right[i]); tris.append(left[i + 1])
-		tris.append(right[i]); tris.append(right[i + 1]); tris.append(left[i + 1])
-	return tris
-
-
 ## A closed Catmull-Rom ring that runs
 ## THROUGH every control point instead of cutting the corners off.
 ##

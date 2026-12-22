@@ -27,9 +27,8 @@ source-approved record is not an installed pair.
 
 ## Model
 
-**Two local models make the game's 2D art, and no Flux model at all** (2026-10-01: 我们不用flux模型 … 2D模型用Z_image 和Qwen跑本地模型); the klein /
-schnell templates and presets were deleted that day, and the folder, once
-`assets/flux/`, was renamed `assets/imagegen/` on 2026-10-11 (不要再有flux元素).
+**Two local models make the game's 2D art, Z-Image and Qwen, and no Flux
+model at all.**
 
 | `--model` | Model | Steps / CFG | Negative | Memory on MPS | For |
 |---|---|---|---|---|---|
@@ -42,11 +41,10 @@ schnell templates and presets were deleted that day, and the folder, once
 | `qwenedit_fast` (Mac fallback) | Qwen-Image-Edit-2511 20B, `qwen-image-edit-2511-Q6_K.gguf` + the Qwen encoder and VAE above + `loras/Qwen-Image-Edit-2511-Lightning-8steps-V1.0-bf16.safetensors` at strength 1 | 8 / 1 | no effect at CFG 1 | ~34 GB | EDITING a picture (`--images`, below) |
 | `qwenedit` | the same without the LoRA | 40 / 4 | applied | ~33 GB | a full-quality edit of a pick |
 
-**Z-Image runs on the Windows desktop, never on the Mac** (2026-10-12: 以后不要用这台mac使用Z_image模型，全部z_image模型处理请远程丢给windows的desktop). Its weights were removed from the Mac that day and `download_models.sh` no longer fetches them; `generate.py` sends every `--model zimage` run (and `--free --model zimage`) to the desktop's Comfy Desktop at `ZIMAGE_URL` (default `http://192.168.4.85:8188`), with no fallback to the Mac. **Qwen runs on the desktop by default too** (2026-10-13, after a same-prompt same-seed bench: the desktop presets took 126 s for six pictures and an edit against the Mac's 991 s, at matching quality): `qwen2512desk4` / `qwen2512desk` / `qwenedit_desk` go to the same `ZIMAGE_URL`, and the Mac's GGUF presets (`qwen2512fast`, `qwen2512`, `qwenedit_fast`, `qwenedit`) are the fallback when the desktop is off. The desktop's CC Qwen UI workflows are their own fp8 / Lightning 4-step copies (never re-copy the Mac's GGUF ones over them). The tools that post their own graphs pick the machine per model the same way: `tools/map3d/gen_house_refs.py` and `tools/war_room/gen_room_refs.py` through `generate.use_model_server(model)` (default models `zimage` + `qwen2512desk4`, and `qwen2512desk4`), `tools/units3d/refs/gen_*.py` through `gen_cavalry_v2.host_of(tier)` (tiers `zimage` and `qwendesk` on the desktop by default, `qwenfast` / `qwen` on the Mac at `COMFY_HOST` when asked for). Results come back over HTTP (`/view`), never from the Mac's output folder.
+**Z-Image runs on the Windows desktop, never on the Mac.** The Mac holds no Z-Image weights and `download_models.sh` does not fetch them; `generate.py` sends every `--model zimage` run (and `--free --model zimage`) to the desktop's Comfy Desktop at `ZIMAGE_URL` (default `http://192.168.4.85:8188`), with no fallback to the Mac. **Qwen runs on the desktop by default too** (in a same-prompt same-seed bench the desktop presets took 126 s for six pictures and an edit against the Mac's 991 s, at matching quality): `qwen2512desk4` / `qwen2512desk` / `qwenedit_desk` go to the same `ZIMAGE_URL`, and the Mac's GGUF presets (`qwen2512fast`, `qwen2512`, `qwenedit_fast`, `qwenedit`) are the fallback when the desktop is off. The desktop's CC Qwen UI workflows are their own fp8 / Lightning 4-step copies (never re-copy the Mac's GGUF ones over them). The tools that post their own graphs pick the machine per model the same way: `tools/map3d/gen_house_refs.py` and `tools/war_room/gen_room_refs.py` through `generate.use_model_server(model)` (default models `zimage` + `qwen2512desk4`, and `qwen2512desk4`), `tools/units3d/refs/gen_*.py` through `gen_cavalry_v2.host_of(tier)` (tiers `zimage` and `qwendesk` on the desktop by default, `qwenfast` / `qwen` on the Mac at `COMFY_HOST` when asked for). Results come back over HTTP (`/view`), never from the Mac's output folder.
 
-Since 2026-09-30 the game's art is re-rendered on Qwen-Image-2512 (after
-comparing it with Z-Image on the 21 chapter events Qwen was picked, seed
-954159497). A table's `seed` cell names the pick as `<model>_s<seed>`
+The game's art is rendered on Qwen-Image-2512 (picked over Z-Image on the
+21 chapter events, seed 954159497). A table's `seed` cell names the pick as `<model>_s<seed>`
 (`event_art.csv`, `cast_art.csv`, `estate_paint_art.csv`,
 `army_paint_art.csv`: `qwen2512fast_s954159497`, B-22 `_s954159498`). Art
 rendered earlier on Flux.2 klein stays installed until it is re-rendered; the
@@ -58,7 +56,7 @@ would take ~41 GB. The GGUF loader is the ComfyUI-GGUF custom node
 (`custom_nodes/ComfyUI-GGUF`; its Python deps `gguf` and `protobuf` are
 installed by `download_models.sh`). Download with `bash
 assets/imagegen/download_models.sh` (~47 GB, resumable), then restart ComfyUI.
-**Editing** (2026-10-10): the `qwenedit` presets change a picture
+**Editing**: the `qwenedit` presets change a picture
 instead of drawing one from words. `--images a.png[,b.png[,c.png]]` (PNG; the
 first is edited, the others are references, e.g. a costume or a material) and
 `--instruction "…"` (what to change). With `--ids` the row's assembled prompt
@@ -86,8 +84,8 @@ model passes `--keep-loaded` and ends with `generate.py --free`;
 HunyuanImage (licence excludes EU/UK/KR), Qwen-Image-2.1 (research licence),
 Krea 2 open weights and SD 3.5 (licences end at US$1M company revenue).
 
-**The artist's kit** (2026-10-01, the art collaboration): the locked
-ComfyUI workflows she drags into her own ComfyUI are built from these same
+**The artist's kit** (the art collaboration): the locked
+ComfyUI workflows the artist drags into their own ComfyUI are built from these same
 files by `tools/art_kit/build_kit.py` into `docs/art_team/kit/comfyui/` —
 see `docs/art_team/README.md`.
 
@@ -99,12 +97,12 @@ see `docs/art_team/README.md`.
 | `prompts.csv` | Parsed from the library (516 rows: `id, chapter, dir, title, canvas, width, height, subject, appearance`). Rebuild with `--build-csv` after editing the library; never edit by hand. |
 | `canvas.json` | The `[C-…]` canvas fragments (library §1.3 plus later ones: `C-ESTATE`, `C-ARMS`, `C-TOWN`, `C-TOWNFLAT`, `C-TILEWIDE`, `C-APPICON`, …). |
 | `STYLE_CORE.txt` / `NEGATIVE.txt` | Library appendix A / B: the v2 colour-pencil core for characters, UI icons and the estate paintings (event art: "Painted event art" below). |
-| `STYLE_CORE_<x>.txt` + `NEGATIVE_<x>.txt` | Other style cores; `--style-file` picks one and its negative pairs by name (`--negative-file` overrides). Present: `map_sepia` (greyscale D- map symbols; natural pieces — trees, hills, fields, marsh — need `--negative-file NEGATIVE_map_sepia_natural.txt` or churches creep in), `satellite_flat` (the biome ground tiles), `town_satblend` (the aerial settlements), `arms_matte` (house and kingdom arms, picked 2026-09-15), `app_icon` (X-01), `ui_vellum` (the U- panel plate). The other experiments were deleted 2026-09-18. |
+| `STYLE_CORE_<x>.txt` + `NEGATIVE_<x>.txt` | Other style cores; `--style-file` picks one and its negative pairs by name (`--negative-file` overrides). Present: `map_sepia` (greyscale D- map symbols; natural pieces — trees, hills, fields, marsh — need `--negative-file NEGATIVE_map_sepia_natural.txt` or churches creep in), `satellite_flat` (the biome ground tiles), `town_satblend` (the aerial settlements), `arms_matte` (house and kingdom arms), `app_icon` (X-01), `ui_vellum` (the U- panel plate). |
 | `*_prompts.csv` | Entry sheets outside the library, used with `--prompts-file`: `app_icon_prompts.csv`, `arms_prompts.csv`, `battle_event_prompts.csv`, `cavalry_v2_prompts.csv`, `courier_design_prompts.csv`, `courier_sheet_prompts.csv`, `ground_v2_prompts.csv`, `house_ref_prompts.csv`, `ledger_art_prompts.csv`, `palace_ref_prompts.csv`, `room_concept_prompts.csv`, `room_prop_prompts.csv`, `ship_ref_prompts.csv`, `table_prop_prompts.csv`, `terrain_aerial_prompts.csv`, `title_frame_prompts.csv`, `tree_crown_prompts.csv`, `war_piece_prompts.csv`, `war_room_ref_prompts.csv`, `war_tool_prompts.csv`. `arms_prompts.csv` is generated (see Arms). |
 | `arms_prompts.py` | Writes `arms_prompts.csv` + `arms_art.csv` from the pack's Azgaar `coa` (see Arms). |
 | `qwen_edit2511_template.json` | The edit graph (ComfyUI's `image_qwen_image_edit_2511` settings): up to three `LoadImage` slots, of which `generate.py` deletes the unused; an empty latent at the output size. |
 | `zimage_turbo_template.json` / `qwen2512_template.json` | API-format graphs for the two models (above). Each declares the slots the script fills in `_slots`. Node settings follow ComfyUI's own `image_z_image_turbo` / `image_qwen_image_2512` templates; the Qwen graph adds a `lora_strength` slot. |
-| `download_models.sh` | Fetches the two models into `~/ComfyUI-Shared/models` (resumable, size-checked) and installs the GGUF node's Python deps. Run on the Mac: the Hugging Face host is not reachable from the agent's sandbox. |
+| `download_models.sh` | Fetches the two models into `~/ComfyUI-Shared/models` (resumable, size-checked) and installs the GGUF node's Python deps. Run it on the Mac. |
 | `post.py` + `post_cutout_template.json` | Post-processing through ComfyUI: BiRefNet cut-out → alpha → lanczos resize. Tiers `full` (660 tall), `chip` (96²), `icon` (256²), `mark` (256 tall). Writes `out/game/<tier>/<ID>.png`. Runs on the Windows desktop (`ZIMAGE_URL`, or `COMFYUI_URL` to override), which has `models/background_removal/birefnet.safetensors`. `--tone` white-balances to the paper colour `#EDE3CE` (measured on the source, applied to the result); `--no-trim` keeps empty margins. |
 | `sepia_alpha_template.json` | The D- map-symbol cut-out as a ComfyUI graph (blue channel → ink coverage → alpha, cropped to the drawing). `install_map_art.py` does the same arithmetic locally. |
 | `install_map_art.py` | Turns renders into game assets, one chapter per call (below). Mapping tables: `goods_art`, `decor_art`, `estate_art`, `estate_paint_art`, `army_paint_art`, `building_art`, `biome_art`, `ui_icon_art`, `cast_art`, `arms_art` `.csv` (pipeline tables, not runtime data). |
@@ -132,10 +130,11 @@ python3 assets/imagegen/generate.py --build-csv                      # after edi
 
 ## Two machines (`split_batch.py`)
 
-**Every batch runs on the Windows desktop; the Mac is the backup** (2026-10-13: 默认全部用desktop跑，mac只做为backup生图机器，或者我明确要求使用mac跑).
+**Every batch runs on the Windows desktop; the Mac is the backup**, used
+only when asked for.
 `split_batch.py` therefore defaults to `--mac-share 0`: every id x seed gets both
-Z-Image and Qwen (`qwen2512desk4`) on the desktop. Only when asked for
-the Mac does a batch split (the 2026-10-12 split was 20:80, `--mac-share 0.2`):
+Z-Image and Qwen (`qwen2512desk4`) on the desktop. When the Mac
+is asked for, a batch is split (`--mac-share 0.2` gives it a fifth):
 the Mac's share are Qwen jobs (`qwen2512fast`, Q6_K + Lightning 8 steps) spread
 over the ids, run at the same time as the desktop's. `--dry-run` prints the
 plan; a run writes `out/split/<tag>/` with `plan.json`, a log per machine,

@@ -418,19 +418,11 @@ var biome_texture_path: String = ""
 ## data/world/maps.csv sea_texture: world_sea_distance.png, every pixel its
 ## distance to land in native px (MapIndex.bake_sea_distance); Map3DLayerSea.
 var sea_texture_path: String = ""
-## data/world/maps.csv biome_weights: the base path of
-## world_biome_weights_N.png, each biome's blurred share of the land
-## (MapIndex.bake_biome_weights). "" when unbaked.
-var biome_weights_path: String = ""
 
 ## data/world/maps.csv relief_texture:
 ## the pack's baked height field (MapIndex.bake_relief, tools/bake_relief.gd);
 ## the war room's table and its chart read the land from it. "" when unbaked.
 var relief_path: String = ""
-## data/world/maps.csv settlement_texture: world_settlement_distance.png, every
-## pixel its distance in km to the nearest settlement's worked ground
-## (tools/bake_settlements.gd).
-var settlement_path: String = ""
 ## data/world/maps.csv cell_texture: world_cell_index.png, R | G<<8 = the land
 ## cell under a pixel (white = water) — how a click finds its manor.
 var cell_texture_path: String = ""

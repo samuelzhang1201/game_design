@@ -79,7 +79,7 @@ func test_an_unconverted_material_carries_no_tuned_number() -> void:
 ## ids and bands the sea. Every one of them
 ## stays lossless with that detection off.
 const DATA_BITMAPS := ["index_texture", "province_texture", "biome_texture", "sea_texture",
-	"cell_texture", "relief_texture", "settlement_texture"]
+	"cell_texture", "relief_texture"]
 
 
 func test_a_packs_bitmaps_are_data_and_are_never_recompressed() -> void:
