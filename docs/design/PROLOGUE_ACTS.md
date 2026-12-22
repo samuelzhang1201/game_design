@@ -1,6 +1,6 @@
 # The prologue in three acts
 
-The story structure of the MVP's one chapter: what each act tells, the 36-month calendar, the beats, how Act I hands over to the rest, and what the story asks of the systems. Act I as built is `CHAPTER_0.md`; the systems are PRD §6 and `GAME_RULES.md`. **Built: the 21 beats of Act I and their variants (§3.6), the two waves of the invasion (§3.5), the war beats W-01 and W-02, and the law thread of Act I (§6c). Everything else here is design**, issue #650.
+The story structure of the MVP's one chapter: what each act tells, the 36-month calendar, the beats, how Act I hands over to the rest, and what the story asks of the systems. Act I as built is `CHAPTER_0.md`; the systems are PRD §6 and `GAME_RULES.md`. **Built: the beats of Act I and their variants (§3.6), the opening of Act II (C0-20, C0-21, C0-22; §4), the two waves of the invasion (§3.5), the war beats W-01 and W-02, and the law thread of Act I (§6c). Everything else here is design**, issue #650.
 
 Every number marked *(tune)* is a starting value for `data/`, not a rule.
 
@@ -47,16 +47,16 @@ Rules:
 The 21 beats keep their order and their place in the calendar, and one is added in a council that already sits: C0-06M, behind C0-06. What changes: how the act closes (§3.1–§3.3), the hungry year's numbers and the king's own land (§3.4), the foray (§3.5), and the scenes that contradict an earlier choice (§3.6).
 
 ### 3.1 The endings close the act
-C0-13…C0-16 keep their flags. After "The reign goes on" the game shows an **Act I close card** ("Act I · The Bond of the Louthton"), and C0-20 is scheduled for month 13.
+C0-13…C0-16 keep their flags. Each ending hands over to C0-20 in month 13 through the branch table `c0_br_newyear` *(built)*. After "The reign goes on" the game shows an **Act I close card** ("Act I · The Bond of the Louthton"; to come with §7.2).
 
 ### 3.2 Who leaves the court leaves it in the kernel
 The event-effect op `leave_court` moves a character off the court, with a reason, and vacates the seat they hold (§7.1). Used by:
 - **C0-12 ① and C0-12P** *(built)*: wherever the book is known, the Chancellor leaves the court and his seat is vacant: before the morning it goes on the table, or when the harvest is counted. Every later scene finds him gone. Act II asks the player to fill it — PRD Step 4's recruitment, which unlocks after Year 1.
-- **C0-09 accept (the betrothal)** *(built)*: Ysolde leaves for the north with the envoy, the week the match is sealed (month 8). No later scene of Act I has her in the room; C0-20 finds her gone, and C0-31 has to bring her home (§7.1). `c0_ysolde_betrayed` says that she had told the king about her dowry first; Acts II and III may read it.
+- **C0-09 accept (the betrothal)** *(built)*: Ysolde leaves for the north with the envoy, the week the match is sealed (month 8). No later scene of Act I has her in the room; C0-20 finds her place empty, and C0-31 has to bring her home (§7.1). `c0_ysolde_betrayed` says that she had told the king about her dowry first; Acts II and III may read it.
 - **C0-14 The Compromising King**: Tomas gives up the wardenship and retires to his estates — off the office, not off the board. He stays a character and a faction leader.
 
 ### 3.3 Tomas's faction is founded at month 13, from the act close
-In Act I Tomas moves only through authored beats (the withheld grain included); the faction system does not run for him. C0-20 founds his faction (§7.3) according to the ending:
+In Act I Tomas moves only through authored beats (the withheld grain included); the faction system does not run for him. C0-20 founds his faction (§7.3) according to the ending. Not built: the founding reads the `c0_end_*` flag of the act close, and until then the prose of C0-20 shows what his friends do and names no faction.
 
 | Act close | Faction starts at | Starting members | Also |
 |---|---|---|---|
@@ -144,28 +144,28 @@ C0-14L wins over C0-14P where both hold. `c0_cassian_held` is true while he is i
 
 ### 3.7 Who paid for the knife
 
-*Built in Act I*: the flags below are set, and the chapter walk checks them. C0-20, C0-32 and C0-36 are not built yet.
+*Built in Act I and C0-20*: the flags below are set, and the chapter walk checks them. C0-32 and C0-36 are not built yet.
 
 **The Chancellor paid**, through a clerk of his counting-house: the ledger was coming to the king in a preacher's coat, and it was his hand in it. **Tomas learned of it afterwards and kept silent.** He did not order it, which is what leaves a reconciliation possible.
 
 - `c0_attempt` is set on both summons paths, C0-04S as well as C0-04A: the man in the corridor carried the same knife.
-- **The hunt was paid for** (C0-04A ①, which sets `c0_knife_hunt`, and nothing else does): Quill's answer is in C0-20, which reads that flag. If the Chancellor has been taken he confirms it from his cell; if he still sits, the king holds the proof (`knife_traced`) and may remove him then, or keep it.
+- **The hunt was paid for** (C0-04A ①, which sets `c0_knife_hunt`, and nothing else does): Quill's answer is in C0-20, which reads that flag. It is a matter of its own, C0-20K, opened behind the New Year's Council in the same month. If the Chancellor still sits, the king holds the proof (`knife_traced`) and may remove him then, or keep it. If he has gone (C0-20KC), Quill's people have taken him on the river road and he confirms it from his cell; it is the one road that puts him there, and `chancellor_held` says so wherever the king has him.
 - **No hunt**: the trail is cold until C0-32, where the Spymaster's coverage turns it up with the rest.
 - **Tomas's silence** is a line he must answer in C0-32 or C0-36, whenever `c0_attempt` is set.
 - A king who never summoned Cassian never sees the knife, and no beat mentions it: a scene, choice or outcome line that speaks of the knife after C0-04 plays only where `c0_attempt` is set, and a random event that does carries `flag=c0_attempt` in its trigger.
-- What C0-20, C0-32 and C0-36 read: `c0_attempt` (the knife was seen), `c0_knife_hunt` (the hunt was paid for), `seat_filled=chancellor` (whether he still sits). `knife_traced` is set in C0-20 itself, by Quill's proof.
+- What C0-20, C0-32 and C0-36 read: `c0_attempt` (the knife was seen), `c0_knife_hunt` (the hunt was paid for), `seat_filled=chancellor` (whether he still sits). `knife_traced` is set in C0-20 itself, by Quill's proof, whichever way the king answers it.
 
 `c0_ledger_quill` is answered too: the book in Quill's strongbox comes back as his offer in C0-32, and what he asks for it depends on his opinion of the king.
 
 ## 4. Act II · The Rising Wind (months 13–24)
 
-New beats continue the prologue's ids: Act II is C0-2x, Act III C0-3x (`c0_20` … in `data/story/chapter_events.csv`).
+New beats continue the prologue's ids: Act II is C0-2x, Act III C0-3x (`c0_20j` … in `data/story/chapter_events.csv`). C0-20, C0-21 and C0-22 are built; the chain ends at C0-22 until the next anchor, C0-25, is built, and C0-22's answers are what will schedule it.
 
 | Id | Title | When | What happens | Who |
 |---|---|---|---|---|
-| C0-20 | The New Year's Council | m13 · anchor | Opens Act II in four variants keyed by the act close (a `branch:` table), showing the state Year 1 left. Quill reports on the knife where the hunt was paid for (§3.7). A vacant chancellor seat opens recruitment; a betrothed Ysolde is already in the north (§3.2); the faction is founded (§3.3) | the council; **the Queen's first appearance**; Malvern, failing |
-| C0-21 | The Muster in the West | m14 · anchor | Quill's muster report (`fact_raider_muster` reaches the king): **arc 3 opens in earnest**. The foray was a purse being weighed; this is an army. Quill adds that the raiders are paid in foreign silver (the plant for twist 1), and the king who saw the saddlebags already knows its look. Choices set the opening posture — scouts, an inquiry through Envoy Petra, drills at once, or **decreeing the host's military laws** (§6c) | Spymaster, Marshal, Petra; Osric only in the report |
-| C0-22 | The Princess Comes Home | m15 · anchor | Nora returns from the army for the war council, in O-kala colours (§6a): father and daughter, stepdaughter and Queen, heir and uncle at one table. She asks her father why Malvern never meets her eyes (the plant for twist 2). She is already a commander of the crown's; the question is which command. Choices: give her the western regiments, keep her at court as heir, or send her back to the ranks | **Nora's first appearance**, Marshal, Queen, Tomas, Malvern |
+| C0-20 *(built)* | The New Year's Council | m13 · anchor | Opens Act II in four variants keyed by the act close (`c0_br_newyear`): C0-20J after the just beginning, C0-20C after the compromise, C0-20I after the iron crown, C0-20W after the empty winter, each with a second text (…N) where a betrothed Ysolde is already in the north and her place is empty (§3.2). The Queen comes to the council unasked with her family's reckoning; the king gives her a chair, leaves the table as it was, or answers what the winter left. Behind it Quill reports on the knife where the hunt was paid for (C0-20K, C0-20KC; §3.7). To come: a vacant chancellor seat opens recruitment, and the faction is founded (§3.3) | the council; **the Queen's first appearance**; Malvern, failing |
+| C0-21 *(built)* | The Muster in the West | m14 · anchor | Quill's muster report (`fact_raider_muster` reaches the king): **arc 3 opens in earnest**. The foray was a purse being weighed; this is an army. Quill adds that the raiders are paid in foreign silver (the plant for twist 1), and the king who saw the saddlebags already knows its look (C0-21S, on `foray_silver_seen`). Choices set the opening posture — scouts (500 gold; the king knows the muster better, 90 against 60), an inquiry through Envoy Petra, drills at once (1,200 gold, army quality +5), or **decreeing the host's military laws** (§6c) *(tune)* | Spymaster, Marshal, Petra; Osric only in the report |
+| C0-22 *(built)* | The Princess Comes Home | m15 · anchor | Nora returns from the army for the war council, in O-kala colours (§6a): father and daughter, stepdaughter and Queen, heir and uncle at one table. She asks her father why Malvern never meets her eyes (the plant for twist 2). She is already a commander of the crown's; the question is which command. Choices: give her the western regiments, keep her at court as heir, or send her back to the ranks (`nora_west`, `nora_heir`, `nora_ranks`). The first is a promise for the day they come: a commander leads one unit, so she keeps the one she has until a command over several is designed | **Nora's first appearance**, Marshal, Queen, Tomas, Malvern |
 | C0-23 | The Formal Petition | faction ≥ petition | Tomas and Corina put an **explicit demand** before the council, drawn from their positions (restored noble privilege, or lighter noble taxes). The clearest warning the arc gives | Tomas, Corina, Edgar |
 | C0-24 | Open Obstruction | faction ≥ obstruction | Orders begin to fail. **Linked to the invasion**: before the second wave, levies from the faction's lands come in short | Tomas, Corina, Marshal |
 | C0-25 | The Hungry Gap Again | m18 · anchor | The valley's second hungry summer: **arc 2 heats up**. Four variants by Act I — the chartered guild carries it (`c0_charter*`), a list from the cells (`c0_cassian_held`), the martyr's followers (`c0_martyr`), the underground (`brotherhood_underground`) | Cassian, Steward, Tessa, Chaplain |
@@ -263,13 +263,13 @@ Each twist reverses something the player believes, is planted in advance so it r
 | **The reveal** | The raiders' war chest is sealed with {neighbor_realm}'s silver sickle and came west on the Louthton's river barges — the Chancellor's and Tomas's smuggling road. The north bought the war. | Malvern confesses: he had the court physician stop Elene's medicine, so the prince could marry the Weighhouse money that paid for the war. He did it for the crown; the king never knew. | Tomas knows the secret too (the physician later served in his household). Through Aymer he offers Nora justice for her mother and the crown after him. |
 | **What decides it** | **C0-09**: a king who named the sickle (`c0_smuggling_cut`) closed that road a year earlier; the silver never came, the reserve never marched (§4.1), and there is no chest. Otherwise the chest is found by a king who **held a field** against the main hosts, retook a town from them, or took a prisoner of rank. If he did none of these the chest goes home, and he has only Quill's word for the silver. | Nothing before it; the choice is here: **tell Nora** (`nora_told`), **take it to the grave** (`malvern_secret_buried`), or **strip his honours at the funeral** (`malvern_shamed`: Nora and the court learn it; legitimacy pays). | **C0-30** and Nora's opinion of her father. Not told (`malvern_secret_buried`) **and** her opinion of the king below a line (`chapter_arcs.csv` data) → she goes over (`nora_defected`): she leaves the court, joins the faction, and the units under her command (C0-22's western command) go with her. Told, or her opinion above the line → she brings the offer to her father, and the faction is exposed (its power falls). |
 | **What it gives** | Evidence of Tomas's treason (`war_silver_found`): it makes C0-32 certain to be seen with a Spymaster seated, and is a crushing or blackmail option in Act III. | The heaviest choice of the chapter, with no right answer. | The player's strongest piece may turn against them — or become the one who arrests Tomas. |
-| **The plant** | The foray: new silver with no mint's mark (§3.5). C0-21: Quill says the raiders are paid in foreign silver. | C0-06: Malvern writes the four figures twice, his hand shaking. C0-22: Nora asks why Malvern never meets her eyes. | Nora's opinion of the king is always on screen. C0-31: a seated Spymaster reports that Tomas spoke with Nora alone after the funeral. |
+| **The plant** | The foray: new silver with no mint's mark (§3.5). C0-21: Quill says the raiders are paid in foreign silver *(built)*. | C0-06: Malvern writes the four figures twice, his hand shaking. C0-22: Nora asks why Malvern never meets her eyes *(built)*. | Nora's opinion of the king is always on screen. C0-31: a seated Spymaster reports that Tomas spoke with Nora alone after the funeral. |
 
 Data the twists need: `fact_elene_death` (secret; initial knowers `char_lord_malvern`, `char_duke_tomas`); the flags above; Nora's tie to her mother's house in the prose. Elene is dead and gets no `roles.csv` row.
 
 ## 6c. The law thread
 
-The chapter is the tutorial, so it teaches the laws. They are woven into existing beats — no beat is added. Act I's rows are built, W-02's left out.
+The chapter is the tutorial, so it teaches the laws. They are woven into existing beats — no beat is added. Act I's rows are built, W-02's left out, and C0-21's articles.
 
 | Act | Beat | Law | How |
 |---|---|---|---|
@@ -279,20 +279,21 @@ The chapter is the tutorial, so it teaches the laws. They are woven into existin
 | II | **C0-23 The Formal Petition** | tax rate or church policy | Tomas's demand is a named law change; conceding is decreeing it yourself. |
 | II | C0-25, C0-26 (the second gap, the sermons) | grain policy, church policy, severity of justice | Together they lean arc 2 towards fed, suppressed or co-opted (C0-38 reads them). |
 | I | **the foray** (W-02) | quarter, register prisoners | The first prisoners of the reign. With `register_prisoners` in force the silver is found on the roll; without it the Marshal has to be asked. Not built: no clause says whether a rider was taken, and a scene that reads a roll is false where none was. |
-| II | **C0-21 → C0-29** (muster → aftermath) | military: obey command, no unauthorised Havoc, plunder, wear badges, quarter, ransom | Readiness includes the host's articles of war. They act through the simulation, and the prose of C0-28 and C0-29 reads the law in force ("the militia in badges did not cut down their own"). |
+| II | **C0-21 → C0-29** (muster → aftermath) | military: obey command, no unauthorised Havoc, plunder, wear badges, quarter, ransom | Readiness includes the host's articles of war: C0-21 decrees obey command, no unauthorised Havoc and wear badges together *(built)*; the other three wait for the beats that read them. They act through the simulation, and the prose of C0-28 and C0-29 reads the law in force ("the militia in badges did not cut down their own"). |
 | III | **C0-34 Open Revolt** | obey command, no private feuds, desertion penalty; truce days, inviolable envoys | In a civil war the articles decide how many defect and desert. With truce days and inviolable envoys decreed, C0-34 offers a parley with Tomas. |
 
 ## 7. What the story needs from the systems
 
 ### 7.1 Event system — small, first
 - **A war beat beside the story beat** *(built)*: `EventSystem.roll` yields a due `war_*` beat to the chain's, and answering that beat opens it in the same council (§2).
-- **A beat behind a beat** *(built)*: `schedule:<id>:0` opens the scheduled beat in the same council, as soon as the answer is given and before any war beat. C0-06 opens C0-06M with it (§3.4).
+- **A beat behind a beat** *(built)*: `schedule:<id>:0`, or a `branch:` whose rule has no delay, opens the scheduled beat in the same council, as soon as the answer is given and before any war beat. C0-06 opens C0-06M with it (§3.4), and C0-20 opens Quill's answer (§3.7).
 - **The king's land ops** *(built)*: `manor_work:<building>` begins a building at the crown's best site for it (its grain manor with the most people that can take it), its goods paid by the lord's stores; `show_manor:<building>` names that manor for the screen and changes nothing; `harvest_works:<reason>` adds the harvest's share of the crown's mills and granaries (§3.4).
-- **A leave-court op** *(built)*: `leave_court:<who>:<reason>` in `EventEffects` marks a character gone from the court, vacates the seat they hold, and no place of the court finds them. Used by C0-12 and C0-12P (the Chancellor) and C0-09 (Ysolde); to come: C0-30 (Malvern), C0-33 (Nora, if she goes over).
+- **A leave-court op** *(built)*: `leave_court:<who>:<reason>` in `EventEffects` marks a character gone from the court, vacates the seat they hold, and no place of the court finds them. Used by C0-12, C0-12P and C0-20K (the Chancellor) and C0-09 (Ysolde); to come: C0-30 (Malvern), C0-33 (Nora, if she goes over).
 - **A return op**: the way back for a character `leave_court` sent away. C0-31 needs it for Ysolde.
 - **A clear-flag op** *(built)*: `clear_flag:<name>` ends a standing fact a flag holds, so one flag answers "is it so now".
 - **A hazard op** *(built)*: `hazard:<kind>` lays a hazard kind over the player realm's manors whose chief good is one of the kind's `goods`, from now for its months (`Hazards.lay_over_goods`). C0-01 lays the lean year with it (§3.4).
-- **A decree op** *(built)*: `decree:<law>:<value>` in `EventEffects` issues a law through the same path as the LAWS screen's order (`ActionSystem.send_decree`), at the order's price, so it takes effect place by place as couriers arrive. It is the answer to a matter before the council, so nothing refuses it: not the law's cooldown, which starts again, and not a short treasury. A value that already stands is proclaimed again: the couriers are paid, the law's own cost is not, and the places it was already in force in see no new effect. The `law:` op stays for laws an event changes at once. Used by C0-07; to come: C0-23 (conceding) and the readiness choices of C0-21.
+- **A decree op** *(built)*: `decree:<law>:<value>` in `EventEffects` issues a law through the same path as the LAWS screen's order (`ActionSystem.send_decree`), at the order's price, so it takes effect place by place as couriers arrive. It is the answer to a matter before the council, so nothing refuses it: not the law's cooldown, which starts again, and not a short treasury. A value that already stands is proclaimed again: the couriers are paid, the law's own cost is not, and the places it was already in force in see no new effect. The `law:` op stays for laws an event changes at once. Used by C0-07 and C0-21; to come: C0-23 (conceding).
+- **A learn op** *(built)*: `learn:<who>:<fact>:<credibility>` tells a person a fact of `data/intel/facts.csv`, as surely as the credibility says; what they already know better stands. C0-21 tells the king of the muster with it; to come: `fact_elene_death` (C0-30).
 - **New `TriggerDsl` clauses**: the war's outcome since a host crossed (built for the foray: `host_beaten=<role>` and `host_plunder=<role>:<gold>`; to come: towns lost, towns still held, §4.1), a faction's stage (Tomas's faction ≥ a stage), an arc's state, whether a character is at court, a character's opinion of another against a value (twist 3), and a law's decreed value (built: `law=<code>:<value>`, `law>=<code>:<value>`, for the law-reading choices of §6c; both read what the crown decreed, whether or not its couriers have arrived).
 - **Anchors need nothing new**: `chapter_events.csv` already schedules a beat by `start_tick`.
 - **EV-10** is taken out of the random pool (its trigger becomes `never`) and fired by the arc-2 chain.
@@ -318,15 +319,15 @@ The chapter is the tutorial, so it teaches the laws. They are woven into existin
 - *(Built)* The tests that fight the opening invasion set their own host rows (`tests/invasion_play.gd`, `open_on_invasion`) rather than lean on the pack's.
 
 ### 7.5 Content and art
-- 21 new beats for Acts II–III, the foray's beat W-02, and eight Act I variants (§3.6): prose in `game_story/chapter_0/chapter_0_events.md` and `war_events.md`; choices, branches and outcome lines in `chapter_events.csv`, `chapter_event_choices.csv`, `chapter_branches.csv`, `templates.csv`.
-- Art: 23 event illustrations (21 beats, W-01 and W-02; the existing `V-` pipeline), 4 cards, and **Aymer** (a `roles.csv` row, a `K-` library entry, chip and full figure).
+- 21 new beats for Acts II–III (C0-20, C0-21 and C0-22 written), the foray's beat W-02, and eight Act I variants (§3.6): prose in `game_story/chapter_0/chapter_0_events.md` and `war_events.md`; choices, branches and outcome lines in `chapter_events.csv`, `chapter_event_choices.csv`, `chapter_branches.csv`, `templates.csv`.
+- Art: 23 event illustrations (21 beats, W-01 and W-02; the existing `V-` pipeline; `V-58`–`V-60`, for C0-20, C0-21 and C0-22, are written and not rendered), 4 cards, and **Aymer** (a `roles.csv` row, a `K-` library entry, chip and full figure).
 
 ## 8. Order of work
 
 PRD §6's order stands; this is the content its steps deliver.
 
 1. **Act I holds together**: the two waves with the foray's beat (§3.5) and the war beat's timing (§2), the variants (§3.6), Act I's part of the knife's flags (§3.7), and the hungry year with the bond's thresholds (§3.4). Built.
-2. **The beats that need no new system**: the decree op, `leave_court` for Ysolde, C0-07 as the laws tutorial and Act I's law-reading choices (§6c), all built. Left: C0-20, C0-21, C0-22, C0-25, C0-26, C0-30, C0-31, C0-39 (C0-20's faction founding waits for 4); `fact_elene_death`.
+2. **The beats that need no new system**: the decree op, `leave_court` for Ysolde, C0-07 as the laws tutorial and Act I's law-reading choices (§6c), and C0-20, C0-21 and C0-22, all built. Left: C0-25, C0-26, C0-30, C0-31, C0-39 (C0-20's faction founding waits for 4); `fact_elene_death`.
 3. **The second wave**: C0-28 and C0-29 with the clauses they read.
 4. **With factions**: C0-23, C0-24, C0-27, C0-32 … C0-37.
 5. **With the chapter framework**: the deadline rule, C0-38, C0-40, the cards.

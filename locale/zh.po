@@ -1787,7 +1787,7 @@ msgid "council.template.event_c0_20k_keep_him.any.0.text"
 msgstr "那张纸进了你的保险箱。早上，首相照旧为你念信，而你发觉自己在听他的呼吸。"
 
 msgid "council.template.event_c0_20k_take_him.any.0.text"
-msgstr "他们在书桌前找到了他，他请求把正在写的那一行写完，也果真写完了。早上没有人问他在哪里，你由此知道，心里对他犯过嘀咕的有多少人。"
+msgstr "他们在书桌前找到了他，他请求把正在写的那一行写完，也果真写完了。早上没有人问他在哪里，你由此知道，对他起过疑心的有多少人。"
 
 msgid "council.template.event_c0_20kc_before_council.any.0.text"
 msgstr "他站着讲给议会听，条理分明，连日期都有。讲完之后是一阵沉默，沉默之中，有几个人忽然发现自己手边有文书要看。"

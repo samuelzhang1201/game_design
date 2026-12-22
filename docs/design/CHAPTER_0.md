@@ -23,11 +23,11 @@ Beyond the King's Words — Chapter 0 Design Doc
 
 | 东西 | 在哪 |
 |---|---|
-| 30 段正文（22 拍 + 8 个变体；场景散文 + 标题） | `game_story/chapter_0/chapter_0_events.md`，**运行时加载** |
-| 34 行事件表（30 行序章，4 行战事） | `data/story/chapter_events.csv` |
-| 80 行选项表 | `data/story/chapter_event_choices.csv` |
-| 36 行分支表 | `data/story/chapter_branches.csv` |
-| 69 行结果台词 | `data/council/templates.csv`（`event_c0_*`） |
+| 43 段正文（第一幕 22 拍 + 8 个变体，第二幕开篇 C0-20~C0-22 共 13 段；场景散文 + 标题） | `game_story/chapter_0/chapter_0_events.md`，**运行时加载** |
+| 47 行事件表（43 行序章，4 行战事） | `data/story/chapter_events.csv` |
+| 119 行选项表 | `data/story/chapter_event_choices.csv` |
+| 50 行分支表 | `data/story/chapter_branches.csv` |
+| 108 行结果台词 | `data/council/templates.csv`（`event_c0_*`） |
 | 21 张插图的 prompt（变体共用原拍的图） | `docs/references/art_prompt_library.md` §8.6（`V-35`~`V-55`）→ `assets/imagegen/event_art.csv` |
 | 测试 | `tests/kernel/test_chapter_zero.gd` |
 
