@@ -34,6 +34,8 @@ func _init(p_repo: DataRepository) -> void:
 	repo = p_repo
 
 
+## The kernel's revision, -1 when none is fed.
+func revision() -> int: return int(revision_fn.call()) if revision_fn.is_valid() else -1
 func state() -> GameState: return state_fn.call() if state_fn.is_valid() else null
 func clock_speed() -> int: return int(clock_fn.call()) if clock_fn.is_valid() else 0
 func settling() -> bool: return bool(settling_fn.call()) if settling_fn.is_valid() else false
@@ -48,7 +50,7 @@ func day_round() -> float: return fposmod(float(day_fn.call()), 1.0) if day_fn.i
 ## `name` (KERNEL_INTERFACE §6.3: a view decides what changed on a new revision, not each
 ## frame); every call when no revision is fed. What it returns is shared: read, never edited.
 func per_revision(name: StringName, make: Callable) -> Variant:
-	var rev := int(revision_fn.call()) if revision_fn.is_valid() else -1
+	var rev := revision()
 	if rev < 0:
 		return make.call()
 	var now := [state(), rev]
