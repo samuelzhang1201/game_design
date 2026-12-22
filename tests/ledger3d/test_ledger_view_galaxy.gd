@@ -20,22 +20,46 @@ func before_each() -> void:
 	s = SuiteData.campaign(repo, 42)
 	# the supply lines are the regiments' own now: every land regiment runs
 	# one, so the galaxy holds the chain it held under the monthly refill
+	var town: String = TownStores.realm_towns(repo, s)[0]
 	for c in s.regiments.keys():
 		if String(Units.row(repo, String(c), s).get("is_naval", "0")) != "1":
-			s.supply_lines[c] = SupplyLines.new_record(TownStores.realm_towns(repo, s)[0], 1000, 1)
+			s.supply_lines[c] = SupplyLines.new_record(town, 1000, 1)
 			s.supply_lines[c]["state"] = SupplyLines.FLOWING
-	view = (load("res://scenes/ledger/ledger_view.tscn") as PackedScene).instantiate()
-	add_child_autofree(view)
-	view.set_anchors_preset(Control.PRESET_TOP_LEFT)  # set its own size, not the parent's
-	view.size = Vector2(1000, 600)
-	view.bind(repo)
+	view = _new_view()
+
+
+func _new_view() -> LedgerView3D:
+	var out: LedgerView3D = (load("res://scenes/ledger/ledger_view.tscn") as PackedScene).instantiate()
+	add_child_autofree(out)
+	out.set_anchors_preset(Control.PRESET_TOP_LEFT)  # set its own size, not the parent's
+	out.size = Vector2(1000, 600)
+	out.bind(repo)
+	return out
 
 
 func _show(opened: Dictionary = {}) -> Dictionary:
 	var g := Ledger.galaxy(repo, s, opened)
 	view.show_snapshot(LedgerScreen.worded(repo, s, g), false)
-	view.settle_now()
+	_settle()
 	return g
+
+
+## What a layout starts from (hashed) -> where its passes leave the stars. Most
+## tests here open the same chart, and its passes are a second of each: they run
+## once for each start (they are a pure function of it, test_ledger_galaxy_layout.gd).
+static var _settled := {}
+
+
+## view.settle_now(), the passes run once for each start.
+func _settle() -> void:
+	var lay := view.layout()
+	var start := hash([repo.balance, lay.pos, lay.pinned, lay.passes_left, lay._total, lay._ids, lay._size, lay._anchor,
+		lay._home_of, lay._cluster_of, lay._edges, lay._edge_k, lay._edge_rest])
+	if _settled.has(start):
+		lay.pos = (_settled[start] as Dictionary).duplicate()
+		lay.passes_left = 0
+	view.settle_now()
+	_settled[start] = lay.pos.duplicate()
 
 
 ## The War cluster at the density its names and titles are tuned for: the
@@ -385,12 +409,31 @@ func _settle_by_frames() -> void:
 	view._process(1.0 / 60.0)
 
 
+## The chart settled frame by frame, as the player sees it, stands where
+## settle_now puts it: every star, the camera, every name and what the renderer
+## was given. So the tests that only read the settled chart may settle it at once.
+func test_settling_by_frames_ends_where_settling_at_once_does() -> void:
+	var g := LedgerScreen.worded(repo, s, Ledger.galaxy(repo, s, {}))
+	view.show_snapshot(g, false)
+	_settle_by_frames()
+	assert_true(view._lay.settled())
+	var by_frames := [view.st.drawn.duplicate(), view.camera().transform, view._hud._entries.duplicate(true),
+		view._buffers.duplicate(true), view.segments().duplicate(true)]
+	var at_once := _new_view()
+	at_once.show_snapshot(g, false)
+	at_once.settle_now()
+	assert_eq(at_once.st.drawn, by_frames[0], "the stars")
+	assert_eq(at_once.camera().transform, by_frames[1], "the camera")
+	assert_eq(at_once._hud._entries, by_frames[2], "the names")
+	assert_eq(at_once._buffers, by_frames[3], "the stars as the renderer has them")
+	assert_true(at_once.segments() == by_frames[4], "the links")
+
+
 ## The opening frame is not the unsettled chart's — a framed camera
 ## frames again while the chart settles, so once settled every star is on
 ## the screen.
 func test_the_opening_view_holds_every_star_once_settled() -> void:
-	view.show_snapshot(LedgerScreen.worded(repo, s, Ledger.galaxy(repo, s, {})), false)
-	_settle_by_frames()
+	_show()
 	assert_true(view._lay.settled())
 	var box := Rect2(Vector2.ZERO, view.size)
 	for id: String in view.stars():
@@ -436,8 +479,7 @@ func test_every_cluster_title_stands_at_the_opening_view_at_real_density() -> vo
 ## What the opening view gets wrong about its titles: [] when every cluster
 ## in view has one.
 func _titles_missed() -> Array:
-	view.show_snapshot(LedgerScreen.worded(repo, s, Ledger.galaxy(repo, s, {})), false)
-	_settle_by_frames()
+	_show()
 	var titles: Array = view._hud._entries.filter(func(e: Dictionary) -> bool: return bool(e.get("title", false)))
 	var want := {}
 	for id: String in view.stars():
@@ -509,8 +551,7 @@ func test_the_selected_star_and_hubs_are_named_larger() -> void:
 ## opening view and at every cluster the camera flies to; the framed
 ## cluster's own title always stands.
 func test_no_name_stands_in_the_top_chrome() -> void:
-	view.show_snapshot(LedgerScreen.worded(repo, s, Ledger.galaxy(repo, s, {})), false)
-	_settle_by_frames()
+	_show()
 	var chrome := repo.bal("ledger_frame_top_px")
 	for c: String in ["all", "economy", "war", "court", "intelligence"]:
 		view.focus_cluster(c)
@@ -537,8 +578,7 @@ func test_no_name_stands_in_the_top_chrome() -> void:
 ## its neighbourhood — selected by a single click at the opening view, with
 ## no web framed.
 func test_the_selected_star_is_always_named() -> void:
-	view.show_snapshot(LedgerScreen.worded(repo, s, Ledger.galaxy(repo, s, {})), false)
-	_settle_by_frames()
+	_show()
 	for id: String in ["character:you", _first("character:"), _first("regiment:")]:
 		view.select(id)
 		var names: Array = view._hud._entries.map(func(e: Dictionary) -> String: return String(e["text"]))
@@ -548,8 +588,7 @@ func test_the_selected_star_is_always_named() -> void:
 ## The hubs (`ledger_label_hubs`) — the largest stars in
 ## view — are always named at the opening view, a pool with its gauge row.
 func test_the_hubs_are_always_named_at_the_opening_view() -> void:
-	view.show_snapshot(LedgerScreen.worded(repo, s, Ledger.galaxy(repo, s, {})), false)
-	_settle_by_frames()
+	_show()
 	var by_name := {}
 	for e: Dictionary in view._hud._entries:
 		by_name[String(e["text"])] = e
@@ -576,8 +615,7 @@ func test_the_hubs_are_always_named_at_the_opening_view() -> void:
 ## A hub dimmed by the selection is named only where there is room —
 ## it never stands on a star's disc over the web being read.
 func test_a_dimmed_hub_never_stands_on_a_star() -> void:
-	view.show_snapshot(LedgerScreen.worded(repo, s, Ledger.galaxy(repo, s, {})), false)
-	_settle_by_frames()
+	_show()
 	view.select("character:you")
 	var discs: Array[Rect2] = []
 	for id: String in view.stars():
@@ -740,8 +778,7 @@ func test_a_snapshot_can_be_drawn_with_its_selection() -> void:
 ## A star is picked within ledger_star_pick_min_px
 ## of screen, however small it is drawn — a ghost at the opening view.
 func test_a_small_star_is_picked_a_few_px_off_its_centre() -> void:
-	view.show_snapshot(LedgerScreen.worded(repo, s, Ledger.galaxy(repo, s, {})), false)
-	_settle_by_frames()
+	_show()
 	var ghost := "type:enemy_host"
 	var at: Vector2 = view.screen_pos_of(ghost)
 	assert_lt(view.screen_radius(ghost), 4.0, "drawn a few px across")
@@ -780,8 +817,7 @@ func test_a_supply_line_is_drawn_short_and_is_no_hub() -> void:
 ## court with the player selected and his web framed (court+you).
 func test_ordinary_names_avoid_stars_and_the_selected_name_stays_nearby() -> void:
 	_one_unit_a_regiment()  # the density the names are tuned for; the opening regiments crowd them out
-	view.show_snapshot(LedgerScreen.worded(repo, s, Ledger.galaxy(repo, s, {})), false)
-	_settle_by_frames()
+	_show()
 	view.focus_cluster("court")
 	view.frame_web("character:you")
 	view.select("character:you")
@@ -868,8 +904,7 @@ func test_the_war_names_are_short_near_and_only_the_selected_has_gauges_at_real_
 ## its names: [] when nothing.
 func _war_names_wrong() -> Array:
 	var wrong: Array = []
-	view.show_snapshot(LedgerScreen.worded(repo, s, Ledger.galaxy(repo, s, {})), false)
-	_settle_by_frames()
+	_show()
 	view.focus_cluster("war")
 	for i in 90:
 		view._process(1.0 / 60.0)
@@ -918,8 +953,7 @@ func _war_names_wrong() -> Array:
 ## planned link's far end.
 func test_the_selected_label_sits_at_its_ring_and_nothing_touches_it() -> void:
 	_one_unit_a_regiment() # Use the file's declared label-density fixture; full-density tuning remains separate.
-	view.show_snapshot(LedgerScreen.worded(repo, s, Ledger.galaxy(repo, s, {})), false)
-	_settle_by_frames()
+	_show()
 	view.focus_cluster("war")
 	for i in 60:
 		view._process(1.0 / 60.0)
