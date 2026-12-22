@@ -198,7 +198,7 @@ func reword() -> void:
 	(%Tagline as Label).text = Words.say(session.kernel.data, session.kernel.state, "ui.menu.tagline", {"count": Words.say(session.kernel.data, session.kernel.state, "ui.menu.number.%d" % n) if n <= 12 else str(n)})
 	var cap := TitleRealm.caption_of(session.kernel.data, _preview)
 	($Caption/Place as Label).text = Words.say(session.kernel.data, session.kernel.state, "ui.menu.caption_place", {"place": cap["place"], "house": cap["house"]})
-	($Caption/When as Label).text = Words.say(session.kernel.data, session.kernel.state, "ui.menu.caption_when", {"when": cap["season"]})
+	($Caption/When as Label).text = Words.say(session.kernel.data, session.kernel.state, "ui.menu.caption_when", {"season": cap["season"]})
 
 
 ## THE LIVING REALM as a hero: the live capital turning full-bleed behind three layers of shade

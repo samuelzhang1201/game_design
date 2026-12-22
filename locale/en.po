@@ -100,6 +100,10 @@ msgstr "{morale} / 100 — {band}"
 msgid "army.ground.citadel"
 msgstr "{terrain} — in the citadel of {town}"
 
+#. the ground a regiment stands on (On a trail, Forest) and its pace there as a share of the base pace
+msgid "army.ground.pace"
+msgstr "{what}: {pct}%"
+
 msgid "army.ground.town"
 msgstr "{terrain} — in {town}"
 
@@ -451,6 +455,67 @@ msgstr "This reinforcement has already been committed or retained."
 msgid "battle.choice.unit_gone"
 msgstr "The affected regiment is no longer on this battlefield."
 
+#. the duel before a field battle (BattleParley, docs/design/BATTLE_PARLEY.md §5.2)
+msgid "battle.duel.champion_gone"
+msgstr "That champion no longer commands a unit on this field."
+
+msgid "battle.duel.fate.captured"
+msgstr "taken prisoner"
+
+msgid "battle.duel.fate.killed"
+msgstr "slain"
+
+msgid "battle.duel.fate.unhorsed"
+msgstr "thrown from his horse"
+
+msgid "battle.duel.fate.wounded"
+msgstr "carried off wounded"
+
+msgid "battle.duel.odds.better"
+msgstr "The better lance"
+
+msgid "battle.duel.odds.even"
+msgstr "An even match"
+
+msgid "battle.duel.odds.worse"
+msgstr "The worse lance"
+
+msgid "battle.duel.order"
+msgstr "single combat"
+
+msgid "battle.duel.price.bold_opinion"
+msgstr "The bold at court think {amount} less of you."
+
+msgid "battle.duel.price.chosen"
+msgstr "{character} is proud to be chosen: {amount} more regard for you."
+
+msgid "battle.duel.price.house"
+msgstr "If he falls, each of House {house} in the realm thinks {amount} less of you."
+
+msgid "battle.duel.price.legitimacy"
+msgstr "The crown loses {amount} legitimacy."
+
+msgid "battle.duel.price.morale"
+msgstr "Your men lose {amount} morale."
+
+msgid "battle.duel.price.passed_over"
+msgstr "{character}, passed over, thinks {amount} less of you."
+
+msgid "battle.duel.price.sent_to_lose"
+msgstr "{character} is sent against the better lance while a better man could ride: {amount} less regard for you."
+
+msgid "battle.duel.worst.captured"
+msgstr "Taken prisoner."
+
+msgid "battle.duel.worst.killed"
+msgstr "May die of the blow."
+
+msgid "battle.duel.worst.unhorsed"
+msgstr "Thrown from the saddle."
+
+msgid "battle.duel.worst.wounded"
+msgstr "Carried off wounded."
+
 msgid "battle.effect.attack"
 msgstr "Attack {attack}‰; defence {defence}‰; extra carried supplies {supply}‰ each attack day. Commits available reserves."
 
@@ -484,6 +549,37 @@ msgstr "defender routed"
 
 msgid "battle.outcome.stalemate"
 msgstr "stalemate"
+
+msgid "battle.policy.accept"
+msgstr "accepted"
+
+msgid "battle.policy.allow"
+msgstr "allowed"
+
+msgid "battle.policy.deny"
+msgstr "denied"
+
+msgid "battle.policy.execute"
+msgstr "put to death"
+
+msgid "battle.policy.protect"
+msgstr "protected"
+
+msgid "battle.policy.reject"
+msgstr "refused"
+
+msgid "battle.policy.restrained"
+msgstr "no charge or pursuit"
+
+#. how the two sides agreed to treat a parley clause, after its name: Herald safety: unprotected
+msgid "battle.policy.unprotected"
+msgstr "unprotected"
+
+msgid "battle.policy.unrestricted"
+msgstr "unrestricted"
+
+msgid "battle.policy.unspecified"
+msgstr "not settled"
 
 msgid "battle.prisoner.holding"
 msgstr "The holding regiment"
@@ -535,6 +631,33 @@ msgstr "Discipline of active fit personnel by identity"
 
 msgid "battle.reason.doctrine"
 msgstr "Commander follows received doctrine and visible opposition"
+
+msgid "battle.reason.duel_chosen"
+msgstr "{character} was chosen to ride out as the crown's champion."
+
+msgid "battle.reason.duel_declined"
+msgstr "{character} declined the crown's challenge."
+
+msgid "battle.reason.duel_fate"
+msgstr "{character} fell in single combat: {fate}."
+
+msgid "battle.reason.duel_killed_chosen"
+msgstr "The king chose {character} to ride out, and he died of it."
+
+msgid "battle.reason.duel_lost"
+msgstr "{character} lost the single combat before the lines."
+
+msgid "battle.reason.duel_passed_over"
+msgstr "{character} was passed over when the enemy called for a champion."
+
+msgid "battle.reason.duel_refused"
+msgstr "The crown refused the challenge of {character}."
+
+msgid "battle.reason.duel_sent_to_lose"
+msgstr "{character} was sent against a better lance while a better man could have ridden."
+
+msgid "battle.reason.duel_won"
+msgstr "{character} won the single combat before the lines."
 
 msgid "battle.reason.engaged"
 msgstr "{contact} of {of} in contact with the enemy line"
@@ -1283,8 +1406,8 @@ msgstr "Raised in the land of House {house}: it takes your orders only while it 
 
 msgid "card.tip.arrives"
 msgid_plural "card.tip.arrives"
-msgstr[0] "Arrives in {n} day over the ground and the weather on the way, any courier still riding with its orders included — {km} km a day here ({ground}) in clear weather"
-msgstr[1] "Arrives in {n} days over the ground and the weather on the way, any courier still riding with its orders included — {km} km a day here ({ground}) in clear weather"
+msgstr[0] "Arrives in {n} day over the ground and the weather on the way, any courier still riding with its orders included — {km} km a day here ({ground_lower}) in clear weather"
+msgstr[1] "Arrives in {n} days over the ground and the weather on the way, any courier still riding with its orders included — {km} km a day here ({ground_lower}) in clear weather"
 
 msgid "card.tip.asking"
 msgstr "Asking price — {gold} gold"
@@ -1314,7 +1437,7 @@ msgid "card.tip.land"
 msgstr "Land — how kindly the ground is to farming: {pct}%"
 
 msgid "card.tip.march"
-msgstr "March — {km} km a day here ({ground}): its slowest arm's pace, slowed by short supplies, low morale and little training, faster on a road and slower over rough ground"
+msgstr "March — {km} km a day here ({ground_lower}): its slowest arm's pace, slowed by short supplies, low morale and little training, faster on a road and slower over rough ground"
 
 msgid "card.tip.morale"
 msgstr "Morale — {morale} of 100"
@@ -1637,6 +1760,9 @@ msgstr "The trial is short and lawful, which is the worst that can be said for i
 
 msgid "council.template.event_c0_09_accept.any.0.text"
 msgstr "The coffer is carried in and the betrothal is sealed. Your cousin says all the right words in the right order and does not look at you once."
+
+msgid "council.template.event_c0_09_accept_told.any.0.text"
+msgstr "The coffer is carried in and the betrothal is sealed. Your cousin looks at you the whole time. When it is done she says that she told you what became of her dowry because you asked, and that she sees now what you wanted the figure for."
 
 msgid "council.template.event_c0_09_refuse.any.0.text"
 msgstr "The envoy takes the refusal beautifully, as she takes everything, and the coffer goes back north unopened."
@@ -3483,6 +3609,18 @@ msgstr "a northern friendship"
 msgid "data.chapter_choice.c0_09.accept.label"
 msgstr "Accept the match and the coffer"
 
+msgid "data.chapter_choice.c0_09.accept_told.effects.1"
+msgstr "the northern marriage portion"
+
+msgid "data.chapter_choice.c0_09.accept_told.effects.2"
+msgstr "sold north after she had told you everything"
+
+msgid "data.chapter_choice.c0_09.accept_told.effects.3"
+msgstr "a northern friendship"
+
+msgid "data.chapter_choice.c0_09.accept_told.label"
+msgstr "Accept the match and the coffer"
+
 msgid "data.chapter_choice.c0_09.refuse.effects.1"
 msgstr "the crown's kin not for sale"
 
@@ -3750,6 +3888,9 @@ msgstr "the sheaf scratched again, lower down the wall"
 msgid "data.chapter_choice.c0_15.on.effects.3"
 msgstr "a valley as quiet as a church"
 
+msgid "data.chapter_choice.c0_15.on.effects.4"
+msgstr "the mills rebuilt in stone at the crown's expense"
+
 msgid "data.chapter_choice.c0_15.on.label"
 msgstr "The reign goes on"
 
@@ -3758,6 +3899,9 @@ msgstr "the sheaf scratched again, lower down the wall"
 
 msgid "data.chapter_choice.c0_15p.on.effects.3"
 msgstr "a valley as quiet as a church"
+
+msgid "data.chapter_choice.c0_15p.on.effects.4"
+msgstr "the mills rebuilt in stone at the crown's expense"
 
 msgid "data.chapter_choice.c0_15p.on.label"
 msgstr "The reign goes on"
@@ -7779,6 +7923,15 @@ msgstr "The fall of {town} costs the crown {gold} gold from its treasury."
 msgid "letter.battle.defeat_town_lost_people"
 msgstr "The fall of {town} empties no treasury that had anything in it, but the people's contentment falls by {morale}."
 
+msgid "letter.battle.duel_fought"
+msgstr "Before the lines at {place}, {character} bested {character_to} in single combat; {character_to} was {fate}."
+
+msgid "letter.battle.duel_refused_crown"
+msgstr "At {place}, {character} called for a champion and the crown refused him."
+
+msgid "letter.battle.duel_refused_foe"
+msgstr "At {place}, {character} declined the challenge of {character_to}."
+
 msgid "letter.battle.host_news_advance"
 msgstr "{raider_realm}'s men have crossed the border near {place}."
 
@@ -7924,6 +8077,9 @@ msgstr "Days on the road"
 
 msgid "letter.label.decree"
 msgstr "Decree"
+
+msgid "letter.label.duel"
+msgstr "Single combat"
 
 msgid "letter.label.enemy"
 msgstr "The enemy"
@@ -10575,6 +10731,46 @@ msgstr "{effects}\n{courier} gold courier; {warrant} gold warrant; {reserved} go
 msgid "ui.battle.order_issued"
 msgstr "Order issued."
 
+#. the parley's window (BattleParleyPanel; BATTLE_PARLEY.md §6)
+msgid "ui.battle.parley.called"
+msgstr "{name} of House {house} rides out between the lines and calls for a champion."
+
+msgid "ui.battle.parley.duel_won"
+msgstr "{character} bested {character_to} in single combat."
+
+msgid "ui.battle.parley.effect_legitimacy"
+msgstr "Legitimacy {delta_signed} — {reason}"
+
+msgid "ui.battle.parley.effect_morale"
+msgstr "{regiment}: morale {delta_signed} — {reason}"
+
+msgid "ui.battle.parley.effect_opinion"
+msgstr "{character}: opinion {delta_signed} — {reason}"
+
+msgid "ui.battle.parley.effect_prestige"
+msgstr "{character}: prestige {delta_signed} — {reason}"
+
+msgid "ui.battle.parley.man"
+msgstr "House {house}, martial {martial}, boldness {boldness}. {odds}. At worst: {worst_lower}"
+
+msgid "ui.battle.parley.no_duel"
+msgstr "No champion rides out; the lines go forward."
+
+msgid "ui.battle.parley.pass"
+msgstr "Let the lines go forward"
+
+msgid "ui.battle.parley.refuse"
+msgstr "Refuse the challenge"
+
+msgid "ui.battle.parley.send"
+msgstr "Send {name}"
+
+msgid "ui.battle.parley.title"
+msgstr "The lines stand at {place}"
+
+msgid "ui.battle.parley.uncalled"
+msgstr "The lines stand formed and no one has ridden out. You may send a champion to call theirs out."
+
 msgid "ui.battle.strength_unknown"
 msgstr "Strength unknown"
 
@@ -10985,7 +11181,7 @@ msgid "ui.menu.caption_place"
 msgstr "{place}, seat of House {house}"
 
 msgid "ui.menu.caption_when"
-msgstr "{when}, the first year of the reign"
+msgstr "{Season}, the first year of the reign"
 
 msgid "ui.menu.load"
 msgstr "Load Game"
@@ -11608,6 +11804,21 @@ msgstr "Received reports and orders appear here."
 
 msgid "ui.scene.panels.battle_panel.panel.body.title.text"
 msgstr "Battlefield command"
+
+msgid "ui.scene.panels.battle_parley_panel.window.body.middle.scroll.facts.call.text"
+msgstr "The enemy's champion rides out between the lines."
+
+msgid "ui.scene.panels.battle_parley_panel.window.body.middle.head.title.text"
+msgstr "The lines stand"
+
+msgid "ui.scene.panels.battle_parley_panel.window.body.middle.head.tobattle.text"
+msgstr "To battle"
+
+msgid "ui.scene.panels.battle_parley_panel.window.body.ours.name.text"
+msgstr "Our champion"
+
+msgid "ui.scene.panels.battle_parley_panel.window.body.theirs.name.text"
+msgstr "Their champion"
 
 msgid "ui.scene.panels.battle_report_panel.panel.body.close.text"
 msgstr "Close"
@@ -12416,6 +12627,10 @@ msgstr "{gold} gold filing"
 msgid "ui.war.folio.delivered_here"
 msgstr ". Delivered here: the king commands in range."
 
+#. drawn over the first rank of the folio's formation diagram; the arrow points to the front
+msgid "ui.war.folio.front"
+msgstr "FRONT ▲"
+
 msgid "ui.war.folio.no_task"
 msgstr "No task: the unit follows its side's order."
 
@@ -12842,7 +13057,7 @@ msgid "war.folio.readiness_parts"
 msgstr "arm 100%, supplies {supplies}%, morale {morale}%, training {grade}"
 
 msgid "war.folio.readiness_weights"
-msgstr "arm {arm}, supplies {supplies}, morale {morale}, training {training}"
+msgstr "arm {arm_weight}, supplies {supplies}, morale {morale}, training {training}"
 
 msgid "war.folio.stores_days"
 msgid_plural "war.folio.stores_days"

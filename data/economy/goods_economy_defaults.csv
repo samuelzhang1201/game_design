@@ -1,5 +1,5 @@
 tag,pool,price_gold,growth_permille,notes
-food,civil,2,2,"a good the table does not name takes its FIRST tag's row (spec §3)"
+food,civil,2,2,a good the table does not name takes its FIRST tag's row
 construction,civil,2,3,
 ore,strategic,4,3,
 luxury,civil,8,5,

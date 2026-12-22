@@ -52,7 +52,7 @@ C0-13…C0-16 keep their flags. After "The reign goes on" the game shows an **Ac
 ### 3.2 Who leaves the court leaves it in the kernel
 The event-effect op `leave_court` moves a character off the court, with a reason, and vacates the seat they hold (§7.1). Used by:
 - **C0-12 ① and C0-12P** *(built)*: wherever the book is known, the Chancellor leaves the court and his seat is vacant: before the morning it goes on the table, or when the harvest is counted. Every later scene finds him gone. Act II asks the player to fill it — PRD Step 4's recruitment, which unlocks after Year 1.
-- **C0-09 accept (the betrothal)**: Ysolde leaves for the north at C0-20 (month 13).
+- **C0-09 accept (the betrothal)**: Ysolde leaves for the north at C0-20 (month 13). `c0_ysolde_betrayed` says that she had told the king about her dowry first; Acts II and III may read it.
 - **C0-14 The Compromising King**: Tomas gives up the wardenship and retires to his estates — off the office, not off the board. He stays a character and a faction leader.
 
 ### 3.3 Tomas's faction is founded at month 13, from the act close
@@ -89,13 +89,14 @@ The bond's thresholds are set last, from those runs.
 - **The lean year**: every answer to C0-01 lays the hazard `Dearth` (`hazard:Dearth`, §7.1) over the manors of the player's realm whose chief good is grain, cattle or sheep. It lasts 8 months, so it ends in month 9 with the harvest. There the chief good yields 250‰, and each month the realm pays +1.5 unrest and −1.5 contentment, all from `data/army/hazard_kinds.csv`. The province card shows it with its months left.
 - **The granary opens short**: the crown's civil stores start at a quarter of its month (`start_crown_civil_months`, `data/realm/balance.csv`); the lord's own stores keep `start_civil_months`.
 - **The prices** of the costly answers were raised so the dearest road spends past the 6,000 the purse line leaves (`ECONOMY_SYSTEM.md` §11): the informers 1,500, the crown's clerk 2,000, the hunt 1,000, revoking the wardenship 4,500, half the keys 1,500, the charter's warehouse 1,500, the Marshal's ride 3,000, the treaty 2,500.
-- **The bond**: `treasury>12000`, `grain>34000`, `unrest<25`, `peasant_contentment>45`.
+- **The bond**: `treasury>13500`, `grain>37500`, `unrest<25`, `peasant_contentment>45`, read in month 11 on every road: C0-10 costs a month, and a road without it waits one more month after the harvest (`c0_br_reckoning`).
+- **The iron bond**, for a king who burned the mills (`c0_path_suppress`): the same purse and stores, `unrest<35`, and contentment is not read. *The Iron Crown* then pays 2,000 gold for the mills.
 
 **Measured** with `tools/chapter0_balance.gd` (beria, seed 44, no map orders; the six named policies of `tools/chapter0_policies.gd` and 22 random ones):
 - C0-07 opens on 14,700–17,400 of civil stores, so the valley's 6,000 is a third or more on every policy. Before this the stores were 36,000–39,000.
-- At the reckoning the purse is 9,987–22,364, the stores 29,823–42,861, unrest 0.7–44.7, contentment 9.3–65.9.
-- The costliest answers fail the purse alone (9,987). The aggressive ones fail the peace and the people (42.7, 9.3). The stores fail alone on one policy and the people on another. **Unrest never fails alone**: wherever it fails, contentment fails with it.
-- All four endings are reached, and *The Empty Winter* on 21 of 28 policies.
+- At the reckoning the purse is 11,564–22,364, the stores 34,161–43,861, unrest 0.7–44.5, contentment 9.5–65.9. The stores line stands in the widest gap of the runs (36,661 to 38,861): the roads that fed the valley, or that won grain back, are over it.
+- The costliest answers fail the purse alone (11,564). The aggressive ones fail the stores and the peace (34,161 and 42.5). The stores fail alone on three policies and the people on eight. Unrest fails alone only on the road of the burned mills (suppress, refuse the relief, deny the charter, name the sickle: 44); elsewhere contentment fails with it.
+- All four endings are reached, and *The Empty Winter* on 22 of 28 policies.
 - The lean year's toll is +12 unrest by the harvest, apart from any choice.
 - `tests/simulation/test_hungry_year.gd` holds the statements to five of these policies.
 
@@ -318,7 +319,7 @@ The laws were built after the prologue was written and no beat uses them; as the
 
 PRD §6's order stands; this is the content its steps deliver.
 
-1. **Act I holds together**: the two waves with the foray's beat (§3.5) and the war beat's timing (§2), and the variants (§3.6), all built; the knife's flags (§3.7), then the hungry year and the bond's thresholds (§3.4), last because the foray moves the numbers.
+1. **Act I holds together**: the two waves with the foray's beat (§3.5) and the war beat's timing (§2), the variants (§3.6), Act I's part of the knife's flags (§3.7), and the hungry year with the bond's thresholds (§3.4), all built. Left: the fork and ending findings of #720, #721, #723 and #724. #720 measures the bond in one month on every path, so the stores line is set again from runs.
 2. **The beats that need no new system**: the decree op, and `leave_court` for Ysolde; C0-07 as the laws tutorial and the law-reading choices (§6c); C0-20, C0-21, C0-22, C0-25, C0-26, C0-30, C0-31, C0-39 (C0-20's faction founding waits for 4); `fact_elene_death`.
 3. **The second wave**: C0-28 and C0-29 with the clauses they read.
 4. **With factions**: C0-23, C0-24, C0-27, C0-32 … C0-37.

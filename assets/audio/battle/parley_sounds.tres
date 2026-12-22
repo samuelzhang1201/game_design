@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ArtTable" format=3]
+
+[ext_resource type="AudioStream" uid="uid://bpa3ena22xf2l" path="res://assets/audio/battle/parley_horn.wav" id="1_horn"]
+[ext_resource type="AudioStream" uid="uid://bmiftlc12hhfe" path="res://assets/audio/battle/duel_cheer.wav" id="2_cheer"]
+[ext_resource type="AudioStream" uid="uid://beub6lvaecw88" path="res://assets/audio/battle/duel_groan.wav" id="3_groan"]
+[ext_resource type="Script" uid="uid://rxtlmpvmfekl" path="res://scripts/common/art/art_table.gd" id="4_table"]
+
+[resource]
+script = ExtResource("4_table")
+art = Dictionary[String, Resource]({
+"CHEER": ExtResource("2_cheer"),
+"GROAN": ExtResource("3_groan"),
+"HORN": ExtResource("1_horn")
+})

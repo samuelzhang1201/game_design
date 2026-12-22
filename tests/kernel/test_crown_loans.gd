@@ -22,7 +22,7 @@ func _opinion() -> int:
 
 func _rich_harrow() -> void:
 	s.houses["Harrow"]["memory"] = 100 - _opinion()
-	s.houses["Harrow"]["purse"] = int(data.bal("house_hoard_months")) * _tax("Harrow") + 5000
+	s.houses["Harrow"]["purse"] = int(data.bal("house_lend_months")) * _tax("Harrow") + 5000
 	assert_eq(HouseContract.regard(data, s, "Harrow"), 100)
 
 ## The crown's cheapest manor outside a town that is worth at least `gold`.
@@ -62,10 +62,11 @@ func test_the_gift_runs_from_100_at_regard_100_to_300_at_minus_25() -> void:
 	assert_eq(CrownLoans.gift_permille(data, 37), 200, "100 + 63 x 200 / 125")
 	assert_eq(CrownLoans.gift_permille(data, -26), -1)
 
-func test_a_house_lends_only_above_six_months_of_its_income() -> void:
-	s.houses["Harrow"]["purse"] = 6 * _tax("Harrow") + 500
+func test_a_house_lends_only_above_its_lend_months_of_income() -> void:
+	var kept := int(data.bal("house_lend_months")) * _tax("Harrow")
+	s.houses["Harrow"]["purse"] = kept + 500
 	assert_eq(CrownLoans.can_lend(data, s, "Harrow"), 500)
-	s.houses["Harrow"]["purse"] = 6 * _tax("Harrow") - 1
+	s.houses["Harrow"]["purse"] = kept - 1
 	assert_eq(CrownLoans.can_lend(data, s, "Harrow"), 0)
 
 func test_borrowing_from_a_house_moves_the_gold_and_makes_the_loan() -> void:

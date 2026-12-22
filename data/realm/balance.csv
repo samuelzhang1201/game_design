@@ -1,6 +1,6 @@
 key,value,notes
 start_treasury,500,gold at campaign start (a fallback: a pack with an economy row seeds the crown and the lord from their towns)
-start_lord_gold_scale,1.0,"the lord's purse at the start (2026-09-14): what the towns of the player's own provinces hold, times pack_treasury_scale, times this"
+start_lord_gold_scale,1.0,"the lord's purse at the start: what the towns of the player's own provinces hold, times pack_treasury_scale, times this"
 start_tax_rate,5,scale 1-10
 start_tariff_rate,3,scale 0-10
 start_metric_default,50,legitimacy/unrest-style baselines start here
@@ -20,7 +20,7 @@ justice_unrest_per_point,-2.0,
 justice_contentment_per_point,-2.0,
 unrest_tax_pivot,5,tax_rate above this drives unrest pressure
 drift_baseline,50,peasant_contentment/legitimacy/church_opinion drift toward this
-pack_treasury_scale,1.0,gold per unit of the export's state treasury when seeding the player's realm (2026-09-09: one truth)
+pack_treasury_scale,1.0,gold per unit of the export's state treasury when seeding the player's realm
 tax_rate_per_poll_tax,36,tax_rate (1-10) = round(export pollTax x this); also the alias scale for the player's poll_tax row
 tariff_rate_per_sales_tax,60,tariff_rate (0-10) = round(export salesTax x this); also the alias scale for the player's sales_tax row
 tax_rate_base,5,"ECONOMY: the poll-tax level (metrics.tax_rate, 1..10) at which a manor's tax factor is 1; 10 doubles it, 1 fifths it"
@@ -42,6 +42,7 @@ dues_withhold_max_permille,600,HOUSE DUES: the most a house withholds of its due
 house_household_permille,500,HOUSE PURSE: per mille of what is left of a house's month that its household spends
 house_hoard_permille,120,HOUSE PURSE: per mille of the purse above house_hoard_months months of income that the household spends each month
 house_hoard_months,6,HOUSE PURSE: months of its income a house's purse may hold before the hoard rate applies
+house_lend_months,2,HOUSE PURSE: months of its income a house keeps back when it lends the crown; it lends what its purse holds above them
 house_memory_fade,1,HOUSE MEMORY: points a house's memory moves toward 0 each month
 house_memory_press,-10,HOUSE MEMORY: the memory a house keeps of being pressed for dues
 house_memory_forgive,8,HOUSE MEMORY: the memory a house keeps of a month of its dues forgiven; less or more in proportion
@@ -52,62 +53,62 @@ house_log_keep,24,HOUSE RECORD: the newest log entries kept per house
 house_card_max_log,6,house page: how many of the newest entries of its log to list
 house_purse_poor_months,2,HOUSE PAGE: a purse under this many months of income reads poor
 house_purse_rich_months,8,HOUSE PAGE: a purse over this many months of income reads rich
-house_free_days,40,HOUSE SERVICE: days a summoned regiment serves free of the crown's pay each year (spec 5.4)
-house_free_days_warn,7,HOUSE SERVICE: the marshal writes once a summons when the fewest free days left of a house's serving regiments reach this (spec 9)
-army_pay_home_permille,200,ARMY PAY: per mille of the field rate a man draws at home in his own house's provinces (spec 5.5)
-house_memory_kept_late,-3,HOUSE MEMORY: the memory a house keeps of a regiment kept past its free days (spec 5.4)
-house_memory_unpaid,-8,HOUSE MEMORY: the memory a house keeps of its men held unpaid (spec 8)
-house_memory_sent_early,5,HOUSE MEMORY: the memory a house keeps of its men sent home before the free days ran out (spec 5.4)
-summons_enemy_realm,20,SUMMONS: score added when an enemy is on the realm's land (spec 5.3)
-summons_enemy_house,20,SUMMONS: score added again when the enemy is on the house's own land (spec 5.3)
-summons_owed,-20,SUMMONS: score added while the crown owes its men pay (spec 5.3)
-summons_cooldown_days,90,SUMMONS: days before the same house is summoned again unless an enemy enters the realm (spec 5.3)
-summons_shield_permille,1500,SUMMONS: per mille of a man's field pay a house pays for each man it does not send (spec 5.3)
-summons_counter_days,30,SUMMONS: days after a short answer within which the king may counter it once (spec 5.3)
-summons_counter_gold_max,20,SUMMONS: the most memory a gold counter-offer earns (spec 5.3)
-summons_counter_manor_max,30,SUMMONS: the most memory a manor counter-offer earns (spec 5.3)
-house_engage_odds_permille,600,HOUSE SERVICE: odds per mille at which a house's regiments march on an enemy in its provinces (spec 5.2)
-army_morale_unpaid_mark,-15,ARMY PAY: the morale mark a regiment takes for each month the crown leaves it unpaid (spec 8)
-army_unpaid_desert_months,2,ARMY PAY: months unpaid before men of a regiment desert (spec 8)
-army_unpaid_leave_months,3,ARMY PAY: months unpaid before a house's regiments go home (spec 8)
-steward_treasury_warn_months,3,ARMY PAY: months of the host's pay left in the treasury at which the steward warns (spec 8)
-house_sell_keep_regard,50,HOUSE SERVICE: regard at which a house sells a manor that would cost it control of its province (spec 5.1)
-house_sell_keep_dues_months,12,HOUSE SERVICE: months of unpaid dues past which a house sells such a manor (spec 5.1)
-recruit_house_min_regard,0,HOUSE SERVICE: lowest regard at which the crown recruits in a house's province (spec 5.1)
-standing_band_margin,5,"FOREIGN STANDING: points past a band's edge a realm's standing must go before the stance it shows changes (spec 7, plan)"
-standing_lock_days,180,FOREIGN STANDING: days after the last day a realm's host stood in the realm (ForeignCourts.step_day sets host_day to each such day) before its standing can rise again (spec 7)
-standing_host_cross,-100,FOREIGN STANDING: the standing a realm falls to when its host crosses the crown's border (spec 7)
-standing_trade_open,1,FOREIGN STANDING: a month of an open trade route raises the buyer realm's standing by this (spec 7)
-standing_trade_cap,25,FOREIGN STANDING: an open trade route raises a realm's standing no higher than this (spec 7)
-standing_trade_closed,-10,FOREIGN STANDING: closing a trade route moves the buyer realm's standing by this (spec 7)
-foreign_treasury_months,6,FOREIGN TREASURY: months of its crown income a foreign treasury refills toward (spec 7)
-foreign_treasury_refill_permille,100,FOREIGN TREASURY: share of the gap to its target a foreign treasury closes each month (spec 7)
+house_free_days,40,HOUSE SERVICE: days a summoned regiment serves free of the crown's pay each year
+house_free_days_warn,7,HOUSE SERVICE: the marshal writes once a summons when the fewest free days left of a house's serving regiments reach this
+army_pay_home_permille,200,ARMY PAY: per mille of the field rate a man draws at home in his own house's provinces
+house_memory_kept_late,-3,HOUSE MEMORY: the memory a house keeps of a regiment kept past its free days
+house_memory_unpaid,-8,HOUSE MEMORY: the memory a house keeps of its men held unpaid
+house_memory_sent_early,5,HOUSE MEMORY: the memory a house keeps of its men sent home before the free days ran out
+summons_enemy_realm,20,SUMMONS: score added when an enemy is on the realm's land
+summons_enemy_house,20,SUMMONS: score added again when the enemy is on the house's own land
+summons_owed,-20,SUMMONS: score added while the crown owes its men pay
+summons_cooldown_days,90,SUMMONS: days before the same house is summoned again unless an enemy enters the realm
+summons_shield_permille,1500,SUMMONS: per mille of a man's field pay a house pays for each man it does not send
+summons_counter_days,30,SUMMONS: days after a short answer within which the king may counter it once
+summons_counter_gold_max,20,SUMMONS: the most memory a gold counter-offer earns
+summons_counter_manor_max,30,SUMMONS: the most memory a manor counter-offer earns
+house_engage_odds_permille,600,HOUSE SERVICE: odds per mille at which a house's regiments march on an enemy in its provinces
+army_morale_unpaid_mark,-15,ARMY PAY: the morale mark a regiment takes for each month the crown leaves it unpaid
+army_unpaid_desert_months,2,ARMY PAY: months unpaid before men of a regiment desert
+army_unpaid_leave_months,3,ARMY PAY: months unpaid before a house's regiments go home
+steward_treasury_warn_months,3,ARMY PAY: months of the host's pay left in the treasury at which the steward warns
+house_sell_keep_regard,50,HOUSE SERVICE: regard at which a house sells a manor that would cost it control of its province
+house_sell_keep_dues_months,12,HOUSE SERVICE: months of unpaid dues past which a house sells such a manor
+recruit_house_min_regard,0,HOUSE SERVICE: lowest regard at which the crown recruits in a house's province
+standing_band_margin,5,FOREIGN STANDING: points past a band's edge a realm's standing must go before the stance it shows changes
+standing_lock_days,180,FOREIGN STANDING: days after the last day a realm's host stood in the realm (ForeignCourts.step_day sets host_day to each such day) before its standing can rise again
+standing_host_cross,-100,FOREIGN STANDING: the standing a realm falls to when its host crosses the crown's border
+standing_trade_open,1,FOREIGN STANDING: a month of an open trade route raises the buyer realm's standing by this
+standing_trade_cap,25,FOREIGN STANDING: an open trade route raises a realm's standing no higher than this
+standing_trade_closed,-10,FOREIGN STANDING: closing a trade route moves the buyer realm's standing by this
+foreign_treasury_months,6,FOREIGN TREASURY: months of its crown income a foreign treasury refills toward
+foreign_treasury_refill_permille,100,FOREIGN TREASURY: share of the gap to its target a foreign treasury closes each month
 foreign_income_per_head_milli,3,"FOREIGN TREASURY: a foreign realm's month of crown income per head per poll tax, in thousandths of a gold (plan, tune): calibrated on the player's realm (beria seed 44, opening): 4102027 people x poll tax 0.13889 = 569726, against a measured month of 1587 dues + 240 tolls = 1827, so 1827000 / 569726 = 3.2, floored to 3 (the formula then gives 1709)"
-gift_points_per_month,10,"FOREIGN STANDING: a gift of one month of a realm's crown income raises its standing by this (spec 7, plan)"
-gift_points_max,20,"FOREIGN STANDING: the most one gift raises a realm's standing (spec 7, plan)"
-gift_repeat_cut_permille,250,"FOREIGN STANDING: each gift a realm had in the last year cuts the next one's worth by this per mille (spec 7, plan)"
-tribute_standing,3,FOREIGN STANDING: a month of tribute paid in full raises the realm's standing by this (spec 7)
-tribute_legitimacy,-1,FOREIGN STANDING: a month of tribute paid in full moves the crown's legitimacy by this (spec 7)
-tribute_keeps_reserve_months,3,FOREIGN STANDING: months of tribute paid in full in a row to a realm by its reserve host's appear_day that keep that host at home for good; its main host always comes (spec 7)
-tribute_default_permille,200,"FOREIGN STANDING: the tribute a realm's page offers, per mille of that realm's month of crown income (spec 9, plan, tune)"
-tribute_default_months,3,"FOREIGN STANDING: the months of the tribute a realm's page offers (spec 9, plan, tune)"
-loan_term_months,12,LOANS: months from a loan to its term (spec 6.1)
-loan_min_regard,-25,LOANS: the lowest regard at which a lender lends (spec 6.1)
-loan_gift_permille_at_100,100,LOANS: the lender's gift per mille of the sum at regard 100 (spec 6.1)
-loan_gift_permille_at_min,300,LOANS: the lender's gift per mille of the sum at loan_min_regard; linear between (spec 6.1)
-guild_loan_stock,6000,"LOANS: the gold the guilds can lend the crown, less what it owes them; it refills only by repayment (spec 6.1, plan, tune)"
-loan_tariff_worth_months,36,"LOANS: months of a town's revenue (its whole month of tax, the tariff included) the town's revenue is worth as a loan's security (spec 6.1, tune): the richest crown town on beria seed 44, walbover, yields 84 a month, so it backs 84 x 36 = 3024, enough for a guild or foreign loan of a few thousand"
-loan_memory_repaid,10,LOANS: a house's memory and the guildmaster's opinion when a loan is repaid (spec 6.1)
-loan_memory_default,-25,LOANS: a house's memory and the guildmaster's opinion when a loan defaults (spec 6.1)
-loan_standing_repaid,10,LOANS: a foreign lender's standing when a loan is repaid (spec 6.1)
-loan_standing_default,-30,LOANS: a foreign lender's standing when a loan defaults (spec 6.1)
-loan_default_legitimacy,-5,"LOANS: the crown's legitimacy when a loan defaults (spec 6.1, plan, tune)"
-loan_church_months,3,LOANS: the months of the crown's income it may owe before the church frowns (spec 6.1)
-loan_church_opinion,-2,"LOANS: the chaplain's opinion each month the crown owes more than loan_church_months of its income (spec 6.1, plan, tune)"
-aid_permille,100,ECONOMY: the share of a house's year of tax it gives the crown for an aid (spec 6.2)
-aid_memory_outside,-15,ECONOMY: the memory every house keeps of an aid asked outside custom (spec 6.2)
+gift_points_per_month,10,FOREIGN STANDING: a gift of one month of a realm's crown income raises its standing by this
+gift_points_max,20,FOREIGN STANDING: the most one gift raises a realm's standing
+gift_repeat_cut_permille,250,FOREIGN STANDING: each gift a realm had in the last year cuts the next one's worth by this per mille
+tribute_standing,3,FOREIGN STANDING: a month of tribute paid in full raises the realm's standing by this
+tribute_legitimacy,-1,FOREIGN STANDING: a month of tribute paid in full moves the crown's legitimacy by this
+tribute_keeps_reserve_months,3,FOREIGN STANDING: months of tribute paid in full in a row to a realm by its reserve host's appear_day that keep that host at home for good; its main host always comes
+tribute_default_permille,200,"FOREIGN STANDING: the tribute a realm's page offers, per mille of that realm's month of crown income"
+tribute_default_months,3,FOREIGN STANDING: the months of the tribute a realm's page offers
+loan_term_months,12,LOANS: months from a loan to its term
+loan_min_regard,-25,LOANS: the lowest regard at which a lender lends
+loan_gift_permille_at_100,100,LOANS: the lender's gift per mille of the sum at regard 100
+loan_gift_permille_at_min,300,LOANS: the lender's gift per mille of the sum at loan_min_regard; linear between
+guild_loan_stock,6000,"LOANS: the gold the guilds can lend the crown, less what it owes them; it refills only by repayment"
+loan_tariff_worth_months,36,"LOANS: months of a town's revenue (its whole month of tax, the tariff included) the town's revenue is worth as a loan's security: the richest crown town on beria seed 44, walbover, yields 84 a month, so it backs 84 x 36 = 3024, enough for a guild or foreign loan of a few thousand"
+loan_memory_repaid,10,LOANS: a house's memory and the guildmaster's opinion when a loan is repaid
+loan_memory_default,-25,LOANS: a house's memory and the guildmaster's opinion when a loan defaults
+loan_standing_repaid,10,LOANS: a foreign lender's standing when a loan is repaid
+loan_standing_default,-30,LOANS: a foreign lender's standing when a loan defaults
+loan_default_legitimacy,-5,LOANS: the crown's legitimacy when a loan defaults
+loan_church_months,3,LOANS: the months of the crown's income it may owe before the church frowns
+loan_church_opinion,-2,LOANS: the chaplain's opinion each month the crown owes more than loan_church_months of its income
+aid_permille,100,ECONOMY: the share of a house's year of tax it gives the crown for an aid
+aid_memory_outside,-15,ECONOMY: the memory every house keeps of an aid asked outside custom
 aid_knight_from_tick,13,ECONOMY: the tick the knighting aid opens: Act II opens in month 13 (PROLOGUE_ACTS.md)
-plot_spare_months,6,"PLOTS: a Rival or Enemy realm plots only with more than this many months of its crown income in its treasury (spec 7)"
-plot_permille,50,"PLOTS: the share per mille of the treasury above that line a realm pays the most aggrieved house each month (spec 7, plan, tune)"
-plot_memory,-5,"PLOTS: the house's memory of the crown moves by this when a hostile realm pays it (spec 7, plan, tune)"
-plot_find_skill,15,"PLOTS: the intrigue a spymaster needs to find who paid and who was paid (spec 7, plan, tune): the founding council's intrigue runs 3 to 13 (Quill, the opening spymaster, has 13), so the opening seat does not find a plot and a more skilled man in it does"
+plot_spare_months,6,PLOTS: a Rival or Enemy realm plots only with more than this many months of its crown income in its treasury
+plot_permille,50,PLOTS: the share per mille of the treasury above that line a realm pays the most aggrieved house each month
+plot_memory,-5,PLOTS: the house's memory of the crown moves by this when a hostile realm pays it
+plot_find_skill,15,"PLOTS: the intrigue a spymaster needs to find who paid and who was paid: the founding council's intrigue runs 3 to 13 (Quill, the opening spymaster, has 13), so the opening seat does not find a plot and a more skilled man in it does"

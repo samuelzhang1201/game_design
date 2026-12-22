@@ -89,10 +89,10 @@ func test_the_same_message_reads_in_another_language() -> void:
 ## under one is named by its code, which the data's completeness test below
 ## checks, not by a literal.
 const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "order.limit.", "opinion.stance.", "ideology.axis.", "calendar.season.", "letter.label.supply_", "letter.label.conduct_", "letter.supply.", "letter.battle.", "card.store.", "card.field.", "order.tradeoff.", "order.route.", "order.supply.", "ui.war.legend.", "ui.war.pennant.", "ui.war.plan.colour.", "ui.missive.column.", "ui.menu.number.", "ui.speaker.", "ui.scene.", "opinion.tie.type.",
-	"army.terrain.", "battle.outcome.", "battle.warrant_status.", "prisoner.status.", "card.king.travel.", "ui.settings.quality.",
+	"army.terrain.", "battle.outcome.", "battle.policy.", "battle.warrant_status.", "prisoner.status.", "card.king.travel.", "ui.settings.quality.",
 	"army.strength.", "army.compass.", "map.town_group.", "map.town_type.", "map.town_works.", "ui.skill.", "ui.skill_short.",
 	"ui.dossier.tab.", "ui.manors.column.", "intel.wealth.", "aid.occasion.", "ui.talk.opinion_word.", "hazard.label.",
-	"law.value_", "law.channel_", "law.phrase_", "law.group_", "law.page_", "law.refusal_"]
+	"law.value_", "law.channel_", "law.phrase_", "law.group_", "law.page_", "law.refusal_", "battle.duel.fate.", "battle.duel.worst.", "battle.duel.odds."]
 ## The domains a key literal starts with.
 const DOMAINS := "(?:ui|order|outcome|prisoner|siege|army|battle|news|sighting|supply|intel|diplomacy|hazard|campaign|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter|story|map|house|realm|loan)"
 
@@ -289,11 +289,16 @@ static func _slots(slot: RegEx, forms: Array) -> Array:
 ## each with its reason). A plain value under a reserved name is looked up
 ## and shown wrong.
 const CODE_PARAMS := {
+	"ui.menu.caption_when|season": "the season's code, capitalised by {Season}",
 	"ui.recruit.reinforce|regiment": "the regiment's code, shown by its name",
 	"ui.dashboard.account|season": "the season's code, worded and capitalised by {Season}",
 	"ui.war.deploy.supplied_from|town": "the supply town's code",
 	"ui.news.build_milestone|building": "the work's building code",
 	"ui.news.build_milestone|manor": "the manor's cell",
+	"ui.battle.parley.duel_won|character": "the person's id, the duel's winner",
+	"ui.battle.parley.effect_morale|regiment": "the unit's code, a duel effect's `who`",
+	"ui.battle.parley.effect_opinion|character": "the person's id, a duel effect's `who`",
+	"ui.battle.parley.effect_prestige|character": "the person's id, a duel effect's `who`",
 	"ui.map.yield.produce|good": "the good's code",
 	"ui.shell.report_in|season": "the season's code, from the report's title",
 }
@@ -385,6 +390,11 @@ func test_every_code_word_is_in_the_table() -> void:
 		want.append("army.terrain." + String(row["tier"]))
 	for row: Dictionary in repo.battle_outcomes:
 		want.append("battle.outcome." + String(row["tier"]))
+	want.append("battle.policy.unspecified")   # a law's value a clause has no policy for (BattleRules)
+	for row: Dictionary in repo.parley_clauses.values():
+		for pair: String in String(row["policy_map"]).split("|"):
+			if not want.has("battle.policy." + pair.get_slice(":", 1)):
+				want.append("battle.policy." + pair.get_slice(":", 1))
 	for status: String in ["pending", "delivered", "invalid", "refused", "unreported"]:
 		want.append("battle.warrant_status." + status)
 	for status: String in ["proposed", "accepted", "rejected", "fulfilling", "fulfilled", "failed", "unconfirmed"]:

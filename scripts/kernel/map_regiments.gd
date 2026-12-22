@@ -230,10 +230,10 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 		if marching:
 			var days := CourierSystem.days_to_arrival(repo, state, code)
 			stats.append(MapCards.stat_row("army_march", Msg.make("card.army.days_out", {"n": days}),
-				Msg.make("card.tip.arrives", {"n": days, "km": "%.1f" % km, "ground": ArmyTerrain.ground_word(repo, state, r)})))
+				Msg.make("card.tip.arrives", {"n": days, "km": "%.1f" % km, "ground_lower": ArmyTerrain.ground_word(repo, state, r)})))
 		else:
 			stats.append(MapCards.stat_row("army_march", Msg.make("card.army.km_day", {"km": roundi(km)}),
-				Msg.make("card.tip.march", {"km": "%.1f" % km, "ground": ArmyTerrain.ground_word(repo, state, r)})))
+				Msg.make("card.tip.march", {"km": "%.1f" % km, "ground_lower": ArmyTerrain.ground_word(repo, state, r)})))
 		# the base pace above is weather-free; the weather is its own line
 		var wx := Weather.at(repo, state, ArmyRoute.position_of(repo, state, r), state.absolute_day())
 		# the word alone; its tooltip says what it does to the roads (no ×0.85 on the card)

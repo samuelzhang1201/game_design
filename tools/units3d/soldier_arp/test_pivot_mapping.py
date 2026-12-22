@@ -24,19 +24,19 @@ import pivot_mapping as pm  # noqa: E402
 ROOT = Path(__file__).resolve().parents[3]
 # the committed captures in each arm's fixture
 SOURCES = ('baseline-native.json', 'native-march.json', 'canonical-samples.json')
-# per arm: the nineteen-clip export (game_export.py)'s sizes
+# per arm: its export's (game_export.py) sizes, before the pivot pair
 ARMS = {
-    'infantry': {'old': {'animations': 19, 'accessors': 4015, 'bufferViews': 4018, 'binary': 6592800}},
+    'infantry': {'old': {'animations': 20, 'accessors': 4226, 'bufferViews': 4229, 'binary': 6761040}},
     'heavy_infantry': {
-        'old': {'animations': 19, 'accessors': 4015, 'bufferViews': 4018, 'binary': 5843784}},
+        'old': {'animations': 20, 'accessors': 4226, 'bufferViews': 4229, 'binary': 6012024}},
     'axemen': {
-        'old': {'animations': 19, 'accessors': 4015, 'bufferViews': 4018, 'binary': 6578604}},
-    # the militiaman: its own skeleton (mil_rig, 100 bones) and a nineteen-clip export (the ten, the duel's seven and the two falls)
+        'old': {'animations': 20, 'accessors': 4226, 'bufferViews': 4229, 'binary': 6746844}},
+    # the militiaman: its own skeleton (mil_rig, 100 bones); his export is the ten, the duel's seven, the two falls and CHEER
     'militia': {
-        'old': {'animations': 19, 'accessors': 5725, 'bufferViews': 5728, 'binary': 7344832}},
-    # the longbowman: the infantry's rig contract, his own thirteen clips (tools/units3d/archer_parts/)
+        'old': {'animations': 20, 'accessors': 6026, 'bufferViews': 6029, 'binary': 7585072}},
+    # the longbowman: the infantry's rig contract, his own clips (tools/units3d/archer_parts/)
     'archers': {
-        'old': {'animations': 13, 'accessors': 2822, 'bufferViews': 2825, 'binary': 6373348}},
+        'old': {'animations': 14, 'accessors': 3039, 'bufferViews': 3042, 'binary': 6546388}},
 }
 
 
@@ -62,7 +62,7 @@ def sources():
 
 
 def bare_source(path, out):
-    """The installed GLB minus the appended pair: exactly the nineteen-clip export pivot.bake read."""
+    """The installed GLB minus the appended pair: exactly the export pivot.bake read."""
     data, binary = pivot._read(path)
     assert [a['name'] for a in data['animations'][OLD['animations']:]] == ['PIVOT_RIGHT', 'PIVOT_LEFT']
     data['animations'] = data['animations'][:OLD['animations']]

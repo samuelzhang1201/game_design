@@ -43,6 +43,7 @@ The same rule holds inside a part that has grown several jobs.
   - `Map3DUnitBuild` owns the pieces, the drawn set and the men leaving a battlefield. It says `piece_ready` and `dropped`.
   - `Map3DUnitWalk` owns where each piece is drawn, its track, its yaws and its day's march.
   - `Map3DUnitAction` picks and plays the clips, and owns the halts held to the next footfall.
+  - `Map3DDuelShow` plays the champions' duel before a field battle, from the battle snapshot's `duel_shows` rows. It owns its two champions, each a `Map3DPiece` of its own that is no unit's. `Map3DInput` asks it first whether a left click is its (`take_click`).
   - A part changes another's state only through that part's methods, such as `Map3DUnitWalk.put`.
 - **The duel driver** (`Map3DDuelDriver`) owns the pairs and the figures stepping or waiting. Its parts:
   - `Map3DDuelPairing` says who fights whom each frame.
@@ -53,7 +54,7 @@ The same rule holds inside a part that has grown several jobs.
 
 ### A unit piece
 
-A unit piece is a `Map3DPiece` (`scripts/map3d/map3d_piece.gd`). Its build, a `Map3DPieceBuild`, is made once and not written after: by `Map3DFormation` for a piece outside a battle (a loose crowd, one figure per `battle_group_size` fit men, `Map3DFormation.crowd`) and each battle group's figure, by `Map3DBattleGroups` for a battle block. Everything that changes after the build sits in a typed part, and each part has one writer. Another file reads a part's fields, and asks its owner when it needs a change.
+A unit piece is a `Map3DPiece` (`scripts/map3d/map3d_piece.gd`). Its build, a `Map3DPieceBuild`, is made once and not written after: by `Map3DFormation` for a piece outside a battle (a loose crowd, one figure per `battle_group_size` fit men, `Map3DFormation.crowd`) each battle group's figure and each champion of a duel, by `Map3DBattleGroups` for a battle block. Everything that changes after the build sits in a typed part, and each part has one writer. Another file reads a part's fields, and asks its owner when it needs a change.
 
 | Part | Holds | Written by | Others ask |
 |---|---|---|---|

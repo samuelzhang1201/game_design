@@ -158,4 +158,49 @@ func test_every_installed_model_dresses_its_body_and_not_its_props() -> void:
 				assert_same(m.material_overlay, tints.of(key), key + ": the body wears the tint")
 			else:
 				assert_null(m.material_overlay, key + ": a prop keeps its own colours (" + m.name + ")")
-		assert_eq(dressed, 1, key + ": one body mesh on the tinted atlas")
+		var crests := 1 if fig.find_child(Map3DDuelShow.CREST, true, false) != null else 0   # the champion's (Map3DDuelShow)
+		assert_eq(dressed, 1 + crests, key + ": one body mesh on the tinted atlas, and the cavalry's crest")
+		assert_eq(crests, 1 if key == Map3DDuelShow.ARM else 0, key + ": only the champions' model has a crest")
+
+
+## The cavalry's crest takes its realm's colour only where the installed tunic mask covers its dye half. The
+## mask is baked from the exported atlas (tools/units3d/helpers/cloth_mask.py), so a cavalry re-export not
+## followed by cloth_mask.py leaves the crest's square unmasked, and this fails.
+func test_the_cavalry_crest_is_masked() -> void:
+	var fig := (GameArt.table(GameArt.ARMY_MODELS).of(Map3DDuelShow.ARM) as PackedScene).instantiate() as Node3D
+	add_child_autofree(fig)
+	var crest := fig.find_child(Map3DDuelShow.CREST, true, false) as MeshInstance3D
+	assert_not_null(crest, "the cavalry carries the champion's crest")
+	if crest == null:
+		return
+	var tint := GameArt.table(GameArt.UNIT_REALM_TINT).of(Map3DDuelShow.ARM) as ShaderMaterial
+	var mask := (tint.get_shader_parameter("tunic_mask") as Texture2D).get_image()
+	if mask.is_compressed():
+		mask.decompress()
+	var uvs: PackedVector2Array = crest.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+	var dyed := 0
+	for uv: Vector2 in uvs:
+		var px := Vector2i(clampi(int(uv.x * mask.get_width()), 0, mask.get_width() - 1),
+			clampi(int(uv.y * mask.get_height()), 0, mask.get_height() - 1))
+		if mask.get_pixelv(px).r > 0.5:
+			dyed += 1
+	assert_gt(dyed, uvs.size() / 4, "the crest's dye half is masked: re-run cloth_mask.py after a cavalry export")
+	assert_lt(dyed, uvs.size(), "and its silver half is left bare")
+
+
+## The crest is hidden on every cavalry figure but stays in its model, so it must never raise the box every
+## figure of the arm is sized and laid out by (Map3DUnits.model_size, stand_extent).
+func test_the_hidden_crest_never_raises_the_cavalry_box() -> void:
+	var scene := GameArt.table(GameArt.ARMY_MODELS).of(Map3DDuelShow.ARM) as PackedScene
+	var with_crest := scene.instantiate() as Node3D
+	var bare := scene.instantiate() as Node3D
+	add_child_autofree(with_crest)
+	add_child_autofree(bare)
+	var crest := bare.find_child(Map3DDuelShow.CREST, true, false)
+	assert_not_null(crest)
+	if crest == null:
+		return
+	crest.get_parent().remove_child(crest)
+	crest.free()
+	assert_eq(Map3DUnits.model_size(with_crest), Map3DUnits.model_size(bare), "the crest raises no figure's height or width")
+	assert_eq(Map3DUnits.stand_extent(with_crest), Map3DUnits.stand_extent(bare), "nor its footprint")

@@ -141,6 +141,7 @@ event_c0_08s_release,,"He walks out of the cells and into the audience chamber i
 event_c0_08s_keep,,Nothing is granted and nothing is taken. He goes on writing his list by the window and the valley goes on reading its own silence.
 event_c0_08s_try_him,,"The trial is short and lawful, which is the worst that can be said for it. The Chaplain is not in the hall."
 event_c0_09_accept,,The coffer is carried in and the betrothal is sealed. Your cousin says all the right words in the right order and does not look at you once.
+event_c0_09_accept_told,,"The coffer is carried in and the betrothal is sealed. Your cousin looks at you the whole time. When it is done she says that she told you what became of her dowry because you asked, and that she sees now what you wanted the figure for."
 event_c0_09_refuse,,"The envoy takes the refusal beautifully, as she takes everything, and the coffer goes back north unopened."
 event_c0_09_turn_it,,"You sign the treaty, and then you ask about the sickle. Envoy Kolev's face does not move, and the grain road north closes that month."
 event_c0_10_march,,The Marshal takes three thousand gold and four days. The carts move on the fifth; the spearmen at the gate were not paid enough to be there.
