@@ -202,17 +202,43 @@ static func _pieces(_repo: DataRepository, grid: MarchPath, from: Vector2i, corn
 
 ## The node nearest a point, the lowest id on a tie; among `reached` only
 ## (a shortest() dist array: -1 = unreached) when one is given. -1 if none.
+## The squares round the point are read ring by ring, until no node of the next
+## ring can be nearer than the best: every courier and supply road asks this twice.
 func nearest(at_m: Vector2i, reached: Array = []) -> int:
+	if _squares.is_empty():
+		for id in nodes.size():
+			var square := _square_of(nodes[id])
+			_squares.get_or_add(square, []).append(id)
+			_extent = Rect2i(square, Vector2i.ONE) if id == 0 else _extent.merge(Rect2i(square, Vector2i.ONE))
 	var best := -1
 	var best_d := INF
-	for id in nodes.size():
-		if not reached.is_empty() and int(reached[id]) < 0:
-			continue
-		var d := Vector2(nodes[id]).distance_squared_to(Vector2(at_m))
-		if d < best_d:
-			best_d = d
-			best = id
+	var here := _square_of(at_m)
+	var last := maxi(maxi(here.x - _extent.position.x, _extent.end.x - 1 - here.x),
+		maxi(here.y - _extent.position.y, _extent.end.y - 1 - here.y))
+	for ring in range(0, last + 1):
+		var clear_m := float(ring - 1) * SQUARE_M   # no node of this ring stands nearer than this
+		if best >= 0 and clear_m > 0.0 and clear_m * clear_m > best_d * 1.001:   # the margin: Vector2 rounds
+			break
+		for y in range(maxi(here.y - ring, _extent.position.y), mini(here.y + ring, _extent.end.y - 1) + 1):
+			var edge := absi(y - here.y) == ring
+			for x in range(here.x - ring, here.x + ring + 1, 1 if edge else maxi(1, 2 * ring)):
+				for id: int in _squares.get(Vector2i(x, y), []):
+					if not reached.is_empty() and int(reached[id]) < 0:
+						continue
+					var d := Vector2(nodes[id]).distance_squared_to(Vector2(at_m))
+					if d < best_d or (d == best_d and id < best):
+						best_d = d
+						best = id
 	return best
+
+
+const SQUARE_M := 25000
+var _squares: Dictionary = {}   # Vector2i square -> the ids of its nodes, made at the first nearest()
+var _extent := Rect2i()         # the squares that hold any
+
+
+static func _square_of(at_m: Vector2i) -> Vector2i:
+	return Vector2i(floori(float(at_m.x) / SQUARE_M), floori(float(at_m.y) / SQUARE_M))
 
 
 ## Dijkstra from one node over a binary heap of [cost, id] (ties by id). A
