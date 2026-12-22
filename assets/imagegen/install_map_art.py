@@ -582,13 +582,13 @@ def install_courier_paintings(size: tuple = PAINT_SIZE) -> int:
 ## The Missive board's pieces: library U-20..U-26, each sized by its USE (library §9.1). The nine-slice
 ## pieces are cropped to the piece off its grey ground and resized; the
 ## envelope and the pin are cut out to alpha (the ground flooded from the edges,
-## as the arms are) and fitted. Writes assets/2D/ui/missive_board/<key>.png and fills
-## data/missive_art.csv's texture column.
+## as the arms are) and fitted. Writes assets/2D/ui/missive_board/<key>.png; the
+## board's styles (styles/*.tres there) name those files themselves.
 def install_missive() -> int:
     rows = list(csv.DictReader((HERE / "missive_art_install.csv").open(encoding="utf-8")))
     dest = ROOT / "assets" / "2D" / "ui" / "missive_board"
     dest.mkdir(parents=True, exist_ok=True)
-    installed = {}
+    installed = 0
     for r in rows:
         art_id, key, seed = r["art_id"], r["key"], r.get("seed", "").strip()
         if seed == "-":  # not picked yet: keep the flat stand-in rather than any render
@@ -624,20 +624,9 @@ def install_missive() -> int:
             cw, chh, piece = crop_rgba(w, rgba, box)
             small = resize_rgba(cw, chh, piece, tw, th)
         encode_png(dest / ("%s.png" % key), tw, th, 4, bytes(small))
-        installed[key] = "res://assets/2D/ui/missive_board/%s.png" % key
+        installed += 1
         print("  %-6s %-9s %dx%d" % (art_id, key, tw, th))
-    table = ROOT / "data" / "missive_art.csv"
-    lines = list(csv.DictReader(table.open(encoding="utf-8")))
-    for line in lines:
-        if line["key"] in installed:
-            line["texture"] = installed[line["key"]]
-    with table.open("w", newline="", encoding="utf-8") as f:
-        # lineterminator="\n": csv.DictWriter defaults to "\r\n", which put
-        # CRLF into a working copy the rest of the repo keeps at LF (git then
-        # warns "CRLF will be replaced by LF" on every subsequent touch).
-        wr = csv.DictWriter(f, fieldnames=list(lines[0].keys()), lineterminator="\n")
-        wr.writeheader(); wr.writerows(lines)
-    return len(installed)
+    return installed
 
 
 ## The map's compass: library I-73 cut out by post.py
