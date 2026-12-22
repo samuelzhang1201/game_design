@@ -169,7 +169,10 @@ func test_the_borders_rebuild_only_when_ownership_moves() -> void:
 	var raider := session.kernel.data.resolve_realm("raider_realm")
 	var province: String = MapOwnership.provinces_of(session.kernel.data, session.kernel.state, raider)[0]
 	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.kernel.data, st, province, mine, "test: conquest"))
-	assert_true(borders.refresh(), "a conquest rebuilds")
+	var before := v._lines.line_mesh("Kingdoms")
+	borders.refresh()
+	borders.settle()
+	assert_not_same(v._lines.line_mesh("Kingdoms"), before, "a conquest rebuilds")
 	var band := v._lines.line_mesh("KingdomBand").surface_get_material(0) as ShaderMaterial
 	assert_eq(band.render_priority, Map3DPriority.KINGDOM_BAND)
 	assert_eq(band.get_shader_parameter("fade_power"), Map3DLayerLines.KINGDOM_BAND.get_shader_parameter("fade_power"))

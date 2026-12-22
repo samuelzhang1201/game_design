@@ -62,6 +62,14 @@ func test_transfer_redraws_both_borders() -> void:
 	var taker := MapOwnership.outline_of(data, state, _raider())
 	assert_false(taker.is_empty(), "and the taker still has one")
 
+func test_a_copy_keeps_the_borders_it_was_made_with() -> void:
+	var mine := MapOwnership.provinces_of(data, state, _player())
+	MapOwnership.set_owner(data, state, mine[0], _raider(), "raid")
+	var copy := MapOwnership.copy_of(state)
+	assert_eq(MapOwnership.outline_of(data, copy, _player()), MapOwnership.outline_of(data, state, _player()))
+	MapOwnership.set_owner(data, state, mine[1], _raider(), "raid")
+	assert_eq(MapOwnership.owner_of(data, copy, mine[1]), _player())
+
 func test_a_no_op_transfer_changes_nothing() -> void:
 	var mine := MapOwnership.provinces_of(data, state, _player())
 	assert_false(MapOwnership.set_owner(data, state, mine[0], _player(), "nothing"),

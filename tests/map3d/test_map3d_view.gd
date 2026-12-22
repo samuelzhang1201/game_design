@@ -555,6 +555,7 @@ func test_a_conquest_redraws_the_borders() -> void:
 	var province := String(MapOwnership.provinces_of(session.kernel.data, session.kernel.state, raider)[0])
 	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.kernel.data, st, province, player, "test: conquest"))
 	v.refresh_borders()
+	v._borders.settle()
 	assert_ne(v._lines.line_mesh("Kingdoms"), before, "a new mesh for the new outline")
 	session.run(&"start_campaign", [42])
 
