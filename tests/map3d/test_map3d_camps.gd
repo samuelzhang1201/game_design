@@ -66,8 +66,7 @@ func test_saved_site_stays_put_and_facilities_stand_plumb_on_their_own_slope() -
 	ctx.game.day_fn = func() -> float: return share[0]
 	var presenter := Map3DUnitCamps.new()
 	# Keep this fixture independent of the built world's art and geometry.
-	presenter._geometry_ctx = ctx
-	presenter._at_sea = func(_p: Vector2) -> bool: return false
+	presenter._ground = Map3DCampGround.new()
 	var layer := Node3D.new()
 	add_child_autofree(layer)
 	var root := Node3D.new()
@@ -146,7 +145,7 @@ func test_steep_facility_footprints_are_refused_instead_of_perched_at_the_high_c
 	repo.vertices = {0: Vector2.ZERO, 1: Vector2(500, 0), 2: Vector2(500, 500), 3: Vector2(0, 500)}
 	var ctx := Map3DContext.new(repo, {"m_per_px": 1.0, "pack_origin": [0, 0], "pack_px": [500, 500]})
 	var presenter := Map3DUnitCamps.new()
-	presenter._at_sea = func(_p: Vector2) -> bool: return false
+	presenter._ground = Map3DCampGround.new()
 	var h := {"at": Vector2(100, 100), "scale": 1.0, "yaw_deg": 0.0}
 	var box := AABB(Vector3(-5, 0, -5), Vector3(10, 2, 10))
 	var cap := float(repo.map3d_bake["house_max_drop_m"])
@@ -192,13 +191,13 @@ func test_canopy_coverage_rejects_a_footprint_and_respects_pack_origin_and_image
 	var ctx := Map3DContext.new(repo, {"m_per_px": 1.0, "pack_origin": [1000, 2000], "pack_px": [500, 500]})
 	ctx.height_fn = func(_p: Vector2) -> float: return 5.0
 	var presenter := Map3DUnitCamps.new()
-	presenter._at_sea = func(_p: Vector2) -> bool: return false
+	presenter._ground = Map3DCampGround.new()
 	var h := {"at": Vector2(1100, 2100), "scale": 1.0, "yaw_deg": 0.0}
 	var box := AABB(Vector3(-5, 0, -5), Vector3(10, 2, 10))
 	assert_true(presenter._clear(ctx, h, box, []), "an absent optional canopy map imposes no restriction")
 	var woods := Image.create(4, 4, false, Image.FORMAT_RGBA8)
 	woods.fill(Color(0, 1, 1, 1))
-	presenter.set("_woods", woods)
+	presenter._ground.woods = woods
 	assert_true(presenter._clear(ctx, h, box, []), "only the red canopy channel blocks the plot")
 	woods.set_pixel(2, 2, Color(1.0 / 255.0, 0, 0, 1))
 	assert_false(presenter._clear(ctx, h, box, []), "any canopy coverage under the footprint blocks it")
@@ -213,8 +212,7 @@ func test_recreating_the_view_cannot_move_camp_with_regiment_facing_or_formation
 	var transforms: Array = []
 	for yaw: float in [0.0, PI]:
 		var presenter := Map3DUnitCamps.new()
-		presenter._geometry_ctx = ctx
-		presenter._at_sea = func(_point: Vector2) -> bool: return false
+		presenter._ground = Map3DCampGround.new()
 		var layer := Node3D.new()
 		add_child_autofree(layer)
 		var root := Node3D.new()
@@ -224,3 +222,45 @@ func test_recreating_the_view_cannot_move_camp_with_regiment_facing_or_formation
 		presenter.sync(layer, ctx, ctx.game, Map3DQualityView.new(ctx.repo).road_step(), "u", null, Vector2.ZERO, yaw, 1.0, 6.0)
 		transforms.append(root.transform)
 	assert_eq(transforms[0], transforms[1], "camp belongs to its saved site across screen recreation")
+
+
+## The grid answers as a comparison with every obstacle would, across its cells' edges too.
+func test_the_ground_s_grid_misses_no_obstacle() -> void:
+	var ground := Map3DCampGround.new()
+	var chance := RandomNumberGenerator.new()
+	chance.seed = 3
+	var obstacles: Array = []
+	var square := func(side: float) -> PackedVector2Array:
+		var at := Vector2(chance.randf_range(-400, 400), chance.randf_range(-400, 400))
+		return PackedVector2Array([at, at + Vector2(side, 0), at + Vector2(side, side), at + Vector2(0, side)])
+	for i in 60:
+		obstacles.append(square.call(chance.randf_range(2.0, 150.0)))
+		ground.keep_off(obstacles[-1])
+	var blocked := 0
+	for i in 300:
+		var spot: PackedVector2Array = square.call(30.0)
+		var hit := obstacles.any(func(o: PackedVector2Array) -> bool: return not Geometry2D.intersect_polygons(spot, o).is_empty())
+		assert_eq(ground.clear(spot), not hit, str(spot))
+		blocked += int(hit)
+	assert_between(blocked, 30, 270, "the squares try both answers")
+
+
+## The first camp waits for its ground: nothing is worked out on the frame that asks.
+func test_a_camp_is_pitched_once_a_worker_has_found_its_ground() -> void:
+	var repo := SuiteData.repo()
+	var ctx := Map3DContext.new(repo, {"m_per_px": 1.0, "pack_origin": [0, 0], "pack_px": [500, 500]})
+	ctx.height_fn = func(_p: Vector2) -> float: return 5.0
+	var layer := Node3D.new()
+	add_child_autofree(layer)
+	var presenter := Map3DUnitCamps.new()
+	var site := ArmyRoute.pack_to_metres(repo, Vector2(100, 100))
+	presenter.apply_snapshot({"absolute_day": 10, "camps": {"u": {"phase": "camped", "build_progress": 1000,
+		"site": {"x_m": site.x, "y_m": site.y}}}})
+	var step := Map3DQualityView.new(repo).road_step()
+	presenter.sync(layer, ctx, ctx.game, step, "u", null, Vector2.ZERO, 0.0, 1.0, 0.0)
+	assert_true(presenter.camps.is_empty())
+	WorkerThreadPool.wait_for_task_completion(presenter._job_id)
+	presenter._job_id = -1
+	presenter._ground = presenter._job["ground"]
+	presenter.sync(layer, ctx, ctx.game, step, "u", null, Vector2.ZERO, 0.0, 1.0, 0.0)
+	assert_true(presenter.camps.has("u"))
