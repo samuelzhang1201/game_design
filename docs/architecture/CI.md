@@ -4,7 +4,7 @@ How CI chooses, batches and guards its tests. Read it before changing the workfl
 
 ## The workflow
 
-`.github/workflows/tests.yml` runs on PRs into `main`, on manual dispatch and daily on `main` (the `schedule` cron). It does not rerun on merge, and a branch need not be up to date before merging, so the daily run is the only one that checks every category together on merged code. GitHub emails a failed daily run to the account that last changed the cron.
+`.github/workflows/tests.yml` runs on PRs into `main`, on manual dispatch and twice a day on `main` (the `schedule` crons). It does not rerun on merge, and a branch need not be up to date before merging, so the scheduled full run is the only one that checks every category together on merged code.
 
 - `harness-checks` runs the Python and shell self-checks: the PR gate, the selector, the runner, the hooks, the document links, the size of `CLAUDE.md`, and the Python tests of `tools/imagegen` and `tools/units3d`.
 - `gut-selected` runs the chosen GUT batches, each on its own runner.
@@ -13,6 +13,14 @@ How CI chooses, batches and guards its tests. Read it before changing the workfl
 The PR gate, `tools/check_pr_gate.py`, checks the branch name. Editing a PR's body runs the workflow again.
 
 Branch protection on `main` requires `harness-checks` and `gut-tests` and a PR for every change, admins included, and blocks force pushes and deletion. In an emergency it is turned off in Settings → Branches, and back on afterwards.
+
+## The full run
+
+When a scheduled run has finished, `.github/workflows/daily-report.yml` runs `tools/daily_report.py`. What failed goes into one `bug` issue in Todo, "The full run on main fails": the tests, the run that first saw each, and the PRs merged since the run before that. The next run rewrites that list, and closes the issue when all of it passes.
+
+A failure that another open issue already deals with is left out when that issue has a line `Covers: tests/kernel/test_siege.gd` (a whole file, or `file::test`; several with commas). Only a collaborator's issue counts, since anyone can open one here.
+
+A job that fails without naming a test, such as a crash or a deadline, is listed by the job's name. To see what the tool would say about a run, start the workflow by hand with the run's id: it only prints.
 
 ## Which tests run
 
@@ -27,7 +35,7 @@ Branch protection on `main` requires `harness-checks` and `gut-tests` and a PR f
 
 Several changes run the union. A test file that no pattern matches fails the selector.
 
-`simulation` and `gameplay` run daily and on request (`GUT_INCLUDE`). They hold whole campaigns and long scenarios; a new long sweep goes there. Short tests with hand-computed values stay functional, even when they use a campaign fixture. An unknown name in `GUT_INCLUDE` fails the selector. A manual run takes extra categories in its `include` input.
+`simulation` and `gameplay` run in the full run and on request (`GUT_INCLUDE`). They hold whole campaigns and long scenarios; a new long sweep goes there. Short tests with hand-computed values stay functional, even when they use a campaign fixture. An unknown name in `GUT_INCLUDE` fails the selector. A manual run takes extra categories in its `include` input.
 
 ## Batches
 
@@ -51,6 +59,7 @@ python3 tools/test_check_pr_gate.py
 python3 tools/test_select_gut_tests.py
 python3 tools/test_run_tests.py
 python3 tools/test_run_with_timeout.py
+python3 tools/test_daily_report.py
 sh -n run_tests.sh
 ```
 

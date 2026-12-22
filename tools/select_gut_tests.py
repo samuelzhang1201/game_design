@@ -45,7 +45,8 @@ HARNESS_PATHS = {
     'tools/select_gut_tests.py', 'tools/test_select_gut_tests.py',
     'tools/test_run_tests.py', 'tools/run_with_timeout.py', 'tools/suite_times.py',
     'tests/suite_times.json',
-    'tools/test_run_with_timeout.py',
+    'tools/test_run_with_timeout.py', '.github/workflows/daily-report.yml',
+    'tools/daily_report.py', 'tools/test_daily_report.py',
 }
 
 

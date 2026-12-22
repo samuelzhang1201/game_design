@@ -64,7 +64,7 @@ Writing one:
 
 - **Branch**: `<name>/<topic>`, such as `tommyz/kernel-queue`. An agent uses the name of the person it works for, never a tool's (`claude/`, `codex/`). CI checks this.
 - **One PR, one complete feature**: when it merges, the feature works, is tested, and the documents that state its rules are updated. Its tests, renames and doc fixes belong in it. A large change may land in steps when each leaves `main` working, tested and documented on its own.
-- **A red `main`** (a failed daily run) is fixed at once, in a PR of its own.
+- **A red `main`** is fixed at once, in a PR of its own. The full run opens the issue ("The full run on main fails"); when a failure belongs to another issue, give that one a line `Covers: <test file>`.
 - **The body** follows the template: the issue line, `## Design` (what was built, how it fits the architecture, why this way), `## Changes`, `## Breaking changes` (what breaks for others and how to migrate), `## Verification on the current HEAD` (what ran, what was not checked, the risk left). A PR that touches more than two subsystems under `scripts/` says why.
 - **A quick fix** may land before its root fix if it breaks no architecture rule. An open issue with the `root-fix` label holds the root cause, the real fix and what the quick fix leaves behind, and the PR names it.
 - **Before it is ready**, tidy the commits; a merge commit keeps them all on `main`. The branch is deleted by GitHub when the PR merges, by its author when it is not needed.
@@ -87,7 +87,7 @@ Work within the design and the architecture as they stand is the agent's to deci
 
 ## Tests
 
-CI runs on every PR into `main` and picks the categories the change affects. Every day it runs everything on `main`, because a PR's green covers only its own categories on its own base.
+CI runs on every PR into `main` and picks the categories the change affects. Twice a day it runs everything on `main`, because a PR's green covers only its own categories on its own base.
 
 Before committing, run what your change touches, not the full suite:
 

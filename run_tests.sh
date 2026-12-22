@@ -73,6 +73,7 @@ python3 tools/run_with_timeout.py "$TEST_TIMEOUT_SECONDS" "$GODOT" --headless --
 cat "$TEST_OUTPUT"
 if [ -s "$JUNIT_OUTPUT" ]; then
   python3 tools/suite_times.py --print "$JUNIT_OUTPUT" || true
+  python3 tools/daily_report.py --failed "$JUNIT_OUTPUT" || true
 fi
 if [ "$code" = 124 ]; then
   KEEP_TEST_OUTPUT=1
