@@ -99,12 +99,12 @@ static func fall_swap(previous: Dictionary, rows: Array) -> Array:
 static func age(body: Dictionary, delta: float, tune: Dictionary) -> void:
 	body["t"] = float(body["t"]) + delta
 	var walker: Map3DPiece = (body["child"] as Map3DPiece).figure.walker if String(body.get("key", "")) == "" else null
-	if walker == null or not walker.figure.steps.step_up or walker.figure.walk.is_empty():
+	if walker == null or not walker.figure.steps.step_up or walker.figure.walk == null:
 		return
 	var walk := walker.figure.walk
 	var clip_s := float(body["clip_s"])
-	if float(body["t"]) < maxf(clip_s, clip_s + float(tune["fall_hold"]) + float(tune["fall_fade"]) - float(walk.get("s", 0.0))):
-		walk["t0"] = float(walk["t0"]) + delta
+	if float(body["t"]) < maxf(clip_s, clip_s + float(tune["fall_hold"]) + float(tune["fall_fade"]) - walk.s):
+		walk.t0 += delta
 
 
 ## Whether a new sample only LOST people: the same group size and version, fewer of them.

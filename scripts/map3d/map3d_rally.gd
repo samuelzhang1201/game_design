@@ -12,15 +12,16 @@ extends RefCounted
 const TREAD := 0.4  ## the least MARCH rate of a man wheeling on the spot: his feet step round
 
 
-## Where the men of a battle piece stand as drawn, [{xz, yaw}].
-static func starts_of(piece: Map3DPiece) -> Array:
-	return piece.battle.groups.map(func(group: Map3DPiece.Group) -> Dictionary:
-		var node := group.figure.build.node
-		return {"xz": Vector2(node.global_position.x, node.global_position.z), "yaw": node.global_rotation.y})
+## Where the men of a battle piece stand as drawn.
+static func starts_of(piece: Map3DPiece) -> Array[Map3DPiece.Stand]:
+	var starts: Array[Map3DPiece.Stand] = []
+	for group: Map3DPiece.Group in piece.battle.groups:
+		starts.append(Map3DPiece.Stand.of(group.figure.build.node))
+	return starts
 
 
 ## `piece` (just built, not yet seated) is to be walked into from `starts`.
-static func begin(piece: Map3DPiece, starts: Array) -> void:
+static func begin(piece: Map3DPiece, starts: Array[Map3DPiece.Stand]) -> void:
 	if starts.is_empty():
 		return
 	piece.rally = Map3DPiece.Rally.new()
@@ -40,18 +41,18 @@ static func lay(repo: DataRepository, piece: Map3DPiece, height_at: Callable) ->
 	var seat_yaw := float(piece.seat.key[1])
 	if not rally.starts.is_empty():
 		var ahead := _forward(seat_yaw)
-		rally.men = Map3DBattleWalk.lanes(rally.starts, range(piece.build.figs.size()).map(
-			func(i: int) -> Dictionary: return {"xz": _place_of(piece, i)}), Vector2(-ahead.y, ahead.x))
+		var places := PackedVector2Array(range(piece.build.figs.size()).map(func(i: int) -> Vector2: return _place_of(piece, i)))
+		for start: Map3DPiece.Stand in Map3DBattleWalk.lanes(rally.starts, places, Vector2(-ahead.y, ahead.x)):
+			rally.men.append(Map3DPiece.RallyMan.new(start.xz, start.yaw))
 		rally.starts = []
 	var node := piece.build.node
 	for i in rally.men.size():
-		var man: Dictionary = rally.men[i]
+		var man := rally.men[i]
 		var fig: Node3D = piece.build.figs[i]
-		if man.is_empty():
+		if man == null:
 			continue
-		var xz: Vector2 = man["xz"]
-		fig.position = node.transform.affine_inverse() * Vector3(xz.x, node.position.y, xz.y)
-		fig.rotation.y = float(man["yaw"]) - seat_yaw
+		fig.position = node.transform.affine_inverse() * Vector3(man.xz.x, node.position.y, man.xz.y)
+		fig.rotation.y = man.yaw - seat_yaw
 	Map3DUnitRig.plant(repo, height_at, piece)
 
 
@@ -70,15 +71,15 @@ static func step(repo: DataRepository, piece: Map3DPiece, code: String, delta: f
 	var pace := maxf(own * repo.bal("map3d_rally_pace"), marched * repo.bal("map3d_rally_catch"))
 	var turn := deg_to_rad(repo.bal("map3d_rally_turn_deg_per_s")) * delta
 	for i in rally.men.size():
-		var man: Dictionary = rally.men[i]
-		if man.is_empty():
+		var man := rally.men[i]
+		if man == null:
 			continue
 		var to := _place_of(piece, i)
 		var there := walk(man, to, float(piece.seat.key[1]), pace * delta, turn)
 		var anim: AnimationPlayer = piece.build.anims[i]
 		var fig: Node3D = piece.build.figs[i]
 		if there:
-			rally.men[i] = {}
+			rally.men[i] = null
 			fig.rotation.y = 0.0
 			fig.position = piece.build.slots[i] + _trail(piece, i)
 			Map3DDuelPace.hand_back({"anim": anim, "piece": piece, "key": "%s:%d" % [code, i]},
@@ -91,8 +92,8 @@ static func step(repo: DataRepository, piece: Map3DPiece, code: String, delta: f
 		if march != "" and piece.lag.running and anim.current_animation != march:
 			Map3DAnimator.play_from(anim, march, float(closing["blend_s"]), Map3DMarchLag.phase(code, i))
 		var stature := fig.scale.x
-		anim.speed_scale = maxf(TREAD, float(man["moved"]) / delta / (own * stature)) if own > 0.0 else 1.0
-	if rally.men.all(func(man: Dictionary) -> bool: return man.is_empty()):
+		anim.speed_scale = maxf(TREAD, man.moved / delta / (own * stature)) if own > 0.0 else 1.0
+	if rally.men.all(func(man: Map3DPiece.RallyMan) -> bool: return man == null):
 		piece.rally = null
 	lay(repo, piece, height_at)
 
@@ -166,22 +167,21 @@ static func keep_fallen(root: Node3D, layer: Node3D) -> void:
 			node.reparent(layer)
 
 
-## `man` ({xz, yaw}) one frame nearer `to`, at most `reach` metres and `turn` radians: he turns
+## `man` one frame nearer `to`, at most `reach` metres and `turn` radians: he turns
 ## toward it and goes only the way he faces, less the further he still has to turn (`moved`, the
 ## ground he covered); on it he turns to `yaw`. Whether he stands there, facing it.
-static func walk(man: Dictionary, to: Vector2, yaw: float, reach: float, turn: float) -> bool:
-	var way := to - (man["xz"] as Vector2)
-	man["moved"] = 0.0
-	if man.get("there", false) or way.length() <= reach:
-		man["there"] = true  # in his place: it may march on, and he with it
-		man["moved"] = way.length()
-		man["xz"] = to
-		man["yaw"] = rotate_toward(float(man["yaw"]), yaw, turn)
-		return absf(angle_difference(float(man["yaw"]), yaw)) < 0.001
-	man["yaw"] = rotate_toward(float(man["yaw"]), Map3DUnits.facing_yaw(way), turn)
-	var ahead := _forward(float(man["yaw"]))
-	man["moved"] = minf(reach, maxf(0.0, way.dot(ahead))) * maxf(0.0, way.normalized().dot(ahead))
-	man["xz"] = (man["xz"] as Vector2) + ahead * float(man["moved"])
+static func walk(man: Map3DPiece.RallyMan, to: Vector2, yaw: float, reach: float, turn: float) -> bool:
+	var way := to - man.xz
+	if man.there or way.length() <= reach:
+		man.there = true  # in his place: it may march on, and he with it
+		man.moved = way.length()
+		man.xz = to
+		man.yaw = rotate_toward(man.yaw, yaw, turn)
+		return absf(angle_difference(man.yaw, yaw)) < 0.001
+	man.yaw = rotate_toward(man.yaw, Map3DUnits.facing_yaw(way), turn)
+	var ahead := _forward(man.yaw)
+	man.moved = minf(reach, maxf(0.0, way.dot(ahead))) * maxf(0.0, way.normalized().dot(ahead))
+	man.xz += ahead * man.moved
 	return false
 
 

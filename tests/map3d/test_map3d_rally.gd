@@ -5,21 +5,21 @@ const SuiteData := preload("res://tests/suite_data.gd")
 
 
 func test_a_man_moves_only_the_way_he_faces_and_ends_in_his_place() -> void:
-	var man := {"xz": Vector2.ZERO, "yaw": 0.0}  # facing -y (world -Z), his place behind him
+	var man := Map3DPiece.RallyMan.new()  # facing -y (world -Z), his place behind him
 	var to := Vector2(6, 30)
 	var frames := 0
 	while frames < 400:
-		var was: Vector2 = man["xz"]
+		var was: Vector2 = man.xz
 		if Map3DRally.walk(man, to, 1.0, 1.0, 0.2):
 			break
 		frames += 1
-		var step: Vector2 = (man["xz"] as Vector2) - was
+		var step: Vector2 = man.xz - was
 		assert_lte(step.length(), 1.0001, "never faster than his pace")
-		if not man.get("there", false):
-			assert_almost_eq(absf(step.cross(Vector2(-sin(man["yaw"]), -cos(man["yaw"])))), 0.0, 1e-4, "never sideways")
+		if not man.there:
+			assert_almost_eq(absf(step.cross(Vector2(-sin(man.yaw), -cos(man.yaw)))), 0.0, 1e-4, "never sideways")
 	assert_lt(frames, 80, "he arrives")
-	assert_eq(man["xz"], to)
-	assert_almost_eq(angle_difference(float(man["yaw"]), 1.0), 0.0, 0.001)
+	assert_eq(man.xz, to)
+	assert_almost_eq(angle_difference(man.yaw, 1.0), 0.0, 0.001)
 
 
 ## {repo, state, foe, layer}: a foe's regiment and one of the crown's, drawn in their battle.
@@ -65,7 +65,7 @@ func test_a_battle_over_walks_the_unit_out() -> void:
 	assert_eq(layer.shown_positions()[foe], fought, "the unit sets off from where it fought")
 	for fig: Node3D in piece.build.figs:
 		var at := Vector2(fig.global_position.x, fig.global_position.z)
-		assert_true(stood.any(func(s: Dictionary) -> bool: return at.distance_to(s["xz"]) < 0.1), "from where a man stood")
+		assert_true(stood.any(func(s: Map3DPiece.Stand) -> bool: return at.distance_to(s.xz) < 0.1), "from where a man stood")
 	var frames := 0
 	while piece.rally != null and frames < 3000:
 		layer.step(0.033)

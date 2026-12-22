@@ -314,13 +314,13 @@ func test_a_figure_charges_into_the_fight_and_walks_after() -> void:
 	assert_eq(child.figure.steps.pace, 1.6, "its first walk in")
 	assert_true(child.figure.steps.step_up)
 	# 8 m at a stride of 2 m a 1 s loop is a walk of 4 s; the charge covers it in 4 / 1.6 = 2.5 s
-	child.figure.at = {"xz": Vector2.ZERO, "yaw": 0.0}
+	child.figure.at = Map3DPiece.Stand.new(Vector2.ZERO, 0.0)
 	Map3DBattleGroups.walk_figure(repo, Fixture.battle(null), child, Vector2(0, 8), 0.0, 1.0)
-	assert_almost_eq(float(child.figure.walk["s"]), 4.0, 1e-5, "the walk as it is given")
+	assert_almost_eq(child.figure.walk.s, 4.0, 1e-5, "the walk as it is given")
 	assert_false(scrum.aim(f, [foe], tune), "nothing to re-aim")
-	assert_almost_eq(float(child.figure.walk["s"]), 2.5, 1e-5)
+	assert_almost_eq(child.figure.walk.s, 2.5, 1e-5)
 	scrum.aim(f, [foe], tune)
-	assert_almost_eq(float(child.figure.walk["s"]), 2.5, 1e-5, "quickened once")
+	assert_almost_eq(child.figure.walk.s, 2.5, 1e-5, "quickened once")
 	scrum._pts[1]["A:1"] = Vector2(6, 8)
 	assert_true(scrum.aim(f, [foe], tune), "a long change re-aims it")
 	assert_eq(child.figure.steps.pace, 0.0, "any later walk is at the march's own pace")

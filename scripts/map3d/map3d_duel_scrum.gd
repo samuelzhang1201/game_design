@@ -227,12 +227,12 @@ func aim(f: Dictionary, foes: Array, tune: Dictionary) -> bool:
 			near = at
 	var child: Map3DPiece = f["child"]
 	var steps := child.figure.steps
-	var walk: Dictionary = child.figure.walk
-	if steps.pace > 0.0 and child.figure.walking and walk.has("s") and not walk.has("charged"):
+	var walk := child.figure.walk
+	if steps.pace > 0.0 and child.figure.walking and walk != null and not walk.charged:
 		# the walk it was given into the fight (Map3DBattleGroups.walk_figure, at its MARCH's own pace) is a
 		# charge: the same ground in less time, its MARCH played that much faster by the ground it covers
-		walk["s"] = float(walk["s"]) / steps.pace
-		walk["charged"] = true
+		walk.s /= steps.pace
+		walk.charged = true
 	var offset: Vector2 = me - (f["xz"] as Vector2)
 	var was: Vector2 = steps.offset if steps.has_offset else Vector2.INF
 	var step_max := float(tune["step_max_h"]) * float(f["h"])

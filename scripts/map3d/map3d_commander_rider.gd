@@ -375,9 +375,9 @@ func _stand_in() -> float:
 	var left := 0.0
 	for group: Map3DPiece.Group in _piece.battle.groups:
 		var fig := group.figure.figure
-		var walk: Dictionary = fig.walk
-		if fig.walking and walk.has("s"):
-			left = maxf(left, float(walk["t0"]) + float(walk["s"]) - _piece.battle.clock)
+		var walk := fig.walk
+		if fig.walking and walk != null:
+			left = maxf(left, walk.t0 + walk.s - _piece.battle.clock)
 	return left
 
 

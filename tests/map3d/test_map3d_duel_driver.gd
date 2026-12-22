@@ -320,7 +320,7 @@ func test_a_step_in_walks_its_march_at_its_pace() -> void:
 	var child := _child(a[0])
 	child.figure.walking = true
 	for i in 3:  # 1 world m/s toward b, facing it
-		child.figure.at = {"xz": Vector2(0, 10 - 0.05 * i), "yaw": 0.0}
+		child.figure.at = Map3DPiece.Stand.new(Vector2(0, 10 - 0.05 * i), 0.0)
 		driver.run(_battle(a, b), DT, true, TUNE)
 	var anim: AnimationPlayer = a[0]["anim"]
 	assert_eq(anim.current_animation, "MARCH", "it steps, not glides")
@@ -339,7 +339,7 @@ func test_a_released_figure_backs_away_then_takes_its_action() -> void:
 	var child := _child(a[0])
 	assert_true(child.figure.walking, "its walk back is under way")
 	for i in 3:  # backing off toward +Z, still facing b
-		child.figure.at = {"xz": Vector2(0, 9 + 0.05 * i), "yaw": 0.0}
+		child.figure.at = Map3DPiece.Stand.new(Vector2(0, 9 + 0.05 * i), 0.0)
 		driver.run(_battle(a, []), DT, true, TUNE)
 	var anim: AnimationPlayer = a[0]["anim"]
 	assert_eq(anim.current_animation, "MARCH")
@@ -357,10 +357,10 @@ func test_a_paused_step_stands_still() -> void:
 	driver.run(_battle(a, b), DT, true, TUNE)
 	var child := _child(a[0])
 	child.figure.walking = true
-	child.figure.walk = {"t0": 1.0}
+	child.figure.walk = Map3DPiece.Walk.new(null, null, 1.0, 0.0)
 	driver.run(_battle(a, b), DT, false, TUNE)
 	assert_eq((a[0]["anim"] as AnimationPlayer).speed_scale, 0.0, "its feet stop")
-	assert_almost_eq(float(child.figure.walk["t0"]), 1.0 + DT, 0.00001, "and its walk waits with the clock")
+	assert_almost_eq(child.figure.walk.t0, 1.0 + DT, 0.00001, "and its walk waits with the clock")
 
 
 func test_a_waiting_figure_walking_up_into_a_fallen_row_duels_on() -> void:

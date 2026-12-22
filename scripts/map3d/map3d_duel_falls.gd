@@ -65,11 +65,10 @@ func wait_for_bodies(figs: Array, tune: Dictionary) -> void:
 	for f: Dictionary in figs:
 		var child: Map3DPiece = f["child"]
 		var walk := child.figure.walk
-		if not child.figure.steps.step_up or walk.is_empty():
+		if not child.figure.steps.step_up or walk == null:
 			continue
-		var walk_s := float(walk.get("s", 0.0))
 		for body: Dictionary in _bodies:
 			var clip_s := float(body["clip_s"])
 			if String(body["key"]) == String(f["key"]) and float(body["t"]) \
-					< maxf(clip_s, clip_s + float(tune["fall_hold"]) + float(tune["fall_fade"]) - walk_s):
-				walk["t0"] = (f["piece"] as Map3DPiece).battle.clock
+					< maxf(clip_s, clip_s + float(tune["fall_hold"]) + float(tune["fall_fade"]) - walk.s):
+				walk.t0 = (f["piece"] as Map3DPiece).battle.clock

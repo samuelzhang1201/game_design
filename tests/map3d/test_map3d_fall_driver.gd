@@ -125,17 +125,17 @@ func test_the_tail_man_waits_while_the_body_falls_in_his_place() -> void:
 	driver.fall(faller, ART, TUNE)  # its row's figure is now the tail man, walking up
 	var walker := _child(clips)
 	walker.figure.steps.step_up = true
-	walker.figure.walk = {"to": {"xz": Vector2(0, 10)}, "t0": 0.0, "s": 3.5}  # hold + fade: he sets off as it lies
+	walker.figure.walk = Map3DPiece.Walk.new(null, Map3DPiece.Stand.new(Vector2(0, 10)), 0.0, 3.5)  # hold + fade: he sets off as it lies
 	var piece := Fixture.battle(null)
 	piece.battle.clock = 5.0
 	var battle := [{"id": 1, "rounds": 1, "across": Vector2(1, 0), "a": fig.call(walker, piece), "b": b}]
 	driver.run(battle, 0.05, true, TUNE)
-	assert_eq(float(walker.figure.walk["t0"]), 5.0, "he holds back while the body falls")
+	assert_eq(walker.figure.walk.t0, 5.0, "he holds back while the body falls")
 	for i in 21:  # past the 1 s fall: the body lies
 		driver.run(battle, 0.05, true, TUNE)
 	piece.battle.clock = 9.0
 	driver.run(battle, 0.05, true, TUNE)
-	assert_eq(float(walker.figure.walk["t0"]), 5.0, "he steps up once it lies")
+	assert_eq(walker.figure.walk.t0, 5.0, "he steps up once it lies")
 
 
 func test_no_death_clip_frees_as_today() -> void:
@@ -196,7 +196,7 @@ func test_a_short_step_up_sets_off_to_arrive_as_the_body_is_gone() -> void:
 	driver.fall(faller, ART, TUNE)
 	var walker := _child(clips)
 	walker.figure.steps.step_up = true
-	walker.figure.walk = {"to": {"xz": Vector2(0, 10)}, "t0": 0.0, "s": 1.5}  # a paced walk of 1.5 s
+	walker.figure.walk = Map3DPiece.Walk.new(null, Map3DPiece.Stand.new(Vector2(0, 10)), 0.0, 1.5)  # a paced walk of 1.5 s
 	var piece := Fixture.battle(null)
 	piece.battle.clock = 5.0
 	var battle := [{"id": 1, "rounds": 1, "across": Vector2(1, 0), "a": fig.call(walker, piece), "b": b}]
@@ -204,12 +204,12 @@ func test_a_short_step_up_sets_off_to_arrive_as_the_body_is_gone() -> void:
 		driver.run(battle, 0.05, true, TUNE)
 	piece.battle.clock = 7.0
 	driver.run(battle, 0.05, true, TUNE)
-	assert_eq(float(walker.figure.walk["t0"]), 7.0, "he holds back past the fall")
+	assert_eq(walker.figure.walk.t0, 7.0, "he holds back past the fall")
 	for i in 20:
 		driver.run(battle, 0.05, true, TUNE)
 	piece.battle.clock = 9.0
 	driver.run(battle, 0.05, true, TUNE)
-	assert_eq(float(walker.figure.walk["t0"]), 7.0, "and sets off to arrive as it is gone")
+	assert_eq(walker.figure.walk.t0, 7.0, "and sets off to arrive as it is gone")
 
 
 ## a figure stands for 100 men, so removed groups alone fell once in ~5 days; every
@@ -255,17 +255,17 @@ func test_the_walker_waits_for_a_body_shot_down() -> void:
 	var body := _child(["GARRISON", "DEATH"])
 	var walker := _none()
 	walker.figure.steps.step_up = true
-	walker.figure.walk = {"t0": 0.0, "s": 2.0}
+	walker.figure.walk = Map3DPiece.Walk.new(null, Map3DPiece.Stand.new(Vector2(0, 10)), 0.0, 2.0)
 	body.figure.walker = walker
 	driver.fall(body, ART, TUNE)
 	driver.run([], 0.5, true, TUNE)
-	assert_almost_eq(float(walker.figure.walk["t0"]), 0.5, 1e-4, "held: t0 kept up with the clock")
+	assert_almost_eq(walker.figure.walk.t0, 0.5, 1e-4, "held: t0 kept up with the clock")
 	driver.run([], 1.0, false, TUNE)
-	assert_almost_eq(float(walker.figure.walk["t0"]), 0.5, 1e-4, "paused: nothing moves")
+	assert_almost_eq(walker.figure.walk.t0, 0.5, 1e-4, "paused: nothing moves")
 	driver.run([], 2.1, true, TUNE)  # body t 2.6 > max(clip 1, 1 + hold 2 + fade 1.5 - walk 2) = 2.5
-	var t0 := float(walker.figure.walk["t0"])
+	var t0 := walker.figure.walk.t0
 	driver.run([], 0.5, true, TUNE)
-	assert_eq(float(walker.figure.walk["t0"]), t0, "the body lies: he walks up")
+	assert_eq(walker.figure.walk.t0, t0, "the body lies: he walks up")
 
 
 ## The extra fall in the real sync: a duellist's child is the body, the rear figure

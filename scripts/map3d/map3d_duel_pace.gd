@@ -89,8 +89,7 @@ static func pace(f: Dictionary, delta: float, running: bool, tune: Dictionary) -
 	var rows: Dictionary = tune.get("rows", {})
 	var halted := Map3DAnimator.row_of(rows, Map3DSituations.FIGURE_HALTED)
 	var march := Map3DAnimator.clip_named(anim, String(Map3DAnimator.row_of(rows, Map3DSituations.FIGURE_STEPPING).get("action", "")))
-	var at: Dictionary = fig.at
-	var xz: Vector2 = at.get("xz", Vector2.ZERO)
+	var xz := fig.at.xz if fig.at != null else Vector2.ZERO
 	var was: Vector2 = fig.steps.paced_at if fig.steps.has_paced_at else xz
 	fig.steps.paced_at = xz  # kept standing too: a step's first frame is measured from where it stood
 	fig.steps.has_paced_at = true
@@ -100,11 +99,11 @@ static func pace(f: Dictionary, delta: float, running: bool, tune: Dictionary) -
 		return false
 	if not running:
 		anim.speed_scale = 0.0
-		if not fig.walk.is_empty():
-			fig.walk["t0"] = float(fig.walk["t0"]) + delta  # its step waits with the clock
+		if fig.walk != null:
+			fig.walk.t0 += delta  # its step waits with the clock
 		return true
 	var k := float(f["h"]) / child.build.height_m if child.build.height_m > 0.0 else 0.0
-	var rate := step_rate(xz - was, float(at.get("yaw", 0.0)), delta, k, child.build.clip_s, child.build.stride_m)
+	var rate := step_rate(xz - was, fig.at.yaw if fig.at != null else 0.0, delta, k, child.build.clip_s, child.build.stride_m)
 	if march == "" or Map3DSituations.figure(true, rate) == Map3DSituations.FIGURE_HALTED:
 		anim.speed_scale = 1.0
 		if not halted.is_empty():

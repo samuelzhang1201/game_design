@@ -832,7 +832,7 @@ func test_glow_follows_each_figure() -> void:
 	add_child_autofree(piece.build.node)
 	var fighter: Map3DPiece = piece.battle.groups[-1].figure
 	fighter.figure.steps.offset = Vector2(3, 2)  # in the scrum, off its saved point
-	fighter.figure.at = {"xz": Map3DBattleGroups.stand_xz(ctx, piece, piece.battle.groups[-1]) + Vector2(3, 2), "yaw": 0.0}
+	fighter.figure.at = Map3DPiece.Stand.new(Map3DBattleGroups.stand_xz(ctx, piece, piece.battle.groups[-1]) + Vector2(3, 2), 0.0)
 	Map3DBattleGroups.place(ctx, ctx.cam, piece, Vector2.ZERO, 1.6, true)
 	for group: Map3DPiece.Group in piece.battle.groups:
 		var node: Node3D = group.figure.build.node
