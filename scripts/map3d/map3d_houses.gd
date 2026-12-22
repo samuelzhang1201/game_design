@@ -211,11 +211,7 @@ static func pack(rows: Array, seat_fn: Callable, walls: int, roofs: int, trims: 
 		xforms.append(t)
 		picks.append(pick)
 		var o := n * BUFFER_STRIDE
-		for r in 3:
-			buf[o + r * 4] = t.basis.x[r]
-			buf[o + r * 4 + 1] = t.basis.y[r]
-			buf[o + r * 4 + 2] = t.basis.z[r]
-			buf[o + r * 4 + 3] = t.origin[r]
+		Map3DGeometry.write_transform(buf, o, t)
 		buf[o + 12] = float(pick.x)
 		buf[o + 13] = float(pick.y)
 		buf[o + 14] = float(variant_of(h, trims, 2))

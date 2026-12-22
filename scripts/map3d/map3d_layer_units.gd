@@ -63,6 +63,10 @@ var _duels := Map3DDuelDriver.new()  ## the front ranks' duels
 var _rects: Dictionary = {}
 var _unboxed: Dictionary = {}  ## the battle pieces whose boxes are owed (screen_rects)
 var _placed_size := Vector2.ZERO  ## the view's size the pieces were placed for
+## The pieces that stand with nothing left to do, {code: true}: `step` passes them by until the
+## kernel's state moves (`_rest_of`), they are placed anew or they come into view.
+var _resting: Dictionary = {}
+var _rest_of: Array = []  ## the [state, revision] _resting holds for
 var _selected: Array = []  ## the selected codes: their pieces glow (Map3DUnitGlow)
 var _moves := 0
 var duel_show := Map3DDuelShow.new()  ## the champions' duel before a battle; Map3DInput hands it a click
@@ -82,6 +86,7 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 
 func apply_battle_snapshot(snapshot: Dictionary) -> void:
 	_battle.apply_snapshot(snapshot)
+	_resting.clear()
 	for code: String in _build.live:
 		_sync_action(code)
 	_sync_battle_signals()
@@ -176,12 +181,14 @@ func _forget(code: String, piece: Map3DPiece) -> void:
 	_scouts.drop(code)
 	_rects.erase(code)
 	_unboxed.erase(code)
+	_resting.erase(code)
 	_walk.forget(code)
 
 
 ## Stand one piece: a battle's figures where its groups stand, a marching
 ## piece seated where it is drawn (Map3DUnitWalk.seat); then its box and glow.
 func _place(code: String, piece: Map3DPiece) -> void:
+	_resting.erase(code)
 	if piece.in_battle():
 		BattleGroupsView.stand_on(piece, formation_gap, Map3DUnitWalk.target_xz(ctx, game, Units.row(ctx.repo, code, game.state())))
 		BattleGroupsView.place(ctx, cam, piece, _walk.position_of(code), figure_footprint_gap, _selected.has(code))
@@ -204,6 +211,7 @@ func _box(code: String, piece: Map3DPiece) -> void:
 	if cam.camera.is_position_behind(ground):
 		show_piece(piece, false)
 		return
+	if not piece.build.node.visible: _resting.erase(code)  # a hidden piece did not turn
 	var k := piece.seat.camp_scale
 	var box := Map3DUnits.screen_box(cam.camera, ground, piece.build.height_m * k,
 		piece.build.half_w_m * k, cam.viewport_px_scale())
@@ -222,7 +230,13 @@ func step(delta: float) -> bool:
 	var repo := ctx.repo
 	var moved := false
 	var pieces := _build.pieces
+	var now := [game.state(), game.revision()]
+	if now != _rest_of or now[1] < 0:  # with no kernel behind the state nothing says when it moves
+		_rest_of = now
+		_resting.clear()
 	for code: String in pieces:
+		if _resting.has(code):
+			continue
 		if not _walk.has_position(code) or code.begins_with(Sighting.GHOST_CODE):
 			continue  # a ghost stands where it was last known
 		var piece: Map3DPiece = pieces[code]
@@ -232,12 +246,16 @@ func step(delta: float) -> bool:
 				moved = moved or piece.battle.easing
 			if not settling: _sync_action(code)
 			continue
+		var played := piece.clip.action
 		if _walk.step_piece(ctx, game, code, pieces[code], delta, _place):
 			moved = true
 		if not settling: _sync_action(code)
 		_walk.turn_piece(ctx, game, code, pieces[code], delta, turn_deg_per_s, _place)
+		if not settling and piece.clip.action == played and _walk.at_rest(code, piece): _resting[code] = true
 	# Stage progress changes even when every soldier and the camera stand still.
 	for code: String in pieces:
+		if _resting.has(code) and not _camps.camps.has(code):
+			continue
 		var piece: Map3DPiece = pieces[code]
 		var k := piece.seat.camp_scale if piece.seat.camp_scale > 0.0 else piece.build.node.basis.get_scale().x
 		_camps.sync(self, ctx, game, qual.road_step(), code, piece, _walk.position_of(code),
@@ -298,6 +316,7 @@ func drawn_count() -> int:
 
 ## Put a regiment's figures into an action by name (Map3DUnitAction.play).
 func play(code: String, action: String) -> void:
+	_resting.erase(code)
 	if _build.pieces.has(code):
 		Map3DUnitAction.play(ctx.repo, code, _build.pieces[code], action)
 
