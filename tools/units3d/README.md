@@ -46,6 +46,10 @@ machine that made them; a README naming one of those files names a local file, n
   seats a piece on its own half extents (`Map3DUnits.stand_extent`).
 - Joint positions and sizes come from measuring the model, never from fixed metres; the runtime
   measures each model's height and half width off its meshes.
+- A realm tint's mask (`*_tunic_mask.png`, `*_trapper_mask.png`) imports as BC4 with mipmaps: VRAM
+  Compressed, channel pack Optimized, green and blue remapped to Zero, so that red is packed alone.
+  Without the remap a grey picture becomes DXT1, whose coarser steps show first at the mask's edge,
+  where the realm's colour is cut.
 
 ## Blender traps, all of them paid for once
 
