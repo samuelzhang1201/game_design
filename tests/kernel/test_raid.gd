@@ -544,7 +544,7 @@ func test_raiding_keeps_a_host_in_the_field_but_not_for_ever() -> void:
 	# raised; siege_assault_days paces its fall
 	assert_gt(begun, 0, "the main host sits down before a town")
 	assert_eq(storm, begun + int(repo.bal("siege_assault_days")), "its militia meet the first storm siege_assault_days in")
-	assert_eq(fell, storm + 1, "the town falls the day after its militia break")
+	assert_eq(fell, storm, "the town falls the day its militia break")
 	assert_eq(String(s.ai_hosts[main]["mode"]), EnemyAi.MODE_HOLD, "and the main host holds it")
 	assert_ne(raided, "", "a host raids a plain manor and takes from it")
 	assert_true(home_by > 0 and home_by <= 120, "and every host has turned for home or holds what it took by day 120 (%d)" % home_by)

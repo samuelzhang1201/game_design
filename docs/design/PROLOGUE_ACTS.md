@@ -175,7 +175,7 @@ Eleven beats, four state-triggered: about 9–11 in a given playthrough.
 
 ### 4.1 The second wave
 
-The main host and the reserve cross on days 595 and 598 *(tune)*, at the end of month 20, with a border rumour of their own a week before. The date is set by the council: in trial runs with no orders a town falls twelve days after the crossing, so the hosts cross just before a council sits and C0-28 opens on the news, not after the loss. They fight by the ordinary rules of `GAME_RULES.md`: they besiege towns, raid manors, hold what they take and go home when beaten or starved. Nothing in the story moves them.
+The main host and the reserve cross on days 595 and 598 *(tune)*, at the end of month 20, with a border rumour of their own a week before. The date is set by the council: in trial runs with no orders a town falls nine days after the crossing, so the hosts cross just before a council sits and C0-28 opens on the news, not after the loss. They fight by the ordinary rules of `GAME_RULES.md`: they besiege towns, raid manors, hold what they take and go home when beaten or starved. Nothing in the story moves them.
 
 C0-29 reads what happened since they crossed. The first row that holds wins:
 

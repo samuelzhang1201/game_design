@@ -310,7 +310,7 @@ static func deploy_day(repo: DataRepository, state: GameState, battle: Dictionar
 			battle["formed_day"] = formed
 		return
 	battle["deployed_day"] = today
-	var lines := deployment(repo, state, battle)
+	var lines := deployment(repo, state, battle) if String(battle.get("town", "")) == "" else __places(repo, state, battle)
 	var targets := meeting(repo, state, battle, lines)
 	var before := {}
 	for code: String in targets: before[code] = Units.at_m(repo, state, code)
@@ -335,6 +335,16 @@ static func deploy_day(repo: DataRepository, state: GameState, battle: Dictionar
 			var offset := Vector2(lines[code]) - place
 			slots[code] = [int(roundf(offset.dot(across))), int(roundf(-offset.dot(forward)))]
 	battle["line_slot_m"] = slots
+
+
+## Where every unit of `battle` stands: a storm forms no line. The defenders hold their seat
+## and camps, and the stormers come up to them (SiegeStorm.close_in).
+static func __places(repo: DataRepository, state: GameState, battle: Dictionary) -> Dictionary:
+	var out := {}
+	for side: String in BattleSystem.SIDES:
+		for code: String in battle[side]:
+			out[code] = Units.at_m(repo, state, code)
+	return out
 
 
 ## False when the rows cannot be refreshed (nothing moved, so nothing is formed).
