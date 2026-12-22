@@ -20,6 +20,10 @@ uniform float normal_scale = 1.0;
 uniform bool backlight_enabled = false;
 uniform vec4 backlight : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 
+void vertex() {
+	POSITION = figure_front_position((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, PROJECTION_MATRIX, 0.0);
+}
+
 void fragment() {
 	ALBEDO = albedo_color.rgb * texture(albedo_texture, UV).rgb;
 	METALLIC = metallic * dot(texture(metallic_texture, UV), metallic_channel);
@@ -33,5 +37,4 @@ void fragment() {
 		BACKLIGHT = backlight.rgb;
 	}
 	EMISSION = figure_rim_light(VERTEX, NORMAL, VIEW_MATRIX);
-	DEPTH = figure_front_depth(VERTEX, PROJECTION_MATRIX, FRAGCOORD.z, 0.0);
 }

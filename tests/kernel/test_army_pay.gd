@@ -107,6 +107,20 @@ func test_a_house_pays_its_men_at_home_from_its_purse() -> void:
 	assert_eq(int(out["crown"]), 0)
 	assert_eq(int(s.metrics["treasury"]), 1000)
 
+## Its regiments keep the house they had when an enemy takes its land, and the
+## house goes on paying them from what its purse holds (ECONOMY_SYSTEM.md §4.1).
+func test_a_house_that_lost_its_land_pays_its_men_while_its_purse_holds() -> void:
+	_men(harrow_reg, 1000)
+	_place(harrow_reg, crown_home)
+	for province: String in data.provinces:
+		if MapManors.province_house(data, s, province) == "Harrow":
+			s.province_owner[province] = data.resolve_realm("raider_realm")
+	assert_false("Harrow" in HouseContract.houses(data, s))
+	s.houses["Harrow"]["purse"] = 200
+	assert_eq(int(_month()["houses"]["Harrow"]), 125)
+	assert_eq(int(_month()["houses"]["Harrow"]), 75, "as far as it goes")
+	assert_eq(HouseContract.purse_of(s, "Harrow"), 0)
+
 func test_a_summoned_regiment_is_its_houses_for_the_free_days_then_the_crowns() -> void:
 	_men(harrow_reg, 1000)
 	_place(harrow_reg, harrow_home)

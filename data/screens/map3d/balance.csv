@@ -51,8 +51,6 @@ map_relief_detail_floor,0,"terrain: height below which the detail fades to nothi
 map_relief_detail_warp_px,8,"terrain: domain-warp amplitude of the detail noise in native px, so ridges run in coherent directions instead of isotropic blobs. 0 = no warp"
 map_relief_detail_river_px,14,"terrain: how far from a river course the detail is held down, in native px — an invented ridge may not cut across a real river valley"
 map_relief_detail_coast_px,10,terrain: the same for the shoreline
-map_town_halo_base_px,3.0,"SETTLEMENT EARTH HALO: the radius of worked ground a town of MEDIAN population clears, in native px (= km). A town does not sit on untouched forest; drawing its art straight onto green ground is what made it read as a sticker. Scales with the square root of population, as a river radius scales with discharge"
-map_town_halo_max_px,12.0,"SETTLEMENT EARTH HALO: the cap, so the largest city does not clear half a province"
 map3d_fov_deg,45.0,3D MAP: the rig camera's vertical field of view
 map3d_zoom_min_m,100.0,"3D MAP: closest playable rig camera distance; calibrated against native near-unit readability, terrain clearance and pointer zoom"
 map3d_zoom_max_scale,150,"3D MAP: the most the SCALE BAR may read at the farthest zoom, in the pack's own distance_unit. The bar lands on the 1-2-5 ladder (MapGeometry.nice_step), so 150 prints as 100 and the zoom stops just under the 200 rung; Map3DCameraRig.max_distance takes this OR map3d_zoom_max_m, whichever is nearer"

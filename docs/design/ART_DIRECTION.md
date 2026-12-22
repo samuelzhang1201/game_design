@@ -216,6 +216,12 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
 ## Words and information
 - **Read in a book face; shout only in titles.** Body text is lowercase and
   readable; display faces are kept for names and titles.
+- **Chinese is set in one Song face, Source Han Serif**, on every machine: the
+  regular weight where English has its book face, the semibold for titles,
+  headers, tabs and bold text. Names and figures inside a Chinese line keep
+  their Latin face. Chinese is never slanted; where English is italic, it
+  stands upright. How the face is built and wired: `I18N.md`, "The Chinese
+  face".
 - **A warning speaks in the page's own rubric, at the size of the facts round
   it** — never a pale tint that reads quieter than the plain ink beside it.
 - **Name every reading.** Art + name + value; the icon anchors the word, never

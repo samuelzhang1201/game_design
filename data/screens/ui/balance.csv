@@ -102,11 +102,7 @@ ui_war_table,1,"UI: 1 lays the main screens on the WAR TABLE — oak planks by d
 ui_table_shadow_dx,6,WAR TABLE: design px every object's shadow falls to the right (the light is upper left)
 ui_table_shadow_dy,10,WAR TABLE: design px every object's shadow falls down
 ui_table_shadow_alpha,0.34,WAR TABLE: the darkest of an object's shadow (three soft layers step out from it)
-ui_table_shadow_soft_px,7,WAR TABLE: design px each of the shadow's three layers grows by
-ui_paper_deckle_px,2.5,WAR TABLE: design px a paper edge wanders in and out (the deckle)
-ui_paper_deckle_step_px,11,WAR TABLE: design px between the deckle's points
 ui_sheet_margin_px,13,WAR TABLE: design px of vellum round the map on the sheet (the ink rule sits inside it)
-ui_pin_px,12,WAR TABLE: design px across the brass pin at the report's head
 ui_board_nail_px,9,WAR TABLE: design px across a tally-board nail
 ui_seal_inset_px,0,"WAR TABLE: design px from the map's top-right corner to the council seal, inside the sheet's margin"
 ui_tally_per_mark,10,WAR TABLE: points of a temper gauge one tally mark stands for (gated in fives)

@@ -7,7 +7,7 @@
 1. **Each piece of display state has one owner.** Only the owner changes it, and it emits a signal when it does.
 2. **Every other part reads the owner or listens to it.** A part gets the owners it reads when the view wires it at load (its `bind` arguments). It never gets them through the view, and it never holds the view.
 3. **Owners work the drawing parts through those parts' drawing commands.** Examples: the selection lights pieces (`Map3DSelection.light`), shows a ring (`Map3DLayerSettlements.show_selected`) or lays lines (`Map3DLayerLines.set_lines`). A drawing part does not change an owner's state; it reports through a signal.
-4. **Game facts come from the kernel** (`Map3DContext.state()`, `regiments()`, …). Exception: what the fog of war filters stays filtered on the screen's side and is handed in (`apply_battle_snapshot`, `apply_snapshot`).
+4. **Game facts come from the kernel** (`Map3DGameView.state()`, `regiments()`, …). Exception: what the fog of war filters stays filtered on the screen's side and is handed in (`apply_battle_snapshot`, `apply_snapshot`).
 5. **What is drawn where on screen belongs to the drawing parts.** That covers projection, ground height, animation, pose, and which clip follows which (#739's situation table). Each part answers its own screen footprint when asked, and nobody keeps a copy:
    - the regiments: `Map3DLayerUnits.screen_rects`, `drawn_positions`;
    - the couriers: `Map3DLayerCouriers.screen_rects`;
@@ -33,7 +33,7 @@ The decisions about what to show stay pure functions where a test can call them 
 | The order being aimed and the supply pick | `Map3DAim`, one per map view (`Map3DOrderView.aim`) | the order menus; `Map3DRouteEdit` bends the waypoints |
 | Whether the regiments show, symbols or figures, the ground's theme | `Map3DDisplayMode` | the view, from `set_military`, `set_manor_theme` and the camera's distance |
 | The sky's hour (a look with its own pace; no rule reads it) | `Map3DDaylight`, one for every view | its `step` in the view's frame; the title sets it. The light (`Map3DSun`), the sky (`Map3DSky`) and the shader globals `daylight` and `night_lamps` take it from there |
-| DEV MODE | `Map3DContext.dev` | the view's `set_dev_mode` (it changes which regiments the map reads) |
+| DEV MODE | `Map3DGameView.dev` | the view's `set_dev_mode` (it changes which regiments the map reads) |
 | The king's snapshot | `Map3DSelection.snapshot`, `Map3DKing` | the view's `apply_snapshot` |
 
 The HUD's pieces read their owners through `Map3DHudSources`, handed to `Map3DHud.bind`.

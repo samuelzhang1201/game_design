@@ -34,22 +34,21 @@ After a house is exported:
   of a millimetre apart on each side. The hole census then reads every window's
   rim as an open loop. These meshes are small, so the uncompressed vertices cost
   nothing measurable.
-- **Roofs.** The houses wear WARM tile, orange-red terracotta in five shades
-  (2026-09-24). Slate is kept for the three church landmarks only. Never
-  thatch, never a dark brown tile (taste.md).
+- **Roofs.** The houses wear WARM tile, orange-red terracotta in five shades.
+  Slate is kept for the three church landmarks only. Never
+  thatch, never a dark brown tile.
 - **Grime is vertex colour.** Every wall solid gets a ring of vertices
   `GRIME_H` (2.6 m) above the ground. COLOR_0 runs from a damp earthy colour
   at the foot to clean at that ring, then eases darker toward the eaves.
-  Godot multiplies it into the albedo. Only the wall keys carry it
-  (2026-09-24: 墙根加上有污渍、做旧).
+  Godot multiplies it into the albedo. Only the wall keys carry it.
 - **`void` is always surface 0.** Godot 4.7's glTF import turns
   `vertex_color_use_as_albedo` on for every surface except the FIRST
   (measured over five types). The void recess is the one surface whose
   colour the grime never touches, so it takes that slot.
 - **Every new model gets its own place in the Blender scene.** `_free_slot`
   uses a 90 m grid, 6 per row, and a rebuilt model keeps its place. Never
-  stack a new model on the last one (2026-09-24).
-- **Weathered, not machined** (2026-09-24: 边边角角太直了，太sharp了).
+  stack a new model on the last one.
+- **Weathered, not machined.**
   `finish()` runs `_weather()` after the parts are laid: a one-segment bevel
   on wall and roof edges between big faces (`bevel_min_face_m2`; a window
   frame's bevel would cost more than the house), long wall and roof edges
@@ -58,11 +57,10 @@ After a house is exported:
   slab; `beam()` jitters each timber. Every number is `WEATHER` in `kit.py`.
   Shading is smooth below `smooth_deg` (so a chamfer reads round), sharp
   above. It roughly doubles the triangles (a cottage 208 → 676).
-- **Colours are boosted in `textures.py`** (`BOOST`, `KEY_BOOST`;
-  2026-09-24: 颜色可以再鲜艳一点): a share toward full saturation at the same
+- **Colours are boosted in `textures.py`** (`BOOST`, `KEY_BOOST`): a share toward full saturation at the same
   lightness; `--boost` tries another share.
-- **Every wall carries its own footing** (2026-09-25: the runtime's box
-  foundation read as a square pedestal). Each wall solid standing on the
+- **Every wall carries its own footing** (a box foundation laid by the
+  runtime reads as a square pedestal). Each wall solid standing on the
   ground registers its footprint, and so does a deep panel such as a
   buttress. After the weathering, `_footings()` lays a stone solid under
   each one, from `FOOT_M` (18 m) below the floor to a `FOOT_TOP` course
@@ -71,8 +69,7 @@ After a house is exported:
   gained one). `export()` keeps the FLOOR at z = 0 and fits the footprint
   to what stands above it, and `houses.json` records `footing_m`. A builder
   registers what stands on posts itself: the workshop's open bay.
-- **Windows are a texture, not geometry** (2026-09-25: 加个窗框，在不影响
-  成本的前提下). `void` wears `textures.py`'s window: frame, mullion,
+- **Windows are a texture, not geometry** (a frame costs no triangles). `void` wears `textures.py`'s window: frame, mullion,
   transom and leaded glass on its left `WINDOW_U`, and the plain recess
   colour on the strip to the right. `opening()` marks a glazed window's
   faces (`win` layer). `_void_uv` stretches each window over its own

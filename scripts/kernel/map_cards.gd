@@ -689,9 +689,9 @@ static func _holder(state: GameState, h: String) -> Dictionary:
 ## regard of the crown and what makes it up, its purse as far as it is known
 ## (HouseContract.purse_known), its dues a month and what it owes, both exact;
 ## its men, exact (__men_fields); what the crown owes it on its loans and,
-## while one stands, the oldest one's term; then the newest entries of its log,
-## each a row named by its reason; its orders press, forgive, summon, send
-## home, borrow and, while a loan stands, repay the oldest, each validated.
+## while one stands, the oldest one's term; then the newest entries of its log
+## (__told), each a row named by its reason; its orders press, forgive, summon,
+## send home, borrow and, while a loan stands, repay the oldest, each validated.
 ## {} for a family with no record. With no report of the purse, no figure of
 ## it or of its change is on the card.
 static func house_card(repo: DataRepository, state: GameState, family: String) -> Dictionary:
@@ -719,9 +719,7 @@ static func house_card(repo: DataRepository, state: GameState, family: String) -
 	if not loan.is_empty():
 		fields.append(["due", Msg.make("card.loan_due", {"date": Calendar.date(int(loan["due_tick"]))})])
 	fields.append_array(__men_fields(repo, state, family))
-	var log: Array = h["log"]
-	for i in mini(log.size(), int(repo.bal("house_card_max_log"))):
-		var e: Dictionary = log[log.size() - 1 - i]
+	for e: Dictionary in __told(repo, h["log"]):
 		var tick := int(e["tick"])
 		var reason: Variant = e["reason"]
 		var words := String(LOG_WORDS.get(String(e["kind"]), "card.log.regard"))
@@ -747,6 +745,29 @@ static func house_card(repo: DataRepository, state: GameState, family: String) -
 		"kingdom_code": repo.resolve_realm("player_realm"), "initial": family.substr(0, 1),
 		"fields": fields, "actions": actions, "known": "full",
 		"ask": Msg.make("card.ask.what_known", {"name": title})}
+
+
+## The kinds of log entry a month's settlement writes by itself, month after month.
+const MONTHLY_KINDS := ["pay", "dues"]
+
+
+## The entries of a house's log its page lists: the newest house_card_max_log,
+## newest first, a kind that comes every month (MONTHLY_KINDS) only by its
+## newest, so routine never pushes out what the king did.
+static func __told(repo: DataRepository, log: Array) -> Array:
+	var out: Array = []
+	var monthly := {}
+	var most := int(repo.bal("house_card_max_log"))
+	for i in range(log.size() - 1, -1, -1):
+		if out.size() >= most:
+			break
+		var kind := String(log[i]["kind"])
+		if monthly.has(kind):
+			continue
+		if kind in MONTHLY_KINDS:
+			monthly[kind] = true
+		out.append(log[i])
+	return out
 
 
 ## The words of a log entry's change, by its kind (HouseContract.log_line).
