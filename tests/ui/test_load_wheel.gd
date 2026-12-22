@@ -95,13 +95,13 @@ func test_premenu_black_holds_the_wheel() -> void:
 		assert_true(wheel.is_visible_in_tree(), "turning before the title is up")
 
 ## The launch black's start/load guard, counted on the real work: a start is a
-## call of session.kernel.campaign_maker, a load is a new GameState instance carrying the
-## saved reign's marker tick (_on_state_changed).
+## new reign the kernel began (its `reign_began` event, "new"; the title's preview
+## is made with the same campaign maker but begins no reign), a load is a new
+## GameState instance carrying the saved reign's marker tick (_on_state_changed).
 const SAVED_TICK := 7
 var _starts := 0
 var _loads := 0
 var _seen_loads: Array[int] = []
-var _maker_before: Callable
 
 func _launch_with_a_save() -> GameRoot:
 	GameShell.stepwise_overlays = true
@@ -112,15 +112,15 @@ func _launch_with_a_save() -> GameRoot:
 	_starts = 0
 	_loads = 0
 	_seen_loads.clear()
-	_maker_before = session.kernel.campaign_maker
-	var inner := _maker_before
-	session.kernel.campaign_maker = func(d: DataRepository, seed_value: int) -> GameState:
-		_starts += 1
-		return inner.call(d, seed_value)
+	session.on(&"reign_began", _on_reign_began)
 	session.on(&"revision", _on_state_changed)
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	return r
+
+func _on_reign_began(how: String) -> void:
+	if how == "new":
+		_starts += 1
 
 func _on_state_changed() -> void:
 	var s := session.kernel.state
@@ -134,8 +134,7 @@ func _settle(r: GameRoot) -> void:
 
 func _restore_launch() -> void:
 	session.off(&"revision", _on_state_changed)
-	if _maker_before.is_valid():
-		session.kernel.campaign_maker = _maker_before
+	session.off(&"reign_began", _on_reign_began)
 
 func test_continue_twice_loads_once() -> void:
 	var r := _launch_with_a_save()

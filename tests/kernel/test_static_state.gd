@@ -45,6 +45,7 @@ const DATA := [
 	"map3d/map3d_world_loader.gd:_packed",
 	"common/theme/ui_palette.gd:__look",
 	"war_room/war_bake.gd:_opened",
+	"war_room/war_room_wall.gd:_pictures", "war_room/war_room_wall.gd:__generation",
 ]
 
 ## Loaded resources and memos of pure functions of constants: scenes, materials,
