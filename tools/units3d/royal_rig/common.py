@@ -1,5 +1,5 @@
 """Shared helpers for the royal (king on horseback) rig, built by the blender-auto-rig skill's
-phases in the open Blender (2026-10-06: 用 blender-auto-rig 技能重新操作).
+phases in the open Blender.
 Every phase script execs this file first: MCP namespaces do not persist between calls.
 
 Sources (git-ignored, assets/3D/model_wip/tripo_inbox/units/no-rigging/royal/tripo/): the Tripo generation from

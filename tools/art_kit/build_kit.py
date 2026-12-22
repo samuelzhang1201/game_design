@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the artist's kit into docs/art_team/kit/ (2026-10-01: a
+"""Build the artist's kit into docs/art_team/kit/ (a
 non-coding artist makes the game's art on her own machine; the style must be
 LOCKED so it cannot drift).
 
@@ -15,11 +15,10 @@ Writes:
   (② 主体（只改这里）), and two core StringConcatenate nodes join them; the
   model files, size, steps, CFG, sampler, LoRA and seed come from
   generate.py's own presets. Only Z-Image Turbo and Qwen-Image-2512 — no
-  Flux (2026-10-01).
+  Flux.
 * kit/comfyui_cloud/<名字>.json — the same workflows for Comfy Cloud, for
-  when her own machine cannot run Qwen (2026-10-01: 如果她的本地电脑
-  无法跑的话，需要购买comfy cloud). Checked against the Cloud catalog that
-  day: Z-Image Turbo, its text encoder and VAE are there under the same
+  when her own machine cannot run Qwen. Checked against the Cloud catalog
+  on 2026-10-01: Z-Image Turbo, its text encoder and VAE are there under the same
   names, so those graphs are unchanged; Qwen-Image-2512 is there only as
   the full bf16 weights (the local Q6_K is quantized from them) and Cloud
   has no GGUF loader, so the Qwen graphs load qwen_image_2512_bf16 with the

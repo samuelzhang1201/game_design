@@ -1,6 +1,4 @@
-"""Install build: the ARP short-sword + round-shield soldier as THE infantry piece
-(docs/superpowers/specs/2026-11-16-infantry-arp-shortsword-design.md; the knight before it:
-2026-10-19-infantry-arp-knight-design.md).
+"""Install build: the ARP short-sword + round-shield soldier as THE infantry piece.
 
 Source (git-ignored): assets/3D/model_wip/blender_output/infantry/infantry_shortsword_shield.blend
 (rig `rig`, body `Infantry_body`, gear `Weapon` / `Shield` bone-parented to cc_weapon.r / .l).
@@ -9,8 +7,8 @@ Headless, nothing saved:
 or exec() in a Blender with the file open, then install(ROOT). Works on copies.
 ARM (default `infantry`) names the output: `assets/3D/units/<ARM>/<ARM>.glb`, the mesh `<ARM>` and
 the atlas files `<ARM>_<ARM>_atlas{,_mr,_n}.jpg`; the armature is `RIG_NAME` (`inf_rig`; one rig
-contract). Another body on the same contract (the heavy infantry's plate soldier,
-docs/superpowers/specs/2026-11-20-heavy-infantry-arm-design.md) is installed the same way; a source
+contract). Another body on the same contract (the heavy infantry's plate soldier)
+is installed the same way; a source
 with no `textures/body_class.npy` has no authored material classes, so the class polish (mail,
 body lift) is skipped for it.
 For a complete pivot build, pass the solved sample JSON and its reference seconds (4.0) as
@@ -44,8 +42,8 @@ import tunic_mask  # noqa: E402  (beside this script; Blender's --python does no
 
 # Shipped clips, then the front-rank duel's (Map3DDuel: BLOCK*, HIT*; Map3DFall:
 # DEATH*), appended after the first ten. The other batch-2 clips (TURN_*, RUN*, ADVANCE*, GARRISON_2,
-# DEFEND_2/3) wait for their runtime hooks; helper actions never ship. The .blend's STANDBY is a copy
-# of the pack's quiet guard idle GARRISON_2 (the authored rest read unnatural; it
+# DEFEND_2/3) and the helper actions are not shipped. The .blend's STANDBY is a copy
+# of the pack's quiet guard idle GARRISON_2 (the authored rest reads unnatural; it
 # is kept there as STANDBY_authored, never shipped).
 GAME = {"WALK": "MARCH", "IDLE": "GARRISON", "STANDBY": "STANDBY", "DEFEND": "DEFEND",
         "ATTACK": "ATTACK", "SLASH": "SLASH", "ATTACK_VAR1": "ATTACK_VAR1", "ATTACK_2": "ATTACK_2",
@@ -53,12 +51,12 @@ GAME = {"WALK": "MARCH", "IDLE": "GARRISON", "STANDBY": "STANDBY", "DEFEND": "DE
         **{c: c for c in ("BLOCK", "BLOCK_2", "BLOCK_3", "BLOCK_4", "HIT", "HIT_2", "HIT_3", "DEATH", "DEATH_2")}}
 LOOPS = {"WALK", "IDLE", "STANDBY", "DEFEND"}
 # Mixamo lunges: 1.82 m forward / 2.17 m forward-left. The blocks are not here: taking their travel out of the whole
-# body slid their feet, so the source stands them on the guard's footprints (soldier_arp/hit_clips.py, plant).
+# body slides their feet, so the source stands them on the guard's footprints (soldier_arp/hit_clips.py, plant).
 # DEATH / DEATH_2 keep their fall (1.13 / 0.92 m back): the body lies where it fell, then fades.
 IN_PLACE = {"ATTACK_VAR1", "ATTACK_2"}
-# Foot locking (re-author MARCH's ground contacts, as the archers' and cavalry's
-# were): in the retargeted in-place walk a planted sole does not travel back at one speed (the
-# right toe slid 48 mm through its push-off, past the contact bound). Each frame the
+# Foot locking (MARCH's ground contacts re-authored, as the archers' and cavalry's
+# are): in the retargeted in-place walk a planted sole does not travel back at one speed (the
+# right toe slides 48 mm through its push-off, past the contact bound). Each frame the
 # deepest sole vertices of a foot in stance are made to travel straight back at the walk's own
 # median planted speed; the foot is moved by the accumulated difference (its orientation kept), the
 # thigh and shin follow by two-bone IK in their own bend plane, and the offset eases back to zero
@@ -102,25 +100,25 @@ SOCKET = {"sword": "cc_weapon.r", "shield": "cc_weapon.l"}
 SEAM_FRAMES = 6                          # a loop's last frames that absorb its seam residual
 # The game atlas's metallic (B) as a share of the authored map: on the map's light a near-pure metal
 # mirrors the dark ground and woods round it and reads black; x0.45 keeps the steel lit grey with
-# its sheen (bracketed x0.3 / x0.45 / x0.6 in real-window shots; the old knight sat at 0.27).
+# its sheen (bracketed x0.3 / x0.45 / x0.6 in real-window shots).
 GAME_METAL = 0.45
 # The shield's wood in the game atlas: planks and rim drawn to `shield_contrast` of their spread
-# about the mean colour (one ochre plank stood out), then `shield_tone` (saturation share, value share; POLISH). The Tripo wood is new, bright
-# orange (the archers' tabard and roof tiles' hue); (0.55, 0.8) weathered it for the knight's carry,
-# but held up at rest it read as black discs on the map and (0.9, 1.2) as chalky discs brighter
-# than the banner; (1.25, 0.95) after the spread is the knight's warm mid-brown.
-# polish (critic of the first install). Each knob is overridable for a bracketed
+# about the mean colour (else one ochre plank stands out), then `shield_tone` (saturation share, value share; POLISH). The Tripo wood is new, bright
+# orange (the archers' tabard and roof tiles' hue); held up at rest (0.55, 0.8) reads
+# as black discs on the map and (0.9, 1.2) as chalky discs brighter
+# than the banner; (1.25, 0.95) after the spread is a warm mid-brown.
+# Polish. Each knob is overridable for a bracketed
 # review through the INFANTRY_POLISH environment variable (a JSON object of the keys below).
-# - Shield hand: the retargeted grip laid the thumb along the handle, past the index (a raised
+# - Shield hand: the retargeted grip lays the thumb along the handle, past the index (a raised
 #   thumb in every clip, plainest in the strikes); each frame the thumb chain turns about its base
 #   until its tip rests at `thumb_tip` in the hand's frame (over the curled index's middle joint).
 # - MARCH's blade clears the knee in the .blend itself: the WALK sword arm swings out at the shoulder
-# (the export once turned the wrist for it, a kinked wrist); the export reports
+# (turning the wrist for it here would kink it); the export reports
 #   the blade's least distance to the legs (`march.blade_leg_gap`).
-# - Body value: on dark grass the dark mail and green tunic sank into the ground; `body_lift` multiplies the colour of each authored class (2 mail, 1 green leather,
-#   3 plate) and `body_sat` its saturation, so the limbs read off the turf (x1.55 on the mail read
+# - Body value: on dark grass the dark mail and green tunic sink into the ground; `body_lift` multiplies the colour of each authored class (2 mail, 1 green leather,
+#   3 plate) and `body_sat` its saturation, so the limbs read off the turf (x1.55 on the mail reads
 #   chalky at play zoom; the tunic's richer green carries the rest).
-# - Mail (class 2 of the authored `textures/body_class.npy`) at play zoom read as dark speckle: in it
+# - Mail (class 2 of the authored `textures/body_class.npy`) at play zoom reads as dark speckle: in it
 #   the colour keeps `mail_albedo` of its ring contrast against a `mail_blur_px` box blur, the normal
 #   `mail_normal` of its relief, the roughness `mail_rough` of its variation plus `mail_rough_add`.
 POLISH = {"shield_tone": (1.25, 0.95), "shield_contrast": 0.55, "thumb_tip": (0.042, 0.09, -0.045),
@@ -317,7 +315,7 @@ def _atlases(mat, out_dir):
                 atlas[y:y + h, x:x + w, :3] = (lum + (r - lum) * tone[0]) * tone[1]
         if kind == "mr":
             atlas[..., 2] *= GAME_METAL
-        # the image is named as the old GLB named it; Godot extracts it beside the .glb as
+        # the image's name is the game's: Godot extracts it beside the .glb as
         # "<glb>_<image>" = the infantry_infantry_atlas*.jpg the scene's material reads (and never
         # overwrites them: this build writes those files itself)
         name = UNIT + "_atlas" + ("" if kind == "albedo" else "_" + kind)
@@ -331,7 +329,7 @@ def _atlases(mat, out_dir):
         bpy.context.scene.render.image_settings.quality = 92
         im.save(filepath=path, quality=92)
         im.pack()                                # the exporter names an image by its FILE: give it
-        im.filepath_raw = name + ".jpg"          # the old GLB's name, read from the packed copy
+        im.filepath_raw = name + ".jpg"          # the game's name, read from the packed copy
         files[kind] = im
     # the map's realm tint reads the tunic where the body sits (not in the GLB: the shader's file)
     if classes:
@@ -361,7 +359,7 @@ LOCKED = {}
 def _foot_points(src, foot, toe):
     """Each vertex skinned mostly to the foot or toe bone, in that bone's rest frame (rigid). Only a
     bone's group counts: the militia body also carries its parts as groups (`p_shoes`, weight 1), which
-    hid most of a shoe from the lock (79 of the right foot's vertices, its heel not among them)."""
+    would hide most of a shoe from the lock."""
     body = bpy.data.objects[BODY]
     groups = {g.index: g.name for g in body.vertex_groups if g.name in src.data.bones}
     out = []
@@ -517,7 +515,7 @@ def _lock_feet(src, clip, poses):
         report[side + "_max_lift_m"] = round(max(o.z for o in off), 4)
         worst = pull = 0.0
         moves = [(f, off[f]) for f in range(n)]
-        # `skin_ground` (a body whose shoe is skinned across the ankle: the militiaman's sole sank
+        # `skin_ground` (a body whose shoe is skinned across the ankle: the militiaman's sole sinks
         # 21 mm where a stance flexes the ankle far from rest, rigid points still on the ground):
         # after the rigid lock, each frame's foot is moved in height by what its SKINNED sole
         # shows: a stance sole onto the ground, a swinging one clear of it (clear_m while `early`).
@@ -541,7 +539,7 @@ def _lock_feet(src, clip, poses):
                 l1, l2 = (k0 - h).length, (a0 - k0).length
                 # the new knee: same bend plane side, lengths kept. A pinned target past the leg's
                 # reach is pulled back to it, the knee kept bent at least min_knee_deg: a clamped
-                # straight knee left the foot up to 3 mm off the shin and the leg on its singular pose.
+                # straight knee leaves the foot up to 3 mm off the shin and the leg on its singular pose.
                 axis = (a1 - h)
                 reach = math.sqrt(l1 * l1 + l2 * l2 + 2 * l1 * l2 * math.cos(math.radians(cfg["min_knee_deg"])))
                 dist = min(axis.length, reach)

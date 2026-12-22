@@ -1,5 +1,5 @@
 extends SceneTree
-## Real-window frames of an arm's MARCH over ground (--arm, default royal) (visual review of LOCO-ROY-MARCH; NEVER --headless).
+## Real-window frames of an arm's MARCH over ground (--arm, default royal) (for a visual review; NEVER --headless).
 ##   Godot --path . -s res://tools/units3d/royal_install/march_frames.gd -- --out DIR [--arm ARM] [--frames N]
 ##       [--stride M] [--yaw DEG] [--near 1]
 ## The royal figure plays MARCH from phase 0 over one loop and travels `stride` model metres (default

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plant the 3D map's woods (look route, 2026-09-30: "树木也是可以3d建模吗").
+"""Plant the 3D map's woods.
 
 Reads a finished bake (bake_world.py's height.r32, world.json, fields.png,
 houses.csv, rivers.json) plus the pack's biome weights and roads, and writes
@@ -8,10 +8,10 @@ scale, kind — world metres in the frame of world.json; kind is the clump's
 SPECIES, a row of data/screens/map3d/map3d_tree_species.csv.
 
 A clump stands on a blue-noise (Poisson-disk) set no two of whose points are
-nearer than data/screens/map3d/map3d_trees.csv `poisson_r_m` (about a clump's footprint;
-2026-10-10: 树木有点太密集了，请使用合理的算法), kept with the chance
+nearer than data/screens/map3d/map3d_trees.csv `poisson_r_m` (about a clump's footprint,
+so the woods are never too dense), kept with the chance
 its ground is wooded: each biome's own share (`biome_<id>` rows), swung by a
-slow grove noise so woods gather and open into clearings (taste: clustered,
+slow grove noise so woods gather and open into clearings (clustered,
 not scattered), capped inside a wood (`wood_cap`) and opened by glades, with
 a few lone clumps on open land. Each clump's species is picked from the
 ground under it (`pick_species`: biome shares, height, a slow noise per
@@ -132,8 +132,7 @@ def poisson_disk(width_m, height_m, r, rng, trials):
 
 
 def pick_species(species, habit, shares, hshare, x, z, rules, seed):
-    """Each clump's species kind (2026-10-10: 树木的品种过于单一，请根据
-    不同的地理环境生成不同树木的模型). Among the enabled rows of the clump's
+    """Each clump's species kind, by the ground it stands on. Among the enabled rows of the clump's
     habit, the best score wins: the biome shares under it (n x 16) weighed by
     the row's biome weights, times (1 + h_gain x its height as a share of the
     tree line), times the row's weight, times a slow noise of the row's own
@@ -163,12 +162,12 @@ def pick_species(species, habit, shares, hshare, x, z, rules, seed):
 
 
 def lone_chance(rules, open_land, vw, vh, vm):
-    """The lone clumps on open land, GATHERED (critic 2026-10-13: trees
-    sprinkled evenly over the pasture read as stamped copies; taste: nature
+    """The lone clumps on open land, GATHERED (trees sprinkled evenly
+    over the pasture read as stamped copies; nature
     clusters): a slow noise of its own stream (lone_wave_m) keeps them to
     parkland patches where it passes lone_cut, lone_gain times as dense
-    there, and leaves the pasture between them open. lone_gain 0 keeps the
-    old even scatter."""
+    there, and leaves the pasture between them open. lone_gain 0 is an
+    even scatter."""
     base = rules["lone_chance"] * open_land
     gain = rules.get("lone_gain", 0.0)
     if gain <= 0.0:
@@ -213,7 +212,7 @@ def stamp_lines(mask, lines, radius_cells):
 def stamp_course(mask, pts, radii):
     """Mark every cell within each sample's own radius (cell units) of a
     river's course: a river is narrow at its source and broad at its mouth,
-    and one radius for the whole course (its widest) cleared its whole
+    and one radius for the whole course (its widest) would clear its whole
     valley of trees."""
     h, w = mask.shape
     pts = np.asarray(pts, dtype=np.float32)
@@ -232,7 +231,7 @@ def stamp_course(mask, pts, radii):
 
 
 def riparian(courses, ok, run, rng, rules, vm):
-    """BANKSIDE trees (critic 2026-10-06: the rivers read as ribbons laid on
+    """BANKSIDE trees (without them the rivers read as ribbons laid on
     the land): a row of clumps along each bank, `riparian_gap_m` out from the
     water's edge and scattered over `riparian_band_m`, offered every
     `riparian_spacing_m` along the course and kept with `riparian_chance` in
@@ -293,7 +292,7 @@ def resample(line, spacing, phase):
 
 
 def hedge_line_points(sd, vm, spacing, rng):
-    """The hedgerow's clumps (spec 2026-10-13-open-field-layout §3c): every
+    """The hedgerow's clumps: every
     `spacing` metres along each hedge line of bake_world's hedge_lines.png
     (`sd`: h x w x levels, signed metres per level), as (x, z, yaw) in metres
     — the zero contours of each level, resampled evenly, a line that a lower
@@ -390,7 +389,7 @@ def main(argv=None):
         dens += shares[..., bid - 1] * d
     open_land = shares[..., 2] + shares[..., 3]   # savanna, grassland
     # ...and the open high ground — heath, hills, mountains — where the lone
-    # pines, boulders and heather stand (map art phase 2 C)
+    # pines, boulders and heather stand
     open_land = open_land + rules.get("lone_upland", 0.0) * (shares[..., 9] + shares[..., 12] + shares[..., 13])
     to_v = lambda a: np.asarray(Image.fromarray(a.astype(np.float32)).resize((vw, vh), Image.BILINEAR))
     dens, open_land = to_v(dens), to_v(open_land)
@@ -444,7 +443,7 @@ def main(argv=None):
             bad[max(zi - rr, 0):zi + rr + 1, max(xi - rr, 0):xi + rr + 1] = True
     bank_ok = ~bad & ~water   # the bankside rows' ground: everything else's "never" holds
     # a HEDGE's own "never": the woods'
-    # ground mask cut 40% of the hedge lines — a croft's hedge stands by the
+    # ground mask would cut 40% of the hedge lines — a croft's hedge stands by the
     # houses, a lane's on its verge, a hedge on a bank steeper than a wood
     # would take — so a hedge clump is tested at its own spot: off the water,
     # the cliffs and the snow, `hedge_house_clear_m` from a house, off the road
@@ -515,9 +514,9 @@ def main(argv=None):
     # hedge bushes (habit hedgerow, a row of cards turned along the line),
     # broken only in gateways and short gaps (hedge_run_m below
     # hedge_gap_cut), a hedge tree standing out of it every hedge_tree_every_m;
-    # the closes inside the crofts on field_edges.png as before; both verges of
-    # the lanes within a village's reach. Their own streams: the woods above
-    # are unchanged.
+    # the closes inside the crofts on field_edges.png; both verges of
+    # the lanes within a village's reach. Their own streams: they never move
+    # the woods above.
     hedge = np.zeros(len(X), bool)
     bank = np.zeros(len(X), bool)
     row = np.zeros(len(X), bool)
@@ -557,7 +556,7 @@ def main(argv=None):
                 lx, lz, lyaw = (np.concatenate([q[i] for q in parts]) for i in range(3))
             lxi = np.clip((lx / vm).astype(int), 0, vw - 1)
             lzi = np.clip((lz / vm).astype(int), 0, vh - 1)
-            # ...outside the in-field: a lane through the open field ran unhedged
+            # ...outside the in-field: a lane through the open field runs unhedged
             lane = (settled[lzi, lxi] > 0.0) & (bilinear(infield_sd, lx / vm, lz / vm) < 0.0) \
                 & (hrng.random(lx.shape) < rules["lane_hedge_chance"])
             lx, lz, lyaw = lx[lane], lz[lane], lyaw[lane]
@@ -643,10 +642,10 @@ def main(argv=None):
     conifer = np.array([by_kind[k]["conifer"] for k in range(max(by_kind) + 1)])
     area = (reach[kind] * scale) ** 2 * np.pi / (step * vm) ** 2
     # a hedge's row is a few metres wide: smeared over a 40 m texel and drawn as
-    # canopy far out it read as a dark ink line round the fields at the opening
+    # canopy far out it would read as a dark ink line round the fields at the opening
     # zoom, so it counts hedgerow_canopy of itself —
-    # and so do the hedge trees standing out of it (one every ~60 m, blurred
-    # over the texels they joined into the same line); the bankside rows keep theirs
+    # and so do the hedge trees standing out of it (blurred over the
+    # texels they would join into the same line); the bankside rows keep theirs
     area = np.where(hedge & ~bank, area * rules.get("hedgerow_canopy", 1.0), area)
     np.add.at(cover, (tz, tx), area)
     np.add.at(con, (tz, tx), area * conifer[kind])

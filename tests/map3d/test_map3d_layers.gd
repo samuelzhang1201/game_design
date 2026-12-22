@@ -1,13 +1,13 @@
 extends SessionTest
-## The 3D map's layers, each its own script (§5 step 4):
+## The 3D map's layers, each its own script:
 ## the view builds them and forwards to them; these tests hold that each
-## layer is the node the view's seams name, with the same look as before.
+## layer is the node the view's seams name, with its look on it.
 
 const RunDir := preload("res://tests/run_dir.gd")
 const WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0],
 	"pack_px": [2560, 929], "sea_y": 5.0}
 ## In this run's own directory (tests/run_dir.gd): user:// is shared by every
-## checkout, and a suite running at the same time deleted rivers.json here.
+## checkout, and a suite running at the same time would delete rivers.json here.
 var _dir := RunDir.dir("map3d_layers")
 var _fixture := _dir.path_join("world.tscn")
 var _sea_fixture := _dir.path_join("sea.tscn")

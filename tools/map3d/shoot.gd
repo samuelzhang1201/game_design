@@ -7,7 +7,7 @@ extends SceneTree
 
 const BuildTerrain := preload("res://tools/map3d/build_terrain.gd")
 
-## The build's old framing shots (moved from build_terrain.gd):
+## The framings --camera names:
 ## name -> [offset from the pivot (m), pitch, near, far]; the pivot is the world
 ## centre for Camera3D, the player's capital for the other two.
 const FRAMES := {

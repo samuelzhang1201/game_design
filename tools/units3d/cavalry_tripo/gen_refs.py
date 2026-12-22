@@ -1,8 +1,7 @@
-"""The Tripo 3D input pictures for the cavalry (2026-09-30: 骑兵改用 tripo 3d
-建模，使用之前步兵同样的方法; keep the current design). The in-game knight, described
-the way `cavalry_scan.py` dressed it (design "Z-Image C" as built: no barding), in
-three views WITHOUT his shield, and the shield on its own (盾牌单独做，骑士不带盾
-出图 -- a large green heater slung on his back, taken to his arm for GARRISON, so it is a
+"""The Tripo 3D input pictures for the cavalry. The knight, described
+the way `cavalry_scan.py` dresses him (design "Z-Image C" as built: no barding), in
+three views WITHOUT his shield, and the shield on its own (a
+large green heater slung on his back, taken to his arm for GARRISON, so it is a
 separate model on its own bone), on a plain grey ground, on Z-Image and Qwen-Image-2512 side by side
 to pick the one to feed Tripo.
 
@@ -47,7 +46,7 @@ SHIELD = (
     "long leather carrying strap (a guige) looped from its top corners"
 )
 # id: (subject, the view's words, landscape?) -- the view comes FIRST in the prompt: behind the
-# long design text Z-Image drew every view as the same side profile
+# long design text Z-Image draws every view as the same side profile
 VIEWS = {
     "side": (KNIGHT, "A strict side profile view at ninety degrees: the horse's LEFT side faces the camera, "
              "its head points to the left edge of the picture, all four legs visible and apart", True),

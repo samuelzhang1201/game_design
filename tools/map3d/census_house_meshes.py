@@ -8,17 +8,16 @@ all over Blender's real topology — the mesh WELDED BY DISTANCE first, which
 is the step that makes such a census mean anything: glTF stores a vertex per
 face corner at every UV seam, so a freshly imported house has almost no
 shared edges and an unwelded census cheerfully reports "nothing wrong" about
-anything (it did, until this was caught on 2026-09-22). Welding also gives
+anything. Welding also gives
 the reading `tests/map3d/test_map3d_houses_meshes.gd` approximates by keying
 edges on ROUNDED POSITION. Run this whenever that test reports something
 surprising, and trust this over a hand-rolled census.
 
 **Do NOT "fix" a mesh with `bmesh.ops.recalc_face_normals`.** These meshes are
 open SHELLS, and Blender's recalc decides inside from outside by volume: on a
-shell it flips whole patches the wrong way. Tried on church, whose position
-census showed one phantom conflict — it came back with 19,254 real ones, and
-the mesh had to be restored from a copy. A genuinely flipped face is fixed at
-the source (regenerate, or re-run retopo_houses.py --only <type>), never by a
+shell it flips whole patches the wrong way (on church, one phantom
+conflict in the position census became 19,254 real ones). A genuinely flipped face is fixed at
+the source (rebuild the type with tools/map3d/tripo_houses/tripo_houses.py), never by a
 blanket recalc on the built file.
 """
 import bpy

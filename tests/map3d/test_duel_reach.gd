@@ -58,8 +58,8 @@ func test_reach_is_measured_off_the_installed_clips() -> void:
 			assert_almost_eq(reach.y, tip.z, 0.02, "%s %s: forward at contact" % [arm, clip])
 
 
-## The cavalry's blows meet where a body is: not over every head (the old shares
-## caught the cleave and the arc mid-swing, 3.1-3.3 m up).
+## The cavalry's blows meet where a body is: not over every head (a share too early
+## catches the cleave and the arc mid-swing, 3.1-3.3 m up).
 func test_the_riders_blows_meet_at_body_height() -> void:
 	var art := _art("cavalry")
 	var root := (load("res://scenes/models/units/cavalry.tscn") as PackedScene).instantiate() as Node3D

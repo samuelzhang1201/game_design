@@ -1,5 +1,4 @@
-"""The courier's two clips (2026-10-07: 请根据最新骑兵动作建模流程，重新设计信使的动作; asked, he
-chose the four-beat gallop and GALLOP + IDLE only), keyed on `courier_rig` at 30 fps from frame 0
+"""The courier's two clips, a four-beat GALLOP and IDLE, keyed on `courier_rig` at 30 fps from frame 0
 through the royal rig's pose ops (royal_rig/actions.py: rot / aim / ik / rear / loc ...) plus:
 
   ("legs", tgt)        every leg solved for its hoof by the blender-natural-animation skill's
@@ -150,7 +149,7 @@ def neutral(a):
 
 def _rot0(ph, ab):
     """The first bone's turn: the hinge about local X, then a small abduction about local Z (the
-    leg's plane tilted in or out -- this horse's legs slant inward, and a purely planar leg slid
+    leg's plane tilted in or out -- this horse's legs slant inward, and a purely planar leg slides
     its planted hoof sideways 2-3 cm a frame)."""
     return Matrix.Rotation(ab, 4, "Z") @ Matrix.Rotation(ph, 4, "X")
 
@@ -315,8 +314,8 @@ def body(g):
 
 
 # ------------------------------------------------------------ the rider's springs ----
-#the rider is not posed with sines, he is SIMULATED, once, as damped
-# springs hung from the saddle and driven by the gallop's own footfalls (the skill's Phase 4.7: a
+# The rider is not posed with sines, he is SIMULATED, once, as damped
+# springs hung from the saddle and driven by the gallop's own footfalls (a
 # damped follow, not a hard parent). The forcing is the hooves, not a sine: each landing is an
 # impact, the hinds' stance pushes him back and up, the fores' stance brakes him forward -- so his
 # motion carries the footfalls' accents. Each spring answers the one below it: the trunk (an
@@ -328,7 +327,7 @@ STANCE_PUSH = {"HL": -0.45, "HR": -0.55, "FL": 0.85, "FR": 1.0}   # + brakes him
 IMPACT = {"HL": 0.45, "HR": 0.55, "FL": 0.9, "FR": 1.0}
 ROLL_SIGN = {"HL": 1.0, "HR": -1.0, "FL": 1.0, "FR": -1.0}
 TRUNK_SHIFT = 4.5                 # frames: the trunk's response moved in time -- a grid search for the
-                                  # stillest head (head_still: 36 / 59 mm against 139 / 87 before)
+                                  # stillest head (head_still: 36 / 59 mm)
 BACK_ARCH = 12.0                  # deg of curl in his back:
                                   # the pelvis tucked back, the lower and upper back rolled forward over it,
                                   # the shoulders rounded -- a curve, not a fold at the hips

@@ -5,25 +5,24 @@ model, into assets/3D/model_wip/comfy-out/buildings/<type>/references/<type>_ref
 
   python3 tools/map3d/gen_house_refs.py [--set houses|ships] [--model zimage,qwen2512desk4] [--only a,b] [--seed N] [--variants N] [--tag T] [--force] [--front]
 
-The models are Z-Image Turbo and Qwen-Image-2512 (2026-09-30: no Flux
-any more; both side by side to pick from), filled from
+The models are Z-Image Turbo and Qwen-Image-2512 (both side by side to
+pick from), filled from
 assets/imagegen/generate.py's MODEL_PRESETS and templates with the SAME prompt
 every model gets. Z-Image has no negative path, so NEGATIVE reaches Qwen
-only (with a row's own `negative` column added). The old Flux.2 klein pictures stay as <type>_ref.png, the record the
-shipped meshes were modelled against. Every job is queued first and
+only (with a row's own `negative` column added). Every job is queued first and
 collected after; it waits its turn in ComfyUI's one shared queue unless
 --front puts it ahead (the last model listed is queued first, so with
 --front the first model listed runs first). --variants N renders N seeds
 (seed, seed+1, ...) as <type>_ref_<model>_v1.png .. _vN.png beside the one
 picture. --tag T names them <type>_ref_<model>_T[_vN].png, so a re-render
 with a changed prompt keeps the pictures already picked from. --set ships
-renders the harbours' SHIPS (2026-10-02: 3-4 种中世纪的船) from
+renders the harbours' SHIPS from
 assets/imagegen/ship_ref_prompts.csv into assets/3D/model_wip/comfy-out/ships/<type>/references/,
 worded as a ship, not a building.
 
 A file already there is kept unless --force. The pictures are what the
-hand-modelled houses (tools/map3d/blender_houses/) are modelled against.
-ComfyUI stops at the image (2026-09-24): no 3D is generated here.
+Tripo generations (tools/map3d/tripo_houses/, tripo_harbour/) are made from.
+ComfyUI stops at the image: no 3D is generated here.
 """
 
 import csv

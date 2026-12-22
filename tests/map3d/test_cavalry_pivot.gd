@@ -1,9 +1,8 @@
 extends GutTest
-## LOCO-CAVALRY-PIVOT-SOLVER: native endpoint regression first.
-## This file is not a complete acceptance result until the remaining domain,
-## multi-chain contact, affine and continuity cases are implemented.
+## The cavalry pivot solver (Map3DCavalryPivot) on frozen facts of the cavalry model.
 ## Native facts: source blend SHA256 254de0fd87286f654bcf50917a8db004e9f7413a4c416903c4e00c10961fc700.
-## Bind facts: installed GLB SHA256 545a6b66052a780c03c83eb476fea8853ce53d98d03c681bbb58dfdf0b0dd916.
+## Bind facts: GLB SHA256 545a6b66052a780c03c83eb476fea8853ce53d98d03c681bbb58dfdf0b0dd916
+## (frozen here; the installed cavalry.glb is a later export).
 ## Local matrices are source Z-up, with explicit positive-pack-RIGHT axis -Z.
 ## All 53 bones, including mounted rider and equipment, are retained.
 
@@ -747,7 +746,8 @@ func _assert_first_heads_anchored(rest: Dictionary, native: Dictionary, solved: 
 
 
 func test_review_R1_nonzero_head_keeps_full_anatomical_connectivity_and_native_origins() -> void:
-	# Review reproduced ok=true with a 0.0167493317m Forearm head/tail gap.
+	# A bone whose head is off its parent's tail can report ok=true with a gap (0.0167 m at the
+	# Forearm) unless head and tail are both held.
 	var fixture: Dictionary = _offset_head_case()
 	var rest: Dictionary = fixture.rest
 	var native: Dictionary = fixture.native

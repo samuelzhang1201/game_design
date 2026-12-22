@@ -164,7 +164,7 @@ func test_a_piece_rebuilt_under_its_code_gets_a_fresh_loop() -> void:
 	sound.silence()
 
 
-## A duel's blow (step 4): one contact told by Map3DDuelDriver.take_impacts, `count` of them,
+## A duel's blow: one contact told by Map3DDuelDriver.take_impacts, `count` of them,
 ## struck figures `dist` m out.
 func _blows(root: Node3D, kind: String, count: int, dist: float) -> Array:
 	var out: Array = []

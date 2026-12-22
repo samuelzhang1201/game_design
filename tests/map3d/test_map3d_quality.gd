@@ -241,8 +241,8 @@ func _sky(ssao: bool) -> Map3DSky:
 
 
 ## High wears MSAA 4x and SSAO up close and
-## SMAA without SSAO past map3d_close_effects_m; ultra as high (battle-site bench
-## gate: keeping them far out cost ultra ~11 ms at 24 km).
+## SMAA without SSAO past map3d_close_effects_m; ultra as high (measured:
+## keeping them far out costs ultra ~11 ms at 24 km).
 func test_the_finishing_effects_are_spent_up_close() -> void:
 	var vp := SubViewport.new()
 	var sky := _sky(true)
@@ -273,8 +273,8 @@ func after_all() -> void:
 ## The 3D view's px per design px is the tier's render_scale of the window's,
 ## held under its max_px_scale: a Retina 3024x1964 window
 ## (min(3024/1280, 1964/720) = 2.3625 per design px) renders high at 1.8, a
-## 1080p one (1.5) is untouched; ultra is capped too, never under high (battle-site
-## bench gate: every Retina pixel read ~13 ms near against 12.5).
+## 1080p one (1.5) is untouched; ultra is capped too, never under high (measured:
+## every Retina pixel reads ~13 ms near against a budget of 12.5).
 func test_the_view_holds_its_pixels_under_the_tiers_cap() -> void:
 	var high := {"render_scale": "1.0", "max_px_scale": "1.8"}
 	assert_almost_eq(Map3DQuality.px_scale(high, 2.3625), 1.8, 0.0001, "Retina: capped")

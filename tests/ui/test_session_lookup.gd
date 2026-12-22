@@ -1,6 +1,6 @@
 extends SessionTest
 ## A view finds its session in the scene tree, and there is no global one
-## (docs/architecture/KERNEL_INTERFACE.md §3, #508): `Session.of(node)` walks
+## (docs/architecture/KERNEL_INTERFACE.md §3): `Session.of(node)` walks
 ## up to the nearest provider; GameRoot provides the game's; a test or a tool
 ## provides its own. The scans below keep it that way.
 
@@ -54,7 +54,7 @@ func test_make_on_provides_a_new_session_on_the_node() -> void:
 	assert_ne(s, session)
 
 
-## No code names the old `Game` autoload: not as a global, not by its path.
+## No code names a `Game` autoload: not as a global, not by its path.
 ## (A `Game.` that remained would not compile; a path in a string would.)
 func test_no_code_names_the_game_autoload() -> void:
 	var re := RegEx.create_from_string("\\bGame\\s*\\.|/root/Game\\b|\\^\"Game\"|NodePath\\(\"Game\"\\)")
@@ -93,7 +93,7 @@ func test_only_game_root_makes_a_session_in_scripts() -> void:
 
 
 ## A view finds its session once, as it enters the tree: `var session: Session`
-## set by `session = Session.of(self)` in `_enter_tree` (#508's design). No
+## set by `session = Session.of(self)` in `_enter_tree`. No
 ## getter calls Session.of: a lookup walks the tree, and a getter would walk it
 ## on every read.
 func test_a_view_finds_its_session_once_as_it_enters_the_tree() -> void:
@@ -112,7 +112,7 @@ func test_a_view_finds_its_session_once_as_it_enters_the_tree() -> void:
 
 ## A session keeps no forwards to its kernel's members: a view reads
 ## `session.kernel.state`, not `session.state`. The parser
-## does not reject the old form on a typed Session, so a scan does.
+## does not reject the short form on a typed Session, so a scan does.
 func test_a_session_has_no_forwards_to_its_kernel() -> void:
 	const KERNEL_MEMBERS := ["state", "data", "engine", "current_report", "last_error_detail", "campaign_maker"]
 	for m: String in KERNEL_MEMBERS:

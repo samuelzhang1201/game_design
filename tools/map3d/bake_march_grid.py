@@ -1,5 +1,4 @@
-"""Bake a pack's MARCH GRID: how steep the ground is where a column would walk
-(2026-10-10, spec 2026-10-10-march-slope-detour).
+"""Bake a pack's MARCH GRID: how steep the ground is where a column would walk.
 
   python3 tools/map3d/bake_march_grid.py [--map ID]   (default: data/world/maps.csv is_default)
 

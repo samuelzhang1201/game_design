@@ -3,8 +3,8 @@ extends SceneTree
 ## (the BIOMES LAYER): per biome 1..12, its share of the
 ## LAND within screens/map3d/balance.csv map_biome_blur_px of every point, at 1/scale of
 ## the index's resolution, four biomes per RGBA image
-## (MapIndex.bake_biome_weights). biome_tiles.gdshader mixes the ground
-## tiles by these, so one biome fades into the next with no cell edge.
+## (MapIndex.bake_biome_weights). Mixed by these, one biome fades into the
+## next with no cell edge.
 ## Re-run after changing map_biome_blur_px or re-importing the pack.
 ## No autoloads needed:
 ##   /Applications/Godot.app/Contents/MacOS/Godot --headless --path . \

@@ -1,4 +1,4 @@
-"""EXPORT the textured blueprint man-at-arms to the game (2026-09-29: 生成美观的步兵模型并应用到游戏中).
+"""EXPORT the textured blueprint man-at-arms to the game.
 
   blender -b infantry_blueprint_textured.blend --python export.py -- OUT_DIR [--manifest]
 
@@ -46,8 +46,8 @@ def stride(action):
 
 
 def spear_upright(acts):
-    """At rest the spear lay straight out before the fist (the blueprint's A-pose), and the game
-    measures a piece's half width off its REST mesh (Map3DUnits.model_size): the man read 1.8 m
+    """At rest the spear lies straight out before the fist (the blueprint's A-pose), and the game
+    measures a piece's half width off its REST mesh (Map3DUnits.model_size): the man would read 1.8 m
     wide. The spear bone and its vertices are turned upright about the bone's head, and every
     key of the spear bone re-baked so each frame's spear stands exactly where it stood."""
     import bmesh

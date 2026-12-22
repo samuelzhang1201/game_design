@@ -139,7 +139,7 @@ func test_the_sky_and_sun_are_the_scenes() -> void:
 	assert_ne(env, authored, "the view's own copy")
 	assert_almost_eq(env.ambient_light_energy, authored.ambient_light_energy, 0.0001)
 	assert_eq(int(env.tonemap_mode), int(authored.tonemap_mode))
-	# depth haze (Phase 0): the fog follows the camera's distance
+	# depth haze: the fog follows the camera's distance
 	assert_eq(env.fog_mode, Environment.FOG_MODE_DEPTH)
 	assert_almost_eq(env.fog_density, sky.fog_depth_density, 1e-6)
 	# SSAO is spent up close: on at a zoom inside

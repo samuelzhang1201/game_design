@@ -172,7 +172,7 @@ func test_a_withdrawing_unit_walks_back() -> void:
 
 
 func test_a_fall_in_the_scrum_lies_where_it_fought() -> void:
-	# Review focus 3: the body lies where it fought; the replacement walks from its own place to the scrum
+	# the body lies where it fought; the replacement walks from its own place to the scrum
 	var a := _piece(10, 0, 0, -1)
 	var b := _piece(6, 0, 8, 1)
 	var pieces := _fight({"A": a}, {"B": b})
@@ -214,7 +214,7 @@ func test_a_fall_in_the_scrum_lies_where_it_fought() -> void:
 
 
 func test_no_scrum_against_unseen_figures() -> void:
-	# Review focus 4: the foe's figures are not drawn (unseen, or a ghost): no scrum, the seen side stands in its block
+	# the foe's figures are not drawn (unseen, or a ghost): no scrum, the seen side stands in its block
 	var a := _piece(10, 0, 0, -1)
 	var pieces := _fight({"A": a}, {"B": null})
 	pieces.erase("B")
@@ -327,7 +327,7 @@ func test_a_figure_charges_into_the_fight_and_walks_after() -> void:
 
 
 func test_a_walking_figure_keeps_its_way_through_small_pushes() -> void:
-	# a walk restarted by every small push re-begins its turn into its way, so the figure moved
+	# a walk restarted by every small push would re-begin its turn into its way, and the figure move
 	# sideways at a slow cadence (a glide); while it walks only a long change re-aims it
 	var f := {"key": "A:1", "xz": Vector2.ZERO, "h": 1.0, "scrum": 1, "child": Fixture.figure(null)}
 	var foe := {"key": "B:1", "xz": Vector2(0, 5)}
@@ -345,7 +345,7 @@ func test_a_walking_figure_keeps_its_way_through_small_pushes() -> void:
 
 
 func test_a_figure_left_waiting_at_its_reach_steps_back() -> void:
-	# under the scrum a figure whose partner went mid-turn waited displaced for good
+	# under the scrum a figure whose partner goes mid-turn must not wait displaced for good
 	var a := _piece(10, 0, 0, -1)
 	var b := _piece(10, 0, 8, 1)
 	var pieces := _fight({"A": a}, {"B": b})
@@ -364,7 +364,7 @@ func test_a_figure_left_waiting_at_its_reach_steps_back() -> void:
 
 
 func test_a_wide_battle_fights_where_its_units_stand() -> void:
-	# points spread over the whole front sent men tens of metres across a battle of several
+	# points spread over the whole front would send men tens of metres across a battle of several
 	# units a side; a point stays near its stand along the front. A unit facing no foe turns to the nearest
 	# every unit the kernel has fighting is seen fighting
 	var att := {"A1": _piece(4, 0, 0, -1), "A2": _piece(4, 80, 0, -1)}
@@ -384,8 +384,8 @@ func test_a_wide_battle_fights_where_its_units_stand() -> void:
 		assert_true(_inside(driver.scrum_targets(1)[key], _zone(driver, key), 1e-3), key + " inside its zone")
 
 
-## A crowd moves a pair whole: the separation pass pushed its two figures in on each other
-## (riders 43 m apart by their blows stood at 15), and every turn then moved both out to the
+## A crowd moves a pair whole: a separation pass that pushed its two figures in on each other
+## (riders 43 m apart by their blows standing at 15) would have every turn move both out to the
 ## blow's reach and back.
 func test_a_crowd_never_presses_a_pair_together() -> void:
 	tune["close_h"] = 0.5  # a pair closer than `space_h`, as the riders' is
@@ -406,8 +406,8 @@ func test_a_crowd_never_presses_a_pair_together() -> void:
 
 
 ## A turn measures its step to its blow's reach from where its figures stand NOW: a stand that
-## moves under a running turn (the line closes up, a day turns) left the turn reading the old
-## one, and both figures were moved a whole figure height (`step_max_h`) in the guard.
+## moves under a running turn (the line closes up, a day turns) must not leave the turn reading
+## the old one, or both figures move a whole figure height (`step_max_h`) in the guard.
 func test_a_running_turn_follows_its_figures_stands() -> void:
 	var a := _piece(1, 0, 0, -1)
 	var b := _piece(1, 0, 8, 1)
@@ -451,8 +451,8 @@ func test_a_wide_side_step_is_walked_not_slid() -> void:
 		assert_eq(stood.figure.steps.step_facing, not case[1], case[2])
 
 
-## A zone with no room for everyone's space comes to rest: its figures shuffled about in it,
-## gliding from one near point to the next, for as long as they fought.
+## A zone with no room for everyone's space comes to rest: its figures do not shuffle about in
+## it, gliding from one near point to the next, for as long as they fight.
 func test_a_crowded_zone_comes_to_rest() -> void:
 	tune["close_h"] = 0.5
 	tune["space_h"] = 4.0

@@ -56,9 +56,9 @@ func test_the_rig_pans_zooms_and_turns_through_the_context() -> void:
 	assert_eq(v.context().cam.yaw, c.cam.yaw)
 
 
-## a trackpad sends several gestures a frame; each moved the camera at once
-## but told the listeners (pieces, houses, HUD) every time. Through the
-## view's input they hear ONE camera_moved a frame.
+## A trackpad sends several gestures a frame; each moves the camera at once,
+## but through the view's input the listeners (pieces, houses, HUD) hear ONE
+## camera_moved a frame.
 func test_a_frames_gestures_tell_the_listeners_once() -> void:
 	var v := _view()
 	var c := v.context()
@@ -99,7 +99,7 @@ func test_the_input_says_which_events_the_view_takes() -> void:
 	var rup := InputEventMouseButton.new()
 	rup.button_index = MOUSE_BUTTON_RIGHT
 	rup.pressed = false
-	# A right release over the ground now offers a spy there 
+	# A right release over the ground offers a spy there
 	# (SpyOrderMenu's ground_menu_requested) — only a release
 	# over the sky (no ground under the pointer) still falls through.
 	assert_true(input.handle(rup), "a right release on the ground offers a spy")

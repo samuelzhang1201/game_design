@@ -32,8 +32,7 @@ func test_non_character_portrait_has_no_badge() -> void:
 	assert_ne(p.get_child_count(), 0)  # default visual built
 
 ## Every council minister has full-body art in
-## assets/2D/portraits/cast/full/ (the two provided artworks reused by archetype
-## until per-minister art lands).
+## assets/2D/portraits/cast/full/.
 func test_full_art_exists_for_all_five_ministers() -> void:
 	for id in ["char_chancellor", "char_marshal", "char_steward",
 			"char_spymaster", "char_chaplain"]:

@@ -1,5 +1,5 @@
 extends GutTest
-## Map3DAnimator is the one place the 3D map starts a clip (#739): no other
+## Map3DAnimator is the one place the 3D map starts a clip: no other
 ## script under scripts/map3d/ calls `play`, `seek` or `stop` on an
 ## AnimationPlayer. The scan knows a player by its name's declared type
 ## (`anim: AnimationPlayer`, a parameter or a loop variable alike), by a cast

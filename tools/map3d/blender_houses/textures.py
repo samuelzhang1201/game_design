@@ -1,4 +1,4 @@
-"""Fetch and tint the Poly Haven (CC0) textures the hand-modelled houses wear.
+"""Fetch and tint the Poly Haven (CC0) textures the houses' kit (kit.py) lays.
 
   python3 tools/map3d/blender_houses/textures.py
 
@@ -12,14 +12,11 @@ normals are used as downloaded. kit.py reads tinted/<key>.jpg and
 committed.
 
 The targets sit a little DARKER than data/screens/ui/terrain_palette.csv's house_*
-values: the 3D map's sun and Filmic tonemap lift a sunlit wall toward white
-(the first church read paper-white at the closest zoom, 2026-09-24; the
-first full set read pink-roofed and blue-white-walled in game, and every
-target moved darker and warmer; the roofs then went to the old Hunyuan
-roofs' own measured albedo, ~(120,30,20) to (80,32,19) — anything lighter
+values: the 3D map's sun and Filmic tonemap lift a sunlit wall toward white.
+The roofs keep to an albedo of ~(120,30,20) to (80,32,19) — anything lighter
 reads pink under the map's light; a sunlit wall renders ~1.6x its
 albedo and a little cold, so limewash and dressed stone sit warmer and
-darker still).
+darker still.
 """
 import argparse
 import colorsys
@@ -65,7 +62,7 @@ KEYS = {
 # and the texture's own variation is kept that much more colourful too. The
 # lightness stays: lighter roofs read PINK under the map's sun. KEY_BOOST
 # scales the share per key: stone takes half (at the full share rubble and
-# ashlar turned golden sandstone) and slate none (pushed, its faint hue
+# ashlar turn golden sandstone) and slate none (pushed, its faint hue
 # turns it olive).
 BOOST = 0.2
 KEY_BOOST = {"wall_rubble": 0.5, "wall_ashlar": 0.5, "roof_slate": 0.0}
@@ -104,7 +101,7 @@ def tint(src, hexcol, sat, con):
                                for i in range(3)])
 
 
-# The window (no longer a black texture, framed at no extra cost): the recess material's texture, so a window gains
+# The window: the recess material's texture, so a window gains
 # a frame, a mullion and transom and glass that catches the sky with no
 # geometry and no new surface. Its left WINDOW_U of the width is one window,
 # stretched over each opening's own rectangle by kit.py; the strip right of
@@ -113,7 +110,7 @@ def tint(src, hexcol, sat, con):
 WINDOW_U = 0.75
 # Kept DARK on average: at map size a window is 2-4 px and its mip is the
 # mean of frame and glass, which must still read as an opening — a lighter
-# first cut averaged to a mauve-brown patch (critic).
+# one averages to a mauve-brown patch.
 WINDOW = {"frame": "#4A3A2C", "frame_w": 0.10, "bar_w": 0.06, "transom": 0.58,
           "glass_top": "#34424A", "glass_bottom": "#11161A", "lead": "#0D1012",
           "void": "#33271E"}

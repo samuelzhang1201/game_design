@@ -89,7 +89,7 @@ func test_the_trapper_is_a_second_pass_at_the_cavalrys_anchor() -> void:
 	# the trapper cloth's median linear luminance in the atlas (cloth_mask.py prints it for the cavalry's
 	# horse region, tunic_mask.py -- ROOT horse for the commander's): a mid-trapper texel is the realm's
 	# colour, as a mid-coat and a mid-tunic texel are. On the whole cavalry mask's mean, 0.034, the trapper
-	# drew 0.041 / 0.034 = 1.2 times the realm's colour: lighter than the coats, salmon on a red realm.
+	# would draw 0.041 / 0.034 = 1.2 times the realm's colour: lighter than the coats, salmon on a red realm.
 	assert_almost_eq(float(cavalry.get_shader_parameter("tunic_luminance")), 0.041, 0.0005)
 	assert_gt(float(trapper.get_shader_parameter("tunic_luminance")), 2.0 * float(coat.get_shader_parameter("tunic_luminance")),
 		"far lighter cloth than the coat: under the coat's anchor it drew pale and flat")

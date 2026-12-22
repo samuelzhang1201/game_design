@@ -1,7 +1,6 @@
 extends Node
 ## Render one gameplay screen to a PNG — the court by default — drawn exactly
 ## as the game draws it, so a UI change can be looked at without playing to it.
-## The sibling of tools/snapshot_map.gd, which frames the map alone.
 ##
 ## Runs as a scene with a session of its own (Session.make_on); needs the real renderer, so
 ## a window opens for a moment:
@@ -37,7 +36,7 @@ const SCENES := {
 ## every later contact notice too (a field battle's columns meet days on), each
 ## starting the clock again under --battle-arm.
 ## --battle-arm ARM stages a FIELD battle of that arm (code suffix, e.g. foot): the
-## first own unit with open dry ground 3 km off its camp leaves it for there, the
+## first own unit with open dry ground off its camp leaves it for there, the
 ## first such foe 1 km beyond; with --zoom3d and no --at3d the 3D map frames it.
 ## --battle-raise ARM first raises a unit of that arm through the recruitment order
 ## (BattleStage.raise; its code ends in the --battle-arm suffix) and --battle-foe SUFFIX
@@ -116,8 +115,7 @@ var _lang := ""
 ## --town CODE selects that settlement as a click on the map does and opens
 ## its card in the left column; --hover-icon N then rests the pointer, by
 ## real mouse-motion events, on the Nth control of that card that carries a
-## tooltip (0 the first), so the shot shows the tooltip as the player sees it
-## (a town card's icon tooltip read dark on dark).
+## tooltip (0 the first), so the shot shows the tooltip as the player sees it.
 var _town := ""
 ## --regiment CODE opens that regiment's card in the left column ("first":
 ## the player's first land regiment), as a click on its piece does.
@@ -179,8 +177,8 @@ var _day_share := -1.0
 ## the 3D map — the look only, the kernel's
 ## weather is untouched.
 var _weather := ""
-## --march3d fx,fy (with --screen root) plays the player's march as specified
-##a left click on the first regiment's
+## --march3d fx,fy (with --screen root) plays the player's march:
+## a left click on the first regiment's
 ## piece opens its orders, MARCH is chosen, the pointer is put at that share of
 ## the 3D map (the aim's ruler follows it); with --march-confirm a left click
 ## there opens the confirm panel (MarchConfirmPanel), and --march-commit then
@@ -256,10 +254,10 @@ var _supply_flow_code := ""
 var _follow3d := PackedFloat32Array()
 ## --supply-front (with --screen root): the player's first land regiment with a
 ## realm town AHEAD of it gets a line from that town, and the kernel's day step
-## breaks it (FRONT, ruling 20 kept daily) — the card, folio and slip words.
+## breaks it — the card, folio and slip words.
 var _supply_front := false
 var _supply_front_reg := ""   # --supply-front-reg CODE: that regiment instead of the first with a town ahead
-var _supply_front_before := false   # --supply-front-before: the same line left FLOWING (the shot before the rule)
+var _supply_front_before := false   # --supply-front-before: the same line left FLOWING (before the day step breaks it)
 var _shot_frame := 40
 ## The Missive board and spies, all with --screen root:
 ## --quiet drops the chapter's scheduled beats, rolls no random event and runs the
@@ -324,14 +322,14 @@ var _ledger_select := ""
 ## and skips while the folio, its drill tabs or its Take apart button are not
 ## built; an explode waits out its flight (war_explode_s) before the moment.
 ## The moment is `war`, taken at frame +90 unless --shot-on says otherwise.
-## v2: --war-turn DEG turns the room by a
+## --war-turn DEG turns the room by a
 ## REAL right drag (after any --war-zoom); --war-board clicks the easel's
 ## board (the camera flies to it); --war-board-click fx,fy (implies
 ## --war-board) then clicks that share of the view — a note there opens the
-## full Missive board over the room. v2 B: --war-cell ID (a sheet id such as
+## full Missive board over the room. --war-cell ID (a sheet id such as
 ## D4) clicks that cell of the index chart for real — the war marker is
 ## tossed, then the sheet is laid — and the later steps wait for both.
-## v2 C (spec §3): a --war-commit now PENCILS a draft. --war-deploy MODE then
+## A --war-commit PENCILS a draft; --war-deploy MODE then
 ## clicks the room's resolutions scroll for real: `review` shoots it unrolled,
 ## `seal` clicks Seal and send and shoots the crown's arms pressing into the
 ## wax, `sent` waits for the seal to be sent (the news, the riding pennants).
@@ -356,7 +354,7 @@ var _war_commit := false
 var _war_sheet := -1
 var _war_piece := ""
 var _war_folio := ""
-var _war_task := false   # --war-task: the docked folio's Send task clicked for real (P4.4b9)
+var _war_task := false   # --war-task: the docked folio's Send task clicked for real
 var _war_folio_inner := false   # the held-up book's tab still to click
 var _war_drag := Vector2(-1, -1)
 var _war_drag_px := Vector2(-1, -1)
@@ -374,8 +372,8 @@ var _war_plan_menu := Vector2(-1, -1)   # --war-plan-menu fx,fy: a REAL right cl
 var _war_plan_place := false            # --war-plan-place: then its Place row (the form)
 var _war_plan_draw: Array = []   # --war-plan-draw [side:]kind,fx1,fy1,fx2,fy2[;…]: the roll's slot, then a real drag
 var _war_spread := 0             # --war-spread N: N land regiments stood side by side near the focus
-var _hold_line := 0              # --hold-line N: N regiments stood in the field HOLDING a line facing south (front-line §2), the 3D map looked at them
-var _hold_stance := "hold"       # --hold-stance steady: the same stand in the block (the before shot)
+var _hold_line := 0              # --hold-line N: N regiments stood in the field HOLDING a line facing south, the 3D map looked at them
+var _hold_stance := "hold"       # --hold-stance steady: the same stand in the block, not the line
 var _war_box := false            # --war-box: the blue crayon, then a real plain drag box round them
 var _war_box_hold := false       # --war-box-hold: the same drag, the button kept down (the marquee in the shot)
 var _war_supply := false         # --war-supply: a real click on the nearest lit town while the confirm stands
@@ -751,7 +749,7 @@ func _ready() -> void:
 		session.fixture(func(s: GameState) -> void: s.event_state["scheduled"] = [])
 		session.kernel.data.balance["event_base_chance"] = 0.0
 		session.kernel.data.balance["event_pity_ticks"] = 1000000.0
-		# the reign's opening tick, as GameRoot._on_start_requested runs it —
+		# the reign's opening tick, as GameRoot.begin_new_reign runs it —
 		# without it the clock starts at tick 0, whose days repeat tick 1's
 		session.run(&"next_tick")
 	if _supply_flow != Vector2.INF:
@@ -825,8 +823,8 @@ func _march_steps() -> int:
 
 
 ## One step of the --march3d sequence at offset `o` frames. REAL input all the
-## way (a shot that called the view's and the menu's functions
-## directly hid that a chosen order was thrown away): mouse events pushed into
+## way (a shot that calls the view's and the menu's functions
+## directly can hide that a chosen order is thrown away): mouse events pushed into
 ## the viewport the view lives in, so they route through the GUI exactly as a
 ## player's clicks do, the menu row chosen in PopupMenu.activate_item's order,
 ## and the confirm panel's buttons clicked where they stand.
@@ -1620,13 +1618,6 @@ func _ledger_step() -> void:
 		_moment("ledger")
 
 
-## --war-room [--war-sheet N] [--war-zoom M] [--war-piece CODE [--war-drag fx,fy]]
-## [--war-folio full|DRILL|arm:ARM|explode]: the WAR ROOM through its own tab and its own
-## gestures, then the moment `war`. Each step waits for the one before it by
-## CONDITION, never by a fixed frame: the tab opened and a sheet laid, the
-## requested sheet laid and the roll over (then a few frames for its ink), the
-## camera leant, the piece clicked or raked (its screen place read AFTER the
-## camera and the sheet are settled), then the folio, then the shot.
 ## --war-plans-demo:
 ## the staff's marks and two supposed pieces laid through the session near the
 ## --war-focus regiment (else the first land piece), offsets in km — a fixed
@@ -1649,6 +1640,13 @@ func _seed_war_plans() -> void:
 		session.run(&"place_plan_piece", ["infantry", 3000, WarPlans.UNKNOWN, km.call(30, 6), 180])])
 
 
+## --war-room [--war-sheet N] [--war-zoom M] [--war-piece CODE [--war-drag fx,fy]]
+## [--war-folio full|DRILL|arm:ARM|explode]: the WAR ROOM through its own tab and its own
+## gestures, then the moment `war`. Each step waits for the one before it by
+## CONDITION, never by a fixed frame: the tab opened and a sheet laid, the
+## requested sheet laid and the roll over (then a few frames for its ink), the
+## camera leant, the piece clicked or raked (its screen place read AFTER the
+## camera and the sheet are settled), then the folio, then the shot.
 func _war_room_step() -> void:
 	var screen := _root.war_room_screen()
 	var view := screen.view()

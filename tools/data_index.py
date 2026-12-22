@@ -1,4 +1,4 @@
-"""The data folders for the Python tools (spec 2026-10-11-data-folders-by-scene):
+"""The data folders for the Python tools:
 data/tables.csv names each table's folder, and every indexed folder's
 balance.csv merges into one dict — DataCsv.table_path / load_balance's
 twins, so a bake reads the numbers the game does.

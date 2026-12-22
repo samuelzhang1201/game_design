@@ -29,7 +29,7 @@ func before_all() -> void:
 	# A build's terrain carries its assets (tools/map3d/build_terrain.gd saves
 	# terrain_assets.tres beside the scene). Without them Terrain3D loads its
 	# asset list from an empty path as the world re-enters a tree, and the
-	# re-parent this file tests printed "Error loading resource: ''".
+	# re-parent this file tests prints "Error loading resource: ''".
 	t.set("assets", ClassDB.instantiate("Terrain3DAssets"))
 	world.add_child(t)
 	t.owner = world
@@ -115,7 +115,7 @@ func _collision(v: Map3DView) -> int:
 
 
 ## Terrain3D collision is unused (nothing raycasts the terrain), and its body
-## outliving the old view's physics space crashed a re-parent: an opened
+## outliving the old view's physics space crashes a re-parent: an opened
 ## world has it OFF, and it stays off across take -> give_back -> take.
 func test_an_opened_world_has_no_terrain_collision() -> void:
 	var v1 := _view(_terrain)

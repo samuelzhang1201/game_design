@@ -1,7 +1,7 @@
 extends GutTest
 const Fixture := preload("res://tests/map3d/piece_fixture.gd")
-## Map3DUnitDress: each map figure's tunic wears its realm's colour (step
-## 1), through an overlay material and a per-instance tint; the scene's own
+## Map3DUnitDress: each map figure's tunic wears its realm's colour,
+## through an overlay material and a per-instance tint; the scene's own
 ## material is left alone.
 const SuiteData := preload("res://tests/suite_data.gd")
 

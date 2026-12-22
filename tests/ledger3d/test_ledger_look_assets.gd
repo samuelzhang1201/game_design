@@ -35,7 +35,7 @@ func test_each_material_is_its_shader_and_nothing_else() -> void:
 			assert_true(m.get_shader_parameter(key) is Texture2D, "%s holds its %s" % [path, key])
 
 
-## Final review minors: the dimmed stars draw after the links, whatever the
+## The dimmed stars draw after the links, whatever the
 ## camera (a blended order sorted by distance flipped as it turned), so a
 ## dimmed star covers its own links' ends as a whole star does.
 func test_the_dimmed_stars_draw_over_the_links() -> void:

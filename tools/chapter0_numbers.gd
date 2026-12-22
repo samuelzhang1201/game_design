@@ -1,6 +1,6 @@
 extends SceneTree
 ## The opening numbers Chapter 0 is balanced against (docs/design/CHAPTER_0.md
-## §5): what a fresh campaign actually starts with, and what the chapter's
+## §6): what a fresh campaign actually starts with, and what the chapter's
 ## province earns in a month. Every target in the chapter tables is a
 ## multiple of a number printed here, so re-run this after any balance or
 ## pack change and check the design doc's table still reads true:

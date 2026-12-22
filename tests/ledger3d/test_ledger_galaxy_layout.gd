@@ -91,10 +91,9 @@ func test_the_clusters_settle_apart() -> void:
 	assert_true(lay.settled())
 
 
-## (the clusters sit nearer and their stars spread wider; the King's inner
-## ring had got tighter while the court's edge spread): a star repels another cluster's only ledger_galaxy_cross_repel as
-## hard, so the clusters settle nearer (they still read apart, above), and a
-## hub's springs lengthen with its links so no two stars' drawn discs touch.
+## A star repels another cluster's only ledger_galaxy_cross_repel as hard, so
+## the clusters settle nearer (they still read apart, above), and a hub's
+## springs lengthen with its links so no two stars' drawn discs touch.
 func test_other_clusters_push_less_and_no_court_discs_touch() -> void:
 	assert_lt(repo.bal("ledger_galaxy_cross_repel"), 1.0, "another cluster's stars push less")
 	var s := SuiteData.campaign(repo, 42)
@@ -150,7 +149,7 @@ func test_a_frame_never_starts_a_pass_past_its_budget() -> void:
 
 
 
-## Final review I1b: a redraw whose stars are the drawn ones keeps every
+## A redraw whose stars are the drawn ones keeps every
 ## place and runs no pass; one that adds a star keeps the survivors where
 ## they stood and runs only ledger_galaxy_resettle_passes, never the full
 ## settle; a chart still settling keeps the passes it had left.
@@ -181,7 +180,7 @@ func test_a_pin_on_a_settled_chart_runs_a_share_of_the_settle() -> void:
 	assert_eq(lay.passes_left, int(repo.bal("ledger_galaxy_passes") * repo.bal("ledger_galaxy_pin_share")))
 
 
-## Final review I1c: past ledger_galaxy_grid_min_stars a pass repels only
+## Past ledger_galaxy_grid_min_stars a pass repels only
 ## pairs within ledger_galaxy_repel_cutoff_m (a uniform grid). With a cut-off
 ## wider than the chart it is the all-pairs pass; it stays deterministic; and
 ## the realm's clusters still settle apart.

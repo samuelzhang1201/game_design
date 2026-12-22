@@ -1,5 +1,4 @@
-"""Install build: the ARP heavy knight on the ARP armoured horse as THE cavalry piece
-(docs/superpowers/specs/2026-11-21-cavalry-heavy-knight-design.md; 2026-11-21: 替换现有骑兵).
+"""Install build: the ARP heavy knight on the ARP armoured horse as THE cavalry piece.
 
 Source (git-ignored, read only): assets/3D/model_wip/blender_output/heavy_cavalry/rider_clips.blend
 (knight `Knight_body` on ARP rig `rig`, horse `Horse_armored` on ARP rig `horse_rig`, `Spear` on the
@@ -10,7 +9,7 @@ act["horse"]). Headless, nothing saved:
 
 What the map needs of the cavalry GLB (README beside this file):
 - armature `cavalry_rig`, one skinned mesh `cavalry` (knight + horse + spear, ONE material on one
-  atlas whose files keep the old names `cavalry_cavalry_atlas{,_mr,_n}.jpg`);
+  atlas whose files are named `cavalry_cavalry_atlas{,_mr,_n}.jpg`);
 - the bones the royal pivot solver binds by name (Map3DHorsePivot._CHAINS): the horse's legs renamed
   FrontScapula / FrontUpperArm / FrontForearm / FrontCannon / FrontHoof .L/.R and HindThigh /
   HindShin / HindCannon / HindHoof .L/.R, and the rider (every knight bone, the stirrups) under a
@@ -35,7 +34,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
-# Game clip <- source rider clip . MARCH is the run;
+# Game clip <- source rider clip. MARCH is the run;
 # ATTACK is the rearing three-stab loop (in place: ATTACK / ATTACK_STAB gallop and would run on the spot);
 # PIVOT_LEFT / RIGHT are the source turns, fixtures the provider seeks and never plays. DEATH (rider and
 # horse go down together) is the fall Map3DDuelDriver plays for a lost rider (army_art.csv duel DEATH):
@@ -68,7 +67,7 @@ SEAM_FRAMES = 6
 # and carried straight back at the run's speed; the offset eases out over EASE keys either side, and
 # the leg follows by two-bone IK (upper arm / forearm, thigh / shin) with the pastern kept. Off its stance
 # a hoof clears the ground by ramp_m a key from the stance's edges up to clear_m (the source's fronts stay
-# on the ground for a third of the loop: unlocked, that part skated 0.4 m through the planting band).
+# on the ground for a third of the loop: unlocked, that part skates 0.4 m through the planting band).
 DENSE = 8
 LOCK = {"stance_m": 0.025, "ease": 16, "max_offset_m": 0.05, "min_keys": 8, "clear_m": 0.025, "ramp_m": 0.004}
 KNIGHT, HORSE, SPEAR = "Knight_body", "Horse_armored", "Spear"

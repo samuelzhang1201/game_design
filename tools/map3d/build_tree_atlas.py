@@ -2,16 +2,19 @@
 
   python3 tools/map3d/build_tree_atlas.py
 
-2026-10-01 (树木一旦把标尺拉到20km以下就非常丑非常假): every crown on the 3D
+Every crown on the 3D
 map is a camera-facing PHOTO CARD (scripts/map3d/tree_card.gdshader) cut from
 an aerial photograph of one real tree on white, rendered by the art pipeline
 (assets/imagegen/tree_crown_prompts.csv, Z-Image and Qwen-Image-2512 side by
 side). data/screens/map3d/map3d_tree_crowns.csv names each atlas cell's kind (0 broadleaf,
-1 conifer, 2 lone) and its `source` render under assets/imagegen/out/ (git-
-ignored); this tool cuts each one out of its white ground, trims it to the
+1 conifer, 2 what stands alone: a field tree, scrub, a boulder, a hedge bush) and its
+`source`: a render under assets/imagegen/out/ (git-
+ignored), or `atlas:<cell>`, a cell of the committed atlas kept as it is. This
+tool cuts each render out of its white ground, trims it to the
 crown, fits it into its CELL px cell of a COLS x ROWS atlas and floods the
 crown's own colour out into the clear texels so no mip bleeds white or black,
 then writes assets/3D/vegetation/crowns/crowns_atlas.png (committed).
+--settle-rim only cleans the committed atlas's rims in place (settle_rim).
 """
 import csv
 import os
@@ -54,8 +57,8 @@ def trim_fit(rgba):
     im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
     cell = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
     cell.paste(im, ((CELL - im.width) // 2, (CELL - im.height) // 2))
-    # the cut-out's rim eroded by ERODE px: what the white ground left in it
-    # read as a pale fringe round every crown (a critic)
+    # the cut-out's rim eroded by ERODE px: what the white ground leaves in it
+    # reads as a pale fringe round every crown
     r, g, b, a = cell.split()
     for _ in range(ERODE):
         a = a.filter(ImageFilter.MinFilter(3))
@@ -85,9 +88,8 @@ def flood(rgba, rounds=24):
 def settle_rim(rgba, solid=200, radius=6):
     """Every texel short of `solid` alpha takes its solid neighbours' colour
     (a box `radius` px each way, weighted by alpha), keeping its own alpha:
-    the white render ground left a pale grey between a pine's needles that
-    the far mips, raising the alpha, drew as frost (visual review
-    2026-10-06)."""
+    the white render ground leaves a pale grey between a pine's needles that
+    the far mips, raising the alpha, draw as frost."""
     rgb = rgba[..., :3].astype(np.float32)
     w = np.clip((rgba[..., 3].astype(np.float32) - 128.0) / 127.0, 0, 1)
 

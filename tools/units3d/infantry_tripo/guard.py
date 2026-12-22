@@ -1,12 +1,10 @@
-"""GARRISON: standing guard behind the shield (2026-09-29: 重新设计驻防动作，士兵把盾牌立在
-胸前，右手抬起，把长矛架在盾牌上并指向前方，身体略微前倾; then 我希望驻防动作如上图中间那个人动作所示 —
-a crouched hoplite; then 长矛…和士兵的视线方向平齐 — the spear level with his eyes). The shield stands upright before
+"""GARRISON: standing guard behind the shield, as a crouched hoplite, the spear level with his eyes. The shield stands upright before
 the chest, its face to the front and a touch to the left, the left arm holding it where it must
 be (the arm is solved FROM the shield); the right fist raised above the shoulder, overhand, the
 shaft laid over the shield's top rim and the head pointing ahead and a little down; the body
 leant forward, the feet side by side, the knees soft. Everything above the
 hips is placed in the CHEST's frame, so the breath and the sway carry shield and spear with it.
-120 frames (4 s) at 30 fps, a seamless loop. The old garrison stance is baked as STANDBY.
+120 frames (4 s) at 30 fps, a seamless loop. The blueprint's garrison stance is baked as STANDBY.
 
     exec(open(".../infantry_tripo/guard.py").read(), dict(inputs, SHIELD=[part objects]))
 """
@@ -92,7 +90,7 @@ print("guard: shield centre %s, rim %s, left grip %s" % (tuple(round(x, 3) for x
 
 def untwist(M, ua, fa, hd, share_ua):
     """Hand the wrist's twist about the forearm to the forearm (pronation) and part of it on to the
-    upper arm, as a real arm does: aligned to the spear, a fist left alone was wrung ~90 degrees."""
+    upper arm, as a real arm does: aligned to the spear, a fist left alone is wrung ~90 degrees."""
     def twist():
         loc = (M[fa].to_3x3().inverted() @ M[hd].to_3x3())
         rest = REST[fa].to_3x3().inverted() @ REST[hd].to_3x3()

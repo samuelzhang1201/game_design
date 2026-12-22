@@ -71,7 +71,7 @@ func _click(v: Map3DView, at: Vector2) -> void:
 	up.pressed = false
 	v._gui_input(up)
 
-## neither MANORS nor HEIGHTS shows the trees (the land's
+## Neither MANORS nor HEIGHTS shows the trees (the land's
 ## colour is the theme's message); the plain map does.
 func test_a_theme_puts_the_woods_away() -> void:
 	var v := _view()

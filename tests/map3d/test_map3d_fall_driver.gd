@@ -212,8 +212,8 @@ func test_a_short_step_up_sets_off_to_arrive_as_the_body_is_gone() -> void:
 	assert_eq(float(walker.figure.walk["t0"]), 7.0, "and sets off to arrive as it is gone")
 
 
-## a figure stands for 100 men, so removed groups alone fell once in ~5 days; every
-## whole `per` men lost owes a fall.
+## A figure stands for 100 men, so removed groups alone would show a fall only once in days;
+## every whole `per` men lost owes a fall.
 func test_every_whole_share_of_men_lost_owes_a_fall() -> void:
 	var piece := _counted([100, 100, 37])
 	# 237 -> 214: 23 lost, per 10 -> 2 falls owed, 3 men carried

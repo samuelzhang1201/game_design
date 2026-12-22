@@ -61,7 +61,7 @@ func test_a_pool_code_is_worded_through_the_table() -> void:
 		"The civil stock holds only 5 gold of goods")
 
 
-## A source not moved to keys yet hands over English: shown as it is, whether
+## A source that has no key hands over English: shown as it is, whether
 ## it comes wrapped (Msg.legacy) or bare (a String in an old save).
 func test_legacy_english_is_shown_as_it_is() -> void:
 	assert_eq(Words.text(repo, state, Msg.legacy("No place to send it to")), "No place to send it to")
@@ -70,7 +70,7 @@ func test_legacy_english_is_shown_as_it_is() -> void:
 	assert_false(Words.refuses(""))
 
 
-## The point of the step: the same message reads in whatever language is
+## The same message reads in whatever language is
 ## current, names included, with no change to the kernel or the state.
 func test_the_same_message_reads_in_another_language() -> void:
 	zh = Translation.new()
@@ -112,7 +112,7 @@ func _sources() -> String:
 	return src
 
 
-## Every scene text is a line of the table (I18N.md §9, step 24e): each text,
+## Every scene text is a line of the table: each text,
 ## tooltip, placeholder or title with a letter in a .tscn under scenes/ has
 ## its line under SceneWords.key_of, saying what the scene says, so the
 ## editor's English and the game's cannot drift (tools/scene_words.py writes
@@ -287,7 +287,7 @@ static func _slots(slot: RegEx, forms: Array) -> Array:
 ## as a code (Words.RESERVED: a town, a season, a rate … looked up or
 ## reformatted by name), unless it hands that code on purpose (CODE_PARAMS,
 ## each with its reason). A plain value under a reserved name is looked up
-## and shown wrong (#593).
+## and shown wrong.
 const CODE_PARAMS := {
 	"ui.recruit.reinforce|regiment": "the regiment's code, shown by its name",
 	"ui.dashboard.account|season": "the season's code, worded and capitalised by {Season}",
@@ -423,7 +423,7 @@ func test_every_code_word_is_in_the_table() -> void:
 
 
 ## Every diplomatic stance the data uses has its words (Intel.STANCE_WORDS):
-## a stance code is logic's, its word the screen's (step 21d2).
+## a stance code is logic's, its word the screen's.
 func test_every_stance_code_has_its_word() -> void:
 	var table := _table()
 	var missing: Array = []
@@ -443,7 +443,7 @@ func test_no_line_names_a_kingdom() -> void:
 			assert_false(name != "" and String(table[k]).to_lower().contains(name), "%s names %s" % [k, kingdom["label"]])
 
 
-## The laws screen's summary reads as it did when its words were a data table.
+## The laws screen's summaries, word for word.
 func test_law_effect_summaries_read_as_before() -> void:
 	var said := func(law: String, value: String) -> String:
 		return " · ".join(Words.each(repo, state, LawEffects.summary(repo, law, value)))
@@ -492,7 +492,7 @@ static func _scripts(dir: String) -> PackedStringArray:
 	return out
 
 
-## A building's ground and what must stand first (step 15b): the land tokens in
+## A building's ground and what must stand first: the land tokens in
 ## words, joined by "or"; the prerequisite named like a building.
 func test_a_buildings_land_and_prerequisite_are_worded() -> void:
 	assert_eq(Words.land(repo, "coast|town"), "the coast or a town")
@@ -545,9 +545,9 @@ static func _top_level_keys(src: String, at: int) -> Array:
 	return out
 
 
-## The campaign's reasons reach the player worded (I18N.md §9, step 22a): a
+## The campaign's reasons reach the player worded: a
 ## detail that is a message is worded inside CampaignMessages' sentence; a
-## String from a source not moved yet is shown as it stands.
+## String from a source with no key is shown as it stands.
 func test_campaign_messages_word_their_detail() -> void:
 	assert_eq(CampaignMessages.text(repo, null, Kernel.Result.PERSONNEL, Msg.make("campaign.no_save")),
 		"Cannot restore the army's personnel: No saved realm found.")
@@ -557,7 +557,7 @@ func test_campaign_messages_word_their_detail() -> void:
 		"The day's resolution stopped: invalid organization")
 
 
-## A developer diagnostic (Msg.diag, step 22b) is its code and its params as
+## A developer diagnostic (Msg.diag) is its code and its params as
 ## they are, never translated: no language's table holds a diag. key.
 func test_a_diagnostic_is_its_code_and_never_translated() -> void:
 	assert_eq(Words.text(repo, null, Msg.diag("day_resolution.cursor_not_whole", {"field": "substep_count"})),

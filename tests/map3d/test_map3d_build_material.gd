@@ -1,9 +1,9 @@
 extends GutTest
 ## The built terrain's material (tools/map3d/build_terrain.gd apply_material).
-## the build wrote its shader parameters BEFORE switching dual
-## scaling on, so the dual-scale uniforms did not exist yet and were saved as
-## null — the shader then ran its own defaults (the cliff, at 0.3x, from
-## 100-170 m) and the grass was never dual-scaled.
+## The build must switch dual scaling on BEFORE it writes its shader
+## parameters: until then the dual-scale uniforms do not exist and are saved
+## as null — the shader then runs its own defaults (the cliff, at 0.3x, from
+## 100-170 m) and the grass is never dual-scaled.
 
 const BuildTerrain := preload("res://tools/map3d/build_terrain.gd")
 const DUAL := ["dual_scale_far", "dual_scale_near", "dual_scale_reduction",
@@ -44,8 +44,8 @@ func test_no_committed_build_saves_a_null_shader_parameter() -> void:
 
 
 ## The committed build's tiles are build_terrain.gd's TEXTURES (by id): the
-## cliff's 533 m keeps the approved size while the shader's default
-## dual scaling drew it at 0.3x.
+## cliff's 533 m holds its size, where the shader's default dual scaling
+## would draw it at 0.3x.
 func test_committed_tiles_follow_the_textures_table() -> void:
 	var path := BuildTerrain.root() + "/terrain_assets.tres"  # the default pack's build
 	if not FileAccess.file_exists(path):

@@ -1,7 +1,5 @@
-"""Courier and spy design sheets (2026-09-28, spec
-2026-09-28-courier-art §1): every row of assets/imagegen/courier_design_prompts.csv
-on BOTH Z-Image Turbo and Qwen-Image-2512 fast (never klein,
-2026-09-28), 2 seeds each, to compare and pick one courier (C*)
+"""Courier and spy design sheets: every row of assets/imagegen/courier_design_prompts.csv
+on BOTH Z-Image Turbo and Qwen-Image-2512 fast, 2 seeds each, to compare and pick one courier (C*)
 and one spy (S*). The pick goes in the CSV's `picked` column as <tier>_s<n>.
 
   python3 tools/units3d/refs/gen_courier_designs.py            # the desktop tiers, all rows, 2 seeds

@@ -3,7 +3,7 @@ extends SceneTree
 ## file tools/import_azgaar.gd writes on import, for a pack that
 ## was imported before the sea had a distance field. Every pixel becomes its
 ## distance to the nearest land pixel in native px, capped at 255
-## (MapIndex.bake_sea_distance); SeaLayer's shader turns that into the four
+## (MapIndex.bake_sea_distance); Map3DLayerSea's shader turns that into the four
 ## sea bands. No autoloads needed:
 ##   /Applications/Godot.app/Contents/MacOS/Godot --headless --path . \
 ##     -s tools/bake_sea_distance.gd -- [--map ID]  (default: data/world/maps.csv is_default)

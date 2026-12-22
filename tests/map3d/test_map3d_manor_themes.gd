@@ -1,5 +1,5 @@
 extends SessionTest
-## MANORS on the 3D map (ECONOMY folded into it the same day): the ground wears each manor's house colour
+## MANORS on the 3D map: the ground wears each manor's house colour
 ## (ManorPalette) (a LUT the patched Terrain3D shader reads), the cell edges are ruled in, and a click on
 ## land picks the manor. The fixture world has no Terrain3D — the shader patch is skipped there — so these
 ## tests hold the LUT, the edges and the picking.
@@ -166,7 +166,7 @@ func test_hovering_a_manor_names_it_and_its_holder() -> void:
 		session.kernel.data.resolve_realm("player_realm"))
 
 
-# --- the output badges (ECONOMY's, folded into MANORS) -------
+# --- the output badges -------
 
 ## The busiest manor whose badge the fog still allows to show (Intel: a badge is a true output figure, so only a manor of a
 ## province the crown controls wears one) — every test below needs a manor
@@ -217,8 +217,8 @@ func test_output_badges_stand_over_the_working_manors() -> void:
 func test_badges_never_overlap() -> void:
 	var v := _view()
 	v.set_manor_theme("manors")
-	# 60000 m used to bring several manors into view; fogged (Intel), only the
-	# crown's own show badges now, so a wider or narrower view holds a
+	# Under the fog (Intel) only the
+	# crown's own manors show badges, so a wider or narrower view holds a
 	# different count depending on exactly how the culled ones overlap and
 	# get dropped (ManorBadges.place) — widen out until there are at least
 	# two to actually check against each other.
