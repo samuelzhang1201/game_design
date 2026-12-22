@@ -18,7 +18,7 @@ uniform float tint_mix = 0.0;
 uniform vec2 pack_origin = vec2(0.0);
 uniform float m_per_px = 50.0;
 uniform ivec2 lut_size = ivec2(128, 1);
-// The bake's field map (2026-09-19): RGB each field's own colour
+// The bake's field map: RGB each field's own colour
 // multiplier, A its strip direction; furrows up close, eased back far out.
 uniform highp sampler2D field_map : filter_linear, repeat_disable;
 uniform float field_m_per_texel = 40.0;
@@ -26,7 +26,7 @@ uniform float field_fade = 0.0;
 uniform float field_far_value = 1.0;
 uniform float field_fade_near_m = 15000.0;
 uniform float field_fade_far_m = 60000.0;
-// The HEIGHTS heat (2026-09-19): the ground's world height ramped
+// The HEIGHTS heat: the ground's world height ramped
 // through the ground look's heat_ramp (sRGB, turned linear below).
 uniform float heat_mix = 0.0;
 uniform float heat_sea_y = 0.0;
@@ -37,7 +37,7 @@ uniform vec4 heat_c2 = vec4(1.0);
 uniform vec4 heat_c3 = vec4(1.0);
 uniform vec4 heat_c4 = vec4(1.0);
 uniform vec4 heat_c5 = vec4(1.0);
-// The WOODS (look route 2026-09-30): tools/map3d/bake_trees.py's woods.png,
+// The WOODS: tools/map3d/bake_trees.py's woods.png,
 // R the canopy's share of a 40 m texel, G its conifer share. Under the drawn
 // clumps the floor darkens toward the canopy (wood_floor); far out, where no
 // clump is drawn, the canopy itself carries the wood (wood_far), mottled.
@@ -52,7 +52,7 @@ uniform float wood_mottle_m = 180.0;
 uniform float wood_mottle = 0.5;
 uniform vec4 wood_broadleaf = vec4(0.18, 0.26, 0.12, 1.0);
 uniform vec4 wood_conifer = vec4(0.12, 0.2, 0.13, 1.0);
-// The weather (spec 2026-09-29-weather-visuals): Map3DWeatherField's
+// The weather: Map3DWeatherField's
 // (wet, mud, snow, overcast) for this spell and the next, blended by
 // weather_blend; texel = weather_step_px pack px; colours raw sRGB.
 uniform highp sampler2D weather_now : filter_linear, repeat_disable;
@@ -229,8 +229,8 @@ const TINTED_ALBEDO := """vec3 base_albedo = mat.albedo_height.rgb * color_map.r
 		heat = mix(heat, heat_c4.rgb, clamp(t - 3.0, 0.0, 1.0));
 		heat = mix(heat, heat_c5.rgb, clamp(t - 4.0, 0.0, 1.0));
 		// The stops are the palette's sRGB bytes, passed raw (a Color uniform
-		// goes straight through under GL Compatibility): turned linear here,
-		// as the LUT is above, after the ramp is blended in sRGB like the 2D map.
+		// goes straight through): turned linear here,
+		// as the LUT is above, after the ramp is blended in sRGB.
 		heat = mix(heat / 12.92, pow((heat + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), heat));
 		tinted = mix(tinted, heat, heat_mix);
 	}
