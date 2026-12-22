@@ -10710,7 +10710,7 @@ msgstr[0] "\nCooldown: {n} day."
 msgstr[1] "\nCooldown: {n} days."
 
 msgid "ui.battle.current"
-msgstr "Current order: {order}. Formation: {formation}."
+msgstr "Current order: {order}."
 
 #. the battle screens' own lines (BattlePanel, BattleEncounterPanel; I18N step 22d4)
 msgid "ui.battle.decision"
@@ -11488,9 +11488,6 @@ msgstr "Family standing"
 msgid "ui.report.field_officers"
 msgstr "the field officers"
 
-msgid "ui.report.formation"
-msgstr "Formation: {formation}"
-
 msgid "ui.report.head"
 msgstr "{place} — {days} days (day {from}–{to})"
 
@@ -11534,8 +11531,8 @@ msgstr "{count} people released as civilians."
 msgid "ui.report.reported_regiment"
 msgstr "The reported regiment"
 
-msgid "ui.report.section.formation"
-msgstr "FORMATION AND COMMAND"
+msgid "ui.report.section.command"
+msgstr "COMMAND"
 
 msgid "ui.report.section.outcome"
 msgstr "OUTCOME AND FAMILY TIES"
@@ -12651,9 +12648,6 @@ msgstr "{task} against {target}"
 
 msgid "ui.war.folio.task_failed"
 msgstr "Failed: {task} — {why}"
-
-msgid "ui.war.folio.task_formed"
-msgstr "{task} in {formation}"
 
 msgid "ui.war.folio.task_pending"
 msgstr "Pending: {task} — courier riding."
