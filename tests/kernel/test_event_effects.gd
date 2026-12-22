@@ -171,3 +171,57 @@ func test_a_decree_of_no_law_or_no_value_changes_nothing() -> void:
 	var before := SaveLoad.state_hash(s)
 	assert_eq(EventEffects.apply("decree:no_such_law:on; decree:grain_ration:feast", s, data), [])
 	assert_eq(SaveLoad.state_hash(s), before)
+
+## The way back from `leave_court`: the court finds the person again, and no
+## seat comes back with them. One who never left is no news.
+func test_return_court_brings_a_person_home() -> void:
+	assert_eq(EventEffects.apply("return_court:char_lady_ysolde:home", s, data), [], "she never left")
+	EventEffects.apply("leave_court:char_lady_ysolde:sent north; leave_court:chancellor:the book was his", s, data)
+	assert_eq(EventEffects.apply("return_court:char_lady_ysolde:home for the funeral; return_court:char_chancellor:forgiven", s, data),
+		[{"kind": "return_court", "character_id": "char_lady_ysolde", "reason": "home for the funeral"},
+		{"kind": "return_court", "character_id": "char_chancellor", "reason": "forgiven"}])
+	assert_has(LocationSystem.occupants(data, s, "royal_apartments"), "char_lady_ysolde")
+	assert_does_not_have((s.characters["char_lady_ysolde"] as Character).flags, Character.LEFT_COURT)
+	assert_false(s.council.has("chancellor"), "a seat is given, not kept")
+	assert_eq(SaveLoad.state_hash(GameState.from_dict(s.to_dict())), SaveLoad.state_hash(s))
+
+## A death of age or illness: the person goes from the court and from every
+## office, and a commander's one place in his regiment is a death on its roster
+## and in the province he came from. It happens once, and nobody comes back.
+func test_die_takes_a_person_from_court_and_command() -> void:
+	var who := "char_lord_malvern"
+	var code := __command_of(who)
+	assert_ne(code, "", "he commands at the start")
+	var cohort: MilitaryCohort = s.military_cohorts[(s.military_rosters[code] as UnitRoster).commander_cohort_id]
+	var id := cohort.id
+	var people := __people_of(cohort)
+	assert_eq(MapManors.house_voice(data, s, "Malvern"), who)
+	assert_eq(EventEffects.apply("die:%s:he was old" % who, s, data),
+		[{"kind": "die", "character_id": who, "seat": "", "reason": "he was old"}])
+	var c: Character = s.characters[who]
+	assert_true(c.is_dead())
+	assert_has(c.flags, Character.LEFT_COURT)
+	assert_eq(c.attribute_log[-1]["reason"], "he was old")
+	assert_eq((s.military_rosters[code] as UnitRoster).commander_id, "", "the regiment has no commander")
+	assert_eq(s.military_cohorts[id].dead, 1)
+	assert_eq(__people_of(s.military_cohorts[id]), people - 1, "his province counts him")
+	assert_false(Msg.is_ok(MilitaryCommanders.candidate_error(data, s, who)), "nobody appoints him")
+	var heir := MapManors.house_voice(data, s, "Malvern")
+	assert_true(heir != "" and heir != who, "another of the house speaks for it")
+	assert_eq(EventEffects.apply("die:%s:again; return_court:%s:walks again" % [who, who], s, data), [])
+	assert_eq(SaveLoad.state_hash(GameState.from_dict(s.to_dict())), SaveLoad.state_hash(s))
+
+func test_a_minister_who_dies_leaves_his_seat_empty() -> void:
+	assert_eq(EventEffects.apply("die:chaplain:a fever", s, data),
+		[{"kind": "die", "character_id": "char_chaplain", "seat": "chaplain", "reason": "a fever"}])
+	assert_false(s.council.has("chaplain"))
+	assert_does_not_have(LocationSystem.occupants(data, s, "council_chamber"), "char_chaplain")
+
+func __command_of(who: String) -> String:
+	for code: String in s.military_rosters:
+		if (s.military_rosters[code] as UnitRoster).commander_id == who:
+			return code
+	return ""
+
+func __people_of(cohort: MilitaryCohort) -> int:
+	return int(WorldLedger.value_of(data, s, MilitaryPopulation.path(cohort.source_province, cohort.source_population_field)))

@@ -2049,6 +2049,99 @@ msgstr "Nobody stops them. By the end of the month there is a reader in every ma
 msgid "council.template.event_c0_26h_take_readers.any.0.text"
 msgstr "Nineteen people are taken up in a week, in four towns, all of them with their shoes in their hands. The cells were not built for so many. On the next market day the steps are empty, and the whole square stands and looks at them."
 
+msgid "council.template.event_c0_30_bury_it.any.0.text"
+msgstr "You close his eyes, and then the window. The Chaplain asks whether he said anything at the end, and you tell him that he spoke of the crown. It is the truth. You do not sleep that night, or much on the next one."
+
+msgid "council.template.event_c0_30_read_it_out.any.0.text"
+msgstr "It is read out before noon, from the step where he once set the crown on your head. Nora stands at the back and does not move. The Queen sits with both hands on the arms of her chair, and learns what she cost. When the herald has finished nobody looks at him, or at either of them. They look at you, and you can see them working out how long a king may go without knowing a thing."
+
+msgid "council.template.event_c0_30_tell_nora.any.0.text"
+msgstr "She hears all of it standing. She asks whether the Queen knew, and you say no, and it is the only time that her face changes. Then she asks whether you did. She believes you, you think. She will come to the funeral, she says. Somebody ought to be there who knows what is being buried."
+
+msgid "council.template.event_c0_31_speak.any.0.text"
+msgstr "You say that he found a prince with no head for figures, and taught him four. It is not much, said aloud, and the old women at the back cry at it. You leave one thing out. Nobody asks you what it is."
+
+msgid "council.template.event_c0_31_supper.any.0.text"
+msgstr "You set his work out on the table between the dishes, and by the time the cheese comes round it has been shared out. The Marshal has the lords' quarrels, the Steward has the letters, and the Chaplain has eleven old servants whom nobody knew that he was keeping. Nobody sits in the chair at your right hand. They have all noticed it."
+
+msgid "council.template.event_c0_31_tomas.any.0.text"
+msgstr "He speaks well. He always has. He calls Malvern a man who knew the price of a crown, and he stops there for a moment and looks at the box, and several of your lords nod. On the way out of the churchyard you see how many of them are walking beside him."
+
+msgid "council.template.event_c0_31c_ask_words.any.0.text"
+msgstr "He could refuse, and you watch him think of it. Then he says them. He does not sing them. There are eight lines, and he says them to your face, in a voice with no tune in it. Nobody cheers. But when you have mounted again they make way for you, and the way is wider than it needs to be."
+
+msgid "council.template.event_c0_31c_clear_street.any.0.text"
+msgstr "It takes the guard a quarter of an hour. The cooper would like to be paid for his block. By Sunday the song has four new verses, and Corvin swears, to anybody who asks, that he did not write one of them."
+
+msgid "council.template.event_c0_31c_ride_on.any.0.text"
+msgstr "They let you through. Nobody calls out, and nobody takes off a hat. When you are as far as the gate the tune begins again behind you, and this time there are words."
+
+msgid "council.template.event_c0_31f_purse.any.0.text"
+msgstr "He catches it in his hat without missing the rhyme. Then, because the whole street has watched him do it, he gives it to the nearest child, who is the only one there with nothing to say."
+
+msgid "council.template.event_c0_31f_table.any.0.text"
+msgstr "He sings it in the hall that night, stores and all, and he watches the lords' end of the table while he does it. Some of them are beating time. Your brother says that it is a pretty tune, and asks who paid for it."
+
+msgid "council.template.event_c0_31g_purse.any.0.text"
+msgstr "He weighs it in his hand. The crown has put in, he tells the street, and somebody had better write it down. It is the best laugh of the day, and he lets it run before he takes up the verse again."
+
+msgid "council.template.event_c0_31g_table.any.0.text"
+msgstr "He sings it in the hall that night, and he leaves nothing out. When he comes to the line about the crown's corn he turns to you, as the street did, and so does the whole table. It is quite a short line."
+
+msgid "council.template.event_c0_31n_speak.any.0.text"
+msgstr "You say that he found a prince with no head for figures, and taught him four. It is not much, said aloud, and the old women at the back cry at it. You leave one thing out. Nobody asks you what it is."
+
+msgid "council.template.event_c0_31n_supper.any.0.text"
+msgstr "You set his work out on the table between the dishes, and by the time the cheese comes round it has been shared out. The Marshal has the lords' quarrels, the Steward has the letters, and the Chaplain has eleven old servants whom nobody knew that he was keeping. Nobody sits in the chair at your right hand. They have all noticed it."
+
+msgid "council.template.event_c0_31n_tomas.any.0.text"
+msgstr "He speaks well. He always has. He calls Malvern a man who knew the price of a crown, and he stops there for a moment and looks at the box, and several of your lords nod. On the way out of the churchyard you see how many of them are walking beside him."
+
+msgid "council.template.event_c0_31q_ask_her.any.0.text"
+msgstr "She tells you at once, and that is worse. He said that he was sorry about her mother. There are not many at court who have ever said it, she tells you. Then she asks you which of the gravediggers it was."
+
+msgid "council.template.event_c0_31q_leave_it.any.0.text"
+msgstr "He bows, and folds the paper, and puts it back inside his coat. He does not put it on the fire. You are meant to notice that, and you do."
+
+msgid "council.template.event_c0_31q_watch.any.0.text"
+msgstr "It is three hundred gold, for a man in the Duke's stables and another wherever the princess happens to be. They send in a paper every week. So far it has been about horses."
+
+msgid "council.template.event_c0_31s_send_home.any.0.text"
+msgstr "They had brought the cart, and they had not expected to be allowed to use it. The young men of his house walk beside it with their hats on. At the bend in the road one of them takes his off, and you cannot tell from there which of you it is for."
+
+msgid "council.template.event_c0_31s_stay.any.0.text"
+msgstr "It takes the better part of an hour. The six men have never been watched at it by a king, and they make a very neat job of it. When you look up the council has gone in, and Nora has not."
+
+msgid "council.template.event_c0_31s_supper.any.0.text"
+msgstr "You set his work out on the table between the dishes, and by the time the cheese comes round it has been shared out. The Marshal has the lords' quarrels, the Steward has the letters, and the Chaplain has eleven old servants whom nobody knew that he was keeping. Nobody sits in the chair at your right hand. They have all noticed it."
+
+msgid "council.template.event_c0_31sn_send_home.any.0.text"
+msgstr "They had brought the cart, and they had not expected to be allowed to use it. The young men of his house walk beside it with their hats on. At the bend in the road one of them takes his off, and you cannot tell from there which of you it is for."
+
+msgid "council.template.event_c0_31sn_stay.any.0.text"
+msgstr "It takes the better part of an hour. The six men have never been watched at it by a king, and they make a very neat job of it. When you look up the council has gone in, and Nora has not."
+
+msgid "council.template.event_c0_31sn_supper.any.0.text"
+msgstr "You set his work out on the table between the dishes, and by the time the cheese comes round it has been shared out. The Marshal has the lords' quarrels, the Steward has the letters, and the Chaplain has eleven old servants whom nobody knew that he was keeping. Nobody sits in the chair at your right hand. They have all noticed it."
+
+msgid "council.template.event_c0_31t_speak.any.0.text"
+msgstr "You say that he found a prince with no head for figures, and taught him four. It is not much, said aloud, and the old women at the back cry at it. You leave one thing out. Nora, beside you, hears you leave it out."
+
+msgid "council.template.event_c0_31t_supper.any.0.text"
+msgstr "You set his work out on the table between the dishes, and by the time the cheese comes round it has been shared out. The Marshal has the lords' quarrels, the Steward has the letters, and the Chaplain has eleven old servants whom nobody knew that he was keeping. Nobody sits in the chair at your right hand. They have all noticed it."
+
+msgid "council.template.event_c0_31t_tomas.any.0.text"
+msgstr "He speaks well. He always has. He calls Malvern a man who knew the price of a crown, and he stops there for a moment and looks at the box, and several of your lords nod. On the way out of the churchyard you see how many of them are walking beside him."
+
+msgid "council.template.event_c0_31tn_speak.any.0.text"
+msgstr "You say that he found a prince with no head for figures, and taught him four. It is not much, said aloud, and the old women at the back cry at it. You leave one thing out. Nora, beside you, hears you leave it out."
+
+msgid "council.template.event_c0_31tn_supper.any.0.text"
+msgstr "You set his work out on the table between the dishes, and by the time the cheese comes round it has been shared out. The Marshal has the lords' quarrels, the Steward has the letters, and the Chaplain has eleven old servants whom nobody knew that he was keeping. Nobody sits in the chair at your right hand. They have all noticed it."
+
+msgid "council.template.event_c0_31tn_tomas.any.0.text"
+msgstr "He speaks well. He always has. He calls Malvern a man who knew the price of a crown, and he stops there for a moment and looks at the box, and several of your lords nod. On the way out of the churchyard you see how many of them are walking beside him."
+
 msgid "council.template.event_ev_01_accept.any.0.text"
 msgstr "You accept them with thanks. Somewhere in the hall, someone decides you are the humble sort."
 
@@ -5012,6 +5105,483 @@ msgstr "an alewife taken up for reading aloud"
 
 msgid "data.chapter_choice.c0_26h.take_readers.label"
 msgstr "Take up everyone who climbs the steps"
+
+msgid "data.chapter_choice.c0_30.bury_it.effects.2"
+msgstr "he sleeps badly since the old man died"
+
+msgid "data.chapter_choice.c0_30.bury_it.effects.3"
+msgstr "asked what the old man had said and was told half of it"
+
+msgid "data.chapter_choice.c0_30.bury_it.effects.4"
+msgstr "old age and a long illness"
+
+msgid "data.chapter_choice.c0_30.bury_it.label"
+msgstr "Close the window, and let him take it with him"
+
+msgid "data.chapter_choice.c0_30.read_it_out.effects.10"
+msgstr "her mother's death read out before the whole court"
+
+msgid "data.chapter_choice.c0_30.read_it_out.effects.11"
+msgstr "told before the whole court what her marriage had cost"
+
+msgid "data.chapter_choice.c0_30.read_it_out.effects.12"
+msgstr "the name of his house read out in the hall"
+
+msgid "data.chapter_choice.c0_30.read_it_out.effects.13"
+msgstr "old age and a long illness"
+
+msgid "data.chapter_choice.c0_30.read_it_out.effects.9"
+msgstr "the crown was bought with a queen's death and the hall has heard it"
+
+msgid "data.chapter_choice.c0_30.read_it_out.label"
+msgstr "Have it read out in the hall, and take back his honours"
+
+msgid "data.chapter_choice.c0_30.tell_nora.effects.3"
+msgstr "told the truth by her father himself"
+
+msgid "data.chapter_choice.c0_30.tell_nora.effects.4"
+msgstr "her mother died to pay for his crown"
+
+msgid "data.chapter_choice.c0_30.tell_nora.effects.5"
+msgstr "the Queen never knew what the match was bought with"
+
+msgid "data.chapter_choice.c0_30.tell_nora.effects.6"
+msgstr "old age and a long illness"
+
+msgid "data.chapter_choice.c0_30.tell_nora.label"
+msgstr "Tell Nora, before anybody else can"
+
+msgid "data.chapter_choice.c0_31.speak.effects.0"
+msgstr "the king spoke over the man who crowned him"
+
+msgid "data.chapter_choice.c0_31.speak.effects.1"
+msgstr "the king spoke over the old lord himself"
+
+msgid "data.chapter_choice.c0_31.speak.effects.2"
+msgstr "the man who cost him a crown praised over his grave"
+
+msgid "data.chapter_choice.c0_31.speak.label"
+msgstr "Speak over him yourself"
+
+msgid "data.chapter_choice.c0_31.supper.effects.0"
+msgstr "a funeral supper for the council"
+
+msgid "data.chapter_choice.c0_31.supper.effects.1"
+msgstr "given the lords' quarrels to settle"
+
+msgid "data.chapter_choice.c0_31.supper.effects.2"
+msgstr "given the old man's letters to answer"
+
+msgid "data.chapter_choice.c0_31.supper.effects.3"
+msgstr "given the old man's pensioners to look after"
+
+msgid "data.chapter_choice.c0_31.supper.effects.4"
+msgstr "given the old man's correspondents"
+
+msgid "data.chapter_choice.c0_31.supper.effects.5"
+msgstr "the old man's work shared out and none of it offered to him"
+
+msgid "data.chapter_choice.c0_31.supper.label"
+msgstr "Take the council in to supper, and share out his work"
+
+msgid "data.chapter_choice.c0_31.tomas.effects.0"
+msgstr "asked to speak for the family before the whole court"
+
+msgid "data.chapter_choice.c0_31.tomas.effects.1"
+msgstr "the Duke let speak over the man who kept him from the throne"
+
+msgid "data.chapter_choice.c0_31.tomas.effects.2"
+msgstr "the old lord's rival let speak over him"
+
+msgid "data.chapter_choice.c0_31.tomas.effects.3"
+msgstr "the Duke spoke where the king might have"
+
+msgid "data.chapter_choice.c0_31.tomas.label"
+msgstr "Ask your brother to say the words"
+
+msgid "data.chapter_choice.c0_31c.ask_words.effects.0"
+msgstr "asked for the words by the man they were about"
+
+msgid "data.chapter_choice.c0_31c.ask_words.effects.1"
+msgstr "the king got down and asked for the words"
+
+msgid "data.chapter_choice.c0_31c.ask_words.effects.2"
+msgstr "the king told to his face in the High Street"
+
+msgid "data.chapter_choice.c0_31c.ask_words.effects.3"
+msgstr "the king on foot in a crowd like that one"
+
+msgid "data.chapter_choice.c0_31c.ask_words.label"
+msgstr "Get down, and ask him for the words"
+
+msgid "data.chapter_choice.c0_31c.clear_street.effects.0"
+msgstr "pulled off a cooper's block by the guard"
+
+msgid "data.chapter_choice.c0_31c.clear_street.effects.1"
+msgstr "the street cleared"
+
+msgid "data.chapter_choice.c0_31c.clear_street.effects.2"
+msgstr "the guard cleared a funeral song out of the High Street"
+
+msgid "data.chapter_choice.c0_31c.clear_street.effects.3"
+msgstr "the guard cleared a funeral song out of the High Street"
+
+msgid "data.chapter_choice.c0_31c.clear_street.label"
+msgstr "Clear the street"
+
+msgid "data.chapter_choice.c0_31c.ride_on.effects.0"
+msgstr "the king heard the tune and rode on"
+
+msgid "data.chapter_choice.c0_31c.ride_on.effects.1"
+msgstr "the king rode through the silence"
+
+msgid "data.chapter_choice.c0_31c.ride_on.label"
+msgstr "Ride on, and let them stand"
+
+msgid "data.chapter_choice.c0_31f.purse.effects.0"
+msgstr "a purse for the lament"
+
+msgid "data.chapter_choice.c0_31f.purse.effects.1"
+msgstr "a purse from the king's own hand"
+
+msgid "data.chapter_choice.c0_31f.purse.effects.2"
+msgstr "the king stopped to hear the song"
+
+msgid "data.chapter_choice.c0_31f.purse.label"
+msgstr "Throw him a purse, and ride on"
+
+msgid "data.chapter_choice.c0_31f.table.effects.0"
+msgstr "asked to sing at the king's table"
+
+msgid "data.chapter_choice.c0_31f.table.effects.1"
+msgstr "her bard heard at the king's table"
+
+msgid "data.chapter_choice.c0_31f.table.effects.2"
+msgstr "the street's own song sung in the king's hall"
+
+msgid "data.chapter_choice.c0_31f.table.effects.3"
+msgstr "the open stores sung at him across the table"
+
+msgid "data.chapter_choice.c0_31f.table.label"
+msgstr "Ask him to sing it at your table"
+
+msgid "data.chapter_choice.c0_31g.purse.effects.0"
+msgstr "a purse for the lament"
+
+msgid "data.chapter_choice.c0_31g.purse.effects.1"
+msgstr "a purse from the king's own hand"
+
+msgid "data.chapter_choice.c0_31g.purse.effects.2"
+msgstr "the king stopped to hear the song"
+
+msgid "data.chapter_choice.c0_31g.purse.label"
+msgstr "Throw him a purse, and ride on"
+
+msgid "data.chapter_choice.c0_31g.table.effects.0"
+msgstr "asked to sing at the king's table"
+
+msgid "data.chapter_choice.c0_31g.table.effects.1"
+msgstr "her bard heard at the king's table"
+
+msgid "data.chapter_choice.c0_31g.table.effects.2"
+msgstr "the street's own song sung in the king's hall"
+
+msgid "data.chapter_choice.c0_31g.table.effects.3"
+msgstr "a people that fed itself sung at him across the table"
+
+msgid "data.chapter_choice.c0_31g.table.label"
+msgstr "Ask him to sing it at your table"
+
+msgid "data.chapter_choice.c0_31n.speak.effects.0"
+msgstr "the king spoke over the man who crowned him"
+
+msgid "data.chapter_choice.c0_31n.speak.effects.1"
+msgstr "the king spoke over the old lord himself"
+
+msgid "data.chapter_choice.c0_31n.speak.effects.2"
+msgstr "the man who cost him a crown praised over his grave"
+
+msgid "data.chapter_choice.c0_31n.speak.effects.3"
+msgstr "home for the funeral and asked to stay"
+
+msgid "data.chapter_choice.c0_31n.speak.label"
+msgstr "Speak over him yourself"
+
+msgid "data.chapter_choice.c0_31n.supper.effects.0"
+msgstr "a funeral supper for the council"
+
+msgid "data.chapter_choice.c0_31n.supper.effects.1"
+msgstr "given the lords' quarrels to settle"
+
+msgid "data.chapter_choice.c0_31n.supper.effects.2"
+msgstr "given the old man's letters to answer"
+
+msgid "data.chapter_choice.c0_31n.supper.effects.3"
+msgstr "given the old man's pensioners to look after"
+
+msgid "data.chapter_choice.c0_31n.supper.effects.4"
+msgstr "given the old man's correspondents"
+
+msgid "data.chapter_choice.c0_31n.supper.effects.5"
+msgstr "the old man's work shared out and none of it offered to him"
+
+msgid "data.chapter_choice.c0_31n.supper.effects.6"
+msgstr "home for the funeral and asked to stay"
+
+msgid "data.chapter_choice.c0_31n.supper.label"
+msgstr "Take the council in to supper, and share out his work"
+
+msgid "data.chapter_choice.c0_31n.tomas.effects.0"
+msgstr "asked to speak for the family before the whole court"
+
+msgid "data.chapter_choice.c0_31n.tomas.effects.1"
+msgstr "the Duke let speak over the man who kept him from the throne"
+
+msgid "data.chapter_choice.c0_31n.tomas.effects.2"
+msgstr "the old lord's rival let speak over him"
+
+msgid "data.chapter_choice.c0_31n.tomas.effects.3"
+msgstr "the Duke spoke where the king might have"
+
+msgid "data.chapter_choice.c0_31n.tomas.effects.4"
+msgstr "home for the funeral and asked to stay"
+
+msgid "data.chapter_choice.c0_31n.tomas.label"
+msgstr "Ask your brother to say the words"
+
+msgid "data.chapter_choice.c0_31q.ask_her.effects.0"
+msgstr "her father had her watched at a graveside"
+
+msgid "data.chapter_choice.c0_31q.ask_her.effects.1"
+msgstr "his man given away"
+
+msgid "data.chapter_choice.c0_31q.ask_her.label"
+msgstr "Ask her what he wanted"
+
+msgid "data.chapter_choice.c0_31q.leave_it.effects.0"
+msgstr "a report brought in and put away again"
+
+msgid "data.chapter_choice.c0_31q.leave_it.label"
+msgstr "A man may speak to his niece"
+
+msgid "data.chapter_choice.c0_31q.watch.effects.0"
+msgstr "a watch on the Duke and the princess"
+
+msgid "data.chapter_choice.c0_31q.watch.effects.1"
+msgstr "his instinct backed with gold"
+
+msgid "data.chapter_choice.c0_31q.watch.label"
+msgstr "Have the two of them watched"
+
+msgid "data.chapter_choice.c0_31s.send_home.effects.0"
+msgstr "the old lord given back to his house"
+
+msgid "data.chapter_choice.c0_31s.send_home.effects.1"
+msgstr "he was let go home"
+
+msgid "data.chapter_choice.c0_31s.send_home.effects.2"
+msgstr "a sentence read out in the hall and softened at the gate"
+
+msgid "data.chapter_choice.c0_31s.send_home.label"
+msgstr "Let his own people take him home"
+
+msgid "data.chapter_choice.c0_31s.stay.effects.0"
+msgstr "the king stayed until the grave was filled"
+
+msgid "data.chapter_choice.c0_31s.stay.effects.1"
+msgstr "the king stayed until the grave was filled"
+
+msgid "data.chapter_choice.c0_31s.stay.effects.2"
+msgstr "her father stood by that grave to the end"
+
+msgid "data.chapter_choice.c0_31s.stay.label"
+msgstr "Stay until the grave is filled"
+
+msgid "data.chapter_choice.c0_31s.supper.effects.0"
+msgstr "a funeral supper for the council"
+
+msgid "data.chapter_choice.c0_31s.supper.effects.1"
+msgstr "given the lords' quarrels to settle"
+
+msgid "data.chapter_choice.c0_31s.supper.effects.2"
+msgstr "given the old man's letters to answer"
+
+msgid "data.chapter_choice.c0_31s.supper.effects.3"
+msgstr "given the old man's pensioners to look after"
+
+msgid "data.chapter_choice.c0_31s.supper.effects.4"
+msgstr "given the old man's correspondents"
+
+msgid "data.chapter_choice.c0_31s.supper.effects.5"
+msgstr "the old man's work shared out and none of it offered to him"
+
+msgid "data.chapter_choice.c0_31s.supper.label"
+msgstr "Take the council in to supper, and share out his work"
+
+msgid "data.chapter_choice.c0_31sn.send_home.effects.0"
+msgstr "the old lord given back to his house"
+
+msgid "data.chapter_choice.c0_31sn.send_home.effects.1"
+msgstr "he was let go home"
+
+msgid "data.chapter_choice.c0_31sn.send_home.effects.2"
+msgstr "a sentence read out in the hall and softened at the gate"
+
+msgid "data.chapter_choice.c0_31sn.send_home.effects.3"
+msgstr "home for the funeral and asked to stay"
+
+msgid "data.chapter_choice.c0_31sn.send_home.label"
+msgstr "Let his own people take him home"
+
+msgid "data.chapter_choice.c0_31sn.stay.effects.0"
+msgstr "the king stayed until the grave was filled"
+
+msgid "data.chapter_choice.c0_31sn.stay.effects.1"
+msgstr "the king stayed until the grave was filled"
+
+msgid "data.chapter_choice.c0_31sn.stay.effects.2"
+msgstr "her father stood by that grave to the end"
+
+msgid "data.chapter_choice.c0_31sn.stay.effects.3"
+msgstr "home for the funeral and asked to stay"
+
+msgid "data.chapter_choice.c0_31sn.stay.label"
+msgstr "Stay until the grave is filled"
+
+msgid "data.chapter_choice.c0_31sn.supper.effects.0"
+msgstr "a funeral supper for the council"
+
+msgid "data.chapter_choice.c0_31sn.supper.effects.1"
+msgstr "given the lords' quarrels to settle"
+
+msgid "data.chapter_choice.c0_31sn.supper.effects.2"
+msgstr "given the old man's letters to answer"
+
+msgid "data.chapter_choice.c0_31sn.supper.effects.3"
+msgstr "given the old man's pensioners to look after"
+
+msgid "data.chapter_choice.c0_31sn.supper.effects.4"
+msgstr "given the old man's correspondents"
+
+msgid "data.chapter_choice.c0_31sn.supper.effects.5"
+msgstr "the old man's work shared out and none of it offered to him"
+
+msgid "data.chapter_choice.c0_31sn.supper.effects.6"
+msgstr "home for the funeral and asked to stay"
+
+msgid "data.chapter_choice.c0_31sn.supper.label"
+msgstr "Take the council in to supper, and share out his work"
+
+msgid "data.chapter_choice.c0_31t.speak.effects.0"
+msgstr "the king spoke over the man who crowned him"
+
+msgid "data.chapter_choice.c0_31t.speak.effects.1"
+msgstr "the king spoke over the old lord himself"
+
+msgid "data.chapter_choice.c0_31t.speak.effects.2"
+msgstr "the man who cost him a crown praised over his grave"
+
+msgid "data.chapter_choice.c0_31t.speak.effects.3"
+msgstr "her mother's death left out of the speech"
+
+msgid "data.chapter_choice.c0_31t.speak.label"
+msgstr "Speak over him yourself"
+
+msgid "data.chapter_choice.c0_31t.supper.effects.0"
+msgstr "a funeral supper for the council"
+
+msgid "data.chapter_choice.c0_31t.supper.effects.1"
+msgstr "given the lords' quarrels to settle"
+
+msgid "data.chapter_choice.c0_31t.supper.effects.2"
+msgstr "given the old man's letters to answer"
+
+msgid "data.chapter_choice.c0_31t.supper.effects.3"
+msgstr "given the old man's pensioners to look after"
+
+msgid "data.chapter_choice.c0_31t.supper.effects.4"
+msgstr "given the old man's correspondents"
+
+msgid "data.chapter_choice.c0_31t.supper.effects.5"
+msgstr "the old man's work shared out and none of it offered to him"
+
+msgid "data.chapter_choice.c0_31t.supper.label"
+msgstr "Take the council in to supper, and share out his work"
+
+msgid "data.chapter_choice.c0_31t.tomas.effects.0"
+msgstr "asked to speak for the family before the whole court"
+
+msgid "data.chapter_choice.c0_31t.tomas.effects.1"
+msgstr "the Duke let speak over the man who kept him from the throne"
+
+msgid "data.chapter_choice.c0_31t.tomas.effects.2"
+msgstr "the old lord's rival let speak over him"
+
+msgid "data.chapter_choice.c0_31t.tomas.effects.3"
+msgstr "the Duke spoke where the king might have"
+
+msgid "data.chapter_choice.c0_31t.tomas.label"
+msgstr "Ask your brother to say the words"
+
+msgid "data.chapter_choice.c0_31tn.speak.effects.0"
+msgstr "the king spoke over the man who crowned him"
+
+msgid "data.chapter_choice.c0_31tn.speak.effects.1"
+msgstr "the king spoke over the old lord himself"
+
+msgid "data.chapter_choice.c0_31tn.speak.effects.2"
+msgstr "the man who cost him a crown praised over his grave"
+
+msgid "data.chapter_choice.c0_31tn.speak.effects.3"
+msgstr "her mother's death left out of the speech"
+
+msgid "data.chapter_choice.c0_31tn.speak.effects.4"
+msgstr "home for the funeral and asked to stay"
+
+msgid "data.chapter_choice.c0_31tn.speak.label"
+msgstr "Speak over him yourself"
+
+msgid "data.chapter_choice.c0_31tn.supper.effects.0"
+msgstr "a funeral supper for the council"
+
+msgid "data.chapter_choice.c0_31tn.supper.effects.1"
+msgstr "given the lords' quarrels to settle"
+
+msgid "data.chapter_choice.c0_31tn.supper.effects.2"
+msgstr "given the old man's letters to answer"
+
+msgid "data.chapter_choice.c0_31tn.supper.effects.3"
+msgstr "given the old man's pensioners to look after"
+
+msgid "data.chapter_choice.c0_31tn.supper.effects.4"
+msgstr "given the old man's correspondents"
+
+msgid "data.chapter_choice.c0_31tn.supper.effects.5"
+msgstr "the old man's work shared out and none of it offered to him"
+
+msgid "data.chapter_choice.c0_31tn.supper.effects.6"
+msgstr "home for the funeral and asked to stay"
+
+msgid "data.chapter_choice.c0_31tn.supper.label"
+msgstr "Take the council in to supper, and share out his work"
+
+msgid "data.chapter_choice.c0_31tn.tomas.effects.0"
+msgstr "asked to speak for the family before the whole court"
+
+msgid "data.chapter_choice.c0_31tn.tomas.effects.1"
+msgstr "the Duke let speak over the man who kept him from the throne"
+
+msgid "data.chapter_choice.c0_31tn.tomas.effects.2"
+msgstr "the old lord's rival let speak over him"
+
+msgid "data.chapter_choice.c0_31tn.tomas.effects.3"
+msgstr "the Duke spoke where the king might have"
+
+msgid "data.chapter_choice.c0_31tn.tomas.effects.4"
+msgstr "home for the funeral and asked to stay"
+
+msgid "data.chapter_choice.c0_31tn.tomas.label"
+msgstr "Ask your brother to say the words"
 
 msgid "data.chapter_choice.war_01.blame.effects.0"
 msgstr "blamed before the council for the fall of a town"

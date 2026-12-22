@@ -90,8 +90,8 @@ func _rows_for(tab: String) -> Array:
 	return []
 
 ## The noble houses of the player's own realm, richest first, then by name so
-## the order is stable. A house is a family_name shared by characters who live
-## in the realm the pack binds player_realm to — no separate table to keep in
+## the order is stable. A house is a family_name shared by living characters
+## of the realm the pack binds player_realm to — no separate table to keep in
 ## step with the roster.
 ##
 ## Standing is the mean opinion of the members who have one; the player has no
@@ -102,7 +102,7 @@ func _family_rows() -> Array:
 	var houses: Dictionary = {}
 	for id: String in session.kernel.state.characters:
 		var c: Character = session.kernel.state.characters[id]
-		if c.kingdom != realm or c.family_name == "":
+		if c.kingdom != realm or c.family_name == "" or c.is_dead():
 			continue
 		if not houses.has(c.family_name):
 			houses[c.family_name] = {"members": 0, "seats": [], "opinion": 0, "rated": 0}
