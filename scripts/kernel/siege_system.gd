@@ -236,6 +236,24 @@ static func at_town(repo: DataRepository, state: GameState, code: String, town: 
 	return dx * dx + dy * dy <= reach * reach
 
 
+## Whether the column stands at any town of the map (at_town). A town farther off
+## than the widest reach is passed over before the exact test.
+static func at_any_town(repo: DataRepository, state: GameState, code: String) -> bool:
+	if Units.record(state, code).is_empty():
+		return false
+	var widest_km := maxf(repo.bal("battle_contact_km"), repo.bal("army_spread_reach_m") / 1000.0)
+	for group: String in repo.army_town_reach:
+		widest_km = maxf(widest_km, float(repo.army_town_reach[group]))
+	var here := ArmyRoute.metres_to_pack(repo, Units.at_m(repo, state, code))
+	var far := widest_km * 1000.0 / ArmyRoute.metres_per_pack_px(repo) + 1.0   # a pixel over: positions are whole metres
+	for town: String in repo.burgs:
+		var b: Dictionary = repo.burgs[town]
+		if absf(float(b["x"]) - here.x) <= far and absf(float(b["y"]) - here.y) <= far \
+				and at_town(repo, state, code, town):
+			return true
+	return false
+
+
 ## Only a column actually stationed here contributes to investment or assault.
 static func deployed_at(repo: DataRepository, state: GameState, code: String, town: String) -> bool:
 	var e := Units.record(state, code)
