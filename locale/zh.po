@@ -1628,7 +1628,7 @@ msgid "council.template.event_ev_04_strangle.any.0.text"
 msgstr "鹦鹉被悄悄处置了，没来得及复述更糟的话。宫廷为它哀悼的程度，似乎超出了常理。"
 
 msgid "council.template.event_ev_05_channels.any.0.text"
-msgstr "你让此事走正当程序。首相满意地点头；寡妇的请愿书加入了高高的一摞。"
+msgstr "你吩咐此事照章办理。首相满意地点头；寡妇的请愿书落进了高高的一摞。"
 
 msgid "council.template.event_ev_05_hang.any.0.text"
 msgstr "你下令日落前绞死那名庄头，无需审判。村民欢呼。首相没有。"
@@ -3976,10 +3976,10 @@ msgid "data.event_choice.ev_04.strangle.label"
 msgstr "掐死它"
 
 msgid "data.event_choice.ev_05.channels.effects.0"
-msgstr "遵守了正当程序"
+msgstr "恪守规矩"
 
 msgid "data.event_choice.ev_05.channels.label"
-msgstr "让它走程序"
+msgstr "让她按规矩请愿"
 
 msgid "data.event_choice.ev_05.hang.effects.1"
 msgstr "未经审判"
@@ -3988,7 +3988,7 @@ msgid "data.event_choice.ev_05.hang.label"
 msgstr "不经审问，日落前绞死庄头"
 
 msgid "data.event_choice.ev_05.hear.effects.2"
-msgstr "绕过了程序"
+msgstr "坏了规矩"
 
 msgid "data.event_choice.ev_05.hear.label"
 msgstr "现在就听她说"
@@ -10723,7 +10723,7 @@ msgid "ui.recruit.new_unit_short"
 msgstr "新部队"
 
 msgid "ui.recruit.no_projects"
-msgstr "没有已付清的集结正在进行。"
+msgstr "眼下没有已付清的集结。"
 
 msgid "ui.recruit.paid"
 msgstr "募兵费用已付：{gold} 金。人员与装备正在集结。"
@@ -10732,7 +10732,7 @@ msgid "ui.recruit.project"
 msgstr "{name} · {status} · {worked} / {days} 天"
 
 msgid "ui.recruit.quote"
-msgstr "{gold} 金 · 一次付清\n{people} 人：平民 {commoners} · 贵族士兵 {nobles} · 含统领 {commander}\n粮食：每月 {food} · 每天 {daily}\n军饷：每月 {wages} 金\n战斗素质 {power_tenths}% · 纪律 {discipline_tenths}%\n集结：有效工期 {days} 天 · 若不中断，最早{date}\n此次购买不含粮食。"
+msgstr "{gold} 金 · 一次付清\n{people} 人：平民 {commoners} · 贵族士兵 {nobles} · 含统领 {commander}\n粮食：每月 {food} · 每天 {daily}\n军饷：每月 {wages} 金\n战斗素质 {power_tenths}% · 纪律 {discipline_tenths}%\n集结：需 {days} 天 · 若不中断，最早{date}\n此价不含粮食。"
 
 msgid "ui.recruit.reinforce"
 msgstr "补员 · {regiment}"
@@ -11023,7 +11023,7 @@ msgid "ui.scene.panels.army_recruitment_panel.frame.col.scroll.body.fields.townl
 msgstr "集结城镇"
 
 msgid "ui.scene.panels.army_recruitment_panel.frame.col.scroll.body.projects.text"
-msgstr "没有已付清的集结正在进行。"
+msgstr "眼下没有已付清的集结。"
 
 msgid "ui.scene.panels.army_recruitment_panel.frame.col.scroll.body.projectstitle.text"
 msgstr "已付清的集结"
@@ -13026,7 +13026,7 @@ msgid "card.field.serving"
 msgstr "为你效力"
 
 msgid "card.field.free_days"
-msgstr "无偿役期尚余"
+msgstr "无偿役期"
 
 msgid "card.field.army_house"
 msgstr "所属"
@@ -13107,7 +13107,7 @@ msgid "aid.occasion.marriage"
 msgstr "长公主出嫁"
 
 msgid "aid.occasion.other"
-msgstr "惯例之外的缘由"
+msgstr "惯例外的事由"
 
 msgid "house.reason.plot"
 msgstr "{kingdom}暗中资助：{gold} 金"
@@ -13184,7 +13184,7 @@ msgstr "赠礼 {gold} 金"
 
 msgid "card.order.tribute_set"
 msgid_plural "card.order.tribute_set"
-msgstr[0] "纳贡：每月 {gold} 金，共 {n} 个月"
+msgstr[0] "每月纳贡 {gold} 金，{n} 个月"
 
 msgid "card.order.tribute_end"
 msgstr "停止纳贡"
