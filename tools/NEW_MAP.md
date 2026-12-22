@@ -30,6 +30,10 @@ committed files byte for byte (checked 2026-09-18).
    re-import: diff `manors.csv` and re-bake `world_cell_index.png`
    (`tools/bake_manors.gd`, step 3 below) deliberately, and expect a
    one-time manor renumber rather than assuming re-import is a no-op.
+   The opening armies change too: two regiments added to
+   `military/regiments.csv` by hand are lost, and others move (#839).
+   Until both are fixed, change `beria`'s export and the one table by hand,
+   the same way.
 3. `G -s tools/bake_manors.gd -- --map <id>` — manor names and the cell
    index. **Always after the import**: the importer's own cell index and
    manors differ in a few cells; this bake is the one the game reads.
@@ -60,7 +64,10 @@ fix the `.import` — do not "fix" the test.
 - `realm_bindings.csv` — which kingdom is `player_realm`, `raider_realm`,
   `neighbor_realm`, `empire_realm`. The authored story assumes the raider
   lies west of the player, the neighbour north, and the player borders all
-  three: pick kingdoms that fit, or the prose will read wrong.
+  three: pick kingdoms that fit, or the prose will read wrong. It also needs
+  the neighbour to be no one's vassal and the raider to open neither an Enemy
+  nor bound by treaty: where the export says otherwise, change the state's
+  `diplomacy` in the export, both ways, and import again.
 - `house_bindings.csv` — each court family's provinces (the crown's is the
   capital's province alone).
 - `map_info.csv` comes from the import (its `lat_n` / `lat_s` / `lon_w` /

@@ -2,7 +2,7 @@ kingdom_code,other_code,stance
 irongate,corwyn,Enemy
 irongate,farhold,Neutral
 irongate,kelvarn,Suspicion
-irongate,brackmoor,Suzerain
+irongate,brackmoor,Neutral
 irongate,yorwald,Neutral
 irongate,valmoor,Neutral
 corwyn,irongate,Enemy
@@ -23,7 +23,7 @@ kelvarn,farhold,Suspicion
 kelvarn,brackmoor,Suspicion
 kelvarn,yorwald,Suspicion
 kelvarn,valmoor,Neutral
-brackmoor,irongate,Vassal
+brackmoor,irongate,Neutral
 brackmoor,corwyn,Enemy
 brackmoor,farhold,Neutral
 brackmoor,kelvarn,Suspicion
