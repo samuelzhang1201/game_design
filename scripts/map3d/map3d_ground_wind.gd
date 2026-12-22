@@ -78,8 +78,8 @@ vec2 wd_waves(float along, float across, float wm, float fw) {
 	float gust = smoothstep(wind_gust_cover, wind_gust_cover + 0.3,
 		wx_noise(vec2(along / (wm * wind_gust_len), y / wind_gust_width) + vec2(5.3, 2.1)));
 	float aa = 1.0 - smoothstep(0.12, 0.3, fw);
-	// LIGHT crests over grass left as it is: a darkened trough far out read
-	// as cloud shadow (critic 2026-09-30)
+	// LIGHT crests over grass left as it is: a darkened trough far out reads
+	// as cloud shadow
 	return vec2((crest - 0.12) * 1.25 * gust * aa, gust);
 }
 """
@@ -127,8 +127,8 @@ const STAGE := """	if (wind_on > 0.0) {
 				// bent into the tangent-space normal NORMAL_MAP packs just
 				// below: the laid-over grass turns toward or away from the sun.
 				// Same masks, storm and distance fade as wd_t, not its colour
-				// amplitudes. (The wave's slope instead was a thin line at
-				// each crest front, a few pixels: never seen, 2026-10-12.)
+				// amplitudes. (The wave's slope instead is a thin line at
+				// each crest front, a few pixels: never seen.)
 				float wd_lay = max(wd_sown, wd_grass) * wd_k * wd_storm * mix(1.0, wind_far_amp, wd_far);
 				float wd_bend = clamp(wd_lay * max(wd_val, 0.0) * wind_tilt, 0.0, 0.6);
 				vec3 wd_tg = normalize(cross(w_normal, vec3(0.0, 0.0, 1.0)));
