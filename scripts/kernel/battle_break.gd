@@ -74,9 +74,20 @@ static func draw(repo: DataRepository, state: GameState, battle: Dictionary) -> 
 		var entry := Units.record(state, code)
 		if String(entry.get("order", "")) != ArmySystem.ORDER_MARCH:
 			BattleRetreat.fall_back(repo, state, code, battle)
-		entry.erase("battle_retreat")
-		entry.erase("withdrawal_cause")
 		let_go(repo, state, code, battle["def"])
+
+
+## A battle that ends lets go of everybody still on his way out of it: nobody carries a withdrawal
+## out of the battle he withdrew from.
+static func let_leavers_go(repo: DataRepository, state: GameState, battle: Dictionary) -> void:
+	for side: String in BattleSystem.SIDES:
+		for code: String in battle[side]:
+			var entry := Units.record(state, code)
+			var fleeing: bool = bool(entry.get("battle_retreat", false)) or battle.get("broken", {}).has(code)
+			entry.erase("battle_retreat")
+			entry.erase("withdrawal_cause")
+			if fleeing and ArmySystem.fit_count(repo, state, code) > 0:
+				let_go(repo, state, code, battle["def" if side == "att" else "att"])
 
 
 ## `code` got away from `foes`: it enters no battle for `battle_disengage_days`.

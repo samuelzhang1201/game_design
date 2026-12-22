@@ -168,8 +168,13 @@ static func absorb(repo: DataRepository, state: GameState, survivor: Dictionary,
 			survivor.unit_formations[code] = _copy(gone.formations[side_old])
 	for side: String in BattleSystem.SIDES:
 		survivor[side] = _dedupe(survivor[side])
+	# a unit that broke in one of the two and has since come to stand in the other fights on
+	var stood: Array = (survivor["att"] + survivor["def"]).filter(func(code: String) -> bool:
+		return not (gone if moved.has(code) else survivor).get("broken", {}).has(code))
 	_fold_dicts(survivor, gone, ["personnel_entries", "unit_entries", "unit_formations", "reserves",
 		"abandoned_supplies", "event_checks", "broken"])
+	for code: String in stood:
+		survivor.get("broken", {}).erase(code)
 	_fold_lists(survivor, gone, ["reinforcement_evidence", "withdrawal_costs", "event_modifiers", "event_reinforcements",
 		"event_reinforcements_consumed", "report_events", "family_changes"])
 	for key: String in ["personnel_entries", "unit_entries"]:   # the side an entry names is the merged battle's

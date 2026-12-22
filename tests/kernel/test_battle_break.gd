@@ -267,3 +267,61 @@ func test_a_unit_halted_before_a_foe_has_no_refuge() -> void:
 	var entry := Units.record(f["state"], f["theirs"][0])
 	entry.merge({"battle_retreat": true, "order": ArmySystem.ORDER_GARRISON, "halted_by": f["ours"][0]}, true)
 	assert_false(BattleRetreat.at_refuge(f["state"], f["theirs"][0]))
+
+
+## A field of three a side whose first defender breaks on the first day.
+func _one_broken() -> Dictionary:
+	_one_tier(0, 0)
+	var f := _field(3, 3)
+	Units.record(f["state"], f["ours"][0])["morale"] = 0
+	_day(f)
+	return f
+
+
+func test_no_order_turns_back_a_unit_that_broke() -> void:
+	var f := _one_broken()
+	var s: GameState = f["state"]
+	var entry := Units.record(s, f["ours"][0])
+	var before := entry.duplicate(true)
+	s.battle_orders["w"] = {"id": "w", "status": "pending", "targets": [], "reserved_gold": 0,
+		"request": {"id": "w", "battle_id": 1, "side": "def", "kind": "hold", "params": {"regiment": f["ours"][1]}}}
+	assert_eq(BattleOrders.deliver(repo, s, "w")["status"], "delivered")
+	assert_eq(entry, before, "it runs on")
+	assert_true(bool(entry["battle_retreat"]))
+
+
+func test_a_battle_that_ends_lets_go_of_those_still_fleeing() -> void:
+	var f := _one_broken()
+	var s: GameState = f["state"]
+	f["battle"]["rounds"] = 9
+	var ends := _day(f).filter(func(event: Dictionary) -> bool: return event["kind"] == "end")
+	assert_eq(ends.map(func(event: Dictionary) -> String: return event["why"]), ["rounds"])
+	for code: String in f["ours"] + f["theirs"]:
+		var entry := Units.record(s, code)
+		assert_false(entry.has("battle_retreat") or entry.has("withdrawal_cause"), code)
+	assert_true(Units.record(s, f["ours"][0]).has("let_go_until"), "no foe draws it in while it runs")
+
+
+func test_a_broken_unit_with_nowhere_to_run_is_out_where_it_stands() -> void:
+	_one_tier(0, 0)
+	var f := _field(1, 1)
+	var s: GameState = f["state"]
+	var code := String(f["theirs"][0])
+	repo.burgs = {}
+	Units.record(s, code)["morale"] = 0
+	var at := Units.at_m(repo, s, code)
+	var events: Array = []
+	for day: int in 2:
+		events.append_array(_day(f))
+	var ends := events.filter(func(event: Dictionary) -> bool: return event["kind"] == "end")
+	assert_eq(ends.map(func(event: Dictionary) -> String: return event["why"]), ["rout_attacker"])
+	assert_eq(Units.at_m(repo, s, code), at)
+	assert_true(Units.record(s, code).has("let_go_until"))
+
+
+func test_a_unit_that_broke_does_not_come_back_to_the_battle() -> void:
+	var f := _one_broken()
+	var code := String(f["ours"][0])
+	(f["battle"]["def"] as Array).erase(code)
+	Units.record(f["state"], code)["morale"] = 80
+	assert_false(BattleContacts.join(repo, f["state"], 1, code, "def"))

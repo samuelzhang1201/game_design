@@ -440,7 +440,7 @@ static func __quiet_day_ends(repo: DataRepository, state: GameState, b: Dictiona
 	var withdrawing := false
 	for side: String in SIDES:
 		for code: String in b[side]:
-			withdrawing = withdrawing or bool(Units.record(state, code).get("battle_retreat", false))
+			withdrawing = withdrawing or BattleEngagement.leaving(state, b, code)
 	var met := SIDES.all(func(side: String) -> bool: return not BattleRounds.participants(repo, state, b, side).is_empty())
 	if not met or not withdrawing or closing:
 		b.erase("quiet_since")
@@ -452,7 +452,7 @@ static func __quiet_day_ends(repo: DataRepository, state: GameState, b: Dictiona
 	for side: String in SIDES:
 		for code: String in b[side]:
 			var entry := Units.record(state, code)
-			if not bool(entry.get("battle_retreat", false)):
+			if not BattleEngagement.leaving(state, b, code):
 				continue
 			entry.erase("battle_retreat")
 			entry.erase("withdrawal_cause")
@@ -483,6 +483,7 @@ static func close(repo: DataRepository, state: GameState, b: Dictionary, why: St
 	events.append({"kind": "end", "battle_id": int(b["id"]), "why": why, "winner": winner,
 		"att": att.duplicate(), "def": def.duplicate(), "rounds": int(b["rounds"]), "town": String(b["town"]),
 		"place_x_m": int(b["place_x_m"]), "place_y_m": int(b["place_y_m"]), "left": left.duplicate(true)})
+	BattleBreak.let_leavers_go(repo, state, b)
 	b["report_outcome"] = {"why": why, "winner": winner, "town": String(b["town"])}
 	BattleReport.note(b, events)
 	BattleReport.snapshot(repo, state, int(b["id"]))

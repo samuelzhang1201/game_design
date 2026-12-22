@@ -18,8 +18,8 @@ static func day(repo: DataRepository, state: GameState, events: Array) -> void:
 
 
 ## The record's free stationed columns go in together, nearest to the town first, each against
-## the defender nearest to it, seat or camp: a camp in the way is stormed before the town behind
-## it. All of them fight one battle, up to battle_max_units a side; a defender nobody goes for
+## the defender nearest to it, seat or camp, whom fewer than battle_storm_columns already strike
+## (`__spread`): a camp in the way is stormed before the town behind it. All of them fight one battle, up to battle_max_units a side; a defender nobody goes for
 ## is not in it, and a column over the number waits its turn.
 static func __send(repo: DataRepository, state: GameState, id: String, events: Array) -> void:
 	var town := String(state.sieges[id]["town"])
@@ -30,14 +30,25 @@ static func __send(repo: DataRepository, state: GameState, id: String, events: A
 		func(c: String) -> bool: return Units.can_fight(repo, state, c))
 	for column: String in columns:
 		var battle := BattleContacts.battle_at(state, town)
-		var full: bool = not battle.is_empty() and (battle["def"] as Array).size() >= int(repo.bal("battle_max_units"))
-		for guard: String in __by_distance(repo, state, guards, Units.at_m(repo, state, column)):
+		if not battle.is_empty() and not BattleContacts.has_room(repo, state, battle, "att"):
+			break
+		var full: bool = not battle.is_empty() and not BattleContacts.has_room(repo, state, battle, "def")
+		for guard: String in __spread(repo, state, battle, __by_distance(repo, state, guards, Units.at_m(repo, state, column))):
 			var held := BattleSystem.battle_of(state, guard)
 			var inside: bool = not held.is_empty() and held == battle
 			if not inside and (full or not held.is_empty()):
 				continue
 			if __go_in(repo, state, battle, town, column, guard, events):
 				break
+
+
+## `guards` with those whom battle_storm_columns attackers of `battle` can strike moved to the end.
+static func __spread(repo: DataRepository, state: GameState, battle: Dictionary, guards: Array) -> Array:
+	var most := int(repo.bal("battle_storm_columns"))
+	var taken := guards.filter(func(guard: String) -> bool:
+		return (battle.get("att", []) as Array).filter(func(code: String) -> bool:
+			return BattleEngagement.reaches(repo, state, code, guard)).size() >= most)
+	return guards.filter(func(guard: String) -> bool: return not guard in taken) + taken
 
 
 ## `column` marches from its camp to the ground beside `guard`, front to him, and the two enter

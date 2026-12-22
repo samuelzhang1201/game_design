@@ -31,7 +31,6 @@ static func context(repo: DataRepository, state: GameState, battle: Dictionary, 
 	var out := {"width_m": 0, "terrain": "", "centre": "", "arms": [],
 		"morale": 100, "training": 100, "flanked": false, "missiles": false}
 	var narrow: PackedStringArray = String(repo.battle_formations.get("line", {}).get("narrow_terrains", "")).split("|", false)
-	var place := Vector2i(int(battle["place_x_m"]), int(battle["place_y_m"]))
 	var members: Array = battle[side] if unit == "" else [unit]
 	for code: String in members:
 		var reg := Units.row(repo, code, state)
@@ -44,7 +43,7 @@ static func context(repo: DataRepository, state: GameState, battle: Dictionary, 
 		out["training"] = mini(int(out["training"]), int(entry.get("training", 0)))
 		if ArmySystem.wounded_count(repo, state, code) > 0:
 			out["centre"] = "wounded:" + code
-		if not ArmySystem.is_foe(state, code) and Vector2(KingSystem.position(state)).distance_to(Vector2(place)) <= repo.bal("king_command_radius_m"):
+		if not ArmySystem.is_foe(state, code) and KingSystem.attends(repo, state, battle):
 			out["centre"] = "king"
 	var other := "def" if side == "att" else "att"
 	out["flanked"] = BattleEngagement.flanked(repo, state, battle, members)

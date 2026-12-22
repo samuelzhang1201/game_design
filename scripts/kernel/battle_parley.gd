@@ -106,16 +106,6 @@ static func accepts(repo: DataRepository, state: GameState, person: String, odds
 		or (c != null and __stat(c.attributes, "boldness") >= int(repo.bal("council_bold_min")))
 
 
-## The king stands within the command radius of any crown unit in the battle.
-static func king_present(repo: DataRepository, state: GameState, battle: Dictionary) -> bool:
-	var radius := int(repo.bal("king_command_radius_m"))
-	var king := Vector2(KingSystem.position(state))
-	for code: String in battle.get(crown_side(state, battle), []):
-		if king.distance_to(Vector2(Units.at_m(repo, state, code))) <= radius:
-			return true
-	return false
-
-
 ## The parley may be offered now: a formed, unfought field battle of two large lines
 ## in good order, with a champion on at least one side.
 static func due(repo: DataRepository, state: GameState, battle: Dictionary) -> bool:
@@ -166,7 +156,7 @@ static func offer(repo: DataRepository, state: GameState, battle_id: int) -> Dic
 	var id := int(battle["id"])
 	var decision := {"token": "parley:%d:%d" % [id, state.absolute_day()], "kind": KIND, "battle_id": id,
 		"step": "duel", "called": called, "choices": choices, "selected": ""}
-	if king_present(repo, state, battle):
+	if KingSystem.attends(repo, state, battle):
 		battle["rites"] = {"pending": decision}
 		return {"status": "blocked", "decision": decision.duplicate(true)}
 	var duel := __settle(repo, state, battle, decision, commander_choice(repo, state, battle, decision), false)

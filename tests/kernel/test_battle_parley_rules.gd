@@ -147,6 +147,6 @@ func test_present_near_any_own_unit_not_the_battle_place() -> void:
 	f.battle["place_x_m"] = at.x + 50000
 	f.state.king_state["x_m"] = at.x + radius - 100
 	f.state.king_state["y_m"] = at.y
-	assert_true(BattleParley.king_present(f.repo, f.state, f.battle))
+	assert_true(KingSystem.attends(f.repo, f.state, f.battle))
 	f.state.king_state["x_m"] = at.x + radius + 100
-	assert_false(BattleParley.king_present(f.repo, f.state, f.battle))
+	assert_false(KingSystem.attends(f.repo, f.state, f.battle))

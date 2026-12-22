@@ -108,18 +108,15 @@ static func side_for(state: GameState, b: Dictionary, code: String) -> String:
 ## Bring `code` into battle `battle_id` on `side` ("att" / "def"): refused
 ## (false) for an unknown battle or side, a battle whose round is still being
 ## written, a regiment with no state, one already in a battle, a side of the
-## other allegiance, a side that is beaten, and one with battle_max_units
-## regiments still fighting. A joiner halts, and takes an empty cell (BattleDeployment.lay_out).
+## other allegiance, one that broke in this battle, a side that is beaten, and
+## one without room (`has_room`). A joiner halts, and takes an empty cell (BattleDeployment.lay_out).
 static func join(repo: DataRepository, state: GameState, battle_id: int, code: String, side: String) -> bool:
 	var b := BattleSystem.battle_by_id(state, battle_id)
 	if b.is_empty() or not side in BattleSystem.SIDES or Units.record(state, code).is_empty() \
 			or not (b.get("pending_round", {}) as Dictionary).is_empty():
 		return false
 	if not BattleSystem.battle_of(state, code).is_empty() or side_for(state, b, code) != side \
-			or String(b.get("routed_side", "")) == side:
-		return false
-	if (b[side] as Array).filter(func(c: String) -> bool: return not BattleEngagement.leaving(state, b, c)).size() \
-			>= int(repo.bal("battle_max_units")):
+			or String(b.get("routed_side", "")) == side or b.get("broken", {}).has(code) or not has_room(repo, state, b, side):
 		return false
 	BattleRules.ensure_parties(b)   # an old save's default is taken before the newcomer is in the list
 	if b.has("parley"):   # the frozen terms are inherited: the reinforcement becomes a party
@@ -133,6 +130,12 @@ static func join(repo: DataRepository, state: GameState, battle_id: int, code: S
 	halt(state, code)
 	BattleDeployment.lay_out(repo, state, b)
 	return true
+
+
+## Whether `side` has fewer than battle_max_units units that are not leaving.
+static func has_room(repo: DataRepository, state: GameState, b: Dictionary, side: String) -> bool:
+	return (b[side] as Array).filter(func(c: String) -> bool: return not BattleEngagement.leaving(state, b, c)).size() \
+		< int(repo.bal("battle_max_units"))
 
 
 ## Find the day's contacts and start or join battles; fights no round.

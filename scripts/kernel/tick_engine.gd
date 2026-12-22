@@ -637,9 +637,7 @@ func _route_battle_reports(state: GameState, fights: Array) -> void:
 		for event: Dictionary in grouped_events:
 			if event.kind == "battle_event":
 				report.event_tokens.append(event.token)
-		var at := Vector2i(int(place.get("place_x_m", 0)), int(place.get("place_y_m", 0)))
-		var local := Units.within(KingSystem.position(state), at, int(data.bal("king_command_radius_m")))
-		if local:
+		if grouped_events.any(func(event: Dictionary) -> bool: return event.has("place_x_m") and KingSystem.attends(data, state, event)):
 			MissiveLog.add(data, state, MissiveLog.battle_payload(MissiveWriter.battle_report(data, state, grouped_events), report))
 			BattleEvents.receive_report(state, report)
 		else:

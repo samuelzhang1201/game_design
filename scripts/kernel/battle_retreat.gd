@@ -3,7 +3,9 @@ extends RefCounted
 ## How battles end for a side: a rout, a withdrawal or a retreat, the exits
 ## and the fall-back march, a call-off, and the battle's end.
 
-## The ways out of a battle after which a unit is let go for a while (BattleBreak.let_go).
+## The ways out of a battle after which a unit is let go for a while (BattleBreak.let_go), as is
+## whoever leaves with a foe still in contact and whoever leaves a town, whose reach is wider than
+## a unit's.
 const FLED: Array[String] = ["rout", "retreat", "evade"]
 
 
@@ -37,10 +39,10 @@ static func mark_rout(repo: DataRepository, state: GameState, battle: Dictionary
 
 static func stop_withdrawal(state: GameState, code: String) -> void:
 	var entry := Units.record(state, code)
+	entry.erase("withdrawal_cause")
 	if not bool(entry.get("battle_retreat", false)):
 		return
 	entry.erase("battle_retreat")
-	entry.erase("withdrawal_cause")
 	entry.erase("disengaging")
 	entry.erase("departure")
 	BattleContacts.halt(state, code)
@@ -110,20 +112,23 @@ static func exit_why(repo: DataRepository, state: GameState, code: String, odds:
 
 
 ## Whether a withdrawing unit's march is over where it was bound: at its refuge, or halted before a
-## unit of its own that stands there.
+## unit of its own that camps there and is not itself on the road.
 static func at_refuge(state: GameState, code: String) -> bool:
 	var entry := Units.record(state, code)
 	if not bool(entry.get("battle_retreat", false)) or String(entry.get("order", "")) == ArmySystem.ORDER_MARCH:
 		return false
 	var before := String(entry.get("halted_by", ""))
 	if before != "":
-		return ArmySystem.is_foe(state, before) == ArmySystem.is_foe(state, code)
+		return ArmySystem.is_foe(state, before) == ArmySystem.is_foe(state, code) \
+			and String(Units.record(state, before).get("order", "")) != ArmySystem.ORDER_MARCH \
+			and not bool(Units.record(state, before).get("battle_retreat", false))
 	return int(entry["x_m"]) == int(entry["dest_x_m"]) and int(entry["y_m"]) == int(entry["dest_y_m"])
 
 
 ## The units that leave today. A withdrawing one keeps its membership until it is actually apart
-## from the foe or has come to its refuge, where the pursuit stops and it camps. `odds`: code -> the odds it fought its round at; one that fought none has no odds
-## to run from.
+## from the foe or has come to its refuge, where the pursuit stops and it camps. A broken one with
+## nowhere to run is out of the battle where it stands. `odds`: code -> the odds it fought its
+## round at; one that fought none has no odds to run from.
 static func exits(repo: DataRepository, state: GameState, b: Dictionary, odds := {}) -> Array:
 	var left: Array = []
 	for side: String in BattleSystem.SIDES:
@@ -133,7 +138,8 @@ static func exits(repo: DataRepository, state: GameState, b: Dictionary, odds :=
 		var other := "def" if side == "att" else "att"
 		for code: String in codes:
 			var why := exit_why(repo, state, code, int(odds.get(code, 1000)))
-			var ordered_off: bool = BattleRounds.unit_action(repo, state, b, code)["kind"] == "retreat"
+			var broken: bool = b.get("broken", {}).has(code)
+			var ordered_off: bool = broken or BattleRounds.unit_action(repo, state, b, code)["kind"] == "retreat"
 			if TownMilitia.town_of(state, code) != "" and (why != "" or ordered_off):
 				# a militia leaves no other way: it breaks up where it stands
 				TownMilitia.disperse(repo, state, code)
@@ -141,21 +147,20 @@ static func exits(repo: DataRepository, state: GameState, b: Dictionary, odds :=
 			elif why in ["ordered", "evade", "retreat"] or (why == "" and ordered_off):
 				var entry := Units.record(state, code)
 				if not entry.has("withdrawal_cause"):
-					entry["withdrawal_cause"] = "withdrawn" if homeward(state, code) else (why if why != "" else "retreat")
+					entry["withdrawal_cause"] = "rout" if broken else ("withdrawn" if homeward(state, code) else (why if why != "" else "retreat"))
 				if at_refuge(state, code):
 					ArmyGround.settle(repo, state, code, Units.at_m(repo, state, code))
-				else:
-					start_retreat(repo, state, code, b)
-					if not separated(repo, state, code, b[other]):
-						keep.append(code)
-						continue
+				elif (start_retreat(repo, state, code, b) or not broken) and not separated(repo, state, code, b[other]):
+					keep.append(code)
+					continue
 				why = String(Units.record(state, code).get("withdrawal_cause", "withdrawn"))
 			if why == "":
 				keep.append(code)
 			else:
 				Units.record(state, code).erase("battle_retreat")
 				Units.record(state, code).erase("withdrawal_cause")
-				if why in FLED and ArmySystem.fit_count(repo, state, code) > 0:
+				if ArmySystem.fit_count(repo, state, code) > 0 and (why in FLED or String(b.get("town", "")) != "" \
+						or not separated(repo, state, code, b[other])):
 					BattleBreak.let_go(repo, state, code, b[other])
 				BattleLines.release(b, code)
 				BattleReport.leave(state, b, code)

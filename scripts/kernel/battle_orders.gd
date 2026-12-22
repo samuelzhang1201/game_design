@@ -159,7 +159,8 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Dicti
 			battle["actions"] = {}
 		if action in ["hold", "attack"]:
 			for code: String in battle[side]:
-				BattleRetreat.stop_withdrawal(state, code)
+				if not battle.get("broken", {}).has(code):   # no order turns back a unit that broke
+					BattleRetreat.stop_withdrawal(state, code)
 		if action == "attack":
 			for code: String in battle[side]:
 				battle.get("reserves", {}).erase(code)

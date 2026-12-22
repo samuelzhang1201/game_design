@@ -271,3 +271,11 @@ func test_merge_keeps_an_absorbed_units_place_pursuit_and_charge() -> void:
 	assert_eq(Units.at_m(f.repo, f.state, f.p2), at, "the merge moves nobody")
 	assert_eq(int(BattleTaskSystem.current(f.state, f.p2).pursuit.route_m), 77)
 	assert_eq(f.state.regiments[f.p2].charge, {"ready_day": 39})
+
+
+func test_a_unit_that_broke_in_one_battle_and_stands_in_the_other_fights_on() -> void:
+	var f := _fixture()
+	f.b1["broken"] = {f.p2: 6, f.f1: 6}
+	BattleMerge.day(f.repo, f.state)
+	assert_eq(f.state.battles.size(), 1)
+	assert_eq(f.state.battles[0]["broken"], {f.f1: 6})
