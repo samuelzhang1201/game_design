@@ -25,6 +25,15 @@ static func provinces_of(repo: DataRepository, state: GameState, family: String)
 	out.sort()
 	return out
 
+## provinces_of for every holder at once: holder -> its provinces, sorted.
+static func provinces_by_holder(repo: DataRepository, state: GameState) -> Dictionary:
+	var out := {}
+	for code: String in __provinces(repo, state):
+		(out.get_or_add(MapManors.controller_of(repo, state, code), []) as Array).append(code)
+	for holder: String in out:
+		(out[holder] as Array).sort()
+	return out
+
 ## Seeds each house that has no record with the gold its towns hold; leaves
 ## the others alone.
 static func ensure(repo: DataRepository, state: GameState) -> void:

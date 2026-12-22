@@ -12,9 +12,7 @@ extends RefCounted
 ##
 ## Reads are synchronous. `state` and `data` are read directly; a computed
 ## read goes through `query(kind, args)`. Nothing outside this folder writes
-## what the kernel holds, by any route: between two steps the state is
-## sealed with a hash, and a write in between fails the next step (debug
-## builds and tests).
+## what the kernel holds, by any route (the write seal, below, checks it).
 ##
 ## The kernel sees no seconds and no threads: time advances only by the
 ## `advance_day` / `next_tick` commands, and every caller is on the main
@@ -51,8 +49,7 @@ var revision: int:
 	get: return __revision
 var __revision := 0
 
-## Whether the write seal is checked: on in debug builds (the editor and the
-## test suite), off in release.
+## Whether the write seal runs. Off in release: it hashes the whole state twice a step.
 static var check_writes := OS.is_debug_build()
 
 var __inbound: Array[Dictionary] = []
@@ -65,12 +62,14 @@ var __queries: Dictionary = {}
 var __changed := false
 ## The pending decision as last announced (the `decision` event).
 var __announced_decision: Dictionary = {}
-## The hash the state was sealed with at the end of the last step, and that
-## step's number; __sealed is false when nothing is sealed (no state).
+## Whether a day is part-way through (advance_day with `parts`).
+var __day_running := false
+## The reply of a day another command ran to its end, for the next `advance_day`.
+var __day_ended: Dictionary = {}
 var __seal := 0
 var __sealed := false
 var __sealed_at := 0
-## The save form the seal was taken from, to name what an outside write changed.
+## Kept beside the hash only to name the fields an outside write changed.
 var __sealed_form: Dictionary = {}
 
 
@@ -117,12 +116,15 @@ func post(kind: StringName, args: Array = []) -> int:
 ## Runs every command queued so far, in the order posted. A command posted
 ## while the step runs waits for the next step.
 func step() -> void:
-	__check_seal()
+	if not __day_running:
+		__check_seal()
 	__steps += 1
 	var batch := __inbound
 	__inbound = []
 	for cmd: Dictionary in batch:
 		__changed = false
+		if __day_running and cmd["kind"] != &"advance_day":
+			__day_ended = __advance_day()
 		var reply: Variant = (__commands[cmd["kind"]] as Callable).callv(cmd["args"])
 		# A command's events go out before its reply, so whoever handles the
 		# reply already sees what the events changed (the clock's holds).
@@ -130,7 +132,8 @@ func step() -> void:
 		__outbound.append({"id": cmd["id"], "kind": cmd["kind"], "reply": reply})
 		if __changed:
 			__revision += 1
-	__seal_state()
+	if not __day_running:
+		__seal_state()
 
 ## The outbound queue, emptied: replies `{id, kind, reply}` in the order their
 ## commands ran, and events `{id: 0, kind, payload}` where they were raised.
@@ -171,8 +174,9 @@ func __announce_decision() -> void:
 
 
 # --- The write seal -------------------------------------------------------------
+# Catches code outside the kernel writing the state without a command: the state
+# is hashed as a step ends and compared as the next begins.
 
-## The state's fingerprint: its save form, hashed.
 func __fingerprint() -> int:
 	return hash(state.to_dict())
 
@@ -183,7 +187,7 @@ func __seal_state() -> void:
 		__seal = hash(__sealed_form)
 		__sealed_at = __steps
 
-## The fields (and, for a table, its entries) an outside write changed.
+## The first few changed fields; for a table, its changed entries.
 func __changed_fields() -> Array:
 	var now := state.to_dict()
 	var out: Array = []
@@ -202,7 +206,7 @@ func __changed_fields() -> Array:
 			out.append(key)
 	return out.slice(0, 8)
 
-## Whether the state differs from its seal (tests/kernel/test_kernel_queue.gd).
+## For tests: the check without the assertion.
 func seal_broken() -> bool:
 	return __sealed and state != null and __fingerprint() != __seal
 
@@ -215,7 +219,7 @@ func __check_seal() -> void:
 	assert(false, ("kernel state written from outside the kernel between step %d and step %d: "
 		+ "only kernel commands may write it (KERNEL_INTERFACE.md §1); changed: %s") % [__sealed_at, __steps + 1, what])
 	push_error("kernel state written from outside the kernel after step %d; changed: %s" % [__sealed_at, what])
-	__seal_state()   # report each outside write once
+	__seal_state()   # so one outside write is reported once
 
 
 # --- Campaign -------------------------------------------------------------------
@@ -237,6 +241,8 @@ func __begin_reign(reign: GameState, how: String) -> void:
 	state = reign
 	engine = TickEngine.new(data) if reign != null else null
 	current_report = null
+	__day_running = false
+	__day_ended = {}
 	__last_error_detail = ""
 	__changed = true
 	__event(&"reign_began", how)
@@ -305,11 +311,23 @@ func __restart() -> void:
 ## missives_from, day_start, idled, hazards}. A day that stops short replies
 ## its status, error and the raw pending `decision`; a kernel error also
 ## raises `day_stopped`.
-func __advance_day() -> Dictionary:
+##
+## With `parts` > 0 it runs that many parts of the day (TickEngine.resolve_day)
+## and replies {status: "running"} until the last; the revision moves only then.
+## Any other command first runs the rest of the day, so no order and no save
+## meets half a day; the next `advance_day` then gives that day's reply.
+func __advance_day(parts := 0) -> Dictionary:
+	if not __day_ended.is_empty():
+		var reply := __day_ended
+		__day_ended = {}
+		return reply
 	var ended := state.absolute_day()
 	var now := {"tick": state.tick, "day": state.day, "missive_id": state.next_missive_id,
 		"works": state.manor_works.duplicate(true)}
-	var result := engine.resolve_day(state)
+	var result := engine.resolve_day(state, false, parts)
+	__day_running = result["status"] == "running"
+	if __day_running:
+		return {"status": "running"}
 	__changed = true
 	if result["status"] != "complete":
 		if result["status"] == "error":

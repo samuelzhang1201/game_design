@@ -6,6 +6,10 @@ var actions: ActionSystem
 var suggestions: SuggestionGenerator
 var events: EventSystem
 var last_month_report: TickReport
+## The day running in parts (resolve_day's `parts`): its transaction, null between days.
+var __parts_tx: Variant = null
+## The next piece of the phase under way (__run_pieces); 0 between phases.
+var __piece := 0
 
 func _init(d: DataRepository) -> void:
 	data = d
@@ -42,7 +46,14 @@ func resolve_decision(state: GameState, token: String, choice: String) -> Dictio
 
 ## close_month retains advance()'s one-day-plus-month snapshot contract.
 ## Once begun, the saved transaction decides whether this day closes a month.
-func resolve_day(state: GameState, close_month := false) -> Dictionary:
+## `parts` > 0 runs that many parts (a phase, a piece of a long one, or one tactical substep) and
+## replies {"status": "running"} while the day has more; 0 runs it to its end.
+## A day run in parts ends as the same day run whole.
+func resolve_day(state: GameState, close_month := false, parts := 0) -> Dictionary:
+	if __parts_tx != null and is_same(__parts_tx, state.day_resolution):
+		return __run_phases(state, parts)   # what opens a day is not run again between its parts
+	__parts_tx = null
+	__piece = 0
 	# Where a fresh day starts, before anything moves: kept in the day's own
 	# journal as "start", so the day's news (works crossing a milestone, the
 	# letters that came) is measured from it even across a pause and a save.
@@ -74,18 +85,33 @@ func resolve_day(state: GameState, close_month := false) -> Dictionary:
 		journal["missive_start"] = state.next_missive_id
 	last_month_report = null
 	_restore_day_outputs(tx)
+	return __run_phases(state, parts)
+
+
+## The day's phases from its cursor on: to the end, to a decision, or for `parts` parts.
+func __run_phases(state: GameState, parts: int) -> Dictionary:
+	var tx := state.day_resolution
+	var journal: Dictionary = tx["journal"]
+	__parts_tx = null
+	var left := parts
 	while int(tx["phase_cursor"]) < DayResolution.PHASES.size():
 		if not (tx.get("pending_decision", {}) as Dictionary).is_empty():
 			return {"status": "blocked", "decision": tx["pending_decision"].duplicate(true), "journal": journal.duplicate(true)}
 		var cursor := int(tx["phase_cursor"])
-		var outcome := _resolve_phase(state, tx, DayResolution.PHASES[cursor])
-		_restore_day_outputs(tx)
+		var outcome := _resolve_phase(state, tx, DayResolution.PHASES[cursor], parts > 0)
+		if outcome.get("status", "") != "running":   # a phase under way keeps what it gathered
+			_restore_day_outputs(tx)
 		if outcome.get("status", "") == "error":
 			return outcome
 		if bool(outcome.get("blocked", false)) or outcome.get("status", "") == "blocked":
 			return {"status": "blocked", "decision": tx["pending_decision"].duplicate(true), "journal": journal.duplicate(true)}
-		tx["phase_cursor"] = cursor + 1
-		tx["phase"] = DayResolution.PHASES[mini(cursor + 1, DayResolution.PHASES.size() - 1)]
+		if outcome.get("status", "") != "running":
+			tx["phase_cursor"] = cursor + 1
+			tx["phase"] = DayResolution.PHASES[mini(cursor + 1, DayResolution.PHASES.size() - 1)]
+		left -= 1
+		if left == 0 and int(tx["phase_cursor"]) < DayResolution.PHASES.size():
+			__parts_tx = tx
+			return {"status": "running"}
 	var out := {"status": "complete", "journal": journal.duplicate(true),
 		"ended": int(tx.get("absolute_day", tx["day"])), "ticked": bool(tx["month_end"]) or bool(tx.get("settle_month_compat", false)), "report": last_month_report}
 	state.day_resolution = {}
@@ -136,7 +162,8 @@ func _save_host_events(journal: Dictionary, saved_events: Array) -> void:
 	journal["reports"] = reports
 
 
-func _resolve_phase(state: GameState, tx: Dictionary, phase: String) -> Dictionary:
+## One phase; with `in_parts` the tactical substeps and the pieces of a long phase run one a call ({"status": "running"} while more are left).
+func _resolve_phase(state: GameState, tx: Dictionary, phase: String, in_parts := false) -> Dictionary:
 	var journal: Dictionary = tx["journal"]
 	match phase:
 		"WORKS":
@@ -170,16 +197,20 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String) -> Dictiona
 		"COURIERS":
 			journal["couriers"] = CourierSystem.ride_day(data, state)
 		"AI_AND_SCOUT":
-			day_ai = EnemyAi.step_day(data, state)
-			day_ai.append_array(EnemyAi.think_day(data, state))
-			HouseLevies.defend_day(data, state)
-			for m: Dictionary in EnemyAi.warnings(data, state):
-				MissiveLog.add(data, state, m)
-			_save_host_events(journal, day_ai)
+			return __run_pieces([
+				func() -> void:
+					day_ai = EnemyAi.step_day(data, state)
+					day_ai.append_array(EnemyAi.think_day(data, state)),
+				func() -> void: HouseLevies.defend_day(data, state),
+				func() -> void:
+					for m: Dictionary in EnemyAi.warnings(data, state):
+						MissiveLog.add(data, state, m)
+					_save_host_events(journal, day_ai),
+			], in_parts)
 		"SIGHTING_AND_INTEL_REFRESH":
 			Sighting.scout_day(data, state)
 		"FIXED_TACTICAL_SUBSTEPS":
-			return _resolve_battles(state, tx)
+			return _resolve_battles(state, tx, in_parts)
 		"SIEGES":
 			day_siege = SiegeSystem.settle_day(data, state, day_battles)
 			journal["sieges"] = day_siege.duplicate(true)
@@ -198,16 +229,22 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String) -> Dictiona
 			CampSystem.finish_day(data, state, state.absolute_day())
 			Sighting.update(data, state)
 		"SUPPLY_AND_CONDUCT":
-			day_supply = SupplyLines.set_out_events(day_couriers)
-			day_supply.append_array(SupplyLines.day_step(data, state))
-			ArmyStores.eat_day(data, state)
-			EnemyHostMarch.eat_day(data, state)
-			ArmyStores.hunger_day(data, state)
-			day_conduct = ArmyConduct.day_step(data, state)
-			RecruitmentSystem.step_day(data, state)
-			day_supply.append_array(SupplyLines.warn_day(data, state))
-			journal["supply"] = day_supply.duplicate(true)
-			journal["conduct"] = day_conduct.duplicate(true)
+			return __run_pieces([
+				func() -> void:
+					day_supply = SupplyLines.set_out_events(day_couriers)
+					day_supply.append_array(SupplyLines.day_step(data, state)),
+				func() -> void:
+					ArmyStores.eat_day(data, state)
+					EnemyHostMarch.eat_day(data, state),
+				func() -> void: ArmyStores.hunger_day(data, state),
+				func() -> void:
+					day_conduct = ArmyConduct.day_step(data, state)
+					RecruitmentSystem.step_day(data, state),
+				func() -> void:
+					day_supply.append_array(SupplyLines.warn_day(data, state))
+					journal["supply"] = day_supply.duplicate(true)
+					journal["conduct"] = day_conduct.duplicate(true),
+			], in_parts)
 		"DAILY_ECONOMY":
 			RealmEconomy.step_day(data, state)
 			HouseContract.step_day(data, state)
@@ -227,8 +264,9 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String) -> Dictiona
 				MissiveLog.add(data, state, MissiveWriter.conduct_dispatch(data, state, day_conduct))
 		"MONTH_END_IF_NEEDED":
 			if bool(tx.get("month_end", false)) or bool(tx.get("settle_month_compat", false)):
-				last_month_report = _settle_month(state)
-				last_month_report.finished_works = journal["works"].duplicate(true)
+				var pieces := __month_pieces(state)
+				pieces.append(func() -> void: last_month_report.finished_works = journal["works"].duplicate(true))
+				return __run_pieces(pieces, in_parts)
 		"CALENDAR":
 			if not bool(tx.get("month_end", false)) and not bool(tx.get("settle_month_compat", false)):
 				state.day = mini(int(tx["day"]) + 1, Calendar.DAYS_PER_TICK)
@@ -237,7 +275,18 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String) -> Dictiona
 	return {"blocked": false}
 
 
-func _resolve_battles(state: GameState, tx: Dictionary) -> Dictionary:
+## Runs a phase's pieces in order from the one it is at; with `in_parts` one a call.
+func __run_pieces(pieces: Array[Callable], in_parts: bool) -> Dictionary:
+	while __piece < pieces.size():
+		pieces[__piece].call()
+		__piece += 1
+		if in_parts and __piece < pieces.size():
+			return {"status": "running"}
+	__piece = 0
+	return {"blocked": false}
+
+
+func _resolve_battles(state: GameState, tx: Dictionary, in_parts := false) -> Dictionary:
 	var journal: Dictionary = tx["journal"]
 	if not tx.has("over_battle_ids"):
 		tx["over_battle_ids"] = []
@@ -311,6 +360,8 @@ func _resolve_battles(state: GameState, tx: Dictionary) -> Dictionary:
 		tx["battle_step"] = ""
 		tx["substep_battle_ids"] = []
 		tx["substep_index"] = int(tx["substep_index"]) + 1
+		if in_parts and int(tx["substep_index"]) < int(tx["substep_count"]):
+			return {"status": "running"}
 	BattleSystem.finish_day(data, state)
 	return {"blocked": false}
 
@@ -642,7 +693,27 @@ func advance(state: GameState) -> TickReport:
 
 
 func _settle_month(state: GameState) -> TickReport:
-	var r := TickReport.new()
+	for piece: Callable in __month_pieces(state):
+		piece.call()
+	return last_month_report
+
+
+## The month's settlement, in order, into a new `last_month_report`.
+func __month_pieces(state: GameState) -> Array[Callable]:
+	return [
+		func() -> void:
+			last_month_report = TickReport.new()
+			__month_goods(state, last_month_report),
+		func() -> void: __month_towns(state),
+		func() -> void: ArmySystem.settle_month(data, state),   # wounded return, morale drifts toward what the stores just refilled allow, training grows
+		func() -> void: __month_houses(state, last_month_report),
+		func() -> void: __month_laws(state, last_month_report),
+		func() -> void: __month_supply(state),
+		func() -> void: __month_turn(state, last_month_report),
+	]
+
+
+func __month_goods(state: GameState, r: TickReport) -> void:
 	# The month that just ended is settled BEFORE the tick moves: its lines
 	# are the month's own (growth of tick t), and the ledger reasons carry
 	# its tick.
@@ -672,6 +743,9 @@ func _settle_month(state: GameState) -> TickReport:
 	# (ForeignCourts.settle_month) and for next month's loans.
 	for l: Dictionary in MarketSystem.settle_month(data, state):
 		_apply(r, state.metrics, String(l["metric"]), float(int(l["delta"])), l["reason"])
+
+
+func __month_towns(state: GameState) -> void:
 	# The provinces' wealth tiers are settled with the month: state, so
 	# no reader's timing can decide what a spy's report says.
 	Intel.settle_wealth_tiers(data, state)
@@ -689,10 +763,9 @@ func _settle_month(state: GameState) -> TickReport:
 	# tick's too: a house may open the reign ill-disposed.
 	if not began_withholding.is_empty():
 		MissiveLog.add(data, state, MissiveWriter.dues_withheld(data, state, began_withholding))
-	# The regiments' month (morale): wounded return, morale drifts toward
-	# what the stores just refilled allow, training grows (the supplies are
-	# eaten daily).
-	ArmySystem.settle_month(data, state)
+
+
+func __month_houses(state: GameState, r: TickReport) -> void:
 	# What a house remembers of the month's service and pay, after the pay.
 	HouseLevies.settle_month(data, state)
 	# A house's regiments pass with the province they were raised from
@@ -708,6 +781,9 @@ func _settle_month(state: GameState) -> TickReport:
 	# and wounds. Once per advance: once a month, the reign's opening tick
 	# included (no unit has foraged then).
 	ArmyConduct.settle_units(data, state)
+
+
+func __month_laws(state: GameState, r: TickReport) -> void:
 	# The camp laws' month: each realm line scaled by the share of the
 	# host's men under its value.
 	for l: Dictionary in LawEffects.month_lines(data, state):
@@ -719,6 +795,9 @@ func _settle_month(state: GameState) -> TickReport:
 	# pays this month.
 	for l: Dictionary in DevelopmentSystem.month_lines(data, state):
 		_apply(r, state.metrics, String(l["metric"]), float(l["delta"]), l["reason"])
+
+
+func __month_supply(state: GameState) -> void:
 	# The marshal's month: his
 	# report, his skims banked, the lines' counters reset.
 	var supply_rows := SupplyLines.settle_month(data, state)
@@ -726,6 +805,10 @@ func _settle_month(state: GameState) -> TickReport:
 		MissiveLog.add(data, state, MissiveWriter.marshal_report(data, state, state.tick, supply_rows))
 	# The hazards take their month's toll.
 	month_hazard_news = Hazards.settle_regiments(data, state)
+
+
+## The tick moves; what follows belongs to the month that begins.
+func __month_turn(state: GameState, r: TickReport) -> void:
 	state.tick += 1
 	state.day = 1
 	month_hazard_news.append_array(Hazards.settle_month(data, state))
@@ -752,7 +835,6 @@ func _settle_month(state: GameState) -> TickReport:
 	r.concerns = ConcernScanner.scan(state, data, treasury_income)
 	r.suggestions = suggestions.generate(state, r.concerns)
 	r.event = events.roll(state).duplicate(true)
-	return r
 
 ## The month's settlement: the tax of the crown's own manors to the lord's
 ## purse, the dues of every house of the realm to the crown's treasury

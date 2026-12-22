@@ -200,10 +200,23 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 		for pc: Variant in mine:
 			invest[pc] = SiegeSystem.investing(repo, state, String(pc))
 			storm[pc] = SiegeSystem.storming(repo, state, String(pc))
+	# Most pairs stand far apart: one glance passes them over. A crown siege reads its
+	# record, not the distance, so then every pair is read in full.
+	var near := {}   # _near_bounds, laid again after a contact acted on
 	for fc: Variant in theirs:
 		var f := String(fc)
 		var held_off := siege_town_of(repo, state, f)
-		for pc: Variant in mine:
+		var f_m := Units.at_m(repo, state, f)
+		var f_px := ArmyRoute.position_of(repo, state, Units.row(repo, f, state))
+		for i: int in mine.size():
+			if not crown_sieges:
+				if near.is_empty():
+					near = _near_bounds(repo, state, mine, now, scan)
+				var apart: Vector2i = f_m - (near["at_m"] as Array[Vector2i])[i]
+				if apart.x * apart.x + apart.y * apart.y > reach * reach \
+						and f_px.distance_to((near["town_px"] as PackedVector2Array)[i]) > (near["town_reach"] as PackedFloat64Array)[i]:
+					continue
+			var pc: Variant = mine[i]
 			var p := String(pc)
 			if held_off != "" and String(garrisons[pc]) == held_off:
 				continue    # a besieged town's garrison waits for the assault
@@ -267,6 +280,9 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 				continue    # a refusal moves nothing: the reads stand
 			fields = null
 			read.clear()
+			near.clear()
+			f_m = Units.at_m(repo, state, f)
+			f_px = ArmyRoute.position_of(repo, state, Units.row(repo, f, state))
 			now.clear()
 			touch.clear()
 			foe_px.clear()
@@ -274,6 +290,30 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 			guards.clear()
 	_reinforce(repo, state, mine + theirs, reach, events, refused)
 	state.contact_refused = refused
+
+
+## What passes a far pair over (detect), by place in `mine`: `at_m` where each unit stands,
+## `town_px` the town it garrisons and `town_reach` how far from it a foe can touch it, pack px
+## (-1 with no town). Fills `now` with the towns.
+static func _near_bounds(repo: DataRepository, state: GameState, mine: Array, now: Dictionary, scan: Dictionary) -> Dictionary:
+	var at_m: Array[Vector2i] = []
+	var town_px := PackedVector2Array()
+	var town_reach := PackedFloat64Array()
+	var touch_px := float(scan["touch_bound_m"]) / float(scan["metres_per_px"])
+	for pc: Variant in mine:
+		var p := String(pc)
+		if not now.has(pc):
+			now[pc] = ArmyGround.garrison_town(repo, state, p)
+		var town := String(now[pc])
+		at_m.append(Units.at_m(repo, state, p))
+		if town == "":
+			town_px.append(Vector2.ZERO)
+			town_reach.append(-1.0)
+			continue
+		var b: Dictionary = repo.burgs[town]
+		town_px.append(Vector2(float(b["x"]), float(b["y"])))
+		town_reach.append(maxf(ArmyTerrain.town_reach_px(repo, b), touch_px) + 1.0)
+	return {"at_m": at_m, "town_px": town_px, "town_reach": town_reach}
 
 
 ## A free unit within `reach` of a row of a live field battle that already holds its

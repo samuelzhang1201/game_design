@@ -318,6 +318,8 @@ static func defend_day(repo: DataRepository, state: GameState) -> void:
 	var stance := func(c: String) -> String: return BattleSystem.stance_of(state, c)
 	var in_lands := func(c: String, lands: Array) -> bool:
 		return LedgerLinks.province_now(repo, state, {"regiment_code": c}) in lands
+	# a quiet realm asks no house for its provinces: they are dear to work out
+	var held := {} if seen.is_empty() else HouseContract.provinces_by_holder(repo, state)
 	for family: String in HouseContract.houses(repo, state):
 		var free: Array = regiments_of(repo, state, family).filter(func(c: String) -> bool:
 			var entry: Dictionary = state.regiments[c]
@@ -325,7 +327,7 @@ static func defend_day(repo: DataRepository, state: GameState) -> void:
 				and ArmyGround.seated_in(repo, state, c) == "" and not engaged(repo, state, c))
 		if free.is_empty():
 			continue
-		var lands := HouseContract.provinces_of(repo, state, family)
+		var lands: Array = held.get(family, [])
 		var foes: Array = seen.filter(func(c: String) -> bool: return in_lands.call(c, lands))
 		var inside: Array = []
 		if not foes.is_empty():

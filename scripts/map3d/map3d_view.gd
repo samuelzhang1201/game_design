@@ -104,8 +104,9 @@ var __feed := Map3DFeed.new()
 
 ## Feed the view (MapScreen.feed_from, the title) before its world loads; after,
 ## this sets the context's fields too.
-func feed(state_fn: Callable, clock_fn := Callable(), day_fn := Callable(), revision_fn := Callable()) -> Map3DView:
-	__feed.take(state_fn, clock_fn, day_fn, revision_fn)
+func feed(state_fn: Callable, clock_fn := Callable(), day_fn := Callable(), revision_fn := Callable(),
+		settling_fn := Callable()) -> Map3DView:
+	__feed.take(state_fn, clock_fn, day_fn, revision_fn, settling_fn)
 	if _ctx != null:
 		__feed.apply(_ctx)
 	return self
@@ -352,14 +353,17 @@ func _process(delta: float) -> void:
 	if Engine.is_editor_hint(): return
 	if _loaded:
 		_rig.step(delta)
+	# half a day's changes are not drawn: the pieces wait the few frames it takes
+	var live := _loaded and not _ctx.game.settling()
 	_border_clock += delta
-	if _border_clock >= _repo.bal("map3d_border_refresh_s"):
+	if live and _border_clock >= _repo.bal("map3d_border_refresh_s"):
 		_border_clock = 0.0
 		refresh_borders()
 	if _loaded:
+		_clouds.step(delta)
+	if live:
 		_king.step(delta)
 		_weather.step()
-		_clouds.step(delta)
 		if _units.step(delta): _hud.refresh()  # the routes and the glow follow walking pieces
 		_dust.step()  # behind them, the dust they raise
 		if _couriers.step(delta): _hud.refresh()  # the couriers' roads and counters follow them
