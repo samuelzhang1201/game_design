@@ -420,6 +420,27 @@ func test_think_interval() -> void:
 	assert_eq(int(s.ai_hosts[host]["think_day"]), d0 + every)
 
 
+func test_a_host_held_in_a_battle_chooses_when_it_is_free() -> void:
+	var host := _host("main")
+	var d0 := _appear(host)
+	var s := _field(d0)
+	EnemyAi.think(repo, s, host)
+	var mind: Dictionary = s.ai_hosts[host]
+	var target := String(mind["target_id"])
+	var anchor := EnemyTargets.anchor_of(repo, s, host)
+	s.battles.append({"id": 900, "att": [anchor], "def": []})
+	assert_false(BattleRetreat.may_withdraw(s, anchor), "its battle holds it")
+	_at_day(s, d0 + int(repo.bal("ai_think_days")))
+	assert_eq(EnemyAi.think(repo, s, host), [])
+	assert_eq(String(mind["mode"]), "ADVANCE", "it does not go home for being held")
+	assert_eq(String(mind["target_id"]), target, "it keeps its target")
+	s.battles.clear()
+	_at_day(s, s.absolute_day() + 1)
+	EnemyAi.think(repo, s, host)
+	assert_eq(int(mind["think_day"]), s.absolute_day(), "free, it chooses that day")
+	assert_eq(String(mind["mode"]), "ADVANCE")
+
+
 func test_same_save_same_target() -> void:
 	var a := _field(_appear(_host("main")))
 	var b := GameState.from_dict(JSON.parse_string(JSON.stringify(a.to_dict())))
