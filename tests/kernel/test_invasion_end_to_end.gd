@@ -177,6 +177,7 @@ func _run(engine: TickEngine, s: GameState, last: int, garrison: Array, seen: Di
 				if String(left["why"]) == "withdrawn" and String(s.foes.get(code, {}).get("host", "")) == main:
 					var enemy_side := "def" if left["side"] == "att" else "att"
 					seen["main_withdrawals"].append({"code": code, "day": today,
+						"let_go": String(e.get("kind", "")) == "end" and String(e.get("why", "")) == "withdrawn",
 						"separated": BattleRetreat.separated(repo, s, code, e.get(enemy_side, []))})
 			var k := String(e.get("kind", ""))
 			var participants: Array = (e.get("att", []) as Array) + (e.get("def", []) as Array)
@@ -415,7 +416,10 @@ func test_strong_walled_defence_holds_and_forces_supply_retreat() -> void:
 			assert_false(motion["moved"], "%s waits for its camp departure gate on day %d" % [motion["code"], motion["day"]])
 	assert_gt((seen["main_withdrawals"] as Array).size(), 0, "columns actually disengage before the trial ends")
 	for left: Dictionary in seen["main_withdrawals"]:
-		assert_true(left["separated"], "%s leaves combat only after physical separation" % left["code"])
+		assert_true(left["separated"] or left["let_go"],
+			"%s leaves combat only after physical separation, or let go by a battle nobody fights any more" % left["code"])
+	assert_true((seen["main_withdrawals"] as Array).any(func(left: Dictionary) -> bool: return left["separated"]),
+		"and some march clear of it")
 	var total := int(seen["dead"][DAYS])
 	assert_eq(total, int(seen["garrison_battle_dead"]),
 		"all recorded garrison deaths equal its round-by-round battle losses, across hosts")

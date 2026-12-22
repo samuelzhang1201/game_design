@@ -205,13 +205,18 @@ func test_routing_an_outer_camp_is_a_field_victory_not_a_breach_of_the_town() ->
 	rout["eff_min"] = 0
 	rout["eff_max"] = 1000
 	repo.battle_outcomes = [rout]
-	var events := BattleSystem.settle_day(repo, s)
+	var events: Array = []
 	var rounds := 0
-	for event: Dictionary in events:
-		if String(event.get("kind", "")) == "round":
-			rounds += 1
-			assert_eq(String(event["tier"]), "defender_routed")
-			assert_eq(String(event["town"]), "", "a camp skirmish is not a wall assault")
+	for day in 4:   # the attacker crosses the 3 km to the camp first
+		events = BattleSystem.settle_day(repo, s)
+		for event: Dictionary in events:
+			if String(event.get("kind", "")) == "round":
+				rounds += 1
+				assert_eq(String(event["tier"]), "defender_routed")
+				assert_eq(String(event["town"]), "", "a camp skirmish is not a wall assault")
+		if rounds > 0:
+			break
+		s.day += 1
 	assert_eq(rounds, 1)
 	assert_true(guard in EnemyAi.garrison_of(repo, s, town), "the town's own defender still holds")
 	var siege_events := SiegeSystem.settle_day(repo, s, events)

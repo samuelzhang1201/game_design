@@ -594,9 +594,12 @@ func test_the_invasion_keeps_every_pair_clear_each_day_across_a_save() -> void:
 			for j in range(i + 1, codes.size()):
 				if "%s|%s" % [codes[i], codes[j]] in escaped:
 					continue
+				# a unit in a battle stands by its lines, not by the march's clearance
+				if not BattleSystem.battle_of(s, codes[i]).is_empty() or not BattleSystem.battle_of(s, codes[j]).is_empty():
+					continue
 				var need := int(b["r"][codes[i]]) + int(b["r"][codes[j]])
 				worst = minf(worst, _dist(b["pos"][codes[i]], b["pos"][codes[j]]) - float(need))
-	assert_gte(worst, 0.0, "no pair of land units ever ends a day inside its clearance (closest: %.1f m beyond)" % worst)
+	assert_gte(worst, 0.0, "no pair of land units out of battle ever ends a day inside its clearance (closest: %.1f m beyond)" % worst)
 
 
 ## The pairs already inside their clearance when the test starts.

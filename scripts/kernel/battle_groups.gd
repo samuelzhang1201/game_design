@@ -452,7 +452,8 @@ static func engaged_permille(repo: DataRepository, state: GameState, battle: Dic
 
 
 ## True while any side is ordered to retreat or any of its units is withdrawing:
-## the battle then goes to separation, so no unit closes the line any more.
+## the battle then goes to separation: the lines are given up and only a pursuer steps up
+## (BattleDeployment.pursue).
 static func withdrawing(state: GameState, battle: Dictionary) -> bool:
 	for side: String in BattleSystem.SIDES:
 		if BattleOrders.kind(battle, side) == "retreat":

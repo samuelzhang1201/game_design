@@ -226,10 +226,12 @@ static func fight(repo: DataRepository, state: GameState, b: Dictionary, events:
 				costs.append({"code": code, "supplies": BattleRounds.attack_supply(repo, bite), "reason": action["reason"]})
 	if (members.att as Array).is_empty() or (members.def as Array).is_empty():
 		engaging = false   # a side with no unit clear of its stand-off: no round, no draw
-	if engaging and __storm_closing(repo, state, b):
-		engaging = false   # the storm has not reached the defenders: they step up, no draw
+	var closing := false
+	if engaging and not __in_reach(repo, state, b):
+		engaging = false   # nobody can be hurt: the attack steps up, no draw
+		closing = int(b.get("deployed_day", -1)) == today
 	if not engaging and not b.has("pending_round"):
-		if __quiet_day_ends(repo, state, b, members, left, events):
+		if __quiet_day_ends(repo, state, b, members, closing, left, events):
 			return {"ended": true}
 		if not left.is_empty():
 			events.append({"kind": "withdrawal", "battle_id": int(b["id"]), "day": today,
@@ -478,16 +480,15 @@ const ENDS := {"town_fallen": "army.warrant.end.town_fallen", "called_off": "arm
 	"emptied": "army.warrant.end.emptied", "withdrawn": "army.warrant.end.withdrawn"}
 
 
-## True while a storm of a town is still closing: no round fought yet, and no unit of either
-## side in contact with or in range of a foe. A town battle has no stand-off to bring the
-## fronts together (BattleDeployment.standoff_on), and a round drawn across the open ground
-## would settle the storm with no one hurt.
-static func __storm_closing(repo: DataRepository, state: GameState, b: Dictionary) -> bool:
-	return String(b["town"]) != "" and int(b["rounds"]) == 0 \
-		and not SIDES.any(func(side: String) -> bool: return BattleRanged.incoming_permille(repo, state, b, side) > 0)
+## Whether a unit of either side is in contact with or in range of a foe it fights: a round needs
+## one, since losses count only the people who can be reached (BattleRanged.incoming_permille). One
+## drawn across open ground would give a verdict with no one hurt.
+static func __in_reach(repo: DataRepository, state: GameState, b: Dictionary) -> bool:
+	return SIDES.any(func(side: String) -> bool: return BattleRanged.incoming_permille(repo, state, b, side) > 0)
 
 
-## A day with no round and nobody attacking, both sides clear of the
+## A day with no round and no attack that is `closing` (out of reach, but somebody stepped
+## up today: BattleDeployment.deploy_day), both sides clear of the
 ## stand-off and a unit withdrawing: the first such day is kept on the battle
 ## (`quiet_since`); once battle_quiet_end_days have passed so, the battle ends
 ## ("withdrawn") and every withdrawing unit is let go, keeping its march order
@@ -495,15 +496,15 @@ static func __storm_closing(repo: DataRepository, state: GameState, b: Dictionar
 ## draws it into no new battle until it is apart from them
 ## (BattleRetreat.separated) or its march ends. Any other day forgets it. The exception to "withdrawing
 ## units stay contactable until actually apart" (GAME_RULES.md): two sides
-## that will not fight cannot hold a withdrawal for ever.
+## that will not or cannot fight cannot hold a withdrawal for ever.
 static func __quiet_day_ends(repo: DataRepository, state: GameState, b: Dictionary, members: Dictionary,
-		left: Array, events: Array) -> bool:
+		closing: bool, left: Array, events: Array) -> bool:
 	var today := state.absolute_day()
 	var withdrawing := false
 	for side: String in SIDES:
 		for code: String in b[side]:
 			withdrawing = withdrawing or bool(Units.record(state, code).get("battle_retreat", false))
-	if (members.att as Array).is_empty() or (members.def as Array).is_empty() or not withdrawing:
+	if (members.att as Array).is_empty() or (members.def as Array).is_empty() or not withdrawing or closing:
 		b.erase("quiet_since")
 		return false
 	if not b.has("quiet_since"):
