@@ -22,13 +22,16 @@ Which view folders may not reach the session, and the tests that check it: `CLAU
 Three rules hold everywhere:
 
 - **Only the kernel writes the kernel's state.** Code outside `scripts/kernel/` never
-  changes `GameState` or anything inside it, by any route: not an assignment, not
-  `append` / `erase` / `clear` on a table, not a write through a local variable that
-  holds part of the state. There is no exception. A write is a command on the inbound
+  changes the `GameState` a `Kernel` holds or anything inside it, by any route: not an
+  assignment, not `append` / `erase` / `clear` on a table, not a write through a local
+  variable that holds part of the state. A write is a command on the inbound
   queue. A test or a tool arranges a fixture the same way, with the `fixture` command
   (`session.fixture(func(s: GameState) -> void: ...)`), which runs inside a step.
   Two checks enforce this: a source scan (`test_kernel_access.gd`) and the write
   seal (section 2.5).
+  A test that calls a rule directly may write a `GameState` that no `Kernel` holds
+  (`SuiteData.campaign`, `GameState.new()`): it has no queue and no seal. Once a kernel
+  takes it (`adopt_state`), the rule above holds for it.
 - **Writes are queued; reads are not.** A read changes nothing, so it is synchronous.
 - **The kernel decides; the model only words.** Model output enters the kernel only
   as validated action codes, clamped tone deltas (±3) and world deltas on paths listed

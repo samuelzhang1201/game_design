@@ -500,7 +500,8 @@ func test_a_piece_walks_on_while_the_day_settles() -> void:
 	units.step(0.1)
 	now["settling"] = true
 	var end: Vector2 = units._walk.day_of(units.ctx, units.game, code)["to"]
-	session.kernel.state.regiments[code]["x_m"] = 0   # what a phase of the day under way would do
+	# what a phase of the day under way would do
+	session.fixture(func(st: GameState) -> void: st.regiments[code]["x_m"] = 0)
 	var was: Vector2 = units.shown_positions()[code]
 	now["share"] = 0.75
 	units.step(0.1)
