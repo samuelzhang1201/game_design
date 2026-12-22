@@ -162,7 +162,7 @@ static func grid_udeg(degs: int, step: int) -> int:
 ## A duellist is its driver's.
 static func step_figure(repo: DataRepository, piece: Map3DPiece, child: Map3DPiece) -> void:
 	var fig := child.figure
-	var turn: Array = fig.at.get("turn", [])
+	var turn: Array = fig.at.turn if fig.at != null else []
 	if turn.is_empty() and fig.pivot.is_empty():
 		return  # walking or standing: nothing to step, nothing to hand back
 	var anim: AnimationPlayer = child.build.anims[0]

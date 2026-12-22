@@ -7,6 +7,19 @@ extends RefCounted
 ## (Map3DMarchLag.unit); view-only.
 
 
+## A man fallen, lying until he has faded (Map3DDuelFalls keeps them).
+class Body:
+	var child: Map3DPiece  ## the figure
+	var t := 0.0  ## seconds since his DEATH began
+	var clip_s := 0.0  ## how long that clip is
+	var key := ""  ## the duel slot he fell from; "" when he fought in none
+
+	func _init(p_child: Map3DPiece, p_clip_s: float, p_key := "") -> void:
+		child = p_child
+		clip_s = p_clip_s
+		key = p_key
+
+
 ## One {removed, faller} per slot in `removed` (in order): `faller` a distinct
 ## slot of `paired` still in `kept`, picked by hash; a removed slot that is
 ## itself paired, or none left, falls where it stands (`faller` == `removed`). `n` counts this unit's
@@ -96,15 +109,14 @@ static func fall_swap(previous: Dictionary, rows: Array) -> Array:
 ## into its row, as Map3DDuelFalls.wait_for_bodies does for a duel: his walk's `t0` keeps up with
 ## the clock until the body has lain its clip and nearly faded (its hold + fade, less his walk's
 ## seconds), so he arrives as it is gone.
-static func age(body: Dictionary, delta: float, tune: Dictionary) -> void:
-	body["t"] = float(body["t"]) + delta
-	var walker: Map3DPiece = (body["child"] as Map3DPiece).figure.walker if String(body.get("key", "")) == "" else null
-	if walker == null or not walker.figure.steps.step_up or walker.figure.walk.is_empty():
+static func age(body: Body, delta: float, tune: Dictionary) -> void:
+	body.t += delta
+	var walker := body.child.figure.walker if body.key == "" else null
+	if walker == null or not walker.figure.steps.step_up or walker.figure.walk == null:
 		return
 	var walk := walker.figure.walk
-	var clip_s := float(body["clip_s"])
-	if float(body["t"]) < maxf(clip_s, clip_s + float(tune["fall_hold"]) + float(tune["fall_fade"]) - float(walk.get("s", 0.0))):
-		walk["t0"] = float(walk["t0"]) + delta
+	if body.t < maxf(body.clip_s, body.clip_s + float(tune["fall_hold"]) + float(tune["fall_fade"]) - walk.s):
+		walk.t0 += delta
 
 
 ## Whether a new sample only LOST people: the same group size and version, fewer of them.

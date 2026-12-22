@@ -7,10 +7,10 @@ extends RefCounted
 ## back to its piece's own action (`hand_back`). Static: it works on the figures
 ## Map3DDuelDriver.gather hands it and keeps nothing.
 
-static func claim(f: Dictionary, tune: Dictionary) -> void:
-	(f["anim"] as AnimationPlayer).set_meta("duel", true)
-	Map3DClipChain.stop(f["anim"])
-	guard(f["anim"], tune)
+static func claim(f: Map3DDuellist, tune: Dictionary) -> void:
+	f.anim.set_meta("duel", true)
+	Map3DClipChain.stop(f.anim)
+	guard(f.anim, tune)
 
 
 ## A duellist stands his guard (map3d_animation.csv's duel_guard row).
@@ -22,8 +22,8 @@ static func guard(anim: AnimationPlayer, tune: Dictionary) -> void:
 
 ## Back to its saved spot and facing, walking backwards (the driver's stepping list, `pace`);
 ## false for a figure freed with its piece (e.g. a refresh under the pause menu), or a body falling.
-static func release(f: Dictionary) -> bool:
-	var child: Map3DPiece = f["child"]
+static func release(f: Map3DDuellist) -> bool:
+	var child: Map3DPiece = f.child
 	var steps := child.figure.steps
 	steps.reach_offset = Vector2.ZERO  # no figure stays at a blow's reach (nor held: `pace` / `hand_back` set its speed)
 	steps.offset = Vector2.ZERO
@@ -35,7 +35,7 @@ static func release(f: Dictionary) -> bool:
 	else:
 		steps.step_facing = true  # else it steps back facing its foe
 	steps.scrum_far = false
-	if not is_instance_valid(f["anim"]) or (f["anim"] as AnimationPlayer).has_meta("fallen"):
+	if not is_instance_valid(f.anim) or f.anim.has_meta("fallen"):
 		return false
 	Map3DBattleGroups.walk_off(child)  # its walk back
 	return true
@@ -53,18 +53,16 @@ static func walk_up(steps: Map3DPiece.Steps) -> void:
 	steps.step_up = true
 
 
-## Arrived: back to the piece's own action (its chain, if it chains).
-static func hand_back(f: Dictionary, tune: Dictionary) -> void:
-	var anim: AnimationPlayer = f["anim"]
+## Arrived: `anim`, the player of `piece`'s figure `key`, goes back to the piece's own action (its chain, if it chains).
+static func hand_back(anim: AnimationPlayer, piece: Map3DPiece, key: String, tune: Dictionary) -> void:
 	anim.remove_meta("duel")
 	anim.speed_scale = 1.0
-	var piece: Map3DPiece = f["piece"]
 	var action := piece.clip.action
 	if action == "":
 		guard(anim, tune)
 		return
 	var clips: Array = piece.build.chains.get(action, [])
-	Map3DAnimator.act([anim], action, float(Map3DAnimator.row_of(tune.get("rows", {}), Map3DSituations.FIGURE_RELEASED).get("blend_s", 0.0)), String(f["key"]),
+	Map3DAnimator.act([anim], action, float(Map3DAnimator.row_of(tune.get("rows", {}), Map3DSituations.FIGURE_RELEASED).get("blend_s", 0.0)), key,
 		{} if clips.is_empty() else {"clips": clips, "lo": tune["chain_lo"], "hi": tune["chain_hi"],
 			"guard": Map3DAnimator.row_of(tune.get("rows", {}), Map3DSituations.CHAIN_GUARD)})
 
@@ -82,15 +80,14 @@ static func step_rate(moved: Vector2, yaw: float, dt: float, k: float, clip_s: f
 ## it plays MARCH at `step_rate` over the ground it covered since the last frame (its guard
 ## while it stands held), paused it stands still (its walk held); standing, back to its guard.
 ## False once it neither walks nor moved.
-static func pace(f: Dictionary, delta: float, running: bool, tune: Dictionary) -> bool:
-	var child: Map3DPiece = f["child"]
+static func pace(f: Map3DDuellist, delta: float, running: bool, tune: Dictionary) -> bool:
+	var child: Map3DPiece = f.child
 	var fig := child.figure
-	var anim: AnimationPlayer = f["anim"]
+	var anim: AnimationPlayer = f.anim
 	var rows: Dictionary = tune.get("rows", {})
 	var halted := Map3DAnimator.row_of(rows, Map3DSituations.FIGURE_HALTED)
 	var march := Map3DAnimator.clip_named(anim, String(Map3DAnimator.row_of(rows, Map3DSituations.FIGURE_STEPPING).get("action", "")))
-	var at: Dictionary = fig.at
-	var xz: Vector2 = at.get("xz", Vector2.ZERO)
+	var xz := fig.at.xz if fig.at != null else Vector2.ZERO
 	var was: Vector2 = fig.steps.paced_at if fig.steps.has_paced_at else xz
 	fig.steps.paced_at = xz  # kept standing too: a step's first frame is measured from where it stood
 	fig.steps.has_paced_at = true
@@ -100,11 +97,11 @@ static func pace(f: Dictionary, delta: float, running: bool, tune: Dictionary) -
 		return false
 	if not running:
 		anim.speed_scale = 0.0
-		if not fig.walk.is_empty():
-			fig.walk["t0"] = float(fig.walk["t0"]) + delta  # its step waits with the clock
+		if fig.walk != null:
+			fig.walk.t0 += delta  # its step waits with the clock
 		return true
-	var k := float(f["h"]) / child.build.height_m if child.build.height_m > 0.0 else 0.0
-	var rate := step_rate(xz - was, float(at.get("yaw", 0.0)), delta, k, child.build.clip_s, child.build.stride_m)
+	var k := f.h / child.build.height_m if child.build.height_m > 0.0 else 0.0
+	var rate := step_rate(xz - was, fig.at.yaw if fig.at != null else 0.0, delta, k, child.build.clip_s, child.build.stride_m)
 	if march == "" or Map3DSituations.figure(true, rate) == Map3DSituations.FIGURE_HALTED:
 		anim.speed_scale = 1.0
 		if not halted.is_empty():
@@ -118,20 +115,20 @@ static func pace(f: Dictionary, delta: float, running: bool, tune: Dictionary) -
 
 ## The pair steps to its blows' reach (Map3DDuel.pair_spacing) along its `pair_axis`,
 ## each at most `step_max_h`, each facing the other turned by its arm's bearing.
-static func aim(figs: Array, tune: Dictionary) -> bool:
-	var d: Vector2 = (figs[1]["xz"] as Vector2) - (figs[0]["xz"] as Vector2)
-	var h := maxf(float(figs[0]["h"]), float(figs[1]["h"]))
+static func aim(figs: Array[Map3DDuellist], tune: Dictionary) -> bool:
+	var d: Vector2 = figs[1].xz - figs[0].xz
+	var h := maxf(figs[0].h, figs[1].h)
 	var want := Map3DDuel.pair_axis(d, figs[0], figs[1]) * Map3DDuel.pair_spacing(figs[0], figs[1], float(tune["close_h"]),
 		float(tune.get("press_h", 0.0)), float(tune.get("skin_m", 0.0)))
 	var move := ((d - want) / 2.0).limit_length(float(tune["step_max_h"]) * h)
 	var rel := d - move * 2.0  # where b stands from a once both have stepped
 	var changed := false
 	for i in 2:
-		var child: Map3DPiece = figs[i]["child"]
+		var child: Map3DPiece = figs[i].child
 		var steps := child.figure.steps
 		var side_sign := 1.0 if i == 0 else -1.0
 		var offset := move * side_sign
-		var yaw := Map3DUnits.facing_yaw(Map3DDuel.strike_heading(rel * side_sign, figs[i]["art"]), child.build.stand_deg)
+		var yaw := Map3DUnits.facing_yaw(Map3DDuel.strike_heading(rel * side_sign, figs[i].art), child.build.stand_deg)
 		if not steps.has_offset or not steps.offset.is_equal_approx(offset) or not is_equal_approx(steps.yaw, yaw):
 			steps.offset = offset
 			steps.has_offset = true

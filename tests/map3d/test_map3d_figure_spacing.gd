@@ -54,7 +54,7 @@ func test_entering_a_battle_keeps_the_figures_spacing() -> void:
 	var walk_s := 0.0
 	for code: String in before:
 		for group: Map3DPiece.Group in layer.built_piece(code).battle.groups:
-			walk_s = maxf(walk_s, float(group.figure.figure.walk.get("s", 0.0)))
+			walk_s = maxf(walk_s, group.figure.figure.walk.s)
 	layer.step(walk_s + 0.1)
 	for code: String in before:
 		var piece: Map3DPiece = layer.built_piece(code)
