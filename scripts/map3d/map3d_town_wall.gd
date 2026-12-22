@@ -53,6 +53,7 @@ class Post:
 	var at := Vector3.ZERO
 	var out := Vector2.DOWN
 	var high := 0.0
+	var ways: Array[Vector2] = []  ## where the wall leaves it, on either hand
 
 
 ## Everything a settlement's masonry is made of.
@@ -80,7 +81,21 @@ static func works(rows: Array, module_m: float, height_at: Callable) -> Works:
 		post.high = post.at.y
 		for k in 4:
 			post.high = maxf(post.high, float(height_at.call(at + post.out.rotated(k * PI / 2.0) * POST_REACH_M)))
+		post.ways = __ways(rows, at)
 		out.posts.append(post)
+	return out
+
+
+## The way from a tower at `at` along the wall on either hand: to the steps next to it.
+static func __ways(rows: Array, at: Vector2) -> Array[Vector2]:
+	var steps: Array[Vector2] = []
+	for h: Dictionary in rows:
+		if (h["type"] == CURTAIN or h["type"] == GATE) and (h["at"] as Vector2).distance_to(at) > 1.0:
+			steps.append(h["at"])
+	steps.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_squared_to(at) < b.distance_squared_to(at))
+	var out: Array[Vector2] = []
+	for p: Vector2 in steps.slice(0, 2):
+		out.append((p - at).normalized())
 	return out
 
 

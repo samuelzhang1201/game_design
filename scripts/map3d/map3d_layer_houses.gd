@@ -258,7 +258,7 @@ func refresh(camera_xz: Vector2) -> bool:
 		_transforms[type] = xforms
 		_variants[type] = picks
 	if aprons: aprons.show_burgs(shown, houses, _aabbs)
-	if walls: walls.show_burgs(shown, near, houses)
+	if walls: walls.show_burgs(shown, near, houses, camera_xz)
 	if fires: fires.show_burgs(shown, houses)
 	if national_flags: national_flags.sync(shown, houses)
 	return true

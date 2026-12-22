@@ -85,7 +85,7 @@ func __built(hill: Callable) -> Map3DWallMasonry.Built:
 	var tower: Dictionary = rows[7].duplicate()
 	tower["type"] = "wall_tower"
 	rows.append(tower)
-	return Map3DWallMasonry.build(Map3DTownWall.works(rows, MODULE_M, hill))
+	return Map3DWallMasonry.build(Map3DTownWall.works(rows, MODULE_M, hill), true)
 
 
 func test_every_triangle_is_drawn_from_the_side_its_normal_faces() -> void:
@@ -100,7 +100,7 @@ func test_every_triangle_is_drawn_from_the_side_its_normal_faces() -> void:
 			if (v[ids[i + 2]] - v[ids[i]]).cross(v[ids[i + 1]] - v[ids[i]]).dot(n[ids[i]]) <= 0.0:
 				wrong += 1
 	assert_eq(wrong, 0)
-	assert_lt(triangles, 24000, "a whole ring stays light")
+	assert_lt(triangles, 40000, "a whole ring stays light")
 
 
 ## On a slope the walk and the battlements step; only the foot leans with the hill.
@@ -132,7 +132,7 @@ func test_the_layer_shows_a_settlements_wall_with_its_houses() -> void:
 	add_child_autofree(layer)
 	layer.bind(ctx, null)
 	var houses := {"A": __ring([0]), "B": []}
-	layer.show_burgs(["A", "B"], ["A"], houses)
+	layer.show_burgs(["A", "B"], ["A"], houses, Vector2.ZERO)
 	layer.finish()
 	var wall := layer.node_of("A")
 	assert_not_null(wall)
@@ -142,8 +142,11 @@ func test_the_layer_shows_a_settlements_wall_with_its_houses() -> void:
 	layer.set_lod_shown(false)
 	assert_false(wall.visible, "gone with the houses' zoom")
 	layer.set_lod_shown(true)
-	layer.show_burgs(["B"], [], houses)
-	assert_false(wall.visible, "gone with its settlement")
-	layer.show_burgs(["A"], [], houses)
-	assert_same(layer.node_of("A"), wall, "made once")
+	layer.show_burgs(["B"], [], houses, Vector2.ZERO)
+	assert_false(layer.node_of("A").visible, "gone with its settlement")
+	var far := Vector2(9000, 0)
+	layer.show_burgs(["A"], [], houses, far)
+	assert_true(layer.node_of("A") != wall, "its carving is dropped far off")
+	wall = layer.node_of("A")
+	assert_true(wall.visible)
 	assert_eq(wall.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)

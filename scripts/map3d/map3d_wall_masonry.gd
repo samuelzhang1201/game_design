@@ -29,6 +29,9 @@ const BUTTRESS_BAYS := 3
 const BUTTRESS_HALF_M := 1.25
 const BUTTRESS_OUT_M := 1.5
 const CORBELS := 4
+## A stair up from the town at least this far from the last, over so many bays of level walk.
+const STAIR_EVERY_M := 110.0
+const STAIR_BAYS := 3
 # The battlements, over their walk: thickness, a gap's sill, a merlon's top and ridge, the widths.
 const PARAPET_M := 1.2
 const SILL_M := 1.8
@@ -69,6 +72,7 @@ const FACE_TORCH_M := 7.8
 const TORCH_M := 2.8
 const BASKET_M := 4.4
 
+var __carved := true
 var __stone := Surface.new()
 var __slate := Surface.new()
 var __ashlar := Surface.new()
@@ -82,8 +86,11 @@ class Built:
 	var fires: Array[Map3DTownFires.Fire] = []
 
 
-static func build(works: Map3DTownWall.Works) -> Built:
+## `carved` with everything that only shows from near: corbels and their arches, copings, loops,
+## ledges, doors, stairs, dormers.
+static func build(works: Map3DTownWall.Works, carved: bool) -> Built:
 	var m := Map3DWallMasonry.new()
+	m.__carved = carved
 	m.__stone.origin = works.origin
 	m.__slate.origin = works.origin
 	m.__ashlar.origin = works.origin
@@ -106,6 +113,7 @@ func __curtain(run: Map3DTownWall.Run) -> void:
 	var level := NAN
 	var lit := -WATCH_M * 0.5  # how far along the last torch stands
 	var high := false
+	var climbed := -STAIR_EVERY_M * 0.8  # and the last stair
 	for c in run.corners.size() - 1:
 		var from := run.corners[c]
 		var long := run.corners[c + 1] - from
@@ -134,6 +142,11 @@ func __curtain(run: Map3DTownWall.Run) -> void:
 			b0 = b + 1
 		for b in count:  # torches by turns on the walk and on the face to the field, under a merlon
 			var u := from + (b + 0.5) * pitch
+			if __carved and u - climbed > STAIR_EVERY_M and b + STAIR_BAYS < count and is_equal_approx(levels[b], levels[b + STAIR_BAYS]):
+				climbed = u
+				var foot: Vector3 = run.point(u)[0]
+				var way := (run.point(u + STAIR_BAYS * pitch)[0] as Vector3) - foot
+				__stair_up(foot, Vector3(way.x, 0.0, way.z).normalized(), __flat(run.point(u)[2]), STAIR_BAYS * pitch, minf(foot.y, foot.y + way.y), levels[b] + WALK_M)
 			if u - lit < WATCH_M:
 				continue
 			lit = u
@@ -197,12 +210,21 @@ func __dress(run: Map3DTownWall.Run, u: float, pitch: float, o: Vector3, level: 
 	var mid: Vector3 = run.point(u + pitch * 0.5)[0]
 	var ground := mid.y
 	var spot := func(x: float, y: float, d: float) -> Vector3: return __level(mid, y) + side * x + o * d
+	if bay % BUTTRESS_BAYS == 1:
+		__buttress(spot, side, o, ground, level)
+	if not __carved:
+		return
+	# the town's side: a kerb along the walk, a shallow pier under it at every third bay
+	__ashlar.box(spot.call(0.0, walk + 0.05, -HALF_M + 0.15), side * pitch * 0.5, Vector3.UP * 0.3, -o * 0.35, ground, walk)
+	if bay % BUTTRESS_BAYS == 2:
+		__ashlar.box(spot.call(0.0, (ground - FOOT_M + walk - 0.25) * 0.5, -HALF_M), side * 0.9, Vector3.UP * (walk - 0.25 - ground + FOOT_M) * 0.5, -o * 0.55, ground, walk)
 	__ashlar.box(spot.call(0.0, level + BATTER_TOP_M, HALF_M), side * pitch * 0.5, Vector3.UP * 0.22, o * LEDGE_M, ground, walk)
 	for k in CORBELS:
 		var x := ((k + 0.5) / CORBELS - 0.5) * pitch
-		__corbel(spot.call(x, walk - COURSE_M + 0.35, HALF_M), side * 0.32, o * (COURSE_OUT_M - 0.12), 1.25, ground, walk)
+		__corbel(spot.call(x, walk - COURSE_M + 0.35, HALF_M), side * 0.28, o * (COURSE_OUT_M - 0.12), 1.25, ground, walk)
+		var gap := pitch / CORBELS
+		__little_arch(spot.call(x + gap * 0.5, walk - COURSE_M + 0.4, HALF_M + COURSE_OUT_M - 0.2), side * (gap * 0.5 - 0.2), o, ground, walk)
 	if bay % BUTTRESS_BAYS == 1:
-		__buttress(spot, side, o, ground, level)
 		return
 	for k in 3:  # stones standing proud, where chance puts them
 		var x := (__luck(mid + Vector3.ONE * (k * 3.7)) - 0.5) * (pitch - 1.4)
@@ -232,6 +254,69 @@ func __buttress(spot: Callable, side: Vector3, o: Vector3, ground: float, level:
 				side * hand, ground, walk)
 			__ashlar.face([spot.call(hand * x, y1, HALF_M), spot.call(hand * x, y1, d), spot.call(hand * x, top, HALF_M)] as Array[Vector3],
 				side * hand, ground, walk)
+
+
+## The arch from one corbel to the next: its crown at `p`, `half` half its span.
+func __little_arch(p: Vector3, half: Vector3, o: Vector3, ground: float, walk: float) -> void:
+	var drop := 0.62
+	for k in 4:
+		var x0 := k / 2.0 - 1.0
+		var x1 := (k + 1) / 2.0 - 1.0
+		var y0 := Vector3.UP * drop * (1.0 - sqrt(maxf(1.0 - x0 * x0, 0.0)) * 0.8)
+		var y1 := Vector3.UP * drop * (1.0 - sqrt(maxf(1.0 - x1 * x1, 0.0)) * 0.8)
+		__ashlar.face([p + half * x0 - y0, p + half * x1 - y1, p + half * x1, p + half * x0] as Array[Vector3], o, ground, walk)
+		__ashlar.face([p + half * x0 - y0, p + half * x1 - y1, p + half * x1 - y1 - o * 0.4, p + half * x0 - y0 - o * 0.4] as Array[Vector3],
+			-Vector3.UP, ground, walk, SHADE)
+
+
+## A round-headed door on a tower's face, its sill at `p`, `out` the way it looks.
+func __door(p: Vector3, out: Vector3, ground: float, walk: float) -> void:
+	var side := out.cross(Vector3.UP)
+	var half := 0.95
+	var tall := 2.7
+	var rim: Array[Vector2] = [Vector2(-half, 0.0)]
+	for k in 7:
+		var turn := PI * (1.0 - k / 6.0)
+		rim.append(Vector2(cos(turn) * half, tall + sin(turn) * half))
+	rim.append(Vector2(half, 0.0))
+	var spot := func(q: Vector2, d: float) -> Vector3: return p + side * q.x + Vector3.UP * q.y + out * d
+	for k in rim.size() - 1:
+		var a := rim[k]
+		var b := rim[k + 1]
+		var a2 := a + Vector2(signf(a.x) if a.y < tall else a.x / half, 0.0 if a.y < tall else (a.y - tall) / half) * 0.4
+		var b2 := b + Vector2(signf(b.x) if b.y < tall else b.x / half, 0.0 if b.y < tall else (b.y - tall) / half) * 0.4
+		__ashlar.face([spot.call(a, 0.3), spot.call(b, 0.3), spot.call(b2, 0.3), spot.call(a2, 0.3)] as Array[Vector3], out, ground, walk)
+		__ashlar.face([spot.call(a2, -0.4), spot.call(b2, -0.4), spot.call(b2, 0.3), spot.call(a2, 0.3)] as Array[Vector3], __outward(side, a2, b2), ground, walk)
+	for k in 5:  # the planks
+		var x0 := lerpf(-half, half, k / 5.0) + 0.03
+		var x1 := lerpf(-half, half, (k + 1) / 5.0) - 0.03
+		var top := tall + sqrt(maxf(half * half - minf(x0 * x0, x1 * x1), 0.0)) * 0.9
+		__stone.face([spot.call(Vector2(x0, 0.0), 0.12), spot.call(Vector2(x1, 0.0), 0.12), spot.call(Vector2(x1, top), 0.12), spot.call(Vector2(x0, top), 0.12)] as Array[Vector3],
+			out, ground, walk, WOOD)
+	for y: float in [0.6, 2.2]:
+		__stone.box(spot.call(Vector2(0.0, y), 0.14), side * half * 0.95, Vector3.UP * 0.09, out * 0.05, ground, walk, IRON)
+	__ashlar.box(p - Vector3.UP * 0.75, side * 1.5, Vector3.UP * 0.75, out * 0.8, ground, walk)
+
+
+## A stair up the town's side of a wall whose walk is level, `long` metres of it from `foot` (on
+## the wall's middle line) along `side`.
+func __stair_up(foot: Vector3, side: Vector3, o: Vector3, long: float, ground: float, walk: float) -> void:
+	var steps := maxi(ceili((walk - ground) / 0.6), 2)
+	var tread := long / steps
+	var inner := -o * HALF_M
+	var outer := -o * (HALF_M + 2.3)
+	for k in steps:
+		var a := __level(foot, 0.0) + side * tread * k
+		var b := a + side * tread
+		var y := Vector3.UP * (ground + (walk - ground) * (k + 1.0) / steps)
+		var under := Vector3.UP * (ground + (walk - ground) * float(k) / steps)
+		var low := Vector3.UP * (ground - FOOT_M)
+		__ashlar.face([a + inner + y, a + outer + y, b + outer + y, b + inner + y] as Array[Vector3], Vector3.UP, ground, walk)
+		__ashlar.face([a + inner + under, a + outer + under, a + outer + y, a + inner + y] as Array[Vector3], -side, ground, walk)
+		__stone.face([a + outer + low, b + outer + low, b + outer + y, a + outer + y] as Array[Vector3], -o, ground, walk)
+	var head := __level(foot, 0.0) + side * long
+	__stone.face([head + inner + Vector3.UP * (ground - FOOT_M), head + outer + Vector3.UP * (ground - FOOT_M), head + outer + Vector3.UP * walk, head + inner + Vector3.UP * walk] as Array[Vector3],
+		side, ground, walk)
 
 
 ## A corbel under an overhang: its top's inner edge at `p`, `half` its half width, `out` how far it
@@ -274,6 +359,11 @@ func __tower(post: Map3DTownWall.Post) -> void:
 	var o := __flat(post.out)
 	var middle := post.at + o * TOWER_OUT_M
 	var walk := post.high + TOWER_WALK_M
+	if __carved:
+		for way: Vector2 in post.ways:
+			var along := __flat(way)
+			var out := along.slerp(-o, 0.12).normalized()
+			__door(__level(middle, post.at.y + WALK_M + 0.3) + out * TOWER_R_M, out, post.at.y, walk)
 	var roofed := __luck(post.at) < 0.6
 	__drum(middle, o, TOWER_R_M, post.at.y, walk, roofed)
 	if not roofed:
@@ -329,6 +419,12 @@ func __gatehouse(post: Map3DTownWall.Post) -> void:
 		var b := arch[i + 1]
 		__stone.face([spot.call(a.x, a.y, GATE_BACK_M - 0.25), spot.call(b.x, b.y, GATE_BACK_M - 0.25), spot.call(b.x, b.y, GATE_FRONT_M + 0.25),
 			spot.call(a.x, a.y, GATE_FRONT_M + 0.25)] as Array[Vector3], -__outward(side, a, b), floor_y, walk, SHADE)
+	if __carved:
+		for hand: float in [-1.0, 1.0]:  # the doors stand open against the passage's sides
+			for k in 4:
+				__stone.box(spot.call(hand * (ARCH_HALF_M - 0.12), 2.7, -0.6 - k * 0.8), o * 0.37, Vector3.UP * 2.6, -side * hand * 0.12, floor_y, walk, WOOD)
+			for y: float in [1.0, 2.8, 4.6]:
+				__stone.box(spot.call(hand * (ARCH_HALF_M - 0.24), y, -1.8), o * 1.55, Vector3.UP * 0.12, -side * hand * 0.06, floor_y, walk, IRON)
 	# the portcullis, drawn up into the arch
 	for k in 7:
 		var x := lerpf(-ARCH_HALF_M + 0.35, ARCH_HALF_M - 0.35, k / 6.0)
@@ -388,8 +484,11 @@ func __drum(middle: Vector3, o: Vector3, r: float, ground: float, walk: float, r
 	for k in FACETS:
 		var out := o.rotated(Vector3.UP, TAU * (k + 0.5) / FACETS)
 		var side := out.cross(Vector3.UP)
-		__corbel(c + out * r * 0.99 + Vector3.UP * (walk - 0.75), side * 0.34, out * (FLARE_M - 0.05), 1.6, ground, walk)
-		if __luck(middle + out * 9.0) < 0.7:
+		if __carved:
+			__little_arch(c + o.rotated(Vector3.UP, TAU * k / FACETS) * (over - 0.2) + Vector3.UP * (walk - 0.68),
+				o.rotated(Vector3.UP, TAU * k / FACETS).cross(Vector3.UP) * (r * PI / FACETS - 0.12), o.rotated(Vector3.UP, TAU * k / FACETS), ground, walk)
+			__corbel(c + out * r * 0.99 + Vector3.UP * (walk - 0.75), side * 0.34, out * (FLARE_M - 0.05), 1.6, ground, walk)
+		if __carved and __luck(middle + out * 9.0) < 0.7:
 			__ashlar.box(c + out * r * 0.985 + Vector3.UP * lerpf(ground + BATTER_TOP_M + 1.0, walk - 3.6, __luck(middle + out * 5.0)), side * 0.55, Vector3.UP * 0.32,
 				out * 0.22, ground, walk)
 		if k % 2 == 1:
@@ -409,6 +508,28 @@ func __drum(middle: Vector3, o: Vector3, r: float, ground: float, walk: float, r
 	var tall := CONE_M * r / TOWER_R_M * 1.05
 	__slate.lathe(c, o, [Vector2(wall_r + 0.7, eave - 0.25), Vector2(wall_r - 0.7, eave + tall * 0.18), Vector2(0.12, eave + tall)] as Array[Vector2], ground, walk)
 	__slate.box(c + Vector3.UP * (eave + tall + 0.7), Vector3.RIGHT * 0.09, Vector3.UP * 0.9, Vector3.BACK * 0.09, ground, walk, IRON)
+	if not __carved:
+		return
+	__slate.lathe(c, o, [Vector2(0.0, eave + tall - 0.1), Vector2(0.34, eave + tall + 0.2), Vector2(0.0, eave + tall + 0.55)] as Array[Vector2], ground, walk, IRON)
+	__dormer(c + Vector3.UP * (eave + tall * 0.2), o, wall_r - 0.5, ground, walk)
+
+
+## A small gabled window on a cone's lower slope, `reach` from its axis.
+func __dormer(p: Vector3, o: Vector3, reach: float, ground: float, walk: float) -> void:
+	var side := o.cross(Vector3.UP)
+	var front := p + o * reach
+	var w := 0.75
+	var up := Vector3.UP
+	var peak := front + up * 2.75
+	__ashlar.face([front - side * w, front + side * w, front + side * w + up * 1.8, front - side * w + up * 1.8] as Array[Vector3], o, ground, walk)
+	__ashlar.face([front - side * w + up * 1.8, front + side * w + up * 1.8, peak] as Array[Vector3], o, ground, walk)
+	__stone.face([front - side * 0.34 + up * 0.35 + o * 0.04, front + side * 0.34 + up * 0.35 + o * 0.04, front + side * 0.34 + up * 1.6 + o * 0.04, front - side * 0.34 + up * 1.6 + o * 0.04] as Array[Vector3],
+		o, ground, walk, LIT)
+	for hand: float in [-1.0, 1.0]:
+		var eave := front + side * hand * (w + 0.2) + up * 1.6 + o * 0.25
+		__slate.face([eave, eave - o * 3.4, peak - o * 3.4, peak + o * 0.25] as Array[Vector3], (side * hand * 1.1 + up * 0.95).normalized(), ground, walk)
+		__stone.face([front + side * hand * w, front + side * hand * w - o * 2.4, front + side * hand * w - o * 2.4 + up * 1.8, front + side * hand * w + up * 1.8] as Array[Vector3],
+			side * hand, ground, walk)
 
 
 ## A window slit in a round tower's face, `out` of its middle.
@@ -424,6 +545,10 @@ func __slit_at(p: Vector3, out: Vector3, wide: float, tall: float, ground: float
 	var x := side * wide * 0.5
 	var y := Vector3.UP * tall * 0.5
 	__stone.face([q - x - y, q + x - y, q + x + y, q - x + y] as Array[Vector3], out, ground, walk, LIT if lit else DARK)
+	if __carved and not lit:  # a cross loop, for the crossbow
+		__ashlar.box(p, side * 0.95, Vector3.UP * 0.42, out * 0.12, ground, walk)
+		var z := Vector3.UP * 0.13
+		__stone.face([q - side * 0.7 - z + out * 0.01, q + side * 0.7 - z + out * 0.01, q + side * 0.7 + z + out * 0.01, q - side * 0.7 + z + out * 0.01] as Array[Vector3], out, ground, walk, DARK)
 
 
 # -- fires
@@ -470,6 +595,9 @@ func __merlon(plan: Array[Vector3], o: Vector3, loop: bool, ground: float) -> vo
 	var ridge_b := (b2 + c2) * 0.5 + top + up * (0.28 + RIDGE_M)
 	for f: Array in [[a, b, o], [d, c, -o], [d, a, -side], [c, b, side]]:
 		__ashlar.face([f[0] + sill, f[1] + sill, f[1] + top, f[0] + top] as Array[Vector3], f[2], ground, walk)
+	if not __carved:
+		__ashlar.face([a + top, b + top, c + top, d + top] as Array[Vector3], up, ground, walk)
+		return
 	# its coping, a slab that oversails it on every side
 	for f: Array in [[a2, b2, o], [d2, c2, -o], [d2, a2, -side], [c2, b2, side]]:
 		__ashlar.face([f[0] + top, f[1] + top, f[1] + top + lip, f[0] + top + lip] as Array[Vector3], f[2], ground, walk)
