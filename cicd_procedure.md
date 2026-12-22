@@ -19,7 +19,8 @@ Each piece of work is at one of these stages, and its issue and its PR say which
 | Stage | Issue status | PR | What moves it on |
 |---|---|---|---|
 | Written down | Backlog | none | someone makes it clear enough to start |
-| Waits for a decision | Backlog, with `question`, assigned to who decides | none | the answer |
+| Waits for a person | Backlog, with `question`, assigned to who decides | none | the answer |
+| Waits for another issue | Backlog, marked `Blocked by` it | none | that issue closes |
 | Ready | Todo | none | anyone claims it |
 | Being worked on | In progress, with a claim comment | none, or a draft | its author finishes it |
 | Being checked | In review | ready for review | CI is green. With an assignee, that person reads it first; without one, its author merges it |
@@ -29,6 +30,7 @@ Each piece of work is at one of these stages, and its issue and its PR say which
 - A PR that finishes its issue says `Closes #N`; one that is a step of it says `issue: #N`, and the issue goes back to In progress. GitHub closes an issue only on a merge into `main`, so work that merged elsewhere stays visible as open.
 - A parent issue stays in Backlog while its sub-issues are the work.
 - Set a status with `gh api -X PATCH repos/{owner}/{repo}/issues/<N> -f status="In progress"`; find work with `gh issue list --search 'status:Todo'`.
+- Mark a blocker with `gh api -X POST repos/{owner}/{repo}/issues/<N>/dependencies/blocked_by -F issue_id=<the blocker's id, not its number>`; `gh issue list --search 'is:blocked'` lists what waits.
 
 ### Issues
 
