@@ -126,6 +126,8 @@ static func shore_distance(raw_m: PackedFloat32Array, nx: int, nz: int, dx: floa
 		for i in nx:
 			var k := j * nx + i
 			var best := d[k]
+			if best == 0.0:   # land: nothing is nearer
+				continue
 			if i > 0:
 				best = minf(best, d[k - 1] + dx)
 			if j > 0:
@@ -139,6 +141,8 @@ static func shore_distance(raw_m: PackedFloat32Array, nx: int, nz: int, dx: floa
 		for i in range(nx - 1, -1, -1):
 			var k := j * nx + i
 			var best := d[k]
+			if best == 0.0:
+				continue
 			if i < nx - 1:
 				best = minf(best, d[k + 1] + dx)
 			if j < nz - 1:
@@ -189,6 +193,15 @@ static func build_mesh(heights_m: PackedFloat32Array, nx: int, nz: int, table_w:
 		y_scale: float, raw_m: PackedFloat32Array = PackedFloat32Array(),
 		shore_t: PackedFloat32Array = PackedFloat32Array(),
 		shape_m: PackedFloat32Array = PackedFloat32Array()) -> ArrayMesh:
+	return mesh_of(mesh_arrays(heights_m, nx, nz, table_w, depth, y_scale, raw_m, shore_t, shape_m))
+
+
+## build_mesh's surface arrays: the whole of its work but the upload, so a
+## worker thread may do it (WarRelief).
+static func mesh_arrays(heights_m: PackedFloat32Array, nx: int, nz: int, table_w: float, depth: float,
+		y_scale: float, raw_m: PackedFloat32Array = PackedFloat32Array(),
+		shore_t: PackedFloat32Array = PackedFloat32Array(),
+		shape_m: PackedFloat32Array = PackedFloat32Array()) -> Array:
 	# `shape_m` (when given) raises the vertices and turns the normals — the
 	# collar tapered flat — while `heights_m` / `raw_m` still carry the TRUE
 	# metres for the contours and the shore (tapered metres drew false rings
@@ -249,6 +262,10 @@ static func build_mesh(heights_m: PackedFloat32Array, nx: int, nz: int, table_w:
 	arrays[Mesh.ARRAY_TEX_UV2] = uv2s
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_INDEX] = idx
+	return arrays
+
+
+static func mesh_of(arrays: Array) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
