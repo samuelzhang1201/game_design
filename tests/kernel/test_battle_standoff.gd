@@ -92,6 +92,33 @@ func test_town_battle_is_never_standing_off() -> void:
 	assert_true(Msg.is_blank(BattleDeployment.standing_off(f.repo, f.state, f.battle, f.a)))
 
 
+## A storm has no stand-off, so it closes on the defenders before its first round.
+func test_a_storm_draws_no_round_until_it_reaches_the_defenders() -> void:
+	var f := _fixture()
+	f.battle.town = String(f.repo.burgs.keys()[0])
+	f.battle.actions = {"att": {"kind": "attack"}, "def": {"kind": "hold"}}
+	for code: String in [f.a, f.enemy]:
+		Units.record(f.state, code)["supplies"] = 100000
+		Units.record(f.state, code)["morale"] = 100
+	assert_true(BattleGroups.refresh(f.repo, f.state, f.battle))
+	var rng: Dictionary = f.state.rng.to_dict()
+	var events: Array = []
+	BattleSystem.fight(f.repo, f.state, f.battle, events)
+	assert_eq(int(f.battle.rounds), 0, "4 km off: no round")
+	assert_eq(f.state.rng.to_dict(), rng, "and no draw")
+	assert_true(_round_of(events).is_empty())
+	for i in 4:
+		_day(f)
+		BattleGroups.refresh(f.repo, f.state, f.battle)
+		BattleSystem.fight(f.repo, f.state, f.battle, events)
+		if int(f.battle.rounds) > 0: break
+	assert_eq(int(f.battle.rounds), 1, "the storm reaches them and fights")
+	var lost := 0
+	for result: Dictionary in _round_of(events).results.values():
+		lost += int(result.dead) + int(result.wounded)
+	assert_gt(lost, 0, "a round fought in contact costs men")
+
+
 func test_off_when_days_is_zero() -> void:
 	var f := _fixture()
 	f.repo.balance["battle_standoff_days"] = 0

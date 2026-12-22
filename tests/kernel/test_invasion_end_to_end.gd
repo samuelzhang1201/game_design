@@ -18,7 +18,10 @@ const Play := preload("res://tests/invasion_play.gd")
 ##      test gives the town them; the host keeps its plan, ai_think_days out of
 ##      reach — with its own mind it turns away from a garrison it sees) — the
 ##      town never falls, the garrison never starves, the host goes home.
-## Both are deterministic: the same save played twice is the same state, and
+##   C  STORMED: one unit holds the seat with no camp round the town, so a column
+##      reaches the gate and storms it — held behind walls and a citadel, lost
+##      without them. The battle stand-off is on, as in the game.
+## A and B are deterministic: the same save played twice is the same state, and
 ## a save on day SAVE_DAY played on equals the run that never stopped. The
 ## war's state holds no float; each battle round records its one saved-stream draw.
 
@@ -86,12 +89,13 @@ func _opened_trial(engine: TickEngine, scenario: String) -> GameState:
 ## the crossing day ends, `garrison` takes the main host's town. Returns what
 ## was seen, by absolute day: {rumour, left {host: day}, town, siege_begin,
 ## siege_days [siege_day events], repulsed, assaults [battle start events at
-## the town, with day], battle_letters [days], fell, fallen (event), defeat
+## the town, with day], battle_letters [days], storm_rounds [the main host's
+## round events at the town, with day], fell, fallen (event), defeat
 ## (event), before {treasury, content} of the fall's day, home (the main
 ## host's first homeward day), lifted, beat_scheduled}.
 func _run(engine: TickEngine, s: GameState, last: int, garrison: Array, seen: Dictionary = {}) -> Dictionary:
 	var blank := {"rumour": -1, "left": {}, "town": "", "siege_begin": -1, "siege_days": [], "repulsed": [],
-		"assaults": [], "battle_letters": [], "fell": -1, "fallen": {}, "defeat": {}, "before": {},
+		"assaults": [], "battle_letters": [], "storm_rounds": [], "fell": -1, "fallen": {}, "defeat": {}, "before": {},
 		"home": -1, "lifted": -1, "beat_scheduled": false, "hungry": 0, "garrison": [], "dead": {},
 		"fought": [], "main_fought": [], "target_contacts": [], "target_battles": {},
 		"garrison_battle_dead": 0, "gate_at_fall": false, "occupied_at_fall": [], "first_assault_over": -1,
@@ -188,6 +192,10 @@ func _run(engine: TickEngine, s: GameState, last: int, garrison: Array, seen: Di
 						var contact := e.duplicate(true)
 						contact["on"] = today
 						seen["target_contacts"].append(contact)
+			if k == "round" and String(e["town"]) == String(seen["town"]) and main_present:
+				var r := e.duplicate(true)
+				r["on"] = today
+				seen["storm_rounds"].append(r)
 			if k == "round":
 				for code: String in e.get("results", {}):
 					if code in seen["garrison"]:
@@ -277,8 +285,9 @@ func test_weak_defence_loses_the_town_and_the_campaign_plays_on() -> void:
 	# the host holds its ground, so the first fight is the storm it owes
 	# siege_assault_days into the siege
 	assert_eq(first_contact, begun + int(repo.bal("siege_assault_days")), "the first storm is the first contact")
-	assert_true(first_contact in seen["battle_letters"], "the engagement has a battle report")
 	var fell := int(seen["fell"])
+	assert_true((seen["battle_letters"] as Array).any(func(d: int) -> bool: return d >= first_contact and d <= fell),
+		"the engagement has a battle report")
 	assert_gte(fell, first_contact, "the target falls after its defenders are engaged")
 	assert_gt(fell, 0, "the main target really falls within the scenario")
 	assert_true(bool(seen["gate_at_fall"]), "occupation requires a real column at the gate")
@@ -417,6 +426,59 @@ func test_strong_walled_defence_holds_and_forces_supply_retreat() -> void:
 	gut.p("strong: siege d%d, assaults %d, repulsed rounds %d, best progress %d, lifted d%d, home d%d (%s), garrison dead %d (reported %d)" % [
 		int(seen["siege_begin"]), (seen["assaults"] as Array).size(), (seen["repulsed"] as Array).size(), best,
 		int(seen["lifted"]), home, s.ai_hosts[main]["mode"], total, int(seen["garrison_battle_dead"])])
+
+
+## --- C: the town stormed -------------------------------------------------------
+
+## One unit in the seat, the rest of the crown's army far off: the main host's
+## siege of the town, with or without walls and a citadel. Returns what _run saw,
+## with the storm's cost: {garrison_dead, garrison_wounded, host_dead, host_wounded}.
+func _stormed(walls: bool) -> Dictionary:
+	SuiteData.with_standoff(repo)
+	var town := _prepare("strong") if walls else _chosen_town()
+	repo.balance["ai_think_days"] = 999.0   # the host keeps its plan
+	var garrison := _garrison("strong").slice(0, 1)
+	var engine := TickEngine.new(repo)
+	var s := Play.opened_summoned(repo, engine)
+	Play.park_army(repo, s, Play.town_m(repo, town))
+	var seen := _run(engine, s, DAYS, garrison)
+	assert_eq(String(seen["town"]), town, "the main host's town")
+	assert_eq((seen["assaults"] as Array).size(), 1, "one storm")
+	assert_gt((seen["storm_rounds"] as Array).size(), 0, "fought")
+	for key: String in ["garrison_dead", "garrison_wounded", "host_dead", "host_wounded"]:
+		seen[key] = 0
+	for e: Dictionary in seen["storm_rounds"]:
+		for code: String in e["results"]:
+			var side := "garrison" if code in garrison else "host"
+			seen[side + "_dead"] += int(e["results"][code]["dead"])
+			seen[side + "_wounded"] += int(e["results"][code]["wounded"])
+	if not (seen["assaults"] as Array).is_empty() and not (seen["storm_rounds"] as Array).is_empty():
+		assert_gt(int(seen["storm_rounds"][0]["on"]), int(seen["assaults"][0]["on"]),
+			"the column crosses the open ground before the first round")
+		var first := 0
+		for result: Dictionary in (seen["storm_rounds"][0]["results"] as Dictionary).values():
+			first += int(result["dead"]) + int(result["wounded"])
+		assert_gt(first, 0, "the first round costs men")
+	assert_gt(int(seen["garrison_dead"]) + int(seen["garrison_wounded"]), 0, "the storm costs the garrison men")
+	assert_gt(int(seen["host_dead"]) + int(seen["host_wounded"]), 0, "and the stormers")
+	gut.p("stormed, walls %s: siege d%d, storm d%d, %d rounds, fell d%d, lifted d%d, garrison dead %d wounded %d, host dead %d wounded %d" % [
+		walls, int(seen["siege_begin"]), int(seen["assaults"][0]["on"]) if not (seen["assaults"] as Array).is_empty() else -1,
+		(seen["storm_rounds"] as Array).size(), int(seen["fell"]), int(seen["lifted"]), int(seen["garrison_dead"]),
+		int(seen["garrison_wounded"]), int(seen["host_dead"]), int(seen["host_wounded"])])
+	return seen
+
+
+func test_a_storm_held_costs_both_sides_men() -> void:
+	var seen := _stormed(true)
+	assert_eq(int(seen["fell"]), -1, "the walls hold")
+	assert_gt(int(seen["lifted"]), 0, "the siege is lifted")
+
+
+func test_a_storm_lost_costs_both_sides_men() -> void:
+	var seen := _stormed(false)
+	assert_gt(int(seen["fell"]), 0, "the open town falls")
+	if not (seen["storm_rounds"] as Array).is_empty():
+		assert_gte(int(seen["fell"]), int(seen["storm_rounds"][0]["on"]), "after the storm has reached its defenders")
 
 
 ## --- determinism ------------------------------------------------------------------
