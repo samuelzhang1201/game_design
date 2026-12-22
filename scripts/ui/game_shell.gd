@@ -87,36 +87,24 @@ func overlay_steps() -> Array[Callable]:
 	return [_make_ledger, _make_war_room, _make_missive, _make_laws, _make_report_popup, _make_info,
 		_make_bottom_bar, _make_news_ticker, _make_fps_counter, _build_pause_menu, _finish_overlays]
 
-## The scene a step reads, for the steps that read a big one (BootLoads asked
-## for it), else "".
-func overlay_scene_of(step: Callable) -> String:
-	return String({_make_ledger: "res://scenes/screens/ledger_screen.tscn",
-		_make_war_room: "res://scenes/screens/war_room_screen.tscn",
-		_make_missive: "res://scenes/screens/missive_screen.tscn",
-		_make_laws: "res://scenes/screens/laws_screen.tscn"}.get(step, ""))
-
 # --- Boot -------------------------------------------------------------------
-# The launch, in order: the heavy art starts loading on worker threads; the
-# window, theme, session wiring and saved settings are set; a frame later the
-# title shows (the launch black's wheel turns over the wait); then the
-# overlays are made one per frame. Nothing reign-related happens here: a reign
+# The launch, in order: the window, theme, session wiring and saved settings are
+# set; a frame later the title shows (the launch black's wheel turns over the
+# wait) and the heavy art starts loading on worker threads (BootLoads); when all
+# of it is in, the overlays are made one per frame. Nothing reign-related happens here: a reign
 # enters only through the next section.
 
 ## The session this root runs: the one provided above it (a test, a tool),
 ## else its own, made before any child enters the tree (Session.of).
 var session: Session
 
-## The overlays in overlay_steps() order: one per frame when stepwise (a scene
-## still on its worker thread is waited for in frames), all at once otherwise.
+## The overlays in overlay_steps() order: one per frame when stepwise, all at once
+## otherwise. The flow calls it when nothing is loading on a worker thread (BootLoads).
 ## Ends with overlays_ready.
 func make_overlays() -> void:
 	for step: Callable in overlay_steps():
 		if stepwise_overlays:
 			await get_tree().process_frame
-			var scene := overlay_scene_of(step)
-			while is_inside_tree() and scene != "" \
-					and ResourceLoader.load_threaded_get_status(scene) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-				await get_tree().process_frame
 			if not is_inside_tree():
 				return
 		step.call()

@@ -34,11 +34,11 @@ var _realm: TitleRealm
 var _preview: GameState
 var _starting := false
 ## The launch: the scene's Curtain holds the window black while the boot's threaded
-## loads come in (`world_ready`) and the living map is made behind it a step a
+## loads come in and the overlays are made (`world_ready`), and the living map is made behind it a step a
 ## frame; then the black lifts off the turning capital and the words come in one by
 ## one (data/screens/ui/title_entrance.csv, `_enter`).
 var _realm_waiting := false
-## Whether the boot's threaded loads the living map reads are in: the flow
+## Whether the living map may be made: the boot's threaded loads are in. The flow
 ## hands its own check (GameRoot._wire_title); with none, the title reads them
 ## as it makes the map.
 var world_ready: Callable = func() -> bool: return true
