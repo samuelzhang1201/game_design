@@ -19,9 +19,18 @@ These rules hold for everyone who changes this repository, people and agents ali
 - **Keep it current.** When the plan changes, the issue changes first, then the code. An issue that describes the old plan misleads every agent that reads it. A decision taken in a comment, or a PR that departs from the agreed design, goes back into the body: the plan rewritten, or the comment linked from it as the agreed version.
 - **Issues are how agents working at the same time see each other.** Nothing notifies you, so read and write them at these points:
   - **Before you start**, investigation included: search the open issues and PRs for the same work. If there is none, open an issue before writing code; two lines are enough, and the rest can follow.
-  - **Claim it**: add the `in-progress` label and comment with the part you are taking and your branch. Then read the comments again: if someone claimed the same part first, theirs stands. On a large issue, claim a step or a sub-issue, not the whole.
-  - **Before you open the PR**: read the issue again, and look for new ones on the same work.
-  - **When you stop** without finishing: comment where it stands, and remove the label unless someone else still holds a part. A claim with no push or comment for a day is free to take; say so when you take it.
+  - **Claim it** when the work itself begins: set the status to In progress and comment with the part you are taking and your branch. Then read the comments again: if someone claimed the same part first, theirs stands. On a large issue, claim a step or a sub-issue, not the whole.
+  - **Before you open the PR**: read the issue again, and look for new ones on the same work. Then set In review.
+  - **When you stop** without finishing: comment where it stands, and set the status back to Todo or Backlog unless someone else still holds a part. A claim with no push or comment for a day is free to take; say so when you take it.
+- **Status** says where an issue stands. Set it with `gh api -X PATCH repos/{owner}/{repo}/issues/<N> -f status="In progress"`; find work with `gh issue list --search 'status:Todo'`.
+
+  | Status | Meaning |
+  |---|---|
+  | Backlog | written down, but not ready or not urgent: it waits for a decision (with `question`), for other work, or is a parent whose sub-issues are the work |
+  | Todo | clear enough for anyone to take |
+  | In progress | claimed and being worked on |
+  | In review | its PR is open and waits for CI or a reader; back to In progress if more work follows |
+  | Done, Not planned, Duplicate | closed, and why |
 - **Close it when its last PR has merged**, not before.
 - **Labels** say what an issue is at a glance, and let a search find the same work (`gh issue list --label area:map`). Set them when you open the issue, and change them when it changes. Use these names for these meanings; a new label is added here first.
 
@@ -36,8 +45,7 @@ These rules hold for everyone who changes this repository, people and agents ali
   | | `area:ui` | the screens, panels and talk, the war room and the ledger |
   | | `area:story` | events, the prologue, their prose and illustrations |
   | | `area:i18n` | the player's language: messages, translations, fonts |
-  | State: while it holds | `question` | waits for a person's decision; it stands without a kind only while the answer decides what work there is |
-  | | `in-progress` | someone holds a claim on it (above) |
+  | Flag: while it holds | `question` | waits for a person's decision; it stands without a kind only while the answer decides what work there is |
   | | `root-fix` | holds the root fix of a quick fix that has merged (below) |
 
 ### Pull requests
