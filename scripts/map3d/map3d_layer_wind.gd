@@ -67,11 +67,11 @@ const WOODS := ["lean_m", "branch_m", "storm_lean_m", "storm_branch_m", "rain_st
 @export var storm_gain := 1.2
 
 @export_group("Gusts far")
-## From here the broad gusts alone, full strength (nearer, the waves would be gone long before the opening view, which stands at ~24 km).
+## From here the broad gusts alone, full strength (nearer, the waves would be gone long before ~24 km).
 @export var mid_m := 5000.0
 ## ...fading out by here.
 @export var far_m := 40000.0
-## The broad gusts are this many times the crop waves' size and speed — at the opening zoom a pixel is ~20 m, and a true-speed wave would not move one.
+## The broad gusts are this many times the crop waves' size and speed — at ~24 km a pixel is ~20 m, and a true-speed wave would not move one.
 @export var far_scale := 8.0
 ## The broad gusts' strength against the crop waves' (× field_amp and grass_amp far out); at 2 the far bands read as cloud shadow.
 @export var far_amp := 0.9
