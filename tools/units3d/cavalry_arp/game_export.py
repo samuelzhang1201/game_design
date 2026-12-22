@@ -11,7 +11,7 @@ act["horse"]). Headless, nothing saved:
 What the map needs of the cavalry GLB (README beside this file):
 - armature `cavalry_rig`, one skinned mesh `cavalry` (knight + horse + spear, ONE material on one
   atlas whose files keep the old names `cavalry_cavalry_atlas{,_mr,_n}.jpg`);
-- the bones the royal pivot solver binds by name (Map3DRoyalPivot._CHAINS): the horse's legs renamed
+- the bones the royal pivot solver binds by name (Map3DHorsePivot._CHAINS): the horse's legs renamed
   FrontScapula / FrontUpperArm / FrontForearm / FrontCannon / FrontHoof .L/.R and HindThigh /
   HindShin / HindCannon / HindHoof .L/.R, and the rider (every knight bone, the stirrups) under a
   bone `Saddle` (cavalry_pivot_plan.json rider_root); the chip's bone `head` is the rider's, the

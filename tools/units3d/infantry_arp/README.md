@@ -211,8 +211,8 @@ Steps after the export:
 3. Scene: `make_scene.gd -- ARM` writes `scenes/models/units/<ARM>.tscn` (an inherited scene
    wearing the infantry scene's material with this arm's atlas) and its `army_models.tres` row; a
    script run drops the ext_resource UIDs, put them back and read `git diff`.
-4. Provider `scripts/map3d/map3d_heavy_infantry_locomotion.gd` (the infantry's solver on this
-   plan), then its `unit_locomotion.csv` row as above.
+4. Provider `scripts/map3d/map3d_foot_pivot.gd` and this plan, both named in
+   its `unit_locomotion.csv` row as above.
 
 ## The axemen (installed 2026-11-23)
 
@@ -228,7 +228,7 @@ is the infantry's byte for byte (not shipped twice); its realm tint is
 Pivots: `pivot_mapping.py --arm axemen` with every infantry value; plan `axemen_pivot_plan.json`,
 fixture `tests/fixtures/axemen_pivot_mapping.json`. Scene `scenes/models/units/axemen.tscn` and the
 `army_models.tres` / `realm_tint.tres` rows were made in the editor; provider
-`Map3DAxemenLocomotion`. The duel's `contact` shares were measured off the source: ATTACK 0.58 is
+`Map3DFootPivot`. The duel's `contact` shares were measured off the source: ATTACK 0.58 is
 the chop's impact (key 18 of 31, where the head stops), ATTACK_2 0.49, SLASH_2 0.53, SLASH_3 0.44;
 the rest are the infantry's (the same motions). Its atlas carries the infantry's plate re-author
 (2026-11-26, the same source maps), installed the texture-only way above.

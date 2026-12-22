@@ -35,3 +35,8 @@ func test_a_missing_or_broken_policy_row_is_refused() -> void:
 	raw["provider"] = "res://tests/fixtures/missing.gd"
 	repo.unit_footprints["infantry"].locomotion = raw
 	assert_string_contains(String(Map3DLocomotionPolicy.policy(repo, "infantry").get("error", "")), "no turn -> pose provider")
+	raw = raw.duplicate(true)
+	raw["provider"] = "res://scripts/map3d/map3d_foot_pivot.gd"
+	raw["plan"] = "res://tests/fixtures/missing.json"
+	repo.unit_footprints["infantry"].locomotion = raw
+	assert_string_contains(String(Map3DLocomotionPolicy.policy(repo, "infantry").get("error", "")), "no pivot plan")

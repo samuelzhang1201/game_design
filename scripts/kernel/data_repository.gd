@@ -869,10 +869,11 @@ func load_if_present(path: String, required_cols: Array, sink: Callable) -> bool
 	return true
 
 const LOCOMOTION_COLUMNS: Array[String] = ["arm", "turn_q", "contact_um", "radius_m", "clips",
-	"all_turns", "march_stop_phases", "march_start_phases", "hold_clip", "hold_phases", "stride_m", "provider"]
+	"all_turns", "march_stop_phases", "march_start_phases", "hold_clip", "hold_phases", "stride_m", "provider",
+	"plan"]
 
 ## One unit_locomotion.csv row as the policy Dictionary the kernel and the consumer read:
-## integers stay int, phase lists are `;`-separated floats, the provider becomes a res:// path.
+## integers stay int, phase lists are `;`-separated floats, the provider and its plan become res:// paths.
 ## {} when a number or flag does not parse (a typo must not read as phase 0.0).
 static func locomotion_row(r: Dictionary) -> Dictionary:
 	var numbers: Array[String] = [String(r.stride_m)]
@@ -891,7 +892,8 @@ static func locomotion_row(r: Dictionary) -> Dictionary:
 		"march_stop_phases": phases.call(String(r.march_stop_phases)),
 		"march_start_phases": phases.call(String(r.march_start_phases)),
 		"hold_clip": String(r.hold_clip), "hold_phases": phases.call(String(r.hold_phases)),
-		"stride_m": String(r.stride_m).to_float(), "provider": "res://" + String(r.provider)}
+		"stride_m": String(r.stride_m).to_float(), "provider": "res://" + String(r.provider),
+		"plan": "res://" + String(r.plan)}
 
 ## An order row's `key=value|key=value` params as a Dictionary of strings.
 static func order_params(text: String) -> Dictionary:

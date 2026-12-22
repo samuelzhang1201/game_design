@@ -51,7 +51,7 @@ little harder.
 
 ## The pivot for any turn
 
-`scripts/map3d/map3d_royal_pivot.gd` (`Map3DRoyalPivot`) poses a royal pivot of any turn that leaves and
+`scripts/map3d/map3d_horse_pivot.gd` (`Map3DHorsePivot`) poses a royal pivot of any turn that leaves and
 rejoins MARCH at the plan's phase (`assets/3D/units/royal/royal_pivot_plan.json`); `pivot.py`'s baked
 clips stay installed but no provider plays them. To look at it in a real window (never `--headless`):
 

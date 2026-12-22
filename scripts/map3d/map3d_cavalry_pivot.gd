@@ -1,11 +1,10 @@
 class_name Map3DCavalryPivot
 extends RefCounted
 ## Pure presentation-space limb reconstruction. No animation, clock or state lookup.
-## sample accepts raw Variants so malformed callers receive an atomic diagnostic.
+## prepare and sample_prepared accept raw Variants so malformed callers receive an atomic diagnostic.
 ## rest = {version:1, turn_axis:unit Vector3, bones:[{name:String,parent:String,
-## bind:Transform3D,bind_global:Transform3D,head:Vector3,tail:Vector3}], chains:{hoof:{bones:[String],
-## rotation_limits:[float radians],bend_limits:[Vector2 signed radians],
-## bend_normals:[unit Vector3 in the first bone's parent frame]}}}.
+## bind:Transform3D,bind_global:Transform3D,head:Vector3,tail:Vector3}], chains:{hoof:{bones:[String]}}}.
+## No anatomical limit is checked: none is known for these rigs.
 ## Bones are topological; parent="" denotes the single root. Bind and anatomical
 ## landmarks must come from the immutable source, never a posed replacement.
 ## bind_global is the independently retained full inverse-bind reference; FK of
@@ -29,7 +28,6 @@ extends RefCounted
 ## This numerical seam does not judge native-window art, skin/sole or envelopes.
 
 const _Math: GDScript = preload("res://scripts/map3d/map3d_cavalry_pivot_math.gd")
-const _BEND_DOMAIN: Vector2 = Vector2(-PI, PI)
 # Storage roundoff for a normalized float32 Vector3, not a contact tolerance.
 const _UNIT_ROUNDOFF: float = 8.0 * 0.00000011920928955078125
 const _HOOVES: Array[String] = ["FrontHoof.L", "FrontHoof.R", "HindHoof.L", "HindHoof.R"]
@@ -37,34 +35,8 @@ const _OP_KEYS: Array[String] = ["start_heading", "end_heading", "turn_degrees",
 const _SEGMENT_KEYS: Array[String] = ["start", "end", "mode", "from", "to", "from_derivative", "to_derivative"]
 
 
-static func sample(rest: Variant, authored_pose: Variant, operation: Variant, contacts: Variant) -> Dictionary:
-	if not _Math.all_finite(rest) or not _Math.all_finite(authored_pose) or not _Math.all_finite(operation) or not _Math.all_finite(contacts):
-		return _reject("nonfinite_or_raw_type")
-	if not _keys(rest, ["version", "turn_axis", "bones", "chains"]) or not _keys(authored_pose, ["locals", "entry", "exit"]) or not _keys(operation, _OP_KEYS) or not _keys(contacts, _HOOVES):
-		return _reject("schema")
-	var reason: String = _validate_rest(rest)
-	if reason != "":
-		return _reject(reason)
-	reason = _validate_operation(operation)
-	if reason != "":
-		return _reject(reason)
-	for key: String in ["locals", "entry", "exit"]:
-		reason = _validate_pose(rest, authored_pose[key])
-		if reason != "":
-			return _reject(key + ":" + reason)
-	if operation.phase == 0.0 and authored_pose.locals != authored_pose.entry:
-		return _reject("entry_pose_mismatch")
-	if operation.phase == 1.0 and authored_pose.locals != authored_pose.exit:
-		return _reject("exit_pose_mismatch")
-	reason = _validate_contacts(rest, authored_pose.entry, authored_pose.exit, operation.turn_degrees, contacts)
-	if reason != "":
-		return _reject(reason)
-	return _solve_all(rest, authored_pose.locals, operation, contacts)
-
-
-## The phase-independent half of `sample`, done once per turn: validates the rest, the entry and exit
-## poses, the operation and the contacts exactly as `sample` does (same checks, same reasons) and
-## returns {ok, diagnostics, ...} to hand to `sample_prepared`. The caller must not mutate any input
+## The phase-independent half of a turn, done once: validates the rest, the entry and exit poses, the
+## operation and the contacts and returns {ok, diagnostics, ...} to hand to `sample_prepared`. The caller must not mutate any input
 ## afterwards (the prepared value keeps them by reference).
 static func prepare(rest: Variant, entry: Variant, exit: Variant, operation: Variant, contacts: Variant) -> Dictionary:
 	if not _Math.all_finite(rest) or not _Math.all_finite(entry) or not _Math.all_finite(exit) or not _Math.all_finite(operation) or not _Math.all_finite(contacts):
@@ -88,8 +60,8 @@ static func prepare(rest: Variant, entry: Variant, exit: Variant, operation: Var
 		"turn_degrees": operation.turn_degrees, "contacts": contacts}
 
 
-## `sample` for one phase of a prepared turn: validates only what changes with the phase (the
-## operation, the authored locals and their endpoint identity), then solves exactly as `sample`.
+## One phase of a prepared turn: validates what changes with the phase (the operation, the authored
+## locals and their endpoint identity), then solves every hoof.
 static func sample_prepared(prepared: Dictionary, locals: Variant, operation: Variant) -> Dictionary:
 	if not prepared.ok:
 		return _reject("unprepared")
@@ -211,25 +183,20 @@ static func _validate_rest(rest: Dictionary) -> String:
 			return "bind_global_mismatch"
 	for hoof: String in _HOOVES:
 		var chain: Variant = rest.chains[hoof]
-		if not _keys(chain, ["bones", "rotation_limits", "bend_limits", "bend_normals"]):
+		if not _keys(chain, ["bones"]):
 			return "chain_schema"
 		var expected: Array[String] = _names(hoof)
-		if not chain.bones is Array or chain.bones != expected or not chain.rotation_limits is Array or chain.rotation_limits.size() != expected.size() or not chain.bend_limits is Array or chain.bend_limits.size() != expected.size() - 2 or not chain.bend_normals is Array or chain.bend_normals.size() != expected.size() - 2:
+		if not chain.bones is Array or chain.bones != expected:
 			return "chain_data"
 		for i: int in expected.size():
 			var name: String = expected[i]
-			if not seen.has(name) or typeof(chain.rotation_limits[i]) != TYPE_FLOAT or chain.rotation_limits[i] < 0.0 or chain.rotation_limits[i] > PI:
-				return "rotation_limit"
+			if not seen.has(name):
+				return "chain_bone"
 			if i == 0 and not seen.has(seen[name].parent):
 				return "chain_parent"
 			if i > 0:
 				if seen[name].parent != expected[i - 1] or (seen[name].bind * seen[name].head).distance_to(seen[expected[i - 1]].tail) > _Math.EPS:
 					return "bind_anatomical_connectivity"
-		for i: int in chain.bend_limits.size():
-			var limit: Variant = chain.bend_limits[i]
-			var normal: Variant = chain.bend_normals[i]
-			if not limit is Vector2 or limit.x < _BEND_DOMAIN.x or limit.y > _BEND_DOMAIN.y or limit.x > limit.y or not normal is Vector3 or not _unit(normal):
-				return "bend_limit"
 	return ""
 
 

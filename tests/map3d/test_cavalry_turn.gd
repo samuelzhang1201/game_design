@@ -1,10 +1,9 @@
 extends GutTest
-## Map3DCavalryLocomotion: the cavalry pivot for any turn, leaving and rejoining MARCH
-## (LOCO-CAV-PROVIDER). The shared solver's own schedule (step counts, partitions, planted
-## hooves) is tested by test_royal_pivot.gd; this holds the cavalry binding.
+## Map3DHorsePivot on the cavalry's plan (LOCO-CAV-PROVIDER). The solver's schedule (step counts,
+## partitions, planted hooves) is tested by test_horse_pivot.gd; this holds the cavalry's binding.
 
-const Loco = preload("res://scripts/map3d/map3d_cavalry_locomotion.gd")
-const Horse = preload("res://scripts/map3d/map3d_royal_pivot.gd")
+const Horse = preload("res://scripts/map3d/map3d_horse_pivot.gd")
+const PLAN := "res://assets/3D/units/cavalry/cavalry_pivot_plan.json"
 const Math = preload("res://scripts/map3d/map3d_cavalry_pivot_math.gd")
 const Shell = preload("res://scripts/map3d/map3d_pivot_provider.gd")
 
@@ -22,12 +21,12 @@ func before_all() -> void:
 	add_child(_model)
 	_sk = _model.find_children("*", "Skeleton3D", true, false)[0]
 	_player = _model.find_children("*", "AnimationPlayer", true, false)[0]
-	var bound: Dictionary = Loco.bind(_player, _sk)
+	var bound: Dictionary = Horse.bind(_player, _sk, PLAN)
 	assert_true(bound.ok, String(bound.get("reason", "")))
 	_rest = bound.rest
 	_patches = bound.patches
 	_stand = bound.stand
-	_march = Shell.locals(_player, _sk, "MARCH", Loco.plan().march_phase * _player.get_animation("MARCH").length,
+	_march = Shell.locals(_player, _sk, "MARCH", Horse.load_plan(PLAN).march_phase * _player.get_animation("MARCH").length,
 		_rest.bones)
 
 
@@ -36,24 +35,24 @@ func after_all() -> void:
 
 
 func test_the_binding_is_built_once_for_every_figure_of_the_model() -> void:
-	assert_true(is_same(Loco.bind(_player, _sk), _sk.get_meta(Loco.BOUND)), "a second bind reads it")
+	assert_true(is_same(Horse.bind(_player, _sk, PLAN), _sk.get_meta(Horse.BOUND)), "a second bind reads it")
 	var other: Node3D = load(_model.scene_file_path).instantiate()
 	add_child_autofree(other)
 	var sk: Skeleton3D = other.find_children("*", "Skeleton3D", true, false)[0]
 	var player: AnimationPlayer = other.find_children("*", "AnimationPlayer", true, false)[0]
-	assert_true(is_same(Loco.bind(player, sk), Loco.bind(_player, _sk)), "another figure shares it")
-	var own: Dictionary = Loco.solve(_player, _sk, "PIVOT_LEFT", -60000000, 0.4)
-	assert_eq(Loco.solve(player, sk, "PIVOT_LEFT", -60000000, 0.4).pose, own.pose, "and is posed the same")
+	assert_true(is_same(Horse.bind(player, sk, PLAN), Horse.bind(_player, _sk, PLAN)), "another figure shares it")
+	var own: Dictionary = Horse.solve(_player, _sk, "PIVOT_LEFT", -60000000, 0.4, PLAN)
+	assert_eq(Horse.solve(player, sk, "PIVOT_LEFT", -60000000, 0.4, PLAN).pose, own.pose, "and is posed the same")
 
 
 func _pose(turn: int, phase: float) -> Dictionary:
-	var out: Dictionary = Loco.solve(_player, _sk, "PIVOT_RIGHT" if turn > 0 else "PIVOT_LEFT", turn, phase)
+	var out: Dictionary = Horse.solve(_player, _sk, "PIVOT_RIGHT" if turn > 0 else "PIVOT_LEFT", turn, phase, PLAN)
 	assert_true(out.ok, "%s %s %s" % [turn, phase, out.reason])
 	return out.pose
 
 
 func test_plan_admits_one_march_phase() -> void:
-	var plan: Dictionary = Loco.plan()
+	var plan: Dictionary = Horse.load_plan(PLAN)
 	assert_eq(plan.march_phase, 63.0 / 104.0, "MARCH key 63/104")
 	assert_eq(plan.rider_root, "Saddle")
 	assert_eq(plan.stand_clip, "MARCH", "the stand is the held MARCH pose, seated")
@@ -78,7 +77,7 @@ func test_two_hooves_stand_at_the_admitted_phase() -> void:
 	var march_g: Dictionary = Math.fk(_rest.bones, _march)
 	var down: Array = []
 	for hoof: String in Horse.HOOVES:
-		if Horse.lowest(march_g, _patches[hoof]) <= Loco.plan().support_m:
+		if Horse.lowest(march_g, _patches[hoof]) <= Horse.load_plan(PLAN).support_m:
 			down.append(hoof)
 	assert_eq(down, ["HindHoof.L", "FrontHoof.R"])
 	for hoof: String in ["FrontHoof.L", "HindHoof.R"]:
@@ -118,33 +117,23 @@ func test_every_grid_turn_solves_through_the_turn() -> void:
 	for turn: int in turns:
 		var clip: String = "PIVOT_RIGHT" if turn > 0 else "PIVOT_LEFT"
 		for i: int in 25:
-			var out: Dictionary = Loco.solve(_player, _sk, clip, turn, float(i) / 24.0)
+			var out: Dictionary = Horse.solve(_player, _sk, clip, turn, float(i) / 24.0, PLAN)
 			assert_true(out.ok, "%d at %d/24: %s" % [turn, i, out.reason])
 
 
 func test_a_clip_that_does_not_match_the_turn_is_refused() -> void:
-	var out: Dictionary = Loco.solve(_player, _sk, "PIVOT_LEFT", 90000000, 0.5)
+	var out: Dictionary = Horse.solve(_player, _sk, "PIVOT_LEFT", 90000000, 0.5, PLAN)
 	assert_false(out.ok)
 	assert_eq(out.pose, {})
 
 
-func test_the_per_turn_cache_gives_the_shared_solver_pose_bit_for_bit() -> void:
-	# LOCO-CAV-SOLVE-PERF: solve prepares each turn once; every phase must still be exactly
-	# Map3DRoyalPivot.sample on this binding (the shipped pose), the endpoints included.
-	for turn: int in [1, 45000000, -90000000, 180000000]:
-		for phase: float in [0.0, 0.07, 0.4375, 0.5, 0.93, 1.0]:
-			var expected: Dictionary = Horse.sample(_rest, phase, turn, _march, _stand, _patches, Loco.plan())
-			assert_true(expected.ok, "%s %s" % [turn, phase])
-			assert_eq(var_to_bytes(_pose(turn, phase)), var_to_bytes(expected.locals), "%s %s" % [turn, phase])
-
-
 func test_a_prepared_turn_refuses_another_turn_and_a_bad_request() -> void:
-	var bound: Dictionary = Loco.bind(_player, _sk)
-	var turn: Dictionary = Loco.prepared(_player, _sk, bound, 90000000)
+	var bound: Dictionary = Horse.bind(_player, _sk, PLAN)
+	var turn: Dictionary = Horse.prepared(_player, _sk, bound, 90000000)
 	var op: Dictionary = turn.op.duplicate()
 	op.turn_degrees = 45.0
 	assert_false(Horse._Pivot.sample_prepared(turn.kernel, _march, op).ok, "another turn's operation")
-	assert_false(Loco.solve(_player, _sk, "PIVOT_RIGHT", 90000000, 1.5).ok, "phase out of range")
+	assert_false(Horse.solve(_player, _sk, "PIVOT_RIGHT", 90000000, 1.5, PLAN).ok, "phase out of range")
 
 
 func test_a_pose_never_depends_on_what_the_figure_showed_before() -> void:
@@ -156,7 +145,7 @@ func test_a_pose_never_depends_on_what_the_figure_showed_before() -> void:
 	var player: AnimationPlayer = model.find_children("*", "AnimationPlayer", true, false)[0]
 	Shell.seek(player, sk, "PIVOT_LEFT", 0.3)
 	Shell.set_pose(sk, _pose(90000000, 0.5))
-	var out: Dictionary = Loco.solve(player, sk, "PIVOT_RIGHT", 45000000, 1.0 / 12.0)
+	var out: Dictionary = Horse.solve(player, sk, "PIVOT_RIGHT", 45000000, 1.0 / 12.0, PLAN)
 	assert_true(out.ok, out.reason)
 	assert_eq(var_to_bytes(out.pose), var_to_bytes(_pose(45000000, 1.0 / 12.0)), "same pose from a foreign start")
 	model.free()

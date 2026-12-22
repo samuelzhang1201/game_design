@@ -26,7 +26,7 @@ import, then the pivot steps below.
 
 - **Skeleton** `cavalry_rig`, 120 bones: the knight's 70 deform bones plus `cc_weapon.r` under a bone
   `Saddle` (on the horse's `spine_02.x`), the horse's 48 deform bones. The pivot solver binds the legs
-  by name (`Map3DRoyalPivot._CHAINS`), so the ARP horse legs are renamed: the front leg (ARP's
+  by name (`Map3DHorsePivot._CHAINS`), so the ARP horse legs are renamed: the front leg (ARP's
   `_dupli_001` leg) `c_thigh_b` / `thigh_twist` / `leg_stretch` / `foot` / `toes_01` →
   `FrontScapula` / `FrontUpperArm` / `FrontForearm` / `FrontCannon` / `FrontHoof` .L/.R, the hind leg
   `thigh_twist` / `leg_stretch` / `foot` / `toes_01` → `HindThigh` / `HindShin` / `HindCannon` /
@@ -114,8 +114,8 @@ import, then the pivot steps below.
 
 ## Pivots
 
-The cavalry pivot is the royal solver bound to this rig (`Map3DCavalryLocomotion`, plan
-`assets/3D/units/cavalry/cavalry_pivot_plan.json`): it leaves, holds and rejoins MARCH at
+The cavalry pivot is `Map3DHorsePivot` on this rig's plan
+(`assets/3D/units/cavalry/cavalry_pivot_plan.json`): it leaves, holds and rejoins MARCH at
 `march_phase` 63/104 (the left hind and right fore planted). Its stand is the held MARCH pose with every
 hoof seated (`stand_clip` MARCH): STANDBY's horse stands its left fore 22 cm ahead of the right, and
 from the run's body the solver could not set that hoof down. The policy row is
