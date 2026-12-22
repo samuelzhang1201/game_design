@@ -527,26 +527,26 @@ static func battle_report(repo: DataRepository, state: GameState, events: Array)
 				facts.append(MissiveLog.words(String(e.token), StorySource.title_of(repo, String(e.event_id), Msg.make("letter.label.battlefield_decision")), text))
 			"start":
 				facts.append(MissiveLog.words("start@%d" % id, Msg.make("letter.label.contact"), letter_words("battle_start",
-					{"att": _battle_names(repo, e["att"]), "def": _battle_names(repo, e["def"]),
+					{"att": _battle_names(repo, state, e["att"]), "def": _battle_names(repo, state, e["def"]),
 						"place": place})))
 			"declined":
 				facts.append(MissiveLog.words("declined@%d.%s.%s" % [pick, ",".join(e["att"]), ",".join(e["def"])], Msg.make("letter.label.no_battle"),
-					letter_words("battle_declined", {"att": _battle_names(repo, e["att"]), "def": _battle_names(repo, e["def"]),
+					letter_words("battle_declined", {"att": _battle_names(repo, state, e["att"]), "def": _battle_names(repo, state, e["def"]),
 						"place": battle_place(repo, state, e)})))
 			"join":
 				facts.append(MissiveLog.words("join@%d.%s" % [id, e["code"]], Msg.make("letter.label.joined"),
-					letter_words("battle_join_" + String(e["side"]), {"unit": _unit_label(repo, String(e["code"])),
+					letter_words("battle_join_" + String(e["side"]), {"unit": _unit_label(repo, state, String(e["code"])),
 						"place": place})))
 			"round":
 				_round_facts(repo, state, e, place, facts)
 			"withdrawal":
 				for departure: Dictionary in e["left"]:
 					facts.append(MissiveLog.words("withdrawal@%d.%d.%s" % [id, int(e["day"]), departure["code"]], Msg.make("letter.label.left_field"),
-						letter_words("battle_left_" + String(departure["why"]), {"unit": _unit_label(repo, String(departure["code"]))})))
+						letter_words("battle_left_" + String(departure["why"]), {"unit": _unit_label(repo, state, String(departure["code"]))})))
 			"end":
 				for departure: Dictionary in e.get("left", []):
 					facts.append(MissiveLog.words("left@%d.%d.%s" % [id, int(e["rounds"]), departure["code"]], Msg.make("letter.label.left_field"),
-						letter_words("battle_left_" + String(departure["why"]), {"unit": _unit_label(repo, String(departure["code"]))})))
+						letter_words("battle_left_" + String(departure["why"]), {"unit": _unit_label(repo, state, String(departure["code"]))})))
 				facts.append(MissiveLog.words("end@%d" % id, Msg.make("letter.label.result"),
 					letter_words(_end_key(state, e, rounds.get(id, {})),
 						{"place": place, "rounds": int(e["rounds"])})))
@@ -664,8 +664,8 @@ static func _sighting_letter(repo: DataRepository, state: GameState, rows: Array
 				doing = letter_words("scout_doing_march",
 					{"compass": WarFront.compass_words(WarFront.facing_deg(heading))})
 		facts.append(MissiveLog.words("%s@%s" % [kind, foe], label, letter_words(kind + "_line", {
-			"unit": _unit_label(repo, unit),
-			"foe": _unit_label(repo, foe), "foe_arm": _arm_word(repo, foe), "realm": _realm_word(repo, foe),
+			"unit": _unit_label(repo, state, unit),
+			"foe": _unit_label(repo, state, foe), "foe_arm": _arm_word(repo, state, foe), "realm": _realm_word(repo, state, foe),
 			"place": Intel.place_label(repo, state, at), "doing": doing,
 			"men": Intel.num(Sighting.about(repo, Sighting.men_of(repo, state, foe), q, 0))})))
 	if facts.is_empty():
@@ -675,14 +675,14 @@ static func _sighting_letter(repo: DataRepository, state: GameState, rows: Array
 
 
 ## The label of the kingdom a unit serves (its own realm slot, not a fixed one).
-static func _realm_word(repo: DataRepository, code: String) -> String:
-	var k := String(Units.row(repo, code).get("kingdom_code", ""))
+static func _realm_word(repo: DataRepository, state: GameState, code: String) -> String:
+	var k := String(Units.row(repo, code, state).get("kingdom_code", ""))
 	return String((repo.kingdoms.get(k, {}) as Dictionary).get("label", k))
 
 
 ## A unit's arm as a word ("foot", "horse", "guns"), a message.
-static func _arm_word(repo: DataRepository, code: String) -> Dictionary:
-	return Msg.make("army.arm." + MapRegiments.regiment_arm(repo, Units.row(repo, code)))
+static func _arm_word(repo: DataRepository, state: GameState, code: String) -> Dictionary:
+	return Msg.make("army.arm." + MapRegiments.regiment_arm(repo, Units.row(repo, code, state)))
 
 
 ## --- Word of the enemy ---------------
@@ -783,7 +783,7 @@ static func _round_facts(repo: DataRepository, state: GameState, e: Dictionary, 
 		int((repo.intel_facts.get("foe_losses", {}) as Dictionary).get("round_to", 1)))
 	facts.append(MissiveLog.words("round@%d.%d" % [id, n], Msg.make("letter.label.battle_day", {"day": n}), letter_words("battle_round", {
 		"round": n, "place": place, "tier": BattleSystem.outcome_word(repo, String(e["tier"])),
-		"ours": _battle_names(repo, ours), "theirs": _battle_names(repo, theirs),
+		"ours": _battle_names(repo, state, ours), "theirs": _battle_names(repo, state, theirs),
 		"own_dead": own[0], "own_wounded": own[1], "foe_lo": int(span[0]), "foe_hi": int(span[1])})))
 	var codes: Array = results.keys()
 	codes.sort()
@@ -793,11 +793,11 @@ static func _round_facts(repo: DataRepository, state: GameState, e: Dictionary, 
 		var r: Dictionary = results[code]
 		var morale := int(r["morale"])
 		facts.append(MissiveLog.words("loss@%d.%d.%s" % [id, n, code], Msg.make("letter.label.losses"), letter_words("battle_loss", {
-			"unit": _unit_label(repo, code), "dead": int(r["dead"]), "wounded": int(r["wounded"]),
+			"unit": _unit_label(repo, state, code), "dead": int(r["dead"]), "wounded": int(r["wounded"]),
 			"morale": ("%+d" % morale) if morale != 0 else "0", "reason": r["reason"]})))
 	for l: Dictionary in e["left"]:
 		facts.append(MissiveLog.words("left@%d.%d.%s" % [id, n, l["code"]], Msg.make("letter.label.left_field"),
-			letter_words("battle_left_" + String(l["why"]), {"unit": _unit_label(repo, String(l["code"]))})))
+			letter_words("battle_left_" + String(l["why"]), {"unit": _unit_label(repo, state, String(l["code"]))})))
 
 
 ## How a battle ended, from the player's side: the template key.
@@ -847,15 +847,15 @@ static func _first_mine(state: GameState, e: Dictionary) -> String:
 	return ""
 
 
-static func _unit_label(repo: DataRepository, code: String) -> String:
-	return String(Units.row(repo, code).get("label", code))
+static func _unit_label(repo: DataRepository, state: GameState, code: String) -> String:
+	return String(Units.row(repo, code, state).get("label", code))
 
 
 ## "A", "A and B", "A, B and C", in code order.
-static func _battle_names(repo: DataRepository, codes: Array) -> Variant:
+static func _battle_names(repo: DataRepository, state: GameState, codes: Array) -> Variant:
 	var sorted: Array = codes.duplicate()
 	sorted.sort()
-	var labels: Array = sorted.map(func(c: Variant) -> String: return _unit_label(repo, String(c)))
+	var labels: Array = sorted.map(func(c: Variant) -> String: return _unit_label(repo, state, String(c)))
 	if labels.size() <= 1:
 		return "" if labels.is_empty() else String(labels[0])
 	return Msg.make("words.and", {"items": labels.slice(0, labels.size() - 1), "last": String(labels[labels.size() - 1])})

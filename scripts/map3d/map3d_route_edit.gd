@@ -37,7 +37,7 @@ func bind(p_aim: Map3DAim, p_units: Map3DLayerUnits, p_rig: Map3DCameraRig, p_ga
 static func control_points(a: Map3DAim, c: Map3DContext, game: Map3DGameView, u: Map3DLayerUnits, to := Vector2(-1, -1)) -> Array:
 	var code: String = a.code
 	var st := game.state()
-	var from := ArmyRoute.position_of(c.repo, st, Units.row(c.repo, code))
+	var from := ArmyRoute.position_of(c.repo, st, Units.row(c.repo, code, st))
 	var shown: Dictionary = u.drawn_positions()
 	if shown.has(code):
 		from = c.to_pack(shown[code])

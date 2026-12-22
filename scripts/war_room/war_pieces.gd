@@ -136,7 +136,7 @@ func update(state: GameState) -> void:
 			pass   # already being pushed there: let the push finish
 		elif node.position.distance_to(want) > 0.00001:
 			_push[code] = {"from": node.position, "to": want, "left": _repo.bal("war_plot_push_s")}
-			_face(node, code, Vector2(want.x - node.position.x, want.z - node.position.z))
+			_face(state, node, code, Vector2(want.x - node.position.x, want.z - node.position.z))
 		(node.get_node("Tag") as Label3D).text = Words.text(_repo, state, WarRoom.tag_text(_repo, state, code))
 	for c: Node in get_children():
 		if not keep.has(String(c.get_meta("code", ""))):
@@ -244,7 +244,7 @@ func _spread(state: GameState, entries: Array) -> Dictionary:
 	var rows: Array = []
 	for p: Dictionary in entries:
 		var code := String(p["code"])
-		var half := _half(code, bool(p["naval"]))
+		var half := _half(state, code, bool(p["naval"]))
 		var at := _seated(p["at"], half)
 		var reg := Units.row(_repo, code, state)
 		rows.append({"code": code, "half": half, "at": at,
@@ -282,8 +282,8 @@ func _seated(pack_px: Vector2, half: Vector2) -> Vector3:
 
 ## A piece's half footprint on the table: a wooden piece's plinth (the square
 ## round it), else a base — a fleet's narrower front to back.
-func _half(code: String, naval: bool) -> Vector2:
-	if _wood_scene(code) != "":
+func _half(state: GameState, code: String, naval: bool) -> Vector2:
+	if _wood_scene(state, code) != "":
 		return Vector2.ONE * _repo.bal("war_piece_plinth_mm") / 2000.0
 	var side := _repo.bal("war_piece_base_mm") / 1000.0
 	return Vector2(side, side * (_repo.bal("war_base_naval_depth") if naval else 1.0)) * 0.5
@@ -291,8 +291,8 @@ func _half(code: String, naval: bool) -> Vector2:
 
 ## The wooden piece a regiment stands as (GameArt.WAR_PIECES by its art key),
 ## or "" — a fleet, or an arm with no piece yet — for the base and figures.
-func _wood_scene(code: String) -> String:
-	var path := GameArt.path(GameArt.WAR_PIECES, MapRegiments.army_piece(_repo, Units.row(_repo, code)))
+func _wood_scene(state: GameState, code: String) -> String:
+	var path := GameArt.path(GameArt.WAR_PIECES, MapRegiments.army_piece(_repo, Units.row(_repo, code, state)))
 	return path if path != "" and ResourceLoader.exists(path) else ""
 
 
@@ -312,7 +312,7 @@ func _remove(node: Node) -> void:
 ## What a piece is built from: a wooden piece only its scene (it has no pose
 ## and stays one piece at any strength), the figures their pose and count.
 func _signature(state: GameState, code: String) -> Array:
-	var wood := _wood_scene(code)
+	var wood := _wood_scene(state, code)
 	if wood != "":
 		return [wood]
 	return [WarRoom.pose_action(ArmyRoute.order_of(_repo, state, code)), WarFolio.figures(_repo, state, code)]
@@ -325,7 +325,7 @@ func _add(state: GameState, code: String, naval: bool, at: Vector3) -> Node3D:
 	node.position = at
 	add_child(node)
 	_pose(state, code, node)
-	_face(node, code, ArmyRoute.piece_heading(_repo, state, code))   # its road, else the front it holds
+	_face(state, node, code, ArmyRoute.piece_heading(_repo, state, code))   # its road, else the front it holds
 	_glow(node)
 	return node
 
@@ -334,13 +334,13 @@ func _add(state: GameState, code: String, naval: bool, at: Vector3) -> Node3D:
 ## on their square base: a marching column faces its road, a pushed piece the
 ## way it is pushed, a standing one the camera (the room's south side), its art
 ## key's stand_deg off square.
-func _face(node: Node3D, code: String, heading: Vector2) -> void:
+func _face(state: GameState, node: Node3D, code: String, heading: Vector2) -> void:
 	var figures := node.get_node_or_null("Piece") as Node3D
 	if figures == null:
 		figures = node.get_node_or_null("Figures") as Node3D
 	if figures == null:
 		return
-	var art: Dictionary = _repo.army_art.get(MapRegiments.army_piece(_repo, Units.row(_repo, code)), {})
+	var art: Dictionary = _repo.army_art.get(MapRegiments.army_piece(_repo, Units.row(_repo, code, state)), {})
 	var at := Vector2(node.position.x, node.position.z)
 	figures.rotation.y = Map3DUnits.yaw_for(heading, at + Vector2(0.0, 1.0), at, float(art.get("stand_deg", "0")))
 
@@ -350,11 +350,11 @@ func _build(state: GameState, code: String, naval: bool) -> Node3D:
 	root.name = code
 	root.set_meta("code", code)
 	root.set_meta("naval", naval)
-	root.set_meta("half", _half(code, naval))
+	root.set_meta("half", _half(state, code, naval))
 	var reg := Units.row(_repo, code, state)
 	var side := _repo.bal("war_piece_base_mm") / 1000.0
 	var base_h := _repo.bal("war_piece_base_h_mm") / 1000.0
-	var wood := _wood_scene(code)
+	var wood := _wood_scene(state, code)
 	if wood != "":
 		var top := _fill_wood(reg, wood, root)
 		root.set_meta("top_m", top)

@@ -63,7 +63,7 @@ static func brief(repo: DataRepository, state: GameState, code: String) -> Dicti
 	if wounded > 0:
 		under = Msg.make("war.folio.under_fit", {"under": under, "fit": WarRoom.group(ArmySystem.fit_count(repo, state, code))})
 	var arms: Array = []
-	for a: Dictionary in arms_of(repo, code):
+	for a: Dictionary in arms_of(repo, state, code):
 		arms.append(Msg.make("war.folio.arm_heads", {"arm_label": arm_label(repo, String(a["arm"])), "heads": WarRoom.group(int(a["heads"]))}))
 	var use := ArmyStores.supply_use(repo, reg, state)
 	var supplies := int(st["supplies"])
@@ -142,8 +142,8 @@ static func _row(label: Variant, text: Variant) -> Dictionary:
 	return {"label": label, "text": text}
 
 
-static func arms_of(repo: DataRepository, code: String) -> Array:
-	var reg := Units.row(repo, code)
+static func arms_of(repo: DataRepository, state: GameState, code: String) -> Array:
+	var reg := Units.row(repo, code, state)
 	var out: Array = []
 	for arm: String in repo.world_table("military", "unit_types"):
 		var n := int(float(reg.get(arm, 0)))
@@ -180,7 +180,7 @@ static func _tier_word(n: int) -> Dictionary:
 static func _composition(repo: DataRepository, state: GameState, code: String, _reg: Dictionary) -> Array:
 	# the dead and the deserted are no longer under arms
 	var rows: Array = [_row(Msg.make("war.folio.label.under_arms"), WarRoom.group(ArmySystem.living_count(repo, state, code)))]
-	for a: Dictionary in arms_of(repo, code):
+	for a: Dictionary in arms_of(repo, state, code):
 		rows.append(_row(arm_label(repo, String(a["arm"])), WarRoom.group(int(a["heads"]))))
 	var wounded := ArmySystem.wounded_count(repo, state, code)
 	rows.append(_row(Msg.make("war.folio.label.fit"), WarRoom.group(ArmySystem.fit_count(repo, state, code))))
@@ -194,10 +194,10 @@ static func kit_of(repo: DataRepository, arm: String) -> Array:
 	return repo.war_equipment.filter(func(r: Dictionary) -> bool: return String(r["arm"]) == arm)
 
 
-static func _arms(repo: DataRepository, _state: GameState, code: String, _reg: Dictionary) -> Array:
+static func _arms(repo: DataRepository, state: GameState, code: String, _reg: Dictionary) -> Array:
 	var rows: Array = []
 	var seen: Dictionary = {}   # two arms that share a piece of kit show it once, the first arm's
-	for a: Dictionary in arms_of(repo, code):
+	for a: Dictionary in arms_of(repo, state, code):
 		var arm := String(a["arm"])
 		for k: Dictionary in kit_of(repo, arm):
 			if seen.has(String(k["label"])):
@@ -297,7 +297,7 @@ static func _ground(repo: DataRepository, state: GameState, code: String, reg: D
 	var tier := ArmyTerrain.height_tier(repo, reg, state)
 	rows.append(_row(Msg.make("war.folio.label.height"), Msg.make("war.folio.height", {"metres": ArmyTerrain.elevation_of(repo, reg, state), "tier_lower": ArmyTerrain.word(String(tier["tier"]))})))
 	rows.append(_row(Msg.make("war.folio.label.supplies_used"), "×%.1f" % (float(int(tier["supply_permille"])) / 1000.0)))
-	for a: Dictionary in arms_of(repo, code):
+	for a: Dictionary in arms_of(repo, state, code):
 		var t: Dictionary = repo.army_terrain.get("%s|%s" % [terrain, String(a["arm"])], {})
 		if not t.is_empty():
 			@warning_ignore("integer_division")

@@ -292,7 +292,7 @@ func test_a_drill_tab_plays_its_clip() -> void:
 
 func test_one_arms_button_per_arm_and_the_formation_draws_its_figures() -> void:
 	panel.open_for(code)
-	assert_eq(panel.get_node("%Arms").get_child_count(), WarFolio.arms_of(session.kernel.data, code).size())
+	assert_eq(panel.get_node("%Arms").get_child_count(), WarFolio.arms_of(session.kernel.data, session.kernel.state, code).size())
 	assert_eq(int(panel.get_node("%Formation").get_meta("figures")), WarFolio.figures(session.kernel.data, session.kernel.state, code))
 
 

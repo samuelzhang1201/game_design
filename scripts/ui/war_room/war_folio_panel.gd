@@ -425,7 +425,7 @@ func _fill_left() -> void:
 ## count (the formation) and the arms with their heads (the row).
 func _left_state() -> Array:
 	return [ArmyRoute.order_of(session.kernel.data, session.kernel.state, _code),
-		WarFolio.figures(session.kernel.data, session.kernel.state, _code), WarFolio.arms_of(session.kernel.data, _code),
+		WarFolio.figures(session.kernel.data, session.kernel.state, _code), WarFolio.arms_of(session.kernel.data, session.kernel.state, _code),
 		Map3DFormation.layout_of(session.kernel.data, session.kernel.state, _code)]
 
 
@@ -451,7 +451,7 @@ func _fill_arms() -> void:
 	for c in arms.get_children():
 		arms.remove_child(c)
 		c.queue_free()
-	for a: Dictionary in WarFolio.arms_of(session.kernel.data, _code):
+	for a: Dictionary in WarFolio.arms_of(session.kernel.data, session.kernel.state, _code):
 		var arm := String(a["arm"])
 		var b := Button.new()
 		b.toggle_mode = true
