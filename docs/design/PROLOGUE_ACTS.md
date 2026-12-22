@@ -318,7 +318,7 @@ The laws were built after the prologue was written and no beat uses them; as the
 
 PRD §6's order stands; this is the content its steps deliver.
 
-1. **Act I holds together**: the two waves with the foray's beat (§3.5) and the war beat's timing (§2), and the variants (§3.6), all built; the knife's flags (§3.7), then the hungry year and the bond's thresholds (§3.4), last because the foray moves the numbers.
+1. **Act I holds together**: the two waves with the foray's beat (§3.5) and the war beat's timing (§2), the variants (§3.6), Act I's part of the knife's flags (§3.7), and the hungry year with the bond's thresholds (§3.4), all built. Left: the fork and ending findings of #720, #721, #723 and #724. #720 measures the bond in one month on every path, so the stores line is set again from runs.
 2. **The beats that need no new system**: the decree op, and `leave_court` for Ysolde; C0-07 as the laws tutorial and the law-reading choices (§6c); C0-20, C0-21, C0-22, C0-25, C0-26, C0-30, C0-31, C0-39 (C0-20's faction founding waits for 4); `fact_elene_death`.
 3. **The second wave**: C0-28 and C0-29 with the clauses they read.
 4. **With factions**: C0-23, C0-24, C0-27, C0-32 … C0-37.
