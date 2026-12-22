@@ -153,7 +153,7 @@ erDiagram
 flowchart TD
   AZ["Azgaar *Full*.json"] -->|tools/import_azgaar.gd| PT["地图包 CSV<br/>data/maps/{id}/"]
   AZ -->|import_azgaar.gd| IDX["world_province_index.png<br/>world_state_index / biome_index .png"]
-  PT --> BK["烘焙：bake_relief.gd（最后跑）<br/>bake_biome_weights / sea_distance / settlements / manors"]
+  PT --> BK["烘焙：bake_relief.gd（最后跑）<br/>bake_biome_weights / sea_distance / manors"]
   BK --> WP["world_relief / biome_weights / sea_distance / cell_index .png<br/>political/manors.csv"]
   WP & PT & M3["data/map3d_*.csv"] -->|"tools/map3d/build_pack.sh<br/>export_manor_land → bake_world.py → bake_trees.py → build_world.gd → bake_layers.gd"| W["assets/3D/terrain/{id}/<br/>Terrain3D + 房屋 + 树 + 河/路/桥网格 + manifest.json"]
   LIB["art_prompt_library.md"] -->|generate.py --build-csv| PR["prompts.csv"]

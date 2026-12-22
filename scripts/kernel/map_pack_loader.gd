@@ -163,7 +163,6 @@ static func load_map(repo: DataRepository, id: String) -> bool:
 	repo.biome_texture_path = String(m.get("biome_texture", ""))
 	repo.sea_texture_path = String(m.get("sea_texture", ""))
 	repo.relief_path = String(m.get("relief_texture", ""))  # BIOMES LAYER
-	repo.settlement_path = String(m.get("settlement_texture", ""))  # SETTLEMENT EARTH HALO
 	repo.cell_texture_path = String(m.get("cell_texture", ""))
 	if not repo.key_words(true):
 		return false

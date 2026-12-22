@@ -19,11 +19,10 @@ committed files byte for byte.
 3. `G -s tools/bake_manors.gd -- --map <id>` — `political/manors.csv`
    and `world_cell_index.png`, from the tables and bitmaps of step 2.
 4. `G -s tools/bake_sea_distance.gd -- --map <id>`
-5. `G -s tools/bake_settlements.gd -- --map <id>`
-6. `G -s tools/bake_relief.gd -- --map <id>` — the relief AND the biome
+5. `G -s tools/bake_relief.gd -- --map <id>` — the relief AND the biome
    weights at their own resolutions. `bake_biome_weights.gd` alone writes the
    weights at a different scale; run `bake_relief.gd` last.
-7. 3D map: `tools/map3d/build_pack.sh --map <id>` — manor land, bake,
+6. 3D map: `tools/map3d/build_pack.sh --map <id>` — manor land, bake,
    scene and `manifest.json` in one command, into the pack's `maps.csv`
    `map3d_dir` (empty: `assets/3D/terrain/<id>`; its world scene is always `scenes/map3d/worlds/<id>.tscn`; tools/map3d/README.md).
 
