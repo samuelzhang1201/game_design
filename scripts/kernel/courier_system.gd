@@ -577,23 +577,15 @@ static func _ride_copy(repo: DataRepository, state: GameState, c: Dictionary, be
 	return copy
 
 
-## Where the next day leaves a regiment, in whole metres (ArmyMarch.march_ahead
-## on a copy of its row). A courier delivering that day changes nothing: his
-## order takes effect as the day ENDS, after the march, so
-## the column marches on it from the next day. Nothing is written.
-static func day_ahead_of(repo: DataRepository, state: GameState, code: String) -> Vector2i:
-	var entry: Dictionary = (state.regiments.get(code, {}) as Dictionary).duplicate(true)
-	return ArmyMarch.march_ahead(repo, state, code, entry)
-
-
-## The day now running's march of a regiment (a piece cut a
-## corner over the scarp its column walks round): the corners of its route it
-## passes today, then where the day leaves it (day_ahead_of), whole metres.
-static func day_path_of(repo: DataRepository, state: GameState, code: String) -> Array:
+## The day now running's march of a regiment, whole metres: the corners of its route it
+## passes today (a detour's too), then where the day leaves it (ArmyMarch.march_ahead on a
+## copy of its row; `blockers` as there). A courier delivering today changes nothing: his
+## order takes effect as the day ENDS, after the march. Nothing is written.
+static func day_path_of(repo: DataRepository, state: GameState, code: String, blockers: Dictionary) -> Array:
 	var entry: Dictionary = (state.regiments.get(code, {}) as Dictionary).duplicate(true)
 	var passed: Array = []
-	var now := ArmyMarch.march_ahead(repo, state, code, entry, passed)
-	passed.append(now)    # the march itself reports the corners it passed, a detour's included
+	var now := ArmyMarch.march_ahead(repo, state, code, entry, blockers, passed)
+	passed.append(now)
 	return passed
 
 

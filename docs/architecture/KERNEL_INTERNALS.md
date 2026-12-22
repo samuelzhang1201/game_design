@@ -137,7 +137,7 @@ The owners: `MapOwnership` (outlines, seams, pins), `MapManors` (annexed provinc
 house's manors, a province's people, controlled provinces), `TownStores`
 (catchments, nearest towns), `MarketSystem` (route sums), `RealmEconomy` (its whole
 `Cache`, read with `RealmEconomy.layout(repo, state)`), `Hazards` (cell index),
-`MarchClearance` (unit info, clearance blockers).
+`MarchClearance` (unit info).
 
 A `static var` is process-wide, so it never holds what depends on a campaign's
 state. It may hold data derived only from the repository or the map pack and keyed

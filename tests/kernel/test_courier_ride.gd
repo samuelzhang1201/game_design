@@ -260,10 +260,15 @@ func test_ride_ahead_on_the_delivery_day_ends_on_the_column() -> void:
 	assert_eq(s.couriers.size(), 1, "a preview delivers nothing")
 
 
+## Where the day now running leaves a regiment, whole metres.
+func _day_ends_at(s: GameState, code: String) -> Vector2i:
+	return CourierSystem.day_path_of(repo, s, code, MarchClearance.clearance_blockers(repo, s)).back()
+
+
 ## the courier arrives as the day ENDS, after the columns
 ## march — so the column stands the whole day its order reaches it
-## (day_ahead_of: where it stands) and marches on it from the next day, which
-## day_ahead_of then previews exactly as advance_day's order of events (the
+## (day_path_of: where it stands) and marches on it from the next day, which
+## day_path_of then previews exactly as advance_day's order of events (the
 ## calendar, the columns, the couriers) plays it.
 func test_an_order_delivered_today_is_marched_on_from_tomorrow() -> void:
 	var s := SuiteData.campaign(repo, 7)
@@ -275,7 +280,7 @@ func test_an_order_delivered_today_is_marched_on_from_tomorrow() -> void:
 		{"action_code": "ARMY_MARCH", "dest_x_m": dest.x, "dest_y_m": dest.y})
 	c["x_m"] = at.x - 10000
 	c["y_m"] = at.y
-	assert_eq(CourierSystem.day_ahead_of(repo, s, code), at, "the column stands the day its courier rides")
+	assert_eq(_day_ends_at(s, code), at, "the column stands the day its courier rides")
 	assert_true(bool(CourierSystem.ride_ahead(repo, s, c)["ends"]), "he delivers as that day ends")
 	s.day += 1  # advance_day's order: the calendar, the columns, the couriers
 	ArmyMarch.march_day(repo, s)
@@ -284,7 +289,7 @@ func test_an_order_delivered_today_is_marched_on_from_tomorrow() -> void:
 	assert_eq(ArmyRoute.order_of(repo, s, code), ArmySystem.ORDER_MARCH)
 	assert_eq(ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code))), at,
 		"it has not moved yet")
-	var ahead := CourierSystem.day_ahead_of(repo, s, code)
+	var ahead := _day_ends_at(s, code)
 	assert_ne(ahead, at, "the next day it marches")
 	s.day += 1
 	ArmyMarch.march_day(repo, s)
@@ -292,11 +297,11 @@ func test_an_order_delivered_today_is_marched_on_from_tomorrow() -> void:
 	assert_eq(ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code))), ahead)
 
 
-func test_day_ahead_of_a_garrison_is_where_it_stands() -> void:
+func test_the_day_leaves_a_garrison_where_it_stands() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := _marcher()
 	var at := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code)))
-	assert_eq(CourierSystem.day_ahead_of(repo, s, code), at)
+	assert_eq(_day_ends_at(s, code), at)
 
 
 ## through the kernel's own day (TickEngine.advance_day): an

@@ -441,7 +441,7 @@ func test_march_ahead_shows_the_halt_without_writing() -> void:
 	_stand(s, ids[1], o)
 	_march(s, ids[1], o + Vector2i(10000, 0))
 	var copy: Dictionary = (s.regiments[ids[1]] as Dictionary).duplicate()
-	assert_eq(ArmyMarch.march_ahead(repo, s, ids[1], copy), o + Vector2i(10000 - _d(ids[0], ids[1]) - 1, 0))
+	assert_eq(ArmyMarch.march_ahead(repo, s, ids[1], copy, MarchClearance.clearance_blockers(repo, s)), o + Vector2i(10000 - _d(ids[0], ids[1]) - 1, 0))
 	assert_eq(_at(s, ids[1]), o, "the state itself stands")
 
 
@@ -454,9 +454,10 @@ func test_the_days_path_carries_the_corners_a_detour_splices_in() -> void:
 	_stand(s, ids[0], o + Vector2i(10000, 0))
 	_stand(s, ids[1], o)
 	_march(s, ids[1], o + Vector2i(20000, 0))
-	var path := CourierSystem.day_path_of(repo, s, ids[1])
+	var path := CourierSystem.day_path_of(repo, s, ids[1], MarchClearance.clearance_blockers(repo, s))
 	assert_true(path.has(o + Vector2i(10000, MarchClearance.r8(d))), "the piece walks the unit's far corner, not through it")
-	assert_eq(path[path.size() - 1], ArmyMarch.march_ahead(repo, s, ids[1], (s.regiments[ids[1]] as Dictionary).duplicate(true)))
+	assert_eq(path[path.size() - 1], ArmyMarch.march_ahead(repo, s, ids[1],
+		(s.regiments[ids[1]] as Dictionary).duplicate(true), MarchClearance.clearance_blockers(repo, s)))
 
 
 func test_clearance_off_walks_through() -> void:
@@ -745,11 +746,11 @@ func test_a_detour_then_an_enemy_halt_keeps_the_drawn_corners() -> void:
 	_stand(s, ids[1], o)
 	_foe(s, f, o + Vector2i(24000, 0))
 	_march(s, ids[1], o + Vector2i(35000, 0))
-	var path := CourierSystem.day_path_of(repo, s, ids[1])
+	var path := CourierSystem.day_path_of(repo, s, ids[1], MarchClearance.clearance_blockers(repo, s))
 	assert_true(path.has(o + Vector2i(10000, MarchClearance.r8(_d(ids[0], ids[1])))),
 		"halting after a detour preserves the corner around the standing friendly unit")
 	var copy: Dictionary = s.regiments[ids[1]].duplicate(true)
-	assert_eq(path.back(), ArmyMarch.march_ahead(repo, s, ids[1], copy))
+	assert_eq(path.back(), ArmyMarch.march_ahead(repo, s, ids[1], copy, MarchClearance.clearance_blockers(repo, s)))
 	assert_eq(String(copy.get("halted_by", "")), f)
 
 ## A real friendly contact just outside the spread circle can enter an empty

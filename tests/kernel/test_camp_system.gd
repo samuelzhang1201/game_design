@@ -187,7 +187,7 @@ func test_march_preview_does_not_release_the_live_camp() -> void:
 	ArmyRoute.set_march_m(repo, s, code, origin + Vector2i(3000, 0), [], true)
 	s.day = int(e["camp_state"]["move_not_before_day"])
 	var preview: Dictionary = e.duplicate(true)
-	var ahead := ArmyMarch.march_ahead(repo, s, code, preview)
+	var ahead := ArmyMarch.march_ahead(repo, s, code, preview, MarchClearance.clearance_blockers(repo, s))
 	assert_ne(ahead, origin, "the preview exercised departure movement")
 	assert_eq(e["camp_state"]["phase"], CampSystem.PACKING)
 	assert_true(e.has("departure"), "forecasting never erases the saved order")

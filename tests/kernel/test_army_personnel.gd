@@ -180,10 +180,9 @@ func test_desertion_fraction_and_releases_are_consumed_once_per_day() -> void:
 	assert_eq(SaveLoad.state_hash(state), before)
 
 func test_clearance_preview_stops_blocking_when_the_ledger_has_no_living_people() -> void:
-	assert_true((MarchClearance.ahead_blockers(repo, state)["codes"] as Array).has(code))
+	assert_true((MarchClearance.clearance_blockers(repo, state)["codes"] as Array).has(code))
 	_move("destroyed", "fit", "dead", 100)
 	assert_false((MarchClearance.clearance_blockers(repo, state)["codes"] as Array).has(code))
-	assert_false((MarchClearance.ahead_blockers(repo, state)["codes"] as Array).has(code), "same-day preview cache must observe ledger losses")
 
 func test_released_prisoners_do_not_count_as_desertion() -> void:
 	_move("taken", "fit", "captured_current", 10)

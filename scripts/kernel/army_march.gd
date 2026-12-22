@@ -195,14 +195,15 @@ static func arrival_headline(repo: DataRepository, state: GameState, code: Strin
 
 
 ## Where the day now running's march leaves a regiment whose state row is `entry`
-## (a copy — CourierSystem.day_ahead_of; a courier's order takes effect only
+## (a copy — CourierSystem.day_path_of; a courier's order takes effect only
 ## as the day ends), in whole metres; the map draws the piece
-## walking it as the day runs (it lagged a day behind).
-## Nothing is written but `entry`.
+## walking it as the day runs.
+## `blockers` is MarchClearance.clearance_blockers of the state, one for every column asked
+## about. Nothing is written but `entry`.
 static func march_ahead(repo: DataRepository, state: GameState, code: String, entry: Dictionary,
-		passed: Array = []) -> Vector2i:
+		blockers: Dictionary, passed: Array = []) -> Vector2i:
 	if entry.has("x_m"):
-		march_one(repo, state, code, entry, state.absolute_day(), MarchClearance.ahead_blockers(repo, state), passed)
+		march_one(repo, state, code, entry, state.absolute_day(), blockers, passed)
 		return Vector2i(int(entry["x_m"]), int(entry["y_m"]))
 	return ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, Units.row(repo, code, state)))
 

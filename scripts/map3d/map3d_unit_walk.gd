@@ -53,7 +53,8 @@ func day_of(ctx: Map3DContext, game: Map3DGameView, code: String) -> Dictionary:
 	var key := [st.regiments.get(code, {}), st.absolute_day(), st.next_courier_id, st.couriers.size()] if st != null else []
 	if not _days.has(code) or _days[code]["key"] != key:
 		var here := target_xz(ctx, game, Units.row(ctx.repo, code, game.state()))
-		_days[code] = Map3DUnits.day_march(ctx.repo, st, code, ctx.meta, here, _shown_xz.get(code, here), game.day_share())
+		_days[code] = Map3DUnits.day_march(ctx.repo, st, code, ctx.meta, here, _shown_xz.get(code, here),
+			game.day_share(), game.per_revision(&"march_blockers", func() -> Dictionary: return MarchClearance.clearance_blockers(ctx.repo, st)))
 		_days[code]["key"] = key.duplicate(true)
 	return _days[code]
 

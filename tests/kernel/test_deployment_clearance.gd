@@ -94,14 +94,14 @@ func test_no_battle_keeps_the_arm_radius() -> void:
 	assert_eq(_radius(s, q), 1140)
 
 
-func test_the_cached_day_record_follows_the_groups() -> void:
+func test_the_record_follows_the_groups() -> void:
 	var q: String = _mine()[0]
 	var s := _alone([q])
 	_stand(s, q, Vector2i(0, 0))
 	_deploy(s, q, [Vector2i(3000, 0)])
-	assert_eq(int(MarchClearance.ahead_blockers(repo, s)["r"][q]), 3025)
+	assert_eq(int(MarchClearance.clearance_blockers(repo, s)["r"][q]), 3025)
 	_deploy(s, q, [Vector2i(5000, 0)])
-	assert_eq(int(MarchClearance.ahead_blockers(repo, s)["r"][q]), 5025, "a changed layout is not served stale")
+	assert_eq(int(MarchClearance.clearance_blockers(repo, s)["r"][q]), 5025)
 
 
 func _passer_detours(deployed: bool) -> bool:

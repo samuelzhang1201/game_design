@@ -9,8 +9,8 @@ extends RefCounted
 ## round a clump of units (`detour`: an octagon round each, their convex hull,
 ## the shorter side of it, the right side on a tie). No random number, no state.
 ## The rule that applies it reads the state: who blocks (`clearance_blockers`,
-## `ahead_blockers`, `hostile`) and what a walking column does about them
-## (`clearance`); ArmyMarch acts on the answer.
+## `hostile`) and what a walking column does about them (`clearance`); ArmyMarch acts on
+## the answer.
 
 ## The octagon's corners, east first and on round to the south (y down): their
 ## signs on the two axes; a corner is round(R8 * these) from the centre.
@@ -505,30 +505,6 @@ static func enemies(blockers: Dictionary, a: String, b: String) -> bool:
 		return false
 	var realm: Dictionary = blockers["realm"]
 	return hostile(blockers, String(realm.get(a, "")), String(realm.get(b, "")))
-
-
-## The clearance record the day's previews share (the map asks for every piece
-## when a day turns): built once per state, day and set of places, not per piece,
-## and kept on the state (StateCache, bucket &"army_ahead").
-
-
-static func ahead_blockers(repo: DataRepository, state: GameState) -> Dictionary:
-	var sig := 0
-	for table: Dictionary in [state.regiments, state.foes]:
-		for c: Variant in table:
-			var e: Dictionary = table[c]
-			sig = hash([sig, int(e.get("x_m", 0)), int(e.get("y_m", 0))])
-	for code: String in state.military_rosters:
-		sig = hash([sig, code, ArmySystem.living_count(repo, state, code)])
-	for b: Dictionary in state.battles:     # a deployment's layout sets its units' radii
-		sig = hash([sig, b.get("groups", {})])
-	var key := hash([state.get_instance_id(), repo.get_instance_id(), state.absolute_day(), sig,
-		state.regiments.size(), state.foes.size(), int(repo.bal("army_clearance_on"))])
-	var ahead := StateCache.of(state, &"army_ahead")
-	if int(ahead.get("key", 0)) != key or not ahead.has("blockers"):
-		ahead["key"] = key
-		ahead["blockers"] = clearance_blockers(repo, state)
-	return ahead["blockers"]
 
 
 ## The clearance's verdict on a day's walk of `walk` metres along `here` ->

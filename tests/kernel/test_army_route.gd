@@ -134,7 +134,7 @@ func test_the_day_ahead_preview_never_touches_the_live_route() -> void:
 	ArmyRoute.set_march(repo, s, code, _px(h + Vector2i(60_000, 0)), [_px(h + Vector2i(5_000, 20_000))])
 	var before: Array = (s.regiments[code]["route_m"] as Array).duplicate(true)
 	var entry: Dictionary = (s.regiments[code] as Dictionary).duplicate()   # a SHALLOW copy
-	ArmyMarch.march_ahead(repo, s, code, entry)
+	ArmyMarch.march_ahead(repo, s, code, entry, MarchClearance.clearance_blockers(repo, s))
 	assert_eq(s.regiments[code]["route_m"], before, "the live route is never walked by a preview")
 
 
