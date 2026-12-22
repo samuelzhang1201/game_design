@@ -1,5 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
+const Play := preload("res://tests/invasion_play.gd")
 ## Explicit opt-in: the houses' men over the campaign's first years (beria,
 ## seed 44; docs/design/ECONOMY_SYSTEM.md §12, stage 2), each day played on a
 ## Kernel by its advance_day command. Every write goes through the kernel's
@@ -193,15 +194,16 @@ func _month(k: Kernel) -> void:
 	_run(k, &"fixture", [func(s: GameState) -> void: s.pending_event = {}])
 
 
-## One whole day: an encounter's notice is acknowledged, a battle's decision
-## is the commander's own.
+## One whole day: an encounter's notice is acknowledged, a parley and a battle's decision
+## are the commander's own.
 func _day(k: Kernel) -> void:
 	var out: Dictionary = _run(k, &"advance_day")
 	while out["status"] == "blocked":
 		var decision: Dictionary = out["decision"]
 		var token := String(decision["token"])
-		var choice := "continue" if String(decision["kind"]) == "encounter" \
-			else BattleEvents.commander_choice(repo, k.state, k.state.battle_events[token])
+		var choice := Play.unattended_choice(repo, k.state, decision)
+		if choice == "":
+			choice = BattleEvents.commander_choice(repo, k.state, k.state.battle_events[token])
 		_run(k, &"resolve_battle_decision", [token, choice])
 		out = _run(k, &"advance_day")
 	if out["status"] != "complete":

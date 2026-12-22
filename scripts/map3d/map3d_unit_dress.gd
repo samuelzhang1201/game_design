@@ -52,11 +52,16 @@ static func tint_of(repo: DataRepository, kingdom_code: String) -> Color:
 ## Every figure mesh of `piece` (a physical-groups piece's too, groups placed later included)
 ## wears `table`'s material for the piece's model and the realm's tint; set only where it differs.
 static func dress(repo: DataRepository, piece: Map3DPiece, kingdom_code: String, table: ArtTable) -> void:
+	paint(piece, tint_of(repo, kingdom_code), table)
+
+
+## Every figure mesh of `piece` wears `table`'s material for the piece's model and the tint
+## `colour` (a figure drawn beside a piece in its colours: a champion, Map3DDuelShow).
+static func paint(piece: Map3DPiece, colour: Color, table: ArtTable) -> void:
 	var mat := table.of(piece.build.model) as Material if table != null else null
 	if mat == null:
 		return
 	var atlas: Texture2D = (mat as ShaderMaterial).get_shader_parameter("albedo_atlas") if mat is ShaderMaterial else null
-	var colour := tint_of(repo, kingdom_code)
 	var fresh: bool = not piece.looks.has_tint or piece.looks.tint != colour
 	piece.looks.tint = colour
 	piece.looks.has_tint = true

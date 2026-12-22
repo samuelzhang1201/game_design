@@ -75,7 +75,7 @@ The `kind` is the name; `args` the parameters in order. Replies:
 | | `restart()` | — ; drops the reign |
 | Day | `advance_day(parts := 0)` | `{status, ticked, finished, arrived, couriers, supply, raids, ended, missives_from, day_start, idled, hazards}`; with `parts` > 0, `{status: "running"}` until the day's last part (section 5) |
 | | `next_tick()` | `TickReport`, or `null` when a decision blocks the month |
-| | `resolve_battle_decision(token, choice)` | `{status: "accepted" \| "duplicate" \| "stale" \| "invalid" \| "error", ..., encounter}` |
+| | `resolve_battle_decision(token, choice)` | `{status: "accepted" \| "duplicate" \| "stale" \| "invalid" \| "error", ..., encounter}`; accepted adds `kind`, `battle_id`, `choice`; an `invalid` `battle_event` or `parley` answer carries its `reason` |
 | | `apply_event_choice(choice_id)` | the event's effects (`{kind, …}` rows; a `show_manor` row names the manor the screen should open) and the choice's authored `pose` (a `talk_poses.csv` code or `""`), `{}` when no such choice waits |
 | Orders | `try_execute(req: ActionRequest)` | `{ok, error, outcome}`; `validate` first, then `execute` |
 | | `form_army_group(codes)`, `disband_army_group(id)` | selection groups; bookkeeping, not orders |
@@ -95,7 +95,7 @@ The `kind` is the name; `args` the parameters in order. Replies:
 
 | Query (args) | Returns |
 |---|---|
-| `pending_decision()` | the decision the day waits on (`{token, kind, battle_id, choices, ...}`), `{}` when none |
+| `pending_decision()` | the decision the day waits on (`{token, kind, battle_id, choices, ...}`), `{}` when none. `kind`: `encounter` (a face-off's notice, `continue`), `battle_event` (`BattleEvents`), `parley` (`BattleParley`: `step`, `called`, choices `champion:<id>`, `pass` or `refuse`) |
 | `battle_view()` | `BattlePresentation.snapshot`: copied facts and delivered estimates, never battle truth |
 | `review_drafts()` | the war room's resolutions as they would be sealed now: a what-if |
 

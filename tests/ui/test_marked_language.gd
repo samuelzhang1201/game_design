@@ -2,7 +2,8 @@ extends SessionTest
 ## No screen writes English of its own (I18N.md §8): the game is shown in a
 ## language whose every line is the English one between ⟦ and ⟧, and what a
 ## screen shows outside the marks is a name of the map pack's, a figure, or an
-## offence. It catches a word a screen glues to a line, which the source scans
+## offence. What fills a line's placeholder stands outside the marks too, so a code
+## or an English word handed as a param is seen inside a sentence. It catches a word a screen glues to a line, which the source scans
 ## (test_message_guard) see only when it is two words long.
 
 const BattleScenario := preload("res://tests/fixtures/battle_scenario.gd")
@@ -62,8 +63,10 @@ func after_each() -> void:
 	TranslationServer.remove_translation(_marked)
 
 
+## `line` in the marked language: its own words marked, each placeholder left between
+## the marks, so that what fills it must be marked itself, or be a name or a figure.
 static func _mark(line: String) -> String:
-	return "⟦" + line + "⟧"
+	return "⟦" + RegEx.create_from_string("\\{\\w+\\}").sub(line, "⟧$0⟦", true) + "⟧"
 
 
 ## Every name that reads the same in every language, longest first, lower case.
@@ -105,10 +108,16 @@ func _unmarked(text: String) -> String:
 	return left
 
 
+## The first word of `text` outside the marks, "" when there is none.
+func _offence_in(text: String) -> String:
+	var hit := RegEx.create_from_string("[a-z]{3,}").search(_unmarked(text))
+	return "" if hit == null else hit.get_string()
+
+
 ## The texts under `root` (a control's, a 3D label's) and the strings drawn since the last
-## call (DrawText) with a word outside the marks: "<node>: <text>", "drawn: <text>".
+## call (DrawText) with a word outside the marks, and that word: "<node>, <word>: <text>",
+## "drawn, <word>: <text>".
 func _offences(root: Node) -> Array:
-	var word := RegEx.create_from_string("[a-z]{3,}")
 	var out := {}
 	for n: Node in root.find_children("*", "Control", true, false):
 		if not (n as Control).is_visible_in_tree():
@@ -122,17 +131,33 @@ func _offences(root: Node) -> Array:
 			for i in (n as OptionButton).item_count:
 				shown.append((n as OptionButton).get_item_text(i))
 		for text: String in shown:
-			if word.search(_unmarked(text)) != null:
-				out["%s: %s" % [n.name, text.left(160)]] = true
+			if _offence_in(text) != "":
+				out["%s, %s: %s" % [n.name, _offence_in(text), text.left(160)]] = true
 	for n: Node in root.find_children("*", "Label3D", true, false):
-		if (n as Label3D).is_visible_in_tree() and word.search(_unmarked((n as Label3D).text)) != null:
-			out["%s: %s" % [n.name, (n as Label3D).text.left(160)]] = true
+		var said := (n as Label3D).text
+		if (n as Label3D).is_visible_in_tree() and _offence_in(said) != "":
+			out["%s, %s: %s" % [n.name, _offence_in(said), said.left(160)]] = true
 	_drawn += DrawText.heard.size()
 	for text: String in DrawText.heard:
-		if word.search(_unmarked(text)) != null:
-			out["drawn: %s" % text.left(160)] = true
+		if _offence_in(text) != "":
+			out["drawn, %s: %s" % [_offence_in(text), text.left(160)]] = true
 	DrawText.heard.clear()
 	return out.keys()
+
+
+## The first land regiment of the player's realm, by code.
+func _land_regiment() -> String:
+	var repo := session.kernel.data
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), session.kernel.state):
+		if String(r.get("is_naval", "0")) != "1":
+			return String(r["regiment_code"])
+	return ""
+
+
+## `code` put on a march eastward (a fixture's write).
+func _sent_east(s: GameState, code: String) -> void:
+	var repo := session.kernel.data
+	ArmyRoute.set_march(repo, s, code, ArmyRoute.position_of(repo, s, Units.row(repo, code, s)) + Vector2(30, 0))
 
 
 func _panel() -> MapDetailPanel:
@@ -181,11 +206,13 @@ func test_the_cards_write_no_english_of_their_own() -> void:
 		p.show_card(MapCards.burg_card(repo, state, String(repo.kingdoms[realm]["capital_burg"])))
 		await wait_process_frames(1)
 		found.append_array(_offences(p))
-	for code: String in state.regiments:
+	var code := _land_regiment()
+	for marching: bool in [false, true]:   # its march's tooltip is another line on the road
+		if marching:
+			session.fixture(_sent_east.bind(code))
 		p.show_entry({"title": "", "lines": [], "ask": "", "obj": {"kind": "army", "code": code}})
 		await wait_process_frames(1)
 		found.append_array(_offences(p))
-		break
 	_print(found)
 	assert_eq(found, [], "a card's words are lines of the table")
 
@@ -232,6 +259,36 @@ func test_the_rooms_and_panels_write_no_english_of_their_own() -> void:
 	_print(found)
 	assert_gt(_drawn, 0, "the guard reads the rooms' drawn text (DrawText)")
 	assert_eq(found, [], "a room's and a panel's words are lines of the table")
+
+
+## A regiment's folio over the war room: docked, then the whole book held up, whose
+## formation diagram draws its own word.
+func test_the_folio_writes_no_english_of_its_own() -> void:
+	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
+	add_child_autofree(r)
+	await wait_process_frames(2)
+	TranslationServer.set_locale(MARKED)
+	r._switch_to(GameShell.State.COURT)
+	r.current_screen.enter_court(null)
+	r.tools.toggle_war_room()
+	await wait_process_frames(3)
+	_offences(r)  # the room is test_the_rooms_and_panels_write_no_english_of_their_own's
+	var screen := r.war_room_screen()
+	var folio := screen.get_node("%Folio") as WarFolioPanel
+	screen.view().piece_selected.emit(_land_regiment())
+	await wait_process_frames(3)
+	assert_true(folio.visible, "the piece's book opens")
+	var found: Array = _offences(r).map(func(o: String) -> String: return "DOCKED / " + o)
+	folio.set_full(true)
+	await wait_process_frames(3)
+	assert_true(DrawText.heard.keys().any(func(t: String) -> bool: return t.contains("▲")), "the formation diagram is drawn")
+	found.append_array(_offences(r).map(func(o: String) -> String: return "HELD UP / " + o))
+	_print(found)
+	assert_eq(found, [], "the folio's words are lines of the table")
+	TranslationServer.set_locale("en")
+	await wait_process_frames(2)
+	assert_true(DrawText.heard.keys().any(func(t: String) -> bool: return t.contains("▲") and not t.contains("⟦")),
+		"the diagram is drawn again in the language chosen")
 
 
 ## The windows the rooms leave shut: an event in the audience window, a man's record,

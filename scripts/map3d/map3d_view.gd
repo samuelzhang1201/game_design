@@ -476,9 +476,8 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 		_king.apply_snapshot(snapshot)
 		_units.apply_snapshot(snapshot)
 
-## The informed projection's map fields (`map_units`, `battle_signals`) for the battle pieces.
+## The informed projection's map fields (`map_units`, `battle_signals`, `duel_shows`), copied, for the battle pieces.
 func apply_battle_snapshot(snapshot: Dictionary) -> void:
-	_battle_snapshot = {"map_units": snapshot.get("map_units", {}).duplicate(true),
-		"battle_signals": snapshot.get("battle_signals", []).duplicate(true)}
+	_battle_snapshot = snapshot.duplicate(true)
 	if _units != null:
 		_units.apply_battle_snapshot(_battle_snapshot)

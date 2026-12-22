@@ -264,10 +264,17 @@ static func ground_permille(repo: DataRepository, reg: Dictionary, at: Vector2, 
 	@warning_ignore("integer_division")  # whole per-mille: a flood, an avalanche
 	return maxi(1, base * Hazards.pace_permille(repo, state, at) / 1000)
 
-## The ground a regiment's pace reads now, in words: "road ×1.25",
-## "forest ×0.75" (the card and the folio).
-static func ground_word(repo: DataRepository, state: GameState, reg: Dictionary) -> String:
+## The ground a regiment's pace reads now and the share of its base pace it goes at
+## there (the card and the folio), a message: "On a road: 125%", "Forest: 75%".
+static func ground_word(repo: DataRepository, state: GameState, reg: Dictionary) -> Dictionary:
 	var at := ArmyRoute.position_of(repo, state, reg)
 	var road := road_at(repo, at)
-	var what := road if road != "" else terrain_at(repo, at)
-	return "%s ×%.2f" % [what, float(ground_permille(repo, reg, at, state)) / 1000.0]
+	var what := word(terrain_at(repo, at))
+	match road:
+		"road":
+			what = Msg.make("war.ground.road")
+		"trail":
+			what = Msg.make("war.ground.trail")
+	@warning_ignore("integer_division")  # a whole share of the base pace
+	var pct := ground_permille(repo, reg, at, state) / 10
+	return Msg.make("army.ground.pace", {"what": what, "pct": pct})

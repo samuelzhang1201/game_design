@@ -1,0 +1,172 @@
+class_name BattleParleyPanel
+extends Control
+## The parley's window (docs/design/BATTLE_PARLEY.md §6): it stands in the lower third of
+## the map and leaves the field in view, undimmed. The crown's man is on the left, the
+## enemy's on the right; between them the call and one button per answer, each with its
+## odds, its worst fate and its price. After the answer it shows the duel and every effect
+## with its reason, and "To battle" sends the player on. It asks and shows; the kernel
+## decides.
+
+signal decision_selected(token: String, choice: String)
+signal to_battle
+
+## This view's session (Session.of), found as it enters the tree.
+var session: Session
+var _token := ""
+var _battle_id := -1
+## The first champion offered: the left column shows him when no other is hovered.
+var _first_man: Dictionary = {}
+var _map_rect := Rect2()
+
+func _enter_tree() -> void:
+	session = Session.of(self)
+
+func _ready() -> void:
+	%ToBattle.pressed.connect(func() -> void: to_battle.emit())
+	# new lines wrap only once laid out: the window is fitted again as its content settles
+	%Window.minimum_size_changed.connect(func() -> void: fit_to(_map_rect))
+
+## The token of the parley shown last.
+func token() -> String:
+	return _token
+
+## The battle of the parley shown last.
+func battle_id() -> int:
+	return _battle_id
+
+## A line under the answers: why an answer was refused.
+func show_status(text: String) -> void:
+	%Status.text = text
+	%Status.visible = text != ""
+
+## Stands the window in the lower third of `map_rect` (global), centred.
+func fit_to(map_rect: Rect2) -> void:
+	_map_rect = map_rect
+	if map_rect.size == Vector2.ZERO:
+		return
+	var margin := 16.0
+	var map := get_global_transform().affine_inverse() * map_rect   # in this panel's own units
+	var window: Control = %Window
+	window.size = Vector2(minf(map.size.x - 2.0 * margin, 980.0), floorf(map.size.y / 3.0) - margin)
+	window.position = map.position + Vector2((map.size.x - window.size.x) / 2.0, map.size.y - window.size.y - margin)
+
+## The waiting choice (BattlePresentation.decision for kind "parley", worded).
+func show_parley(view: Dictionary) -> void:
+	var d := session.kernel.data
+	var s := session.kernel.state
+	_token = String(view["token"])
+	_battle_id = int(view["battle_id"])
+	%Title.text = Words.say(d, s, "ui.battle.parley.title", {"place": _place()})
+	var enemy: Dictionary = view.get("enemy", {})
+	%Call.text = Words.say(d, s, "ui.battle.parley.called", {"name": enemy["name"], "house": enemy["house"]}) \
+		if not enemy.is_empty() else Words.say(d, s, "ui.battle.parley.uncalled")
+	_clear_options()
+	show_status("")
+	%Options.show()
+	_first_man = {}
+	for option: Dictionary in view.get("options", []):
+		var choice := String(option["choice"])
+		var man: Dictionary = option.get("man", {})
+		var button := Button.new()
+		button.name = choice.replace(":", "_")
+		button.theme_type_variation = &"CardCommand"
+		var detail := Label.new()
+		detail.theme_type_variation = &"CardText"
+		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if man.is_empty():
+			button.text = Words.say(d, s, "ui.battle.parley.refuse" if choice == "refuse" else "ui.battle.parley.pass")
+			detail.text = " ".join(PackedStringArray(option.get("price", [])))
+		else:
+			button.text = Words.say(d, s, "ui.battle.parley.send", {"name": man["name"]})
+			detail.text = Words.say(d, s, "ui.battle.parley.man", {"house": man["house"], "martial": int(man["martial"]),
+				"boldness": int(man["boldness"]), "odds": option["odds_word"], "worst_lower": option["worst"]})
+			if not (option.get("price", []) as Array).is_empty():
+				detail.text += " " + " ".join(PackedStringArray(option["price"]))
+			button.mouse_entered.connect(_show_man.bind(%Ours, man))
+			button.focus_entered.connect(_show_man.bind(%Ours, man))
+			button.mouse_exited.connect(_show_first)
+			button.focus_exited.connect(_show_first)
+			if _first_man.is_empty():
+				_first_man = man
+		button.pressed.connect(func() -> void: decision_selected.emit(_token, choice))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		row.add_child(button)
+		row.add_child(detail)
+		%Options.add_child(row)
+	_show_first()
+	_show_man(%Theirs, enemy)
+	%ToBattle.hide()
+	show()
+	fit_to(_map_rect)
+
+## The answer's result: the battle view's `duel` (BattlePresentation.duel_view, worded).
+func show_result(duel: Dictionary) -> void:
+	var d := session.kernel.data
+	var s := session.kernel.state
+	var crown: Dictionary = duel.get("crown", {})
+	var enemy: Dictionary = duel.get("enemy", {})
+	var lines: PackedStringArray = []
+	var crown_side := String(duel.get("crown_side", ""))
+	if String(duel.get("winner", "")) != "":
+		var crown_won := String(duel["winner"]) == crown_side
+		lines.append(Words.say(d, s, "ui.battle.parley.duel_won", {"character": (crown if crown_won else enemy)["id"],
+			"character_to": (enemy if crown_won else crown)["id"]}))
+	elif String(duel.get("refused_by", "")) == crown_side and crown_side != "":
+		lines.append(Words.say(d, s, "letter.battle.duel_refused_crown", {"character": enemy.get("id", ""), "place": _place()}))
+	elif String(duel.get("refused_by", "")) != "":
+		lines.append(Words.say(d, s, "letter.battle.duel_refused_foe", {"character": enemy.get("id", ""),
+			"character_to": crown.get("id", ""), "place": _place()}))
+	else:
+		lines.append(Words.say(d, s, "ui.battle.parley.no_duel"))
+	for e: Dictionary in duel.get("effects", []):
+		lines.append(_effect_line(e))
+	%Call.text = "\n".join(lines)
+	show_status("")
+	_clear_options()
+	%Options.hide()   # an empty box would still take its gap
+	_show_man(%Ours, crown)
+	_show_man(%Theirs, enemy)
+	%ToBattle.show()
+	show()
+
+## One effect with its reason: whose, what moved and by how much, and why.
+func _effect_line(e: Dictionary) -> String:
+	var d := session.kernel.data
+	var s := session.kernel.state
+	var p := {"delta_signed": roundi(float(e["delta"])), "reason": e["reason"]}
+	match String(e["kind"]):
+		"morale":
+			p["regiment"] = e["who"]
+			return Words.say(d, s, "ui.battle.parley.effect_morale", p)
+		"opinion":
+			p["character"] = e["who"]
+			return Words.say(d, s, "ui.battle.parley.effect_opinion", p)
+		"prestige":
+			p["character"] = e["who"]
+			return Words.say(d, s, "ui.battle.parley.effect_prestige", p)
+		"legitimacy":
+			return Words.say(d, s, "ui.battle.parley.effect_legitimacy", p)
+	# a fate: its reason names the man and what befell him
+	return Words.text(d, s, e["reason"])
+
+func _show_first() -> void:
+	_show_man(%Ours, _first_man)
+
+func _show_man(column: Control, man: Dictionary) -> void:
+	column.modulate.a = 0.0 if man.is_empty() else 1.0
+	if man.is_empty():
+		return
+	(column.get_node("Portrait") as TextureRect).texture = CharacterPortrait.texture_for(String(man["portrait_id"]))
+	(column.get_node("Name") as Label).text = String(man["name"])
+
+func _clear_options() -> void:
+	for row: Node in %Options.get_children():
+		%Options.remove_child(row)
+		row.queue_free()
+
+func _place() -> String:
+	var battle := BattleSystem.battle_by_id(session.kernel.state, _battle_id)
+	return Words.text(session.kernel.data, session.kernel.state, BattleSystem.place_label(session.kernel.data, session.kernel.state, battle)) \
+		if not battle.is_empty() else Words.say(session.kernel.data, session.kernel.state, "ui.battle.the_field")

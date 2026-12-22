@@ -327,7 +327,7 @@ static func _march(repo: DataRepository, state: GameState, code: String, reg: Di
 		_row(Msg.make("war.folio.label.readiness_parts"), Msg.make("war.folio.readiness_parts", {
 			"supplies": supplies_pct, "morale": clampi(int(st["morale"]), 0, 100), "grade": grade})),
 		_row(Msg.make("war.folio.label.readiness_weights"), Msg.make("war.folio.readiness_weights", {
-			"arm": int(repo.bal("army_speed_w_arm")), "supplies": int(repo.bal("army_speed_w_supply")),
+			"arm_weight": int(repo.bal("army_speed_w_arm")), "supplies": int(repo.bal("army_speed_w_supply")),
 			"morale": int(repo.bal("army_speed_w_morale")), "training": int(repo.bal("army_speed_w_training"))})),
 		_row(Msg.make("war.folio.label.supplies_score"), "%d%%" % supplies_pct),
 		_row(Msg.make("war.folio.label.training"), grade)]

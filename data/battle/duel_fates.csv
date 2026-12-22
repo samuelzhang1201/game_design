@@ -1,0 +1,5 @@
+fate,weight,notes
+unhorsed,400,"Loser thrown from the saddle, hurt in pride only; the winner keeps the field"
+wounded,350,"Loser carries a wound off the field"
+captured,150,"Loser is taken prisoner (story cast: wounded instead)"
+killed,100,"Loser dies of the blow (story cast: wounded instead)"
