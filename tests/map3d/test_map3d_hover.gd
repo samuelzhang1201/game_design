@@ -1,8 +1,8 @@
 extends SessionTest
-## Hovering the 3D map (the migration list's first item):
+## Hovering the 3D map:
 ## the country under the pointer takes the left column's card, its live
-## outline is drawn wider, and a settlement's name follows the cursor — what
-## the 2D map's hover does. The built scene is git-ignored, so the view loads
+## outline is drawn wider, and a settlement's name follows the cursor.
+## The built scene is git-ignored, so the view loads
 ## a flat fixture world carrying the same `map3d_world` metadata.
 
 const RunDir := preload("res://tests/run_dir.gd")

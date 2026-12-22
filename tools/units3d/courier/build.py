@@ -1,4 +1,4 @@
-"""The courier rider (spec 2026-09-28-courier-art §2; the design C4, zimage_C4_s2)
+"""The courier rider (the design C4, zimage_C4_s2)
 from the Tripo 3D models, headless, in ONE command:
 
   blender -b --factory-startup --python tools/units3d/courier/build.py -- courier

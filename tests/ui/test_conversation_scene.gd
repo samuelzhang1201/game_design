@@ -103,7 +103,7 @@ func test_a_war_beat_follows_the_answer_in_the_same_council() -> void:
 	await wait_process_frames(2)
 	assert_true(_finished)
 
-## a beat's default reply options belong to the minister who raised them —
+## A beat's default reply options belong to the minister who raised them —
 ## selecting people who do NOT include that minister hides the options;
 ## adding them back restores them.
 func test_selection_gates_the_beats_reply_options() -> void:
@@ -129,8 +129,8 @@ func test_selection_gates_the_beats_reply_options() -> void:
 	await wait_process_frames(1)
 	assert_true(box.visible, "the marshal joins the selection: options return")
 
-## a quiet tick opens straight on the summary beat (standing suggestions
-## no longer manufacture minister beats), and the box must still be there
+## A quiet tick opens straight on the summary beat (standing suggestions
+## raise no minister beats), and the box must still be there
 ## to talk to whoever is in the room.
 func test_prompt_box_available_on_summary_beat() -> void:
 	session.run(&"start_campaign", [42])
@@ -188,7 +188,7 @@ func test_skills_tab_lists_tools_with_kind_colors() -> void:
 		if row.text == "Confide in a courtier":
 			personal_color = row.get_theme_color("font_color")
 		assert_false("_" in row.text, "labels are human-readable, never codes")
-	# the card lies on the war table's paper (#760), so both are its inks
+	# the card lies on the war table's paper, so both are its inks
 	assert_eq(kingdom_color, UiPalette.ink("accent"),
 		"the seat's kingdom operation shows in the kingdom color, the paper's rubric")
 	assert_eq(personal_color, UiPalette.table_color("tool_personal"),
@@ -251,8 +251,8 @@ func test_right_slot_is_empty_until_the_council_or_a_map_click_takes_it() -> voi
 	assert_true(c.council_handle().visible)
 	assert_almost_eq(c.map_panel().get_global_rect().end.x, wide, 1.0, "and the map widens again")
 
-## Same ruling, worst case: a long event text plus three choices must scroll
-## inside the sheet rather than grow it over the map.
+## A long event text plus three choices must scroll inside the sheet rather
+## than grow it over the map.
 func test_long_event_content_scrolls_inside_fixed_box() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
@@ -278,11 +278,6 @@ func test_long_event_content_scrolls_inside_fixed_box() -> void:
 	assert_not_null(c.speech_scroll(), "and its prose scrolls on it")
 	# (the figure's art is test_one_portrait_per_beat_and_continue_advances')
 
-## The UI_example chrome: the TopBar metrics strip
-## spans the top of every gameplay screen, the conversation stage included,
-## the dossier card shows the speaker's identity, and both reflect an order
-## taken here (dossier via the trait/opinion fields, TopBar via
-## SignalHub.state_changed).
 ## The name plate wears the speaker's house arms; a
 ## person whose family holds no seat shows none.
 func test_the_name_plate_wears_the_speakers_house_arms() -> void:
@@ -306,6 +301,9 @@ func test_the_name_plate_wears_the_speakers_house_arms() -> void:
 	c.dossier.show_speaker({"portrait_id": seatless, "speaker": "x"})
 	assert_false(arms.visible, "no seat, no arms")
 
+## The TopBar metrics strip spans the top of every gameplay screen, the
+## conversation stage included, the dossier card shows the speaker's identity,
+## and the TopBar reflects an order taken here.
 func test_top_bar_and_dossier_reflect_speaker_and_order() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
@@ -339,11 +337,10 @@ func test_top_bar_and_dossier_reflect_speaker_and_order() -> void:
 	assert_ne(c.top_bar().metric_text("treasury"), gold_before,
 		"the TopBar's Gold value must refresh after the order executes")
 
-## FIX 2 (post-Task-5 review): a quick-reply taken earlier in THIS
-## conversation must show up in the summary as "resolved this session"
-## (council_summary_now), not be silently missed with the idle line - the
-## old build-time-baked summary text would have said "No orders were given"
-## right after the player just gave one.
+## A quick-reply taken earlier in THIS conversation must show up in the
+## summary as "resolved this session" (council_summary_now), not be silently
+## missed with the idle line - "No orders were given" right after the player
+## just gave one.
 func test_summary_shows_this_session_resolution_after_quick_reply() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
@@ -366,10 +363,9 @@ func test_summary_shows_this_session_resolution_after_quick_reply() -> void:
 	assert_false("Nothing was ordered" in c.said_text(),
 		"a same-session decision must not be summarized as idle")
 
-## "Also" item (post-Task-5 review): a quick-reply that fulfills an open
-## promise carries a "promise" pseudo-effect (ActionSystem.execute) whose
-## reason string ("a promise kept: ...") must reach the spoken dialogue, the
-## same narration parity the old council screen already had via _narrate_effects.
+## A quick-reply that fulfills an open promise carries a "promise"
+## pseudo-effect (ActionSystem.execute) whose reason string ("a promise kept:
+## ...") must reach the spoken dialogue.
 func test_quick_reply_narrates_kept_promise_effect() -> void:
 	session.run(&"start_campaign", [42])
 	session.fixture(func(st: GameState) -> void: st.promises.append({"character_id": "char_marshal", "promise_code": "LEVY_RAISE",
@@ -385,8 +381,6 @@ func test_quick_reply_narrates_kept_promise_effect() -> void:
 	await wait_until(func() -> bool: return "a promise kept" in c.said_text(), 1.0)
 	assert_string_contains(c.said_text(), "a promise kept")
 
-## Same Ask hook on the conversation stage: the card's question lands in the
-## talk box for the player to send or edit.
 ## A hovered country borrows the left column and gives it straight back.
 func test_hovering_a_country_borrows_the_minister_column() -> void:
 	session.run(&"start_campaign", [42])
@@ -426,7 +420,7 @@ func test_map_ask_fills_the_talk_box() -> void:
 	assert_false(c.dialogue_text().contains("What do we know"), "nothing was sent")
 ## The left column is hidden until something is chosen,
 ## the Crown opens the realm's card, and a person's card is there only once
-## their name on the sheet is clicked, while they hold the stage (#760).
+## their name on the sheet is clicked, while they hold the stage.
 func test_left_column_is_the_dashboard_unless_a_person_is_asked_for() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
@@ -459,7 +453,7 @@ func test_left_column_is_the_dashboard_unless_a_person_is_asked_for() -> void:
 	await wait_process_frames(2)
 	assert_false(c.person_card_open(), "a second click puts it away")
 
-## (#760): the person's record is the left column's card; a page opens under
+## The person's record is the left column's card; a page opens under
 ## its head, and the sheet's words never stand aside for it.
 func test_the_person_card_holds_the_pages_and_the_speech_stays() -> void:
 	session.run(&"start_campaign", [42])
@@ -490,7 +484,7 @@ func test_the_person_card_holds_the_pages_and_the_speech_stays() -> void:
 	assert_false(c.person_card_open(), "a clicked object's card wins the column")
 
 ## The sheet lies along the foot of the map, inside it, and the speaker stands
-## over its left end, cut at the waist by its top edge (#760).
+## over its left end, cut at the waist by its top edge.
 func test_the_sheet_lies_along_the_foot_of_the_map() -> void:
 	session.run(&"start_campaign", [42])
 	var c := _scene_with([{"kind": "minister", "portrait_id": "char_marshal",

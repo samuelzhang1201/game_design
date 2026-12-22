@@ -10,9 +10,7 @@ var repo: DataRepository
 ## DEV MODE (the pause menu's switch): every realm's
 ## regiments on the map, not only the player's.
 var dev := false
-## -> GameState. The view passes the autoload's state getter; a preview a blank
-## state. (Spelling the autoload out here would trip the no-autoload scan in
-## tests/map3d/test_map3d_preview.gd, which is the point of it.)
+## -> GameState (Map3DFeed.state_fn; a preview gives a blank state).
 ## Unset (the default), the state is null.
 var state_fn: Callable = Callable()
 ## -> int, the clock's speed. Unset: 0 (paused).

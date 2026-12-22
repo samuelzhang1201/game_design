@@ -235,9 +235,8 @@ func test_the_easel_shows_the_missive_board_and_a_note_opens_the_full_board_over
 	assert_true(screen.visible, "over the room, which stays open")
 
 
-## a march armed from the menu (its destination pinned)
-## still showed its arrow once the camera turned to the board. Studying the
-## board gives the armed order up.
+## A march armed from the menu (its destination pinned) must not show its arrow
+## once the camera turns to the board: studying the board gives the armed order up.
 func test_turning_to_the_board_gives_an_armed_march_up() -> void:
 	var r: GameRoot = await _court()
 	r.bottom_bar().button("WAR ROOM").pressed.emit()

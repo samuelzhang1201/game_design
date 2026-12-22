@@ -1,5 +1,5 @@
 extends GutTest
-## The rename moved user:// to a new directory;
+## A renamed game has a new user:// directory;
 ## the old one's save, config and settings are copied once, never overwritten.
 
 const RunDir := preload("res://tests/run_dir.gd")

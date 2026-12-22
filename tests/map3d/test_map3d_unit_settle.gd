@@ -105,8 +105,8 @@ func test_the_infantry_garrison_and_standby_loop_without_a_seam() -> void:
 
 func test_a_halt_drops_on_the_very_next_footfall() -> void:
 	# the piece has stopped, so a step walked while held slides on the spot — at share 0.6 of a 2 s
-	# clip the next footfall (0.64) is 0.08 s off; the old 0.25 s lead waited to 0.90 (0.6 s of walking
-	# in place). The clank, nearer than its lead, starts at once.
+	# clip the next footfall (0.64) is 0.08 s off; waiting for a footfall a whole 0.25 s lead away
+	# would hold it to 0.90 (0.6 s of walking in place). The clank, nearer than its lead, starts at once.
 	var repo := SuiteData.repo()
 	repo.balance["map3d_unit_settle_hit_s"] = 0.25
 	var settle := Map3DUnitSettle.new()

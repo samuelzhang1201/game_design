@@ -131,7 +131,7 @@ static func _flag(repo: DataRepository, state: GameState, realm: String, axis: S
 ## The player realm's drift lines on `axis` from the laws: every law_effects row whose channel is
 ## `dev_<axis>`, monthly, whose value is the one the crown has DECREED (decree_id above 0)
 ## (`LawSystem.decreed`), in file order. A row of a range law has a blank value and pays amount x
-## (decreed value - the law's default). Each {delta: int, reason: String}; a row that pays
+## (decreed value - the law's default). Each {delta: int, reason: a message}; a row that pays
 ## nothing is skipped.
 static func law_drift(repo: DataRepository, state: GameState, axis: String) -> Array:
 	var out: Array = []

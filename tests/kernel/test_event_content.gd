@@ -25,7 +25,7 @@ func test_no_event_is_model_voiced() -> void:
 		assert_eq(String(row["voice"]), "template",
 			String(row["event_id"]) + " must not be model-voiced")
 
-## Scene prose now lives in RANDOM_EVENTS.md, not templates.csv — the CSV
+## Scene prose lives in RANDOM_EVENTS.md, not templates.csv — the CSV
 ## keeps only the per-choice outcome lines. Both halves still have to exist.
 func test_every_event_has_authored_scene_and_outcome_lines() -> void:
 	var keys := {}
@@ -85,8 +85,6 @@ func test_the_orphan_waits_until_the_prologue_is_over() -> void:
 	assert_false(TriggerDsl.evaluate(trigger, s, data), "month 36, the prologue's last")
 	s.tick = 37
 	assert_true(TriggerDsl.evaluate(trigger, s, data), "month 37")
-
-## --- Mandatory additions ---
 
 ## Colon safety. Each effect op must split(":") into EXACTLY the
 ## declared arity for its kind — a colon inside a reason/arg silently
@@ -156,7 +154,7 @@ func test_every_event_has_unconditional_choice() -> void:
 ## unknown-clause error. TriggerDsl.push_error on an unrecognized clause is
 ## caught by GUT itself (gut.gd _fail_for_error, treat_error_as_failure is
 ## on by default) which fails whichever test is running when the error
-## fires — same mechanism the brief's own test_effects_and_triggers_parse
+## fires — same mechanism test_effects_and_triggers_parse
 ## relies on for event `trigger` strings. This extends that coverage to
 ## every choice's `requires` clause, evaluated against a fresh GameState.
 func test_requires_clauses_parse_without_unknown_clause_errors() -> void:

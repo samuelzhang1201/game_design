@@ -112,7 +112,7 @@ func test_the_exemption_is_one_function() -> void:
 	assert_eq(_scan_text("f", text, rx, []), ["f:2", "f:7"], "both, with no exemption")
 
 
-## A rate metric moves only with a decree (§2.5): an effect op
+## A rate metric moves only with a decree: an effect op
 ## `metric:tax_rate:…` would move the display mirror and no province's rate,
 ## so EventEffects refuses it — nothing applied, no result line (it pushes an
 ## error) — while any other metric still moves.

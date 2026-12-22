@@ -1,8 +1,8 @@
 class_name MilitaryIndex
 extends RefCounted
 ## Who is enlisted in which cohort: person id -> cohort ids, derived from
-## state.military_cohorts and never saved (#490, M2). Asking it replaces a scan
-## of every cohort (MilitaryPopulation.service_refusal was ~0.5 ms a call, asked
+## state.military_cohorts and never saved. Asking it replaces a scan
+## of every cohort (MilitaryPopulation.service_refusal would cost ~0.5 ms a call, asked
 ## for each candidate officer and twice a substep for each marching commander).
 ##
 ## The index is rebuilt when the cohorts table is another object or another

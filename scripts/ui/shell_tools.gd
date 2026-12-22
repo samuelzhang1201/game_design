@@ -104,8 +104,8 @@ func room_must_ask() -> bool:
 		and WarDrafts.any(host.session.kernel.state)
 
 
-## WAR ROOM: the plotting room, laid over
-## the map panel like the LEDGER; the map stops rendering under it.
+## WAR ROOM: the plotting room, laid over the left column and
+## the map panel (war_room_rect); the map stops rendering under it.
 func toggle_war_room() -> void:
 	if host.state == GameShell.State.MENU:
 		return
@@ -159,7 +159,7 @@ func war_room_rect() -> Rect2:
 
 
 ## An order that needs the map (LedgerScreen.show_requested): the LEDGER has
-## already closed, and its `closed` ran _sync_map_view, which brought the map
+## already closed, and its `closed` ran GameShell.sync_map_view, which brought the map
 ## back before this centres it and opens the subject's card.
 func on_ledger_show(subject: Dictionary) -> void:
 	on_missive_show(subject)

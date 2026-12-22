@@ -13,7 +13,7 @@ extends RefCounted
 ## lit and nothing in hand a drag on open table boxes that side's pieces (Shift:
 ## adds them). Crown pieces are clicked through the view (`WarRoomPointer`),
 ## which hands them here. The live stroke is WarPlanHud's. It only says what was
-## done; the screen writes it. Never reaches the autoload.
+## done; the screen writes it. Never reaches the session.
 
 signal drawn(stroke: Dictionary)                       # {kind, colour, pts (pack px), r, of}
 signal order_drawn(codes: Array, samples: PackedVector2Array, tol: float)   # pack px, the smoothing's tolerance
@@ -732,7 +732,7 @@ func _exit_mark(town: String, town_px: Vector2, first: PackedVector2Array) -> Di
 	return {"at": first[0], "dir": d.normalized(), "text": Words.say(_repo, null, "ui.war.supply_from", {"name": name, "sheet": sheet_id})}
 
 
-## The march pending on the confirm (the view's aim_group, set by the order
+## The march pending on the confirm (the view's `aim.group`, set by the order
 ## menu): each regiment's walked curve in blue crayon, the lead's an arrow
 ## with its head, the others a plain crayon line joining it (WarOrderArrows).
 func _pending_order(ink: Dictionary, mm: float) -> void:

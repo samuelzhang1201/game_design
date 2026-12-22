@@ -1,7 +1,7 @@
 class_name WarSlopeBars
 extends RefCounted
-## Where the router goes round ground too steep for a column
-## (item 5): the march's runs of closed dry cells on the legs the router replaces
+## Where the router goes round ground too steep for a column:
+## the march's runs of closed dry cells on the legs the router replaces
 ## by a detour (MarchPath.blocked_runs) each get ONE barrier bar laid across the
 ## crayon where it turns off to go round the run's ENTRY, so the table says "no
 ## passing here, the column goes round" exactly where the crayon bends. A leg the

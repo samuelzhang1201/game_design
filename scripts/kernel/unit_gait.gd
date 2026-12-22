@@ -2,7 +2,7 @@ class_name UnitGait extends RefCounted
 ## Walking and running in whole numbers: a running substep covers
 ## army_run_speed_permille of the walk and its runners eat
 ## army_run_supply_permille of their base for that time. Pure; the caller owns
-## who runs and when (guide/battle_deployment.md).
+## who runs and when.
 
 ## Metres a running substep covers where walking covers `walk_m`, after every
 ## existing walk modifier.

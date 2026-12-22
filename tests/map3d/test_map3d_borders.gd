@@ -1,7 +1,7 @@
 extends SessionTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## Map3DBorders: the 3D map's kingdom borders and province seams, from the
-## same live outlines the 2D map draws (MapOwnership), laid on the ground as
+## live outlines (MapOwnership), laid on the ground as
 ## ribbons the border shader widens to a constant screen width.
 
 const WORLD := {"m_per_px": 50.0, "pack_origin": [0.0, 0.0], "pack_px": [2560, 929]}
@@ -133,8 +133,8 @@ func test_kingdom_lines_do_not_curl() -> void:
 ## kingdom-kingdom edge lies on the other's, once both sides are pinned and
 ## smoothed (MapOwnership.outline_pins).
 ##
-## A blind "nearest point anywhere on the other ring" scan (the brief's first
-## draft) ALSO flags ~150 points on the default pack that sit close to a
+## A blind "nearest point anywhere on the other ring" scan would ALSO flag
+## ~150 points on the default pack that sit close to a
 ## properly-pinned junction but belong to a short, genuinely DIFFERENT edge
 ## leaving it in another direction — proximity to the junction, not a shared
 ## edge. The true matches are a clean, separate population: 5,200 pairs under
@@ -228,7 +228,7 @@ func test_inward_bands_reach_inside_the_ring() -> void:
 
 ## A ring inside a ring is a HOLE (a lake, unheld land): the outer's band
 ## reaches into the kingdom, the hole's band out of the hole onto that same
-## land — whatever either winding (review).
+## land — whatever either winding.
 func test_a_hole_rings_band_reaches_out_onto_the_land() -> void:
 	for outer_cw in [false, true]:
 		for inner_cw in [false, true]:
@@ -308,7 +308,7 @@ func test_line_colours_go_on_their_vertices() -> void:
 		"no colours asked, none written")
 
 
-## The kingdom's ink and band keep to its LAND borders (look route):
+## The kingdom's ink and band keep to its LAND borders:
 ## along the sea or a lake the outline is the coast itself.
 func test_land_runs_drop_the_coast_and_keep_the_rings_direction() -> void:
 	# a square ring, the sea to the west of x = 0.5 (the left side)

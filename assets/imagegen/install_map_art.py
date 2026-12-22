@@ -8,11 +8,13 @@
     python3 assets/imagegen/install_map_art.py buildings  # H-xx -> assets/2D/icons/buildings/bld_<code>.png (slots and the build menu)
     python3 assets/imagegen/install_map_art.py goods_icons  # G-xx colour -> assets/2D/icons/goods/ (the manor card's output rows)
     python3 assets/imagegen/install_map_art.py compass    # I-73 -> assets/2D/ui/compass/compass.png
-    python3 assets/imagegen/install_map_art.py arms       # A-xxx -> assets/2D/arms/<pack>/<key>.png (ARMS_PACK=id, default maps.csv) (house and kingdom arms)
+    python3 assets/imagegen/install_map_art.py arms       # A-xxx -> assets/2D/arms/<pack>/<key>.png (ARMS_PACK=id, default data/world/maps.csv's) (house and kingdom arms)
     python3 assets/imagegen/install_map_art.py army_paintings  # B-37..42 -> assets/2D/paintings/armies/<piece>.png (army card)
     python3 assets/imagegen/install_map_art.py app_icon   # X-01 -> icon.png (the game's application icon)
     python3 assets/imagegen/install_map_art.py events     # V-35..V-57 (event_art.csv) -> assets/2D/events/illustrations/<event_id>.png (the audience window's event band)
     python3 assets/imagegen/install_map_art.py courier_paintings  # B-43..47 -> assets/2D/paintings/couriers/<key>.png (courier card, the desk's receipt)
+    python3 assets/imagegen/install_map_art.py title      # U-27 -> assets/2D/ui/panels/frame.png (the title screen's frame)
+    python3 assets/imagegen/install_map_art.py war_tools  # W-61..68, U-61 -> assets/2D/war_room/tools/<key>.png (the WAR ROOM's tool roll)
     python3 assets/imagegen/install_map_art.py missive  # U-20..26 -> assets/2D/ui/missive_board/<key>.png (the Missive board)
 
 MAP SYMBOLS (goods) are cut out LOCALLY — the whole chain is arithmetic on the
@@ -21,7 +23,7 @@ graph), so there is no reason to queue 38 jobs behind a batch of portraits.
 They are then GREYED, because the game tints them by category or by realm at
 multiply and the art must carry only value, and lightened toward the paper in
 the file rather than drawn translucent, because a translucent mark cannot
-occlude the one under it (see CLAUDE.md).
+occlude the one under it.
 
 PORTRAITS still go through post.py: cutting a person out of a background needs
 BiRefNet, which is a model, not arithmetic. A reviewed chip may be cropped
@@ -146,8 +148,8 @@ def install_war_tools() -> int:
     (art_id, key, px, square, fit — the share of the box the drawing fills,
     so a tall glyph is not optically larger than a round one) into
     assets/2D/war_room/tools/<key>.png, the
-    ArtTable war_tool_art.tres there mapping each key. Sizes follow the use
-    (asset-resolution-per-use): a slot glyph is 36 of a 44 design px slot x
+    ArtTable war_tool_art.tres there mapping each key. Sizes follow the use:
+    a slot glyph is 36 of a 44 design px slot x
     ~3 window scale -> 128 square; the rolled scroll fills a 115 x 72 design
     px button x 3 -> 384 wide, its aspect kept (square 0)."""
     dest = ROOT / "assets" / "2D" / "war_room" / "tools"
@@ -216,8 +218,8 @@ def pad_to_aspect(w: int, h: int, px: bytearray, aspect: float) -> tuple[int, in
     the target's OWN aspect first, so the later resize is a uniform scale
     (padding to a SQUARE with `pad_square` and then resizing to a non-square
     target would compose two aspect changes and stretch the result).
-    `pad_square` itself is unchanged — a square
-    target (`aspect == 1.0`, e.g. the 48x48 pin) produces the same canvas."""
+    A square target (`aspect == 1.0`, e.g. the 48x48 pin) gets the same canvas
+    as from `pad_square`."""
     if w / h > aspect:
         cw, chh = w, max(1, round(w / aspect))
     else:
@@ -260,7 +262,7 @@ CAST_TIERS = [
     ("c-bust", "chip", 96, "assets/2D/portraits/cast"),
     # 1024 rather than the tier's own 660: the conversation stage
     # cover-crops this into a box that is a few hundred DESIGN px tall, and
-    # the design viewport is 1280x720 now — the source has to stay above the
+    # the design viewport is 1280x720 — the source has to stay above the
     # drawn size or the face is being upscaled.
     ("c-full", "full", 1024, "assets/2D/portraits/cast/full"),
 ]
@@ -365,8 +367,7 @@ PAINT_SIZE = (720, 576)
 ## small box: the render is first cropped to the SCENE — every pixel that is
 ## not the paper, the paper's colour measured in the four corners — padded by
 ## PAINT_PAD of its size and widened to 5:4 inside the render, so the holding
-## fills the card instead of floating small in its margins (the
-## first pilot put the scene in the middle two thirds).
+## fills the card instead of floating small in its margins.
 PAINT_PAD = 0.04
 PAINT_PAPER_TOL = 26
 
@@ -512,7 +513,7 @@ def crop_rgba(w: int, px: bytearray, box: tuple) -> tuple:
 
 def _pick(hits: list, seed: str) -> list:
     """The renders a table's `seed` cell picks: `<model>_s<seed>` (the stem's
-    own suffix) or a bare seed number as before; all of them when empty."""
+    own suffix) or a bare seed number; all of them when empty."""
     if not seed:
         return hits
     suffix = "_" + seed if "_" in seed else "_s" + seed
@@ -570,16 +571,15 @@ def install_army_paintings(size: tuple = PAINT_SIZE) -> int:
     return install_paintings(size, "army_paint_art.csv", ROOT / "assets" / "2D" / "paintings" / "armies")
 
 
-## The courier card's paintings and the desk's receipt painting 
-## (spec 2026-09-28-courier-art §4): library B-43..B-47 on the
+## The courier card's paintings and the desk's receipt painting:
+## library B-43..B-47 on the
 ## [C-COURIER] 5:4 vignette, drawn in the same 240-px column box as the manor
 ## and army paintings, so the same crop and size.
 def install_courier_paintings(size: tuple = PAINT_SIZE) -> int:
     return install_paintings(size, "courier_paint_art.csv", ROOT / "assets" / "2D" / "paintings" / "couriers")
 
 
-## The Missive board's pieces (spec 2026-09-28-courier-art
-## §5): library U-20..U-26, each sized by its USE (library §9.1). The nine-slice
+## The Missive board's pieces: library U-20..U-26, each sized by its USE (library §9.1). The nine-slice
 ## pieces are cropped to the piece off its grey ground and resized; the
 ## envelope and the pin are cut out to alpha (the ground flooded from the edges,
 ## as the arms are) and fitted. Writes assets/2D/ui/missive_board/<key>.png and fills
@@ -605,7 +605,7 @@ def install_missive() -> int:
             cw, chh, cut = trim_alpha(w, h, rgba)
             # Pad toward the TARGET's own aspect (not a square)
             # so the resize below is a uniform scale — a square target (the
-            # pin) behaves exactly as pad_square did.
+            # pin) is padded exactly as pad_square would.
             pw, ph, padded = pad_to_aspect(cw, chh, cut, tw / th)
             small = resize_rgba(pw, ph, padded, tw, th)
         else:
@@ -717,7 +717,7 @@ def install_goods_icons(size: int = GOODS_ICON_PX) -> int:
     return _install_icon_cutouts(codes, ROOT / "assets" / "2D" / "icons" / "goods", "%s.png", size)
 
 
-## House and kingdom arms (A-, 2026-09-15; arms_prompts.py, arms_art.csv).
+## House and kingdom arms (A-; arms_prompts.py, arms_art.csv).
 ## Cut out LOCALLY: [C-ARMS] asks for a plain ground and every shield is
 ## closed by its rim, so flooding the ground in from the render's edges stops
 ## at the rim and a silver field inside survives — no BiRefNet queue. The
@@ -730,7 +730,7 @@ def install_goods_icons(size: int = GOODS_ICON_PX) -> int:
 ARMS_PX = 256
 ARMS_STYLE = "arms_matte"  # after sampling arms / arms_painted / arms_matte
 ARMS_GROUND_TOLERANCE = 40
-ARMS_SEEDS: dict = {"A-084": "954159498", "A-107": "954159498"}  # re-rolled 2026-09-15: a banner read as a field, a bordure did not show
+ARMS_SEEDS: dict = {"A-084": "954159498", "A-107": "954159498"}  # re-rolled: a banner read as a field, a bordure did not show
 
 
 def grow_ground(w: int, h: int, ch: int, px: bytes, step: int = 6, cap: int = 110) -> bytearray:
@@ -807,7 +807,7 @@ def flood_ground(w: int, h: int, ch: int, px: bytes, tolerance: int = ARMS_GROUN
 
 def install_arms(size: int = ARMS_PX) -> int:
     """Into assets/2D/arms/<pack>/: the pack is ARMS_PACK in the environment,
-    else data/maps.csv's default."""
+    else data/world/maps.csv's default."""
     rows = list(csv.DictReader((HERE / "arms_art.csv").open(encoding="utf-8")))
     dest = ROOT / "assets" / "2D" / "arms" / (os.environ.get("ARMS_PACK", "") or default_pack())
     dest.mkdir(parents=True, exist_ok=True)

@@ -5,10 +5,10 @@ extends Control
 ## object the crown knows of is a small bright star in its tab's cluster, the
 ## links shade from one cluster's colour to the other's, on a warm black
 ## night. It draws a snapshot (Ledger.galaxy) and signals what the player did;
-## it reads no autoload and changes no state. It renders into a SubViewport at
+## it reads no session and changes no state. It renders into a SubViewport at
 ## WINDOW resolution shown by a TextureRect, and only while active. How a
 ## star or a link is drawn comes from its type's row alone (`cluster`, `star`,
-## `look` — spec §3b): no type is named here, so a type or link type added
+## `look`): no type is named here, so a type or link type added
 ## in data is drawn with no change here.
 
 signal sphere_selected(id: String)
@@ -34,7 +34,7 @@ const SPARK_MAT := preload("res://scenes/ledger/materials/spark.tres")
 @onready var _env: WorldEnvironment = %Env
 @onready var _camera: Camera3D = %Camera
 @onready var _stars: MultiMeshInstance3D = %Stars
-@onready var _faint_stars: MultiMeshInstance3D = %FaintStars   # the dimmed ones, blended toward the sky (F1)
+@onready var _faint_stars: MultiMeshInstance3D = %FaintStars   # the dimmed ones, blended toward the sky
 @onready var _sparks: MultiMeshInstance3D = %Sparks   # the current round every star, whole then dimmed (LedgerStarMotion)
 @onready var _links: MeshInstance3D = %Links
 @onready var _haze_root: Node3D = %Haze
@@ -173,8 +173,8 @@ func set_active(on: bool) -> void:
 
 
 ## Draw a snapshot. Stars already placed keep their places (the layout is
-## warm: the same stars settle no further, other stars only briefly — final
-## review I1b); a star under a drag or the selection that is no longer drawn
+## warm: the same stars settle no further, other stars only briefly); a
+## star under a drag or the selection that is no longer drawn
 ## lets go. `keep_camera` holds the camera where it stands — no framing, and a
 ## framing in hand stops following the chart — else the camera frames the
 ## chosen cluster. `select_id`, when given, is selected as the chart is drawn
@@ -254,7 +254,7 @@ func front_view() -> void:
 
 
 ## Choose a cluster ("all" for the whole galaxy): the camera flies to frame it
-## and the other clusters dim (spec §6); nothing is hidden.
+## and the other clusters dim; nothing is hidden.
 func focus_cluster(cluster_id: String) -> void:
 	st.cluster = cluster_id
 	_restyle()
@@ -468,7 +468,7 @@ func _place_stars() -> void:
 			laid[id] = Transform3D(Basis().scaled(Vector3(r, r, r)), st.drawn[id])
 	# a dimmed star the camera has come right up to (another cluster's, seen
 	# from inside the chosen one) fades out rather than fill the view as a
-	# blurred disc (critic, round 2): its body's alpha and its current's weight
+	# blurred disc: its body's alpha and its current's weight
 	var faint_cols := _faint_cols
 	var spark_cols := _spark_cols
 	var custom := _custom
@@ -551,13 +551,13 @@ func _star_colour(id: String) -> Color:
 	var c: Color = st.cluster_col.get(cluster_of(id), st.pal["sphere_planned"])
 	var f := 1.0
 	# a planned (ghost) star: its own cluster's colour, desaturated and
-	# faint — not yet built, never a neutral grey clay ball (F3)
+	# faint — not yet built, never a neutral grey clay ball
 	if String(n.get("status", "live")) == "planned":
 		c = Color.from_hsv(c.h, c.s * st.repo.bal("ledger_star_planned_sat"), c.v)
 		f = st.repo.bal("ledger_star_planned_fade")
 	if st.selected != "" and st.near.has(id):
-		# the selected lineage reads WHOLE, whatever the tab 
-		#at its own level, never under the tab's dimming
+		# the selected lineage reads WHOLE, whatever the tab: at its own
+		# level, never under the tab's dimming
 		if int(st.near[id]) == LedgerLineage.FAR:
 			f = minf(f, st.repo.bal("ledger_lineage_far_fade"))
 		return Color(c, f)
@@ -696,7 +696,7 @@ func _process(delta: float) -> void:
 		_ease_camera(1.0 - _fly_left / maxf(st.repo.bal("ledger_galaxy_fly_s"), 0.001))
 	if moved or not _camera.transform.is_equal_approx(_last_pose):
 		if not moved:
-			_place_stars()  # the screen cap moves with the camera (R6)
+			_place_stars()  # the screen cap moves with the camera
 		_last_pose = _camera.transform
 		update_link_uniforms()
 		names.update_hud()
@@ -723,7 +723,7 @@ func _settle_frame() -> void:
 		_ease_camera(1.0)
 
 
-# --- names ---------------------------------------------------------------------
+# --- picking and input -------------------------------------------------------
 
 ## Metres per SubViewport px at a point.
 func m_per_px_at(p: Vector3) -> float:

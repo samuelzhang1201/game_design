@@ -215,12 +215,15 @@ func stand(delta := 0.0) -> void:
 
 
 ## His figure handed to `layer` as his piece is freed, to ride off the field with his men
-## (Map3DRally.leave): {node, anim, clip: his march, speed: its pace, world metres a second}.
-func let_go(layer: Node3D) -> Dictionary:
+## (Map3DRally.leave), at his march's own pace.
+func let_go(layer: Node3D) -> Map3DRally.Leaver:
 	set_process(false)
 	var pace := _gait_m(_gallops)
 	_figure.reparent(layer)
-	return {"node": _figure, "anim": _anim, "clip": String(Map3DAnimator.row_of(_repo.map3d_animation, _gait).get("action", "")), "speed": pace * _figure.global_basis.get_scale().x}
+	var man := Map3DRally.Leaver.new(_figure, _anim)
+	man.clip = Map3DAnimator.clip_named(_anim, String(Map3DAnimator.row_of(_repo.map3d_animation, _gait).get("action", "")))
+	man.speed = pace * _figure.global_basis.get_scale().x
+	return man
 
 
 ## Whether he is on a ride (or still turning to his facing at its end).
@@ -240,7 +243,7 @@ func clear_at() -> Array:
 	return []
 
 
-## Sets the gait he rides at (`_gait`: MARCH, the gallop, or the walk) and returns its own pace,
+## Sets the gait he rides at (`_gait`: the gallop or the walk) and returns its own pace,
 ## model metres a second: its measured stride over its clip's length.
 func _gait_m(gallop: bool) -> float:
 	_gait = Map3DSituations.COMMANDER_GALLOP if gallop else Map3DSituations.COMMANDER_WALK
@@ -375,9 +378,9 @@ func _stand_in() -> float:
 	var left := 0.0
 	for group: Map3DPiece.Group in _piece.battle.groups:
 		var fig := group.figure.figure
-		var walk: Dictionary = fig.walk
-		if fig.walking and walk.has("s"):
-			left = maxf(left, float(walk["t0"]) + float(walk["s"]) - _piece.battle.clock)
+		var walk := fig.walk
+		if fig.walking and walk != null:
+			left = maxf(left, walk.t0 + walk.s - _piece.battle.clock)
 	return left
 
 

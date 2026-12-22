@@ -2,8 +2,7 @@ class_name EnvelopeFlight
 extends Control
 ## A wax-sealed envelope flying to the Missive tab: it shrinks from `from`
 ## toward an envelope over missive_seal_s, then rides a quadratic arc to `to`
-## over missive_fly_s, turning missive_fly_turns times, and frees itself. The
-## project's first Tween.
+## over missive_fly_s, turning missive_fly_turns times, and frees itself.
 
 ## This view's session: the nearest provider above it, found once as the view
 ## enters the tree (Session.of). A node used before it enters is handed it.
@@ -66,7 +65,7 @@ func _start(from: Rect2, to: Rect2, big: bool, repo: DataRepository) -> void:
 	# in the same callback as the emit: the Tween is bound to
 	# this node (create_tween's own behaviour), so it simply dies with the
 	# node if something else frees it first — nothing ever resumes on a freed
-	# instance, unlike the awaited coroutine this replaced.
+	# instance, as an awaited coroutine would.
 	t.tween_interval(FREE_DELAY_S)
 	t.tween_callback(queue_free)
 

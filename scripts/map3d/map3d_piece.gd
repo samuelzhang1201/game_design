@@ -72,9 +72,48 @@ class Turn:
 	var solve: Callable  ## the arm's turn -> pose provider
 
 
+## Where a figure is drawn: its point and its facing.
+class Stand:
+	var xz := Vector2.ZERO  ## world XZ
+	var yaw := 0.0
+	var delay := 0.0  ## the share of its walk it holds back before setting off (Map3DBattleWalk.lanes)
+	var turn: Array = []  ## [from yaw, to yaw, the share done] of a turn in place; [] when none
+
+	func _init(p_xz := Vector2.ZERO, p_yaw := 0.0, p_turn: Array = []) -> void:
+		xz = p_xz
+		yaw = p_yaw
+		turn = p_turn
+
+	## Where `node` stands now.
+	static func of(node: Node3D) -> Stand:
+		return Stand.new(Vector2(node.global_position.x, node.global_position.z), node.global_rotation.y)
+
+
+## A walk from one stand to another, on the battle piece's clock.
+class Walk:
+	var from: Stand
+	var to: Stand
+	var t0 := 0.0  ## when it began
+	var s := 0.0  ## seconds it takes
+	var need := NAN  ## seconds it needs by itself, until `s` is set to its block's longest; NAN after
+	var charged := false  ## `s` has been cut to the charge's pace (Map3DDuelScrum.aim)
+
+	func _init(p_from: Stand, p_to: Stand, p_t0: float, p_s: float) -> void:
+		from = p_from
+		to = p_to
+		t0 = p_t0
+		s = p_s
+
+
+## A man walking out of a battle into his place.
+class RallyMan extends Stand:
+	var moved := 0.0  ## the ground he covered this frame
+	var there := false  ## on his place, turning to face with his piece
+
+
 class Rally:
-	var starts: Array = []  ## where the battle's men stood, [{xz, yaw}], until they are paired
-	var men: Array = []  ## each figure on its way, {xz, yaw, moved, there}; {} once in his place
+	var starts: Array[Stand] = []  ## where the battle's men stood, until they are paired
+	var men: Array[RallyMan] = []  ## each figure on its way; null once in his place
 	var centre := Vector2.ZERO  ## where the piece stood last frame
 	var has_centre := false
 
@@ -93,7 +132,7 @@ class Group:
 
 class Battle:
 	var groups: Array[Group] = []
-	var starts: Array = []  ## where the block it replaces stood, [{xz, yaw}], until the first placing pairs them
+	var starts: Array[Stand] = []  ## where the block it replaces stood, until the first placing pairs them
 	var clock := 0.0  ## the walks' own clock (Map3DBattleGroups.tick)
 	var easing := false  ## a figure is on its way
 	var falls := 0  ## rear falls shown (Map3DFall.rear_fall)
@@ -114,8 +153,8 @@ class Battle:
 
 
 class Figure:
-	var walk: Dictionary = {}  ## {from, to, t0, s, need}: the walk it is on (Map3DBattleGroups.walk_figure)
-	var at: Dictionary = {}  ## {xz, yaw, delay, turn}: where it is drawn now
+	var walk: Walk  ## the walk it is on (Map3DBattleGroups.walk_figure); null before its first
+	var at: Stand  ## where it is drawn now; null before its first placing
 	var walking := false
 	var paced: Array = []  ## [xz, clock] its MARCH was last paced from
 	var stand_key: Array = []  ## [xz, yaw, k] it was last seated at

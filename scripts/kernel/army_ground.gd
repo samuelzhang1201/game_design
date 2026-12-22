@@ -272,7 +272,7 @@ static func camped_by(repo: DataRepository, state: GameState, code: String) -> S
 
 
 ## The town a player's land unit DEFENDS (the enemy's town battles and
-## sieges; guide/siege.md):
+## sieges):
 ## the town whose seat it holds (seated_in) or whose camp it stands in
 ## (camped_by) — a town and its camp are invested together, whatever the
 ## standing order — else a held town within whose reach it stands under a
@@ -323,7 +323,7 @@ static func put(entry: Dictionary, p_m: Vector2i) -> void:
 ## stands in the reach of, else the first free slot round the town, or round
 ## the point it reached in the field — outside the town's reach, on any
 ## terrain when the free ground is all blocked (a mountain hold, as the split
-## places); with none free it holds the point it reached (§4.3). Its
+## places); with none free it holds the point it reached. Its
 ## camp_town is the town, "" in the field. `near_m` (a halt point) makes it the
 ## camp slot nearest that point (free_slot). A column halted short of a held
 ## town it was bound for (its `halt_aim_m` within that town's reach),
@@ -422,7 +422,7 @@ static func refill(repo: DataRepository, state: GameState, town: String) -> Stri
 	return pick
 
 
-## ARMY_SEAT delivered (§4.5): `code`, camped by a held town, takes its
+## ARMY_SEAT delivered: `code`, camped by a held town, takes its
 ## seat; the unit that held it takes the newcomer's camp. False when `code`
 ## no longer camps by a town — the order lapses.
 static func take_seat(repo: DataRepository, state: GameState, code: String) -> bool:

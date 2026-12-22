@@ -1,5 +1,5 @@
 // scenes/ledger/sky.gdshader
-// The galaxy's night (spec 2026-09-30-ledger-galaxy-design §5): a warm black
+// The galaxy's night: a warm black
 // from foot to top, faint dust by noise, and sparse stars of two sizes.
 shader_type sky;
 

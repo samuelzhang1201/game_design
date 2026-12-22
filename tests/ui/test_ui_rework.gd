@@ -1,8 +1,7 @@
 extends SessionTest
-## The UI pieces: menu buttons (character creation went),
-## opening narration popup, centered event popup, dossier tabs, bottom tab
-## bar with info tables, colored transcript names, top-bar event chip out of
-## the metrics row.
+## The UI pieces: the menu's buttons, the talk sheet, the bottom tab bar with its
+## info tables, the location panel, whom a word is addressed to, and coloured
+## transcript names.
 
 func _root() -> GameRoot:
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
@@ -25,7 +24,7 @@ func test_main_menu_has_start_load_quit_and_starts_with_the_founding_names() -> 
 	assert_not_null(menu.row("LoadGame"))
 	assert_not_null(menu.row("Quit"))
 	# The realm and the ruler are not customised: Start
-	# The session begins the reign at once, with no character creation.
+	# begins the reign at once, with no character creation.
 	assert_null(menu.find_child("SetupPanel", true, false))
 	menu.row("StartGame").pressed.emit()
 	await wait_process_frames(2)
@@ -35,7 +34,7 @@ func test_main_menu_has_start_load_quit_and_starts_with_the_founding_names() -> 
 ## The fullest the talk sheet gets: a chapter beat with four choices AND its
 ## painting above the sheet. The sheet, the painting and the last option have
 ## to stay inside the viewport, or the player is given a choice they cannot
-## click (the bug the opening narration had in one layer up).
+## click.
 func test_the_window_fits_with_an_illustration_and_four_choices() -> void:
 	session.run(&"start_campaign", [42])
 	session.run(&"next_tick")
@@ -161,8 +160,7 @@ func test_location_panel_shows_occupants_and_moves_freely() -> void:
 	assert_eq(session.kernel.state.tick, tick_before, "no time cost")
 	assert_eq(scene.find_child("OccupantsRow", true, false).get_child_count(), 1,
 		"Nora alone on the field")
-	# Clicking an occupant singles them out (the old "visit" flow became the
-	# selection model): typed words go to them and the dossier follows the
+	# Clicking an occupant singles them out: typed words go to them and the dossier follows the
 	# click.
 	scene.find_child("Occupant_char_princess", true, false).pressed.emit()
 	await wait_process_frames(1)
@@ -253,8 +251,7 @@ func test_transcript_names_are_colored_per_speaker() -> void:
 	assert_ne(ConversationScene.speaker_color("You"), c1)
 
 ## The MANORS tab (MANOR_SYSTEM.md §6) lights the manors view on the map —
-## house colours and, since ECONOMY was folded into it,
-## the output badges — and is exclusive with HEIGHTS.
+## house colours and the output badges — and is exclusive with HEIGHTS.
 func test_the_manors_tab_is_a_theme_exclusive_with_the_others() -> void:
 	session.run(&"start_campaign", [42])
 	var r := _root()

@@ -41,12 +41,11 @@ func _show(opened: Dictionary = {}) -> Dictionary:
 ## The War cluster at the density its names and titles are tuned for: the
 ## first unit of each pack regiment, the rest of the realm's units (and their
 ## lines) struck from the campaign. Split into units the realm has about four
-## stars for each regiment it had; at that density the opening view loses a
-## small cluster's title and most War names stand a ring out (army-split
-## task 3 report: a concern for the LEDGER, not tuned here).
+## stars for each regiment; at that density the opening view loses a
+## small cluster's title and most War names stand a ring out.
 ## The thinned realm: one unit a regiment, and none of the opening regiments of the game's
 ## own arms (data/army/game_arm_starts.csv), so the density stays the one these checks were
-## tuned on; the full density is DENSITY_PENDING's ruling.
+## tuned on; the full density waits on DENSITY_PENDING.
 func _one_unit_a_regiment() -> void:
 	var opening := {}
 	for rule: Dictionary in ArmyStarts.rules("res://data").get("rules", []):
@@ -128,7 +127,7 @@ func test_selecting_a_star_lights_its_lineage_and_fades_the_rest() -> void:
 	assert_lte(faint, pow(repo.bal("ledger_focus_fade"), 2.2) + 0.001, "the rest at the focus fade, as the eye reads it")
 
 
-## (the hybrid lineage): a regiment lights its supply chain
+## The hybrid lineage: a regiment lights its supply chain
 ## beyond its neighbours, and the camera frames the full-strength lineage.
 func test_a_regiment_lights_and_frames_its_supply_chain() -> void:
 	_show()
@@ -154,7 +153,7 @@ func test_a_regiment_lights_and_frames_its_supply_chain() -> void:
 	assert_gt(framed.size(), 3, "more than its neighbours")
 
 
-## the selected lineage reads WHOLE whatever the tab — in
+## The selected lineage reads WHOLE whatever the tab — in
 ## War, a regiment's chain through the Economy cluster is not dimmed by the
 ## tab; only what lies outside the lineage is.
 func test_the_lineage_reads_whole_in_any_tab() -> void:
@@ -321,7 +320,7 @@ func _drag(id: String, by: Vector2) -> void:
 	view._gui_input(up)
 
 
-## Review focus 4: a pinned star keeps its pin across a redraw, and a click
+## A pinned star keeps its pin across a redraw, and a click
 ## there still finds it.
 func test_a_pin_survives_a_redraw() -> void:
 	var g := _show()
@@ -367,8 +366,8 @@ func test_a_drag_survives_its_star_vanishing() -> void:
 	assert_false(view.stars().has(id), "the star is gone")
 
 
-## An old lens snapshot (nodes with no cluster) still draws: LedgerScreen
-## hands one until it moves to the galaxy.
+## A lens snapshot (Ledger.snapshot: nodes with no cluster) still draws, though
+## LedgerScreen hands the view only the galaxy.
 func test_a_lens_snapshot_draws_without_error() -> void:
 	var snap := Ledger.snapshot(repo, s, "court", {})
 	view.show_snapshot(LedgerScreen.worded(repo, s, snap), false)
@@ -386,7 +385,7 @@ func _settle_by_frames() -> void:
 	view._process(1.0 / 60.0)
 
 
-## I1: the opening frame is not the unsettled chart's — a framed camera
+## The opening frame is not the unsettled chart's — a framed camera
 ## frames again while the chart settles, so once settled every star is on
 ## the screen.
 func test_the_opening_view_holds_every_star_once_settled() -> void:
@@ -401,8 +400,8 @@ func test_the_opening_view_holds_every_star_once_settled() -> void:
 		assert_true(box.encloses(Rect2((at as Vector2) - Vector2(r, r), Vector2(r, r) * 2.0)), "on screen: " + id)
 
 
-## I1: a camera gesture takes the framing away; the settling chart no longer
-## moves the camera.
+## A camera gesture takes the framing away; the settling chart then leaves the
+## camera alone.
 func test_a_camera_gesture_ends_the_framing() -> void:
 	view.show_snapshot(LedgerScreen.worded(repo, s, Ledger.galaxy(repo, s, {})), false)
 	var wheel := InputEventMouseButton.new()
@@ -415,7 +414,7 @@ func test_a_camera_gesture_ends_the_framing() -> void:
 	assert_eq(view.orbit().pose(), pose, "the camera stays where the player put it")
 
 
-## I2: at the opening view every cluster's title survives the cull — over its
+## At the opening view every cluster's title survives the cull — over its
 ## highest star and a name line, never on a disc. On the realm thinned to the
 ## density the layout is tuned for (the mechanics)...
 func test_every_cluster_title_stands_at_the_opening_view() -> void:
@@ -424,7 +423,7 @@ func test_every_cluster_title_stands_at_the_opening_view() -> void:
 
 
 ## ...and on the campaign as the game shows it, every unit a star. Pending
-## while the War cluster's density is ruled on; it turns live by
+## while the War cluster's density is undecided; it turns live by
 ## itself once every title stands.
 func test_every_cluster_title_stands_at_the_opening_view_at_real_density() -> void:
 	var missed := _titles_missed()
@@ -449,7 +448,7 @@ func _titles_missed() -> Array:
 		titles.map(func(e: Dictionary) -> String: return String(e["text"]))]]
 
 
-## I6: a star behind the camera's edge is not counted in its title nor named
+## A star behind the camera's edge is not counted in its title nor named
 ## as a hub.
 func test_only_stars_in_view_count() -> void:
 	_show()
@@ -469,7 +468,7 @@ func test_only_stars_in_view_count() -> void:
 	assert_lte(counted, inside, "titles count only what is in view")
 
 
-## I5: a link with no figure is as wide as the links it stands for.
+## A link with no figure is as wide as the links it stands for.
 func test_a_merged_link_is_as_wide_as_its_count() -> void:
 	_show()
 	var lo := repo.bal("ledger_link_min_px")
@@ -484,7 +483,7 @@ func test_a_merged_link_is_as_wide_as_its_count() -> void:
 		"a structure tie by its count, whatever its flow")
 
 
-## M-a: the selected star and the hubs are named in the larger size.
+## The selected star and the hubs are named in the larger size.
 func test_the_selected_star_and_hubs_are_named_larger() -> void:
 	_show()
 	view.select("character:you")
@@ -561,9 +560,8 @@ func test_the_hubs_are_always_named_at_the_opening_view() -> void:
 		if not by_name.has(view.names.drawn_name(id)):
 			unnamed.append(id)
 	if not unnamed.is_empty():
-		# the camp lattice's pitch (4400 m) spreads
-		# the War cluster over three times the ground, as the army split once packed it
-		# tighter: a layout question for a ruling, like the density rulings above
+		# the camp lattice's pitch (army_slot_spacing_m, 4400 m) spreads the War
+		# cluster too wide: an open layout question, like DENSITY_PENDING above
 		pending("ruling pending: LEDGER hubs after the clearance pitch: unnamed at the opening view: %s" % str(unnamed))
 		return
 	# its gauge row is drawn when it is hovered or selected, under its name
@@ -856,7 +854,7 @@ func test_the_war_names_are_short_near_and_only_the_selected_has_gauges() -> voi
 
 
 ## The same on the campaign as the game shows it. Pending while the War cluster's density
-## is ruled on; it turns live by itself once the
+## is undecided; it turns live by itself once the
 ## names sit by their stars again.
 func test_the_war_names_are_short_near_and_only_the_selected_has_gauges_at_real_density() -> void:
 	var wrong := _war_names_wrong()
@@ -976,7 +974,7 @@ func test_the_selected_label_sits_at_its_ring_and_nothing_touches_it() -> void:
 		assert_false((boxes[t] as Rect2).intersects(mine), "%s touches the selected label" % t)
 
 
-## Final review I1b: a redraw of the same stars keeps every place, runs no
+## A redraw of the same stars keeps every place, runs no
 ## settle and leaves the camera; one with new stars (a province opened)
 ## keeps the survivors' places and the camera and settles only briefly.
 func test_an_unchanged_redraw_keeps_every_place_and_the_camera() -> void:
@@ -1009,7 +1007,7 @@ func test_a_changed_redraw_keeps_the_survivors_and_the_camera() -> void:
 	assert_eq(view.camera().transform, pose, "the camera stays while the new stars settle")
 
 
-## Final review minors: a cluster whose colour is not in the palette (a hand
+## A cluster whose colour is not in the palette (a hand
 ## edit validate names) still draws, in the planned grey.
 func test_a_cluster_with_an_unknown_colour_draws() -> void:
 	(repo.ledger_clusters[0] as Dictionary)["colour"] = "no_such_colour"
@@ -1018,7 +1016,7 @@ func test_a_cluster_with_an_unknown_colour_draws() -> void:
 	assert_gt(view.stars().size(), 0)
 
 
-## Final review minors: leaving the view clears the hover (its tooltip, its
+## Leaving the view clears the hover (its tooltip, its
 ## gauges, its name); a short name that would leave nothing keeps the label.
 func test_leaving_the_view_clears_the_hover() -> void:
 	_show()
@@ -1040,7 +1038,7 @@ func test_a_short_name_that_leaves_nothing_keeps_the_label() -> void:
 	assert_eq(view.names.drawn_name(reg), String(view.st.nodes[reg]["label"]))
 
 
-## Final wave I1d: the hubs are found without sorting every star — still
+## The hubs are found without sorting every star — still
 ## the largest few in view that may be hubs, largest first, ties by id.
 func test_the_hubs_are_the_largest_in_view() -> void:
 	var home := MapManors.home_province(repo, s)

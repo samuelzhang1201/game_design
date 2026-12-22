@@ -1,6 +1,6 @@
 extends GutTest
 ## TalkPose: the pose of the person at the talk sheet, derived from the beat
-## and what the answer applied (#760), and the picture it falls back to.
+## and what the answer applied, and the picture it falls back to.
 const SuiteData := preload("res://tests/suite_data.gd")
 
 const POSES := ["listening", "speaking", "pleased", "displeased", "angry", "afraid", "scheming"]

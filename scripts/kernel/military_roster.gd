@@ -341,7 +341,7 @@ static func _record(state: GameState, event_id: String, request: Dictionary, res
 ## The saved receipt of a personnel event: the request and its result. A
 ## mobilization's request repeats every recruit row the cohorts already hold
 ## (the opening one ~430 KB of a save) and nothing reads it but the replay
-## check, so its receipt keeps the request's digest instead (#490, M6).
+## check, so its receipt keeps the request's digest instead.
 static func receipt(request: Dictionary, result: Dictionary) -> Dictionary:
 	if String(request.get("kind", "")) == "mobilize":
 		return {"request_digest": request_digest(request), "result": result.duplicate(true)}

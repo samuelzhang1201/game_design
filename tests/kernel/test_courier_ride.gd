@@ -1,9 +1,9 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## A day's ride and delivery. Every
-## height tier and the weather are forced so the hand sums hold. Since
-## (a one-day courier arrives as the day ENDS) he rides
-## EVENLY: each day what is left over the whole days it takes (day_pace).
+## height tier and the weather are forced so the hand sums hold. He rides
+## EVENLY: each day what is left over the whole days it takes (day_pace), so
+## a one-day courier arrives as the day ENDS.
 
 var repo: DataRepository
 
@@ -188,7 +188,7 @@ func _types(events: Array) -> Array:
 
 ## The news line: once, as the day he rides
 ## begins (said at the day's end, a
-## one-day courier left and delivered in the same breath); "the capital" only
+## one-day courier would leave and deliver in the same breath); "the capital" only
 ## when he rode from it. GameRoot asks while the clock runs, past the last id
 ## it has said.
 func test_he_is_seen_to_leave_the_capital_once() -> void:
@@ -227,8 +227,7 @@ func test_headlines() -> void:
 	assert_string_contains(Words.text(repo, null, CourierSystem.headline(repo, {"type": "fuse", "regiment": code})), "undelivered")
 
 
-## (he stood still a whole day after play was pressed): the
-## map draws the courier riding his NEXT day, which ride_ahead previews on a
+## The map draws the courier riding his NEXT day, which ride_ahead previews on a
 ## copy — the same points the day then takes him through, nothing written.
 func test_ride_ahead_previews_the_day_exactly_and_writes_nothing() -> void:
 	var s := SuiteData.campaign(repo, 7)

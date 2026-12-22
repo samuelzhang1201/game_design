@@ -1,7 +1,7 @@
 class_name MissiveReportPopup
 extends Control
 ## A spy's report: centred over the
-## map, the spy's painting (sub-project D; hidden until installed) and his
+## map, the spy's painting (hidden until installed) and his
 ## report; Seal closes it and hands its rect to the envelope flight.
 
 ## This view's session: the nearest provider above it, found once as the view
@@ -27,7 +27,7 @@ func _ready() -> void:
 ## Centres the dialog over `map_rect` (the active screen's map panel, in
 ## global coordinates) instead of the whole window. The popup itself keeps filling the window — Dim still darkens
 ## everything — only the CenterContainer that places Window is bound to the
-## map panel's own rect; GameRoot calls this right before open().
+## map panel's own rect; ShellReports calls this right before open().
 func center_on(map_rect: Rect2) -> void:
 	%Center.anchor_left = 0.0
 	%Center.anchor_top = 0.0

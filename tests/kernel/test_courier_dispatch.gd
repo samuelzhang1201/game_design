@@ -122,9 +122,9 @@ func test_a_fleet_takes_no_courier() -> void:
 	assert_true(CourierSystem.carries_orders({"is_naval": "0"}))
 
 
-## Found through the real game: the capital is itself a road
-## node, so the road began with a zero-length leg back to where he stood,
-## "offroad" — and his card read "Across country" while he sat in the capital.
+## The capital is itself a road node, so his road must not begin with a
+## zero-length "offroad" leg back to where he stands: his card would read
+## "Across country" while he sits in the capital.
 func test_his_road_does_not_begin_where_he_stands() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var c := CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, _marcher(), {"action_code": "ARMY_GARRISON"})
@@ -155,7 +155,7 @@ func _open_sea_px() -> Vector2:
 	return Vector2(-1, -1)
 
 
-## Spec §1: a leg that leaves the land grid is a sea crossing — the sea's
+## A leg that leaves the land grid is a sea crossing — the sea's
 ## per mille, no height tier (1000), clear weather at sea.
 func test_a_leg_off_the_land_is_a_sea_crossing_by_hand() -> void:
 	var s := SuiteData.campaign(repo, 7)

@@ -26,8 +26,8 @@ func test_season_year_seat_trait() -> void:
 	assert_true(TriggerDsl.evaluate("seat_filled=marshal", s, data))
 	assert_false(TriggerDsl.evaluate("seat_filled=admiral", s, data))
 	assert_true(TriggerDsl.evaluate("trait_at_court=paranoid", s, data))   # Quill
-	# The story rework (game_start.md) makes the Chancellor venal — greedy,
-	# cunning, devious — so venal IS at court now; maimed is held by no one.
+	# The story (game_start.md) makes the Chancellor venal — greedy,
+	# cunning, devious — so venal IS at court; maimed is held by no one.
 	assert_true(TriggerDsl.evaluate("trait_at_court=venal", s, data))
 	assert_false(TriggerDsl.evaluate("trait_at_court=maimed", s, data))
 

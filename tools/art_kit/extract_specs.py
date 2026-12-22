@@ -15,8 +15,7 @@ number it needs is copied here from the repository's own sources:
   skeleton out as a template), its clips, its triangles and its rest height;
 * names  — the node and image names of each shipped .glb (glb_names.py), which
   the game's model scene depends on: the add-on's export writes them and
-  checks the file it wrote, so a new delivery overwrites the .glb as it is
-  (2026-10-04).
+  checks the file it wrote, so a new delivery overwrites the .glb as it is.
 
 Rerun it after a house row or a unit's skeleton changes, then
 tools/art_kit/build_kit.py to rebuild the zip.

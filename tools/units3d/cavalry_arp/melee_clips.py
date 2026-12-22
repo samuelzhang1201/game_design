@@ -1,5 +1,5 @@
-"""The cavalry's melee clips, authored on the source file (2026-12-05: the mounted melee is one motion over and
-over, and a struck rider only slides - new motions wanted): three HITs, two BLOCKs and two more strikes (a thrust, a chop); and
+"""The cavalry's melee clips, authored on the source file (so the mounted melee is not one motion over and
+over, and a struck rider does not only slide): three HITs, two BLOCKs and two more strikes (a thrust, a chop); and
 the champion's SALUTE before a duel's first pass (BATTLE_PARLEY.md 6), from and back to the upright carry.
 
   Blender -b SOURCE/rider_clips.blend --enable-autoexec --python tools/units3d/cavalry_arp/melee_clips.py -- HIT [HIT_2 ...]

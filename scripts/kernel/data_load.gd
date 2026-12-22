@@ -93,7 +93,7 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 			func(r): repo.maps[r["map_id"]] = r):
 		return false
 	# Event prose is DataRepository.authored, not generated: it comes from the story
-	# documents, and repo.templates.csv no longer carries a copy to drift from them.
+	# documents alone; templates.csv holds no copy that could drift from them.
 	repo.event_scenes_authored = StorySource.load_all_scenes()
 	repo.event_scenes = repo.event_scenes_authored.duplicate()
 	repo.event_titles = StorySource.load_all_titles()
@@ -555,7 +555,7 @@ static func army_and_world(repo: DataRepository, dir: String) -> bool:
 					row[key] = int(r[key])
 				repo.unit_footprints[String(r.arm)] = row):
 		return false
-	# unit_locomotion.csv: each arm's locomotion policy (LOCO-POLICY), read by
+	# unit_locomotion.csv: each arm's locomotion policy, read by
 	# Map3DLocomotionPolicy.policy (the 3D map) as footprint.locomotion.
 	var bad: Array[String] = []
 	var seen: Dictionary = {}

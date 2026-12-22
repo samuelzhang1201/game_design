@@ -219,7 +219,7 @@ func test_marching_out_empties_the_seat_and_the_camp_stays_put() -> void:
 		assert_eq(ArmyRoute.position_of(repo, s, Units.row(repo, c, s)), before[c], "%s stays on its camp" % c)
 
 
-## With the clearance rule off the seat stays empty too (leave refilled at once).
+## With the clearance rule off the seat stays empty too.
 func test_with_clearance_off_marching_out_leaves_the_seat_empty() -> void:
 	var r := SuiteData.no_clearance(repo)
 	var s := SuiteData.campaign(r, 42)
@@ -406,7 +406,7 @@ func test_a_column_halted_short_of_its_held_town_camps_by_it() -> void:
 	ArmyGround.put(entry, far)
 	ArmyGround.settle(repo, s, b, far)
 	assert_ne(String(entry["camp_town"]), town, "beyond army_spread_reach_m it is not camped by the town")
-	# with no halt aim the old rule holds: the field
+	# with no halt aim: the field
 	entry.erase("halt_aim_m")
 	ArmyGround.put(entry, halt)
 	ArmyGround.settle(repo, s, b, halt)
@@ -481,11 +481,10 @@ func test_is_dry_is_the_coast_loops_by_parity() -> void:
 
 
 func test_a_harbour_slot_at_sea_is_not_free() -> void:
-	# The trap behind the harbour regiments on the water: cell_at falls back
-	# to the NEAREST land cell, so a camp slot out at sea passed as land. Hand-checked on the
-	# default pack's harbour town at (1370.5, 676.7): its horse and archers took ring 2's
-	# east slots (1383.7 and 1379.3, y 676.7), outside every coast loop, each with a land cell by
-	# cell_at. Here: from every port town, the first point east of it outside the loops.
+	# The trap of a harbour town: cell_at falls back to the NEAREST land cell, so by it alone a
+	# camp slot out at sea would pass as land. Hand-checked on the default pack's harbour town
+	# at (1370.5, 676.7): ring 2's east slots (1383.7 and 1379.3, y 676.7) lie outside every
+	# coast loop, each with a land cell by cell_at. Here: from every port town, the first point east of it outside the loops.
 	var found := 0
 	for code: String in repo.burgs:
 		var b: Dictionary = repo.burgs[code]
@@ -504,7 +503,7 @@ func test_a_harbour_slot_at_sea_is_not_free() -> void:
 
 func test_no_land_unit_starts_on_the_water() -> void:
 	# Every land unit of every realm at the campaign's start stands inside the drawn shore, its
-	# camped piece whole (the harbour archers' centre was ashore, their spread figures not).
+	# camped piece whole (a centre ashore is not enough: the spread figures must be too).
 	var state: GameState = SuiteData.campaign(repo, 42)
 	var checked := 0
 	for code: String in ArmySystem.roster(repo, state):
@@ -529,7 +528,7 @@ func test_no_land_unit_starts_on_the_water() -> void:
 
 
 func test_no_land_unit_starts_on_foreign_ground() -> void:
-	# A harbour's dry slots can cross a border (Rothbridbu's ran into farhold's
+	# A harbour's dry slots can cross a border (Rothbridbu's run into farhold's
 	# Thetland): a camp by a town takes a slot in the town's own province first.
 	var state: GameState = SuiteData.campaign(repo, 42)
 	var checked := 0

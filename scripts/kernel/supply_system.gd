@@ -1,7 +1,7 @@
 class_name SupplySystem
 extends RefCounted
 ## The supply helpers the cards, the WAR ROOM and the LEDGER read: the
-## road's loss, the garrison test, and a regiment's line as it stands. The
+## road's loss, the month's shipping plan, and a regiment's line as it stands. The
 ## daily step is SupplyLines.day_step.
 
 
@@ -147,7 +147,7 @@ static func _land_codes(repo: DataRepository, state: GameState) -> Array:
 ## and the WAR ROOM: one row per
 ## line, code order. `delivered` is the truth after the road and the
 ## marshal's efficiency and skim; `claimed` his word. Memoised by
-## LedgerResolvers as before.
+## LedgerResolvers.
 static func plan(repo: DataRepository, state: GameState) -> Array:
 	var rows: Array = []
 	var g := Governance.factors(repo, state, "supply_line")

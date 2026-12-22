@@ -1,10 +1,6 @@
 """The kit the settlement houses are built on, run INSIDE Blender: tools/map3d/tripo_houses/
-execs it for export(), the footings, the grime and TEX.
-
-2026-09-24: every house type is modelled anew in Blender (through the
-Blender MCP), against the generated reference pictures in
-assets/3D/model_wip/comfy-out/buildings/<type>/references/ (no AI 3D: Hunyuan3D was removed over its
-licence). Load it in Blender with
+execs it for export(), the footings, the grime and TEX. It can also model a house
+by hand (House, Wall). Load it in Blender with
 
     exec(open("<repo>/tools/map3d/blender_houses/kit.py").read())
 
@@ -13,7 +9,7 @@ Conventions:
     lane) looks down -Y, which the glTF exporter turns into Godot's +Z — the
     way bake_houses.half_extents and Map3DLayerHouses expect a house to face.
   * A building is modelled in GAME metres (the map draws houses at twice
-    life size, taste.md 2026-09-21), and export() then scales it uniformly so
+    life size), and export() then scales it uniformly so
     its longer ground span is data/screens/map3d/map3d_houses.csv's footprint_m: the packer
     was measured against those footprints and keeps working.
   * Every part is a CLOSED solid (box, prism, extrusion); parts may
@@ -25,7 +21,7 @@ Conventions:
     courses stay level on every wall and run up every roof slope.
   * Detail is geometry that reads at 10-30 px: silhouette first (roof,
     chimney, tower, jetty), then dark openings, then beams standing proud of
-    the wall. No base plate, ever (taste.md).
+    the wall. No base plate, ever.
 """
 import json
 import math
@@ -75,7 +71,7 @@ GRIME_TOP_M = 9.0
 # eave and ridge waver; beam() lays each timber a little crooked. The walls
 # are NOT bowed: at map size a 15 cm bow is half a pixel, and a bow would
 # have to split every beam too for the beams to keep lying on it (2.3x the
-# triangles). The house never leans: it stands plumb (taste.md).
+# triangles). The house never leans: it stands plumb.
 WEATHER = {
     "bevel_wall_m": 0.38,     # rounded wall corners
     "bevel_roof_m": 0.15,     # softened roof edges
@@ -92,8 +88,8 @@ WEATHER = {
 }
 # Footings (no square plinth under a house on a slope): every wall that stands on the ground carries its own stone footing
 # down FOOT_M below the floor, traced from the wall's own footprint (never
-# the mesh's box, eaves and chimney included, which the old runtime plinth
-# filled), standing FOOT_PROUD out from the wall with a FOOT_TOP course above
+# the mesh's box, eaves and chimney included),
+# standing FOOT_PROUD out from the wall with a FOOT_TOP course above
 # the floor, in the house's rubble. On level ground only the course shows; on a slope the house stands
 # on its highest ground (Map3DHouses.seat) and the downhill side shows a
 # stone basement down to the hill, as a real hillside house does.
@@ -128,7 +124,7 @@ def material(key):
         it = nt.nodes.new("ShaderNodeTexImage")
         it.image = bpy.data.images.load(TEX + "tinted/window.png", check_existing=True)
         nt.links.new(it.outputs["Color"], b.inputs["Base Color"])
-        b.inputs["Roughness"].default_value = 0.9   # no sheen: a sunlit sheen read mauve
+        b.inputs["Roughness"].default_value = 0.9   # no sheen: a sunlit sheen reads mauve
         return m
     diff, nrm, _tile, rough = MATS[key]
     it = nt.nodes.new("ShaderNodeTexImage")
@@ -440,8 +436,8 @@ class House:
         ob = bpy.data.objects.new(self.name, me)
         ob.location = where
         # Area-weighted normals: a big wall stays flat and only the chamfer
-        # beside it shades round. Plain smooth shading bent the normals across
-        # whole faces, and the palace's square towers read as cylinders.
+        # beside it shades round. Plain smooth shading bends the normals across
+        # whole faces, and a palace's square towers read as cylinders.
         # export() applies it (export_apply).
         wn = ob.modifiers.new("weighted_normals", "WEIGHTED_NORMAL")
         wn.mode = "FACE_AREA"
@@ -603,8 +599,8 @@ def _offset(pts, d):
 
 
 def _free_slot(name):
-    """A new model's place in the Blender scene (2026-09-24: never
-    build a new model on top of the last one): the first cell of a
+    """A new model's place in the Blender scene (a new model is never
+    built on top of the last one): the first cell of a
     SLOT_M grid, row by row, that no object in the scene stands in. A model
     rebuilt under the same name keeps the place it has."""
     taken = {(round(o.location.x / SLOT_M), round(o.location.y / SLOT_M))

@@ -15,9 +15,9 @@ extends PopupMenu
 ## ROUTE menu: Edit route… loads its waypoints and end into the panel, Cancel
 ## march halts it (an ARMY_GARRISON). The confirm also asks where to SUPPLY the
 ## march from: the towns that reach the column now and the march's end are lit
-## on the map (`supply_pick`), the chosen one's road to the end drawn
-## (`supply_preview`); Confirm sends the supply point, the load and the march,
-## each its own courier. In the WAR ROOM there is no regiment menu: a blue
+## on the map (Map3DAim.supply_towns), the chosen one's road to the end drawn
+## (Map3DAim.supply_road); Confirm sends the supply point, the load and the march,
+## one courier a regiment carrying them all. In the WAR ROOM there is no regiment menu: a blue
 ## arrow drawn for the selected regiments hands their routes in (`plan_group`)
 ## and the confirm lists each.
 ##
@@ -97,7 +97,7 @@ var _supply_town := ""
 var _group: Array = []
 var _group_wps: Dictionary = {}
 var _group_why: Dictionary = {}
-var _edit_hold: Dictionary = {}   # code -> {hold, front} kept through Edit route… (front-line §1)
+var _edit_hold: Dictionary = {}   # code -> {hold, front} kept through Edit route…
 var _group_off: Dictionary = {}
 ## The supply town chosen on the confirm ("" no new point) and every realm
 ## town's answer for this march (town -> "" or why not).
@@ -223,7 +223,7 @@ func _open_confirm(at: Vector2) -> void:
 	var commit := ArmyOrderChecks.route_row(session, "commit_draft" if drafting else ArmyOrderChecks.row_key(session, "commit", _aiming))
 	p.show_plan(plan["title"], plan["sub"], plan["rows"], carry if not (plan["rows"] as Array).is_empty() else -1,
 		commit, _add_waypoint_row(), ArmyOrderChecks.route_row(session, "cancel"))
-	p.set_add_shown(not drafting)   # the room draws its route (ruling 9)
+	p.set_add_shown(not drafting)   # the room draws its route
 	p.show_group(_group_rows())
 	_open_supply()
 	var origin := _map.get_global_rect().position if _map != null else Vector2.ZERO
@@ -386,7 +386,7 @@ func _on_chosen(id: int) -> void:
 ## own point in the map's px: the OS cursor (get_local_mouse_position) is not
 ## the click's when the click was pushed rather than made — the snapshot
 ## harness's, which put the menu wherever the real cursor was.
-## While the panel stands a click on the ground does nothing (ruling 7).
+## While the panel stands a click on the ground only picks a supply town.
 func _on_ground(pack_px: Vector2, screen_px := Vector2(-1, -1)) -> void:
 	if _supply_for != "" and _supply_town == "":
 		var pick_at := screen_px
@@ -408,7 +408,7 @@ func _on_ground(pack_px: Vector2, screen_px := Vector2(-1, -1)) -> void:
 
 
 ## Confirm: the load (when it changes) and the march with its waypoints — in
-## the WAR ROOM one draft holding both (ruling 8). A refusal is said and the
+## the WAR ROOM one draft holding both. A refusal is said and the
 ## route stays up to be mended.
 func _commit() -> void:
 	if _aiming == "" or _pending.x < 0.0:
@@ -538,7 +538,7 @@ func _withdraw(news: String) -> void:
 
 
 ## Edit route…: the march's waypoints still ahead and its end loaded as the
-## pending route, the panel opened where the route menu stood (ruling 10) — a
+## pending route, the panel opened where the route menu stood — a
 ## draft's own, else the newest march courier's, else the column's.
 func _edit_route(code: String) -> void:
 	var dest := ArmyRoute.destination_of(session.kernel.data, session.kernel.state, code)
@@ -550,7 +550,7 @@ func _edit_route(code: String) -> void:
 	if String(draft.get("order", "")) == WarDrafts.MARCH:
 		dest = WarDrafts.dest_px(session.kernel.data, draft)
 		wps = Array(WarDrafts.waypoints_px(session.kernel.data, draft))
-		if draft.has("hold"):   # a front's post keeps its hold through Edit route… (front-line §1)
+		if draft.has("hold"):   # a front's post keeps its hold through Edit route…
 			_edit_hold = {code: {"hold": (draft["hold"] as Dictionary).duplicate(), "front": String(draft.get("front", ""))}}
 	elif String(order.get("action_code", "")) == "ARMY_MARCH":
 		dest = ArmyRoute.metres_to_pack(session.kernel.data, Vector2i(int(order["dest_x_m"]), int(order["dest_y_m"])))
@@ -565,7 +565,7 @@ func _edit_route(code: String) -> void:
 
 ## The supply rates closed with no row chosen (a click away): give the pick
 ## up. Deferred, because PopupMenu hides BEFORE it emits id_pressed. The
-## march's confirm is the panel, which a click away leaves standing (ruling 7).
+## march's confirm is the panel, which a click away leaves standing.
 func _after_hide() -> void:
 	if _supply_town != "" and not visible:   # the rates, closed with no row chosen
 		_end_supply_pick()
@@ -601,8 +601,8 @@ func selected_codes() -> Array:
 	return _codes
 
 
-## "" when any of the units would take the order (with the row's `params`,
-## a stance's), else the first refusal.
+## "" when any of the units would take the order (with the row's `params`),
+## else the first refusal.
 func _refusal_any(action_code: String, params: Dictionary = {}) -> String:
 	var first := ""
 	for c: String in _codes:
@@ -737,7 +737,7 @@ func _start_supply_pick(code: String) -> void:
 	_supply_for = code
 	_supply_town = ""
 	var pick := SupplyLines.eligibility(session.kernel.data, session.kernel.state, code)
-	SupplyLines.mark_ahead(session.kernel.data, session.kernel.state, code, pick)   # never a town on the frontier side (ruling 20)
+	SupplyLines.mark_ahead(session.kernel.data, session.kernel.state, code, pick)   # never a town on the frontier side
 	_aim.supply_towns = pick
 	_aim.supply_road = PackedVector2Array()
 	_aim.aiming = true   # the next left click only says where it landed
@@ -931,9 +931,9 @@ func _on_regiment_toggled(code: String, on: bool) -> void:
 	_open_supply()
 
 
-## The supply point a march's confirm asks for (ruling 13): the towns that
+## The supply point a march's confirm asks for: the towns that
 ## reach every marching regiment now and the march's end, none AHEAD of any
-## of them (ruling 20), lit on the map; the current town (or none) first, then
+## of them, lit on the map; the current town (or none) first, then
 ## the rest nearest the lead's column first (SupplyLines.rear_order). Pressed:
 ## the player's own choice, else a draft's town, else the current town when it
 ## may still serve, else the nearest town allowed — never one ahead.

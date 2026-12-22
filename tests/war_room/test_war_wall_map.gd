@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## WarIndexChart.wall_image (north-wall review):
+## WarIndexChart.wall_image:
 ## the pack's continent on parchment for the north wall, its aspect the
 ## quad's, its rim burnt darker than its middle.
 

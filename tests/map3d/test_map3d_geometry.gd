@@ -243,7 +243,7 @@ func test_distance_for_scale_is_unbounded_when_there_is_nothing_to_measure() -> 
 
 
 func test_a_height_gate_hides_past_its_line_and_shows_again_under_its_margin() -> void:
-	# (LOD like other games): hide 14000, margin 1500
+	# hide 14000, margin 1500
 	assert_true(Map3DGeometry.lod_shown(true, 14000.0, 14000.0, 1500.0), "shown up to the line")
 	assert_false(Map3DGeometry.lod_shown(true, 14001.0, 14000.0, 1500.0), "hidden past it")
 	assert_false(Map3DGeometry.lod_shown(false, 13000.0, 14000.0, 1500.0), "still hidden inside the margin")

@@ -1,8 +1,7 @@
 extends SessionTest
 ## The loading wheel: the map compass's ship's wheel turns in the launch
 ## black's bottom-right corner, and the black shows (with the wheel turning)
-## before GameRoot has made its overlays, which it makes one per frame
-## (approved).
+## before GameRoot has made its overlays, which it makes one per frame.
 
 const SuiteData := preload("res://tests/suite_data.gd")
 const WHEEL_SCENE := "res://scenes/hud/load_wheel.tscn"
@@ -97,7 +96,7 @@ func test_premenu_black_holds_the_wheel() -> void:
 
 ## The launch black's start/load guard, counted on the real work: a start is a
 ## call of session.kernel.campaign_maker, a load is a new GameState instance carrying the
-## saved reign's marker tick (seen through SignalHub.state_changed).
+## saved reign's marker tick (_on_state_changed).
 const SAVED_TICK := 7
 var _starts := 0
 var _loads := 0

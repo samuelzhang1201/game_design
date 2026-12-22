@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The shipped infantry pivot pair is the coupled mapping's solve, baked losslessly (no Godot needed).
 
-1. The canonical pair rebuilt from the committed captures of the installed infantry passes the R-B skin
-   and R-A contact audit.
+1. The canonical pair rebuilt from the committed captures of the installed infantry passes the skin
+   and contact audit.
 2. Baking the committed solve onto the installed GLB's own export prefix (nineteen clips; the militia's too)
    reproduces it byte for byte.
 3. The committed runtime plan (infantry_pivot_plan.json) is what the mapping generates.

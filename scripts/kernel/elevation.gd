@@ -1,7 +1,7 @@
 class_name Elevation
 extends RefCounted
 ## Height as numbers: the pack's CELL height in metres, the supply tier it
-## falls in, and (§3) the named high and low points. Pure and deterministic;
+## falls in, and the named high and low points. Pure and deterministic;
 ## the 3D mesh's synthesized ridges are look only and never enter here.
 ## Caches are per pack, forgotten by MapPackLoader.load_map.
 
@@ -186,8 +186,7 @@ static func _try_town(repo: DataRepository, m: Dictionary, town: String, pattern
 
 
 ## The nearest town to `at`, ties going to the lower code (towns sorted):
-## ONE linear pass, no sort — the common case, and the whole point of the
-## perf fix below.
+## ONE linear pass, no sort — the common case (see _name_all).
 static func _nearest_town(repo: DataRepository, towns: Array, at: Vector2) -> String:
 	var best := ""
 	var best_d := INF
@@ -223,12 +222,12 @@ static func _towns_by_distance(repo: DataRepository, towns: Array, at: Vector2) 
 ## name).
 ##
 ## Perf: duplicating and sort_custom-ing every
-## town for every landmark cost ~650ms on beria's 166 landmarks × 684
+## town for every landmark would cost ~650ms on beria's 166 landmarks × 684
 ## burgs. A landmark almost always names off its ONE nearest town (a
 ## single linear pass); the full distance-sorted list is only ever built
 ## — and only once per landmark — on a name clash, when that nearest
-## town's patterns are all already spoken for. Output is unchanged: same
-## nearest-first, same tie-break by code, same fallback order.
+## town's patterns are all already spoken for. Towns are tried
+## nearest first, ties by code.
 static func _name_all(repo: DataRepository, marks: Array) -> void:
 	var taken := {}
 	for m: Dictionary in marks:

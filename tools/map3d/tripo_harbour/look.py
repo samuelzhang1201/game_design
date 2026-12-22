@@ -1,4 +1,4 @@
-"""Quick looks at the Tripo harbour sources in the Blender: a
+"""Quick looks at the Tripo harbour sources in Blender: a
 Workbench render of one object (textured, studio light) from a few angles
 into a PNG, for judging a source before and after processing.
 

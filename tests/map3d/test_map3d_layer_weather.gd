@@ -112,8 +112,8 @@ func test_a_blend_moves_the_turns_but_uploads_no_maps() -> void:
 	assert_gt(w.maps(), maps, "a turned spell uploads its maps")
 
 
-## when a spell turns, the field after it is built OFF the main thread (it
-## cost ~13 ms on that frame); once it lands it is exactly the field a
+## When a spell turns, the field after it is built OFF the main thread (it
+## costs ~13 ms); once it lands it is exactly the field a
 ## synchronous build gives.
 func test_the_spell_after_next_is_built_off_the_main_thread_and_lands_whole() -> void:
 	var w := _layer()

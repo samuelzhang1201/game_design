@@ -1,4 +1,4 @@
-"""RIG the blueprint man-at-arms (2026-09-28: 我还要一个行进的动作).
+"""RIG the blueprint man-at-arms.
 Every generated piece (mirror applied) is copied into the collection
 `Infantry` as one full mesh, skinned to `inf_rig`: a plate is RIGID on the
 bone of its part, a plate across a joint (couter, poleyn) is shared between

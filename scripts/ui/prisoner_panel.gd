@@ -33,7 +33,7 @@ func _ready() -> void:
 		if not %Settle.disabled: action_requested.emit("PRISONER_SETTLE", {"proposal_id":_proposal_id()}))
 
 func show_view(view: Dictionary) -> void:
-	# the battle view's prisoners hold messages (I18N.md §9, step 21c): worded once here
+	# the battle view's prisoners hold messages: worded once here
 	view = Words.worded(session.kernel.data, session.kernel.state, view)
 	_view = view
 	%Summary.text = Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.summary", {"held": UiPalette.format_int(int(view.get("current_count", 0))), "captured": UiPalette.format_int(int(view.get("historical_captured", 0)))})

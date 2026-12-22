@@ -1,4 +1,4 @@
-"""Rebuild P3.3 runtime assets in isolated Blender; never runs in the live editor.
+"""Rebuild the king's and the field camp's runtime assets in isolated Blender; never runs in the live editor.
 Blender --factory-startup -b -t 2 --python tools/units3d/king_camp/build.py
 """
 import bpy, bmesh, math, json, importlib.util, sys

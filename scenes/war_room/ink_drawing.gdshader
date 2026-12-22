@@ -1,4 +1,4 @@
-// The folio's figure as a fight-book drawing (spec §4): no
+// The folio's figure as a fight-book drawing: no
 // colour, sepia hatching by the light on vellum — dense where the light falls
 // away, none where it falls full. Screen-space strokes, so it reads as drawn.
 shader_type spatial;

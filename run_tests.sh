@@ -46,7 +46,7 @@ fi
 
 # Every script must compile, not only the selected tests: GUT parses only what
 # it runs, so a narrow selection would pass over a parse error elsewhere that
-# CI's full matrix then meets (2026-12-05: four CI rounds, one error each).
+# CI's full matrix then meets, one error a round.
 # tools/parse_all.gd loads every .gd under scripts/, tests/ and tools/.
 code=0
 python3 tools/run_with_timeout.py "$TEST_TIMEOUT_SECONDS" "$GODOT" --headless --path . \
@@ -83,8 +83,8 @@ fi
 
 # GUT silently SKIPS a test script that fails to parse ("Ignoring script ...
 # because it does not extend GutTest") and still reports the suite green.
-# Treat any skipped script, and any mismatch between test scripts on disk
-# and scripts GUT ran, as fatal.
+# Treat any skipped script, and any mismatch between the selected test
+# scripts and those GUT ran, as fatal.
 if grep -q "Ignoring script" "$TEST_OUTPUT"; then
   echo ""
   echo "FATAL: GUT ignored a test script (parse error?):"
@@ -120,9 +120,9 @@ fi
 
 # GUT does not count a runtime SCRIPT ERROR: a test that dies partway (an
 # engine assert, a bad key on a result) stops at that line and is still
-# reported as passing on the asserts it made before — verified 2026-09-30
-# when test_building_needs_a_free_slot_and_can_be_pulled_down died on its
-# first build ("An abbey needs a chapel standing first") and passed with 1
+# reported as passing on the asserts it made before:
+# test_building_needs_a_free_slot_and_can_be_pulled_down, dying on its
+# first build ("An abbey needs a chapel standing first"), passed with 1
 # assert of 21. So any SCRIPT ERROR is fatal unless its location is on this
 # allow-list, one res://path:line per line, each with its reason:
 #   res://addons/gut/gut_loader.gd:35 — GUT's own loader reads an unset
@@ -130,7 +130,7 @@ fi
 SCRIPT_ERROR_ALLOW="res://addons/gut/gut_loader.gd:35"
 # While the gdai-mcp-plugin-godot extension is installed (the same condition
 # as EXPECTED_ERRORS=2 above), the class-database probing behind those 2
-# errors also prints ~100 SCRIPT ERRORs (98 measured 2026-09-30), all
+# errors also prints ~100 SCRIPT ERRORs (98 measured), all
 # before any test runs: the dynamic script listing every class fails to
 # parse on each GDAI* native class ('Identifier "GDAI..." not declared', at
 # gut_dynamic_script_N.gd; 96 lines), and stubber.gd:35 then calls new() on

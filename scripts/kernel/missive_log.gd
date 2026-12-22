@@ -68,7 +68,7 @@ static func span(key: String, label: Variant, lo: int, hi: int) -> Dictionary:
 
 
 ## A letter's title and a fact's label are messages (letter.title.*, letter.label.*),
-## or a data table's label as it stands; the screens word them (I18N.md §9, step 20).
+## or a data table's label as it stands; the screens word them.
 
 ## A fact in words: `text` is a sentence, or a message (Msg) the screen words.
 static func words(key: String, label: Variant, text: Variant) -> Dictionary:
@@ -106,10 +106,8 @@ static func add(repo: DataRepository, state: GameState, m: Dictionary) -> int:
 	entry["id"] = state.next_missive_id
 	entry["read"] = false
 	state.missives.append(entry)
-	# The cap counts the new letter's own sort: supply letters against
-	# missive_keep_supply, battle reports against missive_keep_battle, a
-	# decree's letters against missive_keep_law, every other kind against
-	# missive_keep_per_column.
+	# The cap counts the new letter's own sort (keep_group), each against its
+	# own balance row (_keep_key).
 	var group := keep_group(String(entry["kind"]))
 	var keep := maxi(1, int(repo.bal(_keep_key(group))))
 	var mine := column(state, String(entry["column"])).filter(

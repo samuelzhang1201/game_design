@@ -1,6 +1,6 @@
 class_name MapScreen
 extends RefCounted
-## The map screen's wiring (#513 step 3, layer 3): it hands the 3D map view what
+## The map screen's wiring: it hands the 3D map view what
 ## to draw (Map3DView.feed, from the session) and connects the panels that open
 ## on the view's signals: the fact card (MapDetailPanel), the hovered country
 ## (CountryPanel) and the order menus (ArmyOrderMenu). The view itself names

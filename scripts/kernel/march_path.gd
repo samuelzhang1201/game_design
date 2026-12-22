@@ -6,7 +6,7 @@ extends RefCounted
 ## bake_march_grid.py, from the heights the 3D world is built from): a cell
 ## every army_march_grid_px pack px holding the steepest rise per run in it, in
 ## hundredths, or WATER. A cell steeper than army_max_slope, or water, is
-## CLOSED. A march whose straight line crosses no closed cell walks it as ever;
+## CLOSED. A march whose straight line crosses no closed cell walks it;
 ## one that does takes the SHORTEST way round them (distance alone;
 ## the ground's pace is the march's own, day by day, never the choice): A*
 ## eight ways over the open cells, then the cells pulled taut into a few
@@ -305,7 +305,7 @@ func water_runs(a: Vector2i, b: Vector2i) -> Array:
 ## The road from `from` to `to` (whole metres): the corners after `from`,
 ## ending exactly on `to`. [to] when the straight line is clear — and when
 ## there is no way round (an end walled in, another shore): the column then
-## walks the straight line, as every march did before.
+## walks the straight line.
 func road(from: Vector2i, to: Vector2i) -> Array:
 	var fc := cell_of(from)
 	var tc := cell_of(to)

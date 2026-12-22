@@ -5,10 +5,10 @@ extends PanelContainer
 ## with its arrival day, its supplies and the days they last — "runs N days short"
 ## when the stores would not cover the march — the current load pressed, then
 ## Confirm, Add waypoint, Cancel. It does not close on a click away: the map stays
-## live so the route can be bent under it (ruling 7). A march drawn for several
+## live so the route can be bent under it. A march drawn for several
 ## regiments in the WAR ROOM lists each (%Regiments, a tick to leave one out, a
 ## refused one greyed with its reason), and every land march asks where to SUPPLY
-## it from (%SupplyTown, its figures under it; ruling 13). ArmyOrderMenu owns it
+## it from (%SupplyTown, its figures under it). ArmyOrderMenu owns it
 ## and fills it; it only says what was pressed.
 
 ## This view's session: the nearest provider above it, found once as the view

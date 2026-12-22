@@ -93,10 +93,9 @@ func __build_skill_rows() -> void:
 		host.get_node("%SkillRows").add_child(row)
 		# CK3's row of five under the portrait: short name and value in the
 		# skill's colour, the full name on hover.
-		# Two lines a badge (second critique: "ADM 18" in
-		# one small run was hard to read on the dark): the short name small
-		# over the value large in the book face's tabular figures, the chip
-		# edged in the skill's colour.
+		# Two lines a badge ("ADM 18" in
+		# one small run is hard to read on the dark): the short name small
+		# over the value large in the book face's tabular figures.
 		var badge := PanelContainer.new()
 		badge.name = "Skill_" + String(sk)
 		badge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -133,13 +132,13 @@ func __build_skill_rows() -> void:
 		host.get_node("%SkillBadges").add_child(badge)
 
 
-## Dossier tab strip: BIO | SKILLS | TIES, clicked to swap pages.
 ## A skill's colour as this record writes it.
 func __skill_ink(sk: String) -> Color:
 	return UiPalette.table_color("skill_" + sk, UiPalette.skill_color(sk)) if on_paper \
 		else UiPalette.skill_color(sk)
 
 
+## Dossier tab strip: BIO | SKILLS | TIES, clicked to swap pages.
 func __build_tabs() -> void:
 	tab_pages = [host.get_node("%BioTab"), host.get_node("%SkillsTab"), host.get_node("%TiesTab")]
 	for i in TAB_NAMES.size():
@@ -147,7 +146,7 @@ func __build_tabs() -> void:
 		btn.name = "Tab" + TAB_NAMES[i]
 		btn.focus_mode = Control.FOCUS_NONE
 		# Words with an underline, like the bottom bar's tabs 
-		# (a boxed tab inside the window was a frame in a frame).
+		# (a boxed tab inside the window is a frame in a frame).
 		btn.toggle_mode = true
 		btn.pressed.connect(select_tab.bind(i))
 		host.get_node("%TabsRow").add_child(btn)
@@ -213,14 +212,14 @@ static func figure_rect(full: Texture2D) -> TextureRect:
 	return pic
 
 
-## Put `portrait_id`'s art in `box`. Same queue_free() reasoning as _advance:
+## Put `portrait_id`'s art in `box`:
 ## the replacement is added immediately, the outgoing node is pending-delete
 ## for one frame. Rename it first so the incoming node can take the "FullArt"
 ## name instead of being auto-renamed around the still-pending sibling.
 ##
 ## `whole` shows the entire figure (the BIO page); otherwise tall figure art
-## is cut head to waist at the box's aspect (the audience window's portrait),
-## and wide or square art (the council medallion) is cover-cropped centred.
+## is cut head to waist at the box's aspect (the CharacterDossier window's
+## portrait), and wide or square art is cover-cropped centred.
 static func fill_portrait(box: Control, portrait_id: String, whole: bool = false) -> void:
 	for child in box.get_children():
 		child.name = "OutgoingPortrait"

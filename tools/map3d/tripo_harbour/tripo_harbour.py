@@ -1,9 +1,6 @@
 """The town walls, the piers and the harbour ships from Tripo 3D, processed
-INSIDE the Blender (2026-10-04: 我已经在 tripo_inbox 中放入 tripo 3d
-生成的3d模型，请操作blender修改并应用到游戏中去). Generated on the PAID plan
-(Tripo terms §5.2.2) from the reference picks of 2026-10-02; the hand-built
-kit modules (once made in tools/map3d/blender_houses/) were ruled too
-plain (2026-10-01: 城墙和码头都太丑太简陋了).
+INSIDE Blender. Generated on the PAID plan
+(Tripo terms §5.2.2) from the reference pictures (tools/map3d/gen_house_refs.py).
 
     H = {"CC_ROOT": "<repo or worktree>"}
     exec(open(H["CC_ROOT"] + "/tools/map3d/tripo_harbour/tripo_harbour.py").read(), H)
@@ -55,8 +52,8 @@ JOBS = {
     "wall_tower": dict(cat="buildings", src="wall_tower_tripo.glb", yaw=0, fit=18.0, z0=0.0,
                        budget=2500, px=1024, voxel=0.08, kind="fort"),
     # passage: (width, springing height) of an arched way cut through it along y
-    # (a gate passage: the voxel shell filled Tripo's door in, so the
-    # gate read as a tower on an unbroken curtain)
+    # (a gate passage: the voxel shell fills Tripo's door in, and without one
+    # the gate reads as a tower on an unbroken curtain)
     "wall_gate": dict(cat="buildings", src="wall_gate_tripo.glb", yaw=0, fit=23.0, z0=0.0,
                       budget=4000, px=2048, voxel=0.1, kind="fort", passage=(5.0, 5.5)),
     "pier": dict(cat="buildings", src="pier_tripo.glb", yaw=-90, fit=60.0, z0=5.9, budget=3000,
@@ -66,7 +63,7 @@ JOBS = {
     # would hang in the air or sink into a real cliff they do not match), turned so the
     # rock is landward (-X) and the timber quay runs out to sea (+X), its deck at z = 0
     # z0 9.5, not the gate platform's 12: the timber walkway slopes 3 m down to its
-    # end, and at 12 its outer half drowned to a line of post tops
+    # end, and at 12 its outer half drowns to a line of post tops
     "pier_cliff": dict(cat="buildings", src="pier_cliff_tripo.glb", yaw=64, fit=140.0, z0=9.5,
                        budget=12000, px=2048, voxel=0.0, kind="pier"),
     # a cliff-top town's landing (the pier_stair reference C): a jetty and
@@ -256,7 +253,7 @@ def _scrub(ob, rounds=6):
     return c
 
 
-PASSAGE_STONE = (0.34, 0.31, 0.27, 1.0)   # (0.20 read as a flat black hole)   # the passage's own masonry, baked as the atlas colour inside it
+PASSAGE_STONE = (0.34, 0.31, 0.27, 1.0)   # the passage's own masonry, baked as the atlas colour inside it (0.20 reads as a flat black hole)
 
 
 def _passage(ob, width, spring):
@@ -320,7 +317,7 @@ def _sink_base(ob, depth):
 def _drop_specks(ob):
     """Loose pieces under SPECK_M across go: the collapse turns rigging and
     ropes into strings of beads that read, beside a moored ship, as stones
-    skipping on the water (critic 2026-10-04; the fishing boat carried 131)."""
+    skipping on the water (the fishing boat carries 131)."""
     bm = bmesh.new()
     bm.from_mesh(ob.data)
     seen, drop = set(), []
@@ -374,7 +371,7 @@ def build(t):
         T["_collapse"](low, j["budget"])
         T["_tidy"](low)
     else:
-        # an open hull (longship, carrack) leaves a voxel remesh no inside: it came
+        # an open hull (longship, carrack) leaves a voxel remesh no inside: it comes
         # back as scattered spars and sail corners
         T["SHEETS"].add(t)
         T["_reduce"](low, j["budget"], j["fit"])

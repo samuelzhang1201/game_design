@@ -49,12 +49,12 @@ func test_a_moving_rider_gallops_and_a_paused_one_idles() -> void:
 func test_a_courier_fades_out_the_moment_he_delivers() -> void:
 	var node := Node3D.new()
 	add_child_autofree(node)
-	var pieces := {7: {"node": node, "anim": null, "alpha": 1.0}}
+	var pieces := {7: Map3DCourierRide.Fading.new(node)}
 	var ghosts: Dictionary = {}
 	assert_false(Map3DCourierRide.ghost(ghosts, 7, {"ends": false}, pieces[7], 0.0), "lost: no ghost")
 	assert_true(Map3DCourierRide.ghost(ghosts, 7, {"ends": true}, pieces[7], 0.0), "delivered: he fades there")
 	Map3DCourierRide.fade_ghosts(ghosts, pieces, 0.3, 0.6)
-	assert_almost_eq(float(pieces[7]["alpha"]), 0.5, 0.0001, "half way through the fade")
+	assert_almost_eq(pieces[7].alpha, 0.5, 0.0001, "half way through the fade")
 	Map3DCourierRide.fade_ghosts(ghosts, pieces, 0.3, 0.6)
 	assert_eq(pieces, {}, "faded: his piece is let go")
 	assert_eq(ghosts, {})
@@ -62,7 +62,7 @@ func test_a_courier_fades_out_the_moment_he_delivers() -> void:
 	var hidden := Node3D.new()
 	add_child_autofree(hidden)
 	hidden.visible = false
-	assert_false(Map3DCourierRide.ghost({}, 8, {"ends": true}, {"node": hidden}, 0.0), "not drawn: nothing to fade")
+	assert_false(Map3DCourierRide.ghost({}, 8, {"ends": true}, Map3DCourierRide.Fading.new(hidden), 0.0), "not drawn: nothing to fade")
 	assert_eq(Map3DCourierRide.alpha(-1.0, 0.6), 1.0, "not delivered: whole")
 	assert_almost_eq(Map3DCourierRide.alpha(0.3, 0.6), 0.5, 0.0001, "half way through the fade")
 	assert_eq(Map3DCourierRide.alpha(0.6, 0.6), 0.0, "gone")

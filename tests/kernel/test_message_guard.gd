@@ -1,8 +1,8 @@
 extends GutTest
 ## The kernel hands over messages, never words (docs/design/I18N.md):
 ## nothing under scripts/kernel/ looks a translation up, and ActionSystem's
-## validators return a Msg — never a sentence of their own. A sentence from a
-## source not moved to keys yet goes through Msg.legacy, where it can be found.
+## validators return a Msg — never a sentence of their own. A sentence an
+## older save stored goes through Msg.legacy, where it can be found.
 
 const ENGINE_DIR := "res://scripts/kernel"
 const ACTIONS := "res://scripts/kernel/action_system.gd"
@@ -62,8 +62,8 @@ func test_the_validators_return_no_sentence() -> void:
 	assert_eq(offences, [], "a validator returns Msg.make(key, params) or Msg.legacy(text)")
 
 
-## The refusals moved to keys outside ActionSystem (I18N.md §9, steps 15a to
-## 15c; an assembly's pause, 19d), by file and function: none returns a sentence or sets one as a
+## The refusals outside ActionSystem (and an assembly's pause), by file and
+## function: none returns a sentence or sets one as a
 ## "reason" or an "error".
 const MOVED := {
 	"battle_task_system.gd": ["_format_error", "_refusal", "refusal_of"],
@@ -102,10 +102,9 @@ func test_the_moved_refusals_return_no_sentence() -> void:
 	assert_eq(offences, [], "a moved refusal returns Msg.make(key, params)")
 
 
-## After step 15 no kernel source hands over a sentence as legacy.text of its
-## own: Msg.legacy wraps only a value that may still be a String — one an older
-## save stored, or one from a source a later step moves (WorldLedger, the
-## saved promise reasons) — so every call stands on a line that tests for it.
+## No kernel source hands over a sentence as legacy.text of its
+## own: Msg.legacy wraps only a value that may be a String (one an older
+## save stored, or a reason passed on as given), so every call stands on a line that tests for it.
 func test_legacy_wraps_only_a_string_it_tested_for() -> void:
 	var offences: Array = []
 	var d := DirAccess.open(ENGINE_DIR)
@@ -121,11 +120,11 @@ func test_legacy_wraps_only_a_string_it_tested_for() -> void:
 	assert_eq(offences, [], "Msg.legacy wraps only a value tested to be a String (I18N.md §9, step 15)")
 
 
-## An opinion or attribute change's reason is a message (I18N.md §9, step 16),
-## and so is a manor's or a province's move (step 17), a world ledger
-## change (step 18), an army group's or a development axis's change (step
-## 19a), a regiment's personnel or command change (step 19b) and a unit task's
-## transition (step 19d): no call in the kernel
+## An opinion or attribute change's reason is a message,
+## and so is a manor's or a province's move, a world ledger
+## change, an army group's or a development axis's change,
+## a regiment's personnel or command change and a unit task's
+## transition: no call in the kernel
 ## hands one a sentence of its own.
 func test_opinion_and_attribute_reasons_are_never_sentences() -> void:
 	var sentence := RegEx.create_from_string("\"[^\"\\n]*\"")   # each string literal, left to right
@@ -162,8 +161,8 @@ func test_opinion_and_attribute_reasons_are_never_sentences() -> void:
 	assert_eq(offences, [], "a reason is Msg.make(\"opinion.reason.<what>\", params)")
 
 
-## A LEDGER node's name is a message or a data table's label (I18N.md §9, step
-## 21, #547): LedgerResolvers._label_of_raw returns no sentence of its own — no
+## A LEDGER node's name is a message or a data table's label:
+## LedgerResolvers._label_of_raw returns no sentence of its own — no
 ## string literal with a space, no "%"-format, no words joined with "+".
 func test_ledger_labels_are_never_sentences() -> void:
 	var offences: Array = []
@@ -181,8 +180,8 @@ func test_ledger_labels_are_never_sentences() -> void:
 	assert_eq(offences, [], "a ledger label is Msg.make(\"ledger.label.<what>\", params) or a data label")
 
 
-## A letter's title and a fact's label are messages (I18N.md §9, step 20a),
-## and so is a fact's text (step 20b): no MissiveLog.make (its 5th argument),
+## A letter's title and a fact's label are messages,
+## and so is a fact's text: no MissiveLog.make (its 5th argument),
 ## MissiveLog.words (its 2nd and 3rd) or exact / span (its 2nd) in the kernel
 ## hands over a sentence of its own: a string literal
 ## with a space, or a "%"-format. A data table's label is a variable, so it passes.
@@ -201,13 +200,13 @@ func test_letter_titles_and_labels_are_never_sentences() -> void:
 			var at := code.find(call)
 			while at >= 0:
 				var args := _args_of(code, at + call.length())
-				# a fact's text (MissiveLog.words' 3rd argument) too, since step 20b
+				# a fact's text (MissiveLog.words' 3rd argument) too
 				var checked: Array = [which, 2] if call == "MissiveLog.words(" else [which]
 				for k: int in checked:
 					if args.size() <= k:
 						continue
 					var arg := String(args[k]).strip_edges()
-					# letter_words builds a letter.battle.* message (step 20c)
+					# letter_words builds a letter.battle.* message
 					if not arg.begins_with("Msg.make(") and not arg.begins_with("letter_words(") \
 							and ((arg.begins_with("\"") and arg.contains(" ")) or arg.contains("\" %") or arg.contains("\" +")):
 						offences.append("%s: %s" % [f, arg.left(80)])
@@ -241,8 +240,7 @@ static func _args_of(code: String, from: int) -> Array:
 	return out
 
 
-## The map's cards are messages (I18N.md §9, step 21a; the LEDGER's cards since
-## 21d): MapObjects and LedgerCards build no sentence of their own — no
+## The map's cards and the LEDGER's are messages: MapObjects and LedgerCards build no sentence of their own — no
 ## "%"-format or "{…}" string holding words. A card field's name
 ## (fact_card_sections.csv's key), a data label and a data row's fallback stand
 ## as they are.
@@ -264,11 +262,10 @@ func test_map_cards_build_no_sentences() -> void:
 	assert_eq(offences, [], "a card's words are Msg.make(\"card.<what>\", params)")
 
 
-## The war room's builders are messages (I18N.md §9, step 21b; BattlePresentation
-## since 21c, OrderPipeline since 21d): CourierCard, WarFolio, WarGround,
-## WarPieceSlip, WarRoom, BattlePresentation and OrderPipeline hold no string of two words
+## The war room's builders, and the other files of WAR_ROOM_BUILDERS, are
+## messages: they hold no string of two words
 ## or more outside a comment, but a courier card's field names (its card's
-## keys, as a map card's are: step 21a). Their words are Msg.make keys.
+## keys, as a map card's are). Their words are Msg.make keys.
 const WAR_ROOM_BUILDERS := ["courier_card.gd", "war_folio.gd", "war_ground.gd", "war_piece_slip.gd", "war_room.gd",
 	"battle_presentation.gd", "order_pipeline.gd", "action_system.gd", "action_validators.gd", "king_system.gd",
 	"courier_system.gd", "war_plans.gd", "prisoner_communications.gd", "siege_tactics.gd", "siege_blockade.gd",
@@ -319,9 +316,9 @@ func test_the_war_room_builders_write_no_words() -> void:
 	assert_eq(offences, [], "a war room builder's words are Msg.make(\"<domain>.<what>\", params)")
 
 
-## A battle's own reasons are messages (I18N.md §9, step 21c): no battle_*.gd
+## A battle's own reasons are messages: no battle_*.gd
 ## file sets a "reason" or a "*_reason" to a sentence of its own. Its integrity
-## errors ("error", push_error) are step 22's.
+## errors ("error", push_error) are developer diagnostics (DIAG_FILES).
 func test_battle_reasons_are_messages() -> void:
 	var set_reason := RegEx.create_from_string("(\"\\w*reason\"\\]?\\s*[:=]\\s*)\"[^\"]*[A-Za-z]{2,} [A-Za-z]{2,}")
 	var offences: Array = []
@@ -337,7 +334,7 @@ func test_battle_reasons_are_messages() -> void:
 	assert_eq(offences, [], "a battle's reason is Msg.make(\"battle.reason.<what>\", params)")
 
 
-## The screens word their own lines from the table (I18N.md §9, step 22d): no
+## The screens word their own lines from the table: no
 ## script of the UI layer, the flow, Words or the settings holds a string of
 ## two words or more outside a comment or a developer call. Its lines are
 ## ui.<screen>.<what> keys, said with Words.say. A string with no lower-case
@@ -381,7 +378,7 @@ func test_the_worded_screens_write_no_words() -> void:
 	assert_eq(offences, [], "a screen's line is Words.say(data, state, \"ui.<screen>.<what>\", params)")
 
 
-## A field that carries a message is never read as text (#593): `String()` on
+## A field that carries a message is never read as text: `String()` on
 ## a reason, a why, a said, an error or a headline fails at run time when the
 ## value is a message, and nothing earlier catches it. A read is allowed where
 ## the value is plain text by construction: a data table's row (`row`, `r`), a
@@ -434,7 +431,7 @@ func test_a_message_field_is_never_read_as_text() -> void:
 	assert_eq(offences, [], "word a message with Words.text, test it with Msg.is_blank; String() only a value that is text")
 
 
-## A card's field names are codes (I18N.md §9, step 22d1): no card builder names a
+## A card's field names are codes: no card builder names a
 ## field in English, and fact_card_sections.csv lists codes, which the screens
 ## word as card.field.<code>.
 func test_card_field_names_are_codes() -> void:
@@ -455,7 +452,7 @@ func test_card_field_names_are_codes() -> void:
 	assert_false(FileAccess.get_file_as_string(ENGINE_DIR + "/intel.gd").contains("\"the open sea\""), "intel.open_sea")
 
 
-## A siege's reasons are messages (I18N.md §9, step 22c4): no siege_*.gd file sets a
+## A siege's reasons are messages: no siege_*.gd file sets a
 ## "reason", a "by" or a "*_reason" to a sentence of its own, and SiegeSystem's
 ## labels are Msg.make. An enemy host's "why" for a change of mode is an internal
 ## code the player never reads, so it is not checked here.
@@ -474,7 +471,7 @@ func test_siege_reasons_are_messages() -> void:
 	assert_eq(offences, [], "a siege's reason is Msg.make(\"siege.<what>\", params)")
 
 
-## A month's reasons are messages (I18N.md §9, step 24a): TickEngine hands no
+## A month's reasons are messages: TickEngine hands no
 ## sentence of its own to a metric's change (_apply, _set_metric, _drift_toward).
 func test_the_months_reasons_are_messages() -> void:
 	var said := RegEx.create_from_string("_(apply|set_metric|drift_toward)\\(.*\"[^\"]*[A-Za-z]{2,} [A-Za-z]{2,}[^\"]*\"\\)")
@@ -487,7 +484,7 @@ func test_the_months_reasons_are_messages() -> void:
 	assert_eq(offences, [], "a month's reason is Msg.make(\"world.month.<what>\")")
 
 
-## The news bar's lines and the sightings are messages (I18N.md §9, step 21c2):
+## The news bar's lines and the sightings are messages:
 ## their words are lines of locale/en.po (news.*, sighting.*), not rows of
 ## templates.csv, and no kernel code formats a template row of its own.
 func test_news_and_sightings_read_no_template_rows() -> void:
@@ -504,7 +501,7 @@ func test_news_and_sightings_read_no_template_rows() -> void:
 	assert_eq(offences, [], "MissiveWriter.battle_words is gone: a line is Msg.make")
 
 
-## A hazard the kernel makes is labelled by a message (I18N.md §9, step 21e):
+## A hazard the kernel makes is labelled by a message:
 ## no Hazards.add in the kernel passes a label it writes itself — a "…"
 ## literal or a "%"-format. A map pack's label comes from its data row.
 func test_a_kernel_made_hazard_is_labelled_by_a_message() -> void:
@@ -525,8 +522,8 @@ func test_a_kernel_made_hazard_is_labelled_by_a_message() -> void:
 	assert_eq(offences, [], "a kernel-made hazard's label is Msg.make(\"hazard.label.<what>\", params)")
 
 
-## The integrity and migration reasons are developer diagnostics (I18N.md §9,
-## step 22b): a file moved returns no English reason — no `return "…"` and no
+## The integrity and migration reasons are developer diagnostics:
+## a file of DIAG_FILES returns no English reason — no `return "…"` and no
 ## `"error": "…"` holding words; it returns Msg.diag("<file>.<what>", params).
 const DIAG_FILES := ["day_resolution.gd", "military_bootstrap.gd", "campaign_factory.gd", "battle_groups.gd", "battle_group_migration.gd", "battle_deployment.gd",
 	"battle_group_geometry.gd", "battle_strength.gd", "battle_system.gd", "battle_rounds.gd", "battle_contacts.gd", "battle_retreat.gd", "military_reorganization.gd", "army_split.gd",

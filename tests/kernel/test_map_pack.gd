@@ -105,8 +105,8 @@ func test_authored_prose_reaches_the_engine_already_filled() -> void:
 	assert_string_contains(String(muster["text"]), repo.realm_label("raider_realm"))
 	assert_false(String(muster["text"]).contains("{"), "no token survives to the UI")
 
-## maps.csv carries a free-text notes column; an unquoted comma in it once
-## shifted every column after it, silently reading the notes tail as the
+## maps.csv carries a free-text notes column; an unquoted comma in it
+## shifts every column after it, silently reading the notes tail as the
 ## next column. Every row must parse to the full header width.
 func test_maps_csv_rows_parse_to_the_full_header() -> void:
 	var f := FileAccess.open("res://data/world/maps.csv", FileAccess.READ)
@@ -130,7 +130,7 @@ func test_unknown_map_fails_loudly() -> void:
 	assert_ne(DataRepository.last_error, "", "and says why")
 	assert_eq(repo.map_id, before, "leaving the loaded pack untouched")
 
-## The save names its world (SAVE_VERSION 2): reloading must restore the same
+## The save names its world: reloading must restore the same
 ## map, not whichever one happens to be default.
 func test_save_carries_the_map_id() -> void:
 	session.run(&"start_campaign", [42])
@@ -181,8 +181,8 @@ func test_the_cell_index_finds_each_land_cell_under_its_centre() -> void:
 	# A centroid can fall outside a very concave cell; nearly all land in.
 	assert_gt(float(hits) / float(checked), 0.97, "%d of %d centres decode to their cell" % [hits, checked])
 
-## The crown starts with the capital's province and nothing more 
-##the king rules the realm, the crown holds one province.
+## The crown starts with the capital's province and nothing more:
+## the king rules the realm, the crown holds one province.
 func test_the_crown_starts_with_the_capitals_province_only() -> void:
 	var repo := _fresh()
 	var state := SuiteData.campaign(repo, 42)

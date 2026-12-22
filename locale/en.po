@@ -3909,17 +3909,11 @@ msgstr "The reign goes on"
 msgid "data.chapter_choice.c0_16.on.effects.2"
 msgstr "four figures, and the crown short of all of them"
 
-msgid "data.chapter_choice.c0_16.on.effects.3"
-msgstr "three riders out in the snow"
-
 msgid "data.chapter_choice.c0_16.on.label"
 msgstr "The reign goes on"
 
 msgid "data.chapter_choice.c0_16p.on.effects.2"
 msgstr "four figures, and the crown short of all of them"
-
-msgid "data.chapter_choice.c0_16p.on.effects.3"
-msgstr "three riders out in the snow"
 
 msgid "data.chapter_choice.c0_16p.on.label"
 msgstr "The reign goes on"

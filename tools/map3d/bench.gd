@@ -4,28 +4,27 @@ extends Node
 ## close (300 m, where the ground fills the view), mid and far zoom with every layer on, then each layer off in turn to price
 ## it. Vsync off, so the numbers are the real cost. Exits 3 over budget.
 ##
-## The clock is held short of the month's end (GameRoot.hold_clock_before_
+## The clock is held short of the month's end (ShellDay.hold_clock_before_
 ## month_end): a completed month can roll a random event that stops the
 ## clock and swaps the screen away, freeing the very Map3DView being timed.
 ## This prices the real per-day clock cost paid every frame — NOT the
 ## month-end settlement itself (the tick, its report, an event firing): a
 ## settle hitch is invisible to this bench and needs its own measurement.
 ##
-## Each row is MEDIAN over the frame, not a single mean (controller ruling:
-## a single-run mean swings ±1.5 ms on this machine with the Godot
+## Each row is the MEDIAN over its frames, not a single mean (a
+## single-run mean swings ±1.5 ms on a machine with the Godot
 ## editor, Blender and ComfyUI competing for the GPU) — a stray slow frame
 ## from another app skews a mean but barely moves a median. Mean and p95
 ## print alongside it so a fat tail is still visible. WORST and the exit
 ## code are the MEDIAN of the "all on" rows only. The 3D view's own GPU
 ## time and the window's total GPU time (also medians) separate "the
 ## Map3DView is expensive" from "something else on screen is" — but only
-## on a RenderingDevice-backed method (Forward+/Mobile): this project runs
-## GL Compatibility (see CLAUDE.md's Stack), which has no GPU timestamp
-## queries, so "gpu view" / "gpu root" read a flat 0.00 ms here. That's
-## expected on this renderer, not a broken measurement.
-## Forward+ on Metal has no timestamps either, AND macOS caps a
+## where the driver has GPU timestamps: Forward+ on Metal has none, so on a
+## Mac "gpu view" / "gpu root" read a flat 0.00 ms. That's
+## expected there, not a broken measurement.
+## macOS also caps a
 ## windowed Metal app at the display's refresh whatever the vsync mode, so
-## on this Mac a frame never reads under ~8.33 ms (120 Hz): a row at that
+## on a 120 Hz Mac a frame never reads under ~8.33 ms: a row at that
 ## floor means "holds the refresh", not a cost. "cpu" is the CPU's share
 ## (scripts + the render thread's setup and viewports), which is what a
 ## pan regression shows up in.
@@ -134,8 +133,8 @@ var _rows: Array = []
 var _tier := "high"
 ## --pan: every measured frame pans the view and asks for a hover pick.
 var _pan := false
-## --at X,Y: frame this pack px instead of home (a wood, a range) — the look
-## route's woods are priced where they stand
+## --at X,Y: frame this pack px instead of home (a wood, a range), so what
+## stands there is priced
 var _at := Vector2(-1, -1)
 ## --layer's bottom-bar tab ("" for none), tagged onto every row's label.
 var _layer := ""
@@ -301,8 +300,8 @@ func _ready() -> void:
 			v.set_layer_visible(layer, false)
 			await _measure("%s  - %s" % [stop[0], layer])
 			# Restore the LAYER's own tier value, not a hardcoded true: at low
-			# (sun_shadows 0) this used to turn shadows back ON after pricing
-			# them, so every row after "- Shadows" was priced with shadows the
+			# (sun_shadows 0) that would turn shadows ON after pricing
+			# them, and every row after "- Shadows" would be priced with shadows the
 			# tier does not actually pay for.
 			var restore := true
 			if layer == "Shadows":
@@ -548,9 +547,9 @@ func _send_decree() -> void:
 
 
 ## --pan's per-frame work, through the view's own public seams: the rig's
-## pan_by (what a left-drag calls) and request_hover (what a pointer move
+## pan_by (what a left-drag calls) and the picker's request (what a pointer move
 ## calls, picked once a frame in Map3DView._process). Nothing when --pan is
-## off, so a still run is byte-for-byte the run it always was.
+## off.
 func _stir(i: int) -> void:
 	if not _pan or _view == null:
 		return

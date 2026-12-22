@@ -31,7 +31,7 @@ func before_all() -> void:
 
 func before_each() -> void:
 	session.run(&"start_campaign", [42])
-	# Keep the historical model/animation fixtures near; explicit strategic cases still cross.
+	# Keep the model/animation fixtures near; explicit strategic cases still cross.
 	session.kernel.data.balance["map3d_unit_symbol_enter_scale"] = 100.0
 	session.kernel.data.balance["map3d_unit_symbol_leave_scale"] = 80.0
 
@@ -201,8 +201,8 @@ func test_a_selected_piece_glows_on_the_ground_under_it() -> void:
 	assert_false(Map3DUnitGlow.shown(piece), "let go, it goes out")
 
 
-## The glow is DRAPED on the ground (it floated shin-high on
-## slopes): every vertex of its mesh, back in world space, is the heightmap
+## The glow is DRAPED on the ground, not floating shin-high on
+## slopes: every vertex of its mesh, back in world space, is the heightmap
 ## under it plus the lift, on a 30% slope as on the flat.
 func test_the_glow_is_draped_on_a_slope() -> void:
 	var repo: DataRepository = session.kernel.data
@@ -251,7 +251,7 @@ func test_glow_gets_its_half_extent_in_metres() -> void:
 	assert_almost_eq(got.y, want.y, 0.001)
 
 
-## Over the roads it stands on (Phase E5: the .tres sets render_priority).
+## Over the roads it stands on (the .tres sets render_priority).
 func test_glow_draws_over_roads() -> void:
 	assert_gt(Map3DPriority.UNIT_GLOW, Map3DPriority.ROADS)
 	assert_lt(Map3DPriority.UNIT_GLOW, Map3DPriority.SELECTION)
@@ -262,7 +262,7 @@ func test_glow_draws_over_roads() -> void:
 	assert_eq(mat.render_priority, Map3DPriority.UNIT_GLOW)
 
 
-## The look is authored in the .tres (Phase E5), not left to shader defaults.
+## The look is authored in the .tres, not left to shader defaults.
 func test_glow_look_is_authored() -> void:
 	var mat := Map3DUnitGlow.MATERIAL as ShaderMaterial
 	for k: String in ["gain", "hot", "haze", "skirt"]:
@@ -276,8 +276,8 @@ func test_glow_look_is_authored() -> void:
 
 
 ## A piece no longer drawn is FREED, not hidden: hidden,
-## every ghost gone and every foe out of sight kept its figures' skeletons in
-## the tree, and the pieces piled up over a campaign. It is built anew if it
+## every ghost gone and every foe out of sight would keep its figures' skeletons
+## in the tree, and the pieces pile up over a campaign. It is built anew if it
 ## comes back.
 func test_a_piece_no_longer_drawn_is_freed() -> void:
 	var v := _view()

@@ -3,8 +3,8 @@ extends Control
 ## The open folio in the war room: a two-page manuscript. The book is a
 ## dark-leather window (the war table's rule: windows stay leather); its PAGES
 ## are vellum with ink text. The right page is WarFolio.sections laid dense in
-## balance war_folio_columns columns — rubric small-capital headers, the reading
-## face beneath, every size a war_folio_* key; the left page is the ink figure
+## `columns` columns — rubric small-capital headers, the reading
+## face beneath; the left page is the ink figure
 ## (WarInkFigure). It opens DOCKED: %Docket, a small book of ONE page in the
 ## room's upper-left where the scene puts it — the figure beside the regiment's
 ## name and WarFolio.brief's rows — no dim, the room around it still taking the
@@ -30,8 +30,8 @@ signal placed
 ## the ×, and the docked page. The rows made here wear the theme's FolioHeader / FolioLabel /
 ## FolioValue kinds and the tabs FolioTab; their spacing is below.
 
-## Columns the right page lays its sections in, balanced by weight — the
-## The "dense" ask: all six show without scrolling at 1512x982.
+## Columns the right page lays its sections in, balanced by weight: dense, so
+## that all of them show without scrolling at 1512x982.
 @export var columns := 2
 ## The label column's fixed width; a longer label wraps.
 @export var label_w_px := 88.0
@@ -221,11 +221,11 @@ func _fill_brief() -> bool:
 	return true
 
 
-## The unit's battle task (P4.4b9): the block shows only while the unit is on a
+## The unit's battle task: the block shows only while the unit is on a
 ## battlefield; the drop-downs keep their picks across a refresh. False when
 ## the view is the one already laid.
 func _fill_task() -> bool:
-	# the task view holds messages (I18N.md §9, step 21c): worded once here
+	# the task view holds messages: worded once here
 	var view: Dictionary = Words.worded(session.kernel.data, session.kernel.state, BattlePresentation.task_view(session.kernel.data, session.kernel.state, _code))
 	if view == _task_view:
 		if not view.is_empty():

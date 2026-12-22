@@ -90,7 +90,6 @@ func test_every_regiment_on_the_sheet_stands_as_a_piece_where_we_know_it_is() ->
 		var node := pieces.piece(String(p["code"]))
 		assert_not_null(node)
 		# where we know it is, or stepped aside from a neighbour on the table
-		#
 		var want := view.table_point(p["at"])
 		var off := Vector2(node.position.x - want.x, node.position.z - want.z)
 		assert_lte(maxf(absf(off.x), absf(off.y)), repo.bal("war_spread_max_m") + 0.0001, String(p["code"]))

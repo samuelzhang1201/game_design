@@ -1,7 +1,7 @@
 extends SessionTest
 ## The conversation column gives the location a thin clipped strip; a view
 ## that keeps its full design size inside it loses the name
-## (the banner rendered as a bare brown bar with the label cut off below).
+## (a bare brown bar with the label cut off below).
 
 func _slot(min_size: Vector2) -> Control:
 	var slot := Control.new()

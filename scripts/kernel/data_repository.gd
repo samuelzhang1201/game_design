@@ -22,9 +22,9 @@ var signatures: Array[Dictionary] = []
 ## range, polarity, and the cap the model may move it by (WorldLedger).
 var world_schema: Array[Dictionary] = []
 ## path -> the world_schema row governing it, memoised by
-## WorldLedger.schema_for (matching a path walked the whole
-## table, splitting and realm-resolving every row, on EVERY ledger read —
-## 75 of the 87 us a manor's month cost). Pure of game state: the pack's
+## WorldLedger.schema_for (matching a path walks the whole
+## table, splitting and realm-resolving every row: unmemoised, on EVERY ledger
+## read, that is 75 of the 87 us a manor's month costs). Pure of game state: the pack's
 ## schema and realm bindings are loaded once and never rewritten. Code
 ## that does rewrite `world_schema` after load must clear this.
 var schema_cache: Dictionary = {}
@@ -69,7 +69,7 @@ var manor_card_sections: Array = []
 ## fields under named headings, in order, each {section, label, fields
 ## (Array of field labels), list (bool), cards (Array of card kinds)}.
 var fact_card_sections: Array = []
-## data/screens/ui/talk_poses.csv: the talk sheet's poses (#760), pose ->
+## data/screens/ui/talk_poses.csv: the talk sheet's poses, pose ->
 ## {falls_back_to (a pose, or "" for listening), shift (Vector2, design px)}.
 var talk_poses: Dictionary = {}
 ## data/screens/ui/talk_pose_bands.csv: in order, each {pose, min_change,
@@ -112,14 +112,14 @@ var map3d_tree_crowns: Array = []
 ## clump by the ground; Map3DLayerTrees draws each by its own row).
 var map3d_tree_species: Array = []
 ## data/screens/map3d/map3d_bake.csv as key -> number: the 3D build's own tuning. The bake
-## (tools/map3d/bake_world.py) has always read this file; the runtime reads
+## (tools/map3d/bake_world.py) reads this file; the runtime reads
 ## it too for the settlements' house clusters, so the two can never disagree
 ## about where a cluster ends.
 var map3d_bake: Dictionary = {}
 ## data/screens/ui/graphics_quality.csv rows keyed by tier (low/medium/high/ultra): the
 ## 3D map's graphics tiers (Map3DQuality).
 var graphics_quality: Dictionary = {}
-## data/screens/map3d/army_art.csv: piece -> {piece, stand_deg, size, stride_m, rank_depth, exact_pace, steps, chains, phase_map, pivot} —
+## data/screens/map3d/army_art.csv: piece -> {piece, stand_deg, size, stride_m, rank_depth, exact_pace, steps, spacing, chains, phase_map, duel, contact, reach, commander_gallops, pivot} —
 ## how a regiment's 3D piece stands and walks (MapRegiments.army_piece); its
 ## model and its card's painting are GameArt's tables.
 var army_art: Dictionary = {}
@@ -135,14 +135,14 @@ var army_town_reach: Dictionary = {}
 ## WAR ROOM inks, how, and on which layer.
 var war_marks: Dictionary = {}
 ## data/army/war_mark_hazards.csv: marker type -> {reach_km, permille} — the marks
-## that take a share of a supply line passing within their reach (§1.2).
+## that take a share of a supply line passing within their reach.
 var war_mark_hazards: Dictionary = {}
 ## data/army/war_works.csv: strategic good -> {family, glyph} — the goods that make
 ## a town a war works on the WAR ROOM's sheet, by family.
 var war_works: Dictionary = {}
 ## data/army/hazard_kinds.csv: zone kind -> {label, months, public, wounds_permille,
 ## morale, supply_loss_permille, pace_permille, ink, yield_permille, goods (Array of
-## good codes), unrest, contentment} (spec 2026-10-07-war-room-p2 §2.2; the yield and
+## good codes), unrest, contentment} (the yield and
 ## the realm's toll: PROLOGUE_ACTS.md §3.4).
 var hazard_kinds: Dictionary = {}
 ## data/army/army_town_defence.csv: "works|arm" -> {defend, attack} per mille, works
@@ -175,7 +175,7 @@ var army_hostile_stances: Array[String] = []
 ## "attacker" / "defender" / "none"; siege (optional column) is what an
 ## assault's round of the tier does to the siege: "repulsed", "breach" or "".
 var battle_outcomes: Array[Dictionary] = []
-## data/battle/battle_stances.csv (§4.4): stance -> {label, defence_permille,
+## data/battle/battle_stances.csv: stance -> {label, defence_permille,
 ## morale_decay_permille, retreat_odds_permille, retreats_on_contact (bool)}.
 var battle_stances: Dictionary = {}
 var parley_clauses: Dictionary = {}
@@ -187,7 +187,7 @@ var battle_orders: Dictionary = {}
 var battle_behaviors: Dictionary = {}
 var battle_events: Dictionary = {}
 var battle_event_choices: Array[Dictionary] = []
-## data/battle/ai_doctrines.csv (§3.3): host role -> {greed_permille, caution_permille,
+## data/battle/ai_doctrines.csv: host role -> {greed_permille, caution_permille,
 ## dist_cost, engage_odds_permille, retreat_morale, town_bonus, target_kinds (the
 ## kinds of target it may take), leave_after_days (0: never)} and the siege's
 ## per-tactic shares SIEGE_DOCTRINE (SiegeTactics.plan).
@@ -199,10 +199,10 @@ const SIEGE_DOCTRINE := ["siege_blockade_permille", "siege_mine_permille", "sieg
 var town_militia: Array[Dictionary] = []
 ## data/battle/siege_tactics.csv: works -> {stores_days, bombard_damage}.
 var siege_tactics: Dictionary = {}
-## data/battle/siege_entries.csv (§4.1): route group (or "countryside") -> the
+## data/battle/siege_entries.csv: route group (or "countryside") -> the
 ## raw share of a town's food an entry of it carries.
 var siege_entries: Dictionary = {}
-## The pack's military/raid_hosts.csv (§2) in file order: [{host_code,
+## The pack's military/raid_hosts.csv in file order: [{host_code,
 ## regiments (Array of regiment codes), appear_day, role, start_x, start_y,
 ## stays_if_flag (optional column, "" when absent)}].
 ## Cleared by MapPackLoader.load_map.
@@ -228,7 +228,7 @@ var army_scouting: Dictionary = {}
 var task_kinds: Dictionary = {}
 ## data/army/army_clearance.csv: arm -> the clearance radius in whole metres.
 var army_clearance: Dictionary = {}
-## CF01 calibrated circles and fixed ten-home extents, in simulation metres.
+## data/army/unit_footprints.csv: arm -> its calibrated circles and fixed ten-home extents, in simulation metres.
 var unit_footprints: Dictionary = {}
 ## data/army/army_camp_blocked.csv: terrain -> true where no unit makes camp (ArmyGround).
 var army_camp_blocked: Dictionary = {}
@@ -315,16 +315,16 @@ var courier_art: Dictionary = {}
 var intel_facts: Dictionary = {}
 ## data/intel/spy_difficulty.csv: key -> per mille added to a spy's quality roll.
 var spy_difficulty: Dictionary = {}
-## data/economy/road_speed.csv: key -> per mille (road, trail, offroad, sea, tier_<tier>).
+## data/economy/road_speed.csv: key -> per mille (road, trail, offroad, river, sea, tier_<tier>).
 var road_speed: Dictionary = {}
-## data/world/weather.csv: kind -> {speed_permille, icon, label, and the look: overcast,
-## wet, mud, snow, rainfall, snowfall (0..1)}, in the file's order.
+## data/world/weather.csv: kind -> {speed_permille, icon, label, road_words, and the look: overcast,
+## wet, mud, snow, rainfall, snowfall, gust (0..1)}, in the file's order.
 var weather_kinds: Dictionary = {}
 ## data/world/weather_odds.csv: "season|tier" -> {kind: weight}, kinds in weather_kinds' order.
 var weather_odds: Dictionary = {}
 ## data/world/landmark_names.csv: kind ("high"|"low") -> patterns in file order.
 var landmark_names: Dictionary = {}
-## data/economy/manor_buildings.csv: building_code -> {label, cost_gold, civil_cost,
+## data/economy/manor_buildings.csv: building_code -> {label, tier, land, prereq, cost_gold, civil_cost,
 ## build_days, tax_bonus, output_bonus, defence_bonus, church_bonus,
 ## *_per_tick, produce_good, produce_units} — what a manor can raise, what
 ## the work takes in civil goods, how long it takes and what it does once it
@@ -379,8 +379,7 @@ var kingdoms: Dictionary = {}
 var provinces: Dictionary = {}
 var burgs: Dictionary = {}
 ## kingdom_code -> Array of PackedVector2Array: each kingdom's closed border
-## loops in native map coordinates (borders.csv, drawn by WorldMapView on
-## hover).
+## loops in native map coordinates (borders.csv, read by MapOwnership).
 var borders: Dictionary = {}
 ## province_code -> Array[PackedVector2Array]: each province's own outline.
 ## A kingdom's CURRENT border is the merge of the ones it holds — see
@@ -417,21 +416,20 @@ var index_texture_path: String = ""
 var province_texture_path: String = ""
 var biome_texture_path: String = ""
 ## data/world/maps.csv sea_texture: world_sea_distance.png, every pixel its
-## distance to land in native px (MapIndex.bake_sea_distance); SeaLayer.
+## distance to land in native px (MapIndex.bake_sea_distance); Map3DLayerSea.
 var sea_texture_path: String = ""
-## BIOMES LAYER. data/world/maps.csv biome_weights: the base path of
+## data/world/maps.csv biome_weights: the base path of
 ## world_biome_weights_N.png, each biome's blurred share of the land
-## (MapIndex.bake_biome_weights); BiomeLayer. "" when unbaked.
+## (MapIndex.bake_biome_weights). "" when unbaked.
 var biome_weights_path: String = ""
 
-## BIOMES LAYER (choice B). data/world/maps.csv relief_texture:
+## data/world/maps.csv relief_texture:
 ## the pack's baked height field (MapIndex.bake_relief, tools/bake_relief.gd);
-## biome_tiles.gdshader lights the ground by its slope. "" when unbaked.
+## the war room's table and its chart read the land from it. "" when unbaked.
 var relief_path: String = ""
 ## data/world/maps.csv settlement_texture: world_settlement_distance.png, every
 ## pixel its distance in km to the nearest settlement's worked ground
-## (tools/bake_settlements.gd). The ground shader fades to bare earth near
-## a town so its art rises out of worked land instead of off green forest.
+## (tools/bake_settlements.gd).
 var settlement_path: String = ""
 ## data/world/maps.csv cell_texture: world_cell_index.png, R | G<<8 = the land
 ## cell under a pixel (white = water) — how a click finds its manor.
@@ -460,8 +458,8 @@ var manor_by_label: Dictionary = {}
 var landmark_name_overrides: Dictionary = {}
 ## Every pack table by domain and area: world_tables[domain][area][code] -> row.
 ## The named fields above (kingdoms, provinces, burgs,
-## routes, rivers, markers, biomes) are the SAME Dictionary objects, so the
-## old callers and the world ledger see one set of rows.
+## routes, rivers, markers, biomes) are the SAME Dictionary objects, so
+## their readers and the world ledger see one set of rows.
 var world_tables: Dictionary = {}
 ## economy/deals.csv:
 ## the export's trade flows in FILE order, {seller_type, seller, buyer_type,
@@ -856,8 +854,8 @@ func add_law(r: Dictionary) -> void:
 
 ## Loads a live-gameplay CSV that is nonetheless allowed to be genuinely
 ## absent (future saves/mods may not ship it yet). A missing file is not an
-## error. A present-but-malformed file is: unlike the old _load_optional,
-## this cannot silently swallow a parse failure — it fails loud through
+## error. A present-but-malformed file is:
+## a parse failure is never silently swallowed — it fails loud through
 ## parse_csv's required_cols/last_error contract, same as the always-required
 ## files above.
 func load_if_present(path: String, required_cols: Array, sink: Callable) -> bool:

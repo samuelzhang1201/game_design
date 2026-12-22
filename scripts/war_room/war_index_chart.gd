@@ -26,7 +26,7 @@ static func image(repo: DataRepository, px: int) -> Image:
 		var y := clampi(int(MapCoords.cell_rect(repo, Vector2i(0, row), deg).position.y * k), 0, ih - 1)
 		_blend_rect(img, Rect2i(0, y, px, 1), faint)
 	var rubric: Color = pal["rubric"]
-	rubric.a = repo.bal("war_chart_frame_alpha")   # the cells stay second to the coast (the critic)
+	rubric.a = repo.bal("war_chart_frame_alpha")   # the cells stay second to the coast
 	for s: Dictionary in WarSheets.series(repo):
 		var r: Rect2 = s["cell"]
 		var a := Vector2i(r.position * k).clamp(Vector2i.ZERO, Vector2i(px - 1, ih - 1))

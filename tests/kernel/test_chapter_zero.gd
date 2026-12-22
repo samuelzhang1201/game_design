@@ -278,9 +278,8 @@ func test_hush_money_cannot_buy_the_bond() -> void:
 const PENDING_INSTALL: Array[String] = []
 
 ## Every beat has an illustration planned, and every plan points at a real
-## entry of the art prompt library. The installed PNG is not required — a
-## fresh checkout has no renders and the audience window simply shows no
-## band — but the mapping must never rot.
+## entry of the art prompt library; the render itself is installed, or the
+## beat stands in PENDING_INSTALL.
 func test_every_beat_has_an_illustration_planned() -> void:
 	var art := {}
 	for r in DataCsv.parse_csv("res://assets/imagegen/event_art.csv",
@@ -536,6 +535,20 @@ func test_the_iron_crown_pays_for_the_mills() -> void:
 		assert_eq(String(sys.roll(s)["event_id"]), id)
 		sys.apply_choice("on", s)
 		assert_eq(float(s.metrics["treasury"]), 11000.0, id)
+
+## The Empty Winter is Tomas's gain, not his regard for the king: `coup_pending`
+## carries it to Act II, and his opinion does not move.
+func test_the_empty_winter_leaves_tomas_no_fonder_of_the_king() -> void:
+	for id: String in ["c0_16", "c0_16p"]:
+		var s := SuiteData.campaign(data, 9)
+		s.tick = 12
+		s.event_state["scheduled"] = [{"event_id": id, "due_tick": 12}]
+		var before := int(s.characters["char_duke_tomas"].opinion)
+		var sys := EventSystem.new(data)
+		assert_eq(String(sys.roll(s)["event_id"]), id)
+		sys.apply_choice("on", s)
+		assert_has(s.event_state["flags"], "coup_pending", id)
+		assert_eq(int(s.characters["char_duke_tomas"].opinion), before, id)
 
 ## Every path, walked. The chain is small enough to enumerate outright, but
 ## only if the walk is cheap: a path's whole history is the set of flags it

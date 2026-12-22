@@ -6,7 +6,7 @@ extends RefCounted
 
 ## Why the last new_campaign returned null ("" after a good one): the kernel's
 ## own reason, not player wording.
-static var last_error: Variant = ""   # a message (a diagnostic) or a String not moved yet
+static var last_error: Variant = ""   # a message (a diagnostic), or ""
 
 ## Every metric a campaign starts with, in one place: new_campaign seeds a
 ## fresh state from it and GameState.from_dict fills whatever an older save is

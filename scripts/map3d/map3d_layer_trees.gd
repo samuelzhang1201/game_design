@@ -1,9 +1,9 @@
 @tool
 class_name Map3DLayerTrees
 extends Node3D
-## The 3D map's woods (node Viewport/Trees): the bake's tree clumps
+## The 3D map's woods (node World/Trees): the bake's tree clumps
 ## (tools/map3d/bake_trees.py → bake/trees.bin) drawn as MultiMeshes in fixed
-## map_tree_chunk_m squares, one per species (the kind column,
+## map3d_tree_chunk_m squares, one per species (the kind column,
 ## data/screens/map3d/map3d_tree_species.csv), variant and level of detail, each square
 ## shown by Godot's own visibility range — the photo cards out to map3d_tree_card_far_m
 ## from the camera, then the same clumps thinned to map3d_tree_card_thin out to
@@ -69,8 +69,8 @@ func woods_shown() -> bool:
 	return _woods != null and _woods.visible
 
 
-## Per frame, after the pieces and their commanders have stepped (AFTER_PIECES): the cards' edge for the view's MSAA, and the crowns under the
-## drawn regiments go.
+## Per frame, after the pieces and their commanders have stepped (AFTER_PIECES): the cards'
+## edge for the view's MSAA, and the crowns under the drawn regiments go.
 func _process(delta: float) -> void:
 	if material != null and ctx != null and material.shader in [CARD_SHADER, SMOOTH_SHADER]:
 		var want := SMOOTH_SHADER if smooth_edge(ctx.repo, qual.q(), cam.distance) else CARD_SHADER
@@ -133,8 +133,8 @@ func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_qual: Map3DQualityView
 			"Map3DView: no bake/trees.bin — no woods (tools/map3d/bake_trees.py)")
 		return
 	var density := clampf(repo.bal("map3d_tree_density"), 0.0, 1.0) * Map3DQuality.num(qual.q(), "tree_density", 1.0)
-	# photo cards (the 3D crowns read fake below a 20 km
-	# scale): one level, drawn out to map3d_tree_card_far_m
+	# photo cards (the 3D crowns read fake below a 20 km scale):
+	# drawn out to map3d_tree_card_far_m, then thinned
 	var cards := repo.bal("map3d_tree_cards") > 0.0 and ResourceLoader.exists(CROWN_ATLAS) \
 		and not repo.map3d_tree_species.is_empty()
 	# The clumps are kept between views (Map3DAssetCache's rule: ~0.5 s a
@@ -162,15 +162,15 @@ func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_qual: Map3DQualityView
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = one[0]
 		node.position = one[1]
-		# both levels cast: a plain square without its shadows read as a
-		# lighter tile in the wood; the switch dithers over the margin
+		# the 3D clumps cast at both levels: a plain square without its shadows reads
+		# as a lighter tile in the wood; the switch dithers over the margin
 		node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-		# the thinned far cards cast none: past card_far a crown's shadow is under a px
+		# the thinned far cards cast none: past map3d_tree_card_far_m a crown's shadow is under a px
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if cards and int(one[2]) == 1 \
 			else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		if int(one[2]) == 0:
 			node.visibility_range_end = minf(near, own_far) if own_far > 0.0 else near
-			# a species' own far_m fades over half of it: the woods' margin kept
+			# a species' own far_m fades over half of it: the woods' margin would keep
 			# a hedge solid kilometres past its end (Godot fades after the end)
 			node.visibility_range_end_margin = minf(fade, own_far * 0.5) if own_far > 0.0 else fade
 		else:
@@ -311,9 +311,8 @@ static func tint_of(range_lohi: Array, i: int) -> Color:
 ## (Map3DLayerWind sets the wind's uniforms on it each frame).
 var material: ShaderMaterial
 
-## The foliage's look (below a 20 km scale the woods read
-## fake — leaf clumps, a hue per crown, a natural saturation, no sheen),
-## edited in the inspector; the wind's uniforms are
+## The 3D clumps' look (leaf clumps, a hue per crown, a natural
+## saturation, no sheen), edited in the inspector; the wind's uniforms are
 ## Map3DLayerWind's.
 const SWAY_MAT := preload("res://scenes/map3d/materials/tree_sway.tres")
 ## The photo cards' look over the crown atlas, edited in the inspector.

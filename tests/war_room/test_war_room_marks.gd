@@ -266,7 +266,7 @@ func test_a_broken_supply_line_is_laid_dark_dashed() -> void:
 	assert_null(view.supply_marks.broken_mesh(), "flowing again: no dashes")
 
 
-## : drafts on one drawn path are ONE arrow; the arrow a march being
+## Drafts on one drawn path are ONE arrow; the arrow a march being
 ## edited draws is the pending one alone; sealed and marching, it stays
 ## an arrow whose tail leaves the piece where it is drawn.
 func test_drafts_on_one_path_are_one_arrow_and_an_edited_one_is_the_pending_arrow() -> void:

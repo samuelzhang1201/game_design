@@ -6,8 +6,7 @@ shader_type spatial;
 // Colour is the mesh's vertex colour times the instance's tint, both sRGB:
 // Forward+ hands COLOR over unconverted, so it is turned linear here.
 //
-// FOLIAGE, not plastic (树木一旦把标尺拉到20km以下就非常丑非常
-// 假): every crown is broken into LEAF CLUMPS by a world-space noise
+// FOLIAGE, not plastic: every crown is broken into LEAF CLUMPS by a world-space noise
 // (leaf_m across) that darkens the gaps and tilts the normal, faded out where
 // a pixel covers more than a clump so it never shimmers far away; each crown
 // takes its own hue, held WARM — olive to yellow-green (hue_bias, hue_spread):

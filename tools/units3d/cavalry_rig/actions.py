@@ -1,24 +1,23 @@
-"""The cavalry's five clips (2026-10-06: 和国王一样五个，换成长枪版), keyed on `cavalry_rig` at 30 fps
+"""The cavalry's five clips (the king's five, for a lancer), keyed on `cavalry_rig` at 30 fps
 from frame 0, through the royal rig's pose ops (royal_rig/actions.py: rot / aim / ik / rear / place /
 loc / ground / plant, and Reins following the left hand) plus this rig's own:
 
   ("gait", u)          the canter's legs at phase u: each hoof's fetlock on its generated path by
                        IK (stance: on the ground, travelling back at the body's speed -- no slide;
                        swing: a smoothstep forward with a sine lift), the hoof aimed planted / folded
-  ("shield_arm",)      the shield taken off the back onto the left forearm (2026-09-30: 用第一种)
+  ("shield_arm",)      the shield taken off the back onto the left forearm
 
 Brief (blender-natural-animation Phase 1): a 0.8 t warhorse and an armoured lancer, game clips at
 30 fps, in place (the map moves the piece; `stride_m` comes from the canter's measured stance speed).
 
-  MARCH     骑马飞奔  16 f loop: the king's right-lead 3-beat canter -- LH; RH + LF; RF; suspension --
+  MARCH     16 f loop: the king's right-lead 3-beat canter -- LH; RH + LF; RF; suspension --
                      the lance upright in the right fist, the shield on his back
-  GARRISON  驻防     120 f loop: halted; the shield on his left arm before him, the lance couched level
-  ATTACK    攻击     75 f: gather and couch (0-10), two canter strides, the thrust at 34, the halt, settle
-  DEFEND    被攻击   80 f: the horse shies and rears, the shield thrown up over his head, the blow at 32
-  STANDBY   待命     120 f loop: dismounted at the horse's head, reins in the left hand, the lance
-                     grounded upright in the right
+  GARRISON  120 f loop: halted; the shield on his left arm before him, the lance couched level
+  ATTACK    75 f: gather and couch (0-10), two canter strides, the thrust at 34, the halt, settle
+  DEFEND    80 f: the horse shies and rears, the shield thrown up over his head, the blow at 32
+  STANDBY   120 f loop: mounted at ease, looking about, the lance upright in his right fist
 Overlap: the rider follows the saddle 2 f late (his hips) and counters with the torso; the neck and
-tail chains are phase-offset down their length (Phase 4).
+tail chains are phase-offset down their length.
 """
 CLIP_PREFIX = "cavalry_"
 
@@ -112,7 +111,7 @@ def canter_pose(u, lance=True, amp=1.0):
     ops = [("rear", pitch, (0.0, 0.15, 0.9)), ("loc", "root", (0, 0, bob))]
     ops += [("rot", "Spine1", (1.5 * amp * wave(u, 0.1), 0, 0)),
             ("rot", "Neck1", (-9 * amp * wave(u, 0.08), 0, 0)), ("rot", "Neck2", (-6 * amp * wave(u, 0.14), 0, 0)),
-            ("rot", "Head", (7 * amp * wave(u, 0.2), 0, 0)),     # the nod (6 deg read mechanical)
+            ("rot", "Head", (7 * amp * wave(u, 0.2), 0, 0)),     # the nod (6 deg reads mechanical)
             ("rot", "Tail1", (amp * (-14 + 6 * wave(u, 0.2)), 0, 0)), ("rot", "Tail2", (8 * amp * wave(u, 0.3), 0, 0)),
             ("rot", "Tail3", (10 * amp * wave(u, 0.4), 0, 0)), ("rot", "Tail4", (12 * amp * wave(u, 0.5), 0, 0)),
             ("gait", u, STRIDE * amp, amp)]   # LAST of the horse: the forelegs hang from the spine the ops above turn

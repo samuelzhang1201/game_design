@@ -2,7 +2,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## The LEDGER reads the supply chain from its one plan each, and a
-## sphere carries its gauges ("a property").
+## sphere carries its gauges.
 
 var data: DataRepository
 var s: GameState
@@ -18,7 +18,7 @@ func before_each() -> void:
 	cell = int(MapManors.manors_of_province(data, MapManors.home_province(data, s), s)[0])
 	ManorBuildings.build(data, s, cell, WorkshopSystem.BUILDING, "a test workshop")
 	s.metrics["lord_civil"] = 100.0
-	# the supply lines are the regiments' own now: the first land regiment
+	# the supply lines are the regiments' own: the first land regiment
 	# runs one
 	var codes: Array = s.regiments.keys()
 	codes.sort()
@@ -81,9 +81,8 @@ func test_a_garrison_stands_in_its_town() -> void:
 	var code := String(SupplySystem.plan(data, s)[0]["code"])
 	var home := MapManors.home_province(data, s)
 	var p: Dictionary = data.provinces[home]
-	# the garrison is the unit holding the seat of a town its kingdom holds
-	# It marches in and, the
-	# seat empty, takes it on arrival
+	# the garrison is the unit holding the seat of a town its kingdom holds:
+	# it marches in and, the seat empty, takes it on arrival
 	var town := String(p["capital_burg"])
 	var b: Dictionary = data.burgs[town]
 	var at := Vector2(float(b["x"]), float(b["y"]))
@@ -129,7 +128,7 @@ func test_the_instances_are_the_plans_rows() -> void:
 	var lines := LedgerResolvers.instances("supply_lines", data, s)
 	assert_eq(lines.size(), SupplySystem.plan(data, s).size())
 
-# --- gauges (§6.3 "a property") ----------------------------------------------
+# --- gauges -----------------------------------------------------------------
 
 func test_a_regiment_carries_its_supplies_and_morale() -> void:
 	var code := String(SupplySystem.plan(data, s)[0]["code"])

@@ -245,7 +245,7 @@ def solve_region(idx, bone_ids, D, T_all, mask=None, cut=None):
 
 LEG_BELOW = ("FrontUpperArm", "FrontForearm", "FrontCannon", "FrontHoof",
              "HindThigh", "HindShin", "HindCannon", "HindHoof")
-BARREL = {"z_min": 0.75, "y": (-0.20, 0.60)}     # the belly between the legs (Gate 5: it sagged with a leg's swing)
+BARREL = {"z_min": 0.75, "y": (-0.20, 0.60)}     # the belly between the legs (it sags with a leg's swing)
 
 
 def barrel_mask(P, bone_names):
@@ -331,7 +331,7 @@ def solve():
         W[idx] = a[idx, None] * one + (1 - a[idx, None]) * W[idx]
     # --- straps: graded from the bit (Head) to the rein hand's place (Reins) by the distances to
     # the two ends, ONE grade over every strand -- graded per strand, a short strand by the hand
-    # had its own "bit end" there and drew a line from the old hand to the new when he dismounted
+    # has its own "bit end" there and draws a line from the old hand to the new when he dismounts
     strap = region == STRAP
     head_j, reins_j = names.index("Head"), names.index("Reins")
     rb = arm.data.bones["Reins"]

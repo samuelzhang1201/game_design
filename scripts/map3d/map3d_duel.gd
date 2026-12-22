@@ -30,16 +30,15 @@ static func reach_of(art: Dictionary) -> Dictionary:
 	return out
 
 
-## A duellist's figure's build (an empty one for a record with no figure).
-static func built(f: Dictionary) -> Map3DPieceBuild:
-	var child: Map3DPiece = f.get("child")
-	return child.build if child != null else Map3DPieceBuild.new()
+## A duellist's figure's build (an empty one for one with no figure).
+static func built(f: Map3DDuellist) -> Map3DPieceBuild:
+	return f.child.build if f.child != null else Map3DPieceBuild.new()
 
 
 ## A figure's model -> drawn scale (its drawn height over its model height), 0 unknown.
-static func scale_of(f: Dictionary) -> float:
+static func scale_of(f: Map3DDuellist) -> float:
 	var model_h := built(f).height_m
-	return float(f["h"]) / model_h if model_h > 0.0 else 0.0
+	return f.h / model_h if model_h > 0.0 else 0.0
 
 
 ## How far apart, drawn metres, `s` and `d` stand when `s` strikes `d` with
@@ -48,23 +47,23 @@ static func scale_of(f: Dictionary) -> float:
 ## `clearance` less `press_h` of the shorter figure (the boxes hold shields and
 ## gear: bodies in a melee press together that far); a strike with no measured
 ## reach (or a figure with no model height): `close_h` of the taller figure.
-static func spacing(s: Dictionary, d: Dictionary, clip: String, close_h: float, press_h := 0.0, skin_m := 0.0) -> float:
-	var reach: Variant = reach_of(s["art"]).get(clip)
+static func spacing(s: Map3DDuellist, d: Map3DDuellist, clip: String, close_h: float, press_h := 0.0, skin_m := 0.0) -> float:
+	var reach: Variant = reach_of(s.art).get(clip)
 	var k := scale_of(s)
 	if reach == null or k <= 0.0:
-		return close_h * maxf(float(s["h"]), float(d["h"]))
+		return close_h * maxf(s.h, d.h)
 	return maxf((reach as Vector2).length() * k + skin_m * scale_of(d),
-		clearance(s, d) - press_h * minf(float(s["h"]), float(d["h"])))
+		clearance(s, d) - press_h * minf(s.h, d.h))
 
 
 ## The least distance at which `a`'s and `b`'s drawn rest boxes (child `extent`
 ## half side, half length) stand clear of each other, each facing the other
 ## turned by its arm's `bearing` (riders flank to flank): separating axes along
 ## the line between them, the smallest over each box's two axes.
-static func clearance(a: Dictionary, b: Dictionary) -> float:
+static func clearance(a: Map3DDuellist, b: Map3DDuellist) -> float:
 	var u := Vector2.RIGHT
-	var fa := u.rotated(-bearing(a.get("art", {})))
-	var fb := (-u).rotated(-bearing(b.get("art", {})))
+	var fa := u.rotated(-bearing(a.art))
+	var fb := (-u).rotated(-bearing(b.art))
 	var ea: Vector2 = built(a).extent * scale_of(a)
 	var eb: Vector2 = built(b).extent * scale_of(b)
 	var reach := func(e: Vector2, fwd: Vector2, n: Vector2) -> float:
@@ -82,8 +81,8 @@ static func clearance(a: Dictionary, b: Dictionary) -> float:
 ## own, the blow's tip lies inside `d`'s rest box —
 ## a rider's low stab at a footman never reaches a rider flank to flank. An
 ## unmeasured blow (or figure) counts as reaching.
-static func lands(s: Dictionary, d: Dictionary, clip: String, close_h: float, press_h := 0.0, skin_m := 0.0) -> bool:
-	var reach: Variant = reach_of(s["art"]).get(clip)
+static func lands(s: Map3DDuellist, d: Map3DDuellist, clip: String, close_h: float, press_h := 0.0, skin_m := 0.0) -> bool:
+	var reach: Variant = reach_of(s.art).get(clip)
 	var kd := scale_of(d)
 	if reach == null or scale_of(s) <= 0.0 or kd <= 0.0:
 		return true
@@ -91,15 +90,15 @@ static func lands(s: Dictionary, d: Dictionary, clip: String, close_h: float, pr
 	var r := (reach as Vector2) * scale_of(s)
 	var tip := f.rotated(PI / 2.0) * r.x + f * r.y
 	var at := tip.normalized() * spacing(s, d, clip, close_h, press_h, skin_m)
-	var fd := (-f.rotated(bearing(s["art"]))).rotated(-bearing(d.get("art", {})))
+	var fd := (-f.rotated(bearing(s.art))).rotated(-bearing(d.art))
 	var box: Vector2 = built(d).extent * kd
 	var rel := tip - at
 	return absf(rel.dot(fd.rotated(PI / 2.0))) <= box.x + 0.001 and absf(rel.dot(fd)) <= box.y + 0.001
 
 
 ## The blows `s` throws at `d`: its STRIKE clips that `lands` (all, when none does).
-static func strikes_at(s: Dictionary, d: Dictionary, close_h: float, press_h := 0.0, skin_m := 0.0) -> Array:
-	var all: Array = Map3DClipChain.of_column(s["art"], "duel").get("STRIKE", [])
+static func strikes_at(s: Map3DDuellist, d: Map3DDuellist, close_h: float, press_h := 0.0, skin_m := 0.0) -> Array:
+	var all: Array = Map3DClipChain.of_column(s.art, "duel").get("STRIKE", [])
 	var reach := all.filter(func(clip: String) -> bool: return lands(s, d, clip, close_h, press_h, skin_m))
 	return reach if not reach.is_empty() else all
 
@@ -107,7 +106,7 @@ static func strikes_at(s: Dictionary, d: Dictionary, close_h: float, press_h := 
 ## Where a pair stands: the least of its turns' `spacing`, every blow each
 ## figure throws at the other (`strikes_at`), so between blows it stands as
 ## close as its shortest blow (a longer blow's turn opens out to its reach).
-static func pair_spacing(a: Dictionary, b: Dictionary, close_h: float, press_h := 0.0, skin_m := 0.0) -> float:
+static func pair_spacing(a: Map3DDuellist, b: Map3DDuellist, close_h: float, press_h := 0.0, skin_m := 0.0) -> float:
 	# Asked for every pair of the mixed fight every frame, and the same every frame: kept by
 	# everything it reads (each figure's duel and reach cells, drawn height, model height and
 	# rest box; the three tunings). Working it out afresh was most of that fight's cost.
@@ -123,20 +122,19 @@ static var _spacings: Dictionary = {}  ## pair_spacing's answers by what it read
 
 
 ## What `pair_spacing` reads of one figure.
-static func _shape(f: Dictionary) -> Array:
-	var art: Dictionary = f.get("art", {})
+static func _shape(f: Map3DDuellist) -> Array:
 	var b := built(f)
-	return [String(art.get("duel", "")), String(art.get("reach", "")), float(f["h"]), b.height_m, b.extent]
+	return [String(f.art.get("duel", "")), String(f.art.get("reach", "")), f.h, b.height_m, b.extent]
 
 
-static func pair_spacing_uncached(a: Dictionary, b: Dictionary, close_h: float, press_h: float, skin_m: float) -> float:
+static func pair_spacing_uncached(a: Map3DDuellist, b: Map3DDuellist, close_h: float, press_h: float, skin_m: float) -> float:
 	var least := INF
 	for sd: Array in [[a, b], [b, a]]:
-		if not strikes(sd[0]["art"]):
+		if not strikes(sd[0].art):
 			continue
 		for clip: String in strikes_at(sd[0], sd[1], close_h, press_h, skin_m):
 			least = minf(least, spacing(sd[0], sd[1], clip, close_h, press_h, skin_m))
-	return least if least < INF else close_h * maxf(float(a["h"]), float(b["h"]))
+	return least if least < INF else close_h * maxf(a.h, b.h)
 
 
 ## How far an arm turns off its foe (radians, + = the foe on its right): the
@@ -154,8 +152,8 @@ static func bearing(art: Dictionary) -> float:
 ## they paired): turned by the pair's mean `bearing`, so each faces about `base`
 ## and two riders who strike to the right pass flank to flank, never one behind
 ## the other along the line they came in on (seen down it, one hid the other).
-static func pair_axis(base: Vector2, a: Dictionary, b: Dictionary) -> Vector2:
-	return base.normalized().rotated((bearing(a.get("art", {})) + bearing(b.get("art", {}))) / 2.0)
+static func pair_axis(base: Vector2, a: Map3DDuellist, b: Map3DDuellist) -> Vector2:
+	return base.normalized().rotated((bearing(a.art) + bearing(b.art)) / 2.0)
 
 
 ## The heading a figure faces to strike a foe lying `to_foe` from it: turned
@@ -188,10 +186,10 @@ static func strikes(art: Dictionary) -> bool:
 
 ## How many reply variants a pair's turn hashes over: the most BLOCK or HIT clips
 ## either figure names, at least 1.
-static func reply_count(figs: Array) -> int:
+static func reply_count(figs: Array[Map3DDuellist]) -> int:
 	var n := 1
-	for f: Dictionary in figs:
-		var kinds := Map3DClipChain.of_column(f["art"], "duel")
+	for f: Map3DDuellist in figs:
+		var kinds := Map3DClipChain.of_column(f.art, "duel")
 		n = maxi(n, maxi((kinds.get("BLOCK", []) as Array).size(), (kinds.get("HIT", []) as Array).size()))
 	return n
 
@@ -199,34 +197,34 @@ static func reply_count(figs: Array) -> int:
 ## Two that only take blows never pair: such pairs leave `wanted`, their figures `taken`.
 static func drop_strikeless(wanted: Dictionary, taken: Dictionary) -> void:
 	for key: String in wanted.keys():
-		var pair: Array = wanted[key]
-		if not strikes(pair[0]["art"]) and not strikes(pair[1]["art"]):
+		var pair: Array[Map3DDuellist] = wanted[key]
+		if not strikes(pair[0].art) and not strikes(pair[1].art):
 			wanted.erase(key)
-			taken.erase(pair[0]["key"])
-			taken.erase(pair[1]["key"])
+			taken.erase(pair[0].key)
+			taken.erase(pair[1].key)
 
 
 ## Turn `turn`'s striker `s`, struck `d` and reply `kind` for pair `figs`: one
 ## that only takes blows (the archers) is struck every turn; one with no BLOCK takes a HIT.
-static func cast(figs: Array, turn: Dictionary) -> Dictionary:
-	var s: Dictionary = figs[0] if turn["striker"] == "a" else figs[1]
-	var d: Dictionary = figs[1] if turn["striker"] == "a" else figs[0]
-	if not strikes(s["art"]):
+static func cast(figs: Array[Map3DDuellist], turn: Dictionary) -> Dictionary:
+	var s: Map3DDuellist = figs[0] if turn["striker"] == "a" else figs[1]
+	var d: Map3DDuellist = figs[1] if turn["striker"] == "a" else figs[0]
+	if not strikes(s.art):
 		var was := s
 		s = d
 		d = was
-	var kind := String(turn["reply"]) if Map3DClipChain.of_column(d["art"], "duel").has(turn["reply"]) else "HIT"
+	var kind := String(turn["reply"]) if Map3DClipChain.of_column(d.art, "duel").has(turn["reply"]) else "HIT"
 	return {"s": s, "d": d, "kind": kind}
 
 
 ## The front figures of the two sides paired along the front (`across`), never
 ## crossing: each side sorted along it, the shorter laid against the longer at
 ## the offset closest along the front (ties: the smallest), a pair farther apart
-## than `reach_m` dropped. `a`, `b`: [{key, xz}]; returns [{a, b}] (keys).
-static func pairs(a: Array, b: Array, across: Vector2, reach_m: float) -> Array:
+## than `reach_m` dropped. Each pair `a`'s figure first.
+static func pairs(a: Array[Map3DDuellist], b: Array[Map3DDuellist], across: Vector2, reach_m: float) -> Array[Array]:
 	var along := func(rows: Array) -> Array:
 		var sorted := rows.duplicate()
-		sorted.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return (p["xz"] as Vector2).dot(across) < (q["xz"] as Vector2).dot(across))
+		sorted.sort_custom(func(p: Map3DDuellist, q: Map3DDuellist) -> bool: return p.xz.dot(across) < q.xz.dot(across))
 		return sorted
 	var sa: Array = along.call(a)
 	var sb: Array = along.call(b)
@@ -238,16 +236,16 @@ static func pairs(a: Array, b: Array, across: Vector2, reach_m: float) -> Array:
 	for o in l.size() - s.size() + 1:
 		var sum := 0.0
 		for i in s.size():
-			sum += absf((s[i]["xz"] as Vector2).dot(across) - (l[i + o]["xz"] as Vector2).dot(across))
+			sum += absf(s[i].xz.dot(across) - l[i + o].xz.dot(across))
 		if sum < best_sum:
 			best_sum = sum
 			best = o
-	var out: Array = []
+	var out: Array[Array] = []
 	for i in s.size():
-		var pa: Dictionary = s[i] if short_a else l[i + best]
-		var pb: Dictionary = l[i + best] if short_a else s[i]
-		if (pa["xz"] as Vector2).distance_to(pb["xz"]) <= reach_m:
-			out.append({"a": pa["key"], "b": pb["key"]})
+		var pa: Map3DDuellist = s[i] if short_a else l[i + best]
+		var pb: Map3DDuellist = l[i + best] if short_a else s[i]
+		if pa.xz.distance_to(pb.xz) <= reach_m:
+			out.append(Map3DDuellist.pair(pa, pb))
 	return out
 
 

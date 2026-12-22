@@ -1,6 +1,5 @@
 shader_type spatial;
-// The realm's colour on a map figure's tunic (Map3DUnitDress; spec
-// 2026-11-21-infantry-melee-scrum-design, step 1). Worn as the figure's
+// The realm's colour on a map figure's tunic (Map3DUnitDress). Worn as the figure's
 // material_overlay: it repaints only where `tunic_mask` is set, over the scene's
 // own material (which the WAR ROOM's tin and ink keep reading). The tunic keeps
 // its cloth's light and shade — the atlas's luminance over the tunic's mean

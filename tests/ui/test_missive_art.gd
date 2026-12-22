@@ -3,8 +3,7 @@ extends GutTest
 ## in the inspector: assets/2D/ui/missive_board/styles/.
 ## Each is a ScaledNineSlice of its installed art, nine-sliced by its margin in
 ## TEXTURE px and drawn at its scale — the art is installed at 3 texture px per
-## design px for the ~3x window scale, and StyleBoxTexture has no such scale
-## (CLAUDE.md notes the same trap for the vellum plate).
+## design px for the ~3x window scale, and StyleBoxTexture has no such scale.
 
 const DIR := "res://assets/2D/ui/missive_board/styles/"
 
@@ -41,7 +40,7 @@ func test_every_piece_wears_its_art() -> void:
 	assert_ne(_style("note_hover").tint, Color.WHITE, "a hovered slip darkens")
 
 
-## CSV guard follow-up: a misconfigured scale must not divide the tile step to
+## A misconfigured scale must not divide the tile step to
 ## 0 or negative and loop forever — it completes, which a hanging test would not.
 func test_drawing_a_tiled_piece_with_a_non_positive_scale_completes() -> void:
 	var s := ScaledNineSlice.new()

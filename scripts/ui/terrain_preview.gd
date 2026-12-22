@@ -1,7 +1,7 @@
 class_name TerrainPreview
 extends Control
 ## The card's map window: the terrain mesh and the shores, scaled so
-## `span` native px cover the rect (cover fit, like the old atlas) and
+## `span` native px cover the rect (cover fit) and
 ## centred on the place. Reads session.kernel.data only.
 
 ## This view's session: the nearest provider above it, found once as the view

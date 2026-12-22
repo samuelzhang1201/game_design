@@ -31,10 +31,10 @@ var __pending: Array = []  ## the last snapshot's rows not yet shown
 var __shown: Dictionary = {}  ## key -> true: every duel shown
 var __t := 0.0  ## real seconds into the duel
 var __end := 0.0  ## when it ends
-## The two champions, the crown's first: {piece (his Map3DPiece), node (its root), anim, art, fig (a Map3DDuel figure), k, length,
+## The two champions, the crown's first: {piece (his Map3DPiece), node (its root), anim, art, fig (his Map3DDuellist), k, length,
 ## pace (his gallop, world metres a second), walk (his walk's), walks (from when he rides at a walk,
 ## MARCH_WALK: a prisoner led away and his captor), keys: [[t, xz]], acts: [[t, clip, held, rate]], clip, still, fade,
-## thrown (when he is thrown from the saddle), skeleton, bones (Map3DRiderFall.rider), look}.
+## thrown (when he is thrown from the saddle), skeleton, bones (Map3DRiderFall.rider), look (his fade)}.
 var __riders: Array = []
 var __blows: Array = []  ## [[t, striker, struck, kind]]: the blows still to land, in time order
 var __calls: Array = []  ## [[t, kind]]: the parley's calls still to sound (HORN, then CHEER or GROAN)
@@ -206,12 +206,17 @@ func __rider(champion: Map3DPiece, block: Map3DPiece) -> Dictionary:
 		crest.visible = true  # its dye is the tunic mask's, so the dress above paints it in his realm's colour
 	var anim: AnimationPlayer = build.anims[0] if not build.anims.is_empty() else null
 	var skeleton := Map3DLocomotionPolicy.skeleton(anim) if anim != null else null
+	var duellist := Map3DDuellist.new(NAME)
+	duellist.child = champion
+	duellist.anim = anim
+	duellist.art = art
+	duellist.h = build.height_m * k
 	return {"piece": champion, "node": node, "anim": anim, "art": art, "k": k,
 		"length": 2.0 * build.extent.y * k, "width": build.extent.x * k,
 		"pace": build.stride_m / maxf(build.clip_s, 0.0001) * k,
 		"walk": repo.bal("map3d_duel_walk_stride_m") / maxf(__clip_s(anim, "MARCH_WALK"), 0.0001) * k, "walks": INF,
-		"fig": {"art": art, "h": build.height_m * k, "child": champion},
-		"keys": [], "acts": [], "clip": [], "still": INF, "fade": INF, "look": {"node": node},
+		"fig": duellist,
+		"keys": [], "acts": [], "clip": [], "still": INF, "fade": INF, "look": Map3DCourierRide.Fading.new(node, anim),
 		"thrown": INF, "skeleton": skeleton, "bones": Map3DRiderFall.rider(repo, skeleton) if skeleton != null else {}}
 
 
@@ -440,11 +445,15 @@ func __play(r: Dictionary, speed: float) -> void:
 
 
 ## A blow of `s` on `d` lands (`kind` HIT or BLOCK): the layer's impact burst and its clash or thud.
-func __land(s: Dictionary, d: Dictionary, kind: String) -> void:
+func __land(s: Map3DDuellist, d: Map3DDuellist, kind: String) -> void:
 	var tune := Map3DDuelDriver.tune_of(__ctx.repo)
 	if __cam.camera != null:
 		tune["eye"] = __cam.camera.global_position
-	var impacts: Array = []
-	Map3DDuelMelee.contact({"sf": s, "df": d, "kind": kind}, tune, impacts, __duels.bursts if __duels != null else null)
+	var turn := Map3DDuelBout.Turn.new()
+	turn.striker = s
+	turn.target = d
+	turn.kind = kind
+	var impacts: Array[Map3DDuelBout.Blow] = []
+	Map3DDuelMelee.contact(turn, tune, impacts, __duels.bursts if __duels != null else null)
 	if __duels != null:
 		__duels.sound.play_impacts(__ctx.repo, __cam.camera, impacts)

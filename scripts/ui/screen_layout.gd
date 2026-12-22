@@ -1,7 +1,7 @@
 class_name ScreenLayout
 extends RefCounted
 ## The gameplay screens' shared frame: a left
-## column that is always on, the map filling the middle, and ONE right slot
+## column laid over the map while something is chosen, the map filling the middle, and ONE right slot
 ## that is empty by default — the council column takes it when the player
 ## enters the council (the ENTER THE COUNCIL handle on the right edge) — and
 ## the map widens to the edge when the slot is empty.
@@ -13,9 +13,9 @@ extends RefCounted
 ## (_refresh_left); this only places the two of them. LEFT_WIDTH is fixed,
 ## so what goes in the column wraps and scrolls rather than widening it.
 ##
-## Everything is placed in the 640x360 design viewport; the scenes carry the
-## same offsets as a starting state and call `apply` whenever the slot
-## changes. Stateless.
+## Everything is placed in the 1280x720 design viewport. On THE WAR TABLE the
+## scenes carry the layout and call `open_right` whenever the slot changes; the
+## leather (balance ui_war_table 0) is laid out in code by `apply`. Stateless.
 
 const MARGIN := 8.0
 const GAP := 8.0
@@ -35,12 +35,12 @@ static func gap() -> float:
 static func right_gap() -> float:
 	return WarTable.num("ui_table_right_gap_px", GAP) if UiPalette.war_table() else GAP
 const LEFT_WIDTH := 240.0
-## The council and dialogue column. 300 left the talk a narrow strip once the
-## transcript went back to a readable size.
+## The council and dialogue column. At 300 the talk is a narrow strip when the
+## transcript has a readable size.
 const RIGHT_WIDTH := 400.0
-## The conversation stage's council column: the talk moved
-## into the audience window over the map, leaving the column the room and the
-## record, so it gives the map back 80 px.
+## The conversation stage's council column: the talk is
+## on the sheet over the map and the column holds the room and the
+## record, so it is 80 px narrower.
 const TALK_WIDTH := 320.0
 const HANDLE_LENGTH := 192.0
 const HANDLE_THICKNESS := 28.0
@@ -151,7 +151,7 @@ static func _place(c: Control, anchor_min: Vector2, anchor_max: Vector2,
 	c.offset_bottom = bottom
 
 
-## The left column laid down on the map (AR-4 step 2): it
+## The left column laid down on the map: it
 ## slides in from the screen's left edge, its shadow with it, eased out over
 ## `ui_column_slide_seconds`, and back out eased in when nothing is chosen;
 ## `done` runs once it is out and hidden (at once with no slide). A slide

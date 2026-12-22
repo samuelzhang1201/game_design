@@ -59,7 +59,7 @@ func enter() -> void:
 	if mode != "table":
 		return
 	# the HUD's marks are screen px of the TABLE's view: none of them (the
-	# selection's rings, the pennants' dashes, the pencils) hangs over the
+	# selection's rings, the marches' arrows, the pencils) hangs over the
 	# board while the camera is away
 	(host.get_node("%Hud") as CanvasItem).visible = false
 	(host.get_node("%PlanHud") as CanvasItem).visible = false   # the drafts' pencils and the live strokes too
@@ -137,5 +137,5 @@ func input(event: InputEvent) -> void:
 				host.board_clicked.emit(uv, mb)
 		else:
 			# the release always reaches the board, so its button is never left
-			# held; a pan's lands off the board, where no note fires (review I1)
+			# held; a pan's lands off the board, where no note fires
 			host.board_clicked.emit(Vector2(-1, -1) if dragged else uv, mb)

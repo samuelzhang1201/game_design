@@ -8,8 +8,8 @@ const ClearPiece := preload("res://tests/war_room/clear_piece.gd")
 func _court() -> GameRoot:
 	session.run(&"start_campaign", [44])   # the seed Start Game begins
 	session.run(&"next_tick")
-	# the opening event waits on the table and holds the clock 
-	#answer it, so these tests measure the room's own hold
+	# the opening event waits on the table and holds the clock:
+	# answer it, so these tests measure the room's own hold
 	if not session.kernel.state.pending_event.is_empty():
 		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()

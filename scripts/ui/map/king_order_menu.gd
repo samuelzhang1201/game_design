@@ -101,7 +101,7 @@ func _chosen(id: int) -> void:
 		if row_mode == "cancel":
 			cancel()
 		elif row_mode == "observe":
-			# Observation is presentation only; paid inspiration belongs to P4.
+			# Observation is presentation only.
 			_map.observe_king()
 		elif session.clock.speed == 0:
 			_mode = row_mode

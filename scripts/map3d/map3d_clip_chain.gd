@@ -53,7 +53,7 @@ static func start(anim: AnimationPlayer, action: String, chain: Dictionary, code
 	_guard(anim, blend_s, rest_s(code, index, 0, 0.0, hi))
 
 
-## Leaves a chain: the figure's own clip takes over (Map3DUnitRig.play).
+## Leaves a chain: the figure's own clip takes over (Map3DAnimator.act).
 static func stop(anim: AnimationPlayer) -> void:
 	if anim.has_meta("chain"):
 		anim.remove_meta("chain")

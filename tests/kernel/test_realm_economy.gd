@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## RealmEconomy (§11.2): province sums from the columnar cache, the realm
+## RealmEconomy: province sums from the columnar cache, the realm
 ## and the crown over the real pack, exact tie-out, and a cache that
 ## recomputes only what changed.
 
@@ -81,8 +81,8 @@ func test_the_day_buckets_spread_the_months_work() -> void:
 	RealmEconomy.realm(data, s)
 	assert_eq(RealmEconomy.compute_count, n, "the month's end had nothing left to do")
 	# The buckets are balanced by manor count, so no day of the
-	# month carries much more work than the mean — `index mod 30` put 196
-	# manors on one day against a 117 mean and cost 18 ms.
+	# month carries much more work than the mean (`index mod 30` would put 196
+	# manors on one day against a 117 mean).
 	var day_load: Array[int] = []
 	day_load.resize(Calendar.DAYS_PER_TICK)
 	day_load.fill(0)

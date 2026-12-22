@@ -118,7 +118,7 @@ func _dress(scene_root: Node, type: String, spec: Array) -> bool:
 			mat.set_shader_parameter("bob_pitch_deg", swell[1])
 			mat.set_shader_parameter("bob_heave_m", swell[2])
 			mat.set_shader_parameter("bob_period_s", swell[3])
-		# Rock and stone sit WARM beside the golden grass (taste.md): Tripo's
+		# Rock and stone sit WARM beside the golden grass: Tripo's own
 		# blue-grey crag and curtain read pasted on and too dark
 		if WARM.has(type) and not (spec[1] == "fort" and i == 0):   # never the slate
 			mat.set_shader_parameter("albedo_color", WARM[type])

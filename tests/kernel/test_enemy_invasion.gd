@@ -404,8 +404,7 @@ func test_a_garrisoned_target_is_besieged_on_arrival_without_a_battle() -> void:
 	assert_true(SiegeSystem.besieged(repo, s, town))
 	gut.p("deployment before %s begun on day %d" % [town, arrived])
 
-## The English table's letter.battle.* lines (I18N step 20c moved the battle
-## templates out of templates.csv): {key without the prefix: text}.
+## The English table's letter.battle.* lines: {key without the prefix: text}.
 static func _battle_lines() -> Dictionary:
 	var table: Translation = load("res://locale/en.po")
 	var out := {}
