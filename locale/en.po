@@ -1726,6 +1726,9 @@ msgstr "The trial is short and lawful, which is the worst that can be said for i
 msgid "council.template.event_c0_09_accept.any.0.text"
 msgstr "The coffer is carried in and the betrothal is sealed. Your cousin says all the right words in the right order and does not look at you once."
 
+msgid "council.template.event_c0_09_accept_told.any.0.text"
+msgstr "The coffer is carried in and the betrothal is sealed. Your cousin looks at you the whole time. When it is done she says that she told you what became of her dowry because you asked, and that she sees now what you wanted the figure for."
+
 msgid "council.template.event_c0_09_refuse.any.0.text"
 msgstr "The envoy takes the refusal beautifully, as she takes everything, and the coffer goes back north unopened."
 
@@ -3571,6 +3574,18 @@ msgstr "a northern friendship"
 msgid "data.chapter_choice.c0_09.accept.label"
 msgstr "Accept the match and the coffer"
 
+msgid "data.chapter_choice.c0_09.accept_told.effects.1"
+msgstr "the northern marriage portion"
+
+msgid "data.chapter_choice.c0_09.accept_told.effects.2"
+msgstr "sold north after she had told you everything"
+
+msgid "data.chapter_choice.c0_09.accept_told.effects.3"
+msgstr "a northern friendship"
+
+msgid "data.chapter_choice.c0_09.accept_told.label"
+msgstr "Accept the match and the coffer"
+
 msgid "data.chapter_choice.c0_09.refuse.effects.1"
 msgstr "the crown's kin not for sale"
 
@@ -3838,6 +3853,9 @@ msgstr "the sheaf scratched again, lower down the wall"
 msgid "data.chapter_choice.c0_15.on.effects.3"
 msgstr "a valley as quiet as a church"
 
+msgid "data.chapter_choice.c0_15.on.effects.4"
+msgstr "the mills rebuilt in stone at the crown's expense"
+
 msgid "data.chapter_choice.c0_15.on.label"
 msgstr "The reign goes on"
 
@@ -3846,6 +3864,9 @@ msgstr "the sheaf scratched again, lower down the wall"
 
 msgid "data.chapter_choice.c0_15p.on.effects.3"
 msgstr "a valley as quiet as a church"
+
+msgid "data.chapter_choice.c0_15p.on.effects.4"
+msgstr "the mills rebuilt in stone at the crown's expense"
 
 msgid "data.chapter_choice.c0_15p.on.label"
 msgstr "The reign goes on"

@@ -16,10 +16,16 @@ const PLAYED := ["first", "costliest", "aggressive", "gentle", "random15"]
 
 var __runs: Dictionary = {}
 var lines: Dictionary = {}
+## The unrest line of a king who burned the mills, whose contentment is not read.
+var iron_unrest := 0.0
 
 
 func before_all() -> void:
 	lines = __bond_lines(SuiteData.repo())
+	for rule: Dictionary in SuiteData.repo().chapter_branches["c0_br_ending"]:
+		var req := String(rule["requires"])
+		if "flag=c0_path_suppress" in req:
+			iron_unrest = float(req.get_slice("unrest<", 1).get_slice("&", 0))
 
 
 ## The run of `policy`, played the first time a test asks for it, so its time
@@ -47,20 +53,22 @@ func __bond_lines(data: DataRepository) -> Dictionary:
 ## Which of the four figures this run fails, in the bond's order.
 func __failed(run: Dictionary) -> Array:
 	var at: Dictionary = run["at_12"]
+	var iron: bool = String((run["picked"] as Dictionary).get("c0_02", "")) == "suppress"
 	var out: Array = []
 	if float(at["treasury"]) <= float(lines["treasury"]):
 		out.append("purse")
 	if float(at["grain"]) <= float(lines["grain"]):
 		out.append("stores")
-	if float(at["unrest"]) >= float(lines["unrest"]):
+	if float(at["unrest"]) >= (iron_unrest if iron else float(lines["unrest"])):
 		out.append("peace")
-	if float(at["content"]) <= float(lines["content"]):
+	if not iron and float(at["content"]) <= float(lines["content"]):
 		out.append("people")
 	return out
 
 
 func test_every_policy_plays_through_to_an_ending() -> void:
 	assert_eq(lines.size(), 4, "the bond names four lines")
+	assert_gt(iron_unrest, float(lines["unrest"]), "the iron bond bears more unrest")
 	for p: String in PLAYED:
 		var run := __run(p)
 		assert_eq(String(run["error"]), "", p)

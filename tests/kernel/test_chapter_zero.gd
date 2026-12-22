@@ -456,6 +456,17 @@ func test_the_ending_follows_the_four_figures() -> void:
 			["c0_path_suppress", "c0_ledger_shown"], "c0_15p"],
 		[{"treasury": 20000.0, "grain": 60000.0, "unrest": 40.0, "peasant_contentment": 60.0},
 			["c0_ledger_shown"], "c0_16p"],
+		# The mills were burned: contentment is not read, and unrest passes below 35.
+		[{"treasury": 20000.0, "grain": 60000.0, "unrest": 34.0, "peasant_contentment": 9.0},
+			["c0_path_suppress"], "c0_15"],
+		[{"treasury": 20000.0, "grain": 60000.0, "unrest": 35.0, "peasant_contentment": 60.0},
+			["c0_path_suppress"], "c0_16"],
+		[{"treasury": 20000.0, "grain": 37500.0, "unrest": 0.0, "peasant_contentment": 60.0},
+			["c0_path_suppress"], "c0_16"],
+		[{"treasury": 20000.0, "grain": 60000.0, "unrest": 34.0, "peasant_contentment": 60.0},
+			["c0_charter"], "c0_16"],
+		[{"treasury": 20000.0, "grain": 60000.0, "unrest": 0.0, "peasant_contentment": 45.0},
+			["c0_charter"], "c0_16"],
 	]
 	for case: Array in cases:
 		var s := SuiteData.campaign(data, 9)
@@ -468,6 +479,63 @@ func test_the_ending_follows_the_four_figures() -> void:
 		EventEffects.apply("branch:c0_br_ending", s, data, "test")
 		assert_eq(String((s.event_state["scheduled"][0])["event_id"]), String(case[2]),
 			"metrics %s flags %s" % [case[0], case[1]])
+
+## The bond is read in month 11 on every road: the held carts cost a month, and
+## a harvest on time waits it out. Each road goes from its harvest's answer.
+func test_every_road_reckons_in_the_same_month() -> void:
+	var carts_held := "c0_warden_tomas"
+	for flags: Array in [[], ["c0_ledger_public"], [carts_held], [carts_held, "c0_ledger_public"],
+			[carts_held, "c0_ledger_shown"], [carts_held, "c0_ledger_public", "c0_ledger_shown"]]:
+		var s := SuiteData.campaign(data, 9)
+		s.tick = 8
+		s.event_state["flags"].append_array(flags)
+		s.event_state["scheduled"] = []
+		EventEffects.apply("branch:c0_br_tax", s, data, "test")
+		var next: Dictionary = s.event_state["scheduled"].pop_back()
+		if String(next["event_id"]) == "c0_10":
+			s.tick = int(next["due_tick"])
+			EventEffects.apply("branch:c0_br_harvest", s, data, "test")
+			next = s.event_state["scheduled"].pop_back()
+		s.tick = int(next["due_tick"])
+		EventEffects.apply("branch:c0_br_reckoning", s, data, "test")
+		next = s.event_state["scheduled"].pop_back()
+		assert_eq(int(next["due_tick"]), 11, "flags %s" % [flags])
+		var known: bool = "c0_ledger_public" in flags or "c0_ledger_shown" in flags
+		assert_eq(String(next["event_id"]), "c0_12p" if known else "c0_12", "flags %s" % [flags])
+
+## Ysolde sent north costs more where she had told the king about her dowry,
+## and only that road leaves `c0_ysolde_betrayed`. One of the two answers is offered.
+func test_the_betrothal_costs_more_once_she_was_asked() -> void:
+	var lost := {}
+	for told: bool in [false, true]:
+		var s := SuiteData.campaign(data, 9)
+		s.tick = 8
+		if told:
+			s.event_state["flags"].append("c0_ysolde_told")
+		s.event_state["scheduled"] = [{"event_id": "c0_09", "due_tick": 8}]
+		var sys := EventSystem.new(data)
+		var offered: Array = (sys.roll(s)["choices"] as Array).map(
+			func(c: Dictionary) -> String: return String(c["choice_id"]))
+		assert_eq("accept_told" in offered, told)
+		assert_eq("accept" in offered, not told)
+		var before := float(s.characters["char_lady_ysolde"].opinion)
+		sys.apply_choice("accept_told" if told else "accept", s)
+		lost[told] = before - float(s.characters["char_lady_ysolde"].opinion)
+		assert_has(s.event_state["flags"], "c0_betrothal")
+		assert_eq("c0_ysolde_betrayed" in s.event_state["flags"], told)
+	assert_eq(lost, {false: 25.0, true: 45.0})
+
+## The Iron Crown pays for the mills its king burned.
+func test_the_iron_crown_pays_for_the_mills() -> void:
+	for id: String in ["c0_15", "c0_15p"]:
+		var s := SuiteData.campaign(data, 9)
+		s.tick = 12
+		s.metrics["treasury"] = 13000.0
+		s.event_state["scheduled"] = [{"event_id": id, "due_tick": 12}]
+		var sys := EventSystem.new(data)
+		assert_eq(String(sys.roll(s)["event_id"]), id)
+		sys.apply_choice("on", s)
+		assert_eq(float(s.metrics["treasury"]), 11000.0, id)
 
 ## Every path, walked. The chain is small enough to enumerate outright, but
 ## only if the walk is cheap: a path's whole history is the set of flags it

@@ -39,12 +39,12 @@ C0-06 puts four numbers on the table. They are checked once, in the last reckoni
 
 | | condition | why it is the lesson |
 |---|---|---|
-| The purse | `treasury>12000` | the dues of the realm's houses, less the court |
-| The stores | `grain>34000` | the civil pool: food, timber, cloth; the lean year keeps it low until the harvest |
+| The purse | `treasury>13500` | the dues of the realm's houses, less the court |
+| The stores | `grain>37500` | the civil pool: food, timber, cloth; the lean year keeps it low until the harvest |
 | The peace | `unrest<25` | repression is the fastest way to lose this |
 | The people | `peasant_contentment>45` | relief costs goods and buys quiet |
 
-The reign opens on a lean year (`docs/design/PROLOGUE_ACTS.md` §3.4) and a granary a quarter of a month deep. Answering every beat with no order on the map, the reckoning finds 9,987–22,364 gold and 29,823–42,861 in stores (`tools/chapter0_balance.gd`), so the bond is not a grind — it is a budget. Every choice below is priced against that trajectory, and the dearest answers break the purse.
+The reign opens on a lean year (`docs/design/PROLOGUE_ACTS.md` §3.4) and a granary a quarter of a month deep. Answering every beat with no order on the map, the reckoning finds 11,564–22,364 gold and 34,161–43,861 in stores (`tools/chapter0_balance.gd`), so the bond is not a grind — it is a budget. Every choice below is priced against that trajectory, and the dearest answers break the purse.
 
 ## Who is who
 
@@ -70,7 +70,7 @@ Places are the pack's own: **Bineterston Department**, the small grain-and-river
 ## The chain
 
 ### C0-01 · The First Council — `chapter · template`
-**Trigger:** scheduled at campaign start, tick 1. **Scene:** The table is older than the kingdom and every seat at it was filled by your father. Lord Malvern rises last and slowest, one hand flat on the oak to carry his weight, and says what none of the others will: that the treasury holds what it holds, that your own province pays into your house's purse and the rest of the realm pays a share into the crown's, that the two are not the same coin and a king who confuses them is poor by midsummer. Then he sits, out of breath, and the hall waits to learn what kind of king asks the first question.
+**Trigger:** scheduled at campaign start, tick 1. **Scene:** The table is older than the kingdom and every seat at it was filled by your father. Lord Malvern rises last and slowest, one hand flat on the oak to carry his weight, and says what none of the others will: that the treasury holds what it holds, that your own province pays into your house's purse and the rest of the realm pays a share into the crown's, that the two are not the same coin and a king who confuses them is poor by midsummer. He adds, looking at nobody, that a man who is not asked what he knows decides for himself what his king ought to hear. Then he sits, out of breath, and the hall waits to learn what kind of king asks the first question.
 
 **Choices:** ① Let every office speak before I do — the whole council warms to a king who listens. ② Show me the books before the speeches — the Steward is delighted, the Chancellor considerably less so. ③ Swear them to the crown, then let them talk — the Marshal and the Chaplain approve; the Spymaster notes who hesitated.
 
@@ -90,7 +90,7 @@ Places are the pack's own: **Bineterston Department**, the small grain-and-river
 **Choices:** ① Thank him for bringing it. ② Three years, and you saw nothing.
 
 ### C0-03A · Quill's Offer — `chapter · template`
-**Trigger:** chained from C0-02, investigation, ambitious Spymaster. **Scene:** Quill finds you in a corridor rather than the council chamber, which is itself an answer. There is a ledger, he says. It is safe. It is very much safer where it is than in a king's hand, because a king must do something with what he holds, and a spymaster need only keep it. He lets the offer sit in the candlelight without naming a price, half-smiling, one hand open toward the brazier as though the whole question could be settled by a small fire and a good night's sleep.
+**Trigger:** chained from C0-02, investigation, ambitious Spymaster. **Scene:** Quill finds you in a corridor rather than the council chamber, which is itself an answer. There is a ledger, he says. It is safe. It is very much safer where it is than in a king's hand, because a king must do something with what he holds, and a spymaster need only keep it. You did not ask him what he knew, that first day, he says, and so he has had to decide for himself what you ought to hear. He lets the offer sit in the candlelight without naming a price, half-smiling, one hand open toward the brazier as though the whole question could be settled by a small fire and a good night's sleep.
 
 **Choices:** ① Keep it in your strongbox — I may want it. ② I will send my own clerk — two thousand gold and a cold silence.
 
@@ -137,7 +137,7 @@ Places are the pack's own: **Bineterston Department**, the small grain-and-river
 ### C0-09 · The Northern Betrothal — `chapter · template`
 **Trigger:** chained from the charter. **Scene:** Envoy Petra Kolev arrives with a treaty, a compliment and a coffer. Her queen offers a grain accord, two thousand five hundred gold as a marriage portion, and a match for your cousin Ysolde — a small northern lordship, a mild husband, a long road. It is a good offer and it is meant to be. The seal on the accord is a silver sickle on red, and if you have read the valley's ledger you have seen that seal before, at the foot of every tally of grain that left your kingdom in the dark.
 
-**Choices:** ① Accept the match and the coffer. ② Refuse — she is not a coin. ③ Take the treaty, and name the sickle at the foot of the tallies.
+**Choices:** ① Accept the match and the coffer (dearer to her, and remembered, if she was asked about the ledger first). ② Refuse — she is not a coin. ③ Take the treaty, and name the sickle at the foot of the tallies.
 
 ### C0-10 · The Withheld Grain — `chapter · template`
 **Trigger:** chained from C0-09, only while the Duke holds the keys. **Scene:** The autumn carts do not come. They are loaded, they are standing in the road outside the valley castle with the oxen unharnessed and the drivers sitting in the shade, and the spearmen at the gate are in the Warden's livery, not yours. The message that comes up instead of the grain is courteous. The valley is anxious about the winter, it says; the Warden judges it prudent to hold the tax grain where it is until the crown has settled certain questions about how the valley is to be governed. Nobody in your council will say the word out loud. The word is rebellion.
@@ -155,7 +155,7 @@ Places are the pack's own: **Bineterston Department**, the small grain-and-river
 **Choices:** ① Read it out — every column. ② Walk the fields first; the figures will keep. ③ Let the Steward read it to the council without me.
 
 ### C0-12 · The Last Reckoning — `chapter · template`
-**Trigger:** chained from C0-11, the first month of winter. **Scene:** He comes to you privately, which he has not done since you were boys. There is one candle on the table between you, and his hand with the ring on it lies beside it, not quite still. He does not deny the arithmetic, whether or not you have ever read it. He says — and this is the part you will remember — that he took the valley's grain because somebody had to feed the valley through your father's war, that he sold it because coin keeps and grain does not, and that if that book is ever put on the council table you will be right — and his son, who is seventeen and standing in the corridor outside, will inherit the grudge along with nothing else.
+**Trigger:** chained from C0-11, the second month of winter on every road. **Scene:** He comes to you privately, which he has not done since you were boys. There is one candle on the table between you, and his hand with the ring on it lies beside it, not quite still. He does not deny the arithmetic, whether or not you have ever read it. He says — and this is the part you will remember — that he took the valley's grain because somebody had to feed the valley through your father's war, that he sold it because coin keeps and grain does not, and that if that book is ever put on the council table you will be right — and his son, who is seventeen and standing in the corridor outside, will inherit the grudge along with nothing else.
 
 **Choices:** ① Put it on the table in the morning (the Chancellor is gone before it gets there). ② Settle it between us — fifteen hundred gold and his resignation. ③ There is nothing left to settle.
 
@@ -195,12 +195,12 @@ Places are the pack's own: **Bineterston Department**, the small grain-and-river
 **Choices:** ① The reign goes on.
 
 ### C0-15 · The Iron Crown — `chapter · template`
-**Trigger:** ending, the bond kept from behind a line of spears. **Scene:** The figures are beautiful. The mills are rebuilt in stone at the crown's expense, the tax grain comes in on the day it is due, and the valley is as quiet as a church. Your column rides through Wickleby in the spring and not one door opens; a child watches it from behind a half-shut shutter and is pulled back by the shoulder. On the wall of the rebuilt counting-house somebody has scratched out the bound sheaf, and beside it, low down where a man would have to kneel to cut it, somebody else has scratched a new one.
+**Trigger:** ending, the bond kept from behind a line of spears. **Scene:** The purse is full and the stores are full, and nobody at the table reads out the other two figures. The mills are rebuilt in stone at the crown's expense, the tax grain comes in on the day it is due, and the valley is as quiet as a church. Your column rides through Wickleby in the spring and not one door opens; a child watches it from behind a half-shut shutter and is pulled back by the shoulder. On the wall of the rebuilt counting-house somebody has scratched out the bound sheaf, and beside it, low down where a man would have to kneel to cut it, somebody else has scratched a new one.
 
 **Choices:** ① The reign goes on.
 
 ### C0-15P · The Iron Crown — `chapter · template`
-**Trigger:** ending, the bond kept from behind a line of spears, the book on the council table. **Scene:** The figures are beautiful, and so the book is heard. It goes down the long table hand to hand, and your brother sits through it with his hands folded, and when it is done he asks, quite courteously, which of the two of you burned the mills. Nobody finds an answer, and nobody asks for the book again. The mills are rebuilt in stone at the crown's expense, the tax grain comes in on the day it is due, and the valley is as quiet as a church. Your column rides through Wickleby in the spring and not one door opens; a child watches it from behind a half-shut shutter and is pulled back by the shoulder. On the wall of the rebuilt counting-house somebody has scratched out the bound sheaf, and beside it, low down where a man would have to kneel to cut it, somebody else has scratched a new one.
+**Trigger:** ending, the bond kept from behind a line of spears, the book on the council table. **Scene:** The purse is full and the stores are full, and so the book is heard. It goes down the long table hand to hand, and your brother sits through it with his hands folded, and when it is done he asks, quite courteously, which of the two of you burned the mills. Nobody finds an answer, and nobody asks for the book again. The mills are rebuilt in stone at the crown's expense, the tax grain comes in on the day it is due, and the valley is as quiet as a church. Your column rides through Wickleby in the spring and not one door opens; a child watches it from behind a half-shut shutter and is pulled back by the shoulder. On the wall of the rebuilt counting-house somebody has scratched out the bound sheaf, and beside it, low down where a man would have to kneel to cut it, somebody else has scratched a new one.
 
 **Choices:** ① The reign goes on.
 
@@ -236,11 +236,13 @@ Places are the pack's own: **Bineterston Department**, the small grain-and-river
 | | `always` | C0-11T |
 | `c0_br_offer` | `flag=c0_ledger_public` | C0-06P |
 | | `always` | C0-06 |
-| `c0_br_reckoning` | `flag=c0_ledger_public` | C0-12P |
-| | `flag=c0_ledger_shown` | C0-12P |
-| | `always` | C0-12 |
-| `c0_br_ending` (C0-12, C0-12P ①) | bond kept **and** `flag=c0_path_suppress` **and** `flag=c0_ledger_shown` | C0-15P The Iron Crown |
-| | bond kept **and** `flag=c0_path_suppress` | C0-15 The Iron Crown |
+| `c0_br_reckoning` | `flag=c0_ledger_public` **and** `flag=c0_warden_tomas` | C0-12P, the next month |
+| | `flag=c0_ledger_shown` | C0-12P, the next month |
+| | `flag=c0_ledger_public` | C0-12P, in two months |
+| | `flag=c0_warden_tomas` | C0-12, the next month |
+| | `always` | C0-12, in two months |
+| `c0_br_ending` (C0-12, C0-12P ①) | iron bond kept **and** `flag=c0_path_suppress` **and** `flag=c0_ledger_shown` | C0-15P The Iron Crown |
+| | iron bond kept **and** `flag=c0_path_suppress` | C0-15 The Iron Crown |
 | | bond kept **and** `flag=c0_ledger_shown` **and** `flag=c0_warden_crown` | C0-13K A Just Beginning |
 | | bond kept **and** `flag=c0_ledger_shown` | C0-13 A Just Beginning |
 | | bond kept, no charter **and** `flag=c0_cassian_held` | C0-14LH The Compromising King |
@@ -248,11 +250,15 @@ Places are the pack's own: **Bineterston Department**, the small grain-and-river
 | | bond kept | C0-14 The Compromising King |
 | | `flag=c0_ledger_shown` | C0-16P The Empty Winter |
 | | `always` | C0-16 The Empty Winter |
-| `c0_br_spared` (C0-12P ② ③) | bond kept **and** `flag=c0_path_suppress` | C0-15 |
+| `c0_br_spared` (C0-12P ② ③) | iron bond kept **and** `flag=c0_path_suppress` | C0-15 |
 | | bond kept, no charter **and** `flag=c0_cassian_held` | C0-14LH |
 | | bond kept, no charter | C0-14L |
 | | bond kept | C0-14P The Compromising King |
 | | `always` | C0-16 |
+
+The *iron bond* is the bond of a king who burned the mills: the purse and the stores at the same lines, unrest below 35, and contentment not read at all. The other two figures are read only as whether the valley is quiet.
+
+C0-10 costs a month, so the reckoning waits one month after a late harvest and two after a harvest on time: every road reads the bond in month 11.
 
 Repression is checked before the ledger on purpose: burning the mills cannot be redeemed by producing the truth afterwards.
 
@@ -274,16 +280,17 @@ Every flag the chapter sets, and who may read it. The ones the chain reads itsel
 | `c0_hall_searched` | C0-02 ④ | **read by `c0_br_guard`** — the captain emptied the room first |
 | `c0_ledger_held` | C0-03S ②, C0-03L, C0-03A ②, C0-04S, C0-04A | **read by three choices' `requires`** — the king has the book |
 | `c0_ledger_burned` / `c0_ledger_quill` | C0-03S ①, C0-03A ① | the two roads that never open it |
-| `c0_ledger_public` / `c0_ledger_secret` / `c0_ysolde_told` | C0-05 | **the first is read by `c0_br_offer` and `c0_br_reckoning`** — what was done with the truth in summer |
+| `c0_ledger_public` / `c0_ledger_secret` / `c0_ysolde_told` | C0-05 | **the first is read by `c0_br_offer` and `c0_br_reckoning`, the last by C0-09 ①** — what was done with the truth in summer |
 | `c0_cassian_held` | C0-04S ②, cleared by C0-08S ① | **read by `c0_br_charter`, `c0_br_ending`, `c0_br_spared` and EV-10** — the preacher is in the cells |
 | `c0_attempt` | C0-04S, C0-04A | someone paid for a knife: set on both summons paths, and on no other (`docs/design/PROLOGUE_ACTS.md` §3.7) |
 | `c0_knife_hunt` | C0-04A ① | the king paid Quill to find who paid for it; C0-20 reads it for his answer |
-| `c0_warden_tomas` | C0-06 ①, C0-06P ① | **read by `c0_br_tax`** — the granary keys stayed in his hand |
+| `c0_warden_tomas` | C0-06 ①, C0-06P ① | **read by `c0_br_tax` and `c0_br_reckoning`** — the granary keys stayed in his hand |
 | `c0_warden_crown` / `c0_warden_split` | C0-06 ②③, C0-06P ②③ | **the first is read by `c0_br_ending`** — who holds them instead |
 | `c0_seed_lent` | C0-07 ① | **read by `c0_br_harvest` and `c0_br_tax`** — the valley was fed through the gap |
 | `c0_charter` / `c0_charter_tithe` | C0-08, C0-08S | **read by `c0_br_ending` and `c0_br_spared`** — the Louthton weavers hold a crown charter |
 | `c0_martyr` | C0-08S ③ | a preacher was tried for preaching |
 | `c0_betrothal` / `c0_betrothal_refused` | C0-09 ①② | what was done with the king's cousin |
+| `c0_ysolde_betrayed` | C0-09 ①, where `c0_ysolde_told` is set | she told the king about her dowry, and he sent her north for a coffer |
 | `c0_smuggling_cut` | C0-09 ③ | the northern grain road is closed |
 | `c0_ledger_shown` | C0-10 ③, C0-12 ①, C0-12P ① | **read by `c0_br_reckoning` and `c0_br_ending`** — the book was read out |
 | `c0_ledger_sold` | C0-12 ② | it was sold back for silence |
