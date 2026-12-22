@@ -111,10 +111,9 @@ def _group_allows(group, min_group):
 
 
 def landmark_height_scale(row, rules):
-    """A landmark stands house_height_max tall — the tallest thing in its
-    settlement — unless its row names its own `landmark_height_scale`: a
-    Tripo palace is modelled in true proportion, and stretched 1.5x upright
-    its towers read thin and false."""
+    """A landmark's height over its model's: its row's own `landmark_height_scale`
+    (1.0, the proportion it was modelled in: stretched upright its towers read
+    thin and false), house_height_max where the row names none."""
     own = str(row.get("landmark_height_scale", "") or "").strip()
     return float(own) if own else float(rules["house_height_max"])
 

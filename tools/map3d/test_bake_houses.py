@@ -854,27 +854,24 @@ def test_the_real_table_gives_every_capital_a_palace_variant():
 
 
 def test_a_landmark_keeps_its_own_height_scale_when_its_row_names_one():
-    """The palaces stand in true proportion (1.0), every
-    other landmark still at house_height_max."""
+    """Every landmark stands in the proportion it was modelled in (1.0); a row
+    that names no scale takes house_height_max."""
     assert bake_houses.landmark_height_scale({"landmark_height_scale": "1.0"}, RULES) == 1.0
     assert bake_houses.landmark_height_scale({"landmark_height_scale": ""}, RULES) == RULES["house_height_max"]
     assert bake_houses.landmark_height_scale({}, RULES) == RULES["house_height_max"]
     with open(os.path.join(ROOT, "data", "screens", "map3d", "map3d_houses.csv"), newline="") as f:
         types = {r["type"]: r for r in csv.DictReader(f)}
-    for t in ("palace", "palace_b", "palace_c"):
+    for t in ("palace", "palace_b", "palace_c", "church", "church_b", "church_tower", "chapel"):
         assert bake_houses.landmark_height_scale(types[t], RULES) == 1.0
-    assert bake_houses.landmark_height_scale(types["church"], RULES) == RULES["house_height_max"]
 
 
 def test_the_world_bake_hands_the_landmark_height_scale_through():
     """bake_world reads the house table for the bake: it must carry the
-    palaces' landmark_height_scale (without the column
-    every palace would stand 1.5x tall)."""
+    landmarks' own landmark_height_scale."""
     import bake_world
     types = bake_world.house_types()
-    for t in ("palace", "palace_b", "palace_c"):
+    for t in ("palace", "palace_b", "palace_c", "church", "church_b", "church_tower", "chapel"):
         assert bake_houses.landmark_height_scale(types[t], RULES) == 1.0
-    assert bake_houses.landmark_height_scale(types["church"], RULES) == RULES["house_height_max"]
 
 
 # -- walls and piers ------------------------------------------------
