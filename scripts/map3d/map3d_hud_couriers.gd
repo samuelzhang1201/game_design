@@ -52,8 +52,7 @@ func _draw_road(c: Dictionary, lead: Array, ink: Color, w: float) -> void:
 		if s == null:
 			break
 		pts.append(s)
-	for i in range(pts.size() - 1):
-		draw_dashed_line(pts[i], pts[i + 1], ink, w, w * 3.0)
+	MapRuler.dashed_path(self, pts, ink, w, w * 3.0, Rect2(Vector2.ZERO, cam.view_size))
 
 
 func _draw_pending(c: Dictionary, ink: Color, w: float) -> void:
@@ -62,7 +61,7 @@ func _draw_pending(c: Dictionary, ink: Color, w: float) -> void:
 		return
 	var to: Vector2 = ends["to"]
 	var faint := Color(ink, ink.a * pending_alpha)
-	MapRuler.dashed_path(self, ends["pts"], faint, w, w)  # dotted: a dash as long as the line is wide
+	MapRuler.dashed_path(self, ends["pts"], faint, w, w, Rect2(Vector2.ZERO, cam.view_size))  # dotted: a dash as long as the line is wide
 	var r := ring_px()
 	draw_arc(to, r, 0.0, TAU, 24, faint, w, true)
 	ResourceIcon.draw_glyph(self, "letter", to, r * 1.4, faint)

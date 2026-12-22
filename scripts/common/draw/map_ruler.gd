@@ -121,35 +121,51 @@ static func _normal(v: Vector2, fallback: Vector2) -> Vector2:
 ## and a march's road ahead. The dashes go down as ONE draw_multiline (perf
 ## a draw call per dash was ~30 calls a route at mid zoom).
 static func dashed_path(ci: CanvasItem, pts: PackedVector2Array, ink: Color, w: float,
-		dash: float) -> void:
+		dash: float, view := Rect2()) -> void:
 	if dash <= 0.0:
 		ci.draw_polyline(pts, ink, w, true)
 		return
-	var pieces := dash_pieces(pts, dash)
+	var pieces := dash_pieces(pts, dash, view.grow(w) if view.has_area() else view)
 	if not pieces.is_empty():
 		ci.draw_multiline(pieces, ink, w, true)
 
 
 ## The dashes of dashed_path as segment pairs [a0, b0, a1, b1, …]: each dash
 ## `dash` long, running on across the polyline's joints (a dash that turns a
-## corner is one piece a side of it).
-static func dash_pieces(pts: PackedVector2Array, dash: float) -> PackedVector2Array:
+## corner is one piece a side of it). With a `view` only what lies in it is cut, each
+## dash where the whole path has it: a road seen close runs a hundred screens on.
+static func dash_pieces(pts: PackedVector2Array, dash: float, view := Rect2()) -> PackedVector2Array:
 	var out := PackedVector2Array()
-	var on := true
-	var left := dash
+	var gone := 0.0  # the path's length before this leg
 	for i in range(pts.size() - 1):
 		var a := pts[i]
 		var b := pts[i + 1]
 		var seg := a.distance_to(b)
-		var at := 0.0
-		while at < seg:
-			var run := minf(left, seg - at)
-			if on:
-				out.append(a.lerp(b, at / seg))
-				out.append(a.lerp(b, (at + run) / seg))
-			at += run
-			left -= run
-			if left <= 0.0:
-				on = not on
-				left = dash
+		if seg <= 0.0:
+			continue
+		var span := _span_in(a, b, view) * seg if view.has_area() else Vector2(0.0, seg)
+		var at := floorf((gone + span.x) / (dash * 2.0)) * dash * 2.0 - gone  # a dash's start along the leg
+		while at < span.y:
+			var from := maxf(at, span.x)
+			var to := minf(at + dash, span.y)
+			if to > from:
+				out.append(a.lerp(b, from / seg))
+				out.append(a.lerp(b, to / seg))
+			at += dash * 2.0
+		gone += seg
 	return out
+
+
+## The shares of the way from `a` to `b` between which it lies in `view`; (1, 0) when it never does.
+static func _span_in(a: Vector2, b: Vector2, view: Rect2) -> Vector2:
+	var span := Vector2(0.0, 1.0)
+	for axis: int in 2:
+		var way := b[axis] - a[axis]
+		if is_zero_approx(way):
+			if a[axis] < view.position[axis] or a[axis] > view.end[axis]:
+				return Vector2(1.0, 0.0)
+			continue
+		var one := (view.position[axis] - a[axis]) / way
+		var other := (view.end[axis] - a[axis]) / way
+		span = Vector2(maxf(span.x, minf(one, other)), minf(span.y, maxf(one, other)))
+	return span if span.x < span.y else Vector2(1.0, 0.0)
