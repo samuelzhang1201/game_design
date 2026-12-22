@@ -283,6 +283,12 @@ player drags the map; the pan oscillates, so the framing stays where the row
 put it. A run is one or the other, and its rows are labelled `[pan]` (and
 `[manors]` / `[heights]` / `[military]` for a `--layer` run) so one `--out`
 CSV can hold them all.
+**Zooming** (`--zoom`). The rows above settle on a pose before they measure, so
+a hitch while the zoom crosses a level of detail is in none of them. `--zoom`
+takes the camera from the farthest zoom to the closest three times and prints
+each pass's slowest frames: the height, the script's and the draw's share, the
+draw calls, the grass tiles laid. It gates nothing and always exits 0.
+
 **`--out` must land under `tools/map3d/baselines/` (which carries its own
 `.gdignore`) or a scratch path — a bare CSV anywhere else under `res://`
 gets auto-imported as a Translation resource and litters the folder with
