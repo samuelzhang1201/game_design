@@ -80,9 +80,10 @@ func px_per_dist() -> float:
 
 
 ## Every marked settlement as the camera sees it now, cut once per pose:
-## {code, spec, world, screen (design px), behind, shown}. `shown` is what
+## {code, spec, world, screen (design px), behind, shown, reach}. `shown` is what
 ## settlement_ring.gdshader still draws: before the camera and short of its
 ## tier's max_view_m x the ring's fade_start (where the ring begins to fade).
+## `reach` is its pick_reach_px, 0 when it is not shown.
 func projected_settlements() -> Array:
 	if camera == null:
 		return []
@@ -93,13 +94,22 @@ func projected_settlements() -> Array:
 	var s := viewport_px_scale()
 	var eye := camera.global_position
 	var fade_start := Map3DLayerSettlements.fade_start()
+	var pick_px := repo.bal("map3d_pick_px")
+	# A footprint is its group's, and on screen it shrinks with the distance: one
+	# reach a group, at a metre, gives every town's.
+	var reach_at_1m := {}
 	for code: String in ground.marked_burgs():
-		var spec: Dictionary = repo.map3d_settlements[String(repo.burgs[code].get("group", ""))]
+		var group := String(repo.burgs[code].get("group", ""))
+		var spec: Dictionary = repo.map3d_settlements[group]
+		if not reach_at_1m.has(group):
+			reach_at_1m[group] = pick_reach_px(code, spec, 1.0)
 		var w := ground.burg_ground(code)
 		var behind := camera.is_position_behind(w)
+		var dist_m := eye.distance_to(w)
+		var shown := not behind and dist_m < float(spec["max_view_m"]) * fade_start
 		out.append({"code": code, "spec": spec, "world": w,
 			"screen": camera.unproject_position(w) / s, "behind": behind,
-			"shown": not behind and eye.distance_to(w) < float(spec["max_view_m"]) * fade_start})
+			"shown": shown, "reach": maxf(float(reach_at_1m[group]) / dist_m, pick_px) if shown else 0.0})
 	# shared, cached per pose: callers read it, never mutate it
 	out.make_read_only()
 	_proj = out

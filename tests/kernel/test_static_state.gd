@@ -64,7 +64,7 @@ const ASSETS := [
 	"map3d/map3d_world_cache.gd:_path", "map3d/map3d_world_cache.gd:_world",
 	"map3d/map3d_world_cache.gd:_lent",
 	"ui/audience_backdrop.gd:_vignette", "ui/audience_backdrop.gd:_glow",
-	"app/boot_loads.gd:_asked", "app/boot_loads.gd:_held", "app/boot_loads.gd:_world",
+	"app/boot_loads.gd:_lanes", "app/boot_loads.gd:_held", "app/boot_loads.gd:_world",
 	"common/draw/manor_badges.gd:_textures",
 	"common/draw/resource_icon_set.gd:_shared",
 	"common/theme/ui_palette.gd:art_cache", "common/theme/ui_palette.gd:_art_lru",

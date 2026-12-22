@@ -39,15 +39,15 @@ static var _warned: Dictionary = {}
 static var _packed: Dictionary = {}
 
 
-## Start reading the world at `scene_path` on worker threads (the boot asks,
-## so the title's live map opens without a stall):
+## Start reading the world at `scene_path` on a worker thread (the boot asks,
+## so the title's live map opens without a stall; without sub-threads, see BootLoads):
 ## `is_ready` says when it is in; `status` / `instance` take it then, or wait
 ## for it. False when there is no such file.
 static func request(scene_path: String) -> bool:
 	if _packed.has(scene_path) or not ResourceLoader.exists(scene_path):
 		return _packed.has(scene_path)
 	if ResourceLoader.load_threaded_get_status(scene_path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-		return ResourceLoader.load_threaded_request(scene_path, "PackedScene", true) == OK
+		return ResourceLoader.load_threaded_request(scene_path, "PackedScene") == OK
 	return true
 
 
