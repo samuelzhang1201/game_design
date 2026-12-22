@@ -120,24 +120,49 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(set(self.select('tests/ui/test_deleted.gd', 'tests/ledger3d/test_deleted.gd')['categories']),
                          {'ui', 'ledger3d'})
 
-    def test_comment_only_diff_is_detected(self):
+    def test_a_file_changed_in_its_comments_alone_selects_nothing(self):
+        cases = [  # path, before, after, comments only?
+            ('a.gd', 'var a := 1\n', '## What a is.\n\nvar a := 1  # one\n', True),
+            ('a.gd', 'var a := 1  # one\n', 'var a := 2  # one\n', False),
+            ('a.gd', 'if a:\n\tb()\n', 'if a:\n\tpass\nb()\n', False),
+            ('a.gd', 'var a := "#1"\n', 'var a := "#2"\n', False),
+            ('a.gd', "var a := '\\'#1'\n", "var a := '\\'#2'\n", False),
+            ('a.gd', 'const S := """\n// one\n"""\n', 'const S := """\n// two\n"""\n', False),
+            ('a.gd', 'const S := """\n# one\n"""\n', 'const S := """\n# two\n"""\n', False),
+            ('a.gd', 'const S := """\na\n"""\n', 'const S := """\na\n\n"""\n', False),
+            ('a.gd', "# it's\nvar a := 1\n", '# it is\nvar a := 1\n', True),
+            ('a.gdshader', 'float a; // one\n', '/* two\nlines */\nfloat a;\n', True),
+            ('a.gdshader', '#include "res://a.gdshaderinc"\n', '#include "res://b.gdshaderinc"\n', False),
+            ('a.gdshader', '#define A\n', '#define B\n', False),
+            ('a.py', '"""One."""\na = 1\n', '"""Two."""\na = 1  # one\n', True),
+            ('a.py', 'a = "one"\n', 'a = "two"\n', False),
+            ('a.py', 'a = 1\n', 'a = (\n', False),
+            ('a.sh', '#!/bin/sh\n# one\nls\n', '#!/bin/sh\n# two\nls\n', True),
+            ('a.sh', '#!/bin/sh\nls\n', '#!/bin/bash\nls\n', False),
+            ('a.csv', '# one\na\n', '# two\na\n', False),
+        ]
         with tempfile.TemporaryDirectory() as tmp:
             def git(*args):
                 return subprocess.check_output(['git', '-C', tmp, *args])
             git('init', '-q')
             git('config', 'user.email', 'test@example.com')
             git('config', 'user.name', 'test')
-            source = Path(tmp, 'scripts/kernel/comment.gd')
-            source.parent.mkdir(parents=True)
-            source.write_text('func run() -> void:\n\tpass\n')
+            for path, before, after, comments_only in cases:
+                with self.subTest(path=path, before=before, after=after):
+                    Path(tmp, path).write_text(before)
+                    git('add', '.')
+                    git('commit', '-qm', 'before', '--allow-empty')
+                    Path(tmp, path).write_text(after)
+                    self.assertEqual(selector.gut_relevant_paths('HEAD', tmp), [] if comments_only else [path])
             git('add', '.')
-            git('commit', '-qm', 'base')
-            source.write_text('func run() -> void:\n\tpass\n\t# clarify behavior\n')
-            self.assertTrue(selector.comment_only_diff('HEAD', tmp))
-            self.assertEqual(selector.gut_relevant_paths('HEAD', tmp), [])
-            source.write_text('func run() -> void:\n\tprint("changed")\n')
-            self.assertFalse(selector.comment_only_diff('HEAD', tmp))
-            self.assertEqual(selector.gut_relevant_paths('HEAD', tmp), ['scripts/kernel/comment.gd'])
+            git('commit', '-qm', 'before')
+            # each file is judged on its own; a new file and a deleted one are code
+            Path(tmp, 'a.sh').write_text('#!/bin/bash\n# three\nls\n')
+            Path(tmp, 'a.gd').write_text('var a := 3\n')
+            Path(tmp, 'a.py').unlink()
+            Path(tmp, 'new.gd').write_text('# only a comment\n')
+            git('add', '-N', 'new.gd')
+            self.assertEqual(selector.gut_relevant_paths('HEAD', tmp), ['a.gd', 'a.py', 'new.gd'])
 
     def test_only_explicit_request_lines_opt_in(self):
         self.assertEqual(selector.requested_categories('Please discuss simulation and gameplay.'), [])
