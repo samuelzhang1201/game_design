@@ -30,9 +30,8 @@ func _init(data: DataRepository) -> void:
 
 
 ## One campaign of `seed_value` under `policy`: {policy, ending, day, beats,
-## picked (event id -> choice id), at_07 {grain, decree (the id of the decree
-## the answer sent)}, told_07 (the day the valley's law became that decree; -1
-## before), harvest (the day of the harvest beat; -1 before), at_12 {treasury, grain,
+## picked (event id -> choice id), at_07 {grain}, told_07 (the day the answer's
+## decree had reached the valley, LawSystem.untold; -1 before), harvest (the day of the harvest beat; -1 before), at_12 {treasury, grain,
 ## unrest, content} (when the last reckoning opens, before its answer reads the
 ## bond), peak_unrest (before the harvest), hunger_unrest (the hazards' own
 ## unrest before the harvest, from the months' reports), error ("" or why the
@@ -61,8 +60,8 @@ func play(policy: String, seed_value: int) -> Dictionary:
 			break
 		var m: Dictionary = state().metrics
 		if int(out["told_07"]) < 0 and not (out["at_07"] as Dictionary).is_empty() \
-				and int(state().law_in_force[LawSystem.PROVINCE_PREFIX + VALLEY]["grain_ration"]["decree_id"]) \
-					== int(out["at_07"]["decree"]):
+				and not LawSystem.untold(repo, state(), "grain_ration").any(func(place: Dictionary) -> bool:
+					return String(place["scope_key"]) == LawSystem.PROVINCE_PREFIX + VALLEY):
 			out["told_07"] = state().absolute_day()
 		if int(out["harvest"]) < 0:
 			out["peak_unrest"] = maxf(float(out["peak_unrest"]), float(m["unrest"]))
@@ -87,8 +86,6 @@ func play(policy: String, seed_value: int) -> Dictionary:
 			var pick := String(pick_of(policy, rows_of(id, ev["choices"]), roll)["choice_id"])
 			out["picked"][id] = pick
 			run(&"apply_event_choice", [pick])
-			if id == "c0_07":
-				out["at_07"]["decree"] = int(state().law_decree["grain_ration"]["decree_id"])
 	out["day"] = state().absolute_day()
 	return out
 
