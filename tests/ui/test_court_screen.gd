@@ -31,7 +31,7 @@ func test_screen_builds_suggestion_executes_and_labels_are_natural_language() ->
 	assert_between(buttons.size(), 2, 3)
 	for b in buttons:
 		assert_false("LEVY_RAISE" in b.text, "label must not be a bare action code")
-		assert_false("_" in b.text, "label must be natural-language prose, not a code (R8)")
+		assert_false("_" in b.text, "label must be natural-language prose, not a code (COUNCIL_SYSTEM.md)")
 	buttons[0].pressed.emit()
 	await wait_process_frames(2)
 	assert_ne(session.kernel.state.recent_outcomes, [], "the click must actually execute an order")

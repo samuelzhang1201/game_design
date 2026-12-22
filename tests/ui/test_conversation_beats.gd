@@ -87,7 +87,7 @@ func test_summary_reflects_outcomes_without_numbers() -> void:
 	var summary := ConversationBeats.summary_text(r2, s, data)
 	assert_string_contains(summary, "Train the standing army")
 	for ch in ["0","1","2","3","4","5","6","7","8","9"]:
-		assert_false(ch in summary, "no digits in summary (R7): " + summary)
+		assert_false(ch in summary, "no digits in summary (COUNCIL_SYSTEM.md): " + summary)
 
 ## FIX 1 (post-Task-5 review): report.promise_events (broken promises) used
 ## to be narrated nowhere under the conversation flow. The wronged minister

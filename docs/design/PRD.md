@@ -37,7 +37,7 @@ The core architectural bet is unchanged: **the deterministic kernel decides ever
 
 - **Player:** strategy players who enjoy CK3-style character drama and King of Dragon Pass-style advisory councils, comfortable reading; solo dev playtest circle first.
 - **Platform:** desktop (macOS/Windows/Linux) via **Godot 4.x**, Steam-native path later.
-- **Session shape:** single-player campaign, save anytime. A tick is a **month of 30 days** (12 ticks a year, `Calendar.DAYS_PER_TICK`). Time runs **day by day** on the top bar's clock (`||` pause, `>` play, `2x`, `4x`); there is **no End Turn** — play is the only switch, the thirtieth day's end is the tick, and an event stops the clock and opens the council. The prologue runs at most 36 months (`docs/design/PROLOGUE_ACTS.md` §2).
+- **Session shape:** single-player campaign, save anytime. A tick is a **month of 30 days** (12 ticks a year, `Calendar.DAYS_PER_TICK`). Time runs **day by day** on the top bar's clock (`||` pause, `>` play, `2x`, `4x`); there is **no End Turn** — play is the only switch, the thirtieth day's end is the tick, and an event waits with the councillor who brings it while the clock runs on. The prologue runs at most 36 months (`docs/design/PROLOGUE_ACTS.md` §2).
 
 ## 4. Core loop
 
@@ -50,7 +50,7 @@ the thirtieth day ends the month = the tick
   → [KERNEL] concern scan: which metrics crossed a threshold in whose domain
   → [KERNEL] chapter-arc tracker: arc stage transitions, chapter-close check   (not yet built)
   → [KERNEL] event roll: seeded RNG may fire one event (chapter-chain events take priority);
-             an event stops the clock and opens the council
+             an event waits with the councillor who brings it; the clock runs on
   → [KERNEL] advisor heuristics generate concrete suggested actions (real action_codes, always legal & affordable)
   → [LLM, batched] ministers voice concerns and pitch suggestions (templates when low-stakes or offline)
   → PLAYER responds — click a suggestion or a manor order on a map card (zero LLM cost), or type freely
@@ -154,7 +154,7 @@ Full design in `RANDOM_EVENTS.md`.
 - **EV-3** Fairness rule: no single event may cripple a campaign; severe outcomes only arrive at the end of a visible, chosen-into chain. Trait-gated options are shown/hidden deterministically — never hidden dice.
 - **EV-4** Event scene prose is **authored, never model-written** (`StorySource` reads `RANDOM_EVENTS.md` verbatim); events therefore cost no API calls to present.
 
-*Status: EV-1–EV-4 built (`EventSystem`, `TriggerDsl`, `EventEffects`), with 30 ambient events in `data/story/events.csv` and six battle events (EV-31–EV-36) in `RANDOM_EVENTS.md`. An event stops the clock and is shown on the talk sheet on the council stage.*
+*Status: EV-1–EV-4 built (`EventSystem`, `TriggerDsl`, `EventEffects`), with 30 ambient events in `data/story/events.csv` and six battle events (EV-31–EV-36) in `RANDOM_EVENTS.md`. An event waits with the councillor who brings it, the clock running on, and is shown on the talk sheet once the player clicks them.*
 
 ### Step 6 — Chapter framework
 
