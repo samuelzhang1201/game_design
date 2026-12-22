@@ -71,3 +71,32 @@ func test_a_write_from_outside_between_steps_breaks_the_seal() -> void:
 	k.state.metrics["treasury"] = 1.0   # the forbidden write, on purpose
 	assert_true(Kernel.check_writes, "the seal is on in the test suite")
 	assert_true(k.seal_broken(), "the seal sees the write")
+
+
+func test_a_start_takes_the_campaign_already_shown() -> void:
+	var made := [0]
+	k.campaign_maker = func(data: DataRepository, seed_value: int) -> GameState:
+		made[0] += 1
+		return SuiteData.campaign(data, seed_value)
+	var shown := k.preview_campaign(44)
+	assert_same(k.preview_campaign(44), shown, "made once, however often it is looked at")
+	_start()
+	assert_same(k.state, shown)
+	assert_eq(made[0], 1)
+	assert_eq(SaveLoad.state_hash(k.state), SaveLoad.state_hash(SuiteData.campaign(k.data, 44)))
+	_start()
+	assert_not_same(k.state, shown, "a second start does not begin on a reign already played")
+	k.preview_campaign(7)
+	_start()
+	assert_eq(SaveLoad.state_hash(k.state), SaveLoad.state_hash(SuiteData.campaign(k.data, 44)), "one of another seed is not taken")
+
+
+func test_a_preview_outlasts_a_restart_and_no_other_reign() -> void:
+	_start()
+	var shown := k.preview_campaign(44)
+	k.post(&"restart")
+	k.step()
+	assert_same(k.preview_campaign(44), shown, "the title makes it before the restart runs")
+	k.post(&"adopt_state", [SuiteData.campaign(k.data, 7)])
+	k.step()
+	assert_not_same(k.preview_campaign(44), shown)
