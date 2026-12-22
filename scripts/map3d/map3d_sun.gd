@@ -13,9 +13,9 @@ extends DirectionalLight3D
 @export var rise_h := 5.0
 @export var set_h := 20.0
 ## How high the sun stands at noon, degrees.
-@export var noon_deg := 50.0
+@export var noon_deg := 44.0
 ## The light's strength, its glint on water and its shadows' opacity.
-@export var day_energy := 2.0
+@export var day_energy := 2.2
 @export var day_specular := 0.6
 @export var day_shadow_opacity := 0.92
 @export var day_color := Color(1.0, 0.96, 0.89)

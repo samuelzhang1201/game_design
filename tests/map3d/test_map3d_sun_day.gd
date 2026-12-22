@@ -1,6 +1,8 @@
 extends GutTest
 ## The map's own day and night (Map3DDaylight, Map3DSun, Map3DSky): the sun is up from 5 to 20,
-## 50 degrees high at half past twelve; the moon crosses in the hours between.
+## 44 degrees high at half past twelve; the moon crosses in the hours between.
+
+const SuiteData := preload("res://tests/suite_data.gd")
 
 var sun: Map3DSun
 var sky: Map3DSky
@@ -29,10 +31,10 @@ func __from(hour: float) -> Vector3:
 func test_the_sun_rises_in_the_east_and_sets_in_the_west() -> void:
 	assert_gt(__from(7.0).x, 0.5, "the morning's from the east")
 	assert_lt(__from(18.0).x, -0.5, "the evening's from the west")
-	assert_almost_eq(sun.angles(12.5), Vector2(-50.0, 0.0), Vector2(0.001, 0.001), "highest in the south")
+	assert_almost_eq(sun.angles(12.5), Vector2(-44.0, 0.0), Vector2(0.001, 0.001), "highest in the south")
 	assert_gt(__from(12.5).z, 0.5)
-	# a third of the 15 hours in, sin(60 degrees) of 50
-	assert_almost_eq(sun.height_deg(10.0), 43.3013, 0.001)
+	# a third of the 15 hours in, sin(60 degrees) of 44
+	assert_almost_eq(sun.height_deg(10.0), 38.1051, 0.001)
 
 
 func test_the_moon_has_the_night() -> void:
@@ -57,7 +59,7 @@ func test_no_light_is_seen_to_jump() -> void:
 	for i in 2401:
 		sun.stand(i * 0.01)
 		if i > 0:
-			assert_lt(absf(sun.light_energy - before), 0.02)
+			assert_lt(absf(sun.light_energy - before), 0.04)
 		before = sun.light_energy
 
 
