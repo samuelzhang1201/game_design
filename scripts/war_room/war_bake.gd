@@ -125,21 +125,36 @@ func heights(rect: Rect2, nx: int, nz: int) -> PackedFloat32Array:
 		for c in n:
 			block[r * cols + c] = raw.decode_half(c * 2) if _bytes == 2 else raw.decode_float(c * 4)
 	f.close()
+	# a vertex's column depends on i alone and its row on j alone (Vector2's
+	# arithmetic is per component): each is worked out once, not per vertex
+	var col_i0 := PackedInt32Array()
+	col_i0.resize(nx)
+	var col_i1 := PackedInt32Array()
+	col_i1.resize(nx)
+	var col_fu := PackedFloat64Array()
+	col_fu.resize(nx)
+	for i in nx:
+		var v := _vertex(rect.position + rect.size * Vector2(float(i) / float(maxi(nx - 1, 1)), 0.0))
+		var u := clampf(v.x - float(lo_x), 0.0, float(cols - 1))
+		col_i0[i] = mini(int(u), maxi(cols - 2, 0))
+		col_i1[i] = mini(col_i0[i] + 1, cols - 1)
+		col_fu[i] = u - float(col_i0[i])
 	for j in nz:
+		var v := _vertex(rect.position + rect.size * Vector2(0.0, float(j) / float(maxi(nz - 1, 1))))
+		var w := clampf(v.y - float(lo_z), 0.0, float(rows - 1))
+		var j0 := mini(int(w), maxi(rows - 2, 0))
+		var j1 := mini(j0 + 1, rows - 1)
+		var fv := w - float(j0)
+		var row0 := j0 * cols
+		var row1 := j1 * cols
+		var o := j * nx
 		for i in nx:
-			var px := rect.position + rect.size * Vector2(float(i) / float(maxi(nx - 1, 1)), float(j) / float(maxi(nz - 1, 1)))
-			var v := _vertex(px)
-			var u := clampf(v.x - float(lo_x), 0.0, float(cols - 1))
-			var w := clampf(v.y - float(lo_z), 0.0, float(rows - 1))
-			var i0 := mini(int(u), maxi(cols - 2, 0))
-			var j0 := mini(int(w), maxi(rows - 2, 0))
-			var i1 := mini(i0 + 1, cols - 1)
-			var j1 := mini(j0 + 1, rows - 1)
-			var fu := u - float(i0)
-			var fv := w - float(j0)
-			var top := lerpf(block[j0 * cols + i0], block[j0 * cols + i1], fu)
-			var bot := lerpf(block[j1 * cols + i0], block[j1 * cols + i1], fu)
-			out[j * nx + i] = lerpf(top, bot, fv) - _sea_y
+			var i0 := col_i0[i]
+			var i1 := col_i1[i]
+			var fu := col_fu[i]
+			var top := lerpf(block[row0 + i0], block[row0 + i1], fu)
+			var bot := lerpf(block[row1 + i0], block[row1 + i1], fu)
+			out[o + i] = lerpf(top, bot, fv) - _sea_y
 	return out
 
 
