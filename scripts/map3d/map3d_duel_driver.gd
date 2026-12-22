@@ -208,19 +208,6 @@ func run(battles: Array, delta: float, running: bool, tune: Dictionary) -> Array
 	return placed.keys()
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
 ## Whether a figure can duel, worked out once per AnimationPlayer and kept on its group child.
 static func can_duel(child: Map3DPiece, art: Dictionary, anim: AnimationPlayer) -> bool:
 	var fig := child.figure

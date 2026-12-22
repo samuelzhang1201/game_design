@@ -43,11 +43,6 @@ func _init(p_repo: DataRepository, p_meta: Dictionary, p_world: Node3D = null) -
 		terrain = world.get_node_or_null("Terrain3D")
 
 
-## The built world at `scene_path` — Map3DWorldLoader.instance.
-static func instance_world(scene_path: String) -> Node3D:
-	return Map3DWorldLoader.instance(scene_path)
-
-
 ## Ground height at a world XZ: the terrain's where it has data, never below
 ## the sea plane (was Map3DView._height_at).
 func height_at(xz: Vector2) -> float:
