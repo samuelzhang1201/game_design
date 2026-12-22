@@ -12181,7 +12181,7 @@ msgstr[0] "{n} 天后"
 
 msgid "war.folio.in_hand"
 msgid_plural "war.folio.in_hand"
-msgstr[0] "{supplies}（{carry} 天中的 {n} 天）"
+msgstr[0] "{supplies}（可支 {n} 天，满额 {carry} 天）"
 
 msgid "war.folio.km_day"
 msgstr "每天 {km} 公里"
