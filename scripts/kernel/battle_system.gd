@@ -226,6 +226,8 @@ static func fight(repo: DataRepository, state: GameState, b: Dictionary, events:
 				costs.append({"code": code, "supplies": BattleRounds.attack_supply(repo, bite), "reason": action["reason"]})
 	if (members.att as Array).is_empty() or (members.def as Array).is_empty():
 		engaging = false   # a side with no unit clear of its stand-off: no round, no draw
+	if engaging and __storm_closing(repo, state, b):
+		engaging = false   # the storm has not reached the defenders: they step up, no draw
 	if not engaging and not b.has("pending_round"):
 		if __quiet_day_ends(repo, state, b, members, left, events):
 			return {"ended": true}
@@ -474,6 +476,15 @@ static func combat_context(repo: DataRepository, state: GameState, battle: Dicti
 const ENDS := {"town_fallen": "army.warrant.end.town_fallen", "called_off": "army.warrant.end.called_off",
 	"rout_attacker": "army.warrant.end.rout_attacker", "rout_defender": "army.warrant.end.rout_defender",
 	"emptied": "army.warrant.end.emptied", "withdrawn": "army.warrant.end.withdrawn"}
+
+
+## True while a storm of a town is still closing: no round fought yet, and no unit of either
+## side in contact with or in range of a foe. A town battle has no stand-off to bring the
+## fronts together (BattleDeployment.standoff_on), and a round drawn across the open ground
+## would settle the storm with no one hurt.
+static func __storm_closing(repo: DataRepository, state: GameState, b: Dictionary) -> bool:
+	return String(b["town"]) != "" and int(b["rounds"]) == 0 \
+		and not SIDES.any(func(side: String) -> bool: return BattleRanged.incoming_permille(repo, state, b, side) > 0)
 
 
 ## A day with no round and nobody attacking, both sides clear of the
