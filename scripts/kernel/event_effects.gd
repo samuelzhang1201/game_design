@@ -131,6 +131,42 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				var laid := Hazards.lay_over_goods(data, state, p[1])
 				if laid != "":
 					results.append({"kind": "hazard", "hazard_id": laid})
+			"manor_work":
+				# manor_work:<building> — the building begun at the crown's best
+				# site for it (ManorBuildings.first_site), its goods paid by the
+				# lord's stores as MANOR_BUILD pays them. Nothing where no site
+				# is left or the stores fall short.
+				var site := ManorBuildings.first_site(data, state, p[1])
+				var goods := int(float((data.manor_buildings.get(p[1], {}) as Dictionary).get("civil_cost", 0)))
+				if site >= 0 and float(state.metrics["lord_civil"]) >= float(goods) \
+						and ManorBuildings.start_work(data, state, site, p[1], Msg.make("manor.reason.begun")):
+					state.metrics["lord_civil"] = float(state.metrics["lord_civil"]) - float(goods)
+					results.append({"kind": "metric", "metric": "lord_civil", "delta": -float(goods),
+						"reason": Msg.make("outcome.manor.build_paid", {"building": p[1], "manor": site})})
+					results.append({"kind": "manor_work", "manor": site, "building": p[1]})
+			"show_manor":
+				# show_manor:<building> — names the manor the screen should open:
+				# the crown's best site for the building, else its first grain
+				# manor. Changes no state.
+				var shown := ManorBuildings.first_site(data, state, p[1])
+				var fields := ManorBuildings.grain_manors(data, state)
+				if shown < 0 and not fields.is_empty():
+					shown = int(fields[0])
+				if shown >= 0:
+					results.append({"kind": "show_manor", "manor": shown})
+			"harvest_works":
+				# harvest_works:<reason> — the harvest's share from the crown's
+				# own land: harvest_work_grain for each work standing on its
+				# grain manors (ManorBuildings.grain_works), up to harvest_works_cap.
+				var share := minf(ManorBuildings.grain_works(data, state) * data.bal("harvest_work_grain"),
+					data.bal("harvest_works_cap"))
+				if share > 0.0:
+					var h := WorldLedger.apply(data, state, "metrics.grain", share, why, "event")
+					if h.has("error"):
+						push_error("EventEffects: %s" % [h["error"]])
+					else:
+						results.append({"kind": "world", "path": h["path"], "delta": h["delta"],
+							"reason": h["reason"]})
 			"clear_flag":
 				# clear_flag:<name> — a standing fact has stopped being true
 				# (a prisoner let out of the cells).
@@ -164,7 +200,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 ## The part of an op that is its reason, by the op's name (tools/data_words.py
 ## mirrors the same part).
 const REASON_AT := {"metric": 3, "gold": 2, "law": 3, "world": 3, "attribute": 4, "opinion": 3,
-	"rel": 4, "leave_court": 2}
+	"rel": 4, "leave_court": 2, "harvest_works": 1}
 
 
 ## Op `n`'s own reason: its line of the table, the text as written when no table
