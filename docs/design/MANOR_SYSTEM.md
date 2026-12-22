@@ -321,7 +321,9 @@ the `*_per_tick` columns are a MONTH's worth): `gold_per_tick` into
 −0.3), plus the standing `tax_bonus` / `output_bonus` / `defence_bonus`;
 `produce_good/units` join the manor's line and the ECONOMY column (§3).
 `TickEngine` applies the purse lines with the month's settlement and the
-metric lines in its drift, each as its own ledger line.
+metric lines in its drift, each as its own ledger line. In the prologue the
+mills and granaries standing on the crown's grain manors also add to the first
+harvest (`PROLOGUE_ACTS.md` §3.4).
 
 ## 6. Map and views
 

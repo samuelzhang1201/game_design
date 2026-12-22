@@ -24,6 +24,10 @@ signal finished
 ## the shell opens it in an audience with them.
 signal audience_requested(id: String)
 
+## The answer just given sends the player to a manor on the map (an event's
+## `show_manor` op): emitted right after `finished`.
+signal manor_requested(cell: int)
+
 var _beats: Array = []
 var _index := -1
 ## The opening narration's two busts: Lord Malvern's over the
@@ -73,6 +77,8 @@ var _continue_btn: Button
 var _panel: PanelContainer
 var _scroll: ScrollContainer
 var _resolved_event := false
+## The manor the answer just given sends the player to (manor_requested), -1 for none.
+var _manor_to_show := -1
 ## The person on the sheet: the left column's card (plate, skills and the
 ## BIO / SKILLS / TIES pages).
 var dossier: SpeakerDossier
@@ -977,6 +983,14 @@ func map_panel() -> PanelContainer:
 
 
 func _advance() -> void:
+	if _manor_to_show >= 0:
+		# The answer was to go and look: the talk closes on it. What was left to
+		# hear waits at the council table, as an unheard matter does.
+		var cell := _manor_to_show
+		_manor_to_show = -1
+		finished.emit()
+		manor_requested.emit(cell)
+		return
 	_index += 1
 	if _index >= _beats.size():
 		finished.emit()
@@ -1185,22 +1199,26 @@ func _on_event_choice(choice_id: String) -> void:
 	var out: Dictionary = await session.ask(&"apply_event_choice", [choice_id])
 	if out.is_empty():
 		return
-	_resolve_event(String(out["event_id"]), String(out["choice_id"]), String(out["pose"]), since)
+	_resolve_event(out, since)
 
 ## Shared by the choice-button path (_on_event_choice) and the free-text path
 ## (_on_free_text) so both resolve an event
 ## identically: clear the choice buttons, mark resolved (also guards the
 ## in-flight scene callback, _advance), re-enable Continue, and speak
 ## the same per-choice outcome line, after the presenter's face has answered
-## (the choice's `authored` pose, else the change of opinion since
-## `since`: _react).
-func _resolve_event(event_id: String, choice_id: String, authored: String, since: int) -> void:
+## (the choice's authored `pose`, else the change of opinion since
+## `since`: _react). `out` is the kernel's reply to the answer: its event_id,
+## choice_id, pose and effects.
+func _resolve_event(out: Dictionary, since: int) -> void:
 	for child in _replies_box.get_children():
 		child.queue_free()
 	for child in %PopupChoices.get_children():
 		child.queue_free()
 	_resolved_event = true
 	_continue_btn.visible = true
+	for e: Dictionary in out["effects"]:
+		if String(e["kind"]) == "show_manor":
+			_manor_to_show = int(e["manor"])
 	# The box stays after resolution: the player
 	# can keep talking to the room before waving the council on.
 	%EventPopup.visible = false
@@ -1210,9 +1228,9 @@ func _resolve_event(event_id: String, choice_id: String, authored: String, since
 	if not next.is_empty():
 		_beats.insert(_index + 1, {"kind": "event", "portrait_id": "round_table",
 			"speaker": "council", "event": next.duplicate(true)})
-	await _react(since, authored)
+	await _react(since, String(out["pose"]))
 	_say("herald", TemplateVoicer.line_for(session.kernel.data,
-		"event_%s_%s" % [event_id, choice_id], [], session.kernel.state.tick))
+		"event_%s_%s" % [out["event_id"], out["choice_id"]], [], session.kernel.state.tick))
 
 func _on_free_text(text: String) -> void:
 	if text.strip_edges() == "":
@@ -1255,8 +1273,7 @@ func _on_free_text(text: String) -> void:
 		# pending and the free-text box visible.
 		for outcome in res["executed"]:
 			if String(outcome["action_code"]) == "EVENT_CHOICE":
-				_resolve_event(String(outcome["event_id"]), String(outcome["choice_id"]),
-					String(outcome["pose"]), since)
+				_resolve_event(outcome, since)
 				return
 		var spoken := ""
 		for outcome in res["executed"]:
