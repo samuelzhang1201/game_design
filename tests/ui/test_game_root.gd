@@ -371,15 +371,49 @@ func test_the_reign_begins_over_two_frames() -> void:
 	assert_eq(r.state, GameShell.State.CONVERSATION, "the first screen is laid the next frame")
 	assert_eq(session.kernel.state.tick, 1, "a second Start began nothing more")
 
-## The boot asks for the overlays (and, with the 3D map on, the world and the
-## art tables) on worker threads, so the title's first frame comes at once
-## (BootLoads); all of them come in.
-func test_the_boot_reads_the_heavy_art_on_threads() -> void:
-	var r := _root()
-	await wait_until(func() -> bool: return not BootLoads.loading(), 20.0)
-	assert_false(BootLoads.loading(), "every threaded load came in")
-	assert_true(BootLoads.title_ready())
+## The heavy art is read on worker threads, and no screen is made beside them
+## (BootLoads: the launch can hang otherwise): the title stands
+## before the first load, and the overlays wait for the last.
+func test_no_screen_is_made_beside_the_threaded_loads() -> void:
+	GameShell.stepwise_overlays = true
+	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
+	var beside: Array = []
+	r.child_entered_tree.connect(func(n: Node) -> void:
+		if BootLoads.loading():
+			beside.append(n.name))
+	add_child_autofree(r)
+	await wait_until(r.overlays_are_ready, 20.0)
+	GameShell.stepwise_overlays = false
+	assert_true(r.overlays_are_ready())
+	assert_false(BootLoads.loading(), "every load came in")
+	assert_eq(beside, [], "nothing was made meanwhile")
 	assert_not_null(r.current_screen)
+
+## Two lanes that read a file in common could wait for each other (BootLoads). A
+## script is in both only when the game has it loaded already.
+func test_the_boots_lanes_read_no_file_in_common() -> void:
+	var repo: DataRepository = session.kernel.data
+	var before: float = repo.balance["map3d_default"]
+	repo.balance["map3d_default"] = 1.0
+	var lanes := BootLoads.lanes_of(repo, GameShell.OVERLAY_SCENES)
+	repo.balance["map3d_default"] = before
+	assert_eq(lanes.size(), 2)
+	var seen := {}
+	for i in lanes.size():
+		var files := {}
+		for path: String in lanes[i]:
+			_files_under(path, files)
+		assert_gt(files.size(), lanes[i].size(), "the dependencies are read")
+		for path: String in files:
+			assert_false(seen.has(path) and not path.ends_with(".gd"), "%s is in two lanes" % path)
+			seen[path] = true
+
+func _files_under(path: String, files: Dictionary) -> void:
+	if files.has(path):
+		return
+	files[path] = true
+	for d: String in ResourceLoader.get_dependencies(path):
+		_files_under(d.get_slice("::", 2) if d.contains("::") else d, files)
 
 func test_r_restarts_to_menu() -> void:
 	var r := _root()

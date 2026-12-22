@@ -68,14 +68,16 @@ func _ready() -> void:
 		if not is_inside_tree():
 			return
 	__show_title()
+	if stepwise_overlays:   # made at once, each overlay reads its own scene instead
+		BootLoads.start(session.kernel.data, OVERLAY_SCENES)
+		while not BootLoads.step():
+			await get_tree().process_frame
+			if not is_inside_tree():
+				return
 	await make_overlays()
 
 ## Everything the first frame needs, before any screen.
 func __prepare() -> void:
-	# the heavy art on worker threads first (BootLoads): the overlays' load()
-	# then waits on threads running side by side, and the title's living map
-	# opens once the world is in
-	BootLoads.start(session.kernel.data, OVERLAY_SCENES)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	# Fit-any-screen guarantee: fullscreen scales the whole UI to the monitor
 	# (stretch settings in project.godot); a windowed player cannot drag the
@@ -388,6 +390,6 @@ func _on_menu_save() -> void:
 
 ## The title's two doors into a reign (the shell's hook, called as it shows the title).
 func _wire_title(menu: Node) -> void:
-	(menu as MainMenu).world_ready = BootLoads.title_ready
+	(menu as MainMenu).world_ready = overlays_are_ready   # by then nothing is loading (BootLoads)
 	menu.start_requested.connect(begin_new_reign)
 	menu.load_requested.connect(continue_saved_reign)
