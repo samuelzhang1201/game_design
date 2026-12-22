@@ -100,6 +100,10 @@ msgstr "{morale} / 100 — {band}"
 msgid "army.ground.citadel"
 msgstr "{terrain} — in the citadel of {town}"
 
+#. the ground a regiment stands on (On a trail, Forest) and its pace there as a share of the base pace
+msgid "army.ground.pace"
+msgstr "{what}: {pct}%"
+
 msgid "army.ground.town"
 msgstr "{terrain} — in {town}"
 
@@ -1283,8 +1287,8 @@ msgstr "Raised in the land of House {house}: it takes your orders only while it 
 
 msgid "card.tip.arrives"
 msgid_plural "card.tip.arrives"
-msgstr[0] "Arrives in {n} day over the ground and the weather on the way, any courier still riding with its orders included — {km} km a day here ({ground}) in clear weather"
-msgstr[1] "Arrives in {n} days over the ground and the weather on the way, any courier still riding with its orders included — {km} km a day here ({ground}) in clear weather"
+msgstr[0] "Arrives in {n} day over the ground and the weather on the way, any courier still riding with its orders included — {km} km a day here ({ground_lower}) in clear weather"
+msgstr[1] "Arrives in {n} days over the ground and the weather on the way, any courier still riding with its orders included — {km} km a day here ({ground_lower}) in clear weather"
 
 msgid "card.tip.asking"
 msgstr "Asking price — {gold} gold"
@@ -1314,7 +1318,7 @@ msgid "card.tip.land"
 msgstr "Land — how kindly the ground is to farming: {pct}%"
 
 msgid "card.tip.march"
-msgstr "March — {km} km a day here ({ground}): its slowest arm's pace, slowed by short supplies, low morale and little training, faster on a road and slower over rough ground"
+msgstr "March — {km} km a day here ({ground_lower}): its slowest arm's pace, slowed by short supplies, low morale and little training, faster on a road and slower over rough ground"
 
 msgid "card.tip.morale"
 msgstr "Morale — {morale} of 100"
@@ -12416,6 +12420,10 @@ msgstr "{gold} gold filing"
 msgid "ui.war.folio.delivered_here"
 msgstr ". Delivered here: the king commands in range."
 
+#. drawn over the first rank of the folio's formation diagram; the arrow points to the front
+msgid "ui.war.folio.front"
+msgstr "FRONT ▲"
+
 msgid "ui.war.folio.no_task"
 msgstr "No task: the unit follows its side's order."
 
@@ -12842,7 +12850,7 @@ msgid "war.folio.readiness_parts"
 msgstr "arm 100%, supplies {supplies}%, morale {morale}%, training {grade}"
 
 msgid "war.folio.readiness_weights"
-msgstr "arm {arm}, supplies {supplies}, morale {morale}, training {training}"
+msgstr "arm {arm_weight}, supplies {supplies}, morale {morale}, training {training}"
 
 msgid "war.folio.stores_days"
 msgid_plural "war.folio.stores_days"
