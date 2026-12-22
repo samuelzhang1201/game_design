@@ -429,7 +429,7 @@ func test_a_pan_places_no_figure_and_their_boxes_follow() -> void:
 		"group_size_men": int(repo.bal("battle_group_size")), "groups": {code: rows}, "group_facing": {code: 0}}]
 	units.refresh()
 	var piece := units.built_piece(code)
-	assert_eq(piece.build.layout, "physical_groups")
+	assert_true(piece.in_battle())
 	var was: Rect2 = view._hud.armies().unit_rects()[code]
 	var root: Node3D = piece.build.node
 	root.position.x += 1.0  # placed again, it would stand back on its point

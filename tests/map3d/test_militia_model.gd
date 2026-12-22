@@ -93,14 +93,13 @@ func test_a_militia_wears_its_own_figure_and_no_other_unit_of_its_arm_does() -> 
 	var unknown: Dictionary = rows.plain.duplicate()
 	unknown["figure"] = "no_such_figure"
 	assert_eq(Map3DFormation.figure_of(repo, unknown), "infantry", "a figure with no army_art.csv row falls back to the piece")
-	var tier := {"figures": 1, "slots": [Vector2.ZERO]}
-	var built := Map3DFormation.of_regiment(repo, rows.militia, tier, 1.6)
+	var built := Map3DFormation.of_regiment(repo, rows.militia, 1, 1.6)
 	autofree(built.build.node)
 	assert_eq(String(built.build.model), "militia")
 	assert_eq(String(built.build.footprint), "infantry", "the battle rows close up by the engine bodies' footprint")
 	assert_not_null((built.build.figs[0] as Node).get_node_or_null("mil_rig"), "the militia scene stands")
 	assert_almost_eq(float(built.build.stride_m), 1.5042, 1e-9, "its own MARCH's stride (the lock's planted-sole speed x 33 frames)")
-	var other := Map3DFormation.of_regiment(repo, rows.plain, tier, 1.6)
+	var other := Map3DFormation.of_regiment(repo, rows.plain, 1, 1.6)
 	autofree(other.build.node)
 	assert_null((other.build.figs[0] as Node).get_node_or_null("mil_rig"), "the infantry keeps its figure")
 	# a size draws the rest box (hat to sole) at one map height: the same size, so his head stands level

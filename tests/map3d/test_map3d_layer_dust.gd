@@ -76,7 +76,6 @@ func _piece(code: String, n: int, footprint: String, at := Vector2.ZERO) -> void
 	node.position = Vector3(at.x, 50.0, at.y)
 	var piece := Fixture.piece(node, [], figs)
 	piece.build.footprint = footprint
-	piece.build.layout = "block"
 	_units.pieces[code] = piece
 
 

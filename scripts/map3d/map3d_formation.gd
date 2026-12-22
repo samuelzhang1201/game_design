@@ -1,63 +1,84 @@
 class_name Map3DFormation
 extends RefCounted
-## A regiment's piece as a FORMATION of figures by its STRENGTH 
-## (full strength 3×3; depleted 1/2/3 front to back; remnants 1/2). The tiers and their slots are
-## data/army/army_formations.csv; the maths is pure and the one scene-tree
-## function, build(), only instances and places figures. Never reaches for
+## A unit's piece as a loose CROWD of figures, one per `battle_group_size` fit men
+## (`figures_of`), each on a spot of its own (`crowd`). The maths is pure and the one
+## scene-tree function, build(), only instances and places figures. Never reaches for
 ## the session.
 
-
-## The formation row for a regiment at `fit_permille` strength
-## (ArmySystem.fit_permille): the last row whose min_fit_permille it reaches.
-static func tier_of(repo: DataRepository, fit_permille: int) -> Dictionary:
-	var best: Dictionary = {}
-	for row: Dictionary in repo.army_formations:
-		if fit_permille >= int(row["min_fit_permille"]):
-			best = row
-	return best if not best.is_empty() else {"figures": 1, "slots": [Vector2.ZERO]}
+const TRIES := 32  ## ways out of the middle a figure of a crowd tries
+const LOOSE := 0.05  ## the most a figure stands off past its own room, a share of it
+const LEVEL := 0.2  ## nearer than this share of its room to abreast of another, or behind him, is level
 
 
-## Near representatives count active fit people, including a positive remainder.
-static func fit_tier(repo: DataRepository, fit: int, layout: String) -> Dictionary:
-	var n := BattleGroups.counts(fit, int(repo.bal("battle_group_size"))).size()
-	var parts := layout.split(":")
-	var slots := BattleFormation.slots(parts[0], n, int(parts[1]) if parts.size() == 2 else 1000)
-	return {"figures": n, "slots": slots, "line_slots": slots}
+## How many figures show `men` people: one per `battle_group_size`, a remainder its own.
+static func figures_of(repo: DataRepository, men: int) -> int:
+	return BattleGroups.counts(men, int(repo.bal("battle_group_size"))).size()
 
 
-## A tier's slots for `layout`: "line" its line_slots (one rank
-## abreast), else its block.
-static func slots_of(row: Dictionary, layout: String) -> Array:
-	var parts := layout.split(":")
-	if parts[0] in ["wedge", "diamond", "double_rank"] or parts.size() == 2:
-		return BattleFormation.slots(parts[0], int(row.get("figures", 1)), int(parts[1]) if parts.size() == 2 else 1000)
-	if layout == LINE and row.has("line_slots"):
-		return row["line_slots"]
-	return row.get("slots", [Vector2.ZERO])
-
-
-const BLOCK := "block"
-const LINE := "line"
-
-
-## The layout a regiment's piece stands in: its stance's `formation`
-## (data/battle/battle_stances.csv) once it stands (not marching), else the block.
-static func layout_of(repo: DataRepository, state: GameState, code: String) -> String:
-	if state == null or ArmyRoute.order_of(repo, state, code) == ArmySystem.ORDER_MARCH:
-		return BLOCK
-	var row: Dictionary = repo.battle_stances.get(BattleSystem.stance_of(state, code), {})
-	var layout := String(row.get("formation", BLOCK))
-	return layout if layout != "" else BLOCK
-
-
-## The slots in the model's own metres (x right, z toward the rear): each
-## slot's spacing units times the figure's own footprint — `extent` its half
-## width and half length — times `gap`, so horses stand a horse apart and
-## men a man apart; the ranks a further `depth` apart (army_art.csv
-## rank_depth: a man seen from the front hides the man behind him).
-static func offsets(row: Dictionary, extent: Vector2, gap: float, depth := 1.0, layout := BLOCK) -> PackedVector2Array:
+## Where the `count` figures of unit `code` stand round its middle, in the model's own metres
+## (x right, z toward the rear): no ranks and no files. The first stands in the middle; each next
+## walks out from it along each of TRIES ways to the first spot no other's room reaches, its room
+## `pitch` (across and back) loosened by up to LOOSE, and takes the nearest, a spot level with a
+## neighbour counting for more (`_level`). Drawn from the code alone, so a unit always
+## stands alike, and a figure lost or gained moves no other.
+static func crowd(code: String, count: int, pitch: Vector2) -> PackedVector2Array:
 	var out := PackedVector2Array()
-	for s: Vector2 in slots_of(row, layout):
+	var chance := RandomNumberGenerator.new()
+	chance.seed = code.hash()
+	for i in count:
+		var room := pitch * (1.0 + LOOSE * chance.randf())
+		var turned := chance.randf()
+		var spot := Vector2.ZERO
+		var nearest := INF
+		for t in TRIES:
+			var way := Vector2.from_angle(TAU * (turned + t) / TRIES)
+			var far := _clear(out, way, room, nearest)
+			if far >= nearest:
+				continue
+			var counted := far + _level(out, way * far, room)
+			if counted < nearest:
+				nearest = counted
+				spot = way * far
+		out.append(spot)
+	return out
+
+
+## How much farther than it is (metres) `spot` counts for being level with figures of `taken`
+## within two rooms: up to a room's diagonal for each it is straight abreast of or straight behind.
+static func _level(taken: PackedVector2Array, spot: Vector2, room: Vector2) -> float:
+	var out := 0.0
+	for other in taken:
+		var d := (spot - other).abs() / room
+		var off := minf(d.x, d.y)
+		if off < LEVEL and maxf(d.x, d.y) < 2.0:
+			out += (1.0 - off / LEVEL) * room.length()
+	return out
+
+
+## How far along `way` (a unit vector) from the middle `room` first holds none of `taken`;
+## given up at `most`.
+static func _clear(taken: PackedVector2Array, way: Vector2, room: Vector2, most: float) -> float:
+	var out := 0.0
+	var moved := true
+	while moved and out < most:
+		moved = false
+		for other in taken:
+			var d := (way * out - other).abs()
+			if d.x < room.x - 0.0001 and d.y < room.y - 0.0001:
+				# out past the side of its box this way leads to
+				var across := (other.x + signf(way.x) * room.x) / way.x if absf(way.x) > 0.0001 else INF
+				var back := (other.y + signf(way.y) * room.y) / way.y if absf(way.y) > 0.0001 else INF
+				out = minf(across, back)
+				moved = true
+	return out
+
+
+## `slots` (x to the figure's right, z to its rear, in figures) in the model's own metres: times the
+## figure's footprint (`extent` its half width and half length) times `gap`, the ranks a further
+## `depth` apart. The WAR ROOM's tin pieces stand in these (army_formations.csv).
+static func offsets(slots: Array, extent: Vector2, gap: float, depth := 1.0) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for s: Vector2 in slots:
 		out.append(Vector2(s.x * extent.x * 2.0 * gap, s.y * extent.y * 2.0 * gap * depth))
 	return out
 
@@ -68,7 +89,7 @@ static func rank_depth(art: Dictionary) -> float:
 	return float(d) if d != "" else 1.0
 
 
-## An arm's army_art.csv spacing, 1 when it names none: its files and ranks stand
+## An arm's army_art.csv spacing, 1 when it names none: its figures stand
 ## this share of the formation gap apart. A figure whose rest pose reaches wide
 ## for its height (a guard stance, a shield held out) closes up by it.
 static func spacing(art: Dictionary) -> float:
@@ -76,7 +97,7 @@ static func spacing(art: Dictionary) -> float:
 	return float(d) if d != "" else 1.0
 
 
-## The whole formation's half extents (model metres): the farthest slot plus
+## The whole piece's half extents (model metres): the farthest figure's place plus
 ## one figure's own half extent, each way.
 static func half_extent(offs: PackedVector2Array, extent: Vector2) -> Vector2:
 	var far := Vector2.ZERO
@@ -112,18 +133,19 @@ static func anims_of(root: Node) -> Array:
 	return out
 
 
-## A regiment's whole piece from its figure `scene` and its army_art.csv row
-## `art`, in formation `tier` with `gap` (Map3DLayerUnits' formation_gap): one
-## figure measured, then the FORMATION built round it (its node not yet in the
+## Unit `code`'s whole piece from its figure `scene` and its army_art.csv row
+## `art`, `figures` strong with `gap` (Map3DLayerUnits' formation_gap): one
+## figure measured, then the crowd built round it (its node not yet in the
 ## tree, no owner); null when the scene makes no Node3D.
-static func piece(repo: DataRepository, scene: PackedScene, art: Dictionary, tier: Dictionary,
-		gap: float, layout := BLOCK) -> Map3DPiece:
+static func piece(repo: DataRepository, scene: PackedScene, art: Dictionary, code: String, figures: int,
+		gap: float) -> Map3DPiece:
 	var one := scene.instantiate() as Node3D
 	if one == null:
 		return null
 	var span := Map3DUnits.model_size(one)
 	var ext := Map3DUnits.stand_extent(one)
-	var offs := offsets(tier, ext, gap * spacing(art), rank_depth(art), layout)
+	var pitch := Vector2(ext.x, ext.y * rank_depth(art)) * 2.0 * gap * spacing(art)
+	var offs := crowd(code, figures, pitch)
 	var node := build(scene, offs, one)
 	var anims := anims_of(node)
 	var half := half_extent(offs, ext)
@@ -133,14 +155,13 @@ static func piece(repo: DataRepository, scene: PackedScene, art: Dictionary, tie
 	b.anims = anims
 	b.figs = node.get_children()
 	b.slots = Array(offs).map(func(o: Vector2) -> Vector3: return Vector3(o.x, 0.0, o.y))
-	b.layout = layout
 	b.figures = offs.size()
 	b.height_m = span.y
 	b.head_m = Map3DUnitRig.head_m(repo, one, span.y)
 	b.half_w_m = maxf(half.x, half.y)
 	b.extent = half
 	b.figure_extent = ext
-	b.pitch = Vector2(ext.x, ext.y * rank_depth(art)) * 2.0 * gap * spacing(art)  # one slot unit across and back
+	b.pitch = pitch
 	b.lag_cap = repo.bal("map3d_march_lag_cap_share") * minf(ext.x, ext.y)
 	b.stand_deg = float(art.get("stand_deg", "0"))
 	b.size = float(art.get("size", "1"))
@@ -162,11 +183,10 @@ static func figure_of(repo: DataRepository, reg: Dictionary) -> String:
 
 
 ## A regiment's piece (piece) from its figure's model (army_models.tres, loaded once
-## and kept between views) and army_art.csv row, laid out `layout`; null for an
-## empty row or an arm with no model (a fleet).
-static func of_regiment(repo: DataRepository, reg: Dictionary, tier: Dictionary, gap: float,
-		layout := BLOCK) -> Map3DPiece:
-	if reg.is_empty() or slots_of(tier, layout).is_empty():
+## and kept between views) and army_art.csv row, `figures` strong; null for an
+## empty row, no figures or an arm with no model (a fleet).
+static func of_regiment(repo: DataRepository, reg: Dictionary, figures: int, gap: float) -> Map3DPiece:
+	if reg.is_empty() or figures <= 0:
 		return null
 	var model := figure_of(repo, reg)
 	var path := GameArt.path(GameArt.ARMY_MODELS, model)
@@ -175,7 +195,7 @@ static func of_regiment(repo: DataRepository, reg: Dictionary, tier: Dictionary,
 		Map3DWorldLoader.warn_once("units:" + path, "map3d units: no model at " + path)
 	if scene == null:
 		return null
-	var built := piece(repo, scene, repo.army_art.get(model, {}), tier, gap, layout)
+	var built := piece(repo, scene, repo.army_art.get(model, {}), String(reg.get("regiment_code", "")), figures, gap)
 	if built == null:
 		return null
 	var b := built.build

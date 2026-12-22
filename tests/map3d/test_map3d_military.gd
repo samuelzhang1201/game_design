@@ -8,6 +8,7 @@ const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 
 const SuiteData := preload("res://tests/suite_data.gd")
 const RunDir := preload("res://tests/run_dir.gd")
+const People := preload("res://tests/fixtures/military_people.gd")
 var _fixture := RunDir.dir("map3d_military").path_join("test_map3d_military_world.tscn")
 var _symbol_enter := 0.0
 var _symbol_leave := 0.0
@@ -302,22 +303,40 @@ func test_a_piece_no_longer_drawn_is_freed() -> void:
 	assert_true(units.has_piece(key), "back again, it is built anew")
 
 
+## A ghost shows the men the crown reckons, not the unit's own number.
+func test_a_ghost_is_as_strong_as_it_was_reckoned() -> void:
+	var v := _view()
+	v.set_military(true)
+	var foes: Array = session.kernel.state.foes.keys()
+	foes.sort()
+	var foe := String(foes[0])
+	var units := v._units as Map3DLayerUnits
+	for reckoned: Array in [[0, 1], [100, 1], [350, 4]]:  # men (0: nobody knows), figures
+		session.fixture(func(st: GameState) -> void:
+			Sighting.record(st, "unit:" + foe, Sighting.unit_entry(st, foe, "spy", int(reckoned[0]))))
+		units.refresh()
+		assert_eq((units._build.pieces[Sighting.GHOST_CODE + "unit:" + foe] as Map3DPiece).build.figures, int(reckoned[1]))
+
+
 ## The drawn set is cut once per change of the state it reads, not per camera
-## move — but a stance set on a stopped clock, with the
-## camera still and the day unchanged, still re-forms the piece (front line §2).
-func test_a_stance_set_on_a_stopped_clock_reforms_the_piece_with_the_camera_still() -> void:
+## move — but men lost on a stopped clock, with the camera still and the day
+## unchanged, still take a figure off the map, and its other figures stay where they stood.
+func test_men_lost_on_a_stopped_clock_take_a_figure_with_the_camera_still() -> void:
 	var v := _view()
 	v.set_military(true)
 	var r := _first_regiment()
 	var code := String(r["regiment_code"])
 	_look_at_regiment(v, r, 2500.0)
 	var units := v._units as Map3DLayerUnits
-	session.fixture(func(s: GameState) -> void: s.regiments[code]["order"] = ArmySystem.ORDER_STANDBY)
 	units.step(0.0)
-	assert_eq((units._build.pieces[code] as Map3DPiece).build.layout, Map3DFormation.BLOCK)
-	session.fixture(func(s: GameState) -> void: s.regiments[code]["stance"] = "hold")
+	var was: Array = (units._build.pieces[code] as Map3DPiece).build.slots
+	var size := int(session.kernel.data.bal("battle_group_size"))
+	session.fixture(func(s: GameState) -> void:
+		assert_false(People.move(session.kernel.data, s, code, "fit", "wounded", size, "one_figure").has("error")))
 	units.step(0.0)
-	assert_eq((units._build.pieces[code] as Map3DPiece).build.layout, Map3DFormation.LINE, "re-formed in line, no pan needed")
+	var now: Array = (units._build.pieces[code] as Map3DPiece).build.slots
+	assert_eq(now.size(), was.size() - 1, "a figure fewer, no pan needed")
+	assert_eq(now, was.slice(0, now.size()), "the rest keep their places")
 
 
 ## A standing piece keeps its facing when the camera moves:

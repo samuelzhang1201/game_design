@@ -120,14 +120,14 @@ static func courier(moving: bool, clock_running: bool) -> String:
 	return COURIER_GALLOPING if moving and clock_running else COURIER_WAITING
 
 
-## A mounted commander standing with his piece (its `action` and `layout`): he
+## A mounted commander standing with his piece (its `action`, whether it is `in_battle`): he
 ## commands a battle block that fights; he stands while his men stand or in a
 ## battle block's stand-off; marching, he gallops ahead of cavalry (`gallops`)
 ## and walks ahead of foot.
-static func commander(action: String, layout: String, gallops: bool, fight: bool = false) -> String:
-	if layout == "physical_groups" and fight:
+static func commander(action: String, in_battle: bool, gallops: bool, fight: bool = false) -> String:
+	if in_battle and fight:
 		return COMMANDER_FIGHTING
-	if action != "MARCH" or layout == "physical_groups":
+	if action != "MARCH" or in_battle:
 		return COMMANDER_STANDING
 	return COMMANDER_GALLOP if gallops else COMMANDER_WALK
 

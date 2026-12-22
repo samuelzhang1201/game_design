@@ -425,8 +425,7 @@ func _fill_left() -> void:
 ## count (the formation) and the arms with their heads (the row).
 func _left_state() -> Array:
 	return [ArmyRoute.order_of(session.kernel.data, session.kernel.state, _code),
-		WarFolio.figures(session.kernel.data, session.kernel.state, _code), WarFolio.arms_of(session.kernel.data, session.kernel.state, _code),
-		Map3DFormation.layout_of(session.kernel.data, session.kernel.state, _code)]
+		WarFolio.figures(session.kernel.data, session.kernel.state, _code), WarFolio.arms_of(session.kernel.data, session.kernel.state, _code)]
 
 
 ## The clock runs under the folio: a new order replays the current drill, a new

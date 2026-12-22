@@ -117,7 +117,7 @@ func test_an_exact_regiment_stands_its_figures_at_their_statures() -> void:
 			break
 	assert_false(reg.is_empty(), "the suite has an infantry regiment")
 	var built := Map3DFormation.of_regiment(repo, reg,
-		{"slots": [Vector2(0, 0), Vector2(1, 0), Vector2(2, 0)]}, 1.0)
+		3, 1.0)
 	var spread := repo.bal("map3d_march_stature_spread")
 	var figs: Array = built.build.figs
 	for i in figs.size():

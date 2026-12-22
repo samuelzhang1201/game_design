@@ -536,8 +536,8 @@ func test_physical_rounded_formation_envelope_uses_actual_rows() -> void:
 	var radius: int = repo.unit_footprints.infantry.radius_m
 	# A three-slot line at 45 degrees: +/-1944/sqrt(2) = +/-1374.6 rounds to +/-1375.
 	var rows: Array = []
-	for slot: Vector2 in BattleFormation.slots("line", 3):
-		var offset := (Vector2(-1, 1).normalized() * slot.x * pitch).round()
+	for x: int in [-1, 0, 1]:
+		var offset := (Vector2(-1, 1).normalized() * x * pitch).round()
 		rows.append({"x_m": int(offset.x), "y_m": int(offset.y)})
 	assert_eq(rows, [{"x_m": 1375, "y_m": -1375}, {"x_m": 0, "y_m": 0},
 		{"x_m": -1375, "y_m": 1375}])

@@ -6,7 +6,7 @@ extends RefCounted
 ## tilted to the seat's plane, so the quad is too — depth-tested so the figures
 ## draw over it. Its look is `scenes/map3d/materials/unit_select_glow.tres`
 ## (+ `unit_select_glow.gdshader`); its size is balance map3d_unit_glow_ratio ×
-## the formation's half EXTENT, an ellipse (a line of four is long and thin),
+## the piece's half EXTENT, an ellipse (a line of four is long and thin),
 ## so it stays inside the footprint the seat raised the piece clear of and
 ## never cuts into a slope (the grid is draped on the heightmap, see `place`). The band is narrow: `map3d_unit_glow_inner` to
 ## `map3d_unit_glow_peak`, set per piece as instance uniforms.

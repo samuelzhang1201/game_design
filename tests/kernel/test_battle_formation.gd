@@ -3,17 +3,13 @@ const SuiteData := preload("res://tests/suite_data.gd")
 ## Formations are retired in ordinary play — no order is
 ## accepted, no saved deployment adds a combat factor, old records still load.
 
-func test_four_shapes_preserve_figures() -> void:
-	var formation: GDScript = load("res://scripts/kernel/battle_formation.gd")
-	if formation == null:
-		return
-	for shape: String in ["line", "wedge", "diamond", "double_rank"]:
-		var slots: Array = formation.slots(shape, 9)
-		assert_eq(slots.size(), 9, shape)
-		var unique := {}
-		for slot: Vector2 in slots:
-			unique[slot] = true
-		assert_eq(unique.size(), 9, shape + " has no overlap")
+func test_groups_are_seeded_in_two_ranks_none_on_another() -> void:
+	for figures: int in [1, 2, 9, 10]:
+		var seen := {}
+		for slot: Vector2 in BattleFormation.slots(figures):
+			seen[slot] = true
+			assert_has([0.0, 1.0], slot.y)
+		assert_eq(seen.size(), figures)
 
 func test_distant_opposite_columns_do_not_flank_without_group_contact() -> void:
 	var repo := SuiteData.repo()
