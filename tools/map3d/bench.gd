@@ -190,6 +190,11 @@ func _ready() -> void:
 			if kv.size() == 2:
 				session.kernel.data.balance[kv[0]] = float(kv[1])
 	GameShell.stepwise_overlays = false
+	# everything GameRoot reads on worker threads is in before it is made: with the overlays
+	# made all at once, its _ready would block the main thread on those loads, and can hang there
+	BootLoads.start(session.kernel.data, GameShell.OVERLAY_SCENES)
+	while BootLoads.loading() or not Map3DWorldLoader.is_ready(Map3DView.scene_path_for(session.kernel.data.map_id)):
+		await get_tree().process_frame
 	var root := (load("res://scenes/game_root.tscn") as PackedScene).instantiate() as GameRoot
 	_root = root
 	add_child(root)
