@@ -48,6 +48,7 @@ placeholders and checks are in `docs/design/I18N.md`.
 | courier | 信使 | |
 | preacher | 布道者 | |
 | guild / charter | 行会 / 特许状 | |
+| guildmaster | 行会会长 | |
 | knight / the knighting | 骑士 / 受封骑士 | |
 | Brotherhood of the Sheaf | 麦束兄弟会 | |
 | great seal | 国玺 | "under the great seal": 加盖国玺 |

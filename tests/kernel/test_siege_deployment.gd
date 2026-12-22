@@ -188,36 +188,96 @@ func test_completed_deployment_with_no_column_present_cannot_blockade_or_capture
 	SiegeSystem.settle_day(repo, s)
 	assert_eq(int(SiegeSystem.record_of(s, host).get("days", 0)), days)
 
-func test_routing_an_outer_camp_is_a_field_victory_not_a_breach_of_the_town() -> void:
+## A storm goes for the camp in its way before the town behind it: the seat is not in that
+## battle, a rout of the camp takes nothing, and the storm is owed again.
+func test_a_storm_breaks_an_outer_camp_before_the_town_behind_it() -> void:
 	var at := Play.town_m(repo, town)
 	var outer := String(Play.land_regiments(repo)[1])
 	Play.place(repo, s, outer, at + Vector2i(12000, 0), ArmySystem.ORDER_GARRISON)
 	s.regiments[outer]["camp_town"] = town
-	Play.place(repo, s, first, at + Vector2i(15000, 0), ArmySystem.ORDER_GARRISON)
+	Play.place(repo, s, first, at + Vector2i(17000, 0), ArmySystem.ORDER_GARRISON)
 	EnemyAi.step_day(repo, s)
 	assert_eq(s.ai_hosts[host]["mode"], "SIEGE")
 	assert_eq(BattleContacts.town_contact(repo, s, town, first), "", "the attacker has not reached the town's actual defences")
+	_only_tier("defender_routed")
+	assert_eq(BattleSystem.settle_day(repo, s), [], "camp and column stay apart until a storm is owed")
+	SiegeSystem.settle_day(repo, s, [])
 	SiegeRecord.ensure_for(repo, s, host)["assault"] = 1
-	var rout: Dictionary = {}
-	for row: Dictionary in repo.battle_outcomes:
-		if String(row["tier"]) == "defender_routed":
-			rout = row.duplicate(true)
-	rout["eff_min"] = 0
-	rout["eff_max"] = 1000
-	repo.battle_outcomes = [rout]
+	SiegeRecord.ensure_for(repo, s, host)["assault_due"] = 1
+	s.day += 1
 	var events := BattleSystem.settle_day(repo, s)
-	var rounds := 0
-	for event: Dictionary in events:
-		if String(event.get("kind", "")) == "round":
-			rounds += 1
-			assert_eq(String(event["tier"]), "defender_routed")
-			assert_eq(String(event["town"]), "", "a camp skirmish is not a wall assault")
-	assert_eq(rounds, 1)
+	var rounds: Array = events.filter(func(e: Dictionary) -> bool: return e.get("kind", "") == "round")
+	assert_eq(rounds.size(), 1)
+	if rounds.is_empty(): return
+	assert_eq(String(rounds[0]["town"]), town, "the camp is stormed as part of the town")
+	assert_eq(rounds[0]["def"], [outer], "the seat behind it is not in the battle")
+	assert_gt(int(rounds[0]["results"][outer]["dead"]) + int(rounds[0]["results"][outer]["wounded"]), 0, "the camp loses men")
 	assert_true(guard in EnemyAi.garrison_of(repo, s, town), "the town's own defender still holds")
 	var siege_events := SiegeSystem.settle_day(repo, s, events)
 	assert_true(siege_events.filter(func(e: Dictionary) -> bool: return e.get("kind", "") == "siege_fallen").is_empty())
 	assert_true(EnemyTargets.target_held(repo, s, "town", town))
 	assert_lt(int(SiegeSystem.record_of(s, host).get("progress", 0)), 1000)
+	assert_eq(int(SiegeSystem.record_of(s, host).get("assault", 0)), 1, "and the storm goes on tomorrow")
+
+
+## Every column stationed round the town goes in the same day, wherever its camp lies, and each
+## reaches a defender; the last defender's rout then takes the town.
+func test_the_columns_of_a_host_storm_together_and_take_the_town() -> void:
+	var at := Play.town_m(repo, town)
+	EnemyAi.step_day(repo, s)
+	assert_eq(s.ai_hosts[host]["mode"], "SIEGE")
+	Play.place(repo, s, first, at + Vector2i(15000, 0), ArmySystem.ORDER_GARRISON)
+	Play.place(repo, s, late, at + Vector2i(-9000, 9000), ArmySystem.ORDER_GARRISON)
+	SiegeRecord.ensure_for(repo, s, host)["assault"] = 1
+	_only_tier("defender_routed")
+	var events := BattleContacts.prepare_day(repo, s)
+	assert_eq(events.filter(func(e: Dictionary) -> bool: return e["kind"] == "start").size(), 1, "one battle")
+	var battle := BattleSystem.battle_of(s, guard)
+	assert_eq(String(battle.get("town", "")), town)
+	assert_eq((battle.get("att", []) as Array).size(), 2, "both columns are in it")
+	for code: String in battle.get("att", []):
+		var hits := BattleRanged.counts(repo, s, battle, code, "", {}, true, true)
+		assert_gt(int(hits["firing"]) + int(hits["melee"]), 0, code + " has reached the defenders")
+	assert_true(BattleGroups.placement(repo, s, battle).ok, "no rows overlap")
+	var fought := BattleSystem.settle_day(repo, s)
+	var fallen := SiegeSystem.settle_day(repo, s, fought).filter(
+		func(e: Dictionary) -> bool: return e.get("kind", "") == "siege_fallen")
+	assert_eq(fallen.size(), 1, "the rout of its last defender takes the town")
+
+
+## In a storm the foes in reach cost a unit men as battle_storm_press_permille of their share,
+## never as more than all of them; the same battle in the field costs it their share alone.
+func test_a_storm_costs_more_men_than_a_field_battle() -> void:
+	EnemyAi.step_day(repo, s)
+	Play.place(repo, s, first, Play.town_m(repo, town) + Vector2i(15000, 0), ArmySystem.ORDER_GARRISON)
+	SiegeRecord.ensure_for(repo, s, host)["assault"] = 1
+	BattleContacts.prepare_day(repo, s)
+	var battle := BattleSystem.battle_of(s, guard)
+	assert_eq(String(battle.get("town", "")), town)
+	for side: String in BattleSystem.SIDES:
+		var code := String(battle[side][0])
+		var reaching := BattleRanged.incoming_permille(repo, s, battle, side, code)
+		assert_between(reaching, 1, 499, "only part of the foes reach it")
+		battle["town"] = ""
+		var field := int(BattleSystem.combat_context(repo, s, battle, side, code, true)["loss_permille"])
+		battle["town"] = town
+		assert_gt(field, 0)
+		repo.balance["battle_storm_press_permille"] = 2000
+		assert_almost_eq(int(BattleSystem.combat_context(repo, s, battle, side, code, true)["loss_permille"]), field * 2, 1)
+		repo.balance["battle_storm_press_permille"] = 1000000
+		assert_almost_eq(int(BattleSystem.combat_context(repo, s, battle, side, code, true)["loss_permille"]) * reaching,
+			field * 1000, 1000, "never more than the whole force")
+
+
+## Every round of this test is tier `tier`.
+func _only_tier(tier: String) -> void:
+	for row: Dictionary in repo.battle_outcomes:
+		if String(row["tier"]) == tier:
+			var only := row.duplicate(true)
+			only["eff_min"] = 0
+			only["eff_max"] = 1000
+			repo.battle_outcomes = [only]
+			return
 
 func test_a_column_held_in_a_field_battle_cannot_remotely_occupy_the_empty_town() -> void:
 	# an undefended town stays undefended: no militia rises (test_siege_militia's)

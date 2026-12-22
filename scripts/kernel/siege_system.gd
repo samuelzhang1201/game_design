@@ -11,9 +11,9 @@ extends RefCounted
 ##
 ## A = the besiegers' columns at the town, ArmyPower.power "attack"; D = the
 ## garrison's ArmyPower.power "defend" (the town's works are inside it). Every
-## siege_assault_days days of siege the host STORMS the town: the assault is the
-## ordinary town battle, let through BattleSystem by the record's
-## `assault` flag (assault_armed); each of its rounds moves the siege by its tier's `siege`
+## siege_assault_days days of siege the host STORMS the town: the assault is one
+## battle at the town, which SiegeStorm sends its columns into while the record's
+## `assault` flag is up; each of its rounds moves the siege by its tier's `siege`
 ## column (data/battle/battle_outcomes.csv). At 1000, or with the garrison slain to the
 ## last man, the town falls — at the MANOR level (capture): the province, its
 ## border and its capital never move. Whole numbers, host code order, no random
@@ -278,7 +278,8 @@ static func attack_power(repo: DataRepository, state: GameState, town: String) -
 
 
 ## Occupation uses the same physical gate reach as a real town assault: a
-## stationed column of `hosts`, or a stationed unit of `units`, within it.
+## stationed column of `hosts`, or a stationed unit of `units`, within it, or
+## storming the town with a row at its walls (SiegeStorm.at_walls).
 static func _at_gate(repo: DataRepository, state: GameState, town: String, hosts: Array, units: Array = []) -> bool:
 	var codes: Array = []
 	for h: String in hosts:
@@ -287,7 +288,8 @@ static func _at_gate(repo: DataRepository, state: GameState, town: String, hosts
 		if state.regiments.has(c) and ArmySystem.fit_count(repo, state, c) > 0:
 			codes.append(c)
 	for c: String in codes:
-		if deployed_at(repo, state, c, town) and BattleContacts.town_contact(repo, state, town, c) == town:
+		if deployed_at(repo, state, c, town) and (BattleContacts.town_contact(repo, state, town, c) == town
+				or SiegeStorm.at_walls(repo, state, town, c)):
 			return true
 	return false
 
@@ -354,7 +356,9 @@ static func news(events: Array) -> Array:
 ##     first opened it — and a reserve beside its main host adds its columns): the town no longer the
 ##     crown's → the besiegers WITHDRAW (no progress, no capture); today's
 ##     assault rounds (a tier `repulsed`: less siege_assault_fail_permille,
-##     never below 0; `breach`, or the besiegers keeping the field: 1000); the
+##     never below 0; `breach`, or the besiegers keeping the field: 1000, but
+##     while a defender is still on its feet neither is one, and the storm is
+##     owed again tomorrow);
 ##     a defended town falls at 1000; with no fit defenders left a real
 ##     column must reach its gate to occupy it (no progress); else the day's gain,
 ##     and every siege_assault_days days an assault is owed, armed for
@@ -743,6 +747,9 @@ static func _siege_day(repo: DataRepository, state: GameState, lead: String, id:
 	var a := _assault_day(repo, state, town, hosts, units, battle_events)
 	if bool(a["fought"]):
 		rec["assault_due"] = 0
+	if bool(a["breach"]) and __holds_out(repo, state, town):
+		a["breach"] = false
+		rec["assault_due"] = 1
 	if bool(a["breach"]):
 		progress = 1000
 	elif int(a["checks"]) > 0:
@@ -944,6 +951,15 @@ static func _assault_day(repo: DataRepository, state: GameState, town: String, h
 		elif kind == "end" and String(e["winner"]) == side:
 			out["breach"] = true
 	return out
+
+
+## Whether `town` still has a defender on its feet: fit men, and not leaving the field.
+## The rout of the others is no breach then, and the storm goes on against the rest.
+static func __holds_out(repo: DataRepository, state: GameState, town: String) -> bool:
+	return defenders_of(repo, state, town).any(func(code: String) -> bool:
+		var e := Units.record(state, code)
+		return ArmySystem.fit_count(repo, state, code) > 0 and not bool(e.get("battle_retreat", false)) \
+			and int(e.get("disengaging", 0)) == 0)
 
 
 ## The side ("att" / "def") of a battle event the besiegers fought on; ""

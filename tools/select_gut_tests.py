@@ -103,7 +103,12 @@ def comments_only(path, base, cwd=ROOT):
 
 
 def gut_relevant_paths(base, cwd=ROOT):
-    return [path for path in changed_paths(base, cwd) if not comments_only(path, base, cwd)]
+    paths = changed_paths(base, cwd)
+    read = [path for path in paths if Path(path).suffix in {'.py', *COMMENTS}]
+    if read:
+        # A checkout without the base's files (CI's) gets them here in one request; comments_only would ask file by file.
+        subprocess.run(['git', 'diff', '--shortstat', '--no-renames', base, '--', *read], cwd=cwd, check=True, stdout=subprocess.DEVNULL)
+    return [path for path in paths if not comments_only(path, base, cwd)]
 
 
 def functional_categories():

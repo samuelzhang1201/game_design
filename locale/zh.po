@@ -5992,7 +5992,7 @@ msgid "data.ledger_action.trade_gold.goods_buy.0.label"
 msgstr "买入 {gold} 金的民用物资"
 
 msgid "data.ledger_action.trade_route.trade_route_set.0.hint"
-msgstr "只停收过路税——与该王国的关系不受影响；目前尚无外交。"
+msgstr "停收这条商路的过路税。该国邦交下降，行会会长对王室的好感也降低。"
 
 msgid "data.ledger_action.trade_route.trade_route_set.0.label"
 msgstr "关闭商路"
