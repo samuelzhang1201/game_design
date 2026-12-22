@@ -3,21 +3,6 @@ extends RefCounted
 
 const TONES := ["respectful", "neutral", "curt", "flattering", "threatening", "dismissive"]
 
-## The legacy parse reply: {actions, court_reaction} only.
-static func parse(json_text: String, data: DataRepository) -> Dictionary:
-	var fail := func(msg: String) -> Dictionary:
-		return {"ok": false, "error": msg, "actions": [], "court_reaction": _neutral()}
-	var parsed = JSON.parse_string(json_text)
-	if parsed == null or not parsed is Dictionary:
-		return fail.call("not valid JSON")
-	var acts := _parse_actions(parsed.get("actions", []), data)
-	if not acts["ok"]:
-		return fail.call(acts["error"])
-	var cr := _parse_reaction(parsed.get("court_reaction", null), data)
-	if not cr["ok"]:
-		return fail.call(cr["error"])
-	return {"ok": true, "error": "", "actions": acts["actions"], "court_reaction": cr["reaction"]}
-
 ## The two-part order reply. Per-impact faults are
 ## reported in world_rejected, never fatal; malformed JSON or an unknown
 ## action still fails the whole reply. The flat legacy shape (actions at the
@@ -53,7 +38,7 @@ static func parse_order(json_text: String, data: DataRepository, state: GameStat
 			else:
 				world.append(checked)
 	# An empty reply (no words, no actions, no impacts) is not an error: the
-	# screens fall back to "So noted." — the same as a legacy no-action parse.
+	# screens fall back to "So noted."
 	return {"ok": true, "error": "", "narrative": narrative, "actions": acts["actions"],
 		"world": world, "world_rejected": world_rejected, "court_reaction": cr["reaction"]}
 
