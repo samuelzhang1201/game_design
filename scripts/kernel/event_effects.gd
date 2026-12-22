@@ -189,6 +189,17 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				# (a prisoner let out of the cells).
 				(state.event_state["flags"] as Array).erase(p[1])
 				results.append({"kind": "clear_flag", "flag": p[1]})
+			"learn":
+				# learn:<who>:<fact>:<credibility> — a person is told a fact of
+				# the realm (KnowledgeBase). One who already holds it more surely
+				# keeps that.
+				var told := _resolve(p[1], state)
+				if told == "" or not state.knowledge.has(p[2]):
+					push_error("EventEffects: no such person or fact: " + op)
+					continue
+				var sure := maxf(float(p[3]), KnowledgeBase.credibility_of(state, told, p[2]))
+				KnowledgeBase.learn(state, told, p[2], sure)
+				results.append({"kind": "learn", "character_id": told, "fact": p[2], "credibility": sure})
 			"leave_court":
 				# leave_court:<who>:<reason> — a person goes from the court: the
 				# council seat they hold falls vacant and no place of the court

@@ -4975,9 +4975,9 @@ above, cold slate blue with the comet in pale ochre [C-SCENE]
 ---
 
 
-### 8.6 第零章 · 卢顿之约（`V-35`~`V-57`，2026-09-21）
+### 8.6 第零章 · 卢顿之约（`V-35`~`V-60`，2026-09-21）
 
-> 序章（`game_story/chapter_0/chapter_0_events.md`）21 个节拍 `V-35`~`V-55` 一图一条，八个变体（`c0_06p`、`c0_12p`、`c0_13k`、`c0_14p`、`c0_14l`、`c0_14lh`、`c0_15p`、`c0_16p`）共用原拍的图，`c0_06m`（总管的账本）共用 C0-05 的 `V-42`；`V-56` 是战事节拍 `war_01`（`game_story/chapter_0/war_events.md`，由 `DefeatSystem` 在丢城时排期，不在序章链上）；`V-57` 是袭扰离境后的战事节拍，`war_02t`、`war_02l`、`war_02e` 三个变体共用一图（`WarBeats` 排期）。`assets/imagegen/event_art.csv` 把编号接回 `event_id`。
+> 序章（`game_story/chapter_0/chapter_0_events.md`）21 个节拍 `V-35`~`V-55` 一图一条，八个变体（`c0_06p`、`c0_12p`、`c0_13k`、`c0_14p`、`c0_14l`、`c0_14lh`、`c0_15p`、`c0_16p`）共用原拍的图，`c0_06m`（总管的账本）共用 C0-05 的 `V-42`；`V-56` 是战事节拍 `war_01`（`game_story/chapter_0/war_events.md`，由 `DefeatSystem` 在丢城时排期，不在序章链上）；`V-57` 是袭扰离境后的战事节拍，`war_02t`、`war_02l`、`war_02e` 三个变体共用一图（`WarBeats` 排期）。第二幕开场：`V-58` 是新年议会，C0-20 的八个变体和 `c0_20k`、`c0_20kc` 共用；`V-59` 是西境集结（`c0_21`、`c0_21s`）；`V-60` 是公主归来（`c0_22`）；这三张尚未出图。`assets/imagegen/event_art.csv` 把编号接回 `event_id`。
 >
 > **画布是 `[C-EVENT]` 而不是 `[C-SCENE]`**：事件图在会见窗（`%AudienceWindow`，760×500 设计像素）顶端横幅里显示，所以构图是宽带，主体居中，上下留空。装进 `assets/2D/events/illustrations/<event_id>.png`，1280×533。
 >
@@ -5239,6 +5239,40 @@ among trees in the middle distance, trampled tracks in the barley behind them, t
 people seen from behind in the near foreground running for the cover of a hedge, empty
 saddlebags and no baggage, no banners, no bodies, no blood, high pale morning light with
 long cloud shadows on the fields, uneasy and still [C-EVENT]
+```
+
+#### `V-58` 新年议会 · The New Year's Council
+```
+[S] a vaulted stone council hall on a cold bright morning in early spring, a long oak table
+with one tall chair standing empty, a European queen of thirty-six in a close-fitted deep red
+gown, her hair entirely hidden under a white linen wimple with a narrow gold fillet, just
+come in at a small side door with a closed account book under her arm, composed and
+standing very still, at the near end of the table a gaunt stooped lord of seventy-one in a
+long dark brown furred gown and a soft cap, one hand flat on the oak, the other councillors
+seated and turning their heads towards the door, nothing written anywhere, pale slanting
+window light, formal and uncertain [C-EVENT]
+```
+
+#### `V-59` 西境集结 · The Muster in the West
+```
+[S] a close view across a long oak council table by candlelight, five plain ribbons of five
+different colours laid side by side on the wood, a wiry sallow man of thirty-seven with lank
+black hair to the jaw, in an unremarkable brown hooded cloak over a grey doublet, setting
+down the last of them, a weather-beaten knight of forty-five with short iron-grey hair, a
+cropped beard and an old white scar through one eyebrow, in a padded oxblood arming coat
+over mail, leaning in with his fists on the table, a few new blank silver coins beside the
+ribbons, nothing written anywhere, no map, deep shadow behind them, quiet and grave [C-EVENT]
+```
+
+#### `V-60` 公主归来 · The Princess Comes Home
+```
+[S] a stone war room with tall windows at the end of a grey spring day, a young white
+European woman of nineteen with fair sun-touched skin and close-cropped black curls, in a
+short dark green riding cotehardie over hose and muddy calf boots, standing at a table with
+a painted map of hills and rivers on it, pulling on her gloves and looking straight at the
+viewer, behind her a gaunt stooped lord of seventy-one in a long dark brown furred gown,
+seated in a carrying chair with his eyes lowered away from her, the other chairs already
+empty and pushed back, nothing written anywhere, cool window light, unspoken grief [C-EVENT]
 ```
 
 ## 9. UI 框架件 `U-`
