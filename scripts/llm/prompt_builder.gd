@@ -87,7 +87,7 @@ tone is one of respectful|neutral|curt|flattering|threatening|dismissive.%s
 Current tick: %d.""" % [catalog, ids, event_ctx + promise_rule, report.tick]
 	return {"system": system, "user": player_text}
 
-## The model's language (I18N.md §1, step 23b): its narrative and reasons
+## The model's language (I18N.md §6): its narrative and reasons
 ## are model text, kept as written, so they are asked for in the language the
 ## player reads now (TranslationServer's locale, named in English for the
 ## model). Codes, paths and tones stay as the catalog gives them.

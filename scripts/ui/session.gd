@@ -26,20 +26,20 @@ extends Node
 
 const PROVIDES := &"session"
 
-## A headline for the news bar (NewsTicker, which GameRoot owns).
+## A headline for the news bar (NewsTicker, which GameShell owns).
 signal news_published(text: String)
 ## The TopBar's MENU button asks for the pause menu; GameRoot shows it.
 signal menu_requested
 ## The TopBar's Crown asks for the realm's card in the facts column.
 signal realm_card_requested
-## An army's order menu asks for its regiment's battle view; GameRoot opens it.
+## An army's order menu asks for its regiment's battle view; ShellBattles opens it.
 signal battle_view_requested(regiment: String)
 
 ## The running kernel.
 var kernel: Kernel
 ## The play clock: speed, holds, the day's progress (PlayClock).
 var clock: PlayClock
-## The day a headline published now is dated (NewsDate.day): GameRoot pins the
+## The day a headline published now is dated (NewsDate.day): ShellDay pins the
 ## day that ended while it tells what that day's end brought; -1 otherwise.
 var news_day := -1
 ## Which councillors have been heard this tick (WaxSeal.hear): the tick, the
@@ -59,7 +59,7 @@ var save_path := "user://save.json"
 
 ## Tests only (a test's session turns it on: tests/session_test.gd): every
 ## `send` pumps at once, so a screen's test can read the state right after a
-## click, as before the queues.
+## click.
 ## The game itself always pumps once a frame; tests of the queue's own timing
 ## turn this off (tests/ui/test_game_queue.gd). scripts/ never sets it.
 var pump_on_send := false
@@ -224,7 +224,7 @@ func __deliver(kind: StringName, args: Array) -> void:
 		else:
 			list.erase(entry)
 
-## The kernel's events. The clock's part comes first (a decision holds it, an
+## The kernel's events. The clock's part comes first (a decision holds it, a
 ## kernel error holds it, a reign resets it), then the registered handlers.
 func __event(kind: StringName, payload: Variant) -> void:
 	match kind:

@@ -14,7 +14,7 @@ extends Control
 var session: Session
 
 signal closed
-## A decree was given (Decree or Send again): the kernel's try_execute's result.
+## A decree was given (Decree or Send again): the result of the kernel's try_execute.
 signal decreed(result: Dictionary)
 
 const ROW := preload("res://scenes/panels/law_row.tscn")

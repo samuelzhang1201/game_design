@@ -1,14 +1,12 @@
 class_name MapLettering
 extends RefCounted
-## Kingdom names set like printed map lettering — shared by the 2D map
-## (WorldMapView) and the 3D map's HUD (Map3DHudLabels), so the two
-## letter a realm the same way: blackletter in the name's own case
+## Kingdom names set like printed map lettering, for the 3D map's HUD
+## (Map3DHudLabels): blackletter in the name's own case
 ## (UiPalette.map_label_font), map_label_tracking between the glyphs, in the
 ## coast ink at map_label_alpha.
 
 
-## Ink, not gold (after docs/references/mapSample.jpg:
-## realm names are set in dark serif capitals over the wash).
+## Ink, not gold: a printed map sets its realm names in dark ink over the wash.
 static func ink(repo: DataRepository) -> Color:
 	if MapPalette.war_table(repo) and repo.terrain_palette.has("map_label_ink_table"):
 		return TerrainPaint.palette_color(repo, "map_label_ink_table", TerrainPaint.FALLBACK)
@@ -17,10 +15,9 @@ static func ink(repo: DataRepository) -> Color:
 	return color
 
 
-## A faint parchment halo under the ink (look route Phase 4):
-## under Forward+ and the new grade the ground went darker and the dark ink
-## sank into it; the ink stays ink and the
-## halo lifts it — terrain_palette map_label_halo at map_label_halo_alpha.
+## A faint parchment halo under the ink: the dark ink sinks into the 3D map's
+## dark ground, and the halo lifts it — terrain_palette map_label_halo at
+## map_label_halo_alpha.
 static func halo(repo: DataRepository) -> Color:
 	if MapPalette.war_table(repo) and repo.terrain_palette.has("map_label_halo_table"):
 		# its alpha is the row's own (#rrggbbaa)

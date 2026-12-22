@@ -2,9 +2,9 @@ class_name WarTable
 extends RefCounted
 ## THE WAR TABLE: the oak, the map's vellum sheet, the
 ## steward's pinned report. The screens carry them in their scenes
-## (scenes/screens/court.tscn, conversation.tscn); what is left here is the paper
-## column's live work (ink_column, fit_report) and the paper styles the unconverted
-## pieces still make in code.
+## (scenes/screens/court.tscn, conversation.tscn); here are the paper
+## column's live work (ink_column, fit_report) and the paper styles for a
+## piece made in code.
 
 ## Seeds for each surface's deckle (presentation only).
 const SEED_SHEET := 11
@@ -14,8 +14,7 @@ const SEED_TAG := 41
 
 ## The map's vellum sheet and the steward's report: the scenes' own looks
 ## (assets/2D/ui/war_table/styles/, edited in the editor), a fresh copy each,
-## for a piece that makes one in code (the landing's print, the WAR ROOM's
-## card roll).
+## for a piece that makes one in code (the landing's print).
 const SHEET_PATH := "res://assets/2D/ui/war_table/styles/map_sheet.tres"
 const REPORT_PATH := "res://assets/2D/ui/war_table/styles/report_paper.tres"
 
@@ -92,7 +91,7 @@ static func _ink_control(c: Control) -> void:
 ## A small paper (the news slip, the seal's tag): no pin, no tilt.
 static func slip_style(margin: float, p_seed: int) -> PaperStyle:
 	var s := PaperStyle.make("paper", margin, p_seed)
-	# a small paper: the art's middle only (its ruled rim read as bars), and
+	# a small paper: the art's middle only (its ruled rim reads as bars), and
 	# a shadow that stays close to it
 	s.uv_inset = Vector2(0.12, 0.08)
 	s.shadow_soft = 2.0
@@ -109,8 +108,8 @@ static func paper_theme() -> Theme:
 	t.set_color("font_color", "LinkButton", UiPalette.ink("rubric"))
 	# A tooltip floats OFF the paper, in the dark chip every tooltip wears —
 	# but Godot looks its label up through the hovered control's theme first,
-	# and TooltipLabel falls back to Label, so the paper's ink above drew it
-	# dark on dark.
+	# and TooltipLabel falls back to Label, so the paper's ink above would
+	# draw it dark on dark.
 	t.set_color("font_color", "TooltipLabel", UiPalette.TEXT_SOFT)
 	return t
 

@@ -4,9 +4,6 @@ extends Control
 ## (LAWS is its own screen, LawsScreen): a
 ## titled two-column table of kernel truth (metrics and office holders),
 ## refreshed live on each new kernel revision while visible.
-##
-## MILITARY is no longer one of them: it is a map
-## layer plus the host in the screen's left column, so it never dims the map.
 
 ## This view's session: the nearest provider above it, found once as the view
 ## enters the tree (Session.of). A node used before it enters is handed it.

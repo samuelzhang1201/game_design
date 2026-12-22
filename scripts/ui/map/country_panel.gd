@@ -3,10 +3,10 @@ extends VBoxContainer
 ## The hovered kingdom's basic facts, shown in a screen's left column while
 ## the cursor is over that country's terrain.
 ##
-## It overlays whatever the column normally holds — the minister on the
-## conversation stage, the dashboard in court — and gets out of the way the
+## It overlays what the open column holds — the host, the realm's card, the
+## Manor Master — and gets out of the way the
 ## moment the cursor leaves, so nothing is lost and the column needs no extra
-## room. `attach` wires it to a panel and a map; the host screen decides what
+## room. `attach` puts it in a column, `follow` on a map; the host screen decides what
 ## it covers (a card the player CLICKED outranks the
 ## country the cursor happens to be over, so the screen orders the column).
 ##
@@ -27,9 +27,8 @@ var _realm_values: Dictionary = {}
 var _rows: VBoxContainer
 var _swatch: ColorRect
 var _shown_code := ""
-## How many provinces had changed hands when the card was last drawn. The
-## demo key flips the province under the cursor, so the card would otherwise
-## still be reading the counts from before the conquest it just triggered.
+## How many provinces had changed hands when the card was last drawn: a
+## conquest redraws the card of a country still under the cursor.
 var _shown_version := -1
 
 

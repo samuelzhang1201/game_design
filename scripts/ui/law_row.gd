@@ -50,7 +50,7 @@ func _ready() -> void:
 ## row of its group (`titled`) with the scene's gap above it when another group
 ## stands before it (`gapped`), its words, and the menu of its values. The
 ## menu's popup wears the CardMenuPopup kind (a popup is no scene node, so it
-## cannot be authored; MapDetailPanel's build menu does the same).
+## cannot be authored; CardSlots' build menu does the same).
 func setup(law_id: String, titled: bool, gapped := false) -> void:
 	_law = law_id
 	__titled = titled
@@ -78,8 +78,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		reword()
 
-## The row's words in the current language, the chosen value kept (GameRoot
-## calls it when the language changes).
+## The row's words in the current language, the chosen value kept (again on a
+## language change).
 func reword() -> void:
 	if _law == "":
 		return

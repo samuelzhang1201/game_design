@@ -89,8 +89,8 @@ func on_day_ended(out: Dictionary) -> void:
 		host.pending_report = host.session.kernel.current_report
 		announce_month(host.pending_report)
 		if not host.session.kernel.state.pending_event.is_empty():
-			# The event WAITS on the table as its presenter's matter 
-			#the screen stays, the
+			# The event WAITS on the table as its presenter's matter:
+			# the screen stays, the
 			# presenter's miniature is marked and the bubble rises under it;
 			# a click on them brings it on. Time runs on — an unheard matter
 			# never stops the clock; the kernel holds it, and any chapter beat behind
@@ -144,8 +144,8 @@ func announce_milestones(before: Dictionary, now: Dictionary) -> void:
 
 
 ## The month's close as news: what the crown's treasury and the lord's purse
-## took, and an event if one waits. (Other important news is a placeholder
-## for now: this is where it will go.)
+## took, and an event if one waits. (This is where other important news of
+## the month goes.)
 func announce_month(report: TickReport) -> void:
 	if report == null:
 		return
@@ -165,9 +165,9 @@ func announce_month(report: TickReport) -> void:
 ## runs the clock for real per-frame cost, but a completed month can roll a
 ## random event mid-bench, which stops the clock and swaps the screen to the
 ## council — freeing whatever the caller is timing). The kernel rolls the day back
-## to 1 once it passes `day_ceiling` (session.hold_day_before_month_end — the
-## state is the kernel's to write); the root forgets its own accumulated clock
-## seconds with it.
+## to 1 once it passes `day_ceiling` (its command hold_day_before_month_end — the
+## state is the kernel's to write); the clock forgets its banked time
+## with it.
 func hold_clock_before_month_end(day_ceiling: int) -> void:
 	# posted only when due: the benches ask every frame, and a debug build's step costs the write seal
 	if host.session.kernel.state == null or host.session.kernel.state.day <= day_ceiling:

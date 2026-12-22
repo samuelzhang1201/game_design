@@ -1,7 +1,7 @@
 @tool
 class_name RibbonStyle
 extends StyleBox
-## THE WAR TABLE's bookmark (C1's silk bookmarks on B3): a
+## THE WAR TABLE's bookmark: a
 ## silk ribbon hanging from under the map sheet's lower edge, its foot cut in
 ## a swallow-tail, a sheen across it, its shadow on the table. Its colour is
 ## the tab's group. The LIT ribbon — the lens or

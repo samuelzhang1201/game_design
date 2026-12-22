@@ -1,9 +1,8 @@
 class_name ManorBadges
 extends RefCounted
 ## The MANORS view's output badges: a working manor's chief good as its icon in a disc ringed in the good's
-## CATEGORY colour, over a chip with its units. Shared by both maps so
-## they place and draw a badge the same way: each map gathers its working
-## manors in screen space ({cell, burg, good, units, center}, biggest producer
+## CATEGORY colour, over a chip with its units. The map's HUD gathers its
+## working manors in screen space (ManorBadges, biggest producer
 ## first) and hands them here. Every colour and size is political_palette.csv
 ## manor_* / balance.csv map_manor_*.
 

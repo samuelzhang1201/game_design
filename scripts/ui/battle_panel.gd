@@ -25,7 +25,7 @@ func _ready() -> void:
 		get_node("%%Choice%d" % (index + 1)).pressed.connect(_choose.bind(index))
 
 func show_view(view: Dictionary, for_battle := -1) -> void:
-	# the battle view holds messages (I18N.md §9, step 21c): worded once here
+	# the battle view holds messages: worded once here
 	view = Words.worded(session.kernel.data, session.kernel.state, view)
 	_view = view
 	_decision = view.get("decision", {})

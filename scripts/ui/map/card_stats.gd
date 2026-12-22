@@ -80,7 +80,7 @@ func as_rows(card: Dictionary) -> bool:
 ## asks for them. A fact no section names falls to the last.
 func fill_rows(stats: Array, rates: Array) -> void:
 	grid_node.columns = 1
-	# Rows sit tighter than the icon grid did: more of the card above the fold.
+	# Rows sit tighter than the icon grid: more of the card above the fold.
 	grid_node.add_theme_constant_override("v_separation", 1)
 	var sections: Array = host.session.kernel.data.manor_card_sections
 	var placed := {}
@@ -104,8 +104,8 @@ func fill_rows(stats: Array, rates: Array) -> void:
 		var mine: Array = by_section[i]
 		var show_rates: bool = sec["rates"] and not rates.is_empty()
 		if show_rates:
-			# The goods rows carry what these rows would repeat 
-			#each good's tooltip names its worth and pool.
+			# The goods rows carry what these rows would repeat:
+			# each good's tooltip names its worth and pool.
 			var dropped: Array = sec.get("drop_if_rates", [])
 			mine = mine.filter(func(st: Dictionary) -> bool: return not dropped.has(String(st["key"])))
 		if mine.is_empty() and not show_rates:
@@ -184,7 +184,7 @@ func __row(st: Dictionary, per_month := false) -> HBoxContainer:
 ## and "+N / mo", the tooltip adding what the units are worth and to which
 ## pool they go. Under a heading that says it is a month's (`per_month`) the
 ## rate is the bare figure in the same ink and face as the rows above it
-## ("217/mo" beside a green "+217 / mo" was two formats).
+## ("217/mo" beside a green "+217 / mo" would be two formats).
 func fill_rates(rates: Array, into: VBoxContainer = null, headed := true, per_month := false) -> void:
 	if rates.is_empty():
 		return
