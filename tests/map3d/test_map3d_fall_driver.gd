@@ -82,13 +82,18 @@ func test_only_a_loss_falls() -> void:
 	assert_false(Map3DFall.is_loss(_counted([]), {"key": ["groups", [], 0, "", 2, 100], "rows": []}), "a first sample")
 
 
+## A duellist whose clips play apart from his figure `child`.
+func _duellist(code: String, slot: int, xz: Vector2, clips: Array, child: Map3DPiece, stands_in: Map3DPiece = null) -> Map3DDuellist:
+	var f := Fixture.duellist(code, slot, xz, ART, child, stands_in)
+	f.anim = add_child_autofree(_anim(clips))
+	return f
+
+
 func test_the_faller_is_a_duellist() -> void:
 	var driver := Map3DDuelDriver.new()
-	var a := [{"key": "A:1", "code": "A", "slot": 1, "anim": add_child_autofree(_anim(["GARRISON", "ATTACK", "SLASH", "BLOCK", "HIT"])),
-		"child": _none(), "xz": Vector2(0, 10), "h": 1.0, "art": ART, "piece": Fixture.battle(null)}]
-	var b := [{"key": "B:0", "code": "B", "slot": 0, "anim": add_child_autofree(_anim(["GARRISON", "ATTACK", "SLASH", "BLOCK", "HIT"])),
-		"child": _none(), "xz": Vector2(0, -10), "h": 1.0, "art": ART, "piece": Fixture.battle(null)}]
-	driver.run([{"id": 1, "rounds": 1, "across": Vector2(1, 0), "a": a, "b": b}], 0.05, true, TUNE)
+	var a := [_duellist("A", 1, Vector2(0, 10), ["GARRISON", "ATTACK", "SLASH", "BLOCK", "HIT"], _none())]
+	var b := [_duellist("B", 0, Vector2(0, -10), ["GARRISON", "ATTACK", "SLASH", "BLOCK", "HIT"], _none())]
+	driver.run(Fixture.fights(a, b), 0.05, true, TUNE)
 	assert_eq(driver.plan_falls("A", [5], [0, 1, 2]), [{"removed": 5, "faller": 1}])
 	assert_eq(driver.plan_falls("B", [3], [1, 2]), [{"removed": 3, "faller": 3}], "B:0 is not kept: no duellist to fall")
 
@@ -116,26 +121,24 @@ func test_the_tail_man_waits_while_the_body_falls_in_his_place() -> void:
 	var driver := Map3DDuelDriver.new()
 	var clips := ["GARRISON", "ATTACK", "SLASH", "BLOCK", "HIT", "DEATH"]
 	var faller := _child(clips)
-	var b := [{"key": "B:0", "code": "B", "slot": 0, "anim": add_child_autofree(_anim(clips)),
-		"child": _none(), "xz": Vector2(0, -10), "h": 1.0, "art": ART, "piece": Fixture.battle(null)}]
+	var b := [_duellist("B", 0, Vector2(0, -10), clips, _none())]
 	var fig := func(child: Map3DPiece, piece: Map3DPiece) -> Array:
-		return [{"key": "A:1", "code": "A", "slot": 1, "anim": child.build.anims[0], "child": child,
-			"xz": Vector2(0, 10), "h": 1.0, "art": ART, "piece": piece}]
-	driver.run([{"id": 1, "rounds": 1, "across": Vector2(1, 0), "a": fig.call(faller, Fixture.battle(null)), "b": b}], 0.05, true, TUNE)
+		return [Fixture.duellist("A", 1, Vector2(0, 10), ART, child, piece)]
+	driver.run(Fixture.fights(fig.call(faller, Fixture.battle(null)), b), 0.05, true, TUNE)
 	driver.fall(faller, ART, TUNE)  # its row's figure is now the tail man, walking up
 	var walker := _child(clips)
 	walker.figure.steps.step_up = true
-	walker.figure.walk = {"to": {"xz": Vector2(0, 10)}, "t0": 0.0, "s": 3.5}  # hold + fade: he sets off as it lies
+	walker.figure.walk = Map3DPiece.Walk.new(null, Map3DPiece.Stand.new(Vector2(0, 10)), 0.0, 3.5)  # hold + fade: he sets off as it lies
 	var piece := Fixture.battle(null)
 	piece.battle.clock = 5.0
-	var battle := [{"id": 1, "rounds": 1, "across": Vector2(1, 0), "a": fig.call(walker, piece), "b": b}]
+	var battle := Fixture.fights(fig.call(walker, piece), b)
 	driver.run(battle, 0.05, true, TUNE)
-	assert_eq(float(walker.figure.walk["t0"]), 5.0, "he holds back while the body falls")
+	assert_eq(walker.figure.walk.t0, 5.0, "he holds back while the body falls")
 	for i in 21:  # past the 1 s fall: the body lies
 		driver.run(battle, 0.05, true, TUNE)
 	piece.battle.clock = 9.0
 	driver.run(battle, 0.05, true, TUNE)
-	assert_eq(float(walker.figure.walk["t0"]), 5.0, "he steps up once it lies")
+	assert_eq(walker.figure.walk.t0, 5.0, "he steps up once it lies")
 
 
 func test_no_death_clip_frees_as_today() -> void:
@@ -149,18 +152,16 @@ func test_no_death_clip_frees_as_today() -> void:
 func test_a_fallen_duellist_stays_down() -> void:
 	var driver := Map3DDuelDriver.new()
 	var body := _child(["GARRISON", "ATTACK", "SLASH", "BLOCK", "HIT", "DEATH"])
-	var fig_a := {"key": "A:1", "code": "A", "slot": 1, "anim": add_child_autofree(_anim(["GARRISON", "ATTACK", "SLASH", "BLOCK", "HIT"])),
-		"child": _none(), "xz": Vector2(0, 10), "h": 1.0, "art": ART, "piece": _acting("ATTACK")}
-	var fig_b := {"key": "B:0", "code": "B", "slot": 0, "anim": body.build.anims[0], "child": body, "xz": Vector2(0, -10),
-		"h": 1.0, "art": ART, "piece": _acting("ATTACK")}
-	driver.run([{"id": 1, "rounds": 1, "across": Vector2(1, 0), "a": [fig_a], "b": [fig_b]}], 0.05, true, TUNE)
+	var fig_a := _duellist("A", 1, Vector2(0, 10), ["GARRISON", "ATTACK", "SLASH", "BLOCK", "HIT"], _none(), _acting("ATTACK"))
+	var fig_b := Fixture.duellist("B", 0, Vector2(0, -10), ART, body, _acting("ATTACK"))
+	driver.run(Fixture.fights([fig_a], [fig_b]), 0.05, true, TUNE)
 	driver.fall(body, ART, TUNE)
-	driver.run([{"id": 1, "rounds": 1, "across": Vector2(1, 0), "a": [fig_a], "b": []}], 0.05, true, TUNE)
+	driver.run(Fixture.fights([fig_a], []), 0.05, true, TUNE)
 	assert_eq((body.build.anims[0] as AnimationPlayer).current_animation, "DEATH", "the body keeps falling")
 	assert_eq(driver.paired_slots("A"), [] as Array[int], "its opponent is released")
-	fig_a["child"].figure.walking = false  # back on its saved point
-	driver.run([{"id": 1, "rounds": 1, "across": Vector2(1, 0), "a": [fig_a], "b": []}], 0.05, true, TUNE)
-	assert_false(driver.is_duelling(fig_a["anim"]), "and handed back")
+	fig_a.child.figure.walking = false  # back on its saved point
+	driver.run(Fixture.fights([fig_a], []), 0.05, true, TUNE)
+	assert_false(driver.is_duelling(fig_a.anim), "and handed back")
 
 
 ## The figure stepping up from the tail turns into its way, never slides across the block.
@@ -168,13 +169,11 @@ func test_the_step_up_walker_turns_into_its_way() -> void:
 	var driver := Map3DDuelDriver.new()
 	var walker := _none()
 	walker.figure.steps.step_up = true
-	var a := [{"key": "A:1", "code": "A", "slot": 1, "anim": add_child_autofree(_anim(["GARRISON", "ATTACK", "SLASH", "BLOCK", "HIT"])),
-		"child": walker, "xz": Vector2(0, 10), "h": 1.0, "art": ART, "piece": Fixture.battle(null)}]
-	var b := [{"key": "B:0", "code": "B", "slot": 0, "anim": add_child_autofree(_anim(["GARRISON", "ATTACK", "SLASH", "BLOCK", "HIT"])),
-		"child": _none(), "xz": Vector2(0, -10), "h": 1.0, "art": ART, "piece": Fixture.battle(null)}]
-	driver.run([{"id": 1, "rounds": 1, "across": Vector2(1, 0), "a": a, "b": b}], 0.05, true, TUNE)
+	var a := [_duellist("A", 1, Vector2(0, 10), ["GARRISON", "ATTACK", "SLASH", "BLOCK", "HIT"], walker)]
+	var b := [_duellist("B", 0, Vector2(0, -10), ["GARRISON", "ATTACK", "SLASH", "BLOCK", "HIT"], _none())]
+	driver.run(Fixture.fights(a, b), 0.05, true, TUNE)
 	assert_false(walker.figure.steps.step_facing, "its long walk up is an ordinary walk")
-	assert_true(b[0]["child"].figure.steps.step_facing, "its opponent's short step still faces it")
+	assert_true(b[0].child.figure.steps.step_facing, "its opponent's short step still faces it")
 
 
 func test_the_swap_marks_the_walker() -> void:
@@ -187,29 +186,27 @@ func test_a_short_step_up_sets_off_to_arrive_as_the_body_is_gone() -> void:
 	var driver := Map3DDuelDriver.new()
 	var clips := ["GARRISON", "ATTACK", "SLASH", "BLOCK", "HIT", "DEATH"]
 	var faller := _child(clips)
-	var b := [{"key": "B:0", "code": "B", "slot": 0, "anim": add_child_autofree(_anim(clips)),
-		"child": _none(), "xz": Vector2(0, -10), "h": 1.0, "art": ART, "piece": Fixture.battle(null)}]
+	var b := [_duellist("B", 0, Vector2(0, -10), clips, _none())]
 	var fig := func(child: Map3DPiece, piece: Map3DPiece) -> Array:
-		return [{"key": "A:1", "code": "A", "slot": 1, "anim": child.build.anims[0], "child": child,
-			"xz": Vector2(0, 10), "h": 1.0, "art": ART, "piece": piece}]
-	driver.run([{"id": 1, "rounds": 1, "across": Vector2(1, 0), "a": fig.call(faller, Fixture.battle(null)), "b": b}], 0.05, true, TUNE)
+		return [Fixture.duellist("A", 1, Vector2(0, 10), ART, child, piece)]
+	driver.run(Fixture.fights(fig.call(faller, Fixture.battle(null)), b), 0.05, true, TUNE)
 	driver.fall(faller, ART, TUNE)
 	var walker := _child(clips)
 	walker.figure.steps.step_up = true
-	walker.figure.walk = {"to": {"xz": Vector2(0, 10)}, "t0": 0.0, "s": 1.5}  # a paced walk of 1.5 s
+	walker.figure.walk = Map3DPiece.Walk.new(null, Map3DPiece.Stand.new(Vector2(0, 10)), 0.0, 1.5)  # a paced walk of 1.5 s
 	var piece := Fixture.battle(null)
 	piece.battle.clock = 5.0
-	var battle := [{"id": 1, "rounds": 1, "across": Vector2(1, 0), "a": fig.call(walker, piece), "b": b}]
+	var battle := Fixture.fights(fig.call(walker, piece), b)
 	for i in 40:  # 2.05 s: the 1 s clip + 2 s hold + 1.5 s fade - 1.5 s walk = 3 s not yet reached
 		driver.run(battle, 0.05, true, TUNE)
 	piece.battle.clock = 7.0
 	driver.run(battle, 0.05, true, TUNE)
-	assert_eq(float(walker.figure.walk["t0"]), 7.0, "he holds back past the fall")
+	assert_eq(walker.figure.walk.t0, 7.0, "he holds back past the fall")
 	for i in 20:
 		driver.run(battle, 0.05, true, TUNE)
 	piece.battle.clock = 9.0
 	driver.run(battle, 0.05, true, TUNE)
-	assert_eq(float(walker.figure.walk["t0"]), 7.0, "and sets off to arrive as it is gone")
+	assert_eq(walker.figure.walk.t0, 7.0, "and sets off to arrive as it is gone")
 
 
 ## a figure stands for 100 men, so removed groups alone fell once in ~5 days; every
@@ -255,17 +252,17 @@ func test_the_walker_waits_for_a_body_shot_down() -> void:
 	var body := _child(["GARRISON", "DEATH"])
 	var walker := _none()
 	walker.figure.steps.step_up = true
-	walker.figure.walk = {"t0": 0.0, "s": 2.0}
+	walker.figure.walk = Map3DPiece.Walk.new(null, Map3DPiece.Stand.new(Vector2(0, 10)), 0.0, 2.0)
 	body.figure.walker = walker
 	driver.fall(body, ART, TUNE)
 	driver.run([], 0.5, true, TUNE)
-	assert_almost_eq(float(walker.figure.walk["t0"]), 0.5, 1e-4, "held: t0 kept up with the clock")
+	assert_almost_eq(walker.figure.walk.t0, 0.5, 1e-4, "held: t0 kept up with the clock")
 	driver.run([], 1.0, false, TUNE)
-	assert_almost_eq(float(walker.figure.walk["t0"]), 0.5, 1e-4, "paused: nothing moves")
+	assert_almost_eq(walker.figure.walk.t0, 0.5, 1e-4, "paused: nothing moves")
 	driver.run([], 2.1, true, TUNE)  # body t 2.6 > max(clip 1, 1 + hold 2 + fade 1.5 - walk 2) = 2.5
-	var t0 := float(walker.figure.walk["t0"])
+	var t0 := walker.figure.walk.t0
 	driver.run([], 0.5, true, TUNE)
-	assert_eq(float(walker.figure.walk["t0"]), t0, "the body lies: he walks up")
+	assert_eq(walker.figure.walk.t0, t0, "the body lies: he walks up")
 
 
 ## The extra fall in the real sync: a duellist's child is the body, the rear figure
@@ -277,11 +274,9 @@ func test_sync_shows_a_fall_for_men_lost_with_no_group_removed() -> void:
 	var clips := ["GARRISON", "ATTACK", "SLASH", "BLOCK", "HIT", "DEATH"]
 	var duellist := _child(clips)
 	var rear := _child(clips)
-	var b := [{"key": "B:0", "code": "B", "slot": 0, "anim": add_child_autofree(_anim(clips)),
-		"child": _none(), "xz": Vector2(0, -10), "h": 1.0, "art": ART, "piece": Fixture.battle(null)}]
-	var a := [{"key": "A:0", "code": "A", "slot": 0, "anim": duellist.build.anims[0], "child": duellist,
-		"xz": Vector2(0, 10), "h": 1.0, "art": ART, "piece": Fixture.battle(null)}]
-	driver.run([{"id": 1, "rounds": 1, "across": Vector2(1, 0), "a": a, "b": b}], 0.05, true, TUNE)
+	var b := [_duellist("B", 0, Vector2(0, -10), clips, _none())]
+	var a := [Fixture.duellist("A", 0, Vector2(0, 10), ART, duellist, Fixture.battle(null))]
+	driver.run(Fixture.fights(a, b), 0.05, true, TUNE)
 	repo.army_art["probe_arm"] = ART
 	var piece := Fixture.battle(add_child_autofree(Node3D.new()), [duellist, rear])
 	piece.build.model = "probe_arm"

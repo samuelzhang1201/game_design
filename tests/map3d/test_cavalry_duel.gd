@@ -33,23 +33,22 @@ func _anim(clips: Array) -> AnimationPlayer:
 	return anim
 
 
-func _fig(code: String, slot: int, xz: Vector2, art: Dictionary, clips: Array) -> Dictionary:
+func _fig(code: String, slot: int, xz: Vector2, art: Dictionary, clips: Array) -> Map3DDuellist:
 	var piece := Fixture.battle(null)
 	piece.clip.action = "ATTACK"
-	return {"key": "%s:%d" % [code, slot], "code": code, "slot": slot, "anim": _anim(clips), "child": Fixture.figure(null),
-		"xz": xz, "h": 1.0, "art": art, "piece": piece}
+	return Fixture.duellist(code, slot, xz, art, Fixture.figure(null, [_anim(clips)]), piece)
 
 
-func _rider(code: String, slot: int, xz: Vector2) -> Dictionary:
+func _rider(code: String, slot: int, xz: Vector2) -> Map3DDuellist:
 	return _fig(code, slot, xz, SuiteData.repo().army_art["cavalry"], ["GARRISON", "MARCH", "DEATH"] + RIDER_STRIKES + RIDER_BLOCKS + RIDER_HITS)
 
 
-func _foot(code: String, slot: int, xz: Vector2) -> Dictionary:
+func _foot(code: String, slot: int, xz: Vector2) -> Map3DDuellist:
 	return _fig(code, slot, xz, FOOT, ["GARRISON", "MARCH", "ATTACK", "SLASH", "BLOCK", "HIT", "DEATH"])
 
 
-func _battle(a: Array, b: Array) -> Array:
-	return [{"id": 1, "rounds": 1, "across": Vector2(1, 0), "a": a, "b": b}]
+func _battle(a: Array, b: Array) -> Array[Map3DDuelPairing.Fight]:
+	return Fixture.fights(a, b)
 
 
 ## Runs `frames` frames; each figure's clips seen, and every impact told.
@@ -60,11 +59,11 @@ func _run(a: Array, b: Array, frames: int) -> Dictionary:
 	for i in frames:
 		driver.run(_battle(a, b), DT, true, TUNE)
 		impacts.append_array(driver.take_impacts())
-		for f: Dictionary in a + b:
-			(f["child"] as Map3DPiece).figure.walking = false  # no walks here: each step arrives at once
-			if not seen.has(f["key"]):
-				seen[f["key"]] = {}
-			seen[f["key"]][(f["anim"] as AnimationPlayer).current_animation] = true
+		for f: Map3DDuellist in a + b:
+			f.child.figure.walking = false  # no walks here: each step arrives at once
+			if not seen.has(f.key):
+				seen[f.key] = {}
+			seen[f.key][f.anim.current_animation] = true
 	return {"driver": driver, "seen": seen, "impacts": impacts}
 
 
@@ -97,13 +96,13 @@ func test_rider_and_foot_strike_by_turns() -> void:
 	var b := [_foot("F", 0, Vector2(0, -10))]
 	var out := _run(a, b, 160)  # 8 s: several turns
 	var driver: Map3DDuelDriver = out["driver"]
-	assert_true(driver.is_duelling(a[0]["anim"]) and driver.is_duelling(b[0]["anim"]), "the rider and the foot soldier pair")
+	assert_true(driver.is_duelling(a[0].anim) and driver.is_duelling(b[0].anim), "the rider and the foot soldier pair")
 	var rider: Dictionary = out["seen"]["K:0"]
 	var foot: Dictionary = out["seen"]["F:0"]
 	assert_true(RIDER_STRIKES.any(func(c: String) -> bool: return rider.has(c)), "the rider strikes")
 	assert_true(foot.has("ATTACK") or foot.has("SLASH"), "the foot soldier strikes back")
 	assert_true(foot.has("HIT") or foot.has("BLOCK"), "and takes the rider's blows")
-	assert_true((out["impacts"] as Array).any(func(i: Dictionary) -> bool: return is_same(i["struck"], a[0])),
+	assert_true((out["impacts"] as Array).any(func(i: Map3DDuelBout.Blow) -> bool: return is_same(i.struck, a[0])),
 		"a blow on the rider lands")
 	assert_true(_replied(rider), "and he answers it with a parry or a hit reaction")
 
@@ -124,8 +123,8 @@ func test_the_rider_charges_the_archers() -> void:
 	var a := [_fig("B", 0, Vector2(0, 10), archers, ["GARRISON", "MARCH", "ATTACK", "HIT", "HIT_2", "HIT_3", "DEATH"])]
 	var b := [_rider("K", 0, Vector2(0, -10))]
 	var out := _run(a, b, 120)
-	assert_true((out["driver"] as Map3DDuelDriver).is_duelling(a[0]["anim"]), "the archer is paired with the rider")
+	assert_true((out["driver"] as Map3DDuelDriver).is_duelling(a[0].anim), "the archer is paired with the rider")
 	var archer: Dictionary = out["seen"]["B:0"]
 	assert_true(archer.has("HIT") or archer.has("HIT_2") or archer.has("HIT_3"), "the archer takes the lance")
-	assert_true((out["impacts"] as Array).all(func(i: Dictionary) -> bool: return is_same(i["striker"], b[0])),
+	assert_true((out["impacts"] as Array).all(func(i: Map3DDuelBout.Blow) -> bool: return is_same(i.striker, b[0])),
 		"only the rider strikes")

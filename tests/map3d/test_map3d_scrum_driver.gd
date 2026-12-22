@@ -77,6 +77,19 @@ func _claimed(piece: Map3DPiece) -> Array:
 		return (g.figure.build.anims[0] as AnimationPlayer).has_meta("duel"))
 
 
+## A duellist of A in battle 1's mixed fight, his stand at the origin.
+func _in_scrum(slot: int, art: Dictionary, child: Map3DPiece) -> Map3DDuellist:
+	var f := Fixture.duellist("A", slot, Vector2.ZERO, art, child)
+	f.scrum = 1
+	return f
+
+
+func _foe(slot: int, xz: Vector2) -> Map3DDuellist:
+	var f := Map3DDuellist.new("B", slot)
+	f.xz = xz
+	return f
+
+
 func _inside(p: Vector2, area: Dictionary, slack := 1e-4) -> bool:
 	var d: Vector2 = p - area["centre"]
 	return absf(d.dot(area["along"])) <= float(area["half_len"]) + slack \
@@ -253,8 +266,8 @@ func test_each_pairing_fights_in_its_own_zone_archers_stay_out() -> void:
 			var zj: Dictionary = lanes[j]["zone"]
 			var gap := absf(((zi["centre"] as Vector2) - (zj["centre"] as Vector2)).dot(zi["along"]))
 			assert_gte(gap + 1e-3, float(zi["half_len"]) + float(zj["half_len"]), "%d and %d apart along the front" % [i, j])
-	for p: Dictionary in driver._pairs.values():
-		assert_eq(p["figs"][0]["zone"], p["figs"][1]["zone"], "a pair never forms across two zones")
+	for p: Map3DDuelBout.Pair in driver._pairs.values():
+		assert_eq(p.figs[0].zone, p.figs[1].zone, "a pair never forms across two zones")
 	var zones := driver.scrum.unit_zones()
 	assert_eq(zones.keys().size(), 5, "every striking unit has its lane")
 	assert_eq((zones["B2"] as Array).size(), 2, "B2 fights in two zones")
@@ -304,23 +317,23 @@ func test_a_figure_charges_into_the_fight_and_walks_after() -> void:
 	var walking := Fixture.figure(null)
 	walking.build.clip_s = 1.0
 	walking.build.stride_m = 2.0
-	var f := {"key": "A:1", "xz": Vector2.ZERO, "h": 1.0, "scrum": 1, "child": walking}
-	var foe := {"key": "B:1", "xz": Vector2(0, 9)}
+	var f := _in_scrum(1, {}, walking)
+	var foe := _foe(1, Vector2(0, 9))
 	var scrum := Map3DDuelScrum.new()
 	scrum._pts[1] = {"A:1": Vector2(0, 8), "B:1": Vector2(0, 9)}
 	tune["charge_pace"] = 1.6
 	assert_true(scrum.aim(f, [foe], tune))
-	var child: Map3DPiece = f["child"]
+	var child: Map3DPiece = f.child
 	assert_eq(child.figure.steps.pace, 1.6, "its first walk in")
 	assert_true(child.figure.steps.step_up)
 	# 8 m at a stride of 2 m a 1 s loop is a walk of 4 s; the charge covers it in 4 / 1.6 = 2.5 s
-	child.figure.at = {"xz": Vector2.ZERO, "yaw": 0.0}
+	child.figure.at = Map3DPiece.Stand.new(Vector2.ZERO, 0.0)
 	Map3DBattleGroups.walk_figure(repo, Fixture.battle(null), child, Vector2(0, 8), 0.0, 1.0)
-	assert_almost_eq(float(child.figure.walk["s"]), 4.0, 1e-5, "the walk as it is given")
+	assert_almost_eq(child.figure.walk.s, 4.0, 1e-5, "the walk as it is given")
 	assert_false(scrum.aim(f, [foe], tune), "nothing to re-aim")
-	assert_almost_eq(float(child.figure.walk["s"]), 2.5, 1e-5)
+	assert_almost_eq(child.figure.walk.s, 2.5, 1e-5)
 	scrum.aim(f, [foe], tune)
-	assert_almost_eq(float(child.figure.walk["s"]), 2.5, 1e-5, "quickened once")
+	assert_almost_eq(child.figure.walk.s, 2.5, 1e-5, "quickened once")
 	scrum._pts[1]["A:1"] = Vector2(6, 8)
 	assert_true(scrum.aim(f, [foe], tune), "a long change re-aims it")
 	assert_eq(child.figure.steps.pace, 0.0, "any later walk is at the march's own pace")
@@ -329,17 +342,17 @@ func test_a_figure_charges_into_the_fight_and_walks_after() -> void:
 func test_a_walking_figure_keeps_its_way_through_small_pushes() -> void:
 	# a walk restarted by every small push re-begins its turn into its way, so the figure moved
 	# sideways at a slow cadence (a glide); while it walks only a long change re-aims it
-	var f := {"key": "A:1", "xz": Vector2.ZERO, "h": 1.0, "scrum": 1, "child": Fixture.figure(null)}
-	var foe := {"key": "B:1", "xz": Vector2(0, 5)}
+	var f := _in_scrum(1, {}, Fixture.figure(null))
+	var foe := _foe(1, Vector2(0, 5))
 	var scrum := Map3DDuelScrum.new()
 	scrum._pts[1] = {"A:1": Vector2(0, 3), "B:1": Vector2(0, 4)}
 	assert_true(scrum.aim(f, [foe], tune), "first aim")
-	f["child"].figure.walking = true
+	f.child.figure.walking = true
 	scrum._pts[1]["A:1"] = Vector2(0.5, 3)
 	assert_false(scrum.aim(f, [foe], tune), "walking: a push shorter than step_max_h waits for its arrival")
-	f["child"].figure.walking = false
+	f.child.figure.walking = false
 	assert_true(scrum.aim(f, [foe], tune), "arrived: it takes the new point")
-	f["child"].figure.walking = true
+	f.child.figure.walking = true
 	scrum._pts[1]["A:1"] = Vector2(3, 3)
 	assert_true(scrum.aim(f, [foe], tune), "a long change re-aims at once")
 
@@ -352,15 +365,15 @@ func test_a_figure_left_waiting_at_its_reach_steps_back() -> void:
 	var driver := Map3DDuelDriver.new()
 	driver.run(Map3DDuelDriver.gather(ctx, ctx.game, pieces), DT, true, tune)
 	var key: String = driver._pairs.keys()[0]
-	var x: Dictionary = driver._pairs[key]["figs"][0]
-	var foe_slot := int(driver._pairs[key]["figs"][1]["slot"])
-	(x["child"] as Map3DPiece).figure.steps.reach_offset = Vector2(0.3, 0.0)  # stepped to its blow's reach
-	(x["child"] as Map3DPiece).figure.walking = false
+	var x := driver._pairs[key].figs[0]
+	var foe_slot := driver._pairs[key].figs[1].slot
+	x.child.figure.steps.reach_offset = Vector2(0.3, 0.0)  # stepped to its blow's reach
+	x.child.figure.walking = false
 	b.battle.groups = b.battle.groups.filter(func(g: Map3DPiece.Group) -> bool: return g.slot != foe_slot)
 	driver.run(Map3DDuelDriver.gather(ctx, ctx.game, pieces), DT, true, tune)
-	assert_true(driver.is_duelling(x["anim"]), "its foe gone, it waits in the scrum")
-	assert_eq((x["child"] as Map3DPiece).figure.steps.reach_offset, Vector2.ZERO, "back on its point: no reach left on it")
-	assert_true((x["child"] as Map3DPiece).figure.walking, "walked there, never slid")
+	assert_true(driver.is_duelling(x.anim), "its foe gone, it waits in the scrum")
+	assert_eq(x.child.figure.steps.reach_offset, Vector2.ZERO, "back on its point: no reach left on it")
+	assert_true(x.child.figure.walking, "walked there, never slid")
 
 
 func test_a_wide_battle_fights_where_its_units_stand() -> void:
@@ -416,9 +429,9 @@ func test_a_running_turn_follows_its_figures_stands() -> void:
 	driver.run(Map3DDuelDriver.gather(ctx, ctx.game, pieces), DT, true, tune)
 	a.battle.groups[0].x_m = 6
 	driver.run(Map3DDuelDriver.gather(ctx, ctx.game, pieces), DT, true, tune)
-	var turn: Dictionary = driver._pairs["A:0|B:0"]["turn"]
-	var f: Dictionary = turn["sf"] if turn["sf"]["code"] == "A" else turn["df"]
-	assert_almost_eq((f["xz"] as Vector2).distance_to(Map3DBattleGroups.stand_xz(ctx, a, a.battle.groups[0])), 0.0, 1e-4,
+	var turn := driver._pairs["A:0|B:0"].current
+	var f := turn.striker if turn.striker.code == "A" else turn.target
+	assert_almost_eq(f.xz.distance_to(Map3DBattleGroups.stand_xz(ctx, a, a.battle.groups[0])), 0.0, 1e-4,
 		"the turn's figure stands where the unit's does")
 
 
@@ -426,14 +439,15 @@ func test_a_running_turn_follows_its_figures_stands() -> void:
 func test_a_settled_figure_turns_to_a_new_foe() -> void:
 	var scrum := Map3DDuelScrum.new()
 	scrum._pts[1] = {"A:0": Vector2.ZERO, "B:0": Vector2(0, -2), "B:1": Vector2(2, 0)}
-	var f := {"key": "A:0", "scrum": 1, "xz": Vector2.ZERO, "h": 2.0, "art": ART, "child": Fixture.figure(null)}
-	scrum.aim(f, [{"key": "B:0", "xz": Vector2(0, -2)}], tune)
-	var yaw: float = f["child"].figure.steps.yaw
-	assert_false(scrum.aim(f, [{"key": "B:0", "xz": Vector2(0, -2)}], tune), "the same foe: nothing changes")
-	assert_true(scrum.aim(f, [{"key": "B:1", "xz": Vector2(2, 0)}], tune), "another foe: it turns")
-	assert_almost_eq(absf(angle_difference(yaw, float(f["child"].figure.steps.yaw))), PI / 2.0, 1e-4)
+	var f := _in_scrum(0, ART, Fixture.figure(null))
+	f.h = 2.0
+	scrum.aim(f, [_foe(0, Vector2(0, -2))], tune)
+	var yaw: float = f.child.figure.steps.yaw
+	assert_false(scrum.aim(f, [_foe(0, Vector2(0, -2))], tune), "the same foe: nothing changes")
+	assert_true(scrum.aim(f, [_foe(1, Vector2(2, 0))], tune), "another foe: it turns")
+	assert_almost_eq(absf(angle_difference(yaw, float(f.child.figure.steps.yaw))), PI / 2.0, 1e-4)
 	tune["turn_deg"] = 100.0
-	assert_false(scrum.aim(f, [{"key": "B:0", "xz": Vector2(0, -2)}], tune), "under the table's `turn_deg` it stands as it is")
+	assert_false(scrum.aim(f, [_foe(0, Vector2(0, -2))], tune), "under the table's `turn_deg` it stands as it is")
 
 
 ## Its MARCH treads fore and aft only: a side step wider than `side_h` is walked, turned into its way.
@@ -444,9 +458,9 @@ func test_a_wide_side_step_is_walked_not_slid() -> void:
 			[Vector2(0.0, -0.5), false, "half a height toward its foe"]]:
 		var stood := Fixture.figure(null)
 		stood.figure.steps.has_offset = true
-		var f := {"key": "A:0", "scrum": 1, "xz": Vector2.ZERO, "h": 1.0, "art": ART, "child": stood}
+		var f := _in_scrum(0, ART, stood)
 		scrum._pts = {1: {"A:0": case[0]}}
-		assert_true(scrum.aim(f, [{"key": "B:0", "xz": case[0] + Vector2(0, -2)}], tune))
+		assert_true(scrum.aim(f, [_foe(0, case[0] + Vector2(0, -2))], tune))
 		assert_eq(stood.figure.steps.step_up, case[1], case[2])
 		assert_eq(stood.figure.steps.step_facing, not case[1], case[2])
 

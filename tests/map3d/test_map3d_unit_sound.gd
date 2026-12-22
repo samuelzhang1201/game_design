@@ -166,13 +166,15 @@ func test_a_piece_rebuilt_under_its_code_gets_a_fresh_loop() -> void:
 
 ## A duel's blow (step 4): one contact told by Map3DDuelDriver.take_impacts, `count` of them,
 ## struck figures `dist` m out.
-func _blows(root: Node3D, kind: String, count: int, dist: float) -> Array:
-	var out: Array = []
+func _blows(root: Node3D, kind: String, count: int, dist: float) -> Array[Map3DDuelBout.Blow]:
+	var out: Array[Map3DDuelBout.Blow] = []
 	for i in count:
 		var node := Node3D.new()
 		root.add_child(node)
 		node.position = Vector3(0, 0, -dist)
-		out.append({"kind": kind, "at": node.position, "striker": {}, "struck": {"child": Fixture.figure(node)}})
+		var struck := Map3DDuellist.new()
+		struck.child = Fixture.figure(node)
+		out.append(Map3DDuelBout.Blow.new(kind, null, struck, node.position))
 	return out
 
 
@@ -192,12 +194,12 @@ func test_an_impact_plays_its_kind() -> void:
 	var blows := _blows(root, "HIT", 1, 2000.0) + _blows(root, "BLOCK", 1, 500.0)
 	var sound := Map3DUnitSound.new()
 	sound.play_impacts(repo, cam, blows)
-	var hit: AudioStreamPlayer3D = (blows[0]["struck"]["child"].build.node as Node3D).get_node("ImpactSound")
+	var hit: AudioStreamPlayer3D = blows[0].struck.child.build.node.get_node("ImpactSound")
 	assert_not_null(Map3DUnitSound.impact_sound_of("HIT"), "the table has a HIT")
 	assert_eq(hit.stream, Map3DUnitSound.impact_sound_of("HIT"), "on the struck figure's node")
 	# 2000 m: gain -6 (as the march), + map3d_impact_db -3
 	assert_almost_eq(hit.volume_db, -9.0, 0.001)
-	var block: AudioStreamPlayer3D = (blows[1]["struck"]["child"].build.node as Node3D).get_node("ImpactSound")
+	var block: AudioStreamPlayer3D = blows[1].struck.child.build.node.get_node("ImpactSound")
 	assert_eq(block.stream, Map3DUnitSound.impact_sound_of("BLOCK"))
 	assert_ne(block.stream, hit.stream, "a clash is not a thud")
 
@@ -230,13 +232,13 @@ func test_a_swing_whooshes_on_its_striker_under_its_own_cap() -> void:
 	var cam := Camera3D.new()
 	root.add_child(cam)
 	var sound := Map3DUnitSound.new()
-	for b: Dictionary in _blows(root, "SWING", 3, 2000.0):
-		sound.swings.append({"kind": "SWING", "striker": b["struck"]})
+	for b in _blows(root, "SWING", 3, 2000.0):
+		sound.swings.append(Map3DDuelBout.Blow.new("SWING", b.struck))
 	var swings := sound.swings.duplicate()
 	sound.play_impacts(repo, cam, _blows(root, "HIT", 6, 500.0))  # the blows' cap is full
 	sound.play_swings(repo, cam)
 	assert_eq(sound.swings, [], "drained")
-	var first: AudioStreamPlayer3D = (swings[0]["striker"]["child"].build.node as Node3D).get_node("SwingSound")
+	var first: AudioStreamPlayer3D = (swings[0] as Map3DDuelBout.Blow).striker.child.build.node.get_node("SwingSound")
 	assert_not_null(Map3DUnitSound.impact_sound_of("SWING"), "the table has a SWING")
 	assert_eq(first.stream, Map3DUnitSound.impact_sound_of("SWING"))
 	# 2000 m: gain -6 (as the march), + map3d_swing_db -5

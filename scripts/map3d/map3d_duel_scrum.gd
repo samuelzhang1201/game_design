@@ -56,10 +56,10 @@ func _forget(id: int) -> void:
 
 
 ## How many separation passes `delta` s of the running clock (0 while it is paused) bring the mixed
-## fights of `battles`, so a crowd settles alike at every frame rate. Past `settle_passes` of them a
+## fights of `fights`, so a crowd settles alike at every frame rate. Past `settle_passes` of them a
 ## point no longer moves.
-func passes_due(battles: Array, delta: float, tune: Dictionary) -> int:
-	if not battles.any(func(b: Dictionary) -> bool: return b.get("scrum", false)):
+func passes_due(fights: Array[Map3DDuelPairing.Fight], delta: float, tune: Dictionary) -> int:
+	if not fights.any(func(fight: Map3DDuelPairing.Fight) -> bool: return fight.scrum):
 		return 0
 	_owed = minf(_owed + delta * float(tune["pass_rate"]), float(tune["settle_passes"]))
 	var due := int(_owed)
@@ -67,31 +67,32 @@ func passes_due(battles: Array, delta: float, tune: Dictionary) -> int:
 	return due
 
 
-## A scrum battle's pairs into `wanted` (key -> [fa, fb]) and `taken`: a pair of
+## A scrum battle's pairs into `wanted` (Map3DDuelPairing.Frame) and `taken`: a pair of
 ## `pairs` whose two figures still fight in one zone keeps on, the rest pair nearest
 ## within their zone; then every point is pulled to its pair and kept apart by `due` passes, inside
 ## its own zone. A side with no figure drawn: no scrum. Marks each figure dealt to a
 ## zone `scrum` (its battle id) and `zone` (its pairing).
-func pair(battle: Dictionary, figs: Dictionary, pairs: Dictionary, wanted: Dictionary, taken: Dictionary,
+func pair(fight: Map3DDuelPairing.Fight, figs: Dictionary[String, Map3DDuellist],
+		pairs: Dictionary[String, Map3DDuelBout.Pair], wanted: Dictionary[String, Array], taken: Dictionary,
 		tune: Dictionary, h: float, due: int) -> void:
-	var id := int(battle["id"])
-	if (battle["a"] as Array).is_empty() or (battle["b"] as Array).is_empty():
+	var id := fight.id
+	if fight.a.is_empty() or fight.b.is_empty():
 		_forget(id)
 		return
 	var units: Dictionary = {}  # code -> {side, pts, keys}
 	var strikes: Dictionary = {}
 	var means := {"a": Vector2.ZERO, "b": Vector2.ZERO}
 	for side: String in ["a", "b"]:
-		for f: Dictionary in battle[side]:
-			var code := String(f["code"])
+		for f in fight.side(side):
+			var code := f.code
 			if not units.has(code):
 				units[code] = {"side": side, "pts": [], "keys": [], "line": []}
-			(units[code]["pts"] as Array).append(f["xz"])
-			(units[code]["line"] as Array).append((f["xz"] as Vector2) + (f["piece"] as Map3DPiece).battle.line_back)
-			(units[code]["keys"] as Array).append(f["key"])
-			strikes[code] = strikes.get(code, false) or Map3DDuel.strikes(f["art"])
-			means[side] += (f["xz"] as Vector2) / float((battle[side] as Array).size())
-	var along: Vector2 = -(battle["across"] as Vector2)  # the attackers' front (the old one-area scrum's orientation)
+			(units[code]["pts"] as Array).append(f.xz)
+			(units[code]["line"] as Array).append(f.xz + f.piece.battle.line_back)
+			(units[code]["keys"] as Array).append(f.key)
+			strikes[code] = strikes.get(code, false) or Map3DDuel.strikes(f.art)
+			means[side] += f.xz / float(fight.side(side).size())
+	var along: Vector2 = -fight.across  # along the attackers' front
 	if along == Vector2.ZERO:
 		along = (means["b"] - means["a"]).orthogonal()
 	if along == Vector2.ZERO:
@@ -113,32 +114,32 @@ func pair(battle: Dictionary, figs: Dictionary, pairs: Dictionary, wanted: Dicti
 		var mean := {}
 		for code: String in [lane["a"], lane["b"]]:
 			mean[code] = Vector2.ZERO
-			var mine := (lane["keys"] as Array).filter(func(k: String) -> bool: return figs[k]["code"] == code)
+			var mine := (lane["keys"] as Array).filter(func(k: String) -> bool: return figs[k].code == code)
 			for k: String in mine:
-				mean[code] += (figs[k]["xz"] as Vector2) / float(mine.size())
+				mean[code] += figs[k].xz / float(mine.size())
 		for key: String in lane["keys"]:
-			var f: Dictionary = figs[key]
+			var f := figs[key]
 			var loose: bool = lane["loose"]  # a turned lane: its men meet anywhere along it
 			pts[key] = old[key] if old.has(key) and was_zone.get(key, "") == zk else Map3DScrum.target(key, zone,
-				mean[f["code"]], float(tune["cross"]), zone["centre"] if loose else f["xz"],
+				mean[f.code], float(tune["cross"]), zone["centre"] if loose else f.xz,
 				float(zone["half_len"]) if loose else float(tune["spread_h"]) * h)
 			zone_of[key] = zk
-			f["scrum"] = id
-			f["zone"] = zk
-			(sides[zk][units[f["code"]]["side"]] as Array).append(f)
+			f.scrum = id
+			f.zone = zk
+			(sides[zk][units[f.code]["side"]] as Array).append(f)
 	_lanes[id] = lanes
 	var mine: Array = []
 	for key: String in pairs:
-		var ka := String(pairs[key]["figs"][0]["key"])
-		var kb := String(pairs[key]["figs"][1]["key"])
+		var ka := pairs[key].figs[0].key
+		var kb := pairs[key].figs[1].key
 		if figs.has(ka) and figs.has(kb) and not taken.has(ka) and not taken.has(kb) \
 				and zone_of.has(ka) and zone_of.get(ka) == zone_of.get(kb):
 			mine.append([key, ka, kb])
 			taken[ka] = true
 			taken[kb] = true
 	var free := func(side: Array) -> Array:
-		return side.filter(func(f: Dictionary) -> bool: return not taken.has(f["key"])).map(
-			func(f: Dictionary) -> Dictionary: return {"key": f["key"], "xz": pts[f["key"]]})
+		return side.filter(func(f: Map3DDuellist) -> bool: return not taken.has(f.key)).map(
+			func(f: Map3DDuellist) -> Dictionary: return {"key": f.key, "xz": pts[f.key]})
 	for zk: String in sides:
 		for p: Dictionary in Map3DScrum.pairs_nearest(free.call(sides[zk]["a"]), free.call(sides[zk]["b"]), float(tune["pair_h"]) * h):
 			mine.append(["%s|%s" % [p["a"], p["b"]], p["a"], p["b"]])
@@ -148,7 +149,7 @@ func pair(battle: Dictionary, figs: Dictionary, pairs: Dictionary, wanted: Dicti
 	var was_axes: Dictionary = _axes.get(id, {})
 	var axes: Dictionary = {}
 	for row: Array in mine:
-		wanted[row[0]] = [figs[row[1]], figs[row[2]]]
+		wanted[row[0]] = Map3DDuellist.pair(figs[row[1]], figs[row[2]])
 		var close := Map3DDuel.pair_spacing(figs[row[1]], figs[row[2]], float(tune["close_h"]), float(tune.get("press_h", 0.0)),
 			float(tune.get("skin_m", 0.0)))
 		var mid: Vector2 = (pts[row[1]] + pts[row[2]]) / 2.0  # a pair meets halfway, at its blows' reach
@@ -201,9 +202,9 @@ static func hold(pts: Dictionary, mine: Array, partner: Dictionary, zones: Dicti
 
 
 ## Both figures of a scrum pair aimed at each other; whether either changed.
-func aim_pair(figs: Array, tune: Dictionary) -> bool:
-	var a := aim(figs[0], [figs[1]], tune)
-	var b := aim(figs[1], [figs[0]], tune)
+func aim_pair(figs: Array[Map3DDuellist], tune: Dictionary) -> bool:
+	var a := aim(figs[0], [figs[1]] as Array[Map3DDuellist], tune)
+	var b := aim(figs[1], [figs[0]] as Array[Map3DDuellist], tune)
 	return a or b
 
 
@@ -213,35 +214,35 @@ func aim_pair(figs: Array, tune: Dictionary) -> bool:
 ## A long way (past `step_max_h`), or one that goes past `side_h` across its body, turns into it
 ## (`step_up`): its MARCH only treads fore and aft, so facing its foe it would slide sideways.
 ## Any other short one steps facing its foe. Whether it changed.
-func aim(f: Dictionary, foes: Array, tune: Dictionary) -> bool:
-	var pts: Dictionary = _pts.get(int(f["scrum"]), {})
-	if not pts.has(f["key"]):
+func aim(f: Map3DDuellist, foes: Array[Map3DDuellist], tune: Dictionary) -> bool:
+	var pts: Dictionary = _pts.get(f.scrum, {})
+	if not pts.has(f.key):
 		return false
-	var me: Vector2 = pts[f["key"]]
+	var me: Vector2 = pts[f.key]
 	var near := Vector2.INF
-	for g: Dictionary in foes:
-		if g.get("zone", "") != f.get("zone", ""):
+	for g in foes:
+		if g.zone != f.zone:
 			continue  # a foe of another pairing is not his to face
-		var at: Vector2 = pts.get(g["key"], g["xz"])
+		var at: Vector2 = pts.get(g.key, g.xz)
 		if near == Vector2.INF or me.distance_squared_to(at) < me.distance_squared_to(near):
 			near = at
-	var child: Map3DPiece = f["child"]
+	var child: Map3DPiece = f.child
 	var steps := child.figure.steps
-	var walk: Dictionary = child.figure.walk
-	if steps.pace > 0.0 and child.figure.walking and walk.has("s") and not walk.has("charged"):
+	var walk := child.figure.walk
+	if steps.pace > 0.0 and child.figure.walking and walk != null and not walk.charged:
 		# the walk it was given into the fight (Map3DBattleGroups.walk_figure, at its MARCH's own pace) is a
 		# charge: the same ground in less time, its MARCH played that much faster by the ground it covers
-		walk["s"] = float(walk["s"]) / steps.pace
-		walk["charged"] = true
-	var offset: Vector2 = me - (f["xz"] as Vector2)
+		walk.s /= steps.pace
+		walk.charged = true
+	var offset: Vector2 = me - f.xz
 	var was: Vector2 = steps.offset if steps.has_offset else Vector2.INF
-	var step_max := float(tune["step_max_h"]) * float(f["h"])
+	var step_max := float(tune["step_max_h"]) * f.h
 	steps.pace = float(tune.get("charge_pace", 1.0)) if was == Vector2.INF else 0.0  # into the fight at the charge
-	var yaw := Map3DUnits.facing_yaw(Map3DDuel.strike_heading(near - me, f.get("art", {})), child.build.stand_deg) if near != Vector2.INF \
+	var yaw := Map3DUnits.facing_yaw(Map3DDuel.strike_heading(near - me, f.art), child.build.stand_deg) if near != Vector2.INF \
 		else (steps.yaw if not is_nan(steps.yaw) else 0.0)
 	if was != Vector2.INF and child.figure.walking and was.distance_to(offset) <= step_max:
 		return false  # walking, a short push waits for its arrival: a restarted walk re-begins its turn (a glide)
-	if was != Vector2.INF and was.distance_to(offset) <= float(tune["settle_h"]) * float(f["h"]):
+	if was != Vector2.INF and was.distance_to(offset) <= float(tune["settle_h"]) * f.h:
 		if absf(angle_difference(steps.yaw if not is_nan(steps.yaw) else yaw, yaw)) <= deg_to_rad(float(tune["turn_deg"])):
 			return false
 		steps.yaw = yaw  # in its place, but its foe is another: it turns where it stands
@@ -252,7 +253,7 @@ func aim(f: Dictionary, foes: Array, tune: Dictionary) -> bool:
 	steps.scrum_far = true  # its way back to its slot is a walk too (Map3DDuelPace.release)
 	var way := offset - (Vector2.ZERO if was == Vector2.INF else was)
 	var across := absf(way.dot(Vector2(cos(yaw), -sin(yaw))))  # what Map3DDuelPace.step_rate treads is the rest
-	var far := way.length() > step_max or across > float(tune.get("side_h", INF)) * float(f["h"])
+	var far := way.length() > step_max or across > float(tune.get("side_h", INF)) * f.h
 	if far or steps.step_up:
 		steps.step_up = true
 		steps.step_facing = false
