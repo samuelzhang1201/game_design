@@ -157,7 +157,7 @@ func test_the_sky_and_sun_are_the_scenes() -> void:
 
 
 ## (no stall as the game opens): the title opens its map a
-## step a frame (Map3DView.load_step) — the world, the houses, the woods, the
+## step a frame (Map3DView.load_step) — the world, the houses, the ways, the woods, the
 ## lines, the rest — and stepped it is the same map activate() loads at once,
 ## its SubViewport's processing off until it is shown.
 func test_the_load_steps_one_heavy_piece_a_call() -> void:
@@ -170,7 +170,7 @@ func test_the_load_steps_one_heavy_piece_a_call() -> void:
 		steps += 1
 		assert_eq((v.get_node("Viewport") as SubViewport).process_mode, Node.PROCESS_MODE_DISABLED,
 			"nothing in the map runs while it is stepped in")
-	assert_eq(steps, 5, "world, houses, woods, lines, the rest")
+	assert_eq(steps, 6, "world, houses, the ways, woods, lines, the rest")
 	assert_false(v.load_step(), "a finished load takes no more steps")
 	v.activate()
 	assert_not_null(v.context(), "the stepped world is the view's")
