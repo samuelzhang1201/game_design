@@ -153,6 +153,26 @@ func test_a_town_is_still_clickable_with_no_dot_shown_in_the_no_dot_gap() -> voi
 	assert_eq(v.pick_at(v.size * 0.5), {"kind": "burg", "code": code})
 
 
+## He has no box on screen then; it is not a change to draw, frame after frame.
+func test_a_courier_behind_the_camera_asks_for_no_redraw() -> void:
+	var v := _view()
+	var code: String = MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state) \
+		.filter(func(r: Dictionary) -> bool: return CourierSystem.carries_orders(r))[0]["regiment_code"]
+	session.fixture(func(st: GameState) -> void: CourierSystem.dispatch(session.kernel.data, st, CourierSystem.ORDINARY, code,
+		{"action_code": "ARMY_GARRISON"}))
+	var layer := v.get_node("Viewport/World/Couriers") as Map3DLayerCouriers
+	assert_true(layer.step(0.0), "a new courier")
+	var at: Vector2 = layer.shown_positions().values()[0]
+	var camera := v.context().cam.camera
+	camera.look_at_from_position(Vector3(at.x, 2000.0, at.y + 3000.0), Vector3(at.x, 1000.0, at.y + 9000.0))
+	layer.refresh()
+	assert_eq(layer.screen_rects().size(), 0, "behind the camera")
+	assert_false(layer.step(0.0))
+	session.fixture(func(st: GameState) -> void: st.couriers.clear())
+	assert_true(layer.step(0.0), "he is gone")
+	assert_false(layer.step(0.0))
+
+
 ## Final review M4: a courier not yet ridden waits in the capital, and a click
 ## there opens the capital, not him; once he is on the road he ranks before
 ## the settlements again. His real rect, laid over the capital's own point.
