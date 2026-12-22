@@ -435,6 +435,9 @@ func _switch_to(new_state: State) -> void:
 		# 3D world goes back to Map3DWorldCache first, to be re-parented
 		if reign_screen() != null and reign_screen().map3d_view() != null:
 			reign_screen().map3d_view().release_world()
+		# the title's goes whole to the reign's first screen, which takes it as it is made
+		if current_screen is MainMenu and new_state != State.MENU:
+			(current_screen as MainMenu).hand_over()
 		current_screen.queue_free()
 		current_screen = null
 	state = new_state
