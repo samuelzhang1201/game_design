@@ -39,6 +39,10 @@ Text-first, LLM-narrated grand strategy game: rule a kingdom for ~60 years throu
 12. **Time flows; there is no End Turn.** A month is 30 days; the clock runs continuously, Space pauses, and an order never starts the clock.
 13. **Design values live in `data/`**, never in code: each scene folder's CSVs and its `balance.csv`, indexed by `data/tables.csv`.
 
+## Before you start
+
+Other agents are working on this repository at the same time, and the GitHub issues are how they see you. Search them for the same work and claim yours before you begin, investigation included: `cicd_procedure.md`, "Issues".
+
 ## Code architecture
 
 The **kernel** is the module that simulates every event and every calculation: `scripts/kernel/`, entered through the class `Kernel`. `docs/architecture/KERNEL_INTERFACE.md` is how code outside the kernel calls it and how kernel code changes the state; `docs/architecture/KERNEL_INTERNALS.md` is how the kernel is built (state fields, transactions, the day, subsystems, guards). Read them before working on the kernel. `docs/architecture/ARCHITECTURE_CHANGES.md` is the running log of the architecture cleanup (what was removed, what moved where, step by step); read it before changing structure.
