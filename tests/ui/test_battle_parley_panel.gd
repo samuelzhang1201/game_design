@@ -154,6 +154,16 @@ func test_choosing_a_champion_shows_the_result_and_holds_the_clock() -> void:
 	assert_string_contains(text, String(winner["name"]), "the result names the winner")
 	assert_string_contains(text, tr("battle.duel.fate." + String(duel["fate"])), "and the loser's fate")
 	assert_eq(session.clock.speed, 0, "the clock waits on the result")
+	# whatever befalls the loser is told: a harm by its effect, a fall that harms nobody all the same
+	var loser: Dictionary = duel["enemy"] if winner == duel["crown"] else duel["crown"]
+	for fate: String in ["unhorsed", "wounded", "captured", "killed"]:
+		var told := duel.duplicate(true)
+		told["fate"] = fate
+		told["effects"] = [] if fate == "unhorsed" else [{"kind": fate, "who": loser["id"], "delta": -1,
+			"reason": Msg.make("battle.reason.duel_fate", {"character": loser["id"], "fate": fate})}]
+		parley.show_result(told)
+		assert_string_contains(String((parley.find_child("Call", true, false) as Label).text),
+			tr("battle.duel.fate." + fate), "the loser's fate: " + fate)
 
 
 func test_to_battle_resumes_at_the_remembered_speed() -> void:

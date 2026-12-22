@@ -40,7 +40,7 @@ func test_begin_has_durable_transaction_defaults() -> void:
 
 func test_saved_protocol_is_validated_before_resume() -> void:
 	var repo := SuiteData.flat_ground(SuiteData.repo())
-	var state := SuiteData.campaign(repo, 24601)
+	var state := SuiteData.campaign(repo, 42)
 	state.day = 10
 	state.day_resolution = DayResolution.begin(10, false)
 	var engine := TickEngine.new(repo)
@@ -54,7 +54,7 @@ func test_saved_protocol_is_validated_before_resume() -> void:
 	assert_eq(SaveLoad.state_hash(changed_order), before, "incompatible transaction is left untouched")
 
 func _march_fixture(repo: DataRepository) -> Dictionary:
-	var state := SuiteData.campaign(repo, 24601)
+	var state := SuiteData.campaign(repo, 42)
 	state.tick = 1
 	state.day = 10
 	state.foes.clear()
@@ -512,7 +512,7 @@ func test_month_end_blocks_before_settlement() -> void:
 
 func test_legacy_advance_saves_its_month_compatibility_intent_once() -> void:
 	var repo := SuiteData.flat_ground(SuiteData.repo())
-	var state := SuiteData.campaign(repo, 24601)
+	var state := SuiteData.campaign(repo, 42)
 	state.tick = 1
 	state.day = 10
 	var engine := TickEngine.new(repo)
