@@ -417,7 +417,10 @@ func test_strong_walled_defence_holds_and_forces_supply_retreat() -> void:
 			assert_false(motion["moved"], "%s waits for its camp departure gate on day %d" % [motion["code"], motion["day"]])
 	assert_gt((seen["main_withdrawals"] as Array).size(), 0, "columns actually disengage before the trial ends")
 	for left: Dictionary in seen["main_withdrawals"]:
-		assert_true(left["separated"] or left["let_go"], "%s leaves combat only after physical separation" % left["code"])
+		assert_true(left["separated"] or left["let_go"],
+			"%s leaves combat only after physical separation, or let go by a battle nobody fights any more" % left["code"])
+	assert_true((seen["main_withdrawals"] as Array).any(func(left: Dictionary) -> bool: return left["separated"]),
+		"and some march clear of it")
 	assert_gt((seen["storm_rounds"] as Array).size(), 0, "the host storms the town")
 	var total := int(seen["dead"][DAYS])
 	assert_gt(total, 0, "and the garrison loses men holding it")

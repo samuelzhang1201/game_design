@@ -1192,12 +1192,14 @@ func _invaded(engine: TickEngine, n: int, weakest: bool) -> Array:
 ## {begun (absolute day), fell (day), lifted (day), events}.
 func _siege_run(engine: TickEngine, s: GameState, days: int) -> Dictionary:
 	var main := _host("main")
-	var out := {"begun": -1, "fell": -1, "lifted": -1, "events": [], "homeward_reasons": [], "assault_rounds": []}
+	var out := {"begun": -1, "fell": -1, "lifted": -1, "events": [], "homeward_reasons": [], "first_homeward": "", "assault_rounds": []}
 	var town := String(s.ai_hosts[main]["target_id"])
 	for n in days:
 		var today := s.absolute_day()
 		_day(engine, s)
 		for event: Dictionary in engine.day_ai:
+			if event.get("type", "") == "host_mode" and event.get("mode", "") in EnemyAi.HOMEWARD and String(out["first_homeward"]) == "":
+				out["first_homeward"] = String(event["why"])
 			if event.get("type", "") == "host_mode" and event.get("host", "") == main and event.get("mode", "") in EnemyAi.HOMEWARD:
 				out["homeward_reasons"].append(String(event["why"]))
 		(out["assault_rounds"] as Array).append_array(engine.day_battles.filter(func(event: Dictionary) -> bool:
@@ -1376,8 +1378,9 @@ func test_a_strongly_held_walled_town_outlasts_the_besiegers_supplies() -> void:
 	assert_eq(int(run["fell"]), -1, "the town does not fall")
 	assert_gt(int(run["lifted"]), 0, "the siege is lifted")
 	assert_true(String(s.ai_hosts[main]["mode"]) in ["RETREAT", "WITHDRAW"], "the host goes home")
-	assert_true((run["homeward_reasons"] as Array).any(func(reason: String) -> bool: return reason.begins_with("supplies for ")),
-		"the actual decision to withdraw is caused by exhausted supplies: " + str(run["homeward_reasons"]))
+	# the hosts before the town fight side by side, so the first that goes home hungry takes the others along
+	assert_true(String(run["first_homeward"]).begins_with("supplies for "),
+		"the decision to withdraw is caused by exhausted supplies: " + str(run["first_homeward"]))
 	assert_true(EnemyTargets.target_held(repo, s, "town", town), "the town is still the crown's")
 	assert_true(s.manor_log.filter(func(e: Dictionary) -> bool:
 		return Words.text(repo, s, e["reason"]).contains("siege of " + String(repo.burgs[town]["label"]))).is_empty(), "this siege took no manor")

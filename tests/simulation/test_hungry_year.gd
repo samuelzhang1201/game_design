@@ -113,6 +113,18 @@ func test_a_king_who_refuses_relief_sees_the_hunger_itself() -> void:
 	assert_gt(float(__run("aggressive")["hunger_unrest"]), 0.0)
 
 
+## C0-07's answer is a law, and it is in force in the valley while the corn still
+## stands: its courier arrives before the harvest beat, whatever the answer.
+func test_the_hungry_gaps_law_reaches_the_valley_before_the_harvest() -> void:
+	var answers := {}
+	for p: String in PLAYED:
+		var run := __run(p)
+		answers[String((run["picked"] as Dictionary)["c0_07"])] = p
+		assert_gt(int(run["told_07"]), 0, p + ": the courier arrived")
+		assert_lt(int(run["told_07"]), int(run["harvest"]), p)
+	assert_gt(answers.size(), 1, "more than one answer was played: %s" % answers)
+
+
 func test_all_four_endings_are_reached() -> void:
 	var families := {}
 	for p: String in PLAYED:

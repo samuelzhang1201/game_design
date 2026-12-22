@@ -41,14 +41,14 @@ Some tests read scripts and shaders as text: the guards of the layers, the kerne
 
 `harness-checks` checks out the tree without its large art files (the `sparse-checkout` list in `tests.yml`). A check that opens one adds it to that list.
 
-`simulation` and `gameplay` run in the full run and on request (`GUT_INCLUDE`). They hold whole campaigns and long scenarios; a new long sweep goes there. Short tests with hand-computed values stay functional, even when they use a campaign fixture. An unknown name in `GUT_INCLUDE` fails the selector. A manual run takes extra categories in its `include` input.
+`simulation` runs in the full run and on request (`GUT_INCLUDE`). It holds whole campaigns; a new long sweep goes there. `gameplay` holds the scenarios played day by day (the invasion, the raid, the siege) and runs like any other category. Short tests with hand-computed values stay in the category of what they test, even when they use a campaign fixture. An unknown name in `GUT_INCLUDE` fails the selector. A manual run takes extra categories in its `include` input.
 
 ## Batches
 
 A category may set `ci_batches: N` in `tests/categories.json`. The selector deals its files into N batches by measured time (`tests/suite_times.json`), longest first, each to the lightest batch; a file not measured yet counts as `default_seconds`. Inside a batch the files keep sorted order, which the map's hover and picker tests rely on.
 
 - Choose N so that the slowest batch takes under about four minutes of GUT; a job adds about two for setup.
-- Keep a PR's whole matrix under the account's 20 concurrent jobs.
+- Keep a PR's whole matrix within the account's 20 concurrent jobs; a change to the kernel or to `data/` fills them.
 - A file longer than a batch's share is split by topic.
 - Refresh the times from a run's log: `gh run view <run> --log | python3 tools/suite_times.py --update -`.
 

@@ -229,6 +229,7 @@ func _benchmark(label: String, size: int, morale: int, reinforce := false) -> Di
 				raw.append({"day": state.absolute_day(), "round": event["round"], "losses": event["results"], "costs": event["costs"], "tier": event["tier"]})
 		if state.battles.is_empty():
 			var summary := {"case": label, "contact_day": start, "end_day": state.absolute_day(), "days": day + 1,
+				"fought": raw.size(),
 				"food": {"att": state.foes[attacker]["supplies"], "def": state.regiments[defender]["supplies"]}, "raw": raw}
 			print("P42_DURATION ", JSON.stringify(summary))
 			return summary
@@ -237,7 +238,7 @@ func _benchmark(label: String, size: int, morale: int, reinforce := false) -> Di
 		for code: String in state.foes:
 			ArmyStores.eat_one(repo, state, state.army_roster[code], state.foes[code])
 		state.day += 1
-	return {"days": 16}
+	return {"days": 16, "fought": 16}
 
 func test_fixed_seed_duration_benchmarks_use_depletion_not_round_count() -> void:
 	var equal := _benchmark("equal", 1000, 70)
@@ -245,11 +246,12 @@ func test_fixed_seed_duration_benchmarks_use_depletion_not_round_count() -> void
 	var supplied := _benchmark("supplied_high_morale", 1000, 100)
 	var reinforced := _benchmark("third_day_reinforcement", 1000, 70, true)
 	var advantage := _benchmark("overwhelming", 6000, 70)
-	assert_between(int(equal["days"]), 3, 5)
-	assert_between(int(larger["days"]), 3, 5)
-	assert_gt(int(supplied["days"]), 5)
-	assert_gt(int(reinforced["days"]), 5)
-	assert_lt(int(advantage["days"]), int(equal["days"]))
+	# Days fought: the days a beaten side then takes to get away are the pursuit's, not depletion's.
+	assert_between(int(equal["fought"]), 3, 5)
+	assert_between(int(larger["fought"]), 3, 5)
+	assert_gt(int(supplied["fought"]), 5)
+	assert_gt(int(reinforced["fought"]), 5)
+	assert_lt(int(advantage["fought"]), int(equal["fought"]))
 
 func test_withdrawal_walks_real_route_through_camp_gate_before_leaving() -> void:
 	var state := _battle()
