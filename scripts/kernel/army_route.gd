@@ -449,6 +449,8 @@ static func march_days_between(repo: DataRepository, state: GameState, code: Str
 	var b := pack_to_metres(repo, to)
 	if a == b and waypoints.is_empty():
 		return 0
+	if not BattleRetreat.may_withdraw(state, code):
+		return _days_cap(repo, max_days)   # its battle keeps it: no day of the walk moves it
 	var entry := {"x_m": a.x, "y_m": a.y, "dest_x_m": b.x, "dest_y_m": b.y, "order": ArmySystem.ORDER_MARCH}
 	if carry >= 0:
 		entry["carry_days"] = carry
@@ -468,9 +470,7 @@ static func march_days_between(repo: DataRepository, state: GameState, code: Str
 ## Days an `entry` (a copy) takes to arrive, walked from `day`.
 static func _days_walking(repo: DataRepository, state: GameState, code: String, entry: Dictionary,
 		day: int, max_days: int = -1) -> int:
-	var cap := int(repo.bal("army_march_days_cap"))
-	if max_days >= 0:
-		cap = mini(cap, max_days)
+	var cap := _days_cap(repo, max_days)
 	var held: Array = []
 	for n in range(1, cap + 1):
 		if ArmyMarch.march_one(repo, state, code, entry, day + n - 1, {}, [], 1, 0, -1, -1, [], held):
@@ -481,6 +481,12 @@ static func _days_walking(repo: DataRepository, state: GameState, code: String, 
 			# froze for minutes). A step refused only at today's pace is not retried.
 			return cap
 	return cap
+
+
+## The most days a forecast counts: army_march_days_cap, or `max_days` (>= 0) if fewer.
+static func _days_cap(repo: DataRepository, max_days: int) -> int:
+	var cap := int(repo.bal("army_march_days_cap"))
+	return cap if max_days < 0 else mini(cap, max_days)
 
 
 ## Whole days, rounded up, for a regiment to march `metres` at today's pace
