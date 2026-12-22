@@ -20,5 +20,8 @@ normal_texture = ExtResource("4_aftvi")
 [node name="Royal" unique_id=1498440917 instance=ExtResource("1_glb")]
 editor_description = "The king on horseback, one FIGURE of the royal regiment's piece (MapObjects.royal_regiment). The 3D map (Map3DLayerUnits) stands 9 / 6 / 3 instances of this scene in formation and plays its clips by order; the WAR ROOM paints tin over this material's albedo (WarPieces) and the folio inks the whole figure (WarInkFigure). Its material, shadow and look are edited HERE; the clips' loops are the .glb's import settings; its sizes are data/army_art.csv."
 
+[node name="Skeleton3D" parent="royal_rig" index="0"]
+modifier_callback_mode_process = 2
+
 [node name="royal" parent="royal_rig/Skeleton3D" parent_id_path=PackedInt32Array(1075212185) index="0" unique_id=194251954]
 surface_material_override/0 = SubResource("StandardMaterial3D_46bpc")
