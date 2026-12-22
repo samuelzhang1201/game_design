@@ -42,7 +42,7 @@ uniform float weather_wet_dark = 0.22;
 // lamp_reach_m from the apron's inside.
 global uniform float night_lamps;
 uniform vec4 lamp_color : source_color = vec4(1.0, 0.6, 0.1, 1.0);
-uniform float lamp_energy = 0.05;
+uniform float lamp_energy = 0.035;
 uniform float lamp_reach_m = 8.0;
 
 varying vec3 world_pos;

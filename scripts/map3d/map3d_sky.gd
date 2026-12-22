@@ -26,7 +26,7 @@ extends WorldEnvironment
 @export var haze_low := Color(0.93, 0.68, 0.5)
 @export var haze_night := Color(0.05, 0.08, 0.16)
 ## How much colour the eye keeps, x day, y low sun, z night: by moonlight, little.
-@export var saturation := Vector3(1.0, 1.0, 0.6)
+@export var saturation := Vector3(1.0, 1.0, 0.78)
 ## What a thing that gives off colour of its own (water, far roads, clouds) keeps of it.
 @export var own_low := Color(0.86, 0.7, 0.6)
 @export var own_night := Color(0.13, 0.19, 0.31)

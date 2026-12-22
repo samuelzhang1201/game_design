@@ -78,8 +78,8 @@ uniform float stain_streak_len_m = 7.0;
 // Windows by night: the shader global `night_lamps` lights some of the panes of what stands
 // upright, each its own hour of the evening and its own warmth.
 global uniform float night_lamps;
-uniform vec4 lamp_color : source_color = vec4(1.0, 0.66, 0.14, 1.0);
-uniform float lamp_energy = 2.2;
+uniform vec4 lamp_color : source_color = vec4(1.0, 0.54, 0.02, 1.0);
+uniform float lamp_energy = 3.0;
 uniform float lamp_share = 0.42;
 varying flat vec2 house_at;
 varying float l_up;   // the vertex's own height over the model's ground (z = 0 in the bake)
