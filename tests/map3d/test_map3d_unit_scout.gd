@@ -52,43 +52,15 @@ func test_world_radius_is_the_engines_metres_over_the_packs_scale() -> void:
 	assert_eq(int((repo.army_scouting["infantry"] as Dictionary)["scout_km"]), 15)
 
 
-func test_the_mesh_is_a_polar_grid_from_its_apex_across_the_arc() -> void:
-	var flat := func(_xz: Vector2) -> float: return 7.0
-	var rings := 6
-	var spokes := 24
-	var half := deg_to_rad(60.0)
-	var yaw := 0.8
-	var at := Vector2(1000.0, -500.0)
-	var mesh := Map3DUnitScout.mesh_of(flat, at, yaw, 1500.0, half, rings, spokes, 4.0)
-	var arrays := mesh.surface_get_arrays(0)
-	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+## The shader reads a point's share of the arc and of the radius off its UV.
+func test_every_fan_is_one_lattice_of_arc_and_radius_shares() -> void:
+	var arrays := Map3DUnitScout.lattice(6, 24).surface_get_arrays(0)
 	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
-	assert_eq(verts.size(), (rings + 1) * (spokes + 1), "(rings+1)(spokes+1) vertices")
-	for j in spokes + 1:
-		assert_almost_eq(Vector2(verts[j].x, verts[j].z).length(), 0.0, 0.0001, "ring 0 is the apex, at the centre")
-		assert_almost_eq(verts[j].y, 11.0, 0.0001, "on the ground plus the lift")
-	var xf := Transform3D(Basis(Vector3.UP, yaw), Vector3(at.x, 0.0, at.y))
-	var heading := Vector2(-sin(yaw), -cos(yaw))
-	var left := xf * verts[rings * (spokes + 1)]
-	var right := xf * verts[rings * (spokes + 1) + spokes]
-	var mid := xf * verts[rings * (spokes + 1) + spokes / 2]
-	for p: Vector3 in [left, right, mid]:
-		assert_almost_eq((Vector2(p.x, p.z) - at).length(), 1500.0, 0.01, "the rim is at the radius")
-	assert_almost_eq(rad_to_deg(heading.angle_to(Vector2(mid.x, mid.z) - at)), 0.0, 0.01, "the middle spoke is the heading")
-	assert_almost_eq(absf(rad_to_deg(heading.angle_to(Vector2(left.x, left.z) - at))), 60.0, 0.01, "the rim spans heading +-60")
-	assert_almost_eq(absf(rad_to_deg(heading.angle_to(Vector2(right.x, right.z) - at))), 60.0, 0.01)
-	assert_almost_eq(uvs[0].y, 0.0, 0.0001, "v is the radius share")
-	assert_almost_eq(uvs[rings * (spokes + 1)].y, 1.0, 0.0001)
-	assert_almost_eq(uvs[0].x, -1.0, 0.0001, "u is the arc share")
-	assert_almost_eq(uvs[spokes].x, 1.0, 0.0001)
-
-
-func test_the_mesh_is_draped_on_a_slope() -> void:
-	var slope := func(xz: Vector2) -> float: return 0.1 * xz.x
-	var at := Vector2(200.0, 0.0)
-	var mesh := Map3DUnitScout.mesh_of(slope, at, 0.0, 800.0, deg_to_rad(60.0), 4, 8, 2.0)
-	for v: Vector3 in (mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
-		assert_almost_eq(v.y, 0.1 * (at.x + v.x) + 2.0, 0.001, "on the slope's own face")
+	assert_eq(uvs.size(), 7 * 25, "(rings+1)(spokes+1) vertices")
+	assert_eq((arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size(), 6 * 24 * 6)
+	assert_almost_eq(uvs[0], Vector2(-1.0, 0.0), Vector2.ONE * 0.0001, "from one side at the apex")
+	assert_almost_eq(uvs[6 * 25 + 12], Vector2(0.0, 1.0), Vector2.ONE * 0.0001, "the heading, on the rim")
+	assert_almost_eq(uvs[6 * 25 + 24], Vector2(1.0, 1.0), Vector2.ONE * 0.0001, "to the other side")
 
 
 func test_only_a_marching_crown_unit_gets_a_fan() -> void:
@@ -109,7 +81,12 @@ func test_only_a_marching_crown_unit_gets_a_fan() -> void:
 	assert_eq(units.scout_codes(), [code], "a marching one has its fan, and only it")
 	var fan := units.get_node_or_null(Map3DUnitScout.PREFIX + code.replace(":", "_")) as MeshInstance3D
 	assert_not_null(fan, "a sibling of the pieces under the Units node")
-	assert_eq(fan.material_override, Map3DUnitScout.MATERIAL, "its look is the .tres")
+	var look := fan.material_override as ShaderMaterial
+	assert_same(look.shader, Map3DUnitScout.MATERIAL.shader)
+	assert_eq(look.get_shader_parameter("colour"), Map3DUnitScout.MATERIAL.get_shader_parameter("colour"), "its look is the .tres")
+	assert_eq(look.get_shader_parameter("sea_y"), 5.0, "laid on this map's ground")
+	assert_almost_eq(float(fan.get_instance_shader_parameter("radius")), Map3DUnitScout.world_radius(session.kernel.data,
+		WORLD, int(Sighting.scout_shape(session.kernel.data, session.kernel.state, code)["r_m"])), 0.001)
 	assert_null(fan.owner, "never saved")
 	assert_almost_eq(float(fan.get_instance_shader_parameter("half_arc")), deg_to_rad(60.0), 0.0001)
 	assert_eq(float(fan.get_instance_shader_parameter("phase")), Map3DUnitScout.phase_of(code), "phase hashed from the code")
@@ -138,25 +115,22 @@ func test_a_seen_foe_gets_no_fan() -> void:
 	assert_eq(Sighting.scout_shape(session.kernel.data, session.kernel.state, String(session.kernel.state.foes.keys()[0]) if not session.kernel.state.foes.is_empty() else "x"), {})
 
 
-func test_the_fan_is_redraped_only_past_a_move_or_a_turn() -> void:
+func test_a_fan_goes_with_its_piece_and_keeps_its_mesh() -> void:
 	var repo := SuiteData.repo()
 	var host := Node3D.new()
 	add_child_autofree(host)
-	var flat := func(_xz: Vector2) -> float: return 0.0
 	var s := Map3DUnitScout.new()
-	var want := {"A": {"at": Vector2(0, 0), "yaw": 0.0, "r_m": 15000, "arc_deg": 120}}
-	s.sync(host, flat, repo, WORLD, want, 6, 24, 4.0, 150.0, 3.0)
+	var want := {"A": {"at": Vector2(0, 0), "yaw": 0.0, "r_m": 15000, "arc_deg": 120},
+		"B": {"at": Vector2(0, 0), "yaw": 0.0, "r_m": 30000, "arc_deg": 120}}
+	s.sync(host, repo, WORLD, want, 6, 24)
 	var node := s.fan_node("A")
 	var mesh := node.mesh
-	want["A"]["at"] = Vector2(100, 0)
-	s.sync(host, flat, repo, WORLD, want, 6, 24, 4.0, 150.0, 3.0)
-	assert_same(node.mesh, mesh, "100 m is under the redrape distance")
-	want["A"]["at"] = Vector2(200, 0)
-	s.sync(host, flat, repo, WORLD, want, 6, 24, 4.0, 150.0, 3.0)
-	assert_not_same(node.mesh, mesh, "200 m is past it")
-	mesh = node.mesh
-	want["A"]["yaw"] = deg_to_rad(5.0)
-	s.sync(host, flat, repo, WORLD, want, 6, 24, 4.0, 150.0, 3.0)
-	assert_not_same(node.mesh, mesh, "5 degrees is past the redrape angle")
-	s.sync(host, flat, repo, WORLD, {}, 6, 24, 4.0, 150.0, 3.0)
+	assert_same(s.fan_node("B").mesh, mesh, "one lattice for all")
+	want["A"]["at"] = Vector2(3, 4)
+	want["A"]["yaw"] = 0.5
+	s.sync(host, repo, WORLD, want, 6, 24)
+	assert_eq(node.position, Vector3(3, 0, 4))
+	assert_almost_eq(node.rotation.y, 0.5, 0.0001)
+	assert_same(node.mesh, mesh, "the shader lays it on the ground: nothing is built again")
+	s.sync(host, repo, WORLD, {}, 6, 24)
 	assert_eq(s.codes(), [], "a unit no longer wanted loses its fan")
