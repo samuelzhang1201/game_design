@@ -60,6 +60,11 @@ deterministic. A command's reply goes out as `{id, kind, reply}`. An event the k
 raises by itself goes out as `{id: 0, kind, payload}`, before the reply of the command
 that raised it.
 
+`preview_campaign(seed) -> GameState` is the one read that hands out a whole state: the
+campaign `start_campaign(seed)` would begin, made once, for the title to show. Nobody
+writes it; the start then takes this very state, so a campaign the title has shown is not
+made twice. It is dropped when any reign begins.
+
 The kernel is single-threaded. Every caller runs on the main thread; a worker thread
 hands its result to the main thread before anything is posted.
 

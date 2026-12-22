@@ -1,8 +1,8 @@
 class_name TitleRealm
 extends Control
 ## THE TITLE'S LIVING REALM: behind the title menu, the live 3D map of the player's own seat —
-## the reign the player is about to take, as Start would begin it (a preview
-## GameState of the same seed, never session.kernel.state) — the camera drifting slowly
+## the reign the player is about to take, which Start then begins
+## (Kernel.preview_campaign) — the camera drifting slowly
 ## round the home province, the sun turning, the clouds and the wind moving.
 ## No HUD, no picking: it is a picture. Start sweeps the camera down to the
 ## game's own opening view (`sweep`) so the reign opens where the title left it;
@@ -47,7 +47,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if preview == null:
-		preview = session.kernel.campaign_maker.call(session.kernel.data, int(session.kernel.data.bal("ui_title_seed")))
+		preview = session.kernel.preview_campaign(int(session.kernel.data.bal("ui_title_seed")))
 	_map_id = session.kernel.data.map_id
 	view = Map3DView.create(session.kernel.data).feed(func() -> GameState: return preview,   # whose reign the map draws
 		func() -> int: return session.clock.speed, func() -> float: return session.clock.day_progress)
