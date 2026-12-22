@@ -10,15 +10,11 @@ static func _integer(value: Variant) -> bool:
 	return (value is int or value is float) and is_finite(float(value)) and float(value) == float(int(value))
 
 static func sample(ctx: Map3DContext, game: Map3DGameView, code: String) -> Dictionary:
-	var admitted := false
-	for reg: Dictionary in game.regiments():
-		if String(reg["regiment_code"]) == code:
-			admitted = true
-			break
-	if not admitted or game.state() == null or code.begins_with(Sighting.GHOST_CODE):
+	if game.state() == null or code.begins_with(Sighting.GHOST_CODE):
 		return _result("fallback")
 	var battle := BattleSystem.battle_of(game.state(), code)
-	if battle.is_empty() or not battle.has("groups"):
+	if battle.is_empty() or not battle.has("groups") or not game.regiments().any(
+			func(reg: Dictionary) -> bool: return String(reg["regiment_code"]) == code):
 		return _result("fallback")
 	if not battle["groups"] is Dictionary:
 		return _result("invalid", [], 0, "groups must be a dictionary")

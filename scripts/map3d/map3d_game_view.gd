@@ -24,7 +24,7 @@ var day_fn: Callable = Callable()
 var revision_fn: Callable = Callable()
 ## -> bool, whether the kernel is part-way through a day (PlayClock.settling). Unset: no.
 var settling_fn: Callable = Callable()
-var _sight := Map3DSight.new()
+var sight := Map3DSight.new()  ## what the crown sees, kept while nothing moves: KingMapBridge reads it too
 var _revised: Array = []  ## the [state, revision] _per_revision holds answers for
 var _per_revision: Dictionary = {}
 
@@ -57,7 +57,7 @@ func per_revision(name: StringName, make: Callable) -> Variant:
 
 ## The units the map draws, a foe under the fog, the ghosts: Map3DSight.
 func regiments() -> Array:
-	return per_revision(&"regiments_dev" if dev else &"regiments", func() -> Array: return _sight.regiments(repo, state(), dev))
+	return per_revision(&"regiments_dev" if dev else &"regiments", func() -> Array: return sight.regiments(repo, state(), dev))
 func fogged(code: String) -> bool: return not dev and ArmySystem.is_foe(state(), code)
 func ghosts() -> Array: return [] if dev else Sighting.ghosts(repo, state())
 ## The couriers on the road, from the live state.
