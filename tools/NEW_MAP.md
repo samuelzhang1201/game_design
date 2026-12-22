@@ -5,7 +5,7 @@ tests names a pack: every tool takes `--map ID` (`--map-id ID` for the
 importer, `--pack ID` for `arms_prompts.py`, `ARMS_PACK=ID` for
 `install_map_art.py arms`) and otherwise uses the row of `data/world/maps.csv`
 whose `is_default` is 1. Re-running this list on `beria` reproduces the
-committed files byte for byte (checked 2026-09-18).
+committed files byte for byte.
 
 `G` below is `GDAI_MCP_SERVER_PORT=3999 /Applications/Godot.app/Contents/MacOS/Godot --headless --path .`
 
@@ -14,29 +14,10 @@ committed files byte for byte (checked 2026-09-18).
 1. Put the export in `assets/maps/model_wip/<id>/` (the maps work folder) and add a `data/world/maps.csv` row
    (copy beria's, swap the id; set `is_default` to 1 to make it the game's map).
 2. `G --script res://tools/import_azgaar.gd -- --map-id <id>` — every pack
-   table and the index bitmaps.
-
-   **Hazard (found 2026-09-20, not yet fixed): re-importing an unchanged
-   export can still change the pack.** Re-running this step on `beria`'s own
-   JSON with nothing edited in Azgaar rewrites
-   `data/maps/beria/political/manors.csv` and
-   `assets/maps/beria/world_cell_index.png` with real content changes (not
-   encoding noise) — both were last generated before the importer's
-   neutral-burg-skip logic changed, so auto-numbered manor names shift
-   downstream of the two burgs it now drops. `world_cell_index.png` is the
-   bitmap that ENCODES MANOR IDS PER PIXEL (CLAUDE.md), so a workflow of
-   "edit in Azgaar, re-import" silently renumbers manors and desyncs that
-   bitmap from every save that referenced the old ids. Before doing a real
-   re-import: diff `manors.csv` and re-bake `world_cell_index.png`
-   (`tools/bake_manors.gd`, step 3 below) deliberately, and expect a
-   one-time manor renumber rather than assuming re-import is a no-op.
-   The opening armies change too: two regiments added to
-   `military/regiments.csv` by hand are lost, and others move (#839).
-   Until both are fixed, change `beria`'s export and the one table by hand,
-   the same way.
-3. `G -s tools/bake_manors.gd -- --map <id>` — manor names and the cell
-   index. **Always after the import**: the importer's own cell index and
-   manors differ in a few cells; this bake is the one the game reads.
+   table but the manors, and the state, province and biome bitmaps. The tables are
+   output: change the export, never a table (`tests/kernel/test_map_export.gd`).
+3. `G -s tools/bake_manors.gd -- --map <id>` — `political/manors.csv`
+   and `world_cell_index.png`, from the tables and bitmaps of step 2.
 4. `G -s tools/bake_sea_distance.gd -- --map <id>`
 5. `G -s tools/bake_settlements.gd -- --map <id>`
 6. `G -s tools/bake_relief.gd -- --map <id>` — the relief AND the biome

@@ -447,7 +447,7 @@ var house_bindings: Dictionary = {}
 var arms_bindings: Dictionary = {}
 ## maps/<id>/political/manors.csv: cell_id (int) -> {manor_code, label,
 ## province_code, burg_code, culture_code} — one named manor per land cell,
-## forged by the importer (ManorNames); maps/<id>/manor_name_overrides.csv
+## forged by tools/bake_manors.gd (ManorNames); maps/<id>/manor_name_overrides.csv
 ## (cell_id,label), hand-maintained, replaces labels last. MANOR_SYSTEM.md §1.
 var manors: Dictionary = {}
 ## manor_code -> cell_id, and lower-cased label -> cell_id, for orders that

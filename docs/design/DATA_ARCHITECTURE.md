@@ -76,7 +76,7 @@ flowchart TB
 
 ### 2.2 定义层：地图包 `data/maps/<id>/`（以 `beria` 为例）
 
-由 `tools/import_azgaar.gd` 从 Azgaar JSON 生成（四张手工维护的绑定表除外），坐标就是 JSON 自己的像素坐标（beria 是 2560×929，1 像素约 1 公里）。
+由 `tools/import_azgaar.gd` 从 Azgaar JSON 生成（庄园表由 `tools/bake_manors.gd` 生成；四张手工维护的绑定表除外），坐标就是 JSON 自己的像素坐标（beria 是 2560×929，1 像素约 1 公里）。
 
 ```mermaid
 erDiagram
@@ -152,9 +152,9 @@ erDiagram
 ```mermaid
 flowchart TD
   AZ["Azgaar *Full*.json"] -->|tools/import_azgaar.gd| PT["地图包 CSV<br/>data/maps/{id}/"]
-  AZ -->|import_azgaar.gd| IDX["world_province_index.png<br/>world_cell_index.png"]
+  AZ -->|import_azgaar.gd| IDX["world_province_index.png<br/>world_state_index / biome_index .png"]
   PT --> BK["烘焙：bake_relief.gd（最后跑）<br/>bake_biome_weights / sea_distance / settlements / manors"]
-  BK --> WP["world_relief / biome_weights / sea_distance .png"]
+  BK --> WP["world_relief / biome_weights / sea_distance / cell_index .png<br/>political/manors.csv"]
   WP & PT & M3["data/map3d_*.csv"] -->|"tools/map3d/build_pack.sh<br/>export_manor_land → bake_world.py → bake_trees.py → build_world.gd → bake_layers.gd"| W["assets/3D/terrain/{id}/<br/>Terrain3D + 房屋 + 树 + 河/路/桥网格 + manifest.json"]
   LIB["art_prompt_library.md"] -->|generate.py --build-csv| PR["prompts.csv"]
   PR & STY["STYLE_CORE*.txt + canvas.json"] -->|generate.py / 美术锁定工作流| OUT["assets/imagegen/out/ 原图"]

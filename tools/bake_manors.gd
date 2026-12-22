@@ -1,21 +1,25 @@
 extends SceneTree
-## Bake a pack's manor table and cell index for a map imported before the
-## manor system — the same two files tools/import_azgaar.gd
-## writes on import, from the same export, so the names come out the same:
+## Bake a pack's manor table and cell index, after tools/import_azgaar.gd has
+## written the pack's other tables from the same export:
 ##   data/maps/<id>/political/manors.csv   one named manor per land cell
 ##   assets/maps/<id>/world_cell_index.png  R | G<<8 = cell id, white = water
 ## Needs the export JSON in assets/maps/<id>/ for the name banks and the
 ## cell cultures; everything else comes from the pack.
 ##   /Applications/Godot.app/Contents/MacOS/Godot --headless --path . \
-##     -s tools/bake_manors.gd -- [--map ID]  (default: data/world/maps.csv is_default)
+##     -s tools/bake_manors.gd -- [--map ID] [--out DIR]
+## ID defaults to data/world/maps.csv's is_default; --out writes to DIR/data and
+## DIR/art instead of the pack.
 ## A tool, not simulation: it reads the clock to report its run time.
 
 func _init() -> void:
 	var map := DataRepository.default_pack_id()
+	var out_dir := ""
 	var args := OS.get_cmdline_user_args()
 	for i in range(args.size() - 1):
 		if args[i] == "--map":
 			map = args[i + 1]
+		elif args[i] == "--out":
+			out_dir = args[i + 1]
 	var t0 := Time.get_ticks_msec()
 	var repo := DataRepository.load_all("res://data")
 	if repo == null or repo.map_id != map:
@@ -59,7 +63,12 @@ func _init() -> void:
 	var burg_in: Dictionary = {}
 	for burg_code: String in MapEconomy.burg_cells(repo):
 		burg_in[int(MapEconomy.burg_cells(repo)[burg_code])] = burg_code
-	var province_img: Image = (load(repo.province_texture_path) as Texture2D).get_image()
+	# The file itself, not its imported copy: the import has just rewritten it.
+	var province_img := Image.load_from_file(ProjectSettings.globalize_path(repo.province_texture_path))
+	if province_img == null or province_img.is_empty():
+		push_error("bake_manors: cannot read " + repo.province_texture_path)
+		quit(1)
+		return
 	var specs: Array = []
 	var polys: Array = []
 	var ids := PackedInt32Array()
@@ -83,7 +92,12 @@ func _init() -> void:
 	for row: Dictionary in rows:
 		out += "%d,%s,%s,%s,%s,%s\n" % [int(row["cell_id"]), row["manor_code"], _csv(String(row["label"])),
 			row["province_code"], row["burg_code"], row["culture_code"]]
-	var csv_path := ProjectSettings.globalize_path("res://data/maps/%s/political/manors.csv" % map)
+	var csv_path := ProjectSettings.globalize_path(
+		("res://data/maps/%s" % map if out_dir == "" else out_dir + "/data") + "/political/manors.csv")
+	var png := ProjectSettings.globalize_path(
+		(art_dir if out_dir == "" else out_dir + "/art") + "/world_cell_index.png")
+	DirAccess.make_dir_recursive_absolute(csv_path.get_base_dir())
+	DirAccess.make_dir_recursive_absolute(png.get_base_dir())
 	var f := FileAccess.open(csv_path, FileAccess.WRITE)
 	if f == null:
 		push_error("bake_manors: cannot write " + csv_path)
@@ -94,7 +108,6 @@ func _init() -> void:
 	var w := int(repo.map_info.get("width", "0"))
 	var h := int(repo.map_info.get("height", "0"))
 	var img := MapIndex.rasterize(polys, ids, w, h)
-	var png := ProjectSettings.globalize_path(art_dir + "/world_cell_index.png")
 	var err := img.save_png(png)
 	print("bake_manors: %s — %d manors named (%d after burgs), cell index %dx%d in %d ms (%s)" % [
 		map, rows.size(), burg_in.size(), w, h, Time.get_ticks_msec() - t0,

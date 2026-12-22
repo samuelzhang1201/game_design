@@ -3,8 +3,8 @@ extends RefCounted
 ## The manor table's names (MANOR_SYSTEM.md §1): one proper, unique name per
 ## land cell. A cell with a burg is named after it ("Shole Manor"); every
 ## other cell gets a name forged in its culture's style by NameForge, seeded
-## from the map seed and the cell id, so tools/import_azgaar.gd and
-## tools/bake_manors.gd forge the same table from the same export. Pure.
+## from the map seed and the cell id, so
+## tools/bake_manors.gd forges the same table from the same export. Pure.
 
 ## `specs`: [{cell_id, bank, burg_label, province_code, burg_code, culture_code}]
 ## in any order; `banks`: {bank key: {names: PackedStringArray, min, max}}.
