@@ -58,8 +58,8 @@ func test_a_dashed_line_wears_its_look_at_its_priority() -> void:
 
 func test_the_band_draws_one_sided_in_its_realms_colours() -> void:
 	var lines := _lines()
-	lines.set_lines("KingdomBand", [_line()], Map3DLayerLines.KINGDOM_BAND, Map3DPriority.KINGDOM_BAND,
-		[Color.RED])
+	lines.lay("KingdomBand", Map3DBorders.ribbon_arrays([_line()], lines.ctx.height_at, [], true, [Color.RED]),
+		Map3DLayerLines.KINGDOM_BAND, Map3DPriority.KINGDOM_BAND)
 	var mat := lines.line_mesh("KingdomBand").surface_get_material(0) as ShaderMaterial
 	assert_eq(mat.get_shader_parameter("one_sided"), 1.0)
 	assert_eq(mat.get_shader_parameter("use_vertex_colour"), 1.0)
@@ -95,10 +95,13 @@ func test_revisited_hover_reuses_geometry_but_rescales_its_material() -> void:
 	lines.ctx.height_fn = func(_xz: Vector2) -> float:
 		reads[0] += 1
 		return 5.0
+	assert_true(borders.refresh(), "none drawn yet: it waits for them")
+	assert_gt(reads[0], 0, "the lines are laid on the ground")
+	var laid := int(reads[0])
 	borders.draw_hover(mine)
+	assert_eq(int(reads[0]), laid, "the outline was laid with the borders")
 	var first := lines.line_mesh("Hover")
 	assert_not_null(first)
-	assert_gt(reads[0], 0, "the initial outline is draped")
 	borders.draw_hover("")
 	assert_null(lines.line_mesh("Hover"), "clearing a cached hover removes its drawing")
 	var before := int(reads[0])
@@ -123,10 +126,43 @@ func test_ownership_change_invalidates_cached_hover_geometry() -> void:
 	borders.draw_hover(mine)
 	var first := lines.line_mesh("Hover")
 	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.kernel.data, st, province, mine, "test: hover conquest"))
-	assert_true(borders.refresh())
+	borders.refresh()
+	borders.settle()
 	assert_not_same(lines.line_mesh("Hover"), first, "a conquest regenerates the active hover")
 	var expected := Map3DBorders.ribbon_arrays(Map3DBorders.kingdom_lines(
 		session.kernel.data, session.kernel.state, WORLD, mine, Map3DQualityView.new(session.kernel.data).line_step()), lines.ctx.height_at)
 	assert_eq(lines.line_mesh("Hover").surface_get_array_len(0),
 		(expected[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
 	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.kernel.data, st, province, raider, "test: hover conquest undone"))
+
+
+func test_the_old_borders_stay_until_a_worker_has_the_new_ones() -> void:
+	var lines := _lines()
+	lines.ctx.game.state_fn = func() -> GameState: return session.kernel.state
+	var borders := Map3DLayerBorders.new()
+	borders.bind(lines.ctx, lines.ctx.game, lines)
+	borders.refresh()
+	var before := lines.line_mesh("Kingdoms")
+	var mine := session.kernel.data.resolve_realm("player_realm")
+	var raider := session.kernel.data.resolve_realm("raider_realm")
+	var province: String = MapOwnership.provinces_of(session.kernel.data, session.kernel.state, raider)[0]
+	var gate := Semaphore.new()
+	var waited := [false]  # the worker's first height waits at the gate
+	lines.ctx.height_fn = func(_xz: Vector2) -> float:
+		if not waited[0]:
+			waited[0] = true
+			gate.wait()
+		return 5.0
+	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.kernel.data, st, province, mine, "test: conquest"))
+	assert_false(borders.refresh(), "the worker sets out")
+	assert_false(borders.refresh())
+	assert_same(lines.line_mesh("Kingdoms"), before)
+	# taken back while the worker is out: it draws the moment it was sent, then goes again
+	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.kernel.data, st, province, raider, "test: conquest undone"))
+	gate.post()
+	borders.settle()
+	assert_not_same(lines.line_mesh("Kingdoms"), before)
+	assert_ne(lines.line_mesh("Kingdoms").surface_get_array_len(0), before.surface_get_array_len(0))
+	borders.refresh()
+	borders.settle()
+	assert_eq(lines.line_mesh("Kingdoms").surface_get_array_len(0), before.surface_get_array_len(0))
