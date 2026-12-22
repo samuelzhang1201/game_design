@@ -32,6 +32,25 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
+          # The checks read text; the art is nine tenths of the tree. Only the models a check opens come along.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/assets/**/*.png
+            !/assets/**/*.jpg
+            !/assets/**/*.glb
+            !/assets/**/*.res
+            !/assets/**/*.r16
+            !/assets/**/*.bin
+            !/assets/**/*.wav
+            !/assets/**/*.mp3
+            !/addons/*/bin/
+            !/addons/**/*.exr
+            /assets/3D/units/infantry/infantry.glb
+            /assets/3D/units/heavy_infantry/heavy_infantry.glb
+            /assets/3D/units/axemen/axemen.glb
+            /assets/3D/units/militia/militia.glb
+            /assets/3D/units/archers/archers.glb
       - name: Check harness rules
         run: |
           python3 tools/test_check_pr_gate.py
