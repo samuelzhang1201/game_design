@@ -128,6 +128,7 @@ const PIECE_WRITERS := {
 	"figure.duels_for": ["map3d_duel_driver.gd"],
 	"steps": ["map3d_duel_melee.gd", "map3d_duel_pace.gd", "map3d_duel_scrum.gd", "map3d_duel_driver.gd"],
 	"looks.glow_key": ["map3d_unit_glow.gd"],
+	"looks.worn": ["map3d_unit_build.gd"],
 	"looks.tint": ["map3d_unit_dress.gd"],
 	"looks.has_tint": ["map3d_unit_dress.gd"],
 	"looks.signal_dimensions": ["map3d_battle_signals.gd"],

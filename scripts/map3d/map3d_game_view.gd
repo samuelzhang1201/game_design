@@ -27,7 +27,7 @@ var revision_fn: Callable = Callable()
 ## The day goes on on the map meanwhile: a part walks what it already knows of the day
 ## (its march, its ride) and takes nothing new from the state.
 var settling_fn: Callable = Callable()
-var _sight := Map3DSight.new()
+var sight := Map3DSight.new()  ## what the crown sees, kept while nothing moves: KingMapBridge reads it too
 var _revised: Array = []  ## the [state, revision] _per_revision holds answers for
 var _per_revision: Dictionary = {}
 
@@ -64,7 +64,7 @@ func per_revision(name: StringName, make: Callable) -> Variant:
 
 ## The units the map draws, a foe under the fog, the ghosts: Map3DSight.
 func regiments() -> Array:
-	return per_revision(&"regiments_dev" if dev else &"regiments", func() -> Array: return _sight.regiments(repo, state(), dev))
+	return per_revision(&"regiments_dev" if dev else &"regiments", func() -> Array: return sight.regiments(repo, state(), dev))
 func fogged(code: String) -> bool: return not dev and ArmySystem.is_foe(state(), code)
 func ghosts() -> Array: return [] if dev else Sighting.ghosts(repo, state())
 ## The couriers on the road, as they stood at the kernel's last revision.

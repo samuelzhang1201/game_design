@@ -61,7 +61,10 @@ func _cut(ctx: Map3DContext, game: Map3DGameView) -> void:
 		var piece := piece_of(ctx, game, code)
 		if piece == null:
 			continue
-		Map3DUnitDress.sync(ctx.repo, piece, reg, realm_flags, national_standard)  # standard, tunics
+		var worn := [reg.get("kingdom_code", ""), Map3DCommanderRider.leads(reg, game.state()), realm_flags]
+		if piece.in_battle() or piece.looks.worn != worn:  # a battle's figures come and go under one realm
+			Map3DUnitDress.sync(ctx.repo, piece, reg, realm_flags, national_standard)  # standard, tunics
+			piece.looks.worn = worn
 		drawn[code] = true
 		if not walk.has_position(code):
 			walk.put(code, Map3DUnitWalk.target_xz(ctx, game, reg))

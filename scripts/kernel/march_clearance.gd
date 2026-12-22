@@ -404,7 +404,7 @@ static func clearance_blockers(repo: DataRepository, state: GameState) -> Dictio
 		moving[code] = String(st.get("order", ArmySystem.ORDER_STANDBY)) == ArmySystem.ORDER_MARCH
 		realm[code] = row[2]
 		var at: Vector2i = Vector2i(int(st["x_m"]), int(st["y_m"])) if st.has("x_m") \
-			else ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, all[code]))
+			else row[3]
 		var radius := int(row[1])
 		# Its deployed groups are the ground it holds; a retreating column is leaving
 		# that ground, and BattleGroups.motion still keeps its rows off every disc.
@@ -454,9 +454,9 @@ static func _group_reach(repo: DataRepository, rows: Array, anchor: Vector2i, st
 	return far + int(BattleGroups.piece(repo, state, code).get("radius_m", 0))
 
 
-## What never changes about a roster unit: [headcount, clearance radius, kingdom]
-## by code (a fleet has no row), with the sorted codes — kept on the state
-## (StateCache, bucket &"army_units") for the roster it was made from (the
+## What never changes about a roster unit: [headcount, clearance radius, kingdom,
+## its pack place in whole metres] by code (a fleet has no row), with the sorted
+## codes — kept on the state (StateCache, bucket &"army_units") for the roster it was made from (the
 ## roster's rows are immutable; a changed size rebuilds).
 static func _unit_info(repo: DataRepository, state: GameState, all: Dictionary) -> Dictionary:
 	var info := StateCache.of(state, &"army_units")
@@ -470,7 +470,8 @@ static func _unit_info(repo: DataRepository, state: GameState, all: Dictionary) 
 		var reg: Dictionary = all[code]
 		if String(reg.get("is_naval", "0")) == "1":
 			continue
-		rows[code] = [ArmySystem.headcount(repo, reg), ArmyGround.unit_radius(repo, reg), String(reg.get("kingdom_code", ""))]
+		rows[code] = [ArmySystem.headcount(repo, reg), ArmyGround.unit_radius(repo, reg), String(reg.get("kingdom_code", "")),
+			ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, null, reg))]
 	info["key"] = key
 	info["all"] = all
 	info["rows"] = rows

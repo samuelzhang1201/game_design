@@ -144,6 +144,7 @@ class Steps:
 
 class Looks:
 	var glow_key: Array = []  ## what its glow was last draped for (Map3DUnitGlow.place)
+	var worn: Array = []  ## [realm, whether a commander leads it, the flags] it was last dressed for (Map3DUnitBuild._cut)
 	var tint := Color()  ## its realm's tint on its figures (Map3DUnitDress.dress)
 	var has_tint := false
 	var signal_dimensions: Array = []  ## [height_m, extent] its signals were laid for (Map3DBattleSignals)

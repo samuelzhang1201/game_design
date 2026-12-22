@@ -5,7 +5,7 @@ extends RefCounted
 var revision := 0
 var _key: Array = []
 var _snapshot: Dictionary = {}
-var _sight := Map3DSight.new()
+var sight := Map3DSight.new()  ## the map's own once it has loaded (ShellDay.refresh_king_map)
 var _revised: Array = []  ## the [state, kernel revision, dev] the snapshot was last checked at
 
 ## The king's map snapshot; with the kernel's revision, checked only when it moved (KERNEL_INTERFACE §6.3).
@@ -55,7 +55,7 @@ func make(repo: DataRepository, state: GameState, dev: bool = false, kernel_revi
 			if path.is_empty() or Vector2i(path.back()) != end:
 				path.append(end)
 	var camps: Dictionary = {}
-	for reg: Dictionary in _sight.regiments(repo, state, dev):
+	for reg: Dictionary in sight.regiments(repo, state, dev):
 		var code := String(reg["regiment_code"])
 		var book: Dictionary = state.foes if ArmySystem.is_foe(state, code) else state.regiments
 		var camp: Dictionary = (book.get(code, {}) as Dictionary).get("camp_state", {}).duplicate(true)
