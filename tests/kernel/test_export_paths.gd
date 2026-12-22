@@ -5,6 +5,8 @@ extends GutTest
 ## the trees would vanish from a shipped build). Game code never
 ## globalizes a path it READS; only the build's own writers may.
 
+const SourceCode := preload("res://tests/source_code.gd")
+
 ## Scripts that globalize a path to WRITE the build (never run in a shipped game).
 const WRITERS := ["res://scripts/map3d/map3d_layer_bake.gd"]
 
@@ -24,10 +26,9 @@ func test_game_code_reads_through_res_never_a_path_on_disk() -> void:
 	for path in files:
 		if path in WRITERS:
 			continue
-		var src := FileAccess.get_file_as_string(path)
+		var src := SourceCode.of(path)
 		var line_no := 0
 		for line in src.split("\n"):
 			line_no += 1
-			var code := line.split("#")[0]
-			assert_false(code.contains("globalize_path("),
+			assert_false(line.contains("globalize_path("),
 				"%s:%d reads through a path on disk, which an exported game cannot" % [path, line_no])

@@ -1,5 +1,6 @@
 # tests/ledger3d/test_ledger_star_motion.gd
 extends GutTest
+const SourceCode := preload("res://tests/source_code.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 ## The stars' wobble and the current round them: every
 ## number is a balance.csv key bound to a uniform, the current is one MultiMesh
@@ -121,7 +122,7 @@ func test_every_star_shader_wobbles_by_the_shared_formula() -> void:
 	var shader_call := "star_wobble(INSTANCE_CUSTOM, length(MODEL_MATRIX[0].xyz), INV_VIEW_MATRIX, TIME)"
 	for path: String in ["res://scenes/ledger/star.gdshader", "res://scenes/ledger/star_faint.gdshader",
 			"res://scenes/ledger/spark.gdshader"]:
-		var text := FileAccess.get_file_as_string(path)
+		var text := SourceCode.of(path)
 		assert_true(text.contains('#include "res://scenes/ledger/star_motion.gdshaderinc"'), path)
 		assert_true(text.contains(shader_call), path + " calls " + shader_call)
 
@@ -130,7 +131,7 @@ func test_every_star_shader_wobbles_by_the_shared_formula() -> void:
 ## same wobble as their stars — link.gdshader includes the shared formula and
 ## moves each end by it, from that end's own star data per vertex.
 func test_the_links_wobble_with_their_stars() -> void:
-	var text := FileAccess.get_file_as_string("res://scenes/ledger/link.gdshader")
+	var text := SourceCode.of("res://scenes/ledger/link.gdshader")
 	assert_true(text.contains('#include "res://scenes/ledger/star_motion.gdshaderinc"'))
 	assert_true(text.contains("star_wobble("), "moves by the shared formula")
 	assert_true(text.contains("wobbled(VERTEX, CUSTOM2"), "this end by its own star")
@@ -159,7 +160,7 @@ func test_the_links_wobble_with_their_stars() -> void:
 ## ends with it.
 func test_the_selected_star_wobbles_less() -> void:
 	assert_lt(repo.bal("ledger_star_wobble_selected"), repo.bal("ledger_star_wobble_share"))
-	var text := FileAccess.get_file_as_string("res://scenes/ledger/star_motion.gdshaderinc")
+	var text := SourceCode.of("res://scenes/ledger/star_motion.gdshaderinc")
 	assert_true(text.contains("mix(wobble_share, wobble_selected_share, clamp(seed.w, 0.0, 1.0))"))
 
 
@@ -167,7 +168,7 @@ func test_the_selected_star_wobbles_less() -> void:
 ## radius wide — it lights at most ledger_spark_max_cover of the rim (a dark
 ## sector turns with it) and its halo is held to a share of the star's radius.
 func test_the_current_never_closes_a_ring() -> void:
-	var text := FileAccess.get_file_as_string("res://scenes/ledger/spark.gdshader")
+	var text := SourceCode.of("res://scenes/ledger/spark.gdshader")
 	assert_true(text.contains("run *= 1.0 - smoothstep(max_cover - SECTOR_SOFT, max_cover, sector)"))
 	assert_true(text.contains("min(glow_px, glow_share / px)"), "the halo held to the radius")
 	assert_lt(repo.bal("ledger_spark_max_cover"), 0.75)

@@ -4,6 +4,8 @@ extends SessionTest
 ## up to the nearest provider; GameRoot provides the game's; a test or a tool
 ## provides its own. The scans below keep it that way.
 
+const SourceCode := preload("res://tests/source_code.gd")
+
 
 ## The nearest provider wins, and a node under no provider has no session.
 func test_a_node_finds_the_nearest_provider_or_none() -> void:
@@ -64,9 +66,9 @@ func test_no_code_names_the_game_autoload() -> void:
 			if path == "res://tests/ui/test_session_lookup.gd":
 				continue
 			var n := 0
-			for line in FileAccess.get_file_as_string(path).split("\n"):
+			for line in SourceCode.of(path).split("\n"):
 				n += 1
-				if not line.strip_edges().begins_with("#") and re.search(line) != null:
+				if re.search(line) != null:
 					offences.append("%s:%d  %s" % [path.trim_prefix("res://"), n, line.strip_edges()])
 	assert_eq(offences, [], "code naming the session")
 	assert_false(FileAccess.get_file_as_string("res://project.godot").contains("\nGame="),
@@ -83,9 +85,9 @@ func test_only_game_root_makes_a_session_in_scripts() -> void:
 		if path.get_file() in ["session.gd", "game_root.gd"]:
 			continue
 		var n := 0
-		for line in FileAccess.get_file_as_string(path).split("\n"):
+		for line in SourceCode.of(path).split("\n"):
 			n += 1
-			if not line.strip_edges().begins_with("#") and re.search(line) != null:
+			if re.search(line) != null:
 				offences.append("%s:%d  %s" % [path.trim_prefix("res://"), n, line.strip_edges()])
 	assert_eq(offences, [], "a script under scripts/ making or providing a session")
 
@@ -99,10 +101,10 @@ func test_only_game_root_makes_a_session_in_scripts() -> void:
 func test_a_view_finds_its_session_once_as_it_enters_the_tree() -> void:
 	var getter := RegEx.create_from_string("get:\\s*return\\s+Session\\.of\\(")
 	var field := RegEx.create_from_string("(?m)^var session: Session\\s*$")
-	var cached := RegEx.create_from_string("(?m)^func _enter_tree\\(\\) -> void:\\n(\\t.*\\n)*?\\tsession = Session\\.of\\(self\\)")
+	var cached := RegEx.create_from_string("(?m)^func _enter_tree\\(\\) -> void:\\n(\\t.*\\n|\\n)*?\\tsession = Session\\.of\\(self\\)")
 	var offences: Array = []
 	for path in _scripts_under("res://scripts"):
-		var src := FileAccess.get_file_as_string(path)
+		var src := SourceCode.of(path)
 		if getter.search(src) != null:
 			offences.append("%s: a getter calls Session.of" % path.trim_prefix("res://"))
 		if field.search(src) != null and cached.search(src) == null \
@@ -122,9 +124,9 @@ func test_a_session_has_no_forwards_to_its_kernel() -> void:
 	for root: String in ["res://scripts", "res://tests", "res://tools"]:
 		for path in _scripts_under(root):
 			var n := 0
-			for line in FileAccess.get_file_as_string(path).split("\n"):
+			for line in SourceCode.of(path).split("\n"):
 				n += 1
-				if not line.strip_edges().begins_with("#") and re.search(line) != null:
+				if re.search(line) != null:
 					offences.append("%s:%d  %s" % [path.trim_prefix("res://"), n, line.strip_edges()])
 	assert_eq(offences, [], "a read of a kernel member on the session")
 

@@ -1,4 +1,5 @@
 extends GutTest
+const SourceCode := preload("res://tests/source_code.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 ## The blades up close (Map3DLayerSward), their levels, the ground kept bare (Map3DSwardBare).
 
@@ -83,14 +84,14 @@ func test_the_wind_blows_on_a_paused_clock() -> void:
 ## The look is the material's (sward.tres): the layer hands over only the world, the level, the
 ## wind and the weather, never a number of the look's groups.
 func test_the_look_is_the_materials() -> void:
-	var code := FileAccess.get_file_as_string("res://scripts/map3d/sward.gdshader")
+	var code := SourceCode.of("res://scripts/map3d/sward.gdshader")
 	var looks := []
 	for block: String in [code.get_slice("group_uniforms look;", 1).get_slice("group_uniforms;", 0)]:
 		for m: RegExMatch in RegEx.create_from_string("uniform \\w+ (\\w+)").search_all(block):
 			looks.append(m.get_string(1))
 	assert_gt(looks.size(), 10)
 	for path: String in ["res://scripts/map3d/map3d_layer_sward.gd", "res://scripts/map3d/map3d_sward_lay.gd"]:
-		var layer := FileAccess.get_file_as_string(path)
+		var layer := SourceCode.of(path)
 		for key: String in looks:
 			assert_false(layer.contains('set_shader_parameter("%s"' % key), key + " is set in code")
 
@@ -114,8 +115,8 @@ func test_a_lay_without_a_device_lays_nothing() -> void:
 
 ## A tuft's texels hold what the vertex shader reads, in the order it reads them.
 func test_the_lay_and_the_blades_agree_on_the_texels() -> void:
-	var lay_code := FileAccess.get_file_as_string("res://scripts/map3d/sward_lay.glsl")
-	var blade_code := FileAccess.get_file_as_string("res://scripts/map3d/sward.gdshader")
+	var lay_code := SourceCode.of("res://scripts/map3d/sward_lay.glsl")
+	var blade_code := SourceCode.of("res://scripts/map3d/sward.gdshader")
 	for i in Map3DSwardLay.FORMATS.size():
 		assert_true(lay_code.contains("binding = %d" % i) and lay_code.contains("image2D d%d;" % i), "d%d written" % i)
 		assert_true(blade_code.contains("uniform sampler2D d%d" % i) or blade_code.contains("uniform highp sampler2D d%d" % i), "d%d read" % i)
