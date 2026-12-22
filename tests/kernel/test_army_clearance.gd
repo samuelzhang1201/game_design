@@ -580,7 +580,7 @@ func test_the_invasion_keeps_every_pair_clear_each_day_across_a_save() -> void:
 	var repo2 := Play.open_on_invasion(SuiteData.repo())
 	Weather.forget()
 	var engine := TickEngine.new(repo2)
-	var s := Play.opened(repo2, engine)
+	var s := Play.opened_summoned(repo2, engine)
 	var worst := 1.0e9
 	var escaped := _within_at_start(repo2, s)
 	for d in 70:
@@ -619,7 +619,7 @@ func test_each_seed_establishes_a_siege_with_only_physically_deployed_columns() 
 		repo2.balance["ai_think_days"] = 999.0
 		Weather.forget()
 		var engine := TickEngine.new(repo2)
-		var s := Play.opened(repo2, engine, seed_value)
+		var s := Play.opened_summoned(repo2, engine, seed_value)
 		while s.absolute_day() <= Play.first_appear(repo2):
 			Play.day(engine, s, true)
 		var main := Play.host(repo2, "main")

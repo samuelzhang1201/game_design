@@ -615,6 +615,17 @@ func test_a_seen_weaker_foe_in_harrows_land_draws_its_free_regiments() -> void:
 		assert_eq(String(s.regiments[c]["order"]), ArmySystem.ORDER_MARCH, c)
 		assert_eq(_dest(c), at, c)
 
+func test_a_house_marches_on_a_host_besieging_its_town() -> void:
+	var free := _harrow_free()
+	var foes := _foes_at(_near_penkley(), true)
+	var mind: Dictionary = s.ai_hosts[String(data.raid_hosts[0]["host_code"])]
+	mind["mode"] = EnemyAi.MODE_SIEGE
+	mind["target_kind"] = EnemyAi.KIND_TOWN
+	mind["target_id"] = HouseLevies.home_town(data, s, String(free[0]))
+	HouseLevies.defend_day(data, s)
+	for c: String in free:
+		assert_eq(_dest(c), Units.at_m(data, s, String(foes[0])), c)
+
 func test_a_seated_regiment_holds_its_town() -> void:
 	HouseLevies.ensure(data, s)
 	var seated: Array = HouseLevies.regiments_of(data, s, "Harrow").filter(func(c: String) -> bool:
