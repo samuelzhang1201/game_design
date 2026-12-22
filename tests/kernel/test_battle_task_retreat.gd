@@ -289,7 +289,8 @@ func test_live_withdrawal_moves_groups_but_preview_does_not() -> void:
 		BattleGroups.refresh(f.repo, f.state, f.battle)
 		var rows: Array = f.battle.groups[f.unit].duplicate(true)
 		var snapshot: Array = f.battle.group_anchor_m[f.unit].duplicate()
-		ArmyMarch.march_ahead(f.repo, f.state, f.unit, entry.duplicate(true))
+		ArmyMarch.march_ahead(f.repo, f.state, f.unit, entry.duplicate(true),
+			MarchClearance.clearance_blockers(f.repo, f.state))
 		assert_eq(f.battle.groups[f.unit], rows, "preview cannot move rows")
 		assert_eq(f.battle.group_anchor_m[f.unit], snapshot)
 		f.battle.erase("group_anchor_m")   # legacy saved rows before their first live withdrawal

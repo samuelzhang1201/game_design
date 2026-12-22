@@ -135,7 +135,8 @@ func test_bent_march_synchronizes_rows_along_its_admitted_legs() -> void:
 		# The two 100 m legs pass 50 m from the enemy; their diagonal chord hits it.
 		f.battle.groups[f.a][0].path_m = [[1000, 2000]]
 		var before := SaveLoad.state_hash(f.state)
-		ArmyMarch.march_ahead(f.repo, f.state, f.a, entry.duplicate(true))
+		ArmyMarch.march_ahead(f.repo, f.state, f.a, entry.duplicate(true),
+			MarchClearance.clearance_blockers(f.repo, f.state))
 		assert_eq(SaveLoad.state_hash(f.state), before, "Forecast must not publish row motion")
 		if saved:
 			ArmyMarch.march_day_saved(f.repo, f.state, 1, 0, {f.a: entry.duplicate(true)}, {f.a: 200})

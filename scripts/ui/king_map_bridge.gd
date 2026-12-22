@@ -39,7 +39,7 @@ func make(repo: DataRepository, state: GameState, dev: bool = false, kernel_revi
 		var follow_path: Array = []
 		if follow != "" and state.regiments.has(follow):
 			preview.regiments[follow] = (state.regiments[follow] as Dictionary).duplicate(true)
-			follow_path = CourierSystem.day_path_of(repo, state, follow)
+			follow_path = CourierSystem.day_path_of(repo, state, follow, MarchClearance.clearance_blockers(repo, state))
 			if not follow_path.is_empty():
 				preview.regiments[follow]["x_m"] = Vector2i(follow_path.back()).x
 				preview.regiments[follow]["y_m"] = Vector2i(follow_path.back()).y
