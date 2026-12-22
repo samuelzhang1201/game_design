@@ -38,10 +38,23 @@ func _new_view() -> LedgerView3D:
 
 
 func _show(opened: Dictionary = {}) -> Dictionary:
-	var g := Ledger.galaxy(repo, s, opened)
+	var g := _galaxy(opened)
 	view.show_snapshot(LedgerScreen.worded(repo, s, g), false)
 	_settle()
 	return g
+
+
+## The data, the realm's units and what is opened (hashed) -> the galaxy read from them. What the
+## galaxy holds is tested in tests/kernel/test_ledger_galaxy.gd; here most tests draw the same one.
+static var _galaxies := {}
+
+
+## Ledger.galaxy of the test's campaign, read once for each start; the caller's own copy.
+func _galaxy(opened: Dictionary) -> Dictionary:
+	var start := hash([SuiteData.content_hash(repo), s.army_roster, s.regiments, s.supply_lines, opened])
+	if not _galaxies.has(start):
+		_galaxies[start] = Ledger.galaxy(repo, s, opened)
+	return (_galaxies[start] as Dictionary).duplicate(true)
 
 
 ## What a layout starts from (hashed) -> where its passes leave the stars. Most
@@ -413,7 +426,7 @@ func _settle_by_frames() -> void:
 ## settle_now puts it: every star, the camera, every name and what the renderer
 ## was given. So the tests that only read the settled chart may settle it at once.
 func test_settling_by_frames_ends_where_settling_at_once_does() -> void:
-	var g := LedgerScreen.worded(repo, s, Ledger.galaxy(repo, s, {}))
+	var g := LedgerScreen.worded(repo, s, _galaxy({}))
 	view.show_snapshot(g, false)
 	_settle_by_frames()
 	assert_true(view._lay.settled())
@@ -446,7 +459,7 @@ func test_the_opening_view_holds_every_star_once_settled() -> void:
 ## A camera gesture takes the framing away; the settling chart then leaves the
 ## camera alone.
 func test_a_camera_gesture_ends_the_framing() -> void:
-	view.show_snapshot(LedgerScreen.worded(repo, s, Ledger.galaxy(repo, s, {})), false)
+	view.show_snapshot(LedgerScreen.worded(repo, s, _galaxy({})), false)
 	var wheel := InputEventMouseButton.new()
 	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
 	wheel.pressed = true
@@ -764,7 +777,7 @@ func test_a_chosen_clusters_hubs_are_its_own_and_dim_names_dim() -> void:
 ## A snapshot drawn with a star to select selects it
 ## in the same restyle — as select() after it would.
 func test_a_snapshot_can_be_drawn_with_its_selection() -> void:
-	var g := Ledger.galaxy(repo, s, {})
+	var g := _galaxy({})
 	view.show_snapshot(LedgerScreen.worded(repo, s, g), false, "character:you")
 	assert_eq(view.selected(), "character:you")
 	var with_arg := view.segments().map(func(seg: Dictionary) -> Color: return seg["ca"])
@@ -1017,7 +1030,7 @@ func test_an_unchanged_redraw_keeps_every_place_and_the_camera() -> void:
 	for id: String in view.stars():
 		places[id] = view.drawn(id)
 	var pose := view.camera().transform
-	view.show_snapshot(LedgerScreen.worded(repo, s, Ledger.galaxy(repo, s, {})), true)
+	view.show_snapshot(LedgerScreen.worded(repo, s, _galaxy({})), true)
 	assert_eq(view.layout().passes_left, 0, "nothing to settle")
 	for id: String in places:
 		assert_eq(view.drawn(id), places[id], id)
@@ -1031,7 +1044,7 @@ func test_a_changed_redraw_keeps_the_survivors_and_the_camera() -> void:
 		places[id] = view.drawn(id)
 	var pose := view.camera().transform
 	var home := MapManors.home_province(repo, s)
-	view.show_snapshot(LedgerScreen.worded(repo, s, Ledger.galaxy(repo, s, {home: true})), true)
+	view.show_snapshot(LedgerScreen.worded(repo, s, _galaxy({home: true})), true)
 	assert_gt(view.stars().size(), places.size(), "the province's manors stand")
 	assert_eq(view.layout().passes_left, int(repo.bal("ledger_galaxy_resettle_passes")), "a short settle")
 	for id: String in places:
