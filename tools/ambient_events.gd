@@ -10,7 +10,7 @@ extends SceneTree
 ##     --orders        once a year the king moves the tariff and commissions a
 ##                     road, which EV-07 and EV-09 wait for
 ##     --days          the real day loop (armies, raids and battles) instead of
-##                     the month's settlement alone; minutes a seed
+##                     the month's settlement alone; a minute and a half a seed
 ## A seed takes about eight seconds; run ranges side by side for more.
 ## Prints one line a campaign, then one an event, then one an act.
 
