@@ -209,8 +209,7 @@ func _ready() -> void:
 		_battle = BattleStage.stage(session, args[bi + 1])
 		for i in 4:
 			await get_tree().process_frame
-		if not session.kernel.query(&"pending_decision").is_empty():
-			session.run(&"resolve_battle_decision", [String(session.kernel.query(&"pending_decision")["token"]), "continue"])
+		BattleStage.answer_pending(session)
 		session.clock.set_speed(1)  # the encounter stopped the clock: the battle plays on, as the recordings see it
 		var ni := args.find("--battle-rounds")
 		var until := int(args[ni + 1]) if ni >= 0 and ni + 1 < args.size() else 0

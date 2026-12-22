@@ -42,6 +42,9 @@ const ARROW_VOLLEY := "res://scenes/map3d/effects/arrow_volley.tscn"
 ## The arrow rain's one-shots (Map3DUnitSound.play_points), by kind: SHOT a
 ## bow's release, ARROW an arrow's landing; each an AudioStreamRandomizer.
 const VOLLEY_SOUNDS := "res://assets/audio/units/volley_sounds.tres"
+## The parley's calls (Map3DUnitSound.parley_call), by kind: HORN as the champions ride
+## out, CHEER or GROAN from the crown's line at the duel's fate (his man won or fell).
+const PARLEY_SOUNDS := "res://assets/audio/battle/parley_sounds.tres"
 ## The overlay each arm's map figure wears its realm's colour through
 ## (Map3DUnitDress), by army_piece key; an arm with none keeps its colours.
 const UNIT_REALM_TINT := "res://assets/3D/units/realm_tint.tres"

@@ -29,10 +29,11 @@ FPS = 30
 inf.UNIT = "archers"
 inf.BODY_CLASSES = False
 # source action -> game clip. The map plays MARCH, GARRISON, STANDBY and ATTACK (Map3DAnimator.clip_named; DEFEND
-# falls back to GARRISON); the rest ship for the battle hooks still to come.
+# falls back to GARRISON); the rest ship for the battle hooks still to come. CHEER is the line's for its champion
+# (Map3DDuelShow; soldier_arp/cheer_clip.py).
 inf.GAME = {"WALK": "MARCH", "AIM": "GARRISON", "IDLE": "STANDBY", "SHOOT": "ATTACK", "DRAW": "DRAW",
             "RUN": "SPRINT", "HIT": "HIT", "HIT_2": "HIT_2", "HIT_3": "HIT_3", "DODGE": "DODGE",
-            "DODGE_L": "DODGE_L", "DODGE_R": "DODGE_R", "DEATH": "DEATH"}
+            "DODGE_L": "DODGE_L", "DODGE_R": "DODGE_R", "DEATH": "DEATH", "CHEER": "CHEER"}
 inf.LOOPS = {"WALK", "AIM", "IDLE", "SHOOT", "RUN"}
 inf.IN_PLACE = set()                     # the dodges step out and come back; DEATH keeps its fall
 inf.REST = ("IDLE", 1)                   # standing, the bow down: the map sizes a piece from its rest mesh

@@ -42,6 +42,19 @@ import, then the pivot steps below.
   lance upright; the map sizes a piece from its rest mesh). ONE material `cavalry_atlas` on a
   4096 x 2048 atlas: knight (0, 0)-(0.5, 1) 2048 px, horse (0.5, 0.25) 1536 px, spear (0.875, 0.75)
   512 px; metallic x `GAME_METAL` 0.45 as the infantry's (a near-pure metal mirrors the dark map).
+- **Crest** `cavalry_crest`: the duel champion's (BATTLE_PARLEY.md §6), a second mesh on the same material and
+  atlas, rigid on the rider's `head`. `crest.py` beside this file builds it on the source as object `Crest`: a torse of
+  six links in two tinctures round the armet's crown and a panache of five rigid ostrich plumes rising from inside it
+  and sweeping back (1,368 tris), on its own 512 px image `crest_tex`, which the export lays into the atlas at
+  (0.875, 0.25) - outside the horse's region, so `tunic_luminance` (cloth_mask.py's anchor) never reads it. The
+  image's dye half is the trapper's red, so `tools/units3d/helpers/cloth_mask.py`'s cavalry recipe masks it and
+  `Map3DUnitDress.paint` tints it in the realm's colour; the silver half is left bare. Re-run `cloth_mask.py` after
+  an export (`test_the_cavalry_crest_is_masked` fails until it is). `scenes/models/units/cavalry.tscn` hides it on
+  every figure, and it raises no figure's box (`test_the_hidden_crest_never_raises_the_cavalry_box`);
+  `Map3DDuelShow` shows it on its two champions. `crest.gates()` measures it over every shipped clip: at least
+  0.10 m from the spear and 0.079 m from the horse (the rearing ATTACK); in REST its only vertices sunk into the
+  helm are the plumes' roots. Measured apart from the gates, in DEATH the plume tips go at most 57 mm under the
+  ground as the rider lies down.
 - **Decimation** (blender-decimate-quality skill, its `decikit`): knight 47,122 → 12,000 tris COLLAPSE
   (two passes, symmetry X, the face, hands, couter wings and every part under 120 vertices protected
   at weight 0.25; normals transferred from the source, which carries `k6_plate_normals.py`'s smoothed
@@ -60,8 +73,14 @@ import, then the pivot steps below.
   `Map3DDuelDriver.fall`): the source's `c10_clips.py` DEATH on the horse action `Death_fall`
   (`d1_death_fall.py`: the Death drawn in toward the origin) and `d2_death_arms.py` (the rider's arms
   relaxed, the lance let go) - rider and horse go down together and the whole fall stays inside the
-  run's body envelope (cf01 tilt rule in the source: MARCH 2.197 m, DEATH 2.186). Not shipped: KICK, HEAD_BUT, GRAZE,
-  RIDE_WALK / RIDE_TROT, ATTACK / ATTACK_STAB / ATTACK_REAR, STAND_REST / STAND_RISE.
+  run's body envelope (cf01 tilt rule in the source: MARCH 2.197 m, DEATH 2.186). The duel of champions'
+  two (BATTLE_PARLEY.md §6, `Map3DDuelShow`): SALUTE (`melee_clips.py`, 40 frames on the horse's `Idle_salute`:
+  the fist carried out from the thigh, the lance dipped forward to 36 deg over level with the trunk and head bowed
+  after it, held, raised past upright into the carry; from and back to STANDBY's upright carry, played once,
+  scaled to fill the halt before the first pass) and MARCH_WALK ← RIDE_WALK (the horse's Walk, lance upright,
+  29 frames, its hooves planted in the source; a captured man and his captor led to the winner's line at
+  `map3d_duel_walk_stride_m`, measured off the installed clip). Not shipped: KICK, HEAD_BUT, GRAZE,
+  RIDE_TROT, ATTACK / ATTACK_STAB / ATTACK_REAR, STAND_REST / STAND_RISE.
 - **The melee's replies and two more strikes** (2026-12-05: the mounted melee was one motion over and over, and a
   struck rider only slid; `melee_clips.py` beside this file authors them on the source, `-- HIT …` per clip, `-- MERGE`
   to bring parallel builds into `rider_clips.blend`): HIT (the frontal blow: the horse knocked up off its forehand —
@@ -107,7 +126,7 @@ import, then the pivot steps below.
   finishes and the chain would stand on it; `test_map3d_clip_chain.gd`). The cleave cants and slides the
   lance in the fist: `cc_weapon.r` is exported as a bone, so its keys ride along. Known wart (2026-11-28: keep all three): ATTACK is in the reverse grip, so the blend in and out of it turns the lance
   end for end in about 0.2 s; it goes when the rearing strike is re-authored in the usual grip.
-- **`cavalry.glb.import`**: MARCH, STANDBY, GARRISON and DEFEND loop;
+- **`cavalry.glb.import`**: MARCH, MARCH_WALK, STANDBY, GARRISON and DEFEND loop;
   `animation/remove_immutable_tracks=false` (the reverse grip keys `cc_weapon.r` turned half round,
   constant over ATTACK: dropped, the lance would show the usual grip); the import script
   (`archer_arp/pivot_import.gd`) still re-keys the PIVOT pair exactly.

@@ -22,3 +22,8 @@ editor_description = "The knight, one FIGURE of a regiment's piece. The 3D map (
 
 [node name="cavalry" parent="cavalry_rig/Skeleton3D" parent_id_path=PackedInt32Array(523577044) index="0" unique_id=225431238]
 surface_material_override/0 = SubResource("StandardMaterial3D_j82kq")
+
+[node name="cavalry_crest" parent="cavalry_rig/Skeleton3D" index="1"]
+editor_description = "The champion's crest (tools/units3d/cavalry_arp/crest.py): hidden on every figure; Map3DDuelShow shows it on the two champions of a duel."
+visible = false
+surface_material_override/0 = SubResource("StandardMaterial3D_j82kq")
