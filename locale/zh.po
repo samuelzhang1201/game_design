@@ -1510,6 +1510,9 @@ msgstr "审判简短而合法，这已是对它最坏的评价。宫廷神父不
 msgid "council.template.event_c0_09_accept.any.0.text"
 msgstr "钱箱抬了进来，婚约盖上了印。你的堂妹按正确的顺序说出了所有正确的话，一次也没有看你。"
 
+msgid "council.template.event_c0_09_accept_told.any.0.text"
+msgstr "钱箱抬了进来，婚约盖上了印。你的堂妹自始至终看着你。事毕，她说，她把嫁妆的去处告诉你，是因为你问了；如今她明白你要那个数目做什么了。"
+
 msgid "council.template.event_c0_09_refuse.any.0.text"
 msgstr "使节优雅地接受了拒绝，一如她接受一切；钱箱原封未动，运回了北方。"
 
@@ -3318,6 +3321,18 @@ msgstr "与北方的友谊"
 msgid "data.chapter_choice.c0_09.accept.label"
 msgstr "接受婚事和钱箱"
 
+msgid "data.chapter_choice.c0_09.accept_told.effects.1"
+msgstr "北方的嫁资"
+
+msgid "data.chapter_choice.c0_09.accept_told.effects.2"
+msgstr "她对你和盘托出之后，仍被卖往北方"
+
+msgid "data.chapter_choice.c0_09.accept_told.effects.3"
+msgstr "与北方的友谊"
+
+msgid "data.chapter_choice.c0_09.accept_told.label"
+msgstr "接受婚事和钱箱"
+
 msgid "data.chapter_choice.c0_09.refuse.effects.1"
 msgstr "王室的亲人不出售"
 
@@ -3585,6 +3600,9 @@ msgstr "麦束又被刻下，刻在墙上更低的地方"
 msgid "data.chapter_choice.c0_15.on.effects.3"
 msgstr "河谷静得像一座教堂"
 
+msgid "data.chapter_choice.c0_15.on.effects.4"
+msgstr "磨坊由王室出钱，用石头重建"
+
 msgid "data.chapter_choice.c0_15.on.label"
 msgstr "统治仍在继续"
 
@@ -3593,6 +3611,9 @@ msgstr "麦束又被刻下，刻在墙上更低的地方"
 
 msgid "data.chapter_choice.c0_15p.on.effects.3"
 msgstr "河谷静得像一座教堂"
+
+msgid "data.chapter_choice.c0_15p.on.effects.4"
+msgstr "磨坊由王室出钱，用石头重建"
 
 msgid "data.chapter_choice.c0_15p.on.label"
 msgstr "统治仍在继续"
