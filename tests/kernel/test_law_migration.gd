@@ -1,4 +1,5 @@
 extends GutTest
+const SourceCode := preload("res://tests/source_code.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 ## The five old policy actions became laws: no code or table names them any
 ## more; their drift signatures live on as LAW_SET variants; the council
@@ -56,7 +57,7 @@ func _scan(dir: String, ext: String, out: Array) -> void:
 		var path := dir.path_join(f)
 		if not f.ends_with(ext):
 			continue
-		var text := FileAccess.get_file_as_string(path)
+		var text := SourceCode.of(path)
 		for code: String in OLD_CODES:
 			if text.contains(code):
 				out.append("%s names %s" % [path, code])

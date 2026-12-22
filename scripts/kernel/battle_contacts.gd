@@ -4,18 +4,16 @@ extends RefCounted
 ## which side, reinforcements, and the day's contact scan before the battles
 ## step.
 
-## The town a foe's host besieges while it waits for its assault: its host
-## (GameState.ai_hosts) deploying or in an active siege without an assault; "" any
-## other time. Such a foe does not fight that town's GARRISON (the garrison
-## waits behind its walls for the assault, the ordinary town battle that
-## SiegeSystem lets through with the flag), but meets any other regiment of
-## the player's as ever — a relief force in the open is fought in the field.
+## The town a foe's host besieges: its host (GameState.ai_hosts) deploying or in a
+## siege; "" any other time. Such a foe meets that town's GARRISON only in the storm its
+## host is owed (SiegeStorm), but any other regiment of the player's as ever: a relief
+## force in the open is fought in the field.
 static func siege_town_of(repo: DataRepository, state: GameState, code: String) -> String:
 	var host := String((state.foes.get(code, {}) as Dictionary).get("host", ""))
 	if host == "" or not state.ai_hosts.has(host):
 		return ""
 	var h: Dictionary = state.ai_hosts[host]
-	if String(h.get("mode", "")) not in ["DEPLOYING", "SIEGE"] or (SiegeSystem.active(repo, state, host) and SiegeSystem.deployed_at(repo, state, code, String(h.get("target_id", ""))) and SiegeSystem.assault_armed(state, host)):
+	if String(h.get("mode", "")) not in ["DEPLOYING", "SIEGE"]:
 		return ""
 	return String(h.get("target_id", ""))
 
@@ -70,7 +68,7 @@ static func contact_scan(repo: DataRepository) -> Dictionary:
 
 
 ## The battle fought at `town` (the earliest id), {} when none.
-static func _battle_at(state: GameState, town: String) -> Dictionary:
+static func battle_at(state: GameState, town: String) -> Dictionary:
 	var out: Dictionary = {}
 	for b: Dictionary in state.battles:
 		if String(b["town"]) == town and (out.is_empty() or int(b["id"]) < int(out["id"])):
@@ -219,7 +217,7 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 			var pc: Variant = mine[i]
 			var p := String(pc)
 			if held_off != "" and String(garrisons[pc]) == held_off:
-				continue    # a besieged town's garrison waits for the assault
+				continue    # a besieged town's garrison is met in the storm (SiegeStorm)
 			var stormed := ""
 			if crown_sieges:
 				var sieged := String(invest[pc]) if String(invest[pc]) != "" else String(storm[pc])
@@ -262,19 +260,19 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 			if state.contact_refused.get(key) == sig:
 				refused[key] = sig
 				continue    # refused before, and nothing it read has changed since
-			var at_town := _battle_at(state, town) if town != "" else {}
+			var at_town := battle_at(state, town) if town != "" else {}
 			var acted := false
 			if not at_town.is_empty() and bf.is_empty() and bp.is_empty():
 				# one battle a town: a town contact joins the assault already
 				# fought there (each side's cap holding); one left out waits
-				acted = _join_event(repo, state, at_town, f, events)
-				acted = _join_event(repo, state, at_town, p, events) or acted
+				acted = join_event(repo, state, at_town, f, events)
+				acted = join_event(repo, state, at_town, p, events) or acted
 			elif bf.is_empty() and bp.is_empty():
 				acted = start_battle(repo, state, p, f, town, events, stormed != "")
 			elif bf.is_empty():
-				acted = _join_event(repo, state, bp, f, events)
+				acted = join_event(repo, state, bp, f, events)
 			else:
-				acted = _join_event(repo, state, bf, p, events)
+				acted = join_event(repo, state, bf, p, events)
 			if not acted:
 				refused[key] = sig
 				continue    # a refusal moves nothing: the reads stand
@@ -365,7 +363,7 @@ static func _reinforce(repo: DataRepository, state: GameState, codes: Array, rea
 				var sig := hash([fields, _unit_sig(repo, state, code)])
 				if state.contact_refused.get(key) == sig:
 					refused[key] = sig
-				elif _join_event(repo, state, b, code, events):
+				elif join_event(repo, state, b, code, events):
 					fields = null
 				else:
 					refused[key] = sig
@@ -417,7 +415,7 @@ static func _unit_sig(repo: DataRepository, state: GameState, code: String) -> i
 
 
 ## Whether `code` joined `b`.
-static func _join_event(repo: DataRepository, state: GameState, b: Dictionary, code: String, events: Array) -> bool:
+static func join_event(repo: DataRepository, state: GameState, b: Dictionary, code: String, events: Array) -> bool:
 	var side := side_for(state, b, code)
 	if side == "" or not join(repo, state, int(b["id"]), code, side):
 		return false
@@ -548,7 +546,10 @@ static func prepare_day(repo: DataRepository, state: GameState) -> Array:
 		BattleGroups.refresh(repo, state, battle)
 	events.append_array(BattleMerge.day(repo, state))
 	BattleRetreat.withdraw_homeward(repo, state, events)
+	SiegeStorm.day(repo, state, events)
 	detect(repo, state, events)
+	for battle: Dictionary in state.battles:
+		SiegeStorm.close_in(repo, state, battle)
 	return events
 
 

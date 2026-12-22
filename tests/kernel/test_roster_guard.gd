@@ -2,6 +2,8 @@ extends GutTest
 ## The army is read through ArmySystem.roster / regiment only: the pack's
 ## regiments table is the split's input, never the live army.
 
+const SourceCode := preload("res://tests/source_code.gd")
+
 const ALLOWED := ["res://scripts/kernel/army_split.gd", "res://scripts/kernel/data_repository.gd"]
 const NEEDLES := ["world_table(\"military\", \"regiments\")", "repo.regiments", "data.regiments"]
 
@@ -10,7 +12,7 @@ func _scan(dir: String, out: Array) -> void:
 	for f: String in DirAccess.get_files_at(dir):
 		var path := dir.path_join(f)
 		if f.ends_with(".gd") and not path in ALLOWED:
-			var text := FileAccess.get_file_as_string(path)
+			var text := SourceCode.of(path)
 			for n: String in NEEDLES:
 				if text.contains(n):
 					out.append("%s reads %s" % [path, n])

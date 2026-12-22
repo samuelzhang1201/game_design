@@ -3,28 +3,29 @@ extends SessionTest
 ## stand still, the weather that strengthens it handed over without stalling a frame, and
 ## the cards' edge chosen by the tier and the distance.
 
+const SourceCode := preload("res://tests/source_code.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 const GUST := "res://scripts/map3d/wind_gust.gdshaderinc"
 const WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0], "pack_px": [2560, 929], "sea_y": 5.0}
 
 
 func test_the_gust_has_one_definition_worn_by_the_grass_and_the_trees() -> void:
-	var gust := FileAccess.get_file_as_string(GUST)
+	var gust := SourceCode.of(GUST)
 	assert_eq(gust.count("float gust(vec2 p)"), 1)
 	for path: String in ["res://scripts/map3d/sward.gdshader", "res://scripts/map3d/tree_card.gdshaderinc"]:
-		var code := FileAccess.get_file_as_string(path)
+		var code := SourceCode.of(path)
 		assert_string_contains(code, '#include "%s"' % GUST, path)
 		assert_false(code.contains("float gust("), path + " keeps no gust of its own")
 		assert_false(code.contains("float wx_noise("), path + " keeps no noise of its own")
 	for size: String in ["vec2(52.0, 90.0)", "vec2(19.0, 27.0)", "GUST_SWELL_MPS = 11.0", "GUST_RIPPLE_MPS = 8.0"]:
 		assert_string_contains(gust, size, "the grass's own sizes and speeds")
 	for card: String in ["res://scripts/map3d/tree_card.gdshader", "res://scripts/map3d/tree_card_smooth.gdshader"]:
-		assert_string_contains(FileAccess.get_file_as_string(card),
+		assert_string_contains(SourceCode.of(card),
 			'#include "res://scripts/map3d/tree_card.gdshaderinc"', card)
 
 
 func test_the_weather_sizes_the_motion_and_never_its_rate() -> void:
-	var code := FileAccess.get_file_as_string("res://scripts/map3d/tree_card.gdshaderinc")
+	var code := SourceCode.of("res://scripts/map3d/tree_card.gdshaderinc")
 	assert_string_contains(code, "mix(lean_m, storm_lean_m, storm)")
 	assert_string_contains(code, "mix(branch_m, storm_branch_m, storm)")
 	var beat := code.substr(code.find("float tt ="), 120).get_slice(";", 0)

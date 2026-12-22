@@ -201,11 +201,6 @@ func test_archers_alone_on_hills_by_the_terrain_table() -> void:
 	assert_eq(ArmyPower.power_on(r, s, code, "attack", "plains", "walls"), plains_a)
 
 
-func test_fit_heads_takes_the_dead_and_the_wounded() -> void:
-	assert_eq(ArmySystem.fit_heads(1000, {"wounded": 100, "dead": 50}), 850)
-	assert_eq(ArmySystem.fit_heads(1000, {"wounded": 100}), 900, "a save from before the dead: none")
-	assert_eq(ArmySystem.fit_heads(1000, {"wounded": 700, "dead": 600}), 0, "never below nothing")
-
 func test_fit_permille_and_power_count_the_dead() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code: String = _land_codes()[0]

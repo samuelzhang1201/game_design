@@ -1,6 +1,7 @@
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -49,7 +50,7 @@ class SelectionTests(unittest.TestCase):
     def test_expensive_files_require_explicit_opt_in_even_when_changed(self):
         for category in ['simulation', 'gameplay']:
             path = self.catalog[category][0]
-            self.assertEqual(self.select(path)['files'], [])
+            self.assertEqual(self.select(path)['categories'], ['source-scan'])
             self.assertIn(category, self.select(path, include=[category])['categories'])
         self.assertNotIn('tests/kernel/test_determinism.gd', self.select('scripts/kernel/tick_engine.gd')['files'])
 
@@ -64,7 +65,7 @@ class SelectionTests(unittest.TestCase):
         self.assertIn(path, self.select('README.md', include=['simulation'])['files'])
 
     def test_model_runtime_still_selects_kernel_and_ui_consumers(self):
-        self.assertEqual(set(self.select('scripts/llm/openai_client.gd')['categories']), {'kernel-core', 'ui'})
+        self.assertEqual(set(self.select('scripts/llm/openai_client.gd')['categories']), {'kernel-core', 'ui', 'source-scan'})
 
     def test_conduct_unit_neighbors_survive_extraction(self):
         self.assertIn('tests/kernel/test_army_conduct_day.gd', self.catalog['kernel-military'])
@@ -116,9 +117,35 @@ class SelectionTests(unittest.TestCase):
             self.assertEqual(self.select(path)['categories'], [])
 
     def test_deleted_tests_select_their_affected_categories_and_mixed_changes_union(self):
-        self.assertEqual(set(self.select('tests/ui/test_deleted.gd')['categories']), {'ui'})
+        self.assertEqual(set(self.select('tests/ui/test_deleted.gd')['categories']), {'ui', 'source-scan'})
         self.assertEqual(set(self.select('tests/ui/test_deleted.gd', 'tests/ledger3d/test_deleted.gd')['categories']),
-                         {'ui', 'ledger3d'})
+                         {'ui', 'ledger3d', 'source-scan'})
+
+    def test_any_code_change_runs_the_tests_that_read_source(self):
+        scans = {'tests/test_layers.gd', 'tests/kernel/test_message_guard.gd', 'tests/kernel/test_static_state.gd',
+                 'tests/ui/test_words.gd', 'tests/map3d/test_map3d_structure.gd'}
+        for path in ['scripts/ui/top_bar.gd', 'scripts/map3d/sward.gdshader', 'scripts/llm/openai_client.gd']:
+            chosen = self.select(path)
+            self.assertIn({'category': 'source-scan', 'batch': 1}, chosen['matrix']['include'], path)
+            self.assertLessEqual(scans, set(chosen['files']), path)
+        # Every functional category holds them already, and a picture is no source.
+        self.assertNotIn('source-scan', self.select('scripts/kernel/tick_engine.gd')['categories'])
+        self.assertNotIn('source-scan', self.select('assets/3D/units/knight/knight.glb')['categories'])
+        job = json.loads(subprocess.check_output(
+            ['python3', 'tools/select_gut_tests.py', '--category', 'source-scan', '--batch', '1']))
+        self.assertEqual(job['files'], selector.source_scans(self.catalog))
+
+    def test_no_test_reads_source_but_through_source_code(self):
+        # What it reads with the comments in, a change to comments could break unseen: CI runs no GUT for one.
+        raw = re.compile(r'get_file_as_string\([^\n]*\.(?:gd|gdshader|gdshaderinc|glsl)"|\.source_code\b')
+        walks, reads = 'ends_with(".gd")', re.compile(r'get_file_as_string\((?!"res://|EN\))')
+        found = []
+        for path in sorted(Path('tests').rglob('*.gd')):
+            text = path.read_text(encoding='utf-8')
+            if path.name not in ('source_code.gd', 'test_source_code.gd') \
+                    and (raw.search(text) or walks in text and reads.search(text)):
+                found.append(str(path))
+        self.assertEqual(found, [], 'read it with SourceCode.of (tests/source_code.gd)')
 
     def test_a_file_changed_in_its_comments_alone_selects_nothing(self):
         cases = [  # path, before, after, comments only?
@@ -133,6 +160,7 @@ class SelectionTests(unittest.TestCase):
             ('a.gd', "# it's\nvar a := 1\n", '# it is\nvar a := 1\n', True),
             ('a.gdshader', 'float a; // one\n', '/* two\nlines */\nfloat a;\n', True),
             ('a.gdshader', '#include "res://a.gdshaderinc"\n', '#include "res://b.gdshaderinc"\n', False),
+            ('a.glsl', '#[compute]\nint a; // one\n', '#[compute]\nint a;\n', True),
             ('a.gdshader', '#define A\n', '#define B\n', False),
             ('a.py', '"""One."""\na = 1\n', '"""Two."""\na = 1  # one\n', True),
             ('a.py', 'a = "one"\n', 'a = "two"\n', False),
