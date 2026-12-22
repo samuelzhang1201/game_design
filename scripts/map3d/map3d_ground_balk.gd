@@ -1,6 +1,6 @@
 class_name Map3DGroundBalk
 extends RefCounted
-## The fields' BALKS and hedges as lines (field edges read jagged, like a mask). Terrain3D can
+## The fields' BALKS and hedges as lines (without them field edges read jagged, like a mask). Terrain3D can
 ## only change a texture from vertex to vertex, so a field's rim steps every 20 m;
 ## tools/map3d/bake_world.py writes each field's SIGNED distance to its own edge at the
 ## vertices (bake/field_edges.png, negative outside), and this stage draws a line along it —
@@ -31,10 +31,10 @@ uniform vec4 hedge_color : source_color = vec4(0.22, 0.28, 0.12, 1.0);
 uniform float hedge_far_m = 16000.0;
 """
 
-## The fields' RIM per pixel (field edges stepped
+## The fields' RIM per pixel (without it field edges step
 ## every 20 m): in a cell whose corners belong to more than one ground —
 ## a field and the land outside it, or two fields side by side (the edge map's
-## A, each field's id: the edges between furlongs still stepped) —
+## A, each field's id) —
 ## Terrain3D's own accumulate_material runs again with each corner weighted by
 ## how far the pixel lies on that corner's side: for corner k, the corners'
 ## distances to their own edges summed bilinearly, plus for corners of k's

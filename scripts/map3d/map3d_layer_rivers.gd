@@ -2,7 +2,7 @@
 class_name Map3DLayerRivers
 extends MeshInstance3D
 ## The 3D map's rivers as their own layer (node
-## Viewport/Rivers): rivers.json beside the built scene (tools/map3d), drawn
+## World/Rivers): rivers.json beside the built scene (tools/map3d), drawn
 ## as one ribbon mesh in water_river.gdshader; none without the file. Split
 ## at each lake exit (Map3DRivers.parse) so a jump in the water line never
 ## draws as a vertical wall, then clear_terrain lifts any point whose flat,
@@ -10,7 +10,7 @@ extends MeshInstance3D
 ## terrain on a steep stretch — the carved riverbed's own
 ## ground would show through instead of the water.
 
-## The rivers' look (shader, ripples, render priority); every number is bound below.
+## The rivers' look (shader, ripples), edited in the inspector.
 const RIVER_MAT := preload("res://scenes/map3d/materials/water_river.tres")
 
 ## Editor preview: the build's rivers.json, drawn as the game draws it.
@@ -130,7 +130,7 @@ const SEA_WATER := ["sea_near", "sea_nearer", "sea_far", "sea_deep", "band_near"
 ## shallows its mouth turns to, the ripples' level of detail, and 
 ## the sea's whole water, which the river becomes over its last
 ## stretch — and it turns natural with the sea's own share
-## (Map3DContext.sea_natural).
+## (Map3DCameraView.sea_natural).
 func _make_material() -> void:
 	_mat = (RIVER_MAT as ShaderMaterial).duplicate() as ShaderMaterial
 	_mat.render_priority = Map3DPriority.RIVERS

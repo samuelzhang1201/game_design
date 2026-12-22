@@ -6,9 +6,9 @@ extends RefCounted
 ## two-finger drag pans, WASD / arrows pan. A left click selects, a Shift +
 ## left click toggles a unit; a right click opens the order menu or the spy
 ## offer. A press on the compass eases north.
-## handle() returns true exactly where the view used to accept_event().
+## handle() returns true when the view takes the event (it then calls accept_event()).
 
-## A press and release further apart than this is a drag (WorldMapView.CLICK_SLOP).
+## A press and release further apart than this is a drag.
 const CLICK_SLOP := 10.0
 
 ## The control the events land on (its size sets the key pan's speed), and

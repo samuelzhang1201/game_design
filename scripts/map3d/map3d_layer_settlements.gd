@@ -2,10 +2,9 @@
 class_name Map3DLayerSettlements
 extends Node3D
 ## Settlement markers as their own layer (node
-## Viewport/Markers): one MultiMesh of billboard rings per settlement group,
+## World/Markers): one MultiMesh of billboard rings per settlement group,
 ## each over the ground under its burg, plus a hidden gold ring for the
-## current selection (was Map3DView._place_markers / _ring_material /
-## _show_selected_ring / _sorted_burgs).
+## current selection.
 
 ## The tier rings' and the selection ring's looks (one shader), edited in the
 ## inspector: the keyline, where a ring begins to fade
@@ -231,16 +230,13 @@ static func fade_start() -> float:
 
 
 ## The settlement's DRAWN marker's diameter, design px: max(ring_px, dot_px,
-## inner_px). This is deliberately NOT the
-## same thing as Map3DContext.pick_reach_px. The old `marker_px` this
-## replaces fed BOTH the click reach and Map3DContext.settlement_rects' HUD
-## keep-clear rect, and re-homing the click reach onto the settlement's
-## ground footprint (pick_reach_px) while leaving settlement_rects calling
-## the same function crowded landmark marks out of a huge area below
-## map3d_dot_min_view_m — ground where the dot is hidden and nothing is
-## drawn at all. drawn_px stays tied to what is actually ON SCREEN (the
-## marker), so settlement_rects only reserves space around something a
-## player can actually see; pick_reach_px alone reasons about the ground.
+## inner_px). This is deliberately NOT the same thing as
+## Map3DCameraView.pick_reach_px, the click reach, which reasons about the
+## settlement's ground footprint. Map3DCameraView.settlement_rects (the HUD's
+## keep-clear rects) sizes on this one, so it only reserves space around
+## something actually ON SCREEN: sized on the footprint it would crowd the
+## landmark marks out of a huge area where the dot is hidden and nothing is
+## drawn at all.
 static func drawn_px(spec: Dictionary) -> float:
 	return maxf(maxf(float(spec.get("ring_px", 0.0)), float(spec.get("dot_px", 0.0))),
 		float(spec.get("inner_px", 0.0)))

@@ -1,7 +1,7 @@
 class_name Map3DHudLabels
 extends Map3DHudPiece
-## The kingdom names on the 3D map's HUD (the 2D map's
-## lettering — MapLettering), under the compass, the scale bar and the ruler,
+## The kingdom names on the 3D map's HUD
+## (MapLettering), under the compass, the scale bar and the ruler,
 ## and the player's capital named under its mark at the far view 
 ## (the capital's name stands out in the far view — capital_entry).
 
@@ -12,8 +12,8 @@ var _drawn: PackedStringArray = []
 ## province, once per kingdom per camera pose) ...
 var _anchors: Dictionary = {}
 var _anchors_key: Array = []
-## ... and entries() and rects(), cut once per camera pose (the weather marks
-## ask for rects() too).
+## ... and entries() and rects(), cut once per camera pose (Map3DHudArmies
+## asks for rects() too).
 var _entries: Array = []
 var _rects: Array = []
 var _pose_key: Array = []
@@ -163,7 +163,7 @@ static func label_fade(px: float, fade_from_px: float, hide_px: float) -> float:
 	return (hide_px - px) / (hide_px - fade_from_px)
 
 
-## The boxes the names are lettered in, in design px (the weather marks keep
+## The boxes the names are lettered in, in design px (the fleets' counters keep
 ## off them).
 func rects() -> Array:
 	if not bound():
@@ -195,7 +195,7 @@ func drawn() -> PackedStringArray:
 	return _drawn
 
 
-## Letter the names, upright and faint, the way the 2D map letters them.
+## Letter the names, upright and faint.
 func _draw() -> void:
 	if not bound():
 		return

@@ -239,8 +239,8 @@ static func clear_terrain(courses: Array, height_fn: Callable, margin: float) ->
 ## samples as they are.
 ##
 ## The bake clips a true mouth to the land, so its last sample stops on the
-## beach short of where the sea meets the ground and the ribbon ended there
-## in a square stub. `mouth_extend_w` > 0 runs it on past
+## beach short of where the sea meets the ground, a square stub if the ribbon
+## ended there. `mouth_extend_w` > 0 runs it on past
 ## that sample along its final direction by that many local widths, down to
 ## `sea_y` (the sea's water height), at full strength over its first half
 ## and fading to nothing at its tip (_run_out), so the river reaches the
@@ -296,8 +296,8 @@ static func ribbon_arrays(courses: Array, end_fade_m: float = DEFAULT_END_FADE_M
 				uv2.append(Vector2(width[i], mouth[i]))
 				colors.append(Color(1.0, 1.0, 1.0, fade))
 			# Clockwise seen from above, Godot's front face: wound the other
-			# way the camera saw the ribbon's back, and the double-sided
-			# water was lit from below.
+			# way the camera sees the ribbon's back, and the double-sided
+			# water is lit from below.
 			if i > 0:
 				index.append_array([base - 2, base, base - 1, base - 1, base, base + 1])
 	if verts.is_empty():
@@ -319,9 +319,8 @@ static func ribbon_arrays(courses: Array, end_fade_m: float = DEFAULT_END_FADE_M
 ## same height — the same width, wholly the mouth's water. "run_out_m"
 ## records the run-out's length: ribbon_arrays holds it at full strength to
 ## the halfway point and fades it to the tip, so it reaches the waterline
-## whole and the river's shader hands it over to the sea there
-## (water_river.gdshader, the sea's shore fade); the tip's fade only ends a
-## run-out whose beach is wider than it.
+## whole and ends out over the water, where the river's shader already draws
+## it as the sea's own (water_river.gdshader).
 static func _run_out(course: Dictionary, extend_w: float, sea_y: float) -> Dictionary:
 	var pos: PackedVector3Array = (course["pos"] as PackedVector3Array).duplicate()
 	var width: PackedFloat32Array = (course["width"] as PackedFloat32Array).duplicate()

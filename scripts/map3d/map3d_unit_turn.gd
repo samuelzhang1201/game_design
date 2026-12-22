@@ -6,8 +6,8 @@ extends RefCounted
 ## (`pivot`): each figure is posed by its arm's turn -> pose provider (Map3DLocomotionPolicy.policy,
 ## the Map3DPivotProvider solve; the gun crew by its model's own pivot clips, `_provider`) while the
 ## piece's yaw runs from its old way to its new one as the provider's contract has it (yaw0 - turn x
-## phase). An arm with no provider, a smaller turn or a settling halt turns at the Units node's rate
-## as before. A BATTLE figure's turn in place (Map3DBattleWalk.eased) is stepped the same way, one
+## phase). An arm with no provider, a smaller turn or a settling halt turns at the Units node's rate.
+## A BATTLE figure's turn in place (Map3DBattleWalk.eased) is stepped the same way, one
 ## figure at a time (`step_figure`), on a coarse grid of turns and phases so figures share solves, a
 ## bounded number made a frame. View only; nothing is stored.
 

@@ -4,7 +4,7 @@ extends RefCounted
 ## lane (Map3DScrum.lanes), a point in it per figure (hashed, then kept while its zone is), each pair met at its blows'
 ## reach (Map3DDuel.pair_spacing) along its `pair_axis` and the rest pushed apart to `space_h` in bounded passes,
 ## `pass_rate` a second of the running clock (partners never, a pair moved whole), easing to none over `settle_passes`:
-## fighters hold their ground and a newcomer finds room around them. A figure's `duel_offset` is its point less its stand:
+## fighters hold their ground and a newcomer finds room around them. A figure's step (Map3DPiece.Steps `offset`) is its point less its stand:
 ## the battle walk takes it there paced, the saved point never moves. View-only.
 
 var _pts: Dictionary = {}  ## battle id -> {figure key: its point in its zone, world XZ}
@@ -91,7 +91,7 @@ func pair(battle: Dictionary, figs: Dictionary, pairs: Dictionary, wanted: Dicti
 			(units[code]["keys"] as Array).append(f["key"])
 			strikes[code] = strikes.get(code, false) or Map3DDuel.strikes(f["art"])
 			means[side] += (f["xz"] as Vector2) / float((battle[side] as Array).size())
-	var along: Vector2 = -(battle["across"] as Vector2)  # the attackers' front (the old one-area scrum's orientation)
+	var along: Vector2 = -(battle["across"] as Vector2)  # along the attackers' front
 	if along == Vector2.ZERO:
 		along = (means["b"] - means["a"]).orthogonal()
 	if along == Vector2.ZERO:

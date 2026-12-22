@@ -5,14 +5,14 @@
 // road still reads as a track). The surface is the texture laid in metres
 // along the road (UV.x, arc length) and across it, lit like the ground; it
 // fades to the flat palette colour as a screen px grows past `near_mpp` ..
-// `far_mpp` metres, where the stones are smaller than a pixel (unlit there,
-// as the flat track was). The sides
+// `far_mpp` metres, where the stones are smaller than a pixel (unlit there:
+// a flat track). The sides
 // fray by the texture's own height so a road's edge is worn, not ruled
-// (taste: read by width and fade). Past the road's own edge the ribbon runs
+// (read by width and fade). Past the road's own edge the ribbon runs
 // on `shoulder` times as wide as a worn verge: trodden earth
 // (`shoulder_colour`) from `shoulder_alpha` at the road's edge down to
 // nothing, so the ground grades into the road instead of meeting it at a
-// line (主路和背景的地面交界处太sharp了，要逐步过渡).
+// line.
 shader_type spatial;
 render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled;
 
@@ -67,9 +67,9 @@ void fragment() {
 	vec2 uv = vec2(v_arc, v_across) / tile_m;
 	vec4 alb = has_surface ? texture(surface, uv) : vec4(colour.rgb, 0.5);
 	vec4 nrm = has_surface ? texture(surface_nrm, uv) : vec4(0.5, 0.5, 1.0, 0.85);
-	// Far away the road is the palette colour exactly as the unshaded track
-	// drew it before (the lit flat colour read near-white through the
-	// Filmic tonemap): it goes out as emission, the lit texture fades out.
+	// Far away the road is the palette colour, unlit
+	// (the lit flat colour reads near-white through the
+	// tonemap): it goes out as emission, the lit texture fades out.
 	// t: 0 on the centreline, 1 at the ribbon's side; the road ends at r
 	float r = 1.0 / max(shoulder, 1.0);
 	float t = abs(UV.y * 2.0 - 1.0);

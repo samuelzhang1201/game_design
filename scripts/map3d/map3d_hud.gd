@@ -1,17 +1,16 @@
 class_name Map3DHud
 extends Control
 ## The 3D map's furniture: the scale bar bottom-right —
-## ScaleBar, the 2D map's own drawing, in the 2D map's own measure 
+## ScaleBar, in the pack's own measure
 ## (the world is BUILT at 50 m per pack px, but it reads as the
-## pack's distance_scale says, so both maps agree — Map3DView.
-## map_units_per_metre) — and the compass top-left: CompassLayer's oak wheel turning while
-## time runs, as on the 2D map, under a north needle that turns with the
-## view. Mouse-transparent; Map3DView routes a click on compass_rect() to
-## its turn-north. Redrawn on every camera move (Map3DContext.camera_moved).
+## pack's distance_scale says — Map3DGeometry.map_units_per_metre)
+## — and the compass top-left: CompassLayer's oak wheel turning while
+## time runs, under a north needle that turns with the
+## view. Mouse-transparent; Map3DInput takes a click on compass_rect() as
+## the turn-north. Redrawn on every camera move (Map3DCameraView.camera_moved).
 ##
 ## A pale halo (`halo_color`) under the scale bar's strokes/label and the needle's
-## shadow/N, so both read over bright ground (snow, sea) that the 2D map
-## never had to contend with; a soft dark vignette behind the wheel so map
+## shadow/N, so both read over bright ground (snow, sea); a soft dark vignette behind the wheel so map
 ## symbols at a busy zoom (24 km) don't tangle with its spokes; a drop
 ## shadow and a small rotating "N" so the needle reads as sitting over the
 ## wheel rather than pasted flat on it. The HUD's look is edited on its
@@ -19,8 +18,8 @@ extends Control
 
 ## One child per job, in PAINT ORDER — a CanvasItem
 ## child draws over its earlier siblings: the kingdom names, then
-## HEIGHTS' landmarks and legend, MANORS' badges, MILITARY's counters, the
-## wheel's backdrop, the scale bar, the MARCH aim's ruler, the wheel
+## HEIGHTS' landmarks and legend, MANORS' bars and badges, MILITARY's counters, the
+## couriers, the wheel's backdrop, the scale bar, the MARCH aim's ruler, the wheel
 ## (CompassLayer) and last its needle. Every piece reads the context the view
 ## binds — never the session — and draws nothing until bound.
 const PIECES := ["Labels", "Landmarks", "HeatLegend", "ManorBars", "Badges", "Armies",
@@ -127,7 +126,7 @@ func bind(p_ctx: Map3DContext, p_src: Map3DHudSources) -> void:
 
 
 ## Redraw every piece, the wheel and the needle (queue_redraw itself cannot
-## be overridden — the kernel refuses to call a script's override of a
+## be overridden — the engine refuses to call a script's override of a
 ## native CanvasItem method). On every camera move and state change, asked for
 ## here and done once in _process, after the view has moved its pieces: a drag
 ## that also steps a battle draws the HUD once a frame, not twice. At most `hz`
@@ -213,7 +212,7 @@ static func needle_angle(yaw_deg: float) -> float:
 	return deg_to_rad(yaw_deg)
 
 
-## Top-left, the 2D compass's size and margin (the 2D map's is top-right).
+## Top-left, map_compass_size_px a side and map_compass_margin_px off the edges.
 func compass_rect() -> Rect2:
 	if ctx == null:
 		return Rect2()

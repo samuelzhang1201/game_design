@@ -1,8 +1,8 @@
-// A drop of the falling weather (spec 2026-09-29-weather-visuals): a rain
+// A drop of the falling weather: a rain
 // streak stood along its fall and turned to face the camera, or a soft snow
 // flake facing it — sized in world metres by Map3DLayerPrecip from the
 // camera's distance, so it holds its size on screen. Unlit and faint: it
-// dresses the weather, it never covers the map (the sun ruling).
+// dresses the weather, it never covers the map.
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform;
 

@@ -1,7 +1,7 @@
 class_name Map3DDuelDriver
 extends RefCounted
 ## Plays the front-rank duels (Map3DDuel) on the drawn battle groups, once a frame from Map3DLayerUnits.step. A paired figure leaves its chain (Map3DClipChain) for its pair's turns: one schedule drives both figures, so
-## the strike and the reply meet; the duel's own clock stops with the game's and runs in real seconds at any speed. Each figure of a pair steps toward the other (`duel_offset`, `duel_yaw` on its group child, which
+## the strike and the reply meet; the duel's own clock stops with the game's and runs in real seconds at any speed. Each figure of a pair steps toward the other (its Map3DPiece.Steps `offset` and `yaw`, which
 ## Map3DBattleGroups walks it to), and before each turn's blow on to that blow's reach (`reach_offset`, Map3DDuelMelee.lay) — the saved point never moves. Every step (in, to a blow's reach, back out once released, a tail
 ## man's up) walks its MARCH paced to the ground it covers (`step_rate`), backwards when it backs away. Every blow lands: at the turn's contact instant both figures hold a hit-stop (Map3DImpact), a pooled burst shows
 ## (Map3DImpactBursts), the struck one plays its HIT or BLOCK where it stands and the contact is told (`take_impacts`); the archers' arrows fly in `volleys`. The driver keeps the pairs and the figures stepping or waiting

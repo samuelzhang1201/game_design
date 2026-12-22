@@ -1,8 +1,8 @@
 class_name Map3DUnitRig
 extends RefCounted
-## What a 3D piece's own rig and its day's march say about how it MOVES and
-## where its chip hangs — the gait's playback rate and the head the headcount
-## chip hangs over. Pure, like Map3DUnits, whose sibling it
+## What a 3D piece's own rig and its day's march say about how it MOVES —
+## the gait's playback rate, its figures' trail and their seat on the ground — and
+## where its head stands. Handed all it reads, like Map3DUnits, whose sibling it
 ## is; never reaches for the session.
 
 
@@ -29,8 +29,8 @@ static func march_rate(repo: DataRepository, world_speed: float, k: float, clip_
 		repo.bal("map3d_unit_anim_min"), repo.bal("map3d_unit_anim_max"))
 
 
-## How high a figure's HEAD stands in its own metres — where its headcount
-## chip hangs: the rest height of its `head` bone, raised
+## How high a figure's HEAD stands in its own metres (where a click stops picking the
+## commander, and the WAR ROOM's figure's height): the rest height of its `head` bone, raised
 ## `map3d_unit_head_top` of itself for the helmet over it. Not model_size's
 ## top: that is the upright spear's or lance's tip, a third of a man over his
 ## head. `fallback` when the model has no head bone.
@@ -52,8 +52,8 @@ static func head_m(repo: DataRepository, node: Node3D, fallback: float) -> float
 ## The world speed a piece walks its day's march at (world metres per real
 ## second): the `day` from `from` to `to` over the part of the day left after
 ## `s0`, at `clock` times the day's `day_s` seconds. The gait is timed from
-## this PLAN, never from a frame's own step, which a frame that happened not to
-## move read as a standstill. The
+## this PLAN, never from a frame's own step, which would read a frame that happened not to
+## move as a standstill. The
 ## distance is the ROUTE's, by its `via` corners, as along_day walks it. 0 on a
 ## stopped clock.
 static func walk_speed(day: Dictionary, day_s: float, clock: int) -> float:
@@ -284,7 +284,7 @@ static func _keep_phase(piece: Map3DPiece, knots: PackedFloat64Array, walking: b
 
 
 ## A phase-mapped figure's MARCH rate (Map3DMarchPhase.rate) from its own clip phase, or
-## from `start_p` (the phase Map3DUnitRig.play seeks MARCH to) before the clip switched.
+## from `start_p` (the phase Map3DAnimator.act starts MARCH at) before the clip switched.
 static func mapped_rate(anim: AnimationPlayer, knots: PackedFloat64Array, clip_s: float,
 		model_speed: float, dt: float, start_p: float) -> float:
 	var marching := anim.current_animation == Map3DAnimator.clip_named(anim, "MARCH")
