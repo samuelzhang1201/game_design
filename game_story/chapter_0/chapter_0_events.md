@@ -1,6 +1,6 @@
 # Chapter 0 — The Bond of the Louthton
 
-Status: Built — the 22 beats of Act I and their eight variants (C0-06P, C0-12P, C0-13K, C0-14P, C0-14L, C0-14LH, C0-15P, C0-16P), and the opening of Act II (C0-20, C0-21 and C0-22 in 13 entries) are live (`data/story/chapter_events.csv`, `data/story/chapter_event_choices.csv`, `data/story/chapter_branches.csv`, `EventSystem`). Design docs: `docs/design/CHAPTER_0.md` (Act I) and `docs/design/PROLOGUE_ACTS.md` (the three acts).
+Status: Built — the 22 beats of Act I and their eight variants (C0-06P, C0-12P, C0-13K, C0-14P, C0-14L, C0-14LH, C0-15P, C0-16P), and the first five beats of Act II (C0-20, C0-21, C0-22, C0-25 and C0-26 in 20 entries) are live (`data/story/chapter_events.csv`, `data/story/chapter_event_choices.csv`, `data/story/chapter_branches.csv`, `EventSystem`). Design docs: `docs/design/CHAPTER_0.md` (Act I) and `docs/design/PROLOGUE_ACTS.md` (the three acts).
 
 **This file is loaded at runtime.** `StorySource` reads each `### C0-NN` heading — the title after the `·` and the prose after the `**Scene:**` label on the Trigger line — and the game shows both verbatim. Keep the headings and the labels intact. The `**Choices:**` line is design description only; the implemented choices are the CSV's.
 
@@ -12,7 +12,7 @@ Chapter 0 is the tutorial. It is **entirely free of the model**: every scene is 
 
 ## How the chapter runs
 
-The chapter is a **chain**, not a pool. `GameState.new_campaign` schedules `c0_01` for tick 1; every choice either schedules the next entry a month or two out (`schedule:<id>:<ticks>`; 0 opens it behind the answer, in the same council) or hands the decision to a branch table (`branch:<branch_id>:<ticks>`, `data/story/chapter_branches.csv`, first matching rule wins; a rule of 0 ticks opens its beat in the same council too). Chained events fire before the monthly random roll, so a chapter beat always takes its month — and the months the chain leaves empty belong to the ordinary pool.
+The chapter is a **chain**, not a pool. `GameState.new_campaign` schedules `c0_01` for tick 1; every choice either schedules the next entry a month or two out (`schedule:<id>:<ticks>`; 0 opens it behind the answer, in the same council) or hands the decision to a branch table (`branch:<branch_id>`, `data/story/chapter_branches.csv`, first matching rule wins; a rule of 0 ticks opens its beat in the same council too, and one that names no event opens nothing). Chained events fire before the monthly random roll, so a chapter beat always takes its month — and the months the chain leaves empty belong to the ordinary pool.
 
 A tick is a month of 30 days (`Calendar`). The reign opens in **Spring, Year 1** and Act I is settled at the **autumn harvest**, tick 9, with the last reckoning in the first month of winter. Act II opens with the new year.
 
@@ -33,6 +33,8 @@ A tick is a month of 30 days (`Calendar`). The reign opens in **Spring, Year 1**
 | 13 | Spring 1, Year 2 | C0-20 The New Year's Council, in the text the ending earned — and behind it, where the hunt was paid for, C0-20K or C0-20KC Who Paid for the Knife |
 | 14 | Spring 31 | C0-21 The Muster in the West (or C0-21S) |
 | 15 | Spring 61 | C0-22 The Princess Comes Home |
+| 18 | Summer 61 | C0-25 The Hungry Gap Again, in the text that what became of the Brotherhood earned |
+| 19 | Autumn 1 | C0-26 or C0-26H Sermons in the Market Towns, where the realm is past its line |
 
 Obstruction costs a month: hold the king's tax carts and every beat after it lands a month later, and the year is read out in the first week of winter instead of on the threshing floor. The two shortcuts through C0-03 that never open the ledger (burning it, leaving it in Quill's box) wait two months instead of one, so the chapter keeps its calendar whichever way it is played.
 
@@ -330,7 +332,7 @@ The endings close the act and not the chain. The next council sits in month 13, 
 
 ## Branch tables
 
-`data/story/chapter_branches.csv`, evaluated top to bottom; the first rule whose `requires` holds wins. Every table ends in an `always` rule, so no branch can dead-end.
+`data/story/chapter_branches.csv`, evaluated top to bottom; the first rule whose `requires` holds wins. Every table ends in an `always` rule, so no branch can dead-end by accident.
 
 | branch | rule | goes to |
 |---|---|---|
@@ -381,6 +383,15 @@ The endings close the act and not the chain. The next council sits in month 13, 
 | | `always` | C0-21, the next month |
 | `c0_br_muster` (C0-20K, C0-20KC) | `flag=foray_silver_seen` | C0-21S, the next month |
 | | `always` | C0-21, the next month |
+| `c0_br_gap2` (C0-22) | `flag=brotherhood_underground` | C0-25U, in three months |
+| | `flag=c0_charter` | C0-25G |
+| | `flag=c0_charter_tithe` | C0-25G |
+| | `flag=c0_martyr` | C0-25M |
+| | `flag=c0_cassian_held` | C0-25L |
+| | `always` | C0-25 |
+| `c0_br_sermons` (C0-25 and its variants) | `unrest>30` **or** `peasant_contentment<35`, **and** `flag=c0_cassian_held` (two rules) | C0-26H, the next month |
+| | `unrest>30` **or** `peasant_contentment<35` (two rules) | C0-26, the next month |
+| | `always` | nothing |
 
 The *iron bond* is the bond of a king who burned the mills: the purse and the stores at the same lines, unrest below 35, and contentment not read at all. The other two figures are read only as whether the valley is quiet.
 
@@ -392,7 +403,7 @@ Repression is checked before the ledger on purpose: burning the mills cannot be 
 
 ## Paths
 
-Walked exhaustively by `tests/kernel/test_chapter_zero.gd`, four times over — with the year's four figures kept and lost, and with the foray's silver seen and not: **35,108,640 distinct paths**, every one of the 22 beats of Act I, its eight variants and the 13 entries that open Act II reached, every ending reached, no path on which a scene states what that path denies (`docs/design/PROLOGUE_ACTS.md` §3.6), no beat that leads nowhere and no beat that can have every choice gated off.
+Walked exhaustively by `tests/kernel/test_chapter_zero.gd`, four times over — with the year's four figures kept and lost, and with the foray's silver seen and not — and both ways where the crowd's line is read: **526,629,600 distinct paths**, every one of the 22 beats of Act I, its eight variants and the 20 entries of Act II reached, every ending reached, no path on which a scene states what that path denies (`docs/design/PROLOGUE_ACTS.md` §3.6), no beat that leads nowhere and no beat that can have every choice gated off.
 
 ## What the chapter leaves behind
 
@@ -407,14 +418,14 @@ Every flag the chapter sets, and who may read it (`foray_silver_seen` is the war
 | `c0_ledger_held` | C0-03S ②, C0-03L, C0-03A ②, C0-04S, C0-04A | **read by three choices' `requires`** — the king has the book |
 | `c0_ledger_burned` / `c0_ledger_quill` | C0-03S ①, C0-03A ① | the two roads that never open it |
 | `c0_ledger_public` / `c0_ledger_secret` / `c0_ysolde_told` | C0-05 | **the first is read by `c0_br_offer` and `c0_br_reckoning`, the last by C0-09 ①** — what was done with the truth in summer |
-| `c0_cassian_held` | C0-04S ②, cleared by C0-08S ① | **read by `c0_br_charter`, `c0_br_ending`, `c0_br_spared` and EV-10** — the preacher is in the cells |
+| `c0_cassian_held` | C0-04S ②, C0-26 ①; cleared by C0-08S ①, C0-25L ②, C0-25M ②, C0-26H ③ | **read by `c0_br_charter`, `c0_br_ending`, `c0_br_spared`, `c0_br_gap2` and `c0_br_sermons`** — the preacher is in the cells |
 | `c0_attempt` | C0-04S, C0-04A | someone paid for a knife: set on both summons paths, and on no other (`docs/design/PROLOGUE_ACTS.md` §3.7) |
 | `c0_knife_hunt` | C0-04A ① | **read by `c0_br_knife`** — the king paid Quill to find who paid for it, and has his answer in C0-20K or C0-20KC |
 | `c0_warden_tomas` | C0-06 ①, C0-06P ① | **read by `c0_br_tax` and `c0_br_reckoning`** — the granary keys stayed in his hand |
 | `c0_warden_crown` / `c0_warden_split` | C0-06 ②③, C0-06P ②③ | **the first is read by `c0_br_ending`** — who holds them instead |
 | `c0_seed_lent` | C0-07 ① | **read by `c0_br_harvest` and `c0_br_tax`** — the valley was fed through the gap |
-| `c0_charter` / `c0_charter_tithe` | C0-08, C0-08S | **read by `c0_br_ending` and `c0_br_spared`** — the Louthton weavers hold a crown charter |
-| `c0_martyr` | C0-08S ③ | a preacher was tried for preaching |
+| `c0_charter` / `c0_charter_tithe` | C0-08, C0-08S | **read by `c0_br_ending`, `c0_br_spared` and `c0_br_gap2`** — the Louthton weavers hold a crown charter |
+| `c0_martyr` | C0-08S ③ | **read by `c0_br_gap2`** — a preacher was tried for preaching, whether or not he is still held |
 | `c0_betrothal` / `c0_betrothal_refused` | C0-09 ①② | **the first is read by `c0_br_newyear`** — what was done with the king's cousin |
 | `c0_ysolde_betrayed` | C0-09 ①, where `c0_ysolde_told` is set | she told the king about her dowry, and he sent her north for a coffer |
 | `c0_smuggling_cut` | C0-09 ③ | the northern grain road is closed |
@@ -423,8 +434,12 @@ Every flag the chapter sets, and who may read it (`foray_silver_seen` is the war
 | `c0_end_just` / `c0_end_compromise` / `c0_end_iron` / `c0_end_winter` | the endings | **the first three are read by `c0_br_newyear`** — which one was reached |
 | `aymer_resentful` | C0-13, C0-13K | the Warden's son saw his father broken in open council |
 | `tomas_retired` | C0-14, C0-14P, C0-14L, C0-14LH | he went quietly, with his lands and his health |
-| `brotherhood_underground` | C0-15 | the Sheaf went under the floorboards |
+| `brotherhood_underground` | C0-15 | **read by `c0_br_gap2`** — the Sheaf went under the floorboards |
 | `coup_pending` | C0-16 | three riders, three colours, one lit window |
 | `knife_traced` | C0-20K, C0-20KC | the king holds the proof that the Chancellor paid for the knife |
 | `chancellor_held` | C0-20K ①, C0-20KC | Aldwin Reeve is in the crown's cells |
 | `nora_west` / `nora_heir` / `nora_ranks` | C0-22 ①②③ | what the king gave his daughter: the west when they come, the place beside his, or the command she had |
+| `gap_fed` / `gap_shared` / `gap_shut` | C0-25 and its variants ①②③ | what the king made of the second gap: the crown fed them, let them feed themselves with its help, or stopped it (C0-25M's two last answers are one, by the law). C0-38 may read them |
+| `sermons_stopped` | C0-26 ①, C0-26H ① | the sermons were ended by arrests |
+| `church_bread` | C0-26 ②, C0-26H ② | the Church was endowed, and gives bread in the market towns |
+| `prophet_debated` / `prophet_grievance` | C0-26 ③④, C0-26H ③④ (and EV-10, in an older save) | the king answered the sermon himself, or nobody answered it |
