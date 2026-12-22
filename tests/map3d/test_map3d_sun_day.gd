@@ -1,86 +1,100 @@
 extends GutTest
-## The sun turns once round a game day, by hand at yaw0 -90, high -40, low
-## -18: pitch = -18 + (-22) x (0.5 + 0.5 sin(2 pi f)), yaw = -90 + 360 f.
-## Its day is the world scene's Sun (Map3DSun, edited in the editor).
+## The map's own day and night (Map3DDaylight, Map3DSun, Map3DSky): the sun is up from 5 to 20,
+## 50 degrees high at half past twelve; the moon crosses in the hours between.
 
 var sun: Map3DSun
-var fill: DirectionalLight3D
+var sky: Map3DSky
+var __hour: float
 
 
 func before_each() -> void:
+	__hour = Map3DDaylight.hour()
 	sun = Map3DSun.new()
-	fill = DirectionalLight3D.new()
-	sun.fill = fill
-	sun.yaw0_deg = -90.0
-	sun.high_deg = -40.0
-	sun.low_deg = -18.0
+	sky = Map3DSky.new()
+	sky.environment = Environment.new()
 
 
 func after_each() -> void:
+	Map3DDaylight.set_hour(__hour)
 	sun.free()
-	fill.free()
+	sky.free()
 
 
-func test_it_rises_in_the_west_and_crosses_to_the_east() -> void:
-	assert_almost_eq(sun.angles(0.0), Vector2(-29.0, -90.0), Vector2(0.001, 0.001))
-	assert_almost_eq(sun.angles(0.25), Vector2(-40.0, 0.0), Vector2(0.001, 0.001), "highest in the south")
-	assert_almost_eq(sun.angles(0.5), Vector2(-29.0, 90.0), Vector2(0.001, 0.001), "the east")
-	assert_almost_eq(sun.angles(0.75), Vector2(-18.0, 180.0), Vector2(0.001, 0.001), "lowest through the north")
+## Which way the light comes from at `hour`, as (x east, y up, z south).
+func __from(hour: float) -> Vector3:
+	sun.stand(hour)
+	return sun.transform.basis.z
 
 
-func test_a_yaw_of_minus_90_lights_from_the_west() -> void:
-	# the light shines along its -Z: turned by -90 it runs toward +X (east),
-	# so it comes FROM the west
-	sun.sweep(0.0)
-	assert_gt((-sun.transform.basis.z).x, 0.8)
+func test_the_sun_rises_in_the_east_and_sets_in_the_west() -> void:
+	assert_gt(__from(7.0).x, 0.5, "the morning's from the east")
+	assert_lt(__from(18.0).x, -0.5, "the evening's from the west")
+	assert_almost_eq(sun.angles(12.5), Vector2(-50.0, 0.0), Vector2(0.001, 0.001), "highest in the south")
+	assert_gt(__from(12.5).z, 0.5)
+	# a third of the 15 hours in, sin(60 degrees) of 50
+	assert_almost_eq(sun.height_deg(10.0), 43.3013, 0.001)
 
 
-func test_the_day_wraps_without_a_jump() -> void:
-	var end := sun.angles(0.9999)
-	var start := sun.angles(1.0)
-	assert_almost_eq(end.x, start.x, 0.01)
-	assert_almost_eq(fposmod(end.y - start.y, 360.0), 360.0, 0.05)
+func test_the_moon_has_the_night() -> void:
+	assert_false(sun.is_sun(0.5))
+	assert_true(sun.is_sun(12.0))
+	assert_almost_eq(sun.angles(0.5), Vector2(-46.0, 0.0), Vector2(0.001, 0.001), "highest halfway through")
+	sun.stand(0.5)
+	assert_eq(sun.light_color, sun.moon_color)
+	assert_almost_eq(sun.light_energy, sun.moon_energy, 0.0001)
+	sun.stand(12.5)
+	assert_eq(sun.light_color, sun.day_color)
+	assert_almost_eq(sun.light_energy, sun.day_energy, 0.0001)
 
 
-func test_off_it_holds_the_node_where_it_is_turned() -> void:
-	sun.day_sweep = false
-	sun.rotation_degrees = Vector3(-35.0, -45.0, 0.0)
-	assert_almost_eq(sun.angles(0.4), Vector2(-35.0, -45.0), Vector2(0.001, 0.001))
+## The light turns from the west back to the east between them, so it must be out as it does.
+func test_no_light_is_seen_to_jump() -> void:
+	for edge: float in [sun.rise_h, sun.set_h]:
+		for h: float in [edge - 0.01, edge + 0.01]:
+			sun.stand(h)
+			assert_lt(sun.light_energy, 0.01, "at %.2f" % h)
+	var before := 0.0
+	for i in 2401:
+		sun.stand(i * 0.01)
+		if i > 0:
+			assert_lt(absf(sun.light_energy - before), 0.02)
+		before = sun.light_energy
 
 
-## The north half is DUSK: 0 through the
-## south half, rising as smoothstep(0, 1, -sin(2 pi f)) to 1 in the north.
-func test_dusk_is_nothing_by_day_and_whole_in_the_north() -> void:
-	assert_eq(sun.dusk_of(0.25), 0.0, "noon")
-	assert_eq(sun.dusk_of(0.1), 0.0, "the morning")
-	assert_almost_eq(sun.dusk_of(0.5), 0.0, 0.0001, "the east, dusk begins")
-	assert_almost_eq(sun.dusk_of(0.75), 1.0, 0.0001, "the north")
-	# f = 7/12: -sin(2 pi 7/12) = 0.5, smoothstep(0.5) = 0.5
-	assert_almost_eq(sun.dusk_of(7.0 / 12.0), 0.5, 0.0001)
-	sun.dusk = false
-	assert_eq(sun.dusk_of(0.75), 0.0, "switched off")
-	sun.dusk = true
-	sun.day_sweep = false
-	assert_eq(sun.dusk_of(0.75), 0.0, "no sweep, no dusk")
+func test_no_light_stands_lower_than_its_floor() -> void:
+	for i in 240:
+		assert_lte(sun.angles(i * 0.1).x, -sun.least_deg + 0.0001)
 
 
-func test_at_dusk_the_sun_dims_and_warms_and_the_fill_rises_opposite() -> void:
-	sun.sweep(0.25)
-	assert_almost_eq(sun.light_energy, sun.day_energy, 0.0001, "noon: full sun")
-	assert_almost_eq(sun.shadow_opacity, sun.day_shadow_opacity, 0.0001)
-	assert_eq(sun.light_color, Color.WHITE)
-	assert_almost_eq(sun.light_specular, sun.day_specular, 0.0001)
-	assert_almost_eq(fill.light_energy, sun.fill_day, 0.0001, "a faint fill by day")
-	sun.sweep(0.75)
-	assert_almost_eq(sun.light_energy, sun.day_energy * sun.dusk_energy, 0.0001)
-	assert_almost_eq(sun.shadow_opacity, sun.day_shadow_opacity * sun.dusk_shadow, 0.0001)
-	assert_eq(sun.light_color, sun.dusk_color)
-	assert_almost_eq(sun.light_specular, sun.day_specular * sun.dusk_specular, 0.0001)
-	assert_true(fill.visible)
-	assert_almost_eq(fill.light_energy, sun.fill_dusk, 0.0001)
-	# the sun stands in the north (yaw 180); the fill lights from the south
-	assert_almost_eq(fill.rotation_degrees.x, sun.fill_pitch_deg, 0.0001)
-	assert_almost_eq(fposmod(fill.rotation_degrees.y - sun.rotation_degrees.y, 360.0), 180.0, 0.001)
+## The sky turns by real seconds, stands still with the clock, and hurries through the night.
+func test_the_sky_turns_at_its_own_pace() -> void:
+	var repo := SuiteData.repo()
+	var day := Map3DDaylight.new(repo)
+	var pace := 24.0 / repo.bal("map3d_sky_turn_s")
+	Map3DDaylight.set_hour(10.0)
+	day.step(1.0, false, sun)
+	assert_almost_eq(Map3DDaylight.hour(), 10.0, 0.0001, "it waits while the clock is stopped")
+	day.step(1.0, true, sun)
+	assert_almost_eq(Map3DDaylight.hour(), 10.0 + pace, 0.0001)
+	Map3DDaylight.set_hour(23.9)
+	day.step(1.0, true, sun)
+	assert_almost_eq(Map3DDaylight.hour(), fposmod(23.9 + pace * repo.bal("map3d_sky_night_pace"), 24.0), 0.0001, "past midnight")
+
+
+func test_the_lamps_burn_by_night_alone() -> void:
+	assert_eq(Map3DSky.lamps(30.0), 0.0)
+	assert_eq(Map3DSky.lamps(-20.0), 1.0)
+	assert_between(Map3DSky.lamps(0.0), 0.2, 0.8, "they are lit one by one as the sun goes")
+
+
+func test_the_sky_fills_the_shadows_by_the_hour() -> void:
+	sky.stand(sun.height_deg(12.5))
+	assert_almost_eq(sky.environment.ambient_light_energy, sky.ambient_energy.x, 0.0001)
+	assert_eq(sky.own_light(50.0), Color.WHITE, "by day the water keeps its own colour")
+	sky.stand(sun.height_deg(0.5))
+	assert_almost_eq(sky.environment.ambient_light_energy, sky.ambient_energy.z, 0.0001)
+	assert_almost_eq(sky.environment.adjustment_saturation, sky.saturation.z, 0.0001, "the night is poor in colour")
+	assert_lt(sky.own_light(-46.0).get_luminance(), 0.3)
 
 
 ## The shadows reach a share of the camera's distance, between the sun's floor

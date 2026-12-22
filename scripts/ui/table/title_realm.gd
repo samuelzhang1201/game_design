@@ -71,7 +71,7 @@ func _open_step() -> void:
 	view.get_node("Hud").visible = false
 	ctx.game.clock_fn = func() -> int: return 1
 	ctx.game.day_fn = func() -> float: return 0.0
-	view.daylight.set_hour(session.kernel.data.bal("ui_title_hour"))
+	Map3DDaylight.set_hour(session.kernel.data.bal("ui_title_hour"))
 	_distance = session.kernel.data.bal("ui_title_distance_m")
 	_yaw = session.kernel.data.bal("ui_title_yaw_deg")
 	_centre = ctx.home()

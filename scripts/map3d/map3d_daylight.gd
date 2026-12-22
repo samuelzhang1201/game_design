@@ -25,10 +25,10 @@ func _init(p_repo: DataRepository) -> void:
 		_hour = __repo.bal("map3d_sky_start_h")
 
 
-func hour() -> float: return _hour
+static func hour() -> float: return _hour
 
 
-func set_hour(h: float) -> void:
+static func set_hour(h: float) -> void:
 	_hour = fposmod(h, HOURS)
 
 

@@ -181,8 +181,7 @@ A day's end is spread over frames: each frame runs parts of it for `time_settle_
 (`balance.csv`; 0 runs it whole, as the test suite does). It begins before the day is out,
 by a little more than the last one took, so the day is settled about as it ends. Until it
 completes `settling` is true and `revision` does not move. The day goes on on the map
-meanwhile: a part walks what it already knows of the day (its march, its ride, the sun's
-round) and takes nothing new from the state (`Map3DGameView.settling`). A day caught
+meanwhile: a part walks what it already knows of the day (its march, its ride) and takes nothing new from the state (`Map3DGameView.settling`). A day caught
 part-way by a pause or a menu still runs to its end.
 
 | Member | Meaning |
@@ -190,7 +189,7 @@ part-way by a pause or a menu still runs to its end.
 | `speed`, `set_speed(speed) -> bool` | 0 paused, 1, `time_speed_fast`, `time_speed_faster`; refused while held. A change of speed or a stop keeps the share of the day already gone; a stop forgets whole days banked (a long frame's), so none runs in a burst after it |
 | `resume_speed`, `set_resume_speed(speed)` | the speed Space resumes at; saved with the campaign |
 | `day_progress`, `set_day_progress(share)` | share of the current day gone, 0..1; presentation only. A stopped clock holds it, so all the map draws from it stands still |
-| `banked()`, `forget_banked()` | the days banked toward the next one: `day_progress` is this number held to 0..1. It passes 1 when a day settles late and falls under 0 when one settles early, so what must never stop or step back reads it (the sun, the marches). Forgetting it puts the day back to its dawn: a report, a battle decision, a day that stops short and a new reign do |
+| `banked()`, `forget_banked()` | the days banked toward the next one: `day_progress` is this number held to 0..1. It passes 1 when a day settles late and falls under 0 when one settles early, so what must never stop or step back reads it (the marches). Forgetting it puts the day back to its dawn: a report, a battle decision, a day that stops short and a new reign do |
 | `hold(who)`, `release(who, force := false)`, `is_holding(who)`, `held` | named holds ("ledger", "war_room", "recruitment", "battle_decision", "simulation_error"); a held clock does not start |
 | `speed_changed(speed)`, `held_changed(held)` | its own signals |
 

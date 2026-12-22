@@ -73,12 +73,13 @@ const ASSETS := [
 	"common/theme/ui_palette.gd:_art_bytes", "common/theme/ui_palette.gd:_art_total",
 ]
 
-## Process settings and test seams: how this run is configured, not a campaign.
+## Process settings and test seams: how this run is configured, not a campaign (the sky's hour is
+## a look, kept from one screen's map to the next).
 const SWITCHES := [
 	"kernel/intel.gd:dev_all",
 	"kernel/kernel.gd:check_writes",
 	"common/settings/map3d_quality.gd:forced",
-	"map3d/map3d_view.gd:world_override",
+	"map3d/map3d_view.gd:world_override", "map3d/map3d_daylight.gd:_hour",
 	"common/settings/frame_cap.gd:forced",
 	"ui/game_shell.gd:stepwise_overlays",
 	"common/settings/game_settings.gd:path",

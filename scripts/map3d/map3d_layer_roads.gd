@@ -164,6 +164,7 @@ static func road_material(p_ctx: Map3DContext, line_name: String) -> ShaderMater
 	var mat := look.duplicate() as ShaderMaterial
 	mat.render_priority = Map3DPriority.ROADS
 	mat.set_shader_parameter("width_m", p_ctx.repo.bal("map3d_%s_width_m" % key))
+	Map3DShaderGround.give(mat, p_ctx.terrain, float(p_ctx.meta.get("sea_y", 0.0)))
 	var pair := texture_pair(ROAD_TEXTURE)
 	if not pair.is_empty():
 		mat.set_shader_parameter("surface", pair[0])

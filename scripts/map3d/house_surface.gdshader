@@ -78,9 +78,9 @@ uniform float stain_streak_len_m = 7.0;
 // Windows by night: the shader global `night_lamps` lights some of the panes of what stands
 // upright, each its own hour of the evening and its own warmth.
 global uniform float night_lamps;
-uniform vec4 lamp_color : source_color = vec4(1.0, 0.62, 0.26, 1.0);
-uniform float lamp_energy = 2.6;
-uniform float lamp_share = 0.34;
+uniform vec4 lamp_color : source_color = vec4(1.0, 0.5, 0.14, 1.0);
+uniform float lamp_energy = 2.2;
+uniform float lamp_share = 0.42;
 varying flat vec2 house_at;
 varying float l_up;   // the vertex's own height over the model's ground (z = 0 in the bake)
 
@@ -168,7 +168,7 @@ void fragment() {
 		float luck = stain_hash(id + floor(house_at));
 		float pane = (1.0 - smoothstep(0.13, 0.17, at.x)) * (1.0 - smoothstep(0.17, 0.22, at.y));
 		// where a pane is under a px its light spreads over the wall
-		pane = mix(pane, 0.12, smoothstep(0.15, 0.5, fwidth(cell.x)));
+		pane = mix(pane, 0.7, smoothstep(0.15, 0.5, fwidth(cell.x)));
 		float upright = 1.0 - smoothstep(0.25, 0.4, abs(w_up.y));
 		EMISSION = lamp_color.rgb * lamp_energy * night_lamps * pane * upright
 			* step(1.0 - lamp_share, luck) * step(0.0, id.y) * (0.6 + 0.4 * luck);

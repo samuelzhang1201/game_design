@@ -40,8 +40,6 @@ func settling() -> bool: return bool(settling_fn.call()) if settling_fn.is_valid
 func day_share() -> float: return clampf(float(day_fn.call()), 0.0, 1.0) if day_fn.is_valid() else 0.0
 ## The same, under 0 for a day that came early: a march begins the moment its day does.
 func march_share() -> float: return minf(float(day_fn.call()), 1.0) if day_fn.is_valid() else 0.0
-## The same round the clock: it runs on from one day into the next (the sun).
-func day_round() -> float: return fposmod(float(day_fn.call()), 1.0) if day_fn.is_valid() else 0.0
 
 
 ## What `make` returns for the state now, worked out once a kernel revision and kept under

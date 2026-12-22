@@ -12,7 +12,10 @@
 // on `shoulder` times as wide as a worn verge: trodden earth
 // (`shoulder_colour`) from `shoulder_alpha` at the road's edge down to
 // nothing, so the ground grades into the road instead of meeting it at a
-// line.
+// line. Each side of it lies on its own ground (Map3DShaderGround), so a road along a slope
+// is not half buried by it; on a bridge, over the ground, it is level across. Its depth is
+// `pull_m` nearer the eye than it lies, or the crest of a rise between two of its points
+// would stand over it.
 shader_type spatial;
 render_mode blend_mix, cull_disabled, depth_draw_never;
 
@@ -42,6 +45,8 @@ uniform float hide_from_m = 1.0e9;
 uniform float hide_to_m = 2.0e9;
 varying float v_hide;
 uniform float px_per_dist = 0.001;
+uniform float pull_m = 2.5;
+#include "res://scripts/map3d/terrain_ground.gdshaderinc"
 
 varying float v_arc;
 varying float v_across;
@@ -52,7 +57,14 @@ void vertex() {
 	float m_per_px = length(world - CAMERA_POSITION_WORLD) * px_per_dist;
 	float half_w = max(0.5 * width_px * m_per_px, 0.5 * width_m) * max(shoulder, 1.0);
 	VERTEX += NORMAL * half_w;
-	VERTEX.y += lift_px * m_per_px;
+	float over = world.y - ground(world.xz).x;
+	float side = ground(world.xz + (MODEL_MATRIX * vec4(NORMAL, 0.0)).xz * half_w).x;
+	VERTEX.y += (mix(side, max(world.y, side), smoothstep(0.3, 2.0, over)) - world.y) + lift_px * m_per_px;
+	vec4 eye = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	POSITION = PROJECTION_MATRIX * eye;
+	float dist = length(eye.xyz);
+	vec4 nearer = PROJECTION_MATRIX * vec4(eye.xyz * (1.0 - min((pull_m + 3.0 * m_per_px) / dist, 0.5)), 1.0);
+	POSITION.z = nearer.z / nearer.w * POSITION.w;
 	// UV.y runs from the + side (0) to the - side (1); UV.x along the road
 	vec3 side_plus = NORMAL * (UV.y < 0.5 ? 1.0 : -1.0);
 	BINORMAL = -side_plus;
@@ -75,7 +87,7 @@ void fragment() {
 	edge += (alb.a - 0.5) * fray * (1.0 - v_far);
 	float core = smoothstep(0.0, edge_soft, edge);
 	float verge = r < 1.0 ? smoothstep(0.0, 1.0, (1.0 - t) / (1.0 - r)) : 0.0;
-	verge = min(verge, 1.0) * shoulder_alpha * shoulder_colour.a;
+	verge = min(verge, 1.0) * shoulder_alpha * shoulder_colour.a * (1.0 - 0.8 * v_far);
 	ALBEDO = mix(shoulder_colour.rgb, mix(alb.rgb * surface_tint, colour.rgb * far_gain, v_far), core);
 	NORMAL_MAP = nrm.rgb;
 	NORMAL_MAP_DEPTH = core * (1.0 - v_far);

@@ -38,6 +38,13 @@ uniform vec4 weather_snow_color : source_color = vec4(0.91, 0.93, 0.94, 1.0);
 uniform float weather_roof_snow = 0.85;
 uniform float weather_wet_dark = 0.22;
 
+// By night the lit windows (house_surface.gdshader) warm the ground before them, gone
+// lamp_reach_m from the apron's inside.
+global uniform float night_lamps;
+uniform vec4 lamp_color : source_color = vec4(1.0, 0.68, 0.2, 1.0);
+uniform float lamp_energy = 0.05;
+uniform float lamp_reach_m = 8.0;
+
 varying vec3 world_pos;
 varying flat vec2 size_m;  // the apron's width and depth
 
@@ -87,5 +94,7 @@ void fragment() {
 		ALPHA *= 1.0 - clamp(wx.b * weather_roof_snow, 0.0, 1.0);
 	}
 	ALBEDO = c;
+	float near = smoothstep(0.0, lamp_reach_m, min(e.x, e.y));
+	EMISSION = lamp_color.rgb * lamp_energy * night_lamps * near * near;
 	ROUGHNESS = 1.0;
 }

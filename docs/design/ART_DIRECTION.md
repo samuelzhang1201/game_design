@@ -86,9 +86,12 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   kind's sign to the play camera (soldiers at rest hold their shields up, never
   edge-on at the side), and fine surface pattern such as mail is calmed
   until it reads as a material, not as speckle.
-- **Legibility may overrule real scale** (roads, rivers, houses, pieces), but
-  never so far that one thing reads as a different kind of thing, or dwarfs
-  its neighbours.
+- **What stands on the land shares one scale: twice life size.** Cottages,
+  churches, walls, trees, hedges and roads are the sizes of about 1450, doubled,
+  so a church towers over its houses and an oak stands over a barn as they did.
+  The ground's own pattern keeps that scale. Only the pieces and the rivers may
+  be larger, for they must be found, and never so far that one reads as a
+  different kind of thing.
 - **A piece stands on clear ground.** The wood and hedge give way under a
   formation, with a ragged edge, and a soft shade lies at each figure's feet: a
   man drawn in front of leaves floats. The shade is dark near the body and gone a
@@ -129,10 +132,22 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
 - **Sharp up close, clean from far, at any window size.**
 
 ## Light and atmosphere
-- **The sun models the land; it never hides it.** Shadows stay light and
-  short enough to read the map through.
-- **Time of day is a light, never a filter.** Dusk warms the sun, not the
-  whole picture.
+- **The sun models the land.** Hills, woods, walls and towers throw real
+  shadows at every distance the map is seen from, long ones morning and evening;
+  a land without them is a flat print, whatever its relief. What lies in shadow
+  is still lit by the sky: dark and cool, never black.
+- **Day and night are real.** The sun rises, stands high and sets, and the moon
+  crosses after it. The night is a true night, blue, quiet and poor in colour,
+  and its warmth is the towns' own windows. The sky turns at its own slow pace,
+  never at the game's speed, and the night is the shorter part of it.
+- **Time of day is a light, never a filter.** The hour changes the lamp and the
+  sky that fills the shadows, not the painted colours of the land.
+- **Only what burns gives light.** Water, roads and clouds are seen by the sun
+  or the moon like the ground beside them; what glows by itself at night, other
+  than a window or a fire, is a mistake.
+- **The interface answers for its own legibility.** Labels, borders and panels
+  are made to read over a bright noon and a dark midnight alike; the land is
+  never flattened, brightened or stripped of its shadows for their sake.
 - **Depth is blue air, never grey fog.**
 - **The sky is sparse, faint and even** over the whole world.
 - **Weather is a patch, not a blanket.** The look may be smaller than the rule.
@@ -163,7 +178,7 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   breaks — never the working line's colour, never simply gone.
 
 ## The table and its objects
-- **The play screens are a war table by daylight.** Every element is a real
+- **The play screens are a war table under one lamp.** Every element is a real
   object lying on it — paper, wood, brass, wax — under one light. What is held
   up to the eye (windows, menus, the council) is dark leather.
 - **Speech is a sheet on the table.** The talk, an event and the opening

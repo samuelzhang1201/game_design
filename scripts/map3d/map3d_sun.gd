@@ -25,10 +25,10 @@ extends DirectionalLight3D
 
 @export_group("Night")
 @export var moon_deg := 46.0
-@export var moon_energy := 0.95
+@export var moon_energy := 1.2
 @export var moon_specular := 0.8
 @export var moon_shadow_opacity := 0.75
-@export var moon_color := Color(0.62, 0.74, 1.0)
+@export var moon_color := Color(0.45, 0.62, 1.0)
 
 @export_group("Both")
 ## No light stands lower than this, or one hill's shadow would cover a province.
