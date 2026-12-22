@@ -220,3 +220,29 @@ func test_an_unknown_hazard_is_never_named() -> void:
 	var got := SupplySystem.hazard_loss(repo, state, route)
 	assert_eq(int(got["permille"]), int(Hazards.kind_of(repo, "Rebels")["supply_loss_permille"]))
 	assert_eq(Words.text(repo, state, got["hazards"][0]["label"]), "trouble on the road")
+
+
+## The road's hazards are looked for only within their reach: the same ones
+## a lookup of every sample of the road finds.
+func test_a_roads_hazards_are_those_every_sample_finds() -> void:
+	var state := SuiteData.campaign(repo, 42)
+	var towns := TownStores.realm_towns(repo, state)
+	var step := repo.bal("war_hazard_sample_km") / WarMarks.km_per_px(repo)
+	var met := 0
+	for code: String in state.regiments:
+		for town: String in towns.slice(0, 3):
+			var route := SupplyLines.road_px(repo, state, code, town)
+			var want := {}
+			for i in route.size() - 1:
+				var n := maxi(1, ceili(route[i].distance_to(route[i + 1]) / step))
+				for j in n + 1:
+					for id: String in Hazards.at_point(repo, state, route[i].lerp(route[i + 1], float(j) / float(n))):
+						if int(Hazards.kind_of(repo, String(state.hazards[id]["kind"])).get("supply_loss_permille", 0)) > 0:
+							want[id] = true
+			var ids: Array = want.keys()
+			ids.sort()
+			var got: Array = SupplySystem.hazard_loss(repo, state, route)["hazards"].map(
+				func(h: Dictionary) -> String: return String(h["code"]))
+			assert_eq(got, ids, "%s from %s" % [code, town])
+			met += ids.size()
+	assert_gt(met, 0, "some of these roads run through a hazard")

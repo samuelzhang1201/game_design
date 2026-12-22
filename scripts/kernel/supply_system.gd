@@ -45,28 +45,38 @@ static func mark_loss(repo: DataRepository, route: PackedVector2Array) -> Dictio
 ## What the active hazards a route crosses take: each hazard with a
 ## supply_loss_permille once, id order, sampled along the route every
 ## war_hazard_sample_km; a hazard the crown does not know is not named
-## ("trouble on the road").
+## ("trouble on the road"). Only the hazards that take from a supply line are
+## looked for, and a cell is looked up only within reach of one not met yet: a
+## lookup per sample of every road was most of what the month's plan cost.
 static func hazard_loss(repo: DataRepository, state: GameState, route: PackedVector2Array) -> Dictionary:
 	var hazards: Array = []
 	var total := 0
 	if state == null or route.size() < 2:
 		return {"permille": 0, "hazards": hazards}
+	var ahead := {}   # the hazards not met yet: id -> where a point must be to meet it
+	for id: String in Hazards.active_ids(state):
+		if int(Hazards.kind_of(repo, String(state.hazards[id]["kind"])).get("supply_loss_permille", 0)) > 0:
+			ahead[id] = Hazards.reach_px(repo, state, id)
 	var step := repo.bal("war_hazard_sample_km") / WarMarks.km_per_px(repo)
 	var hit: Dictionary = {}
 	for i in route.size() - 1:
 		var a := route[i]
 		var b := route[i + 1]
+		if ahead.is_empty():
+			break
 		var n := maxi(1, ceili(a.distance_to(b) / step))
 		for j in n + 1:
-			for id: String in Hazards.at_point(repo, state, a.lerp(b, float(j) / float(n))):
-				hit[id] = true
+			var at := a.lerp(b, float(j) / float(n))
+			if not ahead.values().any(func(reach: Rect2) -> bool: return reach.has_point(at)):
+				continue
+			for id: String in Hazards.at_point(repo, state, at):
+				if ahead.erase(id):
+					hit[id] = true
 	var ids: Array = hit.keys()
 	ids.sort()
 	for id: String in ids:
 		var h: Dictionary = state.hazards[id]
-		var p := int(Hazards.kind_of(repo, String(h["kind"])).get("supply_loss_permille", 0))
-		if p <= 0:
-			continue
+		var p := int(Hazards.kind_of(repo, String(h["kind"]))["supply_loss_permille"])
 		total += p
 		hazards.append({"code": id, "permille": p,
 			"label": h["label"] if Hazards.known(repo, state, id) else Msg.make("hazard.trouble_on_the_road")})

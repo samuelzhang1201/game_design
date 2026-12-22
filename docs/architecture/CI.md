@@ -43,12 +43,16 @@ Some tests read scripts and shaders as text: the guards of the layers, the kerne
 
 `simulation` runs in the full run and on request (`GUT_INCLUDE`). It holds whole campaigns; a new long sweep goes there. `gameplay` holds the scenarios played day by day (the invasion, the raid, the siege) and runs like any other category. Short tests with hand-computed values stay in the category of what they test, even when they use a campaign fixture. An unknown name in `GUT_INCLUDE` fails the selector. A manual run takes extra categories in its `include` input.
 
+## The import cache
+
+A job restores the imported art instead of importing it, which would take it two to four minutes. The cache's key is a hash of the `.import` files and `project.godot`. Only `main` saves one: `.github/workflows/import-cache.yml` runs when a push to `main` changes those files. A PR that changes art starts from `main`'s copy and imports the difference, twice, because the first pass prints errors that are gone on the second. PRs save none: at 0.9 GB each, their copies would push `main`'s out of the 10 GB a repository has.
+
 ## Batches
 
 A category may set `ci_batches: N` in `tests/categories.json`. The selector deals its files into N batches by measured time (`tests/suite_times.json`), longest first, each to the lightest batch; a file not measured yet counts as `default_seconds`. Inside a batch the files keep sorted order, which the map's hover and picker tests rely on.
 
 - Choose N so that the slowest batch takes under about four minutes of GUT; a job adds about two for setup.
-- Keep a PR's whole matrix within the account's 20 concurrent jobs; a change to the kernel or to `data/` fills them.
+- Keep a PR's whole matrix within the account's 20 concurrent jobs: all open PRs share them, and what goes beyond waits.
 - A file longer than a batch's share is split by topic.
 - Refresh the times from a run's log: `gh run view <run> --log | python3 tools/suite_times.py --update -`.
 
@@ -56,7 +60,7 @@ A category may set `ci_batches: N` in `tests/categories.json`. The selector deal
 
 `run_tests.sh` is the same locally and in CI. It forces offline mode, imports, then runs exactly the chosen files. It fails on a GUT failure, an ignored script, a wrong number of scripts, or an engine error outside its short allow-list. With nothing chosen it ends before starting Godot.
 
-Each phase has a deadline, `TEST_TIMEOUT_SECONDS` (2700 locally, 2100 in CI); past it the runner exits 124 and keeps the log. CI imports twice, because the first pass prints errors that are gone on the second, and a job may take 75 minutes.
+Each phase has a deadline, `TEST_TIMEOUT_SECONDS` (2700 locally, 2100 in CI); past it the runner exits 124 and keeps the log. A job may take 75 minutes. In CI the first job of a run checks that every script compiles (`tools/parse_all.gd`), the others leave it out (`PARSE_ALL=0`).
 
 After a change to the harness:
 

@@ -98,7 +98,7 @@ static func no_clearance(data: DataRepository) -> DataRepository:
 
 
 ## A new campaign of `data` on `seed_value`, exactly as
-## CampaignFactory.new_campaign(data, seed_value) would make it.
+## CampaignFactory.new_campaign(data, seed_value) would make it (null too).
 static func campaign(data: DataRepository, seed_value: int) -> GameState:
 	var key := "%d:%d" % [content_hash(data), seed_value]
 	var snapshot: GameState
@@ -107,6 +107,8 @@ static func campaign(data: DataRepository, seed_value: int) -> GameState:
 		_campaigns.erase(key)   # re-inserted below: most recently used last
 	else:
 		snapshot = CampaignFactory.new_campaign(data, seed_value)
+		if snapshot == null:
+			return null   # invalid data: CampaignFactory.last_error says why, as the game reads it
 		while _campaigns.size() >= CAMPAIGN_CACHE_SIZE:
 			_campaigns.erase(_campaigns.keys()[0])
 	_campaigns[key] = snapshot

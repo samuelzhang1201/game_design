@@ -47,7 +47,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if preview == null:
-		preview = CampaignFactory.new_campaign(session.kernel.data, int(session.kernel.data.bal("ui_title_seed")))
+		preview = session.kernel.campaign_maker.call(session.kernel.data, int(session.kernel.data.bal("ui_title_seed")))
 	_map_id = session.kernel.data.map_id
 	view = Map3DView.create(session.kernel.data).feed(func() -> GameState: return preview,   # whose reign the map draws
 		func() -> int: return session.clock.speed, func() -> float: return session.clock.day_progress)

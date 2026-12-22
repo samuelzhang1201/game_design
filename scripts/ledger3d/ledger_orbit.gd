@@ -42,12 +42,16 @@ func metres_per_px(fov_deg: float, view_h_px: float) -> float:
 ## the eye lands at INF.
 static func ndc_of(p: Vector3, tgt: Vector3, dist: float, yaw_deg: float, pitch_deg: float,
 		fov_deg: float, aspect: float) -> Vector2:
-	var b := _basis(yaw_deg, pitch_deg)
+	return _ndc_in(_basis(yaw_deg, pitch_deg), tan(deg_to_rad(fov_deg) * 0.5), p, tgt, dist, aspect)
+
+
+## ndc_of with the pose's basis and the half-angle's tangent already worked out:
+## `frame` asks it for every star, four times a settling frame.
+static func _ndc_in(b: Basis, tv: float, p: Vector3, tgt: Vector3, dist: float, aspect: float) -> Vector2:
 	var v := p - tgt
 	var depth := dist - v.dot(b.z)
 	if depth <= 1e-6:
 		return Vector2(INF, INF)
-	var tv := tan(deg_to_rad(fov_deg) * 0.5)
 	return Vector2(v.dot(b.x) / (depth * tv * aspect), v.dot(b.y) / (depth * tv))
 
 
@@ -70,20 +74,21 @@ static func frame(points: Array, yaw_deg: float, pitch_deg: float, fov_deg: floa
 	var lo := Vector2(safe.position.x * 2.0 - 1.0, 1.0 - safe.end.y * 2.0)
 	var hi := Vector2(safe.end.x * 2.0 - 1.0, 1.0 - safe.position.y * 2.0)
 	var dist := 1.0
+	var at := PackedVector3Array(points)
 	# Fit, then slide the target so the content's middle meets the safe
 	# rect's middle, and fit again: perspective makes the slide approximate,
 	# so a few rounds, and the last word is a fit.
 	for _round in 4:
-		dist = _fit_distance(points, tgt, yaw_deg, pitch_deg, fov_deg, aspect, lo, hi)
+		dist = _fit_distance(at, tgt, yaw_deg, pitch_deg, fov_deg, aspect, lo, hi)
 		var mn := Vector2(INF, INF)
 		var mx := Vector2(-INF, -INF)
-		for p: Vector3 in points:
-			var s := ndc_of(p, tgt, dist, yaw_deg, pitch_deg, fov_deg, aspect)
+		for p in at:
+			var s := _ndc_in(b, tv, p, tgt, dist, aspect)
 			mn = mn.min(s)
 			mx = mx.max(s)
 		var off := (mn + mx) * 0.5 - (lo + hi) * 0.5
 		tgt += b.x * off.x * dist * tv * aspect + b.y * off.y * dist * tv
-	dist = _fit_distance(points, tgt, yaw_deg, pitch_deg, fov_deg, aspect, lo, hi)
+	dist = _fit_distance(at, tgt, yaw_deg, pitch_deg, fov_deg, aspect, lo, hi)
 	return {"target": tgt, "distance": dist}
 
 
@@ -92,7 +97,7 @@ static func _basis(yaw_deg: float, pitch_deg: float) -> Basis:
 	return Basis.looking_at(-back, Vector3.UP)
 
 
-static func _fits(points: Array, tgt: Vector3, dist: float, yaw_deg: float, pitch_deg: float,
+static func _fits(points: PackedVector3Array, tgt: Vector3, dist: float, yaw_deg: float, pitch_deg: float,
 		fov_deg: float, aspect: float, lo: Vector2, hi: Vector2) -> bool:
 	for p: Vector3 in points:
 		var s := ndc_of(p, tgt, dist, yaw_deg, pitch_deg, fov_deg, aspect)
@@ -109,17 +114,20 @@ static func _fits(points: Array, tgt: Vector3, dist: float, yaw_deg: float, pitc
 ## greatest: one pass over the points, called on every frame a framed chart
 ## settles. When the safe rect does not straddle the screen's middle the
 ## closed form does not hold and a bisection finds it.
-static func _fit_distance(points: Array, tgt: Vector3, yaw_deg: float, pitch_deg: float,
+static func _fit_distance(points: PackedVector3Array, tgt: Vector3, yaw_deg: float, pitch_deg: float,
 		fov_deg: float, aspect: float, lo: Vector2, hi: Vector2) -> float:
 	if lo.x < 0.0 and hi.x > 0.0 and lo.y < 0.0 and hi.y > 0.0:
 		var b := _basis(yaw_deg, pitch_deg)
 		var tv := tan(deg_to_rad(fov_deg) * 0.5)
 		var need := 0.0
-		for p: Vector3 in points:
+		var bx := b.x
+		var by := b.y
+		var bz := b.z
+		for p in points:
 			var v := p - tgt
-			var vx := v.dot(b.x)
-			var vy := v.dot(b.y)
-			var vz := v.dot(b.z)
+			var vx := v.dot(bx)
+			var vy := v.dot(by)
+			var vz := v.dot(bz)
 			var d := vz + 1e-6  # the eye stays in front of every point
 			d = maxf(d, vz + vx / ((hi.x if vx > 0.0 else lo.x) * tv * aspect))
 			d = maxf(d, vz + vy / ((hi.y if vy > 0.0 else lo.y) * tv))

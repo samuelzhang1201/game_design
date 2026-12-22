@@ -155,3 +155,16 @@ func test_the_tax_table_groups_its_cells_by_province() -> void:
 		assert_eq(int(table[cell]), int(RealmEconomy.line_of(data, s, cell)["tax"]))
 	assert_eq(RealmEconomy.compute_count, n, "the table left the cache warm")
 	assert_eq(RealmEconomy.tax_table(data, s, []), {})
+
+func test_every_manor_works_what_its_own_land_allows() -> void:
+	for cell: int in data.manors:
+		var allowed: Array = data.manor_focus.keys().filter(
+			func(code: String) -> bool: return ManorFocus.focus_allowed(data, cell, code))
+		if ManorFocus.focuses_for(data, cell) != allowed:
+			fail_test("manor %d: %s, its land allows %s" % [cell, ManorFocus.focuses_for(data, cell), allowed])
+			return
+		var works := ManorFocus.default_focus(data, cell)
+		if not (works in allowed or works == "" and allowed.is_empty()):
+			fail_test("manor %d works %s, which its land does not allow" % [cell, works])
+			return
+	pass_test("%d manors" % data.manors.size())
