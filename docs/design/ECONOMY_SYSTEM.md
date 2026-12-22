@@ -105,7 +105,7 @@ A house owes the crown 200‰ of its tax, today's `crown_share_permille`. At reg
 
 ### 5.1 Whose regiment it is
 
-A regiment belongs to the house that **controls the province it was raised from** (`MapManors.controller_of`). So soldiers follow land: a king who comes to control a province has its regiments. The house is stored on the regiment and moves at the month's end, both ways: from the crown to a house, from a house to the crown, and from one house of the realm to another; never to a foreign holder. It keeps its service and free days, except that a crown's regiment passing to a house while in the field (marching, engaged, or standing outside its new house's provinces) serves that house from that day with full free days, as an old save's regiments in the field do on load: the king does not lose a column at the front.
+A regiment belongs to the house that **controls the province it was raised from** (`MapManors.controller_of`). So soldiers follow land: a king who comes to control a province has its regiments. The house is stored on the regiment and moves at the month's end, both ways: from the crown to a house, from a house to the crown, and from one house of the realm to another; never to a foreign holder. Its free days left this year go with it through every hand: a province that passes to the crown and back within a year gives its regiment no new ones. Its service goes with it to another house and ends when it becomes the crown's: the king's own men serve nobody, he pays them from the first day, and their days spend no free day. A crown's regiment passing to a house while in the field (marching, engaged, or standing outside its new house's provinces) serves that house from that day with the free days it has left, as an old save's regiments in the field do on load: the king does not lose a column at the front.
 
 - Militia, fleets, the royal household and the royal train are always the king's, wherever they were raised. So is every regiment the crown recruited.
 - A regiment the crown recruits and pays for (`ARMY_RECRUIT`) is the king's. The crown may recruit in its own provinces, and in another house's only at regard 0 or better.
@@ -227,7 +227,7 @@ None of these ends the campaign. Being deposed stays the faction's business (PRD
 
 ## 9. What the player sees and does
 
-Dues, pay, household and free days settle by themselves. The council or a letter raises only: dues first withheld, an answer to a summons, free days about to end (the marshal writes once a summons, when the fewest free days left of a house's serving men reach 7 *(tune)*), pay missed, a loan near its term, a plot found.
+Dues, pay, household and free days settle by themselves. The council or a letter raises only: dues first withheld, an answer to a summons, free days about to end (the marshal writes once for the men who came together, on a summons or as a crown's column that passed into the house's service, when the fewest free days left of those he has not written of reach 7 *(tune)*), pay missed, a loan near its term, a plot found.
 
 Clicking a house anywhere opens its page in the LEFT column, with each order as a button:
 
