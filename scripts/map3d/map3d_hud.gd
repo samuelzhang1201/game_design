@@ -137,12 +137,15 @@ func refresh() -> void:
 	set_process(true)
 
 
-## Runs only while a throttled redraw waits or its interval is still open.
+## Runs while redraws are asked for or their interval is open, and stops on the first frame
+## that wants none: what moves every frame is redrawn every frame.
 func _process(delta: float) -> void:
 	_since += delta
-	if _dirty and (hz <= 0.0 or _since >= 1.0 / hz):
+	if hz > 0.0 and _since < 1.0 / hz:
+		return
+	if _dirty:
 		_redraw()
-	if not _dirty and (hz <= 0.0 or _since >= 1.0 / hz):
+	else:
 		set_process(false)
 
 
