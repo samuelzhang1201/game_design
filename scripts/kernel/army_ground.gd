@@ -245,6 +245,8 @@ static func seated_in(repo: DataRepository, state: GameState, code: String) -> S
 	if ArmySystem.is_foe(state, code) and String(state.foes[code].get("host", "")) != "":
 		return ""   # a raised host's unit left its camp (EnemyAi.spawn); a host-less foe (a militia) may hold one
 	var seats := _seats(repo, state)
+	if seats.find_key(code) == null:
+		return ""
 	var found := ""
 	for town: String in seats:
 		if String(seats[town]) == code and (found == "" or town < found):

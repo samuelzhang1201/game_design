@@ -241,10 +241,9 @@ static func _square_of(at_m: Vector2i) -> Vector2i:
 	return Vector2i(floori(float(at_m.x) / SQUARE_M), floori(float(at_m.y) / SQUARE_M))
 
 
-## Dijkstra from one node over a binary heap of [cost, id] (ties by id). A
-## graph never changes once built, so each start's tree is run ONCE and kept
-## (the month's supply plan would run it afresh every time, ~4 ms);
-## the tree is shared, so its arrays are read-only.
+## Dijkstra from one node (ties by id). A graph never changes once built, so
+## each start's tree is run ONCE and kept (the month's supply plan would run it
+## afresh every time); the tree is shared, so its arrays are read-only.
 func shortest(from_id: int) -> Dictionary:
 	if _trees.has(from_id):
 		return _trees[from_id]
@@ -272,13 +271,16 @@ func _dijkstra(from_id: int) -> Dictionary:
 	prev.fill(-1)
 	if from_id < 0 or from_id >= n:
 		return {"dist": dist, "prev": prev}
-	var heap: Array = []
+	# The nodes to walk from, each -(cost x n + id), sorted: the cheapest (the lowest id on
+	# a tie) is the last. The engine's own search and insert, not a heap in script.
+	var queue := PackedInt64Array([-from_id])
 	dist[from_id] = 0
-	_push(heap, [0, from_id])
-	while not heap.is_empty():
-		var top: Array = _pop(heap)
-		var d := int(top[0])
-		var u := int(top[1])
+	while not queue.is_empty():
+		var key := -queue[queue.size() - 1]
+		queue.resize(queue.size() - 1)
+		@warning_ignore("integer_division")  # the cost packed above the id
+		var d := key / n
+		var u := key % n
 		if d != dist[u]:
 			continue
 		for e: Array in edges[u]:
@@ -287,7 +289,7 @@ func _dijkstra(from_id: int) -> Dictionary:
 			if dist[v] < 0 or nd < dist[v]:
 				dist[v] = nd
 				prev[v] = u
-				_push(heap, [nd, v])
+				queue.insert(queue.bsearch(-(nd * n + v)), -(nd * n + v))
 	return {"dist": dist, "prev": prev}
 
 
@@ -320,45 +322,3 @@ func _edge_between(u: int, v: int) -> Array:
 		if int(e[0]) == v:
 			return e
 	return []
-
-
-static func _less(a: Array, b: Array) -> bool:
-	return int(a[0]) < int(b[0]) or (int(a[0]) == int(b[0]) and int(a[1]) < int(b[1]))
-
-
-static func _push(h: Array, item: Array) -> void:
-	h.append(item)
-	var i := h.size() - 1
-	while i > 0:
-		@warning_ignore("integer_division")  # the heap's parent index
-		var p := (i - 1) / 2
-		if not _less(h[i], h[p]):
-			break
-		var t: Array = h[i]
-		h[i] = h[p]
-		h[p] = t
-		i = p
-
-
-static func _pop(h: Array) -> Array:
-	var top: Array = h[0]
-	var last: Array = h.pop_back()
-	if h.is_empty():
-		return top
-	h[0] = last
-	var i := 0
-	while true:
-		var l := 2 * i + 1
-		var r := l + 1
-		var m := i
-		if l < h.size() and _less(h[l], h[m]):
-			m = l
-		if r < h.size() and _less(h[r], h[m]):
-			m = r
-		if m == i:
-			break
-		var t: Array = h[i]
-		h[i] = h[m]
-		h[m] = t
-		i = m
-	return top
