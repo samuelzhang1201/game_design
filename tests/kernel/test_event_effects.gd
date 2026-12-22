@@ -20,6 +20,18 @@ func test_metric_gold_and_opinion_ops() -> void:
 		s.characters["char_chaplain"].opinion_log[-1]["reason"], "blessed the gift")
 	assert_eq(res.size(), 3)
 
+## A branch rule that names no event opens nothing: neither a beat on the
+## schedule nor a line in the answer's results.
+func test_a_branch_may_open_nothing() -> void:
+	s.event_state["scheduled"] = []
+	s.metrics["unrest"] = 0.0
+	s.metrics["peasant_contentment"] = 90.0
+	assert_eq(EventEffects.apply("branch:c0_br_sermons", s, data), [])
+	assert_eq(s.event_state["scheduled"], [])
+	s.metrics["unrest"] = 90.0
+	assert_eq(EventEffects.apply("branch:c0_br_sermons", s, data).size(), 1)
+	assert_eq(s.event_state["scheduled"], [{"event_id": "c0_26", "due_tick": 4}])
+
 func test_schedule_flag_promise_ops() -> void:
 	# A new campaign already carries the prologue's opener on its schedule
 	# (CampaignFactory.new_campaign); this test is about what the ops append.

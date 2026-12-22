@@ -4975,9 +4975,9 @@ above, cold slate blue with the comet in pale ochre [C-SCENE]
 ---
 
 
-### 8.6 第零章 · 卢顿之约（`V-35`~`V-60`，2026-09-21）
+### 8.6 第零章 · 卢顿之约（`V-35`~`V-62`，2026-09-21）
 
-> 序章（`game_story/chapter_0/chapter_0_events.md`）21 个节拍 `V-35`~`V-55` 一图一条，八个变体（`c0_06p`、`c0_12p`、`c0_13k`、`c0_14p`、`c0_14l`、`c0_14lh`、`c0_15p`、`c0_16p`）共用原拍的图，`c0_06m`（总管的账本）共用 C0-05 的 `V-42`；`V-56` 是战事节拍 `war_01`（`game_story/chapter_0/war_events.md`，由 `DefeatSystem` 在丢城时排期，不在序章链上）；`V-57` 是袭扰离境后的战事节拍，`war_02t`、`war_02l`、`war_02e` 三个变体共用一图（`WarBeats` 排期）。第二幕开场：`V-58` 是新年议会，C0-20 的八个变体和 `c0_20k`、`c0_20kc` 共用；`V-59` 是西境集结（`c0_21`、`c0_21s`）；`V-60` 是公主归来（`c0_22`）；这三张尚未出图。`assets/imagegen/event_art.csv` 把编号接回 `event_id`。
+> 序章（`game_story/chapter_0/chapter_0_events.md`）21 个节拍 `V-35`~`V-55` 一图一条，八个变体（`c0_06p`、`c0_12p`、`c0_13k`、`c0_14p`、`c0_14l`、`c0_14lh`、`c0_15p`、`c0_16p`）共用原拍的图，`c0_06m`（总管的账本）共用 C0-05 的 `V-42`；`V-56` 是战事节拍 `war_01`（`game_story/chapter_0/war_events.md`，由 `DefeatSystem` 在丢城时排期，不在序章链上）；`V-57` 是袭扰离境后的战事节拍，`war_02t`、`war_02l`、`war_02e` 三个变体共用一图（`WarBeats` 排期）。第二幕开场：`V-58` 是新年议会，C0-20 的八个变体和 `c0_20k`、`c0_20kc` 共用；`V-59` 是西境集结（`c0_21`、`c0_21s`）；`V-60` 是公主归来（`c0_22`）；`V-61` 是又一次青黄不接，C0-25 的五个变体共用，所以只画河谷里等粮的人，不画任何一个变体独有的东西；`V-62` 是集镇里的布道，`c0_26` 和 `c0_26h` 共用，台阶上的人只见侧影，因为后者念布道的不是 Cassian；这五张尚未出图。`assets/imagegen/event_art.csv` 把编号接回 `event_id`。
 >
 > **画布是 `[C-EVENT]` 而不是 `[C-SCENE]`**：事件图在会见窗（`%AudienceWindow`，760×500 设计像素）顶端横幅里显示，所以构图是宽带，主体居中，上下留空。装进 `assets/2D/events/illustrations/<event_id>.png`，1280×533。
 >
@@ -5273,6 +5273,30 @@ a painted map of hills and rivers on it, pulling on her gloves and looking strai
 viewer, behind her a gaunt stooped lord of seventy-one in a long dark brown furred gown,
 seated in a carrying chair with his eyes lowered away from her, the other chairs already
 empty and pushed back, nothing written anywhere, cool window light, unspoken grief [C-EVENT]
+```
+
+#### `V-61` 又一次青黄不接 · The Hungry Gap Again
+```
+[S] a stone watermill on a small river in high summer, tall green unripe corn standing right
+up to the wall of its yard, some twenty country people waiting in the yard in a quiet line
+that does not move, women in plain wool gowns, linen aprons and linen kerchiefs, old men in
+short belted tunics and hoods, two children sitting on a folded empty sack, every sack in
+the line empty and hanging flat, one loaded handcart covered with coarse cloth just come in
+at the gate and nobody reaching for it, nobody looking at the viewer, no soldiers, no
+banners, nothing written anywhere, hot white midday light with short shadows, patient and
+tense [C-EVENT]
+```
+
+#### `V-62` 集镇里的布道 · Sermons in the Market Towns
+```
+[S] the market square of a small walled town seen from the back of a crowd, timber-framed
+houses round it and a church porch at one side, a plain stone market cross on four worn
+steps, on the top step a thin barefoot figure in a coarse undyed woollen robe belted with
+rope, seen from the side at a distance, one arm half raised, the crowd in wool hoods, linen
+coifs and kerchiefs standing quite still among baskets of corn and empty stalls, near the
+viewer at the very back one stout elderly man in a dark cloak with the hood drawn up, turned
+away, nothing written anywhere, no banners, no soldiers, grey morning light, hushed
+[C-EVENT]
 ```
 
 ## 9. UI 框架件 `U-`

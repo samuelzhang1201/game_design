@@ -63,8 +63,13 @@ func test_schedule_targets_exist() -> void:
 				assert_true(data.events_by_id.has(target),
 					"schedule target %s missing (from %s)" % [target, c["event_id"]])
 
+## Events the prologue tells as a beat of its own: out of the pool, and kept so
+## that a save which stands on one can still be answered.
+const TOLD_BY_THE_CHAPTER := {"ev_10": "c0_26"}
+
 func test_every_event_reachable_or_chained() -> void:
-	# every event is either trigger-reachable or the target of a schedule op
+	# every event is trigger-reachable, the target of a schedule op, or told by
+	# a chapter beat instead
 	var chained := {}
 	for c in data.event_choices:
 		for raw in String(c["effects"]).split(";", false):
@@ -72,6 +77,10 @@ func test_every_event_reachable_or_chained() -> void:
 				chained[raw.strip_edges().split(":")[1]] = true
 	for row in data.events:
 		var trig := String(row["trigger"])
+		if TOLD_BY_THE_CHAPTER.has(row["event_id"]):
+			assert_eq(trig, "never", String(row["event_id"]) + " is the chapter's")
+			assert_true(data.events_by_id.has(TOLD_BY_THE_CHAPTER[row["event_id"]]))
+			continue
 		var ok: bool = trig != "never" or chained.has(String(row["event_id"]))
 		assert_true(ok, String(row["event_id"]) + " unreachable")
 

@@ -8,7 +8,7 @@ ev_06,realm,grain<60&season=autumn,4,48,0,template,event_ev_06
 ev_07,realm,action_since=LAW_tariff_rate:24,3,96,0,template,event_ev_07
 ev_08,folk,year>=1,2,96,1,template,event_ev_08
 ev_09,realm,action_since=BUILD_ECONOMIC:48,3,96,0,template,event_ev_09
-ev_10,church,unrest>40&!flag=c0_cassian_held,3,96,0,template,event_ev_10
+ev_10,church,never,3,96,0,template,event_ev_10
 ev_11,windfall,season=winter,2,96,0,template,event_ev_11
 ev_12,windfall,year>=2,2,96,1,template,event_ev_12
 ev_13,church,seat_filled=chaplain,2,120,1,template,event_ev_13
