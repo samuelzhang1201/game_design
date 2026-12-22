@@ -75,18 +75,27 @@ static func _offences(dirs: Array, pattern: String, except: Array = []) -> Array
 
 const OUTSIDE := ["res://scripts/ui", "res://scripts/llm", "res://scripts/common",
 	"res://scripts/map3d", "res://scripts/war_room", "res://scripts/ledger3d"]
+const TESTS_AND_TOOLS := ["res://tests", "res://tools"]
 
 ## Nothing outside the kernel writes what the kernel holds: no assignment to,
 ## and no mutating call on, anything reached through session.kernel.state / session.kernel.data or
 ## a kernel's state / data. (A write through a local variable is what the
-## write seal catches at runtime; this scan catches the direct forms.)
+## write seal catches at runtime; this scan catches the direct forms.) Tests and
+## tools may tune a kernel's data, but write its state only with `fixture`; a
+## GameState that no kernel holds is a test's own, and the scan does not name it.
 func test_nothing_outside_the_kernel_writes_its_state() -> void:
-	var reach := "\\b(session|kernel)\\.(state|data)\\b"
-	# the target of the assignment starts with the reach (not `local[session.kernel.state.x] = …`)
-	var assign := "^\\s*" + reach + "[^=!<>\\n]*[^=!<>+\\-*/]=(?!=)|^\\s*" + reach + "[^\\n=]*(\\+=|-=|\\*=|/=)"
+	_no_direct_write(OUTSIDE, "\\b(session|kernel)\\.(state|data)\\b")
+	_no_direct_write(TESTS_AND_TOOLS, "\\bkernel\\.state\\b")
+
+
+func _no_direct_write(dirs: Array, reach: String) -> void:
+	# the target of the assignment starts with the reach (not `local[session.kernel.state.x] = …`),
+	# behind any owner (`session.kernel.state`, `view.session.kernel.state`)
+	var target := "^\\s*(\\w+\\.)*" + reach
+	var assign := target + "[^=!<>\\n]*[^=!<>+\\-*/]=(?!=)|" + target + "[^\\n=]*(\\+=|-=|\\*=|/=)"
 	var mutate := reach + "[\\w\\[\\]\"'.()]*\\.(append|append_array|erase|clear|merge|push_back|push_front|pop_back|pop_front|remove_at|insert|sort|sort_custom|resize|fill|assign)\\("
-	assert_eq(_offences(OUTSIDE, assign), [], "a direct write to kernel state outside scripts/kernel/")
-	assert_eq(_offences(OUTSIDE, mutate), [], "a mutating call on kernel state outside scripts/kernel/")
+	assert_eq(_offences(dirs, assign), [], "a direct write to kernel state outside scripts/kernel/")
+	assert_eq(_offences(dirs, mutate), [], "a mutating call on kernel state outside scripts/kernel/")
 
 ## The kernel runs on the main thread only.
 func test_the_kernel_starts_no_thread() -> void:
