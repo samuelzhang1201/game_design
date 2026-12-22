@@ -1,39 +1,96 @@
 extends GutTest
+## Map3DBattleGroups: a unit in a battle drawn as a block of figures round the one point the kernel
+## holds for it, one figure for every hundred of its fit men, two ranks deep.
 
 const SuiteData = preload("res://tests/suite_data.gd")
+const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
+const Scenario := preload("res://tests/fixtures/battle_scenario.gd")
 
-func test_saved_rows_drive_actual_nodes() -> void:
+
+## A field battle of the one unit `code`, standing at `at` (whole metres) in the middle of its front
+## and facing `facing` degrees; the men it has now are those it entered with.
+func _battle_of(state: GameState, code: String, at: Vector2i, facing := 0) -> Dictionary:
+	Units.record(state, code)["x_m"] = at.x
+	Units.record(state, code)["y_m"] = at.y
+	var battle := {"id": 1, "town": "", "rounds": 0, "place_x_m": at.x, "place_y_m": at.y, "att": [], "def": [code],
+		"deployment_axis_deg": facing, "cells": {code: {"line": BattleCells.FRONT, "file": 0}}, "cells_version": 1}
+	BattleReport.enroll(state, battle, code, "def")
+	return battle
+
+
+func test_the_map_draws_one_figure_a_hundred_men_from_a_block() -> void:
+	var repo := SuiteData.open_country(SuiteData.repo())
+	var state := Scenario.contact(repo, 10)
+	var foe := String(state.foes.keys()[0])
+	Personnel.replace(repo, state, foe, 950)
+	assert_false(BattleContacts.discover_contacts(repo, state).is_empty(), "real contact starts the battle")
+	var battle := BattleSystem.battle_of(state, foe)
+	assert_true((battle["cells"] as Dictionary).has(foe), "the unit holds a cell")
+	assert_false(battle.has("groups"), "the kernel keeps no figure")
+	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
+	ctx.game.state_fn = func() -> GameState: return state
+	var reg := Units.row(repo, foe, state)
+	var frozen := SaveLoad.state_hash(state)
+	var sampled := Map3DBattleGroups.sample(ctx, ctx.game, foe)
+	assert_eq(sampled["mode"], "groups")
+	var rows: Array = sampled["rows"]
+	assert_eq(rows.map(func(row: Dictionary) -> int: return row["count"]), [100, 100, 100, 100, 100, 100, 100, 100, 100, 50],
+		"950 men: nine hundreds and the fifty left")
+	# five files a pitch apart across the way it faces, their middle on the kernel's point; the
+	# second rank a pitch behind the first
+	var at := Units.at_m(repo, state, foe)
+	var pitch := float(repo.unit_footprints[MapRegiments.army_piece(repo, reg)]["pitch_m"])
+	assert_eq(sampled["facing_deg"], BattleDeployment.facing(repo, state, battle, foe))
+	var face := WarFront.facing_vector(int(sampled["facing_deg"]))
+	var across := Vector2(-face.y, face.x)
+	for slot: int in rows.size():
+		var off := Vector2(Vector2i(int(rows[slot]["x_m"]), int(rows[slot]["y_m"])) - at)
+		var rear := slot % 2 == 1
+		@warning_ignore("integer_division")
+		assert_almost_eq(off.dot(across), (slot / 2 - 2) * pitch, 1.0, "slot %d stands in its file" % slot)
+		assert_almost_eq(off.dot(face), -pitch if rear else 0.0, 1.0, "slot %d stands in its rank" % slot)
+		assert_eq(rows[slot]["role"], "reserve" if rear else "front")
+	var piece := Map3DBattleGroups.build(repo, reg, sampled)
+	add_child_autofree(piece.build.node)
+	Map3DBattleGroups.place(ctx, ctx.cam, piece, Vector2.ZERO, 1.6, false)
+	assert_eq(piece.build.figures, 10)
+	assert_eq(Map3DBattleGroups.evidence(piece).size(), 10, "one model a figure")
+	assert_eq(SaveLoad.state_hash(state), frozen, "drawing leaves the kernel's state as it was")
+	# the dead leave the block; those left keep their places
+	assert_false(Personnel.move(repo, state, foe, "fit", "dead", 160).has("error"))
+	frozen = SaveLoad.state_hash(state)
+	var after := Map3DBattleGroups.sample(ctx, ctx.game, foe)
+	assert_eq((after["rows"] as Array).map(func(row: Dictionary) -> int: return row["count"]), [100, 100, 100, 100, 100, 100, 100, 90],
+		"790 men left: seven hundreds and ninety")
+	var place := func(row: Dictionary) -> Array: return [row["slot"], row["role"], row["x_m"], row["y_m"]]
+	assert_eq((after["rows"] as Array).map(place), rows.slice(0, 8).map(place), "a figure lost moves no other")
+	Map3DBattleGroups.sync(repo, reg, piece, after)
+	assert_eq(piece.build.figures, 8)
+	assert_eq(SaveLoad.state_hash(state), frozen, "nor does a loss drawn change it")
+
+
+## The falls of the men lost are shown only for a sample the view knows as a loss.
+func test_men_lost_in_a_battle_are_a_loss_to_the_view() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
-	var reg: Dictionary = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state)[0]
-	var code := String(reg["regiment_code"])
-	var fit := ArmySystem.fit_count(repo, state, code)
-	var rows: Array = []
-	for n: int in BattleGroups.counts(fit, int(repo.bal("battle_group_size"))):
-		rows.append({"count": n, "role": "front", "x_m": 200, "y_m": 300})
-	state.battles = [{"place_x_m": 200, "place_y_m": 300, "att": [code], "def": [], "group_size_version": 2, "group_size_men": 100, "groups": {code: rows}, "group_facing": {code: 90}}]
-	var ctx := Map3DContext.new(repo, {"pack_origin": [-100, 50], "m_per_px": 2.0})
+	var code := String(state.regiments.keys()[0])
+	Personnel.replace(repo, state, code, 950)
+	state.battles = [_battle_of(state, code, Vector2i(200, 300))]
+	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
 	ctx.game.state_fn = func() -> GameState: return state
-	var helper: GDScript = load("res://scripts/map3d/map3d_battle_groups.gd") if ResourceLoader.exists("res://scripts/map3d/map3d_battle_groups.gd") else null
-	assert_not_null(helper, "saved physical groups need a real player-map consumer")
-	if helper == null:
-		return
-	var sample: Dictionary = helper.sample(ctx, ctx.game, code)
-	assert_eq(sample["mode"], "groups")
-	assert_eq(sample["rows"].size(), rows.size())
-	assert_eq(helper.sample(ctx, ctx.game, "hidden")["rows"], [])
-	var before := SaveLoad.state_hash(state)
-	var piece: Map3DPiece = helper.build(repo, reg, sample)
-	add_child_autofree(piece.build.node)
-	helper.place(ctx, ctx.cam, piece, Vector2.ZERO, 1.6, false)
-	assert_eq(piece.build.figures, rows.size())
-	assert_eq(helper.evidence(piece).size(), rows.size())
-	assert_eq(SaveLoad.state_hash(state), before)
+	var piece := Map3DBattleGroups.build(repo, Units.row(repo, code, state), Map3DBattleGroups.sample(ctx, ctx.game, code))
+	autofree(piece.build.node)
+	assert_false(Map3DFall.is_loss(piece, Map3DBattleGroups.sample(ctx, ctx.game, code)), "nobody lost")
+	Personnel.move(repo, state, code, "fit", "wounded", 20)
+	assert_true(Map3DFall.is_loss(piece, Map3DBattleGroups.sample(ctx, ctx.game, code)), "twenty lost, no figure fewer")
+	Personnel.move(repo, state, code, "fit", "dead", 140)
+	assert_true(Map3DFall.is_loss(piece, Map3DBattleGroups.sample(ctx, ctx.game, code)), "and two figures fewer")
+
 
 func test_real_encounter_retains_ordinary_figure_size_and_returns_to_it() -> void:
 	# Scale continuity uses real installed figures on an explicitly open field.
 	var repo := SuiteData.open_country(SuiteData.repo())
-	var state := preload("res://tests/fixtures/battle_scenario.gd").contact(repo, 10)
+	var state := Scenario.contact(repo, 10)
 	var foe := String(state.foes.keys()[0])
 	state.foes[foe]["order"] = ArmySystem.ORDER_GARRISON
 	var own := ""
@@ -73,7 +130,7 @@ func test_real_encounter_retains_ordinary_figure_size_and_returns_to_it() -> voi
 		for group: Map3DPiece.Group in piece.battle.groups:
 			assert_almost_eq(group.figure.build.node.scale.x, float(scales[code]), 0.0001,
 				code + " keeps its ordinary miniature size on contact")
-	assert_eq(SaveLoad.state_hash(state), frozen, "drawing never changes saved battle points/counts/facing")
+	assert_eq(SaveLoad.state_hash(state), frozen, "drawing never changes the saved battle")
 	state.battles.clear()
 	for code: String in [own, foe]:
 		var piece := layer._build.piece_of(layer.ctx, layer.ctx.game, code)
@@ -81,6 +138,7 @@ func test_real_encounter_retains_ordinary_figure_size_and_returns_to_it() -> voi
 		layer._walk.put(code, Vector2.ZERO)
 		layer._place(code, piece)
 		assert_almost_eq(piece.build.node.scale.x, float(scales[code]), 0.0001)
+
 
 func test_every_battle_arm_uses_its_ordinary_reference_scale() -> void:
 	var repo := SuiteData.repo()
@@ -107,41 +165,29 @@ func test_every_battle_arm_uses_its_ordinary_reference_scale() -> void:
 	assert_true(checked.has("archers"))
 	assert_true(checked.has("cavalry"))
 
-func test_empty_legacy_and_invalid_groups() -> void:
-	var helper: GDScript = load("res://scripts/map3d/map3d_battle_groups.gd") if ResourceLoader.exists("res://scripts/map3d/map3d_battle_groups.gd") else null
-	assert_not_null(helper)
-	if helper == null:
-		return
+
+func test_only_a_unit_in_a_battle_has_rows() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
 	var code := String(state.regiments.keys()[0])
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
 	ctx.game.state_fn = func() -> GameState: return state
-	var battle := {"place_x_m": 200, "place_y_m": 300, "att": [code], "def": []}
-	state.battles = [battle]
-	assert_eq(helper.sample(ctx, ctx.game, code)["mode"], "fallback")
-	var personnel := preload("res://tests/kernel/personnel_helpers.gd")
-	personnel.replace(repo, state, code, 0)
-	battle["groups"] = {code: []}
-	battle["group_facing"] = {code: 0}
-	assert_eq(helper.sample(ctx, ctx.game, code)["mode"], "groups")
-	battle["groups"][code] = [{"count": 1, "role": "front", "x_m": 1, "y_m": 2}]
-	assert_eq(helper.sample(ctx, ctx.game, code)["mode"], "invalid", "present mismatched rows cannot use fallback")
-	personnel.replace(repo, state, code, 1)
-	assert_eq(helper.sample(ctx, ctx.game, code)["mode"], "groups")
-	for bad: Variant in [null, "1", 1.5]:
-		battle["groups"][code][0]["x_m"] = bad
-		assert_eq(helper.sample(ctx, ctx.game, code)["mode"], "invalid")
-	battle["groups"][code][0]["x_m"] = 1.0
-	assert_eq(helper.sample(ctx, ctx.game, code)["mode"], "groups", "integral JSON numbers accepted")
-	battle["group_facing"][code] = "90"
-	assert_eq(helper.sample(ctx, ctx.game, code)["mode"], "invalid")
+	state.battles = []
+	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, code)["mode"], "fallback", "in no battle it is an ordinary piece")
+	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, code)["rows"], [])
+	Personnel.replace(repo, state, code, 0)
+	state.battles = [_battle_of(state, code, Vector2i(1, 2))]
+	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, code)["mode"], "groups")
+	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, code)["rows"], [], "no fit man, no figure")
+	Personnel.replace(repo, state, code, 1)
+	var sampled := Map3DBattleGroups.sample(ctx, ctx.game, code)
+	assert_eq(sampled["rows"], [{"slot": 0, "count": 1, "role": "front", "x_m": 1, "y_m": 2}], "the last man stands on the unit's point")
+	var reloaded := Scenario.roundtrip(state)
+	ctx.game.state_fn = func() -> GameState: return reloaded
+	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, code), sampled, "a save read back draws alike")
+
 
 func test_hand_computed_world_points_and_facing() -> void:
-	var helper: GDScript = load("res://scripts/map3d/map3d_battle_groups.gd") if ResourceLoader.exists("res://scripts/map3d/map3d_battle_groups.gd") else null
-	assert_not_null(helper)
-	if helper == null:
-		return
 	var repo := SuiteData.repo()
 	repo.map_info["distance_unit"] = "km"
 	repo.map_info["distance_scale"] = "0.01"
@@ -152,7 +198,7 @@ func test_hand_computed_world_points_and_facing() -> void:
 	var sample := {"mode": "groups", "rows": [
 		{"slot": 7, "count": 50, "role": "front", "x_m": 200, "y_m": 300},
 		{"slot": 9, "count": 1, "role": "reserve", "x_m": 230, "y_m": 340}], "facing_deg": 0}
-	var piece: Map3DPiece = helper.build(repo, reg, sample)
+	var piece: Map3DPiece = Map3DBattleGroups.build(repo, reg, sample)
 	var parent := Node3D.new()
 	add_child_autofree(parent)
 	parent.rotation = Vector3(0.2, 0.3, 0.1)
@@ -160,42 +206,38 @@ func test_hand_computed_world_points_and_facing() -> void:
 	parent.add_child(piece.build.node)
 	for facing: int in [0, 90, 180, 270, 37]:
 		piece.battle.facing_deg = facing
-		helper.place(ctx, ctx.cam, piece, Vector2(-70, 100), 1.6, false)
+		Map3DBattleGroups.place(ctx, ctx.cam, piece, Vector2(-70, 100), 1.6, false)
 		ctx.cam.distance += 500.0
 		ctx.cam.target += Vector2(10, 20)
-		var evidence: Array = helper.evidence(piece)
+		var evidence: Array = Map3DBattleGroups.evidence(piece)
 		assert_almost_eq(float(evidence[1]["y_world"]) - float(evidence[0]["y_world"]), 0.6, 0.001)
 		assert_almost_eq(Vector2(evidence[0]["xz_world"][0], evidence[0]["xz_world"][1]).distance_to(Vector2(-60, 110)), 0.0, 0.0001)
 		assert_almost_eq(Vector2(evidence[1]["xz_world"][0], evidence[1]["xz_world"][1]).distance_to(Vector2(-54, 118)), 0.0, 0.0001)
 		var expected := Map3DUnits.facing_yaw(WarFront.facing_vector(facing), 55.0)
 		assert_almost_eq(wrapf(float(evidence[0]["yaw_rad"]) - expected, -PI, PI), 0.0, 0.0001)
 
-func test_counts_are_one_saved_row_per_live_model() -> void:
-	var helper: GDScript = load("res://scripts/map3d/map3d_battle_groups.gd") if ResourceLoader.exists("res://scripts/map3d/map3d_battle_groups.gd") else null
-	assert_not_null(helper)
-	if helper == null:
-		return
+
+func test_a_figure_stands_for_a_hundred_men_and_the_last_for_the_rest() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
 	var code := String(state.regiments.keys()[0])
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
 	ctx.game.state_fn = func() -> GameState: return state
-	var personnel := preload("res://tests/kernel/personnel_helpers.gd")
+	var men := [0, 1, 100, 101, 900, 1000]
 	var wants := [0, 1, 1, 2, 9, 10]
-	var ns := [0, 1, 100, 101, 900, 1000]
-	for i in ns.size():
-		personnel.replace(repo, state, code, ns[i])
-		var rows: Array = []
-		for n: int in BattleGroups.counts(ns[i], int(repo.bal("battle_group_size"))):
-			rows.append({"count": n, "role": "front", "x_m": rows.size() * 50, "y_m": 100})
-		state.battles = [{"place_x_m": 200, "place_y_m": 300, "att": [code], "def": [], "group_size_version": 2, "group_size_men": 100, "groups": {code: rows}, "group_facing": {code: 0}}]
-		var sample: Dictionary = helper.sample(ctx, ctx.game, code)
+	for i: int in men.size():
+		Personnel.replace(repo, state, code, men[i])
+		state.battles = [_battle_of(state, code, Vector2i(200, 300))]
+		var sample := Map3DBattleGroups.sample(ctx, ctx.game, code)
 		assert_eq(sample["mode"], "groups")
-		assert_eq(sample["rows"].size(), wants[i])
-		var piece: Map3DPiece = helper.build(repo, Units.row(repo, code, state), sample)
+		assert_eq(sample["rows"].size(), wants[i], "%d men" % men[i])
+		assert_eq((sample["rows"] as Array).reduce(func(sum: int, row: Dictionary) -> int: return sum + int(row["count"]), 0), men[i],
+			"the figures stand for every fit man")
+		var piece := Map3DBattleGroups.build(repo, Units.row(repo, code, state), sample)
 		autofree(piece.build.node)
 		assert_eq(piece.build.figures, wants[i])
-	assert_eq(BattleGroups.counts(10000, 100).size(), 100, "pure count stress remains independent of legal unit size")
+	assert_eq(Map3DFormation.counts(10000, 100).size(), 100, "the count is not bound by the most men a unit may hold")
+	# a unit past that most is never made, so no block is drawn larger than its cell
 	var origin: MilitaryCohort = state.military_cohorts[state.military_rosters[code].cohort_ids[0]]
 	var path := MilitaryPopulation.path(origin.source_province, origin.source_population_field)
 	state.world[path] = maxi(int(WorldLedger.value_of(repo, state, path)), MilitaryPopulation.occupied(state, origin.source_province, origin.source_population_field) + 20000)
@@ -205,17 +247,13 @@ func test_counts_are_one_saved_row_per_live_model() -> void:
 		"identity": "commoner", "stage": "active", "count": 10000}], "Rejected oversized model fixture")
 	assert_true(refused.has("error"))
 	assert_eq(SaveLoad.state_hash(state), before)
-	state.battles[0].groups[code] = [{"count": 10000, "role": "front", "x_m": 0, "y_m": 100}]
-	assert_eq(helper.sample(ctx, ctx.game, code)["mode"], "invalid", "oversized saved rows are not admitted")
 
-func test_paused_geometry_changes_invalidate_cache() -> void:
+
+func test_a_unit_moved_or_turned_on_the_same_day_is_drawn_anew() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
 	var code := String(state.regiments.keys()[0])
-	var rows: Array = []
-	for n: int in BattleGroups.counts(ArmySystem.fit_count(repo, state, code), int(repo.bal("battle_group_size"))):
-		rows.append({"count": n, "role": "front", "x_m": 200, "y_m": 300})
-	var battle := {"place_x_m": 200, "place_y_m": 300, "att": [code], "def": [], "group_size_version": 2, "group_size_men": 100, "groups": {code: rows}, "group_facing": {code: 90}}
+	var battle := _battle_of(state, code, Vector2i(200, 300), 90)
 	state.battles = [battle]
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
 	ctx.game.state_fn = func() -> GameState: return state
@@ -223,52 +261,49 @@ func test_paused_geometry_changes_invalidate_cache() -> void:
 	add_child_autofree(layer)
 	layer.bind(ctx, ctx.cam, ctx.game)
 	var key := Map3DUnitBuild.roster_key(layer.ctx, layer.ctx.game)
-	rows[0]["x_m"] += 30
-	assert_ne(Map3DUnitBuild.roster_key(layer.ctx, layer.ctx.game), key, "same-day physical row change must refresh without camera motion")
+	var drawn: Array = Map3DBattleGroups.sample(ctx, ctx.game, code)["key"]
+	state.regiments[code]["x_m"] += 30
+	assert_ne(Map3DUnitBuild.roster_key(layer.ctx, layer.ctx.game), key, "the unit's step is seen without camera motion")
+	assert_ne(Map3DBattleGroups.sample(ctx, ctx.game, code)["key"], drawn, "and its figures are placed anew")
 	key = Map3DUnitBuild.roster_key(layer.ctx, layer.ctx.game)
-	battle["group_facing"][code] = 37
-	assert_ne(Map3DUnitBuild.roster_key(layer.ctx, layer.ctx.game), key, "saved facing participates independently of regiment/day hash")
+	drawn = Map3DBattleGroups.sample(ctx, ctx.game, code)["key"]
+	battle["deployment_axis_deg"] = 37
+	assert_ne(Map3DUnitBuild.roster_key(layer.ctx, layer.ctx.game), key, "the way the lines face is seen too")
+	assert_ne(Map3DBattleGroups.sample(ctx, ctx.game, code)["key"], drawn)
+	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, code)["facing_deg"], 37)
 
-func test_only_admitted_live_units_expose_rows() -> void:
-	var helper: GDScript = load("res://scripts/map3d/map3d_battle_groups.gd") if ResourceLoader.exists("res://scripts/map3d/map3d_battle_groups.gd") else null
-	assert_not_null(helper)
-	if helper == null:
-		return
+
+func test_only_units_in_sight_expose_rows() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
 	var own := String(state.regiments.keys()[0])
 	var foe := String(state.foes.keys()[0])
+	var battle := _battle_of(state, own, Vector2i(200, 300))
 	state.foes[foe]["x_m"] = -1000000
 	state.foes[foe]["y_m"] = -1000000
-	var own_rows: Array = []
-	for n: int in BattleGroups.counts(ArmySystem.fit_count(repo, state, own), int(repo.bal("battle_group_size"))):
-		own_rows.append({"count": n, "role": "front", "x_m": 200, "y_m": 300})
-	var battle := {"place_x_m": 200, "place_y_m": 300, "att": [own], "def": [foe], "groups": {own: own_rows,
-		foe: [{"count": 50, "role": "front", "x_m": -1000000, "y_m": -1000000, "slot": 99, "path_m": [[1, 2]]}]},
-		"group_facing": {own: 0, foe: 0}}
+	battle["att"] = [foe]
+	battle["cells"][foe] = {"line": BattleCells.FRONT, "file": 0}
 	state.battles = [battle]
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
 	ctx.game.state_fn = func() -> GameState: return state
-	assert_eq(helper.sample(ctx, ctx.game, foe)["rows"], [])
-	assert_eq(helper.sample(ctx, ctx.game, "ghost:" + foe)["rows"], [])
-	var before: Dictionary = helper.sample(ctx, ctx.game, own)
-	battle["groups"][foe][0]["x_m"] += 300
-	battle["group_facing"][foe] = 90
-	assert_eq(helper.sample(ctx, ctx.game, own), before, "hidden source cannot contaminate visible geometry keys")
-	assert_eq(helper.sample(ctx, ctx.game, foe)["rows"], [])
+	assert_gt(ArmySystem.fit_count(repo, state, foe), 0, "the hidden foe has men to draw")
+	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, foe)["rows"], [])
+	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, Sighting.GHOST_CODE + foe)["rows"], [])
+	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, "hidden")["rows"], [], "nor has a code nobody bears")
+	var before := Map3DBattleGroups.sample(ctx, ctx.game, own)
+	assert_gt((before["rows"] as Array).size(), 0)
+	state.foes[foe]["x_m"] += 300
+	state.foes[foe]["facing_deg"] = 90
+	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, own), before, "a hidden foe's step changes nothing of what is seen")
+	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, foe)["rows"], [])
+
 
 func test_reload_and_casualty_remove_stale_nodes() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
 	var code := String(state.regiments.keys()[0])
-	var personnel := preload("res://tests/kernel/personnel_helpers.gd")
-	personnel.replace(repo, state, code, 101)
-	var rows: Array = [
-		{"slot": 3, "count": 50, "role": "front", "x_m": 200, "y_m": 300},
-		{"slot": 7, "count": 50, "role": "front", "x_m": 230, "y_m": 340},
-		{"slot": 9, "count": 1, "role": "reserve", "x_m": 260, "y_m": 380}]
-	var battle := {"place_x_m": 200, "place_y_m": 300, "att": [code], "def": [], "groups": {code: rows}, "group_facing": {code: 0}}
-	state.battles = [battle]
+	Personnel.replace(repo, state, code, 201)
+	state.battles = [_battle_of(state, code, Vector2i(200, 300))]
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
 	ctx.game.state_fn = func() -> GameState: return state
 	var layer := Map3DLayerUnits.new()
@@ -282,15 +317,14 @@ func test_reload_and_casualty_remove_stale_nodes() -> void:
 	var survivor: Node3D = piece.battle.groups[0].figure.build.node
 	var animator: AnimationPlayer = piece.battle.groups[0].figure.build.anims[0]
 	var phase := animator.current_animation_position
-	assert_almost_eq(phase, Map3DMarchLag.phase(code + ":3", 0) * animator.current_animation_length, 0.0001)
+	assert_almost_eq(phase, Map3DMarchLag.phase(code + ":0", 0) * animator.current_animation_length, 0.0001)
 	var removed: Node3D = piece.battle.groups[2].figure.build.node
-	personnel.move(repo, state, code, "fit", "wounded", 1)
-	rows.pop_back()
+	Personnel.move(repo, state, code, "fit", "wounded", 1)
 	piece = layer._build.piece_of(layer.ctx, layer.ctx.game, code)
 	assert_eq(piece.build.figures, 2)
-	assert_eq(piece.battle.groups[0].figure.build.node, survivor, "optional slots retain live model identity")
+	assert_eq(piece.battle.groups[0].figure.build.node, survivor, "those left keep their models")
 	assert_true(removed.is_queued_for_deletion())
-	assert_almost_eq(animator.current_animation_position, phase, 0.0001, "another slot removal cannot reseed surviving clip phase")
+	assert_almost_eq(animator.current_animation_position, phase, 0.0001, "and play on where their clips are")
 	state.battles = []
 	piece = layer._build.piece_of(layer.ctx, layer.ctx.game, code)
 	assert_false(piece.in_battle(), "leaving battle restores the ordinary piece")
@@ -298,15 +332,13 @@ func test_reload_and_casualty_remove_stale_nodes() -> void:
 	layer._build.drop(code)
 	assert_false(layer.has_piece(code))
 
+
 func test_group_mode_preserves_unit_seams() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
 	var code := String(state.regiments.keys()[0])
-	var personnel := preload("res://tests/kernel/personnel_helpers.gd")
-	personnel.replace(repo, state, code, 51)
-	state.battles = [{"place_x_m": 200, "place_y_m": 300, "att": [code], "def": [], "groups": {code: [
-		{"count": 50, "role": "front", "x_m": 0, "y_m": 0},
-		{"count": 1, "role": "reserve", "x_m": 1000, "y_m": 0}]}, "group_facing": {code: 90}}]
+	Personnel.replace(repo, state, code, 101)
+	state.battles = [_battle_of(state, code, Vector2i.ZERO, 90)]
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
 	ctx.game.state_fn = func() -> GameState: return state
 	ctx.cam.camera = Camera3D.new()
@@ -356,6 +388,7 @@ func test_group_mode_preserves_unit_seams() -> void:
 		var screen := ctx.cam.camera.unproject_position(node.global_position) / ctx.cam.viewport_px_scale()
 		assert_true((layer.screen_rects()[code] as Rect2).grow(0.01).has_point(screen), "rear group is in its unit hit box")
 
+
 func test_group_signal_uses_built_dimensions_and_camp_keeps_ordinary_scale() -> void:
 	var repo := SuiteData.repo()
 	var reg: Dictionary = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0]
@@ -393,6 +426,7 @@ func test_group_signal_uses_built_dimensions_and_camp_keeps_ordinary_scale() -> 
 	var flag: Node3D = piece.build.node.get_child(1)
 	assert_almost_eq(flag.scale.y, piece.height_m(), 0.0001, "identity aggregate supplies built-world height")
 
+
 func test_physical_footprint_measures_nested_model_transforms() -> void:
 	var helper: GDScript = load("res://scripts/map3d/map3d_battle_groups.gd")
 	assert_true(helper.has_method("model_bounds"))
@@ -413,107 +447,6 @@ func test_physical_footprint_measures_nested_model_transforms() -> void:
 	assert_eq(measured.position, Vector3(1, -2, -3))
 	assert_eq(measured.size, Vector3(2, 4, 6))
 
-## Opt-in authoring of synthetic saves; these prove the consumer, never N0 behavior.
-func test_export_frozen_consumer_inputs() -> void:
-	var directory := OS.get_environment("G1_EXPORT_DIR")
-	if directory == "":
-		pass_test("scratch save export is opt-in")
-		return
-	DirAccess.make_dir_recursive_absolute(directory)
-	var manifest: Dictionary = {"synthetic_consumer_only": true, "cases": {}}
-	for n: int in [800, 1000, 10000, 51]:
-		var repo := SuiteData.repo()
-		var state := SuiteData.campaign(repo, 7)
-		var own_codes: Array = []
-		for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-			if MapRegiments.army_piece(repo, reg) == "infantry":
-				own_codes.append(String(reg["regiment_code"]))
-		assert_gte(own_codes.size(), 2)
-		if own_codes.size() < 2:
-			return
-		var code := String(own_codes[0])
-		var origin := ArmyRoute.position_of(repo, state, Units.row(repo, code, state))
-		var focus := origin
-		var best := INF
-		for cell: Dictionary in repo.cells.values():
-			if MapTerrain.is_water(cell):
-				continue
-			var candidate := MapTerrain.cell_center(repo, cell)
-			var distance := candidate.distance_to(origin)
-			if distance < best and ArmyTerrain.town_at(repo, candidate) == "":
-				focus = candidate
-				best = distance
-		var anchor := ArmyRoute.pack_to_metres(repo, focus)
-		var personnel := preload("res://tests/kernel/personnel_helpers.gd")
-		personnel.replace(repo, state, code, n)
-		state.regiments[code]["x_m"] = anchor.x
-		state.regiments[code]["y_m"] = anchor.y
-		var foes := state.foes.keys()
-		foes.sort()
-		assert_gte(foes.size(), 3)
-		if foes.size() < 3:
-			return
-		var foe := String(foes[0])
-		personnel.replace(repo, state, foe, 51)
-		state.foes[foe]["x_m"] = anchor.x + 500
-		state.foes[foe]["y_m"] = anchor.y
-		var events: Array = []
-		BattleContacts.start_battle(repo, state, code, foe, "", events)
-		var battle := BattleSystem.battle_of(state, code)
-		if n == 51:
-			var second := String(own_codes[1])
-			personnel.replace(repo, state, second, 51)
-			state.regiments[second]["x_m"] = anchor.x
-			state.regiments[second]["y_m"] = anchor.y + 300
-			assert_true(BattleContacts.join(repo, state, int(battle["id"]), second, BattleRules.side_of(battle, code)))
-			assert_eq(WarRoom.pieces(repo, state).filter(func(row: Dictionary) -> bool: return String(row["code"]) in [code, second]).size(), 2, "two 51-person actual units retain two WAR ROOM pieces")
-		var ghost := String(foes[1])
-		var hidden := String(foes[2])
-		for enemy: String in [ghost, hidden]:
-			state.foes[enemy]["x_m"] = anchor.x + 1000000
-			state.foes[enemy]["y_m"] = anchor.y + 1000000
-		Sighting.record(state, ghost, {"kind": Sighting.KIND_UNIT, "code": ghost,
-			"x_m": anchor.x - 5000, "y_m": anchor.y, "day": state.absolute_day(), "source": Sighting.SEEN, "men": 1000})
-		# Hidden groups exist in a separate synthetic battle; they must never enter capture evidence.
-		state.battles.append({"id": int(battle["id"]) + 1, "att": [hidden, ghost], "def": [],
-			"groups": {hidden: [{"count": 1, "role": "front", "x_m": anchor.x, "y_m": anchor.y}],
-				ghost: [{"count": 1, "role": "front", "x_m": anchor.x, "y_m": anchor.y}]},
-			"group_facing": {hidden: 0, ghost: 0}})
-		BattleGroups.refresh(repo, state, battle)
-		if n == 10000:  # Synthetic folded ranks test the consumer, never N0 deployment.
-			var spacing := int(repo.bal("battle_group_spacing_m"))
-			var depth := int(repo.bal("battle_group_depth_m"))
-			for i in (battle["groups"][code] as Array).size():
-				var row: Dictionary = battle["groups"][code][i]
-				var rank := floori(float(i) / 20.0)
-				row["x_m"] = anchor.x - rank * depth
-				row["y_m"] = anchor.y + (i % 20 - 10) * spacing
-				row["role"] = "front" if rank == 0 else "reserve"
-			battle["group_facing"][code] = 0
-		var path := directory.path_join("consumer-%d.json" % n)
-		assert_true(SaveLoad.save_game(state, path))
-		var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
-		ctx.game.state_fn = func() -> GameState: return state
-		assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, code)["rows"].size(), ceili(float(n) / 50.0))
-		assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, hidden)["rows"], [])
-		assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, ghost)["rows"], [])
-		assert_true(Sighting.seen_foes(repo, state).has(foe), "visible enemy fixture is actually admitted")
-		assert_true(ctx.game.ghosts().any(func(row: Dictionary) -> bool: return row["key"] == ghost))
-		manifest["cases"][str(n)] = {"save": path, "sha256": FileAccess.get_sha256(path),
-			"focus_pack": [focus.x, focus.y], "unit": code, "visible_enemy": foe, "ghost": ghost, "hidden": hidden,
-			"near": repo.bal("map3d_zoom_min_m"), "far": repo.bal("map3d_zoom_min_m") * 5.0}
-		if n == 800:
-			for row: Dictionary in battle["groups"][code]:
-				row["slot"] = (battle["groups"][code] as Array).find(row) + 10
-				row["path_m"] = [[row["x_m"], row["y_m"]]]
-			assert_true(SaveLoad.save_game(state, directory.path_join("consumer-additive.json")))
-			state.battles[1]["groups"][hidden][0]["x_m"] += 30000
-			state.battles[1]["groups"][ghost][0]["count"] = 49
-			state.foes[hidden]["x_m"] += 30000
-			assert_true(SaveLoad.save_game(state, directory.path_join("consumer-hidden-mutated.json")))
-	var file := FileAccess.open(directory.path_join("inputs.json"), FileAccess.WRITE)
-	file.store_string(JSON.stringify(manifest, "\t"))
-	file.close()
 
 func test_evidence_bounds_enclose_actual_rotated_model() -> void:
 	var repo := SuiteData.repo()
@@ -532,15 +465,13 @@ func test_evidence_bounds_enclose_actual_rotated_model() -> void:
 		var world := node.global_transform * bounds.get_endpoint(i)
 		assert_true(drawn.has_point(Vector2(world.x, world.z)), "bounds must include rotated rectangle corners")
 
+
 func test_stale_nodes_cannot_export_hidden_live_groups() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
 	var foe := String(state.foes.keys()[0])
-	preload("res://tests/kernel/personnel_helpers.gd").replace(repo, state, foe, 1)
-	state.foes[foe]["x_m"] = -1000000
-	state.foes[foe]["y_m"] = -1000000
-	state.battles = [{"att": [foe], "def": [], "groups": {foe: [
-		{"count": 1, "role": "front", "x_m": 200, "y_m": 300}]}, "group_facing": {foe: 90}}]
+	Personnel.replace(repo, state, foe, 1)
+	state.battles = [_battle_of(state, foe, Vector2i(-1000000, -1000000), 90)]
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
 	ctx.game.state_fn = func() -> GameState: return state
 	ctx.game.dev = true
@@ -552,6 +483,7 @@ func test_stale_nodes_cannot_export_hidden_live_groups() -> void:
 	assert_true(layer.group_geometry().has(foe))
 	ctx.game.dev = false
 	assert_eq(layer.group_geometry(), {}, "lost admission is enforced even before next roster refresh")
+
 
 func test_signal_resizes_when_physical_model_scale_changes() -> void:
 	var repo := SuiteData.repo()
@@ -581,6 +513,7 @@ func test_signal_resizes_when_physical_model_scale_changes() -> void:
 	layer._sync_battle_signals()
 	var flag: Node3D = layer._battle._nodes["flag"]
 	assert_almost_eq(flag.scale.y, piece.height_m(), 0.0001)
+
 
 func test_ghost_nodes_keep_last_known_geometry_after_hidden_mutation() -> void:
 	var repo := SuiteData.repo()
@@ -616,10 +549,8 @@ func test_ghost_nodes_keep_last_known_geometry_after_hidden_mutation() -> void:
 	layer._place(key, piece)
 	assert_eq(node.global_transform, before, "view-only camera changes do not resize or move a ghost")
 	var figures: int = piece.build.figures
-	state.battles = [{"att": [foe], "def": [], "groups": {foe: [
-		{"slot": 99, "count": 1, "role": "front", "x_m": 9999, "y_m": 9999, "path_m": [[1, 2]]}]}, "group_facing": {foe: 180}}]
-	state.foes[foe]["x_m"] -= 30000
-	preload("res://tests/kernel/personnel_helpers.gd").replace(repo, state, foe, 1)
+	state.battles = [_battle_of(state, foe, Vector2i(-1030000, -1000000), 180)]
+	Personnel.replace(repo, state, foe, 1)
 	layer._build._cut(layer.ctx, layer.ctx.game)
 	layer._place(key, layer.built_piece(key))
 	assert_eq(layer.built_piece(key).build.node, node)
@@ -627,6 +558,7 @@ func test_ghost_nodes_keep_last_known_geometry_after_hidden_mutation() -> void:
 	assert_eq(layer.built_piece(key).build.figures, figures, "ghost keeps its existing last-known presentation")
 	assert_false(layer.built_piece(key).in_battle())
 	assert_eq(layer.group_geometry(), {})
+
 
 func test_physical_groups_keep_informed_attack_chains_and_slot_keys() -> void:
 	var repo := SuiteData.repo()
@@ -659,6 +591,7 @@ func test_physical_groups_keep_informed_attack_chains_and_slot_keys() -> void:
 	# Drain cancelled fixture guards before freeing their animation players.
 	await wait_process_frames(2)
 
+
 func test_nonbattle_fit_count_and_same_day_recovery_rebuild() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
@@ -671,19 +604,19 @@ func test_nonbattle_fit_count_and_same_day_recovery_rebuild() -> void:
 	layer.ctx = ctx
 	layer.cam = ctx.cam
 	layer.game = ctx.game
-	var personnel := preload("res://tests/kernel/personnel_helpers.gd")
 	var want := [0, 1, 1, 2, 9, 10]
 	var ns := [0, 1, 100, 101, 900, 1000]
 	for i: int in ns.size():
-		personnel.replace(repo, state, code, ns[i])
+		Personnel.replace(repo, state, code, ns[i])
 		var piece: Map3DPiece = layer._build.piece_of(layer.ctx, layer.ctx.game, code)
 		assert_eq(piece.build.figures if piece != null else 0, int(want[i]), "fit=%d" % ns[i])
-	personnel.replace(repo, state, code, 1000)
-	personnel.move(repo, state, code, "fit", "wounded", 100)
+	Personnel.replace(repo, state, code, 1000)
+	Personnel.move(repo, state, code, "fit", "wounded", 100)
 	var key: Array = Map3DUnitBuild.roster_key(layer.ctx, layer.ctx.game).duplicate(true)
-	personnel.move(repo, state, code, "wounded", "fit", 100)
+	Personnel.move(repo, state, code, "wounded", "fit", 100)
 	assert_ne(Map3DUnitBuild.roster_key(layer.ctx, layer.ctx.game), key, "same-day fit changes invalidate ordinary formations")
 	assert_eq(int(layer._build.piece_of(layer.ctx, layer.ctx.game, code).build.figures), 10)
+
 
 func test_zero_fit_has_no_model_hit_box_and_fleet_keeps_counter_path() -> void:
 	var repo := SuiteData.repo()
@@ -694,64 +627,54 @@ func test_zero_fit_has_no_model_hit_box_and_fleet_keeps_counter_path() -> void:
 	var layer := Map3DLayerUnits.new()
 	add_child_autofree(layer)
 	layer.bind(ctx, ctx.cam, ctx.game)
-	preload("res://tests/kernel/personnel_helpers.gd").replace(repo, state, code, 0)
-	state.battles = [{"att": [code], "def": [], "groups": {code: []}, "group_facing": {code: 0}}]
+	Personnel.replace(repo, state, code, 0)
+	state.battles = [_battle_of(state, code, Vector2i.ZERO)]
 	var piece := layer._build.piece_of(layer.ctx, layer.ctx.game, code)
 	layer._walk.put(code, Vector2.ZERO)
 	layer._place(code, piece)
-	assert_false(layer.screen_rects().has(code), "empty physical roots contribute no phantom pick box")
+	assert_false(layer.screen_rects().has(code), "a block with no figure has no pick box")
 	for reg: Dictionary in ctx.game.regiments():
 		if String(reg.get("is_naval", "0")) != "1": continue
 		var fleet := String(reg.regiment_code)
-		state.battles = [{"att": [fleet], "def": []}]
-		BattleGroups.refresh(repo, state, state.battles[0])
-		assert_null(layer._build.piece_of(layer.ctx, layer.ctx.game, fleet), "naval groups never create an empty soldier piece that suppresses its counter")
+		state.battles = [_battle_of(state, fleet, Vector2i.ZERO)]
+		assert_null(layer._build.piece_of(layer.ctx, layer.ctx.game, fleet), "a fleet has no soldier piece to hide its counter")
 		return
 	fail_test("fixture needs a fleet")
 
-func test_pending_legacy_rows_and_version_are_read_without_truncation() -> void:
-	var repo := SuiteData.open_country(SuiteData.repo())
-	# Preserve these frozen 50 m rows through public geometry admission: 1 m
-	# synthetic discs remain clear; the adjacent scale tests use installed art.
-	for row: Dictionary in repo.unit_footprints.values():
-		row.radius_m = 1
-		row.pitch_m = 4
-	var state := SuiteData.campaign(repo, 7)
-	var code := String(state.regiments.keys()[0])
-	preload("res://tests/kernel/personnel_helpers.gd").replace(repo, state, code, 1000)
-	state.regiments[code].x_m = 0
-	state.regiments[code].y_m = 0
-	var rows: Array = []
-	for i: int in 20:
-		rows.append({"slot": i, "count": 50, "role": "front", "x_m": i * 50, "y_m": 0})
-	var battle := {"id": 725, "place_x_m": 0, "place_y_m": 0, "town": "", "att": [code], "def": [], "groups": {code: rows}, "group_facing": {code: 0}, "pending_round": {"roll": 7}}
-	state.battles = [battle]
-	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
-	ctx.game.state_fn = func() -> GameState: return state
-	var before := SaveLoad.state_hash(state)
-	var sample := Map3DBattleGroups.sample(ctx, ctx.game, code)
-	assert_eq(sample.mode, "groups")
-	assert_eq(sample.rows.size(), 20, "legitimate frozen legacy rows are not cut to ten")
-	assert_eq(SaveLoad.state_hash(state), before)
-	battle.erase("pending_round")
-	assert_eq(MilitaryReorganization.reconcile(repo, state).status, "complete")
-	var migrated := Map3DBattleGroups.sample(ctx, ctx.game, code)
-	assert_eq(migrated.mode, "groups")
-	assert_eq(migrated.rows.size(), 10)
-	assert_ne(migrated.key, sample.key)
 
-func test_completed_version_rejects_uncollapsed_partial_rows() -> void:
-	var repo := SuiteData.repo()
-	var state := SuiteData.campaign(repo, 7)
-	var code := String(state.regiments.keys()[0])
-	preload("res://tests/kernel/personnel_helpers.gd").replace(repo, state, code, 100)
-	state.battles = [{"att": [code], "def": [], "groups": {code: [
-		{"slot": 0, "count": 50, "role": "front", "x_m": 0, "y_m": 0},
-		{"slot": 1, "count": 50, "role": "front", "x_m": 50, "y_m": 0}]},
-		"group_facing": {code: 0}, "group_size_version": 2, "group_size_men": 100}]
-	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
+## A battle under way in a save from before the cells keeps rows of men the map does not read: its units
+## are drawn from their points before the battle is laid out anew and after.
+func test_an_older_saves_battle_is_drawn_from_its_units_points() -> void:
+	var repo := SuiteData.open_country(SuiteData.repo())
+	var state := Scenario.contact(repo, 10)
+	var foe := String(state.foes.keys()[0])
+	Personnel.replace(repo, state, foe, 1000)
+	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
+	var battle := BattleSystem.battle_of(state, foe)
+	for key: String in ["cells", "cells_version", "deployment_axis_deg", "formed_day", "joined_day", "deployed_day"]:
+		battle.erase(key)
+	battle.merge({"groups": {foe: [{"slot": 0, "count": 1000, "role": "front", "x_m": 0, "y_m": 0}]},
+		"group_facing": {foe: 0}, "group_size_version": 2, "group_size_men": 1000, "pending_round": {"roll": 7}})
+	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
 	ctx.game.state_fn = func() -> GameState: return state
-	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, code).mode, "invalid")
+	var frozen := SaveLoad.state_hash(state)
+	var first := func(sampled: Dictionary) -> Vector2i: return Vector2i(int(sampled["rows"][0]["x_m"]), int(sampled["rows"][0]["y_m"]))
+	for laid_out: bool in [false, true]:
+		if laid_out:
+			battle.erase("pending_round")
+			assert_eq(MilitaryReorganization.reconcile(repo, state).status, "complete")
+			battle = BattleSystem.battle_of(state, foe)
+			assert_true(battle.has("cells_version"))
+			assert_false(battle.has("groups"))
+		var sampled := Map3DBattleGroups.sample(ctx, ctx.game, foe)
+		assert_eq(sampled["mode"], "groups")
+		assert_eq((sampled["rows"] as Array).size(), 10, "a figure a hundred men, whatever size the save names")
+		var pitch := float(repo.unit_footprints[MapRegiments.army_piece(repo, Units.row(repo, foe, state))]["pitch_m"])
+		assert_almost_eq(Vector2(first.call(sampled)).distance_to(Vector2(Units.at_m(repo, state, foe))), 2.0 * pitch, 1.0,
+			"the first of five files stands two pitches from the unit's point")
+		if not laid_out:
+			assert_eq(SaveLoad.state_hash(state), frozen, "drawing an older battle does not lay it out")
+
 
 func test_every_ordinary_arm_retains_original_readable_scale() -> void:
 	var repo := SuiteData.repo()
@@ -798,19 +721,6 @@ func test_every_ordinary_arm_retains_original_readable_scale() -> void:
 	layer._place(ordinary_code, ordinary)
 	assert_eq(node.scale.x, capped_scale, "layout spacing cannot shrink the per-figure ceiling")
 
-func test_saved_size_cannot_override_the_current_people_per_figure() -> void:
-	var repo := SuiteData.repo()
-	var state := SuiteData.campaign(repo, 7)
-	var code := String(state.regiments.keys()[0])
-	preload("res://tests/kernel/personnel_helpers.gd").replace(repo, state, code, 1000)
-	state.battles = [{"att": [code], "def": [], "groups": {code: [{"count": 1000, "slot": 0,
-		"role": "front", "x_m": 0, "y_m": 0}]}, "group_facing": {code: 0},
-		"group_size_version": 2, "group_size_men": 1000}]
-	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
-	ctx.game.state_fn = func() -> GameState: return state
-	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, code).mode, "invalid")
-	ctx.game.state_fn = Callable()
-
 
 func test_glow_follows_each_figure() -> void:
 	# the mixed fight: a selected unit's men are lit where they fight, and each drawn soldier has its own pick box
@@ -818,10 +728,7 @@ func test_glow_follows_each_figure() -> void:
 	var state := SuiteData.campaign(repo, 7)
 	var reg: Dictionary = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state)[0]
 	var code := String(reg["regiment_code"])
-	var rows: Array = []
-	for n: int in BattleGroups.counts(ArmySystem.fit_count(repo, state, code), int(repo.bal("battle_group_size"))):
-		rows.append({"count": n, "role": "front", "x_m": 200 + rows.size() * 4, "y_m": 300})
-	state.battles = [{"place_x_m": 200, "place_y_m": 300, "att": [code], "def": [], "group_size_version": 2, "group_size_men": 100, "groups": {code: rows}, "group_facing": {code: 0}}]
+	state.battles = [_battle_of(state, code, Vector2i(200, 300))]
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
 	ctx.game.state_fn = func() -> GameState: return state
 	var camera := Camera3D.new()
@@ -831,7 +738,7 @@ func test_glow_follows_each_figure() -> void:
 	var piece := Map3DBattleGroups.build(repo, reg, Map3DBattleGroups.sample(ctx, ctx.game, code))
 	add_child_autofree(piece.build.node)
 	var fighter: Map3DPiece = piece.battle.groups[-1].figure
-	fighter.figure.steps.offset = Vector2(3, 2)  # in the scrum, off its saved point
+	fighter.figure.steps.offset = Vector2(3, 2)  # in the scrum, off its place in the block
 	fighter.figure.at = Map3DPiece.Stand.new(Map3DBattleGroups.stand_xz(ctx, piece, piece.battle.groups[-1]) + Vector2(3, 2), 0.0)
 	Map3DBattleGroups.place(ctx, ctx.cam, piece, Vector2.ZERO, 1.6, true)
 	for group: Map3DPiece.Group in piece.battle.groups:

@@ -90,17 +90,17 @@ static func start_retreat(repo: DataRepository, state: GameState, code: String, 
 	return true
 
 
-## Why a regiment leaves the battle, "" when it stays: "ordered" (a march order reached it),
-## "broken" (no fit man left), "evade" (its stance leaves on contact), "retreat" (the odds of its own
+## Why a regiment leaves the battle, "" when it stays: "broken" (no fit man left), "ordered" (a
+## march order reached it), "evade" (its stance leaves on contact), "retreat" (the odds of its own
 ## fight, `odds` per mille, below its stance's retreat_odds_permille). A unit or a side that broke
 ## is on its way out already (BattleBreak, mark_rout).
 static func exit_why(repo: DataRepository, state: GameState, code: String, odds: int) -> String:
 	var e := Units.record(state, code)
+	if ArmySystem.fit_count(repo, state, code) <= 0:
+		return "broken"
 	if String(e.get("order", "")) == ArmySystem.ORDER_MARCH \
 			and CampSystem.can_march(state, code, state.absolute_day()):
 		return "ordered"
-	if ArmySystem.fit_count(repo, state, code) <= 0:
-		return "broken"
 	var row := BattleSystem.stance_row(repo, BattleSystem.stance_of(state, code))
 	if bool(row.get("retreats_on_contact", false)):
 		return "evade"
@@ -109,8 +109,20 @@ static func exit_why(repo: DataRepository, state: GameState, code: String, odds:
 	return ""
 
 
+## Whether a withdrawing unit's march is over where it was bound: at its refuge, or halted before a
+## unit of its own that stands there.
+static func at_refuge(state: GameState, code: String) -> bool:
+	var entry := Units.record(state, code)
+	if not bool(entry.get("battle_retreat", false)) or String(entry.get("order", "")) == ArmySystem.ORDER_MARCH:
+		return false
+	var before := String(entry.get("halted_by", ""))
+	if before != "":
+		return ArmySystem.is_foe(state, before) == ArmySystem.is_foe(state, code)
+	return int(entry["x_m"]) == int(entry["dest_x_m"]) and int(entry["y_m"]) == int(entry["dest_y_m"])
+
+
 ## The units that leave today. A withdrawing one keeps its membership until it is actually apart
-## from the foe. `odds`: code -> the odds it fought its round at; one that fought none has no odds
+## from the foe or has come to its refuge, where the pursuit stops and it camps. `odds`: code -> the odds it fought its round at; one that fought none has no odds
 ## to run from.
 static func exits(repo: DataRepository, state: GameState, b: Dictionary, odds := {}) -> Array:
 	var left: Array = []
@@ -130,10 +142,13 @@ static func exits(repo: DataRepository, state: GameState, b: Dictionary, odds :=
 				var entry := Units.record(state, code)
 				if not entry.has("withdrawal_cause"):
 					entry["withdrawal_cause"] = "withdrawn" if homeward(state, code) else (why if why != "" else "retreat")
-				start_retreat(repo, state, code, b)
-				if not separated(repo, state, code, b[other]):
-					keep.append(code)
-					continue
+				if at_refuge(state, code):
+					ArmyGround.settle(repo, state, code, Units.at_m(repo, state, code))
+				else:
+					start_retreat(repo, state, code, b)
+					if not separated(repo, state, code, b[other]):
+						keep.append(code)
+						continue
 				why = String(Units.record(state, code).get("withdrawal_cause", "withdrawn"))
 			if why == "":
 				keep.append(code)

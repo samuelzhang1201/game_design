@@ -23,16 +23,18 @@ static func stands(repo: DataRepository, state: GameState, battle: Dictionary, c
 		and not leaving(state, battle, code)
 
 
-## Whether `code` is in chase: it attacks in the field, on a pursuit's order or because the whole
-## other side leaves.
+## Whether `code` is in chase: it attacks in the field, on a pursuit's order while it stands in the
+## provinces the order names, or because the whole other side leaves.
 static func chases(repo: DataRepository, state: GameState, battle: Dictionary, code: String) -> bool:
 	if String(battle.get("town", "")) != "" or battle.get("reserves", {}).has(code) \
 			or not stands(repo, state, battle, code) or ArmyGround.seated_in(repo, state, code) != "" \
 			or not Msg.is_blank(BattleDeployment.standing_off(repo, state, battle, code)):
 		return false
 	var action := BattleRounds.unit_action(repo, state, battle, code)
-	return action["kind"] == "attack" and (action.has("pursuit_target")
-		or side_leaves(state, battle, __other(battle, code)))
+	if action["kind"] != "attack":
+		return false
+	return BattleTaskSystem.in_region(repo, state, code, String(action["pursuit_region"])) if action.has("pursuit_target") \
+		else side_leaves(state, battle, __other(battle, code))
 
 
 ## The foe `code` runs after: the nearest leaving one it may lawfully follow (ties: the code), its
@@ -42,7 +44,7 @@ static func quarry(repo: DataRepository, state: GameState, battle: Dictionary, c
 	return __nearest(repo, state, code, (battle[__other(battle, code)] as Array).filter(func(foe: String) -> bool:
 		return named in ["", foe] and leaving(state, battle, foe) and Units.can_fight(repo, state, foe) \
 			and not bool(Units.record(state, foe).get("captured", false)) \
-			and __lawful(repo, state, battle, code, foe)))
+			and lawful(repo, state, battle, code, foe)))
 
 
 ## From centre to centre, how near `code` must come to strike a foe outside a line: contact, or its
@@ -80,7 +82,8 @@ static func __lines(repo: DataRepository, state: GameState, battle: Dictionary) 
 					or not stands(repo, state, battle, code) or chases(repo, state, battle, code):
 				continue
 			ready.append(code)
-			if BattleRounds.unit_action(repo, state, battle, code)["kind"] == "attack":
+			var action := BattleRounds.unit_action(repo, state, battle, code)
+			if action["kind"] == "attack" and not action.has("pursuit_target"):   # a pursuer kept from its chase defends itself
 				attacking.append(code)
 	var out: Array[Dictionary] = []
 	for pair: Dictionary in BattlePairs.plan(battle, ready, attacking, BattleRanged.shooting(repo, state, battle, ready),
@@ -131,17 +134,18 @@ static func __keep_lawful(repo: DataRepository, state: GameState, battle: Dictio
 		for part: String in ["_flank", "_shots"]:
 			var kept: Array[String] = []
 			kept.assign((pair[side + part] as Array).filter(func(code: String) -> bool:
-				return __lawful(repo, state, battle, code, foe)))
+				return lawful(repo, state, battle, code, foe)))
 			pair[side + part] = kept
 			fought = fought or kept.any(func(code: String) -> bool: return code in attacking)
 		var main := String(pair[side])
-		fought = fought or (main in attacking and __lawful(repo, state, battle, main, foe))
+		fought = fought or (main in attacking and lawful(repo, state, battle, main, foe))
 	return fought
 
 
-## Whether the terms and the laws let `code` strike `foe`: to attack him, or to pursue one who leaves.
-static func __lawful(repo: DataRepository, state: GameState, battle: Dictionary, code: String, foe: String) -> bool:
-	var action := "pursue" if leaving(state, battle, foe) else "attack"
+## Whether the terms and the laws let `code` of `battle` strike `foe`, of the same battle or another:
+## to attack him, or to pursue one who leaves.
+static func lawful(repo: DataRepository, state: GameState, battle: Dictionary, code: String, foe: String) -> bool:
+	var action := "pursue" if leaving(state, BattleSystem.battle_of(state, foe), foe) else "attack"
 	return action in BattleRules.legal_actions(repo, state, int(battle["id"]), BattleRules.side_of(battle, code), code, foe)
 
 

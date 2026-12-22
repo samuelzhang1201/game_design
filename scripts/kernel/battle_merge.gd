@@ -36,8 +36,8 @@ static func day(repo: DataRepository, state: GameState) -> Array:
 	return events
 
 
-## True when `a` and `b` (a.id < b.id) may merge: neither mid-round nor
-## already decided (a side of it beaten), not two towns, every side occupied, compatible allegiances, and two foes across them
+## True when `a` and `b` (a.id < b.id) may merge: neither mid-round nor already decided (a side of
+## it beaten), not two towns, every side occupied, compatible allegiances, and two foes across them
 ## whose blocks touch or one of whom shoots at the other.
 static func mergeable(repo: DataRepository, state: GameState, a: Dictionary, b: Dictionary) -> bool:
 	if a.is_empty() or b.is_empty() or int(a["id"]) == int(b["id"]):
@@ -61,14 +61,26 @@ static func __in_contact(repo: DataRepository, state: GameState, a: Dictionary, 
 	return false
 
 
-## Whether `code`, a shooter on the attack in `battle`, has `foe` of the battle `other` within its
-## bows' range and may strike him by the terms of both.
+## Whether `code`, a shooter on the attack in `battle` and not held in reserve, has `foe` of the
+## battle `other` within its bows' range, free to be struck by the terms of both and by its own
+## orders, which may name another foe.
 static func __shoots_at(repo: DataRepository, state: GameState, battle: Dictionary, code: String, other: Dictionary, foe: String) -> bool:
 	return BattleLines.is_shooter(repo, state, code) and BattleEngagement.reaches(repo, state, code, foe) \
 		and BattleEngagement.stands(repo, state, battle, code) and Units.can_fight(repo, state, foe) \
+		and not battle.get("reserves", {}).has(code) and not bool(Units.record(state, foe).get("captured", false)) \
 		and BattleRounds.unit_action(repo, state, battle, code)["kind"] == "attack" \
-		and "attack" in BattleRules.legal_actions(repo, state, int(battle["id"]), BattleRules.side_of(battle, code), code, foe) \
-		and not BattleRules.binds(other, "ceasefire", "protect", state.absolute_day(), [code], foe)
+		and String(BattleTaskSystem.current(state, code).get("request", {}).get("target_unit", "")) in ["", foe] \
+		and BattleEngagement.lawful(repo, state, battle, code, foe) \
+		and not __spared(state, other, code, foe)
+
+
+## Whether the terms agreed in `battle`, where `foe` is, keep `code` of another field from striking him.
+static func __spared(state: GameState, battle: Dictionary, code: String, foe: String) -> bool:
+	var clauses := {"ceasefire": "protect"}
+	if BattleEngagement.leaving(state, battle, foe):
+		clauses.merge({"safe_withdrawal": "protect", "tactics": "restrained"})
+	return clauses.keys().any(func(clause: String) -> bool:
+		return BattleRules.binds(battle, clause, clauses[clause], state.absolute_day(), [code], foe))
 
 
 ## The allegiance union must preserve every pair's existing realm hostility.

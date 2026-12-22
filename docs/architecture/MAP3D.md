@@ -55,7 +55,7 @@ The same rule holds inside a part that has grown several jobs.
 
 ### A unit piece
 
-A unit piece is a `Map3DPiece` (`scripts/map3d/map3d_piece.gd`). Its build, a `Map3DPieceBuild`, is made once and not written after: by `Map3DFormation` for a piece outside a battle (a loose crowd, one figure per `battle_group_size` fit men, `Map3DFormation.crowd`) each battle group's figure and each champion of a duel, by `Map3DBattleGroups` for a battle block. Everything that changes after the build sits in a typed part, and each part has one writer. Another file reads a part's fields, and asks its owner when it needs a change.
+A unit piece is a `Map3DPiece` (`scripts/map3d/map3d_piece.gd`). Its build, a `Map3DPieceBuild`, is made once and not written after: by `Map3DFormation` for a piece outside a battle (a loose crowd, one figure per `battle_group_size` fit men, `Map3DFormation.crowd`), each figure of a battle block and each champion of a duel, by `Map3DBattleGroups` for a battle block. Everything that changes after the build sits in a typed part, and each part has one writer. Another file reads a part's fields, and asks its owner when it needs a change.
 
 | Part | Holds | Written by | Others ask |
 |---|---|---|---|
@@ -64,8 +64,8 @@ A unit piece is a `Map3DPiece` (`scripts/map3d/map3d_piece.gd`). Its build, a `M
 | `lag` | each figure's lag, the pace last set, whether its players run | `Map3DUnitRig` | `Map3DUnitRig.drop_pace`, `Map3DUnitRig.run` |
 | `turn` | a stepped turn under way | `Map3DUnitTurn` | |
 | `rally` | its men walking back to their places | `Map3DRally` | |
-| `battle` | a battle block's groups, its clock, its falls, its drawn bounds | `Map3DBattleGroups`, with `Map3DFall` | `Map3DBattleGroups.stand_on`, `Map3DBattleGroups.line_at` |
-| `figure` | a group figure's walk and stand | `Map3DBattleGroups` | `Map3DBattleGroups.walk_off`, `Map3DBattleGroups.halt` |
+| `battle` | a battle block's figures, its clock, its falls, its drawn bounds | `Map3DBattleGroups`, with `Map3DFall` | `Map3DBattleGroups.stand_on`, `Map3DBattleGroups.line_at` |
+| `figure` | a block figure's walk and stand | `Map3DBattleGroups` | `Map3DBattleGroups.walk_off`, `Map3DBattleGroups.halt` |
 | `figure.steps` | a group figure's duel steps | the duel (`Map3DDuelMelee`, `Map3DDuelPace`, `Map3DDuelScrum`, `Map3DDuelDriver`) | `Map3DDuelPace.arrived`, `Map3DDuelPace.walk_up` |
 | `figure` turn and duel cache (`ease`, `pivot`, `posed`; `duels`, `duels_for`) | its stepped turn in place; whether it can duel | `Map3DUnitTurn`; `Map3DDuelDriver` | |
 | `looks` | what its glow, dress and signals were last drawn with | each of `Map3DUnitGlow`, `Map3DUnitDress`, `Map3DBattleSignals`, its own field | |

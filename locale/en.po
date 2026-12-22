@@ -345,6 +345,9 @@ msgstr "The battlefield courier exceeded the delivery deadline."
 msgid "army.warrant.end.called_off"
 msgstr "called off"
 
+msgid "army.warrant.end.draw"
+msgstr "neither side could win; the attackers marched off"
+
 msgid "army.warrant.end.emptied"
 msgstr "no one is left to fight"
 
@@ -593,9 +596,6 @@ msgstr "Received advance plan"
 msgid "battle.reason.attack_barred"
 msgstr "Attack is barred by current laws or the frozen agreement"
 
-msgid "battle.reason.attack_falls_back"
-msgstr "Attack falls back to hold: insufficient personnel or carried supplies"
-
 msgid "battle.reason.attack_supplies"
 msgstr "Additional supplies for an actual all-out attack day"
 
@@ -659,9 +659,6 @@ msgstr "{character} was sent against a better lance while a better man could hav
 msgid "battle.reason.duel_won"
 msgstr "{character} won the single combat before the lines."
 
-msgid "battle.reason.engaged"
-msgstr "{contact} of {of} in contact with the enemy line"
-
 msgid "battle.reason.first_deployment"
 msgstr "Initial compact deployment"
 
@@ -716,9 +713,6 @@ msgstr "Commanders negotiate under received military laws at first contact."
 
 msgid "battle.reason.parley_differs"
 msgstr "Received policies or complete conditions differ."
-
-msgid "battle.reason.ranged_contact"
-msgstr "{firing} firing and {melee} in melee of {fit}; ranged personnel share {share} permille"
 
 msgid "battle.reason.ranged_defends"
 msgstr "Ranged unit defends at actual close contact"

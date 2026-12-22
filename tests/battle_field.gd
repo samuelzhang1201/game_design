@@ -73,13 +73,15 @@ static func __suits(grid: MarchPath, spot: Vector2i, riverside: bool) -> bool:
 
 
 ## Plays the days until the hosts have met and their last battle is over, or LAST_DAY: `{contact, joined,
-## end, why, winner, rounds, ours_lost, theirs_lost}`, days counted from the first, -1 for what never came, and the
-## men each side lost.
+## end, why, winner, longest, rounds, ours_lost, theirs_lost}`: the days of the first contact, of the first fight between
+## the lines and of the last end, counted from the first, -1 for what never came; the days and the rounds of the longest
+## battle; the men each side lost.
 static func play(repo: DataRepository, scene: Dictionary) -> Dictionary:
 	var s: GameState = scene["state"]
 	var engine := TickEngine.new(repo)
 	var first := s.absolute_day()
-	var out := {"contact": -1, "joined": -1, "end": -1, "why": "", "winner": "", "rounds": 0,
+	var opened := {}
+	var out := {"contact": -1, "joined": -1, "end": -1, "why": "", "winner": "", "longest": 0, "rounds": 0,
 		"ours_lost": 0, "theirs_lost": 0}
 	while s.absolute_day() - first < LAST_DAY and (out["end"] < 0 or not s.battles.is_empty()):
 		var today := s.absolute_day() - first
@@ -91,13 +93,14 @@ static func play(repo: DataRepository, scene: Dictionary) -> Dictionary:
 			push_error("battle_field: the day failed: %s" % day.get("error", day))
 			break
 		for event: Dictionary in day["journal"]["battles"]:
-			__note(out, scene, event, today)
+			__note(out, opened, scene, event, today)
 	return out
 
 
-static func __note(out: Dictionary, scene: Dictionary, event: Dictionary, today: int) -> void:
+static func __note(out: Dictionary, opened: Dictionary, scene: Dictionary, event: Dictionary, today: int) -> void:
 	match String(event.get("kind", "")):
 		"start":
+			opened[int(event["battle_id"])] = today
 			if out["contact"] < 0:
 				out["contact"] = today
 		"round":
@@ -110,6 +113,7 @@ static func __note(out: Dictionary, scene: Dictionary, event: Dictionary, today:
 					+ int(event["results"][code]["wounded"])
 		"end":
 			out["end"] = today
+			out["longest"] = maxi(int(out["longest"]), today - int(opened[int(event["battle_id"])]))
 			out["why"] = String(event["why"])
 			var held: Array = event.get(String(event["winner"]), [])
 			out["winner"] = "" if held.is_empty() else ("ours" if held[0] in scene["ours"] else "theirs")

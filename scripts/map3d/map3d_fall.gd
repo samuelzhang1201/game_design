@@ -119,10 +119,10 @@ static func age(body: Body, delta: float, tune: Dictionary) -> void:
 		walk.t0 += delta
 
 
-## Whether a new sample only LOST people: the same group size and version, fewer of them.
+## Whether a new sample only LOST people: the unit stands as it did (the key's mode), fewer of them.
 static func is_loss(piece: Map3DPiece, sampled: Dictionary) -> bool:
 	var was: Array = piece.battle.sample_key if piece.battle != null else []
 	var now: Array = sampled.get("key", [])
-	if was.size() < 2 or now.size() < 2 or was.slice(-2) != now.slice(-2):
+	if was.is_empty() or now.is_empty() or was[0] != now[0]:
 		return false
 	return _men(sampled.get("rows", [])) < men_of(piece)

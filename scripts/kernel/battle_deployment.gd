@@ -143,10 +143,8 @@ static func deploy_day(repo: DataRepository, state: GameState, battle: Dictionar
 	var today := state.absolute_day()
 	if int(battle.get("deployed_day", -1)) == today or not battle.has("cells_version") \
 			or not (battle.get("pending_round", {}) as Dictionary).is_empty() \
-			or (battle["att"] as Array).is_empty() or (battle["def"] as Array).is_empty():
-		return
-	if String(battle.get("town", "")) != "":
-		battle["deployed_day"] = today
+			or (battle["att"] as Array).is_empty() or (battle["def"] as Array).is_empty() \
+			or String(battle.get("town", "")) != "":   # a storm draws up no lines
 		return
 	if standoff_on(repo, battle):
 		battle["standoff"] = true

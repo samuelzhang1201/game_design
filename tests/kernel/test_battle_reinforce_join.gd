@@ -1,127 +1,191 @@
 extends GutTest
-## A reinforcement joins a live field battle: within battle_contact_km of a foe it is admitted at
-## its side's line end with real unit footprints (rows ~9.6 km wide), forms there and stands off
-## first.
+## Who comes into a field battle and where: a contact starts one unless no way lies between the two,
+## a free unit within battle_contact_km of a unit in it joins its side and takes an empty cell, and
+## a side holds battle_max_units still fighting. After a draw the two let go of each other.
 const SuiteData := preload("res://tests/suite_data.gd")
+const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
+const BattleScenario := preload("res://tests/fixtures/battle_scenario.gd")
 
-func _fixture() -> Dictionary:
+const FAR := Vector2i(900000, 900000)
+
+
+## Foot of the crown's (`mine`) and the raiders' (`foes`), all standing far off but the crown's `a`,
+## who marched on `enemy` at the origin and stands `apart_m` east of him. No battle yet.
+func _meeting(apart_m := 4000) -> Dictionary:
 	var repo := SuiteData.with_standoff(SuiteData.open_country(SuiteData.repo()))
 	var state := SuiteData.campaign(repo, 9447)
 	state.town_seat.clear()
-	var codes := state.regiments.keys()
-	codes.sort()
-	codes = codes.filter(func(c: String) -> bool:
-		return BattleRanged.share(repo, state, c) == 0 and ArmySystem.fit_count(repo, state, c) > 0 \
-			and Units.can_fight(repo, state, c))
-	var a := String(codes[0])
-	var b := String(codes[1])
-	var enemy := String(state.foes.keys()[0])
-	# everyone else far away, so only these three can meet
-	for table: Dictionary in [state.regiments, state.foes]:
-		var i := 0
-		var row_y := 500000 if table == state.regiments else -500000
-		for code: String in table:
-			if code in [a, b, enemy]: continue
-			i += 1
-			table[code]["x_m"] = 500000 + i * 30000
-			table[code]["y_m"] = row_y
-			table[code]["order"] = ArmySystem.ORDER_STANDBY
-	for code: String in [a, b, enemy]:
-		var e := Units.record(state, code)
-		e["order"] = ArmySystem.ORDER_STANDBY
-		e.erase("dest_x_m")
-		e.erase("dest_y_m")
-	state.regiments[a]["x_m"] = 12000
-	state.regiments[a]["y_m"] = 0
-	state.regiments[b]["x_m"] = 300000
-	state.regiments[b]["y_m"] = 0
-	state.foes[enemy]["x_m"] = 0
-	state.foes[enemy]["y_m"] = 0
-	var battle := {"id": 9447, "att": [a], "def": [enemy], "rounds": 0,
-		"town": "", "place_x_m": 6000, "place_y_m": 0,
-		"actions": {"att": {"kind": "hold"}, "def": {"kind": "hold"}}}
-	state.battles = [battle]
-	BattleFormation.ensure(battle)
-	assert_true(BattleGroups.refresh(repo, state, battle), "the founders admitted")
-	var f := {"repo": repo, "state": state, "a": a, "b": b, "enemy": enemy, "battle": battle}
-	for i in 8:
-		_day(f)
-	assert_gt(_formed(f, a), 0, "the founders formed on their lines")
-	assert_gt(_formed(f, enemy), 0)
+	state.tick = 1
+	state.day = 5
+	var f := {"repo": repo, "state": state, "mine": [], "foes": []}
+	for pair: Array in [["mine", state.regiments], ["foes", state.foes]]:
+		var codes: Array = pair[1].keys()
+		codes.sort()
+		for code: String in codes:
+			var entry := Units.record(state, code)
+			entry.merge({"order": ArmySystem.ORDER_STANDBY, "camp_town": "", "supplies": 400000, "morale": 100}, true)
+			var i: int = f[pair[0]].size() + 1
+			_stand(f, code, FAR + Vector2i(i * 30000, 0 if pair[0] == "mine" else 300000))
+			if Units.can_fight(repo, state, code):
+				f[pair[0]].append(code)
+	f.merge({"a": f.mine[0], "b": f.mine[1], "enemy": f.foes[0]})
+	for code: String in f.mine.slice(0, 8) + [f.enemy]:
+		_foot(f, code)
+	_stand(f, f.a, Vector2i(apart_m, 0))
+	_stand(f, f.enemy, Vector2i.ZERO)
+	state.regiments[f.a]["order"] = ArmySystem.ORDER_MARCH
 	return f
+
+
+## Their battle, with both sides holding in their cells: `a` at (9000, 0), `enemy` at (3000, 0).
+func _fixture() -> Dictionary:
+	var f := _meeting(12000)
+	assert_true(BattleContacts.start_battle(f.repo, f.state, f.a, f.enemy, "", []))
+	f["battle"] = f.state.battles[0]
+	f.battle.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
+	for i: int in 3:
+		_day(f)
+	assert_eq(_at(f, f.a), Vector2i(9000, 0), "the founders stand in their cells")
+	assert_eq(_at(f, f.enemy), Vector2i(3000, 0))
+	return f
+
+
+func _foot(f: Dictionary, code: String) -> void:
+	for arm: String in f.repo.world_table("military", "unit_types"):
+		f.state.army_roster[code][arm] = "0"
+	f.state.army_roster[code].is_royal = "0"
+	f.state.army_roster[code].infantry = "500"
+	assert_false(Personnel.replace(f.repo, f.state, code, 500).has("error"))
+
+
+func _stand(f: Dictionary, code: String, at: Vector2i) -> void:
+	var entry := Units.record(f.state, code)
+	entry["x_m"] = at.x
+	entry["y_m"] = at.y
+
 
 func _day(f: Dictionary) -> void:
 	f.state.day += 1
 	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 
+
 func _at(f: Dictionary, code: String) -> Vector2i:
 	return Units.at_m(f.repo, f.state, code)
+
 
 func _formed(f: Dictionary, code: String) -> int:
 	return int(f.battle.get("formed_day", {}).get(code, -1))
 
-## The attackers face -x: a unit's front surface is its lowest row x less its piece radius.
-func _front(f: Dictionary, code: String) -> int:
-	var radius := int(BattleGroups.piece(f.repo, f.state, code).radius_m)
-	var low := 1 << 40
-	for row: Dictionary in f.battle.groups[code]: low = mini(low, int(row.x_m) - radius)
-	return low
 
-## Stand `b` `metres` from the enemy's anchor, behind its own side's line and off to +y.
-func _arrive(f: Dictionary, metres: int) -> void:
-	var foe := _at(f, f.enemy)
-	var dir := Vector2(1, 1).normalized()
-	var at := foe + Vector2i((dir * metres).round())
-	f.state.regiments[f.b]["x_m"] = at.x
-	f.state.regiments[f.b]["y_m"] = at.y
+func _reach(f: Dictionary) -> int:
+	return int(round(f.repo.bal("battle_contact_km") * 1000.0))
 
 
-func test_reinforcement_within_contact_reach_joins_at_the_line_end() -> void:
+## `b` stands `beyond` metres past the battle's nearest unit along +y.
+func _past_line(f: Dictionary, beyond: int) -> void:
+	_stand(f, f.b, _at(f, f.a) + Vector2i(0, beyond))
+
+
+## Ground of 1000 m cells, twenty by three, water where `wet` says so (column, row).
+func _ground(f: Dictionary, wet: Callable) -> void:
+	var bytes := PackedByteArray()
+	for row: int in 3:
+		for column: int in 20:
+			bytes.append(255 if wet.call(column, row) else 0)
+	f.repo.balance["army_march_grid_px"] = 1.0
+	MarchPath.use(f.repo, MarchPath.build(f.repo, 20, 3, 1000, bytes))
+
+
+func _of_kind(events: Array, kind: String) -> Array:
+	return events.filter(func(e: Dictionary) -> bool: return e["kind"] == kind)
+
+
+# --- a contact ---
+
+func test_a_crowded_or_narrow_place_still_starts_a_battle() -> void:
+	var crowded := _meeting()
+	for code: String in crowded.mine.slice(1, 8):
+		_stand(crowded, code, Vector2i(2000, 0))
+	assert_eq(_of_kind(BattleContacts.prepare_day(crowded.repo, crowded.state), "start").size(), 1)
+	assert_eq(crowded.state.battles.size(), 1)
+	assert_false(BattleSystem.battle_of(crowded.state, crowded.enemy).is_empty())
+	# A dyke one cell wide through water: only the middle file is open.
+	var narrow := _meeting()
+	_stand(narrow, narrow.a, Vector2i(11500, 1500))
+	_stand(narrow, narrow.enemy, Vector2i(7500, 1500))
+	_ground(narrow, func(_column: int, row: int) -> bool: return row != 1)
+	assert_eq(_of_kind(BattleContacts.prepare_day(narrow.repo, narrow.state), "start").size(), 1)
+	narrow["battle"] = BattleSystem.battle_of(narrow.state, narrow.a)
+	assert_eq(narrow.battle.cells, {narrow.a: {"line": 0, "file": 0}, narrow.enemy: {"line": 0, "file": 0}})
+	narrow.battle.actions = {"att": {"kind": "attack"}, "def": {"kind": "hold"}}
+	for i: int in 2:
+		_day(narrow)
+	assert_eq(BattleEngagement.pairs(narrow.repo, narrow.state, narrow.battle).size(), 1, "and it is fought there")
+	MarchPath.forget()
+
+
+func test_no_way_between_them_starts_none() -> void:
+	var f := _meeting()
+	_stand(f, f.a, Vector2i(11500, 1500))
+	_stand(f, f.enemy, Vector2i(7500, 1500))
+	_ground(f, func(column: int, _row: int) -> bool: return column == 9)
+	var told := _of_kind(BattleContacts.prepare_day(f.repo, f.state), "declined")
+	assert_eq(told.size(), 1)
+	assert_eq(told[0].reason, Msg.diag("battle_contacts.no_way_between"))
+	assert_eq(told[0].att + told[0].def, [f.a, f.enemy])
+	assert_eq(f.state.battles, [])
+	assert_eq(String(Units.record(f.state, f.a).order), ArmySystem.ORDER_MARCH, "nobody is halted")
+	assert_eq(BattleContacts.prepare_day(f.repo, f.state), [], "told once a day")
+	f.state.day += 1
+	assert_eq(BattleContacts.prepare_day(f.repo, f.state), [], "and once for as long as they stand there")
+	f.state.day += 2
+	assert_eq(_of_kind(BattleContacts.prepare_day(f.repo, f.state), "declined").size(), 1, "a day's gap makes it another meeting")
+	assert_eq(f.state.battles, [])
+	MarchPath.forget()
+
+
+# --- a reinforcement ---
+
+func test_a_joiner_takes_an_empty_cell() -> void:
 	var f := _fixture()
-	var reach := int(round(f.repo.bal("battle_contact_km") * 1000.0))
-	_arrive(f, reach - 200)
-	var held_a := _at(f, f.a)
-	var rows_a: Array = f.battle.groups[f.a].duplicate(true)
+	_past_line(f, _reach(f) - 200)
+	var cells: Dictionary = f.battle.cells.duplicate(true)
 	BattleContacts.detect_contacts(f.repo, f.state)
 	assert_eq(f.state.battles.size(), 1, "no second battle")
 	assert_true(f.b in f.battle.att, "the same-side unit joined the running battle")
-	assert_eq(_at(f, f.a), held_a, "a formed unit never shifts for the newcomer")
-	assert_eq(f.battle.groups[f.a], rows_a, "nor do its rows")
-	var t: Dictionary = BattleDeployment.deployment(f.repo, f.state, f.battle)
-	assert_eq(_at(f, f.b), t[f.b], "admitted on its own line-end target")
-	assert_almost_eq(_front(f, f.b), _front(f, f.a), 1, "dressed on its side's line (front surfaces level)")
-	assert_gt(t[f.b].y, held_a.y, "at the end nearer the way it came (+y)")
-	assert_true(BattleGroups.placement(f.repo, f.state, f.battle).ok, "no row overlaps")
-	# it forms there on the next deployment day, then stands off its own days
+	assert_eq(BattleLines.cell_of(f.battle, f.b), {"line": BattleCells.FRONT, "file": -1}, "the next file of the front")
+	f.battle.cells.erase(f.b)
+	assert_eq(f.battle.cells, cells, "a formed unit keeps its cell")
+	BattleDeployment.lay_out(f.repo, f.state, f.battle)
+	for i: int in 3:
+		_day(f)
+	assert_eq(_at(f, f.a), Vector2i(9000, 0), "nor does it shift for the newcomer")
+	assert_eq(_at(f, f.b), Vector2i(9000, -3100), "dressed on its side's line, a cell and a lane aside")
+
+
+func test_a_joiner_before_the_lines_close_stands_off_its_own_day() -> void:
+	var f := _fixture()
+	_stand(f, f.b, Vector2i(9000, -4000))
+	BattleContacts.detect_contacts(f.repo, f.state)
+	assert_true(f.b in f.battle.att)
 	_day(f)
-	var formed := _formed(f, f.b)
-	assert_eq(formed, f.state.absolute_day(), "formed the first day it stands on its place")
-	assert_true(f.battle.line_slot_m.has(f.b), "its place is saved")
+	assert_eq(_formed(f, f.b), f.state.absolute_day(), "formed the day it stands in its cell")
 	assert_false(Msg.is_blank(BattleDeployment.standing_off(f.repo, f.state, f.battle, f.b)), "standing off before it fights")
-	var task := BattleTaskSystem.combat_action(f.repo, f.state, f.battle, f.b)
-	assert_eq(task.kind, "hold")
+	assert_eq(BattleTaskSystem.combat_action(f.repo, f.state, f.battle, f.b).kind, "hold")
 	f.state.day += int(f.repo.bal("battle_standoff_days"))
 	assert_true(Msg.is_blank(BattleDeployment.standing_off(f.repo, f.state, f.battle, f.b)), "clear once its own stand-off ends")
 
 
-## Stand `b` `beyond` metres past the battle's outermost row along +y (nothing nearer).
-func _past_rows(f: Dictionary, beyond: int) -> void:
-	var edge := {"x_m": 0, "y_m": -(1 << 40)}
-	for unit: String in f.battle.groups:
-		for row: Dictionary in f.battle.groups[unit]:
-			if int(row.y_m) > int(edge.y_m): edge = row
-	f.state.regiments[f.b]["x_m"] = int(edge.x_m)
-	f.state.regiments[f.b]["y_m"] = int(edge.y_m) + beyond
-
-func test_reinforcement_at_contact_reach_of_a_row_joins() -> void:
+func test_reinforcement_at_contact_reach_of_a_unit_joins() -> void:
 	var f := _fixture()
-	_past_rows(f, int(round(f.repo.bal("battle_contact_km") * 1000.0)))
+	_past_line(f, _reach(f))
 	BattleContacts.detect_contacts(f.repo, f.state)
-	assert_true(f.b in f.battle.att, "inclusive reach to the battle's nearest row: it joins")
+	assert_true(f.b in f.battle.att, "inclusive reach to the battle's nearest unit: it joins")
+
 
 func test_reinforcement_beyond_contact_reach_does_not_join() -> void:
 	var f := _fixture()
-	_past_rows(f, int(round(f.repo.bal("battle_contact_km") * 1000.0)) + 1)
+	_past_line(f, _reach(f) + 1)
 	BattleContacts.detect_contacts(f.repo, f.state)
 	assert_false(f.b in f.battle.att, "a metre too far: it does not join")
 	assert_eq(f.state.battles.size(), 1)
@@ -129,36 +193,131 @@ func test_reinforcement_beyond_contact_reach_does_not_join() -> void:
 
 func test_joined_state_survives_json() -> void:
 	var f := _fixture()
-	_arrive(f, int(round(f.repo.bal("battle_contact_km") * 1000.0)) - 200)
+	_past_line(f, _reach(f) - 200)
 	BattleContacts.detect_contacts(f.repo, f.state)
-	_day(f)
-	assert_true(f.b in f.battle.att)
-	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
-	var battle: Dictionary = back.battles[0]
-	assert_true(f.b in battle.att)
-	assert_eq(int(battle.formed_day[f.b]), _formed(f, f.b))
+	for i: int in 3:
+		_day(f)
+	assert_gt(_formed(f, f.b), 0)
+	var back := BattleScenario.roundtrip(f.state)
+	assert_eq(back.battles[0], f.battle)
 	assert_eq(Units.at_m(f.repo, back, f.b), _at(f, f.b))
-	assert_eq(BattleDeployment.standing_off(f.repo, back, battle, f.b), BattleDeployment.standing_off(f.repo, f.state, f.battle, f.b))
-	assert_eq(battle.groups[f.b].size(), f.battle.groups[f.b].size())
+	assert_eq(BattleDeployment.standing_off(f.repo, back, back.battles[0], f.b),
+		BattleDeployment.standing_off(f.repo, f.state, f.battle, f.b))
 
 
 func test_marching_reinforcement_reaches_and_joins() -> void:
 	# The column marches at the battle from behind its own line; march clearance halts
-	# it before the deployed rows, and from there it must still be admitted.
+	# it before the blocks there, and from there it must still be admitted.
 	var f := _fixture()
-	var behind := _at(f, f.a) + Vector2i(30000, 6000)
-	f.state.regiments[f.b]["x_m"] = behind.x
-	f.state.regiments[f.b]["y_m"] = behind.y
+	_stand(f, f.b, _at(f, f.a) + Vector2i(30000, 6000))
 	ArmyRoute.set_march_m(f.repo, f.state, f.b, Vector2i(int(f.battle.place_x_m), int(f.battle.place_y_m)), [], true)
-	for i in 20:
-		if f.b in f.battle.att: break
+	for i: int in 20:
+		if f.b in f.battle.att:
+			break
 		ArmyMarch.march_day(f.repo, f.state)
 		BattleContacts.detect_contacts(f.repo, f.state)
 	assert_eq(f.state.battles.size(), 1, "no second battle")
 	assert_true(f.b in f.battle.att, "the column that marched in joined")
 
 
-## --- a siege holds its units at their posts --------------------------------------
+func test_the_cap_counts_units_still_fighting() -> void:
+	var f := _fixture()
+	for code: String in f.mine.slice(1, 6):
+		_stand(f, code, Vector2i(11000, 0))
+		assert_true(BattleContacts.join(f.repo, f.state, int(f.battle.id), code, "att"))
+	var seventh := String(f.mine[6])
+	_stand(f, seventh, Vector2i(11000, 0))
+	assert_false(BattleContacts.join(f.repo, f.state, int(f.battle.id), seventh, "att"), "six fight: the side is full")
+	f.state.regiments[f.b]["morale"] = 0
+	assert_eq(BattleBreak.settle(f.repo, f.state, f.battle), [f.b] as Array[String])
+	assert_true(f.b in f.battle.att, "the broken unit is still on the field")
+	assert_true(BattleContacts.join(f.repo, f.state, int(f.battle.id), seventh, "att"))
+	assert_eq(f.battle.brought.att, f.mine.slice(0, 7), "the side has brought seven")
+	assert_eq(BattleLines.cell_of(f.battle, seventh).is_empty(), false, "and the seventh holds a cell")
+
+
+func test_a_beaten_side_takes_no_joiner() -> void:
+	var f := _fixture()
+	_past_line(f, 3000)
+	BattleRetreat.mark_rout(f.repo, f.state, f.battle, "att")
+	assert_false(BattleContacts.join(f.repo, f.state, int(f.battle.id), f.b, "att"))
+	BattleContacts.detect_contacts(f.repo, f.state)
+	assert_eq(BattleSystem.battle_of(f.state, f.b), {})
+	var friend := String(f.foes[1])
+	assert_true(BattleContacts.join(f.repo, f.state, int(f.battle.id), friend, "def"), "the winners may be joined")
+
+
+# --- the end ---
+
+## A battle about to fight its last round, every one of them costing nobody anything.
+func _last_round(f: Dictionary) -> void:
+	f.repo.battle_outcomes.assign([{"tier": "stalemate", "eff_min": 0, "eff_max": 1000, "attacker_loss_permille": 0,
+		"defender_loss_permille": 0, "wounded_share_permille": 0, "attacker_morale": 0, "defender_morale": 0, "rout": "none"}])
+	for stance: Dictionary in f.repo.battle_stances.values():
+		stance["retreat_odds_permille"] = 0
+	f.battle.actions.att = {"kind": "attack"}
+	_day(f)
+	f.battle.rounds = int(f.repo.bal("battle_max_rounds")) - 1
+
+
+func test_a_draw_makes_no_contact_for_its_days() -> void:
+	var f := _fixture()
+	_last_round(f)
+	var ends := _of_kind(BattleSystem.step_battle(f.repo, f.state, int(f.battle.id)).events, "end")
+	assert_eq(ends.map(func(e: Dictionary) -> Array: return [e.why, e.winner]), [["rounds", ""]])
+	assert_eq(f.state.battles, [])
+	# The attacker halts within contact of the defender instead of marching home.
+	_stand(f, f.a, _at(f, f.enemy) + Vector2i(4000, 0))
+	f.state.regiments[f.a]["order"] = ArmySystem.ORDER_STANDBY
+	var days := int(f.repo.bal("battle_disengage_days"))
+	assert_eq(days, 2)
+	BattleContacts.detect_contacts(f.repo, f.state)
+	assert_eq(f.state.battles, [], "none on the day itself")
+	for i: int in days:
+		f.state.day += 1
+		BattleContacts.detect_contacts(f.repo, f.state)
+		assert_eq(f.state.battles, [], "none on day %d after it" % (i + 1))
+	f.state.day += 1
+	BattleContacts.detect_contacts(f.repo, f.state)
+	assert_eq(f.state.battles.size(), 1, "still near on the third day: they fight again")
+
+
+## A place of the pack with dry land for 15 km round it.
+func _dry_place(f: Dictionary) -> Vector2i:
+	for town: String in f.repo.burgs:
+		var at := ArmyGround.town_point_m(f.repo, town)
+		if [5000, 10000, 15000].all(func(radius: int) -> bool: return ArmyGround.is_dry_disc(f.repo, at, radius)):
+			return at
+	fail_test("the pack has such a place")
+	return Vector2i.ZERO
+
+
+func test_units_a_battle_left_on_one_another_open_out() -> void:
+	var f := _fixture()
+	var friend := String(f.foes[1])
+	_foot(f, friend)
+	assert_true(BattleContacts.join(f.repo, f.state, int(f.battle.id), f.b, "att"))
+	assert_true(BattleContacts.join(f.repo, f.state, int(f.battle.id), friend, "def"))
+	_last_round(f)
+	var place := _dry_place(f)
+	f.battle.place_x_m = place.x
+	f.battle.place_y_m = place.y
+	for code: String in [f.a, f.b]:
+		_stand(f, code, place + Vector2i(1550, 0))
+	for code: String in [f.enemy, friend]:
+		_stand(f, code, place - Vector2i(1550, 0))
+	BattleSystem.step_battle(f.repo, f.state, int(f.battle.id))
+	assert_eq(f.state.battles, [], "a draw")
+	var apart := 2 * ArmyGround.arm_radius(f.repo, "infantry")
+	for pair: Array in [[f.a, f.b], [f.enemy, friend]]:
+		assert_false(Units.within(_at(f, pair[0]), _at(f, pair[1]), apart - 1), "each stands clear of the other")
+	for code: String in [f.a, f.b]:
+		var entry := Units.record(f.state, code)
+		assert_eq(String(entry.order), ArmySystem.ORDER_MARCH, "a unit on the march sets out again")
+		assert_ne(Vector2i(int(entry.dest_x_m), int(entry.dest_y_m)), _at(f, code), "for where it was bound")
+
+
+# --- a siege holds its units at their posts ---
 
 ## A town of the crown's (`ours`) or the raiders', moved to stand at `at`.
 func _town_at(f: Dictionary, ours: bool, at: Vector2i) -> String:
@@ -175,6 +334,7 @@ func _town_at(f: Dictionary, ours: bool, at: Vector2i) -> String:
 		return town
 	fail_test("the pack has such a town")
 	return ""
+
 
 ## A raised host's column besieging `town`, stationed at `at`; the host's others are far away.
 func _besieger(f: Dictionary, town: String, at: Vector2i) -> String:
@@ -193,11 +353,10 @@ func _besieger(f: Dictionary, town: String, at: Vector2i) -> String:
 	fail_test("the pack has a host with a second column")
 	return ""
 
+
 func test_a_besieging_host_column_is_not_drawn_off_its_siege() -> void:
 	var f := _fixture()
-	_past_rows(f, int(round(f.repo.bal("battle_contact_km") * 1000.0)))
-	var post := _at(f, f.b)
-	f.state.regiments[f.b]["x_m"] = 300000
+	var post := _at(f, f.enemy) + Vector2i(0, _reach(f))   # beside its friend, out of the crown's contact
 	var besieger := _besieger(f, _town_at(f, true, post), post)
 	BattleContacts.detect_contacts(f.repo, f.state)
 	assert_true(BattleSystem.battle_of(f.state, besieger).is_empty(), "it keeps the siege")
@@ -205,9 +364,10 @@ func test_a_besieging_host_column_is_not_drawn_off_its_siege() -> void:
 	BattleContacts.detect_contacts(f.repo, f.state)
 	assert_true(besieger in f.battle.def, "with no siege to keep, the same column joins")
 
+
 func test_a_crown_besieger_is_not_drawn_off_its_siege() -> void:
 	var f := _fixture()
-	_past_rows(f, int(round(f.repo.bal("battle_contact_km") * 1000.0)))
+	_past_line(f, _reach(f))
 	f.state.regiments[f.b]["order"] = ArmySystem.ORDER_GARRISON
 	var id := SiegeRecord.open_siege(f.repo, f.state, _town_at(f, false, _at(f, f.b)),
 		f.repo.resolve_realm("player_realm"), false)
@@ -218,9 +378,10 @@ func test_a_crown_besieger_is_not_drawn_off_its_siege() -> void:
 	BattleContacts.detect_contacts(f.repo, f.state)
 	assert_true(f.b in f.battle.att, "with no siege to keep, the same unit joins")
 
+
 func test_a_besieged_garrison_leaves_only_by_order() -> void:
 	var f := _fixture()
-	_past_rows(f, int(round(f.repo.bal("battle_contact_km") * 1000.0)))
+	_past_line(f, _reach(f))
 	var camp := _at(f, f.b)
 	var town := _town_at(f, true, camp)
 	f.state.town_seat.clear()

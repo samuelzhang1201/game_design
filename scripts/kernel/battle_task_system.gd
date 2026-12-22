@@ -157,6 +157,11 @@ static func _canonical(order: Dictionary) -> Dictionary:
 		"max_route_m": int(order.get("max_route_m", 0)), "region": "|".join(_region_codes(String(order.get("region", ""))))}
 
 
+## Whether `unit` stands in one of the provinces `region` names ("a|b"); "" names them all.
+static func in_region(repo: DataRepository, state: GameState, unit: String, region: String) -> bool:
+	return region == "" or ArmyTerrain.province_of(repo, state, Units.row(repo, unit, state)) in region.split("|")
+
+
 static func _region_codes(region: String) -> Array:
 	var codes: Array = []
 	for code: String in region.split("|", false):
@@ -433,9 +438,8 @@ static func credit_pursuit(repo: DataRepository, state: GameState, unit: String,
 		why = Msg.make("army.task.pursuit_farthest", {"metres": int(progress["route_m"])})
 	var region := String(request.get("region", ""))
 	if Msg.is_blank(why) and region != "":
-		var here := ArmyTerrain.province_of(repo, state, Units.record(state, unit))
-		if not here in region.split("|"):
-			why = Msg.make("army.task.pursuit_region_edge_at", {"at": here})
+		if not in_region(repo, state, unit, region):
+			why = Msg.make("army.task.pursuit_region_edge_at", {"at": ArmyTerrain.province_of(repo, state, Units.row(repo, unit, state))})
 	if Msg.is_blank(why):
 		return false
 	_transition(state, record, "bounded", why)

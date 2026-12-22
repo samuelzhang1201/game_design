@@ -109,7 +109,7 @@ func test_entering_a_battle_walks_the_figures_in() -> void:
 	layer.step(walk_s)
 	var row: Map3DPiece.Group = piece.battle.groups[0]
 	assert_almost_eq(Vector2(node.global_position.x, node.global_position.z), Groups.stand_xz(ctx, piece, row), Vector2(0.01, 0.01),
-		"and ends where it stands for its saved point, at the block's spacing")
+		"and ends in its place in the block, at the block's spacing")
 	assert_false(bool(piece.battle.easing))
 	layer.step(0.1)
 	assert_ne(String(piece.clip.action), "MARCH", "arrived, it stands")

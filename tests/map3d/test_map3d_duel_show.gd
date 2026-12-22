@@ -32,10 +32,12 @@ func _layer(ctx: Map3DContext) -> Map3DLayerUnits:
 	return layer
 
 
-## The fixture's field battle, its two lines drawn a stand-off apart (the foe moved `back` metres
-## back), the camera on it: {repo, state, ctx, layer, own, foe}.
-func _field(back := 3000.0) -> Dictionary:
-	var repo := SuiteData.open_country(Play.open_on_invasion(SuiteData.repo()))
+## The fixture's field battle the day after its contact, both units in their cells on the stand-off's
+## lines, `gap_m` of open ground between them, the camera on it: {repo, state, ctx, layer, own, foe}.
+func _field(gap_m := 3000) -> Dictionary:
+	var repo := SuiteData.with_standoff(SuiteData.open_country(Play.open_on_invasion(SuiteData.repo())))
+	repo.balance["battle_standoff_gap_m"] = gap_m
+	repo.balance["battle_deploy_step_m"] = gap_m + 1000  # both reach their lines within the day
 	var state := Scenario.contact(repo, 10)
 	var foe := String(state.foes.keys()[0])
 	var own := ""
@@ -44,13 +46,9 @@ func _field(back := 3000.0) -> Dictionary:
 				Vector2(int(state.foes[foe]["x_m"]), int(state.foes[foe]["y_m"]))) < 2000:
 			own = code
 	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
-	var away := Vector2(int(state.foes[foe]["x_m"]) - int(state.regiments[own]["x_m"]),
-		int(state.foes[foe]["y_m"]) - int(state.regiments[own]["y_m"])).normalized() * back
-	for row: Dictionary in state.battles[0]["groups"][foe]:
-		row["x_m"] = int(row["x_m"]) + int(away.x)
-		row["y_m"] = int(row["y_m"]) + int(away.y)
-	state.foes[foe]["x_m"] = int(state.foes[foe]["x_m"]) + int(away.x)
-	state.foes[foe]["y_m"] = int(state.foes[foe]["y_m"]) + int(away.y)
+	state.day += 1
+	BattleDeployment.deploy_day(repo, state, state.battles[0])
+	assert_eq((state.battles[0]["formed_day"] as Dictionary).size(), 2, "both are drawn up")
 	var ctx := _ctx(repo, state)
 	var at := ctx.to_world(ArmyRoute.position_of(repo, state, Units.row(repo, own, state)))
 	ctx.cam.camera.position = Vector3(at.x, 500.0, at.y + 500.0)
@@ -172,7 +170,7 @@ func test_the_phases_fit_the_show() -> void:
 ## On wide ground, after three passes, a prisoner and his captor are still led all the way to
 ## the winner's line and stand there before the show ends: the walk takes what the show leaves.
 func test_a_prisoner_reaches_the_line_on_wide_ground() -> void:
-	var f := _field(9000.0)
+	var f := _field(5500)
 	var repo: DataRepository = f["repo"]
 	var layer: Map3DLayerUnits = f["layer"]
 	var pieces := {f["own"]: layer.built_piece(f["own"]), f["foe"]: layer.built_piece(f["foe"])}
@@ -246,7 +244,7 @@ func test_riders_meet_between_the_lines_and_never_leave_that_ground() -> void:
 			nearest[0] = minf(nearest[0], _xz(riders[0]).distance_to(_xz(riders[1]))))
 		assert_lt(nearest[0], span / 3.0, fate + ": the riders meet in the middle")
 		assert_gte(nearest[0], flank - 0.01, fate + ": flank to flank at the closest, never through each other")
-		assert_lte(frames * STEP, f["repo"].bal("map3d_duel_show_s") + STEP, fate + ": within the show's seconds")
+		assert_lte(frames, roundi(f["repo"].bal("map3d_duel_show_s") / STEP) + 1, fate + ": within the show's seconds (and the frame that ends it)")
 		assert_gt(frames * STEP, f["repo"].bal("map3d_duel_ride_s") + 2.0 * f["repo"].bal("map3d_duel_pass_s"), fate + ": all three passes")
 
 
