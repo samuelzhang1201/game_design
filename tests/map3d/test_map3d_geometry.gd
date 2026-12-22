@@ -13,6 +13,14 @@ func test_pack_to_world_scales_and_offsets() -> void:
 	assert_almost_eq(xz.y, -13220.0, 0.001)
 
 
+func test_a_transform_is_written_row_by_row_where_it_is_told() -> void:
+	var t := Transform3D(Vector3(1, 2, 3), Vector3(4, 5, 6), Vector3(7, 8, 9), Vector3(10, 11, 12))
+	var buffer := PackedFloat32Array()
+	buffer.resize(16)
+	Map3DGeometry.write_transform(buffer, 2, t)
+	assert_eq(buffer, PackedFloat32Array([0, 0, 1, 4, 7, 10, 2, 5, 8, 11, 3, 6, 9, 12, 0, 0]))
+
+
 func test_world_to_pack_inverts_pack_to_world() -> void:
 	var px := Vector2(1234.5, 678.25)
 	var back := Map3DGeometry.world_to_pack(WORLD, Map3DGeometry.pack_to_world(WORLD, px))

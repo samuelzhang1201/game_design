@@ -277,3 +277,23 @@ static func thin_rank(x: float, z: float, cell_m: float) -> float:
 	var ix := posmod(floori(x / maxf(cell_m, 1.0)), 4)
 	var iz := posmod(floori(z / maxf(cell_m, 1.0)), 4)
 	return (float(BAYER[iz * 4 + ix]) + 0.5) / 16.0
+
+
+## Writes `t` into a MultiMesh's buffer from float `at`: its twelve floats, the 3x4
+## transform row by row, as MultiMesh.buffer takes them. The buffer must reach that far.
+static func write_transform(buffer: PackedFloat32Array, at: int, t: Transform3D) -> void:
+	var x := t.basis.x
+	var y := t.basis.y
+	var z := t.basis.z
+	buffer[at] = x.x
+	buffer[at + 1] = y.x
+	buffer[at + 2] = z.x
+	buffer[at + 3] = t.origin.x
+	buffer[at + 4] = x.y
+	buffer[at + 5] = y.y
+	buffer[at + 6] = z.y
+	buffer[at + 7] = t.origin.y
+	buffer[at + 8] = x.z
+	buffer[at + 9] = y.z
+	buffer[at + 10] = z.z
+	buffer[at + 11] = t.origin.z
