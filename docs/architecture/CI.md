@@ -52,7 +52,7 @@ A job restores the imported art instead of importing it, which would take it two
 A category may set `ci_batches: N` in `tests/categories.json`. The selector deals its files into N batches by measured time (`tests/suite_times.json`), longest first, each to the lightest batch; a file not measured yet counts as `default_seconds`. Inside a batch the files keep sorted order, which the map's hover and picker tests rely on.
 
 - Choose N so that the slowest batch takes under about four minutes of GUT; a job adds about two for setup.
-- Keep a PR's whole matrix within the account's 20 concurrent jobs; a change to the kernel or to `data/` fills them.
+- Keep a PR's whole matrix within the account's 20 concurrent jobs: all open PRs share them, and what goes beyond waits.
 - A file longer than a batch's share is split by topic.
 - Refresh the times from a run's log: `gh run view <run> --log | python3 tools/suite_times.py --update -`.
 
