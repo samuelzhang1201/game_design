@@ -1373,7 +1373,7 @@ msgid "council.template.concern_grain.cynical.0.text"
 msgstr "我们有 {value} 存粮。不管宫廷神父怎么说，祈祷可填不满粮仓。"
 
 msgid "council.template.concern_legitimacy.any.0.text"
-msgstr "陛下，有人在私下议论王冠本身。最好趁流言尚未坐实就加以回应。"
+msgstr "陛下，有人在私下议论王室本身。最好趁流言尚未坐大就加以回应。"
 
 msgid "council.template.concern_treasury.any.0.text"
 msgstr "国库里有 {value} 金，而我们的开支并不会随之缩减。"
@@ -1922,7 +1922,7 @@ msgid "council.template.outcome_levy_raise.any.0.text"
 msgstr "军士们在每一块草地上操练常备军。"
 
 msgid "council.template.outcome_spy_mission.any.0.text"
-msgstr "钱币在安静的房间里易手。"
+msgstr "金子在僻静的屋子里悄悄易手。"
 
 msgid "council.template.pitch_build_granary.any.0.text"
 msgstr "下令建一座粮仓。{tradeoff}"
@@ -2069,7 +2069,7 @@ msgid "council.trait.cynical.label"
 msgstr "世故"
 
 msgid "council.trait.cynical.notes"
-msgstr "对宗教事务漠不关心。更擅长现实政治。"
+msgstr "对宗教事务漠不关心。更懂权谋。"
 
 msgid "council.trait.disgraced.label"
 msgstr "蒙羞"
@@ -2117,7 +2117,7 @@ msgid "council.trait.honoured.label"
 msgstr "受勋"
 
 msgid "council.trait.honoured.notes"
-msgstr "获得重大公开赏赐后获得。约十年内逐渐消退。"
+msgstr "受到重大公开赏赐后获得。约十年内逐渐消退。"
 
 msgid "council.trait.humble.label"
 msgstr "谦逊"
@@ -2255,7 +2255,7 @@ msgid "council.trait.vigorous.label"
 msgstr "精力充沛"
 
 msgid "council.trait.vigorous.notes"
-msgstr "死亡几率降低。很可能比你好几代统治都活得长。"
+msgstr "死亡几率降低。很可能活过你之后的好几代国王。"
 
 msgid "council.trait.wrathful.label"
 msgstr "易怒"
