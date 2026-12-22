@@ -52,6 +52,11 @@ func to_dict() -> Dictionary:
 		"flags": flags.duplicate(),
 	}
 
+## A hash of every saved field, read in place (GameState.fingerprints).
+func fingerprint() -> int:
+	return hash([id, display_name, seat, category, family_name, kingdom, attributes, skills,
+		ideology, traits, opinion, opinion_log, attribute_log, flags])
+
 ## An independent copy: changing either leaves the other as it was.
 func clone() -> Character:
 	var c := Character.new()

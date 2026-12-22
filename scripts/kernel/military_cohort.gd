@@ -147,6 +147,13 @@ func to_dict() -> Dictionary:
 	return d
 
 
+## A hash of every saved field, read in place (GameState.fingerprints).
+func fingerprint() -> int:
+	return hash([id, unit_code, source_province, source_population_field, identity, family_name,
+		stage, initial, fit, wounded, captured_current, dead, released, person_id,
+		civilian_promises, extra, __named, __promised])
+
+
 func clone() -> MilitaryCohort:
 	var c := MilitaryCohort.new()
 	c.id = id
