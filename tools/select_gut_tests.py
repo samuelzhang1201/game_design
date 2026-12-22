@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Select functional GUT categories; expensive content requires an explicit request."""
 import argparse
+import ast
 from fnmatch import fnmatchcase
 import json
 import re
@@ -55,29 +56,54 @@ def not_game_input(path):
     return path in ('.github/pull_request_template.md', '.github/CODEOWNERS', '.gitignore') or path.startswith(('.superpowers/', '.claude/'))
 
 
-def comment_only_diff(base, cwd=ROOT):
-    """Treat source edits made only of comments/blank lines as documentation changes."""
-    paths = subprocess.check_output(
-        ['git', 'diff', '--name-only', base, '--'], cwd=cwd
-    ).decode().splitlines()
-    if not paths or any(Path(path).suffix not in {'.gd', '.py', '.sh', '.yml', '.yaml', '.toml'}
-                         for path in paths):
+# A string is matched before a comment, so a comment sign inside one is code: shader text held in a
+# GDScript string, or the path of an #include.
+GDSCRIPT = re.compile(r'''(?P<string>"""(?:\\.|[^\\])*?"""|\'{3}(?:\\.|[^\\])*?\'{3}|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\#[^\n]*''', re.DOTALL)
+SHADER = re.compile(r'''(?P<string>"(?:\\.|[^"\\\n])*")|//[^\n]*|/\*.*?\*/''', re.DOTALL)
+# Here only a line that holds nothing but a comment is told from code.
+WHOLE_LINE = re.compile(r'^[ \t]*\#(?!!)[^\n]*', re.MULTILINE)
+COMMENTS = {'.gd': GDSCRIPT, '.gdshader': SHADER, '.gdshaderinc': SHADER,
+            '.sh': WHOLE_LINE, '.yml': WHOLE_LINE, '.yaml': WHOLE_LINE, '.toml': WHOLE_LINE}
+
+
+def python_code(text):
+    """The syntax tree without its docstrings: the game never reads them."""
+    tree = ast.parse(text)
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) \
+                and ast.get_docstring(node, clean=False) is not None:
+            node.body[0].value.value = ''
+    return ast.dump(tree)
+
+
+def code_of(suffix, text):
+    """`text` without its comments and blank lines, line by line; a line break inside a string is kept."""
+    if suffix == '.py':
+        return python_code(text)
+
+    def replace(match):
+        string = match.groupdict().get('string')
+        return ' ' if string is None else string.replace('\n', '\0')
+    lines = COMMENTS[suffix].sub(replace, text).split('\n')
+    return [line.rstrip() for line in lines if line.strip()]
+
+
+def comments_only(path, base, cwd=ROOT):
+    """Whether `path` differs from `base` in its comments and blank lines alone."""
+    suffix, now = Path(path).suffix, Path(cwd, path)
+    if suffix != '.py' and suffix not in COMMENTS or not now.is_file():
         return False
-    diff = subprocess.check_output(
-        ['git', 'diff', '--no-renames', '--unified=0', base, '--'], cwd=cwd
-    ).decode(errors='replace')
-    changed = [line[1:].strip() for line in diff.splitlines()
-               if line.startswith(('+', '-')) and not line.startswith(('+++', '---'))]
-    return bool(changed) and all(not line or line.startswith(('#', '//', ';')) for line in changed)
+    before = subprocess.run(['git', 'show', f'{base}:{path}'], cwd=cwd, capture_output=True)
+    if before.returncode != 0:  # a new file
+        return False
+    try:
+        return code_of(suffix, before.stdout.decode()) == code_of(suffix, now.read_text(encoding='utf-8'))
+    except (SyntaxError, ValueError):  # not to be read: it counts as code
+        return False
 
 
 def gut_relevant_paths(base, cwd=ROOT):
-    paths = changed_paths(base, cwd)
-    if comment_only_diff(base, cwd):
-        return [path for path in paths if path in HARNESS_PATHS or (path.endswith('.md')
-                and path not in {'RANDOM_EVENTS.md'} and not path.startswith('game_story/'))
-                or not_game_input(path)]
-    return paths
+    return [path for path in changed_paths(base, cwd) if not comments_only(path, base, cwd)]
 
 
 def functional_categories():
