@@ -10215,7 +10215,7 @@ msgid_plural "ui.battle.cooldown"
 msgstr[0] "\n冷却：{n} 天。"
 
 msgid "ui.battle.current"
-msgstr "当前命令：{order}。阵形：{formation}。"
+msgstr "当前命令：{order}。"
 
 msgid "ui.battle.decision"
 msgstr "战场决断"
@@ -10962,9 +10962,6 @@ msgstr "家族声望"
 msgid "ui.report.field_officers"
 msgstr "战地军官"
 
-msgid "ui.report.formation"
-msgstr "阵形：{formation}"
-
 msgid "ui.report.head"
 msgstr "{place} — {days} 天（第 {from}–{to} 天）"
 
@@ -11007,8 +11004,8 @@ msgstr "{count} 人获释为平民。"
 msgid "ui.report.reported_regiment"
 msgstr "所报军团"
 
-msgid "ui.report.section.formation"
-msgstr "阵形与指挥"
+msgid "ui.report.section.command"
+msgstr "指挥"
 
 msgid "ui.report.section.outcome"
 msgstr "结果与家族关系"
@@ -12113,9 +12110,6 @@ msgstr "{task}，针对{target}"
 
 msgid "ui.war.folio.task_failed"
 msgstr "失败：{task} — {why}"
-
-msgid "ui.war.folio.task_formed"
-msgstr "以{formation}{task}"
 
 msgid "ui.war.folio.task_pending"
 msgstr "待送达：{task} — 信使在途。"

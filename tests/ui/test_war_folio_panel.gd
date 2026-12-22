@@ -557,6 +557,11 @@ func test_the_task_block_shows_only_on_a_battlefield() -> void:
 	assert_lte(panel.book_rect().size.x, 1280.0 * 0.30, "the block never widens the docked page")
 
 
+func test_a_task_line_names_no_formation() -> void:
+	assert_eq(panel._task_words({"task": "Hold the line", "target": "", "formation": "Wedge"}), "Hold the line",
+		"formations are retired: an older record's formation is not read out")
+
+
 func test_send_task_runs_the_quote_and_the_page_reads_it_pending() -> void:
 	var enemy := _on_battlefield()
 	panel.open_for(code)

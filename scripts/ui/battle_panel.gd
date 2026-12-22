@@ -80,7 +80,7 @@ func __label(rows: Dictionary, code: String) -> String:
 
 func _summary(battle: Dictionary) -> String:
 	if battle.is_empty(): return Words.say(session.kernel.data, session.kernel.state, "ui.battle.none")
-	var lines: PackedStringArray = [Words.say(session.kernel.data, session.kernel.state, "ui.battle.current", {"order": __label(session.kernel.data.battle_orders, String(battle.get("action", "hold"))), "formation": __label(session.kernel.data.battle_formations, String(battle.get("formation", "")))})]
+	var lines: PackedStringArray = [Words.say(session.kernel.data, session.kernel.state, "ui.battle.current", {"order": __label(session.kernel.data.battle_orders, String(battle.get("action", "hold")))})]
 	for unit: Dictionary in battle.get("units", []):
 		if not bool(unit.get("known", true)):
 			lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.battle.unit_unknown", {"who": unit["label"], "commander": unit["commander"]}))
