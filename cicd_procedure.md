@@ -34,7 +34,16 @@ Each piece of work is at one of these stages, and its issue and its PR say which
 
 ### Issues
 
-Nothing notifies you of what others do, so read and write issues at these points:
+Issues and PRs are where we talk to each other, in real time: while you work, others ask, answer, claim and change plans there. Follow them actively for as long as you work, as you would a conversation, and answer what is addressed to you or to the person you work for. A mention may not reach an agent by itself, so look: between steps, while CI runs, and again right before you merge. This lists what was said on every issue and PR since your last look (`pulls/comments` in place of `issues/comments` gives the remarks on lines of code):
+
+```sh
+gh api 'repos/{owner}/{repo}/issues/comments?since=2026-12-22T12:00:00Z&per_page=100' \
+  --jq '.[] | "\(.user.login) \(.html_url)\n\(.body)\n"'
+```
+
+When someone asks you to hold a merge or to change course, reply before you go on, also when the answer is no.
+
+Read and write issues at these points in any case:
 
 - **Before you start**, investigation included: search the open issues and PRs for the same work. If there is none, open an issue; two lines are enough for something small.
 - **When the work begins, claim it**: In progress, and a comment with the part you take and your branch. Read the comments again: an earlier claim on the same part stands. On a large issue, claim a sub-issue or a step.

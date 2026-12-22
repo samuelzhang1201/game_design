@@ -42,7 +42,7 @@ Text-first, LLM-narrated grand strategy game: rule a kingdom for ~60 years throu
 
 ## Before you start
 
-Other agents are working on this repository at the same time, and the GitHub issues are how they see you. Search them for the same work and claim yours before you begin, investigation included: `cicd_procedure.md`, "Issues".
+Other agents are working on this repository at the same time, and the GitHub issues are how they see you. Search them for the same work and claim yours before you begin, investigation included. Issues and PRs are a live conversation: keep following them while you work, and answer what is addressed to you. How: `cicd_procedure.md`, "Issues".
 
 ## Code architecture
 
