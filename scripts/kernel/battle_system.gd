@@ -465,13 +465,24 @@ static func combat_context(repo: DataRepository, state: GameState, battle: Dicti
 		if kind != "melee":
 			scale = int(repo.bal("battle_context_" + kind + "_permille"))
 	@warning_ignore("integer_division")
-	scale = scale * BattleRanged.incoming_permille(repo, state, battle, side, unit, active_round) / 1000
+	scale = scale * __hitting_permille(repo, battle, BattleRanged.incoming_permille(repo, state, battle, side, unit, active_round)) / 1000
 	for code: String in members:
 		for modifier: Dictionary in battle.get("event_modifiers", []):
 			if modifier.unit == code and int(modifier.until_day) >= state.absolute_day():
 				@warning_ignore("integer_division")
 				scale = scale * int(modifier.exposure_permille) / 1000
 	return {"kind": kind, "loss_permille": scale, "reason": Msg.make("battle.reason.casualties", {"phase": kind})}
+
+
+## The share of a side's foes that costs it men in a round, of `reaching`, the share that
+## reaches it. In a storm the men at the front are relieved all day by those behind them:
+## they do the work of battle_storm_press_permille times their number, never of more than
+## the whole force.
+static func __hitting_permille(repo: DataRepository, battle: Dictionary, reaching: int) -> int:
+	if String(battle.get("town", "")) == "":
+		return reaching
+	@warning_ignore("integer_division")
+	return maxi(reaching, mini(1000, reaching * int(repo.bal("battle_storm_press_permille")) / 1000))
 
 
 ## A battle's end, by its code: the key of its words.

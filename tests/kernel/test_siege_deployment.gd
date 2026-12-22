@@ -245,6 +245,30 @@ func test_the_columns_of_a_host_storm_together_and_take_the_town() -> void:
 	assert_eq(fallen.size(), 1, "the rout of its last defender takes the town")
 
 
+## In a storm the foes in reach cost a unit men as battle_storm_press_permille of their share,
+## never as more than all of them; the same battle in the field costs it their share alone.
+func test_a_storm_costs_more_men_than_a_field_battle() -> void:
+	EnemyAi.step_day(repo, s)
+	Play.place(repo, s, first, Play.town_m(repo, town) + Vector2i(15000, 0), ArmySystem.ORDER_GARRISON)
+	SiegeRecord.ensure_for(repo, s, host)["assault"] = 1
+	BattleContacts.prepare_day(repo, s)
+	var battle := BattleSystem.battle_of(s, guard)
+	assert_eq(String(battle.get("town", "")), town)
+	for side: String in BattleSystem.SIDES:
+		var code := String(battle[side][0])
+		var reaching := BattleRanged.incoming_permille(repo, s, battle, side, code)
+		assert_between(reaching, 1, 499, "only part of the foes reach it")
+		battle["town"] = ""
+		var field := int(BattleSystem.combat_context(repo, s, battle, side, code, true)["loss_permille"])
+		battle["town"] = town
+		assert_gt(field, 0)
+		repo.balance["battle_storm_press_permille"] = 2000
+		assert_almost_eq(int(BattleSystem.combat_context(repo, s, battle, side, code, true)["loss_permille"]), field * 2, 1)
+		repo.balance["battle_storm_press_permille"] = 1000000
+		assert_almost_eq(int(BattleSystem.combat_context(repo, s, battle, side, code, true)["loss_permille"]) * reaching,
+			field * 1000, 1000, "never more than the whole force")
+
+
 ## Every round of this test is tier `tier`.
 func _only_tier(tier: String) -> void:
 	for row: Dictionary in repo.battle_outcomes:
