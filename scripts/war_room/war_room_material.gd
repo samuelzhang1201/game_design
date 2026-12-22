@@ -1,7 +1,7 @@
 class_name WarRoomMaterial
 extends RefCounted
 ## The table material's uniforms, bound
-## at every lay from the palette and balance.csv; and the pieces' tin paint (§3).
+## at every lay from the palette and balance.csv; and the pieces' tin paint.
 
 const TIN := preload("res://scenes/war_room/materials/tin_miniature.tres")
 ## Tin shader uniform -> its balance key (the tin colour is war_palette's).

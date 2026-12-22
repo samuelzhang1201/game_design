@@ -76,7 +76,7 @@ func fits(sheets: Array) -> bool:
 
 ## The slot a toss onto `sheet` takes, -1 refused: a free marker when the box
 ## still fits; with none free, the newest marker is picked up again when the
-## box fits without it (one marker: it always moves, as before the tray).
+## box fits without it (one marker: it always moves).
 ## Nothing is changed; `place` puts it there.
 func toss_slot(sheet: int) -> int:
 	if slot_of(sheet) >= 0 or not _cells.has(sheet):

@@ -1,7 +1,7 @@
 class_name WarNear
 extends RefCounted
 ## The near look by the camera's distance: the contour interval steps down a
-## nice number at a time (200, 100, 50 m) and the fine print fades in. Pure.
+## nice number at a time (100, 50 m) and the fine print fades in. Pure.
 
 
 ## war_contour_m at war_fine_far_m and beyond; halved for each halving of the

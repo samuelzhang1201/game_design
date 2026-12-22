@@ -2,19 +2,17 @@
 """Run one art batch on the Windows desktop — and, when asked, part of it on the Mac
 at the same time — then lay every result on one comparison sheet.
 
-2026-10-13 (默认全部用desktop跑，mac只做为backup生图机器，或者我明确要求使用mac跑):
-the default --mac-share is 0, every image on the desktop. A split (the 2026-10-12 ruling,
-macbook 和 desktop 出图比例 20:80, 最后在一起比较分析) runs only when asked
-for the Mac: --mac-share 0.2.
+The default --mac-share is 0: every image on the desktop, the Mac being the backup
+machine. A split runs only when asked for the Mac: --mac-share 0.2 is the usual 20:80.
 
     python3 assets/imagegen/split_batch.py --ids K-01,V-35 --variants 3 --dry-run   # the plan only
     python3 assets/imagegen/split_batch.py --ids K-01,V-35 --variants 3 --tag knight
     python3 assets/imagegen/split_batch.py --ids K-01 --variants 5 --mac-share 0.2   # asked for the Mac
-    python3 assets/imagegen/split_batch.py --ids R-01 --variants 4 \
-        --prompts-file unit_ref_prompts.csv --style-file STYLE_CORE_unit_ref.txt   # passed through
+    python3 assets/imagegen/split_batch.py --ids W-41 --variants 4 \
+        --prompts-file war_piece_prompts.csv --style-file STYLE_CORE_war_piece.txt   # passed through
 
 The batch is every id x variant (seed + i) x model family (Z-Image, Qwen-Image-2512),
-so both models still run on every entry ([[art-image-pipeline]]). Z-Image never runs on
+so both models still run on every entry. Z-Image never runs on
 the Mac, so a Mac share is taken from the Qwen jobs, spread evenly over the ids and
 seeds; the desktop draws every Z-Image job and the rest of the Qwen ones. The desktop
 draws Qwen with --desk-qwen (qwen2512desk4, fp8 + Lightning 4 steps; qwen2512desk, the

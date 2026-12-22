@@ -27,7 +27,7 @@ HERE = Path(__file__).resolve().parent
 COMFY_WORKFLOWS = Path.home() / "ComfyUI-Installs/GameDev/ComfyUI/user/default/workflows"
 SAMPLE_ID = "I-04"
 
-# Overrides may carry two private keys besides the slot values: "model" picks
+# Overrides may carry three private keys besides the slot values: "model" picks
 # the sampler preset, "style" a STYLE_CORE file (its paired NEGATIVE follows)
 # and "id" the library row the sample prompt is built from.
 # name, template, preset / slot overrides, note

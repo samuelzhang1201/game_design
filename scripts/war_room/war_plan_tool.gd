@@ -60,7 +60,7 @@ func pick_kind(k: String) -> bool:
 
 
 ## A row's crayon: that side lit with NOTHING in hand — the side's select
-## stick (a click selects, a drag on open table boxes that side's pieces;).
+## stick (a click selects, a drag on open table boxes that side's pieces).
 ## The hand (no slot of its own): nothing in hand and no
 ## side lit (a drag pans) — also what the lit crayon, clicked again, drops to.
 func pick_stick(s: String, lit := false) -> void:
