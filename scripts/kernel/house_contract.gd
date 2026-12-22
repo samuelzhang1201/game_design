@@ -156,7 +156,8 @@ static func pay_in(repo: DataRepository, state: GameState, family: String, gold:
 	if family == MapManors.crown(state):
 		state.metrics["lord_gold"] = float(state.metrics.get("lord_gold", 0.0)) + float(gold)
 	elif has_purse(repo, state, family):
-		ensure(repo, state)
+		if not state.houses.has(family):
+			ensure(repo, state)
 		state.houses[family]["purse"] = int(state.houses[family]["purse"]) + gold
 
 ## Takes up to `gold` from a house's purse (has_purse), never below 0; returns
@@ -164,7 +165,8 @@ static func pay_in(repo: DataRepository, state: GameState, family: String, gold:
 static func pay_out(repo: DataRepository, state: GameState, family: String, gold: int) -> int:
 	if gold <= 0 or not has_purse(repo, state, family):
 		return 0
-	ensure(repo, state)
+	if not state.houses.has(family):
+		ensure(repo, state)
 	var took := mini(gold, int(state.houses[family]["purse"]))
 	state.houses[family]["purse"] = int(state.houses[family]["purse"]) - took
 	return took

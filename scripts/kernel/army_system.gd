@@ -32,8 +32,11 @@ static func ordered(repo: DataRepository, state: GameState, codes: Array) -> Arr
 			rank = 2
 		return "%d|%s|%02d|%s" % [rank, r.get("parent_code", ""),
 			int(arm_at.get(MapRegiments.regiment_arm(repo, r), 99)), c]
+	var keys: Dictionary = {}   # each unit's key once, not once a comparison
+	for c: String in codes:
+		keys[c] = key.call(c)
 	var out := codes.duplicate()
-	out.sort_custom(func(a: String, b: String) -> bool: return key.call(a) < key.call(b))
+	out.sort_custom(func(a: String, b: String) -> bool: return keys[a] < keys[b])
 	return out
 
 ## Equipment capacity is a preview, never the current personnel balance.
