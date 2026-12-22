@@ -4873,7 +4873,7 @@ msgid "data.icon.lord_gold.label"
 msgstr "你的金子"
 
 msgid "data.icon.lord_gold.tooltip"
-msgstr "你自己家族私库里的金子，与国库分开。你自己省份的庄园每月将其充实；用来在国内买下和建设庄园。"
+msgstr "你自己家族私库里的金子，与国库分开。你家族所领的庄园每月将其充实；用来在国内买下和建设庄园。"
 
 msgid "data.icon.lord_strategic.label"
 msgstr "你的战略物资"
@@ -5143,7 +5143,7 @@ msgid "data.icon.treasury.label"
 msgstr "国库金"
 
 msgid "data.icon.treasury.tooltip"
-msgstr "国库里的金子 — 属于王国，不属于你的家族。王国税收中的王室份额将其充实；俸禄、宫廷和你的命令将其耗空；购买境外土地只能用它。"
+msgstr "国库里的金子 — 属于王国，不属于你的家族。王国各家族上缴的税将其充实；俸禄、宫廷和你的命令将其耗空；购买境外土地只能用它。"
 
 msgid "data.icon.unrest.label"
 msgstr "动荡"
@@ -8352,6 +8352,30 @@ msgstr "不设防"
 msgid "map.town_works.walls"
 msgstr "城墙"
 
+msgid "map.unit_type.archers.label"
+msgstr "弓兵"
+
+msgid "map.unit_type.artillery.label"
+msgstr "火炮"
+
+msgid "map.unit_type.axemen.label"
+msgstr "斧兵"
+
+msgid "map.unit_type.cavalry.label"
+msgstr "骑兵"
+
+msgid "map.unit_type.fleet.label"
+msgstr "舰队"
+
+msgid "map.unit_type.heavy_infantry.label"
+msgstr "重步兵"
+
+msgid "map.unit_type.infantry.label"
+msgstr "步兵"
+
+msgid "map.unit_type.militia.label"
+msgstr "民兵"
+
 msgid "model.text"
 msgstr "{text}"
 
@@ -10710,6 +10734,9 @@ msgstr "{name} · {status} · {worked} / {days} 天"
 msgid "ui.recruit.quote"
 msgstr "{gold} 金 · 一次付清\n{people} 人：平民 {commoners} · 贵族士兵 {nobles} · 含统领 {commander}\n粮食：每月 {food} · 每天 {daily}\n军饷：每月 {wages} 金\n战斗素质 {power_tenths}% · 纪律 {discipline_tenths}%\n集结：有效工期 {days} 天 · 若不中断，最早{date}\n此次购买不含粮食。"
 
+msgid "ui.recruit.reinforce"
+msgstr "补员 · {regiment}"
+
 msgid "ui.recruit.rural"
 msgstr "乡村居民"
 
@@ -12581,7 +12608,7 @@ msgid "world.month.crown_strategic"
 msgstr "王室所得的王国战略物资份额"
 
 msgid "world.month.crown_tax"
-msgstr "王室所得的王国税收份额"
+msgstr "王国各家族上缴的税"
 
 msgid "world.month.drills_lapse"
 msgstr "操练荒废"
@@ -12605,7 +12632,7 @@ msgid "world.month.lord_strategic"
 msgstr "你自己省份的战略物资"
 
 msgid "world.month.lord_tax"
-msgstr "你自己省份的税收"
+msgstr "你家族所领庄园的税收"
 
 msgid "world.month.lords_in_residence"
 msgstr "领主常驻"
