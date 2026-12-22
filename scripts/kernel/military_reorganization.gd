@@ -52,6 +52,9 @@ static func _reconcile(repo: DataRepository, state: GameState) -> Dictionary:
 	codes.sort()
 	var deferred: Array = []
 	var changed := false
+	# The ground held and the officers spoken for, found at the first split and kept up by each.
+	var taken := {}
+	var serving := {}
 	var pending := RecruitmentSystem.pending_new_units(repo, state)
 	if pending.has("error"): return {"status": "error", "error": pending.error}
 	var pending_codes: Array = pending.units.keys()
@@ -101,10 +104,13 @@ static func _reconcile(repo: DataRepository, state: GameState) -> Dictionary:
 		if _frozen(state, code):
 			deferred.append(code)
 			continue
+		if taken.is_empty():
+			taken = ArmyGround.held_taken(repo, state, "")
+			serving = Commanders.serving(state)
 		var targets := ArmySplit.halves(living, cap)
 		var paths: Array[String] = []
 		collect_paths(living, cap, "", paths)
-		var error: Variant = _split(repo, state, code, targets, paths, validation.parts, mapping, cohorts)
+		var error: Variant = _split(repo, state, code, targets, paths, validation.parts, mapping, cohorts, taken, serving)
 		if not Msg.is_blank(error):
 			return {"status": "error", "error": error}
 		ArmyGroups.leave(repo, state, code, Msg.make("army.group.reason.split_by_cap"))
@@ -190,8 +196,11 @@ static func collect_paths(living: int, cap: int, path: String, out: Array[String
 	collect_paths(living - small, cap, path + "0", out)
 	collect_paths(small, cap, path + "1", out)
 
+## `taken` is the ground every unit holds (ArmyGround.held_taken) and `serving` the officers spoken
+## for (MilitaryCommanders.serving); both hold for the state after the split when it returns.
 static func _split(repo: DataRepository, state: GameState, code: String, targets: Array[int],
-		paths: Array[String], parts: Array, mapping: Dictionary, cohort_mapping: Dictionary) -> Variant:
+		paths: Array[String], parts: Array, mapping: Dictionary, cohort_mapping: Dictionary,
+		taken: Dictionary, serving: Dictionary) -> Variant:
 	var parent: Dictionary = state.army_roster[code]
 	var arm := MapRegiments.regiment_arm(repo, parent)
 	var units: Array = []
@@ -211,7 +220,7 @@ static func _split(repo: DataRepository, state: GameState, code: String, targets
 				or point.y > float(repo.map_info.get("height", 0)) or MapEconomy.contains_land(repo, point):
 			return Msg.diag("military_reorganization.saved_fleet_no_legal_water", {"detail": code})
 		arm = "fleet"
-	var taken := ArmyGround.held_taken(repo, state, "")
+	var camps: Array[Vector2i] = []   # held for this split alone, by the parent's arm
 	var centre := ArmyGround.town_point_m(repo, town) if town != "" else at
 	for i: int in children.size():
 		var unit := parent.duplicate(true)
@@ -228,6 +237,7 @@ static func _split(repo: DataRepository, state: GameState, code: String, targets
 				if point == ArmyGround.NONE:
 					return Msg.diag("military_reorganization.no_legal_neighboring_camp", {"detail": String(children[i])})
 				ArmyGround.take(taken, point, ArmyGround.arm_radius(repo, arm))
+				camps.append(point)
 			ArmySplit.put(repo, unit, point)
 			unit.camp_town = town if not battle else ""
 		units.append(unit)
@@ -254,7 +264,7 @@ static func _split(repo: DataRepository, state: GameState, code: String, targets
 	if not Msg.is_blank(error): return error
 	for i: int in children.size():
 		state.army_roster[children[i]] = units[i]
-	error = _appoint(repo, state, children, cohort_mapping)
+	error = _appoint(repo, state, children, cohort_mapping, serving)
 	if not Msg.is_blank(error): return error
 	for field: String in ["regiments", "foes", "supply_lines"]:
 		var table: Dictionary = state.get(field)
@@ -294,6 +304,12 @@ static func _split(repo: DataRepository, state: GameState, code: String, targets
 	error = _projects(repo, state, code, children, targets, cohort_mapping)
 	if not Msg.is_blank(error): return error
 	mapping[code] = children
+	for point: Vector2i in camps:
+		ArmyGround.give_back(taken, point, ArmyGround.arm_radius(repo, arm))
+	if not naval:
+		ArmyGround.give_back(taken, at, ArmyGround.unit_radius(repo, parent))
+	for child: String in children:
+		ArmyGround.take_unit(repo, state, taken, state.army_roster[child])
 	return ""
 
 static func _personnel(state: GameState, code: String, children: Array, targets: Array[int],
@@ -389,9 +405,8 @@ static func _personnel(state: GameState, code: String, children: Array, targets:
 ## Each split-off leaf takes a free officer of its realm qualified for its arm
 ## (`MilitaryCommanders.pick`). He is one of the leaf's own fit people named — a noble's place
 ## before a commoner's, by cohort ID — so no head is added. No free officer, or no fit person,
-## leaves the leaf vacant.
-static func _appoint(repo: DataRepository, state: GameState, children: Array, mapping: Dictionary) -> Variant:
-	var taken := Commanders.serving(state)
+## leaves the leaf vacant. `taken`: the officers spoken for; those named here join them.
+static func _appoint(repo: DataRepository, state: GameState, children: Array, mapping: Dictionary, taken: Dictionary) -> Variant:
 	for i: int in range(1, children.size()):
 		var child: String = children[i]
 		var unit: Dictionary = state.army_roster[child]

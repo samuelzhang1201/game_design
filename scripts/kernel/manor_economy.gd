@@ -71,12 +71,14 @@ static func rates_of(repo: DataRepository, state: GameState, province: String) -
 ## tariff_rate x tariff_per_sales_tax / 100); a town's lines are the pack's
 ## production rows for its burg, each x growth x (1 + Σ output_bonus).
 ## The rates are the manor's province's in force (`rates_of`); a caller that
-## walks a province's manors passes them as `rates`, resolved once.
+## walks a province's manors passes them as `rates`, resolved once, and each
+## manor's `people` from the province's table (MapManors.people_table).
 static func line_of(repo: DataRepository, state: GameState, cell: int, tick: int,
-		rates := Vector2i(-1, -1)) -> Dictionary:
+		rates := Vector2i(-1, -1), people := -1) -> Dictionary:
 	if rates.x < 0:
 		rates = rates_of(repo, state, MapManors.province_of(repo, cell, state))
-	var people := MapManors.people_of(repo, state, cell)
+	if people < 0:
+		people = MapManors.people_of(repo, state, cell)
 	var tax := int(roundf(float(people) / 1000.0 * repo.bal("manor_tax_per_1000")
 		* float(rates.x) / repo.bal("tax_rate_base")
 		* (1.0 + ManorBuildings.building_bonus(repo, state, cell, "tax_bonus"))))

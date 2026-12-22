@@ -253,8 +253,9 @@ static func output_of_provinces(repo: DataRepository, provinces: Array, state: G
 				totals[good] = float(totals.get(good, 0.0)) + float(per_province[province][good])
 			continue
 		var rates := ManorEconomy.rates_of(repo, state, province)
+		var people := MapManors.people_table(repo, state, province)
 		for cell: int in MapManors.manors_of_province(repo, province, state):
-			var units: Dictionary = ManorEconomy.line_of(repo, state, cell, state.tick, rates)["units"]
+			var units: Dictionary = ManorEconomy.line_of(repo, state, cell, state.tick, rates, int(people.get(cell, 0)))["units"]
 			for good: String in units:
 				totals[good] = float(totals.get(good, 0.0)) + float(units[good])
 	var out: Array = []
