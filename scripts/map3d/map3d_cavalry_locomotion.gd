@@ -19,7 +19,7 @@ const Provider = preload("res://scripts/map3d/map3d_pivot_provider.gd")
 const Kernel = preload("res://scripts/map3d/map3d_cavalry_pivot.gd")
 const Limb = preload("res://scripts/map3d/map3d_cavalry_pivot_math.gd")
 const PLAN_PATH: String = "res://assets/3D/units/cavalry/cavalry_pivot_plan.json"
-const BOUND: StringName = &"cavalry_pivot_bound"  # the skeleton's meta that keeps its binding (bind)
+const BOUND: StringName = &"cavalry_pivot_bound"  # the mesh's and skeleton's meta that keeps the binding (bind)
 
 static var _plan: Dictionary = {}
 
@@ -27,7 +27,7 @@ static var _plan: Dictionary = {}
 ## One phase of a `turn_udeg` pivot: {ok, reason, pose: {bone: local Transform3D}}. Exactly
 ## Map3DRoyalPivot.sample on this binding, but what does not change with the phase (the MARCH pose,
 ## the hoof contacts, the kernel's validation of rest, entry, exit and contacts) is prepared once per
-## (figure, turn) by `prepared`, so a frame only blends and solves its phase.
+## (model, turn) by `prepared`, so a frame only blends and solves its phase.
 static func solve(player: AnimationPlayer, skeleton: Skeleton3D, clip: String, turn_udeg: int,
 		phase: float) -> Dictionary:
 	if clip != ("PIVOT_RIGHT" if turn_udeg > 0 else "PIVOT_LEFT"):
@@ -59,8 +59,8 @@ static func solve(player: AnimationPlayer, skeleton: Skeleton3D, clip: String, t
 	return {"ok": true, "reason": "", "pose": out.locals}
 
 
-## The phase-independent part of a `turn_udeg` pivot for this figure, built once and kept (at most
-## 64 turns a figure; the consumer's turns are few): {march, rider, horse_w, rider_w, op, kernel}.
+## The phase-independent part of a `turn_udeg` pivot for this model, built once and kept (at most
+## 64 turns a model; the consumer's turns are few): {march, rider, horse_w, rider_w, op, kernel}.
 static func prepared(player: AnimationPlayer, skeleton: Skeleton3D, bound: Dictionary, turn_udeg: int) -> Dictionary:
 	var turns: Dictionary = bound.turns
 	if not turns.has(turn_udeg):
@@ -118,7 +118,7 @@ static func plan() -> Dictionary:
 
 
 ## {ok, reason, rest, patches, stand, turns}: the kernel rest, hoof patches and seated stand of this
-## figure, built once per skeleton and kept on it (meta BOUND), so it is freed with the figure.
+## figure's model, built once and kept on the model's mesh as Map3DRoyalPivot.bind keeps its own.
 static func bind(player: AnimationPlayer, skeleton: Skeleton3D) -> Dictionary:
 	if not skeleton.has_meta(BOUND):
 		var meshes: Array[Node] = skeleton.find_children("*", "MeshInstance3D", true, false)
@@ -130,6 +130,9 @@ static func bind(player: AnimationPlayer, skeleton: Skeleton3D) -> Dictionary:
 				mesh = node
 		if mesh == null:
 			return {"ok": false, "reason": "cavalry figure has no skinned body mesh"}
+		if mesh.mesh.has_meta(BOUND):
+			skeleton.set_meta(BOUND, mesh.mesh.get_meta(BOUND))
+			return skeleton.get_meta(BOUND)
 		var rest: Dictionary = Horse.rest_of(skeleton, mesh.skin, landmarks(skeleton, mesh.skin))
 		var hooves: Dictionary = Horse.patches(mesh, plan())
 		skeleton.reset_bone_poses()  # STANDBY too keys only some channels: seek it from the rest pose
@@ -140,6 +143,7 @@ static func bind(player: AnimationPlayer, skeleton: Skeleton3D) -> Dictionary:
 		var stand: Dictionary = Horse.seat(rest, Provider.locals(player, skeleton, stand_clip, stand_at, rest.bones), hooves)
 		if stand.is_empty():
 			return {"ok": false, "reason": "cavalry stand could not be seated"}
-		skeleton.set_meta(BOUND, {"ok": true, "reason": "", "rest": rest, "patches": hooves, "stand": stand,
+		mesh.mesh.set_meta(BOUND, {"ok": true, "reason": "", "rest": rest, "patches": hooves, "stand": stand,
 			"turns": {}})
+		skeleton.set_meta(BOUND, mesh.mesh.get_meta(BOUND))
 	return skeleton.get_meta(BOUND)

@@ -34,8 +34,8 @@ const TURN_AXIS: Vector3 = Vector3(0.0, -1.0, 0.0)
 const _ZERO: Transform3D = Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO)
 
 static var _plan: Dictionary = {}
-const BOUND: StringName = &"royal_pivot_bound"  # the skeleton's meta that keeps its binding (bind)
-const CONTACT_CACHE: int = 64  # turns whose contact plans a figure keeps (cleared whole when full)
+const BOUND: StringName = &"royal_pivot_bound"  # the mesh's and skeleton's meta that keeps the binding (bind)
+const CONTACT_CACHE: int = 64  # turns whose contact plans a model keeps (cleared whole when full)
 
 
 ## One phase of a `turn_udeg` pivot: {ok, reason, pose: {bone: local Transform3D}}.
@@ -60,8 +60,8 @@ static func solve(player: AnimationPlayer, skeleton: Skeleton3D, clip: String, t
 	return {"ok": true, "reason": "", "pose": out.locals}
 
 
-## The phase-independent part of a `turn_udeg` pivot for this figure, built once and kept (at most
-## CONTACT_CACHE turns a figure): {march, op, kernel} (Map3DCavalryPivot.prepare of the turn's contact plan).
+## The phase-independent part of a `turn_udeg` pivot for this model, built once and kept (at most
+## CONTACT_CACHE turns a model): {march, op, kernel} (Map3DCavalryPivot.prepare of the turn's contact plan).
 ## The import drops the constant Saddle, Sword and Chest tracks from every clip but the PIVOTs, so a
 ## MARCH seek leaves those bones as the figure last showed them. From the rest pose, seek the turn's
 ## pivot clip first, so the cached MARCH pose never depends on the pose the figure showed before.
@@ -221,43 +221,53 @@ static func rest_of(skeleton: Skeleton3D, skin: Skin, landmarks: Dictionary) -> 
 
 
 ## A hoof's patch: its body vertices (weight share over PLAN.patch_share on the hoof bone) within
-## PLAN.patch_band_m of their lowest at rest, with their packed skin, bound to bone names.
+## PLAN.patch_band_m of their lowest at rest, with their packed skin, bound to bone names. The
+## surfaces are read once for all four hooves, and only a vertex that names the hoof is looked at.
 static func patches(mesh: MeshInstance3D, profile: Dictionary) -> Dictionary:
 	var names: Array[String] = []
 	var binds: Array[Transform3D] = []
 	for i: int in mesh.skin.get_bind_count():
 		names.append(mesh.skin.get_bind_name(i))
 		binds.append(mesh.skin.get_bind_pose(i))
+	var surfaces: Array = range(mesh.mesh.get_surface_count()).map(mesh.mesh.surface_get_arrays)
 	var out: Dictionary = {}
 	for hoof: String in HOOVES:
+		var hoof_bind: int = names.find(hoof)
 		var rows: Array = []
-		for surface: int in mesh.mesh.get_surface_count():
-			var arrays: Array = mesh.mesh.surface_get_arrays(surface)
+		for arrays: Array in surfaces:
 			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 			var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
 			var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
 			@warning_ignore("integer_division")
 			var width: int = bones.size() / vertices.size()
-			for v: int in vertices.size():
+			var at: int = bones.find(hoof_bind)
+			while at >= 0:
+				@warning_ignore("integer_division")
+				var v: int = at / width
 				var share: float = 0.0
-				var row: Dictionary = {"v": vertices[v], "bones": [], "weights": [], "binds": []}
-				for k: int in width:
-					var w: float = weights[v * width + k]
-					if w == 0.0:
-						continue
-					var bind_xf: int = bones[v * width + k]
-					share += w if names[bind_xf] == hoof else 0.0
-					row.bones.append(names[bind_xf])
-					row.weights.append(w)
-					row.binds.append(binds[bind_xf])
+				for k: int in range(v * width, (v + 1) * width):
+					share += weights[k] if bones[k] == hoof_bind else 0.0
 				if share > float(profile.patch_share):
-					rows.append(row)
+					rows.append(_row(vertices[v], v * width, width, bones, weights, names, binds))
+				at = bones.find(hoof_bind, (v + 1) * width)
 		var low: float = INF
 		for row: Dictionary in rows:
 			low = minf(low, row.v.y)
 		var band: float = float(profile.patch_band_m)
 		out[hoof] = rows.filter(func(row: Dictionary) -> bool: return row.v.y <= low + band)
 	return out
+
+
+## A patch vertex with its packed skin: the `width` influences from `at`, those of no weight left out.
+static func _row(vertex: Vector3, at: int, width: int, bones: PackedInt32Array, weights: PackedFloat32Array,
+		names: Array[String], binds: Array[Transform3D]) -> Dictionary:
+	var row: Dictionary = {"v": vertex, "bones": [], "weights": [], "binds": []}
+	for k: int in range(at, at + width):
+		if weights[k] != 0.0:
+			row.bones.append(names[bones[k]])
+			row.weights.append(weights[k])
+			row.binds.append(binds[bones[k]])
+	return row
 
 
 ## The lowest skinned patch vertex (skeleton space, y up) under bone globals.
@@ -310,19 +320,24 @@ static func plan() -> Dictionary:
 
 
 ## {ok, reason, rest, patches, stand}: the kernel rest, hoof patches and seated stand of this
-## figure, built once per skeleton and kept on it (meta BOUND), so it is freed with the figure.
+## figure's model. Built once and kept on the model's mesh (meta BOUND): every figure of a model has
+## the same mesh, skeleton and clips, so they share it, and it is freed with the mesh.
 static func bind(player: AnimationPlayer, skeleton: Skeleton3D) -> Dictionary:
 	if not skeleton.has_meta(BOUND):
 		var meshes: Array[Node] = skeleton.find_children("*", "MeshInstance3D", true, false)
 		if meshes.size() != 1:
 			return {"ok": false, "reason": "royal figure must have one skinned mesh"}
 		var mesh: MeshInstance3D = meshes[0]
+		if mesh.mesh.has_meta(BOUND):
+			skeleton.set_meta(BOUND, mesh.mesh.get_meta(BOUND))
+			return skeleton.get_meta(BOUND)
 		var rest: Dictionary = rest_of(skeleton, mesh.skin, load(SOURCE).landmarks)
 		var hooves: Dictionary = patches(mesh, plan())
 		skeleton.reset_bone_poses()  # STANDBY too lacks the constant tracks (prepared)
 		var stand: Dictionary = seat(rest, Provider.locals(player, skeleton, "STANDBY", 0.0, rest.bones), hooves)
 		if stand.is_empty():
 			return {"ok": false, "reason": "royal stand could not be seated"}
-		skeleton.set_meta(BOUND, {"ok": true, "reason": "", "rest": rest, "patches": hooves, "stand": stand,
+		mesh.mesh.set_meta(BOUND, {"ok": true, "reason": "", "rest": rest, "patches": hooves, "stand": stand,
 			"riders": {}, "turns": {}})
+		skeleton.set_meta(BOUND, mesh.mesh.get_meta(BOUND))
 	return skeleton.get_meta(BOUND)
