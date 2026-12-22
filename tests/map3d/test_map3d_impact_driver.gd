@@ -32,21 +32,22 @@ func _anim() -> AnimationPlayer:
 	return anim
 
 
-func _fig(code: String, xz: Vector2) -> Dictionary:
-	return {"key": "%s:0" % code, "code": code, "slot": 0, "anim": _anim(), "child": Fixture.figure(null),
-		"xz": xz, "h": 2.0, "art": ART, "piece": Fixture.battle(null)}
+func _fig(code: String, xz: Vector2) -> Map3DDuellist:
+	var f := Fixture.duellist(code, 0, xz, ART, Fixture.figure(null, [_anim()]))
+	f.h = 2.0
+	return f
 
 
-func _battle(a: Array, b: Array) -> Array:
-	return [{"id": 1, "rounds": 1, "across": Vector2(1, 0), "a": a, "b": b}]
+func _battle(a: Array, b: Array) -> Array[Map3DDuelPairing.Fight]:
+	return Fixture.fights(a, b)
 
 
 func _speeds(a: Array, b: Array) -> Array:
-	return [(a[0]["anim"] as AnimationPlayer).speed_scale, (b[0]["anim"] as AnimationPlayer).speed_scale]
+	return [a[0].anim.speed_scale, b[0].anim.speed_scale]
 
 
 ## Runs until the turn's contact (8 frames: t 0.5); returns that frame's impacts.
-func _to_contact(driver: Map3DDuelDriver, a: Array, b: Array, tune := TUNE) -> Array:
+func _to_contact(driver: Map3DDuelDriver, a: Array, b: Array, tune := TUNE) -> Array[Map3DDuelBout.Blow]:
 	for i in 7:
 		driver.run(_battle(a, b), DT, true, tune)
 		assert_eq(driver.take_impacts(), [], "no impact before contact (frame %d)" % i)
@@ -80,12 +81,12 @@ func test_a_struck_figure_is_never_moved() -> void:
 		tune["hit"] = hit
 		var driver := Map3DDuelDriver.new()
 		var impacts := _to_contact(driver, a, b, tune)
-		assert_eq(String(impacts[0]["kind"]), "HIT" if hit > 0.0 else "BLOCK")
-		assert_eq((b[0]["anim"] as AnimationPlayer).current_animation, String(impacts[0]["kind"]), "it answers with its clip")
+		assert_eq(impacts[0].kind, "HIT" if hit > 0.0 else "BLOCK")
+		assert_eq(b[0].anim.current_animation, impacts[0].kind, "it answers with its clip")
 		var stand := Map3DDuelMelee.aimed(b[0])
 		for i in 10:
 			driver.run(_battle(a, b), DT, true, tune)
-			assert_false((b[0]["child"] as Map3DPiece).figure.steps.reach_offset != Vector2.ZERO, "and is not moved (frame %d)" % i)
+			assert_false(b[0].child.figure.steps.reach_offset != Vector2.ZERO, "and is not moved (frame %d)" % i)
 			assert_eq(Map3DDuelMelee.aimed(b[0]), stand, "nor stepped (frame %d)" % i)
 
 
@@ -95,9 +96,9 @@ func test_contact_emits_one_impact() -> void:
 	var driver := Map3DDuelDriver.new()
 	var impacts := _to_contact(driver, a, b)
 	assert_eq(impacts.size(), 1)
-	assert_eq(String(impacts[0]["kind"]), "HIT", "the reply's kind")
-	assert_eq(String(impacts[0]["striker"]["key"]), "A:0")
-	assert_eq(String(impacts[0]["struck"]["key"]), "B:0")
+	assert_eq(impacts[0].kind, "HIT", "the reply's kind")
+	assert_eq(impacts[0].striker.key, "A:0")
+	assert_eq(impacts[0].struck.key, "B:0")
 	assert_almost_eq((impacts[0]["at"] as Vector3).y, 1.2, 0.0001, "chest high: 0.6 of a figure height")
 	assert_almost_eq((impacts[0]["at"] as Vector3).z, 0.0, 0.5, "between the two")
 	var more := 0
@@ -120,8 +121,8 @@ func test_the_strike_is_told_swing_lead_before_its_contact() -> void:
 	driver.run(_battle(a, b), DT, true, tune)
 	var swings := driver.sound.swings
 	assert_eq(swings.size(), 1)
-	assert_eq(String(swings[0]["kind"]), "SWING")
-	assert_eq(String(swings[0]["striker"]["key"]), "A:0", "the striker's, not the struck figure's")
+	assert_eq(swings[0].kind, "SWING")
+	assert_eq(swings[0].striker.key, "A:0", "the striker's, not the struck figure's")
 	assert_eq(driver.take_impacts(), [], "before the blow meets")
 	for i in 12:  # through the contact and the rest of the turn
 		driver.run(_battle(a, b), DT, true, tune)
@@ -174,11 +175,11 @@ func test_a_battle_ending_mid_impact_restores_the_figures() -> void:
 	_to_contact(driver, a, b)
 	driver.run(_battle(a, b), DT, true, TUNE)
 	assert_eq(_speeds(a, b), [0.0, 0.0], "held")
-	(b[0]["child"] as Map3DPiece).figure.steps.reach_offset = Vector2(0.3, 0.0)  # stepped to its blow's reach
+	b[0].child.figure.steps.reach_offset = Vector2(0.3, 0.0)  # stepped to its blow's reach
 	var placed := driver.run([], DT, true, TUNE)
 	assert_eq(_speeds(a, b), [1.0, 1.0], "no figure stays frozen")
-	assert_false((b[0]["child"] as Map3DPiece).figure.steps.reach_offset != Vector2.ZERO, "nor left at its reach")
-	assert_false((a[0]["child"] as Map3DPiece).figure.steps.reach_offset != Vector2.ZERO)
+	assert_false(b[0].child.figure.steps.reach_offset != Vector2.ZERO, "nor left at its reach")
+	assert_false(a[0].child.figure.steps.reach_offset != Vector2.ZERO)
 	assert_true("B" in placed)
 
 

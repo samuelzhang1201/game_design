@@ -1,6 +1,5 @@
-// The woods as PHOTOGRAPHS (树木一旦把标尺拉到20km以下就非常丑非常假
-// — the critic: smooth CG crowns on the aerial ground break "one world, one
-// medium"). Every crown of a clump (Map3DTreeMesh.cards) is one card turned
+// The woods as PHOTOGRAPHS: smooth CG crowns on the aerial ground read as fake below a
+// 20 km scale and break "one world, one medium". Every crown of a clump (Map3DTreeMesh.cards) is one card turned
 // to face the camera about its own centre, wearing a cut-out aerial
 // photograph of a real tree from the crown atlas; it is lit as a soft sphere
 // so the sun still turns it, moves in the wind, and casts the crown's own

@@ -53,7 +53,7 @@ const RIVER_FROM_SEA := {"mouth_water": "sea_near", "sky": "sky", "nat_mouth": "
 ## Map3DLayerSea.pack_params) — the editor writes them into the river's .tres
 ## with their defaults whenever it saves it.
 const CODE_OWNED_PREFIX := {"water_river": "sea_"}
-## Key prefixes that left balance.csv / terrain_palette.csv for the editor.
+## Key prefixes of looks the editor owns: none belongs in balance.csv or terrain_palette.csv.
 const GONE := ["map3d_sun_", "map3d_env_", "map3d_fog_", "map3d_ambient_", "map3d_sea_",
 	"map_sea_band_", "map3d_sky", "map3d_border_band", "map3d_border_halo", "map3d_border_width",
 	"map3d_seam", "map3d_hover_border", "map3d_selection_width", "map3d_selection_seam",

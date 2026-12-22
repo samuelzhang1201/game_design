@@ -1,6 +1,6 @@
 extends GutTest
 ## MilitaryIndex (person -> cohort ids) and MilitaryCommanders.pick's officer
-## order memo (#490, M2): derived, never saved, always the answer a scan gives.
+## order memo: derived, never saved, always the answer a scan gives.
 
 const Corpus := preload("res://tests/state_corpus.gd")
 const SuiteData := preload("res://tests/suite_data.gd")

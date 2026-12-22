@@ -8,9 +8,6 @@ extends RefCounted
 const SIDES := {"n": "↑", "s": "↓", "e": "→", "w": "←"}
 
 
-## Dress the chart quad: its size from the map's ratio, the picture, and the
-## graticule's column letters along its NEAR (south) edge, the margin nearest the officer, and row
-## numbers down its west edge (v2 B: 76 sheet ids crowded the chart unread).
 ## The wall map on the north wall:
 ## its quad's size is the scene's (the rods hold it); the picture is the pack's
 ## continent on parchment, `war_wall_map_px` across.
@@ -24,6 +21,9 @@ static func build_wall_map(node: MeshInstance3D, repo: DataRepository) -> void:
 	node.material_override = mat
 
 
+## Dress the chart quad: its size from the map's ratio, the picture, and the
+## graticule's column letters along its NEAR (south) edge, the margin nearest the officer, and row
+## numbers down its west edge.
 static func build_chart(chart: MeshInstance3D, repo: DataRepository, font: Font) -> void:
 	var w := float(repo.map_info.get("width", "1"))
 	var h := float(repo.map_info.get("height", "1"))
@@ -87,8 +87,6 @@ static func map_size(chart: MeshInstance3D) -> Vector2:
 	return (chart.mesh as QuadMesh).size - Vector2.ONE * 2.0 * float(chart.get_meta("margin_m", 0.0))
 
 
-## The sheet under a screen px on the chart, -1 off it. `screen_px` is already
-## in the viewport's own px (the view multiplies its window scale in).
 ## The chart UV (0..1 across the map, v down) under a screen px, (-1, -1) off
 ## its plane or behind the camera.
 static func chart_uv(chart: MeshInstance3D, camera: Camera3D, screen_px: Vector2) -> Vector2:
@@ -105,6 +103,8 @@ static func chart_uv(chart: MeshInstance3D, camera: Camera3D, screen_px: Vector2
 	return Vector2(hit.x / size.x + 0.5, 0.5 - hit.y / size.y)
 
 
+## The sheet under a screen px on the chart, -1 off it. `screen_px` is already
+## in the viewport's own px (the view multiplies its window scale in).
 static func pick_chart(chart: MeshInstance3D, camera: Camera3D, repo: DataRepository, screen_px: Vector2) -> int:
 	var uv := chart_uv(chart, camera, screen_px)
 	return -1 if uv.x < 0.0 else WarIndexChart.sheet_at_uv(repo, uv)

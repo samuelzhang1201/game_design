@@ -1,10 +1,10 @@
 class_name MapDetailPanel
 extends PanelContainer
-## The fact card for what the player clicked on the map. Towns and the
-## player's own provinces get a CARD after Azgaar's burg editor — heraldry, a
-## field grid, feature and goods glyphs, wealth and treasury, and a preview
-## of the map around the place; other objects (kingdoms, roads, rivers,
-## points of interest, regiments, foreign provinces) get their lines. ASK THE
+## The fact card for what the player clicked on the map. Towns, provinces,
+## manors, regiments, couriers, houses and realms get a CARD — heraldry,
+## fields under their headings, features, goods and purses, and a preview
+## of the map around a place; other objects (kingdoms, roads, rivers,
+## points of interest) get their lines. ASK THE
 ## COUNCIL and CLOSE below. Content comes from MapObjects; this renders.
 ##
 ## It lives in the screen's LEFT column (the left
@@ -18,8 +18,7 @@ var session: Session
 
 signal ask_requested(text: String)
 signal closed
-## A regiment's card's THE HOST button (the MILITARY tab is
-## gone and the host overview opens from a regiment): the screen puts the
+## A regiment's card's THE HOST button: the screen puts the
 ## MilitaryPanel in the left column.
 signal host_requested
 ## A row of a LEDGER instance list was chosen (show_list).
@@ -33,7 +32,7 @@ const PREVIEW_SIZE := Vector2(208, 118)
 ## How much of the world the preview shows, in native map px.
 const PREVIEW_SPAN := Vector2(90, 51)
 
-## Screens with an input box turn this on; the day run has none.
+## Screens with an input box turn this on.
 var ask_enabled := false:
 	set(on):
 		ask_enabled = on
@@ -103,8 +102,8 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	card_painting = CardPainting.new(self, $Col/Painting, $Col/Painting/PaintingImage)
 	var fade: Control = $Col/Painting/PaintingFade
-	# Its paper edges fade into the card (second critique:
-	# a cream rectangle on dark leather was a hard-edged tray).
+	# Its paper edges fade into the card (a cream rectangle on dark
+	# leather is a hard-edged tray).
 	fade.draw.connect(func() -> void: card_painting.draw_fade(fade))
 	fade.resized.connect(fade.queue_redraw)
 	resized.connect(card_painting.fit)
@@ -153,8 +152,6 @@ static func create() -> MapDetailPanel:
 	return (load("res://scenes/panels/map_detail_panel.tscn") as PackedScene).instantiate()
 
 
-## Whether a card is open. The screen's left column asks this rather than
-## reading `visible`, which it owns.
 ## The card's whole height with its body unscrolled: the pinned parts plus the
 ## scroll's content (the WAR ROOM's roll unrolls exactly this far).
 func content_height() -> float:
@@ -168,13 +165,15 @@ func content_height() -> float:
 	return h + body - _scroll.get_combined_minimum_size().y
 
 
+## Whether a card is open. The screen's left column asks this rather than
+## reading `visible`, which it owns.
 func has_content() -> bool:
 	return _open
 
 
 func _open_panel() -> void:
-	# An empty section takes no room: five empty boxes' spacing
-	# pushed a foreign card's orders below the scroll's fold.
+	# An empty section takes no room: the empty boxes' spacing
+	# pushes a foreign card's orders below the scroll's fold.
 	for box: Control in [_fields, _stats, _rates, _slots, _features, _production, _money, _actions, _lines]:
 		box.visible = box.get_child_count() > 0
 	_open = true
@@ -189,15 +188,14 @@ func _close_panel() -> void:
 
 
 ## Follow a map: pins, lines, and kingdoms through object_selected; provinces
-## through province_selected. An empty selection hides the panel. Any map
-## the 3D map's view.
+## through province_selected. An empty selection hides the panel.
 func follow(map: Map3DView) -> void:
 	map.object_selected.connect(show_entry)
 	map.province_selected.connect(show_province)
 
 
-## entry = {title, lines, ask, obj?} from the map; a town gets its card,
-## everything else its lines; {} hides.
+## entry = {title, lines, ask, obj?} from the map; an obj of a kind with a card
+## gets its card, everything else its lines; {} hides.
 func show_entry(entry: Dictionary) -> void:
 	if entry.is_empty():
 		_close_panel()
@@ -350,12 +348,12 @@ static func house_of_card(data: DataRepository, state: GameState, card: Dictiona
 			return code
 	return ""
 
-## Render a MapObjects card (burg_card / province_card / manor_card).
+## Render a card (MapCards', RealmCards', CourierCard's, a regiment's).
 func show_card(card: Dictionary) -> void:
 	if card.is_empty():
 		_close_panel()
 		return
-	# a MapObjects card holds messages (I18N.md §9, step 21a): worded once here,
+	# a kernel card holds messages: worded once here,
 	# but for its fields, whose names are codes or messages (_worded_fields)
 	var raw_fields: Array = card.get("fields", [])
 	card = Words.worded(session.kernel.data, session.kernel.state, card)
@@ -381,7 +379,7 @@ func show_card(card: Dictionary) -> void:
 	card_stats.links = card.get("links", {})
 	_realm_links = card.get("realm_links", {})
 	# A regiment's facts are named rows under the sections like a province's
-	# (AR-4: an icon and a bare figure did not read), below its army.
+	# (an icon and a bare figure do not read), below its army.
 	var army := String(card.get("kind", "")) == "army"
 	if army:
 		_fill_army_group(card)
@@ -398,7 +396,7 @@ func show_card(card: Dictionary) -> void:
 	var basic := known in ["basic", "general"]
 	var facts: Array = _stat_fields(stats) if army else _worded_fields(session.kernel.data, session.kernel.state, raw_fields) if stats.is_empty() else []
 	# a town's and a province's features, goods and purses are fields under
-	# their sections like the rest (AR-4: they sat loose below the card); the
+	# their sections like the rest; the
 	# manor card keeps its own boxes
 	var page := String(card.get("kind", "")) in ["house", "realm"]
 	var trade := not basic and known != "courier" and not army and not page and String(card.get("kind", "")) != "manor"
@@ -460,8 +458,8 @@ func _fill_boxes(card: Dictionary) -> void:
 				row.add_child(ResourceIcon.create(String(p["tag"])))
 			row.add_child(card_line("%s %s" % [String(p["label"]), _num(float(p["units"]))]))
 			_production.add_child(row)
-	# One row per sum, never two labels squeezed into one line (user report
-	# they wrapped letter by letter).
+	# One row per sum, never two labels squeezed into one line (they wrap
+	# letter by letter).
 	for spec in [["wealth", "wealth"], ["town_treasury", "treasury"]]:
 		var cell := HBoxContainer.new()
 		cell.add_theme_constant_override("separation", 6)
@@ -532,7 +530,7 @@ func _fill_orders(card: Dictionary, known: String) -> void:
 			# treasury") runs past two lines of the fixed 240 px column:
 			# a short button, the whole line as
 			# its tooltip when it is not disabled — the BUILD button's
-			# own pattern (_add_build_menu below).
+			# own pattern (CardSlots.add_menu).
 			button.text = String(a["short"])
 			if not button.disabled:
 				button.tooltip_text = String(a["label"])
@@ -555,7 +553,7 @@ func _fill_orders(card: Dictionary, known: String) -> void:
 
 
 ## The card's facts as rows under short ruled headings
-## (AR-4 step 2: CK3 as the reference, not one long grid): the rows of
+## (after CK3, not one long grid): the rows of
 ## data/screens/ui/fact_card_sections.csv that name this card's kind, each a
 ## CardSection heading over its fields in the table's order; a `list` field's
 ## items one line each with no label; the letters' rows (`intel`) under the
@@ -623,8 +621,6 @@ func _fill_fields(card: Dictionary, field_rows: Array) -> void:
 			(row.get_meta("field_label") as Label).custom_minimum_size.x = widest
 
 
-## A card's stats as fields: [label, text, stat], the label the stat's own or
-## its resource_icons.csv row's.
 ## A card's fields with a message value worded; a field's name kept, a code
 ## the sections match or a message (WarFolio's conduct rows), worded by
 ## _field_name; a field's other entries kept.
@@ -657,6 +653,7 @@ static func _code(f: Array) -> String:
 	return String(f[0]) if f[0] is String else ""
 
 
+## A card's stats as fields: [key, text, stat]; _field_name words the name.
 func _stat_fields(stats: Array) -> Array:
 	var out: Array = []
 	for st: Dictionary in stats:
@@ -802,7 +799,7 @@ func _section_head(sec: Dictionary) -> Label:
 
 
 ## One fact: its label top-aligned beside its value (a
-## label centred against a value of ten lines sat far below where it began).
+## label centred against a value of ten lines sits far below where it begins).
 func _field_row(label: String, value: Control, code := "") -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.name = "Field_" + (code if code != "" else label).validate_node_name()

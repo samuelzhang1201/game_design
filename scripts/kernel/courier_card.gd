@@ -2,8 +2,7 @@ class_name CourierCard
 extends RefCounted
 ## A courier's fact card for the left column
 ## (invariant 10), shaped like MapObjects' cards: title, subtitle, painting,
-## fields. The painting is courier_art.csv's, omitted until sub-project D
-## installs one.
+## fields. The painting is CardArt's, by courier kind.
 
 ## The ground a rider is on, by its code: the key of its words.
 const GROUND := {"road": "courier.ground.road", "trail": "courier.ground.trail", "offroad": "courier.ground.offroad",

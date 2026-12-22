@@ -2,8 +2,8 @@ extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## Event scene prose comes from RANDOM_EVENTS.md, the author's own story
 ## document. No model ever writes or rewrites an
-## event; the markdown is the single source and templates.csv no longer
-## carries a duplicate that could drift from it.
+## event; the markdown is the single source, and templates.csv carries
+## no duplicate that could drift from it.
 
 var data: DataRepository
 
@@ -26,9 +26,7 @@ func test_every_event_in_events_csv_has_a_scene() -> void:
 ## Scene field alone though Trigger shares its line.
 func test_ev_08_is_the_documents_scene_as_displayed() -> void:
 	var scene := String(data.event_scenes["ev_08"])
-	# The document's calf scene says the Steward notes it "mildly" — a word
-	# that never appeared in the old templates.csv copy. If this passes, the
-	# text genuinely came from RANDOM_EVENTS.md.
+	# The document's calf scene says the Steward notes it "mildly".
 	assert_string_contains(scene, "two heads")
 	assert_string_contains(scene, "mildly",
 		"proves the source is the markdown, not the retired CSV row")

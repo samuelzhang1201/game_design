@@ -188,8 +188,8 @@ static func manors(repo: DataRepository) -> Dictionary:
 	return out
 
 ## How good a manor's land is, 0..1: its biome's habitability from the pack
-## (geography/biomes.csv, 0-100). The ECONOMY view deepens a manor's colour
-## with it, so rich farmland reads darker than moor and tundra.
+## (geography/biomes.csv, 0-100). A manor's yield, weight and price read it
+## (MapManors.land_value_of).
 static func land_value(repo: DataRepository, cell: Dictionary) -> float:
 	var row: Dictionary = repo.biomes.get(int(cell.get("biome_id", -1)), {})
 	return clampf(float(row.get("habitability", 0)) / 100.0, 0.0, 1.0)

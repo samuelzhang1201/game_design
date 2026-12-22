@@ -82,7 +82,7 @@ func test_a_strand_is_picked_by_its_own_id() -> void:
 	assert_eq(tried, 1, "a point of the strand clear of every star")
 
 
-## Review focus 5 / M-c: at a fractional window scale (1.5) the SubViewport
+## At a fractional window scale (1.5) the SubViewport
 ## renders at window px, and a strand's width and shift are window px.
 func test_a_fractional_window_scale_draws_in_window_px() -> void:
 	var root := get_tree().root

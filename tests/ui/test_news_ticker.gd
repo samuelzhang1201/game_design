@@ -1,7 +1,7 @@
 extends SessionTest
 ## The persistent bottom news strip: transparent,
 ## pinned above the bottom tab bar on every gameplay screen, fed by the
-## Royal Chronicle via SignalHub.news_published, crawling at the balance-driven
+## Royal Chronicle via Session.news_published, crawling at the balance-driven
 ## speed.
 
 func _root() -> GameRoot:
@@ -126,7 +126,7 @@ func test_works_are_announced_at_their_milestones() -> void:
 	assert_string_contains(joined, "is 70% done")
 	assert_string_contains(joined, "is complete")
 
-## A building that first stands idle for want of inputs (LEDGER M5) is news,
+## A building that first stands idle for want of inputs is news,
 ## once, at the month's close.
 func test_a_newly_idle_building_is_announced() -> void:
 	var r := _root()
@@ -145,7 +145,7 @@ func test_a_newly_idle_building_is_announced() -> void:
 			break
 	assert_true(session.fixture(func(st: GameState) -> Variant: return ManorBuildings.build(session.kernel.data, st, cell, "smithy", "test: a forge")))
 	# its iron needed past any purse, so it idles whatever the lord's pools
-	# hold (a negative pool no longer lasts the month: the day's supply step
+	# hold (a negative pool does not last the month: the day's supply step
 	# settles the pools into the towns every day)
 	var need: Array = []
 	for inp: Dictionary in session.kernel.data.building_inputs["smithy"]:

@@ -23,8 +23,8 @@ var opinion_log: Array = []
 var attribute_log: Array = []
 var flags: Array = []
 
-## `reason`: a message (Msg, opinion.reason.*); a String only from a source not
-## moved to keys yet (an event's authored effect, WorldLedger: I18N.md §9).
+## `reason`: a message (Msg, opinion.reason.*); a String only from
+## effect ops no translation table mirrors (EventEffects.apply).
 func change_opinion(delta: int, reason: Variant, tick: int) -> void:
 	opinion = clampi(opinion + delta, -100, 100)
 	opinion_log.append({"tick": tick, "delta": delta, "reason": reason})
@@ -90,8 +90,8 @@ static func from_dict(d: Dictionary) -> Character:
 
 ## A save from before SAVE_VERSION 9 (GameState.from_dict calls it): each log
 ## entry's reason, a sentence then, becomes Msg.legacy, shown as written and
-## never mapped to a key (I18N.md §7). A version 9 save is read as it is: a
-## source not moved yet (an event's authored effect, WorldLedger) still writes
+## never mapped to a key (I18N.md §7). A version 9 save is read as it is:
+## effect ops no translation table mirrors still write
 ## a String, and the save must round-trip bit-exact (invariant 7).
 func wrap_old_reasons() -> void:
 	GameState.wrap_old_reasons(opinion_log)

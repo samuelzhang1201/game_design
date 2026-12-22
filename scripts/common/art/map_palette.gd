@@ -28,8 +28,8 @@ static func table_key(data: DataRepository, table: Dictionary, key: String) -> S
 ## A kingdom's colour cannot change while a pack is loaded — it is read from
 ## realm_bindings, the palette and the pack's own kingdoms, all load-time data
 ## — but resolving one sorts the kingdom list and rescans the bindings once per
-## kingdom, and the map asks for a colour once per terrain mark per frame
-## (~11k marks on the beria pack). Memoised per repository, so a pack swap in
+## kingdom, and the map's layers ask for one per unit, march and symbol they
+## draw. Memoised per repository, so a pack swap in
 ## the same process cannot be served a stale colour.
 static var _color_cache: Dictionary = {}
 

@@ -6,8 +6,7 @@ extends RefCounted
 ## assault stays linked to its town. Units are unioned by allegiance; every
 ## per-unit and accumulated record is carried over without re-running
 ## anything. The absorbed battle's side-level state is kept verbatim in
-## `survivor.sources[<id>]` until the unified commander and source-scoped
-## terms land.
+## `survivor.sources[<id>]`.
 
 ## Side-level keys of the absorbed battle that are NOT folded into the survivor:
 ## they stay under `sources` (the survivor's own stay as they are).
@@ -208,6 +207,8 @@ static func absorb(repo: DataRepository, state: GameState, survivor: Dictionary,
 		if side != "":
 			cache["side"] = side
 	fold_standoff(survivor, gone, moved)
+	if not survivor.has("rites") and gone.has("rites"):   # one parley a battle: a survivor without one takes the absorbed's
+		survivor["rites"] = _copy(gone["rites"])
 	survivor["start_day"] = mini(int(survivor.get("start_day", 0)), int(gone.get("start_day", 0)))
 	survivor["rounds"] = maxi(int(survivor.get("rounds", 0)), int(gone.get("rounds", 0)))
 	if survivor.has("last_resolved_day") or gone.has("last_resolved_day"):

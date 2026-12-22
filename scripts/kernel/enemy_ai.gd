@@ -39,7 +39,7 @@ const ROLE_RESERVE := "reserve"
 ## by the unit's code, standing at the host's assembly point (whole metres of
 ## the pack's measure) with no order — the first unit ON it, the rest spread
 ## round it on the camp lattice in code order (ArmyGround.free_slot: no two
-## within army_clearance_m; stacked on it when that is 0) — and a mind in ASSEMBLE. A unit leaves its
+## within their clearance; stacked on it when that rule is off) — and a mind in ASSEMBLE. A unit leaves its
 ## camp: a seat it held is emptied and refilled from the camp it left
 ## (ArmyGround.refill), so no foe holds a town. Run it after the split (the
 ## roster in `state`).
@@ -114,7 +114,7 @@ static func host_units(repo: DataRepository, state: GameState, host: Dictionary)
 	return out
 
 
-## One day of the hosts' minds, in host-code order (§3.4, §3.5). A host
+## One day of the hosts' minds, in host-code order. A host
 ## assembled until its appear_day (the campaign's absolute day, the pack's
 ## row) sets out on that day's end: ASSEMBLE becomes ADVANCE, unless
 ## ForeignCourts.keeps_home keeps it home that day; then its mind keeps the
@@ -132,9 +132,8 @@ static func host_units(repo: DataRepository, state: GameState, host: Dictionary)
 ##     battle halts a column; the host, not a courier, moves it on).
 ## Returns the day's events: {type: "host_advance", host, day} and
 ## {type: "host_mode", host, mode, why, day} for every change of mode.
-## Run it once a day, AFTER ArmyMarch.march_day and BEFORE
-## BattleSystem.settle_day: the column that marched into a garrisoned town's
-## contact today deploys its arrived columns before the day's contacts are read.
+## Run it once a day, BEFORE the day's tactical substeps (TickEngine); a column
+## that arrives during them is arrival_substep's.
 static func step_day(repo: DataRepository, state: GameState) -> Array:
 	var events: Array = []
 	EnemyHostMarch.ensure_deployments(repo, state, events)
@@ -250,7 +249,7 @@ static func regiments_of(state: GameState, host_code: String) -> Array:
 
 
 ## The host's foes that can still fight: land regiments with fit men
-## (ArmySystem.fit_heads > 0), in code order.
+## (ArmySystem.fit_count > 0), in code order.
 static func live_regiments(repo: DataRepository, state: GameState, host_code: String) -> Array:
 	var out: Array = []
 	for c: String in regiments_of(state, host_code):

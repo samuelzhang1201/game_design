@@ -7,7 +7,7 @@ const RunDir := preload("res://tests/run_dir.gd")
 
 
 func run() -> void:
-	# the suite runs at high, today's look (Ruling 7)
+	# the suite runs at high quality
 	Map3DQuality.forced = "high"
 	# never a frame-rate cap: it would slow every wait in a headless run
 	FrameCap.forced = 0

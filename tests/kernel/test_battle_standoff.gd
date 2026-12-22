@@ -227,7 +227,7 @@ func test_standoff_hold_carries_reason() -> void:
 func test_standoff_lines_are_gap_apart() -> void:
 	var f := _fixture()
 	var t: Dictionary = BattleDeployment.deployment(f.repo, f.state, f.battle)
-	# Old lines (gap 100) stood at ±70 (test_battle_deployment_lines): each anchor is
+	# With no stand-off the lines (gap 100) stand at ±70 (test_battle_deployment_lines): each anchor is
 	# its front surface - 20 - 30... behind; the gap grows by 2900, half each side, so ±1520.
 	assert_eq(t[f.enemy], Vector2i(-1520, 0))
 	assert_eq(t[f.a], Vector2i(1520, 0))

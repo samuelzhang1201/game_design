@@ -1,8 +1,8 @@
 # scripts/ledger3d/ledger_pick.gd
 class_name LedgerPick
 extends RefCounted
-## Picking in the LEDGER without physics (the map's practice since
-## Terrain3D's collision was turned off): a ray against spheres, and the
+## Picking in the LEDGER without physics (as on the map, whose
+## Terrain3D collision is off): a ray against spheres, and the
 ## closest approach of a ray to a segment (the view picks a link by its
 ## screen distance, nearest first, once no star is under the pointer).
 

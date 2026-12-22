@@ -8,7 +8,7 @@ extends RefCounted
 ## nearest mark or piece. WarRoomScreen owns one.
 
 enum { PLACE = 1, CLEAR_PIECES, CLEAR_STROKES, EDIT, REMOVE, NAME, DASHED, FLIP, CONFIRM, KEEP, FACE, COLOUR = 200 }
-## The sides a mark may be recoloured to (the pen is retired: ruling 3).
+## The sides a mark may be recoloured to.
 const COLOURS := ["blue", "red"]
 
 var _screen: Control
@@ -26,7 +26,7 @@ var _for: Dictionary = {}       # what the open menu is about: {what, pack, at, 
 var _form_at := Vector2(-1, -1)
 var _form_edit := ""            # the piece the form edits, "" placing
 var _last_side := ""
-var _kinds: Array = []          # the kinds the roll and the menu offer (cut 1), in tool_key order
+var _kinds: Array = []          # the kinds the roll and the menu offer (`cut` 1 in war_plan_kinds), in tool_key order
 var _drafts_before: Dictionary = {}   # the drafts as they were while a march or halt is pencilled
 
 

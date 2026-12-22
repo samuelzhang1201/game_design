@@ -252,8 +252,8 @@ func test_the_card_says_a_building_is_idle() -> void:
 	assert_string_contains(buildings, "Smithy (idle: no iron)")
 
 ## The forge's iron need in this test's own repository: a need past any
-## purse idles it whatever the lord's pools hold (a negative pool no longer
-## lasts the month — the day's supply step settles the pools into the towns
+## purse idles it whatever the lord's pools hold (a negative pool would not
+## last the month: the day's supply step settles the pools into the towns
 ## every day, TownStores.reconcile).
 func _iron_need(units: int) -> void:
 	for inp: Dictionary in data.building_inputs["smithy"]:

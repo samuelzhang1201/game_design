@@ -1,7 +1,7 @@
 class_name Map3DRouteEdit
 extends RefCounted
 ## Bending a planned march on the 3D map. While the march's confirm stands
-## (`aim_dest` held) a left press within map3d_route_grab_px of a waypoint
+## (`aim.dest` held) a left press within map3d_route_grab_px of a waypoint
 ## takes it, of the line inserts a waypoint there on the leg it lies on;
 ## dragging moves it over the ground and the release hands the waypoints on
 ## (`bent`, the view's `route_bent` for ArmyOrderMenu), which keeps or

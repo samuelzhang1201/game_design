@@ -50,7 +50,7 @@ static func heights(repo: DataRepository, relief: Image, sheet_rect: Rect2, nx: 
 
 
 ## The same grid unclamped: negative at sea, so the shader can find the shore
-## between vertices and hatch by depth.
+## between vertices.
 static func raw_heights(repo: DataRepository, relief: Image, sheet_rect: Rect2, nx: int, nz: int) -> PackedFloat32Array:
 	return _sample(repo, relief, sheet_rect, nx, nz, true)
 
@@ -71,8 +71,8 @@ static func _sample(repo: DataRepository, relief: Image, sheet_rect: Rect2, nx: 
 	return out
 
 
-## The relief tapered to flat across the collar (v2 B: exaggerated, the
-## collar's ground reared up over the index chart): whole inside the neat line
+## The relief tapered to flat across the collar (exaggerated, the
+## collar's ground would rear up over the index chart): whole inside the neat line
 ## `cell`, smoothstepped to nothing at the sheet's own edge. Only land is
 ## lowered — a sea vertex keeps its depth, so the shore stays where it is.
 static func taper_collar(raw: PackedFloat32Array, nx: int, nz: int, rect: Rect2, cell: Rect2) -> PackedFloat32Array:

@@ -153,8 +153,8 @@ static func report(repo: DataRepository, state: GameState, at: Vector2, q: int, 
 
 ## Men under arms within spy_radius_km of a point (PACK px), each regiment at
 ## its live place (ArmyRoute.position_of: a foe where its host has marched
-## it): ours and foreign — headcount less the regiment's `dead` and `deserted`, never below
-## 0, so beside an enemy host troops_foreign and foe_troops count the same men.
+## it): ours and foreign — ArmySystem.living_count, the fit and the wounded,
+## so beside an enemy host troops_foreign and foe_troops count the same men.
 static func troops_near(repo: DataRepository, state: GameState, at: Vector2) -> Dictionary:
 	var reach := repo.bal("spy_radius_km") * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
 	var realm := repo.resolve_realm("player_realm")
@@ -177,7 +177,7 @@ static func troops_near(repo: DataRepository, state: GameState, at: Vector2) -> 
 
 ## The enemy hosts' columns (GameState.foes) within spy_radius_km of a point
 ## (PACK px), by their live place in whole metres: how many, and their men
-## under arms (headcount less the dead). {foe_columns, foe_troops}.
+## under arms (ArmySystem.living_count). {foe_columns, foe_troops}.
 static func foes_near(repo: DataRepository, state: GameState, at: Vector2) -> Dictionary:
 	var cols := 0
 	var men := 0

@@ -1,8 +1,9 @@
 @tool
 class_name Map3DLayerHouses
 extends Node3D
-## The settlements' house clusters (node Viewport/Houses):
-## one MultiMesh per settlement and house type, every instance standing on the terrain under
+## The settlements' house clusters (node World/Houses): a MultiMesh per house
+## type and settlement (one per type for them all when zoomed out), every
+## instance standing on the terrain under
 ## it, rebuilt only when the camera has moved map3d_house_rebuild_move_m — cut
 ## once per camera pose, never per frame.
 ##
@@ -14,28 +15,27 @@ extends Node3D
 ## inherits its .glb and gives every surface (a recess, walls, a roof, timber)
 ## its own house_surface.gdshader material in the editor — texture, roughness,
 ## role. Opened there it is the house as the map draws it. This layer draws
-## the scene's mesh and a copy of those materials as one MultiMesh per type,
+## the scene's mesh and a copy of those materials as MultiMeshes,
 ## multiplying a wall or a roof by one of this node's `wall_tints` /
 ## `roof_tints`, picked per house
 ## (Map3DHouses.variant_of) and handed over as instance custom data.
 ##
 ## There is no foundation here: every house mesh carries its own stone
-## footing under its walls (the square box this layer laid
-## under a house on a slope was ugly and strange).
+## footing under its walls.
 
 ## Editor preview: the clusters from the pack and its build alone.
 @export var preview := false: set = set_preview
 
 @export_group("Colour variants")
-## The WALL tints (more variants), each
+## The WALL tints, each
 ## multiplied into a wall's own texture: `house_wall_palettes` palettes of
 ## `house_wall_palette_size` colours (map3d_bake.csv), a settlement wearing one
 ## (the bake's `wall` column). Every channel at most 1: never lighter than the
-## mesh (limewash read too bright twice).
+## mesh (limewash reads too bright).
 @export var wall_tints: PackedColorArray = [Color("FFFFFF"), Color("F7E9D2"), Color("E6E3DC"),
 	Color("DCD0BE"), Color("F4E0C0"), Color("EDE6E0")]
 ## The ROOF tints (tile only: slate takes none), palettes as the walls' (`roof`
-## column). Never lighter than the mesh: a lighter tile reads PINK (taste.md).
+## column). Never lighter than the mesh: a lighter tile reads PINK.
 @export var roof_tints: PackedColorArray = [Color("FFFFFF"), Color("FFE6D8"), Color("ECE6DE"),
 	Color("FFEFD2"), Color("F4E2D4")]
 ## The TRIM tints: timber, slate and every untinted surface, hashed per house.
@@ -68,10 +68,9 @@ var _selected_batches: Array[MultiMeshInstance3D] = []
 var _meshes: Dictionary = {}          # type -> shared tinted mesh
 var _cull_aabbs: Dictionary = {}      # type -> mesh bounds including shader motion
 var _aabbs: Dictionary = {}           # type -> its mesh's AABB, for the footprint
-## Test seam: the Transform3D actually handed to
-## set_instance_transform for each type's MultiMesh in the last refresh(),
-## in instance order: under GUT's headless dummy renderer a MultiMesh's
-## get_instance_transform() never reflects set_instance_transform() (its
+## Test seam: the Transform3D of each instance packed into each type's
+## MultiMeshes in the last refresh(), in instance order: under GUT's headless
+## dummy renderer a MultiMesh gives back no transform (its
 ## storage is missing), so a test reads what refresh() handed it here.
 var _transforms: Dictionary = {}      # type -> Array[Transform3D], instance order
 ## Test seam: the (wall, roof) variant given to each instance in the last
@@ -160,7 +159,7 @@ func preview_build(p_ctx: Map3DContext) -> void:
 	build()
 
 
-## Build the empty per-type MultiMeshes; refresh() fills them.
+## Make each type's tinted mesh; refresh() makes and fills the MultiMeshes.
 ##
 ## It also WARMS the house data: ctx.houses() parses the
 ## real houses.csv in ~91 ms, paid at map load, not on a camera move mid-play.
@@ -227,8 +226,8 @@ func refresh(camera_xz: Vector2) -> bool:
 	var shown := Map3DHouses.visible_burgs(houses, _burg_pos, camera_xz,
 		ctx.repo.bal("map3d_house_view_m"), _budget())
 	# Only the settlements within map3d_house_shadow_m cast their shadows
-	# (every house drawn into every cascade was half the
-	# geometry drawn); the rest go to each type's unshadowed MultiMesh.
+	# (every house drawn into every cascade would be half the
+	# geometry drawn); the rest go to unshadowed MultiMeshes.
 	var reach := ctx.repo.bal("map3d_house_shadow_m") if cam.distance <= ctx.repo.bal("map3d_house_shadow_view_m") else -1.0
 	var near := shown.filter(func(c: String) -> bool: return (_burg_pos[c] as Vector2).distance_to(camera_xz) <= reach)
 	var far := shown.filter(func(c: String) -> bool: return (_burg_pos[c] as Vector2).distance_to(camera_xz) > reach)
@@ -254,7 +253,7 @@ func _fill(book: Dictionary, type: String, codes: Array, houses: Dictionary,
 		xforms: Array[Transform3D], picks: Array[Vector2i], shadows: bool) -> void:
 	var chunks: Dictionary = {}
 	if cam.distance > ctx.repo.bal("map3d_house_shadow_view_m") and codes.size() > 1:
-		# At distant zooms most clusters are visible: retain the original per-type batch.
+		# At distant zooms most clusters are visible: one batch per type.
 		var buffer := PackedFloat32Array()
 		var joined_transforms: Array = []
 		var joined_picks: Array = []
@@ -383,9 +382,9 @@ func counts() -> Dictionary:
 	return out
 
 
-## Test seam: the Transform3D given to instance `i` of `type`'s MultiMesh in
+## Test seam: the Transform3D given to instance `i` of `type`'s MultiMeshes in
 ## the last refresh(), in instance order (see _transforms' note on why a test
-## reads this instead of the MultiMesh's own get_instance_transform). Exercises
+## reads this instead of the MultiMesh). Exercises
 ## refresh()'s own height lookup and yaw/scale maths, not a value the test
 ## supplied itself.
 func transforms_of(type: String) -> Array:

@@ -50,8 +50,7 @@ func absolute_day() -> int:
 	return Calendar.absolute_day(tick, day)
 
 func season() -> String:
-	# Delegates to Calendar so tick 1..24 is year 1 with 6 ticks per season
-	# (fixes the old 0-based off-by-one where tick 24 read as spring, year 2).
+	# Calendar is the one place for season and year boundaries.
 	return Calendar.season_name(tick).to_lower()
 
 func year() -> int:
@@ -99,16 +98,14 @@ static func is_encoded_float(s: String) -> bool:
 	return true
 
 ## Recursively encodes every int/float leaf in an arbitrarily-nested
-## Dictionary/Array/scalar, replacing the old _normalize_ints (which only
-## cast int->float and left the float encoding to JSON, exactly the code
-## path the ULP bug lives in). Strings pass through unchanged.
+## Dictionary/Array/scalar, so no float is left to JSON's own number
+## text, which can be off in the last bit. Strings pass through unchanged.
 ##
-## Ints and floats encode differently on purpose (save version 4): JSON.parse
+## Ints and floats encode differently on purpose: JSON.parse
 ## hands back EVERY number as a float — verified 4.7.2, and ints above 2^53
-## come back rounded — so an int written as a bare number, or as the float
-## hex the encoder used to give it, loaded as a float. Attributes, skills and
-## ideology are ints, so a loaded campaign disagreed in type with a fresh one
-## everywhere but `opinion`, which from_dict happened to cast back.
+## come back rounded — so an int written as a bare number would load as a
+## float. Attributes, skills and
+## ideology are ints, and a loaded campaign must agree in type with a fresh one.
 static func encode_values(value):
 	if value is Dictionary:
 		var out := {}
@@ -139,13 +136,6 @@ static func _migrate_skims(raw: Dictionary) -> Dictionary:
 			out[gid] = {"unknown": int(v)}
 	return out
 
-## Inverse of encode_values: recursively decodes hex-encoded floats back to
-## float and encoded ints back to int, leaving everything else (plain
-## strings, bools, already-nested structures) untouched. Saves written before
-## version 4 carry ints in the float encoding; those still load, as floats —
-## the same values this build produced before, so no migration is needed.
-## A plain JSON value with every number made whole again (JSON reads them as
-## floats); strings untouched.
 static func cohorts_to_dict(cohorts: Dictionary[String, MilitaryCohort]) -> Dictionary:
 	var out := {}
 	for id: String in cohorts:
@@ -174,6 +164,8 @@ static func rosters_from_dict(d: Dictionary) -> Dictionary[String, UnitRoster]:
 	return out
 
 
+## A plain JSON value with every number made whole again (JSON reads them as
+## floats); strings untouched.
 static func whole(value):
 	if value is Dictionary:
 		var out := {}
@@ -189,6 +181,9 @@ static func whole(value):
 		return int(round(value))
 	return value
 
+## Inverse of encode_values: recursively decodes hex-encoded floats back to
+## float and encoded ints back to int, leaving everything else (plain
+## strings, bools, already-nested structures) untouched.
 static func decode_values(value):
 	if value is Dictionary:
 		var out := {}
@@ -206,8 +201,6 @@ static func decode_values(value):
 		return value.substr(1).to_int()
 	return value
 
-## Bump when the save shape changes incompatibly; from_dict refuses saves
-## newer than it knows (write the matching migration when bumping).
 ## The map pack this campaign is played on (data/world/maps.csv). Part of the
 ## world definition, so it is saved: reloading must restore the same world,
 ## not whichever map happens to be default.
@@ -305,14 +298,13 @@ var regiments: Dictionary = {}
 ## lines, the LEDGER, hazards, the map) never see a foe. Units.record_or_start
 ## reads both.
 var foes: Dictionary = {}
-## The enemy hosts' minds (§2, EnemyAi): host code -> {mode, target_kind,
+## The enemy hosts' minds (EnemyAi): host code -> {mode, target_kind,
 ## target_id, think_day, plunder, siege_id (the record in `sieges` it is in),
 ## kept_home (why it stayed home on its appear_day: "tribute" / "road_closed",
 ## ForeignCourts.keeps_home)}, ints and strings.
 var ai_hosts: Dictionary = {}
-## One record per besieged town (SiegeRecord): id "s<n>"
-## -> {town, attacker, defender, hosts, task_id, opened_day, days, integrity,
-## progress, assault, assault_due, starved}, ints and strings.
+## One record per besieged town: id "s<n>" -> the fields SiegeRecord's header
+## lists.
 var sieges: Dictionary = {}
 var siege_next_id := 0
 ## One entry per occupied town (SiegeSystem: a capture),
@@ -320,7 +312,7 @@ var siege_next_id := 0
 ## house the manors went to), host (the capturing host, "" for the crown), by
 ## (the taker in words), day, cells (manor cell string -> the house before)}.
 var occupations: Dictionary = {}
-## The battles being fought (§4, BattleSystem): an Array of {id, att, def
+## The battles being fought (BattleSystem): an Array of {id, att, def
 ## (regiment codes), start_day, rounds, place_x_m, place_y_m, town}.
 var battles: Array = []
 ## A merged-away battle's id (as a string) -> the id it merged into (BattleMerge);
@@ -361,12 +353,12 @@ var foe_next_id := 0
 ## ArmySystem.roster / regiment, never directly.
 var army_roster: Dictionary = {}
 ## One personnel ledger: projects and prisoner batches reference these cohorts.
-## unit code -> UnitRoster (#490, M3); saved as each roster's to_dict().
+## unit code -> UnitRoster; saved as each roster's to_dict().
 var military_rosters: Dictionary[String, UnitRoster] = {}
 ## A main-v7 import's roster records as saved, kept raw like its cohorts
 ## (military_import_cohorts) until MilitaryBootstrap types them.
 var military_import_rosters: Dictionary = {}
-## id -> MilitaryCohort (#490, M3); saved as each cohort's to_dict().
+## id -> MilitaryCohort; saved as each cohort's to_dict().
 var military_cohorts: Dictionary[String, MilitaryCohort] = {}
 ## A main-v7 import's cohort records as saved, kept raw until MilitaryBootstrap
 ## validates and converts them; saved back under "military_cohorts" while the
@@ -470,16 +462,18 @@ var day_resolution: Dictionary = {}
 ## load; the kernel never reads it.
 var resume_speed := 0
 
+## Bump when the save shape changes incompatibly; from_dict refuses saves
+## newer than it knows (write the matching migration when bumping).
 ## 8: a mobilization's receipt in military_events keeps its request's digest,
 ## not the request (MilitaryRoster.receipt); from_dict converts older ones.
-## 9: an opinion or attribute log entry's reason is a message (I18N step 16);
+## 9: an opinion or attribute log entry's reason is a message;
 ## from_dict wraps an older save's sentences as Msg.legacy (Character.wrap_old_reasons).
-## 10: a territory_log or manor_log entry's reason is a message (I18N step 17);
+## 10: a territory_log or manor_log entry's reason is a message;
 ## from_dict wraps an older save's as Msg.legacy (wrap_old_reasons).
-## 11: a world_log entry's reason is a message (I18N step 18); from_dict wraps
+## 11: a world_log entry's reason is a message; from_dict wraps
 ## an older save's as Msg.legacy (wrap_old_reasons).
 ## 12: an army_group_log or development_log entry's reason, and a records line,
-## is a message (I18N step 19a); from_dict wraps an older save's as Msg.legacy.
+## is a message; from_dict wraps an older save's as Msg.legacy.
 const SAVE_VERSION := 12
 ## The oldest save this build loads: a save from before the split names
 ## regiments that no longer exist.
@@ -628,8 +622,7 @@ func fingerprints() -> Dictionary[String, int]:
 ## what-if run: changing either leaves the other as it was. Saved fields are
 ## copied as they are held (no save round trip: invariant 7 fixes the save
 ## format, not how state is copied); the caches that are not saved start empty
-## and every template metric is present, as in a loaded state.
-## An independent copy. The tables named in `share` are not copied but shared
+## and every template metric is present, as in a loaded state. The tables named in `share` are not copied but shared
 ## with this state (StateTx.begin: its journal undoes their writes); so is the
 ## `cache` when named, else the copy's starts empty.
 func copy(share: Array[String] = []) -> GameState:
@@ -735,8 +728,8 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.day = clampi(int(decode_values(d.get("day", 1))), 1, Calendar.DAYS_PER_TICK)
 	s.rng = Rng.from_dict(d["rng"])
 	s.metrics = decode_values(d["metrics"])
-	# A save written before a metric existed carries no key for it — the
-	# pools, strategic and civil, are the newest. The template fills them in,
+	# A save written before a metric existed carries no key for it.
+	# The template fills it in,
 	# so no reader (the top bar's strip, the tick's settlement) has to guard.
 	for key: String in CampaignFactory.default_metrics().keys():
 		if not s.metrics.has(key):

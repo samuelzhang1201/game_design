@@ -39,7 +39,7 @@ func draw_fade(on: Control) -> void:
 	var d := host.session.kernel.data.bal("ui_manor_painting_fade_px")
 	var r := Rect2(Vector2.ZERO, on.size)
 	if d <= 0.0:
-		# Framed like the audience window's portrait: a gilt hairline.
+		# Framed in a gilt hairline.
 		on.draw_rect(r.grow(-0.5), UiPalette.BORDER_GOLD, false, 1.0)
 		return
 	var solid := UiPalette.card_ground(host)
@@ -59,12 +59,10 @@ func draw_fade(on: Control) -> void:
 		r.end, Vector2(r.end.x - d, r.end.y)]), PackedColorArray([clear, solid, solid, clear]))
 
 
-## The painting cut to its scene (second critique: a third
-## of the card, a third of it bare paper, pushed the facts below the fold):
+## The painting cut to its scene, so the facts stay above the fold:
 ## a band `ui_manor_painting_aspect` wide to 1 high, centred
 ## `ui_manor_painting_focus_y` down the picture where the estates stand, and
-## never more than `ui_manor_painting_max_share` of the card. Was a third of
-## the card's height.
+## never more than `ui_manor_painting_max_share` of the card.
 func fit() -> void:
 	if box == null:
 		return

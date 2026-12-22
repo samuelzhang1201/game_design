@@ -48,9 +48,9 @@ func test_each_type_keeps_its_total_count() -> void:
 func test_every_instance_sits_on_the_ground() -> void:
 	_layer.refresh(_home())
 	var clear: float = session.kernel.data.bal("map3d_house_seat_clear_m")
-	# Deviation from the brief: under the headless dummy renderer GUT runs
+	# Under the headless dummy renderer GUT runs
 	# under, MultiMeshInstance3D.get_instance_transform() never reflects what
-	# set_instance_transform() wrote — verified directly, even for a
+	# set_instance_transform() wrote — not even for a
 	# hand-built raw `buffer` assignment, so this is the renderer's storage
 	# missing, not our code. transforms_of() records the Transform3D refresh()
 	# ITSELF computed and handed to set_instance_transform, so this asserts on
@@ -82,13 +82,12 @@ func test_nothing_is_built_far_from_every_settlement() -> void:
 
 func test_instances_carry_their_yaw_and_scale() -> void:
 	_layer.refresh(_home())
-	# Deviation from the brief (task 6 override 4): "cottage_a".capitalize()
-	# returns "Cottage A" (capitalize() turns an underscore into a space), not
-	# "Cottage_a" — verified against a headless Godot run. The layer names its
-	# nodes after the raw _csv type instead, so the lookup here follows suit.
+	# The layer names its nodes after the raw _csv type, not its capitalize()
+	# ("cottage_a".capitalize() is "Cottage A", an underscore turned into a
+	# space), so the lookup here follows suit.
 	var mmi := (_drawn_batches("cottage_a", true) + _drawn_batches("cottage_a", false))[0] as MultiMeshInstance3D
 	assert_not_null(mmi)
-	# Second deviation, same test: read the Transform3D refresh() itself
+	# Read the Transform3D refresh() itself
 	# computed and handed to set_instance_transform (transforms_of()) rather
 	# than reading it back from the MultiMesh, which the headless dummy
 	# renderer never backs with real data (see
@@ -118,8 +117,7 @@ func test_height_scale_reaches_the_transform() -> void:
 		assert_almost_eq(s.y, 0.8 * 2.0, 0.01, "vertical scale is scale * height_scale")
 
 
-## twice: on a slope part of a house was buried in the
-## hill, and then. A house stands upright on
+## No part of a house is buried in the hill on a slope. A house stands upright on
 ## the HIGHEST ground anywhere under its footprint (a grid of samples, not
 ## just the corners), plus map3d_house_seat_clear_m, so no part of it is ever
 ## under the ground; its mesh's own stone footing fills
@@ -149,8 +147,8 @@ func test_a_house_on_a_slope_stands_on_its_highest_ground_over_its_footing() -> 
 		assert_lt(footing_bottom, lowest, "the chapel's own footing reaches below its lowest ground")
 
 
-## A ridge BETWEEN the corners: a house that sampled only its corners stood
-## below the crest and the crest came up through its floor.
+## A ridge BETWEEN the corners: a house that sampled only its corners would
+## stand below the crest, and the crest come up through its floor.
 func test_a_crest_between_the_corners_lifts_the_house() -> void:
 	var at := _home()
 	_ctx.height_fn = func(xz: Vector2) -> float: return HEIGHT + maxf(0.0, 4.0 - absf(xz.x - at.x))
@@ -171,7 +169,7 @@ func test_a_house_on_a_slope_stays_upright() -> void:
 		assert_almost_eq(t.basis.y.normalized().dot(Vector3.UP), 1.0, 0.0001, "the house stands plumb")
 
 
-## Steep ground no longer caps the seat and buries the uphill wall: even a
+## Steep ground neither caps the seat nor buries the uphill wall: even a
 ## steep site is stood on its highest ground, its foundation reaching down.
 ## (The bake keeps houses off such sites in the first place: map3d_bake.csv
 ## house_max_drop_m.)
@@ -187,7 +185,7 @@ func test_a_steep_site_still_buries_nothing() -> void:
 		assert_gte(t.origin.y, ground.y, "the uphill wall is not under the hill")
 
 
-## No box is laid under a house any more (ugly and strange):
+## No box is laid under a house:
 ## the layer's only children are the per-type MultiMeshes (each type's
 ## shadowed and unshadowed pair).
 func test_no_foundation_box_is_laid() -> void:
@@ -197,10 +195,10 @@ func test_no_foundation_box_is_laid() -> void:
 			"%s is not a house type's MultiMesh" % c.name)
 
 
-## a settlement within map3d_house_shadow_m of the camera's target casts its
+## A settlement within map3d_house_shadow_m of the camera's target casts its
 ## houses' shadows; past it they stand in the type's unshadowed MultiMesh (a
-## house a few px tall, its shadow a pixel, drawn into every cascade was half
-## the geometry drawn).
+## house a few px tall, its shadow a pixel, drawn into every cascade would be
+## half the geometry drawn).
 func test_only_a_near_settlement_casts_shadows() -> void:
 	var at := _home()
 	_layer.refresh(at)

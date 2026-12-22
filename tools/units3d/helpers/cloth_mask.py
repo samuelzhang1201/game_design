@@ -5,7 +5,7 @@ unit_realm_tint*.tres). The infantry's mask comes from its export
 the commander's from theirs; these Tripo atlases have no cloth material, so
 the dyed cloth is picked by an HSV window per atlas (RECIPES), median-cleaned
 and feathered so seams do not alias. A recipe's `close` closes holes of that
-many texels first (the trapper's studs and seams stayed red specks on a dyed
+many texels first (the trapper's studs and seams would stay red specks on a dyed
 cloth).
 
 Writes `<model>_tunic_mask.png` (L: 1 = tunic) beside each atlas and prints
@@ -13,7 +13,7 @@ the material's `tunic_luminance`: the dye's mean linear luminance, or, for a
 recipe with an `anchor` box (x0, y0, x1, y1 in atlas px), its MEDIAN inside
 that box. The cavalry's anchor is its horse's trapper, three fifths of its
 dyed cloth and the largest on the figure: on the whole mask's mean (0.034,
-the rider's darker cloth pulling it down) the trapper drew a fifth lighter
+the rider's darker cloth pulling it down) the trapper would draw a fifth lighter
 than the realm's coats and tunics. Run from the repo root:
 
     python3 tools/units3d/helpers/cloth_mask.py [--preview DIR]

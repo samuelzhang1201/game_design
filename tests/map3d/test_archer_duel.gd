@@ -29,17 +29,15 @@ func _anim(clips: Array) -> AnimationPlayer:
 	return anim
 
 
-func _fig(code: String, slot: int, xz: Vector2, art: Dictionary) -> Dictionary:
+func _fig(code: String, slot: int, xz: Vector2, art: Dictionary) -> Map3DDuellist:
 	var clips := ["GARRISON", "MARCH", "ATTACK", "SLASH", "BLOCK", "HIT", "HIT_2", "HIT_3", "DEATH"]
-	var anim := _anim(clips)
 	var piece := Fixture.piece(null)
 	piece.clip.action = "ATTACK"
-	return {"key": "%s:%d" % [code, slot], "code": code, "slot": slot, "anim": anim, "child": Fixture.figure(null, [anim]),
-		"xz": xz, "h": 1.0, "art": art, "piece": piece}
+	return Fixture.duellist(code, slot, xz, art, Fixture.figure(null, [_anim(clips)]), piece)
 
 
-func _battle(a: Array, b: Array) -> Array:
-	return [{"id": 1, "rounds": 1, "across": Vector2(1, 0), "a": a, "b": b}]
+func _battle(a: Array, b: Array) -> Array[Map3DDuelPairing.Fight]:
+	return Fixture.fights(a, b)
 
 
 func test_the_installed_archer_takes_blows_and_falls() -> void:
@@ -65,9 +63,9 @@ func test_a_striking_foe_hits_the_archer_every_turn() -> void:
 	var foot_clips: Dictionary = {}
 	for i in 120:  # 6 s: several turns, the strikers alternating
 		driver.run(_battle(a, b), DT, true, TUNE)
-		archer_clips[(a[0]["anim"] as AnimationPlayer).current_animation] = true
-		foot_clips[(b[0]["anim"] as AnimationPlayer).current_animation] = true
-	assert_true(driver.is_duelling(a[0]["anim"]), "the archer is paired with the foe that strikes")
+		archer_clips[a[0].anim.current_animation] = true
+		foot_clips[b[0].anim.current_animation] = true
+	assert_true(driver.is_duelling(a[0].anim), "the archer is paired with the foe that strikes")
 	assert_true(archer_clips.has("HIT") or archer_clips.has("HIT_2") or archer_clips.has("HIT_3"), "the archer takes the blow")
 	for clip: String in ["ATTACK", "SLASH", "BLOCK"]:
 		assert_false(archer_clips.has(clip), "the archer never plays %s in the duel" % clip)
@@ -81,7 +79,7 @@ func test_archers_against_archers_keep_their_blocks() -> void:
 	var b := [_fig("C", 0, Vector2(0, -10), archers)]
 	var driver := Map3DDuelDriver.new()
 	driver.run(_battle(a, b), DT, true, TUNE)
-	assert_false(driver.is_duelling(a[0]["anim"]) or driver.is_duelling(b[0]["anim"]), "no one strikes: no pair, no guard")
+	assert_false(driver.is_duelling(a[0].anim) or driver.is_duelling(b[0].anim), "no one strikes: no pair, no guard")
 
 
 func test_an_unpaired_archer_keeps_its_action() -> void:
@@ -91,7 +89,7 @@ func test_an_unpaired_archer_keeps_its_action() -> void:
 	var driver := Map3DDuelDriver.new()
 	driver.run(_battle(a, b), DT, true, TUNE)
 	assert_eq(driver.paired_slots("B"), [1] as Array[int], "the one opposite pairs")
-	assert_false(driver.is_duelling(b[0]["anim"]) or driver.is_duelling(b[2]["anim"]),
+	assert_false(driver.is_duelling(b[0].anim) or driver.is_duelling(b[2].anim),
 		"the archers left over are not claimed to guard: they keep shooting")
 
 

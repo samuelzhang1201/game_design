@@ -5,7 +5,7 @@ const SuiteData := preload("res://tests/suite_data.gd")
 ## JSON.parse_string(JSON.stringify(x, "", true, true)) mis-decodes a
 ## meaningful fraction of float64 values by exactly 1 ULP. GameState.to_dict()
 ## must route every numeric value through a hex-encoded byte-exact round trip
-## (GameState.float_to_hex / _hex_to_float) instead of relying on JSON's
+## (GameState.float_to_hex / hex_to_float) instead of relying on JSON's
 ## own float formatting/parsing.
 
 const RunDir := preload("res://tests/run_dir.gd")

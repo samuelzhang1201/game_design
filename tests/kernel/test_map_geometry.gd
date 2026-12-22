@@ -22,10 +22,6 @@ func test_bounds_wraps_every_point() -> void:
 func test_bounds_of_nothing_is_empty() -> void:
 	assert_eq(MapGeometry.bounds(PackedVector2Array()), Rect2())
 
-## dash_polyline: the dash pattern is measured along the line's own length,
-## so it survives a vertex instead of restarting there (draw_dashed_line
-## restarts per call, which turned the smoothed borders into mush).
-
 ## nice_step: the 1-2-5 ladder a map's scale bar is allowed to land on, so
 ## the bar reads "200 km", never "187 km".
 
@@ -47,7 +43,7 @@ func test_nice_step_of_nothing_is_nothing() -> void:
 	assert_eq(MapGeometry.nice_step(0.0), 0.0)
 	assert_eq(MapGeometry.nice_step(-5.0), 0.0)
 
-## smooth_open: the same uniform cubic B-spline as smooth_closed, for a line
+## smooth_open: a uniform cubic B-spline for a line
 ## with two ends. The ends are clamped by repeating the endpoint, so the
 ## curve starts and finishes exactly on them — a river must still meet its
 ## coast after smoothing.
@@ -86,11 +82,6 @@ func test_smooth_open_leaves_a_line_too_short_to_bend_alone() -> void:
 	var line := PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(2, 0)])
 	assert_eq(MapGeometry.smooth_open(line, 0), line, "no samples asked for")
 
-## dash_runs: the same walk as dash_polyline but it hands back the gaps too,
-## so a border can be drawn as a chequered ribbon — dark run, light run —
-## instead of dash-and-nothing (matching the
-## alternating frame band of docs/references).
-
 ## ribbon: a polyline swollen into a filled band whose half-width varies from
 ## point to point — what draw_polyline cannot do, and what a drawn river
 ## needs: a hairline at the source widening to its mouth.
@@ -122,9 +113,9 @@ func test_ribbon_of_a_mismatched_or_degenerate_line_is_empty() -> void:
 	assert_eq(MapGeometry.ribbon(PackedVector2Array([Vector2(0, 0), Vector2(1, 0)]),
 		PackedFloat32Array([1.0])).size(), 0, "one width per point or nothing")
 
-## smooth_closed_through: a Catmull-Rom ring. smooth_closed uses a uniform
-## cubic B-spline, which APPROXIMATES — it cuts every corner, so a kingdom's
-## border drifted off the province boundary it is supposed to be.
+## smooth_closed_through: a Catmull-Rom ring. A uniform cubic B-spline
+## APPROXIMATES — it cuts every corner, so a kingdom's border would drift
+## off the province boundary it is supposed to be.
 ## Catmull-Rom passes through every control point and is still
 ## smooth between them: the border hugs the real edge AND stops being angular.
 

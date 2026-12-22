@@ -90,9 +90,8 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 	var total := ArmySystem.headcount(repo, r)
 	var piece := army_piece(repo, r)
 	var stats: Array = []
-	# Only a regiment Intel.level calls "full" — the player's own for now,
-	# and (once dev mode is wired to Intel.dev_all, task 7) any regiment
-	# under dev mode — gets its arms told apart at a glance; everything else
+	# Only a regiment Intel.level calls "full" — the player's own, and any
+	# regiment under dev mode (Intel.dev_all) — gets its arms told apart at a glance; everything else
 	# reads the honest headcount word instead, everywhere the total would
 	# otherwise show, not just the per-arm muster below.
 	var reg_known := Intel.level(repo, state, {"kind": "regiment", "code": code})
@@ -120,7 +119,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 	# stores and the rest stay behind the words).
 	var st := Units.record_or_start(repo, state, code) if state != null and reg_known == "full" else {}
 	# the dead and the deserted are no longer under arms (the pack's headcount
-	# is immutable; ArmySystem.fit_heads' own count of them)
+	# is immutable; the fit and the wounded are the personnel ledger's)
 	var under := ArmySystem.living_count(repo, state, code)
 	if st.is_empty():
 		stats.append(MapCards.stat_row("army", total_text, Msg.make("card.tip.under_arms", {"value": total_text}), "", "under_arms"))
@@ -152,7 +151,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 		var tier := ArmyTerrain.height_tier(repo, r, state)
 		var mult := float(int(tier["supply_permille"])) / 1000.0
 		@warning_ignore("integer_division")  # whole percent from per-mille
-		# the metres alone; the supply multiplier is the tooltip's (AR-4: no ×1.0 on the card)
+		# the metres alone; the supply multiplier is the tooltip's (no ×1.0 on the card)
 		stats.append(MapCards.stat_row("army_height", "%s m" % grouped(metres),
 			Msg.make("card.tip.height", {
 				"metres": metres, "tier_lower": ArmyTerrain.word(String(tier["tier"])), "times": "%.1f" % mult,
@@ -181,7 +180,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 						int(line["rate"]), int(line["length_km"])))
 					@warning_ignore("integer_division")
 					var lost := int(line["loss_permille"]) / 10
-					text = Msg.make("card.supply.from", {"town": from})   # the rate and the fee are the tooltip's (AR-4: no 1.0× on the card)
+					text = Msg.make("card.supply.from", {"town": from})   # the rate and the fee are the tooltip's (no 1.0× on the card)
 					tip = Msg.make("card.supply.flowing_tip", {
 						"town": from, "times": "%.1f" % (float(int(line["rate"])) / 1000.0), "fee": fee, "km": int(line["length_km"]), "lost": lost})
 				SupplyLines.FRONT:
@@ -213,7 +212,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 			fields.append([row["label"], row["text"]])
 			if Msg.is_message(row["text"]) and Msg.is_ok(living):
 				living = row["text"]
-		# how long they last, in days; the store itself is the tooltip's (AR-4: no "(≈ 20 days)")
+		# how long they last, in days; the store itself is the tooltip's (no "(≈ 20 days)")
 		var supplies_tip := {"held": held, "in_hand": in_hand, "carry": carry, "low": int(repo.bal("army_supply_low_days"))}
 		if String(st.get("forage", "")) != "" and not Msg.is_ok(living):
 			supplies_tip["living"] = living
@@ -231,12 +230,11 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 		if marching:
 			var days := CourierSystem.days_to_arrival(repo, state, code)
 			stats.append(MapCards.stat_row("army_march", Msg.make("card.army.days_out", {"n": days}),
-				Msg.make("card.tip.arrives", {"n": days, "km": "%.1f" % km, "ground": ArmyTerrain.ground_word(repo, state, r)})))
+				Msg.make("card.tip.arrives", {"n": days, "km": "%.1f" % km, "ground_lower": ArmyTerrain.ground_word(repo, state, r)})))
 		else:
 			stats.append(MapCards.stat_row("army_march", Msg.make("card.army.km_day", {"km": roundi(km)}),
-				Msg.make("card.tip.march", {"km": "%.1f" % km, "ground": ArmyTerrain.ground_word(repo, state, r)})))
+				Msg.make("card.tip.march", {"km": "%.1f" % km, "ground_lower": ArmyTerrain.ground_word(repo, state, r)})))
 		# the base pace above is weather-free; the weather is its own line
-		#
 		var wx := Weather.at(repo, state, ArmyRoute.position_of(repo, state, r), state.absolute_day())
 		# the word alone; its tooltip says what it does to the roads (no ×0.85 on the card)
 		stats.append(MapCards.stat_row("army_weather", Weather.label_of(repo, wx),

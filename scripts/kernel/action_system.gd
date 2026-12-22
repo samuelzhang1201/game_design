@@ -3,7 +3,7 @@ extends RefCounted
 
 var data: DataRepository
 
-## gold cost formula name -> balance key (formulas beyond flat keys come later)
+## gold cost formula name -> balance key
 const COST_KEYS := {
 	"levy_cost": "levy_cost", "build_cost": "build_cost", "spy_cost": "spy_cost",
 	"formula_reward_cost": "reward_gold_cost",
@@ -33,7 +33,7 @@ func gold_cost(row: Dictionary) -> float:
 		return 0.0
 	if COST_KEYS.has(formula):
 		return data.bal(COST_KEYS[formula])
-	return 0.0  # unknown formulas are free in slice 1; slice 2 adds real formulas
+	return 0.0  # a formula with no key here adds nothing
 
 ## Presentation may defer an unobserved task target's condition; execution uses the default.
 func validate(req: ActionRequest, state: GameState, task_target_observed := true) -> Dictionary:
@@ -324,6 +324,8 @@ static func waypoints_of(req: ActionRequest) -> Array:
 			out.append(Vector2(float(w[0]), float(w[1])))
 	return out
 
+## The metric that holds a pool: strategic -> strategic, civil -> grain
+## (the civil pool's key).
 static func pool_metric(pool: String) -> String:
 	return "strategic" if pool == "strategic" else "grain"
 
@@ -883,15 +885,11 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 		if state.characters.has(who):
 			state.characters[who].change_opinion(int(data.bal("promise_kept_opinion")),
 				Msg.make("opinion.reason.promise_kept", {"label": named}), state.tick)
-			# Kept promises apply the opinion delta above but, unlike every
-			# other opinion-affecting branch here, had no corresponding entry
-			# in `effects` — so the effects-driven narration path (both
-			# ConversationScene and CourtScreen's own _promise_kept_suffix)
-			# never voiced it and the promise_kept template row went
-			# unreachable. This pseudo-effect
+			# This pseudo-effect
 			# isn't a real metric mutation (nothing named "promise" lives in
-			# state.metrics); it exists solely so the existing effects-driven
-			# narration path picks it up for free.
+			# state.metrics); it exists solely so the effects-driven
+			# narration (ConversationScene's and CourtScreen's own
+			# _promise_kept_suffix) voices the kept promise.
 			effects.append({"metric": "promise", "delta": data.bal("promise_kept_opinion"),
 				"reason": Msg.make("outcome.promise_kept", {"action_label": named})})
 	# Every order carries a cost: always-rows ride along

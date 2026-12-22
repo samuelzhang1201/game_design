@@ -1,5 +1,4 @@
-"""The courier from the Tripo 3D models (2026-09-29): courier/build.py's
-default source.
+"""The courier from the Tripo 3D models: courier/build.py's source.
 
 The piece was generated in Tripo 3D from our pick (zimage_C4_s2); two
 models of the same rider, git-ignored in assets/3D/model_wip/tripo_inbox/units/no-rigging/courier/tripo/:
@@ -140,7 +139,7 @@ HIDDEN_M = 0.04           # a part's face this far from every point of the fused
 def cull_hidden(tex, parts):
     """Drop the faces the fused (textured) mesh does not have: where one part runs on inside
     another (the far hind leg's stub inside the rump, a thigh inside the saddle). Nothing
-    shows there at rest, and in motion those faces came out as untextured flaps."""
+    shows there at rest, and in motion those faces come out as untextured flaps."""
     bm = bmesh.new(); bm.from_mesh(tex.data)
     tree = BVHTree.FromBMesh(bm)
     total = 0
@@ -432,7 +431,7 @@ def weigh(parts, table, arm, tex, flag_axis):
         w = table[pid]["weights"]
         if w == "horse_self":
             # bone heat on the part itself: the rump-and-trailing-leg shell, which the fused
-            # mesh's heat mixed with the tail and the other leg (a flap in the gallop)
+            # mesh's heat mixes with the tail and the other leg (a flap in the gallop)
             if mc.heat(o, arm, ALLOWED["horse"]) != "heat":
                 mc.copy_weights(o, ph)
             keep_only(o, ALLOWED["horse"], arm)
@@ -494,9 +493,9 @@ def emission_material(src_image, name):
     return m
 
 
-UV_ANGLE = 80.0           # smart-project angle: the reduced Tripo mesh at 60 fell into thousands of islands
+UV_ANGLE = 80.0           # smart-project angle: the reduced Tripo mesh at 60 falls into thousands of islands
 FINE = {26: (0.008, 0.03), 35: (0.008, 0.03)}   # parts baked with a short cage (the face under the hat's brim)
-FLAT_NORMAL = {26, 35}    # the face: its baked normals washed it out under the brim; it keeps the flat normal
+FLAT_NORMAL = {26, 35}    # the face: its baked normals wash it out under the brim; it keeps the flat normal
 
 
 def unwrap(objs, weights):

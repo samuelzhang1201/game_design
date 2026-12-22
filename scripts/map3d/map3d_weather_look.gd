@@ -30,13 +30,13 @@ const PATH := "res://scenes/map3d/weather_look.tres"
 @export_group("Cell")
 ## A province's weather is a CELL round its centre: whole out to
 ## `cell_core` of its radius, gone by
-## `cell_edge` (the whole province still slows a march; the HUD mark names it),
+## `cell_edge` (the whole province still slows a march),
 ## its rim wobbled by `cell_wobble` of the radius so no cell is a circle.
 @export var cell_core := 0.35
 @export var cell_edge := 0.9
 @export var cell_wobble := 0.25
 ## A core is never under this many pack px across its radius (the edge never
-## under 1.8 × it): a 5-cell province's core was smaller than the blur.
+## under 1.8 × it): a 5-cell province's core is smaller than the blur.
 @export var cell_min_px := 12.0
 
 @export_group("Overcast")
@@ -74,14 +74,14 @@ const PATH := "res://scenes/map3d/weather_look.tres"
 @export var snow_steep := 0.7
 ## The size of the patches light snow lies in (world metres), its roughness,
 ## the share of the ground's own light and dark that shows through it (more
-## read as paving slabs; 0 a blank page) and the half-width of its edge ramp
-## (the first cut read as a slab).
+## reads as paving slabs; 0 a blank page) and the half-width of its edge ramp
+## (too narrow reads as a slab).
 @export var snow_patch_m := 420.0
 @export var snow_rough := 0.7
 @export var snow_detail := 0.15
 @export var snow_soft := 0.35
-## How much of its snow a wood shows from above (a
-## snowfall over a forest painted it out as a white blob): the crowns keep
+## How much of its snow a wood shows from above (all of it
+## paints a forest out as a white blob): the crowns keep
 ## their dark, snow lies only between them.
 @export var snow_wood := 0.25
 ## How far snow covers a roof (what faces up) — the red tiles show a little.

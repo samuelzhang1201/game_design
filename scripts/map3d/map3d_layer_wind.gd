@@ -1,6 +1,6 @@
 class_name Map3DLayerWind
 extends Node3D
-## The wind (node Viewport/Wind): grass and corn swaying, the woods leaning and
+## The wind (node World/Wind): grass and corn swaying, the woods leaning and
 ## their limbs moving. It keeps the wind's clock and the ONE wind the clouds drift
 ## and the rain slants down (`direction`). `live_time()`, handed to the shaders as
 ## `wind_time`, drives the waves rolling over the crops and grass (Map3DGroundTint's
@@ -33,7 +33,7 @@ const WOODS := ["lean_m", "branch_m", "storm_lean_m", "storm_branch_m", "rain_st
 
 @export_group("Woods")
 ## How far a 30 m tree's top leans down the wind in a gust, in any weather but rain and
-## storm (world metres; a smaller tree by its height, issue #646's "mid").
+## storm (world metres; a smaller tree by its height).
 @export var tree_lean_m := 3.2
 ## How far a limb moves inside its crown's picture (world metres).
 @export var tree_branch_m := 0.7
@@ -175,8 +175,8 @@ func _process(delta: float) -> void:
 		# Terrain3D's saved uniforms avoid a render-server readback each frame.
 		var on: Variant = (mat.get("_shader_parameters") as Dictionary).get("wind_on")
 		# ...and again whenever an export changes (the inspector, a shot's
-		# --set): pushed only on a reset, a later value never reached the
-		# ground (the tilt bracket's frames could not be told apart)
+		# --set): pushed only on a reset, a later value would never reach the
+		# ground
 		var look := _look()
 		if not (on is float and is_equal_approx(on, want)) or look != _pushed:
 			mat.call("set_shader_param", "wind_on", want)
@@ -205,7 +205,7 @@ func __push_woods(tm: ShaderMaterial, dir: Vector2) -> void:
 	if _weather == null:
 		return
 	# the maps only when they were uploaded again (or the material is new), never as the blend
-	# moves: a texture set every frame rebuilt the material's uniform set and held each frame
+	# moves: a texture set every frame rebuilds the material's uniform set and holds each frame
 	# for the GPU, ~30 ms
 	var fall := _weather.fall_uniforms()
 	if _weather.maps() != _fall_maps or tm != _fall_mat or not _fall_pushed:

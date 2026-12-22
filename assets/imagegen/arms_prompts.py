@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Coats of arms prompts from the map pack (2026-09-15).
+"""Coats of arms prompts from the map pack.
 
-    python3 assets/imagegen/arms_prompts.py            # data/maps.csv's default pack
+    python3 assets/imagegen/arms_prompts.py            # data/world/maps.csv's default pack
     python3 assets/imagegen/arms_prompts.py --pack ID
 
 Every house and every kingdom of the pack wears the Azgaar coat of arms of

@@ -148,9 +148,9 @@ func test_choosing_march_only_AIMS_it_and_gives_the_map_the_word() -> void:
 
 func test_a_row_chosen_the_way_PopupMenu_chooses_it_still_takes() -> void:
 	# PopupMenu.activate_item HIDES the menu and only then emits id_pressed.
-	# The menu once forgot its regiment on popup_hide, so every order a player
-	# clicked was silently dropped while the tests above — emitting id_pressed
-	# on a menu still open — stayed green. Choose both rows in the real order.
+	# A menu that forgot its regiment on popup_hide would silently drop every
+	# order a player clicks while the tests above — emitting id_pressed on a
+	# menu still open — stayed green. Choose both rows in the real order.
 	var code := _marcher()
 	_map.army_menu_requested.emit(code, Vector2(10.0, 10.0))
 	_menu.hide()
@@ -363,7 +363,7 @@ func test_the_end_ring_edits_or_halts_the_march() -> void:
 		Words.say(session.kernel.data, session.kernel.state, "order.route.halt.label"), "and Cancel march halts it (see above)")
 
 
-## the row confirms the order; it does not say "send courier".
+## The row confirms the order; it does not say "send courier".
 func test_the_commit_row_confirms_the_order_and_names_the_fee() -> void:
 	assert_false(String(TranslationServer.translate("order.route.commit.label")).to_lower().contains("courier"))
 	assert_string_contains(String(TranslationServer.translate("order.route.commit.hint")), "{fee}")
@@ -387,7 +387,7 @@ func _fleet() -> String:
 	return ""
 
 
-## Final review M1: a fleet takes no courier yet, so its COMMIT and its
+## A fleet takes no courier yet, so its COMMIT and its
 ## Cancel march promise none and name no fee; a land regiment's still do.
 func test_a_fleets_route_menus_promise_no_courier() -> void:
 	var fleet := _fleet()
@@ -416,7 +416,7 @@ func test_a_fleets_route_menus_promise_no_courier() -> void:
 
 
 ## The confirm opens at the CLICK, not wherever the OS cursor is
-## (a pushed click put it in the window's corner).
+## (which would put a pushed click's in the window's corner).
 func test_the_confirm_opens_where_the_ground_was_clicked() -> void:
 	var map := ClickMap.new()
 	add_child_autofree(map)
@@ -520,7 +520,7 @@ func test_a_unit_round_a_town_opens_its_own_orders_not_a_list() -> void:
 	assert_eq(_supply_ids(menu), _land_supply_ids(), "the unit's own order rows, then its supply rows")
 
 
-## (item 9): Add waypoint keeps the point and aims on; the
+## Add waypoint keeps the point and aims on; the
 ## next click is the end; Confirm sends the route, the courier carrying it.
 func test_add_waypoint_aims_on_and_confirm_sends_the_route() -> void:
 	var code := _marcher()
@@ -546,7 +546,7 @@ func test_add_waypoint_aims_on_and_confirm_sends_the_route() -> void:
 	assert_eq(_map.aim.waypoints, PackedVector2Array(), "the plan is spent")
 
 
-## (item 7): the load is chosen on the confirm; a new one
+## The load is chosen on the confirm; a new one
 ## runs before the march — on the same courier.
 func test_a_load_chosen_on_the_confirm_rides_before_the_march() -> void:
 	var code := _marcher()
@@ -574,7 +574,7 @@ func test_a_load_chosen_on_the_confirm_rides_before_the_march() -> void:
 	assert_eq(kinds, ["SUPPLY_CARRY_SET", "ARMY_MARCH"])
 
 
-## Ruling 9: a bend the regiment could not walk (a waypoint in the sea) is put back.
+## A bend the regiment could not walk (a waypoint in the sea) is put back.
 func test_a_bend_into_the_sea_is_put_back() -> void:
 	var code := _marcher()
 	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
@@ -633,12 +633,12 @@ func test_a_supply_town_chosen_on_the_confirm_rides_before_the_march() -> void:
 	assert_eq(String(CourierSystem.first_order(c).get("to_town", "")), "")
 
 
-## : a town AHEAD of the column is greyed with its reason; the town
+## A town AHEAD of the column is greyed with its reason; the town
 ## pressed is the nearest allowed one on our side, listed first after the
 ## current point.
 func test_a_town_ahead_is_greyed_and_the_nearest_rear_town_is_pressed() -> void:
-	# the wagons go round slopes now, their roads are
-	# longer, and a town ahead of this column was no longer in reach of ten days
+	# the wagons go round slopes, so their roads are long: allow days enough
+	# for a town ahead of this column to be in reach
 	_set_max_days(20.0)
 	var code := _marcher()
 	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))

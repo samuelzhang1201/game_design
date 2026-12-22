@@ -160,8 +160,6 @@ func test_goods_are_shown_under_a_tag_with_a_glyph() -> void:
 			tagged += 1
 	assert_gt(float(tagged), goods.size() / 2.0, "most goods fall under a tagged glyph")
 
-## Settlement art: every burg group in the pack has
-## a drawing, walled towns draw behind walls, and every drawing exists.
 ## A regiment's card: the painting of its piece, its arms
 ## as icons with their counts, the host under arms, where it is quartered.
 func test_a_regiment_card_paints_its_piece_and_lists_its_arms() -> void:
@@ -371,8 +369,7 @@ func test_the_manor_card_offers_the_orders_the_crown_can_give() -> void:
 	# Fog: a manor of the realm
 	# the crown does not itself control reads "general", not "full" — its
 	# BUY order still stands (the button's own label and error carry the
-	# real price; that mechanism was never fogged, before this task or
-	# after), but the detailed fields (Asking price among them) are the
+	# real price; that mechanism is not fogged), but the detailed fields (Asking price among them) are the
 	# full branch's alone, so the card falls back to the intel rows instead.
 	var theirs := _manor_where(state, false)
 	var other: Dictionary = Words.worded(real, state, MapCards.manor_card(real, state, theirs))

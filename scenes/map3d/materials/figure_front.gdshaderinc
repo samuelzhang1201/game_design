@@ -1,5 +1,4 @@
-// A map figure is drawn OVER the houses and woods it stands among (2026-12-01:
-// 人物和建筑重叠时，人物应该完全覆盖建筑之上…植被也是，显示人物优先). Every pass that draws a
+// A map figure is drawn OVER the houses and woods it stands among. Every pass that draws a
 // figure writes its depth pulled `figure_pull` metres (a figure is one world height at every
 // zoom, as a house is) toward the camera along the view ray: a roof or a
 // crown standing closer than that loses, a hill further in front still hides the figure, and

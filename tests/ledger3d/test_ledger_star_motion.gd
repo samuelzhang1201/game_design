@@ -163,10 +163,9 @@ func test_the_selected_star_wobbles_less() -> void:
 	assert_true(text.contains("mix(wobble_share, wobble_selected_share, clamp(seed.w, 0.0, 1.0))"))
 
 
-## Critic, round 2: on a small star the current closed into a ring and its
-## halo fanned a radius wide — it lights at most ledger_spark_max_cover of the
-## rim (a dark sector turns with it) and its halo is held to a share of the
-## star's radius.
+## On a small star the current must not close into a ring nor its halo fan a
+## radius wide — it lights at most ledger_spark_max_cover of the rim (a dark
+## sector turns with it) and its halo is held to a share of the star's radius.
 func test_the_current_never_closes_a_ring() -> void:
 	var text := FileAccess.get_file_as_string("res://scenes/ledger/spark.gdshader")
 	assert_true(text.contains("run *= 1.0 - smoothstep(max_cover - SECTOR_SOFT, max_cover, sector)"))
@@ -174,7 +173,7 @@ func test_the_current_never_closes_a_ring() -> void:
 	assert_lt(repo.bal("ledger_spark_max_cover"), 0.75)
 
 
-## Critic, round 2: a dimmed star (another cluster's, seen from inside the
+## A dimmed star (another cluster's, seen from inside the
 ## chosen one) the camera has come right up to fades out, body and current.
 func test_a_dimmed_star_at_the_camera_fades_out() -> void:
 	_view()

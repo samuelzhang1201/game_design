@@ -235,7 +235,7 @@ func test_the_blue_scraper_leaves_a_red_mark() -> void:
 	assert_true((session.kernel.state.war_plans["strokes"] as Dictionary).has(id), "ours scrapes only ours")
 
 
-## Ruling 17: the red arrow is drawn for a selected supposed piece, and goes with it.
+## The red arrow is drawn for a selected supposed piece, and goes with it.
 func test_a_red_arrow_is_drawn_for_a_selected_supposed_piece() -> void:
 	var screen := await _room()
 	var view := screen.view()
@@ -259,7 +259,7 @@ func test_a_red_arrow_is_drawn_for_a_selected_supposed_piece() -> void:
 	assert_true((session.kernel.state.war_plans["strokes"] as Dictionary).is_empty(), "the piece's arrow went with it")
 
 
-## Ruling 18: a spy's report of foreign men is a hint the red arrow is drawn from.
+## A spy's report of foreign men is a hint the red arrow is drawn from.
 func test_an_intel_hint_is_selected_and_its_ants_march() -> void:
 	var screen := await _room()
 	var view := screen.view()
@@ -279,7 +279,7 @@ func test_an_intel_hint_is_selected_and_its_ants_march() -> void:
 	assert_eq((screen.get_node("%ToolRoll") as WarToolRoll).slot("arrow", "red").why, "")
 
 
-## Ruling 12: a chosen front's facing handle flips its teeth.
+## A chosen front's facing handle flips its teeth.
 func test_the_facing_handle_flips_a_chosen_front() -> void:
 	var screen := await _room()
 	var view := screen.view()

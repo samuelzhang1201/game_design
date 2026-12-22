@@ -1,14 +1,14 @@
 class_name Map3DLayerRoads
 extends RefCounted
 ## Roads, trails and their bridges as one builder: the
-## pack's land routes, smoothed as the 2D map smooths them, draped on the
+## pack's land routes, smoothed, draped on the
 ## relief through Map3DLayerLines (Lines/Roads, Lines/Trails), each drawn at
 ## its REAL width in the rocky_trail_02 texture up close, fading to the
 ## worn-sand palette colour far away (road_line.gdshader); and wherever one
 ## crosses a river it runs over a stone BRIDGE (Map3DBridges), built here as
 ## ONE mesh under the world's Bridges node in the medieval_blocks_03 stone. Routes
-## never move, so they are built once, after the rivers — the risk this task
-## guards (bridges read the river courses).
+## never move, so they are built once, after the rivers (the bridges read the
+## river courses).
 
 ## The roads', the trails' and the bridges' LOOKS (edited
 ## in the inspector) — the colour, the screen-px floor and lift, the soft and
@@ -100,8 +100,8 @@ static func sea_test(p_ctx: Map3DContext) -> Callable:
 
 
 ## `line_set` (with their bridge `heights`, NAN on the ground) cut where they
-## run out over the sea (`at_sea`; a road ran straight across a bay, draped
-## on the seabed): the runs on land, 2+ points.
+## run out over the sea (`at_sea`; uncut, a road would run straight across a bay,
+## draped on the seabed): the runs on land, 2+ points.
 static func dry_runs(line_set: Array, heights: Array, at_sea: Callable) -> Dictionary:
 	var out_l: Array = []
 	var out_h: Array = []
@@ -142,7 +142,7 @@ static func bridge_rules_of(repo: DataRepository) -> Dictionary:
 	return rules
 
 
-## Test seam: every bridge built, [{a, b, ya, yb, crown, water_y, width, deck_w}].
+## Test seam: every bridge built, [{a, b, ya, yb, crown, water_y, width, foot, deck_w}].
 func bridges() -> Array:
 	return _bridges
 

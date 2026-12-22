@@ -1,6 +1,6 @@
 class_name Map3DCloudField
 extends RefCounted
-## Where the 3D map's clouds are (more than the 2D map's):
+## Where the 3D map's clouds are:
 ## a pure field the view steps every frame and draws. While the clock runs
 ## the sky fills at once over the view, clouds drift downwind at the clock's
 ## speed, drop out once well past the view and come in again upwind; when it
@@ -68,9 +68,8 @@ func _positions() -> Array:
 ## landmass of shadow at 24 km), it
 ## is a BEST EFFORT at a few candidates apart from every `existing` cloud,
 ## keeping the furthest found even when none clears the gap outright. With
-## no `min_gap_m` (or an empty sky) this draws exactly ONE candidate, in the
-## SAME rng order as before the fix (pos.x, pos.y, size, then rot) — a
-## caller that never sets it sees byte-identical positions.
+## neither `min_gap_m` (or an empty sky) nor a `weight_fn` it draws exactly ONE
+## candidate, in the rng order pos.x, pos.y, size, then rot.
 func _cloud(view: Rect2, p: Dictionary, wind: Vector2, existing: Array) -> Dictionary:
 	var min_gap := float(p.get("min_gap_m", 0.0))
 	# With a `weight_fn` (world XZ -> 0..1, the weather's overcast) the sky
@@ -115,8 +114,7 @@ func _cloud(view: Rect2, p: Dictionary, wind: Vector2, existing: Array) -> Dicti
 
 ## One cloud's shape: a soft simplex-noise puff fading to clear at its edge,
 ## white with the shape in its alpha — the deck and its shadow twin both
-## sample it. Was the 2D map's CloudLayer.cloud_texture; it moved here when
-## the 2D map was deleted.
+## sample it.
 const TEX_W := 192
 const TEX_H := 112
 

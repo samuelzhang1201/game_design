@@ -166,7 +166,7 @@ func press(kind: String) -> void:
 			set_dev_mode(not __dev_mode)
 
 ## A fresh set of the rows for a menu (the pause menu, the title through
-## MainMenu.add_settings); every one is relabelled whenever its setting
+## MainMenu.settings); every one is relabelled whenever its setting
 ## turns, in whichever menu it stands.
 func buttons() -> Array[Button]:
 	var out: Array[Button] = []

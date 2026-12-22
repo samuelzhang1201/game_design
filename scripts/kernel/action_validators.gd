@@ -367,8 +367,7 @@ static func manor_of(data: DataRepository, req: ActionRequest) -> int:
 	return MapManors.find(data, named)
 
 
-## The metric that holds a pool: strategic -> strategic, civil -> grain
-## (the civil pool's key, kept for its readers). The treasury's side of a
+## The treasury's side of a
 ## GOODS_BUY (what it pays) or GOODS_SELL (what it gets), whole gold: at a
 ## realm market (`market`) that market's price (MarketSystem.buy_price
 ## / sell_price), else the flat factor's spread.

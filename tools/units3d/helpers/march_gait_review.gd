@@ -1,5 +1,5 @@
 extends SceneTree
-## Gait review strip for one arm's MARCH (LOCO-CAV-PHASE visual review): the arm's
+## Gait review strip for one arm's MARCH: the arm's
 ## shipped scene on a striped ground, walked forward at a constant model speed and
 ## paced by the REAL Map3DUnitRig.keep_pace (army_art.csv stride_m / phase_map),
 ## its AnimationPlayer advanced by hand each fixed step. Shoots `--frames` frames
@@ -9,8 +9,8 @@ extends SceneTree
 ## Needs a real window (never --headless):
 ##   Godot --path . --resolution 1600x1000 -s tools/units3d/helpers/march_gait_review.gd -- \
 ##     --out DIR [--arm cavalry] [--variant map|stride|raw] [--stride 5.9] [--frames 12] [--forward -1]
-## --variant map: the row's phase_map; stride: a constant stride (--stride, shipped
-## 5.9); raw: cavalry_march_phase.json's atlas as proposed (airborne travel ~0).
+## --variant map: the row's phase_map; stride: a constant stride (--stride, default the
+## row's stride_m); raw: cavalry_march_phase.json's atlas as it stands (airborne travel ~0).
 
 const ATLAS := "res://tools/units3d/data/cavalry_march_phase.json"
 const HOOVES := ["FrontHoof.L", "FrontHoof.R", "HindHoof.L", "HindHoof.R"]

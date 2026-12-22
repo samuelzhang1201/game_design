@@ -1,7 +1,7 @@
 extends SceneTree
 ## Import an Azgaar Fantasy Map Generator full export into game data.
 ##
-## Reads the newest "*Full*.json" and newest map render PNG in assets/maps/
+## Reads the newest "*Full*.json" in assets/maps/
 ## (or in any pack folder under it, or under assets/maps/model_wip/) and writes (all committed to git; re-run
 ## after every re-export):
 ##
@@ -16,7 +16,7 @@ extends SceneTree
 ##       elevation in metres, temperature in °C)
 ##   <pack>/political/borders.csv      one row per closed border loop per kingdom:
 ##       kingdom_code,loop,points — points as "x y|x y|..." in native map
-##       coordinates, so WorldMapView can outline the hovered kingdom
+##       coordinates; the outline drawn when a pack has no province_borders (MapOwnership)
 ##   <pack>/political/province_borders.csv  the same, per province — the
 ##       unit ownership moves in, so a kingdom's live border is the merge of
 ##       the loops of the provinces it holds
@@ -42,7 +42,7 @@ extends SceneTree
 ##   <pack>/geography/vertices.csv     every Voronoi vertex: vertex_id,x,y
 ##   <pack>/geography/cells.csv        every cell: its vertex ids, height (0-100),
 ##       biome, water kind ("" land / ocean / lake), neighbour cell ids —
-##       MapTerrain builds the terrain mesh from these; no render PNG exists
+##       the ground is built from these (MapTerrain, TerrainPaint)
 ##   <pack>/geography/coasts.csv       closed shore loops: the outline of all
 ##       land ("land") and of each lake ("lake")
 ## Each domain folder carries a .gdignore so Godot does not import the tables
@@ -1239,8 +1239,8 @@ func _run() -> int:
 		return 1
 
 	# --- geography/cells.csv ----------------------------------------------
-	# The terrain itself: MapTerrain fans every cell into a
-	# mesh, shades land by its neighbours' heights, and grades the sea by depth.
+	# The terrain itself: TerrainPaint fans every cell into a
+	# mesh and shades land by its neighbours' heights.
 	var feat_type: Dictionary = {}
 	for f in (pack.get("features", []) as Array):
 		if f is Dictionary:
@@ -1322,7 +1322,7 @@ func _run() -> int:
 	if not _save_png(biome_img, out_art + "/world_biome_index.png"):
 		return 1
 	# The sea's distance field: every pixel its distance to land
-	# in native px, for SeaLayer's bands. Seconds of GDScript, once.
+	# in native px, for Map3DLayerSea's bands. Seconds of GDScript, once.
 	if not _save_png(MapIndex.bake_sea_distance(biome_img), out_art + "/world_sea_distance.png"):
 		return 1
 

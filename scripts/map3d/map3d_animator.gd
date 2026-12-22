@@ -1,6 +1,6 @@
 class_name Map3DAnimator
 extends RefCounted
-## The one place the 3D map starts a clip on a figure (#739, layer 2). Every
+## The one place the 3D map starts a clip on a figure. Every
 ## `AnimationPlayer.play`, `seek` and `stop` in `scripts/map3d/` is made here,
 ## so what a figure is doing changes in one class; `test_map3d_animator.gd`
 ## scans the folder and fails on a call anywhere else.
@@ -27,6 +27,11 @@ static func clip_named(anim: AnimationPlayer, action: String) -> String:
 ## Blends into `clip` over `blend_s`, from wherever the player takes it up.
 static func play(anim: AnimationPlayer, clip: String, blend_s: float) -> void:
 	anim.play(clip, blend_s)
+
+
+## Plays `clip` after the one now playing ends.
+static func queue(anim: AnimationPlayer, clip: String) -> void:
+	anim.queue(clip)
 
 
 ## Blends into `clip` and starts it at `at_s` seconds.

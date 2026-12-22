@@ -211,7 +211,7 @@ static func sync_metrics(repo: DataRepository, state: GameState) -> void:
 		state.metrics[METRIC[pool]] = float(gold_of_units(repo, total(state, pool)))
 
 
-## Absorb what other writers did to the two metrics (plan "Measures"): a rise
+## Absorb what other writers did to the two metrics: a rise
 ## lands in the depot, a fall is taken from the towns in proportion to their
 ## stock. Then the metrics are re-synced. A town the realm has lost takes its
 ## stores with it (its entry is erased first, and the metric follows the towns

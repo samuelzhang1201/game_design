@@ -370,7 +370,7 @@ static func news(events: Array) -> Array:
 ## progress, ...}: siege_begin and siege_day {attack, defend, gain, starving},
 ## {open_share, stores} (SiegeBlockade.day; stores 0 for a crown town, whose
 ## food is TownStores), siege_starving, siege_repulsed {lost}, siege_fallen {days, reason,
-## garrison_out}, siege_undefended, siege_lifted {why}, siege_liberated {why};
+## garrison_out}, siege_lifted {why}, siege_liberated {why};
 ## after a siege_fallen, its cost (DefeatSystem.on_town_lost: defeat_town_lost).
 static func settle_day(repo: DataRepository, state: GameState, battle_events: Array = []) -> Array:
 	var events: Array = []
@@ -397,7 +397,7 @@ static func settle_day(repo: DataRepository, state: GameState, battle_events: Ar
 			if mind.has("siege_id"):
 				_lifted(repo, state, h, mode.to_lower(), events)
 	_crown_sieges(repo, state, battle_events, events)
-	# a siege over, its militia stand down and its woken units go back (§8)
+	# a siege over, its militia stand down and its woken units go back
 	events.append_array(TownMilitia.stand_down(repo, state))
 	events.append_array(TownMilitia.send_back(repo, state))
 	return events
@@ -766,7 +766,7 @@ static func _siege_day(repo: DataRepository, state: GameState, lead: String, id:
 		_fall(repo, state, lead, id, hosts, events)
 		return
 	# the men's plan for today (SiegeTactics), the engines and the
-	# bombardment against the repair (§4.2), then the blockade's day:
+	# bombardment against the repair, then the blockade's day:
 	# entries close, the stores move, and a starving garrison may yield
 	# under the laws, handing the town over
 	var sid := id if crown else SiegeRecord.of_town(state, town)

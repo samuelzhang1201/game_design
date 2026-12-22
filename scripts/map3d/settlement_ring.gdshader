@@ -1,30 +1,27 @@
-// A settlement on the 3D map (placeholder): a hollow ring
+// A settlement on the 3D map: a dot and/or a hollow ring
 // of constant SCREEN size, a billboard facing the camera, drawn without the
 // depth test so it reads over a ridge like a pin. A QuadMesh of 1x1 is
-// grown in the vertex stage to the ring's size at its distance (the
-// px_per_dist sum border_line.gdshader uses); the fragment stage cuts an
-// anti-aliased stroke with a dark keyline so a pale ring holds on pale
-// ground.
+// grown in the vertex stage to the mark's size at its distance (the
+// px_per_dist sum border_line.gdshader uses); the fragment stage cuts it
+// anti-aliased with a dark keyline, round the dot's rim and the ring's
+// stroke, so a pale mark holds on pale ground. A group whose row asks for one
+// (inner_px, data only: this shader never names a settlement group) wears a
+// second, darker disc in the middle of its dot.
 //
 // At a near, steep-angle zoom the camera
-// still sees to the horizon, so every ring in the frustum was drawing,
-// unoccluded (no depth test) — hundreds of far rings, proven by bench (see
-// task-3-report.md). Each tier now carries max_view_m (camera-to-settlement
-// distance): the ring fades out from fade_start x max_view_m
-// (settlement_ring.tres, which Map3DView.pick_at reads too, so
-// a ring that has begun to fade is no longer picked) and the vertex stage
-// collapses the quad to zero size at/beyond it, so a culled ring costs no
-// fill at all, not just zero alpha.
+// still sees to the horizon, so without a limit every mark in the frustum
+// would draw, unoccluded (no depth test) — hundreds of far ones. Each tier
+// carries max_view_m (camera-to-settlement distance): the mark fades out from
+// fade_start x max_view_m (settlement_ring.tres, which
+// Map3DCameraView.projected_settlements reads too, so a mark that has begun
+// to fade is not picked) and the vertex stage collapses the quad to zero size
+// at/beyond it, so a culled mark costs no fill at all, not just zero alpha.
 //
-// the dot now shows only at the farthest zoom — min_view_m
-// (balance.csv map3d_dot_min_view_m) hides it below that distance, fading in
-// over the SAME fade_start share mirrored inward (min_view_m ..
+// The tier marks show only at the farthest zooms — min_view_m
+// (Map3DGeometry.settlement_dot_min_view_m) hides them below that distance,
+// fading in over the SAME fade_start share mirrored inward (min_view_m ..
 // min_view_m / fade_start), so the near band widens with the far one instead
-// of needing a second tuning knob. Dots turned white and shrank, so the
-// keyline — until now only drawn round a RING's stroke — also rings the
-// dot's own rim; whichever group's row asks for one (inner_px, data only:
-// this shader never names a settlement group) wears a second, darker disc
-// in place of its old ring.
+// of needing a second tuning knob.
 shader_type spatial;
 render_mode unshaded, cull_disabled, blend_mix, depth_draw_never, depth_test_disabled,
 	shadows_disabled, fog_disabled;
@@ -68,8 +65,7 @@ void vertex() {
 void fragment() {
 	float r = length(v_px);
 	// The solid dot (every settlement), anti-aliased, with
-	// a dark keyline round its own rim (white needs it far
-	// more than the old black dot did, to hold on bright ground).
+	// a dark keyline round its own rim (white needs it to hold on bright ground).
 	float disc = clamp(0.5 * dot_px - r + 0.5, 0.0, 1.0);
 	float dot_key = 0.0;
 	if (dot_px > 0.0) {

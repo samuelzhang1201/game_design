@@ -1,8 +1,7 @@
 extends GutTest
-## The layer guard (#513, "The guard"; CLAUDE.md, "Layers"): a script under
+## The layer guard (CLAUDE.md, "Layers"): a script under
 ## scripts/ may name classes and scripts of its own layer and of the layers
-## below it, never above. It replaced the scans that only asked whether a view
-## reaches the session (SessionTest.session_route, gone with #513 step 3).
+## below it, never above.
 ##
 ## - The layer of a script is the layer of its first folder under scripts/
 ##   (LAYERS); a folder missing from LAYERS fails the test. tests/, tools/
@@ -15,12 +14,12 @@ extends GutTest
 ## - A violation is one entry per pair, "<path under scripts/> -> <target>",
 ##   where the target is the class_name of the named script, or its path
 ##   under scripts/ when it declares none.
-## - Ratchet: KNOWN held the violations still to remove, sorted; it is empty
-##   since #513 step 3, so there is no exception. The test fails on a violation
+## - Ratchet: KNOWN lists the violations still to remove, sorted; it is empty,
+##   so there is no exception. The test fails on a violation
 ##   not in KNOWN and on an entry of KNOWN that no longer occurs. Nothing joins
 ##   KNOWN.
 
-## The layer of each folder under scripts/ (#513, "Design").
+## The layer of each folder under scripts/.
 const LAYERS := {
 	"kernel": 0,
 	"common": 1,
@@ -32,7 +31,7 @@ const LAYERS := {
 	"app": 4,
 }
 
-## The violations still to remove, sorted (none since #513 step 3). Nothing joins it.
+## The violations still to remove, sorted (none). Nothing joins it.
 const KNOWN: Array[String] = []
 
 

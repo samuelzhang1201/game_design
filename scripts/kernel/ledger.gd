@@ -2,7 +2,7 @@
 class_name Ledger
 extends RefCounted
 ## The LEDGER — the realm's ontology.
-## Rows of data/ledger_*.csv checked as a schema, and turned with
+## Rows of data/ledger/ledger_*.csv checked as a schema, and turned with
 ## the live state into the picture the LEDGER screen draws. It reads, never
 ## writes; it draws no RNG and reads no clock.
 
@@ -71,7 +71,6 @@ static func validate(repo: DataRepository) -> Array[String]:
 		if not clusters.has(String(r.get("cluster", ""))):
 			errors.append("%s: unknown cluster %s" % [id, r.get("cluster", "")])
 		# folding is open only as far as _province_code can place a star
-		# (option b)
 		var fold := String(r.get("fold_to", ""))
 		if fold != "" and not types.has(fold):
 			errors.append("%s: folds into unknown type %s" % [id, fold])
@@ -451,7 +450,7 @@ const _LEVELS := ["full", "general", "basic"]
 ## merged figure is words at the worse level (never words added to numbers).
 ## When the incoming link is the strictly worse one, its SOURCE travels with
 ## its words (provenance follows the words) — a tie keeps
-## the accumulator's own source, as it always has.
+## the accumulator's own source.
 static func merge_into(m: Dictionary, l: Dictionary) -> void:
 	m["count"] = int(m["count"]) + 1
 	var ma: Dictionary = (m["accounts"] as Array)[0]
@@ -684,7 +683,7 @@ static func governor(repo: DataRepository, state: GameState, r: Dictionary) -> S
 	return _governor_now(repo, state, r)
 
 
-## Intel.fact, remembered within one read per subject, key and figure (F7).
+## Intel.fact, remembered within one read per subject, key and figure.
 static func fact(repo: DataRepository, state: GameState, subj: Dictionary, key: String, flow: int) -> Dictionary:
 	if not LedgerResolvers.memo_active():
 		return Intel.fact(repo, state, subj, key, flow)

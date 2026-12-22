@@ -88,7 +88,7 @@ def strands(mask, nb):
 def coat_subs(P, idx, names, D):
     """The coat's vertices: 'arm' inside a sleeve -- within SLEEVE_R of an arm bone AND outside the
     torso's sides or before its front (the arms hang against the coat, so a plain distance
-    competition took the coat's side panels for sleeves) -- else 'torso', or 'skirt' below SKIRT_Z."""
+    competition takes the coat's side panels for sleeves) -- else 'torso', or 'skirt' below SKIRT_Z."""
     armc = np.array([base(n) in ("R_UpperArm", "R_Forearm", "R_Hand") for n in names])
     xr, y = np.abs(P[idx, 0] - RIDER_X), P[idx, 1]
     is_arm = (D[np.ix_(idx, np.nonzero(armc)[0])].min(1) < SLEEVE_R) & ((xr > TORSO_HALF_X) | (y < TORSO_FRONT_Y))

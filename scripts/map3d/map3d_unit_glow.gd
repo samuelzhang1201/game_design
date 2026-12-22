@@ -1,14 +1,13 @@
 class_name Map3DUnitGlow
 extends RefCounted
-## A selected regiment piece's glow (the selection is a faint
-## glow under the piece, never a box or a number): a flat quad, child of the
-## piece's formation node, lying on its SEAT under the figures — the node is
-## tilted to the seat's plane, so the quad is too — depth-tested so the figures
+## A selected regiment piece's glow, a faint glow under the piece, never a box
+## or a number: a grid, child of the
+## piece's formation node, DRAPED on the ground under the figures (`place`),
+## depth-tested so the figures
 ## draw over it. Its look is `scenes/map3d/materials/unit_select_glow.tres`
 ## (+ `unit_select_glow.gdshader`); its size is balance map3d_unit_glow_ratio ×
-## the piece's half EXTENT, an ellipse (a line of four is long and thin),
-## so it stays inside the footprint the seat raised the piece clear of and
-## never cuts into a slope (the grid is draped on the heightmap, see `place`). The band is narrow: `map3d_unit_glow_inner` to
+## the piece's half EXTENT, an ellipse (a line of four is long and thin).
+## The band is narrow: `map3d_unit_glow_inner` to
 ## `map3d_unit_glow_peak`, set per piece as instance uniforms.
 
 const MATERIAL := preload("res://scenes/map3d/materials/unit_select_glow.tres")

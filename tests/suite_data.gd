@@ -3,8 +3,8 @@ extends RefCounted
 ##
 ## `DataRepository.load_all("res://data")` parses every table and the whole
 ## map pack (~200 ms) and `CampaignFactory.new_campaign` seeds the roster, the
-## economy and the realm's wealth tiers (~2 s today); before 2026-10-02 most of
-## ~1,000 tests paid both in before_each, about half the suite's time.
+## economy and the realm's wealth tiers (~2 s): too much for every test to
+## pay in before_each.
 ##
 ## `repo()` parses once per run and gives every caller its OWN deep copy
 ## (~110 ms: 154 tables), so a test may change any table it likes without reaching another
@@ -12,10 +12,6 @@ extends RefCounted
 ## CONTENT (one recursive hash) and the seed, and keeps the last
 ## CAMPAIGN_CACHE_SIZE of them for the whole run: a campaign is built once
 ## (~2 s, most of it MilitaryBootstrap) and every later test of the same data
-## and seed gets a copy (today rebuilt with `GameState.from_dict`, ~100 ms;
-## the cache stores the saved form only because GameState has no copy yet),
-## so a test that tuned its repository
-## first gets a campaign of that repository, never one of the pristine data.
 ## and seed gets its own `GameState.copy()` (~25 ms), so a test that tuned its
 ## repository first gets a campaign of that repository, never the pristine one.
 ## Most builds are real variants (a test's own tuning or seed); the cache
@@ -50,8 +46,8 @@ static func loaded() -> DataRepository:
 	return out
 
 
-## The battle stand-off on (spec 2026-12-03-battle-standoff-and-lanes-design.md):
-## 1 day, lines 3000 m apart, the data's values (2026-12-05). Returns `data`.
+## The battle stand-off on:
+## 1 day, lines 3000 m apart, the data's values. Returns `data`.
 static func with_standoff(data: DataRepository) -> DataRepository:
 	data.balance["battle_standoff_days"] = 1
 	data.balance["battle_standoff_gap_m"] = 3000
@@ -72,8 +68,6 @@ static func _install_grids(data: DataRepository) -> void:
 			MarchPath.use(data, _grids[water_open], water_open)
 
 
-## A new campaign of `data` on `seed_value`, exactly as
-## CampaignFactory.new_campaign(data, seed_value) would make it.
 ## Every ground at the base pace (data/army/army_ground_speed.csv all 1000), for
 ## a test of the march's own mechanics — readiness, weather, the even step —
 ## that must not depend on the road or the terrain the pack puts under it,
@@ -86,7 +80,7 @@ static func flat_ground(data: DataRepository) -> DataRepository:
 
 
 ## No ground a column must go round (army_march_grid_px 0: MarchPath has no
-## grid, spec 2026-10-10-march-slope-detour): every march walks its straight
+## grid): every march walks its straight
 ## line, for a test whose march must not bend round the pack's scarps and
 ## water (a short hop from the capital to a town across its bay). The detour
 ## has its own tests (test_march_path.gd). Returns `data`.
@@ -103,6 +97,8 @@ static func no_clearance(data: DataRepository) -> DataRepository:
 	return data
 
 
+## A new campaign of `data` on `seed_value`, exactly as
+## CampaignFactory.new_campaign(data, seed_value) would make it.
 static func campaign(data: DataRepository, seed_value: int) -> GameState:
 	var key := "%d:%d" % [content_hash(data), seed_value]
 	var snapshot: GameState

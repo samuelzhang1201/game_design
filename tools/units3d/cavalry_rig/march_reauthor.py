@@ -1,11 +1,11 @@
-"""LOCO-CAV-MARCH (2026-11-13, "Re-author cavalry MARCH"): the canter re-keyed so a
-planted hoof holds the ground between keys. Exec'd in the Blender AFTER the helpers the
+"""The canter re-keyed so a
+planted hoof holds the ground between keys. Exec'd in Blender AFTER the helpers the
 README lists (royal_rig/* then cavalry_rig/*), on a copy of cavalry_rig_work.blend:
 
     G["__file__"] = ".../cavalry_rig/march_reauthor.py"; exec(open(G["__file__"]).read(), G)
     G["march_dense"](); G["export_march"]("/path/cavalry_march_dense.glb")
 
-What was wrong (measured on the shipped clip): the generator keys 16 frames, and a 3- or 4-bone leg
+Why (measured on the generator's clip): the generator keys 16 frames, and a 3- or 4-bone leg
 whose fetlock follows a straight stance path, keyed at its ends, leaves that path between the keys
 when Godot interpolates each bone's rotation (93 mm per-vertex slide at the canter's true 2.4 m loop,
 10.8 mm at the keys alone). And `op_aim` turns the hoof by the least rotation from wherever the leg
@@ -28,7 +28,7 @@ Stance path, lift heights, timing and every other bone are the generator's. The 
 `march_transplant.py`).
 """
 KEYS_PER_FRAME = 8
-FOLD_POWER = 1  # the generator's fold; 2 (eased in) left a lifting hoof dangling toe-down
+FOLD_POWER = 1  # the generator's fold; 2 (eased in) leaves a lifting hoof dangling toe-down
 DENSE_FPS = 30 * KEYS_PER_FRAME
 
 
@@ -45,8 +45,8 @@ def op_hoof(a, bone, d):
 def swing(k, half, back):
     """The swing's fore-aft offset from home at k in 0..1: a cubic Hermite from +half to -half whose
     end slopes are the stance's own backward travel `back` (per unit k), so the hoof's world
-    velocity is zero at lift-off and at touchdown (op_gait's smoothstep stopped it dead, and a hoof
-    still in the planting band skated forward at the body's speed)."""
+    velocity is zero at lift-off and at touchdown (op_gait's smoothstep stops it dead, and a hoof
+    still in the planting band skates forward at the body's speed)."""
     h00, h10 = 2 * k ** 3 - 3 * k ** 2 + 1, k ** 3 - 2 * k ** 2 + k
     h01, h11 = -2 * k ** 3 + 3 * k ** 2, k ** 3 - k ** 2
     return h00 * half + (h10 + h11) * back - h01 * half

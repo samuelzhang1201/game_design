@@ -36,7 +36,7 @@ func test_phase_hashed_in_range_and_stable() -> void:
 	assert_gte(seen.size(), 6, "the figures do not share one phase")
 
 
-## Distinct is not enough: String.hash gave figure 0..8 of a real regiment code
+## Distinct is not enough: String.hash gives figure 0..8 of a real regiment code
 ## consecutive hashes, phases 0.1736..0.1744 — one phase in all but name. Nine
 ## figures' shares must SPREAD over the unit range.
 func test_hashed_shares_spread_over_the_range() -> void:
@@ -69,8 +69,8 @@ func test_jitter_never_exceeds_anim_max() -> void:
 	assert_gte(paces.size(), 6, "the figures do not share one pace")
 
 
-## An exact-pace arm marches out of step WITHOUT a slipping foot 
-##each figure has its own stature 1 +/- spread,
+## An exact-pace arm marches out of step WITHOUT a slipping foot:
+## each figure has its own stature 1 +/- spread,
 ## hashed, and plays the piece's rate over it — a taller man's longer stride
 ## at a slower cadence covers the same ground.
 func test_stature_hashed_in_range_and_stable() -> void:

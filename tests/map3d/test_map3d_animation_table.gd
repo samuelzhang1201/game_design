@@ -1,6 +1,6 @@
 extends GutTest
-## map3d_animation.csv against the resolvers (Map3DSituations) and the models
-## (#739): every situation a resolver emits has a row, every row's situation is
+## map3d_animation.csv against the resolvers (Map3DSituations) and the models:
+## every situation a resolver emits has a row, every row's situation is
 ## one a resolver emits, and every row's action names a clip some figure the map
 ## draws carries, or a clip kind an arm's art lists (army_art.csv's duel column: HIT, DEATH).
 

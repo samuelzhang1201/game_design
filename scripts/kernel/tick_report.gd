@@ -12,7 +12,7 @@ var suggestions: Array = []
 var outcomes: Array = []
 var promise_events: Array = []
 var event: Dictionary = {}
-## Works finished on the tick's first day: [{cell, building}].
+## Works finished on the day that closed the month: [{cell, building}].
 var finished_works: Array = []
 var status: String = "complete"
 var pending_decision: Dictionary = {}

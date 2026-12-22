@@ -1,10 +1,10 @@
-"""The king's five clips (2026-10-06), keyed on `royal_rig` at 30 fps from frame 0:
+"""The king's five clips, keyed on `royal_rig` at 30 fps from frame 0:
 
-  MARCH     骑马飞奔 -- a four-beat gallop, the king holding his sword one-handed (a loop)
-  GARRISON  驻防     -- the horse halted, the king's sword raised and pointed forward (a loop)
-  ATTACK    攻击     -- the horse rears, the king cuts forward with the sword (one shot)
-  DEFEND    被攻击   -- the horse rears, the king parries above his head (one shot)
-  STANDBY   待命     -- the king on foot at the horse's head, holding the reins (a loop)
+  MARCH     -- a four-beat gallop, the king holding his sword one-handed (a loop)
+  GARRISON  -- the horse halted, the king's sword raised and pointed forward (a loop)
+  ATTACK    -- the horse rears, the king cuts forward with the sword (one shot)
+  DEFEND    -- the horse rears, the king parries above his head (one shot)
+  STANDBY   -- the king on foot at the horse's head, holding the reins (a loop)
 
 A pose is a list of ops applied in order from the rest pose (each sees its parents' result):
   ("rot", bone, (x, y, z))   local Euler degrees, composed onto what the bone has

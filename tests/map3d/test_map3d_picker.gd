@@ -124,13 +124,13 @@ func test_the_hover_signals_through_the_view() -> void:
 	assert_eq(v._picker.hovered_kingdom(), v._picker.hovered_kingdom())
 
 
-## A town is still clickable inside the no-dot gap (change 3,):
+## A town is still clickable inside the no-dot gap:
 ## between map3d_house_view_m (9 km, houses stop) and the dot's
 ## near threshold (Map3DGeometry.settlement_dot_min_view_m — a SHARE of the
-## reachable range, no longer a flat 40 km), a settlement
+## reachable range), a settlement
 ## is marked by nothing but its ground patch — picking must not depend on a
 ## dot that is not drawn there. The probe point is the gap's own midpoint,
-## not a hardcoded distance, since the threshold now moves with the view.
+## not a hardcoded distance, since the threshold moves with the view.
 func test_a_town_is_still_clickable_with_no_dot_shown_in_the_no_dot_gap() -> void:
 	var v := _view()
 	var code := ""
@@ -173,7 +173,7 @@ func test_a_courier_behind_the_camera_asks_for_no_redraw() -> void:
 	assert_false(layer.step(0.0))
 
 
-## Final review M4: a courier not yet ridden waits in the capital, and a click
+## A courier not yet ridden waits in the capital, and a click
 ## there opens the capital, not him; once he is on the road he ranks before
 ## the settlements again. His real rect, laid over the capital's own point.
 func test_a_waiting_courier_yields_the_click_to_the_town_under_him() -> void:
@@ -245,9 +245,9 @@ func test_overlapping_symbols_pick_the_top_painted_unit_on_land_and_off_terrain(
 
 ## Round a town the camps' pieces
 ## overlap on screen — the near piece's box covers the far one's figures — so
-## the box whose CENTRE was nearest took the click, and a camped regiment beside
-## its town was often unclickable until the refill moved it onto the town's
-## point. A click on one of its figures picks it whenever no other regiment's
+## picking the box whose CENTRE is nearest would often leave a camped regiment
+## beside its town unclickable.
+## A click on one of its figures picks it whenever no other regiment's
 ## figure stands nearer the camera on that ray, never the town under it.
 func test_a_figure_clicked_picks_its_own_regiment_round_a_town() -> void:
 	var v := map_view(_fixture)

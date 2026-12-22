@@ -316,7 +316,7 @@ func test_live_withdrawal_moves_groups_but_preview_does_not() -> void:
 		assert_eq(f.battle.group_anchor_m[f.unit], [f.at.x + dx, f.at.y + dy])
 
 
-## BattleRetreat.fall_back's choice as first written: EVERY town the kingdom holds beyond the
+## BattleRetreat.fall_back's choice in its plain form: EVERY town the kingdom holds beyond the
 ## battle's reach tested for a way through, the nearest of those kept (ties: the town code).
 func _fall_back_reference(repo: DataRepository, state: GameState, code: String, place: Vector2i) -> Variant:
 	var kingdom := String(Units.row(repo, code, state).get("kingdom_code", ""))

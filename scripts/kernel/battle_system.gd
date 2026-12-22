@@ -1,6 +1,6 @@
 class_name BattleSystem
 extends RefCounted
-## One saved RNG draw per engaged day, whole-number losses through the atomic
+## One saved RNG draw per round fought, whole-number losses through the atomic
 ## personnel writer, and actual route separation for a withdrawing unit. The
 ## arithmetic is BattleRounds, how battles begin BattleContacts, how a side
 ## leaves BattleRetreat.
@@ -12,11 +12,11 @@ extends RefCounted
 ## def (regiment codes, in the order they came), start_day (absolute),
 ## rounds (fought so far), place_x_m, place_y_m (whole metres), town ("" in
 ## the open)}. Hostility is the player's regiments against GameState.foes.
-## settle_day runs once a day, after the columns march and the couriers ride:
-## contacts first, then a round for every battle in id order, then who leaves
+## A day (TickEngine; settle_day for a test) goes: contacts as the columns
+## walk, then a round for every battle in id order, then who leaves
 ## and which battles are over; last, the stances couriers delivered today take
 ## hold, so a stance landing on day N fights from day N+1. Every number is a
-## whole number from data; the dice are roll(), never GameState.rng.
+## whole number from data; the die is one saved GameState.rng draw a round.
 
 const SIDES := ["att", "def"]
 
@@ -323,7 +323,7 @@ static func fight(repo: DataRepository, state: GameState, b: Dictionary, events:
 ## What each unit's noble dead and captured cost their families: one consume per unit in code
 ## order. Replay-safe: consume returns the saved rows for a known id, and `family_loss_ids`
 ## keeps those rows from being appended to the battle twice. The first refused id is returned
-## (the ordinary round ignores it, as before; the CF06 candidate settlement fails on it).
+## (the round ignores it).
 static func settle_family_losses(repo: DataRepository, state: GameState, b: Dictionary, pending: Dictionary, n: int) -> Dictionary:
 	var refused := {}
 	var receipt: Dictionary = state.military_events.get("battle:%d:round:%d:personnel" % [int(b["id"]), n], {})
@@ -472,8 +472,6 @@ static func combat_context(repo: DataRepository, state: GameState, battle: Dicti
 	return {"kind": kind, "loss_permille": scale, "reason": Msg.make("battle.reason.casualties", {"phase": kind})}
 
 
-## Preserve terminal warrant receipts while releasing every unspent reservation.
-## `members` names the sides when the candidate release has already emptied them.
 ## A battle's end, by its code: the key of its words.
 const ENDS := {"town_fallen": "army.warrant.end.town_fallen", "called_off": "army.warrant.end.called_off",
 	"rout_attacker": "army.warrant.end.rout_attacker", "rout_defender": "army.warrant.end.rout_defender",
@@ -526,6 +524,8 @@ static func __quiet_day_ends(repo: DataRepository, state: GameState, b: Dictiona
 	return true
 
 
+## Ends battle `b`: preserves terminal warrant receipts while releasing every
+## unspent reservation. `members` names the sides when `b`'s own are already emptied.
 static func close(repo: DataRepository, state: GameState, b: Dictionary, why: String, events: Array, left: Array = [], victorious_side := "", members := {}) -> void:
 	BattleOrders.end_battle(repo, state, int(b["id"]), Msg.make("army.warrant.battle_ended", {"end": Msg.make(String(ENDS.get(why, "army.warrant.end.emptied")))}))
 	var att: Array = members.get("att", b["att"])

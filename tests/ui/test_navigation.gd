@@ -1,5 +1,5 @@
 extends SessionTest
-## Navigation (after the UI critique): the bottom bar is
+## Navigation: the bottom bar is
 ## grouped — the map's lenses and the ruler left, the screens right, a gold
 ## rule between — and ENTER THE COUNCIL is a level primary button.
 
@@ -40,12 +40,12 @@ func test_the_bottom_bar_groups_lenses_left_and_screens_right() -> void:
 		assert_gt(names.find(String(tab.capitalize())), rule, "%s is a screen, right of it" % tab)
 	assert_not_null(bar.button("WAR ROOM"), "the WAR ROOM tab is on the bar")
 	# BAR_HEIGHT is a constant NewsTicker and ScreenLayout place themselves
-	# off: it must cover the buttons (it broke once when the design viewport
-	# doubled and the tabs fell off the bottom of the screen).
+	# off: it must cover the buttons, or the tabs fall off the bottom of the
+	# screen.
 	assert_gt(bar.content_height(), 0.0, "the strip measured itself")
 	assert_gte(BottomBar.BAR_HEIGHT, bar.content_height(), "the grouped strip still fits its height")
 
-## MISSIVE (rebased onto the grouped bar) is a SCREEN: it stands
+## MISSIVE is a SCREEN: it stands
 ## right of the rule, and its unread count still reads on the flat tab and
 ## keeps the row inside the design viewport.
 func test_the_missive_tab_is_a_screen_and_its_badge_fits() -> void:

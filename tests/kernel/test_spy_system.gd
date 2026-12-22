@@ -261,7 +261,7 @@ func test_the_report_names_the_chief_good() -> void:
 
 
 ## A spy's news lines name his place — a spy rides for no regiment, so
-## "The courier to is held up" read with a hole in it.
+## without it "The courier to is held up" would read with a hole in it.
 func test_a_spys_news_lines_name_his_place() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var f := _foreign_manor(s)
@@ -305,11 +305,11 @@ func test_a_spy_is_refused_beyond_the_fuse() -> void:
 	assert_eq(why["params"]["max_days"], 0)
 
 
-## Rebase onto main: the map draws a courier riding his NEXT day
+## The map draws a courier riding his NEXT day
 ## through CourierSystem.ride_ahead, which runs the ride on a COPY with the
 ## real state. A spy rides for a point, not a regiment, so the preview must
-## not drop him as "regiment gone" (he would be drawn a day behind, the
-## complaint of that morning) nor re-aim him, and it must never file
+## not drop him as "regiment gone" (he would be drawn a day behind)
+## nor re-aim him, and it must never file
 ## his report: observe draws from GameState.rng and writes a letter.
 func test_a_spys_next_day_is_previewed_and_the_preview_files_nothing() -> void:
 	var s := SuiteData.campaign(repo, 7)
@@ -336,7 +336,7 @@ func test_a_spys_next_day_is_previewed_and_the_preview_files_nothing() -> void:
 	assert_eq(reports.size(), 1, "the real day files the report")
 
 
-## (item 14): the crown's CONTROLLED provinces need no spy
+## The crown's CONTROLLED provinces need no spy
 ## (their facts are exact); every other point may be sent to.
 func _validate_at(s: GameState, at: Vector2) -> Dictionary:
 	return ActionSystem.new(repo).validate(ActionRequest.make("SPY_SEND", {"x": at.x, "y": at.y}), s)

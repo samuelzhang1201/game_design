@@ -1,4 +1,4 @@
-"""The player text the engine still writes itself (docs/design/I18N.md, "Inventory").
+"""The player text the engine still writes itself (docs/design/I18N.md §10).
 
 Scans scripts/kernel/*.gd for string literals that read as English for the
 player (two or more words) and sorts each by kind, from where it stands:
@@ -86,7 +86,7 @@ def scan(root: str = ROOT) -> list:
     rows = []
     paths = sorted(glob.glob(os.path.join(root, "scripts", "kernel", "*.gd")))
     if not paths:
-        # A folder rename once left this scanning nothing and reporting 0.
+        # After a folder rename this would scan nothing and report 0.
         raise SystemExit("i18n_inventory: no scripts under scripts/kernel/")
     for path in paths:
         name = os.path.basename(path)

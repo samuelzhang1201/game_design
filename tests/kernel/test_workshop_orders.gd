@@ -28,8 +28,8 @@ func test_refusals() -> void:
 	var bare := int(MapManors.manors_of_province(data, MapManors.home_province(data, s), s)[1])
 	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("WORKSHOP_RATE", {"cell": bare, "rate": 0}), s)), "order.refused.no_workshop")
 
-## A war workshop works for the LORD only while the crown holds its manor
-##sold away, WORKSHOP_RATE on it is refused.
+## A war workshop works for the LORD only while the crown holds its manor:
+## sold away, WORKSHOP_RATE on it is refused.
 func test_refused_on_a_manor_the_crown_does_not_hold() -> void:
 	var realm := data.resolve_realm("player_realm")
 	var family := ""

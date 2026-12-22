@@ -4,7 +4,7 @@ extends Node3D
 ## Admitted regiments: one animated GLB per configured fit group (at most ten).
 ## Each figure has its own AnimationPlayer; the view hides them in symbol mode.
 ## Fixed miniature world size, facing, seating and hit boxes belong to Map3DUnits.
-## Uses Map3DContext; only the view may read the session (a test scans).
+## Uses Map3DContext; never reads the session (a test scans).
 
 @export var preview := false: set = set_preview  ## the regiments from the pack alone
 
@@ -65,6 +65,7 @@ var _unboxed: Dictionary = {}  ## the battle pieces whose boxes are owed (screen
 var _placed_size := Vector2.ZERO  ## the view's size the pieces were placed for
 var _selected: Array = []  ## the selected codes: their pieces glow (Map3DUnitGlow)
 var _moves := 0
+var duel_show := Map3DDuelShow.new()  ## the champions' duel before a battle; Map3DInput hands it a click
 
 
 func _init() -> void:
@@ -84,6 +85,7 @@ func apply_battle_snapshot(snapshot: Dictionary) -> void:
 	for code: String in _build.live:
 		_sync_action(code)
 	_sync_battle_signals()
+	duel_show.apply(snapshot.get("duel_shows", []), _build.pieces)
 
 
 ## The ground its marching feet sound on.
@@ -96,6 +98,9 @@ func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_
 	game = p_game
 	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	_scouts.ground_of(ctx.terrain, float(ctx.meta.get("sea_y", 0.0)), scout_lift_m)
+	duel_show.bind(ctx, cam, _duels)
+	if duel_show.get_parent() == null:
+		add_child(duel_show)  # no owner: never saved into the authored scene
 	if not cam.camera_moved.is_connected(_on_camera_moved):
 		cam.camera_moved.connect(_on_camera_moved)
 

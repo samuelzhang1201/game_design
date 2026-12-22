@@ -6,7 +6,7 @@ extends RefCounted
 ## runs whole days by posting `advance_day` to the kernel (Session.run) — the
 ## one place the UI advances time. Each session owns one (`Session.clock`); GameRoot
 ## steps it each frame while time may run; what a finished day means for the
-## player (its news, its letters, the month's report) is GameRoot's, handed
+## player (its news, its letters, the month's report) is ShellDay's, handed
 ## in as `on_day`.
 
 ## The session whose kernel this clock advances.
@@ -89,7 +89,7 @@ func forget_banked() -> void:
 
 ## One frame of play. `may_run` is asked again before every day (a day's news
 ## can open a report that must stop the next one); `on_day(out)` gets each
-## completed day's the kernel's advance_day result. A day that stops short (a
+## completed day's result (the kernel's advance_day). A day that stops short (a
 ## decision, an error) forgets the bank and ends the frame.
 func step(delta: float, may_run: Callable, on_day: Callable) -> void:
 	var days_per_s := float(__speed) / maxf(__session.kernel.data.bal("time_day_seconds"), 0.001)

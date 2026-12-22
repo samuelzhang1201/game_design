@@ -1,28 +1,28 @@
 #!/usr/bin/env python3
-"""Coupled infantry pivot author mapping and its skin/contact audit (LOCO-INF-CLIP).
+"""Coupled infantry pivot author mapping and its skin/contact audit.
 
 The mapping writes Map3DInfantryPivot.sample_transition inputs; pivot_solve.gd solves them and
 pivot.py bakes the canonical pair. Coupling: both legs leave for, and hold, ONE native MARCH frame
 (NEUTRAL_PHASE), so the crotch skin weighted to both thighs only ever sees a native left/right
-thigh pair; independent per-leg templates tore it (feasibility contract: 45 introduced pairs).
+thigh pair; independent per-leg templates tear it (45 introduced pairs).
 A held foot lands under that frame's hip, its sole posed flat (FOOT_PHASES) on the seated plane.
 The last step starts at LAST_STEP so its blend toward the exit never leads native MARCH there.
 Native poses are exact Godot AnimationPlayer captures (pivot_native.gd), never interpolated here.
 The mesh, binds and template come from the installed infantry.glb (installed_model: BASELINE is a
 pivot_native.gd capture with "baseline").
-NEUTRAL_PHASE, FOOT_PHASES and the micrometre bounds are the installed MARCH's (2026-11-16 short-sword
+NEUTRAL_PHASE, FOOT_PHASES and the micrometre bounds are the installed MARCH's (the short-sword
 soldier, tools/units3d/infantry_arp/README.md): re-derive them when MARCH or the model changes.
 
   pivot_mapping.py request BASELINE OUT [NATIVE...]    native MARCH phases the build still needs (pivot_native.gd input)
   pivot_mapping.py build BASELINE NATIVE OUT           canonical +/-90 pair (pivot_solve.gd input)
-  pivot_mapping.py audit BASELINE NATIVE INPUTS RESULTS   R-B skin gate + R-A contact; exit 1 on failure
+  pivot_mapping.py audit BASELINE NATIVE INPUTS RESULTS   skin gate + contact gate; exit 1 on failure
   pivot_mapping.py plan BASELINE NATIVE OUT            the runtime plan (infantry_pivot_plan.json)
   pivot_mapping.py fixture OUT NAME=PATH...            pack sources losslessly (test fixture format)
   pivot_mapping.py --arm ARM <command> ...             another body on the infantry's rig contract (ARMS; default infantry)
 
-Gates (2026-11-10): an edge flags when length > 4 x native-entry AND > .03 m; a
-flag fails unless native MARCH at the same body phase is flagged (R-B). Penetration, stance hover
-and slide <= CONTACT_UM, seam <= SEAM_UM model micrometres (R-A, infantry). Heights are from the
+Gates. Skin: an edge flags when length > 4 x native-entry AND > .03 m; a
+flag fails unless native MARCH at the same body phase is flagged. Contact: penetration, stance hover
+and slide <= CONTACT_UM, seam <= SEAM_UM model micrometres (the infantry's). Heights are from the
 seated plane, model y = 0 (Map3DUnitRig seats the origin there); the rendered ground is the seat
 lift below it, so penetration from y = 0 is the stricter reading. Hover is the LOWEST vertex of the
 planted sole patch (does the sole touch), slide is that patch's ground-projected drift.
@@ -47,9 +47,9 @@ COUPLED = {'neutral': (NEUTRAL_PHASE, NEUTRAL_PHASE), 'foot': FOOT_PHASES, 'plan
            'last_step': LAST_STEP}
 # entry == exit of both shipped clips: the right sole flat (0.2 mm) and the left boot just lifted
 # (8 mm; the pack walk is a guarded shuffle, its thighs never nearer than 13.8 deg on this side),
-# the hold pose of the locomotion policy's consumer requirement
+# the hold pose the consumer stops, starts and holds in
 CANONICAL_PHASE = 8 / 420
-# R-A: ceil(world bound / k * 1e6), k = 25.8437 world m per model m (cf01 measurements, size 0.62)
+# The contact gate: ceil(world bound / k * 1e6), k = 25.8437 world m per model m (measured at size 0.62)
 CONTACT_UM = 23217
 SEAM_UM = 1935
 GLB = Path(__file__).resolve().parents[3] / 'assets/3D/units/infantry/infantry.glb'
@@ -59,8 +59,8 @@ NUDGE = ()  # (leg index, bones under ROOT, degrees): swung out while that leg s
 HELD = None  # name prefix of bones that hold their NEUTRAL_PHASE keys with the legs (the militia's skirt)
 PLACE_NATIVE = False  # a held foot stands where the coupled frame's own sole is, not under its hip
 # Another body on the same rig contract (`inf_rig`, the same pack walk) overrides what its own MARCH
-# and scale give; `use(arm)` binds the module to it. The heavy infantry's plate soldier
-#on a 420-phase scan of its MARCH the infantry's phases sit on the same events
+# and scale give; `use(arm)` binds the module to it. The heavy infantry's plate soldier:
+# on a 420-phase scan of its MARCH the infantry's phases sit on the same events
 # (8/420: right boot 0.6 mm, left lifted 14 mm, thighs 15.8 deg; 182/420: thighs 11.3 deg, their
 # least is 11.0 at 179; soles flattest-planted 181/420 at 6.8 mm and 396/420 at 3.5 mm), so it
 # keeps them and the consumer's stop / start / hold phase is the infantry's; its bounds are
@@ -89,9 +89,9 @@ ARMS = {'infantry': {}, 'heavy_infantry': {'CONTACT_UM': 22699, 'SEAM_UM': 1892}
         # MARCH (36 frames), so its own events on a 420-phase scan: the thighs most nearly parallel at 400/420
         # (4.1 deg, right sole planted, the left passing 23 mm up) are both the held frame and the entry/exit
         # (the lift of a pivot's step scales with the turn, its travel does not: an entry in mid-stride, as
-        # 359/420, slid the right sole 197 mm along the ground at a 1 microdegree turn), the held feet where that
-        # frame's soles stand (PLACE_NATIVE: under the hips they stood 7 cm apart against his walk's 26, so the
-        # right sole still slid 118 mm at a 1 microdegree turn), each foot's flattest
+        # 359/420, slides the right sole 197 mm along the ground at a 1 microdegree turn), the held feet where that
+        # frame's soles stand (PLACE_NATIVE: under the hips they stand 7 cm apart against his walk's 26, so the
+        # right sole still slides 118 mm at a 1 microdegree turn), each foot's flattest
         # planted patch at 160/420 (left, 9.3 mm) and the
         # right's own at the entry, 400/420 (4.9 mm: held where it stood, it does not slide); bounds at k 25.7242 (rest height 1.6433 m at size 0.62).
         'archers': {'CANONICAL_PHASE': 400 / 420, 'NEUTRAL_PHASE': 400 / 420, 'PLACE_NATIVE': True, 'FOOT_PHASES': (160 / 420, 400 / 420),
@@ -517,7 +517,7 @@ def flagged(length, entry):
 
 
 def audit(model, cases, results):
-    """R-B skin flags against same-phase native, R-A contact and seam, per case."""
+    """Skin flags against same-phase native, contact and seam, per case."""
     report = []
     for case, result in zip(cases, results['cases']):
         assert case['op']['turn_udeg'] == result['turn_udeg'] and not result['failures'], 'helper failure'

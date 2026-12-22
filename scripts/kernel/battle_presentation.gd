@@ -31,7 +31,8 @@ static func snapshot(repo: DataRepository, state: GameState, realm: String) -> D
 			"formation": String(battle.get("formations", {}).get(side, {}).get("current", "line")),
 			"agreements": BattleRules.summary(repo, battle), "king_present": KingSystem.present(repo, state, id),
 			"orders": order_options(repo, state, battle, side, String(units[0]["code"])),
-			"warrants": warrants(state, id), "formation_view": formation_view(repo, state, battle, side)})
+			"warrants": warrants(state, id), "formation_view": formation_view(repo, state, battle, side),
+			"duel": duel_view(repo, state, battle)})
 	var keys := state.sightings.keys()
 	keys.sort()
 	for key: String in keys:
@@ -45,7 +46,7 @@ static func snapshot(repo: DataRepository, state: GameState, realm: String) -> D
 		out["decision"] = decision(repo, state, pending)
 	for report: Dictionary in state.king_state.get("battle_reports", []):
 		# the report's title and its facts' texts, each a message or a sentence: the
-		# battle panel words and joins them (I18N.md §9, step 20c)
+		# battle panel words and joins them
 		var lines: Array = [report.get("title", Msg.make("letter.title.king_report"))]
 		for fact: Dictionary in report.get("facts", []):
 			lines.append(fact.get("text", ""))
@@ -124,6 +125,18 @@ static func detailed_reports(state: GameState, realm: String) -> Array:
 			if not duplicate: reports[id].settlements.append(settlement)
 	return reports.values()
 
+## The battle's duel for the result: who rode, which side won and which is the crown's, the
+## fate and its effects; {} while none stands.
+static func duel_view(repo: DataRepository, state: GameState, battle: Dictionary) -> Dictionary:
+	var duel: Dictionary = (battle.get("rites", {}) as Dictionary).get("duel", {})
+	if duel.is_empty():
+		return {}
+	return {"winner": String(duel["winner"]), "crown_side": BattleParley.crown_side(state, battle),
+		"called_by": String(duel["called_by"]), "refused_by": String(duel["refused_by"]),
+		"lapsed": bool(duel["lapsed"]), "crown": man_view(repo, state, String(duel["crown"])),
+		"enemy": man_view(repo, state, String(duel["enemy"])), "fate": String(duel["fate"]),
+		"effects": (duel["effects"] as Array).duplicate(true)}
+
 static func formation_view(repo: DataRepository, state: GameState, battle: Dictionary, side: String) -> Dictionary:
 	# Suitability hints use our terrain and centre; unseen enemy positions cannot colour them.
 	var own := battle.duplicate(true)
@@ -143,7 +156,50 @@ static func decision(repo: DataRepository, state: GameState, pending: Dictionary
 		out["scene"] = StorySource.scene_of(repo, id)
 		out["art_key"] = String(repo.battle_events.get(id, {}).get("art_key", ""))
 		out["options"] = BattleEvents.choices_for(repo, state, record)
+	elif out["kind"] == BattleParley.KIND:
+		__parley_view(repo, state, pending, out)
 	return out
+
+
+## The parley's choice for the king: where the lines stand, the enemy's champion when he
+## called, each of the crown's men with his odds in words, his worst fate and his price, and
+## what a refusal costs. Every price is the charge's own rule (BattleParley.champion_price,
+## refusal_price).
+static func __parley_view(repo: DataRepository, state: GameState, pending: Dictionary, out: Dictionary) -> void:
+	var battle := BattleSystem.battle_by_id(state, int(out["battle_id"]))
+	var crown := BattleParley.crown_side(state, battle)
+	var called := String(pending.get("called", ""))
+	var foe := BattleParley.best_fighter(state, BattleParley.champions(repo, state, battle, "def" if crown == "att" else "att")) if called == "" else called
+	var margin := int(repo.bal("duel_odds_word_margin_permille"))
+	out["step"] = String(pending.get("step", "duel"))
+	out["place_pack"] = ArmyRoute.metres_to_pack(repo, Vector2i(int(battle.get("place_x_m", 0)), int(battle.get("place_y_m", 0))))
+	out["enemy"] = man_view(repo, state, called) if called != "" else {}
+	var options: Array = []
+	for choice: String in pending.get("choices", []):
+		if not choice.begins_with("champion:"):
+			options.append({"choice": choice, "price": BattleParley.refusal_price(repo, state, battle, called) if choice == "refuse" else []})
+			continue
+		var id := choice.trim_prefix("champion:")
+		var word := "even"
+		var even := int(repo.bal("duel_odds_base_permille"))
+		if foe != "":
+			var odds := BattleParley.odds_permille(repo, state.characters[id], state.characters[foe])
+			word = "better" if odds > even + margin else ("worse" if odds < even - margin else "even")
+		var story := BattleParley.is_story_cast(repo, id)
+		options.append({"choice": choice, "man": man_view(repo, state, id), "odds_word": Msg.make("battle.duel.odds." + word),
+			"worst": Msg.make("battle.duel.worst." + ("wounded" if story else "killed")),
+			"price": BattleParley.champion_price(repo, state, battle, called, id)})
+	out["options"] = options
+
+
+## A man for the view: name, house, portrait key and the two stats a duel turns on.
+static func man_view(repo: DataRepository, state: GameState, id: String) -> Dictionary:
+	var c: Character = state.characters.get(id) as Character
+	if c == null:
+		return {}
+	return {"id": id, "name": c.display_name, "house": c.family_name,
+		"portrait_id": String((repo.commanders.get(id, {}) as Dictionary).get("portrait_key", id)),
+		"martial": int(c.skills.get("sk_martial", 50)), "boldness": int(c.attributes.get("boldness", 50))}
 
 static func warrants(state: GameState, id: int) -> Array:
 	var out: Array = []
@@ -259,7 +315,7 @@ static func effect_text(kind: String, row: Dictionary) -> Variant:
 	return ""
 
 static func map_snapshot(repo: DataRepository, state: GameState, realm: String) -> Dictionary:
-	var out := {"map_units": {}, "battle_signals": []}
+	var out := {"map_units": {}, "battle_signals": [], "duel_shows": []}
 	if state == null or state.battles.is_empty() or realm != repo.resolve_realm("player_realm"): return out
 	var seen := Sighting.seen_foes(repo, state)
 	for battle: Dictionary in state.battles:
@@ -282,6 +338,12 @@ static func map_snapshot(repo: DataRepository, state: GameState, realm: String) 
 					clip = "ATTACK" if action == "attack" else "DEFEND"
 				out["map_units"][code] = {"action": clip}
 			var id := int(battle["id"])
+			var duel: Dictionary = (battle.get("rites", {}) as Dictionary).get("duel", {})
+			if int(battle.get("rounds", 0)) == 0 and int((battle.get("rites", {}) as Dictionary).get("day", -1)) == state.absolute_day() \
+					and String(duel.get("winner", "")) != "" and not out["duel_shows"].any(func(show: Dictionary) -> bool: return show["key"] == "duel:%d" % id):
+				out["duel_shows"].append({"key": "duel:%d" % id, "crown_code": String(duel["crown_code"]), "enemy_code": String(duel["enemy_code"]),
+					"crown_side": BattleParley.crown_side(state, battle), "winner": String(duel["winner"]), "fate": String(duel["fate"]),
+					"passes": int(duel["passes"])})
 			if "red_flag" in BattleRules.legal_actions(repo, state, id, side):
 				out["battle_signals"].append({"key": "%d:%s:refusal" % [id, side], "kind": "refusal", "unit_code": own[0]})
 			if int(battle.get("rounds", 0)) == 0:
@@ -384,7 +446,7 @@ static func prisoner_view(repo: DataRepository, state: GameState, realm: String)
 	return {"batches": batches, "proposals": proposals, "current_count": current, "historical_captured": historical, "realm_labels": realm_labels,
 		"player_realm": realm, "next_proposal_id": "prisoner-ui:%d" % next}
 
-## Shared by the old army card and the new panel: remote live losses are private.
+## Shared by the map's regiment card and the military panel: remote live losses are private.
 static func awaits_report(repo: DataRepository, state: GameState, code: String) -> bool:
 	if state == null or local_unit(repo, state, code): return false
 	for battle: Dictionary in state.battles:

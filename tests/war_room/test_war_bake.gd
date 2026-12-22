@@ -1,6 +1,6 @@
 extends GutTest
 const RunDir := preload("res://tests/run_dir.gd")
-## The build's own heightmap and woods, read by rows (plan B's refinement): the
+## The build's own heightmap and woods, read by rows: the
 ## heights Terrain3D was built from.
 
 var dir := ""

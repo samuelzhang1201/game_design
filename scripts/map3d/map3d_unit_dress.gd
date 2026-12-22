@@ -1,7 +1,7 @@
 class_name Map3DUnitDress
 extends RefCounted
-## Each map figure's tunic in its realm's colour
-## (step 1: the sides of a mixed fight told apart at a glance). A figure mesh of an arm listed in
+## Each map figure's tunic in its realm's colour, so
+## the sides of a mixed fight are told apart at a glance. A figure mesh of an arm listed in
 ## GameArt.UNIT_REALM_TINT takes that table's overlay material (it paints the model's tunic mask
 ## over the scene's own material, which the WAR ROOM's tin and ink keep reading) and the realm's
 ## colour as its `realm_tint` instance parameter. An arm with no entry keeps its own colours; a mesh
@@ -11,7 +11,7 @@ extends RefCounted
 ## The tunics, the unit's mounted commander under his realm's banner (Map3DCommanderRider), and
 ## every figure drawn over the houses and woods it stands among (Map3DFigureFront).
 ## No SOLDIER carries a standard (every soldier of a unit alike); the standard's
-## scene stays an argument because the royal-pinned Units layer still passes it.
+## scene stays an argument because the Units layer still passes it.
 static func sync(repo: DataRepository, piece: Map3DPiece, reg: Dictionary, realm_flags: ArtTable,
 		_national_standard: PackedScene) -> void:
 	dress(repo, piece, String(reg.get("kingdom_code", "")), GameArt.table(GameArt.UNIT_REALM_TINT))
@@ -23,7 +23,7 @@ static func sync(repo: DataRepository, piece: Map3DPiece, reg: Dictionary, realm
 
 ## The realm's map colour as cloth: its hue at saturation `sat`, and the value whose linear
 ## relative luminance is `lum` — every realm's tunic equally light and equally strong, told apart by
-## hue alone (an HSV value left a sky-blue tunic far lighter than a coral one, and the palette's
+## hue alone (one HSV value would leave a sky-blue tunic far lighter than a coral one, and the palette's
 ## more vivid blue louder than its red).
 static func tint(base: Color, sat: float, lum: float) -> Color:
 	var s := sat if base.s > 0.01 else 0.0  # a grey (MapPalette.FALLBACK) has no hue to tint
@@ -52,11 +52,16 @@ static func tint_of(repo: DataRepository, kingdom_code: String) -> Color:
 ## Every figure mesh of `piece` (a physical-groups piece's too, groups placed later included)
 ## wears `table`'s material for the piece's model and the realm's tint; set only where it differs.
 static func dress(repo: DataRepository, piece: Map3DPiece, kingdom_code: String, table: ArtTable) -> void:
+	paint(piece, tint_of(repo, kingdom_code), table)
+
+
+## Every figure mesh of `piece` wears `table`'s material for the piece's model and the tint
+## `colour` (a figure drawn beside a piece in its colours: a champion, Map3DDuelShow).
+static func paint(piece: Map3DPiece, colour: Color, table: ArtTable) -> void:
 	var mat := table.of(piece.build.model) as Material if table != null else null
 	if mat == null:
 		return
 	var atlas: Texture2D = (mat as ShaderMaterial).get_shader_parameter("albedo_atlas") if mat is ShaderMaterial else null
-	var colour := tint_of(repo, kingdom_code)
 	var fresh: bool = not piece.looks.has_tint or piece.looks.tint != colour
 	piece.looks.tint = colour
 	piece.looks.has_tint = true

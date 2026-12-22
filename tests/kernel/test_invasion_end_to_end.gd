@@ -3,7 +3,7 @@ const People := preload("res://tests/fixtures/military_people.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 const RunDir := preload("res://tests/run_dir.gd")
 const Play := preload("res://tests/invasion_play.gd")
-## The prologue's invasion end to end (all of it) on the REAL day loop of a suite campaign.
+## The prologue's invasion end to end on the REAL day loop of a suite campaign.
 ## Weak trials use the authored defender-routed outcome and main-host HOLD; strong trials
 ## retain normal combat rules. For the player's defence: on the main host's crossing day the
 ## town it chose is garrisoned as if the march had already been carried out (Play.arrive:

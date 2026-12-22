@@ -160,9 +160,9 @@ func test_the_garrison_is_the_seat_and_the_camp_a_count() -> void:
 	assert_true(texts.has("Garrison: %s · %d camped round it" % [label, n - 1]), str(texts))
 
 
-## The town's works go to the seat's unit alone (§4.1): a unit camped round
-## the town reads the field's terrain; an empty seat is the next arrival's
-## (§4.3), so then it reads the works too.
+## The town's works go to the seat's unit alone: a unit camped round
+## the town reads the field's terrain; an empty seat is the next arrival's,
+## so then it reads the works too.
 func test_only_the_seat_reads_the_towns_works() -> void:
 	var cap := _capital_camp()
 	var seat := String(cap["seat"])
@@ -200,7 +200,7 @@ func test_a_reading_stays_inside_its_budget() -> void:
 		var t0 := Time.get_ticks_usec()
 		WarGround.reading(repo, state, far, code)
 		ms = minf(ms, float(Time.get_ticks_usec() - t0) / 1000.0)
-	# a regression tripwire in TimeBudget references (#593): the balance's
+	# a regression tripwire in TimeBudget references: the balance's
 	# war_hover_budget_ms is the budget on a quiet machine
 	var ref := TimeBudget.reference_ms()
 	gut.p("hover: %.2f ms = %.2f references of %.2f ms" % [ms, ms / ref, ref])

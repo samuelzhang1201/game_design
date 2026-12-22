@@ -1,5 +1,5 @@
-"""The courier re-rigged and re-animated the way the cavalry was (2026-10-07: 请根据最新骑兵动作建模
-流程，重新设计信使的动作 -- GALLOP a four-beat gallop, IDLE; the existing game mesh). The royal rig's
+"""The courier re-rigged and re-animated the way of cavalry_rig (GALLOP a four-beat gallop,
+IDLE; the game mesh of courier/build.py). The royal rig's
 helpers are exec'd first, then this file points them at the courier:
 
     G = {}
@@ -73,7 +73,7 @@ def relax_hems(parts=(1, 6), z_max=0.95, x_max=-0.02, free_r=0.015, passes=5, ca
     them. Each FREE boundary vertex of `parts` below `z_max` (no other part within `free_r`: not a
     seam) is averaged with its neighbours along the boundary, `passes` times, no vertex moved more
     than `cap` metres on the off side (x < `x_max`) and `near_cap` on the near side (relaxed freely
-    there, it opened holes in the flank) (blender-auto-rig 4f)."""
+    there, it opens holes in the flank) (blender-auto-rig 4f)."""
     import collections
     from mathutils import kdtree as _kd
     o = mesh()

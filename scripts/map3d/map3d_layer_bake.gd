@@ -14,8 +14,8 @@ extends RefCounted
 ## (map3d_layer_rivers.gd, map3d_layer_roads.gd), the river, bridge and ribbon
 ## builders (map3d_rivers.gd, map3d_bridges.gd, map3d_borders.gd), the pack ->
 ## world maths and the route smoothing (map3d_geometry.gd,
-## scripts/kernel/map_geometry.gd), and the context's heights and steps
-## (map3d_context.gd).
+## scripts/kernel/map_geometry.gd), the context's heights (map3d_context.gd)
+## and the tier's steps (map3d_quality_view.gd).
 const FORMAT := 6
 const LAYERS := ["rivers", "roads", "trails", "bridges"]
 const KEYS := ["map3d_road_step_m", "map3d_river_mesh_step_m", "map3d_river_split_rise_m",
@@ -103,7 +103,7 @@ static func mesh_of(arrays: Array) -> ArrayMesh:
 
 
 ## The view's rivers, roads, trails and bridges: the build's bake when it is
-## complete and its key matches every input today, else built now as before.
+## complete and its key matches every input today, else built now.
 ## True when the bake was used. The roads must be bound to their lines.
 static func build_layers(ctx: Map3DContext, cam: Map3DCameraView, qual: Map3DQualityView, scene_path: String, rivers: Map3DLayerRivers,
 		roads: Map3DLayerRoads) -> bool:

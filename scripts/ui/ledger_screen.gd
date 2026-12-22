@@ -1,7 +1,7 @@
 class_name LedgerScreen
 extends Control
 ## The LEDGER screen: laid
-## exactly over the map panel (GameRoot fits it), so the left column keeps
+## exactly over the map panel (ShellTools.fit_ledger), so the left column keeps
 ## FACTS and the right column keeps the council (invariant 10). The only
 ## LEDGER piece that touches the session: opening it STOPS the clock and holds it
 ## still while it is open, and it stays stopped until the player starts it
@@ -236,7 +236,7 @@ func _rebuild(keep_camera: bool, select_id: String = "") -> void:
 
 
 ## The galaxy with each node's label in words (a label is a message, or a data
-## table's name: I18N.md, step 21): the 3D view and its HUD draw Strings.
+## table's name): the 3D view and its HUD draw Strings.
 static func worded(data: DataRepository, state: GameState, snap: Dictionary) -> Dictionary:
 	for n: Dictionary in snap.get("nodes", []):
 		n["label"] = Words.text(data, state, n.get("label", ""))

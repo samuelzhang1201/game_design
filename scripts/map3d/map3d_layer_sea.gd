@@ -2,10 +2,10 @@
 class_name Map3DLayerSea
 extends MeshInstance3D
 ## The 3D map's sea as its own layer (node Sea of
-## scenes/map3d/map3d_world.tscn): the scene's OWN flat plane (the build no
-## longer makes one) in the banded water. The water's LOOK is
+## scenes/map3d/map3d_world.tscn): the scene's OWN flat plane
+## in the sea's water. The water's LOOK is
 ## scenes/map3d/materials/water_sea.tres (edited in the inspector — the four
-## bands and their widths, the natural water, the ripples, the glint, the
+## bands and their widths, the natural water, the ripples, the
 ## foam); the layer sets only what comes from the pack (its sea distance,
 ## origin, size and scale) and how natural the water reads at the camera's
 ## distance. The plane is the pack's size times
@@ -96,16 +96,16 @@ static func pack_params(p_ctx: Map3DContext) -> Dictionary:
 
 
 ## Natural water near, the bands far: the share of natural
-## water at the camera's distance, 1 at or under map3d_sea_natural_full_m, 0
-## at or past map3d_sea_bands_full_m.
+## water at the camera's distance, 1 at or under `full_m`, 0
+## at or past `bands_m`.
 static func natural_share(distance_m: float, full_m: float, bands_m: float) -> float:
 	if bands_m <= full_m:
 		return 1.0 if distance_m <= full_m else 0.0
 	return 1.0 - smoothstep(full_m, bands_m, distance_m)
 
 
-## The share of natural water at the camera's distance, kept on the context
-## for the rivers, which turn with the sea.
+## The share of natural water at the camera's distance, kept on the camera's
+## view (Map3DCameraView.sea_natural) for the rivers, which turn with the sea.
 func _on_camera_moved() -> void:
 	if _mat == null or ctx == null:
 		return

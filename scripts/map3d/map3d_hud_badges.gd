@@ -1,7 +1,6 @@
 class_name Map3DHudBadges
 extends Map3DHudPiece
-## MANORS' output badges on the 3D map's HUD (the 2D map's
-## — ManorBadges), over the kingdom names.
+## MANORS' output badges on the 3D map's HUD (ManorBadges), over the kingdom names.
 
 var _drawn := 0
 ## badges()' cut and the pose it was cut for (see there).
@@ -10,7 +9,7 @@ var _key: Array = []
 
 
 ## The working manors (MapEconomy.manors) before the camera whose settlement
-## passes the 2D map's town LOD rule at the scale it is SEEN at (screen px
+## passes the town LOD rule (MapObjects.min_burg_pop_for_scale) at the scale it is SEEN at (screen px
 ## per pack px at its own distance), in design px, biggest producer first;
 ## a badge that would overlap a bigger one is left off. [] off the theme.
 func badges() -> Array:

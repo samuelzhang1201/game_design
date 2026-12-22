@@ -13,59 +13,59 @@ func test_a_walk_starts_where_it_stood_and_ends_on_the_saved_point() -> void:
 	var to := Vector2(110, 20)
 	var way := Map3DUnits.facing_yaw(to - from)
 	var side := way + PI / 2.0  # a quarter turn at the end: 0.2 x 0.5 = 0.1 of the walk
-	var first: Dictionary = Map3DBattleWalk.eased(from, way, to, side, 0.0)
-	assert_eq(first["xz"], from)
-	assert_almost_eq(float(first["yaw"]), way, 0.0001)
-	var half: Dictionary = Map3DBattleWalk.eased(from, way, to, side, 0.45)
-	assert_eq(half["xz"], Vector2(60, 20), "halfway along its 0.9 of walking")
-	assert_almost_eq(float(half["yaw"]), way, 0.0001, "it faces the way it walks")
-	var turning: Dictionary = Map3DBattleWalk.eased(from, way, to, side, 0.95)
-	assert_eq(turning["xz"], to, "it turns on its point, never on the move")
-	assert_almost_eq(float(turning["yaw"]), way + PI / 4.0, 0.0001)
-	var last: Dictionary = Map3DBattleWalk.eased(from, way, to, side, 1.0)
-	assert_eq(last["xz"], to)
-	assert_almost_eq(float(last["yaw"]), side, 0.0001, "it ends on its saved facing")
-	assert_eq(Map3DBattleWalk.eased(to, 1.0, to, 2.0, 0.5)["xz"], to, "a group already on its point only turns")
+	var first := Map3DBattleWalk.eased(from, way, to, side, 0.0)
+	assert_eq(first.xz, from)
+	assert_almost_eq(first.yaw, way, 0.0001)
+	var half := Map3DBattleWalk.eased(from, way, to, side, 0.45)
+	assert_eq(half.xz, Vector2(60, 20), "halfway along its 0.9 of walking")
+	assert_almost_eq(half.yaw, way, 0.0001, "it faces the way it walks")
+	var turning := Map3DBattleWalk.eased(from, way, to, side, 0.95)
+	assert_eq(turning.xz, to, "it turns on its point, never on the move")
+	assert_almost_eq(turning.yaw, way + PI / 4.0, 0.0001)
+	var last := Map3DBattleWalk.eased(from, way, to, side, 1.0)
+	assert_eq(last.xz, to)
+	assert_almost_eq(last.yaw, side, 0.0001, "it ends on its saved facing")
+	assert_eq(Map3DBattleWalk.eased(to, 1.0, to, 2.0, 0.5).xz, to, "a group already on its point only turns")
 
 
-## a figure that turned while it walked moved sideways in its guard. Now it moves only while
+## A figure that turned while it walked would move sideways in its guard. It moves only while
 ## facing its way: off its two ends, every frame's yaw is the way.
 func test_a_walking_figure_never_crabs() -> void:
 	var from := Vector2(0, 0)
 	var to := Vector2(30, 40)
 	var way := Map3DUnits.facing_yaw(to - from)
-	assert_almost_eq(Map3DBattleWalk.walk_share({"xz": from, "yaw": way + PI}, to, way - PI / 2.0, 0.0), 0.7, 0.0001,
+	assert_almost_eq(Map3DBattleWalk.walk_share(Map3DPiece.Stand.new(from, way + PI), to, way - PI / 2.0, 0.0), 0.7, 0.0001,
 		"an about-turn 0.2, a quarter turn 0.1")
 	for i in 101:
-		var at: Dictionary = Map3DBattleWalk.eased(from, way + PI, to, way - PI / 2.0, i / 100.0)
-		var moved := not (at["xz"] as Vector2).is_equal_approx(from) and not (at["xz"] as Vector2).is_equal_approx(to)
+		var at := Map3DBattleWalk.eased(from, way + PI, to, way - PI / 2.0, i / 100.0)
+		var moved := not at.xz.is_equal_approx(from) and not at.xz.is_equal_approx(to)
 		if moved:
-			assert_almost_eq(float(at["yaw"]), way, 0.0001, "t %d: on the move it faces its way" % i)
+			assert_almost_eq(at.yaw, way, 0.0001, "t %d: on the move it faces its way" % i)
 
 
 func test_lanes_pair_starts_and_targets_along_the_front_without_crossing() -> void:
 	var across := Vector2(1, 0)
-	var starts := [{"xz": Vector2(5, 0)}, {"xz": Vector2(-5, 0)}]
-	var targets := [{"xz": Vector2(-40, 30)}, {"xz": Vector2(40, 30)}, {"xz": Vector2(0, 30)}]
+	var starts: Array[Map3DPiece.Stand] = [Map3DPiece.Stand.new(Vector2(5, 0)), Map3DPiece.Stand.new(Vector2(-5, 0))]
+	var targets := PackedVector2Array([Vector2(-40, 30), Vector2(40, 30), Vector2(0, 30)])
 	var paired := Map3DBattleWalk.lanes(starts, targets, across)
 	# along the front the targets run -40, 0, 40 and the starts -5, 5: shares 0, 0, 1 (k * 2 / 3)
-	assert_eq(paired[0]["xz"], Vector2(-5, 0), "the leftmost target walks from the leftmost start")
-	assert_eq(paired[2]["xz"], Vector2(-5, 0))
-	assert_eq(paired[1]["xz"], Vector2(5, 0), "the rightmost from the rightmost")
+	assert_eq(paired[0].xz, Vector2(-5, 0), "the leftmost target walks from the leftmost start")
+	assert_eq(paired[2].xz, Vector2(-5, 0))
+	assert_eq(paired[1].xz, Vector2(5, 0), "the rightmost from the rightmost")
 	# the way is (0, 90) summed, so a lane leads by its start's y, then its target's: the start
 	# at y 0 is shared, so the tie falls to the targets (all y 30), then the sort's order —
 	# every lane gets one of 0, .2, .4 (FILE_OUT .4 over three lanes), each once
-	var delays: Array = paired.map(func(p: Dictionary) -> float: return snappedf(float(p["delay"]), 0.0001))
+	var delays: Array = paired.map(func(p: Map3DPiece.Stand) -> float: return snappedf(p.delay, 0.0001))
 	delays.sort()
 	assert_eq(delays, [0.0, 0.2, 0.4], "the lanes file out, the last 0.4 of the walk after the first")
 
 
 func test_the_rider_furthest_along_the_way_files_out_first() -> void:
-	var starts := [{"xz": Vector2(0, 0)}, {"xz": Vector2(0, 10)}]   # the unit walks toward +y
-	var targets := [{"xz": Vector2(-1, 100)}, {"xz": Vector2(1, 100)}]
+	var starts: Array[Map3DPiece.Stand] = [Map3DPiece.Stand.new(Vector2(0, 0)), Map3DPiece.Stand.new(Vector2(0, 10))]   # the unit walks toward +y
+	var targets := PackedVector2Array([Vector2(-1, 100), Vector2(1, 100)])
 	var paired := Map3DBattleWalk.lanes(starts, targets, Vector2(1, 0))
 	var by_start := {}
-	for p: Dictionary in paired: by_start[p["xz"]] = float(p["delay"])
+	for p: Map3DPiece.Stand in paired: by_start[p.xz] = p.delay
 	assert_almost_eq(float(by_start[Vector2(0, 10)]), 0.0, 0.0001, "the one ahead goes first")
 	assert_almost_eq(float(by_start[Vector2(0, 0)]), 0.4, 0.0001, "the one behind waits its turn")
 
@@ -102,10 +102,10 @@ func test_entering_a_battle_walks_the_figures_in() -> void:
 	assert_true(bool(piece.battle.easing))
 	layer.step(0.1)
 	assert_eq(String(piece.clip.action), "MARCH", "it walks in, on a stopped clock too")
-	var walk_s := float(piece.battle.groups[0].figure.figure.walk["s"])
+	var walk_s := piece.battle.groups[0].figure.figure.walk.s
 	assert_gte(walk_s, repo.bal("map3d_battle_walk_s"), "a walk-in lasts its paced length, never under the gentle floor")
 	for group: Map3DPiece.Group in piece.battle.groups:
-		assert_eq(float(group.figure.figure.walk["s"]), walk_s, "every figure of the block arrives together")
+		assert_eq(group.figure.figure.walk.s, walk_s, "every figure of the block arrives together")
 	layer.step(walk_s)
 	var row: Map3DPiece.Group = piece.battle.groups[0]
 	assert_almost_eq(Vector2(node.global_position.x, node.global_position.z), Groups.stand_xz(ctx, piece, row), Vector2(0.01, 0.01),
@@ -149,9 +149,9 @@ func test_a_loaded_save_places_its_battle_without_a_walk() -> void:
 func test_a_duel_step_keeps_its_facing() -> void:
 	var from := Vector2(0, 0)
 	var to := Vector2(0, -3)
-	var half: Dictionary = Map3DBattleWalk.eased(from, 1.0, to, 1.2, 0.5, 0.0, true)
-	assert_eq(half["xz"], Vector2(0, -1.5))
-	assert_almost_eq(float(half["yaw"]), lerp_angle(1.0, 1.2, 0.5), 0.0001, "it turns straight from its facing to the next")
+	var half := Map3DBattleWalk.eased(from, 1.0, to, 1.2, 0.5, 0.0, true)
+	assert_eq(half.xz, Vector2(0, -1.5))
+	assert_almost_eq(half.yaw, lerp_angle(1.0, 1.2, 0.5), 0.0001, "it turns straight from its facing to the next")
 
 
 ## A block's walk-in lasts what its farthest walker needs at the stride's own pace
@@ -181,7 +181,7 @@ func _walker() -> Array:
 	child.figure.walking = true
 	child.build.clip_s = 1.1
 	child.build.stride_m = 1.4838
-	child.figure.at = {"xz": Vector2(0, 50), "yaw": 0.0}
+	child.figure.at = Map3DPiece.Stand.new(Vector2(0, 50), 0.0)
 	var piece := Fixture.battle(null)
 	piece.clip.action = "MARCH"
 	return [piece, child, anim]
@@ -196,7 +196,7 @@ func test_a_walking_figure_marches_at_its_ground_pace() -> void:
 	var anim: AnimationPlayer = w[2]
 	for i in 3:
 		piece.battle.clock = 0.1 * i
-		child.figure.at = {"xz": Vector2(0, 50 - 2.0 * i), "yaw": 0.0}
+		child.figure.at = Map3DPiece.Stand.new(Vector2(0, 50 - 2.0 * i), 0.0)
 		Groups.pace_walk(SuiteData.repo().map3d_animation, piece, child, 10.0)
 	assert_eq(anim.current_animation, "MARCH")
 	assert_almost_eq(anim.speed_scale, 1.482679, 0.0001, "its feet keep the ground")
@@ -205,7 +205,7 @@ func test_a_walking_figure_marches_at_its_ground_pace() -> void:
 		Groups.pace_walk(SuiteData.repo().map3d_animation, piece, child, 10.0)
 	assert_eq(anim.current_animation, "GARRISON", "held back, it stands its guard, never marches on the spot")
 	piece.battle.clock = 0.5
-	child.figure.at = {"xz": Vector2(0, 42), "yaw": 0.0}
+	child.figure.at = Map3DPiece.Stand.new(Vector2(0, 42), 0.0)
 	Groups.pace_walk(SuiteData.repo().map3d_animation, piece, child, 10.0)
 	assert_eq(anim.current_animation, "MARCH", "and steps off again")
 	child.figure.walking = false
@@ -220,15 +220,14 @@ func test_a_duellist_is_left_to_its_driver() -> void:
 	anim.speed_scale = 0.7
 	for i in 2:
 		w[0].battle.clock = 0.1 * i
-		w[1].figure.at = {"xz": Vector2(0, 50 - 2.0 * i), "yaw": 0.0}
+		w[1].figure.at = Map3DPiece.Stand.new(Vector2(0, 50 - 2.0 * i), 0.0)
 		Groups.pace_walk(SuiteData.repo().map3d_animation, w[0], w[1], 10.0)
 	assert_almost_eq(anim.speed_scale, 0.7, 0.0001, "the duel driver paces its own steps")
 
 
-## a battle figure was raised to the HIGHEST ground under its footprint and stood upright, so
-## on a hillside its feet hung over the ground by the slope across its footprint. Now it sits
-## as a marching piece does (Map3DUnits.seat_at): tilted with its own ground, its origin at
-## that ground plus the seat's clearance.
+## A battle figure sits as a marching piece does (Map3DUnits.seat_at): tilted with its own
+## ground, its origin at that ground plus the seat's clearance. Raised to the HIGHEST ground
+## under its footprint and upright, its feet would hang over a hillside by the slope across it.
 func test_battle_figures_stand_on_a_hillside() -> void:
 	var repo := SuiteData.open_country(SuiteData.repo())
 	var state := preload("res://tests/fixtures/battle_scenario.gd").contact(repo, 10)

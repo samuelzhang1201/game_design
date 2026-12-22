@@ -1,4 +1,4 @@
-"""Install build: the mounted commander with his realm's banner (docs/superpowers/specs/2026-11-27-commander-figure-design.md).
+"""Install build: the mounted commander with his realm's banner.
 
 Source (git-ignored, read only): assets/3D/model_wip/blender_output/units/commander/cmd_rider_clips_v2.blend (v1 cmd_rider_clips.blend kept beside it)
 (the game-budget body `Commander_body` on ARP rig `rig`, the heavy cavalry's `Horse_armored` on ARP rig `horse_rig`,
@@ -47,7 +47,7 @@ SEAM_FRAMES = 6
 # and carried straight back at the run's speed; the offset eases out over EASE keys either side, and
 # the leg follows by two-bone IK (upper arm / forearm, thigh / shin) with the pastern kept. Off its stance
 # a hoof clears the ground by ramp_m a key from the stance's edges up to clear_m (the source's fronts stay
-# on the ground for a third of the loop: unlocked, that part skated 0.4 m through the planting band).
+# on the ground for a third of the loop: unlocked, that part skates 0.4 m through the planting band).
 DENSE = 8
 LOCK = {"stance_m": 0.025, "ease": 16, "max_offset_m": 0.05, "min_keys": 8, "clear_m": 0.025, "ramp_m": 0.004}
 KNIGHT, HORSE, SPEAR = "Commander_body", "Horse_armored", "Banner_mesh"

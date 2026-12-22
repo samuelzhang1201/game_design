@@ -137,3 +137,24 @@ ground, for the whole clip. Run it for every clip of `BLOCKS` on each of the fou
 Frames and timing are the capture's, so the `contact` shares in `army_art.csv` hold. The knee keeps the side it bends
 to in the capture (the captured leg is swung whole onto the new ankle first); bending it in the capture's own plane
 turned the rear knee 57 degrees away from its foot.
+
+## The cheer (every foot arm)
+
+At a duel's fate the winner's line raises its weapons for its champion (`docs/design/BATTLE_PARLEY.md` §6):
+CHEER, played once, named in each foot arm's `duel` column as `CHEER:CHEER` and played by `Map3DDuelShow`, each
+figure from its own hashed share of `map3d_duel_cheer_spread_s` after the fate, then back to the clip it was playing.
+`cheer_clip.py` authors it on the arm's Auto-Rig Pro source over the first pose of its guard (`ARMS[arm]["guard"]`:
+IDLE for the four shield arms and for the archers, whose IDLE is the bow down with no arrow): 60 frames of a dip, the
+weapon thrust up over the head as the trunk squares and the head goes back, a pump, the weapon shaken aloft, then
+lowered to the guard. The feet stay on the guard's footprints, the trunk, neck and head lag one another, and the off
+arm follows its own path two frames behind. The infantry, the axemen, the heavy infantry and the militiaman share
+one path; the archer raises his bow across over his head and pumps the draw hand.
+
+Gates, on each source: no gear through the body (`check_gear.py` beside the source), the clip's first and last frames
+equal to the guard's first (0 mm on every deform bone: an arm carried round a closed path comes back twisted, and
+`_carried` takes that twist out over the last `RETURN` frames), the guard's own feet. The militiaman's skirt is then
+baked and repaired under the clip (`p6_skirt.py` `bake`, `repair`; `exposure` at no crossing). That bake leaves
+values on the skirt bones' location and scale, which no clip keys and every clip's export samples: put back the
+values the source held before (they are what the installed file was exported with), or every clip's skirt changes in
+the last bits. Then export to a scratch ROOT, check that the export is the installed one's bytes plus CHEER, bake the
+pivot pair on with `pivot.bake` and renew the arm's numbers in `test_pivot_mapping.py`.

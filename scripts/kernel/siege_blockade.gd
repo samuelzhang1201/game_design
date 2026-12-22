@@ -257,7 +257,7 @@ static func yields(repo: DataRepository, state: GameState, id: String) -> bool:
 		and LawSystem.value(repo, state, "quarter", String(besiegers[0])) == "give"
 
 
-## The hand-over with no terms (§7): every defender's fit and wounded become
+## The hand-over with no terms: every defender's fit and wounded become
 ## captives of the first stationed besieger (PrisonerSystem.capture, reason
 ## "<town> yielded to hunger"), and the prisoners they held pass to it.
 ## Returns the capture's result ({error} when it cannot be made; then nothing

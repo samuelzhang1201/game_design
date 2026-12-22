@@ -1,5 +1,5 @@
 // scenes/ledger/haze.gdshader
-// A cluster's haze (spec 2026-09-30-ledger-galaxy-design §5): a soft round
+// A cluster's haze: a soft round
 // glow of its colour behind it, a quad that always faces the camera, added
 // to the sky — enough to name the cluster at a glance, never a wash.
 shader_type spatial;

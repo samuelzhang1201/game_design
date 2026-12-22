@@ -1,9 +1,9 @@
 extends GutTest
-## Map3DCommanderRider: a unit's mounted commander drawn alone ahead of its first rank (step 2).
+## Map3DCommanderRider: a unit's mounted commander drawn alone ahead of its first rank.
 ## He takes no formation place and changes no number; the king's own unit and a ghost have none;
 ## he walks ahead of foot and gallops ahead of cavalry; in a battle block he stands ahead through
 ## the stand-off, and in the fight rides round the unit's left flank to its left rear and
-## commands there (step 3).
+## commands there.
 
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")

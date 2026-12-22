@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The WAR ROOM's reference pictures (2026-10-01: Qwen-Image-2512 only),
+"""The WAR ROOM's reference pictures (Qwen-Image-2512 only),
 rendered on ComfyUI (the Windows desktop for the default
 qwen2512desk4, the Mac for qwen2512fast) from assets/imagegen/war_room_ref_prompts.csv into
 assets/3D/model_wip/comfy-out/war_room/<type>/references/<type>_ref_<model>.png — what the room,

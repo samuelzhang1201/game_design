@@ -38,7 +38,7 @@ func test_roster_roles_carry_taxonomy_and_role_metrics() -> void:
 	var osric: Character = s.characters["char_king_osric"]
 	assert_eq(osric.category, "foreign")
 	assert_eq(osric.kingdom, data.resolve_realm("raider_realm"))
-	# Founding rows gained the same columns.
+	# Founding rows have the same columns.
 	var aldwin: Character = s.characters["char_chancellor"]
 	assert_eq(aldwin.category, "council")
 	assert_eq(int(aldwin.attributes["influence"]), int(_row("char_chancellor")["influence"]))

@@ -38,7 +38,7 @@ static func apply_order(data: DataRepository, state: GameState, engine: TickEngi
 			out["kind"] = "world"
 			world_effects.append(out)
 	engine.actions.apply_court_reaction(court_reaction, state)
-	# Every order carries a cost (§3): an order that executed no action is
+	# Every order carries a cost (invariant 8): an order that executed no action is
 	# charged the generic row when its impacts were all gains.
 	var cost_effects: Array = []
 	if executed.is_empty() and not world_effects.is_empty() \

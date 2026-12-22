@@ -2,22 +2,19 @@
 
   python3 tools/map3d/scale_houses.py [--dry-run]
 
-Why this exists rather than "just re-run retopo_houses.py": house size on the
-3D map is a LOOK value, not a fact about the source mesh (2026-09-21:
-"忽略房屋和地图的真实比例的大小，尽量贴近AI原图模型的生成游戏模型" — the map is
-built at 50 m per pack px, so a true-to-life cottage is 7-12 px at the closest
-zoom and reads as gravel). Changing footprint_m and re-running the retopo
-bake would re-voxelise the 500k-tri Hunyuan3D sources, re-bake 14 texture
-pairs and — because tri_budget() scales with the footprint SQUARED — double
-every mesh's triangle count for a change that is a pure uniform scale. This
+Why this exists rather than "just rebuild in Blender": house size on the
+3D map is a LOOK value, not a fact about the source mesh (the map is
+built at 50 m per pack px, so a true-to-life cottage
+reads as gravel). Changing footprint_m and rebuilding with tripo_houses.py
+would remesh and re-bake every type for a change that is a pure uniform scale. This
 walks the built .glb instead and multiplies its POSITION data, so the
 silhouette, the UVs, the baked albedo/normal and the triangle count are
-bit-for-bit what the retopo produced, only bigger.
+bit-for-bit what the build produced, only the size differs.
 
 It reads data/screens/map3d/map3d_houses.csv (footprint_m, the authored input) against
 assets/3D/buildings/houses.json (the built mesh's measured size), scales any
 type whose two disagree, and writes the new measured height_m back into both
-— the same writeback contract retopo_houses.py has, which
+— the same writeback contract as kit.py's export(), which
 tests/map3d/test_map3d_houses_meshes.gd pins.
 
 A uniform scale needs no change to NORMAL (unit vectors), TEXCOORD or the
@@ -114,10 +111,9 @@ def main():
         have = float(entry["footprint_m"])
         k = want / have
         doc, blob = read_glb(path)
-        # the manifest's `tris` is retopo_houses.py's count BEFORE the glTF
-        # export, and the exporter's own triangulation moves it by a few
-        # (cottage_a 4000 -> 3990, palace 94384 -> 92640), which
-        # tests/map3d/test_map3d_houses_meshes.gd reads as a lie about the
+        # the manifest's `tris` is kit.py export()'s count BEFORE the glTF
+        # export, and the exporter's own triangulation can move it by a few,
+        # which tests/map3d/test_map3d_houses_meshes.gd reads as a lie about the
         # mesh. Count the exported INDICES instead: this tool has the file
         # open and the glTF's own numbers are the ones the game loads.
         tris = sum(doc["accessors"][prim["indices"]]["count"] // 3
@@ -135,11 +131,9 @@ def main():
                   % (t, k, have, want, float(entry["height_m"]), height))
             changed += 1
         # the measured columns are refreshed whether or not anything was
-        # scaled: retopo_houses.py can have rebuilt one type (--only) and it
-        # writes back height_m alone, so width_m/depth_m — which the packer
-        # reserves ground by — would otherwise still describe the mesh
-        # BEFORE it, which is how the rebuilt palace kept the old one's
-        # 38.87 m depth against its real 66.07.
+        # scaled: a mesh replaced by any other route would otherwise leave
+        # width_m/depth_m — which the packer reserves ground by — describing
+        # the mesh BEFORE it.
         if not dry:
             if scaling:
                 write_glb(path, doc, blob)

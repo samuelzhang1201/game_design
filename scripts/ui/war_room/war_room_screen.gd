@@ -1,9 +1,9 @@
 class_name WarRoomScreen
 extends Control
 ## The WAR ROOM screen:
-## laid exactly over the map panel (GameRoot fits it) like the LEDGER, so the
-## left column keeps FACTS and the right column the council (invariant 10).
-## The only WAR ROOM piece that touches the session: it binds the view, redraws it
+## laid over the left column and the map panel (ShellTools.fit_war_room), so
+## the right column keeps the council (invariant 10).
+## It binds the view, redraws it
 ## after a state change (at most once a frame), opens a chosen regiment's
 ## folio docked in its upper-left, and runs orders through the map's own
 ## ArmyOrderMenu — an order is a blue arrow drawn for the selected regiments:
@@ -361,7 +361,8 @@ var _deploy_leaving := false
 var _deploy_then := Callable()
 
 
-## The × button: leave through GameRoot's one door (it asks when drafts stand).
+## The × button: leave through the shell's one door (ShellTools.leave_war_room;
+## it asks when drafts stand).
 func request_close() -> void:
 	var root := get_parent() as GameShell
 	if root != null:

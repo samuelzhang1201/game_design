@@ -41,6 +41,10 @@ func resolve_decision(state: GameState, token: String, choice: String) -> Dictio
 			return result
 		if not choice in pending["choices"]:
 			pending["choices"].append(choice)
+	if pending.get("kind", "") == BattleParley.KIND and pending.get("token", "") == token:
+		var result := BattleParley.choose(data, state, token, choice)
+		if not result.status in ["accepted", "duplicate"]:
+			return result
 	return DayResolution.acknowledge(state.day_resolution, token, choice)
 
 
@@ -135,6 +139,28 @@ func _offer_battle_event(state: GameState, tx: Dictionary, id: int) -> Dictionar
 				"token": event.token, "event_id": event.event_id, "receipt": event.receipt.duplicate(true),
 				"unit": event.unit, "att": battle.get("att", []).duplicate(), "def": battle.get("def", []).duplicate(),
 				"town": battle.get("town", ""), "place_x_m": battle.get("place_x_m", 0), "place_y_m": battle.get("place_y_m", 0)})
+		tx["pending_decision"] = {}
+	return offer
+
+
+## The battle's parley once its lines stand (BattleParley.offer): the king's choice blocks
+## the day; a challenge the commander settled, or the king's answered one, goes into the
+## day's battles once when it is news (BattleParley.is_news, as in its report).
+func _offer_parley(state: GameState, tx: Dictionary, id: int) -> Dictionary:
+	var offer := BattleParley.offer(data, state, id)
+	if offer.status == "blocked":
+		tx["pending_decision"] = offer.decision
+		return offer
+	if offer.status == "resolved":
+		var battle := BattleSystem.battle_by_id(state, id)
+		var token := String(battle["rites"]["token"])
+		var journal: Dictionary = tx["journal"]
+		if BattleParley.is_news(offer.duel) and not journal["battles"].any(func(prior: Dictionary) -> bool: return prior.get("token", "") == token):
+			var line: Dictionary = offer.duel
+			line.merge({"kind": "duel", "battle_id": id, "token": token, "crown_side": BattleParley.crown_side(state, battle),
+				"att": battle.get("att", []).duplicate(), "def": battle.get("def", []).duplicate(),
+				"town": battle.get("town", ""), "place_x_m": battle.get("place_x_m", 0), "place_y_m": battle.get("place_y_m", 0)}, true)
+			journal["battles"].append(line)
 		tx["pending_decision"] = {}
 	return offer
 
@@ -340,6 +366,9 @@ func _resolve_battles(state: GameState, tx: Dictionary, in_parts := false) -> Di
 			if battle_id in tx.get("substep_battle_ids", []) and not battle_id in tx.get("acknowledged_encounters", []):
 				DayResolution.block_on_encounter(tx, battle_id)
 				return {"blocked": true}
+			var parley := _offer_parley(state, tx, battle_id)
+			if parley.get("status", "") == "blocked":
+				return parley
 			var offer := _offer_battle_event(state, tx, battle_id)
 			if offer.get("status", "") in ["blocked", "error"]:
 				return offer
@@ -529,8 +558,7 @@ func _after_battles(state: GameState) -> void:
 	# sets out again. Its own events (TickEngine.day_raid); its news rides in
 	# the same battle letter, after the siege's.
 	day_raid = RaidSystem.settle_day(data, state, day_battles)
-	# A line held another day,
-	# read after the stances have settled.
+	# A line held another day, read after the stances have settled.
 	CampSystem.finish_day(data, state, state.absolute_day())
 	# the sieges' and the raids' mode changes (EnemyAi.set_mode's host_mode
 	# events) join the day's record of the hosts; their news is the battle letter's
@@ -620,8 +648,8 @@ func _route_battle_reports(state: GameState, fights: Array) -> void:
 		MissiveLog.add(data, state, MissiveWriter.battle_report(data, state, other))
 
 
-## The regiments that reached their destination in the last advance_day, in
-## code order — read by the session for the news bar and by nothing else.
+## The regiments that reached their destination on the last day, in
+## code order, for the news bar.
 var day_arrivals: Array = []
 
 ## The couriers' events of the last day (CourierSystem.ride_day), for the news bar.
@@ -653,7 +681,7 @@ var day_raid: Array = []
 var day_ai: Array = []
 
 ## The buildings the last advance() left idle that were working the month before,
-## [{cell, building, missing}] in cell then code order — read by the session for
+## [{cell, building, missing}] in cell then code order, for
 ## the news bar, ONCE per spell idle; never in the TickReport.
 var newly_idle: Array = []
 
@@ -719,8 +747,8 @@ func __month_goods(state: GameState, r: TickReport) -> void:
 	# its tick.
 	_settle_economy(state, r)
 	# Buildings eat: with this month's goods in, the lord's input buildings buy
-	# next month's inputs, or stand idle. No RealmEconomy.forget(): the
-	# province key and the realm signature carry idle_buildings, so only a
+	# next month's inputs, or stand idle. The province key and
+	# the realm signature carry idle_buildings, so only a
 	# province whose idle set moved goes stale — and the tick below stales them
 	# all anyway, to be recomputed by the day buckets, not in one lump at the
 	# month's turn.
@@ -753,7 +781,7 @@ func __month_towns(state: GameState) -> void:
 	# lines, the industry's inputs) is settled into the towns.
 	TownStores.reconcile(data, state)
 	# The steward's report on the month just settled: ground
-	# truth. The reign's OPENING tick (tick 0, the one GameRoot runs once at
+	# truth. The reign's OPENING tick (tick 0, run once at the
 	# start before any day is played) settles no real month, so it files no
 	# report — tick is 0 here only on that one call;
 	# every later settled month has already been incremented past it.

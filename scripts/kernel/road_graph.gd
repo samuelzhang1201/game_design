@@ -5,7 +5,7 @@ extends RefCounted
 ## grid and merged into nodes. The routes join each other MID-LINE, so by
 ## their burg endpoints alone the network falls into dozens of pieces; by
 ## shared vertices 97% of it is one. Positions are the pack's whole METRES
-## (ArmySystem); an edge's cost is its clear-road metres x 1000, so a metre of
+## (ArmyRoute.pack_to_metres); an edge's cost is its clear-road metres x 1000, so a metre of
 ## road on the plain costs 1000. Cached per pack, forgotten by load_map.
 ## The COURIER's network (courier_of_pack) adds the pack's
 ## rivers (kind "river", at road_speed's river pace) and sends every edge over
@@ -217,7 +217,7 @@ func nearest(at_m: Vector2i, reached: Array = []) -> int:
 
 ## Dijkstra from one node over a binary heap of [cost, id] (ties by id). A
 ## graph never changes once built, so each start's tree is run ONCE and kept
-## (the month's supply plan ran it afresh every time, ~4 ms);
+## (the month's supply plan would run it afresh every time, ~4 ms);
 ## the tree is shared, so its arrays are read-only.
 func shortest(from_id: int) -> Dictionary:
 	if _trees.has(from_id):

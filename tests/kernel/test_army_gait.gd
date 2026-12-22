@@ -94,7 +94,8 @@ func test_base_ration_comes_first_and_stores_never_go_negative() -> void:
 	assert_eq(int(hungry.supplies), 99)
 
 
-## UnitGait.refresh's choice as first written: the commander asked BEFORE any reason to run.
+## UnitGait.refresh's choice in its plain form: the commander asked BEFORE any reason to run.
+## The reference its faster form must answer like.
 func _refresh_reference(state: GameState, code: String, entry: Dictionary) -> void:
 	var gait: Dictionary = entry.get("gait", {})
 	if not gait.is_empty() and (String(gait.get("until", "")) == "town_clear" \

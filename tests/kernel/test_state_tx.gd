@@ -1,5 +1,5 @@
 extends GutTest
-## GameState.copy() and StateTx (#490, M1 + M7 step 1).
+## GameState.copy() and StateTx.
 
 const Corpus := preload("res://tests/state_corpus.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
@@ -36,9 +36,9 @@ func test_a_copy_saves_exactly_as_its_original() -> void:
 		assert_eq(SaveLoad.state_hash(s.copy()), SaveLoad.state_hash(s), name)
 
 
-## The save round trip the copy replaces also normalised what it read back
+## A save round trip also normalises what it reads back
 ## (GameState.whole, decode_values). On the corpus the copy holds exactly what
-## the round trip held, field by field.
+## the round trip holds, field by field.
 func test_a_copy_holds_what_the_old_save_round_trip_held() -> void:
 	for name: String in Corpus.NAMES:
 		var s := Corpus.build(name)

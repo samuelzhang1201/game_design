@@ -35,7 +35,7 @@ func update_hud() -> void:
 		var at: Vector2 = seen[id][0]
 		var r: float = seen[id][1]
 		obstacles.append(Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0))
-	# The selected star first (spec §7: always named, as a `keep` entry: never
+	# The selected star first (always named, as a `keep` entry: never
 	# pushed away from its own ring; when crowded it takes the least-covered
 	# place round its own star), then the titles, the hubs (`keep` while not
 	# dimmed), its neighbours and the hovered star.
@@ -65,7 +65,7 @@ func update_hud() -> void:
 	if host.st.hovered != "" and not named.has(host.st.hovered):
 		named.append(host.st.hovered)
 	var titles: Array = []
-	# Each cluster's title (spec §7): over its highest star's disc and one
+	# Each cluster's title: over its highest star's disc and one
 	# name line above that, set outward from the galaxy's middle — sideways,
 	# and up but never down, nor into the screen's top chrome — so it never
 	# sits on a star of its own.
@@ -116,7 +116,7 @@ func update_hud() -> void:
 			"props": host.st.nodes[id].get("props", []) if id == host.st.selected or id == host.st.hovered else []}
 		if keep.has(id):
 			e["keep"] = true
-		# a dimmed star's name dims with it (F9)
+		# a dimmed star's name dims with it
 		var fade := host.star_colour(id).a
 		if fade < 1.0 and id != host.st.selected:
 			e["ink"] = Color(host.st.pal["label_ink"] as Color, 0.8 * fade)
@@ -124,11 +124,11 @@ func update_hud() -> void:
 			e["ring"] = r + host.st.repo.bal("ledger_ring_px") * LedgerView3D.RING_GAP_RINGS
 			e["ring_at"] = at
 			e["beside"] = [at, float(e["ring"]) + host.st.repo.bal("ledger_ring_px")]  # clear of its ring
-			e["first"] = true  # placed first; no other name touches its label (T1a)
+			e["first"] = true  # placed first; no other name touches its label
 		if id == host.st.selected or int(host.st.near.get(id, 0)) == LedgerLineage.FULL:
-			e["lit"] = true    # off the planned dashes where a near place allows (T1b)
+			e["lit"] = true    # off the planned dashes where a near place allows
 		elif fade < 1.0:
-			e["dim"] = true    # a ghost name drops rather than wander (T1a)
+			e["dim"] = true    # a ghost name drops rather than wander
 		entries.append(e)
 	var first := 1 if host.st.selected != "" and not entries.is_empty() and entries[0].has("ring") else 0
 	entries = entries.slice(0, first) + titles + entries.slice(first)
@@ -204,18 +204,18 @@ func seen() -> Dictionary:
 	return seen
 
 
-## The `ledger_label_hubs` largest stars in view (spec §7: always named),
+## The `ledger_label_hubs` largest stars in view (always named),
 ## largest first, ties by id.
 func hubs(seen: Dictionary = {}) -> Array[String]:
 	if seen.is_empty():
 		seen = seen()
-	# in a chosen cluster only its own stars are hubs (F9: another cluster's
-	# star named as a hub read as one of this cluster's)
+	# in a chosen cluster only its own stars are hubs (another cluster's
+	# star named as a hub would read as one of this cluster's)
 	# a type whose stars only mirror another's (`hub` 0 in
 	# ledger_object_types.csv: a supply line mirrors its regiment) is never
-	# an always-named hub; it is named on hover and selection (R2)
+	# an always-named hub; it is named on hover and selection
 	# the largest few kept in order as the stars go by (no sort of every
-	# star: final wave I1d) — largest first, ties by id
+	# star) — largest first, ties by id
 	var want := int(host.st.repo.bal("ledger_label_hubs"))
 	var out: Array[String] = []
 	var sizes: Array[float] = []
@@ -242,6 +242,3 @@ func title_width(text: String, px: float) -> float:
 	if host.st.title_font == null:
 		return float(text.length()) * px * 0.55
 	return host.st.title_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(px)).x
-
-
-# --- input ---------------------------------------------------------------------

@@ -1,6 +1,6 @@
 class_name GameShell
 extends Control
-## The in-game shell (#513 step 5, layer 3): everything a reign's screens stand in.
+## The in-game shell (layer 3): everything a reign's screens stand in.
 ## It makes the overlays and keeps their stacking, switches the screens, routes the
 ## bottom bar, holds the map view switches and opens audiences; its components do the
 ## rest: the tools over the map (`tools`, ShellTools), the battles (`battles`,
@@ -8,7 +8,6 @@ extends Control
 ## reports (`reports`, ShellReports). It runs under the flow, GameRoot
 ## (scripts/app/game_root.gd), which extends it: the flow says which top-level
 ## state the game is in, and the shell never names it (its hooks, at the end).
-##
 
 
 ## Time runs on the clock in COURT and CONVERSATION; there is no end-turn screen.
@@ -18,7 +17,7 @@ const MENU_SCENE := preload("res://scenes/screens/main_menu.tscn")
 const CONVERSATION_SCENE := preload("res://scenes/screens/conversation.tscn")
 const COURT_SCENE := preload("res://scenes/screens/court.tscn")
 
-## The overlays GameRoot makes at launch and the first screen's panels, read on
+## The overlays made at launch and the first screen's panels, read on
 ## worker threads (BootLoads).
 const OVERLAY_SCENES := ["res://scenes/screens/ledger_screen.tscn", "res://scenes/screens/war_room_screen.tscn",
 	"res://scenes/screens/missive_screen.tscn", "res://scenes/screens/laws_screen.tscn",
@@ -40,9 +39,6 @@ var _recruitment_panel: Control
 ## holds the clock.
 var _laws_screen: LawsScreen
 var _report_popup: MissiveReportPopup
-## Spy report ids waiting to open, oldest first (a new letter's id is always
-## the newest, so appending keeps them in arrival order); the dialog opens
-## them one at a time, on the seal of the one before.
 ## The spy reports waiting to open (ShellReports).
 var reports := ShellReports.new(self)
 ## The battles' panels, the prisoners, the reports and a man's record (ShellBattles).
@@ -57,11 +53,11 @@ var _news_ticker: NewsTicker
 ## by the menus' FPS row whatever DEV MODE says.
 var _fps_counter: FpsCounter
 var _info_screen: InfoScreen
-## The PROVINCES tab's state: root-owned so it
-## survives moving between screens, applied to whichever screen's map shows.
+## The HEIGHTS and MANORS tabs' states, owned here so they
+## survive moving between screens, applied to whichever screen's map shows.
 var _height_view := false
 var _manor_view := false
-## The MILITARY tab's state, owned here for the
+## Whether the army layer is on, owned here for the
 ## same reason: the layer follows the player from screen to screen.
 var _army_view := false
 ## Which map the panel shows (the 3D map is the default):
@@ -154,7 +150,7 @@ func __shown_off_title(o: CanvasItem) -> Callable:
 ## The overlays bottom to top: the stacking order every raise restores.
 func _overlays_in_order() -> Array[Node]:
 	return [_bottom_bar, _news_ticker, _info_screen, _ledger_screen, _war_room_screen,
-		_missive_screen, _laws_screen, _recruitment_panel, battles.encounter, battles.panel, battles.report_panel, battles.prisoner_panel, battles.dossier, _report_popup, _pause_menu]
+		_missive_screen, _laws_screen, _recruitment_panel, battles.encounter, battles.parley, battles.panel, battles.report_panel, battles.prisoner_panel, battles.dossier, _report_popup, _pause_menu]
 
 ## Puts the overlays back in their stacking order, topmost last.
 func raise_overlays() -> void:
@@ -207,11 +203,11 @@ func _make_report_popup() -> void:
 	place_overlay(_report_popup, __report_popup_on_switch)
 
 ## Only a switch to MENU forces the report shut (a reset already emptied
-## _pending_reports there, or the campaign is being left outright): any other
+## ShellReports.pending there, or the campaign is being left outright): any other
 ## target keeps an actively-open report visible — on_new_missives
 ## can open one and, in the very same stepped day, the tick can still roll a
 ## pending event into CONVERSATION, and that report must not vanish with
-## nothing left in _pending_reports to reopen it.
+## nothing left in ShellReports.pending to reopen it.
 func __report_popup_on_switch(new_state: State) -> void:
 	if new_state == State.MENU:
 		_report_popup.visible = false
@@ -238,9 +234,10 @@ func _make_fps_counter() -> void:
 	add_child(_fps_counter)
 	_fps_counter.visible = game_settings.show_fps()
 
-## The last step: what needs several overlays, the music, the canonical order.
+## The last step: what needs several overlays, then the canonical order.
 func _finish_overlays() -> void:
 	battles.make_encounter()
+	battles.make_parley()
 	battles.make_panel()
 	_laws_screen.above = [_report_popup, _pause_menu]
 	raise_overlays()
@@ -287,10 +284,9 @@ func report_popup() -> MissiveReportPopup:
 	return _report_popup
 
 
-## Bottom bar routing: MAP is the default view (close every overlay — the
-## live world map sits in the court screen's middle zone),
-## LEDGER, MISSIVE and LAWS toggle their screens, the rest open
-## their info table.
+## Bottom bar routing: HEIGHTS and MANORS switch the map's view (closing
+## every overlay); LEDGER, WAR ROOM, MISSIVE and LAWS toggle their screens;
+## the rest open their info table.
 func _on_bottom_tab(tab: String) -> void:
 	if tab != "WAR ROOM" and tools.room_must_ask():
 		tools.leave_war_room(_on_bottom_tab.bind(tab))
@@ -348,7 +344,7 @@ func height_view() -> bool:
 ## Turn the MANORS view on or off everywhere (MANOR_SYSTEM.md §6): the tab
 ## lights up, the map colours every manor by the house that holds it, and
 ## the screen's LEFT column lists the manors (the Manor Master), with each
-## working manor's output badge on the map (ECONOMY was folded in,).
+## working manor's output badge on the map (ECONOMY is folded in).
 ## A theme like HEIGHTS, so lighting it puts that out, and it
 ## this.
 func set_manor_view(on: bool) -> void:
@@ -479,8 +475,8 @@ func audience_with(id: String) -> void:
 		return
 	var c: Character = session.kernel.state.characters[id]
 	var beats: Array = []
-	# The event waiting on the table is the presenter's matter 
-	#it stands in the window first, their own matter after.
+	# The event waiting on the table is the presenter's matter:
+	# it stands in the window first, their own matter after.
 	if not session.kernel.state.pending_event.is_empty() and id == ConversationBeats.event_presenter(session.kernel.state, session.kernel.data):
 		beats.append({"kind": "event", "portrait_id": "round_table",
 			"speaker": "council", "event": session.kernel.state.pending_event.duplicate(true)})
@@ -525,7 +521,7 @@ func recruitment_panel() -> Control:
 
 
 # --- The flow's hooks ---------------------------------------------------------
-# The shell never names the flow above it (#513, layer 4): what it needs of the
+# The shell never names the flow above it (layer 4): what it needs of the
 # flow is one of these, overridden there (GameRoot). Each does nothing here.
 
 ## Shows or hides the pause menu (GameRoot).

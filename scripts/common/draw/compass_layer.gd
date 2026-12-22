@@ -2,12 +2,12 @@ class_name CompassLayer
 extends Node2D
 ## The map's compass as game art: aged oak with a ship's
 ## wheel and brass gears (library I-73, assets/2D/ui/compass/compass.png), drawn in the
-## top-right box WorldMapView.compass_rect() gives, and TURNING clockwise
+## top-left box Map3DHud.compass_rect() gives, and TURNING clockwise
 ## while time runs — map_compass_turn_deg_per_s at 1x, faster at 2x and 4x —
 ## holding still when the clock is paused. A child of the view over its own
 ## drawing, so a turning compass redraws itself and never the map. When the
-## art is not installed the layer draws nothing and the view keeps its
-## vector rose. Purely a look: the angle is never game state.
+## art is not installed the layer draws nothing and the HUD's needle draws a
+## plain ring (Map3DHudNeedle). Purely a look: the angle is never game state.
 
 ## The data it reads its turn rate and alpha from, and the clock speed it turns
 ## at (0 holds it still): handed by its owner (Map3DHud.bind), so the compass
@@ -26,7 +26,7 @@ var angle := 0.0
 func setup() -> void:
 	texture = UiPalette.load_art(ART_PATH)
 
-## Whether the art is in: the view hides its vector rose when it is.
+## Whether the art is in: the HUD's needle leaves its plain ring out when it is.
 func has_art() -> bool:
 	return texture != null
 

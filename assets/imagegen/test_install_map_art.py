@@ -32,7 +32,7 @@ def test_pad_to_aspect_keeps_the_target_ratio_uncropped():
 
 def test_pad_to_aspect_a_square_crop_toward_a_square_target_matches_pad_square():
     # the 48x48 pin target is square, so pad_to_aspect(..., 1.0) must behave
-    # exactly like the existing pad_square (kept unchanged) for that case.
+    # exactly like pad_square for that case.
     px = _solid(30, 20, 5, 6, 7)
     side = max(30, 20)
     want = ia.pad_square(30, 20, px, side)

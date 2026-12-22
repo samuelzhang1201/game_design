@@ -1,6 +1,5 @@
 extends SessionTest
-## The dark CK3 theme (reversing the bright theme of):
-## light ink on dark leather, a gold accent. Pinned as contrast,
+## The dark theme: light ink on dark leather, a gold accent. Pinned as contrast,
 ## not as hex values, so the tones can be tuned without touching the test.
 
 func test_panels_are_dark_and_ink_is_light() -> void:

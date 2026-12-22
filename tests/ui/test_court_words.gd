@@ -1,6 +1,6 @@
 extends GutTest
 ## CourtWords names the speaker and writes the herald's lines for the raw
-## answer Session.submit_free_text gives (step 12: no wording in the kernel).
+## answer Session.submit_free_text gives (no wording in the kernel).
 
 const SuiteData := preload("res://tests/suite_data.gd")
 
@@ -22,7 +22,7 @@ func test_the_reply_is_named_from_the_speaker_id() -> void:
 	assert_ne(String(absent["text"]), "")
 
 
-## The model writes in the language the player reads (I18N step 23b): the typed
+## The model writes in the language the player reads: the typed
 ## order's prompt names the current locale's language for its narrative and
 ## reasons, and keeps the codes as given.
 func test_the_order_prompt_asks_for_the_current_language() -> void:
