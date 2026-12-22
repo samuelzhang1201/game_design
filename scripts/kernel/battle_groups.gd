@@ -207,21 +207,39 @@ static func piece(repo: DataRepository, state: GameState, code: String) -> Dicti
 
 static func in_reach(repo: DataRepository, state: GameState, code: String, row: Dictionary,
 		foe: String, other: Dictionary, reach: int) -> bool:
-	var own := piece(repo, state, code)
-	var enemy := piece(repo, state, foe)
-	return own.ok and enemy.ok and rows_in_reach(repo, row, int(own.radius_m), other, int(enemy.radius_m), reach)
+	return rows_in_reach(repo, row, radius(repo, state, code), other, radius(repo, state, foe), reach)
 
 
-## `in_reach` for a caller that holds the two pieces' radii.
-static func rows_in_reach(repo: DataRepository, row: Dictionary, radius: int, other: Dictionary, other_radius: int, reach: int) -> bool:
-	var pair := BattleGroupGeometry.pair([row.x_m, row.y_m], radius, [other.x_m, other.y_m], other_radius, reach)
-	if not pair.ok or not pair.in_reach: return false
+## A unit's piece radius in metres, -1 when it has no valid footprint. A loop over rows
+## reads it once and asks rows_in_reach.
+static func radius(repo: DataRepository, state: GameState, code: String) -> int:
+	return int(piece(repo, state, code).get("radius_m", -1))
+
+
+## `in_reach` for two rows whose units' radii are known; never for a radius of -1.
+static func rows_in_reach(repo: DataRepository, row: Dictionary, own_radius: int,
+		other: Dictionary, other_radius: int, reach: int) -> bool:
+	if own_radius < 0 or other_radius < 0: return false
+	var ax: Variant = row.x_m
+	var ay: Variant = row.y_m
+	var bx: Variant = other.x_m
+	var by: Variant = other.y_m
+	if ax is int and ay is int and bx is int and by is int and reach >= 0 \
+			and absi(ax) < PLAIN_M and absi(ay) < PLAIN_M and absi(bx) < PLAIN_M and absi(by) < PLAIN_M \
+			and own_radius < PLAIN_M and other_radius < PLAIN_M and reach < PLAIN_M:
+		var dx: int = bx - ax
+		var dy: int = by - ay
+		var limit := own_radius + other_radius + reach
+		if absi(dx) > limit or absi(dy) > limit or dx * dx + dy * dy > limit * limit: return false
+	else:
+		var pair := BattleGroupGeometry.pair([ax, ay], own_radius, [bx, by], other_radius, reach)
+		if not pair.ok or not pair.in_reach: return false
 	var grid := MarchPath.of_pack(repo)
 	return grid == null or grid.clear(Vector2i(int(row.x_m), int(row.y_m)), Vector2i(int(other.x_m), int(other.y_m)))
 
 
 ## Under it a coordinate or a radius is "plain": two such rows' squared distance and squared
-## reach stay inside 64 bits, so `placement` tests them without BattleGroupGeometry.pair's
+## reach stay inside 64 bits, so `placement` and `rows_in_reach` test them without BattleGroupGeometry.pair's
 ## checked arithmetic (the same answer; the checked path remains for anything larger).
 const PLAIN_M := 1 << 30
 
@@ -447,6 +465,10 @@ static func engaged_counts(repo: DataRepository, state: GameState, battle: Dicti
 	var action := BattleRounds.unit_action(repo, state, battle, code)
 	var region := String(action.get("pursuit_region", "")) if action["kind"] == "attack" else ""
 	var foes: Array = battle["def" if side == "att" else "att"] if pursuit_target == "" else [pursuit_target]
+	var own_radius := radius(repo, state, code)
+	var radii := {}
+	for foe: String in foes:
+		radii[foe] = radius(repo, state, foe)
 	var fit := 0
 	var engaged := 0
 	for row: Dictionary in rows:
@@ -466,7 +488,7 @@ static func engaged_counts(repo: DataRepository, state: GameState, battle: Dicti
 				if incoming["kind"] != "attack":
 					continue
 			for other: Dictionary in battle["groups"].get(foe, []):
-				if in_reach(repo, state, code, row, foe, other, reach):
+				if rows_in_reach(repo, row, own_radius, other, int(radii[foe]), reach):
 					if grid != null and not grid.clear(Vector2i(int(row["x_m"]), int(row["y_m"])),
 							Vector2i(int(other["x_m"]), int(other["y_m"]))):
 						continue
