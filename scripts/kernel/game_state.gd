@@ -591,6 +591,39 @@ func to_dict() -> Dictionary:
 	}
 	return saved
 
+## The fields the save leaves out: caches, change keys and where a load came from.
+const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_index",
+	"cache", "loaded_save_version"]
+
+## Field name -> a hash of its value, for every saved field (the kernel's write
+## seal). Read from the live values, with nothing copied. An object hashes by
+## identity, so the fields that hold objects hash each one's own fingerprint();
+## a new field that holds objects belongs in that list too.
+func fingerprints() -> Dictionary[String, int]:
+	var out: Dictionary[String, int] = {}
+	for p: Dictionary in get_property_list():
+		var name: String = p["name"]
+		if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and not name in UNSAVED:
+			out[name] = 0 if name in ["rng", "characters", "military_rosters", "military_cohorts"] \
+				else hash(get(name))
+	out["rng"] = rng.fingerprint() if rng != null else 0
+	var parts: Array = []
+	for id: Variant in characters:
+		parts.append(id)
+		parts.append((characters[id] as Character).fingerprint())
+	out["characters"] = hash(parts)
+	parts = []
+	for code: String in military_rosters:
+		parts.append(code)
+		parts.append(military_rosters[code].fingerprint())
+	out["military_rosters"] = hash(parts)
+	parts = []
+	for id: String in military_cohorts:
+		parts.append(id)
+		parts.append(military_cohorts[id].fingerprint())
+	out["military_cohorts"] = hash(parts)
+	return out
+
 ## An independent copy of this state, for a transaction (StateTx) or a
 ## what-if run: changing either leaves the other as it was. Saved fields are
 ## copied as they are held (no save round trip: invariant 7 fixes the save

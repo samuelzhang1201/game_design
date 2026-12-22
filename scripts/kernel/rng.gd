@@ -37,6 +37,10 @@ func to_dict() -> Dictionary:
 	# above 2^53 would come back changed — and with it every campaign's weather.
 	return {"seed": str(int(_rng.seed)), "state": str(_rng.state)}
 
+## A hash of every saved field, read in place (GameState.fingerprints).
+func fingerprint() -> int:
+	return hash([_rng.seed, _rng.state])
+
 ## The same stream at the same point: draws from the clone and from this one
 ## give the same numbers, and neither moves the other.
 func clone() -> Rng:

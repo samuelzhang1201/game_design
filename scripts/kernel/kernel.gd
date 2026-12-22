@@ -66,11 +66,10 @@ var __announced_decision: Dictionary = {}
 var __day_running := false
 ## The reply of a day another command ran to its end, for the next `advance_day`.
 var __day_ended: Dictionary = {}
-var __seal := 0
+## The state's fingerprints (GameState.fingerprints) as the last step left them.
+var __seal: Dictionary[String, int] = {}
 var __sealed := false
 var __sealed_at := 0
-## Kept beside the hash only to name the fields an outside write changed.
-var __sealed_form: Dictionary = {}
 
 
 func _init(repo: DataRepository) -> void:
@@ -177,48 +176,34 @@ func __announce_decision() -> void:
 # Catches code outside the kernel writing the state without a command: the state
 # is hashed as a step ends and compared as the next begins.
 
-func __fingerprint() -> int:
-	return hash(state.to_dict())
-
 func __seal_state() -> void:
 	__sealed = check_writes and state != null
 	if __sealed:
-		__sealed_form = state.to_dict()
-		__seal = hash(__sealed_form)
+		__seal = state.fingerprints()
 		__sealed_at = __steps
 
-## The first few changed fields; for a table, its changed entries.
-func __changed_fields() -> Array:
-	var now := state.to_dict()
-	var out: Array = []
-	for key: String in now:
-		if hash(now[key]) == hash(__sealed_form.get(key)):
-			continue
-		if now[key] is Dictionary and __sealed_form.get(key) is Dictionary:
-			var was: Dictionary = __sealed_form[key]
-			for sub in now[key]:
-				if hash(now[key][sub]) != hash(was.get(sub)):
-					out.append("%s.%s" % [key, sub])
-			for sub in was:
-				if not (now[key] as Dictionary).has(sub):
-					out.append("%s.%s (removed)" % [key, sub])
-		else:
-			out.append(key)
-	return out.slice(0, 8)
+## The fields written since the seal; empty when it holds or none was set.
+func __changed_fields() -> Array[String]:
+	var out: Array[String] = []
+	if not __sealed or state == null:
+		return out
+	var now := state.fingerprints()
+	for field: String in now:
+		if now[field] != __seal.get(field):
+			out.append(field)
+	return out
 
 ## For tests: the check without the assertion.
 func seal_broken() -> bool:
-	return __sealed and state != null and __fingerprint() != __seal
+	return not __changed_fields().is_empty()
 
 func __check_seal() -> void:
-	if not __sealed or state == null:
+	var changed := __changed_fields()
+	if changed.is_empty():
 		return
-	if __fingerprint() == __seal:
-		return
-	var what := str(__changed_fields())
 	assert(false, ("kernel state written from outside the kernel between step %d and step %d: "
-		+ "only kernel commands may write it (KERNEL_INTERFACE.md §1); changed: %s") % [__sealed_at, __steps + 1, what])
-	push_error("kernel state written from outside the kernel after step %d; changed: %s" % [__sealed_at, what])
+		+ "only kernel commands may write it (KERNEL_INTERFACE.md §1); changed: %s") % [__sealed_at, __steps + 1, changed])
+	push_error("kernel state written from outside the kernel after step %d; changed: %s" % [__sealed_at, changed])
 	__seal_state()   # so one outside write is reported once
 
 

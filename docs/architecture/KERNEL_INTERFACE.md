@@ -114,10 +114,11 @@ what changed itself with a cheap change key (section 6.3).
 
 ### 2.5 The write seal
 
-In debug builds and in the test suite (`Kernel.check_writes`), the kernel hashes its
-state's save form at the end of every step and checks it at the start of the next. A day
-run in parts is checked before its first part and sealed after its last. A
-write between two steps, by any route, fails an assertion that names the two steps.
+In debug builds and in the test suite (`Kernel.check_writes`), the kernel hashes
+every saved field of its state (`GameState.fingerprints()`) at the end of every step and
+checks the hashes at the start of the next. A day run in parts is checked before its
+first part and sealed after its last. A write between two steps, by any route, fails an
+assertion that names the two steps and the fields written.
 Release builds skip the check.
 
 ## 3. The UI's end: `Session`
