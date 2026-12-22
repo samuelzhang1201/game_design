@@ -288,7 +288,9 @@ static func home_m(repo: DataRepository, host_code: String) -> Vector2i:
 ## host's target (WITHDRAWs when the main host goes home, waits while it has
 ## none). Any other host chooses only when it has no target or ai_think_days
 ## have passed since its last decision (think_day); between, it keeps its
-## target, so the player can read its intent. It takes rank's best of its
+## target, so the player can read its intent. While the column it measures from
+## is held in a battle it puts the choice off: nothing is in that column's reach
+## until the battle lets it go. It takes rank's best of its
 ## candidates, a target another host holds paying the overlap
 ## (ai_target_overlap_permille, 1000: a ban); with none worth more than 0 it
 ## WITHDRAWs. A chosen target sends every column of the host marching for it at
@@ -316,6 +318,8 @@ static func think(repo: DataRepository, state: GameState, host_code: String) -> 
 		mind["think_day"] = today
 	else:
 		if String(mind["target_id"]) != "" and today - int(mind["think_day"]) < int(repo.bal("ai_think_days")):
+			return events
+		if not BattleRetreat.may_withdraw(state, EnemyTargets.anchor_of(repo, state, host_code)):
 			return events
 		mind["think_day"] = today
 		pick = EnemyTargets.choose_target(repo, state, host_code)
