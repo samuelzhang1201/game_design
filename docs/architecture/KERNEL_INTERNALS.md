@@ -258,9 +258,9 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 ## 9. Tests and gates
 
 - **Categories** (`tests/categories.json`): kernel-core, kernel-economy,
-  kernel-military, map3d, ui, ledger3d, war_room run by default on a PR, selected by
-  the diff (`tools/select_gut_tests.py`, git-tracked files only); simulation and
-  gameplay are opt-in. Run with `./run_tests.sh` (`--test file`, `--category name`,
+  kernel-military, gameplay, map3d, ui, ledger3d, war_room run by default on a PR,
+  selected by the diff (`tools/select_gut_tests.py`, git-tracked files only);
+  simulation is opt-in. Run with `./run_tests.sh` (`--test file`, `--category name`,
   `--fast`).
 - **Fixtures.** `tests/suite_data.gd`: `SuiteData.repo()` (a copy of the loaded
   data, the battle stand-off off), `SuiteData.loaded()` (a copy exactly as loaded),
