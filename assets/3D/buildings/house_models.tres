@@ -17,7 +17,6 @@
 [ext_resource type="PackedScene" uid="uid://147a2n2cn3pb" path="res://scenes/models/buildings/townhouse_a.tscn" id="15_8mcu5"]
 [ext_resource type="PackedScene" uid="uid://gnrqv25jj45" path="res://scenes/models/buildings/townhouse_b.tscn" id="16_eiuq2"]
 [ext_resource type="PackedScene" uid="uid://rmuf74x250a6" path="res://scenes/models/buildings/townhouse_c.tscn" id="17_q2n5j"]
-[ext_resource type="PackedScene" uid="uid://doxv6h1whx5py" path="res://scenes/models/buildings/wall.tscn" id="18_038to"]
 [ext_resource type="PackedScene" uid="uid://0esfn7lp4q53" path="res://scenes/models/buildings/wall_gate.tscn" id="19_4b737"]
 [ext_resource type="PackedScene" uid="uid://2figiocpfp1k" path="res://scenes/models/buildings/wall_tower.tscn" id="20_nb0uw"]
 [ext_resource type="PackedScene" uid="uid://dkspaw73ejyjq" path="res://scenes/models/buildings/workshop.tscn" id="21_raoie"]
@@ -55,7 +54,6 @@ art = Dictionary[String, Resource]({
 "townhouse_a": ExtResource("15_8mcu5"),
 "townhouse_b": ExtResource("16_eiuq2"),
 "townhouse_c": ExtResource("17_q2n5j"),
-"wall": ExtResource("18_038to"),
 "wall_gate": ExtResource("19_4b737"),
 "wall_tower": ExtResource("20_nb0uw"),
 "workshop": ExtResource("21_raoie")

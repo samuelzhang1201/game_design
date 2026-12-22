@@ -92,6 +92,10 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   The ground's own pattern keeps that scale. Only the pieces and the rivers may
   be larger, for they must be found, and never so far that one reads as a
   different kind of thing.
+- **A town wall is one wall.** It bends round the town and climbs with the hill
+  from gate to gate without a joint, a step or a repeated stone: a leaning foot,
+  a walk behind real merlons, damp low down, rain's streaks under the crest and
+  moss on what faces the sky.
 - **A piece stands on clear ground.** The wood and hedge give way under a
   formation, with a ragged edge, and a soft shade lies at each figure's feet: a
   man drawn in front of leaves floats. The shade is dark near the body and gone a

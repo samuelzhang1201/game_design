@@ -22,7 +22,6 @@ const SHIP_NOTE := " A SHIP: bob_on rocks it on the swell about its origin, the 
 
 ## type: [category, kind, swell (roll deg, pitch deg, heave m, period s) for a ship]
 const TYPES := {
-	"wall": ["buildings", "fort"],
 	"wall_tower": ["buildings", "fort"],
 	"wall_gate": ["buildings", "fort"],
 	"pier": ["buildings", "pier"],
@@ -37,7 +36,7 @@ const TYPES := {
 
 ## The warm lift of a type's stone or rock, multiplied into its colour.
 const WARM := {
-	"wall": Color(1.1, 1.02, 0.88), "wall_tower": Color(1.1, 1.02, 0.88), "wall_gate": Color(1.1, 1.02, 0.88),
+	"wall_tower": Color(1.1, 1.02, 0.88), "wall_gate": Color(1.1, 1.02, 0.88),
 	"pier_cliff": Color(1.16, 1.04, 0.86), "pier_stair": Color(1.16, 1.04, 0.86),
 }
 
