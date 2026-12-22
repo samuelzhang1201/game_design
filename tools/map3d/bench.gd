@@ -74,6 +74,11 @@ extends Node
 ##                       each pass prints its slowest frames with the height they fell
 ##                       at; then the settled close poses. A cost only the first pass
 ##                       pays is a first use (a pipeline, a batch made and kept).
+##   --days N            price the STOPS of play instead: N days at top speed with the
+##                       MILITARY tab lit, months' ends and battles included, the camera
+##                       carried to another of the player's regiments every CARRY_FRAMES.
+##                       Prints every frame over STOP_MS and what fell in it, then the
+##                       counts. Gates nothing, always exits 0.
 ##
 ## STILL vs PAN. Without --pan the camera stands
 ## still for the whole row, so everything the view cuts once per camera pose —
@@ -112,6 +117,12 @@ const ZOOM_FRAMES := 90
 const ZOOM_PASSES := 3
 const ZOOM_SLOWEST := 6
 const ZOOM_SETTLED_M := [100.0, 300.0, 1000.0, 4500.0]
+## --days: a frame this long is printed; the frames before the first day, between two
+## carries of the camera, and the distance it looks from.
+const STOP_MS := 50.0
+const DAYS_WARM := 600
+const CARRY_FRAMES := 900
+const CARRY_M := 2500.0
 
 var _root: GameRoot
 var _view: Map3DView
@@ -183,6 +194,8 @@ func _ready() -> void:
 	DisplayServer.window_set_size(size)
 	get_window().size = size
 	session.run(&"start_campaign", [42])
+	if args.has("--days"):
+		session.run(&"next_tick")  # the opening month, as a new reign has it: day 1 comes once
 	# --bal key=value (repeatable) overrides one balance.csv number for the run
 	for i in args.size() - 1:
 		if args[i] == "--bal":
@@ -258,6 +271,12 @@ func _ready() -> void:
 		"PANNING (per-move CPU priced)" if _pan else "still (per-move CPU NOT priced)"])
 	if args.has("--zoom"):
 		await _measure_zoom()
+		Map3DWorldCache.clear()  # the kept world leaks at exit otherwise
+		get_tree().quit()
+		return
+	var dy := args.find("--days")
+	if dy >= 0 and dy + 1 < args.size():
+		await _measure_days(int(args[dy + 1]))
 		Map3DWorldCache.clear()  # the kept world leaks at exit otherwise
 		get_tree().quit()
 		return
@@ -404,6 +423,46 @@ func _measure_zoom() -> void:
 		for key: String in frames[0]:
 			mid[key] = _median(PackedFloat64Array(frames.map(func(f: Dictionary) -> float: return f[key])))
 		print(_zoom_line(mid))
+
+
+## --days: `days` played at top speed, a frame at a time. A stop's line says the day and
+## its hour, whether the day was settling before and after it, whether it turned, how many
+## frames ago the camera was carried, and the battles under way.
+func _measure_days(days: int) -> void:
+	var kernel := session.kernel
+	_view.set_military(true)
+	for i in DAYS_WARM:
+		_root.day.hold_clock_before_month_end(DAY_CEILING)
+		await get_tree().process_frame
+	var mine: Array = MapRegiments.regiments_of(kernel.data, kernel.data.resolve_realm("player_realm"), kernel.state)
+	var from_day: int = kernel.state.absolute_day()
+	var ms := PackedFloat64Array()
+	var carried := 0
+	while kernel.state.absolute_day() < from_day + days:
+		if ms.size() % CARRY_FRAMES == CARRY_FRAMES - 1:
+			var reg: Dictionary = mine[(ms.size() / CARRY_FRAMES) % mine.size()]
+			_view.look_at_pack(ArmyRoute.position_of(kernel.data, kernel.state,
+				Units.row(kernel.data, String(reg["regiment_code"]), kernel.state)), CARRY_M)
+			carried = ms.size()
+		if session.clock.speed == 0:  # a battle asks: play on
+			var asked: Dictionary = kernel.query(&"pending_decision")
+			if not asked.is_empty():
+				session.run(&"resolve_battle_decision", [String(asked["token"]), "continue"])
+			session.clock.set_speed(4)
+		var day: int = kernel.state.absolute_day()
+		var settling := session.clock.settling
+		var from := Time.get_ticks_usec()
+		await get_tree().process_frame
+		ms.append((Time.get_ticks_usec() - from) / 1000.0)
+		if ms[-1] > STOP_MS:
+			print("STOP %6.1f ms  day %d.%02d  settling %s > %s  day turned %s  camera carried %d frames ago  battles %d" % [
+				ms[-1], kernel.state.absolute_day(), int(session.clock.day_progress * 100.0), settling, session.clock.settling,
+				day != kernel.state.absolute_day(), ms.size() - carried, kernel.state.battles.size()])
+	var over := func(limit: float) -> int:
+		return Array(ms).filter(func(m: float) -> bool: return m > limit).size()
+	print("DAYS  %s  %d days, %d frames: median %.1f ms, p99 %.1f ms, slowest %.1f ms; over 33 ms %d, 50 ms %d, 100 ms %d" % [
+		_tier, days, ms.size(), _median(ms), _percentile(ms, 0.99), _percentile(ms, 1.0),
+		over.call(33.0), over.call(50.0), over.call(100.0)])
 
 
 ## One frame at each of `distances` over home: what each took and drew.

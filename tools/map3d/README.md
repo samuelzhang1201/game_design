@@ -288,6 +288,10 @@ a hitch while the zoom crosses a level of detail is in none of them. `--zoom`
 takes the camera from the farthest zoom to the closest three times and prints
 each pass's slowest frames: the height, the script's and the draw's share, the
 draw calls, the grass tiles laid. It gates nothing and always exits 0.
+**Stops** (`--days N`). Play itself: N days at top speed, months' ends and battles
+included, the camera carried to another regiment every 900 frames. It prints
+every frame over 50 ms with what fell in it, then how many frames passed 33, 50
+and 100 ms. It gates nothing either.
 
 **`--out` must land under `tools/map3d/baselines/` (which carries its own
 `.gdignore`) or a scratch path — a bare CSV anywhere else under `res://`
