@@ -1,14 +1,12 @@
 # 3D map pipeline (Terrain3D)
 
-The 3D campaign map is built from the same Azgaar pack as the 2D map
+The campaign map is built from the pack's Azgaar export
 (`data/maps/<id>/`, `assets/maps/<id>/`) at **50 m per pack px** — `beria` is a
-128 × 46 km world, a Terrain3D vertex every 20 m, regions of 2048. The game
-shows it as the default map (`scripts/map3d/map3d_view.gd`) in the map
-panel, in place of the 2D `WorldMapView` except while a 2D-only layer is on;
-a checkout that has not built it shows the 2D map.
+128 × 46 km world, a Terrain3D vertex every 20 m, regions of 2048. It is the
+game's only map (`scripts/map3d/map3d_view.gd`), and its build is committed.
 
-Plugin: `addons/terrain_3d/` (Terrain3D 1.0.2, committed). Renderer: GL
-Compatibility (see the traps below).
+Plugin: `addons/terrain_3d/` (Terrain3D 1.0.2, committed). Renderer: Forward+
+(see the traps below).
 
 ## Where things live
 
@@ -33,7 +31,7 @@ Runtime game code is `scripts/map3d/` — `Map3DGeometry` (pure: pack px ↔
 metres, the camera rig's pose, zoom, tilt, pan, ray to ground),
 `Map3DBorders` (pure: live outlines and seams as draped ribbons,
 `border_line.gdshader` keeping them a constant screen width) and `Map3DView`,
-the map panel's view (there is no 3D tab: the 3D map is the default map). It
+the map panel's view. It
 is a COORDINATOR over `Map3DContext` — what every piece shares — with one
 script per layer under `scenes/map3d/world_map_3d.tscn` and a rig, input,
 picker, selection and HUD piece beside them: lazy load, the SubViewport
@@ -80,13 +78,12 @@ shared by every pack and built once. The steps one by one:
    (`bake_world.terrace`, `map3d_bake.csv` `terrace_*`: the high ground over
    260 m folded into plateaus and escarpments, look only — the kernel's
    heights stay the cells'), NOT from `world_relief.png` (read only
-   for the open sea), whose 2D-tuned detail is a 660 m bump every 800 m at
+   for the open sea), whose detail is a 660 m bump every 800 m at
    this scale. The same pass carves rivers into that heightmap and writes
    each course, source to mouth, to `rivers.json` beside the built scene,
    for `Map3DRivers` to draw at runtime. The bake's pure functions have
    their own test: `python3 tools/map3d/test_bake_world.py`.
-   **The patchwork** (2026-09-19, "make the ground read like a
-   satellite map"; `sow_patchwork`): village footprints (built ground by
+   **The patchwork** (`sow_patchwork`): village footprints (built ground by
    the square root of the people, thinning outward), strip FIELDS round
    every settlement within their chief good's reach (`data/screens/map3d/map3d_fields.csv`:
    crops by share, a bake texture and a darkening tint each), laid per
@@ -212,7 +209,10 @@ Python tools through `tools/packs.py` `map3d_dir(id)` (`bake_world.py`'s
 `bake/`). The shared `assets/3D/terrain/textures/` and `trees/` (and the sources in `assets/3D/model_wip/sources/terrain/`) do not
 move with it.
 
-## Known traps (macOS, GL Compatibility)
+## Known traps (macOS)
+
+Those that name GL Compatibility were measured under it; the map draws in
+Forward+.
 
 - `Terrain3DData` only initialises inside the tree ("Data not initialized").
 - `import_images` slices from a region corner — pad to whole regions.

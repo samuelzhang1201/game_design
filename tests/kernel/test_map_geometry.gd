@@ -82,37 +82,6 @@ func test_smooth_open_leaves_a_line_too_short_to_bend_alone() -> void:
 	var line := PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(2, 0)])
 	assert_eq(MapGeometry.smooth_open(line, 0), line, "no samples asked for")
 
-## ribbon: a polyline swollen into a filled band whose half-width varies from
-## point to point — what draw_polyline cannot do, and what a drawn river
-## needs: a hairline at the source widening to its mouth.
-
-func test_ribbon_offsets_each_point_by_its_own_half_width() -> void:
-	var line := PackedVector2Array([Vector2(0, 0), Vector2(10, 0), Vector2(20, 0)])
-	var tris := MapGeometry.ribbon(line, PackedFloat32Array([1.0, 2.0, 3.0]))
-	assert_eq(tris.size(), 12, "two spans, two triangles each, three points each")
-	# The band runs along the x axis, so every offset is purely vertical and
-	# its size is that point's own half-width.
-	var ys: Dictionary = {}
-	for p: Vector2 in tris:
-		ys["%.0f:%.1f" % [p.x, p.y]] = true
-	assert_true(ys.has("0:1.0") and ys.has("0:-1.0"), "the source is 1 either side")
-	assert_true(ys.has("20:3.0") and ys.has("20:-3.0"), "the mouth is 3")
-
-func test_ribbon_turns_the_corner_on_the_bisector() -> void:
-	# A right angle: the offset at the corner follows the average of the two
-	# leg directions, so the band does not pinch or overshoot.
-	var line := PackedVector2Array([Vector2(0, 0), Vector2(10, 0), Vector2(10, 10)])
-	var tris := MapGeometry.ribbon(line, PackedFloat32Array([1.0, 1.0, 1.0]))
-	assert_eq(tris.size(), 12)
-	for p: Vector2 in tris:
-		assert_lte(p.distance_to(Vector2(10, 0)), 12.0, "nothing flies off at the bend")
-
-func test_ribbon_of_a_mismatched_or_degenerate_line_is_empty() -> void:
-	assert_eq(MapGeometry.ribbon(PackedVector2Array([Vector2(0, 0)]),
-		PackedFloat32Array([1.0])).size(), 0)
-	assert_eq(MapGeometry.ribbon(PackedVector2Array([Vector2(0, 0), Vector2(1, 0)]),
-		PackedFloat32Array([1.0])).size(), 0, "one width per point or nothing")
-
 ## smooth_closed_through: a Catmull-Rom ring. A uniform cubic B-spline
 ## APPROXIMATES — it cuts every corner, so a kingdom's border would drift
 ## off the province boundary it is supposed to be.

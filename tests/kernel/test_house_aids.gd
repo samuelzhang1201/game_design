@@ -91,6 +91,36 @@ func test_a_house_pays_only_what_its_purse_holds() -> void:
 		func(e: Dictionary) -> bool: return e["kind"] == "aid")[0]
 	assert_eq(int(line["delta"]), -7)
 
+## What leaves a purse is what reaches the treasury: the ledger holds the chest
+## to its range, and the houses keep what does not fit.
+func test_an_aid_takes_from_the_purses_only_what_the_treasury_receives() -> void:
+	_rich_houses()
+	var most := float(WorldLedger.schema_for(data, "metrics.treasury")["max"])
+	s.metrics["treasury"] = most - 10.0
+	var before := 0
+	for family: String in HouseContract.houses(data, s):
+		before += HouseContract.purse_of(s, family)
+	assert_eq(HouseContract.ask_aid(data, s, "other"), 10)
+	var after := 0
+	var told := 0
+	for family: String in HouseContract.houses(data, s):
+		after += HouseContract.purse_of(s, family)
+		for e: Dictionary in s.houses[family]["log"]:
+			told += int(e["delta"]) if String(e["kind"]) == "aid" else 0
+	assert_eq(before - after, 10, "no gold vanishes on the way")
+	assert_eq(told, -10, "and the houses' logs say what they gave")
+	assert_eq(float(s.metrics["treasury"]), most)
+
+## A ledger that refuses the line moves no gold at all.
+func test_an_aid_the_ledger_refuses_costs_the_houses_nothing() -> void:
+	_rich_houses()
+	var family: String = HouseContract.houses(data, s)[0]
+	var purse := HouseContract.purse_of(s, family)
+	data.schema_cache["metrics.treasury"] = {}
+	assert_eq(HouseContract.ask_aid(data, s, "knight"), 0)
+	data.schema_cache.erase("metrics.treasury")
+	assert_eq(HouseContract.purse_of(s, family), purse)
+
 func test_the_knighting_is_refused_before_act_two() -> void:
 	s.tick = int(data.bal("aid_knight_from_tick")) - 1
 	assert_eq(_refused("knight"), "order.refused.aid_not_yet")

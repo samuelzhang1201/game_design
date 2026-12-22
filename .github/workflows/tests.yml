@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       include:
-        description: 'Explicit extra categories: simulation,gameplay (comma separated)'
+        description: 'Explicit extra categories, such as simulation (comma separated)'
         type: string
         default: ''
 
@@ -32,6 +32,25 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
+          # The checks read text; the art is nine tenths of the tree. Only the models a check opens come along.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/assets/**/*.png
+            !/assets/**/*.jpg
+            !/assets/**/*.glb
+            !/assets/**/*.res
+            !/assets/**/*.r16
+            !/assets/**/*.bin
+            !/assets/**/*.wav
+            !/assets/**/*.mp3
+            !/addons/*/bin/
+            !/addons/**/*.exr
+            /assets/3D/units/infantry/infantry.glb
+            /assets/3D/units/heavy_infantry/heavy_infantry.glb
+            /assets/3D/units/axemen/axemen.glb
+            /assets/3D/units/militia/militia.glb
+            /assets/3D/units/archers/archers.glb
       - name: Check harness rules
         run: |
           python3 tools/test_check_pr_gate.py
@@ -67,7 +86,7 @@ jobs:
               --request-text "$PR_BODY" --github-output "$GITHUB_OUTPUT"
           else
             # The daily run is the only one that plays whole campaigns unasked.
-            if [ "$EVENT_NAME" = schedule ]; then MANUAL_INCLUDE=simulation,gameplay; fi
+            if [ "$EVENT_NAME" = schedule ]; then MANUAL_INCLUDE=simulation; fi
             python3 tools/select_gut_tests.py --functional \
               --request-text "GUT_INCLUDE: $MANUAL_INCLUDE" --github-output "$GITHUB_OUTPUT"
           fi

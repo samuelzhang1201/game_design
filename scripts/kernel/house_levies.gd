@@ -3,8 +3,9 @@ extends RefCounted
 ## Whose a regiment of the player's realm is (docs/design/ECONOMY_SYSTEM.md
 ## §5.1, §5.4), stored on its record in GameState.regiments: `house` (a
 ## family; the crown's is MapManors.crown), `free_days` (its free days left
-## this year), `service: {from_day}` while summoned, `going_home` while it
-## marches home, and `crown_raised` on a regiment the crown recruited.
+## this year), `service: {from_day, warned?}` while summoned (`warned`: the
+## marshal's free-days letter counted it), `going_home` while it marches home,
+## and `crown_raised` on a regiment the crown recruited.
 ##
 ## Pinned to the crown for good (__pinned): a militia, the royal household,
 ## the royal train, a fleet and a regiment the crown recruited. Every other
@@ -105,29 +106,28 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 			entry["free_days"] = int(entry["free_days"]) - 1
 	__warn_free_days(repo, state)
 
-## The marshal's letter (MissiveWriter.free_days_ending), once a summons (the
-## `free_days_warned` mark on its record): when the fewest free days left of a
-## house's regiments that serve and have come reach house_free_days_warn. A
-## house with no summons on record is not warned.
+## The marshal's letter (MissiveWriter.free_days_ending) on a house's regiments
+## that serve and have come, a summons's or a crown's column that passed into
+## the house's service: when the fewest free days left of those no letter has
+## counted reach house_free_days_warn. It counts them all (`warned` on their
+## service), so men who came together are written of once.
 static func __warn_free_days(repo: DataRepository, state: GameState) -> void:
 	var today := state.absolute_day()
 	var warn := int(repo.bal("house_free_days_warn"))
 	var families: Array = state.houses.keys()
 	families.sort()
 	for family: String in families:
-		var rec: Dictionary = (state.houses[family] as Dictionary).get("summons", {})
-		if rec.is_empty() or bool(rec.get("free_days_warned", false)):
-			continue
 		var came: Array = serving(repo, state, family).filter(func(c: String) -> bool:
 			return today >= int(state.regiments[c]["service"]["from_day"]))
-		if came.is_empty():
-			continue
-		var fewest := int(state.regiments[came[0]].get("free_days", 0))
+		var fewest := warn + 1
 		for c: String in came:
-			fewest = mini(fewest, int(state.regiments[c].get("free_days", 0)))
-		if fewest <= warn:
-			rec["free_days_warned"] = true
-			MissiveLog.add(repo, state, MissiveWriter.free_days_ending(repo, state, family, fewest, came.size()))
+			if not bool(state.regiments[c]["service"].get("warned", false)):
+				fewest = mini(fewest, int(state.regiments[c].get("free_days", 0)))
+		if fewest > warn:
+			continue
+		for c: String in came:
+			state.regiments[c]["service"]["warned"] = true
+		MissiveLog.add(repo, state, MissiveWriter.free_days_ending(repo, state, family, fewest, came.size()))
 
 ## The king sends regiments of `family` home (ECONOMY_SYSTEM.md §5.4): each
 ## of `codes` that serves and is not engaged. One summoned but not yet come
@@ -212,7 +212,7 @@ static func regiments_of(repo: DataRepository, state: GameState, family: String)
 	return ArmySystem.ordered(repo, state, out)
 
 ## Gives every regiment without a house its house and its free days. A house's
-## regiment in the field (__in_field) starts serving today: an old save's
+## regiment in the field (__serve_if_in_field) starts serving today: an old save's
 ## regiments already in the field count as summoned that day.
 static func ensure(repo: DataRepository, state: GameState) -> void:
 	var codes: Array = state.regiments.keys()
@@ -236,10 +236,11 @@ static func ensure(repo: DataRepository, state: GameState) -> void:
 ## The month's end: each regiment not pinned to the crown passes to whoever
 ## now controls the province it was raised from, when that is the crown or a
 ## house of the realm: the crown's to a house, a house's to the crown or to
-## another house. Its service and free days stay; a crown's regiment passing
-## to a house while in the field (__in_field) serves it from that day with
-## full free days, as an old save's does on load, so the king keeps a column
-## at the front.
+## another house. Its free days left this year go with it, whoever takes it. Its
+## service goes with it to another house and ends at the crown, whose men serve
+## nobody. A crown's regiment passing to a house while in the field
+## (__serve_if_in_field) serves it from that day, so the king keeps a column at
+## the front.
 static func settle_owners(repo: DataRepository, state: GameState) -> void:
 	ensure(repo, state)
 	var crown := MapManors.crown(state)
@@ -257,15 +258,18 @@ static func settle_owners(repo: DataRepository, state: GameState) -> void:
 			continue
 		var was := String(entry.get("house", ""))
 		entry["house"] = holder
-		if was == crown and holder != crown:
+		if holder == crown:
+			entry.erase("service")
+			entry.erase("going_home")
+		elif was == crown:
 			if at.is_empty():
 				at = LedgerLinks.regiment_provinces(repo, state)
 			__serve_if_in_field(repo, state, code, holder, at)
 
-## A regiment of `family` in the field starts serving today with full free
-## days: it has a march order, is engaged, or stands outside the house's
-## provinces (`at`: LedgerLinks.regiment_provinces). A captured regiment, or
-## one standing in no province, counts as at home.
+## A regiment of `family` in the field starts serving today with the free days
+## it has left this year: it has a march order, is engaged, or stands outside
+## the house's provinces (`at`: LedgerLinks.regiment_provinces). A captured
+## regiment, or one standing in no province, counts as at home.
 static func __serve_if_in_field(repo: DataRepository, state: GameState, code: String, family: String,
 		at: Dictionary) -> void:
 	var entry: Dictionary = state.regiments[code]
@@ -274,7 +278,6 @@ static func __serve_if_in_field(repo: DataRepository, state: GameState, code: St
 		and not here in HouseContract.provinces_of(repo, state, family)
 	if String(entry.get("order", "")) == ArmySystem.ORDER_MARCH or away or engaged(repo, state, code):
 		entry["service"] = {"from_day": state.absolute_day()}
-		entry["free_days"] = int(repo.bal("house_free_days"))
 
 ## The house a regiment is given (ECONOMY_SYSTEM.md §5.1): the crown's for a
 ## militia, a fleet, the royal household, the royal train and a regiment the

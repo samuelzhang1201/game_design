@@ -3,8 +3,7 @@
 // zoom, as a house is) toward the camera along the view ray: a roof or a
 // crown standing closer than that loses, a hill further in front still hides the figure, and
 // figures keep their order among themselves (all are pulled alike). In the sun's shadow pass
-// (orthographic) the rasterised depth is kept as it is (it carries the shadow bias), or the
-// figure would shade itself.
+// (orthographic) nothing is pulled, or the figure would shade itself.
 global uniform float figure_pull;
 // How strong the light rim of a far figure is (figure_rim_light).
 global uniform float figure_rim;
@@ -17,15 +16,19 @@ float pulled_distance(float d, float near, float pull) {
 	return max(d - pull, mix(near, d, 0.25));
 }
 
-float figure_front_depth(vec3 view, mat4 proj, float raster_z, float extra) {
-	if (proj[3][3] == 1.0) {
-		return raster_z;
+// The clip-space place of a vertex at `view`, its depth pulled. Set for the whole triangle and not
+// a fragment at a time: under MSAA a fragment on a triangle's rim is shaded at the pixel's middle,
+// which lies outside the triangle, and an edge-on one there would be given a depth far in front of
+// what it borders, the lit back of a sleeve showing as white dots along its dark side.
+vec4 figure_front_position(vec3 view, mat4 proj, float extra) {
+	vec4 clip = proj * vec4(view, 1.0);
+	if (proj[3][3] == 1.0 || clip.w <= 0.0) {
+		return clip;
 	}
 	float d = length(view);
 	float near = proj[3][2] / (1.0 + proj[2][2]) * d / -view.z;  // the near plane (reversed Z), along this ray
-	vec3 pulled = view * (pulled_distance(d, near, figure_pull) - extra) / d;
-	vec4 c = proj * vec4(pulled, 1.0);
-	return c.z / c.w;
+	vec4 pulled = proj * vec4(view * (pulled_distance(d, near, figure_pull) - extra) / d, 1.0);
+	return vec4(clip.xy, pulled.z / pulled.w * clip.w, clip.w);
 }
 
 // A pale sky light along a figure's outline, strongest on what faces up, so a man parts from

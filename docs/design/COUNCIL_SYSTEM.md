@@ -169,7 +169,7 @@ This is most of what makes a 60-year campaign feel like a dynasty rather than a 
 
 ## LLM cost
 
-The concern scan, suggestion generation, opinion drift, faction power, and escalation are **all deterministic**. The model is OpenAI over raw HTTP (`OpenAIClient`, tiers `model_parse` / `model_order` / `model_voice` / `model_flagship` in config). As built, the LLM is used for:
+The concern scan, suggestion generation, opinion drift, faction power, and escalation are **all deterministic**. The model is OpenAI over raw HTTP (`OpenAIClient`, tiers `model_order` / `model_voice` / `model_flagship` in config). As built, the LLM is used for:
 
 | Call | Frequency | Batching |
 |---|---|---|

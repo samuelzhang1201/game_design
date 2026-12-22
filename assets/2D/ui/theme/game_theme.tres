@@ -8,6 +8,7 @@
 [ext_resource type="FontVariation" path="res://assets/fonts/roles/body.tres" id="4_66g1x"]
 [ext_resource type="FontVariation" path="res://assets/fonts/roles/title.tres" id="5_yfb1m"]
 [ext_resource type="FontFile" uid="uid://c6ls7st1l1uc1" path="res://assets/fonts/CrimsonPro.ttf" id="8_66g1x"]
+[ext_resource type="FontVariation" path="res://assets/fonts/chinese.tres" id="han"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_8x4xl"]
 
@@ -361,6 +362,7 @@ corner_radius_bottom_left = 24
 corner_detail = 12
 
 [sub_resource type="FontVariation" id="FontVariation_hu2ta"]
+fallbacks = Array[Font]([ExtResource("han")])
 base_font = ExtResource("8_66g1x")
 variation_opentype = {
 2003265652: 300

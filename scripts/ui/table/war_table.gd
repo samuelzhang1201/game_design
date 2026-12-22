@@ -6,23 +6,13 @@ extends RefCounted
 ## column's live work (ink_column, fit_report) and the paper styles for a
 ## piece made in code.
 
-## Seeds for each surface's deckle (presentation only).
-const SEED_SHEET := 11
-const SEED_REPORT := 23
-const SEED_SLIP := 37
-const SEED_TAG := 41
-
-## The map's vellum sheet and the steward's report: the scenes' own looks
-## (assets/2D/ui/war_table/styles/, edited in the editor), a fresh copy each,
+## The map's vellum sheet: the scenes' own look
+## (assets/2D/ui/war_table/styles/, edited in the editor), a fresh copy,
 ## for a piece that makes one in code (the landing's print).
 const SHEET_PATH := "res://assets/2D/ui/war_table/styles/map_sheet.tres"
-const REPORT_PATH := "res://assets/2D/ui/war_table/styles/report_paper.tres"
 
 static func sheet_style() -> PaperStyle:
 	return (load(SHEET_PATH) as PaperStyle).duplicate()
-
-static func report_style() -> PaperStyle:
-	return (load(REPORT_PATH) as PaperStyle).duplicate()
 
 ## The report is paper only as tall as what is written on it while the
 ## realm's card holds the column (the table shows below it); a card that fills
@@ -87,16 +77,6 @@ static func _ink_control(c: Control) -> void:
 				var role: String = "rubric" if section else String(map[leather])
 				c.add_theme_color_override(key, Color(UiPalette.ink(role), col.a))
 				break
-
-## A small paper (the news slip, the seal's tag): no pin, no tilt.
-static func slip_style(margin: float, p_seed: int) -> PaperStyle:
-	var s := PaperStyle.make("paper", margin, p_seed)
-	# a small paper: the art's middle only (its ruled rim reads as bars), and
-	# a shadow that stays close to it
-	s.uv_inset = Vector2(0.12, 0.08)
-	s.shadow_soft = 2.0
-	s.shadow_offset *= 0.45
-	return s
 
 ## A Theme for everything that lies on paper: unstyled text in the paper's
 ## ink (a card's own overrides still win).

@@ -259,8 +259,22 @@ static func set_owner(repo: DataRepository, state: GameState, cell_id: int, fami
 ## of its manors; a tie goes to the province's own house (the crown's, if
 ## that is the royal house), else to the first by name. The crown starts
 ## with the capital's province and gains or loses others manor by manor.
+## Kept on the state per manor ownership (a reader asks it for every regiment
+## or town, and a count walks the province's manors).
 static func controller_of(repo: DataRepository, state: GameState, province_code: String) -> String:
-	return controller_among(repo, state, province_code, holdings_of_province(repo, state, province_code))
+	if state == null:
+		return controller_among(repo, state, province_code, holdings_of_province(repo, state, province_code))
+	var sig := hash([repo.get_instance_id(), repo.manors.size(), state.manor_owner.hash(),
+		state.manor_province.hash(), crown(state), String(state.player_setup.get("house_was", ""))])
+	var kept := _state_cache(state, "controller")
+	if int(kept.get("sig", 0)) != sig or not kept.has("of"):
+		kept["sig"] = sig
+		kept["of"] = {}
+	var of: Dictionary = kept["of"]
+	if not of.has(province_code):
+		of[province_code] = controller_among(repo, state, province_code,
+			holdings_of_province(repo, state, province_code))
+	return of[province_code]
 
 ## The controller of a province whose manors are held as `counts` ({family:
 ## count}), by the rule of controller_of: the live holdings, or a holding as it

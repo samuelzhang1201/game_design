@@ -4,6 +4,8 @@ extends GutTest
 ## starts no thread, and the war's classes are RefCounted. What the kernel may
 ## name is the layer guard's (tests/test_layers.gd).
 
+const SourceCode := preload("res://tests/source_code.gd")
+
 const ENGINE_DIR := "res://scripts/kernel"
 
 ## Every.gd directly in `dir`, sorted.
@@ -18,25 +20,16 @@ static func _scripts_in(dir: String) -> PackedStringArray:
 	out.sort()
 	return out
 
-## The line with its comment cut off; "" for a comment-only line.
-static func _code_of(line: String) -> String:
-	var s := line.strip_edges()
-	if s.begins_with("#") or s.begins_with("##"):
-		return ""
-	var hash_at := line.find("#")
-	return line if hash_at < 0 else line.substr(0, hash_at)
-
-
 ## The war's classes by name:
 ## each is a script at the top of scripts/kernel and RefCounted.
 const WAR_CLASSES := ["BattleSystem", "EnemyAi", "SiegeSystem", "RaidSystem", "DefeatSystem"]
 
 func test_the_war_classes_are_refcounted() -> void:
-	var decl := RegEx.create_from_string("^class_name\\s+([A-Za-z_][A-Za-z0-9_]*)")
+	var decl := RegEx.create_from_string("(?m)^class_name\\s+([A-Za-z_][A-Za-z0-9_]*)")
 	var found := {}
 	for path in _scripts_in(ENGINE_DIR):
-		var text := FileAccess.get_file_as_string(path)
-		var m := decl.search(text.split("\n")[0])
+		var text := SourceCode.of(path)
+		var m := decl.search(text)
 		if m == null or not m.get_string(1) in WAR_CLASSES:
 			continue
 		found[m.get_string(1)] = path
@@ -66,9 +59,8 @@ static func _offences(dirs: Array, pattern: String, except: Array = []) -> Array
 			if path.get_file() in except:
 				continue
 			var n := 0
-			for line in FileAccess.get_file_as_string(path).split("\n"):
+			for code in SourceCode.of(path).split("\n"):
 				n += 1
-				var code := _code_of(line)
 				if code != "" and re.search(code) != null:
 					out.append("%s:%d  %s" % [path.trim_prefix("res://"), n, code.strip_edges()])
 	return out

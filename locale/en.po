@@ -1704,6 +1704,9 @@ msgstr "He talks for an hour and never once asks for anything. When he has finis
 msgid "council.template.event_c0_04s_hold_him.any.0.text"
 msgstr "The safe conduct is torn up in front of him. He goes down to the cells without a word, and the Chaplain follows as far as the stair."
 
+msgid "council.template.event_c0_04s_hold_him_by_law.any.0.text"
+msgstr "The safe conduct is torn up in front of him and the statute is read to him instead. Nobody at court looks up; it is the law you gave them. He goes down to the cells without a word, and by the end of the week the valley knows which law it was."
+
 msgid "council.template.event_c0_05_confront.any.0.text"
 msgstr "The book goes round the table in a silence you can hear. The Chancellor says the word 'context' twice and is not helped by it."
 
@@ -1741,13 +1744,13 @@ msgid "council.template.event_c0_06p_split.any.0.text"
 msgstr "Two sets of keys are cut. The Steward signs for hers in front of everyone, and reads what she is signing aloud."
 
 msgid "council.template.event_c0_07_lend.any.0.text"
-msgstr "Six thousand out of the stores, carted down the Louthton in the worst week of the year and handed out in the mill yards. They will not forget who sent it, one way or the other."
+msgstr "Six thousand out of the stores, carted down the Louthton in the worst week of the year and handed out in the mill yards. The decree rides ahead of the carts, one rider to a province, and the stores stand open in each from the hour he gets there. They will not forget who sent it, one way or the other."
 
 msgid "council.template.event_c0_07_refuse.any.0.text"
-msgstr "The stores stay shut. The letter is not answered, and the Chaplain preaches on it, at length, on Sunday."
+msgstr "The stores stay shut, and a rider goes to every province to put its tables on the ration. That is the only answer the letter gets, and the Chaplain preaches on it, at length, on Sunday."
 
 msgid "council.template.event_c0_07_sell.any.0.text"
-msgstr "They buy what they can. The crown is nine hundred gold richer and the valley has learned what kind of crown it is."
+msgstr "A rider goes to every province with the law, which is that corn has a price. They buy what they can. The crown is nine hundred gold richer and the valley has learned what kind of crown it is."
 
 msgid "council.template.event_c0_08_deny.any.0.text"
 msgstr "The petition is refused with courtesy. Two hundred and eleven marks go back down the road unanswered."
@@ -1767,11 +1770,14 @@ msgstr "He walks out of the cells and into the audience chamber in the same hour
 msgid "council.template.event_c0_08s_try_him.any.0.text"
 msgstr "The trial is short and lawful, which is the worst that can be said for it. The Chaplain is not in the hall."
 
+msgid "council.template.event_c0_08s_try_him_by_law.any.0.text"
+msgstr "The trial takes a morning. Under the justice you have decreed there is nothing in it to argue, and nobody at court argues. In the valley they count the marks on the petition again, and wonder how many of them the same law would reach. The Chaplain is not in the hall."
+
 msgid "council.template.event_c0_09_accept.any.0.text"
-msgstr "The coffer is carried in and the betrothal is sealed. Your cousin says all the right words in the right order and does not look at you once."
+msgstr "The coffer is carried in and the betrothal is sealed. Your cousin says all the right words in the right order and does not look at you once. She is gone before the week is out, on the north road, in the envoy's company."
 
 msgid "council.template.event_c0_09_accept_told.any.0.text"
-msgstr "The coffer is carried in and the betrothal is sealed. Your cousin looks at you the whole time. When it is done she says that she told you what became of her dowry because you asked, and that she sees now what you wanted the figure for."
+msgstr "The coffer is carried in and the betrothal is sealed. Your cousin looks at you the whole time. When it is done she says that she told you what became of her dowry because you asked, and that she sees now what you wanted the figure for. She is gone before the week is out, on the north road, in the envoy's company."
 
 msgid "council.template.event_c0_09_refuse.any.0.text"
 msgstr "The envoy takes the refusal beautifully, as she takes everything, and the coffer goes back north unopened."
@@ -3378,6 +3384,21 @@ msgstr "a safe conduct broken"
 msgid "data.chapter_choice.c0_04s.hold_him.label"
 msgstr "Safe conduct ends at my door — hold him"
 
+msgid "data.chapter_choice.c0_04s.hold_him_by_law.effects.2"
+msgstr "a preacher held under a hard law"
+
+msgid "data.chapter_choice.c0_04s.hold_him_by_law.effects.3"
+msgstr "a preacher held under a hard law"
+
+msgid "data.chapter_choice.c0_04s.hold_him_by_law.effects.4"
+msgstr "a safe conduct broken"
+
+msgid "data.chapter_choice.c0_04s.hold_him_by_law.effects.5"
+msgstr "a safe conduct broken"
+
+msgid "data.chapter_choice.c0_04s.hold_him_by_law.label"
+msgstr "Safe conduct ends at my door — the law will hold him"
+
 msgid "data.chapter_choice.c0_05.confront.effects.1"
 msgstr "named before the whole council"
 
@@ -3517,7 +3538,7 @@ msgid "data.chapter_choice.c0_07.refuse.effects.2"
 msgstr "the stores shut in the hungry gap"
 
 msgid "data.chapter_choice.c0_07.refuse.label"
-msgstr "The stores are the crown's"
+msgstr "The stores are the crown's, and the realm is on the ration"
 
 msgid "data.chapter_choice.c0_07.sell.effects.0"
 msgstr "relief grain sold to the valley at market price"
@@ -3615,6 +3636,18 @@ msgstr "a preacher tried for preaching"
 msgid "data.chapter_choice.c0_08s.try_him.label"
 msgstr "Try him for sedition"
 
+msgid "data.chapter_choice.c0_08s.try_him_by_law.effects.1"
+msgstr "a preacher tried under a hard law"
+
+msgid "data.chapter_choice.c0_08s.try_him_by_law.effects.2"
+msgstr "a preacher tried under a hard law"
+
+msgid "data.chapter_choice.c0_08s.try_him_by_law.effects.3"
+msgstr "a preacher tried for preaching"
+
+msgid "data.chapter_choice.c0_08s.try_him_by_law.label"
+msgstr "Try him for sedition — the law is already written"
+
 msgid "data.chapter_choice.c0_09.accept.effects.1"
 msgstr "the northern marriage portion"
 
@@ -3623,6 +3656,9 @@ msgstr "sent north for a coffer"
 
 msgid "data.chapter_choice.c0_09.accept.effects.3"
 msgstr "a northern friendship"
+
+msgid "data.chapter_choice.c0_09.accept.effects.5"
+msgstr "rode north to the match the crown had made for her"
 
 msgid "data.chapter_choice.c0_09.accept.label"
 msgstr "Accept the match and the coffer"
@@ -3635,6 +3671,9 @@ msgstr "sold north after she had told you everything"
 
 msgid "data.chapter_choice.c0_09.accept_told.effects.3"
 msgstr "a northern friendship"
+
+msgid "data.chapter_choice.c0_09.accept_told.effects.6"
+msgstr "rode north to the match the crown had made for her"
 
 msgid "data.chapter_choice.c0_09.accept_told.label"
 msgstr "Accept the match and the coffer"
@@ -6138,7 +6177,7 @@ msgid "data.ledger_action.trade_gold.goods_buy.0.label"
 msgstr "Buy {gold} gold of civil goods"
 
 msgid "data.ledger_action.trade_route.trade_route_set.0.hint"
-msgstr "Stops the tolls only — the kingdom's own relationship is untouched; there is no diplomacy yet."
+msgstr "Stops this route's tolls. That kingdom's standing falls and the guildmaster thinks worse of the crown."
 
 msgid "data.ledger_action.trade_route.trade_route_set.0.label"
 msgstr "Close the route"

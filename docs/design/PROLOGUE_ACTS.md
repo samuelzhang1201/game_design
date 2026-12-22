@@ -1,6 +1,6 @@
 # The prologue in three acts
 
-The story structure of the MVP's one chapter: what each act tells, the 36-month calendar, the beats, how Act I hands over to the rest, and what the story asks of the systems. Act I as built is `CHAPTER_0.md`; the systems are PRD §6 and `GAME_RULES.md`. **Built: the 21 beats of Act I and their variants (§3.6), the two waves of the invasion (§3.5) and the war beats W-01 and W-02. Everything else here is design**, issue #650.
+The story structure of the MVP's one chapter: what each act tells, the 36-month calendar, the beats, how Act I hands over to the rest, and what the story asks of the systems. Act I as built is `CHAPTER_0.md`; the systems are PRD §6 and `GAME_RULES.md`. **Built: the 21 beats of Act I and their variants (§3.6), the two waves of the invasion (§3.5), the war beats W-01 and W-02, and the law thread of Act I (§6c). Everything else here is design**, issue #650.
 
 Every number marked *(tune)* is a starting value for `data/`, not a rule.
 
@@ -52,7 +52,7 @@ C0-13…C0-16 keep their flags. After "The reign goes on" the game shows an **Ac
 ### 3.2 Who leaves the court leaves it in the kernel
 The event-effect op `leave_court` moves a character off the court, with a reason, and vacates the seat they hold (§7.1). Used by:
 - **C0-12 ① and C0-12P** *(built)*: wherever the book is known, the Chancellor leaves the court and his seat is vacant: before the morning it goes on the table, or when the harvest is counted. Every later scene finds him gone. Act II asks the player to fill it — PRD Step 4's recruitment, which unlocks after Year 1.
-- **C0-09 accept (the betrothal)**: Ysolde leaves for the north at C0-20 (month 13). `c0_ysolde_betrayed` says that she had told the king about her dowry first; Acts II and III may read it.
+- **C0-09 accept (the betrothal)** *(built)*: Ysolde leaves for the north with the envoy, the week the match is sealed (month 8). No later scene of Act I has her in the room; C0-20 finds her gone, and C0-31 has to bring her home (§7.1). `c0_ysolde_betrayed` says that she had told the king about her dowry first; Acts II and III may read it.
 - **C0-14 The Compromising King**: Tomas gives up the wardenship and retires to his estates — off the office, not off the board. He stays a character and a faction leader.
 
 ### 3.3 Tomas's faction is founded at month 13, from the act close
@@ -96,10 +96,10 @@ The bond's thresholds are set last, from those runs.
 
 **Measured** with `tools/chapter0_balance.gd` (beria, seed 44, no map orders; the six named policies of `tools/chapter0_policies.gd` and 22 random ones):
 - C0-07 opens on 14,700–17,400 of civil stores, so the valley's 6,000 is a third or more on every policy. Before this the stores were 36,000–39,000.
-- At the reckoning the purse is 11,564–22,764, the stores 34,161–43,861, unrest 0.7–42.5, contentment 9.5–65.9. The stores are a sum: 33,361 on every road, and then what the choices and the works moved.
-- The stores line stands between 39,361 and 39,861. The king who fed the valley and did nothing else has 39,361: one mill on his own land takes him over. The king who shut the stores has 35,361 with nothing built and 38,861 with every work the harvest counts. Played with a mill ordered on each of the seven manors in month 5, all seven stand by the harvest and add the 3,500.
-- The costliest answers fail the purse (11,564), and the stores by less than one mill. The aggressive ones fail the stores and the peace (34,161 and 42.5). The stores fail alone on five policies and the people on two. Unrest fails alone only on the road of the burned mills (suppress, refuse the relief, deny the charter, name the sickle: 44), and there only with three works standing, for its stores are 38,161 without them; elsewhere contentment fails with it.
-- All four endings are reached, and *The Empty Winter* on 24 of 28 policies.
+- At the reckoning the purse is 11,523–22,723, the stores 34,161–43,761, unrest 0.7–42.5, contentment 9.5–65.9. The stores are a sum: 33,361 on every road, and then what the choices, the works and the grain law moved (C0-07, §6c: opening the stores takes 100; the ration halves what the court eats, 450 by the reckoning).
+- The stores line stands between 39,261 and 39,761. The king who fed the valley and did nothing else has 39,261: one mill on his own land takes him over. The king who shut the stores has 35,811 with nothing built and 39,311 with every work the harvest counts; the one who sold has 35,361 and 38,861. What takes either over the line is a choice that opened another road for the grain, such as naming the sickle (4,000), and no work alone. Played with a mill ordered on each of the seven manors in month 5, all seven stand by the harvest and add the 3,500.
+- The costliest answers fail the purse (11,523), and the stores by less than one mill. The aggressive ones fail the stores and the peace (34,611 and 42.5). The stores fail alone on four policies, the people on two and the purse on one. Unrest fails alone only on the road of the burned mills (suppress, refuse the relief, deny the charter, name the sickle: 44), and there only with two works standing, for its stores are 38,611 without them; elsewhere contentment fails with it.
+- All four endings are reached, and *The Empty Winter* on 23 of 28 policies.
 - The lean year's toll is +12 unrest by the harvest, apart from any choice.
 - `tests/simulation/test_hungry_year.gd` holds the statements to five of these policies.
 
@@ -116,7 +116,7 @@ In the first summer some sixteen hundred riders cross the border for plunder. Th
 
 | Id | Title | When | What happens |
 |---|---|---|---|
-| W-02 | Riders in the West | the first council after the foray ends (no column of it left on the crown's land) | Three variants, read from the state by the branch `war_br_foray`: turned back (it left the crown a battle's field, or gave itself up), gone home loaded (at least 50 gold of plunder, *tune*), gone home with little. The Marshal and the Steward disagree about what the border is owed. Choices: pay the plundered manors' losses, spend it on patrols, or let the lords of the march bear it |
+| W-02 | Riders in the West | the first council after the foray ends (no column of it left on the crown's land) | Three variants, read from the state by the branch `war_br_foray`: turned back (it left the crown a battle's field, beaten or drawing off alone once a round was fought, or gave itself up), gone home loaded (at least 50 gold of plunder, *tune*), gone home with little. The Marshal and the Steward disagree about what the border is owed. Choices: pay the plundered manors' losses, spend it on patrols, or let the lords of the march bear it |
 
 W-01 (*A Town Lost*) stays as the beat for any fallen town, in either wave.
 
@@ -163,7 +163,7 @@ New beats continue the prologue's ids: Act II is C0-2x, Act III C0-3x (`c0_20` �
 
 | Id | Title | When | What happens | Who |
 |---|---|---|---|---|
-| C0-20 | The New Year's Council | m13 · anchor | Opens Act II in four variants keyed by the act close (a `branch:` table), showing the state Year 1 left. Quill reports on the knife where the hunt was paid for (§3.7). A vacant chancellor seat opens recruitment; a betrothed Ysolde leaves for the north; the faction is founded (§3.3) | the council; **the Queen's first appearance**; Malvern, failing |
+| C0-20 | The New Year's Council | m13 · anchor | Opens Act II in four variants keyed by the act close (a `branch:` table), showing the state Year 1 left. Quill reports on the knife where the hunt was paid for (§3.7). A vacant chancellor seat opens recruitment; a betrothed Ysolde is already in the north (§3.2); the faction is founded (§3.3) | the council; **the Queen's first appearance**; Malvern, failing |
 | C0-21 | The Muster in the West | m14 · anchor | Quill's muster report (`fact_raider_muster` reaches the king): **arc 3 opens in earnest**. The foray was a purse being weighed; this is an army. Quill adds that the raiders are paid in foreign silver (the plant for twist 1), and the king who saw the saddlebags already knows its look. Choices set the opening posture — scouts, an inquiry through Envoy Petra, drills at once, or **decreeing the host's military laws** (§6c) | Spymaster, Marshal, Petra; Osric only in the report |
 | C0-22 | The Princess Comes Home | m15 · anchor | Nora returns from the army for the war council, in O-kala colours (§6a): father and daughter, stepdaughter and Queen, heir and uncle at one table. She asks her father why Malvern never meets her eyes (the plant for twist 2). She is already a commander of the crown's; the question is which command. Choices: give her the western regiments, keep her at court as heir, or send her back to the ranks | **Nora's first appearance**, Marshal, Queen, Tomas, Malvern |
 | C0-23 | The Formal Petition | faction ≥ petition | Tomas and Corina put an **explicit demand** before the council, drawn from their positions (restored noble privilege, or lighter noble taxes). The clearest warning the arc gives | Tomas, Corina, Edgar |
@@ -179,7 +179,7 @@ Eleven beats, four state-triggered: about 9–11 in a given playthrough.
 
 ### 4.1 The second wave
 
-The main host and the reserve cross on days 595 and 598 *(tune)*, at the end of month 20, with a border rumour of their own a week before. The date is set by the council: in trial runs with no orders a town falls twelve days after the crossing, so the hosts cross just before a council sits and C0-28 opens on the news, not after the loss. They fight by the ordinary rules of `GAME_RULES.md`: they besiege towns, raid manors, hold what they take and go home when beaten or starved. Nothing in the story moves them.
+The main host and the reserve cross on days 595 and 598 *(tune)*, at the end of month 20, with a border rumour of their own a week before. The date is set by the council: in trial runs with no orders a town falls nine days after the crossing, so the hosts cross just before a council sits and C0-28 opens on the news, not after the loss. They fight by the ordinary rules of `GAME_RULES.md`: they besiege towns, raid manors, hold what they take and go home when beaten or starved. Nothing in the story moves them.
 
 C0-29 reads what happened since they crossed. The first row that holds wins:
 
@@ -269,16 +269,16 @@ Data the twists need: `fact_elene_death` (secret; initial knowers `char_lord_mal
 
 ## 6c. The law thread
 
-The laws were built after the prologue was written and no beat uses them; as the tutorial, the chapter must. They are woven into existing beats — no beat is added.
+The chapter is the tutorial, so it teaches the laws. They are woven into existing beats — no beat is added. Act I's rows are built, W-02's left out.
 
 | Act | Beat | Law | How |
 |---|---|---|---|
-| I | **C0-07 The Hungry Gap** — the laws tutorial | grain policy (`grain_ration`: market / ration / release) | The three choices are this law's three values. Each **decrees** it (by courier, §7.1), and the player watches the courier carry it to Bineterston before it takes effect there. The beat teaches that a law rides by courier. |
-| I | C0-04S / C0-08S (Cassian held, Cassian tried) | severity of justice (`justice_severity`) | The beats read the law in force: the harsher the justice, the more natural a sedition trial, and the dearer in contentment. Teaches that a law is standing state that events read. |
-| I | C0-06 and the months after | tax and tariff rates | The Duke's offer points out that the bond's gold can be met by setting the tax rate on the LAWS screen — the player's first free use of it. |
+| I | **C0-07 The Hungry Gap** *(built)* — the laws tutorial | grain policy (`grain_ration`: market / ration / release) | The three choices are this law's three values: send the relief = release, sell = market, shut the stores = ration. Each **decrees** it (by courier, §7.1); the answer's outcome says how many couriers ride and for how long, and the law takes effect in Bineterston when its courier gets there. The law brings its own contentment and goods with it, so the choice's own contentment is smaller by as much. The beat teaches that a law rides by courier. |
+| I | C0-04S / C0-08S (Cassian held, Cassian tried) *(built)* | severity of justice (`justice_severity`) | The beats read the decreed law: at severity 4 or 5 (*tune*) the answer that holds or tries him gives way to one *by the law*, which surprises nobody at court (less unrest, no legitimacy lost) and costs more contentment. Both lead to the same place. Teaches that a law is standing state that events read. |
+| I | C0-06 / C0-06P and the months after *(built)* | tax rate | As the bond is written down, the Steward says that the first figure need not wait on the valley: the rate of the tax is a law, and the laws are the king's to give. It points at the LAWS screen — the player's first free use of it. |
 | II | **C0-23 The Formal Petition** | tax rate or church policy | Tomas's demand is a named law change; conceding is decreeing it yourself. |
 | II | C0-25, C0-26 (the second gap, the sermons) | grain policy, church policy, severity of justice | Together they lean arc 2 towards fed, suppressed or co-opted (C0-38 reads them). |
-| I | **the foray** (W-02) | quarter, register prisoners | The first prisoners of the reign. With `register_prisoners` in force the silver is found on the roll; without it the Marshal has to be asked. |
+| I | **the foray** (W-02) | quarter, register prisoners | The first prisoners of the reign. With `register_prisoners` in force the silver is found on the roll; without it the Marshal has to be asked. Not built: no clause says whether a rider was taken, and a scene that reads a roll is false where none was. |
 | II | **C0-21 → C0-29** (muster → aftermath) | military: obey command, no unauthorised Havoc, plunder, wear badges, quarter, ransom | Readiness includes the host's articles of war. They act through the simulation, and the prose of C0-28 and C0-29 reads the law in force ("the militia in badges did not cut down their own"). |
 | III | **C0-34 Open Revolt** | obey command, no private feuds, desertion penalty; truce days, inviolable envoys | In a civil war the articles decide how many defect and desert. With truce days and inviolable envoys decreed, C0-34 offers a parley with Tomas. |
 
@@ -288,11 +288,12 @@ The laws were built after the prologue was written and no beat uses them; as the
 - **A war beat beside the story beat** *(built)*: `EventSystem.roll` yields a due `war_*` beat to the chain's, and answering that beat opens it in the same council (§2).
 - **A beat behind a beat** *(built)*: `schedule:<id>:0` opens the scheduled beat in the same council, as soon as the answer is given and before any war beat. C0-06 opens C0-06M with it (§3.4).
 - **The king's land ops** *(built)*: `manor_work:<building>` begins a building at the crown's best site for it (its grain manor with the most people that can take it), its goods paid by the lord's stores; `show_manor:<building>` names that manor for the screen and changes nothing; `harvest_works:<reason>` adds the harvest's share of the crown's mills and granaries (§3.4).
-- **A leave-court op** *(built)*: `leave_court:<who>:<reason>` in `EventEffects` marks a character gone from the court, vacates the seat they hold, and no place of the court finds them. Used by C0-12 and C0-12P (the Chancellor), C0-09/C0-20 (Ysolde), C0-30 (Malvern), C0-33 (Nora, if she goes over).
+- **A leave-court op** *(built)*: `leave_court:<who>:<reason>` in `EventEffects` marks a character gone from the court, vacates the seat they hold, and no place of the court finds them. Used by C0-12 and C0-12P (the Chancellor) and C0-09 (Ysolde); to come: C0-30 (Malvern), C0-33 (Nora, if she goes over).
+- **A return op**: the way back for a character `leave_court` sent away. C0-31 needs it for Ysolde.
 - **A clear-flag op** *(built)*: `clear_flag:<name>` ends a standing fact a flag holds, so one flag answers "is it so now".
 - **A hazard op** *(built)*: `hazard:<kind>` lays a hazard kind over the player realm's manors whose chief good is one of the kind's `goods`, from now for its months (`Hazards.lay_over_goods`). C0-01 lays the lean year with it (§3.4).
-- **A decree op** in `EventEffects`: an event choice issues a law through the same courier path as the LAWS screen (`LAW_SET`), so it takes effect place by place as couriers arrive. The existing `law:` op stays for laws an event changes at once. Used by C0-07, C0-23 (conceding) and the readiness choices of C0-21.
-- **New `TriggerDsl` clauses**: the war's outcome since a host crossed (built for the foray: `host_beaten=<role>` and `host_plunder=<role>:<gold>`; to come: towns lost, towns still held, §4.1), a faction's stage (Tomas's faction ≥ a stage), an arc's state, whether a character is at court, a character's opinion of another against a value (twist 3), and a law's decreed value (`requires` on the law-reading choices of §6c).
+- **A decree op** *(built)*: `decree:<law>:<value>` in `EventEffects` issues a law through the same path as the LAWS screen's order (`ActionSystem.send_decree`), at the order's price, so it takes effect place by place as couriers arrive. It is the answer to a matter before the council, so nothing refuses it: not the law's cooldown, which starts again, and not a short treasury. A value that already stands is proclaimed again: the couriers are paid, the law's own cost is not, and the places it was already in force in see no new effect. The `law:` op stays for laws an event changes at once. Used by C0-07; to come: C0-23 (conceding) and the readiness choices of C0-21.
+- **New `TriggerDsl` clauses**: the war's outcome since a host crossed (built for the foray: `host_beaten=<role>` and `host_plunder=<role>:<gold>`; to come: towns lost, towns still held, §4.1), a faction's stage (Tomas's faction ≥ a stage), an arc's state, whether a character is at court, a character's opinion of another against a value (twist 3), and a law's decreed value (built: `law=<code>:<value>`, `law>=<code>:<value>`, for the law-reading choices of §6c; both read what the crown decreed, whether or not its couriers have arrived).
 - **Anchors need nothing new**: `chapter_events.csv` already schedules a beat by `start_tick`.
 - **EV-10** is taken out of the random pool (its trigger becomes `never`) and fired by the arc-2 chain.
 
@@ -331,8 +332,8 @@ The laws were built after the prologue was written and no beat uses them; as the
 
 PRD §6's order stands; this is the content its steps deliver.
 
-1. **Act I holds together**: the two waves with the foray's beat (§3.5) and the war beat's timing (§2), the variants (§3.6), Act I's part of the knife's flags (§3.7), and the hungry year with the bond's thresholds (§3.4), all built. Left: the fork and ending findings of #720, #721, #723 and #724. #720 measures the bond in one month on every path, so the stores line is set again from runs.
-2. **The beats that need no new system**: the decree op, and `leave_court` for Ysolde; C0-07 as the laws tutorial and the law-reading choices (§6c); C0-20, C0-21, C0-22, C0-25, C0-26, C0-30, C0-31, C0-39 (C0-20's faction founding waits for 4); `fact_elene_death`.
+1. **Act I holds together**: the two waves with the foray's beat (§3.5) and the war beat's timing (§2), the variants (§3.6), Act I's part of the knife's flags (§3.7), and the hungry year with the bond's thresholds (§3.4). Built.
+2. **The beats that need no new system**: the decree op, `leave_court` for Ysolde, C0-07 as the laws tutorial and Act I's law-reading choices (§6c), all built. Left: C0-20, C0-21, C0-22, C0-25, C0-26, C0-30, C0-31, C0-39 (C0-20's faction founding waits for 4); `fact_elene_death`.
 3. **The second wave**: C0-28 and C0-29 with the clauses they read.
 4. **With factions**: C0-23, C0-24, C0-27, C0-32 … C0-37.
 5. **With the chapter framework**: the deadline rule, C0-38, C0-40, the cards.

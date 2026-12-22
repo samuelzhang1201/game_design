@@ -691,8 +691,11 @@ var newly_idle: Array = []
 var began_withholding: Array = []
 
 ## What the month last settled put into the treasury from the houses' dues and
-## the crown's share, less the ministers' salaries: the month's income the
-## Steward weighs the pay against (ConcernScanner.treasury_months); never saved.
+## the crown's share, less the ministers' salaries, and the trade tolls: the
+## month's income the Steward weighs the pay against
+## (ConcernScanner.treasury_months); never saved. The loans due are settled
+## before the tolls come in, so CrownLoans.settle_month weighs the debt against
+## the first part alone.
 var treasury_income := 0
 
 ## The month's hazard news (Hazards: the toll, then the endings), for the news bar.
@@ -771,6 +774,7 @@ func __month_goods(state: GameState, r: TickReport) -> void:
 	# (ForeignCourts.settle_month) and for next month's loans.
 	for l: Dictionary in MarketSystem.settle_month(data, state):
 		_apply(r, state.metrics, String(l["metric"]), float(int(l["delta"])), l["reason"])
+		treasury_income += int(l["delta"])
 
 
 func __month_towns(state: GameState) -> void:

@@ -8,6 +8,8 @@ extends SessionTest
 ##    themes, label kinds, art, anchors and offsets — still holds after the
 ##    screen's _ready, but for the CODE-OWNED ones listed below with why.
 
+const SourceCode := preload("res://tests/source_code.gd")
+
 const SCRIPTS := ["res://scripts/ui/court_screen.gd", "res://scripts/ui/conversation_scene.gd",
 	"res://scripts/ui/top_bar.gd", "res://scripts/ui/main_menu.gd", "res://scripts/ui/bottom_bar.gd",
 	"res://scripts/ui/news_ticker.gd", "res://scripts/ui/map/map_detail_panel.gd",
@@ -83,7 +85,7 @@ const CODE_OWNED := {
 
 func test_a_converted_ready_sets_no_look() -> void:
 	for path: String in SCRIPTS:
-		var body := _function_body(FileAccess.get_file_as_string(path), "_ready")
+		var body := _function_body(SourceCode.of(path), "_ready")
 		assert_ne(body, "", path + " has a _ready")
 		for bad: String in FORBIDDEN:
 			assert_false(body.contains(bad), "%s's _ready sets the look in code (%s): put it in the scene" % [path, bad])
@@ -266,7 +268,7 @@ func _same(want: Variant, got: Variant) -> bool:
 	return want == got
 
 ## The body of `fname` in GDScript `src`: from its line to the next line that
-## starts at column 0 (the next function, var or comment block).
+## starts at column 0 (the next function or var).
 func _function_body(src: String, fname: String) -> String:
 	var start := src.find("\nfunc %s(" % fname)
 	if start < 0:
@@ -277,7 +279,5 @@ func _function_body(src: String, fname: String) -> String:
 		var line := lines[k]
 		if line != "" and not line.begins_with("\t") and not line.begins_with(" "):
 			break
-		if line.strip_edges().begins_with("#"):
-			continue
 		out.append(line)
 	return "\n".join(out)

@@ -3,6 +3,7 @@ extends SessionTest
 ## the view builds them and forwards to them; these tests hold that each
 ## layer is the node the view's seams name, with its look on it.
 
+const SourceCode := preload("res://tests/source_code.gd")
 const RunDir := preload("res://tests/run_dir.gd")
 const WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0],
 	"pack_px": [2560, 929], "sea_y": 5.0}
@@ -211,10 +212,10 @@ func test_the_themes_are_one_layer_that_works_before_load() -> void:
 ## The capital's inner dot must come from data/screens/map3d/map3d_settlements.csv's
 ## inner_px column, never a hardcoded group name.
 func test_the_inner_dot_is_data_driven_not_a_hardcoded_group_name() -> void:
-	var layer_src := FileAccess.get_file_as_string("res://scripts/map3d/map3d_layer_settlements.gd")
+	var layer_src := SourceCode.of("res://scripts/map3d/map3d_layer_settlements.gd")
 	assert_false(layer_src.contains("\"capital\""),
 		"the layer must read inner_px from the spec, not branch on the group's name")
-	var shader_src := FileAccess.get_file_as_string("res://scripts/map3d/settlement_ring.gdshader")
+	var shader_src := SourceCode.of("res://scripts/map3d/settlement_ring.gdshader")
 	assert_false(shader_src.to_lower().contains("capital"),
 		"the shader must not name a settlement group")
 

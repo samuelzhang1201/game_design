@@ -121,7 +121,7 @@ func test_effect_ops_are_known_and_of_the_right_arity() -> void:
 	# indexes positionally), so wrong arity must fail loud here.
 	var arity := {"metric": 3, "gold": 3, "opinion": 4, "schedule": 3, "flag": 2,
 		"promise": 4, "world": 4, "rel": 5, "attribute": 5, "branch": 2, "leave_court": 3, "clear_flag": 2, "hazard": 2,
-		"manor_work": 2, "show_manor": 2, "harvest_works": 2}
+		"manor_work": 2, "show_manor": 2, "harvest_works": 2, "decree": 3}
 	for c in data.chapter_event_choices:
 		for raw in String(c["effects"]).split(";", false):
 			var op := raw.strip_edges()
@@ -148,6 +148,17 @@ func test_world_paths_are_schema_listed() -> void:
 				"%s/%s writes unlisted path %s" % [c["event_id"], c["choice_id"], path])
 			assert_not_null(WorldLedger.value_of(data, s, WorldLedger.resolve(data, path)),
 				"%s has no value behind it" % path)
+
+func test_decrees_name_a_law_and_one_of_its_values() -> void:
+	var seen := 0
+	for c in data.event_choices_all():
+		for raw in String(c["effects"]).split(";", false):
+			var parts := raw.strip_edges().split(":")
+			if parts[0] == "decree":
+				seen += 1
+				assert_true(LawSystem.allowed(data, parts[1], parts[2]),
+					"%s/%s decrees %s" % [c["event_id"], c["choice_id"], raw])
+	assert_gt(seen, 0)
 
 func test_opinion_and_relationship_targets_resolve() -> void:
 	var s := SuiteData.campaign(data, 5)
@@ -526,7 +537,89 @@ func test_the_betrothal_costs_more_once_she_was_asked() -> void:
 		lost[told] = before - float(s.characters["char_lady_ysolde"].opinion)
 		assert_has(s.event_state["flags"], "c0_betrothal")
 		assert_eq("c0_ysolde_betrayed" in s.event_state["flags"], told)
+		assert_has((s.characters["char_lady_ysolde"] as Character).flags, Character.LEFT_COURT, "she goes north with the envoy")
+		assert_does_not_have(LocationSystem.occupants(data, s, "royal_apartments"), "char_lady_ysolde")
 	assert_eq(lost, {false: 25.0, true: 45.0})
+
+## Only the match sends her away: a king who refuses it, or names the sickle, keeps his cousin.
+func test_ysolde_stays_where_the_match_is_not_made() -> void:
+	for answer: String in ["refuse", "turn_it"]:
+		var s := __council_of("c0_09", 8, ["c0_ledger_held"])
+		EventSystem.new(data).apply_choice(answer, s)
+		assert_has(LocationSystem.occupants(data, s, "royal_apartments"), "char_lady_ysolde", answer)
+
+# --- the laws tutorial (docs/design/PROLOGUE_ACTS.md §6c) --------------------
+
+## A reign standing on `beat` in month `tick`, with `flags` set.
+func __council_of(beat: String, tick: int, flags: Array = []) -> GameState:
+	var s := SuiteData.campaign(data, 9)
+	s.tick = tick
+	s.event_state["flags"].append_array(flags)
+	s.event_state["scheduled"] = [{"event_id": beat, "due_tick": tick}]
+	assert_eq(String(EventSystem.new(data).roll(s).get("event_id", "")), beat)
+	return s
+
+const HUNGRY_GAP := {"lend": "release", "sell": "market", "refuse": "ration"}
+const VALLEY := "bineterston"
+
+## The king's answer at the hungry gap is the grain law. It is decreed at once,
+## it is in force in the valley only when its courier gets there, and that is
+## before the harvest, whatever the king decreed on the LAWS screen before.
+func test_the_hungry_gaps_answer_rides_to_the_valley_before_the_harvest() -> void:
+	for before: String in ["", "market", "ration", "release"]:
+		for answer: String in HUNGRY_GAP:
+			var s := __council_of("c0_07", 6)
+			if before != "" and before != "market":
+				LawSystem.impose(data, s, "grain_ration", before)
+				s.law_cooldown["grain_ration"] = s.tick + 1   # decreed last month
+			var was := LawSystem.value(data, s, "grain_ration", VALLEY)
+			var said := "%s after %s" % [answer, before]
+			EventSystem.new(data).apply_choice(answer, s)
+			assert_eq(LawSystem.decreed(data, s, "grain_ration"), String(HUNGRY_GAP[answer]), said)
+			assert_eq(LawSystem.value(data, s, "grain_ration", VALLEY), was, said + ": not before the courier")
+			var id := int(s.law_decree["grain_ration"]["decree_id"])
+			var harvest := s.absolute_day() + 3 * Calendar.DAYS_PER_TICK
+			while __told(s) < id and s.absolute_day() < harvest:
+				CourierSystem.ride_day(data, s)
+				s.day += 1
+				if s.day > Calendar.DAYS_PER_TICK:
+					s.day = 1
+					s.tick += 1
+			assert_eq(__told(s), id, said + ": the valley has heard")
+			assert_lt(s.absolute_day(), harvest, said)
+			assert_eq(LawSystem.value(data, s, "grain_ration", VALLEY), String(HUNGRY_GAP[answer]), said)
+
+## The decree of the grain law the valley follows.
+func __told(s: GameState) -> int:
+	return int((s.law_in_force[LawSystem.PROVINCE_PREFIX + VALLEY]["grain_ration"] as Dictionary)["decree_id"])
+
+## The beats about Cassian read the severity of justice: under a harsh law
+## holding him or trying him surprises nobody at court, and the people pay more
+## for it. One of the two answers is offered, and both lead to the same place.
+func test_a_harsh_law_makes_the_preachers_arrest_ordinary_and_dearer() -> void:
+	for beat: Array in [["c0_04s", 3, "hold_him", "unrest"], ["c0_08s", 7, "try_him", "legitimacy"]]:
+		var after := {}
+		for severity: String in ["1", "3", "4", "5"]:
+			var s := __council_of("c0_01", 1)
+			LawSystem.impose(data, s, "justice_severity", severity)
+			s.pending_event = {}
+			s.tick = int(beat[1])
+			s.event_state["scheduled"] = [{"event_id": beat[0], "due_tick": s.tick}]
+			var harsh := int(severity) >= 4
+			var offered: Array = (EventSystem.new(data).roll(s)["choices"] as Array).map(
+				func(c: Dictionary) -> String: return String(c["choice_id"]))
+			assert_eq(String(beat[2]) + "_by_law" in offered, harsh, "%s at %s" % [beat[0], severity])
+			assert_eq(String(beat[2]) in offered, not harsh, "%s at %s" % [beat[0], severity])
+			s.metrics["unrest"] = 20.0
+			s.metrics["peasant_contentment"] = 60.0
+			s.metrics["legitimacy"] = 50.0
+			EventSystem.new(data).apply_choice(String(beat[2]) + ("_by_law" if harsh else ""), s)
+			after[harsh] = {"content": float(s.metrics["peasant_contentment"]), "unrest": -float(s.metrics["unrest"]),
+				"legitimacy": float(s.metrics["legitimacy"]), "flags": s.event_state["flags"], "next": s.event_state["scheduled"]}
+		assert_lt(float(after[true]["content"]), float(after[false]["content"]), beat[0] + ": the people pay more")
+		assert_gt(float(after[true][beat[3]]), float(after[false][beat[3]]), beat[0] + ": the court is less surprised")
+		assert_eq(after[true]["flags"], after[false]["flags"])
+		assert_eq(after[true]["next"], after[false]["next"])
 
 ## The Iron Crown pays for the mills its king burned.
 func test_the_iron_crown_pays_for_the_mills() -> void:
@@ -754,6 +847,8 @@ func _false_for(event_id: String, flags: Dictionary) -> String:
 		return "the Chancellor is still at court"
 	if __names(event_id, "Aldwin Reeve's chair is empty") and not gone:
 		return "the Chancellor has gone"
+	if __names(event_id, "Ysolde") and flags.has("gone:char_lady_ysolde"):
+		return "Ysolde is still at court"
 	if judged and not gone:
 		return "the Chancellor keeps his seat after the book was shown"
 	match event_id:
@@ -897,7 +992,7 @@ func test_the_pool_respects_what_the_chapter_left() -> void:
 			assert_string_contains(String(row["trigger"]), "flag=c0_attempt", id + " speaks of the knife")
 
 ## The branch/requires clauses this chapter actually uses, over a flag set:
-## always, flag=, !flag=, trait_of= and the four metric comparisons of the
+## always, flag=, !flag=, trait_of=, law= (the opening's laws) and the four metric comparisons of the
 ## bond (which this walk fixes per pass rather than simulating).
 func _holds(expr: String, flags: Dictionary, bond_kept: bool, s: GameState) -> bool:
 	var e := expr.strip_edges()
@@ -912,7 +1007,7 @@ func _holds(expr: String, flags: Dictionary, bond_kept: bool, s: GameState) -> b
 		var got := false
 		if c.begins_with("flag="):
 			got = flags.has(c.substr(5))
-		elif c.begins_with("trait_of=") or c.begins_with("lord_civil"):
+		elif c.begins_with("trait_of=") or c.begins_with("lord_civil") or c.begins_with("law"):
 			got = TriggerDsl.evaluate(c, s, data)
 		elif "<" in c or ">" in c:
 			got = bond_kept  # the four figures, kept or lost, per pass

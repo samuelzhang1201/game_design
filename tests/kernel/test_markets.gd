@@ -233,6 +233,21 @@ func test_the_tick_takes_the_tolls() -> void:
 			found += int(float(e["delta"]))
 	assert_eq(found, tolls)
 
+## The month's income the Steward weighs the pay against counts the tolls: the
+## dues, less the salaries, and every toll of the month (ECONOMY_SYSTEM.md §8).
+func test_the_stewards_income_counts_the_tolls() -> void:
+	var engine := TickEngine.new(data)
+	var report := engine.advance(s)
+	var income := 0
+	var tolls := 0
+	for e: Dictionary in report.metric_deltas:
+		var key := Msg.key_of(e["reason"])
+		if key in ["world.month.crown_tax", "world.month.salaries", "world.reason.trade_tolls"]:
+			income += int(float(e["delta"]))
+			tolls += int(float(e["delta"])) if key == "world.reason.trade_tolls" else 0
+	assert_gt(tolls, 0)
+	assert_eq(engine.treasury_income, income)
+
 func test_tolls_are_a_modest_share_of_the_crowns_tax() -> void:
 	var tolls := 0
 	for r: Dictionary in MarketSystem.routes(data, s):
