@@ -56,7 +56,7 @@ func test_next_passes_kept_and_overrides_left_alone() -> void:
 func test_pull_is_a_project_global_and_the_tint_pulls_alike() -> void:
 	assert_gt(float(ProjectSettings.get_setting("shader_globals/figure_pull")["value"]), 0.0)
 	var tint := (load("res://scenes/map3d/materials/unit_realm_tint.gdshader") as Shader).code
-	assert_string_contains(tint, "figure_front_depth(")
+	assert_string_contains(tint, "POSITION = figure_front_position(")
 
 
 ## The tunic's overlay covers the figure's own surface, so a rim on one alone has holes.
