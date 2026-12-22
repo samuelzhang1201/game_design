@@ -18,6 +18,7 @@ var selected := false
 var _snapshot: Dictionary = {}
 var _piece: Map3DPiece
 var _track: Dictionary = {}
+var _seated: Array = []  ## [where, yaw, scale] he was last seated with: seated anew only when one changes
 var _rect := Rect2()
 var _observing := false
 var _previous := Vector2.INF
@@ -33,6 +34,7 @@ func set_preview(on: bool) -> void:
 		return
 	Map3DPreview.clear_generated(self)
 	_piece = null
+	_seated = []
 	transform = Transform3D.IDENTITY
 	if on:
 		var context := Map3DPreview.context_for(self)
@@ -123,7 +125,9 @@ func step(delta: float) -> void:
 	var ref_m := Map3DGeometry.distance_for_bar(ctx.repo, ctx.meta, ctx.repo.bal("map3d_zoom_start_scale"), cam.view_size.y)
 	var scale_m := Map3DUnits.scale_for(ctx.repo, ctx.repo.bal("map3d_fov_deg"), cam.view_size.y,
 		ref_m, _piece.build.height_m, size_ratio)
-	Map3DUnitRig.seat(ctx.repo, ctx.height_at, _piece, at, yaw, scale_m)
+	if _seated != [at, yaw, scale_m]:
+		_seated = [at, yaw, scale_m]
+		Map3DUnitRig.seat(ctx.repo, ctx.height_at, _piece, at, yaw, scale_m)
 	Map3DUnitGlow.place(ctx.repo, ctx.height_at, _piece, selected, scale_m)
 	var anim := _anim()
 	if anim != null:

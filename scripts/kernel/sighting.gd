@@ -105,14 +105,12 @@ static func seen_foes(repo: DataRepository, state: GameState) -> Array:
 ## unit reads its own); {} for any unit that scouts none — a standing one, one
 ## with no man under arms, a fleet, a foe, a unit of another realm.
 static func scout_shape(repo: DataRepository, state: GameState, code: String) -> Dictionary:
-	if state == null or not state.regiments.has(code):
+	if state == null or not state.regiments.has(code) \
+			or String((state.regiments[code] as Dictionary).get("order", "")) != ArmySystem.ORDER_MARCH:
 		return {}
 	var reg := Units.row(repo, code, state)
 	if reg.is_empty() or String(reg.get("kingdom_code", "")) != repo.resolve_realm("player_realm") \
-			or String(reg.get("is_naval", "0")) == "1":
-		return {}
-	if String((state.regiments[code] as Dictionary).get("order", "")) != ArmySystem.ORDER_MARCH \
-			or men_of(repo, state, code) <= 0:
+			or String(reg.get("is_naval", "0")) == "1" or men_of(repo, state, code) <= 0:
 		return {}
 	var row: Dictionary = repo.army_scouting.get(MapRegiments.regiment_arm(repo, reg), {})
 	var km := int(row.get("scout_km", 0))
