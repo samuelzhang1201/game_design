@@ -1,5 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
+const RunDir := preload("res://tests/run_dir.gd")
 ## Chapter 0 — the prologue tutorial (game_story/chapter_0/chapter_0_events.md,
 ## data/story/chapter_events.csv, chapter_event_choices.csv, chapter_branches.csv).
 ##
@@ -906,6 +907,33 @@ func test_malvern_dies_whatever_the_king_answers() -> void:
 			assert_eq(KnowledgeBase.knows(s, "char_queen", SECRET), answer == "read_it_out", said + ": the Queen did not know")
 			assert_eq((s.event_state["flags"] as Array).filter(func(f: String) -> bool: return f in left.values()), [left[answer]], said)
 			assert_eq(s.event_state["scheduled"], [{"event_id": String((FUNERALS[left[answer]] as Array)[1 if north else 0]), "due_tick": 25}], said)
+
+## A reign saved before the secret was written holds it once it is loaded, as a
+## new reign does: the confession plays the same in both and logs no error, and
+## the save written after it reads back exact.
+func test_an_old_reign_hears_the_confession_as_a_new_one_does() -> void:
+	var dir := RunDir.dir("chapter_zero_old_reign")
+	for answer: String in ["tell_nora", "bury_it", "read_it_out"]:
+		var reigns: Array[GameState] = []
+		for old: bool in [false, true]:
+			var saved := __council_of(DEATH, 24)
+			if old:
+				saved.knowledge.erase(SECRET)
+			var path := dir.path_join("reign.json")
+			assert_true(SaveLoad.save_game(saved, path))
+			var kernel := Kernel.new(SuiteData.repo())
+			kernel.post(&"load_campaign", [path])
+			kernel.step()
+			assert_false(KnowledgeBase.knows(kernel.state, "you", SECRET), answer)
+			assert_true(KnowledgeBase.knows(kernel.state, "char_duke_tomas", SECRET), answer)
+			kernel.post(&"apply_event_choice", [answer])
+			kernel.step()
+			assert_true(KnowledgeBase.knows(kernel.state, "you", SECRET), answer)
+			assert_true(SaveLoad.save_game(kernel.state, path))
+			assert_eq(SaveLoad.state_hash(SaveLoad.load_game(path)), SaveLoad.state_hash(kernel.state), answer)
+			reigns.append(kernel.state)
+			DirAccess.remove_absolute(path)
+		assert_eq(SaveLoad.state_hash(reigns[1]), SaveLoad.state_hash(reigns[0]), answer)
 
 ## The three answers cost what §6b says: the one read out in the hall is paid
 ## for in legitimacy, and the buried one by the king alone.

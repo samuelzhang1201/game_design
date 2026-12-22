@@ -44,6 +44,11 @@ static func init_from_data(data: DataRepository, state: GameState) -> Dictionary
 		}
 	return out
 
+## A save from before some of data/intel/facts.csv: each fact it lacks, as a new
+## reign holds it. The facts it has stay as they are.
+static func ensure(data: DataRepository, state: GameState) -> void:
+	state.knowledge.merge(init_from_data(data, state))
+
 static func knows(state: GameState, char_id: String, fact_code: String) -> bool:
 	if not state.knowledge.has(fact_code):
 		return false
