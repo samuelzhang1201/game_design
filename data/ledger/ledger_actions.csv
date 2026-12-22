@@ -20,7 +20,7 @@ governs,LEDGER_AUDIT,Audit the war workshops,flow=workshop,0,
 governs,GOVERNOR_SET,Give it to,flow=workshop|character=@council,0,
 governs_supply,LEDGER_AUDIT,Audit the supply lines,flow=supply_line,0,
 governs_supply,GOVERNOR_SET,Give it to,flow=supply_line|character=@council,0,
-trade_route,TRADE_ROUTE_SET,Close the route,kingdom=@id|open=0,0,Stops the tolls only — the kingdom's own relationship is untouched; there is no diplomacy yet.
+trade_route,TRADE_ROUTE_SET,Close the route,kingdom=@id|open=0,0,Stops this route's tolls. That kingdom's standing falls and the guildmaster thinks worse of the crown.
 trade_route,TRADE_ROUTE_SET,Open the route,kingdom=@id|open=1,0,
 routes,LEDGER_AUDIT,Audit the trade tolls,flow=trade_route,0,
 routes,GOVERNOR_SET,Give it to,flow=trade_route|character=@council,0,

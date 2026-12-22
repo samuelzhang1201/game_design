@@ -4,6 +4,8 @@ extends GutTest
 ## `draw_multiline_string`, `draw_char` or a font's own draw anywhere else
 ## under scripts/. A comment may name them.
 
+const SourceCode := preload("res://tests/source_code.gd")
+
 const ROOT := "res://scripts"
 const HELPER := "res://scripts/common/draw/draw_text.gd"
 
@@ -26,11 +28,9 @@ func test_only_draw_text_draws_text() -> void:
 		if path == HELPER:
 			continue
 		var n := 0
-		for line: String in FileAccess.get_file_as_string(path).split("\n"):
+		for line: String in SourceCode.of(path).split("\n"):
 			n += 1
-			var hash_at := line.find("#")
-			var code := line if hash_at < 0 else line.substr(0, hash_at)
-			if draw.search(code) != null:
+			if draw.search(line) != null:
 				found.append("%s:%d  %s" % [path.trim_prefix("res://"), n, line.strip_edges()])
 	assert_eq(found, [], "draw text through DrawText (line, halo, glyph, on_item, note)")
 

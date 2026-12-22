@@ -163,3 +163,15 @@ func test_pursuing_archers_stop_within_their_reach() -> void:
 	assert_gt(_rounds(f).size(), 0)
 	for round: Dictionary in _rounds(f):
 		assert_gt(_lost(round), 0, "round %d costs men" % int(round.round))
+
+
+## Only a field battle has pursuers: at a town the defenders keep their posts and SiegeStorm
+## brings the stormers up.
+func test_nobody_pursues_in_a_battle_at_a_town() -> void:
+	var f := _fixture()
+	_held_withdrawal(f)
+	f.battle["town"] = String(f.repo.burgs.keys()[0])
+	f.state.day += 1
+	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
+	assert_eq(Units.at_m(f.repo, f.state, f.a), Vector2i(4000, 0))
+	assert_ne(int(f.battle.get("deployed_day", -1)), f.state.absolute_day(), "nobody closes: the day is quiet")

@@ -1,6 +1,7 @@
 extends GutTest
 ## GameState.copy() and StateTx.
 
+const SourceCode := preload("res://tests/source_code.gd")
 const Corpus := preload("res://tests/state_corpus.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 
@@ -194,7 +195,7 @@ func test_no_script_writes_a_journaled_table_directly() -> void:
 	for path: String in _scripts("res://scripts"):
 		if path.ends_with("/game_state.gd") or path.ends_with("/state_tx.gd"):
 			continue
-		var lines := FileAccess.get_file_as_string(path).split("\n")
+		var lines := SourceCode.of(path).split("\n")
 		for i: int in lines.size():
 			if pattern.search(lines[i]) != null:
 				offenders.append("%s:%d" % [path, i + 1])
@@ -206,7 +207,7 @@ func test_no_script_copies_state_through_the_save_format() -> void:
 	var offenders: Array = []
 	var pattern := RegEx.create_from_string("from_dict\\([^\\n]*to_dict\\(\\)")
 	for path: String in _scripts("res://scripts"):
-		var text := FileAccess.get_file_as_string(path)
+		var text := SourceCode.of(path)
 		for m: RegExMatch in pattern.search_all(text):
 			offenders.append("%s: %s" % [path, m.get_string()])
 	assert_eq(offenders, [], "use StateTx.begin(state) (or state.copy())")

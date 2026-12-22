@@ -367,6 +367,42 @@ static func translate(repo: DataRepository, state: GameState, battle: Dictionary
 	return follow_anchor(repo, state, battle, code)
 
 
+## Whether rows of `code`, standing at `points`, have room there: over no other unit's row in
+## any battle, each on clear ground that the ground at `from` joins.
+static func room(repo: DataRepository, state: GameState, code: String, points: Array[Vector2i], from: Vector2i) -> bool:
+	var radius := int(piece(repo, state, code)["radius_m"])
+	var grid := MarchPath.of_pack(repo)
+	for field: Dictionary in state.battles:
+		for other: String in field.get("groups", {}):
+			if other == code:
+				continue
+			var apart := radius + int(piece(repo, state, other)["radius_m"])
+			for taken: Dictionary in field["groups"][other]:
+				var at := Vector2i(int(taken["x_m"]), int(taken["y_m"]))
+				if points.any(func(point: Vector2i) -> bool: return MarchClearance.dist2(point, at) < apart * apart):
+					return false
+	return grid == null or points.all(func(point: Vector2i) -> bool: return grid.clear(point, point) and grid.joins(from, point))
+
+
+## Move a unit and its rows by `movement` to ground it has marched to round the others, not
+## through them: only where it ends is checked (`room`). Whether it moved; a refusal changes nothing.
+static func transfer(repo: DataRepository, state: GameState, battle: Dictionary, code: String, movement: Vector2i) -> bool:
+	var from := Units.at_m(repo, state, code)
+	var points: Array[Vector2i] = []
+	for row: Dictionary in battle["groups"][code]:
+		points.append(Vector2i(int(row["x_m"]), int(row["y_m"])) + movement)
+	if not room(repo, state, code, points, from):
+		return false
+	for i: int in points.size():
+		battle["groups"][code][i]["x_m"] = points[i].x
+		battle["groups"][code][i]["y_m"] = points[i].y
+	var entry := Units.record(state, code)
+	entry["x_m"] = from.x + movement.x
+	entry["y_m"] = from.y + movement.y
+	battle["group_anchor_m"][code] = [from.x + movement.x, from.y + movement.y]
+	return true
+
+
 ## Follow a live march commit, never a private forecast. This does not move the
 ## anchor or reconcile a pending round's personnel, and replaying it is inert.
 static func follow_anchor(repo: DataRepository, state: GameState, battle: Dictionary, code: String, passed: Array = []) -> bool:
