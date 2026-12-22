@@ -124,6 +124,16 @@ func seat(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, code: St
 		Map3DRally.lay(repo, piece, ctx.height_at)
 
 
+## Whether `code`'s piece stands with nothing left to do until the state moves: no march today, no
+## figure still trailing, turning, rallying or held for a footfall, and it faces its way (a hidden
+## one turns when it is shown).
+func at_rest(code: String, piece: Map3DPiece) -> bool:
+	var day: Dictionary = _days.get(code, {})
+	return not day.is_empty() and not Map3DUnits.walking(day, INF) and _shown_xz[code] == day["to"] \
+		and not piece.lag.lagging and piece.turn == null and piece.rally == null and not piece.clip.settling \
+		and (not piece.build.node.visible or float(_yaw.get(code, 0.0)) == float(_want_yaw.get(code, 0.0)))
+
+
 ## A battle piece faces its front: its yaw follows the battle's facing.
 func face_front(code: String, piece: Map3DPiece) -> void:
 	_yaw[code] = Map3DUnits.facing_yaw(WarFront.facing_vector(piece.battle.facing_deg))
