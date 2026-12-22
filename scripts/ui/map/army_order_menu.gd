@@ -113,7 +113,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	# _code is NOT cleared on popup_hide: PopupMenu.activate_item hides the
 	# menu BEFORE it emits id_pressed, so clearing it there threw every chosen
-	# order away. _open_for sets it anew.
+	# order away. open_for sets it anew.
 	id_pressed.connect(_on_chosen)
 
 
@@ -122,7 +122,7 @@ func _ready() -> void:
 func follow(map: Map3DOrderView) -> void:
 	_map = map
 	_aim = map.aim
-	map.army_menu_requested.connect(_open_for)
+	map.army_menu_requested.connect(open_for)
 	map.ground_clicked.connect(_on_ground)
 	map.route_clicked.connect(_open_route)
 	map.route_bent.connect(_on_route_bent)
@@ -132,7 +132,7 @@ func follow(map: Map3DOrderView) -> void:
 ## Open over the regiment `code`. Each row is offered only when the kernel
 ## would actually take it: the menu never shows an order that ActionSystem
 ## is about to refuse.
-func _open_for(code: String, at: Vector2) -> void:
+func open_for(code: String, at: Vector2) -> void:
 	if session.kernel.state == null:
 		return
 	# an enemy unit the crown sees, or a ghost of one, takes no order: its

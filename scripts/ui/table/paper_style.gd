@@ -9,10 +9,8 @@ extends StyleBox
 ## centre (the paper turns; the panel's content does not), over a soft shadow
 ## thrown down and to the right by the table's one light. `rules` draws that
 ## many ink rules round the content (the sheet's frame round the map); `pin`
-## a brass pin at the head. Every number is screens/ui/balance.csv ui_table_* / ui_paper_*,
-## every colour data/screens/ui/ui_table_palette.csv (see PaperStyle.make).
-
-const PAPER_PATH := "res://assets/2D/ui/missive_board/letter_aged.png"
+## a brass pin at the head. Each paper's look is a .tres in
+## assets/2D/ui/war_table/styles/, edited in the inspector.
 
 @export var texture: Texture2D = null
 @export var tint := Color.WHITE
@@ -48,29 +46,6 @@ const PAPER_PATH := "res://assets/2D/ui/missive_board/letter_aged.png"
 var fit_height := 0.0
 @export var pin_px := 12.0
 @export var brass: Array[Color] = [Color("f4db9a"), Color("b08a3e"), Color("6b4e1c")]
-
-## A paper style dressed from the tables: `tint_key` a ui_table_palette.csv
-## colour ("paper" or "sheet"), `margin` the content margin in design px.
-static func make(tint_key: String, margin: float, p_seed: int) -> PaperStyle:
-	var s := PaperStyle.new()
-	if ResourceLoader.exists(PAPER_PATH):
-		s.texture = load(PAPER_PATH)
-	s.tint = UiPalette.table_color(tint_key, Color.WHITE)
-	s.seed = p_seed
-	s.deckle_px = _num("ui_paper_deckle_px", 2.5)
-	s.deckle_step = _num("ui_paper_deckle_step_px", 11.0)
-	s.shadow_offset = Vector2(_num("ui_table_shadow_dx", 6.0), _num("ui_table_shadow_dy", 10.0))
-	s.shadow_alpha = _num("ui_table_shadow_alpha", 0.34)
-	s.shadow_soft = _num("ui_table_shadow_soft_px", 7.0)
-	s.shadow_color = UiPalette.table_color("shadow", Color.BLACK)
-	s.rule_color = UiPalette.table_color("paper_rule", s.rule_color)
-	s.pin_px = _num("ui_pin_px", 12.0)
-	s.brass = [UiPalette.table_color("brass_light", s.brass[0]),
-		UiPalette.table_color("brass_mid", s.brass[1]),
-		UiPalette.table_color("brass_dark", s.brass[2])]
-	s.lift = UiPalette.table_color(tint_key + "_lift", Color(1, 1, 1, 0))
-	s.set_content_margin_all(margin)
-	return s
 
 ## The paper's outline for `rect`: the deckled points, turned by tilt_deg.
 func outline(rect: Rect2) -> PackedVector2Array:
@@ -163,9 +138,3 @@ func _draw_rules(ci: RID, rect: Rect2) -> void:
 func _draw_pin(ci: RID, at: Vector2) -> void:
 	var r := pin_px * 0.5
 	BrassStyle.draw_brass(ci, at, r, brass, shadow_alpha)
-
-static func _num(key: String, fallback: float) -> float:
-	var repo := UiPalette.data()
-	if repo != null and repo.balance.has(key):
-		return repo.bal(key)
-	return fallback

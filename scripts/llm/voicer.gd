@@ -2,12 +2,11 @@ class_name Voicer
 extends Node
 
 # The screens wait for one answer before they send the next line, but this
-# class must not rely on that. Both calls to the model (parse_player_text and
-# order) attach a one-shot listener to the same
-# client.completed signal; if a second call arrived while a first was still
-# in flight, the two would cross-fire (one completed() emission resolving
-# the wrong cb, and the other cb never firing). _busy defends the
-# "cb fires exactly once" contract directly instead of trusting the caller.
+# class must not rely on that. Each call to the model (order) attaches a
+# one-shot listener to client.completed; if a second call arrived while a
+# first was still in flight, one completed() emission would resolve the wrong
+# cb, and the other cb would never fire. _busy defends the "cb fires exactly
+# once" contract directly instead of trusting the caller.
 var client: Node  # OpenAIClient or a test fake with the same surface
 var _config: Dictionary
 var _busy := false
@@ -45,30 +44,9 @@ static func scene_text(ev: Dictionary, state: GameState, data: DataRepository) -
 			return line
 	return "[missing scene: %s]" % id
 
-func parse_player_text(text: String, report: TickReport, state: GameState,
-		data: DataRepository, cb: Callable) -> void:
-	if _busy:
-		cb.call({"ok": false, "error": "voicer busy", "actions": [],
-			"court_reaction": {}, "degraded": true})
-		return
-	_busy = true
-	var p := PromptBuilder.parse_prompts(text, report, state, data)
-	client.completed.connect(func(ok: bool, raw: String):
-		_busy = false
-		if not ok:
-			cb.call({"ok": false, "error": "couriers unavailable", "actions": [],
-				"court_reaction": {}, "degraded": true})
-			return
-		var out := ResponseValidator.parse(raw, data)
-		out["degraded"] = false
-		cb.call(out),
-		CONNECT_ONE_SHOT)
-	client.request_completion(p["system"], p["user"],
-		String(_config["model_parse"]), true)
-
 ## The two-part order call: one request returns the
-## speaker's narrative and the impacts. Busy or failing degrades exactly as
-## the parse does — no state moves without a validated reply.
+## speaker's narrative and the impacts. Busy or failing degrades — no state
+## moves without a validated reply.
 func order(text: String, speaker_id: String, report: TickReport, state: GameState,
 		data: DataRepository, cb: Callable) -> void:
 	if _busy:

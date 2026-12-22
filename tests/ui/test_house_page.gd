@@ -343,6 +343,25 @@ func test_the_newest_six_entries_stand_newest_first() -> void:
 	assert_eq(told[5][1], "regard −2 · Spring III, Year 1")
 
 
+## Pay and withheld dues come every month: each takes one row, its newest, so
+## the page still tells what the king did (ECONOMY_SYSTEM.md §9).
+func test_monthly_pay_and_dues_take_one_row_each() -> void:
+	var p := await _panel()
+	session.fixture(func(s: GameState) -> void:
+		var data := session.kernel.data
+		s.tick = 1
+		HouseContract.remember(data, s, HOUSE, -10, Msg.make("house.reason.pressed", {"gold": 90}))
+		for i in 8:
+			s.tick = i + 2
+			HouseContract.log_line(data, s, HOUSE, "dues", 3, Msg.make("house.reason.withheld", {"gold": 3, "regard_signed": -5}))
+			HouseContract.log_line(data, s, HOUSE, "pay", -20 - i, Msg.make("house.reason.paid_men", {"gold": 20 + i})))
+	p.show_house(HOUSE)
+	await wait_process_frames(1)
+	var told := _log(p)
+	assert_eq(told.map(func(row: Array) -> String: return row[0]), ["paid its men 27 gold",
+		"withheld dues of 3 gold (regard −5)", "pressed for 90 gold of unpaid dues"])
+
+
 func test_nothing_owed_greys_both_orders() -> void:
 	var p := await _panel()
 	p.show_house(HOUSE)

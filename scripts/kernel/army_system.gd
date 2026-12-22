@@ -77,13 +77,6 @@ static func personnel_by_arm(repo: DataRepository, state: GameState, realm: Stri
 	return counts
 
 
-## The men able to fight: `heads` less the wounded, the dead and the deserted
-## of a regiment's state `st` (a state with no `dead` or `deserted`, an old
-## save's, has none), never below 0.
-## The pack's headcount is immutable, so the dead are a count beside it.
-static func fit_heads(heads: int, st: Dictionary) -> int:
-	return maxi(0, heads - maxi(0, int(st.get("wounded", 0))) - maxi(0, int(st.get("dead", 0))) - maxi(0, int(st.get("deserted", 0))) - maxi(0, int(st.get("captured_current", 0))))
-
 ## A regiment's STRENGTH: its fit men (headcount less the wounded, the dead and the deserted)
 ## per mille of its headcount — what its WAR ROOM piece shows (full, depleted,
 ## remnant: WarFolio.figures). A regiment that is not the player's has no state and
