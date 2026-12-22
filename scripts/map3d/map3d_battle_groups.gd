@@ -75,8 +75,6 @@ static func build(repo: DataRepository, reg: Dictionary, sampled: Dictionary, st
 	return piece
 
 
-
-
 ## Where an ordinary piece's figures stand as drawn, [{xz, yaw}] in figure order; [] for one never seated.
 static func starts_of(old: Map3DPiece) -> Array:
 	if old == null or old.seat.key.is_empty() or old.in_battle():

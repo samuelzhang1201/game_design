@@ -133,8 +133,6 @@ static func notice_text(state: String, map_id: String) -> String:
 	return String(NOTICES.get(state, NOTICES["bad"])) % map_id
 
 
-
-
 ## Two map3d_world metas describe the same world (JSON turns 2560 into 2560.0).
 static func same_meta(a: Dictionary, b: Dictionary) -> bool:
 	for key: String in ["m_per_px", "sea_y"]:
