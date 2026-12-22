@@ -23,7 +23,8 @@ const SECOND_WAVE_BY_DAY := 610
 const GUILD_GOLD := 2000
 ## The gold a house lends the crown against a manor.
 const HOUSE_GOLD := 2000
-## The purse the test gives that house: well above its hoard.
+## The purse the test gives that house: well above what it keeps back when it
+## lends (house_lend_months).
 const HOUSE_PURSE := 100000
 ## The month both loans are taken, the month the first is repaid, and the
 ## month the second falls due (loan_term_months after it is taken).
@@ -121,8 +122,8 @@ func test_a_loan_repaid_on_time_and_a_loan_defaulted() -> void:
 	gut.p("the guilds lend %d against %s" % [guild_gold, tariff["security"]])
 	assert_eq(_borrow(k, CrownLoans.GUILDS, guild_gold, tariff["security"]), Msg.ok())
 	var guild_loan := int((k.state.loans.back() as Dictionary)["id"])
-	# Only a house takes a manor. A house's purse holds little above its
-	# hoard on seed 44, so the test fills one house's purse to HOUSE_PURSE.
+	# Only a house takes a manor. No house of seed 44 can lend HOUSE_GOLD as
+	# early as BORROW_IN, so the test fills one house's purse to HOUSE_PURSE.
 	var house := _lending_house(k.state)
 	_run(k, &"fixture", [func(st: GameState) -> void: st.houses[house]["purse"] = HOUSE_PURSE])
 	assert_gte(CrownLoans.can_lend(repo, k.state, house), HOUSE_GOLD)
