@@ -6,13 +6,13 @@ tax_income,1,
 admin_capacity,1,
 legitimacy,1,
 unrest,-1,
-grain,1,the CIVIL pool in whole gold (spec 2026-09-14 §5); the key stays grain
+grain,1,the CIVIL pool in whole gold; the key stays grain
 strategic,1,
 army_quality,1,
 church_opinion,1,
 peasant_contentment,1,
 road_income_bonus,1,
 grain_ration,0,
-lord_gold,1,"the lord's own purse (2026-09-14): the player house's gold, apart from the crown's treasury"
+lord_gold,1,"the lord's own purse: the player house's gold, apart from the crown's treasury"
 lord_strategic,1,the lord's own strategic goods
 lord_civil,1,the lord's own civil goods
