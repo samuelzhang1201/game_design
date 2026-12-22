@@ -1,5 +1,5 @@
 kind,label,months,public,wounds_permille,morale,supply_loss_permille,pace_permille,ink,yield_permille,goods,unrest,contentment,notes
-Disease,plague,12,1,15,0,0,1000,plague,1000,,0,0,first draft (spec 2026-10-07-war-room-p2-tactical-layer §2.2): months a seeded hazard lasts (0 never ends of itself); public 1 = known abroad; wounds_permille of a crown regiment's fit heads a month while it stands in it; morale a month; supply_loss_permille once on a supply line through it; pace_permille on a march through it; ink the war room's hatch
+Disease,plague,12,1,15,0,0,1000,plague,1000,,0,0,months a seeded hazard lasts (0 never ends of itself); public 1 = known abroad; wounds_permille of a crown regiment's fit heads a month while it stands in it; morale a month; supply_loss_permille once on a supply line through it; pace_permille on a march through it; ink the war room's hatch
 Rebels,rebels,24,0,0,-3,50,1000,unrest,1000,,0,0,
 Invasion,raiders,6,0,0,-2,80,1000,unrest,1000,,0,0,
 Flood,flood,3,1,0,0,0,600,water,1000,,0,0,
@@ -8,5 +8,5 @@ Eruption,eruption,6,1,0,0,0,700,rock,1000,,0,0,
 Fault,fault line,0,1,0,0,0,1000,none,1000,,0,0,"geology: no effect, its name in the fine print"
 Tsunami,old tsunami,0,1,0,0,0,1000,none,1000,,0,0,history: no effect
 Proselytism,preaching,0,0,0,0,0,1000,none,1000,,0,0,the religion system's (post-MVP): no military effect
-Raided,raided land,2,1,0,-2,100,800,unrest,1000,,0,0,"spec 2026-10-07-enemy-ai-and-battle §5.3 (RaidSystem): a manor a host has plundered, from its first take; public (the crown knows its land is raided); no wounds, morale a month, a supply line through it loses its share, a march through it drags (Default, Task 10)"
+Raided,raided land,2,1,0,-2,100,800,unrest,1000,,0,0,"RaidSystem: a manor a host has plundered, from its first take; public (the crown knows its land is raided); no wounds, morale a month, a supply line through it loses its share, a march through it drags"
 Dearth,lean year,8,1,0,0,0,1000,none,250,grain|cattle|sheep,1.5,-1.5,"PROLOGUE_ACTS.md §3.4: the hungry year, laid by the hazard op over the player realm's manors whose chief good is one of goods; yield_permille of that good while it lasts; unrest and contentment the realm's toll a month (all kinds; 0 none); months 8 from month 1 ends it at the harvest"
