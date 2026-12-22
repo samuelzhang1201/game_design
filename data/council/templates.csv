@@ -120,6 +120,7 @@ event_c0_03a_take_offer,,"The offer is accepted in a corridor, without paper. Qu
 event_c0_03a_go_around,,"A crown clerk rides for the valley at first light. Quill learns of it from a groom, which is precisely the point, and precisely the cost."
 event_c0_04s_hear_him,,"He talks for an hour and never once asks for anything. When he has finished, the ledger is still lying between you."
 event_c0_04s_hold_him,,"The safe conduct is torn up in front of him. He goes down to the cells without a word, and the Chaplain follows as far as the stair."
+event_c0_04s_hold_him_by_law,,"The safe conduct is torn up in front of him and the statute is read to him instead. Nobody at court looks up; it is the law you gave them. He goes down to the cells without a word, and by the end of the week the valley knows which law it was."
 event_c0_04a_spare_the_hall,,No door in Wickleby is broken that week. Quill takes the hunt instead of the hanging and finds it the better bargain.
 event_c0_04a_seal_the_town,,Spears go up at both ends of the Wickleby road. Whoever paid for the knife sleeps soundly; the millers do not.
 event_c0_05_confront,,The book goes round the table in a silence you can hear. The Chancellor says the word 'context' twice and is not helped by it.
@@ -134,17 +135,18 @@ event_c0_06p_split,,"Two sets of keys are cut. The Steward signs for hers in fro
 event_c0_06m_show_me,,"She turns the thin book round so that you can read it, puts one finger on a name, and sends for the map."
 event_c0_06m_see_to_it,,"She has the order written before you have finished the sentence: timber and stone from your own stores, and a month's work for the masons."
 event_c0_06m_later,,"She closes the thin book and takes it away with her. It will say the same thing next month, she remarks, only later in the year."
-event_c0_07_lend,,"Six thousand out of the stores, carted down the Louthton in the worst week of the year and handed out in the mill yards. They will not forget who sent it, one way or the other."
-event_c0_07_sell,,They buy what they can. The crown is nine hundred gold richer and the valley has learned what kind of crown it is.
-event_c0_07_refuse,,"The stores stay shut. The letter is not answered, and the Chaplain preaches on it, at length, on Sunday."
+event_c0_07_lend,,"Six thousand out of the stores, carted down the Louthton in the worst week of the year and handed out in the mill yards. The decree rides ahead of the carts, one rider to a province, and the stores stand open in each from the hour he gets there. They will not forget who sent it, one way or the other."
+event_c0_07_sell,,"A rider goes to every province with the law, which is that corn has a price. They buy what they can. The crown is nine hundred gold richer and the valley has learned what kind of crown it is."
+event_c0_07_refuse,,"The stores stay shut, and a rider goes to every province to put its tables on the ration. That is the only answer the letter gets, and the Chaplain preaches on it, at length, on Sunday."
 event_c0_08_grant,,"The seal goes on in open court. In the valley they read the charter aloud in the mill yard twice over, for the ones who missed it."
 event_c0_08_grant_tithe,,"A charter with a tenth on it. They take the bargain, and the Steward notes with approval that they haggled first."
 event_c0_08_deny,,The petition is refused with courtesy. Two hundred and eleven marks go back down the road unanswered.
 event_c0_08s_release,,"He walks out of the cells and into the audience chamber in the same hour, and signs the charter with a hand that is not entirely steady."
 event_c0_08s_keep,,Nothing is granted and nothing is taken. He goes on writing his list by the window and the valley goes on reading its own silence.
 event_c0_08s_try_him,,"The trial is short and lawful, which is the worst that can be said for it. The Chaplain is not in the hall."
-event_c0_09_accept,,The coffer is carried in and the betrothal is sealed. Your cousin says all the right words in the right order and does not look at you once.
-event_c0_09_accept_told,,"The coffer is carried in and the betrothal is sealed. Your cousin looks at you the whole time. When it is done she says that she told you what became of her dowry because you asked, and that she sees now what you wanted the figure for."
+event_c0_08s_try_him_by_law,,"The trial takes a morning. Under the justice you have decreed there is nothing in it to argue, and nobody at court argues. In the valley they count the marks on the petition again, and wonder how many of them the same law would reach. The Chaplain is not in the hall."
+event_c0_09_accept,,"The coffer is carried in and the betrothal is sealed. Your cousin says all the right words in the right order and does not look at you once. She is gone before the week is out, on the north road, in the envoy's company."
+event_c0_09_accept_told,,"The coffer is carried in and the betrothal is sealed. Your cousin looks at you the whole time. When it is done she says that she told you what became of her dowry because you asked, and that she sees now what you wanted the figure for. She is gone before the week is out, on the north road, in the envoy's company."
 event_c0_09_refuse,,"The envoy takes the refusal beautifully, as she takes everything, and the coffer goes back north unopened."
 event_c0_09_turn_it,,"You sign the treaty, and then you ask about the sickle. Envoy Kolev's face does not move, and the grain road north closes that month."
 event_c0_10_march,,The Marshal takes three thousand gold and four days. The carts move on the fifth; the spearmen at the gate were not paid enough to be there.

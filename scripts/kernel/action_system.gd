@@ -963,7 +963,7 @@ func _house_members(state: GameState, family: String) -> Array:
 			out.append(c)
 	return out
 
-func _apply(state: GameState, effects: Array, metric: String, delta: float, reason: Variant) -> void:
+static func _apply(state: GameState, effects: Array, metric: String, delta: float, reason: Variant) -> void:
 	state.metrics[metric] = state.metrics[metric] + delta
 	effects.append({"metric": metric, "delta": delta, "reason": reason})
 
@@ -1006,41 +1006,50 @@ func _send_supply(state: GameState, effects: Array, code: String, order: Diction
 	_courier_fee(state, effects, c, to_town)
 	return c
 
-## LAW_SET: the law's own gold and cost ops, the decree and its couriers
-## (LawSystem.decree), one ordinary fee a courier as one ledger line, and a
-## "law" line saying how many ride and how long the last takes. Returns the
-## params the opinion drift reads: a range law's `delta` (new − old) beside
-## the law and value, so its signature variant knows the direction. A
-## re-send changes no law: it pays neither the law's gold nor its cost
-## ops, and its drift params match no variant but the blank, drift-free row.
+## LAW_SET: `send_decree` and a "law" line saying how many ride and how long the
+## last takes. Returns the params the opinion drift reads: a range law's `delta`
+## (new − old) beside the law and value, so its signature variant knows the
+## direction. A re-send's params match no variant but the blank, drift-free row.
 func _decree(state: GameState, effects: Array, req: ActionRequest) -> Dictionary:
 	var law := str(req.params["law"])
-	var value := LawSystem.canonical(data, law, req.params["value"])
-	var d := LawSystem.def(data, law)
-	var label := String(d["label"])
-	var was := LawSystem.decreed(data, state, law)
-	var again := LawSystem.is_resend(data, state, law, value)
-	if int(d["gold_cost"]) > 0 and not again:
-		_apply(state, effects, "treasury", -float(int(d["gold_cost"])), Msg.make("outcome.decree.cost", {"law": law}))
-	if String(d["cost_ops"]) != "" and not again:
-		effects.append_array(EventEffects.apply(String(d["cost_ops"]), state, data,
+	var sent := send_decree(data, state, law, LawSystem.canonical(data, law, req.params["value"]))
+	effects.append_array(sent["paid"])
+	effects.append({"metric": "law", "delta": 0.0, "reason": sent["reason"]})
+	if bool(sent["again"]):
+		return {"law": law, "resend": 1}
+	var out := {"law": law, "value": String(sent["value"])}
+	if String(LawSystem.def(data, law)["kind"]) == "range":
+		out["delta"] = int(String(sent["value"])) - int(String(sent["was"]))
+	return out
+
+## Decree `law` to `value` (one of its values) and pay for it: the law's own gold
+## and cost ops, the decree and its couriers (LawSystem.decree), and one ordinary
+## fee a courier as one ledger line. The one way a decree is sent, for LAW_SET and
+## for an event's `decree` op; the order's own row (order_costs.csv) is its
+## caller's to charge. Where the value already stands the law does not change, so
+## neither its gold nor its cost ops are paid. {paid: the ledger lines, value,
+## was, again: a re-send to the places it missed, couriers, days: the last ride's,
+## reason: the line that says so}.
+static func send_decree(repo: DataRepository, state: GameState, law: String, value: String) -> Dictionary:
+	var d := LawSystem.def(repo, law)
+	var was := LawSystem.decreed(repo, state, law)
+	var again := LawSystem.is_resend(repo, state, law, value)
+	var paid: Array = []
+	if int(d["gold_cost"]) > 0 and was != value:
+		_apply(state, paid, "treasury", -float(int(d["gold_cost"])), Msg.make("outcome.decree.cost", {"law": law}))
+	if String(d["cost_ops"]) != "" and was != value:
+		paid.append_array(EventEffects.apply(String(d["cost_ops"]), state, repo,
 			Msg.make("outcome.decree.cost", {"law": law}), DataRepository.ops_line(d, "cost_ops")))
-	var sent := LawSystem.decree(data, state, law, value)
+	var sent := LawSystem.decree(repo, state, law, value)
 	var n := sent.size()
-	_apply(state, effects, "treasury", -float(n * CourierSystem.fee_gold(data, CourierSystem.ORDINARY)),
+	_apply(state, paid, "treasury", -float(n * CourierSystem.fee_gold(repo, CourierSystem.ORDINARY)),
 		Msg.make("outcome.decree.couriers", {"n": n, "law": law}))
 	var last := 0
 	for c: Dictionary in sent:
-		last = maxi(last, CourierSystem.days_left(data, state, c))
-	effects.append({"metric": "law", "delta": 0.0, "reason": Msg.make(
-		"law.reason.sent_again" if again else "law.reason.decreed", {"law_label": law, "value_word_lower": value,
-			"n": n, "days": Msg.make("words.days", {"n": last})})})
-	if again:
-		return {"law": law, "resend": 1}
-	var out := {"law": law, "value": value}
-	if String(d["kind"]) == "range":
-		out["delta"] = int(value) - int(was)
-	return out
+		last = maxi(last, CourierSystem.days_left(repo, state, c))
+	return {"paid": paid, "value": value, "was": was, "again": again, "couriers": n, "days": last,
+		"reason": Msg.make("law.reason.sent_again" if again else "law.reason.decreed", {"law_label": law,
+			"value_word_lower": value, "n": n, "days": Msg.make("words.days", {"n": last})})}
 
 ## A supply courier's fee and the army line saying when he gets there.
 func _courier_fee(state: GameState, effects: Array, c: Dictionary, what: Variant) -> void:

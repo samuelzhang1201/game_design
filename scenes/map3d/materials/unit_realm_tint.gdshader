@@ -19,6 +19,10 @@ uniform float shade_max = 2.0;
 uniform float cloth_roughness : hint_range(0.0, 1.0) = 0.85;
 instance uniform vec4 realm_tint : source_color = vec4(1.0);
 
+void vertex() {
+	POSITION = figure_front_position((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, PROJECTION_MATRIX, 0.01);
+}
+
 void fragment() {
 	vec3 base = texture(albedo_atlas, UV).rgb;
 	float shade = dot(base, vec3(0.2126, 0.7152, 0.0722)) / tunic_luminance;
@@ -29,5 +33,4 @@ void fragment() {
 	NORMAL_MAP = texture(normal_atlas, UV).rgb;
 	ALPHA = texture(tunic_mask, UV).r;
 	EMISSION = figure_rim_light(VERTEX, NORMAL, VIEW_MATRIX);
-	DEPTH = figure_front_depth(VERTEX, PROJECTION_MATRIX, FRAGCOORD.z, 0.01);
 }

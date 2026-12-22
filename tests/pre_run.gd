@@ -5,6 +5,9 @@ extends GutHookScript
 
 const RunDir := preload("res://tests/run_dir.gd")
 
+## Every scene a test has put in the tree, by its path, held until the run ends.
+static var _scenes := {}
+
 
 func run() -> void:
 	# the suite runs at high quality
@@ -20,6 +23,7 @@ func run() -> void:
 	GameShell.stepwise_overlays = false
 	GameSettings.path = RunDir.dir("suite").path_join("test_settings.cfg")
 	gut.end_script.connect(free_finished)
+	gut.get_tree().node_added.connect(hold_scene)
 
 
 ## Frees the test file that has just finished, at the end of the frame. GUT
@@ -33,3 +37,12 @@ func free_finished() -> void:
 	var finished: Variant = gut.get_current_script_object()   # untyped: it may be freed already
 	if is_instance_valid(finished):
 		(finished as Object).free.call_deferred()
+
+
+## Holds the scene `node` was made from, and with it the art the scene names. Nothing else does once
+## a test has freed its view, so the next test's `load` would read it all from the disk again
+## (the war room: over a second).
+func hold_scene(node: Node) -> void:
+	var path := node.scene_file_path
+	if not path.is_empty() and not _scenes.has(path):
+		_scenes[path] = load(path)

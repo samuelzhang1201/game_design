@@ -48,11 +48,19 @@ class SelectionTests(unittest.TestCase):
                          set(selector.functional_categories()))
 
     def test_expensive_files_require_explicit_opt_in_even_when_changed(self):
-        for category in ['simulation', 'gameplay']:
-            path = self.catalog[category][0]
-            self.assertEqual(self.select(path)['categories'], ['source-scan'])
-            self.assertIn(category, self.select(path, include=[category])['categories'])
+        path = self.catalog['simulation'][0]
+        self.assertEqual(self.select(path)['categories'], ['source-scan'])
+        self.assertIn('simulation', self.select(path, include=['simulation'])['categories'])
         self.assertNotIn('tests/kernel/test_determinism.gd', self.select('scripts/kernel/tick_engine.gd')['files'])
+
+    def test_a_change_to_the_rules_plays_the_campaign_scenarios(self):
+        for path in ['scripts/kernel/battle_groups.gd', 'scripts/kernel/house_levies.gd', 'data/battle/balance.csv']:
+            self.assertIn('gameplay', self.select(path)['categories'], path)
+        for path in ['scripts/ui/top_bar.gd', 'scripts/map3d/map3d_view.gd']:
+            self.assertNotIn('gameplay', self.select(path)['categories'], path)
+
+    def test_a_change_that_runs_every_category_fits_the_jobs_that_run_at_once(self):
+        self.assertLessEqual(len(self.select('scripts/kernel/tick_engine.gd')['matrix']['include']), 20)
 
     def test_campaign_scenarios_are_classified_by_content_not_kernel_folder(self):
         for name in ['army_clearance', 'raid', 'siege', 'invasion_end_to_end', 'sighting_invasion']:

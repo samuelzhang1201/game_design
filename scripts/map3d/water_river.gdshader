@@ -37,7 +37,7 @@ uniform float flow_m_s = 0.8;
 uniform float px_per_dist = 0.001;
 uniform float min_px = 1.5;
 // The floor grows with the river: at
-// the opening zoom a screen px is ~25 m and most courses are narrower, so
+// ~24 km a screen px is ~25 m and most courses are narrower, so
 // under one floor every one would draw the same, source to mouth. A river of floor_ref_m
 // gets min_px; the floor scales as (width / floor_ref_m)^floor_gamma, held
 // within floor_lo..floor_hi of min_px, so a main river reads broad and its
