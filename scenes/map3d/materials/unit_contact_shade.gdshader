@@ -9,9 +9,12 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabl
 uniform sampler2D patch : source_color, filter_linear_mipmap, repeat_disable;
 uniform float over_m = 6.0;
 
+void vertex() {
+	POSITION = figure_front_position((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, PROJECTION_MATRIX, over_m - figure_pull);
+}
+
 void fragment() {
 	vec4 px = texture(patch, UV);
 	ALBEDO = px.rgb;
 	ALPHA = px.a;
-	DEPTH = figure_front_depth(VERTEX, PROJECTION_MATRIX, FRAGCOORD.z, over_m - figure_pull);
 }

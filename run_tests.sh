@@ -6,7 +6,7 @@ set -e
 # Default: functional categories affected by the diff against origin/main.
 # --base REF, --include CATEGORY: select a diff, explicitly adding requested suites.
 # --category CATEGORY / --test tests/...gd: run an explicit category or file.
-# --fast: all functional kernel categories and ledger3d (no campaign replay).
+# --fast: the kernel categories and ledger3d, without the played scenarios (gameplay) and campaigns (simulation).
 if [ "${1:-}" = --fast ]; then
   shift
   set -- --category kernel-core --category kernel-economy --category kernel-military --category ledger3d "$@"
