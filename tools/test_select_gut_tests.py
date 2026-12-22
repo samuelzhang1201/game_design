@@ -286,7 +286,8 @@ class SelectionTests(unittest.TestCase):
             fake = Path(tmp, 'godot')
             fake.write_text("#!/usr/bin/env python3\nimport os, sys\nassert os.environ['CC_FORCE_OFFLINE'] == '1'\nif '--import' in sys.argv: sys.exit(0)\nif 'tools/parse_all.gd' in sys.argv: print('parse_all: 1 scripts compile'); sys.exit(0)\nfiles = next(arg for arg in sys.argv if arg.startswith('-gtest=')).split('=', 1)[1].split(',')\nassert files\nprint('Scripts', len(files))\nsys.exit(int(os.environ['FAKE_EXIT']))\n")
             fake.chmod(0o755)
-            for batch, code in [(1, 0), (2, 0), (3, 0), (4, 0), (4, 3)]:
+            last = json.loads(Path('tests/categories.json').read_text())['categories']['kernel-military']['ci_batches']
+            for batch, code in [*((n, 0) for n in range(1, last + 1)), (last, 3)]:
                 result = subprocess.run(['./run_tests.sh', '--category', 'kernel-military',
                                          '--batch', str(batch)], capture_output=True, text=True,
                     env={**os.environ, 'GODOT': str(fake), 'FAKE_EXIT': str(code)})
