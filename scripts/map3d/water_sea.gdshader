@@ -25,6 +25,7 @@ render_mode blend_mix, depth_draw_never, cull_back, shadows_disabled;
 // The water's maths, shared with the rivers' mouths.
 #include "res://scripts/map3d/water_sea.gdshaderinc"
 
+global uniform vec4 daylight : source_color;
 uniform sampler2D sea_distance : filter_linear, repeat_disable;
 uniform vec2 pack_origin = vec2(0.0);
 uniform vec2 pack_px = vec2(2560.0, 929.0);
@@ -165,6 +166,7 @@ void fragment() {
 		vec4(roughness, nat_roughness, specular, nat_specular), albedo, emission, rough, spec);
 	ALBEDO = albedo;
 	EMISSION = emission;
+	EMISSION *= daylight.rgb;
 	ROUGHNESS = rough;
 	SPECULAR = spec;
 	// the ground under this pixel (the sea is drawn only where the plane is in

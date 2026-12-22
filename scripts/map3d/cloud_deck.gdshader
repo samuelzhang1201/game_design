@@ -16,6 +16,7 @@ uniform sampler2D shape : source_color, filter_linear_mipmap, repeat_disable;
 uniform float opacity = 0.6;
 uniform float near_fade_m = 6000.0;
 uniform float near_fade_start_ratio = 0.3;
+global uniform vec4 daylight : source_color;
 uniform float emission_share = 0.0;
 // a cloud over bad weather (COLOR.r, Map3DLayerClouds) is this slate grey
 uniform vec4 storm_color : source_color = vec4(0.36, 0.39, 0.42, 1.0);
@@ -38,6 +39,6 @@ void fragment() {
 	// wholly the storm's grey from an overcast of storm_full up: the deck is lit
 	// ~3x by the sun and sky, so any white left in the mix reads white again
 	ALBEDO = mix(vec3(0.97), storm_color.rgb, smoothstep(0.0, storm_full, COLOR.r));
-	EMISSION = ALBEDO * emission_share;
+	EMISSION = ALBEDO * emission_share * daylight.rgb;
 	ALPHA = a * opacity * smoothstep(near_fade_m * near_fade_start_ratio, near_fade_m, dist);
 }

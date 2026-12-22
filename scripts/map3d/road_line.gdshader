@@ -5,8 +5,8 @@
 // road still reads as a track). The surface is the texture laid in metres
 // along the road (UV.x, arc length) and across it, lit like the ground; it
 // fades to the flat palette colour as a screen px grows past `near_mpp` ..
-// `far_mpp` metres, where the stones are smaller than a pixel (unlit there:
-// a flat track). The sides
+// `far_mpp` metres, where the stones are smaller than a pixel, `far_gain` of it, for it is
+// lit there too: a road lies in the same sun, shadow and night as its ground. The sides
 // fray by the texture's own height so a road's edge is worn, not ruled
 // (read by width and fade). Past the road's own edge the ribbon runs
 // on `shoulder` times as wide as a worn verge: trodden earth
@@ -14,7 +14,7 @@
 // nothing, so the ground grades into the road instead of meeting it at a
 // line.
 shader_type spatial;
-render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode blend_mix, cull_disabled, depth_draw_never;
 
 uniform vec4 colour : source_color = vec4(0.61, 0.5, 0.35, 0.9);
 uniform sampler2D surface : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -34,6 +34,7 @@ uniform vec4 shoulder_colour : source_color = vec4(0.45, 0.4, 0.27, 1.0);
 uniform float tile_m = 6.0;
 uniform float near_mpp = 0.4;
 uniform float far_mpp = 1.6;
+uniform float far_gain = 0.5;
 // Far-zoom denoise: a line fades out
 // between hide_from_m and hide_to_m from the camera (trails; the roads keep
 // the defaults, which never hide).
@@ -67,9 +68,6 @@ void fragment() {
 	vec2 uv = vec2(v_arc, v_across) / tile_m;
 	vec4 alb = has_surface ? texture(surface, uv) : vec4(colour.rgb, 0.5);
 	vec4 nrm = has_surface ? texture(surface_nrm, uv) : vec4(0.5, 0.5, 1.0, 0.85);
-	// Far away the road is the palette colour, unlit
-	// (the lit flat colour reads near-white through the
-	// tonemap): it goes out as emission, the lit texture fades out.
 	// t: 0 on the centreline, 1 at the ribbon's side; the road ends at r
 	float r = 1.0 / max(shoulder, 1.0);
 	float t = abs(UV.y * 2.0 - 1.0);
@@ -78,8 +76,7 @@ void fragment() {
 	float core = smoothstep(0.0, edge_soft, edge);
 	float verge = r < 1.0 ? smoothstep(0.0, 1.0, (1.0 - t) / (1.0 - r)) : 0.0;
 	verge = min(verge, 1.0) * shoulder_alpha * shoulder_colour.a;
-	ALBEDO = mix(shoulder_colour.rgb, alb.rgb * surface_tint, core) * (1.0 - v_far);
-	EMISSION = mix(shoulder_colour.rgb, colour.rgb, core) * v_far;
+	ALBEDO = mix(shoulder_colour.rgb, mix(alb.rgb * surface_tint, colour.rgb * far_gain, v_far), core);
 	NORMAL_MAP = nrm.rgb;
 	NORMAL_MAP_DEPTH = core * (1.0 - v_far);
 	ROUGHNESS = mix(nrm.a, 0.9, v_far);

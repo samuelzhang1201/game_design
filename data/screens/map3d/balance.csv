@@ -88,8 +88,8 @@ map3d_river_mouth_extend_w,1.0,"3D MAP rivers: the bake clips a river to the lan
 map3d_river_terrain_clear_m,3.0,"3D MAP rivers: the least a river's water plane must sit above the real terrain at its centre and both edges (Map3DRivers.clear_terrain) — measured on knutshambe (a steep tributary joined to ashboury): its own right edge read -0.38m of clearance at one sampled point even though its centreline read +3.25m, so the carved riverbed's ground showed through as a flat, hard-edged, unrippled patch inside the water"
 map_ruler_tick_min_px,100.0,MEASUREMENT ruler: ticks sit on the 1-2-5 step no closer than this many screen px
 map3d_road_step_m,25.0,"3D MAP roads: roads and trails are resampled to a point every this many metres — a road is now drawn at its real width up close, and at the borders' 150 m it cut into the relief between its samples"
-map3d_road_width_m,38.0,"3D MAP roads: a road's width in metres (trails stay 16 so the hierarchy reads), drawn wider than life as the rivers are (a 7 m road is 2-3 px at the closest zoom, ~3 m a px); the ribbon is this wide, or map3d_road_width_px on screen when that is wider (far away)"
-map3d_trail_width_m,16.0,3D MAP roads: a trail's width in metres (wider than life like the roads')
+map3d_road_width_m,18.0,"3D MAP roads: a road's width in metres (trails stay 16 so the hierarchy reads), drawn wider than life as the rivers are (a 7 m road is 2-3 px at the closest zoom, ~3 m a px); the ribbon is this wide, or map3d_road_width_px on screen when that is wider (far away)"
+map3d_trail_width_m,9.0,3D MAP roads: a trail's width in metres (wider than life like the roads')
 map3d_bridge_abut_m,12.0,3D MAP bridges (a road crossing a river is a bridge): the span runs this far onto each bank past the water
 map3d_bridge_clear_m,5.0,3D MAP bridges: the crown stands at least this high over the water...
 map3d_bridge_clear_per_width,0.05,"3D MAP bridges: ...plus this share of the river's width, so a wide river gets a higher bridge"
@@ -107,9 +107,9 @@ map3d_bridge_tile_m,10.0,3D MAP bridges: metres per repeat of the stone texture 
 map3d_bridge_end_over_water_m,0.5,"3D MAP bridges: a deck end stands at least this far over the drawn water line, even where the carved bank lies lower"
 map3d_bridge_max_drop_m,15.0,"3D MAP bridges: no bridge whose two ends lie more than this far apart in height — one on a cliff top, one at its foot, where the deck stood on a curtain of masonry down the cliff; the road keeps to the ground"
 map3d_house_view_m,9000,3D MAP houses: a settlement farther than this from the camera is not instanced at all — not culled after the fact
-map3d_close_effects_m,8000,"3D MAP: with the camera nearer its target than this a tier wears its own msaa / screen_aa / ssao; farther out its far_msaa / far_screen_aa / far_ssao (graphics_quality.csv, blank = the same) — at the opening view MSAA 4x and SSAO cost ~9 ms on high and matched shots showed nothing"
-map3d_house_shadow_m,3000,"3D MAP houses: a settlement within this of the camera's target casts its houses' shadows; past it they stand in the type's unshadowed MultiMesh — every house in map3d_house_view_m drawn into every shadow cascade is over half the geometry drawn, and past it a house is a few px tall"
-map3d_house_shadow_view_m,4000,"3D MAP houses: with the camera farther than this from its target no house casts a shadow at all (a house there is a few px tall, its shadow about one); crossing it rebuilds the clusters once"
+map3d_close_effects_m,0,"3D MAP: with the camera nearer its target than this a tier wears its own msaa / screen_aa / ssao; farther out its far_msaa / far_screen_aa / far_ssao (graphics_quality.csv, blank = the same). 0: the far ones at every distance, so high draws SMAA and no SSAO, which halves its near frame, and ultra keeps MSAA and SSAO; the war room reads the near ones"
+map3d_house_shadow_m,7000,"3D MAP houses: a settlement within this of the camera's target casts its houses' shadows; past it they stand in the type's unshadowed MultiMesh — every house in map3d_house_view_m drawn into every shadow cascade is over half the geometry drawn, and past it a house is a few px tall"
+map3d_house_shadow_view_m,9000,"3D MAP houses: with the camera farther than this from its target no house casts a shadow at all (a house there is a few px tall, its shadow about one); crossing it rebuilds the clusters once"
 map3d_tree_on,1,"3D MAP woods: 1 draws the bake's tree clumps (tools/map3d/bake_trees.py, Map3DLayerTrees), 0 leaves the ground bare"
 map3d_tree_density,1.0,"3D MAP woods: the share of the baked clumps drawn, times graphics_quality.csv tree_density — thinned EVENLY over the ground (Map3DGeometry.thin_rank over map3d_tree_thin_cell_m squares), never in random holes"
 map3d_tree_chunk_m,2000,"3D MAP woods: the side of one square of clumps, metres — one MultiMesh per square, kind, variant and level of detail, shown by Godot's own visibility range from the camera"
@@ -287,3 +287,6 @@ map3d_parley_groan_db,0,"Parley sound (view-only, GROAN): the crown's line groan
 map3d_sward_yard_m,4,"3D MAP blades (#644): no grass this many metres past a house's own half width, in the country"
 map3d_sward_yard_paved_m,9,"3D MAP blades (#644): the same where the ground is paved (map3d_settlements apron brick): a town's lanes and yards stay bare"
 map3d_sward_bank_m,5,"3D MAP blades (#644): no grass this many metres past a river's edge"
+map3d_sky_turn_s,150,"3D MAP: real seconds the map's sky takes for its 24 hours at the day's pace, at every game speed (Map3DDaylight): a game day is 8 s or fewer, and a sun that rose and set with it would flash"
+map3d_sky_night_pace,2,"3D MAP: how many times faster than the day the hours of the night pass"
+map3d_sky_start_h,8.5,"3D MAP: the hour the map's sky opens on when no view has shown one yet"
