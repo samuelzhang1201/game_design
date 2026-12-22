@@ -6102,7 +6102,7 @@ msgid "data.ledger_action.trade_gold.goods_buy.0.label"
 msgstr "Buy {gold} gold of civil goods"
 
 msgid "data.ledger_action.trade_route.trade_route_set.0.hint"
-msgstr "Stops the tolls only — the kingdom's own relationship is untouched; there is no diplomacy yet."
+msgstr "Stops this route's tolls. That kingdom's standing falls and the guildmaster thinks worse of the crown."
 
 msgid "data.ledger_action.trade_route.trade_route_set.0.label"
 msgstr "Close the route"
