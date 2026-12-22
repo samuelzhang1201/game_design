@@ -120,7 +120,8 @@ func test_effect_ops_are_known_and_of_the_right_arity() -> void:
 	# A colon inside a reason silently truncates downstream (EventEffects
 	# indexes positionally), so wrong arity must fail loud here.
 	var arity := {"metric": 3, "gold": 3, "opinion": 4, "schedule": 3, "flag": 2,
-		"promise": 4, "world": 4, "rel": 5, "attribute": 5, "branch": 2, "leave_court": 3, "clear_flag": 2, "hazard": 2}
+		"promise": 4, "world": 4, "rel": 5, "attribute": 5, "branch": 2, "leave_court": 3, "clear_flag": 2, "hazard": 2,
+		"manor_work": 2, "show_manor": 2, "harvest_works": 2}
 	for c in data.chapter_event_choices:
 		for raw in String(c["effects"]).split(";", false):
 			var op := raw.strip_edges()
@@ -374,10 +375,12 @@ func test_the_chain_keeps_the_seasons_it_says_it_keeps() -> void:
 		if not id.begins_with("c0_"):
 			s.pending_event = {}
 			continue
-		seen.append(id)
-		when[id] = tick
-		var out := sys.apply_choice(String((ev["choices"] as Array)[0]["choice_id"]), s)
-		assert_false(out.is_empty(), id + " would not resolve")
+		while not s.pending_event.is_empty():
+			id = String(s.pending_event["event_id"])
+			seen.append(id)
+			when[id] = tick
+			var out := sys.apply_choice(String((s.pending_event["choices"] as Array)[0]["choice_id"]), s)
+			assert_false(out.is_empty(), id + " would not resolve")
 		if id in ENDINGS:
 			break
 	assert_eq(seen[0], "c0_01")
@@ -413,11 +416,12 @@ func test_the_unobstructed_chain_counts_the_year_in_autumn() -> void:
 		if not id.begins_with("c0_"):
 			s.pending_event = {}
 			continue
-		when[id] = tick
 		# The LAST offered choice: investigate over suppress, revoke the
 		# wardenship over leaving it, and so on down the other side.
-		var choices: Array = ev["choices"]
-		sys.apply_choice(String(choices[choices.size() - 1]["choice_id"]), s)
+		while not s.pending_event.is_empty():
+			when[String(s.pending_event["event_id"])] = tick
+			var choices: Array = s.pending_event["choices"]
+			sys.apply_choice(String(choices[choices.size() - 1]["choice_id"]), s)
 	assert_false(when.has("c0_10"), "the carts were never held")
 	var harvest: int = int(when.get("c0_11h", when.get("c0_11t", 0)))
 	assert_eq(Calendar.season_name(harvest), "Autumn")
@@ -461,7 +465,7 @@ func test_the_ending_follows_the_four_figures() -> void:
 			["c0_path_suppress"], "c0_15"],
 		[{"treasury": 20000.0, "grain": 60000.0, "unrest": 35.0, "peasant_contentment": 60.0},
 			["c0_path_suppress"], "c0_16"],
-		[{"treasury": 20000.0, "grain": 37500.0, "unrest": 0.0, "peasant_contentment": 60.0},
+		[{"treasury": 20000.0, "grain": 39600.0, "unrest": 0.0, "peasant_contentment": 60.0},
 			["c0_path_suppress"], "c0_16"],
 		[{"treasury": 20000.0, "grain": 60000.0, "unrest": 34.0, "peasant_contentment": 60.0},
 			["c0_charter"], "c0_16"],
@@ -550,6 +554,113 @@ func test_the_empty_winter_leaves_tomas_no_fonder_of_the_king() -> void:
 		sys.apply_choice("on", s)
 		assert_has(s.event_state["flags"], "coup_pending", id)
 		assert_eq(int(s.characters["char_duke_tomas"].opinion), before, id)
+
+# --- the Steward's accounts (C0-06M) ----------------------------------------
+
+## A reign whose council has just answered C0-06, standing on C0-06M.
+func __at_the_accounts() -> GameState:
+	var s := SuiteData.campaign(data, 44)
+	s.tick = 5
+	s.event_state["scheduled"] = [{"event_id": "c0_06", "due_tick": 5}]
+	var sys := EventSystem.new(data)
+	assert_eq(String(sys.roll(s)["event_id"]), "c0_06")
+	sys.apply_choice("accept", s)
+	return s
+
+
+## The Steward's book opens behind the Duke's offer, in the same council, and
+## C0-07 keeps its month.
+func test_the_stewards_accounts_open_in_the_same_council() -> void:
+	var s := __at_the_accounts()
+	assert_eq(String(s.pending_event.get("event_id", "")), "c0_06m")
+	assert_eq(s.event_state["scheduled"], [], "taken off the schedule as it opens")
+	EventSystem.new(data).apply_choice("later", s)
+	assert_true(s.pending_event.is_empty())
+	assert_eq(s.event_state["scheduled"], [{"event_id": "c0_07", "due_tick": 6}])
+
+
+## A lost town's news waits behind the accounts, and is still heard that council.
+func test_a_war_beat_opens_behind_the_accounts() -> void:
+	var s := SuiteData.campaign(data, 44)
+	s.tick = 5
+	s.event_state["scheduled"] = [{"event_id": "c0_06", "due_tick": 5}]
+	var sys := EventSystem.new(data)
+	sys.roll(s)
+	s.event_state["scheduled"].append({"event_id": "war_01", "due_tick": 5})
+	sys.apply_choice("accept", s)
+	assert_eq(String(s.pending_event.get("event_id", "")), "c0_06m")
+	sys.apply_choice("later", s)
+	assert_eq(String(s.pending_event.get("event_id", "")), "war_01")
+
+
+## What the scene states of the land the crown came with.
+func test_the_stewards_figures_are_the_maps_own() -> void:
+	var s := SuiteData.campaign(data, 44)
+	assert_eq(MapManors.manors_of_house(data, s, MapManors.crown(s)).size(), 12, "twelve manors")
+	assert_eq(ManorBuildings.grain_manors(data, s).size(), 7, "seven of them grain land")
+	assert_eq(ManorBuildings.grain_works(data, s), 0, "and no mill or granary on any")
+
+
+func test_the_steward_builds_a_mill_from_the_lords_stores() -> void:
+	var s := __at_the_accounts()
+	var site := ManorBuildings.first_site(data, s, "mill")
+	var stores := float(s.metrics["lord_civil"])
+	var purse := float(s.metrics["treasury"])
+	EventSystem.new(data).apply_choice("see_to_it", s)
+	assert_true(ManorBuildings.is_building(s, site, "mill"))
+	assert_eq(float(s.metrics["lord_civil"]), stores - float(data.manor_buildings["mill"]["civil_cost"]))
+	assert_eq(float(s.metrics["treasury"]), purse, "the treasury pays nothing")
+
+
+## The road shown to the player is one MANOR_BUILD takes, and going to look
+## changes nothing.
+func test_the_manor_shown_can_take_the_mill() -> void:
+	var s := __at_the_accounts()
+	var stores := float(s.metrics["lord_civil"])
+	var out := EventSystem.new(data).apply_choice("show_me", s)
+	var shown: Array = (out["effects"] as Array).filter(
+		func(e: Dictionary) -> bool: return String(e["kind"]) == "show_manor")
+	assert_eq(shown.size(), 1)
+	assert_true(s.manor_works.is_empty())
+	assert_eq(float(s.metrics["lord_civil"]), stores)
+	var req := ActionRequest.make("MANOR_BUILD", {"cell": int(shown[0]["manor"]), "building": "mill"})
+	assert_eq(ActionSystem.new(data).validate(req, s), Msg.ok())
+
+
+## Each work standing at the harvest adds its share, with its own reason, up to
+## the cap; one still being built adds nothing.
+func test_the_harvest_counts_the_works_that_stand() -> void:
+	var s := SuiteData.campaign(data, 44)
+	var fields := ManorBuildings.grain_manors(data, s)
+	var each := data.bal("harvest_work_grain")
+	assert_eq(EventEffects.apply("harvest_works:the mills", s, data), [], "no works, no line")
+	ManorBuildings.start_work(data, s, fields[0], "mill", "test")
+	assert_eq(EventEffects.apply("harvest_works:the mills", s, data), [], "a mill half built grinds nothing")
+	for n in [1, 3, 14]:
+		s.manor_buildings.clear()
+		for i in n:
+			var key := str(fields[i % 7])
+			s.manor_buildings[key] = (s.manor_buildings.get(key, []) as Array) + ["mill" if i < 7 else "granary"]
+		var had := float(s.metrics["grain"])
+		var out := EventEffects.apply("harvest_works:the mills", s, data)
+		var want := minf(each * n, data.bal("harvest_works_cap"))
+		assert_eq(float(s.metrics["grain"]) - had, want, "%d works" % n)
+		assert_eq(out, [{"kind": "world", "path": "metrics.grain", "delta": want, "reason": "the mills"}])
+
+
+## Good husbandry never makes up the whole of a valley left to starve: with
+## every work it can count, a shut granary still stands behind the king who sent
+## the six thousand and built nothing.
+func test_the_works_never_make_up_a_shut_granary() -> void:
+	var grain := {}
+	for c in data.chapter_event_choices:
+		for op: String in String(c["effects"]).split(";", false):
+			if op.strip_edges().begins_with("world:metrics.grain:"):
+				grain["%s/%s" % [c["event_id"], c["choice_id"]]] = float(op.split(":")[2])
+	assert_lt(float(grain["c0_07/lend"]), 0.0)
+	assert_gt(float(grain["c0_11h/read"]) + float(grain["c0_07/lend"]),
+		float(grain["c0_11t/read"]) + data.bal("harvest_works_cap"))
+
 
 ## Every path, walked. The chain is small enough to enumerate outright, but
 ## only if the walk is cheap: a path's whole history is the set of flags it
@@ -802,7 +913,7 @@ func _holds(expr: String, flags: Dictionary, bond_kept: bool, s: GameState) -> b
 		var got := false
 		if c.begins_with("flag="):
 			got = flags.has(c.substr(5))
-		elif c.begins_with("trait_of="):
+		elif c.begins_with("trait_of=") or c.begins_with("lord_civil"):
 			got = TriggerDsl.evaluate(c, s, data)
 		elif "<" in c or ">" in c:
 			got = bond_kept  # the four figures, kept or lost, per pass

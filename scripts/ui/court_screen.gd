@@ -79,9 +79,7 @@ func _ready() -> void:
 	_manor_master = ManorMasterPanel.attach(%LogPanel.get_node("LVBox"))
 	_manor_master.manor_chosen.connect(func(cell: int) -> void:
 		_map3d.look_at_pack(MapTerrain.cell_center(session.kernel.data, session.kernel.data.cells[cell])))
-	_manor_master.manor_activated.connect(func(cell: int) -> void:
-		_detail.show_manor(cell)
-		_map3d.select_object({"kind": "manor", "cell": cell}))
+	_manor_master.manor_activated.connect(__open_manor)
 	_detail = MapDetailPanel.create()
 	_detail.name = "DetailPanel"
 	%LogPanel.get_node("LVBox").add_child(_detail)
@@ -196,6 +194,17 @@ func set_manor_view(on: bool) -> void:
 	if on:
 		_manor_master.refresh()
 	_refresh_left()
+
+
+## The map brought to a manor, ringed, with its card in the left column.
+func show_manor(cell: int) -> void:
+	_map3d.look_at_pack(MapTerrain.cell_center(session.kernel.data, session.kernel.data.cells[cell]))
+	__open_manor(cell)
+
+
+func __open_manor(cell: int) -> void:
+	_detail.show_manor(cell)
+	_map3d.select_object({"kind": "manor", "cell": cell})
 
 
 func manor_master() -> ManorMasterPanel:

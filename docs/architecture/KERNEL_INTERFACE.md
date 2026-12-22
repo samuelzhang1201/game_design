@@ -76,7 +76,7 @@ The `kind` is the name; `args` the parameters in order. Replies:
 | Day | `advance_day(parts := 0)` | `{status, ticked, finished, arrived, couriers, supply, raids, ended, missives_from, day_start, idled, hazards}`; with `parts` > 0, `{status: "running"}` until the day's last part (section 5) |
 | | `next_tick()` | `TickReport`, or `null` when a decision blocks the month |
 | | `resolve_battle_decision(token, choice)` | `{status: "accepted" \| "duplicate" \| "stale" \| "invalid" \| "error", ..., encounter}` |
-| | `apply_event_choice(choice_id)` | the event's effects and the choice's authored `pose` (a `talk_poses.csv` code or `""`), `{}` when no such choice waits |
+| | `apply_event_choice(choice_id)` | the event's effects (`{kind, …}` rows; a `show_manor` row names the manor the screen should open) and the choice's authored `pose` (a `talk_poses.csv` code or `""`), `{}` when no such choice waits |
 | Orders | `try_execute(req: ActionRequest)` | `{ok, error, outcome}`; `validate` first, then `execute` |
 | | `form_army_group(codes)`, `disband_army_group(id)` | selection groups; bookkeeping, not orders |
 | | `move_to(location_code)` | `bool` |

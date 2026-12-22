@@ -225,9 +225,37 @@ func test_the_chancellor_does_not_bring_the_book_that_convicts_him() -> void:
 	var repo: DataRepository = session.kernel.data
 	var s := CampaignFactory.new_campaign(repo, 5)
 	for want: Array in [["c0_01", "char_chancellor"], ["c0_03l", "char_spymaster"], ["c0_05", "char_steward"],
-			["c0_06p", "char_steward"], ["c0_12", "char_spymaster"], ["c0_12p", "char_steward"]]:
+			["c0_06p", "char_steward"], ["c0_06m", "char_steward"], ["c0_12", "char_spymaster"], ["c0_12p", "char_steward"]]:
 		s.pending_event = {"event_id": want[0], "choices": []}
 		assert_eq(ConversationBeats.event_presenter(s, repo), want[1], want[0])
+
+## "Show me the land": the talk closes on the MANORS layer with the card of one
+## of the king's manors open, and the matter is answered.
+func test_the_stewards_accounts_lead_to_a_manors_card() -> void:
+	var r := _root()
+	_court(r)
+	await wait_process_frames(2)
+	session.fixture(func(st: GameState) -> void:
+		st.event_state["scheduled"] = []
+		session.kernel.engine.events._fire("c0_06m", st))
+	r.audience_with("char_steward")
+	var stage := r.current_screen as ConversationScene
+	await wait_process_frames(2)
+	assert_eq(String(stage.current_beat().get("kind", "")), "event")
+	stage.reply_buttons()[0].pressed.emit()
+	await wait_process_frames(2)
+	assert_true(session.kernel.state.pending_event.is_empty(), "answered")
+	assert_eq(r.current_screen, stage, "her line is read before the talk closes")
+	stage.continue_button().pressed.emit()
+	await wait_process_frames(2)
+	assert_true(r.current_screen is CourtScreen, "the talk is closed")
+	assert_true(r.manor_view(), "the MANORS layer is lit")
+	var court := r.current_screen as CourtScreen
+	assert_true(court.manor_view())
+	assert_true(court.detail_panel().visible)
+	var site := ManorBuildings.first_site(session.kernel.data, session.kernel.state, "mill")
+	assert_eq(court.detail_panel().shown_manor(), site, "on the manor where the mill can stand")
+
 
 ## An event no longer takes the
 ## screen — the table stays and the event's presenter (event_presenters.csv by

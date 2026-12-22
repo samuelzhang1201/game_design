@@ -1471,6 +1471,15 @@ msgstr "四千五百金换来了锁、书记官和一声冷冰冰的道谢。到
 msgid "council.template.event_c0_06_split.any.0.text"
 msgstr "钥匙配了两套，总管拿着她那套赶到河谷大门时，守护者还没摸到自己的那一套。"
 
+msgid "council.template.event_c0_06m_later.any.0.text"
+msgstr "她合上那本薄账，带走了。下个月它写的还是一样的话，她说，只不过一年里又晚了些。"
+
+msgid "council.template.event_c0_06m_see_to_it.any.0.text"
+msgstr "你话还没说完，她已经把命令写好了：从你自己的库房里出木料和石料，再给石匠们一个月的工。"
+
+msgid "council.template.event_c0_06m_show_me.any.0.text"
+msgstr "她把那本薄账转过来，好让你看清，用一根手指点住一个名字，然后叫人取地图来。"
+
 msgid "council.template.event_c0_06p_accept.any.0.text"
 msgstr "钥匙留在原处。桌边没有人反对，也没有人抬头，四个数字在一间极静的屋子里被写了下来。"
 
@@ -3147,6 +3156,15 @@ msgstr "失去了一半的钥匙"
 msgid "data.chapter_choice.c0_06.split.label"
 msgstr "钥匙对半分——另一半由总管掌管"
 
+msgid "data.chapter_choice.c0_06m.later.label"
+msgstr "改日再说。先顾河谷。"
+
+msgid "data.chapter_choice.c0_06m.see_to_it.label"
+msgstr "那就替我建一座磨坊，地方由你挑。"
+
+msgid "data.chapter_choice.c0_06m.show_me.label"
+msgstr "带我去看看那些地"
+
 msgid "data.chapter_choice.c0_06p.accept.effects.1"
 msgstr "钥匙留在他手里"
 
@@ -3414,6 +3432,9 @@ msgstr "河谷丰收"
 msgid "data.chapter_choice.c0_11h.read.effects.2"
 msgstr "在公开的议会上清点全年"
 
+msgid "data.chapter_choice.c0_11h.read.effects.3"
+msgstr "王室自有土地上的磨坊与粮仓"
+
 msgid "data.chapter_choice.c0_11h.read.label"
 msgstr "念出来——每一栏都念"
 
@@ -3429,6 +3450,9 @@ msgstr "账目由她宣读"
 msgid "data.chapter_choice.c0_11h.steward.effects.3"
 msgstr "国王缺席了自己的清算"
 
+msgid "data.chapter_choice.c0_11h.steward.effects.4"
+msgstr "王室自有土地上的磨坊与粮仓"
+
 msgid "data.chapter_choice.c0_11h.steward.label"
 msgstr "我不在场，让总管念给议会听"
 
@@ -3441,6 +3465,9 @@ msgstr "河谷丰收"
 msgid "data.chapter_choice.c0_11h.walk.effects.2"
 msgstr "国王先走过麦茬地，再看账目"
 
+msgid "data.chapter_choice.c0_11h.walk.effects.3"
+msgstr "王室自有土地上的磨坊与粮仓"
+
 msgid "data.chapter_choice.c0_11h.walk.label"
 msgstr "先去田里走走；数字跑不了"
 
@@ -3449,6 +3476,9 @@ msgstr "Louthton 的收成单薄"
 
 msgid "data.chapter_choice.c0_11t.read.effects.1"
 msgstr "在公开的议会上清点全年"
+
+msgid "data.chapter_choice.c0_11t.read.effects.2"
+msgstr "王室自有土地上的磨坊与粮仓"
 
 msgid "data.chapter_choice.c0_11t.read.label"
 msgstr "念出来——每一栏都念"
@@ -3462,6 +3492,9 @@ msgstr "账目由她宣读"
 msgid "data.chapter_choice.c0_11t.steward.effects.2"
 msgstr "国王缺席了自己的清算"
 
+msgid "data.chapter_choice.c0_11t.steward.effects.3"
+msgstr "王室自有土地上的磨坊与粮仓"
+
 msgid "data.chapter_choice.c0_11t.steward.label"
 msgstr "我不在场，让总管念给议会听"
 
@@ -3470,6 +3503,9 @@ msgstr "Louthton 的收成单薄"
 
 msgid "data.chapter_choice.c0_11t.walk.effects.1"
 msgstr "国王先走过麦茬地，再看账目"
+
+msgid "data.chapter_choice.c0_11t.walk.effects.2"
+msgstr "王室自有土地上的磨坊与粮仓"
 
 msgid "data.chapter_choice.c0_11t.walk.label"
 msgstr "先去田里走走；数字跑不了"
