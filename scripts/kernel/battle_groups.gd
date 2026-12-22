@@ -140,7 +140,7 @@ static func refresh(repo: DataRepository, state: GameState, battle: Dictionary, 
 			snapshots[code] = battle.get("group_anchor_m", {}).get(code, [anchor.x, anchor.y])
 	var seeded_anchors := {}
 	if not battle.has("groups") or int(battle.get("geometry_version", 0)) == 1:
-		var proposed := battle.duplicate(true)
+		var proposed := battle.duplicate()   # its rows, facings and anchors are this call's own
 		proposed.groups = groups
 		proposed.group_facing = facing
 		proposed.group_anchor_m = snapshots
@@ -209,9 +209,12 @@ static func in_reach(repo: DataRepository, state: GameState, code: String, row: 
 		foe: String, other: Dictionary, reach: int) -> bool:
 	var own := piece(repo, state, code)
 	var enemy := piece(repo, state, foe)
-	if not own.ok or not enemy.ok: return false
-	var pair := BattleGroupGeometry.pair([row.x_m, row.y_m], int(own.radius_m),
-		[other.x_m, other.y_m], int(enemy.radius_m), reach)
+	return own.ok and enemy.ok and rows_in_reach(repo, row, int(own.radius_m), other, int(enemy.radius_m), reach)
+
+
+## `in_reach` for a caller that holds the two pieces' radii.
+static func rows_in_reach(repo: DataRepository, row: Dictionary, radius: int, other: Dictionary, other_radius: int, reach: int) -> bool:
+	var pair := BattleGroupGeometry.pair([row.x_m, row.y_m], radius, [other.x_m, other.y_m], other_radius, reach)
 	if not pair.ok or not pair.in_reach: return false
 	var grid := MarchPath.of_pack(repo)
 	return grid == null or grid.clear(Vector2i(int(row.x_m), int(row.y_m)), Vector2i(int(other.x_m), int(other.y_m)))
@@ -246,6 +249,7 @@ static func placement(repo: DataRepository, state: GameState, battle: Dictionary
 				fields.append(other)
 	for field: Dictionary in fields:
 		if not field.get("groups", {}) is Dictionary: return {"ok": false, "error": Msg.diag("battle_groups.invalid_occupied_group_dictionary")}
+		var own := is_same(field, battle)
 		var codes: Array = field.get("groups", {}).keys()
 		codes.sort()
 		for code: String in codes:
@@ -265,7 +269,6 @@ static func placement(repo: DataRepository, state: GameState, battle: Dictionary
 					return {"ok": false, "error": Msg.diag("battle_groups.invalid_occupied_row_count", {"detail": code})}
 				var point := [row.get("x_m"), row.get("y_m")]
 				var at := Vector2i(int(point[0]), int(point[1]))
-				var own := field == battle
 				if own and grid != null and not grid.clear(at, at):
 					return {"ok": false, "error": Msg.diag("battle_groups.occupied_battle_row_blocked_ground", {"detail": code + " " + str(at)})}
 				if own or not plain or not all_plain or (at.x + radius > low.x and at.x - radius < high.x
@@ -488,7 +491,8 @@ static func engaged_permille(repo: DataRepository, state: GameState, battle: Dic
 
 
 ## True while any side is ordered to retreat or any of its units is withdrawing:
-## the battle then goes to separation, so no unit closes the line any more.
+## the battle then goes to separation: the lines are given up and only a pursuer steps up
+## (BattleDeployment.pursue).
 static func withdrawing(state: GameState, battle: Dictionary) -> bool:
 	for side: String in BattleSystem.SIDES:
 		if BattleOrders.kind(battle, side) == "retreat":

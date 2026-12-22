@@ -134,7 +134,7 @@ bucket's key is everything the answer reads (content hashes), or includes the st
 object. What `work` built is then either right for the live state or never matched
 by it, and no write, commit or rollback has to drop anything.
 The owners: `MapOwnership` (outlines, seams, pins), `MapManors` (annexed provinces, a
-house's manors, a province's people, controlled provinces), `TownStores`
+house's manors, a province's people, who controls a province, the crown's provinces), `TownStores`
 (catchments, nearest towns), `MarketSystem` (route sums), `RealmEconomy` (its whole
 `Cache`, read with `RealmEconomy.layout(repo, state)`), `Hazards` (cell index),
 `MarchClearance` (unit info).
@@ -258,15 +258,17 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 ## 9. Tests and gates
 
 - **Categories** (`tests/categories.json`): kernel-core, kernel-economy,
-  kernel-military, map3d, ui, ledger3d, war_room run by default on a PR, selected by
-  the diff (`tools/select_gut_tests.py`, git-tracked files only); simulation and
-  gameplay are opt-in. Run with `./run_tests.sh` (`--test file`, `--category name`,
+  kernel-military, gameplay, map3d, ui, ledger3d, war_room run by default on a PR,
+  selected by the diff (`tools/select_gut_tests.py`, git-tracked files only);
+  simulation is opt-in. Run with `./run_tests.sh` (`--test file`, `--category name`,
   `--fast`).
 - **Fixtures.** `tests/suite_data.gd`: `SuiteData.repo()` (a copy of the loaded
   data, the battle stand-off off), `SuiteData.loaded()` (a copy exactly as loaded),
   `SuiteData.campaign(repo, seed)` (a copy of a cached new campaign, LRU of 12). A test
   that runs the kernel or puts a view in the tree extends `SessionTest`
-  (`tests/session_test.gd`, `KERNEL_INTERFACE.md` §3).
+  (`tests/session_test.gd`, `KERNEL_INTERFACE.md` §3). A scene a test puts in the
+  tree stays loaded, with its art, until the run ends (`tests/pre_run.gd`), so a test
+  that changes a material or a style of a scene changes a copy of it.
 - **State corpus.** `tests/state_corpus.gd` builds four states (`opening`, `day20`,
   `battle`, `paused_day`). Any change to how the state is held must keep their saves
   byte-identical: `test_state_corpus.gd`, and `tools/state_golden.gd -- --days N`

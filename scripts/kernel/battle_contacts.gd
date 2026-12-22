@@ -115,11 +115,13 @@ static func join(repo: DataRepository, state: GameState, battle_id: int, code: S
 		return false
 	if not BattleSystem.battle_of(state, code).is_empty() or side_for(state, b, code) != side:
 		return false
-	var original := b
-	b = b.duplicate(true)
-	var list: Array = b[side]
-	if list.size() >= int(repo.bal("battle_max_units")):
+	if (b[side] as Array).size() >= int(repo.bal("battle_max_units")):
 		return false
+	# A refused join leaves the battle as it was: `refresh` changes it only when it admits the rows.
+	var original := b
+	b = b.duplicate()
+	var list: Array = (b[side] as Array).duplicate()
+	b[side] = list
 	list.append(code)
 	if not BattleGroups.refresh(repo, state, b): return false
 	list.erase(code)

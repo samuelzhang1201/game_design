@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       include:
-        description: 'Explicit extra categories: simulation,gameplay (comma separated)'
+        description: 'Explicit extra categories, such as simulation (comma separated)'
         type: string
         default: ''
 
@@ -86,7 +86,7 @@ jobs:
               --request-text "$PR_BODY" --github-output "$GITHUB_OUTPUT"
           else
             # The daily run is the only one that plays whole campaigns unasked.
-            if [ "$EVENT_NAME" = schedule ]; then MANUAL_INCLUDE=simulation,gameplay; fi
+            if [ "$EVENT_NAME" = schedule ]; then MANUAL_INCLUDE=simulation; fi
             python3 tools/select_gut_tests.py --functional \
               --request-text "GUT_INCLUDE: $MANUAL_INCLUDE" --github-output "$GITHUB_OUTPUT"
           fi

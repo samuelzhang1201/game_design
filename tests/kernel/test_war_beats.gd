@@ -151,6 +151,26 @@ func test_a_lost_field_is_turned_back_whatever_they_carry() -> void:
 	assert_eq(_beat(), "war_02t")
 
 
+## A battle fought and then ended "withdrawn" names no winner: the field is the side's
+## that still stands on it when every unit of the other drew off.
+func test_a_foray_that_drew_off_alone_is_turned_back() -> void:
+	var land := Play.land_regiments(repo)
+	var theirs := String(EnemyAi.regiments_of(s, foray)[0])
+	var ended := {"kind": "end", "battle_id": 1, "why": "withdrawn", "winner": "", "rounds": 0,
+		"att": [theirs], "def": [land[0], land[1]], "left": [{"code": theirs, "side": "att", "why": "withdrawn"}]}
+	WarBeats.settle_day(repo, s, [ended])
+	assert_false(EnemyAi.beaten(repo, s, EnemyAi.ROLE_RAIDER), "no round was fought")
+	ended["rounds"] = 2
+	(ended["left"] as Array).append_array([{"code": land[0], "side": "def", "why": "withdrawn"},
+		{"code": land[1], "side": "def", "why": "withdrawn"}])
+	WarBeats.settle_day(repo, s, [ended])
+	assert_false(EnemyAi.beaten(repo, s, EnemyAi.ROLE_RAIDER), "both drew off")
+	(ended["left"] as Array).pop_back()
+	WarBeats.settle_day(repo, s, [ended])
+	assert_true(EnemyAi.beaten(repo, s, EnemyAi.ROLE_RAIDER), "one unit of the crown's still stands there")
+	assert_eq(_beat(), "war_02t")
+
+
 func test_a_column_that_gave_itself_up_is_turned_back() -> void:
 	s.foes[EnemyAi.regiments_of(s, foray)[0]]["captured"] = true
 	assert_eq(_beat(), "war_02t")

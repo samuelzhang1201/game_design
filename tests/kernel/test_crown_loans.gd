@@ -2,6 +2,11 @@ extends GutTest
 ## Loans (ECONOMY_SYSTEM.md §6.1): CrownLoans, LOAN_BORROW and LOAN_REPAY.
 
 const SuiteData := preload("res://tests/suite_data.gd")
+const TimeBudget := preload("res://tests/time_budget.gd")
+## A page's borrow order, in TimeBudget references, past which it trips: it
+## reads the towns of the crown's provinces, not every town of the pack (which
+## took ten).
+const BORROW_TRIPWIRE_REFS := 2.0
 
 var data: DataRepository
 var s: GameState
@@ -217,3 +222,47 @@ func test_the_default_security_follows_the_lender() -> void:
 	s.loans.append({"id": 99, "lender": "Harrow", "sum": 1, "repay": 1, "from_tick": 0, "due_tick": 12,
 		"security": {"kind": "manor", "cell": manor}, "warned": 0, "defaulted": false, "left": 0})
 	assert_ne(CrownLoans.default_security(data, s, "Harrow", 100), {"manor": manor}, "one security backs one loan")
+
+## The securities a page offers follow the land as it stands: a town whose
+## province the crown gains or loses is offered or not at the next read.
+func test_the_securities_follow_the_crowns_land() -> void:
+	var burg := _town()
+	var province := MapManors.province_of(data, int(MapEconomy.burg_cells(data)[burg]), s)
+	var offers := func() -> bool:
+		return CrownLoans.securities(data, s, CrownLoans.GUILDS).any(
+			func(e: Dictionary) -> bool: return e["security"] == {"tariff": burg})
+	assert_true(offers.call())
+	for cell: int in MapManors.manors_of_province(data, province, s):
+		MapManors.set_owner(data, s, cell, "Harrow", "a test sale")
+	assert_false(offers.call(), "Harrow controls it now")
+	for cell: int in MapManors.manors_of_province(data, province, s):
+		MapManors.set_owner(data, s, cell, MapManors.crown(s), "a test sale")
+	assert_true(offers.call(), "the crown's again")
+
+## The crown's control stops at its realm: a town of a foreign province it
+## only occupies backs no loan.
+func test_an_occupied_foreign_town_backs_no_loan() -> void:
+	var towns := MapEconomy.burg_cells(data)
+	var foreign := ""
+	for burg: String in towns:
+		var code := MapManors.province_of(data, int(towns[burg]), s)
+		if code != "" and MapOwnership.owner_of(data, s, code) != data.resolve_realm("player_realm"):
+			foreign = burg
+			break
+	assert_ne(foreign, "")
+	var province := MapManors.province_of(data, int(towns[foreign]), s)
+	for cell: int in MapManors.manors_of_province(data, province, s):
+		MapManors.set_owner(data, s, cell, MapManors.crown(s), "a test occupation")
+	assert_eq(MapManors.controller_of(data, s, province), MapManors.crown(s))
+	assert_eq(CrownLoans.security_worth(data, s, {"kind": "tariff", "burg": foreign}), 0)
+
+func test_a_pages_borrow_order_stays_inside_its_budget() -> void:
+	RealmCards.borrow_action(data, s, CrownLoans.GUILDS)   # warm the realm's month
+	var ms := INF
+	for i in 3:
+		var t0 := Time.get_ticks_usec()
+		RealmCards.borrow_action(data, s, CrownLoans.GUILDS)
+		ms = minf(ms, float(Time.get_ticks_usec() - t0) / 1000.0)
+	var ref := TimeBudget.reference_ms()
+	gut.p("borrow order: %.2f ms = %.2f references of %.2f ms" % [ms, ms / ref, ref])
+	assert_lt(ms / ref, BORROW_TRIPWIRE_REFS, "%.2f ms, %.2f references" % [ms, ms / ref])

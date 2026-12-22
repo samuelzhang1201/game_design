@@ -135,9 +135,15 @@ static func securities(repo: DataRepository, state: GameState, lender: String) -
 		var cells: Array = MapManors.manors_of_house(repo, state, MapManors.crown(state)).filter(
 			func(c: int) -> bool: return MapManors.burg_of(repo, c) == "")
 		cells.sort()
+		var lines := RealmEconomy.lines_table(repo, state, cells)
 		for c: int in cells:
-			manors.append({"security": {"manor": c}, "worth": security_worth(repo, state, {"kind": "manor", "cell": c})})
-	var burgs: Array = repo.burgs.keys()
+			manors.append({"security": {"manor": c},
+				"worth": int(floorf(MapManors.value_of_line(repo, state, c, lines.get(c, {}))))})
+	# only the towns of the provinces the crown controls: any other is worth nothing
+	var towns := MapEconomy.burg_cells(repo)
+	var held := MapManors.controlled_provinces(repo, state)
+	var burgs: Array = towns.keys().filter(
+		func(b: String) -> bool: return MapManors.province_of(repo, int(towns[b]), state) in held)
 	burgs.sort()
 	var tariffs: Array = []
 	for b: String in burgs:
@@ -412,8 +418,7 @@ static func __crowns(repo: DataRepository, state: GameState, security: Dictionar
 			return MapManors.is_manor(repo, cell) and MapManors.is_crowns(repo, state, cell)
 		"tariff":
 			var cell := int(MapEconomy.burg_cells(repo).get(String(security["burg"]), -1))
-			return cell >= 0 and MapManors.controller_of(repo, state,
-				MapManors.province_of(repo, cell, state)) == MapManors.crown(state)
+			return cell >= 0 and MapManors.province_of(repo, cell, state) in MapManors.controlled_provinces(repo, state)
 	return false
 
 static func __treasury_path(kingdom: String) -> String:
