@@ -29,63 +29,96 @@ static func focus_allowed(repo: DataRepository, cell_id: int, focus_code: String
 	return mine in biomes.split("|")
 
 ## The focuses a manor may work, in manor_focus.csv order — the choices
-## its card offers. Geometry, cached per repo.
+## its card offers. Geometry, cached per repo: worked out once for each kind of
+## land (its biome, and whether the sea is next door), which is all focus_allowed asks of a manor.
 static func focuses_for(repo: DataRepository, cell_id: int) -> Array:
 	var c := MapManors.repo_cache(repo)
 	if not c.has("focuses"):
 		c["focuses"] = {}
+		c["land_focuses"] = {}
 	if not c["focuses"].has(cell_id):
 		var out: Array = []
-		for code: String in repo.manor_focus:
-			if focus_allowed(repo, cell_id, code):
-				out.append(code)
+		if MapManors.is_manor(repo, cell_id):
+			var land := _land(repo, cell_id)
+			if not c["land_focuses"].has(land):
+				for code: String in repo.manor_focus:
+					if focus_allowed(repo, cell_id, code):
+						out.append(code)
+				c["land_focuses"][land] = out
+			out = c["land_focuses"][land]
 		c["focuses"][cell_id] = out
 	return c["focuses"][cell_id]
+
+## The kind of land a cell is, for its focuses: (biome id, 1 with the sea next door).
+static func _land(repo: DataRepository, cell_id: int) -> Vector2i:
+	return Vector2i(int((repo.cells.get(cell_id, {}) as Dictionary).get("biome_id", -1)),
+		1 if is_coastal(repo, cell_id) else 0)
 
 ## What a manor works at when nobody has chosen (it
 ## follows the terrain): the first focus in file order whose default_on
 ## claims the cell — a biome id, `coast` for a sea neighbour, `high` for
 ## height at/above manor_focus_high_height, `peak` for
 ## manor_focus_peak_height — and that the land allows; else the first
-## focus the land allows; "" for land that allows none. Cached per repo.
+## focus the land allows; "" for land that allows none. Cached per repo, and
+## worked out once for each kind of land and class of height.
 static func default_focus(repo: DataRepository, cell_id: int) -> String:
 	var c := MapManors.repo_cache(repo)
 	if not c.has("default_focus"):
 		c["default_focus"] = {}
+		c["land_default"] = {}
+		c["claims"] = {}   # every token a default_on names
+		for code: String in repo.manor_focus:
+			for token: String in _claims(repo, code):
+				c["claims"][token] = true
 	if c["default_focus"].has(cell_id):
 		return c["default_focus"][cell_id]
 	var allowed := focuses_for(repo, cell_id)
-	var pick := String(allowed[0]) if not allowed.is_empty() else ""
-	var cell: Dictionary = repo.cells.get(cell_id, {})
-	var biome := str(int(cell.get("biome_id", -1)))
-	var height := float(cell.get("height", 0.0))
+	var pick := ""
+	if not allowed.is_empty():
+		var height := float((repo.cells.get(cell_id, {}) as Dictionary).get("height", 0.0))
+		var peak: bool = c["claims"].has("peak") and height >= repo.bal("manor_focus_peak_height")
+		var high: bool = c["claims"].has("high") and height >= repo.bal("manor_focus_high_height")
+		var land := _land(repo, cell_id)
+		var kind := Vector3i(land.x, land.y, (2 if peak else 0) + (1 if high else 0))
+		if not c["land_default"].has(kind):
+			c["land_default"][kind] = _claimed_focus(repo, allowed, str(land.x), land.y == 1, peak, high)
+		pick = c["land_default"][kind]
+	c["default_focus"][cell_id] = pick
+	return pick
+
+## What a focus claims by default: the tokens of its default_on.
+static func _claims(repo: DataRepository, focus_code: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for token: String in String((repo.manor_focus[focus_code] as Dictionary).get("default_on", "")).split("|"):
+		if not token.strip_edges().is_empty():
+			out.append(token.strip_edges())
+	return out
+
+## Of the focuses `allowed` on a land, the one whose default_on claims it, else the first.
+static func _claimed_focus(repo: DataRepository, allowed: Array, biome: String, coastal: bool, peak: bool, high: bool) -> String:
+	var pick := String(allowed[0])
 	# A claim on the coast outranks one on a peak, a peak the high ground,
 	# and any of those a biome; ties go to file order.
 	var best_rank := -1
 	for code: String in repo.manor_focus:
 		if not code in allowed:
 			continue
-		var claims := String((repo.manor_focus[code] as Dictionary).get("default_on", "")).strip_edges()
-		if claims == "":
-			continue
 		var rank := -1
-		for token: String in claims.split("|"):
-			var t := token.strip_edges()
+		for t: String in _claims(repo, code):
 			var r := -1
 			match t:
 				"coast":
-					r = 3 if is_coastal(repo, cell_id) else -1
+					r = 3 if coastal else -1
 				"peak":
-					r = 2 if height >= repo.bal("manor_focus_peak_height") else -1
+					r = 2 if peak else -1
 				"high":
-					r = 1 if height >= repo.bal("manor_focus_high_height") else -1
+					r = 1 if high else -1
 				_:
 					r = 0 if t == biome else -1
 			rank = maxi(rank, r)
 		if rank > best_rank:
 			best_rank = rank
 			pick = code
-	c["default_focus"][cell_id] = pick
 	return pick
 
 ## The focus a manor works at now: the one set, else the default.
