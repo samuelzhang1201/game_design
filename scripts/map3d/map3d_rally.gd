@@ -12,6 +12,16 @@ extends RefCounted
 const TREAD := 0.4  ## the least MARCH rate of a man wheeling on the spot: his feet step round
 
 
+## A man of a unit drawn no more, walking off the battlefield.
+class Leaver extends Map3DCourierRide.Fading:
+	var code := ""  ## his unit
+	var clip := ""  ## the clip he walks with; "" none
+	var rate := 1.0  ## how fast it plays
+	var speed := 0.0  ## world metres a second
+	var yaw := 0.0  ## the way he goes
+	var t := 0.0  ## seconds since he set off
+
+
 ## Where the men of a battle piece stand as drawn.
 static func starts_of(piece: Map3DPiece) -> Array[Map3DPiece.Stand]:
 	var starts: Array[Map3DPiece.Stand] = []
@@ -99,14 +109,14 @@ static func step(repo: DataRepository, piece: Map3DPiece, code: String, delta: f
 
 
 ## The men of `code`'s battle `piece`, about to be freed, leave the field on their own: handed to
-## `layer` and added to `leaving` ({code, node, anim, clip, rate, speed, yaw, t}), or, the unit
-## `dead`, to `duels` as bodies (Map3DDuelDriver.fall). They go straight away from the foe they faced,
-## so where the unit marched to is not told.
-static func leave(layer: Node3D, leaving: Array, piece: Map3DPiece, code: String, dead: bool, repo: DataRepository,
+## `layer` and added to `leaving`, or, the unit `dead`, to `duels` as bodies (Map3DDuelDriver.fall).
+## They go straight away from the foe they faced, so where the unit marched to is not told.
+static func leave(layer: Node3D, leaving: Array[Leaver], piece: Map3DPiece, code: String, dead: bool, repo: DataRepository,
 		duels: Map3DDuelDriver) -> void:
 	var art: Dictionary = repo.army_art.get(piece.build.model, {})
 	var away := Map3DUnits.facing_yaw(-WarFront.facing_vector(piece.battle.facing_deg))
 	var hurry := repo.bal("map3d_leave_pace")
+	var action := String(Map3DAnimator.row_of(repo.map3d_animation, Map3DSituations.LEAVING_FIELD).get("action", ""))
 	for group: Map3DPiece.Group in piece.battle.groups:
 		var child := group.figure
 		var node := child.build.node
@@ -115,46 +125,46 @@ static func leave(layer: Node3D, leaving: Array, piece: Map3DPiece, code: String
 			duels.fall(child, art, {"rows": repo.map3d_animation})
 			continue
 		Map3DBattleGroups.halt(child)  # a duel's step he was on is over
-		var k := node.global_basis.get_scale().x
-		_set_off(leaving, code, node, child.build.anims[0],
-			String(Map3DAnimator.row_of(repo.map3d_animation, Map3DSituations.LEAVING_FIELD).get("action", "")), hurry,
-			hurry * child.build.stride_m * k / maxf(child.build.clip_s, 0.0001), away)
+		var man := Leaver.new(node, child.build.anims[0])
+		man.clip = Map3DAnimator.clip_named(man.anim, action)
+		man.rate = hurry
+		man.speed = hurry * child.build.stride_m * node.global_basis.get_scale().x / maxf(child.build.clip_s, 0.0001)
+		_set_off(leaving, man, code, away)
 	var rider := Map3DCommanderRider.of_piece(piece)
 	if rider != null and rider.visible:
-		var man := rider.let_go(layer)
-		_set_off(leaving, code, man["node"], man["anim"], man["clip"], 1.0, float(man["speed"]), away)
+		_set_off(leaving, rider.let_go(layer), code, away)
 
 
-static func _set_off(leaving: Array, code: String, node: Node3D, anim: AnimationPlayer, clip: String,
-		rate: float, speed: float, yaw: float) -> void:
-	Map3DClipChain.stop(anim)
-	anim.set_meta("duel", true)
-	anim.set_meta("fallen", true)  # no duel claims, steps or releases him any more (Map3DDuelPace.release)
-	leaving.append({"code": code, "node": node, "anim": anim, "clip": Map3DAnimator.clip_named(anim, clip), "rate": rate,
-		"speed": speed, "yaw": yaw, "t": 0.0})
+static func _set_off(leaving: Array[Leaver], man: Leaver, code: String, yaw: float) -> void:
+	Map3DClipChain.stop(man.anim)
+	man.anim.set_meta("duel", true)
+	man.anim.set_meta("fallen", true)  # no duel claims, steps or releases him any more (Map3DDuelPace.release)
+	man.code = code
+	man.yaw = yaw
+	leaving.append(man)
 
 
 ## One frame of the men leaving: wheeling into their way as they go, they walk `map3d_leave_s`
 ## seconds, fade over `map3d_fall_fade_s` and are freed; at once when their unit is drawn again (`pieces`).
-static func step_leaving(repo: DataRepository, leaving: Array, pieces: Dictionary, delta: float, height_at: Callable) -> void:
-	for man: Dictionary in leaving.duplicate():
-		var node: Node3D = man["node"]
-		man["t"] = float(man["t"]) + delta
-		var a := Map3DFall.alpha(float(man["t"]), repo.bal("map3d_leave_s"), repo.bal("map3d_fall_fade_s"))
-		if a <= 0.0 or pieces.has(man["code"]):
+static func step_leaving(repo: DataRepository, leaving: Array[Leaver], pieces: Dictionary, delta: float, height_at: Callable) -> void:
+	for man: Leaver in leaving.duplicate():
+		var node := man.node
+		man.t += delta
+		var a := Map3DFall.alpha(man.t, repo.bal("map3d_leave_s"), repo.bal("map3d_fall_fade_s"))
+		if a <= 0.0 or pieces.has(man.code):
 			node.queue_free()
 			leaving.erase(man)
 			continue
-		var anim: AnimationPlayer = man["anim"]
-		if man["clip"] != "" and anim.current_animation != man["clip"]:
-			Map3DAnimator.play(anim, man["clip"], float(Map3DAnimator.row_of(repo.map3d_animation, Map3DSituations.LEAVING_FIELD)["blend_s"]))
+		var anim := man.anim
+		if man.clip != "" and anim.current_animation != man.clip:
+			Map3DAnimator.play(anim, man.clip, float(Map3DAnimator.row_of(repo.map3d_animation, Map3DSituations.LEAVING_FIELD)["blend_s"]))
 		var yaw := node.global_rotation.y
-		var now := rotate_toward(yaw, float(man["yaw"]), deg_to_rad(repo.bal("map3d_rally_turn_deg_per_s")) * delta)
+		var now := rotate_toward(yaw, man.yaw, deg_to_rad(repo.bal("map3d_rally_turn_deg_per_s")) * delta)
 		node.global_rotate(Vector3.UP, now - yaw)
-		var share := maxf(0.0, cos(angle_difference(now, float(man["yaw"]))))  # he sets off as he comes round
-		anim.speed_scale = maxf(TREAD, float(man["rate"]) * share)
+		var share := maxf(0.0, cos(angle_difference(now, man.yaw)))  # he sets off as he comes round
+		anim.speed_scale = maxf(TREAD, man.rate * share)
 		var was := Vector2(node.global_position.x, node.global_position.z)
-		var at := was + _forward(now) * float(man["speed"]) * share * delta
+		var at := was + _forward(now) * man.speed * share * delta
 		node.global_position = Vector3(at.x, node.global_position.y + float(height_at.call(at)) - float(height_at.call(was)), at.y)
 		Map3DCourierRide.apply(man, a)
 

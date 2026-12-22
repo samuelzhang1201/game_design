@@ -30,7 +30,7 @@ var pieces: Dictionary = {}
 var live: Array = []  ## the codes drawn, in roster order
 var roster_was: Array = []  ## the state the drawn set was last cut for (roster_key)
 var same_state := false  ## the drawn set was last cut from the state it was cut from before
-var leaving: Array = []  ## men of units drawn no more, walking off a battlefield (Map3DRally.leave)
+var leaving: Array[Map3DRally.Leaver] = []  ## men of units drawn no more, walking off a battlefield (Map3DRally.leave)
 
 
 ## What the drawn set reads: the state, its day, its regiments (orders, stances, fronts), foes, sightings, DEV MODE.

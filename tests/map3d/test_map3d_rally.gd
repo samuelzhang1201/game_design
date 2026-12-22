@@ -125,9 +125,9 @@ func test_the_commander_leaves_with_his_men() -> void:
 		layer._build.leaving.clear()
 		layer._build.part(layer.ctx, layer.ctx.game, code)
 		assert_eq(layer._build.leaving.size(), men + 1)
-		var man: Dictionary = layer._build.leaving[-1]
-		assert_ne(man["clip"], "", "he rides")
-		assert_gt(float(man["speed"]), 0.0)
-		assert_eq((man["node"] as Node).get_parent(), layer as Node)
+		var man := layer._build.leaving[-1]
+		assert_ne(man.clip, "", "he rides")
+		assert_gt(man.speed, 0.0)
+		assert_eq(man.node.get_parent(), layer as Node)
 		led += 1
 	assert_gt(led, 0, "the fixture's battle has a led unit")

@@ -34,7 +34,7 @@ var __end := 0.0  ## when it ends
 ## The two champions, the crown's first: {piece (his Map3DPiece), node (its root), anim, art, fig (his Map3DDuellist), k, length,
 ## pace (his gallop, world metres a second), walk (his walk's), walks (from when he rides at a walk,
 ## MARCH_WALK: a prisoner led away and his captor), keys: [[t, xz]], acts: [[t, clip, held, rate]], clip, still, fade,
-## thrown (when he is thrown from the saddle), skeleton, bones (Map3DRiderFall.rider), look}.
+## thrown (when he is thrown from the saddle), skeleton, bones (Map3DRiderFall.rider), look (his fade)}.
 var __riders: Array = []
 var __blows: Array = []  ## [[t, striker, struck, kind]]: the blows still to land, in time order
 var __calls: Array = []  ## [[t, kind]]: the parley's calls still to sound (HORN, then CHEER or GROAN)
@@ -216,7 +216,7 @@ func __rider(champion: Map3DPiece, block: Map3DPiece) -> Dictionary:
 		"pace": build.stride_m / maxf(build.clip_s, 0.0001) * k,
 		"walk": repo.bal("map3d_duel_walk_stride_m") / maxf(__clip_s(anim, "MARCH_WALK"), 0.0001) * k, "walks": INF,
 		"fig": duellist,
-		"keys": [], "acts": [], "clip": [], "still": INF, "fade": INF, "look": {"node": node},
+		"keys": [], "acts": [], "clip": [], "still": INF, "fade": INF, "look": Map3DCourierRide.Fading.new(node, anim),
 		"thrown": INF, "skeleton": skeleton, "bones": Map3DRiderFall.rider(repo, skeleton) if skeleton != null else {}}
 
 
