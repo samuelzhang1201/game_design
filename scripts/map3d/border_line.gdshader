@@ -7,8 +7,8 @@
 // colour_b draws plain dashes, an opaque one a chequered ribbon). `edge_soft`
 // fades the ribbon out toward both sides over that share of its half-width
 // (0 a hard edge; roads use it for their soft shoulder).
-// One-sided ribbons (the realm band inside each kingdom, spec
-// 2026-09-19-map3d-border-look): with `one_sided` the vertex at UV.y 0 stays
+// One-sided ribbons (the realm band inside each kingdom):
+// with `one_sided` the vertex at UV.y 0 stays
 // on the line and the one at UV.y 1 goes a full `width_px` along NORMAL (both
 // carry the same side), `fade_across` fades the alpha from the line inward
 // along UV.y (raised to `fade_power`), and `use_vertex_colour` takes the

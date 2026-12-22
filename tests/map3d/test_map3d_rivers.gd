@@ -83,7 +83,7 @@ func test_a_custom_threshold_is_honoured() -> void:
 ## Two genuine lake jumps back to back (the pack's own perstowbo has exactly
 ## this shape at threshold 10.0): every strip must still be at least 2
 ## points — continuity means a split can never leave a 1-point orphan to
-## drop, which is what used to tear a ~170m gap in the river.
+## drop, which would tear a ~170m gap in the river.
 func test_back_to_back_splits_keep_continuity_with_no_one_point_strips() -> void:
 	var text := '{"rivers": [{"code": "e", "points": ' \
 		+ '[[0, 0, 5.3, 6, 0], [50, 0, 19.5, 6, 0], [100, 0, 107.45, 6, 0], [150, 0, 113.46, 6, 1]]}]}'
@@ -147,8 +147,7 @@ func test_a_joined_tributary_end_is_not_a_true_mouth_and_fades() -> void:
 
 
 ## A river whose LAST sample's mouth field is > 0 is still read as a true
-## mouth (unchanged behaviour, guards against a regression where the fix
-## above over-corrects and fades every ending).
+## mouth: the rule above must not over-correct and fade every ending.
 func test_a_sea_ending_river_is_still_a_true_mouth() -> void:
 	var courses := Map3DRivers.parse(JSON_TEXT)
 	assert_true(courses[0]["true_mouth"])
@@ -302,7 +301,7 @@ func test_split_strips_still_share_their_cut_vertex_when_densified() -> void:
 
 # --- the sea mouth's run-out (a square stub on the sand) -----
 
-## A true mouth is clipped to the land, so it stopped on the beach short of
+## A true mouth is clipped to the land, so its course stops on the beach short of
 ## the sea's water line. It runs on past its last sample along its final
 ## direction by mouth_extend_w × its local width, at the sea's water height:
 ## whole to its halfway point (so it reaches the waterline whole, where the
@@ -363,10 +362,10 @@ func test_a_densified_mouth_runs_on_from_its_last_sample() -> void:
 		/ Vector2(verts[-5].x - verts[-7].x, verts[-5].z - verts[-7].z).length(), 0.01)
 
 
-## Godot draws a clockwise triangle as its front face. The ribbon was wound
-## the other way, so the camera above saw every triangle's back: on the
+## Godot draws a clockwise triangle as its front face. A ribbon wound
+## the other way would show the camera above every triangle's back: on the
 ## double-sided water Godot then flips the normal, and the river's lit share
-## was lit from below (dark where its mouth turns into the
+## is lit from below (dark where its mouth turns into the
 ## mostly lit sea). Widened as the shader widens them, every triangle must
 ## be clockwise seen from above — its winding normal points down.
 func test_the_ribbon_faces_up() -> void:

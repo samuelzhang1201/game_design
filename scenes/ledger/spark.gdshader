@@ -1,6 +1,5 @@
 // scenes/ledger/spark.gdshader
-// A faint electric CURRENT round each galaxy star (周边带有类似
-// 细微电流的感觉): one quad per star facing the camera, ADDED to what is behind
+// A faint electric CURRENT round each galaxy star: one quad per star facing the camera, ADDED to what is behind
 // it — a few jagged sparks in a narrow ring just outside the disc, which crawl
 // round the edge and flicker, and nothing where no spark passes (the rim keeps
 // the star's own bloom). A spark is light: a thin bright core lifted toward
@@ -45,7 +44,7 @@ uniform float width = 0.35;        // the sparks' ring, a share of the star's ra
 uniform float arcs = 6.0;          // spark runs round the rim
 uniform float speed = 0.1;         // how fast they crawl round it (turns a second)
 uniform float cover = 0.45;        // the share of the rim they run along
-uniform float max_cover = 0.66;    // and never more than this share: a dark sector crawls with them (critic, round 2: on a 10 px star the runs closed into a ring)
+uniform float max_cover = 0.66;    // and never more than this share: a dark sector crawls with them (on a 10 px star the runs would else close into a ring)
 uniform float flicker = 0.6;       // how deep they flicker (0 steady)
 uniform float flicker_hz = 6.0;    // how fast
 uniform float lift = 0.5;          // a spark's CORE, the star's hue this far toward white

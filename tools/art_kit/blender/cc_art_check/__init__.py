@@ -1,7 +1,7 @@
 """Beyond the King's Words · 美术自检 — the artist's Blender add-on.
 
-The artist (2026-10-01: a non-coding artist makes the 3D models in Tripo
-and Blender and exports them) checks and exports a house or a
+The artist (who does not code, and makes the 3D models in Tripo
+and Blender) checks and exports a house or a
 regiment against the game's contract with three buttons: New template,
 Check, Export GLB (and Record preview for a unit). Everything it knows is in
 specs.json beside it, written by tools/art_kit/extract_specs.py from the
@@ -16,7 +16,7 @@ surfaces in order and points at the textures Godot extracts, named after the
 glTF images. So the export writes the names the shipped model has (specs.json
 "object" / "rig" / "mesh" / "images", from tools/art_kit/glb_names.py) and
 reads the written file back to check them: a delivery then overwrites the
-.glb as it is (2026-10-04). The artist's own names are never touched.
+.glb as it is. The artist's own names are never touched.
 
 Every message the artist reads is Chinese; the code is English like the rest
 of the repository. Built into a zip by tools/art_kit/build_kit.py.

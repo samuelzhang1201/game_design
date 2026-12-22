@@ -181,10 +181,8 @@ func test_the_route_offers_close_audit_and_give() -> void:
 	assert_has(on_thread, "LEDGER_AUDIT")
 	assert_has(on_thread, "GOVERNOR_SET")
 
-## The CLOSE order's own tooltip says closing only
-## stops the tolls — there is no diplomacy yet — so the player is not left
-## thinking it touches a relationship the game does not track. The OPEN
-## order needs no such caveat.
+## The CLOSE order carries the tooltip its row of ledger_actions.csv gives;
+## the OPEN order has none.
 func test_closing_a_route_says_it_only_stops_the_tolls() -> void:
 	var k := String(_first_route()["kingdom"])
 	var rows: Array = Ledger.actions_for(data, "trade_route:" + k, s)

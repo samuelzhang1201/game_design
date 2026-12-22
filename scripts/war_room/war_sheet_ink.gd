@@ -4,7 +4,7 @@ extends RefCounted
 ## width, its height at the same scale — so WarInkPainter only draws. Roads
 ## solid, trails dashed, rivers in blue ink, the coast, each kingdom's LIVE
 ## outline (MapOwnership), the province seams, towns by tier with names, peaks
-## with heights; since v2 B hollows, woods from the build's canopy (WarBake),
+## with heights; hollows, woods from the build's canopy (WarBake),
 ## the manors' own edges and names, walled towns and ports. Contours and the
 ## grid are the shader's, not here.
 

@@ -2,17 +2,17 @@
 class_name Map3DLayerClouds
 extends MultiMeshInstance3D
 ## The 3D map's clouds as their own layer (node
-## Viewport/Clouds, child Shadows): a deck of drifting quads high over the
+## World/Clouds, child Shadows): a deck of drifting quads high over the
 ## land, plus a shadow-only twin sharing its MultiMesh so a cloud's shape and
-## its shadow always match. Sitting directly under the SubViewport, this node
-## IS the layer layer_names()/set_layer_visible() find as "Clouds"; hiding it
+## its shadow always match. This node IS the layer
+## Map3DView.layer_names()/set_layer_visible() call "Clouds"; hiding it
 ## hides the twin with it, since a Node3D's visibility is inherited by its
 ## children.
 ##
-## The cloud and shadow shaders must stay two SEPARATE files (the Compatibility
-## trap, CLAUDE.md): a shader that so much as mentions ALPHA_SCISSOR_THRESHOLD
-## anywhere pushes the whole material into an alpha-scissor pipeline under GL
-## Compatibility and silently blanks its blended rendering.
+## The cloud and shadow shaders must stay two SEPARATE files: a shader that so
+## much as mentions ALPHA_SCISSOR_THRESHOLD anywhere pushes the whole material
+## into an alpha-scissor pipeline and silently blanks its blended rendering
+## (cloud_deck.gdshader's note).
 
 ## The deck's and the twin's looks — two materials over two shader files
 ## (edited in the inspector — the deck's opacity, its fade
@@ -128,7 +128,7 @@ func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	material_override = _cloud_material(shape)
 	extra_cull_margin = 16384.0
-	# The authored scene carries the twin (Viewport/Clouds/Shadows); a bare
+	# The authored scene carries the twin (World/Clouds/Shadows); a bare
 	# layer makes its own.
 	var twin := get_node_or_null("Shadows") as MultiMeshInstance3D
 	if twin == null:
@@ -149,8 +149,8 @@ func _cloud_material(shape: Texture2D) -> ShaderMaterial:
 
 
 ## The shadow-only twin's OWN shader (cloud_shadow.gdshader — see its note
-## and cloud_deck.gdshader's: the two must stay separate files under this
-## renderer, not one shader gated by a `shadow_pass` uniform).
+## and cloud_deck.gdshader's: the two must stay separate files, not one
+## shader gated by a `shadow_pass` uniform).
 func _cloud_shadow_material(shape: Texture2D) -> ShaderMaterial:
 	var mat := (CLOUD_SHADOW_MAT as ShaderMaterial).duplicate() as ShaderMaterial
 	mat.set_shader_parameter("shape", shape)
@@ -209,9 +209,9 @@ func step(delta: float) -> void:
 
 
 ## The sky the clouds are spread over: the WHOLE map, from the build's meta
-## — over the view's ground alone, the sky filled only where the camera
+## — over the view's ground alone, the sky would fill only where the camera
 ## stood when play began and read, zoomed out, as one clump there. Without
-## the meta (the editor's preview), the view's ground as before.
+## the meta (the editor's preview), the view's ground.
 func _sky_rect() -> Rect2:
 	var origin: Array = ctx.meta.get("pack_origin", [])
 	var px: Array = ctx.meta.get("pack_px", [])

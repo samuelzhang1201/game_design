@@ -118,7 +118,7 @@ func projected_settlements() -> Array:
 
 
 ## The screen squares (design px) of every DRAWN settlement dot — what the
-## counters and landmarks keep clear of (was Map3DView._settlement_marks).
+## counters and landmarks keep clear of.
 ## Sizes on Map3DLayerSettlements.drawn_px, NEVER pick_reach_px's ground
 ## footprint (conflating the two crowds landmarks out of ground where the dot
 ## is hidden).

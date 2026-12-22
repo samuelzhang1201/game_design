@@ -4,7 +4,7 @@ extends RefCounted
 ## a clump is a few crowns — rounded, lumpy broadleaf crowns or two-tier
 ## conifers — on short trunks, coloured by vertex (dark under the crown, lit
 ## on top) so it reads at 5-15 px as silhouette and colour, the way the
-## houses do (taste: at a 10 px draw size what reads is silhouette and
+## houses do (at a 10 px draw size what reads is silhouette and
 ## colour). LOD 0 is the near clump; LOD 1 the same crowns as octahedra and
 ## pyramids for the middle distance. Deterministic: a (kind, variant) pair is
 ## always the same mesh. Pure: no scene, no autoload.

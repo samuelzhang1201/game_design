@@ -175,5 +175,5 @@ func test_the_opening_tolls_are_unchanged() -> void:
 	var sum := 0
 	for r: Dictionary in MarketSystem.routes(data, s):
 		sum += int(r["toll"])
-	# the opening on beria, seed 44, measured on the code before tolls followed the band
+	# the opening on beria, seed 44
 	assert_eq(sum, 240)

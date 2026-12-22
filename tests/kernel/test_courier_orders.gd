@@ -121,9 +121,9 @@ func test_garrison_rides_too() -> void:
 
 
 ## The courier's fee and the order's own
-## always-charged cost were checked independently against the same starting
-## treasury, so a chest could pass both checks and still go negative
-## (e.g. treasury == fee alone let ARMY_GARRISON's own -1 gold through too).
+## always-charged cost are checked together: checked apart against the same
+## treasury, a chest could pass both and still go negative
+## (e.g. treasury == fee alone would let ARMY_GARRISON's own -1 gold through).
 ## Pin the exact window: refused half a gold under fee + the order's own
 ## cost, and clear exactly at it — the same pattern MANOR_BUY already uses
 ## (price + needs).

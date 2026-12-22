@@ -88,7 +88,7 @@ func markers() -> Array:
 func _symbol_observations() -> Dictionary:
 	var st := src.game.state()
 	var key := [ctx.repo, src.game.dev, ctx.repo.bal("player_sight_km"), ctx.repo.bal("ghost_keep_days"), ctx.repo.army_scouting.hash(), st]
-	if st != null:  # worked out once a kernel revision (Map3DContext.per_revision)
+	if st != null:  # worked out once a kernel revision (Map3DGameView.per_revision)
 		key.append_array(src.game.per_revision(&"armies", func() -> Array: return [st.absolute_day(), st.regiments.hash(), st.foes.hash(),
 			st.sightings.hash(), st.army_roster.hash(), st.military_rosters.hash(), UnitRoster.revision_of(st.military_rosters),
 			st.military_cohorts.hash(), st.province_owner.hash(), st.manor_owner.hash(), st.ai_hosts.hash()]))
@@ -187,7 +187,7 @@ func _cut() -> Array:
 	var keep_off: Array = cam.settlement_rects()
 	keep_off.append_array(unit_rects().values())
 	# the names: the kingdoms' and the capital's (a fleet in
-	# port lay over the capital's, then dodged onto the kingdom's)
+	# port keeps off both)
 	var labels := sibling("Labels") as Map3DHudLabels
 	if labels != null:
 		keep_off.append_array(labels.rects())
@@ -286,7 +286,7 @@ func _sync_symbol_nodes(list: Array) -> void:
 ## there, in the realm's own colour as its aim was — the order made visible,
 ## so a click that sent a column is seen to have. Draped, not a straight line
 ## between two projected ends: the column walks the ground's rises and falls,
-## and at the camera's tilt a chord over a hill left the piece walking off its
+## and at the camera's tilt a chord over a hill would leave the piece walking off its
 ## own road.
 func _draw_routes(regiments: Array) -> void:
 	if not src.mode.military:

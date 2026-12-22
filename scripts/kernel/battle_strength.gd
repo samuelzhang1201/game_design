@@ -48,11 +48,11 @@ static func combine(base: int, factors: Array[Dictionary]) -> Dictionary:
 		steps.append({"category": category, "permille": permille, "before": before, "power": power})
 	return {"base": base, "power": power, "factors": ordered, "steps": steps}
 
-## Battle-only equipment pipeline: old ArmyPower.power already applies several of these factors.
-## CF06 candidate outgoing power passes the source's union of eligible melee (`melee`, M) and
+## Battle-only equipment pipeline: ArmyPower.power applies several of these factors itself.
+## With `melee` 0 or more, power counts the source's union of eligible melee (`melee`, M) and
 ## direct-fire (`firing`, J) personnel: every arm uses E = M (ranged/machinery E = M + J) in
-## m0 = trunc(N * E * H * 1000 / (C * F)), one per-arm rounding chain, H = F - guards. With
-## E = F this is the original full-personnel chain; `melee` < 0 keeps that original path.
+## m0 = trunc(N * E * H * 1000 / (C * F)), one per-arm rounding chain, H = F - guards. `melee` < 0
+## (what the daily round uses) counts every fit head: E = F, no guards.
 static func unit(repo: DataRepository, state: GameState, code: String,
 		attacking: bool, extra_factors: Array[Dictionary] = [], melee := -1, firing := 0) -> Dictionary:
 	var reg := Units.row(repo, code, state)
@@ -177,7 +177,7 @@ static func _works_of_town(repo: DataRepository, town: String) -> String:
 	return "citadel" if "citadel" in feats else ("walls" if "walls" in feats else "town")
 
 
-## One arm's candidate rounding chain, [m0, m1, p]: m0 = trunc(N*E*H*1000/(C*F)),
+## One arm's rounding chain for counted personnel (`unit` with `melee`), [m0, m1, p]: m0 = trunc(N*E*H*1000/(C*F)),
 ## m1 = trunc(m0*base/1000), p = ceil(m1*max(0,dev)/1000000). Exactly one rounding each.
 static func arm_power(n: int, e: int, h: int, fit: int, capacity: int, base: int, dev: int) -> Array:
 	if fit <= 0 or capacity <= 0: return [0, 0, 0]

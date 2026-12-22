@@ -1,6 +1,4 @@
-"""The cavalry piece, MODELLED BY HAND in Blender (2026-09-25: the
-Hunyuan3D knight is replaced; design "Z-Image C", references in
-assets/imagegen/out/cavalry_c_sheet/, made by tools/units3d/gen_cavalry_sheet.py — both deleted 2026-09-30).
+"""The cavalry piece, MODELLED BY HAND in Blender (design "Z-Image C").
 
   blender -b --factory-startup --python tools/units3d/legacy/model_cavalry.py
   # or inside a running Blender (the Blender MCP):
@@ -27,7 +25,7 @@ the same numbers:
   * GARRISON (loop), MARCH (a four-beat walk, loop) and ATTACK (the lance
     comes down to the couch and the horse surges), through make_units.py's
     world-axis pose helpers;
-  * no base (2026-09-27: 撤除所有底座).
+  * no base.
 
 Writes assets/3D/units/cavalry/cavalry.glb and its entry in units3d.json. Live, it
 builds into its own scene `cavalry_c` and leaves every other scene alone.

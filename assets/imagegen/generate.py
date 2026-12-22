@@ -21,7 +21,7 @@ Every prompt is assembled as  STYLE_CORE + subject + CANVAS  from the files
 beside this script, never typed by hand (prompt library §0.1 / §10.8). The
 ComfyUI graph is the chosen model's template (qwen2512_template.json or
 zimage_turbo_template.json); this script only fills its slots and talks to
-the server's HTTP API (queue, history, view). No Flux model is used (2026-10-01: 我们不用flux模型). Outputs are copied to
+the server's HTTP API (queue, history, view). No Flux model is used. Outputs are copied to
 assets/imagegen/out/<chapter dir>/<ID>_<slug>_<model>_s<seed>.png.
 
 Stdlib only (json, csv, urllib); no ComfyUI SDK needed.
@@ -49,9 +49,9 @@ PROMPTS_CSV = HERE / "prompts.csv"
 STYLE_CORE = HERE / "STYLE_CORE.txt"
 NEGATIVE = HERE / "NEGATIVE.txt"
 OUT_DIR = HERE / "out"
-# Which ComfyUI to talk to: the Comfy Desktop window (
+# Which ComfyUI to talk to: the Comfy Desktop window;
 # every art job goes to THAT window, never to a headless comfy-cli server, so
-# nothing is ever launched from here). The Desktop takes 8188, or 8189 when
+# nothing is ever launched from here. The Desktop takes 8188, or 8189 when
 # 8188 was busy at its start, so the first port that answers wins; COMFYUI_URL
 # overrides.
 
@@ -70,9 +70,7 @@ def _find_server() -> str:
 
 
 SERVER = _find_server()
-# Z-Image never runs on the Mac (以后不要用这台mac使用Z_image模型，
-# 全部z_image模型处理请远程丢给windows的desktop; its weights were removed from the
-# Mac that day). Every preset marked "remote" goes to the Windows desktop's Comfy
+# Z-Image never runs on the Mac, which does not hold its weights. Every preset marked "remote" goes to the Windows desktop's Comfy
 # Desktop on the LAN; ZIMAGE_URL overrides the address (a DHCP move). There is no
 # fallback to the Mac: if the desktop does not answer, the run fails.
 ZIMAGE_SERVER = os.environ.get("ZIMAGE_URL", "http://192.168.4.85:8188").rstrip("/")
@@ -126,12 +124,12 @@ CANVAS_SIZE = {
     "C-LOGO": (1024, 1024),
 }
 # One preset per model: which template graph to fill and its sampler values.
-# Only two models make the game's 2D art (no Flux at all —
-# klein and schnell, and their templates, are gone): zimage = Z-Image Turbo
+# Only two models make the game's 2D art (no Flux at all): zimage = Z-Image Turbo
 # (Apache 2.0, 6B, 8 steps, CFG 1, no negative path); qwen2512 =
 # Qwen-Image-2512 Q6_K GGUF (Apache 2.0, 20B; needs the ComfyUI-GGUF node) at
 # full quality, qwen2512fast = the same with the Lightning 8-step LoRA
-# (Apache 2.0), the pick for the game's art.
+# (Apache 2.0); the desktop presets below run it from fp8 files, and
+# qwen2512desk4 is the default.
 # qwenedit / qwenedit_fast = Qwen-Image-Edit-2511 Q6_K GGUF (Apache 2.0, 20B,
 # image editing with up to three input pictures) without and
 # with its own Lightning 8-step LoRA (Apache 2.0); "edit" presets need --images.
@@ -179,8 +177,8 @@ MODEL_PRESETS = {
 # (qwen2512fast, qwenedit_fast, qwen2512, qwenedit) stay as the fallback.
 DEFAULT_MODEL = "qwen2512desk4"
 DEFAULT_EDIT_MODEL = "qwenedit_desk"
-EDIT_SLOTS = ("image1", "image2", "image3")
 # The edit template's LoadImage node per input slot; an unused one is deleted.
+EDIT_SLOTS = ("image1", "image2", "image3")
 EDIT_PIXELS = 1024 * 1024
 
 
@@ -356,7 +354,7 @@ LOADED_MARK = OUT_DIR / ".comfy_loaded"  # the diffusion model the last run left
 def free_models() -> bool:
     """Unload ComfyUI's models when its queue is empty. On Apple unified memory
     ComfyUI otherwise keeps the last models (~44 GB after a Qwen-Image-Edit
-    batch, 2026-10-11) until the Mac runs out of swap. The queue is shared by
+    batch) until the Mac runs out of swap. The queue is shared by
     every session, so a model another job still needs is never pulled away."""
     try:
         q = json.loads(_get("/queue"))
@@ -391,7 +389,7 @@ def switch_model(unet: str, poll: float = 10.0) -> None:
     """Call before queueing jobs for `unet`: a model switch costs one unload.
     Z-Image (19 GB) and Qwen-Image (31 GB) together exceed the Mac's 48 GB, and
     ComfyUI never unloads one for the other on unified memory — two runs
-    queued side by side (2026-10-11, the studio logos) swapped 50 GB every job.
+    queued side by side would swap 50 GB every job.
     So: if ComfyUI's queue holds jobs of another model, wait until the queue
     drains; then, unless the last run left this same model loaded
     (LOADED_MARK), unload everything. The marker only ever skips a /free, so a
@@ -619,7 +617,7 @@ def main() -> int:
               "NEGATIVE.txt is not applied")
 
     uploaded = [] if args.dry_run else [upload(p) for p in images]
-    # Same seed + same first words used to overwrite an earlier edit:
+    # Same seed + same first words would overwrite an earlier edit:
     # the hash keys the name to the whole instruction and the pictures.
     edit_key = hashlib.sha1("\n".join([args.instruction] + [p.name for p in images]).encode()).hexdigest()[:6]
     edit_label = re.sub(r"[^A-Za-z0-9_-]+", "-", args.tag).strip("-") if args.tag else slug("", args.instruction)

@@ -1,10 +1,13 @@
 extends SceneTree
 ## The opening numbers Chapter 0 is balanced against (docs/design/CHAPTER_0.md
-## §5): what a fresh campaign actually starts with, and what the chapter's
+## §6): what a fresh campaign actually starts with, and what the chapter's
 ## province earns in a month. Every target in the chapter tables is a
 ## multiple of a number printed here, so re-run this after any balance or
 ## pack change and check the design doc's table still reads true:
 ##   Godot --headless --path . -s tools/chapter0_numbers.gd [-- --map ID --province CODE]
+
+const Play := preload("res://tests/invasion_play.gd")
+
 
 func _init() -> void:
 	var map := DataRepository.default_pack_id()
@@ -86,16 +89,18 @@ func _init() -> void:
 	quit(0)
 
 
-## One whole day with nobody giving orders: every encounter goes on, and a
-## battle's decision is the commander's own (BattleEvents.commander_choice).
+## One whole day with nobody giving orders: every encounter goes on, a parley is
+## answered as the commander would (Play.unattended_choice), and a battle's
+## decision is the commander's own (BattleEvents.commander_choice).
 ## A day that does not complete is printed and ends the run with exit code 1.
 func _play_day(repo: DataRepository, engine: TickEngine, state: GameState, month_end := false) -> Dictionary:
 	var out := engine.resolve_day(state, month_end)
 	while out["status"] == "blocked":
 		var decision: Dictionary = out["decision"]
 		var token := String(decision["token"])
-		var choice := "continue" if decision["kind"] == "encounter" \
-			else BattleEvents.commander_choice(repo, state, state.battle_events.get(token, {}))
+		var choice := Play.unattended_choice(repo, state, decision)
+		if choice == "":
+			choice = BattleEvents.commander_choice(repo, state, state.battle_events.get(token, {}))
 		out = engine.resolve_decision(state, token, choice)
 		if out["status"] == "accepted":
 			out = engine.resolve_day(state, month_end)

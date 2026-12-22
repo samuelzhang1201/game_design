@@ -4,12 +4,11 @@ extends Control
 ## The LEDGER's sphere names, drawn on a 2D layer
 ## over the 3D view so they always face the screen, cut once per camera pose
 ## so no two overlap (the Map3DHud practice). The view hands it entries.
-## An entry with `props` (spec §6.3 "a property": a regiment's supplies and
+## An entry with `props` (a regiment's supplies and
 ## morale, a goods pool's stock) carries a row of small ring gauges, each
-## with its caption, on the far side of its name from its sphere — over a
-## name that stands above the sphere, under one set beneath it (its `alt`)
-## — so the row never covers the sphere or the threads leaving it. The row
-## takes room in the cull.
+## with its caption, tight under its name: a name over its sphere is lifted by
+## the row's height, so the row lies between the two and never covers the
+## sphere. The row takes room in the cull.
 
 ## The gauge row's measures until the view styles it (balance ledger_gauge_*).
 const DEFAULT_GAUGE := {"radius": 7.0, "width": 3.0, "gap": 3.0, "caption_px": 12.0}
@@ -162,7 +161,7 @@ static func _font_of(e: Dictionary, font: Font, title_font: Font) -> Font:
 ## matching `_draw`.
 ## `obstacles` are the star discs: NO name is set on another star's disc (its
 ## own disc, from `beside`, it may touch). An entry with `keep: true` (the
-## selected star, a hub: spec §7 names them always) whose places are all
+## selected star, a hub: always named) whose places are all
 ## taken by names takes the least-covered place that is on no other star; a
 ## kept TITLE may cross a star when nothing else is clear. `walls` (the
 ## screen's top chrome) are never entered by anything.
@@ -221,7 +220,7 @@ static func cull(entries: Array, font_px: float, font: Font = null, gauge: Dicti
 				pl[0] = at + Vector2(dx, 0.0)
 			boxes.append(b)
 		# the places in the order they are tried — no lambda here: the cull
-		# runs once a camera move over every named star (final wave I1d)
+		# runs once a camera move over every named star
 		var dim := bool(e.get("dim", false))
 		var first := bool(e.get("first", false))
 		var order: Array[int] = []
@@ -263,7 +262,7 @@ static func cull(entries: Array, font_px: float, font: Font = null, gauge: Dicti
 					pick = k
 					break
 		if pick < 0 and bool(e.get("first", false)):
-			# the selected star is always named (spec §7): ringed by stars on
+			# the selected star is always named: ringed by stars on
 			# every side, its name crosses the nearest rather than go unnamed
 			for k: int in order:
 				if not _meets(boxes[k], hard) and (not bounds.has_area() or bounds.encloses(boxes[k])):
@@ -330,7 +329,7 @@ static func _crossed(box: Rect2, dashes: Array) -> bool:
 		var a: Vector2 = seg[0]
 		var b: Vector2 = seg[1]
 		# a segment whose own box misses `box` neither ends in it nor crosses
-		# an edge of it (final wave I1d: the edge tests ran for every place)
+		# an edge of it (this spares most places the edge tests)
 		if not Rect2(a, Vector2.ZERO).expand(b).intersects(box, true):
 			continue
 		if box.has_point(a) or box.has_point(b):
@@ -342,7 +341,7 @@ static func _crossed(box: Rect2, dashes: Array) -> bool:
 
 
 ## The discs by the DISC_CELL_PX cells they touch: cell -> their indices
-## (final wave I1d: every star open, every place against every disc cost
+## (with every star open, testing every place against every disc costs
 ## ~12 ms a camera move).
 static func disc_grid_of(discs: Array[Rect2]) -> Dictionary:
 	var grid := {}

@@ -1,7 +1,7 @@
 extends SessionTest
 ## The baked houses of the default pack. The headline
-## assertion is this: NO HOUSE STANDS IN THE SEA
-## (). A checkout with no 3D build skips.
+## assertion is this: NO HOUSE STANDS IN THE SEA.
+## A checkout with no 3D build skips.
 
 var _rows: Array = []
 var _meta: Dictionary = {}
@@ -21,7 +21,7 @@ func before_all() -> void:
 		var m: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(manifest))
 		_meta = m.get("meta", {})
 	var ctx := Map3DContext.new(session.kernel.data, _meta)
-	# Map3DPicker has no _init; map3d_view.gd:77 is the pattern
+	# Map3DPicker has no _init: its fields are set by hand, as Map3DView sets them
 	_picker = Map3DPicker.new()
 	_picker.ctx = ctx
 	_picker.cam = ctx.cam
@@ -208,14 +208,12 @@ func test_ships_ride_on_the_water_at_ports_one_or_two_by_size() -> void:
 	assert_gt(per_port.size(), 50, "the pack's ports moor ships")
 
 
-## : no
-## `pier_cliff` or `pier_stair` is laid (`pier_cliff_landings` 0), and every
+## No `pier_cliff` or `pier_stair` is laid (`pier_cliff_landings` 0), and every
 ## port with sea in reach takes exactly one timber `pier`. Sea in reach: the
 ## game's sea (the picker's cells, the bake's own water) within
 ## `pier_search_fallback_m` of the settlement's centre along a bearing; a port
-## whose nearest sea lies beyond it has no sea to build on and never had a pier
-## (at most one is allowed there). Pending until the rebake while cliff rows
-## remain in the committed houses.csv.
+## whose nearest sea lies beyond it has no sea to build on (at most one pier
+## is allowed there).
 func test_every_port_has_one_normal_pier() -> void:
 	if _skip():
 		return

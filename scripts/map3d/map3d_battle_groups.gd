@@ -61,7 +61,8 @@ static func sample(ctx: Map3DContext, game: Map3DGameView, code: String) -> Dict
 	return result
 
 ## `starts` (starts_of the piece it replaces): where each group's figure walks in from.
-static func build(repo: DataRepository, reg: Dictionary, sampled: Dictionary, starts: Array = []) -> Map3DPiece:
+static func build(repo: DataRepository, reg: Dictionary, sampled: Dictionary,
+		starts: Array[Map3DPiece.Stand] = []) -> Map3DPiece:
 	var b := Map3DPieceBuild.new()
 	b.node = Node3D.new()
 	b.model = Map3DFormation.figure_of(repo, reg)
@@ -75,12 +76,12 @@ static func build(repo: DataRepository, reg: Dictionary, sampled: Dictionary, st
 	return piece
 
 
-## Where an ordinary piece's figures stand as drawn, [{xz, yaw}] in figure order; [] for one never seated.
-static func starts_of(old: Map3DPiece) -> Array:
-	if old == null or old.seat.key.is_empty() or old.in_battle():
-		return []
-	return old.build.figs.map(func(fig: Node3D) -> Dictionary:
-		return {"xz": Vector2(fig.global_position.x, fig.global_position.z), "yaw": fig.global_rotation.y})
+## Where an ordinary piece's figures stand as drawn, in figure order; [] for one never seated.
+static func starts_of(old: Map3DPiece) -> Array[Map3DPiece.Stand]:
+	var starts: Array[Map3DPiece.Stand] = []
+	if old != null and not old.seat.key.is_empty() and not old.in_battle():
+		starts.assign(old.build.figs.map(Map3DPiece.Stand.of))
+	return starts
 
 
 ## One frame of a walking figure's MARCH at its ground over its stride (Map3DDuelPace.step_rate,
@@ -96,13 +97,13 @@ static func pace_walk(rows: Dictionary, piece: Map3DPiece, child: Map3DPiece, k:
 			anim.speed_scale = 1.0
 		fig.paced = []
 		return
-	var at: Dictionary = fig.at
+	var at := fig.at
 	var clock := piece.battle.clock
-	var was: Array = fig.paced if not fig.paced.is_empty() else [at["xz"], clock]
-	fig.paced = [at["xz"], clock]
+	var was: Array = fig.paced if not fig.paced.is_empty() else [at.xz, clock]
+	fig.paced = [at.xz, clock]
 	if clock <= float(was[1]):
 		return
-	var rate := Map3DDuelPace.step_rate((at["xz"] as Vector2) - (was[0] as Vector2), float(at["yaw"]), clock - float(was[1]),
+	var rate := Map3DDuelPace.step_rate(at.xz - (was[0] as Vector2), at.yaw, clock - float(was[1]),
 		k, child.build.clip_s, child.build.stride_m)
 	var situation := Map3DSituations.figure(true, rate)
 	var row := Map3DAnimator.row_of(rows, situation)
@@ -131,31 +132,29 @@ static func tick(piece: Map3DPiece, delta: float) -> bool:
 ## instead, so its MARCH plays at its own cadence (Map3DDuelPace.step_rate).
 ## View-only; the saved point is never moved.
 static func walk_figure(repo: DataRepository, piece: Map3DPiece, child: Map3DPiece, xz: Vector2, yaw: float,
-		k := 0.0) -> Dictionary:
+		k := 0.0) -> Map3DPiece.Stand:
 	var fig := child.figure
 	var steps := fig.steps
-	var to := {"xz": xz, "yaw": yaw}
-	var at: Dictionary = fig.at if not fig.at.is_empty() else to
-	var walk: Dictionary = fig.walk
+	var walk := fig.walk
 	var clock := piece.battle.clock
-	if walk.get("to", {}) != to:
-		walk = {"from": at, "to": to, "t0": clock, "s": repo.bal("map3d_battle_walk_s")}
+	if walk == null or walk.to.xz != xz or walk.to.yaw != yaw:
+		var to := Map3DPiece.Stand.new(xz, yaw)
+		var at := fig.at if fig.at != null else to
+		walk = Map3DPiece.Walk.new(at, to, clock, repo.bal("map3d_battle_walk_s"))
 		if steps.step_facing or steps.step_up:
-			walk["s"] = Map3DBattleWalk.paced_s((at["xz"] as Vector2).distance_to(xz), k, child.build.clip_s,
-				child.build.stride_m, float(walk["s"]))
+			walk.s = Map3DBattleWalk.paced_s(at.xz.distance_to(xz), k, child.build.clip_s, child.build.stride_m, walk.s)
 			if steps.step_up:  # it turns in place at both ends: a short way still gives those turns their time
-				walk["s"] = maxf(float(walk["s"]), repo.bal("map3d_battle_walk_s"))
+				walk.s = maxf(walk.s, repo.bal("map3d_battle_walk_s"))
 		else:  # its block's walk-in: `place` gives every walk begun with it the longest one's length
-			walk["need"] = Map3DBattleWalk.walk_in_s([(at["xz"] as Vector2).distance_to(xz)], [float(at.get("delay", 0.0))], k,
+			walk.need = Map3DBattleWalk.walk_in_s([at.xz.distance_to(xz)], [at.delay], k,
 				child.build.clip_s, child.build.stride_m, 0.0) \
 				/ Map3DBattleWalk.walk_share(at, xz, yaw, child.build.stand_deg)  # its turns in place take their share
 		fig.walk = walk
-	var walk_s := float(walk.get("s", repo.bal("map3d_battle_walk_s")))
-	var wait := float(walk["from"].get("delay", 0.0))   # a lane sets off this share of the walk late
-	var t := 1.0 if walk_s <= 0.0 or walk["from"]["xz"] == xz and walk["from"]["yaw"] == yaw \
-		else ((clock - float(walk["t0"])) / walk_s - wait) / (1.0 - wait)
-	fig.at = Map3DBattleWalk.eased(walk["from"]["xz"], walk["from"]["yaw"], xz, yaw, t, child.build.stand_deg,
-		steps.step_facing) if t < 1.0 else to
+	var from := walk.from  # a lane sets off its `delay`, a share of the walk, late
+	var t := 1.0 if walk.s <= 0.0 or from.xz == xz and from.yaw == yaw \
+		else ((clock - walk.t0) / walk.s - from.delay) / (1.0 - from.delay)
+	fig.at = Map3DBattleWalk.eased(from.xz, from.yaw, xz, yaw, t, child.build.stand_deg, steps.step_facing) \
+		if t < 1.0 else walk.to
 	fig.walking = t < 1.0
 	if t >= 1.0:
 		Map3DDuelPace.arrived(steps)
@@ -292,7 +291,8 @@ static func place(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece, an
 	var height := 0.0
 	var easing := false
 	if not battle.starts.is_empty():
-		var targets: Array = battle.groups.map(func(group: Map3DPiece.Group) -> Dictionary: return _target(ctx, piece, group))
+		var targets := PackedVector2Array(battle.groups.map(
+			func(group: Map3DPiece.Group) -> Vector2: return _target_xz(ctx, piece, group)))
 		var heading := WarFront.facing_vector(battle.facing_deg)
 		var paired := Map3DBattleWalk.lanes(battle.starts, targets, Vector2(-heading.y, heading.x))
 		for i in paired.size():
@@ -304,12 +304,9 @@ static func place(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece, an
 		var node := child.build.node
 		var k := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), cam.view_size.y, ref_piece,
 			child.build.reference_height_m, child.build.size)
-		var saved := _target(ctx, piece, group)
-		var xz: Vector2 = saved["xz"]
-		var yaw: float = saved["yaw"]
-		var drawn := walk_figure(repo, piece, child, xz, yaw, k)
-		xz = drawn["xz"]
-		yaw = drawn["yaw"]
+		var drawn := walk_figure(repo, piece, child, _target_xz(ctx, piece, group), _target_yaw(piece, child), k)
+		var xz := drawn.xz
+		var yaw := drawn.yaw
 		easing = easing or fig.walking
 		Map3DUnitTurn.step_figure(repo, piece, child)  # its turn in place is stepped
 		pace_walk(repo.map3d_animation, piece, child, k)
@@ -333,12 +330,12 @@ static func place(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece, an
 		extent.x = maxf(extent.x, maxf(absf(bounds.position.x - anchor.x), absf(bounds.end.x - anchor.x)))
 		extent.y = maxf(extent.y, maxf(absf(bounds.position.y - anchor.y), absf(bounds.end.y - anchor.y)))
 		height = maxf(height, child.build.height_m * k)
-	var begun: Array = battle.groups.map(func(group: Map3DPiece.Group) -> Dictionary: return group.figure.figure.walk) \
-		.filter(func(walk: Dictionary) -> bool: return walk.has("need"))
-	var walk_s: float = begun.reduce(func(s: float, walk: Dictionary) -> float: return maxf(s, float(walk["need"])), repo.bal("map3d_battle_walk_s"))
-	for walk: Dictionary in begun:
-		walk["s"] = walk_s  # begun this frame, still on its first step: every walk of the block ends together
-		walk.erase("need")
+	var begun: Array = battle.groups.map(func(group: Map3DPiece.Group) -> Map3DPiece.Walk: return group.figure.figure.walk) \
+		.filter(func(walk: Map3DPiece.Walk) -> bool: return not is_nan(walk.need))
+	var walk_s: float = begun.reduce(func(s: float, walk: Map3DPiece.Walk) -> float: return maxf(s, walk.need), repo.bal("map3d_battle_walk_s"))
+	for walk: Map3DPiece.Walk in begun:
+		walk.s = walk_s  # begun this frame, still on its first step: every walk of the block ends together
+		walk.need = NAN
 	battle.height_m = height
 	battle.extent = extent
 	battle.half_w_m = maxf(extent.x, extent.y)
@@ -380,15 +377,18 @@ static func seat_basis(normal: Vector3, yaw: float) -> Basis:
 	return Basis.from_euler(Vector3(atan2(n.z, n.y), yaw, asin(clampf(-n.x, -1.0, 1.0))))
 
 
-## A group's saved point in world XZ and its saved facing as a yaw; a duelling
-## figure's step toward its opponent, its step on to its turn's blow's reach and its
-## turn to face it (Map3DDuelDriver) on top: all walked to, never drawn at once.
-static func _target(ctx: Map3DContext, piece: Map3DPiece, group: Map3DPiece.Group) -> Dictionary:
-	var heading := WarFront.facing_vector(piece.battle.facing_deg)
-	var child := group.figure
+## Where a group's figure walks to, world XZ: its stand, a duelling one's step toward its
+## opponent and its step on to its turn's blow's reach (Map3DDuelDriver) on top.
+static func _target_xz(ctx: Map3DContext, piece: Map3DPiece, group: Map3DPiece.Group) -> Vector2:
+	var steps := group.figure.figure.steps
+	return stand_xz(ctx, piece, group) + steps.offset + steps.reach_offset
+
+
+## The yaw a group's figure turns to: its saved facing, or a duelling one's toward its opponent.
+static func _target_yaw(piece: Map3DPiece, child: Map3DPiece) -> float:
 	var steps := child.figure.steps
-	return {"xz": stand_xz(ctx, piece, group) + steps.offset + steps.reach_offset,
-		"yaw": steps.yaw if not is_nan(steps.yaw) else Map3DUnits.facing_yaw(heading, child.build.stand_deg)}
+	return steps.yaw if not is_nan(steps.yaw) \
+		else Map3DUnits.facing_yaw(WarFront.facing_vector(piece.battle.facing_deg), child.build.stand_deg)
 
 
 ## A group's saved point in world XZ.

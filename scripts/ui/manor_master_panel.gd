@@ -3,7 +3,7 @@ extends VBoxContainer
 ## The Manor Master (MANOR_SYSTEM.md §6): every manor on
 ## the map in one sortable table — name, house, value, and on hover its
 ## province, people, tax and buildings — in the LEFT column
-## while the MANORS layer is lit, the way ECONOMY puts its panel there.
+## while the MANORS layer is lit.
 ## Scope is the crown's realm by default (a few hundred rows) or the whole
 ## map; a house filter narrows it; the table is capped at
 ## manor_master_max_rows and says how many it left out. Clicking a row
@@ -126,8 +126,7 @@ func reword() -> void:
 	refresh()
 
 ## Rebuild the rows from the live state — only when something the table
-## shows can have moved (it was rebuilt every game day while
-## MANORS was lit, 9-20 ms on that frame): the economy's own signature (the
+## shows can have moved (a rebuild costs 9-20 ms on its frame): the economy's own signature (the
 ## month, holdings, buildings, focus, idle works, ledger figures, borders,
 ## tax rates), the letters that lift the fog, DEV MODE, and the table's
 ## scope, filter and sort. Right after a month's settlement every line is
@@ -215,10 +214,8 @@ func _rebuild() -> void:
 			var tax_est := Intel.estimate(repo, state, subj, "tax")
 			rent_shown = String(tax_est["text"]) if not tax_est.is_empty() else "—"
 			value_shown = "—"
-		# No raw "people" int here: nothing but
-		# people_text is ever read, and keeping the true figure around next to
-		# the fogged text it is meant to replace invites exactly the leak this
-		# task closes.
+		# No raw "people" int here: only people_text is read, and the true
+		# figure beside the fogged text that replaces it would invite a leak.
 		table_rows.append({"cell": cell, "label": MapManors.label_of(repo, cell),
 			"house": Words.say(session.kernel.data, session.kernel.state, "ui.manors.the_crown") if crowns else house, "family": house, "crowns": crowns,
 			"province": String(repo.provinces.get(MapManors.province_of(repo, cell, session.kernel.state), {}).get("label", "")),
@@ -233,7 +230,7 @@ func _rebuild() -> void:
 	_fill_houses(houses, crown)
 	_fill_tree()
 	var scope := Words.say(session.kernel.data, session.kernel.state, "ui.manors.scope_realm") if not _all else Words.say(session.kernel.data, session.kernel.state, "ui.manors.scope_map")
-	# Two figures side by side read as one ("holds 12, 364 gold",):
+	# Two figures side by side read as one ("holds 12, 364 gold"):
 	# each says what it counts.
 	_summary.text = Words.say(session.kernel.data, session.kernel.state, "ui.manors.summary", {"count": cells.size(), "scope": scope, "crown": crown_count, "gold": UiPalette.format_int(rents)}) + (Words.say(session.kernel.data, session.kernel.state, "ui.manors.left_out", {"count": _left_out}) if _left_out > 0 else "")
 
@@ -285,7 +282,7 @@ func _fill_tree() -> void:
 	var root := _tree.create_item()
 	for r: Dictionary in _rows:
 		var item := _tree.create_item(root)
-		# The column is narrow and Cinzel wide: the table drops a trailing
+		# The column is narrow: the table drops a trailing
 		# "Manor" and says "Crown"; the tooltip carries every word.
 		item.set_text(0, String(r["label"]).trim_suffix(" Manor"))
 		item.set_text(1, Words.say(session.kernel.data, session.kernel.state, "ui.manors.crown_short") if bool(r["crowns"]) else String(r["house"]))

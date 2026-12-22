@@ -4,10 +4,10 @@ extends Control
 ## outside the map: HEIGHTS | MANORS | FAMILIES | LAWS | RELIGION | MISSIVE
 ## (the Missive board) | WAR ROOM (the plotting room) | LEDGER (the realm's
 ## ontology); WAR ROOM and LEDGER at the right end in red, MISSIVE and
-## RELIGION in purple. The province view is always on, so it has no tab. Pure chrome — GameRoot owns it and decides what
-## each tab opens (MAP closes overlays, LEDGER and MISSIVE toggle their
-## screens, the rest open the matching InfoScreen table). Replaces the
-## TopBar's RELATIONS button.
+## RELIGION in purple. The province view is always on, so it has no tab. Pure chrome — GameShell owns it and decides what
+## each tab opens (HEIGHTS and MANORS turn a map view on or off, LAWS, MISSIVE,
+## WAR ROOM and LEDGER toggle their screens, FAMILIES and RELIGION open their
+## InfoScreen table).
 
 ## This view's session: the nearest provider above it, found once as the view
 ## enters the tree (Session.of). A node used before it enters is handed it.
@@ -21,23 +21,18 @@ const TABS := ["HEIGHTS", "MANORS",
 ## (the regiments are always on the map, so they have none): HEIGHTS the
 ## height ramp over the land, MANORS its theme (MANOR_SYSTEM.md §6: house
 ## colours and the output badges),
-## exclusive with HEIGHTS — GameRoot keeps them so. The 3D map 
-## is the default and has no tab: GameRoot shows it unless
-## HEIGHTS is lit.
+## exclusive with HEIGHTS — GameShell keeps them so.
 const TOGGLES := ["HEIGHTS", "MANORS"]
 ## Grouped (balance ui_nav_grouped): the ways of looking at
-## the map on the left, the screens on the right, a gold rule between — the
-## strip had put a lens, a tool and five screens in one undifferentiated row.
+## the map on the left, the screens on the right, a gold rule between.
 const MAP_TABS := ["HEIGHTS", "MANORS"]
 ## Tabs that open a page still to be built; balance ui_show_placeholder_tabs
-## 0 leaves them out of the strip. None now: WAR ROOM left the placeholders
-## (it opens the plotting room).
+## 0 leaves them out of the strip. None now.
 const PLACEHOLDER_TABS := []
 ## The strip's height. A constant on purpose — NewsTicker and ScreenLayout
 ## both place themselves off it, so it cannot float — but it
-## must stay at least content_height(), and a test pins that. It went stale
-## once: the design viewport doubled, every font size with it, and the tabs
-## quietly fell off the bottom of the screen.
+## must stay at least content_height(), and a test pins that: with larger
+## fonts the tabs would quietly fall off the bottom of the screen.
 const BAR_HEIGHT := 56.0
 
 var _buttons: Dictionary = {}
@@ -135,11 +130,7 @@ func slip_band() -> Rect2:
 
 ## What the strip's buttons actually need, once their font size, their chip
 ## padding and the panel's own margins are counted. BAR_HEIGHT must be at
-## least this — the ticker and ScreenLayout both place
-## themselves off that constant, so it cannot float, and a test pins the
-## relation instead. It went stale once already: the design viewport doubled,
-## every font size with it, and the tabs quietly fell off the bottom of the
-## screen.
+## least this (a test pins it).
 func content_height() -> float:
 	return 0.0 if _bar == null else _bar.get_combined_minimum_size().y
 

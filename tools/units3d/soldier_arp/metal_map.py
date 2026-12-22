@@ -1,5 +1,5 @@
 """Author a glTF metallic-roughness map (G = roughness, B = metallic) for the Tripo knight, whose
-export carries only a colour map (metallic 0, roughness 0.9: the armour read as cloth).
+export carries only a colour map (metallic 0, roughness 0.9: the armour reads as cloth).
 
 python3 metal_map.py BASECOLOR.png OUT.png   (plain Python + numpy + Pillow; no Blender)
 Metal = low saturation (plates, mail, helmet; leather, skin and the olive trousers are saturated),

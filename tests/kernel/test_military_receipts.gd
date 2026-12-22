@@ -1,6 +1,7 @@
 extends GutTest
-## A mobilization's receipt keeps its request's digest, not the request
-## (SAVE_VERSION 8, #490 M6); replays and older saves behave as before.
+## A mobilization's receipt keeps its request's digest, not the request;
+## a replay returns the result all the same, and an older save's receipt is
+## converted on load.
 
 const SuiteData := preload("res://tests/suite_data.gd")
 
@@ -63,7 +64,7 @@ func test_other_receipts_keep_their_request() -> void:
 	assert_true(state.military_events["test:wound"].has("request"), "Desertion.total reads transfer requests")
 
 
-## A message reason (I18N step 19b) replays like a sentence: its canonical JSON
+## A message reason replays like a sentence: its canonical JSON
 ## is stable, so after a save and a load the same request still matches its
 ## receipt (the mobilization's digest, the transfer's request) and another
 ## reason is a different request.

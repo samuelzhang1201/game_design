@@ -1,5 +1,5 @@
 extends GutTest
-## Map3DHorsePivot on the cavalry's plan (LOCO-CAV-PROVIDER). The solver's schedule (step counts,
+## Map3DHorsePivot on the cavalry's plan. The solver's schedule (step counts,
 ## partitions, planted hooves) is tested by test_horse_pivot.gd; this holds the cavalry's binding.
 
 const Horse = preload("res://scripts/map3d/map3d_horse_pivot.gd")

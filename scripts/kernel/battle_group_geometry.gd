@@ -1,6 +1,7 @@
 class_name BattleGroupGeometry
 extends RefCounted
-## Read-only legacy geometry. No production writer or combat reader opts in here.
+## The geometry of battle groups: footprints, reach, blocked shots, bounds and
+## rigid steps, in checked whole-number arithmetic. Pure.
 
 const INT_MAX: int = 9223372036854775807
 const INT_MIN: int = -9223372036854775807 - 1

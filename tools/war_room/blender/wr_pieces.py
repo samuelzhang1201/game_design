@@ -126,7 +126,7 @@ def build(arm):
     me.vertices.foreach_set("co", co.ravel())
     me.update()
     # glTF splits a vertex at every UV seam; collapsed apart, the islands'
-    # edges drifted open into hairline cracks that showed the parchment
+    # edges drift open into hairline cracks that show the parchment
     # through (white speckle in the game). Weld them first: Blender keeps UVs
     # per corner, so the seams stay.
     bm = bmesh.new()

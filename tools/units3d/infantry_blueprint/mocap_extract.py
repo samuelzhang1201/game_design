@@ -27,7 +27,7 @@ def P(name, tail=False):
     return mw @ (b.tail if tail else b.head)
 
 
-# the cycle: two successive peaks of the left ankle ahead of the hips (as mocap_march.py)
+# the cycle: two successive peaks of the left ankle ahead of the hips
 f0, f1 = sc.frame_start, sc.frame_end - 1
 hip, lt = [], []
 for f in range(f0, f1 + 1):

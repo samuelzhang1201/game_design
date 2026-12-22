@@ -1,4 +1,4 @@
-// River water on the 3D map (spec 2026-09-18 §7). Map3DRivers lays both
+// River water on the 3D map. Map3DRivers lays both
 // vertices of a pair on the centreline; the vertex stage widens them to the
 // river's width (UV2.x, metres) or to min_px on screen far away, and lifts
 // them a little so a far river is never swallowed by the relief. The
@@ -10,28 +10,18 @@
 // again only over the true mouth's run-out into the sea — so a split never
 // shows as a vertical wall.
 //
-// `water` / `mouth_water` / `sky` are terrain_palette hex, set RAW (final
-// review, 2026-09-18: a Color uniform set from GDScript passes
-// straight through under GL Compatibility; the environment's Filmic
-// tonemap is what lifts a flat emissive colour, and emission_gamma > 1 is
-// fitted to it, as on the sea). At a far zoom the min-px floor widens a
-// thin river on screen, but edge_soft was a FIXED FRACTION of whatever
-// width got drawn — so a heavily widened thread faded almost its whole
-// width and read as a thin, near-black line (the darkened riverbed ground
-// underneath, `river_wet_darken`, showing through a barely-opaque
-// ribbon). v_soft_scale is real width / drawn width (1 when never
+// Most of the colour goes out through EMISSION (unlit, immune to the ripple
+// normal's lighting) with a gamma (emission_gamma > 1) fitted to what the
+// environment's tonemap does to a flat emissive colour, as on the sea; only a
+// small ALBEDO/SPECULAR share is left to catch a highlight. Fully relit, the
+// ribbon reads dark far away: its NORMAL_MAP is a few ripple cycles per pixel
+// there (a near-random, often grazing normal per pixel), so most of its light
+// scatters away from the camera. At a far zoom the min-px floor widens a thin
+// river on screen; an edge_soft that stayed a fixed share of the DRAWN width
+// would fade almost the whole thread and show the darkened riverbed ground
+// through it. v_soft_scale is real width / drawn width (1 when never
 // widened), so the fade shrinks to the thread's true edge in screen terms
-// and a min-width river keeps an opaque core. That alone still read dark at
-// 24km (sampled ~(24,55,83) against the river hex's ~(127,184,221)): the
-// ribbon's own ALBEDO, fully relit like the sea's first pass was, comes out
-// far dimmer than the flat colour once its NORMAL_MAP is a few ripple
-// cycles per pixel at that distance (a near-random, often grazing normal
-// per pixel, not the mippped-flat average a wider surface gets) — so most
-// of its light scatters away from the camera instead of back at it. Same
-// medicine as the sea: most of the colour goes out through EMISSION
-// (unlit, immune to the ripple normal's lighting response) with a gamma
-// fitted to the environment's Filmic tonemap, and only a small ALBEDO/SPECULAR
-// share is left to catch a highlight.
+// and a min-width river keeps an opaque core.
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 
@@ -46,9 +36,9 @@ uniform float ripple_m = 60.0;
 uniform float flow_m_s = 0.8;
 uniform float px_per_dist = 0.001;
 uniform float min_px = 1.5;
-// The floor grows with the river (critic 2026-10-06: one-width ribbons — at
+// The floor grows with the river: at
 // the opening zoom a screen px is ~25 m and most courses are narrower, so
-// every one drew at the same floor, source to mouth). A river of floor_ref_m
+// under one floor every one would draw the same, source to mouth. A river of floor_ref_m
 // gets min_px; the floor scales as (width / floor_ref_m)^floor_gamma, held
 // within floor_lo..floor_hi of min_px, so a main river reads broad and its
 // upper course thin. Under one px the thread is drawn a px wide but fainter
@@ -65,9 +55,7 @@ uniform float edge_soft_floor = 0.06;
 uniform float opacity = 0.92;
 uniform float emission_share = 0.85;
 uniform float emission_gamma = 1.3;
-// Near-zoom water (final review): the look numbers are
-// data (screens/map3d/balance.csv map3d_river_*), the sky mix matches the sea's so both
-// read as one water, the ripples modulate the EMISSION as on the sea, and a
+// Near-zoom water: the ripples modulate the EMISSION as on the sea, and a
 // world-space noise wobbles the bank fade so a river's edge is soft and
 // irregular up close rather than ruled. The wobble and the ripple
 // modulation fade out with camera distance over the SEA's LOD distances
@@ -82,15 +70,15 @@ uniform float bank_wobble_m = 40.0;
 uniform float bank_wobble_amp = 0.15;
 uniform float lod_near_m = 1500.0;
 uniform float lod_far_m = 8000.0;
-// Natural water near (look route Phase 3): the sea's
+// Natural water near: the sea's
 // `natural` share, a natural river colour and mouth, lit like the sea.
 uniform float natural = 0.0;
 uniform vec4 nat_water : source_color = vec4(0.2, 0.37, 0.42, 1.0);
 uniform vec4 nat_mouth : source_color = vec4(0.27, 0.44, 0.43, 1.0);
 uniform float nat_emission_share = 0.15;
-// Falls (visual review 2026-10-05): where a river drops off a cliff its
-// ribbon lay down the cliff face as a wide translucent blue sheet, which
-// read as paint smeared over the bridge in front of it. Where the water
+// Falls: laid down a cliff face at its full width, a river's
+// ribbon reads as a wide translucent blue sheet, paint smeared
+// over the bridge in front of it. Where the water
 // falls more than fall_grade_from (rise over run along the river), it turns
 // to white water and narrows to fall_width of its breadth by fall_grade_to —
 // up close only (the ripples' LOD), where a fall is big enough to read.
@@ -109,22 +97,19 @@ uniform float bank_mix = 0.0;
 uniform float depth_mix = 0.0;  // how much darker the channel's middle is
 
 // One water at the mouth.
-// Tinting the river toward the sea's near colour (mouth_water / nat_mouth)
-// was not enough: at the playing zoom the sea is natural water — mostly lit
-// and glossy, darkening from the shore outward, with its own drifting
-// ripple — while the river emitted half its flat colour and flowed, so its
-// run-out into the sea read as a grey plume. Over the mouth's ramp (UV2.y,
-// from mouth_sea_from to 1 at the run-out's tip) the river's whole surface
-// — colour, light, ripple, opacity — turns into the sea's own, computed by
-// the sea's code (water_sea.gdshaderinc) at the river's own XZ. Every sea_*
-// uniform is the sea's, copied from water_sea.tres by Map3DLayerRivers;
-// only mouth_sea_from and mouth_opacity are the river's (from 0.2: the
-// critic's pick of 0.2 / 0.5 / 0.8 — 0.8 left a lighter band at the shore).
+// The sea at the playing zoom is natural water — mostly lit and glossy,
+// darkening from the shore outward, with its own drifting ripple — so a river
+// only tinted toward the sea's near colour (mouth_water / nat_mouth), still
+// emitting its own flat colour and flowing, reads as a grey plume in it. Over
+// the mouth's ramp (UV2.y, from mouth_sea_from to 1 at the run-out's tip) the
+// river's whole surface — colour, light, ripple, opacity — turns into the
+// sea's own, computed by the sea's code (water_sea.gdshaderinc) at the river's
+// own XZ. Every sea_* uniform is the sea's, copied from water_sea.tres by
+// Map3DLayerRivers; only mouth_sea_from and mouth_opacity are the river's (a
+// mouth_sea_from as late as 0.8 leaves a lighter band at the shore).
 // It runs on into the sea as the sea's own water and needs no handover at
-// the waterline: giving way to the sea there (by the sea's shore fade, then
-// only where the sea was opaque and over sunk ground) showed the sea's own
-// speckled shore band across the mouth, and before the river wore the sea's
-// swell and shelf, a flat tongue past it (critic 2026-10-06). The run-out's
+// the waterline: giving way to the sea there would show the sea's own
+// speckled shore band across the mouth. The run-out's
 // own fade (Map3DRivers) ends it, out over the water.
 uniform float mouth_sea_from = 0.2;
 uniform float mouth_opacity = 1.0;
@@ -196,10 +181,9 @@ void vertex() {
 	v_y = world.y;
 	NORMAL = vec3(0.0, 1.0, 0.0);
 	// The ribbon carries no tangents (Map3DRivers builds none), and a
-	// NORMAL_MAP without them lights the water from a broken frame, so its
-	// lit share came out dark — invisible while the river was mostly
-	// emission, a dark band once its mouth turns into the mostly lit sea.
-	// The sea's PlaneMesh frame: +X along, -Z across.
+	// NORMAL_MAP without them lights the water from a broken frame: its
+	// lit share comes out dark, a dark band where its mouth turns into the
+	// mostly lit sea. The sea's PlaneMesh frame: +X along, -Z across.
 	TANGENT = vec3(1.0, 0.0, 0.0);
 	BINORMAL = vec3(0.0, 0.0, -1.0);
 	v_across = UV.x;

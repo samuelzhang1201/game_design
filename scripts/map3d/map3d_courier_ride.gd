@@ -8,6 +8,17 @@ extends RefCounted
 ## his clip and free a faded piece. Never the session.
 
 
+## A figure that fades out of the map when it is done: a courier, a man leaving a battlefield.
+class Fading:
+	var node: Node3D
+	var anim: AnimationPlayer  ## null for a model with no clips
+	var alpha := 1.0  ## how far it is still seen (apply)
+
+	func _init(p_node: Node3D, p_anim: AnimationPlayer = null) -> void:
+		node = p_node
+		anim = p_anim
+
+
 ## 1 before he delivered (`elapsed` < 0), falling to 0 over `fade_s` real seconds.
 static func alpha(elapsed: float, fade_s: float) -> float:
 	if elapsed < 0.0:
@@ -16,11 +27,11 @@ static func alpha(elapsed: float, fade_s: float) -> float:
 
 
 ## His meshes see-through by 1 - `a`, set only when it changed.
-static func apply(piece: Dictionary, a: float) -> void:
-	if is_equal_approx(float(piece.get("alpha", 1.0)), a):
+static func apply(piece: Fading, a: float) -> void:
+	if is_equal_approx(piece.alpha, a):
 		return
-	piece["alpha"] = a
-	fade(piece["node"], a)
+	piece.alpha = a
+	fade(piece.node, a)
 
 
 ## Every mesh under `node` see-through by 1 - `a`, set only where it differs.
@@ -34,15 +45,14 @@ static func fade(node: Node3D, a: float) -> void:
 ## last ride (`ride`) ended on the column and his `piece` is drawn — noting it
 ## in `ghosts` (id -> real seconds fading, from `faded`): the kernel lets him go
 ## as the day ends, his piece stays to fade out there.
-static func ghost(ghosts: Dictionary, id: int, ride: Dictionary, piece: Dictionary, faded: float) -> bool:
+static func ghost(ghosts: Dictionary, id: int, ride: Dictionary, piece: Fading, faded: float) -> bool:
 	if ghosts.has(id):
 		return true
-	if not bool(ride.get("ends", false)) or not (piece["node"] as Node3D).visible:
+	if not bool(ride.get("ends", false)) or not piece.node.visible:
 		return false
 	ghosts[id] = faded
-	var anim: AnimationPlayer = piece.get("anim")
-	if anim != null:
-		anim.pause()  # he has arrived: no gallop in place
+	if piece.anim != null:
+		piece.anim.pause()  # he has arrived: no gallop in place
 	return true
 
 
@@ -55,7 +65,7 @@ static func fade_ghosts(ghosts: Dictionary, pieces: Dictionary, delta: float, fa
 			apply(pieces[id], a)
 			continue
 		if pieces.has(id):
-			(pieces[id]["node"] as Node3D).queue_free()
+			(pieces[id] as Fading).node.queue_free()
 			pieces.erase(id)
 		ghosts.erase(id)
 

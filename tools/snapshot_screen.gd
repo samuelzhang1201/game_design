@@ -1,7 +1,6 @@
 extends Node
 ## Render one gameplay screen to a PNG — the court by default — drawn exactly
 ## as the game draws it, so a UI change can be looked at without playing to it.
-## The sibling of tools/snapshot_map.gd, which frames the map alone.
 ##
 ## Runs as a scene with a session of its own (Session.make_on); needs the real renderer, so
 ## a window opens for a moment:
@@ -37,7 +36,7 @@ const SCENES := {
 ## every later contact notice too (a field battle's columns meet days on), each
 ## starting the clock again under --battle-arm.
 ## --battle-arm ARM stages a FIELD battle of that arm (code suffix, e.g. foot): the
-## first own unit with open dry ground 3 km off its camp leaves it for there, the
+## first own unit with open dry ground off its camp leaves it for there, the
 ## first such foe 1 km beyond; with --zoom3d and no --at3d the 3D map frames it.
 ## --battle-raise ARM first raises a unit of that arm through the recruitment order
 ## (BattleStage.raise; its code ends in the --battle-arm suffix) and --battle-foe SUFFIX
@@ -49,6 +48,17 @@ var _battle_raise := ""
 var _battle_foe := ""
 var _battle_skip := 0  ## --battle-skip N: the field battle stands on the N-th next usable ground (BattleStage.stage)
 var _battle_frame := false
+## --battle-king: the king rides beside the staged unit, so the parley stops for him and
+## its window opens over the field (BATTLE_PARLEY.md §6) instead of the commander answering.
+var _battle_king := false
+## --duel-fate FATE (with --battle-king): the loser's fate drawn from FATE alone (every other row of
+## duel_fates.csv weighs nothing this run, as --bal overrides a balance value), and the parley window's
+## first champion is sent by a real click, so the duel is fought and its show plays on the field.
+var _duel_fate := ""
+## --duel-at F (with --duel-fate): the click waits until frame F, so --also can shoot the choice window
+## standing before it is answered (default 0: as soon as its options stand).
+var _duel_at := 0
+var _duel_sent := false
 var _battle_save := ""
 var _battle_reinforce := -1  ## --battle-reinforce F: at frame F a late unit for each side (BattleStage.reinforce)
 var _battle_own := ""
@@ -116,8 +126,7 @@ var _lang := ""
 ## --town CODE selects that settlement as a click on the map does and opens
 ## its card in the left column; --hover-icon N then rests the pointer, by
 ## real mouse-motion events, on the Nth control of that card that carries a
-## tooltip (0 the first), so the shot shows the tooltip as the player sees it
-## (a town card's icon tooltip read dark on dark).
+## tooltip (0 the first), so the shot shows the tooltip as the player sees it.
 var _town := ""
 ## --regiment CODE opens that regiment's card in the left column ("first":
 ## the player's first land regiment), as a click on its piece does.
@@ -179,8 +188,8 @@ var _day_share := -1.0
 ## the 3D map — the look only, the kernel's
 ## weather is untouched.
 var _weather := ""
-## --march3d fx,fy (with --screen root) plays the player's march as specified
-##a left click on the first regiment's
+## --march3d fx,fy (with --screen root) plays the player's march:
+## a left click on the first regiment's
 ## piece opens its orders, MARCH is chosen, the pointer is put at that share of
 ## the 3D map (the aim's ruler follows it); with --march-confirm a left click
 ## there opens the confirm panel (MarchConfirmPanel), and --march-commit then
@@ -256,10 +265,10 @@ var _supply_flow_code := ""
 var _follow3d := PackedFloat32Array()
 ## --supply-front (with --screen root): the player's first land regiment with a
 ## realm town AHEAD of it gets a line from that town, and the kernel's day step
-## breaks it (FRONT, ruling 20 kept daily) — the card, folio and slip words.
+## breaks it — the card, folio and slip words.
 var _supply_front := false
 var _supply_front_reg := ""   # --supply-front-reg CODE: that regiment instead of the first with a town ahead
-var _supply_front_before := false   # --supply-front-before: the same line left FLOWING (the shot before the rule)
+var _supply_front_before := false   # --supply-front-before: the same line left FLOWING (before the day step breaks it)
 var _shot_frame := 40
 ## The Missive board and spies, all with --screen root:
 ## --quiet drops the chapter's scheduled beats, rolls no random event and runs the
@@ -324,14 +333,14 @@ var _ledger_select := ""
 ## and skips while the folio, its drill tabs or its Take apart button are not
 ## built; an explode waits out its flight (war_explode_s) before the moment.
 ## The moment is `war`, taken at frame +90 unless --shot-on says otherwise.
-## v2: --war-turn DEG turns the room by a
+## --war-turn DEG turns the room by a
 ## REAL right drag (after any --war-zoom); --war-board clicks the easel's
 ## board (the camera flies to it); --war-board-click fx,fy (implies
 ## --war-board) then clicks that share of the view — a note there opens the
-## full Missive board over the room. v2 B: --war-cell ID (a sheet id such as
+## full Missive board over the room. --war-cell ID (a sheet id such as
 ## D4) clicks that cell of the index chart for real — the war marker is
 ## tossed, then the sheet is laid — and the later steps wait for both.
-## v2 C (spec §3): a --war-commit now PENCILS a draft. --war-deploy MODE then
+## A --war-commit PENCILS a draft; --war-deploy MODE then
 ## clicks the room's resolutions scroll for real: `review` shoots it unrolled,
 ## `seal` clicks Seal and send and shoots the crown's arms pressing into the
 ## wax, `sent` waits for the seal to be sent (the news, the riding pennants).
@@ -356,7 +365,7 @@ var _war_commit := false
 var _war_sheet := -1
 var _war_piece := ""
 var _war_folio := ""
-var _war_task := false   # --war-task: the docked folio's Send task clicked for real (P4.4b9)
+var _war_task := false   # --war-task: the docked folio's Send task clicked for real
 var _war_folio_inner := false   # the held-up book's tab still to click
 var _war_drag := Vector2(-1, -1)
 var _war_drag_px := Vector2(-1, -1)
@@ -374,8 +383,8 @@ var _war_plan_menu := Vector2(-1, -1)   # --war-plan-menu fx,fy: a REAL right cl
 var _war_plan_place := false            # --war-plan-place: then its Place row (the form)
 var _war_plan_draw: Array = []   # --war-plan-draw [side:]kind,fx1,fy1,fx2,fy2[;…]: the roll's slot, then a real drag
 var _war_spread := 0             # --war-spread N: N land regiments stood side by side near the focus
-var _hold_line := 0              # --hold-line N: N regiments stood in the field HOLDING a line facing south (front-line §2), the 3D map looked at them
-var _hold_stance := "hold"       # --hold-stance steady: the same stand in the block (the before shot)
+var _hold_line := 0              # --hold-line N: N regiments stood in the field HOLDING a line facing south, the 3D map looked at them
+var _hold_stance := "hold"       # --hold-stance steady: the same stand in the block, not the line
 var _war_box := false            # --war-box: the blue crayon, then a real plain drag box round them
 var _war_box_hold := false       # --war-box-hold: the same drag, the button kept down (the marquee in the shot)
 var _war_supply := false         # --war-supply: a real click on the nearest lit town while the confirm stands
@@ -426,6 +435,12 @@ func _ready() -> void:
 			_battle_raise = args[i + 1]
 		elif args[i] == "--battle-foe":
 			_battle_foe = args[i + 1]
+		elif args[i] == "--battle-king":
+			_battle_king = true
+		elif args[i] == "--duel-fate":
+			_duel_fate = args[i + 1]
+		elif args[i] == "--duel-at":
+			_duel_at = int(args[i + 1])
 		elif args[i] == "--battle-skip":
 			_battle_skip = int(args[i + 1])
 		elif args[i] == "--battle-reinforce":
@@ -736,6 +751,9 @@ func _ready() -> void:
 		print("news [%s]: %s" % [Words.text(null, null, Calendar.date_of_day(NewsDate.day(session.kernel.state))) if session.kernel.state != null else "", t]))
 	for key: String in _bal:
 		session.kernel.data.balance[key] = _bal[key]
+	if _duel_fate != "":
+		for row: Dictionary in session.kernel.data.duel_fates:
+			row["weight"] = 1 if String(row["fate"]) == _duel_fate else 0
 	for key: String in _pal:
 		session.kernel.data.terrain_palette[key] = _pal[key]
 	for st: Array in _sets:
@@ -751,7 +769,7 @@ func _ready() -> void:
 		session.fixture(func(s: GameState) -> void: s.event_state["scheduled"] = [])
 		session.kernel.data.balance["event_base_chance"] = 0.0
 		session.kernel.data.balance["event_pity_ticks"] = 1000000.0
-		# the reign's opening tick, as GameRoot._on_start_requested runs it —
+		# the reign's opening tick, as GameRoot.begin_new_reign runs it —
 		# without it the clock starts at tick 0, whose days repeat tick 1's
 		session.run(&"next_tick")
 	if _supply_flow != Vector2.INF:
@@ -825,8 +843,8 @@ func _march_steps() -> int:
 
 
 ## One step of the --march3d sequence at offset `o` frames. REAL input all the
-## way (a shot that called the view's and the menu's functions
-## directly hid that a chosen order was thrown away): mouse events pushed into
+## way (a shot that calls the view's and the menu's functions
+## directly can hide that a chosen order is thrown away): mouse events pushed into
 ## the viewport the view lives in, so they route through the GUI exactly as a
 ## player's clicks do, the menu row chosen in PopupMenu.activate_item's order,
 ## and the confirm panel's buttons clicked where they stand.
@@ -1114,10 +1132,13 @@ func _process(_delta: float) -> void:
 		_battle_frame = false  # the world is loaded: frame the staged battle
 		frame_camera(_root.current_screen.map3d_view())
 		print("battle framed at frame %d: %s" % [_frames, _at3d])
-	if _battle_case == "field" and _frames >= 24 and not session.kernel.query(&"pending_decision").is_empty():
+	if _battle_case == "field" and _frames >= 24 and String(session.kernel.query(&"pending_decision").get("kind", "")) == "encounter":
 		session.run(&"resolve_battle_decision", [String(session.kernel.query(&"pending_decision")["token"]), "continue"])
 		if _battle_arm != "" and _speed >= 0:
 			_start_clock()  # the encounter stopped the clock: play the battle on
+	if _duel_fate != "" and not _duel_sent and _frames >= _duel_at and _root != null \
+			and String(session.kernel.query(&"pending_decision").get("kind", "")) == BattleParley.KIND:
+		_send_champion()
 	if _root != null and _pause_menu and _frames == 20:
 		_root.toggle_pause_menu()
 	if _root != null and _frames == _title_click_frame and _root.current_screen is MainMenu \
@@ -1620,13 +1641,6 @@ func _ledger_step() -> void:
 		_moment("ledger")
 
 
-## --war-room [--war-sheet N] [--war-zoom M] [--war-piece CODE [--war-drag fx,fy]]
-## [--war-folio full|DRILL|arm:ARM|explode]: the WAR ROOM through its own tab and its own
-## gestures, then the moment `war`. Each step waits for the one before it by
-## CONDITION, never by a fixed frame: the tab opened and a sheet laid, the
-## requested sheet laid and the roll over (then a few frames for its ink), the
-## camera leant, the piece clicked or raked (its screen place read AFTER the
-## camera and the sheet are settled), then the folio, then the shot.
 ## --war-plans-demo:
 ## the staff's marks and two supposed pieces laid through the session near the
 ## --war-focus regiment (else the first land piece), offsets in km — a fixed
@@ -1649,6 +1663,13 @@ func _seed_war_plans() -> void:
 		session.run(&"place_plan_piece", ["infantry", 3000, WarPlans.UNKNOWN, km.call(30, 6), 180])])
 
 
+## --war-room [--war-sheet N] [--war-zoom M] [--war-piece CODE [--war-drag fx,fy]]
+## [--war-folio full|DRILL|arm:ARM|explode]: the WAR ROOM through its own tab and its own
+## gestures, then the moment `war`. Each step waits for the one before it by
+## CONDITION, never by a fixed frame: the tab opened and a sheet laid, the
+## requested sheet laid and the roll over (then a few frames for its ink), the
+## camera leant, the piece clicked or raked (its screen place read AFTER the
+## camera and the sheet are settled), then the folio, then the shot.
 func _war_room_step() -> void:
 	var screen := _root.war_room_screen()
 	var view := screen.view()
@@ -2254,6 +2275,11 @@ func _stage_battle_encounter() -> void:
 	var militia := _battle_case in ["militia", "militia_fight"]  # the siege that raises a town militia, framed on it
 	var own := BattleStage.stage_militia(session, _battle_case == "militia_fight") if militia else BattleStage.stage(session, _battle_arm, _battle_foe, _battle_skip)
 	_battle_own = own
+	if _battle_king and own != "":
+		var at := Units.at_m(session.kernel.data, session.kernel.state, own)
+		session.fixture(func(s: GameState) -> void:
+			s.king_state["x_m"] = at.x
+			s.king_state["y_m"] = at.y)
 	# the staged unit was put on its ground, it did not march there: its piece is built anew, or its
 	# figures (and its commander with them) would walk in from its camp for the whole stand-off
 	var staged: Map3DLayerUnits = _root.current_screen.map3d_view()._units \
@@ -2266,6 +2292,17 @@ func _stage_battle_encounter() -> void:
 	if own != "" and (_battle_arm != "" or militia) and _zoom3d > 0.0 and _at3d.x < 0.0:
 		_at3d = ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, own, session.kernel.state))
 		_battle_frame = true
+
+
+## --duel-fate: a real click on the parley window's first champion, once its options stand.
+func _send_champion() -> void:
+	var panel := _root.find_child("BattleParleyPanel", true, false) as Control
+	var options := panel.find_child("Options", true, false) if panel != null and panel.visible else null
+	for b: Node in options.find_children("champion_*", "Button", true, false) if options != null else []:
+		_duel_sent = true
+		_real_click(b as Control, (b as Control).size * 0.5)
+		print("duel: sent %s at frame %d (fate %s)" % [b.name, _frames, _duel_fate])
+		return
 
 
 ## Frame first, then orbit the same ground target without touching campaign state.

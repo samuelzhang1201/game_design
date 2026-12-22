@@ -66,6 +66,7 @@ placeholders and checks are in `docs/design/I18N.md`.
 | standing | 邦交 / 声望 | a foreign realm's / a family's |
 | stance | 立场 / 姿态 | a realm's or a minister's / a regiment's in battle |
 | prestige, influence | 威望、影响力 | |
+| boldness | 胆识 | bold men: 勇武之士 |
 
 ## Money and the feudal contract
 
@@ -133,6 +134,7 @@ placeholders and checks are in `docs/design/I18N.md`.
 | siege | 围城 | |
 | prisoner / the holding side | 战俘 / 看管方 | captives in prose: 俘虏 |
 | ransom / quarter | 赎金 / 饶降 | to ransom: 赎回 |
+| duel / champion | 单挑 / 勇士 | the order's name: 阵前单挑; to call a man out: 叫阵 |
 | wounded | 伤员 | a count within a loss: 负伤 |
 
 ## Laws

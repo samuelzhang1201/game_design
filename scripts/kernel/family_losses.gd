@@ -17,6 +17,16 @@ static func consume(repo: DataRepository, state: GameState, loss_id: String, cha
 		if saved.get("request", null) != request:
 			return {"error": Msg.diag("family_losses.id_reused", {"loss_id": loss_id})}
 		return (saved["result"] as Array).duplicate(true)
+	var rows := rows_for(repo, state, changes, context)
+	for row: Dictionary in rows:
+		(state.characters[String(row["person"])] as Character).change_opinion(int(row["delta"]), row["reason"], state.tick)
+	state.military_events[key] = {"request": request, "result": rows.duplicate(true)}
+	return rows
+
+
+## What `consume` would charge for `changes` now, without charging it: the rows
+## [{family, person, delta, reason}], by family, then person, then the kind of loss. Pure.
+static func rows_for(repo: DataRepository, state: GameState, changes: Array, context: Dictionary) -> Array:
 	# family -> "cause|kind" -> heads
 	var tally: Dictionary = {}
 	for change: Dictionary in changes:
@@ -51,7 +61,5 @@ static func consume(repo: DataRepository, state: GameState, loss_id: String, cha
 				var parts := slot.split("_")
 				var reason := Msg.make("opinion.reason.family_losses", {"delta": delta, "family": family, "heads": heads, "part": String(parts[1]),
 					"kind": String(parts[0]), "place": context.get("place", Msg.make("prisoner.the_field")), "order": context.get("order", Msg.make("battle.reason.no_order"))})
-				character.change_opinion(delta, reason, state.tick)
 				rows.append({"family": family, "person": person, "delta": delta, "reason": reason})
-	state.military_events[key] = {"request": request, "result": rows.duplicate(true)}
 	return rows

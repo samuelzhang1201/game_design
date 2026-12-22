@@ -1,5 +1,4 @@
-// A marching crown unit's scouting fan on the 3D map's ground (spec
-// 2026-10-14-unit-clearance-and-scouting-design (d); Map3DUnitScout): a faint
+// A marching crown unit's scouting fan on the 3D map's ground (Map3DUnitScout): a faint
 // pale fill over the whole sector, feathered at the apex and the rim, and a
 // brighter wedge sweeping back and forth across it like a lookout's glance.
 // UV.x is the share of the arc, -1..1 (the heading is 0); UV.y the share of

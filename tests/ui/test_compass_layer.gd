@@ -1,7 +1,6 @@
 extends SessionTest
 ## The compass wheel (the 3D HUD's): CompassLayer turns clockwise only while time runs,
-## faster at a faster clock, and without its art the vector rose stays.
-## Moved here from the 2D map's tests.
+## and faster at a faster clock.
 
 
 func test_the_compass_art_turns_only_while_time_runs() -> void:

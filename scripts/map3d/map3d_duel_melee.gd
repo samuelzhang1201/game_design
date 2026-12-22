@@ -7,8 +7,8 @@ extends RefCounted
 
 
 ## A figure whose partner is gone steps back to its stand, facing its foe, its reach cleared.
-static func unstep(f: Dictionary) -> void:
-	var child: Map3DPiece = f["child"]
+static func unstep(f: Map3DDuellist) -> void:
+	var child: Map3DPiece = f.child
 	var steps := child.figure.steps
 	steps.has_offset = false
 	steps.offset = Vector2.ZERO
@@ -18,13 +18,13 @@ static func unstep(f: Dictionary) -> void:
 
 
 ## A waiting figure turns toward the nearest of `foes`; whether its facing changed.
-static func face(f: Dictionary, foes: Array) -> bool:
-	var me: Vector2 = f["xz"]
-	var near: Vector2 = foes[0]["xz"]
-	for g: Dictionary in foes:
-		if me.distance_squared_to(g["xz"]) < me.distance_squared_to(near):
-			near = g["xz"]
-	var child: Map3DPiece = f["child"]
+static func face(f: Map3DDuellist, foes: Array[Map3DDuellist]) -> bool:
+	var me: Vector2 = f.xz
+	var near: Vector2 = foes[0].xz
+	for g in foes:
+		if me.distance_squared_to(g.xz) < me.distance_squared_to(near):
+			near = g.xz
+	var child: Map3DPiece = f.child
 	var yaw := Map3DUnits.facing_yaw(near - me, child.build.stand_deg)
 	if not is_nan(child.figure.steps.yaw) and is_equal_approx(child.figure.steps.yaw, yaw):
 		return false
@@ -38,43 +38,42 @@ static func speed(anims: Array, scale: float) -> void:
 			anim.speed_scale = scale
 
 
-## Turn `tt`'s strike is told once, `swing_lead` turn-clock seconds before its
-## contact: {kind SWING, striker} onto `swings` (the whoosh before the blow).
-static func swing(tt: Dictionary, t: float, tune: Dictionary, swings: Array) -> void:
-	if not tt.get("swung", false) and t >= float(tt["contact_at"]) - float(tune.get("swing_lead", 0.0)):
-		tt["swung"] = true
-		swings.append({"kind": "SWING", "striker": tt["sf"]})
+## The turn's strike is told once, `swing_lead` turn-clock seconds before its
+## contact: a SWING onto `swings` (the whoosh before the blow).
+static func swing(turn: Map3DDuelBout.Turn, t: float, tune: Dictionary, swings: Array[Map3DDuelBout.Blow]) -> void:
+	if not turn.swung and t >= turn.contact_at - float(tune.get("swing_lead", 0.0)):
+		turn.swung = true
+		swings.append(Map3DDuelBout.Blow.new("SWING", turn.striker))
 
 
-## The blow of turn `tt` meets: told as an impact; near the camera a burst shows at
+## The turn's blow meets: told as an impact; near the camera a burst shows at
 ## the meeting point.
-static func contact(tt: Dictionary, tune: Dictionary, impacts: Array, bursts: Map3DImpactBursts) -> void:
-	var s: Dictionary = tt["sf"]
-	var d: Dictionary = tt["df"]
-	var h := maxf(float(s["h"]), float(d["h"]))
+static func contact(turn: Map3DDuelBout.Turn, tune: Dictionary, impacts: Array[Map3DDuelBout.Blow], bursts: Map3DImpactBursts) -> void:
+	var s := turn.striker
+	var d := turn.target
+	var h := maxf(s.h, d.h)
 	var at := (drawn(s) + drawn(d)) / 2.0 + Vector3.UP * h * float(tune.get("at_h", 0.5))  # where blade meets shield
-	var kind := String(tt["kind"])
-	impacts.append({"kind": kind, "at": at, "striker": s, "struck": d})
+	impacts.append(Map3DDuelBout.Blow.new(turn.kind, s, d, at))
 	if tune.has("eye") and at.distance_to(tune["eye"]) > float(tune.get("near_m", INF)):
 		return  # far out: the hit-stop alone
 	if bursts != null:
-		bursts.burst(kind, at, h)
+		bursts.burst(turn.kind, at, h)
 
 
-## Turn `tt` of pair `p` laid on its figures once, before its blow: each walks its half of the
+## The running turn of pair `p` laid on its figures once, before its blow: each walks its half of the
 ## way to the blow's reach (`meet`; the striker backs as the struck one comes on), held as
 ## `reach_offset` for the whole turn; the codes of the pieces whose figures now step (to be
 ## placed again), none once laid.
-static func lay(p: Dictionary, tune: Dictionary) -> Array:
-	var tt: Dictionary = p["turn"]
-	if tt.get("laid", false):
+static func lay(p: Map3DDuelBout.Pair, tune: Dictionary) -> Array:
+	var turn := p.current
+	if turn.laid:
 		return []
-	tt["laid"] = true
-	var shift := meet(tt, tune)
+	turn.laid = true
+	var shift := meet(turn, tune)
 	var out: Array = []
-	for f: Dictionary in p["figs"]:
-		if reach(f["child"], -shift if is_same(f["anim"], tt["s"]) else shift):
-			out.append(String(f["code"]))
+	for f in p.figs:
+		if reach(f.child, -shift if is_same(f.anim, turn.striker.anim) else shift):
+			out.append(f.code)
 	return out
 
 
@@ -94,15 +93,16 @@ static func reach(child: Map3DPiece, offset: Vector2) -> bool:
 ## The running turn of pair `p` reads this frame's figures, not the ones it began with: their
 ## stands move under it (the line closes up), so its step to the blow's reach is measured from
 ## where they stand as it is laid, and its contact told where they are drawn.
-static func follow(p: Dictionary) -> void:
-	var tt: Dictionary = p["turn"]
-	for f: Dictionary in p["figs"]:
-		for role: String in ["sf", "df"]:
-			if is_same(tt[role]["anim"], f["anim"]):
-				tt[role] = f
+static func follow(p: Map3DDuelBout.Pair) -> void:
+	var turn := p.current
+	for f in p.figs:
+		if is_same(turn.striker.anim, f.anim):
+			turn.striker = f
+		if is_same(turn.target.anim, f.anim):
+			turn.target = f
 
 
-## How far turn `tt`'s struck figure steps (its striker as far back) so the
+## How far the turn's struck figure steps (its striker as far back) so the
 ## blow meets it: the blow's measured reach (`Map3DDuel.reach_of`) turned by the
 ## striker's facing, at the turn's `spacing`, less where the struck one stands
 ## from it, half each, taken along the line between them, at most `step_max_h`
@@ -110,29 +110,29 @@ static func follow(p: Dictionary) -> void:
 ## line, as it stepped in (Map3DDuel.pair_axis): each figure faces down it, turned by
 ## its arm's bearing, and its MARCH treads fore and aft, so a step across it would be
 ## a slide; a blow reaching off the line meets the struck body to one side.
-static func meet(tt: Dictionary, tune: Dictionary) -> Vector2:
-	var s: Dictionary = tt["sf"]
-	var reach: Variant = Map3DDuel.reach_of(s["art"]).get(tt["strike"])
-	var yaw := (s["child"] as Map3DPiece).figure.steps.yaw
+static func meet(turn: Map3DDuelBout.Turn, tune: Dictionary) -> Vector2:
+	var s := turn.striker
+	var reach: Variant = Map3DDuel.reach_of(s.art).get(turn.strike)
+	var yaw := s.child.figure.steps.yaw
 	if reach == null or is_nan(yaw):
 		return Vector2.ZERO
 	var r := reach as Vector2
-	var at := (Vector2(cos(yaw), -sin(yaw)) * r.x + Vector2(-sin(yaw), -cos(yaw)) * r.y).normalized() * float(tt["spacing"])
-	var most := float(tune.get("step_max_h", 0.0)) * maxf(float(s["h"]), float(tt["df"]["h"]))
-	var rel := aimed(tt["df"]) - aimed(s)
+	var at := (Vector2(cos(yaw), -sin(yaw)) * r.x + Vector2(-sin(yaw), -cos(yaw)) * r.y).normalized() * turn.spacing
+	var most := float(tune.get("step_max_h", 0.0)) * maxf(s.h, turn.target.h)
+	var rel := aimed(turn.target) - aimed(s)
 	var line := rel.normalized()
 	return line * clampf((at.dot(line) - rel.length()) / 2.0, -most, most)
 
 
 ## Where a figure stands as aimed (its stand plus its step in), world XZ.
-static func aimed(f: Dictionary) -> Vector2:
-	return (f["xz"] as Vector2) + (f["child"] as Map3DPiece).figure.steps.offset
+static func aimed(f: Map3DDuellist) -> Vector2:
+	return f.xz + f.child.figure.steps.offset
 
 
 ## Where a figure is drawn now (its group node), else its stand point at ground 0.
-static func drawn(f: Dictionary) -> Vector3:
-	var child: Map3DPiece = f["child"]
+static func drawn(f: Map3DDuellist) -> Vector3:
+	var child: Map3DPiece = f.child
 	if is_instance_valid(child.build.node):
 		return child.build.node.global_position
-	var xz: Vector2 = (f["xz"] as Vector2) + child.figure.steps.offset
+	var xz: Vector2 = f.xz + child.figure.steps.offset
 	return Vector3(xz.x, 0.0, xz.y)

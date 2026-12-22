@@ -319,6 +319,28 @@ func test_the_ground_sets_the_pace() -> void:
 	assert_lt(int(repo.army_ground_speed["forest"]), int(repo.army_ground_speed["plains"]), "a forest is slower")
 	assert_lt(int(repo.army_ground_speed["mountains"]), int(repo.army_ground_speed["hills"]))
 
+## The card's and the folio's line for that pace names a road, a trail or the
+## terrain with the table's own word, its figure a whole share of the base pace.
+func test_the_grounds_pace_is_said_in_a_message() -> void:
+	var s := SuiteData.campaign(repo, 7)
+	var words := {"road": Msg.make("war.ground.road"), "trail": Msg.make("war.ground.trail")}
+	var checked := {}
+	for code: String in repo.routes:
+		for p: Vector2 in repo.routes[code]["polyline"]:
+			for at: Vector2 in [p, p + Vector2(40, 0)]:
+				if not _land_at(at):
+					continue
+				var road := ArmyTerrain.road_at(repo, at)
+				if checked.has(road):
+					continue
+				checked[road] = true
+				var reg := _reg_at(at, "t")
+				@warning_ignore("integer_division")  # a whole share
+				var pct := ArmyTerrain.ground_permille(repo, reg, at, s) / 10
+				assert_eq(ArmyTerrain.ground_word(repo, s, reg), Msg.make("army.ground.pace", {
+					"what": words.get(road, ArmyTerrain.word(ArmyTerrain.terrain_at(repo, at))), "pct": pct}), "'%s'" % road)
+	assert_true(checked.has_all(["road", "trail", ""]), "a road, a trail and open country: %s" % [checked.keys()])
+
 func test_a_column_on_a_road_marches_faster_than_one_off_it() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := _player_land(s)

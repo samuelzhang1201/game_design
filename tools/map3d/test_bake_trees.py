@@ -171,9 +171,9 @@ def test_waiting_species_are_never_planted():
 
 
 def test_lone_clumps_gather_into_patches():
-    """lone_chance (critic 2026-10-13): lone clumps on open land keep to
+    """lone_chance: lone clumps on open land keep to
     parkland patches of a slow noise, lone_gain times as dense there, the
-    land between them left open; lone_gain 0 is the old even scatter."""
+    land between them left open; lone_gain 0 is an even scatter."""
     rules = {"lone_chance": 0.04, "lone_gain": 2.5, "lone_wave_m": 700.0,
              "lone_cut": 0.55, "lone_soft": 0.15}
     open_land = np.ones((120, 160), np.float32)
@@ -186,7 +186,7 @@ def test_lone_clumps_gather_into_patches():
 
 
 def test_a_hedge_row_runs_evenly_along_its_line():
-    """hedge_line_points (spec 2026-10-13-open-field-layout §3c): one clump
+    """hedge_line_points: one clump
     every `spacing` metres ON a straight hedge line (the zero of a signed
     distance), turned along it."""
     vm, sp = 20.0, 10.0

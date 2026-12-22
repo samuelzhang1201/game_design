@@ -1,5 +1,5 @@
 extends SceneTree
-## Re-key the royal MARCH so a planted hoof holds the ground (LOCO-ROY-MARCH, ruling R-J).
+## Re-key the royal MARCH so a planted hoof holds the ground.
 ## Numeric only (no render), so --headless is safe:
 ##   Godot --headless --path . -s res://tools/units3d/royal_install/march_reauthor.gd -- --out KEYS.json
 ## then  python3 tools/units3d/royal_install/march_transplant.py assets/3D/units/royal/royal.glb KEYS.json
@@ -102,7 +102,7 @@ func run() -> void:
 		run_of = run_of.slice(0, deepest + 1)
 		# A hoof landing exactly at the pivots' admitted MARCH phase (Map3DHorsePivot's march_phase,
 		# their entry and exit pose) keeps its native pose there and stands from the next key: the
-		# pivots were measured and reviewed from that pose, and the R-B skin rule measures against it.
+		# pivots were measured and reviewed from that pose, and the skin rule measures against it.
 		if run_of[0] == entry_key:
 			run_of = run_of.slice(1)
 			if run_of.is_empty() or int(flats[hoof]) == 0:
@@ -149,7 +149,7 @@ func run() -> void:
 			shift += (zs[k] - (zs[kf] + stride * float(k - kf) / float(KEYS))) / float(run_of.size())
 		var anchor: Vector3 = globals[flat][hoof].origin - FORWARD * shift
 		anchor.y -= _lowest_rigid(globals[flat], Transform3D(basis, anchor), hoof, hulls[hoof])
-		# Planted across the pivots' admitted phase (their entry and exit pose, against which the R-B
+		# Planted across the pivots' admitted phase (their entry and exit pose, against which the
 		# skin rule measures): the track is placed so the hoof IS the native hoof there, and the stance
 		# is seated at that native sole's height (under the 0.5 mm planting band).
 		var at_entry: int = run_of.find(entry_key)

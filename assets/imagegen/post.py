@@ -25,8 +25,7 @@ margin would decide how big it lands on the map (a wide metropolis would draw
 shorter than a market town).
 
 --tone white-balances the finished asset onto the prompt library's one paper
-colour (§1.4 Cream Laid #EDE3CE, "所有资源的统一底色"), which §10.5 has so far
-asked you to eyeball: it measures the render's own paper, divides into the
+colour (§1.4 Cream Laid #EDE3CE, the check of §10.5): it measures the render's own paper, divides into the
 target and applies that gain. Different style cores drift badly — the §9 UI
 pieces measured #DEC5A3 against #FBF7E7 for the same chapter's objects, 48
 levels of lightness and three times the warmth apart. Stdlib only.
@@ -47,8 +46,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import generate as gen  # noqa: E402  (shared ComfyUI helpers)
 
-# The Mac holds no ComfyUI models (以后所有美术资源都用desktop跑),
-# so cut-outs go to the Windows desktop, which has birefnet; COMFYUI_URL overrides.
+# Cut-outs go to the Windows desktop, which has birefnet; COMFYUI_URL overrides.
 if not os.environ.get("COMFYUI_URL"):
     gen._use_server(gen.ZIMAGE_SERVER)
 

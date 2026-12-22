@@ -1,9 +1,8 @@
 extends GutTest
 const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
-## The MARCH distance-to-phase map (Map3DMarchPhase, LOCO-CAV-PHASE). The hand
-## fixture is the cavalry contract's synthetic f with knots (0,0), (.5,1), (1,3)
-## (cavalry-march-contact-prerequisite.md, "Concrete distance-map construction"),
+## The MARCH distance-to-phase map (Map3DMarchPhase). The hand
+## fixture is a synthetic f with knots (0,0), (.5,1), (1,3),
 ## never a production gait.
 
 const FIXTURE := "0:0;0.5:1;1:3"
@@ -107,7 +106,7 @@ func test_the_cavalry_march_keeps_its_dense_keys() -> void:
 	assert_gt(most, 64, "MARCH keys on its busiest track")
 
 
-## The candidate consumer's per-figure rate (Map3DUnitRig.mapped_rate): before MARCH is the
+## The per-figure rate (Map3DUnitRig.mapped_rate): before MARCH is the
 ## current clip it starts from the phase play() will seek (here .25 -> 10, as above); on
 ## MARCH at .5 s of a 2 s clip (phase .25) the same; at 1 s (phase .5), 5.
 func test_mapped_rate_reads_the_figure_phase_or_its_start() -> void:

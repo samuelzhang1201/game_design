@@ -1,5 +1,4 @@
-"""Transplant the re-keyed royal MARCH hoof chains into the shipped royal.glb, nothing else
-(LOCO-ROY-MARCH, ruling R-J 2026-11-13).
+"""Transplant the re-keyed royal MARCH hoof chains into the shipped royal.glb, nothing else.
 
     python3 tools/units3d/royal_install/march_transplant.py SHIPPED.glb KEYS.json
 

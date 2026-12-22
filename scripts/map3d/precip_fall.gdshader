@@ -1,4 +1,4 @@
-// The falling rain and snow (spec 2026-09-29-weather-visuals): world-space
+// The falling rain and snow: world-space
 // particles born over a box round the camera's target (Map3DLayerPrecip sizes
 // it by the camera's distance, so a drop is the same size on screen at every
 // zoom) and kept only where Map3DWeatherField's fall texture says it rains

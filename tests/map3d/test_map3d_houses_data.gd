@@ -4,8 +4,8 @@ extends SessionTest
 
 const ROLES := ["landmark", "house", "barn"]
 ## Roles the bake lays by their own rules, never drawn for a plot: a town's
-## walls (bake_houses.fortify), a port's pier (bake_houses.harbour) —
-## — and the ships moored at it.
+## walls (bake_houses.fortify), a port's pier (bake_houses.harbour)
+## and the ships moored at it.
 const LAID_ROLES := ["wall", "pier", "ship"]
 const GROUPS := ["capital", "city", "fort", "town", "village"]
 ## Houses stand in lanes, not a jittered grid: the
@@ -64,7 +64,7 @@ func test_the_tuning_keys_exist() -> void:
 
 
 func test_the_buffer_ring_is_not_empty() -> void:
-	# the whole point of §4, now read off the derivation itself (density v4):
+	# read off the derivation itself:
 	# the cluster is house_built_share of the built ground it stands on, so
 	# the ring from the last house out to the footprint's edge is built
 	# ground with no houses on it

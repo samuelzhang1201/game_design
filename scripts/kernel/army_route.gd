@@ -477,8 +477,8 @@ static func _days_walking(repo: DataRepository, state: GameState, code: String, 
 			return n
 		if not held.is_empty():
 			# ponytail: nothing in a forecast ends the battle, so a held column never
-			# arrives — the cap at once, not cap days of rigid steps (the march confirm
-			# froze for minutes). A step refused only at today's pace is not retried.
+			# arrives — the cap at once, not cap days of rigid steps (minutes of
+			# work while the march confirm waits). A step refused only at today's pace is not retried.
 			return cap
 	return cap
 

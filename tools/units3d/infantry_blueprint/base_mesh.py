@@ -1,5 +1,4 @@
-"""The man-at-arms BASE MESH from the blueprint (2026-09-28: 用蓝图在
-blender里开始建模…注意多边形的合理分布). Half body (+X) under a Mirror
+"""The man-at-arms BASE MESH from the blueprint. Half body (+X) under a Mirror
 modifier, all quads; the ring sizes are read off the blueprint's front and
 side views (see the tables). Built in stages so each can be looked at:
   STAGE 1 torso (12 round, the armhole left open), 2 + legs, 3 + arms and caps.

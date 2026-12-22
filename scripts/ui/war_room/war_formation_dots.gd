@@ -13,6 +13,11 @@ func _enter_tree() -> void:
 	session = Session.of(self)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		queue_redraw()   # its word in the language chosen
+
+
 func _draw() -> void:
 	if not has_meta("figures") or session.kernel.data == null:
 		return
@@ -31,7 +36,7 @@ func _draw() -> void:
 			top = minf(top, at.y)
 		var font := UiPalette.role_font("header")
 		var px := int(session.kernel.data.bal("war_formation_label_px"))
-		var word := "FRONT ▲"
+		var word := Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.front")
 		var w := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 		DrawText.line(self, font, Vector2((size.x - w) * 0.5, top - session.kernel.data.bal("war_formation_label_gap_px")),
 			word, HORIZONTAL_ALIGNMENT_LEFT, -1, px, rubric)

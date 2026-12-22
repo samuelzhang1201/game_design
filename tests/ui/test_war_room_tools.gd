@@ -592,7 +592,7 @@ func test_a_resting_pointer_on_open_table_shows_the_slip() -> void:
 	assert_true((screen.get_node("%HoverSlip") as Control).visible, "a pointer at rest on open table raises the slip")
 
 
-## B1: the supply preview is clipped to the laid sheet in pack px; a road from a
+## The supply preview is clipped to the laid sheet in pack px; a road from a
 ## town off the sheet ends at the sheet's edge with the town's name beside it.
 func _burg_off_sheet(view: WarRoomView) -> String:
 	var codes: Array = session.kernel.data.burgs.keys()
@@ -654,7 +654,7 @@ func test_the_confirm_does_not_cover_the_margin_slip() -> void:
 	var p := screen.orders().confirm_panel()
 	assert_true(p.visible, "the confirm is open")
 	var slip := screen.get_node("%Slip") as Control
-	# a route box swallowing every tip-adjacent spot sends the old placement to the top-left corner
+	# a route box swallowing every tip-adjacent spot would send the confirm to the top-left corner
 	var view_rect := screen.view().get_global_rect()
 	p.place_near(view_rect.get_center(), view_rect.grow(-40.0), view_rect, screen.blocked_rects())
 	# whatever the window (the suite's root size is shared): the slip steps aside or is put away

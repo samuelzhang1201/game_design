@@ -1,11 +1,13 @@
 class_name MissiveWriter
 extends RefCounted
-## The routine letters: a courier's delivery receipt
+## The kernel's letters: a courier's delivery receipt
 ## (ground truth — the crown's own orders received and the regiment's state
-## that day, exact) and the steward's
-## monthly report on the provinces the crown controls (ground truth, exact),
-## and the marshal's supply dispatch and month,
-## and a decree's two letters.
+## that day, exact), the steward's
+## monthly report on the provinces the crown controls (ground truth, exact)
+## and the letters on dues, pay, loans, plots and the houses,
+## the marshal's supply dispatch and month,
+## a decree's two letters, the battle report, and the scouts', contact and
+## host-news letters.
 ## Builds missives; MissiveLog files them.
 
 static func receipt(repo: DataRepository, state: GameState, c: Dictionary, said: Array) -> Dictionary:
@@ -81,7 +83,7 @@ static func monthly(repo: DataRepository, state: GameState, tick: int) -> Dictio
 	return MissiveLog.make("monthly", "truth", state.absolute_day(),
 		MissiveLog.subject("province", home, -1, centre),
 		# Titled by the MONTH, not just the season —
-		# three months a season shared "Steward's report — Spring, Year 1".
+		# three months a season would share "Steward's report — Spring, Year 1".
 		Msg.make("letter.title.monthly", {"season": Calendar.season_name(tick), "month": Calendar.MONTH_ORDINALS[Calendar.month_ordinal_in_season(tick) - 1], "year": Calendar.year_of(tick)}), facts)
 
 
@@ -452,7 +454,7 @@ static func law_reach(repo: DataRepository, state: GameState, law: String, reach
 
 ## --- The battle report -------------
 
-## A letter's words (I18N.md §9, step 20c): `letter.battle.<key>` with `vars`,
+## A letter's words: `letter.battle.<key>` with `vars`,
 ## worded by the screen (Words binds the realm slots, invariant 5). The battle,
 ## siege, raid, defeat, scouting and host-news letters ask for theirs here.
 static func letter_words(key: String, vars: Dictionary) -> Dictionary:
@@ -469,7 +471,7 @@ static func letter_words(key: String, vars: Dictionary) -> Dictionary:
 ## recomputed here. About the first of the player's regiments in the fights.
 ##
 ## The day's siege news (SiegeSystem.news: begin, starving, repulsed, fallen,
-## undefended, lifted, liberated) rides in the same letter, a line each after the
+## lifted, liberated) rides in the same letter, a line each after the
 ## fighting, the town by name and the figures the events carry
 ## (`letter.battle.siege_*`); a letter of siege news alone is about the town.
 ## The day's raid news (RaidSystem.news: raid_begin, raid_spoils) follows the
@@ -537,6 +539,8 @@ static func battle_report(repo: DataRepository, state: GameState, events: Array)
 				facts.append(MissiveLog.words("join@%d.%s" % [id, e["code"]], Msg.make("letter.label.joined"),
 					letter_words("battle_join_" + String(e["side"]), {"unit": _fighter_label(repo, state, e, String(e["code"])),
 						"place": place})))
+			"duel":
+				facts.append(MissiveLog.words("duel@%d.%d" % [id, int(state.absolute_day())], Msg.make("letter.label.duel"), _duel_words(e, place)))
 			"round":
 				_round_facts(repo, state, e, place, facts)
 			"withdrawal":
@@ -612,7 +616,7 @@ static func _defeat_fact(repo: DataRepository, e: Dictionary) -> Dictionary:
 
 ## One line of siege news: `letter.battle.<kind>` (siege_begin, siege_starving,
 ## siege_repulsed, siege_fallen (siege_fallen_slain when no one of the
-## garrison marched out), siege_undefended, siege_lifted, siege_liberated) with
+## garrison marched out), siege_lifted, siege_liberated) with
 ## the town's name and the event's own figures.
 static func _siege_fact(repo: DataRepository, e: Dictionary) -> Dictionary:
 	var kind := String(e["kind"])
@@ -638,8 +642,7 @@ static func scout_report(repo: DataRepository, state: GameState, rows: Array) ->
 
 
 ## A contact letter: the same facts for a foe within contact of one of ours, seen
-## at close range with our own eyes — kind `contact`, column `truth` (the one
-## truth letter that is not the crown's own act); the men still ABOUT.
+## at close range with our own eyes — kind `contact`, column `truth`; the men still ABOUT.
 static func contact_report(repo: DataRepository, state: GameState, rows: Array) -> Dictionary:
 	return _sighting_letter(repo, state, rows, "contact", "truth", Msg.make("letter.label.contact"))
 
@@ -817,6 +820,17 @@ static func _end_key(repo: DataRepository, state: GameState, e: Dictionary, roun
 	return "battle_end_lost" if _is_theirs(repo, state, e, String(codes[0])) else "battle_end_won"
 
 
+## The duel line as a message: who called and was refused, or who bested whom and the loser's fate.
+static func _duel_words(e: Dictionary, place: Variant) -> Dictionary:
+	if String(e.get("refused_by", "")) != "":
+		var crown_refused: bool = String(e["refused_by"]) == String(e["crown_side"])
+		return letter_words("duel_refused_crown" if crown_refused else "duel_refused_foe",
+			{"character": e["enemy"], "character_to": e["crown"], "place": place})
+	var crown_won: bool = String(e["winner"]) == String(e["crown_side"])
+	return letter_words("duel_fought", {"character": e["crown"] if crown_won else e["enemy"],
+		"character_to": e["enemy"] if crown_won else e["crown"], "fate": e["fate"], "place": place})
+
+
 ## A battle ended "withdrawn" (BattleSystem's quiet end) by who drew off,
 ## from the units that left it: the enemy alone, held not won; the king's men
 ## alone, the enemy left holding the field; both, broken off.
@@ -841,6 +855,8 @@ static func _first_mine(repo: DataRepository, state: GameState, e: Dictionary) -
 		seen.append(departure["code"])
 	if e.has("code"):
 		seen.append(e["code"])
+	if e.get("crown_code", "") != "":
+		seen.append(e["crown_code"])
 	for c: Variant in seen:
 		if not _is_theirs(repo, state, e, String(c)):
 			return String(c)

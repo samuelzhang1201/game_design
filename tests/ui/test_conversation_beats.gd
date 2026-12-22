@@ -65,7 +65,7 @@ func test_event_beat_first_when_pending() -> void:
 	assert_eq(beats[0]["kind"], "event")
 	assert_eq(beats[0]["portrait_id"], "round_table")
 
-## FIX 2 (post-Task-5 review): the summary beat no longer carries "text" at
+## The summary beat carries no "text" at
 ## build time - it's computed at display time by ConversationBeats.summary_text
 ## so a quick-reply/free-text order taken later in the SAME conversation can
 ## still be reflected. This test covers the "last tick's already-decided
@@ -89,9 +89,8 @@ func test_summary_reflects_outcomes_without_numbers() -> void:
 	for ch in ["0","1","2","3","4","5","6","7","8","9"]:
 		assert_false(ch in summary, "no digits in summary (COUNCIL_SYSTEM.md): " + summary)
 
-## FIX 1 (post-Task-5 review): report.promise_events (broken promises) used
-## to be narrated nowhere under the conversation flow. The wronged minister
-## now gets a minister beat about it, inserted before any concern/pitch beat
+## A broken promise (report.promise_events) is narrated: the wronged minister
+## gets a minister beat about it, inserted before any concern/pitch beat
 ## (right after the event beat, if any) - here it lands first outright since
 ## r.event is cleared and no other minister beat can precede index 0.
 func test_broken_promise_becomes_minister_beat_before_concerns() -> void:

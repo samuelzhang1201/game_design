@@ -1,5 +1,5 @@
 extends RefCounted
-## A machine-relative clock for the tests' timing tripwires (#593): a fixed,
+## A machine-relative clock for the tests' timing tripwires: a fixed,
 ## pure GDScript workload timed in the same run, so a tripwire reads "this code
 ## takes at most N references" and a faster or slower machine moves both
 ## sides alike. The specs' millisecond budgets stay measured on a quiet

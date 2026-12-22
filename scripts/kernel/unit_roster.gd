@@ -2,7 +2,7 @@ class_name UnitRoster
 extends RefCounted
 ## One unit's personnel roster: which cohorts serve in it and who commands it.
 ## `state.military_rosters` holds unit code -> UnitRoster; the save holds
-## `to_dict()` (#490, M3). Fields are read directly and written only through
+## `to_dict()`. Fields are read directly and written only through
 ## the methods below (test_unit_roster.gd guards it), which the owners call:
 ## MilitaryRoster, MilitaryCommanders, MilitaryReorganization, MilitaryBootstrap.
 ##

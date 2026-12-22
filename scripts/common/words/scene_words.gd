@@ -1,6 +1,6 @@
 class_name SceneWords
 extends RefCounted
-## A scene's own texts in the current language (I18N.md §9, step 24e). A
+## A scene's own texts in the current language (docs/design/I18N.md). A
 ## `.tscn` keeps its English, which the editor shows; the game reads each
 ## text from the table under `ui.scene.<scene>.<node>.<property>` (lower
 ## case, `/` as `.`), written there by tools/scene_words.py and checked by

@@ -2,15 +2,15 @@ extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const RunDir := preload("res://tests/run_dir.gd")
 ## The laws' one-shot effects: justice severity, church policy and the grain policy's
-## ration and release pay the old order's realm-wide effect ONCE, province by
-## province, as each courier changes the value in force there — the old total
+## ration and release pay one realm-wide total ONCE, province by
+## province, as each courier changes the value in force there — that total
 ## times the province's share of the realm's people.
 ##
-## The old total is apportioned over the realm's provinces (sorted codes) by
+## The total is apportioned over the realm's provinces (sorted codes) by
 ## their people (rural plus urban, `RealmEconomy.figure`), largest remainder,
 ## ties to the code that sorts first — in whole units for the whole pools
 ## (treasury, grain: root invariant 11) and tenths for the other channels — so
-## delivered everywhere the provinces pay the old total EXACTLY, in any order.
+## delivered everywhere the provinces pay the total EXACTLY, in any order.
 ## The expected figures below are computed by hand here, never through
 ## LawEffects. (Float sums of tenths are compared to 1e-6.)
 
@@ -76,7 +76,7 @@ func _hand_split(units: int) -> Dictionary:
 	return out
 
 
-## A province's part of an old realm total of `metric`, by hand: whole units
+## A province's part of a realm-wide total of `metric`, by hand: whole units
 ## for treasury and grain, tenths otherwise.
 func _share(metric: String, total: float, code: String) -> float:
 	var scale := 1 if metric in ["treasury", "grain"] else 10
@@ -176,8 +176,8 @@ func test_justice_effect_is_the_old_total_times_the_provinces_people_share() -> 
 	var unrest := _m("unrest")
 	var content := _m("peasant_contentment")
 	LawSystem.deliver(repo, s, _courier_for(sent, code))
-	# The old JUSTICE_SEVERITY order of +1: unrest and contentment each moved
-	# by their per-point keys, at full realm.
+	# Severity one point up: unrest and contentment each move by their
+	# per-point keys over the full realm.
 	var want_unrest := _share("unrest", repo.bal("justice_unrest_per_point"), code)
 	var want_content := _share("peasant_contentment", repo.bal("justice_contentment_per_point"), code)
 	assert_ne(want_unrest, 0.0, "the biggest province pays something")

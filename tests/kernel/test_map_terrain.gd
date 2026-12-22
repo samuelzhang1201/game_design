@@ -89,10 +89,9 @@ func test_unlisted_biome_falls_back_to_the_pack_colour() -> void:
 	assert_almost_eq(c.r, 1.0, 0.0001)
 	assert_almost_eq(c.g, 0.0, 0.0001)
 
-## Ocean grades from sea_deep at h 0 to sea_shallow at h 20 (gamma 1 here);
-## a lake is the lake colour whatever its height.
-## The sea is not drawn by the mesh (SeaLayer paints it under the land),
-## so a sea cell's flat colour is the deep band; lakes keep their own.
+## The sea is not drawn by the mesh (TerrainPreview lays it under the land),
+## so a sea cell's flat colour is sea_deep; a lake is the lake colour
+## whatever its height.
 func test_water_colours() -> void:
 	var r := _two_cells()
 	var deep := {"vertex_ids": PackedInt32Array([0, 1, 2]), "height": 0.0,
@@ -110,8 +109,8 @@ func test_water_colours() -> void:
 ## black), ocean C (h 0). All flat. A ring vertex blends only the cells of
 ## its own class: on A's fan vertex 0 is the mean of A and B = grey. C is
 ## listed as a neighbour of A and B but, being water, does not tilt them —
-## and, being SEA, it is not fanned at all (SeaLayer
-## draws the sea under the land).
+## and, being SEA, it is not fanned at all (TerrainPreview
+## lays the sea under the land).
 func _shore() -> DataRepository:
 	var r := DataRepository.new()
 	r.balance = {"map_relief_strength": 0.02, "map_relief_min": 0.5,
@@ -143,7 +142,7 @@ func test_build_fans_each_cell_and_blends_ring_vertices_within_their_class() -> 
 	var cols: PackedColorArray = built["colors"]
 	var idx: PackedInt32Array = built["indices"]
 	# 2 LAND cells x (1 centre + 3 ring) vertices; 3 triangles x 3 indices
-	# each. The ocean cell is left to SeaLayer.
+	# each. The ocean cell is not fanned.
 	assert_eq(verts.size(), 8)
 	assert_eq(cols.size(), 8)
 	assert_eq(idx.size(), 18)

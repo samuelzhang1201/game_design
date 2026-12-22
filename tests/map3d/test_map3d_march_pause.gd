@@ -1,6 +1,6 @@
 extends SessionTest
 ## A marching piece on the real map, fed by the real play clock: a pause, the
-## resume and a change of speed leave it where it is drawn (#668).
+## resume and a change of speed leave it where it is drawn.
 
 const FixtureWorld := preload("res://tests/map3d/fixture_world.gd")
 

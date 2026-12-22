@@ -68,8 +68,8 @@ func test_the_regiments_are_on_every_screens_map() -> void:
 	assert_true(r.current_screen.map3d_view()._mode.military,
 		"the council stage's map draws the regiments too")
 
-## The bars read the ledger when the host opens, and — as the table it
-## replaced refreshed live — the column follows the state while it is up.
+## The bars read the ledger when the host opens, and the column follows the
+## state while it is up.
 func test_the_column_follows_the_state_while_it_is_up() -> void:
 	var r: GameRoot = await _court()
 	var code := ""

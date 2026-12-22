@@ -61,7 +61,7 @@ var _picker := Map3DPicker.new()
 var _selection := Map3DSelection.new()
 var _supply := Map3DSupplyLines.new()
 var _input := Map3DInput.new()
-## How the map shows itself: the regiments, symbols or figures, the theme, DEV MODE.
+## How the map shows itself: the regiments, symbols or figures, the theme.
 var _mode := Map3DDisplayMode.new()
 ## The graphics tier worn (Map3DQualityView): the parts whose look follows it get it at bind.
 var _qual: Map3DQualityView
@@ -98,7 +98,7 @@ static func create(repo: DataRepository, scene_path: String = "") -> Map3DView:
 	v._scene_path = scene_path if scene_path != "" else (world_override if world_override != "" else scene_path_for(repo.map_id))
 	return v
 
-## What the view's screen hands in (#513: a view reads no session): Map3DFeed.
+## What the view's screen hands in (a view reads no session): Map3DFeed.
 var __feed := Map3DFeed.new()
 
 
@@ -331,7 +331,7 @@ func refresh_borders() -> void:
 		_hud.refresh()
 		_selection.redraw()
 
-## "manors", "heights" or "" (GameRoot); leaving MANORS forgets the manor.
+## "manors", "heights" or "" (ReignScreen); leaving MANORS forgets the manor.
 func set_manor_theme(theme_name: String) -> void:
 	_mode.theme = theme_name
 	if theme_name != "manors":
@@ -476,9 +476,8 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 		_king.apply_snapshot(snapshot)
 		_units.apply_snapshot(snapshot)
 
-## The informed projection's map fields (`map_units`, `battle_signals`) for the battle pieces.
+## The informed projection's map fields (`map_units`, `battle_signals`, `duel_shows`), copied, for the battle pieces.
 func apply_battle_snapshot(snapshot: Dictionary) -> void:
-	_battle_snapshot = {"map_units": snapshot.get("map_units", {}).duplicate(true),
-		"battle_signals": snapshot.get("battle_signals", []).duplicate(true)}
+	_battle_snapshot = snapshot.duplicate(true)
 	if _units != null:
 		_units.apply_battle_snapshot(_battle_snapshot)

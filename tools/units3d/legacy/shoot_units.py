@@ -4,7 +4,7 @@ so a shot is also proof the export round-trips its skeleton and its actions.
   blender -b --factory-startup --python tools/units3d/legacy/shoot_units.py -- OUTDIR [CODE ...]
 
 Writes one contact sheet per unit (rest, two garrison beats, three attack
-beats, from two angles) and an mp4 of each action.
+beats, from two angles) and one long PNG strip of each action's frames.
 """
 
 import bpy, json, math, os, sys
@@ -80,12 +80,11 @@ def aim(cam, yaw_deg, height, span):
 
     Yaw 0 is dead FRONT, which for these units is the +Y side: they are
     authored facing +Y, because that is the axis the glTF exporter turns
-    into glTF's own forward. A camera parked on -Y photographs their backs,
-    which is what the first pass of this sheet did.
+    into glTF's own forward. A camera parked on -Y photographs their backs.
     """
     # Frame the WHOLE unit: the distance comes from the lens and the unit's
     # own height, not a guessed multiplier — at 85 mm the spear and the lance
-    # were cut off at the top of every shot.
+    # are cut off at the top of every shot.
     fov = 2.0 * math.atan(18.0 / cam.data.lens)
     reach = max(height, span * 1.6) * 1.18
     d = (reach * 0.5) / math.tan(fov * 0.5)

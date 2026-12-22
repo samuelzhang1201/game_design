@@ -1,6 +1,6 @@
 class_name WarBake
 extends RefCounted
-## The 3D build's own bake for the WAR ROOM's table (plan B: the heights
+## The 3D build's own bake for the WAR ROOM's table (the heights
 ## Terrain3D was built from, read here directly so the room needs no 3D map
 ## loaded and runs headless): bake/height_war.r16 — half floats over the pack's
 ## own `vertex_m` vertices, the file the repository carries (the padded float32

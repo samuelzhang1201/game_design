@@ -1,6 +1,6 @@
 class_name TalkPose
 extends RefCounted
-## The pose of the person standing at the talk sheet (#760): one whole picture
+## The pose of the person standing at the talk sheet: one whole picture
 ## per pose, head to waist, the motion and the face drawn together. A pose is
 ## derived from the state and the beat, never saved, and the same for the same
 ## state, so a load shows the face it left.

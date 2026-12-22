@@ -1,20 +1,20 @@
 class_name TerrainPaint
 extends RefCounted
-## The terrain the game draws itself: the pack's Voronoi
+## The flat terrain of a card's map window (TerrainPreview): the pack's Voronoi
 ## cells (DataRepository.cells / vertices, geometry in MapTerrain) fanned into
 ## one vertex-coloured mesh. Land is its biome's palette tint times a relief
-## shade computed from the neighbours' heights; the sea is NOT here — SeaLayer
-## draws it under the land from the pack's distance field — and lakes are flat.
+## shade computed from the neighbours' heights; the sea is NOT here — the
+## window lays its flat colour under the land — and lakes are flat.
 ## Ring vertices blend the cells around them, but only within their own class
 ## (land with land, water with water), so the shore stays a crisp edge while
 ## everything inland is smooth. Pure functions over the repository — no
 ## Nodes, no RNG — so GUT pins every formula headless. Presentation
-## (scripts/common/): moved out of MapTerrain so the kernel reads no colour.
+## (scripts/common/): the kernel reads no colour.
 
 const FALLBACK := Color(0.6, 0.6, 0.6)
 
 ## Built meshes, one per repository instance (the pack does not change
-## while a repo lives, so the view and every panel share one mesh).
+## while a repo lives, so every panel shares one mesh).
 static var _mesh_cache: Dictionary = {}
 
 ## The DataRepository.derived_generation the meshes were built under.
@@ -80,9 +80,8 @@ static func cell_color(repo: DataRepository, cell: Dictionary) -> Color:
 	if kind == "lake":
 		return palette_color(repo, "lake", FALLBACK)
 	if kind != "":
-		# The sea is not in the mesh (build skips it): SeaLayer draws it as
-		# bands from the distance field. Its flat colour is only ever asked
-		# for by a caller that has no field.
+		# The sea is not in the mesh (build skips it): its flat colour is
+		# TerrainPreview's ground under the land.
 		return palette_color(repo, "sea_deep", FALLBACK)
 	var s := shade_of(repo, cell)
 	var tint := _land_tint(repo, cell)
@@ -119,8 +118,8 @@ static func _ring_color(touching: Array, colors: Dictionary, cells: Dictionary,
 ## The mesh arrays in native map coordinates: per cell (in id order) one
 ## centre vertex then one ring vertex per polygon vertex, and a triangle
 ## (centre, ring[i], ring[i + 1]) per edge.
-## `tint` overrides how a cell is coloured (the HEIGHTS view passes a height
-## ramp); the blending, fanning and indexing are the same either way.
+## `tint` overrides how a cell is coloured; the blending, fanning and
+## indexing are the same either way.
 static func build(repo: DataRepository, tint: Callable = Callable()) -> Dictionary:
 	var ids := _sorted_ids(repo)
 	var colors: Dictionary = {}
@@ -139,9 +138,9 @@ static func build(repo: DataRepository, tint: Callable = Callable()) -> Dictiona
 		var ring: PackedInt32Array = cell["vertex_ids"]
 		if ring.size() < 3:
 			continue
-		# The SEA is not in the mesh: SeaLayer draws it
-		# under the land as bands from the distance field, and the land's
-		# own edge is the shore. Lakes stay: they are flat cells of the land.
+		# The SEA is not in the mesh: it is the flat ground drawn under the
+		# land, whose own edge is the shore. Lakes stay: they are flat cells
+		# of the land.
 		if MapTerrain.is_sea(cell):
 			continue
 		var water := MapTerrain.is_water(cell)
@@ -170,7 +169,7 @@ static func to_mesh(built: Dictionary) -> ArrayMesh:
 	return mesh
 
 ## The mesh for this repository, built on first use. null when the pack
-## carries no cells (an older pack): the view then stays hidden.
+## carries no cells: the map window then stays hidden.
 static func shared_mesh(repo: DataRepository) -> ArrayMesh:
 	if repo.cells.is_empty():
 		return null

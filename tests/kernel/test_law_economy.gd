@@ -208,7 +208,7 @@ func test_ration_halves_the_courts_bread_only_where_the_court_sits() -> void:
 	assert_eq(TickEngine.ration_of(data, s), full, "release is market for the court's bread")
 
 ## A hand-built repository with no law tables and a state with no law
-## state read the metrics, as before the laws. The repository is
+## state read the metrics. The repository is
 ## test_manor_economy.gd's: cell 1 (1 500 people, no town) pays
 ## round(1.5 x 20 x 5 / 5) = 30; cell 2 (2 500 people, Shole's 15 gold of
 ## goods) 50 + tariff round(15 x 3 x 2 / 100) = 1 -> 51. At tax 10: 60 and

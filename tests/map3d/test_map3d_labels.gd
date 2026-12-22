@@ -1,6 +1,5 @@
 extends SessionTest
-## Kingdom names on the 3D map (the migration list's
-## second item): the 2D map's lettering — blackletter in the name's own case,
+## Kingdom names on the 3D map: blackletter in the name's own case,
 ## the coast ink, faint — standing upright on the HUD over each kingdom's
 ## LIVE label anchor, pinned to it, sized as a map_label_scale_px-pack-px-tall
 ## word on the ground seen from the camera, and shown only at the far zoom: it

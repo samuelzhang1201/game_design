@@ -63,7 +63,8 @@ var _wind: Map3DLayerWind
 var _sun: Map3DSun
 var _mat: ShaderMaterial
 var _quad: QuadMesh
-## code -> {node, run, last: xz, walked_on: the run the last row rose at, rows: [{run, at, cloud, feet}]}
+## code -> {node, run, last: xz, rose: the run the last row rose at, walks: it walked this frame, n: rows
+## raised so far, dirty: a row its buffer lacks, rows: [{run, at, h: the piece's height, cloud, feet}]}
 var _cols: Dictionary = {}
 var _last_now := -1.0
 var _writes := 0

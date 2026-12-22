@@ -1,12 +1,11 @@
 extends SessionTest
-## Migrated from the old council screen's test suite: CourtScreen is the
-## trimmed order screen - numbers + orders only, no event panel/portraits
-## (that is the conversation stage's job).
+## CourtScreen is the trimmed order screen - numbers + orders only, no event
+## panel/portraits (that is the conversation stage's job).
 
 func _report_after_resolving_pending_event() -> TickReport:
 	var report: TickReport = session.run(&"next_tick")
 	# Seed 42's first tick can itself roll a pending event (ev_08). Resolved
-	# directly on state (no court event panel exists any more) so each test
+	# directly on state (the court has no event panel) so each test
 	# below starts from a clean, deterministic pending_event == {} baseline,
 	# same convention test_conversation_scene.gd already uses.
 	if not session.kernel.state.pending_event.is_empty():
@@ -39,8 +38,7 @@ func test_screen_builds_suggestion_executes_and_labels_are_natural_language() ->
 	assert_null(screen.find_child("EndTurn", true, false))
 	assert_eq(session.kernel.state.tick, 1)
 
-## The UI_example chrome:
-## metrics live in the TopBar strip along the top edge; the lettered
+## Metrics live in the TopBar strip along the top edge; the lettered
 ## suggestion buttons live in the right advice panel.
 func test_top_bar_up_top_and_lettered_suggestions_in_side_panel() -> void:
 	session.run(&"start_campaign", [42])
@@ -57,7 +55,7 @@ func test_top_bar_up_top_and_lettered_suggestions_in_side_panel() -> void:
 	assert_true(side.is_ancestor_of(screen.suggestion_buttons()[0]),
 		"the suggestions live in the right advice panel")
 
-## New CourtScreen-specific coverage: the TopBar must reflect
+## The TopBar must reflect
 ## state immediately after an executed order, not just at enter_court time.
 func test_top_bar_refreshes_after_suggestion_executes() -> void:
 	session.run(&"start_campaign", [42])
@@ -217,7 +215,7 @@ func test_the_column_is_hidden_until_something_is_chosen() -> void:
 	crown.gui_input.emit(click)
 	assert_true(column.visible, "the Crown opens the column")
 	assert_true(screen.dashboard().visible, "on the realm's card")
-	# laid down on the map (AR-4 step 2): it slides in from the left edge
+	# laid down on the map: it slides in from the left edge
 	assert_lt(column.position.x, rest, "it starts off to the left, not cut in")
 	await wait_until(func() -> bool: return is_equal_approx(column.position.x, rest), 2.0)
 	assert_almost_eq(column.position.x, rest, 0.01, "and comes to rest where the scene puts it")

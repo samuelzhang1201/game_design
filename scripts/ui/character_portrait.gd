@@ -1,7 +1,7 @@
 class_name CharacterPortrait
 extends Control
 ## One character's visual as a self-contained scene, so art can be replaced
-## per character in the editor without touching the council screen.
+## per character in the editor without touching any screen.
 ##
 ## HOW TO SWAP IN YOUR OWN ART (e.g. a Sprite2D):
 ##   1. Open this character's scene in scenes/characters/ (e.g. char_marshal.tscn).
@@ -10,19 +10,19 @@ extends Control
 ##   3. Done. When a "CustomArt" node exists, this script skips building the
 ##      default chip visual and only maintains the opinion badge and
 ##      tooltip. Remember Sprite2D positions from its center: place it at
-##      (24, 24) to sit inside the 48x48 portrait box.
+##      (48, 48) to sit inside the 96x96 portrait box.
 ##
 ## CHIP ART: assets/2D/portraits/cast/<id>.png are 96x96 chips, installed from the
-## library's K- renders by assets/imagegen/install_map_art.py cast (the old pixel
-## art is retired). Roles without art fall back to a seat-colored initial.
+## library's K- renders by assets/imagegen/install_map_art.py cast. Roles
+## without art fall back to a seat-colored initial.
 ##
 ## Instantiate via CharacterPortrait.instantiate_for(id) - it picks the
 ## character's own scene when one exists, else the base scene.
 ##
 ## FULL-BODY ART: drop a real-alpha PNG at assets/2D/portraits/cast/full/<id>.png
-## (tools/clean_portrait_art.py turns raw exports into one) and the VN
-## conversation stage uses it instead of the 4x-scaled chip. The 48x48 chip
-## above is still what council/court screens show.
+## (tools/clean_portrait_art.py turns raw exports into one) and the talk
+## sheet stands that figure up (TalkPose). The chip above is what the
+## occupants' row and the council seal show.
 
 ## This view's session: the nearest provider above it, found once as the view
 ## enters the tree (Session.of). A node used before it enters is handed it.
@@ -148,9 +148,8 @@ static func opinion_summary(c: Character, data: DataRepository, state: GameState
 static func texture_for(id: String) -> Texture2D:
 	return _load_png(PNG_DIR + id + ".png")
 
-## Full-body art for the VN conversation stage (assets/2D/portraits/cast/full/<id>.png,
-## produced by tools/clean_portrait_art.py). Null when the character has none;
-## callers fall back to the 48x48 chip.
+## Full-body art for the conversation stage (assets/2D/portraits/cast/full/<id>.png,
+## produced by tools/clean_portrait_art.py). Null when the character has none.
 static func full_texture_for(id: String) -> Texture2D:
 	return _load_png(FULL_PNG_DIR + id + ".png")
 

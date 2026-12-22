@@ -8,7 +8,7 @@ const RunDir := preload("res://tests/run_dir.gd")
 const WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0],
 	"pack_px": [2560, 929], "sea_y": 5.0}
 ## In this run's own directory (tests/run_dir.gd): user:// is shared by every
-## checkout, and a suite running at the same time emptied this one.
+## checkout, and a suite running at the same time would empty this one.
 var _dir := RunDir.dir("loader_fixture")
 
 

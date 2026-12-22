@@ -171,7 +171,7 @@ static func summary(repo: DataRepository, battle: Dictionary) -> Variant:
 			versions = Msg.make("battle.agreements.versions", {"attacker": _law_version(int(a["decree_id"])), "defender": _law_version(int(d["decree_id"]))})
 		if parley.get("agreed", {}).has(id):
 			var term: Dictionary = parley["agreed"][id]
-			agreed.append(Msg.make("battle.agreements.agreed_line", {"clause": label, "policy": String(term["policy"]), "versions": versions}))
+			agreed.append(Msg.make("battle.agreements.agreed_line", {"clause": label, "policy": Msg.make("battle.policy." + String(term["policy"])), "versions": versions}))
 		else:
 			rejected.append(Msg.make("battle.agreements.rejected_line", {"clause": label, "versions": versions,
 				"why": parley.get("rejected", {}).get(id, {}).get("reason", Msg.make("battle.agreements.no_proposal"))}))

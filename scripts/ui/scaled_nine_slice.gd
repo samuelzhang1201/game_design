@@ -6,8 +6,8 @@ extends StyleBox
 ## game's ~3x window scale; each piece's `scale` is on its .tres).
 ##
 ## Godot's own StyleBoxTexture draws one texture px per design px — it has no
-## scale (CLAUDE.md notes the same trap for the vellum panel plate) — so a
-## piece authored 3x oversized drew a border three times its intended width.
+## scale (the same trap as the vellum panel plate's) — so a
+## piece authored 3x oversized would draw a border three times its intended width.
 ## Here `source_inset` (how much of the art is corner, in TEXTURE px) and the
 ## drawn corner (source_inset / `scale`, in DESIGN px) are separate, the same
 ## split VellumPanelStyle already draws its plate with.
@@ -16,7 +16,7 @@ extends StyleBox
 ## cell — so instead of STRETCHING the art over the box (VellumPanelStyle's
 ## middle cell does, which is right for a plate's one painted centre but wrong
 ## for a repeating material) this TILES it, each tile the art's own size /
-## `scale` in design px: the cork board's weave at its real texel density,
+## `scale` in design px: the board's wood grain at its real texel density,
 ## however large the board is drawn.
 
 @export var texture: Texture2D = null:

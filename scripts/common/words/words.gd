@@ -201,7 +201,6 @@ static func land(data: DataRepository, tokens: String) -> String:
 	return String(TranslationServer.translate("words.or")).join(parts)
 
 
-## The words for each of `ms`, in order.
 ## A copy of `value` with every message inside it in words: a presentation
 ## builder's card or snapshot, worded once by the screen that shows it. Arrays
 ## and Dictionaries are walked; anything else is kept as it is.
@@ -218,6 +217,7 @@ static func worded(data: DataRepository, state: GameState, value: Variant) -> Va
 	return value
 
 
+## The words for each of `ms`, in order.
 static func each(data: DataRepository, state: GameState, ms: Array) -> PackedStringArray:
 	var out := PackedStringArray()
 	for m: Variant in ms:
@@ -247,7 +247,7 @@ static func args(data: DataRepository, state: GameState, params: Dictionary) -> 
 ## takes another name (test_words checks the UI's own lines).
 const RESERVED: Array[String] = ["regiment", "character", "manor", "building", "prereq", "land", "focus", "flow",
 	"kingdom", "market", "town", "province", "law", "arm", "law_label", "value_word", "channel", "law_phrase",
-	"band", "stance", "axis", "pool", "season", "rate", "rates", "seat", "trait", "column", "story_title", "story_scene", "good"]
+	"band", "stance", "axis", "pool", "season", "rate", "rates", "seat", "trait", "column", "story_title", "story_scene", "good", "fate"]
 
 
 static func __shown(data: DataRepository, state: GameState, name: String, value: Variant) -> String:
@@ -325,6 +325,8 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 		"good":
 			var good := data.world_row("economy", "goods", id)
 			return data_line(data, good, "label").to_lower() if not good.is_empty() else id
+		"fate":
+			return String(TranslationServer.translate("battle.duel.fate." + id))
 		"story_title":
 			return story_title(data, id)
 		"story_scene":

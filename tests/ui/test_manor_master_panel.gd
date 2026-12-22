@@ -53,7 +53,7 @@ func test_the_manors_tab_lists_the_realms_manors_biggest_first() -> void:
 	panel.sort_by(0)
 	assert_true(String(panel.rows()[0]["label"]) >= first)
 
-## the table is rebuilt when something it shows can have moved, not on
+## The table is rebuilt when something it shows can have moved, not on
 ## every game day.
 func test_a_quiet_day_leaves_the_table_alone() -> void:
 	var r: GameRoot = await _court()

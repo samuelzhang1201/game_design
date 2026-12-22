@@ -425,3 +425,25 @@ their three tiers.
 | `piece.build.layout == "physical_groups"` | `piece.in_battle()` |
 | `Map3DSituations.commander(action, layout, …)` | `commander(action, in_battle, …)` |
 | `BattleFormation.slots(shape, figures, frontage)` | `BattleFormation.slots(figures)`, the two ranks groups are seeded in |
+
+## The records inside a unit piece are typed
+
+**Date:** 2026-12-22. Issue #796.
+
+The parts of a `Map3DPiece` were typed, but what they held was still Dictionaries, handed from
+file to file: a figure's walk, a duel's figures and turns, the fallen, the couriers.
+
+| Was | Now |
+|---|---|
+| `figure.at`, `battle.starts`, `Map3DBattleWalk.eased` / `lanes`: `{xz, yaw, delay, turn}` | `Map3DPiece.Stand`; `figure.at` is null before the first placing |
+| `figure.walk`: `{from, to, t0, s, need, charged}` | `Map3DPiece.Walk`; null before the first |
+| `rally.men`: `{xz, yaw, moved, there}`, `{}` once in his place | `Map3DPiece.RallyMan`, null once in his place |
+| a duel figure `{key, code, slot, anim, child, art, piece, xz, h, scrum, zone}` | `Map3DDuellist`; `scrum` is -1 for none |
+| `Map3DDuelDriver.gather`'s `{id, rounds, across, a, b, scrum}` | `Map3DDuelPairing.Fight` |
+| `Map3DDuelPairing.pair_up`'s `{wanted, waiting}` | `Map3DDuelPairing.Frame` |
+| `Map3DDuel.pairs` returning `[{a, b}]`, keys | the pairs of duellists |
+| a duel pair `{figs, t, n, turn, hold}`; its turn `{sf, df, s, d, …}` | `Map3DDuelBout.Pair`, with `current`; `Map3DDuelBout.Turn`, with `striker` and `target` |
+| `take_impacts`, `sound.swings`: `{kind, at, striker, struck}` | `Map3DDuelBout.Blow` |
+| a body `{child, t, clip_s, key}` | `Map3DFall.Body` |
+| `Map3DDuelPace.hand_back(f, tune)` | `hand_back(anim, piece, key, tune)` |
+| a courier's piece, a man leaving the field | `Map3DLayerCouriers.Courier`, `Map3DRally.Leaver`, both a `Map3DCourierRide.Fading` |

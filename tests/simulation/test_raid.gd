@@ -7,6 +7,7 @@ extends SessionTest
 ## themselves; the border rumour's SUMMON brings the march's house's men to the
 ## king's hand in time to beat it.
 
+const Play := preload("res://tests/invasion_play.gd")
 const SEED := 44
 const LAST_DAY := 160
 ## How many days ahead of the foray's lead column, along its last day's march,
@@ -25,7 +26,7 @@ func _foray() -> String:
 	return ""
 
 
-## One day through the session: a battle's decision answered as its commander
+## One day through the session: a parley and a battle's decision answered as the commander
 ## would, a face-off's notice acknowledged, every council beat answered with
 ## its first choice. Noted in `seen`: the foray's beat (DefeatSystem.BEAT_PREFIX),
 ## and each battle the foray fights, by id, as {codes: the player's regiments
@@ -36,8 +37,9 @@ func _day(seen: Dictionary) -> void:
 	while String(out["status"]) == "blocked":
 		var d: Dictionary = out["decision"]
 		var token := String(d["token"])
-		var choice := "continue" if String(d.get("kind", "")) == "encounter" \
-			else BattleEvents.commander_choice(data, _state(), _state().battle_events[token])
+		var choice := Play.unattended_choice(data, _state(), d)
+		if choice == "":
+			choice = BattleEvents.commander_choice(data, _state(), _state().battle_events[token])
 		session.run(&"resolve_battle_decision", [token, choice])
 		out = session.run(&"advance_day")
 	assert_eq(String(out["status"]), "complete", "day %d" % _state().absolute_day())

@@ -30,7 +30,7 @@ static func sight_m(repo: DataRepository) -> int:
 	return int(round(repo.bal("player_sight_km") * 1000.0))
 
 
-## A unit's men under arms: its pack headcount less its dead, never below 0.
+## A unit's men under arms (ArmySystem.living_count: fit and wounded), 0 for no such unit.
 static func men_of(repo: DataRepository, state: GameState, code: String) -> int:
 	var reg := Units.row(repo, code, state)
 	if reg.is_empty():
@@ -246,7 +246,7 @@ static func scouted(repo: DataRepository, state: GameState, in_contact: Dictiona
 
 
 ## The day's scouting, once a day after the hosts have moved and before the
-## battles (TickEngine._end_day): a foe in CONTACT of a crown land unit gets a
+## battles (TickEngine): a foe in CONTACT of a crown land unit gets a
 ## contact letter (kind `contact`, the truth column) unless one was sent within
 ## scout_report_gap_days; a foe in a marching unit's SECTOR but not in contact a
 ## scout letter (kind `scout`, credible) on the same footing. The day of the last
@@ -328,7 +328,7 @@ static func unit_entry(state: GameState, code: String, source: String, men: int)
 		"day": state.absolute_day(), "source": source, "men": men}
 
 
-## The day's sight, once a day at its end (TickEngine._end_day, after the
+## The day's sight, once a day at its end (TickEngine, after the
 ## battles): the border rumour's host ghost on the rumour's day (at the host's
 ## assembly point, men unknown; none once a unit of it has a ghost), every SEEN
 ## unit's ghost refreshed to its place today, then `forget`.

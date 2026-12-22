@@ -1,11 +1,11 @@
 extends SceneTree
-## Bake the high ground into a map pack (choice B: the
-## satellite ground needs mountains, and height is not a biome).
+## Bake the high ground into a map pack (the ground needs mountains, and
+## height is not a biome).
 ##
 ## Two products, from the pack's own cells and its cell-index bitmap:
 ##   world_relief.png            every pixel its cell's height, smoothed
-##                               (MapIndex.bake_relief) — biome_tiles.gdshader
-##                               lights the ground by this field's SLOPE
+##                               (MapIndex.bake_relief) — the war room's table
+##                               and its chart read the land from it
 ##   world_biome_weights_N.png   re-baked over an index whose high land has
 ##                               been rewritten to 13 hill / 14 mountain /
 ##                               15 peak (MapIndex.raise_high_ground), so the
@@ -51,7 +51,7 @@ func _init() -> void:
 	var began := Time.get_ticks_msec()
 
 	# The SLOPE needs a sharp field: the tile weights want a wide blur, the
-	# relief wants the landforms. relief_scale / relief_blur are its own.
+	# relief wants the landforms. map_relief_scale / map_relief_blur_px are its own.
 	var r_scale := maxi(int(bal.get("map_relief_scale", 1.0)), 1)
 	@warning_ignore("integer_division")  # whole blur radius at the field's own scale
 	var r_radius := maxi(int(bal.get("map_relief_blur_px", 0.0)) / r_scale, 0)
@@ -86,9 +86,8 @@ func _init() -> void:
 
 	var raised := MapIndex.raise_high_ground(biome_img, cells_img, heights,
 		hill, mountain, peak, relief)
-	# The weights get their own scale too (a blocky edge at
-	# the closest zoom). At 1/4 one weight pixel covers ~29 screen px there,
-	# so the blend between two biomes shows as a straight step.
+	# The weights get their own scale too: too coarse, and the blend between
+	# two biomes shows as a straight step.
 	var w_scale := maxi(int(bal.get("map_biome_weights_scale", 4.0)), 1)
 	var w_radius := maxi(int(round(blur / float(w_scale))), 0)
 	var images := MapIndex.bake_biome_weights(raised, w_scale, w_radius, BIOMES)

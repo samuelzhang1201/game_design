@@ -158,8 +158,8 @@ func test_a_foreign_kingdoms_population_is_a_word() -> void:
 		return
 
 
-## our own kingdom's exact population read as a raw run of digits
-## ("4102026") on the hovered country card.
+## Our own kingdom's exact population is grouped on the hovered country card,
+## never a raw run of digits.
 func test_our_own_kingdoms_population_is_grouped() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var realm := repo.resolve_realm("player_realm")

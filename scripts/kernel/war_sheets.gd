@@ -70,7 +70,7 @@ static func series(repo: DataRepository) -> Array:
 	return out
 
 
-## One sheet laid over the cells of sheets `indices` (item 7): its `cell`
+## One sheet laid over the cells of sheets `indices`: its `cell`
 ## the bounding box of their neat lines (cells between them with no land of
 ## their own included), its `rect` that grown by the war_sheet_collar_km
 ## collar, `col` / `row` its north-west cell, `cols` /
@@ -123,7 +123,7 @@ static func _land_centres(repo: DataRepository) -> Array:
 			continue
 		var prov := String((repo.manors.get(id, {}) as Dictionary).get("province_code", ""))
 		var kd := String((repo.provinces.get(prov, {}) as Dictionary).get("kingdom_code", ""))
-		# unclaimed land is land too (v2: a sheet for every cell with land); it
+		# unclaimed land is land too (a sheet for every cell with land); it
 		# names no kingdom, so it only counts toward having a sheet
 		out.append({"at": MapTerrain.cell_center(repo, cell), "kingdom": kd})
 	return out

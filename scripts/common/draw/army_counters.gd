@@ -53,7 +53,7 @@ static func layout(repo: DataRepository, points: Array, h: float, obstacles: Arr
 		c.naval = naval
 		c.royal = royal
 		out.append(c)
-	# Priority (spec §5.2): the selected, the royal household, then by men, then code.
+	# Priority: the selected, the royal household, then by men, then code.
 	out.sort_custom(func(a: ArmyCounter, b: ArmyCounter) -> bool:
 		var sa := first.has(a.code)
 		var sb := first.has(b.code)
@@ -87,7 +87,7 @@ static func layout(repo: DataRepository, points: Array, h: float, obstacles: Arr
 ## held between map_army_count_sat and map_army_count_sat_max and set at
 ## map_army_count_val, so the box reads as a solid counter over that realm's
 ## pale wash rather than disappearing into it — and never as a sign-board
-## (the cyan box read as a web badge).
+## (an uncapped cyan box reads as a web badge).
 static func count_color(repo: DataRepository, kingdom_code: String) -> Color:
 	var c := MapPalette.color_of(repo, kingdom_code)
 	var top := repo.bal("map_army_count_sat_max") if repo.balance.has("map_army_count_sat_max") else 1.0

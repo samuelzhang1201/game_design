@@ -552,7 +552,7 @@ func test_raiding_keeps_a_host_in_the_field_but_not_for_ever() -> void:
 		town, begun, storm, fell, raided, home_by])
 
 
-## --- a town target (an open town is raided like a manor) ----------------
+## --- a town target (RaidSystem raids it through its own manor) ----------
 
 ## A town of the player's realm no regiment of his garrisons; "" for none.
 func _open_town(s: GameState) -> String:
@@ -638,8 +638,7 @@ func test_two_hosts_on_one_manor_never_take_more_than_its_share() -> void:
 	assert_eq(RaidSystem.taken_of(s, cell), cap)
 	assert_between(stripped_on, 1, 29, "two running sums strip it faster than thirty days (%d)" % stripped_on)
 
-## The English table's letter.battle.* lines (I18N step 20c moved the battle
-## templates out of templates.csv): {key without the prefix: text}.
+## The English table's letter.battle.* lines: {key without the prefix: text}.
 static func _battle_lines() -> Dictionary:
 	var table: Translation = load("res://locale/en.po")
 	var out := {}

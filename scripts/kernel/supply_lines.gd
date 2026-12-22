@@ -189,7 +189,7 @@ static func slip_words(repo: DataRepository, state: GameState, code: String) -> 
 		"text": words("front_slip", {"town": String(ln["town"])})}
 
 
-## The news bar's lines for a day's supply events (GameRoot, after the day):
+## The news bar's lines for a day's supply events (DayNews, after the day):
 ## a line turning FRONT and one flowing again, each said once (`front_news`,
 ## `front_cleared_news`); the other events go only into the dispatch letter.
 static func news(repo: DataRepository, state: GameState, events: Array) -> Array:
@@ -507,7 +507,7 @@ static func fed_from_words(repo: DataRepository, from: String) -> Variant:
 
 ## A land regiment standing in a realm town is topped up to its carried load each day, free of
 ## cartage and road, from: its own town (crown, lord, the houses' stock bought); then the depot
-## (crown, lord); then the CROWN's stock of the other realm towns, nearest first (option A) — but a
+## (crown, lord); then the CROWN's stock of the other realm towns, nearest first — but a
 ## town under siege (SiegeSystem.besieged) feeds its garrison from its own stores alone. Nothing
 ## past its own town is bought. The first day its town falls short returns a `town_dry` event
 ## {depot, realm: the other towns were drawn}, said once until its town fills it again
@@ -679,7 +679,7 @@ static func _still_ordered(state: GameState, code: String, ln: Dictionary, ridin
 
 
 ## The day's supply for every regiment of the realm, in code order
-## (TickEngine._end_day, after the couriers ride, before the host eats):
+## (TickEngine, after the couriers ride, before the host eats):
 ## the town refills (a dry town's rest from the depot and the realm), then each line's
 ## state, interception and delivery. An ORDERED line, or a `pending` point,
 ## whose courier no longer rides (lost on the road) is dropped
@@ -770,7 +770,7 @@ static func day_step(repo: DataRepository, state: GameState) -> Array:
 			ln["cut_y_m"] = -1
 			ln["cut_by"] = ""
 			events.append({"type": "restored", "regiment": code, "town": town})
-		# the road's length and its robbers (main's marks and hazards) read
+		# the road's length and its robbers (the marks and the hazards) read
 		# once a line a day
 		var km := road_km(repo, route)
 		var robbed := SupplySystem.road_loss(repo, state, code, route)
@@ -783,7 +783,7 @@ static func day_step(repo: DataRepository, state: GameState) -> Array:
 
 ## Low and empty regiments, and supply towns running short — each said once
 ## until it recovers (the `supply_warn` mark on the regiment, `warned` on the
-## line). TickEngine._end_day, after the host has eaten the day.
+## line). TickEngine runs it after the host has eaten the day.
 static func warn_day(repo: DataRepository, state: GameState) -> Array:
 	var out: Array = []
 	var low := int(repo.bal("army_supply_low_days"))

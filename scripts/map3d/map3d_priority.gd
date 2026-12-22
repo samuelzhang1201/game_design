@@ -1,8 +1,8 @@
 class_name Map3DPriority
 extends RefCounted
 ## THE RENDER-PRIORITY TABLE — the one place the see-through layers' draw order is
-## set; higher draws over lower. The house APRONS under everything, the sea
-## just over them; the river water
+## set; higher draws over lower. A marching unit's scouting fan and the house
+## APRONS under everything, the sea just over them; the river water
 ## under every line; the roads (a bridge over the water, under every border);
 ## the MANORS cell edges; the realm band, the seams, the kingdom border's pale
 ## halo, its ink, the hovered kingdom's outline, the clicked province's gold;

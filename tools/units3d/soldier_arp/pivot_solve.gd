@@ -1,5 +1,5 @@
 extends SceneTree
-## Runs the merged Map3DInfantryPivot.sample_transition on pivot_mapping.py's cases.
+## Runs Map3DInfantryPivot.sample_transition on pivot_mapping.py's cases.
 ## Godot --headless --path . -s tools/units3d/soldier_arp/pivot_solve.gd -- INPUTS.json OUT.json
 ## OUT is pivot.py's sample package: {"cases": [{turn_udeg, failures, frames: [{phase, pose}]}]}.
 

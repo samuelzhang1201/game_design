@@ -121,7 +121,7 @@ def wool_tile(h, w):
     weave = (np.sin(xx * 1.3) * np.sin(yy * 1.3)) * 0.04
     base = np.array([float(x) for x in os.environ.get("CLOAK_RGB", "0.36,0.055,0.045").split(",")], np.float32)
     c = base * (1 + fbm(h, w, 8, 5)[..., None] * 0.35 + weave[..., None] + fbm(h, w, 96, 2)[..., None] * 0.15)
-    # faded, dusty toward the hem (the tile's bottom rows are the cloak's lower end is not known: keep uniform)
+    # one even shade, no dustier hem: which rows of the tile land at the cloak's lower end is not known
     return np.clip(c, 0, 1), np.full((h, w), 0.93, np.float32), np.zeros((h, w), np.float32)
 
 
@@ -216,8 +216,8 @@ def unwrap_by_material(ob):
 
 def arms_clear(on):
     """For the occlusion bake only: at rest the left fist and the shield hang
-    5 cm before the chest and the right fist before the hip, and baked a black
-    blot into the plate under them (2026-09-28). The arms are swung down
+    5 cm before the chest and the right fist before the hip, and would bake a black
+    blot into the plate under them. The arms are swung down
     and out for the bake and put back after."""
     from mathutils import Vector, Matrix
     rig = bpy.data.objects.get("infantry_rig")
@@ -468,7 +468,7 @@ def pleat_cloak(ob):
         if t > 0.9:
             v.co.z += 0.018 * math.sin(ang * 9.0 + 1.2) * (t - 0.9) / 0.1
     # the cloak hangs, it does not stand off the back: its lower half is drawn
-    # in toward the legs (it flared out to the calf at rest)
+    # in toward the legs (at rest it flares out to the calf)
     for v in verts:
         t = (ztop - v.co.z) / max(ztop - zbot, 1e-3)
         if t > 0.35 and v.co.y < 0:

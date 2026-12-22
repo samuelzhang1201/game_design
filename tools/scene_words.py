@@ -1,4 +1,4 @@
-"""Writes the scenes' own texts into locale/en.po (I18N.md §9, step 24e).
+"""Writes the scenes' own texts into locale/en.po (I18N.md §4).
 
 Every `text`, `tooltip_text`, `placeholder_text` or `title` with a letter in a
 .tscn under scenes/ is a line of locale/en.po under

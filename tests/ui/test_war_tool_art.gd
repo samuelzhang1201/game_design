@@ -14,9 +14,8 @@ func test_the_table_has_every_tool_and_the_scroll() -> void:
 		assert_true(t.of(k) is Texture2D, "%s is a texture in war_tool_art.tres" % k)
 
 
-## Item 15: the pale-yellow smear was the Hand slot's glyph; Phase E4
-## deletes Row/Hand and Row/Sep0 in the editor. Pending until then, so the step
-## is not forgotten.
+## No Hand slot (its glyph reads as a pale-yellow smear) and no separator after
+## it; pending in a scene that still has them.
 func test_the_roll_has_no_hand_slot() -> void:
 	var roll: WarToolRoll = load("res://scenes/war_room/war_tool_roll.tscn").instantiate()
 	add_child_autofree(roll)

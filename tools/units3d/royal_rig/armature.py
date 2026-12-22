@@ -106,7 +106,7 @@ def build():
     g, tip = V(SWORD[0]), V(SWORD[1])
     B("Sword", g, g + (tip - g).normalized() * 0.35, "R_Hand.R")
     # the reins' hand end: a bone that never turns, keyed each pose onto the rein hand's place
-    # (skinned to the turning hand, the far rein ends swung a metre out when he dismounted)
+    # (skinned to the turning hand, the far rein ends swing a metre out when he dismounts)
     rh = V(RIDER_ARMS["L"][3])
     B("Reins", rh, rh + V((0, 0, 0.1)), "root")
     # roll: mostly horizontal bones about +Z, mostly vertical about -Y, so bends are about local X

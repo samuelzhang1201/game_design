@@ -49,7 +49,7 @@ static func load_csv(path: String) -> Dictionary:
 ## bake agree on where a cluster ends: sqrt(count * m2_each / pi), both the
 ## count (house_count_<group>) and the ground per house
 ## (house_m2_each_<group>) fixed by the burg's own GROUP, never by its
-## population (density v4).
+## population.
 static func house_radius_m(burg: Dictionary, repo: DataRepository) -> float:
 	var t: Dictionary = repo.map3d_bake
 	var group := String(burg.get("group", "village"))
@@ -107,14 +107,13 @@ static func visible_burgs(houses: Dictionary, burg_pos: Dictionary, camera_xz: V
 	return out
 
 
-## The ground under a house (twice: on a slope part of the
-## house was buried in the hill, then). A
+## The ground under a house. A
 ## building cannot tilt with the ground as a wargame piece does — walls stand
 ## plumb — so it stands on the HIGHEST ground anywhere under its footprint and
 ## no part of it is ever under the ground; the downhill side, which that
 ## leaves in the air, shows the stone footing every house mesh carries under
 ## its walls (tools/map3d/blender_houses/kit.py FOOT_M), as on a real hillside.
-## Sampled over an n x n grid (footprint_grid): a crest between the corners came
+## Sampled over an n x n grid (footprint_grid): a crest between the corners would come
 ## up through the floor. Vector3(lowest, highest, centre's); `height_at` world XZ -> m.
 static func ground_under(h: Dictionary, box: AABB, inset: float, samples: int,
 		height_at: Callable) -> Vector3:
@@ -131,10 +130,9 @@ static func ground_under(h: Dictionary, box: AABB, inset: float, samples: int,
 ## Where a house stands on ground_under's Vector3(lowest, highest, centre):
 ## its highest ground plus `clear` (map3d_house_seat_clear_m: the drawn
 ## Terrain3D surface is triangles between 20 m vertices, the sampled one
-## bilinear, and the two part by centimetres on a slope). No cap: the
-## morning rule stopped at lowest + 3 m and buried the uphill wall
-## of every house on steeper ground (7,433 of 25,498 by more than 2 m); the
-## bake now keeps houses off such ground instead (map3d_bake.csv
+## bilinear, and the two part by centimetres on a slope). No cap: seated any
+## lower, the uphill wall is buried on steep ground; the
+## bake keeps houses off such ground instead (map3d_bake.csv
 ## house_max_drop_m). Returns Vector2(lowest, seat).
 static func seat(ground: Vector3, clear: float) -> Vector2:
 	return Vector2(ground.x, ground.y + clear)

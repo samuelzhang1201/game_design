@@ -7,28 +7,29 @@ const ART := {"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
 	"contact": "ATTACK:0.4;SLASH:0.35;BLOCK:0.3;HIT:0.1"}
 
 
-func _side(prefix: String, xs: Array) -> Array:
-	var out: Array = []
+func _side(prefix: String, xs: Array) -> Array[Map3DDuellist]:
+	var out: Array[Map3DDuellist] = []
 	for i in xs.size():
-		out.append({"key": "%s%d" % [prefix, i], "xz": Vector2(float(xs[i]), 10.0 if prefix == "a" else -10.0)})
+		out.append(Map3DDuellist.new(prefix, i))
+		out[-1].xz = Vector2(float(xs[i]), 10.0 if prefix == "a" else -10.0)
 	return out
 
 
 func _keys(pairs: Array) -> Array:
-	return pairs.map(func(p: Dictionary) -> String: return "%s-%s" % [p["a"], p["b"]])
+	return pairs.map(func(p: Array[Map3DDuellist]) -> String: return "%s-%s" % [p[0].key, p[1].key])
 
 
 func test_pairs_in_order_along_the_front() -> void:
 	var pairs := Map3DDuel.pairs(_side("a", [10, -10, 0]), _side("b", [0, 10, -10]), Vector2(1, 0), 100.0)
-	assert_eq(_keys(pairs), ["a1-b2", "a2-b0", "a0-b1"], "sorted along the front, paired in order")
+	assert_eq(_keys(pairs), ["a:1-b:2", "a:2-b:0", "a:0-b:1"], "sorted along the front, paired in order")
 
 
 func test_pairs_centre_the_shorter_side() -> void:
 	# a at -20..20, b at -5, 5: the sums by offset are 30, 10, 10, 30; the tie takes the smallest offset.
 	var pairs := Map3DDuel.pairs(_side("a", [-20, -10, 0, 10, 20]), _side("b", [-5, 5]), Vector2(1, 0), 100.0)
-	assert_eq(_keys(pairs), ["a1-b0", "a2-b1"])
+	assert_eq(_keys(pairs), ["a:1-b:0", "a:2-b:1"])
 	var flipped := Map3DDuel.pairs(_side("a", [-5, 5]), _side("b", [-20, -10, 0, 10, 20]), Vector2(1, 0), 100.0)
-	assert_eq(_keys(flipped), ["a0-b1", "a1-b2"], "either side may be the shorter")
+	assert_eq(_keys(flipped), ["a:0-b:1", "a:1-b:2"], "either side may be the shorter")
 
 
 func test_no_front_no_pairs() -> void:
@@ -39,7 +40,7 @@ func test_no_front_no_pairs() -> void:
 func test_beyond_reach_is_not_a_pair() -> void:
 	# a0 (0, 10) to b0 (0, -10) is 20 apart; a1 (50, 10) to b1 (80, -10) is 36.06 apart.
 	var pairs := Map3DDuel.pairs(_side("a", [0, 50]), _side("b", [0, 80]), Vector2(1, 0), 30.0)
-	assert_eq(_keys(pairs), ["a0-b0"])
+	assert_eq(_keys(pairs), ["a:0-b:0"])
 
 
 func _anim(clips: Array) -> AnimationPlayer:
@@ -153,32 +154,36 @@ func test_timing_names_the_contact() -> void:
 ## changes in anything it reads (its row's cells, its height, its box) is worked out again.
 func test_a_pairs_spacing_is_worked_out_once_and_read_the_same() -> void:
 	var repo := SuiteData.repo()
-	var figure := func(model: String, h: float, model_h: float, box: Vector2) -> Dictionary:
+	var figure := func(model: String, h: float, model_h: float, box: Vector2) -> Map3DDuellist:
 		var child := Map3DPiece.new()
 		child.build.height_m = model_h
 		child.build.extent = box
-		return {"art": repo.army_art[model].duplicate(), "h": h, "child": child}
+		var f := Map3DDuellist.new(model)
+		f.art = repo.army_art[model].duplicate()
+		f.h = h
+		f.child = child
+		return f
 	var figs: Array = []
 	for model: String in ["infantry", "axemen", "heavy_infantry", "militia", "archers", "cavalry"]:
 		figs.append(figure.call(model, 2.0, 1.8, Vector2(0.3, 0.3)))
 		figs.append(figure.call(model, 2.3, 1.8, Vector2(0.5, 1.1)))
 	var asked := 0
-	for a: Dictionary in figs:
-		for b: Dictionary in figs:
+	for a: Map3DDuellist in figs:
+		for b: Map3DDuellist in figs:
 			for tune: Array in [[1.0, 0.04, 0.12], [1.5, 0.0, 0.0]]:
 				var fresh := Map3DDuel.pair_spacing_uncached(a, b, tune[0], tune[1], tune[2])
 				assert_eq(Map3DDuel.pair_spacing(a, b, tune[0], tune[1], tune[2]), fresh)
 				assert_eq(Map3DDuel.pair_spacing(a, b, tune[0], tune[1], tune[2]), fresh, "and the same asked again")
 				asked += 1
 	assert_eq(asked, 288)
-	var a: Dictionary = figs[0]
-	var b: Dictionary = figs[11]
+	var a: Map3DDuellist = figs[0]
+	var b: Map3DDuellist = figs[11]
 	var before := Map3DDuel.pair_spacing(a, b, 1.0, 0.04, 0.12)
-	a["art"]["reach"] = "ATTACK:0.0,3.0"
-	a["art"]["duel"] = "STRIKE:ATTACK|HIT:HIT"
+	a.art["reach"] = "ATTACK:0.0,3.0"
+	a.art["duel"] = "STRIKE:ATTACK|HIT:HIT"
 	assert_eq(Map3DDuel.pair_spacing(a, b, 1.0, 0.04, 0.12), Map3DDuel.pair_spacing_uncached(a, b, 1.0, 0.04, 0.12), "a changed row is worked out again")
 	assert_ne(Map3DDuel.pair_spacing(a, b, 1.0, 0.04, 0.12), before)
-	a["h"] = 4.0
+	a.h = 4.0
 	assert_eq(Map3DDuel.pair_spacing(a, b, 1.0, 0.04, 0.12), Map3DDuel.pair_spacing_uncached(a, b, 1.0, 0.04, 0.12), "and a taller figure")
 	var t0 := Time.get_ticks_usec()
 	for i: int in 300:

@@ -1,7 +1,6 @@
 class_name TitleRealm
 extends Control
-## THE TITLE'S LIVING REALM (title plan A, "The Living
-## Realm"): behind the title menu, the live 3D map of the player's own seat —
+## THE TITLE'S LIVING REALM: behind the title menu, the live 3D map of the player's own seat —
 ## the reign the player is about to take, as Start would begin it (a preview
 ## GameState of the same seed, never session.kernel.state) — the camera drifting slowly
 ## round the home province, the sun turning, the clouds and the wind moving.
@@ -126,7 +125,8 @@ func _step_sweep(delta: float) -> void:
 
 ## Give the view to the game (Session.handed_map, taken by the first screen's
 ## MapScreen.attach), so the map the title showed IS the map laid on the table,
-## not a second one built from nothing (~2.5 s of the screen swap): out of the title, made a map again — the live reign's
+## not a second one built from nothing (~2.5 s of the screen swap): out of the
+## title, made a map again — the live reign's
 ## state and clock, its HUD, its picking. Nothing when the world never opened.
 func hand_over() -> void:
 	var ctx := view.context() if view != null and _open else null

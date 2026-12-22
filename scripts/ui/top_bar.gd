@@ -1,24 +1,22 @@
 class_name TopBar
 extends Control
-## Mock-style top resource strip (UI_example.png, supersedes the corner
-## KingdomCard): the date and the clock left, the purses in the middle, MENU
-## right, and a pending-event badge floating just below the bar's right end
+## The top resource strip: the date and the clock left, the purses in the middle, MENU
+## right, and (leather chrome only) a pending-event badge floating just below the bar's right end
 ## (outside the strip, so a visible badge never widens the bar past its
 ## frame inset). Self-wiring: handles the session's &"revision" and &"month_closed"
 ## (the kernel's events), so screens just instance it.
 ##
 ## TWO PURSES, told apart at a glance: the crown's —
 ## the realm's treasury, strategic and civil goods — marked with a crown, and
-## the LORD's own purse, marked with the house's arms. Nothing else sits in
-## the bar: the realm's temper moved to the country card.
+## the LORD's own purse, marked with the house's arms. No other figure sits in
+## the bar: the realm's temper is on the realm's card.
 ##
-## Tidied the same day (docs/references/UIFIX.png): the two
+## The two
 ## purses are ONE grid — a mark and three pools a row — so gold stands over
 ## gold; the type is small; each pool shows its stock and ONE change (the
 ## month just settled, or before any has, what this month should bring, in
 ## grey), the other figure in the tooltip; the clock and MENU are compact
-## buttons centred in the strip; and the strip's content keeps off the
-## frame's ornament (UiPalette.clear_ornament).
+## buttons centred in the strip.
 
 ## This view's session: the nearest provider above it, found once as the view
 ## enters the tree (Session.of). A node used before it enters is handed it.
@@ -131,7 +129,7 @@ func _art_button(b: Button, key: String, keep_text := false) -> void:
 	b.icon = tex
 	b.add_theme_constant_override("icon_max_width", int(BUTTON_H - 4.0))
 	if keep_text:
-		# A scroll alone at this size read as a tick mark: icon and word together.
+		# A scroll alone at this size reads as a tick mark: icon and word together.
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		return
 	b.expand_icon = true
@@ -184,7 +182,7 @@ func refresh() -> void:
 		for d in session.kernel.current_report.metric_deltas:
 			var metric := String(d["metric"])
 			deltas[metric] = float(deltas.get(metric, 0.0)) + float(d["delta"])
-	# The change is a month's ("+1597" said nothing of when).
+	# The change is a month's ("+1597" alone says nothing of when).
 	for m: String in _value_labels:
 		_value_labels[m].text = UiPalette.format_int(int(session.kernel.state.metrics.get(m, 0.0)))
 		var delta := int(deltas.get(m, 0.0))
@@ -196,8 +194,7 @@ func refresh() -> void:
 			dl.add_theme_color_override("font_color",
 				UiPalette.good_color() if delta > 0 else UiPalette.bad_color())
 	# On the war table the waiting event is its presenter's bubble by the seal;
-	# the chip, which ran off the screen's edge there, is
-	# the leather chrome's.
+	# the chip is the leather chrome's.
 	%EventChip.visible = not session.kernel.state.pending_event.is_empty() and not UiPalette.war_table()
 	# What the month brings (RealmEconomy.purses). Right after the month's
 	# settlement every province's line is stale and the first read recomputes

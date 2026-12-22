@@ -125,7 +125,7 @@ static func draw_round_roller(ci: CanvasItem, r: Rect2) -> void:
 
 
 ## A wooden roller across `r`: a dark core, a lit band along its top, brass
-## end caps. Static so the card's roll (WarRoomScreen) draws the same one.
+## end caps.
 static func draw_roller(ci: CanvasItem, r: Rect2) -> void:
 	ci.draw_rect(r, ROLLER_WOOD)
 	ci.draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * 0.35)), ROLLER_WOOD.lightened(0.25))

@@ -11,8 +11,7 @@ extends RefCounted
 ##
 ## GameState.province_owner holds only the provinces that have MOVED; an
 ## absent province still belongs to whoever the pack says. That keeps saves
-## small, keeps an untouched campaign byte-identical to before this existed,
-## and means a pack swap re-reads starting ownership rather than inheriting
+## small, and means a pack swap re-reads starting ownership rather than inheriting
 ## the last map's.
 ##
 ## Kernel-pure: no Nodes, no RNG, no wall clock.
@@ -156,7 +155,7 @@ static func _shared(a: Dictionary, b: Dictionary) -> Array:
 
 ## The state's outline, seam and pin caches, emptied when what a border
 ## depends on moved: the repository, who holds each province, and (a manor
-## annexed across the border reshapes two provinces without moving either,)
+## annexed across the border reshapes two provinces without moving either)
 ## which province each manor lies in. No state: none kept.
 static func _caches(data: DataRepository, state: GameState) -> Dictionary:
 	var c := StateCache.of(state, &"map_ownership")
@@ -238,7 +237,7 @@ static func _merge_loops(loops: Array) -> Array:
 	var edge_count: Dictionary = counted["count"]
 	var edge_order: Array = counted["order"]
 	var point_of: Dictionary = counted["point"]
-	# Adjacency over the edges walked exactly once — the union's boundary.
+	# Adjacency over the edges walked an odd number of times — the union's boundary.
 	var adjacent: Dictionary = {}
 	var boundary: Array = []
 	for e in edge_order:

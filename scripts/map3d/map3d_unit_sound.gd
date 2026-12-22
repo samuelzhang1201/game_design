@@ -20,7 +20,7 @@ var ground: Map3DDustGround  ## names what a column treads on; null (no map): gr
 var _hits: Array = []  ## the duel blows' live one-shots (play_impacts)
 var _points: Array = []  ## the arrow rain's live one-shots (play_points)
 var _swings: Array = []  ## the strikes' live whooshes (play_swings)
-var swings: Array = []  ## the strikes told and not yet sounded (Map3DDuelMelee.swing), drained by play_swings
+var swings: Array[Map3DDuelBout.Blow] = []  ## the strikes told and not yet sounded (Map3DDuelMelee.swing), drained by play_swings
 
 
 ## The loudness, dB, of a march heard from `dist_m`; SILENT_DB past far.
@@ -146,27 +146,26 @@ static func impact(repo: DataRepository, camera: Camera3D, at_node: Node3D, stre
 
 ## Each frame: the duels' contacts (Map3DDuelDriver.take_impacts) sounded, each
 ## while fewer than map3d_impact_voices are still ringing (the cap stops a din).
-func play_impacts(repo: DataRepository, camera: Camera3D, contacts: Array) -> void:
-	_hits = _ring(repo, camera, contacts, "struck", _hits, "map3d_impact", "ImpactSound")
+func play_impacts(repo: DataRepository, camera: Camera3D, contacts: Array[Map3DDuelBout.Blow]) -> void:
+	_hits = _ring(repo, camera, contacts, _hits, "map3d_impact", "ImpactSound")
 
 
 ## Each frame: the strikes about to land (`swings`, drained) whoosh from their
 ## striker, under their own cap and level (map3d_swing_voices / _db).
 func play_swings(repo: DataRepository, camera: Camera3D) -> void:
-	_swings = _ring(repo, camera, swings, "striker", _swings, "map3d_swing", "SwingSound")
+	_swings = _ring(repo, camera, swings, _swings, "map3d_swing", "SwingSound")
 	swings.clear()
 
 
-## `events` sounded by kind on their `who` figure's node while fewer than
+## `blows` sounded by kind, a SWING on its striker's node and one that met on the struck one's, while fewer than
 ## `<key>_voices` of `live` still ring, at gain_db + `<key>_db`; the live list.
-static func _ring(repo: DataRepository, camera: Camera3D, events: Array, who: String, live: Array, key: String,
+static func _ring(repo: DataRepository, camera: Camera3D, blows: Array[Map3DDuelBout.Blow], live: Array, key: String,
 		label: String) -> Array:
 	live = live.filter(func(p: Variant) -> bool: return is_instance_valid(p))
-	for e: Dictionary in events:
-		var child: Map3DPiece = (e.get(who, {}) as Dictionary).get("child")  # the figure's group child
-		var node: Variant = child.build.node if child != null else null
+	for blow in blows:
+		var node: Variant = (blow.striker if blow.kind == "SWING" else blow.struck).child.build.node
 		if is_instance_valid(node) and live.size() < int(repo.bal(key + "_voices")):
-			var player := _play(repo, camera, node, impact_sound_of(String(e.get("kind", ""))), repo.bal(key + "_db"), label)
+			var player := _play(repo, camera, node, impact_sound_of(blow.kind), repo.bal(key + "_db"), label)
 			if player != null:
 				live.append(player)
 	return live
@@ -194,6 +193,13 @@ func play_points(repo: DataRepository, camera: Camera3D, parent: Node3D, events:
 			repo.bal("map3d_volley_%s_db" % kind.to_lower()), "VolleySound", e.get("at"))
 		if player != null:
 			_points.append(player)
+
+
+## A parley's call of `kind` (GameArt.PARLEY_SOUNDS: HORN, CHEER or GROAN) from `node`, at gain_db +
+## map3d_parley_<kind>_db; null past far, hidden, or with no sound.
+static func parley_call(repo: DataRepository, camera: Camera3D, node: Node3D, kind: String) -> AudioStreamPlayer3D:
+	var stream := GameArt.table(GameArt.PARLEY_SOUNDS).of(kind) as AudioStream
+	return _play(repo, camera, node, stream, repo.bal("map3d_parley_%s_db" % kind.to_lower()), "ParleySound")
 
 
 ## `at` (a world point) places the sound there under `node`; null: at `node` itself.

@@ -46,11 +46,13 @@ func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_
 	mode = p_mode
 
 
-## What a click at `pos` picks: {"kind": "burg", "code"} for a settlement
-## within map3d_pick_px of it (or on its ring), {"kind": "province", "code"}
-## for the province under it, {} for the sea or the sky.
+## What a click at `pos` picks, {} for the sea or the sky: {"kind": "burg",
+## "code"} for a settlement within its reach (Map3DCameraView.pick_reach_px) or
+## under its output badge; {"kind": "province", "code"} for the province under
+## it, or {"kind": "manor", "cell"} under MANORS; and what stands on the map:
+## "king", "army" (army_pick), "route", "courier", "landmark".
 ##
-## Only a SHOWN ring is picked: a burg whose
+## Only a SHOWN settlement is picked: a burg whose
 ## camera distance has reached its tier's max_view_m x the ring's fade_start
 ## — where settlement_ring.gdshader begins to fade it — is skipped, so a
 ## click on a thinned village's empty spot names the province under it.
@@ -59,10 +61,9 @@ func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_
 ## each burg's ground point), not by unprojecting the click to world XZ and
 ## comparing world distances: at a steep near-zoom grazing angle a small
 ## terrain-height error swings the raycast's XZ landing point by far more
-## than the ring's own on-screen radius, so a world-space reach either picked
-## nothing or had to be absurdly generous.
-## Screen space matches what the player is actually aiming at, a ring of
-## constant screen size, and needs no distance conversion at all.
+## than a town's own on-screen reach, so a world-space reach would either pick
+## nothing or have to be absurdly generous.
+## Screen space matches what the player is actually aiming at.
 ##
 ## What is drawn over the rest is asked first: a far symbol, the king, a piece's
 ## own figures; then what stands on the ground under `pos`, and the ground last.
@@ -314,7 +315,7 @@ func cell_at(pack_px: Vector2) -> int:
 
 ## The kingdom holding what a pick names, NOW (MapOwnership, so a conquest
 ## moves it): a settlement's province's holder, a province's holder, "" for
-## the sea or the sky — WorldMapView._state_of's rule.
+## the sea or the sky.
 static func kingdom_of_pick(repo: DataRepository, state: GameState, picked: Dictionary) -> String:
 	var province := ""
 	match String(picked.get("kind", "")):

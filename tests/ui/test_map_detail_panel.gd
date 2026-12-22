@@ -30,7 +30,7 @@ func test_a_town_gets_a_card() -> void:
 	var texts := _grid_texts(p)
 	assert_has(texts, "Population")
 	assert_has(texts, "Culture")
-	# AR-4 follow-up 3: features, goods and purses are rows under their
+	# features, goods and purses are rows under their
 	# sections, not loose boxes below the card
 	assert_false(p.features_row().visible, "no loose feature row")
 	assert_false(p.production_box().visible, "no loose goods box")
@@ -55,8 +55,8 @@ func test_own_province_gets_a_card_and_foreign_land_the_basics() -> void:
 	var p := _panel()
 	await wait_process_frames(1)
 	# The crown's OWN province (not merely any province of the realm — the
-	# fog reads "full" only
-	# where the crown itself controls, MapManors.home_province).
+	# fog reads "full" only where the crown itself controls,
+	# MapManors.home_province).
 	var mine := MapManors.home_province(session.kernel.data, session.kernel.state)
 	p.show_province(mine)
 	await wait_process_frames(1)
@@ -76,9 +76,8 @@ func test_own_province_gets_a_card_and_foreign_land_the_basics() -> void:
 	assert_has(texts, "Held by")
 	assert_false(texts.has("Population"), "no details abroad")
 	assert_false(p.preview().visible, "no window onto foreign land")
-	# The intel rows (People, Wealth, Stance) stand in place of the old
-	# blanket hint, which now shows only when there is nothing at all to
-	# report.
+	# The intel rows (People, Wealth, Stance) stand in place of the blanket
+	# hint, which shows only when there is nothing at all to report.
 	assert_false(p.hint_label().visible, "the intel rows replace the hint")
 	assert_has(texts, "People", "the fogged row instead of an exact figure")
 
@@ -119,7 +118,7 @@ func test_a_regiment_opens_its_painted_card() -> void:
 	assert_eq(p.rows().get_child_count(), 0, "no plain lines")
 	assert_false(p.preview().visible, "no window onto the map")
 	assert_same(p.shield().texture, HouseArms.texture_of_kingdom(session.kernel.data, mine))
-	# AR-4 follow-up: its facts are named rows under the sections, as a
+	# its facts are named rows under the sections, as a
 	# province's are, with no bare icon grid; each keeps its tooltip.
 	assert_false(p.card_stats.grid_node.visible, "no icon grid")
 	for sec in ["ranks", "ground", "supply"]:
@@ -163,8 +162,7 @@ func test_a_broken_supply_line_is_written_in_the_warning_ink() -> void:
 	assert_eq(cell.theme_type_variation, &"CardFigure", "a flowing line in the card's own ink")
 
 
-## A courier's card flies his kingdom's arms, as his regiment's does
-## (b0848aa).
+## A courier's card flies his kingdom's arms, as his regiment's does.
 func test_a_courier_flies_his_kingdoms_arms() -> void:
 	session.run(&"start_campaign", [42])
 	var p := _panel()
@@ -419,8 +417,8 @@ func test_a_manor_card_shows_its_painting_its_facts_as_icons_and_its_output_rate
 					assert_eq(pic.modulate, Color.WHITE, "a colour icon is not tinted")
 
 ## A reported fact on a card: in the fixed 240 px column "≈ 9,600–18,800
-## (spy · Spring 5, Year 1)" wrapped over four lines beside a label column
-## as wide as itself. The estimate stands alone, the tag under it small and
+## (spy · Spring 5, Year 1)" would wrap over four lines beside a label column
+## as wide as itself. So the estimate stands alone, the tag under it small and
 ## in its column's colour, and the label column only as wide as its words.
 func test_a_reported_fact_wears_a_small_tag_under_its_estimate() -> void:
 	session.run(&"start_campaign", [42])
@@ -464,9 +462,8 @@ func test_a_reported_fact_wears_a_small_tag_under_its_estimate() -> void:
 
 ## A foreign manor's card: the facts read "—", and Send a spy must stand
 ## close by them — the FIRST order, with no empty section's spacing
-## between the facts and the orders. At 2560x1600 the spy button sat below
-## the card's scroll fold, behind BUY and five empty sections'
-## separations.
+## between the facts and the orders: behind BUY and five empty sections'
+## separations the spy button would sit below the card's scroll fold.
 func test_a_foreign_manor_card_offers_its_spy_first_and_wastes_no_room() -> void:
 	session.run(&"start_campaign", [42])
 	Intel.dev_all = false
@@ -499,8 +496,8 @@ func test_a_foreign_manor_card_offers_its_spy_first_and_wastes_no_room() -> void
 
 
 ## The BUY button's full label ("BUY — 1,234 gold from the crown's
-## treasury") runs past two lines of the fixed 240 px left column
-## (ScreenLayout.LEFT_WIDTH). It reads short,
+## treasury") would run past two lines of the fixed 240 px left column
+## (ScreenLayout.LEFT_WIDTH), so it reads short,
 ## like the BUILD button beside it, with the whole line as its tooltip.
 func test_the_buy_button_fits_the_column_and_keeps_its_full_text_as_a_tooltip() -> void:
 	session.run(&"start_campaign", [42])
@@ -649,7 +646,7 @@ func test_the_longest_fogged_and_reported_fact_labels_never_widen_the_left_colum
 		[country.get_combined_minimum_size().x, ScreenLayout.LEFT_WIDTH])
 
 
-## Ruling 18 N1: the fogged manor card's output row is named for its chief
+## The fogged manor card's output row is named for its chief
 ## good ("<Good> a month"), and the row's label column never wraps — so the
 ## pack's LONGEST good, with a wide reported span under it, must still fit
 ## the fixed left column.
@@ -687,7 +684,7 @@ func test_the_longest_chief_good_row_fits_the_left_column() -> void:
 		"'%s a month' fits the column (%d of %d px)" % [longest, p.get_combined_minimum_size().x,
 		ScreenLayout.LEFT_WIDTH])
 
-## An idle building (LEDGER M5: its inputs went unpaid) says so in its slot:
+## An idle building (its inputs went unpaid) says so in its slot:
 ## the art dimmed, an "idle" word under it, and why in the tooltip.
 func test_an_idle_building_says_so_in_its_slot() -> void:
 	session.run(&"start_campaign", [42])
@@ -721,7 +718,7 @@ func test_an_idle_building_says_so_in_its_slot() -> void:
 	assert_almost_eq(icon.modulate.a, session.kernel.data.bal("ui_slot_idle_alpha"), 0.001, "its art dimmed by the balance row")
 
 
-## AR-4 step 2 (CK3 as the reference): a province's facts
+## A province's facts
 ## stand under ruled headings, each label at the top of its row and as wide
 ## as the card's widest, the regiments one line each under a counted head.
 func test_a_province_card_reads_in_sections() -> void:

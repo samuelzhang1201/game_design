@@ -1,6 +1,7 @@
 class_name NewsTicker
 extends Control
-## The news bar: a TRANSLUCENT rounded bar in the gap between the map and the bottom tab bar,
+## The news bar: a paper slip between the two groups of bookmarks (with
+## `ui_war_table` 0 a TRANSLUCENT rounded bar between the map and the tab bar),
 ## where the realm's news crawls right to left. It moves only while TIME
 ## RUNS — pausing the clock stops the crawl where it is — and every headline
 ## is kept, dated, in a history the LOG button opens. Purely presentational:
@@ -17,7 +18,7 @@ const HISTORY_CAP := 60
 const HISTORY_SIZE := Vector2(420.0, 220.0)
 const SEPARATOR := "      ·      "
 ## The bar's glass and ink: dark and see-through, so the map shows through.
-const GLASS := Color(0.09, 0.075, 0.06, 0.6)  # warm dark glass (slate 0.12, 0.16, 0.22, 0.5 under the bright theme)
+const GLASS := Color(0.09, 0.075, 0.06, 0.6)  # warm dark glass
 const INK := Color(0.97, 0.96, 0.92)
 
 var _label: Label
@@ -67,8 +68,8 @@ func reword() -> void:
 		_log_button.text = Words.say(session.kernel.data, session.kernel.state, "ui.scene.hud.news_ticker.row.logbutton.text").to_upper()
 
 ## The glass bar (`ui_war_table` 0): translucent and
-## rounded, a gold hairline while the nav is grouped (LOG
-## sat alone in an unmarked dark gap), LOG a compact chip.
+## rounded, a gold hairline while the nav is grouped (else LOG
+## sits alone in an unmarked dark gap), LOG a compact chip.
 func _dress_leather() -> void:
 	var glass := StyleBoxFlat.new()
 	glass.bg_color = GLASS

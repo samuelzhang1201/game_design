@@ -9,15 +9,14 @@ extends GutTest
 ## under itself finds it, a GameRoot included. It is made then, not on first
 ## read, because a view looks for its provider as it enters the tree: a test
 ## that adds a GameRoot before it reads `session` must already provide one.
-## The tests of one file share it, as they shared the one global before;
+## The tests of one file share it;
 ## it is freed when the file's tests are done (GUT takes the test out of the
 ## tree).
 ##
 ## The session node itself stands under the tree's root, not under the test:
 ## GUT warns about children a test leaves behind.
 ##
-## The suite's settings for a session, which tests/pre_run.gd set on the
-## global before:
+## The suite's settings for a session:
 ## - its data is the game's (SuiteData.loaded) with the 3D map held unloaded
 ##   (map3d_default 0): a machine with a built scene would otherwise load
 ##   Terrain3D into every GameRoot a test makes, and a headless run cannot
@@ -45,7 +44,7 @@ func _notification(what: int) -> void:
 
 
 ## A 3D map view of this session's data, fed from the session as a screen feeds
-## it (MapScreen.feed_from; a view reads no session itself, #513 step 3).
+## it (MapScreen.feed_from; a view reads no session itself).
 ## `scene_path`: a fixture world, "" for the pack's build.
 func map_view(scene_path := "") -> Map3DView:
 	return MapScreen.feed_from(Map3DView.create(session.kernel.data, scene_path), session)

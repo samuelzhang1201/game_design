@@ -235,11 +235,10 @@ func test_terrain_palette_names_every_colour_the_map_draws() -> void:
 		assert_true(repo.terrain_palette.has("biome_%d" % id),
 			"biome %d (%s) has a land tint" % [id, repo.biomes[id]["label"]])
 
-## The terrain tables live in the same native space as the hit-test bitmaps
+## The terrain tables live in the same native space as the hit-test bitmaps.
 ## A sampled cell's land/water class agrees with the
 ## biome bitmap under its centre. A shifted, scaled or mirrored terrain would
-## fail this wholesale — it is the guard the deleted render calibration used
-## to be.
+## fail this wholesale.
 func test_terrain_cells_share_the_bitmaps_coordinate_space() -> void:
 	var biome_img: Image = (load(repo.biome_texture_path) as Texture2D).get_image()
 	var checked := 0

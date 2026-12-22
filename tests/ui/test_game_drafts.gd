@@ -114,7 +114,7 @@ func test_a_seal_of_many_drafts_tells_the_screens_once() -> void:
 	assert_eq(tally.count(&"revision"), 1, "one seal, one change")
 
 
-## a march draft's new load rides as its own order before the march when
+## A march draft's new load rides as its own order before the march when
 ## sealed, and the line counts both.
 func test_a_draft_with_a_new_load_seals_the_load_then_the_march() -> void:
 	var code := String(codes[0])

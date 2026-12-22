@@ -8,7 +8,7 @@ extends RefCounted
 
 static var dev_all := false
 
-## What a poor spy writes for a word he could not make out. The keys a
+## The keys a
 ## manor's report may answer for its whole province.
 const PROVINCE_KEYS := ["stance", "wealth"]
 
@@ -50,7 +50,7 @@ const STANCE_WORDS := {OUR_REALM: "diplomacy.stance.ours", "Enemy": "diplomacy.s
 	"Rival": "diplomacy.stance.rival", "Friendly": "diplomacy.stance.friendly", "Ally": "diplomacy.stance.ally",
 	"Suzerain": "diplomacy.stance.suzerain", "Vassal": "diplomacy.stance.vassal",
 	"Unknown": "diplomacy.stance.unknown"}
-## A saved letter's fact from before step 21d2 says "unclear" as a String.
+## An older save's letter may say "unclear" as a String.
 const UNCLEAR_LEGACY := "unclear"
 
 
@@ -221,9 +221,9 @@ static func _show(repo: DataRepository, key: String, v: Variant) -> Variant:
 
 
 ## A fact dictionary's own words: an exact number, a span as "≈ lo–hi", or
-## its own text. Public — panels outside this file render a report's fact
+## its own text (a String, or the message of a words fact, which the screen
+## words). Public — panels outside this file render a report's fact
 ## the same way `fact()` does.
-## A fact's value: a String, or the message of a words fact (the screen words it).
 static func text_of(f: Dictionary) -> Variant:
 	if f.has("exact"):
 		# an audit's fact carries the governor's word too (AuditWriter): the

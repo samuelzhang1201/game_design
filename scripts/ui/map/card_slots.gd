@@ -55,8 +55,8 @@ func fill(card: Dictionary) -> void:
 			var row: Dictionary = host.session.kernel.data.manor_buildings.get(code, {})
 			var label := Words.data_line(host.session.kernel.data, row, "label") if not row.is_empty() else code
 			if bool(entry["work"]):
-				# A work in progress is a GHOST of the building 
-				#a see-through box with a dashed edge and the
+				# A work in progress is a GHOST of the building:
+				# a see-through box with a dashed edge and the
 				# building's art faint inside it, until the days are up.
 				box.add_theme_stylebox_override("panel", SLOT_WORK_STYLE)
 				box.draw.connect(__draw_dashed_edge.bind(box))
@@ -71,7 +71,7 @@ func fill(card: Dictionary) -> void:
 				var artisan_pct := int(entry.get("artisan_pct", 0))
 				box.tooltip_text = Words.say(host.session.kernel.data, host.session.kernel.state, "ui.map.slot.building_artisans", {"name": label, "n": int(entry["days_left"]), "pct": artisan_pct}) if artisan_pct > 0 else Words.say(host.session.kernel.data, host.session.kernel.state, "ui.map.slot.building", {"name": label, "n": int(entry["days_left"])})
 			elif (card.get("idle", {}) as Dictionary).has(code):
-				# An idle building (LEDGER M5: its inputs went unpaid) is its
+				# An idle building (its inputs went unpaid) is its
 				# art dimmed with the word under it, like a work's days, and
 				# why in the tooltip ("idle: no iron").
 				var why := String(card["idle"][code])
@@ -130,7 +130,7 @@ func add_menu(builds: Array, into: Container) -> void:
 	menu.get_popup().theme_type_variation = &"CardMenuPopup"
 	menu.clip_text = true
 	# An OptionButton is as wide as its longest entry unless told otherwise,
-	# and "Stonecutter — 150 civil, 40d" pushed the fixed column over the map
+	# and "Stonecutter — 150 civil, 40d" pushes the fixed column over the map
 	# (CLAUDE.md invariant 10): it takes the column's width and clips instead.
 	menu.fit_to_longest_item = false
 	menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL

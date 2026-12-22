@@ -79,8 +79,8 @@ static func issue(repo: DataRepository, state: GameState, raw: Dictionary) -> Di
 	state.battle_orders[id] = record
 	return record.duplicate(true)
 
-## `reason`: a refusal is a message (Msg); a lapse the courier or the battle's end
-## reports is still English until I18N step 19. Readers use Words.text.
+## `reason`: a message (Msg); an older save's record may hold a sentence.
+## Readers use Words.text.
 static func invalidate(_repo: DataRepository, state: GameState, id: String, reason: Variant) -> Dictionary:
 	if not state.battle_orders.has(id):
 		return {"status": "invalid", "reason": Msg.make("order.refused.warrant_unknown")}

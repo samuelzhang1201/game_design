@@ -425,7 +425,7 @@ func test_standoff_keeps_the_staggered_nearest_row_pair_in_reach() -> void:
 	f.battle.group_facing[f.a] = 0
 	f.battle.groups[f.a] = [{"slot": 0, "role": "front", "count": 100, "x_m": 1000, "y_m": 1000}]
 	var at := Vector2i(1000, 1000)
-	# reach 400 + radii 10 + 10 = 420; the old half-difference is (400 - 100) / 2 - sqrt2 = 148.586.
+	# reach 400 + radii 10 + 10 = 420; the half-difference is (400 - 100) / 2 - sqrt2 = 148.586.
 	for row: Array in [[0, 148.586], [400, 6.648], [420, 0.0]]:
 		f.battle.groups[f.enemy] = [{"slot": 0, "role": "front", "count": 100, "x_m": 1120, "y_m": 1000 + int(row[0])}]
 		# Lateral 400: sqrt(420^2 - 400^2) = 128.062, minus forward 120 and sqrt2 = 6.648.
@@ -441,7 +441,7 @@ func test_staged_lines_with_staggered_rows_still_fire_after_deployment() -> void
 		{"slot": 1, "role": "front", "count": 25, "x_m": 1000, "y_m": 23}]
 	f.battle.groups[f.enemy] = [{"slot": 0, "role": "front", "count": 25, "x_m": 2964, "y_m": 1000},
 		{"slot": 1, "role": "front", "count": 25, "x_m": 2964, "y_m": 2954}]
-	# reach 400 + 932 + 927 = 2259; sqrt(2259^2 - 977^2) = 2036.800, minus forward 1964 and sqrt2 = 71.385, not 148.6.
+	# reach 400 + 932 + 927 = 2259; sqrt(2259^2 - 977^2) = 2036.800, minus forward 1964 and sqrt2 = 71.385, not the half-difference's 148.6.
 	var back := BattleDeployment.standoff_back(f.repo, f.state, f.battle, f.a, Vector2i(1000, 1000), Vector2i(1000, 1000))
 	assert_almost_eq(back, 71.385, 0.001)
 	# Moved back 71 m the diagonal surface gap is sqrt(2035^2 + 977^2) - 1859 = 398.4 <= 400; 149 m would be 470.
@@ -496,7 +496,7 @@ func _wide_field(wide: int, gap: int) -> Dictionary:
 	return {"repo": repo, "state": state, "battle": battle}
 
 
-## BattleRanged.touching and BattleRetreat.separated as first written: every row of the
+## BattleRanged.touching and BattleRetreat.separated in their plain form: every row of the
 ## unit against every row of every enemy through BattleGroups.in_reach.
 func _touching_reference(repo: DataRepository, state: GameState, battle: Dictionary, code: String) -> bool:
 	var side := BattleRules.side_of(battle, code)
