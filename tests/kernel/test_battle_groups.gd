@@ -875,6 +875,22 @@ func test_forecast_of_a_refused_battle_step_stops_at_once() -> void:
 		"a step the battle admits still arrives")
 
 
+## A column its battle has not let go stands still however long the forecast: the
+## cap at once, whichever way it would march.
+func test_forecast_of_a_column_that_may_not_withdraw_stops_at_once() -> void:
+	var f := _fixture()
+	BattleGroups.refresh(f.repo, f.state, f.battle)
+	f.repo.balance["army_march_days_cap"] = 20000
+	assert_false(BattleRetreat.may_withdraw(f.state, f.a), "the battle keeps it")
+	var from := ArmyRoute.metres_to_pack(f.repo, Vector2i(1000, 2000))
+	var away := ArmyRoute.metres_to_pack(f.repo, Vector2i(1000, 1000))
+	var started := Time.get_ticks_msec()
+	assert_eq(ArmyRoute.march_days_between(f.repo, f.state, f.a, from, away), 20000, "no day moves it")
+	assert_eq(ArmyRoute.march_days_between(f.repo, f.state, f.a, from, away, -1, [], -1, 6), 6, "or the fewer days asked")
+	assert_lt(Time.get_ticks_msec() - started, 1000, "no day is walked")
+	assert_eq(ArmyRoute.march_days_between(f.repo, f.state, f.a, from, from), 0, "it stands where it is")
+
+
 ## One large field battle (`wide` units a side, 600 people = six rows each, 2 km abreast)
 ## and `far` one-against-one battles 100 km apart beyond it.
 func _many_rows(wide: int, far: int) -> Dictionary:

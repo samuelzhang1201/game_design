@@ -232,6 +232,7 @@ static func gather(repo: DataRepository, state: GameState, host_code: String) ->
 	var seen := seen_by(repo, state, host_code)
 	var player := repo.resolve_realm("player_realm")
 	for prov: String in MapOwnership.provinces_of(repo, state, player):
+		var lines: Dictionary = {}   # the province's months, read when a manor of it is a candidate
 		for cell: int in MapManors.manors_of_province(repo, prov, state):
 			var town := MapManors.burg_of(repo, cell)
 			var kind := EnemyAi.KIND_TOWN if town != "" else EnemyAi.KIND_MANOR
@@ -242,7 +243,9 @@ static func gather(repo: DataRepository, state: GameState, host_code: String) ->
 			if not EnemyAi.within_m(from, at, reach) or not target_held(repo, state, kind, id) \
 					or RaidSystem.stripped(repo, state, cell):
 				continue
-			var base := int(round(MapManors.value_of_line(repo, state, cell, RealmEconomy.line_of(repo, state, cell))))
+			if lines.is_empty():
+				lines = RealmEconomy.lines_of_province(repo, state, prov)
+			var base := int(round(MapManors.value_of_line(repo, state, cell, lines[cell])))
 			var defence := 0
 			var seen_here := defenders_of(repo, state, kind, id, seen)
 			for p: String in seen_here:
