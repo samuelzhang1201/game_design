@@ -75,12 +75,15 @@ uniform float stain_streak = 0.0;
 uniform float stain_streak_m = 1.4;
 uniform float stain_streak_top_m = 12.0;
 uniform float stain_streak_len_m = 7.0;
-// Windows by night: the shader global `night_lamps` lights some of the panes of what stands
-// upright, each its own hour of the evening and its own warmth.
+// Windows by night: the shader global `night_lamps` lights the windows of some of
+// the houses.
 global uniform float night_lamps;
 uniform vec4 lamp_color : source_color = vec4(1.0, 0.54, 0.02, 1.0);
 uniform float lamp_energy = 3.0;
-uniform float lamp_share = 0.42;
+uniform float lamp_share = 0.7;
+uniform float lamp_far = 0.06;
+uniform float window_px = 16.0;
+uniform float window_dark = 0.42;
 varying flat vec2 house_at;
 varying float l_up;   // the vertex's own height over the model's ground (z = 0 in the bake)
 
@@ -160,18 +163,21 @@ void fragment() {
 		NORMAL_MAP = texture(normal_tex, UV).rgb;
 		NORMAL_MAP_DEPTH = normal_depth;
 	}
-	if (night_lamps > 0.0 && role < 2 && bob_on == 0.0 && stain_foot == 0.0) {
-		float along = abs(w_up.x) > abs(w_up.z) ? w_pos.z : w_pos.x;
-		vec2 cell = vec2(along / 4.2, (l_up - 2.0) / 5.0);
-		vec2 id = floor(cell);
-		vec2 at = abs(fract(cell) - 0.5);
-		float luck = stain_hash(id + floor(house_at));
-		float pane = (1.0 - smoothstep(0.13, 0.17, at.x)) * (1.0 - smoothstep(0.17, 0.22, at.y));
-		// where a pane is under a px its light spreads over the wall
-		pane = mix(pane, 0.7, smoothstep(0.15, 0.5, fwidth(cell.x)));
+	if (night_lamps > 0.0 && role < 2 && bob_on == 0.0 && lamp_share > 0.0) {
+		// a window is a dark patch of the wall's own picture, wider than a timber or a joint:
+		// dark still when the picture is blurred to window_px, against the wall round it
+		float size = log2(float(textureSize(albedo_tex, 0).x));
+		float here = dot(textureLod(albedo_tex, UV, log2(window_px)).rgb, vec3(0.3, 0.6, 0.1));
+		float wall = dot(textureLod(albedo_tex, UV, size - 2.0).rgb, vec3(0.3, 0.6, 0.1));
+		float point = dot(textureLod(albedo_tex, UV, 1.0).rgb, vec3(0.3, 0.6, 0.1));
+		float pane = 1.0 - smoothstep(window_dark * 0.6, window_dark, max(here, point) / max(wall, 0.001));
+		pane *= smoothstep(0.5, 2.0, l_up);
+		// too far to make a window out, the lit ones warm the whole wall
+		pane = mix(pane, lamp_far, smoothstep(0.6, 2.0, max(fwidth(w_pos.x), max(fwidth(w_pos.y), fwidth(w_pos.z)))));
+		float luck = stain_hash(floor(house_at));
 		float upright = 1.0 - smoothstep(0.25, 0.4, abs(w_up.y));
 		EMISSION = lamp_color.rgb * lamp_energy * night_lamps * pane * upright
-			* step(1.0 - lamp_share, luck) * step(0.0, id.y) * (0.6 + 0.4 * luck);
+			* step(1.0 - lamp_share, luck) * (0.6 + 0.4 * luck);
 	}
 	ROUGHNESS = roughness;
 	METALLIC = 0.0;
