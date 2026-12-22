@@ -23,11 +23,11 @@ Beyond the King's Words — Chapter 0 Design Doc
 
 | 东西 | 在哪 |
 |---|---|
-| 27 段正文（21 拍 + 6 个变体；场景散文 + 标题） | `game_story/chapter_0/chapter_0_events.md`，**运行时加载** |
-| 27 行事件表 | `data/story/chapter_events.csv` |
-| 61 行选项表 | `data/story/chapter_event_choices.csv` |
-| 29 行分支表 | `data/story/chapter_branches.csv` |
-| 61 行结果台词 | `data/council/templates.csv`（`event_c0_*`） |
+| 30 段正文（22 拍 + 8 个变体；场景散文 + 标题） | `game_story/chapter_0/chapter_0_events.md`，**运行时加载** |
+| 34 行事件表（30 行序章，4 行战事） | `data/story/chapter_events.csv` |
+| 78 行选项表 | `data/story/chapter_event_choices.csv` |
+| 36 行分支表 | `data/story/chapter_branches.csv` |
+| 67 行结果台词 | `data/council/templates.csv`（`event_c0_*`） |
 | 21 张插图的 prompt（变体共用原拍的图） | `docs/references/art_prompt_library.md` §8.6（`V-35`~`V-55`）→ `assets/imagegen/event_art.csv` |
 | 测试 | `tests/kernel/test_chapter_zero.gd` |
 
@@ -89,7 +89,7 @@ Beyond the King's Words — Chapter 0 Design Doc
 | 2 | Spring 31 | C0-02 麦捆兄弟会 |
 | 3 | Spring 61 | C0-03S/L/A 或 C0-04S/A —— 所选的路 |
 | 4 | Summer 1 | C0-05 账簿 |
-| 5 | Summer 31 | C0-06 公爵的提议 —— **四个数字写下来** |
+| 5 | Summer 31 | C0-06 公爵的提议 —— **四个数字写下来**；同一场会议里接着是 C0-06M 总管的账本 |
 | 6 | Summer 61 | C0-07 青黄不接 |
 | 7 | Autumn 1 | C0-08 织工的特许状 / C0-08S 囚室里的名单 |
 | 8 | Autumn 31 | C0-09 北方的婚约 |
@@ -138,11 +138,11 @@ lord_gold 861    unrest 0           legitimacy 50   contentment 50
 | | 条件 | 它考的是什么 |
 |---|---|---|
 | 钱袋 | `treasury>13500` | 王室收各家族的贡赋，减去朝廷开销；本章总共能花掉约 6,000 |
-| 粮仓 | `grain>37500` | 民用池：粮食、木材、布匹。赈粮花的是它，秋收补的也是它；荒年让它到秋收前都很浅 |
+| 粮仓 | `grain>39600` | 民用池：粮食、木材、布匹。赈粮花的是它，秋收补的也是它；荒年让它到秋收前都很浅。只赈了河谷、别的什么都没做的国王差一点点：自己的粮田上有一座磨坊就过线 |
 | 太平 | `unrest<25` | 开局是 0。镇压 +18，封镇 +12，审判传教士 +12——毁掉它最快的办法是暴力 |
 | 民心 | `peasant_contentment>45` | 开局 50。赈粮 +8，卖粮 −6，闭仓 −12 |
 
-**荒年**（`PROLOGUE_ACTS.md` §3.4）：王室粮仓开局只有四分之一个月的份额（`start_crown_civil_months`），C0-01 的每个答复都铺下 `Dearth` 灾害——王国里以谷物、牛、羊为主产的庄园产出只剩 250‰，每月动乱 +1.5、民心 −1.5，到第 9 个月秋收为止。上面"什么都不做"的数字是无人作答、不铺荒年时的；逐条作答时（`tools/chapter0_balance.gd`，28 种策略），清算时钱袋 11,564–22,364、粮仓 34,161–43,861。最贵的答法会让钱袋落空。
+**荒年**（`PROLOGUE_ACTS.md` §3.4）：王室粮仓开局只有四分之一个月的份额（`start_crown_civil_months`），C0-01 的每个答复都铺下 `Dearth` 灾害——王国里以谷物、牛、羊为主产的庄园产出只剩 250‰，每月动乱 +1.5、民心 −1.5，到第 9 个月秋收为止。上面"什么都不做"的数字是无人作答、不铺荒年时的；逐条作答时（`tools/chapter0_balance.gd`，28 种策略），清算时钱袋 11,564–22,764、粮仓 34,161–43,861。最贵的答法会让钱袋落空。
 
 四项互相牵制：镇压最便宜（不花钱）但同时打掉太平和民心；赈粮买民心但吃掉六千民用货物；卖种粮赚钱但两头都掉。没有一条路四项全赢。
 
@@ -178,6 +178,7 @@ lord_gold 861    unrest 0           legitimacy 50   contentment 50
 | C0-03/04 | 情报、好感、安全通行；分叉都是**看得见的**，不是暗骰——海尔上尉的 `veteran` 让他当着玩家的面提出"先清场"，不选才会挨刀；奎尔报不报实情，取决于玩家在第一次御前会议上有没有先听人说话 |
 | C0-05 | 读账、证据、人际关系图 |
 | C0-06 | 目标与截止；月结算怎么读 |
+| C0-06M | 庄园层：国王自己名下有哪些庄园，怎么在庄园卡片上造磨坊、造粮仓；它们在秋收时算进收成 |
 | C0-07 | 民用池 = 粮食；青黄不接时赈济的价格，和它在秋收时买回来的东西 |
 | C0-08 | 贸易与特许；得罪一个派系的代价 |
 | C0-09 | 外交、联姻、用证据反将一军 |
@@ -185,7 +186,9 @@ lord_gold 861    unrest 0           legitimacy 50   contentment 50
 | C0-11 | 秋收结算、四个数字怎么被读出来 |
 | C0-12 | 最后一个道德选择，没有标准答案 |
 
-链条空出来的月份（tick 4 的某些路线、以及每条路线之间）留给玩家在地图上**自己动手**：MANORS 层点开威克比和曼德福，用 `WORK` 按钮改主产、用 BUILD 菜单造磨坊和粮仓——这些订单不经过模型，直接走 the kernel's `try_execute` command。
+链条空出来的月份（tick 4 的某些路线、以及每条路线之间）留给玩家在地图上**自己动手**。能动手的是国王自己名下的庄园：瓦尔博弗的十二座，其中七座产粮。C0-06M 选"带我去看"就会打开 MANORS 层和其中一座的卡片，用 `WORK` 按钮改主产、用 BUILD 菜单造磨坊和粮仓；这些订单不经过模型，直接走 the kernel's `try_execute` command。威克比和曼德福属于比内特斯顿家族，国王在那里下不了命令。
+
+**秋收算上自己的地。** C0-11 结算时，王室粮田上每一座已经建成的磨坊或粮仓给收成加 500，最多 3,500（`data/story/balance.csv` 的 `harvest_work_grain`、`harvest_works_cap`），在账上单独一行、写明来由。上限低于赈济河谷的净收益，所以经营得好能补上一部分，补不回一座关上的粮仓（`PROLOGUE_ACTS.md` §3.4）。
 
 ---
 

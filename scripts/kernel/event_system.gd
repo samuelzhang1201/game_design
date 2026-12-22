@@ -67,6 +67,23 @@ func eligible(state: GameState) -> Array[Dictionary]:
 static func _yields(event_id: String) -> bool:
 	return event_id.begins_with(DefeatSystem.BEAT_PREFIX)
 
+## Opens the next matter of the council that has just answered one: the beat its
+## answer scheduled for this same month (`schedule:<id>:0`), else a due war beat.
+func __open_next(state: GameState, effects: Array) -> void:
+	var scheduled: Array = state.event_state["scheduled"]
+	for e: Dictionary in effects:
+		if String(e["kind"]) != "schedule":
+			continue
+		for i in scheduled.size():
+			if scheduled[i]["event_id"] == e["event_id"] and int(scheduled[i]["due_tick"]) <= state.tick:
+				scheduled.remove_at(i)
+				_fire(String(e["event_id"]), state)
+				if not state.pending_event.is_empty():
+					return
+				break
+	__open_war_beat(state)
+
+
 ## Opens the first due war beat in the council that has just answered its
 ## matter, so news of the war never waits for a month the chain leaves empty.
 func __open_war_beat(state: GameState) -> void:
@@ -106,8 +123,8 @@ func _requires_met(requires: String, state: GameState) -> bool:
 		return true
 	return TriggerDsl.evaluate(requires, state, data)
 
-## Answers the pending event and opens a due war beat behind it: `pending_event`
-## may hold that beat when this returns. Replies {event_id, choice_id, label,
+## Answers the pending event and opens the council's next matter behind it
+## (__open_next): `pending_event` may hold that beat when this returns. Replies {event_id, choice_id, label,
 ## effects, drift, pose}: `pose` is the choice row's optional authored
 ## pose for the event's presenter (a talk_poses.csv code, "" when none is
 ## written), carried as a code for the screen.
@@ -139,7 +156,7 @@ func apply_choice(choice_id: String, state: GameState) -> Dictionary:
 			if not all_zero:
 				drift = OpinionDrift.apply(data, state, sig, DataRepository.authored(c, "label"))
 			state.pending_event = {}
-			__open_war_beat(state)
+			__open_next(state, effects)
 			return {"event_id": event_id, "choice_id": choice_id,
 				"label": String(c["label"]), "effects": effects, "drift": drift,
 				"pose": String(c.get("pose", ""))}

@@ -10,9 +10,9 @@ const Policies := preload("res://tools/chapter0_policies.gd")
 
 const SEED := 44
 ## first: the bond kept on the road of the burned mills; gentle: kept, the
-## compromise; random15: kept, the book shown; costliest and aggressive: the
+## compromise; random20: kept, the book shown; costliest and aggressive: the
 ## two ways §3.4 says the bond must fail.
-const PLAYED := ["first", "costliest", "aggressive", "gentle", "random15"]
+const PLAYED := ["first", "costliest", "aggressive", "gentle", "random20"]
 
 var __runs: Dictionary = {}
 var lines: Dictionary = {}
@@ -84,13 +84,26 @@ func test_at_the_hungry_gap_the_valleys_relief_is_a_third_of_the_stores() -> voi
 
 func test_the_most_expensive_answers_miss_the_purse() -> void:
 	assert_has(__failed(__run("costliest")), "purse", str(__run("costliest")["at_12"]))
-	for p: String in ["first", "gentle", "random15"]:
+	for p: String in ["first", "gentle", "random20"]:
 		assert_false("purse" in __failed(__run(p)), "%s keeps the purse: %s" % [p, __run(p)["at_12"]])
 
 
 func test_the_most_aggressive_answers_miss_the_peace_or_the_people() -> void:
 	var failed := __failed(__run("aggressive"))
 	assert_true("peace" in failed or "people" in failed, str(__run("aggressive")["at_12"]))
+
+
+## The king who sent the relief and built nothing misses the stores by less than
+## one mill's share; the one who shut them misses by more than every mill's.
+func test_the_kings_own_mills_tip_the_stores_but_never_save_a_shut_granary() -> void:
+	var data := SuiteData.repo()
+	var line := float(lines["grain"])
+	var lent := __run("costliest")
+	assert_eq(String((lent["picked"] as Dictionary)["c0_07"]), "lend")
+	var stores := float((lent["at_12"] as Dictionary)["grain"])
+	assert_lte(stores, line)
+	assert_gt(stores + data.bal("harvest_work_grain"), line)
+	assert_lte(float((__run("aggressive")["at_12"] as Dictionary)["grain"]) + data.bal("harvest_works_cap"), line)
 
 
 ## The aggressive king shuts the stores at the hungry gap; the lean year's

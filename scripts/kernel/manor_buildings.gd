@@ -88,6 +88,41 @@ static func building_blocked(repo: DataRepository, state: GameState, cell_id: in
 			return Msg.make("order.refused.building_needs_first", {"building": building_code, "prereq": p})
 	return Msg.ok()
 
+# ---- the crown's grain land (the prologue's harvest) ----------
+
+## The crown's own manors whose chief good is grain, most people first (ties to
+## the lower cell).
+static func grain_manors(repo: DataRepository, state: GameState) -> Array:
+	var out: Array = MapManors.manors_of_house(repo, state, MapManors.crown(state)).filter(
+		func(cell: int) -> bool: return ManorFocus.focus_of(repo, state, cell) == "grain")
+	var people := {}
+	for cell: int in out:
+		people[cell] = MapManors.people_of(repo, state, cell)
+	out.sort_custom(func(a: int, b: int) -> bool:
+		return a < b if people[a] == people[b] else people[a] > people[b])
+	return out
+
+## The first of the crown's grain manors where `building_code` can be begun today
+## (MANOR_BUILD's own rules but its price), -1 when there is none.
+static func first_site(repo: DataRepository, state: GameState, building_code: String) -> int:
+	for cell: int in grain_manors(repo, state):
+		if MapManors.crown_controls(repo, state, MapManors.province_of(repo, cell, state)) \
+				and Msg.is_ok(building_blocked(repo, state, cell, building_code)) \
+				and not has_building(state, cell, building_code) \
+				and not is_building(state, cell, building_code) and free_slots(repo, state, cell) > 0:
+			return cell
+	return -1
+
+## How many buildings that bring in grain (`grain_per_tick`: mills and
+## granaries) stand on the crown's grain manors.
+static func grain_works(repo: DataRepository, state: GameState) -> int:
+	var n := 0
+	for cell: int in grain_manors(repo, state):
+		for code: String in buildings_of(state, cell):
+			if float((repo.manor_buildings.get(code, {}) as Dictionary).get("grain_per_tick", 0)) > 0.0:
+				n += 1
+	return n
+
 # ---- slots and works (building takes time and room) ----------
 
 ## How many buildings a manor has room for: manor_slots_base, and

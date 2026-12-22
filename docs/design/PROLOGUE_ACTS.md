@@ -44,7 +44,7 @@ Rules:
 
 ## 3. Act I — what changes
 
-The 21 beats keep their order and their place in the calendar. What changes: how the act closes (§3.1–§3.3), the hungry year's numbers (§3.4), the foray (§3.5), and the scenes that contradict an earlier choice (§3.6).
+The 21 beats keep their order and their place in the calendar, and one is added in a council that already sits: C0-06M, behind C0-06. What changes: how the act closes (§3.1–§3.3), the hungry year's numbers and the king's own land (§3.4), the foray (§3.5), and the scenes that contradict an earlier choice (§3.6).
 
 ### 3.1 The endings close the act
 C0-13…C0-16 keep their flags. After "The reign goes on" the game shows an **Act I close card** ("Act I · The Bond of the Louthton"), and C0-20 is scheduled for month 13.
@@ -89,14 +89,17 @@ The bond's thresholds are set last, from those runs.
 - **The lean year**: every answer to C0-01 lays the hazard `Dearth` (`hazard:Dearth`, §7.1) over the manors of the player's realm whose chief good is grain, cattle or sheep. It lasts 8 months, so it ends in month 9 with the harvest. There the chief good yields 250‰, and each month the realm pays +1.5 unrest and −1.5 contentment, all from `data/army/hazard_kinds.csv`. The province card shows it with its months left.
 - **The granary opens short**: the crown's civil stores start at a quarter of its month (`start_crown_civil_months`, `data/realm/balance.csv`); the lord's own stores keep `start_civil_months`.
 - **The prices** of the costly answers were raised so the dearest road spends past the 6,000 the purse line leaves (`ECONOMY_SYSTEM.md` §11): the informers 1,500, the crown's clerk 2,000, the hunt 1,000, revoking the wardenship 4,500, half the keys 1,500, the charter's warehouse 1,500, the Marshal's ride 3,000, the treaty 2,500.
-- **The bond**: `treasury>13500`, `grain>37500`, `unrest<25`, `peasant_contentment>45`, read in month 11 on every road: C0-10 costs a month, and a road without it waits one more month after the harvest (`c0_br_reckoning`).
+- **The king's own land** (C0-06M, The Steward's Accounts): behind C0-06 or C0-06P, in the same council, the Steward shows the king that he holds seven grain manors with no mill or granary on any. *Show me* opens the MANORS layer on the card of one of them, *see to it* has her begin a mill there from the lord's stores, *another day* does nothing. At C0-11 each mill or granary standing on a grain manor of the crown's adds 500 to the harvest (`harvest_work_grain`), up to 3,500 (`harvest_works_cap`, both in `data/story/balance.csv`), as a ledger line of its own beside the valley's 12,000 or 2,000.
+- **What the works may not do**: the cap stays under what the valley's relief is worth (12,000 back for 6,000, against 2,000), so running the land well makes up for a part of a shut granary and never all of it.
+- **The bond**: `treasury>13500`, `grain>39600`, `unrest<25`, `peasant_contentment>45`, read in month 11 on every road: C0-10 costs a month, and a road without it waits one more month after the harvest (`c0_br_reckoning`).
 - **The iron bond**, for a king who burned the mills (`c0_path_suppress`): the same purse and stores, `unrest<35`, and contentment is not read. *The Iron Crown* then pays 2,000 gold for the mills.
 
 **Measured** with `tools/chapter0_balance.gd` (beria, seed 44, no map orders; the six named policies of `tools/chapter0_policies.gd` and 22 random ones):
 - C0-07 opens on 14,700–17,400 of civil stores, so the valley's 6,000 is a third or more on every policy. Before this the stores were 36,000–39,000.
-- At the reckoning the purse is 11,564–22,364, the stores 34,161–43,861, unrest 0.7–44.5, contentment 9.5–65.9. The stores line stands in the widest gap of the runs (36,661 to 38,861): the roads that fed the valley, or that won grain back, are over it.
-- The costliest answers fail the purse alone (11,564). The aggressive ones fail the stores and the peace (34,161 and 42.5). The stores fail alone on three policies and the people on eight. Unrest fails alone only on the road of the burned mills (suppress, refuse the relief, deny the charter, name the sickle: 44); elsewhere contentment fails with it.
-- All four endings are reached, and *The Empty Winter* on 22 of 28 policies.
+- At the reckoning the purse is 11,564–22,764, the stores 34,161–43,861, unrest 0.7–42.5, contentment 9.5–65.9. The stores are a sum: 33,361 on every road, and then what the choices and the works moved.
+- The stores line stands between 39,361 and 39,861. The king who fed the valley and did nothing else has 39,361: one mill on his own land takes him over. The king who shut the stores has 35,361 with nothing built and 38,861 with every work the harvest counts. Played with a mill ordered on each of the seven manors in month 5, all seven stand by the harvest and add the 3,500.
+- The costliest answers fail the purse (11,564), and the stores by less than one mill. The aggressive ones fail the stores and the peace (34,161 and 42.5). The stores fail alone on five policies and the people on two. Unrest fails alone only on the road of the burned mills (suppress, refuse the relief, deny the charter, name the sickle: 44), and there only with three works standing, for its stores are 38,161 without them; elsewhere contentment fails with it.
+- All four endings are reached, and *The Empty Winter* on 24 of 28 policies.
 - The lean year's toll is +12 unrest by the harvest, apart from any choice.
 - `tests/simulation/test_hungry_year.gd` holds the statements to five of these policies.
 
@@ -283,6 +286,8 @@ The laws were built after the prologue was written and no beat uses them; as the
 
 ### 7.1 Event system — small, first
 - **A war beat beside the story beat** *(built)*: `EventSystem.roll` yields a due `war_*` beat to the chain's, and answering that beat opens it in the same council (§2).
+- **A beat behind a beat** *(built)*: `schedule:<id>:0` opens the scheduled beat in the same council, as soon as the answer is given and before any war beat. C0-06 opens C0-06M with it (§3.4).
+- **The king's land ops** *(built)*: `manor_work:<building>` begins a building at the crown's best site for it (its grain manor with the most people that can take it), its goods paid by the lord's stores; `show_manor:<building>` names that manor for the screen and changes nothing; `harvest_works:<reason>` adds the harvest's share of the crown's mills and granaries (§3.4).
 - **A leave-court op** *(built)*: `leave_court:<who>:<reason>` in `EventEffects` marks a character gone from the court, vacates the seat they hold, and no place of the court finds them. Used by C0-12 and C0-12P (the Chancellor), C0-09/C0-20 (Ysolde), C0-30 (Malvern), C0-33 (Nora, if she goes over).
 - **A clear-flag op** *(built)*: `clear_flag:<name>` ends a standing fact a flag holds, so one flag answers "is it so now".
 - **A hazard op** *(built)*: `hazard:<kind>` lays a hazard kind over the player realm's manors whose chief good is one of the kind's `goods`, from now for its months (`Hazards.lay_over_goods`). C0-01 lays the lean year with it (§3.4).

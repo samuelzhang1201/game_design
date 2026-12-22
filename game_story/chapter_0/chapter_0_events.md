@@ -1,6 +1,6 @@
 # Chapter 0 — The Bond of the Louthton
 
-Status: Built — the 21 beats below and their eight variants (C0-06P, C0-12P, C0-13K, C0-14P, C0-14L, C0-14LH, C0-15P, C0-16P) are live (`data/story/chapter_events.csv`, `data/story/chapter_event_choices.csv`, `data/story/chapter_branches.csv`, `EventSystem`). Design doc: `docs/design/CHAPTER_0.md`.
+Status: Built — the 22 beats below and their eight variants (C0-06P, C0-12P, C0-13K, C0-14P, C0-14L, C0-14LH, C0-15P, C0-16P) are live (`data/story/chapter_events.csv`, `data/story/chapter_event_choices.csv`, `data/story/chapter_branches.csv`, `EventSystem`). Design doc: `docs/design/CHAPTER_0.md`.
 
 **This file is loaded at runtime.** `StorySource` reads each `### C0-NN` heading — the title after the `·` and the prose after the `**Scene:**` label on the Trigger line — and the game shows both verbatim. Keep the headings and the labels intact. The `**Choices:**` line is design description only; the implemented choices are the CSV's.
 
@@ -12,7 +12,7 @@ Chapter 0 is the tutorial. It is **entirely free of the model**: every scene is 
 
 ## How the chapter runs
 
-The chapter is a **chain**, not a pool. `GameState.new_campaign` schedules `c0_01` for tick 1; every choice either schedules the next entry a month or two out (`schedule:<id>:<ticks>`) or hands the decision to a branch table (`branch:<branch_id>:<ticks>`, `data/story/chapter_branches.csv`, first matching rule wins). Chained events fire before the monthly random roll, so a chapter beat always takes its month — and the months the chain leaves empty belong to the ordinary pool.
+The chapter is a **chain**, not a pool. `GameState.new_campaign` schedules `c0_01` for tick 1; every choice either schedules the next entry a month or two out (`schedule:<id>:<ticks>`; 0 opens it behind the answer, in the same council) or hands the decision to a branch table (`branch:<branch_id>:<ticks>`, `data/story/chapter_branches.csv`, first matching rule wins). Chained events fire before the monthly random roll, so a chapter beat always takes its month — and the months the chain leaves empty belong to the ordinary pool.
 
 A tick is a month of 30 days (`Calendar`). The reign opens in **Spring, Year 1** and the chapter is settled at the **autumn harvest**, tick 9, with the last reckoning in the first month of winter.
 
@@ -22,7 +22,7 @@ A tick is a month of 30 days (`Calendar`). The reign opens in **Spring, Year 1**
 | 2 | Spring 31 | C0-02 The Brotherhood of the Sheaf |
 | 3 | Spring 61 | C0-03S/L/A or C0-04S/A — the path taken |
 | 4 | Summer 1 | C0-05 The Ledger |
-| 5 | Summer 31 | C0-06 The Duke's Offer (or C0-06P) — the bond is set |
+| 5 | Summer 31 | C0-06 The Duke's Offer (or C0-06P) — the bond is set — and behind it, in the same council, C0-06M The Steward's Accounts |
 | 6 | Summer 61 | C0-07 The Hungry Gap |
 | 7 | Autumn 1 | C0-08 The Weavers' Charter *or* C0-08S The Prisoner |
 | 8 | Autumn 31 | C0-09 The Northern Betrothal |
@@ -40,11 +40,11 @@ C0-06 puts four numbers on the table. They are checked once, in the last reckoni
 | | condition | why it is the lesson |
 |---|---|---|
 | The purse | `treasury>13500` | the dues of the realm's houses, less the court |
-| The stores | `grain>37500` | the civil pool: food, timber, cloth; the lean year keeps it low until the harvest |
+| The stores | `grain>39600` | the civil pool: food, timber, cloth; the lean year keeps it low until the harvest, and the mills on the king's own land add to it there |
 | The peace | `unrest<25` | repression is the fastest way to lose this |
 | The people | `peasant_contentment>45` | relief costs goods and buys quiet |
 
-The reign opens on a lean year (`docs/design/PROLOGUE_ACTS.md` §3.4) and a granary a quarter of a month deep. Answering every beat with no order on the map, the reckoning finds 11,564–22,364 gold and 34,161–43,861 in stores (`tools/chapter0_balance.gd`), so the bond is not a grind — it is a budget. Every choice below is priced against that trajectory, and the dearest answers break the purse.
+The reign opens on a lean year (`docs/design/PROLOGUE_ACTS.md` §3.4) and a granary a quarter of a month deep. Answering every beat with no order on the map, the reckoning finds 11,564–22,764 gold and 34,161–43,861 in stores (`tools/chapter0_balance.gd`), so the bond is not a grind — it is a budget. Every choice below is priced against that trajectory, and the dearest answers break the purse.
 
 ## Who is who
 
@@ -119,8 +119,13 @@ Places are the pack's own: **Bineterston Department**, the small grain-and-river
 
 **Choices:** the three of C0-06. Leaving him the keys now costs legitimacy: the council has heard what he did with them.
 
+### C0-06M · The Steward's Accounts — `chapter · template`
+**Trigger:** the same council, behind C0-06 or C0-06P. **Scene:** The Steward waits until the four figures are sanded and dry, and then she sets a second book down on top of them. It is a thin one, and nobody has asked for it in years. Your brother has been talking about the valley, she says, and the valley is not yours to plough. These are. Twelve manors in Walbover came to you with the crown. Seven of them are grain land, and on the day you were crowned there was not a mill or a granary standing on any of the seven. A mill is timber, stone and a month's work, and your own stores can bear it. Every one that stands by the harvest will be in the tally. Before a crown tells anybody that it can count sacks, she says, it might go and look at its own.
+
+**Choices:** ① Show me the land — the talk closes and the map opens on the MANORS layer, with the card of one of the king's grain manors. ② Build me a mill, you choose where — 125 goods from the lord's stores. ③ Another day.
+
 ### C0-07 · The Hungry Gap — `chapter · template`
-**Trigger:** chained from C0-06, the last weeks before the harvest. **Scene:** The corn is standing and green and six weeks off, and this is the stretch of the year the valley calls the gap: last autumn's grain eaten, this autumn's not yet cut, and two hungry winters behind them with nothing put by. A letter comes up from the Louthton in a schoolroom hand. It does not ask for alms. It asks for six thousand out of the crown's stores to be carried down and handed out in the mill yards, and promises it back out of the harvest with a tenth on top. The Steward says the part that matters in one sentence: a valley that cannot stand up cannot cut its own corn, and a field left standing in October is worth nothing to anybody.
+**Trigger:** chained from C0-06M, the last weeks before the harvest. **Scene:** The corn is standing and green and six weeks off, and this is the stretch of the year the valley calls the gap: last autumn's grain eaten, this autumn's not yet cut, and two hungry winters behind them with nothing put by. A letter comes up from the Louthton in a schoolroom hand. It does not ask for alms. It asks for six thousand out of the crown's stores to be carried down and handed out in the mill yards, and promises it back out of the harvest with a tenth on top. The Steward says the part that matters in one sentence: a valley that cannot stand up cannot cut its own corn, and a field left standing in October is worth nothing to anybody.
 
 **Choices:** ① Open the stores — a valley that cannot stand cannot reap. ② They may buy it at the market price. ③ The stores are the crown's.
 
@@ -266,7 +271,7 @@ Repression is checked before the ledger on purpose: burning the mills cannot be 
 
 ## Paths
 
-Walked exhaustively by `tests/kernel/test_chapter_zero.gd`, twice over — once with the year's four figures kept and once with them lost: **140,670 distinct paths**, every one of the 21 beats and the eight variants reached, every ending reached, no path on which a scene states what that path denies (`docs/design/PROLOGUE_ACTS.md` §3.6), no beat that leads nowhere and no beat that can have every choice gated off.
+Walked exhaustively by `tests/kernel/test_chapter_zero.gd`, twice over — once with the year's four figures kept and once with them lost: **422,010 distinct paths**, every one of the 22 beats and the eight variants reached, every ending reached, no path on which a scene states what that path denies (`docs/design/PROLOGUE_ACTS.md` §3.6), no beat that leads nowhere and no beat that can have every choice gated off.
 
 ## What the chapter leaves behind
 

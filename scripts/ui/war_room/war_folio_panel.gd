@@ -272,8 +272,6 @@ func _task_words(row: Dictionary) -> String:
 	var out := String(row["task"])
 	if String(row["target"]) != "":
 		out = Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.task_against", {"task": out, "target": row["target"]})
-	if String(row["formation"]) != "":
-		out = Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.task_formed", {"task": out, "formation": row["formation"]})
 	return out
 
 
