@@ -239,6 +239,23 @@ func test_the_securities_follow_the_crowns_land() -> void:
 		MapManors.set_owner(data, s, cell, MapManors.crown(s), "a test sale")
 	assert_true(offers.call(), "the crown's again")
 
+## The crown's control stops at its realm: a town of a foreign province it
+## only occupies backs no loan.
+func test_an_occupied_foreign_town_backs_no_loan() -> void:
+	var towns := MapEconomy.burg_cells(data)
+	var foreign := ""
+	for burg: String in towns:
+		var code := MapManors.province_of(data, int(towns[burg]), s)
+		if code != "" and MapOwnership.owner_of(data, s, code) != data.resolve_realm("player_realm"):
+			foreign = burg
+			break
+	assert_ne(foreign, "")
+	var province := MapManors.province_of(data, int(towns[foreign]), s)
+	for cell: int in MapManors.manors_of_province(data, province, s):
+		MapManors.set_owner(data, s, cell, MapManors.crown(s), "a test occupation")
+	assert_eq(MapManors.controller_of(data, s, province), MapManors.crown(s))
+	assert_eq(CrownLoans.security_worth(data, s, {"kind": "tariff", "burg": foreign}), 0)
+
 func test_a_pages_borrow_order_stays_inside_its_budget() -> void:
 	RealmCards.borrow_action(data, s, CrownLoans.GUILDS)   # warm the realm's month
 	var ms := INF
