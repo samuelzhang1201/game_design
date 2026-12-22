@@ -134,7 +134,7 @@ bucket's key is everything the answer reads (content hashes), or includes the st
 object. What `work` built is then either right for the live state or never matched
 by it, and no write, commit or rollback has to drop anything.
 The owners: `MapOwnership` (outlines, seams, pins), `MapManors` (annexed provinces, a
-house's manors, a province's people, controlled provinces), `TownStores`
+house's manors, a province's people, who controls a province, the crown's provinces), `TownStores`
 (catchments, nearest towns), `MarketSystem` (route sums), `RealmEconomy` (its whole
 `Cache`, read with `RealmEconomy.layout(repo, state)`), `Hazards` (cell index),
 `MarchClearance` (unit info).
