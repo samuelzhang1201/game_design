@@ -32,9 +32,11 @@ var engine: TickEngine
 ## The month's report, from the last month that closed.
 var current_report: TickReport
 ## Makes a new campaign from (data, seed): CampaignFactory.new_campaign unless
-## the test suite hands its cached copier here (tests/session_test.gd). The
-## title's preview reign is made with it too (MainMenu), a state no kernel holds.
+## the test suite hands its cached copier here (tests/session_test.gd).
 var campaign_maker: Callable = CampaignFactory.new_campaign
+## The campaign preview_campaign made, until a reign begins.
+var __preview: GameState
+var __preview_seed := 0
 
 ## The kernel's own reason behind the last non-OK Result ("" after an OK): a
 ## message, or a String that is itself data (SaveLoad's code, a map id);
@@ -210,9 +212,18 @@ func __check_seal() -> void:
 
 # --- Campaign -------------------------------------------------------------------
 
+## The campaign `start_campaign(seed_value)` would begin, to be looked at and never
+## written (the title shows it): made once, and the start then takes this very state.
+## Null when it cannot be made (CampaignFactory.last_error).
+func preview_campaign(seed_value: int) -> GameState:
+	if __preview == null or __preview_seed != seed_value or __preview.map_id != data.map_id:
+		__preview = campaign_maker.call(data, seed_value)
+		__preview_seed = seed_value
+	return __preview
+
 ## A new reign from `seed_value`. OK, or CAMPAIGN_INVALID with last_error_detail.
 func __start_campaign(seed_value: int = 42) -> Result:
-	var candidate: GameState = campaign_maker.call(data, seed_value)
+	var candidate := preview_campaign(seed_value)
 	if candidate == null:
 		__last_error_detail = CampaignFactory.last_error
 		return Result.CAMPAIGN_INVALID
@@ -225,6 +236,8 @@ func __start_campaign(seed_value: int = 42) -> Result:
 ## "new", "loaded" or "ended".
 func __begin_reign(reign: GameState, how: String) -> void:
 	state = reign
+	if reign != null:   # a preview is of the reign to come; the title may have made it before a restart ran
+		__preview = null
 	engine = TickEngine.new(data) if reign != null else null
 	current_report = null
 	__day_running = false

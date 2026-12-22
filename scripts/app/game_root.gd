@@ -165,7 +165,7 @@ func begin_new_reign() -> void:
 	# The reign and its opening month go in one step: the month runs only on a
 	# reign that started (the kernel's next_tick does nothing without one).
 	var started := {}
-	session.send(&"start_campaign", [44], func(r: Kernel.Result) -> void: started["result"] = r)
+	session.send(&"start_campaign", [int(session.kernel.data.bal("ui_title_seed"))], func(r: Kernel.Result) -> void: started["result"] = r)
 	var opening: TickReport = await session.ask(&"next_tick")   # the opening month
 	if started["result"] != Kernel.Result.OK:
 		__entering = false
