@@ -64,6 +64,18 @@ func test_a_taken_point_blocks_the_sum_of_the_two_radii_round_it() -> void:
 	assert_gte(int(repo.bal("army_slot_spacing_m")), 2 * horse, "the camp pitch holds two of the widest units")
 
 
+func test_ground_given_back_is_free_but_for_another_unit_there() -> void:
+	var taken := ArmyGround.new_taken(repo)
+	var p := _land_m()
+	var foot := ArmyGround.arm_radius(repo, "infantry")
+	ArmyGround.take(taken, p, foot)
+	ArmyGround.take(taken, p, foot)
+	ArmyGround.give_back(taken, p, foot)
+	assert_false(ArmyGround.is_clear(repo, taken, p, foot), "one of the two still stands there")
+	ArmyGround.give_back(taken, p, foot)
+	assert_true(ArmyGround.is_clear(repo, taken, p, foot))
+
+
 func test_with_no_clearance_a_taken_point_blocks_half_a_pitch() -> void:
 	var r2 := SuiteData.no_clearance(SuiteData.repo())
 	var taken := ArmyGround.new_taken(r2)
