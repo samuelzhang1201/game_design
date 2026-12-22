@@ -23,7 +23,22 @@ These rules hold for everyone who changes this repository, people and agents ali
   - **Before you open the PR**: read the issue again, and look for new ones on the same work.
   - **When you stop** without finishing: comment where it stands, and remove the label unless someone else still holds a part. A claim with no push or comment for a day is free to take; say so when you take it.
 - **Close it when its last PR has merged**, not before.
-- **Labels** help to see what is left. Give an issue the kind that fits — `bug`, `feature`, `architecture` (a structural change or cleanup), `process` (CI, checks, these rules) or `question` (a decision is needed first) — `root-fix` when it holds the root fix of a quick fix that has merged (below), and `in-progress` while someone holds a claim on it (above). Other labels are fine when they help; keep to these names for these meanings.
+- **Labels** say what an issue is at a glance, and let a search find the same work (`gh issue list --label area:map`). Set them when you open the issue, and change them when it changes. Use these names for these meanings; a new label is added here first.
+
+  | Group | Label | Meaning |
+  |---|---|---|
+  | Kind: exactly one | `bug` | the game or a tool does not do what it should, a slow frame included |
+  | | `feature` | new or changed behaviour, content or art |
+  | | `architecture` | a structural change or cleanup that changes no behaviour |
+  | | `process` | CI, checks, these rules |
+  | Area: every one the work changes; `process` needs none | `area:kernel` | the simulation, its rules and its balance |
+  | | `area:map` | the 3D map and what is drawn on it, battles included |
+  | | `area:ui` | the screens, panels and talk, the war room and the ledger |
+  | | `area:story` | events, the prologue, their prose and illustrations |
+  | | `area:i18n` | the player's language: messages, translations, fonts |
+  | State: while it holds | `question` | waits for a person's decision; it stands without a kind only while the answer decides what work there is |
+  | | `in-progress` | someone holds a claim on it (above) |
+  | | `root-fix` | holds the root fix of a quick fix that has merged (below) |
 
 ### Pull requests
 
