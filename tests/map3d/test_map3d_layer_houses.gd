@@ -433,3 +433,34 @@ func test_replacing_house_source_refreshes_even_without_camera_movement() -> voi
 	assert_eq(_layer.counts()["cottage_a"], 0)
 	assert_eq(_layer.counts()["chapel"], 1)
 	for node: MultiMeshInstance3D in old: assert_true(node.is_queued_for_deletion())
+
+
+## Houses no view has shown yet are seated ahead of the camera, the nearest settlement first,
+## and stand where a view's own asking would have put them.
+func test_houses_out_of_sight_are_seated_ahead_the_nearest_first() -> void:
+	_layer.set_process(false)
+	var codes: Array = session.kernel.data.burgs.keys()
+	codes.sort()
+	var houses := {}
+	for code: String in codes.slice(0, 5):
+		var b: Dictionary = session.kernel.data.burgs[code]
+		houses[code] = [{"at": _ctx.to_world(Vector2(float(b["x"]), float(b["y"]))), "rank": 0, "yaw_deg": 0.0,
+			"type": "chapel", "scale": 1.0, "height_scale": 1.0}]
+	_layer.houses_override = houses
+	_layer.refresh(Vector2.ONE * 1e7)  # nothing in sight
+	assert_false(houses.values().any(func(l: Array) -> bool: return l[0].has("_seat")))
+	var near := func(p: String, q: String) -> bool:
+		return _ctx.cam.target.distance_to(houses[p][0]["at"]) < _ctx.cam.target.distance_to(houses[q][0]["at"])
+	var order: Array = houses.keys()
+	order.sort_custom(near)
+	var seated: Array = []
+	for i in 10000:
+		_layer.seat_ahead(1)
+		for code: String in houses:
+			if houses[code][0].has("_seat") and not code in seated:
+				seated.append(code)
+		if seated.size() == houses.size():
+			break
+	assert_eq(seated, order)
+	assert_almost_eq((houses[order[0]][0]["_seat"] as Vector2).y,
+		HEIGHT + session.kernel.data.bal("map3d_house_seat_clear_m"), 0.001)
