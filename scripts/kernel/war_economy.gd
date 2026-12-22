@@ -106,7 +106,7 @@ static func food_price_permille(repo: DataRepository, market_id: String) -> int:
 
 ## The pack's trade laid on the road network: {Vector2i(a, b) (RoadGraph node ids,
 ## a < b): gold a month}. Every deal has a market on one side; its month (units x
-## price, the gold MarketSystem counts) is summed per market– town pair (a market
+## price, the gold MarketSystem counts) is summed per market–town pair (a market
 ## buying from a market: its centre town), rounded once, and laid on every segment
 ## of the shortest road from the market's centre town — one tree per market,
 ## markets in numeric order. A town farther than courier_offroad_max_km from the

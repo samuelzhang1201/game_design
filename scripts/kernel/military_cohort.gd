@@ -2,7 +2,7 @@ class_name MilitaryCohort
 extends RefCounted
 ## People enlisted together: one origin (province and population field), one
 ## identity, in one unit. `state.military_cohorts` holds id -> MilitaryCohort;
-## the save holds `to_dict()` (#490, M3). Fields are read directly; writes go
+## the save holds `to_dict()`. Fields are read directly; writes go
 ## through MilitaryRoster, MilitaryReorganization, MilitaryBootstrap,
 ## PrisonerDisposition and TownMilitia (test_military_cohort.gd guards it).
 ##

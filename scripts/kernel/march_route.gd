@@ -4,7 +4,7 @@ extends RefCounted
 ## Catmull-Rom through the column, its waypoints and its end — the ends'
 ## missing neighbours reflected — sampled into WHOLE-METRE points, every
 ## control point exactly on it. The maps draw these points and the column
-## walks them (ArmySystem), so the line drawn is the line walked. Pure and
+## walks them (ArmyMarch), so the line drawn is the line walked. Pure and
 ## deterministic: the same points give the same samples on every run.
 
 ## Centripetal: the knots run on the square root of the chord, which never

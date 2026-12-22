@@ -212,10 +212,7 @@ static func standoff_back(repo: DataRepository, state: GameState, battle: Dictio
 	return minf(best, half) if best > -INF else 0.0
 
 
-## One deployment step, once per absolute day (`battle.deployed_day`): every unit
-## but a withdrawing, captured, fitless or town-seated one steps its anchor
-## toward its target by at most `battle_deploy_step_m` whole metres. The groups
-## are refreshed by the caller. The stand-off rules a FIELD battle begun under
+## The stand-off rules a FIELD battle begun under
 ## it: one with the `standoff` flag, or not yet fought (a battle already fighting
 ## with no flag is a save from before it).
 static func standoff_on(repo: DataRepository, battle: Dictionary) -> bool:
@@ -289,6 +286,10 @@ static func line_offset_m(repo: DataRepository, state: GameState, battle: Dictio
 		- Units.at_m(repo, state, code)
 
 
+## One deployment step, once per absolute day (`battle.deployed_day`): every unit
+## but a withdrawing, captured, fitless or town-seated one steps its anchor
+## toward its target by at most `battle_deploy_step_m` whole metres. The groups
+## are refreshed by the caller.
 static func deploy_day(repo: DataRepository, state: GameState, battle: Dictionary) -> void:
 	var today := state.absolute_day()
 	if int(battle.get("deployed_day", -1)) == today:
@@ -338,7 +339,7 @@ static func deploy_day(repo: DataRepository, state: GameState, battle: Dictionar
 
 
 ## False when the rows cannot be refreshed (nothing moved, so nothing is formed).
-## `lines` are the units' line targets where `targets` (BattleGroups.meeting) steps some up to
+## `lines` are the units' line targets where `targets` (`meeting`) steps some up to
 ## the middle: those step first, both sides, so a closing front finds its foe there the same day.
 static func _deploy_steps(repo: DataRepository, state: GameState, battle: Dictionary, targets: Dictionary,
 		lines: Dictionary = {}) -> bool:

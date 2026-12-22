@@ -12,8 +12,8 @@ extends RefCounted
 ## only his share of what is left — the clear-road metres still ahead over the
 ## whole days they take (day_pace) — so a trip of N days is covered at one
 ## pace over all N and ends exactly as the Nth day ends; the order takes
-## effect then, AFTER that day's march (TickEngine), so the column acts on it
-## from the next day. Every day count shown is a count of day-ends, the day
+## effect then. The day's march is set up BEFORE the couriers ride (TickEngine),
+## so the column acts on it from the next day. Every day count shown is a count of day-ends, the day
 ## the clock is started on being the first.
 
 const ORDINARY := "ordinary"
@@ -23,7 +23,7 @@ const KING_REPORT := "king_report"
 
 
 ## Whether a regiment's orders ride by courier: every land regiment; a fleet
-## is exempt in this sub-project.
+## takes its orders directly.
 static func carries_orders(reg: Dictionary) -> bool:
 	return String(reg.get("is_naval", "0")) != "1"
 
@@ -178,7 +178,7 @@ static func dispatch_to(repo: DataRepository, state: GameState, kind: String, co
 	return c
 
 
-## A spy bound for a point: A's courier, whose target is
+## A spy bound for a point: a courier whose target is
 ## the point itself; his road is set once and never re-aimed.
 static func dispatch_spy(repo: DataRepository, state: GameState, to_px: Vector2) -> Dictionary:
 	var from := origin(repo, state)
@@ -391,8 +391,8 @@ static func days_to_arrival(repo: DataRepository, state: GameState, code: String
 	return ArmyRoute.days_out(repo, state, code)
 
 
-## One DAY on the road for every courier, in id order (TickEngine, at the
-## day's END, after the regiments march: an order delivered today is marched
+## One DAY on the road for every courier, in id order (TickEngine, after
+## the day's marches are set up: an order delivered today is marched
 ## on from tomorrow). Returns the day's events for the news bar; his setting
 ## out is said when the day he rides begins (setting_out), not here.
 static func ride_day(repo: DataRepository, state: GameState) -> Array:
@@ -533,8 +533,7 @@ static func _is_king_report(c: Dictionary) -> bool:
 
 ## Where a courier's NEXT day on the road takes him: the kernel's own ride run
 ## on a copy, so the map draws him riding it as the day passes instead of a
-## day behind (he stood still a whole day after play was
-## pressed). {points: the points he passes in whole metres, ending where the
+## day behind. {points: the points he passes in whole metres, ending where the
 ## day leaves him ([] when he will not ride); share: the share of the day his
 ## ride takes — the whole day, since he rides evenly to the day's end;
 ## ends: true when that day's ride delivers, AS THE DAY ENDS (the
@@ -766,14 +765,12 @@ static func deliver(repo: DataRepository, state: GameState, c: Dictionary) -> Di
 	return ev
 
 
-## Words for an order set aside (a receipt's line).
-## What a courier whose orders newer ones overtook says, a message.
+## What a courier whose orders newer ones overtook says (a receipt's line), a message.
 static func stale_said() -> Dictionary:
 	return Msg.make("courier.said.stale")
 
 
-## One of a courier's orders: {type, said (the receipt's line, "" for none),
-## set_out (a supply line's wagons rolling)}.
+## Lapses the task and battle orders a courier carries, for `reason`.
 static func _invalidate_battle_orders(repo: DataRepository, state: GameState, c: Dictionary, reason: Variant) -> void:
 	for order: Dictionary in orders_of(c):
 		if order.has("unit_task_id"):
@@ -783,6 +780,8 @@ static func _invalidate_battle_orders(repo: DataRepository, state: GameState, c:
 		if order.has("battle_order_id"):
 			BattleOrders.invalidate(repo, state, String(order["battle_order_id"]), reason)
 
+## Delivers one of a courier's orders: {type, said (the receipt's line, "" for none),
+## set_out (a supply line's wagons rolling)}.
 static func deliver_one(repo: DataRepository, state: GameState, c: Dictionary, order: Dictionary, local := false, _sequence := 0) -> Dictionary:
 	var code := String(c["target"])
 	var action := String(order.get("action_code", ""))

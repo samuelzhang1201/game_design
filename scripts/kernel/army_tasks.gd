@@ -48,7 +48,7 @@ static func known_towns_in(repo: DataRepository, state: GameState, center_m: Vec
 
 
 ## task = {kind, unit_codes, center_x_m, center_y_m, radius_m, known_target_id,
-## encounter_policy}. Returns {ok: false, reason} or the preview (see the plan).
+## encounter_policy}. Returns {ok: false, reason} or the preview.
 static func preview(repo: DataRepository, state: GameState, realm: String, task: Dictionary) -> Dictionary:
 	var kind := String(task.get("kind", ""))
 	var codes: Array = task.get("unit_codes", [])

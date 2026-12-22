@@ -73,10 +73,8 @@ static func building_land_ok(repo: DataRepository, state: GameState, cell_id: in
 		String((repo.manor_buildings.get(building_code, {}) as Dictionary).get("land", "any")))
 
 ## Why a building cannot be begun on a manor for want of land or of the
-## buildings it needs — "" when nothing stands in the way (room, goods and
-## duplicates are the order's own checks).
-## Why the building cannot rise here on its ground and what must stand first;
-## Msg.ok() when nothing blocks it. The land's words are the screen's
+## buildings it needs; Msg.ok() when nothing blocks it (room, goods and
+## duplicates are the order's own checks). The land's words are the screen's
 ## (Words, param `land`).
 static func building_blocked(repo: DataRepository, state: GameState, cell_id: int, building_code: String) -> Dictionary:
 	var row: Dictionary = repo.manor_buildings.get(building_code, {})
@@ -146,7 +144,7 @@ static func start_work(repo: DataRepository, state: GameState, cell_id: int, bui
 ## prices in gold — so a province with faster artisans shows fewer days to
 ## go and costs less to hurry. A work with no "done" (an older save,
 ## or one advance_works has never touched) falls back to the plain
-## elapsed-days share, as before.
+## elapsed-days share.
 static func work_days_left(repo: DataRepository, state: GameState, cell_id: int, building_code: String) -> int:
 	for w: Dictionary in works_of(state, cell_id):
 		if String(w["building"]) == building_code:
@@ -184,7 +182,7 @@ static func work_progress(state: GameState, cell_id: int, building_code: String)
 ## rush at a faster province's pace finishes the same number of DAYS
 ## sooner, not the same number of permille-days; a work with no "done" yet
 ## (never ticked, or an older save) falls back to cutting the plain
-## "days" field, exactly as before. Returns the days actually cut; 0 for no
+## "days" field. Returns the days actually cut; 0 for no
 ## such work or an empty reason. Logs into manor_log with a "rushed" field.
 static func rush_work(repo: DataRepository, state: GameState, cell_id: int, building_code: String,
 		days: int, reason: Variant) -> int:

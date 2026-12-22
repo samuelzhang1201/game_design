@@ -45,7 +45,7 @@ static func snapshot(repo: DataRepository, state: GameState, realm: String) -> D
 		out["decision"] = decision(repo, state, pending)
 	for report: Dictionary in state.king_state.get("battle_reports", []):
 		# the report's title and its facts' texts, each a message or a sentence: the
-		# battle panel words and joins them (I18N.md §9, step 20c)
+		# battle panel words and joins them
 		var lines: Array = [report.get("title", Msg.make("letter.title.king_report"))]
 		for fact: Dictionary in report.get("facts", []):
 			lines.append(fact.get("text", ""))
@@ -384,7 +384,7 @@ static func prisoner_view(repo: DataRepository, state: GameState, realm: String)
 	return {"batches": batches, "proposals": proposals, "current_count": current, "historical_captured": historical, "realm_labels": realm_labels,
 		"player_realm": realm, "next_proposal_id": "prisoner-ui:%d" % next}
 
-## Shared by the old army card and the new panel: remote live losses are private.
+## Shared by the map's regiment card and the military panel: remote live losses are private.
 static func awaits_report(repo: DataRepository, state: GameState, code: String) -> bool:
 	if state == null or local_unit(repo, state, code): return false
 	for battle: Dictionary in state.battles:

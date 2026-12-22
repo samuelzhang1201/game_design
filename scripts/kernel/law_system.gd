@@ -3,7 +3,7 @@ extends RefCounted
 ## The laws: data-driven rules the crown
 ## decrees and each place follows. This file holds the tables' reads and the
 ## state's seeding, and the order LAW_SET: who it is sent to, the couriers
-## that carry it and what their arrival writes (§3).
+## that carry it and what their arrival writes.
 ##
 ## A law's value is always a String ("on", a choice's name, a range's digits),
 ## stored that way in every state map; `number` gives a range's int.
@@ -83,7 +83,7 @@ static func value(repo: DataRepository, state: GameState, law: String, scope_cod
 	else:
 		# A unit camped by a held town follows the newer of the town's entry
 		# and its own (a newer decree it carried in is not forgotten); one
-		# in the field or on the march follows its own (§2.3).
+		# in the field or on the march follows its own.
 		entry = _camp_read(state, ArmyGround.camped_by(repo, state, scope_code), scope_code, law)
 	if not entry.is_empty():
 		return String(entry["value"])
@@ -210,7 +210,7 @@ static func _realm_land(repo: DataRepository, state: GameState, code: String) ->
 		and String(reg.get("kingdom_code", "")) == repo.resolve_realm("player_realm")
 
 
-## The day's forgetting (TickEngine._end_day, after ArmyGround.reconcile): a
+## The day's forgetting (TickEngine, after each ArmyGround.reconcile): a
 ## province the realm no longer holds loses its entries — retaken, it reads
 ## the default until a courier reaches it — and so does a town the realm no
 ## longer holds or that has no camp left; the realm's units still camped round
@@ -310,7 +310,7 @@ static func ensure(repo: DataRepository, state: GameState) -> void:
 		LawSystem.seed(repo, state)
 
 
-## The order that decrees a law (§3).
+## The order that decrees a law.
 const ACTION := "LAW_SET"
 
 
@@ -388,7 +388,7 @@ static func has_camp(repo: DataRepository, state: GameState, town: String) -> bo
 	return false
 
 
-## Who a decree of `law` is sent to, sorted by scope key (§3): a province law
+## Who a decree of `law` is sent to, sorted by scope key: a province law
 ## each province the realm holds, ending at its capital town; a camp law each
 ## held town with a camp of the realm's land units (target `town:<code>`) and
 ## each land unit camped by no held town (target its code, chased as it
@@ -510,7 +510,7 @@ static func _honour_bound(repo: DataRepository, state: GameState, law: String, v
 	return DevelopmentSystem.flag(repo, state, repo.resolve_realm("player_realm"), "honour_bound")
 
 
-## What a decree would cost and take, for the screen (§5): {couriers, fee
+## What a decree would cost and take, for the screen: {couriers, fee
 ## (one ordinary fee a courier), gold (order_gold), max_days (the longest
 ## ride), refusal (`refusal`'s message), refusal_key and wait_days
 ## (`refusal_of`'s key and days)}. ActionSystem charges exactly gold + fee.
@@ -674,14 +674,14 @@ static func deliver(repo: DataRepository, state: GameState, c: Dictionary) -> Di
 		if key.begins_with(PROVINCE_PREFIX) else ""
 	here[law] = {"value": val, "decree_id": id}
 	state.law_in_force[key] = here
-	# the one-shots (§4.3): paid here, once, only on a real change of value
+	# the one-shots: paid here, once, only on a real change of value
 	if key.begins_with(PROVINCE_PREFIX):
 		LawEffects.apply_lines(repo, state, LawEffects.once_lines(repo, state, law, before, val,
 			key.trim_prefix(PROVINCE_PREFIX)))
 	return ev
 
 
-## How far the standing decree of `law` has got (§5): {total: its recipients
+## How far the standing decree of `law` has got: {total: its recipients
 ## now, reached: those whose entry holds it, riding: those a courier of it
 ## still rides for, last_days: the longest ride left, missing: the scope keys
 ## neither reached nor ridden for, of which lost: those a courier set out for
@@ -721,7 +721,7 @@ static func _riders(state: GameState, law: String) -> Array:
 
 
 ## The places the standing decree of `law` has not reached (the laws
-## screen's list, §5), sorted by scope key: each {scope_key, label, days: the
+## screen's list), sorted by scope key: each {scope_key, label, days: the
 ## ride its courier has left (-1 for none), lost: no courier rides for it — a
 ## decree of the same value sends it again — and sent: a courier set out
 ## for it (lost and not sent: a place gained since the decree)}.

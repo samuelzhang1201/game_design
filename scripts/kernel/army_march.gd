@@ -208,7 +208,7 @@ static func march_ahead(repo: DataRepository, state: GameState, code: String, en
 	return ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, Units.row(repo, code, state)))
 
 
-## One regiment's day on the road, written to `entry`; true when it arrives.
+## The whole metres a regiment on the march may walk today, 0 for one not marching.
 ## It marches EVENLY, as a courier rides: each day only its share of what is
 ## left — the metres ahead over the whole days they take at the day's pace
 ## (march_days), rounded up — so an N-day march is covered at one pace over
@@ -375,7 +375,7 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 					current["route_m"] = MarchRoute.to_pairs(route)
 				else:
 					current.erase("route_m")
-			# pursuit bounds (c3): a bound reached halts the march, today's saved walk included
+			# pursuit bounds: a bound reached halts the march, today's saved walk included
 			if not bool(current.get("battle_retreat", false)) and int(current.get("disengaging", 0)) != 1 \
 					and BattleTaskSystem.credit_pursuit(repo, state, code,
 						int(travelled[0]) if not travelled.is_empty() else 0,
@@ -416,6 +416,7 @@ static func retire_saved_march(saved: Dictionary, current: Dictionary) -> void:
 	ArmyRoute.clear_route(saved)
 
 
+## One regiment's day on the road, written to `entry`; true when it arrives.
 static func march_one(repo: DataRepository, state: GameState, code: String, entry: Dictionary,
 		abs_day: int, blockers: Dictionary = {}, passed_out: Array = [], pace_divisor := 1,
 		substep_index := 0, daily_budget := -1, step_budget := -1, travelled_out: Array = [],

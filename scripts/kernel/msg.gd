@@ -1,8 +1,8 @@
 class_name Msg
 extends RefCounted
 ## A message for the player, as data: {key, params} (docs/design/I18N.md).
-## The kernel and the kernel return messages; only scripts/ui/ turns one into
-## words, through the translation tables (Words for order refusals).
+## The kernel returns messages; the screens turn one into words with Words
+## (scripts/common/words/), through the translation tables.
 ##
 ## - key: a stable id, "order.refused.no_gold"; "" means "nothing to say"
 ##   (for a validator: the order is legal).
@@ -17,10 +17,8 @@ extends RefCounted
 ## kernel's outcome dictionaries as it is, and GameState.to_dict / from_dict
 ## round-trip it with no code of their own.
 
-## The key of a sentence the kernel still writes in English: a validator
-## outside ActionSystem not yet moved to keys, or a label read from a data
-## CSV. The screen shows params.text as it is. It goes away as each source
-## moves to keys (I18N.md, "Migration order").
+## The key of an English sentence an older save holds where a message now
+## stands. The screen shows params.text as it is.
 const LEGACY := "legacy.text"
 
 
@@ -50,7 +48,7 @@ static func ok() -> Dictionary:
 	return {"key": "", "params": {}}
 
 
-## The key prefix of a developer diagnostic (I18N.md §5, step 22b).
+## The key prefix of a developer diagnostic (I18N.md §5).
 const DIAG := "diag."
 
 
@@ -62,7 +60,7 @@ static func diag(code: String, params: Dictionary = {}) -> Dictionary:
 	return make(DIAG + code, params)
 
 
-## An English sentence from a source not yet moved to keys; "" is ok().
+## An older save's English sentence as a message; "" is ok().
 static func legacy(text: String) -> Dictionary:
 	return ok() if text == "" else {"key": LEGACY, "params": {"text": text}}
 
@@ -78,14 +76,13 @@ static func model(text: String) -> Dictionary:
 	return ok() if text.strip_edges() == "" else {"key": MODEL, "params": {"text": text}}
 
 
-## Whether `v` gives no reason: Msg.ok(), or a blank sentence (a source not
-## moved to keys yet). A change the kernel records never goes without one.
+## Whether `v` gives no reason: Msg.ok(), or a blank sentence. A change the kernel records never goes without one.
 static func is_blank(v: Variant) -> bool:
 	return is_ok(v) if v is Dictionary else String(v).strip_edges() == ""
 
 
-## Whether `m` says nothing (a legal order). Takes a message, or — while
-## sources still hand over sentences — a String, where "" is nothing.
+## Whether `m` says nothing (a legal order). Takes a message, or a
+## String, where "" is nothing.
 static func is_ok(m: Variant) -> bool:
 	if m is Dictionary:
 		return String((m as Dictionary).get("key", "")) == ""

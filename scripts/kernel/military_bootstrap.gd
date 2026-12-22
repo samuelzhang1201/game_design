@@ -455,7 +455,7 @@ static func _import_main_v7(repo: DataRepository, state: GameState) -> Dictionar
 			var error: Variant = Roster.record_error(repo, cohort)
 			if not error.is_empty():
 				return {"error": Msg.diag("military_bootstrap.record_invalid", {"detail": error, "id": id})}
-		# validated: the records become typed cohorts (#490, M3)
+		# validated: the records become typed cohorts
 		candidate.military_cohorts = GameState.cohorts_from_dict(GameState.whole(candidate.military_import_cohorts))
 		candidate.military_import_cohorts = {}
 		MilitaryIndex.invalidate(candidate)

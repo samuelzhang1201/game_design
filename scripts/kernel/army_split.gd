@@ -355,7 +355,7 @@ static func _crown(repo: DataRepository, rows: Array, roster: Dictionary) -> voi
 			roster[pick]["is_royal"] = "1"
 
 
-## Every held town's seat (§4.4): among the holder's land units camped
+## Every held town's seat: among the holder's land units camped
 ## around it, the most infantry (ties to the earlier code), else the largest;
 ## that unit steps onto the town's point.
 static func _seat(repo: DataRepository, roster: Dictionary) -> Dictionary:

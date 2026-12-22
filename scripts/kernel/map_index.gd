@@ -113,7 +113,7 @@ static func _stamp_disc(mask: PackedByteArray, w: int, h: int, p: Vector2, r: fl
 			if x >= 0 and y >= 0 and x < w and y < h:
 				mask[y * w + x] = 1
 
-## --- The relief's synthesized detail (approach A) ----------
+## --- The relief's synthesized detail ----------
 ## Ridged fractal noise over the whole field, 0..1, row-major. The pack has
 ## ONE height per Voronoi cell (~26 native px across) and vertices.csv has
 ## no heights at all, so there is no finer truth to recover: the landforms
@@ -143,7 +143,7 @@ static func detail_field(w: int, h: int, seed_value: int, freq_px: float,
 ## The biome index (land pixels carry an id, water is white) baked into an
 ## L8 image: each pixel its distance to land in px, capped at 255. Written
 ## by tools/import_azgaar.gd as world_sea_distance.png (and by
-## tools/bake_sea_distance.gd from an existing index); SeaLayer's shader
+## tools/bake_sea_distance.gd from an existing index); Map3DLayerSea's shader
 ## reads it. Slow in GDScript over a whole canvas — seconds — which is why
 ## it is baked, never built at runtime.
 static func bake_sea_distance(biome: Image) -> Image:
@@ -247,7 +247,7 @@ static func box_sum(src: PackedFloat32Array, w: int, h: int, r: int) -> PackedFl
 				acc -= tmp[drop * w + x]
 	return out
 
-## --- High ground and relief (choice B) --------------------
+## --- High ground and relief --------------------
 ## The pack has no mountains: Azgaar's biomes are CLIMATE, and how high the
 ## ground stands lives on the cell. raise_high_ground rewrites a LAND
 ## pixel's biome id to 13 (hill), 14 (mountain) or 15 (peak) by the height
@@ -302,7 +302,7 @@ static func raise_high_ground(biome: Image, cells: Image, heights: PackedInt32Ar
 ## units, weighted by how far the smoothed ground already stands above
 ## `floor_height`, and multiplied by `suppression` (0 holds it down, 1 lets it
 ## through) so rivers and the coast keep their valleys. All four default to
-## off, so a four-argument call behaves exactly as it did before.
+## off, so a four-argument call bakes the measured heights alone.
 static func bake_relief(cells: Image, heights: PackedInt32Array, scale: int, radius: int,
 		detail: PackedFloat32Array = PackedFloat32Array(),
 		suppression: PackedFloat32Array = PackedFloat32Array(),
@@ -334,7 +334,7 @@ static func bake_relief(cells: Image, heights: PackedInt32Array, scale: int, rad
 		var v := 0.0
 		if count[i] > 0.0:
 			v = total[i] / count[i]
-		# Synthesized landforms (approach A): added in
+		# Synthesized landforms: added in
 		# height units, weighted by how high the ground already is so a
 		# plain stays flat, and held down near rivers and the coast so an
 		# invented ridge never cuts across real pack data.

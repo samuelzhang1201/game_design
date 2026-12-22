@@ -336,8 +336,7 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 			"composition": project.get("completion_composition", {}).duplicate(true)})
 	return events
 
-## "" or why the assembly pauses: a sentence (saved history, I18N step 19) or,
-## from the commander and capacity checks, a message.
+## Msg.ok(), or why the assembly pauses, a message.
 static func _progress_refusal(repo: DataRepository, state: GameState, project: Dictionary) -> Variant:
 	var req: Dictionary = project["request"]
 	var realm := repo.resolve_realm("player_realm")
