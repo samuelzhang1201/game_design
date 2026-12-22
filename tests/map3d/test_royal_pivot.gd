@@ -33,9 +33,15 @@ func after_all() -> void:
 	_model.free()
 
 
-func test_the_binding_is_built_once_and_kept_on_the_figure() -> void:
-	assert_true(_sk.has_meta(Provider.BOUND), "kept on the skeleton, so it is freed with it")
+func test_the_binding_is_built_once_for_every_figure_of_the_model() -> void:
 	assert_true(is_same(Provider.bind(_player, _sk), _sk.get_meta(Provider.BOUND)), "a second bind reads it")
+	var other: Node3D = load(_model.scene_file_path).instantiate()
+	add_child_autofree(other)
+	var sk: Skeleton3D = other.find_children("*", "Skeleton3D", true, false)[0]
+	var player: AnimationPlayer = other.find_children("*", "AnimationPlayer", true, false)[0]
+	assert_true(is_same(Provider.bind(player, sk), Provider.bind(_player, _sk)), "another figure shares it")
+	var own: Dictionary = Provider.solve(_player, _sk, "PIVOT_LEFT", -60000000, 0.4)
+	assert_eq(Provider.solve(player, sk, "PIVOT_LEFT", -60000000, 0.4).pose, own.pose, "and is posed the same")
 
 
 func _native(clip: String, phase: float) -> Dictionary:
