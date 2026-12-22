@@ -38,7 +38,7 @@ func before_each() -> void:
 ## The town the main host chooses on its crossing day (no defence anywhere).
 func _chosen_town() -> String:
 	var engine := TickEngine.new(repo)
-	var s := Play.opened(repo, engine)
+	var s := Play.opened_summoned(repo, engine)
 	Play.play_through(engine, s, Play.first_appear(repo), true)
 	var mind: Dictionary = s.ai_hosts[Play.host(repo, "main")]
 	assert_eq(String(mind["mode"]), "ADVANCE", "the main host has crossed")
@@ -75,7 +75,7 @@ func _prepare(scenario: String) -> String:
 
 
 func _opened_trial(engine: TickEngine, scenario: String) -> GameState:
-	var state := Play.opened(repo, engine)
+	var state := Play.opened_summoned(repo, engine)
 	if scenario == "weak":
 		for code: String in EnemyAi.regiments_of(state, Play.host(repo, "main")):
 			var entry: Dictionary = state.foes[code]
@@ -375,7 +375,7 @@ func test_strong_walled_defence_holds_and_forces_supply_retreat() -> void:
 	for code: String in garrison:
 		starting_heads += ArmySystem.headcount(repo, Units.row(repo, code))
 	var engine := TickEngine.new(repo)
-	var s := Play.opened(repo, engine)
+	var s := Play.opened_summoned(repo, engine)
 	var seen := _run(engine, s, DAYS, garrison)
 	var main := Play.host(repo, "main")
 	assert_eq(String(seen["town"]), town, "the walled town")

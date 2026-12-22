@@ -1158,7 +1158,7 @@ func test_siege_templates_spell_no_kingdom() -> void:
 ## --- the real day loop ---------------------------------------------------------
 
 func _opened(engine: TickEngine) -> GameState:
-	return Play.opened(repo, engine)
+	return Play.opened_summoned(repo, engine)
 
 
 func _day(engine: TickEngine, s: GameState) -> void:

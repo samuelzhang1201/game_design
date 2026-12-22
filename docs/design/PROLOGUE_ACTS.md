@@ -187,7 +187,7 @@ C0-29 reads what happened since they crossed. The first row that holds wins:
 | **They never came on** | the hosts went home with no battle and no plunder | The hardest outcome and the quietest. The Steward has the cost of it |
 
 - **Every outcome is survivable.** A town still held when C0-29 plays stays held, and can be retaken in Act III; the arc is resolved as *lost*, and the chapter's close says so (whether Act III can carry that beside a revolt is #710).
-- **Readiness is what the player does on the map**: recruiting, garrisons, works, supply, laws. The story asks for no `FORTIFY_BORDER` or `MUSTER_DRILL` order.
+- **Readiness is what the player does on the map**: recruiting, garrisons, works, supply, laws. No order exists only to raise readiness (PRD RD-2).
 - **The reserve is the north's silver.** Where the king closed the river road (`c0_smuggling_cut`) the reserve host does not come. This is how twist 1 makes the second wave weaker, and C0-28 says it: one column short of the muster Quill counted. Tribute paid to {raider_realm} in full for the three months before the reserve's day keeps it home too (`ECONOMY_SYSTEM.md` §7); where the road is already closed, the tribute order says it buys nothing more.
 - The second wave is over, or C0-29 has played, before Malvern dies. If the faction has reached obstruction, Tomas's lords are slow to answer, but their revolt cannot come before Act III.
 
@@ -200,7 +200,7 @@ C0-29 reads what happened since they crossed. The first row that holds wins:
 | C0-31 | The Funeral | m25 · anchor | Malvern is buried, with or without his honours (C0-30); the council realigns; Corvin sings the lament, which shows where the crowds stand; Tomas stands at the graveside and afterwards speaks with Nora alone — a Spymaster in his seat reports it (the plant for twist 3) | the council, Nora, Tomas, **Corvin's first appearance**, Ysolde (home for the funeral if she went north) |
 | C0-32 | The Conspiracy | faction ≥ conspiracy | Seen only if a Spymaster sits and his coverage catches it — certain if the war chest was kept as evidence (twist 1); otherwise the next beat comes without warning. The knife and the strongbox are settled here if they are still open (§3.7). Choices: arrest, confront, concede fully, strike first | Spymaster, Tomas, Corina |
 | C0-33 | Cousins | `aymer_resentful`, or faction ≥ conspiracy | **Twist 3** (§6b): Aymer carries his father's offer to Nora — justice for her mother and the crown after Tomas. Nora goes over to Tomas, or brings the offer to her father. Aymer's own choice follows: back to his father, over to the king, or held as a hostage | Aymer, Nora, Tomas |
-| C0-34 | Open Revolt | faction ≥ revolt | Civil war; the rebels' provinces defect. The kernel decides it (faction power against legitimacy and army, PRD FS-3): won = arc 1 **crushed**; lost → C0-35 | Tomas, Marshal, Nora, Hale, Edgar |
+| C0-34 | Open Revolt | faction ≥ revolt | Civil war, fought on the map (PRD FS-3): the rebels' provinces defect and their units, Nora's among them if she went over, take the field as a hostile host. Read from the war as it was fought: won = arc 1 **crushed**; lost → C0-35 | Tomas, Marshal, Nora, Hale, Edgar |
 | C0-35 | Deposition | faction ≥ deposition | **Game over**, with its own authored scene and card | Tomas, the king |
 | C0-36 | Between Brothers | Tomas's opinion high and every promise kept | Arc 1 **reconciled**. One candle again, answering C0-12. If the knife was never answered for, he says what he knew | Tomas, the king |
 | C0-37 | The Duke Alone | faction split or dissolved | Arc 1 **marginalized**: Tomas without allies, out of politics | Tomas, Corina, Edgar |
@@ -299,6 +299,7 @@ The laws were built after the prologue was written and no beat uses them; as the
 ### 7.3 Factions (PRD Steps 5 and 7)
 - An event effect can **found a faction** with a starting stage and members (C0-20), including a member hidden from the player (the Queen under `coup_pending`).
 - Dwell times re-set in months (#711) so the story's windows hold: petition no earlier than m15, obstruction no earlier than m18, **conspiracy no earlier than m25**, revolt no earlier than m28. The numbers belong to the faction design.
+- **The revolt on the map** (C0-34) needs two things the invasion does not have: a hostile host made from the crown's own regiments (the rebel lords' levies, and Nora's western command under `nora_defected`), which then fights under `EnemyAi`; and an end condition that reads the revolt as won or lost from the state, such as towns held, a field won and the king's person. Both are designed with the faction work (§8 step 4).
 
 ### 7.4 The invasion
 - *(Built)* **Dates and units** of the two waves in the pack's `raid_hosts.csv`.
