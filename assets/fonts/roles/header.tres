@@ -1,8 +1,11 @@
 [gd_resource type="FontVariation" format=3]
 
 [ext_resource type="FontFile" path="res://assets/fonts/AlegreyaSC-Regular.ttf" id="1_h8367"]
+[ext_resource type="FontVariation" path="res://assets/fonts/chinese_bold.tres" id="han_bold"]
+[ext_resource type="FontVariation" path="res://assets/fonts/chinese.tres" id="han"]
 
 [resource]
+fallbacks = Array[Font]([ExtResource("han_bold"), ExtResource("han")])
 base_font = ExtResource("1_h8367")
 opentype_features = {
 1819178349: 1
