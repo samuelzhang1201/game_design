@@ -9,10 +9,6 @@ extends RefCounted
 
 const MATERIAL := preload("res://scenes/map3d/materials/unit_scout_fan.tres")
 const PREFIX := "Scout_"
-## The regions of Terrain3D's map a side.
-const REGION_MAP_SIZE := 32
-## How far over and under y 0 a fan may lie, metres: its box for the camera.
-const TALL_M := 5000.0
 
 ## code -> its node: the fans standing.
 var _fans: Dictionary = {}
@@ -59,16 +55,8 @@ static func lattice(rings: int, spokes: int) -> ArrayMesh:
 ## (null in a map without one: the sea plane) and how far over it a fan lies.
 func ground_of(terrain: Node, sea_y: float, lift_m: float) -> void:
 	_material = MATERIAL.duplicate()
-	_material.set_shader_parameter("sea_y", sea_y)
 	_material.set_shader_parameter("lift_m", lift_m)
-	var data: Object = terrain.get("data") if terrain != null else null
-	if data == null:
-		return
-	_material.set_shader_parameter("height_maps", data.call("get_height_maps_rid"))
-	_material.set_shader_parameter("region_map", data.call("get_region_map"))
-	_material.set_shader_parameter("region_map_size", REGION_MAP_SIZE)
-	_material.set_shader_parameter("region_size", float(terrain.get("region_size")))
-	_material.set_shader_parameter("vertex_spacing", float(terrain.get("vertex_spacing")))
+	Map3DShaderGround.give(_material, terrain, sea_y)
 
 
 ## The fans wanted now, {code: {at, yaw, r_m, arc_deg}}: one for each crown unit with a shown
@@ -119,7 +107,7 @@ func sync(host: Node3D, repo: DataRepository, meta: Dictionary, wanted: Dictiona
 			node.material_override = _material
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var radius := world_radius(repo, meta, int(w["r_m"]))
-			node.custom_aabb = AABB(Vector3(-radius, -TALL_M, -radius), Vector3(radius, TALL_M, radius) * 2.0)
+			node.custom_aabb = AABB(Vector3(-radius, -Map3DShaderGround.TALL_M, -radius), Vector3(radius, Map3DShaderGround.TALL_M, radius) * 2.0)
 			node.set_instance_shader_parameter("radius", radius)
 			node.set_instance_shader_parameter("half_arc", deg_to_rad(float(w["arc_deg"]) / 2.0))
 			node.set_instance_shader_parameter("phase", phase_of(code))

@@ -7,16 +7,17 @@ extends Node3D
 ## every settlement Houses shows, with the same houses and mesh boxes, so an
 ## apron never stands without its house.
 ##
-## Each settlement is ONE mesh of its kind, a grid per house draped on the
-## ground (Map3DHouseApron.drape — the geometry is map3d_aprons.csv's), built
-## the first time it is shown and kept, like the roads' and the houses'
-## chunks; a settlement not shown is hidden, and past map3d_lod_houses_m none
-## is drawn. The LOOK is the two exported materials (scenes/map3d/materials/
-## apron_dirt.tres, apron_brick.tres on house_apron.gdshader): the layer draws
-## a copy of each with only its lift (CSV px scaled to the SubViewport), the
-## camera's px_per_dist, the render priority (Map3DPriority.APRONS, under the
-## roads) and the houses' weather set; a kind with no material is not drawn
-## (one warning). Never reaches for the session.
+## Each settlement is ONE MultiMesh of its kind, the same small grid once a
+## house (Map3DHouseApron.grid; its cells and margin are map3d_aprons.csv's),
+## which the shader lays on the ground; it is built the first time it is shown
+## and kept, like the houses' chunks; a settlement not shown is hidden, and
+## past map3d_lod_houses_m none is drawn. The LOOK is the two exported
+## materials (scenes/map3d/materials/apron_dirt.tres, apron_brick.tres on
+## house_apron.gdshader): the layer draws a copy of each with only its lift
+## (CSV px scaled to the SubViewport), the camera's px_per_dist, the map's
+## ground (Map3DShaderGround), the render priority (Map3DPriority.APRONS,
+## under the roads) and the houses' weather set; a kind with no material is not
+## drawn (one warning). Never reaches for the session.
 
 ## The village apron's look (a kind's material is the export `<kind>_material`).
 @export var dirt_material: Material
@@ -29,7 +30,8 @@ var cam: Map3DCameraView
 ## The Houses layer whose weather the aprons wear (its surface_mats / weather).
 var houses_layer: Map3DLayerHouses
 var _mats: Dictionary = {}    # kind -> the drawn copy, null when the kind has no material
-var _nodes: Dictionary = {}   # burg code -> MeshInstance3D, null when it has no apron
+var _nodes: Dictionary = {}   # burg code -> MultiMeshInstance3D, null when it has no apron
+var _grids: Dictionary = {}   # cells a side -> the grid
 var _shown: Dictionary = {}   # burg code -> true, the last show()
 var _of: Variant = null       # the houses dictionary the meshes were built from
 var _lod_shown := true
@@ -81,37 +83,50 @@ func clear() -> void:
 
 func _apply() -> void:
 	for code: String in _nodes:
-		var mi := _nodes[code] as MeshInstance3D
-		if mi != null:
-			mi.visible = _lod_shown and _shown.has(code)
+		var node := _nodes[code] as MultiMeshInstance3D
+		if node != null:
+			node.visible = _lod_shown and _shown.has(code)
 
 
-func _build(code: String, rows: Array, boxes: Dictionary) -> MeshInstance3D:
+func _build(code: String, rows: Array, boxes: Dictionary) -> MultiMeshInstance3D:
 	var group := String(ctx.repo.burgs.get(code, {}).get("group", "village"))
 	var kind := Map3DHouseApron.kind_of(group, ctx.repo)
 	var mat := material_of(kind)
 	if mat == null:
 		return null
 	var row: Dictionary = ctx.repo.map3d_aprons[kind]
-	var a := Map3DHouseApron.new_arrays()
+	var buffer := PackedFloat32Array()
+	var ground := Rect2()
 	for h: Dictionary in rows:
 		var type := String(h["type"])
-		if Map3DHouseApron.wears(type, ctx.repo) and boxes.has(type):
-			Map3DHouseApron.drape(a, Map3DHouseApron.corners(h, boxes[type], float(row["margin_m"])),
-				int(row["grid_n"]), ctx.height_at)
-	if (a["v"] as PackedVector3Array).is_empty():
+		if not Map3DHouseApron.wears(type, ctx.repo) or not boxes.has(type):
+			continue
+		var c := Map3DHouseApron.corners(h, boxes[type], float(row["margin_m"]))
+		ground = MapGeometry.bounds(c) if buffer.is_empty() else ground.merge(MapGeometry.bounds(c))
+		var t := Map3DHouseApron.place(c)
+		for axis in 3:
+			buffer.append_array([t.basis.x[axis], t.basis.y[axis], t.basis.z[axis], t.origin[axis]])
+	if buffer.is_empty():
 		return null
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, Map3DHouseApron.arrays_of(a))
-	mesh.surface_set_material(0, mat)
-	var mi := MeshInstance3D.new()
-	mi.name = "apron_" + code
-	mi.mesh = mesh
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.set_meta("kind", kind)
-	mi.set_meta("verts", (a["v"] as PackedVector3Array).size())
-	add_child(mi)  # no owner: never saved
-	return mi
+	var cells := int(row["grid_n"])
+	if not _grids.has(cells):
+		_grids[cells] = Map3DHouseApron.grid(cells)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = _grids[cells]
+	@warning_ignore("integer_division")  # twelve floats a transform
+	mm.instance_count = buffer.size() / 12
+	mm.buffer = buffer
+	var node := MultiMeshInstance3D.new()
+	node.name = "apron_" + code
+	node.multimesh = mm
+	node.material_override = mat
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.custom_aabb = AABB(Vector3(ground.position.x, -Map3DShaderGround.TALL_M, ground.position.y),
+		Vector3(ground.size.x, 2.0 * Map3DShaderGround.TALL_M, ground.size.y))
+	node.set_meta("kind", kind)
+	add_child(node)  # no owner: never saved
+	return node
 
 
 ## The material `kind` is drawn in: a copy of the export `<kind>_material`
@@ -130,6 +145,8 @@ func material_of(kind: String) -> Material:
 	mat.render_priority = Map3DPriority.APRONS
 	_mats[kind] = mat
 	_scale(kind)
+	if mat is ShaderMaterial:
+		Map3DShaderGround.give(mat, ctx.terrain, float(ctx.meta.get("sea_y", 0.0)))
 	if mat is ShaderMaterial and houses_layer != null:
 		for k: String in houses_layer.weather:
 			(mat as ShaderMaterial).set_shader_parameter(k, houses_layer.weather[k])
@@ -146,17 +163,17 @@ func _scale(kind: String) -> void:
 	mat.set_shader_parameter("px_per_dist", cam.px_per_dist())
 
 
-## Test seam: the vertices drawn per kind (the shown, unhidden settlements).
-func vertex_counts() -> Dictionary:
+## Test seam: the aprons drawn per kind (the shown, unhidden settlements).
+func counts() -> Dictionary:
 	var out: Dictionary = {}
 	for code: String in _nodes:
-		var mi := _nodes[code] as MeshInstance3D
-		if mi != null and mi.visible:
-			var kind := String(mi.get_meta("kind"))
-			out[kind] = int(out.get(kind, 0)) + int(mi.get_meta("verts"))
+		var node := _nodes[code] as MultiMeshInstance3D
+		if node != null and node.visible:
+			var kind := String(node.get_meta("kind"))
+			out[kind] = int(out.get(kind, 0)) + node.multimesh.instance_count
 	return out
 
 
 ## Test seam: the shown settlement `code`'s apron node, null when none.
-func node_of(code: String) -> MeshInstance3D:
-	return _nodes.get(code) as MeshInstance3D
+func node_of(code: String) -> MultiMeshInstance3D:
+	return _nodes.get(code) as MultiMeshInstance3D

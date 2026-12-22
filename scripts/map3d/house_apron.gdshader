@@ -1,10 +1,11 @@
 // The apron round a house's foot:
-// a grid draped on the ground under each house (Map3DHouseApron, merged per
-// settlement by Map3DLayerAprons). style 0 mottled packed earth, 1 running-bond
-// brick paving; the edge fades into the ground over fade_m metres so the house
-// grows out of it. The look (colours, style, sizes, mortar) is the material's,
+// one small grid drawn once a house (Map3DHouseApron.grid, placed per
+// settlement by Map3DLayerAprons) and laid here on the ground under it.
+// style 0 mottled packed earth, 1 running-bond brick paving; the edge fades
+// into the ground over fade_m metres so the house grows out of it. The look (colours, style, sizes, mortar) is the material's,
 // authored in scenes/map3d/materials/apron_*.tres; the code sets only lift_px
-// (map3d_aprons.csv, scaled to the SubViewport) and px_per_dist (the camera).
+// (map3d_aprons.csv, scaled to the SubViewport), px_per_dist (the camera) and
+// the ground (Map3DShaderGround).
 // The brick and the mottle are antialiased by fwidth and settle to their mean
 // colour once a unit is smaller than a pixel. The weather is the houses' own
 // (house_surface.gdshader's weather_* uniforms, set by Map3DLayerWeather on
@@ -13,7 +14,7 @@
 // weather_snow_color stays declared because the layer sets it on every house
 // material).
 shader_type spatial;
-render_mode blend_mix, cull_disabled, depth_draw_opaque, specular_disabled;
+render_mode blend_mix, cull_disabled, depth_draw_opaque, specular_disabled, world_vertex_coords;
 
 uniform vec4 color_a : source_color = vec4(0.48, 0.39, 0.27, 1.0);
 uniform vec4 color_b : source_color = vec4(0.37, 0.30, 0.20, 1.0);
@@ -24,6 +25,7 @@ uniform float unit_m = 1.0;
 uniform vec2 mortar = vec2(0.03, 0.05);
 uniform float lift_px = 1.5;
 uniform float px_per_dist = 0.001;
+#include "res://scripts/map3d/terrain_ground.gdshaderinc"
 
 uniform highp sampler2D weather_now : filter_linear, repeat_disable;
 uniform highp sampler2D weather_next : filter_linear, repeat_disable;
@@ -37,6 +39,7 @@ uniform float weather_roof_snow = 0.85;
 uniform float weather_wet_dark = 0.22;
 
 varying vec3 world_pos;
+varying flat vec2 size_m;  // the apron's width and depth
 
 float hash(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
@@ -45,12 +48,16 @@ float hash(vec2 p) {
 }
 
 void vertex() {
-	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	size_m = vec2(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[2].xyz));
+	vec3 g = ground(VERTEX.xz);
+	VERTEX.y = g.x;
+	NORMAL = normalize(vec3(-g.y, 1.0, -g.z));
+	world_pos = VERTEX;
 	VERTEX.y += lift_px * length(world_pos - CAMERA_POSITION_WORLD) * px_per_dist;
 }
 
 void fragment() {
-	vec2 e = min(UV, 1.0 - UV) * UV2;
+	vec2 e = min(UV, 1.0 - UV) * size_m;
 	ALPHA = smoothstep(0.0, max(fade_m, 0.01), min(e.x, e.y));
 	vec2 p = world_pos.xz;
 	vec3 c;

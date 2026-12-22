@@ -56,31 +56,23 @@ func test_a_quarter_turn_swings_the_footprint() -> void:
 	assert_almost_eq(c[1].y, -6.0, 0.001)
 
 
-func test_drape_lays_a_grid_on_the_ground() -> void:
-	# a 4 x 4 grid over a 10 x 8 quad on the plane y = 0.5 z: 25 vertices, 32
-	# triangles; every vertex on the plane, its normal the plane's (0, 2, -1)/sqrt 5
-	var c := PackedVector2Array([Vector2(0, 0), Vector2(10, 0), Vector2(10, 8), Vector2(0, 8)])
-	var a := Map3DHouseApron.new_arrays()
-	Map3DHouseApron.drape(a, c, 4, func(xz: Vector2) -> float: return 0.5 * xz.y)
-	assert_eq((a["v"] as PackedVector3Array).size(), 25)
-	assert_eq((a["i"] as PackedInt32Array).size(), 96)
-	for v: Vector3 in a["v"]:
-		assert_almost_eq(v.y, 0.5 * v.z, 0.0001)
-	var want := Vector3(0, 2, -1).normalized()
-	for n: Vector3 in a["n"]:
-		assert_almost_eq(n.distance_to(want), 0.0, 0.0001)
-	assert_eq((a["uv2"] as PackedVector2Array)[0], Vector2(10, 8))
-	assert_eq((a["uv"] as PackedVector2Array)[24], Vector2(1, 1))
+func test_the_grid_covers_the_unit_square() -> void:
+	var arrays := Map3DHouseApron.grid(4).surface_get_arrays(0)
+	assert_eq((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), 25)
+	assert_eq((arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size(), 96)
+	assert_eq(arrays[Mesh.ARRAY_VERTEX][24], Vector3(1, 0, 1))
+	assert_eq(arrays[Mesh.ARRAY_TEX_UV][24], Vector2(1, 1))
 
 
-func test_a_second_drape_indexes_its_own_vertices() -> void:
-	var c := PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
-	var a := Map3DHouseApron.new_arrays()
-	var flat := func(_xz: Vector2) -> float: return 0.0
-	Map3DHouseApron.drape(a, c, 1, flat)
-	Map3DHouseApron.drape(a, c, 1, flat)
-	assert_eq((a["v"] as PackedVector3Array).size(), 8)
-	var idx: PackedInt32Array = a["i"]
-	assert_eq(idx.size(), 12)
-	for k in range(6, 12):
-		assert_between(idx[k], 4, 7)
+func test_a_place_puts_the_grid_s_corners_on_the_apron_s() -> void:
+	var c := Map3DHouseApron.corners({"at": Vector2(100, 50), "scale": 2.0, "stretch": 1.5, "yaw_deg": 30.0},
+		AABB(Vector3(-4, 0, -3), Vector3(10, 5, 6)), 2.0)
+	var t := Map3DHouseApron.place(c)
+	var unit: Array = [Vector3.ZERO, Vector3.RIGHT, Vector3(1, 0, 1), Vector3.BACK]
+	for i in 4:
+		var at: Vector3 = t * (unit[i] as Vector3)
+		assert_almost_eq(Vector2(at.x, at.z).distance_to(c[i]), 0.0, 0.001)
+		assert_almost_eq(at.y, 0.0, 0.0001)
+	assert_almost_eq(t.basis.x.length(), 34.0, 0.001, "its width, which the shader reads off the transform")
+	assert_almost_eq(t.basis.z.length(), 16.0, 0.001)
+	assert_gt(t.basis.determinant(), 0.0, "never turned over: its faces look up")

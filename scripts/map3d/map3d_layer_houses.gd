@@ -174,6 +174,7 @@ func build() -> void:
 	_transforms.clear()
 	_variants.clear()
 	_chunks.clear()
+	_by_type.clear()
 	_built_at = Vector2.INF
 	_built = true
 	if aprons: aprons.clear()
@@ -219,6 +220,7 @@ func refresh(camera_xz: Vector2) -> bool:
 		_unseated = _burg_pos.keys()
 		_seating = []
 		_chunks.clear()
+		_by_type.clear()
 		for node: MultiMeshInstance3D in _instances.values() + _far.values(): node.hide(); node.queue_free()
 		_instances.clear(); _far.clear()
 		_selected_batches.clear()
@@ -319,13 +321,19 @@ var _pos_of: Variant = null
 ## houses of a type, kept for the next rebuild: they never change for a houses
 ## dictionary (refresh() forgets them when it is another, as does build()).
 var _chunks: Dictionary = {}
+var _by_type: Dictionary = {}  ## burg code -> {type: its houses of it}, forgotten with the chunks
 
 
 func _chunk(code: String, type: String, all_rows: Array) -> Dictionary:
 	var key := code + "|" + type
 	if not _chunks.has(key):
-		var rows: Array = all_rows.filter(func(h: Dictionary) -> bool: return h["type"] == type)
-		_chunks[key] = Map3DHouses.pack(rows, _seat.bind(type), _wall_tints.size(), _roof_tints.size(),
+		if not _by_type.has(code):  # dealt once, not looked through again for every type
+			_by_type[code] = {}
+			for h: Dictionary in all_rows:
+				if not _by_type[code].has(h["type"]):
+					_by_type[code][h["type"]] = []
+				(_by_type[code][h["type"]] as Array).append(h)
+		_chunks[key] = Map3DHouses.pack(_by_type[code].get(type, []), _seat.bind(type), _wall_tints.size(), _roof_tints.size(),
 			_trim_tints.size())
 	return _chunks[key]
 
