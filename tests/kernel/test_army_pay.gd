@@ -3,6 +3,12 @@ extends GutTest
 ## pays it, the crown's arrears, the houses' purses.
 
 const SuiteData := preload("res://tests/suite_data.gd")
+const TimeBudget := preload("res://tests/time_budget.gd")
+## A day's pay, a month's bill, its settlement and the regiments' owners
+## together, in TimeBudget references, past which they trip: who controls a
+## province is counted once a change of land, not once a regiment (which took
+## more than one and a half).
+const PAY_TRIPWIRE_REFS := 1.0
 
 var data: DataRepository
 var s: GameState
@@ -376,3 +382,19 @@ func test_a_houses_pay_to_its_men_is_a_line_of_its_log() -> void:
 	var before := (s.houses["Harrow"]["log"] as Array).size()
 	_month()
 	assert_eq((s.houses["Harrow"]["log"] as Array).size(), before, "nothing paid, no line")
+
+func test_the_pay_of_the_realms_regiments_stays_inside_its_budget() -> void:
+	var live := SuiteData.campaign(data, 44)   # every regiment of the pack, its men in it
+	HouseLevies.ensure(data, live)
+	assert_gt(live.regiments.size(), 40)
+	var ms := INF
+	for i in 4:   # the first warms the caches
+		var t0 := Time.get_ticks_usec()
+		ArmyPay.step_day(data, live)
+		ArmyPay.month_bill(data, live)
+		ArmyPay.settle_month(data, live)
+		HouseLevies.settle_owners(data, live)
+		ms = minf(ms, float(Time.get_ticks_usec() - t0) / 1000.0)
+	var ref := TimeBudget.reference_ms()
+	gut.p("pay: %.2f ms = %.2f references of %.2f ms" % [ms, ms / ref, ref])
+	assert_lt(ms / ref, PAY_TRIPWIRE_REFS, "%.2f ms, %.2f references" % [ms, ms / ref])

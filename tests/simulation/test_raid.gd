@@ -30,7 +30,7 @@ func _foray() -> String:
 ## would, a face-off's notice acknowledged, every council beat answered with
 ## its first choice. Noted in `seen`: the foray's beat (DefeatSystem.BEAT_PREFIX),
 ## and each battle the foray fights, by id, as {codes: the player's regiments
-## in it and their houses, last_day: the last day it stood}.
+## in it and their houses, last_day: the last day it stood}; and `lost_days`, each day it lost a field.
 func _day(seen: Dictionary) -> void:
 	var data := session.kernel.data
 	var out: Dictionary = session.run(&"advance_day")
@@ -52,6 +52,9 @@ func _day(seen: Dictionary) -> void:
 			entry["codes"][code] = HouseLevies.house_of(data, _state(), code)
 		entry["last_day"] = _state().absolute_day()
 		seen["battles"][int(b["id"])] = entry
+	var lost := int((_state().ai_hosts[_foray()] as Dictionary).get("field_lost_day", -1))
+	if lost >= 0 and not lost in (seen["lost_days"] as Array):
+		(seen["lost_days"] as Array).append(lost)
 	while not _state().pending_event.is_empty():
 		var id := String(_state().pending_event["event_id"])
 		if id.begins_with(DefeatSystem.BEAT_PREFIX):
@@ -63,24 +66,25 @@ func _day(seen: Dictionary) -> void:
 ## called before every day.
 func _played(each_day: Callable) -> Dictionary:
 	session.run(&"start_campaign", [SEED])
-	var seen := {"battles": {}, "beat": ""}
+	var seen := {"battles": {}, "beat": "", "lost_days": []}
 	while _state().absolute_day() < LAST_DAY and String(seen["beat"]) == "":
 		each_day.call(seen)
 		_day(seen)
-	gut.p("day %d: beat %s, battles %s, field lost day %s" % [_state().absolute_day(), seen["beat"], seen["battles"],
-		(_state().ai_hosts[_foray()] as Dictionary).get("field_lost_day", -1)])
+	gut.p("day %d: beat %s, battles %s, fields lost on days %s" % [_state().absolute_day(), seen["beat"], seen["battles"],
+		seen["lost_days"]])
 	return seen
 
 
-## The player's regiments of the battle the foray lost its field in (WarBeats
-## marks the day it ended), code -> house; {} for none.
+## The player's regiments of every battle the foray lost its field in (WarBeats
+## marks the day each ended), code -> house; {} for none.
 func _lost_to(seen: Dictionary) -> Dictionary:
-	var lost := int((_state().ai_hosts[_foray()] as Dictionary).get("field_lost_day", -1))
+	var out := {}
 	for id: int in seen["battles"]:
 		var entry: Dictionary = seen["battles"][id]
-		if lost >= int(entry["last_day"]) and lost <= int(entry["last_day"]) + 1:
-			return entry["codes"]
-	return {}
+		var last := int(entry["last_day"])
+		if (seen["lost_days"] as Array).any(func(day: int) -> bool: return day >= last and day <= last + 1):
+			out.merge(entry["codes"])
+	return out
 
 
 ## No order given: the foray is turned back by the march's houses defending
@@ -101,7 +105,7 @@ func test_left_alone_the_houses_turn_the_foray_back() -> void:
 ## The border rumour's SUMMON pressed the day after it is filed (the first the
 ## player can), through the order its button gives; once the house's men have
 ## come, each is sent LEAD_DAYS ahead of the foray every day. The foray loses
-## its field in a battle they fought.
+## a field in a battle they fought.
 func test_the_rumours_summons_beats_the_foray_with_the_houses_men() -> void:
 	var run := {"house": "", "prev": Vector2i(-1, -1)}
 	var seen := _played(func(_seen: Dictionary) -> void:
@@ -136,4 +140,4 @@ func test_the_rumours_summons_beats_the_foray_with_the_houses_men() -> void:
 		func(c: String) -> bool: return (_state().regiments[c] as Dictionary).has("service"))
 	var codes: Array = _lost_to(seen).keys()
 	assert_true(codes.any(func(c: String) -> bool: return c in summoned),
-		"the field was lost to House %s's summoned men: %s" % [house, codes])
+		"a field was lost to House %s's summoned men: %s" % [house, codes])
