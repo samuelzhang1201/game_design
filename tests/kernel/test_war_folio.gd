@@ -145,7 +145,9 @@ func test_march_under_orders_names_destination_and_arrival() -> void:
 	assert_eq(rows["Bound for"], WarSheets.grid_ref(repo, sheet, dest))
 	assert_true(rows.has("Arrives"))
 	assert_true(rows.has("Readiness weights"))
-	assert_false(rows["Readiness weights"].contains("(weights)"))
+	assert_eq(rows["Readiness weights"], "arm %d, supplies %d, morale %d, training %d" % [int(repo.bal("army_speed_w_arm")),
+		int(repo.bal("army_speed_w_supply")), int(repo.bal("army_speed_w_morale")), int(repo.bal("army_speed_w_training"))])
+	assert_eq(rows["Ground pace"], _said(ArmyTerrain.ground_word(repo, state, reg)))
 	assert_eq(rows["Order"], _said(Msg.make("army.order.march")), "a word, never the raw id")
 
 

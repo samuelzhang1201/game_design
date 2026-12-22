@@ -194,7 +194,7 @@ func fill_rates(rates: Array, into: VBoxContainer = null, headed := true, per_mo
 	for r: Dictionary in rates:
 		var good := String(r["good"])
 		var tip := Words.say(host.session.kernel.data, host.session.kernel.state, "ui.map.card.rate_tip", {"name": String(r["label"]),
-			"units": int(r["units"]), "gold": int(r["gold"]), "pool_name": String(r["pool"])})
+			"units": int(r["units"]), "gold": int(r["gold"]), "pool_name": Words.word("goods.pool", String(r["pool"]))})
 		var row := HBoxContainer.new()
 		row.name = "Rate_" + good
 		row.add_theme_constant_override("separation", 6)

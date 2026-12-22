@@ -94,6 +94,9 @@ msgstr "{morale} / 100 — {band}"
 msgid "army.ground.citadel"
 msgstr "{terrain} — 在{town}的堡垒内"
 
+msgid "army.ground.pace"
+msgstr "{what}：{pct}%"
+
 msgid "army.ground.town"
 msgstr "{terrain} — 在{town}"
 
@@ -525,6 +528,36 @@ msgstr "守方溃败"
 
 msgid "battle.outcome.stalemate"
 msgstr "僵持"
+
+msgid "battle.policy.accept"
+msgstr "接受"
+
+msgid "battle.policy.allow"
+msgstr "允许"
+
+msgid "battle.policy.deny"
+msgstr "拒绝"
+
+msgid "battle.policy.execute"
+msgstr "处死"
+
+msgid "battle.policy.protect"
+msgstr "受保护"
+
+msgid "battle.policy.reject"
+msgstr "不接受"
+
+msgid "battle.policy.restrained"
+msgstr "不冲锋、不追击"
+
+msgid "battle.policy.unprotected"
+msgstr "不受保护"
+
+msgid "battle.policy.unrestricted"
+msgstr "不受限制"
+
+msgid "battle.policy.unspecified"
+msgstr "未约定"
 
 msgid "battle.prisoner.holding"
 msgstr "看管军团"
@@ -1247,7 +1280,7 @@ msgstr "面积 — {area} {unit}²"
 
 msgid "card.tip.arrives"
 msgid_plural "card.tip.arrives"
-msgstr[0] "按沿途地面与天气，{n} 天后抵达，已计入仍在传令途中的信使 — 晴天时此处（{ground}）每天 {km} 公里"
+msgstr[0] "按沿途地面与天气，{n} 天后抵达，已计入仍在传令途中的信使 — 晴天时此处（{ground_lower}）每天 {km} 公里"
 
 msgid "card.tip.asking"
 msgstr "要价 — {gold} 金"
@@ -1277,7 +1310,7 @@ msgid "card.tip.land"
 msgstr "土地 — 地面适宜耕作的程度：{pct}%"
 
 msgid "card.tip.march"
-msgstr "行军 — 此处（{ground}）每天 {km} 公里：以最慢兵种的步速为准，补给不足、士气低落、缺乏训练会拖慢，有路则快，崎岖则慢"
+msgstr "行军 — 此处（{ground_lower}）每天 {km} 公里：以最慢兵种的步速为准，补给不足、士气低落、缺乏训练会拖慢，有路则快，崎岖则慢"
 
 msgid "card.tip.morale"
 msgstr "士气 — {morale}（满 100）"
@@ -10634,7 +10667,7 @@ msgid "ui.menu.caption_place"
 msgstr "{place}，{house}家族的治所"
 
 msgid "ui.menu.caption_when"
-msgstr "{when}，在位第一年"
+msgstr "{Season}，在位第一年"
 
 msgid "ui.menu.load"
 msgstr "读取存档"
@@ -12063,6 +12096,9 @@ msgstr "文书费 {gold} 金"
 msgid "ui.war.folio.delivered_here"
 msgstr "。当场送达：国王在近处指挥。"
 
+msgid "ui.war.folio.front"
+msgstr "正面 ▲"
+
 msgid "ui.war.folio.no_task"
 msgstr "无任务：部队听从本方命令。"
 
@@ -12481,7 +12517,7 @@ msgid "war.folio.readiness_parts"
 msgstr "兵种 100%，补给 {supplies}%，士气 {morale}%，训练{grade}"
 
 msgid "war.folio.readiness_weights"
-msgstr "兵种 {arm}，补给 {supplies}，士气 {morale}，训练 {training}"
+msgstr "兵种 {arm_weight}，补给 {supplies}，士气 {morale}，训练 {training}"
 
 msgid "war.folio.stores_days"
 msgid_plural "war.folio.stores_days"
