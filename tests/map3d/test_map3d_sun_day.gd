@@ -72,7 +72,7 @@ func test_no_light_stands_lower_than_its_floor() -> void:
 func test_the_sky_turns_at_its_own_pace() -> void:
 	var repo := SuiteData.repo()
 	var day := Map3DDaylight.new(repo)
-	var pace := 24.0 / repo.bal("map3d_sky_turn_s")
+	var pace := 24.0 / repo.bal("map3d_daylight_turn_s")
 	Map3DDaylight.set_hour(10.0)
 	day.step(1.0, false, sun)
 	assert_almost_eq(Map3DDaylight.hour(), 10.0, 0.0001, "it waits while the clock is stopped")
@@ -80,7 +80,7 @@ func test_the_sky_turns_at_its_own_pace() -> void:
 	assert_almost_eq(Map3DDaylight.hour(), 10.0 + pace, 0.0001)
 	Map3DDaylight.set_hour(23.9)
 	day.step(1.0, true, sun)
-	assert_almost_eq(Map3DDaylight.hour(), fposmod(23.9 + pace * repo.bal("map3d_sky_night_pace"), 24.0), 0.0001, "past midnight")
+	assert_almost_eq(Map3DDaylight.hour(), fposmod(23.9 + pace * repo.bal("map3d_daylight_night_pace"), 24.0), 0.0001, "past midnight")
 
 
 func test_the_lamps_burn_by_night_alone() -> void:

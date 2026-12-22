@@ -4,7 +4,7 @@ extends RefCounted
 ##
 ## It is not the game's clock. A game day is a few seconds long and passes faster still at
 ## speed, and a sun that rose and set with it would flash; so the sky turns once in
-## `map3d_sky_turn_s` real seconds at every speed, the night in fewer than its hours. It
+## `map3d_daylight_turn_s` real seconds at every speed, the night in fewer than its hours. It
 ## stands still while the clock does. Nothing in the game's rules reads it.
 ##
 ## It hands the hour to the light (Map3DSun) and the sky (Map3DSky), and to every shader
@@ -22,7 +22,7 @@ var __repo: DataRepository
 func _init(p_repo: DataRepository) -> void:
 	__repo = p_repo
 	if _hour < 0.0:
-		_hour = __repo.bal("map3d_sky_start_h")
+		_hour = __repo.bal("map3d_daylight_start_h")
 
 
 static func hour() -> float: return _hour
@@ -36,9 +36,9 @@ static func set_hour(h: float) -> void:
 func step(delta: float, running: bool, sun: Map3DSun) -> void:
 	if not running:
 		return
-	var pace := HOURS / maxf(__repo.bal("map3d_sky_turn_s"), 1.0)
+	var pace := HOURS / maxf(__repo.bal("map3d_daylight_turn_s"), 1.0)
 	if not sun.is_sun(_hour):
-		pace *= __repo.bal("map3d_sky_night_pace")
+		pace *= __repo.bal("map3d_daylight_night_pace")
 	set_hour(_hour + pace * delta)
 
 

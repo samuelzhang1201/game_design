@@ -189,7 +189,7 @@ pier_root_m,6,piers: the pier's landward end this far inland of the shore (its d
 pier_search_m,700,piers: how far from a port's centre its shore is looked for
 pier_search_fallback_m,2000,"piers: a port with no low shore (pier_max_shore_m) within pier_search_m looks again out to this far and lays the normal timber pier there — never a pier_cliff / pier_stair while pier_cliff_landings is 0"
 pier_step_m,10,piers: the march step along a bearing
-pier_bearing_step_deg,5,piers: the bearings tried
+pier_bearing_step_deg,2.5,piers: the bearings tried
 pier_max_shore_m,6,piers: the shore's ground at most this far over the sea (a pier never runs off a cliff)
 pier_root_scan_m,2,"piers: the fine step a pier's landward end is found by — the drawn waterline walked landward from the masks' shore, then the end walked seaward off a bank"
 pier_root_back_m,10,"piers: the ground this far behind a pier's landward end, and under its whole deck, must stand no higher than its deck (map3d_pier_deck_m) plus pier_root_rise_m — else the end walks seaward"
