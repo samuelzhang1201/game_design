@@ -469,6 +469,36 @@ msgstr "守方溃败"
 msgid "battle.outcome.stalemate"
 msgstr "僵持"
 
+msgid "battle.policy.accept"
+msgstr "接受"
+
+msgid "battle.policy.allow"
+msgstr "允许"
+
+msgid "battle.policy.deny"
+msgstr "拒绝"
+
+msgid "battle.policy.execute"
+msgstr "处死"
+
+msgid "battle.policy.protect"
+msgstr "受保护"
+
+msgid "battle.policy.reject"
+msgstr "不接受"
+
+msgid "battle.policy.restrained"
+msgstr "不冲锋、不追击"
+
+msgid "battle.policy.unprotected"
+msgstr "不受保护"
+
+msgid "battle.policy.unrestricted"
+msgstr "不受限制"
+
+msgid "battle.policy.unspecified"
+msgstr "未约定"
+
 msgid "battle.prisoner.holding"
 msgstr "看管军团"
 
@@ -10478,7 +10508,7 @@ msgid "ui.menu.caption_place"
 msgstr "{place}，{house}家族的治所"
 
 msgid "ui.menu.caption_when"
-msgstr "{when}，在位第一年"
+msgstr "{Season}，在位第一年"
 
 msgid "ui.menu.load"
 msgstr "读取存档"

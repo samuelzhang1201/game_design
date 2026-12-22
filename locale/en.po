@@ -489,6 +489,37 @@ msgstr "defender routed"
 msgid "battle.outcome.stalemate"
 msgstr "stalemate"
 
+msgid "battle.policy.accept"
+msgstr "accepted"
+
+msgid "battle.policy.allow"
+msgstr "allowed"
+
+msgid "battle.policy.deny"
+msgstr "denied"
+
+msgid "battle.policy.execute"
+msgstr "put to death"
+
+msgid "battle.policy.protect"
+msgstr "protected"
+
+msgid "battle.policy.reject"
+msgstr "refused"
+
+msgid "battle.policy.restrained"
+msgstr "no charge or pursuit"
+
+#. how the two sides agreed to treat a parley clause, after its name: Herald safety: unprotected
+msgid "battle.policy.unprotected"
+msgstr "unprotected"
+
+msgid "battle.policy.unrestricted"
+msgstr "unrestricted"
+
+msgid "battle.policy.unspecified"
+msgstr "not settled"
+
 msgid "battle.prisoner.holding"
 msgstr "The holding regiment"
 
@@ -10989,7 +11020,7 @@ msgid "ui.menu.caption_place"
 msgstr "{place}, seat of House {house}"
 
 msgid "ui.menu.caption_when"
-msgstr "{when}, the first year of the reign"
+msgstr "{Season}, the first year of the reign"
 
 msgid "ui.menu.load"
 msgstr "Load Game"
