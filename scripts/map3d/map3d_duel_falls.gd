@@ -5,7 +5,7 @@ extends RefCounted
 ## death, holding, fading and freed, and the man walking up into its slot held
 ## back until it lies. It owns the bodies and the losses shown.
 
-var _bodies: Array = []  ## the fallen: [{child, t, clip_s, key}] (Map3DFall; key: the duel slot it fell from)
+var _bodies: Array[Map3DFall.Body] = []  ## the fallen
 var _losses: Dictionary = {}  ## code -> how many losses it has shown
 
 
@@ -36,13 +36,13 @@ func fall(child: Map3DPiece, art: Dictionary, tune: Dictionary, key: String) -> 
 	Map3DClipChain.stop(anim)
 	anim.speed_scale = 1.0
 	Map3DAnimator.play_at(anim, clip, float(row["blend_s"]), 0.0)
-	_bodies.append({"child": child, "t": 0.0, "clip_s": anim.get_animation(clip).length, "key": key})
+	_bodies.append(Map3DFall.Body.new(child, anim.get_animation(clip).length, key))
 	return true
 
 
 func fade(delta: float, running: bool, tune: Dictionary) -> void:
-	for body: Dictionary in _bodies.duplicate():
-		var child: Map3DPiece = body["child"]
+	for body: Map3DFall.Body in _bodies.duplicate():
+		var child := body.child
 		if not is_instance_valid(child.build.node):
 			_bodies.erase(body)  # freed with its piece
 			continue
@@ -50,7 +50,7 @@ func fade(delta: float, running: bool, tune: Dictionary) -> void:
 		if not running:
 			continue
 		Map3DFall.age(body, delta, tune)  # its clock; one shot down holds back the man walking up
-		var a := Map3DFall.alpha(float(body["t"]) - float(body["clip_s"]), float(tune["fall_hold"]), float(tune["fall_fade"]))
+		var a := Map3DFall.alpha(body.t - body.clip_s, float(tune["fall_hold"]), float(tune["fall_fade"]))
 		Map3DCourierRide.fade(child.build.node, a)
 		if a <= 0.0:
 			child.build.node.queue_free()
@@ -61,14 +61,12 @@ func fade(delta: float, running: bool, tune: Dictionary) -> void:
 ## (his walk kept at its start, so the pair's turn waits): he sets off once it
 ## lies, and no sooner than arrives as it is gone (its hold + fade after the
 ## clip, less his paced walk's seconds).
-func wait_for_bodies(figs: Array, tune: Dictionary) -> void:
-	for f: Dictionary in figs:
-		var child: Map3DPiece = f["child"]
-		var walk := child.figure.walk
-		if not child.figure.steps.step_up or walk == null:
+func wait_for_bodies(figs: Array[Map3DDuellist], tune: Dictionary) -> void:
+	for f in figs:
+		var walk := f.child.figure.walk
+		if not f.child.figure.steps.step_up or walk == null:
 			continue
-		for body: Dictionary in _bodies:
-			var clip_s := float(body["clip_s"])
-			if String(body["key"]) == String(f["key"]) and float(body["t"]) \
-					< maxf(clip_s, clip_s + float(tune["fall_hold"]) + float(tune["fall_fade"]) - walk.s):
-				walk.t0 = (f["piece"] as Map3DPiece).battle.clock
+		for body in _bodies:
+			if body.key == f.key and body.t < maxf(body.clip_s, body.clip_s \
+					+ float(tune["fall_hold"]) + float(tune["fall_fade"]) - walk.s):
+				walk.t0 = f.piece.battle.clock

@@ -69,9 +69,9 @@ func _fight(scrum: bool) -> void:
 				_place(code, pieces[code])
 		for code: String in driver.run(Map3DDuelDriver.gather(ctx, ctx.game, pieces), DT, true, tune):
 			_place(code, pieces[code])
-		for hit: Dictionary in driver.take_impacts():
+		for hit: Map3DDuelBout.Blow in driver.take_impacts():
 			blows += 1
-			strikes[String((hit["striker"]["anim"] as AnimationPlayer).current_animation)] = true
+			strikes[String(hit.striker.anim.current_animation)] = true
 		for i in figures.size():
 			var child: Map3DPiece = figures[i]
 			var anim: AnimationPlayer = child.build.anims[0]

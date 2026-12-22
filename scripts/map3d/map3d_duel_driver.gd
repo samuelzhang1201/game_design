@@ -7,20 +7,19 @@ extends RefCounted
 ## (Map3DImpactBursts), the struck one plays its HIT or BLOCK where it stands and the contact is told (`take_impacts`); the archers' arrows fly in `volleys`. The driver keeps the pairs and the figures stepping or waiting
 ## and runs the frame; who pairs is Map3DDuelPairing's, a figure's steps and claims Map3DDuelPace's, a pair's turns Map3DDuelBout's, the fallen Map3DDuelFalls'.
 
-var _pairs: Dictionary = {}  ## "code:slot|code:slot" -> {figs, t, n, turn}
+var _pairs: Dictionary[String, Map3DDuelBout.Pair] = {}  ## by "code:slot|code:slot"
 var falls := Map3DDuelFalls.new()  ## the fallen bodies and the losses shown (Map3DDuelFalls)
-var _stepping: Array = []  ## released figures walking back to their saved point, handed back on arrival
-var _waiting: Dictionary = {}  ## key -> figure: front figures left unpaired, guarding toward a foe
-var _impacts: Array = []  ## this frame's contacts, [{kind, at, striker, struck}] (take_impacts)
+var _stepping: Array[Map3DDuellist] = []  ## released figures walking back to their saved point, handed back on arrival
+var _waiting: Dictionary[String, Map3DDuellist] = {}  ## by key: front figures left unpaired, guarding toward a foe
+var _impacts: Array[Map3DDuelBout.Blow] = []  ## this frame's contacts (take_impacts)
 var bursts: Map3DImpactBursts  ## the meeting-point bursts; made by `step` on first use (none in a bare run)
 var scrum := Map3DDuelScrum.new()  ## the mixed fight's areas and points
 var sound := Map3DUnitSound.new()  ## the blows' clash and thud, sounded from `step`
 var volleys := Map3DVolleys.new()  ## the archers' drawn arrows, flown from `step`
 
 
-## The contacts of the last frame run, each {"kind": "HIT"|"BLOCK", "at": Vector3,
-## "striker": figure, "struck": figure}; drained (the unit sounds play them).
-func take_impacts() -> Array:
+## The blows that met in the last frame run; drained (the unit sounds play them).
+func take_impacts() -> Array[Map3DDuelBout.Blow]:
 	var out := _impacts
 	_impacts = []
 	return out
@@ -35,16 +34,16 @@ func scrum_lanes(id: int) -> Array: return scrum.lanes_of(id)  ## battle `id`'s 
 
 
 func pair_time(key: String) -> float:
-	return float(_pairs.get(key, {}).get("t", 0.0))
+	return _pairs[key].t if _pairs.has(key) else 0.0
 
 
 ## The slots of `code` now in a duel.
 func paired_slots(code: String) -> Array[int]:
 	var out: Array[int] = []
-	for p: Dictionary in _pairs.values():
-		for f: Dictionary in p["figs"]:
-			if String(f["code"]) == code:
-				out.append(int(f["slot"]))
+	for p: Map3DDuelBout.Pair in _pairs.values():
+		for f in p.figs:
+			if f.code == code:
+				out.append(f.slot)
 	return out
 
 
@@ -87,17 +86,17 @@ func plan_falls(code: String, removed: Array, kept: Array) -> Array:
 ## man shot down outside a duel is struck by an arrow as he falls.
 func fall(child: Map3DPiece, art: Dictionary, tune: Dictionary) -> void:
 	var key := ""
-	for p: Dictionary in _pairs.values():
-		for f: Dictionary in p["figs"]:
-			if is_same(f["child"], child):
-				key = String(f["key"])
+	for p: Map3DDuelBout.Pair in _pairs.values():
+		for f in p.figs:
+			if is_same(f.child, child):
+				key = f.key
 	if falls.fall(child, art, tune, key) and key == "":
 		volleys.pierce(child)
 
-## Each battle's figures that can duel, by side ("a" = its attacking side), in battle id order: under the scrum
+## Each battle's figures that can duel, in battle id order: under the scrum
 ## (`map3d_melee_scrum`) both ranks, else the front; only a unit in its `fight` phase (BattlePresentation.unit_phase).
-static func gather(ctx: Map3DContext, game: Map3DGameView, pieces: Dictionary) -> Array:
-	var by_id: Dictionary = {}
+static func gather(ctx: Map3DContext, game: Map3DGameView, pieces: Dictionary) -> Array[Map3DDuelPairing.Fight]:
+	var by_id: Dictionary[int, Map3DDuelPairing.Fight] = {}
 	var scrum_on := ctx.repo.bal("map3d_melee_scrum") > 0.0
 	for code: String in pieces:
 		var piece: Map3DPiece = pieces[code]
@@ -109,102 +108,108 @@ static func gather(ctx: Map3DContext, game: Map3DGameView, pieces: Dictionary) -
 		var id := int(battle.get("id", 0))  # a hand-built battle may carry none
 		Map3DBattleGroups.line_at(piece, Map3DDuelScrum.line_back(ctx, game, battle, code))
 		if not by_id.has(id):
-			by_id[id] = {"id": id, "rounds": int(battle["rounds"]), "across": Vector2.ZERO, "across_code": "", "a": [], "b": [], "scrum": scrum_on}
-		if code in battle["att"] and (by_id[id]["across_code"] == "" or code < by_id[id]["across_code"]):
+			by_id[id] = Map3DDuelPairing.Fight.new()
+			by_id[id].id = id
+			by_id[id].rounds = int(battle["rounds"])
+			by_id[id].scrum = scrum_on
+		var fight := by_id[id]
+		var attacks: bool = code in battle["att"]
+		if attacks and (fight.across_code == "" or code < fight.across_code):
 			var heading := WarFront.facing_vector(piece.battle.facing_deg)  # the attackers' front, whatever the pieces' order
-			by_id[id]["across"] = Vector2(-heading.y, heading.x)
-			by_id[id]["across_code"] = code
+			fight.across = Vector2(-heading.y, heading.x)
+			fight.across_code = code
 		var art: Dictionary = ctx.repo.army_art.get(piece.build.model, {})
 		for group: Map3DPiece.Group in piece.battle.groups:
 			var child := group.figure
 			if (not scrum_on and group.role != "front") or child.build.anims.is_empty() \
 					or not can_duel(child, art, child.build.anims[0]):
 				continue
-			by_id[id]["a" if code in battle["att"] else "b"].append({"key": "%s:%d" % [code, group.slot],
-				"code": code, "slot": group.slot, "anim": child.build.anims[0], "child": child, "art": art, "piece": piece,
-				"rank": group.role,
-				"xz": Map3DBattleGroups.stand_xz(ctx, piece, group),
-				"h": child.build.height_m * child.build.node.global_basis.get_scale().y})
-	var ids := by_id.keys()
-	ids.sort()
-	return ids.map(func(id: int) -> Dictionary: return by_id[id])
+			var f := Map3DDuellist.new(code, group.slot)
+			f.child = child
+			f.anim = child.build.anims[0]
+			f.piece = piece
+			f.art = art
+			f.xz = Map3DBattleGroups.stand_xz(ctx, piece, group)
+			f.h = child.build.height_m * child.build.node.global_basis.get_scale().y
+			fight.side("a" if attacks else "b").append(f)
+	by_id.sort()
+	return by_id.values()
 
 
 ## One frame of every duel; the codes whose pieces must be placed again (a figure stepped in or out).
-func run(battles: Array, delta: float, running: bool, tune: Dictionary) -> Array:
+func run(fights: Array[Map3DDuelPairing.Fight], delta: float, running: bool, tune: Dictionary) -> Array:
 	var placed: Dictionary = {}
 	_impacts.clear()
-	var due := scrum.passes_due(battles, delta if running else 0.0, tune)
-	var frame := Map3DDuelPairing.pair_up(battles, _pairs, scrum, due, tune)
-	var wanted: Dictionary = frame["wanted"]
-	var waiting: Dictionary = frame["waiting"]
+	var due := scrum.passes_due(fights, delta if running else 0.0, tune)
+	var frame := Map3DDuelPairing.pair_up(fights, _pairs, scrum, due, tune)
+	var wanted := frame.wanted
+	var waiting := frame.waiting
 	for key: String in _pairs.keys():
 		if not wanted.has(key):
-			for f: Dictionary in _pairs[key]["figs"]:
-				if waiting.has(f["key"]) and is_instance_valid(f["anim"]) and (f["anim"] as AnimationPlayer).has_meta("duel"):
-					if f.has("scrum"): Map3DDuelMelee.reach(f["child"], Vector2.ZERO)  # in the scrum it steps back off its reach to its point and waits
+			for f in _pairs[key].figs:
+				if waiting.has(f.key) and is_instance_valid(f.anim) and f.anim.has_meta("duel"):
+					if f.scrum >= 0: Map3DDuelMelee.reach(f.child, Vector2.ZERO)  # in the scrum it steps back off its reach to its point and waits
 					else: Map3DDuelMelee.unstep(f)  # its partner gone: it steps back and waits
-					placed[f["code"]] = true
+					placed[f.code] = true
 				elif Map3DDuelPace.release(f):
-					placed[f["code"]] = true
+					placed[f.code] = true
 					_stepping.append(f)
 			_pairs.erase(key)
-	var kept := func(f: Dictionary) -> bool:  # by its figure, not its key (a fall swap gives it another row)
-		return waiting.values().any(func(w: Dictionary) -> bool: return is_same(w["f"]["anim"], f["anim"])) \
-			or wanted.values().any(func(pair: Array) -> bool: return pair.any(func(g: Dictionary) -> bool: return is_same(g["anim"], f["anim"])))
-	for key: String in _waiting:
-		var f: Dictionary = _waiting[key]
+	var kept := func(f: Map3DDuellist) -> bool:  # by its figure, not its key (a fall swap gives it another row)
+		return waiting.values().any(func(w: Map3DDuellist) -> bool: return is_same(w.anim, f.anim)) \
+			or wanted.values().any(func(pair: Array) -> bool: return pair.any(func(g: Map3DDuellist) -> bool: return is_same(g.anim, f.anim)))
+	for f: Map3DDuellist in _waiting.values():
 		if not kept.call(f) and Map3DDuelPace.release(f):
-			placed[f["code"]] = true
+			placed[f.code] = true
 			_stepping.append(f)
-	_waiting = {}
-	for key: String in waiting:
-		var f: Dictionary = waiting[key]["f"]
-		_waiting[key] = f
-		var was_stepping := _stepping.any(func(w: Dictionary) -> bool: return is_same(w["anim"], f["anim"]))
-		if was_stepping or not (f["anim"] as AnimationPlayer).has_meta("duel"):
-			_stepping = _stepping.filter(func(w: Dictionary) -> bool: return not is_same(w["anim"], f["anim"]))
+	_waiting = waiting
+	for f: Map3DDuellist in waiting.values():
+		var was_stepping := _stepping.any(func(w: Map3DDuellist) -> bool: return is_same(w.anim, f.anim))
+		if was_stepping or not f.anim.has_meta("duel"):
+			_stepping = _stepping.filter(func(w: Map3DDuellist) -> bool: return not is_same(w.anim, f.anim))
 			Map3DDuelPace.claim(f, tune)
-		if scrum.aim(f, waiting[key]["foes"], tune) if f.has("scrum") else Map3DDuelMelee.face(f, waiting[key]["foes"]):
-			placed[f["code"]] = true
+		var foes: Array[Map3DDuellist] = frame.foes[f.key]
+		if scrum.aim(f, foes, tune) if f.scrum >= 0 else Map3DDuelMelee.face(f, foes):
+			placed[f.code] = true
 		if not Map3DDuelPace.pace(f, delta, running, tune):  # it turns (or steps back) paced; standing, it keeps the clock
-			(f["anim"] as AnimationPlayer).speed_scale = 1.0 if running else 0.0
+			f.anim.speed_scale = 1.0 if running else 0.0
 	for key: String in wanted:
-		var figs: Array = wanted[key]
+		var figs: Array[Map3DDuellist] = wanted[key]
 		if not _pairs.has(key):
 			# each pair opens after its own hashed guard, so a front never strikes in unison
-			_pairs[key] = {"figs": figs, "t": -Map3DMarchLag.unit(key + "|open") * float(tune["open_max"]), "n": 0}
-			for f: Dictionary in figs:
+			_pairs[key] = Map3DDuelBout.Pair.new(figs, -Map3DMarchLag.unit(key + "|open") * float(tune["open_max"]))
+			for f in figs:
 				Map3DDuelPace.claim(f, tune)
 			Map3DDuelBout.begin(_pairs[key], key, tune)
-		for f: Dictionary in figs:  # a paired figure never walks back on its own
-			_stepping = _stepping.filter(func(w: Dictionary) -> bool: return not is_same(w["anim"], f["anim"]))
-		var was: Array = _pairs[key]["figs"]
-		_pairs[key]["figs"] = figs
-		Map3DDuelMelee.follow(_pairs[key])
-		if figs.any(func(f: Dictionary) -> bool: return not (f["anim"] as AnimationPlayer).has_meta("duel")) \
-				or not is_same(was[0]["anim"], figs[0]["anim"]) or not is_same(was[1]["anim"], figs[1]["anim"]):
-			for f: Dictionary in figs:  # a figure built again, or another in its row (a fall): claimed, the turn restarted on it
+		var pair := _pairs[key]
+		for f in figs:  # a paired figure never walks back on its own
+			_stepping = _stepping.filter(func(w: Map3DDuellist) -> bool: return not is_same(w.anim, f.anim))
+		var was := pair.figs
+		pair.figs = figs
+		Map3DDuelMelee.follow(pair)
+		if figs.any(func(f: Map3DDuellist) -> bool: return not f.anim.has_meta("duel")) \
+				or not is_same(was[0].anim, figs[0].anim) or not is_same(was[1].anim, figs[1].anim):
+			for f in figs:  # a figure built again, or another in its row (a fall): claimed, the turn restarted on it
 				Map3DDuelPace.claim(f, tune)
-			_pairs[key]["t"] = 0.0
-			_pairs[key].erase("hold")
-			Map3DDuelBout.begin(_pairs[key], key, tune)
+			pair.t = 0.0
+			pair.hold = 0.0
+			Map3DDuelBout.begin(pair, key, tune)
 		falls.wait_for_bodies(figs, tune)
-		if scrum.aim_pair(figs, tune) if figs[0].has("scrum") else Map3DDuelPace.aim(figs, tune):
-			placed[figs[0]["code"]] = true
-			placed[figs[1]["code"]] = true
+		if scrum.aim_pair(figs, tune) if figs[0].scrum >= 0 else Map3DDuelPace.aim(figs, tune):
+			placed[figs[0].code] = true
+			placed[figs[1].code] = true
 	for key: String in _pairs:
 		for code: String in Map3DDuelBout.advance(_pairs[key], key, delta, running, tune, _impacts, bursts, sound.swings):
 			placed[code] = true
-	for f: Dictionary in _stepping.duplicate():
-		if not is_instance_valid(f["anim"]):
+	for f: Map3DDuellist in _stepping.duplicate():
+		if not is_instance_valid(f.anim):
 			_stepping.erase(f)  # freed with its piece
 		elif not Map3DDuelPace.pace(f, delta, running, tune):
 			_stepping.erase(f)
-			(f["child"] as Map3DPiece).figure.steps.has_paced_at = false  # what it walks off the duel is not `Map3DDuelPace.pace`'s
-			Map3DDuelPace.hand_back(f, tune)
+			f.child.figure.steps.has_paced_at = false  # what it walks off the duel is not `Map3DDuelPace.pace`'s
+			Map3DDuelPace.hand_back(f.anim, f.piece, f.key, tune)
 	falls.fade(delta, running, tune)
-	scrum.keep(battles.map(func(b: Dictionary) -> int: return int(b["id"])))
+	scrum.keep(fights.map(func(fight: Map3DDuelPairing.Fight) -> int: return fight.id))
 	return placed.keys()
 
 
