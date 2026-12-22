@@ -5194,7 +5194,7 @@ msgid "data.chapter_choice.c0_31q.leave_it.effects.0"
 msgstr "送来的报告又被收了回去"
 
 msgid "data.chapter_choice.c0_31q.leave_it.label"
-msgstr "叔叔同侄女说几句话，也是常事"
+msgstr "伯父同侄女说几句话，也是常事"
 
 msgid "data.chapter_choice.c0_31q.watch.effects.0"
 msgstr "监视公爵和公主"
