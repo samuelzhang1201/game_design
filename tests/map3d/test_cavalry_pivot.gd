@@ -1,7 +1,7 @@
 extends GutTest
 ## LOCO-CAVALRY-PIVOT-SOLVER: native endpoint regression first.
 ## This file is not a complete acceptance result until the remaining domain,
-## multi-chain contact, affine, limits and continuity cases are implemented.
+## multi-chain contact, affine and continuity cases are implemented.
 ## Native facts: source blend SHA256 254de0fd87286f654bcf50917a8db004e9f7413a4c416903c4e00c10961fc700.
 ## Bind facts: installed GLB SHA256 545a6b66052a780c03c83eb476fea8853ce53d98d03c681bbb58dfdf0b0dd916.
 ## Local matrices are source Z-up, with explicit positive-pack-RIGHT axis -Z.
@@ -35,38 +35,14 @@ func _native_case() -> Dictionary:
 		native[row.name] = _matrix(row.native)
 	var chains: Dictionary = {}
 	for side: String in ["L", "R"]:
-		chains["FrontHoof." + side] = _chain([
+		chains["FrontHoof." + side] = {"bones": [
 			"FrontScapula." + side, "FrontUpperArm." + side,
-			"FrontForearm." + side, "FrontCannon." + side, "FrontHoof." + side], bones)
-		chains["HindHoof." + side] = _chain([
+			"FrontForearm." + side, "FrontCannon." + side, "FrontHoof." + side]}
+		chains["HindHoof." + side] = {"bones": [
 			"HindThigh." + side, "HindShin." + side,
-			"HindCannon." + side, "HindHoof." + side], bones)
+			"HindCannon." + side, "HindHoof." + side]}
 	return {"rest": {"version": 1, "turn_axis": Vector3(0, 0, -1),
 		"bones": bones, "chains": chains}, "native": native}
-
-
-func _chain(names: Array, bones: Array) -> Dictionary:
-	var globals: Dictionary = {}
-	for row: Dictionary in bones:
-		globals[row.name] = row.bind if row.parent == "" else globals[row.parent] * row.bind
-	var rotation_limits: Array = []
-	for _name: String in names:
-		rotation_limits.append(PI)
-	var bend_limits: Array = []
-	var bend_normals: Array = []
-	var parent: String = ""
-	for row: Dictionary in bones:
-		if row.name == names[0]:
-			parent = row.parent
-	var parent_basis: Basis = globals[parent].basis
-	for i: int in range(1, names.size() - 1):
-		var previous: Vector3 = globals[names[i - 1]].origin
-		var joint: Vector3 = globals[names[i]].origin
-		var next: Vector3 = globals[names[i + 1]].origin
-		bend_limits.append(Vector2(-PI, PI))
-		bend_normals.append((parent_basis.inverse() * (joint - previous).cross(next - joint)).normalized())
-	return {"bones": names, "rotation_limits": rotation_limits,
-		"bend_limits": bend_limits, "bend_normals": bend_normals}
 
 
 func _globals(rest: Dictionary, locals: Dictionary) -> Dictionary:
@@ -174,7 +150,7 @@ func _synthetic_case() -> Dictionary:
 				var origin: Vector3 = points[i] if i == 0 else points[i] - points[i - 1]
 				var tail: Vector3 = Vector3(0, -0.2, 0) if i == names.size() - 1 else points[i + 1] - points[i]
 				bones.append(_simple_bone(names[i], parent, origin, tail))
-			chains[names[-1]] = _chain(names, bones)
+			chains[names[-1]] = {"bones": names}
 	var native: Dictionary = {}
 	for bone: Dictionary in bones:
 		native[bone.name] = bone.bind
@@ -507,7 +483,7 @@ func test_raw_unknown_nonfinite_singular_timing_sign_and_rest_laundering_reject_
 	_assert_rejected(rest, pose, op, bad_contacts, "FrontHoof.L:contact_partition")
 
 
-func test_impossible_intermediate_contact_and_joint_limits_never_leak_partial_pose() -> void:
+func test_impossible_intermediate_contact_never_leak_partial_pose() -> void:
 	var fixture: Dictionary = _synthetic_case()
 	var rest: Dictionary = fixture.rest
 	var contacts: Dictionary = _contacts(rest, fixture.native, 90.0)
@@ -520,10 +496,6 @@ func test_impossible_intermediate_contact_and_joint_limits_never_leak_partial_po
 	contacts["FrontHoof.R"].segments = [_segment(0.0, 0.5, original.from, target),
 		_segment(0.5, 1.0, target, original.to)]
 	_assert_rejected(rest, _pose(fixture.native), _operation(90.0, 0.5), contacts, "FrontHoof.R:constraints_not_solved")
-	contacts = _contacts(rest, fixture.native, 90.0)
-	for chain: Dictionary in rest.chains.values():
-		chain.rotation_limits.fill(0.0)
-	_assert_rejected(rest, _pose(fixture.native), _operation(90.0, 0.5), contacts, "FrontHoof.L:constraints_not_solved")
 
 
 func test_identical_phase_is_deterministic_under_fps_partitions_without_input_mutation() -> void:
@@ -644,27 +616,6 @@ func test_stance_swing_C1_and_continuous_joint_bend_planes() -> void:
 	_assert_rejected(rest, _pose(fixture.native), _operation(30.0, 0.5), bad, "FrontHoof.L:contact_C1_boundary")
 
 
-func test_canonical_float32_signed_pi_limits_accept_without_expanding_the_vector_domain() -> void:
-	# Vector2 components round PI to 3.141592741012573; scalar PI is double.
-	# Rejecting that canonical vector blocked every positive fixture before IK.
-	var fixture: Dictionary = _synthetic_case()
-	var rest: Dictionary = fixture.rest
-	var pose: Dictionary = _pose(fixture.native)
-	var op: Dictionary = _operation(0.0, 0.5)
-	var contacts: Dictionary = _contacts(rest, fixture.native, 0.0)
-	var result: Dictionary = _sample(rest, pose, op, contacts)
-	assert_true(result.ok, "Canonical signed PI Vector2 must be valid: " + str(result.diagnostics))
-	if result.ok:
-		assert_eq(result.locals, fixture.native)
-	for outside: Vector2 in [Vector2(-PI - 0.000001, PI), Vector2(-PI, PI + 0.000001)]:
-		var bad: Dictionary = rest.duplicate(true)
-		bad.chains["FrontHoof.L"].bend_limits[0] = outside
-		var rejected: Dictionary = _sample(bad, pose, op, contacts)
-		assert_false(rejected.ok)
-		assert_eq(rejected.locals, {})
-		assert_eq(rejected.diagnostics.reason, "bend_limit", "Still reject values outside the canonical Vector2 domain")
-
-
 func _freeze_bind_globals(bones: Array) -> void:
 	# Fixture authoring only, called before inputs are frozen; never in sample.
 	var globals: Dictionary = {}
@@ -719,9 +670,6 @@ func test_cycles_nearly_unit_axis_and_explicit_schema_negatives_have_specific_re
 	var rounded_result: Dictionary = _sample(rounded_unit, pose, op, contacts)
 	assert_true(rounded_result.ok, "A representable normalized non-axis vector remains valid: " + str(rounded_result.diagnostics))
 	bad = rest.duplicate(true)
-	bad.chains["FrontHoof.L"].bend_normals[0] *= 1.000009
-	_assert_rejected(bad, pose, op, contacts, "bend_limit")
-	bad = rest.duplicate(true)
 	bad.chains["FrontHoof.L"]["unknown"] = 0.0
 	_assert_rejected(bad, pose, op, contacts, "chain_schema")
 	bad = rest.duplicate(true)
@@ -737,9 +685,6 @@ func test_cycles_nearly_unit_axis_and_explicit_schema_negatives_have_specific_re
 	bad_contacts["FrontHoof.L"].segments[0].mode = "stance"
 	bad_contacts["FrontHoof.L"].segments[0].to.origin += Vector3(0.1, 0, 0)
 	_assert_rejected(rest, pose, op, bad_contacts, "FrontHoof.L:stance_not_constant")
-	bad = rest.duplicate(true)
-	bad.chains["FrontHoof.L"].bend_limits[0] = Vector2(0.1, 0.2)
-	_assert_rejected(bad, pose, op, contacts, "FrontHoof.L:native_joint_limits")
 
 
 func test_swing_C1_preserves_declared_nonparallel_angular_derivatives_in_full_contact_frame() -> void:

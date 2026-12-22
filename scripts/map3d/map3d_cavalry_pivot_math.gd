@@ -180,29 +180,6 @@ static func _chain_fk(names: Array, locals: Dictionary, frame: Transform3D = Tra
 	return globals
 
 
-static func _limits(rest: Dictionary, chain: Dictionary, locals: Dictionary) -> bool:
-	var globals: Array[Transform3D] = _chain_fk(chain.bones, locals)
-	for i: int in chain.bones.size():
-		var name: String = chain.bones[i]
-		var native_rotation: Dictionary = _polar(locals[name].basis)
-		var bind_rotation: Dictionary = _polar(bone_named(rest.bones, name).bind.basis)
-		if not native_rotation.ok or not bind_rotation.ok or _rotation_vector(native_rotation.rotation * bind_rotation.rotation.transposed(), rest.turn_axis).length() > chain.rotation_limits[i] + EPS:
-			return false
-	var heads: Array[Vector3] = []
-	for i: int in chain.bones.size():
-		heads.append(globals[i] * bone_named(rest.bones, chain.bones[i]).head)
-	for i: int in chain.bend_limits.size():
-		var a: Vector3 = heads[i + 1] - heads[i]
-		var b: Vector3 = heads[i + 2] - heads[i + 1]
-		var cross: Vector3 = a.cross(b)
-		var angle: float = atan2(cross.length(), a.dot(b))
-		if cross.dot(chain.bend_normals[i]) < 0.0:
-			angle = -angle
-		if angle < chain.bend_limits[i].x - EPS or angle > chain.bend_limits[i].y + EPS:
-			return false
-	return true
-
-
 static func _head_errors(rest: Dictionary, chain: Dictionary, native: Dictionary, locals: Dictionary, globals: Array[Transform3D], frame: Transform3D) -> Array[Vector3]:
 	var local_errors: Array[Vector3] = []
 	var world_errors: Array[Vector3] = []
@@ -322,8 +299,6 @@ static func solve_chain(rest: Dictionary, chain: Dictionary, native: Dictionary,
 		corrections[name] = Quaternion.IDENTITY
 	# Match final native FK multiplication order and fixed-ground contact units.
 	var globals: Array[Transform3D] = _chain_fk(chain.bones, locals, frame)
-	if not _limits(rest, chain, locals):
-		return {"ok": false, "reason": "native_joint_limits", "iterations": 0}
 	var damping: float = 0.00001
 	var attempts: int = 0
 	for iteration: int in 96:
@@ -386,7 +361,7 @@ static func solve_chain(rest: Dictionary, chain: Dictionary, native: Dictionary,
 			var proposed: Array[Transform3D] = _chain_fk(chain.bones, candidate, frame)
 			var proposed_contact: Transform3D = turn * proposed[-1] * offset
 			var proposed_heads: Array[Vector3] = _head_errors(rest, chain, native, candidate, proposed, frame)
-			if all_finite(proposed) and all_finite(proposed_contact) and is_affine(proposed_contact) and _norm_squared(_residual(proposed_contact, target, proposed_heads)) < score and _limits(rest, chain, candidate):
+			if all_finite(proposed) and all_finite(proposed_contact) and is_affine(proposed_contact) and _norm_squared(_residual(proposed_contact, target, proposed_heads)) < score:
 				locals = candidate
 				corrections = candidate_corrections
 				globals = proposed

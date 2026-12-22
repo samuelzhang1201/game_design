@@ -182,25 +182,9 @@ static func rest_of(skeleton: Skeleton3D, skin: Skin, landmarks: Dictionary) -> 
 		var bind_xf: Transform3D = binds[name] if parent < 0 else binds[parent_name].affine_inverse() * binds[name]
 		bones.append({"name": name, "parent": parent_name, "bind": bind_xf, "bind_global": binds[name],
 			"head": mark.head, "tail": mark.tail})
-	var bind_locals: Dictionary = {}
-	for bone: Dictionary in bones:
-		bind_locals[bone.name] = bone.bind
-	var globals: Dictionary = _Math.fk(bones, bind_locals)
 	var chains: Dictionary = {}
 	for hoof: String in HOOVES:
-		var names: Array = _chain_names(hoof)
-		var parent: String = _Math.bone_named(bones, names[0]).parent
-		var normals: Array = []
-		var bends: Array = []
-		var limits: Array = []
-		for name: String in names:
-			limits.append(PI)  # no anatomical limit is claimed
-		for i: int in range(1, names.size() - 1):
-			bends.append(Vector2(-PI, PI))
-			var a: Vector3 = globals[names[i]].origin - globals[names[i - 1]].origin
-			var b: Vector3 = globals[names[i + 1]].origin - globals[names[i]].origin
-			normals.append((globals[parent].basis.inverse() * a.cross(b)).normalized())
-		chains[hoof] = {"bones": names, "rotation_limits": limits, "bend_limits": bends, "bend_normals": normals}
+		chains[hoof] = {"bones": _chain_names(hoof)}
 	return {"version": 1, "turn_axis": TURN_AXIS, "bones": bones, "chains": chains}
 
 
