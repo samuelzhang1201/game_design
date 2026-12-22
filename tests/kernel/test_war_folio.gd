@@ -345,7 +345,7 @@ func test_the_brief_counts_heads_by_arm_and_the_fit() -> void:
 	var heads := ArmySystem.headcount(repo, reg)
 	var rows := _brief_rows(code)
 	assert_eq(rows["Under arms"], WarRoom.group(heads), "no wounded: the bare figure")
-	for a: Dictionary in WarFolio.arms_of(repo, code):
+	for a: Dictionary in WarFolio.arms_of(repo, state, code):
 		var label := String((repo.resource_icons.get(String(a["arm"]), {}) as Dictionary).get("label", ""))
 		assert_true(rows["Arms"].contains("%s %s" % [label, WarRoom.group(int(a["heads"]))]), String(a["arm"]))
 	ArmySystem.ensure(repo, state)
