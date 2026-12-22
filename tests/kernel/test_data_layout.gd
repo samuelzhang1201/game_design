@@ -1,7 +1,10 @@
 extends GutTest
 ## The data folders: data/tables.csv
-## and the disk agree, a balance key lives in one file, the kernel reads no
-## screen's key, and no code names a table by a path the index does not give.
+## and the disk agree, a balance key lives in one file, and the kernel reads no
+## screen's key. The paths that code, comments and documents name are checked by
+## tools/check_doc_links.py.
+
+const SourceCode := preload("res://tests/source_code.gd")
 
 const DATA := "res://data"
 ## Keys under screens/ that the kernel's own look helpers (map and manor
@@ -15,8 +18,6 @@ const ENGINE_LOOK_KEYS := [
 	"map_relief_strength", "map_terrain_blend", "province_card_max_towns",
 	"ui_war_table",
 ]
-const CODE_DIRS := ["res://scripts", "res://tools", "res://tests"]
-const CODE_EXTS := ["gd", "gdshader", "py", "sh"]
 
 func _index() -> Dictionary:
 	var out := {}
@@ -75,7 +76,7 @@ func test_no_balance_key_repeats() -> void:
 func _engine_source() -> String:
 	var parts: PackedStringArray = []
 	for p in _walk("res://scripts/kernel", ["gd"]):
-		parts.append(FileAccess.get_file_as_string("res://scripts/kernel/" + p))
+		parts.append(SourceCode.of("res://scripts/kernel/" + p))
 	return "\n".join(parts)
 
 func test_engine_reads_no_screen_key() -> void:
@@ -98,34 +99,3 @@ func test_engine_reads_no_screen_key() -> void:
 				leaks.append("%s (%s/balance.csv)" % [key, folder])
 	assert_true(leaks.is_empty(),
 		"the engine reads screen keys; move each to its gameplay folder or list it in ENGINE_LOOK_KEYS:\n" + "\n".join(leaks))
-
-## Every `data/<…>/<table>.csv` a file names must be the indexed path, and no
-## file may name the old flat balance file at the data root.
-func _stale_paths(root: String, rel_paths: Array[String], index: Dictionary) -> Array[String]:
-	var rx := RegEx.create_from_string("\\bdata/((?:[a-z0-9_]+/)*)([a-z0-9_]+)\\.csv")
-	var out: Array[String] = []
-	for rel in rel_paths:
-		var text := FileAccess.get_file_as_string(root + "/" + rel)
-		for m in rx.search_all(text):
-			var folder := m.get_string(1).trim_suffix("/")
-			var table := m.get_string(2)
-			if table == "balance" and folder == "":
-				out.append("%s/%s: %s" % [root, rel, m.get_string()])
-			elif index.has(table) and folder != index[table]:
-				out.append("%s/%s: %s (indexed in %s/)" % [root, rel, m.get_string(), index[table]])
-	return out
-
-func test_no_flat_data_paths_remain_in_code() -> void:
-	var index := _index()
-	var stale: Array[String] = []
-	for root in CODE_DIRS:
-		var files := _walk(root, CODE_EXTS).filter(func(p: String) -> bool: return not p.begins_with("fixtures/"))
-		stale.append_array(_stale_paths(root, files, index))
-	assert_true(stale.is_empty(), "\n".join(stale))
-
-## The root guide and the design documents say where a table is.
-func test_no_flat_data_paths_remain_in_guides() -> void:
-	var index := _index()
-	var stale := _stale_paths("res:/", ["CLAUDE.md"], index)
-	stale.append_array(_stale_paths("res://docs/design", _walk("res://docs/design", ["md"]), index))
-	assert_true(stale.is_empty(), "\n".join(stale))

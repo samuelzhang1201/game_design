@@ -2,6 +2,7 @@ extends GutTest
 ## MilitaryCohort: the typed cohort reads and writes the same saved
 ## record, copies apart, and is written only by its owners.
 
+const SourceCode := preload("res://tests/source_code.gd")
 const Corpus := preload("res://tests/state_corpus.gd")
 
 ## The files that may write a cohort or the cohort table. Everyone else reads.
@@ -84,7 +85,7 @@ func test_no_one_edits_a_stored_cohort_in_place() -> void:
 		"military_cohorts(\\[[^\\]]+\\]|\\.[a-z_]+)\\.((" + FIELDS + ")\\s*(\\+|-)?=[^=]|(set_count|add_promise|clear_promises)\\()")
 	var found: Array[String] = []
 	for path: String in _scripts("res://scripts"):
-		var lines := FileAccess.get_file_as_string(path).split("\n")
+		var lines := SourceCode.of(path).split("\n")
 		for i: int in lines.size():
 			if in_place.search(lines[i]) != null:
 				found.append("%s:%d" % [path, i + 1])
@@ -100,7 +101,7 @@ func test_only_the_owners_write_cohorts() -> void:
 	for path: String in _scripts("res://scripts"):
 		if path in OWNERS:
 			continue
-		var text := FileAccess.get_file_as_string(path)
+		var text := SourceCode.of(path)
 		var names := {}
 		for m: RegExMatch in typed.search_all(text):
 			names[m.get_string(1) if m.get_string(1) != "" else m.get_string(2)] = true

@@ -2,6 +2,7 @@ extends GutTest
 ## UnitRoster: the typed roster reads and writes the same saved
 ## record, copies apart, and is written only through its own methods.
 
+const SourceCode := preload("res://tests/source_code.gd")
 const Corpus := preload("res://tests/state_corpus.gd")
 
 ## The files that may add or drop a roster in the table.
@@ -94,7 +95,7 @@ func test_rosters_are_written_only_through_their_methods() -> void:
 	for path: String in _scripts("res://scripts"):
 		if path == "res://scripts/kernel/unit_roster.gd":
 			continue
-		var text := FileAccess.get_file_as_string(path)
+		var text := SourceCode.of(path)
 		var names := {}
 		for m: RegExMatch in typed.search_all(text):
 			names[m.get_string(1) if m.get_string(1) != "" else m.get_string(2)] = true

@@ -3,6 +3,8 @@ extends SessionTest
 ## campaign, a loaded one and a restart all start from the same clean kernel,
 ## whatever the reign before them left behind.
 
+const SourceCode := preload("res://tests/source_code.gd")
+
 const PATH := "user://test_game_lifecycle.json"
 
 
@@ -100,9 +102,8 @@ func test_no_script_assigns_a_read_only_game_property() -> void:
 				if not f.ends_with(".gd"):
 					continue
 				var n := 0
-				for line in FileAccess.get_file_as_string(dir + "/" + f).split("\n"):
+				for line in SourceCode.of(dir + "/" + f).split("\n"):
 					n += 1
-					var code := line.substr(0, line.find("#")) if line.find("#") >= 0 else line
-					if re.search(code) != null:
+					if re.search(line) != null:
 						offences.append("%s/%s:%d" % [dir, f, n])
 	assert_eq(offences, [], "use the kernel's commands, and session.clock.set_speed / set_resume_speed / set_day_progress")

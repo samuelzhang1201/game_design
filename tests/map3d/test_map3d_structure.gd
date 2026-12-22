@@ -6,6 +6,8 @@ extends GutTest
 ## piece is written by its writers only. Comments and
 ## strings are cut before the scan.
 
+const SourceCode := preload("res://tests/source_code.gd")
+
 const VIEW := "res://scripts/map3d/map3d_view.gd"
 const ORDER_VIEW := "res://scripts/map3d/map3d_order_view.gd"
 
@@ -22,18 +24,17 @@ static func _scripts_under(dir: String, out: PackedStringArray) -> void:
 			_scripts_under(dir + "/" + sub, out)
 
 
-## The source with its strings blanked and its comments cut.
+## The code with its strings blanked.
 static func _code(path: String) -> String:
-	var src := FileAccess.get_file_as_string(path)
+	var src := SourceCode.of(path)
 	src = RegEx.create_from_string("(?s)\"\"\".*?\"\"\"").sub(src, "\"\"", true)
-	src = RegEx.create_from_string("\"(?:[^\"\\\\\\n]|\\\\.)*\"").sub(src, "\"\"", true)
-	return RegEx.create_from_string("(?m)#.*$").sub(src, "", true)
+	return RegEx.create_from_string("\"(?:[^\"\\\\\\n]|\\\\.)*\"").sub(src, "\"\"", true)
 
 
 ## Names declared in `path` by `pattern` (one capture group).
 static func _names(path: String, pattern: String) -> PackedStringArray:
 	var out := PackedStringArray()
-	for m: RegExMatch in RegEx.create_from_string(pattern).search_all(FileAccess.get_file_as_string(path)):
+	for m: RegExMatch in RegEx.create_from_string(pattern).search_all(SourceCode.of(path)):
 		out.append(m.get_string(1))
 	return out
 
@@ -79,8 +80,7 @@ func test_no_script_calls_a_map_view_by_name() -> void:
 		+ "|".join(members) + ")\"")
 	var bad := PackedStringArray()
 	for path in _scripts():
-		var src := RegEx.create_from_string("(?m)#.*$").sub(FileAccess.get_file_as_string(path), "", true)
-		for m: RegExMatch in re.search_all(src):
+		for m: RegExMatch in re.search_all(SourceCode.of(path)):
 			bad.append("%s: %s" % [path, m.get_string(0)])
 	assert_eq(bad, PackedStringArray(), "the order menus and screens call the views typed")
 

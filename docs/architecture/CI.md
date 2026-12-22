@@ -28,14 +28,16 @@ A job that fails without naming a test, such as a crash or a deadline, is listed
 
 | Changed | Runs |
 |---|---|
-| UI, map, ledger, war room or model code | the categories its route names |
+| UI, map, ledger, war room or model code | the categories its route names, and `source-scan` |
 | Kernel, `data/`, assets, `RANDOM_EVENTS.md`, `game_story/`, anything unknown | every functional category |
-| A test, deleted ones included | its category |
+| A test, deleted ones included | its category, and `source-scan` |
 | Documents, the harness itself, a script or shader changed only in its comments, `tools/**/*.py` without a route | no GUT |
 
 Several changes run the union. A test file that no pattern matches fails the selector.
 
-A script or shader (`.gd`, `.gdshader`, `.gdshaderinc`, `.py`, `.sh`, YAML, TOML) counts as changed when its code differs from the base with comments and blank lines taken out, each file on its own. A Python docstring is a comment here; text in a GDScript string, such as a shader's source, is code. A test that reads the comments of a source file is therefore not run by such a change until the full run.
+A script or shader (`.gd`, `.gdshader`, `.gdshaderinc`, `.py`, `.sh`, YAML, TOML) counts as changed when its code differs from the base with comments and blank lines taken out, each file on its own. A Python docstring is a comment here; text in a GDScript string, such as a shader's source, is code.
+
+Some tests read scripts and shaders as text: the guards of the layers, the kernel's state, the words and the like. A change to any code can fail one, so `source-scan` runs them all, in one job, whenever code changes and the full set does not run already. Such a test reads a source file with `SourceCode.of(path)` (`tests/source_code.gd`), which takes the comments out; that is how the selector finds it, and why a change to comments alone runs none. A check on comments themselves is a Python check in `harness-checks`, which runs on every change (`tools/check_doc_links.py`, `tools/check_attribution_wording.py`).
 
 `simulation` and `gameplay` run in the full run and on request (`GUT_INCLUDE`). They hold whole campaigns and long scenarios; a new long sweep goes there. Short tests with hand-computed values stay functional, even when they use a campaign fixture. An unknown name in `GUT_INCLUDE` fails the selector. A manual run takes extra categories in its `include` input.
 

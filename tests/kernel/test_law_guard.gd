@@ -1,4 +1,5 @@
 extends GutTest
+const SourceCode := preload("res://tests/source_code.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 ## The laws have one way in:
 ## `LawSystem.value`. The rate metrics (`tax_rate`, `tariff_rate`,
@@ -44,11 +45,11 @@ func _scan(pattern: String, allowed: Array, scanned: Array) -> Array:
 	scanned.append(files.size())
 	for path: String in files:
 		if not path in allowed:
-			found.append_array(_scan_text(path, FileAccess.get_file_as_string(path), rx, FUNCTIONS.get(path, [])))
+			found.append_array(_scan_text(path, SourceCode.of(path), rx, FUNCTIONS.get(path, [])))
 	return found
 
 
-## One script's matching lines ("path:line"), comment lines and the lines
+## One script's matching lines ("path:line"), the lines
 ## of the functions named in `exempt` skipped. A function runs from its
 ## `func` line to the next line that starts at the margin.
 func _scan_text(path: String, text: String, rx: RegEx, exempt: Array) -> Array:
@@ -61,9 +62,9 @@ func _scan_text(path: String, text: String, rx: RegEx, exempt: Array) -> Array:
 		var head := head_rx.search(line)
 		if head != null:
 			in_func = head.get_string(2)
-		elif line != "" and not line.begins_with("\t") and not line.begins_with(" ") and not line.begins_with("#"):
+		elif line != "" and not line.begins_with("\t") and not line.begins_with(" "):
 			in_func = ""
-		if in_func in exempt or line.strip_edges().begins_with("#"):
+		if in_func in exempt:
 			continue
 		if rx.search(line) != null:
 			found.append("%s:%d" % [path, i + 1])
@@ -75,7 +76,7 @@ func test_the_scan_reads_the_scripts() -> void:
 	_scan(RATE_RX, RATE_FILES, n)
 	assert_gt(int(n[0]), 100, "the scan found the scripts")
 	assert_true(FileAccess.file_exists("res://scripts/kernel/realm_economy.gd"), "the exempt file exists")
-	assert_true(FileAccess.get_file_as_string("res://scripts/kernel/realm_economy.gd").contains("func realm_signature"),
+	assert_true(SourceCode.of("res://scripts/kernel/realm_economy.gd").contains("func realm_signature"),
 		"and its exempt function")
 
 
@@ -103,7 +104,7 @@ func test_the_exemption_is_one_function() -> void:
 		"static func realm_signature(state: GameState) -> String:",
 		"\treturn str(state.metrics.get(\"tax_rate\", 0))",
 		"",
-		"## a comment naming metrics[\"tax_rate\"]",
+		"",
 		"const X := 1",
 		"static func income(state: GameState) -> int:",
 		"\treturn int(state.metrics.get(\"tax_rate\", 0))",

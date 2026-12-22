@@ -7,6 +7,8 @@ extends GutTest
 ## A script reached through a preload alias (`const _Math:= preload(...)`)
 ## counts as another class too.
 
+const SourceCode := preload("res://tests/source_code.gd")
+
 const ROOTS := ["res://scripts", "res://tests", "res://tools"]
 
 static func _scripts_under(dir: String, out: PackedStringArray) -> void:
@@ -20,11 +22,6 @@ static func _scripts_under(dir: String, out: PackedStringArray) -> void:
 		if not sub.begins_with("."):
 			_scripts_under(dir + "/" + sub, out)
 
-## The line with its comment cut off.
-static func _code_of(line: String) -> String:
-	var hash_at := line.find("#")
-	return line if hash_at < 0 else line.substr(0, hash_at)
-
 func test_no_class_calls_or_reads_another_class_private() -> void:
 	var paths := PackedStringArray()
 	for root: String in ROOTS:
@@ -34,7 +31,7 @@ func test_no_class_calls_or_reads_another_class_private() -> void:
 	var own: Dictionary = {}   # path -> its class_name
 	var classes: Dictionary = {}
 	for path in paths:
-		var m := name_re.search(FileAccess.get_file_as_string(path))
+		var m := name_re.search(SourceCode.of(path))
 		if m != null:
 			own[path] = m.get_string(1)
 			classes[m.get_string(1)] = true
@@ -42,7 +39,7 @@ func test_no_class_calls_or_reads_another_class_private() -> void:
 	var reach := RegEx.create_from_string("\\b(_?[A-Z][A-Za-z0-9_]*)\\.(_+[a-z][A-Za-z0-9_]*)")
 	var offences: Array = []
 	for path in paths:
-		var text := FileAccess.get_file_as_string(path)
+		var text := SourceCode.of(path)
 		var aliases: Dictionary = {}   # alias -> the script it preloads
 		for a in alias_re.search_all(text):
 			if a.get_string(2) != path:
@@ -50,7 +47,7 @@ func test_no_class_calls_or_reads_another_class_private() -> void:
 		var n := 0
 		for line in text.split("\n"):
 			n += 1
-			for m in reach.search_all(_code_of(line)):
+			for m in reach.search_all(line):
 				var cls := m.get_string(1)
 				var foreign: bool = classes.has(cls) and String(own.get(path, "")) != cls
 				if foreign or aliases.has(cls):
