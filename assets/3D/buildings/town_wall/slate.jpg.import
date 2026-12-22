@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cse6g7uxngsds"
-path="res://.godot/imported/wall_gate_wall_gate_atlas.jpg-48ae6278e379e9fe2efe2c408c116288.ctex"
+uid="uid://dmvm4b5jo8cu0"
+path="res://.godot/imported/slate.jpg-2bb56bca3831eace6038c05bb716faaf.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "1e558464da46379ccbb1b6121f4b3408"
 }
 
 [deps]
 
-source_file="res://assets/3D/buildings/wall_gate/wall_gate_wall_gate_atlas.jpg"
-dest_files=["res://.godot/imported/wall_gate_wall_gate_atlas.jpg-48ae6278e379e9fe2efe2c408c116288.ctex"]
+source_file="res://assets/3D/buildings/town_wall/slate.jpg"
+dest_files=["res://.godot/imported/slate.jpg-2bb56bca3831eace6038c05bb716faaf.ctex"]
 
 [params]
 
@@ -24,7 +21,7 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

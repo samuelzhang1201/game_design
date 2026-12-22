@@ -224,42 +224,34 @@ static func pack(rows: Array, seat_fn: Callable, walls: int, roofs: int, trims: 
 
 ## The world transform of one baked row: yaw, scaled by `scale` (x also by
 ## its `stretch`, along the house's own x) and vertically by `scale *
-## height_scale`, upright at `height` (Map3DHouses.seat), its type's wide / thick /
-## tall_scale (`_wide` / `_thick` / `_tall`, seat_of) along its x, z and up. Pure.
+## height_scale`, upright at `height` (Map3DHouses.seat). Pure.
 static func transform_of(h: Dictionary, height: float) -> Transform3D:
 	var at: Vector2 = h["at"]
 	var s: float = float(h["scale"])
 	var height_scale: float = float(h["height_scale"])
 	var turn := Basis(Vector3.UP, deg_to_rad(float(h["yaw_deg"])))
-	turn = turn * Basis.from_scale(Vector3(s * float(h.get("stretch", 1.0)) * float(h.get("_wide", 1.0)),
-		s * height_scale * float(h.get("_tall", 1.0)), s * float(h.get("_thick", 1.0))))
+	turn = turn * Basis.from_scale(Vector3(s * float(h.get("stretch", 1.0)),
+		s * height_scale, s))
 	return Transform3D(turn, Vector3(at.x, height, at.y))
 
 
 ## Where a row of a type stands, Vector2(lowest, seat), by its table's `seat`
 ## (data/screens/map3d/map3d_houses.csv): "sea" a pier's deck `deck_m` over the sea, "water"
-## a moored ship's waterline on it, "ground" its centre's ground (a wall
-## tower or gate, whose own masonry runs on down into the hill), and anything
-## else its highest ground (seat()); keeps wide / thick / tall on the row. `box`: the AABB.
-## A "line" row (has_model) is never seated.
+## a moored ship's waterline on it, and anything else its highest ground (seat()). `box`:
+## the AABB. A "wall" row (has_model) is never seated.
 static func seat_of(h: Dictionary, row: Dictionary, box: AABB, sea_y: float, deck_m: float,
 		inset: float, samples: int, clear: float, height_at: Callable) -> Vector2:
-	for k: String in ["wide", "thick", "tall"]:
-		h["_" + k] = float(row[k + "_scale"]) if String(row.get(k + "_scale", "")).strip_edges() != "" else 1.0
 	match String(row.get("seat", "")):
 		"sea":
 			return Vector2(sea_y, sea_y + deck_m)
 		"water":
 			return Vector2(sea_y, sea_y)
-		"ground":
-			var y := float(height_at.call(h["at"]))
-			return Vector2(y, y)
 	return seat(ground_under(h, box, inset, samples, height_at), clear)
 
 
-## Whether a type's houses are drawn each from its model: not a step of a town wall's line
-## (`seat` line), which Map3DTownWall draws as one wall.
-static func has_model(row: Dictionary) -> bool: return String(row.get("seat", "")) != "line"
+## Whether a type's houses are drawn each from its model: not a town's walls, gates and
+## towers (`seat` wall), which Map3DLayerWalls builds.
+static func has_model(row: Dictionary) -> bool: return String(row.get("seat", "")) != "wall"
 
 
 ## The first MeshInstance3D with a mesh in a house type's scene

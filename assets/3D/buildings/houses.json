@@ -160,20 +160,6 @@
   "source": "tripo",
   "tris": 2122
  },
- "wall_gate": {
-  "footing_m": 8.047,
-  "footprint_m": 23.0,
-  "height_m": 23.17,
-  "source": "tripo",
-  "tris": 3970
- },
- "wall_tower": {
-  "footing_m": 8.001,
-  "footprint_m": 18.0,
-  "height_m": 28.008,
-  "source": "tripo",
-  "tris": 2498
- },
  "workshop": {
   "footing_m": 17.886,
   "footprint_m": 19.0,

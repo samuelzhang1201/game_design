@@ -1,5 +1,9 @@
-# The town wall's stone
+# The town walls' stone and slate
 
-`castle_wall_slates` from Poly Haven, CC0, 2K (https://polyhaven.com/a/castle_wall_slates):
-`stone.jpg` its diffuse, `stone_nrm.jpg` its OpenGL normal map. Used by
-`scenes/map3d/materials/town_wall.tres`; the wall itself is made at run time by `Map3DTownWall`.
+From Poly Haven, CC0; each a diffuse and its OpenGL normal map:
+
+- `stone.jpg`, `stone_nrm.jpg`: `castle_wall_slates`, 2K (https://polyhaven.com/a/castle_wall_slates)
+- `slate.jpg`, `slate_nrm.jpg`: `roof_slates_02`, 1K (https://polyhaven.com/a/roof_slates_02)
+
+Used by `scenes/map3d/materials/town_wall.tres` and `town_wall_slate.tres`; the walls, gates and
+towers themselves are built at run time by `Map3DWallMasonry`.

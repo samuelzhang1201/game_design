@@ -92,10 +92,12 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   The ground's own pattern keeps that scale. Only the pieces and the rivers may
   be larger, for they must be found, and never so far that one reads as a
   different kind of thing.
-- **A town wall is one wall.** It bends round the town and climbs with the hill
-  from gate to gate without a joint, a step or a repeated stone: a leaning foot,
-  a walk behind real merlons, damp low down, rain's streaks under the crest and
-  moss on what faces the sky.
+- **A town's walls, gates and towers are one work.** One stone, one pattern of
+  battlements, slate cones on the towers. The wall runs straight from tower to
+  tower and turns at a corner, as the walls of the time did. On a hill its foot
+  follows the ground, but its courses, its walk and its battlements stay level and
+  step down, with stairs between: masonry is never sheared or stretched to a
+  slope. Damp low down, rain's streaks under the crest, moss on what faces the sky.
 - **A piece stands on clear ground.** The wood and hedge give way under a
   formation, with a ragged edge, and a soft shade lies at each figure's feet: a
   man drawn in front of leaves floats. The shade is dark near the body and gone a
@@ -144,6 +146,11 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   crosses after it. The night is a true night, blue, quiet and poor in colour,
   and its warmth is the towns' own windows. The sky turns at its own slow pace,
   never at the game's speed, and the night is the shorter part of it.
+- **Fire lights the towns at night.** Torches at the gates, along the walk and on
+  the wall's outer face, fire baskets on the open towers, a bonfire on the open
+  ground by the church. They come up at dusk one by one, throw warm light on
+  stone and earth, and still glimmer from afar. Few and small against the dark:
+  a town is never so bright that it seems to burn.
 - **Time of day is a light, never a filter.** The hour changes the lamp and the
   sky that fills the shadows, not the painted colours of the land.
 - **Only what burns gives light.** Water, roads and clouds are seen by the sun

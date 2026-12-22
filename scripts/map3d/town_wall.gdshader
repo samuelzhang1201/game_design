@@ -1,5 +1,5 @@
-// A town's curtain wall (Map3DTownWall): one picture of masonry laid in metres along the whole
-// wall and down its face, so no joint shows. Over it, by the metre and never twice the same: broad
+// A town's walls, gates and towers (Map3DWallMasonry), their stone and their slate: one picture
+// laid in metres along each face and down it, so no joint shows and every course lies level. Over it, by the metre and never twice the same: broad
 // patches of older and newer stone, the damp foot, moss on what faces the sky, and rain's streaks
 // under the battlements' course. The weather is the houses' own (house_surface.gdshader's
 // weather_* uniforms, set by Map3DLayerWeather).
@@ -20,8 +20,12 @@ uniform float damp_m = 4.0;
 uniform vec4 moss : source_color = vec4(0.27, 0.31, 0.15, 1.0);
 uniform float moss_mix = 0.45;
 uniform float streak = 0.35;
-uniform float streak_top_m = 11.6;
 uniform float streak_len_m = 7.0;
+
+// Windows by night: a face with COLOR.a under 1 is one, lit by the shader global `night_lamps`.
+global uniform float night_lamps;
+uniform vec4 lamp_color : source_color = vec4(1.0, 0.54, 0.12, 1.0);
+uniform float lamp_energy = 3.0;
 
 uniform highp sampler2D weather_now : filter_linear, repeat_disable;
 uniform highp sampler2D weather_next : filter_linear, repeat_disable;
@@ -33,6 +37,8 @@ uniform float weather_step_px = 8.0;
 uniform vec4 weather_snow_color : source_color = vec4(0.91, 0.93, 0.94, 1.0);
 uniform float weather_roof_snow = 0.85;
 uniform float weather_wet_dark = 0.22;
+// the least a face looks up (its normal's y) for snow to begin to lie on it
+uniform float snow_steep = 0.3;
 
 varying vec3 w_pos;
 varying vec3 w_up;
@@ -66,7 +72,7 @@ void fragment() {
 	float edge = damp_m * (0.4 + 1.2 * noise(vec2(UV.x / 7.0, 3.1)));
 	c = mix(c * damp.rgb, c, smoothstep(0.0, edge, high));
 	float run = noise(vec2(UV.x / 1.3, 11.3)) * noise(vec2(UV.x / 5.1, 5.9));
-	float below = clamp(1.0 - (streak_top_m - high) / (streak_len_m * (0.5 + run)), 0.0, 1.0) * step(high, streak_top_m);
+	float below = clamp(1.0 + (UV2.y + 0.6) / (streak_len_m * (0.5 + run)), 0.0, 1.0) * step(UV2.y, -0.6);
 	c *= 1.0 - streak * smoothstep(0.18, 0.45, run) * below;
 	float sky = smoothstep(0.5, 0.9, w_up.y);
 	c = mix(c, moss.rgb * (0.6 + 0.8 * dot(c, vec3(0.33))), moss_mix * sky * smoothstep(0.35, 0.65, noise(UV / 3.0)));
@@ -75,8 +81,9 @@ void fragment() {
 		vec2 at = ((w_pos.xz - weather_origin) / weather_m_per_px) / (weather_step_px * vec2(textureSize(weather_now, 0)));
 		vec4 wx = mix(texture(weather_now, at), texture(weather_next, at), weather_blend);
 		c *= 1.0 - wx.r * weather_wet_dark;
-		c = mix(c, weather_snow_color.rgb, clamp(wx.b * smoothstep(0.3, 0.6, w_up.y) * weather_roof_snow, 0.0, 1.0));
+		c = mix(c, weather_snow_color.rgb, clamp(wx.b * smoothstep(snow_steep, snow_steep + 0.35, w_up.y + 0.3 * (noise(UV / 1.7) - 0.5)) * weather_roof_snow, 0.0, 1.0));
 	}
+	EMISSION = lamp_color.rgb * lamp_energy * night_lamps * (1.0 - COLOR.a);
 	ALBEDO = c;
 	ROUGHNESS = roughness;
 	SPECULAR = 0.3;

@@ -1,7 +1,6 @@
-# Walls, piers and harbour ships from Tripo 3D
+# Piers and harbour ships from Tripo 3D
 
-Since 2026-10-04 the town wall's three modules (`wall`, `wall_tower`, `wall_gate`), the
-timber `pier`, the capital's cliff harbour `pier_cliff`, the small cliff landing
+The timber `pier`, the capital's cliff harbour `pier_cliff`, the small cliff landing
 `pier_stair` (2026-10-05) and the four moored ships
 (`fishing_boat`, `cog`, `longship`, `carrack`) are Tripo 3D generations (我已经在
 tripo_inbox 中放入tripo 3d生成的3d模型，请操作blender修改并应用到游戏中去), replacing the
@@ -42,13 +41,9 @@ A new type's `.glb.import` needs `meshes/force_disable_compression=true` and its
 
 ## What it does, and the traps that shaped it
 
-* **z = 0 is where the runtime seats it.** A wall's foot — no house footing (2026-10-04: 城墙不应该有那些类似房屋才有的地基): its lowest course runs `BASE_M` (8 m) down
-  into the ground, and the runtime shears a module onto the slope; a pier's DECK (`map3d_pier_deck_m` over the sea); a ship's WATERLINE (read off
+* **z = 0 is where the runtime seats it.** A pier's DECK (`map3d_pier_deck_m` over the sea); a ship's WATERLINE (read off
   the side views: fishing boat 0.8 m over the keel, cog 2.5, longship 1.8, carrack 5.0).
-* **The wall module** is the middle 24 m of Tripo's 48 m curtain (its ends were towers),
-  cut flat at both ends so modules meet, its thickness squeezed to 0.7.
-* **Fortifications are untinted** (`hh_stone_` under `hh_slate_`): the town's wall tints
-  would patch the wall module by module. Piers and ships are one untinted surface.
+* **Piers and ships** are one untinted surface.
 * **Open sheets take no voxel shell.** The longship's and carrack's hulls and the cliff
   harbour's rock are open: a voxel remesh came back as scattered spars and sail corners.
   They are welded, filled and collapsed like the palaces (`tripo_houses` `SHEETS`), then
