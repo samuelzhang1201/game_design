@@ -12,7 +12,7 @@ func before_all() -> void:
 	# the march's own arithmetic, from a camp slot with neighbours round it: no
 	# clearance, whose halts and detours have test_army_clearance.gd
 	SuiteData.no_clearance(repo)
-	# Force clear skies so every hand-sum march still holds (task 7)
+	# Force clear skies so every hand-sum march holds
 	for key in repo.weather_odds:
 		repo.weather_odds[key] = {"clear": 1, "rain": 0, "mud": 0, "snow": 0, "blizzard": 0}
 	Weather.forget()
@@ -186,8 +186,8 @@ func test_an_arrival_has_its_headline() -> void:
 
 func test_the_months_last_day_is_a_day_on_the_road_too() -> void:
 	# The thirtieth day's end
-	# runs the TICK rather than advance_day, and until then the regiments
-	# stood still on it — 29 days' march in every 30. Over a month boundary
+	# runs the TICK rather than advance_day, and the regiments march on it
+	# all the same. Over a month boundary
 	# a column must cover one day's march per day, the tick included; the
 	# thirtieth day ends before the month settles, so the
 	# new month's first day is not marched until it ends.

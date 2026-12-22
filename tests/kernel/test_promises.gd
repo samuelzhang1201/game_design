@@ -20,9 +20,9 @@ func test_kept_when_action_executes_before_due() -> void:
 	var before: int = s.characters["char_marshal"].opinion
 	var outcome := engine.actions.execute(ActionRequest.make("LEVY_RAISE"), s)
 	assert_eq(s.promises[0]["status"], "kept")
-	# The outcome narrates it: before a fix the kept-check only called
-	# change_opinion, leaving nothing in `effects` for the promise-kept
-	# suffix helpers (conversation_scene.gd / court_screen.gd) to pick up.
+	# The outcome narrates it: `effects` carries the kept promise, for the
+	# promise-kept suffix helpers (conversation_scene.gd / court_screen.gd)
+	# to pick up.
 	var narrated := false
 	for e in outcome["effects"]:
 		if String(e.get("metric", "")) == "promise" and int(e["delta"]) == 15 \

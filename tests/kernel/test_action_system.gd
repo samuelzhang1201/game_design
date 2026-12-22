@@ -27,7 +27,7 @@ func test_cooldown_enforced() -> void:
 	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("LAW_SET",
 		{"law": "tax_rate", "value": str(now + 2)}), s)), "order.refused.law_cooldown")
 
-## The tax is a law now: the decree moves the rate's mirror at once and
+## The tax is a law: the decree moves the rate's mirror at once and
 ## its law line says why.
 func test_tax_adjust_moves_rate_with_reason() -> void:
 	var out := sys.execute(ActionRequest.make("LAW_SET", {"law": "tax_rate", "value": "7"}), s)
@@ -59,8 +59,7 @@ func test_bad_params_rejected() -> void:
 	assert_eq(Msg.key_of(
 		sys.validate(ActionRequest.make("CHARACTER_REWARD", {"mode": "gold"}, "char_nobody"), s)), "order.refused.no_target_character")
 
-## The tithe is the church law's value now: the drift is the old tithe's
-## (-6 for Odo), and the law's own cost op (laws.csv cost_ops, charged on
+## The tithe is a value of the church law: its drift is -6 for Odo, and the law's own cost op (laws.csv cost_ops, charged on
 ## every decree) costs him one more.
 func test_execute_applies_ideology_drift() -> void:
 	var odo_before: int = s.characters["char_chaplain"].opinion

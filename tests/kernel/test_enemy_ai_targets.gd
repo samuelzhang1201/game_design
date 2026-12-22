@@ -766,7 +766,7 @@ func test_a_rethinking_host_halts_but_remains_contactable_until_separated() -> v
 			"a battle resolution cannot teleport a rethinking column away")
 
 
-## N1: the reserve follows the main host to its siege and SITS DOWN to it (the
+## The reserve follows the main host to its siege and SITS DOWN to it (the
 ## guard is for non-reserve hosts only), so its columns are left to the
 ## assaults and no lone battle starts.
 func test_reserve_joins_its_main_hosts_siege() -> void:
@@ -793,7 +793,7 @@ func test_reserve_joins_its_main_hosts_siege() -> void:
 	assert_eq(String(s.ai_hosts[reserve]["mode"]), "SIEGE", "and stays at it")
 
 
-## Nit: the ban holds in think, not only in rank: the host's own best target,
+## The ban holds in think, not only in rank: the host's own best target,
 ## once another host holds it, is not chosen.
 func test_think_never_takes_a_target_another_host_holds() -> void:
 	var host := _host("main")
@@ -811,7 +811,7 @@ func test_think_never_takes_a_target_another_host_holds() -> void:
 	assert_ne(String(s.ai_hosts[host]["target_id"]), "", "it goes elsewhere")
 
 
-## Minor (a): the town -> cell table follows the repository's map.
+## The town -> cell table follows the repository's map.
 func test_town_cells_follow_the_map() -> void:
 	var r := Play.open_on_invasion(SuiteData.repo())
 	var s := SuiteData.campaign(repo, 11)
@@ -830,7 +830,7 @@ func test_town_cells_follow_the_map() -> void:
 	assert_eq(EnemyTargets.target_cell(r, s, "town", town), other, "not the old map's cell")
 
 
-## Minor (c): the reserve follows the main host every day, not on a cadence.
+## The reserve follows the main host every day, not on a cadence.
 func test_reserve_follows_main_every_day() -> void:
 	var reserve := _host("reserve")
 	var s := _field(_appear(reserve))
@@ -942,7 +942,7 @@ func test_the_minds_are_deterministic() -> void:
 			assert_true(v is int or v is String, "%s.%s is whole or a word" % [h, k])
 
 
-## Minor (b): think's WITHDRAW is a mode change like any other: an event with
+## think's WITHDRAW is a mode change like any other: an event with
 ## its reason.
 func test_think_withdraw_is_an_event() -> void:
 	var s := _field(_appear(_host("main")))

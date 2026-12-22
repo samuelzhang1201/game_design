@@ -146,7 +146,7 @@ func test_the_house_index_gives_the_scans_manors() -> void:
 
 
 ## The regiment→province index built per memo answers the
-## same as the scan (LedgerLinks.province_now) it replaces.
+## same as the scan (LedgerLinks.province_now).
 func test_the_regiment_province_index_matches_the_scan() -> void:
 	LedgerResolvers.begin_memo()
 	var idx := LedgerLinks.regiment_provinces(data, s)
@@ -235,7 +235,7 @@ func test_the_galaxy_is_read_within_its_budget() -> void:
 	var ms: float = minf(minf(times[0], times[1]), times[2])
 	# A regression tripwire, not the budget: the budget is 60 ms warm,
 	# measured on a quiet machine (a dev Mac reads ~46 ms). The wire is
-	# machine-relative (TimeBudget, #593): the read in units of a fixed
+	# machine-relative (TimeBudget): the read in units of a fixed
 	# reference workload timed in this run, so a shared or slow runner moves
 	# both sides alike.
 	var ref := TimeBudget.reference_ms()
@@ -285,7 +285,7 @@ func test_the_opened_galaxys_governors_are_the_readers() -> void:
 	assert_gt(n, 0)
 
 
-## _merge_into on its own — a worse-level account
+## Ledger.merge_into on its own — a worse-level account
 ## brings its own words, source and level; a better one merged into words
 ## keeps the words and their source; two figures at one level sum.
 func test_a_merge_takes_the_worse_accounts_words_and_source() -> void:

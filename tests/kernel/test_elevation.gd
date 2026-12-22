@@ -40,8 +40,7 @@ func test_the_table_is_read_highest_first() -> void:
 	for i in range(1, mins.size()):
 		assert_lt(int(mins[i]), int(mins[i - 1]), "row %d is lower than the one before" % i)
 
-## The supply tiers ARE the ground bands ("the lines are the biome
-## bands'"), so army_height_supply.csv must never drift from balance.csv.
+## The supply tiers ARE the ground bands, so army_height_supply.csv must never drift from balance.csv.
 func test_the_tiers_match_the_biome_bands() -> void:
 	var by_tier := {}
 	for r: Dictionary in repo.army_height_supply:
@@ -103,9 +102,8 @@ func test_the_lod_follows_prominence() -> void:
 			else (1 if p >= int(repo.bal("landmark_lod_mid_m")) else 2)
 		assert_eq(int(m["lod"]), want)
 
-## An EMPTY result must cache too: the old guard
-## (`not _landmarks.is_empty()`) recomputed every call once nothing
-## qualified. Prove the second call is a cache hit, not a recompute, by
+## An EMPTY result must cache too: a guard on `not is_empty()` would
+## recompute every call when nothing qualifies. Prove the second call is a cache hit, not a recompute, by
 ## mutating something only a recompute would pick up (an override) and
 ## showing it has no effect until forget().
 func test_an_empty_result_is_cached_too() -> void:

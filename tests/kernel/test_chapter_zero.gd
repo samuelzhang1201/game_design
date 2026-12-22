@@ -278,9 +278,8 @@ func test_hush_money_cannot_buy_the_bond() -> void:
 const PENDING_INSTALL: Array[String] = []
 
 ## Every beat has an illustration planned, and every plan points at a real
-## entry of the art prompt library. The installed PNG is not required — a
-## fresh checkout has no renders and the audience window simply shows no
-## band — but the mapping must never rot.
+## entry of the art prompt library; the render itself is installed, or the
+## beat stands in PENDING_INSTALL.
 func test_every_beat_has_an_illustration_planned() -> void:
 	var art := {}
 	for r in DataCsv.parse_csv("res://assets/imagegen/event_art.csv",

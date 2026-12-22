@@ -2,7 +2,7 @@ extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## A march through waypoints: the column
 ## walks the sampled curve (MarchRoute) leg by leg, its days measured along it;
-## a march without waypoints walks the straight line exactly as before.
+## a march without waypoints walks the straight line.
 
 var repo: DataRepository
 

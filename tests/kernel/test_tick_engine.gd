@@ -168,7 +168,7 @@ func test_the_crowns_provinces_pay_their_taxes_each_month() -> void:
 ## works again, so a work takes exactly its build_days days.
 func test_days_step_works_and_the_thirtieth_is_a_tick() -> void:
 	var s := SuiteData.campaign(data, 42)
-	# The invasion is not this test's: an empty town's militia (player siege 4b) fights the hosts in
+	# The invasion is not this test's: an empty town's militia fights the hosts in
 	# the first months, and its battle waits for the player's acknowledgement.
 	s.ai_hosts.clear()
 	s.foes.clear()
@@ -223,9 +223,9 @@ func test_a_work_longer_than_a_month_survives_the_tick() -> void:
 	assert_gt(cell, -1)
 	# manor_house, not chapel: the artisans' bonus can bring a
 	# work's ACTUAL length under a month even when its build_days does not,
-	# and chapel's 40 no longer clears Calendar.DAYS_PER_TICK once a real
-	# campaign's townsfolk are speeding it along — manor_house's 60 still
-	# does. work_days_left now reads the artisans' own pace once advance_works
+	# and chapel's 40 does not clear Calendar.DAYS_PER_TICK once a real
+	# campaign's townsfolk are speeding it along — manor_house's 60
+	# does. work_days_left reads the artisans' own pace once advance_works
 	# has touched the work (ceil((days*1000-done)/speed)),
 	# so its expected values below are `need`'s own figure less the real days
 	# elapsed, not the plain build_days.

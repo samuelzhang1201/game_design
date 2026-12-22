@@ -1,5 +1,5 @@
 extends GutTest
-## UnitRoster (#490, M3): the typed roster reads and writes the same saved
+## UnitRoster: the typed roster reads and writes the same saved
 ## record, copies apart, and is written only through its own methods.
 
 const Corpus := preload("res://tests/state_corpus.gd")

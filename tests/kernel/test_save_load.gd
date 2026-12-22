@@ -9,8 +9,8 @@ func before_each() -> void:
 
 ## A played state hashes the same after a save and a load — including a
 ## pending action_request in recent_outcomes whose params carry an
-## int (a LAW_SET's {"value": 7}): before the
-## to_dict() normalisation fix, JSON's int->float round trip made the loaded
+## int (a LAW_SET's {"value": 7}): without
+## to_dict()'s normalisation, JSON's int->float round trip would make the loaded
 ## state's canonical JSON diverge from the in-memory state's.
 func test_save_load_round_trip_hash_equal() -> void:
 	var engine := TickEngine.new(data)
@@ -42,8 +42,8 @@ func test_save_version_written_and_newer_save_refused() -> void:
 
 
 ## A save before version 12 holds its army group, development and record lines
-## as English sentences: they load as Msg.legacy, shown as written (I18N.md §7,
-## step 19a); a message already there is kept.
+## as English sentences: they load as Msg.legacy, shown as written (I18N.md §7);
+## a message already there is kept.
 func test_an_older_save_s_step_19a_sentences_load_as_legacy() -> void:
 	var d := SuiteData.campaign(data, 42).to_dict()
 	d["version"] = 11

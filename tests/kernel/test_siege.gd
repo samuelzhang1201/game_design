@@ -149,7 +149,7 @@ func _taken_cells(s: GameState, town: String) -> Array:
 	return out
 
 
-## --- the day's wearing down (§5.1) -------------------------------------------
+## --- the day's wearing down --------------------------------------------------
 
 func test_siege_step() -> void:
 	# 100 x 3000 / (3000 + 1000) = 75
@@ -389,7 +389,7 @@ func test_routed_besiegers_go_home() -> void:
 	assert_true(EnemyTargets.target_held(repo, s, "town", town), "the town is the crown's")
 
 
-## --- the fall (§5.2: manor-level) -----------------------------------------------
+## --- the fall (manor-level) ------------------------------------------------------
 
 func test_capture_at_1000_takes_the_towns_manors_with_a_reason() -> void:
 	repo.balance["siege_rate"] = 100.0
@@ -734,7 +734,7 @@ func test_capture_mid_assault_ends_the_assault() -> void:
 		return int(event["battle_id"]) == assault_id).is_empty(), "the ended assault never resolves another round")
 
 
-## --- the besieger lifts the siege (§5.1 relief, §3.4) ---------------------------
+## --- the besieger lifts the siege -----------------------------------------------
 
 ## A lifted siege, once told, leaves no record behind,
 ## and the next siege of the town opens a fresh one.
@@ -1487,8 +1487,7 @@ func test_capturing_one_town_does_not_take_a_nearby_towns_manor() -> void:
 	assert_true(EnemyTargets.target_held(repo, s, "town", protected_town))
 	assert_true(s.manor_log.filter(func(e: Dictionary) -> bool: return int(e["cell"]) == other).is_empty())
 
-## The English table's letter.battle.* lines (I18N step 20c moved the battle
-## templates out of templates.csv): {key without the prefix: text}.
+## The English table's letter.battle.* lines: {key without the prefix: text}.
 static func _battle_lines() -> Dictionary:
 	var table: Translation = load("res://locale/en.po")
 	var out := {}
