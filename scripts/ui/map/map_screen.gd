@@ -34,6 +34,6 @@ static func attach(panel: Control, detail: MapDetailPanel = null, country: Count
 static func feed_from(view: Map3DView, session: Session) -> Map3DView:
 	return view.feed(func() -> GameState: return session.kernel.state,
 		func() -> int: return session.clock.speed,
-		func() -> float: return session.clock.day_progress,
+		func() -> float: return session.clock.banked(),
 		func() -> int: return session.kernel.revision,
 		func() -> bool: return session.clock.settling)

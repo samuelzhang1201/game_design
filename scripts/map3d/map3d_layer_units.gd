@@ -213,7 +213,8 @@ func _box(code: String, piece: Map3DPiece) -> void:
 func step(delta: float) -> bool:
 	if ctx == null or not shown:
 		return false
-	if Map3DUnitBuild.roster_key(ctx, game) != _build.roster_was:
+	var settling := game.settling()  # the pieces end their day's march; what they do next waits
+	if not settling and Map3DUnitBuild.roster_key(ctx, game) != _build.roster_was:
 		refresh()  # a day turned or a unit came or went: the drawn set follows with the camera still
 	var repo := ctx.repo
 	var moved := false
@@ -226,11 +227,11 @@ func step(delta: float) -> bool:
 			if BattleGroupsView.tick(piece, delta):  # its figures walk to their battle points
 				_place(code, piece)
 				moved = moved or piece.battle.easing
-			_sync_action(code)
+			if not settling: _sync_action(code)
 			continue
 		if _walk.step_piece(ctx, game, code, pieces[code], delta, _place):
 			moved = true
-		_sync_action(code)
+		if not settling: _sync_action(code)
 		_walk.turn_piece(ctx, game, code, pieces[code], delta, turn_deg_per_s, _place)
 	# Stage progress changes even when every soldier and the camera stand still.
 	for code: String in pieces:

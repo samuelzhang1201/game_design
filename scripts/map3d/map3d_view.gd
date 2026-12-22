@@ -353,7 +353,8 @@ func _process(delta: float) -> void:
 	if Engine.is_editor_hint(): return
 	if _loaded:
 		_rig.step(delta)
-	# half a day's changes are not drawn: the pieces wait the few frames it takes
+	# half a day's changes are not drawn: while a day settles its last hours run on from what
+	# each part already knows of it (Map3DGameView.settling), and the parts below `live` wait
 	var live := _loaded and not _ctx.game.settling()
 	_border_clock += delta
 	if live and _border_clock >= _repo.bal("map3d_border_refresh_s"):
@@ -361,14 +362,14 @@ func _process(delta: float) -> void:
 		refresh_borders()
 	if _loaded:
 		_clouds.step(delta)
-	if live:
 		_king.step(delta)
-		_weather.step()
 		if _units.step(delta): _hud.refresh()  # the routes and the glow follow walking pieces
-		_dust.step()  # behind them, the dust they raise
 		if _couriers.step(delta): _hud.refresh()  # the couriers' roads and counters follow them
+		_sun.sweep(_ctx.game.day_round())  # a round a game day, the north half dusk
+	if live:
+		_weather.step()
+		_dust.step()  # behind the pieces, the dust they raise
 		_supply.step(delta)  # the flowing lines, to the pieces as drawn
-		_sun.sweep(_ctx.game.day_share())  # a round a game day, the north half dusk
 	_picker.step()
 	if not _hovered:
 		return

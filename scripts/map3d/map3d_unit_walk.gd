@@ -26,7 +26,7 @@ func wanted_yaw_of(code: String) -> float: return float(_want_yaw.get(code, 0.0)
 func yaws() -> Dictionary: return _yaw
 ## Whether `code` walks its day's march now (a day known for it, on a running clock).
 func walking(ctx: Map3DContext, game: Map3DGameView, code: String) -> bool:
-	return _days.has(code) and Map3DUnits.walking(_days[code], game.day_share()) and game.clock_speed() > 0
+	return _days.has(code) and Map3DUnits.walking(_days[code], game.march_share()) and game.clock_speed() > 0
 func has_day(code: String) -> bool: return _days.has(code)
 
 
@@ -47,14 +47,17 @@ static func target_xz(ctx: Map3DContext, game: Map3DGameView, reg: Dictionary) -
 	return ctx.to_world(ArmyRoute.position_of(ctx.repo, game.state(), reg))
 
 
-## A piece's day's march (Map3DUnits.day_march), remade when its row, the day or the couriers turn.
+## A piece's day's march (Map3DUnits.day_march), remade when its row, the day or the couriers turn,
+## but not while a day settles.
 func day_of(ctx: Map3DContext, game: Map3DGameView, code: String) -> Dictionary:
+	if game.settling() and _days.has(code):
+		return _days[code]
 	var st := game.state()
 	var key := [st.regiments.get(code, {}), st.absolute_day(), st.next_courier_id, st.couriers.size()] if st != null else []
 	if not _days.has(code) or _days[code]["key"] != key:
 		var here := target_xz(ctx, game, Units.row(ctx.repo, code, game.state()))
 		_days[code] = Map3DUnits.day_march(ctx.repo, st, code, ctx.meta, here, _shown_xz.get(code, here),
-			game.day_share(), game.per_revision(&"march_blockers", func() -> Dictionary: return MarchClearance.clearance_blockers(ctx.repo, st)))
+			game.march_share(), game.per_revision(&"march_blockers", func() -> Dictionary: return MarchClearance.clearance_blockers(ctx.repo, st)))
 		_days[code]["key"] = key.duplicate(true)
 	return _days[code]
 
@@ -67,14 +70,14 @@ func step_piece(ctx: Map3DContext, game: Map3DGameView, code: String, piece: Map
 	var moved := false
 	var now: Vector2 = _shown_xz[code]
 	var day := day_of(ctx, game, code)
-	var want := Map3DUnits.along_day(day, game.day_share())
-	var walks := Map3DUnits.walking(day, game.day_share()) and game.clock_speed() > 0
+	var want := Map3DUnits.along_day(day, game.march_share())
+	var walks := Map3DUnits.walking(day, game.march_share()) and game.clock_speed() > 0
 	if now != want:
 		_shown_xz[code] = want
-		_track[code] = Map3DUnitTurn.track(repo, piece, _track.get(code, {}), now, want, day, game.day_share(), walks)
+		_track[code] = Map3DUnitTurn.track(repo, piece, _track.get(code, {}), now, want, day, game.march_share(), walks)
 		place.call(code, piece)
 		moved = true
-	Map3DUnitRig.keep_pace(repo, piece, day, game.day_share(), game.clock_speed(), code, delta)
+	Map3DUnitRig.keep_pace(repo, piece, day, game.march_share(), game.clock_speed(), code, delta)
 	Map3DUnitRig.lag(repo, piece, code, (want - now) / maxf(delta, 0.0001), delta if game.clock_speed() > 0 else 0.0, ctx.height_at)
 	return moved
 
