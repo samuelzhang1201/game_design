@@ -5,18 +5,19 @@ extends SceneTree
 ## then  python3 tools/units3d/royal_install/march_transplant.py assets/3D/units/royal/royal.glb KEYS.json
 ##
 ## Samples the installed MARCH at KEYS intervals. A hoof stands where its sole patch
-## (Map3DRoyalPivot.patches) is within STANCE_M of the seated plane, until its toe is deepest in the
+## (Map3DHorsePivot.patches) is within STANCE_M of the seated plane, until its toe is deepest in the
 ## break-over. The stride S is the least-squares ground speed of the planted soles. In stance a hoof is
 ## ONE frame (the native rotation where its patch is flattest) carried back at exactly S, rolled as
 ## the native hoof rolls about the hull vertex that roll brings lowest; its hull is settled on the
 ## plane. In swing the native path is kept, shifted by a correction easing from lift-off's error to
 ## touchdown's, its first and last SETTLE keys blended from the planted motion (zero ground speed).
-## At the pivots' admitted phase (Map3DRoyalPivot's march_phase) the pose is the native one exactly,
+## At the pivots' admitted phase (Map3DHorsePivot's march_phase) the pose is the native one exactly,
 ## or the tool fails. Only the hoof chains' rotations change (Map3DCavalryPivot's chain IK); every
 ## other bone, origin and scale is the native clip's; key KEYS is key 0, which closes the chains' seam.
 ## Rules and evidence: tools/units3d/royal_install/README.md ("The re-keyed MARCH").
 
-const Provider = preload("res://scripts/map3d/map3d_royal_pivot.gd")
+const Provider = preload("res://scripts/map3d/map3d_horse_pivot.gd")
+const PLAN: String = "res://assets/3D/units/royal/royal_pivot_plan.json"
 const Shell = preload("res://scripts/map3d/map3d_pivot_provider.gd")
 const _Math = preload("res://scripts/map3d/map3d_cavalry_pivot_math.gd")
 
@@ -45,12 +46,12 @@ func run() -> void:
 	root.add_child(model)
 	var sk: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
 	var player: AnimationPlayer = model.find_children("*", "AnimationPlayer", true, false)[0]
-	var bound: Dictionary = Provider.bind(player, sk)
+	var bound: Dictionary = Provider.bind(player, sk, PLAN)
 	var rest: Dictionary = bound.rest
 	var patches: Dictionary = bound.patches
 	# A hoof's hull: every vertex carrying most of its weight on the hoof bone (wall and rim, not only
 	# the sole patch), what penetration and planting are measured on. It seats the hoof.
-	var hull_profile: Dictionary = Provider.plan().duplicate()
+	var hull_profile: Dictionary = Provider.load_plan(PLAN).duplicate()
 	hull_profile.patch_share = HULL_SHARE
 	hull_profile.patch_band_m = 10.0
 	var hulls: Dictionary = Provider.patches(sk.find_children("*", "MeshInstance3D", true, false)[0], hull_profile)
@@ -79,7 +80,7 @@ func run() -> void:
 	var flats: Dictionary = {}
 	var along: Dictionary = {}
 	var landing: Dictionary = {}
-	var entry_key: int = int(round(float(Provider.plan().march_phase) * float(KEYS)))
+	var entry_key: int = int(round(float(Provider.load_plan(PLAN).march_phase) * float(KEYS)))
 	var num: float = 0.0
 	var den: float = 0.0
 	for hoof: String in Provider.HOOVES:
@@ -99,7 +100,7 @@ func run() -> void:
 				low = y
 				deepest = k
 		run_of = run_of.slice(0, deepest + 1)
-		# A hoof landing exactly at the pivots' admitted MARCH phase (Map3DRoyalPivot's march_phase,
+		# A hoof landing exactly at the pivots' admitted MARCH phase (Map3DHorsePivot's march_phase,
 		# their entry and exit pose) keeps its native pose there and stands from the next key: the
 		# pivots were measured and reviewed from that pose, and the R-B skin rule measures against it.
 		if run_of[0] == entry_key:

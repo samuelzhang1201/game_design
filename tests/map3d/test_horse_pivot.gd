@@ -1,7 +1,9 @@
 extends GutTest
-## Map3DRoyalPivot: the royal pivot for any turn, leaving and rejoining MARCH (LOCO-ROY-PROVIDER).
+## Map3DHorsePivot: a mounted figure's pivot for any turn, leaving and rejoining MARCH, on the royal
+## piece's plan (the cavalry's: test_cavalry_turn.gd).
 
-const Provider = preload("res://scripts/map3d/map3d_royal_pivot.gd")
+const Provider = preload("res://scripts/map3d/map3d_horse_pivot.gd")
+const PLAN := "res://assets/3D/units/royal/royal_pivot_plan.json"
 const Math = preload("res://scripts/map3d/map3d_cavalry_pivot_math.gd")
 const Shell = preload("res://scripts/map3d/map3d_pivot_provider.gd")
 
@@ -19,14 +21,14 @@ func before_all() -> void:
 	add_child(_model)
 	_sk = _model.find_children("*", "Skeleton3D", true, false)[0]
 	_player = _model.find_children("*", "AnimationPlayer", true, false)[0]
-	var bound: Dictionary = Provider.bind(_player, _sk)
+	var bound: Dictionary = Provider.bind(_player, _sk, PLAN)
 	_rest = bound.rest
 	_patches = bound.patches
 	_stand = bound.stand
 	# As the provider seeks it: from the rest pose after a PIVOT clip (MARCH lacks some constant tracks).
 	_sk.reset_bone_poses()
 	Shell.seek(_player, _sk, "PIVOT_RIGHT", 0.0)
-	_march = _native("MARCH", Provider.plan().march_phase)
+	_march = _native("MARCH", Provider.load_plan(PLAN).march_phase)
 
 
 func after_all() -> void:
@@ -34,14 +36,14 @@ func after_all() -> void:
 
 
 func test_the_binding_is_built_once_for_every_figure_of_the_model() -> void:
-	assert_true(is_same(Provider.bind(_player, _sk), _sk.get_meta(Provider.BOUND)), "a second bind reads it")
+	assert_true(is_same(Provider.bind(_player, _sk, PLAN), _sk.get_meta(Provider.BOUND)), "a second bind reads it")
 	var other: Node3D = load(_model.scene_file_path).instantiate()
 	add_child_autofree(other)
 	var sk: Skeleton3D = other.find_children("*", "Skeleton3D", true, false)[0]
 	var player: AnimationPlayer = other.find_children("*", "AnimationPlayer", true, false)[0]
-	assert_true(is_same(Provider.bind(player, sk), Provider.bind(_player, _sk)), "another figure shares it")
-	var own: Dictionary = Provider.solve(_player, _sk, "PIVOT_LEFT", -60000000, 0.4)
-	assert_eq(Provider.solve(player, sk, "PIVOT_LEFT", -60000000, 0.4).pose, own.pose, "and is posed the same")
+	assert_true(is_same(Provider.bind(player, sk, PLAN), Provider.bind(_player, _sk, PLAN)), "another figure shares it")
+	var own: Dictionary = Provider.solve(_player, _sk, "PIVOT_LEFT", -60000000, 0.4, PLAN)
+	assert_eq(Provider.solve(player, sk, "PIVOT_LEFT", -60000000, 0.4, PLAN).pose, own.pose, "and is posed the same")
 
 
 func _native(clip: String, phase: float) -> Dictionary:
@@ -49,7 +51,7 @@ func _native(clip: String, phase: float) -> Dictionary:
 
 
 func _pose(turn: int, phase: float) -> Dictionary:
-	var out: Dictionary = Provider.solve(_player, _sk, "PIVOT_RIGHT" if turn > 0 else "PIVOT_LEFT", turn, phase)
+	var out: Dictionary = Provider.solve(_player, _sk, "PIVOT_RIGHT" if turn > 0 else "PIVOT_LEFT", turn, phase, PLAN)
 	assert_true(out.ok, "%s %s %s" % [turn, phase, out.reason])
 	return out.pose
 
@@ -61,7 +63,7 @@ func _world(turn: int, phase: float, hoof: String) -> Transform3D:
 
 
 func test_plan_admits_one_march_phase() -> void:
-	var plan: Dictionary = Provider.plan()
+	var plan: Dictionary = Provider.load_plan(PLAN)
 	assert_eq(plan.march_phase, 0.4375, "MARCH key 7/16")
 	assert_eq(plan.step_deg, 15.0)
 	assert_eq(plan.support_m, 0.003)
@@ -114,9 +116,9 @@ func test_leaves_and_rejoins_march_exactly() -> void:
 func test_step_count_follows_the_turn() -> void:
 	# ceil(|turn| / 15 degrees), at least two (a first and a last step).
 	for pair: Array in [[1e-6, 2], [15.0, 2], [30.0, 2], [30.000001, 3], [90.0, 6], [-180.0, 12]]:
-		assert_eq(Provider.steps_for(pair[0], Provider.plan()), pair[1], str(pair))
+		assert_eq(Provider.steps_for(pair[0], Provider.load_plan(PLAN)), pair[1], str(pair))
 		var contacts: Dictionary = Provider.contacts_for(Math.fk(_rest.bones, _march),
-			Math.fk(_rest.bones, _stand), _patches, pair[0], Provider.plan())
+			Math.fk(_rest.bones, _stand), _patches, pair[0], Provider.load_plan(PLAN))
 		var swings: int = 0
 		for segment: Dictionary in contacts["FrontHoof.L"].segments:
 			swings += 1 if segment.mode == "swing" else 0
@@ -127,7 +129,7 @@ func test_three_hooves_are_down_at_the_admitted_phase() -> void:
 	var march_g: Dictionary = Math.fk(_rest.bones, _march)
 	var down: Array = []
 	for hoof: String in Provider.HOOVES:
-		if Provider.lowest(march_g, _patches[hoof]) <= Provider.plan().support_m:
+		if Provider.lowest(march_g, _patches[hoof]) <= Provider.load_plan(PLAN).support_m:
 			down.append(hoof)
 	assert_eq(down, ["FrontHoof.L", "FrontHoof.R", "HindHoof.R"])
 
@@ -150,7 +152,7 @@ func test_planted_hoof_holds_the_ground_while_the_body_turns() -> void:
 func test_airborne_hoof_never_hangs() -> void:
 	# The left hind is up at 7/16: it swings from phase 0 and its last swing ends at phase 1.
 	var contacts: Dictionary = Provider.contacts_for(Math.fk(_rest.bones, _march),
-		Math.fk(_rest.bones, _stand), _patches, 90.0, Provider.plan())
+		Math.fk(_rest.bones, _stand), _patches, 90.0, Provider.load_plan(PLAN))
 	var segments: Array = contacts["HindHoof.L"].segments
 	assert_eq(segments[0].mode, "swing")
 	assert_eq(segments[0].start, 0.0)
@@ -171,10 +173,10 @@ func test_the_stand_is_seated_on_the_plane() -> void:
 
 
 func test_bad_requests_return_no_pose() -> void:
-	for args: Array in [[0.5, 0], [1.5, 1], [-0.1, 1]]:
-		var out: Dictionary = Provider.sample(_rest, args[0], args[1], _march, _stand, _patches, Provider.plan())
+	for args: Array in [["PIVOT_LEFT", 0, 0.5], ["PIVOT_RIGHT", 1, 1.5], ["PIVOT_RIGHT", 1, -0.1]]:
+		var out: Dictionary = Provider.solve(_player, _sk, args[0], args[1], args[2], PLAN)
 		assert_false(out.ok)
-		assert_eq(out.locals, {})
+		assert_eq(out.pose, {})
 
 
 func test_every_grid_turn_solves_through_the_turn() -> void:
@@ -184,7 +186,7 @@ func test_every_grid_turn_solves_through_the_turn() -> void:
 	for turn: int in turns:
 		var clip: String = "PIVOT_RIGHT" if turn > 0 else "PIVOT_LEFT"
 		for i: int in 25:
-			var out: Dictionary = Provider.solve(_player, _sk, clip, turn, float(i) / 24.0)
+			var out: Dictionary = Provider.solve(_player, _sk, clip, turn, float(i) / 24.0, PLAN)
 			assert_true(out.ok, "%d at %d/24: %s" % [turn, i, out.reason])
 
 
@@ -193,7 +195,7 @@ func test_contact_schedules_partition_the_operation() -> void:
 	var march_g: Dictionary = Math.fk(_rest.bones, _march)
 	var stand_g: Dictionary = Math.fk(_rest.bones, _stand)
 	for steps: int in range(2, 13):
-		var contacts: Dictionary = Provider.contacts_for(march_g, stand_g, _patches, 15.0 * steps, Provider.plan())
+		var contacts: Dictionary = Provider.contacts_for(march_g, stand_g, _patches, 15.0 * steps, Provider.load_plan(PLAN))
 		for hoof: String in Provider.HOOVES:
 			var segments: Array = contacts[hoof].segments
 			assert_eq(segments[0].start, 0.0)
@@ -204,27 +206,20 @@ func test_contact_schedules_partition_the_operation() -> void:
 
 
 func test_a_clip_that_does_not_match_the_turn_is_refused() -> void:
-	var out: Dictionary = Provider.solve(_player, _sk, "PIVOT_LEFT", 90000000, 0.5)
+	var out: Dictionary = Provider.solve(_player, _sk, "PIVOT_LEFT", 90000000, 0.5, PLAN)
 	assert_false(out.ok)
 	assert_eq(out.pose, {})
 
 
-func test_the_cached_solve_is_the_uncached_sample_bit_for_bit() -> void:
-	# solve() keeps the MARCH pose, riders and contact plan per figure and turn; sample() derives them
-	# again. The MARCH pose is the one seeked from the rest pose after the turn's PIVOT clip (the
-	# import drops MARCH's constant Saddle, Sword and Chest tracks), whatever the figure showed before.
-	for turn: int in [37000000, -101000000, 3, -179999998]:  # off the turn grid: cache misses
-		var clip: String = "PIVOT_RIGHT" if turn > 0 else "PIVOT_LEFT"
-		_sk.reset_bone_poses()
-		Shell.seek(_player, _sk, clip, 0.0)
-		var march: Dictionary = _native("MARCH", Provider.plan().march_phase)
-		for phase: float in [0.0, 0.13, 0.5, 0.871, 1.0]:
-			Shell.seek(_player, _sk, "ATTACK", 0.3)
-			Shell.set_pose(_sk, _stand)
-			var cached: Dictionary = _pose(turn, phase)
-			var plain: Dictionary = Provider.sample(_rest, phase, turn, march, _stand, _patches, Provider.plan())
-			assert_true(plain.ok)
-			assert_eq(cached, plain.locals, "%d at %s" % [turn, phase])
+func test_a_pose_never_depends_on_what_the_figure_showed_before() -> void:
+	# The import drops MARCH's constant Saddle, Sword and Chest tracks: preparing a turn seeks MARCH
+	# from the rest pose after the turn's PIVOT clip, whatever the figure showed before.
+	for turn: int in [37000000, -101000000]:  # off the turn grid: each is prepared twice here
+		var first: Dictionary = _pose(turn, 0.13)
+		(Provider.bind(_player, _sk, PLAN).turns as Dictionary).erase(turn)
+		Shell.seek(_player, _sk, "ATTACK", 0.3)
+		Shell.set_pose(_sk, _stand)
+		assert_eq(_pose(turn, 0.13), first, str(turn))
 	# A figure bound and first turned after another pose solves the same pose.
 	var other: Node3D = load("res://scenes/models/units/royal.tscn").instantiate()
 	add_child(other)
@@ -232,6 +227,6 @@ func test_the_cached_solve_is_the_uncached_sample_bit_for_bit() -> void:
 	var player: AnimationPlayer = other.find_children("*", "AnimationPlayer", true, false)[0]
 	Shell.seek(player, sk, "ATTACK", 0.3)
 	Shell.set_pose(sk, _pose(90000000, 0.4))
-	var out: Dictionary = Provider.solve(player, sk, "PIVOT_RIGHT", 90000000, 0.4)
+	var out: Dictionary = Provider.solve(player, sk, "PIVOT_RIGHT", 90000000, 0.4, PLAN)
 	assert_eq(out.pose, _pose(90000000, 0.4))
 	other.free()

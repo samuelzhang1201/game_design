@@ -6,7 +6,7 @@ extends RefCounted
 ## the contact bound and the turn -> pose provider that Map3DUnitTurn steps a standing
 ## piece's turn through. Presentation only: nothing in the kernel reads it.
 
-const KEYS: Array[String] = ["march_stop_phases", "march_start_phases", "hold_clip", "hold_phases", "stride_m", "contact_um", "provider"]
+const KEYS: Array[String] = ["march_stop_phases", "march_start_phases", "hold_clip", "hold_phases", "stride_m", "contact_um", "provider", "plan"]
 
 static var _cache: Dictionary = {}  ## [arm, policy row hash] -> policy(); the row is read-only data
 
@@ -34,7 +34,9 @@ static func _policy(arm: String, raw: Dictionary) -> Dictionary:
 	var script: Variant = load(path) if path.begins_with("res://") and path.ends_with(".gd") and ResourceLoader.exists(path) else null
 	if not script is GDScript or not (script as GDScript).get_script_method_list().any(func(m: Dictionary) -> bool: return m.name == "solve"):
 		return {"error": "%s has no turn -> pose provider" % arm}
-	return {"phase": phase, "stride_m": float(raw.stride_m), "contact_um": int(raw.contact_um), "solve": Callable(script, "solve")}
+	if not FileAccess.file_exists(String(raw.plan)):
+		return {"error": "%s has no pivot plan" % arm}
+	return {"phase": phase, "stride_m": float(raw.stride_m), "contact_um": int(raw.contact_um), "solve": Callable(script, "solve").bind(raw.plan)}
 
 
 ## The one MARCH phase every list admits ("*" admits any); -1 when there is none or a list is malformed.

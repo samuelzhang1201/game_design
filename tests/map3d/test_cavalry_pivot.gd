@@ -112,7 +112,7 @@ func test_arbitrary_native_phase037_entry_and_exit_preserve_every_local_and_skin
 			"turn_degrees": 90.0, "duration": 2.3, "phase": phase,
 			"entry_phase": 0.37, "exit_phase": 0.37}
 		var operation_before: Dictionary = operation.duplicate(true)
-		var result: Dictionary = solver.sample(rest, pose, operation, contacts)
+		var result: Dictionary = _sample(rest, pose, operation, contacts)
 		assert_true(result.get("ok", false), "Compatible native endpoint must be solved: " + str(result))
 		if not result.get("ok", false):
 			continue
@@ -139,7 +139,8 @@ func _pose(native: Dictionary) -> Dictionary:
 
 func _sample(rest: Variant, pose: Variant, operation: Variant, contacts: Variant) -> Dictionary:
 	var solver: Script = load(HELPER_PATH)
-	return solver.sample(rest, pose, operation, contacts)
+	var prepared: Dictionary = solver.prepare(rest, pose.entry, pose.exit, operation, contacts)
+	return solver.sample_prepared(prepared, pose.locals, operation) if prepared.ok else prepared
 
 
 func _simple_bone(name: String, parent: String, origin: Vector3, tail: Vector3) -> Dictionary:

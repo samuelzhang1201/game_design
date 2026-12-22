@@ -98,7 +98,7 @@ phases: on a 420-phase scan this MARCH has the same events at 8, 181, 182 and 39
 `pivot.bake(bare GLB, solve, GLB, 4.0, rig="mil_rig")`. The `.import` names the pivot post-import script.
 A re-export (`game_export.py`) writes the bare nineteen-clip GLB again: re-run all of it.
 Plan `assets/3D/units/militia/militia_pivot_plan.json`, fixture `tests/fixtures/militia_pivot_mapping.json`
-(`test_pivot_mapping.py` re-audits and re-bakes it), provider `Map3DMilitiaLocomotion`, policy row
+(`test_pivot_mapping.py` re-audits and re-bakes it), provider `Map3DFootPivot`, policy row
 `data/army/unit_locomotion.csv`. Audit: skin flags introduced 0, penetration
 1 µm, hover 278 µm, slide and seam 1 µm.
 

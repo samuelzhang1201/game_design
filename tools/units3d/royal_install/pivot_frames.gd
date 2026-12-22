@@ -1,7 +1,6 @@
 extends SceneTree
-## Real-window frames of a pivot (visual review of Map3DRoyalPivot, with --arm cavalry of
-## Map3DCavalryLocomotion, with --arm militia / archers of Map3DMilitiaLocomotion / Map3DArcherLocomotion, with --arm artillery of
-## Map3DOwnPivot; NEVER --headless).
+## Real-window frames of a pivot (visual review of Map3DHorsePivot, with --arm militia / archers of
+## Map3DFootPivot, with --arm artillery of Map3DOwnPivot; NEVER --headless).
 ##   Godot --path . -s res://tools/units3d/royal_install/pivot_frames.gd -- --out DIR
 ##       [--arm royal|cavalry|militia|archers|artillery] [--dist M] [--turn UDEG] [--frames N] [--mode provider|native] [--plan key=value ...] [--yaw DEG]
 ## provider: the pivot posed by the arm's provider `solve`. native: the installed PIVOT clip seeked
@@ -9,10 +8,10 @@ extends SceneTree
 ## (positive turn = RIGHT, decreasing yaw), on a plane at the seat (the seated plane), lit by
 ## one sun. Frames 0 and N - 1 are the operation's ends; frame -1 is MARCH at the plan's phase.
 
-const PROVIDERS: Dictionary = {"royal": "res://scripts/map3d/map3d_royal_pivot.gd",
-	"cavalry": "res://scripts/map3d/map3d_cavalry_locomotion.gd",
-	"militia": "res://scripts/map3d/map3d_militia_locomotion.gd",
-	"archers": "res://scripts/map3d/map3d_archer_locomotion.gd",
+const PROVIDERS: Dictionary = {"royal": "res://scripts/map3d/map3d_horse_pivot.gd",
+	"cavalry": "res://scripts/map3d/map3d_horse_pivot.gd",
+	"militia": "res://scripts/map3d/map3d_foot_pivot.gd",
+	"archers": "res://scripts/map3d/map3d_foot_pivot.gd",
 	"artillery": "res://scripts/map3d/map3d_own_pivot.gd"}
 const Shell = preload("res://scripts/map3d/map3d_pivot_provider.gd")
 
@@ -34,17 +33,14 @@ func run() -> void:
 			args[key] = user[i + 1]
 		i += 2
 	var Provider: GDScript = load(PROVIDERS[args.arm])
-	# a horsed provider owns its plan (--plan overrides a value); a foot arm's is the infantry solver's file
-	var plan: Dictionary
-	if Provider.get_script_method_list().any(func(m: Dictionary) -> bool: return m.name == "plan"):
-		plan = Provider.plan().duplicate()
-		for pair: String in plan_args:
+	var plan_path: String = "res://assets/3D/units/%s/%s_pivot_plan.json" % [args.arm, args.arm]
+	var plan: Dictionary = {"march_phase": 0.0}  # a model's own pivot clips (Map3DOwnPivot): they leave and rejoin MARCH's first pose
+	var solve: Callable = Provider.solve
+	if args.arm != "artillery":
+		solve = solve.bind(plan_path)
+		plan = Provider.load_plan(plan_path)
+		for pair: String in plan_args:  # --plan overrides a value
 			plan[pair.get_slice("=", 0)] = float(pair.get_slice("=", 1))
-		Provider._plan = plan
-	elif Provider.get_script_constant_map().has("Infantry"):
-		plan = Provider.Infantry.load_plan(Provider.PLAN_PATH)
-	else:
-		plan = {"march_phase": 0.0}  # a model's own pivot clips (Map3DOwnPivot): they leave and rejoin MARCH's first pose
 	root.size = Vector2i(1200, 900)
 	var world := Node3D.new()
 	root.add_child(world)
@@ -92,7 +88,7 @@ func run() -> void:
 		elif args.mode == "native":
 			Shell.seek(player, sk, clip, phase * player.get_animation(clip).length)
 		else:
-			var out: Dictionary = Provider.solve(player, sk, clip, turn, phase)
+			var out: Dictionary = solve.call(player, sk, clip, turn, phase)
 			if not out.ok:
 				push_error("pivot_frames: " + out.reason)
 				quit(1)
