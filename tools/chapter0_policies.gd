@@ -15,6 +15,7 @@ extends RefCounted
 ##   gentle            the lowest
 ##   randomN           a fixed random pick per beat, seeded by the name
 
+const Play := preload("res://tests/invasion_play.gd")
 const ENDINGS := ["c0_13", "c0_13k", "c0_14", "c0_14p", "c0_14l", "c0_14lh", "c0_15", "c0_15p", "c0_16", "c0_16p"]
 const LAST_DAY := 420
 
@@ -46,8 +47,9 @@ func play(policy: String, seed_value: int) -> Dictionary:
 		while String(day["status"]) == "blocked":
 			var d: Dictionary = day["decision"]
 			var token := String(d["token"])
-			var choice := "continue" if String(d.get("kind", "")) == "encounter" \
-				else BattleEvents.commander_choice(repo, state(), state().battle_events[token])
+			var choice := Play.unattended_choice(repo, state(), d)
+			if choice == "":
+				choice = BattleEvents.commander_choice(repo, state(), state().battle_events[token])
 			run(&"resolve_battle_decision", [token, choice])
 			day = run(&"advance_day")
 		if String(day["status"]) != "complete":

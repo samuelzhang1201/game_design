@@ -29,6 +29,11 @@ static func play(anim: AnimationPlayer, clip: String, blend_s: float) -> void:
 	anim.play(clip, blend_s)
 
 
+## Plays `clip` after the one now playing ends.
+static func queue(anim: AnimationPlayer, clip: String) -> void:
+	anim.queue(clip)
+
+
 ## Blends into `clip` and starts it at `at_s` seconds.
 static func play_at(anim: AnimationPlayer, clip: String, blend_s: float, at_s: float) -> void:
 	anim.play(clip, blend_s)

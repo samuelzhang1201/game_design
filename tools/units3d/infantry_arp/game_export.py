@@ -43,14 +43,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import tunic_mask  # noqa: E402  (beside this script; Blender's --python does not add its folder)
 
 # Shipped clips, then the front-rank duel's (Map3DDuel: BLOCK*, HIT*; Map3DFall:
-# DEATH*), appended after the first ten. The other batch-2 clips (TURN_*, RUN*, ADVANCE*, GARRISON_2,
+# DEATH*), appended after the first ten, then the line's CHEER for its champion (Map3DDuelShow; soldier_arp/cheer_clip.py). The other batch-2 clips (TURN_*, RUN*, ADVANCE*, GARRISON_2,
 # DEFEND_2/3) wait for their runtime hooks; helper actions never ship. The .blend's STANDBY is a copy
 # of the pack's quiet guard idle GARRISON_2 (the authored rest read unnatural; it
 # is kept there as STANDBY_authored, never shipped).
 GAME = {"WALK": "MARCH", "IDLE": "GARRISON", "STANDBY": "STANDBY", "DEFEND": "DEFEND",
         "ATTACK": "ATTACK", "SLASH": "SLASH", "ATTACK_VAR1": "ATTACK_VAR1", "ATTACK_2": "ATTACK_2",
         "SLASH_2": "SLASH_2", "SLASH_3": "SLASH_3",
-        **{c: c for c in ("BLOCK", "BLOCK_2", "BLOCK_3", "BLOCK_4", "HIT", "HIT_2", "HIT_3", "DEATH", "DEATH_2")}}
+        **{c: c for c in ("BLOCK", "BLOCK_2", "BLOCK_3", "BLOCK_4", "HIT", "HIT_2", "HIT_3", "DEATH", "DEATH_2", "CHEER")}}
 LOOPS = {"WALK", "IDLE", "STANDBY", "DEFEND"}
 # Mixamo lunges: 1.82 m forward / 2.17 m forward-left. The blocks are not here: taking their travel out of the whole
 # body slid their feet, so the source stands them on the guard's footprints (soldier_arp/hit_clips.py, plant).

@@ -41,6 +41,10 @@ func resolve_decision(state: GameState, token: String, choice: String) -> Dictio
 			return result
 		if not choice in pending["choices"]:
 			pending["choices"].append(choice)
+	if pending.get("kind", "") == BattleParley.KIND and pending.get("token", "") == token:
+		var result := BattleParley.choose(data, state, token, choice)
+		if not result.status in ["accepted", "duplicate"]:
+			return result
 	return DayResolution.acknowledge(state.day_resolution, token, choice)
 
 
@@ -135,6 +139,28 @@ func _offer_battle_event(state: GameState, tx: Dictionary, id: int) -> Dictionar
 				"token": event.token, "event_id": event.event_id, "receipt": event.receipt.duplicate(true),
 				"unit": event.unit, "att": battle.get("att", []).duplicate(), "def": battle.get("def", []).duplicate(),
 				"town": battle.get("town", ""), "place_x_m": battle.get("place_x_m", 0), "place_y_m": battle.get("place_y_m", 0)})
+		tx["pending_decision"] = {}
+	return offer
+
+
+## The battle's parley once its lines stand (BattleParley.offer): the king's choice blocks
+## the day; a challenge the commander settled, or the king's answered one, goes into the
+## day's battles once when it is news (BattleParley.is_news, as in its report).
+func _offer_parley(state: GameState, tx: Dictionary, id: int) -> Dictionary:
+	var offer := BattleParley.offer(data, state, id)
+	if offer.status == "blocked":
+		tx["pending_decision"] = offer.decision
+		return offer
+	if offer.status == "resolved":
+		var battle := BattleSystem.battle_by_id(state, id)
+		var token := String(battle["rites"]["token"])
+		var journal: Dictionary = tx["journal"]
+		if BattleParley.is_news(offer.duel) and not journal["battles"].any(func(prior: Dictionary) -> bool: return prior.get("token", "") == token):
+			var line: Dictionary = offer.duel
+			line.merge({"kind": "duel", "battle_id": id, "token": token, "crown_side": BattleParley.crown_side(state, battle),
+				"att": battle.get("att", []).duplicate(), "def": battle.get("def", []).duplicate(),
+				"town": battle.get("town", ""), "place_x_m": battle.get("place_x_m", 0), "place_y_m": battle.get("place_y_m", 0)}, true)
+			journal["battles"].append(line)
 		tx["pending_decision"] = {}
 	return offer
 
@@ -340,6 +366,9 @@ func _resolve_battles(state: GameState, tx: Dictionary, in_parts := false) -> Di
 			if battle_id in tx.get("substep_battle_ids", []) and not battle_id in tx.get("acknowledged_encounters", []):
 				DayResolution.block_on_encounter(tx, battle_id)
 				return {"blocked": true}
+			var parley := _offer_parley(state, tx, battle_id)
+			if parley.get("status", "") == "blocked":
+				return parley
 			var offer := _offer_battle_event(state, tx, battle_id)
 			if offer.get("status", "") in ["blocked", "error"]:
 				return offer

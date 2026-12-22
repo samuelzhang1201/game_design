@@ -9,6 +9,8 @@ extends RefCounted
 var host: GameShell
 ## The decision over the map (a test hands its double before the overlays are made).
 var encounter: BattleEncounterPanel
+## The parley's window (BATTLE_PARLEY.md §6): the champion's choice, then its result.
+var parley: BattleParleyPanel
 var panel: BattlePanel
 ## Made on first use, as are the reports' panel and the record.
 var prisoner_panel: Control
@@ -37,6 +39,18 @@ func make_encounter() -> void:
 		host.get_viewport().size_changed.connect(__fit_encounter)
 
 
+## The parley's window, made over the encounter's place.
+func make_parley() -> void:
+	parley = host.new_overlay("res://scenes/panels/battle_parley_panel.tscn", "BattleParleyPanel")
+	parley.decision_selected.connect(__on_parley_selected)
+	parley.to_battle.connect(__on_to_battle)
+	# the result holds the clock while it stands; however it closes, the hold goes with it
+	parley.visibility_changed.connect(func() -> void:
+		if not parley.visible:
+			host.session.clock.release("parley_result"))
+	host.place_overlay(parley, func(new_state: GameShell.State) -> void: if new_state == GameShell.State.MENU: parley.hide())
+
+
 ## The battle panel, made with the last overlays: a battle's view and orders,
 ## opened from the map or a decision.
 func make_panel() -> void:
@@ -49,14 +63,17 @@ func make_panel() -> void:
 	host.session.on(&"revision", refresh_panel)
 
 
+## The encounter and the parley stand over the active map: fitted to its bounds.
 func __fit_encounter() -> void:
-	if encounter == null or not encounter.visible \
-			or host.reign_screen() == null:
+	if encounter == null or host.reign_screen() == null:
 		return
 	var map: Control = host.reign_screen().map_panel()
 	if not map.item_rect_changed.is_connected(__fit_encounter):
 		map.item_rect_changed.connect(__fit_encounter)
-	encounter.center_on(map.get_global_rect())
+	if encounter.visible:
+		encounter.center_on(map.get_global_rect())
+	if parley != null and parley.visible:
+		parley.fit_to(map.get_global_rect())
 
 
 func __on_deployment() -> void:
@@ -70,28 +87,70 @@ func show_decision(decision: Dictionary) -> void:
 	# the session hands the raw pending decision; its title may be a message, worded here
 	decision = Words.worded(host.session.kernel.data, host.session.kernel.state, BattlePresentation.decision(host.session.kernel.data, host.session.kernel.state, decision))
 	var view: Dictionary = host.session.kernel.query(&"battle_view")
-	if String(decision.get("kind", "")) == "battle_event":
+	if String(decision.get("kind", "")) == BattleParley.KIND:
 		encounter.hide()
+		panel.hide()
+		__open_parley(decision)
+	elif String(decision.get("kind", "")) == "battle_event":
+		encounter.hide()
+		parley.hide()
 		panel.show_view(view, int(decision["battle_id"]))
 	else:
 		for battle: Dictionary in view["battles"]:
 			if int(battle["id"]) == int(decision["battle_id"]):
 				panel.hide()
+				parley.hide()
 				encounter.open(host.session.kernel.data, host.session.kernel.state, decision)
 				__fit_encounter()
 	host.raise_overlays()
 
 
-func __on_decision_selected(token: String, choice: String) -> void:
+## A new parley turns the camera to the field between the lines (the player may move it
+## after: showing the same parley again leaves the camera where he put it).
+func __open_parley(decision: Dictionary) -> void:
+	var screen := host.reign_screen()
+	var view := screen.map3d_view() if screen != null else null
+	if view != null and parley.token() != String(decision["token"]):
+		view.look_at_pack(decision["place_pack"], host.session.kernel.data.bal("map3d_parley_camera_m"))
+	parley.show_parley(decision)
+	__fit_encounter()
+
+
+## The parley answered: an accepted answer (or one already given) keeps the window, shows
+## the duel's result and holds the clock until "To battle"; a refused one says why.
+func __on_parley_selected(token: String, choice: String) -> void:
+	var battle_id := parley.battle_id()
+	var result: Dictionary = await __on_decision_selected(token, choice)
+	if result["status"] == "invalid":
+		parley.show_status(Words.text(host.session.kernel.data, host.session.kernel.state, result.get("reason", "")))
+		return
+	if not result["status"] in ["accepted", "duplicate"]:
+		return
+	for battle: Dictionary in host.session.kernel.query(&"battle_view")["battles"]:
+		if int(battle["id"]) == battle_id:
+			parley.show_result(Words.worded(host.session.kernel.data, host.session.kernel.state, battle["duel"]))
+			host.session.clock.hold("parley_result")
+			__fit_encounter()
+
+
+## "To battle": the window closes (letting the result's hold go) and the clock runs on at
+## the speed the player had.
+func __on_to_battle() -> void:
+	parley.hide()
+	host.session.clock.set_speed(host.session.clock.resume_speed)
+
+
+func __on_decision_selected(token: String, choice: String) -> Dictionary:
 	var result: Dictionary = await host.session.ask(&"resolve_battle_decision", [token, choice])
 	var view: Dictionary = host.session.kernel.query(&"battle_view")
 	var pending: Dictionary = view["decision"]
 	if not pending.is_empty():
 		show_decision(pending)
-		if result["status"] == "invalid": panel.show_result(result)
+		if result["status"] == "invalid" and panel.visible: panel.show_result(result)
 	else:
 		encounter.hide()
 		panel.hide()
+	return result
 
 
 func open_for(code: String) -> void:
@@ -170,6 +229,8 @@ func refresh_encounter() -> void:
 	if host.state == GameShell.State.MENU or decision.is_empty() \
 			or (host.war_room_screen() != null and host.war_room_screen().visible):
 		encounter.hide()
+		if not decision.is_empty() and parley != null:
+			parley.hide()
 		return
 	show_decision(decision)
 

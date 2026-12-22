@@ -196,6 +196,13 @@ func play_points(repo: DataRepository, camera: Camera3D, parent: Node3D, events:
 			_points.append(player)
 
 
+## A parley's call of `kind` (GameArt.PARLEY_SOUNDS: HORN, CHEER or GROAN) from `node`, at gain_db +
+## map3d_parley_<kind>_db; null past far, hidden, or with no sound.
+static func parley_call(repo: DataRepository, camera: Camera3D, node: Node3D, kind: String) -> AudioStreamPlayer3D:
+	var stream := GameArt.table(GameArt.PARLEY_SOUNDS).of(kind) as AudioStream
+	return _play(repo, camera, node, stream, repo.bal("map3d_parley_%s_db" % kind.to_lower()), "ParleySound")
+
+
 ## `at` (a world point) places the sound there under `node`; null: at `node` itself.
 static func _play(repo: DataRepository, camera: Camera3D, node: Node3D, stream: AudioStream, extra_db: float,
 		label: String, at: Variant = null) -> AudioStreamPlayer3D:
