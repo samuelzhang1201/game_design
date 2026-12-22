@@ -400,8 +400,9 @@ static func room(repo: DataRepository, state: GameState, code: String, points: A
 			var apart := radius + int(piece(repo, state, other)["radius_m"])
 			for taken: Dictionary in field["groups"][other]:
 				var at := Vector2i(int(taken["x_m"]), int(taken["y_m"]))
-				if points.any(func(point: Vector2i) -> bool: return MarchClearance.dist2(point, at) < apart * apart):
-					return false
+				for point: Vector2i in points:
+					if MarchClearance.dist2(point, at) < apart * apart:
+						return false
 	return grid == null or points.all(func(point: Vector2i) -> bool: return grid.clear(point, point) and grid.joins(from, point))
 
 

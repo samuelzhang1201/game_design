@@ -5,6 +5,8 @@ extends RefCounted
 
 const INT_MAX: int = 9223372036854775807
 const INT_MIN: int = -9223372036854775807 - 1
+## Whole numbers under it square and add up inside 64 bits, so they need no checked arithmetic.
+const PLAIN: int = 1 << 30
 
 
 ## Resolve the drawn piece, never an assumed chief-arm radius or a fallback disc.
@@ -15,8 +17,11 @@ static func footprint(repo: DataRepository, regiment: Dictionary) -> Dictionary:
 		return _error(Msg.diag("battle_group_geometry.missing_invalid_piece_footprint", {"detail": piece}))
 	var radius := int(row.radius_m)
 	var pitch := int(row.pitch_m)
-	var check := pair([0, 0], radius, [pitch, 0], radius, 0)
-	if radius == 0 or pitch == 0 or not check.ok or check.overlap:
+	var fits: bool = pitch >= 2 * radius
+	if radius >= PLAIN or pitch >= PLAIN:
+		var check := pair([0, 0], radius, [pitch, 0], radius, 0)
+		fits = check.ok and not check.overlap
+	if radius == 0 or pitch == 0 or not fits:
 		return _error(Msg.diag("battle_group_geometry.invalid_piece_footprint_separation", {"detail": piece}))
 	return {"ok": true, "piece": piece, "radius_m": radius, "pitch_m": pitch}
 
@@ -68,6 +73,8 @@ static func segment_disc(a: Array, b: Array, centre: Array, radius: int,
 ## World-axis bounds of actual rounded row centres, expanded by their piece radius.
 static func envelope(rows: Array, radius: int) -> Dictionary:
 	if rows.is_empty() or radius < 0: return _error(Msg.diag("battle_group_geometry.empty_invalid_envelope"))
+	var plain := __plain_envelope(rows, radius)
+	if not plain.is_empty(): return plain
 	var out := {"ok": true, "min_x_m": INT_MAX, "min_y_m": INT_MAX,
 		"max_x_m": INT_MIN, "max_y_m": INT_MIN}
 	for row: Variant in rows:
@@ -84,6 +91,27 @@ static func envelope(rows: Array, radius: int) -> Dictionary:
 	out.width_m = width
 	out.depth_m = depth
 	return out
+
+
+## `envelope` of rows whose numbers are all whole ints under PLAIN; {} for any others.
+static func __plain_envelope(rows: Array, radius: int) -> Dictionary:
+	if radius >= PLAIN: return {}
+	var low_x := PLAIN
+	var low_y := PLAIN
+	var high_x := -PLAIN
+	var high_y := -PLAIN
+	for row: Variant in rows:
+		if not row is Dictionary: return {}
+		var x: Variant = row.get("x_m")
+		var y: Variant = row.get("y_m")
+		if not x is int or not y is int or absi(x) >= PLAIN or absi(y) >= PLAIN: return {}
+		low_x = mini(low_x, x)
+		low_y = mini(low_y, y)
+		high_x = maxi(high_x, x)
+		high_y = maxi(high_y, y)
+	return {"ok": true, "min_x_m": low_x - radius, "min_y_m": low_y - radius,
+		"max_x_m": high_x + radius, "max_y_m": high_y + radius,
+		"width_m": high_x - low_x + 2 * radius, "depth_m": high_y - low_y + 2 * radius}
 
 
 ## True when two units' rows, each grown by its piece radius, stand more than `reach` apart on
