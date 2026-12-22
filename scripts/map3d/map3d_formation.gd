@@ -12,7 +12,17 @@ const LEVEL := 0.2  ## nearer than this share of its room to abreast of another,
 
 ## How many figures show `men` people: one per `battle_group_size`, a remainder its own.
 static func figures_of(repo: DataRepository, men: int) -> int:
-	return BattleGroups.counts(men, int(repo.bal("battle_group_size"))).size()
+	return counts(men, int(repo.bal("battle_group_size"))).size()
+
+
+## The people each figure stands for, `men` in all: `size` each, the last one the remainder.
+static func counts(men: int, size: int) -> Array[int]:
+	var out: Array[int] = []
+	var left := men
+	while left > 0:
+		out.append(mini(size, left))
+		left -= size
+	return out
 
 
 ## Where the `count` figures of unit `code` stand round its middle, in the model's own metres

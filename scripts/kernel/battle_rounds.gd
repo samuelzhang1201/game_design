@@ -2,8 +2,7 @@ class_name BattleRounds
 extends RefCounted
 ## A battle's arithmetic: tiers and odds, each unit's action and strength, a
 ## side's power, and a round's losses split and apportioned in whole men.
-## Static and pure; BattleSystem
-## runs the rounds.
+## Static and pure; BattleSystem runs the rounds, BattlePairs says who bears what.
 
 ## The roll's pull on the odds, per mille: odds + (roll - 500) x variance / 1000,
 ## held to 0..1000.
@@ -40,15 +39,10 @@ static func unit_action(repo: DataRepository, state: GameState, battle: Dictiona
 		var kind := BattleOrders.kind(battle, BattleRules.side_of(battle, code))
 		return {"kind": kind, "task_id": "", "reason": Msg.make("battle.reason.legacy_round")}
 	var action := BattleTaskSystem.combat_action(repo, state, battle, code)
-	if action["kind"] == "attack" and action["task_id"] != "":
-		var reg := Units.row(repo, code, state)
-		var bite := ArmyStores.day_bite(ArmyStores.supply_use(repo, reg, state), state.day)
-		var extra := attack_supply(repo, bite)
-		if ArmySystem.fit_count(repo, state, code) <= 0 or int(Units.record(state, code).get("supplies", 0)) < bite + extra:
-			action["kind"] = "hold"
-			action["reason"] = Msg.make("battle.reason.task_holds")
-	if action["kind"] == "attack" and not action.has("pursuit_target") and BattleRanged.share(repo, state, code) >= int(repo.bal("battle_context_arm_threshold_permille")) \
-			and BattleRanged.touching(repo, battle, code, state):
+	if action["kind"] == "attack" and (ArmySystem.fit_count(repo, state, code) <= 0 or not can_attack(repo, state, code)):
+		action["kind"] = "hold"
+		action["reason"] = Msg.make("battle.reason.task_holds")
+	if action["kind"] == "attack" and not action.has("pursuit_target") and BattleRanged.defends(repo, state, battle, code):
 		action["kind"] = "hold"
 		action["reason"] = Msg.make("battle.reason.ranged_defends")
 		action["close_defence"] = true
@@ -60,6 +54,17 @@ static func unit_action(repo: DataRepository, state: GameState, battle: Dictiona
 static func participants(repo: DataRepository, state: GameState, battle: Dictionary, side: String) -> Array:
 	return (battle[side] as Array).filter(func(code: String) -> bool:
 		return Msg.is_blank(BattleDeployment.standing_off(repo, state, battle, code)))
+
+
+## The supplies `code` eats today.
+static func bite_of(repo: DataRepository, state: GameState, code: String) -> int:
+	return ArmyStores.day_bite(ArmyStores.supply_use(repo, Units.row(repo, code, state), state), state.day)
+
+
+## Whether `code` carries the day's food and what an attack takes besides.
+static func can_attack(repo: DataRepository, state: GameState, code: String) -> bool:
+	var bite := bite_of(repo, state, code)
+	return int(Units.record(state, code).get("supplies", 0)) >= bite + attack_supply(repo, bite)
 
 
 static func attack_supply(repo: DataRepository, bite: int) -> int:
@@ -117,20 +122,6 @@ static func unit_strength(repo: DataRepository, state: GameState, code: String, 
 			"permille": CampSystem.defence_factor(repo, state, code), "reason": Msg.make("battle.reason.camp")})
 	if not battle.is_empty():
 		factors.append_array(BattleEvents.factors(state, battle, code))
-		var contact := BattleGroups.engaged_counts(repo, state, battle, code)
-		var ranged := BattleRanged.share(repo, state, code)
-		if contact.y > 0 and ranged > 0:
-			var shots := BattleRanged.counts(repo, state, battle, code)
-			@warning_ignore("integer_division")
-			var factor := (BattleGroups.engaged_permille(repo, state, battle, code) * (1000 - ranged)
-				+ BattleRanged.active_permille(shots) * ranged) / 1000
-			factors.append({"source": "contact:ranged", "category": "contact", "permille": factor,
-				"reason": Msg.make("battle.reason.ranged_contact", {
-					"firing": int(shots["firing"]), "melee": int(shots["melee"]), "fit": int(shots["fit"]), "share": ranged})})
-		elif contact.y > 0:
-			factors.append({"source": "contact:engaged", "category": "contact",
-				"permille": BattleGroups.engaged_permille(repo, state, battle, code),
-				"reason": Msg.make("battle.reason.engaged", {"contact": contact.x, "of": contact.y})})
 		var kind := String(action["kind"])
 		var row: Dictionary = repo.battle_orders.get(kind, {})
 		factors.append({"source": "order:" + kind, "category": "action",
@@ -188,24 +179,29 @@ static func _entry_of(repo: DataRepository, state: GameState, code: String) -> D
 	return state.regiments.get(code, {})
 
 
-## Plan both sides before committing any casualties or morale. A failed
-## originating population write leaves the entire round untouched.
-static func _plan_side(repo: DataRepository, state: GameState, codes: Array, loss_permille: int,
-		wounded_share_permille: int, morale_delta: int, reason: Variant, out: Dictionary,
-		orders: Array, stance_fn: Callable, unit_losses: Dictionary = {}, unit_morale: Dictionary = {}) -> Dictionary:
-	if not unit_losses.is_empty():
-		var groups := {}
-		for code: String in codes:
-			var rate := int(unit_losses.get(code, loss_permille))
-			if not groups.has(rate):
-				groups[rate] = []
-			groups[rate].append(code)
-		for rate: int in groups:
-			var result := _plan_side(repo, state, groups[rate], rate, wounded_share_permille,
-				morale_delta, reason, out, orders, stance_fn, {}, unit_morale)
-			if result.has("error"):
-				return result
-		return {"status": "planned"}
+## Plan both sides before committing any casualties or morale. A failed originating population
+## write leaves the entire round untouched. `tier` names what `side` loses, and may name it for a
+## unit: `unit_loss_permille`, `unit_morale` (whole points) and `unit_morale_permille` (a share of
+## the side's).
+static func _plan_side(repo: DataRepository, state: GameState, codes: Array, side: String, tier: Dictionary,
+		reason: Variant, out: Dictionary, orders: Array, stance_fn: Callable) -> Dictionary:
+	var side_rate := int(tier.get("attacker_loss_permille" if side == "att" else "defender_loss_permille", 0))
+	var groups := {}   # who shares one loss: a unit with its own morale stands alone, others by their rate
+	for code: String in codes:
+		var rate := int(tier.get("unit_loss_permille", {}).get(code, side_rate))
+		var key: Variant = code if tier.get("unit_morale", {}).has(code) else rate
+		groups.get_or_add(key, {"rate": rate, "codes": []})["codes"].append(code)
+	for key: Variant in groups:
+		var result := __plan_group(repo, state, groups[key]["codes"], int(groups[key]["rate"]), side, tier, reason, out, orders, stance_fn)
+		if result.has("error"):
+			return result
+	return {"status": "planned"}
+
+
+static func __plan_group(repo: DataRepository, state: GameState, codes: Array, loss_permille: int, side: String,
+		tier: Dictionary, reason: Variant, out: Dictionary, orders: Array, stance_fn: Callable) -> Dictionary:
+	var side_morale := int(tier.get("attacker_morale" if side == "att" else "defender_morale", 0))
+	var unit_morale: Dictionary = tier.get("unit_morale_permille", {})
 	var fits: Array = []
 	var total_fit := 0
 	for code: String in codes:
@@ -221,7 +217,7 @@ static func _plan_side(repo: DataRepository, state: GameState, codes: Array, los
 		var fit := MilitaryRoster.fit(state, code)
 		fits.append(fit)
 		total_fit += fit
-	var split := split_losses(total_fit, loss_permille, wounded_share_permille)
+	var split := split_losses(total_fit, loss_permille, int(tier.get("wounded_share_permille", 0)))
 	var lost_each := apportion(fits, int(split["lost"]))
 	var wounded_each := apportion(lost_each, int(split["wounded"]))
 	for i: int in codes.size():
@@ -234,7 +230,7 @@ static func _plan_side(repo: DataRepository, state: GameState, codes: Array, los
 		if dead > 0:
 			orders.append({"unit_code": code, "from": "fit", "to": "dead", "count": dead})
 		var before := int(entry.get("morale", 0))
-		var fall := morale_delta
+		var fall := int(tier.get("unit_morale", {}).get(code, side_morale))
 		if fall < 0 and unit_morale.has(code):
 			@warning_ignore("integer_division")
 			fall = fall * int(unit_morale[code]) / 1000
@@ -243,11 +239,10 @@ static func _plan_side(repo: DataRepository, state: GameState, codes: Array, los
 			fall = fall * int(BattleSystem.stance_row(repo, String(stance_fn.call(code))).get("morale_decay_permille", 1000)) / 1000
 		var battle := BattleSystem.battle_of(state, code)
 		if fall < 0 and not battle.is_empty():
-			var side := BattleRules.side_of(battle, code)
 			var row: Dictionary = repo.battle_orders.get(unit_action(repo, state, battle, code)["kind"], {})
 			@warning_ignore("integer_division")
 			fall = fall * int(row.get("morale_decay_permille", 1000)) / 1000
-			if state.absolute_day() < int(battle.get("inspire_until", {}).get(side, 0)):
+			if state.absolute_day() < int(battle.get("inspire_until", {}).get(BattleRules.side_of(battle, code), 0)):
 				@warning_ignore("integer_division")
 				fall = fall * int(repo.battle_orders.get("inspire", {}).get("inspire_morale_decay_permille", 1000)) / 1000
 		out[code] = {"dead": dead, "wounded": wounded,
@@ -279,15 +274,10 @@ static func apply_round(repo: DataRepository, state: GameState, codes_att: Array
 		return previous["result"].duplicate(true)
 	var out: Dictionary = {}
 	var orders: Array = []
-	var share := int(tier.get("wounded_share_permille", 0))
-	var planned := _plan_side(repo, state, att, int(tier.get("attacker_loss_permille", 0)), share,
-		int(tier.get("attacker_morale", 0)), reason, out, orders, stance_fn, tier.get("unit_loss_permille", {}), tier.get("unit_morale_permille", {}))
-	if planned.has("error"):
-		return planned
-	planned = _plan_side(repo, state, def, int(tier.get("defender_loss_permille", 0)), share,
-		int(tier.get("defender_morale", 0)), reason, out, orders, stance_fn, tier.get("unit_loss_permille", {}), tier.get("unit_morale_permille", {}))
-	if planned.has("error"):
-		return planned
+	for side: String in BattleSystem.SIDES:
+		var planned := _plan_side(repo, state, att if side == "att" else def, side, tier, reason, out, orders, stance_fn)
+		if planned.has("error"):
+			return planned
 	if not orders.is_empty():
 		var applied := MilitaryRoster.transfer_units(repo, state, event_id + ":personnel", orders, reason)
 		if applied.has("error"):

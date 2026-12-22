@@ -6,8 +6,8 @@ extends RefCounted
 ## the line never thins another's losses. Arithmetic only: BattleSystem draws, applies and reports.
 
 
-## The day's fights in file order: `{file, att, def, att_flank, def_flank, att_shots, def_shots}`,
-## the last four Array[String] (`att_flank`: attackers striking the defender's flank).
+## The day's fights in file order: `{kind, file, att, def, att_flank, def_flank, att_shots,
+## def_shots}`, the last four Array[String] (`att_flank`: attackers striking the defender's flank).
 ## `ready`: the units standing in their cells and free to fight. `attacking`: those of them on the
 ## attack; a fight none of whose units attacks is not fought. `shooting`: those that can shoot from
 ## the second line. `flanking`: code -> the foe it is ordered to strike on the flank, which waits
@@ -53,6 +53,30 @@ static func plan(battle: Dictionary, ready: Array[String], attacking: Array[Stri
 		return members(pair).any(func(code: String) -> bool: return code in attacking))
 
 
+## The fights outside a line: each unit of `target_side` that is struck, by code, against all who
+## strike it. `kind`: "storm" or "pursuit". `strikes`: `{by, on}`, nearest first; the first who is no
+## shooter is the main foe, the others stand beside him, the shooters behind. `file` only numbers them.
+static func struck(kind: String, target_side: String, strikes: Array[Dictionary], shooters: Array[String]) -> Array[Dictionary]:
+	var side := "def" if target_side == "att" else "att"
+	var by := {}
+	for strike: Dictionary in strikes:
+		(by.get_or_add(strike["on"], []) as Array).append(strike["by"])
+	var targets: Array = by.keys()
+	targets.sort()
+	var out: Array[Dictionary] = []
+	for target: String in targets:
+		var foes: Array = by[target]
+		var hand: Array = foes.filter(func(code: String) -> bool: return not code in shooters)
+		var main: String = foes[0] if hand.is_empty() else hand[0]
+		var pair := __pair(out.size(), main, target) if side == "att" else __pair(out.size(), target, main)
+		pair["kind"] = kind
+		for code: String in foes:
+			if code != main:
+				(pair[side + ("_shots" if code in shooters else "_flank")] as Array[String]).append(code)
+		out.append(pair)
+	return out
+
+
 ## Every unit in a fight: both blocks, those on the flanks, and the shooters.
 static func members(pair: Dictionary) -> Array[String]:
 	var out := fighters(pair, "att")
@@ -71,7 +95,7 @@ static func fighters(pair: Dictionary, side: String) -> Array[String]:
 
 ## A fight with its `roll` (0..999) and each member's strength (`powers`): the pair and
 ## `{att_power, def_power, odds, roll, eff, tier, loss_permille, morale, wounded_share_permille}`.
-## A unit struck on the flank fights at `battle_flanked_permille`, a shooter counts at
+## A unit of a line struck on the flank fights at `battle_flanked_permille`, a shooter counts at
 ## `battle_reserve_permille`; everyone but the shooters loses at his side's rate of the tier.
 static func resolve(repo: DataRepository, pair: Dictionary, powers: Dictionary, roll: int) -> Dictionary:
 	var out := pair.duplicate(true)
@@ -96,7 +120,7 @@ static func resolve(repo: DataRepository, pair: Dictionary, powers: Dictionary, 
 static func __power(repo: DataRepository, pair: Dictionary, side: String, powers: Dictionary) -> int:
 	var other := "def" if side == "att" else "att"
 	var total := int(powers.get(pair[side], 0))
-	if not (pair[other + "_flank"] as Array).is_empty():
+	if pair["kind"] == "line" and not (pair[other + "_flank"] as Array).is_empty():
 		@warning_ignore("integer_division")
 		total = total * int(repo.bal("battle_flanked_permille")) / 1000
 	for code: String in pair[side + "_flank"]:
@@ -162,7 +186,7 @@ static func __in_cell_order(battle: Dictionary, side: String, ready: Array[Strin
 
 static func __pair(file: int, att: String, def: String) -> Dictionary:
 	var none: Array[String] = []
-	return {"file": file, "att": att, "def": def, "att_flank": none.duplicate(), "def_flank": none.duplicate(),
+	return {"kind": "line", "file": file, "att": att, "def": def, "att_flank": none.duplicate(), "def_flank": none.duplicate(),
 		"att_shots": none.duplicate(), "def_shots": none.duplicate()}
 
 

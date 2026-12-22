@@ -31,7 +31,7 @@ func _plan(battle: Dictionary, attacking: Array, shooting: Array = [], flanking 
 
 
 func _pair(more := {}) -> Dictionary:
-	var pair := {"file": 0, "att": "a", "def": "d", "att_flank": _codes([]), "def_flank": _codes([]),
+	var pair := {"kind": "line", "file": 0, "att": "a", "def": "d", "att_flank": _codes([]), "def_flank": _codes([]),
 		"att_shots": _codes([]), "def_shots": _codes([])}
 	pair.merge(more, true)
 	return pair
@@ -122,6 +122,18 @@ func test_a_flanked_unit_fights_at_800() -> void:
 	assert_eq(out.loss_permille.keys(), ["a", "b", "d"], "the flanker pays too")
 	out = BattlePairs.resolve(repo, _pair({"def_flank": _codes(["b"])}), {"a": 1000, "b": 1000, "d": 1000}, EVEN_ROLL)
 	assert_eq([out.att_power, out.def_power], [800, 2000])
+	out = BattlePairs.resolve(repo, _pair({"kind": "storm", "att_flank": _codes(["b"])}), {"a": 1000, "b": 1000, "d": 1000}, EVEN_ROLL)
+	assert_eq([out.att_power, out.def_power], [2000, 1000], "only a line has a flank")
+
+
+func test_those_who_strike_one_foe_stand_in_one_fight() -> void:
+	var strikes: Array[Dictionary] = [{"by": "bow", "on": "d1"}, {"by": "a1", "on": "d1"}, {"by": "a2", "on": "d1"}, {"by": "a3", "on": "d2"}]
+	var pairs := BattlePairs.struck("storm", "def", strikes, _codes(["bow"]))
+	assert_eq(pairs.map(func(p: Dictionary) -> Array: return [p.kind, p.att, p.def, p.att_flank, p.att_shots]),
+		[["storm", "a1", "d1", _codes(["a2"]), _codes(["bow"])], ["storm", "a3", "d2", _codes([]), _codes([])]],
+		"the nearest who is no shooter is the main foe")
+	strikes = [{"by": "bow", "on": "a1"}]
+	assert_eq(BattlePairs.struck("pursuit", "att", strikes, _codes(["bow"]))[0].def, "bow", "a shooter alone is the main foe")
 
 
 func test_shots_count_half_and_cost_the_shooter_nothing() -> void:

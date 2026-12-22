@@ -1,0 +1,86 @@
+class_name BattleBreak
+extends RefCounted
+## How a battle is decided: a unit breaks by itself, a side is beaten by what it has lost of the
+## units it brought, and a field battle nobody wins ends in a draw.
+
+
+## `code` came to the battle on `side`. It counts there for good, whatever becomes of it.
+static func bring(battle: Dictionary, side: String, code: String) -> void:
+	var brought: Dictionary = battle.get_or_add("brought", {"att": [], "def": []})
+	if not code in brought[side]:
+		(brought[side] as Array).append(code)
+
+
+## Breaks every unit still standing whose morale has fallen to `battle_break_morale`, or which has
+## no fit man left, or which a fight of the day routed (`routed`): it leaves its cell and takes to
+## the road. Returns them, sorted. One that already withdraws on an order does not break.
+static func settle(repo: DataRepository, state: GameState, battle: Dictionary, routed: Array[String] = []) -> Array[String]:
+	var out: Array[String] = []
+	for code: String in battle["att"] + battle["def"]:
+		if BattleEngagement.leaving(state, battle, code):
+			continue
+		var entry := Units.record(state, code)
+		if ArmySystem.fit_count(repo, state, code) <= 0 or code in routed \
+				or int(entry.get("morale", 0)) <= int(repo.bal("battle_break_morale")):
+			out.append(code)
+	out.sort()
+	for code: String in out:
+		battle.get_or_add("broken", {})[code] = state.absolute_day()
+		BattleLines.release(battle, code)
+		Units.record(state, code)["withdrawal_cause"] = "rout"
+		if ArmySystem.fit_count(repo, state, code) > 0:
+			BattleRetreat.start_retreat(repo, state, code, battle)
+	return out
+
+
+## A side is beaten when half the units it brought have broken, or one has and none is left standing.
+static func beaten(repo: DataRepository, state: GameState, battle: Dictionary, side: String) -> bool:
+	var brought: Array = battle.get("brought", {}).get(side, battle[side])
+	var broken := brought.filter(func(code: String) -> bool: return battle.get("broken", {}).has(code)).size()
+	return broken > 0 and (broken * 2 >= brought.size() or not (battle[side] as Array).any(
+		func(code: String) -> bool: return BattleEngagement.stands(repo, state, battle, code)))
+
+
+## The side that leaves the field beaten today, "" for none. Of two beaten on one day the one with
+## more fit men still standing holds the field; of two equal ones the defender does.
+static func loser(repo: DataRepository, state: GameState, battle: Dictionary) -> String:
+	var att := beaten(repo, state, battle, "att")
+	var def := beaten(repo, state, battle, "def")
+	if att and def:
+		return "def" if __standing(repo, state, battle, "att") > __standing(repo, state, battle, "def") else "att"
+	return "att" if att else ("def" if def else "")
+
+
+static func __standing(repo: DataRepository, state: GameState, battle: Dictionary, side: String) -> int:
+	var total := 0
+	for code: String in battle[side]:
+		if BattleEngagement.stands(repo, state, battle, code):
+			total += ArmySystem.fit_count(repo, state, code)
+	return total
+
+
+## Whether a field battle has fought its `battle_max_rounds` with both sides still on the field.
+## A storm of a town and a pursuit under way are not capped.
+static func draw_due(repo: DataRepository, state: GameState, battle: Dictionary) -> bool:
+	return int(battle["rounds"]) >= int(repo.bal("battle_max_rounds")) and String(battle.get("town", "")) == "" \
+		and not battle.has("routed_side") and not BattleSystem.SIDES.any(func(side: String) -> bool:
+			return (battle[side] as Array).is_empty() or BattleEngagement.side_leaves(state, battle, side))
+
+
+## A draw: the attackers march off, let go by the defenders for `battle_disengage_days`; the
+## defenders hold the field. The caller closes the battle.
+static func draw(repo: DataRepository, state: GameState, battle: Dictionary) -> void:
+	for code: String in battle["att"]:
+		var entry := Units.record(state, code)
+		if String(entry.get("order", "")) != ArmySystem.ORDER_MARCH:
+			BattleRetreat.fall_back(repo, state, code, battle)
+		entry.erase("battle_retreat")
+		entry.erase("withdrawal_cause")
+		let_go(repo, state, code, battle["def"])
+
+
+## `code` got away from `foes`: it enters no battle for `battle_disengage_days`.
+static func let_go(repo: DataRepository, state: GameState, code: String, foes: Array) -> void:
+	var entry := Units.record(state, code)
+	entry["let_go"] = foes.duplicate()
+	entry["let_go_until"] = state.absolute_day() + int(repo.bal("battle_disengage_days"))
