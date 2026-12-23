@@ -28,9 +28,14 @@ func __one_stands() -> bool:
 
 
 ## The battle whose end letter `m` tells first-hand, the king having been there; -1 for any other
-## letter. A courier's report of a battle is a letter like the rest: its result opens from it.
+## letter. A courier's report of a battle is a letter like the rest: its result opens from it. So is
+## the letter of a field left on the envoys' terms: nobody fought, and the parley window told the king.
 static func __attended_end(m: Dictionary) -> int:
-	return int(m["battle_id"]) if String(m["kind"]) == "battle" and not (m.get("details", {}) as Dictionary).is_empty() else -1
+	var details: Dictionary = m.get("details", {})
+	if String(m["kind"]) != "battle" or details.is_empty() \
+			or String((details.get("outcome", {}) as Dictionary).get("why", "")) in BattleEnvoys.ENDS.values():
+		return -1
+	return int(m["battle_id"])
 
 
 ## The MISSIVE tab's own rect, for both the receipt and the seal flight.

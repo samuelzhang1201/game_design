@@ -68,6 +68,19 @@ def test_nothing_stands_on_anything_else(group, people):
         ways.add_rect(BUILDING, r["x_m"], r["z_m"], (half[0] - 0.05, half[1] - 0.05), r["yaw_deg"])
 
 
+@pytest.mark.parametrize("code", ["alerid", "birham", "bridle"])
+def test_every_street_of_a_town_whose_road_ends_there_leads_to_it_and_through_no_building(code):
+    p, _ = plan(burg(code), roads=([(0.0, 0.0), (1500.0, 30.0)],))
+    led = [s for s in p.streets if s.rank == 0]
+    for s in led:
+        led += [o for o in p.streets if o not in led and bake_streets._meet(o, s)]
+    assert len(led) == len(p.streets)
+    for r in role(p, "house", "landmark"):
+        half = taken_ground.drawn_half(r, TYPES)
+        assert all(taken_ground.rect_segment_m(r["x_m"], r["z_m"], half, r["yaw_deg"], a, b) > 0.0
+                   for s in p.streets for a, b in zip(s.points, s.points[1:])), r
+
+
 def test_the_same_settlement_twice_and_two_that_differ():
     a, b, c = (plan(burg(code), roads=CROSSROADS)[0] for code in ("one", "one", "two"))
     assert a.rows == b.rows and a.rows != c.rows
