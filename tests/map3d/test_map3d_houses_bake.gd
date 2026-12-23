@@ -98,10 +98,9 @@ func test_every_type_used_is_in_the_table() -> void:
 			String(r["type"]) + " is a known house type")
 
 
-## Every settlement with `walls` in its
-## features and a cluster to ring wears a wall with at least one gate, and
-## every module of it stands outside its houses, round them.
-func test_a_walled_town_wears_a_wall_with_a_gate_round_its_houses() -> void:
+## Every settlement with a wall has `walls` in its features and at least one
+## gate. Houses may stand outside it, along the roads from its gates.
+func test_a_walled_town_wears_a_wall_with_a_gate() -> void:
 	if _skip():
 		return
 	var by_burg: Dictionary = {}
@@ -114,23 +113,12 @@ func test_a_walled_town_wears_a_wall_with_a_gate_round_its_houses() -> void:
 	for code: String in by_burg:
 		var rows: Array = by_burg[code]
 		var walls: Array = rows.filter(func(r): return String(r["type"]).begins_with("wall"))
-		var houses: Array = rows.filter(func(r): return not _laid(r))
 		if walls.is_empty():
 			continue
 		walled += 1
 		assert_true(String(session.kernel.data.burgs[code].get("features", "")).contains("walls"),
 			code + " has walls only because its features say so")
 		assert_true(walls.any(func(r): return String(r["type"]) == "wall_gate"), code + "'s wall has a gate")
-		# every module stands farther out than every house on its own
-		# bearing (a town may be long: the wall follows it, not a circle)
-		var c := Vector2(float(houses[0]["x_m"]), float(houses[0]["z_m"]))
-		for w: Dictionary in walls:
-			var wv := Vector2(float(w["x_m"]), float(w["z_m"])) - c
-			for h: Dictionary in houses:
-				var hv := Vector2(float(h["x_m"]), float(h["z_m"])) - c
-				if hv.length() > 1.0 and absf(wv.angle_to(hv)) < 0.15:
-					assert_gt(wv.length(), hv.length(),
-						code + "'s wall stands outside its houses on every bearing")
 	assert_gt(walled, 20, "the pack's walled towns are walled")
 
 
