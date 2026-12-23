@@ -57,6 +57,25 @@ func test_attack_sends_every_selected_unit_after_the_foe() -> void:
 		assert_eq(String(order.get("foe", "")), _foe, "%s has the order on its way" % code)
 
 
+## Selecting a unit opens its own menu: the right click on the foe is the map's all the same.
+func test_a_right_click_past_the_open_menu_reaches_the_map() -> void:
+	var ground := Control.new()
+	ground.size = Vector2(800, 600)
+	add_child_autofree(ground)
+	var got: Array = []
+	ground.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton: got.append(e.position))
+	_map.army_menu_requested.emit(_mine[0], Vector2(10, 10))
+	assert_true(_menu.visible, "the unit's own menu")
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_RIGHT
+	press.pressed = true
+	press.position = Vector2(500, 400) - Vector2(_menu.position)
+	_menu.window_input.emit(press)
+	assert_false(_menu.visible)
+	assert_eq(got, [Vector2(500, 400)])
+
+
 func test_a_foe_nobody_sees_or_nobody_selected_opens_nothing() -> void:
 	_map.army_menu_requested.emit(_foe, Vector2(10, 10))
 	assert_eq(_menu.item_count, 0, "with none of ours selected")

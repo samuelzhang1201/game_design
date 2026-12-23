@@ -151,6 +151,14 @@ static func _place(c: Control, anchor_min: Vector2, anchor_max: Vector2,
 	c.offset_bottom = bottom
 
 
+## `column` moved along to `x`. Its offsets move, not its position: a position is written with the size
+## of the moment, and while a card's text is being laid out that is thousands of px high and stays.
+static func __put_at_x(x: float, column: Control) -> void:
+	var by := x - column.position.x
+	column.offset_left += by
+	column.offset_right += by
+
+
 ## The left column laid down on the map: it
 ## slides in from the screen's left edge, its shadow with it, eased out over
 ## `ui_column_slide_seconds`, and back out eased in when nothing is chosen;
@@ -172,26 +180,26 @@ static func slide_column(column: Control, open: bool, done := Callable()) -> voi
 		tw.kill()
 		column.remove_meta("slide_tween")
 	if secs <= 0.0 or not column.is_inside_tree():
-		column.position.x = rest
+		__put_at_x(rest, column)
 		column.visible = open
 		if done.is_valid():
 			done.call()
 		return
 	var away := -(column.size.x + data.bal("ui_column_slide_clear_px"))
 	if open and not column.visible:
-		column.position.x = away
+		__put_at_x(away, column)
 		column.visible = true
 	tw = column.create_tween()
 	column.set_meta("slide_tween", tw)
 	column.set_meta("slide_open", open)
 	column.set_meta("slide_rest_x", rest)
-	tw.tween_property(column, "position:x", rest if open else away, secs) \
+	tw.tween_method(__put_at_x.bind(column), column.position.x, rest if open else away, secs) \
 		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT if open else Tween.EASE_IN)
 	tw.finished.connect(func() -> void:
 		column.remove_meta("slide_tween")
 		if open:
 			return
 		column.visible = false
-		column.position.x = rest
+		__put_at_x(rest, column)
 		if done.is_valid():
 			done.call())

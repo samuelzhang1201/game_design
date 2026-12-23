@@ -187,6 +187,21 @@ func test_the_next_letter_tells_the_days_between() -> void:
 	assert_true((s.king_state["battle_untold"] as Dictionary).is_empty(), "nothing is told again")
 
 
+## A militia that goes home as the battle at its town ends brings no letter of its own.
+func test_a_militia_gone_home_is_told_in_the_letter_of_the_battle_that_ended() -> void:
+	var m := _meeting()
+	var s: GameState = m[0]
+	_day(TickEngine.new(repo), s)
+	var had := _battle_letters(s).size()
+	var b: Dictionary = s.battles[0]
+	BattleLetters.route(repo, s, [
+		{"kind": "end", "battle_id": int(b["id"]), "why": "routed", "winner": "def", "att": [], "def": b["def"], "rounds": 2,
+			"town": "altnesbury", "place_x_m": int(b["place_x_m"]), "place_y_m": int(b["place_y_m"]), "left": []},
+		{"kind": MissiveWriter.MILITIA_HOME, "town": "altnesbury", "prisoners": 0, "to": "", "ours": true}])
+	assert_eq(_battle_letters(s).size(), had + 1)
+	assert_string_contains(_text_of(_battle_letters(s).filter(func(l: Dictionary) -> bool: return "is over" in _text_of(l))[0]), "gone home")
+
+
 func test_a_king_who_was_away_a_day_is_told_of_it_when_he_is_back() -> void:
 	_one_tier(100, 100, 500, -10, -10)
 	var m := _meeting()

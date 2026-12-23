@@ -1831,6 +1831,10 @@ msgstr "{weather} — {roads}"
 msgid "card.work"
 msgstr "{Building} ({days_as_days} to go{artisans})"
 
+#. {legitimacy}: points lost, a positive number
+msgid "conduct.crown_answers"
+msgstr "Legitimacy −{legitimacy}: {regiment} marches under the king's orders, and he answers for what it takes. This is counted once a month, however many regiments plunder."
+
 msgid "conduct.deserting"
 msgstr "Men slip away from {regiment} in the night."
 
@@ -12432,6 +12436,17 @@ msgstr "Word of the enemy"
 msgid "letter.battle.host_news_withdraw"
 msgstr "{raider_realm}'s men near {place} have turned for home."
 
+msgid "letter.battle.militia_home"
+msgstr "The militia of {town} has laid down its arms and gone home."
+
+#. {prisoners}: a count
+msgid "letter.battle.militia_home_freed"
+msgstr "The militia of {town} has laid down its arms and gone home. No regiment of ours stood near enough to take over its prisoners, {prisoners} in all, and they were let go."
+
+#. {prisoners}: a count; {unit}: a regiment's name
+msgid "letter.battle.militia_home_handed"
+msgstr "The militia of {town} has laid down its arms and gone home. Its prisoners, {prisoners} in all, are now held by the {unit}."
+
 msgid "letter.battle.raid_begin"
 msgstr "{raider_realm}'s men are stripping {place}: they carry off its harvest and its stores, and the roads about it are unsafe."
 
@@ -12529,6 +12544,9 @@ msgstr "Bought from an unheld town (units)"
 
 msgid "letter.label.broke"
 msgstr "Broke"
+
+msgid "letter.label.conduct_crown_answers"
+msgstr "The crown's name"
 
 msgid "letter.label.conduct_deserting"
 msgstr "Desertion"

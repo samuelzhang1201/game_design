@@ -14,16 +14,19 @@ const QUIET: Array[String] = ["join", "merge", "duel", BattleEnvoys.STEP, "battl
 
 
 ## Files the letters of the day's battles, `fights` (the events of battles, sieges and raids), or
-## sends them off by courier. Each battle has its own. News of no battle goes in one letter of its own.
+## sends them off by courier. Each battle has its own. News of no battle goes in one letter of its own,
+## but a militia that goes home as the battle at its town ends is told of in that battle's.
 static func route(repo: DataRepository, state: GameState, fights: Array) -> void:
 	var grouped: Dictionary = {}
 	var other: Array = []
 	for fight: Dictionary in fights:
-		if int(fight.get("battle_id", -1)) < 0:
+		var of := __ended_at(fights, String(fight["town"])) if fight["kind"] == MissiveWriter.MILITIA_HOME \
+			else int(fight.get("battle_id", -1))
+		if of < 0:
 			other.append(fight)
 			continue
 		# a battle merged into another during the day is told with it
-		var id := BattleSystem.canonical(state, int(fight["battle_id"]))
+		var id := BattleSystem.canonical(state, of)
 		grouped.get_or_add(id, []).append(fight)
 	var ids := grouped.keys()
 	ids.sort()
@@ -32,6 +35,14 @@ static func route(repo: DataRepository, state: GameState, fights: Array) -> void
 	__forget_ended(state)
 	if not other.is_empty():
 		MissiveLog.add(repo, state, MissiveWriter.battle_report(repo, state, other))
+
+
+## The battle at `town` that ended today, -1 for none.
+static func __ended_at(fights: Array, town: String) -> int:
+	for fight: Dictionary in fights:
+		if fight["kind"] == "end" and String(fight.get("town", "")) == town:
+			return int(fight["battle_id"])
+	return -1
 
 
 static func __route_battle(repo: DataRepository, state: GameState, id: int, today: Array) -> void:
