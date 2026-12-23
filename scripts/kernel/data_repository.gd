@@ -796,6 +796,12 @@ static func authored(row: Dictionary, column: String) -> Variant:
 	return Msg.make(key + "." + column)
 
 
+## The label of `code`'s row in `table` (code -> row, mirrored), as authored
+## hands it on; the code itself for one the table lacks.
+static func label_of_code(table: Dictionary, code: String) -> Variant:
+	return authored(table[code], "label") if table.has(code) else code
+
+
 ## The key the reasons of a mirrored cell of effect ops stand under (words.csv's
 ## `ops` column; EventEffects.apply adds the op's place): "" for a row with no key.
 static func ops_line(row: Dictionary, column: String) -> String:

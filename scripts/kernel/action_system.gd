@@ -652,7 +652,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			assert(issued["status"] == "pending")
 			var c := _send_courier(state, effects, String(req.params["regiment"]),
 				{"action_code": "BATTLE_ORDER", "battle_order_id": String(warrant["id"])},
-				Msg.make("outcome.carry.warrant", {"kind": String(req.params["kind"])}))
+				Msg.make("outcome.carry.warrant", {"kind": BattleOrders.word(data, String(req.params["kind"]))}))
 			if bool(c.get("local_delivered", false)):
 				effects.append_array(state.battle_orders[String(warrant["id"])].get("result", {}).get("effects", []))
 		"BATTLE_TASK", "BATTLE_TASK_CANCEL":
@@ -662,7 +662,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			_send_courier(state, effects, String(req.params["regiment"]),
 				{"action_code": "BATTLE_TASK", "unit_task_id": String(warrant["id"])},
 				Msg.make("outcome.carry.task_cancel") if req.action_code == "BATTLE_TASK_CANCEL" else \
-				Msg.make("outcome.carry.task", {"task": String(req.params["task"])}))
+				Msg.make("outcome.carry.task", {"task": BattleOrders.word(data, String(req.params["task"]))}))
 		"ARMY_TASK", "ARMY_TASK_CANCEL":
 			var rid := String(req.params["request_id"])
 			var issued: Dictionary
@@ -676,7 +676,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			ArmyTasks.request_of(state, rid)["params"] = req.params.duplicate(true)
 			var task := ArmyTasks.task_of(state, String(issued["id"]))
 			var what := Msg.make("outcome.carry.area_recall") if req.action_code == "ARMY_TASK_CANCEL" \
-				else Msg.make("outcome.carry.area_task", {"kind": String(task["kind"])})
+				else Msg.make("outcome.carry.area_task", {"kind": ArmyTasks.kind_label(data, task)})
 			for code: String in issued["units"]:
 				_send_courier(state, effects, code, {"action_code": "ARMY_TASK",
 					"army_task_id": String(issued["id"]), "revision": int(issued["revision"])}, what)

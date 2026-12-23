@@ -224,7 +224,7 @@ msgid "army.task.cancelled_by_crown"
 msgstr "王室取消了部队任务：{order}"
 
 msgid "army.task.changed_awaits"
-msgstr "变更后的{kind}任务正等待送达"
+msgstr "变更后的区域任务正等待送达：{kind_lower}"
 
 msgid "army.task.enemy_cannot_fight"
 msgstr "目视可见的指定敌军已无力再战"
@@ -236,7 +236,7 @@ msgid "army.task.interception_cleared"
 msgstr "拦截已解除；原侧翼行动仍按收到的任务执行"
 
 msgid "army.task.new_awaits"
-msgstr "一项{kind}任务正等待送达"
+msgstr "新的区域任务正等待送达：{kind_lower}"
 
 msgid "army.task.newer_arrived"
 msgstr "更新的部队任务已先行送达。"
@@ -287,7 +287,7 @@ msgid "army.task.search_waiting"
 msgstr "搜索行进正在等待"
 
 msgid "army.task.task_reached"
-msgstr "{kind}任务已送达部队（第 {revision} 版）"
+msgstr "区域任务（{kind_lower}）已送达部队（第 {revision} 版）"
 
 msgid "army.terrain.desert"
 msgstr "沙漠"
@@ -344,10 +344,10 @@ msgid "army.warrant.end.withdrawn"
 msgstr "双方已脱离接触"
 
 msgid "army.warrant.executed"
-msgstr "战场军令仅执行一次：{action}。"
+msgstr "战场军令仅执行一次：{action_lower}。"
 
 msgid "army.warrant.orders"
-msgstr "最后送达的合法军令命令：{action}。"
+msgstr "最后送达的合法军令命令：{action_lower}。"
 
 msgid "army.warrant.reward_gone"
 msgstr "许诺的赏金已无法兑现。"
@@ -529,6 +529,21 @@ msgstr "守方溃败"
 msgid "battle.outcome.stalemate"
 msgstr "僵持"
 
+msgid "battle.phase.melee"
+msgstr "近战"
+
+msgid "battle.phase.pursuit"
+msgstr "追击"
+
+msgid "battle.phase.ranged"
+msgstr "远射"
+
+msgid "battle.phase.shock"
+msgstr "骑兵冲击"
+
+msgid "battle.phase.withdrawal"
+msgstr "撤退"
+
 msgid "battle.policy.accept"
 msgstr "接受"
 
@@ -586,6 +601,9 @@ msgstr "明确任命"
 msgid "battle.reason.camp"
 msgstr "营地位于其实际位置"
 
+msgid "battle.reason.capture"
+msgstr "被俘"
+
 msgid "battle.reason.casualties"
 msgstr "在当前行动、事件与协议下，{phase}所受的伤亡"
 
@@ -596,7 +614,7 @@ msgid "battle.reason.command_union"
 msgstr "战斗合并：{character}依{by}指挥{side}。"
 
 msgid "battle.reason.commander_chose"
-msgstr "指挥官{character}依据自身士气、才能与性格，从合法且负担得起的选项中选择了{choice}。{reason}"
+msgstr "指挥官{character}依据自身士气、才能与性格，从合法且负担得起的选项中选择了“{choice_lower}”。{reason}"
 
 msgid "battle.reason.defend_engagement"
 msgstr "守住当前交战"
@@ -707,7 +725,7 @@ msgid "battle.reason.resume_engagement"
 msgstr "恢复当前交战"
 
 msgid "battle.reason.side_action"
-msgstr "已送达的行动：{action}"
+msgstr "已送达的行动：{action_lower}"
 
 msgid "battle.reason.stance_defence"
 msgstr "已送达的防御姿态"
@@ -737,13 +755,16 @@ msgid "battle.reason.task_not_ours"
 msgstr "部队任务转为坚守：接令者已不受王室指挥"
 
 msgid "battle.reason.task_received"
-msgstr "收到部队任务：{task}"
+msgstr "收到部队任务：{task_lower}"
 
 msgid "battle.reason.terrain"
 msgstr "按装备加权的地形与防御工事"
 
 msgid "battle.reason.training"
 msgstr "健全人员的训练"
+
+msgid "battle.reason.unit_chose"
+msgstr "该军团没有指挥官，依据士气，从合法且负担得起的选项中选择了“{choice_lower}”。{reason}"
 
 msgid "battle.reason.withdrawal_first"
 msgstr "实际撤退或溃败优先于部队任务"
@@ -6441,6 +6462,18 @@ msgstr "坚守"
 msgid "data.stance.steady.label"
 msgstr "稳守"
 
+msgid "data.task_kind.destroy.label"
+msgstr "破坏"
+
+msgid "data.task_kind.raid.label"
+msgstr "劫掠"
+
+msgid "data.task_kind.search.label"
+msgstr "搜索"
+
+msgid "data.task_kind.siege.label"
+msgstr "围城"
+
 msgid "data.tie.char_bard_corvin.char_lady_ysolde.reason"
 msgstr "为她的沙龙谱写歌谣"
 
@@ -8730,8 +8763,21 @@ msgstr "颁布{law}（{stance}{dev_axis}发展）"
 msgid "opinion.reason.drift"
 msgstr "{label}（{stance}{axis}）"
 
+msgid "opinion.reason.family_loss_cadre"
+msgid_plural "opinion.reason.family_loss_cadre"
+msgstr[0] "家族贵族"
+
+msgid "opinion.reason.family_loss_captured"
+msgstr "被俘"
+
+msgid "opinion.reason.family_loss_dead"
+msgstr "战死"
+
+msgid "opinion.reason.family_loss_named"
+msgstr "至亲"
+
 msgid "opinion.reason.family_losses"
-msgstr "{delta}：{order}之下，{family}在{place}损失 {heads} 名{part}（{kind}）"
+msgstr "{family}家族在{place}损失 {heads} 名{part}，{kind}（{order_lower}）"
 
 msgid "opinion.reason.given_to_govern"
 msgstr "受命掌管{flow_lower}"
@@ -9673,7 +9719,7 @@ msgid "order.refused.warrant_unknown"
 msgstr "未知的战场军令。"
 
 msgid "order.refused.warrant_unknown_kind"
-msgstr "未知的战场命令：{kind}"
+msgstr "战场军令中没有这一项：{kind_lower}"
 
 msgid "order.refused.waypoint_off_map"
 msgstr "该途经点超出地图"
@@ -9881,7 +9927,7 @@ msgid "outcome.carry.area_recall"
 msgstr "携区域任务的召回令"
 
 msgid "outcome.carry.area_task"
-msgstr "携{kind}任务"
+msgstr "携区域任务：{kind_lower}"
 
 msgid "outcome.carry.carry_days"
 msgid_plural "outcome.carry.carry_days"
@@ -9912,7 +9958,7 @@ msgid "outcome.carry.supply_warrant"
 msgstr "携{town}的补给凭令"
 
 msgid "outcome.carry.task"
-msgstr "携部队任务：{task}"
+msgstr "携部队任务：{task_lower}"
 
 msgid "outcome.carry.task_cancel"
 msgstr "携部队任务的取消令"
@@ -9924,7 +9970,7 @@ msgid "outcome.carry.to_town_warrant"
 msgstr "携补给凭令前往{town}"
 
 msgid "outcome.carry.warrant"
-msgstr "携战场军令：{kind}"
+msgstr "携战场军令：{kind_lower}"
 
 msgid "outcome.council.books_in_order"
 msgstr "{flow_lower}的账目清楚无误"
