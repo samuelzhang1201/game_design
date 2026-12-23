@@ -832,10 +832,10 @@ func _field_row(label: String, value: Control, code := "") -> HBoxContainer:
 func _fill_intel(intel: Array) -> void:
 	var last_tag := ""
 	for row: Dictionary in intel:
-		var value: Control = card_line(String(row["text"]), &"CardText")
 		var key := String(row.get("key", ""))
-		if _realm_links.has(key):   # a stance leads to its realm's page
-			value = realm_link(key, String(row["text"]), _realm_links[key])
+		# a stance leads to its realm's page
+		var value: Control = realm_link(key, String(row["text"]), _realm_links[key]) if _realm_links.has(key) \
+			else card_line(String(row["text"]), &"CardText")
 		if String(row["tag"]) == "":
 			_fields.add_child(_field_row(String(row["label"]), value))
 			last_tag = ""
