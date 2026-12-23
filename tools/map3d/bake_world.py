@@ -20,11 +20,17 @@ own cell heights, smoothed, plus ridges made for this scale.
 """
 import argparse
 import csv
+import heapq
 import json
 import math
+import multiprocessing
 import os
+import pickle
 import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
 
+import numba
 import numpy as np
 from PIL import Image, ImageDraw
 
@@ -142,6 +148,16 @@ def box(a, r):
         else:
             out = (c[:, hi] - c[:, lo]) / (hi - lo)[None, :]
     return out.astype(np.float32)
+
+
+MOST_THREADS = 4   # of whole-map arrays at once: each holds a gigabyte or so
+
+
+def side_by_side(jobs, work, items):
+    """work(item) for each of `items` in `jobs` threads: for whole-array numpy
+    steps, which free the interpreter, that write to ground of their own."""
+    with ThreadPoolExecutor(max_workers=min(max(jobs, 1), MOST_THREADS)) as pool:
+        return list(pool.map(work, items))
 
 
 def resize(a, w, h):
@@ -399,15 +415,21 @@ def shore_heights(height, cov, sea_y, shore_m):
 
 def sample_bilinear(a, xs, ys):
     """a sampled at fractional (xs, ys), clamped to its edges."""
+    out = np.empty(xs.shape)
+    _sample(a, xs.ravel(), ys.ravel(), out.reshape(-1))
+    return out
+
+
+@numba.njit(nogil=True, cache=True)
+def _sample(a, xs, ys, out):
     h, w = a.shape
-    xs = np.clip(xs, 0, w - 1)
-    ys = np.clip(ys, 0, h - 1)
-    x0 = np.minimum(np.floor(xs).astype(np.int64), w - 2)
-    y0 = np.minimum(np.floor(ys).astype(np.int64), h - 2)
-    fx, fy = xs - x0, ys - y0
-    top = a[y0, x0] * (1 - fx) + a[y0, x0 + 1] * fx
-    bot = a[y0 + 1, x0] * (1 - fx) + a[y0 + 1, x0 + 1] * fx
-    return top * (1 - fy) + bot * fy
+    for i in range(len(xs)):
+        x, y = float(min(max(xs[i], 0), w - 1)), float(min(max(ys[i], 0), h - 1))
+        x0, y0 = min(int(math.floor(x)), w - 2), min(int(math.floor(y)), h - 2)
+        fx, fy = x - x0, y - y0
+        top = a[y0, x0] * (1 - fx) + a[y0, x0 + 1] * fx
+        bot = a[y0 + 1, x0] * (1 - fx) + a[y0 + 1, x0 + 1] * fx
+        out[i] = top * (1 - fy) + bot * fy
 
 
 def sharpen_weights(tw, rules):
@@ -555,11 +577,16 @@ def fill_pits(h, outlet):
     """Priority-flood (Barnes 2014): every cell raised to the lowest spill
     height reachable from an `outlet` cell (bool mask), plus a hair per step so
     the filled flats still drain. A copy."""
-    import heapq
-    H, W = h.shape
-    out = h.astype(np.float64).copy()
-    done = outlet.copy()
-    heap = [(float(out[y, x]), int(y), int(x)) for y, x in zip(*np.nonzero(outlet))]
+    out = h.astype(np.float64)
+    if outlet.any():
+        _flood(out, outlet.copy())
+    return out
+
+
+@numba.njit(cache=True)
+def _flood(out, done):
+    H, W = out.shape
+    heap = [(out[y, x], y, x) for y in range(H) for x in range(W) if done[y, x]]
     heapq.heapify(heap)
     while heap:
         z, y, x = heapq.heappop(heap)
@@ -569,8 +596,7 @@ def fill_pits(h, outlet):
                 done[ny, nx] = True
                 if out[ny, nx] <= z:
                     out[ny, nx] = z + 1e-3
-                heapq.heappush(heap, (float(out[ny, nx]), ny, nx))
-    return out
+                heapq.heappush(heap, (out[ny, nx], ny, nx))
 
 
 def d8_receivers(h, dx):
@@ -598,23 +624,32 @@ def drainage_area(h, rcv):
     same way on every run. Returns (area, order low -> high)."""
     order = np.argsort(h.ravel(), kind="stable")
     area = np.ones(h.size)
+    _drain(area, rcv, order)
+    return area, order
+
+
+@numba.njit(cache=True)
+def _drain(area, rcv, order):
     for i in order[::-1]:
         r = rcv[i]
         if r != i:
             area[r] += area[i]
-    return area, order
 
 
 def stream_power(h, rcv, order, area, k, dx, m):
     """One implicit stream-power step (n = 1), worked from the outlets up:
     h_i <- (h_i + F h_rcv) / (1 + F), F = k * area^m / dx. A copy."""
     z = h.ravel().astype(np.float64).copy()
-    f = k * area ** m / dx
+    _cut_down(z, rcv, order, k * area ** m / dx)
+    return z.reshape(h.shape)
+
+
+@numba.njit(cache=True)
+def _cut_down(z, rcv, order, f):
     for i in order:
         r = rcv[i]
         if r != i:
             z[i] = (z[i] + f[i] * z[r]) / (1.0 + f[i])
-    return z.reshape(h.shape)
 
 
 def thermal(h, dx, talus):
@@ -863,12 +898,16 @@ def carve(height, wet, pts, bed, widths_v, rules):
 def hash01(a, salt=0):
     """A fixed pseudo-random number in [0, 1) per integer in `a` (any shape):
     the same integer always gives the same number — a look, never simulation."""
-    with np.errstate(over="ignore"):   # splitmix64: the wrap-around is the point
-        x = (np.asarray(a, dtype=np.uint64) + np.uint64(salt) * np.uint64(0x9E3779B97F4A7C15))
-        x = (x ^ (x >> np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
-        x = (x ^ (x >> np.uint64(27))) * np.uint64(0x94D049BB133111EB)
-        x = x ^ (x >> np.uint64(31))
-    return (x >> np.uint64(11)).astype(np.float64) / float(1 << 53)
+    return _hash01(np.asarray(a, dtype=np.uint64), np.uint64(salt))
+
+
+@numba.vectorize([numba.float64(numba.uint64, numba.uint64)], cache=True)
+def _hash01(a, salt):
+    x = a + salt * np.uint64(0x9E3779B97F4A7C15)   # splitmix64: the wrap-around is the point
+    x = (x ^ (x >> np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+    x = (x ^ (x >> np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+    x = x ^ (x >> np.uint64(31))
+    return float(x >> np.uint64(11)) / 9007199254740992.0   # 1 << 53
 
 
 def field_cells(xs, ys, cell_v, stretch, angle, centres=False):
@@ -939,27 +978,31 @@ def jitter_cells(xs, ys, cell, salt=0):
     cell's edge (half the gap between the nearest and second-nearest seed).
     The FURLONGS of the open fields: blocks of a few hundred metres, each one
     whole (one crop, one strip direction)."""
-    fx = np.floor(xs / cell).astype(np.int64)
-    fy = np.floor(ys / cell).astype(np.int64)
-    d1 = np.full(xs.shape, np.inf)
-    d2 = np.full(xs.shape, np.inf)
     best = np.zeros(xs.shape, dtype=np.int64)
-    bx = np.zeros(xs.shape)
-    by = np.zeros(xs.shape)
-    for oy in (-1, 0, 1):
-        for ox in (-1, 0, 1):
-            gx, gy = fx + ox, fy + oy
-            key = (gx & 0xFFFFFF) | ((gy & 0xFFFFFF) << 24)
-            sx = (gx + 0.15 + 0.7 * hash01(key, 30 + salt)) * cell
-            sy = (gy + 0.15 + 0.7 * hash01(key, 31 + salt)) * cell
-            d = np.hypot(xs - sx, ys - sy)
-            closer = d < d1
-            d2 = np.where(closer, d1, np.minimum(d2, d))
-            d1 = np.where(closer, d, d1)
-            best = np.where(closer, key, best)
-            bx = np.where(closer, sx, bx)
-            by = np.where(closer, sy, by)
-    return best, bx, by, 0.5 * (d2 - d1)
+    bx, by, edge = np.empty(xs.shape), np.empty(xs.shape), np.empty(xs.shape)
+    _nearest_seed(xs, ys, float(cell), salt, best, bx, by, edge)
+    return best, bx, by, edge
+
+
+@numba.njit(nogil=True, cache=True)
+def _nearest_seed(xs, ys, cell, salt, best, bx, by, edge):
+    for i in range(xs.shape[0]):
+        for j in range(xs.shape[1]):
+            x, y = xs[i, j], ys[i, j]
+            fx, fy = int(math.floor(x / cell)), int(math.floor(y / cell))
+            d1 = d2 = np.inf
+            for gy in range(fy - 1, fy + 2):
+                for gx in range(fx - 1, fx + 2):
+                    key = (gx & 0xFFFFFF) | ((gy & 0xFFFFFF) << 24)
+                    sx = (gx + 0.15 + 0.7 * _hash01(np.uint64(key), np.uint64(30 + salt))) * cell
+                    sy = (gy + 0.15 + 0.7 * _hash01(np.uint64(key), np.uint64(31 + salt))) * cell
+                    d = math.hypot(x - sx, y - sy)
+                    if d < d1:
+                        d1, d2 = d, d1
+                        best[i, j], bx[i, j], by[i, j] = key, sx, sy
+                    else:
+                        d2 = min(d2, d)
+            edge[i, j] = 0.5 * (d2 - d1)
 
 
 def grass_interior(tt, hollow, knoll, wear, cloud, rules, broad=None):
@@ -1077,7 +1120,73 @@ def green_cut(tw, t_rock, window, w):
     t_rock[y0:y1, x0:x1] *= 1.0 - w
 
 
-def settle(rules, MAP, has_cell, land, height, wet, k, vw, vh, pw, ph, origin, fray_n, rivers):
+def near_groups(points, reach):
+    """`points` (n x 2) in groups, as lists of their indices in order: two whose
+    `reach`es meet, and any that a chain of such pairs joins, share one."""
+    points, reach = np.asarray(points, np.float64).reshape(-1, 2), np.asarray(reach, np.float64)
+    head = np.arange(len(points))
+    for i, (p, r) in enumerate(zip(points, reach)):
+        met = np.flatnonzero(np.hypot(*(points[:i + 1] - p).T) <= reach[:i + 1] + r)
+        heads = np.unique(head[met])
+        head[np.isin(head, heads)] = heads[0]
+    return [np.flatnonzero(head == h).tolist() for h in np.unique(head)]
+
+
+_shared = {}   # in a process that lays settlements out: lay_out's arguments that all of them share
+
+
+def _open_shared(folder):
+    with open(os.path.join(folder, "rest.pickle"), "rb") as f:
+        _shared.update(pickle.load(f))
+    for name in ("foot", "land", "height"):
+        _shared[name] = np.load(os.path.join(folder, name + ".npy"), mmap_mode="r")
+
+
+def _lay_group(group):
+    """Each settlement of `group` in order: (its rows of houses, its wall's
+    rows, the ground its houses took)."""
+    c = _shared
+    out = []
+    for b, x, z, site in group:
+        near = c["ground"].at(x, z)
+        before = near.count(taken_ground.BUILDING)
+        rows = bake_houses.place(b, c["rules"], c["types"], c["foot"], c["land"], c["height"], c["k"], c["vw"],
+                                 c["vh"], ground=near, site=site)
+        wall = bake_houses.fortify(b, rows, c["rules"], c["types"], c["land"], c["k"], c["vw"], c["vh"], near,
+                                   height=c["height"]) if rows else []
+        out.append((rows, wall, near.shapes_from(taken_ground.BUILDING, before)))
+    return out
+
+
+def lay_out(towns, spots, reach, jobs, ground, foot, land, height, **rest):
+    """The houses and walls of `towns` ([(burg's row, world x, z, landmark_of's
+    site)]) as _lay_group gives them, in the same order, by `jobs` processes.
+    Towns whose `reach` (metres round `spots`) meet may take each other's
+    ground, so one process lays them, in order; the rest cannot tell, so the
+    result is the same whatever the number of processes. `ground` itself is
+    left as it was."""
+    groups = sorted(near_groups(spots, reach), key=len, reverse=True)
+    out = [None] * len(towns)
+    with tempfile.TemporaryDirectory() as folder:
+        for name, a in (("foot", foot), ("land", land), ("height", height)):
+            np.save(os.path.join(folder, name + ".npy"), a)
+        with open(os.path.join(folder, "rest.pickle"), "wb") as f:
+            pickle.dump(dict(rest, ground=ground), f)
+        work = [[towns[i] for i in g] for g in groups]
+        if jobs > 1:
+            with multiprocessing.Pool(jobs, _open_shared, (folder,)) as pool:
+                done = pool.map(_lay_group, work, chunksize=1)
+        else:
+            _open_shared(folder)
+            done = [_lay_group(w) for w in work]
+            _shared.clear()
+    for g, laid in zip(groups, done):
+        for i, one in zip(g, laid):
+            out[i] = one
+    return out
+
+
+def settle(rules, MAP, has_cell, land, height, wet, k, vw, vh, pw, ph, origin, fray_n, rivers, jobs=1):
     """The settlements of the map, laid on the taken ground (taken_ground.py)
     its roads and `rivers` (rivers.json's) begin: each landmark finds its spot
     and its terrace is levelled in `height`, then the houses, piers and walls.
@@ -1169,9 +1278,13 @@ def settle(rules, MAP, has_cell, land, height, wet, k, vw, vh, pw, ph, origin, f
     # (25 m) around everything in that mask, and a town does not stand 25 m
     # back from its own river — it stands ON it, which is what the bridge is
     # for. The houses keep house_river_clear_m from it by the taken ground.
-    for bi, (b, cx, cy, site, near) in enumerate(burgs):
-        rows = bake_houses.place(b, rules, types, foot, land_gate, height, k, vw, vh,
-                                 ground=near, site=site)
+    laid_out = lay_out([(b, origin[0] + float(b["x"]) * M_PER_PX, origin[1] + float(b["y"]) * M_PER_PX, site)
+                        for b, _cx, _cy, site, _near in burgs],
+                       [(cx * VERTEX_M, cy * VERTEX_M) for _b, cx, cy, _site, _near in burgs],
+                       [bake_houses.town_reach_m(b, rules, types) for b, *_rest in burgs], jobs,
+                       ground, foot, land_gate, height, rules=rules, types=types, k=k, vw=vw, vh=vh)
+    for bi, ((b, cx, cy, site, near), (rows, wall, shapes)) in enumerate(zip(burgs, laid_out)):
+        near.add_shapes(taken_ground.BUILDING, shapes)
         lx, lz = (cx - float(b["x"]) * k) * VERTEX_M, (cy - float(b["y"]) * k) * VERTEX_M
         r_house = bake_houses.cluster_radius_m(b, rules, types) / VERTEX_M
         # the block noise stops where the real roofs begin: roofs
@@ -1205,9 +1318,7 @@ def settle(rules, MAP, has_cell, land, height, wet, k, vw, vh, pw, ph, origin, f
         if rows:
             laid = bake_houses.harbour(b, rows, rules, land_gate, height, k, vw, vh, rules["sea_y_m"],
                                        water=open_water, types=types, sea_cells=~has_cell, taken=near)
-            rows = rows + bake_houses.fortify(b, rows, rules, types, land_gate, k, vw, vh, near,
-                                              height=height)
-            rows = bake_houses.clear_under(rows, laid, types, rules)
+            rows = bake_houses.clear_under(rows + wall, laid, types, rules)
         for r in rows:
             r["x_m"] = origin[0] + float(b["x"]) * M_PER_PX + r["x_m"]
             r["z_m"] = origin[1] + float(b["y"]) * M_PER_PX + r["z_m"]
@@ -1223,7 +1334,7 @@ def settle(rules, MAP, has_cell, land, height, wet, k, vw, vh, pw, ph, origin, f
 
 
 def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn, t_rock,
-                  beach, wet, k, vw, vh, pw, ph, origin, rivers):
+                  beach, wet, k, vw, vh, pw, ph, origin, rivers, jobs=1):
     """Village footprints, the fields round them, each manor's own shade
     and the houses that stand on that built ground. Adds the fields' and footprints' grounds to `tw` in
     place and returns the colour map's multiplier per vertex (vh, vw, 3, in
@@ -1263,7 +1374,7 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
 
     # the settlements first: fields never cover the houses
     burgs, house_rows, built_r, foot, r_house_mask, plains = settle(
-        rules, MAP, has_cell, land, height, wet, k, vw, vh, pw, ph, origin, fray_n, rivers)
+        rules, MAP, has_cell, land, height, wet, k, vw, vh, pw, ph, origin, fray_n, rivers, jobs)
     for window, w in plains:
         green_cut(tw, t_rock, window, w)
     del fray_n
@@ -1346,7 +1457,8 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
             g = np.where(closer, j, g)
         return g
 
-    for y0 in range(0, vh, 256):
+    def sow(y0):
+        """The fields of the vertices' rows from y0 on, 256 of them."""
         y1 = min(y0 + 256, vh)
         ys, xs = np.mgrid[y0:y1, 0:vw].astype(np.float64)
         pxi = np.clip((xs / k).astype(np.int64), 0, pw - 1)
@@ -1486,6 +1598,7 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
         tint[y0:y1] *= (1.0 + jv)[..., None].astype(np.float32)
         tint[y0:y1, :, 0] *= (1.0 + jh).astype(np.float32)
         tint[y0:y1, :, 2] *= (1.0 - jh).astype(np.float32)
+    side_by_side(jobs, sow, range(0, vh, 256))
     del edge_n, snow, warp_x, warp_y, grain_n, gwx, gwy, near_burg, meadow_n, fray2, g_rel, g_cloud_a, g_cloud_b, g_broad
 
     # the grounds: a field's crop over what grew there, the footprint's
@@ -1625,7 +1738,10 @@ def settled_map(settled, step=FIELD_MAP_STEP):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--map", default="")
-    MAP = ap.parse_args(argv).map or default_pack()
+    ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1,
+                    help="processes that lay the settlements out; the result is the same for any number")
+    args = ap.parse_args(argv)
+    MAP = args.map or default_pack()
     PACK = os.path.join(ROOT, "assets", "maps", MAP)
     CELLS = os.path.join(ROOT, "data", "maps", MAP, "geography", "cells.csv")
     OUT = os.path.join(map3d_dir(MAP), "bake")
@@ -1830,13 +1946,14 @@ def main(argv=None):
     amp_v = rules["edge_warp_m"] / VERTEX_M
     dx = (value_noise(rng, vw, vh, wave_v) - 0.5) * 2.0 * amp_v
     dy = (value_noise(rng, vw, vh, wave_v) - 0.5) * 2.0 * amp_v
-    for t in range(NT):
+
+    def lay_texture(t):
         smooth = resize(box(biome_tw[..., t], WEIGHT_BLUR_PX), vw, vh)
         for y0 in range(0, vh, 512):
             y1 = min(y0 + 512, vh)
             ys, xs = np.mgrid[y0:y1, 0:vw].astype(np.float32)
             tw[y0:y1, :, t] = np.maximum(sample_bilinear(smooth, xs + dx[y0:y1], ys + dy[y0:y1]), 0)
-    del smooth
+    side_by_side(args.jobs, lay_texture, range(NT))
     del wts, biome_tw
 
     gy, gx = np.gradient(height, VERTEX_M)
@@ -1960,7 +2077,7 @@ def main(argv=None):
     tw[..., SAND] += 2.0 * beach * grain
     del grain
     tint, fmap, house_rows, smap, emap, hmap = sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn,
-                               t_rock, beach, wet, k, vw, vh, pw, ph, origin, rivers_out)
+                               t_rock, beach, wet, k, vw, vh, pw, ph, origin, rivers_out, args.jobs)
     # read by Map3DView for the patched terrain shader (Map3DGroundTint):
     # FIELD_MAP_STEP vertices to a texel, from the pack's own corner
     Image.fromarray(fmap, "RGBA").save(os.path.join(OUT, "fields.png"))
@@ -1984,18 +2101,23 @@ def main(argv=None):
 
     # --- control: top two per vertex --------------------------------------------------
     control = np.zeros((vh, vw), dtype=np.uint32)
-    for y0 in range(0, vh, 256):
+    bands = range(0, vh, 256)
+    dithers = [rng.uniform(-rules["blend_dither"], rules["blend_dither"], tw[y0:y0 + 256].shape[:2]) for y0 in bands]
+
+    def top_two(y0):
         s = lead_variants(tw[y0:y0 + 256])
         order = np.argsort(-s, axis=2)
         b1, b2 = order[..., 0], order[..., 1]
         w1 = np.take_along_axis(s, b1[..., None], 2)[..., 0]
         w2 = np.take_along_axis(s, b2[..., None], 2)[..., 0]
-        blend = blend_byte(w1, w2, rng.uniform(-rules["blend_dither"], rules["blend_dither"], w1.shape))
+        blend = blend_byte(w1, w2, dithers[y0 // 256])
         # a faint overlay is cut (perf): each one makes
         # Terrain3D sample a second texture at four vertices for a trace no
         # one sees — a fifth of the land blended, half of it under 8%
         blend = np.where(blend < int(round(255 * rules["blend_floor"])), 0, blend).astype(np.uint32)
         control[y0:y0 + 256] = (b1.astype(np.uint32) << 27) | (b2.astype(np.uint32) << 22) | (blend << 14)
+    side_by_side(args.jobs, top_two, bands)
+    del dithers
 
     # --- colour map ----------------------------------------------------------------------
     mult_lin = np.zeros((NT, 3))
