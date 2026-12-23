@@ -18,6 +18,7 @@ AFLOAT = ("cog", "fishing_boat", "pier", "pier_cliff", "pier_stair")
 GROUPS = ("town", "city", "capital")   # a village keeps its natural bank
 WALK_M = 14.0      # the paved walk behind the quay's face (Map3DQuays.WALK_M)
 SAMPLE_M = 5.0     # the ground behind a quay is fitted at spots this far apart
+DIG_M = 9.0        # no bed is dug deeper than this for a quay's face
 
 
 class Water:
@@ -287,7 +288,7 @@ def raise_ground(height, corner, vertex_m, stages, water, rules):
         # what the vertices leave open under the walk leans to its height
         off = np.where(under & (off == 0.0), 0.01 * (aim - (h[corners] * share).sum(axis=0)), off)
         h[seen] += (np.bincount(corners.ravel(), (share * weight * off).ravel(), nx * ny)[seen] / total[seen])
-        np.maximum(h, part.ravel() - 25.0, out=h)
+        np.maximum(h, part.ravel() - DIG_M, out=h)
     height[y0:y1, x0:x1] = h.reshape(ny, nx)
     return y0, y1, x0, x1
 

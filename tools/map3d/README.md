@@ -18,7 +18,7 @@ Plugin: `addons/terrain_3d/` (Terrain3D 1.0.2, committed). Renderer: Forward+
 | `assets/3D/model_wip/sources/terrain/ambientcg/` | ambientCG Rock023 cliff (CC0), `asset_licenses.txt` | no — local download |
 | `assets/3D/terrain/textures/` | packed Terrain3D texture pairs (`*_alb_ht`, `*_nrm_rgh`, 2048 px) | **yes** (2026-10-02: a pull runs the game) — `pack_textures.py` |
 | `assets/3D/buildings/` | the settlement house meshes (`<type>/<type>.glb`, each type's references in `assets/3D/model_wip/comfy-out/buildings/<type>/references/`) + `houses.json` | **yes** — `tripo_houses/`; committed like the terrain build itself, so a fresh clone sees settlements |
-| `assets/3D/terrain/<map>/bake/` | `height.r32`, `control.r32`, `color.rgba8` (the build's raw inputs), `height_war.r16` (the WAR ROOM's half-float heights), `world.json`, `manor_land.csv`, `fields.png`, `field_edges.png` and `field_marks.png` (per vertex: the metres to a field's edge; its strips' direction and its id), `hedge_lines.png`, `woods.png`, `trees.bin`, `houses.csv`, `streets.csv` (optional: each settlement's own streets and market; without it none are drawn), `quays.csv` (optional: the towns' stone quays, `bake_quays.py`; without it none are drawn), previews | **yes** but the three raw inputs (git-ignored: `build_world.gd` reads them once) — `export_manor_land.gd`, `bake_world.py` |
+| `assets/3D/terrain/<map>/bake/` | `height.r32`, `control.r32`, `color.rgba8` (the build's raw inputs), `height_war.r16` (the WAR ROOM's half-float heights), `world.json`, `manor_land.csv`, `fields.png`, `field_edges.png` and `field_marks.png` (per vertex: the metres to a field's edge; its strips' direction and its id), `hedge_lines.png`, `woods.png`, `trees.bin`, `houses.csv`, `streets.csv` (optional: each settlement's own streets and market; without it none are drawn), `quays.csv` (the towns' stone quays; without it none are drawn), previews | **yes** but the three raw inputs (git-ignored: `build_world.gd` reads them once) — `export_manor_land.gd`, `bake_world.py` |
 | `scenes/map3d/worlds/<map>.tscn` (2026-10-04: every scene is under `scenes/`, `assets/` holds none) + `assets/3D/terrain/<map>/terrain_assets.tres`, `terrain/`, `rivers.json` | the Terrain3D scene (root metadata `map3d_world`: scale, origin, canvas, sea level, format version), its assets, region data and river courses — DATA only: sun, sky and sea are `scenes/map3d/world_map_3d.tscn`'s | **yes** — `bake_world.py`, `build_world.gd` |
 | `assets/3D/terrain/<map>/manifest.json` | what built it (below) | **yes** — `build_world.gd` |
 
@@ -477,11 +477,16 @@ by the same margin.
   `street_grade_max`: it bends along the slope, or ends. How many houses a place
   has follows its kind and its people. The streets are written to
   `bake/streets.csv` (rank 0 main, 1 side, 2 lane, 3 the market's corners).
-- **A town's quays** (`bake_quays.py`, numbers `quay_*`; run it after the bake, for it
-  reads `houses.csv`, `rivers.json` and `height_war.r16`). It follows the shore wherever
-  a building stands behind it with no town wall between, on to where the wall comes down
-  to the water, and writes `bake/quays.csv`: one level stage a row, the water on the
-  right of the way. Where the water stands higher than the bank it draws none and says so.
+- **A town's quays** (`bake_quays.py`, numbers `quay_*`), asked by `bake_world.quay_banks`.
+  A quay follows the shore wherever a building stands behind it with no town wall between,
+  on to where the wall comes down to the water. Only a laid town tells where that is, so
+  the towns are laid once, the ground behind their quays is brought to the walk's height
+  and the walk is taken as a way, and those towns are laid again on it. A port's pier runs
+  square off the quay's face. `bake/quays.csv` has one level stage a row, the water on the
+  right of the way, with the gaps in its edge for a pier or a flight of steps. Where the
+  water stands higher than the bank there is no quay, and the bake says so.
+- **Low ground** stands over the water beside it (`landform.dry_land`, `river_bank_*`), so
+  no sea or river shows through a meadow.
 - **The land** (`landform.py`). The low ground keeps only a share of its height
   (`relief_low_*`), so the plains are gentle and the peaks as high as their
   cells. Each river lays a valley whose sides steepen until they meet the hill
