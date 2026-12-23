@@ -121,7 +121,13 @@ class Plan:
         if bake_houses._footprint_drop(self.__height, vx, vy, half, yaw, self.__vw, self.__vh) \
                 > (drop or self.rules["house_max_drop_m"]):
             return False
-        return self.ground.clear(x, z, half, yaw, gaps)
+        return self.ground.clear(x, z, half, yaw, gaps) and self.__over_sea(x, z, half, yaw)
+
+    def __over_sea(self, x, z, half=(0.0, 0.0), yaw=0.0):
+        """Whether a rectangle's middle and corners lie over the sea's level, as a river's water does."""
+        low = self.rules["sea_y_m"] + self.rules["river_over_sea_m"]
+        return all(self.height_at(x + dx, z + dz) > low for dx, dz in
+                   (_turn(a * half[0], b * half[1], yaw) for a, b in ((0, 0), (1, 1), (1, -1), (-1, 1), (-1, -1))))
 
     def height_at(self, x, z):
         """The ground's height, metres, at a spot."""
@@ -132,15 +138,20 @@ class Plan:
         vx, vy = self.__cx + x / VERTEX_M, self.__cy + z / VERTEX_M
         return bake_houses._dry(self.__land, vx, vy, self.__vw, self.__vh, 6.0) \
             and bake_houses._slope(self.__height, vx, vy, self.__vw, self.__vh) < self.rules["house_max_slope"] \
-            and self.ground.clear(x, z, (3.0, 3.0), 0.0, {RIVER: 4.0, SQUARE: 0.0, BUILDING: 3.0})
+            and self.ground.clear(x, z, (3.0, 3.0), 0.0, {RIVER: 4.0, SQUARE: 0.0, BUILDING: 3.0}) \
+            and self.__over_sea(x, z)
 
     # -- streets ---------------------------------------------------------------
 
     def lay_main(self):
         """The arms the drawn roads give, or one street along the slope where none passes.
-        In a town where the road ends its street runs on, so the blocks lie on both sides."""
+        In a town where the road ends its street runs on, so the blocks lie on both sides; a
+        village whose road has no room for houses (in a gorge, along the shore) stands beside
+        it on a street of its own."""
         r = self.rules
         arms, ways = self.__arms(), []
+        if self.rural and self.__room(arms) < 0.5 * r["street_houses_min_village"] and self.__apart(arms):
+            return
         self.streets += arms
         if not arms:
             self.mid = self.__free_spot()
@@ -155,6 +166,49 @@ class Plan:
             if arm is not None:
                 self.streets.append(arm)
                 self.ground.add_line(ROAD, arm.points, arm.half)
+
+    def __room(self, streets):
+        """About how many of a village's houses find room along `streets`."""
+        house, step, spots = (5.0, 5.0), 9.0, 0   # half a small house; a plot is two steps wide
+        for s in streets:
+            for x, z, yaw, _gone in s.walk(step):
+                if math.dist((x, z), self.mid) > self.reach:
+                    continue
+                for side in (90.0, -90.0):
+                    face = yaw - side
+                    dx, dz = _turn(-(s.half + house[0] + self.rules["street_front_m"]), 0.0, face)
+                    spots += self.buildable(x + dx, z + dz, house, face, {ROAD: 0.3, RIVER: self.rules["house_river_clear_m"],
+                                                                          BUILDING: self.rules["street_gap_village_m"]})
+        return 0.5 * spots
+
+    def __apart(self, roads):
+        """The village on a street of its own, where in reach the most houses find room and
+        nearest its point, with a lane to `roads`. False, and nothing laid, where none has more
+        room than the roads give."""
+        was, best = self.mid, None
+        for away in np.arange(0.0, 1.5 * self.reach, 24.0):
+            if best and best[0] >= self.target - away / 24.0:
+                break   # none further off is worth more
+            n = max(int(2.0 * math.pi * away / 24.0), 1)
+            for i in range(n):
+                self.mid = _turn(away, 0.0, 360.0 * i / n)
+                if not self.passable(*self.mid):
+                    continue
+                yaw = self.__level_way()
+                arms = [a for a in (self.__draw(self.mid, w, self.reach, self.rules["street_side_half_m"], 0) for w in (yaw, yaw + 180.0)) if a]
+                worth = min(self.__room(arms), self.target) - away / 24.0
+                if arms and (best is None or worth > best[0]):
+                    best = (worth, self.mid, arms)
+        self.mid = was
+        if best is None or self.__room(best[2]) <= self.__room(roads):
+            return False
+        _worth, self.mid, self.streets = best
+        for a in self.streets:
+            self.ground.add_line(ROAD, a.points, a.half)
+        way = self.__link(self.streets, roads) if roads else None
+        if way:
+            self.streets.append(way)
+        return True
 
     def lay_lanes(self):
         """A town's side streets and the lanes that close its blocks, round the
