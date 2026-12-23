@@ -122,11 +122,28 @@ static func gather(ctx: Map3DContext, game: Map3DGameView, pieces: Dictionary) -
 					if (storms or mute) and pieces.has(code) and not BattleLines.is_shooter(ctx.repo, st, code):
 						fight.loose.append_array(__front(ctx.repo, pieces, code, false))
 			out.append(fight)
+	for code: String in pieces:  # the horse out on their ride, at the men they have come to
+		var piece: Map3DPiece = pieces[code]
+		var ride := piece.battle.ride if piece.in_battle() else null
+		if ride != null and ride.t >= ride.first_blow and ride.t < ride.strikes.y:
+			var fight := Map3DDuelPairing.Fight.new()
+			fight.a = __standing(ctx.repo, pieces, code, true, func(group: Map3DPiece.Group) -> bool: return group.figure.figure.rider != null and group.figure.figure.rider.strikes)
+			# those who have turned to them, and before a charge the front rank besides
+			fight.b = __standing(ctx.repo, pieces, ride.struck, true, func(group: Map3DPiece.Group) -> bool:
+				return not is_nan(group.figure.figure.look) or (ride.tactic in ["", "charge"] and group.place.rank == 0))
+			for f in fight.a:
+				f.at_once = true
+			out.append(fight)
 	return out
 
 
 ## The front figures of `code`'s block that stand in their places; `duel`: only those that can duel.
 static func __front(repo: DataRepository, pieces: Dictionary, code: String, duel := true) -> Array[Map3DDuellist]:
+	return __standing(repo, pieces, code, duel, func(group: Map3DPiece.Group) -> bool: return group.role == "front" and group.figure.figure.rider == null)
+
+
+## Those of `code`'s block whom `picked` names and who stand still; `duel`: only those that can duel.
+static func __standing(repo: DataRepository, pieces: Dictionary, code: String, duel: bool, picked: Callable) -> Array[Map3DDuellist]:
 	var out: Array[Map3DDuellist] = []
 	var piece: Map3DPiece = pieces.get(code)
 	if piece == null or not piece.in_battle():
@@ -135,7 +152,7 @@ static func __front(repo: DataRepository, pieces: Dictionary, code: String, duel
 	for group: Map3DPiece.Group in piece.battle.groups:
 		var child := group.figure
 		var fig := child.figure
-		if group.role != "front" or fig.walking or fig.at == null or child.build.anims.is_empty() \
+		if not picked.call(group) or fig.walking or fig.at == null or child.build.anims.is_empty() \
 				or (duel and not can_duel(child, art, child.build.anims[0])):
 			continue
 		var f := Map3DDuellist.new(code, group.slot)
@@ -202,7 +219,8 @@ func __strike_loose(loose: Dictionary[String, Map3DDuellist], running: bool, tun
 func __fight_on(key: String, figs: Array[Map3DDuellist], tune: Dictionary) -> void:
 	if not _pairs.has(key):
 		# each pair opens after its own hashed guard, so a front never strikes in unison
-		_pairs[key] = Map3DDuelBout.Pair.new(figs, -Map3DMarchLag.unit(key + "|open") * float(tune["open_max"]))
+		var at_once := figs.any(func(f: Map3DDuellist) -> bool: return f.at_once)
+		_pairs[key] = Map3DDuelBout.Pair.new(figs, 0.0 if at_once else -Map3DMarchLag.unit(key + "|open") * float(tune["open_max"]))
 		for f in figs:
 			Map3DDuelPace.claim(f, tune)
 		Map3DDuelBout.begin(_pairs[key], key, tune)

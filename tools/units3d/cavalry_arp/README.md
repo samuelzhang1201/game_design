@@ -129,7 +129,9 @@ import, then the pivot steps below.
 - **`cavalry.glb.import`**: MARCH, MARCH_WALK, STANDBY, GARRISON and DEFEND loop;
   `animation/remove_immutable_tracks=false` (the reverse grip keys `cc_weapon.r` turned half round,
   constant over ATTACK: dropped, the lance would show the usual grip); the import script
-  (`archer_arp/pivot_import.gd`) still re-keys the PIVOT pair exactly.
+  (`clip_import.gd`) re-keys the PIVOT pair exactly as `archer_arp/pivot_import.gd` does, then takes out of the
+  clips every channel that stands at its bone's rest in all of them: 107 of 360 are left, and a horse on the map
+  costs a frame that much less.
 
 ## Pivots
 
