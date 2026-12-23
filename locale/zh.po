@@ -13250,6 +13250,9 @@ msgstr "主将已不在此战场。"
 msgid "order.refused.unit_task_general_over_crown"
 msgstr "将军不能取代已送达的玩家部队任务。"
 
+msgid "order.refused.unit_task_leaving"
+msgstr "该部队已在撤离战场。"
+
 msgid "order.refused.unit_task_local_commander"
 msgstr "地方统领不能取代部队的主要任务。"
 

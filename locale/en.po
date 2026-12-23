@@ -13694,6 +13694,9 @@ msgstr "The commanding general is no longer available on this battlefield."
 msgid "order.refused.unit_task_general_over_crown"
 msgstr "A general cannot replace a delivered player unit task."
 
+msgid "order.refused.unit_task_leaving"
+msgstr "The unit is already leaving the field."
+
 msgid "order.refused.unit_task_local_commander"
 msgstr "A local commander cannot replace a unit's primary task."
 

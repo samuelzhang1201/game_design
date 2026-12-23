@@ -61,6 +61,8 @@ func test_an_order_on_the_road_can_be_called_back() -> void:
 	panel.show_battle(__battle([__order("hold"), __order("retreat")], {"warrants": [{"kind": "retreat", "status": "pending", "reserved_gold": 0, "reason": ""}]}))
 	assert_string_contains(panel.get_node("%Riding").text, "courier rides")
 	assert_false(panel.get_node("%Send").disabled, "to hold is an order again while another rides")
+	__pick(panel, "retreat")
+	assert_true(panel.get_node("%Send").disabled, "the order that rides is not sent twice")
 
 
 func test_an_order_the_battle_does_not_offer_is_neither_shown_nor_given() -> void:
