@@ -209,7 +209,9 @@ static func surrender(repo: DataRepository, state: GameState, battle: Dictionary
 	var commander := UnitRoster.commander_of(state, captor)
 	var codes: Array = battle[side].duplicate()
 	for code: String in codes:
-		for cohort_id: String in UnitRoster.cohort_ids_of(state, code):
+		var fielded: Array = UnitRoster.cohort_ids_of(state, code).filter(func(id: String) -> bool:
+			return (state.military_cohorts[id] as MilitaryCohort).stage == "active")   # recruits still muster in their town
+		for cohort_id: String in fielded:
 			var cohort: MilitaryCohort = state.military_cohorts[cohort_id]
 			var person := cohort.person_id
 			var character: Character = state.characters.get(person) as Character
@@ -221,7 +223,7 @@ static func surrender(repo: DataRepository, state: GameState, battle: Dictionary
 					changes.append({"cohort_id": cohort_id, "from": from, "to": "captured_current", "count": count})
 		var reg := Units.row(repo, code, state)
 		evidence.append({"unit_code": code, "equipment": _equipment(repo, reg),
-			"cohort_ids": UnitRoster.cohort_ids_of(state, code).duplicate(),
+			"cohort_ids": fielded,
 			"commander_id": UnitRoster.commander_of(state, code),
 			"equipment_sources": reg.get("source_parts", []).duplicate(true)})
 	if changes.is_empty():
