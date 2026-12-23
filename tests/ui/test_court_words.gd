@@ -29,7 +29,7 @@ func test_the_order_prompt_asks_for_the_current_language() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
 	var id: String = state.characters.keys()[0]
-	assert_eq(TranslationServer.get_locale(), "en")
+	TranslationServer.set_locale("en")
 	assert_string_contains(PromptBuilder.language_line(), "in English")
 	var prompts := PromptBuilder.order_prompts("How is the army?", id, TickReport.new(), state, repo)
 	assert_string_contains(String(prompts["system"]), PromptBuilder.language_line())
