@@ -6,7 +6,8 @@
 In metres, twice life size like the houses: x to the right, y up, z towards the street, the ground
 at 0. A stone wall with a coping round a plot, a board gate between two piers on the street; inside,
 flagged paths crossing at a round dipping well, four beds edged with boards (cabbages, leeks,
-flowers, herbs), an arbour with a bench against the back wall and four small apple trees.
+flowers, herbs) and an arbour with a bench against the back wall. It has no trees of its own: the
+map's trees stand in it.
 
 Four levels of detail in one file (palaces/hand_house.py), one kind of surface, `wall` (the shared
 street_merchants.tres, yard.py). The atlas has no leaf: the greenery is solid clumps, dyed.
@@ -156,21 +157,6 @@ def arbour(y):
         box(leaf, -w - 0.4, w + 0.4, h, h + 0.5, z0 - 0.2, z1 + 0.3)
 
 
-def tree(y, x, z, seed):
-    trunk = y.on("plank", (0.8, 0.75, 0.68))
-    turned(trunk, (x, 0.0, z), (0.06, 1, 0.04), [(0.24, 0.0), (0.15, 0.5), (0.14, 2.6)] if near(2) else [(0.2, 0.0), (0.2, 2.6)], of(6, 5, 4, 3))
-    if near(1):
-        for q in (-1, 1):
-            timber(trunk, (x + 0.1, 2.0, z), (x + q * 0.75, 3.0, z + q * 0.35), 0.12, 0.12)
-    crowns = ((0.0, 2.5, 0.0, 1.15, 1.75), (0.6, 2.3, 0.5, 0.95, 1.35), (-0.6, 2.25, -0.4, 1.0, 1.4), (-0.15, 2.4, 0.8, 0.75, 1.1), (0.2, 2.5, -0.8, 0.8, 1.15))
-    for k, (dx, h, dz, r, tall) in enumerate(crowns[:of(3, 3, 1, 1)]):
-        big = 1.0 if near(1) else 1.3
-        clump(y.on("cloth", (LEAF, DEEP, (0.5, 0.78, 0.24))[k % 3]), (x + 0.1 + dx, h + 0.1, z + dz), r * big, tall * (1.0 if near(1) else 1.1), of(6, 6, 5, 4), seed + k)
-    for i in range(of(4, 0, 0, 0)):                                        # apples
-        a, up = seed + i * 2.399, 2.95 + 0.16 * i
-        turned(y.on("cloth", (1.6, 0.3, 0.14)), (x + 0.1 + 1.02 * math.cos(a), up, z + 1.02 * math.sin(a)), (0, 1, 0), [(0.08, 0.0), (0.14, 0.12), (0.06, 0.24)], 4)
-
-
 def built(at):
     """The garden at one level."""
     y = Yard()
@@ -179,8 +165,6 @@ def built(at):
     beds(y)
     dipping_well(y)
     arbour(y)
-    for i, (x, z) in enumerate(((-7.1, -5.1), (7.1, -5.1), (-7.1, 5.0), (7.1, 5.0))):
-        tree(y, x, z, 3 * i + 1)
     if near(0):                                                            # a watering jar and a basket by the well
         turned(y.on("cloth", (1.25, 0.6, 0.32)), (1.5, 0.1, 0.35), (0, 1, 0), [(0.2, 0.0), (0.33, 0.35), (0.18, 0.7), (0.22, 0.78)], 6)
         turned(y.on("cloth", HEMP), (-1.5, 0.1, 0.3), (0, 1, 0), [(0.3, 0.0), (0.42, 0.4)], 8)
