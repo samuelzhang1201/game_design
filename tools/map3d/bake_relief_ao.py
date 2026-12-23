@@ -30,6 +30,7 @@ from PIL import Image
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 from packs import default_pack, map3d_dir  # noqa: E402
+import bake_inputs  # noqa: E402
 
 STEP = 2  # vertices per relief_ao.png texel (40 m), bake_world's FIELD_MAP_STEP
 
@@ -93,6 +94,7 @@ def main() -> None:
     Image.fromarray((np.clip(ao, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8), "L").save(out)
     print("bake_relief_ao: %s (%d x %d), sky seen p5 %.2f p50 %.2f"
           % (out, ao.shape[1], ao.shape[0], np.percentile(ao, 5), np.percentile(ao, 50)))
+    bake_inputs.stamp("relief_ao", args.map or default_pack())
 
 
 if __name__ == "__main__":

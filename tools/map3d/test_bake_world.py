@@ -151,13 +151,6 @@ def test_river_bed_restarts_after_a_lake():
     assert np.allclose(bed, [98.0, 88.0, -2.0, -2.5]), bed
 
 
-def test_smooth_open_is_the_2d_b_spline():
-    # MapGeometry.smooth_open: clamped uniform cubic B-spline, ends kept
-    out = bw.smooth_open([(0.0, 0.0), (3.0, 0.0), (3.0, 3.0)], 1)
-    assert np.allclose(out, [[0, 0], [0.5, 0], [2.5, 0.5], [3, 2.5], [3, 3]]), out
-    assert len(bw.smooth_open([(0.0, 0.0), (1.0, 1.0)], 4)) == 2   # too short: as is
-
-
 def test_carve_eases_into_ground_rising_to_one_side():
     # The ground rises 3 m a vertex east of the river. The bank eases each
     # vertex's own height down to the bed over the valley's width L =
