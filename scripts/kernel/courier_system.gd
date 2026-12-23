@@ -909,6 +909,17 @@ static func march_order(c: Dictionary) -> Dictionary:
 	return order_with(c, ["ARMY_MARCH", "ARMY_GARRISON"])
 
 
+## Whom a courier's `target` names, for a line's {regiment}: the king ("" for a
+## battle report, "king" for a prisoner letter's answer) and a foreign court
+## ("realm:<kingdom>") as messages, else the regiment's code.
+static func recipient(target: String) -> Variant:
+	if target in ["", PrisonerCommunications.TO_KING]:
+		return Msg.make("courier.to_king")
+	if target.begins_with(PrisonerCommunications.TO_REALM):
+		return Msg.make("courier.to_court", {"kingdom": target.trim_prefix(PrisonerCommunications.TO_REALM)})
+	return target
+
+
 static func _town_label(repo: DataRepository, town: String) -> String:
 	return String((repo.burgs.get(town, {}) as Dictionary).get("label", town))
 
@@ -926,7 +937,7 @@ static func headline(repo: DataRepository, e: Dictionary) -> Variant:
 			"fuse":
 				return Msg.make("news.courier.summons_fuse", {"house": String(e["house"])})
 		return ""
-	var regiment := String(e.get("regiment", ""))
+	var regiment: Variant = recipient(String(e.get("regiment", "")))
 	match String(e.get("type", "")):
 		"set_out":
 			if not Msg.is_blank(e.get("place", "")):
@@ -945,6 +956,8 @@ static func headline(repo: DataRepository, e: Dictionary) -> Variant:
 		"delivered":
 			if String(e.get("town", "")) != "":
 				return Msg.make("news.courier.supply_delivered", {"regiment": regiment, "town": String(e["town"])})
+			if Msg.is_message(regiment):
+				return Msg.make("news.courier.letter_delivered", {"recipient": regiment})
 			return Msg.make("news.courier.delivered", {"regiment": regiment})
 		"stale":
 			return Msg.make("news.courier.stale", {"regiment": regiment})
@@ -955,6 +968,8 @@ static func headline(repo: DataRepository, e: Dictionary) -> Variant:
 		"fuse":
 			if not Msg.is_blank(e.get("place", "")):
 				return Msg.make("news.courier.spy_fuse", {"place": e["place"]})
+			if Msg.is_message(regiment):
+				return Msg.make("news.courier.letter_fuse", {"recipient": regiment})
 			return Msg.make("news.courier.fuse", {"regiment": regiment})
 		"slow":
 			var wx: Variant = Weather.label_of(repo, String(e.get("weather", "")))
