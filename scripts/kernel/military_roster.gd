@@ -309,6 +309,28 @@ static func activate(state: GameState, event_id: String, ids: Array, reason: Var
 		StateTx.put(state.military_cohorts, id, active)
 	return _record(state, event_id, request, {"status": "active", "cohort_ids": ids.duplicate()})
 
+## Ends the mustering of cohorts `ids` (those already gone are passed over):
+## their fit and wounded go home (transition, event `event_id`, `reason`), and
+## none of them is assembling any more, so what is left is the unit's record.
+## The transition's {error}, with nothing changed, when they cannot be released.
+static func send_home(repo: DataRepository, state: GameState, event_id: String, ids: Array, reason: Variant) -> Dictionary:
+	var held: Array = ids.filter(func(id: String) -> bool: return state.military_cohorts.has(id))
+	var leaving: Array = []
+	for id: String in held:
+		for from: String in ["fit", "wounded"]:
+			var count: int = state.military_cohorts[id].count_of(from)
+			if count > 0:
+				leaving.append({"cohort_id": id, "from": from, "to": "released", "count": count})
+	if not leaving.is_empty():
+		var gone := transition(repo, state, event_id, leaving, reason)
+		if gone.has("error"):
+			return gone
+	for id: String in held:
+		var closed := state.military_cohorts[id].clone()   # replaced, never edited in place
+		closed.stage = "active"
+		StateTx.put(state.military_cohorts, id, closed)
+	return {}
+
 ## Active and paid assembling people share one reservation budget; custody does not.
 static func assigned_living(state: GameState, code: String) -> int:
 	var total := 0

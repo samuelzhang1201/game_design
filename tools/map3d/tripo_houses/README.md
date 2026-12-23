@@ -72,6 +72,15 @@ then 房顶怎么那么扭曲，可以修一下平整一下吗), the three palac
 * **Hard ridges** (`_shade_by_angle`, `HD_SHARP_DEG`): Tripo's smooth normals melted every
   eave. **Outward faces** (`_outward`): `recalc_face_normals` turned palace_b inside out.
 * No runtime tint on a palace (`hh_slate_` / `hh_stone_`), its footing its own tiling stone.
+* **Metres as a second UV set** (`tools/map3d/metre_uvs.py`, run on the built `.glb` after an
+  export): Tripo's picture gives a palace's 50,000 m² of wall about six texels a metre, where
+  the town walls' stone has 2048 every 7 m. UV2 places every face in metres, along the surface
+  and down it, level on a wall and running on round a tower, so a stone laid by the metre can
+  lie on a palace. The tool's header says what each value is;
+  `tests/map3d/test_map3d_houses_meshes.gd` holds the walls level.
+* **The built palaces are the ones to change.** They were rescaled where they lay
+  (`tools/map3d/scale_houses.py`), so `build_hd` from the sources now gives another size, a
+  shallower footing and another triangle count, and the towns' bake stands on the built ones.
 * `map3d_houses.csv` `landmark_height_scale` 1.0: a palace stands in true proportion
   (`bake_houses.landmark_height_scale`); every other landmark still takes
   `house_height_max` (1.5), which drew the palaces' towers thin and false.

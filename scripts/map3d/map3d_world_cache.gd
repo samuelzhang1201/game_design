@@ -31,6 +31,7 @@ static func lend(scene_path: String) -> Variant:
 	var world := Map3DWorldLoader.instance(scene_path)
 	if world == null:
 		return "bad"
+	Map3DWorldLoader.forget_colour_images(world)
 	adopt(scene_path, world)
 	return world
 

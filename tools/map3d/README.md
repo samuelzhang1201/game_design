@@ -133,7 +133,8 @@ Blender on the shared kit in `tools/map3d/blender_houses/` (`kit.py`: export, fo
 `blender_houses/README.md`). `scale_houses.py` scales a built mesh's vertices to the table's
 `footprint_m` and writes the measured `width_m` / `depth_m` / `height_m` / `tris` back into
 `data/screens/map3d/map3d_houses.csv` and `houses.json`; `census_house_meshes.py` reports holes
-and flipped faces (read-only).
+and flipped faces (read-only). `metre_uvs.py` gives the built palaces a second UV set that places every
+face in metres, for a stone laid by the metre (its header says what each value is).
 
 **No AI 3D for the houses** (2026-09-24): Hunyuan3D was removed over its licence
 (it excludes the EU, the UK and South Korea), with its whole pipeline. ComfyUI's job ends at the IMAGE: `gen_house_refs.py` renders the
@@ -263,8 +264,8 @@ Forward+.
 `ultra` — each a render scale, shadow/cloud/mesh settings and the step
 multipliers for lines, roads and rivers (`Map3DQuality`). A first run
 detects a tier from the GPU's name (integrated Intel/AMD, llvmpipe → low;
-base Apple M-series, GTX ≤ 10xx, MX → medium; else high); the pause menu's
-Graphics button cycles auto → low → medium → high → ultra → auto and saves
+base Apple M-series, GTX ≤ 10xx, MX → medium; else high); the settings'
+Graphics page cycles auto → low → medium → high → ultra → auto and saves
 the choice to `user://settings.cfg`.
 
 The bench (`tools/map3d/bench.gd`) gates each tier against its own row:
@@ -295,9 +296,10 @@ player drags the map; the pan oscillates, so the framing stays where the row
 put it. A run is one or the other, and its rows are labelled `[pan]` (and
 `[manors]` / `[heights]` / `[military]` for a `--layer` run) so one `--out`
 CSV can hold them all.
-**The hour** (`--hour H`). The map's sky turns in two or three minutes, so the
+**The hour** (`--hour H`). The map's sky turns with the date, so the
 bench holds it at noon; `--hour 0` prices the night, with the fires and the
-windows lit. Only `--days` lets it turn.
+windows lit, and `--hour 0 --switch FireShadows` what the fires' shadows cost of
+it. Only `--days` lets it turn.
 **Zooming** (`--zoom`). The rows above settle on a pose before they measure, so
 a hitch while the zoom crosses a level of detail is in none of them. `--zoom`
 takes the camera from the farthest zoom to the closest three times and prints

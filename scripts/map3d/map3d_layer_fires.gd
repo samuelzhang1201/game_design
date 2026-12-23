@@ -6,7 +6,7 @@ extends Node3D
 ## at dusk, each in its own time. Every flame is an instance of one MultiMesh in the exported
 ## material. Those of the nearest settlements also cast light, one each, and a settlement beyond
 ## them lies in one broad glow (graphics_quality.csv `fire_lights`); the armies' fires
-## (Map3DUnitFires) share that number. No shadows. Never reaches for the session.
+## (Map3DUnitFires) share that number. The few nearest the camera throw shadows (Map3DFireShadows). Never reaches for the session.
 
 @export var flame: ShaderMaterial
 @export var wood: ShaderMaterial
@@ -14,8 +14,8 @@ extends Node3D
 @export_group("Light")
 @export var light_color := Color(1.0, 0.55, 0.2)
 @export var light_energy := 24.0
-## A fire's light reaches this many times its height.
-@export var light_reach := 20.0
+## A torch's light reaches this far, in metres; a taller fire's farther by the root of its height.
+@export var light_reach := 56.0
 ## No light is cast farther than this from what the camera looks at.
 @export var light_view_m := 6000.0
 ## A settlement none of whose fires casts a light of its own lies in one broad glow: how bright on
@@ -23,13 +23,26 @@ extends Node3D
 @export var glow_energy := 0.6
 @export var glow_height := 0.3
 @export var glow_reach := 1.5
-## An army's fire, large as its men are: its light's reach in its own heights.
+## An army's fire, large as its men are: its light's reach in its own heights, and
+## how tall it is when it shines as one of the town's torches does.
 @export var carried_reach := 20.0
+@export var carried_as_torch_m := 2.8
 
 ## The lights change fires this often, in seconds.
 const RESEAT_S := 0.25
+## The shadow maps of all the fires together, a side in pixels, while any throws one.
+const SHADOWS_PX := 4096
+## The ground stands on render layers of its own (the second is Terrain3D's mouse layer): it takes
+## the fires' shadows and throws none, so that it is not drawn into six more maps a fire.
+const GROUND_LAYER := 1 << 19
+const GROUND_LAYERS := GROUND_LAYER | 1 << 31
 ## How a light falls off: with the distance to this power.
 const FALL := 1.2
+## How a taller fire of a town shines brighter: with its height to this power. Its light hangs so
+## high over the flame's foot, in heights: over an open fire higher, or the ground is only grazed.
+const GROWTH := 1.0
+const HANGS := 0.8
+const HANGS_OPEN := 1.3
 
 var ctx: Map3DContext
 var cam: Map3DCameraView
@@ -45,10 +58,11 @@ var __shown: Array = []
 var __stale := false
 var __fires: Array[Map3DTownFires.Fire] = []  ## all that burn in the settlements shown
 var __flames: MultiMeshInstance3D
-var __logs: MultiMeshInstance3D
+var __piles: Dictionary[bool, MultiMeshInstance3D] = {}  ## the wood of the small fires and of the great
 var __lights: Array[OmniLight3D] = []
 var __towns: Array[Town] = []  ## the settlements shown that have fires
 var __lit: Array[Seat] = []  ## where each light stands
+var __shadows := Map3DFireShadows.new()
 var __wait := 0.0
 var __time := 0.0
 
@@ -68,6 +82,7 @@ class Seat:
 	var energy := 0.0
 	var carried: Node3D  ## it goes where this goes, `lift` over it
 	var lift := 0.0
+	var ground := ""  ## a fire burning on the ground, which may throw shadows: its name
 
 
 	func _init(p_at: Vector3, p_reach: float, p_energy: float) -> void:
@@ -106,7 +121,7 @@ func clear() -> void:
 	__lights.clear()
 	__lit.clear()
 	__flames = null
-	__logs = null
+	__piles.clear()
 	__of = {}
 
 
@@ -131,7 +146,14 @@ func _process(delta: float) -> void:
 	if __wait <= 0.0:
 		__wait = RESEAT_S
 		__seat_lights(lamps)
+	__shadows.step(delta)
+	var atlas := SHADOWS_PX if __shadows.any() else 0
+	if get_viewport().positional_shadow_atlas_size != atlas:
+		get_viewport().positional_shadow_atlas_size = atlas
 	for k in __lit.size():
+		var shadow := __shadows.of(__lit[k].ground)
+		__lights[k].shadow_enabled = shadow > 0.0
+		__lights[k].shadow_opacity = shadow
 		if __lit[k].carried != null and is_instance_valid(__lit[k].carried):
 			__lights[k].global_position = __lit[k].carried.global_position + Vector3.UP * __lit[k].lift
 		var t := __time * 7.0 + k * 13.7
@@ -171,21 +193,32 @@ func __draw() -> void:
 		var quad := QuadMesh.new()
 		var mat := flame.duplicate() as ShaderMaterial
 		__flames = __instances(quad, mat, true)
-		__logs = __instances(Map3DTownFires.logs(), wood, false)
+		for great: bool in [false, true]:
+			__piles[great] = __instances(Map3DTownFires.pile(great), wood, false)
 		if houses_layer != null:
 			for k: String in houses_layer.weather:
 				mat.set_shader_parameter(k, houses_layer.weather[k])
 			houses_layer.surface_mats.append(mat)
-	var open := __fires.filter(func(f: Map3DTownFires.Fire) -> bool: return f.open)
-	__flames.multimesh.instance_count = __fires.size()
-	for i in __fires.size():
-		var f := __fires[i]
-		__flames.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * f.tall), f.at))
-		__flames.multimesh.set_instance_custom_data(i, Color(fposmod(f.at.x * 0.137 + f.at.z * 0.071, 1.0), 0.0, 0.0))
-	__logs.multimesh.instance_count = open.size()
-	for i in open.size():
-		var f: Map3DTownFires.Fire = open[i]
-		__logs.multimesh.set_instance_transform(i, Transform3D(Basis(Vector3.UP, f.at.x).scaled(Vector3.ONE * f.tall), f.at - Vector3.UP * 0.5))
+	var flames: Array[Transform3D] = []
+	var looks: Array[Color] = []  # its own time; 1 for a flame without a halo
+	for f in __fires:
+		var own := fposmod(f.at.x * 0.137 + f.at.z * 0.071, 1.0)
+		flames.append(Transform3D(Basis.from_scale(Vector3.ONE * f.tall), f.at))
+		looks.append(Color(own, 0.0, 0.0))
+		for tongue in Map3DTownFires.TONGUES if f.open else [] as Array[Vector3]:
+			flames.append(Transform3D(Basis.from_scale(Vector3.ONE * f.tall * tongue.z), f.at + Vector3(tongue.x, 0.0, tongue.y) * f.tall))
+			looks.append(Color(fposmod(own + tongue.z * 7.0, 1.0), 1.0, 0.0))
+	__flames.multimesh.instance_count = flames.size()
+	for i in flames.size():
+		__flames.multimesh.set_instance_transform(i, flames[i])
+		__flames.multimesh.set_instance_custom_data(i, looks[i])
+	for great: bool in __piles:
+		var open := __fires.filter(func(f: Map3DTownFires.Fire) -> bool: return f.open and f.great == great)
+		var piles := __piles[great].multimesh
+		piles.instance_count = open.size()
+		for i in open.size():
+			var f: Map3DTownFires.Fire = open[i]
+			piles.set_instance_transform(i, Transform3D(Basis(Vector3.UP, f.at.x).scaled(Vector3.ONE * f.tall), f.at - Vector3.UP * f.foot))
 
 
 func __instances(mesh: Mesh, mat: Material, custom: bool) -> MultiMeshInstance3D:
@@ -228,22 +261,36 @@ func __seat_lights(lamps: float) -> void:
 			if town.carried != null:
 				if __lit.size() < most:
 					var fire := town.carried
-					var spot := Seat.new(town.middle, fire.tall * carried_reach, light_energy * pow(fire.tall / Map3DWallMasonry.TORCH_M, FALL) * fire.share)
+					var spot := Seat.new(town.middle, fire.tall * carried_reach, light_energy * pow(fire.tall / carried_as_torch_m, FALL) * fire.share)
 					spot.carried = fire.node
 					spot.lift = fire.tall * fire.lift
+					if fire.ground:
+						spot.ground = str(fire.node.get_instance_id())
 					__lit.append(spot)
 			elif __lit.size() - glows + town.fires.size() <= most:
 				for f in town.fires:
-					__lit.append(Seat.new(f.at + Vector3.UP * f.tall * 0.8, f.tall * light_reach,
-						light_energy * pow(f.tall / Map3DWallMasonry.TORCH_M, 1.5)))
+					var size := f.tall / Map3DWallMasonry.TORCH_M
+					var place := Seat.new(f.at + Vector3.UP * f.tall * (HANGS_OPEN if f.open else HANGS), light_reach * sqrt(size), light_energy * pow(size, GROWTH))
+					if f.open:
+						place.ground = str(f.at)
+					__lit.append(place)
 			elif glows < most:
 				glows += 1
 				__lit.append(Seat.new(town.middle + Vector3.UP * town.size * glow_height, town.size * glow_reach, glow_energy * pow(town.size, FALL)))
+	var may: Dictionary[String, Vector3] = {}
+	for seat in __lit:
+		if seat.ground != "":
+			may[seat.ground] = seat.at
+	__shadows.choose(may, cam.target, cam.distance, int(Map3DQuality.num(qual.q(), "fire_shadows", 0.0)), ctx.repo.bal("map3d_fire_shadow_m"))
+	if ctx.terrain != null and "render_layers" in ctx.terrain and __lights.is_empty():
+		ctx.terrain.set("render_layers", GROUND_LAYERS)
 	while __lights.size() < __lit.size():
 		var light := OmniLight3D.new()
 		light.light_color = light_color
 		light.omni_attenuation = FALL
 		light.light_specular = 0.2
+		light.shadow_caster_mask = 0xFFFFF & ~GROUND_LAYER
+		light.omni_shadow_mode = OmniLight3D.SHADOW_CUBE  # the ground's large faces bend in the two halves of the cheaper one
 		add_child(light)
 		__lights.append(light)
 	for k in __lights.size():

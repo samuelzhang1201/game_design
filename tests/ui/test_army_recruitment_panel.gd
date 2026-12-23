@@ -65,6 +65,16 @@ func test_project_pause_reason_is_visible() -> void:
 	panel.refresh_quote()
 	assert_string_contains((panel.get_node("%Projects") as Label).text, "The town is lost.")
 
+func test_a_projects_status_is_said_in_the_players_words() -> void:
+	var panel := _panel()
+	session.fixture(func(s: GameState) -> void: s.recruitment_projects["test"] = {"unit_code": "test", "status": "ended", "worked_days": 2, "build_days": 10, "pause_reason": Msg.make("order.refused.regiment_surrendered")})
+	TranslationServer.set_locale("zh")
+	panel.refresh_quote()
+	var said := (panel.get_node("%Projects") as Label).text
+	TranslationServer.set_locale("en")
+	assert_string_contains(said, "已终止")
+	assert_string_contains(said, "该军团已投降")
+
 func test_static_form_is_authored_in_scene() -> void:
 	var panel := _panel()
 	assert_not_null(panel.get_node("%Town"))

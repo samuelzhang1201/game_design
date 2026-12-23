@@ -1171,7 +1171,7 @@ func _process(_delta: float) -> void:
 		else:
 			_real_click(seal, seal.mini_centres()[_council_click])
 	if _hour >= 0.0:
-		Map3DDaylight.set_hour(_hour)
+		Map3DDaylight.hold(_hour)
 	# GameRoot boots into the menu; step it into the court so the shot shows
 	# the gameplay chrome (top bar, bottom tabs, ticker) around a real screen.
 	if _lang != "" and _frames == 4:   # after the game's settings have set theirs

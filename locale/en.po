@@ -45,6 +45,9 @@ msgstr "The port no longer has a legal water berth."
 msgid "army.assembly.no_camp_space"
 msgstr "There is no legal camp space at the assembly town."
 
+msgid "army.assembly.regiment_destroyed"
+msgstr "Nobody is left of the regiment to receive its recruits."
+
 msgid "army.card.morale_tip"
 msgstr "Morale — {morale} of 100; the ranks are {band}"
 
@@ -166,6 +169,9 @@ msgstr "command of the completed paid assembly"
 
 msgid "army.personnel.assembly_completed"
 msgstr "completed paid assembly at {town}"
+
+msgid "army.personnel.assembly_ended"
+msgstr "the levy at {town} ended and its men went home"
 
 msgid "army.personnel.assembly_enlisted"
 msgstr "paid military assembly at {town}"
@@ -11127,6 +11133,24 @@ msgstr "House {house} — pay the crown owes them"
 msgid "letter.label.left_regiments"
 msgstr "House {house} — regiments going home"
 
+msgid "letter.label.levy_gear"
+msgstr "Gear back in the stores of {town}, in gold"
+
+msgid "letter.label.levy_gear_lost"
+msgstr "The gear"
+
+msgid "letter.label.levy_gold"
+msgstr "Gold paid for the levy, not returned"
+
+msgid "letter.label.levy_home"
+msgstr "Men gone home to {province}"
+
+msgid "letter.label.levy_regiment"
+msgstr "Raised for"
+
+msgid "letter.label.levy_why"
+msgstr "Why it ended"
+
 msgid "letter.label.loan_due_date"
 msgstr "Due"
 
@@ -11285,6 +11309,12 @@ msgstr "Weather"
 
 msgid "letter.label.wounded"
 msgstr "Wounded"
+
+msgid "letter.levy.gear_lost"
+msgstr "lost with {town}"
+
+msgid "letter.levy.regiment"
+msgstr "{regiment}"
 
 msgid "letter.loan.security_manor"
 msgstr "the manor of {manor}"
@@ -11459,6 +11489,9 @@ msgstr "Battle report"
 
 msgid "letter.title.left_unpaid"
 msgstr "House {house} takes its unpaid men home"
+
+msgid "letter.title.levy_ended"
+msgstr "The marshal: the levy at {town} has ended"
 
 msgid "letter.title.loan_defaulted"
 msgstr "{lender}: a loan left unpaid"
@@ -14532,6 +14565,18 @@ msgstr "Requested noble share: {share}% · commander included in the final share
 msgid "ui.recruit.share_final"
 msgstr "Requested noble share: {share}% · actual final share: {final}% (commander included)"
 
+msgid "ui.recruit.status.assembling"
+msgstr "assembling"
+
+msgid "ui.recruit.status.complete"
+msgstr "complete"
+
+msgid "ui.recruit.status.ended"
+msgstr "ended"
+
+msgid "ui.recruit.status.paused"
+msgstr "paused"
+
 msgid "ui.recruit.survivors"
 msgstr "Actual survivors: {people} people · {nobles} nobles ({share}%, commander included)"
 
@@ -15176,6 +15221,15 @@ msgstr "THE COURT RECORD"
 msgid "ui.scene.screens.court.sidepanel.svbox.sideheader.text"
 msgstr "THE COUNCIL ADVISES"
 
+msgid "ui.scene.screens.graphics_page.panel.col.back.text"
+msgstr "Back"
+
+msgid "ui.scene.screens.graphics_page.panel.col.back.tooltip_text"
+msgstr "Or press Esc"
+
+msgid "ui.scene.screens.graphics_page.panel.col.title.text"
+msgstr "Graphics"
+
 msgid "ui.scene.screens.info_screen.panel.col.closebutton.text"
 msgstr "Close"
 
@@ -15452,11 +15506,35 @@ msgstr "Waiting to be heard: {items}"
 msgid "ui.settings.auto"
 msgstr "Auto"
 
+#. how the 3D map's sky goes, day to night
+msgid "ui.settings.daylight"
+msgstr "Day and night: {way}"
+
+msgid "ui.settings.daylight.day"
+msgstr "Always day"
+
+#. one turn a game month
+msgid "ui.settings.daylight.month"
+msgstr "By the month"
+
+msgid "ui.settings.daylight.night"
+msgstr "Always night"
+
+#. it turns at its own pace, apart from the date
+msgid "ui.settings.daylight.own"
+msgstr "On their own"
+
 msgid "ui.settings.dev_off"
 msgstr "Dev mode: Off"
 
 msgid "ui.settings.dev_on"
 msgstr "Dev mode: On"
+
+msgid "ui.settings.fire_shadows_off"
+msgstr "Fire shadows: Off"
+
+msgid "ui.settings.fire_shadows_on"
+msgstr "Fire shadows: On"
 
 msgid "ui.settings.fps_off"
 msgstr "FPS: Off"
@@ -15468,7 +15546,7 @@ msgid "ui.settings.frame_rate"
 msgstr "Frame rate: {fps}"
 
 msgid "ui.settings.graphics"
-msgstr "Graphics: {tier}"
+msgstr "Graphics"
 
 msgid "ui.settings.language"
 msgstr "Language: {name}"
@@ -15482,6 +15560,9 @@ msgstr "Music: Off"
 
 msgid "ui.settings.music_on"
 msgstr "Music: On"
+
+msgid "ui.settings.quality"
+msgstr "Quality: {tier}"
 
 msgid "ui.settings.quality.high"
 msgstr "High"
@@ -16506,6 +16587,9 @@ msgstr "tax pressure and the mood of the villages"
 
 msgid "world.month.walls"
 msgstr "the crown's walls"
+
+msgid "world.reason.levy_gear"
+msgstr "gear of the ended levy at {town}, back in the stores"
 
 msgid "world.reason.military_wages"
 msgstr "Monthly military wages for active fit and wounded personnel"

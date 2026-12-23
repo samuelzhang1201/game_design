@@ -231,7 +231,7 @@ func test_reinforcements_fill_vacant_crews_then_purchase_only_needed_equipment()
 	assert_eq(int(state.army_roster[code]["infantry"]), 460)
 	assert_eq(state.military_rosters[code]["commander_id"], officer)
 
-func test_reinforcements_pause_when_the_regiment_has_surrendered() -> void:
+func test_reinforcements_end_when_the_regiment_has_surrendered() -> void:
 	var system := _system()
 	if system == null: return
 	var code := _ready_unit(system)
@@ -239,7 +239,7 @@ func test_reinforcements_pause_when_the_regiment_has_surrendered() -> void:
 	state.regiments[code]["captured"] = true
 	state.day += 1
 	system.step_day(repo, state)
-	assert_eq(state.recruitment_projects["reinforce"]["status"], "paused")
+	assert_eq(state.recruitment_projects["reinforce"]["status"], "ended")
 	assert_eq(Msg.key_of(state.recruitment_projects["reinforce"]["pause_reason"]), "order.refused.regiment_surrendered")
 
 func test_reinforcements_pause_when_target_is_away_or_commander_is_wounded() -> void:
