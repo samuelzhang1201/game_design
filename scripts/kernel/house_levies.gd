@@ -11,6 +11,10 @@ extends RefCounted
 ## the royal train, a fleet and a regiment the crown recruited. Every other
 ## regiment follows the province it was raised from: it is its controller's.
 
+## Where a regiment's record keeps the newest order that reached it: of its
+## place (a march, a halt, a town's seat) and of how it fights.
+const PLACE_MARKS := ["order_id", "stance_order_id"]
+
 ## The house a regiment belongs to: the one stored on its record, else the one
 ## it would be given (__house_for).
 static func house_of(repo: DataRepository, state: GameState, code: String) -> String:
@@ -28,6 +32,18 @@ static func is_kings(repo: DataRepository, state: GameState, code: String) -> bo
 	if not entry.has("service") or bool(entry.get("going_home", false)):
 		return false
 	return state.absolute_day() >= int(entry["service"]["from_day"])
+
+## Whether the regiment still defends its house's land by itself (§5.2): it
+## does not serve, or it was summoned and no order of the king's on its place,
+## its fighting or an area task has reached it since (HouseSummons takes the
+## marks of an earlier service off it). An order on its supplies leaves it so.
+static func on_its_own(state: GameState, code: String) -> bool:
+	var entry: Dictionary = state.regiments[code]
+	if not entry.has("service"):
+		return true
+	return not bool(entry.get("going_home", false)) \
+		and not PLACE_MARKS.any(func(mark: String) -> bool: return entry.has(mark)) \
+		and not ArmyTasks.reached_since(state, code, int(entry["service"]["from_day"]))
 
 ## Why the king may not give `req` (§5.2, §5.4): the refusal for the first
 ## regiment it names (`regiment`, or each of `unit_codes`) that is his realm's
@@ -156,7 +172,7 @@ static func send_home(repo: DataRepository, state: GameState, family: String, co
 		BattleTaskSystem.clear(state, code, why)
 		SupplyLines.retire(state, code)
 		entry["carry_days"] = int(repo.bal("army_carry_default_days"))
-		for mark: String in ["order_id", "stance_order_id", "carry_order_id"]:
+		for mark: String in PLACE_MARKS + ["carry_order_id"]:
 			entry[mark] = state.next_courier_id + 1
 		var town := home_town(repo, state, code)
 		if repo.burgs.has(town):
@@ -269,7 +285,8 @@ static func settle_owners(repo: DataRepository, state: GameState) -> void:
 ## A regiment of `family` in the field starts serving today with the free days
 ## it has left this year: it has a march order, is engaged, or stands outside
 ## the house's provinces (`at`: LedgerLinks.regiment_provinces). A captured
-## regiment, or one standing in no province, counts as at home.
+## regiment, or one standing in no province, counts as at home. It was the
+## king's until today, so it stays under his orders (not on_its_own).
 static func __serve_if_in_field(repo: DataRepository, state: GameState, code: String, family: String,
 		at: Dictionary) -> void:
 	var entry: Dictionary = state.regiments[code]
@@ -278,6 +295,7 @@ static func __serve_if_in_field(repo: DataRepository, state: GameState, code: St
 		and not here in HouseContract.provinces_of(repo, state, family)
 	if String(entry.get("order", "")) == ArmySystem.ORDER_MARCH or away or engaged(repo, state, code):
 		entry["service"] = {"from_day": state.absolute_day()}
+		entry["order_id"] = int(entry.get("order_id", 0))
 
 ## The house a regiment is given (ECONOMY_SYSTEM.md §5.1): the crown's for a
 ## militia, a fleet, the royal household, the royal train and a regiment the
@@ -305,7 +323,7 @@ static func __pinned(repo: DataRepository, state: GameState, code: String) -> bo
 
 ## A house's men defend its land by themselves (ECONOMY_SYSTEM.md §5.2), in
 ## AI_AND_SCOUT after the enemy thinks. A house's free regiments are those
-## not serving, holding no seat, not engaged and not falling back from a
+## on their own (on_its_own), holding no seat, not engaged and not falling back from a
 ## battle. When the realm sees foes in the house's provinces
 ## (Sighting.seen_foes) that are not turning for home (BattleRetreat.homeward:
 ## a house lets an enemy leaving its land go), its free regiments standing inside those provinces
@@ -325,8 +343,7 @@ static func defend_day(repo: DataRepository, state: GameState) -> void:
 	var held := {} if seen.is_empty() else HouseContract.provinces_by_holder(repo, state)
 	for family: String in HouseContract.houses(repo, state):
 		var free: Array = regiments_of(repo, state, family).filter(func(c: String) -> bool:
-			var entry: Dictionary = state.regiments[c]
-			return not entry.has("service") and not bool(entry.get("battle_retreat", false)) \
+			return on_its_own(state, c) and not bool((state.regiments[c] as Dictionary).get("battle_retreat", false)) \
 				and ArmyGround.seated_in(repo, state, c) == "" and not engaged(repo, state, c))
 		if free.is_empty():
 			continue

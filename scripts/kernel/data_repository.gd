@@ -211,7 +211,7 @@ var siege_tactics: Dictionary = {}
 ## raw share of a town's food an entry of it carries.
 var siege_entries: Dictionary = {}
 ## The pack's military/raid_hosts.csv in file order: [{host_code,
-## regiments (Array of regiment codes), appear_day, role, start_x, start_y,
+## regiments (Array of regiment codes), camp_day, appear_day, role, start_x, start_y,
 ## stays_if_flag (optional column, "" when absent)}].
 ## Cleared by MapPackLoader.load_map.
 var raid_hosts: Array[Dictionary] = []

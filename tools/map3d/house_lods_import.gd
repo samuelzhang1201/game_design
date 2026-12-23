@@ -2,8 +2,8 @@
 extends EditorScenePostImport
 ## A building of build_town_houses.py comes with its own four levels of detail as separate surfaces
 ## (material hh_roof2_inn: the roof of level 2). This folds them into one surface each for roof,
-## wall and window, and wheel for what turns about an axle, with the levels where the engine keeps
-## the ones it makes itself, so that it picks one by the size on the screen.
+## wall and window, wheel for what turns about an axle and cloth for a sail, with the levels where
+## the engine keeps the ones it makes itself, so that it picks one by the size on the screen.
 
 ## How far a level strays from the building, in metres: it is drawn where that is under a pixel.
 const STRAYS_M: Array[float] = [0.0, 0.12, 0.45, 0.9]
@@ -18,7 +18,7 @@ func _post_import(scene: Node) -> Object:
 func _folded(mesh: Mesh) -> ArrayMesh:
 	var out := ArrayMesh.new()
 	out.resource_name = mesh.resource_name
-	for kind: String in ["roof", "wall", "window", "wheel"]:
+	for kind: String in ["roof", "wall", "window", "wheel", "cloth"]:
 		var arrays: Array = []
 		var levels := {}
 		var material: Material = null
