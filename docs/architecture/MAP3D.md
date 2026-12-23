@@ -42,7 +42,7 @@ The same rule holds inside a part that has grown several jobs.
 
 - **The units layer** (`Map3DLayerUnits`) coordinates; it owns the screen boxes. Its parts:
   - `Map3DUnitBuild` owns the pieces, the drawn set and the men leaving a battlefield. It says `piece_ready` and `dropped`.
-  - `Map3DUnitWalk` owns where each piece is drawn, its track, its yaws and its day's march.
+  - `Map3DUnitWalk` owns where each piece is drawn, its track, its yaws and its day's march. Its `Map3DUnitStands` finds the open ground a unit that marches nowhere is drawn on, by its place in the kernel.
   - `Map3DUnitAction` picks and plays the clips, and owns the halts held to the next footfall.
   - `Map3DUnitFires` hangs the torches on the figures' bones and lays the campfires, by night only. The Fires layer casts their light, out of the tier's `fire_lights`.
   - `Map3DDuelShow` plays the champions' duel before a field battle, from the battle snapshot's `duel_shows` rows. It owns its two champions, each a `Map3DPiece` of its own that is no unit's. `Map3DInput` asks it first whether a left click is its (`take_click`).
@@ -57,7 +57,7 @@ The same rule holds inside a part that has grown several jobs.
 
 ### A unit piece
 
-A unit piece is a `Map3DPiece` (`scripts/map3d/map3d_piece.gd`). Its build, a `Map3DPieceBuild`, is made once and not written after: by `Map3DFormation` for a piece outside a battle (a loose crowd, one figure per `battle_group_size` fit men, `Map3DFormation.crowd`) each battle group's figure and each champion of a duel, by `Map3DBattleGroups` for a battle block. Everything that changes after the build sits in a typed part, and each part has one writer. Another file reads a part's fields, and asks its owner when it needs a change.
+A unit piece is a `Map3DPiece` (`scripts/map3d/map3d_piece.gd`). Its build, a `Map3DPieceBuild`, is made once and not written after: by `Map3DFormation` for a piece outside a battle (one figure, `map3d_piece_size` times a battle figure's height; with `map3d_piece_figures` over 1 a loose crowd, `Map3DFormation.crowd`), each battle group's figure and each champion of a duel, by `Map3DBattleGroups` for a battle block. Everything that changes after the build sits in a typed part, and each part has one writer. Another file reads a part's fields, and asks its owner when it needs a change.
 
 | Part | Holds | Written by | Others ask |
 |---|---|---|---|

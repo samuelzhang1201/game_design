@@ -12,12 +12,11 @@ const SHAFT_WOOD := preload("res://scenes/map3d/materials/torch_shaft.tres")
 const LOOK_S := 0.25
 const BEARERS := 2
 ## In a figure's own metres: a torch's flame, its shaft and how much of it is above the hand; a
-## campfire's flame, and how far from the men it burns.
+## campfire's flame, beside a man of the size he has in a battle.
 const FLAME_M := 0.42
 const SHAFT_M := 0.75
 const ABOVE_M := 0.5
 const CAMPFIRE_M := 0.8
-const CAMPFIRE_OFF_M := 0.9
 const WAYS := 12  ## round the men a free place for the campfire is sought
 const KINDLE_S := 1.2
 ## A unit casts one light: its campfire's, or for all its torches a stronger one, hung higher.
@@ -205,8 +204,8 @@ func __camp(layer: Map3DLayerUnits, code: String, piece: Map3DPiece, walk: Map3D
 		return
 	var k := piece.seat.camp_scale
 	var at := walk.position_of(code)
-	var tall := CAMPFIRE_M * k
-	var out := piece.build.half_w_m * k + CAMPFIRE_OFF_M * k
+	var tall := CAMPFIRE_M * k / ctx.repo.bal("map3d_piece_size")  # the tents' measure, not the piece's
+	var out := piece.build.half_w_m * k + tall * 1.2
 	var rear := walk.yaw_of(code)
 	var tents := layer.tents_of(code)
 	for i in WAYS:
