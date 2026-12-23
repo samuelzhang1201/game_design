@@ -59,6 +59,22 @@ func _ready() -> void:
 		_band = slot.custom_minimum_size.y
 	refresh()
 
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
+
+## The generated banner's name and the place's note in the current language; a
+## place with art of its own has neither.
+func reword() -> void:
+	var label := get_node_or_null("Gen_Label") as Label
+	if label == null:
+		return
+	var row := data_row()
+	label.text = Words.data_line(session.kernel.data, row, "label") if not row.is_empty() else location_code.capitalize()
+	tooltip_text = Words.data_line(session.kernel.data, row, "notes") if not row.is_empty() else ""
+
 func refresh() -> void:
 	for child in get_children():
 		if child.name.begins_with("Gen_"):
@@ -73,7 +89,6 @@ func refresh() -> void:
 	add_child(banner)
 	var label := Label.new()
 	label.name = "Gen_Label"
-	label.text = Words.data_line(session.kernel.data, row, "label") if not row.is_empty() else location_code.capitalize()
 	label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -81,7 +96,7 @@ func refresh() -> void:
 	# banner's own height so the name fits whatever room the slot gave.
 	UiPalette.style_header(label, 16 if _band >= 40.0 else 12)
 	add_child(label)
-	tooltip_text = Words.data_line(session.kernel.data, row, "notes") if not row.is_empty() else ""
+	reword()
 
 func data_row() -> Dictionary:
 	if session.kernel.data != null:

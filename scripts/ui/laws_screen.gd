@@ -181,7 +181,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _decree(law: String, value: String) -> void:
 	var out: Dictionary = await session.ask(&"try_execute", [ActionRequest.make(LawSystem.ACTION, {"law": law, "value": value})])
 	if not bool(out.get("ok", false)):
-		session.publish_news(Words.text(session.kernel.data, session.kernel.state, out["error"]))
+		session.publish_news(out["error"])
 	decreed.emit(out)
 
 
