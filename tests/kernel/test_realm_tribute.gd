@@ -218,6 +218,12 @@ func test_the_closed_road_keeps_the_reserve_home_and_tribute_says_so() -> void:
 			other = k
 	assert_eq(ForeignCourts.tribute_buys(data, s, other), Msg.ok(), "no host of it to keep home")
 
+func test_the_reserve_is_promised_away_before_it_has_come_to_its_camp() -> void:
+	var pack := SuiteData.loaded()
+	var early := SuiteData.campaign(pack, 44)
+	assert_false(early.ai_hosts.has("raid_reserve"), "still in its quarters")
+	assert_eq(Msg.key_of(ForeignCourts.tribute_buys(pack, early, "corwyn")), "realm.tribute.keeps_reserve")
+
 func test_the_tribute_order_says_what_it_buys() -> void:
 	_flags().append("c0_smuggling_cut")
 	var out: Dictionary = sys.execute(ActionRequest.make("TRIBUTE_SET",

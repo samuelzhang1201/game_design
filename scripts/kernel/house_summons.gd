@@ -263,13 +263,20 @@ static func __none_asked(repo: DataRepository, state: GameState, family: String,
 	return Msg.ok()
 
 ## The regiments an answer sends start serving from today plus its delay,
-## keeping the free days they have left.
+## keeping the free days they have left, and defend their house's land by
+## themselves until an order reaches them (HouseLevies.on_its_own): the marks of
+## the orders of an earlier service come off. They stay on a regiment a courier
+## of that service still rides to, so what he carries is still set aside; it
+## waits for an order where it stands.
 static func __start(repo: DataRepository, state: GameState, result: Dictionary) -> void:
 	var from_day := state.absolute_day() + int(result["delay_days"])
 	for code: String in result["sent"]:
 		var entry: Dictionary = state.regiments[code]
 		entry["service"] = {"from_day": from_day}
 		entry.erase("going_home")
+		if not state.couriers.any(func(c: Dictionary) -> bool: return CourierSystem.has_recipient(c, code)):
+			for mark: String in HouseLevies.PLACE_MARKS:
+				entry.erase(mark)
 		if not entry.has("free_days"):
 			entry["free_days"] = int(repo.bal("house_free_days"))
 
