@@ -78,7 +78,11 @@ func test_a_piece_the_camera_stands_in_is_not_drawn() -> void:
 	var piece := Map3DPiece.new(b)
 	Map3DUnitWalk.size_seat(piece, 40.0)
 	__ctx.cam.camera.position = Vector3(0, 40, 30)
+	__ctx.cam.target = Vector2(0, -200)
 	assert_true(layer._inside(piece))
+	__ctx.cam.target = Vector2(0, -10)
+	assert_false(layer._inside(piece), "the one it looks at is")
+	__ctx.cam.target = Vector2(0, -200)
 	__ctx.cam.camera.position = Vector3(0, 60, 90)
 	assert_false(layer._inside(piece), "close by it is drawn")
 

@@ -222,8 +222,11 @@ func _box(code: String, piece: Map3DPiece) -> void:
 
 
 ## Whether the camera is so near `piece`, or its commander, that it would look out of his body.
+## The piece it looks at is always drawn.
 func _inside(piece: Map3DPiece) -> bool:
 	var high := piece.build.height_m * piece.seat.camp_scale
+	if Vector2(piece.seat.ground.x, piece.seat.ground.z).distance_to(cam.target) < high * 0.5:
+		return false
 	var eye := cam.camera.global_position - Vector3.UP * high * 0.5
 	var rider := Map3DCommanderRider.of_piece(piece)
 	var near := eye.distance_to(piece.seat.ground)
