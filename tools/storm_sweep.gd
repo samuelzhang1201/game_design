@@ -5,9 +5,10 @@ extends SceneTree
 ## The first `units` of the crown's three largest regiments garrison the town the host chose, the
 ## rest of the army far off, the host keeping its plan (tests/kernel/test_invasion_end_to_end.gd,
 ## "stormed"). Prints a line a seed (the days of the siege, the first storm, the fall and the
-## lifting, why the host left, the storm's rounds, the dead and wounded of each side) and a line a
-## case, which tells the sieges beaten off from those the host left for want of food. `--feed`
-## gives the host food for the whole run, so that only the fighting decides. `--set`
+## lifting, why the host left, the storm's rounds, the dead and wounded of each side, the most
+## columns of the besieging hosts that camped at the town, and how many did as the first storm
+## began) and a line a case, which tells the sieges beaten off from those the host left for want of
+## food. `--feed` gives the host food for the whole run, so that only the fighting decides. `--set`
 ## changes a value of a balance.csv, `--defend` the defend_permille of one works for every arm but
 ## the horse, both for this run only.
 
@@ -56,26 +57,28 @@ func __case(units: int, work: String, seeds: int) -> void:
 	var name := "%d %s" % [units, work]
 	var held := 0
 	var beaten := 0
-	var sums := {"ours": 0, "ours_dead": 0, "theirs": 0, "theirs_dead": 0, "men": 0, "host": 0, "rounds": 0}
+	var sums := {"ours": 0, "ours_dead": 0, "theirs": 0, "theirs_dead": 0, "men": 0, "host": 0, "rounds": 0,
+		"camped": 0, "camped_storm": 0}
 	for seed_value: int in range(11, 11 + seeds):
 		var out := __play(__repo(work), units, seed_value)
 		held += 1 if int(out["fell"]) < 0 else 0
 		beaten += 1 if int(out["fell"]) < 0 and String(out["why"]).begins_with("beaten") else 0
 		for key: String in sums:
 			sums[key] += int(out[key])
-		print("%s seed %d: town %s, siege %d, storm %d, fell %d, lifted %d (%s), rounds %d, garrison %d lost %d (%d dead), host %d lost %d (%d dead)" % [
+		print("%s seed %d: town %s, siege %d, storm %d, fell %d, lifted %d (%s), rounds %d, garrison %d lost %d (%d dead), host %d lost %d (%d dead), columns at the town %d, at the storm %d" % [
 			name, seed_value, out["town"], out["siege"], out["storm"], out["fell"], out["lifted"], out["why"], out["rounds"],
-			out["men"], out["ours"], out["ours_dead"], out["host"], out["theirs"], out["theirs_dead"]])
-	print("== %s: held %d of %d (%d beaten off), garrison lost %.1f%% (%d of %d, %d dead), host lost %.1f%% (%d of %d, %d dead), rounds %.1f" % [name, held, seeds, beaten,
+			out["men"], out["ours"], out["ours_dead"], out["host"], out["theirs"], out["theirs_dead"],
+			out["camped"], out["camped_storm"]])
+	print("== %s: held %d of %d (%d beaten off), garrison lost %.1f%% (%d of %d, %d dead), host lost %.1f%% (%d of %d, %d dead), rounds %.1f, columns at the town %.1f, at the storm %.1f" % [name, held, seeds, beaten,
 		100.0 * sums["ours"] / maxi(1, sums["men"]), sums["ours"] / seeds, sums["men"] / seeds, sums["ours_dead"] / seeds,
 		100.0 * sums["theirs"] / maxi(1, sums["host"]), sums["theirs"] / seeds, sums["host"] / seeds, sums["theirs_dead"] / seeds,
-		float(sums["rounds"]) / seeds])
+		float(sums["rounds"]) / seeds, float(sums["camped"]) / seeds, float(sums["camped_storm"]) / seeds])
 
 
 ## The town besieged from the host's crossing to DAYS, days in absolute days, -1 for never.
 func __play(repo: DataRepository, units: int, seed_value: int) -> Dictionary:
 	var out := {"town": "", "siege": -1, "storm": -1, "fell": -1, "lifted": -1, "why": "", "rounds": 0, "men": 0, "host": 0,
-		"ours": 0, "ours_dead": 0, "theirs": 0, "theirs_dead": 0}
+		"ours": 0, "ours_dead": 0, "theirs": 0, "theirs_dead": 0, "camped": 0, "camped_storm": 0}
 	var garrison := Play.regiment_units(repo, false, 3).slice(0, units)
 	var engine := TickEngine.new(repo)
 	var state := Play.opened_summoned(repo, engine, seed_value)
@@ -100,9 +103,16 @@ func __play(repo: DataRepository, units: int, seed_value: int) -> Dictionary:
 		for event: Dictionary in engine.day_siege:
 			if String(event.get("town", "")) == out["town"]:
 				__note(out, String(event.get("kind", "")), today)
+		var here := 0
+		for host: String in SiegeSystem.besiegers(repo, state, String(out["town"])):
+			here += EnemyAi.live_regiments(repo, state, host).filter(func(code: String) -> bool:
+				return SiegeSystem.deployed_at(repo, state, code, String(out["town"]))).size()
+		out["camped"] = maxi(int(out["camped"]), here)
 		for event: Dictionary in engine.day_battles:
 			if String(event.get("kind", "")) == "round" and String(event["town"]) == out["town"]:
-				out["storm"] = today if int(out["storm"]) < 0 else out["storm"]
+				if int(out["storm"]) < 0:
+					out["storm"] = today
+					out["camped_storm"] = here
 				out["rounds"] += 1
 				for code: String in event["results"]:
 					var side := "ours" if code in garrison else "theirs"

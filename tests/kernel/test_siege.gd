@@ -1322,7 +1322,15 @@ func test_a_siege_on_the_day_loop_wears_down_storms_and_takes_the_town() -> void
 	var fell_after := int(run["fell"]) - int(run["begun"]) + 1
 	assert_eq(int(run["lifted"]), -1, "the weak garrison falls before the host abandons its siege")
 	var after := _personnel_totals(s)
-	assert_eq(after.initial, before.initial, "no new personnel during the siege")
+	# another host may sit down before another town meanwhile, and that town's militia rises
+	var elsewhere := 0
+	for siege: Dictionary in s.sieges.values():
+		if String(siege["town"]) == town:
+			continue
+		for cohort: MilitaryCohort in s.military_cohorts.values():
+			if cohort.unit_code in (siege.get("militia", []) as Array):
+				elsewhere += cohort.initial
+	assert_eq(after.initial, before.initial + elsewhere, "no new personnel in this siege")
 	assert_eq(int(after.fit) + int(after.wounded) + int(after.captured_current) + int(after.dead) + int(after.released), int(after.initial))
 	var charged_deaths := 0
 	for line: Dictionary in s.world_log.slice(first_line):
