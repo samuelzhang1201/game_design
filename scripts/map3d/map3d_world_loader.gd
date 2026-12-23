@@ -211,3 +211,25 @@ static func no_collision(world: Node3D) -> void:
 
 static func _collision_off(terrain: Node) -> void:
 	terrain.set("collision_mode", 0)
+
+
+## The ground's colours are read by the shader alone, from the copy Terrain3D makes in video
+## memory as the world first enters a tree; the images it was made of stay in main memory
+## (0.35 MB a region) and nothing asks for them again: a world that leaves its tree and comes
+## back keeps its regions and its textures. So a world that is only LOOKED at lets them go
+## once the copy is made. The heights and the controls stay (height_at reads both). Never for
+## a world that may be saved (the editor's preview, the bake's tools): the regions would be
+## written without their colours.
+static func forget_colour_images(world: Node3D) -> void:
+	for t in world.find_children("*", "Terrain3D", true, false):
+		t.tree_entered.connect(_colour_images_off.bind(t), CONNECT_ONE_SHOT)
+
+
+static func _colour_images_off(terrain: Node) -> void:
+	var data := terrain.get("data") as Object
+	if data == null or not (data.call("get_color_maps_rid") as RID).is_valid():
+		return
+	var blank := Image.create_empty(1, 1, false, Image.FORMAT_RGBA8)
+	# the same Image is held by the region and by the list, so its contents go, not the reference
+	for image: Image in data.call("get_color_maps"):
+		image.copy_from(blank)
