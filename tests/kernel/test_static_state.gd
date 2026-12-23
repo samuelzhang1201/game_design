@@ -90,7 +90,7 @@ const SWITCHES := [
 ## Counters and warn-once flags: read by tests, benches and the log, never by
 ## the simulation.
 const INSTRUMENTS := [
-	"common/draw/draw_text.gd:heard", "common/draw/draw_text.gd:listening",
+	"common/draw/draw_text.gd:heard", "common/draw/draw_text.gd:listening", "common/draw/draw_text.gd:places",
 	"kernel/map_coords.gd:_warned",
 	"kernel/realm_economy.gd:compute_count",
 	"map3d/map3d_unit_turn.gd:spent",
