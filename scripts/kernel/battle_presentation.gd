@@ -443,6 +443,13 @@ static func prisoner_view(repo: DataRepository, state: GameState, realm: String)
 		if not local_unit(repo, state, observing): continue
 		row.current_verified = true
 		known[row.id] = row
+	# A holder gone from the roster, a militia sent home, is never near the king again: its town tells who has them now.
+	for row: Dictionary in known.values():
+		if row.holder_code == "" or not Units.row(repo, String(row.holder_code), state).is_empty(): continue
+		var batch: Dictionary = state.prisoner_batches[row.id]
+		row.holder_code = String(batch.holder_code)
+		row.holder_label = Units.row(repo, row.holder_code, state).get("label", Msg.make("battle.prisoner.released"))
+		row.count = int(batch.commoners) + int(batch.nobles) if batch.disposition == "held" else 0
 	var batches: Array = []
 	var current := 0
 	var historical := 0
