@@ -994,7 +994,8 @@ func _drift(state: GameState, r: TickReport) -> void:
 		unrest_delta += data.bal("unrest_famine")
 	_apply(r, m, "unrest", unrest_delta, Msg.make("world.month.tax_pressure"))
 	_drift_toward(r, m, "peasant_contentment", data.bal("drift_baseline"), data.bal("contentment_drift"), Msg.make("world.month.life_goes_on"))
-	_drift_toward(r, m, "legitimacy", data.bal("drift_baseline"), data.bal("legitimacy_drift"), Msg.make("world.month.memory_settles"))
+	var name_rate := "legitimacy_mend" if m["legitimacy"] < data.bal("drift_baseline") else "legitimacy_drift"
+	_drift_toward(r, m, "legitimacy", data.bal("drift_baseline"), data.bal(name_rate), Msg.make("world.month.memory_settles"))
 	_drift_toward(r, m, "church_opinion", data.bal("drift_baseline"), data.bal("church_drift"), Msg.make("world.month.sermons_soften"))
 	if m["army_quality"] > data.bal("army_floor"):
 		_apply(r, m, "army_quality", -data.bal("army_decay"), Msg.make("world.month.drills_lapse"))

@@ -124,6 +124,18 @@ func test_the_pools_start_with_months_of_the_crowns_own_production() -> void:
 	assert_eq(int(s.metrics["grain"]), int(roundf(float(int(p["realm_share"]["civil"])) * data.bal("start_crown_civil_months"))))
 	assert_gt(int(s.metrics["lord_gold"]), 0, "the lord starts with what his towns hold")
 
+## A ruined king who rules better gets his name back in years; a good name is not lost as fast.
+func test_a_low_name_mends_faster_than_a_high_one_fades() -> void:
+	var moved := {}
+	for start: float in [10.0, 90.0]:
+		var s := SuiteData.campaign(data, 42)
+		s.metrics["legitimacy"] = start
+		for d: Dictionary in engine.advance(s).metric_deltas:
+			if d["metric"] == "legitimacy" and _reason(d["reason"]) == _reason(Msg.make("world.month.memory_settles")):
+				moved[start] = float(d["delta"])
+	assert_gt(moved[10.0] * 12.0, 10.0, "in points a year")
+	assert_between(moved[90.0] * 12.0, -2.0, 0.0)
+
 func test_outcomes_drain_into_next_report() -> void:
 	var s := SuiteData.campaign(data, 42)
 	engine.advance(s)
