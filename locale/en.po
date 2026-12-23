@@ -235,7 +235,7 @@ msgid "army.task.cancel_received"
 msgstr "The unit receives the crown’s task cancellation."
 
 msgid "army.task.cancelled_by_crown"
-msgstr "The crown cancels the unit task: {order}"
+msgstr "The crown cancels the unit task."
 
 msgid "army.task.changed_awaits"
 msgstr "a changed area task awaits delivery: {kind_lower}"
@@ -277,10 +277,10 @@ msgid "army.task.recall_reached"
 msgstr "the recall reached the unit (revision {revision})"
 
 msgid "army.task.replaced"
-msgstr "A newer lawful unit task arrived: {order}"
+msgstr "A newer lawful unit task arrived."
 
 msgid "army.task.revision_set_aside"
-msgstr "revision {revision} came after revision {after} and is set aside"
+msgstr "revision {revision} came when the unit already had revision {after}, and is set aside"
 
 msgid "army.task.search_found_nothing"
 msgstr "Lost the target and the search found nothing"
@@ -13527,6 +13527,9 @@ msgstr "{parts}"
 msgid "words.or"
 msgstr " or "
 
+msgid "words.regiment"
+msgstr "{regiment}"
+
 msgid "words.semi"
 msgstr "; "
 
@@ -13611,7 +13614,7 @@ msgid "world.reason.plundered_unlawfully"
 msgstr "{regiment} plundered {province} against the law"
 
 msgid "world.reason.prisoner_postage"
-msgstr "Postage for prisoner agreement {id}"
+msgstr "Postage for a letter about prisoners"
 
 msgid "world.reason.raided"
 msgstr "raided by {host}: {manor}"
@@ -13687,6 +13690,9 @@ msgstr "aid {change_signed} · {Season} {month}, Year {year}"
 
 msgid "world.reason.aid"
 msgstr "aid of House {house} ({occasion})"
+
+msgid "world.reason.recruitment_paid_new"
+msgstr "paid personnel and equipment for a new regiment mustering at {town}"
 
 msgid "house.reason.aid_outside"
 msgstr "an aid asked outside custom ({occasion})"

@@ -118,7 +118,8 @@ static func note_interception(repo: DataRepository, state: GameState, battle: Di
 		return
 	if old.get("units", []) == enemies and bool(old.get("active", false)) == not enemies.is_empty():
 		return
-	var reason := Msg.make("army.task.flank_obstructed", {"items": enemies}) if not enemies.is_empty() else Msg.make("army.task.interception_cleared")
+	var reason := Msg.make("army.task.flank_obstructed", {"items": enemies.map(
+		func(code: String) -> Dictionary: return Msg.make("words.regiment", {"regiment": code}))}) if not enemies.is_empty() else Msg.make("army.task.interception_cleared")
 	record["obstruction"] = {"active": not enemies.is_empty(), "units": enemies,
 		"battle_id": int(battle.get("id", -1)), "day": state.absolute_day(), "reason": reason}
 	_transition(state, record, "received", reason)
@@ -337,8 +338,8 @@ static func deliver_task(repo: DataRepository, state: GameState, order_id: Strin
 	var cancelling: bool = order["task"] == "cancel"
 	if not previous.is_empty():
 		_transition(state, previous, "cancelled" if cancelling else "replaced",
-			Msg.make("army.task.cancelled_by_crown", {"order": order_id}) if cancelling else \
-			Msg.make("army.task.replaced", {"order": order_id}))
+			Msg.make("army.task.cancelled_by_crown") if cancelling else \
+			Msg.make("army.task.replaced"))
 	ledger["current_id"] = "" if cancelling else order_id
 	ledger["received_sequence"] = maxi(int(ledger["received_sequence"]), int(record["sequence"]))
 	if order["source"] == "player":

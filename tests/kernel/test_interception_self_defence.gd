@@ -67,6 +67,8 @@ func test_interceptor_holds_real_flank_then_clearing_resumes_original_approach()
 	assert_eq(task.status, "received")
 	assert_true(task.get("obstruction", {}).get("active", false))
 	assert_eq(task.get("obstruction", {}).get("units", []), [f.interceptor])
+	assert_string_ends_with(Words.text(f.repo, f.state, task["obstruction"]["reason"]),
+		"against " + String(Units.row(f.repo, f.interceptor, f.state)["label"]), "the enemy by name")
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	for state: GameState in [f.state, restored]:
 		var b := BattleSystem.battle_by_id(state, 9478)

@@ -221,7 +221,7 @@ msgid "army.task.cancel_received"
 msgstr "部队收到王室取消任务的命令。"
 
 msgid "army.task.cancelled_by_crown"
-msgstr "王室取消了部队任务：{order}"
+msgstr "王室取消了部队任务。"
 
 msgid "army.task.changed_awaits"
 msgstr "变更后的区域任务正等待送达：{kind_lower}"
@@ -263,10 +263,10 @@ msgid "army.task.recall_reached"
 msgstr "召回令已送达部队（第 {revision} 版）"
 
 msgid "army.task.replaced"
-msgstr "更新的合法部队任务已送达：{order}"
+msgstr "更新的合法部队任务已送达。"
 
 msgid "army.task.revision_set_aside"
-msgstr "第 {revision} 版晚于第 {after} 版送达，已搁置"
+msgstr "第 {revision} 版送达时，部队已有第 {after} 版，故搁置"
 
 msgid "army.task.search_found_nothing"
 msgstr "失去目标，搜索一无所获"
@@ -12971,6 +12971,9 @@ msgstr "{parts}"
 msgid "words.or"
 msgstr "或"
 
+msgid "words.regiment"
+msgstr "{regiment}"
+
 msgid "words.semi"
 msgstr "；"
 
@@ -13053,7 +13056,7 @@ msgid "world.reason.plundered_unlawfully"
 msgstr "{regiment}违法掠夺了{province}"
 
 msgid "world.reason.prisoner_postage"
-msgstr "战俘协议 {id} 的邮资"
+msgstr "商议战俘的信件邮资"
 
 msgid "world.reason.raided"
 msgstr "遭{host}劫掠：{manor}"
@@ -13476,6 +13479,9 @@ msgstr "协助金 {change_signed} · 第 {year} 年{Season} {month}"
 
 msgid "world.reason.aid"
 msgstr "{house}家族的协助金（{occasion}）"
+
+msgid "world.reason.recruitment_paid_new"
+msgstr "已付在{town}集结的新军团的人员与装备费用"
 
 msgid "house.reason.aid_outside"
 msgstr "惯例之外的协助金（{occasion}）"
