@@ -64,4 +64,4 @@ The king's order menu (`KingOrderMenu`, with the spies' `SpyOrderMenu`) follows 
 - **A tool over the map:** made as an overlay (`overlay_steps`, `place_overlay`), opened through `ShellTools`.
 - **A new kind of reign screen:** extend `ReignScreen`, and implement what it declares.
 - **Words a node writes itself:** a `reword()` and the `_notification` that calls it (`I18N.md`, "Changing the language").
-- **After a change to a screen:** `tools/random_screens.gd` walks the screens by random presses and finds what no test asks for; its header says how to run it and how to read it.
+- **After a change to a screen:** `tools/random_screens.gd` walks the screens by random presses (with `--map 1` the 3D map too) and finds what no test asks for; its header says how to run it and how to read it.

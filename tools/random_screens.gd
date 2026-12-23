@@ -19,19 +19,27 @@ extends SceneTree
 ##
 ## The last lines are the walk's summary, its faults and its English; it exits 1 when there was a
 ## FAULT. "SaveLoad: cannot read" is no finding: the walk pressed Load before anything was saved.
-## The 3D map is off, so what stands on it is not walked, and the look and the frame times are not judged.
+##
+## The 3D map stays unloaded, unless the walk is given `--map 1`: then most steps go to the map
+## (tools/random_map.gd says what is done and checked there), and two more kinds of line come out:
+##
+##   ORDER SpyOrders 'Send a spy here ...' | gold -9 | couriers ["spy 7"] | the news it made
+##   SPY promised 7 days, back within 9    compare each order with what its menu said
+##
+## The look and the frame times are never judged: nothing is drawn headless.
 
 const RandomOrders := preload("res://tools/random_orders.gd")
+const RandomMap := preload("res://tools/random_map.gd")
 const PackNames := preload("res://tests/pack_names.gd")
 
-## Buttons the walk never presses: they end the process.
-const NEVER := ["Quit", "QuittoDesktop"]
 ## Words a screen shows as they are, in every language.
 const AS_THEY_ARE := ["FPS", "CLAUDE"]
+const MAP_SHARE := 0.7  ## of the steps, with --map 1, that go to the map while it is open
 const HOME_EVERY := 25  ## steps between two ways back to the court (__home)
 const ENGLISH_EVERY := 3  ## steps between two readings of a Chinese screen
 const ORDERS_A_DAY := 4  ## while the reign is aged
 const NODES_MORE := 2000  ## how far the node count may grow from the first way back
+const NODES_MORE_MAP := 8000  ## the same with the map: figures come and go with what stands near the capital
 const STEPS_SHOWN := 12  ## how many steps a fault prints
 ## A screen's node -> the tab that opens and closes it.
 const TABS := {"WarRoomScreen": "WAR ROOM", "LedgerScreen": "LEDGER", "MissiveScreen": "MISSIVE", "LawsScreen": "LAWS"}
@@ -42,6 +50,7 @@ var __rng := RandomNumberGenerator.new()
 var __orders: RandomOrders
 var __session: Session
 var __root: GameRoot
+var __map: RandomMap = null  ## the 3D map's part of the walk (--map 1)
 var __steps: Array[String] = []  ## every step so far, in words
 var __faults := {}  ## what -> the steps before it, the first time only
 var __names: Array = []  ## PackNames.of the reign
@@ -70,12 +79,16 @@ func __walk() -> void:
 	var holder := Node.new()
 	root.add_child(holder)
 	__session = Session.make_on(holder)
-	__session.kernel.data.balance["map3d_default"] = 0.0   # a headless run draws no Terrain3D
+	var with_map := __arg("--map", "0") == "1"
+	if not with_map:
+		__session.kernel.data.balance["map3d_default"] = 0.0   # the 3D map stays unloaded
 	__session.save_path = dir.path_join("save.json")
 	__orders = RandomOrders.new(__session.kernel.data, seed_value * 7919)
 	__root = load("res://scenes/game_root.tscn").instantiate()
 	holder.add_child(__root)
 	await __frames(3)
+	if with_map:
+		__map = RandomMap.new(__root, __session, __rng, __note, __fault)
 	__root.game_settings.set_language(lang)
 	await __frames(2)
 	__root.begin_new_reign()
@@ -86,7 +99,12 @@ func __walk() -> void:
 	__names = PackNames.of(__session.kernel.data, __session.kernel.state)
 	var steps := int(__arg("--steps", "300"))
 	for step in steps:
-		await __step(step)
+		if __map == null or __rng.randf() > MAP_SHARE or not (await __map.confirm() if __rng.randf() < 0.4 else await __map.step()):
+			await __step()
+		if TranslationServer.get_locale() != "en" and step % ENGLISH_EVERY == 0:
+			await __listen()
+		if __map != null:
+			await __map.check()
 		if step % HOME_EVERY == HOME_EVERY - 1:
 			await __home(step)
 	await __home(steps)
@@ -155,8 +173,8 @@ func __day() -> void:
 		__session.run(&"resolve_battle_decision", [String(decision["token"]), __orders.of(decision["choices"])])
 
 
-## One step: Esc, a day, or a button, then what the screen reads in Chinese.
-func __step(step: int) -> void:
+## One step: Esc, a day, or a button.
+func __step() -> void:
 	var roll := __rng.randf()
 	if roll < 0.08:
 		__note("Esc")
@@ -183,8 +201,16 @@ func __step(step: int) -> void:
 				b.button_pressed = not b.button_pressed
 			b.pressed.emit()
 	await __frames(6)
-	if TranslationServer.get_locale() != "en" and step % ENGLISH_EVERY == 0:
-		__read_english()
+
+
+## English on the screen, while the game is in Chinese: heard anew, so nothing drawn before a
+## change of language counts.
+func __listen() -> void:
+	DrawText.heard.clear()
+	DrawText.listening = true
+	await __frames(4)
+	DrawText.listening = false
+	__read_english()
 
 
 ## Whether the pointer can rest on `b`: nothing stands over it, and it is not in a closed screen's
@@ -225,7 +251,8 @@ func __buttons() -> Array:
 	var out: Array = []
 	for n: Node in __root.find_children("*", "BaseButton", true, false):
 		var b := n as BaseButton
-		if b.is_visible_in_tree() and not b.disabled and not String(b.name) in NEVER \
+		if b.is_visible_in_tree() and not b.disabled and not String(b.name) in RandomMap.NEVER \
+				and not (__map != null and String(b.name) == RandomMap.DEV_ROW) \
 				and b.mouse_filter != Control.MOUSE_FILTER_IGNORE:
 			out.append(b)
 	return out
@@ -242,8 +269,10 @@ func __home(step: int) -> void:
 				__fault("over the title: %s" % ", ".join(open))
 			return
 		if open.is_empty():
+			if __map != null:
+				await __map.home()
 			__nodes.append(get_node_count())
-			if __nodes.size() >= 4 and __nodes[-1] > __nodes[0] + NODES_MORE:
+			if __nodes.size() >= 4 and __nodes[-1] > __nodes[0] + (NODES_MORE if __map == null else NODES_MORE_MAP):
 				__fault("the nodes pile up: %s" % [__nodes])
 			return
 		var top := String(open[-1])
@@ -266,7 +295,7 @@ func __way_out(name: String) -> String:
 	for n: Node in node.find_children("*", "BaseButton", true, false):
 		var b := n as BaseButton
 		var label := String(b.name).to_lower()
-		if b.is_visible_in_tree() and not b.disabled and (label.contains("close") or label.contains("back") or label.contains("done")):
+		if b.is_visible_in_tree() and not b.disabled and (label.contains("close") or label.contains("back") or label.contains("done") or label in ["seal", "continue"]):
 			b.pressed.emit()
 			return "its %s" % b.name
 	if name == "InfoScreen":
@@ -305,14 +334,21 @@ func __read_english() -> void:
 			text = (c as Button).text
 		elif c is RichTextLabel:
 			text = (c as RichTextLabel).get_parsed_text()
-		text = text.strip_edges().substr(0, 120).replace("\n", " / ")
-		if text == "" or __english.has(text):
-			continue
-		var left := text.to_lower()
-		for name: String in __names:
-			if name.length() >= 3 and left.contains(name):
-				left = left.replace(name, " ")
-		for w: String in AS_THEY_ARE:
-			left = left.replace(w.to_lower(), " ")
-		if word.search(left) != null:
-			__english[text] = String(__root.get_path_to(c))
+		__read(word, text, String(__root.get_path_to(c)))
+	for text: String in DrawText.heard:
+		__read(word, text, "drawn")
+
+
+func __read(word: RegEx, said: String, where: String) -> void:
+	var text := said.strip_edges().substr(0, 120).replace("\n", " / ")
+	if text == "" or __english.has(text):
+		return
+	var left := text.to_lower()
+	for name: String in __names:
+		if name.length() >= 3 and left.contains(name):
+			left = left.replace(name, " ")
+	for w: String in AS_THEY_ARE:
+		left = left.replace(w.to_lower(), " ")
+	if word.search(left) != null:
+		__english[text] = where
+
