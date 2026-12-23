@@ -1,27 +1,23 @@
 """The stone quays: where a town's own ground meets the sea or a river, inside its wall or without
-one, its bank is a wall along the water (docs/design/ART_DIRECTION.md). Reads the finished bake
-(houses.csv, rivers.json, height_war.r16, world.json) and writes bake/quays.csv, one stage a row:
-burg_code, top_m (its walk's height), points ("x z y|x z y", metres from the settlement's point,
-y the water's height there; the water on the right of the way). Rules: data/screens/map3d/map3d_bake.csv's quay_*.
-
-  python3 tools/map3d/bake_quays.py [--map ID] [--only CODE,CODE]
+one, its bank is a wall along the water (docs/design/ART_DIRECTION.md). bake_world.settle asks here
+for each town's line, raises the ground behind it (raise_ground), keeps its walk free (keep_walk) and
+writes quays.csv (table): one stage a row, burg_code, top_m (its walk's height), points ("x z y|x z y",
+metres from the settlement's point, y the water's height there; the water on the right of the way)
+and gaps ("kind middle length|...", metres along the line: `pier` where a pier meets the quay,
+`steps` where a flight goes down to the water). Rules: data/screens/map3d/map3d_bake.csv's quay_*.
 """
-import argparse
-import csv
-import json
 import math
-import os
-import sys
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from packs import default_pack, map3d_dir  # noqa: E402
+from taken_ground import ROAD, TakenGround, drawn_half
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 GRID_M = 4.0       # the water round a town is looked at this finely
 WALLS = ("wall", "wall_gate")
 AFLOAT = ("cog", "fishing_boat", "pier", "pier_cliff", "pier_stair")
+GROUPS = ("town", "city", "capital")   # a village keeps its natural bank
+WALK_M = 14.0      # the paved walk behind the quay's face (Map3DQuays.WALK_M)
+SAMPLE_M = 5.0     # the ground behind a quay is fitted at spots this far apart
 
 
 class Water:
@@ -136,7 +132,6 @@ def _cross(a, b, c, d):
 def quays(rows, water, rules, wall_m):
     """The stages of one town's quays: [(top, points (x, z, the water's height))]. `rows`: its houses.csv rows."""
     homes = np.array([(r["x_m"], r["z_m"]) for r in rows if not r["type"].startswith("wall") and r["type"] not in AFLOAT])
-    piers = [np.array((r["x_m"], r["z_m"])) for r in rows if r["type"].startswith("pier")]
     walls = []
     for r in rows:
         if r["type"] in WALLS:
@@ -209,52 +204,153 @@ def quays(rows, water, rules, wall_m):
     return out
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--map", default="")
-    ap.add_argument("--only", default="")
-    args = ap.parse_args()
-    pack = args.map or default_pack()
-    home = map3d_dir(pack)
-    bake = os.path.join(home, "bake")
-    with open(os.path.join(bake, "world.json")) as f:
-        world = json.load(f)
-    with open(os.path.join(home, "rivers.json")) as f:
-        rivers = json.load(f)["rivers"]
-    vw, vh = world["vertices"]
-    height = np.fromfile(os.path.join(bake, "height_war.r16"), np.float16).reshape(vh, vw).astype(np.float32)
-    with open(os.path.join(ROOT, "data", "screens", "map3d", "map3d_bake.csv")) as f:
-        rules = {r["key"]: float(r["value"]) for r in csv.DictReader(f) if r["key"].startswith("quay_")}
-    with open(os.path.join(ROOT, "data", "screens", "map3d", "map3d_houses.csv")) as f:
-        wall_m = next(float(r["footprint_m"]) for r in csv.DictReader(f) if r["type"] == "wall")
-    rows = {}
-    with open(os.path.join(bake, "houses.csv")) as f:
-        for r in csv.DictReader(f):
-            for key in ("x_m", "z_m", "yaw_deg"):
-                r[key] = float(r[key])
-            r["stretch"] = float(r["stretch"] or 1.0)
-            rows.setdefault(r["burg_code"], []).append(r)
-    only = set(filter(None, args.only.split(",")))
-    origin, m = world["pack_origin"], world["m_per_px"]
-    written = []
-    with open(os.path.join(ROOT, "data", "maps", pack, "political", "burgs.csv")) as f:
-        for b in csv.DictReader(f):
-            code = b["burg_code"]
-            if code not in rows or (only and code not in only) or b["group"] not in ("town", "city", "capital"):
+def town_water(rows, height, corner, vertex_m, rivers, rules):
+    """The Water round a town's `rows` (world metres)."""
+    xs, zs = [r["x_m"] for r in rows], [r["z_m"] for r in rows]
+    box = (min(xs) - 160, min(zs) - 160, max(xs) + 160, max(zs) + 160)
+    wide = [r for r in rivers if max(p[3] for p in r["points"]) >= rules["quay_river_m"]]
+    return Water(box, height, corner, vertex_m, rules["sea_y_m"], wide, rules["quay_ease_m"])
+
+
+def beside(points, stages):
+    """For each of `points` (n x 2) the nearest quay: (metres behind its face, less than 0 over the
+    water; metres past its end, 0 beside it; its top; its water)."""
+    p = np.asarray(points, float)
+    best, side, past, top, level = (np.full(len(p), v) for v in (np.inf, 0.0, 0.0, 0.0, 0.0))
+    for high, line in stages:
+        for i, (a, b) in enumerate(zip(line[:-1], line[1:])):
+            v = b[:2] - a[:2]
+            long = max(float(np.hypot(*v)), 1e-9)
+            v = v / long
+            rel = p - a[:2]
+            along, off = rel @ v, rel @ np.array([v[1], -v[0]])   # x east, z south: the land on the left
+            t = np.clip(along, 0.0, long)
+            d = np.hypot(along - t, off)
+            # at a corner both stretches are as near: the one that sees the point squarer has its side
+            won = (d < best - 1e-6) | ((d < best + 1e-6) & (np.abs(off) > np.abs(side)))
+            best = np.where(won, d, best)
+            side = np.where(won, off, side)
+            over = np.maximum(-along if i == 0 else 0.0, along - long if i == len(line) - 2 else 0.0)
+            past = np.where(won, np.maximum(over, 0.0), past)
+            top = np.where(won, high, top)
+            level = np.where(won, a[2] + (b[2] - a[2]) * t / long, level)
+    return np.where(side < 0, -best, best), past, top, level
+
+
+def raise_ground(height, corner, vertex_m, stages, water, rules):
+    """The ground behind a town's quays brought up, or cut down, to their walks, in place: level
+    with the walk at its back edge and the land's own height quay_ground_m further on, under the
+    walk's stones before that, and below the water in front of the face. The vertices stand
+    wider apart than a walk is deep, so they are fitted to spots SAMPLE_M apart.
+    -> the box of vertices touched (y0, y1, x0, x1)."""
+    pts = np.vstack([line[:, :2] for _top, line in stages])
+    ease = rules["quay_ground_m"]
+    lo = np.floor((pts.min(axis=0) - corner - WALK_M - ease - 40.0) / vertex_m).astype(int)
+    hi = np.ceil((pts.max(axis=0) - corner + WALK_M + ease + 40.0) / vertex_m).astype(int) + 1
+    x0, y0 = np.maximum(lo, 0)
+    x1, y1 = min(hi[0], height.shape[1]), min(hi[1], height.shape[0])
+    part = height[y0:y1, x0:x1].astype(float)
+    nx, ny = x1 - x0, y1 - y0
+    gx, gz = np.meshgrid(np.arange(0.5 * SAMPLE_M, (nx - 1) * vertex_m, SAMPLE_M), np.arange(0.5 * SAMPLE_M, (ny - 1) * vertex_m, SAMPLE_M))
+    at = np.stack([gx.ravel() + corner[0] + x0 * vertex_m, gz.ravel() + corner[1] + y0 * vertex_m], axis=1)
+    d, past, top, level = beside(at, stages)
+    near = np.abs(d) < WALK_M + ease + 40.0
+    at, d, past, top, level = at[near], d[near], past[near], top[near], level[near]
+    fx, fz = (at[:, 0] - corner[0]) / vertex_m - x0, (at[:, 1] - corner[1]) / vertex_m - y0
+    ix, iz = np.minimum(fx.astype(int), nx - 2), np.minimum(fz.astype(int), ny - 2)
+    fx, fz = fx - ix, fz - iz
+    corners = np.stack([iz * nx + ix, iz * nx + ix + 1, (iz + 1) * nx + ix, (iz + 1) * nx + ix + 1])
+    share = np.stack([(1 - fx) * (1 - fz), fx * (1 - fz), (1 - fx) * fz, fx * fz])
+    h = part.ravel().copy()
+    own = (h[corners] * share).sum(axis=0)
+    row = np.clip(((at[:, 1] - water.z0) / GRID_M).round().astype(int), 0, water.wet.shape[0] - 1)
+    col = np.clip(((at[:, 0] - water.x0) / GRID_M).round().astype(int), 0, water.wet.shape[1] - 1)
+    wet = water.wet[row, col] & (d < 3.0)
+    here = past <= 0.0
+    t = np.clip((d - WALK_M) / ease, 0.0, 1.0)
+    t = t * t * (3.0 - 2.0 * t)
+    aim = np.where(here & (d >= WALK_M - 1.0), (top - 0.12) * (1.0 - t) + own * t, own)
+    under = here & (d >= 0.0) & (d < WALK_M - 1.0)
+    front = here & (d < 0.0) & ((d > -3.0) | (wet & (d > -20.0)))
+    aim = np.where(under, top - 0.6, np.where(front, level - 1.0, aim))
+    # a spot under the walk or before the face has only to stay low enough
+    weight = np.where(under, 4.0, np.where(front, 12.0, np.where(here, 1.0, 0.4)))
+    weight = np.where(wet & ~front, 0.1, weight)
+    down = under | front
+    total = np.bincount(corners.ravel(), (share * weight).ravel(), nx * ny)
+    seen = total > 1e-9
+    for _ in range(800):
+        off = aim - (h[corners] * share).sum(axis=0)
+        off = np.where(down, np.minimum(off, 0.0), off)
+        # what the vertices leave open under the walk leans to its height
+        off = np.where(under & (off == 0.0), 0.01 * (aim - (h[corners] * share).sum(axis=0)), off)
+        h[seen] += (np.bincount(corners.ravel(), (share * weight * off).ravel(), nx * ny)[seen] / total[seen])
+        np.maximum(h, part.ravel() - 25.0, out=h)
+    height[y0:y1, x0:x1] = h.reshape(ny, nx)
+    return y0, y1, x0, x1
+
+
+def keep_walk(ground, stages):
+    """The walks taken as ways, so that nothing is built on them. Rectangles and not a course: a
+    road's course would become a main street and get a gate in the town wall."""
+    for _top, line in stages:
+        for a, b in zip(line[:-1], line[1:]):
+            v = b[:2] - a[:2]
+            long = float(np.hypot(*v))
+            if long < 1e-6:
                 continue
-            x, z = origin[0] + float(b["x"]) * m, origin[1] + float(b["y"]) * m
-            xs, zs = [r["x_m"] for r in rows[code]], [r["z_m"] for r in rows[code]]
-            box = (min(xs) - 160, min(zs) - 160, max(xs) + 160, max(zs) + 160)
-            water = Water(box, height, origin, world["vertex_m"], world["sea_y"],
-                          [r for r in rivers if max(p[3] for p in r["points"]) >= rules["quay_river_m"]], rules["quay_ease_m"])
-            for top, line in quays(rows[code], water, rules, wall_m):
-                written.append([code, "%.2f" % top, "|".join("%.1f %.1f %.2f" % (p[0] - x, p[1] - z, p[2]) for p in line)])
-    with open(os.path.join(bake, "quays.csv"), "w", newline="") as f:
-        w = csv.writer(f, lineterminator="\n")
-        w.writerow(["burg_code", "top_m", "points"])
-        w.writerows(written)
-    print("bake_quays: %d stages in %d towns" % (len(written), len({r[0] for r in written})))
+            land = np.array([v[1], -v[0]]) / long
+            mid = 0.5 * (a[:2] + b[:2]) + land * WALK_M * 0.5
+            ground.add_rect(ROAD, float(mid[0]), float(mid[1]), (WALK_M * 0.5, 0.5 * long), math.degrees(math.atan2(land[0], land[1])))
 
 
-if __name__ == "__main__":
-    main()
+def off_walk(rows, stages, x, z, types):
+    """`rows` (in offsets from (x, z)) without the houses that stand on a walk."""
+    ground = TakenGround()
+    keep_walk(ground, stages)
+    return [r for r in rows if types[r["type"]]["role"] not in ("house", "barn")
+            or ground.clear(x + r["x_m"], z + r["z_m"], drawn_half(r, types), r["yaw_deg"], {ROAD: 0.0})]
+
+
+def face_at(stages, x, z, reach):
+    """The spot of a quay's face nearest (x, z), within `reach` and off its ends, and the way out
+    over the water there: (x, z, out x, out z), or None."""
+    best, out = reach, None
+    for _top, line in stages:
+        far = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(line[:, :2], axis=0).T))])
+        for s in np.arange(12.0, far[-1] - 12.0, 2.0):
+            p, before, after = (np.array([np.interp(q, far, line[:, c]) for c in (0, 1)]) for q in (s, s - 7.0, s + 7.0))
+            d = math.hypot(p[0] - x, p[1] - z)
+            if d < best:
+                v = (after - before) / max(np.hypot(*(after - before)), 1e-9)
+                best, out = d, (float(p[0]), float(p[1]), float(-v[1]), float(v[0]))
+    return out
+
+
+def table(code, stages, piers, x, z, rules):
+    """The rows of quays.csv of one town at (x, z); `piers`: [(landward end x, z, breadth)]. All in
+    world metres but what is written."""
+    out = []
+    for top, line in stages:
+        far = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(line[:, :2], axis=0).T))])
+        gaps = []
+        for px, pz, wide in piers:
+            at = np.arange(0.0, far[-1], 1.0)
+            d = np.hypot(np.interp(at, far, line[:, 0]) - px, np.interp(at, far, line[:, 1]) - pz)
+            k = int(d.argmin())
+            if d[k] < 6.0 and 0.5 * wide + 2.0 < at[k] < far[-1] - 0.5 * wide - 2.0:
+                gaps.append(("pier", float(at[k]), wide))
+        long, free = rules["quay_steps_m"], []
+        for a, b in zip(far[:-1], far[1:]):   # on a straight stretch, clear of the piers and their ships
+            s = 0.5 * (a + b)
+            if b - a >= long + 4.0 and all(abs(s - g[1]) > rules["quay_steps_pier_m"] for g in gaps):
+                free.append(float(s))
+        last = -math.inf
+        for s in free:
+            if s - last >= rules["quay_steps_every_m"]:
+                gaps.append(("steps", s, long))
+                last = s
+        out.append({"burg_code": code, "top_m": "%.2f" % top,
+                    "points": "|".join("%.1f %.1f %.2f" % (p[0] - x, p[1] - z, p[2]) for p in line),
+                    "gaps": "|".join("%s %.1f %.1f" % g for g in sorted(gaps, key=lambda g: g[1]))})
+    return out

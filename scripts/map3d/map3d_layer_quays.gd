@@ -24,11 +24,12 @@ class Job:
 	var name := ""
 	var quays: Array = []
 	var origin := Vector3.ZERO
+	var deck_m := 0.0
 	var arrays: Array = []
 	var id := -1
 
 
-	func work() -> void: arrays = Map3DQuays.arrays(quays, origin, name.ends_with("+"))
+	func work() -> void: arrays = Map3DQuays.arrays(quays, origin, deck_m, name.ends_with("+"))
 
 
 func _exit_tree() -> void:
@@ -82,17 +83,31 @@ func _process(_delta: float) -> void:
 		if WorkerThreadPool.is_task_completed(__job.id):
 			finish()
 		return
-	for dressed: String in ["", "+"]:
-		for code in __shown:
-			if __nodes.has(code + dressed) or (dressed == "+" and not __close[code]):
-				continue
-			__job = Job.new()
-			__job.name = code + dressed
-			__job.quays = ctx.quays()[code]
-			var at := ctx.burg_xz(code)
-			__job.origin = Vector3(at.x, 0.0, at.y)
-			__job.id = WorkerThreadPool.add_task(__job.work, false, "map3d quay")
-			return
+	var name_next := __next()
+	if name_next == "":
+		return
+	var code := name_next.trim_suffix("+")
+	__job = Job.new()
+	__job.name = name_next
+	__job.quays = ctx.quays()[code]
+	var at := ctx.burg_xz(code)
+	__job.origin = Vector3(at.x, 0.0, at.y)
+	__job.deck_m = ctx.repo.bal("map3d_pier_deck_m")
+	__job.id = WorkerThreadPool.add_task(__job.work, false, "map3d quay")
+
+
+## The mesh to build next: the towns close by first, then their dressing, then the far towns.
+func __next() -> String:
+	var far := ""
+	var dressing := ""
+	for code in __shown:
+		if not __nodes.has(code):
+			if __close[code]:
+				return code
+			far = code if far == "" else far
+		elif __close[code] and not __nodes.has(code + "+") and dressing == "":
+			dressing = code + "+"
+	return dressing if dressing != "" else far
 
 
 ## Wait for the worker's town and stand it up.

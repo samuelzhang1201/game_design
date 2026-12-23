@@ -2,15 +2,13 @@
 
   python3 -m pytest tools/map3d/test_bake_quays.py
 """
-import csv
-import os
-
 import numpy as np
 
 import bake_quays
+import bake_world
+import taken_ground
 
-with open(os.path.join(bake_quays.ROOT, "data", "screens", "map3d", "map3d_bake.csv")) as f:
-    RULES = {r["key"]: float(r["value"]) for r in csv.DictReader(f) if r["key"].startswith("quay_")}
+RULES = dict(bake_world.load_rules(), sea_y_m=0.0)
 WALL_M = 20.0
 
 
@@ -65,3 +63,52 @@ def test_a_falling_river_steps_the_quay():
 def test_no_quay_where_the_water_stands_over_the_bank():
     high = {"points": [[-300, 0, 20.0, 40], [300, 0, 20.0, 40]]}
     assert bake_quays.quays(HOUSES, water([high], sea=False), RULES, WALL_M) == []
+
+
+def at(height, x, z):
+    """The drawn ground at (x, z) of a 60 x 60 grid of 10 m from (-300, -300)."""
+    gx, gz = (x + 300.0) / 10.0, (z + 300.0) / 10.0
+    i, j = int(gx), int(gz)
+    fx, fz = gx - i, gz - j
+    return (height[j, i] * (1 - fx) + height[j, i + 1] * fx) * (1 - fz) + (height[j + 1, i] * (1 - fx) + height[j + 1, i + 1] * fx) * fz
+
+
+def raised():
+    height = np.full((60, 60), 1.0, np.float32)
+    height[30:] = -5.0
+    line = np.array([(-120.0, -3.0, 0.0), (120.0, -3.0, 0.0)])
+    bake_quays.raise_ground(height, (-300.0, -300.0), 10.0, [(4.0, line)], water(), RULES)
+    return height, line
+
+
+def test_the_ground_comes_up_to_the_walk_and_stays_under_the_water_before_it():
+    height, _line = raised()
+    for x in range(-90, 91, 15):
+        assert abs(at(height, x, -3.0 - bake_quays.WALK_M - 3.0) - 4.0) < 0.6, x
+        assert at(height, x, -10.0) < 4.0
+        assert at(height, x, -1.0) < 0.0
+    assert abs(at(height, 0.0, -120.0) - 1.0) < 0.05   # inland it is as it was
+    assert abs(at(height, 260.0, -40.0) - 1.0) < 0.05
+
+
+def test_the_walk_is_kept_free():
+    _height, line = raised()
+    ground = taken_ground.TakenGround()
+    bake_quays.keep_walk(ground, [(4.0, line)])
+    assert not ground.clear(0.0, -10.0, (1.0, 1.0), 0.0, {taken_ground.ROAD: 0.0})
+    assert ground.clear(0.0, -20.0, (1.0, 1.0), 0.0, {taken_ground.ROAD: 0.0})
+    assert ground.clear(0.0, 5.0, (1.0, 1.0), 0.0, {taken_ground.ROAD: 0.0})
+
+
+def test_gaps_are_left_for_the_pier_and_the_steps():
+    _height, line = raised()
+    assert bake_quays.face_at([(4.0, line)], 10.0, -8.0, 30.0) == (10.0, -3.0, 0.0, 1.0)
+    row = bake_quays.table("toy", [(4.0, line)], [(100.0, -3.0, 14.0)], 0.0, 0.0, RULES)[0]
+    assert row["gaps"] == "steps 120.0 12.0|pier 220.0 14.0"
+
+
+def test_a_house_on_the_walk_goes():
+    _height, line = raised()
+    types = bake_world.house_types()
+    rows = [dict(row("townhouse_b", x, z), scale=1.0) for x, z in ((0, -8), (0, -60))] + [dict(row("wall", 40, -8), scale=1.0)]
+    assert bake_quays.off_walk(rows, [(4.0, line)], 0.0, 0.0, types) == rows[1:]

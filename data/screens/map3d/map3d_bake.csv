@@ -23,6 +23,8 @@ river_depth_m,3.0,3D bake: how far the bed lies under the ground it runs through
 river_fill,0.7,3D bake: the water stands this share of the depth over the bed
 river_over_sea_m,0.3,"3D bake: a river's water line never stands lower than this far over the water plane it runs to, so the line keeps falling to the sea without ever dipping under it"
 bank_over_sea_m,1.5,3D bake: a valley's floor beside its river and the shelf a settlement stands on are never cut lower than this far over the water plane
+river_bank_over_m,0.6,"3D bake: the ground beside a river stands at least this far over its water"
+river_bank_dry_m,6,"3D bake: ...from this far past the water's edge, so that the bed keeps its banks"
 river_min_drop_m,0.04,"3D bake: the bed falls at least this much per 20 m step, so every river runs downhill to the sea"
 river_wet_m,120.0,3D bake: the wet-soil band beside the water reaches this far
 river_wet_weight,0.4,3D bake: how strongly that band pulls dirt_floor in
@@ -350,3 +352,8 @@ quay_high_m,4,"3D bake quays: the walk stands this high over the water"
 quay_course_m,0.9,"3D bake quays: the walk's height is a whole number of courses of stone over the sea"
 quay_fall_m,3,"3D bake quays: a walk stays level while the river under it falls no more than this; there it steps down, and a new one begins"
 quay_hang_m,4,"3D bake quays: no quay where the water stands higher than this over the ground behind the bank: the river's height is wrong there"
+quay_ground_m,60,"3D bake quays: the ground behind a walk leaves the walk's height for its own over this distance"
+quay_pier_reach_m,30,"3D bake quays: a pier found within this of a quay's face runs square off that face"
+quay_steps_m,12,"3D bake quays: the length of the flight of steps down to the water"
+quay_steps_every_m,120,"3D bake quays: from one place for steps to the next, no less than this"
+quay_steps_pier_m,45,"3D bake quays: steps keep this far along the quay from the middle of a pier, whose ships lie there"

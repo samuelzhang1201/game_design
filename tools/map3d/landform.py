@@ -368,6 +368,36 @@ def creep(z, share):
     return out
 
 
+def dry_land(height, inland, line, rules):
+    """The low ground lifted over the water, in place: `inland` ground (past the shore's fringe) stands
+    bank_over_sea_m over the sea and, by a river, river_bank_over_m over its water, but for the river's
+    own bed. `line`: the rivers' water by vertex (n x 4: x, y in vertices, the water's height,
+    half its width in metres)."""
+    vh, vw = height.shape
+    off, water = np.full(height.size, np.inf, np.float32), np.full(height.size, rules["sea_y_m"], np.float32)
+    near = 3
+    # half a vertex apart, so that the nearest point is as good as the line
+    mid = 0.5 * (line[1:] + line[:-1])
+    pts = np.concatenate([line, mid[np.hypot(*np.diff(line[:, :2], axis=0).T) < 1.5]]) if len(line) else line
+    ix, iy = np.rint(pts[:, 0]).astype(np.int64), np.rint(pts[:, 1]).astype(np.int64)
+    for dy in range(-near, near + 1):
+        for dx in range(-near, near + 1):
+            x, y = ix + dx, iy + dy
+            ok = (x >= 0) & (x < vw) & (y >= 0) & (y < vh)
+            d = np.hypot(x - pts[:, 0], y - pts[:, 1])[ok] * VERTEX_M - pts[ok, 3]
+            at, own = (y * vw + x)[ok], pts[ok, 2]
+            order = np.argsort(-d, kind="stable")   # of several at one vertex the nearest is written last
+            at, d, own = at[order], d[order], own[order]
+            won = d < off[at]
+            at, d, own = at[won], d[won], own[won]
+            off[at], water[at] = d, own
+    off, water = off.reshape(vh, vw), water.reshape(vh, vw)
+    floor = np.maximum(rules["sea_y_m"] + rules["bank_over_sea_m"],
+                       np.where(off < VERTEX_M * near, water + rules["river_bank_over_m"], -np.inf))
+    dry = inland & (off > rules["river_bank_dry_m"])
+    np.copyto(height, floor.astype(height.dtype), where=dry & (height < floor))
+
+
 def erode(height, land, wet, rules, rough=None):
     """The hills carved by running water: the vertex heights averaged onto an
     erosion_cell_m grid, `rough` (metres, the height's shape: small bumps that keep
