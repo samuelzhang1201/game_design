@@ -22,13 +22,8 @@ const SHIP_NOTE := " A SHIP: bob_on rocks it on the swell about its origin, the 
 
 ## type: [category, kind, swell (roll deg, pitch deg, heave m, period s) for a ship]
 const TYPES := {
-	"pier": ["buildings", "pier"],
 	"pier_cliff": ["buildings", "pier"],
 	"pier_stair": ["buildings", "pier"],
-	"fishing_boat": ["ships", "ship", [4.0, 1.6, 0.25, 5.0]],
-	"cog": ["ships", "ship", [2.5, 1.0, 0.3, 7.0]],
-	"longship": ["ships", "ship", [3.0, 1.2, 0.3, 6.0]],
-	"carrack": ["ships", "ship", [1.8, 0.7, 0.4, 9.0]],
 }
 
 
