@@ -111,6 +111,11 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   follows the ground, but its courses, its walk and its battlements stay level and
   step down, with stairs between: masonry is never sheared or stretched to a
   slope. Damp low down, rain's streaks under the crest, moss on what faces the sky.
+- **A town's bank is a stone quay.** Where houses front the sea or a river, a wall of the
+  town's stone runs along the water, coped with larger blocks and dark where the tide
+  reaches, with fenders on its face, mooring posts on its edge and a cobbled walk behind.
+  It keeps one level along a side of the town and steps only where a river falls. A
+  village keeps its natural bank.
 - **A palace is of the town's own masonry.** The same dressed stone, paler, and the same
   slate, at the same size of block, over crisp built edges: buttress, tracery and
   battlement are cut stone, and no picture is stretched over a melted shape.
