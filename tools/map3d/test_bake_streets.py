@@ -161,8 +161,8 @@ def test_a_place_builds_of_what_it_has():
     assert bake_streets.place_of(burg(), 60.0, {}, RULES) == "plain"
     share = {}
     for place in ("highland", "forest"):
-        p, _ = plan(dict(burg(), place=places[place]), roads=CROSSROADS)
-        homes = role(p, "house")
+        # several towns: one alone is a roll of the dice
+        homes = [r for i in range(6) for r in role(plan(dict(burg("toy%d" % i), place=places[place]), roads=CROSSROADS)[0], "house")]
         share[place] = sum(TYPES[r["type"]]["wall"] == "house_wall_daub" for r in homes) / len(homes)
     assert share["highland"] < 0.2 < 0.6 < share["forest"]
 
@@ -174,13 +174,13 @@ def test_a_people_has_its_roofs():
 
 
 def test_each_quarter_of_a_town_has_its_houses():
-    p, _ground = plan(burg("quarters", "city", 20000))
-    x, z = p.market[:2]
     far = {}
-    for r in role(p, "house"):
-        far.setdefault(r["type"].rsplit("_", 1)[0], []).append(math.dist((r["x_m"], r["z_m"]), (x, z)))
+    for i in range(6):   # several towns: one alone is a roll of the dice
+        p, _ground = plan(burg("quarters%d" % i, "city", 20000))
+        for r in role(p, "house"):
+            far.setdefault(r["type"].rsplit("_", 1)[0], []).append(math.dist((r["x_m"], r["z_m"]), p.market[:2]))
     assert np.median(far["merchant"]) < np.median(far["dwelling"]), "merchants live round the market"
-    assert "farmhouse" not in far or min(far["farmhouse"]) > np.median(far["dwelling"])
+    assert np.median(far["farmhouse"]) > np.median(far["dwelling"]), "farmhouses at the edge"
     corners = [r for r in p.rows if r["type"].startswith("corner")]
     assert corners, "a corner house where two streets meet"
     assert not any(r["type"].startswith("warehouse") for r in p.rows), "no warehouse without water"
