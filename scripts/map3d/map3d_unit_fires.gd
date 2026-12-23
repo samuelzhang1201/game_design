@@ -18,7 +18,7 @@ const ABOVE_M := 0.5
 ## A campfire lies on the land and has the land's measure, not the piece's (metres); its light is
 ## that of a fire this tall beside a man of the size he has in a battle, or no piece would be lit.
 const CAMPFIRE_M := 3.6
-const CAMPFIRE_GLOW := 0.5
+const CAMPFIRE_GLOW := 0.8
 const WAYS := 12  ## round the men a free place for the campfire is sought
 const KINDLE_S := 1.2
 ## A unit casts one light: its campfire's, or for all its torches a stronger one, hung higher.
@@ -50,6 +50,7 @@ class Light:
 	var node: Node3D
 	var tall := 0.0
 	var share := CAMPFIRE_LIGHT  ## its strength beside a town's fire of its height
+	var ground := false  ## a campfire, no torch in a hand
 	var lift := 0.8  ## how high over the flame's foot it hangs, in heights
 
 
@@ -226,6 +227,7 @@ func __camp(layer: Map3DLayerUnits, code: String, piece: Map3DPiece, walk: Map3D
 		wood.mesh = __logs
 		wood.material_override = __wood
 		wood.scale = Vector3.ONE * tall
+		wood.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # the light hangs right over it
 		fire.add_child(wood)
 		var flame := __flame_of(tall)
 		flame.position = Vector3.UP * tall * Map3DTownFires.FOOT
@@ -234,6 +236,7 @@ func __camp(layer: Map3DLayerUnits, code: String, piece: Map3DPiece, walk: Map3D
 		lit.nodes.append(fire)
 		lit.light = Light.new()
 		lit.light.node = flame
+		lit.light.ground = true
 		lit.light.tall = CAMPFIRE_GLOW * k / ctx.repo.bal("map3d_piece_size")
 		return
 

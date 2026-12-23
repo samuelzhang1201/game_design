@@ -158,7 +158,8 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   ground, and by the church of a walled place one great bonfire, a crib of whole logs. They keep
   the one scale of the land: a torch is a torch beside a door, and only the great fire towers. They come up at dusk one by one, throw warm light on
   stone and earth, and still glimmer from afar. Few and small against the dark:
-  a town is never so bright that it seems to burn.
+  a town is never so bright that it seems to burn. Close to a fire on the ground, men,
+  houses and walls throw long shadows from it; they thin away with distance.
 - **An army is seen by its own fires.** On a night march some of its men and its
   commander carry torches, so a column is a string of moving lights; where it stands, a
   campfire of the land's own scale burns by its men. In a battle only the reserves hold torches.

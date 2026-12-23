@@ -44,7 +44,7 @@ The same rule holds inside a part that has grown several jobs.
   - `Map3DUnitBuild` owns the pieces, the drawn set and the men leaving a battlefield. It says `piece_ready` and `dropped`.
   - `Map3DUnitWalk` owns where each piece is drawn, its track, its yaws and its day's march. Its `Map3DUnitStands` finds the open ground a unit that marches nowhere is drawn on, by its place in the kernel.
   - `Map3DUnitAction` picks and plays the clips, and owns the halts held to the next footfall.
-  - `Map3DUnitFires` hangs the torches on the figures' bones and lays the campfires, by night only. The Fires layer casts their light, out of the tier's `fire_lights`.
+  - `Map3DUnitFires` hangs the torches on the figures' bones and lays the campfires, by night only. The Fires layer casts their light, out of the tier's `fire_lights`, and `Map3DFireShadows` picks the few that throw shadows.
   - `Map3DDuelShow` plays the champions' duel before a field battle, from the battle snapshot's `duel_shows` rows. It owns its two champions, each a `Map3DPiece` of its own that is no unit's. `Map3DInput` asks it first whether a left click is its (`take_click`).
   - A part changes another's state only through that part's methods, such as `Map3DUnitWalk.put`.
 - **The duel driver** (`Map3DDuelDriver`) owns the pairs and the figures stepping or waiting. Its parts:

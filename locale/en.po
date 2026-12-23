@@ -13184,6 +13184,12 @@ msgstr "Dev mode: Off"
 msgid "ui.settings.dev_on"
 msgstr "Dev mode: On"
 
+msgid "ui.settings.fire_shadows_off"
+msgstr "Fire shadows: Off"
+
+msgid "ui.settings.fire_shadows_on"
+msgstr "Fire shadows: On"
+
 msgid "ui.settings.fps_off"
 msgstr "FPS: Off"
 
