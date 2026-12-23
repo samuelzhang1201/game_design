@@ -41,6 +41,14 @@ static func spiral(step: float, reach: float) -> Array:
 	return out
 
 
+## Works out what `place` needs for `step` and `reach`, once: a caller that draws asks for it as it
+## loads, for a long reach takes some milliseconds. Returns the spiral's grid.
+static func prepare(step: float, reach: float) -> Dictionary:
+	var key := Vector2(step, reach)
+	if not _grids.has(key): _grids[key] = _grid_of(spiral(step, reach))
+	return _grids[key]
+
+
 ## One offset per box (Vector2), or null for a hideable box with no room.
 static func place(boxes: Array, hideable: Array, obstacles: Array, step: float, reach: float,
 		allowed: Callable = Callable(), any_ground: Array = []) -> Array:
@@ -48,9 +56,7 @@ static func place(boxes: Array, hideable: Array, obstacles: Array, step: float, 
 	placed.assign(obstacles)
 	var out: Array = []
 	var offs := spiral(step, reach)
-	var grid_key := Vector2(step, reach)
-	if not _grids.has(grid_key): _grids[grid_key] = _grid_of(offs)
-	var grid: Dictionary = _grids[grid_key]
+	var grid := prepare(step, reach)
 	for i in boxes.size():
 		var b: Rect2 = boxes[i]
 		# only what lies within reach can be met: the rest is never tested
