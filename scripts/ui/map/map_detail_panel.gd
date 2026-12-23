@@ -86,6 +86,8 @@ var _army_codes: Array = []
 ## Whether a card is open (distinct from `visible`, which the left column
 ## sets: a hovered country never closes the card, it only covers it).
 var _open := false
+## What the panel shows, as it was handed in, before its messages are worded: {card} or {entry}.
+var _raw: Dictionary = {}
 
 
 func _enter_tree() -> void:
@@ -219,6 +221,7 @@ func show_entry(entry: Dictionary) -> void:
 	if String(obj.get("kind", "")) == "courier":
 		show_card(CourierCard.card(session.kernel.data, session.kernel.state, int(obj.get("id", -1))))
 		return
+	_raw = {"entry": entry}
 	_clear()
 	_shield.visible = false
 	_title.text = Words.text(session.kernel.data, session.kernel.state, entry.get("title", ""))
@@ -355,6 +358,7 @@ func show_card(card: Dictionary) -> void:
 		return
 	# a kernel card holds messages: worded once here,
 	# but for its fields, whose names are codes or messages (_worded_fields)
+	_raw = {"card": card}
 	var raw_fields: Array = card.get("fields", [])
 	card = Words.worded(session.kernel.data, session.kernel.state, card)
 	_clear()
@@ -885,6 +889,25 @@ func _give_order(request: ActionRequest) -> void:
 		_redraw_page()
 	elif _shown_manor >= 0:
 		show_manor(_shown_manor)
+
+
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
+
+## The card in the current language.
+func reword() -> void:
+	if not _open:
+		return
+	if _shown_house != "" or _shown_realm != "":
+		_redraw_page()
+	elif _raw.has("card"):
+		show_card(_raw["card"])
+	elif _raw.has("entry"):
+		show_entry(_raw["entry"])
+
 
 
 ## The shown house's or realm's page, drawn again from the live state.
