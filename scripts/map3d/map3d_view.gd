@@ -455,7 +455,7 @@ func look_at_home(at_distance: float) -> void: if _loaded: _rig.place(_ctx.home(
 func layer_names() -> PackedStringArray:
 	var out := PackedStringArray()
 	if _loaded:
-		out.append_array(["Markers", "Houses", "Trees", "Sward", "Lines", "Clouds", "Precip", "Dust"])
+		out.append_array(["Markers", "Units", "Houses", "Walls", "Fires", "Trees", "Sward", "Lines", "Clouds", "Precip", "Dust"])
 		out.append_array(["Rivers"] if _rivers.mesh != null else [])
 		out.append_array(["Sea"] if _sea.has_water() else [])
 	out.append_array(["Shadows", "Hud"] if _loaded else [])
