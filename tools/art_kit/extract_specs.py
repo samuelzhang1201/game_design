@@ -55,8 +55,8 @@ FOOTING_M = 18.0     # tools/map3d/blender_houses/kit.py FOOT_M
 HOLE_MAX_M = 1.0     # tests/map3d/test_map3d_houses_meshes.gd HOLE_MAX_M
 GAP_MAX_M = 0.05     # the standard's G1: what the closest camera shows
 
-# Units: section 2 of docs/art_team/兵人模型验收标准.md (ceilings; change the two together)
-# and the clips a shipped model carries that nothing in the game plays. Every
+# Units: the ceilings, which are set here and nowhere else (docs/art_team/兵人模型验收标准.md
+# leaves them to the add-on), and the clips a shipped model carries that nothing in the game plays. Every
 # other clip it carries is one a new delivery must bring too.
 FOOT = {"tris": 20000, "bones_max": 100, "atlas_px": 2048}
 HORSE = {"tris": 26000, "bones_max": 125, "atlas_px": 4096}
