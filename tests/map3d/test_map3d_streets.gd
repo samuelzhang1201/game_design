@@ -52,6 +52,12 @@ func test_the_mesh_covers_the_streets_and_lays_the_market_last() -> void:
 		box = box.expand(v)
 	assert_between(box.end.x, 136.0, 138.0, "half a street's width past its line")
 	assert_eq(Map3DStreets.arrays([], true), [])
+	var order: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var up := 0
+	for i in range(0, order.size(), 3):
+		if Plane(verts[order[i]], verts[order[i + 1]], verts[order[i + 2]]).normal.y > 0.9:
+			up += 1
+	assert_gt(up, order.size() / 3 * 0.9, "the faces look up to the sun, but for a few folded in a bend")
 
 
 func test_the_layer_makes_a_mesh_only_near_the_camera_and_one_a_frame() -> void:

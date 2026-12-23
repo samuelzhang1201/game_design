@@ -612,6 +612,9 @@ static func battle_report(repo: DataRepository, state: GameState, events: Array)
 				facts.append(MissiveLog.words("join@%d.%s" % [id, e["code"]], Msg.make("letter.label.joined"),
 					letter_words("battle_join_" + String(e["side"]), {"unit": _fighter_label(repo, state, e, String(e["code"])),
 						"place": place})))
+			BattleEnvoys.STEP:
+				facts.append(MissiveLog.words("envoys@%d.%d" % [id, int(state.absolute_day())], Msg.make("letter.label.envoys"),
+					BattleEnvoysView.letter(e, place)))
 			"duel":
 				facts.append(MissiveLog.words("duel@%d.%d" % [id, int(state.absolute_day())], Msg.make("letter.label.duel"), _duel_words(e, place)))
 			"round":
@@ -887,6 +890,8 @@ static func _end_key(repo: DataRepository, state: GameState, e: Dictionary, roun
 		return "battle_end_draw"
 	if String(e["why"]) == "withdrawn":
 		return _withdrawn_key(repo, state, e)
+	if String(e["why"]) in BattleEnvoys.ENDS.values():
+		return "battle_end_" + String(e["why"])
 	if winner == "":
 		return "battle_end_none"
 	# who held the field: the winning side's regiments, as they fought (the

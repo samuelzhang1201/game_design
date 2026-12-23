@@ -427,3 +427,26 @@ static func _battle_lines() -> Dictionary:
 		if String(k).begins_with("letter.battle."):
 			out[String(k).trim_prefix("letter.battle.")] = String(table.get_message(k))
 	return out
+
+
+## Sent home from a town, the whole main host leaves the crown's land: its first columns back do not
+## stop the last ones on the road.
+func test_a_host_that_goes_home_leaves_the_crowns_land() -> void:
+	var engine := TickEngine.new(repo)
+	var s := Play.opened_summoned(repo, engine)
+	var main := _host(EnemyAi.ROLE_MAIN)
+	var town := Play.town_m(repo, "castleton")
+	Play.park_army(repo, s, town)
+	var taken := ArmyGround.new_taken(repo)
+	for c: String in EnemyAi.live_regiments(repo, s, main):
+		var reg := Units.row(repo, c, s)
+		var at := ArmyGround.free_slot(repo, town, MapRegiments.regiment_arm(repo, reg), taken, "castleton")
+		ArmyGround.take(taken, at, ArmyGround.unit_radius(repo, reg))
+		Play.place(repo, s, c, at, ArmySystem.ORDER_STANDBY)
+	s.ai_hosts[main]["mode"] = EnemyAi.MODE_RETREAT
+	assert_false(WarBeats.gone(repo, s, main), "it stands on the crown's land")
+	_play_through(engine, s, s.absolute_day() + 25)
+	for c: String in EnemyAi.live_regiments(repo, s, main):
+		assert_ne(MapOwnership.owner_of(repo, s, ArmyTerrain.province_of(repo, s, Units.row(repo, c, s))),
+			repo.resolve_realm("player_realm"), c + " is off the crown's land")
+	assert_true(WarBeats.gone(repo, s, main))

@@ -148,8 +148,8 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 	ArmySystem.ensure(repo, state)
 	# a column that fell back is fair game again once its march has ended; one
 	# a quiet battle let go (`let_go`, BattleSystem) meets no one until then or
-	# until it is apart from those it left; one that fled or a draw let go,
-	# until its days are out (`let_go_until`, BattleBreak.let_go)
+	# until it is apart from those it left; one that fled, a draw let go or a parley's
+	# terms spare, until its days are out (`let_go_until`, BattleBreak.let_go)
 	for table: Dictionary in [state.regiments, state.foes]:
 		for code: Variant in table:
 			var e: Dictionary = table[code]
@@ -546,7 +546,8 @@ static func _decline(state: GameState, p: String, f: String, b: Dictionary, reas
 ##  results (apply_round's), left [{code, side, why}], att, def (who fought it,
 ##  before anyone left), town, place_x_m, place_y_m} and
 ## {kind: "end", battle_id, why ("rout_attacker" / "rout_defender" / "emptied" /
-##  "rounds": a draw / "withdrawn": the foes' host went home), winner ("att" / "def" / ""), att, def (the survivors), rounds,
+##  "rounds": a draw / "withdrawn": the foes' host went home / "truce", "terms_foe",
+##  "terms_crown": the envoys agreed, BattleEnvoys.ENDS), winner ("att" / "def" / ""), att, def (the survivors), rounds,
 ##  town, place_x_m, place_y_m}.
 static func prepare_day(repo: DataRepository, state: GameState) -> Array:
 	var events: Array = []
