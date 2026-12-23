@@ -11,12 +11,14 @@ extends RefCounted
 const SHAFT_WOOD := preload("res://scenes/map3d/materials/torch_shaft.tres")
 const LOOK_S := 0.25
 const BEARERS := 2
-## In a figure's own metres: a torch's flame, its shaft and how much of it is above the hand; a
-## campfire's flame, beside a man of the size he has in a battle.
+## In a figure's own metres: a torch's flame, its shaft and how much of it is above the hand.
 const FLAME_M := 0.42
 const SHAFT_M := 0.75
 const ABOVE_M := 0.5
-const CAMPFIRE_M := 0.8
+## A campfire lies on the land and has the land's measure, not the piece's (metres); its light is
+## that of a fire this tall beside a man of the size he has in a battle, or no piece would be lit.
+const CAMPFIRE_M := 3.6
+const CAMPFIRE_GLOW := 0.5
 const WAYS := 12  ## round the men a free place for the campfire is sought
 const KINDLE_S := 1.2
 ## A unit casts one light: its campfire's, or for all its torches a stronger one, hung higher.
@@ -154,9 +156,7 @@ func __torch(man: Node3D, model: String, hand: String, lit: Lit, k: float) -> vo
 	grip.add_child(torch)
 	if __shaft == null:
 		var s := Map3DWallMasonry.Surface.new()
-		var middle := Vector3.UP * (ABOVE_M - SHAFT_M * 0.5)
-		for turn: float in [0.0, PI]:  # a box leaves one side open
-			s.box(middle, Vector3.RIGHT.rotated(Vector3.UP, turn) * 0.022, Vector3.UP * SHAFT_M * 0.5, Vector3.BACK.rotated(Vector3.UP, turn) * 0.022, 0.0, 0.0, Map3DWallMasonry.WOOD)
+		s.pole(Vector3.UP * (ABOVE_M - SHAFT_M), Vector3.UP * ABOVE_M, 0.022, Map3DWallMasonry.WOOD)
 		__shaft = ArrayMesh.new()
 		(__shaft as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, s.arrays())
 	var shaft := MeshInstance3D.new()
@@ -204,8 +204,8 @@ func __camp(layer: Map3DLayerUnits, code: String, piece: Map3DPiece, walk: Map3D
 		return
 	var k := piece.seat.camp_scale
 	var at := walk.position_of(code)
-	var tall := CAMPFIRE_M * k / ctx.repo.bal("map3d_piece_size")  # the tents' measure, not the piece's
-	var out := piece.build.half_w_m * k + tall * 1.2
+	var tall := CAMPFIRE_M
+	var out := piece.build.half_w_m * k + tall * 2.0
 	var rear := walk.yaw_of(code)
 	var tents := layer.tents_of(code)
 	for i in WAYS:
@@ -221,20 +221,20 @@ func __camp(layer: Map3DLayerUnits, code: String, piece: Map3DPiece, walk: Map3D
 		layer.add_child(fire)  # no owner: never saved into the authored scene
 		fire.global_position = Vector3(p.x, ctx.height_at(p), p.y)
 		if __logs == null:
-			__logs = Map3DTownFires.logs()
+			__logs = Map3DTownFires.pile(false)
 		var wood := MeshInstance3D.new()
 		wood.mesh = __logs
 		wood.material_override = __wood
 		wood.scale = Vector3.ONE * tall
 		fire.add_child(wood)
 		var flame := __flame_of(tall)
-		flame.position = Vector3.UP * tall * 0.1
+		flame.position = Vector3.UP * tall * Map3DTownFires.FOOT
 		fire.add_child(flame)
 		__kindle(flame, code, 0, false)
 		lit.nodes.append(fire)
 		lit.light = Light.new()
 		lit.light.node = flame
-		lit.light.tall = tall
+		lit.light.tall = CAMPFIRE_GLOW * k / ctx.repo.bal("map3d_piece_size")
 		return
 
 
