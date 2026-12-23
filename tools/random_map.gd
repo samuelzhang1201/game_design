@@ -31,7 +31,8 @@ func _init(root: GameRoot, session: Session, rng: RandomNumberGenerator, note: C
 	__rng = rng
 	__note = note
 	__fault = fault
-	session.news_published.connect(func(text: String) -> void: __news.append(text))
+	session.news_published.connect(func(said: Dictionary) -> void:
+		__news.append(Words.text(session.kernel.data, session.kernel.state, said)))
 
 
 ## The map a player can point at now, null when none stands open.
@@ -108,7 +109,7 @@ func __march(v: Map3DView) -> void:
 	__session.clock.set_speed(0)
 	var state := __session.kernel.state
 	var codes := state.regiments.keys().filter(func(c: String) -> bool:
-		return ArmyOrderChecks.refusal(__session, false, "ARMY_MARCH", c) == "")
+		return Msg.is_ok(ArmyOrderChecks.refusal(__session, false, "ARMY_MARCH", c)))
 	if codes.is_empty():
 		return
 	var code := String(codes[__rng.randi() % codes.size()])

@@ -24,7 +24,7 @@ signal stroke_faced(id: String, flip: int)
 signal chosen(id: String)                              # a supposed piece or a stroke; "" none
 signal scraped(id: String)
 signal piece_requested(pack_px: Vector2, screen_px: Vector2)
-signal refused(why: String)                            # a press that cannot draw: the news says why
+signal refused(why: Dictionary)                        # a press that cannot draw: the news says why
 signal tool_changed
 signal selection_changed
 
@@ -64,13 +64,12 @@ func setup(view: WarRoomView, repo: DataRepository, hud: WarPlanHud) -> void:
 
 ## Why the slot `key` of `side` cannot be used now, "" when it can: an
 ## arrow wants a selection of its side.
-func why_of(side: String, key: String) -> String:
+func why_of(side: String, key: String) -> Dictionary:
 	if key == "arrow" and (sel_side != side or sel.is_empty()):
-		return Words.say(_repo, _view.state(), "ui.war.input.select_ours") if side == "blue" \
-			else Words.say(_repo, _view.state(), "ui.war.input.select_theirs")
+		return Msg.make("ui.war.input.select_ours" if side == "blue" else "ui.war.input.select_theirs")
 	if key == "arrow" and side == "blue" and sel.all(func(c: Variant) -> bool: return naval(String(c))):
-		return Words.say(_repo, _view.state(), "ui.war.input.fleets_on_map")
-	return ""
+		return Msg.make("ui.war.input.fleets_on_map")
+	return Msg.ok()
 
 
 ## True when the regiment `code` is a fleet (the room never marches one).
@@ -97,9 +96,9 @@ func keep_on_sheet() -> void:
 		select(sel_side, kept)
 
 
-## Every slot that cannot be used now: {side: {key: why}} (the roll greys them).
+## Every slot that cannot be used now, in words: {side: {key: why}} (the roll greys them).
 func whys() -> Dictionary:
-	return {"red": {"arrow": why_of("red", "arrow")}, "blue": {"arrow": why_of("blue", "arrow")}}
+	return Words.worded(_repo, _view.state(), {"red": {"arrow": why_of("red", "arrow")}, "blue": {"arrow": why_of("blue", "arrow")}})
 
 
 ## Kind `k` on `side` (the side chosen when ""): refused (and said) when it
@@ -107,9 +106,9 @@ func whys() -> Dictionary:
 func pick_kind(k: String, side := "") -> void:
 	var sd := side if side != "" else tool.side
 	if sd == "":
-		refused.emit(Words.say(_repo, _view.state(), "ui.war.input.choose_side"))
+		refused.emit(Msg.make("ui.war.input.choose_side"))
 		return
-	if why_of(sd, k) != "":
+	if not Msg.is_ok(why_of(sd, k)):
 		refused.emit(why_of(sd, k))
 		return
 	action = ""
@@ -132,7 +131,7 @@ func switch_side() -> void:
 	action = ""
 	var to := "blue" if tool.side != "blue" else "red"
 	var k := tool.kind if tool.kind != "" else tool.last_kind(to)
-	tool.switch_side("front" if why_of(to, k) != "" else "")
+	tool.switch_side("" if Msg.is_ok(why_of(to, k)) else "front")
 	tool_changed.emit()
 
 
@@ -191,7 +190,7 @@ func select(side: String, ids: Array, additive := false) -> void:
 				sel.append(i)
 	if sel.is_empty():
 		sel_side = ""
-	if tool.kind == "arrow" and why_of(tool.side, "arrow") != "":
+	if tool.kind == "arrow" and not Msg.is_ok(why_of(tool.side, "arrow")):
 		tool.put_down()
 	if sel_side != "" and not tool.in_hand() and action == "":
 		tool.side = sel_side   # the side selected lights its row
@@ -230,7 +229,7 @@ func _press(mb: InputEventMouseButton) -> bool:
 	if tool.in_hand():
 		if pack.x < 0.0:
 			return false
-		if tool.kind == "arrow" and why_of(tool.side, "arrow") != "":
+		if tool.kind == "arrow" and not Msg.is_ok(why_of(tool.side, "arrow")):
 			refused.emit(why_of(tool.side, "arrow"))
 			return true
 		_click_from = pos
@@ -358,7 +357,7 @@ func _release(mb: InputEventMouseButton) -> bool:
 				# fleets alone: the mark only
 				var land := sel.filter(func(c: Variant) -> bool: return not naval(String(c)))
 				if land.is_empty():
-					refused.emit(Words.say(_repo, _view.state(), "ui.war.input.fleets_on_map"))
+					refused.emit(Msg.make("ui.war.input.fleets_on_map"))
 				else:
 					dr["codes"] = land.duplicate()
 			if String(dr["kind"]) == "arrow" and not sel.is_empty():

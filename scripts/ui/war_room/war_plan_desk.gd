@@ -283,8 +283,9 @@ func _on_stroke_drawn(id: String, d: Dictionary, kind: String, name: String) -> 
 	if not is_instance_valid(_view) or not _view.is_inside_tree():
 		return   # the room was put away before the kernel answered
 	if id == "":
-		session.publish_news(Words.text(session.kernel.data, session.kernel.state,
-			WarPlans.stroke_refusal(session.kernel.data, session.kernel.state, kind, String(d["colour"]), d["pts"], float(d["r"]), name)))
+		var why: Variant = WarPlans.stroke_refusal(session.kernel.data, session.kernel.state, kind, String(d["colour"]), d["pts"], float(d["r"]), name)
+		if not Msg.is_ok(why):
+			session.publish_news(why)
 		return
 	if d.has("codes") and not (d["codes"] as Array).is_empty():
 		_plant_front(id, d["codes"])
@@ -307,10 +308,9 @@ func _on_front_planted(codes: Array, out: Dictionary) -> void:
 	_on_drafts_planted(codes)
 	var n: int = (out["planted"] as Array).size()
 	if n > 0:
-		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.front_pencilled", {"n": n}))
+		session.publish_news(Msg.make("ui.war.plan.front_pencilled", {"n": n}))
 	for c: String in out["refused"]:
-		session.publish_news("%s: %s" % [String(Units.row(session.kernel.data, c, session.kernel.state).get("label", c)),
-			Words.text(session.kernel.data, session.kernel.state, out["refused"][c])])
+		session.publish_news(Msg.make("ui.map.army.refused_one", {"regiment": c, "why": out["refused"][c]}))
 
 
 ## A front's facing: toward the nearest of the other side's marks and pieces
@@ -391,7 +391,7 @@ func key(event: InputEventKey) -> bool:
 			return not e.has("drafts") or _drafts_of(e.get("expect", {})) == e.get("expect", {})
 		var back: Dictionary = _input.tool.redo(now_of, holds) if event.shift_pressed else _input.tool.undo(now_of, holds)
 		if back.has("stale"):
-			session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.nothing_to_undo"))
+			session.publish_news(Msg.make("ui.war.plan.nothing_to_undo"))
 		elif back.has("plans"):
 			session.send(&"restore_plans", [back["plans"]])
 		elif back.has("drafts"):

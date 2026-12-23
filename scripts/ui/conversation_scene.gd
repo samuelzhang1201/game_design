@@ -349,7 +349,7 @@ func _fill_talk_box(text: String) -> void:
 	_free_text.grab_focus()
 
 ## `report` is the TickReport the beats were built from - kept so the summary
-## beat can compose its text at display time (see ConversationBeats.summary_text)
+## beat can compose its text at display time (see ConversationBeats.summary_lines)
 ## rather than baking it in at build time, since a quick-reply/free-text order
 ## taken earlier in THIS conversation can change what "resolved this session"
 ## means by the time the player reaches the summary.
@@ -375,22 +375,35 @@ func start(beats: Array, report: TickReport) -> void:
 ## Appends one line to the transcript and re-renders it, scrolled to the
 ## newest line. Every piece of dialogue routes through here. Speaker names
 ## render in per-speaker colors in the record; on the
-## sheet, which is paper, in its rubric.
-func _say(speaker: String, text: String) -> void:
-	if text.strip_edges() == "":
+## sheet, which is paper, in its rubric. `said` is a message, a list of them said
+## together, or words already written: the model's and the player's own.
+func _say(speaker: String, said: Variant) -> void:
+	if __worded(said).strip_edges() == "":
 		return
-	var escaped := text.replace("[", "[lb]")
-	var who := speaker_name(session.kernel.data, session.kernel.state, speaker)
-	var line := "[i]%s[/i]" % escaped if speaker == "" else \
-		"[color=#%s]%s:[/color] %s" % [speaker_color(speaker).to_html(false), who, escaped]
-	var sheet := "[i]%s[/i]" % escaped if speaker == "" else \
-		"[color=#%s]%s:[/color] %s" % [UiPalette.ink("rubric").to_html(false), who, escaped]
-	_history.append({"speaker": speaker, "line": line, "sheet": sheet, "n": _said,
-		"plain": escaped if speaker != "" else ""})
+	var entry := {"speaker": speaker, "said": said, "n": _said}
+	__word_entry(entry)
+	_history.append(entry)
 	_said += 1
 	while _history.size() > HISTORY_CAP:
 		_history.pop_front()
 	_render_history()
+
+## What was said, in the current language; words already written stay as they are.
+func __worded(said: Variant) -> String:
+	return " ".join(Words.each(session.kernel.data, session.kernel.state, said if said is Array else [said]))
+
+
+## A transcript entry's lines in the current language: `line` for the record,
+## `sheet` for the sheet and `plain` for the sheet that already names the speaker.
+func __word_entry(entry: Dictionary) -> void:
+	var speaker := String(entry["speaker"])
+	var escaped := __worded(entry["said"]).replace("[", "[lb]")
+	var who := speaker_name(session.kernel.data, session.kernel.state, speaker)
+	entry["line"] = "[i]%s[/i]" % escaped if speaker == "" else \
+		"[color=#%s]%s:[/color] %s" % [speaker_color(speaker).to_html(false), who, escaped]
+	entry["sheet"] = "[i]%s[/i]" % escaped if speaker == "" else \
+		"[color=#%s]%s:[/color] %s" % [UiPalette.ink("rubric").to_html(false), who, escaped]
+	entry["plain"] = escaped if speaker != "" else ""
 
 ## Renders the record and the window's speech. With people singled out, both
 ## show only the conversation between the player and them
@@ -458,10 +471,31 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		reword()
 
-## The dossier's own words in the current language (again on a language
-## change).
+## The stage in the current language (again on a language change): the dossier, the
+## heading, the talk box's hint, the move list, and what the beat on the sheet says
+## and offers. A line the model or the player wrote stays as written, and the record
+## keeps every line that has passed as it was heard (docs/design/I18N.md §4).
 func reword() -> void:
 	dossier.reword()
+	_continue_btn.text = Words.say(session.kernel.data, session.kernel.state, "ui.talk.wave_on")
+	if session.kernel.state == null:
+		return
+	var b := current_beat()
+	if String(b.get("kind", "")) == "narration":
+		b["text"] = OpeningNarration.text_of(session.kernel.data, b)
+	for entry: Dictionary in _history:
+		if int(entry["n"]) < _beat_start:
+			continue
+		if String(b.get("kind", "")) == "narration" and int(entry["n"]) == _beat_start:
+			entry["said"] = b["text"]   # the page's own line, before anything said over it
+		__word_entry(entry)
+	_render_history()
+	for option: Node in _replies_box.get_children():
+		__word_option(option)
+	_refresh_heading()
+	_refresh_target_hint()
+	if %EventPopup.visible:
+		__word_move_list()
 
 ## The speakers that are codes, not a character's name.
 const SPEAKER_CODES := ["herald", "council", "You", "Ledger"]
@@ -926,9 +960,6 @@ func _refresh_target_hint() -> void:
 func _open_move_popup() -> void:
 	%EventPopup.visible = true
 	%PopupTitle.visible = true
-	%PopupTitle.text = Words.say(session.kernel.data, session.kernel.state, "ui.talk.move_title") + Words.data_line(session.kernel.data, session.kernel.data.regions.get(
-		LocationSystem.region_of(session.kernel.data, session.kernel.state.current_location), {}), "label")
-	%PopupText.text = Words.say(session.kernel.data, session.kernel.state, "ui.talk.move_free")
 	for child in %PopupChoices.get_children():
 		child.queue_free()
 	for code in LocationSystem.reachable(session.kernel.data, session.kernel.state):
@@ -936,8 +967,7 @@ func _open_move_popup() -> void:
 		var here: bool = String(code) == session.kernel.state.current_location
 		var btn := Button.new()
 		btn.name = "Move_" + String(code)
-		btn.text = Words.say(session.kernel.data, session.kernel.state, "ui.talk.place", {"name": Words.data_line(session.kernel.data, row, "label"),
-			"count": LocationSystem.occupants(session.kernel.data, session.kernel.state, code).size()}) + (Words.say(session.kernel.data, session.kernel.state, "ui.talk.you_are_here") if here else "")
+		btn.set_meta("place", String(code))
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.disabled = here
@@ -946,15 +976,34 @@ func _open_move_popup() -> void:
 			# change itself, so every route into move_to is covered.
 			session.send(&"move_to", [String(code)])
 			%EventPopup.visible = false
-			_say("", Words.say(session.kernel.data, session.kernel.state, "ui.talk.make_your_way", {"name": Words.data_line(session.kernel.data, row, "label")})))
+			_say("", Msg.make("ui.talk.make_your_way", {"name": DataRepository.authored(row, "label")})))
 		%PopupChoices.add_child(btn)
 	var cancel := Button.new()
 	cancel.name = "MoveCancel"
-	cancel.text = Words.say(session.kernel.data, session.kernel.state, "ui.talk.stay")
 	UiPalette.command_button(cancel)
 	cancel.focus_mode = Control.FOCUS_NONE
 	cancel.pressed.connect(func() -> void: %EventPopup.visible = false)
 	%PopupChoices.add_child(cancel)
+	__word_move_list()
+
+
+## The move list's words in the current language: its title, each place with who is
+## there, and the way out of it.
+func __word_move_list() -> void:
+	var data := session.kernel.data
+	var state := session.kernel.state
+	%PopupTitle.text = Words.say(data, state, "ui.talk.move_title") + Words.data_line(data, data.regions.get(
+		LocationSystem.region_of(data, state.current_location), {}), "label")
+	%PopupText.text = Words.say(data, state, "ui.talk.move_free")
+	for btn: Button in %PopupChoices.get_children():
+		if not btn.has_meta("place"):
+			btn.text = Words.say(data, state, "ui.talk.stay")
+			continue
+		var code := String(btn.get_meta("place"))
+		btn.text = Words.say(data, state, "ui.talk.place", {"name": Words.data_line(data, LocationSystem.location(data, code), "label"),
+			"count": LocationSystem.occupants(data, state, code).size()})
+		if code == state.current_location:
+			btn.text += Words.say(data, state, "ui.talk.you_are_here")
 
 ## Test seam: who the dossier is focused on, or "" when it follows the beat.
 func focused_id() -> String:
@@ -1012,8 +1061,7 @@ func _advance() -> void:
 	# with a note (their advice still waits in the court's side panel).
 	# Events and narration always show.
 	if String(b["kind"]) == "minister" and not _speaker_present(String(b["portrait_id"])):
-		_say("", Words.say(session.kernel.data, session.kernel.state, "ui.talk.elsewhere", {"name":
-			String(b["speaker"])}))
+		_say("", Msg.make("ui.talk.elsewhere", {"name": String(b["speaker"])}))
 		_advance()
 		return
 	# A new beat opens a new exchange on the sheet; the record keeps the old.
@@ -1059,9 +1107,9 @@ func _advance() -> void:
 				# have its scene told after its outcome.
 				if _resolved_event:
 					return
-				_say(String(b["speaker"]), String(res["text"])))
+				_say(String(b["speaker"]), res["said"]))
 			for ch in b["event"]["choices"]:
-				_add_reply(Words.text(session.kernel.data, session.kernel.state, ch["label"]),
+				_add_reply(ch["label"],
 					_on_event_choice.bind(String(ch["choice_id"])))
 		"narration":
 			# The nameless opening narration (game background): no speaker, no
@@ -1070,19 +1118,19 @@ func _advance() -> void:
 			_say("", String(b["text"]))
 			# one page a topic, a Continue turns it; the last one begins the reign
 			var last := int(b.get("page", 1)) >= int(b.get("pages", 1))
-			_add_reply(Words.say(session.kernel.data, session.kernel.state, "ui.talk.ready") if last else Words.say(session.kernel.data, session.kernel.state, "ui.talk.continue"), _advance)
+			_add_reply(Msg.make("ui.talk.ready") if last else Msg.make("ui.talk.continue"), _advance)
 		"minister":
 			_continue_btn.visible = true
-			_say(String(b["speaker"]), String(b["text"]))
+			_say(String(b["speaker"]), b["text"])
 			for sug in b["suggestions"]:
-				var label := TemplateVoicer.line_for(session.kernel.data,
+				var label: Variant = TemplateVoicer.line(session.kernel.data,
 					"reply_" + String(sug["pitch_key"]), [], session.kernel.state.tick)
 				_add_reply(label, _on_quick_reply.bind(sug), _option_cost(sug),
 					_costs_their_goodwill(sug))
 		"summary":
 			_continue_btn.visible = true
 			_say(String(b["speaker"]),
-				ConversationBeats.summary_text(_report, session.kernel.state, session.kernel.data))
+				ConversationBeats.summary_lines(_report, session.kernel.state, session.kernel.data))
 	_reveal_replies_staggered()
 	# A selection surviving from the previous beat still gates whose reply
 	# options may show.
@@ -1100,11 +1148,12 @@ func _advance() -> void:
 ## What an option costs and trades, written under it on the sheet so it is
 ## read before it is taken. The trade-off is the pitch's own words; the gold
 ## is OrderCosts' price for the action, or for a decree LawSystem.preview's
-## whole charge (the order, the law's own gold and one fee a courier).
-func _option_cost(sug: Dictionary) -> String:
+## whole charge (the order, the law's own gold and one fee a courier). Each is a
+## message; [] for an option that costs nothing.
+func _option_cost(sug: Dictionary) -> Array:
 	var lines: Array = []
-	var tradeoff := Words.text(session.kernel.data, session.kernel.state, sug.get("tradeoff", ""))
-	if tradeoff != "":
+	var tradeoff: Variant = sug.get("tradeoff", "")
+	if not Msg.is_blank(tradeoff):
 		lines.append(tradeoff)
 	var request = sug.get("request")
 	if request != null:
@@ -1114,8 +1163,8 @@ func _option_cost(sug: Dictionary) -> String:
 				str(request.params.get("value", "")))
 			gold = float(int(pv["gold"]) + int(pv["fee"]))
 		if gold > 0.0:
-			lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.talk.costs", {"gold": int(gold)}))
-	return " · ".join(lines)
+			lines.append(Msg.make("ui.talk.costs", {"gold": int(gold)}))
+	return lines
 
 ## Whether the option's cost row takes the opinion of the one who proposes it
 ## (their seat's opinion op): that cost line is written in rubric.
@@ -1124,19 +1173,19 @@ func _costs_their_goodwill(sug: Dictionary) -> bool:
 	return request != null and String(sug.get("seat", "")) in \
 		OrderCosts.opinion_seats_of(session.kernel.data, String(request.action_code))
 
-## An option written on the sheet: a ¶ in rubric, the words in ink, and its
-## cost in a small line under it when it has one, in rubric when `rubric`
+## An option written on the sheet: a ¶ in rubric, the words (`label`, a message) in ink,
+## and its cost (messages) in a small line under it when it has one, in rubric when `rubric`
 ## (it costs the speaker's goodwill). The look is the sheet's theme
 ## (TalkOption, TalkMark, TalkCost, TalkCostRubric in paper_theme.tres). The option
 ## starts hidden; _reveal_replies_staggered surfaces them one by one, and the
 ## cost line shows with its option.
-func _add_reply(label: String, handler: Callable, cost: String = "", rubric := false) -> void:
+func _add_reply(label: Variant, handler: Callable, cost: Array = [], rubric := false) -> void:
 	var line := VBoxContainer.new()
 	line.name = "Option%d" % _replies_box.get_child_count()
 	line.add_theme_constant_override("separation", 0)
 	var btn := Button.new()
 	btn.name = "Pick"
-	btn.text = label
+	btn.set_meta("said", label)
 	btn.theme_type_variation = &"TalkOption"
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1151,16 +1200,26 @@ func _add_reply(label: String, handler: Callable, cost: String = "", rubric := f
 	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mark.position = Vector2(2.0, 2.0)
 	btn.add_child(mark)
-	if cost != "":
+	if not cost.is_empty():
 		var under := Label.new()
 		under.name = "Cost"
-		under.text = cost
+		under.set_meta("said", cost)
 		under.theme_type_variation = &"TalkCostRubric" if rubric else &"TalkCost"
 		under.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		under.visible = false
 		line.add_child(under)
 		btn.visibility_changed.connect(func() -> void: under.visible = btn.visible)
+	__word_option(line)
 	_replies_box.add_child(line)
+
+
+## An option's words and its cost line in the current language (_add_reply).
+func __word_option(option: Node) -> void:
+	var btn := option.get_node("Pick") as Button
+	btn.text = __worded(btn.get_meta("said"))
+	var under := option.get_node_or_null("Cost") as Label
+	if under != null:
+		under.text = " · ".join(Words.each(session.kernel.data, session.kernel.state, under.get_meta("said")))
 
 ## Replies surface in sequence (REPLY_REVEAL_STEP apart), not all at once.
 ## Buttons stay clickable-by-signal for tests even while hidden; a freed
@@ -1184,26 +1243,25 @@ func _on_quick_reply(sug: Dictionary) -> void:
 	var since := _opinion_mark()
 	var result: Dictionary = await session.ask(&"try_execute", [sug["request"]])
 	if not result["ok"]:
-		_say("herald", Words.text(session.kernel.data, session.kernel.state, result["error"]))
+		_say("herald", result["error"])
 		return
 	for child in _replies_box.get_children():
 		child.queue_free()
 	await _react(since)
-	_say("herald", TemplateVoicer.line_for(session.kernel.data,
-		"outcome_" + String(sug["request"].action_code), [], session.kernel.state.tick) \
-		+ _promise_kept_suffix(result["outcome"]["effects"]))
+	_say("herald", [TemplateVoicer.line(session.kernel.data,
+		"outcome_" + String(sug["request"].action_code), [], session.kernel.state.tick)] \
+		+ _promises_kept(result["outcome"]["effects"]))
 
 ## A kept promise rides along as a pseudo-effect
 ## on the outcome (metric == "promise" - see ActionSystem.execute's promise
-## loop), with no template lookup of its own; its reason string IS the line
-## ("a promise kept: <label>"), so it's appended verbatim rather than routed
-## through TemplateVoicer.line_for like the rest of this file's speech.
-func _promise_kept_suffix(effects: Array) -> String:
-	var suffix := ""
+## loop), with no template lookup of its own; its reason IS the line
+## ("a promise kept: <label>"), said after the outcome's own.
+func _promises_kept(effects: Array) -> Array:
+	var kept: Array = []
 	for e in effects:
 		if String(e.get("metric", "")) == "promise":
-			suffix += " " + Words.text(session.kernel.data, session.kernel.state, e["reason"])
-	return suffix
+			kept.append(e["reason"])
+	return kept
 
 func _on_event_choice(choice_id: String) -> void:
 	var since := _opinion_mark()
@@ -1240,13 +1298,13 @@ func _resolve_event(out: Dictionary, since: int) -> void:
 		_beats.insert(_index + 1, {"kind": "event", "portrait_id": "round_table",
 			"speaker": "council", "event": next.duplicate(true)})
 	await _react(since, String(out["pose"]))
-	_say("herald", TemplateVoicer.line_for(session.kernel.data,
+	_say("herald", TemplateVoicer.line(session.kernel.data,
 		"event_%s_%s" % [out["event_id"], out["choice_id"]], [], session.kernel.state.tick))
 	# A law the answer decreed: which, how many couriers and how long they ride.
 	# A loan it answered: what was paid, or the new terms. The king setting out: to whom.
 	for e: Dictionary in out["effects"]:
 		if String(e["kind"]) in ["decree", "loan", "king_rides"]:
-			_say("herald", Words.text(session.kernel.data, session.kernel.state, e["reason"]))
+			_say("herald", e["reason"])
 
 func _on_free_text(text: String) -> void:
 	if text.strip_edges() == "":
@@ -1278,7 +1336,7 @@ func _on_free_text(text: String) -> void:
 		if aimed_at_open_event and _resolved_event:
 			return
 		if not res["ok"]:
-			_say("herald", Words.say(session.kernel.data, session.kernel.state, "ui.talk.not_followed", {"why": CourtWords.error_of(res)}))
+			_say("herald", Msg.make("ui.talk.not_followed", {"why": CourtWords.error_of(res)}))
 			return
 		# A free-text reply that parses to EVENT_CHOICE and actually
 		# resolves the pending event must resolve it exactly as the button
@@ -1291,32 +1349,32 @@ func _on_free_text(text: String) -> void:
 			if String(outcome["action_code"]) == "EVENT_CHOICE":
 				_resolve_event(outcome, since)
 				return
-		var spoken := ""
+		var spoken: Array = []
 		for outcome in res["executed"]:
 			# The in-character reply IS the consult's voice — skip its
 			# canned "leans in and speaks freely" outcome template.
 			if res.has("reply") and String(outcome["action_code"]) == "COUNCIL_CONSULT":
 				continue
-			spoken += TemplateVoicer.line_for(session.kernel.data,
-				"outcome_" + String(outcome["action_code"]), [], session.kernel.state.tick)
-			spoken += _promise_kept_suffix(outcome["effects"]) + " "
+			spoken.append(TemplateVoicer.line(session.kernel.data,
+				"outcome_" + String(outcome["action_code"]), [], session.kernel.state.tick))
+			spoken.append_array(_promises_kept(outcome["effects"]))
 		# The face answers first: the kernel's changes of opinion, else the
 		# words' tone (TalkPose.after).
 		await _react(since)
-		if spoken != "":
+		if not spoken.is_empty():
 			_say("herald", spoken)
 		# Conversational text ("who are you", "how is my army?") gets the
 		# role's in-character LLM reply (converse ride-along), spoken under
 		# their own name in the transcript.
 		if res.has("reply"):
 			var said := CourtWords.reply(session.kernel.data, session.kernel.state, res["reply"])
-			_say(String(said["speaker"]), String(said["text"]))
+			_say(String(said["speaker"]), said["text"])
 		# The ledger lines beneath the narrative.
 		var ledger: Array = res.get("ledger", [])
 		for line in ledger:
-			_say("Ledger", Words.text(session.kernel.data, session.kernel.state, line))
-		if not res.has("reply") and spoken == "" and ledger.is_empty():
-			_say("herald", Words.say(session.kernel.data, session.kernel.state, "ui.talk.so_noted"))
+			_say("Ledger", line)
+		if not res.has("reply") and spoken.is_empty() and ledger.is_empty():
+			_say("herald", Msg.make("ui.talk.so_noted"))
 	, facing, addressed)
 
 ## Test seam.

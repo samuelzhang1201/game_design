@@ -24,7 +24,7 @@ func before_each() -> void:
 	s.event_state["scheduled"] = []
 
 
-func __party() -> Dictionary:
+func __party() -> Faction:
 	return s.factions[PARTY]
 
 
@@ -43,105 +43,126 @@ func test_each_ending_founds_the_faction_it_earned() -> void:
 		for c: Dictionary in data.chapter_event_choices.filter(func(r: Dictionary) -> bool: return r["event_id"] == ending[0]):
 			var one := s.copy()
 			EventEffects.apply(String(c["effects"]), one, data)
-			var f: Dictionary = one.factions[PARTY]
-			assert_eq(f["stage"], ending[1], ending[0])
-			assert_eq((f["members"] as Dictionary).size(), ending[2], ending[0])
-			assert_true((f["members"] as Dictionary).has(DUKE))
+			var f := one.factions[PARTY]
+			assert_eq(f.stage, ending[1], ending[0])
+			assert_eq(f.members.size(), ending[2], ending[0])
+			assert_true(f.members.has(DUKE))
 			if ending[0] == "c0_20w":
-				assert_true(f["members"][QUEEN]["hidden"], "the king does not see the Queen in it")
+				assert_true(f.members[QUEEN].hidden, "the king does not see the Queen in it")
 
 
 func test_a_faction_is_founded_once() -> void:
 	assert_true(FactionSystem.found(data, s, PARTY, "grumbling", 60, []))
 	assert_false(FactionSystem.found(data, s, PARTY, "petition", 90, [CORINA]))
-	assert_eq(__party()["stage"], "grumbling")
+	assert_eq(__party().stage, "grumbling")
 
 
 func test_commitment_follows_what_a_member_thinks_of_the_king() -> void:
 	FactionSystem.found(data, s, PARTY, "petition", 50, [CORINA])
 	s.characters[CORINA].opinion = -60
 	__month()
-	assert_eq(__party()["members"][CORINA]["commitment"], 52)
+	assert_eq(__party().members[CORINA].commitment, 52)
 	s.characters[CORINA].opinion = 100
 	__month()
-	assert_eq(__party()["members"][CORINA]["commitment"], 50)
+	assert_eq(__party().members[CORINA].commitment, 50)
 	for i in 20:
 		__month()
-	assert_false((__party()["members"] as Dictionary).has(CORINA), "a friend of the king's leaves in the end")
-	assert_true((__party()["members"] as Dictionary).has(DUKE), "the leader stays")
+	assert_false(__party().members.has(CORINA), "a friend of the king's leaves in the end")
+	assert_true(__party().members.has(DUKE), "the leader stays")
+
+
+## The log says what a member really gained, and says nothing where nothing moved.
+func test_an_answer_moves_commitment_within_its_bounds() -> void:
+	FactionSystem.found(data, s, PARTY, "petition", 95, [CORINA])
+	assert_eq(FactionSystem.commit(s, PARTY, CORINA, 20, "refused"), {CORINA: 5} as Dictionary[String, int])
+	assert_eq(__party().members[CORINA].commitment, 100)
+	assert_eq(__party().history.back()["delta"], 5)
+	var lines := __party().history.size()
+	assert_eq(FactionSystem.commit(s, PARTY, CORINA, 20, "refused again"), {} as Dictionary[String, int])
+	assert_eq(__party().history.size(), lines)
+
+
+## A copy of the state is its own, and the write seal sees a faction written past it.
+func test_a_faction_is_copied_and_sealed() -> void:
+	FactionSystem.found(data, s, PARTY, "petition", 75, [CORINA])
+	var one := s.copy()
+	assert_eq(one.fingerprints()["factions"], s.fingerprints()["factions"])
+	FactionSystem.commit(one, PARTY, CORINA, -10, "elsewhere")
+	assert_eq(__party().members[CORINA].commitment, 75)
+	assert_ne(one.fingerprints()["factions"], s.fingerprints()["factions"])
 
 
 func test_it_draws_in_who_has_a_grievance_and_no_loyalty() -> void:
 	FactionSystem.found(data, s, PARTY, "grumbling", 60, [])
 	__month()
-	assert_eq(FactionSystem.members_of(__party()), [DUKE, CORINA])
+	assert_eq(__party().member_ids(), [DUKE, CORINA] as Array[String])
 	s.characters[EDGAR].opinion = -60
 	s.characters[EDGAR].attributes.merge({"loyalty": 45, "ambition": 45}, true)
 	__month()
-	assert_does_not_have(FactionSystem.members_of(__party()), EDGAR, "nobody has spoken to him")
+	assert_does_not_have(__party().member_ids(), EDGAR, "nobody has spoken to him")
 	RelationshipGraph.adjust(s, EDGAR, DUKE, 5.0, "a dinner", s.tick)
 	__month()
-	assert_has(FactionSystem.members_of(__party()), EDGAR)
+	assert_has(__party().member_ids(), EDGAR)
 	s.characters["char_princess"].opinion = -100
 	__month()
-	assert_does_not_have(FactionSystem.members_of(__party()), "char_princess", "Nora is loyal enough")
+	assert_does_not_have(__party().member_ids(), "char_princess", "Nora is loyal enough")
 
 
 func test_a_house_brings_its_men_once() -> void:
 	FactionSystem.found(data, s, PARTY, "grumbling", 60, [CORINA])
 	var kin := s.copy()
-	FactionSystem.join(data, kin, PARTY, "char_adela_ashvale", 60, "with her cousin")
+	FactionSystem.join(kin, PARTY, "char_adela_ashvale", 60, "with her cousin")
 	var her := (FactionSystem.weight_of(data, kin, "char_adela_ashvale") + FactionSystem.weight_of(data, kin, CORINA) + FactionSystem.weight_of(data, kin, DUKE)
 		+ FactionSystem.men_of(data, kin, "Ashvale")) * 60
 	@warning_ignore("integer_division")
-	assert_eq(int(kin.factions[PARTY]["power"]), her * int(kin.factions[PARTY]["cohesion"]) / 1000)
+	assert_eq(FactionSystem.power_of(data, kin, PARTY), her * FactionSystem.cohesion_of(data, kin, kin.factions[PARTY]) / 1000)
 	assert_eq(FactionSystem.men_of(data, s, "Valorin"), 0, "the crown's own men are the king's")
 
 
 func test_rivals_hold_together_badly() -> void:
 	FactionSystem.found(data, s, PARTY, "petition", 60, [CORINA, EDGAR])
-	var feud := int(__party()["cohesion"])
+	var feud := FactionSystem.cohesion_of(data, s, __party())
 	RelationshipGraph.edge(s, CORINA, EDGAR)["sentiment"] = 20.0
 	__month()
-	assert_gt(int(__party()["cohesion"]), feud)
+	assert_gt(FactionSystem.cohesion_of(data, s, __party()), feud)
 
 
 func test_the_keys_of_the_louthton_are_leverage() -> void:
 	FactionSystem.found(data, s, PARTY, "grumbling", 60, [])
-	var bare := int(__party()["power"])
+	var bare := FactionSystem.power_of(data, s, PARTY)
 	s.factions.clear()
 	s.event_state["flags"].append("c0_warden_tomas")
 	FactionSystem.found(data, s, PARTY, "grumbling", 60, [])
-	assert_eq(int(__party()["power"]), bare + 500)
+	assert_eq(FactionSystem.power_of(data, s, PARTY), bare + 500)
 
 
 func test_a_stage_is_stood_out_before_the_next() -> void:
 	FactionSystem.found(data, s, PARTY, "grumbling", 90, [CORINA])
 	__month()
-	assert_eq(__party()["stage"], "grumbling", "month 14")
+	assert_eq(__party().stage, "grumbling", "month 14")
 	__month()
-	assert_eq(__party()["stage"], "petition", "month 15")
+	assert_eq(__party().stage, "petition", "month 15")
 	for i in 12:
 		__month()
-	assert_eq(__party()["stage"], "obstruction", "its cap")
+	assert_eq(__party().stage, "obstruction", "its cap")
 
 
 func test_a_faction_waits_until_the_king_has_heard_it() -> void:
 	FactionSystem.found(data, s, PARTY, "petition", 90, [CORINA, EDGAR])
 	s.tick = 30
-	__party()["heard"] = {}
+	__party().heard.clear()
 	FactionSystem.settle_month(data, s)
-	assert_eq(__party()["stage"], "petition", "the demand is only now put to him")
+	assert_eq(__party().stage, "petition", "the demand is only now put to him")
 	__month()
-	assert_eq(__party()["stage"], "obstruction")
-	assert_eq(__party()["heard"], {"petition": 30, "obstruction": 31})
+	assert_eq(__party().stage, "obstruction")
+	assert_eq(__party().heard, {"petition": 30, "obstruction": 31} as Dictionary[String, int])
 
 
 func test_a_faction_without_the_power_goes_back() -> void:
 	FactionSystem.found(data, s, PARTY, "petition", 90, [CORINA])
 	FactionSystem.commit(s, PARTY, FactionSystem.ALL, -80, Msg.make("faction.reason.cooled"))
 	__month()
-	assert_eq(__party()["stage"], "grumbling")
+	assert_eq(__party().stage, "grumbling")
 
 
 func test_a_faction_without_its_leader_is_over() -> void:
@@ -150,7 +171,7 @@ func test_a_faction_without_its_leader_is_over() -> void:
 	__month()
 	assert_false(FactionSystem.stands(s, PARTY))
 	assert_eq(FactionSystem.admin_capacity(data, s), 0.0)
-	assert_eq(FactionSystem.commit(s, PARTY, FactionSystem.ALL, 5, "late"), [] as Array[String])
+	assert_eq(FactionSystem.commit(s, PARTY, FactionSystem.ALL, 5, "late"), {} as Dictionary[String, int])
 
 
 func test_the_king_is_told_of_what_can_be_seen() -> void:
@@ -209,13 +230,13 @@ func test_what_each_answer_to_the_petition_does() -> void:
 		var events := EventSystem.new(data)
 		events.roll(one)
 		events.apply_choice(choice, one)
-		assert_eq(FactionSystem.members_of(one.factions[PARTY]), [DUKE, CORINA, EDGAR], "they signed it")
+		assert_eq(one.factions[PARTY].member_ids(), [DUKE, CORINA, EDGAR] as Array[String], "they signed it")
 		assert_eq(LawSystem.decreed(data, one, "tax_rate"), "3" if choice == "grant" else "5", choice)
 		one.tick = 17
 		FactionSystem.settle_month(data, one)
-		power[choice] = int(one.factions[PARTY]["power"])
+		power[choice] = FactionSystem.power_of(data, one, PARTY)
 		if choice == "meadow":
-			assert_does_not_have(FactionSystem.members_of(one.factions[PARTY]), EDGAR, "he has his meadow")
+			assert_does_not_have(one.factions[PARTY].member_ids(), EDGAR, "he has his meadow")
 	assert_lt(int(power["grant"]), int(power["meadow"]))
 	assert_lt(int(power["meadow"]), int(power["refuse"]))
 
@@ -224,11 +245,14 @@ func test_a_faction_is_saved_as_it_stands() -> void:
 	FactionSystem.found(data, s, PARTY, "petition", 75, [CORINA, "?" + QUEEN])
 	__month()
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
-	assert_eq(back.factions, s.factions)
+	var kept := back.factions[PARTY]
+	assert_eq(kept.to_dict(), __party().to_dict())
+	assert_eq(kept.members[QUEEN].hidden, true)
+	assert_eq(kept.history, __party().history)
 	assert_eq(SaveLoad.state_hash(back), SaveLoad.state_hash(s))
 	var old := s.to_dict()
 	old.erase("factions")
-	assert_eq(GameState.from_dict(old).factions, {}, "a save from before factions has none")
+	assert_eq(GameState.from_dict(old).factions.size(), 0, "a save from before factions has none")
 
 
 ## The faction at obstruction, with Corina in it openly and the Queen not.
@@ -317,7 +341,7 @@ func test_what_each_answer_to_the_obstruction_does() -> void:
 		assert_eq(bool(FactionSystem.obstructing(data, one)["Ashvale"]["lays_decrees_aside"]), choice != "officers", choice)
 		one.tick = 21
 		FactionSystem.settle_month(data, one)
-		power[choice] = int(one.factions[PARTY]["power"])
+		power[choice] = FactionSystem.power_of(data, one, PARTY)
 	assert_lt(int(power["honours"]), int(power["name_it"]))
 	assert_lt(int(power["name_it"]), int(power["officers"]))
 
@@ -332,7 +356,7 @@ func test_the_queen_chooses() -> void:
 		var events := EventSystem.new(data)
 		events.roll(one)
 		events.apply_choice(case[0], one)
-		var members: Dictionary = one.factions[PARTY]["members"]
+		var members := one.factions[PARTY].members
 		assert_eq(members.has(QUEEN), case[1], case[0])
 		one.characters[QUEEN].opinion = -100
 		one.characters[QUEEN].attributes.merge({"loyalty": 0, "ambition": 100}, true)
@@ -340,10 +364,13 @@ func test_the_queen_chooses() -> void:
 		FactionSystem.settle_month(data, one)
 		assert_eq(members.has(QUEEN), case[1], "and is not drawn in again: " + String(case[0]))
 		if case[1]:
-			assert_false(members[QUEEN]["hidden"], "the king knows")
+			assert_false(members[QUEEN].hidden, "the king knows")
 	FactionSystem.found(data, s, PARTY, "petition", 75, [CORINA])
 	assert_false(FactionSystem.leave(data, s, PARTY, DUKE, "x"), "the leader never leaves")
 	assert_false(FactionSystem.leave(data, s, PARTY, QUEEN, "x"), "nor one who is no member")
+	FactionSystem.join(s, PARTY, QUEEN, 40, "x")
+	assert_true(FactionSystem.leave(data, s, PARTY, QUEEN, "x"))
+	assert_eq(GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict()))).factions[PARTY].left, [QUEEN] as Array[String])
 
 
 ## C0-27 opens two months after the second gap, by the money or the third rider.

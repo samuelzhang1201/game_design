@@ -63,7 +63,7 @@ func test_deploy_runs_every_draft_once_as_its_real_order() -> void:
 func test_a_deployed_draft_does_not_say_it_was_set_aside() -> void:
 	session.run(&"plant_draft", [codes[0], "march", _near(codes[0])])
 	var heard: Array = []
-	var listen := func(t: String) -> void: heard.append(t)
+	var listen := func(m: Dictionary) -> void: heard.append(Words.text(session.kernel.data, session.kernel.state, m))
 	session.news_published.connect(listen)
 	session.run(&"deploy_drafts")
 	session.news_published.disconnect(listen)

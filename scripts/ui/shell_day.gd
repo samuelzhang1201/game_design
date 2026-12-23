@@ -29,7 +29,7 @@ func announce_waiting_matter() -> void:
 	__announced_event = key
 	var p := ConversationBeats.event_presenter(host.session.kernel.state, host.session.kernel.data)
 	if p != "":
-		host.session.publish_news(Words.say(host.session.kernel.data, host.session.kernel.state, "ui.shell.waits", {"name": host.session.kernel.state.characters[p].display_name}))
+		host.session.publish_news(Msg.make("ui.shell.waits", {"character": p}))
 
 
 ## The map of the current screen kept up with the state: the king's order menu
@@ -79,8 +79,8 @@ func on_day_ended(out: Dictionary) -> void:
 	# The news bar: a work's progress at each milestone,
 	# then the day's own lines.
 	announce_milestones(before, works_progress())
-	for line: String in DayNews.lines(host.session.kernel.data, host.session.kernel.state, out):
-		host.session.publish_news(line)
+	for said: Dictionary in DayNews.lines(host.session.kernel.data, host.session.kernel.state, out):
+		host.session.publish_news(said)
 	var new_ids: Array = []
 	for id in range(int(out.get("missives_from", missives_before)) + 1, host.session.kernel.state.next_missive_id + 1):
 		new_ids.append(id)
@@ -105,7 +105,7 @@ func on_day_ended(out: Dictionary) -> void:
 ## The kernel stopped the day on an error: the news bar says so (the session holds
 ## the clock until the player restarts or loads).
 func on_day_stopped(error: Variant) -> void:
-	host.session.publish_news(CampaignMessages.day_stopped(host.session.kernel.data, host.session.kernel.state, error))
+	host.session.publish_news(CampaignMessages.day_stopped(error))
 
 
 ## Every work in progress's share done: "cell|building" -> 0..1.
@@ -139,7 +139,7 @@ func announce_milestones(before: Dictionary, now: Dictionary) -> void:
 			if was < mark and is_now >= mark and is_now < 1.0:
 				var cell := int(key.get_slice("|", 0))
 				var code := key.get_slice("|", 1)
-				host.session.publish_news(Words.say(host.session.kernel.data, host.session.kernel.state, "ui.news.build_milestone",
+				host.session.publish_news(Msg.make("ui.news.build_milestone",
 					{"building": code, "manor": cell, "pct": roundi(mark * 100.0)}))
 
 
@@ -157,7 +157,7 @@ func announce_month(report: TickReport) -> void:
 				crown += float(d["delta"])
 			"lord_gold":
 				lord += float(d["delta"])
-	host.session.publish_news(Words.say(host.session.kernel.data, host.session.kernel.state, "ui.shell.month_closes", {"crown_signed": roundi(crown), "lord_signed": roundi(lord)}))
+	host.session.publish_news(Msg.make("ui.shell.month_closes", {"crown_signed": roundi(crown), "lord_signed": roundi(lord)}))
 	announce_waiting_matter()
 
 
