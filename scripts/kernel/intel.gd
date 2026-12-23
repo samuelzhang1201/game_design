@@ -11,6 +11,10 @@ static var dev_all := false
 ## The keys a
 ## manor's report may answer for its whole province.
 const PROVINCE_KEYS := ["stance", "wealth"]
+## The word for the letter a report's fact came by, by its kind; any other is "a letter".
+const REPORT_WORDS := {"spy": "intel.source.spy", "audit": "intel.source.audit", "scout": "intel.source.scout",
+	"contact": "intel.source.scout", "battle": "intel.source.battle", "king_report": "intel.source.battle",
+	"rumour": "intel.source.rumour"}
 
 
 
@@ -248,7 +252,7 @@ static func estimate(repo: DataRepository, state: GameState, subj: Dictionary, k
 	var m := _latest(repo, state, subj, key)
 	if m.is_empty():
 		return {}
-	return {"text": text_of(m["fact"]), "source": String(m["kind"]), "day": int(m["day"]),
+	return {"text": text_of(m["fact"]), "source": Msg.make(String(REPORT_WORDS.get(String(m["kind"]), "intel.source.letter"))), "day": int(m["day"]),
 		"column": String(m["column"])}
 
 
