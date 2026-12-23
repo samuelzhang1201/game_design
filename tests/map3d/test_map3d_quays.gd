@@ -71,6 +71,24 @@ func test_steps_go_down_to_a_piers_deck() -> void:
 	assert_gt(foot.size(), 0, "the steps begin at the deck")
 
 
+func test_a_flight_runs_along_the_wall_down_to_the_water() -> void:
+	var quay := __quay()
+	var gap := Map3DQuays.Gap.new()
+	gap.from = 20.0
+	gap.to = 32.0
+	quay.gaps.append(gap)
+	var treads: Dictionary[float, bool] = {}
+	for v: Vector3 in Map3DQuays.arrays([quay], Vector3.ZERO, DECK_M, true)[Mesh.ARRAY_VERTEX]:
+		if v.x > 19.9 and v.x < 32.1 and is_equal_approx(v.z, -Map3DQuays.RECESS_M):
+			treads[snappedf(v.y, 0.01)] = true
+	assert_almost_eq(float(treads.keys().min()), 5.0 + Map3DQuays.LANDING_M, 0.02, "the landing")
+	assert_gt(treads.size(), 8, "steps up to the walk")
+	var heights := treads.keys()
+	heights.sort()
+	for i in heights.size() - 1:
+		assert_lt(heights[i + 1] - heights[i], 0.45)
+
+
 func test_the_layer_builds_a_town_on_a_worker_and_dresses_it_near() -> void:
 	var ctx := Map3DContext.new(SuiteData.repo(), WORLD)
 	var code: String = ctx.repo.burgs.keys()[0]

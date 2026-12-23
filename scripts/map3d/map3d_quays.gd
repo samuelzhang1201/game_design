@@ -18,7 +18,10 @@ const BLOCK_M := 2.4  ## a coping block's length
 const POST_M := 12.0  ## from one mooring post to the next
 const FENDER_M := 6.0
 const WEED := Color(0.42, 0.5, 0.34)
-## Where a pier meets the quay, steps go down from the walk to the pier's deck.
+## The stairs: where a pier meets the quay down to its deck, and along the wall down to a landing
+## LANDING_M over the water, in a recess RECESS_M deep.
+const LANDING_M := 0.5
+const RECESS_M := 4.0
 const TREAD_M := 0.6
 const RISE_M := 0.34
 const TIMBER := Color(0.3, 0.23, 0.17)
@@ -99,27 +102,40 @@ static func __wall(s: Map3DWallMasonry.Surface, quay: Quay, deck_m: float, dress
 	var outs := __outs(quay.line)
 	var last := quay.line.size() - 1
 	var far := 0.0
-	var was_pier := false
+	var was: Gap = null
+	var was_at := quay.top - 0.08
 	for i in last:
 		var a := quay.line[i]
 		var b := quay.line[i + 1]
 		var long := a.distance_to(b)
 		var along := (b - a) / long
 		var gap := __gap_at(quay, far + long * 0.5)
-		far += long
 		var pier := gap != null and gap.pier
-		var from := __landing(quay.top, quay.water[i], deck_m) if pier else __profile(quay.top, quay.water[i])
-		var to := __landing(quay.top, quay.water[i + 1], deck_m) if pier else __profile(quay.top, quay.water[i + 1])
+		var from := __profile(quay.top, quay.water[i])
+		var to := __profile(quay.top, quay.water[i + 1])
+		var step_at := quay.top - 0.08
+		if pier:
+			from = __landing(quay.top, quay.water[i], deck_m)
+			to = __landing(quay.top, quay.water[i + 1], deck_m)
+		elif gap != null:
+			step_at = __step_at(quay, gap, far + long * 0.5)
+			from = __tread(quay.top, quay.water[i], step_at)
+			to = __tread(quay.top, quay.water[i + 1], step_at)
+		far += long
 		var o := Vector3(-along.y, 0.0, along.x)
 		for k in from.size() - 1:
 			var c: Array[Vector3] = [__at(a, outs[i], from[k]), __at(b, outs[i + 1], to[k]), __at(b, outs[i + 1], to[k + 1]), __at(a, outs[i], from[k + 1])]
 			var normal := (o * (from[k + 1].y - from[k].y) + Vector3.UP * (from[k].x - from[k + 1].x)).normalized()
-			s.face(c, normal, quay.water[i], quay.top, WEED if k < 2 else Color.WHITE, quay.water[i + 1])
+			var low := maxf(from[k].y, from[k + 1].y) < quay.water[i] + TIDE_M + 0.01
+			s.face(c, normal, quay.water[i], quay.top, WEED if low else Color.WHITE, quay.water[i + 1])
 		if dressed and gap == null:
 			__dress(s, quay, i, along, o)
-		if pier != was_pier:
+		if pier != (was != null and was.pier):
 			__cheek(s, a, outs[i], quay, i, deck_m, along if pier else -along)
-		was_pier = pier
+		if (gap != null and not pier) or (was != null and not was.pier):
+			__riser(s, a, outs[i], quay, i, was_at, step_at, along)
+		was = gap
+		was_at = step_at
 	for end in 2:  # a walk's two ends, closed down to the foot
 		var i := last * end
 		var along := (quay.line[1] - quay.line[0]) if end == 0 else (quay.line[i] - quay.line[i - 1])
@@ -141,7 +157,8 @@ static func __cut(quay: Quay) -> Quay:
 		var long := quay.line[i].distance_to(quay.line[i + 1])
 		var cuts: Array[float] = [0.0]
 		for gap in quay.gaps:
-			for u: float in [gap.from - far, gap.to - far]:
+			for at: float in __cuts(quay, gap):
+				var u := at - far
 				if u > 0.05 and u < long - 0.05:
 					cuts.append(u)
 		cuts.sort()
@@ -152,6 +169,52 @@ static func __cut(quay: Quay) -> Quay:
 	out.line.append(quay.line[-1])
 	out.water.append(quay.water[-1])
 	return out
+
+
+## Where the wall's section changes in a gap, metres along the line: its ends, and each tread's edge.
+static func __cuts(quay: Quay, gap: Gap) -> Array[float]:
+	var out: Array[float] = [gap.from, gap.to]
+	if not gap.pier:
+		for k in __treads(quay, gap):
+			out.append(gap.to - TREAD_M * (k + 1))
+	return out
+
+
+static func __treads(quay: Quay, gap: Gap) -> int:
+	return clampi(roundi((quay.top - 0.08 - __landing_at(quay, gap)) / RISE_M) - 1, 1, floori((gap.to - gap.from) / TREAD_M) - 2)
+
+
+static func __landing_at(quay: Quay, gap: Gap) -> float:
+	var far := 0.0
+	for i in quay.line.size() - 1:
+		far += quay.line[i].distance_to(quay.line[i + 1])
+		if far >= gap.from:
+			return maxf(quay.water[i], quay.water[i + 1]) + LANDING_M
+	return quay.water[-1] + LANDING_M
+
+
+## The height underfoot in a flight along the wall: the landing first, then up tread by tread.
+static func __step_at(quay: Quay, gap: Gap, far: float) -> float:
+	var treads := __treads(quay, gap)
+	var up := maxi(treads - floori((gap.to - far) / TREAD_M), 0)
+	return lerpf(__landing_at(quay, gap), quay.top - 0.08, float(up) / (treads + 1))
+
+
+## The cross-section through a flight along the wall, its tread at `at`.
+static func __tread(top: float, water: float, at: float) -> Array[Vector2]:
+	return [Vector2(BATTER_M, water - FOOT_M), Vector2(BATTER_M * 0.45, water), Vector2(BATTER_M * 0.3, minf(water + TIDE_M, at)), Vector2(0.0, at),
+		Vector2(-RECESS_M, at), Vector2(-RECESS_M, top - 0.08), Vector2(-WALK_M, top - 0.08), Vector2(-WALK_M, top - 9.0)]
+
+
+## The upright face across a flight at a point of the line, from the height `a` before it to `b` past it.
+static func __riser(s: Map3DWallMasonry.Surface, p: Vector2, out: Vector2, quay: Quay, i: int, a: float, b: float, along: Vector2) -> void:
+	var low := minf(a, b)
+	var high := maxf(a, b)
+	if high - low < 0.01:
+		return
+	var normal := Vector3(along.x, 0.0, along.y) * (1.0 if a > b else -1.0)
+	s.face([__at(p, out, Vector2(0.0, low)), __at(p, out, Vector2(-RECESS_M, low)), __at(p, out, Vector2(-RECESS_M, high)),
+		__at(p, out, Vector2(0.0, high))] as Array[Vector3], normal, quay.water[i], quay.top, WEED if high < quay.water[i] + TIDE_M else Color.WHITE)
 
 
 static func __gap_at(quay: Quay, far: float) -> Gap:

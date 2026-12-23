@@ -21,7 +21,7 @@ def water(rivers=(), sea=True, ground=5.0):
     height = np.full((60, 60), ground, np.float32)
     if sea:
         height[30:] = -5.0
-    return bake_quays.Water((-250, -250, 250, 250), height, (-300.0, -300.0), 10.0, 0.0, list(rivers), RULES["quay_ease_m"])
+    return bake_quays.Water((-250, -250, 250, 250), height, (-300.0, -300.0), 10.0, 0.0, list(rivers), RULES)
 
 
 HOUSES = [row("house", x, -40) for x in range(-100, 101, 20)]

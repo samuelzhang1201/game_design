@@ -23,7 +23,7 @@ SAMPLE_M = 5.0     # the ground behind a quay is fitted at spots this far apart
 class Water:
     """Where the water round one town lies: 1 on it, 0 on land, eased between."""
 
-    def __init__(self, box, height, corner, vertex_m, sea_y, rivers, ease_m):
+    def __init__(self, box, height, corner, vertex_m, sea_y, rivers, rules):
         self.x0, self.z0, self.sea_y = box[0], box[1], sea_y
         nx, nz = (int((box[i + 2] - box[i]) / GRID_M) + 1 for i in (0, 1))
         xs, zs = self.x0 + np.arange(nx) * GRID_M, self.z0 + np.arange(nz) * GRID_M
@@ -49,13 +49,15 @@ class Water:
                     continue
                 dx, dz = b[0] - a[0], b[1] - a[1]
                 t = np.clip(((px - a[0]) * dx + (pz - a[1]) * dz) / max(dx * dx + dz * dz, 1e-9), 0, 1)
-                d = np.hypot(px - a[0] - t * dx, pz - a[1] - t * dz) - 0.5 * (a[3] + t * (b[3] - a[3]))
+                wide = a[3] + t * (b[3] - a[3])
+                d = np.hypot(px - a[0] - t * dx, pz - a[1] - t * dz) - 0.5 * wide
+                d += np.minimum(rules["quay_river_in"] * wide, rules["quay_river_in_max_m"])
                 closer = d < near
                 near = np.where(closer, d, near)
                 self.level = np.where(closer & (d < 30.0) & ~wet, a[2] + t * (b[2] - a[2]), self.level)
         soft = (wet | (near <= 0.0)).astype(float)
         self.wet = soft > 0.5
-        r = max(int(round(ease_m / GRID_M)), 1)
+        r = max(int(round(rules["quay_ease_m"] / GRID_M)), 1)
         kernel = np.ones(2 * r + 1) / (2 * r + 1)
         for _ in range(2):
             for axis in (0, 1):
@@ -209,7 +211,7 @@ def town_water(rows, height, corner, vertex_m, rivers, rules):
     xs, zs = [r["x_m"] for r in rows], [r["z_m"] for r in rows]
     box = (min(xs) - 160, min(zs) - 160, max(xs) + 160, max(zs) + 160)
     wide = [r for r in rivers if max(p[3] for p in r["points"]) >= rules["quay_river_m"]]
-    return Water(box, height, corner, vertex_m, rules["sea_y_m"], wide, rules["quay_ease_m"])
+    return Water(box, height, corner, vertex_m, rules["sea_y_m"], wide, rules)
 
 
 def beside(points, stages):
@@ -272,7 +274,7 @@ def raise_ground(height, corner, vertex_m, stages, water, rules):
     aim = np.where(here & (d >= WALK_M - 1.0), (top - 0.12) * (1.0 - t) + own * t, own)
     under = here & (d >= 0.0) & (d < WALK_M - 1.0)
     front = here & (d < 0.0) & ((d > -3.0) | (wet & (d > -20.0)))
-    aim = np.where(under, top - 0.6, np.where(front, level - 1.0, aim))
+    aim = np.where(under, top - 0.6, np.where(front, level - 2.0, aim))
     # a spot under the walk or before the face has only to stay low enough
     weight = np.where(under, 4.0, np.where(front, 12.0, np.where(here, 1.0, 0.4)))
     weight = np.where(wet & ~front, 0.1, weight)

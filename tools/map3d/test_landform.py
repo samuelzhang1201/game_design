@@ -124,14 +124,21 @@ def test_erosion_leaves_low_ground_the_sea_and_a_river_alone():
 
 
 def test_dry_land_stands_over_the_water_and_leaves_the_bed():
-    rules = {"sea_y_m": 5.0, "bank_over_sea_m": 1.5, "river_bank_over_m": 0.6, "river_bank_dry_m": 6.0}
-    height = np.full((20, 40), 4.0, np.float32)
-    height[:, 30:] = -8.0
-    inland = np.zeros(height.shape, bool)
-    inland[:, :28] = True
-    line = np.stack([np.arange(0.0, 28.0), np.full(28, 10.0), np.linspace(9.0, 5.2, 28), np.full(28, 12.0)], 1)
-    landform.dry_land(height, inland, line, rules)
-    assert (height[10, :28] == 4.0).all()           # the bed
-    assert abs(height[11, 2] - (line[2, 2] + 0.6)) < 0.3   # beside it, over its water
-    assert (height[2, :28] == 6.5).all()            # far from it, over the sea
-    assert (height[:, 28:30] == 4.0).all() and (height[:, 30:] == -8.0).all()
+    rules = {"sea_y_m": 5.0, "bank_over_sea_m": 1.5, "river_bank_over_m": 1.0, "river_bank_rise": 0.07}
+    for half in (12.0, 90.0):
+        height = np.full((40, 40), 2.0, np.float32)
+        height[:, 30:] = -8.0
+        inland = np.zeros(height.shape, bool)
+        inland[:, :28] = True
+        line = np.stack([np.arange(0.0, 28.0), np.full(28, 20.0), np.linspace(9.0, 5.2, 28), np.full(28, half)], 1)
+        landform.dry_land(height, inland, line, rules)
+        edge = half / 20.0
+        for y in range(40):
+            off = (abs(y - 20) - edge) * 20.0
+            if off <= -20.0:
+                assert (height[y, 2:26] == 2.0).all()    # the bed
+            elif off < 0.0:
+                assert (height[y, 2:26] < line[2:26, 2]).all()   # under the water to its edge
+            elif off > 15.0:
+                assert (height[y, 2:26] > 5.99).all() and (off > 40.0 or (height[y, 2:26] > line[2:26, 2] + 0.9).all())
+        assert (height[:, 28:30] == 2.0).all() and (height[:, 30:] == -8.0).all()
