@@ -12,13 +12,15 @@ Every piece is laid as a closed solid (`Mason.solid`), and the pieces stand in o
 that lie against a wall or inside it are then left out (`onto`). A wall is a skin of masonry round its
 openings (`pierced`) over a core set back behind it, so that a window, a door and a belfry's louvres
 lie deep in the wall. Each file holds its church four times, each time with less on
-it: its four levels of detail (palaces/hand_house.py). Three kinds of surface, bound in
-scenes/models/buildings/<type>.tscn:
+it: its four levels of detail (palaces/hand_house.py). The kinds of surface, bound in
+scenes/models/buildings/<type>.tscn, their pictures in assets/3D/buildings/church_kit/ drawn here too:
 
-  * wall: the town wall's ashlar, laid by the metre as the mason lays it;
+  * wall: the plain walls, laid by the metre: ashlar, or rubble on the two village churches. Its vertex
+    colour's fourth number is the height of the ledge over it (`under`), which the rain runs down from;
+  * dressed: on the village churches the ashlar of buttresses, arches and mouldings;
   * roof: the merchants' atlas (assets/3D/buildings/town_kit/), its slates or tiles for the roofs and
     its boards for doors, louvres and the bell's beam;
-  * window: coloured glass, by the metre; each window's vertex colour is its own number.
+  * window: coloured glass; its vertex colour is the number that it is lit by at night.
 """
 import contextlib
 import csv
@@ -39,7 +41,11 @@ from hand_house import near, of  # noqa: E402
 
 FOOT = -22.0                 # the footing's bottom, under the steepest plot
 DEEP = 0.95                  # how deep a window lies in its wall
-bp.TILE_M["tile"] = 8.0      # the clay tiles, a surface of the mason's beside his own
+LEDGE_M = 100.0              # the height that a vertex colour's fourth number stands for at 1 (house_surface.gdshader)
+RING = 0.5                   # how wide the wedge stones round an opening are
+NAVE, DARK = 41, 0           # the number a church's windows are lit by together; the one that is never lit
+SLATE = (0.645, 0.515, 0.371)   # the merchants' slates to the town hall's quiet grey (linear)
+bp.TILE_M.update(tile=8.0, stone=8.0, rubble=6.5)      # clay tiles and rubble are surfaces beside the mason's own
 
 
 class Hole:
@@ -47,9 +53,9 @@ class Hole:
     between under a pointed head; without a spring a round one about `sill`. What stands in it:
     `glass` in so many `lights`, `louvre`, `door`, or nothing (`open`)."""
 
-    def __init__(self, u, sill, spring, half, fill="glass", lights=1, splay=0.45, hood=True):
+    def __init__(self, u, sill, spring, half, fill="glass", lights=1, splay=0.45, hood=True, lamp=NAVE):
         self.u, self.sill, self.spring, self.half = u, sill, spring, half
-        self.fill, self.lights, self.splay, self.hood = fill, lights, splay, hood
+        self.fill, self.lights, self.splay, self.hood, self.lamp = fill, lights, splay, hood, lamp
 
     def head(self, grow=0.0):
         """Its upper edge from left to right, `grow` larger all round."""
@@ -79,6 +85,59 @@ def onto(m, f, least=-0.95):
         stay = [k for k in range(at, len(o["p"]), 3) if float(np.dot(o["n"][k], f.out)) > least]
         for key in o:
             o[key][at:] = [row for k in stay for row in o[key][k:k + 3]]
+
+
+def strip(m, near_line, far_line, toward, surface="stone", shade=1.0, at=0.0):
+    """A band of stones between two lines in space, seen from `toward`: their joints run across it, as
+    the wedge stones of an arch do."""
+    o, tile, run = m.out[surface], bp.TILE_M[surface], at
+    for a, b, c, d in zip(near_line, near_line[1:], far_line[1:], far_line):
+        step, wide = float(np.linalg.norm(b + c - a - d)) / 2, float(np.linalg.norm(d - a))
+        quad, laid = [a, b, c, d], [(at, run), (at, run + step), (at + wide, run + step), (at + wide, run)]
+        normal = bp.newell(quad)
+        if normal is None:
+            continue
+        if np.dot(normal, toward) < 0.0:
+            quad, laid, normal = quad[::-1], laid[::-1], -normal
+        for k in ((0, 1, 2), (0, 2, 3)):
+            o["p"] += [list(quad[i]) for i in k]
+            o["n"] += [list(normal)] * 3
+            o["uv"] += [[laid[i][0] / tile, laid[i][1] / tile] for i in k]
+            o["c"] += [[shade, shade, shade, 1.0]] * 3
+        run += step
+
+
+def surround(m, f, hole):
+    """The dressed stones round an opening: the arch's ring, on rubble down to the sill too."""
+    out = hole.splay
+    if hole.spring is None:
+        lines = [hole.outline(g) + hole.outline(g)[:1] for g in (out, out + RING)]
+    else:
+        lines = [hole.head(g) for g in (out, out + RING)]
+        if m.body != "stone":
+            lines = [[(line[0][0], hole.sill - 0.1)] + line + [(line[-1][0], hole.sill - 0.1)] for line in lines]
+    strip(m, *[[f.p(u, y, 0.03) for u, y in line] for line in lines], f.out, shade=1.05, at=abs(hole.u) % 5.0)
+
+
+@contextlib.contextmanager
+def plain(m, f, ledge):
+    """What is laid in here lies in the wall `f`: its flat face is of the church's own walling, and
+    remembers the height of the ledge over it (none: no rain runs down it)."""
+    o = m.out["stone"]
+    before = len(o["p"])
+    yield
+    to = m.out[m.body]
+    kept = {key: o[key][:before] for key in o}
+    for k in range(before, len(o["p"]), 3):
+        flat = float(np.dot(o["n"][k], f.out)) > 0.99
+        for key in o:
+            rows = o[key][k:k + 3]
+            if flat and key == "uv":
+                rows = [[v * bp.TILE_M["stone"] / bp.TILE_M[m.body] for v in row] for row in rows]
+            if flat and key == "c" and ledge is not None:
+                rows = [row[:3] + [min(ledge / LEDGE_M, 0.98)] for row in rows]
+            (to if flat and to is not o else kept)[key].extend(rows)
+    o.update(kept)
 
 
 def on_wall(build):
@@ -201,7 +260,7 @@ def tracery(m, g, hole):
 def louvres(m, g, hole):
     """Sloping boards one over another, open between them."""
     top = hole.head()[len(hole.head()) // 2][1]
-    count = max(3, round((top - hole.sill) / of(0.95, 1.5, 1, 1)))
+    count = max(3, round((top - hole.sill) / of(1.15, 1.7, 1, 1)))
     step = (top - hole.sill) / count
     edge = hole.head()
     left = [(p[1], hole.u - p[0]) for p in edge[:len(edge) // 2 + 1]]
@@ -223,12 +282,12 @@ def filled(m, f, hole, deep):
     lit = lit if surface == "glass" else None
     if not near(1):
         if surface and hole.half > of(0, 0, 0.35, 0.6):
-            shade = hh.lamp(f.p(hole.u, hole.sill, 0.0)) if surface == "glass" else 0.8
+            shade = (hole.lamp + 0.5) / 255.0 if surface == "glass" else 0.8
             sheet(m, f, hole.outline(0.1), 0.05, surface, shade, lit)
         return
     g = moved(f, -deep)
     if hole.fill == "glass":
-        sheet(m, g, hole.outline(0.12), 0.06, "glass", hh.lamp(f.p(hole.u, hole.sill, 0.0)), lit)
+        sheet(m, g, hole.outline(0.12), 0.06, "glass", (hole.lamp + 0.5) / 255.0, lit)
         tracery(m, g, hole)
     elif hole.fill == "louvre":
         louvres(m, g, hole)
@@ -249,24 +308,31 @@ def pierced(m, f, u0, u1, y0, top, holes=(), deep=DEEP, shade=1.0, back=None, wh
     if not near(1):
         return
     with contextlib.nullcontext() if whole else onto(m, f, 0.01):
-        __skin(m, f, u0, u1, y0, line, holes, deep, shade)
+        __skin(m, f, u0, u1, y0, line, holes, deep, shade, whole)
     for hole in holes:
         out = hole.half + hole.splay
+        if hole.hood and hole.fill != "door":
+            surround(m, f, hole)
         if hole.hood and near(0):
             if hole.spring is None:
-                ring(m, f, hole.u, hole.sill, out + 0.05, out + 0.4, -0.2, 0.24, 24)
+                ring(m, f, hole.u, hole.sill, out + RING, out + RING + 0.32, -0.2, 0.24, 24)
             else:
-                band(m, f, [(hole.u - out - 0.05, hole.spring - 0.6)] + hole.head(hole.splay + 0.05) + [(hole.u + out + 0.05, hole.spring - 0.6)], 0.36, -0.05, 0.26, shade=1.05, square=False)
+                band(m, f, [(hole.u - out - RING, hole.spring - 0.6)] + hole.head(hole.splay + RING) + [(hole.u + out + RING, hole.spring - 0.6)], 0.32, -0.05, 0.26, shade=1.05, square=False)
 
 
-def __skin(m, f, u0, u1, y0, line, holes, deep, shade):
+def __skin(m, f, u0, u1, y0, line, holes, deep, shade, whole):
     high = lambda u: along(line, u)
+    level = line[0][1] if max(y for _, y in line) - min(y for _, y in line) < 0.01 else None
+
+    def lay(rings, ledge=level):
+        with plain(m, f, ledge):
+            m.solid("stone", rings, shade=shade)
 
     def post(left, right):                                   # each (at the back, at the front)
         cuts = [left] + [(u, u) for u, _ in line if max(left) + 1e-6 < u < min(right) - 1e-6] + [right]
         for a, b in zip(cuts, cuts[1:]):
             if min(b[0] - a[0], b[1] - a[1]) > 0.004:
-                m.solid("stone", [[f.p(u[0], y0, -deep), f.p(u[1], y0, 0.0), f.p(u[1], high(u[1]), 0.0), f.p(u[0], high(u[0]), -deep)] for u in (a, b)], shade=shade)
+                lay([[f.p(u[0], y0, -deep), f.p(u[1], y0, 0.0), f.p(u[1], high(u[1]), 0.0), f.p(u[0], high(u[0]), -deep)] for u in (a, b)])
 
     edge = (u0, u0)
     for hole in sorted(holes, key=lambda h: h.u):
@@ -274,22 +340,25 @@ def __skin(m, f, u0, u1, y0, line, holes, deep, shade):
         post(edge, (hole.u - hole.half, hole.u - out))
         edge = (hole.u + hole.half, hole.u + out)
         inner, outer = hole.head(), hole.head(hole.splay)
-        m.solid("stone", [[f.p(*a, -deep), f.p(*b, 0.0), f.p(b[0], high(b[0]), 0.0), f.p(a[0], high(a[0]), -deep)] for a, b in zip(inner, outer)], shade=shade)
+        flat = -deep if whole else 0.0                       # a skin's own arch is a strip: its joints run across it
+        lay([[f.p(*(a if whole else b), flat), f.p(*b, 0.0), f.p(b[0], high(b[0]), 0.0), f.p(a[0], high(a[0]), -deep)] for a, b in zip(inner, outer)])
+        if not whole:
+            strip(m, [f.p(*b, 0.0) for b in outer], [f.p(*a, -deep) for a in inner], f.out, shade=shade)
         if hole.spring is None:
             low = lambda p: (p[0], 2 * hole.sill - p[1])
-            m.solid("stone", [[f.p(a[0], y0, -deep), f.p(b[0], y0, 0.0), f.p(*low(b), 0.0), f.p(*low(a), -deep)] for a, b in zip(inner, outer)], shade=shade)
+            lay([[f.p(a[0], y0, -deep), f.p(b[0], y0, 0.0), f.p(*low(b), 0.0), f.p(*low(a), -deep)] for a, b in zip(inner, outer)], low(outer[len(outer) // 2])[1])
         elif hole.sill > y0 + 0.1:                           # the wall under it, its sill sloping out
             fall = 0.03 if hole.fill in ("door", "open") else min(0.55, hole.splay * 1.2)
-            m.solid("stone", [[f.p(u, y0, -deep), f.p(u, y0, 0.0), f.p(u, hole.sill - fall, 0.0), f.p(u, hole.sill, -deep)] for u in (hole.u - out, hole.u + out)], shade=shade)
+            lay([[f.p(u, y0, -deep), f.p(u, y0, 0.0), f.p(u, hole.sill - fall, 0.0), f.p(u, hole.sill, -deep)] for u in (hole.u - out, hole.u + out)], hole.sill - fall)
     post(edge, (u1, u1))
 
 
-def block(m, x0, x1, z0, z1, y0, y1, inset=(0.0, 0.0, 0.0, 0.0), surface="stone", shade=1.0):
+def block(m, x0, x1, z0, z1, y0, y1, inset=(0.0, 0.0, 0.0, 0.0), surface=None, shade=1.0):
     """A plain block: the core behind a building's skins, set back by `inset` (-x, +x, -z, +z) where a
     skin stands before it."""
     if near(1):
         x0, x1, z0, z1 = x0 + inset[0], x1 - inset[1], z0 + inset[2], z1 - inset[3]
-    m.solid(surface, [[(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)] for y in (y0, y1)], shade=shade)
+    m.solid(surface or m.body, [[(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)] for y in (y0, y1)], shade=shade)
 
 
 @on_wall
@@ -313,7 +382,7 @@ def eaves(m, f, u0, u1, y, out=0.5):
     if near(1):
         f.box(m, u0, u1, y - 0.5, y + 0.1, -0.3, out, shade=1.04)
     if near(0):
-        count = max(2, round((u1 - u0) / (2.9 if y > 25.0 else 2.2 if y > 14.0 else 1.7)))
+        count = max(2, round((u1 - u0) / (3.3 if y > 25.0 else 2.2 if y > 14.0 else 1.7)))
         for i in range(count):
             at = u0 + (u1 - u0) * (i + 0.5) / count
             f.box(m, at - 0.2, at + 0.2, y - 1.05, y - 0.45, -0.2, out * 0.75, shade=0.96)
@@ -344,7 +413,7 @@ def spike(m, x, z, half, y0, y1):
         bp.pinnacle(m, x, z, half, y0, y1)
     else:
         neck = y0 + (y1 - y0) * 0.45
-        block(m, x - half, x + half, z - half, z + half, y0, neck)
+        block(m, x - half, x + half, z - half, z + half, y0, neck, surface="stone")
         bp.pyramid(m, x, z, half * 1.1, neck, y1)
 
 
@@ -430,7 +499,7 @@ def hall(m, x0, x1, z0, z1, eave, ridge, axis, skins=(1, 1, 1, 1), surface="slat
     f = Face((x0 + x1) / 2, z1, "+z") if axis == "z" else Face(x1, (z0 + z1) / 2, "+x")
     long, w = (z1 - z0, (x1 - x0) / 2) if axis == "z" else (x1 - x0, (z1 - z0) / 2)
     back, front = (inset[2], inset[3]) if axis == "z" else (inset[0], inset[1])
-    prism(m, f, [(-w, eave), (w, eave), (0.0, ridge)], -long + back, -front)
+    prism(m, f, [(-w, eave), (w, eave), (0.0, ridge)], -long + back, -front, m.body)
     if roof:
         saddle(m, f, long, w, eave, ridge, surface)
 
@@ -520,11 +589,12 @@ def door_steps(m, f, u, half, count=2, reach=1.1):
 
 def chapel(m):
     """One room under slates, three narrow windows a side, a bell in a cote on the front gable."""
+    m.body = "rubble"
     w, l, eave, ridge = 7.2, 13.6, 9.4, 19.4
     hall(m, -w, w, -l, l, eave, ridge, "z")
     for s, out in ((-1, "-x"), (1, "+x")):
         f = Face(s * w, 0.0, out)
-        pierced(m, f, -l, l, FOOT, eave, [Hole(u, 3.3, 6.0, 0.85, splay=0.55) for u in (-9.0, 0.0, 9.0)])
+        pierced(m, f, -l, l, FOOT, eave, [Hole(u, 2.9, 5.3, 0.85) for u in (-9.0, 0.0, 9.0)])
         plinth(m, f, -l, l)
         eaves(m, f, -l + 0.6, l - 0.6, eave)
         for u in (-l + 0.75, -4.5, 4.5, l - 0.75):
@@ -571,6 +641,18 @@ def chapel(m):
     cross(m, f, peak + 0.2, 28.36, -thick / 2)
 
 
+def quoins(m, x, z, sx, sz, y0, y1):
+    """The dressed stones up a corner, long and short by turns."""
+    if not near(1):
+        return
+    count = round((y1 - y0) / 0.8)
+    for i in range(count):
+        a, b = ((1.25, 0.7), (0.7, 1.25))[i % 2]
+        y = y0 + (y1 - y0) * i / count
+        xs, zs = sorted((x + sx * 0.05, x - sx * a)), sorted((z + sz * 0.05, z - sz * b))
+        m.solid("stone", [[(xs[0], v, zs[0]), (xs[1], v, zs[0]), (xs[1], v, zs[1]), (xs[0], v, zs[1])] for v in (y, y + (y1 - y0) / count)], shade=1.03)
+
+
 def square_tower(m, x, z, h, stages, top, deep=1.2, reach=1.3, feet=("+x", "-x", "+z", "-z"), half=0.95, steps=3, high=None):
     """A tower `h` to either side of its middle. `stages`: from the ground up, (where it ends, {face:
     openings}, whether the stage is hollow). Buttresses stand in pairs at its corners on `feet`."""
@@ -595,6 +677,7 @@ def square_tower(m, x, z, h, stages, top, deep=1.2, reach=1.3, feet=("+x", "-x",
 def church(m):
     """A village church: one roof over nave and aisles, a lower chancel, a tower at the front under a
     cap of slates, a porch on one side and a vestry on the other."""
+    m.body = "rubble"
     w, z0, z1 = 13.6, -12.6, 17.2
     knee, eave, ridge = (7.4, 17.0), 10.2, 27.4
     line = [(-w, eave), (-knee[0], knee[1]), (0.0, ridge), (knee[0], knee[1]), (w, eave)]
@@ -602,7 +685,7 @@ def church(m):
     long = z1 - z0
     block(m, -w, w, z0, z1, FOOT, eave, (DEEP,) * 4)
     inner = DEEP if near(1) else 0.0
-    prism(m, front, line, -long + inner, -inner)
+    prism(m, front, line, -long + inner, -inner, m.body)
     fall = (knee[1] - eave) / (w - knee[0])
     for s in (-1, 1):
         slope(m, front, long, (s * (knee[0] + 0.12), knee[1] + 0.35), (0.0, ridge + 0.45), "tile", ends=0.3)
@@ -615,7 +698,7 @@ def church(m):
     for s, out in ((-1, "-x"), (1, "+x")):
         f = Face(s * w, 0.0, out)
         shut = 1 if s > 0 else 3                              # the bay the porch or the vestry stands before
-        holes = [Hole(-s * z, 3.6, 6.4, 1.3, lights=2) for i, z in enumerate(bays) if i != shut]
+        holes = [Hole(-s * z, 3.0, 5.5, 1.3, lights=2) for i, z in enumerate(bays) if i != shut]
         if s > 0:
             holes.append(Hole(-s * bays[1], 0.5, 3.3, 1.25, "door"))
         low, high = sorted((-s * z0, -s * z1))
@@ -635,7 +718,7 @@ def church(m):
     for s, out in ((-1, "-x"), (1, "+x")):
         f = Face(s * cw, (c0 + z0) / 2, out)
         h = (z0 - c0) / 2
-        pierced(m, f, -h, h, FOOT, ceave, [Hole(u, 3.8, 6.6, 1.15, lights=2) for u in (-3.9, 3.9)])
+        pierced(m, f, -h, h, FOOT, ceave, [Hole(u, 3.2, 5.7, 1.15, lights=2) for u in (-3.9, 3.9)])
         plinth(m, f, -h, h)
         eaves(m, f, -h + 0.5, h - 0.5, ceave)
         for u in (0.0, s * (h - 0.75)):
@@ -649,11 +732,14 @@ def church(m):
     cross(m, f, cridge + 0.6, cridge + 2.8, -0.4)
     # the tower
     h, z, top = 6.2, 22.4, 34.0
-    pair = lambda: [Hole(u, 27.8, 30.6, 1.05, "louvre", splay=0.3) for u in (-2.1, 2.1)]
-    slit = lambda y: [Hole(0.0, y, y + 1.9, 0.45, splay=0.4, hood=False)]
+    pair = lambda: [Hole(u, 26.9, 29.7, 1.0, "louvre", splay=0.3) for u in (-2.25, 2.25)]
+    slit = lambda y, lamp=DARK: [Hole(0.0, y, y + 1.9, 0.45, splay=0.4, hood=False, lamp=lamp)]
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            quoins(m, sx * h, z + sz * h, sx, sz, 20.0 if sz > 0 else 11.0, top - 0.6)
     faces = square_tower(m, 0.0, z, h, [
         (13.0, {"+z": [Hole(0.0, 0.5, 4.0, 1.6, "door", splay=1.0)]}, False),
-        (25.6, {"+z": [Hole(0.0, 15.6, 18.6, 1.4, lights=2)], "+x": slit(18.6), "-x": slit(18.6)}, False),
+        (25.6, {"+z": [Hole(0.0, 15.6, 18.6, 1.4, lights=2, lamp=DARK)], "+x": slit(18.6, 97), "-x": slit(18.6)}, False),
         (top, {k: pair() for k in ("+x", "-x", "+z", "-z")}, True)], top, reach=1.35, feet=("+x", "-x", "+z"), high=21.0)
     portal(m, faces["+z"], 0.0, 1.6, 4.0, 1.2, 2)
     door_steps(m, faces["+z"], 0.0, 2.4)
@@ -744,17 +830,17 @@ def church_b(m):
     """A town church: a nave with a clerestory over its aisles, a tower with a spire on one side of
     the front, a choir with a rounded end."""
     cx, w, aisle, z0, z1 = 1.35, 7.8, 15.6, -15.6, 27.4
-    low, lean, eave, ridge = 10.4, 16.2, 23.4, 33.6
+    low, lean, eave, ridge = 10.4, 16.0, 24.2, 34.2
     basilica(m, cx, z0, z1, w, aisle, low, lean, eave, ridge, 5, "tile",
-        lambda u: Hole(u, 3.6, 6.4, 1.5, lights=2), lambda u: Hole(u, 18.2, 20.0, 1.3, lights=2), 1.8, skip=((-1, 0),))
+        lambda u: Hole(u, 3.0, 5.4, 1.45, lights=2), lambda u: Hole(u, 17.6, 19.8, 1.25, lights=2), 1.8, skip=((-1, 0),))
     front, back = Face(cx, z1, "+z"), Face(cx, z0, "-z")
-    gable(m, front, w, eave, ridge, [(10.6, [Hole(0.0, 0.5, 4.6, 1.9, "door", splay=1.5)]), (25.0, [Hole(0.0, 12.0, 17.4, 3.3, lights=4, splay=0.6)]),
-        (None, [Hole(0.0, 27.6, None, 1.3)])])
+    gable(m, front, w, eave, ridge, [(10.6, [Hole(0.0, 0.5, 4.6, 1.9, "door", splay=1.5)]), (25.4, [Hole(0.0, 12.0, 17.4, 3.3, lights=4, splay=0.6)]),
+        (None, [Hole(0.0, 28.3, None, 1.2)])])
     gable(m, back, w, eave, ridge, [(None, [])])
     portal(m, front, 0.0, 1.9, 4.6, DEEP, 3)
     door_steps(m, front, 0.0, 3.2, 3, 2.0)
     course(m, front, -w, w, 11.0)
-    course(m, front, -w, w, 24.6)
+    course(m, front, -w, w, 25.4)
     for u0, u1 in ((-w, -3.7), (3.7, w)):
         plinth(m, front, u0, u1)
     for s in (-1, 1):
@@ -786,11 +872,11 @@ def church_b(m):
     apse(m, cx, end, cw, ceave, cridge, "tile", tall, 2.0)
     # the tower
     h, x, z, top = 5.75, -11.75, 23.0, 35.0
-    pair = lambda: [Hole(u, 26.6, 31.2, 0.95, "louvre", splay=0.3) for u in (-2.0, 2.0)]
-    slit = lambda y: [Hole(0.0, y, y + 2.2, 0.45, splay=0.4, hood=False)]
+    pair = lambda: [Hole(u, 26.0, 30.2, 0.95, "louvre", splay=0.3) for u in (-2.0, 2.0)]
+    slit = lambda y, lamp=DARK: [Hole(0.0, y, y + 2.2, 0.45, splay=0.4, hood=False, lamp=lamp)]
     faces = square_tower(m, x, z, h, [
-        (12.6, {"+z": [Hole(0.0, 4.2, 7.6, 1.3, lights=2)], "-x": [Hole(0.0, 4.2, 7.6, 1.3, lights=2)]}, False),
-        (24.4, {"+z": slit(17.0), "-x": slit(17.0), "-z": slit(19.0)}, False),
+        (12.6, {"+z": [Hole(0.0, 4.2, 7.6, 1.3, lights=2, lamp=DARK)], "-x": [Hole(0.0, 4.2, 7.6, 1.3, lights=2, lamp=DARK)]}, False),
+        (24.4, {"+z": slit(17.0, 97), "-x": slit(17.0), "-z": slit(19.0)}, False),
         (top, {k: pair() for k in ("+x", "-x", "+z", "-z")}, True)], top, reach=1.25, feet=("-x", "+z"), high=23.0)
     for side, f in faces.items():
         if side in ("-x", "+z"):
@@ -805,8 +891,8 @@ def church_tower(m):
     nave held by flying buttresses, transepts, a choir with a rounded end."""
     w, aisle, z0, z1 = 8.4, 16.2, -3.0, 26.0
     low, lean, eave, ridge = 12.4, 18.8, 30.0, 42.4
-    wide = lambda u: Hole(u, 4.2, 8.0, 1.75, lights=2)
-    clear = lambda u: Hole(u, 21.4, 25.4, 1.6, lights=2)
+    wide = lambda u: Hole(u, 3.6, 6.9, 1.7, lights=2)
+    clear = lambda u: Hole(u, 20.8, 24.4, 1.55, lights=2)
     basilica(m, 0.0, z0, z1, w, aisle, low, lean, eave, ridge, 4, "slate", wide, clear, 2.3, 6.5, fly=True)
     front = Face(0.0, z1, "+z")
     gable(m, front, w, eave, ridge, [(None, [])])
@@ -840,7 +926,7 @@ def church_tower(m):
             pierced(m, g, -h, h, FOOT, eave, [Hole(0.0, 17.0, 23.6, 1.2, lights=2)])
             plinth(m, g, -h, h)
             up = Face(s * (w + aisle) / 2, z, side)
-            pierced(m, up, -(aisle - w) / 2, (aisle - w) / 2, low, eave, [Hole(0.0, 21.4, 25.4, 1.4, lights=2)])
+            pierced(m, up, -(aisle - w) / 2, (aisle - w) / 2, low, eave, [Hole(0.0, 20.8, 24.6, 1.35, lights=2)])
             eaves(m, Face(s * (w + reach) / 2, z, side), -(reach - w) / 2, (reach - w) / 2 - 0.3, eave)
     # the choir and its aisles
     cw, end = 7.6, -34.4
@@ -863,9 +949,9 @@ def church_tower(m):
     # the tower
     h, z, top = 8.2, 33.6, 60.0
     faces = square_tower(m, 0.0, z, h, [
-        (15.4, {"+z": [Hole(0.0, 0.5, 6.0, 2.4, "door", splay=2.4)], "+x": [Hole(0.0, 5.0, 9.6, 1.6, lights=2)], "-x": [Hole(0.0, 5.0, 9.6, 1.6, lights=2)]}, False),
-        (31.6, {"+z": [Hole(0.0, 23.4, None, 5.0, splay=0.7)], "+x": [Hole(0.0, 19.0, 25.0, 1.6, lights=2)], "-x": [Hole(0.0, 19.0, 25.0, 1.6, lights=2)]}, False),
-        (44.0, {k: [Hole(u, 34.4, 39.6, 0.9, splay=0.5) for u in us] for k, us in (("+z", (-3.4, 0.0, 3.4)), ("+x", (-2.4, 2.4)), ("-x", (-2.4, 2.4)))}, False),
+        (15.4, {"+z": [Hole(0.0, 0.5, 6.0, 2.4, "door", splay=2.4)], "+x": [Hole(0.0, 5.0, 9.6, 1.6, lights=2, lamp=DARK)], "-x": [Hole(0.0, 5.0, 9.6, 1.6, lights=2, lamp=DARK)]}, False),
+        (31.6, {"+z": [Hole(0.0, 23.4, None, 5.0, splay=0.7)], "+x": [Hole(0.0, 19.0, 25.0, 1.6, lights=2, lamp=DARK)], "-x": [Hole(0.0, 19.0, 25.0, 1.6, lights=2, lamp=DARK)]}, False),
+        (44.0, {k: [Hole(u, 34.4, 39.6, 0.85, splay=0.4, lamp=DARK) for u in us] for k, us in (("+z", (-3.5, 0.0, 3.5)), ("+x", (-2.4, 2.4)), ("-x", (-2.4, 2.4)))}, False),
         (top, {k: [Hole(u, 46.6, 54.4, 1.45, "louvre", splay=0.45) for u in (-2.9, 2.9)] for k in ("+x", "-x", "+z", "-z")}, True)],
         top, deep=1.6, reach=2.0, feet=("+x", "-x", "+z"), half=1.3, steps=4, high=50.0)
     f = faces["+z"]
@@ -905,7 +991,69 @@ def church_tower(m):
     finial(m, 0.0, z, 89.6, 92.57)
 
 
-def picture():
+KIT = os.path.join(bp.OUT, "church_kit")
+
+
+def save(name, picture):
+    os.makedirs(KIT, exist_ok=True)
+    Image.fromarray(np.clip(picture, 0, 255).astype(np.uint8)).save(os.path.join(KIT, name), quality=90)
+
+
+def ashlar():
+    """A wall of ten courses: the stones of the town walls' ashlar (assets/3D/buildings/town_wall/), each
+    drawn by lot, some turned over, no two of one tone, so that a wall has eighty stones before it
+    repeats. It tiles."""
+    n, courses = 2048, 10
+    rng = np.random.default_rng(5)
+    source = [Image.open(os.path.join(bp.OUT, "town_wall", name)).convert("RGB") for name in ("ashlar.jpg", "ashlar_nrm.jpg")]
+    size = source[0].size[0]
+    # where the source's courses begin and, in each, where its stones do, in parts of the picture
+    rows = (0.0, 0.2035, 0.4045, 0.6115, 0.8085, 1.0)
+    joints = ((0.1385, 0.473, 0.777), (0.040, 0.280, 0.665, 0.842), (0.018, 0.376, 0.574), (0.310, 0.750, 0.950), (0.004, 0.182, 0.516, 0.644))
+    stones = [(row, a, b) for row, at in enumerate(joints) for a, b in zip(at, at[1:] + (at[0] + 1.0,)) if b - a > 0.15]
+    wide = [np.concatenate((np.asarray(p), np.asarray(p)), axis=1) for p in source]     # so that a stone may run over the edge
+    out = [np.zeros((n, n, 3)), np.zeros((n, n, 3))]
+    edges = np.round(np.linspace(0, n, courses + 1)).astype(int)
+    last = None
+    for course in range(courses):
+        y0, y1 = edges[course], edges[course + 1]
+        picked, length = [], 0.0
+        while length < 0.93:
+            stone = stones[rng.integers(len(stones))]
+            if stone == last:
+                continue
+            last = stone
+            width = (stone[2] - stone[1]) * rng.uniform(0.9, 1.12) * 0.5
+            picked.append((stone, width))
+            length += width
+        shift = int(rng.integers(n))
+        at = np.round(np.cumsum([0.0] + [w for _, w in picked]) / length * n).astype(int)
+        for (stone, _), x0, x1 in zip(picked, at, at[1:]):
+            row, a, b = stone
+            turned = rng.random() < 0.5
+            tone = rng.uniform(0.86, 1.13) * np.array([rng.uniform(0.985, 1.015), 1.0, rng.uniform(0.97, 1.03)])
+            for k, picture in enumerate(wide):
+                cut = Image.fromarray(picture[round(rows[row] * size):round(rows[row + 1] * size), round(a * size):round(b * size)]).resize((x1 - x0, y1 - y0), Image.LANCZOS)
+                piece = np.asarray(cut).astype(float)
+                if turned:
+                    piece = piece[:, ::-1]
+                    if k:                                    # a normal map turned over leans the other way
+                        piece = np.concatenate((255.0 - piece[..., :1], piece[..., 1:]), axis=2)
+                out[k][y0:y1, (np.arange(x0, x1) + shift) % n] = piece if k else piece * tone
+    grey = out[0].mean(2, keepdims=True)
+    save("church_ashlar.jpg", grey + (out[0] - grey) * 0.7)
+    save("church_ashlar_nrm.jpg", out[1])
+
+
+def rubble():
+    """The town walls' rubble without its rust, whose spots would be counted from afar."""
+    stone = np.asarray(Image.open(os.path.join(bp.OUT, "town_wall", "rubble.jpg")).convert("RGB")).astype(float)
+    grey = stone.mean(2, keepdims=True)
+    rust = np.clip((stone[..., :1] - stone[..., 2:] - 40.0) / 60.0, 0.0, 1.0)
+    save("church_rubble.jpg", (grey + (stone - grey) * (0.75 - 0.5 * rust)) * (1.0 - 0.1 * np.clip((grey - 150.0) / 60.0, 0.0, 1.0)))
+
+
+def glass():
     """Coloured glass in its leads, one light wide: a medallion in the middle and a quarter of one in
     each corner, small lozenges between them. It tiles."""
     n = 512
@@ -931,11 +1079,9 @@ def picture():
             if count > 1:
                 edge = np.minimum(edge, np.minimum(turn * count % 1, 1 - turn * count % 1) / count * math.tau * r)
             lead[own] = edge[own]
-    glass = color * tone[..., None]
+    panes = color * tone[..., None]
     line = np.clip((lead - 0.004) / 0.004, 0, 1)[..., None]
-    folder = os.path.join(bp.OUT, "church_kit")
-    os.makedirs(folder, exist_ok=True)
-    Image.fromarray(np.clip(glass * line + 14 * (1 - line), 0, 255).astype(np.uint8)).save(os.path.join(folder, "church_glass.jpg"), quality=93)
+    save("church_glass.jpg", panes * line + 14 * (1 - line))
 
 
 CHURCHES = {"chapel": chapel, "church": church, "church_b": church_b, "church_tower": church_tower}
@@ -945,10 +1091,14 @@ def built(build):
     """`build` as hand_house.levels wants it: the church at one level, its three surfaces."""
     def at(_level):
         m = bp.Mason()
-        m.out["tile"] = {"p": [], "n": [], "uv": [], "c": []}
+        m.body = "stone"
+        for surface in ("tile", "rubble"):
+            m.out[surface] = {"p": [], "n": [], "uv": [], "c": []}
         build(m)
+        m.out["slate"]["c"] = [[c[0] * SLATE[0], c[1] * SLATE[1], c[2] * SLATE[2], 1.0] for c in m.out["slate"]["c"]]
         roofs = [hh.lay(m.out[kind], bp.TILE_M[kind], *hh.MERCHANTS["boards" if kind == "door" else kind]) for kind in ("slate", "tile", "door") if m.out[kind]["p"]]
-        return {"roof": hh.join(*roofs), "wall": m.out["stone"], "window": m.out["glass"]}
+        walls = {"wall": m.out["stone"]} if m.body == "stone" else {"wall": m.out[m.body], "dressed": m.out["stone"]}
+        return {"roof": hh.join(*roofs), **walls, "window": m.out["glass"]}
     return at
 
 
@@ -971,7 +1121,9 @@ def main():
     with open(bp.ROWS, encoding="utf-8") as f:
         rows = {row["type"]: row for row in csv.DictReader(f)}
     if not out:
-        picture()
+        ashlar()
+        rubble()
+        glass()
     for name in [a for a in args if a != "--out"] or CHURCHES:
         hh.write(name, "tools/map3d/churches", fitted(hh.levels(built(CHURCHES[name])), rows[name]), out and os.path.join(out, name + ".glb"))
 

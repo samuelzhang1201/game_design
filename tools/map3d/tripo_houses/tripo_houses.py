@@ -2,9 +2,7 @@
 
 The house types are made from Tripo generations (the PAID plan, whose outputs are ours:
 Tripo terms §5.2.2) of the Qwen-Image-2512 references
-(tools/map3d/gen_house_refs.py), and the church keeps every version
-that was exported as a VARIANT (church_b: same rank,
-picked per settlement by bake_houses._pick_landmark). Everything runs in the
+(tools/map3d/gen_house_refs.py). Everything runs in the
 open Blender through the Blender MCP, every house in the one scene "Tripo_Houses":
 
     T = {}; exec(open("/Users/samuelzhang/game_design/tools/map3d/tripo_houses/tripo_houses.py").read(), T)
@@ -84,10 +82,6 @@ JOBS = {
     "workshop": ("workshop", 0, 1200, 1024, True),
     "barn": ("barn", 0, 1200, 1024, True),
     "byre": ("byre", 0, 1200, 1024, False),
-    "chapel": ("chapel", 0, 3000, 1024, False),
-    "church": ("church_v1", 0, 4500, 2048, True),
-    "church_b": ("church_v3", 0, 4500, 2048, True),
-    "church_tower": ("church_tower", 0, 5500, 2048, False),
 }
 ROOF_NZ = 0.35        # a face whose normal rises above this is roof ...
 ROOF_ABOVE = 0.35     # ... when its centre stands above this share of the height
@@ -489,8 +483,7 @@ def export_all():
 
 LAYOUT = [
     ["cottage_a", "cottage_b", "cottage_c", "townhouse_a", "townhouse_b", "townhouse_c"],
-    ["longhouse", "workshop", "barn", "byre", "chapel"],
-    ["church", "church_b", "church_tower"],
+    ["longhouse", "workshop", "barn", "byre"],
 ]
 
 

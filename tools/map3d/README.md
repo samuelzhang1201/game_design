@@ -134,7 +134,7 @@ settlements with no Blender install. They are not part of `build_pack.sh`.
 
 ### The shipped meshes are Tripo 3D generations
 
-Every type but the three palaces, which `palaces/build_palaces.py` builds without Blender, and the 21 town and farm buildings, which `build_town_houses.py` takes from Tommy's own models (Poly Haven CC0 wood, plaster and brick; the archives are not in the repo), is built by `tools/map3d/tripo_houses/` (see its README), which runs inside the
+Every type but the three palaces, which `palaces/build_palaces.py` builds without Blender, the four churches, which `churches/build_churches.py` builds with the same mason (four levels of detail in one file, `palaces/hand_house.py`), and the 21 town and farm buildings, which `build_town_houses.py` takes from Tommy's own models (Poly Haven CC0 wood, plaster and brick; the archives are not in the repo), is built by `tools/map3d/tripo_houses/` (see its README), which runs inside the
 Blender on the shared kit in `tools/map3d/blender_houses/` (`kit.py`: export, footings, grime;
 `textures.py`: the tinted Poly Haven CC0 textures the footings and slate wear). Every
 `<type>.glb.import` sets `meshes/force_disable_compression=true` (multi-surface meshes; see

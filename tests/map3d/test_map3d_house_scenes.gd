@@ -54,7 +54,7 @@ func test_every_surface_wears_a_house_material_set_in_its_scene() -> void:
 			if tex != null:
 				assert_false(tex.resource_path.contains("::"),
 					where + "'s texture is a file beside the .glb, not one embedded in it: " + tex.resource_path)
-			assert_has([0, 1, 2], int(mat.get_shader_parameter("role")), where + "'s role is untinted, wall or roof")
+			assert_has([0, 1, 2, 3], int(mat.get_shader_parameter("role")), where + "'s role is trim, wall, roof or untinted")
 			assert_eq(int(mat.get_shader_parameter("wall_count")), 0,
 				where + " carries no tints of its own: the editor shows the house as built")
 

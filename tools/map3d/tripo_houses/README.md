@@ -1,9 +1,8 @@
 # Settlement houses from Tripo 3D
 
-Since 2026-09-30 every house type in `data/screens/map3d/map3d_houses.csv` but the palaces is a Tripo 3D generation
-(重构房屋3d模型), and the church keeps every version that was exported
-as a variant (`church_b`). The three palaces are built by
-`tools/map3d/palaces/build_palaces.py`. A new house comes in through the Tripo canvas line,
+Since 2026-09-30 every house type in `data/screens/map3d/map3d_houses.csv` but the palaces and the churches is a Tripo 3D generation
+(重构房屋3d模型). The three palaces are built by
+`tools/map3d/palaces/build_palaces.py`, the four churches by `tools/map3d/churches/build_churches.py`. A new house comes in through the Tripo canvas line,
 `tools/art_pipeline/` (recipe `building`), filed without the `tripo/` subfolder the table below names. Generated on a **paid** plan
 only — paid-plan outputs are ours (Tripo terms §5.2.2), free-tier ones are Tripo's.
 
