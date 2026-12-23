@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/3D/buildings/town_hall/town_hall.glb" id="glb"]
+[ext_resource type="Shader" uid="uid://df10qlt7iekp8" path="res://scripts/map3d/house_surface.gdshader" id="house"]
+[ext_resource type="Texture2D" uid="uid://cmehfkcj7nfnx" path="res://assets/3D/buildings/town_wall/ashlar.jpg" id="ashlar"]
+[ext_resource type="Texture2D" uid="uid://wp820k6x5s7f" path="res://assets/3D/buildings/town_wall/ashlar_nrm.jpg" id="ashlar_nrm"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/slate_merchants.tres" id="roof"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/window_town.tres" id="window"]
+
+[sub_resource type="ShaderMaterial" id="wall"]
+resource_name = "hh_wall_town_hall"
+render_priority = 0
+shader = ExtResource("house")
+shader_parameter/albedo_color = Color(0.957, 0.993, 1.18, 1)
+shader_parameter/use_vertex_color = true
+shader_parameter/role = 0
+shader_parameter/wall_count = 0
+shader_parameter/roof_count = 0
+shader_parameter/albedo_tex = ExtResource("ashlar")
+shader_parameter/normal_tex = ExtResource("ashlar_nrm")
+shader_parameter/use_normal = true
+shader_parameter/normal_depth = 1.0
+shader_parameter/roughness = 0.9
+shader_parameter/lamp_share = 0.0
+
+[node name="TownHall" instance=ExtResource("glb")]
+editor_description = "One house type of the 3D map. Map3DLayerHouses draws every house of this type as ONE MultiMesh of this mesh with these surface materials (house_surface.gdshader). The mesh is built by tools/map3d/town_hall/build_town_hall.py: its walls are the town wall's ashlar by the metre, tinted here to the merchants' stone; its slates and boards are the merchants' atlas; its glass is the town's. The Houses node adds the weather to its own copies at run time; its sizes are data/screens/map3d/map3d_houses.csv."
+
+[node name="town_hall_export" parent="." index="0"]
+surface_material_override/0 = ExtResource("roof")
+surface_material_override/1 = SubResource("wall")
+surface_material_override/2 = ExtResource("window")

@@ -26,6 +26,7 @@ farmhouse_c,house,0.5,21.79,20.00,21.30,14.50,house_roof_tile,house_wall_daub,vi
 barn_b,barn,0.8,26.68,26.00,16.00,18.25,house_roof_tile_dark,house_wall_daub,village,0,a tall boarded threshing barn with a door on either side,,highest,0,1
 barn_c,barn,0.6,21.18,20.50,14.20,15.10,house_roof_tile_dark,house_wall_stone,village,0,a small stone barn,,highest,0,1
 dovecote,barn,0,12.20,12.20,12.20,13.94,house_roof_slate,house_wall_stone,village,0,a round stone dovecote under slates with an open lantern; for a manor or a farm,,highest,0,1
+town_hall,house,0,31.43,31.43,16.96,36.00,house_roof_slate,house_wall_stone,town,0,"a town hall of ashlar under slates: three open arches, a room of five windows, a covered stair and a bell turret; placed by hand",,highest,0,1
 warehouse_a,house,0.1,29.48,14.00,26.00,26.30,house_roof_tile,house_wall_daub,town,0,"a boarded warehouse of three storeys, its loading doors one above the other; for the quay",,highest,0,1
 warehouse_b,house,0.1,28.92,13.20,25.50,30.05,house_roof_slate,house_wall_stone,city,0,a brick warehouse of four storeys; for the quay,,highest,0,1
 bakery,house,0.2,21.73,11.50,19.80,20.70,house_roof_tile,house_wall_daub,town,0,a baker's house: a shop window and a great chimney,,highest,0,1
