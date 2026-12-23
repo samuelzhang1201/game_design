@@ -12,7 +12,7 @@ const PRICE := 200
 ## A field battle of the crown against one unit of the `role` host, its lines formed, the king by.
 func _field(role: String, king := true) -> Dictionary:
 	var repo := SuiteData.with_standoff(SuiteData.loaded())
-	repo.balance["king_command_radius_m"] = 10000
+	repo.balance["king_battle_reach_m"] = 10000
 	var s := Scenario.contact(repo, 10)
 	var foe := String(s.foes.keys()[0])
 	var own := String(Play.land_regiments(repo, 400)[0])
