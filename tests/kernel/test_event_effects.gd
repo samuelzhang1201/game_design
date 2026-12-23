@@ -284,6 +284,7 @@ func test_a_save_that_still_holds_a_dead_man_plays_on() -> void:
 
 ## Gives `who` as a prisoner to a raider regiment that stands on the map; its code.
 func __take_prisoner(who: String) -> String:
+	data.commanders[who]["needed_until"] = ""   # as in a reign from before the story kept its people (StoryPeople)
 	var raiders := data.resolve_realm("raider_realm")
 	var foe: String = s.army_roster.keys().filter(func(c: String) -> bool:
 		return ArmySystem.realm_of(data, c, s) == raiders and MilitaryRoster.fit(s, c) > 100)[0]

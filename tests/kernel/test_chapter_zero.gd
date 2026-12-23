@@ -956,6 +956,7 @@ func test_the_last_night_holds_wherever_the_war_left_malvern() -> void:
 
 ## Gives the people of `lost` to a raider regiment that stands on the map.
 func __take(s: GameState, lost: Array) -> Dictionary:
+	data.commanders[OLD_MAN]["needed_until"] = ""   # as in a reign from before the story kept its people (StoryPeople)
 	var raiders := data.resolve_realm("raider_realm")
 	var foe: String = s.army_roster.keys().filter(func(c: String) -> bool:
 		return ArmySystem.realm_of(data, c, s) == raiders and MilitaryRoster.fit(s, c) > 100)[0]
