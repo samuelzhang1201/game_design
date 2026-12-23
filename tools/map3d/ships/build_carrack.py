@@ -47,12 +47,13 @@ def deck(u):
 
 
 def timbers(m, shape):
-    """Stem, sternpost, rudder, skids and channels."""
-    n = of(7, 5, 3, 2)
+    """Stem, sternpost, rudder, skids and channels; from very far the hull alone draws them."""
+    if not near(2):
+        return
+    n = of(7, 5, 3)
     sp.post(m, [(shape.bow(y), y) for y in np.linspace(KEEL + 0.45, 8.2, n)] + [(16.2, 8.9)], 0.4, 0.34, 0.7, DARK, 0.42)
     sp.post(m, [(shape.stern(y), y) for y in np.linspace(8.0, KEEL + 0.2, n)], 0.4, 0.3, 0.64, DARK)
-    if near(2):
-        sp.plate(m, [(shape.stern(5.6) + 0.1, 5.6), (-16.6, 5.4), (-16.5, 1.0), (-15.6, KEEL + 0.1), (-13.2, KEEL + 0.1), (shape.stern(-1.2) + 0.2, -1.2), (shape.stern(1.8) + 0.2, 1.8)], -0.22, 0.22, OAK)
+    sp.plate(m, [(shape.stern(5.6) + 0.1, 5.6), (-16.6, 5.4), (-16.5, 1.0), (-15.6, KEEL + 0.1), (-13.2, KEEL + 0.1), (shape.stern(-1.2) + 0.2, -1.2), (shape.stern(1.8) + 0.2, 1.8)], -0.22, 0.22, OAK)
     if not near(1):
         return
     for s in (-1, 1):
@@ -89,8 +90,10 @@ def castles(m, paint, shape):
     poop = port + starboard
     m.solid(OAK, [[(x + (0.9 if i in (0, len(poop) - 1) else 0.0), HALF_DECK - 1.6, z * 0.96) for i, (x, z) in enumerate(poop)], [(x, POOP, z) for x, z in poop]])
     lead = [(9.0, 4.7), (12.4, 4.4), (15.8, 2.5), (18.3, 0.5)]                                 # the fore castle's plan
-    fore = [(x, -z) for x, z in lead] + [(x, z) for x, z in lead[::-1]]
     low = [(9.2, 5.9, 3.9), (12.2, 6.6, 3.4), (14.7, 7.5, 1.7), (16.0, 8.2, 0.3)]
+    if not near(2):
+        lead, low = [lead[0], (17.6, 1.5)], [low[0], low[3]]
+    fore = [(x, -z) for x, z in lead] + [(x, z) for x, z in lead[::-1]]
     m.solid(OAK, [[(x, y, -z) for x, y, z in low] + [(x, y, z) for x, y, z in low[::-1]], [(x, FORE_DECK, z) for x, z in fore]])
     if not near(2):
         return
@@ -153,14 +156,15 @@ def rigging(m, shape):
     sp.spar(m, (FORE, 7.0, 0.0), (FORE, 21.6, 0.0), 0.42, 0.14, of(8, 6, 4, 3))
     sp.spar(m, (MIZZEN, 8.0, 0.0), (MIZZEN, 21.4, 0.0), 0.4, 0.14, of(8, 6, 4, 3))
     sp.spar(m, (13.6, FORE_DECK + 0.1, 0.0), (19.9, 15.0, 0.0), 0.36, 0.16, of(8, 6, 4, 3))
+    if not near(2):                                                                            # the sails' heads stand for the yards
+        return
     sp.spar(m, (-15.5, POOP + 0.2, 0.0), (-20.0, POOP + 0.9, 0.0), 0.2, 0.12, of(6, 4, 3, 3))          # the mizzen sheet's boom
     middle = lambda r: r if near(1) else None
     sp.spar(m, (MAIN + 0.95, YARD_Y, -YARD), (MAIN + 0.95, YARD_Y, YARD), 0.2, 0.2, of(8, 6, 4, 3), OAK, middle=middle(0.42))
     sp.spar(m, (FORE + 0.55, 18.2, -5.4), (FORE + 0.55, 18.2, 5.4), 0.13, 0.13, of(6, 5, 4, 3), OAK, middle=middle(0.24))
     sp.spar(m, (-7.2, 13.4, 0.5), (-16.4, 22.4, 0.5), 0.12, 0.1, of(6, 5, 4, 3), OAK, middle=middle(0.22))
-    if near(2):
-        sp.top(m, (MAIN, 24.2, 0.0), 2.0, 1.7, of(14, 10, 6))
-        sp.top(m, (FORE, 19.1, 0.0), 1.0, 1.05, of(10, 8, 5))
+    sp.top(m, (MAIN, 24.2, 0.0), 2.0, 1.7, of(14, 10, 6))
+    sp.top(m, (FORE, 19.1, 0.0), 1.0, 1.05, of(10, 8, 5))
     if not near(1):
         return
     if near(0):                                                                                # a band round the tub's head
