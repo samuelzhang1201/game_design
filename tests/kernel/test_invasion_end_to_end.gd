@@ -18,8 +18,8 @@ const Play := preload("res://tests/invasion_play.gd")
 ##      test gives the town them; the host keeps its plan, ai_think_days out of
 ##      reach — with its own mind it turns away from a garrison it sees) — the
 ##      town never falls, the garrison never starves, the host goes home.
-##   C  STORMED: the rest of the crown's army is far off. Eight units behind walls
-##      and a citadel hold the town, four in an open town lose it. The battle
+##   C  STORMED: the rest of the crown's army is far off. Four units behind walls
+##      and a citadel hold the town, the same four in it open lose it. The battle
 ##      stand-off is on, as in the game.
 ## A and B are deterministic: the same save played twice is the same state, and
 ## a save on day SAVE_DAY played on equals the run that never stopped. The
@@ -479,7 +479,7 @@ func _stormed(units: int, walls: bool) -> Dictionary:
 
 
 func test_a_storm_held_costs_both_sides_men() -> void:
-	var seen := _stormed(10, true)
+	var seen := _stormed(4, true)
 	assert_eq(int(seen["fell"]), -1, "the walls hold")
 	assert_gt(int(seen["lifted"]), 0, "the siege is lifted")
 
