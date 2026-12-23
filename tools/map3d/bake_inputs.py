@@ -5,7 +5,7 @@ Every stage writes the fingerprint of its inputs into <map3d_dir>/bake/
 inputs.json when it ends: the scripts that made it, the tables' values, the
 pack's own files and the earlier stages' output it read. Run bare, this
 compares every built pack with the tree as it is and names each stage that has
-to run again (exit 1).
+to run again (exit 1); CI runs it.
 
   python3 tools/map3d/bake_inputs.py
   python3 tools/map3d/bake_inputs.py --stamp world [--map ID]
@@ -119,17 +119,43 @@ def committed(name):
     return got.split()[1][:12] if got and not name.endswith((".py", ".csv")) else "missing"
 
 
-def inputs_of(stage, map_id):
-    """{input: fingerprint} of a stage as the tree stands; "missing" for a file that is not there."""
+def files_of(stage, map_id):
+    """(the file from the repository's root, the pattern of the keys read in it) for each file of a stage."""
     bake = os.path.relpath(os.path.join(map3d_dir(map_id), "bake"), ROOT)
-    out = {}
     for name in STAGES[stage]["files"]:
         name, _, keep = name.replace("{map}", map_id).replace("{bake}", bake).partition(" ")
+        yield name, keep
+
+
+def inputs_of(stage, map_id):
+    """{input: fingerprint} of a stage as the tree stands; "missing" for a file that is not there."""
+    out = {}
+    for name, keep in files_of(stage, map_id):
         path = os.path.join(ROOT, name)
         out[(name + " " + keep).strip()] = fingerprint(path, keep) if os.path.isfile(path) else committed(name)
     values = data_index.balance() if STAGES[stage]["balance"] else {}
     for key in STAGES[stage]["balance"]:
         out["balance " + key] = repr(values.get(key))
+    return out
+
+
+def built_packs():
+    """The packs that have a 3D build."""
+    with open(os.path.join(ROOT, "data", "world", "maps.csv"), encoding="utf-8") as f:
+        return [r["map_id"] for r in csv.DictReader(f)
+                if os.path.isfile(os.path.join(map3d_dir(r["map_id"]), "manifest.json"))]
+
+
+def paths_read():
+    """Every file, from the repository's root, whose change can make this check
+    fail (or pass again): CI runs it when one of them changes."""
+    out = {"data/tables.csv", "data/world/maps.csv"}
+    balance_paths = data_index.balance_paths()
+    for map_id in built_packs():
+        out.add(os.path.relpath(record_path(map_id), ROOT))
+        for stage in STAGES:
+            out.update(name for name, _keep in files_of(stage, map_id))
+            out.update(os.path.relpath(balance_paths[key], ROOT) for key in STAGES[stage]["balance"])
     return out
 
 
@@ -167,9 +193,7 @@ def main(argv=None):
     if args.stamp:
         stamp(args.stamp, args.map or default_pack())
         return 0
-    with open(os.path.join(ROOT, "data", "world", "maps.csv"), encoding="utf-8") as f:
-        built = [r["map_id"] for r in csv.DictReader(f)
-                 if os.path.isfile(os.path.join(map3d_dir(r["map_id"]), "manifest.json"))]
+    built = built_packs()
     bad = 0
     for map_id in built:
         record = read_record(map_id)

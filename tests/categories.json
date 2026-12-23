@@ -37,5 +37,12 @@
     {"patterns": ["scripts/war_room/*", "scenes/war_room/*", "tools/war_room/*"], "categories": ["kernel-military", "war_room", "ui"]},
     {"patterns": ["scripts/llm/*"], "categories": ["kernel-core", "ui"]},
     {"patterns": ["tools/*.py"], "categories": []}
-  ]
+  ],
+  "tool_tests": {
+    "reason": "The Python tests of the tools, and the check that no 3D map is staler than its tables and scripts. They run when a file here changes, or one a bake reads (tools/map3d/bake_inputs.py names those itself).",
+    "patterns": ["tools/map3d/*.py", "tools/units3d/*.py", "tools/imagegen/*.py", "tools/art_pipeline/*.py", "tools/art_pipeline/tripo_jobs.csv",
+      "assets/imagegen/*.py", "assets/imagegen/*.json", "tools/data_index.py", "tools/test_data_index.py", "tools/packs.py",
+      "tools/requirements-tests.txt", "tools/side_by_side.py", ".github/workflows/tests.yml",
+      "data/screens/map3d/map3d_farm_zones.csv", "assets/3D/terrain/*/bake/*"]
+  }
 }

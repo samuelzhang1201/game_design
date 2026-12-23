@@ -38,3 +38,11 @@ def test_every_stage_names_files_that_exist():
     for stage in bake_inputs.STAGES:
         missing = [k for k, v in bake_inputs.inputs_of(stage, bake_inputs.default_pack()).items() if v == "missing"]
         assert missing == [], "%s reads %s" % (stage, missing)
+
+
+def test_a_bake_reads_its_scripts_tables_and_the_files_of_its_balance_rows():
+    got = bake_inputs.paths_read()
+    assert {"tools/map3d/bake_houses.py", "data/screens/map3d/map3d_bake.csv", "data/screens/map3d/balance.csv",
+            "data/army/balance.csv"} <= got
+    assert not any("{" in p or " " in p for p in got), "plain paths"
+    assert "data/council/balance.csv" not in got, "no row of it goes into a bake"

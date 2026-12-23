@@ -157,7 +157,7 @@ only), `meta` (the root's `map3d_world`) and `built_at` (UTC). A change to a
 bake table (`data/screens/map3d/map3d_bake.csv`, `map3d_fields.csv`,
 `map3d_houses.csv`) or a bake script needs `build_pack.sh` again. Every stage
 records what it was made from in `bake/inputs.json`, and `python3
-tools/map3d/bake_inputs.py` names each stage whose inputs have
+tools/map3d/bake_inputs.py`, which CI runs, names each stage whose inputs have
 changed since; comments, docstrings and `notes` do not count.
 `Map3DWorldLoader.status(scene_path)` reads it
 before the view loads anything, and the view's notice says honestly why
