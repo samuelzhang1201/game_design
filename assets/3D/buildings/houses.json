@@ -46,28 +46,28 @@
   "footprint_m": 30.0,
   "height_m": 28.36,
   "source": "tools/map3d/churches",
-  "tris": 2988
+  "tris": 3012
  },
  "church": {
   "footing_m": 22.0,
   "footprint_m": 60.0,
   "height_m": 48.83,
   "source": "tools/map3d/churches",
-  "tris": 9611
+  "tris": 9635
  },
  "church_b": {
   "footing_m": 22.0,
   "footprint_m": 60.0,
   "height_m": 54.9,
   "source": "tools/map3d/churches",
-  "tris": 12658
+  "tris": 12718
  },
  "church_tower": {
   "footing_m": 22.0,
   "footprint_m": 88.0,
   "height_m": 92.57,
   "source": "tools/map3d/churches",
-  "tris": 24875
+  "tris": 25007
  },
  "cog": {
   "footing_m": 1.844,

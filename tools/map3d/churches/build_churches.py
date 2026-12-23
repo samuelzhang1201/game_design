@@ -581,10 +581,15 @@ def portal(m, f, u, half, spring, deep, orders):
         band(m, f, [(u - half - grow, 0.3)] + head + [(u + half + grow, 0.3)], 0.42, o - 0.5, o + 0.12, shade=1.06 - 0.03 * k)
 
 
-def door_steps(m, f, u, half, count=2, reach=1.1):
+def door_steps(m, f, u, half, reach=1.1):
+    """Steps from the sill of a door `half` wide to each side, out to `reach`. They go on under the
+    model's ground, for a church that stands on a slope."""
     if near(1):
+        rise, run = 0.25, 0.2
+        count = 1 + int((reach - 0.5) / run + 0.01)
         for i in range(count):
-            f.box(m, u - half - 0.5 * (count - i), u + half + 0.5 * (count - i), FOOT, 0.5 * (i + 1) / count, -0.4, reach * (count - i) / count, shade=0.92)
+            top, wide = 0.5 - rise * i, half + 0.4 + 0.15 * i
+            f.box(m, u - wide, u + wide, FOOT if i == count - 1 else top - rise - 0.05, top, -0.4, reach - run * (count - 1 - i), shade=0.92)
 
 
 # --- the four churches ---------------------------------------------------------------------------
@@ -840,7 +845,7 @@ def church_b(m):
         (None, [Hole(0.0, 28.3, None, 1.2)])])
     gable(m, back, w, eave, ridge, [(None, [])])
     portal(m, front, 0.0, 1.9, 4.6, DEEP, 3)
-    door_steps(m, front, 0.0, 3.2, 3, 2.0)
+    door_steps(m, front, 0.0, 3.2, 2.0)
     course(m, front, -w, w, 11.0)
     course(m, front, -w, w, 25.4)
     for u0, u1 in ((-w, -3.7), (3.7, w)):
@@ -912,7 +917,7 @@ def church_tower(m):
         f = Face(s * reach, tz, out)
         gable(m, f, tw, eave, ridge, [(11.6, [Hole(0.0, 0.5, 4.2, 1.5, "door", splay=1.0)]), (32.6, [Hole(0.0, 13.4, 21.4, 3.9, lights=4, splay=0.7)]), (None, [Hole(0.0, 35.2, None, 1.4)])])
         portal(m, f, 0.0, 1.5, 4.2, DEEP, 2)
-        door_steps(m, f, 0.0, 2.4, 2, 1.4)
+        door_steps(m, f, 0.0, 2.4, 1.4)
         course(m, f, -tw, tw, 12.0)
         course(m, f, -tw, tw, 32.4)
         for u0, u1 in ((-tw, -2.8), (2.8, tw)):
@@ -958,7 +963,7 @@ def church_tower(m):
         top, deep=1.6, reach=2.0, feet=("+x", "-x", "+z"), half=1.3, steps=4, high=50.0)
     f = faces["+z"]
     portal(m, f, 0.0, 2.4, 6.0, 1.6, 4)
-    door_steps(m, f, 0.0, 4.4, 3, 2.0)
+    door_steps(m, f, 0.0, 4.4, 2.0)
     if near(1):
         band(m, f, [(-5.6, 7.6), (0.0, 15.2), (5.6, 7.6)], 0.6, -0.3, 0.9, shade=1.05)
     for side, f in faces.items():
