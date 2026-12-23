@@ -213,16 +213,11 @@ static func _turning_s(piece: Map3DPiece) -> float:
 ## Nobody of a block on the march waits for the man who fell ahead of him: the men stepping up set
 ## off from where they are and stand in their places when the block stands.
 static func _take_along(battle: Map3DPiece.Battle) -> void:
-	var ends := battle.clock
-	for group in battle.groups:
-		var fig := group.figure.figure
-		if fig.walking and not fig.step_up:
-			ends = maxf(ends, fig.walk.t0 + fig.walk.s)
 	for group in battle.groups:
 		var fig := group.figure.figure
 		if fig.step_up:
 			fig.step_up = false
-			fig.walk = Map3DPiece.Walk.new(fig.at, fig.walk.to, battle.clock, ends - battle.clock)
+			fig.walk = Map3DPiece.Walk.new(fig.at, fig.walk.to, battle.clock, battle.ends - battle.clock)
 
 
 ## Slots retain their model and animation player across removal/refresh. With `duels`
@@ -404,6 +399,11 @@ static func place(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece, an
 	for walk: Map3DPiece.Walk in begun:
 		walk.s = walk_s  # begun this frame, still on its first step: every walk of the block ends together
 		walk.need = NAN
+	if marching:
+		battle.ends = battle.groups.reduce(func(ends: float, group: Map3DPiece.Group) -> float:
+			var fig := group.figure.figure
+			return maxf(ends, fig.walk.t0 + fig.walk.s) if fig.walking and not fig.step_up else ends, battle.clock)
+	marching = marching or (easing and battle.marching and battle.clock < battle.ends)
 	if marching:
 		_take_along(battle)
 	battle.height_m = height
