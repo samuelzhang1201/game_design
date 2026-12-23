@@ -145,6 +145,8 @@ A faction has a row in `data/council/factions.csv`: its leader, and the highest 
 
 Once a month, after the opinions have moved, a faction goes up one stage if it has stood out the dwell time and has the next stage's power, and down one if it has less than its own. It does not go past a stage before the king has heard that stage's beat, such as the petition's demand.
 
+A faction keeps a log, each line with its reason: who joined and who left, what an answer of the king's really moved a member's commitment by, each stage, and the end. The monthly drift of commitment is not in it; what the person thinks of the king and of the leader explains it where it is shown.
+
 Escalation runs through six stages (`faction_escalation.csv`): grumbling → petition → obstruction → conspiracy → open revolt → deposition. Each has a dwell time, the fewest months a faction stands at it (`min_ticks_at_stage`: 2, 5, 7, 3 for stages 1–4) and a power threshold (`min_faction_power`: 5, 15, 25, 40, 55, 75), so nothing goes from grumbling to civil war in one month. The dwell times are set by the prologue's calendar (`PROLOGUE_ACTS.md` §7.3).
 
 A stage takes from the crown's administrative capacity (`admin_capacity`; petition −0.5, obstruction −2). The king has a letter when a faction comes to a stage he can see: which stage, the members known to him, and what comes next and from when. Grumbling is seen only with a Spymaster.

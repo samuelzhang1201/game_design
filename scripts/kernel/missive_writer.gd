@@ -113,9 +113,9 @@ static func dues_withheld(repo: DataRepository, state: GameState, families: Arra
 ## A faction's stage (FactionSystem): where it stands, those of its members the king
 ## can see, what each of their houses keeps from the crown, and, where it may go further, how it does and from when. About the court.
 static func faction_stage(repo: DataRepository, state: GameState, faction: String) -> Dictionary:
-	var f: Dictionary = state.factions[faction]
-	var row: Dictionary = repo.faction_stages[String(f["stage"])]
-	var seen: Array = FactionSystem.members_of(f).filter(func(who: String) -> bool: return not bool(f["members"][who]["hidden"]))
+	var f := state.factions[faction]
+	var row: Dictionary = repo.faction_stages[f.stage]
+	var seen: Array = f.member_ids().filter(func(who: String) -> bool: return not f.members[who].hidden)
 	var facts: Array = [MissiveLog.words("stage", Msg.make("letter.label.faction_stage"), DataRepository.authored(row, "label")),
 		MissiveLog.words("members", Msg.make("letter.label.faction_members"), Msg.make("words.items",
 			{"items": seen.map(func(who: String) -> Dictionary: return Msg.make("letter.text.faction_member", {"character": who}))}))]
@@ -130,7 +130,7 @@ static func faction_stage(repo: DataRepository, state: GameState, faction: Strin
 	if not next.is_empty() and int(next["stage"]) <= int(repo.factions[faction]["stage_cap"]):
 		facts.append(MissiveLog.words("next", Msg.make("letter.label.faction_next"), Msg.make("letter.text.faction_next",
 			{"next": DataRepository.authored(next, "label"),
-			"date": Calendar.month(maxi(int(f["stage_tick"]) + int(row["min_ticks_at_stage"]), state.tick + 1))})))
+			"date": Calendar.month(maxi(f.stage_tick + int(row["min_ticks_at_stage"]), state.tick + 1))})))
 	return MissiveLog.make("faction", "truth", state.absolute_day(), _law_subject(repo, state),
 		Msg.make("letter.title.faction", {"faction": DataRepository.authored(repo.factions[faction], "label")}), facts)
 

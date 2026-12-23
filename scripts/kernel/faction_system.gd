@@ -25,8 +25,9 @@ static func found(repo: DataRepository, state: GameState, faction: String, stage
 	if row.is_empty() or not repo.faction_stages.has(stage) or not state.characters.has(String(row["leader"])):
 		push_error("FactionSystem: no such faction, stage or leader: %s at %s" % [faction, stage])
 		return false
-	var f := {"stage": stage, "stage_tick": state.tick, "founded_tick": state.tick, "power": 0, "cohesion": 1000,
-		"told": "", "heard": {}, "over_tick": -1, "members": {}, "log": []}
+	var f := Faction.new()
+	f.stage = stage
+	f.stage_tick = state.tick
 	state.factions[faction] = f
 	var why := Msg.make("faction.reason.founded")
 	__enter(state, f, String(row["leader"]), commitment, false, why)
@@ -34,56 +35,53 @@ static func found(repo: DataRepository, state: GameState, faction: String, stage
 		var who := named.trim_prefix("?")
 		if who != "" and __may_stand(state, who):
 			__enter(state, f, who, commitment, named.begins_with("?"), why)
-	__weigh(repo, state, faction)
 	return true
 
 
 ## Whether `faction` stands: founded and not over.
 static func stands(state: GameState, faction: String) -> bool:
-	return state.factions.has(faction) and int(state.factions[faction]["over_tick"]) < 0
+	return state.factions.has(faction) and state.factions[faction].stands()
 
 
 ## `who` stands with `faction` openly, with at least `commitment`. False where the
 ## faction does not stand or the person is dead or gone from the court.
-static func join(repo: DataRepository, state: GameState, faction: String, who: String,
+static func join(state: GameState, faction: String, who: String,
 		commitment: int, reason: Variant) -> bool:
 	if not stands(state, faction) or who == "" or not __may_stand(state, who):
 		return false
-	var f: Dictionary = state.factions[faction]
-	if (f["members"] as Dictionary).has(who):
-		var member: Dictionary = f["members"][who]
-		member["hidden"] = false
-		var up := maxi(int(member["commitment"]), commitment) - int(member["commitment"])
-		member["commitment"] = int(member["commitment"]) + up
-		__log(state, f, "commit", who, up, reason)
+	var f := state.factions[faction]
+	if f.members.has(who):
+		f.members[who].hidden = false
+		__push(state, f, who, maxi(0, commitment - f.members[who].commitment), reason)
 	else:
 		__enter(state, f, who, commitment, false, reason)
-	__weigh(repo, state, faction)
 	return true
 
 
-## Moves the commitment of `who` (a member's id, or ALL) by `delta`; the ids moved,
-## sorted. Nobody where the faction does not stand.
-static func commit(state: GameState, faction: String, who: String, delta: int, reason: Variant) -> Array[String]:
-	var moved: Array[String] = []
+## Moves the commitment of `who` (a member's id, or ALL) by `delta`, within 0..100;
+## id -> what it really moved by, for those it moved, sorted by id. Nobody where the
+## faction does not stand.
+static func commit(state: GameState, faction: String, who: String, delta: int, reason: Variant) -> Dictionary[String, int]:
+	var moved: Dictionary[String, int] = {}
 	if not stands(state, faction):
 		return moved
-	var f: Dictionary = state.factions[faction]
-	for id: String in members_of(f):
-		if who != ALL and who != id:
-			continue
-		var member: Dictionary = f["members"][id]
-		member["commitment"] = clampi(int(member["commitment"]) + delta, 0, 100)
-		__log(state, f, "commit", id, delta, reason)
-		moved.append(id)
+	var f := state.factions[faction]
+	for id: String in f.member_ids():
+		if who == ALL or who == id:
+			var by := __push(state, f, id, delta, reason)
+			if by != 0:
+				moved[id] = by
 	return moved
 
 
-## The ids of a faction's members, sorted.
-static func members_of(f: Dictionary) -> Array:
-	var ids: Array = (f["members"] as Dictionary).keys()
-	ids.sort()
-	return ids
+## Moves one member's commitment within 0..100 and logs what it moved by, if anything.
+static func __push(state: GameState, f: Faction, who: String, delta: int, reason: Variant) -> int:
+	var member := f.members[who]
+	var by := clampi(member.commitment + delta, 0, 100) - member.commitment
+	member.commitment += by
+	if by != 0:
+		__log(state, f, "commit", who, by, reason)
+	return by
 
 
 ## The month of every faction that stands: a leader who is dead or gone ends it;
@@ -95,15 +93,14 @@ static func settle_month(repo: DataRepository, state: GameState) -> void:
 	for faction: String in ids:
 		if not stands(state, faction) or not repo.factions.has(faction):
 			continue
-		var f: Dictionary = state.factions[faction]
+		var f := state.factions[faction]
 		var leader := String(repo.factions[faction]["leader"])
 		if not __may_stand(state, leader):
-			f["over_tick"] = state.tick
+			f.over_tick = state.tick
 			__log(state, f, "over", leader, 0, Msg.make("faction.reason.leaderless"))
 			continue
 		__move_members(repo, state, f, leader)
 		__draw_in(repo, state, f, leader)
-		__weigh(repo, state, faction)
 		__settle_stage(repo, state, faction)
 		__tell(repo, state, faction)
 		__bring(repo, state, faction)
@@ -114,7 +111,7 @@ static func admin_capacity(repo: DataRepository, state: GameState) -> float:
 	var taken := 0.0
 	for faction: String in state.factions:
 		if stands(state, faction):
-			taken += float(repo.faction_stages[String(state.factions[faction]["stage"])]["admin_capacity"])
+			taken += float(repo.faction_stages[state.factions[faction].stage]["admin_capacity"])
 	return taken
 
 
@@ -128,8 +125,8 @@ static func obstructing(repo: DataRepository, state: GameState) -> Dictionary:
 	for faction: String in state.factions:
 		if not stands(state, faction) or not repo.factions.has(faction):
 			continue
-		var f: Dictionary = state.factions[faction]
-		var row: Dictionary = repo.faction_stages[String(f["stage"])]
+		var f := state.factions[faction]
+		var row: Dictionary = repo.faction_stages[f.stage]
 		var held := int(row["dues_withheld_permille"])
 		var aside := String(row["lays_decrees_aside"]) == "yes"
 		var summons := int(row["summons"])
@@ -138,9 +135,9 @@ static func obstructing(repo: DataRepository, state: GameState) -> Dictionary:
 		if TriggerDsl.evaluate(String(repo.factions[faction]["enforced_by"]), state, repo):
 			held = 0
 			aside = false
-		for who: String in members_of(f):
+		for who: String in f.member_ids():
 			var family := (state.characters[who] as Character).family_name
-			if family == "" or family == MapManors.crown(state) or bool(f["members"][who]["hidden"]):
+			if family == "" or family == MapManors.crown(state) or f.members[who].hidden:
 				continue
 			var worst: Dictionary = out.get(family, {"dues_withheld_permille": 0, "summons": 0, "lays_decrees_aside": false})
 			out[family] = {"dues_withheld_permille": maxi(held, int(worst["dues_withheld_permille"])),
@@ -195,35 +192,39 @@ static func __may_stand(state: GameState, who: String) -> bool:
 		and not MilitaryRoster.is_dead(state, who)
 
 
-static func __enter(state: GameState, f: Dictionary, who: String, commitment: int, hidden: bool, reason: Variant) -> void:
-	f["members"][who] = {"commitment": clampi(commitment, 0, 100), "hidden": hidden, "joined_tick": state.tick}
-	__log(state, f, "join", who, commitment, reason)
+static func __enter(state: GameState, f: Faction, who: String, commitment: int, hidden: bool, reason: Variant) -> void:
+	var member := Faction.Member.new()
+	member.commitment = clampi(commitment, 0, 100)
+	member.hidden = hidden
+	member.joined_tick = state.tick
+	f.members[who] = member
+	__log(state, f, "join", who, member.commitment, reason)
 
 
-static func __log(state: GameState, f: Dictionary, kind: String, who: String, delta: int, reason: Variant) -> void:
-	(f["log"] as Array).append({"tick": state.tick, "kind": kind, "who": who, "delta": delta, "reason": reason})
+static func __log(state: GameState, f: Faction, kind: String, who: String, delta: int, reason: Variant) -> void:
+	f.history.append({"tick": state.tick, "kind": kind, "who": who, "delta": delta, "reason": reason})
 
 
 ## Each member's commitment one step toward his resolve; one whose commitment is
 ## spent, or who is dead or gone, leaves.
-static func __move_members(repo: DataRepository, state: GameState, f: Dictionary, leader: String) -> void:
+static func __move_members(repo: DataRepository, state: GameState, f: Faction, leader: String) -> void:
 	var step := int(repo.bal("faction_commit_step"))
-	for who: String in members_of(f):
-		var member: Dictionary = f["members"][who]
+	for who: String in f.member_ids():
+		var member := f.members[who]
 		if not __may_stand(state, who):
-			f["members"].erase(who)
+			f.members.erase(who)
 			__log(state, f, "leave", who, 0, Msg.make("faction.reason.gone"))
 			continue
-		member["commitment"] = int(move_toward(float(member["commitment"]), float(resolve_of(state, who, leader)), float(step)))
-		if who != leader and int(member["commitment"]) < int(repo.bal("faction_leave_commitment")):
-			f["members"].erase(who)
+		member.commitment = int(move_toward(float(member.commitment), float(resolve_of(state, who, leader)), float(step)))
+		if who != leader and member.commitment < int(repo.bal("faction_leave_commitment")):
+			f.members.erase(who)
 			__log(state, f, "leave", who, 0, Msg.make("faction.reason.cooled"))
 
 
 ## Draws in the one person of the realm with the most resolve, if it is enough:
 ## of the king's family, a noble or a minister, who sits at the council or has a
 ## tie to the leader, not loyal and not without ambition.
-static func __draw_in(repo: DataRepository, state: GameState, f: Dictionary, leader: String) -> void:
+static func __draw_in(repo: DataRepository, state: GameState, f: Faction, leader: String) -> void:
 	var realm := repo.resolve_realm("player_realm")
 	var best := ""
 	var most := int(repo.bal("faction_join_resolve")) - 1
@@ -231,7 +232,7 @@ static func __draw_in(repo: DataRepository, state: GameState, f: Dictionary, lea
 	ids.sort()
 	for who: String in ids:
 		var c: Character = state.characters[who]
-		if (f["members"] as Dictionary).has(who) or not c.category in __SETTLED_BY or c.kingdom != realm \
+		if f.members.has(who) or not c.category in __SETTLED_BY or c.kingdom != realm \
 				or int(c.attributes.get("loyalty", 100)) > int(repo.bal("faction_join_max_loyalty")) \
 				or int(c.attributes.get("ambition", 0)) < int(repo.bal("faction_join_min_ambition")) \
 				or not __may_stand(state, who) \
@@ -245,14 +246,15 @@ static func __draw_in(repo: DataRepository, state: GameState, f: Dictionary, lea
 		__enter(state, f, best, int(repo.bal("faction_join_commitment")), false, Msg.make("faction.reason.drawn_in"))
 
 
-## Reckons the faction's cohesion and power.
-static func __weigh(repo: DataRepository, state: GameState, faction: String) -> void:
-	var f: Dictionary = state.factions[faction]
-	f["cohesion"] = __cohesion(repo, state, members_of(f))
+## The faction's power, in hundredths of a point: what its members and their houses
+## bring, each as far as he will go, as well as they hold together, and what the state
+## gives it.
+static func power_of(repo: DataRepository, state: GameState, faction: String) -> int:
+	var f := state.factions[faction]
 	var sum := 0
 	var houses := {}   # family -> the commitment of its most committed member
-	for who: String in members_of(f):
-		var goes := int(f["members"][who]["commitment"])
+	for who: String in f.members:
+		var goes := f.members[who].commitment
 		var family := (state.characters[who] as Character).family_name
 		sum += weight_of(repo, state, who) * goes
 		houses[family] = maxi(int(houses.get(family, 0)), goes)
@@ -263,12 +265,13 @@ static func __weigh(repo: DataRepository, state: GameState, faction: String) -> 
 		if String(row["faction_id"]) == faction and TriggerDsl.evaluate(String(row["requires"]), state, repo):
 			leverage += int(row["power"])
 	@warning_ignore("integer_division")  # hundredths of a point
-	f["power"] = maxi(0, sum * int(f["cohesion"]) / 1000 + leverage * 100)
+	return maxi(0, sum * cohesion_of(repo, state, f) / 1000 + leverage * 100)
 
 
 ## How well the members hold together, per mille: less for each one more, for each
 ## pair of rivals and for how far apart their ideologies lie.
-static func __cohesion(repo: DataRepository, state: GameState, ids: Array) -> int:
+static func cohesion_of(repo: DataRepository, state: GameState, f: Faction) -> int:
+	var ids: Array = f.member_ids()
 	var rivals := 0
 	for i in ids.size():
 		for j in range(i + 1, ids.size()):
@@ -288,35 +291,35 @@ static func __cohesion(repo: DataRepository, state: GameState, ids: Array) -> in
 ## power, never past the faction's cap, nor past a stage whose beat the king has yet
 ## to hear; one stage down when it has lost the power of its own.
 static func __settle_stage(repo: DataRepository, state: GameState, faction: String) -> void:
-	var f: Dictionary = state.factions[faction]
-	var row: Dictionary = repo.faction_stages[String(f["stage"])]
-	var power := int(f["power"])
+	var f := state.factions[faction]
+	var row: Dictionary = repo.faction_stages[f.stage]
+	var power := power_of(repo, state, faction)
 	var next := String(row["escalates_to"])
 	var to := ""
 	if power < int(row["min_faction_power"]) * 100:
 		to = String(row["deescalates_to"])
-	elif repo.faction_stages.has(next) and state.tick - int(f["stage_tick"]) >= int(row["min_ticks_at_stage"]) \
+	elif repo.faction_stages.has(next) and state.tick - f.stage_tick >= int(row["min_ticks_at_stage"]) \
 			and int(repo.faction_stages[next]["stage"]) <= int(repo.factions[faction]["stage_cap"]) \
 			and power >= int(repo.faction_stages[next]["min_faction_power"]) * 100 \
-			and not __waits(repo, state, faction, String(f["stage"])):
+			and not __waits(repo, state, faction, f.stage):
 		to = next
 	if not repo.faction_stages.has(to):
 		return
 	__log(state, f, "stage", "", int(repo.faction_stages[to]["stage"]) - int(row["stage"]),
 		Msg.make("faction.reason.stronger" if to == next else "faction.reason.weaker"))
-	f["stage"] = to
-	f["stage_tick"] = state.tick
+	f.stage = to
+	f.stage_tick = state.tick
 
 
 ## The letter about a stage the king has not been told of, where it can be seen:
 ## by anybody, or by a Spymaster.
 static func __tell(repo: DataRepository, state: GameState, faction: String) -> void:
-	var f: Dictionary = state.factions[faction]
-	var row: Dictionary = repo.faction_stages[String(f["stage"])]
-	if String(f["told"]) == String(f["stage"]) \
+	var f := state.factions[faction]
+	var row: Dictionary = repo.faction_stages[f.stage]
+	if f.told == f.stage \
 			or (String(row["visible_without_spymaster"]) != "yes" and not state.council.has("spymaster")):
 		return
-	f["told"] = f["stage"]
+	f.told = f.stage
 	MissiveLog.add(repo, state, MissiveWriter.faction_stage(repo, state, faction))
 
 
@@ -324,19 +327,19 @@ static func __tell(repo: DataRepository, state: GameState, faction: String) -> v
 static func __waits(repo: DataRepository, state: GameState, faction: String, stage: String) -> bool:
 	return repo.faction_beats.any(func(beat: Dictionary) -> bool:
 		return String(beat["faction_id"]) == faction and String(beat["stage"]) == stage \
-			and not (state.factions[faction]["heard"] as Dictionary).has(stage))
+			and not state.factions[faction].heard.has(stage))
 
 
 ## Each beat goes before the council once, when the faction first stands at its
 ## stage or past it and no earlier than the story allows; one a month.
 static func __bring(repo: DataRepository, state: GameState, faction: String) -> void:
-	var f: Dictionary = state.factions[faction]
-	var stands_at := int(repo.faction_stages[String(f["stage"])]["stage"])
+	var f := state.factions[faction]
+	var stands_at := int(repo.faction_stages[f.stage]["stage"])
 	for beat: Dictionary in repo.faction_beats:
 		var stage := String(beat["stage"])
-		if String(beat["faction_id"]) != faction or (f["heard"] as Dictionary).has(stage) \
+		if String(beat["faction_id"]) != faction or f.heard.has(stage) \
 				or state.tick < int(beat["from_tick"]) or stands_at < int(repo.faction_stages[stage]["stage"]):
 			continue
-		f["heard"][stage] = state.tick
+		f.heard[stage] = state.tick
 		EventEffects.apply("branch:" + String(beat["branch"]), state, repo)
 		return

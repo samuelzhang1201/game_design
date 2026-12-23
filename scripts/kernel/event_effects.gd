@@ -253,14 +253,16 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 			"faction_join":
 				# faction_join:<faction>:<who>:<commitment>:<reason> — a person
 				# stands with a faction openly
-				if FactionSystem.join(data, state, p[1], _resolve(p[2], state), int(p[3]), why):
+				if FactionSystem.join(state, p[1], _resolve(p[2], state), int(p[3]), why):
 					results.append({"kind": "faction_join", "faction": p[1], "character_id": _resolve(p[2], state), "reason": why})
 			"faction_commit":
 				# faction_commit:<faction>:<who|all>:<delta>:<reason> — how far
 				# its members will go for it. Nothing where it is not founded.
-				for who_moved: String in FactionSystem.commit(state, p[1], p[2], int(p[3]), why):
+				# The result says what each really moved by.
+				var moved := FactionSystem.commit(state, p[1], p[2], int(p[3]), why)
+				for who_moved: String in moved:
 					results.append({"kind": "faction_commit", "faction": p[1], "character_id": who_moved,
-						"delta": int(p[3]), "reason": why})
+						"delta": moved[who_moved], "reason": why})
 			"promise":
 				var id2 := _resolve(p[1], state)
 				if id2 != "":
