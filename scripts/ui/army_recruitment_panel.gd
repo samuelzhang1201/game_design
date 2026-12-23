@@ -200,7 +200,7 @@ func confirm() -> void:
 		return
 	var result: Dictionary = await session.ask(&"try_execute", [ActionRequest.make("ARMY_RECRUIT", request())])
 	if bool(result.get("ok", false)):
-		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.recruit.paid", {"gold": UiPalette.format_int(int(_quote["gold"]))}))
+		session.publish_news(Msg.make("ui.recruit.paid", {"gold": UiPalette.format_int(int(_quote["gold"]))}))
 		recruited.emit(result)
 		close()
 	else:

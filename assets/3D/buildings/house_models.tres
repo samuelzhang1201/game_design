@@ -25,11 +25,37 @@
 [ext_resource type="PackedScene" uid="uid://dase58nntp0n3" path="res://scenes/models/ships/longship.tscn" id="25_xct51"]
 [ext_resource type="PackedScene" uid="uid://dhv4gy3oh58mj" path="res://scenes/models/ships/carrack.tscn" id="26_fvx6t"]
 [ext_resource type="PackedScene" uid="uid://cnlnm4vxh7553" path="res://scenes/models/buildings/pier_stair.tscn" id="27_pstr1"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/merchant_a.tscn" id="merchant_a"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/merchant_b.tscn" id="merchant_b"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/merchant_c.tscn" id="merchant_c"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/dwelling_a.tscn" id="dwelling_a"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/dwelling_b.tscn" id="dwelling_b"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/dwelling_c.tscn" id="dwelling_c"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/dwelling_d.tscn" id="dwelling_d"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/corner_a.tscn" id="corner_a"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/corner_b.tscn" id="corner_b"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/longhouse_b.tscn" id="longhouse_b"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/longhouse_c.tscn" id="longhouse_c"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/farmhouse_a.tscn" id="farmhouse_a"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/farmhouse_b.tscn" id="farmhouse_b"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/farmhouse_c.tscn" id="farmhouse_c"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/barn_b.tscn" id="barn_b"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/barn_c.tscn" id="barn_c"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/dovecote.tscn" id="dovecote"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/warehouse_a.tscn" id="warehouse_a"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/warehouse_b.tscn" id="warehouse_b"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/bakery.tscn" id="bakery"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/inn.tscn" id="inn"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/potter.tscn" id="potter"]
 
 [resource]
 script = ExtResource("22_b01ki")
 art = Dictionary[String, Resource]({
+"bakery": ExtResource("bakery"),
 "barn": ExtResource("1_0igmy"),
+"barn_b": ExtResource("barn_b"),
+"barn_c": ExtResource("barn_c"),
+"dovecote": ExtResource("dovecote"),
 "byre": ExtResource("2_jdkuk"),
 "carrack": ExtResource("26_fvx6t"),
 "chapel": ExtResource("3_dvmel"),
@@ -37,20 +63,38 @@ art = Dictionary[String, Resource]({
 "church_b": ExtResource("5_yb8vq"),
 "church_tower": ExtResource("6_4bnxs"),
 "cog": ExtResource("24_acitm"),
+"corner_a": ExtResource("corner_a"),
+"corner_b": ExtResource("corner_b"),
 "cottage_a": ExtResource("7_y8vrd"),
 "cottage_b": ExtResource("8_acitm"),
 "cottage_c": ExtResource("9_xct51"),
+"dwelling_a": ExtResource("dwelling_a"),
+"dwelling_b": ExtResource("dwelling_b"),
+"dwelling_c": ExtResource("dwelling_c"),
+"dwelling_d": ExtResource("dwelling_d"),
+"farmhouse_a": ExtResource("farmhouse_a"),
+"farmhouse_b": ExtResource("farmhouse_b"),
+"farmhouse_c": ExtResource("farmhouse_c"),
 "fishing_boat": ExtResource("23_y8vrd"),
+"inn": ExtResource("inn"),
 "longhouse": ExtResource("10_fvx6t"),
+"longhouse_b": ExtResource("longhouse_b"),
+"longhouse_c": ExtResource("longhouse_c"),
 "longship": ExtResource("25_xct51"),
+"merchant_a": ExtResource("merchant_a"),
+"merchant_b": ExtResource("merchant_b"),
+"merchant_c": ExtResource("merchant_c"),
 "palace": ExtResource("11_ha4a1"),
 "palace_b": ExtResource("12_3rkox"),
 "palace_c": ExtResource("13_oq3am"),
 "pier": ExtResource("14_r4qon"),
 "pier_cliff": ExtResource("22_4bnxs"),
 "pier_stair": ExtResource("27_pstr1"),
+"potter": ExtResource("potter"),
 "townhouse_a": ExtResource("15_8mcu5"),
 "townhouse_b": ExtResource("16_eiuq2"),
 "townhouse_c": ExtResource("17_q2n5j"),
+"warehouse_a": ExtResource("warehouse_a"),
+"warehouse_b": ExtResource("warehouse_b"),
 "workshop": ExtResource("21_raoie")
 })

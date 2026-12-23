@@ -692,7 +692,7 @@ static func deliver(repo: DataRepository, state: GameState, c: Dictionary) -> Di
 ## now, reached: those whose entry holds it, riding: those a courier of it
 ## still rides for, last_days: the longest ride left, missing: the scope keys
 ## neither reached nor ridden for, of which lost: those a courier set out for
-## (`sent`) and never reached, not_sent: those none set out for (a camp or
+## (`sent`) and never reached, laid_aside: those whose house laid it aside, not_sent: those none set out for (a camp or
 ## province gained since); kinds: recipient kind (province |
 ## town | unit) -> {reached, total}, the screen's "camps and units in the
 ## field"}. An undecreed law (decree id 0) is reached everywhere: a place with
@@ -748,9 +748,13 @@ static func untold(repo: DataRepository, state: GameState, law: String) -> Array
 		var key := String(k)
 		out.append({"scope_key": key, "label": place_label(repo, state, key),
 			"days": int(days.get(key, -1)), "lost": not days.has(key), "sent": sent.has(key),
-			"laid_aside": not days.has(key) and sent.has(key) and key.begins_with(PROVINCE_PREFIX) \
-				and FactionSystem.lays_aside(repo, state, key.trim_prefix(PROVINCE_PREFIX))})
+			"laid_aside": not days.has(key) and sent.has(key) and __lays_aside(repo, state, key)})
 	return out
+
+
+## Whether the scope `key` is a province whose house lays the king's decrees aside.
+static func __lays_aside(repo: DataRepository, state: GameState, key: String) -> bool:
+	return key.begins_with(PROVINCE_PREFIX) and FactionSystem.lays_aside(repo, state, key.trim_prefix(PROVINCE_PREFIX))
 
 
 ## The places a courier of the standing decree of `law` set out for (an
@@ -819,6 +823,7 @@ static func _tally(repo: DataRepository, state: GameState, law: String) -> Dicti
 		else:
 			missing.append(key)
 	var sent := _sent(state, law)
-	var lost := missing.filter(func(k: String) -> bool: return sent.has(k)).size()
-	return {"total": total, "reached": reached, "riding": on_road.size(), "lost": lost,
-		"not_sent": missing.size() - lost, "missing": missing, "kinds": kinds, "riding_keys": on_road}
+	var told := missing.filter(func(k: String) -> bool: return sent.has(k))
+	var aside := told.filter(func(k: String) -> bool: return __lays_aside(repo, state, k)).size()
+	return {"total": total, "reached": reached, "riding": on_road.size(), "lost": told.size() - aside,
+		"laid_aside": aside, "not_sent": missing.size() - told.size(), "missing": missing, "kinds": kinds, "riding_keys": on_road}

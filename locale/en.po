@@ -48,6 +48,9 @@ msgstr "There is no legal camp space at the assembly town."
 msgid "army.assembly.regiment_destroyed"
 msgstr "Nobody is left of the regiment to receive its recruits."
 
+msgid "army.attack.foe_unnamed"
+msgstr "the enemy"
+
 msgid "army.card.morale_tip"
 msgstr "Morale — {morale} of 100; the ranks are {band}"
 
@@ -369,8 +372,17 @@ msgstr "the attackers are routed"
 msgid "army.warrant.end.rout_defender"
 msgstr "the defenders are routed"
 
+msgid "army.warrant.end.terms_crown"
+msgstr "the envoys agreed, and the crown's men left the field"
+
+msgid "army.warrant.end.terms_foe"
+msgstr "the envoys agreed, and the enemy went home"
+
 msgid "army.warrant.end.town_fallen"
 msgstr "the town has fallen"
+
+msgid "army.warrant.end.truce"
+msgstr "the envoys agreed a truce"
 
 msgid "army.warrant.end.withdrawn"
 msgstr "both sides drew apart"
@@ -532,19 +544,112 @@ msgid "battle.duel.worst.wounded"
 msgstr "Carried off wounded."
 
 msgid "battle.effect.attack"
-msgstr "Attack {attack}‰; defence {defence}‰; extra carried supplies {supply}‰ each attack day. Commits available reserves."
+msgstr "{attack_signed}% attack and {defence_signed}% defence. The reserves go in, and each day of attack eats {supply}% more of the carried supplies."
 
 msgid "battle.effect.hold"
-msgstr "Defence {defence}‰. Holds the line, consumes normal supplies and gives up pursuit."
+msgstr "{defence_signed}% defence, and morale falls {morale}% slower. The line stands and does not pursue."
 
 msgid "battle.effect.inspire"
-msgstr "+{morale} morale, +{king} more with the king present; {resist_days_as_days} of resistance, {cooldown_days_as_days} of cooldown. The reserved reward is paid on arrival."
+msgstr "+{morale} morale, and +{king} more with the king present. Morale falls {slower}% slower for {resist_days_as_days}. It cannot be repeated for {cooldown_days_as_days}."
 
 msgid "battle.effect.retreat"
-msgstr "Withdraw along a real route, yielding ground and losing morale and stores. Camp departure and lawful pursuit still apply."
+msgstr "The whole side leaves the field by the roads and gives up ground, morale and stores. Breaking camp takes its time, and the enemy may pursue."
 
 msgid "battle.effect.surrender"
 msgstr "If accepted, surrender all surviving troops and their equipment. Rejection preserves the current action."
+
+msgid "battle.envoys.agreed.crown_leaves"
+msgstr "Agreed. Your men leave the field, and {character} lets them go."
+
+msgid "battle.envoys.agreed.foe_leaves"
+msgstr "Agreed. {character} goes home."
+
+msgid "battle.envoys.agreed.paid_home"
+msgstr "Agreed. {character} takes {gold} gold and goes home."
+
+msgid "battle.envoys.agreed.paid_truce"
+msgstr "Agreed. {character} takes {gold} gold and keeps a truce for {days} days."
+
+msgid "battle.envoys.agreed.truce"
+msgstr "Agreed. {character} keeps a truce for {days} days."
+
+msgid "battle.envoys.answer.accept_leave"
+msgstr "Leave the field"
+
+msgid "battle.envoys.answer.accept_pay"
+msgstr "Pay {gold} gold"
+
+msgid "battle.envoys.answer.accept_truce"
+msgstr "Agree to a truce"
+
+msgid "battle.envoys.answer.offer_leave"
+msgstr "Send them home"
+
+msgid "battle.envoys.answer.offer_pay"
+msgstr "Offer {gold} gold"
+
+msgid "battle.envoys.answer.offer_truce"
+msgstr "Offer a truce"
+
+msgid "battle.envoys.answer.refuse"
+msgstr "No terms"
+
+msgid "battle.envoys.cannot_pay"
+msgstr "Your treasury does not hold {gold} gold."
+
+msgid "battle.envoys.follows.crown_leaves"
+msgstr "Your men march to your nearest town, unpursued."
+
+msgid "battle.envoys.follows.foe_leaves"
+msgstr "They go home with what they have."
+
+msgid "battle.envoys.follows.nothing"
+msgstr "The champions, then the battle."
+
+msgid "battle.envoys.follows.paid_home"
+msgstr "They go home with the gold."
+
+msgid "battle.envoys.follows.paid_truce"
+msgstr "No battle, and {days} days of truce."
+
+msgid "battle.envoys.follows.truce"
+msgstr "No battle, and {days} days of truce."
+
+msgid "battle.envoys.may_refuse"
+msgstr "They may refuse."
+
+msgid "battle.envoys.opening.defiance"
+msgstr "{character} offers no terms."
+
+msgid "battle.envoys.opening.leave"
+msgstr "{character} bids your men leave the field with honour."
+
+msgid "battle.envoys.opening.pay"
+msgstr "{character} asks {gold} gold to spare the field."
+
+msgid "battle.envoys.opening.truce"
+msgstr "{character} asks for a truce."
+
+msgid "battle.envoys.parted.leave"
+msgstr "{character} will not go home. The envoys ride back."
+
+msgid "battle.envoys.parted.pay"
+msgstr "{character} will not take {gold} gold. The envoys ride back."
+
+msgid "battle.envoys.parted.refused"
+msgstr "You gave {character} no terms. The envoys ride back."
+
+msgid "battle.envoys.parted.truce"
+msgstr "{character} will have no truce. The envoys ride back."
+
+msgid "battle.envoys.price.left"
+msgstr "Legitimacy −{legitimacy}, the bold at court −{bold}, the cautious +{cautious}"
+
+msgid "battle.envoys.price.paid"
+msgstr "Legitimacy −{legitimacy}, the bold at court −{bold}"
+
+msgid "battle.envoys.strength"
+msgstr "Your men on the field: {ours}. The enemy's, as your scouts reckon: about {theirs}."
 
 #. a battle's words (BattlePresentation; I18N step 21c)
 msgid "battle.field_officers"
@@ -689,6 +794,12 @@ msgstr "{character} was sent against a better lance while a stronger champion co
 
 msgid "battle.reason.duel_won"
 msgstr "{character} won the single combat before the lines."
+
+msgid "battle.reason.envoys_left"
+msgstr "The crown left the field on {character}'s terms."
+
+msgid "battle.reason.envoys_paid"
+msgstr "The crown paid {character} to spare the field."
 
 msgid "battle.reason.first_deployment"
 msgstr "Initial compact deployment"
@@ -3260,6 +3371,9 @@ msgstr "Recall of the area task"
 msgid "courier.order.area_task"
 msgstr "Area task: {kind_lower}"
 
+msgid "courier.order.attack"
+msgstr "Orders to attack {foe}"
+
 msgid "courier.order.battle_report"
 msgstr "A battle report"
 
@@ -3765,7 +3879,7 @@ msgid "data.battle_order.retreat.label"
 msgstr "Organized retreat"
 
 msgid "data.battle_order.surrender.label"
-msgstr "Request surrender"
+msgstr "Offer our surrender"
 
 msgid "data.battle_task.advance.label"
 msgstr "Steady advance"
@@ -11498,6 +11612,10 @@ msgstr "Discipline in camp"
 msgid "law.laid_aside"
 msgstr "laid aside by its house"
 
+#. After a number: 2 laid aside. The places whose house laid the decree aside.
+msgid "law.laid_aside_places"
+msgstr "laid aside"
+
 msgid "law.last_in"
 msgstr "the last in"
 
@@ -11944,6 +12062,15 @@ msgstr "The battle at {place} is over on its day {rounds}: {raider_realm}'s host
 msgid "letter.battle.battle_end_none"
 msgstr "The battle at {place} is over on its day {rounds}: no one is left standing to claim the field."
 
+msgid "letter.battle.battle_end_terms_crown"
+msgstr "There was no battle at {place}: {player_realm}'s men left the field unpursued."
+
+msgid "letter.battle.battle_end_terms_foe"
+msgstr "There was no battle at {place}: {raider_realm}'s host is on its way home."
+
+msgid "letter.battle.battle_end_truce"
+msgstr "There was no battle at {place}: a truce holds."
+
 msgid "letter.battle.battle_end_withdrawn"
 msgstr "The battle at {place} is broken off on its day {rounds}: {raider_realm}'s host draws off for home, and {player_realm}'s men are left holding the field."
 
@@ -12015,6 +12142,48 @@ msgstr "At {place}, {character} called for a champion and the crown sent none."
 
 msgid "letter.battle.duel_refused_foe"
 msgstr "At {place}, {character} declined the challenge of {character_to}."
+
+msgid "letter.battle.envoys_agreed_crown_leaves"
+msgstr "{text} The king accepted, and his men left the field."
+
+msgid "letter.battle.envoys_agreed_foe_leaves"
+msgstr "{text} The king bade the enemy go home, and the enemy went."
+
+msgid "letter.battle.envoys_agreed_paid_home"
+msgstr "{text} The king paid {gold} gold, and the enemy went home."
+
+msgid "letter.battle.envoys_agreed_paid_truce"
+msgstr "{text} The king paid {gold} gold for a truce."
+
+msgid "letter.battle.envoys_agreed_truce"
+msgstr "{text} The two sides agreed a truce."
+
+msgid "letter.battle.envoys_opening_defiance"
+msgstr "At {place}, {character} offered no terms."
+
+msgid "letter.battle.envoys_opening_leave"
+msgstr "At {place}, {character} bade the crown's men leave the field with honour."
+
+msgid "letter.battle.envoys_opening_pay"
+msgstr "At {place}, {character} asked {gold} gold to spare the field."
+
+msgid "letter.battle.envoys_opening_truce"
+msgstr "At {place}, {character} asked for a truce."
+
+msgid "letter.battle.envoys_parted_leave"
+msgstr "{text} The king bade the enemy go home, and the enemy would not."
+
+msgid "letter.battle.envoys_parted_pay"
+msgstr "{text} The king offered {gold} gold, and the enemy would not take it."
+
+msgid "letter.battle.envoys_parted_refused"
+msgstr "{text} The king gave no terms."
+
+msgid "letter.battle.envoys_parted_truce"
+msgstr "{text} The king offered a truce, and the enemy would not have it."
+
+msgid "letter.battle.envoys_unanswered"
+msgstr "{text} The king was not there, and his commander may grant no terms."
 
 msgid "letter.battle.host_news_advance"
 msgstr "{raider_realm}'s men have crossed the border near {place}."
@@ -12167,6 +12336,9 @@ msgstr "Single combat"
 
 msgid "letter.label.enemy"
 msgstr "The enemy"
+
+msgid "letter.label.envoys"
+msgstr "The envoys"
 
 msgid "letter.label.faction_members"
 msgstr "Known to stand with it"
@@ -12429,6 +12601,9 @@ msgstr "{days_as_days} in hand of {carry} · {where}{loss} · {arrived} arrived 
 msgid "letter.marshal.where"
 msgstr "{town} · {times}× · {km} km"
 
+msgid "letter.order.attack"
+msgstr "Attack {foe}"
+
 msgid "letter.order.carry"
 msgstr "Carry {days_as_days}"
 
@@ -12559,6 +12734,9 @@ msgstr "is slow to answer a summons"
 
 msgid "letter.the_field"
 msgstr "the field"
+
+msgid "letter.title.attack_ended"
+msgstr "Pursuit ended — {regiment}"
 
 #. a letter's title (GameState.missives[*].title; I18N step 20a)
 msgid "letter.title.audit"
@@ -13054,6 +13232,18 @@ msgstr "{text}"
 msgid "news.army.arrived"
 msgstr "{regiment} reaches {place}."
 
+msgid "news.army.attack_broken_off"
+msgstr "{regiment} can no longer pursue {foe} and stands near {place}."
+
+msgid "news.army.attack_destroyed"
+msgstr "{Foe} is no longer in the field. {regiment} ends its pursuit near {place}."
+
+msgid "news.army.attack_foe_home"
+msgstr "{Foe} is back in its own camp. {regiment} ends its pursuit near {place}."
+
+msgid "news.army.attack_lost"
+msgstr "{regiment} has lost sight of {foe} and stops near {place}."
+
 msgid "news.army.halt_short"
 msgstr "{regiment} halts short of {blocker} near {place}."
 
@@ -13319,6 +13509,27 @@ msgstr "puppet"
 msgid "opinion.tie.type.rival"
 msgstr "rival"
 
+msgid "order.foe.attack.hint"
+msgstr "They follow it while it is in sight, and fight when they reach it."
+
+msgid "order.foe.attack.label"
+msgstr "Attack {regiment}"
+
+msgid "order.foe.pursue.hint"
+msgstr "Chase an enemy that is leaving the field. While none is, the unit holds its ground."
+
+msgid "order.foe.pursue.label"
+msgstr "Pursue"
+
+msgid "order.foe.retreat.hint"
+msgstr "Leave the line and fall back from the battle."
+
+msgid "order.foe.retreat.label"
+msgstr "Retreat"
+
+msgid "order.foe.with_cost"
+msgstr "{order} · {gold} gold"
+
 #. P6.1b law limit listed for a raid when the unit's received plunder law is forbid
 msgid "order.limit.law_plunder"
 msgstr "The plunder law in force forbids this unit to plunder."
@@ -13355,6 +13566,12 @@ msgstr "The unit is too small for a commander within the noble cap."
 
 msgid "order.refused.army_total_not_positive"
 msgstr "The personnel total must be positive."
+
+msgid "order.refused.attack_by_fleet"
+msgstr "{regiment} is a fleet and cannot attack a unit on land"
+
+msgid "order.refused.attack_unseen"
+msgstr "None of our men can see that enemy now"
 
 msgid "order.refused.audit_no_books"
 msgstr "{Flow} keeps no books to audit"
@@ -14882,16 +15099,28 @@ msgstr "Battlefield agreements\n{agreements}"
 msgid "ui.battle.choice_gold"
 msgstr "{choice} — {gold} gold"
 
-msgid "ui.battle.command_at"
-msgstr "Command at {place}"
-
 msgid "ui.battle.contact_at"
 msgstr "Contact at {place}"
 
 msgid "ui.battle.cooldown"
 msgid_plural "ui.battle.cooldown"
-msgstr[0] "\nCooldown: {n} day."
-msgstr[1] "\nCooldown: {n} days."
+msgstr[0] "It can be given again in {n} day."
+msgstr[1] "It can be given again in {n} days."
+
+msgid "ui.battle.cost_courier"
+msgstr "{gold} gold for the courier"
+
+msgid "ui.battle.cost_reward"
+msgstr "{gold} gold in rewards"
+
+msgid "ui.battle.cost_writ"
+msgstr "{gold} gold for the writ"
+
+msgid "ui.battle.costs"
+msgstr "Costs {items}. {when}"
+
+msgid "ui.battle.costs_nothing"
+msgstr "Costs nothing. {when}"
 
 msgid "ui.battle.current"
 msgstr "Current order: {order}."
@@ -14901,16 +15130,17 @@ msgid "ui.battle.decision"
 msgstr "Battlefield decision"
 
 msgid "ui.battle.executed_here"
-msgstr "Executed here."
+msgstr "The men obey at once."
 
-msgid "ui.battle.none"
-msgstr "No active battlefield is known."
+#. a battle's slip over the map, and the name of its mark on the map
+msgid "ui.battle.field_at"
+msgstr "Battle at {place}"
 
 msgid "ui.battle.on_arrival"
 msgstr "Takes effect when the courier arrives."
 
-msgid "ui.battle.order_details"
-msgstr "{effects}\n{courier} gold courier; {warrant} gold warrant; {reserved} gold reserved. {when}"
+msgid "ui.battle.order_failed"
+msgstr "{order}: {status_lower}. {why}"
 
 msgid "ui.battle.order_issued"
 msgstr "Order issued."
@@ -14921,6 +15151,9 @@ msgstr "{name} of House {house} rides out between the lines and calls for a cham
 
 msgid "ui.battle.parley.duel_won"
 msgstr "{character} bested {character_to} in single combat."
+
+msgid "ui.battle.parley.effect_gold"
+msgstr "Treasury {delta_signed} — {reason}"
 
 msgid "ui.battle.parley.effect_legitimacy"
 msgstr "Legitimacy {delta_signed} — {reason}"
@@ -14952,26 +15185,20 @@ msgstr "Send {name}"
 msgid "ui.battle.parley.title"
 msgstr "The lines stand at {place}"
 
+msgid "ui.battle.parley.title_envoys"
+msgstr "The envoys meet at {place}"
+
 msgid "ui.battle.parley.uncalled"
 msgstr "The lines stand formed and no one has ridden out. You may send a champion to call theirs out."
+
+msgid "ui.battle.riding"
+msgstr "A courier rides with: {order}."
 
 msgid "ui.battle.strength_unknown"
 msgstr "Strength unknown"
 
-msgid "ui.battle.the_field"
-msgstr "the field"
-
 msgid "ui.battle.troops"
 msgstr "Troops"
-
-msgid "ui.battle.unit"
-msgstr "{who} — {commander}\n{fit} fit, {wounded} wounded; morale {morale}; supplies {supplies}. Observed on day {day}."
-
-msgid "ui.battle.unit_unknown"
-msgstr "{who} — {commander}\nPersonnel, morale and supplies unknown; awaiting a report."
-
-msgid "ui.battle.warrant"
-msgstr "{kind}: {status_lower}; {gold} gold reserved. {why}"
 
 msgid "ui.court.cannot"
 msgstr "The council cannot: {why}"
@@ -15112,7 +15339,7 @@ msgid "ui.manors.works"
 msgstr "works {work}"
 
 msgid "ui.map.army.awaits_orders"
-msgstr "{who} awaits its orders — click where to send it."
+msgstr "{regiment} awaits its orders — click where to send it."
 
 #. the map's menus and panels: their own lines (MapDetailPanel, the order menus, the march confirmation; I18N step 22d2)
 msgid "ui.map.army.battlefield_orders"
@@ -15122,25 +15349,25 @@ msgid "ui.map.army.click_lit_town"
 msgstr "Click a lit town of the realm."
 
 msgid "ui.map.army.click_next"
-msgstr "{who} — click where the march goes next."
+msgstr "{regiment} — click where the march goes next."
 
 msgid "ui.map.army.click_town_to_supply"
-msgstr "{who} — click a lit town to supply it from."
+msgstr "{regiment} — click a lit town to supply it from."
 
 msgid "ui.map.army.courier_will_ride"
-msgstr "A courier will ride for {who} when time runs."
+msgstr "A courier will ride for {regiment} when time runs."
 
 msgid "ui.map.army.draft_struck"
-msgstr "{who}'s draft is struck out."
+msgstr "{regiment}'s draft is struck out."
 
 msgid "ui.map.army.halt_pencilled"
-msgstr "A halt for {who} is pencilled in."
+msgstr "A halt for {regiment} is pencilled in."
 
 msgid "ui.map.army.march_given_up"
 msgstr "The march is given up."
 
 msgid "ui.map.army.march_pencilled"
-msgstr "{who}'s march is pencilled in."
+msgstr "{regiment}'s march is pencilled in."
 
 msgid "ui.map.army.march_title"
 msgstr "{who} to {place}"
@@ -15158,6 +15385,9 @@ msgstr "No supply point is chosen."
 
 msgid "ui.map.army.order_withdrawn"
 msgstr "The order is withdrawn."
+
+msgid "ui.map.army.refused_one"
+msgstr "{regiment}: {why}"
 
 msgid "ui.map.army.sub_arrives"
 msgid_plural "ui.map.army.sub_arrives"
@@ -15182,11 +15412,11 @@ msgstr[1] "{n} units"
 
 msgid "ui.map.army.waypoints_left_out"
 msgid_plural "ui.map.army.waypoints_left_out"
-msgstr[0] "{who}: {n} waypoint it cannot be sent to left out."
-msgstr[1] "{who}: {n} waypoints it cannot be sent to left out."
+msgstr[0] "{regiment}: {n} waypoint it cannot be sent to left out."
+msgstr[1] "{regiment}: {n} waypoints it cannot be sent to left out."
 
 msgid "ui.map.army.will_set_out"
-msgstr "{who} will set out when time runs."
+msgstr "{regiment} will set out when time runs."
 
 msgid "ui.map.army_group.army_of"
 msgstr "Army of {name}"
@@ -15540,10 +15770,10 @@ msgid "ui.news.build_milestone"
 msgstr "The {building} at {manor} is {pct}% done."
 
 msgid "ui.news.built"
-msgstr "The {what} at {where} is complete."
+msgstr "The {building} at {manor} is complete."
 
 msgid "ui.news.stands_idle"
-msgstr "The {what} at {where} stands {how}."
+msgstr "The {building} at {manor} stands {how}."
 
 msgid "ui.prisoner.accepted"
 msgstr "accepted"
@@ -15684,14 +15914,14 @@ msgstr "Actual survivors: {people} people · {nobles} nobles ({share}%, commande
 msgid "ui.recruit.urban"
 msgstr "Urban people"
 
+msgid "ui.report.battle_at"
+msgstr "The battle at {place}"
+
 msgid "ui.report.battlefield_event"
 msgstr "Battlefield event"
 
 msgid "ui.report.captured"
 msgstr "{count} captured; actual holder: {holder}; {wounded} wounded within the captured total."
-
-msgid "ui.report.enemy"
-msgstr "Enemy losses (reported estimates): {dead} dead; {wounded} wounded."
 
 msgid "ui.report.equipment"
 msgstr "Surrendered equipment: {count} {kind}. {why}"
@@ -15705,11 +15935,17 @@ msgstr "{name}: {delta}. {why}"
 msgid "ui.report.family_standing"
 msgstr "Family standing"
 
+msgid "ui.report.field.foe"
+msgstr "The enemy holds the field."
+
+msgid "ui.report.field.none"
+msgstr "Neither side holds the field."
+
+msgid "ui.report.field.own"
+msgstr "We hold the field."
+
 msgid "ui.report.field_officers"
 msgstr "the field officers"
-
-msgid "ui.report.head"
-msgstr "{place} — {days_as_days} (day {from}–{to})"
 
 #. the battle report panel's own lines (BattleReportPanel; I18N step 22d4)
 msgid "ui.report.item"
@@ -15729,9 +15965,6 @@ msgstr "not reported"
 
 msgid "ui.report.order"
 msgstr "{order} — {status}. {why}"
-
-msgid "ui.report.own"
-msgstr "Participants: {participants}\nFit: {fit}     Wounded: {wounded}\nDead: {dead}     Captured: {captured}\nReleased during battle: {released}."
 
 msgid "ui.report.participant"
 msgstr "{who}, commanded by {commander}; joined on day {day}."
@@ -15784,11 +16017,21 @@ msgstr "{who} supplies: {before} → {after}."
 msgid "ui.report.the_regiment"
 msgstr "The regiment"
 
+msgid "ui.report.title"
+msgstr "Battle reports"
+
 msgid "ui.report.town"
 msgstr "Town: {name}"
 
 msgid "ui.report.victorious"
 msgstr "Victorious: {who}"
+
+#. from and to are dates; the battle's first day and its last
+msgid "ui.report.when"
+msgstr "{days_as_days}, from {from} to {to}"
+
+msgid "ui.scene.hud.battle_strip.row.back.text"
+msgstr "Back to the notice"
 
 msgid "ui.scene.hud.bottom_bar.bar.row.families.text"
 msgstr "FAMILIES"
@@ -15998,8 +16241,32 @@ msgstr "Scroll to review all troops and battlefield agreements."
 msgid "ui.scene.panels.battle_encounter_panel.center.window.body.title.text"
 msgstr "Enemy contact"
 
-msgid "ui.scene.panels.battle_panel.panel.body.close.text"
-msgstr "Return to the map"
+msgid "ui.scene.panels.battle_order_panel.body.choices.entry.text"
+msgstr "An order"
+
+msgid "ui.scene.panels.battle_order_panel.body.cost.text"
+msgstr "Costs 2 gold for the courier."
+
+msgid "ui.scene.panels.battle_order_panel.body.current.text"
+msgstr "Current order: Hold position."
+
+msgid "ui.scene.panels.battle_order_panel.body.effects.text"
+msgstr "What the chosen order does."
+
+msgid "ui.scene.panels.battle_order_panel.body.foot.close.text"
+msgstr "Close"
+
+msgid "ui.scene.panels.battle_order_panel.body.foot.terms.text"
+msgstr "Rules agreed with the foe"
+
+msgid "ui.scene.panels.battle_order_panel.body.riding.text"
+msgstr "A courier rides with: All-out attack."
+
+msgid "ui.scene.panels.battle_order_panel.body.send.text"
+msgstr "Issue this order"
+
+msgid "ui.scene.panels.battle_order_panel.body.title.text"
+msgstr "The ford"
 
 msgid "ui.scene.panels.battle_panel.panel.body.scroll.content.choices.row1.choice1.text"
 msgstr "Authored choice"
@@ -16013,14 +16280,14 @@ msgstr "Authored choice"
 msgid "ui.scene.panels.battle_panel.panel.body.scroll.content.choices.row4.choice4.text"
 msgstr "Authored choice"
 
-msgid "ui.scene.panels.battle_panel.panel.body.scroll.content.orders.send.text"
-msgstr "Issue this order"
-
 msgid "ui.scene.panels.battle_panel.panel.body.scroll.content.summary.text"
-msgstr "Received reports and orders appear here."
+msgstr "The scene of the question."
 
 msgid "ui.scene.panels.battle_panel.panel.body.title.text"
-msgstr "Battlefield command"
+msgstr "Battlefield decision"
+
+msgid "ui.scene.panels.battle_parley_panel.window.body.middle.head.goon.text"
+msgstr "Go on"
 
 msgid "ui.scene.panels.battle_parley_panel.window.body.middle.scroll.facts.call.text"
 msgstr "The enemy's champion rides out between the lines."
@@ -16037,14 +16304,41 @@ msgstr "Our champion"
 msgid "ui.scene.panels.battle_parley_panel.window.body.theirs.name.text"
 msgstr "Their champion"
 
-msgid "ui.scene.panels.battle_report_panel.panel.body.close.text"
+msgid "ui.scene.panels.battle_report_panel.center.window.body.actions.account.text"
+msgstr "The full account"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.actions.close.text"
 msgstr "Close"
 
-msgid "ui.scene.panels.battle_report_panel.panel.body.scroll.content.summary.text"
+msgid "ui.scene.panels.battle_report_panel.center.window.body.losses.brought.text"
+msgstr "Came to the field"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.losses.captured.text"
+msgstr "Captured"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.losses.dead.text"
+msgstr "Dead"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.losses.fled.text"
+msgstr "Fled"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.losses.foeside.text"
+msgstr "The enemy, by estimate"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.losses.ownside.text"
+msgstr "Ours"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.losses.wounded.text"
+msgstr "Wounded"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.scroll.summary.text"
 msgstr "No detailed battle report has been delivered or witnessed locally."
 
-msgid "ui.scene.panels.battle_report_panel.panel.body.title.text"
-msgstr "Battle reports"
+msgid "ui.scene.panels.battle_report_panel.center.window.body.title.text"
+msgstr "The battle"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.verdict.text"
+msgstr "We hold the field"
 
 msgid "ui.scene.panels.character_dossier.audiencelayer.audiencecenter.audiencewindow.audiencecol.audiencebody.portraitside.dossierhead.opinionrow.opinioncaption.text"
 msgstr "Opinion"
@@ -16427,6 +16721,9 @@ msgstr "Rumour"
 msgid "ui.scene.screens.missive_screen.frame.col.body.boardpanel.board.truth.truthplaque.text"
 msgstr "Ground truth"
 
+msgid "ui.scene.screens.missive_screen.frame.col.body.desk.letter.openresult.text"
+msgstr "Open the battle's result"
+
 msgid "ui.scene.screens.missive_screen.frame.col.body.desk.letter.showonmap.text"
 msgstr "Show on Map"
 
@@ -16691,7 +16988,7 @@ msgstr "The steward's report for {Season} {month}, Year {year} is in."
 
 #. the shell's own news lines (GameShell; I18N step 22d5)
 msgid "ui.shell.waits"
-msgstr "{name} waits to put a matter before you."
+msgstr "{character} waits to put a matter before you."
 
 msgid "ui.skill.sk_admin"
 msgstr "Admin"
@@ -16858,6 +17155,9 @@ msgid "ui.war.deploy.sealed"
 msgid_plural "ui.war.deploy.sealed"
 msgstr[0] "The council's resolutions are sealed: {n} courier rides."
 msgstr[1] "The council's resolutions are sealed: {n} couriers ride."
+
+msgid "ui.war.deploy.sealed_and_held"
+msgstr "{sealed}{held}"
 
 msgid "ui.war.deploy.supplied_from"
 msgstr ", supplied from {town}"

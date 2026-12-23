@@ -8,18 +8,9 @@ const ROLES := ["landmark", "house", "barn"]
 ## and the ships moored at it.
 const LAID_ROLES := ["wall", "pier", "ship"]
 const GROUPS := ["capital", "city", "fort", "town", "village"]
-## Houses stand in lanes, not a jittered grid: the
-## house_count_<group> targets and the lane_*/plot_step_m keys that grow the
-## lanes themselves.
-const BAKE_KEYS := ["house_built_share", "house_m2_each_capital", "house_m2_each_city",
-	"house_m2_each_town", "house_m2_each_fort", "house_m2_each_village",
-	"house_barn_ratio", "house_foot_min",
-	"house_max_slope", "house_shore_min_m", "house_port_shore_min_m",
-	"house_landmark_search_m", "house_yaw_jitter_deg", "house_gap_m",
-	"house_height_min", "house_height_max", "house_count_capital", "house_count_city",
-	"house_count_town", "house_count_fort", "house_count_village",
-	"lane_seeds", "lane_step_m", "lane_wander_deg", "lane_branch_chance",
-	"lane_max_depth", "lane_half_width_m", "plot_step_m"]
+## The runtime reads these of the bake's table too.
+const BAKE_KEYS := ["house_max_drop_m", "house_max_slope", "house_shore_min_m", "house_port_shore_min_m",
+	"house_height_min", "house_height_max"]
 
 
 func before_all() -> void:
@@ -33,7 +24,7 @@ func test_the_table_loads_and_every_row_is_well_formed() -> void:
 		var r: Dictionary = rows[type]
 		assert_true(ROLES.has(String(r["role"])) or LAID_ROLES.has(String(r["role"])),
 			type + " has a known role")
-		assert_gt(float(r["weight"]), 0.0, type + " has a positive weight")
+		assert_gte(float(r["weight"]), 0.0, type + " has a weight; at 0 the bake never picks it by itself")
 		assert_gt(float(r["footprint_m"]), 0.0, type + " has a footprint")
 		assert_gt(float(r["height_m"]), 0.0, type + " has a height")
 		assert_true(GROUPS.has(String(r["min_group"])), type + " names a settlement group")
@@ -61,16 +52,6 @@ func test_the_tuning_keys_exist() -> void:
 		assert_true(session.kernel.data.map3d_bake.has(k), "map3d_bake.csv has " + k)
 	for tier: String in session.kernel.data.graphics_quality:  # Map3DQuality.num reads a missing one as 0 houses
 		assert_true(session.kernel.data.graphics_quality[tier].has("house_budget"), tier + " has a house_budget")
-
-
-func test_the_buffer_ring_is_not_empty() -> void:
-	# read off the derivation itself:
-	# the cluster is house_built_share of the built ground it stands on, so
-	# the ring from the last house out to the footprint's edge is built
-	# ground with no houses on it
-	var share: float = session.kernel.data.map3d_bake["house_built_share"]
-	assert_lt(share, 1.0, "houses stop inside the footprint")
-	assert_gt(share, 0.0, "the cluster is built ground at all")
 
 
 func _group_allows(group: String, min_group: String) -> bool:

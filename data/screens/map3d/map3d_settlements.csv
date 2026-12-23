@@ -1,6 +1,6 @@
-group,dot_px,inner_px,ring_px,line_px,color,max_view_m,notes,apron
-capital,3.5,1.75,0,0,#FFFFFF,1000000,3D MAP: inner_px is the black dot in the capital's white one; ring_px / line_px at 0 leave the gold selection ring at dot_px x 2,brick
-city,3,0,0,0,#FFFFFF,70000,a white solid dot; dot_px falls with the tier,brick
-fort,2.5,0,0,0,#FFFFFF,40000,a white solid dot,brick
-town,2.5,0,0,0,#FFFFFF,40000,a white solid dot,brick
-village,1.75,0,0,0,#FFFFFF,20000,"a white solid dot, thinned by distance; max_view_m is its last distance, faded over the last 20%, and must clear Map3DGeometry.settlement_dot_min_view_m (test_map3d_view.gd: test_every_tier_has_a_nonempty_draw_window)",dirt
+group,dot_px,inner_px,ring_px,line_px,color,max_view_m,ground_m,notes,apron
+capital,3.5,1.75,0,0,#FFFFFF,1000000,300,3D MAP: ground_m is how far its houses reach from its point (its click reach on the ground); inner_px is the black dot in the capital's white one; ring_px / line_px at 0 leave the gold selection ring at dot_px x 2,brick
+city,3,0,0,0,#FFFFFF,70000,240,a white solid dot; dot_px falls with the tier,brick
+fort,2.5,0,0,0,#FFFFFF,40000,150,a white solid dot,brick
+town,2.5,0,0,0,#FFFFFF,40000,180,a white solid dot,brick
+village,1.75,0,0,0,#FFFFFF,20000,140,"a white solid dot, thinned by distance; max_view_m is its last distance, faded over the last 20%, and must clear Map3DGeometry.settlement_dot_min_view_m (test_map3d_view.gd: test_every_tier_has_a_nonempty_draw_window)",dirt

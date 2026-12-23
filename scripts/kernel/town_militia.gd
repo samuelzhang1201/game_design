@@ -287,8 +287,22 @@ static func town_of(state: GameState, code: String) -> String:
 	return String((state.foes.get(code, state.regiments.get(code, {})) as Dictionary).get("militia_town", ""))
 
 
+## The prisoners the militia `code` holds go to the nearest unit of its own realm with fit men at the
+## town (SiegeSystem.at_town); with none there nobody can guard them, and they are released.
+## PrisonerSystem.holder_defeated's result.
+static func __hand_over(repo: DataRepository, state: GameState, code: String, town: String) -> Dictionary:
+	if int(PrisonerSystem.held_counts(state, code)["total"]) == 0:
+		return {}
+	var realm := ArmySystem.realm_of(repo, code, state)
+	var beside := (state.regiments.keys() + state.foes.keys()).filter(func(c: String) -> bool:
+		return c != code and town_of(state, c) == "" and ArmySystem.realm_of(repo, c, state) == realm \
+			and PrisonerSystem.live_holder(repo, state, c) and SiegeSystem.at_town(repo, state, c, town))
+	return PrisonerSystem.holder_defeated(repo, state, code, PrisonerSystem.nearest(repo, state, code, beside))
+
+
 ## Every militia unit no siege record lists (its siege is over) and in no
-## battle stands down, in code order: its fit and wounded are released
+## battle stands down, in code order: its prisoners are handed over
+## (__hand_over), its fit and wounded are released
 ## (MilitaryRoster.transition, event "<code>:stood_down", reason "militia of
 ## <town> stood down"; release adds no one to the population, a death alone
 ## took one off); with no captive of it left (PrisonerSystem holds those), its
@@ -309,6 +323,8 @@ static func stand_down(repo: DataRepository, state: GameState) -> Array:
 	for code: String in codes:
 		var town := town_of(state, code)
 		var ids: Array = UnitRoster.cohort_ids_of(state, code)
+		if __hand_over(repo, state, code, town).has("error"):
+			continue
 		var gone := _release(repo, state, code, code + ":stood_down", Msg.make("army.personnel.militia_stood_down", {"town": town}))
 		if gone.has("error"):
 			continue

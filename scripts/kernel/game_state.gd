@@ -164,6 +164,20 @@ static func rosters_from_dict(d: Dictionary) -> Dictionary[String, UnitRoster]:
 	return out
 
 
+static func factions_to_dict(from: Dictionary[String, Faction]) -> Dictionary:
+	var out := {}
+	for faction: String in from:
+		out[faction] = from[faction].to_dict()
+	return out
+
+
+static func factions_from_dict(d: Dictionary) -> Dictionary[String, Faction]:
+	var out: Dictionary[String, Faction] = {}
+	for faction: Variant in d:
+		out[String(faction)] = Faction.from_dict(d[faction])
+	return out
+
+
 ## A plain JSON value with every number made whole again (JSON reads them as
 ## floats); strings untouched.
 static func whole(value):
@@ -279,12 +293,9 @@ var loan_next_id: int = 0
 ## The custom occasions the crown has asked the houses for an aid on this
 ## reign (HouseContract.ask_aid), once each.
 var aids_asked: Array = []
-## The factions founded this reign (FactionSystem): faction_id -> {stage, stage_tick,
-## founded_tick, power (hundredths), cohesion (per mille), told, heard, over_tick,
-## members: {character_id: {commitment, hidden, joined_tick}}, log: [{tick, kind,
-## who, delta, reason}]}. The leader is a member; `told` is the stage the king has
-## been told of, `heard` {stage: tick} the beats it has brought; `over_tick` is -1 until it happens.
-var factions: Dictionary = {}
+## The factions founded this reign: faction_id -> Faction, written by FactionSystem;
+## saved as each one's to_dict().
+var factions: Dictionary[String, Faction] = {}
 ## The player's regiments (ArmySystem): code ->
 ## {morale, wounded, dead, supplies, training, carry_days, the march fields
 ## x_m / y_m / dest_x_m / dest_y_m / order, the battle stance (a
@@ -292,7 +303,7 @@ var factions: Dictionary = {}
 ## disengaging while it falls back from a battle, let_go (the
 ## other side's units) while it marches on, still near them, from a battle
 ## that ended quiet, with let_go_until (the last absolute day it enters no battle)
-## when it fled or a draw sent it off, disengaged_until (the last absolute day of a
+## when it fled, a draw sent it off or a parley's terms spare it, follow_foe (the foe it marches after, ArmyAttack), disengaged_until (the last absolute day of a
 ## pause with no contact), charge {ready_day}, and the
 ## house fields of HouseLevies: house, free_days, service {from_day, warned}, going_home,
 ## crown_raised, and ArmyPay's pay_days {crown_home, crown_field, house_home,
@@ -533,7 +544,7 @@ func to_dict() -> Dictionary:
 		"loans": encode_values(loans.duplicate(true)),
 		"loan_next_id": loan_next_id,
 		"aids_asked": aids_asked.duplicate(),
-		"factions": encode_values(factions.duplicate(true)),
+		"factions": factions_to_dict(factions),
 		"regiments": encode_values(regiments.duplicate(true)),
 		"foes": encode_values(foes.duplicate(true)),
 		"ai_hosts": encode_values(ai_hosts.duplicate(true)),
@@ -607,7 +618,7 @@ func fingerprints() -> Dictionary[String, int]:
 	for p: Dictionary in get_property_list():
 		var name: String = p["name"]
 		if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and not name in UNSAVED:
-			out[name] = 0 if name in ["rng", "characters", "military_rosters", "military_cohorts"] \
+			out[name] = 0 if name in ["rng", "characters", "factions", "military_rosters", "military_cohorts"] \
 				else hash(get(name))
 	out["rng"] = rng.fingerprint() if rng != null else 0
 	var parts: Array = []
@@ -615,6 +626,11 @@ func fingerprints() -> Dictionary[String, int]:
 		parts.append(id)
 		parts.append((characters[id] as Character).fingerprint())
 	out["characters"] = hash(parts)
+	parts = []
+	for faction: String in factions:
+		parts.append(faction)
+		parts.append(factions[faction].fingerprint())
+	out["factions"] = hash(parts)
 	parts = []
 	for code: String in military_rosters:
 		parts.append(code)
@@ -640,7 +656,7 @@ func copy(share: Array[String] = []) -> GameState:
 		if not (p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE):
 			continue
 		var name: String = p["name"]
-		if name in ["contact_refused", "military_index", "military_cohorts", "military_rosters"]:   # caches; records cloned below
+		if name in ["contact_refused", "military_index", "military_cohorts", "military_rosters", "factions"]:   # caches; records cloned below
 			continue
 		var v: Variant = get(name)
 		if v is Dictionary or v is Array:
@@ -651,6 +667,8 @@ func copy(share: Array[String] = []) -> GameState:
 	for id: Variant in characters:
 		people[id] = (characters[id] as Character).clone()
 	s.characters = people
+	for faction: String in factions:
+		s.factions[faction] = factions[faction].clone()
 	if "military_cohorts" in share:
 		s.military_cohorts = military_cohorts
 	else:
@@ -814,7 +832,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.loan_next_id = int(d.get("loan_next_id", 0))
 	# Saves from before the aids carry none: nothing has been asked.
 	s.aids_asked = decode_values(d.get("aids_asked", []))
-	s.factions = decode_values(d.get("factions", {}))
+	s.factions = factions_from_dict(d.get("factions", {}))
 	s.regiments = decode_values(d.get("regiments", {}))
 	Desertion.count_receipts(s)
 	# Saves from before the raiders carry none of these: no foe in the field.

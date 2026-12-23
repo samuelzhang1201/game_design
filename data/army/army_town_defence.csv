@@ -3,20 +3,20 @@ town,infantry,1100,1000,"the town's bonus to the side that HOLDS it, by the best
 town,archers,1100,1000,
 town,cavalry,900,1000,"horse is worse in streets than in the open"
 town,artillery,1050,1000,
-walls,infantry,1300,1000,"behind walls"
-walls,archers,1250,1000,
+walls,infantry,2200,1000,"behind walls. Tuned with tools/storm_sweep.gd (20 seeds, the main host storming): four units hold an open town 0 times, walls 9, a citadel 12; six 3, 19 and 20, most of those behind walls because the host ran out of food. With --feed, so that only the fighting decides: four 0, 8 and 10; six 1, 5 and 13"
+walls,archers,2050,1000,
 walls,cavalry,1000,1000,
-walls,artillery,1200,1000,
-citadel,infantry,1400,1000,"a citadel: walls and a keep"
-citadel,archers,1350,1000,
+walls,artillery,1900,1000,
+citadel,infantry,2800,1000,"a citadel: walls and a keep"
+citadel,archers,2650,1000,
 citadel,cavalry,1000,1000,
-citadel,artillery,1300,1000,
+citadel,artillery,2400,1000,
 town,axemen,1050,1100,axes hold a town at about half the foot's bonus and break gates when they attack
-walls,axemen,1150,1200,
-citadel,axemen,1200,1250,
+walls,axemen,1600,1200,
+citadel,axemen,1900,1250,
 town,heavy_infantry,1150,1000,the armoured core is at its best behind works
-walls,heavy_infantry,1350,1000,
-citadel,heavy_infantry,1450,1000,
+walls,heavy_infantry,2350,1000,
+citadel,heavy_infantry,2950,1000,
 town,militia,1100,1000,on their own walls the militia are worth the infantry's rows
-walls,militia,1300,1000,
-citadel,militia,1400,1000,
+walls,militia,2200,1000,
+citadel,militia,2800,1000,

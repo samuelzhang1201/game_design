@@ -50,7 +50,7 @@ func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_
 ## "code"} for a settlement within its reach (Map3DCameraView.pick_reach_px) or
 ## under its output badge; {"kind": "province", "code"} for the province under
 ## it, or {"kind": "manor", "cell"} under MANORS; and what stands on the map:
-## "king", "army" (army_pick), "route", "courier", "landmark".
+## "king", "army" (army_pick), "battle", "route", "courier", "landmark".
 ##
 ## Only a SHOWN settlement is picked: a burg whose
 ## camera distance has reached its tier's max_view_m x the ring's fade_start
@@ -68,6 +68,9 @@ func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_
 ## What is drawn over the rest is asked first: a far symbol, the king, a piece's
 ## own figures; then what stands on the ground under `pos`, and the ground last.
 func pick_at(pos: Vector2) -> Dictionary:
+	var battle := hud.battles().battle_at(pos)
+	if battle >= 0:
+		return {"kind": "battle", "id": battle}
 	var armies: Array = hud.armies().markers() if mode.symbols else []
 	# A far symbol is clicked where it is drawn, over the king's far figure, a town's centre or the sky.
 	for i: int in range(armies.size() - 1, -1, -1):  # later ink is painted on top
@@ -366,10 +369,10 @@ func hover_pick(picked: Dictionary, pos: Vector2) -> void:
 		return
 	var repo: DataRepository = ctx.repo if ctx != null else null
 	var state: GameState = game.state() if ctx != null else null
-	var obj: Dictionary = picked if String(picked.get("kind", "")) in ["burg", "manor", "army", "landmark", "king"] else {}
+	var obj: Dictionary = picked if String(picked.get("kind", "")) in ["burg", "manor", "army", "battle", "landmark", "king"] else {}
 	if obj != _hover_obj:
 		_hover_obj = obj
-		var label := Words.say(repo, state, "ui.king.title") if String(obj.get("kind", "")) == "king" else Words.text(repo, state, MapObjects.label_of(repo, obj, state))
+		var label := __label_of(obj, repo, state)
 		# a landmark's hover reads its lines, worded here (MapObjects.landmark_lines)
 		if String(obj.get("kind", "")) == "landmark" and label != "":
 			label += "\n" + "\n".join(Words.each(repo, state, MapObjects.landmark_lines(repo, state, int(obj["cell"]))))
@@ -392,6 +395,15 @@ func hover_pick(picked: Dictionary, pos: Vector2) -> void:
 	if borders != null and ctx != null:
 		borders.draw_hover(kingdom)
 	kingdom_changed.emit(kingdom)
+
+
+func __label_of(obj: Dictionary, repo: DataRepository, state: GameState) -> String:
+	match String(obj.get("kind", "")):
+		"king":
+			return Words.say(repo, state, "ui.king.title")
+		"battle":
+			return Words.say(repo, state, "ui.battle.field_at", {"place": hud.battles().field(int(obj["id"])).get("place", "")})
+	return Words.text(repo, state, MapObjects.label_of(repo, obj, state))
 
 
 ## No hover: the pointer left, a drag began, or the view was hidden.

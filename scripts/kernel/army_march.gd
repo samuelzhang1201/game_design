@@ -182,6 +182,8 @@ static func arrival_headline(repo: DataRepository, state: GameState, code: Strin
 		return Msg.make("news.army.halt_short", {"regiment": code,
 			"blocker": String(Units.row(repo, halted_by, state).get("label", halted_by)),
 			"place": Intel.place_label(repo, state, ArmyRoute.position_of(repo, state, reg))})
+	if ArmyAttack.foe_of(state, code) != "":
+		return ""   # its foe may have moved on: the attack says itself how it ends
 	return Msg.make("news.army.arrived", {"regiment": code,
 		"place": Intel.place_label(repo, state, ArmyRoute.position_of(repo, state, reg))})
 
@@ -328,9 +330,14 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 						if String(draft.get("order", "")) == WarDrafts.GARRISON and not draft.has("hold"):
 							WarDrafts.strike(state, code)
 				else:
-					var aim := Vector2i(int(saved.get("dest_x_m", 0)), int(saved.get("dest_y_m", 0)))
 					var halted_by := String(saved.get("halted_by", ""))
 					if BattleSystem.battle_of(state, code).is_empty() and halted_by != "" and not MarchClearance.enemies(blockers, code, halted_by):
+						# The halt made the halt point its destination (halt_before): round that, the column stays
+						# where it is. One going home takes a slot round the home it was bound for, or its host
+						# would queue behind its first columns back, the last of them on the crown's land.
+						var aim := Vector2i(int(saved["dest_x_m"]), int(saved["dest_y_m"]))
+						if BattleRetreat.homeward(state, code):
+							aim = Vector2i(int(saved["halt_aim_m"][0]), int(saved["halt_aim_m"][1]))
 						spread_foe(repo, state, code, saved, aim, blockers)
 					if command_changed:
 						current["x_m"] = int(saved["x_m"])

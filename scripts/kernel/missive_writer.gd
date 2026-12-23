@@ -34,10 +34,21 @@ static func receipt(repo: DataRepository, state: GameState, c: Dictionary, said:
 		MissiveLog.subject("regiment", code, -1, at), Msg.make("letter.title.receipt", {"regiment": code}), facts)
 
 
+## A regiment's letter that its march after a foe has ended, and why (`said`, ArmyAttack.follow_day).
+static func attack_ended(repo: DataRepository, state: GameState, said: Dictionary) -> Dictionary:
+	var code := String(said["params"]["regiment"])
+	var letter := receipt(repo, state, {"target": code}, [said])
+	letter["title"] = Msg.make("letter.title.attack_ended", {"regiment": code})
+	letter["facts"][0]["label"] = Msg.make("letter.label.report")
+	return letter
+
+
 ## A receipt's line for one order carried out: what the column now does.
-static func order_said(repo: DataRepository, order: Dictionary) -> Dictionary:
+static func order_said(repo: DataRepository, state: GameState, order: Dictionary) -> Dictionary:
 	match String(order.get("action_code", "")):
 		"ARMY_MARCH":
+			if order.has("foe"):
+				return Msg.make("letter.order.attack", {"foe": ArmyAttack.name_of(repo, state, String(order["foe"]))})
 			return Msg.make("letter.order.march")
 		"ARMY_SEAT":
 			return Msg.make("letter.order.seat")
@@ -113,9 +124,9 @@ static func dues_withheld(repo: DataRepository, state: GameState, families: Arra
 ## A faction's stage (FactionSystem): where it stands, those of its members the king
 ## can see, what each of their houses keeps from the crown, and, where it may go further, how it does and from when. About the court.
 static func faction_stage(repo: DataRepository, state: GameState, faction: String) -> Dictionary:
-	var f: Dictionary = state.factions[faction]
-	var row: Dictionary = repo.faction_stages[String(f["stage"])]
-	var seen: Array = FactionSystem.members_of(f).filter(func(who: String) -> bool: return not bool(f["members"][who]["hidden"]))
+	var f := state.factions[faction]
+	var row: Dictionary = repo.faction_stages[f.stage]
+	var seen: Array = f.member_ids().filter(func(who: String) -> bool: return not f.members[who].hidden)
 	var facts: Array = [MissiveLog.words("stage", Msg.make("letter.label.faction_stage"), DataRepository.authored(row, "label")),
 		MissiveLog.words("members", Msg.make("letter.label.faction_members"), Msg.make("words.items",
 			{"items": seen.map(func(who: String) -> Dictionary: return Msg.make("letter.text.faction_member", {"character": who}))}))]
@@ -130,7 +141,7 @@ static func faction_stage(repo: DataRepository, state: GameState, faction: Strin
 	if not next.is_empty() and int(next["stage"]) <= int(repo.factions[faction]["stage_cap"]):
 		facts.append(MissiveLog.words("next", Msg.make("letter.label.faction_next"), Msg.make("letter.text.faction_next",
 			{"next": DataRepository.authored(next, "label"),
-			"date": Calendar.month(maxi(int(f["stage_tick"]) + int(row["min_ticks_at_stage"]), state.tick + 1))})))
+			"date": Calendar.month(maxi(f.stage_tick + int(row["min_ticks_at_stage"]), state.tick + 1))})))
 	return MissiveLog.make("faction", "truth", state.absolute_day(), _law_subject(repo, state),
 		Msg.make("letter.title.faction", {"faction": DataRepository.authored(repo.factions[faction], "label")}), facts)
 
@@ -601,6 +612,9 @@ static func battle_report(repo: DataRepository, state: GameState, events: Array)
 				facts.append(MissiveLog.words("join@%d.%s" % [id, e["code"]], Msg.make("letter.label.joined"),
 					letter_words("battle_join_" + String(e["side"]), {"unit": _fighter_label(repo, state, e, String(e["code"])),
 						"place": place})))
+			BattleEnvoys.STEP:
+				facts.append(MissiveLog.words("envoys@%d.%d" % [id, int(state.absolute_day())], Msg.make("letter.label.envoys"),
+					BattleEnvoysView.letter(e, place)))
 			"duel":
 				facts.append(MissiveLog.words("duel@%d.%d" % [id, int(state.absolute_day())], Msg.make("letter.label.duel"), _duel_words(e, place)))
 			"round":
@@ -821,8 +835,7 @@ static func battle_place(repo: DataRepository, state: GameState, e: Dictionary) 
 
 ## One round, told through the fog: the tier, OUR side's dead and wounded
 ## exactly, the enemy's dead and wounded together as our men count them
-## (SpySystem.estimate at battle_foe_estimate_quality, rounded out to
-## intel_facts `foe_losses`); no side's strength and no odds (they would give
+## (KnownStrength.fallen); no side's strength and no odds (they would give
 ## the enemy's strength away). Then a line per regiment of OURS (its dead,
 ## wounded and morale change, and why) — never a foe's — and one per departure.
 static func _round_facts(repo: DataRepository, state: GameState, e: Dictionary, place: Variant,
@@ -844,12 +857,11 @@ static func _round_facts(repo: DataRepository, state: GameState, e: Dictionary, 
 				ours.append(c)
 				own[0] += int(r.get("dead", 0))
 				own[1] += int(r.get("wounded", 0))
-	var span := SpySystem.estimate(repo, foe_men, int(repo.bal("battle_foe_estimate_quality")), 0,
-		int((repo.intel_facts.get("foe_losses", {}) as Dictionary).get("round_to", 1)))
+	var fallen := KnownStrength.fallen(repo, foe_men)
 	facts.append(MissiveLog.words("round@%d.%d" % [id, n], Msg.make("letter.label.battle_day", {"day": n}), letter_words("battle_round", {
 		"round": n, "place": place, "tier": BattleSystem.outcome_word(repo, String(e["tier"])),
 		"ours": _battle_names(repo, state, e, ours), "theirs": _battle_names(repo, state, e, theirs),
-		"own_dead": own[0], "own_wounded": own[1], "foe_lo": int(span[0]), "foe_hi": int(span[1])})))
+		"own_dead": own[0], "own_wounded": own[1], "foe_lo": int(fallen["lo"]), "foe_hi": int(fallen["hi"])})))
 	var codes: Array = results.keys()
 	codes.sort()
 	for code: String in codes:
@@ -872,6 +884,8 @@ static func _end_key(repo: DataRepository, state: GameState, e: Dictionary, roun
 		return "battle_end_draw"
 	if String(e["why"]) == "withdrawn":
 		return _withdrawn_key(repo, state, e)
+	if String(e["why"]) in BattleEnvoys.ENDS.values():
+		return "battle_end_" + String(e["why"])
 	if winner == "":
 		return "battle_end_none"
 	# who held the field: the winning side's regiments, as they fought (the

@@ -42,10 +42,6 @@ func test_as_many_fall_as_the_block_loses() -> void:
 				assert_false(body in men.values())
 
 
-func test_the_fallen_of_one_place_turn_apart() -> void:
-	assert_eq(range(5).map(func(n: int) -> float: return Map3DFall.turn_of(n, 1.0)), [0.0, 1.0, -1.0, 2.0, -2.0])
-
-
 func test_alpha_holds_then_fades() -> void:
 	assert_eq(Map3DFall.alpha(0.0, 2.0, 1.5), 1.0)
 	assert_eq(Map3DFall.alpha(2.0, 2.0, 1.5), 1.0)

@@ -1,0 +1,5 @@
+place,daub,plain,stone,slate,barns,notes
+plain,1.3,1,0.6,0.7,1,"3D MAP: what a settlement is built of, by where it lies (tools/map3d/bake_streets.place_of): how much likelier (over 1) or rarer a house of timber and daub, of plain walls, of dressed stone, under slate is there, and a barn in a yard. The plain: grain and cattle, timber frames"
+highland,0.15,1,4,4,0.7,"high ground, quarries, mines and sheep: stone walls and slate"
+forest,3,0.5,0.25,0.4,0.8,"where the manors round it cut wood: timber frames"
+coast,0.8,1.4,0.7,1,0.4,"ports and fishing shores: low plain-walled houses, few barns"

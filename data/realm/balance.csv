@@ -10,7 +10,8 @@ unrest_tax_pressure,0.3,per point of tax_rate above 5
 unrest_decay,0.2,toward 0
 unrest_famine,2.0,per tick while grain <= 0
 contentment_drift,0.2,toward 50
-legitimacy_drift,0.1,toward 50
+legitimacy_drift,0.1,"legitimacy above drift_baseline falls toward it by this a month"
+legitimacy_mend,1,"legitimacy under drift_baseline rises toward it by this a month: a lost name takes years to mend, not a lifetime"
 church_drift,0.2,toward 50
 church_endow_cost,30,
 church_endow_gain,8,

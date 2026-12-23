@@ -6,6 +6,10 @@ var data: DataRepository
 func before_each() -> void:
 	data = SuiteData.repo()
 
+## What a beat says (messages, or a list of them) as the stage words it.
+func _said(what: Variant, state: GameState) -> String:
+	return " ".join(Words.each(data, state, what if what is Array else [what]))
+
 func test_minister_beats_group_concern_with_pitch() -> void:
 	var s := SuiteData.campaign(data, 42)
 	var engine := TickEngine.new(data)
@@ -26,7 +30,7 @@ func test_minister_beats_group_concern_with_pitch() -> void:
 		if b["kind"] == "minister" and b["portrait_id"] == "char_steward":
 			steward_beat = b
 	assert_false(steward_beat.is_empty(), "steward speaks about grain")
-	assert_string_contains(String(steward_beat["text"]), "Grain")
+	assert_string_contains(_said(steward_beat["text"], s), "Grain")
 	assert_gt(steward_beat["suggestions"].size(), 0)
 	# no numeric metric values spoken beyond the template's own {value} fills:
 	assert_eq(beats[-1]["kind"], "summary")
@@ -66,7 +70,7 @@ func test_event_beat_first_when_pending() -> void:
 	assert_eq(beats[0]["portrait_id"], "round_table")
 
 ## The summary beat carries no "text" at
-## build time - it's computed at display time by ConversationBeats.summary_text
+## build time - it's computed at display time by ConversationBeats.summary_lines
 ## so a quick-reply/free-text order taken later in the SAME conversation can
 ## still be reflected. This test covers the "last tick's already-decided
 ## outcomes" half of that (report.outcomes -> council_summary_open + one
@@ -84,7 +88,7 @@ func test_summary_reflects_outcomes_without_numbers() -> void:
 	var beats := ConversationBeats.build(r2, s, data)
 	assert_eq(beats[-1]["kind"], "summary")
 	assert_false(beats[-1].has("text"), "summary text is composed at display time now")
-	var summary := ConversationBeats.summary_text(r2, s, data)
+	var summary := _said(ConversationBeats.summary_lines(r2, s, data), s)
 	assert_string_contains(summary, "Train the standing army")
 	for ch in ["0","1","2","3","4","5","6","7","8","9"]:
 		assert_false(ch in summary, "no digits in summary (COUNCIL_SYSTEM.md): " + summary)
@@ -105,7 +109,7 @@ func test_broken_promise_becomes_minister_beat_before_concerns() -> void:
 	var beats := ConversationBeats.build(r, s, data)
 	assert_eq(beats[0]["kind"], "minister")
 	assert_eq(beats[0]["portrait_id"], "char_marshal")
-	assert_gt(String(beats[0]["text"]).length(), 0, "promise beat is spoken")
+	assert_gt(_said(beats[0]["text"], s).length(), 0, "promise beat is spoken")
 
 ## The Steward's warning that the pay empties the treasury names the day it
 ## runs dry, worded from the concern's date.
@@ -117,6 +121,6 @@ func test_the_treasury_months_concern_names_the_day_it_runs_dry() -> void:
 	var text := ""
 	for b in ConversationBeats.build(r, s, data):
 		if b["kind"] == "minister" and b["portrait_id"] == "char_steward":
-			text = String(b["text"])
+			text = _said(b["text"], s)
 	assert_string_contains(text, Words.text(data, s, Calendar.date(5)))
 	assert_false(text.contains("missing template"), text)

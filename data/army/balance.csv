@@ -109,7 +109,7 @@ forage_training_month,3,foraging: training it loses for a full month
 forage_training_floor,5,the month's foraging never takes training below this (a unit already under it keeps what it has)
 forage_harass_permille,10,foraging: the share of its fit men wounded in a full month
 forage_protect_cut_permille,100,foraging: what each protection law a unit keeps takes off its yield
-forage_incident_legitimacy,3,"foraging: legitimacy lost when a unit first forages unlawfully, once a month a unit"
+forage_incident_legitimacy,3,"foraging: legitimacy lost in a month in which a unit under the king's orders forages unlawfully, once however many do"
 forage_grievance_month,10,"foraging: grievance of a kingdom not at war whose land is foraged, once a month"
 forage_grievance_month_protected,5,foraging: the same under the protect-women law
 desert_morale,20,desertion: men leave a unit with morale under this (Desertion.conditions)
@@ -129,7 +129,8 @@ recruitment_port_reach_m,4400,"Fleet crew reinforcements require a stationary re
 army_noble_start_permille,50,"Opening noble personnel share including each named commander; initial calibration for the military ledger"
 army_noble_cap_permille,100,"Maximum noble share of a recruited ordinary unit including its commander; casualty survivors are not deleted to enforce this cap"
 king_travel_km_per_day,30,physical royal travel pace in clear metres per day
-king_command_radius_m,1000,"whole metres from the battle's place or from a crown unit in it within which the king is present at it (KingSystem.attends); never based on the open screen"
+king_command_radius_m,1000,"whole metres from the king within which a unit takes his orders with no courier; in a battle, from its place or a crown unit in it, within which his presence lifts the men (KingSystem.morale_support); never based on the open screen"
+king_battle_reach_m,5000,"whole metres from the battle's place or from a crown unit in it within which the king is present at it (KingSystem.attends) and commands and sees every crown unit in it; never based on the open screen"
 king_battle_morale_support,5,derived morale support for a friendly regiment in a battle while the king is physically present
 army_initial_noble_permille,0,Initial units have a commander and no additional noble backbone
 army_run_speed_permille,1200,"a running substep's ground speed over the walk of the same substep, after every walk modifier (UnitGait.run_step_m)"

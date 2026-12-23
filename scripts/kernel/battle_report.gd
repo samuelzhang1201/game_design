@@ -141,6 +141,7 @@ static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> 
 		var participant := unit.duplicate(true)
 		participant.merge(fighter(repo, state, battle_id, unit.code), true)
 		var commander: Character = state.characters.get(unit.commander_id) as Character
+		participant["fled"] = __fled(state, battle, String(unit.code))
 		participant["commander"] = commander.display_name if commander != null else Msg.make("battle.report.field_officers")
 		record.participants.append(participant)
 	record.participants.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -168,6 +169,16 @@ static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> 
 	record["outcome"] = battle.get("report_outcome", {}).duplicate(true)
 	state.battle_records[key] = record.duplicate(true)
 	return record
+
+## The fit men of unit `code` who fled, 0 when it did not break. They live to fight again, so they are
+## among the side's `fit` too.
+static func __fled(state: GameState, battle: Dictionary, code: String) -> int:
+	var out := 0
+	if battle.get("broken", {}).has(code):
+		for id: String in battle.get("personnel_entries", {}):
+			if battle.personnel_entries[id].unit_code == code:
+				out += int(_counts(state, id, battle.personnel_entries[id]).fit)
+	return out
 
 ## A later defeat changes custody, not the original capture's battle attribution.
 static func custody_batches(repo: DataRepository, state: GameState, battle_id: int) -> Array:
@@ -214,15 +225,12 @@ static func for_realm(repo: DataRepository, record: Dictionary, realm: String) -
 			out.participants.append(unit.duplicate(true))
 	if side == "": return {}
 	var other := "def" if side == "att" else "att"
-	var foe: Dictionary = record.personnel[other]
-	var enemy := {}
-	for metric: String in ["dead", "wounded"]:
-		var span := SpySystem.estimate(repo, int(foe[metric]), int(repo.bal("battle_foe_estimate_quality")), 0,
-			int(repo.intel_facts.get("foe_losses", {}).get("round_to", 1)))
-		enemy[metric] = {"lo": int(span[0]), "hi": int(span[1])}
+	out.outcome.merge(__end_words(out.outcome))
 	out.outcome["winner_label"] = Msg.make("battle.report.our_side") if String(out.outcome.get("winner", "")) == side else Msg.make("battle.report.their_side") if String(out.outcome.get("winner", "")) == other else Msg.make("battle.report.neither_side")
 	out.outcome["town_label"] = String(repo.burgs.get(String(out.outcome.get("town", "")), {}).get("label", ""))
-	out["personnel"] = {"own": record.personnel[side].duplicate(true), "enemy": enemy}
+	out["personnel"] = {"own": record.personnel[side].duplicate(true), "enemy": KnownStrength.of_record(repo, record, other)}
+	if out.participants[0].has("fled"):
+		out.personnel.own["fled"] = out.participants.reduce(func(men: int, unit: Dictionary) -> int: return men + int(unit.fled), 0)
 	out["identities"] = {}
 	for identity: String in record.get("identities", {}):
 		out.identities[identity] = record.identities[identity][side].duplicate(true)
@@ -238,7 +246,7 @@ static func for_realm(repo: DataRepository, record: Dictionary, realm: String) -
 		if row.has("event_id") and row.get("side", "") == side:
 			out.events.append({"event_id": row.event_id, "title": StorySource.title_of(repo, String(row.event_id), Msg.make("battle.report.event")), "day": row.get("day", 0), "selected": row.get("selected", ""), "choice": _choice_label(repo, row), "receipt": row.get("receipt", {}).duplicate(true)})
 		elif row.get("kind", "") == "end":
-			out.events.append({"kind": "end", "why": row.get("why", ""), "winner": row.get("winner", "")})
+			out.events.append({"kind": "end", "why": row.get("why", ""), "winner": row.get("winner", "")}.merged(__end_words(row)))
 	out["prisoners"] = []
 	for row: Dictionary in record.get("prisoners", []):
 		if row.get("holder_code", "") in own_codes or row.get("origin_realm", "") == realm:
@@ -260,3 +268,9 @@ static func _choice_label(repo: DataRepository, event: Dictionary) -> Variant:
 		if row["event_id"] == event["event_id"] and row["choice_id"] == event.get("selected", ""):
 			return DataRepository.authored(row, "label")
 	return ""
+
+
+## How a battle ended, in words: {reason} (BattleSystem.ENDS), {} for a code with none.
+static func __end_words(row: Dictionary) -> Dictionary:
+	var why := String(row.get("why", ""))
+	return {"reason": Msg.make(String(BattleSystem.ENDS[why]))} if BattleSystem.ENDS.has(why) else {}

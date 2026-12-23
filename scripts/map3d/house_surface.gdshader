@@ -83,7 +83,10 @@ uniform float lamp_share = 0.7;
 uniform float lamp_far = 0.06;
 uniform float window_px = 16.0;
 uniform float window_dark = 0.42;
-varying flat vec2 house_at;
+// At 1 each window is lit by itself, one after the other as night falls: its number is its vertices'
+// red (material hh_window_*).
+uniform float lamp_each = 0.0;
+varying flat float luck;
 varying float l_up;   // the vertex's own height over the model's ground (z = 0 in the bake)
 
 float stain_hash(vec2 p) {
@@ -110,7 +113,7 @@ void vertex() {
 		NORMAL = rx * rz * NORMAL;
 	}
 	l_up = VERTEX.y;
-	house_at = MODEL_MATRIX[3].xz;
+	luck = stain_hash(floor(MODEL_MATRIX[3].xz) + floor(COLOR.r * 255.0) * lamp_each);
 	w_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	w_up = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	tint = vec3(1.0);
@@ -173,10 +176,9 @@ void fragment() {
 		pane *= smoothstep(0.5, 2.0, l_up);
 		// too far to make a window out, the lit ones warm the whole wall
 		pane = mix(pane, lamp_far, smoothstep(0.6, 2.0, max(fwidth(w_pos.x), max(fwidth(w_pos.y), fwidth(w_pos.z)))));
-		float luck = stain_hash(floor(house_at));
 		float upright = 1.0 - smoothstep(0.25, 0.4, abs(w_up.y));
 		EMISSION = lamp_color.rgb * lamp_energy * night_lamps * pane * upright
-			* step(1.0 - lamp_share, luck) * (0.6 + 0.4 * luck);
+			* step(1.0 - lamp_share * mix(1.0, night_lamps, lamp_each), luck) * (0.6 + 0.4 * luck);
 	}
 	ROUGHNESS = roughness;
 	METALLIC = 0.0;

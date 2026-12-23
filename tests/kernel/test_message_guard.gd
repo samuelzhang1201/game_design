@@ -377,7 +377,6 @@ const READ_AS_TEXT := {
 	"kernel/prisoner_disposition.gd|String(row.reason)": "a disposition's data row",
 	"kernel/raid_system.gd|String(l.get(\"why\", \"\"))": "a host's why is a code",
 	"llm/response_validator.gd|String(imp.get(\"reason\", \"\"))": "the model's own words, before they become a message",
-	"ui/map/army_order_menu.gd|String(fit[\"why\"])": "_fit_route's why is the screen's worded String",
 	"ui/map/march_confirm_panel.gd|String(o.get(\"why\", \"\"))": "the menu's options carry worded Strings",
 }
 

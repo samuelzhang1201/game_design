@@ -243,6 +243,94 @@ func test_the_news_bar_says_the_stewards_report_is_in() -> void:
 	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveWriter.monthly(session.kernel.data, st, 3)))
 	watch_signals(session)
 	r.reports.on_new_missives([id])
-	var title := Words.text(session.kernel.data, session.kernel.state, MissiveLog.find(session.kernel.state, id)["title"])
-	assert_signal_emitted_with_parameters(session, "news_published",
-		["The steward's report for %s is in." % title.get_slice(" — ", 1)])
+	var title: Dictionary = MissiveLog.find(session.kernel.state, id)["title"]
+	var said: Dictionary = get_signal_parameters(session, "news_published")[0]
+	assert_eq(Words.text(session.kernel.data, session.kernel.state, said),
+		"The steward's report for %s is in." % Words.text(session.kernel.data, session.kernel.state, title).get_slice(" — ", 1))
+
+
+## A battle's result as the king holds it, and its letter of `kind`; the letter's id.
+func _battle_letter(kind: String, battle_id: int, outcome := {"why": "rout_defender", "winner": "att"}) -> int:
+	return session.fixture(func(st: GameState) -> Variant:
+		var details := {"battle_id": battle_id, "place": "The ford", "start_day": 0, "end_day": 1, "duration_days": 2,
+			"personnel": {"own": {"participants": 600, "fit": 430, "wounded": 70, "dead": 40, "captured": 60, "released": 0, "fled": 0},
+				"enemy": {"dead": {"lo": 20, "hi": 40}, "wounded": {"lo": 0, "hi": 0}, "captured": 5, "brought": 750, "fled": 500}},
+			"participants": [{"side": "att", "code": "x", "label": "First Foot", "commander": "A", "joined_day": 0}],
+			"outcome": outcome}
+		BattleEvents.receive_report(st, {"battle_id": battle_id, "day": 1, "details": details})
+		var letter := MissiveLog.make(kind, "truth", 1, MissiveLog.subject("point", "", -1, Vector2(500, 300)), "The ford", [])
+		letter.merge({"battle_id": battle_id, "details": details})
+		return MissiveLog.add(session.kernel.data, st, letter))
+
+
+func test_the_end_of_an_attended_battle_opens_its_one_result() -> void:
+	var r: GameRoot = await _root()
+	session.clock.set_speed(1)
+	var id := _battle_letter("battle", 7)
+	r.reports.on_new_missives([id])
+	var panel := r.battles.report_panel
+	assert_true(panel.visible)
+	assert_false(r.report_popup().visible, "one window, not two")
+	assert_eq(session.clock.speed, 0, "the clock stopped")
+	session.clock.set_speed(1)
+	assert_eq(session.clock.speed, 0, "and is held while the result stands")
+	assert_eq(panel.get_node("%Verdict").text, "We hold the field.")
+	assert_eq(panel.get_node("%OwnDead").text, "40")
+	assert_eq(panel.get_node("%FoeDead").text, "≈ 20–40")
+	assert_eq(panel.get_node("%FoeFled").text, "≈ 500")
+	assert_eq(panel.get_node("%FoeCaptured").text, "5")
+	var esc := InputEventAction.new()
+	esc.action = "ui_cancel"
+	esc.pressed = true
+	get_viewport().push_input(esc)
+	await wait_until(func() -> bool: return _flown(r), 2.0)
+	assert_false(panel.visible, "Esc closes the result")
+	assert_false(r._pause_menu.visible, "and not over to the pause menu")
+	assert_eq(session.clock.speed, 0, "nothing restarts the clock")
+	assert_false(session.clock.is_holding("battle_result"))
+
+
+## The parley window has said what was agreed; a result of a field nobody fought on would say nothing.
+func test_a_field_left_on_the_envoys_terms_opens_no_result() -> void:
+	var r: GameRoot = await _root()
+	r.reports.on_new_missives([_battle_letter("battle", 7, {"why": "truce", "winner": ""})])
+	assert_true(r.battles.report_panel == null or not r.battles.report_panel.visible)
+	assert_true(r.reports.none_waiting(), "the days go on")
+
+
+func test_two_battles_and_a_spy_open_one_after_the_other() -> void:
+	var r: GameRoot = await _root()
+	var ids: Array = [_battle_letter("battle", 7), _spy_letter(), _battle_letter("battle", 8)]
+	r.reports.on_new_missives(ids)
+	assert_eq(r.reports.pending, [ids[1], ids[2]])
+	r.battles.report_panel.get_node("%Close").pressed.emit()
+	await wait_until(func() -> bool: return r.report_popup().visible, 2.0)
+	assert_false(r.battles.report_panel.visible)
+	r.report_popup().seal_button().pressed.emit()
+	await wait_until(func() -> bool: return r.battles.report_panel.visible, 2.0)
+	assert_true(r.battles.report_panel.visible)
+	assert_false(r.reports.none_waiting(), "time waits for the last of them")
+
+
+## A distant battle's end comes by courier: its letter flies in like any other, and opens the result.
+func test_a_distant_battles_result_opens_from_its_letter() -> void:
+	var r: GameRoot = await _root()
+	session.clock.set_speed(1)
+	var id := _battle_letter("king_report", 9)
+	r.reports.on_new_missives([id])
+	assert_eq(session.clock.speed, 1, "no interruption")
+	assert_true(r.battles.report_panel == null or not r.battles.report_panel.visible)
+	session.clock.set_speed(0)
+	await wait_until(func() -> bool: return _flown(r), 2.0)
+	r.missive_screen().result_requested.emit(9)
+	assert_true(r.battles.report_panel.visible)
+	assert_false(session.clock.is_holding("battle_result"), "a window the player opened holds nothing")
+	_battle_letter("king_report", 10)
+	r.battles.report_panel.get_node("%Account").button_pressed = true
+	r.battles.refresh_panel()
+	assert_eq(r.battles.report_panel.battle_id(), 9, "a refresh keeps the battle it was opened for")
+	assert_true(r.battles.report_panel.get_node("%Scroll").visible, "and the account unfolded")
+	r.battles.report_panel.get_node("%Close").pressed.emit()
+	assert_true(_flown(r), "its letter lies on the desk already")
+	r.battles.open_reports()
+	assert_eq(r.battles.report_panel.get_node("%Report").selected, 1, "the menu of them all opens on the last")
