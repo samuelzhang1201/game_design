@@ -124,6 +124,18 @@ func refresh() -> void:
 	_fill_desk()
 
 
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
+
+## The notes and the letter on the desk in the current language.
+func reword() -> void:
+	if visible and session.kernel.state != null:
+		refresh()
+
+
 func notes_in(col: String) -> int:
 	return MissiveLog.column(session.kernel.state, col).size()
 

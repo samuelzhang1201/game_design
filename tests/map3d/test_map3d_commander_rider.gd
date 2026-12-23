@@ -345,10 +345,10 @@ func test_in_a_stand_off_he_stands_clear_outside_his_blocks_left_rear_corner() -
 	# hidden with his piece (symbol mode, a hidden view): his clip stops
 	(layer.built_piece(own).build.node as Node3D).visible = false
 	(riders[own] as Map3DCommanderRider).stand()
-	assert_false((riders[own] as Map3DCommanderRider)._anim.active, "a hidden piece's commander animates nothing")
+	assert_false(Map3DAnimator.runs((riders[own] as Map3DCommanderRider)._anim), "a hidden piece's commander animates nothing")
 	(layer.built_piece(own).build.node as Node3D).visible = true
 	(riders[own] as Map3DCommanderRider).stand()
-	assert_true((riders[own] as Map3DCommanderRider)._anim.active)
+	assert_true(Map3DAnimator.runs((riders[own] as Map3DCommanderRider)._anim))
 	var apart := (riders[own] as Node3D).global_position.distance_to((riders[foe] as Node3D).global_position)
 	assert_gt(apart, 2.0 * (riders[own] as Map3DCommanderRider)._half.y * (riders[own] as Node3D).global_basis.get_scale().x,
 		"the two commanders stand more than a horse's length apart")
@@ -600,7 +600,7 @@ func test_when_the_fight_begins_he_keeps_his_corner_and_commands() -> void:
 		assert_almost_eq(Vector2(ahead.x, ahead.z).normalized().dot(face), 1.0, 1e-4, code + " faces the enemy with his unit")
 		assert_eq(_clip(rider), "COMMAND")
 		assert_eq(rider._anim.speed_scale, 1.0)
-		assert_true(rider._anim.active)
+		assert_true(Map3DAnimator.runs(rider._anim))
 		# no group is his, and a click on him there is a click on his unit
 		assert_eq(int(piece.build.figures), (piece.battle.groups as Array).size())
 		assert_lt(Map3DPicker.ray_depth(piece, rider.global_position + Vector3.UP * 500.0, Vector3.DOWN), INF,
@@ -1121,7 +1121,7 @@ func test_no_ride_after_a_state_swap_or_from_nowhere() -> void:
 	assert_true(rider.riding())
 	(layer.built_piece(f["own"]).build.node as Node3D).visible = false
 	rider.stand(0.1)
-	assert_false(rider._anim.active)
+	assert_false(Map3DAnimator.runs(rider._anim))
 	(layer.built_piece(f["own"]).build.node as Node3D).visible = true
 	rider.stand(0.1)
 	assert_false(rider.riding())

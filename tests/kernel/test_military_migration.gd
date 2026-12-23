@@ -328,8 +328,9 @@ func test_main_crew_and_old_losses_are_personnel_once() -> void:
 	assert_eq(s.to_dict(), snapshot)
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(snapshot)))
 	assert_false(_compat_ensure(f.repo, restored).has("error"))
+	var after := restored.to_dict()
 	for key: String in snapshot:
-		assert_eq(restored.to_dict()[key], snapshot[key], key)
+		assert_eq(after[key], snapshot[key], key)
 
 func test_main_weighted_sources_are_160_rural_20_urban() -> void:
 	var f := _compat_fixture(90, 2)
@@ -397,8 +398,10 @@ func test_main_transaction_preserves_cursor_then_reorganizes_once() -> void:
 	restored.day_resolution = {}
 	assert_false(_compat_ensure(f.repo, s).has("error"))
 	assert_false(_compat_ensure(f.repo, restored).has("error"))
-	for key: String in s.to_dict():
-		assert_eq(restored.to_dict()[key], s.to_dict()[key], key)
+	var kept := s.to_dict()
+	var after := restored.to_dict()
+	for key: String in kept:
+		assert_eq(after[key], kept[key], key)
 	assert_eq(s.military_migration.get("organization_version", 0), 1)
 	assert_false(bool(s.military_migration.get("organization_pending", false)))
 
@@ -479,8 +482,9 @@ func test_main_legacy_train_estimates_saved_garrison_once_and_records_it() -> vo
 		assert_eq(s.metrics.treasury, 87)
 		assert_eq(s.world, world, "saved deaths and estimated service do not debit population again")
 		assert_eq(s.military_events[s.military_migration.event_id], event)
-		for key: String in s.to_dict(): assert_eq(restored.to_dict()[key], s.to_dict()[key], key)
 		var snapshot := s.to_dict()
+		var after := restored.to_dict()
+		for key: String in snapshot: assert_eq(after[key], snapshot[key], key)
 		assert_false(_compat_ensure(f.repo, s).has("error"))
 		assert_eq(s.to_dict(), snapshot)
 
@@ -523,7 +527,7 @@ func test_main_authored_multi_source_train_never_moves_all_crew_to_capital() -> 
 
 func test_main_new_campaign_gives_every_unit_a_unique_commander_among_its_own_people() -> void:
 	var repo := SuiteData.repo()
-	var state := SuiteData.campaign(repo, 71)
+	var state := SuiteData.campaign(repo, 42)
 	assert_eq(state.military_migration.get("organization_version", 0), 1)
 	var named: Dictionary = {}
 	var checked := 0
@@ -640,8 +644,9 @@ func test_main_v7_import_preserves_identity_receipts_and_completed_organization(
 	assert_eq(state.to_dict(), before)
 	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	assert_false(_migrate().has("error"))
+	var after := state.to_dict()
 	for key: String in before:
-		assert_eq(state.to_dict()[key], before[key], key)
+		assert_eq(after[key], before[key], key)
 
 func test_main_v7_malformed_import_does_not_publish_partial_conversion() -> void:
 	var saved := _main_v7_save()

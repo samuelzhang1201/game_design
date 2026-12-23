@@ -249,3 +249,32 @@ func test_mounted_king_follow_menu_lists_field_armies_not_fleets() -> void:
 			var reg := Units.row(session.kernel.data, row["params"]["regiment"], session.kernel.state)
 			assert_ne(String(reg.get("is_naval", "0")), "1", "mounted travel offers land rendezvous")
 	assert_gt(follows, 0)
+
+
+## An order chosen from the king's menu opens its Confirm in the same popup. The menu has just
+## closed, so the window takes the focus back a frame later: the Confirm must outlast that.
+func test_the_confirm_of_a_chosen_order_stays_open() -> void:
+	session.use_data(SuiteData.repo())
+	session.run(&"adopt_state", [SuiteData.campaign(session.kernel.data, 996)])
+	session.clock.set_speed(0)
+	var view := Map3DView.new()
+	autofree(view)
+	var menu := load("res://scenes/panels/king_order_menu.tscn").instantiate() as KingOrderMenu
+	menu._map = view
+	add_child_autofree(menu)
+	await wait_process_frames(5)   # the first popup of a new window is shut as the window gets its focus
+	menu._open(Vector2(20, 20))
+	var here := KingSystem.position(session.kernel.state)
+	menu._row("Leave", {"action": "KING_MOVE", "params": {"x_m": here.x, "y_m": here.y, "route_m": [here]}})
+	await wait_process_frames(2)
+	menu.set_focused_item(menu.item_count - 1)
+	for down: bool in [true, false]:   # a real key: a signal sent by hand leaves the focus alone
+		var key := InputEventKey.new()
+		key.keycode = KEY_ENTER
+		key.physical_keycode = KEY_ENTER
+		key.pressed = down
+		get_tree().root.push_input(key)
+	await wait_process_frames(8)
+	assert_eq(menu.item_count, 2, "Confirm and Cancel")
+	assert_true(menu.visible, "and they stay up to be answered")
+	menu.hide()

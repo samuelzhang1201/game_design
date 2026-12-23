@@ -81,6 +81,17 @@ static func battle_by_id(state: GameState, id: int) -> Dictionary:
 	return {}
 
 
+## {town, place_x_m, place_y_m} of a battle, or of its record once it is over; {}
+## when neither is left. For a day whose events carry no place (a join, a duel).
+static func place_of(state: GameState, id: int) -> Dictionary:
+	var battle := battle_by_id(state, id)
+	if battle.is_empty():
+		battle = state.battle_records.get(str(canonical(state, id)), {})
+	if not battle.has("place_x_m"):
+		return {}
+	return {"town": String(battle.get("town", "")), "place_x_m": int(battle.place_x_m), "place_y_m": int(battle.place_y_m)}
+
+
 static func step_battle(repo: DataRepository, state: GameState, battle_id: int) -> Dictionary:
 	var events: Array = []
 	var battle := battle_by_id(state, battle_id)
@@ -567,7 +578,6 @@ static func outcome_word(repo: DataRepository, tier: String) -> Variant:
 		func(r: Dictionary) -> bool: return r["tier"] == tier) else tier
 
 
-## A warrant's order by its authored label, the code for one the table does not hold.
+## What a side was in this round (its combat context's kind) in words.
 static func __order_word(repo: DataRepository, kind: String) -> Variant:
-	var row: Dictionary = repo.battle_orders.get(kind, {})
-	return DataRepository.authored(row, "label") if not row.is_empty() else kind
+	return BattleOrders.word(repo, kind)

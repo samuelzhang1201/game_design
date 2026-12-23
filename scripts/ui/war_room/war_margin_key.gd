@@ -42,9 +42,21 @@ func setup(repo: DataRepository, view: WarRoomView) -> void:
 	_repo = repo
 	_view = view
 	mouse_filter = Control.MOUSE_FILTER_STOP   # the rose only (_has_point)
-	tooltip_text = Words.say(repo, null, "ui.war.margin.turn_to_foot")
 	update_minimum_size()
-	queue_redraw()
+	reword()
+
+
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
+
+## The rose's hint and the legend in the current language.
+func reword() -> void:
+	if _repo != null:
+		tooltip_text = Words.say(_repo, null, "ui.war.margin.turn_to_foot")
+		queue_redraw()
 
 
 ## The legend's entry keys, in order (what the slip lists).

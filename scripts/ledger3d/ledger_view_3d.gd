@@ -56,7 +56,6 @@ var _whole: Array[String] = []        # the stars drawn whole (opaque), in st.or
 var _faint: Array[String] = []        # the dimmed stars (alpha under 1), drawn blended, in st.order
 var _spark_ids: Array[String] = []    # the stars the current is dealt to: _whole then _faint (none at strength 0)
 var _custom: Dictionary = {}          # id -> its seed and its current's weight (LedgerStarMotion.custom_of)
-var _spark_cols := PackedColorArray() # the colours dealt to the current, in _spark_ids
 var _buffers: Dictionary = {}         # MultiMesh node name -> the instance buffer last handed to it
 var _star_mat: ShaderMaterial
 var _faint_mat: ShaderMaterial
@@ -443,11 +442,9 @@ func _fill_stars() -> void:
 	for i in st.order.size():
 		_custom[st.order[i]] = LedgerStarMotion.custom_of(st.repo, st.order[i], _star_cols[i].a, st.order[i] == st.selected)
 	_spark_ids = []
-	_spark_cols = PackedColorArray()
 	if LedgerStarMotion.sparks_on(st.repo):
 		_spark_ids.append_array(_whole)
 		_spark_ids.append_array(_faint)
-		_spark_cols = whole_cols + faint_cols
 	for pair: Array in [[_stars, _whole], [_faint_stars, _faint], [_sparks, _spark_ids]]:
 		var mm: MultiMesh = (pair[0] as MultiMeshInstance3D).multimesh
 		var n: int = (pair[1] as Array).size()
@@ -462,15 +459,15 @@ func _fill_stars() -> void:
 ## stars are given.
 func _place_stars() -> void:
 	var laid := {}   # id -> its transform now
+	var cap := st.repo.bal("ledger_star_max_px") * window_scale()
 	for ids: Array[String] in [_whole, _faint]:
 		for id: String in ids:
-			var r := _draw_r(id)
+			var r := minf(float(st.size[id]), cap * m_per_px_at(st.drawn[id]))
 			laid[id] = Transform3D(Basis().scaled(Vector3(r, r, r)), st.drawn[id])
 	# a dimmed star the camera has come right up to (another cluster's, seen
 	# from inside the chosen one) fades out rather than fill the view as a
 	# blurred disc: its body's alpha and its current's weight
 	var faint_cols := _faint_cols
-	var spark_cols := _spark_cols
 	var custom := _custom
 	var near := {}
 	for k in _faint.size():
@@ -488,16 +485,17 @@ func _place_stars() -> void:
 			var u: Color = custom[id]
 			u.b *= float(near[k])
 			custom[id] = u
-		if not _spark_ids.is_empty():
-			spark_cols = _whole_cols + faint_cols
 	_buffers.clear()
-	for group: Array in [[_stars, _whole, _whole_cols], [_faint_stars, _faint, faint_cols],
-			[_sparks, _spark_ids, spark_cols]]:
+	var whole := LedgerStarMotion.pack(_whole, laid, _whole_cols, custom)
+	var faint := LedgerStarMotion.pack(_faint, laid, faint_cols, custom)
+	# the current's stars are the whole ones, then the dimmed: their buffers end to end
+	var sparks_buf := PackedFloat32Array() if _spark_ids.is_empty() else whole + faint
+	for group: Array in [[_stars, _whole, whole], [_faint_stars, _faint, faint], [_sparks, _spark_ids, sparks_buf]]:
 		var mi: MultiMeshInstance3D = group[0]
 		var ids: Array[String] = group[1]
 		if mi.multimesh == null or mi.multimesh.instance_count != ids.size():
 			continue
-		var buf := LedgerStarMotion.pack(ids, laid, group[2], custom)
+		var buf: PackedFloat32Array = group[2]
 		_buffers[String(mi.name)] = buf
 		if not ids.is_empty():
 			mi.multimesh.buffer = buf

@@ -288,7 +288,10 @@ static func recruit(repo: DataRepository, state: GameState, request: Dictionary)
 	var enlisted := MilitaryRoster.mobilize(repo, candidate, "recruit:" + id, rows, Msg.make("army.personnel.assembly_enlisted", {"town": String(req["assembly_town"])}))
 	if enlisted.has("error"):
 		return enlisted
-	var paid := WorldLedger.apply(repo, candidate, "metrics.treasury", -int(offer["gold"]), Msg.make("world.reason.recruitment_paid", {"regiment": code}), "recruit:" + id)
+	# a new unit has no name before it is mustered: the town stands for it
+	var why := Msg.make("world.reason.recruitment_paid", {"regiment": code}) if req["mode"] != "new" \
+		else Msg.make("world.reason.recruitment_paid_new", {"town": String(req["assembly_town"])})
+	var paid := WorldLedger.apply(repo, candidate, "metrics.treasury", -int(offer["gold"]), why, "recruit:" + id)
 	if paid.has("error") or int(paid["delta"]) != -int(offer["gold"]):
 		return {"error": Msg.make("order.refused.recruit_treasury_failed")}
 	var result := {"status": "assembling", "request_id": id, "unit_code": code, "gold": int(offer["gold"]),
@@ -359,6 +362,8 @@ static func _progress_refusal(repo: DataRepository, state: GameState, project: D
 					or ArmySystem.realm_of(repo, code, state) != realm:
 				return Msg.make("order.refused.recruit_unit_gone")
 			var entry: Dictionary = state.regiments[code]
+			if bool(entry.get("captured", false)):
+				return Msg.make("order.refused.regiment_surrendered")
 			if entry.get("order", "") == ArmySystem.ORDER_MARCH:
 				return Msg.make("order.refused.recruit_unit_absent")
 			if ArmyRoute.is_naval(repo, state, code):

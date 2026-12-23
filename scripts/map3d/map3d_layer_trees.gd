@@ -3,9 +3,9 @@ class_name Map3DLayerTrees
 extends Node3D
 ## The 3D map's woods (node World/Trees): the bake's tree clumps
 ## (tools/map3d/bake_trees.py → bake/trees.bin) drawn as MultiMeshes in fixed
-## map3d_tree_chunk_m squares, one per species (the kind column,
-## data/screens/map3d/map3d_tree_species.csv), variant and level of detail, each square
-## shown by Godot's own visibility range — the photo cards out to map3d_tree_card_far_m
+## map3d_tree_chunk_m squares, each level of detail of a square one MultiMesh for the clumps of
+## as many crowns, whatever their species (the kind column, data/screens/map3d/map3d_tree_species.csv)
+## and variant (Map3DTreeCards), shown by Godot's own visibility range — the photo cards out to map3d_tree_card_far_m
 ## from the camera, then the same clumps thinned to map3d_tree_card_thin out to
 ## map3d_tree_card_thin_far_m (each switch faded over map3d_tree_card_fade_m), nothing
 ## past it (the ground's canopy tint). Past map3d_lod_trees_m of camera distance the
@@ -14,6 +14,8 @@ extends Node3D
 ## crown atlas the photo cards wear (tools/map3d/build_tree_atlas.py).
 const CROWN_ATLAS := "res://assets/3D/vegetation/crowns/crowns_atlas.png"
 const ROW := 6
+## Floats one clump takes in its MultiMesh's buffer: the 3x4 transform, then the colour.
+const BUFFER_STRIDE := 16
 
 var ctx: Map3DContext
 ## The camera this part reads (Map3DCameraView), given at bind.
@@ -153,12 +155,8 @@ func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_qual: Map3DQualityView
 	_far_m = far
 	var margin := repo.bal("map3d_tree_card_fade_m") if cards else repo.bal("map3d_tree_margin_m")
 	var fade := margin
-	var far_of: Dictionary = _kept["far_of"]
 	for one: Array in _kept["chunks"]:
-		# a species with its own far_m (a hedge's row) ends there, and has no far level
-		var own_far: float = far_of.get(int(one[3]), 0.0)
-		if own_far > 0.0 and int(one[2]) == 1:
-			continue
+		var own_far: float = one[3]  # a species with its own far_m (a hedge's row) ends there
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = one[0]
 		node.position = one[1]
@@ -189,8 +187,8 @@ static var _kept_key := ""
 static var _kept: Dictionary = {}
 
 
-## The woods' MultiMeshes from the bake's rows: {material, count, chunks: [[the
-## MultiMesh, its square's centre, its level, its species kind]], far_of: kind -> far_m}.
+## The woods' MultiMeshes from the bake's rows: {material, count, chunks: [[the MultiMesh, its
+## square's centre, its level, its species' own far_m (0: the woods')]]}.
 func _plan(data: PackedFloat32Array, density: float, cards: bool) -> Dictionary:
 	var repo := ctx.repo
 	@warning_ignore("integer_division")
@@ -200,12 +198,39 @@ func _plan(data: PackedFloat32Array, density: float, cards: bool) -> Dictionary:
 	var size_spread := repo.bal("map3d_tree_size_spread")
 	var variants := maxi(int(repo.bal("map3d_tree_variants")), 1)
 	var thin_cell := repo.bal("map3d_tree_thin_cell_m")
-	var rows_of_kind := {}   # kind -> its species row, drawn only when enabled with cells
+	var tints := {}   # kind -> [lo, hi]
+	var crowns := {}   # kind -> Vector2i(its clumps' crowns, its own far_m): only the enabled with cells
+	var line := {}   # kind -> the line of its first layout in the book
+	var layouts: Array[Map3DTreeCards.Layout] = []
+	var meshes := {}   # cards: crowns -> the mesh; else Vector3i(kind, variant, level) -> it
+	var reach := {}   # crowns -> how far the widest layout of as many reaches
+	var mat := _card_material() if cards else _material()
 	for r: Dictionary in repo.map3d_tree_species:
-		if int(r["enabled"]) == 1 and String(r["cells"]).strip_edges() != "":
-			rows_of_kind[int(r["kind"])] = r
-	# chunk key -> "kind:variant" -> PackedInt32Array of rows
+		var kind := int(r["kind"])
+		tints[kind] = [Color(String(r["tint_lo"])), Color(String(r["tint_hi"]))]
+		if not cards:
+			var form := Map3DTreeMesh.CONIFER if String(r["form"]) == "conifer" else Map3DTreeMesh.BROADLEAF
+			for v in variants:
+				for lod in 2:
+					meshes[Vector3i(kind, v, lod)] = Map3DTreeMesh.clump(form, lod, v)
+		elif int(r["enabled"]) == 1 and String(r["cells"]).strip_edges() != "":
+			crowns[kind] = Vector2i(int(r["crowns"]), roundi(float(r.get("far_m", 0.0))))
+			line[kind] = layouts.size()
+			for v in variants:
+				var layout := Map3DTreeCards.layout(r, v)
+				layouts.append(layout)
+				reach[crowns[kind].x] = maxf(reach.get(crowns[kind].x, 0.0), layout.reach)
+	if cards:
+		mat.set_shader_parameter("layouts", Map3DTreeCards.book(layouts))
+		for count_of: int in reach:
+			meshes[count_of] = Map3DTreeCards.mesh(count_of, reach[count_of])
+	for m: ArrayMesh in meshes.values():
+		m.surface_set_material(0, mat)
+	# chunk key -> what shares a MultiMesh (cards: `crowns`; else Vector2i(kind, variant)) -> its rows
 	var groups := {}
+	var g := {}  # the square of the row before: the bake lists a square's clumps in runs
+	var last := Vector2i.MAX
+	var count := 0
 	for i in n:
 		var x := data[i * ROW]
 		var z := data[i * ROW + 2]
@@ -214,78 +239,65 @@ func _plan(data: PackedFloat32Array, density: float, cards: bool) -> Dictionary:
 		if density < 1.0 and Map3DGeometry.thin_rank(x, z, thin_cell) >= density:
 			continue
 		var kind := int(data[i * ROW + 5])
-		if cards and not rows_of_kind.has(kind):
+		if cards and not crowns.has(kind):
 			continue
 		var key := Vector2i(floori(x / chunk), floori(z / chunk))
-		var sub := "%d:%d" % [kind, i % variants]
-		if not groups.has(key):
-			groups[key] = {}
-		var g: Dictionary = groups[key]
+		var sub: Vector2i = crowns[kind] if cards else Vector2i(kind, i % variants)
+		if key != last:
+			if not groups.has(key):
+				groups[key] = {}
+			g = groups[key]
+			last = key
 		var rows_of: PackedInt32Array = g.get(sub, PackedInt32Array())
 		rows_of.append(i)   # a packed array is a value: write it back
 		g[sub] = rows_of
-	var meshes := {}
-	var mat := _card_material() if cards else _material()
-	# the cards' far level is the same clumps THINNED evenly (map3d_tree_card_thin)
-	var lods := 2
-	var thin := repo.bal("map3d_tree_card_thin")
-	var tints := {}   # kind -> [lo, hi]
-	var sways := {}   # kind -> how far it moves in the wind (the cards' COLOR.a)
-	for r: Dictionary in repo.map3d_tree_species:
-		var kind := int(r["kind"])
-		tints[kind] = [Color(String(r["tint_lo"])), Color(String(r["tint_hi"]))]
-		sways[kind] = clampf(float(r["sway"]), 0.0, 1.0)
-		var form := Map3DTreeMesh.CONIFER if String(r["form"]) == "conifer" else Map3DTreeMesh.BROADLEAF
-		for v in variants:
-			for lod in lods:
-				if cards and not rows_of_kind.has(kind):
-					continue
-				var m := Map3DTreeMesh.species_cards(r, v) if cards else Map3DTreeMesh.clump(form, lod, v)
-				m.surface_set_material(0, mat)
-				meshes["%d:%d:%d" % [kind, v, lod]] = m
-	var chunks: Array = []
-	var count := 0
-	var fill := func(rows: PackedInt32Array, mesh: Mesh, centre: Vector3) -> MultiMesh:
+		count += 1
+	# one whole buffer a MultiMesh: an instance set by itself makes the renderer keep
+	# one more copy of them all in main memory
+	var fill := func(rows: PackedInt32Array, mesh: Mesh, centre: Vector3, lod: int) -> MultiMesh:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
 		mm.mesh = mesh
 		mm.instance_count = rows.size()
+		var buffer := PackedFloat32Array()
+		buffer.resize(rows.size() * BUFFER_STRIDE)
 		for j in rows.size():
 			var i := rows[j]
+			var from := i * ROW
+			var kind := int(data[from + 5])
 			# a wood of old trees and young ones, not one even carpet
 			var grow := 1.0 + size_spread * (float((i * 2246822519) % 1009) / 1009.0 * 2.0 - 1.0)
-			var sz := data[i * ROW + 4] * size_k * grow
-			var turn := Basis(Vector3.UP, data[i * ROW + 3]).scaled(Vector3(sz, sz, sz))
-			var at := Vector3(data[i * ROW], data[i * ROW + 1], data[i * ROW + 2]) - centre
-			mm.set_instance_transform(j, Transform3D(turn, at))
-			var of_kind := int(data[i * ROW + 5])
-			var tint := tint_of(tints.get(of_kind, [Color.WHITE, Color.WHITE]), i)
-			tint.a = sways.get(of_kind, 1.0)
-			mm.set_instance_color(j, tint)
+			var sz := data[from + 4] * size_k * grow
+			var turn := Basis(Vector3.UP, data[from + 3]).scaled(Vector3(sz, sz, sz))
+			var at := Vector3(data[from], data[from + 1], data[from + 2]) - centre
+			var o := j * BUFFER_STRIDE
+			Map3DGeometry.write_transform(buffer, o, Transform3D(turn, at))
+			var tint := tint_of(tints.get(kind, [Color.WHITE, Color.WHITE]), i)
+			buffer[o + 12] = tint.r
+			buffer[o + 13] = tint.g
+			buffer[o + 14] = tint.b
+			# a card clump's layout: its row's variant near, the first one far
+			buffer[o + 15] = float(int(line[kind]) + (i % variants if lod == 0 else 0)) if cards else 1.0
+		mm.buffer = buffer
 		return mm
+	var thin := repo.bal("map3d_tree_card_thin")
+	var chunks: Array = []
 	for key: Vector2i in groups:
-		var g: Dictionary = groups[key]
+		g = groups[key]
 		var centre := Vector3((key.x + 0.5) * chunk, 0.0, (key.y + 0.5) * chunk)
-		var far_rows := {}   # cards: kind -> its thinned rows, every variant in ONE far MultiMesh
-		for sub: String in g:
+		for sub: Vector2i in g:
 			var rows: PackedInt32Array = g[sub]
-			count += rows.size()
-			for lod in lods:
-				if cards and lod == 1:
-					var kind := sub.get_slice(":", 0)
-					far_rows[kind] = (far_rows.get(kind, PackedInt32Array()) as PackedInt32Array) \
-						+ _thinned(data, rows, thin, thin_cell)
-					continue
-				chunks.append([fill.call(rows, meshes["%s:%d" % [sub, lod]], centre), centre, lod,
-					int(sub.get_slice(":", 0))])
-		for kind: String in far_rows:
-			if not (far_rows[kind] as PackedInt32Array).is_empty():
-				chunks.append([fill.call(far_rows[kind], meshes["%s:0:1" % kind], centre), centre, 1, int(kind)])
-	var far_of := {}   # kind -> its own far_m (map3d_tree_species.csv; 0: the woods')
-	for r: Dictionary in repo.map3d_tree_species:
-		far_of[int(r["kind"])] = float(r.get("far_m", 0.0))
-	return {"material": mat, "count": count, "chunks": chunks, "far_of": far_of}
+			if not cards:
+				for lod in 2:
+					chunks.append([fill.call(rows, meshes[Vector3i(sub.x, sub.y, lod)], centre, lod), centre, lod, 0.0])
+				continue
+			chunks.append([fill.call(rows, meshes[sub.x], centre, 0), centre, 0, float(sub.y)])
+			# the far level is the same clumps THINNED evenly; what ends at its own far_m has none
+			var far_rows := _thinned(data, rows, thin, thin_cell) if sub.y == 0 else PackedInt32Array()
+			if not far_rows.is_empty():
+				chunks.append([fill.call(far_rows, meshes[sub.x], centre, 1), centre, 1, 0.0])
+	return {"material": mat, "count": count, "chunks": chunks}
 
 
 ## `rows` kept where Map3DGeometry.thin_rank (on a 2x coarser square, so the

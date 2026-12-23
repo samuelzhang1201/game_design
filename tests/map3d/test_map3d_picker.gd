@@ -173,6 +173,28 @@ func test_a_courier_behind_the_camera_asks_for_no_redraw() -> void:
 	assert_false(layer.step(0.0))
 
 
+## A loaded map is handed to its new screen outside the tree, and sized before it is back in: the
+## camera has no place to measure from then, and he is placed as the map is shown again.
+func test_couriers_are_not_placed_while_the_map_is_out_of_the_tree() -> void:
+	var v := _view()
+	var code: String = MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state) \
+		.filter(func(r: Dictionary) -> bool: return CourierSystem.carries_orders(r))[0]["regiment_code"]
+	session.fixture(func(st: GameState) -> void: CourierSystem.dispatch(session.kernel.data, st, CourierSystem.ORDINARY, code,
+		{"action_code": "ARMY_GARRISON"}))
+	var layer := v.get_node("Viewport/World/Couriers") as Map3DLayerCouriers
+	layer.refresh()
+	var boxes := layer.screen_rects()
+	assert_eq(boxes.size(), 1)
+	var parent := v.get_parent()
+	parent.remove_child(v)
+	layer.refresh()
+	assert_same(layer.screen_rects(), boxes, "no place is asked of a camera out of the tree")
+	parent.add_child(v)
+	layer.refresh()
+	assert_eq(layer.shown_positions().size(), 1, "and he is on the road again with the map")
+	session.fixture(func(st: GameState) -> void: st.couriers.clear())
+
+
 ## A courier not yet ridden waits in the capital, and a click
 ## there opens the capital, not him; once he is on the road he ranks before
 ## the settlements again. His real rect, laid over the capital's own point.

@@ -48,10 +48,10 @@ envoys,on,legitimacy,,0.1,monthly,army,heralds pass unharmed
 envoys,on,flag,,,monthly,flat,an envoy is never touched
 quarter,give,dev_chivalry,,1,monthly,flat,mercy to the yielding is the knightly way
 ransom,ransom,dev_chivalry,,1,monthly,flat,captives ransomed by custom are the knightly way
-truce_days,on,dev_chivalry,,1,monthly,flat,the truce of God is kept
+truce_days,on,dev_chivalry,,1,monthly,flat,knights sheathe their swords on the holy days
 envoys,on,dev_chivalry,,1,monthly,flat,heralds pass unharmed
 knightly_orders,on,dev_chivalry,,3,monthly,flat,sworn orders of knighthood ride under the crown
-tournaments,on,dev_chivalry,,2,monthly,flat,the lists are held
+tournaments,on,dev_chivalry,,2,monthly,flat,knights prove themselves before the crown
 heavy_levy,on,dev_chivalry,,2,monthly,flat,the heavy horse is called to the banner
 patronage,scholars,dev_renaissance,,4,monthly,flat,the crown keeps scholars
 patronage,court,dev_renaissance,,8,monthly,flat,the court is a school of the arts

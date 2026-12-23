@@ -47,12 +47,19 @@ extends RefCounted
 ##   *_lower, *_upper — the name without the suffix, in lower / upper case;
 ##   *_from, *_to — shown as the name without the suffix, for a message that
 ##     names two of a kind (kingdom_from, kingdom_to; focus_from);
+##   line_state — a supply line's state (SupplyLines), its word; dev_axis — a
+##     development axis, its name; tick — a month by its tick, as its season,
+##     place in the season and year (Calendar.month);
+##   phase — how a unit is fighting (BattleOrders.PHASES), its word;
 ##   anything else — shown as it is (numbers, codes, raw ids such as code,
 ##     building_id, focus_id, market_id).
 ## A placeholder written with a capital first letter ({Flow}) gets the same
-## name with its first letter in upper case, for a sentence that opens with it.
-## A message with a param `n` reads its key's plural form for n (msgid_plural
-## in the table), when it has one.
+## name with its first letter in upper case, for a sentence that opens with it;
+## one written with _lower ({kind_lower}) gets it in lower case, for a label
+## that stands inside a sentence. One written with _as_days or _as_months
+## ({days_as_days}) gets a number as a length of time: "1 day", "4 days".
+## A message with a param `n` reads its key's plural form for n: the key must
+## have one (msgid_plural in the table), or English shows the key.
 
 ## The words for `m` in the current language; "" for a message that says
 ## nothing. A String is a sentence a kernel source still writes itself
@@ -69,6 +76,8 @@ static func text(data: DataRepository, state: GameState, m: Variant) -> String:
 	var template := String(TranslationServer.translate_plural(key, key, int(params["n"]))) \
 		if params.has("n") else String(TranslationServer.translate(key))
 	var filled := args(data, state, params)
+	if template.contains("_as_days}") or template.contains("_as_months}"):
+		__add_spans(params, filled)
 	if template.contains("_realm}"):   # a realm slot (invariant 5): the map pack's name
 		var slots := data.realm_vars()
 		for slot: String in slots:
@@ -169,7 +178,7 @@ static func law_phrase(data: DataRepository, law: String, value: String) -> Stri
 	if __has(own):
 		return String(TranslationServer.translate(own))
 	var d := LawSystem.def(data, law)
-	var p := {"law": law_label(data, law).to_lower(), "value": value}
+	var p := {"law": law_label(data, law).to_lower(), "value": value_word(value).to_lower()}
 	if String(d.get("kind", "")) == "toggle":
 		return String(TranslationServer.translate("law.phrase_toggle_on" if value == "on" else "law.phrase_toggle")).format(p)
 	return String(TranslationServer.translate("law.phrase_choice")).format(p)
@@ -230,8 +239,18 @@ static func refuses(m: Variant) -> bool:
 	return not Msg.is_ok(m)
 
 
-## The placeholder values for `params`: every param by its own name and by
-## its name with a capital first letter.
+## Adds each whole number of `params` as a length of time, under its name with
+## _as_days ("1 day", "4 days") and _as_months.
+static func __add_spans(params: Dictionary, filled: Dictionary) -> void:
+	for k: Variant in params:
+		if str(params[k]).is_valid_int():
+			var n := int(str(params[k]))
+			filled["%s_as_days" % k] = String(TranslationServer.translate_plural("words.days", "words.days", n)).format({"n": n})
+			filled["%s_as_months" % k] = String(TranslationServer.translate_plural("words.months", "words.months", n)).format({"n": n})
+
+
+## The placeholder values for `params`: every param by its own name, by its
+## name with a capital first letter, and by its name with _lower.
 static func args(data: DataRepository, state: GameState, params: Dictionary) -> Dictionary:
 	var out := {}
 	for k: Variant in params:
@@ -239,6 +258,7 @@ static func args(data: DataRepository, state: GameState, params: Dictionary) -> 
 		var shown := __shown(data, state, name, params[k])
 		out[name] = shown
 		out[name.left(1).to_upper() + name.substr(1)] = shown.left(1).to_upper() + shown.substr(1)
+		out[name + "_lower"] = shown.to_lower()
 	return out
 
 
@@ -247,7 +267,8 @@ static func args(data: DataRepository, state: GameState, params: Dictionary) -> 
 ## takes another name (test_words checks the UI's own lines).
 const RESERVED: Array[String] = ["regiment", "character", "manor", "building", "prereq", "land", "focus", "flow",
 	"kingdom", "market", "town", "province", "law", "arm", "law_label", "value_word", "channel", "law_phrase",
-	"band", "stance", "axis", "pool", "season", "rate", "rates", "seat", "trait", "column", "story_title", "story_scene", "good", "fate"]
+	"band", "stance", "axis", "pool", "season", "rate", "rates", "seat", "trait", "column", "story_title", "story_scene", "good", "fate", "phase",
+	"line_state", "dev_axis", "tick"]
 
 
 static func __shown(data: DataRepository, state: GameState, name: String, value: Variant) -> String:
@@ -327,6 +348,14 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 			return data_line(data, good, "label").to_lower() if not good.is_empty() else id
 		"fate":
 			return String(TranslationServer.translate("battle.duel.fate." + id))
+		"phase":
+			return String(TranslationServer.translate("battle.phase." + id))
+		"line_state":
+			return String(TranslationServer.translate("supply.line." + id))
+		"dev_axis":
+			return String(TranslationServer.translate("development.axis." + id))
+		"tick":
+			return text(data, state, Calendar.month(int(value)))
 		"story_title":
 			return story_title(data, id)
 		"story_scene":

@@ -4,6 +4,50 @@ extends RefCounted
 ## and geometry migrated, and groups placed onto open ground where they
 ## overlap. BattleGroups lays out and moves the groups.
 
+
+## Occupied discs (a group's row and its piece's radius) by the square of ground each
+## centre stands in, so that a point is tested against its neighbours alone and not against
+## every row of every battle. Whole metres; a coordinate too large for the ground is
+## refused by BattleGroups.placement, which every layout made here still has to pass.
+class Discs:
+	const SQUARE_M := 2048
+	var __squares := {}   # Vector2i square -> [[row, radius], ...]
+	var __widest := 0
+
+	static func at(row: Dictionary) -> Vector2i:
+		return Vector2i(int(row.x_m), int(row.y_m))
+
+	func add(row: Dictionary, radius: int) -> void:
+		__squares.get_or_add(__square(at(row)), []).append([row, radius])
+		__widest = maxi(__widest, radius)
+
+	## Stands `row`, already added, at `point`.
+	func move(row: Dictionary, point: Vector2i) -> void:
+		var here: Array = __squares[__square(at(row))]
+		for i: int in here.size():
+			if is_same(here[i][0], row):
+				__squares.get_or_add(__square(point), []).append(here.pop_at(i))
+				break
+		row.x_m = point.x
+		row.y_m = point.y
+
+	## Whether a disc of `radius` at `point` overlaps any but `own`'s; discs may touch.
+	func crowded(own: Dictionary, point: Vector2i, radius: int) -> bool:
+		var reach := Vector2i.ONE * (radius + __widest)
+		var low := __square(point - reach)
+		var high := __square(point + reach)
+		for y: int in range(low.y, high.y + 1):
+			for x: int in range(low.x, high.x + 1):
+				for disc: Array in __squares.get(Vector2i(x, y), []):
+					var apart := radius + int(disc[1])
+					if (point - at(disc[0])).length_squared() < apart * apart and not is_same(disc[0], own):
+						return true
+		return false
+
+	static func __square(point: Vector2i) -> Vector2i:
+		return Vector2i(floori(float(point.x) / SQUARE_M), floori(float(point.y) / SQUARE_M))
+
+
 ## Explicit boundary migration; the caller publishes this private candidate atomically.
 static func migrate_size(repo: DataRepository, state: GameState, battle: Dictionary) -> Dictionary:
 	if not state.day_resolution.is_empty() or not (battle.get("pending_round", {}) as Dictionary).is_empty():
@@ -161,23 +205,23 @@ static func onto_ground(repo: DataRepository, state: GameState, battle: Dictiona
 	var groups: Dictionary = battle.get("groups", {})
 	var codes: Array = groups.keys()
 	codes.sort()
-	var discs: Array = []   # [row, radius]: every occupied disc a moved row must not overlap
+	var discs := Discs.new()   # every occupied disc a moved row must not overlap
 	var radius := {}
+	var offsets := {}   # rings -> its _ring_offsets, made when a row first needs them
 	for field: Dictionary in state.battles:
 		if int(field.get("id", -1)) == int(battle.get("id", -1)) or not field.get("groups", {}) is Dictionary: continue
 		for code: String in field.groups:
 			var footprint := BattleGroups.piece(repo, state, code)
 			if not footprint.ok: return footprint.error
-			for row: Dictionary in field.groups[code]: discs.append([row, int(footprint.radius_m)])
+			for row: Dictionary in field.groups[code]: discs.add(row, int(footprint.radius_m))
 	for code: String in codes:
 		var footprint := BattleGroups.piece(repo, state, code)
 		if not footprint.ok: return footprint.error
 		radius[code] = footprint
-		for row: Dictionary in groups[code]: discs.append([row, int(footprint.radius_m)])
+		for row: Dictionary in groups[code]: discs.add(row, int(footprint.radius_m))
 	for code: String in codes:
 		var pitch := float(radius[code].pitch_m)
 		var rings := maxi(1, ceili(float(repo.bal("battle_deploy_ground_cells")) * float(grid.cell_m) / maxf(pitch, 1.0)))
-		var offsets := _ring_offsets(rings)
 		var face := WarFront.facing_vector(int(battle.get("group_facing", {}).get(code, 0)))
 		var across := Vector2(-face.y, face.x) * pitch
 		var back := -face * pitch
@@ -186,12 +230,12 @@ static func onto_ground(repo: DataRepository, state: GameState, battle: Dictiona
 		for row: Dictionary in groups[code]:
 			var at := Vector2i(int(row.x_m), int(row.y_m))
 			if not fresh.get(code, {}).has(int(row.slot)) or grid.clear(at, at): continue
+			if not offsets.has(rings): offsets[rings] = _ring_offsets(rings)
 			var moved := false
-			for offset: Vector2i in offsets:
+			for offset: Vector2i in offsets[rings]:
 				var point := at + Vector2i((across * offset.x + back * offset.y).round())
-				if not grid.clear(point, point) or not grid.joins(anchor, point) or _crowded(discs, row, point, int(radius[code].radius_m)): continue
-				row.x_m = point.x
-				row.y_m = point.y
+				if not grid.clear(point, point) or not grid.joins(anchor, point) or discs.crowded(row, point, int(radius[code].radius_m)): continue
+				discs.move(row, point)
 				moved = true
 				break
 			if not moved:
@@ -216,24 +260,15 @@ static func _ring_offsets(rings: int) -> Array:
 	return offsets
 
 
-static func _crowded(discs: Array, own: Dictionary, point: Vector2i, own_radius: int) -> bool:
-	for disc: Array in discs:
-		if is_same(disc[0], own): continue
-		var pair := BattleGroupGeometry.pair([point.x, point.y], own_radius,
-			[int(disc[0].x_m), int(disc[0].y_m)], int(disc[1]), 0)
-		if not pair.ok or pair.overlap: return true
-	return false
-
-
 ## Whether two rows of `battle` itself overlap (the seed's overlap-only retry test).
 static func overlapping(repo: DataRepository, state: GameState, battle: Dictionary) -> bool:
-	var discs: Array = []
+	var discs := Discs.new()
 	for code: String in battle.get("groups", {}):
 		var footprint := BattleGroups.piece(repo, state, code)
 		if not footprint.ok: return false
-		for row: Dictionary in battle.groups[code]: discs.append([row, int(footprint.radius_m)])
-	for disc: Array in discs:
-		if _crowded(discs, disc[0], Vector2i(int(disc[0].x_m), int(disc[0].y_m)), int(disc[1])): return true
+		for row: Dictionary in battle.groups[code]:
+			if discs.crowded(row, Discs.at(row), int(footprint.radius_m)): return true
+			discs.add(row, int(footprint.radius_m))
 	return false
 
 

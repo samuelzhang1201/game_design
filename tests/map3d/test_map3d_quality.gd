@@ -165,7 +165,7 @@ func test_the_tier_reaches_clouds_steps_and_shadows() -> void:
 	assert_false((v.get_node("Viewport/World/Clouds/Shadows") as Node3D).visible)
 	assert_false((v.get_node("Viewport/World/Sun") as DirectionalLight3D).shadow_enabled)
 	v.set_quality("ultra")
-	assert_eq(v._viewport.msaa_3d, Viewport.MSAA_4X)
+	assert_eq(v._viewport.screen_space_aa, Viewport.SCREEN_SPACE_AA_SMAA)
 	assert_true((v.get_node("Viewport/World/Sun") as DirectionalLight3D).shadow_enabled)
 
 
@@ -248,7 +248,10 @@ func test_the_finishing_effects_are_spent_up_close() -> void:
 	var sky := _sky(true)
 	var env := sky.environment
 	var high := Map3DQuality.row(session.kernel.data, "high")
-	var edge := session.kernel.data.bal("map3d_close_effects_m")
+	var edge := 4500.0
+	var balance := session.kernel.data.balance
+	var was: Variant = balance["map3d_close_effects_m"]
+	balance["map3d_close_effects_m"] = edge
 	Map3DCloseEffects.apply(session.kernel.data, vp, sky, high, edge * 0.5)
 	assert_eq(vp.msaa_3d, Viewport.MSAA_4X, "up close: MSAA 4x")
 	assert_eq(vp.screen_space_aa, Viewport.SCREEN_SPACE_AA_DISABLED)
@@ -261,6 +264,7 @@ func test_the_finishing_effects_are_spent_up_close() -> void:
 	assert_eq(vp.msaa_3d, Viewport.MSAA_DISABLED, "ultra spends its MSAA up close too")
 	assert_eq(vp.screen_space_aa, Viewport.SCREEN_SPACE_AA_SMAA, "with SMAA far out")
 	assert_false(env.ssao_enabled, "and no SSAO")
+	balance["map3d_close_effects_m"] = was
 	vp.free()
 	sky.free()
 

@@ -42,7 +42,8 @@ func test_cadre_death_moves_opinion_with_reason() -> void:
 	assert_eq(rows.size(), 1)
 	assert_eq(rows[0].delta, -2)
 	var said := Words.text(repo, state, rows[0].reason)
-	assert_true(said.contains("Harrow Ford") and said.contains("HOLD THE BRIDGE"), said)
+	assert_true(said.contains("Harrow Ford") and said.contains("hold the bridge"), said)
+	assert_true(said.contains("lost 1 noble of its following, killed"), said)
 	assert_eq((state.characters["h1"] as Character).opinion_log[-1].reason, rows[0].reason)
 
 func test_replay_and_roundtrip_apply_once() -> void:

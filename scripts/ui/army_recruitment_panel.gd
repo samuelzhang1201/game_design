@@ -39,19 +39,20 @@ func open() -> void:
 	%Target.clear()
 	%Arm.clear()
 	%Origin.clear()
-	_add(%Origin, Words.say(session.kernel.data, session.kernel.state, "ui.recruit.rural"), "rural_population")
-	_add(%Origin, Words.say(session.kernel.data, session.kernel.state, "ui.recruit.urban"), "urban_population")
+	_add(%Origin, "", "rural_population")
+	_add(%Origin, "", "urban_population")
 	var realm := session.kernel.data.resolve_realm("player_realm")
 	var towns: Array = session.kernel.data.burgs.keys()
 	towns.sort()
 	for code: String in towns:
 		if ArmyGround.holds(session.kernel.data, session.kernel.state, realm, code):
 			_add(%Town, String(session.kernel.data.burgs[code]["label"]), code)
-	_add(%Target, Words.say(session.kernel.data, session.kernel.state, "ui.recruit.new_unit"), "")
+	_add(%Target, "", "")
 	for row: Dictionary in MapRegiments.regiments_of(session.kernel.data, realm, session.kernel.state):
-		_add(%Target, Words.say(session.kernel.data, session.kernel.state, "ui.recruit.reinforce", {"regiment": String(row["regiment_code"])}), String(row["regiment_code"]))
+		_add(%Target, "", String(row["regiment_code"]))
 	for arm: String in session.kernel.data.recruitment:
-		_add(%Arm, Words.data_line(session.kernel.data, session.kernel.data.world_table("military", "unit_types")[arm], "label"), arm)
+		_add(%Arm, "", arm)
+	__word_menus()
 	%People.value = session.kernel.data.bal("army_split_cap_men")
 	%Nobles.max_value = session.kernel.data.bal("army_noble_cap_permille")
 	%Nobles.value = 0
@@ -59,6 +60,32 @@ func open() -> void:
 	visible = true
 	session.clock.hold("recruitment")
 	_selection_changed(0)
+
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
+
+## The menus and the quote in the current language, every choice kept.
+func reword() -> void:
+	if visible:
+		__word_menus()
+		refresh_quote()
+
+
+## The menus' entries in words; the towns' names are the same in every language.
+func __word_menus() -> void:
+	var repo := session.kernel.data
+	var state := session.kernel.state
+	%Origin.set_item_text(0, Words.say(repo, state, "ui.recruit.rural"))
+	%Origin.set_item_text(1, Words.say(repo, state, "ui.recruit.urban"))
+	%Target.set_item_text(0, Words.say(repo, state, "ui.recruit.new_unit"))
+	for i in range(1, %Target.item_count):
+		%Target.set_item_text(i, Words.say(repo, state, "ui.recruit.reinforce", {"regiment": String(%Target.get_item_metadata(i))}))
+	for i in %Arm.item_count:
+		%Arm.set_item_text(i, Words.data_line(repo, repo.world_table("military", "unit_types")[String(%Arm.get_item_metadata(i))], "label"))
+
 
 func close() -> void:
 	if not visible:
