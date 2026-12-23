@@ -14417,6 +14417,10 @@ msgstr "Battlefield decision"
 msgid "ui.battle.executed_here"
 msgstr "Executed here."
 
+#. a battle's slip over the map, and the name of its mark on the map
+msgid "ui.battle.field_at"
+msgstr "Battle at {place}"
+
 msgid "ui.battle.none"
 msgstr "No active battlefield is known."
 
@@ -15207,14 +15211,14 @@ msgstr "Actual survivors: {people} people · {nobles} nobles ({share}%, commande
 msgid "ui.recruit.urban"
 msgstr "Urban people"
 
+msgid "ui.report.battle_at"
+msgstr "The battle at {place}"
+
 msgid "ui.report.battlefield_event"
 msgstr "Battlefield event"
 
 msgid "ui.report.captured"
 msgstr "{count} captured; actual holder: {holder}; {wounded} wounded within the captured total."
-
-msgid "ui.report.enemy"
-msgstr "Enemy losses (reported estimates): {dead} dead; {wounded} wounded."
 
 msgid "ui.report.equipment"
 msgstr "Surrendered equipment: {count} {kind}. {why}"
@@ -15228,11 +15232,17 @@ msgstr "{name}: {delta}. {why}"
 msgid "ui.report.family_standing"
 msgstr "Family standing"
 
+msgid "ui.report.field.foe"
+msgstr "The enemy holds the field."
+
+msgid "ui.report.field.none"
+msgstr "Neither side holds the field."
+
+msgid "ui.report.field.own"
+msgstr "We hold the field."
+
 msgid "ui.report.field_officers"
 msgstr "the field officers"
-
-msgid "ui.report.head"
-msgstr "{place} — {days_as_days} (day {from}–{to})"
 
 #. the battle report panel's own lines (BattleReportPanel; I18N step 22d4)
 msgid "ui.report.item"
@@ -15252,9 +15262,6 @@ msgstr "not reported"
 
 msgid "ui.report.order"
 msgstr "{order} — {status}. {why}"
-
-msgid "ui.report.own"
-msgstr "Participants: {participants}\nFit: {fit}     Wounded: {wounded}\nDead: {dead}     Captured: {captured}\nReleased during battle: {released}."
 
 msgid "ui.report.participant"
 msgstr "{who}, commanded by {commander}; joined on day {day}."
@@ -15307,11 +15314,21 @@ msgstr "{who} supplies: {before} → {after}."
 msgid "ui.report.the_regiment"
 msgstr "The regiment"
 
+msgid "ui.report.title"
+msgstr "Battle reports"
+
 msgid "ui.report.town"
 msgstr "Town: {name}"
 
 msgid "ui.report.victorious"
 msgstr "Victorious: {who}"
+
+#. from and to are dates; the battle's first day and its last
+msgid "ui.report.when"
+msgstr "{days_as_days}, from {from} to {to}"
+
+msgid "ui.scene.hud.battle_strip.row.back.text"
+msgstr "Back to the notice"
 
 msgid "ui.scene.hud.bottom_bar.bar.row.families.text"
 msgstr "FAMILIES"
@@ -15563,14 +15580,41 @@ msgstr "Our champion"
 msgid "ui.scene.panels.battle_parley_panel.window.body.theirs.name.text"
 msgstr "Their champion"
 
-msgid "ui.scene.panels.battle_report_panel.panel.body.close.text"
+msgid "ui.scene.panels.battle_report_panel.center.window.body.actions.account.text"
+msgstr "The full account"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.actions.close.text"
 msgstr "Close"
 
-msgid "ui.scene.panels.battle_report_panel.panel.body.scroll.content.summary.text"
+msgid "ui.scene.panels.battle_report_panel.center.window.body.losses.brought.text"
+msgstr "Came to the field"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.losses.captured.text"
+msgstr "Captured"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.losses.dead.text"
+msgstr "Dead"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.losses.fled.text"
+msgstr "Fled"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.losses.foeside.text"
+msgstr "The enemy, by estimate"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.losses.ownside.text"
+msgstr "Ours"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.losses.wounded.text"
+msgstr "Wounded"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.scroll.summary.text"
 msgstr "No detailed battle report has been delivered or witnessed locally."
 
-msgid "ui.scene.panels.battle_report_panel.panel.body.title.text"
-msgstr "Battle reports"
+msgid "ui.scene.panels.battle_report_panel.center.window.body.title.text"
+msgstr "The battle"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.verdict.text"
+msgstr "We hold the field"
 
 msgid "ui.scene.panels.character_dossier.audiencelayer.audiencecenter.audiencewindow.audiencecol.audiencebody.portraitside.dossierhead.opinionrow.opinioncaption.text"
 msgstr "Opinion"
@@ -15952,6 +15996,9 @@ msgstr "Rumour"
 
 msgid "ui.scene.screens.missive_screen.frame.col.body.boardpanel.board.truth.truthplaque.text"
 msgstr "Ground truth"
+
+msgid "ui.scene.screens.missive_screen.frame.col.body.desk.letter.openresult.text"
+msgstr "Open the battle's result"
 
 msgid "ui.scene.screens.missive_screen.frame.col.body.desk.letter.showonmap.text"
 msgstr "Show on Map"

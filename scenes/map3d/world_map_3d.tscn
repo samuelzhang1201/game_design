@@ -18,6 +18,7 @@
 [ext_resource type="StyleBox" uid="uid://btdf8fw324b5o" path="res://scenes/map3d/tooltip_chip.tres" id="19_rbqyb"]
 [ext_resource type="Script" uid="uid://bbrtcdkjqxtph" path="res://scripts/map3d/map3d_hud_manor_bars.gd" id="41_hbars"]
 [ext_resource type="Script" path="res://scripts/map3d/map3d_hud_strength.gd" id="42_hstrength"]
+[ext_resource type="Script" path="res://scripts/map3d/map3d_hud_battles.gd" id="43_hbattles"]
 [ext_resource type="Script" uid="uid://cttpjgjyaek8" path="res://scripts/map3d/map3d_hud_couriers.gd" id="42_hcou"]
 
 [sub_resource type="ViewportTexture" id="ViewportTexture_au2na"]
@@ -159,6 +160,16 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("12_2v84w")
 symbols = ExtResource("10_wti7n")
+
+[node name="Battles" type="Control" parent="Hud"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("43_hbattles")
 
 [node name="Couriers" type="Control" parent="Hud" unique_id=271828182]
 layout_mode = 1

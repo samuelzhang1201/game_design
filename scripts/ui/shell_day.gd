@@ -47,7 +47,9 @@ func refresh_king_map() -> void:
 			screen.find_child("SpyOrders", true, false) as SpyOrderMenu)
 		view.set_meta("king_orders_bound", true)
 	if int(view.get_meta("battle_snapshot_revision", -1)) != host.battles.view_revision:
-		view.apply_battle_snapshot(BattlePresentation.map_snapshot(host.session.kernel.data, host.session.kernel.state, host.session.kernel.data.resolve_realm("player_realm")))
+		var battles := BattlePresentation.map_snapshot(host.session.kernel.data, host.session.kernel.state, host.session.kernel.data.resolve_realm("player_realm"))
+		view.apply_battle_snapshot(battles)
+		host.battles.show_fields(battles["fields"])
 		view.set_meta("battle_snapshot_revision", host.battles.view_revision)
 	if view.context() != null: __king_bridge.sight = view.context().game.sight
 	var snapshot := __king_bridge.make(host.session.kernel.data, host.session.kernel.state, host.game_settings.dev_mode(), host.session.kernel.revision)

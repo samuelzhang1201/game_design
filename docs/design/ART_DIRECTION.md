@@ -192,7 +192,8 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
 ## Lines and marks
 - **Lines rank by pattern and weight, not by colour alone.** A tool never
   borrows the map's line language.
-- **A mark on the map is ink, not a badge.**
+- **A mark on the map is ink, not a badge.** A battle's, far out, is two crossed
+  swords in ink with a thin pale line round them, one for the whole battle.
 - **The object is its own label.** Nothing floats over a piece on the map except
   the strength bar in a battle: thin, in the realm's hue, its length the unit's
   men, with a mark at what it brought. It never tells more of a foe than the
