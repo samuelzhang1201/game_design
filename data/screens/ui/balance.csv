@@ -81,6 +81,7 @@ missive_seal_s,0.5,the report dialog's shrink into its envelope (EnvelopeFlight)
 missive_fly_s,0.9,the envelope's flight to the Missive tab
 missive_fly_turns,2,whole turns the envelope spins in flight
 ui_missive_desk_painting_aspect,1.6,"the desk's %DeskPainting box (width / this = its drawn height), which follows the desk's own flexible width"
+ui_missive_desk_painting_share,0.46,"the most of the desk's height that %DeskPainting may take, on a window wide for its height"
 ui_slot_idle_alpha,0.4,"LEDGER M5: the opacity of an IDLE building's art in the manor card's slot row (its inputs went unpaid; the word idle stands under it)"
 ui_slot_work_alpha,0.35,the opacity of a work in progress's art in the manor card's slot row
 ui_fps_right_px,104,"UI: DEV MODE's FPS counter — its right edge's inset from the window's right, design px: left of the top bar's MENU button"
