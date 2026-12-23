@@ -1,6 +1,6 @@
 # The prologue in three acts
 
-The story structure of the MVP's one chapter: what each act tells, the 36-month calendar, the beats, how Act I hands over to the rest, and what the story asks of the systems. Act I as built is `CHAPTER_0.md`; the systems are PRD §6 and `GAME_RULES.md`. **Built: the beats of Act I and their variants (§3.6), the first half of Act II's own beats (C0-20, C0-21, C0-22, C0-25, C0-26; §4), the two beats that turn it into Act III (C0-30, C0-31), the two waves of the invasion (§3.5), the war beats W-01 to W-05 (the second wave's two, C0-28 and C0-29, are W-03 and W-04, and twist 1 is W-05), and the law thread of those beats (§6c). Everything else here is design**, issue #650.
+The story structure of the MVP's one chapter: what each act tells, the 36-month calendar, the beats, how Act I hands over to the rest, and what the story asks of the systems. Act I as built is `CHAPTER_0.md`; the systems are PRD §6 and `GAME_RULES.md`. **Built: the beats of Act I and their variants (§3.6), the first half of Act II's own beats (C0-20, C0-21, C0-22, C0-25, C0-26; §4), the two beats that turn it into Act III (C0-30, C0-31), the north's letter that points past the chapter (C0-39), the two waves of the invasion (§3.5), the war beats W-01 to W-05 (the second wave's two, C0-28 and C0-29, are W-03 and W-04, and twist 1 is W-05), and the law thread of those beats (§6c). Everything else here is design**, issue #650.
 
 Every number marked *(tune)* is a starting value for `data/`, not a rule.
 
@@ -159,7 +159,7 @@ C0-14L wins over C0-14P where both hold. `c0_cassian_held` is true while he is i
 
 ## 4. Act II · The Rising Wind (months 13–24)
 
-New beats continue the prologue's ids: Act II is C0-2x, Act III C0-3x (`c0_20j` … in `data/story/chapter_events.csv`). C0-20, C0-21, C0-22, C0-25, C0-26, C0-30 and C0-31 are built. C0-22's answers schedule C0-25 (`c0_br_gap2`). Every answer to C0-25 schedules C0-30 six months on, and opens C0-26 before it or nothing (`c0_br_sermons`). C0-30 leads to C0-31 (`c0_br_funeral`), and the chain ends with the Spymaster's word in month 26. C0-28 and C0-29 are war beats (`war_03*`, `war_04*`): they follow the hosts on the map and not the chain, and open behind the month's story beat. The scenes of C0-30 and C0-31 say nothing of how the war went.
+New beats continue the prologue's ids: Act II is C0-2x, Act III C0-3x (`c0_20j` … in `data/story/chapter_events.csv`). C0-20, C0-21, C0-22, C0-25, C0-26, C0-30 and C0-31 are built. C0-22's answers schedule C0-25 (`c0_br_gap2`). Every answer to C0-25 schedules C0-30 six months on, and opens C0-26 before it or nothing (`c0_br_sermons`). C0-30 leads to C0-31 (`c0_br_funeral`), and the lament behind it schedules the Spymaster's word in month 26 and C0-39 in month 33, where the chain ends. C0-28 and C0-29 are war beats (`war_03*`, `war_04*`): they follow the hosts on the map and not the chain, and open behind the month's story beat. The scenes of C0-30 and C0-31 say nothing of how the war went.
 
 | Id | Title | When | What happens | Who |
 |---|---|---|---|---|
@@ -210,7 +210,7 @@ C0-29 reads what happened since they crossed (`war_br_after`). The first row tha
 | C0-36 | Between Brothers | Tomas's opinion high and every promise kept | Arc 1 **reconciled**. One candle again, answering C0-12. If the knife was never answered for, he says what he knew | Tomas, the king |
 | C0-37 | The Duke Alone | faction split or dissolved | Arc 1 **marginalized**: Tomas without allies, out of politics | Tomas, Corina, Edgar |
 | C0-38 | The Valley's Answer | arc 2's resolution conditions | Arc 2 resolves in three variants: **fed** (grain and contentment held above their lines for a run of months; the lines and the run are `chapter_arcs.csv` data), **suppressed** (scars carried into the close), **co-opted** (Cassian inside the crown's order) | Cassian, Chaplain, Tessa, Ysolde |
-| C0-39 | A Letter from the North | m33 · anchor | {neighbor_realm}'s queen writes; Petra takes her leave. The hook for the chapter after the MVP; the Emperor's plight is in the letter | Petra; Isabeau and the Emperor in the letter |
+| C0-39 *(built)* | A Letter from the North | m33 · anchor: every answer to the lament schedules it (`c0_br_letter`) | {neighbor_realm}'s queen has made herself Protector of {empire_realm} and expects her neighbours to come in the spring and kneel to the Emperor. The Emperor's plight is in the letter, in one small line under his name. Three texts: C0-39S where the war chest was found (twist 1), C0-39C where the king named the sickle, C0-39 where neither. Choices: greet the Protector (`north_acknowledged`), write to the Emperor alone (`emperor_answered`), or send no answer (`letter_unanswered`) *(tune)*. Petra goes home whatever is answered (`leave_court`). The hook for the chapter after the MVP | Petra; Isabeau and the Emperor in the letter |
 | C0-40 | The Chapter's Close | all arcs resolved, or m36 | Authored prose keyed by outcome: one paragraph for the Act I close, one per arc outcome, one hook ({neighbor_realm} and the puppet Emperor are watching); the chapter-close card | all |
 
 ### 5.2 The deadline rule
@@ -290,7 +290,7 @@ The chapter is the tutorial, so it teaches the laws. They are woven into existin
 - **A beat behind a beat** *(built)*: `schedule:<id>:0`, or a `branch:` whose rule has no delay, opens the scheduled beat in the same council, as soon as the answer is given and before any war beat. C0-06 opens C0-06M with it (§3.4), and C0-20 opens Quill's answer (§3.7).
 - **A branch that may open nothing** *(built)*: a rule of `chapter_branches.csv` with an empty `event_id` ends the branch there. `c0_br_sermons` opens C0-26 only where the crowd is past its line. The lines are read when C0-25 is answered; a beat that waits in the schedule until its condition holds is not built, and C0-23 and C0-24 will need it.
 - **The king's land ops** *(built)*: `manor_work:<building>` begins a building at the crown's best site for it (its grain manor with the most people that can take it), its goods paid by the lord's stores; `show_manor:<building>` names that manor for the screen and changes nothing; `harvest_works:<reason>` adds the harvest's share of the crown's mills and granaries (§3.4).
-- **A leave-court op** *(built)*: `leave_court:<who>:<reason>` in `EventEffects` marks a character gone from the court, vacates the seat they hold, and no place of the court finds them. Used by C0-12, C0-12P and C0-20K (the Chancellor) and C0-09 (Ysolde); to come: C0-33 (Nora, if she goes over).
+- **A leave-court op** *(built)*: `leave_court:<who>:<reason>` in `EventEffects` marks a character gone from the court, vacates the seat they hold, and no place of the court finds them. Used by C0-12, C0-12P and C0-20K (the Chancellor), C0-09 (Ysolde) and C0-39 (Petra); to come: C0-33 (Nora, if she goes over).
 - **A return op** *(built)*: `return_court:<who>:<reason>` is the way back for a character `leave_court` sent away: the court finds them again. No seat comes back with them, and the dead do not return. Used by C0-31 (Ysolde).
 - **A death op** *(built)*: `die:<who>:<reason>` is a death of age or illness. The person leaves the court as with `leave_court`, their health is gone, and nobody can appoint them again. A commander's place in his regiment is a death on its roster and in his province, and the command falls vacant, and whoever held him prisoner holds nobody (`MilitaryRoster.person_died`): Malvern has a militia of his own on the map. No house holds the death against the crown, but the dead no longer speak for theirs (`MapManors.house_voices`), so the crown's standing with the Malverns, and the dues they pay, rest from then on with Ser Dorian. Used by C0-30.
 - **A clear-flag op** *(built)*: `clear_flag:<name>` ends a standing fact a flag holds, so one flag answers "is it so now".
@@ -331,15 +331,15 @@ The chapter is the tutorial, so it teaches the laws. They are woven into existin
 - *(Built)* The tests that fight the opening invasion set their own host rows (`tests/invasion_play.gd`, `open_on_invasion`) rather than lean on the pack's.
 
 ### 7.5 Content and art
-- 21 new beats for Acts II–III (C0-20, C0-21, C0-22, C0-25, C0-26, C0-28 to C0-31 written, and the war chest W-05 behind C0-29), the foray's beat W-02, and eight Act I variants (§3.6): prose in `game_story/chapter_0/chapter_0_events.md` and `war_events.md`; choices, branches and outcome lines in `chapter_events.csv`, `chapter_event_choices.csv`, `chapter_branches.csv`, `templates.csv`.
-- Art: event illustrations by the existing `V-` pipeline, shared between a beat's variants; `V-58`–`V-71`, for C0-20, C0-21, C0-22, C0-25, C0-26, C0-28 to C0-31 with its lament, and W-05, are written and not rendered; 4 cards, and **Aymer** (a `roles.csv` row, a `K-` library entry, chip and full figure).
+- 21 new beats for Acts II–III (C0-20, C0-21, C0-22, C0-25, C0-26, C0-28 to C0-31 and C0-39 written, and the war chest W-05 behind C0-29), the foray's beat W-02, and eight Act I variants (§3.6): prose in `game_story/chapter_0/chapter_0_events.md` and `war_events.md`; choices, branches and outcome lines in `chapter_events.csv`, `chapter_event_choices.csv`, `chapter_branches.csv`, `templates.csv`.
+- Art: event illustrations by the existing `V-` pipeline, shared between a beat's variants; `V-58`–`V-72`, for C0-20, C0-21, C0-22, C0-25, C0-26, C0-28 to C0-31 with its lament, W-05 and C0-39, are written and not rendered; 4 cards, and **Aymer** (a `roles.csv` row, a `K-` library entry, chip and full figure).
 
 ## 8. Order of work
 
 PRD §6's order stands; this is the content its steps deliver.
 
 1. **Act I holds together**: the two waves with the foray's beat (§3.5) and the war beat's timing (§2), the variants (§3.6), Act I's part of the knife's flags (§3.7), and the hungry year with the bond's thresholds (§3.4). Built.
-2. **The beats that need no new system**: the decree op, `leave_court` for Ysolde, C0-07 as the laws tutorial and Act I's law-reading choices (§6c), and C0-20, C0-21, C0-22, C0-25, C0-26, C0-30 and C0-31, all built. Left: C0-39 (C0-20's faction founding waits for 4).
+2. **The beats that need no new system**: the decree op, `leave_court` for Ysolde, C0-07 as the laws tutorial and Act I's law-reading choices (§6c), and C0-20, C0-21, C0-22, C0-25, C0-26, C0-30, C0-31 and C0-39. Built (C0-20's faction founding waits for 4).
 3. **The second wave**: C0-28 and C0-29 with the clauses they read, and twist 1 behind them. Built.
 4. **With factions**: C0-23, C0-24, C0-27, C0-32 … C0-37.
 5. **With the chapter framework**: the deadline rule, C0-38, C0-40, the cards.

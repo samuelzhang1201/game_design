@@ -38,6 +38,7 @@ A tick is a month of 30 days (`Calendar`). The reign opens in **Spring, Year 1**
 | 24 | Winter 61 | C0-30 The Old Man's Last Night: Act III begins |
 | 25 | Spring 1, Year 3 | C0-31 The Funeral, in the text the king's answer earned — and behind it, in the same council, the lament: C0-31F, C0-31G or C0-31C |
 | 26 | Spring 31 | C0-31Q At the Churchyard Gate, where a Spymaster sits in his seat |
+| 33 | Autumn 61 | C0-39 A Letter from the North, in the text the river road and the war chest earned |
 
 Obstruction costs a month: hold the king's tax carts and every beat after it lands a month later, and the year is read out in the first week of winter instead of on the threshing floor. The two shortcuts through C0-03 that never open the ledger (burning it, leaving it in Quill's box) wait two months instead of one, so the chapter keeps its calendar whichever way it is played.
 
@@ -386,6 +387,18 @@ The endings close the act and not the chain. The next council sits in month 13, 
 
 **Choices:** ① Ask her what he wanted (Nora −5, the Spymaster −4). ② Have the two of them watched (300 gold; the Spymaster +4). ③ Leave it (the Spymaster −3).
 
+### C0-39 · A Letter from the North — `chapter · template`
+**Trigger:** chained from the lament, month 33: the river road was never closed, and no silver was found on it. **Scene:** Envoy Petra Kolev has asked for the small room and not the hall. The Steward has already been paid for the candles in the Envoys' Wing, to the last stub, and through the window you can see the trunks being roped on to a cart. She thanks you for two years of dinners, item by item, as if somebody were going to check it. The letter is from her queen, and it is beautifully written. The Emperor's health is delicate, it says, and he has gone to live in her winter palace, where the air is good. He has been pleased to name her Protector of {empire_realm}, and to let her sign for him in everything that might tire him. She is sure that all his neighbours will wish to come in the spring and kneel to him, and she looks forward to receiving them. The Emperor has put his own name to it, to show that he is content. Under the name, in the same ink and very small, he has added that every window in the palace looks on to the courtyard. Envoy Kolev has watched you read as far as that, and now she is looking at the fire. She has been called home, she says. Her queen does not need an envoy here any longer. She would like to have an answer to carry, and to be on the north road before the snow is.
+**Choices:** ① Greet the Protector (`north_acknowledged`; Queen Isabeau +10, Petra +4, the Chaplain −4, legitimacy −3). ② Write to the Emperor, and to nobody else (`emperor_answered`; the Emperor +12, Queen Isabeau −12, the Chaplain +4, legitimacy +3). ③ Send no answer (`letter_unanswered`; Queen Isabeau −4, the Spymaster +4, Petra −3). Every answer sends Petra home (`leave_court`).
+
+### C0-39C · A Letter from the North — `chapter · template`
+**Trigger:** chained from the lament, month 33: the king named the sickle at C0-09 (`c0_smuggling_cut`). **Scene:** Envoy Petra Kolev has asked for the small room and not the hall. The Steward has already been paid for the candles in the Envoys' Wing, to the last stub, and through the window you can see the trunks being roped on to a cart. Two years ago, she says, you signed her treaty, and then you asked her about the sickle at the foot of the tallies. She has often thought about it since. You were the first king she had met who read to the bottom of the page. The letter is from her queen, and it is beautifully written. The Emperor's health is delicate, it says, and he has gone to live in her winter palace, where the air is good. He has been pleased to name her Protector of {empire_realm}, and to let her sign for him in everything that might tire him. She is sure that all his neighbours will wish to come in the spring and kneel to him, and she looks forward to receiving them. The Emperor has put his own name to it, to show that he is content. Under the name, in the same ink and very small, he has added that every window in the palace looks on to the courtyard. Envoy Kolev has watched you read as far as that, and now she is looking at the fire. She has been called home, she says. Her queen does not need an envoy here any longer. She would like to have an answer to carry, and to be on the north road before the snow is.
+**Choices:** as C0-39.
+
+### C0-39S · A Letter from the North — `chapter · template`
+**Trigger:** chained from the lament, month 33: the raiders' war chest was found (`war_silver_found`, W-05). **Scene:** Envoy Petra Kolev has asked for the small room and not the hall. The Steward has already been paid for the candles in the Envoys' Wing, to the last stub, and through the window you can see the trunks being roped on to a cart. The wax on the letter is red, with a silver sickle pressed into it, and you have both seen it before. Nobody mentions a chest. The letter is from her queen, and it is beautifully written. The Emperor's health is delicate, it says, and he has gone to live in her winter palace, where the air is good. He has been pleased to name her Protector of {empire_realm}, and to let her sign for him in everything that might tire him. She is sure that all his neighbours will wish to come in the spring and kneel to him, and she looks forward to receiving them. The Emperor has put his own name to it, to show that he is content. Under the name, in the same ink and very small, he has added that every window in the palace looks on to the courtyard. Envoy Kolev has watched you read as far as that, and now she is looking at the fire. She has been called home, she says. Her queen does not need an envoy here any longer. She would like to have an answer to carry, and to be on the north road before the snow is.
+**Choices:** as C0-39.
+
 ---
 
 ## Branch tables
@@ -461,6 +474,9 @@ The endings close the act and not the chain. The next council sits in month 13, 
 | | `always` | C0-31G, in the same council |
 | `c0_br_graveside` (the lament) | `seat_filled=spymaster` | C0-31Q, the next month |
 | | `always` | nothing |
+| `c0_br_letter` (the lament) | `flag=war_silver_found` | C0-39S, eight months on |
+| | `flag=c0_smuggling_cut` | C0-39C |
+| | `always` | C0-39 |
 
 C0-30 needs no branch: every answer to C0-25 and its variants schedules it six months on, whether or not a sermon comes in between.
 
@@ -515,6 +531,7 @@ Every flag the chapter sets, and who may read it (the war beats' own are below t
 | `church_bread` | C0-26 ②, C0-26H ② | the Church was endowed, and gives bread in the market towns |
 | `prophet_debated` / `prophet_grievance` | C0-26 ③④, C0-26H ③④ (and EV-10, in an older save) | the king answered the sermon himself, or nobody answered it |
 | `nora_told` / `malvern_secret_buried` / `malvern_shamed` | C0-30 ①②③ | **the first and the last are read by `c0_br_funeral`** — who learned how Elene O-kala died: Nora from her father, nobody, or the whole court. C0-33 reads the second |
+| `north_acknowledged` / `emperor_answered` / `letter_unanswered` | C0-39 ①②③ | how the king answered the north: its queen as Protector, the Emperor himself, or nobody. C0-40's hook may read them |
 
 The war beats (`war_events.md`) set these:
 
@@ -523,5 +540,5 @@ The war beats (`war_events.md`) set these:
 | `foray_silver_seen` | W-02T | **read by the branches to C0-21**: the king saw the new silver in the raiders' saddlebag |
 | `spears_rode` / `spears_home` / `spears_parley` | W-03 (C0-28) | what the king did when the invasion came: rode to the army, stayed with the council, or asked {raider_realm} its price |
 | `border_lost` / `border_burned` / `spears_turned` / `spears_never_came` | W-04 (C0-29) | how the invasion ended, one of the four (`docs/design/PROLOGUE_ACTS.md` §4.1) |
-| `war_silver_found` | W-05 | the raiders' war chest was taken, sealed with the north's sickle |
+| `war_silver_found` | W-05 | **read by `c0_br_letter`**: the raiders' war chest was taken, sealed with the north's sickle |
 | `war_chest_kept` | W-05 ① | it is locked up whole, seal and all: the evidence C0-32 will ask for |
