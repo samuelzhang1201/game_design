@@ -15,7 +15,7 @@ const HOURS := 24.0
 
 ## The hour every view of the map shows, kept from one screen's view to the next.
 static var _hour := -1.0
-static var _lamps := 0.0
+static var __lamps := 0.0
 
 var __repo: DataRepository
 
@@ -30,7 +30,7 @@ static func hour() -> float: return _hour
 
 
 ## How far the towns are lit, 0 by day to 1 by night: the shader global `night_lamps`.
-static func lamps() -> float: return _lamps
+static func lamps() -> float: return __lamps
 
 
 static func set_hour(h: float) -> void:
@@ -53,5 +53,5 @@ func show(sun: Map3DSun, sky: Map3DSky) -> void:
 	var up := sun.height_deg(_hour)
 	sky.stand(up)
 	RenderingServer.global_shader_parameter_set(&"daylight", sky.own_light(up))
-	_lamps = sky.lamps(up)
-	RenderingServer.global_shader_parameter_set(&"night_lamps", _lamps)
+	__lamps = sky.lamps(up)
+	RenderingServer.global_shader_parameter_set(&"night_lamps", __lamps)

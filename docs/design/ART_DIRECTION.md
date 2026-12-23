@@ -151,6 +151,10 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   ground by the church. They come up at dusk one by one, throw warm light on
   stone and earth, and still glimmer from afar. Few and small against the dark:
   a town is never so bright that it seems to burn.
+- **An army is seen by its own fires.** On a night march some of its men and its
+  commander carry torches, so a column is a string of moving lights; where it stands, a
+  campfire burns between its men and its tents. In a battle only the reserves hold torches.
+  One warm pool a unit, and never a fire for a foe the crown does not see.
 - **Time of day is a light, never a filter.** The hour changes the lamp and the
   sky that fills the shadows, not the painted colours of the land.
 - **Only what burns gives light.** Water, roads and clouds are seen by the sun

@@ -5,7 +5,8 @@ extends Node3D
 ## walls (Map3DLayerWalls). By day the wood lies there; the flames come up with the towns' lamps
 ## at dusk, each in its own time. Every flame is an instance of one MultiMesh in the exported
 ## material. Those of the nearest settlements also cast light, one each, and a settlement beyond
-## them lies in one broad glow (graphics_quality.csv `fire_lights`); no shadows. Never reaches for the session.
+## them lies in one broad glow (graphics_quality.csv `fire_lights`); the armies' fires
+## (Map3DUnitFires) share that number. No shadows. Never reaches for the session.
 
 @export var flame: ShaderMaterial
 @export var wood: ShaderMaterial
@@ -22,6 +23,8 @@ extends Node3D
 @export var glow_energy := 0.6
 @export var glow_height := 0.3
 @export var glow_reach := 1.5
+## An army's fire, large as its men are: its light's reach in its own heights.
+@export var carried_reach := 20.0
 
 ## The lights change fires this often, in seconds.
 const RESEAT_S := 0.25
@@ -33,6 +36,8 @@ var cam: Map3DCameraView
 var qual: Map3DQualityView
 var houses_layer: Map3DLayerHouses
 var walls: Map3DLayerWalls
+## The armies' fires (Map3DLayerUnits.fires), null without units: they share the lights.
+var armies: Map3DUnitFires
 
 var __of: Dictionary = {}
 var __open: Dictionary[String, Array] = {}  ## each settlement's open fires, once found
@@ -48,8 +53,10 @@ var __wait := 0.0
 var __time := 0.0
 
 
-## A settlement's fires taken together: their middle, and the farthest of them from it.
+## A settlement's fires taken together: their middle, and the farthest of them from it. Or a unit's
+## one light, `carried` about.
 class Town:
+	var carried: Map3DUnitFires.Light
 	var fires: Array[Map3DTownFires.Fire] = []
 	var middle := Vector3.ZERO
 	var size := 0.0
@@ -59,6 +66,8 @@ class Seat:
 	var at := Vector3.ZERO
 	var reach := 0.0
 	var energy := 0.0
+	var carried: Node3D  ## it goes where this goes, `lift` over it
+	var lift := 0.0
 
 
 	func _init(p_at: Vector3, p_reach: float, p_energy: float) -> void:
@@ -123,6 +132,8 @@ func _process(delta: float) -> void:
 		__wait = RESEAT_S
 		__seat_lights(lamps)
 	for k in __lit.size():
+		if __lit[k].carried != null and is_instance_valid(__lit[k].carried):
+			__lights[k].global_position = __lit[k].carried.global_position + Vector3.UP * __lit[k].lift
 		var t := __time * 7.0 + k * 13.7
 		__lights[k].light_energy = __lit[k].energy * lamps * (0.85 + 0.1 * sin(t) + 0.08 * sin(t * 2.3 + 1.0))
 
@@ -189,6 +200,13 @@ func __instances(mesh: Mesh, mat: Material, custom: bool) -> MultiMeshInstance3D
 	return node
 
 
+## The armies wear the towns' flame and wood, and their fires cast light among the towns'.
+func share_with(p_armies: Map3DUnitFires) -> void:
+	armies = p_armies
+	if flame != null:
+		armies.wear(flame, wood)
+
+
 ## Stand the lights on the fires nearest what the camera looks at, and a glow over each settlement
 ## beyond them; no more of either than the tier allows.
 func __seat_lights(lamps: float) -> void:
@@ -198,10 +216,23 @@ func __seat_lights(lamps: float) -> void:
 		var eye := cam.target
 		var far := func(p: Vector3) -> float: return Vector2(p.x, p.z).distance_squared_to(eye)
 		var near: Array[Town] = __towns.filter(func(t: Town) -> bool: return far.call(t.middle) < light_view_m * light_view_m)
+		for light: Map3DUnitFires.Light in armies.lights() if armies != null else []:
+			var unit := Town.new()
+			unit.carried = light
+			unit.middle = light.node.global_position
+			if far.call(unit.middle) < light_view_m * light_view_m:
+				near.append(unit)
 		near.sort_custom(func(a: Town, b: Town) -> bool: return far.call(a.middle) < far.call(b.middle))
 		var glows := 0
 		for town in near:
-			if __lit.size() - glows + town.fires.size() <= most:
+			if town.carried != null:
+				if __lit.size() < most:
+					var fire := town.carried
+					var spot := Seat.new(town.middle, fire.tall * carried_reach, light_energy * pow(fire.tall / Map3DWallMasonry.TORCH_M, FALL) * fire.share)
+					spot.carried = fire.node
+					spot.lift = fire.tall * fire.lift
+					__lit.append(spot)
+			elif __lit.size() - glows + town.fires.size() <= most:
 				for f in town.fires:
 					__lit.append(Seat.new(f.at + Vector3.UP * f.tall * 0.8, f.tall * light_reach,
 						light_energy * pow(f.tall / Map3DWallMasonry.TORCH_M, 1.5)))

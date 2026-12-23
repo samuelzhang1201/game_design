@@ -2,11 +2,17 @@
 // stands upright and turns to the camera, the flame drawn on it from moving noise, in a soft halo.
 // It comes up at dusk with the towns' lamps (the global `night_lamps`), each fire in its own time
 // (INSTANCE_CUSTOM.x, 0..1), and far away it never shrinks under `min_px`, so a town still
-// glimmers. Rain beats it down (the houses' weather_* uniforms).
+// glimmers. One carried by a figure (`carried`) is drawn over the houses as he is. Rain beats it down (the houses' weather_* uniforms).
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, skip_vertex_transform, shadows_disabled, fog_disabled;
 
+#include "res://scenes/map3d/materials/figure_front.gdshaderinc"
+
 global uniform float night_lamps;
+// A flame of its own (no MultiMesh): how far it burns, its own time, whether a figure carries it.
+instance uniform float lit = 1.0;
+instance uniform float own_phase = 0.0;
+instance uniform float carried = 0.0;
 uniform vec4 core : source_color = vec4(1.0, 0.86, 0.5, 1.0);
 uniform vec4 body : source_color = vec4(1.0, 0.42, 0.07, 1.0);
 uniform float energy = 2.6;
@@ -41,14 +47,14 @@ float noise(vec2 p) {
 }
 
 void vertex() {
-	phase = INSTANCE_CUSTOM.x;
+	phase = INSTANCE_CUSTOM.x + own_phase;
 	float wet = 0.0;
 	if (weather_on > 0.0) {
 		vec2 at = ((MODEL_MATRIX[3].xz - weather_origin) / weather_m_per_px) / (weather_step_px * vec2(textureSize(weather_now, 0)));
 		wet = mix(texture(weather_now, at).r, texture(weather_next, at).r, weather_blend);
 	}
-	burn = smoothstep(phase * 0.6, phase * 0.6 + 0.4, night_lamps) * (1.0 - 0.45 * clamp(wet, 0.0, 1.0));
-	float tall = length(MODEL_MATRIX[1].xyz) * (1.0 - 0.3 * clamp(wet, 0.0, 1.0));
+	burn = smoothstep(phase * 0.6, phase * 0.6 + 0.4, night_lamps) * (1.0 - 0.45 * clamp(wet, 0.0, 1.0)) * lit;
+	float tall = length(MODEL_MATRIX[1].xyz) * lit * (1.0 - 0.3 * clamp(wet, 0.0, 1.0));
 	vec3 foot = (VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).xyz;
 	float px_m = 2.0 * -foot.z / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);
 	tall = max(tall, min_px * px_m);
@@ -61,6 +67,7 @@ void vertex() {
 	if (burn <= 0.0) {
 		VERTEX = vec3(0.0, 0.0, 1.0);
 	}
+	POSITION = carried > 0.5 ? figure_front_position(VERTEX, PROJECTION_MATRIX, tall) : PROJECTION_MATRIX * vec4(VERTEX, 1.0);
 }
 
 void fragment() {

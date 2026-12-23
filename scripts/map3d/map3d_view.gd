@@ -241,6 +241,7 @@ func _load_world() -> bool:
 	_houses.bind(_ctx, _ctx.cam, _ctx.game, _qual)
 	_ctx.cam.camera_moved.connect(_sync_unit_mode)
 	_units.bind(_ctx, _ctx.cam, _ctx.game, _qual)
+	if _houses.fires != null: _houses.fires.share_with(_units.fires)  # the armies' torches and campfires
 	_king.bind(_ctx, _ctx.cam, _ctx.game)
 	apply_snapshot(_snapshot)
 	apply_battle_snapshot(_battle_snapshot)

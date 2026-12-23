@@ -28,6 +28,9 @@ func yaws() -> Dictionary: return _yaw
 func walking(ctx: Map3DContext, game: Map3DGameView, code: String) -> bool:
 	return _days.has(code) and Map3DUnits.walking(_days[code], game.march_share()) and game.clock_speed() > 0
 func has_day(code: String) -> bool: return _days.has(code)
+## Whether `code` is on the march today, the clock running or not.
+func marching(game: Map3DGameView, code: String) -> bool:
+	return _days.has(code) and Map3DUnits.walking(_days[code], game.march_share())
 
 
 ## Forget where every piece stood (a review tool lays them afresh).

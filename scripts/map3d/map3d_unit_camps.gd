@@ -104,6 +104,20 @@ func sync(layer: Node3D, ctx: Map3DContext, game: Map3DGameView, road_step: floa
 			if String(facility.name) in ["CommandTent", "TentA", "TentB"] else size
 
 
+## The ground the facilities standing for `code` cover, world XZ.
+func covered(code: String) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if not camps.has(code):
+		return out
+	for f: Dictionary in (camps[code] as Node3D).get_meta("facilities", []):
+		var node: Node3D = f["node"]
+		if not bool(f["placed"]):
+			continue
+		var box := node.global_transform * authored_box(node)
+		out.append(Rect2(box.position.x, box.position.z, box.size.x, box.size.z))
+	return out
+
+
 func _drop(code: String) -> void:
 	if camps.has(code):
 		(camps[code] as Node3D).queue_free()
