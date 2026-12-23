@@ -179,10 +179,10 @@ class Hull:
         run = lambda out, up: np.array([(self.lines.x(u, y), y + up, side * self.__pinch(u) * max(self.lines.half(u, y) + out, 0.02)) for u, y in zip(self.u, top)])
         tail = 0.1 if self.strakes - 1 in self.wales and not self.lap else 0.0
         edges = [self.__edge(1.0, side, tail), run(over, -tall * 0.2), run(over, tall * 0.8), run(-thick - over * 0.6, tall * 0.8), run(-thick, -tall * 0.2)]
-        ways = ((0, -1, 0), (0, 0, side), (0, 1, 0), (0, 0, -side))
+        ways = ((0, -1, -0.3 * side), (0, 0, side), (0, 1, 0), (0, 0, -side))      # the underside faces the hull where it closes at the ends
         pale = [c * 1.12 for c in self.tone]
         if self.far:                                           # from far the rail is one plank on the edge
-            edges[1:4], ways = [edges[0], edges[0], edges[4]], ((0, 0, 0), (0, 0, 0), (0, 1, 0), (0, 0, 0))
+            edges[1:4], ways = [edges[0], edges[0], edges[4]], ((0, 0, 0), (0, 0, 0), (0, 1, -0.3 * side), (0, 0, 0))
         for j, way in enumerate(ways):
             if way == (0, 0, 0):
                 continue
