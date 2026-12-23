@@ -372,6 +372,34 @@ func test_a_short_answers_letter_offers_one_counter_an_offer() -> void:
 		assert_eq(Msg.key_of(a["error"]), "order.refused.counter_not_open", "the answer stands")
 	assert_false(_summons_letters().back().has("actions"), "the counter's own letter offers nothing")
 
+## Every answer reads as a sentence, whatever it sends and pays: the count of
+## regiments goes only with an answer that sends some.
+func test_every_answer_reads_as_a_sentence() -> void:
+	var said := func(answer: String, asked: int, sent: int, gold: int) -> String:
+		var codes: Array = []
+		codes.resize(sent)
+		return Words.text(data, s, MissiveWriter.summons_said(s, "Harrow",
+			{"answer": answer, "delay_days": 0, "asked": asked, "sent": codes, "shield_gold": gold}))
+	assert_eq(said.call("all", 1, 1, 0), "It sends its 1 regiment now")
+	assert_eq(said.call("half", 4, 2, 30), "It sends 2 regiments and 30 gold for the rest")
+	assert_eq(said.call("half", 1, 1, 0), "It sends 1 regiment and no gold")
+	assert_eq(said.call("money", 4, 0, 30), "It sends no men, and 30 gold in their place")
+	assert_eq(said.call("money", 4, 0, 0), "It sends no men and no gold")
+	assert_eq(said.call("refuse", 4, 0, 0), "It refuses the summons")
+	assert_eq(said.call("half", 0, 0, 0), "It has no men left to send")
+
+## A counter after which the house has no one left to send says so.
+func test_a_counter_with_no_one_left_to_send_says_so() -> void:
+	_regard(-10)
+	HouseSummons.send(data, s, "Harrow", _four().slice(0, 1))
+	s.couriers.clear()
+	HouseSummons.arrive(data, s, "Harrow")
+	var offers: Array = _summons_letters().back()["actions"]
+	assert_eq(Msg.key_of(offers[0]["label"]["params"]["answer"]), "letter.summons.none_left")
+	var done := ActionSystem.new(data).execute(_counter({"offer": "gold", "gold": 1}), s)
+	assert_true(done.effects.any(func(e: Dictionary) -> bool:
+		return Msg.key_of(e["reason"]) == "outcome.counter.answered_none"))
+
 func test_an_answer_of_all_offers_no_counter() -> void:
 	_answered(25)
 	assert_false(_summons_letters().back().has("actions"))

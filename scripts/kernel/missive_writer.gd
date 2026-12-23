@@ -217,6 +217,8 @@ const SUMMONS_PART_LABELS := {"regard": "letter.label.summons_regard",
 ## The words of each answer of data/realm/summons_answers.csv.
 const SUMMONS_ANSWER_WORDS := {"all": "letter.summons.all", "all_late": "letter.summons.all_late",
 	"half": "letter.summons.half", "money": "letter.summons.money", "refuse": "letter.summons.refuse"}
+## The words of an answer short of all that pays no shield money.
+const SUMMONS_UNPAID_WORDS := {"half": "letter.summons.half_unpaid", "money": "letter.summons.money_unpaid"}
 
 ## A house's reply to a summons (HouseSummons.answer's `result`), filed the day
 ## it arrives: each part of its score exactly (`summons_<part>@<family>`), the
@@ -242,11 +244,22 @@ static func summons_answer(repo: DataRepository, state: GameState, family: Strin
 		MissiveLog.subject("province", subject, -1, centre), Msg.make("letter.title.summons", house), facts, actions)
 
 
-## A house's answer to a summons (HouseSummons.answer's `result`) in words.
+## A house's answer to a summons (HouseSummons.answer's `result`) in words: the
+## regiments it sends now and the gold it pays for the rest. A house with no
+## regiment left to ask says so, unless it refuses; one that pays nothing says no gold.
 static func summons_said(state: GameState, family: String, result: Dictionary) -> Dictionary:
-	return Msg.make(String(SUMMONS_ANSWER_WORDS[String(result["answer"])]), {"house": family,
-		"n": (result["sent"] as Array).size(), "gold": int(result["shield_gold"]),
-		"day": Calendar.date_of_day(state.absolute_day() + int(result["delay_days"]))})
+	var answer := String(result["answer"])
+	var sent := (result["sent"] as Array).size()
+	var gold := int(result["shield_gold"])
+	if answer != "refuse" and int(result["asked"]) == 0:
+		return Msg.make("letter.summons.none_left", {"house": family})
+	var said := {"house": family, "day": Calendar.date_of_day(state.absolute_day() + int(result["delay_days"]))}
+	if sent > 0:
+		said["n"] = sent
+	if gold == 0 and SUMMONS_UNPAID_WORDS.has(answer):
+		return Msg.make(String(SUMMONS_UNPAID_WORDS[answer]), said)
+	said["gold"] = gold
+	return Msg.make(String(SUMMONS_ANSWER_WORDS[answer]), said)
 
 
 ## The first (sorted) province of the realm the house controls, else the first

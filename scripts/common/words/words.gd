@@ -54,8 +54,8 @@ extends RefCounted
 ## name with its first letter in upper case, for a sentence that opens with it;
 ## one written with _lower ({kind_lower}) gets it in lower case, for a label
 ## that stands inside a sentence.
-## A message with a param `n` reads its key's plural form for n (msgid_plural
-## in the table), when it has one.
+## A message with a param `n` reads its key's plural form for n: the key must
+## have one (msgid_plural in the table), or English shows the key.
 
 ## The words for `m` in the current language; "" for a message that says
 ## nothing. A String is a sentence a kernel source still writes itself

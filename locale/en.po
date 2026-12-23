@@ -8493,8 +8493,19 @@ msgid_plural "letter.summons.half"
 msgstr[0] "It sends {n} regiment and {gold} gold for the rest"
 msgstr[1] "It sends {n} regiments and {gold} gold for the rest"
 
+msgid "letter.summons.half_unpaid"
+msgid_plural "letter.summons.half_unpaid"
+msgstr[0] "It sends {n} regiment and no gold"
+msgstr[1] "It sends {n} regiments and no gold"
+
 msgid "letter.summons.money"
 msgstr "It sends no men, and {gold} gold in their place"
+
+msgid "letter.summons.money_unpaid"
+msgstr "It sends no men and no gold"
+
+msgid "letter.summons.none_left"
+msgstr "It has no men left to send"
 
 msgid "letter.summons.refuse"
 msgstr "It refuses the summons"
@@ -10464,6 +10475,9 @@ msgid "outcome.counter.answered"
 msgid_plural "outcome.counter.answered"
 msgstr[0] "House {house} answers again and sends {n} more regiment"
 msgstr[1] "House {house} answers again and sends {n} more regiments"
+
+msgid "outcome.counter.answered_none"
+msgstr "House {house} answers again and sends no more regiments"
 
 msgid "outcome.counter.gold"
 msgstr "{gold} gold offered to House {house}"

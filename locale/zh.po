@@ -13281,11 +13281,21 @@ msgid "letter.summons.half"
 msgid_plural "letter.summons.half"
 msgstr[0] "派出 {n} 个军团，其余的交 {gold} 金"
 
+msgid "letter.summons.half_unpaid"
+msgid_plural "letter.summons.half_unpaid"
+msgstr[0] "派出 {n} 个军团，不交金"
+
 msgid "letter.summons.money"
 msgstr "不派兵，交 {gold} 金代替"
 
+msgid "letter.summons.money_unpaid"
+msgstr "既不派兵，也不交金"
+
 msgid "letter.summons.refuse"
 msgstr "拒绝召集"
+
+msgid "letter.summons.none_left"
+msgstr "已无兵可派"
 
 msgid "data.action.house_summon.label"
 msgstr "召集某家族的军团"
@@ -13333,6 +13343,9 @@ msgstr "向{house}家族提出 {gold} 金"
 msgid "outcome.counter.answered"
 msgid_plural "outcome.counter.answered"
 msgstr[0] "{house}家族重新答复，再派出 {n} 个军团"
+
+msgid "outcome.counter.answered_none"
+msgstr "{house}家族重新答复，不再增派军团"
 
 msgid "outcome.house.sent_home"
 msgid_plural "outcome.house.sent_home"

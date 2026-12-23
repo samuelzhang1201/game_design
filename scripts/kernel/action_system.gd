@@ -808,9 +808,10 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 				_apply(state, effects, "treasury", -float(int(req.params["gold"])),
 					Msg.make("outcome.counter.gold", {"house": family, "gold": int(req.params["gold"])}))
 			var again := HouseSummons.counter(data, state, family, req.params)
+			var more := (again["sent"] as Array).size()
 			effects.append({"metric": "regard", "delta": float(int(again["memory"])),
-				"reason": Msg.make("outcome.counter.answered", {"house": family,
-					"n": (again["sent"] as Array).size()})})
+				"reason": Msg.make("outcome.counter.answered", {"house": family, "n": more}) if more > 0 \
+					else Msg.make("outcome.counter.answered_none", {"house": family})})
 		"REALM_GIFT":
 			var k := str(req.params["kingdom"])
 			var gold := int(req.params["gold"])
