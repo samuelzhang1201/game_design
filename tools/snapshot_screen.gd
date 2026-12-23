@@ -482,6 +482,7 @@ func _ready() -> void:
 			_manor = args[i + 1]
 		elif args[i] == "--lang":
 			_lang = args[i + 1]
+			TranslationServer.set_locale(_lang)   # before a screen says its first words
 		elif args[i] == "--house":
 			_house = args[i + 1]
 		elif args[i] == "--house-dues":

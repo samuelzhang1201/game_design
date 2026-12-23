@@ -109,12 +109,13 @@ static func march_reqs(session: Session, c: String, to: Vector2, pairs: Array, c
 
 
 ## What a confirmed march would send: `sends`, each unit's requests (march_reqs) where the kernel
-## takes them all, and `refused`, [code, why] (a message) for the others.
-static func march_sends(session: Session, codes: Array, to: Vector2, pairs: Array, carry: int, town := "") -> Dictionary:
+## takes them all, and `refused`, [code, why] (a message) for the others. Each goes to its own of
+## `places` (code -> pack px), a unit with none to `to`.
+static func march_sends(session: Session, codes: Array, to: Vector2, places: Dictionary, pairs: Array, carry: int, town := "") -> Dictionary:
 	var sends: Array = []
 	var refused: Array = []
 	for c: String in codes:
-		var reqs := march_reqs(session, c, to, pairs, carry, town)
+		var reqs := march_reqs(session, c, places.get(c, to), pairs, carry, town)
 		var why := Msg.ok()
 		for req: ActionRequest in reqs:
 			why = session.kernel.engine.actions.validate(req, session.kernel.state)

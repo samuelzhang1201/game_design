@@ -1700,6 +1700,27 @@ msgstr "living off the land (law)"
 msgid "conduct.stripped_bare"
 msgstr "{province} is stripped bare; no army can live off it now."
 
+msgid "council.faction.half_brother.label"
+msgstr "The Duke's party"
+
+msgid "council.faction_stage.conspiracy.label"
+msgstr "Conspiracy"
+
+msgid "council.faction_stage.deposition.label"
+msgstr "Deposition"
+
+msgid "council.faction_stage.grumbling.label"
+msgstr "Private Grumbling"
+
+msgid "council.faction_stage.obstruction.label"
+msgstr "Open Obstruction"
+
+msgid "council.faction_stage.open_revolt.label"
+msgstr "Open Revolt"
+
+msgid "council.faction_stage.petition.label"
+msgstr "Formal Petition"
+
 msgid "council.seat.admiral.label"
 msgstr "Admiral"
 
@@ -2118,6 +2139,33 @@ msgstr "She bows as an officer bows, and not as a daughter. The Marshal tells yo
 
 msgid "council.template.event_c0_22_west.any.0.text"
 msgstr "When they come, she says after you, to be sure of the words. Lord Edgar, whose march it is, has heard of it before supper. In the morning, before it is light, she is out at the mustering field."
+
+msgid "council.template.event_c0_23_grant.any.0.text"
+msgstr "Lady Corina thanks you as if you had thought of it yourself. The Steward has begun to work out what it comes to, and stops, and turns the slate over. Of the four people in front of you your brother is the only one who looks disappointed, and it is gone at once."
+
+msgid "council.template.event_c0_23_meadow.any.0.text"
+msgstr "You say that you have been meaning to settle the matter of the meadow. Nobody has mentioned a meadow. Lord Edgar looks at Lady Corina, and then for rather longer at the ceiling, and then he says that he supposes his cattle are there already. He goes home the same afternoon. The paper goes back on its cushion with one seal on it that nobody is standing behind."
+
+msgid "council.template.event_c0_23_refuse.any.0.text"
+msgstr "Nobody argues. Lady Corina curtsies, and Lord Edgar puts on his gloves, and your brother thanks you for hearing it so patiently. He takes the paper off the cushion himself this time, folds it along its old creases and puts it inside his coat. He has the look of a man who has been given a receipt."
+
+msgid "council.template.event_c0_23c_grant.any.0.text"
+msgstr "Lady Corina thanks you on behalf of the Church, which has not been told yet. Lord Edgar asks, since nobody else is going to, how soon a man of twenty can be made a canon. Of all of them your brother is the only one who looks disappointed, and it is gone at once."
+
+msgid "council.template.event_c0_23c_meadow.any.0.text"
+msgstr "You say that you have been meaning to settle the matter of the meadow. Nobody has mentioned a meadow. Lord Edgar looks at Lady Corina, and then for rather longer at the ceiling, and then he says that he supposes his cattle are there already. He goes home the same afternoon. The paper goes back on its cushion with one seal on it that nobody is standing behind."
+
+msgid "council.template.event_c0_23c_refuse.any.0.text"
+msgstr "Nobody argues. Lady Corina curtsies, and Lord Edgar puts on his gloves, and your brother thanks you for hearing it so patiently. He takes the paper off the cushion himself this time, folds it along its old creases and puts it inside his coat. He has the look of a man who has been given a receipt."
+
+msgid "council.template.event_c0_23p_grant.any.0.text"
+msgstr "You sign it. Lady Corina sands the ink herself and blows on it, and holds it up to the window to see that it is dry. She has it from a king's own hand now. She does not give it to your brother to carry, you notice, and so does he."
+
+msgid "council.template.event_c0_23p_meadow.any.0.text"
+msgstr "You say that you have been meaning to settle the matter of the meadow. Nobody has mentioned a meadow. Lord Edgar looks at Lady Corina, and then for rather longer at the ceiling, and then he says that he supposes his cattle are there already. He goes home the same afternoon. The paper goes back on its cushion with one seal on it that nobody is standing behind."
+
+msgid "council.template.event_c0_23p_refuse.any.0.text"
+msgstr "Nobody argues. Lady Corina curtsies, and Lord Edgar puts on his gloves, and your brother thanks you for hearing it so patiently. He takes the paper off the cushion himself this time, folds it along its old creases and puts it inside his coat. He has the look of a man who has been given a receipt."
 
 msgid "council.template.event_c0_25_open_stores.any.0.text"
 msgstr "Twelve thousand goes down the river road, and the law rides ahead of it. The Brotherhood's carts meet the crown's in the mill yards, and there is some confusion about who is to thank whom. In the end, the Steward hears, they thanked the drivers."
@@ -5109,6 +5157,195 @@ msgstr "a girl of nineteen set over the Harrow march"
 
 msgid "data.chapter_choice.c0_22.west.label"
 msgstr "The west — when they come, its regiments are yours"
+
+msgid "data.chapter_choice.c0_23.grant.effects.0"
+msgstr "she wrote the petition"
+
+msgid "data.chapter_choice.c0_23.grant.effects.1"
+msgstr "he put his seal to the petition"
+
+msgid "data.chapter_choice.c0_23.grant.effects.4"
+msgstr "the king granted the petition"
+
+msgid "data.chapter_choice.c0_23.grant.effects.5"
+msgstr "her petition granted"
+
+msgid "data.chapter_choice.c0_23.grant.effects.6"
+msgstr "the petition he sealed was granted"
+
+msgid "data.chapter_choice.c0_23.grant.effects.7"
+msgstr "the lords asked in writing, and the king gave way"
+
+msgid "data.chapter_choice.c0_23.grant.label"
+msgstr "Grant it: the tax comes down to three"
+
+msgid "data.chapter_choice.c0_23.meadow.effects.0"
+msgstr "she wrote the petition"
+
+msgid "data.chapter_choice.c0_23.meadow.effects.1"
+msgstr "he put his seal to the petition"
+
+msgid "data.chapter_choice.c0_23.meadow.effects.3"
+msgstr "the meadow was judged to be Harrow's"
+
+msgid "data.chapter_choice.c0_23.meadow.effects.4"
+msgstr "the meadow his father quarrelled over"
+
+msgid "data.chapter_choice.c0_23.meadow.effects.5"
+msgstr "her meadow given to Harrow"
+
+msgid "data.chapter_choice.c0_23.meadow.effects.6"
+msgstr "he took the meadow and left her holding the petition"
+
+msgid "data.chapter_choice.c0_23.meadow.label"
+msgstr "Give Lord Edgar his meadow, and the others their paper back"
+
+msgid "data.chapter_choice.c0_23.refuse.effects.0"
+msgstr "she wrote the petition"
+
+msgid "data.chapter_choice.c0_23.refuse.effects.1"
+msgstr "he put his seal to the petition"
+
+msgid "data.chapter_choice.c0_23.refuse.effects.3"
+msgstr "the king refused the petition"
+
+msgid "data.chapter_choice.c0_23.refuse.effects.4"
+msgstr "her petition refused in open council"
+
+msgid "data.chapter_choice.c0_23.refuse.effects.5"
+msgstr "the petition he sealed was refused"
+
+msgid "data.chapter_choice.c0_23.refuse.effects.6"
+msgstr "the king said no, and said it to their faces"
+
+msgid "data.chapter_choice.c0_23.refuse.label"
+msgstr "The answer is no"
+
+msgid "data.chapter_choice.c0_23c.grant.effects.0"
+msgstr "she wrote the petition"
+
+msgid "data.chapter_choice.c0_23c.grant.effects.1"
+msgstr "he put his seal to the petition"
+
+msgid "data.chapter_choice.c0_23c.grant.effects.4"
+msgstr "the king granted the petition"
+
+msgid "data.chapter_choice.c0_23c.grant.effects.5"
+msgstr "her petition granted"
+
+msgid "data.chapter_choice.c0_23c.grant.effects.6"
+msgstr "the petition he sealed was granted"
+
+msgid "data.chapter_choice.c0_23c.grant.effects.7"
+msgstr "the lords asked in writing, and the king gave way"
+
+msgid "data.chapter_choice.c0_23c.grant.label"
+msgstr "Grant it: the crown will endow the Church"
+
+msgid "data.chapter_choice.c0_23c.meadow.effects.0"
+msgstr "she wrote the petition"
+
+msgid "data.chapter_choice.c0_23c.meadow.effects.1"
+msgstr "he put his seal to the petition"
+
+msgid "data.chapter_choice.c0_23c.meadow.effects.3"
+msgstr "the meadow was judged to be Harrow's"
+
+msgid "data.chapter_choice.c0_23c.meadow.effects.4"
+msgstr "the meadow his father quarrelled over"
+
+msgid "data.chapter_choice.c0_23c.meadow.effects.5"
+msgstr "her meadow given to Harrow"
+
+msgid "data.chapter_choice.c0_23c.meadow.effects.6"
+msgstr "he took the meadow and left her holding the petition"
+
+msgid "data.chapter_choice.c0_23c.meadow.label"
+msgstr "Give Lord Edgar his meadow, and the others their paper back"
+
+msgid "data.chapter_choice.c0_23c.refuse.effects.0"
+msgstr "she wrote the petition"
+
+msgid "data.chapter_choice.c0_23c.refuse.effects.1"
+msgstr "he put his seal to the petition"
+
+msgid "data.chapter_choice.c0_23c.refuse.effects.3"
+msgstr "the king refused the petition"
+
+msgid "data.chapter_choice.c0_23c.refuse.effects.4"
+msgstr "her petition refused in open council"
+
+msgid "data.chapter_choice.c0_23c.refuse.effects.5"
+msgstr "the petition he sealed was refused"
+
+msgid "data.chapter_choice.c0_23c.refuse.effects.6"
+msgstr "the king said no, and said it to their faces"
+
+msgid "data.chapter_choice.c0_23c.refuse.label"
+msgstr "The answer is no"
+
+msgid "data.chapter_choice.c0_23p.grant.effects.0"
+msgstr "she wrote the petition"
+
+msgid "data.chapter_choice.c0_23p.grant.effects.1"
+msgstr "he put his seal to the petition"
+
+msgid "data.chapter_choice.c0_23p.grant.effects.3"
+msgstr "the king granted the petition"
+
+msgid "data.chapter_choice.c0_23p.grant.effects.4"
+msgstr "her petition granted"
+
+msgid "data.chapter_choice.c0_23p.grant.effects.5"
+msgstr "the petition he sealed was granted"
+
+msgid "data.chapter_choice.c0_23p.grant.effects.6"
+msgstr "the lords asked in writing, and the king gave way"
+
+msgid "data.chapter_choice.c0_23p.grant.label"
+msgstr "Put my hand to it"
+
+msgid "data.chapter_choice.c0_23p.meadow.effects.0"
+msgstr "she wrote the petition"
+
+msgid "data.chapter_choice.c0_23p.meadow.effects.1"
+msgstr "he put his seal to the petition"
+
+msgid "data.chapter_choice.c0_23p.meadow.effects.3"
+msgstr "the meadow was judged to be Harrow's"
+
+msgid "data.chapter_choice.c0_23p.meadow.effects.4"
+msgstr "the meadow his father quarrelled over"
+
+msgid "data.chapter_choice.c0_23p.meadow.effects.5"
+msgstr "her meadow given to Harrow"
+
+msgid "data.chapter_choice.c0_23p.meadow.effects.6"
+msgstr "he took the meadow and left her holding the petition"
+
+msgid "data.chapter_choice.c0_23p.meadow.label"
+msgstr "Give Lord Edgar his meadow, and the others their paper back"
+
+msgid "data.chapter_choice.c0_23p.refuse.effects.0"
+msgstr "she wrote the petition"
+
+msgid "data.chapter_choice.c0_23p.refuse.effects.1"
+msgstr "he put his seal to the petition"
+
+msgid "data.chapter_choice.c0_23p.refuse.effects.3"
+msgstr "the king refused the petition"
+
+msgid "data.chapter_choice.c0_23p.refuse.effects.4"
+msgstr "her petition refused in open council"
+
+msgid "data.chapter_choice.c0_23p.refuse.effects.5"
+msgstr "the petition he sealed was refused"
+
+msgid "data.chapter_choice.c0_23p.refuse.effects.6"
+msgstr "the king said no, and said it to their faces"
+
+msgid "data.chapter_choice.c0_23p.refuse.label"
+msgstr "The answer is no"
 
 msgid "data.chapter_choice.c0_25.open_stores.effects.1"
 msgstr "relief grain for the second hungry gap"
@@ -10454,6 +10691,27 @@ msgstr "Unknown"
 msgid "diplomacy.stance.vassal"
 msgstr "Vassal"
 
+msgid "faction.reason.cooled"
+msgstr "lost interest in the cause"
+
+msgid "faction.reason.drawn_in"
+msgstr "drawn in by a grievance against the crown"
+
+msgid "faction.reason.founded"
+msgstr "stood with it from the first"
+
+msgid "faction.reason.gone"
+msgstr "gone from the court"
+
+msgid "faction.reason.leaderless"
+msgstr "nobody is left to lead it"
+
+msgid "faction.reason.stronger"
+msgstr "grown strong enough to go further"
+
+msgid "faction.reason.weaker"
+msgstr "no longer strong enough to stand there"
+
 msgid "goods.pool.civil"
 msgstr "civil"
 
@@ -11439,6 +11697,15 @@ msgstr "The enemy"
 msgid "letter.label.envoys"
 msgstr "The envoys"
 
+msgid "letter.label.faction_members"
+msgstr "Known to stand with it"
+
+msgid "letter.label.faction_next"
+msgstr "What comes next"
+
+msgid "letter.label.faction_stage"
+msgstr "It has come to"
+
 msgid "letter.label.free_days_left"
 msgstr "House {house} — fewest free days left"
 
@@ -11801,6 +12068,12 @@ msgstr "{town}'s stores are empty: {regiment} is fed from {from}."
 msgid "letter.supply.town_low"
 msgstr "{town} can feed {regiment} for only {days_as_days} more."
 
+msgid "letter.text.faction_member"
+msgstr "{character}"
+
+msgid "letter.text.faction_next"
+msgstr "{next}, no sooner than {date}, if it grows"
+
 msgid "letter.the_field"
 msgstr "the field"
 
@@ -11822,6 +12095,9 @@ msgstr "Decree sent — {law_label}"
 
 msgid "letter.title.dues"
 msgstr "Steward's letter — dues withheld"
+
+msgid "letter.title.faction"
+msgstr "Report on a faction — {faction}"
 
 msgid "letter.title.free_days_ending"
 msgstr "The marshal: House {house}'s free days run out"
