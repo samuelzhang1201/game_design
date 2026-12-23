@@ -15,6 +15,7 @@ import statistics
 
 import numpy as np
 
+import bake_quays
 import taken_ground
 from taken_ground import BUILDING, RIVER, ROAD, axes as _axes, half_extents
 
@@ -794,7 +795,7 @@ def _head_mid(kind, at, d, sc):
     return (at[0] + d[0] * 0.5 * (x0 + x1), at[1] + d[1] * 0.5 * (x0 + x1))
 
 
-def harbour(burg, rows, rules, land, height, k, vw, vh, sea_y, water=None, types=None, sea_cells=None, taken=None):
+def harbour(burg, rows, rules, land, height, k, vw, vh, sea_y, water=None, types=None, sea_cells=None, taken=None, quays=()):
     """A port's pier and its moored ships as house rows. From the
     settlement's centre every bearing (pier_bearing_step_deg) is walked to
     its shore within pier_search_m. A LOW shore — its ground no more than
@@ -824,7 +825,8 @@ def harbour(burg, rows, rules, land, height, k, vw, vh, sea_y, water=None, types
     which a timber pier's head must stand over; without it, `water`. `taken`
     is the taken ground in offsets from the burg's point: a timber pier never
     runs under the landmark while another shore takes it, and gives a house's
-    spot up for one up to pier_house_clear_m farther. [] for a settlement that is not a port."""
+    spot up for one up to pier_house_clear_m farther. Where the shore is one of the town's `quays`
+    (bake_quays.quays, in offsets too) the pier runs square off the quay's face. [] for a settlement that is not a port."""
     if not int(burg.get("is_port", 0) or 0) or not rows:
         return []
     types = types or {}
@@ -968,6 +970,7 @@ def harbour(burg, rows, rules, land, height, k, vw, vh, sea_y, water=None, types
         if s_w is None:
             return None
         px, pz = cx + dx * (s_w - root_m), cz + dz * (s_w - root_m)
+        face = bake_quays.face_at(quays, px, pz, float(rules["quay_pier_reach_m"])) if quays else None
         if deck_top is None:
             return px, pz, dx, dz
         ux, uz = dx, dz
@@ -981,8 +984,11 @@ def harbour(burg, rows, rules, land, height, k, vw, vh, sea_y, water=None, types
             if n > 1e-6 and (fx * dx + fz * dz) / n < math.cos(math.radians(skew_max)):
                 ux, uz = fx / n, fz / n
 
+        if face:
+            px, pz, ux, uz = face
+
         def under_deck(x, z):
-            t = -back
+            t = 4.0 if face else -back   # a quay's own stones carry the landward end
             while t <= plen + 1e-6:
                 g = ground(x + ux * t, z + uz * t)
                 if g is None or g > deck_top:
@@ -1007,7 +1013,7 @@ def harbour(burg, rows, rules, land, height, k, vw, vh, sea_y, water=None, types
         k = 0.0
         while not under_deck(px + ux * k, pz + uz * k):
             k += scan
-            if k > root_m + out_max + 1e-6:
+            if face or k > root_m + out_max + 1e-6:
                 return None
         return px + ux * k, pz + uz * k, ux, uz
 
@@ -1120,6 +1126,12 @@ def _pier_root(p, types):
         return _head_mid(p["type"], (p["x_m"], p["z_m"]), d, float(p["scale"]))
     half = 0.5 * float(types[p["type"]]["width_m"] or types[p["type"]]["footprint_m"]) * float(p["scale"])
     return (p["x_m"] - d[0] * half, p["z_m"] - d[1] * half)
+
+
+def pier_foot(p, types, x, z):
+    """Where a pier meets the land, and its breadth, for a settlement at world (x, z)."""
+    at = _pier_root(p, types)
+    return x + at[0], z + at[1], 2.0 * taken_ground.drawn_half(p, types)[0]
 
 
 def clear_under(rows, laid, types, rules=None):

@@ -693,7 +693,9 @@ PALACES = {"palace": palace, "palace_b": palace_b, "palace_c": palace_c}
 
 
 def write_glb(path, name, surfaces):
-    """One mesh, a primitive a surface, in the order they come in."""
+    """One mesh, a primitive a surface, in the order they come in. Corners that are the same in
+    everything are written once. A surface may bring its corners' tangents (`t`, four numbers
+    each); one that brings none leaves them to the engine."""
     blob, views, accessors, primitives, materials = b"", [], [], [], []
 
     def add(values, kind, target, component, bounds=False):
@@ -707,12 +709,17 @@ def write_glb(path, name, surfaces):
         return len(accessors) - 1
 
     for surface, o in surfaces.items():
-        rows = np.hstack([np.asarray(o[k], np.float32) for k in ("p", "n", "uv", "c")])
+        parts = [("POSITION", "p", 3, "VEC3"), ("NORMAL", "n", 3, "VEC3"), ("TEXCOORD_0", "uv", 2, "VEC2"), ("COLOR_0", "c", 4, "VEC4")]
+        if "t" in o:
+            parts.append(("TANGENT", "t", 4, "VEC4"))
+        rows = np.hstack([np.asarray(o[k], np.float32).reshape(-1, size) for _, k, size, _ in parts])
         rows = np.round(rows, 5) + 0.0
         unique, index = np.unique(rows, axis=0, return_inverse=True)
-        attributes = {}
-        for key, a, b, kind in (("POSITION", 0, 3, "VEC3"), ("NORMAL", 3, 6, "VEC3"), ("TEXCOORD_0", 6, 8, "VEC2"), ("COLOR_0", 8, 12, "VEC4")):
+        attributes, a = {}, 0
+        for key, _, size, kind in parts:
+            b = a + size
             attributes[key] = add(np.ascontiguousarray(unique[:, a:b]), kind, 34962, 5126, key == "POSITION")
+            a = b
         primitives.append({"attributes": attributes, "material": len(materials),
             "indices": add(index.reshape(-1).astype(np.uint32), "SCALAR", 34963, 5125)})
         materials.append({"name": "hh_%s_%s" % (surface, name), "doubleSided": True})

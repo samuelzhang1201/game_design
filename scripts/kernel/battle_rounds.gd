@@ -126,9 +126,12 @@ static func unit_strength(repo: DataRepository, state: GameState, code: String, 
 		factors.append_array(BattleEvents.factors(state, battle, code))
 		var kind := String(action["kind"])
 		var row: Dictionary = repo.battle_orders.get(kind, {})
-		factors.append({"source": "order:" + kind, "category": "action",
-			"permille": int(row.get("attack_permille" if attacking else "defence_permille", 1000)),
-			"reason": action["reason"]})
+		if BattleTacticUse.of(battle, code) != "" and kind != "retreat" and not enemy_codes.is_empty():
+			factors.append(BattleTacticUse.factor(repo, state, battle, code, String(enemy_codes[0])))
+		else:
+			factors.append({"source": "order:" + kind, "category": "action",
+				"permille": int(row.get("attack_permille" if attacking else "defence_permille", 1000)),
+				"reason": action["reason"]})
 	return BattleStrength.unit(repo, state, code, attacking, factors)
 
 

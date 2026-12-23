@@ -92,9 +92,11 @@ func _selected(index: int) -> void:
 	if _report.has("received_day"): lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.received", {"date": Calendar.date_of_day(int(_report.received_day))}))
 	var freed := int(((_report.get("personnel", {}) as Dictionary).get("own", {}) as Dictionary).get("released", 0))
 	if freed > 0: lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.released", {"count": freed}))
+	lines.append_array(__foe_tactics())
 	lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.section.participants"))
 	for unit: Dictionary in _report.get("participants", []):
 		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.participant", {"who": unit.get("label", Words.say(session.kernel.data, session.kernel.state, "ui.report.the_regiment")), "commander": unit.get("commander", Words.say(session.kernel.data, session.kernel.state, "ui.report.field_officers")), "day": _number(unit.get("day"))}))
+		if unit.has("tactic"): lines[-1] += " " + Words.say(session.kernel.data, session.kernel.state, "ui.report.tactic", {"how": Msg.make("battle.tactic.name." + String(unit["tactic"]))})
 	for unit: Dictionary in _report.get("reinforcements", []):
 		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.reinforcement", {"who": _unit(String(unit.get("unit", ""))), "day": _number(unit.get("day")), "why": unit.get("reason", "")}))
 	lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.section.command"))
@@ -125,6 +127,23 @@ func _selected(index: int) -> void:
 		if settlement.has("strategic"): lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.spoils", {"count": _number(settlement.strategic)}))
 		for payment: Dictionary in settlement.get("payments", []): lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.payment", {"who": _unit(String(payment.get("holder_code", ""))), "captor": _number(payment.get("captor_gold")), "crown": _number(payment.get("crown_gold")), "why": payment.get("reason", "")}))
 	%Summary.text = "\n\n".join(lines)
+
+## The tactics the foe was seen to use, and whether the commander's word before the battle was right.
+func __foe_tactics() -> PackedStringArray:
+	var d := session.kernel.data
+	var s := session.kernel.state
+	var lines := PackedStringArray()
+	for tactic: String in _report.get("foe_tactics", []):
+		lines.append(Words.say(d, s, "ui.report.foe_tactic", {"how": Msg.make("battle.tactic.name." + tactic)}))
+	var hint: Dictionary = _report.get("hint", {})
+	if not hint.is_empty():
+		var expected := {"name": hint["name"], "how": Msg.make("battle.tactic.name." + String(hint["tactic"]))}
+		if hint["tactic"] == hint["did"]:
+			lines.append(Words.say(d, s, "ui.report.hint_right", expected))
+		else:
+			lines.append(Words.say(d, s, "ui.report.hint_wrong", expected))
+	return lines
+
 
 ## Who holds the field, when it was fought, and the table.
 func __fill_result() -> void:

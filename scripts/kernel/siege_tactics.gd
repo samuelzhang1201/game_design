@@ -107,7 +107,7 @@ static func day(repo: DataRepository, state: GameState, id: String) -> void:
 	var men := pool(repo, state, id)
 	if String(rec["attacker"]) != repo.resolve_realm("player_realm"):
 		var lead := SiegeSystem.lead_of(repo, state, String(rec["town"]))
-		rec["alloc"] = plan(EnemyAi.doctrine_of(repo, lead), men)
+		rec["alloc"] = plan(EnemyAi.doctrine_of(repo, state, lead), men)
 		return
 	var alloc: Dictionary = rec.get("alloc", {})
 	if alloc.is_empty():

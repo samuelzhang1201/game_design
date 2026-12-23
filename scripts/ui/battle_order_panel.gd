@@ -92,13 +92,15 @@ func __order_name(kind: String) -> String:
 
 func __fill() -> void:
 	%Title.text = Words.text(session.kernel.data, session.kernel.state, __battle["place"])
-	%Current.text = __say("ui.battle.current", {"order": __order_name(String(__battle["action"]))})
 	%Terms.visible = not Msg.is_blank(__battle["agreements"])
 	%Terms.tooltip_text = Words.text(session.kernel.data, session.kernel.state, __battle["agreements"])
 	# an order this battle does not offer (its units' tactics say it) can neither stand chosen nor be pressed
 	var offered: Array = __battle["orders"].map(func(row: Dictionary) -> String: return row["id"])
 	if not __chosen in offered:
 		__chosen = String(offered[0])
+	var action := String(__battle["action"])
+	%Current.text = __say("ui.battle.current", {"order": __order_name(action)}) if action in offered or not action in ["attack", "hold"] \
+		else __say("ui.battle.by_tactics")
 	for made: Button in %Choices.get_children():
 		made.visible = String(made.name) in offered
 	for row: Dictionary in __battle["orders"]:
@@ -148,7 +150,9 @@ func __fill_chosen() -> void:
 	if int(row["reserved_gold"]) > 0:
 		costs.append(__say("ui.battle.cost_reward", {"gold": int(row["reserved_gold"])}))
 	var when := __say("ui.battle.executed_here" if bool(row["local"]) else "ui.battle.on_arrival")
-	var stands := __chosen == String(__battle["action"]) and __riding().is_empty()
+	# the last order given is what the men do, or what a courier brings them: it is not given again
+	var riding := __riding()
+	var stands := __chosen == String(__battle["action"] if riding.is_empty() else riding[-1]["kind"])
 	%Cost.visible = not stands
 	%Cost.text = __say("ui.battle.costs_nothing", {"when": when}) if costs.is_empty() \
 		else __say("ui.battle.costs", {"items": costs, "when": when})

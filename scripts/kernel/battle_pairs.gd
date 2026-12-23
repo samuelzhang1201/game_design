@@ -96,12 +96,13 @@ static func fighters(pair: Dictionary, side: String) -> Array[String]:
 
 ## A fight with its `roll` (0..999) and each member's strength (`powers`): the pair and
 ## `{att_power, def_power, odds, roll, eff, tier, loss_permille, morale, wounded_share_permille}`.
-## A unit of a line struck on the flank fights at `battle_flanked_permille`, a shooter counts at
+## A unit of a line struck on the flank fights at its share in `flanked` (code -> per mille), or at
+## `battle_flanked_permille` with none there; a shooter counts at
 ## `battle_reserve_permille`; everyone but the shooters loses at his side's rate of the tier.
-static func resolve(repo: DataRepository, pair: Dictionary, powers: Dictionary, roll: int) -> Dictionary:
+static func resolve(repo: DataRepository, pair: Dictionary, powers: Dictionary, roll: int, flanked := {}) -> Dictionary:
 	var out := pair.duplicate(true)
-	var att_power := __power(repo, pair, "att", powers)
-	var def_power := __power(repo, pair, "def", powers)
+	var att_power := __power(repo, pair, "att", powers, flanked)
+	var def_power := __power(repo, pair, "def", powers, flanked)
 	var odds := BattleRounds.odds_permille(att_power, def_power)
 	var eff := BattleRounds.eff_permille(odds, roll, int(repo.bal("battle_variance_permille")))
 	var row := BattleRounds.tier_of(repo, eff)
@@ -118,12 +119,12 @@ static func resolve(repo: DataRepository, pair: Dictionary, powers: Dictionary, 
 	return out
 
 
-static func __power(repo: DataRepository, pair: Dictionary, side: String, powers: Dictionary) -> int:
+static func __power(repo: DataRepository, pair: Dictionary, side: String, powers: Dictionary, flanked: Dictionary) -> int:
 	var other := "def" if side == "att" else "att"
 	var total := int(powers.get(pair[side], 0))
 	if pair["kind"] == "line" and not (pair[other + "_flank"] as Array).is_empty():
 		@warning_ignore("integer_division")
-		total = total * int(repo.bal("battle_flanked_permille")) / 1000
+		total = total * int(flanked.get(pair[side], int(repo.bal("battle_flanked_permille")))) / 1000
 	for code: String in pair[side + "_flank"]:
 		total += int(powers.get(code, 0))
 	for code: String in pair[side + "_shots"]:

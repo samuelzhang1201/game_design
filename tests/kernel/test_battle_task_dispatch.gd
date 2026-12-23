@@ -57,6 +57,23 @@ func test_local_receipt_is_unit_scoped_and_costs_only_filing() -> void:
 	assert_eq(BattleTaskSystem.current(f.state, f.a).request.task, "flank")
 	assert_true(BattleTaskSystem.current(f.state, f.b).is_empty())
 
+## A unit on its way off the field obeys no battle task: the king beside it is told so and pays
+## nothing. Far from it he does not know, and his courier rides.
+func test_a_unit_that_leaves_the_field_is_given_no_task() -> void:
+	var f := _fixture()
+	f.state.regiments[f.a]["battle_retreat"] = true
+	var actions := ActionSystem.new(f.repo)
+	assert_eq(actions.validate(_request(f, "unknown", "pursue"), f.state), Msg.ok())
+	var at := Units.at_m(f.repo, f.state, f.a)
+	f.state.king_state.x_m = at.x
+	f.state.king_state.y_m = at.y
+	for task: String in ["pursue", "retreat"]:
+		var request := ActionRequest.make("BATTLE_TASK", {"request_id": task, "regiment": f.a, "battle_id": 944, "task": task, "target_unit": ""})
+		assert_eq(Msg.key_of(actions.validate(request, f.state)), "order.refused.unit_task_leaving")
+		assert_false(actions.execute(request, f.state).ok)
+	assert_eq(int(f.state.metrics.treasury), 100)
+
+
 func test_invalid_authority_scope_and_unaffordable_requests_are_atomic() -> void:
 	var f := _fixture()
 	var actions := ActionSystem.new(f.repo)

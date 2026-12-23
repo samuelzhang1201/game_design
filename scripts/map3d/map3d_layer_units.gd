@@ -71,6 +71,7 @@ var _resting: Dictionary = {}
 var _rest_of: Array = []  ## the [state, revision] _resting holds for
 var _selected: Array = []  ## the selected codes: their pieces glow (Map3DUnitGlow)
 var _moves := 0
+var _marks: Map3DTacticMarks  ## a tactic's places, laid while the player points at it
 var duel_show := Map3DDuelShow.new()  ## the champions' duel before a battle; Map3DInput hands it a click
 var envoy_show := Map3DEnvoyShow.new()  ## the envoys who meet between the lines before it
 
@@ -86,6 +87,20 @@ func _init() -> void:
 func apply_snapshot(snapshot: Dictionary) -> void:
 	_camps.apply_snapshot(snapshot)
 	refresh()
+
+## Map3DView.weigh_tactics.
+func weigh(weighed: Dictionary, pointed: Dictionary) -> void:
+	if game == null:
+		return
+	if game.weighed != weighed:
+		game.weighed = weighed.duplicate()
+		if game.state() != null:   # none between two reigns
+			refresh()
+	if _marks == null:
+		_marks = Map3DTacticMarks.new()
+		add_child(_marks)  # no owner: never saved into the authored scene
+	_marks.lay(ctx, cam, _build.pieces.get(String(pointed.get("unit", ""))), String(pointed.get("tactic", "")))
+
 
 func apply_battle_snapshot(snapshot: Dictionary) -> void:
 	_battle.apply_snapshot(snapshot)

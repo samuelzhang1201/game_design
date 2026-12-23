@@ -1,7 +1,7 @@
 class_name Map3DSwardBare
 extends RefCounted
-## Where nothing grows up close (Map3DLayerSward): the roads, the trails, the streets, the rivers and the
-## houses with their yards, drawn into a small square of the map round the view. A whole-map
+## Where nothing grows up close (Map3DLayerSward): the roads, the trails, the streets, the quays, the rivers
+## and the houses with their yards, drawn into a small square of the map round the view. A whole-map
 ## picture as sharp as a trail needs would be 60 MB; this is redrawn on a worker thread each time
 ## the view has moved on, and the old one is right until the new one lands.
 
@@ -51,6 +51,11 @@ func _init(ctx: Map3DContext) -> void:
 				continue
 			for p in Map3DStreets.walk(street, STEP_M * 0.5):
 				__file(p, street.half)
+	var quays := ctx.quays()
+	for code in quays:
+		for quay: Map3DQuays.Quay in quays[code]:
+			for p in Map3DQuays.walk(quay, STEP_M):
+				__file(p, Map3DQuays.WALK_M * 0.5)
 	for houses: Dictionary in [ctx.houses(), ctx.farms()]:
 		__file_houses(repo, houses)
 

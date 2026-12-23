@@ -8,6 +8,18 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "aid.occasion.knight"
+msgstr "the knighting of the heir"
+
+msgid "aid.occasion.marriage"
+msgstr "the marriage of the eldest daughter"
+
+msgid "aid.occasion.other"
+msgstr "a cause outside custom"
+
+msgid "aid.occasion.ransom"
+msgstr "the king's ransom"
+
 msgid "army.arm.archers"
 msgstr "bows"
 
@@ -844,6 +856,9 @@ msgstr "The militia breaks up into its town"
 msgid "battle.reason.morale"
 msgstr "Current morale including nearby royal support"
 
+msgid "battle.reason.must_attack"
+msgstr "Neither side would come on, so the attackers go forward"
+
 msgid "battle.reason.no_order"
 msgstr "no order"
 
@@ -876,6 +891,9 @@ msgstr "Standing off: formed on day {formed}, may fight from day {from}"
 
 msgid "battle.reason.storming"
 msgstr "storming the {works} of {town} ({items})"
+
+msgid "battle.reason.tactic"
+msgstr "{tactic}, against what it met"
 
 msgid "battle.reason.task_attack_barred"
 msgstr "Unit task holds: attack is barred by current law or agreement"
@@ -943,6 +961,90 @@ msgstr "{title} — {choice}. {reason}"
 
 msgid "battle.stance_next"
 msgstr "{stance_now}, {stance_next} from tomorrow"
+
+msgid "battle.tactic.about.advance"
+msgstr "They press forward in step, and give up some of their guard."
+
+msgid "battle.tactic.about.charge"
+msgstr "A wedge, straight at the front. They need a day to form up again."
+
+msgid "battle.tactic.about.guard_flanks"
+msgstr "The rear ranks turn outward. Horse riding round them meet spears."
+
+msgid "battle.tactic.about.raid_rear"
+msgstr "They ride round an open side and fall on the men behind."
+
+msgid "battle.tactic.about.shoot_at_will"
+msgstr "Spread out, each man shoots when he can."
+
+msgid "battle.tactic.about.strike_flank"
+msgstr "They ride round an open side and strike the flank."
+
+msgid "battle.tactic.about.turtle"
+msgstr "Shield to shield, they are hard to break and strike little. A blow from the side hurts them most."
+
+msgid "battle.tactic.about.volley"
+msgstr "Two long lines loose together. Men coming at them suffer most."
+
+msgid "battle.tactic.foe.advance"
+msgstr "their foot will come straight at us"
+
+msgid "battle.tactic.foe.charge"
+msgstr "their horse will charge us head on"
+
+msgid "battle.tactic.foe.guard_flanks"
+msgstr "their foot will turn men outward to guard their flanks"
+
+msgid "battle.tactic.foe.raid_rear"
+msgstr "their horse will try to ride round behind us"
+
+msgid "battle.tactic.foe.shoot_at_will"
+msgstr "their archers will shoot at will"
+
+msgid "battle.tactic.foe.strike_flank"
+msgstr "their horse will go for our flank"
+
+msgid "battle.tactic.foe.turtle"
+msgstr "their foot will close up behind their shields and wait"
+
+msgid "battle.tactic.foe.volley"
+msgstr "their archers will loose in volleys"
+
+msgid "battle.tactic.name.advance"
+msgstr "Advance"
+
+msgid "battle.tactic.name.charge"
+msgstr "Charge the front"
+
+msgid "battle.tactic.name.guard_flanks"
+msgstr "Guard the flanks"
+
+msgid "battle.tactic.name.raid_rear"
+msgstr "Raid the rear"
+
+msgid "battle.tactic.name.shoot_at_will"
+msgstr "Shoot at will"
+
+msgid "battle.tactic.name.strike_flank"
+msgstr "Strike the flank"
+
+msgid "battle.tactic.name.turtle"
+msgstr "Close up and hold"
+
+msgid "battle.tactic.name.volley"
+msgstr "Volleys"
+
+msgid "battle.tactic.refused.charge_barred"
+msgstr "The law or the terms agreed bar a charge"
+
+msgid "battle.tactic.refused.no_open_side"
+msgstr "The unit they face has men on both sides; there is no way round it"
+
+msgid "battle.tactic.refused.not_yours"
+msgstr "That regiment is not yours to order"
+
+msgid "battle.tactic.refused.other_arm"
+msgstr "That regiment cannot fight that way"
 
 msgid "battle.task.cancel"
 msgstr "Cancel task"
@@ -1098,6 +1200,9 @@ msgstr "Arrives"
 msgid "card.field.asking_price"
 msgstr "Asking price"
 
+msgid "card.field.band"
+msgstr "Stance"
+
 msgid "card.field.battle_stance"
 msgstr "Battle stance"
 
@@ -1125,6 +1230,9 @@ msgstr "Culture"
 msgid "card.field.defence"
 msgstr "Defence"
 
+msgid "card.field.due"
+msgstr "Due"
+
 msgid "card.field.dues_month"
 msgstr "Dues a month"
 
@@ -1142,6 +1250,9 @@ msgstr "Ground"
 
 msgid "card.field.group"
 msgstr "Group"
+
+msgid "card.field.guild_stock"
+msgstr "The guilds can lend"
 
 msgid "card.field.hazard"
 msgstr "Hazard"
@@ -1162,6 +1273,9 @@ msgstr "Land"
 msgid "card.field.last_known_near"
 msgstr "Last known near"
 
+msgid "card.field.loan"
+msgstr "Loan"
+
 msgid "card.field.manors"
 msgstr "Manors"
 
@@ -1176,6 +1290,9 @@ msgstr "Opinion"
 
 msgid "card.field.ordered"
 msgstr "Ordered"
+
+msgid "card.field.owed"
+msgstr "The crown owes"
 
 msgid "card.field.owes_you"
 msgstr "Owes you"
@@ -1222,6 +1339,9 @@ msgstr "Slots"
 msgid "card.field.stance"
 msgstr "Stance"
 
+msgid "card.field.standing"
+msgstr "Standing"
+
 msgid "card.field.stores_last"
 msgstr "Stores last"
 
@@ -1234,11 +1354,20 @@ msgstr "Tax"
 msgid "card.field.terrain"
 msgstr "Terrain"
 
+msgid "card.field.toll"
+msgstr "Toll this month"
+
 msgid "card.field.towns"
 msgstr "Towns"
 
 msgid "card.field.treasury"
 msgstr "Treasury"
+
+msgid "card.field.tribute"
+msgstr "Tribute"
+
+msgid "card.field.tribute_buys"
+msgstr "What tribute buys"
 
 msgid "card.field.type"
 msgstr "Type"
@@ -1257,6 +1386,9 @@ msgstr "Wealth"
 
 msgid "card.field.weather"
 msgstr "Weather"
+
+msgid "card.field.you_owe"
+msgstr "You owe it"
 
 msgid "card.focus"
 msgstr "{Focus}"
@@ -1356,6 +1488,12 @@ msgstr "lasting"
 msgid "card.list"
 msgstr "{items}"
 
+msgid "card.loan_due"
+msgstr "{date}"
+
+msgid "card.log.aid"
+msgstr "aid {change_signed} · {Season} {month}, Year {year}"
+
 msgid "card.log.dues"
 msgstr "owes {change_signed} · {Season} {month}, Year {year}"
 
@@ -1363,6 +1501,12 @@ msgid "card.log.loan"
 msgstr "loan {change_signed} · {Season} {month}, Year {year}"
 
 msgid "card.log.pay"
+msgstr "purse {change_signed} · {Season} {month}, Year {year}"
+
+msgid "card.log.plot"
+msgstr "purse {change_signed} · {Season} {month}, Year {year}"
+
+msgid "card.log.plot_unknown"
 msgstr "purse {change_signed} · {Season} {month}, Year {year}"
 
 msgid "card.log.regard"
@@ -1390,6 +1534,9 @@ msgstr "none"
 msgid "card.of_hundred"
 msgstr "{count} of 100"
 
+msgid "card.order.aid_ask"
+msgstr "ASK AN AID FOR {occasion}"
+
 msgid "card.order.build"
 msgstr "BUILD {building_upper} — {civil} civil, {days}d"
 
@@ -1414,6 +1561,18 @@ msgstr "PRESS FOR THE DUES"
 msgid "card.order.hurry"
 msgstr "HURRY {building_upper} — {gold}g"
 
+msgid "card.order.loan_borrow"
+msgstr "BORROW {gold} GOLD"
+
+msgid "card.order.loan_borrow_none"
+msgstr "BORROW"
+
+msgid "card.order.loan_repay"
+msgstr "REPAY {gold} GOLD"
+
+msgid "card.order.realm_gift"
+msgstr "SEND A GIFT OF {gold} GOLD"
+
 msgid "card.order.seize"
 msgstr "SEIZE BY FORCE"
 
@@ -1425,6 +1584,14 @@ msgstr "SEND ITS MEN HOME"
 
 msgid "card.order.summon"
 msgstr "SUMMON ITS MEN"
+
+msgid "card.order.tribute_end"
+msgstr "END THE TRIBUTE"
+
+msgid "card.order.tribute_set"
+msgid_plural "card.order.tribute_set"
+msgstr[0] "PAY TRIBUTE: {gold} GOLD A MONTH FOR {n} MONTH"
+msgstr[1] "PAY TRIBUTE: {gold} GOLD A MONTH FOR {n} MONTHS"
 
 msgid "card.order.work"
 msgstr "WORK {focus_upper} — {gold}g"
@@ -1449,6 +1616,14 @@ msgstr "rich"
 
 msgid "card.purse.sound"
 msgstr "sound"
+
+msgid "card.realm.loan"
+msgstr "{lender}: {gold} gold, due {date}, against {security}"
+
+msgid "card.realm.tribute"
+msgid_plural "card.realm.tribute"
+msgstr[0] "{gold} gold a month, {n} month left"
+msgstr[1] "{gold} gold a month, {n} months left"
 
 msgid "card.serving"
 msgid_plural "card.serving"
@@ -2370,6 +2545,63 @@ msgstr "You set his work out on the table between the dishes, and by the time th
 
 msgid "council.template.event_c0_31tn_tomas.any.0.text"
 msgstr "He speaks well. He always has. He calls Malvern a man who knew the price of a crown, and he stops there for a moment and looks at the box, and several of your lords nod. On the way out of the churchyard you see how many of them are walking beside him."
+
+msgid "council.template.event_c0_32_arrest.any.0.text"
+msgstr "They find him at supper, and he asks whether he may finish it. The captain, who has not been told what to do about supper, lets him. By morning nobody at court has ever been to Ashvale. The coach is sent back to its maker, who would like to know who is going to pay for the blinds."
+
+msgid "council.template.event_c0_32_arrest_book.any.0.text"
+msgstr "Quill has had the book for the better part of two years, and has kept it dry. He asks for what the strongbox cost him, and he has the receipt. It is read out over your brother's empty chair, page after page of the valley's grain, and by the tenth page nobody asks any longer by what right he was taken."
+
+msgid "council.template.event_c0_32_arrest_book_dear.any.0.text"
+msgstr "Quill has had the book for the better part of two years. He names a figure, and says that it is what your brother would have given. You pay it. It is read out over your brother's empty chair, page after page of the valley's grain, and nobody asks by what right he was taken. One or two of them do ask how long you had known."
+
+msgid "council.template.event_c0_32_concede.any.0.text"
+msgstr "A second chair is carried in and set beside yours. It takes a morning to agree on the height of it. Every order from now on will want two names, and your brother, who has practised for this, signs beautifully. He burns the paper himself, in front of you, and thanks you, and seems to mean it. Princess Nora asks which of you she is to salute."
+
+msgid "council.template.event_c0_32_confront.any.0.text"
+msgstr "You go, in a warm cloak, and at breakfast you ask your brother whether he has a pen. It is very quiet for a little while. Then Lord Edgar remembers a cow. Before noon there are only the two of you left, and the dogs, and your brother says that he had always thought you would send somebody. The coach takes you home. It is a comfortable coach."
+
+msgid "council.template.event_c0_32_confront_knife.any.0.text"
+msgstr "You go, in a warm cloak, and at breakfast you say that you know about the paper, and that you would sooner talk about the knife. The others find that they are wanted elsewhere. He did not send it, your brother says after a time. It was Aldwin Reeve's knife. He heard of it a week too late to stop it and a year too early to forget it, and he told nobody, because then he would have had to say how he knew. He looks a good deal older when he has said it. The coach takes you home."
+
+msgid "council.template.event_c0_32_strike.any.0.text"
+msgstr "It is done in three nights, and nobody is hurt, except for a steward at Harrow who falls over a dog. Lady Corina receives your officers in her second-best gown, so that they shall know exactly how they stand. Your brother sits down to dinner on the fourth evening with eleven places laid, and eats all of the courses, and nobody comes."
+
+msgid "council.template.event_c0_32c_arrest.any.0.text"
+msgstr "They find him at supper, and he asks whether he may finish it. The captain, who has not been told what to do about supper, lets him. By morning nobody at court has ever been to Ashvale. The coach is sent back to its maker, who would like to know who is going to pay for the blinds."
+
+msgid "council.template.event_c0_32c_arrest_book.any.0.text"
+msgstr "Quill has had the book for the better part of two years, and has kept it dry. He asks for what the strongbox cost him, and he has the receipt. It is read out over your brother's empty chair, page after page of the valley's grain, and by the tenth page nobody asks any longer by what right he was taken."
+
+msgid "council.template.event_c0_32c_arrest_book_dear.any.0.text"
+msgstr "Quill has had the book for the better part of two years. He names a figure, and says that it is what your brother would have given. You pay it. It is read out over your brother's empty chair, page after page of the valley's grain, and nobody asks by what right he was taken. One or two of them do ask how long you had known."
+
+msgid "council.template.event_c0_32c_concede.any.0.text"
+msgstr "A second chair is carried in and set beside yours. It takes a morning to agree on the height of it. Every order from now on will want two names, and your brother, who has practised for this, signs beautifully. He burns the paper himself, in front of you, and thanks you, and seems to mean it. Princess Nora asks which of you she is to salute."
+
+msgid "council.template.event_c0_32c_confront.any.0.text"
+msgstr "You go, in a warm cloak, and at breakfast you ask your brother whether he has a pen. It is very quiet for a little while. Then Lord Edgar remembers a cow. Before noon there are only the two of you left, and the dogs, and your brother says that he had always thought you would send somebody. The coach takes you home. It is a comfortable coach."
+
+msgid "council.template.event_c0_32c_confront_knife.any.0.text"
+msgstr "You go, in a warm cloak, and at breakfast you say that you know about the paper, and that you would sooner talk about the knife. The others find that they are wanted elsewhere. He did not send it, your brother says after a time. It was Aldwin Reeve's knife. He heard of it a week too late to stop it and a year too early to forget it, and he told nobody, because then he would have had to say how he knew. He looks a good deal older when he has said it. The coach takes you home."
+
+msgid "council.template.event_c0_32c_strike.any.0.text"
+msgstr "It is done in three nights, and nobody is hurt, except for a steward at Harrow who falls over a dog. Lady Corina receives your officers in her second-best gown, so that they shall know exactly how they stand. Your brother sits down to dinner on the fourth evening with eleven places laid, and eats all of the courses, and nobody comes."
+
+msgid "council.template.event_c0_32q_arrest.any.0.text"
+msgstr "They find him at supper, and he asks whether he may finish it. The captain, who has not been told what to do about supper, lets him. By morning nobody at court has ever been to Ashvale. The coach is sent back to its maker, who would like to know who is going to pay for the blinds."
+
+msgid "council.template.event_c0_32q_concede.any.0.text"
+msgstr "A second chair is carried in and set beside yours. It takes a morning to agree on the height of it. Every order from now on will want two names, and your brother, who has practised for this, signs beautifully. He burns the paper himself, in front of you, and thanks you, and seems to mean it. Princess Nora asks which of you she is to salute."
+
+msgid "council.template.event_c0_32q_confront.any.0.text"
+msgstr "You go, in a warm cloak, and at breakfast you ask your brother whether he has a pen. It is very quiet for a little while. Then Lord Edgar remembers a cow. Before noon there are only the two of you left, and the dogs, and your brother says that he had always thought you would send somebody. The coach takes you home. It is a comfortable coach."
+
+msgid "council.template.event_c0_32q_confront_knife.any.0.text"
+msgstr "You go, in a warm cloak, and at breakfast you say that you know about the paper, and that you would sooner talk about the knife. The others find that they are wanted elsewhere. He did not send it, your brother says after a time. It was Aldwin Reeve's knife. He heard of it a week too late to stop it and a year too early to forget it, and he told nobody, because then he would have had to say how he knew. He looks a good deal older when he has said it. The coach takes you home."
+
+msgid "council.template.event_c0_32q_strike.any.0.text"
+msgstr "It is done in three nights, and nobody is hurt, except for a steward at Harrow who falls over a dog. Lady Corina receives your officers in her second-best gown, so that they shall know exactly how they stand. Your brother sits down to dinner on the fourth evening with eleven places laid, and eats all of the courses, and nobody comes."
 
 msgid "council.template.event_c0_39_emperor.any.0.text"
 msgstr "It is four lines long. You hope that he is well, and you ask after the windows. Envoy Kolev reads it before you have sealed it, which she ought not to do, and puts it inside her glove and not in the bag with her queen's papers. She does not promise you anything."
@@ -3424,6 +3656,9 @@ msgstr "{items}"
 msgid "court.ledger_line"
 msgstr "{notes} — {line}"
 
+msgid "data.action.aid_ask.label"
+msgstr "Ask the houses for an aid"
+
 msgid "data.action.army_garrison.label"
 msgstr "Halt a regiment where it stands"
 
@@ -3919,6 +4154,9 @@ msgstr "Winepress"
 msgid "data.card_section.contract.label"
 msgstr "The Contract"
 
+msgid "data.card_section.credit.label"
+msgstr "The Crown's Credit"
+
 msgid "data.card_section.ground.label"
 msgstr "The Ground"
 
@@ -3943,6 +4181,9 @@ msgstr "The People"
 
 msgid "data.card_section.ranks.label"
 msgstr "The Ranks"
+
+msgid "data.card_section.realm.label"
+msgstr "The Realm"
 
 msgid "data.card_section.stores.label"
 msgstr "War Stores"
@@ -6465,6 +6706,333 @@ msgstr "home for the funeral and asked to stay"
 
 msgid "data.chapter_choice.c0_31tn.tomas.label"
 msgstr "Ask your brother to say the words"
+
+msgid "data.chapter_choice.c0_32.arrest.effects.2"
+msgstr "its leader was taken in the night"
+
+msgid "data.chapter_choice.c0_32.arrest.effects.3"
+msgstr "taken from his own table to a cell"
+
+msgid "data.chapter_choice.c0_32.arrest.effects.4"
+msgstr "the duke taken, and her letters with him"
+
+msgid "data.chapter_choice.c0_32.arrest.effects.5"
+msgstr "a lord of the blood taken at night"
+
+msgid "data.chapter_choice.c0_32.arrest.effects.6"
+msgstr "a brother taken on another man's word"
+
+msgid "data.chapter_choice.c0_32.arrest.label"
+msgstr "Take my brother tonight"
+
+msgid "data.chapter_choice.c0_32.arrest_book.effects.2"
+msgstr "its leader was taken in the night"
+
+msgid "data.chapter_choice.c0_32.arrest_book.effects.3"
+msgstr "taken from his own table to a cell"
+
+msgid "data.chapter_choice.c0_32.arrest_book.effects.4"
+msgstr "the duke taken, and her letters with him"
+
+msgid "data.chapter_choice.c0_32.arrest_book.effects.5"
+msgstr "a lord of the blood taken at night"
+
+msgid "data.chapter_choice.c0_32.arrest_book.effects.6"
+msgstr "Quill's costs, and nothing for himself"
+
+msgid "data.chapter_choice.c0_32.arrest_book.effects.8"
+msgstr "the book was read over his empty chair"
+
+msgid "data.chapter_choice.c0_32.arrest_book.label"
+msgstr "Take him, and bring me the book from your strongbox"
+
+msgid "data.chapter_choice.c0_32.arrest_book_dear.effects.2"
+msgstr "its leader was taken in the night"
+
+msgid "data.chapter_choice.c0_32.arrest_book_dear.effects.3"
+msgstr "taken from his own table to a cell"
+
+msgid "data.chapter_choice.c0_32.arrest_book_dear.effects.4"
+msgstr "the duke taken, and her letters with him"
+
+msgid "data.chapter_choice.c0_32.arrest_book_dear.effects.5"
+msgstr "a lord of the blood taken at night"
+
+msgid "data.chapter_choice.c0_32.arrest_book_dear.effects.6"
+msgstr "what Quill asked for a book he had been told to keep"
+
+msgid "data.chapter_choice.c0_32.arrest_book_dear.effects.8"
+msgstr "the book was read over his empty chair"
+
+msgid "data.chapter_choice.c0_32.arrest_book_dear.label"
+msgstr "Take him, and I will pay for the book in your strongbox"
+
+msgid "data.chapter_choice.c0_32.concede.effects.1"
+msgstr "he has his chair beside the king's, and needs no party"
+
+msgid "data.chapter_choice.c0_32.concede.effects.2"
+msgstr "half of the crown, and nobody hurt"
+
+msgid "data.chapter_choice.c0_32.concede.effects.3"
+msgstr "half of what was to be hers, given to him"
+
+msgid "data.chapter_choice.c0_32.concede.effects.4"
+msgstr "the duke beside the king, as she had always said"
+
+msgid "data.chapter_choice.c0_32.concede.effects.5"
+msgstr "two men now answer when somebody calls for the king"
+
+msgid "data.chapter_choice.c0_32.concede.label"
+msgstr "Give him half of it, and burn the paper"
+
+msgid "data.chapter_choice.c0_32.confront.effects.1"
+msgstr "the king had read the paper before they could show it to him"
+
+msgid "data.chapter_choice.c0_32.confront.effects.2"
+msgstr "the king came himself, and came alone"
+
+msgid "data.chapter_choice.c0_32.confront.effects.3"
+msgstr "the king went to the hunt and came home from it"
+
+msgid "data.chapter_choice.c0_32.confront.label"
+msgstr "Go to Ashvale, and ask him for the pen"
+
+msgid "data.chapter_choice.c0_32.confront_knife.effects.2"
+msgstr "the king had read the paper before they could show it to him"
+
+msgid "data.chapter_choice.c0_32.confront_knife.effects.3"
+msgstr "he was asked about the knife, and could answer"
+
+msgid "data.chapter_choice.c0_32.confront_knife.effects.4"
+msgstr "the king went to the hunt and came home from it"
+
+msgid "data.chapter_choice.c0_32.confront_knife.label"
+msgstr "Go to Ashvale, and ask him about the knife"
+
+msgid "data.chapter_choice.c0_32.strike.effects.1"
+msgstr "three nights of hard riding, and the men to sit in two halls"
+
+msgid "data.chapter_choice.c0_32.strike.effects.2"
+msgstr "she woke to find the crown's men at breakfast in her hall"
+
+msgid "data.chapter_choice.c0_32.strike.effects.3"
+msgstr "he gave up his keys, and asked for a receipt"
+
+msgid "data.chapter_choice.c0_32.strike.effects.4"
+msgstr "soldiers in her hall"
+
+msgid "data.chapter_choice.c0_32.strike.effects.5"
+msgstr "soldiers in his hall"
+
+msgid "data.chapter_choice.c0_32.strike.effects.6"
+msgstr "two houses entered by night, and no charge read"
+
+msgid "data.chapter_choice.c0_32.strike.label"
+msgstr "Take Ashvale and Harrow first, and leave him alone at the table"
+
+msgid "data.chapter_choice.c0_32c.arrest.effects.2"
+msgstr "its leader was taken in the night"
+
+msgid "data.chapter_choice.c0_32c.arrest.effects.3"
+msgstr "taken from his own table to a cell"
+
+msgid "data.chapter_choice.c0_32c.arrest.effects.4"
+msgstr "the duke taken, and her letters with him"
+
+msgid "data.chapter_choice.c0_32c.arrest.effects.5"
+msgstr "a lord of the blood taken at night"
+
+msgid "data.chapter_choice.c0_32c.arrest.effects.6"
+msgstr "the silver was shown, seal and all"
+
+msgid "data.chapter_choice.c0_32c.arrest.label"
+msgstr "Take my brother tonight"
+
+msgid "data.chapter_choice.c0_32c.arrest_book.effects.2"
+msgstr "its leader was taken in the night"
+
+msgid "data.chapter_choice.c0_32c.arrest_book.effects.3"
+msgstr "taken from his own table to a cell"
+
+msgid "data.chapter_choice.c0_32c.arrest_book.effects.4"
+msgstr "the duke taken, and her letters with him"
+
+msgid "data.chapter_choice.c0_32c.arrest_book.effects.5"
+msgstr "a lord of the blood taken at night"
+
+msgid "data.chapter_choice.c0_32c.arrest_book.effects.6"
+msgstr "Quill's costs, and nothing for himself"
+
+msgid "data.chapter_choice.c0_32c.arrest_book.effects.8"
+msgstr "the book was read over his empty chair"
+
+msgid "data.chapter_choice.c0_32c.arrest_book.label"
+msgstr "Take him, and bring me the book from your strongbox"
+
+msgid "data.chapter_choice.c0_32c.arrest_book_dear.effects.2"
+msgstr "its leader was taken in the night"
+
+msgid "data.chapter_choice.c0_32c.arrest_book_dear.effects.3"
+msgstr "taken from his own table to a cell"
+
+msgid "data.chapter_choice.c0_32c.arrest_book_dear.effects.4"
+msgstr "the duke taken, and her letters with him"
+
+msgid "data.chapter_choice.c0_32c.arrest_book_dear.effects.5"
+msgstr "a lord of the blood taken at night"
+
+msgid "data.chapter_choice.c0_32c.arrest_book_dear.effects.6"
+msgstr "what Quill asked for a book he had been told to keep"
+
+msgid "data.chapter_choice.c0_32c.arrest_book_dear.effects.8"
+msgstr "the book was read over his empty chair"
+
+msgid "data.chapter_choice.c0_32c.arrest_book_dear.label"
+msgstr "Take him, and I will pay for the book in your strongbox"
+
+msgid "data.chapter_choice.c0_32c.concede.effects.1"
+msgstr "he has his chair beside the king's, and needs no party"
+
+msgid "data.chapter_choice.c0_32c.concede.effects.2"
+msgstr "half of the crown, and nobody hurt"
+
+msgid "data.chapter_choice.c0_32c.concede.effects.3"
+msgstr "half of what was to be hers, given to him"
+
+msgid "data.chapter_choice.c0_32c.concede.effects.4"
+msgstr "the duke beside the king, as she had always said"
+
+msgid "data.chapter_choice.c0_32c.concede.effects.5"
+msgstr "two men now answer when somebody calls for the king"
+
+msgid "data.chapter_choice.c0_32c.concede.label"
+msgstr "Give him half of it, and burn the paper"
+
+msgid "data.chapter_choice.c0_32c.confront.effects.1"
+msgstr "the king had read the paper before they could show it to him"
+
+msgid "data.chapter_choice.c0_32c.confront.effects.2"
+msgstr "the king came himself, and came alone"
+
+msgid "data.chapter_choice.c0_32c.confront.effects.3"
+msgstr "the king went to the hunt and came home from it"
+
+msgid "data.chapter_choice.c0_32c.confront.label"
+msgstr "Go to Ashvale, and ask him for the pen"
+
+msgid "data.chapter_choice.c0_32c.confront_knife.effects.2"
+msgstr "the king had read the paper before they could show it to him"
+
+msgid "data.chapter_choice.c0_32c.confront_knife.effects.3"
+msgstr "he was asked about the knife, and could answer"
+
+msgid "data.chapter_choice.c0_32c.confront_knife.effects.4"
+msgstr "the king went to the hunt and came home from it"
+
+msgid "data.chapter_choice.c0_32c.confront_knife.label"
+msgstr "Go to Ashvale, and ask him about the knife"
+
+msgid "data.chapter_choice.c0_32c.strike.effects.1"
+msgstr "three nights of hard riding, and the men to sit in two halls"
+
+msgid "data.chapter_choice.c0_32c.strike.effects.2"
+msgstr "she woke to find the crown's men at breakfast in her hall"
+
+msgid "data.chapter_choice.c0_32c.strike.effects.3"
+msgstr "he gave up his keys, and asked for a receipt"
+
+msgid "data.chapter_choice.c0_32c.strike.effects.4"
+msgstr "soldiers in her hall"
+
+msgid "data.chapter_choice.c0_32c.strike.effects.5"
+msgstr "soldiers in his hall"
+
+msgid "data.chapter_choice.c0_32c.strike.effects.6"
+msgstr "two houses entered by night, and no charge read"
+
+msgid "data.chapter_choice.c0_32c.strike.label"
+msgstr "Take Ashvale and Harrow first, and leave him alone at the table"
+
+msgid "data.chapter_choice.c0_32q.arrest.effects.2"
+msgstr "its leader was taken in the night"
+
+msgid "data.chapter_choice.c0_32q.arrest.effects.3"
+msgstr "taken from his own table to a cell"
+
+msgid "data.chapter_choice.c0_32q.arrest.effects.4"
+msgstr "the duke taken, and her letters with him"
+
+msgid "data.chapter_choice.c0_32q.arrest.effects.5"
+msgstr "a lord of the blood taken at night"
+
+msgid "data.chapter_choice.c0_32q.arrest.effects.6"
+msgstr "a brother taken on another man's word"
+
+msgid "data.chapter_choice.c0_32q.arrest.label"
+msgstr "Take my brother tonight"
+
+msgid "data.chapter_choice.c0_32q.concede.effects.1"
+msgstr "he has his chair beside the king's, and needs no party"
+
+msgid "data.chapter_choice.c0_32q.concede.effects.2"
+msgstr "half of the crown, and nobody hurt"
+
+msgid "data.chapter_choice.c0_32q.concede.effects.3"
+msgstr "half of what was to be hers, given to him"
+
+msgid "data.chapter_choice.c0_32q.concede.effects.4"
+msgstr "the duke beside the king, as she had always said"
+
+msgid "data.chapter_choice.c0_32q.concede.effects.5"
+msgstr "two men now answer when somebody calls for the king"
+
+msgid "data.chapter_choice.c0_32q.concede.label"
+msgstr "Give him half of it, and burn the paper"
+
+msgid "data.chapter_choice.c0_32q.confront.effects.1"
+msgstr "the king had read the paper before they could show it to him"
+
+msgid "data.chapter_choice.c0_32q.confront.effects.2"
+msgstr "the king came himself, and came alone"
+
+msgid "data.chapter_choice.c0_32q.confront.effects.3"
+msgstr "the king went to the hunt and came home from it"
+
+msgid "data.chapter_choice.c0_32q.confront.label"
+msgstr "Go to Ashvale, and ask him for the pen"
+
+msgid "data.chapter_choice.c0_32q.confront_knife.effects.2"
+msgstr "the king had read the paper before they could show it to him"
+
+msgid "data.chapter_choice.c0_32q.confront_knife.effects.3"
+msgstr "he was asked about the knife, and could answer"
+
+msgid "data.chapter_choice.c0_32q.confront_knife.effects.4"
+msgstr "the king went to the hunt and came home from it"
+
+msgid "data.chapter_choice.c0_32q.confront_knife.label"
+msgstr "Go to Ashvale, and ask him about the knife"
+
+msgid "data.chapter_choice.c0_32q.strike.effects.1"
+msgstr "three nights of hard riding, and the men to sit in two halls"
+
+msgid "data.chapter_choice.c0_32q.strike.effects.2"
+msgstr "she woke to find the crown's men at breakfast in her hall"
+
+msgid "data.chapter_choice.c0_32q.strike.effects.3"
+msgstr "he gave up his keys, and asked for a receipt"
+
+msgid "data.chapter_choice.c0_32q.strike.effects.4"
+msgstr "soldiers in her hall"
+
+msgid "data.chapter_choice.c0_32q.strike.effects.5"
+msgstr "soldiers in his hall"
+
+msgid "data.chapter_choice.c0_32q.strike.effects.6"
+msgstr "two houses entered by night, and no charge read"
+
+msgid "data.chapter_choice.c0_32q.strike.label"
+msgstr "Take Ashvale and Harrow first, and leave him alone at the table"
 
 msgid "data.chapter_choice.c0_39.emperor.effects.1"
 msgstr "a letter with his own name on it"
@@ -10128,6 +10696,9 @@ msgstr "Each Month"
 msgid "data.manor_section.works.label"
 msgstr "Works and Worth"
 
+msgid "data.order_cost.aid_ask.cost.0"
+msgstr "the letter under the great seal"
+
 msgid "data.order_cost.army_garrison.cost.0"
 msgstr "the quartermaster's billets"
 
@@ -10342,6 +10913,19 @@ msgstr "Hold"
 
 msgid "data.stance.steady.label"
 msgstr "Steady"
+
+msgid "data.task_kind.destroy.label"
+msgstr "Destroy"
+
+msgid "data.task_kind.raid.label"
+msgstr "Raid"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.task_kind.search.label"
+msgstr "Search"
+
+msgid "data.task_kind.siege.label"
+msgstr "Siege"
 
 msgid "data.tie.char_bard_corvin.char_lady_ysolde.reason"
 msgstr "composes ballads for her salons"
@@ -10896,6 +11480,12 @@ msgstr "Rural faithful"
 msgid "data.world_field.society_religions___urban_population.label"
 msgstr "Urban faithful"
 
+msgid "development.axis.chivalry"
+msgstr "chivalry"
+
+msgid "development.axis.renaissance"
+msgstr "the Renaissance"
+
 #. why a development axis moved (development_log, DevelopmentSystem; I18N step 19a)
 msgid "development.reason.cavalry_upkeep"
 msgstr "{why} ({heads} horse)"
@@ -10992,6 +11582,9 @@ msgstr "The {regiment} loses {lost} to {what}."
 msgid "hazard.trouble_on_the_road"
 msgstr "trouble on the road"
 
+msgid "house.reason.aid_outside"
+msgstr "an aid asked outside custom ({occasion})"
+
 msgid "house.reason.counter_gold"
 msgstr "offered {gold} gold for its men"
 
@@ -11007,6 +11600,9 @@ msgstr "its men kept past their free days"
 msgid "house.reason.paid_men"
 msgstr "paid its men {gold} gold"
 
+msgid "house.reason.plot"
+msgstr "a plot paid by {kingdom}: {gold} gold"
+
 msgid "house.reason.pressed"
 msgstr "pressed for {gold} gold of unpaid dues"
 
@@ -11015,6 +11611,9 @@ msgstr "its men sent home before their free days ran out"
 
 msgid "house.reason.undefended"
 msgstr "an enemy stood in its province and no king's regiment with it"
+
+msgid "house.reason.unknown"
+msgstr "for no reason the court knows"
 
 msgid "house.reason.unpaid"
 msgstr "its men left unpaid"
@@ -11807,6 +12406,9 @@ msgstr "{raider_realm}'s men have crossed the border near {place}."
 msgid "letter.battle.host_news_deploying"
 msgstr "{raider_realm}'s leading columns have reached {place}; the host is still deploying before the town."
 
+msgid "letter.battle.host_news_moves_on"
+msgstr "{raider_realm}'s host has left a garrison in {place} and is on the march again."
+
 msgid "letter.battle.host_news_raid"
 msgstr "{raider_realm}'s men are loose about {place}, burning and taking what they find."
 
@@ -12067,6 +12669,12 @@ msgstr "Pay the crown owes its men"
 msgid "letter.label.pay_regiments"
 msgstr "Regiments owed pay"
 
+msgid "letter.label.plot_gold"
+msgstr "Gold paid this month"
+
+msgid "letter.label.plot_paid"
+msgstr "Paid"
+
 msgid "letter.label.province_civil"
 msgstr "{province} — civil goods"
 
@@ -12214,6 +12822,9 @@ msgstr " · {lost}% lost on the road ({items})"
 msgid "letter.marshal.row"
 msgstr "{days_as_days} in hand of {carry} · {where}{loss} · {arrived} arrived · {fee} gold cartage"
 
+msgid "letter.marshal.row_unmanned"
+msgstr "no one left to feed · {where}{loss} · {arrived} arrived · {fee} gold cartage"
+
 msgid "letter.marshal.where"
 msgstr "{town} · {times}× · {km} km"
 
@@ -12264,6 +12875,9 @@ msgstr "Supply point withdrawn"
 
 msgid "letter.places"
 msgstr "{items}"
+
+msgid "letter.plot.paid_house"
+msgstr "House {house}"
 
 msgid "letter.summons.all"
 msgid_plural "letter.summons.all"
@@ -12336,6 +12950,8 @@ msgstr "{town}'s stores are empty: {regiment} is fed from {from}."
 msgid "letter.supply.town_low"
 msgstr "{town} can feed {regiment} for only {days_as_days} more."
 
+msgid "letter.supply.town_low_today"
+msgstr "{town} cannot feed {regiment} for another whole day."
 msgid "letter.text.faction_lays_aside"
 msgstr "holds back {percent}% of its dues, lays your decrees aside in its provinces, and is slow to answer a summons"
 
@@ -12399,6 +13015,9 @@ msgstr "Steward's report — {Season} {month}, Year {year}"
 
 msgid "letter.title.pay_missed"
 msgstr "The marshal: the men's pay is behind"
+
+msgid "letter.title.plot_found"
+msgstr "{kingdom} has been paying a house"
 
 msgid "letter.title.receipt"
 msgstr "Receipt — {regiment}"
@@ -13150,6 +13769,12 @@ msgstr "{order} · {gold} gold"
 msgid "order.limit.law_plunder"
 msgstr "The plunder law in force forbids this unit to plunder."
 
+msgid "order.refused.aid_asked"
+msgstr "The houses have given their aid for this already: {occasion}"
+
+msgid "order.refused.aid_not_yet"
+msgstr "The houses cannot be asked for this aid yet: {occasion}"
+
 msgid "order.refused.already_governs"
 msgstr "He already governs {flow}"
 
@@ -13206,6 +13831,9 @@ msgstr "Give whole gold above zero, no more than the treasury's {gold}"
 
 msgid "order.refused.bad_gold_amount"
 msgstr "gold must be a whole number above zero"
+
+msgid "order.refused.bad_occasion"
+msgstr "No such occasion for an aid: {occasion}"
 
 msgid "order.refused.bad_open"
 msgstr "open must be 0 or 1"
@@ -13399,6 +14027,9 @@ msgstr "{law_label} is already set to: {value_word_lower}"
 msgid "order.refused.law_unknown"
 msgstr "No such law: {law_id}"
 
+msgid "order.refused.lender_empty"
+msgstr "{Lender} has no gold to lend"
+
 msgid "order.refused.lender_short"
 msgstr "{lender} can lend no more than {gold} gold"
 
@@ -13437,6 +14068,9 @@ msgstr "Your own purse cannot afford {manor} (House {house} asks {price} gold)"
 
 msgid "order.refused.manor_treasury_short"
 msgstr "The crown's treasury cannot afford {manor} (House {house} asks {price} gold)"
+
+msgid "order.refused.manor_unheld"
+msgstr "{Manor} lies in the wildlands: no house holds it, so nobody can sell it"
 
 msgid "order.refused.march_into_sea"
 msgstr "{regiment} cannot march into the sea"
@@ -13808,6 +14442,9 @@ msgstr "This request id already names another unit task."
 msgid "order.refused.request_id_reused_warrant"
 msgstr "This request id already names another battlefield warrant."
 
+msgid "order.refused.rush_no_building"
+msgstr "Name the work to hurry at {manor}"
+
 msgid "order.refused.rush_no_work"
 msgstr "There is no work left on a {building} at {manor}"
 
@@ -13967,6 +14604,9 @@ msgstr "The commanding general is no longer available on this battlefield."
 msgid "order.refused.unit_task_general_over_crown"
 msgstr "A general cannot replace a delivered player unit task."
 
+msgid "order.refused.unit_task_leaving"
+msgstr "The unit is already leaving the field."
+
 msgid "order.refused.unit_task_local_commander"
 msgstr "A local commander cannot replace a unit's primary task."
 
@@ -13990,6 +14630,9 @@ msgstr "Pursuit needs an explicit royal task or a received contact plan."
 
 msgid "order.refused.unit_task_routed"
 msgstr "A routed unit cannot resume its battle line."
+
+msgid "order.refused.unit_task_tactic_set"
+msgstr "This regiment fights by its tactic, and that is final. It can still retreat or pursue"
 
 msgid "order.refused.unit_task_target_gone"
 msgstr "The designated enemy can no longer be tasked against."
@@ -14050,6 +14693,9 @@ msgstr "A battle warrant needs a stable request id."
 
 msgid "order.refused.warrant_side_broken"
 msgstr "This side has broken and cannot resume its battle line."
+
+msgid "order.refused.warrant_tactics_set"
+msgstr "Each regiment already fights by its tactic, and that is final. It can still be told to retreat"
 
 msgid "order.refused.warrant_unknown"
 msgstr "Unknown battle warrant."
@@ -14241,6 +14887,9 @@ msgstr "Gold now; unrest creeps up while the rate stays high."
 
 msgid "order.tradeoff.tithe_church"
 msgstr "Quick silver; Father Odo will not thank you."
+
+msgid "outcome.aid.asked"
+msgstr "The houses give {gold} gold ({occasion})"
 
 msgid "outcome.army.draft_set_aside"
 msgstr "{regiment}'s draft in the war room is set aside"
@@ -14699,6 +15348,21 @@ msgstr "{story_scene}"
 msgid "story.title"
 msgstr "{story_title}"
 
+msgid "supply.line.cut"
+msgstr "cut"
+
+msgid "supply.line.flowing"
+msgstr "flowing"
+
+msgid "supply.line.front"
+msgstr "broken"
+
+msgid "supply.line.ordered"
+msgstr "ordered"
+
+msgid "supply.line.riding"
+msgstr "on the way"
+
 msgid "supply.refill.fed_from"
 msgstr "{Town}'s stores are empty: it is fed from {from}"
 
@@ -14711,6 +15375,9 @@ msgstr "{Town} tops it up"
 
 msgid "ui.battle.agreements"
 msgstr "Battlefield agreements\n{agreements}"
+
+msgid "ui.battle.by_tactics"
+msgstr "Each regiment fights by its tactic."
 
 msgid "ui.battle.choice_gold"
 msgstr "{choice} — {gold} gold"
@@ -14812,6 +15479,30 @@ msgstr "A courier rides with: {order}."
 
 msgid "ui.battle.strength_unknown"
 msgstr "Strength unknown"
+
+msgid "ui.battle.tactics.hint_0"
+msgstr "{name}: “I may be wrong, but I think {what}.”"
+
+msgid "ui.battle.tactics.hint_1"
+msgstr "{name}: “By the look of them, {what}.”"
+
+msgid "ui.battle.tactics.hint_2"
+msgstr "{name}: “I am sure of it: {what}.”"
+
+msgid "ui.battle.tactics.numbers"
+msgstr "Attack {attack_signed}%, defence {defence_signed}%"
+
+msgid "ui.battle.tactics.pick"
+msgstr "Its commander would choose this"
+
+msgid "ui.battle.tactics.strong"
+msgstr "Beats: {items}"
+
+msgid "ui.battle.tactics.title"
+msgstr "Tactics at {place}"
+
+msgid "ui.battle.tactics.weak"
+msgstr "Loses to: {items}"
 
 msgid "ui.battle.troops"
 msgstr "Troops"
@@ -15093,6 +15784,9 @@ msgstr "+{units} / mo"
 
 msgid "ui.map.card.rate_tip"
 msgstr "{name} — {units} units a month, worth {gold} gold to the {pool_name} goods"
+
+msgid "ui.map.card.realm_page"
+msgstr "{what}\nClick to open the realm's page."
 
 msgid "ui.map.card.the_host"
 msgstr "The Host — all regiments"
@@ -15563,6 +16257,18 @@ msgstr "We hold the field."
 msgid "ui.report.field_officers"
 msgstr "the field officers"
 
+#. {how} is a tactic of the enemy, as battle.tactic.name
+msgid "ui.report.foe_tactic"
+msgstr "The enemy’s tactic on the field: {how}."
+
+#. {name} is the commander; {how} the enemy tactic he foretold
+msgid "ui.report.hint_right"
+msgstr "{name} read them rightly before the battle: {how}."
+
+#. {name} is the commander; {how} the enemy tactic he foretold
+msgid "ui.report.hint_wrong"
+msgstr "{name} was wrong before the battle: he looked for “{how}”."
+
 #. the battle report panel's own lines (BattleReportPanel; I18N step 22d4)
 msgid "ui.report.item"
 msgstr "{place} — day {day}"
@@ -15629,6 +16335,10 @@ msgstr "Battlefield spoils: {count}."
 
 msgid "ui.report.supplies"
 msgstr "{who} supplies: {before} → {after}."
+
+#. {how} is a tactic, as battle.tactic.name
+msgid "ui.report.tactic"
+msgstr "Tactic: {how}."
 
 msgid "ui.report.the_regiment"
 msgstr "The regiment"
@@ -15914,6 +16624,9 @@ msgstr "The lines stand"
 msgid "ui.scene.panels.battle_parley_panel.window.body.middle.head.tobattle.text"
 msgstr "To battle"
 
+msgid "ui.scene.panels.battle_parley_panel.window.body.middle.scroll.facts.call.text"
+msgstr "The enemy's champion rides out between the lines."
+
 msgid "ui.scene.panels.battle_parley_panel.window.body.ours.name.text"
 msgstr "Our champion"
 
@@ -15955,6 +16668,18 @@ msgstr "The battle"
 
 msgid "ui.scene.panels.battle_report_panel.center.window.body.verdict.text"
 msgstr "We hold the field"
+
+msgid "ui.scene.panels.battle_tactics_panel.window.body.all.allattack.text"
+msgstr "All attack"
+
+msgid "ui.scene.panels.battle_tactics_panel.window.body.all.allhold.text"
+msgstr "All hold"
+
+msgid "ui.scene.panels.battle_tactics_panel.window.body.foot.final.text"
+msgstr "Once the battle begins, no tactic can be changed."
+
+msgid "ui.scene.panels.battle_tactics_panel.window.body.foot.tobattle.text"
+msgstr "To battle"
 
 msgid "ui.scene.panels.character_dossier.audiencelayer.audiencecenter.audiencewindow.audiencecol.audiencebody.portraitside.dossierhead.opinionrow.opinioncaption.text"
 msgstr "Opinion"
@@ -17605,6 +18330,9 @@ msgstr "tax pressure and the mood of the villages"
 msgid "world.month.walls"
 msgstr "the crown's walls"
 
+msgid "world.reason.aid"
+msgstr "aid of House {house} ({occasion})"
+
 msgid "world.reason.levy_gear"
 msgstr "gear of the ended levy at {town}, back in the stores"
 
@@ -17622,6 +18350,9 @@ msgstr "raided by {host}: {manor}"
 
 msgid "world.reason.recruitment_paid"
 msgstr "paid personnel and equipment for {regiment}"
+
+msgid "world.reason.recruitment_paid_new"
+msgstr "paid personnel and equipment for a new regiment mustering at {town}"
 
 msgid "world.reason.sacked"
 msgstr "sacked {town}"
@@ -17679,191 +18410,3 @@ msgstr "{path} is not numeric"
 
 msgid "world.refused.reserved_personnel"
 msgstr "Population change would remove reserved military personnel."
-
-msgid "data.action.aid_ask.label"
-msgstr "Ask the houses for an aid"
-
-msgid "data.order_cost.aid_ask.cost.0"
-msgstr "the letter under the great seal"
-
-msgid "card.log.aid"
-msgstr "aid {change_signed} · {Season} {month}, Year {year}"
-
-msgid "world.reason.aid"
-msgstr "aid of House {house} ({occasion})"
-
-msgid "world.reason.recruitment_paid_new"
-msgstr "paid personnel and equipment for a new regiment mustering at {town}"
-
-msgid "house.reason.aid_outside"
-msgstr "an aid asked outside custom ({occasion})"
-
-msgid "outcome.aid.asked"
-msgstr "The houses give {gold} gold ({occasion})"
-
-msgid "order.refused.bad_occasion"
-msgstr "No such occasion for an aid: {occasion}"
-
-msgid "order.refused.aid_asked"
-msgstr "The houses have given their aid for this already: {occasion}"
-
-msgid "order.refused.aid_not_yet"
-msgstr "The houses cannot be asked for this aid yet: {occasion}"
-
-msgid "order.refused.lender_empty"
-msgstr "{Lender} has no gold to lend"
-
-msgid "order.refused.manor_unheld"
-msgstr "{Manor} lies in the wildlands: no house holds it, so nobody can sell it"
-
-msgid "order.refused.rush_no_building"
-msgstr "Name the work to hurry at {manor}"
-
-msgid "aid.occasion.knight"
-msgstr "the knighting of the heir"
-
-msgid "aid.occasion.ransom"
-msgstr "the king's ransom"
-
-msgid "aid.occasion.marriage"
-msgstr "the marriage of the eldest daughter"
-
-msgid "aid.occasion.other"
-msgstr "a cause outside custom"
-
-msgid "house.reason.plot"
-msgstr "a plot paid by {kingdom}: {gold} gold"
-
-msgid "house.reason.unknown"
-msgstr "for no reason the court knows"
-
-msgid "card.log.plot"
-msgstr "purse {change_signed} · {Season} {month}, Year {year}"
-
-msgid "card.log.plot_unknown"
-msgstr "purse {change_signed} · {Season} {month}, Year {year}"
-
-msgid "letter.title.plot_found"
-msgstr "{kingdom} has been paying a house"
-
-msgid "letter.label.plot_paid"
-msgstr "Paid"
-
-msgid "letter.label.plot_gold"
-msgstr "Gold paid this month"
-
-msgid "letter.marshal.row_unmanned"
-msgstr "no one left to feed · {where}{loss} · {arrived} arrived · {fee} gold cartage"
-
-msgid "letter.plot.paid_house"
-msgstr "House {house}"
-
-msgid "letter.supply.town_low_today"
-msgstr "{town} cannot feed {regiment} for another whole day."
-
-msgid "card.field.you_owe"
-msgstr "You owe it"
-
-msgid "card.field.due"
-msgstr "Due"
-
-msgid "card.loan_due"
-msgstr "{date}"
-
-msgid "card.field.standing"
-msgstr "Standing"
-
-msgid "card.field.band"
-msgstr "Stance"
-
-msgid "card.field.toll"
-msgstr "Toll this month"
-
-msgid "card.field.tribute"
-msgstr "Tribute"
-
-msgid "card.field.tribute_buys"
-msgstr "What tribute buys"
-
-msgid "card.field.owed"
-msgstr "The crown owes"
-
-msgid "card.field.loan"
-msgstr "Loan"
-
-msgid "card.field.guild_stock"
-msgstr "The guilds can lend"
-
-msgid "card.realm.tribute"
-msgid_plural "card.realm.tribute"
-msgstr[0] "{gold} gold a month, {n} month left"
-msgstr[1] "{gold} gold a month, {n} months left"
-
-msgid "card.realm.loan"
-msgstr "{lender}: {gold} gold, due {date}, against {security}"
-
-msgid "card.order.loan_borrow"
-msgstr "BORROW {gold} GOLD"
-
-msgid "card.order.loan_repay"
-msgstr "REPAY {gold} GOLD"
-
-msgid "card.order.realm_gift"
-msgstr "SEND A GIFT OF {gold} GOLD"
-
-msgid "card.order.tribute_set"
-msgid_plural "card.order.tribute_set"
-msgstr[0] "PAY TRIBUTE: {gold} GOLD A MONTH FOR {n} MONTH"
-msgstr[1] "PAY TRIBUTE: {gold} GOLD A MONTH FOR {n} MONTHS"
-
-msgid "card.order.tribute_end"
-msgstr "END THE TRIBUTE"
-
-msgid "card.order.aid_ask"
-msgstr "ASK AN AID FOR {occasion}"
-
-msgid "card.order.loan_borrow_none"
-msgstr "BORROW"
-
-msgid "data.card_section.realm.label"
-msgstr "The Realm"
-
-msgid "data.card_section.credit.label"
-msgstr "The Crown's Credit"
-
-msgid "data.task_kind.destroy.label"
-msgstr "Destroy"
-
-msgid "data.task_kind.raid.label"
-msgstr "Raid"
-
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
-msgid "data.task_kind.search.label"
-msgstr "Search"
-
-msgid "data.task_kind.siege.label"
-msgstr "Siege"
-
-msgid "ui.map.card.realm_page"
-msgstr "{what}\nClick to open the realm's page."
-
-msgid "development.axis.chivalry"
-msgstr "chivalry"
-
-msgid "development.axis.renaissance"
-msgstr "the Renaissance"
-
-msgid "supply.line.cut"
-msgstr "cut"
-
-msgid "supply.line.flowing"
-msgstr "flowing"
-
-msgid "supply.line.front"
-msgstr "broken"
-
-msgid "supply.line.ordered"
-msgstr "ordered"
-
-msgid "supply.line.riding"
-msgstr "on the way"

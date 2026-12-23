@@ -392,6 +392,29 @@ func test_the_king_is_at_the_battle_his_army_fights_however_far_its_line_stands_
 	assert_false(KingSystem.present(repo, state, 73), "beside the enemy's men he is not with his own")
 
 
+## The last of his men have run far from the place, and are off the battle's list: the king who stood
+## there still sees the end himself, from beside them or from the field they left.
+func test_the_king_sees_the_end_of_a_battle_his_men_have_run_from() -> void:
+	var repo := SuiteData.repo()
+	var state := SuiteData.campaign(repo, 42)
+	var ours: String = state.regiments.keys()[0]
+	var theirs: String = state.foes.keys()[0]
+	var reach := int(repo.bal("king_battle_reach_m"))
+	for code: String in [ours, theirs]:
+		Units.record(state, code)["y_m"] = 200000
+	Units.record(state, ours)["x_m"] = 200000 - 4 * reach
+	Units.record(state, theirs)["x_m"] = 200000
+	state.king_state["y_m"] = 200000
+	var end := {"kind": "end", "battle_id": 73, "att": [theirs], "def": [], "left": [{"code": ours, "side": "def", "why": "retreat"}],
+		"place_x_m": 200000 + reach, "place_y_m": 200000}
+	state.king_state["x_m"] = 200000 - 4 * reach
+	assert_true(KingSystem.attends(repo, state, end), "beside the men who ran")
+	state.king_state["x_m"] = 200000 - reach
+	assert_true(KingSystem.attends(repo, state, end), "by the field the foe holds")
+	state.king_state["x_m"] = 200000 - 2 * reach
+	assert_false(KingSystem.attends(repo, state, end), "far from both")
+
+
 ## The king by one wing of his line: the other wing, however far along it, takes his orders with no
 ## courier and is seen as it is. Ridden off beyond the reach, he has word of neither.
 func test_the_king_commands_and_sees_the_whole_line_of_the_battle_he_stands_at() -> void:

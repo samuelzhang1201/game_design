@@ -18,12 +18,13 @@ static func mounted_share(repo: DataRepository, state: GameState, code: String) 
 	return mounted * 1000 / total if total > 0 else 0
 
 
-## Whether `code` charges `foe` today, the block it faces in the line.
+## Whether `code` charges `foe` today, the block it faces in the line. Where units have tactics, only
+## those whose tactic is the charge do.
 static func charging(repo: DataRepository, state: GameState, battle: Dictionary, code: String, foe: String) -> bool:
 	if not battle.has("joined_day") or String(battle.get("town", "")) != "" \
 			or mounted_share(repo, state, code) < int(repo.bal("battle_context_arm_threshold_permille")) \
 			or BattleLines.cell_of(battle, code).get("line", BattleCells.SECOND) != BattleCells.FRONT \
-			or state.absolute_day() < ready_day(state, battle, code):
+			or state.absolute_day() < ready_day(state, battle, code) or not BattleTacticUse.of(battle, code) in ["", "charge"]:
 		return false
 	var action := BattleRounds.unit_action(repo, state, battle, code)
 	return action["kind"] == "attack" and not action.has("pursuit_target") \
@@ -39,5 +40,5 @@ static func ready_day(state: GameState, battle: Dictionary, code: String) -> int
 
 
 ## `code` charged on `day`: it regroups the next, and may charge the day after.
-static func spent(state: GameState, code: String, day: int) -> void:
-	Units.record(state, code)["charge"] = {"ready_day": day + 2}
+static func spent(repo: DataRepository, state: GameState, code: String, day: int) -> void:
+	Units.record(state, code)["charge"] = {"ready_day": BattleTactics.ready_after(repo, "charge", day)}

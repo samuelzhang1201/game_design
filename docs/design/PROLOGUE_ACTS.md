@@ -1,6 +1,6 @@
 # The prologue in three acts
 
-The story structure of the MVP's one chapter: what each act tells, the 36-month calendar, the beats, how Act I hands over to the rest, and what the story asks of the systems. Act I as built is `CHAPTER_0.md`; the systems are PRD §6 and `GAME_RULES.md`. **Built: the beats of Act I and their variants (§3.6), Act II's own beats (C0-20 to C0-27; §4), Tomas's faction as far as open obstruction (§7.3), the two beats that turn it into Act III (C0-30, C0-31), the north's letter that points past the chapter (C0-39), the two waves of the invasion (§3.5), the war beats W-01 to W-05 (the second wave's two, C0-28 and C0-29, are W-03 and W-04, and twist 1 is W-05), and the law thread of those beats (§6c). Everything else here is design**, issue #650.
+The story structure of the MVP's one chapter: what each act tells, the 36-month calendar, the beats, how Act I hands over to the rest, and what the story asks of the systems. Act I as built is `CHAPTER_0.md`; the systems are PRD §6 and `GAME_RULES.md`. **Built: the beats of Act I and their variants (§3.6), Act II's own beats (C0-20 to C0-27; §4), Tomas's faction as far as conspiracy (§7.3), the two beats that turn it into Act III (C0-30, C0-31), the conspiracy found out (C0-32), the north's letter that points past the chapter (C0-39), the two waves of the invasion (§3.5), the war beats W-01 to W-05 (the second wave's two, C0-28 and C0-29, are W-03 and W-04, and twist 1 is W-05), and the law thread of those beats (§6c). Everything else here is design**, issue #650.
 
 Every number marked *(tune)* is a starting value for `data/`, not a rule.
 
@@ -116,7 +116,7 @@ In the first summer some sixteen hundred riders cross the border for plunder. Th
 
 | Id | Title | When | What happens |
 |---|---|---|---|
-| W-02 | Riders in the West | the first council after the foray ends (no column of it left on the crown's land) | Three variants, read from the state by the branch `war_br_foray`: turned back (it left the crown a battle's field, beaten or drawing off alone once a round was fought, or gave itself up), gone home loaded (at least 50 gold of plunder, *tune*), gone home with little. The Marshal and the Steward disagree about what the border is owed. Choices: pay the plundered manors' losses, spend it on patrols, or let the lords of the march bear it |
+| W-02 | Riders in the West | the first council after the foray ends (no column of it left on the crown's land) | Three variants, read from the state by the branch `war_br_foray`: turned back (once a round was fought it left the crown a battle's field, beaten or drawing off alone; or it gave itself up), gone home loaded (at least 50 gold of plunder, *tune*), gone home with little. The Marshal and the Steward disagree about what the border is owed. Choices: pay the plundered manors' losses, spend it on patrols, or let the lords of the march bear it |
 
 W-01 (*A Town Lost*) stays as the beat for any fallen town, in either wave.
 
@@ -144,7 +144,7 @@ C0-14L wins over C0-14P where both hold. `c0_cassian_held` is true while he is i
 
 ### 3.7 Who paid for the knife
 
-*Built in Act I and C0-20*: the flags below are set, and the chapter walk checks them. C0-32 and C0-36 are not built yet.
+*Built in Act I and C0-20*: the flags below are set, and the chapter walk checks them. C0-32 settles the knife and the strongbox where they are still open; C0-36 is not built yet.
 
 **The Chancellor paid**, through a clerk of his counting-house: the ledger was coming to the king in a preacher's coat, and it was his hand in it. **Tomas learned of it afterwards and kept silent.** He did not order it, which is what leaves a reconciliation possible.
 
@@ -159,7 +159,7 @@ C0-14L wins over C0-14P where both hold. `c0_cassian_held` is true while he is i
 
 ## 4. Act II · The Rising Wind (months 13–24)
 
-New beats continue the prologue's ids: Act II is C0-2x, Act III C0-3x (`c0_20j` … in `data/story/chapter_events.csv`). C0-20 to C0-27, C0-30 and C0-31 are built. C0-23 and C0-24 are off the chain: the faction brings them (§7.3), and they yield the council's first place to any other beat, as a war beat does. C0-22's answers schedule C0-25 (`c0_br_gap2`). Every answer to C0-25 schedules C0-30 six months on, and opens C0-26 before it or nothing (`c0_br_sermons`), and C0-27 or nothing (`c0_br_counting`). C0-30 leads to C0-31 (`c0_br_funeral`), and the lament behind it schedules the Spymaster's word in month 26 and C0-39 in month 33, where the chain ends. C0-28 and C0-29 are war beats (`war_03*`, `war_04*`): they follow the hosts on the map and not the chain, and open behind the month's story beat. The scenes of C0-30 and C0-31 say nothing of how the war went.
+New beats continue the prologue's ids: Act II is C0-2x, Act III C0-3x (`c0_20j` … in `data/story/chapter_events.csv`). C0-20 to C0-27 and C0-30 to C0-32 are built. C0-23, C0-24 and C0-32 are off the chain: the faction brings them (§7.3), and they yield the council's first place to any other beat, as a war beat does. C0-22's answers schedule C0-25 (`c0_br_gap2`). Every answer to C0-25 schedules C0-30 six months on, and opens C0-26 before it or nothing (`c0_br_sermons`), and C0-27 or nothing (`c0_br_counting`). C0-30 leads to C0-31 (`c0_br_funeral`), and the lament behind it schedules the Spymaster's word in month 26 and C0-39 in month 33, where the chain ends. C0-28 and C0-29 are war beats (`war_03*`, `war_04*`): they follow the hosts on the map and not the chain, and open behind the month's story beat. The scenes of C0-30 and C0-31 say nothing of how the war went.
 
 | Id | Title | When | What happens | Who |
 |---|---|---|---|---|
@@ -179,7 +179,7 @@ Eleven beats, four state-triggered: about 9–11 in a given playthrough.
 
 ### 4.1 The second wave
 
-The main host and the reserve cross on days 595 and 598 *(tune)*, at the end of month 20, with a border rumour of their own a week before. The date is set by the council: in trial runs with no orders a town falls nine days after the crossing, so the hosts cross just before a council sits and C0-28 opens on the news, not after the loss. They fight by the ordinary rules of `GAME_RULES.md`: they besiege towns, raid manors, hold what they take and go home when beaten or starved. Nothing in the story moves them.
+The main host and the reserve cross on days 595 and 598 *(tune)*, at the end of month 20, with a border rumour of their own a week before. The date is set by the council: in trial runs with no orders a town falls nine days after the crossing, so the hosts cross just before a council sits and C0-28 opens on the news, not after the loss. They fight by the ordinary rules of `GAME_RULES.md`: they besiege towns, raid manors, hold what they take, go on from it after `hold_days` and go home when beaten or starved. Nothing in the story moves them. The main host's `hold_days` is 60 *(tune)*. Left alone it goes on from its first town on day 665, once C0-29's time is up (day 660), has taken two more by month 25, and is beaten before the fourth and on its way home in month 28, before the revolt can come (m33); at 90 days it is still taking towns in month 34. A king who summons the houses wins the first town back before the host moves.
 
 C0-29 reads what happened since they crossed (`war_br_after`). The first row that holds wins, and every answer leaves the row's flag:
 
@@ -191,7 +191,7 @@ C0-29 reads what happened since they crossed (`war_br_after`). The first row tha
 | **They never came on** | `spears_never_came` | the hosts went home with no battle, no siege and no raid (W-04Q) | The hardest outcome and the quietest. The Steward has the cost of it |
 
 - **The time is up** `war_aftermath_days` after the last host crossed (62, *tune*: the last day of month 22), so that C0-29 opens in month 23 whatever the war is doing. In trial runs with no orders the main host takes a town on day 604 and holds it, so a king who does nothing hears *the border lost*.
-- **Every outcome is survivable.** A town still held when C0-29 plays stays held, and can be retaken in Act III; the arc is resolved as *lost*, and the chapter's close says so (whether Act III can carry that beside a revolt is #710).
+- **Every outcome is survivable.** A town still held when C0-29 plays stays held, and can be retaken in Act III; the arc is resolved as *lost*, and the chapter's close says so (§5.3).
 - **Readiness is what the player does on the map**: recruiting, garrisons, works, supply, laws. No order exists only to raise readiness (PRD RD-2).
 - **The reserve is the north's silver.** Where the king closed the river road (`c0_smuggling_cut`) the reserve host does not come. This is how twist 1 makes the second wave weaker, and C0-28 says it: one column short of the muster Quill counted. Tribute paid to {raider_realm} in full for the three months before the reserve's day keeps it home too (`ECONOMY_SYSTEM.md` §7); where the road is already closed, the tribute order says it buys nothing more.
 - The second wave is over, or C0-29 has played, before Malvern dies. If the faction has reached obstruction, Tomas's lords are slow to answer, but their revolt cannot come before Act III.
@@ -203,7 +203,7 @@ C0-29 reads what happened since they crossed (`war_br_after`). The first row tha
 | Id | Title | When | What happens | Who |
 |---|---|---|---|---|
 | C0-31 *(built)* | The Funeral | m25 · anchor | Malvern is buried, in the text C0-30 earned (`c0_br_funeral`): C0-31 with his honours and his secret, C0-31T with his honours and Nora told, C0-31S without them; each again (…N) where Ysolde comes home from the north. The council realigns: the king speaks, or lets Tomas speak, or shares the old man's work out; without honours, he stays by the grave or gives the body back to its house. Behind it, in the same council, Corvin sings the lament, which shows where the crowds stand (`c0_br_lament`): C0-31F with the crown that fed them, C0-31G to themselves, C0-31C in silence at a crown that shut its stores or stopped the sermons. Tomas stands at the graveside and afterwards speaks with Nora alone: a month later a Spymaster in his seat reports it (C0-31Q, the plant for twist 3), and an empty seat says nothing | the council, Nora, Tomas, **Corvin's first appearance**, Ysolde (home for the funeral if she went north) |
-| C0-32 | The Conspiracy | faction ≥ conspiracy | Seen only if a Spymaster sits and his coverage catches it — certain if the war chest was kept as evidence (twist 1); otherwise the next beat comes without warning. The knife and the strongbox are settled here if they are still open (§3.7). Choices: arrest, confront, concede fully, strike first | Spymaster, Tomas, Corina |
+| C0-32 *(built)* | The Conspiracy | from m25, the faction at conspiracy, and somebody has found it out (`c0_br_conspiracy`, asked each month) | In three texts, by who found it out: Quill with the war chest, where it was kept as evidence and a Spymaster sits (C0-32C); the Queen, where she went on dining at Tomas's table (C0-32Q); or Quill's people, where he was sent out in the last six months *(tune)* (C0-32). Otherwise nothing is said, and the next beat comes without warning. The king is to be taken ill at the hunt at Ashvale, and to resign the crown to his brother. He **arrests** Tomas (`tomas_held`, `arc1_crushed`: arc 1 crushed, the faction over; the ledger in Quill's strongbox is read out where it is there, for a price by his opinion of the king), **confronts** him, with the knife where it was seen (`conspiracy_named`, `knife_answered`), **strikes first** at Ashvale and Harrow (`struck_first`; both leave the faction) or **concedes** half of the crown (`tomas_regent`; the faction is over) *(tune)*. The knife and the strongbox are settled here if they are still open (§3.7) | Spymaster, Queen, Tomas, Corina |
 | C0-33 | Cousins | `aymer_resentful`, or faction ≥ conspiracy | **Twist 3** (§6b): Aymer carries his father's offer to Nora — justice for her mother and the crown after Tomas. Nora goes over to Tomas, or brings the offer to her father. Aymer's own choice follows: back to his father, over to the king, or held as a hostage | Aymer, Nora, Tomas |
 | C0-34 | Open Revolt | faction ≥ revolt | Civil war, fought on the map (PRD FS-3): the rebels' provinces defect and their units, Nora's among them if she went over, take the field as a hostile host. Read from the war as it was fought: won = arc 1 **crushed**; lost → C0-35 | Tomas, Marshal, Nora, Hale, Edgar |
 | C0-35 | Deposition | faction ≥ deposition | **Game over**, with its own authored scene and card | Tomas, the king |
@@ -217,6 +217,14 @@ C0-29 reads what happened since they crossed (`war_br_after`). The first row tha
 - **From month 33, forced escalation**: a faction standing at obstruction or conspiracy makes its move — C0-34 is forced, so the chapter ends on its climax rather than trailing off.
 - **At month 36, anything unresolved resolves**: a faction at petition or below → arc 1 *marginalized*; arc 2 by its metrics at that moment → *fed* if over its lines, else *suppressed* (written as a crowd quiet because it has to be).
 - **Fairness**: deposition can only come in Act III, and only after the player has seen the petition and the obstruction. The conspiracy can be missed only by a king whose Spymaster's seat is empty or whose Spymaster misses it, without the war chest kept as evidence — the price of that seat (PRD FS-2, COUNCIL_SYSTEM.md §Factions). Nora's defection (twist 3) adds to the faction's power but never by itself deposes the king.
+
+### 5.3 A lost town beside the revolt
+
+A town still held in Act III changes nothing about C0-34: it is forced from month 33 all the same, no terms are offered for the town, and the revolt does not count it. The town is a wound and not a second front, because a garrison never sets out from its town, and in trial runs the hosts have made their last attack by month 28.
+
+- **Who gets there.** A king who calls his houses when the host crosses wins the first town back within three weeks and loses no other. Only a king who leaves the war alone reaches Act III with towns lost.
+- **What he has.** In two trial runs a king gave no order until month 28 and then fought for his three lost towns. At month 33 he had won back none in one run and two in the other. The towns still lost held 5,900 and 1,900 of the enemy's men; he had about 6,000 men of his own, 12,000 to 14,000 of the houses' and 23,000 gold. So C0-40 must be able to close on towns that stay lost.
+- **To judge when C0-34 is built**: play this king again. How many of the houses' men go over decides it, and that number does not exist yet. If it is too much, the first thing to try is that the lost town counts against Tomas as well as the king.
 
 ## 6. The cast across the chapter
 
@@ -290,7 +298,7 @@ The chapter is the tutorial, so it teaches the laws. They are woven into existin
 - **A beat behind a beat** *(built)*: `schedule:<id>:0`, or a `branch:` whose rule has no delay, opens the scheduled beat in the same council, as soon as the answer is given and before any war beat. C0-06 opens C0-06M with it (§3.4), and C0-20 opens Quill's answer (§3.7).
 - **A branch that may open nothing** *(built)*: a rule of `chapter_branches.csv` with an empty `event_id` ends the branch there. `c0_br_sermons` opens C0-26 only where the crowd is past its line. The lines are read when C0-25 is answered; a beat that waits in the schedule until its condition holds is not built. C0-23 does without: its faction asks each month whether it may come (§7.3).
 - **The king's land ops** *(built)*: `manor_work:<building>` begins a building at the crown's best site for it (its grain manor with the most people that can take it), its goods paid by the lord's stores; `show_manor:<building>` names that manor for the screen and changes nothing; `harvest_works:<reason>` adds the harvest's share of the crown's mills and granaries (§3.4).
-- **A leave-court op** *(built)*: `leave_court:<who>:<reason>` in `EventEffects` marks a character gone from the court, vacates the seat they hold, and no place of the court finds them. Used by C0-12, C0-12P and C0-20K (the Chancellor), C0-09 (Ysolde) and C0-39 (Petra); to come: C0-33 (Nora, if she goes over).
+- **A leave-court op** *(built)*: `leave_court:<who>:<reason>` in `EventEffects` marks a character gone from the court, vacates the seat they hold, and no place of the court finds them; a regiment they led is without a commander, and they are given none while they are away. Used by C0-12, C0-12P, C0-32 and C0-20K (the Chancellor), C0-09 (Ysolde) and C0-39 (Petra); to come: C0-33 (Nora, if she goes over).
 - **A return op** *(built)*: `return_court:<who>:<reason>` is the way back for a character `leave_court` sent away: the court finds them again. No seat comes back with them, and the dead do not return. Used by C0-31 (Ysolde).
 - **A death op** *(built)*: `die:<who>:<reason>` is a death of age or illness. The person leaves the court as with `leave_court`, their health is gone, and nobody can appoint them again. A commander's place in his regiment is a death on its roster and in his province, and the command falls vacant, and whoever held him prisoner holds nobody (`MilitaryRoster.person_died`): Malvern has a militia of his own on the map. No house holds the death against the crown, but the dead no longer speak for theirs (`MapManors.house_voices`), so the crown's standing with the Malverns, and the dues they pay, rest from then on with Ser Dorian. Used by C0-30.
 - **A clear-flag op** *(built)*: `clear_flag:<name>` ends a standing fact a flag holds, so one flag answers "is it so now".
@@ -298,7 +306,7 @@ The chapter is the tutorial, so it teaches the laws. They are woven into existin
 - **A decree op** *(built)*: `decree:<law>:<value>` in `EventEffects` issues a law through the same path as the LAWS screen's order (`ActionSystem.send_decree`), at the order's price, so it takes effect place by place as couriers arrive. It is the answer to a matter before the council, so nothing refuses it: not the law's cooldown, which starts again, and not a short treasury. A value that already stands is proclaimed again: the couriers are paid, the law's own cost is not, and the places it was already in force in see no new effect. The `law:` op stays for laws an event changes at once. Used by C0-07, C0-21, C0-23 (conceding), C0-25 and C0-26.
 - **A ride op** *(built)*: `king_rides` sends the king to his army as his own order would: with the regiment he already follows, or to the crown's regiment nearest the invasion (`KingSystem.ride_to_army`). Used by C0-28.
 - **A learn op** *(built)*: `learn:<who>:<fact>:<credibility>` tells a person a fact of `data/intel/facts.csv`, as surely as the credibility says; what they already know better stands. C0-21 tells the king of the muster with it, and C0-30 how the late queen died.
-- **New `TriggerDsl` clauses**: the war's outcome since a host crossed (built for the foray: `host_beaten=<role>` and `host_plunder=<role>:<gold>`; for the second wave: `host_out=<role>`, `host_came_on=<role>`, `town_lost=<role>`, `town_held=<role>` and `field_held_by=<person>:<role>`, §4.1; a role may be several, `main|reserve`), a faction's stage (Tomas's faction ≥ a stage), an arc's state, whether a character is at court, a character's opinion of another against a value (twist 3), and a law's decreed value (built: `law=<code>:<value>`, `law>=<code>:<value>`, for the law-reading choices of §6c; both read what the crown decreed, whether or not its couriers have arrived).
+- **New `TriggerDsl` clauses**: the war's outcome since a host crossed (built for the foray: `host_beaten=<role>` and `host_plunder=<role>:<gold>`; for the second wave: `host_out=<role>`, `host_came_on=<role>`, `town_lost=<role>`, `town_held=<role>` and `field_held_by=<person>:<role>`, §4.1; a role may be several, `main|reserve`), a faction's stage (Tomas's faction ≥ a stage), an arc's state, whether a character is at court, a character's opinion of the king against a value (built: `opinion>=<seat or character>:<n>`, false for an empty seat, for C0-32; twist 3), and a law's decreed value (built: `law=<code>:<value>`, `law>=<code>:<value>`, for the law-reading choices of §6c; both read what the crown decreed, whether or not its couriers have arrived).
 - **Anchors need nothing new**: `chapter_events.csv` already schedules a beat by `start_tick`.
 - **EV-10** *(built)* is out of the random pool: its trigger is `never`, and C0-26 tells it. Its rows stay so that a save standing on it can be answered.
 
@@ -309,8 +317,8 @@ The chapter is the tutorial, so it teaches the laws. They are woven into existin
 - Cards: the opening title card (CH-4), the Act I close card, the chapter-close card, the game-over card. Acts II and III open with their opener beats, not cards.
 
 ### 7.3 Factions (PRD Steps 5 and 7)
-- An event effect **founds a faction** *(built)*: `faction_found:<faction>:<stage>:<commitment>:<members>`, with a `?` before a member hidden from the player (the Queen under `coup_pending`). `faction_join` brings a person into it openly, `faction_leave` takes one out of it, and `faction_commit` moves how far its members will go. How a faction lives from month to month is `COUNCIL_SYSTEM.md`, "Factions".
-- **What is built stops at obstruction**: the faction's `stage_cap` (`data/council/factions.csv`) is 3 until C0-32 is written, and rises with each stage that is.
+- An event effect **founds a faction** *(built)*: `faction_found:<faction>:<stage>:<commitment>:<members>`, with a `?` before a member hidden from the player (the Queen under `coup_pending`). `faction_join` brings a person into it openly, `faction_leave` takes one out of it, `faction_commit` moves how far its members will go, and `faction_end` ends it. How a faction lives from month to month is `COUNCIL_SYSTEM.md`, "Factions".
+- **What is built stops at conspiracy**: the faction's `stage_cap` (`data/council/factions.csv`) is 4 until C0-34 is written, and rises with each stage that is.
 - **Dwell times** (`min_ticks_at_stage`, `data/council/faction_escalation.csv`, in months: 2, 5, 7, 3 for stages 1–4) keep the story's windows whatever the faction's power: petition no earlier than m15, obstruction no earlier than m18, **conspiracy no earlier than m25**, revolt no earlier than m28 (`tests/kernel/test_faction_escalation.gd`). The earliest month of each stage, for a faction founded in m13:
 
   | Founded at | Petition | Obstruction | Conspiracy | Revolt |
@@ -333,7 +341,7 @@ The chapter is the tutorial, so it teaches the laws. They are woven into existin
 
 ### 7.5 Content and art
 - 21 new beats for Acts II–III (C0-20 to C0-31 and C0-39 written, and the war chest W-05 behind C0-29), the foray's beat W-02, and eight Act I variants (§3.6): prose in `game_story/chapter_0/chapter_0_events.md` and `war_events.md`; choices, branches and outcome lines in `chapter_events.csv`, `chapter_event_choices.csv`, `chapter_branches.csv`, `templates.csv`.
-- Art: event illustrations by the existing `V-` pipeline, shared between a beat's variants; `V-58`–`V-75`, for C0-20 to C0-25, C0-27, C0-26, C0-28 to C0-31 with its lament, W-05 and C0-39, are written and not rendered; 4 cards, and **Aymer** (a `roles.csv` row, a `K-` library entry, chip and full figure).
+- Art: event illustrations by the existing `V-` pipeline, shared between a beat's variants; `V-58`–`V-76`, for C0-20 to C0-25, C0-27, C0-26, C0-28 to C0-31 with its lament, C0-32, W-05 and C0-39, are written and not rendered; 4 cards, and **Aymer** (a `roles.csv` row, a `K-` library entry, chip and full figure).
 
 ## 8. Order of work
 
@@ -342,7 +350,7 @@ PRD §6's order stands; this is the content its steps deliver.
 1. **Act I holds together**: the two waves with the foray's beat (§3.5) and the war beat's timing (§2), the variants (§3.6), Act I's part of the knife's flags (§3.7), and the hungry year with the bond's thresholds (§3.4). Built.
 2. **The beats that need no new system**: the decree op, `leave_court` for Ysolde, C0-07 as the laws tutorial and Act I's law-reading choices (§6c), and C0-20, C0-21, C0-22, C0-25, C0-26, C0-30, C0-31 and C0-39. Built.
 3. **The second wave**: C0-28 and C0-29 with the clauses they read, and twist 1 behind them. Built.
-4. **With factions**: C0-20's founding, C0-23, C0-24 and C0-27, built; C0-32 … C0-37.
+4. **With factions**: C0-20's founding, C0-23, C0-24, C0-27 and C0-32, built; C0-33 … C0-37.
 5. **With the chapter framework**: the deadline rule, C0-38, C0-40, the cards.
 
 ## 9. Testing

@@ -26,6 +26,9 @@ var revision_fn: Callable = Callable()
 ## (its march, its ride) and takes nothing new from the state.
 var settling_fn: Callable = Callable()
 var sight := Map3DSight.new()  ## what the crown sees, kept while nothing moves: KingMapBridge reads it too
+## unit -> the tactic the player is weighing for it (Map3DView.weigh_tactics): its men stand in it on
+## the map, though nothing is chosen yet.
+var weighed: Dictionary = {}
 var _revised: Array = []  ## the [state, revision] _per_revision holds answers for
 var _per_revision: Dictionary = {}
 
