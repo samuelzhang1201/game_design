@@ -23,8 +23,6 @@ river_depth_m,3.0,3D bake: how far the bed lies under the ground it runs through
 river_fill,0.7,3D bake: the water stands this share of the depth over the bed
 river_over_sea_m,0.3,"3D bake: a river's water line never stands lower than this far over the water plane it runs to, so the line keeps falling to the sea without ever dipping under it"
 river_min_drop_m,0.04,"3D bake: the bed falls at least this much per 20 m step, so every river runs downhill to the sea"
-river_bank_slope,0.35,3D bake: the banks rise this many metres per metre out from the water's edge (a valley)
-river_bank_max_m,1500.0,3D bake: a bank never reaches further out than this
 river_wet_m,120.0,3D bake: the wet-soil band beside the water reaches this far
 river_wet_weight,0.4,3D bake: how strongly that band pulls dirt_floor in
 river_wet_darken,0.4,3D bake: how much it darkens the colour map
@@ -128,12 +126,12 @@ house_edge_scale_min,0.75,"3D bake houses: the horizontal scale (independent of 
 house_frontage_share,0.45,"3D bake houses: uncapped, lane frontage supplies nearly the whole target and the town reads as a starburst of strings with empty wedges between the lanes. Caps what the frontage pass may take of EACH ring's own quota to this share, reserving the rest for block fill — most of a medieval town's buildings sit behind the street frontage, not on it. Applied within the ring-quota system (a share of quotas[ring], not of the flat total) so the edge feathering is unaffected; if capping frontage leaves a ring's remainder unfillable by infill (small blocks, refusing terrain), the leftover pass lets frontage take it back rather than lose it"
 house_small_site_grid_ratio,0.35,"3D bake houses: a small or narrow site (a harbour village whose buildable land is a sliver, most of its r_house being open water) can leave a settlement at just its landmark plus one house — not from lack of room, but because the plot_step_m infill grid never happens to land a candidate in the sliver that IS buildable (measured on one such village: 4 of 96 candidates passed at the normal 10 m step, 49 of ~1500 at a third of it). Only spent as a last-resort top up once every other pass has left the settlement short of its target, so it changes nothing for a settlement that already reaches its target"
 house_small_site_foot_min_ratio,0,"3D bake houses: the last resort for a settlement still short of its houses after the fine grid: house_foot_min scaled by this ratio (0: the built-ground mask, whose frayed edge can thin over a whole small town, no longer refuses a spot). The shore, slope, road, river and overlap tests always hold, so a steep or wet site keeps fewer houses"
-terrace_strength,0.8,"3D bake TERRACES: how far the high ground is folded into plateaus and escarpments, 0 (off) .. 1 — look only, the engine's heights are the cells'"
+terrace_strength,0.5,"3D bake TERRACES: how far the high ground is folded into plateaus and escarpments, 0 (off) .. 1 — look only, the engine's heights are the cells'"
 terrace_seed,907,3D bake terraces: the terraces' own random stream (nothing sown after them moves)
 terrace_from_m,260,3D bake terraces: ground above this many metres is stepped
 terrace_fade_m,200,3D bake terraces: ...fading in over this many metres above terrace_from_m
 terrace_step_m,500,3D bake terraces: the height of one step (a plateau and its face)
-terrace_face,0.45,"3D bake terraces: the share of a step its face takes — small is a sheer escarpment, 0.5 a smooth staircase"
+terrace_face,0.6,"3D bake terraces: the share of a step its face takes — small is a sheer escarpment, 0.5 a smooth staircase"
 terrace_warp_m,150,3D bake terraces: how far a slow noise pushes a step's edge up or down (so a face does not trace a contour)
 terrace_warp_wave_m,2500,3D bake terraces: that noise's wavelength
 terrace_mask_wave_m,9000,3D bake terraces: the wavelength of the mask that decides which high ground is terraced
@@ -276,12 +274,9 @@ ridge_hi,0.62,3D bake: ...and is full here (the snow and its scree band take ove
 ridge_weight,1.4,3D bake: the ridge rock's weight against the grounds under it (the grass is 1)
 river_head_m,2500,"3D bake: over this many metres from a river's source its ridge and terrace fade holds only river_head_share of its reach — a valley starts in a narrow notch, never a round bowl cleared round its source"
 river_head_share,0.25,3D bake: ...that share of the fade's reach at the head
-river_bank_profile,1.0,"3D bake: the bank's concavity (1 straight, as before): the floor rises as slope * s^p / L^(p-1), gentle by the water and steepening outward"
-river_bank_slope_jitter,0.0,3D bake: how far the bank slope swings along a course (a share of river_bank_slope) — no single even slope for every valley
-river_bank_jitter_m,1500,3D bake: the wavelength of that swing along the course
 relief_ridge_waves_m,6000|3000|1500|750|380,"3D bake: the ridged noise's octave wavelengths in metres, coarse to fine"
 relief_ridge_gain,0.5,3D bake: the ridged noise's amplitude falloff per octave
-relief_ridge_m,520,3D bake: the ridges' full amplitude in metres where the ground is highest
+relief_ridge_m,480,3D bake: the ridges' full amplitude in metres where the ground is highest
 relief_ridge_from_m,150,3D bake: below this height the ridges fade to nothing
 relief_ridge_full_m,1600,3D bake: ...and reach full strength here
 relief_ridge_coast_m,1200,3D bake: the ridges' fade-in distance from the shore
@@ -292,5 +287,23 @@ erosion_k,2.5,3D bake erosion: the stream-power coefficient (F = k * drained cel
 erosion_m_exp,0.5,3D bake erosion: the drained area's exponent
 erosion_talus,0.9,3D bake erosion: the steepest slope (rise over run) that holds; steeper sheds half its excess downhill
 erosion_max_cut_m,100,"3D bake erosion: the most it may cut (and a third of it, deposit), softly — the engine cell heights (landmarks N m) stay within this of the drawn ground"
-erosion_from_m,300,3D bake erosion: below this height the land keeps its shape (plains and coasts)
-erosion_full_m,700,3D bake erosion: ...and is fully eroded from here
+erosion_from_m,200,3D bake erosion: below this height the land keeps its shape (plains and coasts)
+erosion_full_m,600,3D bake erosion: ...and is fully eroded from here
+relief_low_share,0.4,"3D bake: how much of its height the lowest ground keeps, easing up to all of it at relief_low_to_m: gentle plains under the mountains"
+relief_low_to_m,1900,3D bake: ...and from this height up the land is as high as its cells
+valley_floor_slope,0.02,3D bake valleys (landform.valley): the valley's bottom rises this many metres per metre out from the water
+valley_rise_m,100,"3D bake valleys: ...and its sides, bending ever steeper, stand this much higher at one spread from the water"
+valley_spread_low_m,1100,3D bake valleys: the spread on ground by the sea (wide and open)
+valley_spread_high_m,420,3D bake valleys: the spread from valley_high_m up (narrow)
+valley_high_m,900,3D bake valleys: the river's height at which a valley is as narrow as the hills make it
+valley_blend_m,40,3D bake valleys: the valley side and the hill are blended over at most this much height where they meet
+valley_reach_m,3600,3D bake valleys: no valley reaches further from its water than this; it fades out over the last third
+valley_wobble,0.3,3D bake valleys: how far a slow noise stretches or narrows the valley (a share of the distance)
+valley_wobble_wave_m,900,3D bake valleys: that noise's wavelength
+erosion_seed,1931,"3D bake erosion: the random stream of its water's ways, its bumps and the valleys' wobble"
+erosion_rough_m,14,"3D bake erosion: bumps this high under the running water, so that it winds; they are not laid on the land"
+erosion_rough_wave_m,600,3D bake erosion: the wavelength of the largest bumps (a half and a quarter of it are laid over them)
+erosion_creep,0.12,3D bake erosion: how far a hillside creeps toward its neighbours each round (rounds the crests)
+relief_swell_m,22,3D bake: slow swells this high roll the low ground (with a half and a quarter of it at half and a quarter of the wavelength)
+relief_swell_wave_m,1600,3D bake: ...the largest swells' wavelength
+relief_swell_seed,1187,3D bake: ...their own random stream

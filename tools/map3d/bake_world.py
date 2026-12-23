@@ -20,7 +20,6 @@ own cell heights, smoothed, plus ridges made for this scale.
 """
 import argparse
 import csv
-import heapq
 import json
 import math
 import multiprocessing
@@ -39,6 +38,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 from packs import default_pack, map3d_dir  # noqa: E402
 import data_index  # noqa: E402
 import bake_houses  # noqa: E402
+import landform  # noqa: E402
 import taken_ground  # noqa: E402
 from taken_ground import smooth_open  # noqa: E402
 import bake_inputs  # noqa: E402
@@ -563,167 +563,6 @@ def join_water(water, start):
     return w
 
 
-# --- stream-power erosion ------------
-# On a coarse grid: flow is routed down the steepest of the 8 neighbours (D8),
-# each cell's drained area accumulated, and the ground cut by an implicit
-# Braun-Willett stream-power step (n = 1), then slopes over the repose angle
-# shed half their excess downhill. No randomness: the same heights always give
-# the same valleys.
-
-_D8 = ((-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1))
-
-
-def fill_pits(h, outlet):
-    """Priority-flood (Barnes 2014): every cell raised to the lowest spill
-    height reachable from an `outlet` cell (bool mask), plus a hair per step so
-    the filled flats still drain. A copy."""
-    out = h.astype(np.float64)
-    if outlet.any():
-        _flood(out, outlet.copy())
-    return out
-
-
-@numba.njit(cache=True)
-def _flood(out, done):
-    H, W = out.shape
-    heap = [(out[y, x], y, x) for y in range(H) for x in range(W) if done[y, x]]
-    heapq.heapify(heap)
-    while heap:
-        z, y, x = heapq.heappop(heap)
-        for dy, dx in _D8:
-            ny, nx = y + dy, x + dx
-            if 0 <= ny < H and 0 <= nx < W and not done[ny, nx]:
-                done[ny, nx] = True
-                if out[ny, nx] <= z:
-                    out[ny, nx] = z + 1e-3
-                heapq.heappush(heap, (out[ny, nx], ny, nx))
-
-
-def d8_receivers(h, dx):
-    """Each cell's receiver (flat index) down its steepest drop over the 8
-    neighbours (a diagonal is dx*sqrt2 away); a cell with no lower neighbour
-    receives itself."""
-    H, W = h.shape
-    idx = np.arange(H * W).reshape(H, W)
-    best = np.zeros((H, W))
-    rcv = idx.copy()
-    pad = np.pad(h, 1, mode="edge")
-    pidx = np.pad(idx, 1, mode="edge")
-    for dy, dx_ in _D8:
-        nb = pad[1 + dy:1 + dy + H, 1 + dx_:1 + dx_ + W]
-        drop = (h - nb) / (dx * (1.4142135623730951 if dy and dx_ else 1.0))
-        take = drop > best
-        best = np.where(take, drop, best)
-        rcv = np.where(take, pidx[1 + dy:1 + dy + H, 1 + dx_:1 + dx_ + W], rcv)
-    return rcv.ravel()
-
-
-def drainage_area(h, rcv):
-    """Cells drained through each cell (itself included), accumulated from the
-    highest down; the order is a STABLE sort of the heights, so ties fall the
-    same way on every run. Returns (area, order low -> high)."""
-    order = np.argsort(h.ravel(), kind="stable")
-    area = np.ones(h.size)
-    _drain(area, rcv, order)
-    return area, order
-
-
-@numba.njit(cache=True)
-def _drain(area, rcv, order):
-    for i in order[::-1]:
-        r = rcv[i]
-        if r != i:
-            area[r] += area[i]
-
-
-def stream_power(h, rcv, order, area, k, dx, m):
-    """One implicit stream-power step (n = 1), worked from the outlets up:
-    h_i <- (h_i + F h_rcv) / (1 + F), F = k * area^m / dx. A copy."""
-    z = h.ravel().astype(np.float64).copy()
-    _cut_down(z, rcv, order, k * area ** m / dx)
-    return z.reshape(h.shape)
-
-
-@numba.njit(cache=True)
-def _cut_down(z, rcv, order, f):
-    for i in order:
-        r = rcv[i]
-        if r != i:
-            z[i] = (z[i] + f[i] * z[r]) / (1.0 + f[i])
-
-
-def thermal(h, dx, talus):
-    """Slopes steeper than `talus` (rise over run) toward their lowest of the
-    4 neighbours shed half the excess onto it — once, all cells at once."""
-    z = h.astype(np.float64)
-    out = z.copy()
-    pad = np.pad(z, 1, mode="edge")
-    low = np.full(z.shape, np.inf)
-    arg = np.zeros(z.shape, np.int8)
-    for n, (dy, dx_) in enumerate(((-1, 0), (1, 0), (0, -1), (0, 1))):
-        nb = pad[1 + dy:1 + dy + z.shape[0], 1 + dx_:1 + dx_ + z.shape[1]]
-        take = nb < low
-        low = np.where(take, nb, low)
-        arg = np.where(take, n, arg)
-    move = np.maximum(z - low - talus * dx, 0.0) * 0.5
-    out -= move
-    for n, (dy, dx_) in enumerate(((-1, 0), (1, 0), (0, -1), (0, 1))):
-        part = np.where(arg == n, move, 0.0)
-        out += _shift(part, dy, dx_)
-    return out
-
-
-def _shift(a, dy, dx):
-    """`a` moved by (dy, dx) cells, edges dropped (the mass lands on the
-    neighbour each cell sent it to)."""
-    out = np.zeros_like(a)
-    H, W = a.shape
-    yd = slice(max(dy, 0), H + min(dy, 0))
-    ys = slice(max(-dy, 0), H + min(-dy, 0))
-    xd = slice(max(dx, 0), W + min(dx, 0))
-    xs = slice(max(-dx, 0), W + min(-dx, 0))
-    out[yd, xd] = a[ys, xs]
-    return out
-
-
-def erode(height, land, rules):
-    """The landform carved by running water: the vertex heights
-    averaged onto an erosion_cell_m grid, pits filled to the sea, then
-    erosion_iters rounds of D8 routing + stream power + talus; only the
-    CHANGE is brought back to the vertices (bilinear), capped by
-    erosion_max_cut_m, faded in from erosion_from_m to erosion_full_m, times
-    erosion_strength. Returns the new heights."""
-    if rules.get("erosion_strength", 0.0) <= 0.0:
-        return height
-    vh, vw = height.shape
-    f = max(int(round(rules["erosion_cell_m"] / VERTEX_M)), 1)
-    ch, cw = vh // f, vw // f
-    dx = f * VERTEX_M
-    coarse = height[:ch * f, :cw * f].reshape(ch, f, cw, f).mean(axis=(1, 3)).astype(np.float64)
-    wet = ~(land[:ch * f, :cw * f].reshape(ch, f, cw, f).mean(axis=(1, 3)) > 0.5)
-    edge = np.zeros_like(wet)
-    edge[0, :] = edge[-1, :] = True
-    edge[:, 0] = edge[:, -1] = True
-    z0 = fill_pits(coarse, wet | edge)
-    z = z0.copy()
-    for _ in range(int(rules["erosion_iters"])):
-        rcv = d8_receivers(z, dx)
-        area, order = drainage_area(z, rcv)
-        z = stream_power(z, rcv, order, area, rules["erosion_k"], dx, rules["erosion_m_exp"])
-        z = thermal(z, dx, rules["erosion_talus"])
-        z[wet] = z0[wet]
-    # saturated softly, never clipped flat (a clipped cut leaves a level floor)
-    cap = rules["erosion_max_cut_m"]
-    delta = z - z0
-    delta = np.where(delta < 0, -cap * np.tanh(-delta / cap), cap * 0.3 * np.tanh(delta / (cap * 0.3)))
-    up = np.asarray(Image.fromarray(delta.astype(np.float32)).resize((cw * f, ch * f), Image.BILINEAR))
-    full = np.zeros((vh, vw), np.float32)
-    full[:ch * f, :cw * f] = up
-    lift = np.clip((height - rules["erosion_from_m"])
-                   / max(rules["erosion_full_m"] - rules["erosion_from_m"], 1.0), 0, 1)
-    return np.where(land, height + rules["erosion_strength"] * lift * full, height).astype(np.float32)
-
-
 def river_fade(courses, vw, vh, reach, head_v=0.0, head_share=1.0):
     """0 on every course (vertex-unit polylines, source -> mouth), easing up to
     1 at `reach` vertices (4-neighbour steps, smoothstep): the ridges are
@@ -829,71 +668,6 @@ def estuary(n, n_est, to_sea, widen, power, wobble=0.0, wave=1.0, salt=0):
         swing = 1.0 + wobble * (knots[i] * (1.0 - f) + knots[i + 1] * f)
     return 1.0 + widen * s ** power * swing
 
-
-def bank_jitter(i, wave, amount, salt=0):
-    """1 +- `amount`: a slow wave along a course, sample `i` of it, `wave`
-    samples between its knots (hash01 at each knot, smoothstep between), so
-    a bank is steeper in one reach and gentler in the next; the same course
-    always draws the same wave."""
-    if amount <= 0.0:
-        return 1.0
-    k = int(i // wave)
-    t = (i - k * wave) / wave
-    t = t * t * (3.0 - 2.0 * t)
-    a, b = hash01(np.array([k, k + 1]) + salt * 7919, 31)
-    return 1.0 + amount * ((a * (1.0 - t) + b * t) - 0.5) * 2.0
-
-
-def carve(height, wet, pts, bed, widths_v, rules):
-    """Cut each sample's valley into `height` (vertex units, in place): a flat
-    bed across the water, then banks easing out over the valley's width
-    L = (ground - bed) / river_bank_slope + 1 (at most river_bank_max_m),
-    the ground at centre fixing it. A bank vertex s out from the water sinks
-    by its OWN height over the bed times (1 - s / L), never under the slope
-    rising from the bed: on flat ground that is the slope, where the ground
-    rises to one side the bank climbs with it (a slope sized from the centre
-    alone would stop short of it and leave a wall), and nothing past L is
-    touched (a slope out to where it meets the ground planes whole hillsides).
-    `wet` takes the band beside the water (0..1).
-    The bank is CONCAVE
-    (river_bank_profile p: the floor rises as slope * s^p / L^(p-1), gentle by
-    the water and steepening out to the same height at L), and its slope swings
-    along the course by river_bank_slope_jitter on a slow wave of
-    river_bank_jitter_m — one even trench everywhere reads as smooth
-    gutters."""
-    H, W = height.shape
-    slope0_v = rules["river_bank_slope"] * VERTEX_M      # metres per vertex
-    prof = max(rules.get("river_bank_profile", 1.0), 1.0)
-    jit = rules.get("river_bank_slope_jitter", 0.0)
-    jwave = max(rules.get("river_bank_jitter_m", 1.0) / VERTEX_M, 1.0)
-    salt = int(abs(sum(float(x) for x, _ in pts[:4])) * 1000) if len(pts) else 0
-    bank_max_v = rules["river_bank_max_m"] / VERTEX_M
-    wet_v = rules["river_wet_m"] / VERTEX_M
-    # every centre's ground read BEFORE any stamp: each sample lies inside
-    # the last one's water, and read after it, the depth is one step's drop
-    # and the valley collapses to a wall a vertex wide
-    ci = np.clip(np.round(np.asarray(pts)).astype(np.int64), 0, [W - 1, H - 1]) if len(pts) else None
-    grounds = height[ci[:, 1], ci[:, 0]].copy() if len(pts) else []
-    for i, ((x, y), b, w, g) in enumerate(zip(pts, bed, widths_v, grounds)):
-        xi, yi = int(round(x)), int(round(y))
-        slope_v = slope0_v * bank_jitter(i, jwave, jit, salt)
-        ease = min(max(g - b, 0.0) / slope_v + 1.0, bank_max_v)
-        r = int(np.ceil(w * 0.5 + max(ease, wet_v))) + 1
-        x0, x1 = max(xi - r, 0), min(xi + r + 1, W)
-        y0, y1 = max(yi - r, 0), min(yi + r + 1, H)
-        if x0 >= x1 or y0 >= y1:
-            continue
-        yy, xx = np.mgrid[y0:y1, x0:x1]
-        s = np.maximum(np.hypot(xx - x, yy - y) - w * 0.5, 0.0)   # out from the water's edge
-        sub = height[y0:y1, x0:x1]
-        eased = sub - np.maximum(sub - b, 0.0) * (1.0 - np.clip(s / ease, 0.0, 1.0) ** prof)
-        floor_s = b + slope_v * s ** prof / max(ease, 1.0) ** (prof - 1.0)
-        np.minimum(sub, np.maximum(floor_s, eased), out=sub)
-        wsub = wet[y0:y1, x0:x1]
-        np.maximum(wsub, np.clip(1.0 - s / wet_v, 0.0, 1.0), out=wsub)
-
-# --- the patchwork (the ground between villages reads like a satellite map, never one
-# flat plain) -----------------------------------------
 
 def hash01(a, salt=0):
     """A fixed pseudo-random number in [0, 1) per integer in `a` (any shape):
@@ -1772,7 +1546,7 @@ def main(argv=None):
     # which lies under an opaque water plane.
     units = np.where(has_cell, heights[cell_id], relief * 100.0 / 255.0) - SEA_LEVEL
     metres = np.where(units >= 0, units * LAND_M_PER_UNIT, units * SEA_M_PER_UNIT)
-    metres = box(box(metres, BASE_BLUR_PX), BASE_BLUR_PX)
+    metres = landform.ease_low_ground(box(box(metres, BASE_BLUR_PX), BASE_BLUR_PX), rules)
 
     k = M_PER_PX / VERTEX_M
     vw, vh = round(pw * k), round(ph * k)
@@ -1854,15 +1628,19 @@ def main(argv=None):
                         rules["river_head_m"] / VERTEX_M, rules["river_head_share"])
     coast_steps = int(rules["relief_ridge_coast_m"] / VERTEX_M)
     from_coast = distance_steps(~land, coast_steps) / coast_steps
+    srng = np.random.default_rng(int(rules["relief_swell_seed"]))   # its own stream
     lift = np.clip((height - rules["relief_ridge_from_m"])
                    / (rules["relief_ridge_full_m"] - rules["relief_ridge_from_m"]), 0, 1)
     # the fringe (0 < ramp < 1) keeps its ramp through the water plane
     height = np.where(ramp >= 1.0, np.maximum(height + rules["relief_ridge_m"] * lift * from_coast * ridge * 2.0,
                                              SEA_Y + rules["shore_m"]), height)
-    del ridge, lift
+    # the low ground rolls: slow swells, gone at the shore and by the rivers
+    swell = sum(rules["relief_swell_m"] / n * (2.0 * value_noise(srng, vw, vh, rules["relief_swell_wave_m"] / n / VERTEX_M) - 1.0)
+                for n in (1, 2, 4))
+    height = np.where(ramp >= 1.0, np.maximum(height + swell * from_coast * np.clip((height - SEA_Y) / 60.0, 0, 1),
+                                             np.minimum(height, SEA_Y + rules["shore_m"])), height)
+    del ridge, lift, swell
     height = terrace(height, ramp, land, from_coast, rules, vw, vh, [c for _, c in courses])
-    # the landform carved by running water, before the rivers cut their own beds into it
-    height = erode(height, land, rules)
 
     # --- rivers -------------------------------------------------------------------
     # Carved after the ridges and the shore (so a bed is measured from the
@@ -1873,6 +1651,11 @@ def main(argv=None):
     # already cut and its bed falls into the confluence (carved first, it would
     # measure the uncut ground and end up to 110 m over its river).
     wet = np.zeros((vh, vw), dtype=np.float32)
+    # their own stream: nothing sown after them moves
+    lrng = np.random.default_rng(int(rules["erosion_seed"]))
+    wobble = 1.0 + rules["valley_wobble"] * (2.0 * value_noise(lrng, vw, vh, rules["valley_wobble_wave_m"] / VERTEX_M) - 1.0)
+    bumps = sum(rules["erosion_rough_m"] / n * (2.0 * value_noise(lrng, vw, vh, rules["erosion_rough_wave_m"] / n / VERTEX_M) - 1.0)
+                for n in (1, 2, 4))
     rivers_out = []
     gamma = taper_gamma()   # screens/map3d/balance.csv map_river_taper_gamma
     floor = SEA_Y - rules["shore_m"] - rules["river_depth_m"]
@@ -1911,7 +1694,7 @@ def main(argv=None):
                                           len(rivers_out)) - 1.0) * e_hold)
         # open sea (cov 0) is never dug: the water line still reaches it
         cut = c > 0.0
-        carve(height, wet, pts[cut], bed[cut], widths[cut] / VERTEX_M, rules)
+        landform.valley(height, wet, pts[cut], bed[cut], widths[cut] / VERTEX_M, rules, wobble)
         # the water never stands under the sea it runs to (river_over_sea_m
         # over it, as over the fringe and at the mouth), so the line keeps falling
         water = np.maximum(bed + rules["river_depth_m"] * rules["river_fill"],
@@ -1924,6 +1707,9 @@ def main(argv=None):
              round(float(water[i]), 2), round(float(widths[i]), 1), round(float(mouth[i]), 3)]
             for i in keep]})
     wet *= land
+    # the hills carved by running water, down to the rivers in their valleys
+    height = landform.erode(height, land, wet, rules, bumps)
+    del wobble, bumps
 
     # --- texture weights ------------------------------------------------------------
     wts = np.zeros((ph, pw, 16), dtype=np.float32)
