@@ -43,6 +43,10 @@ SILL, LIGHT_W, LIGHT_TALL = 11.1, 2.3, 3.4
 COURSE = 9.0
 STAIR_W, STEPS, LANDING = 5.35, 12, (-5.9, -1.0)      # the stair's width; the landing from z to z
 TURRET = (1.3, 30.6, 36.0)   # its radius, the head of its posts, its tip
+# The whole blocks of the town wall's ashlar picture that are wide enough for a wedge stone, as parts
+# of the picture (left, top, right, bottom), each a little inside its joints.
+BLOCKS = ((0.150, 0.017, 0.454, 0.188), (0.483, 0.017, 0.761, 0.188), (0.048, 0.217, 0.268, 0.388),
+    (0.297, 0.217, 0.649, 0.388), (0.034, 0.417, 0.364, 0.594), (0.323, 0.624, 0.731, 0.796), (0.191, 0.825, 0.494, 0.983))
 
 
 def arch_head(m, f, middle, half, spring, top, o0, o1):
@@ -56,31 +60,55 @@ def arch_head(m, f, middle, half, spring, top, o0, o1):
     m.solid("stone", rings)
 
 
+def in_block(m, f, first, last, a, pick):
+    """The stone surface's corners from `first` to `last`, a piece of an arch's ring at the angle
+    `a`, take their picture from inside ONE block of the ashlar, so that no joint crosses the piece:
+    each flat face is laid along the ring, by the metre where a block has the room for it and
+    smaller where none has. `pick` says which of the blocks that fit, and where in it."""
+    o = m.out["stone"]
+    zero = np.array(f.p(0.0, 0.0, 0.0))
+    along, across, out = (np.array(f.p(*v)) - zero for v in
+        ((-math.sin(a), math.cos(a), 0.0), (math.cos(a), math.sin(a), 0.0), (0.0, 0.0, 1.0)))
+    faces = []
+    for at in range(first, last, 6):                    # the mason's faces here are four-sided: six corners
+        own, normal = np.array(o["p"][at:at + 6]), np.array(o["n"][at])
+        flat = [axis for axis in (along, across, out) if abs(axis @ normal) < 0.7][:2]
+        laid = np.column_stack([own @ axis for axis in flat])
+        faces.append((at, laid - (laid.min(0) + laid.max(0)) / 2))
+    need = np.max([2 * abs(laid).max(0) for _, laid in faces], axis=0)
+    room = lambda block: np.array((block[2] - block[0], block[3] - block[1])) * bp.TILE_M["stone"]
+    fits = [block for block in BLOCKS if (room(block) >= need).all()] or [max(BLOCKS, key=lambda block: room(block)[0])]
+    block = fits[pick % len(fits)]
+    scale = min(1.0, *(room(block) / need))
+    spare = room(block)[0] - need[0] * scale
+    middle = np.array(((block[0] + block[2]) / 2 + spare * ((pick * 0.37) % 1.0 - 0.5) / bp.TILE_M["stone"], (block[1] + block[3]) / 2))
+    for at, laid in faces:
+        o["uv"][at:at + 6] = (middle + laid * scale / bp.TILE_M["stone"]).tolist()
+
+
 def voussoirs(m, f, middle, half, spring, o):
-    """The ring of wedge stones round an arch, standing out of the wall. On each stone the ashlar is
-    turned to the ring and laid twice as large, so that its courses run round the arch and a stone
-    is mostly one block. From the second level on it is one plain ring."""
+    """The ring of wedge stones round an arch, standing out of the wall, each stone on its own block
+    of the ashlar (`in_block`). From the second level on it is one ring in six pieces."""
     wide, out = 0.6, 0.1
+    at = lambda a, r, d: f.p(middle + r * math.cos(a), spring + r * math.sin(a), o + d)
+    ring = lambda a: [at(a, half, -0.1), at(a, half + wide, -0.1), at(a, half + wide, out), at(a, half, out)]
+    laid = m.out["stone"]["p"]
+    seed = int(round(middle + 3 * half))
     if not near(0):
-        rings = []
-        for i in range(7):
-            a = math.pi * (1.0 - i / 6)
-            at = lambda r, d: f.p(middle + r * math.cos(a), spring + r * math.sin(a), o + d)
-            rings.append([at(half, -0.1), at(half + wide, -0.1), at(half + wide, out), at(half, out)])
-        m.solid("stone", rings, shade=1.06)
+        first = len(laid)
+        m.solid("stone", [ring(math.pi * (1.0 - i / 6)) for i in range(7)], shade=1.06)
+        for k in range(6):                                 # each piece's four faces, then the two ends
+            in_block(m, f, first + 24 * k, first + 24 * (k + 1), math.pi * (1.0 - (k + 0.5) / 6), seed + 3 * k)
+        in_block(m, f, first + 144, first + 150, math.pi, seed)
+        in_block(m, f, first + 150, len(laid), 0.0, seed + 15)
         return
     stones = 2 * int(math.pi * (half + wide / 2) / 1.3) + 1          # an odd number: one stone is the key
     joint = 0.03 / half
     for k in range(stones):
         ends = (k * math.pi / stones + joint, (k + 1) * math.pi / stones - joint)
-        at = lambda a, r, d: f.p(middle + r * math.cos(a), spring + r * math.sin(a), o + d)
-        laid = m.out["stone"]["uv"]
         first = len(laid)
-        m.solid("stone", [[at(a, half, -0.1), at(a, half + wide, -0.1), at(a, half + wide, out), at(a, half, out)] for a in ends], shade=1.06)
-        a = sum(ends) / 2
-        own = np.array(laid[first:])
-        d = (own - own.mean(0)) * 0.5
-        laid[first:] = (own.mean(0) + np.column_stack((d @ (-math.sin(a), -math.cos(a)), d @ (math.cos(a), -math.sin(a))))).tolist()
+        m.solid("stone", [ring(a) for a in ends], shade=1.06)
+        in_block(m, f, first, len(laid), sum(ends) / 2, seed + 3 * k)
 
 
 def arcade(m, f, u0, u1, middles, half, spring, top, o0, o1):
