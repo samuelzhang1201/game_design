@@ -12058,10 +12058,10 @@ msgid "news.army.attack_broken_off"
 msgstr "{regiment}无力再追击{foe}，停在{place}附近。"
 
 msgid "news.army.attack_destroyed"
-msgstr "{foe}已不在战场上，{regiment}在{place}附近停止追击。"
+msgstr "{Foe}已不在战场上，{regiment}在{place}附近停止追击。"
 
 msgid "news.army.attack_foe_home"
-msgstr "{foe}已退回自己的营地，{regiment}在{place}附近停止追击。"
+msgstr "{Foe}已退回自己的营地，{regiment}在{place}附近停止追击。"
 
 msgid "news.army.attack_lost"
 msgstr "{regiment}失去了{foe}的踪迹，停在{place}附近。"
