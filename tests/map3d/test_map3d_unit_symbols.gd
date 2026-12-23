@@ -102,7 +102,7 @@ func test_one_mode_swaps_models_legend_and_unit_rectangles_without_state_changes
 	var figures := 0
 	for piece: Map3DPiece in layer._build.pieces.values():
 		figures += int(piece.build.figures)
-	assert_eq(figures, 11)
+	assert_eq(figures, 2, "one figure a unit")
 	var legend := view.get_node("Hud/LegendScroll/MilitaryLegend") as Control
 	assert_same((view.get_node("Hud/Armies") as Map3DHudArmies).symbols, legend.get("symbols"), "one Resource supplies map and legend")
 	assert_false(legend.visible)

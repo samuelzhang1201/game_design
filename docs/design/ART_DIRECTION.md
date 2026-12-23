@@ -105,8 +105,14 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
 - **A far figure wears a faint rim of sky light.** It parts him from ground as
   dark as himself, grows with distance and is gone up close. It is pale and cool,
   never the selection's amber, and never strong enough to whiten a horse.
-- **Pieces are miniatures, not monuments.** They grow and shrink with the
-  table, findable but never the biggest thing on the map.
+- **An army is a piece on a board.** Outside a battle a unit is one large figure of
+  its arm, its commander one more before it, the king and a courier of the same
+  size: far larger than the houses, like a chessman on a painted board. Its
+  strength is on its card. In a battle the piece breaks up into its men, small and
+  many, and they become the piece again when they leave the field.
+- **A piece never stands on a roof.** A unit quartered in a town stands on the open
+  ground before its walls, facing out, no piece inside another. The town stays whole
+  and visible behind it.
 - **Kinds of the same family part at a glance**, even with the clock paused.
 - **A champion is marked by his helm, not by a banner.** A man who rides out
   alone for his side wears a crest, a rigid torse and plume of about 1450 that
