@@ -580,4 +580,4 @@ result window: it opens by itself, from a letter, or from the military page.
 | `ShellReports` queued spies' reports | and the end of a battle the king attended (`ShellBattles.open_result_of_the_day`) |
 | `BattleReportPanel.show_view(view)` | `show_view(view, only)`: one battle, or a menu of all; `closed(from)` tells where it stood |
 | `BattleReport.for_realm` and `MissiveWriter` each estimated the foe's fallen | `KnownStrength.of_record` and `KnownStrength.fallen` |
-| a record's side: `participants`, `fit`, `wounded`, `dead`, `captured`, `released` | and `fled`; each of its `participants` has `brought` and `fled`. An older save's record has neither, and the window says "not reported" |
+| a record's `participants`: who each unit is | and `fled`, the fit men of a unit that broke, 0 for one that did not. An older save's record has none, and the window says "not reported" |

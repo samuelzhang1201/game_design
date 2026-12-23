@@ -117,8 +117,6 @@ func test_the_men_of_a_unit_that_broke_have_fled() -> void:
 	state.military_cohorts.away.wounded = 100
 	battle["broken"] = {"away": 2}
 	var record := BattleReport.snapshot(repo, state, 53)
-	assert_eq(record.personnel.def.fled, 380)
-	assert_eq(record.personnel.att.fled, 0)
 	var ours := BattleReport.for_realm(repo, record, player)
 	assert_eq(ours.personnel.enemy.brought, 500, "six hundred men, to the nearest quarter of a full unit")
 	assert_eq(ours.personnel.enemy.fled, 500, "three hundred and eighty, reckoned the same way")
@@ -128,15 +126,12 @@ func test_the_men_of_a_unit_that_broke_have_fled() -> void:
 ## A save from before a record told who fled still opens: what it does not hold is not made up.
 func test_a_record_without_the_fled_tells_only_what_it_holds() -> void:
 	var record := BattleReport.snapshot(repo, state, 53)
-	for side: String in record.personnel:
-		record.personnel[side].erase("fled")
 	for unit: Dictionary in record.participants:
-		unit.erase("brought")
 		unit.erase("fled")
-	var foe: Dictionary = BattleReport.for_realm(repo, record, player).personnel.enemy
-	assert_has(foe, "dead")
-	assert_false(foe.has("fled"))
-	assert_false(foe.has("brought"))
+	var told: Dictionary = BattleReport.for_realm(repo, record, player).personnel
+	assert_eq(told.enemy.brought, 500)
+	assert_false(told.enemy.has("fled"))
+	assert_false(told.own.has("fled"))
 
 func test_remote_live_figures_are_private_and_prisoners_have_no_map_models() -> void:
 	_capture()

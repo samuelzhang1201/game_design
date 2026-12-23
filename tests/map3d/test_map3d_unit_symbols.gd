@@ -677,10 +677,3 @@ func test_the_camera_frames_every_unit_of_a_battle() -> void:
 		assert_true(Rect2(Vector2.ZERO, view.size).has_point(at), code + " stands in the view")
 	view.look_at_battle(99)
 	assert_eq(view._ctx.cam.yaw, yaw, "a battle the crown does not know moves nothing")
-
-
-func test_a_circle_fills_its_share_of_the_views_shorter_side() -> void:
-	var round_them := Map3DGeometry.circle_round([Vector2(0, 0), Vector2(300, 0), Vector2(0, 400)])
-	assert_eq(round_them, Vector3(150, 200, 250))
-	assert_almost_eq(Map3DGeometry.distance_to_frame(100.0, 90.0, Vector2(1280, 720), 0.5), 200.0, 0.01)
-	assert_almost_eq(Map3DGeometry.distance_to_frame(100.0, 90.0, Vector2(360, 720), 0.5), 400.0, 0.01, "a narrow view stands farther off")

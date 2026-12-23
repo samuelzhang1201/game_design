@@ -55,12 +55,10 @@ static func _counts(state: GameState, id: String, entry: Dictionary) -> Dictiona
 	counts["fit"] += int(entry.get("away_survivors", 0))
 	return counts
 
-## What each side brought and what became of it. `fled` are the fit men of the units that broke:
-## they are among `fit` too, for they live to fight again; the dead, the wounded and the captured are not.
 static func tally(state: GameState, battle: Dictionary, identity := "") -> Dictionary:
 	var out := {}
 	for side: String in BattleSystem.SIDES:
-		out[side] = {"participants": 0, "fit": 0, "wounded": 0, "dead": 0, "captured": 0, "released": 0, "fled": 0}
+		out[side] = {"participants": 0, "fit": 0, "wounded": 0, "dead": 0, "captured": 0, "released": 0}
 	var ids: Array = battle.get("personnel_entries", {}).keys()
 	ids.sort()
 	for id: String in ids:
@@ -72,8 +70,6 @@ static func tally(state: GameState, battle: Dictionary, identity := "") -> Dicti
 		var counts: Dictionary = out[entry.side]
 		counts.participants += int(baseline.fit) + int(baseline.wounded)
 		counts.fit += int(cohort.fit)
-		if battle.get("broken", {}).has(entry.unit_code):
-			counts.fled += int(cohort.fit)
 		counts.wounded += int(cohort.wounded)
 		counts.dead += int(cohort.dead) - int(baseline.dead)
 		var captured_here := 0
@@ -145,7 +141,7 @@ static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> 
 		var participant := unit.duplicate(true)
 		participant.merge(fighter(repo, state, battle_id, unit.code), true)
 		var commander: Character = state.characters.get(unit.commander_id) as Character
-		participant.merge(__of_unit(state, battle, String(unit.code)), true)
+		participant["fled"] = __fled(state, battle, String(unit.code))
 		participant["commander"] = commander.display_name if commander != null else Msg.make("battle.report.field_officers")
 		record.participants.append(participant)
 	record.participants.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -174,15 +170,14 @@ static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> 
 	state.battle_records[key] = record.duplicate(true)
 	return record
 
-## The men unit `code` brought to `battle`, fit and wounded, and those of them who fled with it.
-static func __of_unit(state: GameState, battle: Dictionary, code: String) -> Dictionary:
-	var out := {"brought": 0, "fled": 0}
-	for id: String in battle.get("personnel_entries", {}):
-		var entry: Dictionary = battle.personnel_entries[id]
-		if entry.unit_code == code:
-			out.brought += int(entry.counts.fit) + int(entry.counts.wounded)
-			if battle.get("broken", {}).has(code):
-				out.fled += int(_counts(state, id, entry).fit)
+## The fit men of unit `code` who fled, 0 when it did not break. They live to fight again, so they are
+## among the side's `fit` too.
+static func __fled(state: GameState, battle: Dictionary, code: String) -> int:
+	var out := 0
+	if battle.get("broken", {}).has(code):
+		for id: String in battle.get("personnel_entries", {}):
+			if battle.personnel_entries[id].unit_code == code:
+				out += int(_counts(state, id, battle.personnel_entries[id]).fit)
 	return out
 
 ## A later defeat changes custody, not the original capture's battle attribution.
@@ -233,6 +228,8 @@ static func for_realm(repo: DataRepository, record: Dictionary, realm: String) -
 	out.outcome["winner_label"] = Msg.make("battle.report.our_side") if String(out.outcome.get("winner", "")) == side else Msg.make("battle.report.their_side") if String(out.outcome.get("winner", "")) == other else Msg.make("battle.report.neither_side")
 	out.outcome["town_label"] = String(repo.burgs.get(String(out.outcome.get("town", "")), {}).get("label", ""))
 	out["personnel"] = {"own": record.personnel[side].duplicate(true), "enemy": KnownStrength.of_record(repo, record, other)}
+	if out.participants[0].has("fled"):
+		out.personnel.own["fled"] = out.participants.reduce(func(men: int, unit: Dictionary) -> int: return men + int(unit.fled), 0)
 	out["identities"] = {}
 	for identity: String in record.get("identities", {}):
 		out.identities[identity] = record.identities[identity][side].duplicate(true)
