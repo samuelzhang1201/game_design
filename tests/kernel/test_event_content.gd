@@ -51,7 +51,7 @@ func test_effects_and_triggers_parse() -> void:
 			if op == "":
 				continue
 			var head := op.split(":")[0]
-			assert_true(head in ["metric", "gold", "opinion", "schedule", "flag", "promise", "law"],
+			assert_true(head in ["metric", "gold", "opinion", "schedule", "flag", "promise", "law", "world", "loan"],
 				"unknown op '%s' in %s/%s" % [head, c["event_id"], c["choice_id"]])
 
 ## The prologue is 36 months, and an event may come in the first month its
@@ -104,7 +104,7 @@ func test_the_orphan_waits_until_the_prologue_is_over() -> void:
 ## catches nothing new by itself — it documents the invariant explicitly,
 ## on purpose).
 func test_effect_op_arity_and_colon_safety() -> void:
-	var arity := {"metric": 3, "gold": 2, "opinion": 4, "schedule": 3, "flag": 2, "promise": 4, "law": 3}
+	var arity := {"metric": 3, "gold": 2, "opinion": 4, "schedule": 3, "flag": 2, "promise": 4, "law": 3, "world": 4, "loan": 2}
 	for c in data.event_choices:
 		for raw in String(c["effects"]).split(";", false):
 			var op := raw.strip_edges()

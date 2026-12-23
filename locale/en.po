@@ -2045,7 +2045,7 @@ msgid "council.template.event_ev_17_stand.any.0.text"
 msgstr "You stand your ground and take the charge yourself. It is over in a heartbeat, and the Marshal will be telling this story for years."
 
 msgid "council.template.event_ev_18_default.any.0.text"
-msgstr "You default outright. The gold stays in your coffers; the lender's family will not forget it. The Steward puts his head in his hands."
+msgstr "You default outright. The gold stays in your coffers; the lender will not forget it. The Steward puts his head in his hands."
 
 msgid "council.template.event_ev_18_pay.any.0.text"
 msgstr "You pay the debt in full. The treasury groans, but your credit — and your name — stays good."
@@ -4627,7 +4627,7 @@ msgstr "approves the courage"
 msgid "data.event_choice.ev_17.stand.label"
 msgstr "Stand and take it"
 
-msgid "data.event_choice.ev_18.default.effects.0"
+msgid "data.event_choice.ev_18.default.effects.1"
 msgstr "despairs at the ledger"
 
 msgid "data.event_choice.ev_18.default.label"
@@ -4746,6 +4746,9 @@ msgstr "a hard bargain"
 
 msgid "data.event_choice.ev_23.terms.label"
 msgstr "Grant it at a price"
+
+msgid "data.event_choice.ev_24.grain.effects.0"
+msgstr "bread from the crown's own granaries"
 
 msgid "data.event_choice.ev_24.grain.label"
 msgstr "Open the granaries"
@@ -10602,6 +10605,12 @@ msgstr "villages resent the levy"
 
 msgid "outcome.loan.borrowed"
 msgstr "{gold} gold borrowed from {lender}, {repay} gold owed by {date}"
+
+msgid "outcome.loan.defaulted"
+msgstr "the crown defaults on {gold} gold owed to {lender}"
+
+msgid "outcome.loan.renewed"
+msgstr "new terms from {lender}: {repay} gold owed by {date}"
 
 msgid "outcome.loan.repaid"
 msgstr "{gold} gold repaid to {lender}"
