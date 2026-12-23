@@ -16,7 +16,7 @@ Text-first, LLM-narrated grand strategy game: rule a kingdom for ~60 years throu
 - `docs/design/DATA_ARCHITECTURE.md` — the data layers and the schema of `data/` and `GameState`.
 - `docs/design/I18N.md` — player text and languages: messages `{key, params}`, the translation files, what the save keeps.
 - `docs/design/how_to_play.md`, `role_*.md` — the player's guide and the character roles.
-- `RANDOM_EVENTS.md` (repo root) — the random-event pool, **loaded at runtime**: the game shows each `### EV-NN` entry's `**Scene:**` prose verbatim, so keep those headings and labels intact. The "Your event seeds" section at the top is the inbox: expand each seed into a fully specified event (trigger, weight, choices with signatures, chain) in the pool below. **No event is ever model-written.**
+- `game_story/RANDOM_EVENTS.md` — the random-event pool, **loaded at runtime**: the game shows each `### EV-NN` entry's `**Scene:**` prose verbatim, so keep those headings and labels intact. The "Your event seeds" section at the top is the inbox: expand each seed into a fully specified event (trigger, weight, choices with signatures, chain) in the pool below. **No event is ever model-written.**
 
 ## Scope
 
@@ -42,7 +42,7 @@ Text-first, LLM-narrated grand strategy game: rule a kingdom for ~60 years throu
 
 ## Before you start
 
-Other agents are working on this repository at the same time, and the GitHub issues are how they see you. Search them for the same work and claim yours before you begin, investigation included: `cicd_procedure.md`, "Issues".
+Other agents are working on this repository at the same time, and the GitHub issues are how they see you. Search them for the same work and claim yours before you begin, investigation included: `docs/architecture/CICD_PROCEDURE.md`, "Issues".
 
 ## Code architecture
 
@@ -69,7 +69,7 @@ The **kernel** is the module that simulates every event and every calculation: `
 
 A convention nobody wrote down is a quirk: the next agent cannot know it, so it copies whatever it saw last. Every rule the code follows is written in exactly one place.
 
-- **Where a rule goes.** Invariants and layers: this file. How the kernel is called and changes state: `KERNEL_INTERFACE.md`. How it is built: `KERNEL_INTERNALS.md`. Data schema and lineage: `DATA_ARCHITECTURE.md`. How the 3D map's parts reach each other: `docs/architecture/MAP3D.md`. How the UI's flow, shell, screens and panels reach each other: `docs/architecture/UI.md`. Game rules: `docs/design/`. How we work and run the tests: `cicd_procedure.md`. How CI works inside: `docs/architecture/CI.md`. Why the structure changed: one section in `ARCHITECTURE_CHANGES.md` per structural PR.
+- **Where a rule goes.** Invariants and layers: this file. How the kernel is called and changes state: `KERNEL_INTERFACE.md`. How it is built: `KERNEL_INTERNALS.md`. Data schema and lineage: `DATA_ARCHITECTURE.md`. How the 3D map's parts reach each other: `docs/architecture/MAP3D.md`. How the UI's flow, shell, screens and panels reach each other: `docs/architecture/UI.md`. Game rules: `docs/design/`. How we work and run the tests: `docs/architecture/CICD_PROCEDURE.md`. How CI works inside: `docs/architecture/CI.md`. Why the structure changed: one section in `ARCHITECTURE_CHANGES.md` per structural PR.
 - **Documents state the current rule.** When code changes a rule, the same PR changes its document. History goes to `ARCHITECTURE_CHANGES.md` and git, not into the rule documents. A superseded document is deleted, not left beside its successor.
 - **Point, don't copy.** Name the one place a rule lives; a copy drifts.
 - **A comment states the rule, now.** It says what the code does and why, in the present tense. It does not say who asked, when, or in which review round (`2026-09-14, asked for in review`, `fix round 1`, a quoted instruction): that is history, and git and the issue keep it. Never write "owner" for a person. A decision of Tommy's is written as his, in a document, and only where it is certainly his; where who decided is not certain, the sentence stands without a name. `tools/check_attribution_wording.py` checks the common phrasings; "owner" in the game's or the code's own sense (a manor's owner, a node's `owner`) is not what it checks.
@@ -79,10 +79,10 @@ A convention nobody wrote down is a quirk: the next agent cannot know it, so it 
 ## Before you push
 
 1. `Godot --headless --path . -s tools/parse_all.gd`: every script compiles. What a parse does not catch: `KERNEL_INTERNALS.md` §9.
-2. `./run_tests.sh --test <file>` for the suites your change touches; CI runs the selected categories (`cicd_procedure.md`).
+2. `./run_tests.sh --test <file>` for the suites your change touches; CI runs the selected categories (`docs/architecture/CICD_PROCEDURE.md`).
 3. A change to how state is held or copied: `tools/state_golden.gd -- --days 20` on your branch and on `main` must print the same hashes (`KERNEL_INTERNALS.md` §9). A change to the kernel's rules or to what a save holds: `tools/random_reign.gd` plays reigns by random orders and finds what no test asks for; its header says how.
 4. A change to a document or a comment: `python3 tools/check_doc_links.py` and `python3 tools/check_attribution_wording.py` both exit 0.
-5. Issues, pull requests and commits follow `cicd_procedure.md`, "Issues, pull requests and commits". Never write down anyone's approval of anything without their own words.
+5. Issues, pull requests and commits follow `docs/architecture/CICD_PROCEDURE.md`, "Issues, pull requests and commits". Never write down anyone's approval of anything without their own words.
 6. A change to what a value is (a return type, a field that becomes a message, a dictionary's shape) means checking every reader of that value: the kernel, the screens, the views, the tools and the tests. Search for each name the value is read by, not only for the function that makes it, and change the readers that would now break.
 
 ## Stack
@@ -94,8 +94,7 @@ A convention nobody wrote down is a quirk: the next agent cannot know it, so it 
 ## Layout
 
 ```
-RANDOM_EVENTS.md  # event pool, loaded at runtime
-game_story/       # opening narration and chapter documents, loaded at runtime
+game_story/       # the random-event pool, opening narration and chapter documents, loaded at runtime; zh/ holds the Chinese copies
 data/             # CSV tables by scene folder + tables.csv index; data/maps/<id>/ = map pack tables
 scripts/          # kernel/ common/ llm/ ui/ map3d/ war_room/ ledger3d/
 scenes/           # every scene, by kind

@@ -128,7 +128,7 @@ Current tick: %d.""" % [persona, realm_facts(state), catalog,
 	return {"system": system, "user": player_text}
 
 # No event prompt exists by design. Event stories
-# are fixed authored prose from RANDOM_EVENTS.md, delivered by
+# are fixed authored prose from game_story/RANDOM_EVENTS.md, delivered by
 # Voicer.voice_event without a model. Do not add one back: if an event needs
 # different words, write them in the story document.
 

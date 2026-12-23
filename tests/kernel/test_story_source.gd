@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Event scene prose comes from RANDOM_EVENTS.md, the author's own story
+## Event scene prose comes from game_story/RANDOM_EVENTS.md, the author's own story
 ## document. No model ever writes or rewrites an
 ## event; the markdown is the single source, and templates.csv carries
 ## no duplicate that could drift from it.
