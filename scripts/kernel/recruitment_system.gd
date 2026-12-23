@@ -364,16 +364,16 @@ static func _progress_refusal(repo: DataRepository, state: GameState, project: D
 	if not repo.burgs.has(town) or MapOwnership.owner_of(repo, state, String(req["source_province"])) != realm \
 			or not ArmyGround.holds(repo, state, realm, town):
 		return Msg.make("order.refused.recruit_town_lost")
-	var refusal := MilitaryCommanders.candidate_error(repo, state, String(project["commander_id"]))
-	if not Msg.is_ok(refusal):
-		return refusal
+	# only a commander the levy brings is needed: recruits join a regiment whoever commands it, or nobody
+	if bool(project["quote"]["needs_commander"]):
+		var refusal := MilitaryCommanders.candidate_error(repo, state, String(project["commander_id"]))
+		if not Msg.is_ok(refusal):
+			return refusal
 	for id: String in project["cohort_ids"]:
 		var cohort: MilitaryCohort = state.military_cohorts.get(id)
 		if cohort == null or cohort.stage != "assembling" or cohort.fit != cohort.initial:
 			return Msg.make("order.refused.recruit_personnel_gone")
 	if req["mode"] == "reinforce":
-		if not bool(project["quote"]["needs_commander"]) and UnitRoster.commander_of(state, project["unit_code"]) != String(project["commander_id"]):
-			return Msg.make("order.refused.recruit_commander_gone")
 		for code: String in project.get("unit_codes", [project["unit_code"]]):
 			if not state.army_roster.has(code) or not state.regiments.has(code) \
 					or ArmySystem.realm_of(repo, code, state) != realm:
