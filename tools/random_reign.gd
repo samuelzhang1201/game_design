@@ -1,17 +1,21 @@
 extends SceneTree
 ## Plays reigns by random orders and looks for what a written test would not think of: a script error,
 ## a day that does not end, a save that does not open, a save that reads back unlike the state or in
-## another order (KERNEL_INTERNALS.md §8), and a loaded game that plays the next day unlike the one
-## that was never saved. Not a CI check: run it after a change to the kernel or to what a save holds.
+## another order (KERNEL_INTERNALS.md §8), a loaded game that plays the next day unlike the one that
+## was never saved, and a state that breaks a rule of tools/state_rules.gd, looked at after every order
+## and every day. Not a CI check: run it after a change to the kernel or to what a save holds.
 ##
-##   Godot --headless --path . -s tools/random_reign.gd [-- --days 60 --orders 6 --seeds 1,2,3]
+##   Godot --headless --path . -s tools/random_reign.gd [-- --days 60 --orders 6 --seeds 1,2,3 --invasion 1]
 ##
-## Prints a line a reign, then the orders the kernel never accepted (they were not exercised), and
+## `--invasion 1` opens on the invasion: sieges, militias and battles from the first days on.
+## Prints a RULE line for each rule broken, once while it stays broken, a line a reign, then the orders the kernel never accepted (they were not exercised), and
 ## exits 1 when a reign failed. The same seed gives the same reign. A script error does not end a
 ## reign: look for SCRIPT ERROR in the output. A reign of 60 days takes a minute or two.
 
 const RandomOrders := preload("res://tools/random_orders.gd")
+const StateRules := preload("res://tools/state_rules.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
+const InvasionPlay := preload("res://tests/invasion_play.gd")
 
 const SAVE_EVERY := 6  ## days between two saves
 const LOOK_EVERY := 5  ## days between two looks at what the crown holds
@@ -23,10 +27,15 @@ var __repo: DataRepository
 var __path := "user://random_reign_%d.json" % OS.get_process_id()
 var __accepted := {}  ## action code -> how often
 var __tried := {}
+var __people := {}  ## StateRules.people at the last look
+var __seen := {}  ## the rules broken at the last look
+var __broken := 0  ## how many RULE lines the reign has printed
 
 
 func _initialize() -> void:
 	__repo = DataRepository.load_all("res://data")
+	if __arg("--invasion", "0") == "1":
+		__repo = InvasionPlay.open_on_invasion(__repo)
 	var failed := 0
 	for reign: String in __arg("--seeds", "1,2,3").split(",", false):
 		var said := __play(int(reign), int(__arg("--days", "60")), int(__arg("--orders", "6")))
@@ -52,6 +61,10 @@ func __play(reign: int, days: int, orders: int) -> String:
 	__ask(kernel, &"next_tick")
 	__ask(kernel, &"fixture", [__endow.bind(reign % 3 != 0)])
 	var battles := {}
+	__people = StateRules.people(kernel.state)
+	__seen = {}
+	__broken = 0
+	__look(kernel, "the opening")
 	var last: Array[String] = []
 	var said := ""
 	for day in days:
@@ -61,6 +74,7 @@ func __play(reign: int, days: int, orders: int) -> String:
 			__ask(kernel, &"fixture", [__capture.bind(random, day)])
 		for i in orders:
 			last.append(__order(kernel, random))
+			__look(kernel, last[-1], false)
 		var copy: Kernel = null
 		if day % SAVE_EVERY == SAVE_EVERY - 1:
 			copy = Kernel.new(__repo)
@@ -73,11 +87,14 @@ func __play(reign: int, days: int, orders: int) -> String:
 			if said == "":
 				said = __unlike(copy.state, kernel.state)
 			said = "the loaded game played on otherwise: " + said if said != "" else ""
+		__look(kernel, "the day")
 		if said != "":
 			break
 		for battle: Dictionary in kernel.state.battles:
 			battles[battle["id"]] = true
-	print("reign %d: %s, %d battles" % [reign, "%d days ok" % days if said == "" else "FAILED on day %d: %s" % [kernel.state.absolute_day(), said], battles.size()])
+	if said == "" and __broken > 0:
+		said = "%d times a rule was broken, told above" % __broken
+	print("reign %d: %s, %d battles" % [reign, "%d days ok" % days if said == "" else "FAILED by day %d: %s" % [kernel.state.absolute_day(), said], battles.size()])
 	if said != "":
 		print("  its last orders:\n    ", "\n    ".join(last.slice(-orders * 2)))
 	return said
@@ -180,3 +197,15 @@ func __capture(state: GameState, random: RandomOrders, day: int) -> void:
 		var id := "random-%d-%s" % [day, ours]
 		PrisonerSystem.capture(__repo, state, {"capture_id": id, "battle_id": 900000 + day, "participants": {random.of(takers): 1}, "reason": id,
 			"changes": [{"cohort_id": (random.of(from) as MilitaryCohort).id, "from": "fit", "to": "captured_current", "count": random.rng.randi_range(5, 40)}]})
+
+
+## Prints what the state breaks now and did not at the last look.
+func __look(kernel: Kernel, after: String, settled := true) -> void:
+	var now := {}
+	for line: String in StateRules.broken(__repo, kernel.state, settled) + StateRules.moved(__people, kernel.state):
+		now[line] = true
+		if not __seen.has(line):
+			__broken += 1
+			print("  RULE day %d after %s: %s" % [kernel.state.absolute_day(), after.left(220), line.left(420)])
+	__seen = now
+	__people = StateRules.people(kernel.state)
