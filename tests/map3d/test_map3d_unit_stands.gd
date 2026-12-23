@@ -64,3 +64,20 @@ func test_with_no_open_ground_near_it_keeps_its_place() -> void:
 
 func test_before_the_ground_is_known_it_keeps_its_place() -> void:
 	assert_eq(Map3DUnitStands.new().of(__ctx, "a", Vector2(5, 7), 30.0), Vector2(5, 7))
+
+
+func test_a_piece_the_camera_stands_in_is_not_drawn() -> void:
+	var layer := Map3DLayerUnits.new()
+	add_child_autofree(layer)
+	__ctx.cam.camera = Camera3D.new()
+	add_child_autofree(__ctx.cam.camera)
+	layer.bind(__ctx, __ctx.cam, __ctx.game)
+	var b := Map3DPieceBuild.new()
+	b.node = autofree(Node3D.new())
+	b.height_m = 2.0
+	var piece := Map3DPiece.new(b)
+	Map3DUnitWalk.size_seat(piece, 40.0)
+	__ctx.cam.camera.position = Vector3(0, 40, 30)
+	assert_true(layer._inside(piece))
+	__ctx.cam.camera.position = Vector3(0, 60, 90)
+	assert_false(layer._inside(piece), "close by it is drawn")

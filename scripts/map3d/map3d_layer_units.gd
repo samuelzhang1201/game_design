@@ -210,7 +210,7 @@ func _box(code: String, piece: Map3DPiece) -> void:
 		_unboxed[code] = true
 		return
 	var ground := piece.seat.ground
-	if cam.camera.is_position_behind(ground):
+	if cam.camera.is_position_behind(ground) or _inside(piece):
 		show_piece(piece, false)
 		return
 	if not piece.build.node.visible: _resting.erase(code)  # a hidden piece did not turn
@@ -219,6 +219,17 @@ func _box(code: String, piece: Map3DPiece) -> void:
 		piece.build.half_w_m * k, cam.viewport_px_scale())
 	show_piece(piece, true, Rect2(Vector2.ZERO, cam.view_size).grow(ctx.repo.bal("map_army_pick_px")).intersects(box))
 	_rects[code] = box
+
+
+## Whether the camera is so near `piece`, or its commander, that it would look out of his body.
+func _inside(piece: Map3DPiece) -> bool:
+	var high := piece.build.height_m * piece.seat.camp_scale
+	var eye := cam.camera.global_position - Vector3.UP * high * 0.5
+	var rider := Map3DCommanderRider.of_piece(piece)
+	var near := eye.distance_to(piece.seat.ground)
+	if rider != null:
+		near = minf(near, eye.distance_to(rider.global_position))
+	return near < high * ctx.repo.bal("map3d_piece_near")
 
 
 ## Per FRAME: draw every piece where the day's share has it on its march
