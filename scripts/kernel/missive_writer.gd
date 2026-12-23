@@ -247,6 +247,26 @@ static func left_unpaid(repo: DataRepository, state: GameState, family: String, 
 		[MissiveLog.exact("regiments@" + family, Msg.make("letter.label.left_regiments", house), sent.size()),
 		MissiveLog.exact("owed@" + family, Msg.make("letter.label.left_owed", house), owed)])
 
+## A house's letter the day an enemy shuts its men's way home (HouseWayHome.step_day): a line for each of
+## `cut`, {regiment, foe (who stands in the way), and with an enemy at its home, town (where it goes to
+## wait, "" for where it stands)}; without `town` it goes round him.
+## About the first of them, where it stands.
+static func cut_off(repo: DataRepository, state: GameState, family: String, cut: Array) -> Dictionary:
+	var facts: Array = []
+	for one: Dictionary in cut:
+		var code := String(one["regiment"])
+		var words := {"regiment": code, "foe": ArmyAttack.name_of(repo, state, String(one["foe"])),
+			"place": Intel.place_label(repo, state, ArmyRoute.position_of(repo, state, Units.row(repo, code, state)))}
+		var text := Msg.make("letter.cut_off.waits_here" if one.has("town") else "letter.cut_off.goes_round", words)
+		if String(one.get("town", "")) != "":
+			words["town"] = String(one["town"])
+			text = Msg.make("letter.cut_off.waits_at", words)
+		facts.append(MissiveLog.words("cut_off@" + code, Msg.make("letter.label.report"), text))
+	var first := String((cut[0] as Dictionary)["regiment"])
+	return MissiveLog.make("cut_off", "truth", state.absolute_day(),
+		MissiveLog.subject("regiment", first, -1, ArmyRoute.position_of(repo, state, Units.row(repo, first, state))),
+		Msg.make("letter.title.cut_off", {"house": family}), facts)
+
 ## The marshal's letter as a house's serving regiments near the end of their
 ## free days (HouseLevies.step_day): the fewest free days any has left and
 ## how many serve. About the house's province (house_province).
