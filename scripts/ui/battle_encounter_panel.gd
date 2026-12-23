@@ -10,13 +10,31 @@ signal deployment_requested
 var _token := ""
 var _view: Dictionary = {}
 var _map_rect := Rect2()
+## What `open` was last asked for, to word it again.
+var _repo: DataRepository
+var _state: GameState
+var _decision: Dictionary = {}
 
 func _ready() -> void:
 	_continue.pressed.connect(func() -> void: decision_selected.emit(_token, "continue"))
 	%Deploy.pressed.connect(func() -> void: deployment_requested.emit())
 	%Center.minimum_size_changed.connect(_fit_center)
 
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
+
+## The open encounter in the current language.
+func reword() -> void:
+	if visible and _state != null:
+		open(_repo, _state, _decision)
+
 func open(repo: DataRepository, state: GameState, decision: Dictionary) -> void:
+	_repo = repo
+	_state = state
+	_decision = decision
 	var battle := BattleSystem.battle_by_id(state, int(decision.get("battle_id", -1)))
 	if battle.is_empty():
 		hide()
