@@ -41,6 +41,8 @@
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/farmhouse_c.tscn" id="farmhouse_c"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/barn_b.tscn" id="barn_b"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/barn_c.tscn" id="barn_c"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/dovecote.tscn" id="dovecote"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/town_hall.tscn" id="town_hall"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/warehouse_a.tscn" id="warehouse_a"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/warehouse_b.tscn" id="warehouse_b"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/bakery.tscn" id="bakery"]
@@ -54,6 +56,7 @@ art = Dictionary[String, Resource]({
 "barn": ExtResource("1_0igmy"),
 "barn_b": ExtResource("barn_b"),
 "barn_c": ExtResource("barn_c"),
+"dovecote": ExtResource("dovecote"),
 "byre": ExtResource("2_jdkuk"),
 "carrack": ExtResource("26_fvx6t"),
 "chapel": ExtResource("3_dvmel"),
@@ -89,6 +92,7 @@ art = Dictionary[String, Resource]({
 "pier_cliff": ExtResource("22_4bnxs"),
 "pier_stair": ExtResource("27_pstr1"),
 "potter": ExtResource("potter"),
+"town_hall": ExtResource("town_hall"),
 "townhouse_a": ExtResource("15_8mcu5"),
 "townhouse_b": ExtResource("16_eiuq2"),
 "townhouse_c": ExtResource("17_q2n5j"),
