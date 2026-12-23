@@ -32,6 +32,8 @@ var _houses: Dictionary = {}
 ## What a camp and a town's fire keep off in this world.
 var clear_ground := Map3DCampGround.Seeker.new()
 var _houses_loaded := false
+var _farms: Dictionary = {}
+var _farms_loaded := false
 
 
 func _init(p_repo: DataRepository, p_meta: Dictionary, p_world: Node3D = null) -> void:
@@ -132,6 +134,15 @@ func pack_ground(pack_px: Vector2) -> Vector3:
 
 func cell_ground(id: int) -> Vector3:
 	return pack_ground(MapTerrain.cell_center(repo, repo.cells[id]))
+
+
+## The build's baked farmsteads, {code: its rows}: the farms of the manors with no settlement,
+## which are no burg's and stand in no other list of houses. Kept as houses() is.
+func farms() -> Dictionary:
+	if not _farms_loaded:
+		_farms_loaded = true
+		_farms = Map3DAssetCache.farms(repo.map3d_dir() + "/bake/houses.csv", world)
+	return _farms
 
 
 ## The build's baked houses, grouped by burg, parsed once

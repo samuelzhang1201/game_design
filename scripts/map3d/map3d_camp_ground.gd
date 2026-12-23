@@ -21,7 +21,7 @@ class Seeker:
 			var job := __job
 			var repo := ctx.repo
 			var meta := ctx.meta
-			var houses := ctx.houses()  # parsed here: the context keeps them
+			var houses := ctx.houses().merged(ctx.farms())  # parsed here: the context keeps them
 			var sea := Map3DLayerRoads.sea_test(ctx)
 			__job_id = WorkerThreadPool.add_task(func() -> void:
 				job["ground"] = Map3DCampGround.of(repo, meta, houses, sea, road_step), false, "map3d camp ground")
@@ -53,7 +53,7 @@ var _polygons: Array[PackedVector2Array] = []
 var _cells: Dictionary = {}  ## Vector2i -> Array of the obstacles that reach into it, by index
 
 
-## The ground of `repo`'s built world (`meta`), its `houses` (Map3DContext.houses) and its routes
+## The ground of `repo`'s built world (`meta`), its `houses` (Map3DContext.houses and farms) and its routes
 ## sampled every `road_step` metres.
 static func of(repo: DataRepository, meta: Dictionary, houses: Dictionary, sea: Callable, road_step: float) -> Map3DCampGround:
 	var out := Map3DCampGround.new()

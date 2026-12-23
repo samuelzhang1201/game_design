@@ -16,6 +16,7 @@ static var _models: Dictionary = {}   # path -> a house scene's {mesh, materials
 static var _houses_key := ""
 static var _houses_world := 0
 static var _houses: Dictionary = {}
+static var _farms: Dictionary = {}
 
 
 ## The PackedScene at `path`, loaded once; null when there is none.
@@ -46,7 +47,7 @@ static func house_model(path: String) -> Dictionary:
 	return _models[path]
 
 
-## The bake's houses at `csv_path` (Map3DHouses.load_csv), parsed once per
+## The settlements' houses at `csv_path` (Map3DHouses.load_csv), parsed once per
 ## file version and world. The rows carry each house's seat on `world`'s ground
 ## (Map3DLayerHouses.refresh writes `_seat` into them), so another world gets
 ## a parse of its own: a seat sampled on one world's terrain is never read on
@@ -59,8 +60,16 @@ static func houses(csv_path: String, world: Node3D) -> Dictionary:
 	if key != _houses_key or id != _houses_world:
 		_houses_key = key
 		_houses_world = id
-		_houses = Map3DHouses.load_csv(csv_path)
+		var all := Map3DHouses.load_csv(csv_path)
+		_houses = Map3DHouses.only(all, false)
+		_farms = Map3DHouses.only(all, true)
 	return _houses
+
+
+## The farmsteads of the same file (Map3DHouses.FARM), kept with its settlements.
+static func farms(csv_path: String, world: Node3D) -> Dictionary:
+	houses(csv_path, world)
+	return _farms
 
 
 ## Forget everything (a test that rebuilds an asset in place).
@@ -70,3 +79,4 @@ static func clear() -> void:
 	_houses_key = ""
 	_houses_world = 0
 	_houses = {}
+	_farms = {}

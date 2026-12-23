@@ -54,7 +54,7 @@ const DATA := [
 const ASSETS := [
 	"map3d/map3d_asset_cache.gd:_scenes", "map3d/map3d_asset_cache.gd:_models",
 	"map3d/map3d_asset_cache.gd:_houses_key", "map3d/map3d_asset_cache.gd:_houses_world",
-	"map3d/map3d_asset_cache.gd:_houses",
+	"map3d/map3d_asset_cache.gd:_houses", "map3d/map3d_asset_cache.gd:_farms",
 	"map3d/map3d_commander_figure.gd:_cloths", "map3d/map3d_commander_figure.gd:_dyed",
 	"common/draw/map3d_declutter.gd:_spirals", "common/draw/map3d_declutter.gd:_grids",
 	"map3d/map3d_duel.gd:_spacings",

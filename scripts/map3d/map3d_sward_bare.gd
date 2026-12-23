@@ -35,7 +35,11 @@ func _init(ctx: Map3DContext) -> void:
 				for s in n:
 					var q := pos[i].lerp(pos[i + 1], float(s) / n)
 					__file(Vector2(q.x, q.z), width[i] * 0.5 + repo.bal("map3d_sward_bank_m"))
-	var houses := ctx.houses()
+	for houses: Dictionary in [ctx.houses(), ctx.farms()]:
+		__file_houses(repo, houses)
+
+
+func __file_houses(repo: DataRepository, houses: Dictionary) -> void:
 	for code: String in houses:
 		var paved := Map3DHouseApron.kind_of(String(repo.burgs.get(code, {}).get("group", "")), repo) == "brick"
 		var yard := repo.bal("map3d_sward_yard_paved_m" if paved else "map3d_sward_yard_m")
