@@ -249,10 +249,14 @@ func test_the_works_factor_follows_the_walls() -> void:
 	var whole := _works_factor(s, def)
 	assert_eq(int(whole.get("permille", -1)), 1000, "whole walls: the seat's works as they are")
 	assert_eq(int(whole["reason"]["params"]["integrity"]), 1000, "the reason names the walls' integrity")
+	# the militia is foot and archers: its factor lies between those of the two arms' rows
+	var foot := int(repo.army_town_defence["walls|infantry"]["defend"])
+	var bows := int(repo.army_town_defence["walls|archers"]["defend"])
 	rec["integrity"] = 500
 	var half := int(_works_factor(s, def)["permille"])
-	assert_true(half >= 884 and half <= 900, "between the arms' 884 and 900 (archers 1250): %d" % half)
+	assert_between(half, SiegeTactics.works_permille(foot, 500, true), SiegeTactics.works_permille(bows, 500, true), "half the bonus")
 	rec["breach"] = 1
 	var broken := int(_works_factor(s, def)["permille"])
-	assert_true(broken >= 769 and broken <= 800, "a breach: between 769 and 800: %d" % broken)
+	assert_between(broken, SiegeTactics.works_permille(foot, 0, true), SiegeTactics.works_permille(bows, 0, true), "a breach: none of it")
+	assert_lt(broken, half)
 	assert_true(_works_factor(s, f["code"]).is_empty(), "the attacker gets no works")

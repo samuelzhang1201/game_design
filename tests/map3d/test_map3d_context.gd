@@ -187,8 +187,8 @@ func test_a_bigger_settlement_has_a_wider_pick_reach_at_the_same_distance() -> v
 	var capital := String(session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])
 	var village := _some_burg("village")
 	assert_ne(village, "", "the pack has a village")
-	var cap_r := c.cam.pick_reach_px(capital, session.kernel.data.map3d_settlements["capital"], 5000.0)
-	var vil_r := c.cam.pick_reach_px(village, session.kernel.data.map3d_settlements["village"], 5000.0)
+	var cap_r := c.cam.pick_reach_px(session.kernel.data.map3d_settlements["capital"], 5000.0)
+	var vil_r := c.cam.pick_reach_px(session.kernel.data.map3d_settlements["village"], 5000.0)
 	assert_gt(cap_r, vil_r, "the capital's cluster reaches farther on screen")
 
 
@@ -200,7 +200,7 @@ func test_pick_reach_never_falls_below_the_pick_floor() -> void:
 	var c := v.context()
 	var village := _some_burg("village")
 	assert_ne(village, "", "the pack has a village")
-	var r := c.cam.pick_reach_px(village, session.kernel.data.map3d_settlements["village"], 5000000.0)
+	var r := c.cam.pick_reach_px(session.kernel.data.map3d_settlements["village"], 5000000.0)
 	assert_almost_eq(r, session.kernel.data.bal("map3d_pick_px"), 0.01,
 		"far enough that the footprint's screen size shrinks under the floor")
 
@@ -217,7 +217,7 @@ func test_the_projection_carries_every_shown_towns_reach() -> void:
 		var shown := cam.projected_settlements().filter(func(e: Dictionary) -> bool: return bool(e["shown"]))
 		assert_gt(shown.size(), 0, "towns are shown at %d m" % dist)
 		var wrong := shown.filter(func(e: Dictionary) -> bool:
-			var want := cam.pick_reach_px(e["code"], e["spec"], cam.camera.global_position.distance_to(e["world"]))
+			var want := cam.pick_reach_px(e["spec"], cam.camera.global_position.distance_to(e["world"]))
 			return absf(float(e["reach"]) - want) > 0.001 * want)
 		assert_eq(wrong, [], "at %d m" % dist)
 
@@ -247,7 +247,7 @@ func test_settlement_rects_sizes_on_the_drawn_dot_not_the_footprint() -> void:
 	var burg: Dictionary = session.kernel.data.burgs[capital]
 	var pack_pos := Vector2(float(burg["x"]), float(burg["y"]))
 	v.look_at_pack(pack_pos, min_m * 0.5)
-	var reach := c.cam.pick_reach_px(capital, session.kernel.data.map3d_settlements["capital"], min_m * 0.5)
+	var reach := c.cam.pick_reach_px(session.kernel.data.map3d_settlements["capital"], min_m * 0.5)
 	# The footprint reach is a real, large number here and not the
 	# map3d_pick_px floor the far view falls back to. 1.4x the floor leaves
 	# room: a capital's built ground is derived from its house COUNT

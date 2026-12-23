@@ -553,9 +553,29 @@ func test_retreat_on_low_morale_and_on_hunger() -> void:
 func test_a_beaten_host_retreats() -> void:
 	var host := _host("main")
 	var s := _field(_appear(host))
-	var c0: String = EnemyAi.regiments_of(s, host)[0]
-	s.foes[c0]["disengaging"] = 1
-	assert_string_contains(EnemyAi.should_retreat(repo, s, host), "beaten")
+	var columns := EnemyAi.regiments_of(s, host)
+	assert_gt(columns.size(), 1)
+	s.ai_hosts[host]["field_lost_day"] = s.absolute_day()
+	assert_string_contains(EnemyAi.should_retreat(repo, s, host), "beaten", "it left the crown a field")
+	s.ai_hosts[host].erase("field_lost_day")
+	for c: String in columns:
+		s.foes[c]["disengaging"] = 1
+	assert_string_contains(EnemyAi.should_retreat(repo, s, host), "beaten", "all of it falls back")
+
+
+func test_one_broken_column_does_not_send_a_host_home() -> void:
+	var host := _host("main")
+	var s := _field(_appear(host))
+	var columns := EnemyAi.regiments_of(s, host)
+	s.foes[columns[0]]["disengaging"] = 1
+	assert_eq(EnemyAi.should_retreat(repo, s, host), "", "the others stand")
+	var battle := {"id": 1, "att": columns.slice(0, 2), "def": [], "town": ""}
+	s.battles.append(battle)
+	assert_eq(EnemyAi.should_retreat(repo, s, host), "", "and the battle goes on")
+	battle["routed_side"] = "def"
+	assert_eq(EnemyAi.should_retreat(repo, s, host), "", "or is won")
+	battle["routed_side"] = "att"
+	assert_string_contains(EnemyAi.should_retreat(repo, s, host), "beaten", "its side is routed")
 
 
 ## --- arrival -------------------------------------------------------------

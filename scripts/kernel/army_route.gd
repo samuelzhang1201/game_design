@@ -246,6 +246,7 @@ static func set_march_m(repo: DataRepository, state: GameState, code: String, de
 	entry.erase("facing_deg")   # a column on the march faces its road
 	for k: String in ["halted_by", "halt_day", "halt_aim_m", "road_blocked_by", "waited", "wait_on"]:
 		entry.erase(k)          # a new march is no halt before anyone
+	entry.erase("follow_foe")   # nor after anyone: ArmyAttack and the courier name the foe anew
 	clear_route(entry)
 	var here := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
 	var route := route_m_of(repo, here, waypoints, dest, is_naval(repo, state, code))
@@ -415,6 +416,7 @@ static func set_garrison(repo: DataRepository, state: GameState, code: String) -
 	entry["dest_x_m"] = int(entry["x_m"])
 	entry["dest_y_m"] = int(entry["y_m"])
 	entry.erase("departure")
+	entry.erase("follow_foe")
 	drop_hold(entry)
 	clear_route(entry)
 	if marching and BattleSystem.battle_of(state, code).is_empty():

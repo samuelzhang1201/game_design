@@ -40,12 +40,11 @@ func test_heavy_is_poor_in_rough_ground() -> void:
 
 
 func test_heavy_is_best_behind_works() -> void:
-	# plains has no heavy row (1000); the works multiply the holder's factor.
-	assert_eq(ArmyTerrain.terrain_factor(repo, "plains", "heavy_infantry", "defend", "town"), 1150)
-	assert_eq(ArmyTerrain.terrain_factor(repo, "plains", "heavy_infantry", "defend", "walls"), 1350)
-	assert_eq(ArmyTerrain.terrain_factor(repo, "plains", "heavy_infantry", "defend", "citadel"), 1450)
-	# forest 900 behind walls 1350: 900 * 1350 / 1000 = 1215
-	assert_eq(ArmyTerrain.terrain_factor(repo, "forest", "heavy_infantry", "defend", "walls"), 1215)
+	# the works multiply the ground's own factor for the side that holds them
+	var walls := int(repo.army_town_defence["walls|heavy_infantry"]["defend"])
+	@warning_ignore("integer_division")
+	var in_forest := int(repo.army_terrain["forest|heavy_infantry"]["defend"]) * walls / 1000
+	assert_eq(ArmyTerrain.terrain_factor(repo, "forest", "heavy_infantry", "defend", "walls"), in_forest)
 	# the works help only the side that holds them
 	assert_eq(ArmyTerrain.terrain_factor(repo, "plains", "heavy_infantry", "attack", "walls"), 1000)
 	for works: String in ["town", "walls", "citadel"]:

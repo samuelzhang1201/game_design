@@ -378,7 +378,7 @@ func __battle(sizes: PackedStringArray) -> void:
 	for s: String in sizes:
 		await __resize(s)
 		await __open("BATTLE", __root.battles.open_for.bind(String(view["battles"][0]["units"][0]["code"])))
-	__root.battles.panel.hide()
+	__root.battles.orders.hide()
 	var id := int(view["battles"][0]["id"])
 	for day in 60:   # fought to its end, every question answered by its first choice
 		if __session.kernel.state.battle_records.has(str(id)):

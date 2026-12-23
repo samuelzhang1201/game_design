@@ -85,6 +85,12 @@ static func validate_army(data: DataRepository, req: ActionRequest, state: GameS
 	if ArmyRoute.base_pace_km(data, reg) <= 0:
 		return Msg.make("order.refused.no_troops", {"regiment": code})
 	var dest := Vector2(float(req.params.get("x", -1.0)), float(req.params.get("y", -1.0)))
+	var foe := String(req.params.get("foe", ""))
+	if foe != "":
+		var unseen := ArmyAttack.refusal(data, state, reg, foe)
+		if not Msg.is_ok(unseen):
+			return unseen
+		dest = ArmyRoute.metres_to_pack(data, Units.at_m(data, state, foe))
 	var why := place_refusal(data, reg, dest, "order.refused.off_map", "order.refused.march_into_sea")
 	if not Msg.is_ok(why):
 		return why

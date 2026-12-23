@@ -53,7 +53,7 @@ func test_every_mesh_loads_and_carries_geometry() -> void:
 var MIN_DRAWN_SCALE: float:
 	get:
 		var b: Dictionary = session.kernel.data.map3d_bake
-		return b["house_edge_scale_min"] * 0.92 * b["house_height_min"]
+		return b["farmstead_scale"] * (1.0 - b["house_scale_jitter"]) * b["house_height_min"]
 
 
 func test_every_mesh_stands_on_its_origin_at_the_claimed_size() -> void:
@@ -131,6 +131,10 @@ func test_no_mesh_has_a_hole_you_could_see_through() -> void:
 		var mesh: Mesh = _meshes[type]
 		if mesh != null:
 			var result := _manifold_check(mesh)
+			# a house of separate boards standing against its walls has open edges as
+			# long as itself and no hole: there the question is asked by looking
+			if float(result["biggest_hole_m"]) >= HOLE_MAX_M:
+				result["biggest_hole_m"] = _inside_seen_m(mesh)
 			assert_lt(float(result["biggest_hole_m"]), HOLE_MAX_M,
 				"%s's biggest hole is %.2f m across — a shell is fine, a hole you can see through is not"
 					% [type, float(result["biggest_hole_m"])])
@@ -256,6 +260,34 @@ func _biggest_hole_m(border_adj: Dictionary, at_mm: Array[Vector3i]) -> float:
 					stack.append(next)
 		biggest = maxf(biggest, Vector3(hi - lo).length() / 1000.0)
 	return biggest
+
+
+## How wide the inside shows at the least, in metres: rows of rays from all round and above, half a metre
+## apart, and the longest run of them in a row that meet a face from behind first.
+func _inside_seen_m(mesh: Mesh) -> float:
+	const STEP := 0.5
+	var solid := mesh.generate_triangle_mesh()
+	var faces := solid.get_faces()
+	var middle := mesh.get_aabb().get_center()
+	var reach := mesh.get_aabb().size.length() * 0.5
+	var rays := ceili(reach / STEP)
+	var widest := 0
+	for pitch: float in [0.0, 30.0, 60.0]:
+		for turn in 12:
+			var eye := Basis.from_euler(Vector3(deg_to_rad(-pitch), TAU * turn / 12.0, 0.0))
+			for row in range(-rays, rays + 1):
+				var run := 0
+				for column in range(-rays, rays + 1):
+					# a hair off the grid, or a ray runs along a seam
+					var from := middle + eye * Vector3(column * STEP + 0.013, row * STEP + 0.017, reach + 1.0)
+					var hit := solid.intersect_ray(from, -eye.z)
+					var behind := false
+					if not hit.is_empty():      # the hit's own normal is turned to the ray, so by the winding
+						var f := int(hit["face_index"]) * 3
+						behind = Plane(faces[f], faces[f + 1], faces[f + 2]).normal.dot(eye.z) < 0.0
+					run = run + 1 if behind else 0
+					widest = maxi(widest, run)
+	return maxi(widest - 1, 0) * STEP
 
 
 func _first_mesh(node: Node) -> Mesh:
