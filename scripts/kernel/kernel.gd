@@ -296,6 +296,8 @@ func __load_campaign(path: String) -> Result:
 	Hazards.ensure(data, state)
 	LawSystem.ensure(data, state)  # a save from before the laws
 	DevelopmentSystem.ensure(data, state)  # a save from before the development axes
+	KnowledgeBase.ensure(data, state)  # a save from before some of the authored facts
+	PrisonerSystem.close_dead(state)  # a save in which a captive died and was still held
 	return Result.OK
 
 ## Ends the reign: no state, no engine, no report.

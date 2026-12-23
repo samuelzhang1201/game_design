@@ -1,6 +1,6 @@
 # Chapter 0 — The Bond of the Louthton
 
-Status: Built — the 22 beats of Act I and their eight variants (C0-06P, C0-12P, C0-13K, C0-14P, C0-14L, C0-14LH, C0-15P, C0-16P), and the first five beats of Act II (C0-20, C0-21, C0-22, C0-25 and C0-26 in 20 entries) are live (`data/story/chapter_events.csv`, `data/story/chapter_event_choices.csv`, `data/story/chapter_branches.csv`, `EventSystem`). Design docs: `docs/design/CHAPTER_0.md` (Act I) and `docs/design/PROLOGUE_ACTS.md` (the three acts).
+Status: Built — the 22 beats of Act I and their eight variants (C0-06P, C0-12P, C0-13K, C0-14P, C0-14L, C0-14LH, C0-15P, C0-16P), the first five beats of Act II (C0-20, C0-21, C0-22, C0-25 and C0-26 in 20 entries) and the two beats that turn it into Act III (C0-30 and C0-31 in 11 entries) are live (`data/story/chapter_events.csv`, `data/story/chapter_event_choices.csv`, `data/story/chapter_branches.csv`, `EventSystem`). Design docs: `docs/design/CHAPTER_0.md` (Act I) and `docs/design/PROLOGUE_ACTS.md` (the three acts).
 
 **This file is loaded at runtime.** `StorySource` reads each `### C0-NN` heading — the title after the `·` and the prose after the `**Scene:**` label on the Trigger line — and the game shows both verbatim. Keep the headings and the labels intact. The `**Choices:**` line is design description only; the implemented choices are the CSV's.
 
@@ -35,6 +35,9 @@ A tick is a month of 30 days (`Calendar`). The reign opens in **Spring, Year 1**
 | 15 | Spring 61 | C0-22 The Princess Comes Home |
 | 18 | Summer 61 | C0-25 The Hungry Gap Again, in the text that what became of the Brotherhood earned |
 | 19 | Autumn 1 | C0-26 or C0-26H Sermons in the Market Towns, where the realm is past its line |
+| 24 | Winter 61 | C0-30 The Old Man's Last Night: Act III begins |
+| 25 | Spring 1, Year 3 | C0-31 The Funeral, in the text the king's answer earned — and behind it, in the same council, the lament: C0-31F, C0-31G or C0-31C |
+| 26 | Spring 31 | C0-31Q At the Churchyard Gate, where a Spymaster sits in his seat |
 
 Obstruction costs a month: hold the king's tax carts and every beat after it lands a month later, and the year is read out in the first week of winter instead of on the threshing floor. The two shortcuts through C0-03 that never open the ledger (burning it, leaving it in Quill's box) wait two months instead of one, so the chapter keeps its calendar whichever way it is played.
 
@@ -328,6 +331,61 @@ The endings close the act and not the chain. The next council sits in month 13, 
 
 **Choices:** ① Take up everyone who climbs the steps (`sermons_stopped`; unrest up, contentment down). ② Let the Church answer with bread (as C0-26). ③ Bring him up, and answer him at the market cross (clears `c0_cassian_held`; `prophet_debated`). ④ Let them read (`prophet_grievance`).
 
+### C0-30 · The Old Man's Last Night — `chapter · template`
+**Trigger:** chained from every answer to C0-25, month 24. **Act III begins.** **Scene:** The Chaplain comes out of Malvern's study and leaves the door open behind him, which is how you know. You pull the chair up to the bed. You think that he means to leave you something, and so does he. Elene would have lived, he says. It was a fever, and she was mending. He sent the court physician down to Dunsbury with an order, and the physician stopped her medicine, and it took nine days. You were a prince with a war in the north and nothing to pay for it, and the Weighhouse had the money and a daughter, and you had a wife. He did it for the crown. He says it as he used to say the four figures, to see whether you have them by heart. You never knew; he took care that you never knew. Victoria does not know to this day. He could not look at the girl, afterwards. He does not ask you for anything, except whether somebody would open the window. Toward morning you notice that you have been listening for some time to a room with one person breathing in it.
+
+**Choices:** Malvern dies, whatever is answered (`die`), and the king knows `fact_elene_death`. ① Tell Nora yourself (`nora_told`; Nora +8, but her tie to her father −15; her tie to the Queen +10). ② Let him take it with him (`malvern_secret_buried`; the king's health −5, the Chaplain −3). ③ Have it read out in the hall, and take back his honours (`malvern_shamed`; legitimacy −6, Nora +12, the Queen −10, Ser Dorian Malvern, who speaks for the house after him, −25; the court learns the fact).
+
+### C0-31 · The Funeral — `chapter · template`
+**Trigger:** chained from C0-30, month 25: the secret went with him (`malvern_secret_buried`). **Scene:** They bury Malvern with everything that he was owed. There are black horses, and the banner of his house, and behind the bier a page carries the chain that he wore on the day he set the crown on your head. The council has come. It stands a little apart from itself, you notice, every one of them alone. There was always an old man whom they all had to go past to get to you, and now there is not. Nora has come, in her mother's colours, and she throws in her handful of earth like the rest. Then she says to you, quite quietly, that she supposes she will never know now why he could not look at her. Your brother stands at the edge of the grave longer than anybody, for a man who could not abide him. The Chaplain shuts his book, and looks round to see who is going to speak.
+
+**Choices:** ① Speak over him yourself (legitimacy +2, his house +6, the Duke −4). ② Ask your brother to say the words (the Duke +8, the Marshal −4, his house −4, legitimacy −1). ③ Take the council in to supper, and share out his work (400 gold; the Marshal, the Steward, the Chaplain and the Spymaster +3 each, the Duke −4).
+
+### C0-31N · The Funeral — `chapter · template`
+**Trigger:** chained from C0-30, month 25: the secret went with him (`malvern_secret_buried`), and Ysolde comes home from the north. **Scene:** They bury Malvern with everything that he was owed. There are black horses, and the banner of his house, and behind the bier a page carries the chain that he wore on the day he set the crown on your head. The council has come. It stands a little apart from itself, you notice, every one of them alone. There was always an old man whom they all had to go past to get to you, and now there is not. Nora has come, in her mother's colours, and she throws in her handful of earth like the rest. Then she says to you, quite quietly, that she supposes she will never know now why he could not look at her. Your brother stands at the edge of the grave longer than anybody, for a man who could not abide him. Lady Ysolde has come home for it, eleven days on the road, with a northern cloak over her black. Her husband writes that she may stay as long as she is needed; he is a mild man, she says, and it was a mild letter. The Chaplain shuts his book, and looks round to see who is going to speak.
+
+**Choices:** as C0-31, and each answer brings Lady Ysolde back to the court (`return_court`).
+
+### C0-31T · The Funeral — `chapter · template`
+**Trigger:** chained from C0-30, month 25: Nora was told (`nora_told`). **Scene:** They bury Malvern with everything that he was owed. There are black horses, and the banner of his house, and behind the bier a page carries the chain that he wore on the day he set the crown on your head. The council has come. It stands a little apart from itself, you notice, every one of them alone. There was always an old man whom they all had to go past to get to you, and now there is not. Nora has come, in her mother's colours, and she does not throw in any earth. She looks at the box as if it might still answer. The court thinks that she is cold. You are the only one in the churchyard who knows what she is, or you think that you are. Your brother stands at the edge of the grave longer than anybody, for a man who could not abide him. The Chaplain shuts his book, and looks round to see who is going to speak.
+
+**Choices:** ① Speak over him yourself (legitimacy +2, his house +6, the Duke −4; Nora −8). ② Ask your brother to say the words (the Duke +8, the Marshal −4, his house −4, legitimacy −1). ③ Take the council in to supper, and share out his work (400 gold; the Marshal, the Steward, the Chaplain and the Spymaster +3 each, the Duke −4).
+
+### C0-31TN · The Funeral — `chapter · template`
+**Trigger:** chained from C0-30, month 25: Nora was told (`nora_told`), and Ysolde comes home from the north. **Scene:** They bury Malvern with everything that he was owed. There are black horses, and the banner of his house, and behind the bier a page carries the chain that he wore on the day he set the crown on your head. The council has come. It stands a little apart from itself, you notice, every one of them alone. There was always an old man whom they all had to go past to get to you, and now there is not. Nora has come, in her mother's colours, and she does not throw in any earth. She looks at the box as if it might still answer. The court thinks that she is cold. You are the only one in the churchyard who knows what she is, or you think that you are. Your brother stands at the edge of the grave longer than anybody, for a man who could not abide him. Lady Ysolde has come home for it, eleven days on the road, with a northern cloak over her black. Her husband writes that she may stay as long as she is needed; he is a mild man, she says, and it was a mild letter. The Chaplain shuts his book, and looks round to see who is going to speak.
+
+**Choices:** as C0-31T, and each answer brings Lady Ysolde back to the court (`return_court`).
+
+### C0-31S · The Funeral — `chapter · template`
+**Trigger:** chained from C0-30, month 25: his honours were taken back (`malvern_shamed`). **Scene:** There are no horses, and no bell. A plain box has been set down beside a hole on the north side of the churchyard, and the Chaplain is there, and six men who have been paid. Nobody told the council to come. It has come, and it stands where it can be seen to have come, and not near. Nora is at the front, in her mother's colours. She has brought nothing, and she says nothing. Somebody has laid a sprig of rosemary on the lid, and nobody will say who. Your brother stands at the edge of the grave longer than anybody, for a man who could not abide him. A few of the old lord's own people are waiting at the gate with a cart, bareheaded, in case they are let have him.
+
+**Choices:** ① Stay until the grave is filled (his house +8, the Chaplain +4, Nora −4). ② Let his own people take him home (his house +12, Nora −6, legitimacy −1). ③ The supper, as in C0-31.
+
+### C0-31SN · The Funeral — `chapter · template`
+**Trigger:** chained from C0-30, month 25: his honours were taken back (`malvern_shamed`), and Ysolde comes home from the north. **Scene:** There are no horses, and no bell. A plain box has been set down beside a hole on the north side of the churchyard, and the Chaplain is there, and six men who have been paid. Nobody told the council to come. It has come, and it stands where it can be seen to have come, and not near. Nora is at the front, in her mother's colours. She has brought nothing, and she says nothing. Somebody has laid a sprig of rosemary on the lid, and nobody will say who. Your brother stands at the edge of the grave longer than anybody, for a man who could not abide him. Lady Ysolde has come home for it, eleven days on the road, with a northern cloak over her black. Her husband writes that she may stay as long as she is needed; he is a mild man, she says, and it was a mild letter. A few of the old lord's own people are waiting at the gate with a cart, bareheaded, in case they are let have him.
+
+**Choices:** as C0-31S, and each answer brings Lady Ysolde back to the court (`return_court`).
+
+### C0-31F · The Lament — `chapter · template`
+**Trigger:** behind the funeral, in the same council, where the crown opened its stores in the second gap (`gap_fed`) and did not stop the sermons. **Scene:** On the way back the High Street is too full to ride through. Nobody at court asked Master Corvin Lute for a lament, so he is singing one here, standing on a cooper's block, for nothing. He is Lady Ysolde's bard, and half the realm's, and he is thirty-one and very well dressed, and he knows all of it. Half of the song is about Malvern. The other half is about the second summer, when the doors of the stores stood open, and nobody in the line was asked whose man he was. The street has that half by heart already, which means that he has been singing it for some time. When he sees you he bows without losing the note, and several hundred people turn round to see who it is for, and go on singing.
+
+**Choices:** ① Throw him a purse, and ride on (50 gold; Corvin +6, contentment +2). ② Ask him to sing it at your table (Corvin +10, Ysolde +5, legitimacy +1, the Duke −4).
+
+### C0-31G · The Lament — `chapter · template`
+**Trigger:** as C0-31F, where the people carried the gap themselves with the crown's help (`gap_shared`). **Scene:** On the way back the High Street is too full to ride through. Nobody at court asked Master Corvin Lute for a lament, so he is singing one here, standing on a cooper's block, for nothing. He is Lady Ysolde's bard, and half the realm's, and he is thirty-one and very well dressed, and he knows all of it. Half of the song is about Malvern. The other half is about the second summer, and people who counted their own sacks and carried their own bread. There is one line in it about the crown's corn. It is a fair line. The street sings all the rest to itself. When it comes to that one it turns round and sings it to you, quite politely, and then it turns back.
+
+**Choices:** ① and ② as in C0-31F, with their own words.
+
+### C0-31C · The Lament — `chapter · template`
+**Trigger:** as C0-31F, where the crown shut its stores or stopped the sermons (`gap_shut`, `sermons_stopped`). **Scene:** On the way back the High Street is too full to ride through. Nobody at court asked Master Corvin Lute for a lament, so he is singing one here, standing on a cooper's block, for nothing. He is Lady Ysolde's bard, and half the realm's, and he is thirty-one and very well dressed, and he knows all of it. Half of the song is about Malvern. When he has finished that half he looks at the guard on the corner, and then at you, and he plays the rest without the words. The street knows the words. Nobody sings them. They stand there with their mouths shut, some hundreds of them, until the tune is done. It is the loudest thing that you have heard from this city since they crowned you.
+
+**Choices:** ① Get down, and ask him for the words (Corvin +12, contentment +4, legitimacy −2, the Marshal −4). ② Ride on, and let them stand (Corvin −4, unrest +3). ③ Clear the street (Corvin −15, the Marshal +3, contentment −8, unrest +6).
+
+### C0-31Q · At the Churchyard Gate — `chapter · template`
+**Trigger:** chained from the lament, month 26, where a Spymaster sits in his seat; with none, the king never hears of it. **Scene:** Your Spymaster has taken a month to decide whether to trouble you with this, he says, so you may judge what he thinks of it. After the funeral, when everybody had gone in, the Duke walked as far as the churchyard gate with Princess Nora, and they stood under it and talked. It took about as long as a paternoster, said slowly. Nobody was near enough to hear. The man who saw them says that the Duke did the talking, with his hat in his hand, and that she looked at the road. At the end he offered her his arm, and she did not take it. She did not walk away either. That is all there is. It may be nothing, he says. A man may speak to his niece at a funeral. He has only noticed that it was the first time.
+
+**Choices:** ① Ask her what he wanted (Nora −5, the Spymaster −4). ② Have the two of them watched (300 gold; the Spymaster +4). ③ Leave it (the Spymaster −3).
+
 ---
 
 ## Branch tables
@@ -392,6 +450,19 @@ The endings close the act and not the chain. The next council sits in month 13, 
 | `c0_br_sermons` (C0-25 and its variants) | `unrest>30` **or** `peasant_contentment<35`, **and** `flag=c0_cassian_held` (two rules) | C0-26H, the next month |
 | | `unrest>30` **or** `peasant_contentment<35` (two rules) | C0-26, the next month |
 | | `always` | nothing |
+| `c0_br_funeral` (C0-30) | `flag=malvern_shamed` **and** `flag=c0_betrothal` | C0-31SN, the next month |
+| | `flag=malvern_shamed` | C0-31S |
+| | `flag=nora_told` **and** `flag=c0_betrothal` | C0-31TN |
+| | `flag=nora_told` | C0-31T |
+| | `flag=c0_betrothal` | C0-31N |
+| | `always` | C0-31 |
+| `c0_br_lament` (C0-31 and its variants) | `flag=gap_shut` **or** `flag=sermons_stopped` (two rules) | C0-31C, in the same council |
+| | `flag=gap_fed` | C0-31F, in the same council |
+| | `always` | C0-31G, in the same council |
+| `c0_br_graveside` (the lament) | `seat_filled=spymaster` | C0-31Q, the next month |
+| | `always` | nothing |
+
+C0-30 needs no branch: every answer to C0-25 and its variants schedules it six months on, whether or not a sermon comes in between.
 
 The *iron bond* is the bond of a king who burned the mills: the purse and the stores at the same lines, unrest below 35, and contentment not read at all. The other two figures are read only as whether the valley is quiet.
 
@@ -403,7 +474,7 @@ Repression is checked before the ledger on purpose: burning the mills cannot be 
 
 ## Paths
 
-Walked exhaustively by `tests/kernel/test_chapter_zero.gd`, four times over — with the year's four figures kept and lost, and with the foray's silver seen and not — and both ways where the crowd's line is read: **526,629,600 distinct paths**, every one of the 22 beats of Act I, its eight variants and the 20 entries of Act II reached, every ending reached, no path on which a scene states what that path denies (`docs/design/PROLOGUE_ACTS.md` §3.6), no beat that leads nowhere and no beat that can have every choice gated off.
+Walked exhaustively by `tests/kernel/test_chapter_zero.gd`, four times over — with the year's four figures kept and lost, and with the foray's silver seen and not — and both ways where the crowd's line is read: **35,073,531,360 distinct paths**, every one of the 22 beats of Act I, its eight variants and the 31 entries after them reached, every ending reached, no path on which a scene states what that path denies (`docs/design/PROLOGUE_ACTS.md` §3.6), no beat that leads nowhere and no beat that can have every choice gated off.
 
 ## What the chapter leaves behind
 
@@ -426,7 +497,7 @@ Every flag the chapter sets, and who may read it (`foray_silver_seen` is the war
 | `c0_seed_lent` | C0-07 ① | **read by `c0_br_harvest` and `c0_br_tax`** — the valley was fed through the gap |
 | `c0_charter` / `c0_charter_tithe` | C0-08, C0-08S | **read by `c0_br_ending`, `c0_br_spared` and `c0_br_gap2`** — the Louthton weavers hold a crown charter |
 | `c0_martyr` | C0-08S ③ | **read by `c0_br_gap2`** — a preacher was tried for preaching, whether or not he is still held |
-| `c0_betrothal` / `c0_betrothal_refused` | C0-09 ①② | **the first is read by `c0_br_newyear`** — what was done with the king's cousin |
+| `c0_betrothal` / `c0_betrothal_refused` | C0-09 ①② | **the first is read by `c0_br_newyear` and `c0_br_funeral`** — what was done with the king's cousin |
 | `c0_ysolde_betrayed` | C0-09 ①, where `c0_ysolde_told` is set | she told the king about her dowry, and he sent her north for a coffer |
 | `c0_smuggling_cut` | C0-09 ③ | the northern grain road is closed |
 | `c0_ledger_shown` | C0-10 ③, C0-12 ①, C0-12P ① | **read by `c0_br_reckoning` and `c0_br_ending`** — the book was read out |
@@ -439,7 +510,8 @@ Every flag the chapter sets, and who may read it (`foray_silver_seen` is the war
 | `knife_traced` | C0-20K, C0-20KC | the king holds the proof that the Chancellor paid for the knife |
 | `chancellor_held` | C0-20K ①, C0-20KC | Aldwin Reeve is in the crown's cells |
 | `nora_west` / `nora_heir` / `nora_ranks` | C0-22 ①②③ | what the king gave his daughter: the west when they come, the place beside his, or the command she had |
-| `gap_fed` / `gap_shared` / `gap_shut` | C0-25 and its variants ①②③ | what the king made of the second gap: the crown fed them, let them feed themselves with its help, or stopped it (C0-25M's two last answers are one, by the law). C0-38 may read them |
-| `sermons_stopped` | C0-26 ①, C0-26H ① | the sermons were ended by arrests |
+| `gap_fed` / `gap_shared` / `gap_shut` | C0-25 and its variants ①②③ | what the king made of the second gap: the crown fed them, let them feed themselves with its help, or stopped it (C0-25M's two last answers are one, by the law). **The first and the last are read by `c0_br_lament`**; C0-38 may read them |
+| `sermons_stopped` | C0-26 ①, C0-26H ① | **read by `c0_br_lament`** — the sermons were ended by arrests |
 | `church_bread` | C0-26 ②, C0-26H ② | the Church was endowed, and gives bread in the market towns |
 | `prophet_debated` / `prophet_grievance` | C0-26 ③④, C0-26H ③④ (and EV-10, in an older save) | the king answered the sermon himself, or nobody answered it |
+| `nora_told` / `malvern_secret_buried` / `malvern_shamed` | C0-30 ①②③ | **the first and the last are read by `c0_br_funeral`** — who learned how Elene O-kala died: Nora from her father, nobody, or the whole court. C0-33 reads the second |

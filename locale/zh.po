@@ -1942,6 +1942,99 @@ msgstr "没有人拦他们。到了月底，每个集镇上都有了念的人，
 msgid "council.template.event_c0_26h_take_readers.any.0.text"
 msgstr "一个星期之内，四个镇上抓了十九个人，个个手里提着自己的鞋。牢房当初可不是为这么多人造的。到了下一个集日，台阶空着，满广场的人站在那里，望着它。"
 
+msgid "council.template.event_c0_30_bury_it.any.0.text"
+msgstr "你合上他的眼睛，然后关上窗。神父问他最后有没有说什么，你告诉他，他说起了王室。这是实话。那一夜你没有睡，第二夜也没睡多久。"
+
+msgid "council.template.event_c0_30_read_it_out.any.0.text"
+msgstr "不到正午就宣读了，就在当年他把王冠戴到你头上的那级台阶上。Nora 站在最后面，一动不动。王后坐着，两只手搭在椅子扶手上，听人说出她的身价。传令官念完了，没有人看他，也没有人看她们两个。他们看着你，你看得出来，他们正在盘算，一个国王可以多久不知道一件事。"
+
+msgid "council.template.event_c0_30_tell_nora.any.0.text"
+msgstr "她站着听完了全部。她问王后知不知道，你说不知道，只有在这时，她的脸色变了一下。然后她问，你知不知道。她相信了你，你觉得。她说，葬礼她会来的。总该有一个人在场，知道埋下去的是什么。"
+
+msgid "council.template.event_c0_31_speak.any.0.text"
+msgstr "你说，他遇见了一个对数字一窍不通的王子，教会了他四个。说出口来，也没有多少，后排的老妇人却听哭了。有一件事你没有说。没有人问你那是什么。"
+
+msgid "council.template.event_c0_31_supper.any.0.text"
+msgstr "你把他留下的事摆在桌上，就摆在菜盘之间，等到上奶酪的时候，已经分完了。元帅接过领主之间的争执，总管接过信件，宫廷神父接过十一名老仆，在这之前，没有人知道他一直养着他们。你右手边的那把椅子没有人坐。他们都注意到了。"
+
+msgid "council.template.event_c0_31_tomas.any.0.text"
+msgstr "他说得很好。他一向说得很好。他说，Malvern 是一个懂得王冠价钱的人，说到这里他停了一下，看了看那口棺木，你的好几位领主点了点头。走出教堂墓地的时候，你看见有多少人走在他身边。"
+
+msgid "council.template.event_c0_31c_ask_words.any.0.text"
+msgstr "他可以拒绝，你看着他在考虑。然后他说了。他没有唱。一共八句，他当着你的面说出来，声音里没有一点调子。没有人喝彩。可是等你重新上马，他们给你让出了一条路，而这条路比需要的要宽一些。"
+
+msgid "council.template.event_c0_31c_clear_street.any.0.text"
+msgstr "卫兵花了一刻钟。箍桶匠希望有人赔他的木墩。到了礼拜日，这首歌多了四段新词，Corvin 逢人便发誓说，没有一段是他写的。"
+
+msgid "council.template.event_c0_31c_ride_on.any.0.text"
+msgstr "他们让你过去了。没有人喊叫，也没有人摘下帽子。你走到城堡大门口的时候，身后曲子又响了起来，这一次有词。"
+
+msgid "council.template.event_c0_31f_purse.any.0.text"
+msgstr "他用帽子接住，韵脚一个没漏。然后，因为整条街都看见他接了，他把钱给了离得最近的一个孩子，在场的人里，只有这孩子说不出话来。"
+
+msgid "council.template.event_c0_31f_table.any.0.text"
+msgstr "当晚他在大厅里唱了这首歌，粮仓那一半也没有省去，一边唱，一边看着领主们坐的那一头。有几位在打拍子。你的兄长说，调子很好听，又问是谁付的钱。"
+
+msgid "council.template.event_c0_31g_purse.any.0.text"
+msgstr "他在手里掂了掂。王室也出了一份，他对整条街说，最好有人把它记下来。这是当天最响亮的一阵笑声，他等大家笑够了，才接着往下唱。"
+
+msgid "council.template.event_c0_31g_table.any.0.text"
+msgstr "当晚他在大厅里唱了这首歌，一句也没有省。唱到王室的粮食那一句，他转向你，就像街上的人那样，于是满桌的人也都转向你。那一句相当短。"
+
+msgid "council.template.event_c0_31n_speak.any.0.text"
+msgstr "你说，他遇见了一个对数字一窍不通的王子，教会了他四个。说出口来，也没有多少，后排的老妇人却听哭了。有一件事你没有说。没有人问你那是什么。"
+
+msgid "council.template.event_c0_31n_supper.any.0.text"
+msgstr "你把他留下的事摆在桌上，就摆在菜盘之间，等到上奶酪的时候，已经分完了。元帅接过领主之间的争执，总管接过信件，宫廷神父接过十一名老仆，在这之前，没有人知道他一直养着他们。你右手边的那把椅子没有人坐。他们都注意到了。"
+
+msgid "council.template.event_c0_31n_tomas.any.0.text"
+msgstr "他说得很好。他一向说得很好。他说，Malvern 是一个懂得王冠价钱的人，说到这里他停了一下，看了看那口棺木，你的好几位领主点了点头。走出教堂墓地的时候，你看见有多少人走在他身边。"
+
+msgid "council.template.event_c0_31q_ask_her.any.0.text"
+msgstr "她马上就告诉了你，而这更糟。他说，他为她母亲的事感到难过。她告诉你，宫里对她说过这话的人并不多。然后她问你，是哪一个掘墓人看见的。"
+
+msgid "council.template.event_c0_31q_leave_it.any.0.text"
+msgstr "他鞠了一躬，把纸折好，放回外衣里面。他没有把它丢进火里。他是有意让你注意到的，而你注意到了。"
+
+msgid "council.template.event_c0_31q_watch.any.0.text"
+msgstr "花了三百枚金币，在公爵的马厩里安插了一个人，另一个人则跟着公主，她在哪里就在哪里。他们每周送来一份报告。到目前为止，写的都是马。"
+
+msgid "council.template.event_c0_31s_send_home.any.0.text"
+msgstr "他们把车赶来了，却没有指望真能用上。他家族里的几个年轻人走在车旁，帽子都戴在头上。走到路拐弯的地方，其中一个摘下了帽子，隔得太远，你看不出那是为了你们当中的哪一个。"
+
+msgid "council.template.event_c0_31s_stay.any.0.text"
+msgstr "花了将近一个钟头。那六个人从来没有在国王眼前干过这个活，所以干得格外整齐。等你抬起头来，议会的人已经进去了，Nora 还没有。"
+
+msgid "council.template.event_c0_31s_supper.any.0.text"
+msgstr "你把他留下的事摆在桌上，就摆在菜盘之间，等到上奶酪的时候，已经分完了。元帅接过领主之间的争执，总管接过信件，宫廷神父接过十一名老仆，在这之前，没有人知道他一直养着他们。你右手边的那把椅子没有人坐。他们都注意到了。"
+
+msgid "council.template.event_c0_31sn_send_home.any.0.text"
+msgstr "他们把车赶来了，却没有指望真能用上。他家族里的几个年轻人走在车旁，帽子都戴在头上。走到路拐弯的地方，其中一个摘下了帽子，隔得太远，你看不出那是为了你们当中的哪一个。"
+
+msgid "council.template.event_c0_31sn_stay.any.0.text"
+msgstr "花了将近一个钟头。那六个人从来没有在国王眼前干过这个活，所以干得格外整齐。等你抬起头来，议会的人已经进去了，Nora 还没有。"
+
+msgid "council.template.event_c0_31sn_supper.any.0.text"
+msgstr "你把他留下的事摆在桌上，就摆在菜盘之间，等到上奶酪的时候，已经分完了。元帅接过领主之间的争执，总管接过信件，宫廷神父接过十一名老仆，在这之前，没有人知道他一直养着他们。你右手边的那把椅子没有人坐。他们都注意到了。"
+
+msgid "council.template.event_c0_31t_speak.any.0.text"
+msgstr "你说，他遇见了一个对数字一窍不通的王子，教会了他四个。说出口来，也没有多少，后排的老妇人却听哭了。有一件事你没有说。Nora 就在你身旁，她听出了你没有说。"
+
+msgid "council.template.event_c0_31t_supper.any.0.text"
+msgstr "你把他留下的事摆在桌上，就摆在菜盘之间，等到上奶酪的时候，已经分完了。元帅接过领主之间的争执，总管接过信件，宫廷神父接过十一名老仆，在这之前，没有人知道他一直养着他们。你右手边的那把椅子没有人坐。他们都注意到了。"
+
+msgid "council.template.event_c0_31t_tomas.any.0.text"
+msgstr "他说得很好。他一向说得很好。他说，Malvern 是一个懂得王冠价钱的人，说到这里他停了一下，看了看那口棺木，你的好几位领主点了点头。走出教堂墓地的时候，你看见有多少人走在他身边。"
+
+msgid "council.template.event_c0_31tn_speak.any.0.text"
+msgstr "你说，他遇见了一个对数字一窍不通的王子，教会了他四个。说出口来，也没有多少，后排的老妇人却听哭了。有一件事你没有说。Nora 就在你身旁，她听出了你没有说。"
+
+msgid "council.template.event_c0_31tn_supper.any.0.text"
+msgstr "你把他留下的事摆在桌上，就摆在菜盘之间，等到上奶酪的时候，已经分完了。元帅接过领主之间的争执，总管接过信件，宫廷神父接过十一名老仆，在这之前，没有人知道他一直养着他们。你右手边的那把椅子没有人坐。他们都注意到了。"
+
+msgid "council.template.event_c0_31tn_tomas.any.0.text"
+msgstr "他说得很好。他一向说得很好。他说，Malvern 是一个懂得王冠价钱的人，说到这里他停了一下，看了看那口棺木，你的好几位领主点了点头。走出教堂墓地的时候，你看见有多少人走在他身边。"
+
 msgid "council.template.event_ev_01_accept.any.0.text"
 msgstr "你道谢收下。大厅里某个地方，有人认定你是谦和之人。"
 
@@ -4904,6 +4997,483 @@ msgstr "一个酿酒的妇人因为念出声来而被抓"
 
 msgid "data.chapter_choice.c0_26h.take_readers.label"
 msgstr "谁走上那几级台阶，就抓谁"
+
+msgid "data.chapter_choice.c0_30.bury_it.effects.2"
+msgstr "老人死后，他一直睡不好"
+
+msgid "data.chapter_choice.c0_30.bury_it.effects.3"
+msgstr "问起老人说了什么，只听到了一半"
+
+msgid "data.chapter_choice.c0_30.bury_it.effects.4"
+msgstr "年老，久病"
+
+msgid "data.chapter_choice.c0_30.bury_it.label"
+msgstr "关上窗，让他把这件事带走"
+
+msgid "data.chapter_choice.c0_30.read_it_out.effects.10"
+msgstr "母亲之死在全宫廷面前宣读"
+
+msgid "data.chapter_choice.c0_30.read_it_out.effects.11"
+msgstr "在全宫廷面前得知这门婚事的代价"
+
+msgid "data.chapter_choice.c0_30.read_it_out.effects.12"
+msgstr "他家族的名字在大厅里被当众宣读"
+
+msgid "data.chapter_choice.c0_30.read_it_out.effects.13"
+msgstr "年老，久病"
+
+msgid "data.chapter_choice.c0_30.read_it_out.effects.9"
+msgstr "王冠是用一位王后的死换来的，整个大厅都听见了"
+
+msgid "data.chapter_choice.c0_30.read_it_out.label"
+msgstr "在大厅里当众宣读，收回他的荣衔"
+
+msgid "data.chapter_choice.c0_30.tell_nora.effects.3"
+msgstr "父亲亲口对她说了实话"
+
+msgid "data.chapter_choice.c0_30.tell_nora.effects.4"
+msgstr "她的母亲是为他的王冠付出的代价"
+
+msgid "data.chapter_choice.c0_30.tell_nora.effects.5"
+msgstr "王后从不知道这门婚事是用什么换来的"
+
+msgid "data.chapter_choice.c0_30.tell_nora.effects.6"
+msgstr "年老，久病"
+
+msgid "data.chapter_choice.c0_30.tell_nora.label"
+msgstr "赶在别人之前，告诉 Nora"
+
+msgid "data.chapter_choice.c0_31.speak.effects.0"
+msgstr "国王为给他加冕的人致辞"
+
+msgid "data.chapter_choice.c0_31.speak.effects.1"
+msgstr "国王亲自为老勋爵致辞"
+
+msgid "data.chapter_choice.c0_31.speak.effects.2"
+msgstr "害他失去王冠的人，在墓前受到称颂"
+
+msgid "data.chapter_choice.c0_31.speak.label"
+msgstr "亲自为他说几句"
+
+msgid "data.chapter_choice.c0_31.supper.effects.0"
+msgstr "议会的丧宴"
+
+msgid "data.chapter_choice.c0_31.supper.effects.1"
+msgstr "接手调解领主之间的争执"
+
+msgid "data.chapter_choice.c0_31.supper.effects.2"
+msgstr "接手回复老人的信件"
+
+msgid "data.chapter_choice.c0_31.supper.effects.3"
+msgstr "接手照料老人供养的人"
+
+msgid "data.chapter_choice.c0_31.supper.effects.4"
+msgstr "接手老人的通信人"
+
+msgid "data.chapter_choice.c0_31.supper.effects.5"
+msgstr "老人留下的事都分了，没有一件问过他"
+
+msgid "data.chapter_choice.c0_31.supper.label"
+msgstr "带议会去用晚餐，把他留下的事分给众人"
+
+msgid "data.chapter_choice.c0_31.tomas.effects.0"
+msgstr "受邀在全宫廷面前代表家族致辞"
+
+msgid "data.chapter_choice.c0_31.tomas.effects.1"
+msgstr "让公爵为那个挡住他王位的人致辞"
+
+msgid "data.chapter_choice.c0_31.tomas.effects.2"
+msgstr "让老勋爵的对头为他致辞"
+
+msgid "data.chapter_choice.c0_31.tomas.effects.3"
+msgstr "本该由国王说的话，由公爵说了"
+
+msgid "data.chapter_choice.c0_31.tomas.label"
+msgstr "请你的兄长来说几句"
+
+msgid "data.chapter_choice.c0_31c.ask_words.effects.0"
+msgstr "歌里唱到的人亲自来问他词"
+
+msgid "data.chapter_choice.c0_31c.ask_words.effects.1"
+msgstr "国王下马，问了歌词"
+
+msgid "data.chapter_choice.c0_31c.ask_words.effects.2"
+msgstr "国王在高街上被人当面数说"
+
+msgid "data.chapter_choice.c0_31c.ask_words.effects.3"
+msgstr "国王徒步站在那样的人群里"
+
+msgid "data.chapter_choice.c0_31c.ask_words.label"
+msgstr "下马，请他把词说给你听"
+
+msgid "data.chapter_choice.c0_31c.clear_street.effects.0"
+msgstr "被卫兵从箍桶匠的木墩上拽下来"
+
+msgid "data.chapter_choice.c0_31c.clear_street.effects.1"
+msgstr "街道清空了"
+
+msgid "data.chapter_choice.c0_31c.clear_street.effects.2"
+msgstr "卫兵把一首挽歌从高街上赶走"
+
+msgid "data.chapter_choice.c0_31c.clear_street.effects.3"
+msgstr "卫兵把一首挽歌从高街上赶走"
+
+msgid "data.chapter_choice.c0_31c.clear_street.label"
+msgstr "清空街道"
+
+msgid "data.chapter_choice.c0_31c.ride_on.effects.0"
+msgstr "国王听了曲子，骑马走了"
+
+msgid "data.chapter_choice.c0_31c.ride_on.effects.1"
+msgstr "国王从沉默中骑马穿过"
+
+msgid "data.chapter_choice.c0_31c.ride_on.label"
+msgstr "继续赶路，让他们站着"
+
+msgid "data.chapter_choice.c0_31f.purse.effects.0"
+msgstr "给挽歌的一袋赏钱"
+
+msgid "data.chapter_choice.c0_31f.purse.effects.1"
+msgstr "国王亲手给的赏钱"
+
+msgid "data.chapter_choice.c0_31f.purse.effects.2"
+msgstr "国王停下来听了这首歌"
+
+msgid "data.chapter_choice.c0_31f.purse.label"
+msgstr "抛给他一袋钱，继续赶路"
+
+msgid "data.chapter_choice.c0_31f.table.effects.0"
+msgstr "受邀在国王的餐桌前演唱"
+
+msgid "data.chapter_choice.c0_31f.table.effects.1"
+msgstr "她的诗人在国王的餐桌前演唱"
+
+msgid "data.chapter_choice.c0_31f.table.effects.2"
+msgstr "街头的歌在国王的大厅里唱响"
+
+msgid "data.chapter_choice.c0_31f.table.effects.3"
+msgstr "隔着餐桌，对他唱敞开的粮仓"
+
+msgid "data.chapter_choice.c0_31f.table.label"
+msgstr "请他到你的餐桌前来唱"
+
+msgid "data.chapter_choice.c0_31g.purse.effects.0"
+msgstr "给挽歌的一袋赏钱"
+
+msgid "data.chapter_choice.c0_31g.purse.effects.1"
+msgstr "国王亲手给的赏钱"
+
+msgid "data.chapter_choice.c0_31g.purse.effects.2"
+msgstr "国王停下来听了这首歌"
+
+msgid "data.chapter_choice.c0_31g.purse.label"
+msgstr "抛给他一袋钱，继续赶路"
+
+msgid "data.chapter_choice.c0_31g.table.effects.0"
+msgstr "受邀在国王的餐桌前演唱"
+
+msgid "data.chapter_choice.c0_31g.table.effects.1"
+msgstr "她的诗人在国王的餐桌前演唱"
+
+msgid "data.chapter_choice.c0_31g.table.effects.2"
+msgstr "街头的歌在国王的大厅里唱响"
+
+msgid "data.chapter_choice.c0_31g.table.effects.3"
+msgstr "隔着餐桌，对他唱自己养活自己的百姓"
+
+msgid "data.chapter_choice.c0_31g.table.label"
+msgstr "请他到你的餐桌前来唱"
+
+msgid "data.chapter_choice.c0_31n.speak.effects.0"
+msgstr "国王为给他加冕的人致辞"
+
+msgid "data.chapter_choice.c0_31n.speak.effects.1"
+msgstr "国王亲自为老勋爵致辞"
+
+msgid "data.chapter_choice.c0_31n.speak.effects.2"
+msgstr "害他失去王冠的人，在墓前受到称颂"
+
+msgid "data.chapter_choice.c0_31n.speak.effects.3"
+msgstr "回来参加葬礼，并受邀留下"
+
+msgid "data.chapter_choice.c0_31n.speak.label"
+msgstr "亲自为他说几句"
+
+msgid "data.chapter_choice.c0_31n.supper.effects.0"
+msgstr "议会的丧宴"
+
+msgid "data.chapter_choice.c0_31n.supper.effects.1"
+msgstr "接手调解领主之间的争执"
+
+msgid "data.chapter_choice.c0_31n.supper.effects.2"
+msgstr "接手回复老人的信件"
+
+msgid "data.chapter_choice.c0_31n.supper.effects.3"
+msgstr "接手照料老人供养的人"
+
+msgid "data.chapter_choice.c0_31n.supper.effects.4"
+msgstr "接手老人的通信人"
+
+msgid "data.chapter_choice.c0_31n.supper.effects.5"
+msgstr "老人留下的事都分了，没有一件问过他"
+
+msgid "data.chapter_choice.c0_31n.supper.effects.6"
+msgstr "回来参加葬礼，并受邀留下"
+
+msgid "data.chapter_choice.c0_31n.supper.label"
+msgstr "带议会去用晚餐，把他留下的事分给众人"
+
+msgid "data.chapter_choice.c0_31n.tomas.effects.0"
+msgstr "受邀在全宫廷面前代表家族致辞"
+
+msgid "data.chapter_choice.c0_31n.tomas.effects.1"
+msgstr "让公爵为那个挡住他王位的人致辞"
+
+msgid "data.chapter_choice.c0_31n.tomas.effects.2"
+msgstr "让老勋爵的对头为他致辞"
+
+msgid "data.chapter_choice.c0_31n.tomas.effects.3"
+msgstr "本该由国王说的话，由公爵说了"
+
+msgid "data.chapter_choice.c0_31n.tomas.effects.4"
+msgstr "回来参加葬礼，并受邀留下"
+
+msgid "data.chapter_choice.c0_31n.tomas.label"
+msgstr "请你的兄长来说几句"
+
+msgid "data.chapter_choice.c0_31q.ask_her.effects.0"
+msgstr "父亲派人在墓边监视她"
+
+msgid "data.chapter_choice.c0_31q.ask_her.effects.1"
+msgstr "他的人暴露了"
+
+msgid "data.chapter_choice.c0_31q.ask_her.label"
+msgstr "问她，他想要什么"
+
+msgid "data.chapter_choice.c0_31q.leave_it.effects.0"
+msgstr "送来的报告又被收了回去"
+
+msgid "data.chapter_choice.c0_31q.leave_it.label"
+msgstr "伯父同侄女说几句话，也是常事"
+
+msgid "data.chapter_choice.c0_31q.watch.effects.0"
+msgstr "监视公爵和公主"
+
+msgid "data.chapter_choice.c0_31q.watch.effects.1"
+msgstr "有人拿出金币支持他的直觉"
+
+msgid "data.chapter_choice.c0_31q.watch.label"
+msgstr "派人盯住他们两个"
+
+msgid "data.chapter_choice.c0_31s.send_home.effects.0"
+msgstr "老勋爵被交还给他的家族"
+
+msgid "data.chapter_choice.c0_31s.send_home.effects.1"
+msgstr "他竟然获准回家了"
+
+msgid "data.chapter_choice.c0_31s.send_home.effects.2"
+msgstr "在大厅里宣读的判决，到了门口就打了折扣"
+
+msgid "data.chapter_choice.c0_31s.send_home.label"
+msgstr "让他自己的人带他回家"
+
+msgid "data.chapter_choice.c0_31s.stay.effects.0"
+msgstr "国王一直留到坟填好"
+
+msgid "data.chapter_choice.c0_31s.stay.effects.1"
+msgstr "国王一直留到坟填好"
+
+msgid "data.chapter_choice.c0_31s.stay.effects.2"
+msgstr "她的父亲在那座坟前站到了最后"
+
+msgid "data.chapter_choice.c0_31s.stay.label"
+msgstr "留到坟填好为止"
+
+msgid "data.chapter_choice.c0_31s.supper.effects.0"
+msgstr "议会的丧宴"
+
+msgid "data.chapter_choice.c0_31s.supper.effects.1"
+msgstr "接手调解领主之间的争执"
+
+msgid "data.chapter_choice.c0_31s.supper.effects.2"
+msgstr "接手回复老人的信件"
+
+msgid "data.chapter_choice.c0_31s.supper.effects.3"
+msgstr "接手照料老人供养的人"
+
+msgid "data.chapter_choice.c0_31s.supper.effects.4"
+msgstr "接手老人的通信人"
+
+msgid "data.chapter_choice.c0_31s.supper.effects.5"
+msgstr "老人留下的事都分了，没有一件问过他"
+
+msgid "data.chapter_choice.c0_31s.supper.label"
+msgstr "带议会去用晚餐，把他留下的事分给众人"
+
+msgid "data.chapter_choice.c0_31sn.send_home.effects.0"
+msgstr "老勋爵被交还给他的家族"
+
+msgid "data.chapter_choice.c0_31sn.send_home.effects.1"
+msgstr "他竟然获准回家了"
+
+msgid "data.chapter_choice.c0_31sn.send_home.effects.2"
+msgstr "在大厅里宣读的判决，到了门口就打了折扣"
+
+msgid "data.chapter_choice.c0_31sn.send_home.effects.3"
+msgstr "回来参加葬礼，并受邀留下"
+
+msgid "data.chapter_choice.c0_31sn.send_home.label"
+msgstr "让他自己的人带他回家"
+
+msgid "data.chapter_choice.c0_31sn.stay.effects.0"
+msgstr "国王一直留到坟填好"
+
+msgid "data.chapter_choice.c0_31sn.stay.effects.1"
+msgstr "国王一直留到坟填好"
+
+msgid "data.chapter_choice.c0_31sn.stay.effects.2"
+msgstr "她的父亲在那座坟前站到了最后"
+
+msgid "data.chapter_choice.c0_31sn.stay.effects.3"
+msgstr "回来参加葬礼，并受邀留下"
+
+msgid "data.chapter_choice.c0_31sn.stay.label"
+msgstr "留到坟填好为止"
+
+msgid "data.chapter_choice.c0_31sn.supper.effects.0"
+msgstr "议会的丧宴"
+
+msgid "data.chapter_choice.c0_31sn.supper.effects.1"
+msgstr "接手调解领主之间的争执"
+
+msgid "data.chapter_choice.c0_31sn.supper.effects.2"
+msgstr "接手回复老人的信件"
+
+msgid "data.chapter_choice.c0_31sn.supper.effects.3"
+msgstr "接手照料老人供养的人"
+
+msgid "data.chapter_choice.c0_31sn.supper.effects.4"
+msgstr "接手老人的通信人"
+
+msgid "data.chapter_choice.c0_31sn.supper.effects.5"
+msgstr "老人留下的事都分了，没有一件问过他"
+
+msgid "data.chapter_choice.c0_31sn.supper.effects.6"
+msgstr "回来参加葬礼，并受邀留下"
+
+msgid "data.chapter_choice.c0_31sn.supper.label"
+msgstr "带议会去用晚餐，把他留下的事分给众人"
+
+msgid "data.chapter_choice.c0_31t.speak.effects.0"
+msgstr "国王为给他加冕的人致辞"
+
+msgid "data.chapter_choice.c0_31t.speak.effects.1"
+msgstr "国王亲自为老勋爵致辞"
+
+msgid "data.chapter_choice.c0_31t.speak.effects.2"
+msgstr "害他失去王冠的人，在墓前受到称颂"
+
+msgid "data.chapter_choice.c0_31t.speak.effects.3"
+msgstr "致辞里没有提她母亲的死"
+
+msgid "data.chapter_choice.c0_31t.speak.label"
+msgstr "亲自为他说几句"
+
+msgid "data.chapter_choice.c0_31t.supper.effects.0"
+msgstr "议会的丧宴"
+
+msgid "data.chapter_choice.c0_31t.supper.effects.1"
+msgstr "接手调解领主之间的争执"
+
+msgid "data.chapter_choice.c0_31t.supper.effects.2"
+msgstr "接手回复老人的信件"
+
+msgid "data.chapter_choice.c0_31t.supper.effects.3"
+msgstr "接手照料老人供养的人"
+
+msgid "data.chapter_choice.c0_31t.supper.effects.4"
+msgstr "接手老人的通信人"
+
+msgid "data.chapter_choice.c0_31t.supper.effects.5"
+msgstr "老人留下的事都分了，没有一件问过他"
+
+msgid "data.chapter_choice.c0_31t.supper.label"
+msgstr "带议会去用晚餐，把他留下的事分给众人"
+
+msgid "data.chapter_choice.c0_31t.tomas.effects.0"
+msgstr "受邀在全宫廷面前代表家族致辞"
+
+msgid "data.chapter_choice.c0_31t.tomas.effects.1"
+msgstr "让公爵为那个挡住他王位的人致辞"
+
+msgid "data.chapter_choice.c0_31t.tomas.effects.2"
+msgstr "让老勋爵的对头为他致辞"
+
+msgid "data.chapter_choice.c0_31t.tomas.effects.3"
+msgstr "本该由国王说的话，由公爵说了"
+
+msgid "data.chapter_choice.c0_31t.tomas.label"
+msgstr "请你的兄长来说几句"
+
+msgid "data.chapter_choice.c0_31tn.speak.effects.0"
+msgstr "国王为给他加冕的人致辞"
+
+msgid "data.chapter_choice.c0_31tn.speak.effects.1"
+msgstr "国王亲自为老勋爵致辞"
+
+msgid "data.chapter_choice.c0_31tn.speak.effects.2"
+msgstr "害他失去王冠的人，在墓前受到称颂"
+
+msgid "data.chapter_choice.c0_31tn.speak.effects.3"
+msgstr "致辞里没有提她母亲的死"
+
+msgid "data.chapter_choice.c0_31tn.speak.effects.4"
+msgstr "回来参加葬礼，并受邀留下"
+
+msgid "data.chapter_choice.c0_31tn.speak.label"
+msgstr "亲自为他说几句"
+
+msgid "data.chapter_choice.c0_31tn.supper.effects.0"
+msgstr "议会的丧宴"
+
+msgid "data.chapter_choice.c0_31tn.supper.effects.1"
+msgstr "接手调解领主之间的争执"
+
+msgid "data.chapter_choice.c0_31tn.supper.effects.2"
+msgstr "接手回复老人的信件"
+
+msgid "data.chapter_choice.c0_31tn.supper.effects.3"
+msgstr "接手照料老人供养的人"
+
+msgid "data.chapter_choice.c0_31tn.supper.effects.4"
+msgstr "接手老人的通信人"
+
+msgid "data.chapter_choice.c0_31tn.supper.effects.5"
+msgstr "老人留下的事都分了，没有一件问过他"
+
+msgid "data.chapter_choice.c0_31tn.supper.effects.6"
+msgstr "回来参加葬礼，并受邀留下"
+
+msgid "data.chapter_choice.c0_31tn.supper.label"
+msgstr "带议会去用晚餐，把他留下的事分给众人"
+
+msgid "data.chapter_choice.c0_31tn.tomas.effects.0"
+msgstr "受邀在全宫廷面前代表家族致辞"
+
+msgid "data.chapter_choice.c0_31tn.tomas.effects.1"
+msgstr "让公爵为那个挡住他王位的人致辞"
+
+msgid "data.chapter_choice.c0_31tn.tomas.effects.2"
+msgstr "让老勋爵的对头为他致辞"
+
+msgid "data.chapter_choice.c0_31tn.tomas.effects.3"
+msgstr "本该由国王说的话，由公爵说了"
+
+msgid "data.chapter_choice.c0_31tn.tomas.effects.4"
+msgstr "回来参加葬礼，并受邀留下"
+
+msgid "data.chapter_choice.c0_31tn.tomas.label"
+msgstr "请你的兄长来说几句"
 
 msgid "data.chapter_choice.war_01.blame.effects.0"
 msgstr "因城镇陷落在议会面前受责"

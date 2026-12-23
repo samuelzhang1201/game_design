@@ -122,3 +122,22 @@ func test_pre_feature_save_loads_with_empty_knowledge() -> void:
 	var restored := GameState.from_dict(d)
 	assert_not_null(restored, "old saves are not refused")
 	assert_eq(restored.knowledge.size(), 0)
+
+## A save from before a row of data/intel/facts.csv is given that fact as a new
+## reign holds it, whichever row it is.
+func test_a_save_without_a_fact_is_given_it() -> void:
+	for row: Dictionary in data.facts:
+		var code := String(row["fact_code"])
+		var old := GameState.from_dict(state.to_dict())
+		old.knowledge.erase(code)
+		KnowledgeBase.ensure(data, old)
+		assert_eq(old.knowledge, state.knowledge, code)
+
+## What the reign has learned, been caught out in or made up since stays as it is.
+func test_the_facts_a_save_holds_are_left_alone() -> void:
+	KnowledgeBase.learn(state, "you", "fact_raider_muster", 85.0)
+	KnowledgeBase.unlearn(state, "char_marshal", "fact_raider_muster")
+	KnowledgeBase.add_fact(state, "claim_test", {"text": "The granaries are full.", "truth": false})
+	var before := state.knowledge.duplicate(true)
+	KnowledgeBase.ensure(data, state)
+	assert_eq(state.knowledge, before)

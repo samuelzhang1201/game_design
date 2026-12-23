@@ -253,6 +253,33 @@ static func _apply_transition(repo: DataRepository, state: GameState, event_id: 
 		lines.append(line)
 	return _record(state, event_id, request, {"status": "applied", "population": lines, "changes": changes.duplicate(true)})
 
+## The death, off the field, of `person`, wherever a roster holds him as a named
+## place (fit, wounded or captured): that place is dead, the province he came
+## from counts one fewer, a command he held falls vacant, and whoever held him
+## captive holds nobody (PrisonerSystem.close_dead). {} for a person no roster
+## holds.
+static func person_died(repo: DataRepository, state: GameState, person: String, reason: Variant) -> Dictionary:
+	var ids := state.military_cohorts.keys()
+	ids.sort()
+	for id: String in ids:
+		var cohort: MilitaryCohort = state.military_cohorts[id]
+		if cohort.person_id != person:
+			continue
+		for from: String in ["fit", "wounded", "captured_current"]:
+			if cohort.count_of(from) > 0:
+				var result := transition(repo, state, "died:" + person, [{"cohort_id": id, "from": from, "to": "dead", "count": 1}], reason)
+				if not result.has("error"):
+					PrisonerSystem.close_dead(state, reason)
+				return result
+	return {}
+
+## Whether `person` is dead: of age or illness (Character.is_dead), or on the
+## field, where only the place on the roster records it.
+static func is_dead(state: GameState, person: String) -> bool:
+	var c: Character = state.characters.get(person)
+	return c != null and (c.is_dead() or MilitaryIndex.cohorts_of(state, person).any(
+		func(id: String) -> bool: return state.military_cohorts[id].dead > 0))
+
 static func assign_commander(repo: DataRepository, state: GameState, code: String, character_id: String, reason: Variant) -> Dictionary:
 	return Commanders.assign(repo, state, code, character_id, reason)
 

@@ -215,13 +215,29 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				# A person already gone stays gone: no second result.
 				var gone := _resolve(p[1], state)
 				if gone != "" and not Character.LEFT_COURT in state.characters[gone].flags:
-					var c: Character = state.characters[gone]
-					var left: String = c.seat
-					c.flags.append(Character.LEFT_COURT)
-					if String(state.council.get(left, "")) == gone:
-						state.council.erase(left)
-					c.seat = ""
-					results.append({"kind": "leave_court", "character_id": gone, "seat": left, "reason": why})
+					results.append({"kind": "leave_court", "character_id": gone, "seat": __vacate(state, gone), "reason": why})
+			"return_court":
+				# return_court:<who>:<reason> — the way back from `leave_court`: the
+				# court finds the person again. The seat they held stays as it is.
+				# One who never left, or is dead, gives no result.
+				var back := _resolve(p[1], state)
+				if back != "" and Character.LEFT_COURT in state.characters[back].flags and not MilitaryRoster.is_dead(state, back):
+					state.characters[back].flags.erase(Character.LEFT_COURT)
+					results.append({"kind": "return_court", "character_id": back, "reason": why})
+			"die":
+				# die:<who>:<reason> — a death of age or illness, not of battle: the
+				# person goes from the court (as `leave_court`) and their health is
+				# gone. A commander's place in his regiment is a death on its roster,
+				# and the command falls vacant (MilitaryRoster.person_died). No house
+				# holds it against the crown. It happens once.
+				var late := _resolve(p[1], state)
+				if late != "" and not MilitaryRoster.is_dead(state, late):
+					var d: Character = state.characters[late]
+					d.change_attribute("health", -int(d.attributes.get("health", 0)), why, state.tick)
+					var post := MilitaryRoster.person_died(data, state, late, why)
+					if post.has("error"):
+						push_error("EventEffects: %s" % [post["error"]])
+					results.append({"kind": "die", "character_id": late, "seat": __vacate(state, late), "reason": why})
 			"promise":
 				var id2 := _resolve(p[1], state)
 				if id2 != "":
@@ -255,7 +271,7 @@ static func __answer_loan(data: DataRepository, state: GameState, loan: Dictiona
 ## The part of an op that is its reason, by the op's name (tools/data_words.py
 ## mirrors the same part).
 const REASON_AT := {"metric": 3, "gold": 2, "law": 3, "world": 3, "attribute": 4, "opinion": 3,
-	"rel": 4, "leave_court": 2, "harvest_works": 1}
+	"rel": 4, "leave_court": 2, "return_court": 2, "die": 2, "harvest_works": 1}
 
 
 ## Op `n`'s own reason: its line of the table, the text as written when no table
@@ -265,6 +281,19 @@ static func __reason(p: PackedStringArray, line: String, n: int) -> Variant:
 	if p.size() <= at or p[at] == "":
 		return ""
 	return p[at] if line == "" else Msg.make("%s.%d" % [line, n])
+
+
+## Takes `who` off the court (Character.LEFT_COURT) and out of the council; the
+## seat that falls vacant, "" for none.
+static func __vacate(state: GameState, who: String) -> String:
+	var c: Character = state.characters[who]
+	var left := c.seat
+	if not Character.LEFT_COURT in c.flags:
+		c.flags.append(Character.LEFT_COURT)
+	if String(state.council.get(left, "")) == who:
+		state.council.erase(left)
+	c.seat = ""
+	return left
 
 
 static func _resolve(key: String, state: GameState) -> String:

@@ -283,6 +283,25 @@ static func release(repo: DataRepository, state: GameState, event_id: String, se
 	state.prisoner_batches.merge(updated, true)
 	return _record(state, event_id, request, {"status": "applied", "released": total})
 
+## Closes the batch of every named captive whose own place on the roster is dead:
+## nobody holds him any more ("dead", with no holder). A death off the field asks
+## it in the step that kills him (MilitaryRoster.person_died), and a loaded save
+## once (Kernel.load_campaign), for one that still holds such a captive. `reason`:
+## of the death; null keeps the batch's own.
+static func close_dead(state: GameState, reason: Variant = null) -> void:
+	for id: String in state.prisoner_batches:
+		var held: Dictionary = state.prisoner_batches[id]
+		if held.get("disposition", "") != "held" or (held.get("named_ids", []) as Array).is_empty():
+			continue
+		var place: MilitaryCohort = state.military_cohorts.get(String(held["source_cohort"]))
+		if place == null or place.dead == 0:
+			continue
+		var batch := held.duplicate(true)
+		batch.merge({"commoners": 0, "nobles": 0, "wounded_subset": 0, "named_ids": [],
+			"disposition": "dead", "holder_code": "", "reason": held.get("reason", "") if reason == null else reason}, true)
+		state.prisoner_batches[id] = batch
+
+
 ## Older batches encode the actual captor in their stable capture identity.
 static func captor_of(batch: Dictionary) -> String:
 	if String(batch.get("captor_code", "")) != "":

@@ -68,7 +68,7 @@ Each province has weather in spells, by season and terrain. It slows couriers an
 
 ## Prisoners and ransom
 
-- Defeated men can be captured. Captives eat from their holder's stores. Prisoners can be released, ransomed or exchanged by agreement between realms, carried by riders; a ransom moves real gold from the captive's realm, part to the captor unit and the rest to its crown. Released civilians may carry a promise not to fight.
+- Defeated men can be captured. Captives eat from their holder's stores. A captive who dies is nobody's prisoner from that moment, and a ransom agreed for him moves no gold. Prisoners can be released, ransomed or exchanged by agreement between realms, carried by riders; a ransom moves real gold from the captive's realm, part to the captor unit and the rest to its crown. Released civilians may carry a promise not to fight.
 - Noble casualties move their families' opinions.
 
 ## The enemy

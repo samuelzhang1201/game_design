@@ -4975,9 +4975,9 @@ above, cold slate blue with the comet in pale ochre [C-SCENE]
 ---
 
 
-### 8.6 第零章 · 卢顿之约（`V-35`~`V-62`，2026-09-21）
+### 8.6 第零章 · 卢顿之约（`V-35`~`V-65`，2026-09-21）
 
-> 序章（`game_story/chapter_0/chapter_0_events.md`）21 个节拍 `V-35`~`V-55` 一图一条，八个变体（`c0_06p`、`c0_12p`、`c0_13k`、`c0_14p`、`c0_14l`、`c0_14lh`、`c0_15p`、`c0_16p`）共用原拍的图，`c0_06m`（总管的账本）共用 C0-05 的 `V-42`；`V-56` 是战事节拍 `war_01`（`game_story/chapter_0/war_events.md`，由 `DefeatSystem` 在丢城时排期，不在序章链上）；`V-57` 是袭扰离境后的战事节拍，`war_02t`、`war_02l`、`war_02e` 三个变体共用一图（`WarBeats` 排期）。第二幕开场：`V-58` 是新年议会，C0-20 的八个变体和 `c0_20k`、`c0_20kc` 共用；`V-59` 是西境集结（`c0_21`、`c0_21s`）；`V-60` 是公主归来（`c0_22`）；`V-61` 是又一次青黄不接，C0-25 的五个变体共用，所以只画河谷里等粮的人，不画任何一个变体独有的东西；`V-62` 是集镇里的布道，`c0_26` 和 `c0_26h` 共用，台阶上的人只见侧影，因为后者念布道的不是 Cassian；这五张尚未出图。`assets/imagegen/event_art.csv` 把编号接回 `event_id`。
+> 序章（`game_story/chapter_0/chapter_0_events.md`）21 个节拍 `V-35`~`V-55` 一图一条，八个变体（`c0_06p`、`c0_12p`、`c0_13k`、`c0_14p`、`c0_14l`、`c0_14lh`、`c0_15p`、`c0_16p`）共用原拍的图，`c0_06m`（总管的账本）共用 C0-05 的 `V-42`；`V-56` 是战事节拍 `war_01`（`game_story/chapter_0/war_events.md`，由 `DefeatSystem` 在丢城时排期，不在序章链上）；`V-57` 是袭扰离境后的战事节拍，`war_02t`、`war_02l`、`war_02e` 三个变体共用一图（`WarBeats` 排期）。第二幕开场：`V-58` 是新年议会，C0-20 的八个变体和 `c0_20k`、`c0_20kc` 共用；`V-59` 是西境集结（`c0_21`、`c0_21s`）；`V-60` 是公主归来（`c0_22`）；`V-61` 是又一次青黄不接，C0-25 的五个变体共用，所以只画河谷里等粮的人，不画任何一个变体独有的东西；`V-62` 是集镇里的布道，`c0_26` 和 `c0_26h` 共用，台阶上的人只见侧影，因为后者念布道的不是 Cassian；`V-63` 是老人的最后一夜（`c0_30`）；`V-64` 是葬礼，C0-31 的六个变体和一个月后的 `c0_31q` 共用，所以不画马、旗帜和 Ysolde；`V-65` 是高街上的挽歌（`c0_31f`、`c0_31g`、`c0_31c`），人群只站着听，因为三个变体里唱与不唱各不相同；这八张尚未出图。`assets/imagegen/event_art.csv` 把编号接回 `event_id`。
 >
 > **画布是 `[C-EVENT]` 而不是 `[C-SCENE]`**：事件图在会见窗（`%AudienceWindow`，760×500 设计像素）顶端横幅里显示，所以构图是宽带，主体居中，上下留空。装进 `assets/2D/events/illustrations/<event_id>.png`，1280×533。
 >
@@ -5296,6 +5296,48 @@ rope, seen from the side at a distance, one arm half raised, the crowd in wool h
 coifs and kerchiefs standing quite still among baskets of corn and empty stalls, near the
 viewer at the very back one stout elderly man in a dark cloak with the hood drawn up, turned
 away, nothing written anywhere, no banners, no soldiers, grey morning light, hushed
+[C-EVENT]
+```
+
+#### `V-63` 老人的最后一夜 · The Old Man's Last Night
+```
+[S] a small stone study at night turned into a sickroom, shelves of rolled parchments and
+closed books, a low bed with a heavy wool coverlet pushed back into the shadow, in it a
+gaunt lord of seventy-one with sparse white hair and hollow cheeks, in a plain white linen
+nightshirt, propped on bolsters with his eyes turned away to the window, beside the bed an
+empty wooden chair drawn close and one hand of a man in a dark furred sleeve resting on
+its arm at the edge of the picture, a single tallow candle burned nearly to the end, one
+casement standing open on a paling sky, nobody else in the room, nothing written anywhere,
+quiet cold blue dawn against one warm flame, a confession already made
+[C-EVENT]
+```
+
+#### `V-64` 葬礼 · The Funeral
+```
+[S] a walled churchyard beside a plain stone church in bare early spring, one open grave
+with a mound of fresh earth, a closed plain wooden coffin on two trestles beside it, a
+stout elderly priest in a long dark cloak over a white linen surplice holding a closed
+book, at the head of the grave a young white European woman of nineteen with close-cropped
+black curls, in a dark green wool cotehardie and a black cloak, her hands at her sides,
+looking down at the lid, across the grave from her a tall well-dressed nobleman in a black
+fur-lined houppelande holding his hat, looking at her and not at the coffin, a dozen court
+people in dark cloaks standing apart from one another behind them, a stone lychgate with a
+small tiled roof far off at the wall, no banners, no horses, nothing written anywhere,
+flat grey light, restrained and watchful
+[C-EVENT]
+```
+
+#### `V-65` 挽歌 · The Lament
+```
+[S] a narrow medieval high street of timber-framed houses packed from wall to wall with
+townspeople in wool hoods, linen coifs and kerchiefs, all standing still, in the middle a
+European man of thirty-one raised above them on an upturned cooper's block, lively and
+good-looking, chestnut hair curling to the collar and a neat moustache, in a parti-
+coloured doublet of blue and saffron, a soft feathered cap in one hand and a small lute
+held against his chest with the other, head a little bowed, near the viewer the dark necks
+and ears of two halted horses, a barrel hoop and staves leaning at a workshop door,
+nothing written anywhere, no banners, low late afternoon light down the length of the
+street, hushed
 [C-EVENT]
 ```
 
