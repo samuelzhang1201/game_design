@@ -15,8 +15,6 @@ each time with less on it: its four levels of detail (palaces/hand_house.py).
 """
 import sys
 
-import numpy as np
-
 from stonework import FOOT, PROUD, SHADED, WORN, Works, corner, flight, slit, slit_dressing, square_door, square_window, string  # noqa: I001
 import hand_house as hh
 from build_palaces import Face

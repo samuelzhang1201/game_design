@@ -27,6 +27,20 @@
   "source": "tools/map3d/build_town_houses.py",
   "tris": 1896
  },
+ "barracks": {
+  "footing_m": 18.0,
+  "footprint_m": 33.94,
+  "height_m": 20.3,
+  "source": "tools/map3d/castle",
+  "tris": 5752
+ },
+ "belfry": {
+  "footing_m": 18.0,
+  "footprint_m": 13.8,
+  "height_m": 55.2,
+  "source": "tools/map3d/castle",
+  "tris": 7824
+ },
  "byre": {
   "footing_m": 18.081,
   "footprint_m": 17.0,

@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/3D/buildings/barracks/barracks.glb" id="glb"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/slate_merchants.tres" id="roof"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/rubble_castle.tres" id="wall"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/ashlar_castle.tres" id="trim"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/window_town.tres" id="window"]
+
+[node name="Barracks" instance=ExtResource("glb")]
+editor_description = "One house type of the 3D map: a town's barracks. Map3DLayerHouses draws every one as ONE MultiMesh of this mesh with these surface materials (house_surface.gdshader). The mesh is built by tools/map3d/castle/build_barracks.py; its front faces +z. Its walls are the town wall's rubble by the metre and its dressed stone the town wall's ashlar, in the town wall's own tints and on every one the same (role 3). A slit is a dark shaft in the wall and never lit; each window lights by itself. The Houses node adds the weather to its own copies at run time; its sizes are data/screens/map3d/map3d_houses.csv."
+
+[node name="barracks_export" parent="." index="0"]
+surface_material_override/0 = ExtResource("roof")
+surface_material_override/1 = ExtResource("wall")
+surface_material_override/2 = ExtResource("trim")
+surface_material_override/3 = ExtResource("window")

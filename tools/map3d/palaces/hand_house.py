@@ -315,8 +315,9 @@ def lay(o, tile, rect, px_m, repeat=None, grain=False):
 
 def write(name, source, built, out=None, origin=None):
     """Write the house: `built` is, for each level, {kind: surface} with the kinds roof, wall and
-    window, and wheel for what turns about an axle. The plot's middle becomes the origin, or
-    `origin` where the house has a point of its own to stand by. Without `out` the file is the
+    window, trim for dressed stone of a material of its own, and wheel for what turns about an
+    axle; a kind has something at every level. The plot's middle becomes the origin, or `origin`
+    where the house has a point of its own to stand by. Without `out` the file is the
     game's, and the house's entry in houses.json is written with it."""
     points = np.array(sum((o["p"] for o in built[0].values()), []))
     low, high = points.min(0), points.max(0)

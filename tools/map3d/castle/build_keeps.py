@@ -23,11 +23,8 @@ import math
 import os
 import sys
 
-import numpy as np
-
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "palaces"))
-import build_palaces as bp  # noqa: E402
 import hand_house as hh  # noqa: E402
 from build_palaces import Face, lathe  # noqa: E402
 from hand_house import arch_head, block, near, of, shell, timber  # noqa: E402

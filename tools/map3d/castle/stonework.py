@@ -185,7 +185,7 @@ def door(w, f, u, sill, half, spring, deep):
 def pointed_head(m, f, middle, half, spring, top, o0, o1, shade=1.0):
     """The wall over one pointed arch, from foot to foot."""
     rings = [[f.p(middle + u, spring + y, o0), f.p(middle + u, spring + y, o1), f.p(middle + u, top, o1), f.p(middle + u, top, o0)]
-        for u, y in bp.pointed(2 * half, of(5, 3, 2, 1))]
+        for u, y in bp.pointed(2 * half, of(3, 2, 2, 1))]
     m.solid("stone", rings, shade=shade)
 
 

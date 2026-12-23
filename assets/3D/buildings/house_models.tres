@@ -45,6 +45,8 @@
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/harbour_crane.tscn" id="harbour_crane"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/watermill.tscn" id="watermill"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/windmill.tscn" id="windmill"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/barracks.tscn" id="barracks"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/belfry.tscn" id="belfry"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/keep_round.tscn" id="keep_round"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/keep_square.tscn" id="keep_square"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/market_hall.tscn" id="market_hall"]
@@ -107,6 +109,8 @@ art = Dictionary[String, Resource]({
 "warehouse_a": ExtResource("warehouse_a"),
 "warehouse_b": ExtResource("warehouse_b"),
 "watermill": ExtResource("watermill"),
+"barracks": ExtResource("barracks"),
+"belfry": ExtResource("belfry"),
 "keep_round": ExtResource("keep_round"),
 "keep_square": ExtResource("keep_square"),
 "windmill": ExtResource("windmill"),
