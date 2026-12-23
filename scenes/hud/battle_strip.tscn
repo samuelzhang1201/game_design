@@ -1,0 +1,56 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/battle_strip.gd" id="1_strip"]
+[ext_resource type="Theme" uid="uid://b4xbt0npqul2u" path="res://assets/2D/ui/theme/game_theme.tres" id="2_theme"]
+[ext_resource type="StyleBox" path="res://assets/2D/ui/war_table/styles/battle_slip.tres" id="3_slip"]
+[ext_resource type="StyleBox" path="res://assets/2D/ui/war_table/styles/battle_slip_hover.tres" id="4_hover"]
+[ext_resource type="FontVariation" path="res://assets/fonts/roles/tab.tres" id="5_font"]
+
+[node name="BattleStrip" type="Control"]
+editor_description = "One slip a battle, at the map's top edge. Entry is the slip every battle's is copied from."
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_strip")
+
+[node name="Row" type="HFlowContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 270.0
+offset_top = 80.0
+offset_right = 1010.0
+offset_bottom = 112.0
+mouse_filter = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 6
+alignment = 1
+
+[node name="Entry" type="Button" parent="Row"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.16862746, 0.12156863, 0.08235294, 1)
+theme_override_colors/font_hover_color = Color(0.47843137, 0.10980392, 0.09019608, 1)
+theme_override_colors/font_pressed_color = Color(0.47843137, 0.10980392, 0.09019608, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.47843137, 0.10980392, 0.09019608, 1)
+theme_override_fonts/font = ExtResource("5_font")
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = ExtResource("3_slip")
+theme_override_styles/hover = ExtResource("4_hover")
+theme_override_styles/pressed = ExtResource("4_hover")
+
+[node name="Back" type="Button" parent="Row"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"CardCommand"
+text = "Back to the notice"

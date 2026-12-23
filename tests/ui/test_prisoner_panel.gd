@@ -92,8 +92,9 @@ func test_report_panel_only_renders_delivered_rows() -> void:
 	panel.show_view({"detailed_reports":[{"battle_id":7,"place":"The ford", "duration_days":3,
 		"personnel":{"own":{"participants":600,"fit":430,"wounded":70,"dead":40,"captured":60,"released":0},"enemy":{"dead":{"lo":20,"hi":40}}},
 		"participants":[],"reinforcements":[],"formations":{"att":{"current":"wedge"}},"orders":[],"events":[],"prisoners":[],"equipment":[],"supplies":[],"family_changes":[{"reason":"Rescued the heir"}],"outcome":{"result":"victory"}}]})
-	assert_string_contains(panel.get_node("%Summary").text, "600")
-	assert_string_contains(panel.get_node("%Summary").text, "20–40")
+	assert_eq(panel.get_node("%OwnBrought").text, "600")
+	assert_eq(panel.get_node("%FoeDead").text, "≈ 20–40")
+	assert_eq(panel.get_node("%FoeFled").text, "not reported", "what a record does not hold is said to be missing")
 	assert_string_contains(panel.get_node("%Summary").text, "Rescued the heir")
 	assert_string_contains(panel.get_node("%Summary").text, "COMMAND")
 	assert_false("ormation" in panel.get_node("%Summary").text.to_lower(), "formations are retired: the report prints none")

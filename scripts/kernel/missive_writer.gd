@@ -852,9 +852,9 @@ static func battle_place(repo: DataRepository, state: GameState, e: Dictionary) 
 
 ## The days a battle was fought, one or several made one (BattleLetters.fold), told through the fog:
 ## how the last of them went, OUR side's dead and wounded exactly, the enemy's together as our men
-## count them (SpySystem.estimate at battle_foe_estimate_quality, rounded out to intel_facts
-## `foe_losses`); no side's strength and no odds (they would give the enemy's strength away). Then a
-## line for each regiment of OURS that lost men or changed its morale, never a foe's.
+## count them (KnownStrength.fallen); no side's strength and no odds (they would give the enemy's
+## strength away). Then a line for each regiment of OURS that lost men or changed its morale, never a
+## foe's.
 static func _round_facts(repo: DataRepository, state: GameState, e: Dictionary, place: Variant,
 		facts: Array) -> void:
 	var id := int(e["battle_id"])
@@ -872,10 +872,9 @@ static func _round_facts(repo: DataRepository, state: GameState, e: Dictionary, 
 		ours.append(code)
 		own[0] += int(r["dead"])
 		own[1] += int(r["wounded"])
-	var span := SpySystem.estimate(repo, foe_men, int(repo.bal("battle_foe_estimate_quality")), 0,
-		int((repo.intel_facts.get("foe_losses", {}) as Dictionary).get("round_to", 1)))
+	var fallen := KnownStrength.fallen(repo, foe_men)
 	var told := {"round": n, "place": place, "tier": BattleSystem.outcome_word(repo, String(e["tier"])),
-		"own_dead": own[0], "own_wounded": own[1], "foe_lo": int(span[0]), "foe_hi": int(span[1])}
+		"own_dead": own[0], "own_wounded": own[1], "foe_lo": int(fallen["lo"]), "foe_hi": int(fallen["hi"])}
 	if from == n:
 		facts.append(MissiveLog.words("round@%d.%d" % [id, n], Msg.make("letter.label.battle_day", {"day": n}), letter_words("battle_round", told)))
 	else:
