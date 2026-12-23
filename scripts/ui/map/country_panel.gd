@@ -62,6 +62,19 @@ static func attach(column: BoxContainer) -> CountryPanel:
 	return panel
 
 
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
+
+## The shown country's lines in the current language.
+func reword() -> void:
+	var code := _shown_code
+	_shown_code = ""
+	show_country(code)
+
+
 ## Follow a map's hover: its `country_hovered(kingdom_code)` signal.
 func follow(map: Map3DView) -> void:
 	map.country_hovered.connect(show_country)

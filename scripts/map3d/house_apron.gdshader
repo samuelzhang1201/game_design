@@ -38,6 +38,10 @@ uniform vec4 weather_snow_color : source_color = vec4(0.91, 0.93, 0.94, 1.0);
 uniform float weather_roof_snow = 0.85;
 uniform float weather_wet_dark = 0.22;
 
+// By night the earth and brick lose their red, which under the blue moon would read as pink.
+global uniform float night_lamps;
+uniform float night_grey = 0.75;
+
 varying vec3 world_pos;
 varying flat vec2 size_m;  // the apron's width and depth
 
@@ -87,5 +91,6 @@ void fragment() {
 		ALPHA *= 1.0 - clamp(wx.b * weather_roof_snow, 0.0, 1.0);
 	}
 	ALBEDO = c;
+	ALBEDO = mix(ALBEDO, vec3(dot(ALBEDO, vec3(0.3, 0.6, 0.1))) * 0.8, night_grey * night_lamps);
 	ROUGHNESS = 1.0;
 }

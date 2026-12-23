@@ -93,7 +93,8 @@ static func draw(ci: CanvasItem, data: DataRepository, a: Vector2, b: Vector2, t
 		ci.draw_line(seg[0], seg[1], ink, w, true)
 	ci.draw_circle(a, anchor_r, ink)
 	if arrow:
-		ci.draw_colored_polygon(head, ink)
+		# as it is, not triangulated: an end far off the screen leaves a head too thin for that
+		ci.draw_primitive(head, PackedColorArray([ink, ink, ink]), PackedVector2Array())
 	else:
 		ci.draw_circle(b, anchor_r, ink)
 	var font := UiPalette.display_font()

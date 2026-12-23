@@ -40,6 +40,15 @@ func test_action_since_and_flags() -> void:
 	s.event_state["flags"].append("black_market")
 	assert_true(TriggerDsl.evaluate("flag=black_market", s, data))
 
+## EV-18's lender calls in a loan: with an empty purse and no loan there is nothing to call in.
+func test_the_debt_that_comes_due_is_a_loan_the_crown_has() -> void:
+	var trigger: String = data.events_by_id["ev_18"]["trigger"]
+	s.metrics["treasury"] = 0.0
+	assert_false(TriggerDsl.evaluate(trigger, s, data))
+	CrownLoans.borrow(data, s, "Harrow", 400, {})
+	assert_true(TriggerDsl.evaluate("in_debt", s, data))
+	assert_true(TriggerDsl.evaluate(trigger, s, data))
+
 func test_host_hungry_reads_the_regiments() -> void:
 	for c in s.regiments.keys():
 		s.regiments[c]["supplies"] = 0

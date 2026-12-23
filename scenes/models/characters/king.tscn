@@ -51,6 +51,9 @@ roughness = 0.38
 
 [node name="King" unique_id=2079903587 instance=ExtResource("1_y6tao")]
 
+[node name="Skeleton3D" parent="king_rig" index="0"]
+modifier_callback_mode_process = 2
+
 [node name="Crown" parent="king_rig/Skeleton3D" parent_id_path=PackedInt32Array(896795779) index="0" unique_id=2087029267]
 surface_material_override/0 = SubResource("StandardMaterial3D_3cuog")
 

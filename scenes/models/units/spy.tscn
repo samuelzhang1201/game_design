@@ -21,5 +21,8 @@ metadata/_gltf_primary_texture_coord = 0
 [node name="Spy" instance=ExtResource("1_glb")]
 editor_description = "The spy on the 3D map (Map3DLayerCouriers): one instance per spy riding, GALLOP / IDLE by his ride; WALK is played by nothing yet. Built by tools/units3d/spy_arp/. His material, shadow and look are edited HERE; the clips' loops are the .glb's import settings; his size and stride are data/screens/map3d/courier_art.csv."
 
+[node name="Skeleton3D" parent="spy_rig" index="0"]
+modifier_callback_mode_process = 2
+
 [node name="spy" parent="spy_rig/Skeleton3D" index="0"]
 surface_material_override/0 = SubResource("StandardMaterial3D_spy")

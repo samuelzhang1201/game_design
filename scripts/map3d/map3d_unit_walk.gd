@@ -28,6 +28,9 @@ func yaws() -> Dictionary: return _yaw
 func walking(ctx: Map3DContext, game: Map3DGameView, code: String) -> bool:
 	return _days.has(code) and Map3DUnits.walking(_days[code], game.march_share()) and game.clock_speed() > 0
 func has_day(code: String) -> bool: return _days.has(code)
+## Whether `code` is on the march today, the clock running or not.
+func marching(game: Map3DGameView, code: String) -> bool:
+	return _days.has(code) and Map3DUnits.walking(_days[code], game.march_share())
 
 
 ## Forget where every piece stood (a review tool lays them afresh).
@@ -56,8 +59,11 @@ func day_of(ctx: Map3DContext, game: Map3DGameView, code: String) -> Dictionary:
 	var key := [st.regiments.get(code, {}), st.absolute_day(), st.next_courier_id, st.couriers.size()] if st != null else []
 	if not _days.has(code) or _days[code]["key"] != key:
 		var here := target_xz(ctx, game, Units.row(ctx.repo, code, game.state()))
+		var marches := st != null and String((st.regiments.get(code, {}) as Dictionary).get("order", "")) == ArmySystem.ORDER_MARCH
+		var blockers: Dictionary = game.per_revision(&"march_blockers", func() -> Dictionary:
+			return MarchClearance.clearance_blockers(ctx.repo, st)) if marches else {}  # only a march reads them
 		_days[code] = Map3DUnits.day_march(ctx.repo, st, code, ctx.meta, here, _shown_xz.get(code, here),
-			game.march_share(), game.per_revision(&"march_blockers", func() -> Dictionary: return MarchClearance.clearance_blockers(ctx.repo, st)))
+			game.march_share(), blockers)
 		_days[code]["key"] = key.duplicate(true)
 	return _days[code]
 

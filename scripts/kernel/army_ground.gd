@@ -320,8 +320,8 @@ static func take_unit(repo: DataRepository, state: GameState, taken: Dictionary,
 
 
 ## Those of `codes` whom a battle left inside another unit's clearance (its blocks pass through one
-## another) each go to the free slot nearest to where they stand; one on the march sets out again
-## from there. A unit on a town's seat keeps it, and one with no free slot its place.
+## another) each go to the free slot nearest to where they stand; one on the march goes on from
+## there by the way it was ordered (ArmyRoute.resume_road). A unit on a town's seat keeps it, and one with no free slot its place.
 static func open_out(repo: DataRepository, state: GameState, codes: Array) -> void:
 	if not clearance_on(repo):
 		return
@@ -340,11 +340,9 @@ static func open_out(repo: DataRepository, state: GameState, codes: Array) -> vo
 		if String(entry.get("order", "")) != ArmySystem.ORDER_MARCH:
 			put(entry, slot)
 			continue
-		var aim := Vector2i(int(entry["dest_x_m"]), int(entry["dest_y_m"]))
 		entry["x_m"] = slot.x
 		entry["y_m"] = slot.y
-		entry["order"] = ArmySystem.ORDER_STANDBY   # aim_entry keeps the road of a march already bound there
-		ArmyRoute.aim_entry(repo, entry, aim)
+		ArmyRoute.resume_road(repo, state, code)
 
 
 static func put(entry: Dictionary, p_m: Vector2i) -> void:

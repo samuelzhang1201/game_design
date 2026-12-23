@@ -102,7 +102,7 @@ var _float_tween: Tween
 func _ready() -> void:
 	pressed.connect(_on_pressed)
 	if _bubble != null:
-		_bubble.text = Words.say(null, null, "ui.seal.bubble")
+		__word_bubble()
 		_bubble.visible = false
 		# the seal grows leftward to fit its row after a refresh: the bubble
 		# follows its councillor's miniature, which moves with the seal's width
@@ -148,6 +148,27 @@ func refresh() -> void:
 	_refit()
 	_show_bubble(_waiting[0] if not _waiting.is_empty() else "")
 	queue_redraw()
+
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
+
+## The bubble and the hints in the current language.
+func reword() -> void:
+	if session == null or session.kernel.state == null:
+		return
+	if _bubble != null:
+		__word_bubble()
+		if _bubble.visible:
+			_place_bubble()
+	refresh()
+
+
+func __word_bubble() -> void:
+	_bubble.text = Words.say(null, null, "ui.seal.bubble")
+
 
 ## Who the bubble speaks for now ("" none): a test seam.
 func bubble_for() -> String:

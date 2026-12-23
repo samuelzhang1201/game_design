@@ -113,9 +113,7 @@ func test_an_old_builds_sun_sky_sea_and_cameras_step_aside() -> void:
 	v.activate()
 	var vp := v._viewport
 	var lights := vp.find_children("*", "DirectionalLight3D", true, false)
-	assert_eq(lights.map(func(n: Node) -> String: return String(n.name)), ["Sun", "FillLight"],
-		"the scene's sun and its shadowless fill light only")
-	assert_false((v._world.get_node("FillLight") as DirectionalLight3D).shadow_enabled)
+	assert_eq(lights.map(func(n: Node) -> String: return String(n.name)), ["Sun"], "the scene's one light only")
 	assert_eq(vp.find_children("*", "WorldEnvironment", true, false).size(), 1, "one sky")
 	assert_eq(vp.find_children("*", "Camera3D", true, false).size(), 1, "the rig's camera only")
 	var world := v._world.get_node("WorldSlot").get_child(0)
@@ -137,7 +135,7 @@ func test_the_sky_and_sun_are_the_scenes() -> void:
 	var sky := v.get_node("Viewport/World/Environment") as Map3DSky
 	var env := sky.environment
 	assert_ne(env, authored, "the view's own copy")
-	assert_almost_eq(env.ambient_light_energy, authored.ambient_light_energy, 0.0001)
+	assert_between(env.ambient_light_energy, 0.0, 1.0, "the sky fills the shadows by the hour (Map3DSky.stand)")
 	assert_eq(int(env.tonemap_mode), int(authored.tonemap_mode))
 	# depth haze: the fog follows the camera's distance
 	assert_eq(env.fog_mode, Environment.FOG_MODE_DEPTH)
@@ -150,7 +148,6 @@ func test_the_sky_and_sun_are_the_scenes() -> void:
 		and (not far or Map3DQuality.num(row, "far_ssao", 1.0) > 0.0))
 	var sun := v.get_node("Viewport/World/Sun") as Map3DSun
 	assert_not_null(sun, "the sun is a Map3DSun")
-	assert_eq(sun.fill, v.get_node("Viewport/World/FillLight"), "its fill is the scene's")
 	var sea := v.get_node("Viewport/World/Sea") as MeshInstance3D
 	assert_not_null(sea.mesh, "the sea plane is the scene's own")
 	assert_almost_eq(sea.global_position.y, 5.0, 0.001)

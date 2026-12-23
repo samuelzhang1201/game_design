@@ -57,7 +57,7 @@ func test_quarter_refuse_refused_at_honour_bound() -> void:
 	assert_eq(actions.validate(_law("quarter", "refuse"), s), Msg.ok())
 	_tier(2)
 	assert_eq(actions.validate(_law("quarter", "refuse"), s), _word())
-	assert_eq(actions.validate(_law("quarter", "give"), s), Msg.make("order.refused.law_unchanged", {"law_label": "quarter", "value": "give"}), "the other option is not bound")
+	assert_eq(actions.validate(_law("quarter", "give"), s), Msg.make("order.refused.law_unchanged", {"law_label": "quarter", "value_word_lower": "give"}), "the other option is not bound")
 
 
 func test_other_laws_unaffected() -> void:

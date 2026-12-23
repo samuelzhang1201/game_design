@@ -1,0 +1,124 @@
+extends RefCounted
+## For tools/random_reign.gd `--events`: a state in which an event may open, and what an answer's text of
+## effects promises, against what the state shows afterwards.
+
+
+const EARLIEST := {"c0_": 6, "war": 7, "c0_01": 1}  ## the month from which a state is taken, by event or by how the id begins
+
+
+## What must hold for `id` to open: its own trigger, or for a beat of the chapter the first fork to it.
+static func opens_when(repo: DataRepository, id: String) -> String:
+	var own: String = repo.events_by_id[id]["trigger"]
+	if own != "never":
+		return own
+	for branch: String in repo.chapter_branches:
+		for rule: Dictionary in repo.chapter_branches[branch]:
+			if rule["event_id"] == id:
+				return rule["requires"]
+	return own
+
+
+## The clauses of `trigger` that no fixture can meet: the calendar's, which a month must be found for, and
+## the war's.
+static func of_the_calendar(trigger: String) -> Array[String]:
+	var out: Array[String] = []
+	for clause: String in trigger.split("&"):
+		if clause.strip_edges().trim_prefix("!").begins_with("season=") or clause.strip_edges().begins_with("year>="):
+			out.append(clause.strip_edges())
+	return out
+
+
+## The first month, from `from` on, in which `trigger` may hold; -1 when there is none in ten years.
+static func month_for(repo: DataRepository, trigger: String, from: int) -> int:
+	var state := GameState.new()
+	for month in range(from, from + 120):
+		state.tick = month
+		if of_the_calendar(trigger).all(func(clause: String) -> bool: return TriggerDsl.evaluate(clause, state, repo)):
+			return month
+	return -1
+
+
+## Makes every clause of `trigger` hold in `state` but the calendar's and the war's. True when all of it
+## holds then.
+static func meet(repo: DataRepository, state: GameState, trigger: String) -> bool:
+	if trigger.strip_edges() in ["", "always", "never"]:
+		return true
+	for raw: String in trigger.split("&"):
+		var clause := raw.strip_edges()
+		var wanted := not clause.begins_with("!")
+		clause = clause.trim_prefix("!")
+		if TriggerDsl.evaluate(clause, state, repo) != wanted:
+			__set(repo, state, clause, wanted)
+	return TriggerDsl.evaluate(trigger, state, repo)
+
+
+static func __set(repo: DataRepository, state: GameState, clause: String, wanted: bool) -> void:
+	var flags: Array = state.event_state["flags"]
+	var name := clause.get_slice("=", 0)
+	var value := clause.get_slice("=", 1)
+	match name:
+		"flag":
+			if wanted: flags.append(value)
+			else: flags.erase(value)
+		"seat_filled":
+			if wanted: __seat(state, value)
+			else: state.council.erase(value)
+		"trait_at_court", "trait_of":
+			var who := String(state.council.get(value.get_slice(":", 0), value.get_slice(":", 0))) if name == "trait_of" else String(state.council.values()[0])
+			if who != "" and wanted: state.characters[who].traits.append(value.get_slice(":", 1) if name == "trait_of" else value)
+			elif who != "": state.characters[who].traits.erase(value.get_slice(":", 1))
+		"in_debt":
+			state.loans = []
+			if wanted: CrownLoans.borrow(repo, state, state.houses.keys()[0], 1000, {})
+		"action_since":
+			state.event_state["last_action_tick"][value.get_slice(":", 0)] = state.tick
+		"law", "law>":
+			var law := value.get_slice(":", 0)
+			var held := value.get_slice(":", 1)
+			if not wanted:
+				held = LawSystem.def(repo, law)["default"]
+			LawSystem.impose(repo, state, law, held)
+		_:
+			for mark: String in ["<", ">"]:
+				if mark in clause:
+					var limit := float(clause.get_slice(mark, 1))
+					state.metrics[clause.get_slice(mark, 0)] = limit + (1.0 if (mark == ">") == wanted else -1.0)
+
+
+static func __seat(state: GameState, seat: String) -> void:
+	for id: String in state.characters:
+		var c: Character = state.characters[id]
+		if c.seat == "" and c.category in ["minister", "noble"] and not Character.LEFT_COURT in c.flags:
+			c.seat = seat
+			state.council[seat] = id
+			return
+
+
+## The ops of `effects` that left no trace in `done`, what the answer replied; not those that may rightly
+## find nothing to do.
+static func unsaid(effects: String, done: Array) -> Array[String]:
+	var out: Array[String] = []
+	var kinds := {"gold": "metric", "rel": "relationship"}
+	var left := done.duplicate()
+	for raw: String in effects.split(";", false):
+		var op := raw.strip_edges()
+		var kind := op.get_slice(":", 0)
+		if op == "" or kind in ["branch", "harvest_works", "manor_work", "show_manor"]:
+			continue
+		var at := left.find_custom(func(r: Dictionary) -> bool: return r["kind"] == kinds.get(kind, kind))
+		if at < 0:
+			out.append(op)
+		else:
+			left.remove_at(at)
+	return out
+
+
+## What an answer says of the metrics, metric -> delta.
+static func promised(effects: String) -> Dictionary:
+	var out := {}
+	for raw: String in effects.split(";", false):
+		var p := raw.strip_edges().split(":")
+		var metric := "treasury" if p[0] == "gold" else p[1] if p[0] == "metric" else p[1].trim_prefix("metrics.") if p[0] == "world" else ""
+		if metric != "":
+			out[metric] = float(out.get(metric, 0.0)) + float(p[1] if p[0] == "gold" else p[2])
+	return out

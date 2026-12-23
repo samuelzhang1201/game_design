@@ -8,8 +8,6 @@ const FACILITIES := ["CommandTent", "TentA", "TentB", "SupplyCart", "Stores", "W
 var camps: Dictionary = {}  ## code -> unowned runtime camp root
 var _snapshot: Dictionary = {}
 var _ground: Map3DCampGround  ## what the camps keep off, null until it is worked out
-var _job := {}  ## the worker's: {ground}
-var _job_id := -1
 
 
 func apply_snapshot(snapshot: Dictionary) -> void:
@@ -66,7 +64,9 @@ func sync(layer: Node3D, ctx: Map3DContext, game: Map3DGameView, road_step: floa
 	if key == "" or not state.has("site"):
 		_drop(code)
 		return
-	if not _grounded(ctx, road_step):
+	if _ground == null:
+		_ground = ctx.clear_ground.find(ctx, road_step)
+	if _ground == null:
 		return
 	if not camps.has(code):
 		var path := GameArt.path(GameArt.CAMP_MODELS, key)
@@ -102,6 +102,20 @@ func sync(layer: Node3D, ctx: Map3DContext, game: Map3DGameView, road_step: floa
 		var size: Vector3 = f["scale"]
 		facility.scale = Vector3(size.x, size.y * maxf(part, 0.0001), size.z) \
 			if String(facility.name) in ["CommandTent", "TentA", "TentB"] else size
+
+
+## The ground the facilities standing for `code` cover, world XZ.
+func covered(code: String) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if not camps.has(code):
+		return out
+	for f: Dictionary in (camps[code] as Node3D).get_meta("facilities", []):
+		var node: Node3D = f["node"]
+		if not bool(f["placed"]):
+			continue
+		var box := node.global_transform * authored_box(node)
+		out.append(Rect2(box.position.x, box.position.z, box.size.x, box.size.z))
+	return out
 
 
 func _drop(code: String) -> void:
@@ -176,28 +190,3 @@ func _clear(ctx: Map3DContext, h: Dictionary, box: AABB, placed: Array) -> bool:
 		if _ground.wooded(p, origin) or bool(_ground.at_sea.call(p)) or not MapEconomy.contains_land(ctx.repo, ctx.to_pack(p)):
 			return false
 	return true
-
-
-## Whether the camps' ground is known; asked for the first time, a worker sets out to find it.
-func _grounded(ctx: Map3DContext, road_step: float) -> bool:
-	if _ground != null:
-		return true
-	if _job_id < 0:
-		var job := _job
-		var repo := ctx.repo
-		var meta := ctx.meta
-		var houses := ctx.houses()  # parsed here: the context keeps them
-		var sea := Map3DLayerRoads.sea_test(ctx)
-		_job_id = WorkerThreadPool.add_task(func() -> void:
-			job["ground"] = Map3DCampGround.of(repo, meta, houses, sea, road_step), false, "map3d camp ground")
-	elif WorkerThreadPool.is_task_completed(_job_id):
-		WorkerThreadPool.wait_for_task_completion(_job_id)
-		_job_id = -1
-		_ground = _job["ground"]
-		_job = {}
-	return _ground != null
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and _job_id >= 0:
-		WorkerThreadPool.wait_for_task_completion(_job_id)

@@ -508,4 +508,23 @@ step up for a man who fell, or to go with his block.
 | `Map3DFall.plan`, `fall_swap`, `rear_fall`, `extra_falls`; `battle.falls`, `fall_men` | `Map3DFall.step_up`: one figure lost is one fall, the front man of its file, and the men behind him step up |
 | a battle block's clip from the battle's projection; `Map3DSituations.VOLLEY_AIM`, the `volley_aim` row | it stands ready, marches while it moves, and shoots while the kernel has it firing (`Map3DUnitAction`) |
 | the commander at his line's left rear: `Map3DCommanderRider.left_rear_of`, `side_m`; `Map3DDuelScrum.line_back` | behind the middle of his rear rank as it is drawn (`rear_of`), carried along when it moves |
-| `map3d_melee_*` but `press_h` and `skin_m`, `map3d_duel_reach_h`, `map3d_duel_step_max_h`, `map3d_fall_men`, `map3d_commander_corner_back` | gone; `map3d_block_*`, `map3d_commander_flank_gap` |
+| `map3d_melee_*` but `press_h` and `skin_m`, `map3d_duel_reach_h`, `map3d_duel_step_max_h`, `map3d_fall_men`, `map3d_commander_corner_back` | gone; `map3d_block_*`, `map3d_commander_flank_gap`, `map3d_commander_keep_share` |
+
+## Everything the map's bake builds asks one map of taken ground
+
+**Date:** 2026-12-23. Issue #1016.
+
+Houses, landmarks, walls, piers and woods each had their own idea of what was in the way, and
+none knew the roads. `tools/map3d/taken_ground.py` holds the drawn roads, the rivers and the
+buildings, and all of them ask it. A branch that adds something the bake stands on the ground
+asks it too.
+
+| Was | Now |
+|---|---|
+| `bake_houses.place(…, wet=)`, `landmark_of(…, wet=)` | `place(…, ground=)`, `landmark_of(…, ground=)`: a `TakenGround` in offsets from the settlement's point |
+| `bake_houses.fortify(…, land, wet, k, vw, vh, roads, height)` | `fortify(…, land, k, vw, vh, ground, height)` |
+| `bake_houses._rects_too_close`, `_axes`, `half_extents`, `smooth_open`; `bake_world.smooth_open` | `taken_ground.rects_too_close`, `axes`, `half_extents`, `smooth_open` |
+| `bake_houses.landmark_centre`, `_seg_cross`; `bake_trees.stamp_lines`, `stamp_course` | gone |
+| the settlements inside `bake_world.sow_patchwork` | `bake_world.settle`, which `sow_patchwork` calls |
+| `map3d_trees.csv` `lane_hedge_off_road_m`, `lane_hedge_off_trail_m`; `hedge_road_clear_road_m`, `hedge_road_clear_trail_m` | `lane_hedge_off_m`; `hedge_road_clear_m`: from the road's edge, not its middle, as the other clearances now are |
+| a stale bake went unnoticed | each stage records its inputs in `bake/inputs.json`; `tools/map3d/bake_inputs.py` compares them, and CI runs it with the Python tests of `tools/map3d` |

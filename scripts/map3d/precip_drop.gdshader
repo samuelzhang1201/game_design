@@ -6,6 +6,7 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform;
 
+global uniform vec4 daylight : source_color;
 uniform float kind = 0.0;
 uniform vec4 tint : source_color = vec4(0.8, 0.85, 0.9, 1.0);
 uniform float opacity = 0.3;
@@ -36,6 +37,6 @@ void fragment() {
 	float a = kind < 0.5
 		? (1.0 - abs(q.x)) * smoothstep(1.0, 0.2, abs(q.y)) * (0.55 + 0.45 * (1.0 - q.y) * 0.5)
 		: pow(max(1.0 - length(q), 0.0), 1.6);
-	ALBEDO = tint.rgb * gain;
+	ALBEDO = tint.rgb * gain * daylight.rgb;
 	ALPHA = a * opacity * COLOR.a;
 }

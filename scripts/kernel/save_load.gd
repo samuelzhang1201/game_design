@@ -5,12 +5,14 @@ extends RefCounted
 ## (a save older than GameState.MIN_SAVE_VERSION); "" after a good load.
 static var last_error := ""
 
+## Every table is written in the order its keys were added, and read back in it: a loop that follows
+## that order goes on after a load as it would have (KERNEL_INTERNALS.md §8).
 static func save_game(state: GameState, path: String) -> bool:
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
 		push_error("SaveLoad: cannot write " + path)
 		return false
-	f.store_string(JSON.stringify(state.to_dict(), "\t", true, true))
+	f.store_string(JSON.stringify(state.to_dict(), "\t", false, true))
 	return true
 
 static func load_game(path: String) -> GameState:

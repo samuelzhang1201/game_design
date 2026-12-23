@@ -29,6 +29,9 @@ backlight = Color(0.45, 0.45, 0.45, 1)
 [node name="Commander" unique_id=1984228116 instance=ExtResource("1_glb")]
 editor_description = "A unit's COMMANDER on the armoured horse, carrying his realm's banner (spec 2026-11-27-commander-figure-design): one figure, no men. Surface 0 is the body, horse and staff on the atlas; surface 1 is the banner's cloth, plain here: the game sets the realm's flag on it (Map3DCommanderFigure.set_flag). Clips MARCH (the gallop), MARCH_WALK, STANDBY, COMMAND; their loops are the .glb's import settings. Its materials, shadow and look are edited HERE."
 
+[node name="Skeleton3D" parent="commander_rig" index="0"]
+modifier_callback_mode_process = 2
+
 [node name="commander" parent="commander_rig/Skeleton3D" parent_id_path=PackedInt32Array(1002444523) index="0" unique_id=1872058774]
 surface_material_override/0 = SubResource("StandardMaterial3D_4c26v")
 surface_material_override/1 = SubResource("StandardMaterial3D_gsr20")

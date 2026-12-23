@@ -30,6 +30,8 @@ static func odds_permille(attack_power: int, defend_power: int) -> int:
 	return 1000 * attack_power / (attack_power + defend_power)
 
 
+## What `code` does in its battle today: its task's action, else its side's. A unit held in reserve
+## holds until it is committed or has a task of its own.
 ## Pending personnel retries use the actual actions frozen with their casualty plan.
 static func unit_action(repo: DataRepository, state: GameState, battle: Dictionary, code: String) -> Dictionary:
 	var saved: Dictionary = battle.get("pending_round", {}).get("unit_actions", {}).get(code, {})
@@ -42,6 +44,9 @@ static func unit_action(repo: DataRepository, state: GameState, battle: Dictiona
 	if action["kind"] == "attack" and (ArmySystem.fit_count(repo, state, code) <= 0 or not can_attack(repo, state, code)):
 		action["kind"] = "hold"
 		action["reason"] = Msg.make("battle.reason.task_holds")
+	if action["kind"] == "attack" and action["task_id"] == "" and battle.get("reserves", {}).has(code):
+		action["kind"] = "hold"
+		action["reason"] = battle["reserves"][code]["reason"]
 	if action["kind"] == "attack" and not action.has("pursuit_target") and BattleRanged.defends(repo, state, battle, code):
 		action["kind"] = "hold"
 		action["reason"] = Msg.make("battle.reason.ranged_defends")
@@ -87,9 +92,6 @@ static func side_power(repo: DataRepository, state: GameState, codes: Array, sta
 			var action := unit_action(repo, state, battle, String(raw))
 			if action["task_id"] != "" or action["kind"] == "retreat" or action.get("close_defence", false) or action.get("living_hold", false):
 				active_attack = action["kind"] == "attack"
-		if active_attack and battle.get("reserves", {}).has(String(raw)) \
-				and unit_action(repo, state, battle, String(raw))["task_id"] == "":
-			continue
 		var result := unit_strength(repo, state, String(raw), stance_fn, active_attack, enemy_codes)
 		if result.has("error"):
 			return 0

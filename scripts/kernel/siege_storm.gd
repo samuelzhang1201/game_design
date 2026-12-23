@@ -19,15 +19,21 @@ static func day(repo: DataRepository, state: GameState, events: Array) -> void:
 
 ## The record's free stationed columns go in together, nearest to the town first, each against
 ## the defender nearest to it, seat or camp, whom fewer than battle_storm_columns already strike
-## (`__spread`): a camp in the way is stormed before the town behind it. All of them fight one battle, up to battle_max_units a side; a defender nobody goes for
-## is not in it, and a column over the number waits its turn.
+## (`__spread`): a camp in the way is stormed before the town behind it. All of them fight
+## one battle, up to battle_max_units a side; a defender nobody goes for is not in it, and a column
+## over the number waits its turn. Whoever fled a battle neither storms nor is stormed until its
+## days are out (BattleBreak.let_go), and a column too worn to stand goes in only when no other can.
 static func __send(repo: DataRepository, state: GameState, id: String, events: Array) -> void:
 	var town := String(state.sieges[id]["town"])
 	var point := ArmyGround.town_point_m(repo, town)
-	var columns := __by_distance(repo, state, SiegeSystem.stationed(repo, state, id).filter(
-		func(c: String) -> bool: return Units.can_fight(repo, state, c) and BattleSystem.battle_of(state, c).is_empty()), point)
-	var guards: Array = SiegeSystem.defenders_of(repo, state, town).filter(
-		func(c: String) -> bool: return Units.can_fight(repo, state, c))
+	var free := func(c: String) -> bool: return Units.can_fight(repo, state, c) \
+		and state.absolute_day() > int(Units.record(state, c).get("let_go_until", -1))
+	var columns := __by_distance(repo, state, SiegeSystem.stationed(repo, state, id).filter(free).filter(
+		func(c: String) -> bool: return BattleSystem.battle_of(state, c).is_empty()), point)
+	var fresh := columns.filter(func(c: String) -> bool: return not BattleBreak.worn(repo, state, c))
+	if not fresh.is_empty():
+		columns = fresh
+	var guards: Array = SiegeSystem.defenders_of(repo, state, town).filter(free)
 	for column: String in columns:
 		var battle := BattleContacts.battle_at(state, town)
 		if not battle.is_empty() and not BattleContacts.has_room(repo, state, battle, "att"):

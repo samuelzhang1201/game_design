@@ -1,0 +1,6 @@
+# What the Python tests of the tools need (the tool-tests job of .github/workflows/tests.yml).
+numpy
+pillow
+pytest
+scikit-image
+scipy

@@ -287,12 +287,10 @@ func _render_suggestions(report: TickReport) -> void:
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
 		# A lettered response ("A. Raise the levies"), left-aligned.
-		b.text = "%s.  %s" % [char(65 + i), TemplateVoicer.line_for(session.kernel.data,
-			"pitch_" + String(sug["pitch_key"]), [],
-			session.kernel.state.tick, {"tradeoff": ""}).strip_edges()]
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.tooltip_text = Words.text(session.kernel.data, session.kernel.state, sug["tradeoff"])
+		b.set_meta("suggestion", sug)
+		__word_suggestion(b, i)
 		b.pressed.connect(_on_suggestion.bind(sug, b))
 		# Suggestions surface in sequence, not all at once;
 		# hidden buttons still answer pressed() in tests.
@@ -305,6 +303,29 @@ func _render_suggestions(report: TickReport) -> void:
 				btn.visible = true)
 		suggestions_box.add_child(b)
 		_suggestion_buttons.append(b)
+
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
+
+## The suggestions in the current language; the log keeps the words it was written in.
+func reword() -> void:
+	if session.kernel.state == null:
+		return
+	for i in _suggestion_buttons.size():
+		if is_instance_valid(_suggestion_buttons[i]):
+			__word_suggestion(_suggestion_buttons[i], i)
+
+
+func __word_suggestion(b: Button, i: int) -> void:
+	var sug: Dictionary = b.get_meta("suggestion")
+	b.text = "%s.  %s" % [char(65 + i), TemplateVoicer.line_for(session.kernel.data,
+		"pitch_" + String(sug["pitch_key"]), [],
+		session.kernel.state.tick, {"tradeoff": ""}).strip_edges()]
+	b.tooltip_text = Words.text(session.kernel.data, session.kernel.state, sug["tradeoff"])
+
 
 func _on_suggestion(sug: Dictionary, btn: Button) -> void:
 	var result: Dictionary = await session.ask(&"try_execute", [sug["request"]])

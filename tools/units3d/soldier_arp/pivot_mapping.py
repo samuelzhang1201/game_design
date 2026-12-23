@@ -17,7 +17,8 @@ soldier, tools/units3d/infantry_arp/README.md): re-derive them when MARCH or the
   pivot_mapping.py build BASELINE NATIVE OUT           canonical +/-90 pair (pivot_solve.gd input)
   pivot_mapping.py audit BASELINE NATIVE INPUTS RESULTS   skin gate + contact gate; exit 1 on failure
   pivot_mapping.py plan BASELINE NATIVE OUT            the runtime plan (infantry_pivot_plan.json)
-  pivot_mapping.py fixture OUT NAME=PATH...            pack sources losslessly (test fixture format)
+  pivot_mapping.py fixture OUT NAME=PATH...            pack sources losslessly into one file
+  pivot_mapping.py unpack FIXTURE OUT_DIR              the sources out of that file again
   pivot_mapping.py --arm ARM <command> ...             another body on the infantry's rig contract (ARMS; default infantry)
 
 Gates. Skin: an edge flags when length > 4 x native-entry AND > .03 m; a
@@ -581,7 +582,7 @@ def audit(model, cases, results):
 
 
 def pack(out, sources):
-    """The lossless fixture container test_pivot_mapping.py reads: name -> bytes, zlib+base64."""
+    """The lossless container `unpack` opens: name -> bytes, zlib+base64."""
     import base64
     import zlib
     data = {}
@@ -591,6 +592,15 @@ def pack(out, sources):
                       'zlib_base64': base64.b64encode(zlib.compress(raw, 9)).decode()}
     Path(out).write_text(json.dumps({'format': 'infantry-pivot-mapping-v2', 'sources': data}, indent=1) + '\n')
     return {k: v['bytes'] for k, v in data.items()}
+
+
+def unpack(fixture, out):
+    """Write each source that `pack` put into `fixture` to the folder `out`, under its own name."""
+    import base64
+    import zlib
+    out.mkdir(parents=True, exist_ok=True)
+    for name, source in json.loads(fixture.read_text())['sources'].items():
+        (out / name).write_bytes(zlib.decompress(base64.b64decode(source['zlib_base64'], validate=True)))
 
 
 def main():
@@ -614,10 +624,16 @@ def main():
     f = sub.add_parser('fixture')
     f.add_argument('out', type=Path)
     f.add_argument('sources', nargs='+')
+    u = sub.add_parser('unpack')
+    u.add_argument('fixture', type=Path)
+    u.add_argument('out', type=Path)
     args = parser.parse_args()
     use(args.arm)
     if args.command == 'fixture':
         print(json.dumps(pack(args.out, dict(s.split('=', 1) for s in args.sources)), indent=1))
+        return
+    if args.command == 'unpack':
+        unpack(args.fixture, args.out)
         return
     if args.command is None:
         parser.print_help()

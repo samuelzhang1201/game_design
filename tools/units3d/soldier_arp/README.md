@@ -107,7 +107,8 @@ Another body on the rig contract (the heavy infantry, the axemen) runs the same 
 The militiaman is another skeleton (`RIG` `mil_rig`) whose skirt holds the passing frame with the legs
 (`HELD`, `NUDGE`; `tools/units3d/militia_arp/README.md`); `pivot.bake` takes his `rig`.
 
-`test_pivot_mapping.py` re-audits the committed solve and re-bakes the installed GLB byte for byte, per arm.
+`tests/map3d/test_foot_pivot.gd` holds every arm's installed clips and plan to the runtime's own solve. `pivot_mapping.py unpack`
+takes the committed captures and solve out of an arm's `tests/fixtures/<arm>_pivot_mapping.json`.
 
 ## Hit reactions (the foot arms)
 
@@ -119,8 +120,7 @@ over to his right, the right foot out to catch him: HIT; the archers' HIT_3). Th
 source as `<clip>_mocap`. Clips run 37 frames with the blow on the second, so their `contact` share is 2/37.
 
 `game_export.py` writes them with the rest. It leaves out the PIVOT pair, so export to a scratch ROOT and bake the
-committed pair back on with `pivot.bake` (`tools/units3d/infantry_arp/README.md`); `test_pivot_mapping.py` then needs the
-export's new binary size in `ARMS`.
+committed pair back on with `pivot.bake` (`tools/units3d/infantry_arp/README.md`).
 `tests/map3d/test_map3d_duel_data.gd` checks every arm that can be struck. The king's is `../royal_install/hit_clip.py`.
 
 ## Blocks (the shield arms)
@@ -157,4 +157,4 @@ baked and repaired under the clip (`p6_skirt.py` `bake`, `repair`; `exposure` at
 values on the skirt bones' location and scale, which no clip keys and every clip's export samples: put back the
 values the source held before (they are what the installed file was exported with), or every clip's skirt changes in
 the last bits. Then export to a scratch ROOT, check that the export is the installed one's bytes plus CHEER, bake the
-pivot pair on with `pivot.bake` and renew the arm's numbers in `test_pivot_mapping.py`.
+pivot pair on with `pivot.bake`.

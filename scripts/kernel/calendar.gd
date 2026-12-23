@@ -45,6 +45,11 @@ static func date(tick: int, day_in_tick: int = DAYS_PER_TICK) -> Dictionary:
 	return Msg.make("calendar.date", {"season": season_name(tick),
 		"day": day_of_season(tick, day_in_tick), "year": year_of(tick)})
 
+## The month of a tick, a message: the season's code, its place in the season and the year.
+static func month(tick: int) -> Dictionary:
+	return Msg.make("calendar.month", {"season": season_name(tick),
+		"month": MONTH_ORDINALS[month_ordinal_in_season(tick) - 1], "year": year_of(tick)})
+
 const MONTH_ORDINALS := ["I", "II", "III"]
 
 ## A tick's place among its season's three months, 1..3 (the steward's

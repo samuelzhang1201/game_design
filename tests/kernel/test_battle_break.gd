@@ -325,3 +325,14 @@ func test_a_unit_that_broke_does_not_come_back_to_the_battle() -> void:
 	(f["battle"]["def"] as Array).erase(code)
 	Units.record(f["state"], code)["morale"] = 80
 	assert_false(BattleContacts.join(repo, f["state"], 1, code, "def"))
+
+
+func test_worn_friends_nearby_do_not_lose_the_battle_for_fresh_units() -> void:
+	_one_tier(0, 0)
+	var f := _field(2, 2)
+	var worn: Array = Play.land_regiments(repo, 100).filter(func(c: String) -> bool: return not c in f["ours"]).slice(0, 2)
+	for i: int in 2:
+		_foot(f["state"], worn[i], AT + Vector2i(-5500, i * 100))
+		Units.record(f["state"], worn[i])["morale"] = 20
+	_day(f)
+	assert_false(f["battle"].has("routed_side"), "nobody has lost a man")

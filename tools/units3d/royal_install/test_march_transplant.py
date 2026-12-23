@@ -43,7 +43,7 @@ def _keys(native_mid=(0, 0.6, 0, 0.8), seam=True):
         'native': [[0, 0, 0, 1], [0, 0.3, 0, 0.95], list(native_mid), [0, 0.3, 0, 0.95], [0, 0, 0, 1]]}}}
 
 
-def demo():
+def test_the_march_is_rekeyed_and_nothing_else_moves():
     shipped = _glb()
     data, n, count, (checked, mismatched) = T.transplant(shipped, _keys())
     assert (n, count, checked, mismatched) == (1, 5, 2, []), (n, count, checked, mismatched)
@@ -62,8 +62,7 @@ def demo():
             assert why in str(error), error
         else:
             raise AssertionError('accepted ' + why)
-    print('test_march_transplant: ok')
 
 
 if __name__ == '__main__':
-    demo()
+    test_the_march_is_rekeyed_and_nothing_else_moves()

@@ -1506,3 +1506,21 @@ static func _battle_lines() -> Dictionary:
 		if String(k).begins_with("letter.battle."):
 			out[String(k).trim_prefix("letter.battle.")] = String(table.get_message(k))
 	return out
+
+
+## A unit that fled a battle enters none for battle_disengage_days, a storm no more than any other.
+func test_a_storm_waits_for_those_let_go() -> void:
+	for fled: String in ["columns", "guard"]:
+		var s := SuiteData.campaign(repo, 7)
+		var main := _host("main")
+		var g := String(_town_and_garrison(s)[1])
+		var town := _besiege(s, main, [g])
+		_stocked(s, town)
+		s.regiments[g]["stance"] = "hold"
+		SiegeRecord.ensure_for(repo, s, main)["assault"] = 1
+		for code: String in (EnemyAi.regiments_of(s, main) if fled == "columns" else [g]):
+			BattleBreak.let_go(repo, s, code, [])
+		for n: int in int(repo.bal("battle_disengage_days")) + 1:
+			assert_eq(_of(BattleSystem.settle_day(repo, s), "start"), [], fled)
+			s.day += 1
+		assert_eq(_of(BattleSystem.settle_day(repo, s), "start").size(), 1, "then it is stormed")
