@@ -242,3 +242,45 @@ func test_a_starving_weak_enemy_asks_a_truce_and_a_strong_bold_one_offers_nothin
 	chief.attributes["boldness"] = 100
 	chief.attributes["temper"] = 100
 	assert_eq(BattleEnvoys.opening(f.repo, f.state, battle), "defiance")
+
+
+## A truce ends the battle before anyone has chosen a tactic; when they meet again after it, that is a
+## new battle and the king chooses anew.
+func test_a_truce_leaves_no_tactic_and_the_next_battle_asks_again() -> void:
+	var f := _field(EnemyAi.ROLE_RAIDER)
+	var met := [Units.at_m(f.repo, f.state, f.own), Units.at_m(f.repo, f.state, f.foe)]
+	_mind(f, "truce", true)
+	var done := _answer(f, "accept")
+	assert_eq(done["reply"]["talk"]["agreed"], "truce")
+	var first := int(done["decision"]["battle_id"])
+	var record: Dictionary = f.state.battle_records[str(first)]
+	assert_false((record["participants"] as Array).any(func(unit: Dictionary) -> bool: return unit.has("tactic")), "nobody chose one")
+	var engine: TickEngine = f.engine
+	var until := int(Units.record(f.state, f.foe)["let_go_until"])
+	while f.state.absolute_day() <= until:
+		assert_ne(String(engine.resolve_day(f.state)["status"]), "blocked", "no question while the truce runs")
+	Play.place(f.repo, f.state, f.own, met[0], ArmySystem.ORDER_STANDBY)
+	Play.place(f.repo, f.state, f.foe, met[1], ArmySystem.ORDER_STANDBY)
+	Units.record(f.state, f.foe)["battle_plan"] = "attack"
+	var asked := _through_the_parley(f)
+	assert_eq(asked.get("kind", ""), "tactics")
+	assert_ne(int(asked.get("battle_id", first)), first, "another battle")
+
+
+func test_with_no_terms_the_tactics_follow_the_champions_the_same_day() -> void:
+	var f := _field(EnemyAi.ROLE_RAIDER)
+	_mind(f, "pay", false)
+	_answer(f, "refuse")
+	var day: int = f.state.absolute_day()
+	assert_eq(_through_the_parley(f).get("kind", ""), "tactics")
+	assert_eq(f.state.absolute_day(), day)
+
+
+## Plays on, sending no champion and granting no terms, until the day stops on another question.
+func _through_the_parley(f: Dictionary) -> Dictionary:
+	var out := _to_parley(f)
+	while out["status"] == "blocked" and out["decision"]["kind"] == "parley":
+		var choices: Array = out["decision"]["choices"]
+		(f.engine as TickEngine).resolve_decision(f.state, String(out["decision"]["token"]), String(choices[-1]))
+		out = _to_parley(f)
+	return out.get("decision", {})

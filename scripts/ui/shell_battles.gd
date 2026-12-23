@@ -11,6 +11,8 @@ var host: GameShell
 var encounter: BattleEncounterPanel
 ## The parley's window (BATTLE_PARLEY.md §6): the champion's choice, then its result.
 var parley: BattleParleyPanel
+## The stand-off's choice of tactics.
+var tactics: BattleTacticsPanel
 var panel: BattlePanel
 ## The order for the crown's whole side, at the map's right edge.
 var orders: BattleOrderPanel
@@ -60,6 +62,14 @@ func make_parley() -> void:
 	host.place_overlay(parley, func(new_state: GameShell.State) -> void: if new_state == GameShell.State.MENU: parley.hide())
 
 
+## The choice of tactics, made after the parley's window.
+func make_tactics() -> void:
+	tactics = host.new_overlay("res://scenes/panels/battle_tactics_panel.tscn", "BattleTacticsPanel")
+	tactics.decision_selected.connect(__on_tactics_selected)
+	tactics.weighed.connect(__on_tactics_weighed)
+	host.place_overlay(tactics, func(new_state: GameShell.State) -> void: if new_state == GameShell.State.MENU: tactics.hide())
+
+
 ## The battle's questions and its orders, made with the last overlays: a question opens by itself,
 ## the orders from the map.
 func make_panel() -> void:
@@ -102,7 +112,7 @@ func __look_at(battle_id: int) -> void:
 		screen.map3d_view().look_at_battle(battle_id)
 
 
-## The encounter, the parley, the slips and the orders stand over the active map: fitted to its bounds.
+## The encounter, the parley, the tactics, the slips and the orders stand over the active map: fitted to its bounds.
 func __fit_encounter() -> void:
 	if encounter == null or host.reign_screen() == null:
 		return
@@ -113,6 +123,8 @@ func __fit_encounter() -> void:
 		encounter.center_on(map.get_global_rect())
 	if parley != null and parley.visible:
 		parley.fit_to(map.get_global_rect())
+	if tactics != null and tactics.visible:
+		tactics.fit_to(map.get_global_rect())
 	if strip != null:
 		strip.place_over(map.get_global_rect())
 	if orders != null and orders.visible:
@@ -145,7 +157,14 @@ func show_decision(decision: Dictionary) -> void:
 	var view: Dictionary = host.session.kernel.query(&"battle_view")
 	if orders != null:
 		orders.hide()
-	if String(decision.get("kind", "")) == BattleParley.KIND:
+	if String(decision.get("kind", "")) != BattleTacticChoice.KIND:
+		tactics.hide()
+	if String(decision.get("kind", "")) == BattleTacticChoice.KIND:
+		encounter.hide()
+		panel.hide()
+		parley.hide()
+		__open_tactics(decision)
+	elif String(decision.get("kind", "")) == BattleParley.KIND:
 		encounter.hide()
 		panel.hide()
 		__open_parley(decision)
@@ -167,12 +186,47 @@ func show_decision(decision: Dictionary) -> void:
 ## after: showing the same parley again, or its champions after its envoys, leaves the camera
 ## where he put it).
 func __open_parley(decision: Dictionary) -> void:
-	var screen := host.reign_screen()
-	var view := screen.map3d_view() if screen != null else null
-	if view != null and parley.token().trim_suffix(":" + BattleEnvoys.STEP) != String(decision["token"]).trim_suffix(":" + BattleEnvoys.STEP):
-		view.look_at_pack(decision["place_pack"], host.session.kernel.data.bal("map3d_parley_camera_m"))
+	if parley.token().trim_suffix(":" + BattleEnvoys.STEP) != String(decision["token"]).trim_suffix(":" + BattleEnvoys.STEP):
+		__look_at_field(decision, "map3d_parley_camera_m")
 	parley.show_parley(decision)
 	__fit_encounter()
+
+
+## A new choice of tactics turns the camera as a new parley does, with the field beside the panel.
+func __open_tactics(decision: Dictionary) -> void:
+	var is_new := tactics.token() != String(decision["token"])
+	tactics.show_choice(decision)
+	__fit_encounter()
+	if is_new:
+		__look_at_field(decision, "map3d_tactics_camera_m", Vector2(tactics.aside(), 0))
+
+
+func __look_at_field(decision: Dictionary, distance_key: String, aside := Vector2.ZERO) -> void:
+	var view := __map3d()
+	if view != null:
+		view.look_at_pack(decision["place_pack"], host.session.kernel.data.bal(distance_key), aside)
+
+
+func __map3d() -> Map3DView:
+	var screen := host.reign_screen()
+	return screen.map3d_view() if screen != null else null
+
+
+func __on_tactics_weighed(weighed: Dictionary, pointed: Dictionary) -> void:
+	var view := __map3d()
+	if view != null:
+		view.weigh_tactics(weighed, pointed)
+
+
+## "To battle": an accepted answer closes the window and the clock runs on at the speed the player
+## had; a refused one says why.
+func __on_tactics_selected(token: String, choice: String) -> void:
+	var result: Dictionary = await __on_decision_selected(token, choice)
+	if result["status"] == "invalid":
+		tactics.show_status(Words.text(host.session.kernel.data, host.session.kernel.state, result.get("reason", "")))
+	elif result["status"] in ["accepted", "duplicate"]:
+		tactics.hide()
+		host.session.clock.set_speed(host.session.clock.resume_speed)
 
 
 ## The parley answered: an accepted answer (or one already given) keeps the window, shows
@@ -361,6 +415,8 @@ func refresh_encounter() -> void:
 		encounter.hide()
 		if not decision.is_empty() and parley != null:
 			parley.hide()
+		if tactics != null:
+			tactics.hide()
 		return
 	show_decision(decision)
 

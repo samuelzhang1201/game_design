@@ -208,6 +208,15 @@ static func foe_codes_near(repo: DataRepository, state: GameState, at: Vector2) 
 	return out
 
 
+## Whether a spy of the crown has written, no longer ago than the crown keeps an enemy's last known
+## place, of ground from which he would have counted the columns at `at`, in whole metres.
+static func reported_near(repo: DataRepository, state: GameState, at: Vector2i) -> bool:
+	var reach := int(round(repo.bal("spy_radius_km") * 1000.0))
+	return state.missives.any(func(letter: Dictionary) -> bool:
+		return String(letter["kind"]) == "spy" and state.absolute_day() - int(letter["day"]) <= int(repo.bal("ghost_keep_days")) \
+			and Units.within(at, ArmyRoute.pack_to_metres(repo, Vector2(float(letter["subject"].get("x", 0)), float(letter["subject"].get("y", 0)))), reach))
+
+
 ## A spy has arrived: draw his rolls (quality, then — for a rumour — the
 ## bias), file the report, and say so for the news bar and GameRoot.
 static func observe(repo: DataRepository, state: GameState, c: Dictionary) -> Dictionary:

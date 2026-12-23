@@ -1,7 +1,8 @@
 class_name KnownStrength
 extends RefCounted
 ## What the crown knows of a unit's strength in a battle: the one number its block and its bar on
-## the map are both drawn from, so counting the men drawn never tells more than the bar.
+## the map are both drawn from, so counting the men drawn never tells more than the bar. And, once the
+## battle is over, what its report may tell of the foe: his numbers, and which of his units were met.
 
 
 class Reading:
@@ -51,6 +52,18 @@ static func of_record(repo: DataRepository, record: Dictionary, side: String) ->
 			out["brought"] += __stepped(repo, __brought(record["entries"], unit["code"], ["fit", "wounded"]))
 			if unit.has("fled"):
 				out["fled"] = int(out.get("fled", 0)) + __stepped(repo, int(unit["fled"]))
+	return out
+
+
+## The units of the foe on `side` that our men met hand to hand in a battle, out of its record's rounds,
+## code -> true. One that only shot from behind his line, or never came to blows, is not among them.
+static func met_in_record(record: Dictionary, side: String) -> Dictionary:
+	var out := {}
+	for event: Dictionary in record["events"]:
+		if event.get("kind", "") == "round":
+			for pair: Dictionary in event.get("pairs", []):
+				for code: String in BattlePairs.fighters(pair, side):
+					out[code] = true
 	return out
 
 

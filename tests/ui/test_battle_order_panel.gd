@@ -75,3 +75,12 @@ func test_an_order_the_battle_does_not_offer_is_neither_shown_nor_given() -> voi
 	watch_signals(panel)
 	panel.get_node("%Send").pressed.emit()
 	assert_signal_emitted_with_parameters(panel, "order_requested", ["own", 2, "inspire"])
+
+
+## Once the regiments have their tactics the kernel offers neither attack nor hold.
+func test_where_tactics_rule_the_panel_does_not_say_the_side_attacks() -> void:
+	var panel := __panel()
+	panel.show_battle(__battle([__order("inspire"), __order("retreat")], {"action": "attack"}))
+	assert_string_contains(panel.get_node("%Current").text, "by its tactic")
+	panel.show_battle(__battle([__order("hold"), __order("retreat")], {"action": "retreat"}))
+	assert_string_contains(panel.get_node("%Current").text, "retreat")

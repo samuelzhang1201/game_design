@@ -177,7 +177,7 @@ func _front(arm: String, code: String, at: Vector2, yaw: float) -> Array[Map3DDu
 	var face := Vector2(-sin(yaw), -cos(yaw))
 	var out: Array[Map3DDuellist] = []
 	for slot in 4:
-		var spot := Map3DBlock.spot(shape, slot, 4)
+		var spot := Map3DBlock.spot(shape, Map3DBlock.place_of(repo, "", slot))
 		var f := _fig(arm, code, at + Vector2(-face.y, face.x) * spot.x + face * spot.y, _body[arm]["height_m"] * k)
 		f.slot = slot
 		f.key = "%s:%d" % [code, slot]

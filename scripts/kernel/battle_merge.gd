@@ -172,7 +172,7 @@ static func absorb(repo: DataRepository, state: GameState, survivor: Dictionary,
 	var stood: Array = (survivor["att"] + survivor["def"]).filter(func(code: String) -> bool:
 		return not (gone if moved.has(code) else survivor).get("broken", {}).has(code))
 	_fold_dicts(survivor, gone, ["personnel_entries", "unit_entries", "unit_formations", "reserves",
-		"abandoned_supplies", "event_checks", "broken"])
+		"abandoned_supplies", "event_checks", "broken", "tactics"])
 	for code: String in stood:
 		survivor.get("broken", {}).erase(code)
 	_fold_lists(survivor, gone, ["reinforcement_evidence", "withdrawal_costs", "event_modifiers", "event_reinforcements",
@@ -201,6 +201,8 @@ static func absorb(repo: DataRepository, state: GameState, survivor: Dictionary,
 		survivor["joined_day"] = int(gone["joined_day"])
 	if not survivor.has("rites") and gone.has("rites"):   # one parley a battle: a survivor without one takes the absorbed's
 		survivor["rites"] = _copy(gone["rites"])
+	if not survivor.has("hint") and gone.has("hint"):
+		survivor["hint"] = _copy(gone["hint"])
 	survivor["start_day"] = mini(int(survivor.get("start_day", 0)), int(gone.get("start_day", 0)))
 	survivor["rounds"] = maxi(int(survivor.get("rounds", 0)), int(gone.get("rounds", 0)))
 	if survivor.has("last_resolved_day") or gone.has("last_resolved_day"):

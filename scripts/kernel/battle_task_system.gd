@@ -26,8 +26,11 @@ static func combat_action(repo: DataRepository, state: GameState, battle: Dictio
 	var standing: Variant = BattleDeployment.standing_off(repo, state, battle, unit)
 	if not Msg.is_blank(standing):
 		return {"kind": "hold", "task_id": "", "standoff": true, "reason": standing}
+	var tactic := BattleTacticUse.of(battle, unit)
+	if tactic != "" and not result.has("living_hold"):
+		result = BattleTacticUse.action(repo, state, battle, unit)
 	var record := current(state, unit)
-	if record.is_empty():
+	if record.is_empty() or (tactic != "" and not record["request"]["task"] in BattleTacticUse.TASKS_LEFT):
 		return result
 	var request: Dictionary = record["request"]
 	if request["task"] == "flank" and request["target_unit"] != "" and record["status"] in ["received", "search_failed", "completed"]:
@@ -211,6 +214,8 @@ static func _refusal(repo: DataRepository, state: GameState, order: Dictionary, 
 		return Msg.ok()
 	if not repo.battle_behaviors.has(order["task"]):
 		return Msg.make("order.refused.unit_task_unknown_task")
+	if BattleTacticUse.of(battle, unit) != "" and not order["task"] in BattleTacticUse.TASKS_LEFT:
+		return Msg.make("order.refused.unit_task_tactic_set")
 	if order["formation"] != "":
 		var why := BattleFormation.refusal(repo, state, int(order["battle_id"]), side, String(order["formation"]), unit)
 		if not Msg.is_ok(why):
