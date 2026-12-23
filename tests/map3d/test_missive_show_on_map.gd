@@ -68,7 +68,7 @@ func test_a_manors_letter_opens_its_card_and_closes_the_board() -> void:
 	var id := _letter(MapTarget.manor(cell).placed(Vector2(500, 300)))
 	watch_signals(view)
 	_show(r, id)
-	assert_eq(str(get_signal_parameters(view, "object_selected")[0]), str(MapTarget.manor(cell)))
+	assert_eq(str(get_signal_parameters(view, "object_selected")[0]), str(MapTarget.manor(cell).placed(Vector2(500, 300))))
 	await wait_process_frames(1)
 	assert_false(r.missive_screen().visible, "the board closed")
 	assert_eq(screen.detail_panel().shown_manor(), cell, "the left column followed the signal")
@@ -83,7 +83,7 @@ func test_a_provinces_letter_opens_its_card() -> void:
 	var id := _letter(MapTarget.province(code).placed(Vector2(500, 300)))
 	watch_signals(view)
 	_show(r, id)
-	assert_eq(str(get_signal_parameters(view, "object_selected")[0]), str(MapTarget.province(code)))
+	assert_eq(str(get_signal_parameters(view, "object_selected")[0]), str(MapTarget.province(code).placed(Vector2(500, 300))))
 	await wait_process_frames(1)
 	assert_false(r.missive_screen().visible, "the board closed")
 	assert_eq(screen.detail_panel().shown_province(), code, "the left column followed the signal")
@@ -97,7 +97,7 @@ func test_a_burgs_letter_opens_its_card() -> void:
 	var id := _letter(MapTarget.burg(code).placed(Vector2(500, 300)))
 	watch_signals(view)
 	_show(r, id)
-	assert_eq(str(get_signal_parameters(view, "object_selected")[0]), str(MapTarget.burg(code)))
+	assert_eq(str(get_signal_parameters(view, "object_selected")[0]), str(MapTarget.burg(code).placed(Vector2(500, 300))))
 
 
 ## Defensive: an unknown burg code must not crash the read.
@@ -138,7 +138,7 @@ func test_a_receipts_regiment_opens_its_card() -> void:
 	var id := _letter(MapTarget.regiment(code).placed(Vector2(500, 300)))
 	watch_signals(view)
 	_show(r, id)
-	assert_eq(str(get_signal_parameters(view, "object_selected")[0]), str(MapTarget.regiment(code)))
+	assert_eq(str(get_signal_parameters(view, "object_selected")[0]), str(MapTarget.regiment(code).placed(Vector2(500, 300))))
 	await wait_process_frames(1)
 	assert_false(r.missive_screen().visible, "the board closed")
 	assert_true(screen.detail_panel().visible, "the left column shows the regiment's card")

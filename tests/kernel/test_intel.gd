@@ -126,7 +126,7 @@ func test_estimate_wraps_latest_and_text_of() -> void:
 func test_a_report_counts_by_distance_for_a_nearby_point() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var f := _subj(_foreign(s))
-	var near := MapTarget.point(Vector2(float(f["x"]) + 3.0, float(f["y"])))
+	var near := MapTarget.point(Vector2(f.at) + Vector2(3.0, 0.0))
 	MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", 4, near, "near", [MissiveLog.span("people", "People", 500, 700)]))
 	assert_eq(Words.text(repo, s, Intel.fact(repo, s, f, "people", 600)["text"]), "≈ 500–700")
 
