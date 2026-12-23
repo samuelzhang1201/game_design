@@ -35,11 +35,13 @@ static func _offer_record(repo: DataRepository, state: GameState, battle_id: int
 		var saved: Dictionary = state.battle_events[token]
 		return saved.duplicate(true) if saved.get("event_id", "") != "" else {}
 	var record := {"token": token, "kind": "battle_event", "battle_id": battle_id,
-		"day": state.absolute_day(), "event_id": "", "selected": "", "received_day": -1}
+		"day": state.absolute_day(), "round": int(battle.get("rounds", 0)), "event_id": "", "selected": "", "received_day": -1}
 	state.battle_events[token] = record
 	if not battle.has("event_checks"):
 		battle["event_checks"] = {}
 	battle.event_checks[str(state.absolute_day())] = {"token": token, "event_id": ""}
+	if not __due(repo, state, battle):
+		return {}
 	var candidates: Array[Dictionary] = []
 	var ids := repo.battle_events.keys()
 	ids.sort()
@@ -89,6 +91,27 @@ static func _offer_record(repo: DataRepository, state: GameState, battle_id: int
 		record["event_id"] = ""
 		return {}
 	return record.duplicate(true)
+
+
+## Whether `battle` may have an event today: fewer than `battle_event_max` so far, those of a battle
+## merged into it included, and `battle_event_gap_rounds` rounds fought since the last. A day that
+## may not have one draws nothing.
+static func __due(repo: DataRepository, state: GameState, battle: Dictionary) -> bool:
+	var had := 0
+	for event: Dictionary in state.battle_events.values():
+		if int(event.get("battle_id", -1)) != int(battle["id"]) or event.get("event_id", "") == "":
+			continue
+		had += 1
+		if __rounds_since(state, battle, event) < int(repo.bal("battle_event_gap_rounds")):
+			return false
+	return had < int(repo.bal("battle_event_max"))
+
+
+## An event saved without its round is counted by its days: a battle fights at most a round a day.
+static func __rounds_since(state: GameState, battle: Dictionary, event: Dictionary) -> int:
+	if event.has("round"):
+		return int(battle.get("rounds", 0)) - int(event["round"])
+	return state.absolute_day() - int(event["day"])
 
 
 static func choices_for(repo: DataRepository, state: GameState, event: Dictionary) -> Array[Dictionary]:
@@ -236,7 +259,8 @@ static func _trigger(repo: DataRepository, state: GameState, battle: Dictionary,
 				"flank":
 					matches = int(entry.morale) <= int(row.threshold) or bool(BattleFormation.context(repo, state, battle, side).flanked)
 				"nobles":
-					matches = int(battle.get("rounds", 0)) > 0 and int(MilitaryQuality.profile(repo, state, code).fit_by_identity.noble) >= int(row.threshold)
+					matches = int(battle.get("rounds", 0)) > 0 and __horse_in_line(repo, state, battle, code) \
+						and int(MilitaryQuality.profile(repo, state, code).fit_by_identity.noble) >= int(row.threshold)
 				"reinforcements":
 					matches = code in battle.get("event_reinforcements", []) and not code in battle.get("event_reinforcements_consumed", [])
 				"wounded":
@@ -252,6 +276,14 @@ static func _trigger(repo: DataRepository, state: GameState, battle: Dictionary,
 					out["food_source"] = _food_source(repo, state, battle, side, code)
 				return out
 	return {}
+
+
+## Whether `code` is horse that could charge: it stands formed in its cell and is not leaving. A
+## storm of a town has no cells, so nobody charges there.
+static func __horse_in_line(repo: DataRepository, state: GameState, battle: Dictionary, code: String) -> bool:
+	return BattleCharge.mounted_share(repo, state, code) >= int(repo.bal("battle_context_arm_threshold_permille")) \
+		and not BattleLines.cell_of(battle, code).is_empty() and BattleDeployment.formed(battle, code) \
+		and not BattleEngagement.leaving(state, battle, code)
 
 
 static func _reserves(repo: DataRepository, state: GameState, battle: Dictionary, side: String) -> Array[String]:

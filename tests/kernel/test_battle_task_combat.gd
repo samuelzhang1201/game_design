@@ -91,7 +91,7 @@ func test_mixed_round_uses_unit_power_morale_and_extra_supplies_once_after_json(
 	BattleSystem.fight(f.repo, f.state, f.battle, events)
 	BattleSystem.fight(f.repo, restored, BattleSystem.battle_by_id(restored, Drawn.ID), replay_events)
 	assert_eq(f.battle.rounds, 1)
-	assert_eq(events.size(), 1)
+	assert_eq(events.map(func(e: Dictionary) -> String: return e.kind), ["round", "break"])
 	if events.is_empty(): return
 	assert_eq(events[0].att_power, expected, "one attacks, the holder beside it defends")
 	assert_eq(events[0].costs.size(), 1)

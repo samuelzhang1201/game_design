@@ -99,7 +99,7 @@ func test_unreachable_retreat_stays_exposed_without_cost_and_retries_after_json(
 	assert_true(f.unit in f.battle.att)
 	assert_eq(int(f.state.regiments[f.unit].supplies), int(before.supplies))
 	assert_eq(int(f.state.regiments[f.unit].morale), int(before.morale))
-	assert_string_contains(Words.text(f.repo, f.state, f.state.regiments[f.unit].get("withdrawal_reason", "")), "No reachable")
+	assert_string_contains(Words.text(f.repo, f.state, f.state.regiments[f.unit].get("withdrawal_reason", "")), "Nowhere safe")
 	var twin := Drawn.roundtrip(f.state)
 	f.repo.burgs = towns
 	f.state.day += 1
@@ -283,7 +283,7 @@ func test_a_fled_unit_enters_no_battle_until_its_day() -> void:
 	assert_eq(BattleBreak.settle(f.repo, state, f.battle), [f.unit] as Array[String])
 	Drawn.stand(state, f.unit, f.at + Vector2i(0, 30000))
 	var left := BattleRetreat.exits(f.repo, state, f.battle)
-	assert_eq(left, [{"code": f.unit, "side": "att", "why": "rout"}])
+	assert_eq(left, [{"code": f.unit, "side": "att", "why": "rout", "broke": true}])
 	var fled: int = state.absolute_day()
 	var until := int(state.regiments[f.unit].let_go_until)
 	assert_eq(until, fled + 2)

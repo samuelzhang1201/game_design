@@ -43,7 +43,7 @@ static func refusal(repo: DataRepository, state: GameState, order: Dictionary) -
 		if entry.is_empty() or bool(entry.get("captured", false)) or (MilitaryRoster.fit(state, member) <= 0 and (action != "surrender" or MilitaryRoster.living(state, member) <= 0)):
 			return Msg.make("order.refused.warrant_army_unable")
 	if not action in BattleRules.legal_actions(repo, state, int(battle["id"]), side):
-		return Msg.make("order.refused.warrant_forbidden", {"kind": action})
+		return Msg.make("order.refused.warrant_forbidden", {"kind": word(repo, action)})
 	if battle.has("tactics") and action in ["hold", "attack"] and kind(battle, side) != "retreat":   # either still turns back a retreat
 		return Msg.make("order.refused.warrant_tactics_set")
 	if String(battle.get("routed_side", "")) == side and action in ["hold", "attack"]:

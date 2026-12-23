@@ -35,6 +35,8 @@ static func title(repo: DataRepository, state: GameState, id: int) -> Dictionary
 		return Msg.make("courier.title.to_town", {"town": to_town})
 	if CourierSystem.house_bound(c):
 		return Msg.make("courier.title.to_house", {"house": String(CourierSystem.first_order(c).get("house", ""))})
+	if not Msg.is_blank(CourierSystem.report_place(c)):
+		return Msg.make("courier.title.report", {"place": CourierSystem.report_place(c)})
 	return Msg.make("courier.title.to_regiment", {"regiment": CourierSystem.recipient(String(c["target"]))})
 
 

@@ -203,7 +203,7 @@ fifth.
 | `CAMPS_AND_SIGHTING` | `CampSystem.finish_day`, `Sighting.update` |
 | `SUPPLY_AND_CONDUCT` | `SupplyLines.day_step`, `ArmyStores.eat_day`, `EnemyHostMarch.eat_day`, `ArmyStores.hunger_day`, `ArmyConduct.day_step`, `RecruitmentSystem.step_day`, `SupplyLines.warn_day` |
 | `DAILY_ECONOMY` | `RealmEconomy.step_day`, `HouseContract.step_day` (the days a house's province holds a foe and no regiment of the crown's), `ForeignCourts.step_day` (a foreign host in the realm drops its realm's standing and holds its lock), `ArmyPay.step_day` (each living regiment's and fleet's day of pay, by payer and by home or field), then `HouseLevies.step_day` (free days, the end of a march home), then `ArmyPay.unpaid_leave` (a house takes home its men three months unpaid once they are free) |
-| `REPORTS` | the day's letters: host news, battle/siege/raid reports, supply and conduct dispatches (`MissiveWriter`, `MissiveLog.add`) |
+| `REPORTS` | the day's letters: host news, battle/siege/raid reports (`BattleLetters`: which days a battle writes; what waits for its next letter is `king_state.battle_untold`, battle id -> events), supply and conduct dispatches (`MissiveWriter`, `MissiveLog.add`) |
 | `MONTH_END_IF_NEEDED` | on the 30th: `_settle_month` (below) |
 | `CALENDAR` | `day += 1`; on the 30th the month's close has already set `tick += 1`, `day = 1` |
 

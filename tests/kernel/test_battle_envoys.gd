@@ -244,6 +244,50 @@ func test_a_starving_weak_enemy_asks_a_truce_and_a_strong_bold_one_offers_nothin
 	assert_eq(BattleEnvoys.opening(f.repo, f.state, battle), "defiance")
 
 
+## The letters about battles the king has had.
+func _battle_letters(s: GameState) -> Array:
+	return s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "battle")
+
+
+## Finishes the day, every question answered as the crown's men on the spot would.
+func _finish_day(f: Dictionary) -> void:
+	var out := Play.day(f.engine, f.state, true)
+	while out["status"] == "blocked" and out["decision"]["kind"] == "battle_event":
+		var token := String(out["decision"]["token"])
+		(f.engine as TickEngine).resolve_decision(f.state, token, BattleEvents.commander_choice(f.repo, f.state, f.state.battle_events[token]))
+		out = Play.day(f.engine, f.state, true)
+	assert_eq(out["status"], "complete", str(out.get("error", "")))
+
+
+func test_a_talk_that_ends_in_no_terms_waits_for_the_battles_next_letter() -> void:
+	var f := _field(EnemyAi.ROLE_MAIN)
+	_mind(f, "truce", false)
+	assert_false(_to_parley(f).is_empty())
+	var had := _battle_letters(f.state).size()
+	_answer(f, "refuse")
+	_finish_day(f)
+	assert_eq(_battle_letters(f.state).size(), had, "the parley window has told the king: no letter for it")
+	var told := func(m: Dictionary) -> bool:
+		return (m["facts"] as Array).any(func(fact: Dictionary) -> bool: return String(fact["label"].get("key", "")) == "letter.label.envoys")
+	for i: int in 25:
+		if _battle_letters(f.state).size() > had:
+			break
+		_finish_day(f)
+	assert_eq(_battle_letters(f.state).filter(told).size(), 1, "the next letter tells the talk, once")
+
+
+func test_an_agreement_writes_one_letter_that_opens_no_result() -> void:
+	var f := _field(EnemyAi.ROLE_MAIN)
+	_mind(f, "truce", true)
+	assert_false(_to_parley(f).is_empty())
+	var had := _battle_letters(f.state).size()
+	_answer(f, "accept")
+	_finish_day(f)
+	var letters := _battle_letters(f.state)
+	assert_eq(letters.size(), had + 1)
+	assert_eq(letters.back()["details"]["outcome"]["why"], "truce", "ShellReports knows by the code that nobody fought")
+
+
 ## A truce ends the battle before anyone has chosen a tactic; when they meet again after it, that is a
 ## new battle and the king chooses anew.
 func test_a_truce_leaves_no_tactic_and_the_next_battle_asks_again() -> void:

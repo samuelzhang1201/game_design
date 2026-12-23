@@ -8,8 +8,8 @@ const COLUMNS := ["truth", "credible", "consult", "rumour"]
 ## The marshal's letters: capped apart (missive_keep_supply), so a campaign's
 ## daily dispatches never push a spy's report or a receipt off a column.
 const SUPPLY_KINDS := ["supply", "supply_month"]
-## The battle reports, a letter a
-## day for as long as a fight lasts: capped apart too (missive_keep_battle).
+## The battle reports, several a battle
+## (BattleLetters): capped apart too (missive_keep_battle).
 const BATTLE_KINDS := ["battle", "king_report"]
 ## A decree's letters (its sending and its reach): capped apart
 ## too (missive_keep_law), so a decree to every camp never pushes a spy's
