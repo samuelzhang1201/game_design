@@ -14043,6 +14043,9 @@ msgstr "由{Town}补足"
 msgid "ui.battle.agreements"
 msgstr "战场协议\n{agreements}"
 
+msgid "ui.battle.by_tactics"
+msgstr "各团按自己的战术作战。"
+
 msgid "ui.battle.choice_gold"
 msgstr "{choice} — {gold} 金"
 

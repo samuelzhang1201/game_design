@@ -14713,6 +14713,9 @@ msgstr "{Town} tops it up"
 msgid "ui.battle.agreements"
 msgstr "Battlefield agreements\n{agreements}"
 
+msgid "ui.battle.by_tactics"
+msgstr "Each regiment fights by its tactic."
+
 msgid "ui.battle.choice_gold"
 msgstr "{choice} — {gold} gold"
 
