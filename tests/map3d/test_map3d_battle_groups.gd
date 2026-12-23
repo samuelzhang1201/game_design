@@ -15,6 +15,8 @@ func _battle_of(state: GameState, code: String, at: Vector2i, facing := 0) -> Di
 	var battle := {"id": 1, "town": "", "rounds": 0, "place_x_m": at.x, "place_y_m": at.y, "att": [], "def": [code],
 		"deployment_axis_deg": facing, "cells": {code: {"line": BattleCells.FRONT, "file": 0}}, "cells_version": 1}
 	BattleReport.enroll(state, battle, code, "def")
+	state.king_state["x_m"] = at.x  # the king is by: he sees his losses as they fall
+	state.king_state["y_m"] = at.y
 	return battle
 
 
@@ -48,10 +50,10 @@ func test_a_unit_stands_in_four_files_by_three_ranks_and_thins_from_the_back() -
 	var men := 0
 	for slot: int in rows.size():
 		men += int(rows[slot]["count"])
-		assert_between(int(rows[slot]["count"]), 79, 80, "slot %d stands for its twelfth" % slot)
+		assert_between(int(rows[slot]["count"]), 83, 84, "slot %d stands for its twelfth" % slot)
 		assert_eq(rows[slot]["role"], "front" if slot < 4 else "reserve")
 		assert_eq(Vector2i(int(rows[slot]["x_m"]), int(rows[slot]["y_m"])), at, "the kernel's one point")
-	assert_eq(men, 950, "the figures stand for every fit man")
+	assert_eq(men, 1000, "the figures stand for the men the crown reckons he has")
 	var piece := Map3DBattleGroups.build(repo, reg, sampled)
 	add_child_autofree(piece.build.node)
 	Map3DBattleGroups.place(ctx, ctx.cam, piece, Vector2.ZERO, false)
@@ -72,11 +74,11 @@ func test_a_unit_stands_in_four_files_by_three_ranks_and_thins_from_the_back() -
 	assert_false(Personnel.move(repo, state, foe, "fit", "dead", 160).has("error"))
 	frozen = SaveLoad.state_hash(state)
 	var after := Map3DBattleGroups.sample(ctx, ctx.game, foe)
-	assert_eq((after["rows"] as Array).size(), 10, "790 of 950 men left: ten twelfths")
+	assert_eq((after["rows"] as Array).size(), 9, "790 men left: he is reckoned at three quarters")
 	Map3DBattleGroups.sync(repo, reg, piece, after)
-	assert_eq(piece.build.figures, 10)
+	assert_eq(piece.build.figures, 9)
 	Map3DBattleGroups.place(ctx, ctx.cam, piece, Vector2.ZERO, false)
-	assert_eq(_spots(piece), spots.slice(0, 10), "a figure lost moves no place")
+	assert_eq(_spots(piece), spots.slice(0, 9), "a figure lost moves no place")
 	assert_eq(SaveLoad.state_hash(state), frozen, "nor does a loss drawn change it")
 
 
