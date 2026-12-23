@@ -2096,7 +2096,7 @@ msgid "council.template.event_ev_17_stand.any.0.text"
 msgstr "你站稳脚跟，亲自迎上冲撞。一次心跳之间便已结束，而元帅会把这个故事讲上许多年。"
 
 msgid "council.template.event_ev_18_default.any.0.text"
-msgstr "你干脆赖账。金子留在你的国库里；债主的家族不会忘记。总管双手抱住了头。"
+msgstr "你干脆赖账。金子留在你的国库里；债主不会忘记。总管双手抱住了头。"
 
 msgid "council.template.event_ev_18_pay.any.0.text"
 msgstr "你全额还清了债务。国库叫苦不迭，但你的信用——和你的名声——依然完好。"
@@ -5469,7 +5469,7 @@ msgstr "赞许这份勇气"
 msgid "data.event_choice.ev_17.stand.label"
 msgstr "站稳，迎上去"
 
-msgid "data.event_choice.ev_18.default.effects.0"
+msgid "data.event_choice.ev_18.default.effects.1"
 msgstr "对着账簿绝望"
 
 msgid "data.event_choice.ev_18.default.label"
@@ -5588,6 +5588,9 @@ msgstr "苛刻的交易"
 
 msgid "data.event_choice.ev_23.terms.label"
 msgstr "有偿授予"
+
+msgid "data.event_choice.ev_24.grain.effects.0"
+msgstr "王室粮仓放出的粮食"
 
 msgid "data.event_choice.ev_24.grain.label"
 msgstr "打开粮仓"
@@ -11142,6 +11145,12 @@ msgstr "村庄对征召不满"
 
 msgid "outcome.loan.borrowed"
 msgstr "向{lender}借得 {gold} 金，须于{date}前偿还 {repay} 金"
+
+msgid "outcome.loan.defaulted"
+msgstr "王室拖欠{lender} {gold} 金，已属违约"
+
+msgid "outcome.loan.renewed"
+msgstr "与{lender}重订条款：须于{date}前偿还 {repay} 金"
 
 msgid "outcome.loan.repaid"
 msgstr "向{lender}偿还 {gold} 金"

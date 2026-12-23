@@ -111,6 +111,13 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 					RelationshipGraph.adjust(state, rf, rt, float(p[3]), why, state.tick)
 					results.append({"kind": "relationship", "from": rf, "to": rt,
 						"delta": float(p[3]), "reason": why})
+			"loan":
+				# loan:<pay|renew|default> — the answer to a lender who calls in
+				# his loan (CrownLoans.to_call): paid today as at its term, given
+				# new terms, or refused. Nothing where the loan is gone by now.
+				var loan := CrownLoans.to_call(state)
+				if not loan.is_empty():
+					results.append_array(__answer_loan(data, state, loan, p[1]))
 			"schedule":
 				state.event_state["scheduled"].append(
 					{"event_id": p[1], "due_tick": state.tick + int(p[2])})
@@ -225,6 +232,25 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 			_:
 				push_error("EventEffects: unknown op: " + op)
 	return results
+
+## The loan called in, answered: the treasury's lines, then {kind: "loan",
+## answer, reason}, whose reason says what became of the loan.
+static func __answer_loan(data: DataRepository, state: GameState, loan: Dictionary, answer: String) -> Array:
+	var word := CrownLoans.lender_word(data, state, String(loan["lender"]))
+	var owed := CrownLoans.owed(loan)
+	var out: Array = []
+	var why: Dictionary
+	if answer == "renew":
+		CrownLoans.renew(data, state, loan)
+		why = Msg.make("outcome.loan.renewed", {"lender": word, "repay": int(loan["repay"]),
+			"date": Calendar.date(int(loan["due_tick"]))})
+	else:
+		for line: Dictionary in CrownLoans.call_in(data, state, loan, answer == "pay"):
+			out.append({"kind": "metric"}.merged(line))
+		why = Msg.make("outcome.loan.defaulted", {"lender": word, "gold": int(loan["left"])}) if bool(loan["defaulted"]) \
+			else Msg.make("outcome.loan.repaid", {"lender": word, "gold": owed})
+	out.append({"kind": "loan", "answer": answer, "reason": why})
+	return out
 
 ## The part of an op that is its reason, by the op's name (tools/data_words.py
 ## mirrors the same part).
