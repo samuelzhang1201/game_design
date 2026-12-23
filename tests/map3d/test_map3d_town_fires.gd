@@ -31,6 +31,22 @@ func test_an_open_fire_keeps_clear_of_every_house_and_a_bigger_place_has_more() 
 	assert_eq(Map3DTownFires.in_the_open([], "village", types, __ground, __free).size(), 0)
 
 
+## A great fire burns only where it has the room; without it a small one takes its place.
+func test_a_walled_place_has_one_great_fire_with_room_round_it() -> void:
+	var types: Dictionary = SuiteData.repo().map3d_houses
+	var city := Map3DTownFires.in_the_open(__village(), "city", types, __ground, __free)
+	assert_eq(city.filter(func(f: Map3DTownFires.Fire) -> bool: return f.great).size(), 1)
+	assert_true(city[0].great, "the first of them")
+	for h: Dictionary in __village():
+		var room := Vector2(city[0].at.x, city[0].at.z).distance_to(h["at"]) - float(types[h["type"]]["footprint_m"]) * 0.5
+		assert_gte(room, Map3DTownFires.GREAT_CLEAR_M)
+	assert_false(Map3DTownFires.in_the_open(__village(), "village", types, __ground, __free)[0].great)
+	var narrow := func(square: PackedVector2Array) -> bool: return square[0].distance_to(square[1]) < 8.0
+	var squeezed := Map3DTownFires.in_the_open(__village(), "city", types, __ground, narrow)
+	assert_gt(squeezed.size(), 0)
+	assert_false(squeezed[0].great)
+
+
 func test_the_layer_shows_the_fires_of_the_settlements_shown() -> void:
 	var ctx := Map3DContext.new(SuiteData.repo(), WORLD)
 	ctx.height_fn = __ground
@@ -47,7 +63,7 @@ func test_the_layer_shows_the_fires_of_the_settlements_shown() -> void:
 	layer.show_burgs(["B"], houses)
 	assert_eq(layer.fires().size(), 1)
 	layer._process(0.1)
-	assert_eq(layer.find_children("*", "MultiMeshInstance3D", true, false).size(), 2, "the flames and the logs")
+	assert_eq(layer.find_children("*", "MultiMeshInstance3D", true, false).size(), 3, "the flames, the small piles and the great ones")
 
 
 func test_every_tier_says_how_many_fires_cast_light() -> void:

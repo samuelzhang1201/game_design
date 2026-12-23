@@ -120,6 +120,28 @@ func test_an_answer_that_decrees_a_law_says_that_it_rides() -> void:
 	assert_string_contains(c.said_text(), "Six thousand out of the stores")
 	assert_string_contains(c.said_text(), "Grain policy decreed release: %d couriers" % session.kernel.state.couriers.size())
 
+## An answer to a lender who calls in his loan says what became of it under its
+## outcome line: here the sum paid.
+func test_an_answer_about_a_loan_says_what_became_of_it() -> void:
+	session.run(&"start_campaign", [42])
+	var report: TickReport = session.run(&"next_tick")
+	session.fixture(func(st: GameState) -> void:
+		var repo := session.kernel.data
+		st.metrics["treasury"] = 9000.0
+		CrownLoans.borrow(repo, st, CrownLoans.GUILDS, 1000,
+			CrownLoans.default_security(repo, st, CrownLoans.GUILDS, 1000))
+		st.event_state["scheduled"] = []
+		st.pending_event = {}
+		session.kernel.engine.events._fire("ev_18", st))
+	var owed := CrownLoans.owed_total(session.kernel.state)
+	var c := _scene_with([{"kind": "event", "portrait_id": "round_table",
+		"speaker": "council", "event": session.kernel.state.pending_event.duplicate(true)}], report)
+	await wait_process_frames(3)
+	c.reply_buttons()[0].pressed.emit()
+	await wait_until(func() -> bool: return "repaid" in c.said_text(), 1.0)
+	assert_string_contains(c.said_text(), "You pay the debt in full")
+	assert_string_contains(c.said_text(), "%d gold repaid to the guilds" % owed)
+
 ## A beat's default reply options belong to the minister who raised them —
 ## selecting people who do NOT include that minister hides the options;
 ## adding them back restores them.

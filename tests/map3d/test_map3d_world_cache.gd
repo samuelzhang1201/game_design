@@ -129,3 +129,76 @@ func test_an_opened_world_has_no_terrain_collision() -> void:
 	await wait_process_frames(2)
 	assert_eq(_collision(v2), 0, "never switched back on")
 	v2.free()
+
+
+## A saved world whose ground is one region, red, 7 m high.
+func _red_ground() -> String:
+	var dir := RunDir.dir("map3d_world_cache_ground")
+	var t: Node3D = ClassDB.instantiate("Terrain3D")
+	t.name = "Terrain3D"
+	t.set("collision_mode", 0)
+	t.set("assets", ClassDB.instantiate("Terrain3DAssets"))
+	add_child(t)
+	var data := t.get("data") as Object
+	data.call("add_region_blankp", Vector3.ZERO)
+	var region := data.call("get_regionp", Vector3.ZERO) as Object
+	(region.call("get_color_map") as Image).fill(Color.RED)
+	(region.call("get_height_map") as Image).fill(Color(7.0, 0.0, 0.0))
+	region.set("modified", true)
+	data.call("save_directory", dir)
+	t.free()
+	var world := Node3D.new()
+	world.set_meta("map3d_world", WORLD)
+	t = ClassDB.instantiate("Terrain3D")
+	t.name = "Terrain3D"
+	t.set("assets", ClassDB.instantiate("Terrain3DAssets"))
+	t.set("data_directory", dir)
+	world.add_child(t)
+	t.owner = world
+	var packed := PackedScene.new()
+	packed.pack(world)
+	var path := dir.path_join("world.tscn")
+	ResourceSaver.save(packed, path)
+	world.free()
+	return path
+
+
+## What the shader alone reads is not held in main memory too, and neither the heights nor
+## the textures suffer from it, not in the next view either.
+func test_a_views_world_lets_its_colour_images_go() -> void:
+	var path := _red_ground()
+	var v1 := _view(path)
+	var w1 := _world_of(v1)
+	var data := w1.get_node("Terrain3D").get("data") as Object
+	assert_eq((data.call("get_color_maps") as Array).size(), 1)
+	assert_eq((data.call("get_color_maps")[0] as Image).get_size(), Vector2i.ONE)
+	assert_almost_eq(float(data.call("get_height", Vector3(20, 0, 20))), 7.0, 0.01)
+	var colours: RID = data.call("get_color_maps_rid")
+	assert_true(colours.is_valid())
+	v1.free()
+	var v2 := _view(path)
+	assert_true(is_same(_world_of(v2), w1), "re-parented")
+	assert_eq(data.call("get_color_maps_rid") as RID, colours, "the textures are not made again")
+	v2.free()
+
+
+## The editor's preview and the bake's tools open a world that may be saved.
+func test_a_world_opened_by_the_loader_keeps_its_colours() -> void:
+	var w := Map3DWorldLoader.instance(_red_ground())
+	add_child_autofree(w)
+	var maps: Array = (w.get_node("Terrain3D").get("data") as Object).call("get_color_maps")
+	assert_eq((maps[0] as Image).get_pixel(5, 5), Color.RED)
+
+
+func test_another_world_gets_the_houses_without_the_first_ones_seats() -> void:
+	var csv := session.kernel.data.map3d_dir() + "/bake/houses.csv"
+	var a: Node3D = autofree(Node3D.new())
+	var b: Node3D = autofree(Node3D.new())
+	var first := Map3DAssetCache.houses(csv, a)
+	var code: String = first.keys()[0]
+	first[code][0]["_seat"] = Vector2(3, 4)
+	assert_true(is_same(Map3DAssetCache.houses(csv, a), first), "one parse for a world")
+	var second := Map3DAssetCache.houses(csv, b)
+	assert_eq(second.size(), first.size())
+	assert_false((second[code][0] as Dictionary).has("_seat"), "a seat is read off its own world's ground")
+	Map3DAssetCache.clear()

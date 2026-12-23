@@ -33,7 +33,7 @@ The game's UI is layer 4, the flow (`scripts/app/`), and layer 3, the game UI (`
 - the LEDGER, the WAR ROOM, the MISSIVE board and the LAWS, each laid over the map panel;
 - the report popup and the info screen;
 - the bottom bar and the news ticker;
-- the pause menu.
+- the pause menu, and the Graphics page (`GraphicsPage`) that it and the title open.
 
 Each is placed with its rule for a screen switch (`place_overlay`), and `_overlays_in_order` is their stacking.
 
@@ -54,7 +54,7 @@ The king's order menu (`KingOrderMenu`, with the spies' `SpyOrderMenu`) follows 
 | The clock's speed, holds and banked days | `PlayClock`, one per session (`Session.clock`) |
 | Whether time may run | `ShellDay.time_may_run` |
 | The map view switches (height, manors, armies) | `GameShell` (`set_height_view`, `set_manor_view`, `set_army_view`), which passes them to the reign screen; `show_manor` lights the manors and opens one's card, asked for by an event's answer (`ConversationScene.manor_requested`) |
-| The saved settings (language, music, quality, frame cap, DEV MODE) | `GameSettings`; the flow applies each change as GameSettings reports it |
+| The saved settings (language, music, quality, frame cap, day and night, DEV MODE) | `GameSettings`; the flow applies each change as GameSettings reports it |
 | The map's selection, aim and display state | the 3D map's owners (`MAP3D.md`, "Who owns what") |
 | Game facts | the kernel; the UI only reads them |
 
@@ -64,4 +64,4 @@ The king's order menu (`KingOrderMenu`, with the spies' `SpyOrderMenu`) follows 
 - **A tool over the map:** made as an overlay (`overlay_steps`, `place_overlay`), opened through `ShellTools`.
 - **A new kind of reign screen:** extend `ReignScreen`, and implement what it declares.
 - **Words a node writes itself:** a `reword()` and the `_notification` that calls it (`I18N.md`, "Changing the language").
-- **After a change to a screen:** `tools/random_screens.gd` walks the screens by random presses (with `--map 1` the 3D map too) and finds what no test asks for; its header says how to run it and how to read it.
+- **After a change to a screen:** `tools/random_screens.gd` walks the screens by random presses (with `--map 1` the 3D map too) and finds what no test asks for; its header says how to run it and how to read it. `tools/screen_sizes.gd` opens every screen at the window sizes players have, in one language, and measures what is cut off, covered, off the window or past the end of its list.

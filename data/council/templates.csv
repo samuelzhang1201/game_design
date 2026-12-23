@@ -83,7 +83,7 @@ event_ev_17_huntsmen,,"You let the huntsmen do their work. A quick-thinking cour
 event_ev_17_paperwork,,"You skipped the hunt entirely, for paperwork. You were never in danger. The court jokes about it for a full season."
 event_ev_18_pay,,"You pay the debt in full. The treasury groans, but your credit — and your name — stays good."
 event_ev_18_renegotiate,,"The Steward talks the agent into new terms. The interest climbs, but the crisis, for now, is deferred."
-event_ev_18_default,,"You default outright. The gold stays in your coffers; the lender's family will not forget it. The Steward puts his head in his hands."
+event_ev_18_default,,"You default outright. The gold stays in your coffers; the lender will not forget it. The Steward puts his head in his hands."
 event_ev_19_ward,,"You take the child as a ward. The court murmurs. Whatever he becomes, he becomes it at your table, under your eye."
 event_ev_19_monastery,,"You leave him to the monastery, watched. It is safe, and it is cold, and everyone tells you it was the wise choice."
 event_ev_19_exile,,"You send the child abroad. The problem leaves with him. The story of him does not."

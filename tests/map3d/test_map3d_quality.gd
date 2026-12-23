@@ -201,17 +201,18 @@ func test_the_hud_is_drawn_once_a_frame_however_often_it_is_asked() -> void:
 	assert_eq(hud.redraws, n + 1, "and not again while nothing asks")
 
 
-func test_the_pause_menu_remembers_the_tier() -> void:
+func test_the_graphics_page_remembers_the_tier() -> void:
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(2)
-	var button := r.pause_menu().find_child("GraphicsQuality", true, false) as Button
+	r.open_graphics_page()
+	var button := r.graphics_page().find_child("GraphicsQuality", true, false) as Button
 	assert_not_null(button)
 	var before := r.settings().quality()
 	button.pressed.emit()
 	assert_eq(r.settings().quality(), Map3DQuality.next_setting(before))
 	assert_eq(Map3DQuality.setting(GameSettings.path), r.settings().quality())
-	assert_string_contains(button.text, "Graphics")
+	assert_string_contains(button.text, "Quality")
 
 
 ## Forward+'s screen effects are per tier: low has no SSAO,

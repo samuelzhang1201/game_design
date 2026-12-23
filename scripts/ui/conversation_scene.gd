@@ -142,6 +142,7 @@ func _ready() -> void:
 	_map3d = MapScreen.attach(%MapPanel, _detail, _country_panel, _refresh_left, %ArmyOrders,
 		TitleRealm.take_handed(session))  # the title's live map, as the reign begins
 	%SpyOrders.follow(_map3d, %ArmyOrders)
+	%ArmyOrders.blocked_rects = map_furniture
 	_detail.visibility_changed.connect(_refresh_left)
 	# The host opens from a regiment's card and closes back
 	# (the regiments are always on the map).
@@ -1232,8 +1233,9 @@ func _resolve_event(out: Dictionary, since: int) -> void:
 	_say("herald", TemplateVoicer.line_for(session.kernel.data,
 		"event_%s_%s" % [out["event_id"], out["choice_id"]], [], session.kernel.state.tick))
 	# A law the answer decreed: which, how many couriers and how long they ride.
+	# A loan it answered: what was paid, or the new terms.
 	for e: Dictionary in out["effects"]:
-		if String(e["kind"]) == "decree":
+		if String(e["kind"]) in ["decree", "loan"]:
 			_say("herald", Words.text(session.kernel.data, session.kernel.state, e["reason"]))
 
 func _on_free_text(text: String) -> void:

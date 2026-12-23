@@ -1907,7 +1907,7 @@ msgid "council.template.event_ev_17_stand.any.0.text"
 msgstr "你站稳脚跟，亲自迎上冲撞。一次心跳之间便已结束，而元帅会把这个故事讲上许多年。"
 
 msgid "council.template.event_ev_18_default.any.0.text"
-msgstr "你干脆赖账。金子留在你的国库里；债主的家族不会忘记。总管双手抱住了头。"
+msgstr "你干脆赖账。金子留在你的国库里；债主不会忘记。总管双手抱住了头。"
 
 msgid "council.template.event_ev_18_pay.any.0.text"
 msgstr "你全额还清了债务。国库叫苦不迭，但你的信用——和你的名声——依然完好。"
@@ -4449,7 +4449,7 @@ msgstr "赞许这份勇气"
 msgid "data.event_choice.ev_17.stand.label"
 msgstr "站稳，迎上去"
 
-msgid "data.event_choice.ev_18.default.effects.0"
+msgid "data.event_choice.ev_18.default.effects.1"
 msgstr "对着账簿绝望"
 
 msgid "data.event_choice.ev_18.default.label"
@@ -4568,6 +4568,9 @@ msgstr "苛刻的交易"
 
 msgid "data.event_choice.ev_23.terms.label"
 msgstr "有偿授予"
+
+msgid "data.event_choice.ev_24.grain.effects.0"
+msgstr "王室粮仓放出的粮食"
 
 msgid "data.event_choice.ev_24.grain.label"
 msgstr "打开粮仓"
@@ -10123,6 +10126,12 @@ msgstr "村庄对征召不满"
 msgid "outcome.loan.borrowed"
 msgstr "向{lender}借得 {gold} 金，须于{date}前偿还 {repay} 金"
 
+msgid "outcome.loan.defaulted"
+msgstr "王室拖欠{lender} {gold} 金，已属违约"
+
+msgid "outcome.loan.renewed"
+msgstr "与{lender}重订条款：须于{date}前偿还 {repay} 金"
+
 msgid "outcome.loan.repaid"
 msgstr "向{lender}偿还 {gold} 金"
 
@@ -11611,28 +11620,28 @@ msgstr "由哪座城镇的大车跟随行军 — 也可点击地图上亮起的�
 msgid "ui.scene.panels.march_confirm_panel.body.title.text"
 msgstr "行军至 Hallow Ford"
 
-msgid "ui.scene.panels.military_panel.armshead.text"
-msgstr "按兵种"
-
-msgid "ui.scene.panels.military_panel.battlereports.text"
-msgstr "战报"
-
 msgid "ui.scene.panels.military_panel.head.close.tooltip_text"
 msgstr "关闭"
 
 msgid "ui.scene.panels.military_panel.head.title.text"
 msgstr "大军"
 
-msgid "ui.scene.panels.military_panel.neighbourshead.text"
+msgid "ui.scene.panels.military_panel.scroll.body.armshead.text"
+msgstr "按兵种"
+
+msgid "ui.scene.panels.military_panel.scroll.body.battlereports.text"
+msgstr "战报"
+
+msgid "ui.scene.panels.military_panel.scroll.body.neighbourshead.text"
 msgstr "邻国，据报告"
 
-msgid "ui.scene.panels.military_panel.prisoners.text"
+msgid "ui.scene.panels.military_panel.scroll.body.prisoners.text"
 msgstr "战俘与协议"
 
-msgid "ui.scene.panels.military_panel.recruit.text"
+msgid "ui.scene.panels.military_panel.scroll.body.recruit.text"
 msgstr "募兵与补员"
 
-msgid "ui.scene.panels.military_panel.regimentshead.text"
+msgid "ui.scene.panels.military_panel.scroll.body.regimentshead.text"
 msgstr "军团"
 
 msgid "ui.scene.panels.missive_report_popup.center.window.row.col.seal.text"
@@ -11778,6 +11787,15 @@ msgstr "宫廷记录"
 
 msgid "ui.scene.screens.court.sidepanel.svbox.sideheader.text"
 msgstr "议会进言"
+
+msgid "ui.scene.screens.graphics_page.panel.col.back.text"
+msgstr "返回"
+
+msgid "ui.scene.screens.graphics_page.panel.col.back.tooltip_text"
+msgstr "或按 Esc"
+
+msgid "ui.scene.screens.graphics_page.panel.col.title.text"
+msgstr "画质"
 
 msgid "ui.scene.screens.info_screen.panel.col.closebutton.text"
 msgstr "关闭"
@@ -12055,6 +12073,21 @@ msgstr "等候觐见：{items}"
 msgid "ui.settings.auto"
 msgstr "自动"
 
+msgid "ui.settings.daylight"
+msgstr "昼夜：{way}"
+
+msgid "ui.settings.daylight.day"
+msgstr "常昼"
+
+msgid "ui.settings.daylight.month"
+msgstr "随月份"
+
+msgid "ui.settings.daylight.night"
+msgstr "常夜"
+
+msgid "ui.settings.daylight.own"
+msgstr "自行轮转"
+
 msgid "ui.settings.dev_off"
 msgstr "开发模式：关"
 
@@ -12071,7 +12104,7 @@ msgid "ui.settings.frame_rate"
 msgstr "帧率上限：{fps}"
 
 msgid "ui.settings.graphics"
-msgstr "画质：{tier}"
+msgstr "画质"
 
 msgid "ui.settings.language"
 msgstr "语言：{name}"
@@ -12084,6 +12117,9 @@ msgstr "音乐：关"
 
 msgid "ui.settings.music_on"
 msgstr "音乐：开"
+
+msgid "ui.settings.quality"
+msgstr "画质档：{tier}"
 
 msgid "ui.settings.quality.high"
 msgstr "高"
