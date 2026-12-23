@@ -35,11 +35,11 @@
   "tris": 1252
  },
  "carrack": {
-  "footing_m": 3.567,
-  "footprint_m": 40.0,
-  "height_m": 30.638,
-  "source": "tripo",
-  "tris": 9751
+  "footing_m": 3.55,
+  "footprint_m": 40.01,
+  "height_m": 30.64,
+  "source": "tools/map3d/ships",
+  "tris": 6186
  },
  "chapel": {
   "footing_m": 22.353,
@@ -74,7 +74,7 @@
   "footprint_m": 26.99,
   "height_m": 21.95,
   "source": "tools/map3d/ships",
-  "tris": 2536
+  "tris": 2528
  },
  "corner_a": {
   "footing_m": 18.0,
@@ -211,10 +211,10 @@
  },
  "longship": {
   "footing_m": 1.36,
-  "footprint_m": 30.0,
-  "height_m": 19.702,
-  "source": "tripo",
-  "tris": 2974
+  "footprint_m": 29.98,
+  "height_m": 19.7,
+  "source": "tools/map3d/ships",
+  "tris": 2452
  },
  "market_hall": {
   "footing_m": 18.0,

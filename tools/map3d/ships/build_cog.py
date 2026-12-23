@@ -52,7 +52,7 @@ def timbers(m, shape):
     sp.post(m, [(shape.bow(y), y) for y in np.linspace(KEEL + 0.1, 5.6, n)] + [(12.75, 6.1)], 0.3, 0.26, 0.5, OAK, 0.3)
     sp.post(m, [(-12.85, 5.6)] + [(shape.stern(y), y) for y in np.linspace(4.9, KEEL + 0.1, n)], 0.3, 0.22, 0.46, OAK)
     if near(2):
-        sp.plate(m, [(-12.75, 5.0), (-13.5, 4.7), (-13.2, 1.0), (-12.4, KEEL + 0.1), (-10.7, KEEL + 0.1)], -0.16, 0.16, OAK)
+        sp.plate(m, [(-12.55, 5.0), (-13.5, 4.7), (-13.2, 1.0), (-12.4, KEEL + 0.1), (-10.5, KEEL + 0.1), (shape.stern(1.5) + 0.15, 1.5)], -0.16, 0.16, OAK)
     if near(1):
         for x in (-6.2, -2.9, 2.6, 5.6):
             u = x / (11.6 if x < 0 else 10.8)
