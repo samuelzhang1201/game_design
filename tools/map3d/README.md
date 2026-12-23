@@ -143,6 +143,10 @@ hand-supplied one and is never overwritten without `--force`) that the houses ar
 modelled against. A building is SIMPLE REALISM, never toy; roofs are tile or
 slate, never thatch.
 
+`check_house_models.py` measures a model against the acceptance standard
+(`docs/art_team/建筑模型验收标准.md`): triangles, texels a metre, slivers and, with its source, how far
+the reduction moved the surface. It is run by hand on a new model; CI does not run it on the built ones.
+
 **After replacing any `.glb`, run `Godot --headless --path . --import`**, or
 the game keeps loading the previous `.scn` and you will shoot the old mesh.
 Godot's glTF importer EXTRACTS each embedded texture to a loose file beside

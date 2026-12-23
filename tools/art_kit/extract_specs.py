@@ -2,14 +2,14 @@
 
     python3 tools/art_kit/extract_specs.py          # needs the bpy module (pip install bpy)
     blender -b --factory-startup --python tools/art_kit/extract_specs.py
+    python3 tools/art_kit/extract_specs.py --houses # the houses alone, the units kept as they are; no bpy
 
 The artist's Blender add-on (tools/art_kit/blender/cc_art_check/) checks a
 model against the game's contract without reading the repository, so every
 number it needs is copied here from the repository's own sources:
 
 * houses — data/screens/map3d/map3d_houses.csv (type, role, footprint, roof kind) and the
-  triangle budget of each house group (the shipped meshes plus a margin,
-  the numbers of the art handbook's spec table);
+  triangle ceiling of each house group (the acceptance standard's);
 * units  — each shipped assets/3D/units/<code>/<code>.glb: its skeleton (bone
   names, rest head / tail / roll / parent, so the add-on can lay the same
   skeleton out as a template), its clips, its triangles and its rest height;
@@ -25,8 +25,6 @@ import json
 import os
 import sys
 
-import bpy
-
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import glb_names  # noqa: E402
 
@@ -34,18 +32,22 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 BUILDINGS = os.path.join(ROOT, "assets", "3D", "buildings")
 OUT = os.path.join(ROOT, "tools", "art_kit", "blender", "cc_art_check", "specs.json")
 
-# Triangle ceilings per house type: the Tripo budgets of
-# tools/map3d/tripo_houses/tripo_houses.py JOBS plus the footing the export
-# adds (the shipped meshes land 4-8% over the budget), rounded up.
+# Triangle ceilings and picture sizes per house type: section 2 of
+# docs/art_team/建筑模型验收标准.md: change the two together.
+# The footing the export adds is counted in.
 HOUSE_BUDGET = {
-    "cottage_a": 1300, "cottage_b": 1300, "cottage_c": 1300, "longhouse": 1300,
-    "workshop": 1300, "barn": 1300, "byre": 1300,
-    "townhouse_a": 2200, "townhouse_b": 2200, "townhouse_c": 2200,
-    "chapel": 3300, "church": 5000, "church_b": 5000, "church_tower": 6000,
-    "palace": 61000, "palace_b": 61000, "palace_c": 61000,
+    "byre": 3000,
+    "cottage_a": 5000, "cottage_b": 5000, "cottage_c": 5000, "longhouse": 5000,
+    "workshop": 5000, "barn": 5000,
+    "townhouse_a": 8000, "townhouse_b": 8000, "townhouse_c": 8000,
+    "chapel": 10000,
+    "church": 25000, "church_b": 25000, "church_tower": 25000,
+    "palace": 63000, "palace_b": 63000, "palace_c": 63000,
+    "pier": 12000, "pier_cliff": 12000, "pier_stair": 12000,
 }
-HOUSE_ATLAS = {"church": 2048, "church_b": 2048, "church_tower": 2048,
-               "palace": 2048, "palace_b": 2048, "palace_c": 2048}
+HOUSE_ATLAS = {"byre": 1024}
+# a type the standard does not list: a ship, or a stretch of the wall the game builds itself
+OTHER_BUDGET, OTHER_ATLAS = 2200, 1024
 HD = {"palace", "palace_b", "palace_c"}   # three materials and a normal map
 FOOTING_M = 18.0     # tools/map3d/blender_houses/kit.py FOOT_M
 HOLE_MAX_M = 1.0     # tests/map3d/test_map3d_houses_meshes.gd HOLE_MAX_M
@@ -72,7 +74,8 @@ def houses():
             out[t] = {"role": r["role"], "footprint_m": float(r["footprint_m"]),
                       "width_m": float(r["width_m"]), "depth_m": float(r["depth_m"]),
                       "height_m": float(r["height_m"]), "notes": r["notes"],
-                      "tris": HOUSE_BUDGET.get(t, 2200), "atlas_px": HOUSE_ATLAS.get(t, 1024),
+                      "tris": HOUSE_BUDGET.get(t, OTHER_BUDGET),
+                      "atlas_px": HOUSE_ATLAS.get(t, 2048 if t in HOUSE_BUDGET else OTHER_ATLAS),
                       "materials": mats, "hd": t in HD}
             out[t].update(house_names(t))
     return out
@@ -100,6 +103,7 @@ def unit_names(code):
 
 
 def unit(code, spec):
+    import bpy      # here, so that --houses runs without it
     path = os.path.join(ROOT, "assets", "3D", "units", code, code + ".glb")
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=path)
@@ -131,7 +135,10 @@ def main():
     specs = {"version": 1, "footing_m": FOOTING_M, "hole_max_m": HOLE_MAX_M,
              "fps": 30, "metallic_max": 0.25, "roughness_min": 0.55, "unit_atlas_px": 2048,
              "houses": houses(), "units": {}}
-    for code, spec in UNITS.items():
+    if "--houses" in sys.argv:
+        with open(OUT, encoding="utf-8") as f:
+            specs["units"] = json.load(f)["units"]
+    for code, spec in ({} if specs["units"] else UNITS).items():
         specs["units"][code] = unit(code, spec)
         u = specs["units"][code]
         print("%-9s %2d bones, clips %s, %d tris, %.2f m tall" % (
