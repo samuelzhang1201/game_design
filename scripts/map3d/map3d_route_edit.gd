@@ -35,15 +35,19 @@ func bind(p_aim: Map3DAim, p_units: Map3DLayerUnits, p_rig: Map3DCameraRig, p_ga
 ## The planned route's control points, pack px: the piece as drawn, the
 ## waypoints, the end — `to` (the pointer while aiming) when given.
 static func control_points(a: Map3DAim, c: Map3DContext, game: Map3DGameView, u: Map3DLayerUnits, to := Vector2(-1, -1)) -> Array:
-	var code: String = a.code
+	return way_points(a.code, Array(a.waypoints), to if to.x >= 0.0 else a.dest, c, game, u)
+
+
+## A unit's way through `waypoints` to `end`, pack px, from its piece as drawn.
+static func way_points(code: String, waypoints: Array, end: Vector2, c: Map3DContext, game: Map3DGameView, u: Map3DLayerUnits) -> Array:
 	var st := game.state()
 	var from := ArmyRoute.position_of(c.repo, st, Units.row(c.repo, code, st))
 	var shown: Dictionary = u.drawn_positions()
 	if shown.has(code):
 		from = c.to_pack(shown[code])
 	var out: Array = [from]
-	out.append_array(Array(a.waypoints))
-	out.append(to if to.x >= 0.0 else a.dest)
+	out.append_array(waypoints)
+	out.append(end)
 	return out
 
 
