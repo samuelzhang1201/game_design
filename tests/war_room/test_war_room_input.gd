@@ -253,12 +253,12 @@ func test_the_blue_arrow_waits_for_a_selection_then_draws_its_march() -> void:
 	input.pick_kind("arrow", "blue")
 	assert_signal_emitted(input, "refused")
 	assert_false(input.tool.in_hand(), "no selection: the arrow cannot be taken")
-	assert_ne(input.why_of("blue", "arrow"), "")
+	assert_ne(input.why_of("blue", "arrow"), Msg.ok())
 	var p := _first_land_piece()
 	var at: Vector2 = p["press"]
 	_press(at)
 	_release(at)
-	assert_eq(input.why_of("blue", "arrow"), "")
+	assert_eq(input.why_of("blue", "arrow"), Msg.ok())
 	input.pick_kind("arrow", "blue")
 	assert_true(input.tool.in_hand())
 	var from := at + Vector2(-40, 30)   # the arrow's start is free

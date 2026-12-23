@@ -51,7 +51,11 @@ func _init(ctx: Map3DContext) -> void:
 				continue
 			for p in Map3DStreets.walk(street, STEP_M * 0.5):
 				__file(p, street.half)
-	var houses := ctx.houses()
+	for houses: Dictionary in [ctx.houses(), ctx.farms()]:
+		__file_houses(repo, houses)
+
+
+func __file_houses(repo: DataRepository, houses: Dictionary) -> void:
 	for code: String in houses:
 		var paved := Map3DHouseApron.kind_of(String(repo.burgs.get(code, {}).get("group", "")), repo) == "brick"
 		var yard := repo.bal("map3d_sward_yard_paved_m" if paved else "map3d_sward_yard_m")

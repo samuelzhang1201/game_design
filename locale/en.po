@@ -14195,7 +14195,7 @@ msgid "ui.manors.works"
 msgstr "works {work}"
 
 msgid "ui.map.army.awaits_orders"
-msgstr "{who} awaits its orders — click where to send it."
+msgstr "{regiment} awaits its orders — click where to send it."
 
 #. the map's menus and panels: their own lines (MapDetailPanel, the order menus, the march confirmation; I18N step 22d2)
 msgid "ui.map.army.battlefield_orders"
@@ -14205,25 +14205,25 @@ msgid "ui.map.army.click_lit_town"
 msgstr "Click a lit town of the realm."
 
 msgid "ui.map.army.click_next"
-msgstr "{who} — click where the march goes next."
+msgstr "{regiment} — click where the march goes next."
 
 msgid "ui.map.army.click_town_to_supply"
-msgstr "{who} — click a lit town to supply it from."
+msgstr "{regiment} — click a lit town to supply it from."
 
 msgid "ui.map.army.courier_will_ride"
-msgstr "A courier will ride for {who} when time runs."
+msgstr "A courier will ride for {regiment} when time runs."
 
 msgid "ui.map.army.draft_struck"
-msgstr "{who}'s draft is struck out."
+msgstr "{regiment}'s draft is struck out."
 
 msgid "ui.map.army.halt_pencilled"
-msgstr "A halt for {who} is pencilled in."
+msgstr "A halt for {regiment} is pencilled in."
 
 msgid "ui.map.army.march_given_up"
 msgstr "The march is given up."
 
 msgid "ui.map.army.march_pencilled"
-msgstr "{who}'s march is pencilled in."
+msgstr "{regiment}'s march is pencilled in."
 
 msgid "ui.map.army.march_title"
 msgstr "{who} to {place}"
@@ -14241,6 +14241,9 @@ msgstr "No supply point is chosen."
 
 msgid "ui.map.army.order_withdrawn"
 msgstr "The order is withdrawn."
+
+msgid "ui.map.army.refused_one"
+msgstr "{regiment}: {why}"
 
 msgid "ui.map.army.sub_arrives"
 msgid_plural "ui.map.army.sub_arrives"
@@ -14265,11 +14268,11 @@ msgstr[1] "{n} units"
 
 msgid "ui.map.army.waypoints_left_out"
 msgid_plural "ui.map.army.waypoints_left_out"
-msgstr[0] "{who}: {n} waypoint it cannot be sent to left out."
-msgstr[1] "{who}: {n} waypoints it cannot be sent to left out."
+msgstr[0] "{regiment}: {n} waypoint it cannot be sent to left out."
+msgstr[1] "{regiment}: {n} waypoints it cannot be sent to left out."
 
 msgid "ui.map.army.will_set_out"
-msgstr "{who} will set out when time runs."
+msgstr "{regiment} will set out when time runs."
 
 msgid "ui.map.army_group.army_of"
 msgstr "Army of {name}"
@@ -14623,10 +14626,10 @@ msgid "ui.news.build_milestone"
 msgstr "The {building} at {manor} is {pct}% done."
 
 msgid "ui.news.built"
-msgstr "The {what} at {where} is complete."
+msgstr "The {building} at {manor} is complete."
 
 msgid "ui.news.stands_idle"
-msgstr "The {what} at {where} stands {how}."
+msgstr "The {building} at {manor} stands {how}."
 
 msgid "ui.prisoner.accepted"
 msgstr "accepted"
@@ -15838,7 +15841,7 @@ msgstr "The steward's report for {Season} {month}, Year {year} is in."
 
 #. the shell's own news lines (GameShell; I18N step 22d5)
 msgid "ui.shell.waits"
-msgstr "{name} waits to put a matter before you."
+msgstr "{character} waits to put a matter before you."
 
 msgid "ui.skill.sk_admin"
 msgstr "Admin"
@@ -16005,6 +16008,9 @@ msgid "ui.war.deploy.sealed"
 msgid_plural "ui.war.deploy.sealed"
 msgstr[0] "The council's resolutions are sealed: {n} courier rides."
 msgstr[1] "The council's resolutions are sealed: {n} couriers ride."
+
+msgid "ui.war.deploy.sealed_and_held"
+msgstr "{sealed}{held}"
 
 msgid "ui.war.deploy.supplied_from"
 msgstr ", supplied from {town}"

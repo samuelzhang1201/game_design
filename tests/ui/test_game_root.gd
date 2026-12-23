@@ -246,7 +246,7 @@ func test_blocked_day_keeps_notifications_across_json_load() -> void:
 	assert_true(session.run(&"save_campaign", [session.save_path, session.clock.resume_speed]))
 	root.load_saved_reign()
 	var got: Array[String] = []
-	var handler := func(line: String) -> void: got.append(line)
+	var handler := func(m: Dictionary) -> void: got.append(Words.text(session.kernel.data, session.kernel.state, m))
 	session.news_published.connect(handler)
 	_confirm_encounter()
 	root._process(0.0)
@@ -823,3 +823,28 @@ func test_the_fps_row_shows_the_counter_apart_from_dev_mode() -> void:
 	assert_false(r.fps_counter().visible, "dev mode alone does not show it")
 	r.settings().set_dev_mode(was_dev)
 	r.settings().set_show_fps(was_fps)
+
+
+## What a menu's status line says is worded again when the language is chosen under it.
+func test_the_status_lines_follow_a_change_of_language() -> void:
+	session.run(&"restart")
+	TranslationServer.set_locale("en")
+	var r := _root()
+	await wait_process_frames(2)
+	TranslationServer.set_locale("en")   # the root applies the saved language as it starts
+	(r.current_screen as MainMenu).show_load_failed()
+	var title := r.current_screen.find_child("Status", true, false) as Label
+	var english := title.text
+	TranslationServer.set_locale("zh")
+	var title_said := title.text
+	var no_save := Words.say(null, null, "ui.menu.no_save")
+	TranslationServer.set_locale("en")
+	r._on_menu_save()   # no reign to save
+	var pause := r.pause_menu().find_child("Status", true, false) as Label
+	TranslationServer.set_locale("zh")
+	var pause_said := pause.text
+	var nothing := Words.say(null, null, "ui.menu.nothing_to_save")
+	TranslationServer.set_locale("en")
+	assert_eq(english, "No saved realm found.")
+	assert_eq(title_said, no_save)
+	assert_eq(pause_said, nothing)

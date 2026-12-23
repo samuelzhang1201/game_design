@@ -13695,7 +13695,7 @@ msgid "ui.manors.works"
 msgstr "经营{work}"
 
 msgid "ui.map.army.awaits_orders"
-msgstr "{who}等待命令 — 点击要派往的地点。"
+msgstr "{regiment}等待命令 — 点击要派往的地点。"
 
 msgid "ui.map.army.battlefield_orders"
 msgstr "战场命令…"
@@ -13704,25 +13704,25 @@ msgid "ui.map.army.click_lit_town"
 msgstr "请点击王国中亮起的城镇。"
 
 msgid "ui.map.army.click_next"
-msgstr "{who} — 点击行军的下一站。"
+msgstr "{regiment} — 点击行军的下一站。"
 
 msgid "ui.map.army.click_town_to_supply"
-msgstr "{who} — 点击亮起的城镇，由它供给。"
+msgstr "{regiment} — 点击亮起的城镇，由它供给。"
 
 msgid "ui.map.army.courier_will_ride"
-msgstr "时间一走，信使便会前往{who}。"
+msgstr "时间一走，信使便会前往{regiment}。"
 
 msgid "ui.map.army.draft_struck"
-msgstr "{who}的草案已划去。"
+msgstr "{regiment}的草案已划去。"
 
 msgid "ui.map.army.halt_pencilled"
-msgstr "已记下{who}的停止令。"
+msgstr "已记下{regiment}的停止令。"
 
 msgid "ui.map.army.march_given_up"
 msgstr "已放弃此次行军。"
 
 msgid "ui.map.army.march_pencilled"
-msgstr "已记下{who}的行军。"
+msgstr "已记下{regiment}的行军。"
 
 msgid "ui.map.army.march_title"
 msgstr "{who}前往{place}"
@@ -13739,6 +13739,9 @@ msgstr "未选择补给点。"
 
 msgid "ui.map.army.order_withdrawn"
 msgstr "命令已撤回。"
+
+msgid "ui.map.army.refused_one"
+msgstr "{regiment}：{why}"
 
 msgid "ui.map.army.sub_arrives"
 msgid_plural "ui.map.army.sub_arrives"
@@ -13760,10 +13763,10 @@ msgstr[0] "{n} 支部队"
 
 msgid "ui.map.army.waypoints_left_out"
 msgid_plural "ui.map.army.waypoints_left_out"
-msgstr[0] "{who}：略去了 {n} 个无法前往的途经点。"
+msgstr[0] "{regiment}：略去了 {n} 个无法前往的途经点。"
 
 msgid "ui.map.army.will_set_out"
-msgstr "时间一走，{who}便会出发。"
+msgstr "时间一走，{regiment}便会出发。"
 
 msgid "ui.map.army_group.army_of"
 msgstr "{name}的军队"
@@ -14095,10 +14098,10 @@ msgid "ui.news.build_milestone"
 msgstr "{manor}的{building}已完成 {pct}%。"
 
 msgid "ui.news.built"
-msgstr "{where}的{what}已建成。"
+msgstr "{manor}的{building}已建成。"
 
 msgid "ui.news.stands_idle"
-msgstr "{where}的{what}{how}。"
+msgstr "{manor}的{building}{how}。"
 
 msgid "ui.prisoner.accepted"
 msgstr "已接受"
@@ -15299,7 +15302,7 @@ msgid "ui.shell.report_in"
 msgstr "第 {year} 年{Season} {month} 的总管报告已送达。"
 
 msgid "ui.shell.waits"
-msgstr "{name}等着向您禀报一件事。"
+msgstr "{character}等着向您禀报一件事。"
 
 msgid "ui.skill.sk_admin"
 msgstr "政务"
@@ -15459,6 +15462,9 @@ msgstr "议会决议"
 msgid "ui.war.deploy.sealed"
 msgid_plural "ui.war.deploy.sealed"
 msgstr[0] "议会决议已盖印：{n} 名信使出发。"
+
+msgid "ui.war.deploy.sealed_and_held"
+msgstr "{sealed}{held}"
 
 msgid "ui.war.deploy.supplied_from"
 msgstr "，由{town}供给"

@@ -883,7 +883,7 @@ func _give_order(request: ActionRequest) -> void:
 		var outcome: Dictionary = result.get("outcome", {})
 		for e: Dictionary in outcome.get("effects", []):
 			if String(e.get("metric", "")) == "intel":
-				session.publish_news(Words.text(session.kernel.data, session.kernel.state, e["reason"]))
+				session.publish_news(e["reason"])
 		return
 	if _shown_house != "" or _shown_realm != "":
 		_redraw_page()

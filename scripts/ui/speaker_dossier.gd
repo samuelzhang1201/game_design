@@ -32,6 +32,8 @@ var tab_buttons: Array = []
 var tab_index := -1
 ## Whether a person holds the stage (the plate and the tabs show).
 var up := false
+## Who the pages stand open on (show_speaker's beat), {} before the first.
+var __shown: Dictionary = {}
 ## An open page hides the speech beside it (the CharacterDossier window); the
 ## conversation's card holds its pages under its own head instead.
 var pages_take_speech := true
@@ -54,7 +56,8 @@ func build() -> void:
 	reword()
 
 
-## The skills' and the tabs' names in the current language.
+## The skills' and the tabs' names in the current language, and the facts of the
+## person the pages stand open on.
 func reword() -> void:
 	for sk: String in skill_names:
 		(skill_names[sk] as Label).text = Words.word("ui.skill", sk).to_upper()
@@ -62,6 +65,8 @@ func reword() -> void:
 		((skill_badges[sk] as Control).find_child("Abbr", true, false) as Label).text = Words.word("ui.skill_short", sk)
 	for i in tab_buttons.size():
 		(tab_buttons[i] as Button).text = Words.word("ui.dossier.tab", String(TAB_NAMES[i]).to_lower())
+	if not __shown.is_empty():
+		show_speaker(__shown)
 
 
 func __build_skill_rows() -> void:
@@ -276,6 +281,7 @@ static func portrait_region(img: Vector2, box_aspect: float) -> Rect2:
 ## hover), trait chips and skill badges, and the BIO / SKILLS / TIES pages.
 ## Non-character beats (round table, herald) have the speaker's name only.
 func show_speaker(b: Dictionary) -> void:
+	__shown = b
 	var portrait_id := String(b["portrait_id"])
 	for chip in host.get_node("%TraitChips").get_children():
 		chip.queue_free()
