@@ -23,7 +23,7 @@ worded as a ship, not a building. A row whose `frame` cell is `plot` (a garden,
 a green) is worded as a piece of ground with what grows on it, not as a building.
 
 A file already there is kept unless --force. The pictures are what the
-Tripo generations (tools/map3d/tripo_houses/, tripo_harbour/) are made from.
+Tripo generations (tools/map3d/tripo_houses/) are made from.
 ComfyUI stops at the image: no 3D is generated here.
 """
 

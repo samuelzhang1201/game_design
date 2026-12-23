@@ -47,6 +47,7 @@
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/hay_cart.tscn" id="hay_cart"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/woodpile.tscn" id="woodpile"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/manor_house.tscn" id="manor_house"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/shipyard.tscn" id="shipyard"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/watermill.tscn" id="watermill"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/windmill.tscn" id="windmill"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/barracks.tscn" id="barracks"]
@@ -122,6 +123,7 @@ art = Dictionary[String, Resource]({
 "pier_cliff": ExtResource("22_4bnxs"),
 "pier_stair": ExtResource("27_pstr1"),
 "potter": ExtResource("potter"),
+"shipyard": ExtResource("shipyard"),
 "town_hall": ExtResource("town_hall"),
 "townhouse_a": ExtResource("15_8mcu5"),
 "townhouse_b": ExtResource("16_eiuq2"),

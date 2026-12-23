@@ -1,40 +1,12 @@
 [gd_scene format=3 uid="uid://cfw2hhk3lsclk"]
 
-[ext_resource type="PackedScene" uid="uid://dwideq8qkavhx" path="res://assets/3D/ships/cog/cog.glb" id="1_glb"]
-[ext_resource type="Shader" uid="uid://df10qlt7iekp8" path="res://scripts/map3d/house_surface.gdshader" id="2_pm4em"]
-[ext_resource type="Texture2D" uid="uid://dvsaxtdtcpkmv" path="res://assets/3D/ships/cog/cog_cog_atlas.jpg" id="3_bf3am"]
+[ext_resource type="PackedScene" uid="uid://dwideq8qkavhx" path="res://assets/3D/ships/cog/cog.glb" id="glb"]
+[ext_resource type="Material" path="res://assets/3D/ships/cog/cog_hull.tres" id="hull"]
+[ext_resource type="Material" path="res://assets/3D/ships/cog/cog_cloth.tres" id="cloth"]
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_pm4em"]
-resource_name = "hh_ship_cog"
-render_priority = 0
-shader = ExtResource("2_pm4em")
-shader_parameter/albedo_tex = ExtResource("3_bf3am")
-shader_parameter/albedo_color = Color(1, 1, 1, 1)
-shader_parameter/roughness = 0.9
-shader_parameter/use_vertex_color = false
-shader_parameter/use_normal = false
-shader_parameter/normal_depth = 1.0
-shader_parameter/role = 0
-shader_parameter/wall_tints = PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
-shader_parameter/roof_tints = PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
-shader_parameter/wall_count = 0
-shader_parameter/roof_count = 0
-shader_parameter/weather_on = 0.0
-shader_parameter/weather_blend = 0.0
-shader_parameter/weather_origin = Vector2(0, 0)
-shader_parameter/weather_m_per_px = 50.0
-shader_parameter/weather_step_px = 8.0
-shader_parameter/weather_snow_color = Color(0.91, 0.93, 0.94, 1)
-shader_parameter/weather_roof_snow = 0.85
-shader_parameter/weather_wet_dark = 0.22
-shader_parameter/bob_on = 1.0
-shader_parameter/bob_roll_deg = 2.5
-shader_parameter/bob_pitch_deg = 1.0
-shader_parameter/bob_heave_m = 0.3
-shader_parameter/bob_period_s = 7.0
+[node name="Cog" instance=ExtResource("glb")]
+editor_description = "One house type of the 3D map, a SHIP: a clinker-built cog with one square sail, a toothed castle over the stern and one over the bow. Map3DLayerHouses draws every one as ONE MultiMesh of this mesh with these surface materials (house_surface.gdshader); bob_on, set in both, rocks it on the swell about its origin, the waterline, which the layer floats on the sea (role ship). The mesh is built by tools/map3d/ships/build_cog.py, which lays it on the merchants' atlas; the bow is towards +x. Surface 0 is hull, timber and rigging, surface 1 the cloth, so that the sails can be coloured or left off by themselves. Both materials lift the atlas with an albedo_color above 1, and the vertex colour gives each plank and cloth its share of it. Its sizes are data/screens/map3d/map3d_houses.csv."
 
-[node name="Cog" unique_id=474402501 instance=ExtResource("1_glb")]
-editor_description = "One house type of the 3D map. Map3DLayerHouses draws every house of this type as ONE MultiMesh of this mesh with these surface materials (house_surface.gdshader, edited here: texture, roughness, role 1 wall / 2 tile roof / 0 untinted). The Houses node adds its colour variants and the weather to its own copies at run time; its sizes are data/map3d_houses.csv. A SHIP: bob_on rocks it on the swell about its origin, the waterline, which the layer floats on the sea (role ship)."
-
-[node name="cog_export" parent="." index="0" unique_id=887279858]
-surface_material_override/0 = SubResource("ShaderMaterial_pm4em")
+[node name="cog_export" parent="." index="0"]
+surface_material_override/0 = ExtResource("hull")
+surface_material_override/1 = ExtResource("cloth")

@@ -9,7 +9,8 @@ as a variant (`church_b`). The three palaces are built by
 `tools/map3d/cottages/build_cottages.py`, the manor house by `tools/map3d/manor_house/build_manor_house.py`, the haystack, the hay cart and the woodpile by
 `tools/map3d/farm_things/build_farm_things.py`, the
 two keeps, the barracks and the belfry by the builders in `tools/map3d/castle/`, the smithy, the fountain, the walled garden and
-the small things of the streets by those in `tools/map3d/street/`. A new house comes in through the Tripo canvas line,
+the small things of the streets by those in `tools/map3d/street/`, the ships by
+`tools/map3d/ships/`, the piers by `tools/map3d/piers/`, the shipwright's yard by `tools/map3d/shipyard/`. A new house comes in through the Tripo canvas line,
 `tools/art_pipeline/` (recipe `building`), filed without the `tripo/` subfolder the table below names. Generated on a **paid** plan
 only — paid-plan outputs are ours (Tripo terms §5.2.2), free-tier ones are Tripo's.
 

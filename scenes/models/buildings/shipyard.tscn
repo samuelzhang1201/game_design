@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/3D/buildings/shipyard/shipyard.glb" id="glb"]
+[ext_resource type="Material" path="res://assets/3D/buildings/shipyard/shipyard_wall.tres" id="wall"]
+
+[node name="Shipyard" instance=ExtResource("glb")]
+editor_description = "One house type of the 3D map: a shipwright's yard at the shore, a merchant ship in frame on its slip. Map3DLayerHouses draws every one as ONE MultiMesh of this mesh with this surface material (house_surface.gdshader). The mesh is built by tools/map3d/shipyard/build_shipyard.py, which lays it on the merchants' atlas; its origin is the yard's paved ground, the water towards +x, where the slip ends 2.6 m lower. The material lifts the atlas with an albedo_color, and the vertex colour makes the new-sawn oak paler than what has weathered. Its sizes are data/screens/map3d/map3d_houses.csv."
+
+[node name="shipyard_export" parent="." index="0"]
+surface_material_override/0 = ExtResource("wall")
