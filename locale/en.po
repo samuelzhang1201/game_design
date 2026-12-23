@@ -2002,6 +2002,78 @@ msgstr "She bows as an officer bows, and not as a daughter. The Marshal tells yo
 msgid "council.template.event_c0_22_west.any.0.text"
 msgstr "When they come, she says after you, to be sure of the words. Lord Edgar, whose march it is, has heard of it before supper. In the morning, before it is light, she is out at the mustering field."
 
+msgid "council.template.event_c0_25_open_stores.any.0.text"
+msgstr "Twelve thousand goes down the river road, and the law rides ahead of it. The Brotherhood's carts meet the crown's in the mill yards, and there is some confusion about who is to thank whom. In the end, the Steward hears, they thanked the drivers."
+
+msgid "council.template.event_c0_25_send_half.any.0.text"
+msgstr "Six thousand is unloaded at Mandfow under the eyes of a small woman with a pen. She writes down what came, and then, after thinking about it, who sent it. It is the first time that the crown has been on the list."
+
+msgid "council.template.event_c0_25_stop_carts.any.0.text"
+msgstr "The carts are stopped at the bridges, and what was in them goes into the crown's stores under guard. A rider goes to every province to put its tables on the ration. No second letter comes."
+
+msgid "council.template.event_c0_25g_open_stores.any.0.text"
+msgstr "Twelve thousand goes down the river road, and the law rides ahead of it. The woman from the Louthton carries her flour bag home as heavy as it came. They are a little put out at the Guildhall, Guildmaster Marden reports. They had been looking forward to being customers."
+
+msgid "council.template.event_c0_25g_sell_autumn.any.0.text"
+msgstr "The Steward counts the money, the woman counts the sacks, and both of them sign. It is the dullest thing that has happened in this room all year. By the end of the week the valley's bread has the crown's corn in it and the guild's mark on the crust."
+
+msgid "council.template.event_c0_25g_take_warehouse.any.0.text"
+msgstr "The crown's officers put a second lock on the guild's warehouse, and a rider goes to every province to put its tables on the ration. The book stays on the Steward's desk. It is still open at the page where the columns stop."
+
+msgid "council.template.event_c0_25l_carry_it.any.0.text"
+msgstr "Twelve thousand goes down the river road, and the law rides ahead of it. The drivers read the names off the cheap paper at every door, and at every door somebody asks whose hand it is."
+
+msgid "council.template.event_c0_25l_keep_list.any.0.text"
+msgstr "A rider goes to every province to put its tables on the ration. The list goes into a drawer in the chancery. On Thursday the Chaplain does not come in to supper."
+
+msgid "council.template.event_c0_25l_let_him_out.any.0.text"
+msgstr "They open the door, and he asks for the list back before he asks for his bread. Six thousand goes down the river road behind a man with no shoes on, who knows every house along it. He did not thank you. The Chaplain thinks that he meant to."
+
+msgid "council.template.event_c0_25m_clear_gate.any.0.text"
+msgstr "The guard clears the gate before light, with rakes. What they have raked up is burned in the ditch, and it burns badly. The clerks write out the harder law the same morning, and the couriers who carry it ride out through the smoke."
+
+msgid "council.template.event_c0_25m_clear_gate_by_law.any.0.text"
+msgstr "The guard clears the gate before light, with rakes. No new law is needed; the one you have covers it. What they have raked up is burned in the ditch, and it burns badly, and the smell of it is in the hall until Sunday."
+
+msgid "council.template.event_c0_25m_open_stores.any.0.text"
+msgstr "Twelve thousand goes down the river road, and the law rides ahead of it. The bread is eaten. In the morning there are as many pairs at the gate as there were the night before, and in the middle of them, on a clean cloth, one loaf."
+
+msgid "council.template.event_c0_25m_pardon.any.0.text"
+msgstr "The pardon goes out under the great seal, and Cassian goes out under the gate. He stops when he sees them. He walks the whole length of the wall with one hand on the stone, and then he asks for carts. By evening six thousand is on the river road, and there is not a shoe left."
+
+msgid "council.template.event_c0_25u_leave_carts.any.0.text"
+msgstr "Six thousand, on forty carts. In the morning they are empty, the oxen have been watered, and on the tailboard of the last cart somebody has left six eggs in a cloth. Quill had a man watching after all. He swears that he never closed his eyes."
+
+msgid "council.template.event_c0_25u_open_cellars.any.0.text"
+msgstr "It takes one night. There are sacks in all eleven, and nobody in any of them. The sacks go up to the crown's stores, and a rider goes to every province to put its tables on the ration. Under the chapel trapdoor the sheaf had been planed off already, neatly, by somebody who knew that you were coming."
+
+msgid "council.template.event_c0_25u_open_stores.any.0.text"
+msgstr "Twelve thousand goes down the river road, and the law rides ahead of it. It is taken in at every door, with thanks and some surprise. Nobody mentions the cellars. The sacks in them have stopped going down, Quill reports, and they have not started going up."
+
+msgid "council.template.event_c0_26_answer_him.any.0.text"
+msgstr "You stand two steps below him, because he was there first. He asks his question and you answer it, and it takes the better part of an hour, and somebody lends you a cup of water. Nobody could say afterwards who had won. They could say that the king came."
+
+msgid "council.template.event_c0_26_arrest.any.0.text"
+msgstr "They take him on the road at dawn, and he holds out his hands for the rope before anybody has thought of it. The next town waits in its square until dark. Then it goes home, and it does not go quietly."
+
+msgid "council.template.event_c0_26_church_bread.any.0.text"
+msgstr "A thousand gold goes out to the parishes, and a decree goes with it. By the next market day there is a table at every church door in the market towns, with bread on it and a priest behind it. People take the bread, and then they go and listen to the sermon. The Chaplain says that it is a beginning."
+
+msgid "council.template.event_c0_26_let_him.any.0.text"
+msgstr "Nobody stops him, and nobody answers him either. By the end of the month they are saying the sermon to one another without him. They have it by heart."
+
+msgid "council.template.event_c0_26h_answer_him.any.0.text"
+msgstr "They bring him to the square in his own clothes, and he blinks at the light. He asks his question and you answer it, two steps below him, and it takes the better part of an hour. When it is over nobody takes him back to the cells, because you have not told them to. He stands there for a while, to be sure of it."
+
+msgid "council.template.event_c0_26h_church_bread.any.0.text"
+msgstr "A thousand gold goes out to the parishes, and a decree goes with it. By the next market day there is a table at every church door in the market towns, with bread on it and a priest behind it. The Chaplain takes a loaf down to the cells himself. He is gone for some time."
+
+msgid "council.template.event_c0_26h_let_them.any.0.text"
+msgstr "Nobody stops them. By the end of the month there is a reader in every market town, and the paper has worn through at the folds, and nobody needs it any longer. They have it by heart."
+
+msgid "council.template.event_c0_26h_take_readers.any.0.text"
+msgstr "Nineteen people are taken up in a week, in four towns, all of them with their shoes in their hands. The cells were not built for so many. On the next market day the steps are empty, and the whole square stands and looks at them."
+
 msgid "council.template.event_ev_01_accept.any.0.text"
 msgstr "You accept them with thanks. Somewhere in the hall, someone decides you are the humble sort."
 
@@ -4608,6 +4680,399 @@ msgstr "a girl of nineteen set over the Harrow march"
 
 msgid "data.chapter_choice.c0_22.west.label"
 msgstr "The west — when they come, its regiments are yours"
+
+msgid "data.chapter_choice.c0_25.open_stores.effects.1"
+msgstr "relief grain for the second hungry gap"
+
+msgid "data.chapter_choice.c0_25.open_stores.effects.2"
+msgstr "relief grain for the second hungry gap"
+
+msgid "data.chapter_choice.c0_25.open_stores.effects.3"
+msgstr "relief grain for the second hungry gap"
+
+msgid "data.chapter_choice.c0_25.open_stores.effects.4"
+msgstr "the stores opened unasked"
+
+msgid "data.chapter_choice.c0_25.open_stores.label"
+msgstr "Open the stores, and let them remember who can be asked"
+
+msgid "data.chapter_choice.c0_25.send_half.effects.1"
+msgstr "six thousand sent to the Brotherhood's own list"
+
+msgid "data.chapter_choice.c0_25.send_half.effects.2"
+msgstr "the crown's corn on the Brotherhood's list"
+
+msgid "data.chapter_choice.c0_25.send_half.effects.3"
+msgstr "the crown's corn on the Brotherhood's list"
+
+msgid "data.chapter_choice.c0_25.send_half.effects.4"
+msgstr "put in like any other household"
+
+msgid "data.chapter_choice.c0_25.send_half.effects.5"
+msgstr "the crown feeding a society it had refused"
+
+msgid "data.chapter_choice.c0_25.send_half.effects.6"
+msgstr "a crown on somebody else's list"
+
+msgid "data.chapter_choice.c0_25.send_half.label"
+msgstr "Send six thousand to the widow, and ask for no receipt"
+
+msgid "data.chapter_choice.c0_25.stop_carts.effects.1"
+msgstr "the Brotherhood's carts taken into the stores"
+
+msgid "data.chapter_choice.c0_25.stop_carts.effects.2"
+msgstr "the Brotherhood's carts stopped in the hungry gap"
+
+msgid "data.chapter_choice.c0_25.stop_carts.effects.3"
+msgstr "the Brotherhood's carts stopped in the hungry gap"
+
+msgid "data.chapter_choice.c0_25.stop_carts.effects.4"
+msgstr "the carts stopped at the bridges"
+
+msgid "data.chapter_choice.c0_25.stop_carts.effects.5"
+msgstr "bread taken off the road in the hungry gap"
+
+msgid "data.chapter_choice.c0_25.stop_carts.label"
+msgstr "Nobody gathers grain in this realm but the crown"
+
+msgid "data.chapter_choice.c0_25g.open_stores.effects.1"
+msgstr "relief grain for the second hungry gap"
+
+msgid "data.chapter_choice.c0_25g.open_stores.effects.2"
+msgstr "relief grain for the second hungry gap"
+
+msgid "data.chapter_choice.c0_25g.open_stores.effects.3"
+msgstr "relief grain for the second hungry gap"
+
+msgid "data.chapter_choice.c0_25g.open_stores.effects.4"
+msgstr "the stores opened to strangers as well"
+
+msgid "data.chapter_choice.c0_25g.open_stores.label"
+msgstr "Open the stores, to the valley and to whoever walked there"
+
+msgid "data.chapter_choice.c0_25g.sell_autumn.effects.1"
+msgstr "six thousand sold to the Louthton guild"
+
+msgid "data.chapter_choice.c0_25g.sell_autumn.effects.2"
+msgstr "the guild's money for the crown's corn"
+
+msgid "data.chapter_choice.c0_25g.sell_autumn.effects.3"
+msgstr "the guild carried the valley through the gap"
+
+msgid "data.chapter_choice.c0_25g.sell_autumn.effects.4"
+msgstr "the guild carried the valley through the gap"
+
+msgid "data.chapter_choice.c0_25g.sell_autumn.effects.5"
+msgstr "a guild dealt with as a guild"
+
+msgid "data.chapter_choice.c0_25g.sell_autumn.effects.6"
+msgstr "a sale with two signatures on it"
+
+msgid "data.chapter_choice.c0_25g.sell_autumn.effects.7"
+msgstr "the valley fed without him"
+
+msgid "data.chapter_choice.c0_25g.sell_autumn.label"
+msgstr "Sell it to them, at the autumn's price"
+
+msgid "data.chapter_choice.c0_25g.take_warehouse.effects.1"
+msgstr "the guild's warehouse taken into the stores"
+
+msgid "data.chapter_choice.c0_25g.take_warehouse.effects.2"
+msgstr "the guild's warehouse locked in the hungry gap"
+
+msgid "data.chapter_choice.c0_25g.take_warehouse.effects.3"
+msgstr "the guild's warehouse locked in the hungry gap"
+
+msgid "data.chapter_choice.c0_25g.take_warehouse.effects.4"
+msgstr "a chartered warehouse under the crown's lock"
+
+msgid "data.chapter_choice.c0_25g.take_warehouse.effects.5"
+msgstr "the guild's bread under the crown's lock"
+
+msgid "data.chapter_choice.c0_25g.take_warehouse.label"
+msgstr "The warehouse is the crown's until the harvest"
+
+msgid "data.chapter_choice.c0_25l.carry_it.effects.1"
+msgstr "relief grain for the second hungry gap"
+
+msgid "data.chapter_choice.c0_25l.carry_it.effects.2"
+msgstr "relief grain for the second hungry gap"
+
+msgid "data.chapter_choice.c0_25l.carry_it.effects.3"
+msgstr "relief grain for the second hungry gap"
+
+msgid "data.chapter_choice.c0_25l.carry_it.effects.4"
+msgstr "his list carried to every door on it"
+
+msgid "data.chapter_choice.c0_25l.carry_it.effects.5"
+msgstr "the list he brought up was read"
+
+msgid "data.chapter_choice.c0_25l.carry_it.label"
+msgstr "The crown will carry it. Open the stores, by his list"
+
+msgid "data.chapter_choice.c0_25l.keep_list.effects.1"
+msgstr "the list from the cells put in a drawer"
+
+msgid "data.chapter_choice.c0_25l.keep_list.effects.2"
+msgstr "the list from the cells put in a drawer"
+
+msgid "data.chapter_choice.c0_25l.keep_list.effects.3"
+msgstr "the list he brought up put in a drawer"
+
+msgid "data.chapter_choice.c0_25l.keep_list.effects.4"
+msgstr "the list put in a drawer"
+
+msgid "data.chapter_choice.c0_25l.keep_list.label"
+msgstr "The list stays here, and so does he"
+
+msgid "data.chapter_choice.c0_25l.let_him_out.effects.2"
+msgstr "six thousand sent down with the man who wrote the list"
+
+msgid "data.chapter_choice.c0_25l.let_him_out.effects.3"
+msgstr "Cassian let out to carry his own list"
+
+msgid "data.chapter_choice.c0_25l.let_him_out.effects.4"
+msgstr "Cassian let out to carry his own list"
+
+msgid "data.chapter_choice.c0_25l.let_him_out.effects.5"
+msgstr "let out to carry his own list"
+
+msgid "data.chapter_choice.c0_25l.let_him_out.effects.6"
+msgstr "the cell door opened"
+
+msgid "data.chapter_choice.c0_25l.let_him_out.effects.7"
+msgstr "a prisoner let out because he was needed"
+
+msgid "data.chapter_choice.c0_25l.let_him_out.label"
+msgstr "Let him out, and let him carry it himself"
+
+msgid "data.chapter_choice.c0_25m.clear_gate.effects.1"
+msgstr "the shoes at the gate burned"
+
+msgid "data.chapter_choice.c0_25m.clear_gate.effects.2"
+msgstr "the shoes at the gate burned"
+
+msgid "data.chapter_choice.c0_25m.clear_gate.effects.3"
+msgstr "the shoes at the gate burned"
+
+msgid "data.chapter_choice.c0_25m.clear_gate.effects.4"
+msgstr "the gate cleared"
+
+msgid "data.chapter_choice.c0_25m.clear_gate.label"
+msgstr "Clear the gate, and write a harder law"
+
+msgid "data.chapter_choice.c0_25m.clear_gate_by_law.effects.1"
+msgstr "the shoes at the gate burned under a hard law"
+
+msgid "data.chapter_choice.c0_25m.clear_gate_by_law.effects.2"
+msgstr "the shoes at the gate burned under a hard law"
+
+msgid "data.chapter_choice.c0_25m.clear_gate_by_law.effects.3"
+msgstr "the shoes at the gate burned"
+
+msgid "data.chapter_choice.c0_25m.clear_gate_by_law.effects.4"
+msgstr "the gate cleared"
+
+msgid "data.chapter_choice.c0_25m.clear_gate_by_law.label"
+msgstr "Clear the gate. The law is hard enough"
+
+msgid "data.chapter_choice.c0_25m.open_stores.effects.1"
+msgstr "relief grain for the second hungry gap"
+
+msgid "data.chapter_choice.c0_25m.open_stores.effects.2"
+msgstr "relief grain for the second hungry gap"
+
+msgid "data.chapter_choice.c0_25m.open_stores.effects.3"
+msgstr "relief grain for the second hungry gap"
+
+msgid "data.chapter_choice.c0_25m.open_stores.effects.4"
+msgstr "the gate left as it was"
+
+msgid "data.chapter_choice.c0_25m.open_stores.label"
+msgstr "Open the stores, and leave the shoes where they are"
+
+msgid "data.chapter_choice.c0_25m.pardon.effects.2"
+msgstr "six thousand sent down with a pardoned man"
+
+msgid "data.chapter_choice.c0_25m.pardon.effects.3"
+msgstr "Cassian pardoned"
+
+msgid "data.chapter_choice.c0_25m.pardon.effects.4"
+msgstr "Cassian pardoned"
+
+msgid "data.chapter_choice.c0_25m.pardon.effects.5"
+msgstr "pardoned under the great seal"
+
+msgid "data.chapter_choice.c0_25m.pardon.effects.6"
+msgstr "a pardon he had stopped asking for"
+
+msgid "data.chapter_choice.c0_25m.pardon.effects.7"
+msgstr "a court of the crown's overruled by two hundred pairs of shoes"
+
+msgid "data.chapter_choice.c0_25m.pardon.label"
+msgstr "Pardon him, and let him carry the bread"
+
+msgid "data.chapter_choice.c0_25u.leave_carts.effects.1"
+msgstr "forty carts left by a chapel"
+
+msgid "data.chapter_choice.c0_25u.leave_carts.effects.2"
+msgstr "forty carts left by a chapel"
+
+msgid "data.chapter_choice.c0_25u.leave_carts.effects.3"
+msgstr "forty carts left by a chapel"
+
+msgid "data.chapter_choice.c0_25u.leave_carts.effects.4"
+msgstr "forty carts and nobody watching"
+
+msgid "data.chapter_choice.c0_25u.leave_carts.effects.5"
+msgstr "eleven cellars found and left alone"
+
+msgid "data.chapter_choice.c0_25u.leave_carts.effects.6"
+msgstr "a crown that gives by night"
+
+msgid "data.chapter_choice.c0_25u.leave_carts.label"
+msgstr "Leave forty carts by the chapel, and no guard on them"
+
+msgid "data.chapter_choice.c0_25u.open_cellars.effects.1"
+msgstr "the sacks from eleven cellars"
+
+msgid "data.chapter_choice.c0_25u.open_cellars.effects.2"
+msgstr "eleven cellars emptied in the hungry gap"
+
+msgid "data.chapter_choice.c0_25u.open_cellars.effects.3"
+msgstr "eleven cellars emptied in the hungry gap"
+
+msgid "data.chapter_choice.c0_25u.open_cellars.effects.4"
+msgstr "his eleven cellars opened"
+
+msgid "data.chapter_choice.c0_25u.open_cellars.effects.5"
+msgstr "a chapel floor broken open"
+
+msgid "data.chapter_choice.c0_25u.open_cellars.effects.6"
+msgstr "eleven cellars emptied in the hungry gap"
+
+msgid "data.chapter_choice.c0_25u.open_cellars.label"
+msgstr "Open the cellars, all eleven, in one night"
+
+msgid "data.chapter_choice.c0_25u.open_stores.effects.1"
+msgstr "relief grain for the second hungry gap"
+
+msgid "data.chapter_choice.c0_25u.open_stores.effects.2"
+msgstr "relief grain for the second hungry gap"
+
+msgid "data.chapter_choice.c0_25u.open_stores.effects.3"
+msgstr "relief grain for the second hungry gap"
+
+msgid "data.chapter_choice.c0_25u.open_stores.label"
+msgstr "Open the stores, and ask nothing about the cellars"
+
+msgid "data.chapter_choice.c0_26.answer_him.effects.1"
+msgstr "the king answered at the market cross"
+
+msgid "data.chapter_choice.c0_26.answer_him.effects.2"
+msgstr "the king answered at the market cross"
+
+msgid "data.chapter_choice.c0_26.answer_him.effects.3"
+msgstr "answered sermon for sermon"
+
+msgid "data.chapter_choice.c0_26.answer_him.effects.4"
+msgstr "the king spoke for the crown and the faith both"
+
+msgid "data.chapter_choice.c0_26.answer_him.label"
+msgstr "Go to the market cross, and answer him yourself"
+
+msgid "data.chapter_choice.c0_26.arrest.effects.2"
+msgstr "Cassian taken on the road"
+
+msgid "data.chapter_choice.c0_26.arrest.effects.3"
+msgstr "Cassian taken on the road"
+
+msgid "data.chapter_choice.c0_26.arrest.effects.4"
+msgstr "the crown defends the faith"
+
+msgid "data.chapter_choice.c0_26.arrest.effects.5"
+msgstr "arrested for preaching"
+
+msgid "data.chapter_choice.c0_26.arrest.label"
+msgstr "Arrest him, between one town and the next"
+
+msgid "data.chapter_choice.c0_26.church_bread.effects.1"
+msgstr "bread at the church doors of the market towns"
+
+msgid "data.chapter_choice.c0_26.church_bread.effects.2"
+msgstr "bread at the church doors"
+
+msgid "data.chapter_choice.c0_26.church_bread.effects.3"
+msgstr "bread at the church doors"
+
+msgid "data.chapter_choice.c0_26.church_bread.effects.4"
+msgstr "the Church given bread to answer with"
+
+msgid "data.chapter_choice.c0_26.church_bread.label"
+msgstr "Let the Church answer him with bread"
+
+msgid "data.chapter_choice.c0_26.let_him.effects.1"
+msgstr "a sermon nobody answered"
+
+msgid "data.chapter_choice.c0_26.let_him.effects.2"
+msgstr "a third of his pews and no answer"
+
+msgid "data.chapter_choice.c0_26.let_him.label"
+msgstr "Let him preach"
+
+msgid "data.chapter_choice.c0_26h.answer_him.effects.2"
+msgstr "the king answered at the market cross"
+
+msgid "data.chapter_choice.c0_26h.answer_him.effects.3"
+msgstr "the king answered at the market cross"
+
+msgid "data.chapter_choice.c0_26h.answer_him.effects.4"
+msgstr "answered sermon for sermon"
+
+msgid "data.chapter_choice.c0_26h.answer_him.effects.5"
+msgstr "the cell door opened"
+
+msgid "data.chapter_choice.c0_26h.answer_him.label"
+msgstr "Bring him up, and I will answer him at the market cross"
+
+msgid "data.chapter_choice.c0_26h.church_bread.effects.1"
+msgstr "bread at the church doors of the market towns"
+
+msgid "data.chapter_choice.c0_26h.church_bread.effects.2"
+msgstr "bread at the church doors"
+
+msgid "data.chapter_choice.c0_26h.church_bread.effects.3"
+msgstr "bread at the church doors"
+
+msgid "data.chapter_choice.c0_26h.church_bread.effects.4"
+msgstr "the Church given bread to answer with"
+
+msgid "data.chapter_choice.c0_26h.church_bread.label"
+msgstr "Let the Church answer it with bread"
+
+msgid "data.chapter_choice.c0_26h.let_them.effects.1"
+msgstr "a sermon nobody answered"
+
+msgid "data.chapter_choice.c0_26h.let_them.effects.2"
+msgstr "a third of his pews and no answer"
+
+msgid "data.chapter_choice.c0_26h.let_them.label"
+msgstr "Let them read"
+
+msgid "data.chapter_choice.c0_26h.take_readers.effects.1"
+msgstr "the readers taken up in the market towns"
+
+msgid "data.chapter_choice.c0_26h.take_readers.effects.2"
+msgstr "the readers taken up in the market towns"
+
+msgid "data.chapter_choice.c0_26h.take_readers.effects.3"
+msgstr "the squares cleared"
+
+msgid "data.chapter_choice.c0_26h.take_readers.effects.4"
+msgstr "an alewife taken up for reading aloud"
+
+msgid "data.chapter_choice.c0_26h.take_readers.label"
+msgstr "Take up everyone who climbs the steps"
 
 msgid "data.chapter_choice.war_01.blame.effects.0"
 msgstr "blamed before the council for the fall of a town"

@@ -129,21 +129,22 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				# carries its own delay, so the chapter's calendar lives in
 				# the table and not in every choice that reaches it. Every
 				# table ends in an `always` rule, so a branch cannot
-				# dead-end; a missing table is a loud error, not silence.
+				# dead-end by accident: a rule that names no event opens
+				# nothing, and says so. A missing table is a loud error.
 				var rules: Array = data.chapter_branches.get(p[1], [])
 				if rules.is_empty():
 					push_error("EventEffects: no branch table: " + p[1])
-				var taken := ""
+				var taken := {}
 				for rule: Dictionary in rules:
 					if TriggerDsl.evaluate(String(rule["requires"]), state, data):
-						taken = String(rule["event_id"])
-						state.event_state["scheduled"].append({"event_id": taken,
-							"due_tick": state.tick + int(rule["ticks"])})
+						taken = rule
 						break
-				if taken == "":
+				if taken.is_empty():
 					push_error("EventEffects: branch %s matched no rule" % p[1])
-				else:
-					results.append({"kind": "branch", "branch_id": p[1], "event_id": taken})
+				elif String(taken["event_id"]) != "":
+					state.event_state["scheduled"].append({"event_id": String(taken["event_id"]),
+						"due_tick": state.tick + int(taken["ticks"])})
+					results.append({"kind": "branch", "branch_id": p[1], "event_id": String(taken["event_id"])})
 			"flag":
 				if not p[1] in state.event_state["flags"]:
 					state.event_state["flags"].append(p[1])
