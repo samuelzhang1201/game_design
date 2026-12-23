@@ -3,7 +3,8 @@ extends SessionTest
 ## assertion is this: NO HOUSE STANDS IN THE SEA.
 ## A checkout with no 3D build skips.
 
-var _rows: Array = []
+var _rows: Array = []   # the settlements' buildings
+var _farms: Array = []  # the farmsteads', which are no settlement's
 var _meta: Dictionary = {}
 var _picker: Map3DPicker
 
@@ -16,6 +17,9 @@ func before_all() -> void:
 		return
 	_rows = DataCsv.parse_csv(path,
 		["burg_code", "rank", "x_m", "z_m", "yaw_deg", "type", "scale", "height_scale"])
+	var farm := func(r: Dictionary) -> bool: return String(r["burg_code"]).begins_with(Map3DHouses.FARM)
+	_farms = _rows.filter(farm)
+	_rows = _rows.filter(func(r: Dictionary) -> bool: return not farm.call(r))
 	var manifest := dir + "/manifest.json"
 	if FileAccess.file_exists(manifest):
 		var m: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(manifest))
@@ -52,7 +56,7 @@ func test_no_house_stands_in_the_sea() -> void:
 		return
 	var wet := 0
 	var worst := ""
-	for r: Dictionary in _rows:
+	for r: Dictionary in _rows + _farms:
 		# a pier and a ship stand on the water; a town wall closes along its
 		# shore, its foot at the waterline,
 		# which the game's 50 m cells read as sea
@@ -64,34 +68,7 @@ func test_no_house_stands_in_the_sea() -> void:
 			wet += 1
 			if worst == "":
 				worst = "%s rank %s at pack %s" % [r["burg_code"], r["rank"], pack]
-	assert_eq(wet, 0, "every one of %d houses is on land; first wet: %s" % [_rows.size(), worst])
-
-
-## A settlement is laid out round
-## its LANDMARK's own spot (rank 0), which moves off water or a slope, and
-## its cluster is the group's house radius grown by the landmark's square.
-func test_every_house_is_inside_its_own_cluster() -> void:
-	if _skip():
-		return
-	var landmark_of: Dictionary = {}
-	for r: Dictionary in _rows:
-		if int(r["rank"]) == 0:
-			landmark_of[String(r["burg_code"])] = r
-	for r: Dictionary in _rows:
-		var code := String(r["burg_code"])
-		assert_true(session.kernel.data.burgs.has(code), code + " is a burg of this pack")
-		if not session.kernel.data.burgs.has(code) or not landmark_of.has(code) or _laid(r):
-			continue
-		var b: Dictionary = session.kernel.data.burgs[code]
-		var lm: Dictionary = landmark_of[code]
-		var centre := Vector2(float(lm["x_m"]), float(lm["z_m"]))
-		var at := Vector2(float(r["x_m"]), float(r["z_m"]))
-		# the bake's own cluster radius: the group's fixed house count at that
-		# group's density plus the landmark's square — the runtime and the
-		# bake read the ONE formula, which is what this re-derivation holds
-		var r_cluster := Map3DHouses.cluster_radius_m(b, session.kernel.data, String(lm["type"]))
-		assert_lte(at.distance_to(centre), r_cluster + 0.5,
-			code + " rank " + String(r["rank"]) + " is inside its cluster round the landmark")
+	assert_eq(wet, 0, "every one of %d houses is on land; first wet: %s" % [_rows.size() + _farms.size(), worst])
 
 
 func test_rank_is_dense_and_starts_at_a_landmark() -> void:
@@ -121,10 +98,9 @@ func test_every_type_used_is_in_the_table() -> void:
 			String(r["type"]) + " is a known house type")
 
 
-## Every settlement with `walls` in its
-## features and a cluster to ring wears a wall with at least one gate, and
-## every module of it stands outside its houses, round them.
-func test_a_walled_town_wears_a_wall_with_a_gate_round_its_houses() -> void:
+## Every settlement with a wall has `walls` in its features and at least one
+## gate. Houses may stand outside it, along the roads from its gates.
+func test_a_walled_town_wears_a_wall_with_a_gate() -> void:
 	if _skip():
 		return
 	var by_burg: Dictionary = {}
@@ -137,23 +113,12 @@ func test_a_walled_town_wears_a_wall_with_a_gate_round_its_houses() -> void:
 	for code: String in by_burg:
 		var rows: Array = by_burg[code]
 		var walls: Array = rows.filter(func(r): return String(r["type"]).begins_with("wall"))
-		var houses: Array = rows.filter(func(r): return not _laid(r))
 		if walls.is_empty():
 			continue
 		walled += 1
 		assert_true(String(session.kernel.data.burgs[code].get("features", "")).contains("walls"),
 			code + " has walls only because its features say so")
 		assert_true(walls.any(func(r): return String(r["type"]) == "wall_gate"), code + "'s wall has a gate")
-		# every module stands farther out than every house on its own
-		# bearing (a town may be long: the wall follows it, not a circle)
-		var c := Vector2(float(houses[0]["x_m"]), float(houses[0]["z_m"]))
-		for w: Dictionary in walls:
-			var wv := Vector2(float(w["x_m"]), float(w["z_m"])) - c
-			for h: Dictionary in houses:
-				var hv := Vector2(float(h["x_m"]), float(h["z_m"])) - c
-				if hv.length() > 1.0 and absf(wv.angle_to(hv)) < 0.15:
-					assert_gt(wv.length(), hv.length(),
-						code + "'s wall stands outside its houses on every bearing")
 	assert_gt(walled, 20, "the pack's walled towns are walled")
 
 
@@ -292,7 +257,7 @@ func test_no_building_stands_on_a_drawn_road_or_in_a_river() -> void:
 		for i: int in range(1, points.size()):
 			ways.keep_off(_stretch(Vector2(points[i - 1].x, points[i - 1].z), Vector2(points[i].x, points[i].z),
 				minf(widths[i - 1], widths[i]) * 0.5))
-	var over: Array = _rows.filter(func(r: Dictionary) -> bool: return not _laid(r) and not ways.clear(_corners(r, 0.0)))
+	var over: Array = (_rows + _farms).filter(func(r: Dictionary) -> bool: return not _laid(r) and not ways.clear(_corners(r, 0.0)))
 	assert_eq(over.size(), 0, "every building is clear of the roads and rivers; first: %s" % [over.slice(0, 3)])
 
 

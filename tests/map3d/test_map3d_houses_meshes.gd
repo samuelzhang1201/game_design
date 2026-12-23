@@ -53,7 +53,7 @@ func test_every_mesh_loads_and_carries_geometry() -> void:
 var MIN_DRAWN_SCALE: float:
 	get:
 		var b: Dictionary = session.kernel.data.map3d_bake
-		return b["house_edge_scale_min"] * 0.92 * b["house_height_min"]
+		return b["farmstead_scale"] * (1.0 - b["house_scale_jitter"]) * b["house_height_min"]
 
 
 func test_every_mesh_stands_on_its_origin_at_the_claimed_size() -> void:

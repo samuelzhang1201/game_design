@@ -39,3 +39,17 @@ func test_past_its_cap_the_oldest_art_goes_and_the_asked_stays() -> void:
 	assert_false(UiPalette.art_cache.has(paths[1]), "the least recently asked is let go")
 	assert_same(UiPalette.load_art(paths[0]), one, "a kept one is the same texture")
 	assert_not_null(UiPalette.load_art(paths[1]), "a let-go one loads again")
+
+
+## Art taken out of `art_cache` by hand and asked again is counted once, or the total would stay
+## past the cap for good and every load would let all the rest go.
+func test_art_loaded_again_is_counted_once() -> void:
+	var paths := _portraits()
+	for i in 5:
+		UiPalette.art_cache.erase(paths[0])
+		UiPalette.load_art(paths[0])
+	var one := UiPalette.load_art(paths[0])
+	UiPalette.data().balance["ui_art_cache_mb"] = 2.5 * one.get_width() * one.get_height() * 4 / 1048576.0
+	UiPalette.art_cache.erase(paths[3])
+	UiPalette.load_art(paths[3])  # a load, not a hit: only a load lets art go
+	assert_true(UiPalette.art_cache.has(paths[0]), "room for both")

@@ -111,6 +111,8 @@ screens/map3d,map3d_sward
 screens/map3d,map3d_houses
 screens/map3d,map3d_aprons
 screens/map3d,map3d_animation
+screens/map3d,map3d_places
+screens/map3d,map3d_quarters
 screens/map3d,map3d_settlements
 screens/map3d,map3d_tree_crowns
 screens/map3d,map3d_tree_species

@@ -4975,9 +4975,9 @@ above, cold slate blue with the comet in pale ochre [C-SCENE]
 ---
 
 
-### 8.6 第零章 · 卢顿之约（`V-35`~`V-65`，2026-09-21）
+### 8.6 第零章 · 卢顿之约（`V-35`~`V-72`，2026-09-21）
 
-> 序章（`game_story/chapter_0/chapter_0_events.md`）21 个节拍 `V-35`~`V-55` 一图一条，八个变体（`c0_06p`、`c0_12p`、`c0_13k`、`c0_14p`、`c0_14l`、`c0_14lh`、`c0_15p`、`c0_16p`）共用原拍的图，`c0_06m`（总管的账本）共用 C0-05 的 `V-42`；`V-56` 是战事节拍 `war_01`（`game_story/chapter_0/war_events.md`，由 `DefeatSystem` 在丢城时排期，不在序章链上）；`V-57` 是袭扰离境后的战事节拍，`war_02t`、`war_02l`、`war_02e` 三个变体共用一图（`WarBeats` 排期）。第二幕开场：`V-58` 是新年议会，C0-20 的八个变体和 `c0_20k`、`c0_20kc` 共用；`V-59` 是西境集结（`c0_21`、`c0_21s`）；`V-60` 是公主归来（`c0_22`）；`V-61` 是又一次青黄不接，C0-25 的五个变体共用，所以只画河谷里等粮的人，不画任何一个变体独有的东西；`V-62` 是集镇里的布道，`c0_26` 和 `c0_26h` 共用，台阶上的人只见侧影，因为后者念布道的不是 Cassian；`V-63` 是老人的最后一夜（`c0_30`）；`V-64` 是葬礼，C0-31 的六个变体和一个月后的 `c0_31q` 共用，所以不画马、旗帜和 Ysolde；`V-65` 是高街上的挽歌（`c0_31f`、`c0_31g`、`c0_31c`），人群只站着听，因为三个变体里唱与不唱各不相同；这八张尚未出图。`assets/imagegen/event_art.csv` 把编号接回 `event_id`。
+> 序章（`game_story/chapter_0/chapter_0_events.md`）21 个节拍 `V-35`~`V-55` 一图一条，八个变体（`c0_06p`、`c0_12p`、`c0_13k`、`c0_14p`、`c0_14l`、`c0_14lh`、`c0_15p`、`c0_16p`）共用原拍的图，`c0_06m`（总管的账本）共用 C0-05 的 `V-42`；`V-56` 是战事节拍 `war_01`（`game_story/chapter_0/war_events.md`，由 `DefeatSystem` 在丢城时排期，不在序章链上）；`V-57` 是袭扰离境后的战事节拍，`war_02t`、`war_02l`、`war_02e` 三个变体共用一图（`WarBeats` 排期）。第二幕开场：`V-58` 是新年议会，C0-20 的八个变体和 `c0_20k`、`c0_20kc` 共用；`V-59` 是西境集结（`c0_21`、`c0_21s`）；`V-60` 是公主归来（`c0_22`）；`V-61` 是又一次青黄不接，C0-25 的五个变体共用，所以只画河谷里等粮的人，不画任何一个变体独有的东西；`V-62` 是集镇里的布道，`c0_26` 和 `c0_26h` 共用，台阶上的人只见侧影，因为后者念布道的不是 Cassian；`V-63` 是老人的最后一夜（`c0_30`）；`V-64` 是葬礼，C0-31 的六个变体和一个月后的 `c0_31q` 共用，所以不画马、旗帜和 Ysolde；`V-65` 是高街上的挽歌（`c0_31f`、`c0_31g`、`c0_31c`），人群只站着听，因为三个变体里唱与不唱各不相同。战争的后两个节拍（`war_events.md`）：`V-66` 是长矛来了，W-03 的六个变体共用，所以画边境上的来军，不画议会里的 Nora 和缎带；`V-67` 是边境失陷（`war_04l`、`war_04s`），城墙上的旗不画纹章；`V-68` 是边境焚毁（`war_04b`、`war_04p`），只画空谷仓；`V-69` 是长矛折返，`war_04tk`、`war_04tn`、`war_04tm`、`war_04t` 共用，所以不画任何一位指挥者；`V-70` 是他们没有动手（`war_04q`）；`V-71` 是战争的钱箱（`war_05`）。`V-72` 是北方来信，C0-39 的三个变体共用，所以封蜡朝下，不画钱箱。`V-58`~`V-72` 这十五张尚未出图。`assets/imagegen/event_art.csv` 把编号接回 `event_id`。
 >
 > **画布是 `[C-EVENT]` 而不是 `[C-SCENE]`**：事件图在会见窗（`%AudienceWindow`，760×500 设计像素）顶端横幅里显示，所以构图是宽带，主体居中，上下留空。装进 `assets/2D/events/illustrations/<event_id>.png`，1280×533。
 >
@@ -5338,6 +5338,91 @@ held against his chest with the other, head a little bowed, near the viewer the 
 and ears of two halted horses, a barrel hoop and staves leaning at a workshop door,
 nothing written anywhere, no banners, low late afternoon light down the length of the
 street, hushed
+[C-EVENT]
+```
+
+#### `V-66` 长矛来了 · The Spears Come
+```
+[S] a wide autumn valley of bare stubble fields under a low grey sky, a long column of
+fifteenth century infantry coming down the road towards the viewer, small in the middle
+distance, men in padded linen jacks and plain steel kettle hats and sallets carrying a
+dense forest of upright ash spears, archers with unstrung bows on the flank, a few riders
+in plain harness at the head, canvas-covered bread carts far behind them, two plain dark
+red pennons with nothing painted on them, in the near foreground a shepherd boy in a grey
+wool hood standing still with his back to the viewer and his dog against his leg, dry
+grass, breath in the cold air, dread without any fighting
+[C-EVENT]
+```
+
+#### `V-67` 边境失陷 · The Border Lost
+```
+[S] the stone walls and closed gate of a small walled town seen at dusk in early winter from a
+bare field outside, long plain dark red banners with nothing painted on them hanging from
+the battlements, three small sentries in kettle hats leaning on spears above the gate, a
+thin line of townspeople in wool cloaks and hoods walking away along the frozen road with
+a handcart and one cow, in the near foreground an abandoned siege mantlet of split planks
+and a broken ladder in the mud, one lit window inside the walls, no bodies, no blood, cold
+quiet, a thing that is over for now and not finished
+[C-EVENT]
+```
+
+#### `V-68` 边境焚毁 · The Border Burned
+```
+[S] the inside of a great timber tithe barn after a raid, the threshing floor swept bare but
+for a little spilled grain, half of the thatch gone so that pale winter daylight falls
+through the blackened rafters, an old farmer in a patched brown wool tunic and a linen
+coif sitting on an upturned bushel measure with his hands between his knees, a woman in a
+grey wool gown and a white kerchief sweeping the last grain into a heap, through the open
+doors a rutted yard and empty cart tracks leading away, no bodies, no fire, quiet loss
+[C-EVENT]
+```
+
+#### `V-69` 长矛折返 · The Spears Turned
+```
+[S] a trampled field in the first cold light after a battle, abandoned ash spears lying and
+leaning all across it, in the middle distance a loose line of fifteenth century soldiers
+in padded jacks and steel sallets seen from behind, resting on their bills and looking
+away towards a far low ridge, beyond the ridge the small dark shapes of an army going home
+under a clearing sky, one tall banner of a red field with a gold armillary sphere standing
+upright among the resting men, a boy going from man to man with a leather water bottle, no
+bodies, no blood, no commander, tired relief
+[C-EVENT]
+```
+
+#### `V-70` 他们没有动手 · They Never Came On
+```
+[S] an empty army camp in a river meadow in early winter, neat rows of pale squares of dead
+grass where tents have stood, cold ash circles, a few soldiers in padded jacks and wool
+hoods loading folded canvas on a cart, long tables with nobody at them and a great stack
+of round loaves nobody has eaten, an elderly clerk in a long dark wool gown walking down
+the rows counting on his fingers, far off across the river an empty hillside under a flat
+white sky, no weapons raised, anticlimax and stillness
+[C-EVENT]
+```
+
+#### `V-71` 战争的钱箱 · The War Chest
+```
+[S] a heavy iron-bound oak chest tipped on its side on a long oak council table in a dim
+stone hall, the lock covered by a large round red wax seal pressed with a plain sickle
+shape, a burnt brand of two wavy lines on the end of the wood lit by one candle held low,
+the hand of a scarred old marshal in a mail sleeve and plain linen surcoat resting on the
+lid, a plump ruddy steward of fifty with a close-trimmed grey beard in a dark green wool
+tunic with a ring of keys at the belt bending to look, the other councillors only dark
+shapes behind, horse blankets dropped on the flagstones, nothing written anywhere, a
+secret in a shut room
+[C-EVENT]
+```
+
+#### `V-72` 北方来信 · A Letter from the North
+```
+[S] a small panelled room in a stone castle on a grey late autumn afternoon, one letter lying
+open on a dark oak table with its broken red wax seal turned face down, a European
+woman envoy of thirty-eight, olive-skinned and neat-featured, black hair coiled and pinned
+under a small embroidered cap, in a high-collared dark teal wool travelling gown and a
+short fur-lined mantle, standing beside the table and looking away into a low fire, her face lit from one side, through the tall mullioned
+window behind her a courtyard where two servants rope wooden trunks on to a cart under
+bare trees, an empty chair, a candle burnt down to its last stub, nothing legible on the
+page, no banners, a polite and final goodbye
 [C-EVENT]
 ```
 

@@ -87,12 +87,35 @@ static func _clause(c: String, state: GameState, data: DataRepository) -> bool:
 			return stands == asked[1]
 		return LawSystem.as_number(data, asked[0], stands) >= LawSystem.as_number(data, asked[0], asked[1])
 	if c.begins_with("host_beaten="):
-		# host_beaten=<host role>: the crown beat a raid host of that role
+		# host_beaten=<host role>: the crown beat a raid host of that role; in every
+		# clause of a host role, "main|reserve" asks about both
 		return EnemyAi.beaten(data, state, c.substr(12))
 	if c.begins_with("host_plunder="):
 		# host_plunder=<host role>:<gold>: its hosts carry at least that much
 		var want := c.substr(13).split(":")
 		return want.size() == 2 and EnemyAi.plunder_of(data, state, want[0]) >= int(want[1])
+	if c.begins_with("host_came_on="):
+		# host_came_on=<host role>: one of them fought, besieged or raided
+		return EnemyAi.hosts_in(data, state, c.substr(13)).any(func(h: String) -> bool:
+			return (state.ai_hosts[h] as Dictionary).has("came_on_day"))
+	if c.begins_with("host_out="):
+		# host_out=<host role>: one of them crossed the border and is not gone
+		return EnemyAi.hosts_in(data, state, c.substr(9)).any(func(h: String) -> bool:
+			return String((state.ai_hosts[h] as Dictionary)["mode"]) != EnemyAi.MODE_ASSEMBLE and not WarBeats.gone(data, state, h))
+	if c.begins_with("town_lost="):
+		# town_lost=<host role>: one of them took a town of the crown's, held still or not
+		var takers := EnemyAi.hosts_in(data, state, c.substr(10))
+		return state.town_losses.any(func(l: Dictionary) -> bool: return String(l["host"]) in takers)
+	if c.begins_with("town_held="):
+		# town_held=<host role>: a town one of them took is still the enemy's
+		var holders := EnemyAi.hosts_in(data, state, c.substr(10))
+		return state.occupations.values().any(func(o: Dictionary) -> bool: return String(o["host"]) in holders)
+	if c.begins_with("field_held_by="):
+		# field_held_by=<character id>:<host role>: that person led the crown on a
+		# field one of them left ("you" is the king)
+		var led := c.substr(14).split(":")
+		return led.size() == 2 and EnemyAi.hosts_in(data, state, led[1]).any(func(h: String) -> bool:
+			return led[0] in (state.ai_hosts[h] as Dictionary).get("field_held_by", []))
 	if "<" in c:
 		var kv := c.split("<")
 		return float(state.metrics.get(kv[0], 0.0)) < float(kv[1])

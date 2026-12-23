@@ -18,7 +18,7 @@ Plugin: `addons/terrain_3d/` (Terrain3D 1.0.2, committed). Renderer: Forward+
 | `assets/3D/model_wip/sources/terrain/ambientcg/` | ambientCG Rock023 cliff (CC0), `asset_licenses.txt` | no — local download |
 | `assets/3D/terrain/textures/` | packed Terrain3D texture pairs (`*_alb_ht`, `*_nrm_rgh`, 2048 px) | **yes** (2026-10-02: a pull runs the game) — `pack_textures.py` |
 | `assets/3D/buildings/` | the settlement house meshes (`<type>/<type>.glb`, each type's references in `assets/3D/model_wip/comfy-out/buildings/<type>/references/`) + `houses.json` | **yes** — `tripo_houses/`; committed like the terrain build itself, so a fresh clone sees settlements |
-| `assets/3D/terrain/<map>/bake/` | `height.r32`, `control.r32`, `color.rgba8` (the build's raw inputs), `height_war.r16` (the WAR ROOM's half-float heights), `world.json`, `manor_land.csv`, `fields.png`, `field_edges.png` and `field_marks.png` (per vertex: the metres to a field's edge; its strips' direction and its id), `hedge_lines.png`, `woods.png`, `trees.bin`, `houses.csv`, previews | **yes** but the three raw inputs (git-ignored: `build_world.gd` reads them once) — `export_manor_land.gd`, `bake_world.py` |
+| `assets/3D/terrain/<map>/bake/` | `height.r32`, `control.r32`, `color.rgba8` (the build's raw inputs), `height_war.r16` (the WAR ROOM's half-float heights), `world.json`, `manor_land.csv`, `fields.png`, `field_edges.png` and `field_marks.png` (per vertex: the metres to a field's edge; its strips' direction and its id), `hedge_lines.png`, `woods.png`, `trees.bin`, `houses.csv`, `streets.csv` (optional: each settlement's own streets and market; without it none are drawn), previews | **yes** but the three raw inputs (git-ignored: `build_world.gd` reads them once) — `export_manor_land.gd`, `bake_world.py` |
 | `scenes/map3d/worlds/<map>.tscn` (2026-10-04: every scene is under `scenes/`, `assets/` holds none) + `assets/3D/terrain/<map>/terrain_assets.tres`, `terrain/`, `rivers.json` | the Terrain3D scene (root metadata `map3d_world`: scale, origin, canvas, sea level, format version), its assets, region data and river courses — DATA only: sun, sky and sea are `scenes/map3d/world_map_3d.tscn`'s | **yes** — `bake_world.py`, `build_world.gd` |
 | `assets/3D/terrain/<map>/manifest.json` | what built it (below) | **yes** — `build_world.gd` |
 
@@ -100,7 +100,15 @@ shared by every pack and built once. The steps one by one:
    sown densest near the village and thinning outward, soft hedges; and
    every manor cell its own slight shade. Its noise has its own random
    stream, so the rest of the look is untouched; `map3d_bake.csv`
-   `field_*`, `hedge_*`, `footprint_*`, `manor_jitter_*`. It also writes `bake/fields.png` (RGB each field's own colour multiplier, A its strip direction, `FIELD_MAP_STEP` vertices a texel), read at runtime — not imported — for the terrain shader's furrows and far fade (`Map3DGroundTint`, `scenes/map3d/ground_look.tres` `furrow_*` / `field_fade*`). **The same pass now also places every settlement's houses** (spec 2026-09-20 §1; `tools/map3d/bake_houses.py`, called from `sow_patchwork` right where the land mask, each burg's population and footprint radius already live, so "never in the sea" is structural) and writes `bake/houses.csv` (world metres, no `y`, plus `rank`, `height_scale`, `stretch` and the `wall` / `roof` tint indices of the settlement's palettes; tuned by `map3d_bake.csv`'s `house_*` keys and `data/screens/map3d/map3d_houses.csv`'s type table) — see "House meshes" below for the models those rows place.
+   `field_*`, `hedge_*`, `footprint_*`, `manor_jitter_*`. It also writes `bake/fields.png` (RGB each field's own colour multiplier, A its strip direction, `FIELD_MAP_STEP` vertices a texel), read at runtime — not imported — for the terrain shader's furrows and far fade (`Map3DGroundTint`, `scenes/map3d/ground_look.tres` `furrow_*` / `field_fade*`). **The same pass now also places every settlement's houses** (spec 2026-09-20 §1; `tools/map3d/bake_houses.py`, called from `sow_patchwork` right where the land mask, each burg's population and footprint radius already live, so "never in the sea" is structural) and writes `bake/houses.csv` (world metres, no `y`, plus `rank`, `height_scale`, `stretch` and the `wall` / `roof` tint indices of the settlement's palettes; tuned by `map3d_bake.csv`'s `house_*` keys and `data/screens/map3d/map3d_houses.csv`'s type table; which type stands where comes from `data/screens/map3d/map3d_quarters.csv`, a weight for each type in each quarter: market, street, edge, corner, water, village, farm) — see "House meshes" below for the models those rows place.
+   **The farmsteads**: `tools/map3d/bake_farmsteads.py` gives each manor that has no settlement one farm, in rows
+   of the same form (`burg_code` is `manor_<cell>`), tuned by `map3d_bake.csv`'s `farmstead_*` keys. `bake_world.py`
+   does not call it yet; run by itself it lays them on the committed bake, says how many found a place, and
+   writes the rows where `--to` asks.
+   The game draws them in a layer of their own (`scripts/map3d/map3d_layer_farms.gd`): only those near what the
+   camera looks at (`balance.csv`'s `map3d_farm_*` keys), one batch a building type, outside the houses' budget.
+   In the game `Map3DContext.houses()` gives the settlements alone and `farms()` the farms; a tool or test that
+   reads `houses.csv` by burg skips the `manor_` rows.
 5. **Scene** — `GDAI_MCP_SERVER_PORT=3999 Godot --headless --path . -s tools/map3d/build_world.gd [-- --map ID]`
    (~2 s, no editor; every tool defaults to `data/world/maps.csv`'s `is_default` pack). Nothing visual is baked into the scene beyond the
    terrain: headless, a MultiMesh saves without its transforms, which is one
@@ -143,6 +151,10 @@ photoreal reference pictures (`assets/imagegen/house_ref_prompts.csv`, on
 hand-supplied one and is never overwritten without `--force`) that the houses are
 modelled against. A building is SIMPLE REALISM, never toy; roofs are tile or
 slate, never thatch.
+
+`check_house_models.py` measures a model against the acceptance standard
+(`docs/art_team/建筑模型验收标准.md`): triangles, texels a metre, slivers and, with its source, how far
+the reduction moved the surface. It is run by hand on a new model; CI does not run it on the built ones.
 
 **After replacing any `.glb`, run `Godot --headless --path . --import`**, or
 the game keeps loading the previous `.scn` and you will shoot the old mesh.
@@ -439,39 +451,6 @@ by the same margin.
   standing still (6.87 ms vs. 6.49 ms). Old (editor-resident) and new
   (editor-closed) numbers are both kept above for comparison; nothing was
   retuned to close the gap either way.
-- **The generated house meshes are narrower than the CSV claims they are.**
-  The first house generator's `join_and_normalise()` scaled a mesh uniformly by
-  `min(footprint_m / span, height_m / tall)`, so a tall, narrow type is
-  bounded by its height ratio and comes out narrower than its footprint —
-  measured `townhouse_c` at 8.50 m against a claimed 11.00 m footprint, and
-  `church_tower` at 16.39 m against a claimed 22.00 m. `bake_houses.py`'s own
-  overlap test uses the CSV's `footprint_m`, not the mesh's real size, so
-  houses are spaced as if they were up to a quarter wider than they actually
-  render. Not fixed this round; whoever resumes the density work should
-  either measure the real mesh bounds after generation (`houses.json`
-  already carries `footprint_m` and `height_m`, but they are the CSV's
-  claimed values, not measured ones) or stop scaling non-uniformly-bounded
-  types down in the first place.
-  **RESOLVED 2026-09-21 (density v5), by the first of those two routes.**
-  The meshes (then Hunyuan3D retopos; hand-modelled since 2026-09-24) are scaled uniformly to `footprint_m` on
-  their long horizontal axis, and `data/screens/map3d/map3d_houses.csv` carries `width_m`
-  and `depth_m` — the mesh's own measured spans, written back by
-  `tools/map3d/scale_houses.py` exactly as `height_m` is.
-  `bake_houses.half_extents()` packs against those, so a house reserves its
-  real rectangle rather than a square of its long side. That square was the
-  larger half of this finding: it gave a 14 × 10 m cottage a 14 × 14 m plot,
-  i.e. ~37% of every settlement's ground spent on air, which read as a loose
-  scatter no `house_m2_each_*` could tighten.
-- **`house_frontage_share` leaked well past its target during this branch's
-  work** (measured 60–72% against a 0.45 target: the uncapped top-up ran
-  `_frontage_pass(enforce_quota=False)` before `_infill_pass(enforce_quota=False)`,
-  so infill's own shortfall — routine, since frontage places first and
-  already holds the near-lane ground — went back to frontage's untried
-  candidates instead of infill's). **This is fixed as of commit `3af24da`**
-  (the pass order was swapped, infill's uncapped pass now runs first), with
-  a regression test in `tools/map3d/test_bake_houses.py`; recorded here only
-  because the work ledger's own entry still called it "OPEN, not yet
-  dispatched" at the time it was written.
 - Compare Compatibility vs Forward+ on the target PC (without trees
   Compatibility measured 5.0 vs 8.4 ms at 1440p).
 
@@ -484,14 +463,25 @@ by the same margin.
   settlement adds its own; `bake_trees.py` reads it back from `rivers.json`
   and `houses.csv`. Distances are exact, never read off the 20 m vertices. A
   new thing the bake stands on the ground asks this map too.
-- **Main streets.** The houses give way to a drawn road, and the road runs
-  through the town: a landmark stands beside it and faces it, wherever the
-  ground there is level enough to take it
-  (`house_landmark_street_weight`); the road's frontage is
-  built up before the settlement's own lanes (`house_road_clear_m`,
-  `house_street_jitter_deg`), and a walled town has a gate astride it. Where
-  no spot in reach is clear of everything a settlement still shows its
-  landmark, and the road gives way before the river does.
+- **A settlement is laid out by its streets** (`bake_streets.py`, numbers
+  `street_*`). First the ground under it is eased into a shelf
+  (`ease_ground`). Then, in this order: the drawn roads that pass are its main
+  streets, and where none does one street runs along the slope; the market lies
+  beside them with the church on its far side; a capital's palace takes high
+  ground near the edge; side streets and back lanes make the blocks; the houses
+  stand along them from the middle outward, wall to wall in a town, with yards
+  and sheds in a village; the wall is drawn round them (`bake_houses.fortify`);
+  a few houses line the roads outside the gates. No street climbs steeper than
+  `street_grade_max`: it bends along the slope, or ends. How many houses a place
+  has follows its kind and its people. The streets are written to
+  `bake/streets.csv` (rank 0 main, 1 side, 2 lane, 3 the market's corners).
+- **The land** (`landform.py`). The low ground keeps only a share of its height
+  (`relief_low_*`), so the plains are gentle and the peaks as high as their
+  cells. Each river lays a valley whose sides steepen until they meet the hill
+  (`valley_*`): there is no reach at which a bank ends, so no wall and no bowl
+  at a source. Running water then carves the hills down to those rivers
+  (`erosion_*`), its ways drawn afresh each round so that no gully keeps to the
+  grid. All of it is look only: the kernel's heights stay the cells'.
 - **Woods** are `bake_trees.py` (run by `build_pack.sh` after `bake_world.py`;
   ~15 s; it reads `bake/height_war.r16` when the raw `height.r32` is
   older or absent, so it re-runs on any checkout): tree CLUMPS on a seeded

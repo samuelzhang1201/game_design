@@ -1,15 +1,27 @@
 class_name Map3DHouses
 extends RefCounted
 ## Which of a settlement's baked houses are shown, and where. Pure and static: the bake decided WHERE every house stands
-## AND HOW MANY — a settlement's house count is a target picked at bake
-## time by its KIND (village / fort / town / city / capital,
-## `house_count_<group>` in map3d_bake.csv), never by its live population —
+## AND HOW MANY (tools/map3d/bake_streets.py), never by its live population —
 ## so this only decides WHICH settlements are near enough to build at all,
 ## and drops whole settlements, farthest first, to stay inside the instance
 ## budget. Never reaches for the session — tests/map3d/test_map3d_preview.gd
 ## scans this directory for it.
 
 const COLUMNS := ["burg_code", "rank", "x_m", "z_m", "yaw_deg", "type", "scale", "height_scale"]
+
+
+## What the code of a farmstead begins with in houses.csv, its manor's cell after it
+## (tools/map3d/bake_farmsteads.py): the farm of a manor with no settlement, no burg's.
+const FARM := "manor_"
+
+
+## `all` of load_csv's groups that are farmsteads, or, with `farms` false, the settlements'.
+static func only(all: Dictionary, farms: bool) -> Dictionary:
+	var out: Dictionary = {}
+	for code: String in all:
+		if code.begins_with(FARM) == farms:
+			out[code] = all[code]
+	return out
 
 
 ## The bake's houses.csv, grouped by burg and sorted by rank. A missing file
@@ -44,47 +56,10 @@ static func load_csv(path: String) -> Dictionary:
 	return out
 
 
-## A settlement's house-cluster radius in metres — the bake's own formula
-## (tools/map3d/bake_houses.py's house_radius_m), so the runtime and the
-## bake agree on where a cluster ends: sqrt(count * m2_each / pi), both the
-## count (house_count_<group>) and the ground per house
-## (house_m2_each_<group>) fixed by the burg's own GROUP, never by its
-## population.
-static func house_radius_m(burg: Dictionary, repo: DataRepository) -> float:
-	var t: Dictionary = repo.map3d_bake
-	var group := String(burg.get("group", "village"))
-	var n := float(t.get("house_count_%s" % group, t["house_count_village"]))
-	var m2 := float(t.get("house_m2_each_%s" % group, t["house_m2_each_village"]))
-	return sqrt(maxf(n, 0.0) * m2 / PI)
-
-
-## house_radius_m grown by the landmark's open square (house_plaza_m and the
-## lane round it), exactly as bake_houses.cluster_radius_m:
-## the houses keep their group's ground and the square is added to it. The
-## cluster is centred on its LANDMARK's own spot, not the burg's point.
-static func cluster_radius_m(burg: Dictionary, repo: DataRepository, landmark: String) -> float:
-	var r := house_radius_m(burg, repo)
-	if not repo.map3d_houses.has(landmark):
-		return r
-	var row: Dictionary = repo.map3d_houses[landmark]
-	var t: Dictionary = repo.map3d_bake
-	var e := float(t["house_plaza_m"]) + 2.0 * float(t["lane_half_width_m"])
-	var along := 0.5 * (float(row.get("depth_m", 0.0)) if float(row.get("depth_m", 0.0)) > 0.0 else float(row["footprint_m"]))
-	var across := 0.5 * (float(row.get("width_m", 0.0)) if float(row.get("width_m", 0.0)) > 0.0 else float(row["footprint_m"]))
-	return sqrt(r * r + 4.0 * (along + e) * (across + e) / PI)
-
-
-## The built ground's radius in metres — the house cluster grown out by its
-## buffer ring, `house_built_share` the cluster's own share of it, as the
-## bake paints it.
-static func footprint_radius_m(burg: Dictionary, repo: DataRepository) -> float:
-	return house_radius_m(burg, repo) / float(repo.map3d_bake["house_built_share"])
-
-
 ## The settlements to build now, nearest first (ties by code): those within
 ## `view_m` until the next would pass `budget` houses — whole settlements are
 ## dropped, never half a village. `burg_pos` is {code: world XZ}. One that IS
-## built shows every house the bake gave it (house_count_<group>).
+## built shows every house the bake gave it.
 static func visible_burgs(houses: Dictionary, burg_pos: Dictionary, camera_xz: Vector2,
 		view_m: float, budget: int) -> Array:
 	var near: Array = []

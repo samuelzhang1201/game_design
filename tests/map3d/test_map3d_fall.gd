@@ -21,6 +21,7 @@ func test_one_man_lost_falls_at_the_front_of_his_file_and_the_men_behind_step_up
 	assert_eq(men.keys().size(), 11)
 	assert_same(men[3], was[7], "the second man of the file takes the front")
 	assert_same(men[7], was[11], "the third the second place")
+	assert_true(was[3].figure.fell_ahead, "clear of the man who takes his place")
 	assert_eq(was[3].figure.walkers, [was[7], was[11]], "both wait for the body")
 	for slot: int in men:
 		assert_eq(men[slot].figure.step_up, slot in [3, 7], "slot %d: only that file moves" % slot)
@@ -39,6 +40,10 @@ func test_as_many_fall_as_the_block_loses() -> void:
 			assert_eq(slots, range(left), "%d to %d: the block closes up from the front" % [n, left])
 			for body in bodies:
 				assert_false(body in men.values())
+
+
+func test_the_fallen_of_one_place_turn_apart() -> void:
+	assert_eq(range(5).map(func(n: int) -> float: return Map3DFall.turn_of(n, 1.0)), [0.0, 1.0, -1.0, 2.0, -2.0])
 
 
 func test_alpha_holds_then_fades() -> void:

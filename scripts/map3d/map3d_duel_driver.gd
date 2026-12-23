@@ -60,6 +60,7 @@ func step(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, pieces: 
 		if is_instance_valid(node) and (node as Node3D).get_parent() is Node3D:
 			bursts = Map3DImpactBursts.new((node as Node3D).get_parent(), GameArt.table(GameArt.IMPACT_BURSTS),
 				int(ctx.repo.bal("map3d_impact_burst_max")))
+	falls.watch(game.state())
 	run(gather(ctx, game, pieces), delta, game.clock_speed() > 0, tune)
 	sound.play_swings(ctx.repo, cam.camera)
 	sound.play_impacts(ctx.repo, cam.camera, take_impacts())
@@ -72,6 +73,9 @@ static func tune_of(repo: DataRepository) -> Dictionary:
 		out[key.trim_suffix("_s")] = repo.bal("map3d_duel_" + key)
 	out["fall_hold"] = repo.bal("map3d_fall_hold_s")
 	out["fall_fade"] = repo.bal("map3d_fall_fade_s")
+	out["fall_apart"] = repo.bal("map3d_fall_apart_s")
+	out["fall_fan"] = deg_to_rad(repo.bal("map3d_fall_fan_deg"))
+	out["fall_aside"] = repo.bal("map3d_fall_aside_h")
 	out["rows"] = repo.map3d_animation  # which clip a halt and a fall play (Map3DAnimator.pick)
 	out.merge(Map3DImpact.tune_of(repo))
 	out["near_m"] = repo.bal("map3d_impact_near_m")
@@ -79,11 +83,17 @@ static func tune_of(repo: DataRepository) -> Dictionary:
 	return out
 
 
+## The men a unit lost at once fall one after the other, `fall_apart` seconds between them.
+func lose(men: Array[Map3DPiece], art: Dictionary, tune: Dictionary, battle: int) -> void:
+	for i in men.size():
+		fall(men[i], art, tune, battle, i * float(tune["fall_apart"]))
+
+
 ## A body falls (Map3DDuelFalls.fall); a man shot down outside a duel is struck by an arrow as he falls.
-func fall(child: Map3DPiece, art: Dictionary, tune: Dictionary) -> void:
+func fall(child: Map3DPiece, art: Dictionary, tune: Dictionary, battle := -1, wait_s := 0.0) -> void:
 	var duelled := _pairs.values().any(func(p: Map3DDuelBout.Pair) -> bool:
 		return p.figs.any(func(f: Map3DDuellist) -> bool: return is_same(f.child, child)))
-	if falls.fall(child, art, tune) and not duelled:
+	if falls.fall(child, art, tune, battle, wait_s) and not duelled:
 		volleys.pierce(child)
 
 
@@ -167,7 +177,7 @@ func run(fights: Array[Map3DDuelPairing.Fight], delta: float, running: bool, tun
 		__fight_on(key, wanted[key], tune)
 	for key: String in _pairs:
 		Map3DDuelBout.advance(_pairs[key], key, delta, running, tune, _impacts, bursts, sound.swings)
-	falls.fade(delta, running, tune)
+	falls.step(delta, running, tune)
 
 
 ## A figure whose fight is over takes its piece's own action again, unless it fights on (`held`), fell or was freed.

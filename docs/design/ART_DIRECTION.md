@@ -36,6 +36,16 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
 - **Places are systems, not decorations.** A town grows round its centre with
   lanes and open space, fields belong to a settlement, a wall closes, a
   harbour belongs to its town.
+- **The street comes first.** A town is its streets and its market, and the houses
+  stand along them, gable to the street and wall to wall in the middle, looser
+  toward the edge, with yards behind; the wall is drawn round what is there and the
+  road goes on past the gate with a few houses. A village is one street with yards,
+  barns and sheds. The church stands on the market, a palace on high ground at the
+  edge. Streets run along a slope before they climb it. A wall never stands in
+  water: it stops at the bank in a tower, and only a stream is crossed by an arch.
+- **The land is worn, not dug.** Plains and valleys lie gentle and mountains stay
+  mountains. A valley's sides steepen until they meet the hill: no wall at its rim,
+  no bowl at a spring, no gully that runs straight.
 - **The land is of one age.** Open fields are parted by grass balks and
   headlands; hedges stand only where they stood then — round closes, the
   great fields' outside, meadows and lanes — never as a net over every field.
@@ -92,6 +102,9 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   The ground's own pattern keeps that scale. Only the pieces and the rivers may
   be larger, for they must be found, and never so far that one reads as a
   different kind of thing.
+- **A town stands on its streets.** Close by, main streets of trodden earth with cart ruts,
+  side streets and lanes run in from the country's roads without a seam, to a market laid with
+  worn cobbles in a town and bare earth in a village. They fade out before they are too small to see.
 - **A town's walls, gates and towers are one work.** One stone, one pattern of
   battlements, slate cones on the towers. The wall runs straight from tower to
   tower and turns at a corner, as the walls of the time did. On a hill its foot
@@ -142,6 +155,9 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   ranks stand a weapon's length apart, and hold there until one breaks: the
   front rank strikes and guards, the ranks behind stand ready. No figure passes
   through another.
+- **The fallen stay on the field.** A man lost lies where he fell until the battle
+  is over, and then fades. His unit's rear rank steps up, so a block that has
+  suffered is thinner behind and has its dead before it.
 - **A battle reads as a diagram you could sketch.** Two lines of blocks face each
   other across open ground, with ground between neighbours, and each commander
   stands close behind the middle of his own block and moves with it. Nothing in
@@ -185,9 +201,12 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
 - **Lines rank by pattern and weight, not by colour alone.** A tool never
   borrows the map's line language.
 - **A mark on the map is ink, not a badge.**
-- **The object is its own label.** Nothing floats over a piece on the map —
-  no counters, numbers or bars; what it is and how it fares live in its card.
-  Lettering shows only at the zoom where it helps.
+- **The object is its own label.** Nothing floats over a piece on the map except
+  the strength bar in a battle: thin, in the realm's hue, its length the unit's
+  men, with a mark at what it brought. It never tells more of a foe than the
+  crown's estimate, and no warning on it rests on colour alone. No counters and no
+  numbers; what a piece is and how else it fares live in its card. Lettering shows
+  only at the zoom where it helps.
 - **Figures near, symbols far, never neither.** From a scale bar of 20 km out
   (where the map opens) land units are ink symbols; below 16 km they are the
   physical miniatures. A figure keeps one size in the world: it is not grown to
