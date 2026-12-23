@@ -93,7 +93,8 @@ uniform float lamp_far = 0.06;
 uniform float window_px = 16.0;
 uniform float window_dark = 0.42;
 // At 1 each window is lit by itself, one after the other as night falls: its number is its vertices'
-// red (material hh_window_*); number 0 stays dark.
+// red (material hh_window_*); number 0 stays dark. A lamp_share well above 1
+// lights every number all night (a church).
 uniform float lamp_each = 0.0;
 // How far a lit window shows the colours of its own picture: 1 for a church's coloured glass.
 uniform float lamp_glass = 0.0;
@@ -207,7 +208,7 @@ void fragment() {
 		pane = mix(pane, lamp_far, smoothstep(0.6, 2.0, max(fwidth(w_pos.x), max(fwidth(w_pos.y), fwidth(w_pos.z)))));
 		float upright = 1.0 - smoothstep(0.25, 0.4, abs(w_up.y));
 		EMISSION = lamp_color.rgb * mix(vec3(1.0), texture(albedo_tex, UV).rgb, lamp_glass) * lamp_energy * night_lamps * pane * upright
-			* step(1.0 - lamp_share * mix(1.0, night_lamps, lamp_each), luck) * (0.6 + 0.4 * luck);
+			* step(max(0.001, 1.0 - lamp_share * mix(1.0, night_lamps, lamp_each)), luck) * (0.6 + 0.4 * luck);
 	}
 	ROUGHNESS = roughness;
 	METALLIC = 0.0;
