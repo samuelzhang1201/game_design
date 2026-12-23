@@ -92,6 +92,9 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   The ground's own pattern keeps that scale. Only the pieces and the rivers may
   be larger, for they must be found, and never so far that one reads as a
   different kind of thing.
+- **A town stands on its streets.** Close by, main streets of trodden earth with cart ruts,
+  side streets and lanes run in from the country's roads without a seam, to a market laid with
+  worn cobbles in a town and bare earth in a village. They fade out before they are too small to see.
 - **A town's walls, gates and towers are one work.** One stone, one pattern of
   battlements, slate cones on the towers. The wall runs straight from tower to
   tower and turns at a corner, as the walls of the time did. On a hill its foot

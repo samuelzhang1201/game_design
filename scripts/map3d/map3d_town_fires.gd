@@ -41,9 +41,10 @@ class Fire:
 
 ## The open fires of a settlement of `group` with these baked `rows`: before its first building,
 ## the church or the palace, on the widest free ground near it; the first of them the great one
-## where the group keeps one and there is room. `clear`: whether a square of ground (world XZ)
+## where the group keeps one and there is room, on the `market` (its corners) of a place that has one. `clear`: whether a square of ground (world XZ)
 ## lies off the roads and the water.
-static func in_the_open(rows: Array, group: String, types: Dictionary, height_at: Callable, clear: Callable) -> Array[Fire]:
+static func in_the_open(rows: Array, group: String, types: Dictionary, height_at: Callable, clear: Callable,
+		market := PackedVector2Array()) -> Array[Fire]:
 	var out: Array[Fire] = []
 	if rows.is_empty():
 		return out
@@ -74,7 +75,11 @@ static func in_the_open(rows: Array, group: String, types: Dictionary, height_at
 		return best
 	for k: int in COUNT.get(group, 1):
 		var tall := float(GREAT.get(group, 0.0)) if k == 0 else 0.0
-		var at: Vector2 = place.call(GREAT_CLEAR_M, GREAT_CLEAR_M, 5) if tall > 0.0 else Vector2.INF
+		var at := Vector2.INF
+		if tall > 0.0:
+			at = __on_market(market, round)
+			if not at.is_finite():
+				at = place.call(GREAT_CLEAR_M, GREAT_CLEAR_M, 5)
 		var great := at.is_finite()
 		if not great:
 			tall = TALL_M
@@ -88,6 +93,27 @@ static func in_the_open(rows: Array, group: String, types: Dictionary, height_at
 		out.append(fire)
 		round.append(Vector3(at.x, at.y, APART_M - CLEAR_M))
 	return out
+
+
+## The place on `market` farthest from every building, its middle or halfway to a corner; INF where
+## none has the room.
+static func __on_market(market: PackedVector2Array, round: Array[Vector3]) -> Vector2:
+	if market.is_empty():
+		return Vector2.INF
+	var middle := Vector2.ZERO
+	for corner in market:
+		middle += corner / market.size()
+	var best := Vector2.INF
+	var free := GREAT_CLEAR_M
+	for k in market.size() + 1:
+		var p := middle if k == 0 else middle.lerp(market[k - 1], 0.5)
+		var room := INF
+		for b in round:
+			room = minf(room, Vector2(b.x, b.y).distance_to(p) - b.z)
+		if room > free:
+			free = room
+			best = p
+	return best
 
 
 static func __square(p: Vector2, r: float) -> PackedVector2Array:

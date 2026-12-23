@@ -43,6 +43,8 @@
 [ext_resource type="Script" path="res://scripts/map3d/map3d_layer_fires.gd" id="49_fires"]
 [ext_resource type="Material" path="res://scenes/map3d/materials/fire_flame.tres" id="50_flame"]
 [ext_resource type="Material" path="res://scenes/map3d/materials/town_wall_ashlar.tres" id="51_wallashlar"]
+[ext_resource type="Script" path="res://scripts/map3d/map3d_layer_streets.gd" id="52_streets"]
+[ext_resource type="Material" path="res://scenes/map3d/materials/town_street.tres" id="53_street"]
 
 [sub_resource type="QuadMesh" id="QuadMesh_qhspj"]
 material = ExtResource("24_kme1k")
@@ -94,12 +96,13 @@ extra_cull_margin = 16384.0
 [node name="Markers" type="Node3D" parent="." unique_id=1753765991]
 script = ExtResource("12_1hxxb")
 
-[node name="Houses" type="Node3D" parent="." unique_id=1359289226 node_paths=PackedStringArray("aprons", "walls", "fires", "national_flags")]
+[node name="Houses" type="Node3D" parent="." unique_id=1359289226 node_paths=PackedStringArray("aprons", "streets", "walls", "fires", "national_flags")]
 script = ExtResource("13_tgy70")
 wall_tints = PackedColorArray(1, 1, 1, 1, 0.96862745, 0.9137255, 0.8235294, 1, 0.9019608, 0.8901961, 0.8627451, 1, 0.95686275, 0.8784314, 0.7529412, 1, 0.92156863, 0.827451, 0.627451, 1, 0.8666667, 0.7490196, 0.57254905, 1, 0.9411765, 0.8117647, 0.6431373, 1, 0.8862745, 0.79607844, 0.65882355, 1, 0.85490197, 0.87058824, 0.8745098, 1, 0.78431374, 0.8, 0.8, 1, 0.9019608, 0.9019608, 0.87058824, 1, 0.74509805, 0.7607843, 0.7490196, 1, 0.9411765, 0.8235294, 0.76862746, 1, 0.8980392, 0.7490196, 0.6745098, 1, 0.9529412, 0.87058824, 0.8235294, 1, 0.85490197, 0.7372549, 0.65882355, 1)
 roof_tints = PackedColorArray(1, 1, 1, 1, 1, 0.9019608, 0.84705883, 1, 0.9490196, 0.83137256, 0.7529412, 1, 0.9254902, 0.9019608, 0.87058824, 1, 0.85490197, 0.80784315, 0.7607843, 1, 0.79607844, 0.75686276, 0.7176471, 1, 1, 0.9372549, 0.8235294, 1, 0.9647059, 0.8745098, 0.7058824, 1, 1, 0.85490197, 0.6666667, 1, 0.92156863, 0.7372549, 0.6431373, 1, 0.85882354, 0.6666667, 0.57254905, 1, 0.9490196, 0.79607844, 0.7137255, 1)
 trim_tints = PackedColorArray(1, 1, 1, 1, 0.91764706, 0.8745098, 0.8156863, 1, 0.8235294, 0.74509805, 0.6431373, 1, 0.7372549, 0.6509804, 0.54901963, 1, 0.95686275, 0.91764706, 0.85882354, 1, 0.8627451, 0.8039216, 0.72156864, 1)
 aprons = NodePath("../Aprons")
+streets = NodePath("../Streets")
 walls = NodePath("../Walls")
 fires = NodePath("../Fires")
 national_flags = NodePath("../NationalFlags")
@@ -108,6 +111,10 @@ national_flags = NodePath("../NationalFlags")
 script = ExtResource("14_4rkuw")
 dirt_material = ExtResource("15_qhspj")
 brick_material = ExtResource("16_jxnve")
+
+[node name="Streets" type="Node3D" parent="." unique_id=645220189]
+script = ExtResource("52_streets")
+earth = ExtResource("53_street")
 
 [node name="Walls" type="Node3D" parent="." unique_id=645220187]
 script = ExtResource("46_walls")
