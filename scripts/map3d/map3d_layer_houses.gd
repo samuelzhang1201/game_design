@@ -51,6 +51,8 @@ extends Node3D
 ## The settlements' fires by night (World/Fires), likewise.
 @export var fires: Map3DLayerFires
 @export var national_flags: Map3DCityFlags
+## The farmsteads of the manors with no settlement (World/Farms), drawn in these meshes; none, no farms.
+@export var farms: Map3DLayerFarms
 
 ## Test seam: the baked houses, in place of the build's own houses.csv.
 var houses_override: Dictionary = {}
@@ -111,6 +113,7 @@ func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_
 	if streets: streets.bind(ctx, cam, self)
 	if walls: walls.bind(ctx, self)
 	if fires: fires.bind(ctx, cam, qual, self, walls)
+	if farms: farms.bind(ctx, cam, self)
 	if national_flags: national_flags.bind(ctx, cam, game, self)
 
 
@@ -159,6 +162,7 @@ func set_preview(on: bool) -> void:
 		if walls: walls.clear()
 		if fires: fires.clear()
 		if national_flags: national_flags.clear()
+		if farms: farms.clear()
 	Map3DPreview.sync_viewport(self)
 
 
@@ -195,6 +199,7 @@ func build() -> void:
 	if walls: walls.clear()
 	if fires: fires.clear()
 	if national_flags: national_flags.clear()
+	if farms: farms.clear()
 	ctx.houses()
 	_wall_tints = Map3DHouses.tints_of(wall_tints)
 	_roof_tints = Map3DHouses.tints_of(roof_tints)
@@ -354,9 +359,23 @@ func _chunk(code: String, type: String, all_rows: Array) -> Dictionary:
 				if not _by_type[code].has(h["type"]):
 					_by_type[code][h["type"]] = []
 				(_by_type[code][h["type"]] as Array).append(h)
-		_chunks[key] = Map3DHouses.pack(_by_type[code].get(type, []), _seat.bind(type), _wall_tints.size(), _roof_tints.size(),
-			_trim_tints.size())
+		_chunks[key] = packed(_by_type[code].get(type, []), type)
 	return _chunks[key]
+
+
+## Houses of one type seated on the ground and packed for a MultiMesh of mesh_of(type) (Map3DHouses.pack).
+func packed(rows: Array, type: String) -> Dictionary:
+	return Map3DHouses.pack(rows, _seat.bind(type), _wall_tints.size(), _roof_tints.size(), _trim_tints.size())
+
+
+## The mesh `type` is drawn in, with the tints and the weather on it; null when it has none.
+func mesh_of(type: String) -> Mesh:
+	return _meshes.get(type)
+
+
+## Each type's box: {type: AABB}.
+func boxes() -> Dictionary:
+	return _aabbs
 
 
 ## Where a house stands, (lowest, seat) — sampled ONCE and kept on its row:

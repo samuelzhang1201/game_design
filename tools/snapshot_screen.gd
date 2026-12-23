@@ -756,8 +756,8 @@ func _ready() -> void:
 	else:
 		session.run(&"start_campaign", [_seed])
 	# the news bar's lines, so a run shows what the player was told
-	session.news_published.connect(func(t: String) -> void:
-		print("news [%s]: %s" % [Words.text(null, null, Calendar.date_of_day(NewsDate.day(session.kernel.state))) if session.kernel.state != null else "", t]))
+	session.news_published.connect(func(said: Dictionary) -> void:
+		print("news [%s]: %s" % [Words.text(null, null, Calendar.date_of_day(NewsDate.day(session.kernel.state))) if session.kernel.state != null else "", Words.text(session.kernel.data, session.kernel.state, said)]))
 	for key: String in _bal:
 		session.kernel.data.balance[key] = _bal[key]
 	if _duel_fate != "":
@@ -1109,7 +1109,7 @@ func _minister_beat(id: String) -> Dictionary:
 			% [id, ", ".join(speakers), ", ".join(seats)])
 	var st := session.kernel.state
 	var who := id
-	var texts: Array[String] = []
+	var texts: Array = []
 	var sugs: Array = []
 	if st != null and st.characters.has(id):
 		var pc: Character = st.characters[id]
@@ -1121,11 +1121,11 @@ func _minister_beat(id: String) -> Dictionary:
 			if String(st.council.get(String(sug["seat"]), "")) != id or sugs.size() >= 3:
 				continue
 			sugs.append(sug)
-			texts.append(TemplateVoicer.line_for(session.kernel.data, "pitch_" + String(sug["pitch_key"]),
-				pc.traits, report.tick, {"tradeoff": Words.text(session.kernel.data, st, sug["tradeoff"])}))
+			texts.append(TemplateVoicer.line(session.kernel.data, "pitch_" + String(sug["pitch_key"]),
+				pc.traits, report.tick, {"tradeoff": sug["tradeoff"]}))
 	return {
 		"kind": "minister", "portrait_id": id, "speaker": who,
-		"text": " ".join(texts) if not texts.is_empty() else "Your Grace, the accounts are before you.",
+		"text": texts if not texts.is_empty() else "Your Grace, the accounts are before you.",
 		"suggestions": sugs,
 	}
 
