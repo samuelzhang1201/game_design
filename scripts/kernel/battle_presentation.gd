@@ -344,15 +344,23 @@ static func task_quote(repo: DataRepository, state: GameState, code: String, tas
 		"filing_gold": int(OrderCosts.gold_of(repo, action)), "courier_gold": ActionValidators.fee_for(repo, state, code),
 		"local": KingSystem.can_command(repo, state, code)}
 
-## What a side action does, a message ("" for a kind with no words).
+## What a side action does, a message ("" for a kind with no words): each figure is a per cent of
+## change from the plain 1000 permille.
 static func effect_text(kind: String, row: Dictionary) -> Variant:
 	match kind:
-		"attack": return Msg.make("battle.effect.attack", {"attack": int(row["attack_permille"]), "defence": int(row["defence_permille"]), "supply": int(row["extra_supply_permille"])})
-		"hold": return Msg.make("battle.effect.hold", {"defence": int(row["defence_permille"])})
-		"inspire": return Msg.make("battle.effect.inspire", {"morale": int(row["morale_gain"]), "king": int(row["king_morale_bonus"]), "resist_days": int(row["inspire_duration_days"]), "cooldown_days": int(row["cooldown_days"])})
+		"attack": return Msg.make("battle.effect.attack", {"attack_signed": __change_percent(row["attack_permille"]), "defence_signed": __change_percent(row["defence_permille"]),
+			"supply": int(row["extra_supply_permille"]) / 10})
+		"hold": return Msg.make("battle.effect.hold", {"defence_signed": __change_percent(row["defence_permille"]), "morale": -__change_percent(row["morale_decay_permille"])})
+		"inspire": return Msg.make("battle.effect.inspire", {"morale": int(row["morale_gain"]), "king": int(row["king_morale_bonus"]), "slower": -__change_percent(row["inspire_morale_decay_permille"]), "resist_days": int(row["inspire_duration_days"]), "cooldown_days": int(row["cooldown_days"])})
 		"retreat": return Msg.make("battle.effect.retreat")
 		"surrender": return Msg.make("battle.effect.surrender")
 	return ""
+
+
+@warning_ignore("integer_division")
+static func __change_percent(permille: int) -> int:
+	return (permille - 1000) / 10
+
 
 ## What the 3D map draws of the battles the crown knows. `fields` has one row for each battle with a
 ## unit of the crown's in it: its id, its place in words and on the pack, and the units in it the

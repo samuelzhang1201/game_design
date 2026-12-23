@@ -78,6 +78,7 @@ def fits(x, z, half, yaw, rules, land, height, field_m, vw, vh, ground):
     if field_m is not None and bake_houses._height_at(field_m, vx, vy, vw, vh) > rules["farmstead_field_in_m"]:
         return False
     return (bake_houses._footprint_dry(land, vx, vy, half, yaw, vw, vh, rules["house_shore_min_m"])
+            and bake_houses._height_at(height, vx, vy, vw, vh) <= rules["farmstead_max_height_m"]
             and bake_houses._slope(height, vx, vy, vw, vh) <= rules["house_max_slope"]
             and bake_houses._footprint_drop(height, vx, vy, half, yaw, vw, vh) <= rules["house_max_drop_m"]
             and ground.clear(x, z, half, yaw, {ROAD: rules["house_road_clear_m"], RIVER: rules["farmstead_river_clear_m"],
@@ -97,7 +98,7 @@ def plan(rng, rules, types):
     out = []
     for role, side in sides:
         # at the rim of a village's cluster: its cottages, never a stray townhouse
-        kind = bake_houses._pick(rng, types, role, "village", 1.0, rules)
+        kind = bake_houses._pick(rng, types, role, "village", "farm")
         st = float(types[kind].get("stretch") or 0.0)
         sj, turn = rules["house_scale_jitter"], rules["farmstead_turn_deg"]
         out.append((kind, float(round(rules["farmstead_scale"] * rng.uniform(1.0 - sj, 1.0 + sj), 3)),

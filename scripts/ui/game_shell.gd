@@ -150,7 +150,7 @@ func __shown_off_title(o: CanvasItem) -> Callable:
 
 ## The overlays bottom to top: the stacking order every raise restores.
 func _overlays_in_order() -> Array[Node]:
-	return [_bottom_bar, _news_ticker, battles.strip, _info_screen, _ledger_screen, _war_room_screen,
+	return [_bottom_bar, _news_ticker, battles.strip, battles.orders, _info_screen, _ledger_screen, _war_room_screen,
 		_missive_screen, _laws_screen, _recruitment_panel, battles.encounter, battles.parley, battles.tactics, battles.panel, battles.report_panel, battles.prisoner_panel, battles.dossier, _report_popup, _pause_menu, _graphics_page]
 
 ## Puts the overlays back in their stacking order, topmost last.

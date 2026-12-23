@@ -616,11 +616,15 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			if state.war_drafts.erase(code):
 				effects.append({"metric": "war_draft", "delta": 0.0,
 					"reason": Msg.make("outcome.army.draft_set_aside", {"regiment": code})})
-			var dest := Vector2(float(req.params["x"]), float(req.params["y"]))
+			var foe := String(req.params.get("foe", ""))
+			var dest := Vector2(float(req.params["x"]), float(req.params["y"])) if foe == "" \
+				else ArmyRoute.metres_to_pack(data, Units.at_m(data, state, foe))
 			var wps := waypoints_of(req)
 			if CourierSystem.carries_orders(reg):
 				var m := ArmyRoute.pack_to_metres(data, dest)
 				var order := {"action_code": "ARMY_MARCH", "dest_x_m": m.x, "dest_y_m": m.y}
+				if foe != "":
+					order["foe"] = foe
 				if not wps.is_empty():
 					var wm: Array = []
 					for wp: Vector2 in wps:

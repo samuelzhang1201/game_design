@@ -564,6 +564,26 @@ men they were, so a battle never draws more figures than it began with.
 | a body fades after `map3d_fall_hold_s` | after its battle is over; `Map3DDuelFalls.watch(state)` lets it go |
 | a block marched while any man who was not stepping up walked | until the walks it set out with end (`Map3DPiece.Battle.ends`), so its commander stays clear when it loses men in flight |
 
+## A settlement is laid out by its streets, on gentler land
+
+**Date:** 2026-12-23. Issue #1092.
+
+The houses were scattered round a landmark and lanes were left between them, so no street
+could be seen. `tools/map3d/bake_streets.py` lays the streets first and the houses along them.
+The rivers' banks ended at a fixed reach, which left walls and round bowls in the hills, and
+the erosion's water ran in the grid's eight directions. `tools/map3d/landform.py` holds the
+land's shape now and does both another way.
+
+| Was | Now |
+|---|---|
+| `bake_houses.place`, `landmark_of`, the lane network, `house_count`, `cluster_radius_m`, `footprint_radius_m` (also in `bake_world`) | `bake_streets.place` -> `Plan` (`rows`, `wall`, `streets`, `market`), `bake_streets.reach_m` |
+| `bake_houses.port_plain`, `bake_world.green_cut` | gone: the ground under every settlement is eased (`bake_streets.ease_ground`) |
+| `bake_world.carve`, `erode`, `fill_pits`, `d8_receivers`, `drainage_area`, `stream_power`, `thermal` | `landform.valley`, `erode`, `fill_pits`, `receivers`, `drainage_area`, `stream_power`, `slide` |
+| erosion, then the rivers | the rivers' valleys, then erosion down to them |
+| `Map3DHouses.house_radius_m`, `cluster_radius_m`, `footprint_radius_m` | `map3d_settlements.csv` `ground_m`, by kind |
+| `Map3DCameraView.pick_reach_px(code, spec, dist_m)` | `pick_reach_px(spec, dist_m)` |
+| — | `bake/streets.csv`: each settlement's streets and market |
+
 ## A battle's start and end are read on the map and in one window
 
 **Date:** 2026-12-24. Issue #1111.

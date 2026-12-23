@@ -34,7 +34,7 @@ from packs import default_pack, map3d_dir  # noqa: E402
 import data_index  # noqa: E402
 
 TABLES = "data/screens/map3d/"
-WORLD = ["tools/map3d/bake_world.py", "tools/map3d/bake_houses.py", "tools/map3d/taken_ground.py"]
+WORLD = ["tools/map3d/%s.py" % n for n in ("bake_world", "landform", "bake_streets", "bake_houses", "bake_farmsteads", "taken_ground")]
 BIOMES = ["assets/maps/{map}/world_biome_weights_%d.png" % n for n in range(4)]
 ROUTES = ["map_route_smoothing_steps", "map3d_road_width_m", "map3d_trail_width_m"]
 # stage -> what it reads: files from the repository's root ({map}: the pack's
@@ -42,7 +42,7 @@ ROUTES = ["map_route_smoothing_steps", "map3d_road_width_m", "map3d_trail_width_
 # reads in a key,value table) and the balance rows. The order is build_pack.sh's.
 STAGES = {
     "world": {
-        "files": WORLD + [TABLES + "map3d_bake.csv ^(?!relief_ao_|farmstead_)", TABLES + "map3d_fields.csv", TABLES + "map3d_houses.csv",
+        "files": WORLD + [TABLES + "map3d_bake.csv ^(?!relief_ao_)", TABLES + "map3d_fields.csv", TABLES + "map3d_houses.csv", TABLES + "map3d_places.csv", TABLES + "map3d_quarters.csv",
                           "data/maps/{map}/geography/cells.csv", "data/maps/{map}/geography/coasts.csv",
                           "data/maps/{map}/geography/rivers.csv", "data/maps/{map}/geography/routes.csv",
                           "data/maps/{map}/political/burgs.csv", "assets/maps/{map}/world_relief.png",
