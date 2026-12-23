@@ -139,7 +139,7 @@ func test_real_encounter_retains_ordinary_figure_size_and_returns_to_it() -> voi
 		assert_true(piece.in_battle())
 		layer._place(code, piece)
 		for group: Map3DPiece.Group in piece.battle.groups:
-			assert_almost_eq(group.figure.build.node.scale.x, float(scales[code]), 0.0001,
+			assert_almost_eq(group.figure.build.node.scale.x, float(scales[code]) / repo.bal("map3d_piece_size"), 0.0001,
 				code + " keeps its ordinary miniature size on contact")
 	assert_eq(SaveLoad.state_hash(state), frozen, "drawing never changes the saved battle")
 	state.battles.clear()
@@ -565,8 +565,8 @@ func test_ghost_nodes_keep_last_known_geometry_after_hidden_mutation() -> void:
 	var node: Node3D = piece.build.node
 	var before := node.global_transform
 	var reference := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), ctx.cam.view_size.y)
-	var old_scale := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.cam.view_size.y, reference, piece.build.height_m, piece.build.size)
-	assert_almost_eq(node.scale.x, old_scale, 0.001, "ghost retains the original readable miniature size")
+	var old_scale := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.cam.view_size.y, reference, piece.build.height_m, piece.build.size * repo.bal("map3d_piece_size"))
+	assert_almost_eq(node.scale.x, old_scale, 0.001, "a ghost is a piece like any other")
 	assert_almost_eq(float(piece.seat.camp_scale), old_scale, 0.001)
 	ctx.cam.distance *= 2.0
 	ctx.cam.target += Vector2(20, 30)
@@ -618,6 +618,7 @@ func test_physical_groups_keep_informed_attack_chains_and_slot_keys() -> void:
 
 func test_nonbattle_fit_count_and_same_day_recovery_rebuild() -> void:
 	var repo := SuiteData.repo()
+	repo.balance["map3d_piece_figures"] = 100.0
 	var state := SuiteData.campaign(repo, 7)
 	var reg: Dictionary = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state)[0]
 	var code := String(reg.regiment_code)
@@ -721,7 +722,7 @@ func test_every_ordinary_arm_retains_original_readable_scale() -> void:
 		layer._walk.put(code, Vector2.ZERO)
 		layer._place(code, piece)
 		var reference := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), ctx.cam.view_size.y)
-		var expected := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.cam.view_size.y, reference, piece.build.height_m, piece.build.size)
+		var expected := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.cam.view_size.y, reference, piece.build.height_m, piece.build.size * repo.bal("map3d_piece_size"))
 		assert_almost_eq(piece.build.node.scale.x, expected, 0.0001, arm + " original scale")
 		checked[arm] = true
 	assert_true(checked.has("infantry"))

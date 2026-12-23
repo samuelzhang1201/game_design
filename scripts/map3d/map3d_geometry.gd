@@ -75,33 +75,10 @@ static func pitch_for(distance: float, min_d: float, max_d: float, near_deg: flo
 	return lerpf(near_deg, far_deg, t)
 
 
-## The pitch at which the camera, `distance` back from `target` on `yaw_deg`,
-## stands clear of the ground: every point of its sight line at share s from
-## the target to the camera at least `clear_m` * s over `height_fn(xz)`.
-## `pitch_deg` when that already holds, else steepened by `step_deg` until it
-## does, no further than `limit_deg`. Unsteepened, the oblique near pitch can
-## put the camera INSIDE a ridge behind the target: the hill, seen from within,
-## is culled away and a trail over it crosses the view as a black streak.
-## Steepening keeps the target and the distance, so the scale bar holds.
-static func clear_pitch(target: Vector3, distance: float, yaw_deg: float, pitch_deg: float,
-		height_fn: Callable, clear_m: float, step_deg: float, samples: int, limit_deg := -89.0) -> float:
-	var p := pitch_deg
-	while p > limit_deg:
-		if _sight_clear(target, distance, yaw_deg, p, height_fn, clear_m, samples):
-			return p
-		p = maxf(p - step_deg, limit_deg)
-	return limit_deg
-
-
-static func _sight_clear(target: Vector3, distance: float, yaw_deg: float, pitch_deg: float,
-		height_fn: Callable, clear_m: float, samples: int) -> bool:
-	var cam := pose(target, distance, yaw_deg, pitch_deg).origin
-	for i in range(1, samples + 1):
-		var s := float(i) / float(samples)
-		var q := target.lerp(cam, s)
-		if q.y < float(height_fn.call(Vector2(q.x, q.z))) + clear_m * s:
-			return false
-	return true
+## The larger of `a` and `b`, one passing into the other without a bend while they are less than `band` apart.
+static func smooth_max(a: float, b: float, band: float) -> float:
+	var near := maxf(band - absf(a - b), 0.0) / maxf(band, 0.001)
+	return maxf(a, b) + near * near * band * 0.25
 
 
 ## The camera's transform: `distance` back from the target along the view,

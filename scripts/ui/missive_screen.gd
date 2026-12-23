@@ -59,6 +59,7 @@ func _ready() -> void:
 	# The desk's painting follows its OWN width at
 	# ui_missive_desk_painting_aspect, recomputed live as the column changes.
 	%DeskPainting.resized.connect(_fit_desk_painting)
+	%Letter.resized.connect(_fit_desk_painting)
 	visibility_changed.connect(func() -> void:
 		if visible:
 			refresh())
@@ -76,12 +77,17 @@ static func _shadow(sz: int, offset: Vector2) -> StyleBoxFlat:
 
 
 ## width / ui_missive_desk_painting_aspect = height, so a wider desk column
-## still shows the whole rider, not a taller crop of the same slice.
+## still shows the whole rider, not a taller crop of the same slice. On a window wide for its
+## height it stops at ui_missive_desk_painting_share of the desk's, shown whole in the middle, so
+## that the letter under it keeps its room.
 func _fit_desk_painting() -> void:
 	var aspect := session.kernel.data.bal("ui_missive_desk_painting_aspect")
 	if aspect <= 0.0:
 		return
 	var h: float = %DeskPainting.size.x / aspect
+	var most: float = %Letter.size.y * session.kernel.data.bal("ui_missive_desk_painting_share")
+	%DeskPainting.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if h > most else TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	h = minf(h, most)
 	if not is_equal_approx(%DeskPainting.custom_minimum_size.y, h):
 		%DeskPainting.custom_minimum_size.y = h
 

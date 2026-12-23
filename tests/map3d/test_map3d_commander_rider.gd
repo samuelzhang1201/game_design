@@ -165,7 +165,7 @@ func test_he_stands_alone_ahead_of_the_first_rank_and_takes_no_place() -> void:
 		# his horse at the cavalry's world scale, whatever arm he leads
 		var k := root.scale.x * rider.scale.x
 		var cavalry_k := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.cam.view_size.y, reference,
-			rider._height, repo.bal("map3d_commander_size"))
+			rider._height, repo.bal("map3d_commander_size") * repo.bal("map3d_piece_size"))
 		assert_almost_eq(k, cavalry_k, cavalry_k * 0.0001, code)
 		# centred on the files, ahead of the first rank (the piece's front is -z): the foremost slot,
 		# a figure's half depth, then one of his lengths clear and half his length, in the piece's metres
@@ -931,7 +931,9 @@ func test_from_his_blocks_far_side_he_gallops_round_and_stands_as_his_men_do() -
 	# both commanders start 300 m outside their new blocks' right files, a long way from their places
 	# behind the rear rank; the foe's archers walk in (their turns in place lengthen the
 	# walk-in, Map3DBattleWalk.walk_share), the crown's horse gallop in
-	var f := _walk_in(false, 300.0)
+	# as many figures as in the battle and as large, so that how far each starts is the fixture's alone
+	const SAME := {"map3d_piece_size": 1.0, "map3d_piece_figures": 100.0}
+	var f := _walk_in(false, 300.0, SAME)
 	var repo: DataRepository = f["repo"]
 	var layer: Map3DLayerUnits = f["layer"]
 	var foot := String(f["foe"])
@@ -960,12 +962,12 @@ func test_from_his_blocks_far_side_he_gallops_round_and_stands_as_his_men_do() -
 	# with no gallop (no way is long) he walks the same way and stands seconds after them: his way
 	# keeps clear of where his men will STAND, so no rank walking out to its place comes over him
 	# (every frame of _walk_in: no jump, never inside his block)
-	var slow := _walk_in(false, 300.0, {"map3d_commander_hurry_far": 1000000.0})
+	var slow := _walk_in(false, 300.0, SAME.merged({"map3d_commander_hurry_far": 1000000.0}))
 	assert_eq(int(slow["ran"][foot]), 0)
 	assert_lt(int(f["late"][foot]), int(slow["late"][foot]), "ahead of foot he stands sooner after his men for the gallop")
 	assert_lt(int(f["late"][horse]), 10, "ahead of horse he stands within a second of them too")
 	# the short way round from ahead of his first rank is still walked
-	var near := _walk_in(false)
+	var near := _walk_in(false, 0.0, SAME)
 	assert_eq(int(near["ran"][foot]), 0, "a short way is walked")
 
 

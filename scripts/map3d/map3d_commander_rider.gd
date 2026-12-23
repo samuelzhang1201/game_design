@@ -79,14 +79,15 @@ static func rear_of(points: PackedVector2Array, tails: PackedFloat32Array, face:
 ## How far behind the rear rank his ground ends, world metres: `map3d_commander_rear_gap` of his own
 ## lengths clear, and his length.
 func room_m() -> float:
-	return 2.0 * _half.y * (1.0 + _repo.bal("map3d_commander_rear_gap")) * _scale_m()
+	return 2.0 * _half.y * (1.0 + _repo.bal("map3d_commander_rear_gap")) * _scale_m(true)
 
 
-## His model's scale as drawn, world metres.
-func _scale_m() -> float:
+## His model's scale as drawn, world metres: in a `battle` a man among men, outside one as large
+## as his unit's piece.
+func _scale_m(battle: bool) -> float:
 	return Map3DUnits.scale_for(_repo, _repo.bal("map3d_fov_deg"), _cam.view_size.y,
 		Map3DGeometry.distance_for_bar(_repo, _ctx.meta, _repo.bal("map3d_zoom_start_scale"), _cam.view_size.y),
-		_height, _repo.bal("map3d_commander_size"))
+		_height, _repo.bal("map3d_commander_size") * (1.0 if battle else _repo.bal("map3d_piece_size")))
 
 
 ## His march clip's rate so his hooves keep his unit's ground: the men play `pace` times a clip
@@ -190,7 +191,7 @@ func stand(delta := 0.0) -> void:
 		_hurry = false
 		_from = []  # not drawn in between: no ride from where the old piece's rider stood
 	else:
-		var k := _scale_m()
+		var k := _scale_m(battle)
 		var root_k := root.transform.basis.get_scale().x
 		if _sized != [k, root_k]:  # a window resized: his place is measured anew, not ridden to
 			_sized = [k, root_k]
@@ -226,6 +227,11 @@ func let_go(layer: Node3D) -> Map3DRally.Leaver:
 	man.clip = Map3DAnimator.clip_named(_anim, String(Map3DAnimator.row_of(_repo.map3d_animation, _gait).get("action", "")))
 	man.speed = pace * _figure.global_basis.get_scale().x
 	return man
+
+
+## How far before his unit's front he stands outside a battle, world metres.
+func lead_ahead_m() -> float:
+	return lead_m(_half.y, _repo.bal("map3d_commander_gap"), _scale_m(false))
 
 
 ## Whether he is on a ride (or still turning to his facing at its end).

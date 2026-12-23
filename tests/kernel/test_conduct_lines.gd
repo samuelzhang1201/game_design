@@ -249,3 +249,4 @@ func _desert(n: int) -> void:
 	var result := MilitaryRoster.transfer_units(repo, state, "desertion:%d:%s" % [state.absolute_day(), code],
 		[{"unit_code": code, "from": "fit", "to": "released", "count": n}], "Test desertion for displayed history")
 	assert_false(result.has("error"), str(result))
+	state.regiments[code]["deserters"] = Desertion.total(state, code) + n

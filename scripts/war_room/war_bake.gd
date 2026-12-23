@@ -158,17 +158,21 @@ func heights(rect: Rect2, nx: int, nz: int) -> PackedFloat32Array:
 	return out
 
 
+## Reads the woods' bitmap, once (~20 ms: WarRelief's worker reads it for the
+## first sheet's ink, ahead of the main thread asking).
+func read_woods() -> void:
+	var path := _dir + "/woods.png"
+	if _woods == null and FileAccess.file_exists(path):
+		_woods = Image.load_from_file(path)  # res://: exported, the res:// tree is the pack
+
+
 ## The woods over a pack rect, every `step_px` pack px where a canopy is:
 ## {at (pack px), cover, conifer}.
 func woods(rect: Rect2, step_px: float) -> Array:
 	var out: Array = []
+	read_woods()
 	if _woods == null:
-		var path := _dir + "/woods.png"
-		if not FileAccess.file_exists(path):
-			return out
-		_woods = Image.load_from_file(path)  # res://: exported, the res:// tree is the pack
-		if _woods == null:
-			return out
+		return out
 	var k := _m_per_px / (_vm * 2.0)   # woods texels per pack px
 	var y := rect.position.y
 	while y < rect.end.y:

@@ -36,6 +36,7 @@ var _order: Array = []       # cached sheet keys, least recently laid first
 ## The frame the draw is read back after (a headless run never draws, so a
 ## test hands in the tree's process_frame).
 var frame_done: Signal = RenderingServer.frame_post_draw
+var __blank: ImageTexture     # the texture of a layer with nothing on it
 var _gen := 0                # the latest draw; an older one awaiting its frame leaves the viewport alone
 
 
@@ -157,6 +158,19 @@ func fine_for(repo: DataRepository, state: GameState, row: Dictionary, viewport:
 	return fine[sheet]["tex"]
 
 
+## Whether a layer's strokes hold nothing to draw.
+static func __nothing(strokes: Dictionary) -> bool:
+	return strokes.values().all(func(parts: Array) -> bool: return parts.is_empty())
+
+
+## The clear texture an empty layer wears: it reads as the full-size one would,
+## with no draw, no read-back and no video memory.
+func __blank_layer() -> ImageTexture:
+	if __blank == null:
+		__blank = ImageTexture.create_from_image(Image.create_empty(REST.x, REST.y, true, Image.FORMAT_RGBA8))
+	return __blank
+
+
 ## The laid sheet's intelligence layer (WarIntelInk), redrawn when its key
 ## turns (a new day, a courier moved, a report came in); null when none is to
 ## be had (headless) or a later draw took the viewport over.
@@ -167,6 +181,10 @@ func intel_for(repo: DataRepository, state: GameState, row: Dictionary, viewport
 	if int(intel.get("key", -1)) == key and String(intel.get("sheet", "")) == sheet:
 		return intel.get("tex") as Texture2D
 	var size := fit_size(int(repo.bal("war_intel_texture_px")), row["rect"])
+	var strokes := WarIntelInk.strokes(repo, state, row, size.x)
+	if __nothing(strokes):
+		intel = {"sheet": sheet, "key": key, "tex": __blank_layer()}
+		return intel["tex"]
 	_gen += 1
 	var gen := _gen
 	viewport.size = size
@@ -175,7 +193,7 @@ func intel_for(repo: DataRepository, state: GameState, row: Dictionary, viewport
 		widths[k if k != "label" else "intel_label"] = repo.bal("war_intel_%s_px" % k)
 	for k: String in INTEL_RATIOS:
 		widths[k] = repo.bal("war_intel_%s" % k)
-	painter.paint(WarIntelInk.strokes(repo, state, row, size.x), repo.war_palette, widths, font, true)
+	painter.paint(strokes, repo.war_palette, widths, font, true)
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	await frame_done
 	if gen != _gen:
@@ -192,8 +210,8 @@ func intel_for(repo: DataRepository, state: GameState, row: Dictionary, viewport
 
 ## The laid sheet's plan layer (WarPlanInk: the staff's strokes), redrawn when
 ## the plans' revision turns; null when none is to be had (headless) or a
-## later draw took the viewport over. An empty layer is still drawn (it
-## clears). The stroke `hidden` (being dragged) is left out.
+## later draw took the viewport over. The stroke `hidden` (being dragged) is
+## left out.
 func plan_for(repo: DataRepository, state: GameState, row: Dictionary, viewport: SubViewport,
 		painter: WarInkPainter, font: Font, caps: Font, still_wanted: Callable, hidden := "") -> Texture2D:
 	var sheet := String(row["key"])
@@ -202,12 +220,16 @@ func plan_for(repo: DataRepository, state: GameState, row: Dictionary, viewport:
 		return plan.get("tex") as Texture2D
 	var rect: Rect2 = row["rect"]
 	var size := fit_size(int(repo.bal("war_plan_texture_px")), rect)
+	var table_w := WarRoomTable.width_for(repo, row)
+	var strokes := WarPlanInk.strokes(repo, state, row, size.x, table_w, hidden)
+	if __nothing(strokes):
+		plan = {"sheet": sheet, "key": key, "hidden": hidden, "tex": __blank_layer()}
+		return plan["tex"]
 	_gen += 1
 	var gen := _gen
 	viewport.size = size
-	var table_w := WarRoomTable.width_for(repo, row)
 	var mm := float(size.x) / (table_w * 1000.0)
-	painter.paint_plan(WarPlanInk.strokes(repo, state, row, size.x, table_w, hidden), plan_look(repo, tooth(), mm, font, caps))
+	painter.paint_plan(strokes, plan_look(repo, tooth(), mm, font, caps))
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	await frame_done
 	if gen != _gen:

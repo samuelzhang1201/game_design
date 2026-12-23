@@ -102,6 +102,7 @@ func hear(ground: Map3DDustGround) -> void: _sound.ground = ground
 func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_qual: Map3DQualityView = null) -> void:
 	ctx = p_ctx
 	cam = p_cam
+	_build.cam = p_cam
 	game = p_game
 	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	_scouts.ground_of(ctx.terrain, float(ctx.meta.get("sea_y", 0.0)), scout_lift_m)
@@ -220,7 +221,7 @@ func _box(code: String, piece: Map3DPiece) -> void:
 		_unboxed[code] = true
 		return
 	var ground := piece.seat.ground
-	if cam.camera.is_position_behind(ground):
+	if cam.camera.is_position_behind(ground) or _inside(piece):
 		show_piece(piece, false)
 		return
 	if not piece.build.node.visible: _resting.erase(code)  # a hidden piece did not turn
@@ -231,12 +232,28 @@ func _box(code: String, piece: Map3DPiece) -> void:
 	_rects[code] = box
 
 
+## Whether the camera is so near `piece`, or its commander, that it would look out of his body.
+## The piece it looks at is always drawn.
+func _inside(piece: Map3DPiece) -> bool:
+	var high := piece.build.height_m * piece.seat.camp_scale
+	if Vector2(piece.seat.ground.x, piece.seat.ground.z).distance_to(cam.target) < high * 0.5:
+		return false
+	var eye := cam.camera.global_position - Vector3.UP * high * 0.5
+	var rider := Map3DCommanderRider.of_piece(piece)
+	var near := eye.distance_to(piece.seat.ground)
+	if rider != null:
+		near = minf(near, eye.distance_to(rider.global_position))
+	return near < high * ctx.repo.bal("map3d_piece_near")
+
+
 ## Per FRAME: draw every piece where the day's share has it on its march
 ## (Map3DUnitWalk), turned the way it last advanced; true when one moved (the HUD redraws).
 func step(delta: float) -> bool:
 	if ctx == null:
 		return false
 	_build.warm()
+	var found := _walk.find_ground(ctx, cam, game, _build.pieces, qual.road_step())
+	if found != "" and _placeable(): _place(found, _build.pieces[found])
 	if not shown:
 		return false
 	var settling := game.settling()  # the pieces end their day's march; what they do next waits
@@ -262,7 +279,7 @@ func step(delta: float) -> bool:
 			if not settling: _sync_action(code)
 			continue
 		var played := piece.clip.action
-		if _walk.step_piece(ctx, game, code, pieces[code], delta, _place):
+		if _walk.step_piece(ctx, cam, game, code, pieces[code], delta, _place):
 			moved = true
 		if not settling: _sync_action(code)
 		_walk.turn_piece(ctx, game, code, pieces[code], delta, turn_deg_per_s, _place)
@@ -274,7 +291,7 @@ func step(delta: float) -> bool:
 		var piece: Map3DPiece = pieces[code]
 		var k := piece.seat.camp_scale if piece.seat.camp_scale > 0.0 else piece.build.node.basis.get_scale().x
 		_camps.sync(self, ctx, game, qual.road_step(), code, piece, _walk.position_of(code),
-			_walk.yaw_of(code), k * camp_size_ratio, camp_back_m)
+			_walk.yaw_of(code), k * camp_size_ratio * (1.0 if piece.in_battle() else 1.0 / repo.bal("map3d_piece_size")), camp_back_m)
 	_camps.prune(pieces)
 	fires.step(self, pieces, _walk, delta)
 	_sound.sync(repo, cam.camera, pieces, delta)  # the march's sound
