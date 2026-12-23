@@ -41,6 +41,9 @@ msgstr "该港口已没有合法的泊位。"
 msgid "army.assembly.no_camp_space"
 msgstr "集结城镇已没有合法的扎营地。"
 
+msgid "army.assembly.regiment_destroyed"
+msgstr "军团已无一人，无人接收新兵。"
+
 msgid "army.card.morale_tip"
 msgstr "士气 — {morale}（满 100）；将士{band}"
 
@@ -153,6 +156,9 @@ msgstr "指挥已完成的有偿集结部队"
 
 msgid "army.personnel.assembly_completed"
 msgstr "在{town}完成有偿集结"
+
+msgid "army.personnel.assembly_ended"
+msgstr "{town}的征召终止，众人返乡"
 
 msgid "army.personnel.assembly_enlisted"
 msgstr "在{town}有偿集结入伍"
@@ -8004,6 +8010,24 @@ msgstr "最后一名送达（天）"
 msgid "letter.label.left_field"
 msgstr "离开战场"
 
+msgid "letter.label.levy_gear"
+msgstr "装备已归入{town}仓库，折合金"
+
+msgid "letter.label.levy_gear_lost"
+msgstr "装备"
+
+msgid "letter.label.levy_gold"
+msgstr "征召已付之金，不再退还"
+
+msgid "letter.label.levy_home"
+msgstr "返回{province}家乡者"
+
+msgid "letter.label.levy_regiment"
+msgstr "补员对象"
+
+msgid "letter.label.levy_why"
+msgstr "终止缘由"
+
 msgid "letter.label.loan_due_date"
 msgstr "到期日"
 
@@ -8133,6 +8157,12 @@ msgstr "天气"
 msgid "letter.label.wounded"
 msgstr "伤员"
 
+msgid "letter.levy.gear_lost"
+msgstr "已随{town}失落"
+
+msgid "letter.levy.regiment"
+msgstr "{regiment}"
+
 msgid "letter.loan.security_manor"
 msgstr "{manor}庄园"
 
@@ -8252,6 +8282,9 @@ msgstr "法令已发出 — {law_label}"
 
 msgid "letter.title.king_report"
 msgstr "战报"
+
+msgid "letter.title.levy_ended"
+msgstr "元帅：{town}的征召已终止"
 
 msgid "letter.title.loan_defaulted"
 msgstr "{lender}：借款未能偿还"
@@ -11143,6 +11176,18 @@ msgstr "要求的贵族比例：{share}% · 统领计入最终比例"
 msgid "ui.recruit.share_final"
 msgstr "要求的贵族比例：{share}% · 实际最终比例：{final}%（含统领）"
 
+msgid "ui.recruit.status.assembling"
+msgstr "集结中"
+
+msgid "ui.recruit.status.complete"
+msgstr "已完成"
+
+msgid "ui.recruit.status.ended"
+msgstr "已终止"
+
+msgid "ui.recruit.status.paused"
+msgstr "已暂停"
+
 msgid "ui.recruit.survivors"
 msgstr "实际幸存者：{people} 人 · 贵族 {nobles}（{share}%，含统领）"
 
@@ -13082,6 +13127,9 @@ msgstr "税负与村庄的情绪"
 
 msgid "world.month.walls"
 msgstr "王室的城墙"
+
+msgid "world.reason.levy_gear"
+msgstr "{town}终止征召，装备归入仓库"
 
 msgid "world.reason.military_wages"
 msgstr "在役健全与负伤人员的每月军饷"

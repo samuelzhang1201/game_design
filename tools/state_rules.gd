@@ -75,7 +75,7 @@ static func __cohorts(repo: DataRepository, state: GameState, out: Array[String]
 static func __rosters(repo: DataRepository, state: GameState, out: Array[String]) -> void:
 	var assembling := {}
 	for project: Dictionary in state.recruitment_projects.values():
-		if project.get("status", "") != "complete":
+		if RecruitmentSystem.is_open(project):
 			for code: String in project.get("unit_codes", [project["unit_code"]]):
 				assembling[code] = true
 	var commands := {}
