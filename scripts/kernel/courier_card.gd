@@ -52,6 +52,8 @@ static func carrying_words(repo: DataRepository, state: GameState, c: Dictionary
 static func __order_words(repo: DataRepository, state: GameState, c: Dictionary, o: Dictionary) -> Dictionary:
 	match String(o.get("action_code", "")):
 		"ARMY_MARCH":
+			if o.has("foe"):
+				return Msg.make("courier.order.attack", {"regiment_to": String(o["foe"])})
 			return Msg.make("courier.order.march")
 		"ARMY_STANCE":
 			return Msg.make("courier.order.stance", {"stance_label": BattleSystem.stance_label(repo, String(o.get("stance", "")))})

@@ -3119,6 +3119,9 @@ msgstr "Recall of the area task"
 msgid "courier.order.area_task"
 msgstr "Area task: {kind_lower}"
 
+msgid "courier.order.attack"
+msgstr "Orders to attack {regiment_to}"
+
 msgid "courier.order.battle_report"
 msgstr "A battle report"
 
@@ -11523,6 +11526,9 @@ msgstr "{days_as_days} in hand of {carry} · {where}{loss} · {arrived} arrived 
 msgid "letter.marshal.where"
 msgstr "{town} · {times}× · {km} km"
 
+msgid "letter.order.attack"
+msgstr "Attack {regiment_to}"
+
 msgid "letter.order.carry"
 msgstr "Carry {days_as_days}"
 
@@ -12133,6 +12139,18 @@ msgstr "{text}"
 msgid "news.army.arrived"
 msgstr "{regiment} reaches {place}."
 
+msgid "news.army.attack_broken_off"
+msgstr "{regiment} can no longer pursue {regiment_to} and stands near {place}."
+
+msgid "news.army.attack_destroyed"
+msgstr "{regiment_to} is no more. {regiment} ends its pursuit near {place}."
+
+msgid "news.army.attack_foe_home"
+msgstr "{regiment_to} is back in its own camp. {regiment} ends its pursuit near {place}."
+
+msgid "news.army.attack_lost"
+msgstr "{regiment} has lost sight of {regiment_to} and stops near {place}."
+
 msgid "news.army.halt_short"
 msgstr "{regiment} halts short of {blocker} near {place}."
 
@@ -12395,6 +12413,27 @@ msgstr "puppet"
 msgid "opinion.tie.type.rival"
 msgstr "rival"
 
+msgid "order.foe.attack.hint"
+msgstr "They follow it while it is in sight, and fight when they reach it."
+
+msgid "order.foe.attack.label"
+msgstr "Attack {regiment}"
+
+msgid "order.foe.pursue.hint"
+msgstr "Chase an enemy that is leaving the field. While none is, the unit holds its ground."
+
+msgid "order.foe.pursue.label"
+msgstr "Pursue"
+
+msgid "order.foe.retreat.hint"
+msgstr "Leave the line and fall back from the battle."
+
+msgid "order.foe.retreat.label"
+msgstr "Retreat"
+
+msgid "order.foe.with_cost"
+msgstr "{order} · {gold} gold"
+
 #. P6.1b law limit listed for a raid when the unit's received plunder law is forbid
 msgid "order.limit.law_plunder"
 msgstr "The plunder law in force forbids this unit to plunder."
@@ -12431,6 +12470,12 @@ msgstr "The unit is too small for a commander within the noble cap."
 
 msgid "order.refused.army_total_not_positive"
 msgstr "The personnel total must be positive."
+
+msgid "order.refused.attack_by_fleet"
+msgstr "{regiment} is a fleet and cannot attack a unit on land"
+
+msgid "order.refused.attack_unseen"
+msgstr "None of our men can see that enemy now"
 
 msgid "order.refused.audit_no_books"
 msgstr "{Flow} keeps no books to audit"

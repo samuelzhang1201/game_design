@@ -1,6 +1,9 @@
 class_name TickEngine
 extends RefCounted
 
+## The kind of a day report that says why a march after a foe ended (ArmyAttack.follow_day).
+const ATTACK_ENDED := "attack_ended"
+
 var data: DataRepository
 var actions: ActionSystem
 var suggestions: SuggestionGenerator
@@ -196,6 +199,8 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String, in_parts :=
 			journal["works"] = ManorBuildings.advance_works(data, state)
 		"MARCH_ORDERS_AND_ROUTE_SETUP":
 			ArmySystem.ensure(data, state)
+			for said: Dictionary in ArmyAttack.follow_day(data, state):
+				(journal["reports"] as Array).append({"kind": ATTACK_ENDED, "said": said})
 			BattleTaskSystem.track_day(data, state)
 			ArmyTasks.step_day(data, state)
 			var moving: Array = []

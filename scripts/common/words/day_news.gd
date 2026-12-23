@@ -2,7 +2,7 @@ class_name DayNews
 extends RefCounted
 ## The news bar's lines (messages) for one completed day, from the
 ## kernel's advance_day result, in the order they are said: works completed, the
-## columns that arrived (they march before the couriers ride, TickEngine),
+## columns that arrived (they march before the couriers ride, TickEngine), the attacks that ended,
 ## the couriers, the supply lines, buildings newly idle, the month's hazards,
 ## the raids. The works' milestones are ShellDay's (announce_milestones).
 
@@ -14,6 +14,7 @@ static func lines(data: DataRepository, state: GameState, out: Dictionary) -> Ar
 		var arrived: Variant = ArmyMarch.arrival_headline(data, state, code)
 		if not Msg.is_blank(arrived):
 			said.append(arrived)
+	said.append_array(out.get("attacks_ended", []))
 	said.append_array(CourierSystem.news(data, out.get("couriers", [])))
 	# a supply line broken because its town now lies ahead of the column,
 	# and flowing again (checked daily): said once each

@@ -823,9 +823,12 @@ static func deliver_one(repo: DataRepository, state: GameState, c: Dictionary, o
 					return {"type": "lapsed", "said": Msg.make("courier.said.no_commander")}
 			ArmyRoute.set_march_m(repo, state, code, Vector2i(int(order["dest_x_m"]), int(order["dest_y_m"])),
 				MarchRoute.from_pairs(order.get("waypoints_m", [])), not local)
+			if order.has("foe") and state.regiments.has(code):
+				state.regiments[code]["follow_foe"] = String(order["foe"])
 		"ARMY_GARRISON":
 			ArmyRoute.set_garrison(repo, state, code)
 		"ARMY_SEAT":
+			entry.erase("follow_foe")
 			if not ArmyGround.take_seat(repo, state, code):
 				if state.regiments.has(code):
 					state.regiments[code]["order_id"] = int(c["id"])

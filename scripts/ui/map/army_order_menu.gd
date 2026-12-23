@@ -46,6 +46,8 @@ signal drafts_planted(codes: Array)
 ## The route menu's ids, after the order rows'; CANCEL is the supply
 ## rates' Cancel row.
 const BATTLE := 500
+## The orders that name an enemy (ArmyFoeOrders): FOE_BASE + the row's place in `_foe_rows`.
+const FOE_BASE := 510
 const CANCEL := 101
 const EDIT := 200
 const HALT := 201
@@ -74,6 +76,8 @@ var _code := ""
 ## The units this menu's orders go to: the map's selection when `_code` is
 ## in it, else [_code].
 var _codes: Array = []
+## The open menu's orders that name an enemy, ArmyFoeOrders' rows.
+var _foe_rows: Array = []
 var _aiming := ""
 ## The aimed march's destination (pack px) while the confirm is asked;
 ## Vector2(-1, -1) when none waits.
@@ -136,7 +140,9 @@ func open_for(code: String, at: Vector2) -> void:
 	if session.kernel.state == null:
 		return
 	# an enemy unit the crown sees, or a ghost of one, takes no order: its
-	# card is the click's answer
+	# card is the click's answer, or the selected units' attack on it
+	if __open_attack(code, at):
+		return
 	if code.begins_with(Sighting.GHOST_CODE) or (ArmySystem.is_foe(session.kernel.state, code) and not Intel.dev_all):
 		return
 	_end_supply_pick()
@@ -157,9 +163,40 @@ func open_for(code: String, at: Vector2) -> void:
 	_add_supply_rows(code)
 	if not BattleSystem.battle_of(session.kernel.state, code).is_empty() and not drafting:
 		add_item(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.battlefield_orders"), BATTLE)
+	if not drafting:
+		__add_foe_rows(ArmyFoeOrders.in_battle(session, _codes))
 	if item_count == 0:
 		return
 	_pop(at)
+
+
+## With units selected, a click on a foe the crown sees offers their attack on him; false for
+## any other unit, or with none of the player's selected.
+func __open_attack(foe: String, at: Vector2) -> bool:
+	var state := session.kernel.state
+	if drafting or _map == null or not state.foes.has(foe) or not foe in Sighting.seen_foes(session.kernel.data, state):
+		return false
+	var mine := _map.selected_armies().filter(func(c: String) -> bool: return state.regiments.has(c))
+	if mine.is_empty():
+		return false
+	_end_supply_pick()
+	_set_aim("")
+	_codes = mine
+	_code = String(mine[0])
+	clear()
+	__add_foe_rows([ArmyFoeOrders.attack(session, mine, foe)])
+	_pop(at)
+	return true
+
+
+func __add_foe_rows(rows: Array) -> void:
+	_foe_rows = rows
+	for i in rows.size():
+		var row: Dictionary = rows[i]
+		add_item(String(row["label"]), FOE_BASE + i)
+		var at := get_item_index(FOE_BASE + i)
+		set_item_disabled(at, bool(row["off"]))
+		set_item_tooltip(at, String(row["tip"]))
 
 
 func _supply_row(key: String, id: int, why: Dictionary) -> void:
@@ -366,6 +403,10 @@ func _pop(at: Vector2) -> void:
 func _on_chosen(id: int) -> void:
 	if id == BATTLE:
 		session.battle_view_requested.emit(_code)
+		return
+	if id >= FOE_BASE and id < FOE_BASE + _foe_rows.size():
+		for request: ActionRequest in _foe_rows[id - FOE_BASE]["requests"]:
+			_run(request)
 		return
 	if id >= RATE_BASE and id < RATE_BASE + SupplyLines.RATES.size():
 		_send_supply(int(SupplyLines.RATES[id - RATE_BASE]))

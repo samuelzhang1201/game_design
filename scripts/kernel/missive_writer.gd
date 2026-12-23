@@ -38,6 +38,8 @@ static func receipt(repo: DataRepository, state: GameState, c: Dictionary, said:
 static func order_said(repo: DataRepository, order: Dictionary) -> Dictionary:
 	match String(order.get("action_code", "")):
 		"ARMY_MARCH":
+			if order.has("foe"):
+				return Msg.make("letter.order.attack", {"regiment_to": String(order["foe"])})
 			return Msg.make("letter.order.march")
 		"ARMY_SEAT":
 			return Msg.make("letter.order.seat")
