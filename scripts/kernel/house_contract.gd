@@ -101,24 +101,26 @@ static func log_line(repo: DataRepository, state: GameState, family: String, kin
 		h["log"] = log.slice(log.size() - keep)
 
 ## One house's month from its tax, its purse and its regard of the crown:
-## {tax, dues, withheld, paid, household, change}, whole gold, each figure
+## {tax, dues, withheld, for_party, paid, household, change}, whole gold, each figure
 ## floored once; the remainder stays with the house. The house owes
 ## crown_share_permille of its tax, withholds dues_withhold_permille_per_point
 ## of that for each point of regard below zero (at most dues_withhold_max_permille),
+## or the `held_permille` its faction asks of it where that is more (`for_party`),
 ## and its household spends house_household_permille of the rest plus
 ## house_hoard_permille of the purse above house_hoard_months months of tax.
 @warning_ignore("integer_division")  # whole gold, floored once
-static func month(repo: DataRepository, tax: int, purse: int, regard: int) -> Dictionary:
+static func month(repo: DataRepository, tax: int, purse: int, regard: int, held_permille := 0) -> Dictionary:
 	var dues := tax * int(repo.bal("crown_share_permille")) / 1000
 	var permille := mini(maxi(-regard, 0) * int(repo.bal("dues_withhold_permille_per_point")),
 		int(repo.bal("dues_withhold_max_permille")))
-	var withheld := dues * permille / 1000
+	var for_party := held_permille > permille
+	var withheld := dues * maxi(permille, held_permille) / 1000
 	var paid := dues - withheld
 	var rest := tax - paid
 	var hoard := maxi(purse - int(repo.bal("house_hoard_months")) * tax, 0)
 	var household := (rest * int(repo.bal("house_household_permille"))
 		+ hoard * int(repo.bal("house_hoard_permille"))) / 1000
-	return {"tax": tax, "dues": dues, "withheld": withheld, "paid": paid,
+	return {"tax": tax, "dues": dues, "withheld": withheld, "for_party": for_party, "paid": paid,
 		"household": household, "change": rest - household}
 
 ## Applies a month of RealmEconomy.purses()["houses"]: each purse moves by its
@@ -136,7 +138,8 @@ static func settle_month(repo: DataRepository, state: GameState, months: Diction
 			if int(h["unpaid"]) == 0:
 				began.append(family)
 			h["unpaid"] = int(h["unpaid"]) + withheld
-			log_line(repo, state, family, "dues", withheld, Msg.make("house.reason.withheld",
+			log_line(repo, state, family, "dues", withheld, Msg.make("house.reason.withheld_for_party", {"gold": withheld}) \
+				if bool(m["for_party"]) else Msg.make("house.reason.withheld",
 				{"gold": withheld, "regard_signed": regard(repo, state, family)}))
 		h["purse"] = int(h["purse"]) + int(m["change"])
 		h["memory"] = int(h["memory"]) - clampi(int(h["memory"]), -fade, fade)

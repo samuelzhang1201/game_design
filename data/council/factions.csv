@@ -1,0 +1,2 @@
+faction_id,label,leader,stage_cap,enforced_by,notes
+half_brother,The Duke's party,char_duke_tomas,3,flag=crown_officers,"PROLOGUE_ACTS.md §3.3, §7.3. stage_cap: the highest stage it may stand at. enforced_by: while it holds, its houses hold back no dues and lay no decree aside"

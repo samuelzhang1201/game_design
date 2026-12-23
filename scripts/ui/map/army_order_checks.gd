@@ -23,20 +23,18 @@ static func row_key(session: Session, key: String, code: String) -> String:
 	return key
 
 
-## Why a route cannot be planned now, "" on a paused clock.
-static func paused_reason(session: Session) -> String:
-	if session.clock.speed <= 0:
-		return ""
-	return Words.say(session.kernel.data, session.kernel.state, "order.route.paused_only.hint")
+## Why a route cannot be planned now (a message), Msg.ok() on a paused clock.
+static func paused_reason(session: Session) -> Dictionary:
+	return Msg.ok() if session.clock.speed <= 0 else Msg.make("order.route.paused_only.hint")
 
 
-## Why the kernel would refuse this order, "" when it would take it. MARCH is
+## Why the kernel would refuse this order (its message), Msg.ok() when it would take it. MARCH is
 ## asked about a destination it has not been given yet, so it is asked
 ## without one — the questions that do not need a destination (is it mine,
 ## has it anyone under arms, can the chest pay) are the ones worth asking
 ## before the player aims.
-static func refusal(session: Session, drafting: bool, action_code: String, code: String, params: Dictionary = {}) -> String:
-	if action_code == "ARMY_MARCH" and paused_reason(session) != "":
+static func refusal(session: Session, drafting: bool, action_code: String, code: String, params: Dictionary = {}) -> Dictionary:
+	if action_code == "ARMY_MARCH" and not Msg.is_ok(paused_reason(session)):
 		return paused_reason(session)
 	var req := ActionRequest.make(action_code, params.merged({"regiment": code}, true))
 	if action_code == "ARMY_MARCH":
@@ -50,8 +48,8 @@ static func refusal(session: Session, drafting: bool, action_code: String, code:
 	# The one refusal a MARCH cannot answer yet is about the ground it has not
 	# been aimed at; everything else is a real reason to grey the row out.
 	if action_code == "ARMY_MARCH" and Msg.key_of(err) in ["order.refused.march_into_sea", "order.refused.fleet_inland", "order.refused.off_map"]:
-		return ""
-	return Words.text(session.kernel.data, session.kernel.state, err)
+		return Msg.ok()
+	return err
 
 
 static func name_of(session: Session, code: String) -> String:
@@ -65,28 +63,27 @@ static func rate_of(session: Session, code: String) -> int:
 		else int(session.kernel.data.bal("supply_rate_default"))
 
 
-static func place_why(session: Session, code: String, to: Vector2, wps: Array) -> String:
+static func place_why(session: Session, code: String, to: Vector2, wps: Array) -> Dictionary:
 	var params := {"regiment": code, "x": to.x, "y": to.y}
 	if not wps.is_empty():
 		params["waypoints"] = wps.map(func(w: Vector2) -> Array: return [w.x, w.y])
-	return Words.text(session.kernel.data, session.kernel.state,
-		session.kernel.engine.actions.validate_place(ActionRequest.make("ARMY_MARCH", params), session.kernel.state))
+	return session.kernel.engine.actions.validate_place(ActionRequest.make("ARMY_MARCH", params), session.kernel.state)
 
 
 ## A drawn route checked as the map checks one: {wps, why} — the waypoints a
-## regiment cannot be sent to dropped (said once), "" when the end is good.
+## regiment cannot be sent to dropped (said once), `why` Msg.ok() when the end is good.
 static func fit_route(session: Session, code: String, dest: Vector2, route: Array) -> Dictionary:
 	var why := place_why(session, code, dest, route)
-	if why == "":
-		return {"wps": route, "why": ""}
+	if Msg.is_ok(why):
+		return {"wps": route, "why": why}
 	var end_why := place_why(session, code, dest, [])
-	if end_why != "":
+	if not Msg.is_ok(end_why):
 		return {"wps": route, "why": end_why}
-	var kept: Array = route.filter(func(w: Vector2) -> bool: return place_why(session, code, w, []) == "")
+	var kept: Array = route.filter(func(w: Vector2) -> bool: return Msg.is_ok(place_why(session, code, w, [])))
 	why = place_why(session, code, dest, kept)
-	if why == "" and kept.size() < route.size():
+	if Msg.is_ok(why) and kept.size() < route.size():
 		var n := route.size() - kept.size()
-		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.waypoints_left_out", {"who": name_of(session, code), "n": n}))
+		session.publish_news(Msg.make("ui.map.army.waypoints_left_out", {"regiment": code, "n": n}))
 	return {"wps": kept, "why": why}
 
 
@@ -112,18 +109,19 @@ static func march_reqs(session: Session, c: String, to: Vector2, pairs: Array, c
 
 
 ## What a confirmed march would send: `sends`, each unit's requests (march_reqs) where the kernel
-## takes them all, and `refused`, [code, why] for the others.
-static func march_sends(session: Session, codes: Array, to: Vector2, pairs: Array, carry: int, town := "") -> Dictionary:
+## takes them all, and `refused`, [code, why] (a message) for the others. Each goes to its own of
+## `places` (code -> pack px), a unit with none to `to`.
+static func march_sends(session: Session, codes: Array, to: Vector2, places: Dictionary, pairs: Array, carry: int, town := "") -> Dictionary:
 	var sends: Array = []
 	var refused: Array = []
 	for c: String in codes:
-		var reqs := march_reqs(session, c, to, pairs, carry, town)
-		var why := ""
+		var reqs := march_reqs(session, c, places.get(c, to), pairs, carry, town)
+		var why := Msg.ok()
 		for req: ActionRequest in reqs:
-			why = Words.text(session.kernel.data, session.kernel.state, session.kernel.engine.actions.validate(req, session.kernel.state))
-			if why != "":
+			why = session.kernel.engine.actions.validate(req, session.kernel.state)
+			if not Msg.is_ok(why):
 				break
-		if why == "":
+		if Msg.is_ok(why):
 			sends.append(reqs)
 		else:
 			refused.append([c, why])

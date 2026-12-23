@@ -43,6 +43,12 @@ var group: Dictionary[String, PackedVector2Array] = {}:
 	set(v):
 		group = v
 		route_changed.emit()
+## Where each unit of a march of several will stand: code -> pack px (ArmyAbreast). Empty for one
+## unit and for a march to a town.
+var places: Dictionary[String, Vector2] = {}:
+	set(v):
+		places = v
+		route_changed.emit()
 ## The towns that may supply the pending march: town -> its eligibility as
 ## SupplyLines.eligibility gives it ({} when no pick is under way).
 var supply_towns: Dictionary = {}:

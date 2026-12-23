@@ -204,7 +204,7 @@ func test_a_fleet_alone_greys_the_blue_arrow() -> void:
 	var fleet := _fleet_code(view)
 	assert_ne(fleet, "", "the home sheet holds a fleet")
 	view.plan_input().select("blue", [fleet])
-	assert_eq(view.plan_input().why_of("blue", "arrow"), "Fleets are ordered on the map")
+	assert_eq(view.plan_input().why_of("blue", "arrow"), Msg.make("ui.war.input.fleets_on_map"))
 
 
 func _pick_stick(screen: WarRoomScreen, side: String) -> void:
@@ -487,7 +487,7 @@ func test_a_refused_write_leaves_no_undo_step() -> void:
 
 func _news_since(f: Callable) -> Array:
 	var said: Array = []
-	var listen := func(t: String) -> void: said.append(t)
+	var listen := func(m: Dictionary) -> void: said.append(Words.text(session.kernel.data, session.kernel.state, m))
 	session.news_published.connect(listen)
 	f.call()
 	session.news_published.disconnect(listen)
