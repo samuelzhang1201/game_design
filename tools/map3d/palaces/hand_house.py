@@ -177,21 +177,32 @@ def lay(o, tile, rect, px_m, repeat=None, grain=False):
         "t": tangents.reshape(-1, 4).tolist()}
 
 
-def write(name, source, built, out=None):
+def write(name, source, built, out=None, origin=None, parts=None):
     """Write the house: `built` is, for each level, {kind: surface} with the kinds roof, wall and
-    window. The plot's middle becomes the origin. Without `out` the file is the game's, and the
-    house's entry in houses.json is written with it."""
+    window. The plot's middle becomes the origin, or `origin` where the house has a point of its
+    own to stand by. `parts`: further meshes that are nodes of their own in the file, for what
+    moves by itself: {node's name: (where it stands, its levels as `built`)}. Without `out` the file
+    is the game's, and the house's entry in houses.json is written with it."""
+    parts = parts or {}
     points = np.array(sum((o["p"] for o in built[0].values()), []))
+    for at, own in parts.values():
+        points = np.vstack([points, np.array(sum((o["p"] for o in own[0].values()), [])) + at])
     low, high = points.min(0), points.max(0)
-    shift = np.array([(low[0] + high[0]) / 2, 0.0, (low[2] + high[2]) / 2])
-    surfaces, tris = {}, []
-    for at, kinds in enumerate(built):
-        tris.append({kind: len(o["p"]) // 3 for kind, o in kinds.items()})
-        for kind, o in kinds.items():
-            surfaces["%s%d" % (kind, at)] = dict(o, p=(np.array(o["p"]) - shift).tolist())
+    shift = np.array([(low[0] + high[0]) / 2, 0.0, (low[2] + high[2]) / 2] if origin is None else origin, float)
+    tris = [{} for _ in built]
+
+    def levelled(levels, by):
+        surfaces = {}
+        for at, kinds in enumerate(levels):
+            for kind, o in kinds.items():
+                tris[at][kind] = tris[at].get(kind, 0) + len(o["p"]) // 3
+                surfaces["%s%d" % (kind, at)] = dict(o, p=(np.array(o["p"]) - by).tolist())
+        return surfaces
+
     path = out or os.path.join(bp.OUT, name, name + ".glb")
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-    bp.write_glb(path, name, surfaces)
+    bp.write_glb(path, name, levelled(built, shift),
+        {called: (np.array(at) - shift, levelled(own, 0.0)) for called, (at, own) in parts.items()})
     size = high - low
     for at, count in enumerate(tris):
         print(name, "level", at, count, sum(count.values()))

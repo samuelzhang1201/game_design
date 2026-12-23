@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the harbour crane of the 3D map by hand, with the mason of the palaces.
 
-  python3 tools/map3d/harbour_crane/build_harbour_crane.py OUT_DIR
+  python3 tools/map3d/harbour_crane/build_harbour_crane.py OUT.glb
 
 In metres, twice life size like the houses: x along the quay's wall, y up, z towards the water. y 0
 is the quay's walk and z 0 the wall's edge, so the crane stands on any walk; its feet lie within
@@ -23,8 +23,9 @@ It is an open treadwheel crane of the kind the Flemish ports had, built like a p
 Every piece is a closed solid (`Mason.solid`), and the pieces stand in one another. The crane is
 built four times, each time with less on it: its four levels of detail (palaces/hand_house.py).
 
-So far this writes the grey model: OUT_DIR/harbour_crane_level<n>.glb, the standing crane and the
-turning part as two surfaces, with no pictures on them.
+The file holds two meshes, each four times: `harbour_crane_export`, all that stands, and the node
+`harbour_crane_wheel` at the axle's middle, all that turns. So far it is the grey model: the
+surfaces carry no pictures yet, and the file is written where the command says, not into the game.
 """
 import math
 import os
@@ -42,6 +43,7 @@ NAME = "harbour_crane"
 OAK, BOARD, ROPE = "door", "slate", "stone"     # the mason's surfaces the dark oak, the lighter boards and the rope are laid on
 MIDDLE = -4.7                 # z of the king post: the middle of the feet
 SILL = 8.5                    # a sill's length
+BACK = 3.25                   # the sill's end away from the water is shorter: a cart passes behind the crane
 POST_HEAD = 6.2               # the king post's head, where the body sits
 CAGE = (1.5, 1.9)             # the cage's posts: half its width, half its depth
 CAGE_Y = (3.6, 12.0)          # the cage's bottom frame and its top plates
@@ -88,10 +90,10 @@ def trestle(m):
     half = SILL / 2
     if near(2):
         timber(m, (-half, 0.25, MIDDLE), (half, 0.25, MIDDLE), 0.6, 0.5)
-        timber(m, (0.0, 0.25, MIDDLE - half), (0.0, 0.25, MIDDLE + half), 0.6, 0.5)
+        timber(m, (0.0, 0.25, MIDDLE - BACK), (0.0, 0.25, MIDDLE + half), 0.6, 0.5)
     timber(m, (0.0, 0.0, MIDDLE), (0.0, POST_HEAD, MIDDLE), 0.9, 0.9)
-    for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-        foot = (dx * (half - 0.3), 0.4, MIDDLE + dz * (half - 0.3))
+    for dx, dz, reach in ((1, 0, half), (-1, 0, half), (0, 1, half), (0, -1, BACK)):
+        foot = (dx * (reach - 0.3), 0.4, MIDDLE + dz * (reach - 0.3))
         timber(m, foot, (dx * 0.3, 3.3, MIDDLE + dz * 0.3), 0.4, 0.45)
 
 
@@ -155,7 +157,7 @@ def jib(m):
         timber(m, (x, top, MIDDLE - CAGE[1] - 0.3), (x, top, at[2] + 0.6), 0.3, 0.4)
     if near(1):
         timber(m, (0.0, top, at[2] + 0.1), (0.0, top, at[2] + 0.2), 1.7, 0.16, ROPE)             # the pin through ties and jib
-        timber(m, (0.0, POST_HEAD + 0.4, MIDDLE - CAGE[1]), (0.0, 1.3, MIDDLE - SILL / 2 + 0.2), 0.28, 0.3, taper=0.7)
+        timber(m, (0.0, POST_HEAD + 0.4, MIDDLE - CAGE[1]), (0.0, 1.5, MIDDLE - BACK + 0.1), 0.28, 0.3, taper=0.7)
 
 
 def rope(m):
@@ -212,24 +214,14 @@ def built(at):
     for part in (trestle, cage, roof, jib, rope):
         part(standing)
     turning(wheels)
-    return standing, wheels
-
-
-def one(m):
-    """A mason's surfaces as one."""
-    return {k: sum((m.out[s][k] for s in bp.SURFACES), []) for k in ("p", "n", "uv", "c")}
+    return ({"roof": standing.out[BOARD], "wall": hh.join(standing.out[OAK], standing.out[ROPE])},
+        {"wall": hh.join(wheels.out[OAK], wheels.out[BOARD])})
 
 
 def main():
-    out = sys.argv[1]
-    os.makedirs(out, exist_ok=True)
-    for at, (standing, wheels) in enumerate(hh.levels(built)):
-        frame, wheel = one(standing), one(wheels)
-        wheel["p"] = (np.array(wheel["p"]) + AXLE).tolist()
-        bp.write_glb(os.path.join(out, "%s_level%d.glb" % (NAME, at)), NAME, {"frame": frame, "wheel": wheel})
-        points = np.array(frame["p"] + wheel["p"])
-        print("level", at, "standing", len(frame["p"]) // 3, "turning", len(wheel["p"]) // 3, "triangles;",
-            "x %.2f..%.2f, y %.2f..%.2f, z %.2f..%.2f" % tuple(np.column_stack((points.min(0), points.max(0))).reshape(-1)))
+    both = hh.levels(built)
+    hh.write(NAME, "tools/map3d/harbour_crane", [standing for standing, _ in both], sys.argv[1], origin=(0.0, 0.0, 0.0),
+        parts={NAME + "_wheel": (AXLE, [wheels for _, wheels in both])})
 
 
 if __name__ == "__main__":
