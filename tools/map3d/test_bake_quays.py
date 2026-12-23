@@ -112,3 +112,13 @@ def test_a_house_on_the_walk_goes():
     types = bake_world.house_types()
     rows = [dict(row("townhouse_b", x, z), scale=1.0) for x, z in ((0, -8), (0, -60))] + [dict(row("wall", 40, -8), scale=1.0)]
     assert bake_quays.off_walk(rows, [(4.0, line)], 0.0, 0.0, types) == rows[1:]
+
+
+def test_a_narrow_rivers_two_quays_each_have_the_water_on_the_right():
+    narrow = {"points": [[-300, 0, 0.0, 24], [300, 0, 0.0, 24]]}
+    houses = HOUSES + [row("house", x, 40) for x in range(-100, 101, 20)]
+    stages = bake_quays.quays(houses, water([narrow], sea=False, ground=0.5), RULES, WALL_M)
+    assert len(stages) == 2
+    for _top, line in stages:
+        way = 1.0 if line[-1][0] > line[0][0] else -1.0
+        assert way == (1.0 if line[:, 1].mean() < 0.0 else -1.0)

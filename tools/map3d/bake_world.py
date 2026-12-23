@@ -924,12 +924,13 @@ def lay_out(towns, spots, reach, jobs, ground, land, height, **rest):
     return out
 
 
-def quay_banks(burgs, reaches, laid_out, lay, ground, height, rivers, origin, rules, types):
+def quay_banks(burgs, reaches, laid_out, lay, ground, height, rivers, origin, rules, types, terraces):
     """The towns' stone quays ({settlement's index: bake_quays.quays' stages}, world metres). A quay
     runs where a town meets the water, which only a laid town tells, and the town then stands on
     the ground raised behind it and off its walk: so `lay` lays those towns, and what shares their
     ground, a second time (into `laid_out`), and the quays are drawn before that town. `height`
-    and `ground` take the raised ground and the walks."""
+    and `ground` take the raised ground and the walks. `terraces` levels the ground under the
+    landmarks; it comes before the quays' last word, or a church's terrace would bury a walk."""
     wall_m, first = float(types["wall"]["footprint_m"]), {}
 
     def stages_of(i, water):
@@ -952,6 +953,7 @@ def quay_banks(burgs, reaches, laid_out, lay, ground, height, rivers, origin, ru
             laid_out[i] = one
     for y0, y1, x0, x1 in boxes:
         height[y0:y1, x0:x1] = before[y0:y1, x0:x1]
+    terraces()
     out = {}
     for i, (water, _stages) in first.items():
         stages = stages_of(i, water)[1]
@@ -1036,8 +1038,15 @@ def settle(rules, MAP, has_cell, lives_on, land, height, wet, k, vw, vh, pw, ph,
     def lay(which):
         return lay_out([burgs[i][:3] for i in which], [burgs[i][1:3] for i in which], [reaches[i] for i in which], jobs,
                        ground, land_gate, height, rules=rules, types=types, k=k, vw=vw, vh=vh)
+
+    def terraces():
+        for (b, *_at), (rows, *_rest) in zip(burgs, laid_out):
+            for r in rows:
+                if types[r["type"]]["role"] == "landmark":   # on a level terrace, not on a tower of its own footing
+                    bake_houses.level_pad(height, float(b["x"]) * k + r["x_m"] / VERTEX_M, float(b["y"]) * k + r["z_m"] / VERTEX_M,
+                                          bake_houses.half_extents(types[r["type"]]), r["yaw_deg"], rules, land=land, wet=wet)
     laid_out = lay(range(len(burgs)))
-    banks = quay_banks(burgs, reaches, laid_out, lay, ground, height, rivers, origin, rules, types)
+    banks = quay_banks(burgs, reaches, laid_out, lay, ground, height, rivers, origin, rules, types, terraces)
     house_rows, streets, middles, quay_rows = [], [], [], []
     foot = np.zeros((vh, vw), dtype=np.float32)        # the trodden ground round the buildings
     built_r = np.zeros(len(burgs), dtype=np.float32)   # vertices from a settlement's middle to its last building (0: none)
@@ -1062,10 +1071,6 @@ def settle(rules, MAP, has_cell, lives_on, land, height, wet, k, vw, vh, pw, ph,
                 yard = np.asarray(yard.resize((n, n), Image.BOX), np.float32) / 255.0 * rules["street_yard_ground"]
                 y0, y1, x0, x1 = max(oy, 0), min(oy + n, vh), max(ox, 0), min(ox + n, vw)
                 foot[y0:y1, x0:x1] = np.maximum(foot[y0:y1, x0:x1], yard[y0 - oy:y1 - oy, x0 - ox:x1 - ox])
-            for r in rows:
-                if types[r["type"]]["role"] == "landmark":   # on a level terrace, not on a tower of its own footing
-                    bake_houses.level_pad(height, bx + r["x_m"] / VERTEX_M, by + r["z_m"] / VERTEX_M,
-                                          bake_houses.half_extents(types[r["type"]]), r["yaw_deg"], rules, land=land, wet=wet)
             stages = banks.get(bi, [])
             for _top, line in stages:   # the walk's own strip is trodden, and no wood stands on it
                 for a, c in zip(line[:-1], line[1:]):

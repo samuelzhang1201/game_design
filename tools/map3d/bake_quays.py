@@ -102,8 +102,8 @@ class Water:
             m = len(line) // 2
             d = line[m] - line[m - 1]
             d /= max(np.hypot(*d), 1e-9)
-            right = line[m] + np.array([-d[1], d[0]]) * 10.0   # x east, z south: the right hand
-            if self.soft[self.cell(*right)] < 0.5:
+            right = np.array([-d[1], d[0]]) * GRID_M   # x east, z south; a near look, for a narrow river's far bank is close
+            if self.soft[self.cell(*(line[m] + right))] < self.soft[self.cell(*(line[m] - right))]:
                 lines[k] = line[::-1]
         return lines
 
