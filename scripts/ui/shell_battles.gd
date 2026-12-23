@@ -1,7 +1,7 @@
 class_name ShellBattles
 extends RefCounted
 ## The battles over the screens: the encounter that asks for a decision, the
-## battle panel, the prisoners' and the reports' panels and a man's record.
+## battle panel, the prisoners' and the reports' panels, a man's record and the slips over the map.
 ## GameShell makes one (`battles`) and lends it its tree and its overlays
 ## through `host`.
 
@@ -12,12 +12,16 @@ var encounter: BattleEncounterPanel
 ## The parley's window (BATTLE_PARLEY.md §6): the champion's choice, then its result.
 var parley: BattleParleyPanel
 var panel: BattlePanel
+## The battles' slips at the map's top edge.
+var strip: BattleStrip
 ## Made on first use, as are the reports' panel and the record.
 var prisoner_panel: Control
-var report_panel: Control
+var report_panel: BattleReportPanel
 var dossier: Control
 ## Counts the kernel's revisions seen, so the map takes a new battle snapshot only on a change.
 var view_revision := 0
+## The token of the decision whose deployment the player is looking at, its notice put away: "" none.
+var __reviewed := ""
 
 
 func _init(shell: GameShell) -> void:
@@ -63,7 +67,30 @@ func make_panel() -> void:
 	host.session.on(&"revision", refresh_panel)
 
 
-## The encounter and the parley stand over the active map: fitted to its bounds.
+## The battles' slips over the map of whichever screen shows.
+func make_strip() -> void:
+	strip = host.new_overlay("res://scenes/hud/battle_strip.tscn", "BattleStrip", true)
+	strip.battle_chosen.connect(__look_at)
+	strip.notice_requested.connect(__end_review)
+	host.place_overlay(strip, func(new_state: GameShell.State) -> void:
+		strip.visible = new_state != GameShell.State.MENU
+		__fit_encounter())
+
+
+## The battles the crown knows, whenever the map takes a new snapshot of them (ShellDay).
+func show_fields(fields: Array) -> void:
+	if strip != null:
+		strip.show_fields(fields)
+		__fit_encounter()
+
+
+func __look_at(battle_id: int) -> void:
+	var screen := host.reign_screen()
+	if screen != null and screen.map3d_view() != null:
+		screen.map3d_view().look_at_battle(battle_id)
+
+
+## The encounter, the parley and the slips stand over the active map: fitted to its bounds.
 func __fit_encounter() -> void:
 	if encounter == null or host.reign_screen() == null:
 		return
@@ -74,11 +101,26 @@ func __fit_encounter() -> void:
 		encounter.center_on(map.get_global_rect())
 	if parley != null and parley.visible:
 		parley.fit_to(map.get_global_rect())
+	if strip != null:
+		strip.place_over(map.get_global_rect())
 
 
+## "Review deployment": the notice is put away and the camera frames both lines. The decision still
+## waits, so the clock stays held; the strip's button brings the notice back.
 func __on_deployment() -> void:
-	if not host.session.kernel.query(&"pending_decision").is_empty():
-		host.tools.toggle_war_room()
+	var decision: Dictionary = host.session.kernel.query(&"pending_decision")
+	if decision.is_empty():
+		return
+	__reviewed = String(decision["token"])
+	encounter.hide()
+	strip.review(true)
+	__look_at(int(decision["battle_id"]))
+
+
+func __end_review() -> void:
+	__reviewed = ""
+	strip.review(false)
+	refresh_encounter()
 
 
 func show_decision(decision: Dictionary) -> void:
@@ -169,7 +211,7 @@ func refresh_panel() -> void:
 		if prisoner_panel != null and prisoner_panel.visible:
 			prisoner_panel.show_view(host.session.kernel.query(&"battle_view").get("prisoners", {}))
 		if report_panel != null and report_panel.visible:
-			report_panel.show_view(host.session.kernel.query(&"battle_view"))
+			report_panel.show_view(host.session.kernel.query(&"battle_view"), report_panel.battle_id())
 	if panel != null and panel.visible and host.session.kernel.state != null:
 		panel.show_view(host.session.kernel.query(&"battle_view"), panel.battle_id())
 
@@ -185,13 +227,48 @@ func open_prisoners() -> void:
 	host.raise_overlays()
 
 
+## Every battle's result the king has had, the last one open.
 func open_reports() -> void:
-	if report_panel == null:
-		report_panel = host.new_overlay("res://scenes/panels/battle_report_panel.tscn")
-		host.add_child(report_panel)
-		host.set_switch_rule(report_panel, func(_s: GameShell.State) -> void: report_panel.hide())
+	__make_report_panel()
 	report_panel.show_view(host.session.kernel.query(&"battle_view"))
 	host.raise_overlays()
+
+
+## The result of battle `battle_id`, from its letter.
+func open_result(battle_id: int) -> void:
+	__make_report_panel()
+	report_panel.show_view(host.session.kernel.query(&"battle_view"), battle_id)
+	host.raise_overlays()
+
+
+## The result of a battle the king attended, as the day that ended it closes: the clock is held
+## while it stands, and closing it sends its letter to the MISSIVE tab (ShellReports).
+func open_result_of_the_day(battle_id: int) -> void:
+	open_result(battle_id)
+	host.session.clock.hold("battle_result")
+
+
+## Whether a result opened by the day stands.
+func result_of_the_day_stands() -> bool:
+	return report_panel != null and report_panel.visible and host.session.clock.is_holding("battle_result")
+
+
+func __make_report_panel() -> void:
+	if report_panel != null:
+		return
+	report_panel = host.new_overlay("res://scenes/panels/battle_report_panel.tscn")
+	host.add_child(report_panel)
+	# as a spy's report, a result opened by the day stays over the event that same day may bring
+	host.set_switch_rule(report_panel, func(new_state: GameShell.State) -> void:
+		if new_state == GameShell.State.MENU or not result_of_the_day_stands():
+			report_panel.hide())
+	report_panel.closed.connect(func(from: Rect2) -> void:
+		if host.session.clock.is_holding("battle_result"):
+			host.session.clock.release("battle_result")
+			host.reports.on_sealed(from))
+	report_panel.visibility_changed.connect(func() -> void:
+		if not report_panel.visible:
+			host.session.clock.release("battle_result"))
 
 
 func open_character_record(id: String) -> void:
@@ -226,8 +303,12 @@ func refresh_encounter() -> void:
 	if encounter == null:
 		return
 	var decision: Dictionary = host.session.kernel.query(&"pending_decision")
+	if strip != null and String(decision.get("token", "")) != __reviewed:
+		__reviewed = ""
+		strip.review(false)
 	if host.state == GameShell.State.MENU or decision.is_empty() \
-			or (host.war_room_screen() != null and host.war_room_screen().visible):
+			or (host.war_room_screen() != null and host.war_room_screen().visible) \
+			or String(decision["token"]) == __reviewed:
 		encounter.hide()
 		if not decision.is_empty() and parley != null:
 			parley.hide()
@@ -246,5 +327,8 @@ func __panel_on_switch(_s: GameShell.State) -> void:
 ## (not the title) while a decision is still pending.
 func __encounter_on_switch(new_state: GameShell.State) -> void:
 	encounter.hide()
+	__reviewed = ""
+	if strip != null:
+		strip.review(false)
 	if new_state != GameShell.State.MENU and not host.session.kernel.query(&"pending_decision").is_empty():
 		show_decision(host.session.kernel.query(&"pending_decision"))

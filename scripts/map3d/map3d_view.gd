@@ -129,6 +129,7 @@ func _ready() -> void:
 	_selection.route_clicked.connect(func(code: String, at: Vector2) -> void: route_clicked.emit(code, at))
 	_selection.ground_clicked.connect(func(px: Vector2, at: Vector2) -> void: ground_clicked.emit(px, at))
 	_selection.ground_menu_requested.connect(func(px: Vector2, at: Vector2) -> void: ground_menu_requested.emit(px, at))
+	_selection.battle_clicked.connect(look_at_battle)
 	_selection.lit_changed.connect(_relight)
 	_hud.armies().stack_toggled.connect(_relight)
 	for part: Object in [_units, _themes, $Viewport/World/Sward]:
@@ -450,6 +451,22 @@ func look_at_pack(pack_px: Vector2, at_distance: float = -1.0) -> void:
 	if _loaded:
 		_rig.place(_ctx.to_world(pack_px), at_distance if at_distance > 0.0 else _ctx.cam.distance, _ctx.cam.yaw)
 
+## The camera turned to battle `id` so that every unit in it the crown sees stands within
+## `map3d_battle_frame_share` of the view, both lines and the ground between; the yaw is the player's.
+func look_at_battle(id: int) -> void:
+	var field: Dictionary = _hud.battles().field(id) if _loaded else {}
+	if field.is_empty():
+		return
+	_units.step(0.0)
+	var drawn := _units.drawn_positions()
+	var at: Array[Vector2] = [_ctx.to_world(field["at_pack"])]
+	for code: String in field["units"]:
+		if drawn.has(code):
+			at.append(drawn[code])
+	var round_them := Map3DGeometry.circle_round(at)
+	_rig.place(Vector2(round_them.x, round_them.y), Map3DGeometry.distance_to_frame(round_them.z + Map3DBattleGroups.lane_m(_ctx),
+		_repo.bal("map3d_fov_deg"), _ctx.cam.view_size, _repo.bal("map3d_battle_frame_share")), _ctx.cam.yaw)
+
 func look_at_home(at_distance: float) -> void: if _loaded: _rig.place(_ctx.home(), at_distance, _ctx.cam.yaw)
 
 ## Layers the bench can switch off to price them.
@@ -482,8 +499,10 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 		_king.apply_snapshot(snapshot)
 		_units.apply_snapshot(snapshot)
 
-## The informed projection's map fields (`map_units`, `battle_signals`, `duel_shows`), copied, for the battle pieces.
+## The informed projection's map fields (`map_units`, `battle_signals`, `duel_shows`, `fields`), copied, for the battle pieces and marks.
 func apply_battle_snapshot(snapshot: Dictionary) -> void:
 	_battle_snapshot = snapshot.duplicate(true)
 	if _units != null:
 		_units.apply_battle_snapshot(_battle_snapshot)
+	if _hud != null:
+		_hud.battles().set_fields(_battle_snapshot.get("fields", []))
