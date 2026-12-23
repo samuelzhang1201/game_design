@@ -22,11 +22,13 @@ EDGE_PX = 6.0                # kept free inside a rectangle, so that no mip blee
 # in pixels from the top left, the pixels a metre the houses lay it at, and how it repeats on a face
 # larger than itself: None where the face is laid smaller until it fits, else for along and for down
 # (the step in pixels, None for the whole rectangle; whether every other repeat is turned over). A
-# roof's rows repeat as they are, at a whole number of them, and are turned over along, so that the
-# picture's light and dark meet themselves; daub and stone are turned both ways.
+# roof's rows repeat as they are, at a whole number of them. The tiles' ribs are 21.53 pixels apart,
+# so along the roof they repeat as they are too, at 46 ribs; the slates have no such step and are
+# turned over along, so that the picture's light and dark meet themselves. Daub and stone are
+# turned both ways.
 MERCHANTS = {
     "slate": ((1035, 1581, 2037, 2037), 45.0, ((None, True), (384.0, False))),
-    "tile": ((6, 1581, 1018, 2037), 45.0, ((None, True), (435.0, False))),
+    "tile": ((6, 1581, 1018, 2037), 45.0, ((990.0, False), (435.0, False))),
     "stone": ((7, 1019, 753, 1563), 36.0, ((None, True), (None, True))),
     "daub": ((880, 1394, 987, 1556), 36.0, ((None, True), (None, True))),
     "boards": ((762, 1014, 1440, 1196), 36.0, None),       # upright boards: doors
