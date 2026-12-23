@@ -137,6 +137,7 @@ class Battle:
 	var clock := 0.0  ## the walks' own clock (Map3DBattleGroups.tick)
 	var easing := false  ## a figure is on its way
 	var marching := false  ## the block walks, not only a man stepping up in it
+	var forming := false  ## its piece has just broken up into it (Map3DBattleGroups.set_off_together)
 	var facing_deg := 0  ## the saved facing
 	var lay_deg := 0  ## the way the block's front lies (Map3DBattleGroups.sample)
 	var closed := true  ## the lines have met: its front stands at a weapon's length

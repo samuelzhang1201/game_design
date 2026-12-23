@@ -176,6 +176,7 @@ func refresh() -> void:
 	_rects.clear()
 	_unboxed.clear()
 	for code: String in _build.live: _place(code, _build.pieces[code])
+	BattleGroupsView.set_off_together(game.state(), _build.pieces)
 
 
 ## A freed piece: its held halt, its fan, its box and where it stood are forgotten.

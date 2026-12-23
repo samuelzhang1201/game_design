@@ -37,6 +37,7 @@ var _drawn := false  ## he stands somewhere: a new place is RIDDEN to, never app
 var _sized: Array = []  ## the scales `_at` was measured in
 var _state: GameState  ## the state he last stood under: a swapped one (a loaded save) rides nobody
 var _from: Array = []  ## [world xz, world yaw] of the rider of the piece this one replaced
+var _joining := false  ## he is riding to his block for the first time, and it is still walking to its own place
 var _anchor := Vector2.ZERO  ## where his battle block's root stood, world xz
 var _men: Dictionary[int, Vector2] = {}  ## where his block's men stood when he last did (_stands_of)
 
@@ -301,10 +302,17 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 	var side := _half.x * k / root_k + _repo.bal("map3d_commander_flank_gap") * length  # his lane past a flank file
 	var goal := front + face * lead_m(_half.y, _repo.bal("map3d_commander_gap"), k) / root_k
 	if battle:
-		goal = rear_of(points, tails, face) - face * lead_m(_half.y, _repo.bal("map3d_commander_rear_gap"), k) / root_k
+		var behind := face * lead_m(_half.y, _repo.bal("map3d_commander_rear_gap"), k) / root_k
+		goal = rear_of(points, tails, face) - behind
+		var there := rear_of(stands, tails, face) - behind
+		var coming := there.dot(face) < goal.dot(face)  # his men walk back toward him
+		_joining = _piece.battle.marching and (_joining or not _from.is_empty()) \
+			and (coming or not _from.is_empty() or not _route.is_empty() or _at.distance_to(goal) > length)
+		if _joining and coming:
+			goal = there  # he rides to where they will stand, not under their feet
 	var goal_yaw := Map3DUnits.facing_yaw(look)
 	var before := _at
-	var carried := _drawn and battle and _from.is_empty() and _route.is_empty() and _piece.battle.marching
+	var carried := _drawn and battle and _from.is_empty() and not _joining and _route.is_empty() and _piece.battle.marching
 	if carried:  # his block walks with him at his place: he goes with it, step for step, turned as his men are
 		var step := _step_of(_piece.battle.groups)
 		# and a share of each step the nearer to it, when the rear rank walks faster or slower than the rest

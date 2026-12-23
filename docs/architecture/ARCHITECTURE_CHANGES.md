@@ -508,6 +508,7 @@ step up for a man who fell, or to go with his block.
 | `Map3DFall.plan`, `fall_swap`, `rear_fall`, `extra_falls`; `battle.falls`, `fall_men` | `Map3DFall.step_up`: one figure lost is one fall, the front man of its file, and the men behind him step up |
 | a battle block's clip from the battle's projection; `Map3DSituations.VOLLEY_AIM`, the `volley_aim` row | it stands ready, marches while it moves, and shoots while the kernel has it firing (`Map3DUnitAction`) |
 | the commander at his line's left rear: `Map3DCommanderRider.left_rear_of`, `side_m`; `Map3DDuelScrum.line_back` | behind the middle of his rear rank as it is drawn (`rear_of`), carried along when it moves |
+| a unit's figures file one by one from its piece into the battle | a piece of one figure breaks up into its whole block where it stood, and the blocks of one battle step off together (`Map3DBattleGroups.set_off_together`) |
 | `map3d_melee_*` but `press_h` and `skin_m`, `map3d_duel_reach_h`, `map3d_duel_step_max_h`, `map3d_fall_men`, `map3d_commander_corner_back` | gone; `map3d_block_*`, `map3d_commander_flank_gap`, `map3d_commander_keep_share` |
 
 ## Everything the map's bake builds asks one map of taken ground

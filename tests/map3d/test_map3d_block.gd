@@ -6,6 +6,8 @@ extends GutTest
 
 const SuiteData := preload("res://tests/suite_data.gd")
 const DrawnUp := preload("res://tests/fixtures/battle_drawn_up.gd")
+const Play := preload("res://tests/invasion_play.gd")
+const Scenario := preload("res://tests/fixtures/battle_scenario.gd")
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 const FLAGS := "res://assets/2D/flags/realms/national_flags.tres"
 const DT := 0.1
@@ -37,17 +39,102 @@ func test_a_block_fills_from_its_front_and_each_rank_from_its_middle() -> void:
 	assert_eq(Map3DBlock.spot(shape, 11, 4), Vector2(18, -35), "the rightmost file, two ranks behind")
 
 
-## The drawn field of `f`'s battle: its layer, the clock running, and the codes of every unit.
+## The large figure a unit is outside a battle breaks up where it stands: its men are in their files
+## and ranks from the first frame, and the block walks to its place whole, no man coming nearer another.
+func test_a_piece_breaks_up_into_its_whole_block() -> void:
+	var repo := SuiteData.open_country(Play.open_on_invasion(SuiteData.repo()))
+	var state := Scenario.contact(repo, 10)
+	var foe := String(state.foes.keys()[0])
+	var layer := _layer(repo, state, Units.at_m(repo, state, foe))
+	var piece := layer.built_piece(foe)
+	assert_false(piece.in_battle())
+	assert_eq(piece.build.figs.size(), 1, "one figure outside a battle")
+	var stood := layer.shown_positions()[foe] as Vector2
+	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
+	layer.refresh()
+	piece = layer.built_piece(foe)
+	assert_true(piece.in_battle())
+	var men := __stood(piece)
+	assert_eq(men.size(), 12)
+	var laid := piece.battle.groups.map(func(group: Map3DPiece.Group) -> Vector2:
+		return Map3DBattleGroups.stand_xz(layer.ctx, piece, group))
+	assert_lt(__middle(men.slice(0, 4)).distance_to(stood), 0.1, "the front rank on the spot the piece stood on")
+	assert_gt(__middle(PackedVector2Array(laid)).distance_to(stood), 10.0, "its place in the battle is elsewhere")
+	var frames := 0
+	while piece.battle.easing and frames < 2000:
+		frames += 1
+		var now := __stood(piece)
+		for i in now.size():
+			if (now[i] - now[0]).distance_to(laid[i] - laid[0]) > 0.1:
+				fail_test("man %d is out of his file or rank in frame %d" % [i, frames])
+				return
+		layer.step(DT)
+	assert_between(frames, 2, 1999, "it walked there")
+	assert_lt(__stood(piece)[0].distance_to(laid[0]), 0.1)
+
+
+## The day's steps take both units one way, so one falls back to its line and turns about first while
+## the other marches the same way behind it: they step off together, and neither walks into the
+## other's back.
+func test_two_blocks_forming_up_never_pass_through_each_other() -> void:
+	var repo := SuiteData.with_standoff(SuiteData.open_country(Play.open_on_invasion(SuiteData.repo())))
+	for apart_m: int in [2500, 3500, 4900]:  # a day's march brings two units this near when their battle begins
+		for aside_m: int in [-4000, 0, 4000]:
+			var state := Scenario.contact(repo, 10)
+			var foe := String(state.foes.keys()[0])
+			state.foes[foe]["x_m"] = int(state.foes[foe]["x_m"]) + apart_m - 1000
+			var layer := _layer(repo, state, Units.at_m(repo, state, foe))
+			assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
+			for code: String in state.battles[0]["att"] + state.battles[0]["def"]:  # the day's steps to their lines
+				var entry := Units.record(state, code)
+				entry["x_m"] = int(entry["x_m"]) + aside_m
+			layer.refresh()
+			var blocks: Array[Map3DPiece] = []
+			for code: String in state.battles[0]["att"] + state.battles[0]["def"]:
+				blocks.append(layer.built_piece(code))
+			var what := "%d m apart, %d m to their lines" % [apart_m, aside_m]
+			var frames := 0
+			while blocks.any(func(piece: Map3DPiece) -> bool: return piece.battle.easing) and frames < 2000:
+				frames += 1
+				if __mixed(blocks[0], blocks[1]):
+					fail_test("%s: a man of one block is in the other in frame %d" % [what, frames])
+					break
+				layer.step(DT)
+			assert_between(frames, 2, 1999, "%s: they walked" % what)
+			layer.free()
+
+
+static func __mixed(a: Map3DPiece, b: Map3DPiece) -> bool:
+	for pair: Array in [[a, b], [b, a]]:
+		var hull := Geometry2D.convex_hull(__stood(pair[1]))
+		for man in __stood(pair[0]):
+			if Geometry2D.is_point_in_polygon(man, hull):
+				return true
+	return false
+
+
+static func __middle(points: PackedVector2Array) -> Vector2:
+	var sum := Vector2.ZERO
+	for p in points:
+		sum += p
+	return sum / points.size()
+
+
+## The drawn field of `f`'s battle.
 func _view(f: Dictionary) -> Map3DLayerUnits:
-	var state: GameState = f.state
-	var ctx := Map3DContext.new(f.repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
+	return _layer(f.repo, f.state, DrawnUp.PLACE)
+
+
+## The units of `state` as the map draws them, the camera over `at_m`, the clock running.
+func _layer(repo: DataRepository, state: GameState, at_m: Vector2i) -> Map3DLayerUnits:
+	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
 	ctx.game.state_fn = func() -> GameState: return state
 	ctx.game.clock_fn = func() -> int: return 1
 	ctx.game.dev = true
 	ctx.cam.view_size = Vector2(2560, 1600)
 	ctx.cam.camera = Camera3D.new()
 	add_child_autofree(ctx.cam.camera)
-	var here := ctx.to_world(ArmyRoute.metres_to_pack(f.repo, DrawnUp.PLACE))
+	var here := ctx.to_world(ArmyRoute.metres_to_pack(repo, at_m))
 	ctx.cam.camera.position = Vector3(here.x, 500, here.y + 500)
 	ctx.cam.camera.look_at(Vector3(here.x, 0, here.y))
 	var layer := Map3DLayerUnits.new()
