@@ -6532,7 +6532,7 @@ msgid "data.chapter_choice.war_04t.feast.effects.2"
 msgstr "一场没有他也打完了的战争"
 
 msgid "data.chapter_choice.war_04t.feast.effects.3"
-msgstr "犒劳坚守的军团"
+msgstr "设宴慰劳坚守的军团"
 
 msgid "data.chapter_choice.war_04t.feast.effects.4"
 msgstr "各军团被点名致谢"
@@ -6610,7 +6610,7 @@ msgid "data.chapter_choice.war_04tk.feast.effects.3"
 msgstr "一场没有他也打完了的战争"
 
 msgid "data.chapter_choice.war_04tk.feast.effects.4"
-msgstr "犒劳坚守的军团"
+msgstr "设宴慰劳坚守的军团"
 
 msgid "data.chapter_choice.war_04tk.feast.effects.5"
 msgstr "各军团被点名致谢"
@@ -6700,7 +6700,7 @@ msgid "data.chapter_choice.war_04tm.feast.effects.4"
 msgstr "一场没有他也打完了的战争"
 
 msgid "data.chapter_choice.war_04tm.feast.effects.5"
-msgstr "犒劳坚守的军团"
+msgstr "设宴慰劳坚守的军团"
 
 msgid "data.chapter_choice.war_04tm.feast.effects.6"
 msgstr "各军团被点名致谢"
@@ -6796,7 +6796,7 @@ msgid "data.chapter_choice.war_04tn.feast.effects.4"
 msgstr "一场没有他也打完了的战争"
 
 msgid "data.chapter_choice.war_04tn.feast.effects.5"
-msgstr "犒劳坚守的军团"
+msgstr "设宴慰劳坚守的军团"
 
 msgid "data.chapter_choice.war_04tn.feast.effects.6"
 msgstr "各军团被点名致谢"
