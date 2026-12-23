@@ -2546,6 +2546,63 @@ msgstr "You set his work out on the table between the dishes, and by the time th
 msgid "council.template.event_c0_31tn_tomas.any.0.text"
 msgstr "He speaks well. He always has. He calls Malvern a man who knew the price of a crown, and he stops there for a moment and looks at the box, and several of your lords nod. On the way out of the churchyard you see how many of them are walking beside him."
 
+msgid "council.template.event_c0_32_arrest.any.0.text"
+msgstr "They find him at supper, and he asks whether he may finish it. The captain, who has not been told what to do about supper, lets him. By morning nobody at court has ever been to Ashvale. The coach is sent back to its maker, who would like to know who is going to pay for the blinds."
+
+msgid "council.template.event_c0_32_arrest_book.any.0.text"
+msgstr "Quill has had the book for the better part of two years, and has kept it dry. He asks for what the strongbox cost him, and he has the receipt. It is read out over your brother's empty chair, page after page of the valley's grain, and by the tenth page nobody asks any longer by what right he was taken."
+
+msgid "council.template.event_c0_32_arrest_book_dear.any.0.text"
+msgstr "Quill has had the book for the better part of two years. He names a figure, and says that it is what your brother would have given. You pay it. It is read out over your brother's empty chair, page after page of the valley's grain, and nobody asks by what right he was taken. One or two of them do ask how long you had known."
+
+msgid "council.template.event_c0_32_concede.any.0.text"
+msgstr "A second chair is carried in and set beside yours. It takes a morning to agree on the height of it. Every order from now on will want two names, and your brother, who has practised for this, signs beautifully. He burns the paper himself, in front of you, and thanks you, and seems to mean it. Princess Nora asks which of you she is to salute."
+
+msgid "council.template.event_c0_32_confront.any.0.text"
+msgstr "You go, in a warm cloak, and at breakfast you ask your brother whether he has a pen. It is very quiet for a little while. Then Lord Edgar remembers a cow. Before noon there are only the two of you left, and the dogs, and your brother says that he had always thought you would send somebody. The coach takes you home. It is a comfortable coach."
+
+msgid "council.template.event_c0_32_confront_knife.any.0.text"
+msgstr "You go, in a warm cloak, and at breakfast you say that you know about the paper, and that you would sooner talk about the knife. The others find that they are wanted elsewhere. He did not send it, your brother says after a time. It was Aldwin Reeve's knife. He heard of it a week too late to stop it and a year too early to forget it, and he told nobody, because then he would have had to say how he knew. He looks a good deal older when he has said it. The coach takes you home."
+
+msgid "council.template.event_c0_32_strike.any.0.text"
+msgstr "It is done in three nights, and nobody is hurt, except for a steward at Harrow who falls over a dog. Lady Corina receives your officers in her second-best gown, so that they shall know exactly how they stand. Your brother sits down to dinner on the fourth evening with eleven places laid, and eats all of the courses, and nobody comes."
+
+msgid "council.template.event_c0_32c_arrest.any.0.text"
+msgstr "They find him at supper, and he asks whether he may finish it. The captain, who has not been told what to do about supper, lets him. By morning nobody at court has ever been to Ashvale. The coach is sent back to its maker, who would like to know who is going to pay for the blinds."
+
+msgid "council.template.event_c0_32c_arrest_book.any.0.text"
+msgstr "Quill has had the book for the better part of two years, and has kept it dry. He asks for what the strongbox cost him, and he has the receipt. It is read out over your brother's empty chair, page after page of the valley's grain, and by the tenth page nobody asks any longer by what right he was taken."
+
+msgid "council.template.event_c0_32c_arrest_book_dear.any.0.text"
+msgstr "Quill has had the book for the better part of two years. He names a figure, and says that it is what your brother would have given. You pay it. It is read out over your brother's empty chair, page after page of the valley's grain, and nobody asks by what right he was taken. One or two of them do ask how long you had known."
+
+msgid "council.template.event_c0_32c_concede.any.0.text"
+msgstr "A second chair is carried in and set beside yours. It takes a morning to agree on the height of it. Every order from now on will want two names, and your brother, who has practised for this, signs beautifully. He burns the paper himself, in front of you, and thanks you, and seems to mean it. Princess Nora asks which of you she is to salute."
+
+msgid "council.template.event_c0_32c_confront.any.0.text"
+msgstr "You go, in a warm cloak, and at breakfast you ask your brother whether he has a pen. It is very quiet for a little while. Then Lord Edgar remembers a cow. Before noon there are only the two of you left, and the dogs, and your brother says that he had always thought you would send somebody. The coach takes you home. It is a comfortable coach."
+
+msgid "council.template.event_c0_32c_confront_knife.any.0.text"
+msgstr "You go, in a warm cloak, and at breakfast you say that you know about the paper, and that you would sooner talk about the knife. The others find that they are wanted elsewhere. He did not send it, your brother says after a time. It was Aldwin Reeve's knife. He heard of it a week too late to stop it and a year too early to forget it, and he told nobody, because then he would have had to say how he knew. He looks a good deal older when he has said it. The coach takes you home."
+
+msgid "council.template.event_c0_32c_strike.any.0.text"
+msgstr "It is done in three nights, and nobody is hurt, except for a steward at Harrow who falls over a dog. Lady Corina receives your officers in her second-best gown, so that they shall know exactly how they stand. Your brother sits down to dinner on the fourth evening with eleven places laid, and eats all of the courses, and nobody comes."
+
+msgid "council.template.event_c0_32q_arrest.any.0.text"
+msgstr "They find him at supper, and he asks whether he may finish it. The captain, who has not been told what to do about supper, lets him. By morning nobody at court has ever been to Ashvale. The coach is sent back to its maker, who would like to know who is going to pay for the blinds."
+
+msgid "council.template.event_c0_32q_concede.any.0.text"
+msgstr "A second chair is carried in and set beside yours. It takes a morning to agree on the height of it. Every order from now on will want two names, and your brother, who has practised for this, signs beautifully. He burns the paper himself, in front of you, and thanks you, and seems to mean it. Princess Nora asks which of you she is to salute."
+
+msgid "council.template.event_c0_32q_confront.any.0.text"
+msgstr "You go, in a warm cloak, and at breakfast you ask your brother whether he has a pen. It is very quiet for a little while. Then Lord Edgar remembers a cow. Before noon there are only the two of you left, and the dogs, and your brother says that he had always thought you would send somebody. The coach takes you home. It is a comfortable coach."
+
+msgid "council.template.event_c0_32q_confront_knife.any.0.text"
+msgstr "You go, in a warm cloak, and at breakfast you say that you know about the paper, and that you would sooner talk about the knife. The others find that they are wanted elsewhere. He did not send it, your brother says after a time. It was Aldwin Reeve's knife. He heard of it a week too late to stop it and a year too early to forget it, and he told nobody, because then he would have had to say how he knew. He looks a good deal older when he has said it. The coach takes you home."
+
+msgid "council.template.event_c0_32q_strike.any.0.text"
+msgstr "It is done in three nights, and nobody is hurt, except for a steward at Harrow who falls over a dog. Lady Corina receives your officers in her second-best gown, so that they shall know exactly how they stand. Your brother sits down to dinner on the fourth evening with eleven places laid, and eats all of the courses, and nobody comes."
+
 msgid "council.template.event_c0_39_emperor.any.0.text"
 msgstr "It is four lines long. You hope that he is well, and you ask after the windows. Envoy Kolev reads it before you have sealed it, which she ought not to do, and puts it inside her glove and not in the bag with her queen's papers. She does not promise you anything."
 
@@ -6649,6 +6706,333 @@ msgstr "home for the funeral and asked to stay"
 
 msgid "data.chapter_choice.c0_31tn.tomas.label"
 msgstr "Ask your brother to say the words"
+
+msgid "data.chapter_choice.c0_32.arrest.effects.2"
+msgstr "its leader was taken in the night"
+
+msgid "data.chapter_choice.c0_32.arrest.effects.3"
+msgstr "taken from his own table to a cell"
+
+msgid "data.chapter_choice.c0_32.arrest.effects.4"
+msgstr "the duke taken, and her letters with him"
+
+msgid "data.chapter_choice.c0_32.arrest.effects.5"
+msgstr "a lord of the blood taken at night"
+
+msgid "data.chapter_choice.c0_32.arrest.effects.6"
+msgstr "a brother taken on another man's word"
+
+msgid "data.chapter_choice.c0_32.arrest.label"
+msgstr "Take my brother tonight"
+
+msgid "data.chapter_choice.c0_32.arrest_book.effects.2"
+msgstr "its leader was taken in the night"
+
+msgid "data.chapter_choice.c0_32.arrest_book.effects.3"
+msgstr "taken from his own table to a cell"
+
+msgid "data.chapter_choice.c0_32.arrest_book.effects.4"
+msgstr "the duke taken, and her letters with him"
+
+msgid "data.chapter_choice.c0_32.arrest_book.effects.5"
+msgstr "a lord of the blood taken at night"
+
+msgid "data.chapter_choice.c0_32.arrest_book.effects.6"
+msgstr "Quill's costs, and nothing for himself"
+
+msgid "data.chapter_choice.c0_32.arrest_book.effects.8"
+msgstr "the book was read over his empty chair"
+
+msgid "data.chapter_choice.c0_32.arrest_book.label"
+msgstr "Take him, and bring me the book from your strongbox"
+
+msgid "data.chapter_choice.c0_32.arrest_book_dear.effects.2"
+msgstr "its leader was taken in the night"
+
+msgid "data.chapter_choice.c0_32.arrest_book_dear.effects.3"
+msgstr "taken from his own table to a cell"
+
+msgid "data.chapter_choice.c0_32.arrest_book_dear.effects.4"
+msgstr "the duke taken, and her letters with him"
+
+msgid "data.chapter_choice.c0_32.arrest_book_dear.effects.5"
+msgstr "a lord of the blood taken at night"
+
+msgid "data.chapter_choice.c0_32.arrest_book_dear.effects.6"
+msgstr "what Quill asked for a book he had been told to keep"
+
+msgid "data.chapter_choice.c0_32.arrest_book_dear.effects.8"
+msgstr "the book was read over his empty chair"
+
+msgid "data.chapter_choice.c0_32.arrest_book_dear.label"
+msgstr "Take him, and I will pay for the book in your strongbox"
+
+msgid "data.chapter_choice.c0_32.concede.effects.1"
+msgstr "he has his chair beside the king's, and needs no party"
+
+msgid "data.chapter_choice.c0_32.concede.effects.2"
+msgstr "half of the crown, and nobody hurt"
+
+msgid "data.chapter_choice.c0_32.concede.effects.3"
+msgstr "half of what was to be hers, given to him"
+
+msgid "data.chapter_choice.c0_32.concede.effects.4"
+msgstr "the duke beside the king, as she had always said"
+
+msgid "data.chapter_choice.c0_32.concede.effects.5"
+msgstr "two men now answer when somebody calls for the king"
+
+msgid "data.chapter_choice.c0_32.concede.label"
+msgstr "Give him half of it, and burn the paper"
+
+msgid "data.chapter_choice.c0_32.confront.effects.1"
+msgstr "the king had read the paper before they could show it to him"
+
+msgid "data.chapter_choice.c0_32.confront.effects.2"
+msgstr "the king came himself, and came alone"
+
+msgid "data.chapter_choice.c0_32.confront.effects.3"
+msgstr "the king went to the hunt and came home from it"
+
+msgid "data.chapter_choice.c0_32.confront.label"
+msgstr "Go to Ashvale, and ask him for the pen"
+
+msgid "data.chapter_choice.c0_32.confront_knife.effects.2"
+msgstr "the king had read the paper before they could show it to him"
+
+msgid "data.chapter_choice.c0_32.confront_knife.effects.3"
+msgstr "he was asked about the knife, and could answer"
+
+msgid "data.chapter_choice.c0_32.confront_knife.effects.4"
+msgstr "the king went to the hunt and came home from it"
+
+msgid "data.chapter_choice.c0_32.confront_knife.label"
+msgstr "Go to Ashvale, and ask him about the knife"
+
+msgid "data.chapter_choice.c0_32.strike.effects.1"
+msgstr "three nights of hard riding, and the men to sit in two halls"
+
+msgid "data.chapter_choice.c0_32.strike.effects.2"
+msgstr "she woke to find the crown's men at breakfast in her hall"
+
+msgid "data.chapter_choice.c0_32.strike.effects.3"
+msgstr "he gave up his keys, and asked for a receipt"
+
+msgid "data.chapter_choice.c0_32.strike.effects.4"
+msgstr "soldiers in her hall"
+
+msgid "data.chapter_choice.c0_32.strike.effects.5"
+msgstr "soldiers in his hall"
+
+msgid "data.chapter_choice.c0_32.strike.effects.6"
+msgstr "two houses entered by night, and no charge read"
+
+msgid "data.chapter_choice.c0_32.strike.label"
+msgstr "Take Ashvale and Harrow first, and leave him alone at the table"
+
+msgid "data.chapter_choice.c0_32c.arrest.effects.2"
+msgstr "its leader was taken in the night"
+
+msgid "data.chapter_choice.c0_32c.arrest.effects.3"
+msgstr "taken from his own table to a cell"
+
+msgid "data.chapter_choice.c0_32c.arrest.effects.4"
+msgstr "the duke taken, and her letters with him"
+
+msgid "data.chapter_choice.c0_32c.arrest.effects.5"
+msgstr "a lord of the blood taken at night"
+
+msgid "data.chapter_choice.c0_32c.arrest.effects.6"
+msgstr "the silver was shown, seal and all"
+
+msgid "data.chapter_choice.c0_32c.arrest.label"
+msgstr "Take my brother tonight"
+
+msgid "data.chapter_choice.c0_32c.arrest_book.effects.2"
+msgstr "its leader was taken in the night"
+
+msgid "data.chapter_choice.c0_32c.arrest_book.effects.3"
+msgstr "taken from his own table to a cell"
+
+msgid "data.chapter_choice.c0_32c.arrest_book.effects.4"
+msgstr "the duke taken, and her letters with him"
+
+msgid "data.chapter_choice.c0_32c.arrest_book.effects.5"
+msgstr "a lord of the blood taken at night"
+
+msgid "data.chapter_choice.c0_32c.arrest_book.effects.6"
+msgstr "Quill's costs, and nothing for himself"
+
+msgid "data.chapter_choice.c0_32c.arrest_book.effects.8"
+msgstr "the book was read over his empty chair"
+
+msgid "data.chapter_choice.c0_32c.arrest_book.label"
+msgstr "Take him, and bring me the book from your strongbox"
+
+msgid "data.chapter_choice.c0_32c.arrest_book_dear.effects.2"
+msgstr "its leader was taken in the night"
+
+msgid "data.chapter_choice.c0_32c.arrest_book_dear.effects.3"
+msgstr "taken from his own table to a cell"
+
+msgid "data.chapter_choice.c0_32c.arrest_book_dear.effects.4"
+msgstr "the duke taken, and her letters with him"
+
+msgid "data.chapter_choice.c0_32c.arrest_book_dear.effects.5"
+msgstr "a lord of the blood taken at night"
+
+msgid "data.chapter_choice.c0_32c.arrest_book_dear.effects.6"
+msgstr "what Quill asked for a book he had been told to keep"
+
+msgid "data.chapter_choice.c0_32c.arrest_book_dear.effects.8"
+msgstr "the book was read over his empty chair"
+
+msgid "data.chapter_choice.c0_32c.arrest_book_dear.label"
+msgstr "Take him, and I will pay for the book in your strongbox"
+
+msgid "data.chapter_choice.c0_32c.concede.effects.1"
+msgstr "he has his chair beside the king's, and needs no party"
+
+msgid "data.chapter_choice.c0_32c.concede.effects.2"
+msgstr "half of the crown, and nobody hurt"
+
+msgid "data.chapter_choice.c0_32c.concede.effects.3"
+msgstr "half of what was to be hers, given to him"
+
+msgid "data.chapter_choice.c0_32c.concede.effects.4"
+msgstr "the duke beside the king, as she had always said"
+
+msgid "data.chapter_choice.c0_32c.concede.effects.5"
+msgstr "two men now answer when somebody calls for the king"
+
+msgid "data.chapter_choice.c0_32c.concede.label"
+msgstr "Give him half of it, and burn the paper"
+
+msgid "data.chapter_choice.c0_32c.confront.effects.1"
+msgstr "the king had read the paper before they could show it to him"
+
+msgid "data.chapter_choice.c0_32c.confront.effects.2"
+msgstr "the king came himself, and came alone"
+
+msgid "data.chapter_choice.c0_32c.confront.effects.3"
+msgstr "the king went to the hunt and came home from it"
+
+msgid "data.chapter_choice.c0_32c.confront.label"
+msgstr "Go to Ashvale, and ask him for the pen"
+
+msgid "data.chapter_choice.c0_32c.confront_knife.effects.2"
+msgstr "the king had read the paper before they could show it to him"
+
+msgid "data.chapter_choice.c0_32c.confront_knife.effects.3"
+msgstr "he was asked about the knife, and could answer"
+
+msgid "data.chapter_choice.c0_32c.confront_knife.effects.4"
+msgstr "the king went to the hunt and came home from it"
+
+msgid "data.chapter_choice.c0_32c.confront_knife.label"
+msgstr "Go to Ashvale, and ask him about the knife"
+
+msgid "data.chapter_choice.c0_32c.strike.effects.1"
+msgstr "three nights of hard riding, and the men to sit in two halls"
+
+msgid "data.chapter_choice.c0_32c.strike.effects.2"
+msgstr "she woke to find the crown's men at breakfast in her hall"
+
+msgid "data.chapter_choice.c0_32c.strike.effects.3"
+msgstr "he gave up his keys, and asked for a receipt"
+
+msgid "data.chapter_choice.c0_32c.strike.effects.4"
+msgstr "soldiers in her hall"
+
+msgid "data.chapter_choice.c0_32c.strike.effects.5"
+msgstr "soldiers in his hall"
+
+msgid "data.chapter_choice.c0_32c.strike.effects.6"
+msgstr "two houses entered by night, and no charge read"
+
+msgid "data.chapter_choice.c0_32c.strike.label"
+msgstr "Take Ashvale and Harrow first, and leave him alone at the table"
+
+msgid "data.chapter_choice.c0_32q.arrest.effects.2"
+msgstr "its leader was taken in the night"
+
+msgid "data.chapter_choice.c0_32q.arrest.effects.3"
+msgstr "taken from his own table to a cell"
+
+msgid "data.chapter_choice.c0_32q.arrest.effects.4"
+msgstr "the duke taken, and her letters with him"
+
+msgid "data.chapter_choice.c0_32q.arrest.effects.5"
+msgstr "a lord of the blood taken at night"
+
+msgid "data.chapter_choice.c0_32q.arrest.effects.6"
+msgstr "a brother taken on another man's word"
+
+msgid "data.chapter_choice.c0_32q.arrest.label"
+msgstr "Take my brother tonight"
+
+msgid "data.chapter_choice.c0_32q.concede.effects.1"
+msgstr "he has his chair beside the king's, and needs no party"
+
+msgid "data.chapter_choice.c0_32q.concede.effects.2"
+msgstr "half of the crown, and nobody hurt"
+
+msgid "data.chapter_choice.c0_32q.concede.effects.3"
+msgstr "half of what was to be hers, given to him"
+
+msgid "data.chapter_choice.c0_32q.concede.effects.4"
+msgstr "the duke beside the king, as she had always said"
+
+msgid "data.chapter_choice.c0_32q.concede.effects.5"
+msgstr "two men now answer when somebody calls for the king"
+
+msgid "data.chapter_choice.c0_32q.concede.label"
+msgstr "Give him half of it, and burn the paper"
+
+msgid "data.chapter_choice.c0_32q.confront.effects.1"
+msgstr "the king had read the paper before they could show it to him"
+
+msgid "data.chapter_choice.c0_32q.confront.effects.2"
+msgstr "the king came himself, and came alone"
+
+msgid "data.chapter_choice.c0_32q.confront.effects.3"
+msgstr "the king went to the hunt and came home from it"
+
+msgid "data.chapter_choice.c0_32q.confront.label"
+msgstr "Go to Ashvale, and ask him for the pen"
+
+msgid "data.chapter_choice.c0_32q.confront_knife.effects.2"
+msgstr "the king had read the paper before they could show it to him"
+
+msgid "data.chapter_choice.c0_32q.confront_knife.effects.3"
+msgstr "he was asked about the knife, and could answer"
+
+msgid "data.chapter_choice.c0_32q.confront_knife.effects.4"
+msgstr "the king went to the hunt and came home from it"
+
+msgid "data.chapter_choice.c0_32q.confront_knife.label"
+msgstr "Go to Ashvale, and ask him about the knife"
+
+msgid "data.chapter_choice.c0_32q.strike.effects.1"
+msgstr "three nights of hard riding, and the men to sit in two halls"
+
+msgid "data.chapter_choice.c0_32q.strike.effects.2"
+msgstr "she woke to find the crown's men at breakfast in her hall"
+
+msgid "data.chapter_choice.c0_32q.strike.effects.3"
+msgstr "he gave up his keys, and asked for a receipt"
+
+msgid "data.chapter_choice.c0_32q.strike.effects.4"
+msgstr "soldiers in her hall"
+
+msgid "data.chapter_choice.c0_32q.strike.effects.5"
+msgstr "soldiers in his hall"
+
+msgid "data.chapter_choice.c0_32q.strike.effects.6"
+msgstr "two houses entered by night, and no charge read"
+
+msgid "data.chapter_choice.c0_32q.strike.label"
+msgstr "Take Ashvale and Harrow first, and leave him alone at the table"
 
 msgid "data.chapter_choice.c0_39.emperor.effects.1"
 msgstr "a letter with his own name on it"
@@ -12021,6 +12405,9 @@ msgstr "{raider_realm}'s men have crossed the border near {place}."
 
 msgid "letter.battle.host_news_deploying"
 msgstr "{raider_realm}'s leading columns have reached {place}; the host is still deploying before the town."
+
+msgid "letter.battle.host_news_moves_on"
+msgstr "{raider_realm}'s host has left a garrison in {place} and is on the march again."
 
 msgid "letter.battle.host_news_raid"
 msgstr "{raider_realm}'s men are loose about {place}, burning and taking what they find."

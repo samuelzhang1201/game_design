@@ -1,6 +1,6 @@
 extends GutTest
 ## FactionSystem: a faction founded, moved, drawn to and told of, and the demand it
-## brings before the council (COUNCIL_SYSTEM.md, "Factions"; C0-20, C0-23).
+## brings before the council (COUNCIL_SYSTEM.md, "Factions"; C0-20, C0-23, C0-24, C0-27, C0-32).
 
 const SuiteData := preload("res://tests/suite_data.gd")
 
@@ -388,3 +388,111 @@ func test_the_counting_house_opens_where_it_should() -> void:
 		EventEffects.apply("branch:c0_br_counting", one, data)
 		var due: Array = one.event_state["scheduled"]
 		assert_eq(due, [] if case[2] == "" else [{"event_id": case[2], "due_tick": 20}])
+
+
+## The faction at conspiracy, in month 25, with both lords in it.
+func __conspire() -> void:
+	FactionSystem.found(data, s, PARTY, "conspiracy", 75, [CORINA, EDGAR])
+	__party().heard.merge({"petition": 16, "obstruction": 18})
+	s.tick = 24
+	s.council["spymaster"] = "char_spymaster"
+	s.event_state["last_action_tick"].erase("SPY_MISSION")
+
+
+## C0-32: each finder has a text of his own, and nobody hears of it where nobody looks.
+func test_a_conspiracy_is_heard_of_only_when_somebody_finds_it_out() -> void:
+	__conspire()
+	for case: Array in [[["war_chest_kept", "queen_secret"], true, -1, "c0_32c"], [["war_chest_kept"], false, -1, ""],
+			[["queen_secret"], false, -1, "c0_32q"], [[], true, 20, "c0_32"], [[], true, 18, ""], [[], false, 24, ""]]:
+		var one := s.copy()
+		one.event_state["flags"].append_array(case[0])
+		if not case[1]:
+			one.council.erase("spymaster")
+		if int(case[2]) >= 0:
+			one.event_state["last_action_tick"]["SPY_MISSION"] = case[2]
+		one.tick = 25
+		FactionSystem.settle_month(data, one)
+		var due: Array = one.event_state["scheduled"].map(func(e: Dictionary) -> String: return e["event_id"])
+		assert_eq(due, [] if case[3] == "" else [case[3]], str(case))
+		assert_eq(one.factions[PARTY].heard.has("conspiracy"), case[3] != "", str(case))
+		assert_ne(one.factions[PARTY].told, "conspiracy", "the scene comes before the letter")
+		one.tick = 26
+		FactionSystem.settle_month(data, one)
+		assert_eq(one.factions[PARTY].told == "conspiracy", case[3] in ["c0_32", "c0_32c"], "a letter the month after, where a Spymaster writes it: " + str(case))
+
+
+## Nobody looks in one month, and Quill's people do in a later one: it is asked again.
+func test_a_secret_is_looked_for_every_month() -> void:
+	__conspire()
+	__month()
+	assert_eq(s.event_state["scheduled"], [])
+	assert_eq(__letters().size(), 0, "the king is told of nothing")
+	s.event_state["last_action_tick"]["SPY_MISSION"] = s.tick
+	__month()
+	assert_eq(s.event_state["scheduled"], [{"event_id": "c0_32", "due_tick": 26}])
+	__month()
+	assert_eq(s.event_state["scheduled"].size(), 1, "and it comes once")
+
+
+func test_what_each_answer_to_the_conspiracy_does() -> void:
+	__conspire()
+	for choice: String in ["arrest", "confront", "strike", "concede"]:
+		var one := s.copy()
+		one.metrics["treasury"] = 5000.0
+		__answer(one, "c0_32", choice)
+		var f := one.factions[PARTY]
+		assert_eq(f.stands(), choice in ["confront", "strike"], choice)
+		assert_eq(Character.LEFT_COURT in one.characters[DUKE].flags, choice == "arrest", choice)
+		assert_eq("arc1_crushed" in one.event_state["flags"], choice == "arrest", choice)
+		if choice == "strike":
+			assert_eq(f.member_ids(), [DUKE] as Array[String])
+			assert_eq(f.left, [CORINA, EDGAR] as Array[String])
+		one.tick += 1
+		FactionSystem.settle_month(data, one)
+		assert_eq(FactionSystem.admin_capacity(data, one) < 0.0, choice in ["confront", "strike"], "what is over costs nothing: " + choice)
+		assert_eq(GameState.from_dict(JSON.parse_string(JSON.stringify(one.to_dict()))).factions[PARTY].over_tick, f.over_tick)
+
+
+## The book in Quill's strongbox is dear to a king he does not like, and the knife is
+## asked about where it was seen: one form of each answer is on offer.
+func test_the_strongbox_and_the_knife_are_settled() -> void:
+	__conspire()
+	for case: Array in [[[], 0, "arrest", "confront"], [["c0_ledger_quill"], 20, "arrest_book", "confront"],
+			[["c0_ledger_quill", "c0_attempt"], 19, "arrest_book_dear", "confront_knife"]]:
+		var one := s.copy()
+		one.metrics["treasury"] = 5000.0
+		one.event_state["flags"].append_array(case[0])
+		one.characters["char_spymaster"].opinion = case[1]
+		var offered: Array = data.chapter_event_choices.filter(func(c: Dictionary) -> bool:
+			return c["event_id"] == "c0_32" and (String(c["requires"]) == "" or TriggerDsl.evaluate(String(c["requires"]), one, data))) \
+			.map(func(c: Dictionary) -> String: return c["choice_id"])
+		assert_eq(offered, [case[2], case[3], "strike", "concede"], str(case))
+
+
+## A duke taken in the night leads no regiment, and is given none.
+func test_who_leaves_the_court_leaves_his_command() -> void:
+	var code := ""
+	for unit: String in s.military_rosters:
+		if s.military_rosters[unit].commander_id == DUKE:
+			code = unit
+	if code == "":
+		code = MilitaryCommanders.serving(s).values()[0]
+		s.military_rosters[code].appoint(s.absolute_day(), DUKE, s.military_rosters[code].commander_cohort_id, "test")
+	EventEffects.apply("leave_court:%s:taken" % DUKE, s, data)
+	assert_eq(s.military_rosters[code].commander_id, "")
+	assert_false(Msg.is_ok(MilitaryCommanders.candidate_error(data, s, DUKE)))
+
+
+func __answer(one: GameState, event_id: String, choice: String) -> void:
+	one.event_state["scheduled"] = [{"event_id": event_id, "due_tick": one.tick}]
+	var events := EventSystem.new(data)
+	events.roll(one)
+	events.apply_choice(choice, one)
+
+
+func test_the_crown_never_has_less_than_no_capacity() -> void:
+	__conspire()
+	s.council.erase("chancellor")
+	TickEngine.new(data).advance(s)
+	assert_eq(__party().stage, "conspiracy")
+	assert_eq(s.metrics["admin_capacity"], 0.0)

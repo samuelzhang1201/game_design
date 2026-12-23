@@ -45,7 +45,7 @@ func _homeward(at: Vector2i) -> void:
 
 ## Settles the day with the foray home, and gives the beat it scheduled.
 func _beat() -> String:
-	_homeward(EnemyAi.home_m(repo, foray))
+	_homeward(EnemyAi.home_m(repo, s, foray))
 	WarBeats.settle_day(repo, s)
 	var due: Array = s.event_state["scheduled"]
 	assert_eq(due.size(), 1, "one beat")
