@@ -81,6 +81,17 @@ static func battle_by_id(state: GameState, id: int) -> Dictionary:
 	return {}
 
 
+## {town, place_x_m, place_y_m} of a battle, or of its record once it is over; {}
+## when neither is left. For a day whose events carry no place (a join, a duel).
+static func place_of(state: GameState, id: int) -> Dictionary:
+	var battle := battle_by_id(state, id)
+	if battle.is_empty():
+		battle = state.battle_records.get(str(canonical(state, id)), {})
+	if not battle.has("place_x_m"):
+		return {}
+	return {"town": String(battle.get("town", "")), "place_x_m": int(battle.place_x_m), "place_y_m": int(battle.place_y_m)}
+
+
 static func step_battle(repo: DataRepository, state: GameState, battle_id: int) -> Dictionary:
 	var events: Array = []
 	var battle := battle_by_id(state, battle_id)

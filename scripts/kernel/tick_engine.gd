@@ -625,7 +625,7 @@ func _route_battle_reports(state: GameState, fights: Array) -> void:
 	ids.sort()
 	for id: int in ids:
 		var grouped_events: Array = grouped[id]
-		var place: Dictionary = {}
+		var place := BattleSystem.place_of(state, id)
 		for event: Dictionary in grouped_events:
 			if event.has("place_x_m"):
 				place = event.duplicate(true)

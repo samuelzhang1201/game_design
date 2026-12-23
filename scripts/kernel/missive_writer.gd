@@ -493,7 +493,7 @@ static func letter_words(key: String, vars: Dictionary) -> Dictionary:
 ## (DefeatSystem: defeat_*) follows its siege_fallen line (`_defeat_fact`).
 static func battle_report(repo: DataRepository, state: GameState, events: Array) -> Dictionary:
 	var pick := state.absolute_day()   # names a declined fight's fact
-	var at: Dictionary = {}       # battle id -> an event that carries its place
+	var at: Dictionary = {}       # battle id -> what carries its place: an event, else the battle
 	var rounds: Dictionary = {}   # battle id -> its round event today
 	var first_battle := -1
 	var siege_town := ""
@@ -511,7 +511,9 @@ static func battle_report(repo: DataRepository, state: GameState, events: Array)
 			continue
 		var id := int(e["battle_id"])
 		first_battle = id if first_battle < 0 else first_battle
-		if e.has("place_x_m") and not at.has(id):
+		if not at.has(id):
+			at[id] = BattleSystem.place_of(state, id)
+		if e.has("place_x_m"):
 			at[id] = e
 		if String(e["kind"]) == "round":
 			rounds[id] = e
