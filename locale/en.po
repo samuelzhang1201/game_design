@@ -11289,6 +11289,26 @@ msgstr "Travel… · {gold} gold"
 msgid "ui.map.legend"
 msgstr "Legend"
 
+#. The key of the unit symbols: an enemy unit no longer seen
+msgid "ui.map.legend_row.ghost"
+msgstr "Last known (stale)"
+
+#. The key of the unit symbols
+msgid "ui.map.legend_row.hostile"
+msgstr "Observed hostile"
+
+#. The key of the unit symbols
+msgid "ui.map.legend_row.own"
+msgstr "Own unit"
+
+#. The key of the unit symbols: the king's own regiment
+msgid "ui.map.legend_row.royal"
+msgstr "Royal household"
+
+#. The key of the unit symbols: the kind of troops is not known
+msgid "ui.map.legend_row.unknown"
+msgstr "Unknown arm"
+
 msgid "ui.map.no_reign"
 msgstr "No reign is under way."
 

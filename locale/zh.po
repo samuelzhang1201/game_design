@@ -10776,6 +10776,21 @@ msgstr "出行… · {gold} 金"
 msgid "ui.map.legend"
 msgstr "图例"
 
+msgid "ui.map.legend_row.ghost"
+msgstr "最后所见（已过时）"
+
+msgid "ui.map.legend_row.hostile"
+msgstr "已发现的敌军"
+
+msgid "ui.map.legend_row.own"
+msgstr "我方部队"
+
+msgid "ui.map.legend_row.royal"
+msgstr "王室亲军"
+
+msgid "ui.map.legend_row.unknown"
+msgstr "兵种不明"
+
 msgid "ui.map.no_reign"
 msgstr "当前没有进行中的统治。"
 
