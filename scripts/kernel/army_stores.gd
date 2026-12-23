@@ -58,11 +58,14 @@ static func eat_one(repo: DataRepository, state: GameState, reg: Dictionary, ent
 	entry["supplies"] = maxi(0, int(entry["supplies"]) - day_bite(supply_use(repo, reg, state), state.day))
 
 
+## The days in hand of a regiment with no one left to feed.
+const NO_ONE_EATS := 999
+
 ## Whole days a regiment's `supplies` last at `use` a month: never saved,
 ## always read off the units.
 static func days_in_hand(supplies: int, use: int) -> int:
 	if use <= 0:
-		return 999
+		return NO_ONE_EATS
 	@warning_ignore("integer_division")  # whole days
 	return maxi(supplies, 0) * Calendar.DAYS_PER_TICK / use
 

@@ -49,10 +49,13 @@ msgid "army.card.morale_tip"
 msgstr "Morale — {morale} of 100; the ranks are {band}"
 
 msgid "army.card.supplies_tip"
-msgstr "Supplies — {held}, about {in_hand} days in hand; it carries {carry} days; under {low} days morale falls every day"
+msgstr "Supplies — {held}, about {in_hand_as_days} in hand; it carries {carry_as_days}; under {low_as_days} morale falls every day"
 
 msgid "army.card.supplies_tip_living"
-msgstr "Supplies — {held}, about {in_hand} days in hand; it carries {carry} days; under {low} days morale falls every day; {living}"
+msgstr "Supplies — {held}, about {in_hand_as_days} in hand; it carries {carry_as_days}; under {low_as_days} morale falls every day; {living}"
+
+msgid "army.card.supplies_tip_unmanned"
+msgstr "Supplies — {held}; the regiment has no one left to feed"
 
 msgid "army.compass.e"
 msgstr "E"
@@ -523,7 +526,7 @@ msgid "battle.effect.hold"
 msgstr "Defence {defence}‰. Holds the line, consumes normal supplies and gives up pursuit."
 
 msgid "battle.effect.inspire"
-msgstr "+{morale} morale, +{king} more with the king present; {resist_days} days of resistance, {cooldown_days} days cooldown. The reserved reward is paid on arrival."
+msgstr "+{morale} morale, +{king} more with the king present; {resist_days_as_days} of resistance, {cooldown_days_as_days} of cooldown. The reserved reward is paid on arrival."
 
 msgid "battle.effect.retreat"
 msgstr "Withdraw along a real route, yielding ground and losing morale and stores. Camp departure and lawful pursuit still apply."
@@ -923,6 +926,9 @@ msgstr "{km} km a day"
 
 msgid "card.army.regiment_of"
 msgstr "Regiment of {kingdom}"
+
+msgid "card.army.unmanned"
+msgstr "no one left to feed"
 
 msgid "card.army.wounded_short"
 msgstr "{men} ({wounded} wounded)"
@@ -1354,7 +1360,7 @@ msgid "card.store.house"
 msgstr "house stock"
 
 msgid "card.store.last"
-msgstr "{days} days at today's draw"
+msgstr "{days_as_days} at today's draw"
 
 msgid "card.store.lines"
 msgstr "{count} from here"
@@ -1534,7 +1540,7 @@ msgid "card.weather_roads"
 msgstr "{weather} — {roads}"
 
 msgid "card.work"
-msgstr "{Building} ({days} days to go{artisans})"
+msgstr "{Building} ({days_as_days} to go{artisans})"
 
 msgid "conduct.deserting"
 msgstr "Men slip away from {regiment} in the night."
@@ -8129,10 +8135,10 @@ msgid "letter.battle.siege_begin"
 msgstr "{raider_realm}'s host has closed round {town}, against the garrison's strength of {defend}. The town gives way {gain} in a thousand a day."
 
 msgid "letter.battle.siege_fallen"
-msgstr "{town} has fallen to {raider_realm}'s host after {days} days of siege. What is left of the garrison marches out."
+msgstr "{town} has fallen to {raider_realm}'s host after {days_as_days} of siege. What is left of the garrison marches out."
 
 msgid "letter.battle.siege_fallen_slain"
-msgstr "{town} has fallen to {raider_realm}'s host after {days} days of siege. Not one of the garrison is left standing."
+msgstr "{town} has fallen to {raider_realm}'s host after {days_as_days} of siege. Not one of the garrison is left standing."
 
 msgid "letter.battle.siege_liberated"
 msgstr "{town} is free again: {raider_realm}'s host has left it, and its manors return to their houses."
@@ -8449,13 +8455,13 @@ msgid "letter.marshal.loss_robbed"
 msgstr " · {lost}% lost on the road ({items})"
 
 msgid "letter.marshal.row"
-msgstr "{days} days in hand of {carry} · {where}{loss} · {arrived} arrived · {fee} gold cartage"
+msgstr "{days_as_days} in hand of {carry} · {where}{loss} · {arrived} arrived · {fee} gold cartage"
 
 msgid "letter.marshal.where"
 msgstr "{town} · {times}× · {km} km"
 
 msgid "letter.order.carry"
-msgstr "Carry {days} days"
+msgstr "Carry {days_as_days}"
 
 msgid "letter.order.counter_forgive"
 msgstr "Strike out its dues — then: {answer}"
@@ -8547,7 +8553,7 @@ msgid "letter.supply.fed_from"
 msgstr "fed from {town}"
 
 msgid "letter.supply.low"
-msgstr "{regiment} has under {days} days of supplies ({fed})."
+msgstr "{regiment} has under {days_as_days} of supplies ({fed})."
 
 msgid "letter.supply.no_point"
 msgstr "no supply point"
@@ -8568,7 +8574,7 @@ msgid "letter.supply.town_dry"
 msgstr "{town}'s stores are empty: {regiment} is fed from {from}."
 
 msgid "letter.supply.town_low"
-msgstr "{town} can feed {regiment} for only {days} more days."
+msgstr "{town} can feed {regiment} for only {days_as_days} more."
 
 msgid "letter.the_field"
 msgstr "the field"
@@ -8699,7 +8705,7 @@ msgid "manor.reason.counter_offer"
 msgstr "given to House {house} for its men"
 
 msgid "manor.reason.finished"
-msgstr "finished after {days} days"
+msgstr "finished after {days_as_days}"
 
 msgid "manor.reason.focus_turned"
 msgstr "turned from {focus_from} to {focus} by the crown"
@@ -9983,7 +9989,7 @@ msgid "order.refused.rush_no_work"
 msgstr "There is no work left on a {building} at {manor}"
 
 msgid "order.refused.rush_purse_short"
-msgstr "Your own purse cannot afford to hurry {manor} by {days} days ({price} gold)"
+msgstr "Your own purse cannot afford to hurry {manor} by {days_as_days} ({price} gold)"
 
 msgid "order.refused.seat_already_held"
 msgstr "{regiment} already holds {town}"
@@ -10010,7 +10016,7 @@ msgid "order.refused.spy_own_lands"
 msgstr "The crown's own lands need no spy"
 
 msgid "order.refused.spy_too_far"
-msgstr "No spy could get there within {max_days} days (about {days})"
+msgstr "No spy could get there within {max_days_as_days} (about {days_as_days})"
 
 msgid "order.refused.summons_too_soon"
 msgstr "House {house} was summoned lately; summon it again from {day}"
@@ -10019,10 +10025,10 @@ msgid "order.refused.supply_ahead"
 msgstr "{town}: on the frontier side of the column"
 
 msgid "order.refused.supply_too_far"
-msgstr "{town}: the wagons need {days} days, the most is {max}"
+msgstr "{town}: the wagons need {days_as_days}, the most is {max}"
 
 msgid "order.refused.supply_too_far_end"
-msgstr "{town}: the wagons need {days} days to the march's end, the most is {max}"
+msgstr "{town}: the wagons need {days_as_days} to the march's end, the most is {max}"
 
 #. P6.1b refusal: the kind is not in task_kinds.csv
 msgid "order.refused.task_bad_kind"
@@ -10323,7 +10329,7 @@ msgid "order.supply.change.label"
 msgstr "Change supply point…"
 
 msgid "order.supply.confirm.hint"
-msgstr "Supply from {town}: {km} km, {loss}% lost on the road, wagons {wagon_days} days, stores for {stock_days} days; the courier rides {courier_days} days"
+msgstr "Supply from {town}: {km} km, {loss}% lost on the road, wagons {wagon_days_as_days}, stores for {stock_days_as_days}; the courier rides {courier_days_as_days}"
 
 msgid "order.supply.confirm.label"
 msgstr "{times}× — {fee} gold a day"
@@ -10371,7 +10377,7 @@ msgid "order.supply.march_none.label"
 msgstr "No supply point"
 
 msgid "order.supply.set_out_news.hint"
-msgstr "The wagons for {regiment} set out from {town}: the first reach the column in {days} days"
+msgstr "The wagons for {regiment} set out from {town}: the first reach the column in {days_as_days}"
 
 msgid "order.supply.set_out_news.label"
 msgstr "Wagons set out"
@@ -10604,7 +10610,7 @@ msgid "outcome.manor.bought_abroad"
 msgstr "bought {manor} across the border from House {family}"
 
 msgid "outcome.manor.build_begun"
-msgstr "a {building} is begun at {manor}, {days} days' work"
+msgstr "a {building} is begun at {manor}, {days_as_days} of work"
 
 msgid "outcome.manor.build_paid"
 msgstr "timber and stone for a {building} at {manor}"
@@ -10616,7 +10622,7 @@ msgid "outcome.manor.focus_paid"
 msgstr "turned {manor} to {focus}"
 
 msgid "outcome.manor.focus_turns"
-msgstr "{manor} turns to {focus}; {ticks} ticks to settle in"
+msgstr "{manor} turns to {focus}; {ticks_as_months} to settle in"
 
 msgid "outcome.manor.joins_crown"
 msgstr "{manor} joins {province} under the crown, bought from House {family}"
@@ -10637,10 +10643,10 @@ msgid "outcome.manor.refund"
 msgstr "the timber and stone of the {building} at {manor}"
 
 msgid "outcome.manor.rush_paid"
-msgstr "hurried the {building} at {manor} by {days} days"
+msgstr "hurried the {building} at {manor} by {days_as_days}"
 
 msgid "outcome.manor.rushed"
-msgstr "the {building} at {manor} is {days} days nearer done"
+msgstr "the {building} at {manor} is {days_as_days} nearer done"
 
 msgid "outcome.manor.seized"
 msgstr "{manor} taken from House {family} by force"
@@ -10692,7 +10698,7 @@ msgstr[0] "The summons rides to House {house}; about {n} day"
 msgstr[1] "The summons rides to House {house}; about {n} days"
 
 msgid "outcome.supply.wagons_leave"
-msgstr "{regiment}'s wagons leave {town} and need {days} days"
+msgstr "{regiment}'s wagons leave {town} and need {days_as_days}"
 
 msgid "outcome.trade.closed"
 msgstr "the trade with {kingdom} is closed; its tolls are forgone"
@@ -11671,7 +11677,7 @@ msgid "ui.report.field_officers"
 msgstr "the field officers"
 
 msgid "ui.report.head"
-msgstr "{place} — {days} days (day {from}–{to})"
+msgstr "{place} — {days_as_days} (day {from}–{to})"
 
 #. the battle report panel's own lines (BattleReportPanel; I18N step 22d4)
 msgid "ui.report.item"
@@ -13108,6 +13114,9 @@ msgid_plural "war.folio.in_hand"
 msgstr[0] "{supplies} ({n} day of {carry})"
 msgstr[1] "{supplies} ({n} days of {carry})"
 
+msgid "war.folio.in_hand_unmanned"
+msgstr "{supplies} (no one left to feed)"
+
 msgid "war.folio.km_day"
 msgstr "{km} km a day"
 
@@ -13524,6 +13533,11 @@ msgstr "{items}"
 msgid "words.list"
 msgstr "{parts}"
 
+msgid "words.months"
+msgid_plural "words.months"
+msgstr[0] "{n} month"
+msgstr[1] "{n} months"
+
 msgid "words.or"
 msgstr " or "
 
@@ -13709,6 +13723,9 @@ msgstr "The houses have given their aid for this already: {occasion}"
 msgid "order.refused.aid_not_yet"
 msgstr "The houses cannot be asked for this aid yet: {occasion}"
 
+msgid "order.refused.lender_empty"
+msgstr "{Lender} has no gold to lend"
+
 msgid "order.refused.manor_unheld"
 msgstr "{Manor} lies in the wildlands: no house holds it, so nobody can sell it"
 
@@ -13745,8 +13762,14 @@ msgstr "Paid"
 msgid "letter.label.plot_gold"
 msgstr "Gold paid this month"
 
+msgid "letter.marshal.row_unmanned"
+msgstr "no one left to feed · {where}{loss} · {arrived} arrived · {fee} gold cartage"
+
 msgid "letter.plot.paid_house"
 msgstr "House {house}"
+
+msgid "letter.supply.town_low_today"
+msgstr "{town} cannot feed {regiment} for another whole day."
 
 msgid "card.field.you_owe"
 msgstr "You owe it"
@@ -13808,6 +13831,9 @@ msgstr "END THE TRIBUTE"
 
 msgid "card.order.aid_ask"
 msgstr "ASK AN AID FOR {occasion}"
+
+msgid "card.order.loan_borrow_none"
+msgstr "BORROW"
 
 msgid "data.card_section.realm.label"
 msgstr "The Realm"

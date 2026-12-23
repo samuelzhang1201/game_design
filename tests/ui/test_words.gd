@@ -522,6 +522,9 @@ func test_figures_plurals_and_lists() -> void:
 		"ransom captives: treasury +2.0 (fees)")
 	assert_eq(r.call("words.days", {"n": 1}), "1 day")
 	assert_eq(r.call("words.days", {"n": 4}), "4 days")
+	assert_eq(r.call("outcome.manor.rushed", {"building": "chapel", "manor": -1, "days": 1}).get_slice(" is ", 1), "1 day nearer done")
+	assert_eq(r.call("outcome.manor.focus_turns", {"focus": "", "manor": -1, "ticks": 3}).get_slice("; ", 1), "3 months to settle in")
+	assert_eq(r.call("card.store.last", {"days": "12"}), "12 days at today's draw", "a grouped figure too")
 	assert_eq(r.call("courier.carrying", {"orders": ["Orders to march", Msg.make("courier.decree", {"law_label": "tax_rate", "value_word": "on"})]}),
 		"Orders to march · Decree: Tax rate → On")
 

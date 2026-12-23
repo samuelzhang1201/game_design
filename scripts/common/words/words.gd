@@ -56,7 +56,8 @@ extends RefCounted
 ## A placeholder written with a capital first letter ({Flow}) gets the same
 ## name with its first letter in upper case, for a sentence that opens with it;
 ## one written with _lower ({kind_lower}) gets it in lower case, for a label
-## that stands inside a sentence.
+## that stands inside a sentence. One written with _as_days or _as_months
+## ({days_as_days}) gets a number as a length of time: "1 day", "4 days".
 ## A message with a param `n` reads its key's plural form for n: the key must
 ## have one (msgid_plural in the table), or English shows the key.
 
@@ -75,6 +76,8 @@ static func text(data: DataRepository, state: GameState, m: Variant) -> String:
 	var template := String(TranslationServer.translate_plural(key, key, int(params["n"]))) \
 		if params.has("n") else String(TranslationServer.translate(key))
 	var filled := args(data, state, params)
+	if template.contains("_as_days}") or template.contains("_as_months}"):
+		__add_spans(params, filled)
 	if template.contains("_realm}"):   # a realm slot (invariant 5): the map pack's name
 		var slots := data.realm_vars()
 		for slot: String in slots:
@@ -234,6 +237,16 @@ static func each(data: DataRepository, state: GameState, ms: Array) -> PackedStr
 ## Whether `m` refuses (says something). Same as `not Msg.is_ok(m)`.
 static func refuses(m: Variant) -> bool:
 	return not Msg.is_ok(m)
+
+
+## Adds each whole number of `params` as a length of time, under its name with
+## _as_days ("1 day", "4 days") and _as_months.
+static func __add_spans(params: Dictionary, filled: Dictionary) -> void:
+	for k: Variant in params:
+		if str(params[k]).is_valid_int():
+			var n := int(str(params[k]))
+			filled["%s_as_days" % k] = String(TranslationServer.translate_plural("words.days", "words.days", n)).format({"n": n})
+			filled["%s_as_months" % k] = String(TranslationServer.translate_plural("words.months", "words.months", n)).format({"n": n})
 
 
 ## The placeholder values for `params`: every param by its own name, by its
