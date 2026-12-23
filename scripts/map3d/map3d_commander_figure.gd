@@ -64,6 +64,8 @@ static func set_tint(figure: Node, repo: DataRepository, kingdom_code: String) -
 	var overlay := table.of(TINT) as Material if table != null else null
 	var dye := overlay != null and MapPalette.color_of(repo, kingdom_code) != MapPalette.FALLBACK
 	for mesh: MeshInstance3D in Map3DUnits.meshes(figure):
+		if cloth_surface(mesh) < 0:
+			continue   # not his own mesh: the torch he carries by night (Map3DUnitFires)
 		var i := body_surface(mesh)
 		if i < 0:
 			continue
