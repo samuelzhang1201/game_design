@@ -93,6 +93,7 @@ func __prepare() -> void:
 	game_settings.graphics_asked.connect(open_graphics_page)
 	Intel.dev_all = game_settings.dev_mode()
 	Map3DDaylight.mode = game_settings.daylight()
+	Map3DFireShadows.on = game_settings.fire_shadows()
 
 ## The title, and the title's own curtain (and its wheel) takes the launch
 ## black over.
@@ -344,6 +345,8 @@ func __on_setting_changed(kind: String) -> void:
 				_fps_counter.visible = game_settings.show_fps()
 		"daylight":
 			Map3DDaylight.mode = game_settings.daylight()
+		"fire_shadows":
+			Map3DFireShadows.on = game_settings.fire_shadows()
 		"dev":
 			_apply_dev_mode()
 		"quality":

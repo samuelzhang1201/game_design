@@ -67,7 +67,8 @@ extends Node
 ##                       rows of their own: it goes on and off in turn, SWITCHES times
 ##                       each, and the row prints both medians and the middle of the
 ##                       pairs' differences. The machine drifts by more between rows
-##                       than a small layer costs.
+##                       than a small layer costs. FireShadows is the shadows of the
+##                       fires (with --hour 0).
 ##   --decree LAW        before each zoom's rows, decree LAW to a value other than
 ##                       the one decreed (LawSystem.decree, no cost charged), so a
 ##                       decree's couriers are on the road while it is priced (a
@@ -380,7 +381,7 @@ func _measure_switch(stop: String) -> void:
 	for half in SWITCHES * 2:
 		# on, off, off, on: a steady drift falls on both alike
 		var on := half % 4 in [0, 3]
-		_view.set_layer_visible(_switch, on)
+		__turn(on)
 		_set_marching()  # back to the start: every half sees the same columns pass
 		var ms := PackedFloat64Array()
 		var t_prev := 0
@@ -393,13 +394,20 @@ func _measure_switch(stop: String) -> void:
 				ms.append(float(t_now - t_prev) / 1000.0)
 			t_prev = t_now
 		halves[0 if on else 1].append(_median(ms))
-	_view.set_layer_visible(_switch, true)
+	__turn(true)
 	var costs := PackedFloat64Array()
 	for i in halves[0].size():
 		costs.append(halves[0][i] - halves[1][i])
 	print("%-24s on %6.2f ms  off %6.2f ms  %s costs %+5.2f ms (the pairs' middle half %+5.2f .. %+5.2f)" % [
 		stop + "  switch", _median(halves[0]), _median(halves[1]), _switch, _median(costs),
 		_percentile(costs, 0.25), _percentile(costs, 0.75)])
+
+
+func __turn(on: bool) -> void:
+	if _switch == "FireShadows":
+		Map3DFireShadows.on = on
+	else:
+		_view.set_layer_visible(_switch, on)
 
 
 ## --zoom: ZOOM_PASSES zooms from the farthest to the closest, then the settled poses.

@@ -297,7 +297,8 @@ put it. A run is one or the other, and its rows are labelled `[pan]` (and
 CSV can hold them all.
 **The hour** (`--hour H`). The map's sky turns with the date, so the
 bench holds it at noon; `--hour 0` prices the night, with the fires and the
-windows lit. Only `--days` lets it turn.
+windows lit, and `--hour 0 --switch FireShadows` what the fires' shadows cost of
+it. Only `--days` lets it turn.
 **Zooming** (`--zoom`). The rows above settle on a pose before they measure, so
 a hitch while the zoom crosses a level of detail is in none of them. `--zoom`
 takes the camera from the farthest zoom to the closest three times and prints
