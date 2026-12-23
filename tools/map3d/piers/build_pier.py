@@ -20,7 +20,7 @@ import sys
 import numpy as np
 
 import pier_parts as pp
-from pier_parts import DARK, GOLD, IRON, OAK, SEA, bp, hh
+from pier_parts import DARK, IRON, OAK, SEA, bp, hh
 from hand_house import block, near, of, timber
 
 NAME = "pier"
@@ -64,14 +64,8 @@ def built(at):
         for s in (-1, 1):
             pp.fender(m, 23.4, s * (HEAD + 0.1), (0, s), FOOT, 0.1)
         pp.fender(m, TIP - 0.12, 0.0, (1, 0), FOOT, 0.1)
-    pole = (28.2, 0.0)
-    timber(m, (pole[0], -0.1, 0.0), (pole[0], 6.2, 0.0), 0.36, 0.36, DARK, taper=0.75)
-    if near(2):
-        bp.lathe(m, pole[0], 0.0, [(0.3, 6.1), (0.75, 7.3)], of(8, 6, 4), IRON, smooth=False)
-        bp.lathe(m, pole[0], 0.0, [(0.55, 7.2), (0.3, 7.7)], of(7, 5, 4), GOLD, smooth=False)       # the billets in it
+    pp.beacon(m, 28.2, 0.0)
     if near(0):
-        for dx, dz in ((1.2, 0), (-1.2, 0), (0, 1.2), (0, -1.2)):
-            timber(m, (pole[0] + dx, 0.0, dz), (pole[0], 1.7, 0.0), 0.2, 0.24, DARK)
         pp.ladder(m, 26.2, HEAD - 0.6, (0.28, 0.96), SEA - 0.4)
     # the crane and what it has landed
     pp.treadwheel_crane(m, -90.0 + 26.0, (7.2, 0.0, -0.4))

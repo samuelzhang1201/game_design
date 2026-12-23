@@ -273,18 +273,18 @@
   "tris": 2938
  },
  "pier_cliff": {
-  "footing_m": 9.524,
-  "footprint_m": 140.0,
-  "height_m": 62.356,
-  "source": "tripo",
-  "tris": 11715
+  "footing_m": 9.533,
+  "footprint_m": 140.2,
+  "height_m": 62.36,
+  "source": "tools/map3d/piers",
+  "tris": 11701
  },
  "pier_stair": {
-  "footing_m": 7.139,
-  "footprint_m": 60.0,
-  "height_m": 32.762,
-  "source": "tripo",
-  "tris": 5977
+  "footing_m": 7.157,
+  "footprint_m": 59.75,
+  "height_m": 32.76,
+  "source": "tools/map3d/piers",
+  "tris": 5372
  },
  "potter": {
   "footing_m": 18.0,

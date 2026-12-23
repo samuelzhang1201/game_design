@@ -8,7 +8,7 @@ y 0 is the DECK, which the game seats `map3d_pier_deck_m` over the sea: the wate
     `rock`, which carry a colour of their own; `surface` lays them all on the merchants' atlas;
   * `trestle`: one bent of piles with its cap and its braces; `deck`: its boards, one by one;
   * `quay_wall`: a wall of coursed stone round an outline, battered, under a coping;
-  * `bollard`, `ladder`, `fender`, `steps`;
+  * `bollard`, `ladder`, `fender`, `beacon`;
   * `treadwheel_crane`: a fixed crane with one wheel, turned about its own middle;
   * `barrel`, `crate`, `sacks`, `coil`: what waits on a quay.
 
@@ -66,7 +66,7 @@ class Yard:
                 parts.append(self.__coloured(hh.lay(self.wood.out[s], bp.TILE_M[s], rect, px, grain=s != IRON), (1.0, 1.0, 1.0), True))
         if self.stone.out[STONE]["p"]:
             rect, px, repeat = hh.MERCHANTS["stone"]
-            parts.append(self.__coloured(hh.lay(self.stone.out[STONE], bp.TILE_M[STONE], rect, px, repeat), warm, True))
+            parts.append(self.__coloured(hh.lay(self.stone.out[STONE], bp.TILE_M[STONE], rect, px, repeat if near(2) else None), warm, True))      # from very far a wall is one picture, uncut
         return hh.join(*parts)
 
     def __coloured(self, o, rgb, wet):
@@ -228,6 +228,17 @@ def coil(m, x, z, y=0.0, r=0.62):
         own = bp.Mason()
         bp.lathe(own, x, z, [(r, y), (r * 0.9, y + 0.4), (r * 0.42, y + 0.42), (r * 0.4, y + 0.1)], 8, OAK)
         merge(m, shown(own, lambda n: n[1] < -0.9))
+
+
+def beacon(m, x, z):
+    """An iron fire basket on a post, for ships to steer by."""
+    timber(m, (x, -0.1, z), (x, 6.2, z), 0.36, 0.36, DARK, taper=0.75)
+    if near(2):
+        bp.lathe(m, x, z, [(0.3, 6.1), (0.75, 7.3)], of(8, 6, 4), IRON, smooth=False)
+        bp.lathe(m, x, z, [(0.55, 7.2), (0.3, 7.7)], of(7, 5, 4), GOLD, smooth=False)       # the billets in it
+    if near(0):
+        for dx, dz in ((1.2, 0), (-1.2, 0), (0, 1.2), (0, -1.2)):
+            timber(m, (x + dx, 0.0, z + dz), (x, 1.7, z), 0.2, 0.24, DARK)
 
 
 def treadwheel_crane(m, turn, at, jib=(9.0, 13.17), wheel_r=2.95):
