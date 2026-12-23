@@ -323,3 +323,5 @@ func test_a_distant_battles_result_opens_from_its_letter() -> void:
 	assert_true(r.battles.report_panel.get_node("%Scroll").visible, "and the account unfolded")
 	r.battles.report_panel.get_node("%Close").pressed.emit()
 	assert_true(_flown(r), "its letter lies on the desk already")
+	r.battles.open_reports()
+	assert_eq(r.battles.report_panel.get_node("%Report").selected, 1, "the menu of them all opens on the last")

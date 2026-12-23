@@ -59,7 +59,8 @@ func close() -> void:
 ## The results in `view` (the kernel's battle view), battle `only` alone or, without one, a
 ## menu of them all.
 func show_view(view: Dictionary, only := -1) -> void:
-	if not visible or only != __battle:
+	var opened := not visible or only != __battle
+	if opened:
 		%Account.button_pressed = false
 	_handed = view
 	__battle = only
@@ -67,7 +68,7 @@ func show_view(view: Dictionary, only := -1) -> void:
 	view = Words.worded(session.kernel.data, session.kernel.state, view)
 	_reports = view.get("detailed_reports", []).filter(func(report: Dictionary) -> bool:
 		return only < 0 or int(report["battle_id"]) == only)
-	var previous: int = %Report.selected
+	var previous: int = -1 if opened else %Report.selected
 	%Report.clear()
 	for report: Dictionary in _reports:
 		%Report.add_item(Words.say(session.kernel.data, session.kernel.state, "ui.report.item", {"place": report.get("place", ""), "day": _number(report.get("end_day"))}))
@@ -128,7 +129,7 @@ func _selected(index: int) -> void:
 ## Who holds the field, when it was fought, and the table.
 func __fill_result() -> void:
 	%Title.text = Words.say(session.kernel.data, session.kernel.state, "ui.report.battle_at", {"place": _report.get("place", "")})
-	%Verdict.text = Words.say(session.kernel.data, session.kernel.state, "ui.report.field." + __holder())
+	%Verdict.text = Words.say(session.kernel.data, session.kernel.state, __verdict())
 	%When.text = "" if not _report.has("end_day") else Words.say(session.kernel.data, session.kernel.state, "ui.report.when", {
 		"days": int(_report.get("duration_days", 1)), "from": Calendar.date_of_day(int(_report["start_day"])), "to": Calendar.date_of_day(int(_report["end_day"]))})
 	%When.visible = %When.text != ""
@@ -146,13 +147,13 @@ func __figure(value: Variant) -> String:
 	return _number(value)
 
 
-## Whose the field is: "own", "foe" or "none".
-func __holder() -> String:
+## The line that says whose the field is.
+func __verdict() -> String:
 	var winner := String((_report.get("outcome", {}) as Dictionary).get("winner", ""))
 	var ours: Array = _report.get("participants", [])
 	if winner == "" or ours.is_empty():
-		return "none"
-	return "own" if String(ours[0]["side"]) == winner else "foe"
+		return "ui.report.field.none"
+	return "ui.report.field.own" if String(ours[0]["side"]) == winner else "ui.report.field.foe"
 
 
 func _unit(code: String) -> String:
