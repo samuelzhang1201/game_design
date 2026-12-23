@@ -218,7 +218,7 @@ func test_a_decree_is_one_news_line_at_send() -> void:
 	var r: GameRoot = await _court()
 	var screen := await _open(r)
 	var said: Array = []
-	var hear := func(t: String) -> void: said.append(t)
+	var hear := func(m: Dictionary) -> void: said.append(Words.text(session.kernel.data, session.kernel.state, m))
 	session.news_published.connect(hear)
 	var row := screen.row("tax_rate")
 	var v := _other_tax()

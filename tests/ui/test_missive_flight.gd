@@ -243,9 +243,10 @@ func test_the_news_bar_says_the_stewards_report_is_in() -> void:
 	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveWriter.monthly(session.kernel.data, st, 3)))
 	watch_signals(session)
 	r.reports.on_new_missives([id])
-	var title := Words.text(session.kernel.data, session.kernel.state, MissiveLog.find(session.kernel.state, id)["title"])
-	assert_signal_emitted_with_parameters(session, "news_published",
-		["The steward's report for %s is in." % title.get_slice(" — ", 1)])
+	var title: Dictionary = MissiveLog.find(session.kernel.state, id)["title"]
+	var said: Dictionary = get_signal_parameters(session, "news_published")[0]
+	assert_eq(Words.text(session.kernel.data, session.kernel.state, said),
+		"The steward's report for %s is in." % Words.text(session.kernel.data, session.kernel.state, title).get_slice(" — ", 1))
 
 
 ## A battle's result as the king holds it, and its letter of `kind`; the letter's id.

@@ -162,7 +162,7 @@ func _land_near(from: Vector2) -> Vector2:
 func _news(of: Object) -> Array:
 	var out: Array = []
 	for i in get_signal_emit_count(of, "news_published"):
-		out.append(String(get_signal_parameters(of, "news_published", i)[0]))
+		out.append(Words.text(session.kernel.data, session.kernel.state, get_signal_parameters(of, "news_published", i)[0]))
 	return out
 
 

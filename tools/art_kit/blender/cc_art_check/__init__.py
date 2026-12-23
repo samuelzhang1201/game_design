@@ -14,7 +14,7 @@ Each house and regiment is a SCENE in the game (scenes/models/...) inheriting
 the .glb: it finds the mesh by its node name, hangs its materials on the
 surfaces in order and points at the textures Godot extracts, named after the
 glTF images. So the export writes the names the shipped model has (specs.json
-"object" / "rig" / "mesh" / "images", from tools/art_kit/glb_names.py) and
+"object" / "rig" / "meshes" / "images", from tools/art_kit/glb_names.py) and
 reads the written file back to check them: a delivery then overwrites the
 .glb as it is. The artist's own names are never touched.
 
@@ -25,7 +25,7 @@ of the repository. Built into a zip by tools/art_kit/build_kit.py.
 bl_info = {
     "name": "Beyond the King's Words · 美术自检",
     "author": "Beyond the King's Words",
-    "version": (1, 2, 0),
+    "version": (1, 3, 0),
     "blender": (4, 2, 0),
     "location": "3D 视图 › 侧栏（N）› 王冠与议会",
     "description": "检查并导出《王冠与议会》的房屋和兵种模型",
@@ -91,7 +91,7 @@ def _house_spec(props):
     if props.house_type != NEW:
         return t, SPECS["houses"][t]
     return t, {"role": "house", "footprint_m": props.new_footprint, "tris": props.new_tris,
-               "atlas_px": 2048, "materials": ["hh_roof_" + t, "hh_wall_" + t], "hd": False,
+               "atlas_px": 2048, "materials": ["hh_roof_" + t, "hh_wall_" + t],
                "object": t + "_export", "images": [t + "_atlas"]}
 
 
@@ -143,10 +143,10 @@ def _upstream_images(sock):
     return found
 
 
-def _unit_image_roles(mats, want):
-    """{image: wanted name} for a regiment's material: the colour texture,
-    the normal map and the metallic / roughness texture, found by what they
-    feed. Returns (pairs, problems)."""
+def _image_roles(mats, want):
+    """{image: wanted name} for the materials: the colour texture, the normal
+    map and the metallic / roughness texture, found by what they feed; a role
+    `want` has no name for is left out. Returns (pairs, problems)."""
     pairs, problems = {}, []
     for m in mats:
         p = _principled(m)
@@ -173,14 +173,13 @@ def _unit_image_roles(mats, want):
 
 
 def _rename(items):
-    """Give each datablock in {block: name} its name for the export; returns
+    """Give each object in {object: name} its name for the export; returns
     what restores every name, the artist's and any it had to move aside."""
     undo = []
     for block, name in items.items():
         if block.name == name:
             continue
-        coll = bpy.data.images if isinstance(block, bpy.types.Image) else bpy.data.objects
-        other = coll.get(name)
+        other = bpy.data.objects.get(name)
         if other is not None and other is not block:
             undo.append((other, other.name))
             other.name = name + "__src"
@@ -192,6 +191,32 @@ def _rename(items):
 def _restore(undo):
     for block, name in reversed(undo):
         block.name = name
+
+
+def _name_images(path, want):
+    """Name the pictures in the written file by what they are for, {role:
+    name} as in _image_roles. The exporter calls a picture after the file it
+    was loaded from, whatever its name is in Blender."""
+    with open(path, "rb") as f:
+        blob = f.read()
+    size = struct.unpack_from("<I", blob, 12)[0]
+    gltf = json.loads(blob[20:20 + size])
+    named = {}
+    for m in gltf.get("materials", []):
+        pbr = m.get("pbrMetallicRoughness", {})
+        for role, tex in (("base", pbr.get("baseColorTexture")), ("normal", m.get("normalTexture")),
+                          ("mr", pbr.get("metallicRoughnessTexture"))):
+            if tex and want.get(role):
+                # a second picture of one role keeps its own name, and _verify tells of it
+                named.setdefault(want[role], gltf["images"][gltf["textures"][tex["index"]]["source"]])
+    for name, image in named.items():
+        image["name"] = name
+    text = json.dumps(gltf, ensure_ascii=False, separators=(",", ":")).encode()
+    text += b" " * (-len(text) % 4)
+    rest = blob[20 + size:]
+    with open(path, "wb") as f:
+        f.write(struct.pack("<4sII", b"glTF", 2, 20 + len(text) + len(rest)))
+        f.write(struct.pack("<I4s", len(text), b"JSON") + text + rest)
 
 
 def _glb_names(path):
@@ -220,7 +245,7 @@ def _verify(path, roots, meshes, images):
                      "%s名不对：游戏要 %s，文件里是 %s" % (label, "、".join(want), "、".join(have) or "没有")))
     extra = [i for i in got["images"] if i not in images]
     if extra:
-        rows.append((WARN, "多出来的贴图 %s：游戏场景不会用它，交付时在说明里写一句" % "、".join(extra)))
+        rows.append((WARN, "多出来的贴图 %s：游戏场景不会用它" % "、".join(extra)))
     if any(lvl == ERR for lvl, _ in rows):
         bad = path[:-4] + "_名字不对.glb"
         if os.path.exists(bad):
@@ -309,7 +334,8 @@ def _stride(arm, act):
     """Metres of ground one loop carries the piece (data/screens/map3d/army_art.csv stride_m):
     how fast a planted foot slides back, times the loop's length — the same
     measure as tools/units3d/infantry_blueprint/export.py."""
-    feet = _clip_bones(arm, ("foot",)) or _clip_bones(arm, ("fore_hoof", "hind_hoof", "hoof"))
+    # a rider has feet too, and they stand in the stirrups
+    feet = [b for b in arm.pose.bones if "hoof" in b.name.lower()] or _clip_bones(arm, ("foot",))
     if not feet:
         return 0.0
     sc = bpy.context.scene
@@ -336,6 +362,97 @@ def _stride(arm, act):
 
 # ------------------------------------------------------------------ checks
 
+def _window(t):
+    return "hh_window_" + t      # the buildings' acceptance standard, H1
+
+
+def _house_materials(props, t, spec, names):
+    """The materials in the order the game's scene hangs them: the shipped
+    house's, a tile roof for a slate one if need be, then the windows'."""
+    want = spec["materials"]
+    window = _window(t)
+    base = names[:-1] if names and names[-1] == window else names
+    swaps = {"hh_roof_" + t, "hh_slate_" + t}
+    ok = len(base) == len(want) and all(n == w or {n, w} == swaps for n, w in zip(base, want))
+    if not ok:
+        return [(ERR, "材质必须按这个顺序：%s%s；现在是 %s" % (
+            "、".join("%d. %s" % (i + 1, w) for i, w in enumerate(want)),
+            "，窗户 %s 放在最后" % window, "、".join(names) or "没有材质"))]
+    out = [(OK if len(names) <= SPECS["materials_max"] else ERR,
+            "材质 %s（%d 个，最多 %d 个）" % ("、".join(names), len(names), SPECS["materials_max"]))]
+    if props.house_type != NEW and base != want:
+        out.append((WARN, "游戏现用的 %s 屋顶是 %s，你用了 %s：换屋顶种类请先和开发确认" % (t, want[0], base[0])))
+    if window in names:
+        out.append((LOOK, "目视确认：%s 只有玻璃，每格完整、四边封口、略微凹进墙里，不含窗棂和门" % window))
+        out.append((LOOK, "目视确认：每扇窗的顶点色红色是 0–1 的一个数，整扇相同、与相邻的窗不同"))
+        if spec["role"] == "barn":
+            out.append((WARN, "谷仓和棚子夜里没有窗光，不该有 %s" % window))
+        if props.house_type != NEW:
+            out.append((INFO, "窗户是新加的材质：交付时写一句，开发要在游戏场景里给它接上材质"))
+    elif spec["role"] in ("house", "landmark") and not any(n.startswith("hh_glass_") for n in names):
+        out.append((WARN, "没有窗户材质 %s：验收标准 H1 要求窗户单独一个材质，放在最后" % window))
+    return out
+
+
+def _house_image_names(spec):
+    """The names the export gives a house's pictures, by role."""
+    base = spec["images"][0]
+    return {"base": base, "normal": base + "_n"}
+
+
+def _house_images(spec, mats):
+    """One atlas for every surface, and one normal map laid out as it is."""
+    imgs = _images(mats)
+    if not spec["images"]:
+        return [(WARN if imgs else OK, "这栋的贴图在游戏场景里，模型不带贴图%s" % (
+            "：现在带了 %d 张，不会用到" % len(imgs) if imgs else ""))]
+    want = _house_image_names(spec)
+    pairs, problems = _image_roles(mats, want)
+    out = [(ERR, p) for p in problems]
+    base = [i for i in imgs if pairs.get(i) == want["base"]]
+    normal = [i for i in imgs if pairs.get(i) == want["normal"]]
+    px = spec["atlas_px"]
+    if len(base) == 1:
+        w, h = base[0].size
+        out.append((OK if (w, h) == (px, px) else WARN, "颜色贴图 %d×%d（要求 %d×%d）" % (w, h, px, px)))
+    else:
+        out.append((ERR, "所有材质必须共用一张颜色贴图，接在 Base Color 上；现在有 %d 张" % len(base)))
+    if not normal:
+        out.append((WARN, "没有法线贴图：验收标准 C4 要求有一张，经 Normal Map 节点接在 Normal 上"))
+    elif len(normal) > 1:
+        out.append((ERR, "所有材质必须共用一张法线贴图；现在有 %d 张" % len(normal)))
+    else:
+        out.append((OK if tuple(normal[0].size) == (px, px) else WARN,
+                    "法线贴图 %d×%d（要求 %d×%d）" % (*normal[0].size, px, px)))
+        out += _normal_rows(mats, normal[0])
+    bare = [m.name for m in mats if m and normal and not _feeds(m, "Normal", normal[0])
+            and not m.name.startswith("hh_window_")]
+    if bare:
+        out.append((WARN, "这些材质没有接法线贴图：%s" % "、".join(bare)))
+    other = [i.name for i in imgs if i not in pairs]
+    if other:
+        out.append((WARN, "游戏不会用这些贴图，请从材质里删掉：%s" % "、".join(other)))
+    return out
+
+
+def _feeds(m, name, img):
+    p = _principled(m)
+    sock = p.inputs.get(name) if p else None
+    return sock is not None and img in _upstream_images(sock)
+
+
+def _normal_rows(mats, img):
+    """What makes a good normal map export wrong: read as a colour, or wired without its node."""
+    out = []
+    if not img.colorspace_settings.is_data:
+        out.append((ERR, "法线贴图 %s 的颜色空间要设为 Non-Color（现在是 %s）" % (img.name, img.colorspace_settings.name)))
+    for m in mats:
+        if m and _feeds(m, "Normal", img) and not any(n.type == "NORMAL_MAP" for n in m.node_tree.nodes):
+            out.append((ERR, "材质 %s 的法线贴图要经过 Normal Map 节点再接到 Normal" % m.name))
+    out.append((LOOK, "目视确认：法线贴图是 OpenGL 方向（绿色朝上），侧光下砌缝、针脚是凹进去的"))
+    return out
+
+
 def check_house(props):
     t, spec = _house_spec(props)
     out = []
@@ -354,40 +471,13 @@ def check_house(props):
 
     mats = [s.material for s in ob.material_slots]
     names = [m.name if m else "（空）" for m in mats]
-    want = spec["materials"]
-    if spec.get("hd"):
-        ok = names == want
-    else:
-        ok = (len(names) == 2 and names[1] == want[1]
-              and names[0] in ("hh_roof_" + t, "hh_slate_" + t))
-    out.append((OK if ok else ERR, "材质 %s" % "、".join(names) if ok else
-                "材质必须正好是：1. %s（或 hh_slate_%s，石板顶不换色）2. %s；现在是 %s"
-                % (want[0], t, want[-1], "、".join(names) or "没有材质")))
-    if ok and not spec.get("hd") and props.house_type != NEW and names[0] != want[0]:
-        out.append((WARN, "尺寸表里 %s 的屋顶是 %s，你用了 %s：换屋顶种类请先和开发确认"
-                    % (t, want[0], names[0])))
+    out += _house_materials(props, t, spec, names)
     used = {p.material_index for p in ob.data.polygons}
-    if ok and len(used) < len(names):
-        out.append((ERR, "有材质没有分到任何面：屋顶和墙都要有面"))
-
-    imgs = _images(mats)
-    if spec.get("hd"):
-        out.append((OK if imgs else ERR, "贴图 %d 张" % len(imgs)))
-    elif len(imgs) != 1:
-        out.append((ERR, "屋顶和墙必须共用一张贴图；现在有 %d 张" % len(imgs)))
-    else:
-        w, h = imgs[0].size
-        px = spec["atlas_px"]
-        out.append((OK if (w, h) == (px, px) else WARN, "贴图 %d×%d（要求 %d×%d）" % (w, h, px, px)))
-    if spec.get("hd"):
-        have = sorted(os.path.splitext(i.name)[0] for i in imgs)
-        if have != sorted(spec["images"]):
-            out.append((WARN, "游戏里这栋的贴图叫 %s，你的是 %s：图像名要和游戏里一致（改 Blender 里图像的名字）"
-                        % ("、".join(spec["images"]), "、".join(have) or "没有")))
-        out.append((INFO, "导出时物体命名为 %s（游戏场景按这个名字找）" % spec["object"]))
-    else:
-        out.append((INFO, "导出时物体命名为 %s、贴图命名为 %s（游戏场景按这些名字找，自动处理）"
-                    % (spec["object"], spec["images"][0])))
+    if names and len(used) < len(names):
+        out.append((ERR, "有材质没有分到任何面：%s" % "、".join(n for i, n in enumerate(names) if i not in used)))
+    out += _house_images(spec, mats)
+    out.append((INFO, "导出时物体命名为 %s%s（游戏场景按这些名字找，自动处理）" % (
+        spec["object"], "、贴图命名为 " + "、".join(_house_image_names(spec).values()) if spec["images"] else "")))
 
     bm = _world_mesh(ob)
     zs = [v.co.z for v in bm.verts]
@@ -404,20 +494,38 @@ def check_house(props):
     info = {"scale": s, "height_m": height, "footing_m": footing, "tris": tris}
     out.append((INFO, "导出时缩放 ×%.3f 到占地 %.1f m：高 %.1f m" % (s, spec["footprint_m"], height)))
     need = SPECS["footing_m"] - 0.5
-    out.append((OK if footing >= need else ERR,
-                "地基深 %.1f m（要求墙脚往下 %.0f m）" % (footing, SPECS["footing_m"])))
+    if spec["role"] == "pier":      # it stands on its own piles, in the water
+        out.append((INFO, "水面以下 %.1f m" % footing))
+    else:
+        out.append((OK if footing >= need else ERR,
+                    "地基深 %.1f m（要求墙脚往下 %.0f m）" % (footing, SPECS["footing_m"])))
     hole, flipped = _census(bm, s)
     bm.free()
     out.append((OK if hole < SPECS["hole_max_m"] else ERR,
                 "最大的洞 %.2f m（要求小于 %.1f m）" % (hole, SPECS["hole_max_m"])))
+    if SPECS["gap_max_m"] < hole < SPECS["hole_max_m"]:
+        out.append((WARN, "有 %.1f cm 的裂口：验收标准 G1 只放行 %.0f cm，请补上，或确认它在看不见的地方" % (
+            hole * 100, SPECS["gap_max_m"] * 100)))
     out.append((OK if flipped == 0 else ERR, "反面 %d 个（要求 0）" % flipped))
-    if not ob.data.color_attributes and not spec.get("hd"):
+    if not ob.data.color_attributes and spec["role"] != "pier":
         out.append((WARN, "没有顶点色：墙脚往上约 2.6 m 要用顶点色画出变暗的污渍"))
     out += [(LOOK, "目视确认：正门朝 -Y（前视图看到的是正门）"),
             (LOOK, "目视确认：没有底座、地板、草盘、旗帜、灌木、小人"),
-            (LOOK, "目视确认：屋顶是暖色陶瓦（石板只给教堂），没有茅草、没有深棕瓦"),
+            (LOOK, "目视确认：屋顶种类与尺寸表一致，没有茅草、没有深棕瓦"),
             (LOOK, "目视确认：石头和木头边角不死直，墙脚有做旧")]
     return out, info
+
+
+def _turned_bones(arm, spec):
+    """The bones whose own axes point away from the template's: the game's
+    clips, laid on such a skeleton, turn those limbs the wrong way."""
+    mine = {b.name: (arm.matrix_world @ b.matrix_local).to_3x3().col[2] for b in arm.data.bones}
+    out = []
+    for b in spec["bones"]:
+        rest = bpy.types.Bone.MatrixFromAxisRoll(Vector(b["tail"]) - Vector(b["head"]), b["roll"])
+        if b["name"] in mine and rest.col[2].dot(mine[b["name"]]) < 0:
+            out.append(b["name"])
+    return out
 
 
 def check_unit(props):
@@ -442,22 +550,36 @@ def check_unit(props):
 
     tris = sum(_tris(o) for o in meshes)
     out.append((OK if tris <= spec["tris"] else ERR, "面数 %d / 上限 %d" % (tris, spec["tris"])))
-    if len(meshes) > 1:
-        out.append((WARN, "有 %d 个网格物体：游戏场景只认一个（%s），多出来的要开发另接；最好全选后 Ctrl+J 合并"
-                    % (len(meshes), spec["mesh"])))
+    want = spec["meshes"]
+    if len(want) == 1:
+        out.append((OK if len(meshes) == 1 else ERR, "一个网格物体" if len(meshes) == 1 else
+                    "游戏场景只认一个网格物体；现在有 %d 个（全选后 Ctrl+J 合并）" % len(meshes)))
+    else:
+        have = sorted(o.name for o in meshes)
+        out.append((OK if have == sorted(want) else ERR, "网格物体 %s" % "、".join(want) if have == sorted(want) else
+                    "网格物体必须正好是 %s；现在是 %s" % ("、".join(want), "、".join(have))))
 
     names = [b.name for b in arm.data.bones]
     out.append((OK if any(n.lower() == "head" for n in names) else ERR,
                 "有 head 骨骼（游戏把人数牌挂在它上方）" if any(n.lower() == "head" for n in names)
                 else "缺少名叫 head 的骨骼：游戏要把人数牌挂在它上方"))
+    out.append((OK if len(names) <= spec["bones_max"] else ERR,
+                "骨骼 %d 根 / 上限 %d" % (len(names), spec["bones_max"])))
     want = [b["name"] for b in spec["bones"]]
+    sockets = [n for n in want if n.startswith("cc_weapon") and n not in names]
+    if sockets:
+        out.append((ERR, "缺少武器插槽骨骼 %s" % "、".join(sockets)))
     missing = [n for n in want if n not in names]
     extra = [n for n in names if n not in want]
     if missing or extra:
         out.append((WARN, "骨架和模板不一致：缺 %s；多 %s（改骨骼名请先和开发确认）"
                     % ("、".join(missing[:8]) or "无", "、".join(extra[:8]) or "无")))
     else:
-        out.append((OK, "骨架与模板一致（%d 根）" % len(names)))
+        out.append((OK, "骨骼名与模板一致（%d 根）" % len(names)))
+    turned = _turned_bones(arm, spec)
+    if turned:
+        out.append((WARN, "%d 根骨骼的朝向（roll）和模板相反，例如 %s：游戏现有的动作搬不过来。1.2 及更早的插件建的模板都是这样，"
+                    "请用新模板重新绑定" % (len(turned), "、".join(turned[:4]))))
 
     fps = bpy.context.scene.render.fps
     out.append((OK if fps == SPECS["fps"] else ERR, "帧率 %d fps（要求 %d）" % (fps, SPECS["fps"])))
@@ -470,9 +592,12 @@ def check_unit(props):
         f0, f1 = a.frame_range
         out.append((OK if int(f0) == 0 else ERR, "动作 %s：第 %d–%d 帧%s" % (
             clip, f0, f1, "" if int(f0) == 0 else "（必须从第 0 帧开始）")))
-    for clip in spec["optional"]:
-        if clip in acts:
-            out.append((INFO, "可选动作 %s 也会导出" % clip))
+    spare = [c for c in spec["optional"] if c in acts]
+    if spare:
+        out.append((INFO, "可选动作也会导出：%s" % "、".join(spare)))
+    left = [n for n in acts if n not in spec["clips"] + spec["optional"]]
+    if left:
+        out.append((WARN, "这些动作不在游戏的清单里，不会导出：%s（要加新动作请先和开发说）" % "、".join(left)))
 
     unbound, crowded = 0, 0
     bone_names = set(names)
@@ -493,30 +618,29 @@ def check_unit(props):
     info["height_m"] = top - low
     out.append((INFO, "静止姿势总高 %.2f m（游戏现用的 %s 是 %.2f m）"
                 % (top - low, code, spec["shipped_height_m"])))
-    weapon = spec.get("weapon")
-    if weapon and weapon in arm.data.bones:
-        b = arm.data.bones[weapon]
-        d = (arm.matrix_world.to_3x3() @ (b.tail_local - b.head_local)).normalized()
-        tilt = math.degrees(math.acos(min(1.0, abs(d.z))))
-        out.append((OK if tilt <= 20 else WARN, "%s 在静止姿势里%s（偏 %.0f°）" % (
-            weapon, "竖直" if tilt <= 20 else "不竖直：游戏按静止姿势量大小，会把整个兵种算得很宽", tilt)))
-
     mats = []
     for o in meshes:
         mats += [s.material for s in o.material_slots if s.material and s.material not in mats]
-    out.append((OK if len(mats) == 1 else ERR, "一个材质（%s）" % mats[0].name if len(mats) == 1 else
-                "必须只有一个材质；现在有 %d 个" % len(mats)))
-    pairs, problems = _unit_image_roles(mats, spec["images"])
+    n = len(spec["materials"])
+    out.append((OK if len(mats) == n else ERR, "材质 %d 个（%s）" % (n, "、".join(m.name for m in mats)) if len(mats) == n else
+                "必须正好有 %d 个材质（游戏现用的是 %s）；现在有 %d 个" % (n, "、".join(spec["materials"]), len(mats))))
+    pairs, problems = _image_roles(mats, spec["images"])
     out += [(ERR, p) for p in problems]
-    if not any(v == spec["images"]["base"] for v in pairs.values()):
-        out.append((ERR, "找不到接在 Base Color 上的颜色贴图"))
+    for role, what in (("base", "Base Color 上的颜色贴图"), ("normal", "Normal 上的法线贴图"),
+                       ("mr", "Metallic / Roughness 上的金属度粗糙度贴图")):
+        if spec["images"][role] and spec["images"][role] not in pairs.values():
+            out.append((ERR, "找不到接在 %s" % what))
+    for img, name in pairs.items():
+        if name == spec["images"]["normal"]:
+            out += _normal_rows(mats, img)
     out.append((INFO, "导出时骨架命名为 %s、网格 %s、贴图 %s（游戏场景按这些名字找，自动处理）" % (
-        spec["rig"], spec["mesh"], "、".join(v for v in spec["images"].values() if v))))
+        spec["rig"], "、".join(spec["meshes"]), "、".join(v for v in spec["images"].values() if v))))
     imgs = _images(mats)
-    px = SPECS["unit_atlas_px"]
-    big = [i for i in imgs if tuple(i.size) != (px, px)]
-    out.append((OK if imgs and not big else WARN, "贴图都是 %d×%d" % (px, px) if imgs and not big else
-                "贴图应为 %d×%d：%s" % (px, px, "、".join("%s %d×%d" % (i.name, *i.size) for i in big) or "没有贴图")))
+    px = spec["atlas_px"]
+    bad = [i for i in imgs if any(s > px or s & (s - 1) for s in i.size)]
+    out.append((OK if imgs and not bad else ERR, "贴图边长不超过 %d" % px if imgs and not bad else
+                "贴图边长必须是 2 的幂、不超过 %d：%s" % (
+                    px, "、".join("%s %d×%d" % (i.name, *i.size) for i in bad) or "没有贴图")))
     for m in mats:
         p = _principled(m)
         if not p:
@@ -527,14 +651,15 @@ def check_unit(props):
                 continue
             zh = "金属度" if key == "Metallic" else "粗糙度"
             if sock.is_linked:
-                out.append((LOOK, "目视确认：%s由贴图控制，%s %.2f" % (zh, "不低于" if lo else "不超过", limit)))
+                out.append((LOOK, "目视确认：%s由贴图控制，%s" % (zh, "板甲 0.30–0.55、链甲 0.55–0.75、布 0.80–0.95"
+                                                         if lo else "钢 0.35–0.50，布、皮、木、皮肤都是 0")))
             else:
                 v = sock.default_value
                 good = v >= limit if lo else v <= limit
                 out.append((OK if good else ERR, "%s %.2f（要求%s %.2f）" % (zh, v, "不低于" if lo else "不超过", limit)))
     out += [(LOOK, "目视确认：面朝 +Y（从 -Y 方向的前视图看到的是背面）"),
             (LOOK, "目视确认：没有底座"),
-            (LOOK, "目视确认：行军原地走、脚尖朝前不外八字；长矛扛在肩上"),
+            (LOOK, "目视确认：行军原地走、脚尖朝前不外八字；武器握在手里，不穿过身体"),
             (LOOK, "目视确认：关节处甲片不撕裂，手腕不拧")]
     return out, info
 
@@ -581,8 +706,8 @@ def export_house(props, info, report):
     held = _free_name(obj)
     exp = bpy.data.objects.new(obj, me)
     bpy.context.scene.collection.objects.link(exp)
-    imgs = _images([s.material for s in ob.material_slots])
-    undo = [] if spec.get("hd") or len(imgs) != 1 else _rename({imgs[0]: spec["images"][0]})
+    mats = [s.material for s in ob.material_slots]
+    pairs = _image_roles(mats, _house_image_names(spec))[0] if spec["images"] else {}
     try:
         bpy.ops.object.select_all(action="DESELECT")
         exp.select_set(True)
@@ -591,19 +716,21 @@ def export_house(props, info, report):
         path = os.path.join(d, t + ".glb")
         bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True,
                                   use_active_scene=True,
-                                  export_image_format="JPEG", export_jpeg_quality=88, export_yup=True,
+                                  export_image_format="JPEG", export_yup=True,
+                                  export_jpeg_quality=92 if len(pairs) > 1 else 88,
                                   export_apply=True, export_cameras=False, export_lights=False,
                                   export_vertex_color="ACTIVE")
         w, dpt = (hi.x - lo.x) * s, (hi.y - lo.y) * s
         report += "\n导出：%s\n尺寸 宽 %.2f m × 深 %.2f m × 高 %.2f m，地基 %.2f m，%d 面\n" % (
             path, w, dpt, info["height_m"], info["footing_m"], info["tris"])
     finally:
-        _restore(undo)
         bpy.data.objects.remove(exp)
         bpy.data.meshes.remove(me)
         if held is not None:
             held.name = obj
-    path, rows = _verify(path, [obj], [obj], spec["images"])
+    if spec["images"]:
+        _name_images(path, _house_image_names(spec))
+    path, rows = _verify(path, [obj], [obj], sorted(set(pairs.values())))
     report += "\n导出文件里的名字：\n" + _rows_text(rows)
     return path, report, not any(lvl == ERR for lvl, _ in rows)
 
@@ -635,12 +762,7 @@ def export_unit(props, report):
     renamed = [(o, o.name) for o in [arm] + meshes]
     for o, n in renamed:
         o.name = n + "__src"
-    mats = []
-    for o in meshes:
-        mats += [s.material for s in o.material_slots if s.material and s.material not in mats]
-    pairs, _problems = _unit_image_roles(mats, spec["images"])
-    undo = _rename(pairs)
-    copies = []
+    undo, copies = [], []
     try:
         arm2 = arm.copy()
         undo += _rename({arm2: spec["rig"]})
@@ -661,7 +783,7 @@ def export_unit(props, report):
             tr.mute = True
         for o, (_src, n) in zip(meshes, renamed[1:]):
             m2 = o.copy()
-            undo += _rename({m2: spec["mesh"] if len(meshes) == 1 else n})
+            undo += _rename({m2: spec["meshes"][0] if len(spec["meshes"]) == 1 else n})
             sc.collection.objects.link(m2)
             copies.append(m2)
             if m2.parent == arm:
@@ -686,9 +808,12 @@ def export_unit(props, report):
             bpy.data.objects.remove(o)
         for o, n in renamed:
             o.name = n
-    report += "\n导出：%s\n动作：%s\n%s 一个循环走 %.3f m（填进 data/screens/map3d/army_art.csv 的 stride_m）\n" % (
-        path, "、".join(a.name for a in acts), walk.name if walk else "行军", stride)
-    path, rows = _verify(path, [spec["rig"]], [spec["mesh"]], [v for v in spec["images"].values() if v])
+    report += "\n导出：%s\n动作：%s\n%s 一个循环走 %.3f m（%s）\n" % (
+        path, "、".join(a.name for a in acts), walk.name if walk else "行军", stride,
+        "只是人的脚步；炮组的步幅按车轮算，由开发量" if code == "artillery" else
+        "填进 data/screens/map3d/ 的 army_art.csv 或 courier_art.csv 的 stride_m")
+    _name_images(path, spec["images"])
+    path, rows = _verify(path, [spec["rig"]], spec["meshes"], [v for v in spec["images"].values() if v])
     report += "\n导出文件里的名字：\n" + _rows_text(rows)
     return path, report, not any(lvl == ERR for lvl, _ in rows)
 
@@ -758,10 +883,11 @@ def template_house(props):
     arrow.rotation_euler = (math.radians(90), 0, 0)    # its +Z arrow turned to point down -Y
     _text(col, "正门文字", "正门 -Y", (-h * 0.4, -h - 1.0, 0.2), max(1.0, h * 0.15))
     _camera(col, (0, 0, spec.get("height_m", h) * 0.4), spec["footprint_m"] * 3.0)
-    for name in spec["materials"]:
+    mats = spec["materials"] + ([_window(t)] if spec["role"] in ("house", "landmark") and spec["images"] else [])
+    for name in mats:
         _material(name)
     return "已建房屋模板「%s」：占地 %.0f m 的方框、-%.0f m 的地基线、正门方向、游戏机位相机，材质 %s 已创建（请分配到面上）" % (
-        t, spec["footprint_m"], SPECS["footing_m"], "、".join(spec["materials"]))
+        t, spec["footprint_m"], SPECS["footing_m"], "、".join(mats))
 
 
 def template_unit(props):
@@ -838,7 +964,7 @@ def record_preview(props):
                 continue
             _bind(ad, a)
             f0, f1 = int(a.frame_range[0]), int(a.frame_range[1])
-            loops = 1 if clip == "ATTACK" else 3
+            loops = 3 if clip in spec["loops"] else 1
             sc.frame_start, sc.frame_end = f0, f0 + (f1 - f0) * loops
             path = os.path.join(_out_dir(props), "%s_%s.mp4" % (props.unit, clip))
             r.filepath = path
@@ -964,7 +1090,10 @@ class CC_PT_panel(bpy.types.Panel):
         else:
             col.prop(props, "unit")
             u = SPECS["units"][props.unit]
-            col.label(text="面数 ≤ %d · 动作 %s" % (u["tris"], " ".join(u["clips"])))
+            col.label(text="面数 ≤ %d · 骨骼 ≤ %d · 贴图 ≤ %d" % (u["tris"], u["bones_max"], u["atlas_px"]))
+            col.label(text="动作 %d 个：" % len(u["clips"]))
+            for i in range(0, len(u["clips"]), 4):
+                col.label(text="  " + "  ".join(u["clips"][i:i + 4]))
         col.prop(props, "out_dir")
         col.separator()
         col.operator("cc_art.template", icon="ADD")
