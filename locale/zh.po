@@ -14898,7 +14898,7 @@ msgid "ui.report.supplies"
 msgstr "{who}补给：{before} → {after}。"
 
 msgid "ui.report.tactic"
-msgstr "{who}的战术：{how}。"
+msgstr "战术：{how}。"
 
 msgid "ui.report.the_regiment"
 msgstr "该军团"

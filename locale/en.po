@@ -15613,9 +15613,9 @@ msgstr "Battlefield spoils: {count}."
 msgid "ui.report.supplies"
 msgstr "{who} supplies: {before} → {after}."
 
-#. {who} is a regiment; {how} its tactic, as battle.tactic.name
+#. {how} is a tactic, as battle.tactic.name
 msgid "ui.report.tactic"
-msgstr "{who} fought by its orders: {how}."
+msgstr "Tactic: {how}."
 
 msgid "ui.report.the_regiment"
 msgstr "The regiment"

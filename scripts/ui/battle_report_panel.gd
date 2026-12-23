@@ -92,11 +92,11 @@ func _selected(index: int) -> void:
 	if _report.has("received_day"): lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.received", {"date": Calendar.date_of_day(int(_report.received_day))}))
 	var freed := int(((_report.get("personnel", {}) as Dictionary).get("own", {}) as Dictionary).get("released", 0))
 	if freed > 0: lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.released", {"count": freed}))
+	lines.append_array(__foe_tactics())
 	lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.section.participants"))
 	for unit: Dictionary in _report.get("participants", []):
 		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.participant", {"who": unit.get("label", Words.say(session.kernel.data, session.kernel.state, "ui.report.the_regiment")), "commander": unit.get("commander", Words.say(session.kernel.data, session.kernel.state, "ui.report.field_officers")), "day": _number(unit.get("day"))}))
-		if unit.has("tactic"): lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.tactic", {"who": _unit(String(unit.get("code", ""))), "how": Msg.make("battle.tactic.name." + String(unit["tactic"]))}))
-	lines.append_array(__foe_tactics())
+		if unit.has("tactic"): lines[-1] += " " + Words.say(session.kernel.data, session.kernel.state, "ui.report.tactic", {"how": Msg.make("battle.tactic.name." + String(unit["tactic"]))})
 	for unit: Dictionary in _report.get("reinforcements", []):
 		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.reinforcement", {"who": _unit(String(unit.get("unit", ""))), "day": _number(unit.get("day")), "why": unit.get("reason", "")}))
 	lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.section.command"))
