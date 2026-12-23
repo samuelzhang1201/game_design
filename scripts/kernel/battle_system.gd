@@ -413,15 +413,7 @@ static func settle_defeated_holders(repo: DataRepository, state: GameState, batt
 			var receivers: Array = battle[other].filter(func(member: String) -> bool: return MilitaryRoster.fit(state, member) > 0)
 			if receivers.is_empty():
 				receivers = battle[side].filter(func(member: String) -> bool: return member != code and MilitaryRoster.fit(state, member) > 0)
-			receivers.sort_custom(func(a: String, b: String) -> bool:
-				var origin := Units.at_m(repo, state, code)
-				var da := origin.distance_squared_to(Units.at_m(repo, state, a))
-				var db := origin.distance_squared_to(Units.at_m(repo, state, b))
-				return a < b if da == db else da < db)
-			var controllers: Array[String] = []
-			if not receivers.is_empty():
-				controllers.append(String(receivers[0]))
-			var result := PrisonerSystem.holder_defeated(repo, state, code, controllers,
+			var result := PrisonerSystem.holder_defeated(repo, state, code, PrisonerSystem.nearest(repo, state, code, receivers),
 				"battle_holder:%d:%d:%s" % [int(battle["id"]), int(battle.get("rounds", 0)), code])
 			if result.has("error"):
 				return result
