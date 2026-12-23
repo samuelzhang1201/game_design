@@ -11233,6 +11233,10 @@ msgstr "People"
 msgid "ui.map.build"
 msgstr "BUILD"
 
+#. An entry of the menu of buildings a manor may raise: its cost in civil goods, its days
+msgid "ui.map.build_entry"
+msgstr "{building_upper} — {civil} civil, {days}d"
+
 msgid "ui.map.card.house_page"
 msgstr "{what}\nClick to open the house's page."
 
