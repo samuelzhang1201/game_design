@@ -63,9 +63,13 @@ func params_of(code: String, state: GameState) -> Dictionary:
 	var pack := ArmyRoute.metres_to_pack(repo, at)
 	var cell: int = of(crown_manors if chance(0.7) and not crown_manors.is_empty() else repo.cells.keys())
 	match code:
-		"KING_MOVE": return {"x_m": at.x, "y_m": at.y}
+		"KING_MOVE":
+			if chance(0.5) and battle >= 0: at = Units.at_m(repo, state, unit)
+			return {"x_m": at.x, "y_m": at.y}
 		"KING_FOLLOW", "SUPPLY_POINT_CLEAR": return {"regiment": unit}
-		"KING_SAFE_DEPARTURE": return {"battle_id": battle}
+		"KING_SAFE_DEPARTURE":
+			var beside := state.battles.filter(func(b: Dictionary) -> bool: return KingSystem.present(repo, state, int(b["id"])))
+			return {"battle_id": int(of(beside, {"id": battle})["id"])}
 		"ARMY_MARCH":
 			var ways: Array = [ArmyRoute.metres_to_pack(repo, __place(state))] if chance(0.3) else []
 			return {"regiment": unit, "x": pack.x, "y": pack.y, "waypoints": ways}
@@ -126,7 +130,9 @@ func params_of(code: String, state: GameState) -> Dictionary:
 			var stands: Dictionary = state.manor_buildings
 			var built := int(str(of(stands.keys(), cell)))
 			return {"cell": built, "building": of(stands.get(str(built), []))}
-		"MANOR_RUSH": return {"cell": int(str(of(state.manor_works.keys(), cell))), "days": rng.randi_range(1, 20)}
+		"MANOR_RUSH":
+			var site := int(str(of(state.manor_works.keys(), cell)))
+			return {"cell": site, "building": of(ManorBuildings.works_of(state, site), {"building": ""})["building"], "days": rng.randi_range(1, 20)}
 		"MANOR_SELL":
 			var bought := crown_manors.filter(func(c: int) -> bool:
 				return not MapManors.default_owner(repo, state, c) in ["", MapManors.crown(state)])
