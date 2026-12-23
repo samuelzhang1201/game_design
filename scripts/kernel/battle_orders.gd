@@ -258,5 +258,6 @@ static func surrender(repo: DataRepository, state: GameState, battle: Dictionary
 		BattleReport.leave(state, battle, code)
 		battle[side].erase(code)
 	return {"accepted": true, "battle_id": int(battle["id"]), "captor_side": enemy,
-		"captor_unit": captor, "captor_commander": commander, "units": evidence, "personnel": changes,
+		"captor_unit": captor, "captor_commander": commander, "units": evidence,
+		"personnel": changes.filter(func(row: Dictionary) -> bool: return not StoryPeople.moves_needed(repo, state, row)),
 		"batch_ids": moved["batch_ids"], "king_departure": king_departure, "reason": reason}

@@ -35,6 +35,9 @@ static func capture(repo: DataRepository, state: GameState, raw: Dictionary) -> 
 		if not live_holder(repo, state, code):
 			return {"error": Msg.diag("prisoner_system.receiver_live_land_unit_fit", {"detail": code})}
 	var battle := BattleSystem.battle_by_id(state, int(request["battle_id"]))
+	# Somebody the story still needs is not taken: they get away, out of the war (StoryPeople).
+	var escaped: Array = (request["changes"] as Array).filter(func(row: Dictionary) -> bool: return StoryPeople.moves_needed(repo, state, row))
+	var taken: Array = (request["changes"] as Array).filter(func(row: Dictionary) -> bool: return not row in escaped)
 	var receiver_side := ""
 	if not battle.is_empty():
 		for code: String in codes:
@@ -45,7 +48,7 @@ static func capture(repo: DataRepository, state: GameState, raw: Dictionary) -> 
 	var total := 0
 	var sources: Dictionary = {}
 	var people: Dictionary = {}
-	for change: Dictionary in request["changes"]:
+	for change: Dictionary in taken:
 		var cohort_id := String(change["cohort_id"])
 		var cohort: MilitaryCohort = state.military_cohorts.get(cohort_id)
 		if cohort == null:
@@ -79,7 +82,9 @@ static func capture(repo: DataRepository, state: GameState, raw: Dictionary) -> 
 		if change["from"] == "wounded":
 			sources[cohort_id]["wounded"] += int(change["count"])
 		total += int(change["count"])
-	var pinned: Dictionary = request["named_holders"]
+	var pinned: Dictionary = (request["named_holders"] as Dictionary).duplicate()
+	for row: Dictionary in escaped:
+		pinned.erase(state.military_cohorts[String(row["cohort_id"])].person_id)
 	var reserved: Dictionary = {}
 	for code: String in codes:
 		reserved[code] = 0
@@ -141,14 +146,21 @@ static func capture(repo: DataRepository, state: GameState, raw: Dictionary) -> 
 			wounds -= wounded
 		if left != 0 or wounds != 0:
 			return {"error": Msg.diag("prisoner_system.capture_allocation_did_not_conserve")}
-	var transition := MilitaryRoster.transition(repo, state, "prisoner_capture:" + id,
-		request["changes"], request["reason"])
-	if transition.has("error"):
-		return transition
+	if not taken.is_empty():
+		var transition := MilitaryRoster.transition(repo, state, "prisoner_capture:" + id, taken, request["reason"])
+		if transition.has("error"):
+			return transition
+	for row: Dictionary in escaped:
+		var person := state.military_cohorts[String(row["cohort_id"])].person_id
+		var away := MilitaryRoster.transition(repo, state, "prisoner_escape:%s:%s" % [id, person],
+			[{"cohort_id": row["cohort_id"], "from": row["from"], "to": "released", "count": 1}],
+			Msg.make("army.personnel.got_away", {"character": person}))
+		if away.has("error"):
+			return away
 	# A replayed capture returned early above, so this runs once per id.
 	# bare battle records carry no place
 	var place: Variant = BattleSystem.place_label(repo, state, battle) if battle.has("town") else Msg.make("prisoner.the_field")
-	var rows: Variant = FamilyLosses.consume(repo, state, "capture:" + id, request["changes"], {"place": place, "order": Msg.make("battle.reason.capture")})
+	var rows: Variant = FamilyLosses.consume(repo, state, "capture:" + id, taken, {"place": place, "order": Msg.make("battle.reason.capture")})
 	var loss_id := "capture:" + id
 	if rows is Array and not battle.is_empty() and not (battle.get("family_loss_ids", []) as Array).has(loss_id):
 		battle["family_loss_ids"] = battle.get("family_loss_ids", []) + [loss_id]

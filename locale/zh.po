@@ -169,6 +169,9 @@ msgstr "逃亡为民：{regiment}"
 msgid "army.personnel.forage_harassment"
 msgstr "就地征粮遭袭扰：{regiment}"
 
+msgid "army.personnel.got_away"
+msgstr "{character}在交出兵器之前脱身了。"
+
 msgid "army.personnel.hazard_wounds"
 msgstr "灾患致伤：{hazard}"
 

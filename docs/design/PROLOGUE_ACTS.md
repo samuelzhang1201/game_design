@@ -312,6 +312,7 @@ The chapter is the tutorial, so it teaches the laws. They are woven into existin
 - **The revolt on the map** (C0-34) needs two things the invasion does not have: a hostile host made from the crown's own regiments (the rebel lords' levies, and Nora's western command under `nora_defected`), which then fights under `EnemyAi`; and an end condition that reads the revolt as won or lost from the state, such as towns held, a field won and the king's person. Both are designed with the faction work (§8 step 4).
 
 ### 7.4 The invasion
+- **The story's people come through the war** *(built)*: Hale, Nora, Tomas, Corina, Edgar and Malvern lead regiments, and the council scenes speak of them as present. `needed_until` in `data/army/commanders.csv` says how long each is needed: `year>=4`, the end of the 36 months, for the five whose beats run through Acts II and III (§6), and `never` for Malvern, whom C0-30 takes. Until then war can wound them, but neither kill nor take them (`StoryPeople`, `GAME_RULES.md`). A beat that means one of them to fall in battle before that changes the column.
 - *(Built)* **Dates and units** of the two waves in the pack's `raid_hosts.csv`.
 - *(Built)* **Target kinds** a host may take, as a doctrine column read by `EnemyTargets` (§3.5), and a leave-by limit for the foray.
 - *(Built)* **A condition on a host's row**: the reserve does not cross when `c0_smuggling_cut` is set (§4.1): the row's `stays_if_flag`, read by `ForeignCourts.keeps_home`, which also keeps the reserve home after three months of tribute (`ECONOMY_SYSTEM.md` §7).

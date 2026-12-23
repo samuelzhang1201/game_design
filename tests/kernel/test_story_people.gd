@@ -1,0 +1,168 @@
+extends GutTest
+const RunDir := preload("res://tests/run_dir.gd")
+const StateRules := preload("res://tools/state_rules.gd")
+const SuiteData := preload("res://tests/suite_data.gd")
+## StoryPeople: while the story still needs a commander (`needed_until`,
+## data/army/commanders.csv) war can wound that person, never kill or take them.
+
+const SIX: Array[String] = ["char_captain_hale", "char_princess", "char_duke_tomas", "char_lady_corina", "char_lord_edgar", "char_lord_malvern"]
+const PROLOGUE_MONTHS := 36
+
+var data: DataRepository
+var s: GameState
+
+func before_each() -> void:
+	data = SuiteData.repo()
+	s = SuiteData.campaign(data, 42)
+
+
+func test_who_is_needed_until_when() -> void:
+	var cast := data.commanders.keys().filter(func(id: String) -> bool: return BattleParley.is_story_cast(data, id))
+	cast.sort()
+	var six := SIX.duplicate()
+	six.sort()
+	assert_eq(cast, six, "the story's cast is the six the duel spares too")
+	for who: String in data.commanders:
+		assert_eq(String(data.commanders[who]["needed_until"]) != "", who in SIX, who)
+	for month: int in [1, PROLOGUE_MONTHS, PROLOGUE_MONTHS + 1]:
+		s.tick = month
+		for who: String in SIX:
+			assert_eq(StoryPeople.needed(data, s, who), month <= PROLOGUE_MONTHS or who == "char_lord_malvern", "%s, month %d" % [who, month])
+
+
+## However many of a unit fall, as many fall as were to, and the one the story needs is not among them.
+func test_another_falls_in_their_place() -> void:
+	for who: String in SIX:
+		var code := __command_of(who)
+		var place := __place_of(who)
+		var men := MilitaryRoster.fit(s, code)
+		@warning_ignore("integer_division")
+		var half := men / 2
+		for n: int in [half, men - 1 - half]:
+			var dead := __count(code, "dead")
+			__kill(code, n)
+			assert_eq(__count(code, "dead") - dead, n, who)
+			assert_eq(s.military_cohorts[place].dead, 0, who)
+		assert_eq(MilitaryRoster.fit(s, code), 1, who + " stands alone")
+		__kill(code, 1)
+		assert_eq([s.military_cohorts[place].wounded, s.military_cohorts[place].dead], [1, 0], who + ", the last, is wounded")
+	assert_eq(StateRules.broken(data, s), [] as Array[String])
+
+
+## Dead and wounded drawn together: the shares stay whole whoever they fall on.
+func test_a_round_that_wounds_and_kills_everybody() -> void:
+	for who: String in SIX:
+		var code := __command_of(who)
+		var place := __place_of(who)
+		var men := MilitaryRoster.fit(s, code)
+		@warning_ignore("integer_division")
+		var dead := men / 2
+		assert_false(MilitaryRoster.transfer_units(data, s, "round " + code, [{"unit_code": code, "from": "fit", "to": "dead", "count": dead},
+			{"unit_code": code, "from": "fit", "to": "wounded", "count": men - dead}], "a round").has("error"))
+		assert_eq(s.military_cohorts[place].dead, 0, who)
+		assert_eq(__count(code, "dead") + __count(code, "wounded"), men, who)
+
+
+func test_nobody_is_spared_once_the_story_is_done_with_them() -> void:
+	s.tick = PROLOGUE_MONTHS + 1
+	var code := __command_of("char_princess")
+	var place := __place_of("char_princess")
+	__kill(code, MilitaryRoster.fit(s, code))
+	assert_eq(s.military_cohorts[place].dead, 1)
+
+
+## A unit that gives itself up goes whole but for the one the story needs: they get
+## away, nobody holds them, the regiment has no commander, and the reign goes on.
+func test_they_get_away_when_their_unit_is_taken() -> void:
+	for who: String in SIX:
+		s = SuiteData.campaign(data, 42)
+		var code := __command_of(who)
+		var place := __place_of(who)
+		var men := MilitaryRoster.fit(s, code)
+		var foe := __foe()
+		var request := {"capture_id": "yield", "participants": {foe: 1}, "reason": "they gave themselves up",
+			"changes": UnitRoster.cohort_ids_of(s, code).map(func(id: String) -> Dictionary:
+				return {"cohort_id": id, "from": "fit", "to": "captured_current", "count": s.military_cohorts[id].fit})}
+		var out := PrisonerSystem.capture(data, s, request)
+		assert_eq(out.get("personnel"), men - 1, who)
+		assert_eq(PrisonerSystem.held_counts(s, foe).total, men - 1, who)
+		assert_eq([s.military_cohorts[place].released, s.military_cohorts[place].captured_current], [1, 0], who)
+		assert_eq((s.military_rosters[code] as UnitRoster).commander_id, "", who)
+		assert_eq((s.military_rosters[code] as UnitRoster).appointments[-1]["reason"], Msg.make("army.personnel.got_away", {"character": who}), who)
+		assert_eq(PrisonerSystem.capture(data, s, request), out, who + ": the same capture again changes nothing")
+		assert_eq(StateRules.broken(data, s, false), [] as Array[String], who)
+		assert_eq(SaveLoad.state_hash(GameState.from_dict(s.to_dict())), SaveLoad.state_hash(s), who)
+		assert_eq(TickEngine.new(data).resolve_day(s)["status"], "complete", who)
+
+
+func test_one_taken_alone_leaves_no_prisoner() -> void:
+	var place := __place_of("char_captain_hale")
+	var foe := __foe()
+	var out := PrisonerSystem.capture(data, s, {"capture_id": "alone", "participants": {foe: 1}, "named_holders": {"char_captain_hale": foe},
+		"reason": "taken", "changes": [{"cohort_id": place, "from": "fit", "to": "captured_current", "count": 1}]})
+	assert_eq([out.get("status"), out.get("personnel"), out.get("batch_ids")], ["applied", 0, []], str(out))
+	assert_eq(s.prisoner_batches, {})
+	assert_eq(s.military_cohorts[place].released, 1)
+
+
+## A reign saved while all six were already prisoners: every beat of the chapter opens and
+## takes every answer, the state stays sound, and a death at court ends the captivity.
+func test_the_chapter_plays_on_in_a_save_that_holds_them_captive() -> void:
+	var path := RunDir.dir("story_people").path_join("reign.json")
+	var foe := __foe()
+	for who: String in SIX:
+		data.commanders[who]["needed_until"] = ""
+		assert_false(PrisonerSystem.capture(data, s, {"capture_id": "taken " + who, "participants": {foe: 1}, "named_holders": {who: foe}, "reason": "taken",
+			"changes": [{"cohort_id": __place_of(who), "from": "fit", "to": "captured_current", "count": 1}]}).has("error"), who)
+	assert_true(SaveLoad.save_game(s, path))
+	data = SuiteData.repo()
+	var events := EventSystem.new(data)
+	var opened := 0
+	for beat: Dictionary in data.events_by_id.values().filter(func(e: Dictionary) -> bool: return String(e["event_id"]).begins_with("c0_")):
+		for c: Dictionary in data.event_choices_all().filter(func(row: Dictionary) -> bool: return row["event_id"] == beat["event_id"]):
+			var old := SaveLoad.load_game(path)
+			old.event_state["scheduled"] = [{"event_id": beat["event_id"], "due_tick": old.tick}]
+			events.roll(old)
+			if events.apply_choice(String(c["choice_id"]), old).is_empty():
+				continue   # an answer this state does not offer
+			opened += 1
+			var said := "%s/%s" % [beat["event_id"], c["choice_id"]]
+			assert_eq(StateRules.broken(data, old, false), [] as Array[String], said)
+			if String(c["effects"]).contains("die:") or String(c["effects"]).contains("_court:"):
+				assert_eq(TickEngine.new(data).resolve_day(old)["status"], "complete", said)
+	assert_gt(opened, 100, "the chapter's answers were taken")
+	DirAccess.remove_absolute(path)
+
+
+func __command_of(who: String) -> String:
+	for code: String in s.military_rosters:
+		if (s.military_rosters[code] as UnitRoster).commander_id == who:
+			return code
+	fail_test(who + " commands nobody")
+	return ""
+
+
+func __place_of(who: String) -> String:
+	return (s.military_rosters[__command_of(who)] as UnitRoster).commander_cohort_id
+
+
+func __count(code: String, status: String) -> int:
+	var total := 0
+	for id: String in UnitRoster.cohort_ids_of(s, code):
+		total += s.military_cohorts[id].count_of(status)
+	return total
+
+
+func __kill(code: String, n: int) -> void:
+	var out := MilitaryRoster.transfer_units(data, s, "round %s %d" % [code, MilitaryRoster.fit(s, code)],
+		[{"unit_code": code, "from": "fit", "to": "dead", "count": n}], "a round")
+	assert_false(out.has("error"), str(out.get("error")))
+
+
+## A raider regiment that stands on the map.
+func __foe() -> String:
+	var raiders := data.resolve_realm("raider_realm")
+	var foe: String = s.army_roster.keys().filter(func(c: String) -> bool:
+		return ArmySystem.realm_of(data, c, s) == raiders and MilitaryRoster.fit(s, c) > 100)[0]
+	s.foes[foe] = ArmySystem.starting_state(data, s.army_roster[foe], s)
+	return foe

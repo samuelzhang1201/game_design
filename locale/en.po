@@ -182,6 +182,9 @@ msgstr "Desertion into civilian life: {regiment}"
 msgid "army.personnel.forage_harassment"
 msgstr "Foraging harassment: {regiment}"
 
+msgid "army.personnel.got_away"
+msgstr "{character} got away before the arms were given up."
+
 msgid "army.personnel.hazard_wounds"
 msgstr "Hazard wounds: {hazard}"
 
