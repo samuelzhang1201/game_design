@@ -362,6 +362,8 @@ static func _progress_refusal(repo: DataRepository, state: GameState, project: D
 					or ArmySystem.realm_of(repo, code, state) != realm:
 				return Msg.make("order.refused.recruit_unit_gone")
 			var entry: Dictionary = state.regiments[code]
+			if bool(entry.get("captured", false)):
+				return Msg.make("order.refused.regiment_surrendered")
 			if entry.get("order", "") == ArmySystem.ORDER_MARCH:
 				return Msg.make("order.refused.recruit_unit_absent")
 			if ArmyRoute.is_naval(repo, state, code):
