@@ -50,7 +50,7 @@ def test_every_manor_gets_one_farm_on_its_own_ground():
     _land, _height, cell_of = country()
     for code, rows in farmed.items():
         assert [r["rank"] for r in rows] == list(range(len(rows)))
-        roles = [TYPES[r["type"]]["role"] for r in rows]
+        roles = [TYPES[r["type"]]["role"] for r in rows if r["type"] != "dovecote"]
         assert roles in (["house", "barn"], ["house", "barn", "house"])
         assert all(TYPES[r["type"]]["min_group"] == "village" for r in rows), "no townhouse on a farm"
         cells = farms.cells_at(cell_of, K, np.array([r["x_m"] for r in rows]) / VERTEX_M,
@@ -153,3 +153,17 @@ def test_a_hill_manor_gets_the_small_farm_and_a_cliff_none():
 
 def test_only_the_manors_without_a_settlement_are_empty():
     assert farms.empty_manors([7, 3, 5, 9], [5, 5, -1]) == [3, 7, 9]
+
+
+def test_some_farms_have_one_dovecote_and_stand_as_they_would_without_it():
+    none = dict(RULES, farmstead_lone_share=0.0)
+    every = dict(RULES, farmstead_lone_share=1.0)
+    land, height, cell_of = country()
+    bare, full = (farms.lay(MANORS, r, TYPES, land, height, cell_of, K, TakenGround()) for r in (none, every))
+    assert [r for r in full if r["type"] != "dovecote"] == bare
+    for rows in by_farm(full).values():
+        assert [r["type"] for r in rows].count("dovecote") == 1 and rows[-1]["type"] == "dovecote"
+        for i, a in enumerate(rows):
+            for b in rows[:i]:
+                assert not rects_too_close(a["x_m"], a["z_m"], taken_ground.drawn_half(a, TYPES), a["yaw_deg"],
+                                           b["x_m"], b["z_m"], taken_ground.drawn_half(b, TYPES), b["yaw_deg"], 0.0)

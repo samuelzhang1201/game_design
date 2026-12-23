@@ -38,6 +38,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 from packs import default_pack, map3d_dir  # noqa: E402
 import data_index  # noqa: E402
 import bake_farmsteads  # noqa: E402
+import bake_quays  # noqa: E402
 import bake_houses  # noqa: E402
 import bake_streets  # noqa: E402
 import landform  # noqa: E402
@@ -923,13 +924,57 @@ def lay_out(towns, spots, reach, jobs, ground, land, height, **rest):
     return out
 
 
+def quay_banks(burgs, reaches, laid_out, lay, ground, height, rivers, origin, rules, types, terraces):
+    """The towns' stone quays ({settlement's index: bake_quays.quays' stages}, world metres). A quay
+    runs where a town meets the water, which only a laid town tells, and the town then stands on
+    the ground raised behind it and off its walk: so `lay` lays those towns, and what shares their
+    ground, a second time (into `laid_out`), and the quays are drawn before that town. `height`
+    and `ground` take the raised ground and the walks. `terraces` levels the ground under the
+    landmarks; it comes before the quays' last word, or a church's terrace would bury a walk."""
+    wall_m, first = float(types["wall"]["footprint_m"]), {}
+
+    def stages_of(i, water):
+        _b, x, z, _r = burgs[i]
+        rows = [dict(r, x_m=x + r["x_m"], z_m=z + r["z_m"]) for part in laid_out[i][:2] for r in part]
+        water = water or bake_quays.town_water(rows, height, origin, VERTEX_M, rivers, rules)
+        return water, bake_quays.quays(rows, water, rules, wall_m)
+    for i, (b, *_at) in enumerate(burgs):
+        if b["group"] in bake_quays.GROUPS and laid_out[i][0]:
+            water, stages = stages_of(i, None)
+            if stages:
+                first[i] = (water, stages)
+    before, boxes = height.copy(), []
+    for water, stages in first.values():
+        boxes.append(bake_quays.raise_ground(height, origin, VERTEX_M, stages, water, rules))
+        bake_quays.keep_walk(ground, stages)
+    again = [i for g in near_groups([b[1:3] for b in burgs], reaches) if any(i in first for i in g) for i in g]
+    if again:
+        for i, one in zip(again, lay(again)):
+            laid_out[i] = one
+    for y0, y1, x0, x1 in boxes:
+        height[y0:y1, x0:x1] = before[y0:y1, x0:x1]
+    terraces()
+    out = {}
+    for i, (water, _stages) in first.items():
+        stages = stages_of(i, water)[1]
+        if stages:
+            bake_quays.raise_ground(height, origin, VERTEX_M, stages, water, rules)
+            bake_quays.keep_walk(ground, stages)
+            # where the second town's quay runs on past the first's, a house may stand in its way
+            _b, x, z, _r = burgs[i]
+            laid_out[i] = (bake_quays.off_walk(laid_out[i][0], stages, x, z, types),) + tuple(laid_out[i][1:])
+            out[i] = stages
+    print("bake_world: %d quays in %d towns" % (sum(len(s) for s in out.values()), len(out)))
+    return out
+
+
 def settle(rules, MAP, has_cell, lives_on, land, height, wet, k, vw, vh, pw, ph, origin, fray_n, rivers, jobs=1):
     """The settlements of the map, laid on the taken ground (taken_ground.py)
     its roads and `rivers` (rivers.json's) begin: the ground under each is eased
     in `height`, then its streets, houses and wall are laid and its piers.
     `lives_on` (pack x, y) -> {chief good: manors round there}. Returns ([(burg's
     row, its middle's vertex x, y)], the rows of houses.csv, the rows of
-    streets.csv, the vertices from each middle to its last building (0: none),
+    streets.csv and of quays.csv, the vertices from each middle to its last building (0: none),
     the trodden ground's mask, the taken ground)."""
     def stamp_foot(foot, cx, cy, r):
         reach = r * (1.0 + rules["footprint_edge_noise"]) + 2
@@ -984,14 +1029,28 @@ def settle(rules, MAP, has_cell, lives_on, land, height, wet, k, vw, vh, pw, ph,
             burgs.append((b, origin[0] + float(b["x"]) * M_PER_PX, origin[1] + float(b["y"]) * M_PER_PX, reach))
     print("bake_world: the ground under the settlements cut or filled by %.0f m at the median, %.0f m at the 90th percentile, %.0f m at most"
           % tuple(np.percentile(moved, [50, 90, 100])))
+    # after the shelves, which are fitted to the valleys as they were carved
+    inland = box(land.astype(np.float32), int(round(rules["coast_ramp_m"] / VERTEX_M))) > 0.999
+    landform.dry_land(height, inland, line, rules)
     half_wall = 2.0 * float(rules["wall_clear_m"]) + 40.0
     # A river is water too, and `land_gate` is the coast's mask alone: a house keeps
     # house_shore_min_m from the sea, and only house_river_clear_m (by the taken
     # ground) from the river its town stands on.
-    laid_out = lay_out([b[:3] for b in burgs], [(x, z) for _b, x, z, _r in burgs],
-                       [max(1.35 * r, r + rules["street_suburb_m"]) + half_wall for *_b, r in burgs], jobs,
+    reaches = [max(1.35 * r, r + rules["street_suburb_m"]) + half_wall for *_b, r in burgs]
+
+    def lay(which):
+        return lay_out([burgs[i][:3] for i in which], [burgs[i][1:3] for i in which], [reaches[i] for i in which], jobs,
                        ground, land_gate, height, rules=rules, types=types, k=k, vw=vw, vh=vh)
-    house_rows, streets, middles = [], [], []
+
+    def terraces():
+        for (b, *_at), (rows, *_rest) in zip(burgs, laid_out):
+            for r in rows:
+                if types[r["type"]]["role"] == "landmark":   # on a level terrace, not on a tower of its own footing
+                    bake_houses.level_pad(height, float(b["x"]) * k + r["x_m"] / VERTEX_M, float(b["y"]) * k + r["z_m"] / VERTEX_M,
+                                          bake_houses.half_extents(types[r["type"]]), r["yaw_deg"], rules, land=land, wet=wet)
+    laid_out = lay(range(len(burgs)))
+    banks = quay_banks(burgs, reaches, laid_out, lay, ground, height, rivers, origin, rules, types, terraces)
+    house_rows, streets, middles, quay_rows = [], [], [], []
     foot = np.zeros((vh, vw), dtype=np.float32)        # the trodden ground round the buildings
     built_r = np.zeros(len(burgs), dtype=np.float32)   # vertices from a settlement's middle to its last building (0: none)
     for bi, ((b, x, z, _reach), (rows, wall, ways, shapes)) in enumerate(zip(burgs, laid_out)):
@@ -1015,20 +1074,24 @@ def settle(rules, MAP, has_cell, lives_on, land, height, wet, k, vw, vh, pw, ph,
                 yard = np.asarray(yard.resize((n, n), Image.BOX), np.float32) / 255.0 * rules["street_yard_ground"]
                 y0, y1, x0, x1 = max(oy, 0), min(oy + n, vh), max(ox, 0), min(ox + n, vw)
                 foot[y0:y1, x0:x1] = np.maximum(foot[y0:y1, x0:x1], yard[y0 - oy:y1 - oy, x0 - ox:x1 - ox])
-            for r in rows:
-                if types[r["type"]]["role"] == "landmark":   # on a level terrace, not on a tower of its own footing
-                    bake_houses.level_pad(height, bx + r["x_m"] / VERTEX_M, by + r["z_m"] / VERTEX_M,
-                                          bake_houses.half_extents(types[r["type"]]), r["yaw_deg"], rules, land=land, wet=wet)
+            stages = banks.get(bi, [])
+            for _top, line in stages:   # the walk's own strip is trodden, and no wood stands on it
+                for a, c in zip(line[:-1], line[1:]):
+                    n = max(int(math.hypot(*(c - a)[:2]) / VERTEX_M * 2.0), 1)
+                    for q in np.linspace(a, c, n + 1):
+                        stamp_foot(foot, bx + (q[0] - x) / VERTEX_M, by + (q[1] - z) / VERTEX_M, bake_quays.WALK_M * 2.0 / VERTEX_M)
             # a port's pier and ships, laid round the houses that just got placed
             laid = bake_houses.harbour(b, rows, rules, land_gate, height, k, vw, vh, rules["sea_y_m"],
-                                       water=open_water, types=types, sea_cells=~has_cell, taken=near)
+                                       water=open_water, types=types, sea_cells=~has_cell, taken=near,
+                                       quays=[(top, line - (x, z, 0.0)) for top, line in stages])
+            quay_rows.extend(bake_quays.table(b["burg_code"], stages, [bake_houses.pier_foot(r, types, x, z) for r in laid if r["type"] == "pier"], x, z, rules))
             rows = bake_houses.clear_under(rows + wall, laid, types, rules)
         middles.append((b, cx, cy))
         for r in rows:
             r["x_m"], r["z_m"] = x + r["x_m"], z + r["z_m"]
         house_rows.extend(rows)
         streets.extend(ways)
-    return middles, house_rows, streets, built_r, foot, ground
+    return middles, house_rows, streets, quay_rows, built_r, foot, ground
 
 
 def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn, t_rock,
@@ -1079,7 +1142,7 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
         return {focus_keys[i]: int(c) for i, c in zip(kinds, n)}
 
     # the settlements first: fields never cover the houses
-    burgs, house_rows, streets, built_r, foot, ground = settle(
+    burgs, house_rows, streets, quay_rows, built_r, foot, ground = settle(
         rules, MAP, has_cell, lives_on, land, height, wet, k, vw, vh, pw, ph, origin, fray_n, rivers, jobs)
     del fray_n
 
@@ -1337,7 +1400,7 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
     tread_yards(farms, tw, tint, built, rules)
     print("bake_world: %d farmsteads on %d manors without a settlement" % (len({r["burg_code"] for r in farms}), len(empty)))
     house_rows.extend(dict(r, x_m=r["x_m"] + origin[0], z_m=r["z_m"] + origin[1]) for r in farms)
-    return tint, field_map(ftint, fangle), house_rows, streets, settled_map(settled), emap, \
+    return tint, field_map(ftint, fangle), house_rows, streets, quay_rows, settled_map(settled), emap, \
         field_marks(edge_in, edge_id, edge_ang), \
         hedge_map(hrank, rules["hedge_line_smooth_m"] / VERTEX_M, rules["hedge_infield_close_m"] / VERTEX_M,
                   rules["hedge_infield_min_km2"] * 1e6 / VERTEX_M ** 2)
@@ -1831,7 +1894,7 @@ def main(argv=None):
     tw[..., DIRT] += 2.0 * beach * (1.0 - grain)
     tw[..., SAND] += 2.0 * beach * grain
     del grain
-    tint, fmap, house_rows, streets, smap, emap, marks, hmap = sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn,
+    tint, fmap, house_rows, streets, quays, smap, emap, marks, hmap = sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn,
                                t_rock, beach, wet, k, vw, vh, pw, ph, origin, rivers_out, args.jobs)
     # read by Map3DView for the patched terrain shader (Map3DGroundTint):
     # FIELD_MAP_STEP vertices to a texel, from the pack's own corner
@@ -1972,6 +2035,10 @@ def main(argv=None):
         w = csv.DictWriter(f, ["burg_code", "rank", "half_m", "points"])
         w.writeheader()
         w.writerows(sorted(streets, key=lambda r: (r["burg_code"], r["rank"])))
+    with open(os.path.join(OUT, "quays.csv"), "w", newline="") as f:
+        w = csv.DictWriter(f, ["burg_code", "top_m", "points", "gaps"], lineterminator="\n")
+        w.writeheader()
+        w.writerows(quays)
     print("bake_world: %d houses over %d settlements" % (
         len(house_rows), len({r["burg_code"] for r in house_rows})))
     summary = {k: v for k, v in world.items() if k != "far_multipliers_lin"}

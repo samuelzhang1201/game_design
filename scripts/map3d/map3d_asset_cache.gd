@@ -19,6 +19,8 @@ static var _houses: Dictionary = {}
 static var _farms: Dictionary = {}
 static var _streets_key := ""
 static var _streets: Dictionary[String, Array] = {}
+static var _quays_key := ""
+static var _quays: Dictionary[String, Array] = {}
 
 
 ## The PackedScene at `path`, loaded once; null when there is none.
@@ -83,6 +85,15 @@ static func streets(csv_path: String, place: Callable) -> Dictionary[String, Arr
 	return _streets
 
 
+## The bake's quays at `csv_path` (Map3DQuays.load_csv), parsed once per file version.
+static func quays(csv_path: String, place: Callable) -> Dictionary[String, Array]:
+	var key := "%s@%d" % [csv_path, FileAccess.get_modified_time(csv_path)]
+	if key != _quays_key:
+		_quays_key = key
+		_quays = Map3DQuays.load_csv(csv_path, place)
+	return _quays
+
+
 ## Forget everything (a test that rebuilds an asset in place).
 static func clear() -> void:
 	_scenes.clear()
@@ -93,3 +104,5 @@ static func clear() -> void:
 	_farms = {}
 	_streets_key = ""
 	_streets = {}
+	_quays_key = ""
+	_quays = {}
