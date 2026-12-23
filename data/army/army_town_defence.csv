@@ -3,7 +3,7 @@ town,infantry,1100,1000,"the town's bonus to the side that HOLDS it, by the best
 town,archers,1100,1000,
 town,cavalry,900,1000,"horse is worse in streets than in the open"
 town,artillery,1050,1000,
-walls,infantry,2200,1000,"behind walls. Tuned with tools/storm_sweep.gd (20 seeds, the main host storming): four units hold an open town 0 times, walls 9, a citadel 12; six 4, 18 and 20; one falls everywhere but once"
+walls,infantry,2200,1000,"behind walls. Tuned with tools/storm_sweep.gd (20 seeds, the main host storming): four units hold an open town 0 times, walls 9, a citadel 12; six 3, 19 and 20; one falls everywhere but once"
 walls,archers,2050,1000,
 walls,cavalry,1000,1000,
 walls,artillery,1900,1000,
