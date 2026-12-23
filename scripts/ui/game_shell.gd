@@ -501,7 +501,7 @@ func audience_with(id: String) -> void:
 				beats.append(b)
 	if beats.is_empty():
 		beats.append({"kind": "minister", "portrait_id": id, "speaker": c.display_name,
-			"text": TemplateVoicer.line_for(session.kernel.data, "audience_open", c.traits, session.kernel.state.tick),
+			"text": TemplateVoicer.line(session.kernel.data, "audience_open", c.traits, session.kernel.state.tick),
 			"suggestions": []})
 	pending_report = null
 	_switch_to(State.CONVERSATION)
