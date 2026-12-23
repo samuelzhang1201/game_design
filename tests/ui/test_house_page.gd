@@ -57,7 +57,7 @@ func _owe(gold: int) -> void:
 func _report(facts: Array, column := "truth") -> void:
 	session.fixture(func(s: GameState) -> void:
 		MissiveLog.add(session.kernel.data, s, MissiveLog.make("dues", column, 5,
-			MissiveLog.subject("province", "maldock", -1, Vector2.ZERO), Msg.make("letter.title.dues"), facts)))
+			MapTarget.province("maldock").placed(Vector2.ZERO), Msg.make("letter.title.dues"), facts)))
 
 
 func test_a_manors_house_is_a_way_to_its_page() -> void:
@@ -101,14 +101,11 @@ func test_a_province_and_a_town_lead_to_their_house() -> void:
 	var p := await _panel()
 	var province := String(HouseContract.provinces_of(session.kernel.data, _state(), HOUSE)[0])
 	var town := String(session.kernel.data.provinces[province]["capital_burg"])
-	for entry: Dictionary in [{"kind": "province", "code": province}, {"kind": "burg", "code": town}]:
-		if entry["kind"] == "province":
-			p.show_province(province)
-		else:
-			p.show_entry({"obj": entry})
+	for place: MapTarget in [MapTarget.province(province), MapTarget.burg(town)]:
+		p.show_target(place)
 		await wait_process_frames(1)
 		var link := p.fields().find_child("HouseLink_held_by", true, false) as Button
-		assert_not_null(link, "%s names its house" % entry["kind"])
+		assert_not_null(link, "%s names its house" % place)
 		assert_eq(link.text, "House " + HOUSE)
 		link.pressed.emit()
 		await wait_process_frames(1)
@@ -118,7 +115,7 @@ func test_a_province_and_a_town_lead_to_their_house() -> void:
 func test_the_page_says_how_the_house_stands() -> void:
 	var p := await _panel()
 	session.fixture(func(s: GameState) -> void: s.houses[HOUSE]["memory"] = -15)
-	p.show_entry({"obj": {"kind": "house", "family": HOUSE}})
+	p.show_target(MapTarget.house(HOUSE))
 	await wait_process_frames(1)
 	var data := session.kernel.data
 	var rows: Array = p.fields().get_children().filter(func(c: Node) -> bool: return c.name.begins_with("Field_")).map(
@@ -225,7 +222,7 @@ func test_a_house_regiments_card_names_its_house_and_offers_its_summons() -> voi
 	var p := await _panel()
 	var data := session.kernel.data
 	var code := String(HouseLevies.regiments_of(data, _state(), HOUSE)[0])
-	p.show_entry({"obj": {"kind": "army", "code": code}})
+	p.show_target(MapTarget.regiment(code))
 	await wait_process_frames(1)
 	var link := p.find_child("HouseLink_army_house", true, false) as Button
 	assert_not_null(link, "its house is a way to its page")
@@ -245,7 +242,7 @@ func test_the_crowns_regiment_is_the_crowns_and_offers_no_summons() -> void:
 	var p := await _panel()
 	var data := session.kernel.data
 	var code := String(HouseLevies.regiments_of(data, _state(), MapManors.crown(_state()))[0])
-	p.show_entry({"obj": {"kind": "army", "code": code}})
+	p.show_target(MapTarget.regiment(code))
 	await wait_process_frames(1)
 	assert_null(p.find_child("HouseLink_army_house", true, false))
 	assert_null(_order(p, "HOUSE_SUMMON"))
@@ -496,9 +493,9 @@ func test_any_other_card_forgets_the_house() -> void:
 	var regiment := String(MapRegiments.regiments_of(data, _realm(), _state())[0]["regiment_code"])
 	var home := MapManors.home_province(data, _state())
 	var others := {
-		"army": func() -> void: p.show_entry({"obj": {"kind": "army", "code": regiment}}),
-		"courier": func() -> void: p.show_entry({"obj": {"kind": "courier", "id": int(_state().couriers[0]["id"])}}),
-		"town": func() -> void: p.show_entry({"obj": {"kind": "burg", "code": String(data.provinces[home]["capital_burg"])}}),
+		"army": func() -> void: p.show_target(MapTarget.regiment(regiment)),
+		"courier": func() -> void: p.show_target(MapTarget.courier(int(_state().couriers[0]["id"]))),
+		"town": func() -> void: p.show_target(MapTarget.burg(String(data.provinces[home]["capital_burg"]))),
 		"province": func() -> void: p.show_province(home),
 		"manor": func() -> void: p.show_manor(_harrow_manor()),
 		"lines": func() -> void: p.show_entry({"title": "x", "lines": ["y"]}),

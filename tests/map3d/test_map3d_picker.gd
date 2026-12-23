@@ -94,11 +94,8 @@ func test_the_picker_picks_what_the_view_picks() -> void:
 	# the view's middle: this asks about the town, so the layer is off
 	v.set_military(false)
 	var at := v.size * 0.5
-	assert_eq(picker.pick_at(at), v.pick_at(at))
-	assert_eq(picker.pick_at(at), {"kind": "burg", "code": _capital()}, "the capital sits mid-view")
-	var pick := {"kind": "burg", "code": _capital()}
-	assert_eq(Map3DPicker.kingdom_of_pick(session.kernel.data, session.kernel.state, pick),
-		Map3DPicker.kingdom_of_pick(session.kernel.data, session.kernel.state, pick))
+	assert_eq(str(picker.pick_at(at)), str(v.pick_at(at)))
+	assert_eq(str(picker.pick_at(at)), str(MapTarget.burg(_capital())), "the capital sits mid-view")
 
 
 func test_the_selection_speaks_through_the_views_signals() -> void:
@@ -107,19 +104,19 @@ func test_the_selection_speaks_through_the_views_signals() -> void:
 	assert_not_null(sel)
 	watch_signals(v)
 	var province := String(session.kernel.data.burgs[_capital()]["province_code"])
-	sel.select({"kind": "province", "code": province})
-	assert_signal_emitted_with_parameters(v, "province_selected", [province])
-	assert_eq(v._selection.province, province)
+	sel.select(MapTarget.province(province))
+	assert_eq(str(get_signal_parameters(v, "object_selected")[0]), str(MapTarget.province(province)))
+	assert_eq(v._selection.target.code, province)
 	assert_not_null(v._lines.line_mesh("Selection"))
 	v.clear_selection()
-	assert_signal_emitted_with_parameters(v, "object_selected", [{}])
+	assert_signal_emitted_with_parameters(v, "object_selected", [null])
 	assert_null(v._lines.line_mesh("Selection"))
 
 
 func test_the_hover_signals_through_the_view() -> void:
 	var v := _view()
 	watch_signals(v)
-	v._picker.hover_pick({"kind": "burg", "code": _capital()}, v.size * 0.5)
+	v._picker.hover_pick(MapTarget.burg(_capital()), v.size * 0.5)
 	assert_signal_emitted(v, "country_hovered")
 	assert_ne(v._picker.hover_tooltip(), "")
 	assert_eq(v._picker.hovered_kingdom(), v._picker.hovered_kingdom())
@@ -151,7 +148,7 @@ func test_a_town_is_still_clickable_with_no_dot_shown_in_the_no_dot_gap() -> voi
 	var probe := (house_m + far_m) * 0.5
 	assert_lt(probe, min_m)
 	v.look_at_pack(Vector2(float(burg["x"]), float(burg["y"])), probe)
-	assert_eq(v.pick_at(v.size * 0.5), {"kind": "burg", "code": code})
+	assert_eq(str(v.pick_at(v.size * 0.5)), str(MapTarget.burg(code)))
 
 
 ## He has no box on screen then; it is not a change to draw, frame after frame.
@@ -220,8 +217,8 @@ func test_a_waiting_courier_yields_the_click_to_the_town_under_him() -> void:
 		var entry: Map3DCourierBox = v._couriers.screen_rects()[int(c["id"])]
 		assert_eq(entry.waiting, days == 0)
 		entry.rect = Rect2(at - entry.rect.size * 0.5, entry.rect.size)
-		assert_eq(v.pick_at(at), {"kind": "burg", "code": _capital()} if days == 0 \
-			else {"kind": "courier", "id": int(c["id"])})
+		assert_eq(str(v.pick_at(at)), str(MapTarget.burg(_capital()) if days == 0 \
+			else MapTarget.courier(int(c["id"]))))
 	session.fixture(func(s: GameState) -> void: s.couriers.clear())
 
 
@@ -236,7 +233,7 @@ func test_one_symbol_pick_reads_marker_geometry_once() -> void:
 	var picker := real_view._picker
 	var result := picker.pick_at(real_view.size * 0.5)
 	assert_eq(counted.marker_calls, 1, "one hover reuses the same admitted marker geometry")
-	assert_eq(String(result.get("kind", "")), "burg")
+	assert_eq(result.kind, MapTarget.Kind.BURG)
 
 
 func test_overlapping_symbols_pick_the_top_painted_unit_on_land_and_off_terrain() -> void:
@@ -247,7 +244,7 @@ func test_overlapping_symbols_pick_the_top_painted_unit_on_land_and_off_terrain(
 	counted.marks = [_mark("covered", Rect2(at - Vector2(10, 10), Vector2(20, 20))),
 		_mark("top", Rect2(at - Vector2(5, 5), Vector2(20, 20)))]
 	var picker := real_view._picker
-	assert_eq(picker.pick_at(at), {"kind": "army", "code": "top"}, "later ink covers earlier ink")
+	assert_eq(str(picker.pick_at(at)), str(MapTarget.regiment("top")), "later ink covers earlier ink")
 	assert_eq(counted.marker_calls, 1, "overlap resolution reads geometry only once")
 	var real_cam := real_view.context().cam
 	var sky := NoGroundCamera.new(real_view.context(), real_view._qual)
@@ -257,7 +254,7 @@ func test_overlapping_symbols_pick_the_top_painted_unit_on_land_and_off_terrain(
 	sky.ground_calls = 0
 	picker.cam = sky
 	counted.marker_calls = 0
-	assert_eq(picker.pick_at(at), {"kind": "army", "code": "top"}, "visible ink remains pickable off terrain")
+	assert_eq(str(picker.pick_at(at)), str(MapTarget.regiment("top")), "visible ink remains pickable off terrain")
 	assert_eq(counted.marker_calls, 1)
 	assert_eq(sky.ground_calls, 0, "symbol hit precedes terrain lookup")
 	assert_eq((counted.marks[0] as ArmyMark).code, "covered", "picking must not reorder the paint list")
@@ -324,7 +321,7 @@ func _click_figures(v: Map3DView, me: String, cam: Camera3D, sc: float, units: M
 			if hidden:
 				continue  # another regiment's figure is drawn over this one here
 			clicked += 1
-			assert_eq(v.pick_at(px / sc), {"kind": "army", "code": code}, "%s's figure is clicked" % code)
+			assert_eq(str(v.pick_at(px / sc)), str(MapTarget.regiment(code)), "%s's figure is clicked" % code)
 	return [camped, clicked]
 
 

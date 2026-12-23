@@ -1425,6 +1425,11 @@ msgstr "{count}, all {who}'s"
 msgid "card.house"
 msgstr "House {house}"
 
+msgid "card.king.on_road"
+msgid_plural "card.king.on_road"
+msgstr[0] "On the road — {n} waypoint ahead."
+msgstr[1] "On the road — {n} waypoints ahead."
+
 msgid "card.king.travel.following"
 msgstr "Following"
 
@@ -15630,11 +15635,6 @@ msgstr "Standing"
 
 msgid "ui.info.street_preacher"
 msgstr "Street preacher"
-
-msgid "ui.king.on_road"
-msgid_plural "ui.king.on_road"
-msgstr[0] "On the road — {n} waypoint ahead."
-msgstr[1] "On the road — {n} waypoints ahead."
 
 msgid "ui.king.title"
 msgstr "The king"

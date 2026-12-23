@@ -1,7 +1,7 @@
 class_name MapObjects
 extends RefCounted
 ## The world map's interactive objects: which town pins show at a given
-## zoom, the estate a manor wears, an object's name, and the landmark and
+## zoom, the estate a manor wears, and the landmark and
 ## kingdom lines of the info cards. Pure functions over a DataRepository and
 ## the GameState they read — no Nodes, no RNG — so GUT can pin every rule
 ## headless. Coordinates are native map px; the view converts screen radii by its scale.
@@ -81,46 +81,14 @@ static func estate_rows(repo: DataRepository, focus_code: String) -> Array:
 		return by[focus_code]
 	return by.get(String(cache["first"]), [])
 
-## Tooltip text: the object's name ("" for land/water, which have no pin); a
-## data label, or a message (a sighted host's name) the reader words.
-static func label_of(repo: DataRepository, obj: Dictionary, state: GameState = null) -> Variant:
-	match String(obj.get("kind", "")):
-		"burg":
-			return String(repo.burgs.get(obj["code"], {}).get("label", ""))
-		"marker":
-			return String(repo.markers.get(obj["code"], {}).get("label", ""))
-		"route":
-			return String(repo.routes.get(obj["code"], {}).get("label", ""))
-		"river":
-			return String(repo.rivers.get(obj["code"], {}).get("label", ""))
-		"army":
-			var code := String(obj["code"])
-			if code.begins_with(Sighting.GHOST_CODE) and state != null:
-				var g: Dictionary = state.sightings.get(code.trim_prefix(Sighting.GHOST_CODE), {})
-				return "" if g.is_empty() else Sighting.label_of(repo, state, g)
-			return String(Units.row(repo, code, state).get("label", ""))
-		"manor":
-			return MapManors.label_of(repo, int(obj.get("cell", -1)))
-		"landmark":
-			# its name; the hover adds its lines in words (landmark_lines are messages)
-			return String(Elevation.landmark_at(repo, int(obj.get("cell", -1))).get("name", ""))
-	return ""
-
-## A kingdom's card text: {title, lines, ask} ({} for anything else) —
-## the country card under the cursor (CountryPanel). The other kinds' cards
-## are burg_card / province_card / manor_card / army_card.
-static func describe(repo: DataRepository, obj: Dictionary,
-		state: GameState = null) -> Dictionary:
-	if String(obj.get("kind", "")) != "kingdom":
+## A kingdom's card, the country under the cursor (CountryPanel): {title, lines, ask}, {} for a code the pack lacks.
+static func kingdom_entry(repo: DataRepository, code: String, state: GameState = null) -> Dictionary:
+	var row: Dictionary = repo.kingdoms.get(code, {})
+	if row.is_empty():
 		return {}
-	return _describe_kingdom(repo,
-		_kingdom_by_state(repo, int(obj.get("state_id", -1))), state)
-
-static func _kingdom_by_state(repo: DataRepository, sid: int) -> Dictionary:
-	for row: Dictionary in repo.kingdoms.values():
-		if int(row["state_id"]) == sid:
-			return row
-	return {}
+	var label := String(row["label"])
+	return {"title": label, "lines": kingdom_lines(repo, row, state),
+		"ask": Msg.make("card.ask.what_known", {"name": label})}
 
 static func label_in(table: Dictionary, code: String) -> String:
 	return String(table.get(code, {}).get("label", code))
@@ -161,6 +129,18 @@ static func landmark_lines(repo: DataRepository, state: GameState, cell: int) ->
 	else:
 		out.append(Msg.make("card.landmark.below", {"metres": -edge, "pct": pct}))
 	return out
+
+## The king's card: how he travels, whom he rides with, the days of road left.
+static func king_lines(repo: DataRepository, state: GameState) -> Array:
+	var king := state.king_state
+	var lines: Array = [Msg.make("card.king.travel." + String(king.get("travel_state", "stationary")))]
+	var follow := String(king.get("follow_code", ""))
+	if follow != "":
+		lines.append(Msg.make("card.king.with", {"who": MapTarget.regiment(follow).label(repo, state)}))
+	var route: Array = king.get("route", [])
+	if not route.is_empty():
+		lines.append(Msg.make("card.king.on_road", {"n": route.size()}))
+	return lines
 
 ## The kingdom overview lines:
 ## each a String or a message (Msg) the screen words.
@@ -209,14 +189,6 @@ static func kingdom_lines(repo: DataRepository, row: Dictionary,
 	if not court.is_empty():
 		lines.append(Msg.make("card.kingdom.court", {"items": court}))
 	return lines
-
-static func _describe_kingdom(repo: DataRepository, row: Dictionary,
-		state: GameState = null) -> Dictionary:
-	if row.is_empty():
-		return {}
-	var label := String(row["label"])
-	return {"title": label, "lines": kingdom_lines(repo, row, state),
-		"ask": Msg.make("card.ask.what_known", {"name": label})}
 
 static func house_of(repo: DataRepository, province_code: String) -> Dictionary:
 	return Msg.make("card.house", {"house": house_name_of(repo, province_code)})

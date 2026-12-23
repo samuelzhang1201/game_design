@@ -8,6 +8,9 @@ extends RefCounted
 signal kingdom_changed(code: String)
 
 const TOOLTIP_OFFSET := Vector2(20.0, 24.0)
+## What the hover names beside the cursor.
+const NAMED_KINDS: Array[MapTarget.Kind] = [MapTarget.Kind.BURG, MapTarget.Kind.MANOR, MapTarget.Kind.REGIMENT,
+	MapTarget.Kind.BATTLE, MapTarget.Kind.LANDMARK, MapTarget.Kind.KING]
 
 var ctx: Map3DContext
 ## The camera this part reads (Map3DCameraView), given at bind.
@@ -29,7 +32,7 @@ var _cell_image: Image
 var _hover_pos := Vector2.ZERO
 var _hover_pending := false
 var _hover_kingdom := ""
-var _hover_obj: Dictionary = {}
+var _hovered: MapTarget
 
 
 func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_tooltip: Label, p_borders: Map3DLayerBorders, p_hud: Map3DHud,
@@ -46,11 +49,11 @@ func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_
 	mode = p_mode
 
 
-## What a click at `pos` picks, {} for the sea or the sky: {"kind": "burg",
-## "code"} for a settlement within its reach (Map3DCameraView.pick_reach_px) or
-## under its output badge; {"kind": "province", "code"} for the province under
-## it, or {"kind": "manor", "cell"} under MANORS; and what stands on the map:
-## "king", "army" (army_pick), "battle", "route", "courier", "landmark".
+## What a click at `pos` picks, null for the sea or the sky: a settlement
+## within its reach (Map3DCameraView.pick_reach_px) or under its output badge;
+## the province under it, or its manor under MANORS; and what stands on the map:
+## the king, a regiment or a stack (army_pick), a battle, a route's end, a
+## courier, a landmark.
 ##
 ## Only a SHOWN settlement is picked: a burg whose
 ## camera distance has reached its tier's max_view_m x the ring's fade_start
@@ -67,16 +70,16 @@ func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_
 ##
 ## What is drawn over the rest is asked first: a far symbol, the king, a piece's
 ## own figures; then what stands on the ground under `pos`, and the ground last.
-func pick_at(pos: Vector2) -> Dictionary:
+func pick_at(pos: Vector2) -> MapTarget:
 	var battle := hud.battles().battle_at(pos)
 	if battle >= 0:
-		return {"kind": "battle", "id": battle}
+		return MapTarget.battle(battle)
 	var armies: Array = hud.armies().markers() if mode.symbols else []
 	# A far symbol is clicked where it is drawn, over the king's far figure, a town's centre or the sky.
 	for i: int in range(armies.size() - 1, -1, -1):  # later ink is painted on top
 		if (armies[i] as ArmyMark).rect.has_point(pos): return army_pick(armies[i])
 	if king.screen_rect().has_point(pos) and king.screen_rect().has_area():
-		return {"kind": "king"}
+		return MapTarget.king()
 	var badges := hud.badges().badges().filter(func(b: ManorBadge) -> bool: return b.rect.has_point(pos))
 	# Pieces round a town overlap on screen (the near one's box over the far
 	# one's figures): the piece whose FIGURES the click's ray
@@ -85,48 +88,48 @@ func pick_at(pos: Vector2) -> Dictionary:
 	if not mode.symbols and badges.is_empty():
 		var front := _front_piece(hud.armies().unit_rects(), pos)
 		if front != "":
-			return {"kind": "army", "code": front}
+			return MapTarget.regiment(front)
 	var hit: Variant = cam.ground_at(pos)
 	if hit == null:
-		return {}
+		return null
 	var near := _settlement_at(pos)
 	var town_d := float(near[1])
 	for b: ManorBadge in badges:  # a town's output badge under the click counts as its dot
 		town_d = minf(town_d, b.rect.get_center().distance_to(pos))
 	if not mode.symbols: armies = hud.armies().markers()
 	var army := _army_at(pos, armies, not badges.is_empty(), town_d)
-	if not army.is_empty():
+	if army != null:
 		return army
 	# A committed march's end ring opens its route.
 	for e: ArmyMark in hud.armies().route_ends():
 		if e.pos.distance_to(pos) <= ctx.repo.bal("map_army_pick_px"):
-			return {"kind": "route", "code": e.code}
+			return MapTarget.route(e.code)
 	# A courier on the road ranks before the settlements; one not yet ridden
 	# stands in the capital, and the town under him wins.
 	var riding := _courier_at(pos, false)
 	if riding >= 0:
-		return {"kind": "courier", "id": riding}
+		return MapTarget.courier(riding)
 	# An output badge names the settlement whose output it shows, over whatever lies under it.
 	if not badges.is_empty():
-		return {"kind": "burg", "code": (badges[0] as ManorBadge).burg}
+		return MapTarget.burg((badges[0] as ManorBadge).burg)
 	if String(near[0]) != "":
-		return {"kind": "burg", "code": String(near[0])}
+		return MapTarget.burg(String(near[0]))
 	var waiting := _courier_at(pos, true)
 	if waiting >= 0:
-		return {"kind": "courier", "id": waiting}
+		return MapTarget.courier(waiting)
 	var landmark := _landmark_at(pos)
 	if landmark >= 0:
-		return {"kind": "landmark", "cell": landmark}
+		return MapTarget.landmark(landmark)
 	return _land_at(ctx.to_pack(Vector2((hit as Vector3).x, (hit as Vector3).z)))
 
 
-## The regiment a click on the ground at `pos` picks, {} for none: its 3D piece
+## The regiment a click on the ground at `pos` picks, null for none: its 3D piece
 ## or its marker of `armies` (a far symbol, a fleet's counter). A regiment is
 ## quartered IN a town, beside its point: where a town's dot is in reach too
 ## (`town_d` px away), the nearer of the two centres takes the click. A badge is
 ## drawn OVER the pieces and the symbols, so a click on one (`on_badge`) is
 ## never theirs.
-func _army_at(pos: Vector2, armies: Array, on_badge: bool, town_d: float) -> Dictionary:
+func _army_at(pos: Vector2, armies: Array, on_badge: bool, town_d: float) -> MapTarget:
 	var rects: Dictionary = {}
 	var symbols: Dictionary = {}  # a far symbol's code -> it: what it picks may be a whole stack
 	if not on_badge and mode.symbols:
@@ -137,12 +140,12 @@ func _army_at(pos: Vector2, armies: Array, on_badge: bool, town_d: float) -> Dic
 		rects = hud.armies().unit_rects()
 	var piece := _soldier_at(units, mode, rects, pos)  # where blocks overlap on screen the soldier under the click names his unit
 	if piece != "":
-		return {"kind": "army", "code": piece}
+		return MapTarget.regiment(piece)
 	# the piece whose box holds the click (the nearest centre among several);
 	# far out a piece is a few px, so then one within map_army_pick_px of it
 	piece = nearest_piece(rects, pos, 0.0)
 	if piece != "" and (rects[piece] as Rect2).get_center().distance_to(pos) < town_d:
-		return {"kind": "army", "code": piece}
+		return MapTarget.regiment(piece)
 	for i in range(armies.size() - 1, -1, -1):
 		var box := (armies[i] as ArmyMark).rect
 		if box.has_point(pos) and box.get_center().distance_to(pos) < town_d:
@@ -150,12 +153,12 @@ func _army_at(pos: Vector2, armies: Array, on_badge: bool, town_d: float) -> Dic
 	var reach := ctx.repo.bal("map_army_pick_px")
 	piece = nearest_piece(rects, pos, reach)
 	if piece != "" and (rects[piece] as Rect2).get_center().distance_to(pos) < town_d:
-		return army_pick(symbols[piece]) if symbols.has(piece) else {"kind": "army", "code": piece}
+		return army_pick(symbols[piece]) if symbols.has(piece) else MapTarget.regiment(piece)
 	for i in range(armies.size() - 1, -1, -1):
 		var d := (armies[i] as ArmyMark).pos.distance_to(pos)
 		if d <= reach and d < town_d:
 			return army_pick(armies[i])
-	return {}
+	return null
 
 
 ## The courier drawn at `pos`, one still `waiting` to ride or one on the road
@@ -181,13 +184,13 @@ func _landmark_at(pos: Vector2) -> int:
 	return -1
 
 
-## What the land at a pack pixel is: its manor under MANORS, its province otherwise, {} off the land.
-func _land_at(pack_px: Vector2) -> Dictionary:
+## What the land at a pack pixel is: its manor under MANORS, its province otherwise, null off the land.
+func _land_at(pack_px: Vector2) -> MapTarget:
 	if mode.theme == "manors":
 		var cell := cell_at(pack_px)
-		return {"kind": "manor", "cell": cell} if cell >= 0 else {}
+		return MapTarget.manor(cell) if cell >= 0 else null
 	var province := province_at(pack_px)
-	return {"kind": "province", "code": province} if province != "" else {}
+	return MapTarget.province(province) if province != "" else null
 
 
 ## The unit whose drawn soldier's box holds `pos` (`figure_rects`: code ->
@@ -267,10 +270,9 @@ static func ray_depth(piece: Map3DPiece, from: Vector3, dir: Vector3) -> float:
 
 
 ## What a counter or symbol names: its own unit, or the stack of codes it stands for.
-static func army_pick(m: ArmyMark) -> Dictionary:
+static func army_pick(m: ArmyMark) -> MapTarget:
 	var codes: Array = (m as Map3DSymbolMarker).codes if m is Map3DSymbolMarker else []
-	return {"kind": "army", "code": m.code} if codes.size() < 2 \
-		else {"kind": "stack", "code": m.code, "codes": codes}
+	return MapTarget.regiment(m.code) if codes.size() < 2 else MapTarget.stack(m.code, codes)
 
 
 ## The shown settlement within its pick reach of a screen point, the nearest,
@@ -316,30 +318,6 @@ func cell_at(pack_px: Vector2) -> int:
 	return id if ctx.repo.manors.has(id) else -1
 
 
-## The kingdom holding what a pick names, NOW (MapOwnership, so a conquest
-## moves it): a settlement's province's holder, a province's holder, "" for
-## the sea or the sky.
-static func kingdom_of_pick(repo: DataRepository, state: GameState, picked: Dictionary) -> String:
-	var province := ""
-	match String(picked.get("kind", "")):
-		"burg":
-			province = String((repo.burgs.get(String(picked["code"]), {}) as Dictionary)
-				.get("province_code", ""))
-		"province":
-			province = String(picked["code"])
-		"manor", "landmark":
-			province = MapManors.province_of(repo, int(picked["cell"]), state)
-		"king":
-			return repo.resolve_realm("player_realm")
-		"army", "stack":
-			var k := String(Units.row(repo, String(picked["code"]), state).get("kingdom_code", ""))
-			return k if repo.kingdoms.has(k) else ""
-	if province == "":
-		return ""
-	var holder := MapOwnership.owner_of(repo, state, province)
-	return holder if repo.kingdoms.has(holder) else ""
-
-
 ## Pick the hover at `pos` on the next step().
 func request(pos: Vector2) -> void:
 	_hover_pos = pos
@@ -362,23 +340,23 @@ func step() -> void:
 ## A pick at `pos` (design px) as the hover: the settlement's name beside the
 ## cursor, and — only when it changes — the kingdom's wider outline and
 ## kingdom_changed. Public: tests drive it without a ray.
-func hover_pick(picked: Dictionary, pos: Vector2) -> void:
+func hover_pick(picked: MapTarget, pos: Vector2) -> void:
 	# Before bind there is no repo to name a pick with (the view clears the
 	# hover before its world loads): only the empty pick, which needs none.
-	if ctx == null and not picked.is_empty():
+	if ctx == null and picked != null:
 		return
 	var repo: DataRepository = ctx.repo if ctx != null else null
 	var state: GameState = game.state() if ctx != null else null
-	var obj: Dictionary = picked if String(picked.get("kind", "")) in ["burg", "manor", "army", "battle", "landmark", "king"] else {}
-	if obj != _hover_obj:
-		_hover_obj = obj
-		var label := __label_of(obj, repo, state)
+	var named: MapTarget = picked if picked != null and picked.kind in NAMED_KINDS else null
+	if not (named == _hovered or (named != null and named.same_as(_hovered))):
+		_hovered = named
+		var label := __label_of(named, repo, state) if named != null else ""
 		# a landmark's hover reads its lines, worded here (MapObjects.landmark_lines)
-		if String(obj.get("kind", "")) == "landmark" and label != "":
-			label += "\n" + "\n".join(Words.each(repo, state, MapObjects.landmark_lines(repo, state, int(obj["cell"]))))
+		if label != "" and named.kind == MapTarget.Kind.LANDMARK:
+			label += "\n" + "\n".join(Words.each(repo, state, MapObjects.landmark_lines(repo, state, named.cell)))
 		# under MANORS a manor's hover reads its bars too
-		if String(obj.get("kind", "")) == "manor" and label != "":
-			var bars := Words.text(repo, state, ManorBars.words_of(ManorBars.row_of(repo, state, int(obj["cell"]))))
+		if label != "" and named.kind == MapTarget.Kind.MANOR:
+			var bars := Words.text(repo, state, ManorBars.words_of(ManorBars.row_of(repo, state, named.cell)))
 			if bars != "":
 				label += "\n" + bars
 		tooltip.text = label
@@ -388,7 +366,7 @@ func hover_pick(picked: Dictionary, pos: Vector2) -> void:
 		tooltip.size = tip
 		var room := cam.view_size if ctx != null else Vector2.ZERO
 		tooltip.position = (pos + TOOLTIP_OFFSET).clamp(Vector2.ZERO, (room - tip).max(Vector2.ZERO))
-	var kingdom := kingdom_of_pick(repo, state, picked)
+	var kingdom := picked.realm_in(repo, state) if picked != null else ""
 	if kingdom == _hover_kingdom:
 		return
 	_hover_kingdom = kingdom
@@ -397,20 +375,20 @@ func hover_pick(picked: Dictionary, pos: Vector2) -> void:
 	kingdom_changed.emit(kingdom)
 
 
-func __label_of(obj: Dictionary, repo: DataRepository, state: GameState) -> String:
-	match String(obj.get("kind", "")):
-		"king":
+func __label_of(named: MapTarget, repo: DataRepository, state: GameState) -> String:
+	match named.kind:
+		MapTarget.Kind.KING:
 			return Words.say(repo, state, "ui.king.title")
-		"battle":
-			return Words.say(repo, state, "ui.battle.field_at", {"place": hud.battles().field(int(obj["id"])).get("place", "")})
-	return Words.text(repo, state, MapObjects.label_of(repo, obj, state))
+		MapTarget.Kind.BATTLE:
+			return Words.say(repo, state, "ui.battle.field_at", {"place": hud.battles().field(named.id).get("place", "")})
+	return Words.text(repo, state, named.label(repo, state))
 
 
 ## No hover: the pointer left, a drag began, or the view was hidden.
 func clear_hover() -> void:
 	_hover_pending = false
 	if tooltip != null:
-		hover_pick({}, Vector2.ZERO)
+		hover_pick(null, Vector2.ZERO)
 
 
 func hovered_kingdom() -> String:

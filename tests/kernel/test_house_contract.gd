@@ -501,9 +501,9 @@ func test_a_foe_outside_the_realm_does_not_count() -> void:
 		assert_eq(int(s.houses[family]["enemy_days"]), 0, family)
 
 func test_the_newest_letter_states_the_purse_even_when_it_stands_first() -> void:
-	var old := MissiveLog.make("dues", "truth", 10, {}, Msg.make("letter.title.dues"),
+	var old := MissiveLog.make("dues", "truth", 10, MapTarget.point(Vector2.ZERO), Msg.make("letter.title.dues"),
 		[MissiveLog.exact("purse@Harrow", "x", 111)])
-	var fresh := MissiveLog.make("dues", "truth", 40, {}, Msg.make("letter.title.dues"),
+	var fresh := MissiveLog.make("dues", "truth", 40, MapTarget.point(Vector2.ZERO), Msg.make("letter.title.dues"),
 		[MissiveLog.exact("purse@Harrow", "x", 222)])
 	old["id"] = 3
 	fresh["id"] = 9

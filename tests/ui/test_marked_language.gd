@@ -194,7 +194,7 @@ func test_the_cards_write_no_english_of_their_own() -> void:
 	for marching: bool in [false, true]:   # its march's tooltip is another line on the road
 		if marching:
 			session.fixture(_sent_east.bind(code))
-		p.show_entry({"title": "", "lines": [], "ask": "", "obj": {"kind": "army", "code": code}})
+		p.show_target(MapTarget.regiment(code))
 		await wait_process_frames(1)
 		found.append_array(_offences(p))
 	_print(found)
@@ -265,7 +265,7 @@ func test_an_open_screen_follows_a_change_of_language() -> void:
 		"PROVINCE": func() -> void: card.show_province(MapManors.home_province(session.kernel.data, session.kernel.state)),
 		"MANOR": func() -> void: card.show_manor(cell),
 		"HOUSE": func() -> void: card.show_house(String(session.kernel.data.house_bindings.values()[0])),
-		"REGIMENT": func() -> void: card.show_entry({"title": "", "lines": [], "ask": "", "obj": {"kind": "army", "code": _land_regiment()}}),
+		"REGIMENT": func() -> void: card.show_target(MapTarget.regiment(_land_regiment())),
 		"MANORS": tab.bind("MANORS"), "FAMILIES": tab.bind("FAMILIES"),
 		"LAWS": tab.bind("LAWS"), "RELIGION": tab.bind("RELIGION"), "MISSIVE": tab.bind("MISSIVE"),
 		"LETTER": func() -> void: r.missive_screen().select(int(letter["id"])),

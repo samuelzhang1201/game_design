@@ -117,7 +117,7 @@ func test_one_mode_swaps_models_legend_and_unit_rectangles_without_state_changes
 	for marker: Map3DSymbolMarker in view._hud.armies().markers():
 		assert_false("text" in marker, "no private strength metadata")
 		assert_eq(Map3DPicker.army_pick(marker)["code"], marker.code)
-		assert_eq(view.pick_at((marker["rect"] as Rect2).get_center()), {"kind": "army", "code": marker["code"]})
+		assert_eq(str(view.pick_at((marker["rect"] as Rect2).get_center())), str(MapTarget.regiment(marker["code"])))
 	view.set_military(false)
 	assert_eq(view._hud.armies().markers(), [])
 	assert_eq(view._hud.armies().unit_rects(), {})
@@ -275,7 +275,7 @@ func test_a_click_opens_a_stack_and_a_card_selects_its_unit() -> void:
 	var codes := _own_codes(view)
 	assert_eq(view._hud.armies().markers().size(), 1)
 	var at := (view._hud.armies().markers()[0] as ArmyMark).rect.get_center()
-	assert_eq(view.pick_at(at)["kind"], "stack")
+	assert_eq(str(view.pick_at(at).kind), str(MapTarget.Kind.STACK))
 	assert_eq(view._hud.armies().unit_rects().size(), 2, "each unit of a stack is under its symbol")
 	view._selection.select_at(at)
 	assert_eq(view.selected_armies(), [], "opening a stack chooses nothing")
@@ -645,7 +645,7 @@ func test_a_battle_has_one_mark_far_out_and_a_click_turns_to_it() -> void:
 	for symbol: Map3DSymbolMarker in view._hud.armies().markers():
 		assert_false(symbol.rect.intersects(marks[0].rect), "the mark covers no symbol")
 	var picked := view.pick_at(marks[0].at)
-	assert_eq(picked, {"kind": "battle", "id": 5})
+	assert_eq(str(picked), str(MapTarget.battle(5)))
 	view._selection.click(picked, marks[0].at)
 	assert_lt(view._ctx.cam.distance, 3000.0, "the camera came to the field")
 

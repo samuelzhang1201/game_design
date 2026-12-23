@@ -1219,7 +1219,7 @@ func _process(_delta: float) -> void:
 					session.fixture(func(s: GameState) -> void: s.day = mini(session.kernel.state.day + 5, Calendar.DAYS_PER_TICK))
 				_root.current_screen.map3d_view().look_at_pack(
 					MapTerrain.cell_center(session.kernel.data, session.kernel.data.cells[cell]))
-				_root.current_screen.map3d_view().select_object({"kind": "manor", "cell": cell})
+				_root.current_screen.map3d_view().select_object(MapTarget.manor(cell))
 				_root.current_screen.detail_panel().show_manor(cell)
 		if _house != "" and _root.current_screen.has_method("detail_panel"):
 			if _house_dues > 0:
@@ -1230,7 +1230,7 @@ func _process(_delta: float) -> void:
 						Msg.make("house.reason.undefended"))
 					HouseContract.settle_month(session.kernel.data, s, {_house: {"withheld": _house_dues, "change": 0}})
 					MissiveLog.add(session.kernel.data, s, MissiveWriter.dues_withheld(session.kernel.data, s, [_house])))
-			_root.current_screen.detail_panel().show_entry({"obj": {"kind": "house", "family": _house}})
+			_root.current_screen.detail_panel().show_target(MapTarget.house(_house))
 		# A march is given on a PAUSED clock: with --march3d
 		# the clock starts only once the order is in, as the player's play would.
 		if _speed >= 0 and _march3d.x < 0.0 and _spy3d.is_empty():
@@ -1300,7 +1300,7 @@ func _process(_delta: float) -> void:
 			and _root.current_screen.map3d_view() != null:
 		var v: Map3DView = _root.current_screen.map3d_view()
 		v._selection.select_at(v.size * _click3d)
-		print("click3d: province=%s burg=%s" % [v._selection.province, v._selection.burg])
+		print("click3d: ", v._selection.target)
 	if _root != null and _frames >= 14 and (_frames - 14) % 4 == 0 and (_frames - 14) / 4 < _box3d.size() \
 			and _root.current_screen.has_method("map3d_view") \
 			and _root.current_screen.map3d_view() != null:
@@ -1332,9 +1332,8 @@ func _process(_delta: float) -> void:
 			var v3: Map3DView = _root.current_screen.map3d_view()
 			if v3 != null:
 				v3.look_at_pack(Vector2(float(burg["x"]), float(burg["y"])))
-				v3.select_object({"kind": "burg", "code": _town})
-			_root.current_screen.detail_panel().show_entry(
-				{"title": String(burg.get("label", _town)), "obj": {"kind": "burg", "code": _town}})
+				v3.select_object(MapTarget.burg(_town))
+			_root.current_screen.detail_panel().show_target(MapTarget.burg(_town))
 	if _root != null and _frames == 6 and _regiment != "" and _root.current_screen.has_method("detail_panel"):
 		var code := _regiment
 		if code == "first":
@@ -1352,7 +1351,7 @@ func _process(_delta: float) -> void:
 			if code.begins_with("army:"):
 				session.run(&"form_army_group", [codes])
 			code = String(codes[0])
-		_root.current_screen.detail_panel().show_entry({"title": code, "obj": {"kind": "army", "code": code, "codes": codes}})
+		_root.current_screen.detail_panel().show_target(MapTarget.regiment(code, codes))
 	if _root != null and _hover_icon >= 0 and _frames == 40 and _root.current_screen.has_method("detail_panel"):
 		var found: Array[Control] = []
 		_tooltipped(_root.current_screen.detail_panel(), found)
@@ -2001,7 +2000,7 @@ func _seed_war_hint() -> void:
 	var k := WarSheets.px_per_unit(session.kernel.data)
 	var spot := at + Vector2(24.0, -5.0) * k if _war_focus_px.x < 0.0 else _war_focus_px
 	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", st.absolute_day(),
-		MissiveLog.subject("point", "", -1, spot), "Spy report — " + Intel.place_label(session.kernel.data, st, spot),
+		MapTarget.point(spot), "Spy report — " + Intel.place_label(session.kernel.data, st, spot),
 		[MissiveLog.span("troops_foreign", "Foreign men", 1800, 2600)])))
 	print("war hint: report %d at %s" % [id, spot])
 

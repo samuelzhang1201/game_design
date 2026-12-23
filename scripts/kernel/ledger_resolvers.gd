@@ -11,7 +11,7 @@ extends RefCounted
 ##               for an instance
 ##   flow      - whole units a month, or a count; -1 for no magnitude (a
 ##               lever, or a tie that is only there or not)
-##   subj      - the Intel subject that gates it ({} = the crown's own
+##   subj      - the MapTarget Intel gates it by (null = the crown's own
 ##               records, always "full")
 ##   key       - the fact key Intel words it by
 ##
@@ -26,8 +26,8 @@ const NAMES := ["works", "part_of", "yields_civil", "yields_strategic", "taxed",
 	"governs", "skims", "builds", "consumes", "trades", "routes", "dues", "static"]
 const INSTANCE_LISTS := ["peasants", "manors", "provinces", "regiments", "characters", "houses",
 	"seats", "reports", "couriers", "workshops", "supply_lines", "artisans", "markets", "trade_routes", "static"]
-const REPORT_KINDS := {"describes_province": "province", "describes_manor": "manor",
-	"describes_regiment": "regiment", "describes_town": "burg"}
+const REPORT_KINDS := {"describes_province": MapTarget.Kind.PROVINCE, "describes_manor": MapTarget.Kind.MANOR,
+	"describes_regiment": MapTarget.Kind.REGIMENT, "describes_town": MapTarget.Kind.BURG}
 
 
 # One snapshot's plans: Ledger.snapshot turns the
@@ -59,30 +59,6 @@ static func memo_bucket(bucket: String) -> Dictionary:
 	if not _memo.has(bucket):
 		_memo[bucket] = {}
 	return _memo[bucket]
-
-
-## A value remembered within the memo under a SUBJECT dictionary (an Intel
-## subject: kind and code or cell): keyed by the dictionary's hash and
-## confirmed by equality, so two subjects whose hashes collide never share
-## an answer, and no subject is stringified (str() of a dictionary per call
-## costs the opened galaxy ~6 ms). Returns [found,
-## value].
-static func memo_subject(bucket: String, subj: Dictionary) -> Array:
-	var hits: Array = memo_bucket(bucket).get(subj.hash(), [])
-	for e: Array in hits:
-		if e[0] == subj:
-			return [true, e[1]]
-	return [false, null]
-
-
-static func memo_subject_put(bucket: String, subj: Dictionary, value: Variant) -> void:
-	var cache := memo_bucket(bucket)
-	var h := subj.hash()
-	var hits: Array = cache.get(h, [])
-	hits.append([subj.duplicate(true), value])
-	cache[h] = hits
-
-
 
 
 ## Whether the running memo holds `key` (a value memo_put stored).
@@ -137,15 +113,14 @@ static func manors_of_house(repo: DataRepository, state: GameState, family: Stri
 ## subj while the memo's state stands still, so caching it is safe; `holds`'
 ## house index alone asks it once per manor a house owns anywhere, and
 ## `_account` asked it again for every believed link the galaxy read.
-static func intel_level(repo: DataRepository, state: GameState, subj: Dictionary) -> String:
+static func intel_level(repo: DataRepository, state: GameState, subj: MapTarget) -> String:
 	if not memo_active():
 		return Intel.level(repo, state, subj)
-	var got := memo_subject("intel_level", subj)
-	if bool(got[0]):
-		return String(got[1])
-	var lvl := Intel.level(repo, state, subj)
-	memo_subject_put("intel_level", subj, lvl)
-	return lvl
+	var cache := memo_bucket("intel_level")
+	var key := subj.key()
+	if not cache.has(key):
+		cache[key] = Intel.level(repo, state, subj)
+	return cache[key]
 
 
 ## MarketSystem.province_of_burg, cached per burg within one memo
@@ -288,8 +263,7 @@ static func props_of(repo: DataRepository, state: GameState, id: String) -> Arra
 	var reg := Units.row(repo, code, state)
 	if reg.is_empty():
 		return []
-	var subj := MissiveLog.subject("regiment", code, -1, ArmyRoute.position_of(repo, state, reg))
-	if Intel.level(repo, state, subj) != "full":
+	if Intel.level(repo, state, MapTarget.regiment(code)) != "full":
 		return []
 	var st := Units.record_or_start(repo, state, code)
 	if st.is_empty():

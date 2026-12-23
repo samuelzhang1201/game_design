@@ -27,7 +27,7 @@ func test_the_host_opens_from_a_regiments_card_and_closes_back() -> void:
 	var mine := session.kernel.data.resolve_realm("player_realm")
 	var first: Dictionary = MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state)[0]
 	var detail: MapDetailPanel = screen.find_child("DetailPanel", true, false)
-	detail.show_entry({"title": "x", "obj": {"kind": "army", "code": String(first["regiment_code"])}})
+	detail.show_target(MapTarget.regiment(String(first["regiment_code"])))
 	await wait_process_frames(1)
 	var host: Button = detail.find_child("TheHost", true, false)
 	assert_not_null(host, "a regiment's card offers the whole host")

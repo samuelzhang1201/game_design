@@ -204,7 +204,7 @@ func show_manor(cell: int) -> void:
 
 func __open_manor(cell: int) -> void:
 	_detail.show_manor(cell)
-	_map3d.select_object({"kind": "manor", "cell": cell})
+	_map3d.select_object(MapTarget.manor(cell))
 
 
 func manor_master() -> ManorMasterPanel:

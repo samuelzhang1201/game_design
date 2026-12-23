@@ -201,17 +201,16 @@ func _rebuild() -> void:
 			continue
 		# The fog (Intel): a row about land the crown does
 		# not control shows no true people/rent/value — only what a letter has
-		# said, or nothing. A subject built fresh, per row, since a manor's
+		# said, or nothing. The target is built fresh, per row, since a manor's
 		# own centre never moves.
-		var subj := MissiveLog.subject("manor", MapManors.code_of(repo, cell),
-			cell, MapTerrain.cell_center(repo, repo.cells[cell]))
-		var full := Intel.level(repo, state, subj) == "full"
+		var manor := MapTarget.manor(cell).on_map(repo)
+		var full := Intel.level(repo, state, manor) == "full"
 		var people_val := int(line.get("people", 0))
-		var people_text := str(people_val) if full else Words.text(repo, state, Intel.fact(repo, state, subj, "people", people_val)["text"])
+		var people_text := str(people_val) if full else Words.text(repo, state, Intel.fact(repo, state, manor, "people", people_val)["text"])
 		var rent_shown: Variant = rent
 		var value_shown: Variant = MapManors.value_of_line(repo, state, cell, line)
 		if not full:
-			var tax_est := Intel.estimate(repo, state, subj, "tax")
+			var tax_est := Intel.estimate(repo, state, manor, "tax")
 			rent_shown = Words.text(repo, state, tax_est["text"]) if not tax_est.is_empty() else "—"
 			value_shown = "—"
 		# No raw "people" int here: only people_text is read, and the true

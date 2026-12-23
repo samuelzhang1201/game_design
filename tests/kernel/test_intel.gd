@@ -34,14 +34,12 @@ func _ours_uncontrolled(s: GameState) -> String:
 			and not c in MapManors.controlled_provinces(repo, st), s)
 
 
-func _subj(code: String) -> Dictionary:
-	var p: Dictionary = repo.provinces[code]
-	return MissiveLog.subject("province", code, -1, Vector2(float(p["center_x"]), float(p["center_y"])))
+func _subj(code: String) -> MapTarget:
+	return MapTarget.province(code).on_map(repo)
 
 
-func _manor_subj(cell: int) -> Dictionary:
-	return MissiveLog.subject("manor", MapManors.code_of(repo, cell), cell,
-		MapTerrain.cell_center(repo, repo.cells[cell]))
+func _manor_subj(cell: int) -> MapTarget:
+	return MapTarget.manor(cell).on_map(repo)
 
 
 func _reach() -> float:
@@ -128,7 +126,7 @@ func test_estimate_wraps_latest_and_text_of() -> void:
 func test_a_report_counts_by_distance_for_a_nearby_point() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var f := _subj(_foreign(s))
-	var near := MissiveLog.subject("point", "", -1, Vector2(float(f["x"]) + 3.0, float(f["y"])))
+	var near := MapTarget.point(Vector2(float(f["x"]) + 3.0, float(f["y"])))
 	MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", 4, near, "near", [MissiveLog.span("people", "People", 500, 700)]))
 	assert_eq(Words.text(repo, s, Intel.fact(repo, s, f, "people", 600)["text"]), "≈ 500–700")
 
@@ -259,12 +257,12 @@ func test_a_point_report_answers_a_manor_query_by_distance_alone() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var cell := _foreign_manor_cell(s)
 	var a := _manor_subj(cell)
-	var near := MissiveLog.subject("point", "", -1, Vector2(float(a["x"]) + 0.5, float(a["y"])))
-	assert_eq(Intel.province_of(repo, s, near), Intel.province_of(repo, s, a), "the point lies in the same province")
+	var near := MapTarget.point(Vector2(float(a.at.x) + 0.5, float(a.at.y)))
+	assert_eq(near.province_in(repo, s), a.province_in(repo, s), "the point lies in the same province")
 	MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", 4, near, "near",
 		[MissiveLog.span("troops_foreign", "Foreign troops nearby", 100, 300)]))
 	assert_eq(Words.text(repo, s, Intel.fact(repo, s, a, "troops_foreign", 200)["text"]), "≈ 100–300")
-	var far := MissiveLog.subject("point", "", -1, Vector2(float(a["x"]) + _reach() * 50.0, float(a["y"])))
+	var far := MapTarget.point(Vector2(float(a.at.x) + _reach() * 50.0, float(a.at.y)))
 	var s2 := SuiteData.campaign(repo, 7)
 	MissiveLog.add(repo, s2, MissiveLog.make("spy", "credible", 4, far, "far",
 		[MissiveLog.span("troops_foreign", "Foreign troops nearby", 100, 300)]))

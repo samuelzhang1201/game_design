@@ -112,14 +112,13 @@ func _chosen(id: int) -> void:
 func _ground(pack_px: Vector2, screen_px: Vector2) -> void:
 	if _mode == "" or session.clock.speed > 0: return
 	var cur_mode := _mode
-	var picked: Dictionary = _map.pick_at(screen_px) if cur_mode == "orders" else {}
+	var picked: MapTarget = _map.pick_at(screen_px) if cur_mode == "orders" else null
 	if cur_mode == "orders" and _map.opens_stack(picked): return  # the next click names one of its cards
 	_mode = ""
 	_map.aim.aiming = false
 	if cur_mode == "orders":
-		var code := String(picked.get("code", ""))
-		if String(picked.get("kind", "")) == "army" and session.kernel.state.regiments.has(code) and _army != null:
-			_army.open_for(code, screen_px)
+		if picked != null and picked.kind == MapTarget.Kind.REGIMENT and session.kernel.state.regiments.has(picked.code) and _army != null:
+			_army.open_for(picked.code, screen_px)
 		return
 	var dest := ArmyRoute.pack_to_metres(session.kernel.data, pack_px)
 	_confirm({"action": "KING_MOVE", "params": {"x_m": dest.x, "y_m": dest.y, "route_m": [dest]}}, screen_px)

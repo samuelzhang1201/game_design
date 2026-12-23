@@ -16,7 +16,7 @@ extends Control
 ## enters the tree (Session.of). A node used before it enters is handed it.
 var session: Session
 
-signal show_requested(subject: Dictionary)
+signal show_requested(subject: MapTarget)
 signal closed
 
 var _lens := "all"
@@ -187,7 +187,7 @@ func drill(id: String) -> void:
 	else:
 		_view.frame_web(id)
 		_view.select(id)
-	_show_card(LedgerCards.entry(session.kernel.data, session.kernel.state, id, _snap), id)
+	__show_star(id)
 
 
 ## Closes the last province opened.
@@ -202,21 +202,34 @@ func _has_detail() -> bool:
 	return _detail != null and is_instance_valid(_detail)
 
 
-## The left column's card, put there by the LEDGER; `star` is the star it
-## is the card of, if any (a redraw draws it again).
-func _show_card(entry: Dictionary, star: String = "") -> void:
+## A star's card in the left column (a redraw draws it again): the map's own
+## card of the thing it stands for, else the card of its threads.
+func __show_star(star: String) -> void:
+	if not _has_detail():
+		return
+	var target := LedgerCards.carded(session.kernel.data, session.kernel.state, star)
+	if target != null:
+		_detail.show_target(target)
+	else:
+		_detail.show_entry(LedgerCards.entry(session.kernel.data, session.kernel.state, star, _snap))
+	_card_mine = true
+	_card_star = star
+
+
+## A card of the LEDGER's that is no star's: a thread's, or a refusal.
+func _show_card(entry: Dictionary) -> void:
 	if not _has_detail():
 		return
 	_detail.show_entry(entry)
-	_card_mine = not entry.is_empty()
-	_card_star = star if _card_mine else ""
+	_card_mine = true
+	_card_star = ""
 
 
 ## Closes the left column's card only if the LEDGER put it there: a card the
 ## player opened before the LEDGER stays when it closes.
 func _clear_card() -> void:
 	if _card_mine and _has_detail():
-		_detail.show_entry({})
+		_detail.show_target(null)
 	_card_mine = false
 	_card_star = ""
 
@@ -231,7 +244,7 @@ func _rebuild(keep_camera: bool, select_id: String = "") -> void:
 		_clear_card()  # the selected star is gone (a courier arrived, a report aged out)
 	elif _card_mine and _card_star != "" and _card_star == _view.selected():
 		# the selected star's card follows the day it is redrawn on
-		_show_card(LedgerCards.entry(session.kernel.data, session.kernel.state, _card_star, _snap), _card_star)
+		__show_star(_card_star)
 	_crumb()
 
 
@@ -305,7 +318,7 @@ func go_to(id: String, fold: String = "") -> void:
 	if id.begins_with("province:") and _opened.has(id.substr(9)):
 		_view.frame_web(id)
 		_view.select(id)
-		_show_card(LedgerCards.entry(session.kernel.data, session.kernel.state, id, _snap), id)
+		__show_star(id)
 		return
 	drill(id)
 
@@ -415,7 +428,7 @@ func _on_sphere(id: String) -> void:
 	if id == "" or id.begins_with("more:"):
 		_clear_card()
 		return
-	_show_card(LedgerCards.entry(session.kernel.data, session.kernel.state, id, _snap), id)
+	__show_star(id)
 
 
 ## A thread's card: its accounts, each with its source and its age. A
@@ -446,11 +459,11 @@ func _on_orders(id: String, at: Vector2) -> void:
 ## march aim from here is left for later); any other runs at once.
 func _on_order(node_id: String, row: Dictionary) -> void:
 	if bool(row["needs_map"]):
-		var subj := LedgerCards.subject_of(session.kernel.data, session.kernel.state, node_id)
-		if subj.is_empty():
+		var place := LedgerCards.place_of(session.kernel.data, session.kernel.state, node_id)
+		if place == null:
 			return
 		close()
-		show_requested.emit(subj)
+		show_requested.emit(place)
 		return
 	var res: Dictionary = await session.ask(&"try_execute", [ActionRequest.make(String(row["code"]), Ledger.params_of(row, node_id))])
 	if not bool(res["ok"]):

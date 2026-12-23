@@ -290,8 +290,7 @@ func test_right_slot_is_empty_until_the_council_or_a_map_click_takes_it() -> voi
 		session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])]
 	# What the map sends for a click on the town (a headless run does not load
 	# the 3D world, so the view's signal stands in for the click).
-	c.map3d_view().object_selected.emit({"title": String(capital["label"]),
-		"obj": {"kind": "burg", "code": String(capital["burg_code"])}})
+	c.map3d_view().object_selected.emit(MapTarget.burg(String(capital["burg_code"])))
 	await wait_process_frames(2)
 	assert_true(c.detail_panel().visible, "a map click opens the card")
 	assert_true(c.dialogue_panel().visible, "and the council stays where it is")
@@ -469,8 +468,7 @@ func test_map_ask_fills_the_talk_box() -> void:
 		session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])]
 	# What the map sends for a click on the town (a headless run does not load
 	# the 3D world, so the view's signal stands in for the click).
-	c.map3d_view().object_selected.emit({"title": String(capital["label"]),
-		"obj": {"kind": "burg", "code": String(capital["burg_code"])}})
+	c.map3d_view().object_selected.emit(MapTarget.burg(String(capital["burg_code"])))
 	await wait_process_frames(1)
 	assert_true(c.detail_panel().ask_button().visible, "the stage owns a talk box, so Ask shows")
 	c.detail_panel().ask_button().pressed.emit()

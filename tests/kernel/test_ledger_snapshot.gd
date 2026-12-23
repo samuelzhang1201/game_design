@@ -186,7 +186,7 @@ func test_a_spy_report_on_a_manors_tax_reaches_its_taxed_thread() -> void:
 	var cell := int(MapManors.manors_of_province(data, other, s)[0])
 	var at := MapTerrain.cell_center(data, data.cells[cell])
 	MissiveLog.add(data, s, MissiveLog.make("spy", "credible", s.absolute_day(),
-		MissiveLog.subject("manor", MapManors.code_of(data, cell), cell, at), "A spy report",
+		MapTarget.manor(cell, MapManors.code_of(data, cell)).placed(at), "A spy report",
 		[MissiveLog.span("tax", "Tax", 40, 60)]))
 	var acc: Dictionary = _link(Ledger.snapshot(data, s, "economy", {"id": "manor:%d" % cell}),
 		"taxed")["accounts"][0]

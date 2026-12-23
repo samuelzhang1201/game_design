@@ -262,5 +262,5 @@ func test_a_scout_letter_is_kept_apart_from_the_columns_cap() -> void:
 	assert_eq(MissiveLog.SCOUT_KINDS, ["scout", "contact"])
 	repo.balance["missive_keep_scout"] = 2.0
 	for i in 4:
-		MissiveLog.add(repo, s, MissiveLog.make("scout", "credible", s.absolute_day(), {}, "t", []))
+		MissiveLog.add(repo, s, MissiveLog.make("scout", "credible", s.absolute_day(), MapTarget.point(Vector2.ZERO), "t", []))
 	assert_eq(_letters("scout").size(), 2, "the oldest leave at missive_keep_scout")

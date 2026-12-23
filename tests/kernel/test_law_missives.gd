@@ -140,7 +140,7 @@ func test_a_lost_last_courier_files_the_reach_letter_with_the_short_count() -> v
 
 
 func test_law_letters_are_kept_apart_from_the_rest() -> void:
-	var subj := MissiveLog.subject("province", "x", -1, Vector2.ZERO)
+	var subj := MapTarget.province("x").placed(Vector2.ZERO)
 	for i in 5:
 		MissiveLog.add(repo, s, MissiveLog.make("receipt", "credible", 1, subj, "r%d" % i, []))
 	for i in 3:

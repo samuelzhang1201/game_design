@@ -66,8 +66,8 @@ static func burg_card(repo: DataRepository, state: GameState, code: String) -> D
 		features.append(f)
 	var label := String(b["label"])
 	var center := Vector2(float(b["x"]), float(b["y"]))
-	var subj := MissiveLog.subject("burg", code, -1, center)
-	var known := Intel.level(repo, state, subj)
+	var about := MapTarget.burg(code).on_map(repo)
+	var known := Intel.level(repo, state, about)
 	var card := {
 		"kind": "burg", "code": code, "title": label,
 		"subtitle": "%s, %s" % [String(prov.get("full_name", prov.get("label", ""))),
@@ -93,7 +93,7 @@ static func burg_card(repo: DataRepository, state: GameState, code: String) -> D
 			["town_people", Msg.make("card.field.people"), true_pop],
 			["wealth", Msg.make("card.field.wealth"), Intel.wealth_tier(repo, state, String(b["province_code"]))],
 			["stance", Msg.make("card.field.stance"), Intel.stance_of(repo, state, owner)]]
-		card["intel"] = _intel_rows(repo, state, subj, facts)
+		card["intel"] = _intel_rows(repo, state, about, facts)
 		card["realm_links"] = RealmCards.links(repo, state, owner)
 	if state != null and TownStores.is_realm_town(repo, state, code):
 		var held := TownStores.stock_of(state, code)
@@ -151,8 +151,8 @@ static func province_card(repo: DataRepository, state: GameState, code: String) 
 	if title == "":
 		title = label
 	var center := Vector2(float(prov.get("center_x", 0.0)), float(prov.get("center_y", 0.0)))
-	var subj := MissiveLog.subject("province", code, -1, center)
-	var known := Intel.level(repo, state, subj)
+	var about := MapTarget.province(code).on_map(repo)
+	var known := Intel.level(repo, state, about)
 	var card := {
 		"kind": "province", "code": code, "title": title,
 		"subtitle": String(kingdom.get("full_name", kingdom.get("label", ""))),
@@ -176,7 +176,7 @@ static func province_card(repo: DataRepository, state: GameState, code: String) 
 			["people", Msg.make("card.field.people"), true_people],
 			["wealth", Msg.make("card.field.wealth"), Intel.wealth_tier(repo, state, code)],
 			["stance", Msg.make("card.field.stance"), Intel.stance_of(repo, state, owner)]]
-		card["intel"] = _intel_rows(repo, state, subj, facts)
+		card["intel"] = _intel_rows(repo, state, about, facts)
 		card["realm_links"] = RealmCards.links(repo, state, owner)
 		return card
 	var towns: Array = []
@@ -269,8 +269,8 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 		subtitle += ", " + String(kingdom.get("label", ""))
 	var manor_code := MapManors.code_of(repo, cell)
 	var center := MapTerrain.cell_center(repo, repo.cells.get(cell, {"vertex_ids": PackedInt32Array()}))
-	var subj := MissiveLog.subject("manor", manor_code, cell, center)
-	var known := Intel.level(repo, state, subj)
+	var about := MapTarget.manor(cell).on_map(repo)
+	var known := Intel.level(repo, state, about)
 	var card := {
 		"kind": "manor", "code": manor_code, "cell": cell, "title": label,
 		"subtitle": subtitle, "kingdom_code": owner, "initial": label.substr(0, 1),
@@ -332,7 +332,7 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 			["output", made["label"], int(made["units"])],
 			["wealth", Msg.make("card.field.wealth"), Intel.wealth_tier(repo, state, province)],
 			["stance", Msg.make("card.field.stance"), Intel.stance_of(repo, state, owner)]]
-		card["intel"] = _intel_rows(repo, state, subj, facts)
+		card["intel"] = _intel_rows(repo, state, about, facts)
 		card["realm_links"] = RealmCards.links(repo, state, owner)
 		(card["actions"] as Array).append(MapObjects.spy_send_action(repo, state, center))
 		return card
@@ -511,10 +511,10 @@ static func _manor_price_stat(repo: DataRepository, state: GameState, cell: int,
 
 ## The rows a fogged card shows: each fact through Intel,
 ## named by its key and tagged with where it came from.
-static func _intel_rows(repo: DataRepository, state: GameState, subj: Dictionary, facts: Array) -> Array:
+static func _intel_rows(repo: DataRepository, state: GameState, about: MapTarget, facts: Array) -> Array:
 	var rows: Array = []
 	for f: Array in facts:  # [key, label, true value]
-		var got := Intel.fact(repo, state, subj, String(f[0]), f[2])
+		var got := Intel.fact(repo, state, about, String(f[0]), f[2])
 		# a report's tag: where it came from and when; the crown's own records
 		# (the "truth" column) and common knowledge ("") carry none
 		var tag: Variant = ""

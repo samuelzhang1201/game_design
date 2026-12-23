@@ -123,7 +123,7 @@ func _process(delta: float) -> void:
 		var view: Map3DView = _root.current_screen.map3d_view()
 		var at := view._king.screen_rect().get_center()
 		_real_click(view, at)
-		print("p33 selected=", view.pick_at(at), " selected_armies=", view._selection.armies)
+		print("p33 selected=", view.pick_at(at), " selected_armies=", view.selected_armies())
 		var menu := _root.current_screen.find_child("KingOrders", true, false) as PopupMenu
 		print("p33 menu rows=", menu.item_count if menu != null else -1)
 	if _frames == 40 and _root != null and _root.current_screen.has_method("map3d_view"):

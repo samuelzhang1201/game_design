@@ -162,7 +162,7 @@ func war_room_rect() -> Rect2:
 ## An order that needs the map (LedgerScreen.show_requested): the LEDGER has
 ## already closed, and its `closed` ran GameShell.sync_map_view, which brought the map
 ## back before this centres it and opens the subject's card.
-func on_ledger_show(subject: Dictionary) -> void:
+func on_ledger_show(subject: MapTarget) -> void:
 	on_missive_show(subject)
 
 
@@ -240,9 +240,9 @@ func toggle_laws() -> void:
 
 ## Show on map: the view looks at the letter's place and
 ## the left column opens its card, through the view's own signals.
-func on_missive_show(subject: Dictionary) -> void:
-	if String(subject.get("kind", "")) == "ledger":
-		__open_ledger_on(String(subject.get("code", "")))
+func on_missive_show(subject: MapTarget) -> void:
+	if subject.kind == MapTarget.Kind.LEDGER:
+		__open_ledger_on(subject.code)
 		return
 	if room_must_ask():
 		host.missive_screen().visible = false   # the question is asked in the room, over nothing
@@ -254,22 +254,13 @@ func on_missive_show(subject: Dictionary) -> void:
 	var view: Map3DView = host.reign_screen().map3d_view() if host.reign_screen() != null else null
 	if view == null:
 		return
-	view.look_at_pack(Vector2(float(subject["x"]), float(subject["y"])))
-	match String(subject["kind"]):
-		"manor":
-			view.object_selected.emit({"title": MapManors.label_of(host.session.kernel.data, int(subject["cell"])),
-				"obj": {"kind": "manor", "cell": int(subject["cell"])}})
-		"province":
-			view.province_selected.emit(String(subject["code"]))
-		"burg":
-			var code := String(subject["code"])
-			view.object_selected.emit({"title": String((host.session.kernel.data.burgs.get(code, {}) as Dictionary).get("label", code)),
-				"obj": {"kind": "burg", "code": code}})
-		"regiment":  # a receipt: its regiment's card
-			var code := String(subject["code"])
-			if not Units.row(host.session.kernel.data, code, host.session.kernel.state).is_empty():
-				var picked := {"kind": "army", "code": code}
-				view.object_selected.emit({"title": MapObjects.label_of(host.session.kernel.data, picked), "obj": picked})
+	view.look_at_pack(Vector2(subject.at))
+	match subject.kind:
+		MapTarget.Kind.MANOR, MapTarget.Kind.PROVINCE, MapTarget.Kind.BURG:
+			view.object_selected.emit(subject)
+		MapTarget.Kind.REGIMENT:  # a receipt: its regiment's card
+			if not Units.row(host.session.kernel.data, subject.code, host.session.kernel.state).is_empty():
+				view.object_selected.emit(subject)
 
 
 ## An audit letter's "Open the LEDGER": the LEDGER opens

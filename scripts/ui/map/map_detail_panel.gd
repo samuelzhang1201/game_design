@@ -79,10 +79,9 @@ var _shown_house := ""
 var _shown_realm := ""
 ## The shown card's `realm_links` (MapCards: {stance: kingdom}).
 var _realm_links: Dictionary = {}
-## The shown regiment's map entry and the units selected with it (the army
+## The shown regiment as the map selected it, with the units selected with it (the army
 ## block's FORM ARMY reads them; a group change draws the card again).
-var _army_entry: Dictionary = {}
-var _army_codes: Array = []
+var _army: MapTarget
 ## Whether a card is open (distinct from `visible`, which the left column
 ## sets: a hovered country never closes the card, it only covers it).
 var _open := false
@@ -189,38 +188,42 @@ func _close_panel() -> void:
 	hide()
 
 
-## Follow a map: pins, lines, and kingdoms through object_selected; provinces
-## through province_selected. An empty selection hides the panel.
+## Follow a map: the card of whatever it selects.
 func follow(map: Map3DView) -> void:
-	map.object_selected.connect(show_entry)
-	map.province_selected.connect(show_province)
+	map.object_selected.connect(show_target)
 
 
-## entry = {title, lines, ask, obj?} from the map; an obj of a kind with a card
-## gets its card, everything else its lines; {} hides.
-func show_entry(entry: Dictionary) -> void:
-	if entry.is_empty():
+## The card of a thing on the map; null hides the panel.
+func show_target(target: MapTarget) -> void:
+	if target == null:
 		_close_panel()
 		return
 	_shown_province = ""
-	var obj: Dictionary = entry.get("obj", {})
-	if String(obj.get("kind", "")) == "burg":
-		show_card(MapCards.burg_card(session.kernel.data, session.kernel.state, String(obj["code"])))
-		return
-	if String(obj.get("kind", "")) == "manor":
-		show_manor(int(obj.get("cell", -1)))
-		return
-	if String(obj.get("kind", "")) == "house":
-		show_house(String(obj.get("family", "")))
-		return
-	if String(obj.get("kind", "")) == "army":
-		_army_entry = entry
-		_army_codes = obj.get("codes", [String(obj["code"])])
-		show_card(MapRegiments.army_card(session.kernel.data, String(obj["code"]), session.kernel.state))
-		return
-	if String(obj.get("kind", "")) == "courier":
-		show_card(CourierCard.card(session.kernel.data, session.kernel.state, int(obj.get("id", -1))))
-		return
+	var repo := session.kernel.data
+	var state := session.kernel.state
+	match target.kind:
+		MapTarget.Kind.BURG:
+			show_card(MapCards.burg_card(repo, state, target.code))
+		MapTarget.Kind.MANOR:
+			show_manor(target.cell)
+		MapTarget.Kind.PROVINCE:
+			show_province(target.code)
+		MapTarget.Kind.HOUSE:
+			show_house(target.code)
+		MapTarget.Kind.REGIMENT:
+			_army = target
+			show_card(MapRegiments.army_card(repo, target.code, state))
+		MapTarget.Kind.COURIER:
+			show_card(CourierCard.card(repo, state, target.id))
+		MapTarget.Kind.KING:
+			show_entry({"title": Msg.make("ui.king.title"), "lines": MapObjects.king_lines(repo, state)})
+		MapTarget.Kind.LANDMARK:
+			show_entry({"title": target.label(repo, state), "lines": MapObjects.landmark_lines(repo, state, target.cell)})
+
+
+## A card of plain lines: entry = {title, lines, ask}.
+func show_entry(entry: Dictionary) -> void:
+	_shown_province = ""
 	_raw = {"entry": entry}
 	_clear()
 	_shield.visible = false
@@ -700,8 +703,7 @@ func _fact_row(f: Array) -> HBoxContainer:
 func _fill_army_group(card: Dictionary) -> void:
 	var group: Dictionary = card.get("group", {})
 	# the selection only belongs to the card the map just showed (a card shown otherwise has none)
-	var picked: Array = _army_codes if String((_army_entry.get("obj", {}) as Dictionary).get("code", "")) \
-		== String(card.get("code", "")) else []
+	var picked: Array = _army.codes if _army != null and _army.code == String(card.get("code", "")) else []
 	var mine := picked.filter(func(c: String) -> bool: return ArmyGroups.eligible(session.kernel.data, session.kernel.state, c))
 	var same := not group.is_empty() and mine.size() == (group["codes"] as Array).size() \
 		and mine.all(func(c: String) -> bool: return (group["codes"] as Array).has(c))
@@ -758,8 +760,8 @@ func _army_gap() -> void:
 ## The regiment's card again after its army changed: with the map's selection
 ## when the map showed it, else alone.
 func _redraw_army(code: String) -> void:
-	if String((_army_entry.get("obj", {}) as Dictionary).get("code", "")) == code:
-		show_entry(_army_entry)
+	if _army != null and _army.code == code:
+		show_target(_army)
 	else:
 		show_card(MapRegiments.army_card(session.kernel.data, code, session.kernel.state))
 

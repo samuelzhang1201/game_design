@@ -204,7 +204,7 @@ func __tour() -> void:
 	for house: String in repo.house_bindings.values().slice(0, 3):
 		await __open("HOUSE", card.show_house.bind(house))
 	for r: Dictionary in land.slice(0, 2) + sea.slice(0, 1):
-		await __open("REGIMENT", card.show_entry.bind({"title": "", "lines": [], "ask": "", "obj": {"kind": "army", "code": String(r["regiment_code"])}}))
+		await __open("REGIMENT", card.show_target.bind(MapTarget.regiment(String(r["regiment_code"]))))
 	card.close_button().pressed.emit()
 	await __open("COUNCIL", court.enter_council)
 	court.leave_council()
