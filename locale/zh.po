@@ -512,16 +512,16 @@ msgid "battle.duel.worst.wounded"
 msgstr "负伤被抬下阵。"
 
 msgid "battle.effect.attack"
-msgstr "攻击 {attack}‰；防御 {defence}‰；每个进攻日额外消耗随军补给 {supply}‰。投入可用的预备队。"
+msgstr "攻击 {attack_signed}%，防御 {defence_signed}%。预备队投入战斗，每个进攻日多消耗 {supply}% 的随军补给。"
 
 msgid "battle.effect.hold"
-msgstr "防御 {defence}‰。坚守阵线，正常消耗补给，放弃追击。"
+msgstr "防御 {defence_signed}%，士气下降减慢 {morale}%。坚守阵线，不追击。"
 
 msgid "battle.effect.inspire"
-msgstr "士气 +{morale}，国王在场再 +{king}；坚持 {resist_days_as_days}，冷却 {cooldown_days_as_days}。预留的赏金在送达时发放。"
+msgstr "士气 +{morale}，国王在场再 +{king}。{resist_days_as_days}内士气下降减慢 {slower}%。{cooldown_days_as_days}内不能再次使用。"
 
 msgid "battle.effect.retreat"
-msgstr "沿实际道路撤退，让出阵地，损失士气与存粮。拔营和合法追击的规则仍然适用。"
+msgstr "全军沿道路离开战场，让出阵地，损失士气与存粮。拔营需要时间，敌人可能追击。"
 
 msgid "battle.effect.surrender"
 msgstr "若被接受，所有幸存部队及其装备一并投降。若遭拒绝，则维持当前行动。"
@@ -3466,7 +3466,7 @@ msgid "data.battle_order.retreat.label"
 msgstr "有序撤退"
 
 msgid "data.battle_order.surrender.label"
-msgstr "请求投降"
+msgstr "向敌请降"
 
 msgid "data.battle_task.advance.label"
 msgstr "稳步推进"
@@ -13466,15 +13466,27 @@ msgstr "战场协议\n{agreements}"
 msgid "ui.battle.choice_gold"
 msgstr "{choice} — {gold} 金"
 
-msgid "ui.battle.command_at"
-msgstr "{place}的指挥"
-
 msgid "ui.battle.contact_at"
 msgstr "{place}的接触"
 
 msgid "ui.battle.cooldown"
 msgid_plural "ui.battle.cooldown"
-msgstr[0] "\n冷却：{n} 天。"
+msgstr[0] "{n} 天后可再次使用。"
+
+msgid "ui.battle.cost_courier"
+msgstr "信使费 {gold} 金"
+
+msgid "ui.battle.cost_reward"
+msgstr "赏金 {gold} 金"
+
+msgid "ui.battle.cost_writ"
+msgstr "军令费 {gold} 金"
+
+msgid "ui.battle.costs"
+msgstr "花费：{items}。{when}"
+
+msgid "ui.battle.costs_nothing"
+msgstr "不花钱。{when}"
 
 msgid "ui.battle.current"
 msgstr "当前命令：{order}。"
@@ -13483,19 +13495,16 @@ msgid "ui.battle.decision"
 msgstr "战场决断"
 
 msgid "ui.battle.executed_here"
-msgstr "已在此执行。"
+msgstr "士兵立即照办。"
 
 msgid "ui.battle.field_at"
 msgstr "{place}之战"
 
-msgid "ui.battle.none"
-msgstr "没有已知的交战战场。"
-
 msgid "ui.battle.on_arrival"
 msgstr "信使抵达时生效。"
 
-msgid "ui.battle.order_details"
-msgstr "{effects}\n信使费 {courier} 金；军令费 {warrant} 金；预留 {reserved} 金。{when}"
+msgid "ui.battle.order_failed"
+msgstr "{order}：{status_lower}。{why}"
 
 msgid "ui.battle.order_issued"
 msgstr "命令已下达。"
@@ -13539,6 +13548,9 @@ msgstr "两军对阵于{place}"
 msgid "ui.battle.parley.uncalled"
 msgstr "两军已列阵，尚无人出阵。你可派一名勇士出阵，向对方叫阵。"
 
+msgid "ui.battle.riding"
+msgstr "信使正送去：{order}。"
+
 msgid "ui.battle.strength_unknown"
 msgstr "兵力不明"
 
@@ -13547,15 +13559,6 @@ msgstr "战场"
 
 msgid "ui.battle.troops"
 msgstr "部队"
-
-msgid "ui.battle.unit"
-msgstr "{who} — {commander}\n健全 {fit}，负伤 {wounded}；士气 {morale}；补给 {supplies}。第 {day} 天观察所得。"
-
-msgid "ui.battle.unit_unknown"
-msgstr "{who} — {commander}\n人数、士气与补给不明；等待报告。"
-
-msgid "ui.battle.warrant"
-msgstr "{kind}：{status_lower}；预留 {gold} 金。{why}"
 
 msgid "ui.court.cannot"
 msgstr "议会无法照办：{why}"
@@ -14557,8 +14560,32 @@ msgstr "滚动可查看全部军队与战场协议。"
 msgid "ui.scene.panels.battle_encounter_panel.center.window.body.title.text"
 msgstr "与敌接触"
 
-msgid "ui.scene.panels.battle_panel.panel.body.close.text"
-msgstr "返回地图"
+msgid "ui.scene.panels.battle_order_panel.body.choices.entry.text"
+msgstr "一道命令"
+
+msgid "ui.scene.panels.battle_order_panel.body.cost.text"
+msgstr "花费：信使费 2 金。"
+
+msgid "ui.scene.panels.battle_order_panel.body.current.text"
+msgstr "当前命令：坚守阵地。"
+
+msgid "ui.scene.panels.battle_order_panel.body.effects.text"
+msgstr "所选命令的作用。"
+
+msgid "ui.scene.panels.battle_order_panel.body.foot.close.text"
+msgstr "关闭"
+
+msgid "ui.scene.panels.battle_order_panel.body.foot.terms.text"
+msgstr "与敌方约定的规矩"
+
+msgid "ui.scene.panels.battle_order_panel.body.riding.text"
+msgstr "信使正送去：全力进攻。"
+
+msgid "ui.scene.panels.battle_order_panel.body.send.text"
+msgstr "下达此命令"
+
+msgid "ui.scene.panels.battle_order_panel.body.title.text"
+msgstr "渡口"
 
 msgid "ui.scene.panels.battle_panel.panel.body.scroll.content.choices.row1.choice1.text"
 msgstr "预设选项"
@@ -14572,14 +14599,11 @@ msgstr "预设选项"
 msgid "ui.scene.panels.battle_panel.panel.body.scroll.content.choices.row4.choice4.text"
 msgstr "预设选项"
 
-msgid "ui.scene.panels.battle_panel.panel.body.scroll.content.orders.send.text"
-msgstr "下达此命令"
-
 msgid "ui.scene.panels.battle_panel.panel.body.scroll.content.summary.text"
-msgstr "收到的报告与命令会显示在这里。"
+msgstr "问题的场景。"
 
 msgid "ui.scene.panels.battle_panel.panel.body.title.text"
-msgstr "战场指挥"
+msgstr "战场抉择"
 
 msgid "ui.scene.panels.battle_parley_panel.window.body.middle.head.title.text"
 msgstr "两军对阵"

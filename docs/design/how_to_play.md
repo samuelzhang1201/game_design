@@ -70,7 +70,7 @@
 - **Armies.** Select several regiments and their card offers **Form army**. One click then selects them all; each keeps its own march and supply.
 - **The king.** Click him to send him somewhere (pause first), have him follow a regiment, look at him up close, or give a regiment its orders.
 - **The host.** **The Host — all regiments** on any regiment's card lists the whole army, with **Recruit & reinforce**, **Prisoners and agreements** and **Battle reports**.
-- **Battles.** When your men meet the enemy, a notice shows both sides: **Continue**, or **Review deployment**, which shows both lines on the map until you press **Back to the notice**. A slip at the top of the map, and crossed swords on it far out, take you to each battle. During the battle, **Battlefield orders…** in the regiment's menu gives its commands. When it ends with you there, its result opens. A battle you do not watch is reported when its courier arrives, and its result opens from the letter.
+- **Battles.** When your men meet the enemy, a notice shows both sides: **Continue**, or **Review deployment**, which shows both lines on the map until you press **Back to the notice**. A slip at the top of the map, and crossed swords on it far out, take you to each battle. During the battle, **Battlefield orders…** in the regiment's menu opens a small panel at the map's right edge: what your side is doing, the orders you can give it, and what the chosen one does and costs. The field stays in view. **Esc** closes it. When it ends with you there, its result opens. A battle you do not watch is reported when its courier arrives, and its result opens from the letter.
 
 ## The tabs
 
