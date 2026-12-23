@@ -261,6 +261,48 @@ func test_the_rooms_and_panels_write_no_english_of_their_own() -> void:
 	assert_eq(found, [], "a room's and a panel's words are lines of the table")
 
 
+## A language chosen in the pause menu while a screen stands open under it: every word on the
+## screen follows, as if it had been opened in that language.
+func test_an_open_screen_follows_a_change_of_language() -> void:
+	TranslationServer.set_locale("en")
+	session.run(&"next_tick")
+	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
+	add_child_autofree(r)
+	await wait_process_frames(2)
+	r._switch_to(GameShell.State.COURT)
+	r.current_screen.enter_court(null)
+	await wait_process_frames(2)
+	var found: Array = []
+	var tab := func(name: String) -> void: r.bottom_bar().button(name).pressed.emit()
+	var letter: Dictionary = session.kernel.state.missives[0]
+	var card := r.reign_screen().detail_panel()
+	var cell := int(MapManors.manors_of_province(session.kernel.data, MapManors.home_province(session.kernel.data, session.kernel.state), session.kernel.state)[0])
+	var opens := {"COURT": func() -> void: pass,
+		"PROVINCE": func() -> void: card.show_province(MapManors.home_province(session.kernel.data, session.kernel.state)),
+		"MANOR": func() -> void: card.show_manor(cell),
+		"HOUSE": func() -> void: card.show_house(String(session.kernel.data.house_bindings.values()[0])),
+		"REGIMENT": func() -> void: card.show_entry({"title": "", "lines": [], "ask": "", "obj": {"kind": "army", "code": _land_regiment()}}),
+		"MANORS": tab.bind("MANORS"), "FAMILIES": tab.bind("FAMILIES"),
+		"LAWS": tab.bind("LAWS"), "RELIGION": tab.bind("RELIGION"), "MISSIVE": tab.bind("MISSIVE"),
+		"LETTER": func() -> void: r.missive_screen().select(int(letter["id"])),
+		"SPY REPORT": func() -> void: (r.find_child("MissiveReportPopup", true, false) as MissiveReportPopup).open(letter),
+		"WAR ROOM": r.tools.toggle_war_room, "FOLIO": func() -> void: r.war_room_screen().view().piece_selected.emit(_land_regiment()),
+		"FOLIO HELD UP": func() -> void: (r.war_room_screen().get_node("%Folio") as WarFolioPanel).set_full(true),
+		"LEDGER": r.tools.toggle_ledger, "PRISONERS": r.battles.open_prisoners,
+		"REPORTS": r.battles.open_reports, "RECRUIT": r.open_recruitment}
+	for name: String in opens:
+		TranslationServer.set_locale("en")
+		(opens[name] as Callable).call()
+		await wait_process_frames(3)
+		DrawText.heard.clear()
+		TranslationServer.set_locale(MARKED)
+		await wait_process_frames(3)
+		DrawText.heard.clear()   # what was drawn before the change was heard
+		found.append_array(_offences(r).map(func(o: String) -> String: return name + " / " + o))
+	_print(found)
+	assert_eq(found, [], "nothing stays in the language it was opened in")
+
+
 ## A regiment's folio over the war room: docked, then the whole book held up, whose
 ## formation diagram draws its own word.
 func test_the_folio_writes_no_english_of_its_own() -> void:

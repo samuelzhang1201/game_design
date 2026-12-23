@@ -28,6 +28,17 @@ func _ready() -> void:
 			_render())
 	hide()
 
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
+
+## The open tab in the current language; a tab opened later is worded as it opens.
+func reword() -> void:
+	if visible and _current_tab != "":
+		_render()
+
 func show_tab(tab: String) -> void:
 	_current_tab = tab
 	_render()

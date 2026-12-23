@@ -10,6 +10,9 @@ var session: Session
 
 signal sealed(from: Rect2)
 
+## The letter it shows.
+var _letter: Dictionary = {}
+
 
 func _enter_tree() -> void:
 	session = Session.of(self)
@@ -22,6 +25,18 @@ func _ready() -> void:
 		var r: Rect2 = %Window.get_global_rect()
 		visible = false
 		sealed.emit(r))
+
+
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
+
+## The report in the current language.
+func reword() -> void:
+	if visible:
+		open(_letter)
 
 
 ## Centres the dialog over `map_rect` (the active screen's map panel, in
@@ -39,6 +54,7 @@ func center_on(map_rect: Rect2) -> void:
 
 
 func open(m: Dictionary) -> void:
+	_letter = m
 	%ReportTitle.text = Words.text(session.kernel.data, session.kernel.state, m["title"])
 	%ReportMeta.text = "%s · %s" % [Words.text(session.kernel.data, session.kernel.state, Calendar.date_of_day(int(m["day"]))), Words.say(session.kernel.data, session.kernel.state, "ui.missive.column." + String(m["column"]))]
 	for c in %ReportFacts.get_children():
