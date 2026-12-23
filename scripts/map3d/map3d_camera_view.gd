@@ -12,7 +12,8 @@ extends RefCounted
 signal camera_moved
 
 ## The ground it looks at and the tier its pixel scale follows.
-var ground: Map3DContext
+var ground: Map3DContext:
+	get: return __ground.get_ref()
 var qual: Map3DQualityView
 var repo: DataRepository
 var camera: Camera3D
@@ -27,6 +28,7 @@ var sea_natural := 0.0
 var yaw := 0.0
 ## -> float, window px per design px (the canvas_items stretch). Unset: 1.
 var window_scale_fn: Callable = Callable()
+var __ground: WeakRef  ## the context owns this view: held, neither would be freed
 var _proj_key: Array = []
 var _proj: Array = []
 
@@ -37,7 +39,7 @@ func forget_projection() -> void:
 
 
 func _init(p_ground: Map3DContext, p_qual: Map3DQualityView) -> void:
-	ground = p_ground
+	__ground = weakref(p_ground)
 	qual = p_qual
 	repo = p_ground.repo
 

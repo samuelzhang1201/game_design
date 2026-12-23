@@ -91,7 +91,7 @@ func test_the_suns_shadow_look_is_the_scenes() -> void:
 	var own := authored.get_node("Sun") as Map3DSun
 	assert_almost_eq(sun.shadow_blur, own.shadow_blur, 0.0001)
 	assert_almost_eq(sun.shadow_normal_bias, own.shadow_normal_bias, 0.0001)
-	assert_lte(sun.shadow_opacity, own.day_shadow_opacity + 0.0001, "the day's opacity, or dusk's under it")
+	assert_lte(sun.shadow_opacity, maxf(own.day_shadow_opacity, own.moon_shadow_opacity) + 0.0001, "the sun's opacity or the moon's")
 	authored.free()
 
 

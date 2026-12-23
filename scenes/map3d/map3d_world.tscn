@@ -37,6 +37,12 @@
 [ext_resource type="PackedScene" uid="uid://pa5wk7nmifln" path="res://scenes/models/characters/king.tscn" id="31_jxnve"]
 [ext_resource type="Script" uid="uid://dr8olypfhyuiu" path="res://scripts/map3d/map3d_city_flags.gd" id="43_bftpa"]
 [ext_resource type="Script" path="res://scripts/map3d/map3d_layer_sward.gd" id="44_sward"]
+[ext_resource type="Script" path="res://scripts/map3d/map3d_layer_walls.gd" id="46_walls"]
+[ext_resource type="Material" path="res://scenes/map3d/materials/town_wall.tres" id="47_wallmat"]
+[ext_resource type="Material" path="res://scenes/map3d/materials/town_wall_slate.tres" id="48_wallslate"]
+[ext_resource type="Script" path="res://scripts/map3d/map3d_layer_fires.gd" id="49_fires"]
+[ext_resource type="Material" path="res://scenes/map3d/materials/fire_flame.tres" id="50_flame"]
+[ext_resource type="Material" path="res://scenes/map3d/materials/town_wall_ashlar.tres" id="51_wallashlar"]
 
 [sub_resource type="QuadMesh" id="QuadMesh_qhspj"]
 material = ExtResource("24_kme1k")
@@ -88,18 +94,31 @@ extra_cull_margin = 16384.0
 [node name="Markers" type="Node3D" parent="." unique_id=1753765991]
 script = ExtResource("12_1hxxb")
 
-[node name="Houses" type="Node3D" parent="." unique_id=1359289226 node_paths=PackedStringArray("aprons", "national_flags")]
+[node name="Houses" type="Node3D" parent="." unique_id=1359289226 node_paths=PackedStringArray("aprons", "walls", "fires", "national_flags")]
 script = ExtResource("13_tgy70")
 wall_tints = PackedColorArray(1, 1, 1, 1, 0.96862745, 0.9137255, 0.8235294, 1, 0.9019608, 0.8901961, 0.8627451, 1, 0.95686275, 0.8784314, 0.7529412, 1, 0.92156863, 0.827451, 0.627451, 1, 0.8666667, 0.7490196, 0.57254905, 1, 0.9411765, 0.8117647, 0.6431373, 1, 0.8862745, 0.79607844, 0.65882355, 1, 0.85490197, 0.87058824, 0.8745098, 1, 0.78431374, 0.8, 0.8, 1, 0.9019608, 0.9019608, 0.87058824, 1, 0.74509805, 0.7607843, 0.7490196, 1, 0.9411765, 0.8235294, 0.76862746, 1, 0.8980392, 0.7490196, 0.6745098, 1, 0.9529412, 0.87058824, 0.8235294, 1, 0.85490197, 0.7372549, 0.65882355, 1)
 roof_tints = PackedColorArray(1, 1, 1, 1, 1, 0.9019608, 0.84705883, 1, 0.9490196, 0.83137256, 0.7529412, 1, 0.9254902, 0.9019608, 0.87058824, 1, 0.85490197, 0.80784315, 0.7607843, 1, 0.79607844, 0.75686276, 0.7176471, 1, 1, 0.9372549, 0.8235294, 1, 0.9647059, 0.8745098, 0.7058824, 1, 1, 0.85490197, 0.6666667, 1, 0.92156863, 0.7372549, 0.6431373, 1, 0.85882354, 0.6666667, 0.57254905, 1, 0.9490196, 0.79607844, 0.7137255, 1)
 trim_tints = PackedColorArray(1, 1, 1, 1, 0.91764706, 0.8745098, 0.8156863, 1, 0.8235294, 0.74509805, 0.6431373, 1, 0.7372549, 0.6509804, 0.54901963, 1, 0.95686275, 0.91764706, 0.85882354, 1, 0.8627451, 0.8039216, 0.72156864, 1)
 aprons = NodePath("../Aprons")
+walls = NodePath("../Walls")
+fires = NodePath("../Fires")
 national_flags = NodePath("../NationalFlags")
 
 [node name="Aprons" type="Node3D" parent="." unique_id=645220186]
 script = ExtResource("14_4rkuw")
 dirt_material = ExtResource("15_qhspj")
 brick_material = ExtResource("16_jxnve")
+
+[node name="Walls" type="Node3D" parent="." unique_id=645220187]
+script = ExtResource("46_walls")
+stone = ExtResource("47_wallmat")
+slate = ExtResource("48_wallslate")
+ashlar = ExtResource("51_wallashlar")
+
+[node name="Fires" type="Node3D" parent="." unique_id=645220188]
+script = ExtResource("49_fires")
+flame = ExtResource("50_flame")
+wood = ExtResource("47_wallmat")
 
 [node name="Trees" type="Node3D" parent="." unique_id=1359289300]
 script = ExtResource("14_n42ie")
@@ -120,29 +139,16 @@ fog_near_share = 0.25
 fog_near_full_m = 7000.0
 dof_far_ramp = 1.2
 
-[node name="Sun" type="DirectionalLight3D" parent="." unique_id=2026147674 node_paths=PackedStringArray("fill")]
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=2026147674]
 transform = Transform3D(0.7071067, 0.4055798, -0.579228, 0, 0.81915206, 0.57357645, 0.7071067, -0.4055798, 0.579228, 0, 0, 0)
-light_energy = 1.55
-light_specular = 0.5
+light_energy = 2.2
+light_specular = 0.6
 shadow_enabled = true
-shadow_normal_bias = 2.5
-shadow_opacity = 0.5
-shadow_blur = 2.0
+shadow_bias = 0.03
+shadow_normal_bias = 1.0
+shadow_opacity = 0.92
 directional_shadow_max_distance = 60000.0
 script = ExtResource("18_mgwnk")
-day_energy = 1.55
-day_color = Color(1, 0.96, 0.89, 1)
-day_shadow_opacity = 0.5
-high_deg = -48.0
-low_deg = -42.0
-fill = NodePath("../FillLight")
-fill_day = 0.55
-
-[node name="FillLight" type="DirectionalLight3D" parent="." unique_id=1733042906]
-visible = false
-light_energy = 0.0
-light_specular = 0.0
-sky_mode = 1
 
 [node name="Units" type="Node3D" parent="." unique_id=157155689]
 script = ExtResource("19_5bcyi")

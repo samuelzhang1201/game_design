@@ -14,7 +14,7 @@ var _meshes: Dictionary = {}
 
 func before_all() -> void:
 	session.run(&"start_campaign", [42])
-	for type: String in session.kernel.data.map3d_houses:
+	for type: String in __modelled():
 		var path := GameArt.path(GameArt.HOUSE_MODELS, type)
 		var scene: PackedScene = load(path) as PackedScene if ResourceLoader.exists(path) else null
 		_scenes[type] = scene
@@ -25,14 +25,20 @@ func before_all() -> void:
 			node.free()
 
 
+## The types drawn from a model of their own.
+func __modelled() -> Array:
+	var rows: Dictionary = session.kernel.data.map3d_houses
+	return rows.keys().filter(func(t: String) -> bool: return Map3DHouses.has_model(rows[t]))
+
+
 func test_every_type_has_a_mesh_on_disk() -> void:
-	for type: String in session.kernel.data.map3d_houses:
+	for type: String in __modelled():
 		var path := GameArt.path(GameArt.HOUSE_MODELS, type)
 		assert_true(ResourceLoader.exists(path), type + " has a mesh at " + path)
 
 
 func test_every_mesh_loads_and_carries_geometry() -> void:
-	for type: String in session.kernel.data.map3d_houses:
+	for type: String in __modelled():
 		assert_not_null(_scenes[type], type + " loads as a PackedScene")
 		if _scenes[type] == null:
 			continue
@@ -51,7 +57,7 @@ var MIN_DRAWN_SCALE: float:
 
 
 func test_every_mesh_stands_on_its_origin_at_the_claimed_size() -> void:
-	for type: String in session.kernel.data.map3d_houses:
+	for type: String in __modelled():
 		var row: Dictionary = session.kernel.data.map3d_houses[type]
 		var mesh: Mesh = _meshes[type]
 		if mesh != null:
@@ -61,15 +67,11 @@ func test_every_mesh_stands_on_its_origin_at_the_claimed_size() -> void:
 			# (map3d_bake.csv house_max_drop_m) at the smallest a house is drawn
 			var footing := -aabb.position.y
 			# by its seat (Map3DHouses.seat_of): a house on its highest ground needs
-			# a footing down the steepest plot; a wall tower, gate or module stands on
-			# its centre's ground with its own masonry running on down (no house
-			# footing); a pier or a ship floats on the sea
+			# a footing down the steepest plot; a pier or a ship floats on the sea
 			match String(row.get("seat", "highest")):
 				"highest":
 					assert_gt(footing * MIN_DRAWN_SCALE, session.kernel.data.map3d_bake["house_max_drop_m"],
 						type + "'s footing reaches the bottom of the steepest plot")
-				"ground", "slope":
-					assert_gt(footing, 6.0, type + "'s own masonry runs on into the hill")
 			assert_almost_eq(aabb.end.y, float(row["height_m"]), 0.6,
 				type + " is as tall as its row claims")
 			assert_lt(maxf(aabb.size.x, aabb.size.z), float(row["footprint_m"]) + 0.6,
@@ -87,14 +89,14 @@ func test_the_manifest_covers_every_type() -> void:
 	var raw := FileAccess.get_file_as_string(MANIFEST)
 	var man: Dictionary = JSON.parse_string(raw)
 	assert_not_null(man, "houses.json parses")
-	for type: String in session.kernel.data.map3d_houses:
+	for type: String in __modelled():
 		assert_true(man.has(type), "houses.json knows " + type)
 
 
 func test_the_manifests_tris_is_the_meshs_real_triangle_count() -> void:
 	var raw := FileAccess.get_file_as_string(MANIFEST)
 	var man: Dictionary = JSON.parse_string(raw)
-	for type: String in session.kernel.data.map3d_houses:
+	for type: String in __modelled():
 		if not man.has(type):
 			continue
 		var mesh: Mesh = _meshes[type]
@@ -125,7 +127,7 @@ func test_no_mesh_has_a_hole_you_could_see_through() -> void:
 	## hole it bounds is big enough to read: boundary edges are grouped into
 	## the holes they actually form and each hole is measured across, rather
 	## than counted.
-	for type: String in session.kernel.data.map3d_houses:
+	for type: String in __modelled():
 		var mesh: Mesh = _meshes[type]
 		if mesh != null:
 			var result := _manifold_check(mesh)

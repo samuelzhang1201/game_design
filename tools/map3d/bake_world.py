@@ -40,7 +40,7 @@ SEED = 954159497         # a look, never simulation: the same for every pack
 
 M_PER_PX = 50.0          # world metres per pack px
 VERTEX_M = 20.0          # Terrain3D vertex_spacing
-REGION = 2048            # Terrain3D region_size (vertices)
+REGION = 256             # Terrain3D region_size (vertices)
 def _balance(key):
     """A balance value — the engine's Elevation reads the same row."""
     return data_index.balance()[key]
@@ -378,16 +378,19 @@ def shore_heights(height, cov, sea_y, shore_m):
     least shore_m under it. Across the fringe the ground crosses the plane
     at cov 0.5, where the loop is: seaward it ramps down to shore_m under it
     (a drop to the sea's real depth there makes a coarse far mesh LOD cross
-    the plane in steps), landward it rises to the land's own height (a flat
-    ramp there leaves a shelf the width of the fringe before every high coast,
-    then a one-vertex wall).
+    the plane in steps), landward it leaves the plane just as gently and then
+    rises to the land's own height ever faster. A high coast that stood up at
+    once would meet the water beside its last vertex, not on the loop, and
+    draw the grid's own staircase; its foot is a narrow strand instead.
     """
     land = np.maximum(height, sea_y + shore_m)
     sea = np.minimum(height, sea_y - shore_m)
     out = np.where(cov >= 1.0, land, np.where(cov <= 0.0, sea, height))
     up = np.clip(2.0 * cov - 1.0, 0.0, 1.0)
     down = np.clip(1.0 - 2.0 * cov, 0.0, 1.0)
-    fringe = np.where(cov >= 0.5, sea_y + up * (land - sea_y), sea_y - down * shore_m)
+    climb = up ** 3
+    rise = up * (1.0 - climb) * shore_m + climb * (land - sea_y)
+    fringe = np.where(cov >= 0.5, sea_y + rise, sea_y - down * shore_m)
     return np.where((cov > 0.0) & (cov < 1.0), fringe, out).astype(np.float32)
 
 
@@ -2070,7 +2073,7 @@ def main(argv=None):
     hp.tofile(os.path.join(OUT, "height.r32"))
     # the WAR ROOM reads the heights directly (WarBake): the pack's own vertices
     # as half floats (~1 m at these heights, its contours are 100 m) — the
-    # padded float32 grid is 128 MB, past what a git host takes in one file
+    # padded float32 grid is more than twice the size and stays out of git
     height.astype(np.float16).tofile(os.path.join(OUT, "height_war.r16"))
     cp.view(np.float32).tofile(os.path.join(OUT, "control.r32"))
     colp.tofile(os.path.join(OUT, "color.rgba8"))

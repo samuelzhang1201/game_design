@@ -111,10 +111,9 @@ def _group_allows(group, min_group):
 
 
 def landmark_height_scale(row, rules):
-    """A landmark stands house_height_max tall — the tallest thing in its
-    settlement — unless its row names its own `landmark_height_scale`: a
-    Tripo palace is modelled in true proportion, and stretched 1.5x upright
-    its towers read thin and false."""
+    """A landmark's height over its model's: its row's own `landmark_height_scale`
+    (1.0, the proportion it was modelled in: stretched upright its towers read
+    thin and false), house_height_max where the row names none."""
     own = str(row.get("landmark_height_scale", "") or "").strip()
     return float(own) if own else float(rules["house_height_max"])
 
@@ -1237,18 +1236,74 @@ def wall_ring(rows, types, rules, centre, dry_at=None, river_at=None):
             for i in range(n)]
 
 
+def wall_sides(ring, tol, min_len, bad, clear):
+    """The corners of the wall's straight sides: `ring` (wall_ring's points) cut
+    to as few points as leave no point of it farther than `tol` metres off its
+    side, then a side shorter than `min_len` joined to its neighbour where that
+    still holds. A side never comes nearer a building than `clear` ((a, b) ->
+    bool) allows, and runs over no more bad ground (`bad`, a point -> bool: the
+    sea, a cliff, a river's channel) than the stretch of ring it stands for."""
+    n = len(ring)
+
+    def off(p, a, b):
+        vx, vz = b[0] - a[0], b[1] - a[1]
+        t = max(0.0, min(1.0, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vz) / max(vx * vx + vz * vz, 1e-9)))
+        return math.hypot(p[0] - a[0] - t * vx, p[1] - a[1] - t * vz)
+
+    def bad_m(a, b):
+        c = max(int(math.hypot(b[0] - a[0], b[1] - a[1]) / 4.0), 1)
+        return sum(4.0 for i in range(c) if bad((a[0] + (b[0] - a[0]) * (i + 0.5) / c, a[1] + (b[1] - a[1]) * (i + 0.5) / c)))
+    rough = [bad_m(ring[i], ring[(i + 1) % n]) for i in range(n)]
+
+    def holds(i, j, reach):
+        a, b = ring[i % n], ring[j % n]
+        return max((off(ring[k % n], a, b) for k in range(i + 1, j)), default=0.0) <= reach and \
+            clear(a, b) and bad_m(a, b) <= sum(rough[k % n] for k in range(i, j)) + 4.0
+
+    def cut(i, j):
+        if j - i < 2 or holds(i, j, tol):
+            return [i]
+        a, b = ring[i % n], ring[j % n]
+        k = max(range(i + 1, j), key=lambda q: off(ring[q % n], a, b))
+        return cut(i, k) + cut(k, j)
+
+    def far(p):
+        return max(range(n), key=lambda q: math.hypot(ring[q][0] - p[0], ring[q][1] - p[1]))
+    first = far(ring[0])
+    second = far(ring[first])
+    if second < first:
+        second += n
+    at = cut(first, second) + cut(second, first + n)
+    k = 0
+    while k < len(at) and len(at) > 4:
+        i, j = at[k], at[(k + 1) % len(at)]
+        a, b = ring[i % n], ring[j % n]
+        if math.hypot(b[0] - a[0], b[1] - a[1]) < min_len:
+            before, after = at[k - 1], at[(k + 2) % len(at)]
+            # drop whichever end leaves a side that holds
+            if holds(i, i + (after - i) % n, tol * 1.5):
+                at.pop((k + 1) % len(at))
+                continue
+            if holds(before, before + (j - before) % n, tol * 1.5):
+                at.pop(k)
+                k = 0
+                continue
+        k += 1
+    return [ring[i % n] for i in at]
+
+
 def fortify(burg, rows, rules, types, land, wet, k, vw, vh, roads, height=None):
-    """A walled settlement's wall as house rows: its modules round wall_ring,
-    each `wall` module wall_len_m along
-    the line (the ring cut into whole modules, so they meet), a `wall_gate`
+    """A walled settlement's wall as house rows: straight sides that
+    turn at their corners (wall_sides of wall_ring), each cut into whole `wall`
+    modules of about wall_len_m (`stretch` makes them fit), a `wall_gate`
     where a drawn road crosses the line (at least one, on the side facing the
     nearest road) and one where it crosses a river (a water gate), a `wall_tower`
-    at every joint the line turns by wall_tower_turn_deg or more and every
-    wall_tower_every modules, never within wall_tower_gap_m of another tower
+    at every corner of wall_tower_turn_deg or more and along a side no more than
+    wall_tower_every modules apart, never within wall_tower_gap_m of another tower
     or a gate. The line keeps wall_shore_m back from the sea,
     off a river's water and, given `height`, back from ground steeper than
-    wall_max_slope — a cliff's edge, where a module sheared over the drop
-    would stand as a stretched screen (wall_ring) — so the circuit is whole: no
+    wall_max_slope — a cliff's edge, where a wall would hang
+    down the drop (wall_ring) — so the circuit is whole: no
     module is ever left out. Every row faces OUT
     (yaw puts the module's front, +Z, along its outward normal). `roads` are
     polylines of offsets in metres from the burg's point. [] for a settlement
@@ -1278,21 +1333,29 @@ def fortify(burg, rows, rules, types, land, wet, k, vw, vh, roads, height=None):
     ring = wall_ring(rows, types, rules, centre, dry,
                      None if wet is None else (lambda x, z: river((x, z), 0.95)))
     seg_len = float(types["wall"]["footprint_m"]) if "wall" in types else float(rules["wall_len_m"])
-    per = [math.hypot(ring[(i + 1) % len(ring)][0] - ring[i][0], ring[(i + 1) % len(ring)][1] - ring[i][1])
-           for i in range(len(ring))]
-    total = sum(per)
-    m = max(int(math.ceil(total / seg_len)), 6)
+    clear_m = float(rules["wall_clear_m"])
+    built = [(r["x_m"], r["z_m"], _half_reach(types[r["type"]]) + clear_m) for r in rows if r["type"] in types]
 
-    def at(s):
-        s %= total
-        for i, L in enumerate(per):
-            if s <= L:
-                a, b = ring[i], ring[(i + 1) % len(ring)]
-                f = s / max(L, 1e-9)
-                return (a[0] + f * (b[0] - a[0]), a[1] + f * (b[1] - a[1]))
-            s -= L
-        return ring[0]
-    joints = [at(total * j / m) for j in range(m)]
+    def clear(a, b):
+        vx, vz = b[0] - a[0], b[1] - a[1]
+        long2 = max(vx * vx + vz * vz, 1e-9)
+        for x, z, reach in built:
+            t = max(0.0, min(1.0, ((x - a[0]) * vx + (z - a[1]) * vz) / long2))
+            if math.hypot(x - a[0] - t * vx, z - a[1] - t * vz) < reach:
+                return False
+        return True
+    corners = wall_sides(ring, float(rules["wall_corner_tol_m"]), float(rules["wall_side_min_m"]),
+                         lambda p: not dry(*p) or river(p, 0.95), clear)
+    every = max(int(rules["wall_tower_every"]), 1)
+    joints, stands = [], []   # stands: the joints a tower may take, the corners first
+    for i, a in enumerate(corners):
+        b = corners[(i + 1) % len(corners)]
+        count = max(int(round(math.hypot(b[0] - a[0], b[1] - a[1]) / seg_len)), 1)
+        spans = int(math.ceil(count / every))
+        stands += [(1, len(joints) + int(round(t * count / spans))) for t in range(1, spans)]
+        stands.append((0, len(joints)))
+        joints += [(a[0] + (b[0] - a[0]) * t / count, a[1] + (b[1] - a[1]) * t / count) for t in range(count)]
+    m = len(joints)
     segs = []
     for j in range(m):
         a, b = joints[j], joints[(j + 1) % m]
@@ -1302,7 +1365,7 @@ def fortify(burg, rows, rules, types, land, wet, k, vw, vh, roads, height=None):
         ox, oz = tz / tl, -tx / tl
         if (mid[0] - centre[0]) * ox + (mid[1] - centre[1]) * oz < 0:
             ox, oz = -ox, -oz
-        segs.append({"a": a, "b": b, "mid": mid, "out": (ox, oz), "wet": river(mid, 0.95), "gate": False})
+        segs.append({"a": a, "b": b, "mid": mid, "out": (ox, oz), "len": tl, "wet": river(mid, 0.95), "gate": False})
     # a water gate in the middle of each run the line crosses a river's channel by
     for j, sg in enumerate(segs):
         if sg["wet"] and not segs[j - 1]["wet"]:
@@ -1329,26 +1392,28 @@ def fortify(burg, rows, rules, types, land, wet, k, vw, vh, roads, height=None):
     rank = max((int(r["rank"]) for r in rows), default=0) + 1
     code = str(burg["burg_code"])
 
-    def add(kind, p, out_dir):
+    def add(kind, p, out_dir, stretch=1.0):
         nonlocal rank
         out.append({"burg_code": code, "rank": rank, "x_m": float(round(p[0], 2)),
                     "z_m": float(round(p[1], 2)),
                     "yaw_deg": float(round(math.degrees(math.atan2(out_dir[0], out_dir[1])), 2)),
-                    "type": kind, "scale": 1.0, "height_scale": 1.0})
+                    "type": kind, "scale": 1.0, "height_scale": 1.0, "stretch": float(round(stretch, 3))})
         rank += 1
     for s in segs:
-        add("wall_gate" if s["gate"] else "wall", s["mid"], s["out"])
+        if s["gate"]:
+            add("wall_gate", s["mid"], s["out"])
+        else:
+            add("wall", s["mid"], s["out"], s["len"] / seg_len)
     turn_min = math.radians(float(rules["wall_tower_turn_deg"]))
-    every = max(int(rules["wall_tower_every"]), 1)
     gap_min = float(rules.get("wall_tower_gap_m", 0.0))
-    for j in range(m):
+    for between, j in sorted(stands):
         prev, nxt = segs[j - 1], segs[j]
         if prev["gate"] or nxt["gate"]:
             continue
         t0 = math.atan2(prev["b"][1] - prev["a"][1], prev["b"][0] - prev["a"][0])
         t1 = math.atan2(nxt["b"][1] - nxt["a"][1], nxt["b"][0] - nxt["a"][0])
         turn = abs((t1 - t0 + math.pi) % (2 * math.pi) - math.pi)
-        if turn >= turn_min or j % every == 0:
+        if between or turn >= turn_min:
             p = joints[j]
             if any(r["type"] != "wall" and math.hypot(r["x_m"] - p[0], r["z_m"] - p[1]) < gap_min for r in out):
                 continue
@@ -1846,11 +1911,11 @@ def clear_under(rows, laid, types, rules=None):
         if r["type"] != "wall" or not cut:
             continue
         yaw = math.radians(float(r["yaw_deg"]))
-        half = 0.5 * float(types["wall"]["width_m"] or types["wall"]["footprint_m"])
+        half = 0.5 * float(types["wall"]["width_m"] or types["wall"]["footprint_m"]) * float(r.get("stretch", 1.0))
         for sgn in (-1.0, 1.0):
             e = (r["x_m"] + sgn * half * math.cos(yaw), r["z_m"] - sgn * half * math.sin(yaw))
             if any(math.hypot(c["x_m"] - e[0], c["z_m"] - e[1]) < half + 2.0 for c in cut):
-                ends.append(dict(r, type="wall_tower", x_m=float(round(e[0], 2)), z_m=float(round(e[1], 2))))
+                ends.append(dict(r, type="wall_tower", stretch=1.0, x_m=float(round(e[0], 2)), z_m=float(round(e[1], 2))))
     keep += ends
     # the quay gate: the wall module nearest each pier's landward end (a
     # small landing's stair head), within pier_gate_reach_m of it
@@ -1861,7 +1926,7 @@ def clear_under(rows, laid, types, rules=None):
         a = _pier_root(p, types)
         w = min(walls, key=lambda r: math.hypot(r["x_m"] - a[0], r["z_m"] - a[1]))
         if math.hypot(w["x_m"] - a[0], w["z_m"] - a[1]) <= float((rules or {}).get("pier_gate_reach_m", 0.0)):
-            w["type"] = "wall_gate"
+            w["type"], w["stretch"] = "wall_gate", 1.0
     out = sorted(keep, key=lambda r: int(r["rank"])) + sorted(laid, key=lambda r: int(r["rank"]))
     for i, r in enumerate(out):
         r["rank"] = i
