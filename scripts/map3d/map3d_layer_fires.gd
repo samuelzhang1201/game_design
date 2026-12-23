@@ -172,7 +172,7 @@ func __gather() -> void:
 	for code: String in __shown:
 		if ground != null and not __open.has(code):
 			__open[code] = Map3DTownFires.in_the_open(__of.get(code, []), String((ctx.repo.burgs.get(code, {}) as Dictionary).get("group", "")),
-				ctx.repo.map3d_houses, ctx.height_at, ground.clear)
+				ctx.repo.map3d_houses, ctx.height_at, ground.clear, __market(code))
 		var town := Town.new()
 		town.fires.assign(__open.get(code, []))
 		if walls != null:
@@ -186,6 +186,13 @@ func __gather() -> void:
 		for f in town.fires:
 			town.size = maxf(town.size, f.at.distance_to(town.middle))
 		town.size = maxf(town.size, 60.0)  # a village's one fire lights its houses
+
+
+func __market(code: String) -> PackedVector2Array:
+	for street: Map3DStreets.Street in ctx.streets().get(code, []):
+		if street.rank == Map3DStreets.Rank.MARKET:
+			return Map3DStreets.ring(street)
+	return PackedVector2Array()
 
 
 func __draw() -> void:

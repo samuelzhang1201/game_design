@@ -1,0 +1,60 @@
+class_name KnownStrength
+extends RefCounted
+## What the crown knows of a unit's strength in a battle: the one number its block and its bar on
+## the map are both drawn from, so counting the men drawn never tells more than the bar.
+
+
+class Reading:
+	var men := 0  ## the men it has: an own unit's fit men, a foe's as the crown reckons them
+	var brought := 0  ## the men it brought to the battle, reckoned the same way
+	var estimate := false  ## a foe's: a step count, never a head count
+	var stale := false  ## an own unit that has fought since the king last had word of it
+	var shaken := false  ## an own unit close to breaking, as far as the king knows
+
+
+## `code`'s strength in `battle`. A foe's is the seers' estimate (Sighting.about) in whole steps. An
+## own unit out of the king's reach stands as its last report has it, before the first as it came (a
+## battle that never counted it in: as it is).
+static func of(repo: DataRepository, state: GameState, battle: Dictionary, code: String) -> Reading:
+	var out := Reading.new()
+	if ArmySystem.is_foe(state, code) and not Intel.dev_all:
+		var came := __brought(battle, code, ["fit", "wounded"])
+		out.estimate = true
+		out.men = __stepped(repo, Sighting.men_of(repo, state, code))
+		out.brought = maxi(out.men, __stepped(repo, came))
+		return out
+	out.brought = __brought(battle, code, ["fit"])
+	var remote := not ArmySystem.is_foe(state, code) and out.brought > 0 and BattlePresentation.awaits_report(repo, state, code)
+	var known := BattlePresentation.known_unit(repo, state, code) if remote else {}
+	# a round fought since the last word of it: what the king knows is no longer what stands
+	out.stale = remote and int(battle.get("rounds", 0)) > 0 and int(battle.get("last_resolved_day", -1)) > int(known.get("day", -1))
+	if remote and known.is_empty():
+		out.men = out.brought
+		return out
+	out.men = int(known["fit"]) if remote else ArmySystem.fit_count(repo, state, code)
+	out.brought = maxi(out.men, out.brought)
+	var morale := int(known["morale"]) if remote else int(Units.record_or_start(repo, state, code).get("morale", 0))
+	out.shaken = morale <= int(repo.bal("battle_break_morale")) + int(repo.bal("battle_shaken_margin"))
+	return out
+
+
+## The men of `code` in these `states` when it came to `battle` (BattleReport.enroll).
+static func __brought(battle: Dictionary, code: String, states: Array[String]) -> int:
+	var out := 0
+	for entry: Dictionary in battle.get("personnel_entries", {}).values():
+		if entry["unit_code"] == code:
+			for state: String in states:
+				out += int(entry["counts"][state])
+	return out
+
+
+## `men` as the crown reckons a foe it sees, to the nearest of the steps a full unit is counted in;
+## never under one step for a unit with men.
+@warning_ignore("integer_division")  # whole men
+static func __stepped(repo: DataRepository, men: int) -> int:
+	if men <= 0:
+		return 0
+	var full := int(repo.bal("battle_unit_full_men"))
+	var steps := int(repo.bal("battle_foe_strength_steps"))
+	var about := Sighting.about(repo, men, int(repo.bal("player_sight_estimate_quality")), 0)
+	return clampi((about * steps + full / 2) / full, 1, steps) * full / steps

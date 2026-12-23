@@ -110,6 +110,7 @@ map3d_close_effects_m,0,"3D MAP: with the camera nearer its target than this a t
 map3d_house_shadow_m,3000,"3D MAP houses: a settlement within this of the camera's target casts its houses' shadows; past it they stand in the type's unshadowed MultiMesh — every house in map3d_house_view_m drawn into every shadow cascade is over half the geometry drawn, and past it a house is a few px tall"
 map3d_house_shadow_view_m,4000,"3D MAP houses: with the camera farther than this from its target no house casts a shadow at all (a house there is a few px tall, its shadow about one); crossing it rebuilds the clusters once"
 map3d_fire_shadow_m,900,"3D MAP night: a fire on the ground throws shadows with the camera nearer to it than this; they thin over the last third (Map3DFireShadows). How many at once is graphics_quality.csv fire_shadows"
+map3d_street_view_m,4000,"3D MAP: a settlement's own streets and market are drawn with the camera nearer than this, and fade out over its last third; farther, nothing of them is made or drawn (Map3DLayerStreets)"
 map3d_wall_detail_m,1500,"3D MAP houses: a town's wall within this of what the camera looks at wears all its carving (corbels, arches, copings, doors, stairs); farther ones are built plain"
 map3d_tree_on,1,"3D MAP woods: 1 draws the bake's tree clumps (tools/map3d/bake_trees.py, Map3DLayerTrees), 0 leaves the ground bare"
 map3d_tree_density,1.0,"3D MAP woods: the share of the baked clumps drawn, times graphics_quality.csv tree_density — thinned EVENLY over the ground (Map3DGeometry.thin_rank over map3d_tree_thin_cell_m squares), never in random holes"
@@ -192,8 +193,11 @@ map3d_duel_hit,0.75,Front-rank duels (view-only): the share of replies that take
 map3d_duel_rest_min_s,0.1,"Front-rank duels (view-only): the shortest guard pause, real seconds, between two turns of a pair (hashed per turn)"
 map3d_duel_rest_max_s,0.35,Front-rank duels (view-only): the longest guard pause between two turns of a pair
 map3d_duel_open_max_s,1,"Front-rank duels (view-only): the longest a new pair stands its guard before its first turn (hashed per pair), so a front never opens in unison"
-map3d_fall_hold_s,1,"Falls in the duel (view-only): real seconds a fallen figure lies whole (its DEATH clip played) before it fades (Map3DFall.alpha) — from the END of the DEATH clip; with map3d_fall_fade_s it equals map3d_battle_walk_s, so the tail man (walking up once the body lies) arrives as it is gone"
-map3d_fall_fade_s,0.6,Falls in the duel (view-only): real seconds a fallen figure takes to fade out after its hold; then it is freed
+map3d_fall_hold_s,1,"The fallen of a battle (view-only): real seconds a body lies whole after his battle is over, or after his DEATH clip if it is over already, before he fades (Map3DFall.alpha)"
+map3d_fall_fade_s,0.6,"The same: real seconds a body takes to fade out after its hold; then it is freed"
+map3d_fall_apart_s,0.35,"The same: real seconds between the falls of the men one unit loses at once (Map3DDuelDriver.lose), so they never drop as one"
+map3d_fall_fan_deg,28,"The same: how far, in degrees, a man turns as he falls where another lies already, by turns to either side (Map3DFall.turn_of), so the fallen of one place lie side by side"
+map3d_fall_aside_h,0.33,"The same: how far to the side of his file a body comes to lie, in heights of his figure, to either side by turns: about half the way to the next file, so the man who steps up does not stand in him"
 map3d_block_files,4,"A battle block (Map3DBlock; view-only): how many figures stand abreast in a unit's block, whatever its arm or headcount"
 map3d_block_ranks,3,"The same: how many ranks deep it stands; files x ranks figures stand for the men a unit brought to the battle, and one falls for every such share lost"
 map3d_block_file_share,0.19,"The same: the room of a file, a share of the way from one battle cell's centre to the next (BattleCells.pitch_m), the same for every arm so that opposed files meet: 0.19 x 155 world m = 29.5 m, the widest foot figure and a hand's breadth"

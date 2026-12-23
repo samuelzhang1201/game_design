@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scripts/map3d/town_street.gdshader" id="1"]
+[ext_resource type="Texture2D" uid="uid://dgtw7yvgyp2r7" path="res://assets/3D/terrain/textures_preview/rocky_trail_02_alb_ht.png" id="2"]
+
+[resource]
+render_priority = -2
+shader = ExtResource("1")
+shader_parameter/surface = ExtResource("2")

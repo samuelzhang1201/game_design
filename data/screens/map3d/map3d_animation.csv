@@ -11,7 +11,7 @@ figure_stepping,all,MARCH,100,0.15,"one figure of a battle group (or a duellist)
 figure_halted,all,GARRISON,50,0.15,"that figure is held back on a late lane, or its step is too slow to show: it stands its guard"
 volley_loose,all,ATTACK,100,0.2,an archer group's figure looses while its regiment fires
 arrow_struck,all,HIT,100,0.1,a figure a landed arrow strikes plays one of its arm's HIT clips (army_art.csv duel column)
-fallen,all,DEATH,100,0.1,a figure taken out of its group plays one of its arm's DEATH clips (army_art.csv duel column) then holds and fades
+fallen,all,DEATH,100,0.1,a figure taken out of its group plays one of its arm's DEATH clips (army_art.csv duel column) then lies until its battle is over and fades
 king_riding,all,MARCH,100,0.3,the king rides his day's road
 king_commanding,all,COMMAND,80,0.3,"the king gives an order: his new route came in today, and he plays it once"
 king_observing,all,OBSERVE,60,0.3,"the king is told to look the land over, until he rides again"

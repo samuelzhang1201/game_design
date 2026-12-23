@@ -295,17 +295,17 @@ func test_a_block_that_loses_men_as_it_closes_keeps_its_commander_clear() -> voi
 	__lead(f)
 	repo.balance["battle_standoff_days"] = 9
 	DrawnUp.draw_up(f)
-	BattleReport.enroll(f.state, f.battle, f.att[0], "att")  # the men it brought
+	BattleReport.enroll(f.state, f.battle, f.def[0], "def")  # the men it brought
 	var layer := _view(f)
 	_play(f, layer, 3.0)
 	repo.balance["battle_standoff_days"] = 1
 	DrawnUp.next_day(f)
 	_play(f, layer, 0.5)
-	assert_true(layer.built_piece(f.att[0]).battle.marching, "the lines close")
-	Personnel.move(repo, f.state, f.att[0], "fit", "dead", 300)
+	assert_true(layer.built_piece(f.def[0]).battle.marching, "the lines close")
+	Personnel.move(repo, f.state, f.def[0], "fit", "dead", 300)
 	__lead(f)
 	layer.refresh()
-	assert_lt(layer.built_piece(f.att[0]).build.figures, 12, "men fall as it goes")
+	assert_lt(layer.built_piece(f.def[0]).build.figures, 12, "men fall as it goes")
 	_check(_play(f, layer, 12.0), "closing with losses")
 
 

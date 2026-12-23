@@ -302,7 +302,8 @@ var foes: Dictionary = {}
 ## The enemy hosts' minds (EnemyAi): host code -> {mode, target_kind,
 ## target_id, think_day, plunder, siege_id (the record in `sieges` it is in),
 ## kept_home (why it stayed home on its appear_day: "tribute" / "road_closed",
-## ForeignCourts.keeps_home)}, ints and strings.
+## ForeignCourts.keeps_home), and what the war beats read of it (WarBeats)},
+## ints, strings and an array of ids.
 var ai_hosts: Dictionary = {}
 ## One record per besieged town: id "s<n>" -> the fields SiegeRecord's header
 ## lists.

@@ -62,7 +62,7 @@
   "data/maps/beria/geography/rivers.csv": "a3244681fbeb",
   "data/maps/beria/geography/routes.csv": "e8061035101b",
   "data/maps/beria/political/burgs.csv": "004b11934761",
-  "data/screens/map3d/map3d_bake.csv ^(?!relief_ao_)": "88bb231a41e4",
+  "data/screens/map3d/map3d_bake.csv ^(?!relief_ao_|farmstead_)": "88bb231a41e4",
   "data/screens/map3d/map3d_fields.csv": "e45bf62a47f7",
   "data/screens/map3d/map3d_houses.csv": "84974de02f8c",
   "tools/map3d/bake_houses.py": "4d21b62f18dd",
