@@ -25,10 +25,13 @@ static var _grids := {}   # water_open -> the pristine pack's MarchPath (null: n
 
 
 ## A deep copy of the game's data, parsed once per run, with the battle
-## stand-off off (with_standoff turns it on).
+## stand-off off (with_standoff turns it on) and every raid host at its camp
+## from the first day.
 static func repo() -> DataRepository:
 	var out := loaded()
 	out.balance["battle_standoff_days"] = 0   # the stand-off is off unless a test asks: with_standoff
+	for host: Dictionary in out.raid_hosts:   # every host stands at its camp from the first day: loaded() has the pack's camp days
+		host["camp_day"] = 1
 	return out
 
 
@@ -116,7 +119,8 @@ static func campaign(data: DataRepository, seed_value: int) -> GameState:
 
 
 ## `state` with every house regiment of the player's realm summoned and come
-## today (ECONOMY_SYSTEM.md §5.4), as an answered summons leaves them: for a
+## today and under the king's orders (ECONOMY_SYSTEM.md §5.4; an order of his
+## has reached them, so they no longer defend their house's land by themselves): for a
 ## test of an order's own rules that gives the order to a house's regiment,
 ## or of the day loop moving one by hand, which a house's men at home would
 ## leave for home (HouseLevies.defend_day).
@@ -129,6 +133,8 @@ static func summoned(data: DataRepository, state: GameState) -> GameState:
 		if ArmySystem.realm_of(data, code, state) == player \
 				and not HouseLevies.is_kings(data, state, code):
 			state.regiments[code]["service"] = {"from_day": state.absolute_day()}
+			if not state.regiments[code].has("order_id"):
+				state.regiments[code]["order_id"] = 0
 	return state
 
 

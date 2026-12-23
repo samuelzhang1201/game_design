@@ -727,14 +727,6 @@ func test_after_the_foe_leaves_they_march_home() -> void:
 		assert_eq(String(s.regiments[c]["order"]), ArmySystem.ORDER_MARCH, c)
 		assert_eq(_dest(c), _home_m(c), c)
 
-func test_a_summoned_regiment_is_the_kings_to_move() -> void:
-	var free := _harrow_free()
-	var code := String(free[0])
-	s.regiments[code]["service"] = {"from_day": s.absolute_day()}
-	_foes_at(_near_penkley(), true)
-	HouseLevies.defend_day(data, s)
-	assert_ne(String(s.regiments[code]["order"]), ArmySystem.ORDER_MARCH)
-
 ## A house regiment whose march home was cut short is the house's where it
 ## stands (HouseLevies.step_day); outside its house's provinces it does not
 ## defend them from there: it marches home first.
@@ -885,3 +877,52 @@ func test_a_regiment_not_yet_come_raises_no_free_days_letter() -> void:
 	_summoned(0)
 	HouseLevies.step_day(data, s)
 	assert_true(_free_days_letters().is_empty())
+
+## --- summoned, before the king's first order (§5.2) ---
+
+## Harrow's free regiments, summoned and come today, with a weaker foe on its
+## land: [the regiments, the foe].
+func _summoned_and_raided() -> Array:
+	var free := _harrow_free()
+	s.houses["Harrow"]["purse"] = 100000
+	s.houses["Harrow"]["memory"] = 100
+	var foes := _foes_at(_near_penkley(), true)
+	HouseSummons.send(data, s, "Harrow", free)
+	s.couriers.clear()
+	HouseSummons.arrive(data, s, "Harrow")
+	for c: String in free:
+		assert_true(HouseLevies.is_kings(data, s, c), c + " has come")
+	return [free, String(foes[0])]
+
+func test_summoned_men_defend_their_land_until_an_order_reaches_them() -> void:
+	var got := _summoned_and_raided()
+	var free: Array = got[0]
+	var ordered := String(free[0])
+	CourierSystem.deliver_local(data, s, ordered, {"action_code": "ARMY_GARRISON", "regiment": ordered})
+	HouseLevies.defend_day(data, s)
+	assert_eq(String(s.regiments[ordered]["order"]), ArmySystem.ORDER_GARRISON, "the king told it to stand")
+	assert_gt(free.size(), 1)
+	for c: String in free.slice(1):
+		assert_eq(_dest(c), Units.at_m(data, s, got[1]), c + " goes at the riders by itself")
+
+func test_an_area_task_is_an_order_and_a_load_of_food_is_not() -> void:
+	var free: Array = _summoned_and_raided()[0]
+	_task_of_two(String(free[0]), String(free[1]))
+	for code: String in free.slice(0, 2):
+		s.army_tasks["AT90"]["units"][code]["received_day"] = s.absolute_day()
+	var fed := String(free[2])
+	CourierSystem.deliver_local(data, s, fed, {"action_code": "SUPPLY_CARRY_SET", "regiment": fed, "days": 5})
+	assert_false(HouseLevies.on_its_own(s, String(free[0])), "on the king's task")
+	assert_true(HouseLevies.on_its_own(s, fed), "its bread is no place to stand")
+
+func test_men_summoned_a_second_time_defend_again_until_the_next_order() -> void:
+	var free: Array = _summoned_and_raided()[0]
+	var code := String(free[0])
+	CourierSystem.deliver_local(data, s, code, {"action_code": "ARMY_GARRISON", "regiment": code})
+	HouseLevies.send_home(data, s, "Harrow", free, false)
+	s.regiments[code]["order"] = ArmySystem.ORDER_GARRISON   # it is home
+	HouseLevies.step_day(data, s)
+	assert_true(HouseLevies.on_its_own(s, code), "at home")
+	HouseSummons.arrive(data, s, "Harrow")
+	assert_true((s.regiments[code] as Dictionary).has("service"), "summoned again")
+	assert_true(HouseLevies.on_its_own(s, code), "last year's order binds it no more")
