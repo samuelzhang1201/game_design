@@ -28,6 +28,7 @@ jobs:
     outputs:
       run-gut: ${{ steps.scope.outputs.run-gut }}
       matrix: ${{ steps.scope.outputs.matrix }}
+      tool-tests: ${{ steps.scope.outputs.tool-tests }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,19 +49,20 @@ jobs:
             !/addons/**/*.exr
       - name: Check harness rules
         run: |
+          python3 tools/side_by_side.py <<'COMMANDS'
           python3 tools/test_check_pr_gate.py
           python3 tools/test_select_gut_tests.py
           python3 tools/test_run_tests.py
           python3 tools/test_run_with_timeout.py
           python3 tools/test_daily_report.py
           python3 tools/test_po_insert.py
+          python3 tools/test_side_by_side.py
           python3 tools/check_doc_links.py
           python3 tools/test_check_attribution_wording.py
           python3 tools/check_attribution_wording.py
           python3 .claude/hooks/test_prune_merged_worktrees.py
-          python3 -m pip install --quiet numpy pillow
-          for t in $(git ls-files 'tools/imagegen/test_*.py' 'tools/units3d/*test_*.py'); do python3 "$t" || exit 1; done
           sh -n run_tests.sh
+          COMMANDS
           python3 - <<'PY'
           import pathlib, re
           assert len(pathlib.Path('CLAUDE.md').read_text()) < 20000, 'CLAUDE.md'
@@ -156,9 +158,41 @@ jobs:
           fi
           time ./run_tests.sh --category "${{ matrix.category }}" --batch "${{ matrix.batch }}"
 
+  tool-tests:
+    needs: harness-checks
+    if: ${{ needs.harness-checks.outputs.tool-tests == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          # The tools, the tables, and of the art only what the map's bake reads and writes.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/
+            /data/
+            /assets/imagegen/
+            /assets/maps/
+            /assets/3D/terrain/*/bake/
+            /assets/3D/terrain/*/manifest.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: tools/requirements-tests.txt
+      - run: python3 -m pip install --quiet -r tools/requirements-tests.txt
+      - name: Run the tools' Python tests
+        run: |
+          {
+            echo python3 tools/map3d/bake_inputs.py
+            echo python3 -m pytest -q tools/test_data_index.py
+            git ls-files 'tools/*/test_*.py' 'assets/*/test_*.py' | xargs -n 1 dirname | sort -u | sed 's/^/python3 -m pytest -q /'
+          } | python3 tools/side_by_side.py
+
   gut-tests:
     if: ${{ always() }}
-    needs: [harness-checks, gut-selected]
+    needs: [harness-checks, gut-selected, tool-tests]
     runs-on: ubuntu-latest
     steps:
       - name: Require the checks selected for this PR to pass
@@ -166,6 +200,8 @@ jobs:
           HARNESS_RESULT: ${{ needs.harness-checks.result }}
           RUN_GUT: ${{ needs.harness-checks.outputs.run-gut }}
           SELECTED_RESULT: ${{ needs.gut-selected.result }}
+          TOOL_TESTS: ${{ needs.harness-checks.outputs.tool-tests }}
+          TOOL_RESULT: ${{ needs.tool-tests.result }}
         run: |
           test "$HARNESS_RESULT" = success
           if [ "$RUN_GUT" = true ]; then
@@ -173,4 +209,10 @@ jobs:
           else
             test "$RUN_GUT" = false
             test "$SELECTED_RESULT" = skipped
+          fi
+          if [ "$TOOL_TESTS" = true ]; then
+            test "$TOOL_RESULT" = success
+          else
+            test "$TOOL_TESTS" = false
+            test "$TOOL_RESULT" = skipped
           fi
