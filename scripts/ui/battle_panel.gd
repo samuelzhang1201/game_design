@@ -75,7 +75,9 @@ func show_view(view: Dictionary, for_battle := -1) -> void:
 			button.get_parent().visible = index < options.size()
 			if index >= options.size(): continue
 			var row: Dictionary = options[index]
-			button.text = Words.say(session.kernel.data, session.kernel.state, "ui.battle.choice_gold", {"choice": row["label"], "gold": int(row.get("gold", 0))})
+			var gold := int(row.get("gold", 0))
+			button.text = Words.text(session.kernel.data, session.kernel.state, row["label"]) if gold == 0 \
+				else Words.say(session.kernel.data, session.kernel.state, "ui.battle.choice_gold", {"choice": row["label"], "gold": gold})
 			var detail: Label = get_node("%%ChoiceDetails%d" % (index + 1))
 			detail.text = Words.text(session.kernel.data, session.kernel.state, row.get("effects_text", ""))
 			var why := Words.text(session.kernel.data, session.kernel.state, row.get("reason", ""))

@@ -811,6 +811,7 @@ func _field_row(label: String, value: Control, code := "") -> HBoxContainer:
 	# its place among the fields as a suffix, Field_loan, Field_loan_<n>.
 	if _fields.has_node(NodePath(row.name)):
 		row.name = "%s_%d" % [row.name, _fields.get_child_count()]
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # a card of fields alone has no heading to hold the column open
 	row.add_theme_constant_override("separation", int(session.kernel.data.bal("ui_card_field_gap_px")))
 	var l := card_line(label, &"CardStatName")
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF

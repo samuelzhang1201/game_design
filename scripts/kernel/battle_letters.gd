@@ -2,9 +2,10 @@ class_name BattleLetters
 extends RefCounted
 ## When a battle writes to the king, and what each letter covers. It writes on the day it begins, a
 ## day one of its units breaks and the day it ends. What happens between is held in
-## `king_state.battle_untold` (battle id -> the days' events, folded) and told in the next letter, so
+## `king_state.battle_untold` (battle id -> the events of those days) and told in the next letter, so
 ## nothing is lost and nothing is told twice. A king who is there has each day's report all the same
-## (`king_state.battle_reports`): only the letter waits.
+## (`king_state.battle_reports`): only the letter waits. The events of a day he was away are marked
+## `unseen`, and the first report he has when he is back tells them too.
 
 ## The events that do not make a letter by themselves. Any other kind does: a battle's start and
 ## end, a unit that breaks, a raid's spoils.
@@ -33,17 +34,20 @@ static func route(repo: DataRepository, state: GameState, fights: Array) -> void
 
 
 static func __route_battle(repo: DataRepository, state: GameState, id: int, today: Array) -> void:
-	var told := fold(__take_held(state, id) + today)
+	var held := __take_held(state, id)
 	var place := BattleSystem.place_of(state, id)
 	for event: Dictionary in today:
 		if event.has("place_x_m"):
 			place = event.duplicate(true)
 			break
 	var writes := today.any(tells)
+	var there := __king_there(repo, state, id, today, place)
+	var unseen := held.filter(func(event: Dictionary) -> bool: return event.has("unseen"))
+	var told := fold(held + today)
 	if not writes:
-		(state.king_state.get_or_add("battle_untold", {}) as Dictionary)[str(id)] = told
-	if __king_there(repo, state, id, today, place):
-		var report := __report(repo, state, id, today)
+		__hold(state, id, held, today, there)
+	if there:
+		var report := __report(repo, state, id, today if unseen.is_empty() else fold(unseen + today))
 		if writes:
 			report["event_tokens"] = __tokens(told)
 			MissiveLog.add(repo, state, MissiveLog.battle_payload(MissiveWriter.battle_report(repo, state, told), report))
@@ -54,6 +58,18 @@ static func __route_battle(repo: DataRepository, state: GameState, id: int, toda
 		if not courier.is_empty():
 			state.king_state["last_report_dispatched"] = {"courier_id": int(courier.id), "battle_id": id,
 				"day": state.absolute_day(), "fee_gold": 0}
+
+
+## Keeps `today` for battle `id`'s next letter, after what was `held` already.
+static func __hold(state: GameState, id: int, held: Array, today: Array, seen: bool) -> void:
+	var rows := fold(today)
+	if seen:
+		for event: Dictionary in held:
+			event.erase("unseen")
+	else:
+		for event: Dictionary in rows:
+			event["unseen"] = true
+	(state.king_state.get_or_add("battle_untold", {}) as Dictionary)[str(id)] = held + rows
 
 
 static func __king_there(repo: DataRepository, state: GameState, id: int, today: Array, place: Dictionary) -> bool:

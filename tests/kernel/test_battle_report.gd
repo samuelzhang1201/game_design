@@ -187,6 +187,24 @@ func test_the_next_letter_tells_the_days_between() -> void:
 	assert_true((s.king_state["battle_untold"] as Dictionary).is_empty(), "nothing is told again")
 
 
+func test_a_king_who_was_away_a_day_is_told_of_it_when_he_is_back() -> void:
+	_one_tier(100, 100, 500, -10, -10)
+	var m := _meeting()
+	var s: GameState = m[0]
+	var engine := TickEngine.new(repo)
+	_day(engine, s)
+	var at := KingSystem.position(s)
+	s.king_state.merge({"x_m": 0, "y_m": 0}, true)
+	_day(engine, s)
+	var before: int = s.king_state["battle_reports"].size()
+	s.king_state.merge({"x_m": at.x, "y_m": at.y}, true)
+	_day(engine, s)
+	assert_eq(s.king_state["battle_reports"].size(), before + 1, "he had none while he was away")
+	assert_string_contains(_text_of(s.king_state["battle_reports"].back()), "Days 2 to 3 at")
+	_day(engine, s)
+	assert_string_contains(_text_of(s.king_state["battle_reports"].back()), "Day 4 at", "and only once")
+
+
 func test_two_remote_battles_send_separate_letters_on_actual_arrival() -> void:
 	_one_tier(100, 100, 500, -10, -10)
 	var mine := _mine()
