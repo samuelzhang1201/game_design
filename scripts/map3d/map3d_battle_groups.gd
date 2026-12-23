@@ -3,10 +3,11 @@ extends RefCounted
 ## A battle's units as the map draws them: each a compact block of figures (Map3DBlock) in the cell
 ## the kernel holds for it, admitted through the ordinary player-map sight.
 
-## How a unit's figures stand today: `{mode, rows, facing_deg, lay_deg, closed, key}`. `mode` is "groups" for
-## a unit in a battle, "fallback" for any other and for one that left its battle's lines (`_left`);
-## a row is one figure, `{slot, count, role, x_m, y_m}`, the last two its unit's point. `facing_deg` is the way the figures look, `lay_deg` the way the
-## block's front lies: a unit that turns to leave keeps its files and ranks and turns about in them.
+## How a unit's figures stand today: `{mode, rows, facing_deg, lay_deg, closed, key}`. `mode` is
+## "groups" for a unit in a battle, "fallback" for any other and for one that left its battle's lines
+## (`_left`); a row is one figure, `{slot, count, role, x_m, y_m}`, the last two its unit's point.
+## `facing_deg` is the way the figures look, `lay_deg` the way the block's front lies: a unit that
+## turns to leave keeps its files and ranks and turns about in them.
 ## `closed`: the lines have met (a storm forms none), so its front stands at a weapon's length.
 static func sample(ctx: Map3DContext, game: Map3DGameView, code: String) -> Dictionary:
 	var state := game.state()
