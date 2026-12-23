@@ -67,6 +67,8 @@ func test_quote_and_paid_reservation_include_commander_without_free_supplies() -
 	var result: Dictionary = system.recruit(repo, state, request)
 	assert_false(result.has("error"), str(result))
 	assert_eq(int(state.metrics["treasury"]), 560)
+	assert_eq(Words.text(repo, state, state.world_log.back()["reason"]), "paid personnel and equipment for a new regiment mustering at %s"
+		% String(repo.burgs[request["assembly_town"]]["label"]), "it has no name yet")
 	assert_eq(MilitaryPopulation.available(repo, state, province, "rural_population"), 400)
 	assert_eq(int(WorldLedger.value_of(repo, state, MilitaryPopulation.path(province, "rural_population"))), 1000)
 	assert_eq(state.army_roster.size(), 0, "assembling people cannot be commanded or drawn as ready")
