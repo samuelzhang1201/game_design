@@ -65,7 +65,29 @@ def lamp(p):
 
 def join(*surfaces):
     """Several laid surfaces as one."""
-    return {k: sum((s[k] for s in surfaces), []) for k in ("p", "n", "uv", "c")}
+    return {k: sum((s[k] for s in surfaces), []) for k in ("p", "n", "uv", "c", "t") if all(k in s for s in surfaces)}
+
+
+def __tangents(p, n, uv):
+    """Each corner's tangent, as glTF has it: the way its own triangle's picture runs to the right,
+    and in the fourth number which way it runs down. The engine makes a tangent for a corner from
+    all the triangles that share it; where every other repeat of a picture is turned over, the
+    corners on the line between two repeats would be shared by triangles whose pictures run
+    opposite ways, and a normal map would fade out between that line and the next. A tangent of
+    its own keeps such corners apart (build_palaces.write_glb)."""
+    e1, e2 = p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]
+    d1, d2 = uv[:, 1] - uv[:, 0], uv[:, 2] - uv[:, 0]
+    det = d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]
+    det = np.where(abs(det) < 1e-12, 1e-12, det)[:, None]
+    right, down = (e1 * d2[:, 1:] - e2 * d1[:, 1:]) / det, (e2 * d1[:, :1] - e1 * d2[:, :1]) / det
+    out = np.zeros((len(p), 3, 4))
+    for corner in range(3):
+        normal = n[:, corner]
+        along = right - normal * (right * normal).sum(1)[:, None]
+        along /= np.maximum(np.linalg.norm(along, axis=1), 1e-12)[:, None]
+        out[:, corner, :3] = along
+        out[:, corner, 3] = np.where((np.cross(normal, along) * down).sum(1) > 0.0, -1.0, 1.0)
+    return out
 
 
 def __clip(poly, axis, low, high):
@@ -124,7 +146,7 @@ def lay(o, tile, rect, px_m, repeat=None, grain=False):
     again. Without it each flat face is laid by itself, smaller if it must be to fit. With `grain` a
     face's longer side lies along the rectangle, as a timber's grain does."""
     if not o["p"]:
-        return o
+        return dict(o, t=[])
     count = len(o["p"]) // 3
     p, n = np.array(o["p"]).reshape(count, 3, 3), np.array(o["n"]).reshape(count, 3, 3)
     uv, c = np.array(o["uv"]).reshape(count, 3, 2) * tile, np.array(o["c"]).reshape(count, 3, 4)
@@ -147,8 +169,10 @@ def lay(o, tile, rect, px_m, repeat=None, grain=False):
             laid += __cells(tri, cell, turned) if repeat else [tri]
     laid = np.array([t for t in laid if np.linalg.norm(np.cross(t[1, 2:5] - t[0, 2:5], t[2, 2:5] - t[0, 2:5])) > 1e-6])
     laid[:, :, :2] = (np.array(rect[:2]) + EDGE_PX + laid[:, :, :2]) / ATLAS
+    tangents = __tangents(laid[:, :, 2:5], laid[:, :, 5:8], laid[:, :, :2])
     flat = laid.reshape(-1, 12)
-    return {"p": flat[:, 2:5].tolist(), "n": flat[:, 5:8].tolist(), "uv": flat[:, :2].tolist(), "c": flat[:, 8:].tolist()}
+    return {"p": flat[:, 2:5].tolist(), "n": flat[:, 5:8].tolist(), "uv": flat[:, :2].tolist(), "c": flat[:, 8:].tolist(),
+        "t": tangents.reshape(-1, 4).tolist()}
 
 
 def write(name, source, built, out=None):
