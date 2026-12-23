@@ -78,7 +78,7 @@ func _king_at(at: Vector2i) -> void:
 
 
 func _far_from(at: Vector2i) -> Vector2i:
-	return at + Vector2i(int(repo.bal("king_command_radius_m")) * 4, 0)
+	return at + Vector2i(int(repo.bal("king_battle_reach_m")) * 4, 0)
 
 
 ## A unit of the crown's that Nora does not lead.

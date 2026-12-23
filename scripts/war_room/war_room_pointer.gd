@@ -285,7 +285,9 @@ func orders() -> Array:
 		var to := WarDrafts.dest_px(_repo, d)
 		if rect.has_point(to):
 			rows.append({"code": code, "kind": WarOrderArrows.DRAFT, "dest": to, "wps": Array(WarDrafts.waypoints_px(_repo, d))})
-	for g: Dictionary in WarOrderArrows.group(rows):
+	# units side by side stand a slot and a lane apart at the most (ArmyAbreast)
+	var near_m := int(_repo.bal("army_slot_spacing_m")) + int(_repo.bal("battle_line_gap_m"))
+	for g: Dictionary in WarOrderArrows.group(rows, float(near_m) / float(ArmyRoute.metres_per_pack_px(_repo))):
 		var lines: Array = []
 		for c: String in g["members"]:
 			var row: Dictionary = rows.filter(func(r: Dictionary) -> bool:

@@ -15,6 +15,8 @@ signal route_clicked(code: String, at: Vector2)
 signal ground_clicked(pack_px: Vector2, screen_px: Vector2)
 ## A right click on open ground: SpyOrderMenu's "Send a spy here".
 signal ground_menu_requested(pack_px: Vector2, screen_px: Vector2)
+## A click on a battle's mark at far zoom.
+signal battle_clicked(id: int)
 ## What glows changed (the selection, a held box): the pieces and the HUD follow it.
 signal lit_changed
 
@@ -104,12 +106,16 @@ func _select_king(on: bool) -> void:
 
 ## A left click. On one of the player's regiments it selects him AND opens
 ## his orders (MARCH is then aimed with a ruler and confirmed after the next left
-## click); on a stack of far symbols it opens the stack and the selection stays;
+## click); on a stack of far symbols it opens the stack, on a battle's mark it turns the camera
+## there, and the selection stays;
 ## anywhere else it selects what it hit. `pos` is design px.
 func click(picked: Dictionary, pos: Vector2) -> void:
 	if _opens_stack(picked): return
 	if String(picked.get("kind", "")) == "route":
 		route_clicked.emit(String(picked["code"]), pos)
+		return
+	if String(picked.get("kind", "")) == "battle":
+		battle_clicked.emit(int(picked["id"]))
 		return
 	select(picked)
 	if String(picked.get("kind", "")) == "army":

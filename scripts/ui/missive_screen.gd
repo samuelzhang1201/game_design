@@ -10,6 +10,8 @@ extends Control
 var session: Session
 
 signal show_requested(subject: Dictionary)
+## A letter that tells a battle's end asks for its result.
+signal result_requested(battle_id: int)
 ## A note's press on the WAR ROOM's easel (board-only mode): the room opens
 ## the letter on the full board; the easel's own board never reads it.
 signal note_chosen(id: int)
@@ -56,6 +58,8 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	%Close.pressed.connect(func() -> void: visible = false)
 	%ShowOnMap.pressed.connect(_show_on_map)
+	%OpenResult.pressed.connect(func() -> void:
+		result_requested.emit(int(MissiveLog.find(session.kernel.state, _selected)["battle_id"])))
 	# The desk's painting follows its OWN width at
 	# ui_missive_desk_painting_aspect, recomputed live as the column changes.
 	%DeskPainting.resized.connect(_fit_desk_painting)
@@ -229,6 +233,7 @@ func _fill_desk() -> void:
 	%LetterHint.visible = false
 	var m := MissiveLog.find(session.kernel.state, _selected)
 	%ShowOnMap.visible = not m.is_empty()
+	%OpenResult.visible = not (m.get("details", {}) as Dictionary).is_empty()
 	if m.is_empty():
 		%LetterTitle.text = Words.say(session.kernel.data, session.kernel.state, "ui.missive.choose")
 		%LetterMeta.text = ""

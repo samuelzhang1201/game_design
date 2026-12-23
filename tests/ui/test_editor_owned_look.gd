@@ -19,7 +19,7 @@ const SCRIPTS := ["res://scripts/ui/court_screen.gd", "res://scripts/ui/conversa
 	"res://scripts/ui/war_room/war_folio_panel.gd", "res://scripts/ui/war_room/war_deploy_scroll.gd",
 	"res://scripts/ui/war_room/war_leave_prompt.gd", "res://scripts/ui/info_screen.gd",
 	"res://scripts/ui/laws_screen.gd", "res://scripts/ui/law_row.gd",
-	"res://scripts/ui/battle_encounter_panel.gd", "res://scripts/ui/battle_panel.gd",
+	"res://scripts/ui/battle_encounter_panel.gd", "res://scripts/ui/battle_panel.gd", "res://scripts/ui/battle_order_panel.gd",
 	"res://scripts/ui/prisoner_panel.gd", "res://scripts/ui/battle_report_panel.gd",
 	"res://scripts/ui/character_dossier.gd"]
 
@@ -202,6 +202,15 @@ func test_the_battle_command_keeps_its_scenes_look() -> void:
 	var panel: BattlePanel = load(path).instantiate()
 	add_child_autofree(panel)
 	panel.show_view({})
+	_assert_scene_holds(panel, path, "", 14)
+
+func test_the_battle_orders_keep_their_scenes_look() -> void:
+	var path := "res://scenes/panels/battle_order_panel.tscn"
+	var panel: BattleOrderPanel = load(path).instantiate()
+	add_child_autofree(panel)
+	panel.show_battle({"id": 1, "place": "the ford", "action": "hold", "agreements": "", "warrants": [], "orders": [{"id": "hold",
+		"label": "Hold", "regiment": "own", "reason": "", "courier_gold": 0, "filing_gold": 0, "reserved_gold": 0,
+		"cooldown_days": 0, "effects_text": "", "local": true}]})
 	_assert_scene_holds(panel, path, "", 14)
 
 func _root() -> GameRoot:

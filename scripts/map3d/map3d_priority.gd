@@ -6,7 +6,7 @@ extends RefCounted
 ## under every line; the roads (a bridge over the water, under every border);
 ## the MANORS cell edges; the realm band, the seams, the kingdom border's pale
 ## halo, its ink, the hovered kingdom's outline, the clicked province's gold;
-## then the march's DUST, then the CLOUDS — over the lines, under the settlement rings — then the
+## then the march's DUST and the FLAMES, then the CLOUDS — over the lines, under the settlement rings — then the
 ## rings by tier from RING_BASE up, and the gold selection ring over all.
 const SEA := -1
 const RIVERS := 0
@@ -43,6 +43,9 @@ const SELECTION := 8
 ## every see-through pass a figure wears (the tunic's unit_realm_tint*.tres, the shade at its
 ## feet): under one of them it would veil the body and leave the tunic bright.
 const DUST := 9
+## A flame (materials/fire_flame.tres), in the air with the dust: it writes no depth, so whatever
+## see-through is drawn after it, a tunic's colour or a line on the ground, would wipe it out.
+const FLAMES := 9
 const CLOUDS := 10
 ## The lowest ring tier; the tiers (village lowest, capital highest — see
 ## Map3DLayerSettlements.build) and then the selection ring count up from here,

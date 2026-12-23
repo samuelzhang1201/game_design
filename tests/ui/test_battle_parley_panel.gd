@@ -32,13 +32,13 @@ func after_all() -> void:
 	Map3DWorldCache.clear()
 
 
-## The stand-off on, the king beside the crown's line (his command radius takes in the
+## The stand-off on, the king beside the crown's line (his reach takes in the
 ## line it deploys to), so the parley stops for the player.
 func before_each() -> void:
 	_locale = TranslationServer.get_locale()
 	old_data = session.kernel.data
 	var repo := SuiteData.with_standoff(SuiteData.open_country(SuiteData.repo()))
-	repo.balance["king_command_radius_m"] = 10000
+	repo.balance["king_battle_reach_m"] = 10000
 	repo.balance["map3d_default"] = 1.0
 	repo.balance["time_day_seconds"] = 8.0
 	session.use_data(repo)
@@ -370,8 +370,8 @@ func test_an_open_battle_window_follows_a_change_of_language() -> void:
 	await _follows(battles.encounter, func() -> void:
 		battles.encounter.open(session.kernel.data, session.kernel.state, contact))
 	battles.encounter.hide()
-	await _follows(battles.panel, func() -> void: battles.panel.show_view(view, int(battle["id"])))
-	battles.panel.hide()
+	await _follows(battles.orders, func() -> void: battles.orders.show_battle(battle))
+	battles.orders.hide()
 	battles.open_prisoners()
 	await _follows(battles.prisoner_panel, func() -> void: battles.prisoner_panel.show_view({"player_realm": "home",
 		"current_count": 60, "historical_captured": 100, "proposals": [], "batches": [{"id": "batch", "holder_label": "H",

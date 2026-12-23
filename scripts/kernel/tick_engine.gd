@@ -1,6 +1,9 @@
 class_name TickEngine
 extends RefCounted
 
+## The kind of a day report that says why a march after a foe ended (ArmyAttack.follow_day).
+const ATTACK_ENDED := "attack_ended"
+
 var data: DataRepository
 var actions: ActionSystem
 var suggestions: SuggestionGenerator
@@ -196,6 +199,9 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String, in_parts :=
 			journal["works"] = ManorBuildings.advance_works(data, state)
 		"MARCH_ORDERS_AND_ROUTE_SETUP":
 			ArmySystem.ensure(data, state)
+			for said: Dictionary in ArmyAttack.follow_day(data, state):
+				(journal["reports"] as Array).append({"kind": ATTACK_ENDED, "said": said})
+				MissiveLog.add(data, state, MissiveWriter.attack_ended(data, state, said))
 			BattleTaskSystem.track_day(data, state)
 			ArmyTasks.step_day(data, state)
 			var moving: Array = []
@@ -871,6 +877,8 @@ func __month_turn(state: GameState, r: TickReport) -> void:
 					c.flags.append("grudge")
 			r.promise_events.append({"character_id": who,
 				"promise_code": String(pr["promise_code"]), "status": "broken"})
+	# After the month's opinions have moved, before the council's matter is chosen.
+	FactionSystem.settle_month(data, state)
 	r.concerns = ConcernScanner.scan(state, data, treasury_income)
 	r.suggestions = suggestions.generate(state, r.concerns)
 	r.event = events.roll(state).duplicate(true)
@@ -975,6 +983,7 @@ func _drift(state: GameState, r: TickReport) -> void:
 		cap += ch.skills["sk_admin"] * capacity_bonus_per_skill
 	else:
 		cap -= data.bal("chancellor_vacancy_penalty")
+	cap += FactionSystem.admin_capacity(data, state)
 	_set_metric(r, m, "admin_capacity", cap, Msg.make("world.month.admin"))
 	# What the crown's finished buildings do each tick: a
 	# chapel's sermons, a hall's order, its walls (the gold and the goods
@@ -994,7 +1003,8 @@ func _drift(state: GameState, r: TickReport) -> void:
 		unrest_delta += data.bal("unrest_famine")
 	_apply(r, m, "unrest", unrest_delta, Msg.make("world.month.tax_pressure"))
 	_drift_toward(r, m, "peasant_contentment", data.bal("drift_baseline"), data.bal("contentment_drift"), Msg.make("world.month.life_goes_on"))
-	_drift_toward(r, m, "legitimacy", data.bal("drift_baseline"), data.bal("legitimacy_drift"), Msg.make("world.month.memory_settles"))
+	var name_rate := "legitimacy_mend" if m["legitimacy"] < data.bal("drift_baseline") else "legitimacy_drift"
+	_drift_toward(r, m, "legitimacy", data.bal("drift_baseline"), data.bal(name_rate), Msg.make("world.month.memory_settles"))
 	_drift_toward(r, m, "church_opinion", data.bal("drift_baseline"), data.bal("church_drift"), Msg.make("world.month.sermons_soften"))
 	if m["army_quality"] > data.bal("army_floor"):
 		_apply(r, m, "army_quality", -data.bal("army_decay"), Msg.make("world.month.drills_lapse"))
