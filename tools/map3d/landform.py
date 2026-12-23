@@ -45,7 +45,8 @@ def valley(height, wet, pts, bed, widths_v, rules, wobble=None):
     steepen until they meet the hill. Where they meet, the two are blended over at
     most valley_blend_m of height, so no edge shows. Each vertex takes the sample
     of the course whose floor is lowest there, and past valley_reach_m the land is
-    its own again. `wobble` (about 1, the height's shape) stretches the distance, so
+    its own again. No floor beside the water lies lower than bank_over_sea_m over
+    the sea. `wobble` (about 1, the height's shape) stretches the distance, so
     no valley is an even trough. `wet` takes the band beside the water (0..1)."""
     if not len(pts):
         return
@@ -73,6 +74,8 @@ def valley(height, wet, pts, bed, widths_v, rules, wobble=None):
         t = np.clip((far - near_m) / (full_m - near_m), 0.0, 1.0)
         t = t * t * (3.0 - 2.0 * t)
         floor = np.where(inside, np.where(inside, floor, 0.0) * (1.0 - t) + soft * t, np.inf)
+    # its banks stay dry where the bed lies under the sea's level
+    floor = np.where(far > 0.0, np.maximum(floor, rules["sea_y_m"] + rules["bank_over_sea_m"]), floor)
     _lay_valley(part, wet[y0:y1, x0:x1], far, floor, shape)
 
 

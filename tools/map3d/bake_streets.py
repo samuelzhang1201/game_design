@@ -56,10 +56,12 @@ def types_of(types, place):
 
 class Street:
     """`points` along its middle, `half` its half width; `rank` 0 for a main street,
-    1 a side street, 2 a back lane. `built` False: no house fronts it."""
+    1 a side street, 2 a back lane. `built` False: no house fronts it. `joins`: the street it
+    leads to, and where on both (the ends of the two stretches that touch)."""
 
     def __init__(self, points, half, rank, built=True):
         self.points, self.half, self.rank, self.built = [tuple(map(float, p)) for p in points], half, rank, built
+        self.joins = None
 
     def walk(self, step):
         """(x, z, bearing as a yaw, metres along) every `step` metres."""
@@ -135,20 +137,24 @@ class Plan:
     # -- streets ---------------------------------------------------------------
 
     def lay_main(self):
-        """The arms the drawn roads give, or one street along the slope where none passes."""
+        """The arms the drawn roads give, or one street along the slope where none passes.
+        In a town where the road ends its street runs on, so the blocks lie on both sides."""
         r = self.rules
-        arms = self.__arms()
+        arms, ways = self.__arms(), []
+        self.streets += arms
         if not arms:
             self.mid = self.__free_spot()
             yaw = self.__level_way()
-            for way in (yaw, yaw + 180.0):
-                arm = self.__draw(self.mid, way, self.reach, r["street_side_half_m" if self.rural else "street_main_half_m"], 0)
-                if arm is not None:
-                    self.streets.append(arm)
-                    self.ground.add_line(ROAD, arm.points, arm.half)
-                    arms.append(arm)
-        else:
-            self.streets += arms
+            ways = [yaw, yaw + 180.0]
+        elif not self.rural:
+            out = [_out(a) for a in arms]
+            if not any(abs(_way(a, b)) > 100.0 for a in out for b in out):
+                ways = [out[0] + 180.0]
+        for way in ways:
+            arm = self.__draw(self.mid, way, self.reach, r["street_side_half_m" if self.rural else "street_main_half_m"], 0)
+            if arm is not None:
+                self.streets.append(arm)
+                self.ground.add_line(ROAD, arm.points, arm.half)
 
     def lay_lanes(self):
         """A town's side streets and the lanes that close its blocks, round the
@@ -158,7 +164,7 @@ class Plan:
         if self.rural or not arms:
             return
         # the main axis: the two arms that run on into each other best
-        yaw_of = [math.degrees(math.atan2(p[0] - a.points[0][0], p[1] - a.points[0][1])) for a, p in ((a, a.points[min(4, len(a.points) - 1)]) for a in arms)]
+        yaw_of = [_out(a) for a in arms]
         axis = max(range(len(arms)), key=lambda i: max([abs(_way(yaw_of[i], yaw_of[j])) for j in range(len(arms)) if j != i] or [0.0]))
         yaw = yaw_of[axis]
         block, deep = r["street_block_m"], r["street_deep_m"]
@@ -168,11 +174,14 @@ class Plan:
             x, z = _turn(i * block + self.rng.uniform(-8, 8), 0.0, yaw)
             x, z = x + self.mid[0], z + self.mid[1]
             near = self.__nearest_on(arms, x, z)
+            if math.dist(near, (x, z)) > 0.6 * block:
+                continue   # the main street does not go so far: another starts there already
             for side in (90.0, -90.0):
                 way = yaw + side + self.rng.uniform(-9, 9)
                 if any(abs(_way(way, a)) < 32.0 for a in yaw_of) and abs(i) < 1:
                     continue   # a road already goes that way
-                self.__lane(near, way, self.reach * (1.0 - 0.45 * abs(i) / n), 1 if i == 0 else 2)
+                # as far as the outer lane it closes the blocks of
+                self.__lane(near, way, max(self.reach * (1.0 - 0.45 * abs(i) / n), 2.0 * deep + 12.0), 1 if i == 0 else 2)
         for side in (1.0, -1.0):
             for row in (1, 2):
                 x, z = _turn(0.0, side * row * deep, yaw)
@@ -180,8 +189,54 @@ class Plan:
                 for way in (0.0, 180.0):
                     self.__lane((x, z), yaw + way + self.rng.uniform(-5, 5), self.reach * (0.86 if row == 1 else 0.6), 2)
 
+        self.__tie()
+
+    def __tie(self):
+        """Every side street and lane led to a main street, through others where need be, each
+        after the one it joins; one out of reach of them all is joined by a lane of its own, or
+        is no street."""
+        tied, left = [s for s in self.streets if s.rank == 0], [s for s in self.streets if s.rank > 0]
+        first = 0
+        while left:
+            for o in tied[first:]:
+                for s in list(left):
+                    at = _meet(s, o)
+                    if at:
+                        s.joins = (o, *at)
+                        left.remove(s)
+                        tied.append(s)
+                first += 1
+            if first < len(tied):
+                continue
+            link = self.__link(left, tied)
+            if link is None:
+                if not any(s.rank for s in tied):   # a road along a cliff: its town stands apart from it
+                    tied += left
+                break
+            left.append(link)
+            first = 0
+        self.streets = tied
+
+    def __link(self, left, tied):
+        """The shortest straight lane from a street of `left` to one of `tied`, None with none
+        under two blocks long that a street can take. The last steps to a road along a river
+        are its bank."""
+        ways = sorted((math.dist(p, q), p, q, o.half + 10.0) for s in left for p in s.points for o in tied for q in o.points
+                      if math.dist(p, q) < 2.0 * self.rules["street_block_m"])
+        for steep in (self.rules["street_lane_grade_max"], self.rules["house_max_slope"]):
+            for far, p, q, bank in ways:
+                n = max(int(math.ceil(far / 6.0)), 1)
+                pts = [(p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n) for i in range(n + 1)]
+                if all(math.dist(c, q) < bank or self.passable(*c) for c in pts) and all(
+                        abs(self.height_at(*c) - self.height_at(*d)) <= steep * far / n for c, d in zip(pts, pts[1:])):
+                    return Street(pts, self.rules["street_lane_half_m"], 2)
+        return None
+
     def __lane(self, at, yaw, length, rank):
         half = self.rules["street_side_half_m" if rank == 1 else "street_lane_half_m"]
+        dx, dz = _turn(12.0, 0.0, yaw)
+        while length > 0.0 and not self.passable(*at):   # past the church, the market or the water
+            at, length = (at[0] + dx, at[1] + dz), length - 12.0
         s = self.__draw(at, yaw, length, half, rank)
         if s is not None and len(s.points) > 2:
             self.streets.append(s)
@@ -199,7 +254,8 @@ class Plan:
             for bend in (0.0, 12.0, -12.0, 24.0, -24.0, 36.0, -36.0):
                 dx, dz = _turn(step, 0.0, way + bend)
                 grade = abs(self.height_at(x + dx, z + dz) - here) / step
-                if abs(_way(yaw, way + bend)) > 55.0 or grade > most or not self.passable(x + dx, z + dz):
+                if abs(_way(yaw, way + bend)) > 55.0 or grade > most \
+                        or not (self.passable(x + 0.5 * dx, z + 0.5 * dz) and self.passable(x + dx, z + dz)):
                     continue
                 cost = abs(bend) / 36.0 + 2.0 * max(grade / most - 0.5, 0.0)
                 if best is None or cost < best[0]:
@@ -442,20 +498,27 @@ class Plan:
                 self.__shed(x, z, face, back + hd)
 
     def trim_lanes(self):
-        """Each side street and lane ends at the last house on it; one with none is no street."""
+        """Each side street and lane is as long as it has houses or streets joined to it; one
+        with neither is no street."""
         homes = [(q["x_m"], q["z_m"]) for q in self.rows if self.types[q["type"]]["role"] == "house"]
         if self.castle is not None:   # the way up to the palace stays whole
             fx, fz = _turn(bake_houses.half_extents(self.types[self.castle["type"]])[0] + 4.0, 0.0, self.castle["yaw_deg"])
             homes.append((self.castle["x_m"] + fx, self.castle["z_m"] + fz))
+        used = {id(s): [] for s in self.streets}   # the points each street is needed at
         keep = []
-        for s in self.streets:
+        for s in reversed(self.streets):   # a street stands before those that join it
             if s.rank > 0:
-                on = [i for i, (x, z) in enumerate(s.points) if any(math.hypot(x - hx, z - hz) < s.half + 17.0 for hx, hz in homes)]
+                on = used[id(s)] + [i for i, (x, z) in enumerate(s.points)
+                                    if any(math.hypot(x - hx, z - hz) < s.half + 17.0 for hx, hz in homes)]
                 if len(on) < 2:
                     continue
-                s.points = s.points[:on[-1] + 1]
+                if s.joins:
+                    other, mine, theirs = s.joins
+                    on += (mine - 1, mine)
+                    used[id(other)] += (theirs - 1, theirs)
+                s.points = s.points[min(on):max(on) + 1]
             keep.append(s)
-        self.streets = keep
+        self.streets = keep[::-1]
 
     def middle(self):
         """The middle of the town's houses, where its wall is drawn round."""
@@ -503,6 +566,27 @@ class Plan:
                 return
 
 
+def _out(street):
+    """The way, a yaw, a street sets out."""
+    a, b = street.points[0], street.points[min(4, len(street.points) - 1)]
+    return math.degrees(math.atan2(b[0] - a[0], b[1] - a[1]))
+
+
+def _meet(s, o):
+    """Where street `s` touches `o`, nearest their starts: the ends of the two stretches, or None."""
+    p, q, near = np.array(s.points), np.array(o.points), s.half + o.half
+    # only stretches whose middles are near enough to touch
+    mp, mq = 0.5 * (p[:-1] + p[1:]), 0.5 * (q[:-1] + q[1:])
+    lp, lq = np.hypot(*(p[1:] - p[:-1]).T), np.hypot(*(q[1:] - q[:-1]).T)
+    close = np.hypot(*(mp[:, None] - mq[None]).transpose(2, 0, 1)) < near + 0.5 * (lp[:, None] + lq[None])
+    for m, n in sorted(np.argwhere(close).tolist(), key=lambda c: (sum(c), c)):
+        (ax, az), (bx, bz) = s.points[m], s.points[m + 1]
+        if taken_ground.rect_segment_m(0.5 * (ax + bx), 0.5 * (az + bz), (0.5 * lp[m], 0.0),
+                                       math.degrees(math.atan2(bx - ax, bz - az)), o.points[n], o.points[n + 1]) < near:
+            return m + 1, n + 1
+    return None
+
+
 def _way(a, b):
     """The turn from yaw `a` to yaw `b`, -180..180."""
     return (b - a + 180.0) % 360.0 - 180.0
@@ -536,12 +620,15 @@ def ease_ground(burg, rules, land, height, k, reach, keep=None):
         return 0.0
     grade = math.hypot(fit[0], fit[1])
     ease = min(1.0, rules["street_ground_grade_max"] / max(grade, 1e-6))
-    old = fit[0] * xx + fit[1] * zz + fit[2]
-    # rough ground keeps a smaller share of itself: a shelf, not a scree
-    relief = min(rules["street_ground_relief"], rules["street_ground_rough_m"] / max(float((part - old)[core].std()), 1e-6))
     # past the reach the plane runs level, so the blend does not climb away with it
     hold = np.minimum(1.0, reach / np.maximum(far, 1e-6))
-    new = (fit[0] * xx + fit[1] * zz) * ease * hold + fit[2] + relief * (part - old) * (far <= reach)
+    lean = (fit[0] * xx + fit[1] * zz) * hold
+    old = lean + fit[2]
+    # rough ground keeps a smaller share of itself: a shelf, not a scree
+    relief = min(rules["street_ground_relief"], rules["street_ground_rough_m"] / max(float((part - old)[core].std()), 1e-6))
+    own = relief * np.clip(1.0 - (far - reach) / (0.3 * blend), 0.0, 1.0)   # gone by degrees past the reach: no step round the shelf
+    # never cut under the sea's level: the water would stand in the streets
+    new = np.maximum(lean * ease + fit[2] + own * (part - old), rules["sea_y_m"] + rules["bank_over_sea_m"])
     t = np.clip(1.0 - (far - reach) / blend, 0.0, 1.0)
     t = t * t * (3.0 - 2.0 * t) * free
     moved = (new - part) * t
@@ -563,7 +650,8 @@ def place(burg, rules, types, land, height, k, vw, vh, ground):
     if plan.rows:
         tight = dict(rules, wall_margin_m=rules["street_wall_margin_m"], wall_dilate_bins=rules["street_wall_dilate_bins"],
                      wall_smooth_passes=rules["street_wall_smooth_passes"])
-        wall = bake_houses.fortify(burg, plan.rows, tight, types, land, k, vw, vh, ground, height=height, centre=plan.middle())
+        wall = bake_houses.fortify(burg, plan.rows, tight, types, land, k, vw, vh, ground, height=height, centre=plan.middle(),
+                                   within=[(x, z, s.half + rules["wall_clear_m"]) for s in plan.streets if s.rank > 0 for x, z in s.points])
         if wall:
             plan.lay_suburb(wall)
     bake_houses.assign_variants(plan.rows, plan.code, rules, types, burg.get("people"))

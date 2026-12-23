@@ -9,6 +9,7 @@ import landform
 RULES = {"river_depth_m": 3.0, "valley_floor_slope": 0.02, "valley_rise_m": 100.0, "valley_blend_m": 40.0,
          "river_wet_m": 120.0, "valley_reach_m": 3600.0, "valley_spread_low_m": 1100.0, "valley_spread_high_m": 420.0,
          "valley_high_m": 900.0, "river_head_m": 2500.0, "river_head_share": 0.25,
+         "sea_y_m": 5.0, "bank_over_sea_m": 1.5,
          "erosion_strength": 1.0, "erosion_cell_m": 40.0, "erosion_iters": 6, "erosion_k": 2.5, "erosion_m_exp": 0.5,
          "erosion_talus": 0.9, "erosion_max_cut_m": 100.0, "erosion_from_m": 200.0, "erosion_full_m": 600.0,
          "erosion_seed": 7, "erosion_creep": 0.12}
