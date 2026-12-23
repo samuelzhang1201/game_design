@@ -8,7 +8,8 @@ waterline (the file's origin, which the game floats on the sea), z to starboard.
   * `Hull`: the skin laid on the lines as one closed shell: strakes outside, the rail, the inside
     down to the deck, and the deck. Clinker strakes stand out over the one below; carvel ones lie
     flush. Each strake is made of planks, laid each by itself along the oak's grain;
-  * `spar`, `rope`, `post`, `rudder`, `ratlines`: the rest of the timber and the rigging;
+  * `spar`, `rope`, `post`, `plate`: the rest of the timber and the rigging;
+  * `shrouds`, `top`, `parapet`, `platform`, `castle`: what stands above the hull;
   * `sail`: a cloth that bellies forward, sewn of upright widths, thin but closed;
   * `finish`: the mason's pieces on the merchants' atlas, joined to the hull.
 
@@ -30,6 +31,7 @@ FOLDER = os.path.join(os.path.dirname(bp.OUT), "ships")
 KIT = hh.MERCHANTS
 # The mason's surfaces: dark oak, lighter oak, golden oak and rope, iron.
 DARK, OAK, GOLD, IRON = "door", "slate", "stone", "glass"
+RED = (1749, 1018, 1840, 1144)          # the atlas's plain red: painted boards
 RECTS = {DARK: "beam", OAK: "plank", GOLD: "gold", IRON: "iron"}
 WET = (0.42, 0.46, 0.38)      # what the water has darkened and the weed has greened
 WET_FROM, WET_TO = 0.05, 0.75 # wet below the one height, dry above the other
@@ -102,13 +104,16 @@ class Lines:
 class Hull:
     """The skin on its lines, as laid surfaces: `skin`. `strakes`: how many on a side; `lap`: how
     far each stands out over the one below (0: carvel, flush); `stations`: the places along the
-    ship; `deck(u)`: the deck's height; `thick`: from the skin to the inside."""
+    ship; `deck(u)`: the deck's height; `thick`: from the skin to the inside; `wales`: which strakes
+    are the thick ones that stand out; `far`: seen from far, the rail, the inside and the deck are
+    one strip each."""
 
     def __init__(self, lines, stations, strakes, lap, deck, thick=0.16, wood="plank", inside="plank", tone=(1.0, 1.0, 1.0),
-            rail=(0.12, 0.2), planks=3, wales=(), deck_tone=(1.0, 1.0, 1.0), rows=None):
+            rail=(0.12, 0.2), planks=3, wales=(), deck_tone=(1.0, 1.0, 1.0), rows=None, far=False):
         self.lines, self.u, self.skin = lines, list(stations), []
         self.strakes, self.lap, self.tone, self.planks = strakes, lap, tone, planks
         self.wood, self.inside, self.wales = wood, inside, wales
+        self.far = far
         rows = rows or [i / strakes for i in range(strakes + 1)]
         for side in (1, -1):
             for i in range(strakes):
@@ -176,10 +181,17 @@ class Hull:
         edges = [self.__edge(1.0, side, tail), run(over, -tall * 0.2), run(over, tall * 0.8), run(-thick - over * 0.6, tall * 0.8), run(-thick, -tall * 0.2)]
         ways = ((0, -1, 0), (0, 0, side), (0, 1, 0), (0, 0, -side))
         pale = [c * 1.12 for c in self.tone]
+        if self.far:                                           # from far the rail is one plank on the edge
+            edges[1:4], ways = [edges[0], edges[0], edges[4]], ((0, 0, 0), (0, 0, 0), (0, 1, 0), (0, 0, 0))
         for j, way in enumerate(ways):
+            if way == (0, 0, 0):
+                continue
             self.lay(edges[j], edges[j + 1], self.wood, pale, pale, 2, 60 + j, lambda p, way=way: way)
         foot = np.array([(self.lines.x(u, deck(u)), deck(u), side * self.__pinch(u) * max(self.lines.half(u, deck(u)) - thick, 0.02)) for u in self.u])
         inner = [c * 0.78 for c in self.tone]
+        if self.far:
+            self.lay(foot, edges[4], self.inside, [c * 0.65 for c in inner], inner, 1, 70 + side, lambda p: (0.0, 0.0, -side))
+            return
         middle = (edges[4] + foot) / 2
         self.lay(middle, edges[4], self.inside, inner, inner, 2, 70 + side, lambda p: (0.0, 0.0, -side))
         self.lay(foot, middle, self.inside, [c * 0.55 for c in inner], [c * 0.9 for c in inner], 2, 72 + side, lambda p: (0.0, 0.0, -side))
@@ -187,7 +199,7 @@ class Hull:
     def __deck(self, deck, thick, tone):
         """The deck's boards run along the ship; each side of the middle is laid in widths of up to 2 m."""
         half = [self.__pinch(u) * max(self.lines.half(u, deck(u)) - thick, 0.02) for u in self.u]
-        widths = max(1, math.ceil(2 * max(half) / 2.2))
+        widths = 1 if self.far else max(1, math.ceil(2 * max(half) / 2.2))
         at = lambda f: np.array([(self.lines.x(u, deck(u)), deck(u), h * f) for u, h in zip(self.u, half)])
         for j in range(widths):
             shade = 0.92 + 0.12 * chance(j, 6.6)
@@ -228,6 +240,42 @@ def post(m, path, inner, outer, wide, surface=OAK, wide_out=None):
 def plate(m, outline, z0, z1, surface=OAK):
     """A flat piece in the ship's length, its outline (x, y): a rudder's blade, a bracket."""
     m.solid(surface, [[(x, y, z) for x, y in outline] for z in (z0, z1)])
+
+
+def shrouds(m, feet, head, rungs, thick=0.1, spread=0.25):
+    """The ropes that hold a mast to one side, from `feet` along the rail up to `head`, with
+    `rungs` lines tied across them to climb by."""
+    feet, head = [np.array(f, float) for f in feet], np.array(head, float)
+    tops = [head + np.array((spread * (i / max(len(feet) - 1, 1) - 0.5), 0.0, 0.0)) for i in range(len(feet))]
+    for a, b in zip(feet, tops):
+        rope(m, a, b, thick)
+    for i in range(rungs):
+        f = (i + 1.0) / (rungs + 1.5)
+        rope(m, feet[0] + (tops[0] - feet[0]) * f, feet[-1] + (tops[-1] - feet[-1]) * f, thick * 0.75)
+
+
+def top(m, at, r, tall, sides, surface=OAK):
+    """A fighting top round a mast at the point `at`: a tub that widens upwards, open above."""
+    bp.lathe(m, at[0], at[2], [(r * 0.62, at[1]), (r, at[1] + tall), (r * 0.84, at[1] + tall), (r * 0.52, at[1] + tall * 0.25)], sides, surface, smooth=False)
+
+
+def parapet(m, points, y, tall, thick=0.16, merlon=0.0, step=1.5, surface=OAK, closed=False):
+    """A boarded breastwork through `points` (x, z) standing on the height y; with `merlon` it is
+    toothed, each tooth that much higher."""
+    pts = [np.array(p, float) for p in points]
+    for a, b in zip(pts, pts[1:] + (pts[:1] if closed else [])):
+        lift = lambda p, up: (p[0], y + up, p[1])
+        hh.timber(m, lift(a, tall / 2), lift(b, tall / 2), thick, tall, surface)
+        if merlon:
+            n = max(1, int(round(np.linalg.norm(b - a) / step)))
+            for i in range(n):
+                p, q = a + (b - a) * (i + 0.22) / n, a + (b - a) * (i + 0.78) / n
+                hh.timber(m, lift(p, tall + merlon / 2), lift(q, tall + merlon / 2), thick, merlon, surface)
+
+
+def platform(m, points, y, thick=0.24, surface=OAK):
+    """A floor of boards, its outline (x, z), its top at the height y."""
+    m.solid(surface, [[(x, h, z) for x, z in points] for h in (y - thick, y)])
 
 
 def sail(corners, belly, widths, rows, tone, worn=0.12, hem=0.0, thick=0.05, scoop=0.0, stripe=None):
@@ -272,9 +320,31 @@ def sail(corners, belly, widths, rows, tone, worn=0.12, hem=0.0, thick=0.05, sco
     return hh.join(*out), p
 
 
-def finish(hull, m, tones=None):
-    """The mason's timber on the merchants' atlas, each piece along its grain, with the hull."""
-    parts = list(hull.skin) if hull else []
+def castle(m, shape, us, floor, flare, foot, surface=OAK):
+    """A closed castle on the hull, from the rail up to the height `floor`: its sides follow the hull
+    at the places `us` and lean out by `flare` at the head; `foot`: how far it starts below the
+    rail. Answers its floor's outline (x, z), port side first, for a parapet."""
+    low, top = [], []
+    for side, way in ((-1, us), (1, us[::-1])):
+        for u in way:
+            y = shape.sheer(u)
+            p, half = shape.at(u, y, side), shape.half(u, y)
+            low.append((p[0], y - foot, side * max(half - 0.06, 0.05)))
+            top.append((p[0], floor, side * (half + flare)))
+    m.solid(surface, [low, top])
+    return [(x, z) for x, _, z in top]
+
+
+def painted(m, rect, rgb):
+    """A mason's pieces, whatever their surface, on one plain rectangle of the atlas: painted boards."""
+    parts = [hh.lay(o, bp.TILE_M[k], rect, 36.0) for k, o in m.out.items() if o["p"]]
+    return [hh.dyed(o, rgb) for o in parts]
+
+
+def finish(hull, m, tones=None, more=()):
+    """The mason's timber on the merchants' atlas, each piece along its grain, with the hull and
+    what else is laid already."""
+    parts = (list(hull.skin) if hull else []) + list(more)
     tones = tones or {}
     for surface, name in RECTS.items():
         rect, px, _ = KIT[name]

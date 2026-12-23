@@ -70,11 +70,11 @@
   "tris": 5996
  },
  "cog": {
-  "footing_m": 1.844,
-  "footprint_m": 27.0,
+  "footing_m": 1.858,
+  "footprint_m": 26.99,
   "height_m": 21.95,
-  "source": "tripo",
-  "tris": 2528
+  "source": "tools/map3d/ships",
+  "tris": 2536
  },
  "corner_a": {
   "footing_m": 18.0,

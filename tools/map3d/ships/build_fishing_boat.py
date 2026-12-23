@@ -84,7 +84,7 @@ def built(at):
     shape = lines()
     stations = of((-1, -0.94, -0.78, -0.5, -0.18, 0.15, 0.48, 0.76, 0.93, 1), (-1, -0.93, -0.75, -0.45, -0.1, 0.25, 0.6, 0.87, 1), (-1, -0.85, -0.4, 0.2, 0.7, 1), (-1, -0.6, 0.45, 1))
     hull = sp.Hull(shape, stations, of(5, 4, 3, 2), of(0.1, 0.0, 0.0, 0.0), lambda u: 0.32, thick=0.12, wood="gold", inside="plank",
-        tone=(0.86, 0.84, 0.8), rail=(0.1, 0.18), planks=of(2, 2, 1, 1))
+        tone=(0.86, 0.84, 0.8), rail=(0.1, 0.18), planks=of(2, 2, 1, 1), far=at > 1)
     m = bp.Mason()
     gear(m, shape)
     net(m)
