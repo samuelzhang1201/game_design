@@ -122,6 +122,8 @@ They eat their house's own stock first, at no cost to the crown, but only in a t
 
 They defend their land without being asked: a garrison holds its town, a regiment fights whoever attacks it, and when enemies the realm can see are in its house's provinces and the odds are good enough, its free regiments standing inside those provinces march together on the nearest of them. What the enemy is doing there makes no difference: they march on a host besieging a town as on one raiding. The odds weigh those regiments against every seen enemy in the house's provinces. "Good enough" reads the same strength comparison the enemy's thinking uses (`BattleRounds.side_power` and `odds_permille`, as `EnemyAi.engages` does) against `house_engage_odds_permille`, 600‰. A house lets an enemy turning for home go: levies defend their land, they do not pursue.
 
+Summoned men go on defending it in the same way until the king's first order reaches them. An order on their place (a march, an attack, a halt, a town's seat), on how they fight, or an area task ends it for that regiment, and for no other; from then on it stands where he leaves it and waits for his couriers. An order on its food does not. Summoned again another year, they start so again.
+
 A house's regiment standing outside its house's provinces, its march home cut short, is the house's where it stands. It does not count toward the house's odds and does not march on an enemy from there: it marches home by itself and defends the house's land only from inside it.
 
 ### 5.3 The summons
@@ -155,7 +157,7 @@ The counter-offer covers only the men not yet sent. An "all, 15 days late" answe
 
 ### 5.4 Service
 
-- From the day a regiment comes it takes the king's orders like his own, from where it stands.
+- From the day a regiment comes it takes the king's orders like his own, from where it stands. Until the first of them reaches it, it defends its house's land by itself (§5.2).
 - **Forty days a year are free**: its house pays it. The count is each regiment's own and runs from the day it comes to the day it is sent home; a late arrival and the march home do not count. After that the crown pays. Each spring gives forty new days only to a regiment that is at home; one still serving gets them when it has been home.
 - The king may send regiments home at any time. They march home by themselves and then are the house's again. The +5 of §4.2 comes once a summons, the first time he sends home a regiment that had come with free days left; men sent home before they come give nothing. A regiment whose march home is cut short is the house's where it stands (§5.2).
 - A regiment in a battle or a besieged town never leaves until that is over.

@@ -35,7 +35,7 @@ const OPENING_HOSTS := [
 ]
 
 
-## Sets `repo`'s raid hosts to OPENING_HOSTS, before a campaign is made of it,
+## Sets `repo`'s raid hosts to OPENING_HOSTS, at their camps from the first day, before a campaign is made of it,
 ## and lets every host take towns and manors and stay as long as it likes.
 ## Returns `repo`.
 static func open_on_invasion(repo: DataRepository) -> DataRepository:
@@ -43,6 +43,7 @@ static func open_on_invasion(repo: DataRepository) -> DataRepository:
 		for h: Array in OPENING_HOSTS:
 			if String(row["host_code"]) == h[0]:
 				row["regiments"] = (h[1] as Array).duplicate()
+				row["camp_day"] = 1
 				row["appear_day"] = h[2]
 	for role: String in repo.ai_doctrines:
 		repo.ai_doctrines[role]["target_kinds"] = [EnemyAi.KIND_TOWN, EnemyAi.KIND_MANOR]

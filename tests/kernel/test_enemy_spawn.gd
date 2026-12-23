@@ -300,6 +300,35 @@ func test_step_day_never_moves_or_orders_a_foe_by_itself_before_its_day() -> voi
 	assert_eq(s.foes, before, "the assembly is stood still")
 
 
+## The pack's own days: the foray gathers from the first day, the invasion a month before the council hears of its muster.
+func test_the_invasion_comes_to_its_camp_on_its_camp_day() -> void:
+	var pack := SuiteData.loaded()
+	var opening := SuiteData.campaign(pack, 11)
+	assert_eq(EnemyAi.host_codes(opening), ["raid_raiders"], "the foray alone gathers at first")
+	for host: String in ["raid_main", "raid_reserve"]:
+		var s := opening.copy()
+		var row := EnemyAi.row_of(pack, s, host)
+		var units := EnemyAi.host_units(pack, s, row)
+		var day := int(row["camp_day"])
+		assert_lt(day, int(row["appear_day"]), "it camps before it crosses")
+		for back: int in [1, 0]:
+			_at_day(s, day - back)
+			EnemyAi.step_day(pack, s)
+			assert_eq(s.ai_hosts.has(host), back == 0, "%s on day %d" % [host, day - back])
+			assert_eq(units.all(func(c: String) -> bool: return s.foes.has(c)), back == 0)
+		s.foes.erase(units[0])
+		EnemyAi.step_day(pack, s)
+		assert_false(s.foes.has(units[0]), "it is raised once")
+		# whoever stands at the camp already keeps his ground
+		var others := ArmyGround.held_taken(pack, s, "")
+		for c: String in units.slice(1):
+			var at := Units.at_m(pack, s, c)
+			var radius := ArmyGround.unit_radius(pack, Units.row(pack, c, s))
+			ArmyGround.give_back(others, at, radius)
+			assert_true(ArmyGround.is_clear(pack, others, at, radius), c + " stands clear")
+			ArmyGround.take(others, at, radius)
+
+
 ## --- the march ------------------------------------------------------------
 
 ## A foe of the first host with real arms, sent `days_x10 / 10` days east.
