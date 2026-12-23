@@ -1029,6 +1029,9 @@ def settle(rules, MAP, has_cell, lives_on, land, height, wet, k, vw, vh, pw, ph,
             burgs.append((b, origin[0] + float(b["x"]) * M_PER_PX, origin[1] + float(b["y"]) * M_PER_PX, reach))
     print("bake_world: the ground under the settlements cut or filled by %.0f m at the median, %.0f m at the 90th percentile, %.0f m at most"
           % tuple(np.percentile(moved, [50, 90, 100])))
+    # after the shelves, which are fitted to the valleys as they were carved
+    inland = box(land.astype(np.float32), int(round(rules["coast_ramp_m"] / VERTEX_M))) > 0.999
+    landform.dry_land(height, inland, line, rules)
     half_wall = 2.0 * float(rules["wall_clear_m"]) + 40.0
     # A river is water too, and `land_gate` is the coast's mask alone: a house keeps
     # house_shore_min_m from the sea, and only house_river_clear_m (by the taken
@@ -1738,7 +1741,6 @@ def main(argv=None):
     wet *= land
     # the hills carved by running water, down to the rivers in their valleys
     height = landform.erode(height, land, wet, rules, bumps)
-    landform.dry_land(height, ramp >= 1.0, bake_streets.river_line(rivers_out, origin), rules)
     del wobble, bumps
 
     # --- texture weights ------------------------------------------------------------
