@@ -38,6 +38,7 @@ MERCHANTS = {
     "boards": ((762, 1014, 1440, 1196), 36.0, None),       # upright boards: doors
     "beam": ((1441, 1468, 2048, 1568), 36.0, None),        # dark oak, its grain along the rectangle
     "plank": ((1441, 1366, 2048, 1468), 36.0, None),       # lighter oak, its grain along the rectangle
+    "pale_oak": ((1441, 1264, 2048, 1366), 36.0, None),    # the palest oak, its grain along the rectangle: straw and hay too
     "iron": ((1444, 1014, 1541, 1148), 36.0, None),        # one flat dark colour: iron
 }
 
