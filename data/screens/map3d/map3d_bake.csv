@@ -294,3 +294,16 @@ erosion_talus,0.9,3D bake erosion: the steepest slope (rise over run) that holds
 erosion_max_cut_m,100,"3D bake erosion: the most it may cut (and a third of it, deposit), softly — the engine cell heights (landmarks N m) stay within this of the drawn ground"
 erosion_from_m,300,3D bake erosion: below this height the land keeps its shape (plains and coasts)
 erosion_full_m,700,3D bake erosion: ...and is fully eroded from here
+farmstead_yard_min_m,24,"3D bake farmsteads (bake_farmsteads.py): the least a farmstead's yard measures, either way; its house stands behind it, its barn or byre along one side, a second cottage along the other"
+farmstead_yard_max_m,34,3D bake farmsteads: ...and the most
+farmstead_second_share,0.3,3D bake farmsteads: the share of farmsteads with a second cottage
+farmstead_scale,0.9,"3D bake farmsteads: a farm's buildings against a village's core ones, before house_scale_jitter (a village's own rim is at house_edge_scale_min)"
+farmstead_turn_deg,5,"3D bake farmsteads: how far each building may turn off the yard's lines, plus or minus"
+farmstead_road_gap_m,8,3D bake farmsteads: a roadside yard keeps this far from the drawn road's edge
+farmstead_border_m,80,"3D bake farmsteads: the middle of the yard stands this far inside its manor's border, so the farmsteads of two manors never meet and none has to look at another"
+farmstead_settlement_clear_m,150,3D bake farmsteads: its buildings keep this far from every building of a settlement
+farmstead_river_clear_m,30,"3D bake farmsteads: its buildings keep this far from a river's drawn water, where a town's stand on it (house_river_clear_m)"
+farmstead_field_in_m,5,3D bake farmsteads: neither a building's middle nor the yard's stands deeper than this in a field
+farmstead_field_out_m,45,"3D bake farmsteads: a yard within this far of a field's edge belongs to it and opens on it (field_edges.png knows distances to 64 m)"
+farmstead_tries,200,"3D bake farmsteads: how many spots of each kind (by a road, by a field, in the open) are tried, the level ones first, before the manor goes without"
+farmstead_spot_slope,0.1,"3D bake farmsteads: how much steeper (rise over run) than the manor's most level spot another may be and still be taken before it: 0 puts every farm on the flattest ground of its manor"
