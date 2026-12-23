@@ -266,7 +266,19 @@ func test_a_unit_halted_before_a_foe_has_no_refuge() -> void:
 	var f := _field(1, 1)
 	var entry := Units.record(f["state"], f["theirs"][0])
 	entry.merge({"battle_retreat": true, "order": ArmySystem.ORDER_GARRISON, "halted_by": f["ours"][0]}, true)
-	assert_false(BattleRetreat.at_refuge(f["state"], f["theirs"][0]))
+	assert_false(BattleRetreat.at_refuge(repo, f["state"], f["theirs"][0]))
+
+
+## A regiment of the raider's realm that has not joined the war is no foe of the crown's, but the
+## beaten riders who reach its quarters are home: the battle does not follow them for months.
+func test_a_unit_halted_before_a_peacetime_camp_of_its_realm_is_home() -> void:
+	var f := _field(1, 2)
+	var s: GameState = f["state"]
+	var rider := String(f["theirs"][0])
+	var camped := String(f["theirs"][1])
+	s.foes.erase(camped)
+	Units.record(s, rider).merge({"battle_retreat": true, "order": ArmySystem.ORDER_GARRISON, "halted_by": camped}, true)
+	assert_true(BattleRetreat.at_refuge(repo, s, rider))
 
 
 ## A field of three a side whose first defender breaks on the first day.

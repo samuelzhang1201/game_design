@@ -196,7 +196,8 @@ var battle_events: Dictionary = {}
 var battle_event_choices: Array[Dictionary] = []
 ## data/battle/ai_doctrines.csv: host role -> {greed_permille, caution_permille,
 ## dist_cost, engage_odds_permille, retreat_morale, town_bonus, target_kinds (the
-## kinds of target it may take), leave_after_days (0: never)} and the siege's
+## kinds of target it may take), leave_after_days (0: never), hold_days and
+## garrison_permille (EnemyGarrison)} and the siege's
 ## per-tactic shares SIEGE_DOCTRINE (SiegeTactics.plan).
 var ai_doctrines: Dictionary = {}
 const SIEGE_DOCTRINE := ["siege_blockade_permille", "siege_mine_permille", "siege_bombard_permille",
@@ -210,7 +211,7 @@ var siege_tactics: Dictionary = {}
 ## raw share of a town's food an entry of it carries.
 var siege_entries: Dictionary = {}
 ## The pack's military/raid_hosts.csv in file order: [{host_code,
-## regiments (Array of regiment codes), appear_day, role, start_x, start_y,
+## regiments (Array of regiment codes), camp_day, appear_day, role, start_x, start_y,
 ## stays_if_flag (optional column, "" when absent)}].
 ## Cleared by MapPackLoader.load_map.
 var raid_hosts: Array[Dictionary] = []

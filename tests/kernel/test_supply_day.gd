@@ -409,6 +409,20 @@ func test_low_and_empty_are_said_once() -> void:
 	ev = SupplyLines.warn_day(repo, s)
 	assert_false(_has(ev, "empty", code), "said once until it recovers")
 
+## A regiment that lives from hand to mouth is warned of once, not each day it has a day's bread
+## or none; one that has filled its wagons since is warned of again.
+func test_hand_to_mouth_is_said_once_until_it_recovers() -> void:
+	s.supply_lines.clear()
+	var warnings := func(days: int) -> Array:
+		s.regiments[code]["supplies"] = ceili(float(days * _use()) / Calendar.DAYS_PER_TICK)
+		return SupplyLines.warn_day(repo, s).filter(func(e: Dictionary) -> bool: return e["regiment"] == code)
+	assert_eq(warnings.call(0).size(), 1)
+	var low := int(repo.bal("army_supply_low_days"))
+	for days: int in [1, 0, 2, 0, low, 0]:
+		assert_eq(warnings.call(days), [], "%d days in hand" % days)
+	warnings.call(low + int(repo.bal("supply_recovered_days")))
+	assert_eq(warnings.call(low - 1).size(), 1, "it recovered, and runs low again")
+
 ## Said off what the host has left once it has eaten the day: a regiment
 ## eating its last day is empty that very day.
 func test_the_tick_warns_after_the_host_eats() -> void:

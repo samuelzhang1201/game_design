@@ -112,14 +112,16 @@ static func exit_why(repo: DataRepository, state: GameState, code: String, odds:
 
 
 ## Whether a withdrawing unit's march is over where it was bound: at its refuge, or halted before a
-## unit of its own that camps there and is not itself on the road.
-static func at_refuge(state: GameState, code: String) -> bool:
+## unit of its own that camps there and is not itself on the road. Its own is one of its side in the
+## war or of its realm: a raider's regiment in its peacetime quarters is no foe of the crown's.
+static func at_refuge(repo: DataRepository, state: GameState, code: String) -> bool:
 	var entry := Units.record(state, code)
 	if not bool(entry.get("battle_retreat", false)) or String(entry.get("order", "")) == ArmySystem.ORDER_MARCH:
 		return false
 	var before := String(entry.get("halted_by", ""))
 	if before != "":
-		return ArmySystem.is_foe(state, before) == ArmySystem.is_foe(state, code) \
+		return (ArmySystem.is_foe(state, before) == ArmySystem.is_foe(state, code) \
+				or ArmySystem.realm_of(repo, before, state) == ArmySystem.realm_of(repo, code, state)) \
 			and String(Units.record(state, before).get("order", "")) != ArmySystem.ORDER_MARCH \
 			and not bool(Units.record(state, before).get("battle_retreat", false))
 	return int(entry["x_m"]) == int(entry["dest_x_m"]) and int(entry["y_m"]) == int(entry["dest_y_m"])
@@ -128,7 +130,8 @@ static func at_refuge(state: GameState, code: String) -> bool:
 ## The units that leave today. A withdrawing one keeps its membership until it is actually apart
 ## from the foe or has come to its refuge, where the pursuit stops and it camps. A broken one with
 ## nowhere to run is out of the battle where it stands. `odds`: code -> the odds it fought its
-## round at; one that fought none has no odds to run from.
+## round at; one that fought none has no odds to run from. `broke` marks one that broke here: the
+## day it broke has told so (BattleSystem's `break` event).
 static func exits(repo: DataRepository, state: GameState, b: Dictionary, odds := {}) -> Array:
 	var left: Array = []
 	for side: String in BattleSystem.SIDES:
@@ -148,7 +151,7 @@ static func exits(repo: DataRepository, state: GameState, b: Dictionary, odds :=
 				var entry := Units.record(state, code)
 				if not entry.has("withdrawal_cause"):
 					entry["withdrawal_cause"] = "rout" if broken else ("withdrawn" if homeward(state, code) else (why if why != "" else "retreat"))
-				if at_refuge(state, code):
+				if at_refuge(repo, state, code):
 					ArmyGround.settle(repo, state, code, Units.at_m(repo, state, code))
 				elif (start_retreat(repo, state, code, b) or not broken) and not separated(repo, state, code, b[other]):
 					keep.append(code)
@@ -164,7 +167,10 @@ static func exits(repo: DataRepository, state: GameState, b: Dictionary, odds :=
 					BattleBreak.let_go(repo, state, code, b[other])
 				BattleLines.release(b, code)
 				BattleReport.leave(state, b, code)
-				left.append({"code": code, "side": side, "why": why})
+				var row := {"code": code, "side": side, "why": why}
+				if broken:
+					row["broke"] = true
+				left.append(row)
 		b[side] = keep
 	return left
 

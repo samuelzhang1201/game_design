@@ -35,11 +35,11 @@
   "tris": 1252
  },
  "carrack": {
-  "footing_m": 3.567,
-  "footprint_m": 40.0,
-  "height_m": 30.638,
-  "source": "tripo",
-  "tris": 9751
+  "footing_m": 3.55,
+  "footprint_m": 40.01,
+  "height_m": 30.64,
+  "source": "tools/map3d/ships",
+  "tris": 6186
  },
  "chapel": {
   "footing_m": 22.0,
@@ -70,10 +70,10 @@
   "tris": 24983
  },
  "cog": {
-  "footing_m": 1.844,
-  "footprint_m": 27.0,
+  "footing_m": 1.858,
+  "footprint_m": 26.99,
   "height_m": 21.95,
-  "source": "tripo",
+  "source": "tools/map3d/ships",
   "tris": 2528
  },
  "corner_a": {
@@ -168,11 +168,11 @@
   "tris": 1929
  },
  "fishing_boat": {
-  "footing_m": 0.595,
+  "footing_m": 0.623,
   "footprint_m": 12.0,
-  "height_m": 7.554,
-  "source": "tripo",
-  "tris": 1238
+  "height_m": 7.55,
+  "source": "tools/map3d/ships",
+  "tris": 1198
  },
  "inn": {
   "footing_m": 18.0,
@@ -204,10 +204,17 @@
  },
  "longship": {
   "footing_m": 1.36,
-  "footprint_m": 30.0,
-  "height_m": 19.702,
-  "source": "tripo",
-  "tris": 2974
+  "footprint_m": 29.98,
+  "height_m": 19.7,
+  "source": "tools/map3d/ships",
+  "tris": 2452
+ },
+ "market_hall": {
+  "footing_m": 18.0,
+  "footprint_m": 31.4,
+  "height_m": 22.0,
+  "source": "tools/map3d/market_hall",
+  "tris": 4842
  },
  "merchant_a": {
   "footing_m": 18.0,
@@ -252,11 +259,11 @@
   "tris": 60314
  },
  "pier": {
-  "footing_m": 5.89,
-  "footprint_m": 60.0,
-  "height_m": 13.167,
-  "source": "tripo",
-  "tris": 2948
+  "footing_m": 5.91,
+  "footprint_m": 60.08,
+  "height_m": 13.155,
+  "source": "tools/map3d/piers",
+  "tris": 2938
  },
  "pier_cliff": {
   "footing_m": 9.524,
@@ -278,6 +285,13 @@
   "height_m": 20.51,
   "source": "tools/map3d/build_town_houses.py",
   "tris": 2068
+ },
+ "town_hall": {
+  "footing_m": 18.0,
+  "footprint_m": 31.43,
+  "height_m": 36.0,
+  "source": "tools/map3d/town_hall",
+  "tris": 6384
  },
  "townhouse_a": {
   "footing_m": 18.061,

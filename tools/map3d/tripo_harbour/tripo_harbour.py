@@ -5,8 +5,8 @@ INSIDE Blender. Generated on the PAID plan
     H = {"CC_ROOT": "<repo or worktree>"}
     exec(open(H["CC_ROOT"] + "/tools/map3d/tripo_harbour/tripo_harbour.py").read(), H)
     H["load_all"]()          # every source into the scene Tripo_Harbour, fitted and laid out
-    H["build"]("pier")       # one type: shell, reduce, uv, bake
-    H["export"]("pier")      # assets/3D/<category>/<type>/<type>.glb + its CSV row + houses.json
+    H["build"]("pier_cliff")       # one type: shell, reduce, uv, bake
+    H["export"]("pier_cliff")      # assets/3D/<category>/<type>/<type>.glb + its CSV row + houses.json
 
 It is tools/map3d/tripo_houses/tripo_houses.py's pipeline (exec'd here, its
 helpers reused) with what these kinds need on top:
@@ -43,8 +43,6 @@ K = T["K"]
 # (0: no shell — the source is open sheets, welded, filled and collapsed like the palaces),
 # kind (pier / ship)
 JOBS = {
-    "pier": dict(cat="buildings", src="pier_tripo.glb", yaw=-90, fit=60.0, z0=5.9, budget=3000,
-                 px=2048, voxel=0.1, kind="pier"),
     # the capital's cliff harbour:
     # its ROCK KEPT (cut away, the zigzag stair and walls built onto it
     # would hang in the air or sink into a real cliff they do not match), turned so the
@@ -58,17 +56,8 @@ JOBS = {
     # 180 turns it out to sea (+X); its deck stands 7.2 m over the fitted bottom
     "pier_stair": dict(cat="buildings", src="pier_stair_tripo.glb", yaw=180, fit=60.0, z0=7.2,
                        budget=6000, px=2048, voxel=0.0, kind="pier"),
-    "fishing_boat": dict(cat="ships", src="fishing_boat_tripo.glb", yaw=0, fit=16.0, z0=0.8,
-                         budget=1500, px=1024, voxel=0.04, kind="ship"),
-    "cog": dict(cat="ships", src="cog_tripo.glb", yaw=90, fit=36.0, z0=2.5, budget=3000,
-                px=1024, voxel=0.07, kind="ship"),
-    "longship": dict(cat="ships", src="longship_tripo.glb", yaw=0, fit=40.0, z0=1.8, budget=3000,
-                     px=1024, voxel=0.0, kind="ship"),
-    "carrack": dict(cat="ships", src="carrack_tripo.glb", yaw=90, fit=56.0, z0=5.0, budget=10000,
-                    px=2048, voxel=0.0, kind="ship"),
 }
-LAYOUT = [["pier"], ["pier_cliff", "pier_stair"],
-          ["fishing_boat", "cog", "carrack", "longship"]]
+LAYOUT = [["pier_cliff", "pier_stair"]]
 GAP = 30.0                                  # metres between models in the scene
 GAME_OFFSET = Vector((0.0, -340.0, 0.0))    # the game models: the same layout, south of the sources
 

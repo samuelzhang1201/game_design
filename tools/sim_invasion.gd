@@ -89,11 +89,9 @@ func _init() -> void:
 	# is out of ASSEMBLE)
 	var main := ""
 	var cross := 0
-	for h: String in EnemyAi.host_codes(s):
-		if main == "" and EnemyAi.role_of(repo, h) == EnemyAi.ROLE_MAIN:
-			main = h
 	for row: Dictionary in repo.raid_hosts:
-		if String(row["host_code"]) == main:
+		if String(row["role"]) == EnemyAi.ROLE_MAIN and (main == "" or String(row["host_code"]) < main):
+			main = String(row["host_code"])
 			cross = int(row["appear_day"])
 	print("pack %s, seed %d, defence %s%s, %d days; the main host %s crosses on day %d" % [
 		map, seed_value, defence, " (walls)" if walls else "", days, main, cross])

@@ -22,7 +22,7 @@ const KEYS: Array[String] = [
 const WORDS: Dictionary = {
 	"forage_unlawful": ["regiment", "province"], "forage_incident": ["regiment", "province", "kingdom"],
 	"forage_havoc": ["province"], "stripped_bare": ["province"], "deserting": ["regiment"],
-	"deserting_big": ["regiment"],
+	"deserting_big": ["regiment"], "crown_answers": ["regiment", "legitimacy"],
 }
 
 var repo: DataRepository

@@ -46,6 +46,8 @@ extends Node3D
 @export var aprons: Map3DLayerAprons
 ## The settlements' own streets (World/Streets), fed every settlement shown; none, no streets.
 @export var streets: Map3DLayerStreets
+## The towns' stone quays (World/Quays), fed every settlement shown; none, no quays.
+@export var quays: Map3DLayerQuays
 ## The walled settlements' curtain walls (World/Walls), likewise; none, no walls.
 @export var walls: Map3DLayerWalls
 ## The settlements' fires by night (World/Fires), likewise.
@@ -111,6 +113,7 @@ func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_
 		cam.camera_moved.connect(_on_camera_moved)
 	if aprons: aprons.bind(ctx, cam, self)
 	if streets: streets.bind(ctx, cam, self)
+	if quays: quays.bind(ctx, self)
 	if walls: walls.bind(ctx, self)
 	if fires: fires.bind(ctx, cam, qual, self, walls)
 	if farms: farms.bind(ctx, cam, self)
@@ -126,6 +129,7 @@ func _on_camera_moved() -> void:
 		for mmi: MultiMeshInstance3D in _selected_batches:
 			mmi.visible = _lod_shown
 		if walls: walls.set_lod_shown(_lod_shown)
+		if quays: quays.set_lod_shown(_lod_shown)
 		if fires: fires.visible = _lod_shown
 	if not _lod_shown:
 		return
@@ -159,6 +163,7 @@ func set_preview(on: bool) -> void:
 		Map3DPreview.clear_generated(self)
 		if aprons: aprons.clear()
 		if streets: streets.clear()
+		if quays: quays.clear()
 		if walls: walls.clear()
 		if fires: fires.clear()
 		if national_flags: national_flags.clear()
@@ -196,6 +201,7 @@ func build() -> void:
 	_built = true
 	if aprons: aprons.clear()
 	if streets: streets.clear()
+	if quays: quays.clear()
 	if walls: walls.clear()
 	if fires: fires.clear()
 	if national_flags: national_flags.clear()
@@ -269,6 +275,7 @@ func refresh(camera_xz: Vector2) -> bool:
 		_variants[type] = picks
 	if aprons: aprons.show_burgs(shown, houses, _aabbs)
 	if streets: streets.show_burgs(shown)
+	if quays: quays.show_burgs(shown, near, camera_xz)
 	if walls: walls.show_burgs(shown, near, houses, camera_xz)
 	if fires: fires.show_burgs(shown, houses)
 	if national_flags: national_flags.sync(shown, houses)
@@ -386,7 +393,8 @@ func _seat(h: Dictionary, type: String) -> Vector2:
 		var r := ctx.repo
 		h["_seat"] = Map3DHouses.seat_of(h, r.map3d_houses.get(type, {}), _aabbs[type],
 			float(ctx.meta.get("sea_y", 0.0)), r.bal("map3d_pier_deck_m"), r.bal("map3d_house_ground_inset"),
-			int(r.bal("map3d_house_ground_samples")), r.bal("map3d_house_seat_clear_m"), ctx.height_at)
+			int(r.bal("map3d_house_ground_samples")), r.bal("map3d_house_seat_clear_m"), ctx.height_at,
+			r.bal("map3d_house_door_step_m"), r.bal("map3d_house_bury_m"))
 	return h["_seat"]
 
 

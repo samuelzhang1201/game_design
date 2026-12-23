@@ -220,7 +220,7 @@ static func __pay_tribute(repo: DataRepository, state: GameState, kingdom: Strin
 ## settled last before the host's appear_day (no month boundary between
 ## them). The main host and the foray always come.
 static func keeps_home(repo: DataRepository, state: GameState, host_code: String) -> String:
-	var row := EnemyAi.row_of(repo, host_code)
+	var row := EnemyAi.row_of(repo, state, host_code)
 	var flag := String(row.get("stays_if_flag", ""))
 	if flag != "" and flag in state.event_state["flags"]:
 		return "road_closed"
@@ -241,8 +241,9 @@ static func tribute_row(state: GameState, kingdom: String) -> Dictionary:
 	return {"paid": int(row.get("paid", 0)), "last_tick": int(row.get("last_tick", -1))}
 
 ## What a tribute to the kingdom buys against its hosts, said before the king
-## pays: for a realm with a reserve host still assembled, not yet kept home
-## and before its appear_day, the first such host (by appear_day, then code)
+## pays: for a realm with a reserve host not yet come to its camp, or still
+## assembled there, not yet kept home and before its appear_day, the first such
+## host (by appear_day, then code)
 ## whose closed road does not already keep it home gives
 ## realm.tribute.keeps_reserve (its crossing date and the months it takes), or
 ## realm.tribute.too_late when fewer months settle before that day than the
@@ -251,13 +252,21 @@ static func tribute_row(state: GameState, kingdom: String) -> Dictionary:
 static func tribute_buys(repo: DataRepository, state: GameState, kingdom: String) -> Dictionary:
 	var first := {}
 	var any := false
-	for code: String in EnemyAi.host_codes(state):
-		var row := EnemyAi.row_of(repo, code)
-		var mind: Dictionary = state.ai_hosts[code]
-		if String(row.get("role", "")) != EnemyAi.ROLE_RESERVE \
-				or String(mind["mode"]) != EnemyAi.MODE_ASSEMBLE or mind.has("kept_home") \
-				or state.absolute_day() >= int(row.get("appear_day", 1)) \
-				or __realm_of_host(repo, state, code) != kingdom:
+	var today := state.absolute_day()
+	var rows := repo.raid_hosts.duplicate()
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a["host_code"]) < String(b["host_code"]))
+	for row: Dictionary in rows:
+		var code := String(row["host_code"])
+		if String(row["role"]) != EnemyAi.ROLE_RESERVE or today >= int(row["appear_day"]):
+			continue
+		if state.ai_hosts.has(code):
+			var mind: Dictionary = state.ai_hosts[code]
+			if String(mind["mode"]) != EnemyAi.MODE_ASSEMBLE or mind.has("kept_home"):
+				continue
+		elif today >= int(row["camp_day"]):
+			continue
+		var units := EnemyAi.host_units(repo, state, row)
+		if units.is_empty() or ArmySystem.realm_of(repo, String(units[0]), state) != kingdom:
 			continue
 		any = true
 		if keeps_home(repo, state, code) == "road_closed":

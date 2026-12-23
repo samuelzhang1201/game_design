@@ -59,6 +59,7 @@
 
 - Most of the realm's soldiers belong to the houses, not to you. They stand in their house's own land, defend it by themselves, and take **no order** from you until you **SUMMON** them, from the house's page, a regiment's card, or a letter that offers it.
 - The summons rides by courier. The house answers on its arrival: all its men now, all of them late, half and money for the rest, money only, or nothing. Its letter shows the score behind the answer. A short answer may be met once with a **counter-offer** (gold, a manor, or striking out its unpaid dues), and the letter shows what each would bring before you pay.
+- Summoned men are yours to order from the day they come. Until your first order reaches a regiment, it goes on defending its house's land by itself; once you have ordered it, it stands where you leave it and waits for your couriers.
 - Each regiment serves **forty days a year free**; after that you pay it, at the field rate. **SEND ITS MEN HOME** returns them; the house remembers it kindly when free days are left, and resents men kept past them.
 - Men you cannot pay lose heart in the first month, start to desert in the second, and in the third their house takes them home. The Steward warns when the treasury will not last three months.
 

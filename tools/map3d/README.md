@@ -18,7 +18,7 @@ Plugin: `addons/terrain_3d/` (Terrain3D 1.0.2, committed). Renderer: Forward+
 | `assets/3D/model_wip/sources/terrain/ambientcg/` | ambientCG Rock023 cliff (CC0), `asset_licenses.txt` | no — local download |
 | `assets/3D/terrain/textures/` | packed Terrain3D texture pairs (`*_alb_ht`, `*_nrm_rgh`, 2048 px) | **yes** (2026-10-02: a pull runs the game) — `pack_textures.py` |
 | `assets/3D/buildings/` | the settlement house meshes (`<type>/<type>.glb`, each type's references in `assets/3D/model_wip/comfy-out/buildings/<type>/references/`) + `houses.json` | **yes** — `tripo_houses/`; committed like the terrain build itself, so a fresh clone sees settlements |
-| `assets/3D/terrain/<map>/bake/` | `height.r32`, `control.r32`, `color.rgba8` (the build's raw inputs), `height_war.r16` (the WAR ROOM's half-float heights), `world.json`, `manor_land.csv`, `fields.png`, `field_edges.png` and `field_marks.png` (per vertex: the metres to a field's edge; its strips' direction and its id), `hedge_lines.png`, `woods.png`, `trees.bin`, `houses.csv`, `streets.csv` (optional: each settlement's own streets and market; without it none are drawn), previews | **yes** but the three raw inputs (git-ignored: `build_world.gd` reads them once) — `export_manor_land.gd`, `bake_world.py` |
+| `assets/3D/terrain/<map>/bake/` | `height.r32`, `control.r32`, `color.rgba8` (the build's raw inputs), `height_war.r16` (the WAR ROOM's half-float heights), `world.json`, `manor_land.csv`, `fields.png`, `field_edges.png` and `field_marks.png` (per vertex: the metres to a field's edge; its strips' direction and its id), `hedge_lines.png`, `woods.png`, `trees.bin`, `houses.csv`, `streets.csv` (optional: each settlement's own streets and market; without it none are drawn), `quays.csv` (the towns' stone quays; without it none are drawn), previews | **yes** but the three raw inputs (git-ignored: `build_world.gd` reads them once) — `export_manor_land.gd`, `bake_world.py` |
 | `scenes/map3d/worlds/<map>.tscn` (2026-10-04: every scene is under `scenes/`, `assets/` holds none) + `assets/3D/terrain/<map>/terrain_assets.tres`, `terrain/`, `rivers.json` | the Terrain3D scene (root metadata `map3d_world`: scale, origin, canvas, sea level, format version), its assets, region data and river courses — DATA only: sun, sky and sea are `scenes/map3d/world_map_3d.tscn`'s | **yes** — `bake_world.py`, `build_world.gd` |
 | `assets/3D/terrain/<map>/manifest.json` | what built it (below) | **yes** — `build_world.gd` |
 
@@ -134,7 +134,7 @@ settlements with no Blender install. They are not part of `build_pack.sh`.
 
 ### The shipped meshes are Tripo 3D generations
 
-Every type but the three palaces, which `palaces/build_palaces.py` builds without Blender, the four churches, which `churches/build_churches.py` builds with the same mason (four levels of detail in one file, `palaces/hand_house.py`), and the 21 town and farm buildings, which `build_town_houses.py` takes from Tommy's own models (Poly Haven CC0 wood, plaster and brick; the archives are not in the repo), is built by `tools/map3d/tripo_houses/` (see its README), which runs inside the
+Every type but the three palaces, which `palaces/build_palaces.py` builds without Blender, the town hall and the market hall, which `town_hall/build_town_hall.py` and `market_hall/build_market_hall.py` build with the same mason (four levels of detail in one file, `palaces/hand_house.py`), the four churches, which `churches/build_churches.py` builds likewise, the four ships and the pier, which `ships/build_<type>.py` and `piers/build_pier.py` build the same way (a ship's sails are a surface of their own, `cloth`), and the 21 town and farm buildings, which `build_town_houses.py` takes from Tommy's own models (Poly Haven CC0 wood, plaster and brick; the archives are not in the repo), is built by `tools/map3d/tripo_houses/` (see its README), which runs inside the
 Blender on the shared kit in `tools/map3d/blender_houses/` (`kit.py`: export, footings, grime;
 `textures.py`: the tinted Poly Haven CC0 textures the footings and slate wear). Every
 `<type>.glb.import` sets `meshes/force_disable_compression=true` (multi-surface meshes; see
@@ -467,7 +467,9 @@ by the same margin.
   `street_*`). First the ground under it is eased into a shelf
   (`ease_ground`). Then, in this order: the drawn roads that pass are its main
   streets, and where none does one street runs along the slope; the market lies
-  beside them with the church on its far side; a capital's palace takes high
+  beside them with the church on its far side, a town hall at its head and a
+  market hall on it where the town has the people for them
+  (`street_hall_people`, `street_square_people`); a capital's palace takes high
   ground near the edge; side streets and back lanes make the blocks; the houses
   stand along them from the middle outward, wall to wall in a town, with yards
   and sheds in a village; the wall is drawn round them (`bake_houses.fortify`);
@@ -475,6 +477,16 @@ by the same margin.
   `street_grade_max`: it bends along the slope, or ends. How many houses a place
   has follows its kind and its people. The streets are written to
   `bake/streets.csv` (rank 0 main, 1 side, 2 lane, 3 the market's corners).
+- **A town's quays** (`bake_quays.py`, numbers `quay_*`), asked by `bake_world.quay_banks`.
+  A quay follows the shore wherever a building stands behind it with no town wall between,
+  on to where the wall comes down to the water. Only a laid town tells where that is, so
+  the towns are laid once, the ground behind their quays is brought to the walk's height
+  and the walk is taken as a way, and those towns are laid again on it. A port's pier runs
+  square off the quay's face. `bake/quays.csv` has one level stage a row, the water on the
+  right of the way, with the gaps in its edge for a pier or a flight of steps. Where the
+  water stands higher than the bank there is no quay, and the bake says so.
+- **Low ground** stands over the water beside it (`landform.dry_land`, `river_bank_*`), so
+  no sea or river shows through a meadow.
 - **The land** (`landform.py`). The low ground keeps only a share of its height
   (`relief_low_*`), so the plains are gentle and the peaks as high as their
   cells. Each river lays a valley whose sides steepen until they meet the hill

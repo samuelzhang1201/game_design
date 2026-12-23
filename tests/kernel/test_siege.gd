@@ -711,7 +711,7 @@ func test_retaken_town_sends_hold_host_retreating() -> void:
 	var ev := SiegeSystem.settle_day(repo, s, [])
 	assert_eq(String(s.ai_hosts[main]["mode"]), "RETREAT", "the town's manor is its house's again: home")
 	assert_eq(_of(ev, "siege_liberated").size(), 1)
-	var home := EnemyAi.home_m(repo, main)
+	var home := EnemyAi.home_m(repo, s, main)
 	for c: String in EnemyAi.live_regiments(repo, s, main):
 		assert_eq(String(s.foes[c]["order"]), ArmySystem.ORDER_MARCH, c + " marches")
 		assert_eq(Vector2i(int(s.foes[c]["dest_x_m"]), int(s.foes[c]["dest_y_m"])), home, c + " for home")
@@ -1112,7 +1112,7 @@ func test_siege_reserve_follows_its_main_host_home() -> void:
 	s.ai_hosts[main]["mode"] = "RETREAT"
 	SiegeSystem.settle_day(repo, s, [])
 	assert_eq(String(s.ai_hosts[reserve]["mode"]), "RETREAT", "the reserve goes home with its main host")
-	var home := EnemyAi.home_m(repo, reserve)
+	var home := EnemyAi.home_m(repo, s, reserve)
 	for c: String in EnemyAi.live_regiments(repo, s, reserve):
 		assert_eq(Vector2i(int(s.foes[c]["dest_x_m"]), int(s.foes[c]["dest_y_m"])), home, c + " marches home")
 	var s2 := SuiteData.campaign(repo, 7)
@@ -1322,7 +1322,15 @@ func test_a_siege_on_the_day_loop_wears_down_storms_and_takes_the_town() -> void
 	var fell_after := int(run["fell"]) - int(run["begun"]) + 1
 	assert_eq(int(run["lifted"]), -1, "the weak garrison falls before the host abandons its siege")
 	var after := _personnel_totals(s)
-	assert_eq(after.initial, before.initial, "no new personnel during the siege")
+	# another host may sit down before another town meanwhile, and that town's militia rises
+	var elsewhere := 0
+	for siege: Dictionary in s.sieges.values():
+		if String(siege["town"]) == town:
+			continue
+		for cohort: MilitaryCohort in s.military_cohorts.values():
+			if cohort.unit_code in (siege.get("militia", []) as Array):
+				elsewhere += cohort.initial
+	assert_eq(after.initial, before.initial + elsewhere, "no new personnel in this siege")
 	assert_eq(int(after.fit) + int(after.wounded) + int(after.captured_current) + int(after.dead) + int(after.released), int(after.initial))
 	var charged_deaths := 0
 	for line: Dictionary in s.world_log.slice(first_line):
