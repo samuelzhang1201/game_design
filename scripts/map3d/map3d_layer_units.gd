@@ -93,7 +93,8 @@ func weigh(weighed: Dictionary, pointed: Dictionary) -> void:
 		return
 	if game.weighed != weighed:
 		game.weighed = weighed.duplicate()
-		refresh()
+		if game.state() != null:   # none between two reigns
+			refresh()
 	if _marks == null:
 		_marks = Map3DTacticMarks.new()
 		add_child(_marks)  # no owner: never saved into the authored scene

@@ -28,8 +28,8 @@ func _ready() -> void:
 	%ToBattle.pressed.connect(func() -> void: decision_selected.emit(__token, answer()))
 	%AllAttack.pressed.connect(set_all.bind("attack"))
 	%AllHold.pressed.connect(set_all.bind("hold"))
-	for box: Control in [%Window, %Rows]:   # lines wrap only once laid out: fitted again as they settle
-		box.minimum_size_changed.connect(func() -> void: fit_to(__map_rect))
+	for box: Control in [%Window, %Rows]:   # lines wrap only once laid out: fitted again when they have settled
+		box.minimum_size_changed.connect(func() -> void: fit_to(__map_rect), CONNECT_DEFERRED)
 	visibility_changed.connect(func() -> void: if not visible: weighed.emit({}, {}))
 
 
