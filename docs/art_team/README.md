@@ -12,6 +12,7 @@
 | `kit/comfyui_cloud/*.json` | 同一套工作流的 **Comfy Cloud 版**：她的电脑跑不动 Qwen 时用（2026-10-01）。只有 Qwen 的模型换成云端的全精度原版，其余一样；第一次要把 8 步 LoRA 导入自己的 Cloud 账户，见 `kit/comfyui_cloud/README.md` |
 | `kit/blender/cc_art_check.zip` | Blender 插件「美术自检」：编辑 › 偏好设置 › 插件 › 右上角下拉菜单 › 从磁盘安装，选这个 zip。装好后在 3D 视图按 N，侧栏「王冠与议会」 |
 | `需求卡模板.md` | 开发给每个资源写的需求卡长这样 |
+| `建筑模型验收标准.md` | 3D 建筑模型怎样算合格：三关验收、各类型的面数上限、验收单 |
 | `任务表.csv` | 共享任务表的表头和第一周的试跑条目（导入到共享表格里用） |
 
 本地 ComfyUI 需要（48–64 GB 统一内存的 Mac，或 24 GB 以上显存的 N 卡；不够就改用 Comfy Cloud）：ComfyUI-GGUF 节点，以及 `assets/imagegen/download_models.sh` 列出的这些文件，一字不差：
