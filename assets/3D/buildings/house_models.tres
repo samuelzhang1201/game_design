@@ -43,6 +43,9 @@
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/barn_c.tscn" id="barn_c"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/dovecote.tscn" id="dovecote"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/harbour_crane.tscn" id="harbour_crane"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/haystack.tscn" id="haystack"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/hay_cart.tscn" id="hay_cart"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/woodpile.tscn" id="woodpile"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/manor_house.tscn" id="manor_house"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/watermill.tscn" id="watermill"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/windmill.tscn" id="windmill"]
@@ -83,6 +86,9 @@ art = Dictionary[String, Resource]({
 "farmhouse_c": ExtResource("farmhouse_c"),
 "fishing_boat": ExtResource("23_y8vrd"),
 "harbour_crane": ExtResource("harbour_crane"),
+"woodpile": ExtResource("woodpile"),
+"hay_cart": ExtResource("hay_cart"),
+"haystack": ExtResource("haystack"),
 "inn": ExtResource("inn"),
 "longhouse": ExtResource("10_fvx6t"),
 "longhouse_b": ExtResource("longhouse_b"),

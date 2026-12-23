@@ -181,6 +181,20 @@
   "source": "tools/map3d/harbour_crane",
   "tris": 2132
  },
+ "hay_cart": {
+  "footing_m": 18.0,
+  "footprint_m": 9.6,
+  "height_m": 4.7,
+  "source": "tools/map3d/farm_things",
+  "tris": 676
+ },
+ "haystack": {
+  "footing_m": 18.0,
+  "footprint_m": 9.61,
+  "height_m": 9.6,
+  "source": "tools/map3d/farm_things",
+  "tris": 314
+ },
  "inn": {
   "footing_m": 18.0,
   "footprint_m": 20.86,
@@ -355,6 +369,13 @@
   "height_m": 24.0,
   "source": "tools/map3d/windmill",
   "tris": 1636
+ },
+ "woodpile": {
+  "footing_m": 18.0,
+  "footprint_m": 6.6,
+  "height_m": 4.04,
+  "source": "tools/map3d/farm_things",
+  "tris": 356
  },
  "workshop": {
   "footing_m": 17.886,
