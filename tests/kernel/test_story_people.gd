@@ -2,6 +2,7 @@ extends GutTest
 const RunDir := preload("res://tests/run_dir.gd")
 const StateRules := preload("res://tools/state_rules.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
+const Scenario := preload("res://tests/fixtures/battle_scenario.gd")
 ## StoryPeople: while the story still needs a commander (`needed_until`,
 ## data/army/commanders.csv) war can wound that person, never kill or take them.
 
@@ -95,6 +96,45 @@ func test_they_get_away_when_their_unit_is_taken() -> void:
 		assert_eq(TickEngine.new(data).resolve_day(s)["status"], "complete", who)
 
 
+## Rounds of battle that wear the crown's regiment down to nobody: its commander falls
+## in one of them, unless the story needs them; then the wound is all, and every other
+## man falls.
+func test_the_rounds_of_a_lost_battle_leave_them_alive() -> void:
+	for needed: String in ["", "never"]:
+		var who := __into_battle(needed)
+		var code := __command_of(who)
+		var place := __place_of(who)
+		var men := MilitaryRoster.fit(s, code)
+		var dead := __count(code, "dead")
+		for n in 6:
+			var out := BattleRounds.apply_round(data, s, [code], [s.foes.keys()[0]],
+				{"attacker_loss_permille": 700 if n < 5 else 1000, "wounded_share_permille": 0}, "a round", Callable(), "round %d" % n)
+			assert_false(out.has("error"), str(out.get("error")))
+		var spared := 0 if needed == "" else 1
+		assert_eq(MilitaryRoster.fit(s, code), 0)
+		assert_eq([s.military_cohorts[place].dead, s.military_cohorts[place].wounded], [1 - spared, spared], "needed until '%s'" % needed)
+		assert_eq(__count(code, "dead") - dead, men - spared)
+		assert_eq(StateRules.broken(data, s, false), [] as Array[String])
+
+
+## The order to surrender: its report names as taken only those who were.
+func test_a_surrender_reports_only_the_taken() -> void:
+	var who := __into_battle("never")
+	var place := __place_of(who)
+	var men := MilitaryRoster.living(s, __command_of(who))
+	var battle: Dictionary = s.battles[0]
+	battle["parley"] = {"agreed": {"surrender": {"policy": "accept"}}}
+	var side := "att" if __command_of(who) in battle["att"] else "def"
+	var out := BattleOrders.surrender(data, s, battle, side, "yield")
+	assert_true(out.get("accepted", false), str(out))
+	var named := 0
+	for row: Dictionary in out["personnel"]:
+		assert_ne(row["cohort_id"], place)
+		named += int(row["count"])
+	assert_eq([named, PrisonerSystem.held_counts(s, out["captor_unit"]).total], [men - 1, men - 1])
+	assert_eq(s.military_cohorts[place].released, 1)
+
+
 func test_one_taken_alone_leaves_no_prisoner() -> void:
 	var place := __place_of("char_captain_hale")
 	var foe := __foe()
@@ -132,6 +172,18 @@ func test_the_chapter_plays_on_in_a_save_that_holds_them_captive() -> void:
 				assert_eq(TickEngine.new(data).resolve_day(old)["status"], "complete", said)
 	assert_gt(opened, 100, "the chapter's answers were taken")
 	DirAccess.remove_absolute(path)
+
+
+## Puts a crown regiment and a raider one into a battle in `s`, and returns the crown's
+## commander there, whom the story needs until `needed`.
+func __into_battle(needed: String) -> String:
+	data = SuiteData.repo()
+	s = Scenario.contact(data, 10)
+	BattleContacts.detect_contacts(data, s)
+	var crown: String = (s.battles[0]["att"] + s.battles[0]["def"]).filter(func(c: String) -> bool: return s.regiments.has(c))[0]
+	var who := UnitRoster.commander_of(s, crown)
+	data.commanders[who]["needed_until"] = needed
+	return who
 
 
 func __command_of(who: String) -> String:
