@@ -351,11 +351,8 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 					var halted_by := String(saved.get("halted_by", ""))
 					if BattleSystem.battle_of(state, code).is_empty() and halted_by != "" and not MarchClearance.enemies(blockers, code, halted_by):
 						# The halt made the halt point its destination (halt_before): round that, the column stays
-						# where it is. One going home takes a slot round the home it was bound for, or its host
-						# would queue behind its first columns back, the last of them on the crown's land.
-						var aim := Vector2i(int(saved["dest_x_m"]), int(saved["dest_y_m"]))
-						if BattleRetreat.homeward(state, code):
-							aim = Vector2i(int(saved["halt_aim_m"][0]), int(saved["halt_aim_m"][1]))
+						# where it is. It takes a slot round the point it was bound for.
+						var aim := Vector2i(int(saved["halt_aim_m"][0]), int(saved["halt_aim_m"][1]))
 						spread_foe(repo, state, code, saved, aim, blockers)
 					if command_changed:
 						current["x_m"] = int(saved["x_m"])

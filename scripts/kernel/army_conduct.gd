@@ -82,8 +82,8 @@ static func _label(repo: DataRepository, state: GameState, code: String) -> Stri
 
 
 ## Apply `wants` to a unit on land of `kind` in `province`. Returns the events
-## filed ({type, regiment, province, kingdom}; a havoc one {type, regiment,
-## province}).
+## filed ({type, regiment, province, kingdom, legitimacy: the points the crown's
+## name fell by for it, 0 for none}; a havoc one {type, regiment, province}).
 ## `converted`, when given, collects the codes Havoc turned desperate.
 static func switch(repo: DataRepository, state: GameState, code: String, province: String,
 		kind: String, converted: Array = []) -> Array:
@@ -100,11 +100,13 @@ static func switch(repo: DataRepository, state: GameState, code: String, provinc
 	if mark_once(repo, state, "incident:" + code):
 		var plain := String((repo.provinces.get(province, {}) as Dictionary).get("label", province))
 		# the crown answers for the men it commands, once a month however many plunder
+		var fell := 0
 		if HouseLevies.is_kings(repo, state, code) and mark_once(repo, state, "crown_answers"):
-			WorldLedger.apply(repo, state, "metrics.legitimacy", -float(repo.bal("forage_incident_legitimacy")),
+			var paid := WorldLedger.apply(repo, state, "metrics.legitimacy", -float(repo.bal("forage_incident_legitimacy")),
 				Msg.make("world.reason.plundered_unlawfully", {"regiment": code, "province": province}), "conduct")
+			fell = -roundi(float(paid.get("delta", 0.0)))
 		out.append({"type": EVENT_UNLAWFUL if kind == Forage.ENEMY else EVENT_INCIDENT,
-			"regiment": code, "province": province, "kingdom": kingdom})
+			"regiment": code, "province": province, "kingdom": kingdom, "legitimacy": fell})
 	if kind == Forage.GREY:
 		lay_hazard(repo, state, province)
 		if mark_once(repo, state, "grievance:" + kingdom):

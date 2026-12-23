@@ -433,8 +433,11 @@ func test_prisoners_of_a_militia_pass_to_the_regiment_at_the_town() -> void:
 		s.king_state["battle_reports"] = [{"custody": BattlePresentation.custody_observations(repo, s, crown)}]
 		assert_eq(BattlePresentation.prisoner_view(repo, s, crown)["current_count"], 40)
 		s.sieges.clear()
-		TownMilitia.stand_down(repo, s)
+		var letter := MissiveWriter.battle_report(repo, s, SiegeSystem.news(TownMilitia.stand_down(repo, s)))
 		assert_false(s.regiments.has(code), "the militia is gone")
+		var told := Words.text(repo, s, letter["facts"][0]["text"])
+		assert_string_contains(told, "40", "the crown is told of its prisoners")
+		assert_string_contains(told, String(Units.row(repo, keeper, s)["label"]) if beside else "let go")
 		PrisonerSystem.settle_unguarded(repo, s)
 		assert_eq(PrisonerSystem.held_counts(s, keeper)["total"], 40 if beside else 0)
 		assert_eq(int(s.military_cohorts[cohort].captured_current), 40 if beside else 0, "nobody is held by a unit that is gone")

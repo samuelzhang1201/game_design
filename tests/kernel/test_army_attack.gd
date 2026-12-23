@@ -145,6 +145,9 @@ func test_it_ends_when_he_is_home() -> void:
 		s.foes[foe]["host"] = of
 		assert_eq(ArmyAttack.follow_day(repo, s), [], "a foe on his way home is still followed: " + of)
 		_put(s.foes[foe], EnemyAi.home_m(repo, s, host) + Vector2i(8800, 0))   # an outer place of its camp
+		s.foes[foe]["order"] = ArmySystem.ORDER_MARCH
+		assert_eq(ArmyAttack.follow_day(repo, s), [], "nor is he home while he marches through it: " + of)
+		s.foes[foe]["order"] = ArmySystem.ORDER_GARRISON
 		assert_eq(ArmyAttack.follow_day(repo, s).map(func(m: Dictionary) -> String: return String(m["key"])), ["news.army.attack_foe_home"], of)
 
 

@@ -117,47 +117,32 @@ func test_height_scale_reaches_the_transform() -> void:
 		assert_almost_eq(s.y, 0.8 * 2.0, 0.01, "vertical scale is scale * height_scale")
 
 
-## No part of a house is buried in the hill on a slope. A house stands upright on
-## the HIGHEST ground anywhere under its footprint (a grid of samples, not
-## just the corners), plus map3d_house_seat_clear_m, so no part of it is ever
-## under the ground; its mesh's own stone footing fills
-## the downhill side down past the LOWEST sample.
-func test_a_house_on_a_slope_stands_on_its_highest_ground_over_its_footing() -> void:
+## On a slope a house stands with its door one step over the ground before it; the hill covers
+## the foot of its back wall, and its mesh's own footing fills the downhill side.
+func test_a_house_on_a_slope_has_its_door_at_the_street() -> void:
 	var at := _home()
-	_ctx.height_fn = func(xz: Vector2) -> float: return HEIGHT + 0.1 * (xz.x - at.x)
+	_ctx.height_fn = func(xz: Vector2) -> float: return HEIGHT - 0.04 * (xz.y - at.y)
 	_layer.refresh(at)
+	var box: AABB = _layer._aabbs["chapel"]
+	var door := Map3DHouses.door_xz({"at": at, "scale": 1.0, "yaw_deg": 0.0}, box)
+	assert_gt(door.y, at.y + box.end.z, "the door is in the front, the mesh's +z")
 	var xforms := _layer.transforms_of("chapel")
 	assert_eq(xforms.size(), 1)
-	var mesh_box: AABB = _layer._aabbs["chapel"]
-	var h := {"at": at, "scale": 1.0, "yaw_deg": 0.0}
-	var ys: Array = []
-	for c in Map3DHouses.footprint_grid(h, mesh_box, session.kernel.data.bal("map3d_house_ground_inset"),
-			int(session.kernel.data.bal("map3d_house_ground_samples"))):
-		ys.append(HEIGHT + 0.1 * (c.x - at.x))
-	var highest: float = ys.max()
-	var lowest: float = ys.min()
-	assert_gt(highest - lowest, 1.0, "the fixture slope is real")
-	if xforms.size() > 0:
-		assert_almost_eq((xforms[0] as Transform3D).origin.y,
-			highest + session.kernel.data.bal("map3d_house_seat_clear_m"), 0.001,
-			"a house stands on the highest ground under it, never buried")
-	if xforms.size() > 0:
-		var t := xforms[0] as Transform3D
-		var footing_bottom := t.origin.y + t.basis.get_scale().y * mesh_box.position.y
-		assert_lt(footing_bottom, lowest, "the chapel's own footing reaches below its lowest ground")
+	for t: Transform3D in xforms:
+		assert_almost_eq(t.origin.y, HEIGHT - 0.04 * (door.y - at.y) + session.kernel.data.bal("map3d_house_door_step_m"), 0.001)
+		assert_lt(t.origin.y + t.basis.get_scale().y * box.position.y, HEIGHT - 0.04 * box.end.z, "its footing reaches below its lowest ground")
 
 
-## A ridge BETWEEN the corners: a house that sampled only its corners would
-## stand below the crest, and the crest come up through its floor.
+## A ridge BETWEEN the corners counts too: a house that sampled only its corners would
+## stand far below the crest, and the crest come up through its floor.
 func test_a_crest_between_the_corners_lifts_the_house() -> void:
 	var at := _home()
-	_ctx.height_fn = func(xz: Vector2) -> float: return HEIGHT + maxf(0.0, 4.0 - absf(xz.x - at.x))
+	_ctx.height_fn = func(xz: Vector2) -> float: return HEIGHT + maxf(0.0, 4.0 - absf(xz.x - at.x)) * float(xz.y < at.y + 5.0)
 	_layer.refresh(at)
 	var xforms := _layer.transforms_of("chapel")
 	assert_eq(xforms.size(), 1)
-	if xforms.size() > 0:
-		assert_gte((xforms[0] as Transform3D).origin.y, HEIGHT + 4.0 - 0.001,
-			"the crest under the middle of the house is not inside it")
+	for t: Transform3D in xforms:
+		assert_gte(t.origin.y, HEIGHT + 4.0 - session.kernel.data.bal("map3d_house_bury_m"))
 
 
 ## Upright, never tilted with the slope: a building is plumb.
@@ -169,20 +154,18 @@ func test_a_house_on_a_slope_stays_upright() -> void:
 		assert_almost_eq(t.basis.y.normalized().dot(Vector3.UP), 1.0, 0.0001, "the house stands plumb")
 
 
-## Steep ground neither caps the seat nor buries the uphill wall: even a
-## steep site is stood on its highest ground, its foundation reaching down.
-## (The bake keeps houses off such sites in the first place: map3d_bake.csv
-## house_max_drop_m.)
-func test_a_steep_site_still_buries_nothing() -> void:
+## On a steep site the hill never covers more of the back wall than map3d_house_bury_m; what the
+## door then stands too high, the footing shows. (The bake keeps houses off the steepest sites:
+## map3d_bake.csv house_max_drop_m.)
+func test_a_steep_site_buries_no_more_than_the_foot_of_the_wall() -> void:
 	var at := _home()
-	_ctx.height_fn = func(xz: Vector2) -> float: return HEIGHT + 1.5 * (xz.x - at.x)
+	_ctx.height_fn = func(xz: Vector2) -> float: return HEIGHT - 1.5 * (xz.y - at.y)
 	_layer.refresh(at)
-	var mesh_box: AABB = _layer._aabbs["chapel"]
-	var h := {"at": at, "scale": 1.0, "yaw_deg": 0.0}
-	var ground := Map3DHouses.ground_under(h, mesh_box, session.kernel.data.bal("map3d_house_ground_inset"),
-		int(session.kernel.data.bal("map3d_house_ground_samples")), _ctx.height_at)
+	var data := session.kernel.data
+	var ground := Map3DHouses.ground_under({"at": at, "scale": 1.0, "yaw_deg": 0.0}, _layer._aabbs["chapel"],
+		data.bal("map3d_house_ground_inset"), int(data.bal("map3d_house_ground_samples")), _ctx.height_at)
 	for t: Transform3D in _layer.transforms_of("chapel"):
-		assert_gte(t.origin.y, ground.y, "the uphill wall is not under the hill")
+		assert_almost_eq(t.origin.y, ground.y + data.bal("map3d_house_seat_clear_m") - data.bal("map3d_house_bury_m"), 0.01)
 
 
 ## No box is laid under a house:

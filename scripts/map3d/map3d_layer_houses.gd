@@ -393,7 +393,8 @@ func _seat(h: Dictionary, type: String) -> Vector2:
 		var r := ctx.repo
 		h["_seat"] = Map3DHouses.seat_of(h, r.map3d_houses.get(type, {}), _aabbs[type],
 			float(ctx.meta.get("sea_y", 0.0)), r.bal("map3d_pier_deck_m"), r.bal("map3d_house_ground_inset"),
-			int(r.bal("map3d_house_ground_samples")), r.bal("map3d_house_seat_clear_m"), ctx.height_at)
+			int(r.bal("map3d_house_ground_samples")), r.bal("map3d_house_seat_clear_m"), ctx.height_at,
+			r.bal("map3d_house_door_step_m"), r.bal("map3d_house_bury_m"))
 	return h["_seat"]
 
 
