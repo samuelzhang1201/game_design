@@ -3,6 +3,7 @@ const RunDir := preload("res://tests/run_dir.gd")
 const StateRules := preload("res://tools/state_rules.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 const Scenario := preload("res://tests/fixtures/battle_scenario.gd")
+const Drawn := preload("res://tests/fixtures/battle_drawn_up.gd")
 ## StoryPeople: while the story still needs a commander (`needed_until`,
 ## data/army/commanders.csv) war can wound that person, never kill or take them.
 
@@ -117,6 +118,29 @@ func test_the_rounds_of_a_lost_battle_leave_them_alive() -> void:
 		assert_eq(StateRules.broken(data, s, false), [] as Array[String])
 
 
+## Every kind of fight a day of battle holds, fought until nobody of the unit stands: between the
+## lines, in the storm of a town, and run down as they leave. The commander falls in each, unless
+## the story needs them.
+func test_no_kind_of_fight_kills_them() -> void:
+	for kind: String in ["line", "storm", "pursuit"]:
+		for needed: String in ["", "never"]:
+			var said := "%s, needed until '%s'" % [kind, needed]
+			var who := __into_battle(needed)
+			var code := __command_of(who)
+			var place := __place_of(who)
+			var men := MilitaryRoster.fit(s, code)
+			var dead := __count(code, "dead")
+			var spared := 0 if needed == "" else 1
+			Drawn.fixed_losses(data, 1000)
+			for scale: String in ["shock", "ranged", "pursuit"]:
+				data.balance["battle_context_%s_permille" % scale] = 1000   # a fight costs every man, never more
+			var round_event := __fight(kind, code)
+			assert_eq(round_event.get("pairs", []).map(func(pair: Dictionary) -> String: return pair["kind"]), [kind], said)
+			assert_eq([s.military_cohorts[place].dead, s.military_cohorts[place].wounded], [1 - spared, spared], said)
+			assert_eq(__count(code, "dead") - dead, men - spared, said)
+			assert_eq(StateRules.broken(data, s, false), [] as Array[String], said)
+
+
 ## The order to surrender: its report names as taken only those who were.
 func test_a_surrender_reports_only_the_taken() -> void:
 	var who := __into_battle("never")
@@ -184,6 +208,25 @@ func __into_battle(needed: String) -> String:
 	var who := UnitRoster.commander_of(s, crown)
 	data.commanders[who]["needed_until"] = needed
 	return who
+
+
+## One day's fight of `kind` between `code` and its foe in the battle of `s`: its round event.
+func __fight(kind: String, code: String) -> Dictionary:
+	var battle: Dictionary = s.battles[0]
+	var f := {"repo": data, "state": s, "battle": battle}
+	var foe: String = (battle["att"] + battle["def"]).filter(func(c: String) -> bool: return c != code)[0]
+	battle["actions"] = {"att": {"kind": "attack"}, "def": {"kind": "attack"}}
+	for unit: String in [code, foe]:
+		s.law_in_force["unit:" + unit] = {"battle_tactics": {"value": "unrestricted", "decree_id": 0}}
+	if kind == "line":
+		Drawn.draw_up(f)
+	else:
+		Drawn.stand(s, foe, Units.at_m(data, s, code) + Vector2i(BattleCells.cell_m(data), 0))
+	if kind == "storm":
+		battle["town"] = String(data.burgs.keys()[0])
+	elif kind == "pursuit":
+		Units.record(s, code)["battle_retreat"] = true
+	return Drawn.fight(f)
 
 
 func __command_of(who: String) -> String:
