@@ -7,6 +7,7 @@ extends SessionTest
 ## (test_message_guard) see only when it is two words long.
 
 const BattleScenario := preload("res://tests/fixtures/battle_scenario.gd")
+const PackNames := preload("res://tests/pack_names.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 const MARKED := "qq"
 ## Words a screen shows as they are, each with its reason.
@@ -42,7 +43,7 @@ func before_each() -> void:
 	TranslationServer.add_translation(_marked)
 	TranslationServer.set_locale(MARKED)
 	session.run(&"start_campaign", [42])
-	_names = _pack_names()
+	_names = PackNames.of(session.kernel.data, session.kernel.state)
 	_story = []
 	var data := session.kernel.data
 	for rows: Dictionary in [data.event_titles, data.event_scenes]:
@@ -67,27 +68,6 @@ func after_each() -> void:
 ## the marks, so that what fills it must be marked itself, or be a name or a figure.
 static func _mark(line: String) -> String:
 	return "⟦" + RegEx.create_from_string("\\{\\w+\\}").sub(line, "⟧$0⟦", true) + "⟧"
-
-
-## Every name that reads the same in every language, longest first, lower case.
-func _pack_names() -> Array:
-	var out := {}
-	var repo := session.kernel.data
-	for rows: Dictionary in [repo.kingdoms, repo.provinces, repo.burgs, repo.manors, repo.rivers, repo.routes, repo.markers,
-			repo.world_table("society", "cultures"), repo.world_table("society", "religions"), repo.world_table("society", "zones"),
-			session.kernel.state.army_roster]:
-		for row: Dictionary in rows.values():
-			for col: String in ["label", "full_name"]:
-				out[String(row.get(col, "")).to_lower()] = true
-	for family: String in repo.house_bindings.values():
-		out[family.to_lower()] = true
-	for c: Character in session.kernel.state.characters.values():
-		out[c.display_name.to_lower()] = true
-		out[c.family_name.to_lower()] = true
-	out.erase("")
-	var names := out.keys()
-	names.sort_custom(func(a: String, b: String) -> bool: return a.length() > b.length())
-	return names
 
 
 ## What is left of `text` once the marked lines and the names are taken out.
@@ -379,7 +359,7 @@ func test_a_battle_writes_no_english_of_its_own() -> void:
 	session.kernel.data.balance["map3d_default"] = 0.0
 	session.run(&"adopt_state", [BattleScenario.contact(session.kernel.data, 10)])
 	session.fixture(func(s: GameState) -> void: SuiteData.summoned(session.kernel.data, s))
-	_names = _pack_names()
+	_names = PackNames.of(session.kernel.data, session.kernel.state)
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(2)
