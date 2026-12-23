@@ -1,7 +1,7 @@
 class_name StorySource
 extends RefCounted
 ## Event scene prose, read from the author's own story documents
-## (RANDOM_EVENTS.md for the random pool, game_story/chapter_0/ for the
+## (game_story/RANDOM_EVENTS.md for the random pool, game_story/chapter_0/ for the
 ## prologue) rather than from CSV or from a model
 ## (every event story is fixed, authored text; no prompt ever generates or
 ## rewrites one).
@@ -18,7 +18,8 @@ extends RefCounted
 ## first "·" and the trailing "— `tags`" — which the audience window's
 ## banner shows over the event. Deterministic, no RNG, no Nodes.
 
-const DEFAULT_PATH := "res://RANDOM_EVENTS.md"
+const STORY_ROOT := "res://game_story/"
+const DEFAULT_PATH := STORY_ROOT + "RANDOM_EVENTS.md"
 const SCENE_FIELD := "**Scene:**"
 const HEADING_PREFIX := "### EV-"
 const ID_PREFIX := "ev_"
@@ -28,10 +29,10 @@ const ID_PREFIX := "ev_"
 ## row here plus its own `data/story/chapter_events.csv` rows.
 const DOCUMENTS: Array[Dictionary] = [
 	{"path": DEFAULT_PATH, "heading": HEADING_PREFIX, "id": ID_PREFIX},
-	{"path": "res://game_story/chapter_0/chapter_0_events.md",
+	{"path": STORY_ROOT + "chapter_0/chapter_0_events.md",
 		"heading": "### C0-", "id": "c0_"},
 	# the beats the kernel fires off the war (DefeatSystem, WarBeats), not the chain
-	{"path": "res://game_story/chapter_0/war_events.md",
+	{"path": STORY_ROOT + "chapter_0/war_events.md",
 		"heading": "### W-", "id": "war_"},
 ]
 
@@ -55,14 +56,14 @@ static func load_all_titles(root: String = "res://") -> Dictionary:
 
 
 ## A story document's path under `root`: the English one under "res://", a
-## language's under "res://locale/<lang>/" (I18N.md §4, "Prose").
+## language's under "res://game_story/<lang>/" (I18N.md §4, "Prose").
 static func in_root(path: String, root: String) -> String:
-	return path if root == "res://" else root + path.trim_prefix("res://")
+	return path if root == "res://" else root + path.trim_prefix(STORY_ROOT)
 
 
 ## The root of a language's prose.
 static func locale_root(lang: String) -> String:
-	return "res://locale/%s/" % lang
+	return STORY_ROOT + lang + "/"
 
 
 ## A story document in `lang` when that language has one, else the English.

@@ -1,6 +1,6 @@
 # 随机事件（中文）
 
-The Chinese prose of `RANDOM_EVENTS.md`'s events, read by `StorySource` when the game
+The Chinese prose of `game_story/RANDOM_EVENTS.md`'s events, read by `StorySource` when the game
 speaks Chinese (`docs/design/I18N.md` §4, "Prose"). Each entry keeps the English heading's id and tags and has
 its own title and `**Scene:**` line; what triggers an event and what its choices do is only in
 the English document.

@@ -12,7 +12,7 @@ const THEMES := ["res://assets/2D/ui/theme/game_theme.tres", "res://assets/2D/ui
 const REBUILD := "rebuild the face: python3 tools/words/build_chinese_font.py <folder of the originals> (I18N.md §4, \"The Chinese face\")"
 ## The files whose characters tools/words/build_chinese_font.py puts in the face (its TEXTS).
 const TABLES := ["res://locale/en.po", "res://locale/zh.po"]
-const PROSE := "res://locale/zh"
+const PROSE := "res://game_story/zh"
 const LAST_ASCII := 0x7E
 ## The middle of a Chinese character over its baseline, in ems (the em box runs from -0.12 to 0.88).
 const INK_MIDDLE := 0.38

@@ -45,7 +45,7 @@ SOURCES = {
     "SemiBold": ("SourceHanSerifCN-SemiBold.otf", "50d3f12201ce2dd840650b6bfa47ebb8572ecf767eec0e5ccb20a247b5bfa805"),
 }
 # The files whose every character must be in the face; tests/ui/test_chinese_font.gd reads the same.
-TEXTS = ["locale/en.po", "locale/zh.po", "locale/zh/**/*.md"]
+TEXTS = ["locale/en.po", "locale/zh.po", "game_story/zh/**/*.md"]
 # Per mille of the em. Below the lowest Latin ascent (UnifrakturMaguntia, 784) and descent (CrimsonPro, 214).
 ASCENT = 780
 DESCENT = 210
