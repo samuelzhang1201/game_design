@@ -5,7 +5,7 @@ const RunDir := preload("res://tests/run_dir.gd")
 const WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0], "pack_px": [2560, 929], "sea_y": 5.0}
 
 var __fixture := RunDir.dir("map3d_unit_fires").path_join("test_map3d_unit_fires_world.tscn")
-var __lamps := 0.0
+var __were := 0.0
 var __marched: Array[String] = []  ## the units other tests have sent off
 
 
@@ -25,12 +25,12 @@ func before_all() -> void:
 
 
 func before_each() -> void:
-	__lamps = Map3DDaylight._lamps
-	Map3DDaylight._lamps = 1.0
+	__were = Map3DDaylight.__lamps
+	Map3DDaylight.__lamps = 1.0
 
 
 func after_each() -> void:
-	Map3DDaylight._lamps = __lamps
+	Map3DDaylight.__lamps = __were
 
 
 func __ground(_p: Vector2) -> float: return 40.0
@@ -101,7 +101,7 @@ func test_a_unit_on_the_march_carries_torches_by_night_only() -> void:
 	layer.step(0.3)
 	var piece := layer.built_piece(code)
 	assert_eq(__torches(layer, code).size(), ceili(piece.build.figures / float(Map3DUnitFires.BEARERS)) + 1, "some men and the commander")
-	Map3DDaylight._lamps = 0.0
+	Map3DDaylight.__lamps = 0.0
 	layer.step(0.3)
 	assert_eq(__torches(layer, code).size(), 0, "put out at dawn")
 	assert_eq(layer.fires.lights().size(), 0)
