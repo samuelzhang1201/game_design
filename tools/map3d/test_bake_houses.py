@@ -424,9 +424,7 @@ def test_lanes_exist_as_negative_space():
     checked = 0
     for r in rows[1:]:
         half = 0.5 * TYPES[r["type"]]["footprint_m"]
-        d, _ = bake_houses._nearest_lane(lanes, r["x_m"], r["z_m"])
-        if d is None:
-            continue
+        (d,), _ = bake_houses._nearest_lanes(lanes, np.array([(r["x_m"], r["z_m"])]))
         checked += 1
         assert d >= half_w + half - 1e-6, \
             f"{r} sits over a lane's own clear strip (distance {d:.2f}, needs {half_w + half:.2f})"
@@ -582,8 +580,8 @@ def test_the_blocks_between_lanes_are_not_empty():
     assert len(non_landmark) > 20, "need a real cluster to measure a block fraction"
     far = 0
     for r in non_landmark:
-        d, _ = bake_houses._nearest_lane(lanes, r["x_m"], r["z_m"])
-        if d is not None and d > 5.0 * half_w:
+        (d,), _ = bake_houses._nearest_lanes(lanes, np.array([(r["x_m"], r["z_m"])]))
+        if d > 5.0 * half_w:
             far += 1
     frac = far / len(non_landmark)
     print("fraction of houses away from every lane:", round(frac, 4))
@@ -1741,3 +1739,19 @@ def test_a_walls_side_is_cut_round_its_gates():
     assert all(abs(a[1] - b[0]) < 1e-9 for a, b in zip(got, got[1:])), "whole, end to end"
     assert [(round(a), round(b)) for a, b, gate in got if gate] == [(53, 77), (138, 162)]
     assert bake_houses._wall_modules(20.0, [], 24.0) == [(0.0, 20.0, False)]
+
+
+def test_a_site_reads_the_ground_vertex_by_vertex():
+    rng = np.random.default_rng(3)
+    foot, land, _ = flat_world()
+    land[rng.random(land.shape) < 0.02] = 0.0
+    height = (rng.random(land.shape) * 14.0).astype(np.float32)
+    for cx, cy in ((CENTRE, CENTRE), (2.5, 60.0)):   # one by the map's corner
+        site = bake_houses._Site(foot, land, height, cx, cy, 200.0, 25.0, RULES, VW, VH)
+        good = site.built_on(0.2)
+        want = [[foot[y, x] >= 0.2 and bake_houses._dry(land, x, y, VW, VH, 25.0)
+                 and bake_houses._slope(height, x, y, VW, VH) <= RULES["house_max_slope"]
+                 for x in range(site.x0, site.x1)] for y in range(site.y0, site.y1)]
+        assert good.tolist() == [[bool(v) for v in row] for row in want]
+        if cx == CENTRE:
+            assert 0.05 < good.mean() < 0.95
