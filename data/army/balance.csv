@@ -110,7 +110,7 @@ forage_training_month,3,foraging: training it loses for a full month
 forage_training_floor,5,the month's foraging never takes training below this (a unit already under it keeps what it has)
 forage_harass_permille,10,foraging: the share of its fit men wounded in a full month
 forage_protect_cut_permille,100,foraging: what each protection law a unit keeps takes off its yield
-forage_incident_legitimacy,3,"foraging: legitimacy lost when a unit first forages unlawfully, once a month a unit"
+forage_incident_legitimacy,3,"foraging: legitimacy lost in a month in which a unit under the king's orders forages unlawfully, once however many do"
 forage_grievance_month,10,"foraging: grievance of a kingdom not at war whose land is foraged, once a month"
 forage_grievance_month_protected,5,foraging: the same under the protect-women law
 desert_morale,20,desertion: men leave a unit with morale under this (Desertion.conditions)

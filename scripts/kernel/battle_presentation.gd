@@ -81,13 +81,12 @@ static func unit_phase(repo: DataRepository, state: GameState, battle: Dictionar
 		if code in event.get("att", []) or code in event.get("def", []): return "fight"
 	return "standoff" if journaled else "fight"
 
-## How the battle ended, in words: a report holds the end's code (BattleSystem.ENDS). It is told
-## once, in the outcome.
+## How the battle ended is told once, in the outcome, and in words (BattleReport.end_words) whether
+## or not the report was filed with them.
 static func __word_ending(report: Dictionary) -> void:
 	report["events"] = (report.get("events", []) as Array).filter(func(row: Dictionary) -> bool: return row.get("kind", "") != "end")
 	var outcome: Dictionary = report.get("outcome", {})
-	if BattleSystem.ENDS.has(outcome.get("why", "")):
-		outcome["why"] = Msg.make("army.warrant.battle_ended", {"end": Msg.make(String(BattleSystem.ENDS[outcome["why"]]))})
+	outcome.merge(BattleReport.end_words(outcome))
 
 
 ## Frozen battle totals and subsequent received transactions have separate histories.
@@ -177,11 +176,15 @@ static func decision(repo: DataRepository, state: GameState, pending: Dictionary
 ## refusal_price).
 static func __parley_view(repo: DataRepository, state: GameState, pending: Dictionary, out: Dictionary) -> void:
 	var battle := BattleSystem.battle_by_id(state, int(out["battle_id"]))
+	if String(pending.get("step", "")) == BattleEnvoys.STEP:
+		out.merge(BattleEnvoysView.asked(repo, state, battle, pending))
+		return
 	var crown := BattleParley.crown_side(state, battle)
 	var called := String(pending.get("called", ""))
 	var foe := BattleParley.best_fighter(state, BattleParley.champions(repo, state, battle, "def" if crown == "att" else "att")) if called == "" else called
 	var margin := int(repo.bal("duel_odds_word_margin_permille"))
 	out["step"] = String(pending.get("step", "duel"))
+	out["place"] = BattleSystem.place_label(repo, state, battle)
 	out["place_pack"] = ArmyRoute.metres_to_pack(repo, Vector2i(int(battle.get("place_x_m", 0)), int(battle.get("place_y_m", 0))))
 	out["enemy"] = man_view(repo, state, called) if called != "" else {}
 	var options: Array = []
@@ -335,10 +338,13 @@ static func __change_percent(permille: int) -> int:
 ## unit of the crown's in it: its id, its place in words and on the pack, and the units in it the
 ## crown sees.
 static func map_snapshot(repo: DataRepository, state: GameState, realm: String) -> Dictionary:
-	var out := {"map_units": {}, "battle_signals": [], "duel_shows": [], "fields": []}
+	var out := {"map_units": {}, "battle_signals": [], "duel_shows": [], "envoy_shows": [], "fields": []}
 	if state == null or state.battles.is_empty() or realm != repo.resolve_realm("player_realm"): return out
 	var seen := Sighting.seen_foes(repo, state)
 	for battle: Dictionary in state.battles:
+		var meeting := BattleEnvoysView.meeting(repo, state, battle)
+		if not meeting.is_empty():
+			out["envoy_shows"].append(meeting)
 		# A foe the crown sees in a fought battle fights: one clip for all, so it never tells its order.
 		if int(battle.get("rounds", 0)) > 0:
 			for side: String in BattleSystem.SIDES:
@@ -446,6 +452,13 @@ static func prisoner_view(repo: DataRepository, state: GameState, realm: String)
 		if not local_unit(repo, state, observing): continue
 		row.current_verified = true
 		known[row.id] = row
+	# A holder gone from the roster, a militia sent home, is never near the king again: its town tells who has them now.
+	for row: Dictionary in known.values():
+		if row.holder_code == "" or not Units.row(repo, String(row.holder_code), state).is_empty(): continue
+		var batch: Dictionary = state.prisoner_batches[row.id]
+		row.holder_code = String(batch.holder_code)
+		row.holder_label = Units.row(repo, row.holder_code, state).get("label", Msg.make("battle.prisoner.released"))
+		row.count = int(batch.commoners) + int(batch.nobles) if batch.disposition == "held" else 0
 	var batches: Array = []
 	var current := 0
 	var historical := 0

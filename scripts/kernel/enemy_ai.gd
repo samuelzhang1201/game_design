@@ -15,6 +15,9 @@ const MODE_RAID := "RAID"
 const MODE_HOLD := "HOLD"
 const MODE_RETREAT := "RETREAT"
 const MODE_WITHDRAW := "WITHDRAW"
+## A host that granted the crown a truce (BattleEnvoys): it camps where it stands and keeps its
+## target, until the days its columns were let go for are out (`let_go_until`).
+const MODE_TRUCE := "TRUCE"
 ## The modes in which a host's target is its own: another host counts it as
 ## taken (the overlap), and a host in one of them can be turned to RETREAT.
 const TARGETING := [MODE_ADVANCE, MODE_DEPLOYING, MODE_SIEGE, MODE_RAID, MODE_HOLD]
@@ -120,8 +123,9 @@ static func host_units(repo: DataRepository, state: GameState, host: Dictionary)
 ## assembled until its appear_day (the campaign's absolute day, the pack's
 ## row) sets out on that day's end: ASSEMBLE becomes ADVANCE, unless
 ## ForeignCourts.keeps_home keeps it home that day; then its mind keeps the
-## reason (kept_home) and it stays assembled for good. A host in the field
-## then
+## reason (kept_home) and it stays assembled for good. A host under a truce eats
+## its own supplies and does nothing else; the day after its last it is in
+## ADVANCE again. A host in the field then
 ##  1. reserves its day-end meal (assembling and town-holding hosts are fed locally);
 ##  2. in a TARGETING mode, turns to RETREAT when should_retreat gives a reason,
 ##     else to WITHDRAW once its doctrine's leave_after_days have passed since
@@ -154,6 +158,12 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 			mind["mode"] = MODE_ADVANCE
 			events.append({"type": "host_advance", "host": code, "day": today})
 			continue
+		if mode == MODE_TRUCE:
+			if __truce_holds(state, code):
+				mind["meal_due_day"] = today
+				continue
+			mode = MODE_ADVANCE
+			set_mode(state, code, mode, "the truce is out", events)
 		if mode != MODE_HOLD:
 			mind["meal_due_day"] = today
 		if mode in TARGETING:
@@ -576,6 +586,27 @@ static func main_host(repo: DataRepository, state: GameState) -> String:
 		if role_of(repo, h) == ROLE_MAIN and String(state.ai_hosts[h]["mode"]) != MODE_ASSEMBLE:
 			return h
 	return ""
+
+
+## The host keeps the terms its commander gave (BattleEnvoys), all its columns `parley_truce_days`
+## out of reach of any battle with `foes` or another: it goes `home`, or it halts and camps under
+## the truce. A column in another battle fights that one out.
+static func keep_terms(repo: DataRepository, state: GameState, host_code: String, foes: Array, home: bool) -> void:
+	set_mode(state, host_code, MODE_WITHDRAW if home else MODE_TRUCE, "the terms its commander gave", [])
+	for c: String in regiments_of(state, host_code):
+		if not BattleSystem.battle_of(state, c).is_empty():
+			continue
+		BattleBreak.let_go(repo, state, c, foes, int(repo.bal("parley_truce_days")))
+		if not home:
+			BattleContacts.halt(state, c)
+	if home:
+		_march_host(repo, state, host_code)
+
+
+## Whether a day of the host's truce is left: the last its columns were let go for.
+static func __truce_holds(state: GameState, host_code: String) -> bool:
+	return regiments_of(state, host_code).any(func(c: String) -> bool:
+		return int((state.foes[c] as Dictionary).get("let_go_until", -1)) >= state.absolute_day())
 
 
 ## Halts every live column of the host that is in no battle where it stands

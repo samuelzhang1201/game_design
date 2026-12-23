@@ -408,3 +408,34 @@ func test_an_older_saves_battle_learns_who_its_units_are() -> void:
 	s.battles.append(battle)
 	BattleReport.ensure(s)
 	assert_eq(battle["unit_entries"][f.code], was)
+
+
+## A militia goes home, its prisoners do not: the regiment at the town keeps them, and with none
+## there they are free the same day.
+func test_prisoners_of_a_militia_pass_to_the_regiment_at_the_town() -> void:
+	for beside: bool in [true, false]:
+		var f := _crown_town()
+		var s: GameState = f.s
+		var code := String(f.rec["militia"][0])
+		var foe := String(EnemyAi.live_regiments(repo, s, f.main)[0])
+		var cohort: String = UnitRoster.cohort_ids_of(s, foe).filter(func(id: String) -> bool:
+			return s.military_cohorts[id].identity == "commoner")[0]
+		var taken := PrisonerSystem.capture(repo, s, {"capture_id": "test", "participants": {code: 1},
+			"changes": [{"cohort_id": cohort, "from": "fit", "to": "captured_current", "count": 40}], "reason": "test: forty taken"})
+		assert_false(taken.has("error"), str(taken))
+		var keeper := String(Play.land_regiments(repo)[0])
+		for c: String in s.regiments:
+			if c != code:
+				Play.place(repo, s, c, Play.town_m(repo, f.town) + Vector2i(500000, 0), ArmySystem.ORDER_GARRISON)
+		if beside:
+			Play.place(repo, s, keeper, Play.town_m(repo, f.town), ArmySystem.ORDER_GARRISON)
+		var crown := repo.resolve_realm("player_realm")
+		s.king_state["battle_reports"] = [{"custody": BattlePresentation.custody_observations(repo, s, crown)}]
+		assert_eq(BattlePresentation.prisoner_view(repo, s, crown)["current_count"], 40)
+		s.sieges.clear()
+		TownMilitia.stand_down(repo, s)
+		assert_false(s.regiments.has(code), "the militia is gone")
+		PrisonerSystem.settle_unguarded(repo, s)
+		assert_eq(PrisonerSystem.held_counts(s, keeper)["total"], 40 if beside else 0)
+		assert_eq(int(s.military_cohorts[cohort].captured_current), 40 if beside else 0, "nobody is held by a unit that is gone")
+		assert_eq(BattlePresentation.prisoner_view(repo, s, crown)["current_count"], 40 if beside else 0, "and the crown's list says so")
