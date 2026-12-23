@@ -222,6 +222,14 @@ layout_mode = 2
 theme_type_variation = &"MissiveFact"
 autowrap_mode = 3
 
+[node name="OpenResult" type="Button" parent="Frame/Col/Body/Desk/Letter"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"Command"
+text = "Open the battle's result"
+
 [node name="ShowOnMap" type="Button" parent="Frame/Col/Body/Desk/Letter" unique_id=1390984967]
 unique_name_in_owner = true
 layout_mode = 2

@@ -6,7 +6,8 @@ extends Control
 ## RUNS — pausing the clock stops the crawl where it is — and every headline
 ## is kept, dated, in a history the LOG button opens. Purely presentational:
 ## it listens to session.news_published and never touches sim state or the
-## campaign RNG. Crawl speed is balance data (news_ticker_speed).
+## campaign RNG. Crawl speed is balance data (news_ticker_speed). A headline is
+## kept as its message, so the crawl and the log follow a change of language.
 
 ## This view's session: the nearest provider above it, found once as the view
 ## enters the tree (Session.of). A node used before it enters is handed it.
@@ -23,8 +24,10 @@ const INK := Color(0.97, 0.96, 0.92)
 
 var _label: Label
 var _clip: Control
+## The headlines in the crawl, oldest first: the entries of _history.
 var _items: Array = []
-## Newest first: {date, text}.
+## Newest first: {said, on, text, date} — the headline and its date as messages, then
+## both in the current language (__word_entry).
 var _history: Array = []
 var _speed := 18.0
 var _log_button: Button
@@ -62,10 +65,45 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		reword()
 
-## The glass bar's LOG in the current language: the scene's word, in capitals.
+## Every headline in the current language, in the crawl (which stays where it is) and
+## in the open log; the glass bar's LOG (the scene's word, in capitals) and quiet line.
 func reword() -> void:
+	for entry: Dictionary in _history:
+		__word_entry(entry)
+	_show_crawl()
+	if _history_panel.visible:
+		_fill_history()
 	if not UiPalette.war_table():
 		_log_button.text = Words.say(session.kernel.data, session.kernel.state, "ui.scene.hud.news_ticker.row.logbutton.text").to_upper()
+		_quiet.text = Words.say(session.kernel.data, session.kernel.state, "ui.ticker.quiet")
+
+
+## The headline with each regiment by its name, the messages inside it too. A town's militia
+## goes off the roster when its siege ends, and a code with no row is worded as it stands.
+func __named(said: Dictionary) -> Dictionary:
+	var out := said.duplicate(true)
+	var params: Dictionary = out["params"]
+	for name: String in params:
+		if Msg.is_message(params[name]):
+			params[name] = __named(params[name])
+		elif name == "regiment":
+			params[name] = Units.row(session.kernel.data, String(params[name]), session.kernel.state).get("label", params[name])
+		elif params[name] is Array:
+			params[name] = (params[name] as Array).map(func(v: Variant) -> Variant: return __named(v) if Msg.is_message(v) else v)
+	return out
+
+
+## A headline's text and date in the current language, from their messages.
+func __word_entry(entry: Dictionary) -> void:
+	entry["text"] = Words.text(session.kernel.data, session.kernel.state, entry["said"])
+	entry["date"] = Words.text(session.kernel.data, session.kernel.state, entry["on"])
+
+
+## The crawl's line from its headlines, its place left alone.
+func _show_crawl() -> void:
+	_label.text = SEPARATOR.join(items())
+	_label.reset_size()
+	_centre_label()
 
 ## The glass bar (`ui_war_table` 0): translucent and
 ## rounded, a gold hairline while the nav is grouped (else LOG
@@ -90,7 +128,6 @@ func _dress_leather() -> void:
 	_label.add_theme_font_size_override("font_size", 16)
 	_label.add_theme_color_override("font_color", INK)
 	_quiet.remove_theme_font_override("font")
-	_quiet.text = Words.say(session.kernel.data, session.kernel.state, "ui.ticker.quiet")
 	_quiet.add_theme_font_size_override("font_size", 14)
 	_quiet.add_theme_color_override("font_color", UiPalette.TEXT_DIM)
 	_quiet.visible = framed
@@ -109,21 +146,22 @@ func place_on_table(band: Rect2) -> void:
 ## One headline: dated, added to the crawl (oldest fall off past MAX_ITEMS)
 ## and to the history. The crawl position is left alone so a new item never
 ## makes the line jump.
-func add_item(text: String) -> void:
-	if text.strip_edges() == "":
+func add_item(said: Dictionary) -> void:
+	if Msg.is_ok(said):
 		return
-	var date := Words.text(session.kernel.data, session.kernel.state, Calendar.date_of_day(NewsDate.day(session.kernel.state, session.news_day))) if session.kernel.state != null else ""
-	_items.append(text)
+	var entry := {"said": __named(said), "on": Msg.ok()}
+	if session.kernel.state != null:
+		entry["on"] = Calendar.date_of_day(NewsDate.day(session.kernel.state, session.news_day))
+	__word_entry(entry)
+	_items.append(entry)
 	while _items.size() > MAX_ITEMS:
 		_items.pop_front()
-	_label.text = SEPARATOR.join(_items)
+	_show_crawl()
 	if _quiet != null:
 		_quiet.visible = false
-	_label.reset_size()
-	_centre_label()
 	if _label.position.x == 0.0 and _items.size() == 1:
 		_label.position.x = _clip.size.x
-	_history.push_front({"date": date, "text": text})
+	_history.push_front(entry)
 	while _history.size() > HISTORY_CAP:
 		_history.pop_back()
 	if _history_panel.visible:
@@ -166,12 +204,12 @@ func _fill_history() -> void:
 		l.theme_type_variation = &"LogEntry"
 		_history_list.add_child(l)
 
-## Test seams.
+## Test seams: the crawl's headlines and the history as they read now.
 func crawl_label() -> Label:
 	return _label
 
 func items() -> Array:
-	return _items.duplicate()
+	return _items.map(func(entry: Dictionary) -> String: return entry["text"])
 
 func history() -> Array:
 	return _history.duplicate(true)

@@ -94,6 +94,25 @@ static func metres_per_pixel(distance: float, fov_deg: float, view_height_px: fl
 	return 2.0 * distance * tan(deg_to_rad(fov_deg) * 0.5) / maxf(view_height_px, 1.0)
 
 
+## The circle round `points`: the middle of their bounds (x, y) and the farthest of them from it (z).
+static func circle_round(points: Array[Vector2]) -> Vector3:
+	var bounds := Rect2(points[0], Vector2.ZERO)
+	for p in points:
+		bounds = bounds.expand(p)
+	var middle := bounds.get_center()
+	var reach := 0.0
+	for p in points:
+		reach = maxf(reach, middle.distance_to(p))
+	return Vector3(middle.x, middle.y, reach)
+
+
+## How far the camera stands for a circle on the ground of `radius` metres round its target to fill
+## `share` of the shorter side of a view `fov_deg` tall, whatever the yaw.
+static func distance_to_frame(radius: float, fov_deg: float, view_size: Vector2, share: float) -> float:
+	var across := minf(1.0, view_size.x / maxf(view_size.y, 1.0))
+	return radius / maxf(tan(deg_to_rad(fov_deg) * 0.5) * across * share, 0.001)
+
+
 ## The farthest the camera may sit while its SCALE BAR still reads at or
 ## under `max_units` of the pack's own measure. The bar lands on MapGeometry.nice_step's 1-2-5 ladder,
 ## so a cap of 150 km prints as 100 km: the distance returned is the one just

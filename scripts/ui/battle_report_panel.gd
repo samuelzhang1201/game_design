@@ -1,7 +1,12 @@
 class_name BattleReportPanel
 extends Control
+## The result of a battle, the one window for it: who holds the field, what each side brought and
+## what became of it, the foe's figures as the crown reckons them (KnownStrength.of_record), and the
+## full account folded under them. It opens by itself when a battle the king attended ends, from the
+## letter of a battle he did not, and from the host's page, where a menu chooses among them all.
 
-signal closed
+## Closed by the player; `from` is where the window stood, for its letter's flight.
+signal closed(from: Rect2)
 ## This view's session: the nearest provider above it, found once as the view
 ## enters the tree (Session.of). It words the messages a report holds.
 var session: Session
@@ -9,12 +14,17 @@ var session: Session
 var _handed: Dictionary = {}
 var _reports: Array = []
 var _report: Dictionary = {}
+## The battle the window was opened for; -1 when the menu chooses.
+var __battle := -1
+## The rows of the table: the figure's key in a report's `personnel`, and the name its two labels end in.
+const ROWS := {"brought": "Brought", "dead": "Dead", "wounded": "Wounded", "captured": "Captured", "fled": "Fled"}
 
 func _enter_tree() -> void:
 	session = Session.of(self)
 
 func _ready() -> void:
-	%Close.pressed.connect(func() -> void: hide(); closed.emit())
+	%Close.pressed.connect(close)
+	%Account.toggled.connect(func(on: bool) -> void: %Scroll.visible = on)
 	%Report.item_selected.connect(_selected)
 
 ## A language change words this again: Godot tells every node in the tree
@@ -26,34 +36,62 @@ func _notification(what: int) -> void:
 ## The open report in the current language.
 func reword() -> void:
 	if visible:
-		show_view(_handed)
+		show_view(_handed, __battle)
 
-func show_view(view: Dictionary) -> void:
+
+## The battle the window was opened for, -1 for a menu of them all.
+func battle_id() -> int:
+	return __battle
+
+
+## Esc closes the window before it reaches the pause menu (Godot asks the last child first).
+func _unhandled_input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed("ui_cancel"):
+		close()
+		get_viewport().set_input_as_handled()
+
+
+func close() -> void:
+	closed.emit(%Window.get_global_rect())
+	hide()
+
+
+## The results in `view` (the kernel's battle view), battle `only` alone or, without one, a
+## menu of them all.
+func show_view(view: Dictionary, only := -1) -> void:
+	var opened := not visible or only != __battle
+	if opened:
+		%Account.button_pressed = false
 	_handed = view
+	__battle = only
 	# the battle view holds messages: worded once here
 	view = Words.worded(session.kernel.data, session.kernel.state, view)
-	_reports = view.get("detailed_reports", [])
-	var previous: int = %Report.selected
+	_reports = view.get("detailed_reports", []).filter(func(report: Dictionary) -> bool:
+		return only < 0 or int(report["battle_id"]) == only)
+	var previous: int = -1 if opened else %Report.selected
 	%Report.clear()
 	for report: Dictionary in _reports:
 		%Report.add_item(Words.say(session.kernel.data, session.kernel.state, "ui.report.item", {"place": report.get("place", ""), "day": _number(report.get("end_day"))}))
-	if _reports.is_empty(): %Summary.text = Words.say(session.kernel.data, session.kernel.state, "ui.report.none")
+	%Report.visible = _reports.size() > 1
+	for part: Control in [%Verdict, %When, %Losses, %Account]:
+		part.visible = not _reports.is_empty()
+	%Scroll.visible = _reports.is_empty() or %Account.button_pressed
+	if _reports.is_empty():
+		%Title.text = Words.say(session.kernel.data, session.kernel.state, "ui.report.title")
+		%Summary.text = Words.say(session.kernel.data, session.kernel.state, "ui.report.none")
 	else:
-		%Report.select(clampi(previous, 0, _reports.size() - 1))
+		%Report.select(_reports.size() - 1 if previous < 0 else mini(previous, _reports.size() - 1))
 		_selected(%Report.selected)
 	show()
 
 func _selected(index: int) -> void:
 	if index < 0 or index >= _reports.size(): return
 	_report = _reports[index]
-	var lines: PackedStringArray = [Words.say(session.kernel.data, session.kernel.state, "ui.report.head", {"place": _report.get("place", ""), "days": _number(_report.get("duration_days")), "from": _number(_report.get("start_day")), "to": _number(_report.get("end_day"))}), Words.say(session.kernel.data, session.kernel.state, "ui.report.snapshot")]
+	__fill_result()
+	var lines: PackedStringArray = [Words.say(session.kernel.data, session.kernel.state, "ui.report.snapshot")]
 	if _report.has("received_day"): lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.received", {"date": Calendar.date_of_day(int(_report.received_day))}))
-	var personnel: Dictionary = _report.get("personnel", {})
-	var own: Dictionary = personnel.get("own", {})
-	if not own.is_empty():
-		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.own", {"participants": _number(own.get("participants")), "fit": _number(own.get("fit")), "wounded": _number(own.get("wounded")), "dead": _number(own.get("dead")), "captured": _number(own.get("captured")), "released": _number(own.get("released"))}))
-	var enemy: Dictionary = personnel.get("enemy", {})
-	if not enemy.is_empty(): lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.enemy", {"dead": _number(enemy.get("dead")), "wounded": _number(enemy.get("wounded"))}))
+	var freed := int(((_report.get("personnel", {}) as Dictionary).get("own", {}) as Dictionary).get("released", 0))
+	if freed > 0: lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.released", {"count": freed}))
 	lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.section.participants"))
 	for unit: Dictionary in _report.get("participants", []):
 		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.participant", {"who": unit.get("label", Words.say(session.kernel.data, session.kernel.state, "ui.report.the_regiment")), "commander": unit.get("commander", Words.say(session.kernel.data, session.kernel.state, "ui.report.field_officers")), "day": _number(unit.get("day"))}))
@@ -87,6 +125,36 @@ func _selected(index: int) -> void:
 		if settlement.has("strategic"): lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.spoils", {"count": _number(settlement.strategic)}))
 		for payment: Dictionary in settlement.get("payments", []): lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.payment", {"who": _unit(String(payment.get("holder_code", ""))), "captor": _number(payment.get("captor_gold")), "crown": _number(payment.get("crown_gold")), "why": payment.get("reason", "")}))
 	%Summary.text = "\n\n".join(lines)
+
+## Who holds the field, when it was fought, and the table.
+func __fill_result() -> void:
+	%Title.text = Words.say(session.kernel.data, session.kernel.state, "ui.report.battle_at", {"place": _report.get("place", "")})
+	%Verdict.text = Words.say(session.kernel.data, session.kernel.state, __verdict())
+	%When.text = "" if not _report.has("end_day") else Words.say(session.kernel.data, session.kernel.state, "ui.report.when", {
+		"days": int(_report.get("duration_days", 1)), "from": Calendar.date_of_day(int(_report["start_day"])), "to": Calendar.date_of_day(int(_report["end_day"]))})
+	%When.visible = %When.text != ""
+	var personnel: Dictionary = _report.get("personnel", {})
+	for row: String in ROWS:
+		get_node("%Own" + ROWS[row]).text = __figure((personnel.get("own", {}) as Dictionary).get("participants" if row == "brought" else row))
+		var foe: Variant = (personnel.get("enemy", {}) as Dictionary).get(row)
+		# what he brought and who fled are reckoned in whole steps; a span says so itself
+		get_node("%Foe" + ROWS[row]).text = ("≈ " if row in ["brought", "fled"] and foe is int and foe > 0 else "") + __figure(foe)
+
+
+func __figure(value: Variant) -> String:
+	if value is Dictionary and int(value["hi"]) == 0:
+		return "0"
+	return _number(value)
+
+
+## The line that says whose the field is.
+func __verdict() -> String:
+	var winner := String((_report.get("outcome", {}) as Dictionary).get("winner", ""))
+	var ours: Array = _report.get("participants", [])
+	if winner == "" or ours.is_empty():
+		return "ui.report.field.none"
+	return "ui.report.field.own" if String(ours[0]["side"]) == winner else "ui.report.field.foe"
+
 
 func _unit(code: String) -> String:
 	for unit: Dictionary in _report.get("participants", []):

@@ -150,7 +150,7 @@ func __shown_off_title(o: CanvasItem) -> Callable:
 
 ## The overlays bottom to top: the stacking order every raise restores.
 func _overlays_in_order() -> Array[Node]:
-	return [_bottom_bar, _news_ticker, _info_screen, _ledger_screen, _war_room_screen,
+	return [_bottom_bar, _news_ticker, battles.strip, _info_screen, _ledger_screen, _war_room_screen,
 		_missive_screen, _laws_screen, _recruitment_panel, battles.encounter, battles.parley, battles.panel, battles.report_panel, battles.prisoner_panel, battles.dossier, _report_popup, _pause_menu, _graphics_page]
 
 ## Puts the overlays back in their stacking order, topmost last.
@@ -189,6 +189,7 @@ func _make_war_room() -> void:
 func _make_missive() -> void:
 	_missive_screen = new_overlay("res://scenes/screens/missive_screen.tscn", "MissiveScreen", true)
 	_missive_screen.show_requested.connect(tools.on_missive_show)
+	_missive_screen.result_requested.connect(battles.open_result)
 	# the board shown marks every letter seen
 	_missive_screen.visibility_changed.connect(tools.mark_seen_if_shown)
 	session.on(&"missives_seen", tools.refresh_missive_badge.bind(false))
@@ -240,6 +241,7 @@ func _finish_overlays() -> void:
 	battles.make_encounter()
 	battles.make_parley()
 	battles.make_panel()
+	battles.make_strip()
 	_laws_screen.above = [_report_popup, _pause_menu]
 	raise_overlays()
 
@@ -501,7 +503,7 @@ func audience_with(id: String) -> void:
 				beats.append(b)
 	if beats.is_empty():
 		beats.append({"kind": "minister", "portrait_id": id, "speaker": c.display_name,
-			"text": TemplateVoicer.line_for(session.kernel.data, "audience_open", c.traits, session.kernel.state.tick),
+			"text": TemplateVoicer.line(session.kernel.data, "audience_open", c.traits, session.kernel.state.tick),
 			"suggestions": []})
 	pending_report = null
 	_switch_to(State.CONVERSATION)

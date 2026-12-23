@@ -247,9 +247,9 @@ func _send() -> void:
 	refresh()
 	var n := (result["sent"] as Array).size()
 	var held := (result["refused"] as Dictionary).size()
-	var news := Words.say(session.kernel.data, session.kernel.state, "ui.war.deploy.sealed", {"n": n})
+	var news := Msg.make("ui.war.deploy.sealed", {"n": n})
 	if held > 0:
-		news += Words.say(session.kernel.data, session.kernel.state, "ui.war.deploy.held", {"n": held})
+		news = Msg.make("ui.war.deploy.sealed_and_held", {"sealed": news, "held": Msg.make("ui.war.deploy.held", {"n": held})})
 	session.publish_news(news)
 	sealed.emit(result)
 

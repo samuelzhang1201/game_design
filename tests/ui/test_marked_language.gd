@@ -49,6 +49,8 @@ func before_each() -> void:
 	for rows: Dictionary in [data.event_titles, data.event_scenes]:
 		for id: String in rows:
 			_story.append(data.fill_realms(String(rows[id])).to_lower().strip_edges())
+	for page: Dictionary in OpeningNarration.segments(data):
+		_story.append(String(page["text"]).to_lower().strip_edges())
 	DrawText.heard.clear()
 	DrawText.listening = true
 
@@ -105,6 +107,8 @@ func _offences(root: Node) -> Array:
 		var shown: Array = [(n as Control).tooltip_text]
 		if n is RichTextLabel:
 			shown.append((n as RichTextLabel).get_parsed_text())
+		elif n.name == "NameRest":   # the sheet's name line, its first letter in a label of its own
+			shown.append((n.get_node("%NameInitial") as Label).text + (n as Label).text)
 		elif "text" in n:
 			shown.append(str(n.get("text")))
 		if n is OptionButton:
@@ -275,6 +279,55 @@ func test_an_open_screen_follows_a_change_of_language() -> void:
 		(opens[name] as Callable).call()
 		await wait_process_frames(3)
 		DrawText.heard.clear()
+		TranslationServer.set_locale(MARKED)
+		await wait_process_frames(3)
+		DrawText.heard.clear()   # what was drawn before the change was heard
+		found.append_array(_offences(r).map(func(o: String) -> String: return name + " / " + o))
+	_print(found)
+	assert_eq(found, [], "nothing stays in the language it was opened in")
+
+
+## The same for what a reign says: the stage with each kind of beat, its move list, and the
+## news bar with its log open. A story's own prose has no marked document: its pages are
+## test_conversation_scene's, in Chinese.
+func test_an_open_stage_and_news_log_follow_a_change_of_language() -> void:
+	TranslationServer.set_locale("en")
+	for i in 60:
+		if not session.kernel.state.pending_event.is_empty():
+			break
+		session.run(&"next_tick")
+	var data := session.kernel.data
+	var state := session.kernel.state
+	assert_false(state.pending_event.is_empty(), "an event waits within two months")
+	var report := TickReport.new()
+	report.concerns = [{"seat": "marshal", "metric": "grain", "value": 40, "severity": 0.5}]
+	report.suggestions = [{"seat": "marshal", "request": ActionRequest.make("LEVY_RAISE"), "pitch_key": "raise_levies",
+		"tradeoff": Msg.make("order.tradeoff.raise_levies"), "source": "concern"}]
+	var matters: Array = ConversationBeats.build(report, state, data).filter(func(b: Dictionary) -> bool:
+		return String(b["kind"]) == "minister")
+	assert_eq(matters.size(), 1, "the marshal speaks, with an option to offer")
+	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
+	add_child_autofree(r)
+	await wait_process_frames(2)
+	r._switch_to(GameShell.State.CONVERSATION)
+	var stage := r.current_screen as ConversationScene
+	var play := func(beats: Array) -> void: stage.start(beats, report)
+	var headlines := [Msg.make("ui.shell.drafts_kept"), Msg.make("ui.shell.month_closes", {"crown_signed": 12, "lord_signed": -3}),
+		Msg.make("ui.map.army.awaits_orders", {"regiment": _land_regiment()})]
+	var opens := {"EVENT": play.bind([{"kind": "event", "portrait_id": "round_table", "speaker": "council",
+			"event": state.pending_event.duplicate(true)}]), "RECORD AND PLACE": stage.enter_council,
+		"NARRATION": play.bind(OpeningNarration.beats(data)), "MINISTER": play.bind([matters[0]]),
+		"MOVE LIST": stage._open_move_popup, "PERSON": stage.show_person_card.bind(true),
+		"SUMMARY": play.bind([{"kind": "summary", "portrait_id": "round_table", "speaker": "council"}]),
+		"NEWS LOG": func() -> void:
+			for m: Dictionary in headlines:
+				session.publish_news(m)
+			r.news_ticker().show_history(true)}
+	var found: Array = []
+	for name: String in opens:
+		TranslationServer.set_locale("en")
+		(opens[name] as Callable).call()
+		await wait_seconds(1.5 if name in ["EVENT", "MINISTER"] else 0.1)   # the options come one by one
 		TranslationServer.set_locale(MARKED)
 		await wait_process_frames(3)
 		DrawText.heard.clear()   # what was drawn before the change was heard

@@ -68,10 +68,10 @@ func _on_id(id: int) -> void:
 		return
 	var out: Dictionary = await session.ask(&"try_execute", [ActionRequest.make("SPY_SEND", {"x": _target.x, "y": _target.y})])
 	if not bool(out.get("ok", false)):
-		session.publish_news(Words.text(session.kernel.data, session.kernel.state, out["error"]))
+		session.publish_news(out["error"])
 		_target = Vector2(-1, -1)
 		return
 	for e: Dictionary in (out.get("outcome", {}) as Dictionary).get("effects", []):
 		if String(e.get("metric", "")) == "intel":
-			session.publish_news(Words.text(session.kernel.data, session.kernel.state, e["reason"]))
+			session.publish_news(e["reason"])
 	_target = Vector2(-1, -1)

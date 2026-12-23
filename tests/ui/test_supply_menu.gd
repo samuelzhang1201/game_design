@@ -101,7 +101,7 @@ func test_a_greyed_town_says_why_and_keeps_picking() -> void:
 			_map.ground_clicked.emit(Vector2(float(b["x"]), float(b["y"])), Vector2(20, 20))
 			assert_eq(_menu.supply_town(), "")
 			assert_eq(_menu.supply_picking(), code)
-			assert_signal_emitted_with_parameters(session, "news_published", [Words.text(session.kernel.data, session.kernel.state, _map.aim.supply_towns[t])])
+			assert_signal_emitted_with_parameters(session, "news_published", [_map.aim.supply_towns[t]])
 			return
 	pending("every town is in reach on this pack")
 
