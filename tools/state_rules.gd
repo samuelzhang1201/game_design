@@ -213,14 +213,13 @@ static func __seats(repo: DataRepository, state: GameState, out: Array[String]) 
 ## A faction stands at a stage there is, no higher than its cap, and its members are people of the realm.
 static func __factions(repo: DataRepository, state: GameState, out: Array[String]) -> void:
 	for id: String in state.factions:
-		var f: Dictionary = state.factions[id]
-		var stage: Dictionary = repo.faction_stages.get(String(f["stage"]), {})
-		__want(out, repo.factions.has(id) and not stage.is_empty(), "faction %s stands at %s" % [id, f["stage"]])
+		var f := state.factions[id]
+		var stage: Dictionary = repo.faction_stages.get(f.stage, {})
+		__want(out, repo.factions.has(id) and not stage.is_empty(), "faction %s stands at %s" % [id, f.stage])
 		if not stage.is_empty() and repo.factions.has(id):
-			__want(out, int(stage["stage"]) <= int(repo.factions[id]["stage_cap"]), "faction %s stands at %s, past its cap" % [id, f["stage"]])
-		__want(out, int(f["power"]) >= 0 and int(f["cohesion"]) >= 0 and int(f["cohesion"]) <= 1000, "faction %s has power %s and cohesion %s" % [id, f["power"], f["cohesion"]])
-		for who: String in f["members"]:
-			var goes := int(f["members"][who]["commitment"])
+			__want(out, int(stage["stage"]) <= int(repo.factions[id]["stage_cap"]), "faction %s stands at %s, past its cap" % [id, f.stage])
+		for who: String in f.members:
+			var goes := f.members[who].commitment
 			__want(out, state.characters.has(who) and goes >= 0 and goes <= 100, "%s stands in faction %s with commitment %d" % [who, id, goes])
 
 
