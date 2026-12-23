@@ -259,11 +259,9 @@ def watermill(code, rows, spots, rules, types, country):
 
 def windmill_count(group, people, rules):
     """How many windmills stand round a settlement."""
-    if group == "village":
-        return int(people >= rules["windmill_people"])
-    if group == "town":
-        return 2 if people >= rules["windmill_second_people"] else 1
-    return 3 if group in ("city", "capital") else 0
+    if group in ("village", "town"):
+        return int(people >= rules["windmill_%s_people" % group])
+    return int(rules["windmill_%s_count" % group]) if group in ("city", "capital") else 0
 
 
 def windmills(code, rows, n, rules, types, country, others):

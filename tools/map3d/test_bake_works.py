@@ -165,7 +165,7 @@ def hills(rows, field=-20.0, peak=(300.0, 0.0), road=None):
     return works.Country(high, np.ones(high.shape, bool), np.full(high.shape, field, np.float32), (0.0, 0.0), ground)
 
 
-def windmills(group="village", people=1500, farms=None, rows=None, **kw):
+def windmills(group="town", people=9000, farms=None, rows=None, **kw):
     rows = [at(MID, MID), at(MID + 30.0, MID)] if rows is None else rows
     burg = {"burg_code": "home", "group": group, "population": str(people)}
     return works.lay_windmills([(burg, MID, MID)], {"home": rows}, farms or {}, RULES, TYPES, hills(rows, **kw))
@@ -201,9 +201,9 @@ def test_the_sails_look_into_the_maps_wind():
 
 
 def test_windmills_by_the_settlements_size():
-    assert [len(windmills(g, p)) for g, p in (("village", 600), ("village", 1500), ("town", 4000), ("town", 9000), ("city", 20000), ("fort", 900))] \
-        == [0, 1, 1, 2, 3, 0]
-    three = windmills("city", 20000)
+    assert [len(windmills(g, p)) for g, p in (("village", 600), ("village", 1900), ("town", 2500), ("town", 9000), ("city", 20000), ("capital", 30000), ("fort", 900))] \
+        == [0, 1, 0, 1, 2, 3, 0]
+    three = windmills("capital", 30000)
     assert {m["burg_code"] for m in three} == {"mill_home_1", "mill_home_2", "mill_home_3"}
     assert min(math.dist((a["x_m"], a["z_m"]), (b["x_m"], b["z_m"])) for a in three for b in three if a is not b) >= RULES["windmill_apart_m"]
 
@@ -212,7 +212,7 @@ def test_a_few_farmsteads_have_a_windmill():
     farms = {"manor_%d" % n: [at(MID, MID, code="manor_%d" % n)] for n in range(400)}
     rules = dict(RULES, windmill_apart_m=0.0, windmill_clear_m=0.0)
     asked = [c for c in farms if np.random.default_rng(works.bake_houses._seed(c + "|mill")).random() < rules["windmill_farm_share"]]
-    assert 10 <= len(asked) <= 40
+    assert 3 <= len(asked) <= 20
     mills = works.lay_windmills([], {}, {c: farms[c] for c in asked[:3]}, rules, TYPES, hills([]))
     assert [m["burg_code"] for m in mills] == [works.mill_code(c, 1) for c in asked[:3]]
 
