@@ -3,6 +3,10 @@ class_name Map3DKing
 extends Node3D
 ## An independent royal traveller. UI supplies copied state and today's path;
 ## this layer only draws it and never advances the simulation.
+##
+## Riding with a regiment that is drawn up in a battle he is a man among its men: as small as they
+## are, behind their rear rank. The kernel keeps a fighting unit's point at the battle's place, so
+## at his own point he would stand, a piece's size, between the two lines.
 
 @export var preview := false: set = set_preview
 @export var model: PackedScene
@@ -14,6 +18,7 @@ var ctx: Map3DContext
 var cam: Map3DCameraView
 ## The game this part draws (Map3DGameView), given at bind.
 var game: Map3DGameView
+var __units: Map3DLayerUnits  ## the layer whose block he stands behind in a battle (null: none), given at bind
 var selected := false
 var _snapshot: Dictionary = {}
 var _piece: Map3DPiece
@@ -47,10 +52,11 @@ func set_preview(on: bool) -> void:
 		step(0.0)
 	Map3DPreview.sync_viewport(self)
 
-func bind(context: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView) -> void:
+func bind(context: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, units: Map3DLayerUnits = null) -> void:
 	ctx = context
 	cam = p_cam
 	game = p_game
+	__units = units
 
 func apply_snapshot(snapshot: Dictionary) -> void:
 	var king: Dictionary = snapshot.get("king", {})
@@ -122,9 +128,14 @@ func step(delta: float) -> void:
 	if heading == Vector2.ZERO and not path.is_empty():
 		heading = Vector2(path[0]) - position_m(0.0)
 	var yaw := Map3DUnits.yaw_for(heading, Vector2.ZERO, at)
+	var block := __block()
 	var ref_m := Map3DGeometry.distance_for_bar(ctx.repo, ctx.meta, ctx.repo.bal("map3d_zoom_start_scale"), cam.view_size.y)
 	var scale_m := Map3DUnits.scale_for(ctx.repo, ctx.repo.bal("map3d_fov_deg"), cam.view_size.y,
-		ref_m, _piece.build.height_m, size_ratio * ctx.repo.bal("map3d_piece_size"))
+		ref_m, _piece.build.height_m, size_ratio * (ctx.repo.bal("map3d_piece_size") if block == null else 1.0))
+	if block != null:
+		at = __behind(block, scale_m)
+		yaw = Map3DUnits.facing_yaw(WarFront.facing_vector(block.battle.facing_deg))
+		moving = block.battle.marching
 	if _seated != [at, yaw, scale_m]:
 		_seated = [at, yaw, scale_m]
 		Map3DUnitRig.seat(ctx.repo, ctx.height_at, _piece, at, yaw, scale_m)
@@ -147,6 +158,29 @@ func step(delta: float) -> void:
 	_command_s = maxf(_command_s - delta, 0.0)
 	_rect = Map3DUnits.screen_box(cam.camera, position, _piece.build.height_m * scale_m,
 		_piece.build.extent.x * scale_m, cam.viewport_px_scale())
+
+
+## The battle block of the regiment he rides with, null when he rides with none or it is in no battle.
+func __block() -> Map3DPiece:
+	var code := String((_snapshot["king"] as Dictionary).get("follow_code", ""))
+	var piece := __units.built_piece(code) if __units != null and code != "" else null
+	return piece if piece != null and piece.in_battle() and not piece.battle.groups.is_empty() else null
+
+
+## His place behind `block`, world XZ, at his scale `k`: clear of its rear rank as its men are drawn,
+## and beside its mounted commander when it has one (Map3DCommanderRider stands behind the middle).
+func __behind(block: Map3DPiece, k: float) -> Vector2:
+	var face := WarFront.facing_vector(block.battle.lay_deg)
+	var points := PackedVector2Array()
+	var tails := PackedFloat32Array()
+	for group: Map3DPiece.Group in block.battle.groups:
+		var figure := group.figure.build
+		points.append(Vector2(figure.node.global_position.x, figure.node.global_position.z))
+		tails.append(figure.bounds_model.end.z * figure.node.global_basis.get_scale().x)
+	var half := _piece.build.extent * k
+	var aside := 2.0 * half.y if Map3DCommanderRider.of_piece(block) != null else 0.0
+	return Map3DCommanderRider.rear_of(points, tails, face) + Vector2(-face.y, face.x) * aside \
+		- face * Map3DCommanderRider.lead_m(_piece.build.extent.y, ctx.repo.bal("map3d_commander_rear_gap"), k)
 
 
 ## The king's AnimationPlayer, null before his figure is made (or with none).

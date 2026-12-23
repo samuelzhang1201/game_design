@@ -23,6 +23,7 @@ func before_each() -> void:
 	state.metrics["legitimacy"] = 50.0
 	state.conduct_marks.clear()
 	state.grievance.clear()
+	state.regiments[code]["house"] = MapManors.crown(state)   # the king's own: his name pays
 	_put(code, 20, 50, 50)
 	_law(code, "plunder", "forbid")
 

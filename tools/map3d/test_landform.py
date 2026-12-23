@@ -6,9 +6,10 @@ import numpy as np
 
 import landform
 
-RULES = {"river_depth_m": 3.0, "valley_floor_slope": 0.02, "valley_rise_m": 100.0, "valley_blend_m": 40.0,
+RULES = {"river_depth_m": 3.0, "valley_floor_slope": 0.02, "valley_rise_m": 100.0, "valley_blend_m": 40.0, "valley_wobble": 0.3,
          "river_wet_m": 120.0, "valley_reach_m": 3600.0, "valley_spread_low_m": 1100.0, "valley_spread_high_m": 420.0,
          "valley_high_m": 900.0, "river_head_m": 2500.0, "river_head_share": 0.25,
+         "sea_y_m": 5.0, "bank_over_sea_m": 1.5,
          "erosion_strength": 1.0, "erosion_cell_m": 40.0, "erosion_iters": 6, "erosion_k": 2.5, "erosion_m_exp": 0.5,
          "erosion_talus": 0.9, "erosion_max_cut_m": 100.0, "erosion_from_m": 200.0, "erosion_full_m": 600.0,
          "erosion_seed": 7, "erosion_creep": 0.12}
@@ -52,6 +53,21 @@ def test_a_valley_is_wide_below_and_narrow_above_and_starts_in_a_notch():
     low, high = landform.valley_spreads(np.full(300, 10.0), RULES), landform.valley_spreads(np.full(300, 900.0), RULES)
     assert low[-1] > 1050.0 and abs(high[-1] - 420.0) < 1e-6
     assert low[0] < 0.3 * low[-1]
+
+
+def test_no_river_hangs_over_its_own_valley_or_a_deeper_one_beside_it():
+    h = np.full((300, 300), 400.0, np.float32)
+    steep = (np.stack([np.arange(20.0, 280.0), np.full(260, 150.0)], 1), np.linspace(390.0, 20.0, 260), np.full(260, 2.0))
+    beside = (np.stack([np.arange(20.0, 280.0), np.full(260, 180.0)], 1), np.linspace(395.0, 380.0, 260), np.full(260, 1.0))
+    for _ in range(3):
+        landform.graded([steep, beside], RULES, h)
+        for pts, bed, widths in (steep, beside):
+            landform.valley(h, np.zeros_like(h), pts, bed, widths, RULES)
+    assert beside[1][-1] < 200.0
+    for pts, bed, _w in (steep, beside):
+        at = pts.astype(int)
+        assert (bed - h[at[:, 1], at[:, 0]]).max() < 3.0   # 1.4 m is one step of the steep one
+        assert (np.diff(bed) <= 0.0).all()
 
 
 def test_ground_below_the_river_is_left_alone():

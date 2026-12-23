@@ -98,8 +98,8 @@ static func let_leavers_go(repo: DataRepository, state: GameState, battle: Dicti
 				let_go(repo, state, code, battle["def" if side == "att" else "att"])
 
 
-## `code` got away from `foes`: it enters no battle for `battle_disengage_days`.
-static func let_go(repo: DataRepository, state: GameState, code: String, foes: Array) -> void:
+## `code` got away from `foes`: it enters no battle for `days`, `battle_disengage_days` unless given.
+static func let_go(repo: DataRepository, state: GameState, code: String, foes: Array, days := -1) -> void:
 	var entry := Units.record(state, code)
 	entry["let_go"] = foes.duplicate()
-	entry["let_go_until"] = state.absolute_day() + int(repo.bal("battle_disengage_days"))
+	entry["let_go_until"] = state.absolute_day() + (days if days >= 0 else int(repo.bal("battle_disengage_days")))
