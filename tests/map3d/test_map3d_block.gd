@@ -31,12 +31,13 @@ func test_a_block_is_full_at_the_start_whatever_the_headcount_and_loses_a_figure
 func test_a_block_fills_from_its_front_and_each_rank_from_its_middle() -> void:
 	assert_eq(range(12).map(func(slot: int) -> int: return Map3DBlock.rank_of(slot, 4)), [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2])
 	assert_eq(range(4).map(func(slot: int) -> int: return Map3DBlock.file_of(slot, 4)), [1, 2, 0, 3], "the two middle files first")
+	var repo := SuiteData.repo()
 	var shape := Map3DBlock.Shape.new()
 	shape.pitch = Vector2(10, 20)
 	shape.side = 3.0
 	shape.front = 5.0
-	assert_eq(Map3DBlock.spot(shape, 0, 4), Vector2(-2, 5), "half a file left of the middle, on the front")
-	assert_eq(Map3DBlock.spot(shape, 11, 4), Vector2(18, -35), "the rightmost file, two ranks behind")
+	assert_eq(Map3DBlock.spot(shape, Map3DBlock.place_of(repo, "", 0)), Vector2(-2, 5), "half a file left of the middle, on the front")
+	assert_eq(Map3DBlock.spot(shape, Map3DBlock.place_of(repo, "", 11)), Vector2(18, -35), "the rightmost file, two ranks behind")
 
 
 ## The large figure a unit is outside a battle breaks up where it stands: its men are in their files
@@ -101,6 +102,40 @@ func test_two_blocks_forming_up_never_pass_through_each_other() -> void:
 					break
 				layer.step(DT)
 			assert_between(frames, 2, 1999, "%s: they walked" % what)
+
+
+## A tactic weighed in the stand-off is seen on the field at once: the men walk into its places, no two
+## tactics of an arm look the same, and no man stands in another.
+func test_the_men_walk_into_the_places_of_the_tactic_that_is_weighed() -> void:
+	var repo := SuiteData.with_standoff(SuiteData.repo())
+	repo.balance["battle_standoff_days"] = 9
+	var arms := ["infantry", "cavalry", "archers"]
+	var f := DrawnUp.field(repo, 7, arms, arms, 400)
+	__lead(f)
+	DrawnUp.draw_up(f)
+	var layer := _view(f)
+	for i: int in arms.size():
+		var own: String = {"infantry": "foot", "cavalry": "horse", "archers": "archers"}[arms[i]]
+		var code: String = f.att[i]
+		var piece := layer.built_piece(code)
+		var seen := {}
+		for tactic: String in BattleTactics.of_arm(repo, own):
+			layer.weigh({code: tactic}, {})
+			_play(f, layer, 12.0)
+			var middle := __middle(__stood(piece))
+			var places: Array = Array(__stood(piece)).map(func(at: Vector2) -> Vector2i: return Vector2i((at - middle).round()))
+			for other: String in seen:
+				assert_ne(places, seen[other], "%s: %s stands as %s does" % [arms[i], tactic, other])
+			seen[tactic] = places
+			var width := piece.battle.groups[0].figure.build.bounds_model.size.x * piece.battle.groups[0].figure.build.node.scale.x
+			var nearest := INF
+			var stood := __stood(piece)
+			for a: int in stood.size():
+				for b: int in a:
+					nearest = minf(nearest, stood[a].distance_to(stood[b]))
+			gut.p("%s %s: nearest %.1f, a man %.1f wide" % [arms[i], tactic, nearest, width])
+			assert_gt(nearest, width * 0.5, "%s %s: no man in another" % [arms[i], tactic])
+		assert_gt(seen.size(), 1, arms[i])
 
 
 static func __mixed(a: Map3DPiece, b: Map3DPiece) -> bool:

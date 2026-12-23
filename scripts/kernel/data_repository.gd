@@ -102,6 +102,9 @@ var map3d_houses: Dictionary = {}
 ## {situation, arm, action, priority, blend_s}: which clip the 3D map's figures
 ## play in each situation it resolves (Map3DSituations, Map3DAnimator.pick).
 var map3d_animation: Dictionary = {}
+## data/screens/map3d/tactic_places.csv: tactic -> its rows in the order of their slots,
+## {file, rank, across, back, turn_deg} (Map3DBlock.place_of).
+var tactic_places: Dictionary = {}
 ## data/screens/map3d/map3d_tree_crowns.csv rows (cell, kind, ...): which cell of the woods'
 ## crown atlas shows which kind of tree (0 broadleaf, 1 conifer, 2 lone) —
 ## the photo cards (tree_card.gdshader).
@@ -185,6 +188,10 @@ var prisoner_terms: Dictionary = {}
 var battle_formations: Dictionary = {}
 var battle_orders: Dictionary = {}
 var battle_behaviors: Dictionary = {}
+## data/battle/tactics.csv: tactic -> its row, in the order they are offered.
+var battle_tactics: Dictionary = {}
+## data/battle/tactic_matchups.csv: tactic -> foe's tactic -> its attack per mille.
+var battle_tactic_matchups: Dictionary = {}
 var battle_events: Dictionary = {}
 var battle_event_choices: Array[Dictionary] = []
 ## data/battle/ai_doctrines.csv: host role -> {greed_permille, caution_permille,

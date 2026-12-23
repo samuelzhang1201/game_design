@@ -226,6 +226,10 @@ static func validate_task(data: DataRepository, req: ActionRequest, state: GameS
 	if not Msg.is_ok(why):
 		return why
 	var code := String(req.params["regiment"])
+	# only of a unit the king sees himself: a refusal tells him nothing his couriers have not
+	if req.action_code == "BATTLE_TASK" and KingSystem.can_command(data, state, code) \
+			and BattleEngagement.leaving(state, BattleSystem.battle_of(state, code), code):
+		return Msg.make("order.refused.unit_task_leaving")
 	var reg := Units.row(data, code, state)
 	if ArmySystem.realm_of(data, code, state) != data.resolve_realm("player_realm") \
 			or not CourierSystem.carries_orders(reg):

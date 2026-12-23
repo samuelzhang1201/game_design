@@ -820,6 +820,9 @@ msgstr "民兵溃散回城"
 msgid "battle.reason.morale"
 msgstr "当前士气，含近旁王室的鼓舞"
 
+msgid "battle.reason.must_attack"
+msgstr "双方都不肯先动，进攻的一方只好上前"
+
 msgid "battle.reason.no_order"
 msgstr "无命令"
 
@@ -852,6 +855,9 @@ msgstr "对峙：第 {formed} 天列阵，第 {from} 天起可交战"
 
 msgid "battle.reason.storming"
 msgstr "强攻{town}的{works}（{items}）"
+
+msgid "battle.reason.tactic"
+msgstr "{tactic}，对上敌人的打法"
 
 msgid "battle.reason.task_attack_barred"
 msgstr "部队任务转为坚守：现行法律或协议禁止进攻"
@@ -918,6 +924,90 @@ msgstr "{title} — {choice}。{reason}"
 
 msgid "battle.stance_next"
 msgstr "{stance_now}，明日起{stance_next}"
+
+msgid "battle.tactic.about.advance"
+msgstr "全队齐步压上，防守会松一些。"
+
+msgid "battle.tactic.about.charge"
+msgstr "排成楔形正面撞上去，之后要一天重新整队。"
+
+msgid "battle.tactic.about.guard_flanks"
+msgstr "后排转身朝外，绕过来的骑兵会撞上长矛。"
+
+msgid "battle.tactic.about.raid_rear"
+msgstr "从敌阵空出的一侧绕过去，袭击后面的人。"
+
+msgid "battle.tactic.about.shoot_at_will"
+msgstr "散开站，各射各的。"
+
+msgid "battle.tactic.about.strike_flank"
+msgstr "从敌阵空出的一侧绕过去，攻击侧面。"
+
+msgid "battle.tactic.about.turtle"
+msgstr "盾挨着盾，难以击破，也很少出手。最怕侧面挨打。"
+
+msgid "battle.tactic.about.volley"
+msgstr "排成两列一齐放箭，正在冲过来的敌人吃亏最大。"
+
+msgid "battle.tactic.foe.advance"
+msgstr "他们的步兵会直接压上来"
+
+msgid "battle.tactic.foe.charge"
+msgstr "他们的骑兵会正面冲锋"
+
+msgid "battle.tactic.foe.guard_flanks"
+msgstr "他们的步兵会分人转向两边护住侧翼"
+
+msgid "battle.tactic.foe.raid_rear"
+msgstr "他们的骑兵想绕到我们身后"
+
+msgid "battle.tactic.foe.shoot_at_will"
+msgstr "他们的弓箭手会自由射击"
+
+msgid "battle.tactic.foe.strike_flank"
+msgstr "他们的骑兵会冲我们的侧翼"
+
+msgid "battle.tactic.foe.turtle"
+msgstr "他们的步兵会缩在盾后等我们上去"
+
+msgid "battle.tactic.foe.volley"
+msgstr "他们的弓箭手会齐射"
+
+msgid "battle.tactic.name.advance"
+msgstr "向前推进"
+
+msgid "battle.tactic.name.charge"
+msgstr "正面冲锋"
+
+msgid "battle.tactic.name.guard_flanks"
+msgstr "护住侧翼"
+
+msgid "battle.tactic.name.raid_rear"
+msgstr "绕后突袭"
+
+msgid "battle.tactic.name.shoot_at_will"
+msgstr "自由射击"
+
+msgid "battle.tactic.name.strike_flank"
+msgstr "突击侧翼"
+
+msgid "battle.tactic.name.turtle"
+msgstr "龟缩防御"
+
+msgid "battle.tactic.name.volley"
+msgstr "齐射"
+
+msgid "battle.tactic.refused.charge_barred"
+msgstr "法令或谈定的条件不许冲锋"
+
+msgid "battle.tactic.refused.no_open_side"
+msgstr "对面那支部队两侧都有人，绕不过去"
+
+msgid "battle.tactic.refused.not_yours"
+msgstr "那支部队不归你指挥"
+
+msgid "battle.tactic.refused.other_arm"
+msgstr "那支部队不会这样打"
 
 msgid "battle.task.cancel"
 msgstr "取消任务"
@@ -13541,6 +13631,9 @@ msgstr "主将已不在此战场。"
 msgid "order.refused.unit_task_general_over_crown"
 msgstr "将军不能取代已送达的玩家部队任务。"
 
+msgid "order.refused.unit_task_leaving"
+msgstr "该部队已在撤离战场。"
+
 msgid "order.refused.unit_task_local_commander"
 msgstr "地方统领不能取代部队的主要任务。"
 
@@ -13564,6 +13657,9 @@ msgstr "追击需要明确的王命任务，或已收到的接敌方案。"
 
 msgid "order.refused.unit_task_routed"
 msgstr "溃散的部队不能恢复战线。"
+
+msgid "order.refused.unit_task_tactic_set"
+msgstr "这支部队按选定的战术作战，不能再改。仍可撤退或追击"
 
 msgid "order.refused.unit_task_target_gone"
 msgstr "已无法再对指定的敌军下达任务。"
@@ -13624,6 +13720,9 @@ msgstr "战场军令需要固定的请求编号。"
 
 msgid "order.refused.warrant_side_broken"
 msgstr "此方已溃败，不能恢复战线。"
+
+msgid "order.refused.warrant_tactics_set"
+msgstr "各部队已按选定的战术作战，不能再改。仍可下令撤退"
 
 msgid "order.refused.warrant_unknown"
 msgstr "未知的战场军令。"
@@ -14238,6 +14337,9 @@ msgstr "由{Town}补足"
 msgid "ui.battle.agreements"
 msgstr "战场协议\n{agreements}"
 
+msgid "ui.battle.by_tactics"
+msgstr "各团按自己的战术作战。"
+
 msgid "ui.battle.choice_gold"
 msgstr "{choice} — {gold} 金"
 
@@ -14334,6 +14436,30 @@ msgstr "信使正送去：{order}。"
 
 msgid "ui.battle.strength_unknown"
 msgstr "兵力不明"
+
+msgid "ui.battle.tactics.hint_0"
+msgstr "{name}：“说不准，我猜{what}。”"
+
+msgid "ui.battle.tactics.hint_1"
+msgstr "{name}：“看他们的架势，{what}。”"
+
+msgid "ui.battle.tactics.hint_2"
+msgstr "{name}：“我敢肯定，{what}。”"
+
+msgid "ui.battle.tactics.numbers"
+msgstr "攻击 {attack_signed}%，防御 {defence_signed}%"
+
+msgid "ui.battle.tactics.pick"
+msgstr "部队指挥官会选这个"
+
+msgid "ui.battle.tactics.strong"
+msgstr "克制：{items}"
+
+msgid "ui.battle.tactics.title"
+msgstr "{place}之战：各部队怎么打"
+
+msgid "ui.battle.tactics.weak"
+msgstr "怕：{items}"
 
 msgid "ui.battle.troops"
 msgstr "部队"
@@ -15050,6 +15176,15 @@ msgstr "我军据有战场。"
 msgid "ui.report.field_officers"
 msgstr "战地军官"
 
+msgid "ui.report.foe_tactic"
+msgstr "敌军在战场上用了：{how}。"
+
+msgid "ui.report.hint_right"
+msgstr "{name}战前看准了：{how}。"
+
+msgid "ui.report.hint_wrong"
+msgstr "{name}战前看错了，以为他们会用“{how}”。"
+
 msgid "ui.report.item"
 msgstr "{place} — 第 {day} 天"
 
@@ -15115,6 +15250,9 @@ msgstr "战利品：{count}。"
 
 msgid "ui.report.supplies"
 msgstr "{who}补给：{before} → {after}。"
+
+msgid "ui.report.tactic"
+msgstr "战术：{how}。"
 
 msgid "ui.report.the_regiment"
 msgstr "该军团"
@@ -15439,6 +15577,18 @@ msgstr "战斗"
 
 msgid "ui.scene.panels.battle_report_panel.center.window.body.verdict.text"
 msgstr "我军据有战场"
+
+msgid "ui.scene.panels.battle_tactics_panel.window.body.all.allattack.text"
+msgstr "全军进攻"
+
+msgid "ui.scene.panels.battle_tactics_panel.window.body.all.allhold.text"
+msgstr "全军坚守"
+
+msgid "ui.scene.panels.battle_tactics_panel.window.body.foot.final.text"
+msgstr "开战之后，战术不能再改。"
+
+msgid "ui.scene.panels.battle_tactics_panel.window.body.foot.tobattle.text"
+msgstr "开战"
 
 msgid "ui.scene.panels.character_dossier.audiencelayer.audiencecenter.audiencewindow.audiencecol.audiencebody.portraitside.dossierhead.opinionrow.opinioncaption.text"
 msgstr "好感"

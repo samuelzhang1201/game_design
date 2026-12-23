@@ -69,7 +69,7 @@ static func day(engine: TickEngine, s: GameState, acknowledge_encounters := fals
 
 ## The answer a run with nobody giving orders gives `decision` (the day's pending one):
 ## a face-off goes on, a parley is answered as the crown's commander would answer it
-## (BattleParley.commander_choice); "" for any other kind, which the caller answers.
+## (BattleParley.commander_choice), each unit fights as its commander picks; "" for any other kind, which the caller answers.
 ## The tools that play unattended (sim_invasion, chapter0_numbers, battle_stage, the
 ## map bench) answer through it too.
 static func unattended_choice(repo: DataRepository, s: GameState, decision: Dictionary) -> String:
@@ -78,6 +78,8 @@ static func unattended_choice(repo: DataRepository, s: GameState, decision: Dict
 			return "continue"
 		BattleParley.KIND:
 			return BattleParley.commander_choice(repo, s, BattleSystem.battle_by_id(s, int(decision["battle_id"])), decision)
+		BattleTacticChoice.KIND:
+			return BattleTacticChoice.AS_PICKED
 	return ""
 
 

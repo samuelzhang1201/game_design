@@ -36,13 +36,13 @@ var _cold: Array[Map3DPiece] = []  ## the pieces whose players have looked up no
 var leaving: Array[Map3DRally.Leaver] = []  ## men of units drawn no more, walking off a battlefield (Map3DRally.leave)
 
 
-## What the drawn set reads: the state, its day, its regiments (orders, stances, fronts), foes, sightings, DEV MODE.
+## What the drawn set reads: the state, its day, its regiments (orders, stances, fronts), foes, sightings, the tactics weighed, DEV MODE.
 static func roster_key(ctx: Map3DContext, game: Map3DGameView) -> Array:
 	var st := game.state()  # native hashes see same-day edits; worked out once a kernel revision (Map3DGameView.per_revision)
 	return [st, game.per_revision(&"units", func() -> Array: return [st.absolute_day(), st.regiments.hash(), st.foes.hash(),
 		st.sightings.hash(), st.army_roster.hash(), st.military_rosters.hash(), UnitRoster.revision_of(st.military_rosters),
 		st.military_cohorts.hash(), st.battles.hash(), st.province_owner.hash(), st.manor_owner.hash(), st.ai_hosts.hash()]),
-		ctx.repo.bal("battle_group_size"), game.dev] if st != null else [null, game.dev]
+		ctx.repo.bal("battle_group_size"), game.weighed, game.dev] if st != null else [null, game.dev]
 
 
 ## Re-cut the drawn set when the state it reads moved; true when it did.

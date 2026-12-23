@@ -667,7 +667,7 @@ static func king_report_payload(repo: DataRepository, state: GameState, events: 
 		var id := int(event.get("battle_id", -1))
 		if id < 0: continue
 		if event.get("kind", "") == "end" and state.battle_records.has(str(id)):
-			payload.details = BattleReport.for_realm(repo, state.battle_records[str(id)], realm)
+			payload.details = BattleReport.for_realm(repo, state.battle_records[str(id)], realm, KingSystem.attends(repo, state, event))
 		if event.get("kind", "") == "raid_spoils":
 			payload.settlements.append({"battle_id": id, "kind": "spoils", "strategic": int(event.get("spoils", 0)), "reason": Msg.make("letter.battle_spoils_at", {"place": event.get("place", Msg.make("letter.the_field"))})})
 		var active := BattleSystem.battle_by_id(state, id)

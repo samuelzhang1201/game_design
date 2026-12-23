@@ -90,7 +90,7 @@ static func __lines(repo: DataRepository, state: GameState, battle: Dictionary) 
 				held.append(code)
 	var out: Array[Dictionary] = []
 	for pair: Dictionary in BattlePairs.plan(battle, ready, attacking, BattleRanged.shooting(repo, state, battle, ready),
-			BattleTaskSystem.flanking(repo, state, battle), held):
+			BattleTaskSystem.flanking(repo, state, battle).merged(BattleTacticUse.rides(repo, state, battle)), held):
 		if __keep_lawful(repo, state, battle, pair, attacking):
 			out.append(pair)
 	return out
