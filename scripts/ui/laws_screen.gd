@@ -41,17 +41,12 @@ func _enter_tree() -> void:
 ## Its nodes are the scene's: this wires them, puts in its words (locale
 ## law.*) and instances a row a law.
 func _ready() -> void:
-	%Title.text = _word("title")
-	for head: Array in [["LawHead", _word("law")], ["DecreedHead", _word("decreed")],
-			["DeliveryHead", _word("delivered")]]:
-		(get_node("Frame/Col/Heads/" + String(head[0])) as Label).text = String(head[1])
+	__word_heads()
 	%Close.pressed.connect(close)
 	%DetailClose.pressed.connect(_close_detail)
-	%SendAgain.text = _word("send_again")
 	%SendAgain.pressed.connect(_send_again)
 	for pg: String in PAGES:
 		var b := page_button(pg)
-		b.text = _word("page_" + pg)
 		b.pressed.connect(show_page.bind(pg))
 	_build_rows()
 	visibility_changed.connect(func() -> void:
@@ -59,6 +54,29 @@ func _ready() -> void:
 			_refresh())
 	session.on(&"revision", func() -> void: _dirty = true)
 	show_page(_page)
+
+
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
+
+## The screen's own words in the current language; its rows word themselves (LawRow).
+func reword() -> void:
+	__word_heads()
+	if _detail_law != "":
+		_fill_detail()
+
+
+func __word_heads() -> void:
+	%Title.text = _word("title")
+	for head: Array in [["LawHead", _word("law")], ["DecreedHead", _word("decreed")],
+			["DeliveryHead", _word("delivered")]]:
+		(get_node("Frame/Col/Heads/" + String(head[0])) as Label).text = String(head[1])
+	%SendAgain.text = _word("send_again")
+	for pg: String in PAGES:
+		page_button(pg).text = _word("page_" + pg)
 
 
 ## A row a law, in each page's file order; a military row titled when it is
@@ -169,7 +187,6 @@ func _decree(law: String, value: String) -> void:
 
 func _show_places(law: String) -> void:
 	_detail_law = law
-	%DetailTitle.text = "%s — %s" % [_word("not_told"), Words.law_label(session.kernel.data, law)]
 	_fill_detail()
 	%Detail.visible = true
 
@@ -177,6 +194,7 @@ func _show_places(law: String) -> void:
 ## Each place not yet told, a line: "Name — 4 days", a lost one "Name — lost";
 ## Send again while a place is lost and the decree may ride again.
 func _fill_detail() -> void:
+	%DetailTitle.text = "%s — %s" % [_word("not_told"), Words.law_label(session.kernel.data, _detail_law)]
 	var lines: PackedStringArray = []
 	var any_lost := false
 	for u: Dictionary in LawSystem.untold(session.kernel.data, session.kernel.state, _detail_law):

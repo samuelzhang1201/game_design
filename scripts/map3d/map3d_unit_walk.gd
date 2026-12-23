@@ -13,6 +13,8 @@ var _track: Dictionary = {}
 var _want_yaw: Dictionary = {}  ## code -> the yaw it turns toward
 var _yaw: Dictionary = {}  ## code -> the yaw it is at
 var _days: Dictionary = {}  ## code -> {key, from, to, s0}: its day's march (Map3DUnits.along_day)
+var _stands := Map3DUnitStands.new()
+var _unsettled: Array[String] = []  ## the pieces placed before the open ground was known
 
 
 ## Where each piece is drawn, {code: world XZ}.
@@ -28,6 +30,9 @@ func yaws() -> Dictionary: return _yaw
 func walking(ctx: Map3DContext, game: Map3DGameView, code: String) -> bool:
 	return _days.has(code) and Map3DUnits.walking(_days[code], game.march_share()) and game.clock_speed() > 0
 func has_day(code: String) -> bool: return _days.has(code)
+## Whether `code` is on the march today, the clock running or not.
+func marching(game: Map3DGameView, code: String) -> bool:
+	return _days.has(code) and Map3DUnits.walking(_days[code], game.march_share())
 
 
 ## Forget where every piece stood (a review tool lays them afresh).
@@ -40,6 +45,7 @@ func reset() -> void:
 func forget(code: String) -> void:
 	for kept: Dictionary in [_shown_xz, _track, _want_yaw, _yaw, _days]:
 		kept.erase(code)
+	_stands.forget(code)
 
 
 ## Where the KERNEL has a regiment today, world XZ.
@@ -47,29 +53,69 @@ static func target_xz(ctx: Map3DContext, game: Map3DGameView, reg: Dictionary) -
 	return ctx.to_world(ArmyRoute.position_of(ctx.repo, game.state(), reg))
 
 
+## Asks for the open ground units stand on (Map3DUnitStands); once it is there the pieces that march
+## nowhere are put on their stands, one a call, the pieces shown or not: a search takes its time.
+## The code of the one moved, "" for none.
+func find_ground(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, pieces: Dictionary, road_step: float) -> String:
+	if _stands.seek(ctx, road_step):
+		_unsettled.assign(pieces.keys())
+	while not _unsettled.is_empty():
+		var code: String = _unsettled.pop_back()
+		var piece: Map3DPiece = pieces.get(code)
+		if piece != null and not piece.in_battle() and bool((_days.get(code, {}) as Dictionary).get("stands", false)):
+			_days.erase(code)
+			settle(ctx, cam, game, code, piece)
+			return code
+	return ""
+
+
+## Draw `code`'s new piece where it stands: its place, or, marching nowhere, its stand by it.
+func settle(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, code: String, piece: Map3DPiece) -> void:
+	put(code, target_xz(ctx, game, Units.row(ctx.repo, code, game.state())))
+	if not piece.in_battle():
+		var day := day_of(ctx, cam, game, code, piece)
+		if (day["via"] as PackedVector2Array).is_empty() and bool(day["stands"]):
+			var out: Vector2 = day["to"] - position_of(code)
+			if out.length() > Map3DUnits.TRACK_MIN_M:
+				_track[code] = {"heading": out.normalized(), "trail": day["to"]}
+				_yaw.erase(code)  # it stands so, it does not turn there
+			put(code, day["to"])
+			day["from"] = day["to"]
+
+
 ## A piece's day's march (Map3DUnits.day_march), remade when its row, the day or the couriers turn,
-## but not while a day settles.
-func day_of(ctx: Map3DContext, game: Map3DGameView, code: String) -> Dictionary:
+## but not while a day settles. One that marches nowhere goes to its stand (`stands`).
+func day_of(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, code: String, piece: Map3DPiece) -> Dictionary:
 	if game.settling() and _days.has(code):
 		return _days[code]
 	var st := game.state()
 	var key := [st.regiments.get(code, {}), st.absolute_day(), st.next_courier_id, st.couriers.size()] if st != null else []
 	if not _days.has(code) or _days[code]["key"] != key:
 		var here := target_xz(ctx, game, Units.row(ctx.repo, code, game.state()))
+		var marches := st != null and String((st.regiments.get(code, {}) as Dictionary).get("order", "")) == ArmySystem.ORDER_MARCH
+		var blockers: Dictionary = game.per_revision(&"march_blockers", func() -> Dictionary:
+			return MarchClearance.clearance_blockers(ctx.repo, st)) if marches else {}  # only a march reads them
 		_days[code] = Map3DUnits.day_march(ctx.repo, st, code, ctx.meta, here, _shown_xz.get(code, here),
-			game.march_share(), game.per_revision(&"march_blockers", func() -> Dictionary: return MarchClearance.clearance_blockers(ctx.repo, st)))
+			game.march_share(), blockers)
 		_days[code]["key"] = key.duplicate(true)
+		var day: Dictionary = _days[code]
+		day["stands"] = (day["to"] as Vector2).distance_to(here) < 0.5
+		if day["stands"]:
+			day["to"] = _stand(ctx, cam, game, code, piece, here)
+			day["via"] = PackedVector2Array()
+		else:
+			_stands.forget(code)
 	return _days[code]
 
 
 ## One frame of a marching piece: along its day, its pace and its lag (the
 ## turn follows in turn_piece, after the action is synced). `place` re-seats
 ## the piece; true when it moved along its march (the HUD redraws).
-func step_piece(ctx: Map3DContext, game: Map3DGameView, code: String, piece: Map3DPiece, delta: float, place: Callable) -> bool:
+func step_piece(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, code: String, piece: Map3DPiece, delta: float, place: Callable) -> bool:
 	var repo := ctx.repo
 	var moved := false
 	var now: Vector2 = _shown_xz[code]
-	var day := day_of(ctx, game, code)
+	var day := day_of(ctx, cam, game, code, piece)
 	var want := Map3DUnits.along_day(day, game.march_share())
 	var walks := Map3DUnits.walking(day, game.march_share()) and game.clock_speed() > 0
 	if now != want:
@@ -104,15 +150,37 @@ static func size_seat(piece: Map3DPiece, k: float) -> void:
 	piece.seat.camp_scale = k
 
 
+## The scale a piece outside a battle is drawn at.
+static func scale_of(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece) -> float:
+	var repo := ctx.repo
+	var ref_m := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), cam.view_size.y)
+	return Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), cam.view_size.y, ref_m,
+		piece.build.height_m, piece.build.size * repo.bal("map3d_piece_size"))
+
+
+## Where `code`, marching nowhere from its place `here`, is drawn (Map3DUnitStands). Off its place it
+## faces the way it walked there, out of the town, unless it holds a front.
+func _stand(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, code: String, piece: Map3DPiece, here: Vector2) -> Vector2:
+	var rider := Map3DCommanderRider.of_piece(piece)
+	var k := scale_of(ctx, cam, piece)
+	var held := ArmyRoute.facing_of(game.state(), code)
+	var ahead := func(at: Vector2) -> Vector2:
+		var heading := held
+		if heading == Vector2.ZERO:
+			heading = at - here if at != here else Map3DUnitRig.heading_for(ctx.repo, game.state(), code, _track.get(code, {}))
+		var yaw := Map3DUnits.facing_yaw(heading, piece.build.stand_deg)
+		return Vector2(-sin(yaw), -cos(yaw))
+	return _stands.of(ctx, code, here, piece.build.half_w_m * k,
+		piece.build.extent.y * k + rider.lead_ahead_m() if rider != null else 0.0, ahead)
+
+
 ## Stand a marching piece where it is SHOWN, at the camera's scale, facing its
 ## way, SEATED on its footprint (Map3DUnits.seat), so no part of a figure sinks into the slope.
 ## Its scale is kept on the piece (`camp_scale`).
 func seat(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, code: String, piece: Map3DPiece) -> void:
 	var repo := ctx.repo
 	var xz: Vector2 = _shown_xz[code]
-	var ref_m := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), cam.view_size.y)
-	var k := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), cam.view_size.y, ref_m,
-		piece.build.height_m, piece.build.size)
+	var k := scale_of(ctx, cam, piece)
 	size_seat(piece, k)
 	var heading := Map3DUnitRig.heading_for(repo, game.state(), code, _track.get(code, {}))
 	_want_yaw[code] = Map3DUnits.facing_yaw(heading, piece.build.stand_deg)
@@ -122,6 +190,16 @@ func seat(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, code: St
 		piece.seat.key = [xz, yaw, k]
 		Map3DUnitRig.seat(repo, ctx.height_at, piece, xz, yaw, k)
 		Map3DRally.lay(repo, piece, ctx.height_at)
+
+
+## Whether `code`'s piece stands with nothing left to do until the state moves: no march today, no
+## figure still trailing, turning, rallying or held for a footfall, and it faces its way (a hidden
+## one turns when it is shown).
+func at_rest(code: String, piece: Map3DPiece) -> bool:
+	var day: Dictionary = _days.get(code, {})
+	return not day.is_empty() and not Map3DUnits.walking(day, INF) and _shown_xz[code] == day["to"] \
+		and not piece.lag.lagging and piece.turn == null and piece.rally == null and not piece.clip.settling \
+		and (not piece.build.node.visible or float(_yaw.get(code, 0.0)) == float(_want_yaw.get(code, 0.0)))
 
 
 ## A battle piece faces its front: its yaw follows the battle's facing.

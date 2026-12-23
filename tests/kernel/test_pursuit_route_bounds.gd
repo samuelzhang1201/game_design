@@ -141,18 +141,20 @@ func test_target_return_does_not_restart_bounded_task_or_leave_contact() -> void
 	_step(f, 800)
 	var e: Dictionary = f.state.regiments[f.code]
 	var before := Vector2i(int(e.x_m), int(e.y_m))
-	f.state.foes[f.enemy].x_m = 360
-	f.state.foes[f.enemy].y_m = 100
+	f.state.foes[f.enemy].merge({"x_m": 360, "y_m": 100, "supplies": 100000}, true)
 	f.state.day += 1
 	BattleTaskSystem.track_day(f.repo, f.state)
 	_assert_stop(f, before, 250)
-	var battle := {"id": 9460, "att": [f.code], "def": [f.enemy], "rounds": 0, "town": "",
-		"actions": {"att": {"kind": "attack"}, "def": {"kind": "attack"}},
-		"groups": {f.code: [{"count": 50, "role": "front", "x_m": before.x, "y_m": before.y}],
-			f.enemy: [{"count": 50, "role": "front", "x_m": 360, "y_m": 100}]}}
+	var today: int = f.state.absolute_day()
+	var battle := {"id": 9460, "att": [f.code], "def": [f.enemy], "rounds": 0, "town": "", "place_x_m": 355, "place_y_m": 100,
+		"actions": {"att": {"kind": "attack"}, "def": {"kind": "attack"}}, "deployment_axis_deg": 180, "cells_version": 1,
+		"cells": {f.code: {"line": BattleCells.FRONT, "file": 0}, f.enemy: {"line": BattleCells.FRONT, "file": 0}},
+		"formed_day": {f.code: today, f.enemy: today}, "joined_day": today, "deployed_day": today}
 	f.state.battles = [battle]
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, battle, f.code).kind, "hold")
-	assert_eq(BattleGroups.engaged_permille(f.repo, f.state, battle, f.code), 1000)
+	var pair := BattleEngagement.pair_of(BattleEngagement.pairs(f.repo, f.state, battle), f.code)
+	assert_eq(pair.def, f.enemy, "it fights the foe who attacks it")
+	assert_gt(int(BattleEngagement.powers(f.repo, f.state, battle, pair)[f.code]), 0)
 	assert_eq(Vector2i(int(e.x_m), int(e.y_m)), before, "real self-defence does not teleport away")
 
 func test_packing_does_not_walk_or_spend_pursuit_distance() -> void:

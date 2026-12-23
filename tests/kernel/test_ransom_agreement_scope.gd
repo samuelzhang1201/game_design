@@ -40,7 +40,7 @@ func _fixture(survivor: int) -> Dictionary:
 	state.battles = [b1, b2]
 	for b: Dictionary in state.battles:
 		BattleFormation.ensure(b)
-		BattleGroups.refresh(repo, state, b)
+		BattleDeployment.lay_out(repo, state, b)
 	BattleMerge.day(repo, state)
 	assert_eq(state.battles.size(), 1)
 	assert_eq(int(state.battles[0].id), survivor)

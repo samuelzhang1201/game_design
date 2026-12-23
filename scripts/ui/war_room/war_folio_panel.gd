@@ -174,6 +174,26 @@ func refresh() -> void:
 		_place.call_deferred()
 
 
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
+
+
+## The open book in the current language, on the arm it shows; a kit taken apart goes back
+## together. A shut book is worded as it opens.
+func reword() -> void:
+	if not visible or _code == "":
+		return
+	_shown = []
+	_brief = {}
+	_task_view = {}
+	refresh()
+	_show_arm(_arm)
+	_fill_arms()
+
+
 ## The section boxes of the right page, in order, whatever column holds them.
 func section_nodes() -> Array[Node]:
 	var out: Array[Node] = []

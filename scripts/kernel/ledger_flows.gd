@@ -230,6 +230,8 @@ static func governs(repo: DataRepository, state: GameState, id: String, to_t: St
 		return [LedgerLinks.type_link("character", to_t, -1, "count")]
 	var who := "character:" + gid
 	var out: Array = []
+	if id.begins_with("character:") and id != who:
+		return out   # governs nothing here: the flow's instances need not be listed
 	for node: String in instances_of_flow(repo, state, flow):
 		if id == node or id == who:
 			out.append(LedgerLinks.link(who, node, -1, "count"))

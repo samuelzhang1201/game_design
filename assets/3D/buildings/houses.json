@@ -1,8 +1,8 @@
 {
  "barn": {
-  "footing_m": 18.127,
-  "footprint_m": 20.0,
-  "height_m": 15.94,
+  "footing_m": 25.378,
+  "footprint_m": 28.0,
+  "height_m": 22.316,
   "source": "tripo",
   "tris": 1265
  },
@@ -21,30 +21,30 @@
   "tris": 9751
  },
  "chapel": {
-  "footing_m": 17.883,
-  "footprint_m": 24.0,
-  "height_m": 22.69,
+  "footing_m": 22.353,
+  "footprint_m": 30.0,
+  "height_m": 28.362,
   "source": "tripo",
   "tris": 3210
  },
  "church": {
-  "footing_m": 17.87,
-  "footprint_m": 36.0,
-  "height_m": 29.297,
+  "footing_m": 29.783,
+  "footprint_m": 60.0,
+  "height_m": 48.828,
   "source": "tripo",
   "tris": 4840
  },
  "church_b": {
-  "footing_m": 18.013,
-  "footprint_m": 36.0,
-  "height_m": 32.938,
+  "footing_m": 30.022,
+  "footprint_m": 60.0,
+  "height_m": 54.897,
   "source": "tripo",
   "tris": 4976
  },
  "church_tower": {
-  "footing_m": 17.865,
-  "footprint_m": 44.0,
-  "height_m": 46.287,
+  "footing_m": 35.729,
+  "footprint_m": 88.0,
+  "height_m": 92.573,
   "source": "tripo",
   "tris": 5996
  },
@@ -84,9 +84,9 @@
   "tris": 1238
  },
  "longhouse": {
-  "footing_m": 18.029,
-  "footprint_m": 20.0,
-  "height_m": 8.881,
+  "footing_m": 27.044,
+  "footprint_m": 30.0,
+  "height_m": 13.321,
   "source": "tripo",
   "tris": 1276
  },
@@ -98,23 +98,23 @@
   "tris": 2974
  },
  "palace": {
-  "footing_m": 17.934,
-  "footprint_m": 68.0,
-  "height_m": 59.585,
+  "footing_m": 29.011,
+  "footprint_m": 110.0,
+  "height_m": 96.388,
   "source": "tripo",
   "tris": 60676
  },
  "palace_b": {
-  "footing_m": 17.991,
-  "footprint_m": 68.0,
-  "height_m": 51.851,
+  "footing_m": 29.104,
+  "footprint_m": 110.0,
+  "height_m": 83.876,
   "source": "tripo",
   "tris": 60916
  },
  "palace_c": {
-  "footing_m": 17.94,
-  "footprint_m": 68.0,
-  "height_m": 58.145,
+  "footing_m": 29.021,
+  "footprint_m": 110.0,
+  "height_m": 94.057,
   "source": "tripo",
   "tris": 60569
  },
@@ -159,27 +159,6 @@
   "height_m": 17.457,
   "source": "tripo",
   "tris": 2122
- },
- "wall": {
-  "footing_m": 8.0,
-  "footprint_m": 24.0,
-  "height_m": 12.577,
-  "source": "tripo",
-  "tris": 1498
- },
- "wall_gate": {
-  "footing_m": 8.047,
-  "footprint_m": 23.0,
-  "height_m": 23.17,
-  "source": "tripo",
-  "tris": 3970
- },
- "wall_tower": {
-  "footing_m": 8.001,
-  "footprint_m": 18.0,
-  "height_m": 28.008,
-  "source": "tripo",
-  "tris": 2498
  },
  "workshop": {
   "footing_m": 17.886,

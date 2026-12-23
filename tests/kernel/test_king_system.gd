@@ -2,7 +2,7 @@ extends GutTest
 
 func test_route_advances_by_saved_day_and_stops_at_destination() -> void:
 	var repo := SuiteData.repo()
-	var state := SuiteData.campaign(repo, 991)
+	var state := SuiteData.campaign(repo, 42)
 	state.king_state = {"x_m": 1000, "y_m": 2000, "route": [], "follow_code": "",
 		"travel_state": "stationary", "last_advanced_day": 0}
 	var result := KingSystem.set_route(repo, state, [Vector2i(21000, 2000)], "the king rides east")
@@ -23,7 +23,7 @@ func test_route_advances_by_saved_day_and_stops_at_destination() -> void:
 
 func test_follow_requires_rendezvous_and_then_tracks_actual_unit() -> void:
 	var repo := SuiteData.repo()
-	var state := SuiteData.campaign(repo, 992)
+	var state := SuiteData.campaign(repo, 42)
 	var code := String(state.regiments.keys()[0])
 	var target_m := ArmyRoute.pack_to_metres(repo, Vector2(31.0, 2.0))
 	state.regiments[code]["x_m"] = target_m.x
@@ -53,7 +53,7 @@ func test_follow_requires_rendezvous_and_then_tracks_actual_unit() -> void:
 
 func test_follow_rejects_a_unit_in_town_and_clears_when_target_is_removed() -> void:
 	var repo := SuiteData.repo()
-	var state := SuiteData.campaign(repo, 998)
+	var state := SuiteData.campaign(repo, 42)
 	var code := String(state.regiments.keys()[0])
 	state.regiments[code]["x_m"] = 30000
 	state.regiments[code]["y_m"] = 2000
@@ -71,7 +71,7 @@ func test_follow_rejects_a_unit_in_town_and_clears_when_target_is_removed() -> v
 
 func test_presence_uses_only_actual_battle_distance() -> void:
 	var repo := SuiteData.repo()
-	var state := SuiteData.campaign(repo, 993)
+	var state := SuiteData.campaign(repo, 42)
 	state.king_state = {"x_m": 1000, "y_m": 2000, "route": [], "follow_code": "",
 		"travel_state": "stationary", "last_advanced_day": 0}
 	state.battles = [{"id": 73, "place_x_m": 2000, "place_y_m": 2000}]
@@ -85,7 +85,7 @@ func test_presence_uses_only_actual_battle_distance() -> void:
 
 func test_king_report_courier_tracks_king_and_survives_save_restore() -> void:
 	var repo := SuiteData.repo()
-	var state := SuiteData.campaign(repo, 995)
+	var state := SuiteData.campaign(repo, 42)
 	var battle_id := 77
 	var battle_place := Vector2i(120000, 85000)
 	state.king_state["x_m"] = 0
@@ -125,7 +125,7 @@ func test_king_report_courier_tracks_king_and_survives_save_restore() -> void:
 
 func test_king_report_dispatch_uses_battle_event_after_battle_is_removed() -> void:
 	var repo := SuiteData.repo()
-	var state := SuiteData.campaign(repo, 996)
+	var state := SuiteData.campaign(repo, 42)
 	var battle_id := 78
 	var place := Vector2i(180000, 90000)
 	state.battles = []
@@ -138,7 +138,7 @@ func test_king_report_dispatch_uses_battle_event_after_battle_is_removed() -> vo
 
 func test_king_report_carries_authored_facts_without_dispatch_fee() -> void:
 	var repo := SuiteData.repo()
-	var state := SuiteData.campaign(repo, 999)
+	var state := SuiteData.campaign(repo, 42)
 	var facts := [MissiveLog.exact("casualties", "Our losses", 3)]
 	var courier := CourierSystem.dispatch_king_report(repo, state, 82,
 		{"battle_id": 82, "place_x_m": 100000, "place_y_m": 100000,
@@ -157,7 +157,7 @@ func test_king_report_carries_authored_facts_without_dispatch_fee() -> void:
 func test_tick_transaction_does_not_repeat_king_movement_after_encounter_pause() -> void:
 	# Royal substep timing needs an admitted battle, independent of pack shoreline.
 	var repo := SuiteData.open_country(SuiteData.repo())
-	var state := SuiteData.campaign(repo, 994)
+	var state := SuiteData.campaign(repo, 42)
 	state.day = 16
 	state.king_state = {"x_m": 1000, "y_m": 2000, "route": [], "follow_code": "",
 		"travel_state": "stationary", "last_advanced_day": 0}
@@ -199,7 +199,7 @@ func test_tick_transaction_does_not_repeat_king_movement_after_encounter_pause()
 
 func test_actions_validate_cost_and_execute_physical_king_orders() -> void:
 	var repo := SuiteData.repo()
-	var state := SuiteData.campaign(repo, 995)
+	var state := SuiteData.campaign(repo, 42)
 	var actions := ActionSystem.new(repo)
 	var target := Vector2i(21000, 2000)
 	var request := ActionRequest.make("KING_MOVE", {"x_m": target.x, "y_m": target.y})
@@ -217,7 +217,7 @@ func test_actions_validate_cost_and_execute_physical_king_orders() -> void:
 
 func test_safe_departure_keeps_existing_route_when_no_reachable_refuge_exists() -> void:
 	var repo := SuiteData.repo()
-	var state := SuiteData.campaign(repo, 996)
+	var state := SuiteData.campaign(repo, 42)
 	var battle_at := ArmyRoute.pack_to_metres(repo, Vector2(31.0, 2.0))
 	state.king_state = {"x_m": battle_at.x, "y_m": battle_at.y, "route": [[9000, 2000]], "follow_code": "",
 		"travel_state": "stationary", "last_advanced_day": 0}
@@ -237,7 +237,7 @@ func test_safe_departure_keeps_existing_route_when_no_reachable_refuge_exists() 
 
 func test_successful_safe_departure_changes_only_the_king_route() -> void:
 	var repo := SuiteData.repo()
-	var state := SuiteData.campaign(repo, 1000)
+	var state := SuiteData.campaign(repo, 42)
 	var capital := String(repo.kingdoms[repo.resolve_realm("player_realm")]["capital_burg"])
 	var burg: Dictionary = repo.burgs[capital]
 	var refuge := ArmyRoute.pack_to_metres(repo, Vector2(float(burg["x"]), float(burg["y"])))
@@ -261,7 +261,7 @@ func test_successful_safe_departure_changes_only_the_king_route() -> void:
 
 func test_passive_king_support_is_derived_and_disappears_when_out_of_range() -> void:
 	var repo := SuiteData.repo()
-	var state := SuiteData.campaign(repo, 997)
+	var state := SuiteData.campaign(repo, 42)
 	var code := String(state.regiments.keys()[0])
 	var pos := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state,
 		Units.row(repo, code, state)))
@@ -293,7 +293,7 @@ func test_day_resolution_follows_the_armys_actual_same_day_endpoint() -> void:
 	for key: String in repo.weather_odds:
 		repo.weather_odds[key] = {"clear": 1, "rain": 0, "mud": 0, "snow": 0, "blizzard": 0}
 	Weather.forget()
-	var state := SuiteData.campaign(repo, 999)
+	var state := SuiteData.campaign(repo, 42)
 	state.tick = 1
 	state.day = 10
 	state.ai_hosts.clear()
@@ -346,7 +346,7 @@ func test_blocked_day_advances_king_only_once_across_retry_and_json_resume() -> 
 
 func test_new_campaign_saves_the_kings_capital_position_in_metres() -> void:
 	var repo := SuiteData.repo()
-	var state := SuiteData.campaign(repo, 31)
+	var state := SuiteData.campaign(repo, 42)
 	var realm := repo.resolve_realm("player_realm")
 	var capital := String(repo.kingdoms[realm]["capital_burg"])
 	var burg: Dictionary = repo.burgs[capital]
@@ -358,7 +358,7 @@ func test_new_campaign_saves_the_kings_capital_position_in_metres() -> void:
 
 func test_order_courier_starts_at_the_saved_king_position() -> void:
 	var repo := SuiteData.repo()
-	var state := SuiteData.campaign(repo, 32)
+	var state := SuiteData.campaign(repo, 42)
 	var saved: Dictionary = state.to_dict()
 	var current := Vector2i(1000, 2000)
 	saved["king_state"] = {"x_m": current.x, "y_m": current.y, "route": [],
@@ -373,3 +373,20 @@ func test_order_courier_starts_at_the_saved_king_position() -> void:
 		{"action_code": "ARMY_GARRISON"})
 	assert_eq(Vector2i(int(courier["x_m"]), int(courier["y_m"])), current,
 		"the dispatch snapshots the king's actual position")
+
+
+func test_the_king_is_at_the_battle_his_army_fights_however_far_its_line_stands_from_the_place() -> void:
+	var repo := SuiteData.repo()
+	var state := SuiteData.campaign(repo, 42)
+	var ours: String = state.regiments.keys()[0]
+	var theirs: String = state.foes.keys()[0]
+	var entry: Dictionary = state.regiments[ours]
+	state.battles = [{"id": 73, "att": [theirs], "def": [ours], "place_x_m": int(entry["x_m"]) + 3000, "place_y_m": int(entry["y_m"])}]
+	state.king_state["x_m"] = int(entry["x_m"])
+	state.king_state["y_m"] = int(entry["y_m"])
+	assert_true(KingSystem.present(repo, state, 73))
+	state.king_state["x_m"] = int(entry["x_m"]) - 1001
+	assert_false(KingSystem.present(repo, state, 73))
+	state.foes[theirs]["x_m"] = int(entry["x_m"]) - 1001
+	state.foes[theirs]["y_m"] = int(entry["y_m"])
+	assert_false(KingSystem.present(repo, state, 73), "beside the enemy's men he is not with his own")

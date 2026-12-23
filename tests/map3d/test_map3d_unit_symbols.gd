@@ -102,7 +102,7 @@ func test_one_mode_swaps_models_legend_and_unit_rectangles_without_state_changes
 	var figures := 0
 	for piece: Map3DPiece in layer._build.pieces.values():
 		figures += int(piece.build.figures)
-	assert_eq(figures, 11)
+	assert_eq(figures, 2, "one figure a unit")
 	var legend := view.get_node("Hud/LegendScroll/MilitaryLegend") as Control
 	assert_same((view.get_node("Hud/Armies") as Map3DHudArmies).symbols, legend.get("symbols"), "one Resource supplies map and legend")
 	assert_false(legend.visible)
@@ -249,7 +249,7 @@ func test_every_arm_has_its_own_glyph_and_label() -> void:
 	var repo := SuiteData.repo()
 	for key: String in repo.world_table("military", "unit_types").keys() + ["royal", "unknown"]:
 		assert_true(symbols.glyphs.has(key), key)
-		assert_true(symbols.labels.has(key), key)
+		assert_false(Map3DMilitaryLegend.label_of(key).contains("."), key + "'s label is a line of the table")
 		assert_has(Array(symbols.legend_keys), key)
 	assert_eq(symbols.arm_of(repo, {"organization_arm": "unknown_future_arm"}), "unknown")
 
@@ -392,17 +392,17 @@ func test_fleet_counter_and_symbol_are_mutually_exclusive() -> void:
 	assert_false("text" in far[0])
 
 
-func test_camera_jitter_and_json_reload_preserve_full_campaign_and_physical_groups() -> void:
+func test_camera_jitter_and_json_reload_preserve_the_campaign_and_its_battles() -> void:
 	var view := _view()
 	var st := view._ctx.game.state()
 	var before := SaveLoad.state_hash(st)
-	var groups := st.battles.duplicate(true)
+	var battles := st.battles.duplicate(true)
 	var target := view._ctx.to_pack(view.context().cam.target)
 	for sample: Array in [[2000.0, true], [1790.0, true], [1810.0, true], [1600.0, false], [1790.0, false], [1810.0, false]]:
 		view.look_at_pack(target, sample[0])
 		assert_eq(view._mode.symbols, sample[1])
 		assert_eq(SaveLoad.state_hash(st), before)
-		assert_eq(st.battles, groups)
+		assert_eq(st.battles, battles)
 	var reloaded := GameState.from_dict(JSON.parse_string(JSON.stringify(st.to_dict())))
 	view._ctx.game.state_fn = func() -> GameState: return reloaded
 	view.look_at_pack(target, 2000)
@@ -422,11 +422,10 @@ func test_a_pan_places_no_figure_and_their_boxes_follow() -> void:
 	var units := view._units
 	var code := String(units.shown_positions().keys()[0])
 	var at := ArmyRoute.pack_to_metres(repo, target)
-	var rows: Array = []
-	for n: int in BattleGroups.counts(ArmySystem.fit_count(repo, st, code), int(repo.bal("battle_group_size"))):
-		rows.append({"count": n, "role": "front", "x_m": at.x + rows.size() * 4, "y_m": at.y})
-	st.battles = [{"place_x_m": at.x, "place_y_m": at.y, "att": [code], "def": [], "group_size_version": 2,
-		"group_size_men": int(repo.bal("battle_group_size")), "groups": {code: rows}, "group_facing": {code: 0}}]
+	Units.record(st, code)["x_m"] = at.x
+	Units.record(st, code)["y_m"] = at.y
+	st.battles = [{"place_x_m": at.x, "place_y_m": at.y, "town": "", "att": [], "def": [code], "deployment_axis_deg": 0,
+		"cells": {code: {"line": BattleCells.FRONT, "file": 0}}, "cells_version": 1}]
 	units.refresh()
 	var piece := units.built_piece(code)
 	assert_true(piece.in_battle())
@@ -500,6 +499,18 @@ func test_symbol_admission_cache_is_independent_of_camera_and_refreshes_same_day
 	assert_eq(sight.calls, 6, "scouting definitions are admission inputs")
 
 
+## The clips are looked up a piece a frame while only the symbols show, not when the figures come.
+func test_new_pieces_are_made_ready_while_they_are_hidden() -> void:
+	var units := _view()._world.get_node("Units") as Map3DLayerUnits
+	assert_gt(units._build._cold.size(), 0)
+	units.set_shown(false)
+	for i in units._build.pieces.size():
+		var before := units._build._cold.size()
+		units.step(0.0)
+		assert_eq(units._build._cold.size(), maxi(before - 1, 0), "one a frame")
+	assert_eq(units._build._cold.size(), 0)
+
+
 func test_offscreen_near_piece_stops_animation_and_returns_with_same_identity() -> void:
 	var view := _view()
 	var units := view._world.get_node("Units") as Map3DLayerUnits
@@ -510,11 +521,11 @@ func test_offscreen_near_piece_stops_animation_and_returns_with_same_identity() 
 	var before := SaveLoad.state_hash(view._ctx.game.state())
 	view.look_at_pack(target + Vector2(100, 0), 100)
 	assert_true(node.visible, "clip culling preserves scouting fans, sound and render culling")
-	for anim: AnimationPlayer in piece.build.anims: assert_false(anim.active)
+	for anim: AnimationPlayer in piece.build.anims: assert_false(Map3DAnimator.runs(anim))
 	view.look_at_pack(target, 1500)
 	assert_same(units._build.pieces[code].build.node, node)
 	assert_true(node.visible)
-	for anim: AnimationPlayer in piece.build.anims: assert_true(anim.active)
+	for anim: AnimationPlayer in piece.build.anims: assert_true(Map3DAnimator.runs(anim))
 	assert_eq(SaveLoad.state_hash(view._ctx.game.state()), before)
 
 

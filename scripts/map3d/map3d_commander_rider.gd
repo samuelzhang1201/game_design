@@ -161,7 +161,7 @@ func _process(delta: float) -> void:
 func stand(delta := 0.0) -> void:
 	var root := get_parent() as Node3D
 	if root == null or not root.is_visible_in_tree():
-		_anim.active = false  # hidden with his piece (symbol mode, a hidden view): his clip stops too
+		Map3DAnimator.run(_anim, false)  # hidden with his piece (symbol mode, a hidden view): his clip stops too
 		_drawn = false  # and shown again he stands where he belongs
 		_moving = false
 		_keeping = false
@@ -188,7 +188,7 @@ func stand(delta := 0.0) -> void:
 	else:
 		var k := Map3DUnits.scale_for(_repo, _repo.bal("map3d_fov_deg"), _cam.view_size.y,
 			Map3DGeometry.distance_for_bar(_repo, _ctx.meta, _repo.bal("map3d_zoom_start_scale"), _cam.view_size.y),
-			_height, _repo.bal("map3d_commander_size"))
+			_height, _repo.bal("map3d_commander_size") * (1.0 if battle else _repo.bal("map3d_piece_size")))
 		var root_k := root.transform.basis.get_scale().x
 		if _sized != [k, root_k]:  # a window resized: his place is measured anew, not ridden to
 			_sized = [k, root_k]
@@ -211,7 +211,7 @@ func stand(delta := 0.0) -> void:
 				float(pace_key[0]), _piece.build.stride_m, _piece.build.clip_s, root_k,
 				_repo.bal("map3d_commander_gallop_stride_m" if _gallops else "map3d_commander_walk_stride_m"),
 				_clip_s(clip), k))
-	_anim.active = visible and _piece.lag.running
+	Map3DAnimator.run(_anim, visible and _piece.lag.running)
 
 
 ## His figure handed to `layer` as his piece is freed, to ride off the field with his men
@@ -224,6 +224,14 @@ func let_go(layer: Node3D) -> Map3DRally.Leaver:
 	man.clip = Map3DAnimator.clip_named(_anim, String(Map3DAnimator.row_of(_repo.map3d_animation, _gait).get("action", "")))
 	man.speed = pace * _figure.global_basis.get_scale().x
 	return man
+
+
+## How far before his unit's front he stands outside a battle, world metres.
+func lead_ahead_m() -> float:
+	var k := Map3DUnits.scale_for(_repo, _repo.bal("map3d_fov_deg"), _cam.view_size.y,
+		Map3DGeometry.distance_for_bar(_repo, _ctx.meta, _repo.bal("map3d_zoom_start_scale"), _cam.view_size.y),
+		_height, _repo.bal("map3d_commander_size") * _repo.bal("map3d_piece_size"))
+	return lead_m(_half.y, _repo.bal("map3d_commander_gap"), k)
 
 
 ## Whether he is on a ride (or still turning to his facing at its end).

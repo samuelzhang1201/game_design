@@ -4,12 +4,9 @@ extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 
+## p1 fights f1 and p2 fights f2, whose block (3000 m) touches p1's: the two battles merge.
 func _fixture(flip: bool) -> Dictionary:
 	var repo := SuiteData.open_country(SuiteData.repo())
-	# One 40-person disc per unit: diameter 40 m, centres 80 m apart.
-	for row: Dictionary in repo.unit_footprints.values():
-		row.radius_m = 20
-		row.pitch_m = 80
 	var state := SuiteData.summoned(repo, SuiteData.campaign(repo, 9448))
 	state.town_seat.clear() # These encounters contain mobile field columns.
 	var mine := state.regiments.keys()
@@ -20,7 +17,7 @@ func _fixture(flip: bool) -> Dictionary:
 	var p2 := String(mine[1])
 	var f1 := String(foes[0])
 	var f2 := String(foes[1])
-	var at := {p1: Vector2i(0, 0), f1: Vector2i(0, 3000), p2: Vector2i(5000, 20000), f2: Vector2i(80, 0)}
+	var at := {p1: Vector2i(0, 0), f1: Vector2i(0, 3000), p2: Vector2i(5000, 20000), f2: Vector2i(3000, 0)}
 	for code: String in at:
 		var e: Dictionary = state.foes.get(code, state.regiments.get(code, {}))
 		e["x_m"] = at[code].x
@@ -40,7 +37,7 @@ func _fixture(flip: bool) -> Dictionary:
 		BattleFormation.ensure(b)
 		BattleReport.enroll(state, b, String(b["att"][0]), "att")
 		BattleReport.enroll(state, b, String(b["def"][0]), "def")
-		BattleGroups.refresh(repo, state, b)
+		BattleDeployment.choose_ground(repo, state, b)
 	return {"repo": repo, "state": state, "p1": p1, "p2": p2, "f1": f1, "f2": f2}
 
 
@@ -108,8 +105,8 @@ func test_alias_reissue_canonical_region_keeps_progress_but_new_limits_or_target
 	var f := _fixture(true)
 	var codes: Array = f.repo.provinces.keys()
 	codes.sort()
-	f.state.regiments[f.p2]["province_code"] = String(codes[0])
-	var here := ArmyTerrain.province_of(f.repo, f.state, f.state.regiments[f.p2])
+	f.state.army_roster[f.p2]["province_code"] = String(codes[0])   # off the land a unit counts as in its own province
+	var here := ArmyTerrain.province_of(f.repo, f.state, Units.row(f.repo, f.p2, f.state))
 	var other := String(codes[0]) if String(codes[0]) != here else String(codes[1])
 	var region := here + "|" + other if here < other else other + "|" + here
 	_receive(f, "original", {"region": region})
@@ -125,14 +122,14 @@ func test_alias_reissue_canonical_region_keeps_progress_but_new_limits_or_target
 			outside = code
 			break
 	assert_ne(outside, "")
-	f.state.regiments[f.p2].merge({"x_m": 100000000, "y_m": 100000000,
-		"province_code": outside, "order": ArmySystem.ORDER_MARCH}, true)
+	f.state.regiments[f.p2].merge({"x_m": 100000000, "y_m": 100000000, "order": ArmySystem.ORDER_MARCH}, true)
+	f.state.army_roster[f.p2]["province_code"] = outside
 	assert_true(BattleTaskSystem.credit_pursuit(f.repo, f.state, f.p2, 0))
 	assert_eq(BattleTaskSystem.current(f.state, f.p2).status, "bounded")
 	assert_eq(f.state.regiments[f.p2].order, ArmySystem.ORDER_GARRISON)
 	assert_eq(BattleTaskSystem.combat_action(f.repo, f.state, f.state.battles[0], f.p2).kind, "hold")
 	for patch: Dictionary in [{"max_route_m": 2000}, {"region": other}, {"target_unit": f.f1}]:
-		f.state.regiments[f.p2]["province_code"] = here
+		f.state.army_roster[f.p2]["province_code"] = here
 		f.state.regiments[f.p2]["x_m"] = 5000
 		f.state.regiments[f.p2]["y_m"] = 20000
 		_receive(f, "base_" + str(patch), {"region": region})

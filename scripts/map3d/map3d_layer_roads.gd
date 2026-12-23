@@ -92,8 +92,9 @@ static func sea_test(p_ctx: Map3DContext) -> Callable:
 		return func(_xz: Vector2) -> bool: return false
 	if img.is_compressed():
 		img.decompress()
+	var meta := p_ctx.meta  # not the context: what the context keeps may keep this
 	return func(xz: Vector2) -> bool:
-		var px := p_ctx.to_pack(xz)
+		var px := Map3DGeometry.world_to_pack(meta, xz)
 		var x := clampi(int(px.x), 0, img.get_width() - 1)
 		var y := clampi(int(px.y), 0, img.get_height() - 1)
 		return img.get_pixel(x, y).r * 255.0 > 1.0
@@ -164,6 +165,7 @@ static func road_material(p_ctx: Map3DContext, line_name: String) -> ShaderMater
 	var mat := look.duplicate() as ShaderMaterial
 	mat.render_priority = Map3DPriority.ROADS
 	mat.set_shader_parameter("width_m", p_ctx.repo.bal("map3d_%s_width_m" % key))
+	Map3DShaderGround.give(mat, p_ctx.terrain, float(p_ctx.meta.get("sea_y", 0.0)))
 	var pair := texture_pair(ROAD_TEXTURE)
 	if not pair.is_empty():
 		mat.set_shader_parameter("surface", pair[0])

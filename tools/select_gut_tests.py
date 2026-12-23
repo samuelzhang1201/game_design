@@ -3,6 +3,8 @@
 import argparse
 import ast
 from fnmatch import fnmatchcase
+import functools
+import importlib.util
 import json
 import re
 from pathlib import Path
@@ -42,12 +44,13 @@ def fixture_categories(path):
 
 
 HARNESS_PATHS = {
-    '.github/workflows/tests.yml', 'run_tests.sh', 'tests/categories.json',
+    '.github/workflows/tests.yml', '.github/workflows/import-cache.yml', 'run_tests.sh', 'tests/categories.json',
     'tools/select_gut_tests.py', 'tools/test_select_gut_tests.py',
     'tools/test_run_tests.py', 'tools/run_with_timeout.py', 'tools/suite_times.py',
     'tests/suite_times.json',
     'tools/test_run_with_timeout.py', '.github/workflows/daily-report.yml',
     'tools/daily_report.py', 'tools/test_daily_report.py',
+    'tools/side_by_side.py', 'tools/test_side_by_side.py', 'tools/requirements-tests.txt',
 }
 
 
@@ -214,6 +217,20 @@ def routed(paths):
     return selected
 
 
+@functools.lru_cache(maxsize=1)
+def bake_reads():
+    """The files a bake of the map reads, as tools/map3d/bake_inputs.py names them."""
+    spec = importlib.util.spec_from_file_location('bake_inputs', ROOT / 'tools/map3d/bake_inputs.py')
+    bake_inputs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bake_inputs)
+    return frozenset(bake_inputs.paths_read())
+
+
+def tool_tests_needed(paths):
+    """Whether a change can reach the Python tests of the tools or the check of the map's bake."""
+    return any(path in bake_reads() or matches(path, MANIFEST['tool_tests']['patterns']) for path in paths)
+
+
 def requested_categories(text):
     names = []
     for line in re.findall(r'^GUT_INCLUDE:[ \t]*(.*)$', text, re.MULTILINE):
@@ -252,6 +269,7 @@ def main():
         base = args.base or 'origin/main'
         paths = ['project.godot'] if args.functional else gut_relevant_paths(base)
         chosen = select(paths, groups, args.include)
+        chosen['tool_tests'] = args.functional or tool_tests_needed(paths)
     if args.batch is not None:
         if len(args.category) != 1 or args.test or args.base or args.functional or args.include:
             parser.error('--batch requires exactly one --category and no other scope')
@@ -263,6 +281,7 @@ def main():
         with args.github_output.open('a') as output:
             output.write(f"run-gut={str(chosen['run_gut']).lower()}\n")
             output.write(f"matrix={json.dumps(chosen['matrix'])}\n")
+            output.write(f"tool-tests={str(chosen.get('tool_tests', False)).lower()}\n")
     print(json.dumps(chosen) if args.format == 'json' else '\n'.join(chosen['files']))
 
 

@@ -1,6 +1,8 @@
 class_name BattleRanged
 extends RefCounted
-## Direct fire uses saved group positions; no projectile or camera decides a hit.
+## Who shoots in a battle. In a formed field battle bows loose from the second line over their own
+## front, and guns fire flat through the lanes between two front blocks. Outside a line a shooter
+## strikes at `battle_ranged_reach_m` (BattleEngagement.reach_m).
 
 static func share(repo: DataRepository, state: GameState, code: String) -> int:
 	var row := Units.row(repo, code, state)
@@ -27,189 +29,42 @@ static func flat(repo: DataRepository, state: GameState, code: String) -> bool:
 	return false
 
 
-static func point(row: Dictionary) -> Vector2i:
-	return Vector2i(int(row["x_m"]), int(row["y_m"]))
+## Those of `ready` that can shoot from the second line at the foe's front today.
+static func shooting(repo: DataRepository, state: GameState, battle: Dictionary, ready: Array[String]) -> Array[String]:
+	return ready.filter(func(code: String) -> bool:
+		var cell := BattleLines.cell_of(battle, code)
+		return int(cell["line"]) == BattleCells.SECOND and BattleLines.is_shooter(repo, state, code) \
+			and not battle.get("reserves", {}).has(code) \
+			and (not flat(repo, state, code) or __lane_open(battle, BattleRules.side_of(battle, code), code)))
 
 
-static func touching(repo: DataRepository, battle: Dictionary, code: String, state: GameState) -> bool:
-	var side := BattleRules.side_of(battle, code)
-	if side == "":
+## Whether a flat shot has a way to the foe: no friend with a cell in the gun's file or beside it is
+## still walking to it.
+static func __lane_open(battle: Dictionary, side: String, gun: String) -> bool:
+	var file := int(BattleLines.cell_of(battle, gun)["file"])
+	return not (battle[side] as Array).any(func(code: String) -> bool:
+		var cell := BattleLines.cell_of(battle, code)
+		return not cell.is_empty() and absi(int(cell["file"]) - file) <= 1 and not BattleDeployment.formed(battle, code))
+
+
+## Whether `code`, a shooter, has a foe upon it who attacks hand to hand: it defends itself then,
+## whatever its order.
+static func defends(repo: DataRepository, state: GameState, battle: Dictionary, code: String) -> bool:
+	if not BattleLines.is_shooter(repo, state, code):
 		return false
-	var reach := int(repo.bal("battle_group_contact_m"))
-	var rows: Array = battle.get("groups", {}).get(code, [])
-	var own := BattleGroups.piece(repo, state, code)
-	for foe: String in battle["def" if side == "att" else "att"]:
-		var others: Array = battle.get("groups", {}).get(foe, [])
-		var theirs := BattleGroups.piece(repo, state, foe)
-		if own.ok and theirs.ok and BattleGroupGeometry.apart(rows, int(own.radius_m), others, int(theirs.radius_m), reach):
-			continue    # a unit far along the line: none of its rows is in reach of any of ours
-		for row: Dictionary in rows:
-			for other: Dictionary in others:
-				if int(row["count"]) > 0 and int(other["count"]) > 0 \
-						and BattleGroups.in_reach(repo, state, code, row, foe, other, reach):
-					return true
-	return false
+	var foes: Array = []
+	if String(battle.get("town", "")) != "":
+		foes = (battle["def" if BattleRules.side_of(battle, code) == "att" else "att"] as Array).filter(func(foe: String) -> bool:
+			return BattleCells.touch(repo, Units.at_m(repo, state, code), Units.at_m(repo, state, foe)))
+	elif battle.has("joined_day"):
+		foes = [BattleLines.opposite(battle, code)]
+	return foes.any(func(foe: String) -> bool:
+		return foe != "" and BattleEngagement.stands(repo, state, battle, foe) and not BattleLines.is_shooter(repo, state, foe) \
+			and BattleRounds.unit_action(repo, state, battle, foe)["kind"] == "attack")
 
 
-## Inclusive reach and cone edge; a friendly disc tangent to the open segment blocks.
-static func clear_shot(repo: DataRepository, from: Vector2i, to: Vector2i,
-		facing: Vector2i, friends: Array[Vector2i], radius_from := 0, radius_to := 0, discs: Array = []) -> bool:
-	var blockers: Array = discs.duplicate()
-	for at: Vector2i in friends:
-		blockers.append({"x_m": at.x, "y_m": at.y, "radius_m": int(repo.bal("battle_ranged_block_radius_m"))})
-	var checked := shot(repo, from, to, facing, radius_from, radius_to, blockers)
-	return checked.ok and checked.clear
-
-
-## `clear_shot` with its geometry errors kept apart from "no clear shot": `{ok, clear}`.
-static func shot(repo: DataRepository, from: Vector2i, to: Vector2i, facing: Vector2i,
-		radius_from: int, radius_to: int, blockers: Array) -> Dictionary:
-	var d := to - from
-	var reach := int(repo.bal("battle_ranged_reach_m"))
-	var close := int(repo.bal("battle_group_contact_m"))
-	var contact := BattleGroupGeometry.pair([from.x, from.y], radius_from, [to.x, to.y], radius_to, close)
-	var range_ := BattleGroupGeometry.pair([from.x, from.y], radius_from, [to.x, to.y], radius_to, reach)
-	if not contact.ok or not range_.ok: return {"ok": false, "clear": false}
-	if contact.in_reach or not range_.in_reach: return {"ok": true, "clear": false}
-	var forward := d.x * facing.x + d.y * facing.y
-	var cross := d.x * facing.y - d.y * facing.x
-	if forward <= 0 or absi(cross) * 1000 > forward * int(repo.bal("battle_ranged_cone_permille")):
-		return {"ok": true, "clear": false}
-	for blocker: Dictionary in blockers:
-		var hit := BattleGroupGeometry.segment_disc([from.x, from.y], [to.x, to.y],
-			[blocker.x_m, blocker.y_m], int(blocker.radius_m))
-		if not hit.ok: return {"ok": false, "clear": false}
-		if hit.blocked: return {"ok": true, "clear": false}
-	return {"ok": true, "clear": true}
-
-
-## Count each group once. An optional other field retains both sources' commands and terms.
-static func counts(repo: DataRepository, state: GameState, battle: Dictionary, code: String,
-		target := "", opposing_battle: Dictionary = {}, incoming_context := false, active_round := false) -> Dictionary:
-	var out := {"firing": 0, "melee": 0, "fit": 0}
-	var rows: Array = battle.get("groups", {}).get(code, [])
-	for row: Dictionary in rows:
-		out["fit"] += int(row["count"])
-	var side := BattleRules.side_of(battle, code)
-	if side == "" or rows.is_empty() or not Units.can_fight(repo, state, code) \
-			or bool(Units.record(state, code).get("captured", false)):
-		return out
-	if not Msg.is_blank(BattleDeployment.standing_off(repo, state, battle, code)):
-		return out   # out of the round: it neither shoots nor shoots back
-	var action := BattleRounds.unit_action(repo, state, battle, code)
-	var in_melee := touching(repo, battle, code, state)
-	if (action["kind"] == "retreat" and not (incoming_context and in_melee)) or (not in_melee and battle.get("reserves", {}).has(code) and action["task_id"] == ""):
-		return out
-	var task := BattleTaskSystem.current(state, code)
-	var designated := String(task.get("request", {}).get("target_unit", "")) if action["task_id"] != "" else ""
-	var opponents := battle if opposing_battle.is_empty() else opposing_battle.duplicate(true)
-	var friendly := side if opposing_battle.is_empty() else BattleContacts.side_for(state, opponents, code)
-	var other := "def" if friendly == "att" else "att"
-	var close := int(repo.bal("battle_group_contact_m"))
-	var sight := int(repo.bal("ai_sight_km" if ArmySystem.is_foe(state, code) else "player_sight_km") * 1000)
-	var axis := Vector2i((WarFront.facing_vector(int(battle.get("group_facing", {}).get(code, 0))) * 1000).round())
-	var friends: Array = []
-	for member: String in (battle[side] if flat(repo, state, code) else []):
-		for row: Dictionary in battle.get("groups", {}).get(member, []):
-			if int(row["count"]) > 0:
-				friends.append({"x_m": row.x_m, "y_m": row.y_m,
-					"radius_m": BattleGroups.piece(repo, state, member).get("radius_m", -1)})
-	if not opposing_battle.is_empty() and flat(repo, state, code):
-		for member: String in opponents[friendly]:
-			for row: Dictionary in opponents.get("groups", {}).get(member, []):
-				if int(row["count"]) > 0:
-					friends.append({"x_m": row.x_m, "y_m": row.y_m,
-					"radius_m": BattleGroups.piece(repo, state, member).get("radius_m", -1)})
-	for row: Dictionary in rows:
-		if int(row["count"]) <= 0:
-			continue
-		var from := point(row)
-		var blockers: Array = friends.duplicate()
-		blockers.erase({"x_m": from.x, "y_m": from.y, "radius_m": BattleGroups.piece(repo, state, code).get("radius_m", -1)})  # exclude this shooter, retaining any overlapping other group
-		var inside := true
-		var region := String(action.get("pursuit_region", ""))
-		if region != "":
-			var at := ArmyRoute.metres_to_pack(repo, from)
-			inside = MapManors.province_of(repo, MapEconomy.cell_at(repo, at), state) in region.split("|")
-		for foe: String in opponents[other]:
-			if target != "" and target != foe:
-				continue
-			var foe_attacks: bool = BattleRounds.unit_action(repo, state, opponents, foe)["kind"] == "attack"
-			var self_defence: bool = in_melee and foe_attacks
-			# Return fire: a holder shoots back at a same-field foe that attacks.
-			var returning: bool = not in_melee and foe_attacks and action["kind"] != "attack" and opposing_battle.is_empty()
-			if active_round and action["kind"] != "attack" and not self_defence and not returning:
-				continue # A remote attack cannot authorize this holding pair to hurt each other.
-			if not self_defence and not returning and (not inside or (designated != "" and designated != foe)):
-				continue
-			if not Units.can_fight(repo, state, foe) or bool(Units.record(state, foe).get("captured", false)) \
-					or not Msg.is_blank(BattleDeployment.standing_off(repo, state, opponents, foe)):
-				continue
-			var legal := BattleRules.legal_actions(repo, state, int(battle["id"]), side, code, foe)
-			if not opposing_battle.is_empty():
-				# Source-scoped parties can bind a target now fighting on another field.
-				if BattleRules.binds(opponents, "ceasefire", "protect", state.absolute_day(), [code], foe):
-					legal.erase("attack")
-				if BattleRules.binds(opponents, "safe_withdrawal", "protect", state.absolute_day(), [code], foe) \
-						or BattleRules.binds(opponents, "tactics", "restrained", state.absolute_day(), [code], foe):
-					legal.erase("pursue")
-			if not "attack" in legal:
-				continue
-			var withdrawing := BattleOrders.kind(opponents, other) == "retreat" or bool(Units.record(state, foe).get("battle_retreat", false))
-			if not opposing_battle.is_empty():
-				withdrawing = BattleRounds.unit_action(repo, state, opponents, foe)["kind"] == "retreat"
-			# combat_context already suppresses the bound opponent's power share once.
-			var protected_share := incoming_context and BattleRules.binds(battle,
-				"safe_withdrawal", "protect", state.absolute_day(), [foe], code)
-			if withdrawing and not "pursue" in legal and not protected_share:
-				continue
-			var visible := Units.at_m(repo, state, foe) - Units.at_m(repo, state, code)
-			if visible.length_squared() > sight * sight:
-				continue
-			var engaged := false
-			for enemy: Dictionary in opponents.get("groups", {}).get(foe, []):
-				if int(enemy["count"]) <= 0:
-					continue
-				var to := point(enemy)
-				if in_melee:
-					if row["role"] == "front" and BattleGroups.in_reach(repo, state, code, row, foe, enemy, close):
-						out["melee"] += int(row["count"])
-						engaged = true
-				elif (action["kind"] == "attack" or returning) and share(repo, state, code) > 0 and clear_shot(repo, from, to, axis, [],
-						int(BattleGroups.piece(repo, state, code).get("radius_m", -1)),
-						int(BattleGroups.piece(repo, state, foe).get("radius_m", -1)), blockers):
-					out["firing"] += int(row["count"])
-					engaged = true
-				if engaged:
-					break
-			if engaged:
-				break
-	return out
-
-
-static func active_permille(count: Dictionary) -> int:
-	@warning_ignore("integer_division")
-	return (int(count["firing"]) + int(count["melee"])) * 1000 / int(count["fit"]) if int(count["fit"]) > 0 else 0
-
-
-## Each equipment share contributes only where its actual personnel can reach.
-static func incoming_permille(repo: DataRepository, state: GameState, battle: Dictionary,
-		side: String, target := "", active_round := true) -> int:
-	# Arithmetic adapters/old records retain their context until production refreshes groups.
-	if not battle.has("groups"):
-		return 1000
-	var total := 0
-	var active := 0
-	for code: String in BattleRounds.participants(repo, state, battle, "def" if side == "att" else "att"):
-		var fit := ArmySystem.fit_count(repo, state, code)
-		var ranged := share(repo, state, code)
-		var actual := counts(repo, state, battle, code, target, {}, true, active_round)
-		var factor := active_permille(actual)
-		@warning_ignore("integer_division")
-		var melee := int(actual.melee) * 1000 / int(actual.fit) if int(actual.fit) > 0 else 0
-		total += fit
-		@warning_ignore("integer_division")
-		active += fit * ((1000 - ranged) * melee / 1000 + ranged * factor / 1000)
-	@warning_ignore("integer_division")
-	return active / total if total > 0 else 1000
-
+## Whether `code` looses its shots today: a shooter in a fight that nobody has at close quarters.
+static func fires(repo: DataRepository, state: GameState, battle: Dictionary, code: String) -> bool:
+	return BattleLines.is_shooter(repo, state, code) and not defends(repo, state, battle, code) \
+		and not BattleEngagement.leaving(state, battle, code) \
+		and not BattleEngagement.pair_of(BattleEngagement.pairs(repo, state, battle), code).is_empty()

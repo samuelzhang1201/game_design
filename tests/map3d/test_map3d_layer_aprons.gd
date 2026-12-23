@@ -57,9 +57,10 @@ func test_an_apron_is_lifted_in_px_and_lies_on_the_sea_without_a_terrain() -> vo
 	_aprons.show_burgs([_village], {_village: [_cottage(30.0)]}, {"cottage_a": BOX})
 	var node := _aprons.node_of(_village)
 	assert_not_null(node)
-	# the cottage at x 30: 7.5 m of house and 2.5 m of margin either side
-	assert_almost_eq(node.custom_aabb.position.x, 20.0, 0.001)
-	assert_almost_eq(node.custom_aabb.size.x, 20.0, 0.001)
+	# the cottage at x 30: 7.5 m of house and the table's margin either side
+	var half := 7.5 + float(_repo.map3d_aprons["dirt"]["margin_m"])
+	assert_almost_eq(node.custom_aabb.position.x, 30.0 - half, 0.001)
+	assert_almost_eq(node.custom_aabb.size.x, 2.0 * half, 0.001)
 	var mat := node.material_override as ShaderMaterial
 	assert_almost_eq(float(mat.get_shader_parameter("lift_px")),
 		float(_repo.map3d_aprons["dirt"]["lift_px"]) * _ctx.cam.viewport_px_scale(), 0.0001)

@@ -11,6 +11,7 @@ const SuiteData := preload("res://tests/suite_data.gd")
 ##   realm (the most tax a month) and that province's house holds it; the
 ##   realm's outline takes it in.
 ## - Across the border, a manor that touches nothing of the realm: refused.
+## - In the wildlands, where no house holds a manor: refused.
 
 var data: DataRepository
 var sys: ActionSystem
@@ -245,3 +246,15 @@ func test_a_manor_that_leaves_control_unchanged_is_bought_as_before() -> void:
 	assert_eq(MapManors.controller_of(data, s, c["province"]), family)
 	_set_regard(family, -50)
 	assert_ne(_buy_refusal(c["cell"]), "order.refused.house_keeps_province", "all but one of the house's manors leaves it control")
+
+
+## A manor in the wildlands has no province and no house to sell it: refused
+## even where it touches the realm, so it never joins the realm for 0 gold.
+func test_a_manor_nobody_holds_is_not_for_sale() -> void:
+	var beside := -1
+	for cell: int in data.manors:
+		if MapManors.owner_of(data, s, cell) == "" and MapManors.annex_target(data, s, cell) != "":
+			beside = cell
+	assert_gt(beside, -1, "the pack has one beside the realm")
+	s.metrics["treasury"] = 1000000.0
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_BUY", {"manor": beside}), s)), "order.refused.manor_unheld")

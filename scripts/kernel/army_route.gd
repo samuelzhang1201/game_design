@@ -286,6 +286,18 @@ static func aim_entry(repo: DataRepository, entry: Dictionary, to: Vector2i, nav
 		entry["route_m"] = MarchRoute.to_pairs(route)
 
 
+## Lay the road of a column on the march again from where it stands now, through the waypoints still
+## ahead to the destination it has: its order, and the front parked for its arrival, stay.
+static func resume_road(repo: DataRepository, state: GameState, code: String) -> void:
+	var entry := Units.record(state, code)
+	var waypoints := MarchRoute.from_pairs(entry.get("waypoints_m", []))
+	var route := route_m_of(repo, Vector2i(int(entry["x_m"]), int(entry["y_m"])), waypoints,
+		Vector2i(int(entry["dest_x_m"]), int(entry["dest_y_m"])), is_naval(repo, state, code))
+	entry.erase("route_m")
+	if not waypoints.is_empty() or route.size() > 1:
+		entry["route_m"] = MarchRoute.to_pairs(route)
+
+
 ## True for a fleet.
 static func is_naval(repo: DataRepository, state: GameState, code: String) -> bool:
 	return String(Units.row(repo, code, state).get("is_naval", "0")) == "1"

@@ -23,7 +23,7 @@ older layout.
 Shared by several arms:
 
 - `soldier_arp/`: the pivot solve and pivot mapping every foot arm's turn clips use
-  (`pivot.py`, `pivot_mapping.py`, `test_pivot_mapping.py`). The ARP knight it was written for
+  (`pivot.py`, `pivot_mapping.py`). The ARP knight it was written for
   is no longer in the game.
 - `archer_arp/`: `pivot_import.gd` (the post-import script every unit `.glb.import` names) and
   `march_transplant.py`.

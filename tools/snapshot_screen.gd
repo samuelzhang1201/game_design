@@ -181,9 +181,9 @@ var _zoom3d := -1.0
 var _yaw3d: float = 0.0
 ## --at3d x,y (with --zoom3d) frames that pack pixel instead of the capital.
 var _at3d := Vector2(-1, -1)
-## --day-share F holds the clock at F of the day (0..1), so a shot shows the
-## sun where it stands then: 0.25 noon in the south, 0.75 the north's dusk.
-var _day_share := -1.0
+## --hour H holds the 3D map's own time of day (0..24, Map3DDaylight): 12 noon, 19 the
+## low sun, 0 midnight.
+var _hour := -1.0
 ## --weather KIND (with --screen root) lays that weather over every province on
 ## the 3D map — the look only, the kernel's
 ## weather is untouched.
@@ -518,8 +518,8 @@ func _ready() -> void:
 			_hover3d = Vector2(float(hparts[0]), float(hparts[1]))
 		elif args[i] == "--weather":
 			_weather = args[i + 1]
-		elif args[i] == "--day-share":
-			_day_share = float(args[i + 1])
+		elif args[i] == "--hour":
+			_hour = float(args[i + 1])
 		elif args[i] == "--at3d":
 			var aparts := args[i + 1].split(",")
 			_at3d = Vector2(float(aparts[0]), float(aparts[1]))
@@ -1170,8 +1170,8 @@ func _process(_delta: float) -> void:
 			_real_move(seal, seal.mini_centres()[_council_click])
 		else:
 			_real_click(seal, seal.mini_centres()[_council_click])
-	if _day_share >= 0.0:
-		session.clock.set_day_progress(_day_share)
+	if _hour >= 0.0:
+		Map3DDaylight.set_hour(_hour)
 	# GameRoot boots into the menu; step it into the court so the shot shows
 	# the gameplay chrome (top bar, bottom tabs, ticker) around a real screen.
 	if _lang != "" and _frames == 4:   # after the game's settings have set theirs
@@ -2446,7 +2446,7 @@ func _frozen_capture() -> void:
 
 
 ## Checks the instantiated nodes against permitted source facts, never hidden rows.
-## `pieces` ({code: its drawn piece}): each figure stands where Map3DBattleGroups.stand_xz draws its saved point.
+## `pieces` ({code: its drawn piece}): each figure stands where Map3DBattleGroups.stand_xz draws its row's point.
 func battle_capture_check(ctx: Map3DContext, measured: Dictionary, loaded_hash: String, final_hash: String, pieces := {}) -> Dictionary:
 	if loaded_hash != final_hash:
 		return {"error": "loaded state changed during capture"}
@@ -2496,8 +2496,6 @@ func battle_capture_source(ctx: Map3DContext) -> Dictionary:
 	for reg: Dictionary in ctx.game.regiments():
 		var code := String(reg["regiment_code"])
 		var sampled := Map3DBattleGroups.sample(ctx, ctx.game, code)
-		if sampled["mode"] == "invalid":
-			return {"error": code + ": " + String(sampled["error"])}
 		if sampled["mode"] == "groups":
 			source[code] = {"rows": sampled["rows"], "facing_deg": sampled["facing_deg"]}
 			count += sampled["rows"].size()

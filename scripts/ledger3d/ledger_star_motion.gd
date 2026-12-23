@@ -124,10 +124,26 @@ static func pack(ids: Array[String], laid: Dictionary, cols: PackedColorArray, c
 		var u: Color = custom[ids[k]]
 		var o := k * STRIDE
 		var b := t.basis
-		var row := [b.x.x, b.y.x, b.z.x, t.origin.x, b.x.y, b.y.y, b.z.y, t.origin.y,
-			b.x.z, b.y.z, b.z.z, t.origin.z, c.r, c.g, c.b, c.a, u.r, u.g, u.b, u.a]
-		for j in STRIDE:
-			buf[o + j] = row[j]
+		buf[o] = b.x.x
+		buf[o + 1] = b.y.x
+		buf[o + 2] = b.z.x
+		buf[o + 3] = t.origin.x
+		buf[o + 4] = b.x.y
+		buf[o + 5] = b.y.y
+		buf[o + 6] = b.z.y
+		buf[o + 7] = t.origin.y
+		buf[o + 8] = b.x.z
+		buf[o + 9] = b.y.z
+		buf[o + 10] = b.z.z
+		buf[o + 11] = t.origin.z
+		buf[o + 12] = c.r
+		buf[o + 13] = c.g
+		buf[o + 14] = c.b
+		buf[o + 15] = c.a
+		buf[o + 16] = u.r
+		buf[o + 17] = u.g
+		buf[o + 18] = u.b
+		buf[o + 19] = u.a
 	return buf
 
 

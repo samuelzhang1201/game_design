@@ -1,19 +1,16 @@
 extends GutTest
+## A shooter on the attack in one battle who has a foe of another within its bows' range joins the
+## two battles, when the terms and laws of both let it strike him. Hand-computed: from centre to
+## centre a bow reaches 3400 m (battle_cell_m 3000, battle_ranged_reach_m 400), a touch 3100 m.
 const SuiteData := preload("res://tests/suite_data.gd")
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 const BattleScenario := preload("res://tests/fixtures/battle_scenario.gd")
 
-# One 40-person group per unit. p1 faces its distant opponent eastwards;
-# f2 is 300 m east: 100^2 < 300^2 <= 400^2, unobstructed and inside the cone.
-func _fixture(gap := 300) -> Dictionary:
+
+## Battle 1: foe f1 attacks the crown's archers p1, who shoot back; battle 2: crown p2 attacks foe f2.
+## All in one row, f1 - p1 - f2 - p2, each pair in its own cells and `gap` between p1 and f2.
+func _fixture(gap := 3300) -> Dictionary:
 	var repo := SuiteData.open_country(SuiteData.repo())
-	# Synthetic20m discs:20+20+60 edge metres keep the100m contact-centre fixture.
-	for row: Dictionary in repo.unit_footprints.values():
-		row.radius_m = 20
-		row.pitch_m = 80
-	repo.balance.battle_group_contact_m = 60
-	# 20+20+360 keeps the400m firing boundary and physical20m blocker tangency.
-	repo.balance.battle_ranged_reach_m = 360
 	var state := SuiteData.campaign(repo, 9447)
 	var mine := state.regiments.keys()
 	mine.sort()
@@ -23,8 +20,8 @@ func _fixture(gap := 300) -> Dictionary:
 	var p2 := String(mine[1])
 	var f1 := String(foes[0])
 	var f2 := String(foes[1])
-	var positions := {p1: Vector2i(1000, 1000), f1: Vector2i(5000, 1000),
-		p2: Vector2i(5000, 5000), f2: Vector2i(1000 + gap, 1000)}
+	var positions := {p1: Vector2i(4000, 1000), f1: Vector2i(900, 1000),
+		f2: Vector2i(4000 + gap, 1000), p2: Vector2i(7100 + gap, 1000)}
 	for code: String in positions:
 		for arm: String in repo.world_table("military", "unit_types"):
 			state.army_roster[code][arm] = "0"
@@ -46,9 +43,10 @@ func _fixture(gap := 300) -> Dictionary:
 	for battle: Dictionary in state.battles:
 		BattleFormation.ensure(battle)
 		BattleRules.freeze(repo, state, battle)
+		BattleDeployment.choose_ground(repo, state, battle)
 		battle["deployed_day"] = state.absolute_day()
-		BattleGroups.refresh(repo, state, battle)
 	return {"repo": repo, "state": state, "a": a, "b": b, "p1": p1, "p2": p2, "f1": f1, "f2": f2}
+
 
 func test_prepare_day_merges_real_cross_battle_fire_without_moving_units() -> void:
 	var f := _fixture()
@@ -62,27 +60,23 @@ func test_prepare_day_merges_real_cross_battle_fire_without_moving_units() -> vo
 	for code: String in positions:
 		assert_eq(Units.at_m(f.repo, f.state, code), positions[code])
 
-func test_range_alone_and_non_ranged_units_do_not_merge() -> void:
-	var far := _fixture(401)
+
+func test_units_out_of_range_and_non_ranged_units_do_not_merge() -> void:
+	var near := _fixture(3400)
+	assert_eq(BattleMerge.day(near.repo, near.state).size(), 1, "the reach is inclusive")
+	var far := _fixture(3401)
 	assert_eq(BattleMerge.day(far.repo, far.state), [])
 	var melee := _fixture()
 	melee.state.army_roster[melee.p1].archers = "0"
 	melee.state.army_roster[melee.p1].infantry = "40"
 	assert_eq(BattleMerge.day(melee.repo, melee.state), [])
 
+
 func test_retreating_shooter_does_not_merge() -> void:
 	var f := _fixture()
 	f.a.actions.def.kind = "retreat"
 	assert_eq(BattleMerge.day(f.repo, f.state), [])
 
-func test_cross_battle_friendly_group_obstructs_fire() -> void:
-	var f := _fixture()
-	f.state.army_roster[f.p1].archers = "0"
-	f.state.army_roster[f.p1].artillery = "40"  # a cannon's flat shot; arrows arc over friends
-	BattleGroups.translate(f.repo, f.state, f.b, f.p2,
-		Vector2i(1150, 1020) - Units.at_m(f.repo, f.state, f.p2))
-	BattleGroups.refresh(f.repo, f.state, f.b)
-	assert_eq(BattleMerge.day(f.repo, f.state), [], "20 m tangency blocks the 300 m segment")
 
 func test_json_and_retry_preserve_once_only_daily_receipt() -> void:
 	var f := _fixture()
@@ -100,11 +94,13 @@ func test_json_and_retry_preserve_once_only_daily_receipt() -> void:
 	assert_eq(JSON.stringify(GameState.cohorts_to_dict(loaded.military_cohorts)).sha256_text(), personnel)
 	assert_eq(int(loaded.regiments[f.p1].supplies), supplies)
 
+
 func test_incompatible_enemy_relations_do_not_merge() -> void:
 	var f := _fixture()
 	# A host with crown allegiance cannot be folded into the raider side.
 	f.state.army_roster[f.f2].kingdom_code = f.repo.resolve_realm("player_realm")
 	assert_eq(BattleMerge.day(f.repo, f.state), [])
+
 
 func test_source_terms_protect_actual_cross_battle_target() -> void:
 	for source: String in ["a", "b"]:
@@ -113,21 +109,13 @@ func test_source_terms_protect_actual_cross_battle_target() -> void:
 		f[source].parley.agreed = {"ceasefire": {"policy": "protect"}}
 		assert_eq(BattleMerge.day(f.repo, f.state), [], "Protection follows parties in either source")
 
-func test_read_only_rejected_probe_and_wrong_facing() -> void:
-	var f := _fixture()
-	f.a.group_facing[f.p1] = 180
+
+func test_a_refused_merge_writes_nothing() -> void:
+	var f := _fixture(3401)
 	var before := JSON.stringify(f.state.to_dict())
 	assert_false(BattleMerge.mergeable(f.repo, f.state, f.a, f.b))
 	assert_eq(JSON.stringify(f.state.to_dict()), before)
 
-func test_cross_field_counts_use_actual_firing_personnel() -> void:
-	var f := _fixture()
-	var before := JSON.stringify(f.state.to_dict()).sha256_text()
-	assert_eq(BattleRanged.counts(f.repo, f.state, f.a, f.p1, f.f2, f.b),
-		{"firing": 40, "melee": 0, "fit": 40})
-	assert_eq(JSON.stringify(f.state.to_dict()).sha256_text(), before)
-	assert_eq(BattleRanged.counts(f.repo, f.state, f.a, f.p1).firing, 0,
-		"The original field's opponent is 4000 m away")
 
 func test_received_designated_task_cannot_authorize_other_field() -> void:
 	var f := _fixture()
@@ -136,6 +124,7 @@ func test_received_designated_task_cannot_authorize_other_field() -> void:
 	assert_eq(BattleTaskSystem.issue_task(f.repo, f.state, request).status, "pending")
 	assert_eq(BattleTaskSystem.deliver_task(f.repo, f.state, "merge-designated").status, "received")
 	assert_eq(BattleMerge.day(f.repo, f.state), [])
+
 
 func test_protected_withdrawal_reserve_and_captured_cannot_trigger_fire() -> void:
 	var f := _fixture()
@@ -150,6 +139,7 @@ func test_protected_withdrawal_reserve_and_captured_cannot_trigger_fire() -> voi
 	captured.state.foes[captured.f2]["captured"] = true
 	assert_eq(BattleMerge.day(captured.repo, captured.state), [])
 
+
 func test_json_before_merge_and_reversed_battle_order_choose_same_survivor() -> void:
 	var f := _fixture()
 	var loaded := BattleScenario.roundtrip(f.state)
@@ -157,6 +147,7 @@ func test_json_before_merge_and_reversed_battle_order_choose_same_survivor() -> 
 	assert_eq(BattleMerge.day(f.repo, f.state), BattleMerge.day(f.repo, loaded))
 	assert_eq(loaded.battle_aliases, f.state.battle_aliases)
 	assert_eq(loaded.battles, f.state.battles)
+
 
 func test_actual_merged_round_settles_once_through_either_alias() -> void:
 	var f := _fixture()
@@ -178,11 +169,18 @@ func test_actual_merged_round_settles_once_through_either_alias() -> void:
 	assert_eq(f.state.unit_tasks, tasks)
 	assert_eq(int(f.state.metrics.treasury), gold)
 	assert_eq(int(f.state.regiments[f.p1].supplies), supplies)
-	assert_eq(BattleSystem.step_battle(f.repo, f.state, 2).status, "complete")
-	assert_gt(Personnel.count(f.state, f.f2, "dead"), 0, "Cross-field fire reaches actual personnel settlement")
+	# The absorbed walk to their new cells first; the merged lines then fight as one.
+	for i: int in 4:
+		if Personnel.count(f.state, f.f2, "dead") > 0:
+			break
+		f.state.day += 1
+		BattleContacts.prepare_day(f.repo, f.state)
+		assert_eq(BattleSystem.step_battle(f.repo, f.state, 2).status, "complete")
+	assert_gt(Personnel.count(f.state, f.f2, "dead"), 0, "the merged battle's round reaches actual personnel settlement")
 	var after := JSON.stringify(f.state.to_dict()).sha256_text()
 	BattleSystem.step_battle(f.repo, f.state, 1)
 	assert_eq(JSON.stringify(f.state.to_dict()).sha256_text(), after)
+
 
 func test_target_source_restrained_agreement_bars_cross_field_pursuit() -> void:
 	var f := _fixture()
@@ -190,6 +188,7 @@ func test_target_source_restrained_agreement_bars_cross_field_pursuit() -> void:
 	f.b.parley.agreed = {"tactics": {"policy": "restrained"}}
 	f.b.actions["def"] = {"kind": "retreat"}
 	assert_eq(BattleMerge.day(f.repo, f.state), [])
+
 
 func test_target_source_protects_routed_unit_with_hold_side_order() -> void:
 	var f := _fixture()

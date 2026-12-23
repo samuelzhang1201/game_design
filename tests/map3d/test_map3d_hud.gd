@@ -77,3 +77,26 @@ func test_the_huds_getters_are_its_pieces() -> void:
 ## The kept world (Map3DWorldCache) must not leak into the next file.
 func after_all() -> void:
 	Map3DWorldCache.clear()
+
+
+## The map stands open under the pause menu while the language changes: the legend, its tab and
+## its rows, follows.
+func test_the_legend_follows_a_change_of_language() -> void:
+	var was := TranslationServer.get_locale()
+	TranslationServer.set_locale("en")
+	var hud := _hud_view().get_node("Hud") as Map3DHud
+	var tab := hud.get_node("LegendTab") as Button
+	assert_eq(tab.text, "Legend")
+	hud.apply_military_mode(true, true, true)
+	tab.button_pressed = true
+	await wait_process_frames(3)
+	DrawText.heard.clear()
+	DrawText.listening = true
+	TranslationServer.set_locale("zh")
+	await wait_process_frames(3)
+	assert_eq(tab.text, "图例")
+	assert_has(DrawText.heard, "我方部队")
+	assert_does_not_have(DrawText.heard, "Own unit")
+	DrawText.listening = false
+	DrawText.heard.clear()
+	TranslationServer.set_locale(was)
