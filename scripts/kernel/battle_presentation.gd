@@ -425,7 +425,8 @@ static func prisoner_view(repo: DataRepository, state: GameState, realm: String)
 				known[id].named = known[id].named.filter(func(row: Dictionary) -> bool: return row.id != person)
 	for row: Dictionary in custody_observations(repo, state, realm):
 		var observing := String(row.holder_code) if String(row.holder_code) != "" else String(row.captor_code)
-		if not local_unit(repo, state, observing): continue
+		# A captor gone from the roster, a militia sent home, is never near the king again: its town tells.
+		if not Units.row(repo, observing, state).is_empty() and not local_unit(repo, state, observing): continue
 		row.current_verified = true
 		known[row.id] = row
 	var batches: Array = []

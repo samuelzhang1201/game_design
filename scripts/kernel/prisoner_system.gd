@@ -354,6 +354,19 @@ static func settle_unguarded(repo: DataRepository, state: GameState) -> Dictiona
 			return result
 	return {"status": "applied"}
 
+## The unit of `codes` nearest to `holder` (ties in code order), which takes over its prisoners: as
+## holder_defeated's `controllers`, [] for none.
+static func nearest(repo: DataRepository, state: GameState, holder: String, codes: Array) -> Array[String]:
+	var origin := Units.at_m(repo, state, holder)
+	var out: Array[String] = []
+	var best := 0
+	for code: String in codes:
+		var far := origin.distance_squared_to(Units.at_m(repo, state, code))
+		if out.is_empty() or far < best or (far == best and code < out[0]):
+			out = [code]
+			best = far
+	return out
+
 static func live_holder(repo: DataRepository, state: GameState, code: String) -> bool:
 	var unit := Units.row(repo, code, state)
 	return not unit.is_empty() and String(unit.get("is_naval", "0")) != "1" \
