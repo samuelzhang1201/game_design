@@ -118,11 +118,11 @@ static func load_map(repo: DataRepository, id: String) -> bool:
 					"good": String(r["good_code"]), "units": float(r["units"]), "price": float(r["price"])})):
 		return false
 	if not repo.load_if_present(dir + "/military/raid_hosts.csv",
-			["host_code", "regiments", "appear_day", "role", "start_x", "start_y"],
+			["host_code", "regiments", "camp_day", "appear_day", "role", "start_x", "start_y"],
 			func(r: Dictionary) -> void:
 				repo.raid_hosts.append({"host_code": String(r["host_code"]),
 					"regiments": Array(String(r["regiments"]).split("|", false)),
-					"appear_day": int(r["appear_day"]), "role": String(r["role"]),
+					"camp_day": int(r["camp_day"]), "appear_day": int(r["appear_day"]), "role": String(r["role"]),
 					"start_x": int(float(r["start_x"])), "start_y": int(float(r["start_y"])),
 					"stays_if_flag": String(r.get("stays_if_flag", ""))})):
 		return false

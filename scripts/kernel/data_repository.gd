@@ -211,7 +211,7 @@ var siege_tactics: Dictionary = {}
 ## raw share of a town's food an entry of it carries.
 var siege_entries: Dictionary = {}
 ## The pack's military/raid_hosts.csv in file order: [{host_code,
-## regiments (Array of regiment codes), appear_day, role, start_x, start_y,
+## regiments (Array of regiment codes), camp_day, appear_day, role, start_x, start_y,
 ## stays_if_flag (optional column, "" when absent)}].
 ## Cleared by MapPackLoader.load_map.
 var raid_hosts: Array[Dictionary] = []
@@ -378,7 +378,7 @@ var faction_leverage: Array[Dictionary] = []
 var faction_beats: Array[Dictionary] = []
 var world_rules: Dictionary = {}
 var claim_types: Dictionary = {}
-## event_id -> scene prose from RANDOM_EVENTS.md (see StorySource), with
+## event_id -> scene prose from game_story/RANDOM_EVENTS.md (see StorySource), with
 ## {player_realm}-style tokens filled from the loaded pack. Read this one.
 var event_scenes: Dictionary = {}
 ## event_id -> the title from its heading in the story document, shown on the
@@ -711,7 +711,7 @@ func resolve_realm_slots() -> void:
 			event_choices, chapter_events, chapter_event_choices, battle_event_choices]:
 		for r: Dictionary in rows:
 			_fill_row_realms(r)
-	# RANDOM_EVENTS.md scenes are loaded before any map is, so they are filled
+	# game_story/RANDOM_EVENTS.md scenes are loaded before any map is, so they are filled
 	# here rather than at parse time — and from the authored copy, so swapping
 	# packs mid-session re-fills rather than compounding.
 	for id: String in event_scenes_authored:

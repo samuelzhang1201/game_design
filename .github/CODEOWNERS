@@ -1,7 +1,7 @@
-# Changes to how work is checked or merged need Tommy's approval (cicd_procedure.md, "Human review"; the ruleset on main enforces it).
+# Changes to how work is checked or merged need Tommy's approval (docs/architecture/CICD_PROCEDURE.md, "Human review"; the ruleset on main enforces it).
 /.github/              @Tommy-Zhang3759
 /tools/check_*.py      @Tommy-Zhang3759
 /tools/select_gut_tests.py @Tommy-Zhang3759
 /run_tests.sh          @Tommy-Zhang3759
-/cicd_procedure.md     @Tommy-Zhang3759
+/docs/architecture/CICD_PROCEDURE.md @Tommy-Zhang3759
 /docs/architecture/CI.md @Tommy-Zhang3759

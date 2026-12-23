@@ -1,17 +1,14 @@
-# Piers and harbour ships from Tripo 3D
+# Cliff harbours from Tripo 3D
 
-The timber `pier`, the capital's cliff harbour `pier_cliff`, the small cliff landing
-`pier_stair` (2026-10-05) and the four moored ships
-(`fishing_boat`, `cog`, `longship`, `carrack`) are Tripo 3D generations (我已经在
-tripo_inbox 中放入tripo 3d生成的3d模型，请操作blender修改并应用到游戏中去), replacing the
-hand-built kit modules that `blender_houses/` once made (ruled too plain,
-2026-10-01). Generated on a **paid** plan only (Tripo terms §5.2.2).
+The capital's cliff harbour `pier_cliff` and the small cliff landing `pier_stair` are Tripo 3D
+generations. The timber `pier` is built by `tools/map3d/piers/` and the four moored ships by
+`tools/map3d/ships/`. Generated on a **paid** plan only (Tripo terms §5.2.2).
 
 ## Sources
 
 | step | where |
 | --- | --- |
-| reference picture | `tools/map3d/gen_house_refs.py` (`--set ships` for the ships), picks of 2026-10-02 |
+| reference picture | `tools/map3d/gen_house_refs.py`, picks of 2026-10-02 |
 | Tripo generation | by hand, from the `REF_*.png` in `assets/3D/model_wip/tripo_inbox/<category>/<object>/` |
 | GLB | moved to `assets/3D/model_wip/tripo_inbox/<category>/<type>/tripo/<type>_tripo.glb` (git-ignored, ~100k triangles) |
 
@@ -41,15 +38,11 @@ A new type's `.glb.import` needs `meshes/force_disable_compression=true` and its
 
 ## What it does, and the traps that shaped it
 
-* **z = 0 is where the runtime seats it.** A pier's DECK (`map3d_pier_deck_m` over the sea); a ship's WATERLINE (read off
-  the side views: fishing boat 0.8 m over the keel, cog 2.5, longship 1.8, carrack 5.0).
-* **Piers and ships** are one untinted surface.
-* **Open sheets take no voxel shell.** The longship's and carrack's hulls and the cliff
-  harbour's rock are open: a voxel remesh came back as scattered spars and sail corners.
-  They are welded, filled and collapsed like the palaces (`tripo_houses` `SHEETS`), then
-  `_scrub` deletes the faces the census calls flipped whichever way they turn (crossed
-  sails) and pinches what that opens. The carrack needs 10k triangles: at 5k its sails
-  crumpled like paper.
+* **z = 0 is where the runtime seats it.** A pier's DECK (`map3d_pier_deck_m` over the sea).
+* **A pier** is one untinted surface.
+* **Open sheets take no voxel shell.** The cliff harbour's rock is open: it is welded, filled and
+  collapsed like the palaces (`tripo_houses` `SHEETS`), then `_scrub` deletes the faces the census
+  calls flipped whichever way they turn and pinches what that opens.
 * **The cliff harbour keeps its rock** (2026-10-04): cut away, the zigzag stair and
   the walls built onto it would hang in the air or sink into a real cliff they do not
   match. Its rock is turned to the land (-X) and its quay out to sea (+X); z0 9.5, not the
@@ -61,7 +54,4 @@ A new type's `.glb.import` needs `meshes/force_disable_compression=true` and its
   jetty at -X, so yaw 180; its deck is 7.2 m over the fitted bottom. It is for a town on a
   cliff top; its gate box is `bake_houses._HEADS["pier_stair"]`, its berths either side of
   the jetty in `_BERTHS`.
-* **A ship rocks** in `house_surface.gdshader` (`bob_on` and the roll / pitch / heave /
-  period set per ship in its scene), its phase hashed from where it is moored.
-
 * **Gate passage**: the gate job's `passage` profile is cut through the high and low meshes after closure and before baking. The exact boolean keeps the arch interior closed and bakes its stone colour into the atlas. Run the mesh census after rebuilding; the exported gate must retain a clear through opening.

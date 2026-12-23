@@ -296,6 +296,13 @@ static func acting(state: GameState, id: String, unit: String) -> Dictionary:
 	return {} if snap.is_empty() or bool(snap["cancel"]) else snap
 
 
+## Whether a revision of any task, a recall included, reached `unit` on `day` or later.
+static func reached_since(state: GameState, unit: String, day: int) -> bool:
+	return state.army_tasks.values().any(func(task: Dictionary) -> bool:
+		var u: Dictionary = (task["units"] as Dictionary).get(unit, {})
+		return int(u.get("received_revision", 0)) > 0 and int(u["received_day"]) >= day)
+
+
 ## The unit leaves every task it still holds (its house sent it home): it is
 ## cancelled there with `reason` and `released`, acts on none of them, takes
 ## no revision still riding to it, and stops travelling. The task goes on for

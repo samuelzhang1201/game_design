@@ -70,10 +70,11 @@ static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 		return null
 	ArmySystem.ensure(data, s)
 	HouseLevies.ensure(data, s)
-	# The raid hosts stand at their assembly points until their day:
-	# foes, not regiments.
+	# The raid hosts whose camp_day has come stand at their assembly points:
+	# foes, not regiments. The others come to theirs on it (EnemyAi.step_day).
 	for host: Dictionary in data.raid_hosts:
-		EnemyAi.spawn(data, s, host)
+		if int(host["camp_day"]) <= s.absolute_day():
+			EnemyAi.spawn(data, s, host)
 	# The pools as each town holds them.
 	TownStores.seed_from_pools(data, s)
 	# The laws start as the metrics and the pack's economy row left them.

@@ -38,7 +38,7 @@ flowchart TB
 | 层 | 是什么 | 在哪 | 谁写 | 改了要做什么 |
 | --- | --- | --- | --- | --- |
 | L0 上游原料 | Azgaar 地图 JSON、提示词库、生成的原图、Tripo 原始模型、裁决 | `assets/maps/model_wip/<id>/*Full*.json`、`docs/references/`、`assets/3D/model_wip/`、`assets/2D/model_wip/`、`assets/maps/model_wip/`（git 忽略） | 人和外部工具 | 重新导入或重新安装 |
-| L1 定义层 | 规则和内容：所有数值、表、地图包、故事文本、美术 | `data/`、`data/maps/<id>/`、`assets/`、`RANDOM_EVENTS.md`、`game_story/` | 人、导入器、安装脚本、构建脚本 | 多数只要重启游戏；3D 外观相关的要重建世界（§6） |
+| L1 定义层 | 规则和内容：所有数值、表、地图包、故事文本、美术 | `data/`、`data/maps/<id>/`、`assets/`、`game_story/` | 人、导入器、安装脚本、构建脚本 | 多数只要重启游戏；3D 外观相关的要重建世界（§6） |
 | L2 状态层 | 一局游戏此刻的样子 | `GameState`（`scripts/kernel/game_state.gd`）、`Character` | 只有内核（`Kernel` 经 `ActionSystem` / `TickEngine` / `WorldLedger`） | 新字段要进 `to_dict` / `from_dict` |
 | L3 派生层 | 由 L1 + L2 算出来、可丢弃的结果 | `RealmEconomy` 缓存、`Intel`、`Ledger.galaxy`、`MapOwnership` 的边界线、3D 图层 | 内核和视图 | 不用管，输入变了自动重算 |
 | L4 输出 | 玩家看到的和存下来的 | 界面、3D 地图、新闻条、信件、存档 JSON、`TickReport` | 界面层（只读状态） | — |
@@ -103,7 +103,7 @@ erDiagram
 | `geography/` | `cells`（4,833）、`vertices`（9,892）、`biomes`（13）、`coasts`、`rivers`（180）、`routes`（557）、`markers` | 地形本身。格子就是地面，没有渲染图 |
 | `political/` | `kingdoms`（7）、`provinces`（203）、`burgs`（684）、`manors`（3,500）、`borders`、`province_borders`（212）、`diplomacy`、`campaigns` | 开局的政治格局。**开局**归属，之后的变化在状态层 |
 | `economy/` | `provinces`（人口）、`burgs`、`goods`（71）、`production`（5,061）、`markets`（27）、`market_goods`（1,917）、`deals`（10,815）、`kingdoms` | 人口、城镇产出、市场、贸易流 |
-| `military/` | `kingdoms`、`regiments`（82）、`unit_types`、`raid_hosts`（3，手工维护） | 开局兵力；`raid_hosts` 是入侵的两波大军（`appear_day`、`role`，以及 `stays_if_flag`：出发那天若该故事旗已立，这支大军永远留在集结地，`ForeignCourts.keeps_home`） |
+| `military/` | `kingdoms`、`regiments`（82）、`unit_types`、`raid_hosts`（3，手工维护） | 开局兵力；`raid_hosts` 是入侵的两波大军（`camp_day`：各团离开驻地、到集结地扎营的那天；`appear_day`、`role`，以及 `stays_if_flag`：出发那天若该故事旗已立，这支大军永远留在集结地，`ForeignCourts.keeps_home`） |
 | `society/` | `cultures`、`religions`、`zones` | 文化、宗教、区域 |
 
 配套的数据位图在 `assets/maps/<id>/`：`world_province_index.png`、`world_cell_index.png`（点击命中测试，导入器生成）以及 `world_relief.png`、`world_biome_weights_*.png`、`world_sea_distance.png`（烘焙生成）。它们是**数据**，必须无损导入，测试会拦。

@@ -1,7 +1,7 @@
 # Chinese glossary
 
 The Chinese word for each term of the game. It serves `locale/zh.po` and the prose under
-`locale/zh/`, so that a term reads the same on a card, in a letter and in a story scene.
+`game_story/zh/`, so that a term reads the same on a card, in a letter and in a story scene.
 A new line takes its terms from here; a term that is missing is added here in the same
 change; a changed term is changed here and in every line that uses it. The key rules,
 placeholders and checks are in `docs/design/I18N.md`.
