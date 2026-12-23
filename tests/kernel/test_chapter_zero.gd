@@ -21,6 +21,11 @@ const NORA := "c0_22"
 const GAPS := ["c0_25", "c0_25g", "c0_25l", "c0_25m", "c0_25u"]
 const SERMONS := "c0_br_sermons"
 
+## The counting-house opens beside the chain and leads nowhere: its table asks for the
+## treasury, short or not. Its beats read of the road only the riders of C0-16.
+const COUNTING := "c0_br_counting"
+const COUNTING_BEATS := ["c0_27", "c0_27w"]
+
 ## The sermons answer the gap and lead nowhere: C0-30 is the gap's to schedule.
 const PREACHED := ["c0_26", "c0_26h"]
 
@@ -178,7 +183,7 @@ func test_effect_ops_are_known_and_of_the_right_arity() -> void:
 		"promise": 4, "world": 4, "rel": 5, "attribute": 5, "branch": 2, "leave_court": 3, "clear_flag": 2, "hazard": 2,
 		"manor_work": 2, "show_manor": 2, "harvest_works": 2, "decree": 3, "learn": 4,
 		"return_court": 3, "die": 3, "king_rides": 1,
-		"faction_found": 5, "faction_join": 5, "faction_commit": 5}
+		"faction_found": 5, "faction_join": 5, "faction_commit": 5, "faction_leave": 4}
 	for c in data.chapter_event_choices:
 		for raw in String(c["effects"]).split(";", false):
 			var op := raw.strip_edges()
@@ -356,7 +361,7 @@ const PENDING_INSTALL: Array[String] = ["c0_20j", "c0_20jn", "c0_20c", "c0_20cn"
 	"c0_20w", "c0_20wn", "c0_20k", "c0_20kc", "c0_21", "c0_21s", "c0_22",
 	"c0_25", "c0_25g", "c0_25l", "c0_25m", "c0_25u", "c0_26", "c0_26h", "c0_30", "c0_31", "c0_31n",
 	"c0_31t", "c0_31tn", "c0_31s", "c0_31sn", "c0_31f", "c0_31g", "c0_31c", "c0_31q", "c0_39", "c0_39c", "c0_39s",
-	"c0_23", "c0_23c", "c0_23p", "c0_24", "c0_24w",
+	"c0_23", "c0_23c", "c0_23p", "c0_24", "c0_24w", "c0_27", "c0_27w",
 	"war_03w", "war_03h", "war_03r", "war_03ws", "war_03hs", "war_03rs",
 	"war_04l", "war_04s", "war_04b", "war_04p", "war_04tk", "war_04tn", "war_04tm", "war_04t", "war_04q", "war_05"]
 
@@ -726,9 +731,9 @@ const CLOSES := {"c0_13": "c0_end_just", "c0_13k": "c0_end_just", "c0_14": "c0_e
 
 ## The endings close the act and not the chain: each hands over to its own
 ## variant of the New Year's Council in month 13, the muster comes in 14, Nora
-## in 15, the gap in 18, Malvern's death in 24, his funeral and the lament in 25,
+## in 15, the gap in 18, the Queen's counting-house in 20, Malvern's death in 24, his funeral and the lament in 25,
 ## the Spymaster's word of it in 26 and the north's letter in 33. This realm is
-## quiet: no sermons.
+## quiet: no sermons; and its chest is short.
 func test_every_ending_opens_the_next_year() -> void:
 	for ending: String in ENDINGS:
 		for north: bool in [false, true]:
@@ -736,8 +741,9 @@ func test_every_ending_opens_the_next_year() -> void:
 			var s := __council_of(ending, 12, ["c0_betrothal"] if north else [])
 			var sys := EventSystem.new(data)
 			var opened: Array = []
-			for tick: int in [12, 13, 14, 15, 18, 24, 25, 26, 33]:
+			for tick: int in [12, 13, 14, 15, 18, 20, 24, 25, 26, 33]:
 				s.tick = tick
+				s.metrics["treasury"] = 3000.0
 				if tick > 12:
 					sys.roll(s)
 				while not s.pending_event.is_empty():
@@ -745,6 +751,7 @@ func test_every_ending_opens_the_next_year() -> void:
 					sys.apply_choice(String((s.pending_event["choices"] as Array)[0]["choice_id"]), s)
 			assert_eq(opened, [[12, ending], [13, String((NEW_YEAR[CLOSES[ending]] as Array)[1 if north else 0])],
 				[14, "c0_21"], [15, NORA], [18, "c0_25u" if CLOSES[ending] == "c0_end_iron" else "c0_25"],
+				[20, "c0_27w" if CLOSES[ending] == "c0_end_winter" else "c0_27"],
 				[24, DEATH], [25, "c0_31tn" if north else "c0_31t"], [25, "c0_31f"], [26, GRAVESIDE], [33, "c0_39"]], said)
 			assert_eq(s.event_state["scheduled"], [], said)
 
@@ -851,6 +858,7 @@ func test_the_sermons_come_to_a_realm_past_its_line() -> void:
 				var s := __council_of(beat, 18, GAP_FLAGS[beat])
 				s.metrics["unrest"] = realm[0]
 				s.metrics["peasant_contentment"] = realm[1]
+				s.metrics["treasury"] = 9000.0  # no call for the counting-house
 				var answer := String(c["choice_id"])
 				if not (s.pending_event["choices"] as Array).any(
 						func(o: Dictionary) -> bool: return String(o["choice_id"]) == answer):
@@ -1269,6 +1277,7 @@ func _walk(event_id: String, flags: Dictionary, bond_kept: bool, s: GameState,
 		# Where the answer leads: one beat, or for the sermons one a line passed
 		# or not ("" where the branch opens nothing).
 		var nexts := {}
+		var beside := false
 		for raw in String(c["effects"]).split(";", false):
 			var op := raw.strip_edges()
 			if op.begins_with("flag:"):
@@ -1285,17 +1294,28 @@ func _walk(event_id: String, flags: Dictionary, bond_kept: bool, s: GameState,
 				nexts[String(op.split(":")[1])] = true
 			elif op.begins_with("branch:"):
 				var table := String(op.split(":")[1])
+				if table == COUNTING:
+					beside = true
+					continue
 				for passed: bool in ([true, false] if table == SERMONS else [bond_kept]):
 					for rule: Dictionary in data.chapter_branches.get(table, []):
 						if _holds(String(rule["requires"]), next_flags, passed, s):
 							nexts[String(rule["event_id"])] = true
 							break
-		assert_eq(nexts.size(), 0 if event_id in LAST or event_id in PREACHED else (2 if event_id in GAPS or event_id in LAMENTS else 1),
+		assert_eq(nexts.size(), 0 if event_id in LAST or event_id in PREACHED or event_id in COUNTING_BEATS else (2 if event_id in GAPS or event_id in LAMENTS else 1),
 			"%s leads to %s" % [answer, nexts.keys()])
 		assert_eq(nexts.has(""), event_id in GAPS, answer + " may bring no sermon")
 		assert_eq(next_flags.has("then:" + DEATH), event_id in GAPS or event_id in PREACHED, answer + " and Malvern's death")
 		if event_id in LAST:
 			closed += 1
+		assert_eq(beside, event_id in GAPS, answer + " and the counting-house")
+		if beside:
+			for short: bool in [true, false]:
+				for rule: Dictionary in data.chapter_branches[COUNTING]:
+					if _holds(String(rule["requires"]), next_flags, short, s):
+						if String(rule["event_id"]) != "":
+							_walk(String(rule["event_id"]), {"coup_pending": true} if next_flags.has("coup_pending") else {}, bond_kept, s, endings, visited, walked, depth + 1)
+						break
 		if event_id in PREACHED:
 			nexts[""] = true
 		for next: String in nexts:

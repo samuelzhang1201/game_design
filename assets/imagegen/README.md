@@ -94,7 +94,7 @@ see `docs/art_team/README.md`.
 | File | Role |
 |---|---|
 | `generate.py` | The driver (stdlib only). Reads `prompts.csv` (or `--prompts-file`), fills a template, queues it, downloads the result. |
-| `prompts.csv` | Parsed from the library (874 rows: `id, chapter, dir, title, canvas, width, height, subject, appearance`). Rebuild with `--build-csv` after editing the library; never edit by hand. |
+| `prompts.csv` | Parsed from the library (875 rows: `id, chapter, dir, title, canvas, width, height, subject, appearance`). Rebuild with `--build-csv` after editing the library; never edit by hand. |
 | `canvas.json` | The `[C-…]` canvas fragments (library §1.3 plus later ones: `C-ESTATE`, `C-ARMS`, `C-TOWN`, `C-TOWNFLAT`, `C-TILEWIDE`, `C-APPICON`, …). |
 | `STYLE_CORE.txt` / `NEGATIVE.txt` | Library appendix A / B: the v2 colour-pencil core for characters, UI icons and the estate paintings (event art: "Painted event art" below). |
 | `STYLE_CORE_<x>.txt` + `NEGATIVE_<x>.txt` | Other style cores; `--style-file` picks one and its negative pairs by name (`--negative-file` overrides). Present: `map_sepia` (greyscale D- map symbols; natural pieces — trees, hills, fields, marsh — need `--negative-file NEGATIVE_map_sepia_natural.txt` or churches creep in), `satellite_flat` (the biome ground tiles), `town_satblend` (the aerial settlements), `arms_matte` (house and kingdom arms), `app_icon` (X-01), `ui_vellum` (the U- panel plate), `town_ground` (the TG- ground of towns and villages, seen from four metres up: cobbles, flagstones, beaten earth). |
@@ -151,7 +151,7 @@ desktop's address; other flags pass through to generate.py. Edits are not split:
 | `goods_icons` | colour G- → `assets/2D/icons/goods/` (64 px) |
 | `decor` | D- ships and whale → `assets/decor/` |
 | `estates` | D-43..D-78 → `assets/manors/<focus>_<size>.png` (greyed, lightened) |
-| `events` | V-35..V-74 (by `event_art.csv`) → `assets/2D/events/illustrations/<event_id>.png` (1280×294, the audience band's shape, colour; cut INTO the scene at the row's `focus_y` height, so a paper margin round a full-bleed render is trimmed off) |
+| `events` | V-35..V-75 (by `event_art.csv`) → `assets/2D/events/illustrations/<event_id>.png` (1280×294, the audience band's shape, colour; cut INTO the scene at the row's `focus_y` height, so a paper margin round a full-bleed render is trimmed off) |
 | `paintings` | B-01..B-36 → `assets/2D/paintings/estates/` (720×576, colour) |
 | `army_paintings` | B-37..B-42 → `assets/2D/paintings/armies/` |
 | `buildings` | H- → `assets/2D/icons/buildings/bld_<code>.png` (128 px) |

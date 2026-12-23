@@ -26,7 +26,8 @@ DATA = os.path.join(po_table.ROOT, "data")
 
 # The part of an op that is its reason: EventEffects.REASON_AT (test_words checks the two agree).
 REASON_AT = {"metric": 3, "gold": 2, "law": 3, "world": 3, "attribute": 4, "opinion": 3, "rel": 4, "leave_court": 2,
-             "return_court": 2, "die": 2, "harvest_works": 1, "faction_join": 4, "faction_commit": 4}
+             "return_court": 2, "die": 2, "harvest_works": 1, "faction_join": 4, "faction_commit": 4,
+             "faction_leave": 3}
 
 
 def part(value: str) -> str:
