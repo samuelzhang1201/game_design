@@ -3,6 +3,13 @@ extends RefCounted
 const Quality := preload("res://scripts/kernel/military_quality.gd")
 ## Quotes are read-only. A paid project reserves people and equipment together;
 ## only effective day-ends activate them, through the same personnel ledger.
+## A project is `assembling`, or `paused` while something that can still change
+## stops it; `complete` and `ended` are over (is_open). A levy whose regiment is
+## lost for good ends (__lost).
+
+## Whether a project still has its people mustering.
+static func is_open(project: Dictionary) -> bool:
+	return not project.get("status", "") in ["complete", "ended"]
 
 static func normalize(request: Dictionary) -> Dictionary:
 	var out: Dictionary = {}
@@ -41,7 +48,7 @@ static func pending_new_units(repo: DataRepository, state: GameState) -> Diction
 	for id: String in state.recruitment_projects:
 		var project: Variant = state.recruitment_projects[id]
 		if not project is Dictionary: return {"error": Msg.diag("recruitment_system.saved_recruitment_project_record")}
-		if project.get("status", "") == "complete": continue
+		if not is_open(project): continue
 		if not project.get("request", null) is Dictionary: return {"error": Msg.diag("recruitment_system.saved_recruitment_needs_request")}
 		var request := normalize(project.request)
 		if request.has("error"): return request
@@ -158,6 +165,10 @@ static func quote(repo: DataRepository, state: GameState, request: Dictionary) -
 		if String(req["arm"]) != "" and req["arm"] != arm:
 			return {"error": Msg.make("order.refused.recruit_wrong_arm")}
 		living = MilitaryRoster.living(state, code)
+		# a regiment with nobody left is raised anew where it stands: nobody could bring it to the town
+		if living == 0:
+			var elsewhere := __place_refusal(repo, state, code, town)
+			if not Msg.is_ok(elsewhere): return {"error": elsewhere}
 		existing_nobles = _nobles(state, code)
 		var current := UnitRoster.commander_of(state, code)
 		needs_officer = current == ""
@@ -166,7 +177,7 @@ static func quote(repo: DataRepository, state: GameState, request: Dictionary) -
 	var cap_refusal := MilitaryRoster.capacity_error(repo, state, code, int(req["total"]))
 	if not Msg.is_ok(cap_refusal): return {"error": cap_refusal}
 	for project: Dictionary in state.recruitment_projects.values():
-		if project.get("status", "") != "complete" and code in project.get("unit_codes", [project.get("unit_code", "")]):
+		if is_open(project) and code in project.get("unit_codes", [project.get("unit_code", "")]):
 			return {"error": Msg.make("order.refused.recruit_already_assembling")}
 	var types := repo.world_table("military", "unit_types")
 	if not types.has(arm) or not repo.recruitment.has(arm):
@@ -309,9 +320,14 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 	ids.sort()
 	for id: String in ids:
 		var original: Dictionary = state.recruitment_projects[id]
-		if original["status"] == "complete" or int(original["last_processed_day"]) >= state.absolute_day():
+		if not is_open(original) or int(original["last_processed_day"]) >= state.absolute_day():
 			continue
 		var project := original
+		var lost := __lost(repo, state, project)
+		if not Msg.is_ok(lost) and __end(repo, state, id, lost):
+			events.append({"kind": "recruitment", "request_id": id, "status": project["status"],
+				"reason": lost, "composition": {}})
+			continue
 		var refusal: Variant = _progress_refusal(repo, state, project)
 		if Msg.is_ok(refusal):
 			if int(project["worked_days"]) + 1 < int(project["build_days"]):
@@ -362,23 +378,87 @@ static func _progress_refusal(repo: DataRepository, state: GameState, project: D
 			if not state.army_roster.has(code) or not state.regiments.has(code) \
 					or ArmySystem.realm_of(repo, code, state) != realm:
 				return Msg.make("order.refused.recruit_unit_gone")
-			var entry: Dictionary = state.regiments[code]
-			if bool(entry.get("captured", false)):
-				return Msg.make("order.refused.regiment_surrendered")
-			if entry.get("order", "") == ArmySystem.ORDER_MARCH:
-				return Msg.make("order.refused.recruit_unit_absent")
-			if ArmyRoute.is_naval(repo, state, code):
-				var berth := _port_berth(repo, town)
-				var here := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
-				var reach := int(repo.bal("recruitment_port_reach_m"))
-				if berth == ArmyGround.NONE or MarchClearance.dist2(here, berth) > reach * reach:
-					return Msg.make("order.refused.recruit_fleet_off_berth")
-			elif ArmyGround.garrison_town(repo, state, code) != town:
-				return Msg.make("order.refused.recruit_unit_absent")
+			var elsewhere := __place_refusal(repo, state, code, town)
+			if not Msg.is_ok(elsewhere):
+				return elsewhere
 			for battle: Dictionary in state.battles:
 				if code in battle.get("att", []) or code in battle.get("def", []):
 					return Msg.make("order.refused.recruit_unit_in_battle")
 	return Msg.ok()
+
+## Msg.ok() when the regiment stands where its recruits muster, in `town` or at
+## its berth, else why not.
+static func __place_refusal(repo: DataRepository, state: GameState, code: String, town: String) -> Dictionary:
+	var entry: Dictionary = state.regiments[code]
+	if entry.get("order", "") == ArmySystem.ORDER_MARCH:
+		return Msg.make("order.refused.recruit_unit_absent")
+	if ArmyRoute.is_naval(repo, state, code):
+		var berth := _port_berth(repo, town)
+		var here := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
+		var reach := int(repo.bal("recruitment_port_reach_m"))
+		if berth == ArmyGround.NONE or MarchClearance.dist2(here, berth) > reach * reach:
+			return Msg.make("order.refused.recruit_fleet_off_berth")
+	elif ArmyGround.garrison_town(repo, state, code) != town:
+		return Msg.make("order.refused.recruit_unit_absent")
+	return Msg.ok()
+
+## Msg.ok() while a levy may still be finished, else why it never can be: its
+## regiment is no more, has surrendered (nothing gives a captured regiment back)
+## or has nobody left to come for the recruits, or the recruits themselves were
+## sent home with it. A muster town in other hands can be taken back, so it only
+## pauses.
+static func __lost(repo: DataRepository, state: GameState, project: Dictionary) -> Dictionary:
+	var req: Dictionary = project["request"]
+	if req["mode"] != "reinforce":
+		return Msg.ok()
+	for code: String in project.get("unit_codes", [project["unit_code"]]):
+		if not state.army_roster.has(code) or not state.regiments.has(code) \
+				or ArmySystem.realm_of(repo, code, state) != repo.resolve_realm("player_realm"):
+			return Msg.make("order.refused.recruit_unit_gone")
+		if bool((state.regiments[code] as Dictionary).get("captured", false)):
+			return Msg.make("order.refused.regiment_surrendered")
+		# one that brings its own commander may still raise the regiment anew where it stands
+		if MilitaryRoster.living(state, code) == 0 and (not bool(project["quote"]["needs_commander"]) \
+				or not Msg.is_ok(__place_refusal(repo, state, code, String(req["assembly_town"])))):
+			return Msg.make("army.assembly.regiment_destroyed")
+	for id: String in project["cohort_ids"]:
+		var cohort: MilitaryCohort = state.military_cohorts.get(id)
+		if cohort == null or cohort.captured_current + cohort.dead + cohort.released > 0:
+			return Msg.make("order.refused.recruit_personnel_gone")
+	return Msg.ok()
+
+## A levy that can never be finished ends: its people go home to the province
+## they came from, the gear goes into the stores of the muster town at its price
+## (lost with a town the crown no longer holds), the gold paid stays paid, and
+## the marshal writes. False, with nothing changed, when the people cannot be
+## released.
+static func __end(repo: DataRepository, state: GameState, id: String, why: Dictionary) -> bool:
+	var project: Dictionary = state.recruitment_projects[id]
+	var req: Dictionary = project["request"]
+	var town := String(req["assembly_town"])
+	var home := int(req["total"])
+	for cohort_id: String in project["cohort_ids"]:
+		var cohort: MilitaryCohort = state.military_cohorts.get(cohort_id)
+		if cohort != null:   # a unit that stood down sent its people home with it (TownMilitia)
+			home -= cohort.captured_current + cohort.dead
+	if MilitaryRoster.send_home(repo, state, "recruit:ended:" + id, project["cohort_ids"],
+			Msg.make("army.personnel.assembly_ended", {"town": town})).has("error"):
+		return false
+	var gear := 0
+	for arm: String in project["equipment"]:
+		gear += int(project["equipment"][arm]) * int(repo.recruitment[arm]["equipment_gold_per_element"])
+	var kept := TownStores.is_realm_town(repo, state, town) \
+		and ArmyGround.holds(repo, state, repo.resolve_realm("player_realm"), town)
+	if kept and gear > 0:
+		TownStores.add(state, town, "crown", gear * TownStores.units_per_gold(repo))
+		WorldLedger.apply(repo, state, "metrics.strategic", gear, Msg.make("world.reason.levy_gear", {"town": town}), "recruit:ended:" + id)
+	project["status"] = "ended"
+	project["pause_reason"] = why
+	project["ended_day"] = state.absolute_day()
+	project["last_processed_day"] = state.absolute_day()
+	MissiveLog.add(repo, state, MissiveWriter.levy_ended(repo, state, project,
+		{"home": home, "gear": gear, "kept": kept}))
+	return true
 
 static func _complete(repo: DataRepository, state: GameState, id: String) -> Variant:
 	var project: Dictionary = state.recruitment_projects[id]
