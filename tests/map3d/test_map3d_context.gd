@@ -295,3 +295,21 @@ func test_a_day_that_settles_early_or_late_holds_the_pieces_at_its_end() -> void
 ## The kept world (Map3DWorldCache) must not leak into the next file.
 func after_all() -> void:
 	Map3DWorldCache.clear()
+
+
+func test_a_context_is_freed_with_what_it_found() -> void:
+	var c := Map3DContext.new(session.kernel.data, WORLD)
+	c.clear_ground.find(c, 400.0)
+	c.clear_ground.finish()
+	assert_not_null(c.clear_ground.find(c, 400.0))
+	var held: WeakRef = weakref(c)
+	c = null
+	assert_null(held.get_ref())
+
+
+func test_a_freed_view_leaves_no_context() -> void:
+	var v := _view()
+	v.context().clear_ground.find(v.context(), 400.0)
+	var held: WeakRef = weakref(v.context())
+	v.free()
+	assert_null(held.get_ref())

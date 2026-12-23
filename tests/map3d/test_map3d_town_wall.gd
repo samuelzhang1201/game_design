@@ -150,3 +150,30 @@ func test_the_layer_shows_a_settlements_wall_with_its_houses() -> void:
 	wall = layer.node_of("A")
 	assert_true(wall.visible)
 	assert_eq(wall.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+
+
+func test_a_wall_lands_a_surface_a_frame_and_then_nothing_is_sought() -> void:
+	var ctx := Map3DContext.new(SuiteData.repo(), WORLD)
+	ctx.height_fn = __hill
+	var layer := Map3DLayerWalls.new()
+	layer.stone = load("res://scenes/map3d/materials/town_wall.tres")
+	layer.slate = load("res://scenes/map3d/materials/town_wall_slate.tres")
+	layer.ashlar = load("res://scenes/map3d/materials/town_wall_ashlar.tres")
+	add_child_autofree(layer)
+	layer.set_process(false)
+	layer.bind(ctx, null)
+	layer.show_burgs(["A"], ["A"], {"A": __ring([0])}, Vector2.ZERO)
+	var waited := Time.get_ticks_msec()
+	var laid := 0
+	while not layer.__settled or layer.__landing != null or not layer.__jobs.is_empty():
+		var was := layer.__landing.laid if layer.__landing != null else 0
+		layer._process(0.0)
+		if layer.__landing != null:
+			laid = maxi(laid, layer.__landing.laid)
+			assert_lte(layer.__landing.laid - was, 2, "a surface a frame (an empty one is passed over)")
+		if Time.get_ticks_msec() - waited > 20000:
+			fail_test("the wall never settles")
+			return
+	assert_gt(laid, 0)
+	assert_not_null(layer.__walls["A"].plain)
+	assert_not_null(layer.__walls["A"].carved)

@@ -30,6 +30,8 @@ var __of: Dictionary = {}  ## the houses the walls were made from
 var __lod_shown := true
 var __mats: Array[ShaderMaterial] = []  ## the drawn copies, by Map3DWallMasonry's surfaces
 var __jobs: Array[Job] = []
+var __landing: Landing  ## the mesh on its way to the graphics card, one surface a frame
+var __settled := false  ## every wall asked for stands
 
 
 ## One settlement's masonry: null nodes until they are built.
@@ -51,6 +53,14 @@ class Job:
 	func work() -> void: built = Map3DWallMasonry.build(works, carved)
 
 
+class Landing:
+	var job: Job
+	var mesh := ArrayMesh.new()
+	var laid := 0  ## how many of the job's surfaces are on it
+
+	func _init(p_job: Job) -> void: job = p_job
+
+
 func _exit_tree() -> void:
 	for job in __jobs:
 		WorkerThreadPool.wait_for_task_completion(job.id)
@@ -68,6 +78,7 @@ func show_burgs(codes: Array, near: Array, houses: Dictionary, eye: Vector2) -> 
 	if not is_same(__of, houses):
 		clear()
 		__of = houses
+	__settled = false
 	__shown.assign(codes)
 	__near.clear()
 	__close.clear()
@@ -95,6 +106,8 @@ func set_lod_shown(on: bool) -> void:
 ## Forget every wall and the drawn copies of the materials.
 func clear() -> void:
 	_exit_tree()
+	__landing = null
+	__settled = false
 	Map3DPreview.clear_generated(self)
 	if houses_layer != null:
 		for mat in __mats:
@@ -123,20 +136,25 @@ func fires_of(code: String) -> Array[Map3DTownFires.Fire]:
 
 ## Every wall asked for, built at once (tests, a still picture).
 func finish() -> void:
-	while __next() or not __jobs.is_empty():
-		WorkerThreadPool.wait_for_task_completion(__jobs[0].id)
-		__land(__jobs.pop_front())
+	while __landing != null or __next() or not __jobs.is_empty():
+		if __landing == null:
+			WorkerThreadPool.wait_for_task_completion(__jobs[0].id)
+			__landing = Landing.new(__jobs.pop_front())
+		__land()
 
 
 func _process(_delta: float) -> void:
+	if __landing != null:
+		__land()
+		return
 	for job: Job in __jobs.duplicate():
 		if WorkerThreadPool.is_task_completed(job.id):
 			WorkerThreadPool.wait_for_task_completion(job.id)
 			__jobs.erase(job)
-			__land(job)
-			return  # one mesh a frame goes to the graphics card
-	if __jobs.size() < WORKERS:
-		__next()
+			__landing = Landing.new(job)
+			return
+	if not __settled and __jobs.size() < WORKERS:
+		__settled = not __next()
 
 
 ## Start on the nearest settlement that lacks a wall, then on the nearest that lacks its carving;
@@ -148,6 +166,8 @@ func __next() -> bool:
 				continue
 			var wall: Wall = __walls.get(code)
 			if wall != null and (wall.bare or (wall.carved if carved else wall.plain) != null):
+				continue
+			if __landing != null and __landing.job.code == code and __landing.job.carved == carved:
 				continue
 			if __jobs.any(func(j: Job) -> bool: return j.code == code and j.carved == carved):
 				continue
@@ -165,17 +185,26 @@ func __next() -> bool:
 	return false
 
 
-## Draw what a worker built.
-func __land(job: Job) -> void:
+## Lay the next surface of what a worker built; the wall stands with its last.
+func __land() -> void:
+	var job := __landing.job
 	if job.carved and not __close.has(job.code):
-		return  # the camera has left
-	var mesh := ArrayMesh.new()
-	for k in job.built.surfaces.size():
-		if not job.built.surfaces[k].is_empty():
-			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, job.built.surfaces[k], [], {}, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
-			mesh.surface_set_material(mesh.get_surface_count() - 1, __drawn()[k])
+		__landing = null  # the camera has left
+		return
+	var surfaces := job.built.surfaces
+	while __landing.laid < surfaces.size() and surfaces[__landing.laid].is_empty():
+		__landing.laid += 1
+	if __landing.laid < surfaces.size():
+		var mesh := __landing.mesh
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surfaces[__landing.laid], [], {}, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, __drawn()[__landing.laid])
+		__landing.laid += 1
+		if __landing.laid < surfaces.size():
+			return
 	var node := MeshInstance3D.new()
-	node.mesh = mesh
+	node.mesh = __landing.mesh
+	__landing = null
+	__settled = false
 	node.position = job.works.origin
 	add_child(node)
 	if not __walls.has(job.code):
