@@ -488,3 +488,24 @@ are the view's: it draws them round the point the kernel holds for the unit.
 
 `BattleCellsMigration` lays an older save's battle out in cells once, when its military state is
 reconciled; one stopped in the middle of a round finishes that round first.
+
+## A battle's units are drawn as blocks that meet front to front
+
+**Date:** 2026-12-23. Issue #972 (package B of #908).
+
+A joined battle was drawn as one crowd: every figure of two units went into a scrum between the
+lines, paired across it, stepped to his foe and back, and stood on in the crowd when his unit had no
+fight. The commander kept the corner of a line his men had left. A unit is now a compact block all
+through its battle. `Map3DBlock` says where each man of it stands, and nobody leaves his place but to
+step up for a man who fell, or to go with his block.
+
+| Was | Now |
+|---|---|
+| a figure a hundred men, two ranks deep | twelve figures in four files by three ranks whatever the headcount, one fewer for every twelfth lost (`Map3DBlock.figures`) |
+| `Map3DScrum`, `Map3DDuelScrum` | gone; the blocks close until their front ranks stand a weapon's length apart (`Map3DBlock.shape_of`) |
+| the men step in to their blow's reach and back out: `figure.steps` (`Map3DPiece.Steps`), `Map3DDuelPace.walk_up` / `arrived` | gone; a man strikes only the foe his blow reaches from where he stands (`Map3DDuel.strikes_from`) |
+| `Map3DDuel.pairs`, `drop_strikeless`, `strike_heading`; `Map3DDuelPairing.Frame` | `Map3DDuelPairing.pair_up` pairs the front men of the two units the kernel has fighting (`BattleEngagement.pairs`) |
+| `Map3DFall.plan`, `fall_swap`, `rear_fall`, `extra_falls`; `battle.falls`, `fall_men` | `Map3DFall.step_up`: one figure lost is one fall, the front man of its file, and the men behind him step up |
+| a battle block's clip from the battle's projection; `Map3DSituations.VOLLEY_AIM`, the `volley_aim` row | it stands ready, marches while it moves, and shoots while the kernel has it firing (`Map3DUnitAction`) |
+| the commander at his line's left rear: `Map3DCommanderRider.left_rear_of`, `side_m`; `Map3DDuelScrum.line_back` | behind the middle of his rear rank as it is drawn (`rear_of`), carried along when it moves |
+| `map3d_melee_*` but `press_h` and `skin_m`, `map3d_duel_reach_h`, `map3d_duel_step_max_h`, `map3d_fall_men`, `map3d_commander_corner_back` | gone; `map3d_block_*`, `map3d_commander_flank_gap` |

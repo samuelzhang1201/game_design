@@ -80,7 +80,7 @@ func boxes(units: Map3DLayerUnits, repo: DataRepository, eye: Vector2, far_m: fl
 					now = eased(was[0], now, back)
 				seen[code] = [now, angle]
 				out.append({"at": now.get_center().rotated(angle), "half": now.size * 0.5, "angle": angle, "pad": pad, "y": node_y})
-			# he stands clear of his men on his own corner: the ground between keeps its trees
+			# he stands behind his men: the ground between keeps its trees
 			var stands: Array = rider.clear_at() if rider != null else []
 			if not stands.is_empty():
 				out.append({"at": stands[0], "half": Vector2.ZERO,

@@ -111,7 +111,7 @@ func test_no_part_reads_a_narrow_view_through_the_context() -> void:
 
 ## Who may write each part of a unit piece (MAP3D.md, "A unit piece"): `part` or `part.field`
 ## to the files that write it. A write is an assignment through the part's name
-## (`piece.seat.key = …`, `steps.yaw = …`, `piece.turn = …`).
+## (`piece.seat.key = …`, `walk.t0 = …`, `piece.turn = …`).
 const PIECE_WRITERS := {
 	"seat": ["map3d_unit_walk.gd", "map3d_unit_rig.gd"],
 	"clip": ["map3d_unit_action.gd", "map3d_unit_settle.gd"],
@@ -121,13 +121,12 @@ const PIECE_WRITERS := {
 	"build": ["map3d_formation.gd", "map3d_battle_groups.gd"],
 	"battle": ["map3d_battle_groups.gd", "map3d_fall.gd"],
 	"figure": ["map3d_battle_groups.gd", "map3d_fall.gd"],
-	"walk": ["map3d_battle_groups.gd", "map3d_duel_pace.gd", "map3d_duel_falls.gd", "map3d_fall.gd", "map3d_duel_scrum.gd"],
+	"walk": ["map3d_battle_groups.gd", "map3d_fall.gd"],
 	"figure.ease": ["map3d_unit_turn.gd"],
 	"figure.pivot": ["map3d_unit_turn.gd"],
 	"figure.posed": ["map3d_unit_turn.gd"],
 	"figure.duels": ["map3d_duel_driver.gd"],
 	"figure.duels_for": ["map3d_duel_driver.gd"],
-	"steps": ["map3d_duel_melee.gd", "map3d_duel_pace.gd", "map3d_duel_scrum.gd", "map3d_duel_driver.gd"],
 	"looks.glow_key": ["map3d_unit_glow.gd"],
 	"looks.worn": ["map3d_unit_build.gd"],
 	"looks.tint": ["map3d_unit_dress.gd"],
@@ -137,7 +136,7 @@ const PIECE_WRITERS := {
 
 
 func test_each_part_of_a_unit_piece_has_its_writers_only() -> void:
-	var field := RegEx.create_from_string("(?:\\.|\\b)(seat|clip|lag|rally|battle|figure|walk|looks|build|steps)\\.(\\w+)\\s*(?:=|\\+=|-=|/=)(?!=)")
+	var field := RegEx.create_from_string("(?:\\.|\\b)(seat|clip|lag|rally|battle|figure|walk|looks|build)\\.(\\w+)\\s*(?:=|\\+=|-=|/=)(?!=)")
 	var whole := RegEx.create_from_string("\\.(turn|rally|battle|figure)\\s*=(?!=)")
 	var bad := PackedStringArray()
 	var seen := 0

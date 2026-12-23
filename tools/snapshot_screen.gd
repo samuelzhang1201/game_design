@@ -1498,10 +1498,6 @@ func _print_phases() -> void:
 		if units == null:
 			continue
 		_print_lines(battle, units)
-		for lane: Dictionary in units._duels.scrum_lanes(int(battle["id"])):  # each pairing's zone, world metres
-			var z: Dictionary = lane["zone"]
-			print("  lane %s|%s%s centre=%s pack=%s len=%.1f depth=%.1f men=%d" % [lane["a"], lane["b"], " (turned)" if lane["loose"] else "",
-				(z["centre"] as Vector2).round(), units.ctx.to_pack(z["centre"]), 2.0 * float(z["half_len"]), 2.0 * float(z["half_depth"]), (lane["keys"] as Array).size()])
 
 
 ## Each drawn unit's stands along the battle's axis (world metres from the battle's place, toward
@@ -1537,9 +1533,8 @@ func _print_lines(battle: Dictionary, units: Map3DLayerUnits) -> void:
 			else:
 				near["def"] = maxf(near["def"], hi)
 			var rider := Map3DCommanderRider.of_piece(piece)
-			var back := Map3DDuelScrum.line_back(units.ctx, units.game, battle, code)
-			print("  line %s (%s) stands %.1f..%.1f m along the axis, %.1f m wide; its line %.1f m behind; commander %s" % [code, side, lo, hi, wide,
-				absf(back.dot(axis)), "none" if rider == null else "at %.1f along, %.1f across%s" % [
+			print("  line %s (%s) stands %.1f..%.1f m along the axis, %.1f m wide; commander %s" % [code, side, lo, hi, wide,
+				"none" if rider == null else "at %.1f along, %.1f across%s" % [
 				(Vector2(rider.global_position.x, rider.global_position.z) - place).dot(axis),
 				(Vector2(rider.global_position.x, rider.global_position.z) - place).dot(axis.orthogonal()), " (riding)" if rider.riding() else ""]])
 	if near["att"] != INF and near["def"] != -INF and h > 0.0:

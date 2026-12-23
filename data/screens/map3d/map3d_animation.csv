@@ -10,7 +10,6 @@ standby,all,STANDBY,20,0.3,"standing otherwise: the start, on arrival, ready on 
 figure_stepping,all,MARCH,100,0.15,"one figure of a battle group (or a duellist) steps to its place, at its ground's rate"
 figure_halted,all,GARRISON,50,0.15,"that figure is held back on a late lane, or its step is too slow to show: it stands its guard"
 volley_loose,all,ATTACK,100,0.2,an archer group's figure looses while its regiment fires
-volley_aim,all,GARRISON,90,0.2,"told to fight but the kernel has it not firing: it holds the aim, no empty release"
 arrow_struck,all,HIT,100,0.1,a figure a landed arrow strikes plays one of its arm's HIT clips (army_art.csv duel column)
 fallen,all,DEATH,100,0.1,a figure taken out of its group plays one of its arm's DEATH clips (army_art.csv duel column) then holds and fades
 king_riding,all,MARCH,100,0.3,the king rides his day's road

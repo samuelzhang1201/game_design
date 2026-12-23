@@ -118,14 +118,15 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   earth, never smoke or steam: plain on a road, half as much on grass, white on
   snow, next to none in rain. It adds weight and never costs a man: no piece is
   hidden by its own dust, and one behind another's dims as a whole.
-- **A melee is a crowd of separate bodies.** Every arm closes and fights, but no
-  figure passes through another: a fight short of room takes the depth of the
-  ground between the two lines, looser rather than packed, and never more front.
-- **A battle reads as a diagram you could sketch.** Two lines face each other
-  across open ground; the fight happens in the middle of that ground and
-  nowhere else, and each commander stands clear on his own corner of it.
-  Nothing in the fight may redraw the field: short of room it uses the ground
-  between the lines, never more front.
+- **Units fight as blocks, never as a mixed crowd.** A unit in a battle is twelve
+  figures, four files by three ranks. Opposed blocks close until their front
+  ranks stand a weapon's length apart, and hold there until one breaks: the
+  front rank strikes and guards, the ranks behind stand ready. No figure passes
+  through another.
+- **A battle reads as a diagram you could sketch.** Two lines of blocks face each
+  other across open ground, with ground between neighbours, and each commander
+  stands close behind the middle of his own block and moves with it. Nothing in
+  the fight may redraw the field.
 - **Sharp up close, clean from far, at any window size.**
 
 ## Light and atmosphere

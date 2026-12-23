@@ -1,9 +1,12 @@
 class_name Map3DCommanderRider
 extends Node3D
-## A unit's mounted commander on the map: one rider under his realm's banner, alone and centred ahead of his unit's first rank; in a battle, on his unit's LEFT REAR seen facing the enemy:
-## clear outside the left-rear corner of its block on its stand-off line, forming, standing off and fighting alike, so two opposed commanders stand on opposite corners of the battlefield.
-## He RIDES to it round the unit's left flank. He is a child of the unit's piece (Map3DUnitDress.sync hangs him there), so he is shown, hidden and freed with it; each frame he reads the
-## piece and stands, sizes and plays himself. He is no formation slot, no figure of the piece and no number: neither the kernel nor the save knows him. Never reaches for the session.
+## A unit's mounted commander on the map: one rider under his realm's banner, alone and centred ahead
+## of his unit's first rank; in a battle, close BEHIND THE MIDDLE OF HIS OWN REAR RANK, forming,
+## standing off, fighting and breaking alike: his place is measured from his men as they are drawn,
+## so he moves with the block. He RIDES to it round his unit's flank. He is a child of the unit's
+## piece (Map3DUnitDress.sync hangs him there), so he is shown, hidden and freed with it; each frame
+## he reads the piece and stands, sizes and plays himself. He is no formation slot, no figure of the
+## piece and no number: neither the kernel nor the save knows him. Never reaches for the session.
 
 const NAME := "Commander"
 const PICK_TOP := &"commander_pick_top"  ## on his meshes: the height (mesh metres) a click's ray tests him to
@@ -35,6 +38,7 @@ var _sized: Array = []  ## the scales `_at` was measured in
 var _state: GameState  ## the state he last stood under: a swapped one (a loaded save) rides nobody
 var _from: Array = []  ## [world xz, world yaw] of the rider of the piece this one replaced
 var _anchor := Vector2.ZERO  ## where his battle block's root stood, world xz
+var _men: Dictionary[int, Vector2] = {}  ## where his block's men stood when he last did (_stands_of)
 
 
 ## Whether a unit's piece gets the figure: a commander is appointed and it is not the king's own
@@ -66,23 +70,23 @@ static func front_of(points: PackedVector2Array, reaches: PackedFloat32Array, fa
 	return face * front + across * (lo + hi) * 0.5 if not points.is_empty() else Vector2.ZERO
 
 
-## A block's left rear seen facing `face`: the outside of its left file, level with its rear rank
-## (the rearmost figures' own places), as an offset from the points' origin. `sides` is how far
-## each figure reaches to its side; the frame is front_of's.
-static func left_rear_of(points: PackedVector2Array, sides: PackedFloat32Array, face: Vector2) -> Vector2:
-	var across := Vector2(-face.y, face.x)  # the unit's right
-	var left := INF
-	var rear := INF
-	for i in points.size():
-		left = minf(left, points[i].dot(across) - sides[i])
-		rear = minf(rear, points[i].dot(face))
-	return face * rear + across * left if not points.is_empty() else Vector2.ZERO
+## A block's rear: the back of its rearmost rank, at the block's middle, as an offset from the
+## points' origin. `tails` is how far each figure reaches behind its place; the frame is front_of's.
+static func rear_of(points: PackedVector2Array, tails: PackedFloat32Array, face: Vector2) -> Vector2:
+	return front_of(points, tails, -face)
 
 
-## How far outside the left file his centre stands in a battle, world metres at his scale `k`:
-## `gap` of his own lengths clear, then half his width (`half_wid`, `half_len`: model metres).
-static func side_m(half_wid: float, half_len: float, gap: float, k: float) -> float:
-	return (half_wid + 2.0 * half_len * gap) * k
+## How far behind the rear rank his ground ends, world metres: `map3d_commander_rear_gap` of his own
+## lengths clear, and his length.
+func room_m() -> float:
+	return 2.0 * _half.y * (1.0 + _repo.bal("map3d_commander_rear_gap")) * _scale_m()
+
+
+## His model's scale as drawn, world metres.
+func _scale_m() -> float:
+	return Map3DUnits.scale_for(_repo, _repo.bal("map3d_fov_deg"), _cam.view_size.y,
+		Map3DGeometry.distance_for_bar(_repo, _ctx.meta, _repo.bal("map3d_zoom_start_scale"), _cam.view_size.y),
+		_height, _repo.bal("map3d_commander_size"))
 
 
 ## His march clip's rate so his hooves keep his unit's ground: the men play `pace` times a clip
@@ -186,9 +190,7 @@ func stand(delta := 0.0) -> void:
 		_hurry = false
 		_from = []  # not drawn in between: no ride from where the old piece's rider stood
 	else:
-		var k := Map3DUnits.scale_for(_repo, _repo.bal("map3d_fov_deg"), _cam.view_size.y,
-			Map3DGeometry.distance_for_bar(_repo, _ctx.meta, _repo.bal("map3d_zoom_start_scale"), _cam.view_size.y),
-			_height, _repo.bal("map3d_commander_size"))
+		var k := _scale_m()
 		var root_k := root.transform.basis.get_scale().x
 		if _sized != [k, root_k]:  # a window resized: his place is measured anew, not ridden to
 			_sized = [k, root_k]
@@ -252,55 +254,58 @@ func _gait_m(gallop: bool) -> float:
 
 ## His place in the piece's own flat frame (x right, z to the rear, the front −z; a battle block's
 ## root is upright and unscaled at the unit's place): centred ahead of the first rank; in a battle
-## block — forming, standing off and in the `fight` alike — clear outside the LEFT-REAR corner of
-## the block as it stands on its stand-off LINE: outside its left file by
-## `map3d_commander_rear_gap` of his lengths, behind its rear rank by
-## `map3d_commander_corner_back`. The line is where his men are (walking in he comes with them;
-## one gone into the fight counts where it stands), moved back by `Map3DDuelScrum.line_back` once
-## the kernel has stepped the unit up to the middle to fight, so he never rides forward with them,
-## let alone into the crowd. Ridden to from where he stands (Map3DCommanderWay), then planted on
-## his own ground like every figure (Map3DUnitRig.plant).
+## block, centred behind the rear rank as it is drawn, `map3d_commander_rear_gap` of his lengths
+## clear of it. A block that turns to leave turns about in its ranks, and he turns where he stands.
+## Ridden to from where he stands (Map3DCommanderWay), then planted on his own ground like every
+## figure (Map3DUnitRig.plant).
 func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, delta: float) -> void:
 	var face := Vector2(0.0, -1.0)
+	var look := face
 	var points := PackedVector2Array()
 	var reaches := PackedFloat32Array()
+	var tails := PackedFloat32Array()
 	var sides := PackedFloat32Array()
 	var stands := PackedVector2Array()  # a battle block: where each figure will stand
 	if battle:
-		face = WarFront.facing_vector(_piece.battle.facing_deg)
+		face = WarFront.facing_vector(_piece.battle.lay_deg)
+		look = WarFront.facing_vector(_piece.battle.facing_deg)
 		var here := Vector2(root.global_position.x, root.global_position.z)
 		if _drawn and here != _anchor:  # the block's root went to its unit's new place: he keeps his ground
 			_at -= here - _anchor
 			_route = PackedVector2Array()
 		_anchor = here
-		var claimed := func(group: Map3DPiece.Group) -> bool:
-			var anims: Array = group.figure.build.anims
-			return fight and not anims.is_empty() and (anims[0] as AnimationPlayer).has_meta("duel")
 		for group: Map3DPiece.Group in _piece.battle.groups:
-			var node := group.figure.build.node
-			# its figures' own nodes say where they are (walking to new points he follows them); one
-			# gone into a duel or the mixed fight counts where it STANDS (its saved point, drawn in)
+			var b := group.figure.build
+			var at := b.node.global_position
+			var figure_k := b.node.global_basis.get_scale().x
 			stands.append(Map3DBattleGroups.stand_xz(_ctx, _piece, group) - here)
-			points.append(stands[-1] if claimed.call(group)
-				else Vector2(node.global_position.x, node.global_position.z) - here)
-			var reach: Vector2 = group.figure.build.extent * node.global_basis.get_scale().x
-			reaches.append(reach.y)
-			sides.append(reach.x)
+			points.append(Vector2(at.x, at.z) - here)
+			reaches.append(-b.bounds_model.position.z * figure_k)
+			tails.append(b.bounds_model.end.z * figure_k)
+			sides.append(b.extent.x * figure_k)
 	else:  # his men's places, not the piece's half extent: a crowd need not straddle its middle
 		for slot: Vector3 in _piece.build.slots:
 			points.append(Vector2(slot.x, slot.z))
 			reaches.append(_piece.build.figure_extent.y)
+			tails.append(_piece.build.figure_extent.y)
 			sides.append(_piece.build.figure_extent.x)
 	var across := Vector2(-face.y, face.x)
 	var front := front_of(points, reaches, face)
-	var rear := left_rear_of(points, sides, face)
-	var side := side_m(_half.x, _half.y, _repo.bal("map3d_commander_rear_gap"), k) / root_k
 	var length := 2.0 * _half.y * k / root_k  # his own, in this frame's metres
+	var side := _half.x * k / root_k + _repo.bal("map3d_commander_flank_gap") * length  # his lane past a flank file
 	var goal := front + face * lead_m(_half.y, _repo.bal("map3d_commander_gap"), k) / root_k
-	if battle:  # his block's left-rear corner on its stand-off line, wherever the fight has taken his men
-		var back := Map3DDuelScrum.line_back(_ctx, _game, BattleSystem.battle_of(_game.state(), _code), _code) if fight else Vector2.ZERO
-		goal = rear + back - across * side - face * _repo.bal("map3d_commander_corner_back") * length
-	var goal_yaw := Map3DUnits.facing_yaw(face)
+	if battle:
+		goal = rear_of(points, tails, face) - face * lead_m(_half.y, _repo.bal("map3d_commander_rear_gap"), k) / root_k
+	var goal_yaw := Map3DUnits.facing_yaw(look)
+	var before := _at
+	var carried := _drawn and battle and _from.is_empty() and _route.is_empty() and _piece.battle.marching
+	if carried:  # his block walks with him at his place: he goes with it, step for step, turned as his men are
+		_at += _step_of(_piece.battle.groups)
+		goal_yaw = _piece.battle.groups[0].figure.figure.at.yaw
+		_pace = _gait_m(_gallops)
+	_men.clear()
+	if battle:
+		_men = _stands_of(_piece.battle.groups)
 	if not _from.is_empty():  # handed over by the rider of the piece this one replaced
 		var stood := root.global_transform.affine_inverse() * Vector3(_from[0].x, root.global_position.y, _from[0].y)
 		_at = Vector2(stood.x, stood.z)
@@ -309,23 +314,24 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 		_drawn = true
 		_from = []
 	var far := not _drawn
-	if _drawn and (_at if _route.is_empty() else _route[-1]).distance_to(goal) > 0.001 * length \
+	if _drawn and not carried and (_at if _route.is_empty() else _route[-1]).distance_to(goal) > 0.001 * length \
 			and (not _route.is_empty() or _keeping or _at.distance_to(goal) >= _repo.bal("map3d_commander_ride_min") * length):
-		# a new place: ridden to round the left flank. One nearer than `map3d_commander_ride_min` of
+		# a new place: ridden to round a flank. One nearer than `map3d_commander_ride_min` of
 		# his lengths does not move him, unless he is riding already (his block walking to new
 		# points: he keeps with it).
 		# the block's box (left, right, front, back): the outsides of its flank files, its first
 		# rank's front and its rear rank's back, as its men are drawn
-		var box: Array = [rear.dot(across), -INF, front.dot(face), INF]
+		var box: Array = [INF, -INF, front.dot(face), INF]
 		for i in points.size():
+			box[0] = minf(box[0], points[i].dot(across) - sides[i])
 			box[1] = maxf(box[1], points[i].dot(across) + sides[i])
-			box[3] = minf(box[3], points[i].dot(face) - reaches[i])
+			box[3] = minf(box[3], points[i].dot(face) - tails[i])
 		# and with where they will STAND: a file or rank walking out to its place never comes over
 		# the lane he rides (overrun he would have no way, and jump)
 		var wide := box.duplicate()
 		for i in stands.size():
 			wide = [minf(wide[0], stands[i].dot(across) - sides[i]), maxf(wide[1], stands[i].dot(across) + sides[i]),
-				maxf(wide[2], stands[i].dot(face) + reaches[i]), minf(wide[3], stands[i].dot(face) - reaches[i])]
+				maxf(wide[2], stands[i].dot(face) + reaches[i]), minf(wide[3], stands[i].dot(face) - tails[i])]
 		# clear of the flank files by his lane's gap, of the ranks by his own half length
 		var way := func(b: Array) -> PackedVector2Array:
 			return Map3DCommanderWay.route(_at, goal, face, b[0], b[1], b[2], b[3], side, 0.5 * length, _repo.bal("map3d_commander_about_face") * length)
@@ -338,9 +344,10 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 		_yaw = goal_yaw
 		_route = PackedVector2Array()
 		_drawn = true
-	var before := _at
+	if far or not carried:
+		before = _at
 	var speed := _repo.bal("map3d_commander_ride_pace") * _pace * k / root_k  # his gait's ride, this frame's metres a second
-	if battle and not fight and _gait == Map3DSituations.COMMANDER_WALK:
+	if not carried and battle and not fight and _gait == Map3DSituations.COMMANDER_WALK:
 		# a long way round while his men walk in: at the walk he would lap
 		# them and stand after they do, so he gallops it and takes his place as they take theirs
 		var left_m := 0.0
@@ -358,7 +365,7 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 		if _hurry:
 			speed = fast
 	else:  # galloping in beside an arm that gallops: if they stand before him he comes on at the gallop
-		_hurry = battle and not fight and _gait != Map3DSituations.COMMANDER_WALK
+		_hurry = not carried and battle and not fight and _gait != Map3DSituations.COMMANDER_WALK
 	var rode := Map3DCommanderWay.ride(_at, _yaw, _route, goal_yaw, speed * delta, _turn * delta)
 	_at = rode[0]
 	_yaw = rode[1]
@@ -370,6 +377,28 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 	_hurry = _hurry and _moving
 	transform = Transform3D(Basis(Vector3.UP, _yaw).scaled(Vector3.ONE * k / root_k), Vector3(_at.x, 0.0, _at.y))
 	Map3DUnitRig.plant_figs(_repo, _ctx.height_at, root, _piece.height_m(), [self])
+
+
+## Where each man of his battle block is drawn, world XZ, by the man's instance id.
+static func _stands_of(groups: Array[Map3DPiece.Group]) -> Dictionary[int, Vector2]:
+	var out: Dictionary[int, Vector2] = {}
+	for group in groups:
+		if group.figure.figure.at != null and not group.figure.figure.step_up:
+			out[group.figure.get_instance_id()] = group.figure.figure.at.xz
+	return out
+
+
+## The ground his block has covered since he last stood: the mean of its men's, those stepping up
+## into a fallen man's place left out.
+func _step_of(groups: Array[Map3DPiece.Group]) -> Vector2:
+	var now := _stands_of(groups)
+	var sum := Vector2.ZERO
+	var n := 0
+	for id in now:
+		if _men.has(id):
+			sum += now[id] - _men[id]
+			n += 1
+	return sum / n if n > 0 else Vector2.ZERO
 
 
 ## The seconds until his battle block's figures stand on their points (0 once they do): the longest

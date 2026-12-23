@@ -145,15 +145,6 @@ func test_a_loaded_save_places_its_battle_without_a_walk() -> void:
 	assert_false(bool(piece.battle.easing), "nobody walks in from the previous campaign's ground")
 
 
-## A duel's step in or out (Map3DDuelDriver's `step_facing`) keeps facing the foe: never turned to its way.
-func test_a_duel_step_keeps_its_facing() -> void:
-	var from := Vector2(0, 0)
-	var to := Vector2(0, -3)
-	var half := Map3DBattleWalk.eased(from, 1.0, to, 1.2, 0.5, 0.0, true)
-	assert_eq(half.xz, Vector2(0, -1.5))
-	assert_almost_eq(half.yaw, lerp_angle(1.0, 1.2, 0.5), 0.0001, "it turns straight from its facing to the next")
-
-
 ## A block's walk-in lasts what its farthest walker needs at the stride's own pace
 ## (k 10: 1.4838 model m a 1.1 s loop = 13.489091 world m/s), a late lane over
 ## the share it has left; never shorter than `map3d_battle_walk_s` (1.6 here).
