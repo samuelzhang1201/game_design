@@ -148,7 +148,9 @@ func __fill_chosen() -> void:
 	if int(row["reserved_gold"]) > 0:
 		costs.append(__say("ui.battle.cost_reward", {"gold": int(row["reserved_gold"])}))
 	var when := __say("ui.battle.executed_here" if bool(row["local"]) else "ui.battle.on_arrival")
-	var stands := __chosen == String(__battle["action"]) and __riding().is_empty()
+	# the last order given is what the men do, or what a courier brings them: it is not given again
+	var riding := __riding()
+	var stands := __chosen == String(__battle["action"] if riding.is_empty() else riding[-1]["kind"])
 	%Cost.visible = not stands
 	%Cost.text = __say("ui.battle.costs_nothing", {"when": when}) if costs.is_empty() \
 		else __say("ui.battle.costs", {"items": costs, "when": when})
