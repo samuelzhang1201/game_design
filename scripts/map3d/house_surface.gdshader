@@ -14,8 +14,7 @@ uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, r
 uniform vec4 albedo_color : source_color = vec4(1.0);
 uniform float roughness = 0.9;
 uniform bool use_vertex_color = true;
-// A surface whose .glb material carries a normal map draws it (the palaces:
-// Tripo's own normals, which keep their detail clear); every
+// The palaces' stone and slate, the town walls' own pictures, bring their normal maps; every
 // other house has none and draws without.
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool use_normal = false;

@@ -19,7 +19,7 @@ func test_the_title_is_the_living_realm_layout() -> void:
 	assert_not_null(menu.find_child("Hero", true, false), "the words stand bottom left")
 	assert_not_null(menu.find_child("Title_Line1", true, false))
 	assert_not_null(menu.find_child("TitleArms", true, false), "the crown's arms top left")
-	for row in ["StartGame", "LoadGame", "MusicToggle", "GraphicsQuality", "FrameCap", "FpsToggle", "DevMode", "Quit"]:
+	for row in ["StartGame", "LoadGame", "MusicToggle", "Graphics", "DevMode", "Language", "Quit"]:
 		assert_not_null(menu.row(row), "the menu keeps the row " + row)
 	assert_ne(menu.row("StartGame").text, "", "the first row is worded")
 	assert_false(menu.row("MusicToggle").visible, "the music is the speaker")

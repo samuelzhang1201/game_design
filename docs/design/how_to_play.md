@@ -4,7 +4,7 @@
 
 ## Starting
 
-- The title offers **Take the Throne** (or press **Space**), **Continue the Chronicle**, which loads your saved reign, the settings, and **Quit to Desktop**. The settings include the language, English or Chinese.
+- The title offers **Take the Throne** (or press **Space**), **Continue the Chronicle**, which loads your saved reign, the settings, and **Quit to Desktop**. The settings include the language, English or Chinese, and a **Graphics** page: quality, the frame rate, its counter, and whether the map's sky turns once a month, on its own, or stays day or night.
 - A reign opens with a short narration of the realm's situation; turn its pages, and the last one begins the reign. You are the king of the realm and the lord of ONE province, the capital's.
 - Everything you can click works without a network. **Typing in your own words** needs the AI model: without an API key a typed order is refused.
 
@@ -70,7 +70,7 @@
 - **Armies.** Select several regiments and their card offers **Form army**. One click then selects them all; each keeps its own march and supply.
 - **The king.** Click him to send him somewhere (pause first), have him follow a regiment, look at him up close, or give a regiment its orders.
 - **The host.** **The Host — all regiments** on any regiment's card lists the whole army, with **Recruit & reinforce**, **Prisoners and agreements** and **Battle reports**.
-- **Battles.** When your men meet the enemy, a notice shows both sides: **Continue**, or **Review deployment** in the WAR ROOM. During the battle, **Battlefield orders…** in the regiment's menu gives its commands. A battle you do not watch is reported when its courier arrives.
+- **Battles.** When your men meet the enemy, a notice shows both sides: **Continue**, or **Review deployment**, which shows both lines on the map until you press **Back to the notice**. A slip at the top of the map, and crossed swords on it far out, take you to each battle. During the battle, **Battlefield orders…** in the regiment's menu gives its commands. When it ends with you there, its result opens. A battle you do not watch is reported when its courier arrives, and its result opens from the letter.
 
 ## The tabs
 

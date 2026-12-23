@@ -22,7 +22,7 @@ The game's UI is layer 4, the flow (`scripts/app/`), and layer 3, the game UI (`
 |---|---|---|
 | The flow | `GameRoot` (`scripts/app/game_root.gd`), extending `GameShell` | The launch (`BootLoads` reads the heavy art on worker threads; no other code starts a threaded load or calls `load()` until it is done), the title, entering and leaving a reign (new, continue, load, restart), the play clock's frame (`_process` steps the session's `PlayClock`), the pause menu, the settings (`GameSettings`) and the music. It provides the game's `Session`. |
 | The shell | `GameShell` (`scripts/ui/game_shell.gd`) | Everything a reign's screens stand in. It switches the one screen (`_switch_to`; `State` is `MENU`, `CONVERSATION` or `COURT`), makes the overlays and keeps their stacking, routes the bottom bar, holds the map view switches (height, manors, armies) and opens audiences. |
-| The shell's parts | `ShellTools`, `ShellBattles`, `ShellDay`, `ShellReports` (the shell's `tools`, `battles`, `day`, `reports`) | The tools over the map, one at a time (LEDGER, WAR ROOM, MISSIVE, LAWS); the battles' encounter, parley, panel, prisoners and reports; whether time may run and each finished day's news; the spy reports waiting to open. Each is made by the shell and reaches it through `host`. |
+| The shell's parts | `ShellTools`, `ShellBattles`, `ShellDay`, `ShellReports` (the shell's `tools`, `battles`, `day`, `reports`) | The tools over the map, one at a time (LEDGER, WAR ROOM, MISSIVE, LAWS); the battles' encounter, parley, panel, prisoners and result, and the slips over the map (`BattleStrip`) with the review of a deployment; whether time may run and each finished day's news; the letters waiting to open, a spy's report or the end of a battle the king attended. Each is made by the shell and reaches it through `host`. |
 | A reign screen | `ReignScreen`, the abstract base of `CourtScreen` and `ConversationScene` | The map in the middle, the FACTS column on the left and the council on the right (invariant 10; the frame is `ScreenLayout`). It holds the map view and its theme and the military panel, and declares what the shell needs from either screen. |
 | The court | `CourtScreen` (`scenes/screens/court.tscn`) | Numbers and orders: the realm's facts, the bright map, and the council column (the record, the order box, the suggestions) behind the ENTER THE COUNCIL handle. |
 | The conversation stage | `ConversationScene` (`scenes/screens/conversation.tscn`) | The talk: a beat queue (`ConversationBeats`) played in the audience window, the speakers' figures, replies and their costs, events, free text through `CourtVoice`. |
@@ -33,7 +33,7 @@ The game's UI is layer 4, the flow (`scripts/app/`), and layer 3, the game UI (`
 - the LEDGER, the WAR ROOM, the MISSIVE board and the LAWS, each laid over the map panel;
 - the report popup and the info screen;
 - the bottom bar and the news ticker;
-- the pause menu.
+- the pause menu, and the Graphics page (`GraphicsPage`) that it and the title open.
 
 Each is placed with its rule for a screen switch (`place_overlay`), and `_overlays_in_order` is their stacking.
 
@@ -54,7 +54,7 @@ The king's order menu (`KingOrderMenu`, with the spies' `SpyOrderMenu`) follows 
 | The clock's speed, holds and banked days | `PlayClock`, one per session (`Session.clock`) |
 | Whether time may run | `ShellDay.time_may_run` |
 | The map view switches (height, manors, armies) | `GameShell` (`set_height_view`, `set_manor_view`, `set_army_view`), which passes them to the reign screen; `show_manor` lights the manors and opens one's card, asked for by an event's answer (`ConversationScene.manor_requested`) |
-| The saved settings (language, music, quality, frame cap, DEV MODE) | `GameSettings`; the flow applies each change as GameSettings reports it |
+| The saved settings (language, music, quality, frame cap, day and night, DEV MODE) | `GameSettings`; the flow applies each change as GameSettings reports it |
 | The map's selection, aim and display state | the 3D map's owners (`MAP3D.md`, "Who owns what") |
 | Game facts | the kernel; the UI only reads them |
 

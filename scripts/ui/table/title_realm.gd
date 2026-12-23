@@ -74,6 +74,7 @@ func _open_step() -> void:
 	view.get_node("Hud").visible = false
 	ctx.game.clock_fn = func() -> int: return 1
 	ctx.game.day_fn = func() -> float: return 0.0
+	view.daylight.picture = true
 	Map3DDaylight.set_hour(session.kernel.data.bal("ui_title_hour"))
 	_distance = session.kernel.data.bal("ui_title_distance_m")
 	_yaw = session.kernel.data.bal("ui_title_yaw_deg")
@@ -144,6 +145,7 @@ func hand_over() -> void:
 	set_process(false)
 	remove_child(view)
 	MapScreen.feed_from(view, session)   # the live reign's state and clock
+	view.daylight.picture = false
 	view.get_node("Hud").visible = true
 	view.mouse_filter = _view_filter
 	session.handed_map = view

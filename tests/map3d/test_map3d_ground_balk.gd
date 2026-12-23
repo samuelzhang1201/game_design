@@ -10,6 +10,7 @@ func test_the_tint_patch_carries_the_balks() -> void:
 	var out := Map3DGroundTint.patch(SAMPLE)
 	assert_string_contains(out, "uniform highp sampler2D field_edges")
 	assert_string_contains(out, "texture(field_edges, buv)")
+	assert_string_contains(out, "uniform highp sampler2D field_marks")
 	assert_lt(out.find("texture(field_map"), out.find("texture(field_edges, buv)"), "after the fields' own colour")
 
 
@@ -25,8 +26,8 @@ func test_the_rim_reaccumulates_before_the_tint() -> void:
 	var out := Map3DGroundTint.patch(SAMPLE)
 	assert_string_contains(out, "uniform float field_rim")
 	# each corner weighed by the side of the edge the pixel lies on — its own
-	# ground's distances plus, the others' minus (fields told apart by the edge
-	# map's id)
+	# ground's distances plus, the others' minus (fields told apart by their
+	# ids)
 	assert_string_contains(out, "side += weights[j] * (rg[j] == rg[k] ? rk[j] : -rk[j])")
 	assert_string_contains(out, "wk[k] = r_mixed ? weights[k] * smoothstep(-raa, raa, side) : weights[k]")
 	assert_string_contains(out, "color_map = mix(color_map, rcm / w_all, field_rim)", "the field's tint weighted alike")

@@ -31,6 +31,7 @@ var state: State = State.MENU
 var current_screen: Control
 var pending_report: TickReport
 var _pause_menu: Control
+var _graphics_page: GraphicsPage  ## null until it is first opened
 var _ledger_screen: LedgerScreen
 var _war_room_screen: WarRoomScreen
 var _missive_screen: MissiveScreen
@@ -150,7 +151,7 @@ func __shown_off_title(o: CanvasItem) -> Callable:
 ## The overlays bottom to top: the stacking order every raise restores.
 func _overlays_in_order() -> Array[Node]:
 	return [_bottom_bar, _news_ticker, battles.strip, _info_screen, _ledger_screen, _war_room_screen,
-		_missive_screen, _laws_screen, _recruitment_panel, battles.encounter, battles.parley, battles.panel, battles.report_panel, battles.prisoner_panel, battles.dossier, _report_popup, _pause_menu]
+		_missive_screen, _laws_screen, _recruitment_panel, battles.encounter, battles.parley, battles.panel, battles.report_panel, battles.prisoner_panel, battles.dossier, _report_popup, _pause_menu, _graphics_page]
 
 ## Puts the overlays back in their stacking order, topmost last.
 func raise_overlays() -> void:
@@ -425,6 +426,10 @@ func info_screen() -> InfoScreen:
 ## The pause menu (made by the flow, GameRoot), or null before it is.
 func pause_menu() -> Control:
 	return _pause_menu
+
+## The Graphics page of the settings, or null before its first opening.
+func graphics_page() -> GraphicsPage:
+	return _graphics_page
 
 ## The showing screen when it is one of a reign's (the court, the conversation
 ## stage), else null (the title, or between screens).

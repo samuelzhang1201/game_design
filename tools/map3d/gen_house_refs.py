@@ -1,7 +1,8 @@
 """Render the settlement buildings' photoreal REFERENCE images on ComfyUI (each
 model on its machine: the Windows desktop for zimage / qwen2512desk4, the Mac for
 qwen2512fast) from assets/imagegen/house_ref_prompts.csv, one picture per type per
-model, into assets/3D/model_wip/comfy-out/buildings/<type>/references/<type>_ref_<model>.png.
+model, into assets/3D/model_wip/comfy-out/buildings/<type>/<type>_ref_<model>.png
+(a type whose folder already has a references/ folder keeps using it).
 
   python3 tools/map3d/gen_house_refs.py [--set houses|ships] [--model zimage,qwen2512desk4] [--only a,b] [--seed N] [--variants N] [--tag T] [--force] [--front]
 
@@ -17,8 +18,9 @@ collected after; it waits its turn in ComfyUI's one shared queue unless
 picture. --tag T names them <type>_ref_<model>_T[_vN].png, so a re-render
 with a changed prompt keeps the pictures already picked from. --set ships
 renders the harbours' SHIPS from
-assets/imagegen/ship_ref_prompts.csv into assets/3D/model_wip/comfy-out/ships/<type>/references/,
-worded as a ship, not a building.
+assets/imagegen/ship_ref_prompts.csv into assets/3D/model_wip/comfy-out/ships/<type>/,
+worded as a ship, not a building. A row whose `frame` cell is `plot` (a garden,
+a green) is worded as a piece of ground with what grows on it, not as a building.
 
 A file already there is kept unless --force. The pictures are what the
 Tripo generations (tools/map3d/tripo_houses/, tripo_harbour/) are made from.
@@ -48,6 +50,17 @@ PROMPT = ("a single {subject}, one building only, {features}, isolated on a "
 NEGATIVE = ("landscape, terrain, grass, trees, sky, multiple buildings, "
             "village, map, top-down, text, watermark, signature, cropped, "
             "out of frame, blurry, clutter, flags, banners, cartoon, toy")
+# A row's `frame` cell: a plot is ground with plants, which the building's words forbid.
+PLOT_PROMPT = ("a single {subject}, one plot only, {features}, the plot alone as "
+               "a neat square piece of ground cut off clean at its edges, isolated "
+               "on a plain pure white background, centered, three-quarter view, "
+               "raised camera, game asset concept art, clean crisp silhouette, "
+               "soft even studio lighting, no cast shadow, no people, no houses, "
+               "no text")
+PLOT_NEGATIVE = ("landscape, horizon, sky, houses, buildings, village, street, map, "
+                 "top-down, text, watermark, signature, cropped, out of frame, "
+                 "blurry, flags, banners, cartoon, toy")
+FRAMES = {"plot": (PLOT_PROMPT, PLOT_NEGATIVE)}
 SHIP_PROMPTS = os.path.join(ROOT, "assets", "imagegen", "ship_ref_prompts.csv")
 SHIP_PROMPT = ("a single {subject}, one ship only, {features}, the whole hull "
                "out of the water, isolated on a plain pure white background, "
@@ -84,12 +97,16 @@ def post(host, path, data):
 
 def image_graph(gen, model, row, seed, prompt=PROMPT):
     preset = gen.MODEL_PRESETS[model]
+    frame = row.get("frame") or ""
+    if frame and frame not in FRAMES:
+        sys.exit("%s: no such frame: %s" % (row["type"], frame))
+    prompt, negative = FRAMES.get(frame, (prompt, NEGATIVE))
     with open(os.path.join(IMAGEGEN_DIR, preset["template"])) as f:
         template = json.load(f)
     values = {"unet": preset["unet"], "steps": preset["steps"], "cfg": preset["cfg"],
               "guidance": preset["guidance"], "width": 1024, "height": 1024, "seed": seed,
               "prompt": prompt.format(subject=row["subject"], features=row["features"]),
-              "negative": ", ".join(x for x in (NEGATIVE, row.get("negative", "")) if x), "prefix": "house_ref/%s_%s" % (row["type"], model)}
+              "negative": ", ".join(x for x in (negative, row.get("negative", "")) if x), "prefix": "house_ref/%s_%s" % (row["type"], model)}
     for key in ("lora_strength", "lora"):
         if key in preset:
             values[key] = preset[key]
@@ -115,7 +132,9 @@ def main():
         gen.switch_model(gen.MODEL_PRESETS[model]["unet"])  # one unload per model, never two models thrashing
         for row in rows(only, prompts):
             t = row["type"]
-            wip = os.path.join(ROOT, "assets", "3D", "model_wip", "comfy-out", os.path.basename(out_root), t, "references")
+            wip = os.path.join(ROOT, "assets", "3D", "model_wip", "comfy-out", os.path.basename(out_root), t)
+            if os.path.isdir(os.path.join(wip, "references")):  # the types made before the work folders went flat
+                wip = os.path.join(wip, "references")
             os.makedirs(wip, exist_ok=True)
             for v in range(variants):
                 name = "%s_ref_%s%s%s.png" % (t, model, tag, "_v%d" % (v + 1) if variants > 1 else "")

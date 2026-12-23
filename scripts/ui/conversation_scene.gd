@@ -77,6 +77,7 @@ var _continue_btn: Button
 var _panel: PanelContainer
 var _scroll: ScrollContainer
 var _resolved_event := false
+var _speech_to_newest := false  ## the sheet keeps to its newest line (_render_history), not to a scene's first word
 ## The manor the answer just given sends the player to (manor_requested), -1 for none.
 var _manor_to_show := -1
 ## The person on the sheet: the left column's card (plate, skills and the
@@ -163,6 +164,7 @@ func _ready() -> void:
 	%NameLine.gui_input.connect(_on_name_input)
 	_panel = %DialoguePanel
 	_scroll = %DialogueScroll
+	%SpeechScroll.get_v_scroll_bar().changed.connect(_on_speech_grew)
 	_text_label = %TextLabel
 	_speech_label = %SpeechLabel
 	_replies_box = %RepliesBox
@@ -431,10 +433,18 @@ func _render_history() -> void:
 	# stage: that is ONE block of authored prose, and it is read from its
 	# first word, not from its last. The scene arrives deferred through the
 	# voicer, so this has to be decided here rather than at the end of
-	# _render_beat, which has already run by the time the words land.
-	var kind := String(current_beat().get("kind", ""))
-	%SpeechScroll.set_deferred("scroll_vertical",
-		0 if kind in ["event", "narration"] else 1000000)
+	# _render_beat, which has already run by the time the words land. What is
+	# said after that block (an answer's outcome, a typed word) is the newest
+	# line again.
+	var one_block := speech.size() <= 1 and String(current_beat().get("kind", "")) in ["event", "narration"]
+	_speech_to_newest = not one_block
+	%SpeechScroll.set_deferred("scroll_vertical", 0 if one_block else 1000000)
+
+## The sheet has laid out the lines just said and is longer for it: it goes on
+## to the newest of them.
+func _on_speech_grew() -> void:
+	if _speech_to_newest:
+		%SpeechScroll.scroll_vertical = int(%SpeechScroll.get_v_scroll_bar().max_value)
 
 ## Deterministic per-speaker name color: fixed for You/Herald, hashed into a
 ## small palette for everyone else so each courtier keeps one color.
@@ -1233,8 +1243,9 @@ func _resolve_event(out: Dictionary, since: int) -> void:
 	_say("herald", TemplateVoicer.line_for(session.kernel.data,
 		"event_%s_%s" % [out["event_id"], out["choice_id"]], [], session.kernel.state.tick))
 	# A law the answer decreed: which, how many couriers and how long they ride.
+	# A loan it answered: what was paid, or the new terms. The king setting out: to whom.
 	for e: Dictionary in out["effects"]:
-		if String(e["kind"]) == "decree":
+		if String(e["kind"]) in ["decree", "loan", "king_rides"]:
 			_say("herald", Words.text(session.kernel.data, session.kernel.state, e["reason"]))
 
 func _on_free_text(text: String) -> void:

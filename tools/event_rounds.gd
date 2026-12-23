@@ -69,7 +69,8 @@ static func __set(repo: DataRepository, state: GameState, clause: String, wanted
 			elif who != "": state.characters[who].traits.erase(value.get_slice(":", 1))
 		"in_debt":
 			state.loans = []
-			if wanted: CrownLoans.borrow(repo, state, state.houses.keys()[0], 1000, {})
+			if wanted: CrownLoans.borrow(repo, state, CrownLoans.GUILDS, 1000,
+				CrownLoans.default_security(repo, state, CrownLoans.GUILDS, 1000))
 		"action_since":
 			state.event_state["last_action_tick"][value.get_slice(":", 0)] = state.tick
 		"law", "law>":
@@ -103,7 +104,7 @@ static func unsaid(effects: String, done: Array) -> Array[String]:
 	for raw: String in effects.split(";", false):
 		var op := raw.strip_edges()
 		var kind := op.get_slice(":", 0)
-		if op == "" or kind in ["branch", "harvest_works", "manor_work", "show_manor"]:
+		if op == "" or kind in ["branch", "harvest_works", "king_rides", "manor_work", "show_manor"]:
 			continue
 		var at := left.find_custom(func(r: Dictionary) -> bool: return r["kind"] == kinds.get(kind, kind))
 		if at < 0:

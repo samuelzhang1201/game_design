@@ -7,7 +7,7 @@ const MANIFEST := "res://assets/3D/buildings/houses.json"
 
 
 ## type -> its PackedScene (null when it does not load) and its first Mesh,
-## loaded ONCE for the file: the palaces are 60k triangles with 2K maps.
+## loaded ONCE for the file: the palaces are 60k triangles each.
 var _scenes: Dictionary = {}
 var _meshes: Dictionary = {}
 

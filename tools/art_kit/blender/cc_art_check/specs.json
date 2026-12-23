@@ -12,10 +12,10 @@
    "footprint_m": 17.0,
    "width_m": 17.0,
    "depth_m": 13.06,
-   "height_m": 14.85,
+   "height_m": 14.86,
    "notes": "a one-room tiled stone cottage; the commonest building anywhere",
-   "tris": 1300,
-   "atlas_px": 1024,
+   "tris": 5000,
+   "atlas_px": 2048,
    "materials": [
     "hh_roof_cottage_a",
     "hh_wall_cottage_a"
@@ -33,8 +33,8 @@
    "depth_m": 14.07,
    "height_m": 16.63,
    "notes": "a tiled cottage with a lean-to",
-   "tris": 1300,
-   "atlas_px": 1024,
+   "tris": 5000,
+   "atlas_px": 2048,
    "materials": [
     "hh_roof_cottage_b",
     "hh_wall_cottage_b"
@@ -52,8 +52,8 @@
    "depth_m": 16.0,
    "height_m": 17.12,
    "notes": "the smallest cottage",
-   "tris": 1300,
-   "atlas_px": 1024,
+   "tris": 5000,
+   "atlas_px": 2048,
    "materials": [
     "hh_roof_cottage_c",
     "hh_wall_cottage_c"
@@ -71,8 +71,8 @@
    "depth_m": 18.0,
    "height_m": 28.75,
    "notes": "a two-storey tiled house with a crow-stepped street gable; only from a town upward",
-   "tris": 2200,
-   "atlas_px": 1024,
+   "tris": 8000,
+   "atlas_px": 2048,
    "materials": [
     "hh_roof_townhouse_a",
     "hh_wall_townhouse_a"
@@ -90,8 +90,8 @@
    "depth_m": 19.0,
    "height_m": 23.04,
    "notes": "a tiled house with a jettied upper floor and an outside stair",
-   "tris": 2200,
-   "atlas_px": 1024,
+   "tris": 8000,
+   "atlas_px": 2048,
    "materials": [
     "hh_roof_townhouse_b",
     "hh_wall_townhouse_b"
@@ -109,8 +109,8 @@
    "depth_m": 11.18,
    "height_m": 17.46,
    "notes": "a tall merchant's house",
-   "tris": 2200,
-   "atlas_px": 1024,
+   "tris": 8000,
+   "atlas_px": 2048,
    "materials": [
     "hh_slate_townhouse_c",
     "hh_wall_townhouse_c"
@@ -123,13 +123,13 @@
   },
   "longhouse": {
    "role": "house",
-   "footprint_m": 20.0,
-   "width_m": 20.0,
-   "depth_m": 10.58,
-   "height_m": 8.88,
+   "footprint_m": 30.0,
+   "width_m": 30.0,
+   "depth_m": 15.88,
+   "height_m": 13.32,
    "notes": "a long hall with byre",
-   "tris": 1300,
-   "atlas_px": 1024,
+   "tris": 5000,
+   "atlas_px": 2048,
    "materials": [
     "hh_roof_longhouse",
     "hh_wall_longhouse"
@@ -147,8 +147,8 @@
    "depth_m": 14.19,
    "height_m": 16.41,
    "notes": "a workshop with an open front",
-   "tris": 1300,
-   "atlas_px": 1024,
+   "tris": 5000,
+   "atlas_px": 2048,
    "materials": [
     "hh_roof_workshop",
     "hh_wall_workshop"
@@ -161,13 +161,13 @@
   },
   "barn": {
    "role": "barn",
-   "footprint_m": 20.0,
-   "width_m": 17.98,
-   "depth_m": 20.0,
-   "height_m": 15.94,
+   "footprint_m": 28.0,
+   "width_m": 25.17,
+   "depth_m": 28.0,
+   "height_m": 22.32,
    "notes": "the outlying kind: barns and byres sit in the thinning ring",
-   "tris": 1300,
-   "atlas_px": 1024,
+   "tris": 5000,
+   "atlas_px": 2048,
    "materials": [
     "hh_roof_barn",
     "hh_wall_barn"
@@ -185,7 +185,7 @@
    "depth_m": 12.09,
    "height_m": 9.46,
    "notes": "an open-fronted byre",
-   "tris": 1300,
+   "tris": 3000,
    "atlas_px": 1024,
    "materials": [
     "hh_slate_byre",
@@ -199,13 +199,13 @@
   },
   "chapel": {
    "role": "landmark",
-   "footprint_m": 24.0,
-   "width_m": 14.51,
-   "depth_m": 24.0,
-   "height_m": 22.69,
+   "footprint_m": 30.0,
+   "width_m": 18.14,
+   "depth_m": 30.0,
+   "height_m": 28.36,
    "notes": "a village's centre",
-   "tris": 3300,
-   "atlas_px": 1024,
+   "tris": 10000,
+   "atlas_px": 2048,
    "materials": [
     "hh_slate_chapel",
     "hh_wall_chapel"
@@ -218,12 +218,12 @@
   },
   "church": {
    "role": "landmark",
-   "footprint_m": 36.0,
-   "width_m": 24.31,
-   "depth_m": 36.0,
-   "height_m": 29.3,
-   "notes": "a town's and a fort's centre; min_group is fort, not town, because a fort ranks BELOW a town and the landmark is now the highest its group allows (2026-09-22)",
-   "tris": 5000,
+   "footprint_m": 60.0,
+   "width_m": 40.51,
+   "depth_m": 60.0,
+   "height_m": 48.83,
+   "notes": "a town's and a fort's centre; min_group is fort, not town, because a fort ranks BELOW a town and the landmark is now the highest its group allows",
+   "tris": 25000,
    "atlas_px": 2048,
    "materials": [
     "hh_roof_church",
@@ -237,12 +237,12 @@
   },
   "church_b": {
    "role": "landmark",
-   "footprint_m": 36.0,
-   "width_m": 22.88,
-   "depth_m": 36.0,
-   "height_m": 32.94,
-   "notes": "a VARIANT of church (2026-09-30: every Tripo version kept for variety): the same rank; bake_houses._pick_landmark picks one per settlement by weight",
-   "tris": 5000,
+   "footprint_m": 60.0,
+   "width_m": 38.13,
+   "depth_m": 60.0,
+   "height_m": 54.9,
+   "notes": "a VARIANT of church: the same rank; bake_houses._pick_landmark picks one per settlement by weight",
+   "tris": 25000,
    "atlas_px": 2048,
    "materials": [
     "hh_roof_church_b",
@@ -256,12 +256,12 @@
   },
   "church_tower": {
    "role": "landmark",
-   "footprint_m": 44.0,
-   "width_m": 24.0,
-   "depth_m": 44.0,
-   "height_m": 46.29,
+   "footprint_m": 88.0,
+   "width_m": 48.0,
+   "depth_m": 88.0,
+   "height_m": 92.57,
    "notes": "a city's centre: the tower is the silhouette that reads at 9 px",
-   "tris": 6000,
+   "tris": 25000,
    "atlas_px": 2048,
    "materials": [
     "hh_slate_church_tower",
@@ -275,12 +275,12 @@
   },
   "palace": {
    "role": "landmark",
-   "footprint_m": 68.0,
-   "width_m": 68.0,
-   "depth_m": 64.75,
-   "height_m": 59.59,
+   "footprint_m": 110.0,
+   "width_m": 110.0,
+   "depth_m": 104.74,
+   "height_m": 96.39,
    "notes": "a capital's centre",
-   "tris": 61000,
+   "tris": 63000,
    "atlas_px": 2048,
    "materials": [
     "hh_slate_palace",
@@ -298,12 +298,12 @@
   },
   "palace_b": {
    "role": "landmark",
-   "footprint_m": 68.0,
-   "width_m": 67.78,
-   "depth_m": 68.0,
-   "height_m": 51.85,
-   "notes": "a VARIANT of palace (2026-09-30): the same rank, picked per capital by weight",
-   "tris": 61000,
+   "footprint_m": 110.0,
+   "width_m": 109.65,
+   "depth_m": 110.0,
+   "height_m": 83.88,
+   "notes": "a VARIANT of palace: the same rank, picked per capital by weight",
+   "tris": 63000,
    "atlas_px": 2048,
    "materials": [
     "hh_slate_palace_b",
@@ -321,12 +321,12 @@
   },
   "palace_c": {
    "role": "landmark",
-   "footprint_m": 68.0,
-   "width_m": 67.67,
-   "depth_m": 68.0,
-   "height_m": 58.14,
-   "notes": "a VARIANT of palace (2026-09-30): the same rank, picked per capital by weight",
-   "tris": 61000,
+   "footprint_m": 110.0,
+   "width_m": 109.46,
+   "depth_m": 110.0,
+   "height_m": 94.06,
+   "notes": "a VARIANT of palace: the same rank, picked per capital by weight",
+   "tris": 63000,
    "atlas_px": 2048,
    "materials": [
     "hh_slate_palace_c",
@@ -346,9 +346,9 @@
    "role": "wall",
    "footprint_m": 24.0,
    "width_m": 24.0,
-   "depth_m": 5.57,
-   "height_m": 12.58,
-   "notes": "a town wall's module (2026-10-01: 城镇的外围能增加城墙): exactly footprint_m long, its ends flat; bake_houses.fortify lays them round a walled settlement, front (-Y in Blender) to the field",
+   "depth_m": 7.0,
+   "height_m": 16.2,
+   "notes": "one step of a town wall's line, footprint_m long times its row's stretch, front to the field; bake_houses.fortify lays them round a walled settlement and Map3DWallMasonry builds one wall along them (seat wall: no model of its own)",
    "tris": 2200,
    "atlas_px": 1024,
    "materials": [
@@ -363,11 +363,11 @@
   },
   "wall_tower": {
    "role": "wall",
-   "footprint_m": 18.0,
-   "width_m": 18.0,
-   "depth_m": 14.5,
-   "height_m": 28.01,
-   "notes": "a round tower on the wall's line, at its corners, every few modules and where a wall stops at the water",
+   "footprint_m": 17.0,
+   "width_m": 17.0,
+   "depth_m": 17.0,
+   "height_m": 36.0,
+   "notes": "a round tower at a corner of the wall's line and along its longer sides, built by Map3DWallMasonry like the wall",
    "tris": 2200,
    "atlas_px": 1024,
    "materials": [
@@ -382,11 +382,11 @@
   },
   "wall_gate": {
    "role": "wall",
-   "footprint_m": 23.0,
-   "width_m": 23.0,
-   "depth_m": 17.43,
-   "height_m": 23.17,
-   "notes": "a gatehouse where a road crosses the wall's line, its passage on the road",
+   "footprint_m": 30.0,
+   "width_m": 30.0,
+   "depth_m": 14.0,
+   "height_m": 35.0,
+   "notes": "a gatehouse where a road or a river crosses the wall's line, its passage on the road, built by Map3DWallMasonry like the wall",
    "tris": 2200,
    "atlas_px": 1024,
    "materials": [
@@ -405,9 +405,9 @@
    "width_m": 60.0,
    "depth_m": 15.41,
    "height_m": 13.17,
-   "notes": "a port's timber pier (2026-10-01: 码头延伸到海里): bake_houses.harbour runs it out from the shore; the runtime seats its deck at the sea (role pier)",
-   "tris": 2200,
-   "atlas_px": 1024,
+   "notes": "a port's timber pier: bake_houses.harbour runs it out from the shore; the runtime seats its deck at the sea (role pier)",
+   "tris": 12000,
+   "atlas_px": 2048,
    "materials": [
     "hh_slate_pier",
     "hh_wall_pier"
@@ -424,9 +424,9 @@
    "width_m": 140.0,
    "depth_m": 129.51,
    "height_m": 62.36,
-   "notes": "a cliff harbour (2026-10-01: 适合那种我的首都建在悬崖边上的那种风格): its own rock with a zigzag stair to a castle on top and a timber quay at its foot; bake_houses.harbour stands it where a port's shore is a cliff, its rock to the land (-X) and its quay out to sea, the deck at the sea like a pier",
-   "tris": 2200,
-   "atlas_px": 1024,
+   "notes": "a cliff harbour: its own rock with a zigzag stair to a castle on top and a timber quay at its foot; bake_houses.harbour stands it where a port's shore is a cliff, its rock to the land (-X) and its quay out to sea, the deck at the sea like a pier",
+   "tris": 12000,
+   "atlas_px": 2048,
    "materials": [
     "hh_slate_pier_cliff",
     "hh_wall_pier_cliff"
@@ -443,9 +443,9 @@
    "width_m": 60.0,
    "depth_m": 57.1,
    "height_m": 32.76,
-   "notes": "a cliff-top town's landing (2026-10-05: 建在崖顶的小城…配一个更小的崖边码头): a jetty at the foot of its own rock and a two-flight stair up it to a gate on top; bake_houses.harbour stands it where the cliff is its own height",
-   "tris": 2200,
-   "atlas_px": 1024,
+   "notes": "a cliff-top town's landing: a jetty at the foot of its own rock and a two-flight stair up it to a gate on top; bake_houses.harbour stands it where the cliff is its own height",
+   "tris": 12000,
+   "atlas_px": 2048,
    "materials": [
     "hh_slate_pier_stair",
     "hh_wall_pier_stair"
@@ -462,7 +462,7 @@
    "width_m": 12.0,
    "depth_m": 5.59,
    "height_m": 7.55,
-   "notes": "a port's moored ship (2026-10-04: 港口城市停留在港口的船舶装饰 … 根据大小1-2艘): bake_houses.harbour moors one or two beside its pier by the settlement's rank (map3d_bake.csv ship_*); drawn a quarter under the houses' twice-life scale so a ship never outweighs its town (critic 2026-10-04); the runtime floats its origin, the waterline, on the sea and rocks it on the swell (house_surface.gdshader bob); the smallest, any port",
+   "notes": "a port's moored ship: bake_houses.harbour moors one or two beside its pier by the settlement's rank (map3d_bake.csv ship_*); drawn a quarter under the houses' twice-life scale so a ship never outweighs its town; the runtime floats its origin, the waterline, on the sea and rocks it on the swell (house_surface.gdshader bob); the smallest, any port",
    "tris": 2200,
    "atlas_px": 1024,
    "materials": [

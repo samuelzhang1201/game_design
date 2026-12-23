@@ -231,7 +231,7 @@ func test_reinforcements_fill_vacant_crews_then_purchase_only_needed_equipment()
 	assert_eq(int(state.army_roster[code]["infantry"]), 460)
 	assert_eq(state.military_rosters[code]["commander_id"], officer)
 
-func test_reinforcements_pause_when_the_regiment_has_surrendered() -> void:
+func test_reinforcements_end_when_the_regiment_has_surrendered() -> void:
 	var system := _system()
 	if system == null: return
 	var code := _ready_unit(system)
@@ -239,10 +239,10 @@ func test_reinforcements_pause_when_the_regiment_has_surrendered() -> void:
 	state.regiments[code]["captured"] = true
 	state.day += 1
 	system.step_day(repo, state)
-	assert_eq(state.recruitment_projects["reinforce"]["status"], "paused")
+	assert_eq(state.recruitment_projects["reinforce"]["status"], "ended")
 	assert_eq(Msg.key_of(state.recruitment_projects["reinforce"]["pause_reason"]), "order.refused.regiment_surrendered")
 
-func test_reinforcements_pause_when_target_is_away_or_commander_is_wounded() -> void:
+func test_reinforcements_pause_while_the_target_is_away_and_go_on_without_its_commander() -> void:
 	var system := _system()
 	if system == null: return
 	var code := _ready_unit(system)
@@ -260,8 +260,8 @@ func test_reinforcements_pause_when_target_is_away_or_commander_is_wounded() -> 
 	assert_false(MilitaryRoster.transition(repo, state, "officer-wound", [{"cohort_id": commander_cohort, "from": "fit", "to": "wounded", "count": 1}], "fixture commander wounded").has("error"))
 	state.day += 1
 	system.step_day(repo, state)
-	assert_eq(state.recruitment_projects["reinforce"]["worked_days"], 0, "an unfit officer cannot supervise a paid assembly")
-	assert_eq(state.recruitment_projects["reinforce"]["status"], "paused")
+	assert_eq(state.recruitment_projects["reinforce"]["worked_days"], 1, "the recruits muster on without the officer")
+	assert_eq(state.recruitment_projects["reinforce"]["status"], "assembling")
 
 func test_fleet_crews_assemble_at_real_water_and_can_receive_port_reinforcements() -> void:
 	var system := _system()

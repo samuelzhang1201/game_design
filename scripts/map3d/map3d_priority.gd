@@ -2,7 +2,7 @@ class_name Map3DPriority
 extends RefCounted
 ## THE RENDER-PRIORITY TABLE — the one place the see-through layers' draw order is
 ## set; higher draws over lower. A marching unit's scouting fan and the house
-## APRONS under everything, the sea just over them; the river water
+## APRONS under everything, the towns' STREETS, the sea just over them; the river water
 ## under every line; the roads (a bridge over the water, under every border);
 ## the MANORS cell edges; the realm band, the seams, the kingdom border's pale
 ## halo, its ink, the hovered kingdom's outline, the clicked province's gold;
@@ -13,13 +13,15 @@ const RIVERS := 0
 ## The aprons at the houses' feet (Map3DLayerAprons): its own row below the sea,
 ## so it never ties with the rivers (equal-priority transparents
 ## sort by distance and would flip as the camera moves); under the roads too.
-const APRONS := -2
+const APRONS := -3
+## The settlements' own streets (Map3DLayerStreets): over the aprons, under the sea and the roads.
+const STREETS := -2
 const ROADS := 1
 const MANOR_EDGES := 2
 ## A marching unit's scouting fan (Map3DUnitScout): a faint wash on the ground,
 ## under everything else on the ground (the aprons, the roads, the glow, the
 ## borders, the rings): a faint wash the lines read over; the pieces are opaque.
-const SCOUT_FAN := -3
+const SCOUT_FAN := -4
 ## A selected regiment's glow (Map3DUnitGlow): over the roads it stands on, so a
 ## road never covers it; under the borders and every ring.
 const UNIT_GLOW := 2

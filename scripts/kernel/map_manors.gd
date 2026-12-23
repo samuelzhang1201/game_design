@@ -560,9 +560,10 @@ static func house_voice(repo: DataRepository, state: GameState, family: String) 
 ## Who speaks for each of `families`, family -> character id, the same before
 ## and after a load: its councillor (the seats in the order of the seats table),
 ## else its first member in the order of the roles table, else its member with
-## the first id; a family without one has no entry. Nothing here depends on the
-## order of `state.council` or `state.characters`. The court is read once for
-## all of them and nothing is kept, so an appointment is heard at once.
+## the first id; the dead speak for nobody, and a family without a voice has no
+## entry. Nothing here depends on the order of `state.council` or
+## `state.characters`. The court is read once for all of them and nothing is
+## kept, so an appointment is heard at once.
 static func house_voices(repo: DataRepository, state: GameState, families: Array) -> Dictionary:
 	var out := {}
 	for seat: String in repo.seats:
@@ -573,6 +574,8 @@ static func house_voices(repo: DataRepository, state: GameState, families: Array
 		__let_speak(state, String(role["id"]), families, out)
 	var first := {}
 	for id: String in state.characters:
+		if MilitaryRoster.is_dead(state, id):
+			continue
 		var family: String = state.characters[id].family_name
 		if family in families and not out.has(family) and (not first.has(family) or id < String(first[family])):
 			first[family] = id
@@ -582,7 +585,7 @@ static func house_voices(repo: DataRepository, state: GameState, families: Array
 ## Enters `id` as the voice of his family when it is asked for and has none.
 static func __let_speak(state: GameState, id: String, families: Array, out: Dictionary) -> void:
 	var c: Character = state.characters.get(id, null)
-	if c != null and c.family_name in families and not out.has(c.family_name):
+	if c != null and not MilitaryRoster.is_dead(state, id) and c.family_name in families and not out.has(c.family_name):
 		out[c.family_name] = id
 
 ## What a manor is worth before anyone's feelings: people, output, buildings,

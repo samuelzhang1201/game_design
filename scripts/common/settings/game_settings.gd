@@ -1,24 +1,33 @@
 class_name GameSettings
 extends RefCounted
-## The player's settings — Music, Graphics, Frame rate, FPS, Dev mode, Language — the
-## rows the title and the pause menu share (the two must match), remembered in `path` across sessions. This class keeps
+## The player's settings, remembered in `path` across sessions. The rows of KINDS stand in
+## the title and the pause menu alike (the two must match); one of them, Graphics, opens
+## the page (GraphicsPage) with the rows of GRAPHICS. This class keeps
 ## the values, the file and the rows' words; what a setting changes in the
 ## running game (the music, the counter, the map) is GameRoot's, on `changed`.
 
-## A setting turned: "music", "quality", "frame_cap", "fps", "dev" or "language".
+## A setting turned: one of KINDS or GRAPHICS.
 signal changed(kind: String)
+## The Graphics row pressed: its page is asked for.
+signal graphics_asked
 
 ## Where the settings are remembered. The suite's pre-run hook points it into
 ## its own directory.
 static var path := "user://settings.cfg"
 
-const KINDS: Array[String] = ["music", "quality", "frame_cap", "fps", "dev", "language"]
+const KINDS: Array[String] = ["music", PAGE, "dev", "language"]
+## The rows of the Graphics page.
+const GRAPHICS: Array[String] = ["quality", "frame_cap", "fps", "daylight", "fire_shadows"]
+## The row that opens the page: no setting of its own.
+const PAGE := "graphics"
+## The sky of the 3D map (Map3DDaylight): with the month, on its own, always day, always night.
+const DAYLIGHTS: Array[String] = ["month", "own", "day", "night"]
 ## A switch row's meta: whether it is on.
 const ON_META := &"on"
 ## The Quit row's kind: a row of the menu, not a setting.
 const QUIT := "quit"
-const BUTTON_NAMES := {"music": "MusicToggle", "quality": "GraphicsQuality", "frame_cap": "FrameCap",
-	"fps": "FpsToggle", "dev": "DevMode", "language": "Language"}
+const BUTTON_NAMES := {"music": "MusicToggle", PAGE: "Graphics", "quality": "GraphicsQuality", "frame_cap": "FrameCap",
+	"fps": "FpsToggle", "daylight": "Daylight", "fire_shadows": "FireShadows", "dev": "DevMode", "language": "Language"}
 ## The language the game starts in, the translations' fallback
 ## (project.godot, internationalization/locale/fallback).
 const DEFAULT_LANGUAGE := "en"
@@ -27,6 +36,8 @@ var __balance: Dictionary
 var __music_on := true
 var __dev_mode := false
 var __show_fps := false
+var __daylight := DAYLIGHTS[0]
+var __fire_shadows := true
 var __language := DEFAULT_LANGUAGE
 ## The rows made so far, {button, kind}: each is relabelled when its setting turns.
 var __rows: Array = []
@@ -41,7 +52,11 @@ func load_saved(balance: Dictionary) -> void:
 		__music_on = bool(cfg.get_value("audio", "music", true))
 		__dev_mode = bool(cfg.get_value("game", "dev_mode", false))
 		__show_fps = bool(cfg.get_value("graphics", "show_fps", false))
+		__daylight = String(cfg.get_value("graphics", "daylight", DAYLIGHTS[0]))
+		__fire_shadows = bool(cfg.get_value("graphics", "fire_shadows", true))
 		__language = String(cfg.get_value("game", "language", DEFAULT_LANGUAGE))
+	if not __daylight in DAYLIGHTS:
+		__daylight = DAYLIGHTS[0]
 	if not __language in languages():
 		__language = DEFAULT_LANGUAGE
 	TranslationServer.set_locale(__language)
@@ -71,6 +86,14 @@ func quality_here() -> String:
 ## The frame-rate cap (FrameCap).
 func frame_cap() -> int:
 	return FrameCap.setting(path, __balance)
+
+## How the 3D map's sky goes, one of DAYLIGHTS.
+func daylight() -> String:
+	return __daylight
+
+## Whether the fires near the camera throw shadows by night, where the tier has any (Map3DFireShadows).
+func fire_shadows() -> bool:
+	return __fire_shadows
 
 ## The language the player chose: a locale with a translation file loaded.
 func language() -> String:
@@ -114,6 +137,17 @@ func set_show_fps(on: bool) -> void:
 	__remember("graphics", "show_fps", on)
 	__turned("fps")
 
+func set_fire_shadows(on: bool) -> void:
+	__fire_shadows = on
+	__remember("graphics", "fire_shadows", on)
+	__turned("fire_shadows")
+
+## The next of DAYLIGHTS.
+func cycle_daylight() -> void:
+	__daylight = DAYLIGHTS[(DAYLIGHTS.find(__daylight) + 1) % DAYLIGHTS.size()]
+	__remember("graphics", "daylight", __daylight)
+	__turned("daylight")
+
 ## A tool's override for this run only, never written to settings.cfg
 ## (tools/snapshot_screen.gd: a shot is the game as a new player sees it).
 func override_unsaved(dev_mode_on: bool, show_fps_on: bool) -> void:
@@ -136,9 +170,15 @@ func label(kind: String) -> String:
 	match kind:
 		"music":
 			return Words.say(null, null, "ui.settings.music_on") if __music_on else Words.say(null, null, "ui.settings.music_off")
+		PAGE:
+			return Words.say(null, null, "ui.settings.graphics")
+		"daylight":
+			return Words.say(null, null, "ui.settings.daylight", {"way": Words.word("ui.settings.daylight", __daylight)})
+		"fire_shadows":
+			return Words.say(null, null, "ui.settings.fire_shadows_on") if __fire_shadows else Words.say(null, null, "ui.settings.fire_shadows_off")
 		"quality":
 			var s := quality()
-			return Words.say(null, null, "ui.settings.graphics", {"tier": Words.word("ui.settings.quality", s) if s != Map3DQuality.AUTO else Words.say(null, null, "ui.settings.auto")})
+			return Words.say(null, null, "ui.settings.quality", {"tier": Words.word("ui.settings.quality", s) if s != Map3DQuality.AUTO else Words.say(null, null, "ui.settings.auto")})
 		"language":
 			return Words.say(null, null, "ui.settings.language", {"name": Words.say(null, null, "ui.settings.language_name")})
 		"frame_cap":
@@ -154,6 +194,12 @@ func press(kind: String) -> void:
 	match kind:
 		"music":
 			set_music_on(not __music_on)
+		PAGE:
+			graphics_asked.emit()
+		"daylight":
+			cycle_daylight()
+		"fire_shadows":
+			set_fire_shadows(not __fire_shadows)
 		"quality":
 			cycle_quality()
 		"frame_cap":
@@ -165,15 +211,16 @@ func press(kind: String) -> void:
 		_:
 			set_dev_mode(not __dev_mode)
 
-## A fresh set of the rows for a menu (the pause menu, the title through
-## MainMenu.settings); every one is relabelled whenever its setting
-## turns, in whichever menu it stands.
-func buttons() -> Array[Button]:
+## A fresh set of the rows of `kinds`, for a menu (the pause menu, the title through
+## MainMenu.settings) or the Graphics page; every one is relabelled whenever its setting
+## turns, wherever it stands.
+func buttons(kinds := KINDS) -> Array[Button]:
 	var out: Array[Button] = []
-	for kind: String in KINDS:
+	for kind: String in kinds:
 		var b := menu_button(label(kind), press.bind(kind), BUTTON_NAMES[kind])
 		__mark(b, kind)
 		b.name = BUTTON_NAMES[kind]
+		b.text = label(kind)   # as it reads once relabelled, FPS in capitals
 		__rows.append({"button": b, "kind": kind})
 		out.append(b)
 	return out

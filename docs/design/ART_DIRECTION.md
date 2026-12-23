@@ -92,12 +92,18 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   The ground's own pattern keeps that scale. Only the pieces and the rivers may
   be larger, for they must be found, and never so far that one reads as a
   different kind of thing.
+- **A town stands on its streets.** Close by, main streets of trodden earth with cart ruts,
+  side streets and lanes run in from the country's roads without a seam, to a market laid with
+  worn cobbles in a town and bare earth in a village. They fade out before they are too small to see.
 - **A town's walls, gates and towers are one work.** One stone, one pattern of
   battlements, slate cones on the towers. The wall runs straight from tower to
   tower and turns at a corner, as the walls of the time did. On a hill its foot
   follows the ground, but its courses, its walk and its battlements stay level and
   step down, with stairs between: masonry is never sheared or stretched to a
   slope. Damp low down, rain's streaks under the crest, moss on what faces the sky.
+- **A palace is of the town's own masonry.** The same dressed stone, paler, and the same
+  slate, at the same size of block, over crisp built edges: buttress, tracery and
+  battlement are cut stone, and no picture is stretched over a melted shape.
 - **A piece stands on clear ground.** The wood and hedge give way under a
   formation, with a ragged edge, and a soft shade lies at each figure's feet: a
   man drawn in front of leaves floats. The shade is dark near the body and gone a
@@ -155,16 +161,19 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   is still lit by the sky: dark and cool, never black.
 - **Day and night are real.** The sun rises, stands high and sets, and the moon
   crosses after it. The night is a true night, blue, quiet and poor in colour,
-  and its warmth is the towns' own windows. The sky turns at its own slow pace,
-  never at the game's speed, and the night is the shorter part of it.
+  and its warmth is the towns' own windows. The sky turns once in a month of the
+  game, morning as it begins and night in its last week, slow enough never to
+  flicker. The night is the shorter part of it.
 - **Fire lights the towns at night.** Torches at the gates, along the walk and on
-  the wall's outer face, fire baskets on the open towers, a bonfire on the open
-  ground by the church. They come up at dusk one by one, throw warm light on
+  the wall's outer face, fire baskets on the open towers, small fires on the open
+  ground, and by the church of a walled place one great bonfire, a crib of whole logs. They keep
+  the one scale of the land: a torch is a torch beside a door, and only the great fire towers. They come up at dusk one by one, throw warm light on
   stone and earth, and still glimmer from afar. Few and small against the dark:
-  a town is never so bright that it seems to burn.
+  a town is never so bright that it seems to burn. Close to a fire on the ground, men,
+  houses and walls throw long shadows from it; they thin away with distance.
 - **An army is seen by its own fires.** On a night march some of its men and its
   commander carry torches, so a column is a string of moving lights; where it stands, a
-  campfire burns between its men and its tents. In a battle only the reserves hold torches.
+  campfire of the land's own scale burns by its men. In a battle only the reserves hold torches.
   One warm pool a unit, and never a fire for a foe the crown does not see.
 - **Time of day is a light, never a filter.** The hour changes the lamp and the
   sky that fills the shadows, not the painted colours of the land.
@@ -181,7 +190,8 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
 ## Lines and marks
 - **Lines rank by pattern and weight, not by colour alone.** A tool never
   borrows the map's line language.
-- **A mark on the map is ink, not a badge.**
+- **A mark on the map is ink, not a badge.** A battle's, far out, is two crossed
+  swords in ink with a thin pale line round them, one for the whole battle.
 - **The object is its own label.** Nothing floats over a piece on the map except
   the strength bar in a battle: thin, in the realm's hue, its length the unit's
   men, with a mark at what it brought. It never tells more of a foe than the

@@ -1056,13 +1056,14 @@ func _stage_talk(screen: Node) -> void:
 		screen.call("enter_council")
 	if _event != "":
 		var sys := EventSystem.new(session.kernel.data)
-		session.fixture(func(s: GameState) -> void: s.pending_event = {})
-		var ev := sys._fire(_event, session.kernel.state)
+		# the event waits on the table, as its presenter brings it
+		session.fixture(func(s: GameState) -> void:
+			s.pending_event = {}
+			sys._fire(_event, s))
+		var ev := session.kernel.state.pending_event
 		if ev.is_empty():
 			push_error("snapshot_screen: no such event, or every choice gated off: " + _event)
 			return
-		# the event waits on the table, as its presenter brings it
-		session.fixture(func(s: GameState) -> void: s.pending_event = ev.duplicate(true))
 		screen.call("start", [{"kind": "event", "portrait_id": "round_table",
 			"speaker": "council", "event": ev.duplicate(true)}], TickReport.new())
 	elif _speaker != "":
@@ -1170,7 +1171,7 @@ func _process(_delta: float) -> void:
 		else:
 			_real_click(seal, seal.mini_centres()[_council_click])
 	if _hour >= 0.0:
-		Map3DDaylight.set_hour(_hour)
+		Map3DDaylight.hold(_hour)
 	# GameRoot boots into the menu; step it into the court so the shot shows
 	# the gameplay chrome (top bar, bottom tabs, ticker) around a real screen.
 	if _lang != "" and _frames == 4:   # after the game's settings have set theirs

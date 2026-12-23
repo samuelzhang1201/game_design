@@ -3,3 +3,4 @@ event_base_chance,0.35,reserved for events slice
 event_pity_ticks,3,force an event after this many quiet months
 harvest_work_grain,500,"civil goods the prologue's harvest (C0-11) brings for each mill or granary standing on a grain manor of the crown's (PROLOGUE_ACTS.md §3.4)"
 harvest_works_cap,3500,"the most those works add to it: a work on each of the seven, and less than the valley's relief is worth"
+war_aftermath_days,62,"days after the invasion's last host crossed (day 598) at which C0-29 is told although the war goes on: the last day of month 22, so that it opens in month 23, before Malvern dies (PROLOGUE_ACTS.md §4.1)"

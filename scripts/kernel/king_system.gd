@@ -77,6 +77,40 @@ static func follow(repo: DataRepository, state: GameState, code: String) -> Dict
 	return {"status": "ok", "travel_state": king["travel_state"]}
 
 
+## Sends the king to his army: to the regiment under his orders that stands nearest
+## the invasion's first live column (nearest himself while none is over the border),
+## to ride with it, or to the town it is quartered in. A king who already rides
+## with a regiment stays with it. Returns the reason his journey now has, "" when
+## the crown has no regiment to ride to.
+static func ride_to_army(repo: DataRepository, state: GameState) -> Variant:
+	ensure(repo, state)
+	var with := String(state.king_state.get("follow_code", ""))
+	if with != "" and state.army_roster.has(with):
+		return state.king_state["reason"]
+	var near := position(state)
+	for h: String in EnemyAi.hosts_in(repo, state, EnemyAi.INVASION):
+		var live := EnemyAi.live_regiments(repo, state, h)
+		if String((state.ai_hosts[h] as Dictionary)["mode"]) != EnemyAi.MODE_ASSEMBLE and not live.is_empty():
+			near = Units.at_m(repo, state, String(live[0]))
+			break
+	var codes: Array = state.regiments.keys()
+	codes.sort()
+	var best := ""
+	var best_d := INF
+	for code: String in codes:
+		if not Units.can_fight(repo, state, code) or not HouseLevies.is_kings(repo, state, code):
+			continue
+		var d := Vector2(Units.at_m(repo, state, code)).distance_to(Vector2(near))
+		if d < best_d:
+			best = code
+			best_d = d
+	if best == "":
+		return ""
+	if follow(repo, state, best).get("status") != "ok":
+		set_route(repo, state, [Units.at_m(repo, state, best)], Msg.make("outcome.king.rides_to_join", {"regiment": best}))
+	return state.king_state["reason"]
+
+
 ## Advance at the royal travel pace once at the end of each absolute day.
 static func step_day(repo: DataRepository, state: GameState) -> void:
 	ensure(repo, state)

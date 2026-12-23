@@ -51,7 +51,7 @@ func test_effects_and_triggers_parse() -> void:
 			if op == "":
 				continue
 			var head := op.split(":")[0]
-			assert_true(head in ["metric", "gold", "opinion", "schedule", "flag", "promise", "law"],
+			assert_true(head in ["metric", "gold", "opinion", "schedule", "flag", "promise", "law", "world", "loan"],
 				"unknown op '%s' in %s/%s" % [head, c["event_id"], c["choice_id"]])
 
 ## The prologue is 36 months, and an event may come in the first month its
@@ -72,8 +72,13 @@ func test_schedule_targets_exist() -> void:
 				assert_true(data.events_by_id.has(target),
 					"schedule target %s missing (from %s)" % [target, c["event_id"]])
 
+## Events the prologue tells as a beat of its own: out of the pool, and kept so
+## that a save which stands on one can still be answered.
+const TOLD_BY_THE_CHAPTER := {"ev_10": "c0_26"}
+
 func test_every_event_reachable_or_chained() -> void:
-	# every event is either trigger-reachable or the target of a schedule op
+	# every event is trigger-reachable, the target of a schedule op, or told by
+	# a chapter beat instead
 	var chained := {}
 	for c in data.event_choices:
 		for raw in String(c["effects"]).split(";", false):
@@ -81,6 +86,10 @@ func test_every_event_reachable_or_chained() -> void:
 				chained[raw.strip_edges().split(":")[1]] = true
 	for row in data.events:
 		var trig := String(row["trigger"])
+		if TOLD_BY_THE_CHAPTER.has(row["event_id"]):
+			assert_eq(trig, "never", String(row["event_id"]) + " is the chapter's")
+			assert_true(data.events_by_id.has(TOLD_BY_THE_CHAPTER[row["event_id"]]))
+			continue
 		var ok: bool = trig != "never" or chained.has(String(row["event_id"]))
 		assert_true(ok, String(row["event_id"]) + " unreachable")
 
@@ -104,7 +113,7 @@ func test_the_orphan_waits_until_the_prologue_is_over() -> void:
 ## catches nothing new by itself — it documents the invariant explicitly,
 ## on purpose).
 func test_effect_op_arity_and_colon_safety() -> void:
-	var arity := {"metric": 3, "gold": 2, "opinion": 4, "schedule": 3, "flag": 2, "promise": 4, "law": 3}
+	var arity := {"metric": 3, "gold": 2, "opinion": 4, "schedule": 3, "flag": 2, "promise": 4, "law": 3, "world": 4, "loan": 2}
 	for c in data.event_choices:
 		for raw in String(c["effects"]).split(";", false):
 			var op := raw.strip_edges()

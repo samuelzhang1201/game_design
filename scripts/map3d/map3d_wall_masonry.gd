@@ -58,6 +58,7 @@ const ARCH_SPRING_M := 5.2
 const ARCH_TOP_M := 9.6
 # A round tower's facets, and its merlons: one to every second facet.
 const FACETS := 24
+const POLE_SIDES := 6
 const FLARE_M := 1.1
 const CONE_M := 13.0
 const DARK := Color(0.06, 0.055, 0.05)
@@ -65,12 +66,14 @@ const WOOD := Color(0.3, 0.2, 0.12)
 const SHADE := Color(0.5, 0.48, 0.45)
 const IRON := Color(0.12, 0.1, 0.08)
 const LIT := Color(0.06, 0.055, 0.05, 0.0)
-# The fires: how far apart the torches stand along a wall, how high over the ground the ones on its
-# face hang, a flame's height on a torch and in a basket.
+# The fires, twice life size like the stones: how far apart the torches stand along a wall, how high
+# over the ground the ones on its face hang and over the walk the ones on a post, a flame's height
+# on a torch and in a basket.
 const WATCH_M := 26.0
 const FACE_TORCH_M := 7.8
-const TORCH_M := 2.8
-const BASKET_M := 4.4
+const POST_M := 2.9
+const TORCH_M := 0.9
+const BASKET_M := 1.9
 
 var __carved := true
 var __stone := Surface.new()
@@ -153,7 +156,7 @@ func __curtain(run: Map3DTownWall.Run) -> void:
 			var cut := run.point(u)
 			var o := __flat(cut[2])
 			if high:
-				__torch(__level(cut[0], levels[b] + WALK_M + 2.6) - o * (HALF_M - 0.5), Vector3.ZERO)
+				__torch(__level(cut[0], levels[b] + WALK_M + POST_M) - o * (HALF_M - 0.5), Vector3.ZERO)
 			else:
 				__torch(__level(cut[0], levels[b] + FACE_TORCH_M) + o * (HALF_M + 0.75), o)
 			high = not high
@@ -367,7 +370,7 @@ func __tower(post: Map3DTownWall.Post) -> void:
 	var roofed := __luck(post.at) < 0.6
 	__drum(middle, o, TOWER_R_M, post.at.y, walk, roofed)
 	if not roofed:
-		__basket(__level(middle, walk + 1.6))
+		__basket(__level(middle, walk + 1.6), 1.6)
 	for turn: float in [-0.9, 0.0, 0.9]:
 		__slit(middle, o.rotated(Vector3.UP, turn), TOWER_R_M, post.high + 8.5, __luck(post.at + Vector3.ONE * turn) < 0.35)
 	__slit(middle, o.rotated(Vector3.UP, 0.45), TOWER_R_M, walk - 4.6, true)
@@ -553,22 +556,26 @@ func __slit_at(p: Vector3, out: Vector3, wide: float, tall: float, ground: float
 
 # -- fires
 
-## A torch whose flame stands on `p`: in a bracket on the wall behind it, `out` its way out, or on
-## a post where `out` is nothing.
+## A torch whose flame stands on `p`: leaning out of an iron ring on the wall behind it, `out` its
+## way out, or on a post where `out` is nothing.
 func __torch(p: Vector3, out: Vector3) -> void:
-	var walk := p.y
 	if out == Vector3.ZERO:
-		__stone.box(p - Vector3.UP * 1.3, Vector3.RIGHT * 0.12, Vector3.UP * 1.3, Vector3.BACK * 0.12, walk, walk, WOOD)
+		__stone.pole(p - Vector3.UP * POST_M, p - Vector3.UP * 0.5, 0.09, WOOD)
+		__stone.pole(p - Vector3.UP * 0.5, p - Vector3.UP * 0.1, 0.16, IRON)
+		__stone.pole(p - Vector3.UP * 0.1, p + Vector3.UP * 0.15, 0.08, WOOD)
 	else:
-		__stone.box(p - Vector3.UP * 0.7, Vector3.UP.cross(out) * 0.13, Vector3.UP * 0.7, out * 0.13, walk, walk, WOOD)
-		__stone.box(p - Vector3.UP * 0.9 - out * 0.4, Vector3.UP.cross(out) * 0.1, Vector3.UP * 0.1, out * 0.45, walk, walk, IRON)
+		var foot := p - Vector3.UP * 1.5 - out * 0.4
+		__stone.pole(foot, p + Vector3.UP * 0.15, 0.075, WOOD)
+		for share: float in [0.2, 0.55]:
+			var ring := foot.lerp(p, share)
+			__stone.pole(ring - out * 0.6, ring + out * 0.13, 0.05, IRON)
 	__fires.append(Map3DTownFires.Fire.new(p, TORCH_M))
 
 
-## An iron fire basket on its foot, its flame standing on `p`.
-func __basket(p: Vector3) -> void:
-	__stone.box(p - Vector3.UP * 1.1, Vector3.RIGHT * 0.15, Vector3.UP * 0.6, Vector3.BACK * 0.15, p.y, p.y, IRON)
-	__stone.lathe(__level(p, 0.0), Vector3.BACK, [Vector2(0.4, p.y - 0.6), Vector2(0.95, p.y + 0.35), Vector2(0.8, p.y + 0.35), Vector2(0.0, p.y)] as Array[Vector2],
+## An iron fire basket on its foot, its flame standing on `p`, `up_m` over the walk.
+func __basket(p: Vector3, up_m: float) -> void:
+	__stone.pole(p - Vector3.UP * up_m, p - Vector3.UP * 0.4, 0.09, IRON)
+	__stone.lathe(__level(p, 0.0), Vector3.BACK, [Vector2(0.25, p.y - 0.45), Vector2(0.6, p.y + 0.25), Vector2(0.5, p.y + 0.25), Vector2(0.0, p.y)] as Array[Vector2],
 		p.y, p.y, IRON)
 	__fires.append(Map3DTownFires.Fire.new(p, BASKET_M))
 
@@ -681,6 +688,18 @@ class Surface:
 			var a: Vector3 = f[1]
 			var b: Vector3 = f[2]
 			face([m - a - b, m + a - b, m + a + b, m - a + b] as Array[Vector3], (f[0] as Vector3).normalized(), ground, walk, shade)
+
+
+	## A round pole from `a` to `b`, both its ends closed.
+	func pole(a: Vector3, b: Vector3, r: float, shade := Color.WHITE) -> void:
+		var along := (b - a).normalized()
+		var side := along.cross(Vector3.UP if absf(along.y) < 0.9 else Vector3.RIGHT).normalized() * r
+		for k in POLE_SIDES:
+			var p := side.rotated(along, TAU * k / POLE_SIDES)
+			var q := side.rotated(along, TAU * (k + 1) / POLE_SIDES)
+			face([a + p, a + q, b + q, b + p] as Array[Vector3], (p + q).normalized(), a.y, a.y, shade)
+			face([a, a + p, a + q] as Array[Vector3], -along, a.y, a.y, shade)
+			face([b, b + p, b + q] as Array[Vector3], along, a.y, a.y, shade)
 
 
 	## A profile (radius, height) turned about the upright through `c`, its seam away from `o`.

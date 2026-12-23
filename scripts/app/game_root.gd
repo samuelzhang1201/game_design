@@ -90,7 +90,10 @@ func __prepare() -> void:
 	session.on(&"day_stopped", day.on_day_stopped)
 	game_settings.load_saved(session.kernel.data.balance)
 	game_settings.changed.connect(__on_setting_changed)
+	game_settings.graphics_asked.connect(open_graphics_page)
 	Intel.dev_all = game_settings.dev_mode()
+	Map3DDaylight.mode = game_settings.daylight()
+	Map3DFireShadows.on = game_settings.fire_shadows()
 
 ## The title, and the title's own curtain (and its wheel) takes the launch
 ## black over.
@@ -290,6 +293,22 @@ func _build_pause_menu() -> void:
 		col.move_child(b, _pause_status.get_index())
 	place_overlay(_pause_menu)
 
+## The Graphics page over the title or the pause menu, whose window waits hidden meanwhile
+## (the menu itself stays open, and the clock with it). Made at its first opening.
+func open_graphics_page() -> void:
+	if _graphics_page == null:
+		_graphics_page = new_overlay("res://scenes/screens/graphics_page.tscn", "GraphicsPage")
+		_graphics_page.take_rows(game_settings.buttons(GameSettings.GRAPHICS))
+		_graphics_page.closed.connect(__show_pause_window.bind(true))
+		place_overlay(_graphics_page, func(_new_state: State) -> void: _graphics_page.close())
+	_graphics_page.open()
+	__show_pause_window(false)
+
+func __show_pause_window(shown: bool) -> void:
+	if _pause_menu != null:
+		for part: CanvasItem in [_pause_menu.get_node("Dim"), _pause_menu.get_node("Panel")]:
+			part.visible = shown
+
 ## Background music from app start, looping across every screen (GameRoot
 ## outlives all screen swaps, so the track never restarts on navigation).
 ## Loads via the import pipeline with a raw-file fallback (same reasoning as
@@ -324,6 +343,10 @@ func __on_setting_changed(kind: String) -> void:
 		"fps":
 			if _fps_counter != null:
 				_fps_counter.visible = game_settings.show_fps()
+		"daylight":
+			Map3DDaylight.mode = game_settings.daylight()
+		"fire_shadows":
+			Map3DFireShadows.on = game_settings.fire_shadows()
 		"dev":
 			_apply_dev_mode()
 		"quality":

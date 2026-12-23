@@ -1,7 +1,7 @@
 // A flame (Map3DLayerFires), one instance a fire, its basis scaled to its height: a card that
 // stands upright and turns to the camera, the flame drawn on it from moving noise, in a soft halo.
 // It comes up at dusk with the towns' lamps (the global `night_lamps`), each fire in its own time
-// (INSTANCE_CUSTOM.x, 0..1), and far away it never shrinks under `min_px`, so a town still
+// (INSTANCE_CUSTOM.x, 0..1; y is 1 for a lesser flame of a fire, fainter and without a halo of its own), and far away it never shrinks under `min_px`, so a town still
 // glimmers. One carried by a figure (`carried`) is drawn over the houses as he is. Rain beats it down (the houses' weather_* uniforms).
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, skip_vertex_transform, shadows_disabled, fog_disabled;
@@ -34,6 +34,7 @@ const float CARD = 3.2;
 
 varying float phase;
 varying float burn;
+varying float ring;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -48,6 +49,7 @@ float noise(vec2 p) {
 
 void vertex() {
 	phase = INSTANCE_CUSTOM.x + own_phase;
+	ring = 1.0 - INSTANCE_CUSTOM.y;
 	float wet = 0.0;
 	if (weather_on > 0.0) {
 		vec2 at = ((MODEL_MATRIX[3].xz - weather_origin) / weather_m_per_px) / (weather_step_px * vec2(textureSize(weather_now, 0)));
@@ -79,6 +81,6 @@ void fragment() {
 	float wide = 0.27 * sqrt(clamp(h * 5.0, 0.0, 1.0)) * (1.0 - smoothstep(0.1, 1.05, h + (lick - 0.5) * 0.55));
 	float in_flame = smoothstep(0.0, 0.09, wide - abs(p.x + sway)) * step(-0.45, p.y);
 	float hot = smoothstep(0.03, 0.17, wide - abs(p.x + sway)) * (1.0 - 0.6 * h);
-	float glow = pow(max(1.0 - length(p) / (CARD * 0.5), 0.0), 2.6) * halo * (0.9 + 0.2 * sin(t * 5.0));
-	ALBEDO = (mix(body.rgb, core.rgb, hot) * in_flame * energy + body.rgb * glow) * burn;
+	float glow = pow(max(1.0 - length(p) / (CARD * 0.5), 0.0), 2.6) * halo * ring * (0.9 + 0.2 * sin(t * 5.0));
+	ALBEDO = (mix(body.rgb, core.rgb, hot) * in_flame * energy * mix(0.3, 1.0, ring) + body.rgb * glow) * burn;
 }

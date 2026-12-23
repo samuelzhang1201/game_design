@@ -162,7 +162,7 @@ static func _validate(repo: DataRepository, state: GameState, code: String) -> D
 		if cohort.stage == "assembling":
 			var owners := 0
 			for project: Dictionary in state.recruitment_projects.values():
-				if project.get("status", "") != "complete" and id in project.get("cohort_ids", []):
+				if RecruitmentSystem.is_open(project) and id in project.get("cohort_ids", []):
 					owners += 1
 			if owners != 1:
 				return {"error": Msg.diag("military_reorganization.assembling_personnel_need_one_saved", {"detail": id})}
@@ -316,7 +316,7 @@ static func _personnel(state: GameState, code: String, children: Array, targets:
 	if incumbent in ids: ordered.append(incumbent)
 	# Paid commanders complete against the original unit, like the incumbent.
 	for project: Dictionary in state.recruitment_projects.values():
-		if project.get("status", "") == "complete" or not bool(project.get("quote", {}).get("needs_commander", false)): continue
+		if not RecruitmentSystem.is_open(project) or not bool(project.get("quote", {}).get("needs_commander", false)): continue
 		for id: String in ids:
 			if id in project.get("cohort_ids", []) and state.military_cohorts[id].has_person() and not id in ordered:
 				ordered.append(id)
@@ -476,7 +476,7 @@ static func _battle(state: GameState, battle: Dictionary, code: String, children
 static func _projects(repo: DataRepository, state: GameState, code: String, children: Array,
 		weights: Array[int], mapping: Dictionary) -> Variant:
 	for project: Dictionary in state.recruitment_projects.values():
-		if project.get("status", "") == "complete": continue
+		if not RecruitmentSystem.is_open(project): continue
 		var codes: Array = project.get("unit_codes", [project.get("unit_code", "")])
 		if not code in codes: continue
 		var ids: Array = []

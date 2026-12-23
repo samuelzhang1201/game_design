@@ -380,7 +380,8 @@ func _process(delta: float) -> void:
 		_king.step(delta)
 		if _units.step(delta): _hud.refresh()  # the routes and the glow follow walking pieces
 		if _couriers.step(delta): _hud.refresh()  # the couriers' roads and counters follow them
-		daylight.step(delta, _ctx.game.clock_speed() > 0, _sun)
+		var st: GameState = _ctx.game.state() if live else null
+		daylight.step(delta, _ctx.game.clock_speed(), st.absolute_day() - 1.0 + _ctx.game.day_share() if st != null else -1.0, _sun)
 		daylight.show(_sun, _sky)
 	if live:
 		_weather.step()
