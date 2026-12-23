@@ -50,5 +50,6 @@ func test_art_loaded_again_is_counted_once() -> void:
 		UiPalette.load_art(paths[0])
 	var one := UiPalette.load_art(paths[0])
 	UiPalette.data().balance["ui_art_cache_mb"] = 2.5 * one.get_width() * one.get_height() * 4 / 1048576.0
-	UiPalette.load_art(paths[1])
+	UiPalette.art_cache.erase(paths[3])
+	UiPalette.load_art(paths[3])  # a load, not a hit: only a load lets art go
 	assert_true(UiPalette.art_cache.has(paths[0]), "room for both")
