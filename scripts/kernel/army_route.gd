@@ -258,9 +258,9 @@ static func set_march_m(repo: DataRepository, state: GameState, code: String, de
 
 
 ## Point a column's state row (a foe's, a retreat's) at `to` (whole metres)
-## on the road set_march_m would give it, through no waypoints: the route it
-## already walks is kept when it ends there (the hosts re-aim every day).
-static func aim_entry(repo: DataRepository, entry: Dictionary, to: Vector2i, naval := false) -> void:
+## on the road set_march_m would give it through `waypoints` (a retreat's way round the field): the
+## route it already walks is kept when it ends there (the hosts re-aim every day).
+static func aim_entry(repo: DataRepository, entry: Dictionary, to: Vector2i, naval := false, waypoints: Array = []) -> void:
 	drop_hold(entry)
 	for k: String in ["halted_by", "halt_day", "halt_aim_m", "road_blocked_by"]:
 		entry.erase(k)
@@ -274,16 +274,18 @@ static func aim_entry(repo: DataRepository, entry: Dictionary, to: Vector2i, nav
 		departure["dest_x_m"] = to.x
 		departure["dest_y_m"] = to.y
 		if not same:
-			departure["waypoints_m"] = []
+			departure["waypoints_m"] = MarchRoute.to_pairs(waypoints)
 	if same:
 		return
 	entry.erase("facing_deg")   # a new destination: no halt's facing
 	clear_route(entry)
 	if not entry.has("x_m"):
 		return
-	var route := route_m_of(repo, Vector2i(int(entry["x_m"]), int(entry["y_m"])), [], to, naval)
-	if route.size() > 1:
+	var route := route_m_of(repo, Vector2i(int(entry["x_m"]), int(entry["y_m"])), waypoints, to, naval)
+	if not waypoints.is_empty() or route.size() > 1:
 		entry["route_m"] = MarchRoute.to_pairs(route)
+	if not waypoints.is_empty():
+		entry["waypoints_m"] = MarchRoute.to_pairs(waypoints)
 
 
 ## Lay the road of a column on the march again from where it stands now, through the waypoints still

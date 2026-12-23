@@ -321,13 +321,53 @@ func road(from: Vector2i, to: Vector2i) -> Array:
 	if s.x < 0 or g.x < 0:
 		return [to]
 	var cells := _cells(s, g)
-	if cells.is_empty():
-		return [to]
+	return [to] if cells.is_empty() else __legs(from, cells, to)
+
+
+## The road from `from` to `to` as road() lays it, with the open cells whose centre lies near one of
+## `places` (a point -> how near, whole metres) closed to it as well; [] when that leaves no road.
+func road_round(from: Vector2i, to: Vector2i, places: Dictionary) -> Array:
+	_ensure_astar()
+	var shut := __shut(places)
+	var out: Array = []
+	var s := nearest_open(cell_of(from))
+	var g := nearest_open(cell_of(to))
+	if clear(from, to, [cell_of(from), cell_of(to)]):
+		out = [to]
+	elif s.x >= 0 and g.x >= 0 and _piece_of(s) == _piece_of(g):
+		var cells := _astar.get_id_path(s, g)
+		if not cells.is_empty():
+			out = __legs(from, cells, to)
+	for c: Vector2i in shut:
+		closed[c.y * cols + c.x] = 0
+		_astar.set_point_solid(c, false)
+	return out
+
+
+## Closes the open cells whose centre lies near one of `places` (road_round), and names them.
+func __shut(places: Dictionary) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for place: Vector2i in places:
+		var reach := int(places[place])
+		var low := cell_of(place - Vector2i(reach, reach))
+		var high := cell_of(place + Vector2i(reach, reach))
+		for y in range(low.y, high.y + 1):
+			for x in range(low.x, high.x + 1):
+				var c := Vector2i(x, y)
+				if not is_closed(c) and Units.within(centre_m(c), place, reach):
+					closed[y * cols + x] = 1
+					_astar.set_point_solid(c)
+					out.append(c)
+	return out
+
+
+## The legs of the road from `from` over `cells` to `to`, pulled taut.
+func __legs(from: Vector2i, cells: Array, to: Vector2i) -> Array:
 	var pts: Array = [from]
 	for c: Vector2i in cells:
 		pts.append(centre_m(c))
 	pts.append(to)
-	return _taut(pts, ends).slice(1)
+	return _taut(pts, [cell_of(from), cell_of(to)]).slice(1)
 
 
 ## The nearest open cell to `c` (itself when open), ring by ring out to

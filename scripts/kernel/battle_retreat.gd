@@ -171,7 +171,8 @@ static func exits(repo: DataRepository, state: GameState, b: Dictionary, odds :=
 
 ## March a regiment for the nearest town its own kingdom holds (MapOwnership)
 ## that lies beyond battle_contact_km of the battle's place (ties to the
-## earlier town code); it halts where it is when there is none.
+## earlier town code), round the foes who hold their ground (BattleWayRound); it
+## halts where it is when there is none.
 static func fall_back(repo: DataRepository, state: GameState, code: String, b: Dictionary) -> bool:
 	var e := Units.record(state, code)
 	var kingdom := String(Units.row(repo, code, state).get("kingdom_code", ""))
@@ -217,7 +218,7 @@ static func fall_back(repo: DataRepository, state: GameState, code: String, b: D
 		return false
 	CampSystem.ensure_legacy(repo, state, code)
 	CampSystem.request_departure(state, code, state.absolute_day(), true)
-	ArmyRoute.aim_entry(repo, e, best_m, ArmyRoute.is_naval(repo, state, code))
+	ArmyRoute.aim_entry(repo, e, best_m, ArmyRoute.is_naval(repo, state, code), BattleWayRound.waypoints(repo, state, b, code, best_m))
 	if not ArmySystem.is_foe(state, code) and CampSystem.can_march(state, code, state.absolute_day()):
 		# a unit of the crown's leaves its camp and, holding a seat, empties it
 		ArmyGround.leave(repo, state, code)
