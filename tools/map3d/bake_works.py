@@ -61,17 +61,18 @@ def crane_count(burg, rules):
 
 
 def _stage(row):
-    """A row of quays.csv: (its line n x 2, the metres along it at each point, [(kind, middle, length)])."""
+    """A row of quays.csv: (its line n x 2, the metres along it at each point, [(kind, middle, length)],
+    its water's highest)."""
     line = np.array([[float(v) for v in p.split()[:2]] for p in row["points"].split("|")])
     far = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
     gaps = [(g.split()[0], float(g.split()[1]), float(g.split()[2])) for g in row["gaps"].split("|") if g]
-    return line, far, gaps
+    return line, far, gaps, max(float(p.split()[2]) for p in row["points"].split("|"))
 
 
 def cranes(burg, quays, rows, rules, types):
     """The cranes of a port: rows of houses.csv in offsets from the settlement, ranked after `rows`, its
     own. `quays`: its rows of quays.csv. Each stands on a straight stretch of the wall, clear of the piers,
-    the steps and all that lies at the quay; the first as near the port's pier as that allows."""
+    the steps and all that lies at the quay, by water that ships come up to from the sea; the first as near the port's pier as that allows."""
     n = crane_count(burg, rules) if CRANE in types else 0
     if not n:
         return []
@@ -80,7 +81,9 @@ def cranes(burg, quays, rows, rules, types):
     piers = [(r["x_m"], r["z_m"]) for r in rows if types[r["type"]]["role"] == "pier"]
     spots = []
     for q in quays:
-        line, far, gaps = _stage(q)
+        line, far, gaps, water = _stage(q)
+        if water > rules["sea_y_m"] + rules["crane_water_over_m"]:
+            continue
         for a, b, s0, s1 in zip(line, line[1:], far, far[1:]):
             way = (b - a) / max(s1 - s0, 1e-9)
             for s in np.arange(s0 + half[1] + 1.0, s1 - half[1] - 1.0 + 1e-6, 2.0):

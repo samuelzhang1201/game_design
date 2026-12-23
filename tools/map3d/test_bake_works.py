@@ -64,6 +64,11 @@ def test_a_crane_is_clear_of_piers_steps_and_ships_and_near_the_pier():
     assert abs(crane["x_m"]) < 70.0
 
 
+def test_no_crane_by_a_river_high_over_the_sea():
+    high = RULES["sea_y_m"] + RULES["crane_water_over_m"] + 1.0
+    assert works.cranes(PORT, [quay(points="-150.0 0.0 %.2f|150.0 0.0 %.2f" % (high, high))], [], RULES, TYPES) == []
+
+
 def test_a_cart_passes_behind_a_crane():
     assert bake_quays.WALK_M - half_extents(TYPES[works.CRANE])[0] >= 5.0
 

@@ -361,6 +361,7 @@ quay_steps_every_m,120,"3D bake quays: from one place for steps to the next, no 
 quay_steps_pier_m,45,"3D bake quays: steps keep this far along the quay from the middle of a pier, whose ships lie there"
 crane_second_people,13300,"3D bake works (bake_works.py): a port of this many people or more has two cranes on its quays, a smaller one of a town's rank one"
 crane_clear_m,3,"3D bake works: a crane stands this far along the quay from a pier or a flight of steps, and this far from a moored ship and every building"
+crane_water_over_m,3,"3D bake works: a crane stands by water no higher than this over the sea, where ships can lie"
 crane_apart_m,60,"3D bake works: a port's two cranes stand no nearer than this"
 watermill_reach_m,250,"3D bake works: a village's or town's watermill stands within this of one of its buildings"
 watermill_river_m,16,"3D bake works: ...on a river at least this wide, room for its wheel and the stream past it"
