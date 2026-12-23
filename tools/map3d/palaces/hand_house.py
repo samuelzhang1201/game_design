@@ -34,6 +34,7 @@ MERCHANTS = {
     "boards": ((762, 1014, 1440, 1196), 36.0, None),       # upright boards: doors
     "beam": ((1441, 1468, 2048, 1568), 36.0, None),        # dark oak, its grain along the rectangle
     "plank": ((1441, 1366, 2048, 1468), 36.0, None),       # lighter oak, its grain along the rectangle
+    "iron": ((1444, 1014, 1541, 1148), 36.0, None),        # one flat dark colour: iron
 }
 
 level = 0                    # the level of detail being built: 0 is the nearest
@@ -182,7 +183,8 @@ def write(name, source, built, out=None, origin=None, parts=None):
     window. The plot's middle becomes the origin, or `origin` where the house has a point of its
     own to stand by. `parts`: further meshes that are nodes of their own in the file, for what
     moves by itself: {node's name: (where it stands, its levels as `built`)}. Without `out` the file
-    is the game's, and the house's entry in houses.json is written with it."""
+    is the game's, and the house's entry in houses.json is written with it: its size is the whole
+    house's, its `tris` those of the house's own mesh, the one the map draws for every house."""
     parts = parts or {}
     points = np.array(sum((o["p"] for o in built[0].values()), []))
     for at, own in parts.values():
@@ -212,7 +214,7 @@ def write(name, source, built, out=None, origin=None, parts=None):
     manifest = os.path.join(bp.OUT, "houses.json")
     with open(manifest) as f:
         houses = json.load(f)
-    houses[name] = {"footing_m": round(float(-low[1]), 3), "footprint_m": round(float(max(size[0], size[2])), 2),
-        "height_m": round(float(high[1]), 3), "source": source, "tris": sum(tris[0].values())}
+    houses[name] = {"footing_m": round(float(-low[1]), 3) + 0.0, "footprint_m": round(float(max(size[0], size[2])), 2),
+        "height_m": round(float(high[1]), 3), "source": source, "tris": sum(len(o["p"]) // 3 for o in built[0].values())}
     with open(manifest, "w") as f:
         f.write(json.dumps(houses, indent=1, sort_keys=True) + "\n")

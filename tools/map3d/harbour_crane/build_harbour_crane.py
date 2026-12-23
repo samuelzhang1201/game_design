@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the harbour crane of the 3D map by hand, with the mason of the palaces.
 
-  python3 tools/map3d/harbour_crane/build_harbour_crane.py OUT.glb
+  python3 tools/map3d/harbour_crane/build_harbour_crane.py [out.glb] [--whole]
 
 In metres, twice life size like the houses: x along the quay's wall, y up, z towards the water. y 0
 is the quay's walk and z 0 the wall's edge, so the crane stands on any walk; its feet lie within
@@ -9,23 +9,32 @@ is the quay's walk and z 0 the wall's edge, so the crane stands on any walk; its
 
 It is an open treadwheel crane of the kind the Flemish ports had, built like a post mill:
 
-  * the TRESTLE: two crossed sills, a short king post on their crossing, four struts;
+  * the TRESTLE: two crossed sills, a short king post on their crossing, four struts; the sill's
+    end away from the water is the shorter, so that a cart passes behind the crane. The post goes
+    down into the quay as deep as a house's footing;
   * the BODY, which sits on the post's head and would turn on it: an open cage of four posts with
     a small boarded roof, its gable open to the water, and a tail pole to turn it by;
   * the WHEELS: one axle along the wall, borne in the cage's two sides over the post's head, its
     middle the rope's drum, a treadwheel on each end outside the cage. Axle, drum and wheels are
     all that turns; they are built round the axle's middle (`turning`) and stand at AXLE;
-  * the JIB: its heel on the cage's front sill, held back by a pair of tie beams from the cage's
-    top, so that the jib is pressed and the ties are pulled;
-  * the ROPE: off the drum, between the ties, over the sheave at the jib's head, down to the block
-    and the hook.
+  * the JIB: two legs, their heels apart on the cage's front sill, meeting at the head, with cross
+    pieces between them like a ladder that narrows. Each leg is held back by its own tie from the
+    cage's top, so that the legs are pressed and the ties are pulled;
+  * the ROPE: off the drum, up between the legs, over the sheave that turns between them at the
+    head, down to the block and the hook.
 
 Every piece is a closed solid (`Mason.solid`), and the pieces stand in one another. The crane is
 built four times, each time with less on it: its four levels of detail (palaces/hand_house.py).
 
 The file holds two meshes, each four times: `harbour_crane_export`, all that stands, and the node
-`harbour_crane_wheel` at the axle's middle, all that turns. So far it is the grey model: the
-surfaces carry no pictures yet, and the file is written where the command says, not into the game.
+`harbour_crane_wheel` at the axle's middle, all that turns. Each is one kind of surface, wall,
+bound in scenes/models/buildings/harbour_crane.tscn to the merchants' atlas
+(assets/3D/buildings/town_kit/) with the trim's tint: its dark oak for the frame, its lighter oak
+for the treads, the roof's boards and the rope, its dark swatch for the iron at the hook, the
+sheave and the axle's ends. Each timber is laid by itself along its grain; no picture is turned over.
+
+`--whole` writes one mesh with the wheels standing in it: to look at the crane where nothing draws
+the second node yet. The game's file is the one without it.
 """
 import math
 import os
@@ -40,8 +49,9 @@ import hand_house as hh  # noqa: E402
 from hand_house import near, of  # noqa: E402
 
 NAME = "harbour_crane"
-OAK, BOARD, ROPE = "door", "slate", "stone"     # the mason's surfaces the dark oak, the lighter boards and the rope are laid on
+OAK, BOARD, ROPE, IRON = "door", "slate", "stone", "glass"     # the mason's surfaces the dark oak, the lighter boards, the rope and the iron are laid on
 MIDDLE = -4.7                 # z of the king post: the middle of the feet
+FOOT = -18.0                  # the king post's foot in the ground, as deep as the houses' footings
 SILL = 8.5                    # a sill's length
 BACK = 3.25                   # the sill's end away from the water is shorter: a cart passes behind the crane
 POST_HEAD = 6.2               # the king post's head, where the body sits
@@ -50,7 +60,8 @@ CAGE_Y = (3.6, 12.0)          # the cage's bottom frame and its top plates
 AXLE = (0.0, 7.6, MIDDLE)     # the axle's middle
 WHEEL_R, WHEEL_W, WHEEL_X = 3.8, 1.6, 2.75      # a treadwheel's radius, its width, its middle along the axle
 DRUM_R = 0.6
-HEEL = (0.0, 4.0, MIDDLE + CAGE[1])             # the jib's heel, on the cage's front sill
+HEEL = (0.0, 4.0, MIDDLE + CAGE[1])             # the middle between the jib's two heels, on the cage's front sill
+LEGS, HEAD = 1.5, 0.42                          # half the distance between the two legs: at the heels, as wide as the cage; at the head, the sheave between them
 TIP = (0.0, 22.5, 7.0)                          # the jib's head
 SHEAVE = (0.0, 22.1, 7.1)                       # the sheave under it; the rope hangs from its front
 HOOK_Y = 4.4
@@ -91,10 +102,10 @@ def trestle(m):
     if near(2):
         timber(m, (-half, 0.25, MIDDLE), (half, 0.25, MIDDLE), 0.6, 0.5)
         timber(m, (0.0, 0.25, MIDDLE - BACK), (0.0, 0.25, MIDDLE + half), 0.6, 0.5)
-    timber(m, (0.0, 0.0, MIDDLE), (0.0, POST_HEAD, MIDDLE), 0.9, 0.9)
+    timber(m, (0.0, FOOT, MIDDLE), (0.0, POST_HEAD, MIDDLE), 0.9, 0.9)       # the king post stands deep in the quay
     for dx, dz, reach in ((1, 0, half), (-1, 0, half), (0, 1, half), (0, -1, BACK)):
         foot = (dx * (reach - 0.3), 0.4, MIDDLE + dz * (reach - 0.3))
-        timber(m, foot, (dx * 0.3, 3.3, MIDDLE + dz * 0.3), 0.4, 0.45)
+        timber(m, foot, (dx * 0.3, 3.3, MIDDLE + dz * 0.3), 0.54, 0.6)
 
 
 def cage(m):
@@ -148,20 +159,31 @@ def roof(m):
 
 
 def jib(m):
-    """The jib from its heel to its head, the pair of ties that holds it back, the tail pole."""
+    """The jib's two legs from their heels to the head, the cross pieces between them, each leg's
+    tie, the tail pole."""
     heel, tip = np.array(HEEL), np.array(TIP)
-    timber(m, heel, tip, 0.75, 0.85, taper=0.6)
-    top = CAGE_Y[1] + 0.2
-    at = heel + (tip - heel) * (top - heel[1]) / (tip[1] - heel[1])        # where the jib passes the ties' height
-    for x in (-0.56, 0.56):
-        timber(m, (x, top, MIDDLE - CAGE[1] - 0.3), (x, top, at[2] + 0.6), 0.3, 0.4)
+    top = CAGE_Y[1] + 0.4
+    share = (top - heel[1]) / (tip[1] - heel[1])           # where the legs pass the ties' height
+    apart = lambda f: LEGS + (HEAD - LEGS) * f
+    for s in (-1, 1):
+        timber(m, heel + (s * LEGS, 0.0, 0.0), tip + (s * HEAD, 0.0, 0.0), 0.6, 0.7, taper=0.8)
+        x = s * (apart(share) + 0.47)                      # the tie lies along its leg's outer side
+        timber(m, (x, top, MIDDLE - CAGE[1] - 0.3), (x, top, heel[2] + (tip[2] - heel[2]) * share + 0.6), 0.3, 0.4)
+    if near(2):
+        for f in (0.28, 0.5, 0.72):
+            at = heel + (tip - heel) * f
+            timber(m, at - (apart(f), 0.0, 0.0), at + (apart(f), 0.0, 0.0), 0.36, 0.3)
+        timber(m, tip + (-HEAD - 0.34, 0.2, 0.0), tip + (HEAD + 0.34, 0.2, 0.0), 0.5, 0.26)      # the head piece over the sheave
     if near(1):
-        timber(m, (0.0, top, at[2] + 0.1), (0.0, top, at[2] + 0.2), 1.7, 0.16, ROPE)             # the pin through ties and jib
+        at = heel + (tip - heel) * share
+        reach = apart(share) + 0.75
+        timber(m, at + (-reach, 0.0, 0.15), at + (reach, 0.0, 0.15), 0.14, 0.14, IRON)            # the pin through ties and legs
         timber(m, (0.0, POST_HEAD + 0.4, MIDDLE - CAGE[1]), (0.0, 1.5, MIDDLE - BACK + 0.1), 0.28, 0.3, taper=0.7)
 
 
 def rope(m):
-    """Off the drum, over the sheave at the jib's head, down to the block and the hook."""
+    """Off the drum, up between the legs, over the sheave at the jib's head, down to the block and
+    the hook."""
     if not near(2):
         return
     hang = SHEAVE[2] + 0.4
@@ -169,16 +191,16 @@ def rope(m):
     timber(m, (0.0, AXLE[1] + DRUM_R * 0.8, AXLE[2] + DRUM_R * 0.6), (0.0, SHEAVE[1] + 0.4, SHEAVE[2]), thick, thick, ROPE)
     timber(m, (0.0, SHEAVE[1], hang), (0.0, HOOK_Y + 1.6, hang), thick, thick, ROPE)
     if not near(1):
-        timber(m, (0.0, HOOK_Y + 1.6, hang), (0.0, HOOK_Y + 0.6, hang), 0.4, 0.4, ROPE)          # block and hook as one piece
+        timber(m, (0.0, HOOK_Y + 1.6, hang), (0.0, HOOK_Y + 0.6, hang), 0.4, 0.4, IRON)          # block and hook as one piece
         return
-    round_x(m, -0.12, 0.12, 0.4, of(10, 8), ROPE, SHEAVE)
-    for x in (-0.2, 0.2):                                  # the cheeks the sheave turns in
-        timber(m, (x, SHEAVE[1] - 0.5, SHEAVE[2] - 0.15), (x, TIP[1] + 0.1, TIP[2] - 0.05), 0.1, 0.5)
+    round_x(m, -0.12, 0.12, 0.4, of(10, 8), IRON, SHEAVE)
+    if near(0):
+        round_x(m, -HEAD - 0.36, HEAD + 0.36, 0.08, 6, IRON, SHEAVE)                             # its pin, through both legs
     timber(m, (0.0, HOOK_Y + 1.6, hang), (0.0, HOOK_Y + 0.9, hang), 0.34, 0.5, OAK)              # the block
     steps = of(6, 4)
     bend = [(0.0, HOOK_Y + 0.55 + 0.32 * math.cos(a), hang + 0.32 * math.sin(a)) for a in (math.pi * 1.5 * i / steps for i in range(steps + 1))]
     for a, b in zip([(0.0, HOOK_Y + 0.9, hang)] + bend, bend):     # the hook, bent round under the block
-        timber(m, a, b, 0.1, 0.1, ROPE)
+        timber(m, a, b, 0.1, 0.1, IRON)
 
 
 def turning(m):
@@ -186,6 +208,8 @@ def turning(m):
     reach = WHEEL_X + WHEEL_W / 2 + 0.35
     round_x(m, -reach, reach, 0.35, of(8, 6, 4, 4))
     if near(1):
+        for s in (-1, 1):                                  # the iron bands on the axle's ends
+            round_x(m, s * reach - 0.3, s * reach + 0.06, 0.42, of(8, 6), IRON)
         round_x(m, -1.0, 1.0, DRUM_R, of(10, 8))
         for x in (-1.0, 0.88):                             # the drum's cheeks, which keep the rope on it
             round_x(m, x, x + 0.12, DRUM_R + 0.2, of(10, 8))
@@ -208,20 +232,33 @@ def turning(m):
                     timber(m, (x, 0.0, 0.0) - end, (x, 0.0, 0.0) + end, 0.3, of(0.3, 0.3, 0.3, 0.4))
 
 
+def laid(m):
+    """A mason's pieces on the merchants' atlas: each timber by itself, along its grain."""
+    kit = hh.MERCHANTS
+    return hh.join(hh.lay(m.out[OAK], bp.TILE_M[OAK], *kit["beam"], grain=True),
+        hh.lay(hh.join(m.out[BOARD], m.out[ROPE]), bp.TILE_M[BOARD], *kit["plank"], grain=True),
+        hh.lay(m.out[IRON], bp.TILE_M[IRON], *kit["iron"]))
+
+
 def built(at):
     """The crane at one level: the standing part, and the turning part round the axle's middle."""
     standing, wheels = bp.Mason(), bp.Mason()
     for part in (trestle, cage, roof, jib, rope):
         part(standing)
     turning(wheels)
-    return ({"roof": standing.out[BOARD], "wall": hh.join(standing.out[OAK], standing.out[ROPE])},
-        {"wall": hh.join(wheels.out[OAK], wheels.out[BOARD])})
+    return {"wall": laid(standing)}, {"wall": laid(wheels)}
 
 
 def main():
+    args = [a for a in sys.argv[1:] if a != "--whole"]
     both = hh.levels(built)
-    hh.write(NAME, "tools/map3d/harbour_crane", [standing for standing, _ in both], sys.argv[1], origin=(0.0, 0.0, 0.0),
-        parts={NAME + "_wheel": (AXLE, [wheels for _, wheels in both])})
+    stands, turns = [standing for standing, _ in both], [wheels for _, wheels in both]
+    if "--whole" in sys.argv:
+        there = lambda o: dict(o, p=(np.array(o["p"]) + AXLE).tolist())
+        hh.write(NAME, "tools/map3d/harbour_crane", [{"wall": hh.join(a["wall"], there(b["wall"]))} for a, b in both], args[0], origin=(0.0, 0.0, 0.0))
+        return
+    hh.write(NAME, "tools/map3d/harbour_crane", stands, args[0] if args else None, origin=(0.0, 0.0, 0.0),
+        parts={NAME + "_wheel": (AXLE, turns)})
 
 
 if __name__ == "__main__":

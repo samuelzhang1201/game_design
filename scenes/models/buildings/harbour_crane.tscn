@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/3D/buildings/harbour_crane/harbour_crane.glb" id="glb"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/slate_merchants.tres" id="timber"]
+
+[node name="HarbourCrane" instance=ExtResource("glb")]
+editor_description = "One house type of the 3D map: the treadwheel crane of a quay. The mesh is built by tools/map3d/harbour_crane/build_harbour_crane.py, which lays it on the merchants' atlas; its origin is the quay's walk at the wall's edge, the water towards +z. Two meshes: harbour_crane_export is all that stands, and Map3DLayerHouses draws every crane as ONE MultiMesh of it with this surface material (house_surface.gdshader, in assets/3D/buildings/town_kit/; the timber takes the trim's tint); harbour_crane_wheel is the axle with its drum and both treadwheels, placed at the axle's middle so that it can turn. The Houses node adds its colour variants and the weather to its own copies at run time; its sizes are data/screens/map3d/map3d_houses.csv."
+
+[node name="harbour_crane_export" parent="." index="0"]
+surface_material_override/0 = ExtResource("timber")
+
+[node name="harbour_crane_wheel" parent="." index="1"]
+surface_material_override/0 = ExtResource("timber")
