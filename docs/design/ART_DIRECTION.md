@@ -138,6 +138,9 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   ranks stand a weapon's length apart, and hold there until one breaks: the
   front rank strikes and guards, the ranks behind stand ready. No figure passes
   through another.
+- **The fallen stay on the field.** A man lost lies where he fell until the battle
+  is over, and then fades. His unit's rear rank steps up, so a block that has
+  suffered is thinner behind and has its dead before it.
 - **A battle reads as a diagram you could sketch.** Two lines of blocks face each
   other across open ground, with ground between neighbours, and each commander
   stands close behind the middle of his own block and moves with it. Nothing in
@@ -178,9 +181,12 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
 - **Lines rank by pattern and weight, not by colour alone.** A tool never
   borrows the map's line language.
 - **A mark on the map is ink, not a badge.**
-- **The object is its own label.** Nothing floats over a piece on the map —
-  no counters, numbers or bars; what it is and how it fares live in its card.
-  Lettering shows only at the zoom where it helps.
+- **The object is its own label.** Nothing floats over a piece on the map except
+  the strength bar in a battle: thin, in the realm's hue, its length the unit's
+  men, with a mark at what it brought. It never tells more of a foe than the
+  crown's estimate, and no warning on it rests on colour alone. No counters and no
+  numbers; what a piece is and how else it fares live in its card. Lettering shows
+  only at the zoom where it helps.
 - **Figures near, symbols far, never neither.** From a scale bar of 20 km out
   (where the map opens) land units are ink symbols; below 16 km they are the
   physical miniatures. A figure keeps one size in the world: it is not grown to

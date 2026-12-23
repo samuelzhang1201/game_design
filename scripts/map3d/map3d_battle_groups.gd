@@ -8,6 +8,7 @@ extends RefCounted
 ## the last two its unit's point. `facing_deg` is the way the figures look, `lay_deg` the way the
 ## block's front lies: a unit that turns to leave keeps its files and ranks and turns about in them.
 ## `closed`: the lines have met (a storm forms none), so its front stands at a weapon's length.
+## `battle` is the battle's id, -1 outside one.
 static func sample(ctx: Map3DContext, game: Map3DGameView, code: String) -> Dictionary:
 	var state := game.state()
 	if state == null or code.begins_with(Sighting.GHOST_CODE):
@@ -22,29 +23,27 @@ static func sample(ctx: Map3DContext, game: Map3DGameView, code: String) -> Dict
 		var axis := BattleDeployment.axis_of(battle)
 		lay = WarFront.facing_deg(-axis if code in battle["att"] else axis)
 	return _result("groups", _block(ctx.repo, state, battle, code), facing, lay,
-		battle.has("joined_day") or not BattleDeployment.standoff_on(ctx.repo, battle))
+		battle.has("joined_day") or not BattleDeployment.standoff_on(ctx.repo, battle), int(battle.get("id", -1)))
 
 
-static func _result(mode: String, rows: Array = [], facing := 0, lay := 0, closed := false) -> Dictionary:
-	return {"mode": mode, "rows": rows, "facing_deg": facing, "lay_deg": lay, "closed": closed,
+static func _result(mode: String, rows: Array = [], facing := 0, lay := 0, closed := false, battle := -1) -> Dictionary:
+	return {"mode": mode, "rows": rows, "facing_deg": facing, "lay_deg": lay, "closed": closed, "battle": battle,
 		"key": [mode, rows.duplicate(true), facing, lay, closed]}
 
 
 ## The figures of `code`: a full block for the men it brought to the battle, thinned from the back
-## as it loses them (Map3DBlock.figures), its fit men shared out among them.
+## as it loses them (Map3DBlock.figures), its men shared out among them; both as the crown knows
+## them (KnownStrength), so the block tells no more than the unit's bar.
 static func _block(repo: DataRepository, state: GameState, battle: Dictionary, code: String) -> Array:
-	var fit := ArmySystem.fit_count(repo, state, code)
-	var brought := 0
-	for entry: Dictionary in battle.get("personnel_entries", {}).values():
-		if entry["unit_code"] == code:
-			brought += int(entry["counts"]["fit"])
-	var figures := Map3DBlock.figures(repo, fit, brought)
+	var known := KnownStrength.of(repo, state, battle, code)
+	var men := known.men
+	var figures := Map3DBlock.figures(repo, men, known.brought)
 	var files := int(repo.bal("map3d_block_files"))
 	var at := Units.at_m(repo, state, code)
 	var rows: Array = []
 	for slot in figures:
 		@warning_ignore("integer_division")
-		var count := fit * (slot + 1) / figures - fit * slot / figures
+		var count := men * (slot + 1) / figures - men * slot / figures
 		rows.append({"slot": slot, "count": count, "role": "front" if Map3DBlock.rank_of(slot, files) == 0 else "reserve",
 			"x_m": at.x, "y_m": at.y})
 	return rows
@@ -213,16 +212,11 @@ static func _turning_s(piece: Map3DPiece) -> float:
 ## Nobody of a block on the march waits for the man who fell ahead of him: the men stepping up set
 ## off from where they are and stand in their places when the block stands.
 static func _take_along(battle: Map3DPiece.Battle) -> void:
-	var ends := battle.clock
-	for group in battle.groups:
-		var fig := group.figure.figure
-		if fig.walking and not fig.step_up:
-			ends = maxf(ends, fig.walk.t0 + fig.walk.s)
 	for group in battle.groups:
 		var fig := group.figure.figure
 		if fig.step_up:
 			fig.step_up = false
-			fig.walk = Map3DPiece.Walk.new(fig.at, fig.walk.to, battle.clock, ends - battle.clock)
+			fig.walk = Map3DPiece.Walk.new(fig.at, fig.walk.to, battle.clock, battle.ends - battle.clock)
 
 
 ## Slots retain their model and animation player across removal/refresh. With `duels`
@@ -234,8 +228,8 @@ static func sync(repo: DataRepository, reg: Dictionary, piece: Map3DPiece, sampl
 	for group: Map3DPiece.Group in battle.groups:
 		previous[group.slot] = group.figure
 	if duels != null and Map3DFall.is_loss(piece, sampled):
-		for body: Map3DPiece in Map3DFall.step_up(previous, sampled["rows"].size(), int(repo.bal("map3d_block_files"))):
-			duels.fall(body, repo.army_art.get(piece.build.model, {}), Map3DDuelDriver.tune_of(repo))
+		duels.lose(Map3DFall.step_up(previous, sampled["rows"].size(), int(repo.bal("map3d_block_files"))),
+			repo.army_art.get(piece.build.model, {}), Map3DDuelDriver.tune_of(repo), battle.id)
 	var groups: Array[Map3DPiece.Group] = []
 	var anims: Array = []
 	for row: Dictionary in sampled["rows"]:
@@ -270,6 +264,7 @@ static func sync(repo: DataRepository, reg: Dictionary, piece: Map3DPiece, sampl
 			if groups.is_empty():
 				ref_piece.build.node.free()
 	battle.groups = groups
+	battle.id = int(sampled.get("battle", -1))
 	piece.build.anims = anims
 	piece.build.figures = groups.size()
 	battle.facing_deg = int(sampled.get("facing_deg", 0))
@@ -404,6 +399,11 @@ static func place(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece, an
 	for walk: Map3DPiece.Walk in begun:
 		walk.s = walk_s  # begun this frame, still on its first step: every walk of the block ends together
 		walk.need = NAN
+	if marching:
+		battle.ends = battle.groups.reduce(func(ends: float, group: Map3DPiece.Group) -> float:
+			var fig := group.figure.figure
+			return maxf(ends, fig.walk.t0 + fig.walk.s) if fig.walking and not fig.step_up else ends, battle.clock)
+	marching = marching or (easing and battle.marching and battle.clock < battle.ends)
 	if marching:
 		_take_along(battle)
 	battle.height_m = height

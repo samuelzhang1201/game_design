@@ -1,7 +1,7 @@
 class_name Map3DHudArmies
 extends Map3DHudPiece
 ## MILITARY on the 3D map's HUD: near, a land unit is its 3D piece (Map3DLayerUnits)
-## with NOTHING drawn over it — no counter, chip, number, bar or leader line; a
+## with nothing drawn over it but, in a battle, its strength bar (Map3DHudStrength); a
 ## selected one glows on the ground under it (Map3DUnitGlow, in 3D). A unit with no
 ## piece (a fleet) keeps its flat counter (ArmyCounters). Strategic mode instead
 ## draws one shared-resource symbol per stack of admitted units (Map3DUnitStacks),

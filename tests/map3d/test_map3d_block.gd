@@ -283,9 +283,11 @@ func _battle(att: Array, def: Array) -> void:
 	fleeing["x_m"] = int(fleeing["x_m"]) - 6000
 	layer.refresh()
 	_check(_play(f, layer, 2.0), "flight")
-	Personnel.move(repo, f.state, fight["def"], "fit", "dead", 80)
+	var stood := layer.built_piece(fight["def"]).build.figures
+	Personnel.move(repo, f.state, fight["def"], "fit", "dead", 300)
 	__lead(f)
 	layer.refresh()
+	assert_lt(layer.built_piece(fight["def"]).build.figures, stood, "men fall as it flees")
 	_check(_play(f, layer, 12.0), "flight with losses")
 
 

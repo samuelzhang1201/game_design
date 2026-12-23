@@ -132,11 +132,13 @@ class Group:
 
 
 class Battle:
+	var id := -1  ## the battle it stands in
 	var groups: Array[Group] = []
 	var starts: Array[Stand] = []  ## where the block it replaces stood, until the first placing pairs them
 	var clock := 0.0  ## the walks' own clock (Map3DBattleGroups.tick)
 	var easing := false  ## a figure is on its way
 	var marching := false  ## the block walks, not only a man stepping up in it
+	var ends := 0.0  ## when that walk ends, on `clock`: it goes on though every man left has stepped up in it
 	var forming := false  ## its piece has just broken up into it (Map3DBattleGroups.set_off_together)
 	var facing_deg := 0  ## the saved facing
 	var lay_deg := 0  ## the way the block's front lies (Map3DBattleGroups.sample)
@@ -164,7 +166,8 @@ class Figure:
 	var duels_for := 0  ## the AnimationPlayer `duels` was worked out for
 	var duels := false  ## whether it can duel (Map3DDuelDriver.can_duel)
 	var step_up := false  ## it walks up into a fallen man's place (Map3DFall.step_up)
-	var walkers: Array[Map3DPiece] = []  ## a body's: the men of its file stepping up, held until it is gone
+	var fell_ahead := false  ## a body's: he fell at the front, ahead of his place
+	var walkers: Array[Map3DPiece] = []  ## a body's: the men of its file stepping up, held until it lies
 
 
 class Looks:
