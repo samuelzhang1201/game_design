@@ -131,7 +131,7 @@ class Grid:
 		for i in rows.size() - 1:
 			for k in wide - 1:
 				var a := base + i * wide + k
-				__i.append_array(PackedInt32Array([a, a + 1, a + wide, a + 1, a + wide + 1, a + wide]))
+				__i.append_array(PackedInt32Array([a, a + wide, a + 1, a + 1, a + wide, a + wide + 1]))  # its front up, to the sun
 
 
 	func arrays() -> Array:

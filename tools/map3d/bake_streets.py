@@ -657,6 +657,8 @@ def ease_ground(burg, rules, land, height, k, reach, keep=None, line=None):
             off[i], water[i] = d.min(1) - line[near, 3], line[near, 2]
         bank = np.clip(off / rules["street_river_bank_m"], 0.0, 1.0)
         moved *= bank * bank * (3.0 - 2.0 * bank)
+        # ...but by a river's mouth, too, the dry ground of the town stands over the sea
+        moved = np.maximum(moved, (rules["sea_y_m"] + rules["bank_over_sea_m"] - part) * t * np.clip(off / VERTEX_M, 0.0, 1.0))
         moved = np.maximum(moved, np.minimum(water + rules["street_river_over_m"] - part, 0.0))
     part += moved.astype(height.dtype)
     return float(np.abs(moved).max())
