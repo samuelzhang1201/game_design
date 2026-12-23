@@ -304,7 +304,7 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String, in_parts :=
 			if not host_news.is_empty():
 				MissiveLog.add(data, state, host_news)
 			var fights: Array = day_battles + SiegeSystem.news(day_siege) + RaidSystem.news(day_raid)
-			_route_battle_reports(state, fights)
+			BattleLetters.route(data, state, fights)
 			if not day_supply.is_empty():
 				MissiveLog.add(data, state, MissiveWriter.supply_dispatch(data, state, day_supply))
 			if not day_conduct.is_empty():
@@ -343,7 +343,7 @@ func _resolve_battles(state: GameState, tx: Dictionary, in_parts := false) -> Di
 		if String(tx.get("battle_step", "")) == "":
 			var arrivals := ArmyMarch.march_day_saved(data, state, int(tx["substep_count"]),
 				int(tx["substep_index"]), tx.get("march_entries", {}), tx.get("march_budgets", {}))
-			(journal["arrivals"] as Array).append_array(arrivals)
+			(journal["arrivals"] as Array).append_array(ArmyMarch.untold_arrivals(data, state, arrivals))
 			ArmyGround.reconcile(data, state)
 			LawSystem.reconcile(data, state)
 			if int(tx.get("protocol_version", 4)) >= 4:
@@ -538,7 +538,7 @@ func _before_battles(state: GameState, journal: Dictionary) -> Array:
 	# The arrivals go on day_arrivals rather than into the
 	# return value, which is the finished WORKS and is asserted as such by
 	# tests/kernel/test_tick_engine.gd.
-	day_arrivals = ArmyMarch.march_day(data, state)
+	day_arrivals = ArmyMarch.untold_arrivals(data, state, ArmyMarch.march_day(data, state))
 	# A seat whose town has fallen is cleared.
 	ArmyGround.reconcile(data, state)
 	# Following reads the column's actual endpoint after its march and settlement.
@@ -594,7 +594,7 @@ func _after_battles(state: GameState) -> void:
 	day_ai.append_array(day_siege.filter(func(e: Dictionary) -> bool: return e.has("type")))
 	day_ai.append_array(day_raid.filter(func(e: Dictionary) -> bool: return e.has("type")))
 	var fights: Array = day_battles + SiegeSystem.news(day_siege) + RaidSystem.news(day_raid)
-	_route_battle_reports(state, fights)
+	BattleLetters.route(data, state, fights)
 	# The crown's sight, once a day
 	# when every column has marched and fought: the rumour's host ghost on its
 	# day, each foe the crown sees refreshed where it stands, the stale and
@@ -634,53 +634,8 @@ func _after_battles(state: GameState) -> void:
 	if not day_conduct.is_empty():
 		MissiveLog.add(data, state, MissiveWriter.conduct_dispatch(data, state, day_conduct))
 
-## Each battlefield has its own immutable report and physical courier.
-func _route_battle_reports(state: GameState, fights: Array) -> void:
-	var grouped: Dictionary = {}
-	var other: Array = []
-	for fight: Dictionary in fights:
-		var id := int(fight.get("battle_id", -1))
-		if id < 0:
-			other.append(fight)
-			continue
-		if not grouped.has(id):
-			grouped[id] = []
-		grouped[id].append(fight)
-	var ids := grouped.keys()
-	ids.sort()
-	for id: int in ids:
-		var grouped_events: Array = grouped[id]
-		var place := BattleSystem.place_of(state, id)
-		for event: Dictionary in grouped_events:
-			if event.has("place_x_m"):
-				place = event.duplicate(true)
-				break
-		var report := MissiveWriter.king_report_payload(data, state, grouped_events)
-		report["battle_id"] = id
-		report["day"] = state.absolute_day()
-		report["event_tokens"] = []
-		for event: Dictionary in grouped_events:
-			if event.kind == "battle_event":
-				report.event_tokens.append(event.token)
-		var placed: Array = grouped_events.filter(func(event: Dictionary) -> bool: return event.has("place_x_m"))
-		var there := placed.any(func(event: Dictionary) -> bool: return KingSystem.attends(data, state, event))
-		if placed.is_empty():   # a day of joins alone: the battle itself says where
-			there = KingSystem.present(data, state, id) or (not place.is_empty() and KingSystem.attends(data, state, place))
-		if there:
-			MissiveLog.add(data, state, MissiveLog.battle_payload(MissiveWriter.battle_report(data, state, grouped_events), report))
-			BattleEvents.receive_report(state, report)
-		else:
-			place["report"] = report
-			var courier := CourierSystem.dispatch_king_report(data, state, id, place)
-			if not courier.is_empty():
-				state.king_state["last_report_dispatched"] = {"courier_id": int(courier.id), "battle_id": id,
-					"day": state.absolute_day(), "fee_gold": 0}
-	if not other.is_empty():
-		MissiveLog.add(data, state, MissiveWriter.battle_report(data, state, other))
-
-
-## The regiments that reached their destination on the last day, in
-## code order, for the news bar.
+## The regiments that came to rest on the last day and were not told of before
+## (ArmyMarch.untold_arrivals), for the news bar.
 var day_arrivals: Array = []
 
 ## The couriers' events of the last day (CourierSystem.ride_day), for the news bar.

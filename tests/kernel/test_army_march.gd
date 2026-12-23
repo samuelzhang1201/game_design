@@ -374,3 +374,19 @@ func test_in_rain_the_card_the_days_out_and_the_ruler_agree() -> void:
 	assert_true(repo.resource_icons.has("army_weather"), "with its icon row")
 	repo.weather_odds = saved
 	Weather.forget()
+
+
+## A regiment halted on its road shuffles forward and halts again: its news is said once, and again
+## when it has a new order or stands somewhere else.
+func test_an_arrival_is_told_once() -> void:
+	var repo := SuiteData.repo()
+	var state := SuiteData.campaign(repo, 11)
+	var code := String(state.regiments.keys()[0])
+	var entry: Dictionary = state.regiments[code]
+	assert_eq(ArmyMarch.untold_arrivals(repo, state, [code]), [code])
+	entry["x_m"] = int(entry["x_m"]) + 500
+	assert_eq(ArmyMarch.untold_arrivals(repo, state, [code]), [], "it only closed up")
+	entry["order_id"] = int(entry.get("order_id", 0)) + 1
+	assert_eq(ArmyMarch.untold_arrivals(repo, state, [code]), [code], "a new order, a new arrival")
+	entry["x_m"] = int(entry["x_m"]) + 2 * int(repo.bal("army_arrival_told_m"))
+	assert_eq(ArmyMarch.untold_arrivals(repo, state, [code]), [code], "it stands somewhere else")

@@ -519,9 +519,9 @@ func test_orders_tasks_and_battle_choices_are_named_by_their_labels() -> void:
 	assert_eq(r.call("outcome.carry.area_task", {"kind": ArmyTasks.kind_label(repo, {"kind": "raid"})}), "with an area task: raid")
 	assert_eq(r.call("battle.report_line", {"title": "The Nobles Ask to Charge",
 		"choice": BattleEvents.choice_label(repo, "ev_32", "charge"), "reason": "They ride."}),
-		"The Nobles Ask to Charge — Approve the noble charge. They ride.")
+		"The Nobles Ask to Charge — Let the nobles charge. They ride.")
 	assert_eq(r.call("battle.reason.casualties", {"phase": "shock"}),
-		"Incoming casualties in a mounted charge under current actions, events and agreements")
+		"Losses in a mounted charge")
 	assert_eq(BattleOrders.word(repo, "no_such_order"), "no_such_order")
 
 

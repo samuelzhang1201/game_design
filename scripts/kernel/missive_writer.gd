@@ -349,12 +349,21 @@ static func _last_total(state: GameState) -> int:
 
 
 
-## The day's supply news in ONE letter: a fact per event, about the first
-## event's regiment.
+## The day's supply news in ONE letter: a fact per event, or one for all the
+## regiments that ran low, or out, on the same day at the same town. It is about
+## the first event's regiment.
 static func supply_dispatch(repo: DataRepository, state: GameState, events: Array) -> Dictionary:
 	var facts: Array = []
+	var shared := __regiments_by(events.filter(func(e: Dictionary) -> bool: return e["type"] in ["low", "empty"]))
 	for i in events.size():
 		var e: Dictionary = events[i]
+		var with: Array = shared.get(__sort_of(e), [])
+		if with.size() > 1:
+			if with[0] == e["regiment"]:
+				facts.append(MissiveLog.words("supply_%d" % i, Msg.make("letter.label.supply_" + String(e["type"])),
+					Msg.make("letter.supply.low_all" if e["type"] == "low" else "letter.supply.empty_all", {"regiments": __names(repo, state, with),
+						"days": int(repo.bal("army_supply_low_days")), "fed": _fed_from(String(e.get("town", "")))})))
+			continue
 		var reg := String(e["regiment"])
 		var town := String(e.get("town", ""))
 		var words := {"regiment": reg, "town": town}
@@ -395,6 +404,25 @@ static func supply_dispatch(repo: DataRepository, state: GameState, events: Arra
 		MissiveLog.subject("regiment", first, -1, at), Msg.make("letter.title.supply"), facts)
 
 
+## What makes two of a day's events one line: the same kind at the same town.
+static func __sort_of(e: Dictionary) -> String:
+	return "%s@%s" % [e["type"], e.get("town", "")]
+
+
+## The regiments of `events`, by `__sort_of`, in the events' order.
+static func __regiments_by(events: Array) -> Dictionary:
+	var out: Dictionary = {}
+	for e: Dictionary in events:
+		(out.get_or_add(__sort_of(e), []) as Array).append(String(e["regiment"]))
+	return out
+
+
+## "A, B and C" of regiments.
+static func __names(repo: DataRepository, state: GameState, codes: Array) -> Dictionary:
+	var labels: Array = codes.map(func(code: String) -> String: return _unit_label(repo, state, code))
+	return Msg.make("words.and", {"items": labels.slice(0, -1), "last": labels.back()})
+
+
 ## A conduct event's message key, by its type.
 const CONDUCT_KEYS := {"forage_unlawful": "conduct.forage_unlawful", "forage_incident": "conduct.forage_incident",
 	"forage_havoc": "conduct.forage_havoc", "stripped_bare": "conduct.stripped_bare",
@@ -403,12 +431,18 @@ const CONDUCT_KEYS := {"forage_unlawful": "conduct.forage_unlawful", "forage_inc
 
 ## The marshal's report on foraging and desertion: ONE supply-kind letter for the
 ## day's conduct events (each carries its regiment); each fact a message
-## (conduct.<type>).
+## (conduct.<type>), the regiments men slipped away from all in one.
 static func conduct_dispatch(repo: DataRepository, state: GameState, events: Array) -> Dictionary:
 	var facts: Array = []
+	var deserted: Array = __regiments_by(events).get("deserting@", [])
 	for i in events.size():
 		var e: Dictionary = events[i]
 		var type := String(e["type"])
+		if type == "deserting" and deserted.size() > 1:
+			if deserted[0] == e["regiment"]:
+				facts.append(MissiveLog.words("conduct_%d" % i, Msg.make("letter.label.conduct_deserting"),
+					Msg.make("conduct.deserting_all", {"regiments": __names(repo, state, deserted)})))
+			continue
 		var reg := String(e["regiment"])
 		var prov := String(e.get("province", ""))
 		var params := {}
@@ -533,12 +567,11 @@ static func letter_words(key: String, vars: Dictionary) -> Dictionary:
 
 
 
-## The day's battles in ONE letter, like supply_dispatch (a fact per event, in
-## the order BattleSystem.settle_day gave them): where they met, who joined,
-## each round's outcome and losses (each of OUR regiments' dead, wounded and
-## morale WITH the reason the kernel recorded for it, invariant 4; the enemy's
-## losses only as our men's estimate, `_round_facts`), who left the field and
-## how each battle ended. Numbers are the events' own; nothing is
+## What battles, sieges and raids did in ONE letter, like supply_dispatch (a fact
+## per event, in the order they came): where they met, who joined, how the days
+## of fighting went and what they cost (`_round_facts`), who broke, who left the
+## field and how each battle ended. Which days a battle's letter covers is
+## BattleLetters'. Numbers are the events' own; nothing is
 ## recomputed here. About the first of the player's regiments in the fights.
 ##
 ## The day's siege news (SiegeSystem.news: begin, starving, repulsed, fallen,
@@ -577,6 +610,7 @@ static func battle_report(repo: DataRepository, state: GameState, events: Array)
 			rounds[id] = e
 	var facts: Array = []
 	var first_mine := ""
+	var gone: Dictionary = {}     # the units whose leaving is told: a round and the end of one day both name them
 	for e: Dictionary in events:
 		if String(e["kind"]).begins_with("siege_"):
 			facts.append(_siege_fact(repo, e))
@@ -597,7 +631,7 @@ static func battle_report(repo: DataRepository, state: GameState, events: Array)
 				# the choice's reason, then each metric it moved, nested in turn
 				var text: Variant = receipt_row.get("reason", "")
 				for effect: Dictionary in receipt_row.get("effects", []):
-					if effect.has("metric"):
+					if effect.has("metric") and int(effect.get("delta", 0)) != 0:
 						text = Msg.make("letter.battle_event.metric", {"text": text, "metric": __metric_word(repo, String(effect.metric)), "delta_signed": int(effect.get("delta", 0))})
 				facts.append(MissiveLog.words(String(e.token), StorySource.title_of(repo, String(e.event_id), Msg.make("letter.label.battlefield_decision")), text))
 			"start":
@@ -619,14 +653,18 @@ static func battle_report(repo: DataRepository, state: GameState, events: Array)
 				facts.append(MissiveLog.words("duel@%d.%d" % [id, int(state.absolute_day())], Msg.make("letter.label.duel"), _duel_words(e, place)))
 			"round":
 				_round_facts(repo, state, e, place, facts)
+				__left_facts(repo, state, e, int(e["round"]), gone, facts)
+			"break":
+				for code: String in e["codes"]:
+					if gone.has(code):
+						continue
+					gone[code] = true
+					facts.append(MissiveLog.words("break@%d.%s" % [id, code], Msg.make("letter.label.broke"),
+						letter_words("battle_left_rout", {"unit": _fighter_label(repo, state, e, code)})))
 			"withdrawal":
-				for departure: Dictionary in e["left"]:
-					facts.append(MissiveLog.words("withdrawal@%d.%d.%s" % [id, int(e["day"]), departure["code"]], Msg.make("letter.label.left_field"),
-						letter_words("battle_left_" + String(departure["why"]), {"unit": _fighter_label(repo, state, e, String(departure["code"]))})))
+				__left_facts(repo, state, e, int(e["day"]), gone, facts)
 			"end":
-				for departure: Dictionary in e.get("left", []):
-					facts.append(MissiveLog.words("left@%d.%d.%s" % [id, int(e["rounds"]), departure["code"]], Msg.make("letter.label.left_field"),
-						letter_words("battle_left_" + String(departure["why"]), {"unit": _fighter_label(repo, state, e, String(departure["code"]))})))
+				__left_facts(repo, state, e, int(e["rounds"]), gone, facts)
 				facts.append(MissiveLog.words("end@%d" % id, Msg.make("letter.label.result"),
 					letter_words(_end_key(repo, state, e, rounds.get(id, {})),
 						{"place": place, "rounds": int(e["rounds"])})))
@@ -839,48 +877,58 @@ static func battle_place(repo: DataRepository, state: GameState, e: Dictionary) 
 	return "" if e.is_empty() else BattleSystem.place_label(repo, state, e)
 
 
-## One round, told through the fog: the tier, OUR side's dead and wounded
-## exactly, the enemy's dead and wounded together as our men count them
-## (KnownStrength.fallen); no side's strength and no odds (they would give
-## the enemy's strength away). Then a line per regiment of OURS (its dead,
-## wounded and morale change, and why) — never a foe's — and one per departure.
+## The days a battle was fought, one or several made one (BattleLetters.fold), told through the fog:
+## how the last of them went, OUR side's dead and wounded exactly, the enemy's together as our men
+## count them (KnownStrength.fallen); no side's strength and no odds (they would give the enemy's
+## strength away). Then a line for each regiment of OURS that lost men or changed its morale, never a
+## foe's.
 static func _round_facts(repo: DataRepository, state: GameState, e: Dictionary, place: Variant,
 		facts: Array) -> void:
 	var id := int(e["battle_id"])
 	var n := int(e["round"])
+	var from := int(e.get("from_round", n))
 	var results: Dictionary = e["results"]
-	var ours: Array = []
-	var theirs: Array = []
 	var own := [0, 0]
 	var foe_men := 0
-	for side: String in BattleSystem.SIDES:
-		for c: Variant in e[side]:
-			var r: Dictionary = results.get(String(c), {})
-			if _is_theirs(repo, state, e, String(c)):
-				theirs.append(c)
-				foe_men += int(r.get("dead", 0)) + int(r.get("wounded", 0))
-			else:
-				ours.append(c)
-				own[0] += int(r.get("dead", 0))
-				own[1] += int(r.get("wounded", 0))
-	var fallen := KnownStrength.fallen(repo, foe_men)
-	facts.append(MissiveLog.words("round@%d.%d" % [id, n], Msg.make("letter.label.battle_day", {"day": n}), letter_words("battle_round", {
-		"round": n, "place": place, "tier": BattleSystem.outcome_word(repo, String(e["tier"])),
-		"ours": _battle_names(repo, state, e, ours), "theirs": _battle_names(repo, state, e, theirs),
-		"own_dead": own[0], "own_wounded": own[1], "foe_lo": int(fallen["lo"]), "foe_hi": int(fallen["hi"])})))
-	var codes: Array = results.keys()
-	codes.sort()
-	for code: String in codes:
+	var ours: Array = []
+	for code: String in results:
+		var r: Dictionary = results[code]
 		if _is_theirs(repo, state, e, code):
+			foe_men += int(r["dead"]) + int(r["wounded"])
 			continue
+		ours.append(code)
+		own[0] += int(r["dead"])
+		own[1] += int(r["wounded"])
+	var fallen := KnownStrength.fallen(repo, foe_men)
+	var told := {"round": n, "place": place, "tier": BattleSystem.outcome_word(repo, String(e["tier"])),
+		"own_dead": own[0], "own_wounded": own[1], "foe_lo": int(fallen["lo"]), "foe_hi": int(fallen["hi"])}
+	if from == n:
+		facts.append(MissiveLog.words("round@%d.%d" % [id, n], Msg.make("letter.label.battle_day", {"day": n}), letter_words("battle_round", told)))
+	else:
+		told["from"] = from
+		facts.append(MissiveLog.words("round@%d.%d-%d" % [id, from, n], Msg.make("letter.label.battle_days", {"from": from, "to": n}),
+			letter_words("battle_rounds", told)))
+	ours.sort()
+	for code: String in ours:
 		var r: Dictionary = results[code]
 		var morale := int(r["morale"])
+		if int(r["dead"]) + int(r["wounded"]) == 0 and morale == 0:
+			continue
 		facts.append(MissiveLog.words("loss@%d.%d.%s" % [id, n, code], Msg.make("letter.label.losses"), letter_words("battle_loss", {
 			"unit": _fighter_label(repo, state, e, code), "dead": int(r["dead"]), "wounded": int(r["wounded"]),
-			"morale": ("%+d" % morale).replace("-", "−") if morale != 0 else "0", "reason": r["reason"]})))
-	for l: Dictionary in e["left"]:
-		facts.append(MissiveLog.words("left@%d.%d.%s" % [id, n, l["code"]], Msg.make("letter.label.left_field"),
-			letter_words("battle_left_" + String(l["why"]), {"unit": _fighter_label(repo, state, e, String(l["code"]))})))
+			"morale": ("%+d" % morale).replace("-", "−") if morale != 0 else "0"})))
+
+
+## A line for each unit that left the field in event `e` and is not in `gone` yet. One that broke
+## here was told on the day it broke.
+static func __left_facts(repo: DataRepository, state: GameState, e: Dictionary, on: int, gone: Dictionary, facts: Array) -> void:
+	for departure: Dictionary in e.get("left", []):
+		var code := String(departure["code"])
+		if gone.has(code) or (bool(departure.get("broke", false)) and String(departure["why"]) == "rout"):
+			continue
+		gone[code] = true
+		facts.append(MissiveLog.words("left@%d.%d.%s" % [int(e["battle_id"]), on, code], Msg.make("letter.label.left_field"),
+			letter_words("battle_left_" + String(departure["why"]), {"unit": _fighter_label(repo, state, e, code)})))
 
 
 ## How a battle ended, from the player's side: the template key.
@@ -933,6 +981,7 @@ static func _first_mine(repo: DataRepository, state: GameState, e: Dictionary) -
 	var seen: Array = []
 	for k: String in ["att", "def"]:
 		seen.append_array(e.get(k, []))
+	seen.append_array(e.get("codes", []))
 	for departure: Dictionary in e.get("left", []):
 		seen.append(departure["code"])
 	if e.has("code"):

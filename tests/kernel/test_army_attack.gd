@@ -177,3 +177,11 @@ func test_the_save_keeps_whom_it_is_after() -> void:
 	_attack()
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	assert_eq(ArmyAttack.foe_of(back, code), foe)
+
+
+func test_a_halt_behind_a_comrade_is_no_news_while_it_follows_the_foe() -> void:
+	_attack()
+	s.regiments[code]["halted_by"] = comrade
+	assert_eq(ArmyMarch.arrival_headline(repo, s, code), "")
+	s.regiments[code].erase("follow_foe")
+	assert_eq(ArmyMarch.arrival_headline(repo, s, code)["key"], "news.army.halt_short")
