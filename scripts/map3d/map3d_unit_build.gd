@@ -98,10 +98,6 @@ func piece_of(ctx: Map3DContext, game: Map3DGameView, code: String) -> Map3DPiec
 	if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
 		return null
 	var sampled: Dictionary = BattleGroupsView.sample(ctx, game, code)
-	if sampled.is_empty(): sampled = {"mode": "fallback"}
-	if sampled["mode"] == "invalid":
-		if pieces.has(code): drop(code)
-		return null
 	var was: Map3DPiece = pieces.get(code)
 	if sampled["mode"] == "groups":
 		if was == null or not was.in_battle():

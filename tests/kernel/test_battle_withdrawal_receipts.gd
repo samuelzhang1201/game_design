@@ -4,14 +4,11 @@ const SuiteData := preload("res://tests/suite_data.gd")
 const Scenario := preload("res://tests/fixtures/battle_scenario.gd")
 const Invasion := preload("res://tests/kernel/test_invasion_end_to_end.gd")
 const Play := preload("res://tests/invasion_play.gd")
+const Drawn := preload("res://tests/fixtures/battle_drawn_up.gd")
 
 
 func _fixture() -> Dictionary:
 	var repo := SuiteData.no_clearance(SuiteData.open_country(SuiteData.repo()))
-	# Receipt fixtures need separate friendly ground, independent of installed art size.
-	for row: Dictionary in repo.unit_footprints.values():
-		row.radius_m = 20
-		row.pitch_m = 80
 	var state := Scenario.contact(repo, 10)
 	BattleContacts.detect_contacts(repo, state)
 	var battle: Dictionary = state.battles[0]
@@ -31,7 +28,6 @@ func _fixture() -> Dictionary:
 func _separate(f: Dictionary) -> void:
 	var entry: Dictionary = f.state.regiments[f.unit]
 	entry.x_m = int(f.at.x) - 30000
-	assert_true(BattleGroups.follow_anchor(f.repo, f.state, f.battle, f.unit), "The separated unit takes its physical rows with it")
 
 
 func test_partial_withdrawal_without_an_attack_has_one_public_receipt() -> void:
@@ -87,19 +83,6 @@ func test_last_departure_uses_the_existing_end_receipt_only() -> void:
 	assert_eq(out.events[0].left, [{"code": f.unit, "side": "def", "why": "withdrawn"}])
 
 
-func _line_at(f: Dictionary, code: String, at: Vector2i) -> void:
-	var entry := Units.record(f.state, code)
-	entry.x_m = at.x
-	entry.y_m = at.y
-	var rows: Array = f.battle.groups[code]
-	# A hand-laid single-rank front facing +x: across is +y, 80 m apart.
-	for i: int in rows.size():
-		rows[i].x_m = at.x
-		rows[i].y_m = at.y + roundi(80.0 * (i - (rows.size() - 1) / 2.0))
-		rows[i].role = "front"
-	f.battle.group_anchor_m[code] = [at.x, at.y]
-
-
 func test_contact_observer_rejects_separation_other_hosts_and_empty_opposition() -> void:
 	var f := _fixture()
 	var observer := Invasion.new()
@@ -108,16 +91,11 @@ func test_contact_observer_rejects_separation_other_hosts_and_empty_opposition()
 	f.state.foes[foe]["host"] = "receipt_main"
 	var at := Units.at_m(f.repo, f.state, foe)
 	var reach := int(f.repo.bal("battle_contact_km") * 1000)
-	_line_at(f, foe, at)
-	var n := (f.battle.groups[foe] as Array).size()
-	var m := (f.battle.groups[f.unit] as Array).size()
-	# Inclusive edge reach = 5000 m + two 20 m radii; row parities align at 40 m.
-	_line_at(f, f.unit, at + Vector2i(reach + 40, (n - m) * 40))
-	_line_at(f, f.other, at + Vector2i(reach + 1000, 1000))
-	assert_true(BattleGroups.placement(f.repo, f.state, f.battle).ok)
+	Drawn.stand(f.state, f.unit, at + Vector2i(reach, 0))
+	Drawn.stand(f.state, f.other, at + Vector2i(reach + 1000, 1000))
 	assert_true(observer._main_in_contact(f.state, "receipt_main"), "inclusive physical boundary")
 	assert_false(observer._main_in_contact(f.state, "another_host"), "other units cannot stand in for the main host")
-	assert_true(BattleGroups.translate(f.repo, f.state, f.battle, f.unit, Vector2i(1, 0)))
+	Drawn.stand(f.state, f.unit, at + Vector2i(reach + 1, 0))
 	assert_false(observer._main_in_contact(f.state, "receipt_main"), "saved membership alone does not prove contact")
 	f.battle.def.clear()
 	assert_false(observer._main_in_contact(f.state, "receipt_main"), "no opposing member means no exposure")
@@ -159,19 +137,19 @@ func test_a_rout_told_by_a_withdrawal_event_pays_spoils_once() -> void:
 	assert_eq(RaidSystem.settle_day(repo, state, [event]).filter(func(e: Dictionary) -> bool: return e.kind == "raid_spoils"), [], "nothing left to pay")
 
 
-## A row 5000 m from its anchor reaches 5000 m + the piece's radius; a column
-## retreating from that ground keeps only its undeployed radius, so two columns
-## leaving one field cannot halt each other for good.
+## In a battle a unit holds the ground of its block, half a cell round its centre. A column
+## retreating from that ground keeps only its undeployed radius, so two columns leaving one field
+## cannot halt each other for good.
 func test_a_retreating_column_gives_up_its_deployed_clearance() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
 	var column := String(EnemyAi.regiments_of(state, Play.host(repo, "main"))[0])
+	Drawn.set_arm(repo, state, column, "infantry", 50)
 	var undeployed := int(MarchClearance.clearance_blockers(repo, state)["r"][column])
+	assert_lt(undeployed, 1500, "a small column")
 	var entry: Dictionary = state.foes[column]
-	state.battles = [{"id": 1, "att": [column], "def": [], "groups": {column: [
-		{"x_m": int(entry.x_m) + 5000, "y_m": int(entry.y_m), "count": 100, "slot": 0, "role": "front"}]}}]
-	var radius := int(BattleGroups.piece(repo, state, column).radius_m)
-	assert_eq(int(MarchClearance.clearance_blockers(repo, state)["r"][column]), 5000 + radius, "the ground it holds")
+	state.battles = [{"id": 1, "att": [column], "def": []}]
+	assert_eq(int(MarchClearance.clearance_blockers(repo, state)["r"][column]), 1500, "the ground it holds")
 	entry["battle_retreat"] = true
 	assert_eq(int(MarchClearance.clearance_blockers(repo, state)["r"][column]), undeployed, "the ground it is leaving")
 

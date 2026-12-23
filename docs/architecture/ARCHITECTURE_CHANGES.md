@@ -465,6 +465,30 @@ A branch that adds a reader of one brings it back with it.
 | `ui_paper_deckle_px`, `ui_paper_deckle_step_px`, `ui_pin_px`, `ui_table_shadow_soft_px`; colours `paper_rule`, `paper_lift` | gone with `PaperStyle.make` |
 | the army menu's `_open_for` | `open_for` |
 
+## Battles stand on cells and are fought in pairs
+
+**Date:** 2026-12-23. Issue #920.
+
+A unit in battle was split into rows of a hundred men, each with a place of its own in the save,
+moved by a slot lattice and measured against every other row for contact, cones and flanks. One
+draw settled the whole field, its losses spread by the share in contact. A unit now holds one of
+twelve equal cells, fights the one opposite on a draw of its own, and breaks by itself. The rows
+are the view's: it draws them round the point the kernel holds for the unit.
+
+| Was | Now |
+|---|---|
+| `BattleGroups`, `BattleGroupGeometry`, `BattleGroupMigration` | gone; `BattleCells` (the ground), `BattleLines` (who holds which cell), `BattleDeployment` (the walk to them) |
+| `BattleGroups.engaged_counts`, `BattleSystem.combat_context` | `BattleEngagement.pairs`, `BattleEngagement.context`, `BattlePairs` |
+| one draw a battle | one draw a pair (`BattlePairs.resolve`); `round` events carry `pairs`, and the weighed verdict of them (`BattlePairs.verdict`) for the letters and the siege |
+| a side collapses on its average morale | `BattleBreak`: a unit breaks by itself, a side is beaten at half of what it brought; ten rounds are a draw |
+| `battle.groups`, `group_facing`, `group_anchor_m`, `group_size_*`, `geometry_*`, `line_slot_m` | `battle.cells`, `cells_version`, `joined_day`, `brought`, `broken` |
+| a unit's `group_next_slot`; `charge {phase, target, …}` | gone; `charge {ready_day}`, and `let_go_until` |
+| `Map3DBattleGroups` drawing the saved rows | it lays a block of figures round the unit's point |
+| `battle_group_spacing_m`, `battle_group_depth_m`, `battle_deploy_ground_cells`, `battle_held_step_min_m`, `battle_storm_press_permille`, `battle_charge_runup_m`, `battle_ranged_cone_permille`, `battle_ranged_block_radius_m`, `battle_flank_front_half_deg`, `battle_context_withdrawal_permille` | gone |
+
+`BattleCellsMigration` lays an older save's battle out in cells once, when its military state is
+reconciled; one stopped in the middle of a round finishes that round first.
+
 ## Everything the map's bake builds asks one map of taken ground
 
 **Date:** 2026-12-23. Issue #1016.

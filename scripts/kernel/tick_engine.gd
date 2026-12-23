@@ -637,9 +637,11 @@ func _route_battle_reports(state: GameState, fights: Array) -> void:
 		for event: Dictionary in grouped_events:
 			if event.kind == "battle_event":
 				report.event_tokens.append(event.token)
-		var at := Vector2i(int(place.get("place_x_m", 0)), int(place.get("place_y_m", 0)))
-		var local := Units.within(KingSystem.position(state), at, int(data.bal("king_command_radius_m")))
-		if local:
+		var placed: Array = grouped_events.filter(func(event: Dictionary) -> bool: return event.has("place_x_m"))
+		var there := placed.any(func(event: Dictionary) -> bool: return KingSystem.attends(data, state, event))
+		if placed.is_empty():   # a day of joins alone: the battle itself says where
+			there = KingSystem.present(data, state, id) or (not place.is_empty() and KingSystem.attends(data, state, place))
+		if there:
 			MissiveLog.add(data, state, MissiveLog.battle_payload(MissiveWriter.battle_report(data, state, grouped_events), report))
 			BattleEvents.receive_report(state, report)
 		else:

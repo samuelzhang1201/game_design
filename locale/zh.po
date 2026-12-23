@@ -331,6 +331,9 @@ msgstr "战场信使超过了送达期限。"
 msgid "army.warrant.end.called_off"
 msgstr "双方罢战"
 
+msgid "army.warrant.end.draw"
+msgstr "久战不决，攻方退去"
+
 msgid "army.warrant.end.emptied"
 msgstr "已无人可战"
 
@@ -589,9 +592,6 @@ msgstr "收到预先计划"
 msgid "battle.reason.attack_barred"
 msgstr "现行法律或已定的协议禁止进攻"
 
-msgid "battle.reason.attack_falls_back"
-msgstr "进攻转为坚守：人员或随军补给不足"
-
 msgid "battle.reason.attack_supplies"
 msgstr "全力进攻日的额外补给消耗"
 
@@ -658,9 +658,6 @@ msgstr "明有更强者可以出阵，{character}却被派去迎战胜过自己�
 msgid "battle.reason.duel_won"
 msgstr "{character}在两军阵前的单挑中获胜。"
 
-msgid "battle.reason.engaged"
-msgstr "{of} 人中有 {contact} 人与敌阵接触"
-
 msgid "battle.reason.first_deployment"
 msgstr "初次紧密布阵"
 
@@ -714,9 +711,6 @@ msgstr "双方指挥官初次接触时，依收到的军法谈判。"
 
 msgid "battle.reason.parley_differs"
 msgstr "双方收到的政策或完整条件不一致。"
-
-msgid "battle.reason.ranged_contact"
-msgstr "{fit} 人中 {firing} 人射击、{melee} 人近战；远程人员占 {share}‰"
 
 msgid "battle.reason.ranged_defends"
 msgstr "远程部队在近身接触时自卫"

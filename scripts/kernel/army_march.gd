@@ -27,8 +27,6 @@ static func march_day(repo: DataRepository, state: GameState, pace_divisor := 1,
 		if BattleRetreat.may_withdraw(state, code):
 			resume_departure(repo, state, code, state.regiments[code])
 		var entry: Dictionary = state.regiments[code]
-		for battle: Dictionary in state.battles:
-			BattleGroups.follow_anchor(repo, state, battle, code)
 		var origin := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
 		var had_departure := entry.has("departure")
 		var was_packing := String(entry.get("camp_state", {}).get("phase", CampSystem.NONE)) == CampSystem.PACKING
@@ -80,8 +78,6 @@ static func march_day(repo: DataRepository, state: GameState, pace_divisor := 1,
 			var draft := WarDrafts.of(state, code)
 			if String(draft.get("order", "")) == WarDrafts.GARRISON and not draft.has("hold"):
 				WarDrafts.strike(state, code)
-		for battle: Dictionary in state.battles:
-			BattleGroups.follow_anchor(repo, state, battle, code, passed)
 		MarchClearance.note_place(blockers, code, state.regiments[code])
 	# The foes' second pass, in code
 	# order and by the same even step: a column in a battle stands; one that
@@ -95,8 +91,6 @@ static func march_day(repo: DataRepository, state: GameState, pace_divisor := 1,
 			continue
 		if BattleRetreat.may_withdraw(state, code):
 			var fe: Dictionary = state.foes[code]
-			for battle: Dictionary in state.battles:
-				BattleGroups.follow_anchor(repo, state, battle, code)
 			resume_departure(repo, state, code, fe)
 			var aim := Vector2i(int(fe.get("dest_x_m", 0)), int(fe.get("dest_y_m", 0)))
 			var passed: Array = []
@@ -105,8 +99,6 @@ static func march_day(repo: DataRepository, state: GameState, pace_divisor := 1,
 				var hb := String(fe.get("halted_by", ""))
 				if BattleSystem.battle_of(state, code).is_empty() and hb != "" and not MarchClearance.enemies(blockers, code, hb):
 					spread_foe(repo, state, code, fe, aim, blockers)
-			for battle: Dictionary in state.battles:
-				BattleGroups.follow_anchor(repo, state, battle, code, passed)
 			MarchClearance.note_place(blockers, code, state.foes[code])
 	return arrived
 
@@ -251,8 +243,6 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 			if saved.get("march_step", []) == [state.absolute_day(), substep_index]:
 				MarchClearance.note_place(blockers, code, current)
 				continue
-			for battle: Dictionary in state.battles:
-				BattleGroups.follow_anchor(repo, state, battle, code)
 			var task := BattleTaskSystem.current(state, code)
 			if not bool(current.get("battle_retreat", false)) and int(current.get("disengaging", 0)) != 1:
 				var bounded_now := BattleTaskSystem.credit_pursuit(repo, state, code, 0)
@@ -385,8 +375,6 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 				saved_entries[code] = saved
 			saved["march_step"] = [state.absolute_day(), substep_index]
 			saved_entries[code] = saved
-			for battle: Dictionary in state.battles:
-				BattleGroups.follow_anchor(repo, state, battle, code, passed)
 			UnitGait.refresh(repo, state, code, current)
 			MarchClearance.note_place(blockers, code, current)
 	return arrived
@@ -421,57 +409,13 @@ static func march_one(repo: DataRepository, state: GameState, code: String, entr
 		abs_day: int, blockers: Dictionary = {}, passed_out: Array = [], pace_divisor := 1,
 		substep_index := 0, daily_budget := -1, step_budget := -1, travelled_out: Array = [],
 		held_out: Array = []) -> bool:
-	# held_out gets `true` when the BATTLE holds the column (a pending round, old
-	# geometry, a rigid step refused down to battle_held_step_min_m): no later
-	# day of a forecast can lift that
-	var battle := BattleSystem.battle_of(state, code)
-	if not (battle.get("pending_round", {}) as Dictionary).is_empty():
+	# held_out gets `true` when the BATTLE holds the column (its round is still being written):
+	# no later day of a forecast can lift that
+	if not (BattleSystem.battle_of(state, code).get("pending_round", {}) as Dictionary).is_empty():
 		held_out.append(true)
 		return false
-	if battle.get("groups", {}).get(code, []).is_empty():
-		return _walk_one(repo, state, code, entry, abs_day, blockers, passed_out, pace_divisor,
-			substep_index, daily_budget, step_budget, travelled_out)
-	if int(battle.get("geometry_version", 0)) != 1:
-		held_out.append(true)
-		return false
-	# A step that would carry a row into another piece is halved, and halved
-	# again, down to battle_held_step_min_m: the column creeps on along its own
-	# road. Under that it is held where it stands.
-	var start := Vector2i(int(entry.x_m), int(entry.y_m))
-	var floor_m := int(repo.bal("battle_held_step_min_m"))
-	var step := step_budget
-	var proposed: Dictionary
-	var passed: Array
-	var travelled: Array
-	var arrived := false
-	while true:
-		proposed = entry.duplicate(true)
-		passed = []
-		travelled = []
-		arrived = _walk_one(repo, state, code, proposed, abs_day, blockers, passed, pace_divisor,
-			substep_index, daily_budget, step, travelled)
-		var points: Array = passed + [Vector2i(int(proposed.x_m), int(proposed.y_m))]
-		var from := start
-		var walked := 0
-		var fits := true
-		for point: Vector2i in points:
-			var delta := point - from
-			walked += ceili(Vector2(delta).length())
-			if fits and not BattleGroups.motion(repo, state, battle, code, from, delta, ceili(Vector2(delta).length())):
-				fits = false
-			from = point
-		if fits:
-			break
-		@warning_ignore("integer_division")  # whole metres
-		step = walked / 2
-		if step < floor_m:
-			held_out.append(true)
-			return false
-	entry.clear()
-	entry.merge(proposed)
-	passed_out.append_array(passed)
-	travelled_out.append_array(travelled)
-	return arrived
+	return _walk_one(repo, state, code, entry, abs_day, blockers, passed_out, pace_divisor,
+		substep_index, daily_budget, step_budget, travelled_out)
 
 
 static func _walk_one(repo: DataRepository, state: GameState, code: String, entry: Dictionary,

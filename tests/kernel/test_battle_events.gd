@@ -1,5 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
+const Drawn := preload("res://tests/fixtures/battle_drawn_up.gd")
 
 func _fixture() -> Dictionary:
 	var repo := SuiteData.repo()
@@ -159,9 +160,11 @@ func test_local_decision_revalidates_before_consuming_day_token() -> void:
 	assert_true(event.token in f.state.day_resolution.consumed_tokens)
 	assert_eq(engine.resolve_decision(f.state, event.token, "contract").status, "duplicate")
 
-func test_true_join_reserve_changes_only_attacking_contribution() -> void:
+## The unit that joined, kept in reserve, holds: it strikes nobody and still defends itself. An order
+## to attack commits it.
+func test_a_joiner_kept_in_reserve_holds_until_it_is_committed() -> void:
 	var f := _fixture()
-	SuiteData.open_country(f.repo) # Reserve-event arithmetic needs legal open ranks, not pack shoreline.
+	SuiteData.open_country(f.repo) # The one who joins needs a way to the battle, which the pack's shore may bar.
 	_only(f, "ev_33")
 	var other := ""
 	for code: String in f.state.regiments:
@@ -173,20 +176,20 @@ func test_true_join_reserve_changes_only_attacking_contribution() -> void:
 	assert_eq(f.battle.reinforcement_evidence[0].unit, other)
 	var event: Dictionary = BattleEvents.offer(f.repo, f.state, 430).decision
 	assert_eq(event.unit, other)
-	var both: Array = f.battle.att
 	var total_fit := ArmySystem.fit_count(f.repo, f.state, f.code) + ArmySystem.fit_count(f.repo, f.state, other)
-	var before_attack := BattleRounds.side_power(f.repo, f.state, both, Callable(), true)
-	var before_defence := BattleRounds.side_power(f.repo, f.state, both, Callable(), false)
+	f.battle.actions = {"att": {"kind": "attack"}, "def": {"kind": "hold"}}
+	for code: String in [f.code, other]:
+		Units.record(f.state, code)["supplies"] = 1000000
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, other).kind, "attack")
 	assert_eq(BattleEvents.choose(f.repo, f.state, event.token, "reserve").status, "accepted")
-	var front := BattleRounds.side_power(f.repo, f.state, [f.code], Callable(), true)
-	assert_eq(BattleRounds.side_power(f.repo, f.state, both, Callable(), true), front)
-	assert_lt(front, before_attack)
-	assert_eq(BattleRounds.side_power(f.repo, f.state, both, Callable(), false), before_defence)
+	var held := BattleRounds.unit_action(f.repo, f.state, f.battle, other)
+	assert_eq([held.kind, held.reason], ["hold", f.battle.reserves[other].reason])
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.code).kind, "attack", "the other goes on")
 	assert_eq(ArmySystem.fit_count(f.repo, f.state, f.code) + ArmySystem.fit_count(f.repo, f.state, other), total_fit)
 	BattleOrders.issue(f.repo, f.state, {"id": "commit-reserve", "battle_id": 430, "side": "att", "kind": "attack", "params": {"regiment": f.code}})
 	BattleOrders.deliver(f.repo, f.state, "commit-reserve")
 	assert_false(f.battle.reserves.has(other))
-	assert_gt(BattleRounds.side_power(f.repo, f.state, both, Callable(), true), front)
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, other).kind, "attack")
 
 func test_event_factor_hand_calculation_and_expiry() -> void:
 	var f := _fixture()
@@ -322,6 +325,9 @@ func test_a_day_whose_events_carry_no_place_is_reported_from_the_battle() -> voi
 		if over:
 			state.battle_records["430"] = f.battle.duplicate(true)
 			state.battles.clear()
+		else:   # he rides with his unit, which stands off the battle's place
+			state.regiments[f.code].merge({"x_m": 700000, "y_m": 310000}, true)
+			state.king_state.x_m = 700000
 		TickEngine.new(f.repo)._route_battle_reports(state, [{"kind": "join", "battle_id": 430, "side": "att", "code": f.code}])
 		assert_eq(state.couriers.size(), 0, "the king is there")
 		assert_eq(state.missives.size(), 1)
@@ -371,23 +377,17 @@ func test_failed_round_retry_keeps_one_event_and_one_paid_receipt() -> void:
 	f.battle.town = ""
 	f.battle.actions = {"att": {"kind": "attack"}}
 	f.state.regiments[f.code].supplies = 100000
-	# Admit actual contact before freezing this new day's failed-round transaction.
-	f.repo = SuiteData.open_country(f.repo)
-	for row: Dictionary in f.repo.unit_footprints.values():
-		row.radius_m = 20
-		row.pitch_m = 80
+	# The lines are drawn up before the day whose round fails.
+	SuiteData.open_country(f.repo)
 	var foe := String(f.battle.def[0])
-	f.state.regiments[f.code].x_m = 10000
-	f.state.regiments[f.code].y_m = 10000
-	f.state.regiments[f.code].facing_deg = 0
-	f.state.foes[foe].x_m = 10140
-	f.state.foes[foe].y_m = 10000
-	f.state.foes[foe].facing_deg = 180
-	for arm: String in f.repo.world_table("military", "unit_types"):
-		f.state.army_roster[f.code][arm] = "0"
-	f.state.army_roster[f.code].is_royal = "0"
-	f.state.army_roster[f.code].infantry = str(ArmySystem.fit_count(f.repo, f.state, f.code))
-	assert_true(BattleGroups.refresh(f.repo, f.state, f.battle))
+	Drawn.stand(f.state, f.code, Vector2i(11550, 10000))
+	Drawn.stand(f.state, foe, Vector2i(8450, 10000))
+	f.state.king_state.x_m = 10000
+	f.state.king_state.y_m = 10000
+	BattleFormation.ensure(f.battle)
+	BattleDeployment.choose_ground(f.repo, f.state, f.battle)
+	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
+	assert_eq(BattleEngagement.pairs(f.repo, f.state, f.battle).size(), 1)
 	f.state.day_resolution = _fighting_day(f.state)
 	var engine := TickEngine.new(f.repo)
 	var blocked := engine.resolve_day(f.state)
@@ -435,14 +435,15 @@ func test_commander_score_hand_values_and_stable_choice_tie() -> void:
 	assert_eq(BattleEvents.commander_choice(f.repo, f.state, event), "charge", "Stable ID sorts charge before organize when both score zero")
 
 func test_charge_exposure_hand_calculation_and_protection() -> void:
-	var f := _fixture()
-	for key: String in ["melee", "ranged", "shock", "withdrawal", "pursuit"]:
-		f.repo.balance["battle_context_" + key + "_permille"] = 1000
-	f.battle.event_modifiers = [{"unit": f.code, "token": "charge", "until_day": f.state.absolute_day(), "permille": 1150, "exposure_permille": 1150, "reason": "Nobles expose the charging line."}]
-	assert_eq(BattleSystem.combat_context(f.repo, f.state, f.battle, "att").loss_permille, 1150, "1000 * 1150 / 1000 = 1150 incoming exposure")
+	var f := Drawn.draw_up(Drawn.field(SuiteData.repo(), 4301, ["infantry"], ["infantry"]))
+	var code: String = f.att[0]
+	f.battle.event_modifiers = [{"unit": code, "token": "charge", "until_day": f.state.absolute_day(), "permille": 1150, "exposure_permille": 1150, "reason": "Nobles expose the charging line."}]
+	assert_eq(Drawn.context(f, code).loss_permille, 1150, "1000 * 1150 / 1000 = 1150 incoming exposure")
+	assert_eq(Drawn.context(f, f.def[0]).loss_permille, 1000, "his alone")
 	f.battle.actions = {"att": {"kind": "retreat"}, "def": {"kind": "attack"}}
+	assert_eq(Drawn.context(f, code).loss_permille, 1725, "1500 * 1150 / 1000, as he is pursued")
 	f.battle.parley = {"agreed": {"safe_withdrawal": {"policy": "protect"}}}
-	assert_eq(BattleSystem.combat_context(f.repo, f.state, f.battle, "att").loss_permille, 0, "Exposure cannot revive casualties forbidden by safe withdrawal")
+	assert_eq(Drawn.pair_of(f, code), {}, "Exposure cannot revive casualties forbidden by safe withdrawal")
 
 func test_missing_or_captured_target_has_contextual_zero_cost_report_fallback() -> void:
 	for change: String in ["removed", "captured", "battle_ended"]:
