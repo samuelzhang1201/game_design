@@ -101,7 +101,7 @@ static func besiegers(repo: DataRepository, state: GameState, town: String) -> A
 static func lead_of(repo: DataRepository, state: GameState, town: String) -> String:
 	var hosts := besiegers(repo, state, town)
 	for h: String in hosts:
-		if EnemyAi.role_of(repo, h) != EnemyAi.ROLE_RESERVE:
+		if EnemyAi.role_of(repo, state, h) != EnemyAi.ROLE_RESERVE:
 			return h
 	return "" if hosts.is_empty() else String(hosts[0])
 
@@ -214,7 +214,7 @@ static func side_label(repo: DataRepository, state: GameState, id: String) -> Va
 	var rec: Dictionary = state.sieges.get(id, {})
 	if String(rec.get("attacker", "")) == repo.resolve_realm("player_realm"):
 		return Msg.make("siege.royal_army")
-	return host_label(repo, lead_of(repo, state, String(rec.get("town", ""))))
+	return host_label(repo, state, lead_of(repo, state, String(rec.get("town", ""))))
 
 
 ## True when a foe stands at the town: within battle_contact_km of its point
@@ -459,7 +459,7 @@ static func capture(repo: DataRepository, state: GameState, host_code: String, e
 	if garrison_fit(repo, state, town) == 0 and not stormed and not _at_gate(repo, state, town, besiegers(repo, state, town)):
 		return {}
 	return _take(repo, state, town, kingdom_of(repo, state, host_code), repo.resolve_realm("player_realm"),
-		host_label(repo, host_code), host_code, besiegers(repo, state, town), [], events)
+		host_label(repo, state, host_code), host_code, besiegers(repo, state, town), [], events)
 
 
 ## The fall of `town` to `attacker`, either side's: the assault under way
@@ -656,8 +656,8 @@ static func taken_cells(repo: DataRepository, state: GameState, town: String) ->
 
 
 ## A host in words for a reason, a message: "<raider realm>'s <role> host".
-static func host_label(repo: DataRepository, host_code: String) -> Dictionary:
-	var role := EnemyAi.role_of(repo, host_code)
+static func host_label(repo: DataRepository, state: GameState, host_code: String) -> Dictionary:
+	var role := EnemyAi.role_of(repo, state, host_code)
 	return Msg.make("siege.host", {"role": role if role != "" else host_code})
 
 
@@ -691,7 +691,7 @@ static func follow_main(repo: DataRepository, state: GameState, events: Array) -
 		return
 	var main_mode := String(state.ai_hosts[lead]["mode"])
 	for h: String in EnemyAi.host_codes(state):
-		if EnemyAi.role_of(repo, h) != EnemyAi.ROLE_RESERVE:
+		if EnemyAi.role_of(repo, state, h) != EnemyAi.ROLE_RESERVE:
 			continue
 		var mode := String(state.ai_hosts[h]["mode"])
 		if mode == SIEGE and main_mode == HOLD:
@@ -827,7 +827,7 @@ static func _fall(repo: DataRepository, state: GameState, lead: String, id: Stri
 	elif yielded:
 		var town := String(state.ai_hosts[lead].get("target_id", ""))
 		ev = _take(repo, state, town, kingdom_of(repo, state, lead), repo.resolve_realm("player_realm"),
-			host_label(repo, lead), lead, besiegers(repo, state, town), [], events)
+			host_label(repo, state, lead), lead, besiegers(repo, state, town), [], events)
 	else:
 		# the capture reads its host in SIEGE: every host before the town still is
 		ev = capture(repo, state, lead, events, stormed)
@@ -895,7 +895,7 @@ static func _liberate(repo: DataRepository, state: GameState, h: String, why: St
 	if occ.is_empty():
 		return
 	var town := String(occ["town"])
-	_give_back(repo, state, town, Msg.make("manor.reason.occupier_left", {"by": host_label(repo, h), "town": town}))
+	_give_back(repo, state, town, Msg.make("manor.reason.occupier_left", {"by": host_label(repo, state, h), "town": town}))
 	events.append({"kind": "siege_liberated", "host": h, "town": town, "day": state.absolute_day(),
 		"progress": 0, "why": why})
 

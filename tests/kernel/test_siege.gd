@@ -711,7 +711,7 @@ func test_retaken_town_sends_hold_host_retreating() -> void:
 	var ev := SiegeSystem.settle_day(repo, s, [])
 	assert_eq(String(s.ai_hosts[main]["mode"]), "RETREAT", "the town's manor is its house's again: home")
 	assert_eq(_of(ev, "siege_liberated").size(), 1)
-	var home := EnemyAi.home_m(repo, main)
+	var home := EnemyAi.home_m(repo, s, main)
 	for c: String in EnemyAi.live_regiments(repo, s, main):
 		assert_eq(String(s.foes[c]["order"]), ArmySystem.ORDER_MARCH, c + " marches")
 		assert_eq(Vector2i(int(s.foes[c]["dest_x_m"]), int(s.foes[c]["dest_y_m"])), home, c + " for home")
@@ -1112,7 +1112,7 @@ func test_siege_reserve_follows_its_main_host_home() -> void:
 	s.ai_hosts[main]["mode"] = "RETREAT"
 	SiegeSystem.settle_day(repo, s, [])
 	assert_eq(String(s.ai_hosts[reserve]["mode"]), "RETREAT", "the reserve goes home with its main host")
-	var home := EnemyAi.home_m(repo, reserve)
+	var home := EnemyAi.home_m(repo, s, reserve)
 	for c: String in EnemyAi.live_regiments(repo, s, reserve):
 		assert_eq(Vector2i(int(s.foes[c]["dest_x_m"]), int(s.foes[c]["dest_y_m"])), home, c + " marches home")
 	var s2 := SuiteData.campaign(repo, 7)

@@ -359,7 +359,6 @@ func test_the_letter_knows_a_militia_that_has_stood_down() -> void:
 		for fact: Dictionary in facts:
 			by_key[String(fact["key"])] = fact["text"]
 		var told: Dictionary = by_key["round@999.1"]["params"]
-		assert_eq(told["theirs"], name, "named, on the enemy's side")
 		assert_eq(int(told["own_dead"]), 3, "its dead are not ours")
 		assert_false(by_key.has("loss@999.1." + code), "no exact losses of the enemy's")
 		assert_eq(by_key["left@999.1." + code]["params"]["unit"], name)

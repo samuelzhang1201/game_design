@@ -159,6 +159,11 @@ func streets() -> Dictionary[String, Array]:
 	return Map3DAssetCache.streets(repo.map3d_dir() + "/bake/streets.csv", burg_xz)
 
 
+## The towns' stone quays (Map3DQuays); a build without them is {}.
+func quays() -> Dictionary[String, Array]:
+	return Map3DAssetCache.quays(repo.map3d_dir() + "/bake/quays.csv", burg_xz)
+
+
 ## A settlement's place on the ground, world XZ; INF for one not on this map.
 func burg_xz(code: String) -> Vector2:
 	if not repo.burgs.has(code):

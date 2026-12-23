@@ -46,6 +46,8 @@ battle_context_pursuit_permille,1500,Lawful attack pursuit causes this share of 
 battle_context_arm_threshold_permille,500,Fit equipment share needed for ranged or shock context
 battle_retreat_morale_loss,5,One morale loss when a real withdrawal starts
 battle_retreat_supply_loss_permille,100,Carried stores abandoned when withdrawal starts
+battle_event_max,2,"battlefield events: the most one battle has, those of a battle merged into it included"
+battle_event_gap_rounds,3,"battlefield events: rounds fought between one and the next"
 battle_event_vanity_threshold,50,Vanity above which refusing a noble charge causes resentment
 battle_event_refused_charge_opinion,-2,Opinion for refusing a vain commander's requested charge
 battle_event_capture_reach_m,3500,whole metres from the centre of a unit to food a foe left behind within which it may seize it: a unit in contact with the one that left it is a cell and battle_group_contact_m away

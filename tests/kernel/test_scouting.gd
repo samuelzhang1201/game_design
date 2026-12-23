@@ -38,7 +38,7 @@ func before_each() -> void:
 	(repo.intel_facts["foe_troops"] as Dictionary)["round_to"] = 100
 	var best := -1
 	for h: String in EnemyAi.host_codes(s):
-		var at := EnemyAi.home_m(repo, h)
+		var at := EnemyAi.home_m(repo, s, h)
 		var d := _nearest_town_m(at)
 		if d > best:
 			best = d

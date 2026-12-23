@@ -31,7 +31,7 @@ func _run(closed: bool) -> Dictionary:
 	foray["mode"] = EnemyAi.MODE_WITHDRAW
 	foray["beat_day"] = 1
 	for c: String in EnemyAi.regiments_of(s, Play.host(repo, EnemyAi.ROLE_RAIDER)):
-		Play.place(repo, s, c, EnemyAi.home_m(repo, Play.host(repo, EnemyAi.ROLE_RAIDER)), ArmySystem.ORDER_STANDBY)
+		Play.place(repo, s, c, EnemyAi.home_m(repo, s, Play.host(repo, EnemyAi.ROLE_RAIDER)), ArmySystem.ORDER_STANDBY)
 	if closed:
 		s.event_state["flags"].append("c0_smuggling_cut")
 	var beats: Array = []

@@ -23,6 +23,7 @@ uniform float pull_m = 0.4;
 uniform float px_per_dist = 0.001;
 uniform float view_m = 4000.0;
 #include "res://scripts/map3d/terrain_ground.gdshaderinc"
+#include "res://scripts/map3d/cobble.gdshaderinc"
 
 uniform highp sampler2D weather_now : filter_linear, repeat_disable;
 uniform highp sampler2D weather_next : filter_linear, repeat_disable;
@@ -51,29 +52,6 @@ float noise(vec2 p) {
 	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
 }
 
-// The stone at q: x how far to the joint, y which stone.
-vec2 cobble(vec2 q) {
-	vec2 cell = floor(q);
-	float near = 9.0;
-	float next = 9.0;
-	float id = 0.0;
-	for (int x = -1; x <= 1; x++) {
-		for (int y = -1; y <= 1; y++) {
-			vec2 c = cell + vec2(float(x), float(y));
-			float h = hash(c + 7.7);
-			float d = distance(q, c + 0.5 + 0.32 * vec2(cos(h * 6.283), sin(h * 6.283)));
-			if (d < near) {
-				next = near;
-				near = d;
-				id = h;
-			} else {
-				next = min(next, d);
-			}
-		}
-	}
-	return vec2(next - near, id);
-}
-
 void vertex() {
 	vec3 g = ground(VERTEX.xz);
 	VERTEX.y = g.x;
@@ -97,15 +75,7 @@ void fragment() {
 	c *= 1.0 - rut_dark * COLOR.g * (1.0 - smoothstep(0.1, 0.65, wheel)) * smoothstep(0.25, 0.6, noise(p * 0.2 + 9.0));
 	if (COLOR.r > 0.0) {
 		float left = smoothstep(1.0, 4.5, e) * (1.0 - 0.85 * smoothstep(0.62, 0.8, noise(p * 0.11 + 17.0)));
-		vec3 mean = mix(stone_a.rgb, stone_b.rgb, 0.5) * 0.92;
-		vec3 s = mean;
-		float w = px / stone_m;
-		if (w < 0.6) {
-			vec2 q = cobble(p / stone_m);
-			float top = smoothstep(0.04, 0.22 + w, q.x);
-			s = mix(joint.rgb, mix(stone_b.rgb, stone_a.rgb, q.y) * (0.85 + 0.25 * top), top);
-			s = mix(s, mean, smoothstep(0.2, 0.6, w));
-		}
+		vec3 s = cobbles(p, stone_m, px, stone_a.rgb, stone_b.rgb, joint.rgb);
 		c = mix(c, s * (0.88 + 0.2 * damp), left * COLOR.r);
 	}
 	ALPHA = core * (1.0 - smoothstep(0.7, 1.0, length(world_pos - CAMERA_POSITION_WORLD) / view_m));
