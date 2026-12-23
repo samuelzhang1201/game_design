@@ -4975,9 +4975,9 @@ above, cold slate blue with the comet in pale ochre [C-SCENE]
 ---
 
 
-### 8.6 第零章 · 卢顿之约（`V-35`~`V-75`，2026-09-21）
+### 8.6 第零章 · 卢顿之约（`V-35`~`V-76`，2026-09-21）
 
-> 序章（`game_story/chapter_0/chapter_0_events.md`）21 个节拍 `V-35`~`V-55` 一图一条，八个变体（`c0_06p`、`c0_12p`、`c0_13k`、`c0_14p`、`c0_14l`、`c0_14lh`、`c0_15p`、`c0_16p`）共用原拍的图，`c0_06m`（总管的账本）共用 C0-05 的 `V-42`；`V-56` 是战事节拍 `war_01`（`game_story/chapter_0/war_events.md`，由 `DefeatSystem` 在丢城时排期，不在序章链上）；`V-57` 是袭扰离境后的战事节拍，`war_02t`、`war_02l`、`war_02e` 三个变体共用一图（`WarBeats` 排期）。第二幕开场：`V-58` 是新年议会，C0-20 的八个变体和 `c0_20k`、`c0_20kc` 共用；`V-59` 是西境集结（`c0_21`、`c0_21s`）；`V-60` 是公主归来（`c0_22`）；`V-61` 是又一次青黄不接，C0-25 的五个变体共用，所以只画河谷里等粮的人，不画任何一个变体独有的东西；`V-62` 是集镇里的布道，`c0_26` 和 `c0_26h` 共用，台阶上的人只见侧影，因为后者念布道的不是 Cassian；`V-63` 是老人的最后一夜（`c0_30`）；`V-64` 是葬礼，C0-31 的六个变体和一个月后的 `c0_31q` 共用，所以不画马、旗帜和 Ysolde；`V-65` 是高街上的挽歌（`c0_31f`、`c0_31g`、`c0_31c`），人群只站着听，因为三个变体里唱与不唱各不相同。战争的后两个节拍（`war_events.md`）：`V-66` 是长矛来了，W-03 的六个变体共用，所以画边境上的来军，不画议会里的 Nora 和缎带；`V-67` 是边境失陷（`war_04l`、`war_04s`），城墙上的旗不画纹章；`V-68` 是边境焚毁（`war_04b`、`war_04p`），只画空谷仓；`V-69` 是长矛折返，`war_04tk`、`war_04tn`、`war_04tm`、`war_04t` 共用，所以不画任何一位指挥者；`V-70` 是他们没有动手（`war_04q`）；`V-71` 是战争的钱箱（`war_05`）。`V-72` 是北方来信，C0-39 的三个变体共用，所以封蜡朝下，不画钱箱。`V-73` 是正式请愿，C0-23 的三个变体共用，所以纸上的字看不清。`V-74` 是公开阻挠，`c0_24` 和 `c0_24w` 共用，所以不画敌军。`V-75` 是王后的账房，`c0_27` 和 `c0_27w` 共用，所以账本上的字看不清，炉火不入画。`V-58`~`V-75` 这十八张尚未出图。`assets/imagegen/event_art.csv` 把编号接回 `event_id`。
+> 序章（`game_story/chapter_0/chapter_0_events.md`）21 个节拍 `V-35`~`V-55` 一图一条，八个变体（`c0_06p`、`c0_12p`、`c0_13k`、`c0_14p`、`c0_14l`、`c0_14lh`、`c0_15p`、`c0_16p`）共用原拍的图，`c0_06m`（总管的账本）共用 C0-05 的 `V-42`；`V-56` 是战事节拍 `war_01`（`game_story/chapter_0/war_events.md`，由 `DefeatSystem` 在丢城时排期，不在序章链上）；`V-57` 是袭扰离境后的战事节拍，`war_02t`、`war_02l`、`war_02e` 三个变体共用一图（`WarBeats` 排期）。第二幕开场：`V-58` 是新年议会，C0-20 的八个变体和 `c0_20k`、`c0_20kc` 共用；`V-59` 是西境集结（`c0_21`、`c0_21s`）；`V-60` 是公主归来（`c0_22`）；`V-61` 是又一次青黄不接，C0-25 的五个变体共用，所以只画河谷里等粮的人，不画任何一个变体独有的东西；`V-62` 是集镇里的布道，`c0_26` 和 `c0_26h` 共用，台阶上的人只见侧影，因为后者念布道的不是 Cassian；`V-63` 是老人的最后一夜（`c0_30`）；`V-64` 是葬礼，C0-31 的六个变体和一个月后的 `c0_31q` 共用，所以不画马、旗帜和 Ysolde；`V-65` 是高街上的挽歌（`c0_31f`、`c0_31g`、`c0_31c`），人群只站着听，因为三个变体里唱与不唱各不相同。战争的后两个节拍（`war_events.md`）：`V-66` 是长矛来了，W-03 的六个变体共用，所以画边境上的来军，不画议会里的 Nora 和缎带；`V-67` 是边境失陷（`war_04l`、`war_04s`），城墙上的旗不画纹章；`V-68` 是边境焚毁（`war_04b`、`war_04p`），只画空谷仓；`V-69` 是长矛折返，`war_04tk`、`war_04tn`、`war_04tm`、`war_04t` 共用，所以不画任何一位指挥者；`V-70` 是他们没有动手（`war_04q`）；`V-71` 是战争的钱箱（`war_05`）。`V-72` 是北方来信，C0-39 的三个变体共用，所以封蜡朝下，不画钱箱。`V-73` 是正式请愿，C0-23 的三个变体共用，所以纸上的字看不清。`V-74` 是公开阻挠，`c0_24` 和 `c0_24w` 共用，所以不画敌军。`V-75` 是王后的账房，`c0_27` 和 `c0_27w` 共用，所以账本上的字看不清，炉火不入画。`V-76` 是密谋，`c0_32`、`c0_32c` 和 `c0_32q` 共用，所以画的是阴谋本身，不画揭发的人。`V-58`~`V-76` 这十九张尚未出图。`assets/imagegen/event_art.csv` 把编号接回 `event_id`。
 >
 > **画布是 `[C-EVENT]` 而不是 `[C-SCENE]`**：事件图在会见窗（`%AudienceWindow`，760×500 设计像素）顶端横幅里显示，所以构图是宽带，主体居中，上下留空。装进 `assets/2D/events/illustrations/<event_id>.png`，1280×533。
 >
@@ -5459,6 +5459,18 @@ laid flat beside the page, her face steady and turned toward the man opposite, o
 a dark sleeve and shoulder are seen at the edge of the light, a square-faced woman in a
 slate-grey gown and white coif with a ring of keys at her girdle waiting by the shelves and
 looking elsewhere, nothing legible on the page, quiet and very tidy
+[C-EVENT]
+```
+
+#### `V-76` 密谋 · The Conspiracy
+```
+[S] a cobbled manor yard at first light on a cold clear morning, a closed travelling
+coach of dark wood with leather blinds drawn down over its windows standing ready with four
+harnessed horses whose breath smokes, a physician in a long black gown and a close black
+cap waiting beside its open door with a small leather case held in both hands, two grooms
+looking at the ground, and through the lit doorway behind them a hunting party in thick
+wool cloaks at a laid table with one chair empty, nobody hurrying, nothing legible anywhere,
+very orderly and very cold
 [C-EVENT]
 ```
 
