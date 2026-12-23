@@ -50,11 +50,14 @@ static func __at_rest(clip: Animation, track: int, skeleton: Skeleton3D) -> bool
 		var value: Variant = clip.track_get_key_value(track, key)
 		match type:
 			Animation.TYPE_ROTATION_3D:
-				if absf((value as Quaternion).dot(rest.basis.get_rotation_quaternion())) < NEAR_DOT: return false
+				if absf((value as Quaternion).dot(rest.basis.get_rotation_quaternion())) < NEAR_DOT:
+					return false
 			Animation.TYPE_POSITION_3D:
-				if (value as Vector3).distance_to(rest.origin) > NEAR_M: return false
+				if (value as Vector3).distance_to(rest.origin) > NEAR_M:
+					return false
 			Animation.TYPE_SCALE_3D:
-				if (value as Vector3).distance_to(rest.basis.get_scale()) > NEAR_M: return false
+				if (value as Vector3).distance_to(rest.basis.get_scale()) > NEAR_M:
+					return false
 			_:
 				return false
 	return true
