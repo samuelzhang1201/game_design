@@ -259,11 +259,11 @@
   "tris": 60314
  },
  "pier": {
-  "footing_m": 5.89,
-  "footprint_m": 60.0,
-  "height_m": 13.167,
-  "source": "tripo",
-  "tris": 2948
+  "footing_m": 5.91,
+  "footprint_m": 60.08,
+  "height_m": 13.155,
+  "source": "tools/map3d/piers",
+  "tris": 2938
  },
  "pier_cliff": {
   "footing_m": 9.524,
