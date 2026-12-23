@@ -11686,9 +11686,6 @@ msgstr "Battlefield event"
 msgid "ui.report.captured"
 msgstr "{count} captured; actual holder: {holder}; {wounded} wounded within the captured total."
 
-msgid "ui.report.enemy"
-msgstr "Enemy losses (reported estimates): {dead} dead; {wounded} wounded."
-
 msgid "ui.report.equipment"
 msgstr "Surrendered equipment: {count} {kind}. {why}"
 
@@ -11713,9 +11710,6 @@ msgstr "We hold the field."
 msgid "ui.report.field_officers"
 msgstr "the field officers"
 
-msgid "ui.report.head"
-msgstr "{place} — {days_as_days} (day {from}–{to})"
-
 #. the battle report panel's own lines (BattleReportPanel; I18N step 22d4)
 msgid "ui.report.item"
 msgstr "{place} — day {day}"
@@ -11734,9 +11728,6 @@ msgstr "not reported"
 
 msgid "ui.report.order"
 msgstr "{order} — {status}. {why}"
-
-msgid "ui.report.own"
-msgstr "Participants: {participants}\nFit: {fit}     Wounded: {wounded}\nDead: {dead}     Captured: {captured}\nReleased during battle: {released}."
 
 msgid "ui.report.participant"
 msgstr "{who}, commanded by {commander}; joined on day {day}."

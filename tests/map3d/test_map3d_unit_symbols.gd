@@ -620,3 +620,67 @@ func test_default_symbol_entry_follows_the_scale_bar_at_each_window_size() -> vo
 			view._ctx.cam.distance = Map3DGeometry.distance_for_bar(view._repo, view._ctx.meta, span, height)
 			view._sync_unit_mode()
 			assert_eq(view._mode.symbols, span >= 20.0, "entry follows the visible 20 km rung")
+
+
+## A battle at the first unit's place with every unit of the fixture in it, as the snapshot tells it.
+func _fight(view: Map3DView, id := 5) -> Dictionary:
+	var state: GameState = view._units.game.state()
+	var codes := _own_codes(view)
+	var at := ArmyRoute.position_of(view._repo, state, MapRegiments.regiments_of(view._repo, view._repo.resolve_realm("player_realm"), state)
+		.filter(func(r: Dictionary) -> bool: return String(r["regiment_code"]) == String(codes[0]))[0])
+	return {"id": id, "place": "The ford", "at_pack": at, "units": codes}
+
+
+## Far out one mark stands for a battle, clear of its units' symbols; near there is none. A click on
+## it turns the camera to the battle and leaves the selection.
+func test_a_battle_has_one_mark_far_out_and_a_click_turns_to_it() -> void:
+	var view := _view()
+	var fight := _fight(view)
+	view.apply_battle_snapshot({"fields": [fight]})
+	assert_eq(view._hud.battles().marks(), [], "near, the figures show the fight")
+	view.look_at_pack(fight["at_pack"], 3000)
+	await wait_process_frames(2)
+	var marks := view._hud.battles().marks()
+	assert_eq(marks.size(), 1)
+	for symbol: Map3DSymbolMarker in view._hud.armies().markers():
+		assert_false(symbol.rect.intersects(marks[0].rect), "the mark covers no symbol")
+	var picked := view.pick_at(marks[0].at)
+	assert_eq(picked, {"kind": "battle", "id": 5})
+	view._selection.click(picked, marks[0].at)
+	assert_lt(view._ctx.cam.distance, 3000.0, "the camera came to the field")
+
+
+## Two battles whose marks would meet: both are read, one above the other.
+func test_the_marks_of_two_near_battles_do_not_cover_each_other() -> void:
+	var view := _view()
+	var fight := _fight(view)
+	view.apply_battle_snapshot({"fields": [fight, _fight(view, 6)]})
+	view.look_at_pack(fight["at_pack"], 3000)
+	await wait_process_frames(2)
+	var marks := view._hud.battles().marks()
+	assert_eq(marks.size(), 2)
+	assert_false(marks[0].rect.grow(-0.5).intersects(marks[1].rect.grow(-0.5)))
+
+
+## Every unit of the battle stands inside the view the camera is turned to, and its yaw is the player's.
+func test_the_camera_frames_every_unit_of_a_battle() -> void:
+	var view := _view()
+	view.apply_battle_snapshot({"fields": [_fight(view)]})
+	var yaw := view._ctx.cam.yaw
+	view.look_at_battle(5)
+	await wait_process_frames(2)
+	assert_eq(view._ctx.cam.yaw, yaw)
+	var drawn := view._units.drawn_positions()
+	for code: String in _own_codes(view):
+		var spot: Vector2 = drawn[code]
+		var at: Vector2 = view._ctx.cam.project(Vector3(spot.x, view._ctx.height_at(spot), spot.y))
+		assert_true(Rect2(Vector2.ZERO, view.size).has_point(at), code + " stands in the view")
+	view.look_at_battle(99)
+	assert_eq(view._ctx.cam.yaw, yaw, "a battle the crown does not know moves nothing")
+
+
+func test_a_circle_fills_its_share_of_the_views_shorter_side() -> void:
+	var round_them := Map3DGeometry.circle_round([Vector2(0, 0), Vector2(300, 0), Vector2(0, 400)])
+	assert_eq(round_them, Vector3(150, 200, 250))
+	assert_almost_eq(Map3DGeometry.distance_to_frame(100.0, 90.0, Vector2(1280, 720), 0.5), 200.0, 0.01)
+	assert_almost_eq(Map3DGeometry.distance_to_frame(100.0, 90.0, Vector2(360, 720), 0.5), 400.0, 0.01, "a narrow view stands farther off")

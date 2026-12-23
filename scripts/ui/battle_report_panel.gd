@@ -39,6 +39,11 @@ func reword() -> void:
 		show_view(_handed, __battle)
 
 
+## The battle the window was opened for, -1 for a menu of them all.
+func battle_id() -> int:
+	return __battle
+
+
 ## Esc closes the window before it reaches the pause menu (Godot asks the last child first).
 func _unhandled_input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed("ui_cancel"):
@@ -51,17 +56,17 @@ func close() -> void:
 	hide()
 
 
-## The results in `view` (the kernel's battle view), battle `battle_id` alone or, without one, a
+## The results in `view` (the kernel's battle view), battle `only` alone or, without one, a
 ## menu of them all.
-func show_view(view: Dictionary, battle_id := -1) -> void:
-	if not visible or battle_id != __battle:
+func show_view(view: Dictionary, only := -1) -> void:
+	if not visible or only != __battle:
 		%Account.button_pressed = false
 	_handed = view
-	__battle = battle_id
+	__battle = only
 	# the battle view holds messages: worded once here
 	view = Words.worded(session.kernel.data, session.kernel.state, view)
 	_reports = view.get("detailed_reports", []).filter(func(report: Dictionary) -> bool:
-		return battle_id < 0 or int(report["battle_id"]) == battle_id)
+		return only < 0 or int(report["battle_id"]) == only)
 	var previous: int = %Report.selected
 	%Report.clear()
 	for report: Dictionary in _reports:
@@ -82,14 +87,10 @@ func _selected(index: int) -> void:
 	if index < 0 or index >= _reports.size(): return
 	_report = _reports[index]
 	__fill_result()
-	var lines: PackedStringArray = [Words.say(session.kernel.data, session.kernel.state, "ui.report.head", {"place": _report.get("place", ""), "days": _number(_report.get("duration_days")), "from": _number(_report.get("start_day")), "to": _number(_report.get("end_day"))}), Words.say(session.kernel.data, session.kernel.state, "ui.report.snapshot")]
+	var lines: PackedStringArray = [Words.say(session.kernel.data, session.kernel.state, "ui.report.snapshot")]
 	if _report.has("received_day"): lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.received", {"date": Calendar.date_of_day(int(_report.received_day))}))
-	var personnel: Dictionary = _report.get("personnel", {})
-	var own: Dictionary = personnel.get("own", {})
-	if not own.is_empty():
-		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.own", {"participants": _number(own.get("participants")), "fit": _number(own.get("fit")), "wounded": _number(own.get("wounded")), "dead": _number(own.get("dead")), "captured": _number(own.get("captured")), "released": _number(own.get("released"))}))
-	var enemy: Dictionary = personnel.get("enemy", {})
-	if not enemy.is_empty(): lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.enemy", {"dead": _number(enemy.get("dead")), "wounded": _number(enemy.get("wounded"))}))
+	var freed := int(((_report.get("personnel", {}) as Dictionary).get("own", {}) as Dictionary).get("released", 0))
+	if freed > 0: lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.released", {"count": freed}))
 	lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.section.participants"))
 	for unit: Dictionary in _report.get("participants", []):
 		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.participant", {"who": unit.get("label", Words.say(session.kernel.data, session.kernel.state, "ui.report.the_regiment")), "commander": unit.get("commander", Words.say(session.kernel.data, session.kernel.state, "ui.report.field_officers")), "day": _number(unit.get("day"))}))

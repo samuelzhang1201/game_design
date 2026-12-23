@@ -211,7 +211,7 @@ func refresh_panel() -> void:
 		if prisoner_panel != null and prisoner_panel.visible:
 			prisoner_panel.show_view(host.session.kernel.query(&"battle_view").get("prisoners", {}))
 		if report_panel != null and report_panel.visible:
-			report_panel.show_view(host.session.kernel.query(&"battle_view"))
+			report_panel.show_view(host.session.kernel.query(&"battle_view"), report_panel.battle_id())
 	if panel != null and panel.visible and host.session.kernel.state != null:
 		panel.show_view(host.session.kernel.query(&"battle_view"), panel.battle_id())
 

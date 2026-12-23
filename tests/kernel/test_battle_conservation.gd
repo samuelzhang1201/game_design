@@ -48,9 +48,9 @@ func test_600_and_700_unique_participants_and_wounded_captives() -> void:
 			{"cohort_id": String(f.code) + ":noble", "from": "fit", "to": "captured_current", "count": 3},
 			{"cohort_id": String(f.code) + ":noble", "from": "wounded", "to": "captured_current", "count": 2}]}).has("error"))
 	var totals: Dictionary = report.tally(f.state, f.battle)["att"]
-	assert_eq(totals, {"participants": 600, "fit": 430, "wounded": 70, "dead": 40, "captured": 60, "released": 0})
-	assert_eq(report.tally(f.state, f.battle, "commoner").att, {"participants": 540, "fit": 390, "wounded": 60, "dead": 35, "captured": 55, "released": 0})
-	assert_eq(report.tally(f.state, f.battle, "noble").att, {"participants": 60, "fit": 40, "wounded": 10, "dead": 5, "captured": 5, "released": 0})
+	assert_eq(totals, {"participants": 600, "fit": 430, "wounded": 70, "dead": 40, "captured": 60, "released": 0, "fled": 0})
+	assert_eq(report.tally(f.state, f.battle, "commoner").att, {"participants": 540, "fit": 390, "wounded": 60, "dead": 35, "captured": 55, "released": 0, "fled": 0})
+	assert_eq(report.tally(f.state, f.battle, "noble").att, {"participants": 60, "fit": 40, "wounded": 10, "dead": 5, "captured": 5, "released": 0, "fled": 0})
 	report.enroll(f.state, f.battle, f.extra, "att")
 	report.enroll(f.state, f.battle, f.extra, "att")
 	var second: Dictionary = report.tally(f.state, f.battle)["att"]
@@ -175,7 +175,7 @@ func test_outside_recovery_then_battle_deaths_never_create_negative_survivors() 
 	report.enroll(f.state, f.battle, f.code, "att")
 	assert_false(MilitaryRoster.transfer_units(f.repo, f.state, "all-die-after-return", [{"unit_code": f.code,
 		"from": "fit", "to": "dead", "count": 600}], "Final casualties in this battle").has("error"))
-	assert_eq(report.tally(f.state, f.battle).att, {"participants": 600, "fit": 0, "wounded": 0, "dead": 600, "captured": 0, "released": 0})
+	assert_eq(report.tally(f.state, f.battle).att, {"participants": 600, "fit": 0, "wounded": 0, "dead": 600, "captured": 0, "released": 0, "fled": 0})
 
 func test_production_day_phases_feed_surrendered_people_only_at_the_new_holder() -> void:
 	var f := _fixture()

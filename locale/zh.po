@@ -11155,9 +11155,6 @@ msgstr "战场事件"
 msgid "ui.report.captured"
 msgstr "俘虏 {count} 人；实际看管者：{holder}；俘虏总数中有 {wounded} 名伤员。"
 
-msgid "ui.report.enemy"
-msgstr "敌军损失（据报估计）：阵亡 {dead}；负伤 {wounded}。"
-
 msgid "ui.report.equipment"
 msgstr "缴获装备：{count} {kind}。{why}"
 
@@ -11182,9 +11179,6 @@ msgstr "我军据有战场。"
 msgid "ui.report.field_officers"
 msgstr "战地军官"
 
-msgid "ui.report.head"
-msgstr "{place} — {days_as_days}（第 {from}–{to} 天）"
-
 msgid "ui.report.item"
 msgstr "{place} — 第 {day} 天"
 
@@ -11202,9 +11196,6 @@ msgstr "未报告"
 
 msgid "ui.report.order"
 msgstr "{order} — {status}。{why}"
-
-msgid "ui.report.own"
-msgstr "参战：{participants}\n健全：{fit}     负伤：{wounded}\n阵亡：{dead}     被俘：{captured}\n战斗中获释：{released}。"
 
 msgid "ui.report.participant"
 msgstr "{who}，由{commander}统领；第 {day} 天加入。"
