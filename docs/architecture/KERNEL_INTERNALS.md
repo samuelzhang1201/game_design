@@ -169,7 +169,11 @@ fifth.
    (or the request's digest) and result under an id. A repeat returns the result; a
    different request under the same id is refused. `military_events`
    (`MilitaryRoster._record` / `_replay`), `battle_orders`, `unit_tasks`,
-   `army_tasks`, `battle_events`, `prisoner_events`, `recruitment_projects`.
+   `army_tasks`, `battle_events`, `prisoner_events`, `recruitment_projects`. A
+   receipt that nothing can replay any more is dropped at the month's end
+   (`MilitaryRoster.forget_spent`: a past day's desertions, a past month's wages, a
+   battle that is over), or a long war fills the save with them; a total that must
+   last is kept as a figure (a regiment's `deserters`).
 4. **Reason logs**: `world_log`, `territory_log`, `manor_log`, `opinion_log`,
    `development_log`, `army_group_log`. They record why, not how to undo.
 
