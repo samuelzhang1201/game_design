@@ -29,6 +29,8 @@ static func _clause(c: String, state: GameState, data: DataRepository) -> bool:
 		return false
 	if c == "host_hungry":
 		return SupplySystem.any_hungry(data, state)
+	if c == "in_debt":
+		return CrownLoans.owed_total(state) > 0
 	if c.begins_with("season="):
 		return state.season() == c.substr(7)
 	if c.begins_with("year>="):
