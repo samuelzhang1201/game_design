@@ -854,12 +854,10 @@ def house_types(path=None):
                                 "wall": r.get("wall") or "", "roof": r.get("roof") or "",
                                 "height_m": float(r.get("height_m") or 0.0),
                                 "landmark_height_scale": r.get("landmark_height_scale", "") or "",
-                                # the type's own width stretch,
-                                # its rim weight multiplier and the weight with
-                                # which it strays into a group below its own
-                                "stretch": float(r.get("stretch") or 0.0),
-                                "rim_mul": float(r.get("rim_mul") or 1.0),
-                                "stray_weight": float(r.get("stray_weight") or 0.0)}
+                                "stretch": float(r.get("stretch") or 0.0)}   # the type's own width stretch
+    with open(os.path.join(ROOT, "data", "screens", "map3d", "map3d_quarters.csv")) as f:
+        for r in csv.DictReader(f):   # where a house or barn stands, and how often
+            types[r["type"]]["in"] = {q: float(v) for q, v in r.items() if q not in ("type", "notes")}
     return types
 
 
@@ -1335,12 +1333,34 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
     empty = bake_farmsteads.empty_manors(np.flatnonzero(cell_focus != other).tolist(), burg_cells.tolist())
     farms = bake_farmsteads.lay(empty, rules, house_types(), land & has_cell[np.minimum((np.arange(vh) / k).astype(int), ph - 1)][:, np.minimum((np.arange(vw) / k).astype(int), pw - 1)],
                                 height, np.where(has_cell, cell_id, -1), k, ground.at(*origin), (emap.astype(np.float32) - EDGE_MAP_ZERO) / EDGE_MAP_PER_M)
+    tread_yards(farms, tw, tint, built, rules)
     print("bake_world: %d farmsteads on %d manors without a settlement" % (len({r["burg_code"] for r in farms}), len(empty)))
     house_rows.extend(dict(r, x_m=r["x_m"] + origin[0], z_m=r["z_m"] + origin[1]) for r in farms)
     return tint, field_map(ftint, fangle), house_rows, streets, settled_map(settled), emap, \
         field_marks(edge_in, edge_id, edge_ang), \
         hedge_map(hrank, rules["hedge_line_smooth_m"] / VERTEX_M, rules["hedge_infield_close_m"] / VERTEX_M,
                   rules["hedge_infield_min_km2"] * 1e6 / VERTEX_M ** 2)
+
+
+def tread_yards(farms, tw, tint, built, rules):
+    """The trodden yard of each farmstead of `farms` (bake_farmsteads.lay), painted into the
+    ground's weights `tw` and `tint` in place: earth round the middle of its buildings, whole
+    to farmstead_worn_m and gone over the next vertex."""
+    middles = {}
+    for r in farms:
+        middles.setdefault(r["burg_code"], []).append((r["x_m"] / VERTEX_M, r["z_m"] / VERTEX_M))
+    worn = rules["farmstead_worn_m"] / VERTEX_M
+    n = int(math.ceil(worn)) + 1
+    for spots in middles.values():
+        cx, cy = np.mean(spots, axis=0)
+        y0, x0 = max(int(cy) - n, 0), max(int(cx) - n, 0)
+        part = np.s_[y0:int(cy) + n + 2, x0:int(cx) + n + 2]
+        yy, xx = np.mgrid[part]
+        yy, xx = yy[:tw.shape[0] - y0, :tw.shape[1] - x0], xx[:tw.shape[0] - y0, :tw.shape[1] - x0]
+        w = np.clip(worn + 0.5 - np.hypot(xx - cx, yy - cy), 0.0, 1.0).astype(np.float32)[..., None]
+        tw[part] *= 1.0 - rules["footprint_ground_cut"] * w
+        tw[part][..., DIRT] += rules["footprint_dirt"] * w[..., 0]
+        tint[part] += (built - tint[part]) * w
 
 
 EDGE_MAP_ZERO = 128    # bake/field_edges.png: the byte of a field's edge...

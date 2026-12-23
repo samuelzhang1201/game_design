@@ -44,38 +44,25 @@ def landmark_height_scale(row, rules):
     return float(own) if own else float(rules["house_height_max"])
 
 
-def _pick(rng, types, role, group, t=0.0, rules=None, tables=None):
-    """One type of this role by weight. `t` is how far out the house stands
-    (0 the core, 1 the rim of the cluster): past `house_rim_frac` a type's
-    `rim_mul` scales its weight (cottages crowd the edge, townhouses thin
-    out); inside it a type the group does NOT allow may stray in by its
-    `stray_weight` (a workshop in a village's core). A table without those
-    columns draws by `weight` alone. `tables` ({} to begin with) keeps the
-    shares between the draws of one settlement."""
-    rim = t >= float((rules or {}).get("house_rim_frac", 1.0))
+def _pick(rng, types, role, group, quarter, tables=None):
+    """One type of this role that a settlement of this `group` builds in a `quarter`
+    (a column of map3d_quarters.csv), by its share there; None where it has none.
+    `tables` ({} to begin with) keeps the shares between the draws of one settlement."""
     if tables is None:
         tables = {}
-    if (role, rim) not in tables:
-        tables[(role, rim)] = _shares(types, role, group, rim)
-    keys, upto = tables[(role, rim)]
+    if (role, quarter) not in tables:
+        tables[(role, quarter)] = _shares(types, role, group, quarter)
+    keys, upto = tables[(role, quarter)]
     return keys[bisect.bisect_right(upto, rng.random())] if keys else None
 
 
-def _shares(types, role, group, rim):
-    """(the types of `role` this group draws from, each one's running share of
-    their weights): see _pick."""
+def _shares(types, role, group, quarter):
+    """(the types of `role` this group draws from, each one's running share): see _pick."""
     keys, ws = [], []
     for k in sorted(types):
         r = types[k]
-        if r["role"] != role:
-            continue
-        if _group_allows(group, r["min_group"]):
-            w = float(r["weight"]) * (float(r.get("rim_mul") or 1.0) if rim else 1.0)
-        elif not rim and role == "house":
-            w = float(r.get("stray_weight") or 0.0)
-        else:
-            w = 0.0
-        if w > 0.0:
+        w = float(r.get("in", {}).get(quarter, 0.0))
+        if r["role"] == role and w > 0.0 and _group_allows(group, r["min_group"]):
             keys.append(k)
             ws.append(w)
     w = np.array(ws, dtype=np.float64)

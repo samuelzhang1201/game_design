@@ -527,12 +527,8 @@ def test_a_low_town_keeps_its_timber_pier_and_a_walled_cliff_town_its_quay_gate(
 
 VARIANT_RULES = dict(RULES, house_wall_palettes=4, house_wall_palette_size=4,
                      house_roof_palettes=4, house_roof_palette_size=3,
-                     house_variant_clear_m=45, house_rim_frac=0.6,
+                     house_variant_clear_m=45,
                      house_scale_jitter=0.12, house_height_jitter=0.4)
-VARIANT_TYPES = dict(TYPES, cottage_a=dict(TYPES["cottage_a"], stretch=0.16, rim_mul=1.5),
-                     workshop={"role": "house", "weight": 0.35, "footprint_m": 9.0, "min_group": "town",
-                               "stray_weight": 0.5, "rim_mul": 0.6})
-
 
 def test_identical_neighbours_is_found_when_they_exist():
     a = {"type": "cottage_a", "x_m": 0.0, "z_m": 0.0, "wall": 1, "roof": 2}
@@ -542,12 +538,14 @@ def test_identical_neighbours_is_found_when_they_exist():
     assert bake_houses.identical_neighbours([a, dict(b, x_m=90.0)], 45.0) == []
 
 
-def test_a_village_lets_a_town_type_stray_into_its_core_only():
-    rng = np.random.default_rng(1)
-    core = [bake_houses._pick(rng, VARIANT_TYPES, "house", "village", 0.2, VARIANT_RULES) for _ in range(400)]
-    rim = [bake_houses._pick(rng, VARIANT_TYPES, "house", "village", 0.9, VARIANT_RULES) for _ in range(400)]
-    assert "workshop" in core and "workshop" not in rim
-    assert rim.count("cottage_a") > core.count("cottage_a")   # rim_mul 1.5
+def test_a_quarter_builds_its_own_houses_by_their_shares():
+    types = {"cottage": {"role": "house", "min_group": "village", "in": {"edge": 3.0, "street": 0.0}},
+             "dwelling": {"role": "house", "min_group": "town", "in": {"edge": 1.0, "street": 1.0}}}
+    rng, tables = np.random.default_rng(1), {}
+    drawn = [bake_houses._pick(rng, types, "house", "town", "edge", tables) for _ in range(400)]
+    assert 0.65 < drawn.count("cottage") / 400 < 0.85
+    assert bake_houses._pick(rng, types, "house", "town", "street", tables) == "dwelling"
+    assert bake_houses._pick(rng, types, "house", "village", "street") is None, "a village builds no townhouse"
 
 
 # -- port plains (every cliff-edge port on plain ground) --------

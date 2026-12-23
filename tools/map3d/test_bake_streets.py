@@ -144,3 +144,16 @@ def test_a_people_has_its_roofs():
     a, b = (plan(dict(burg(code), people=2), roads=CROSSROADS)[0] for code in ("one", "two"))
     size = int(RULES["house_roof_palette_size"])
     assert {r["roof"] // size for p in (a, b) for r in role(p, "house")} == {2}
+
+
+def test_each_quarter_of_a_town_has_its_houses():
+    p, _ground = plan(burg("quarters", "city", 20000))
+    x, z = p.market[:2]
+    far = {}
+    for r in role(p, "house"):
+        far.setdefault(r["type"].rsplit("_", 1)[0], []).append(math.dist((r["x_m"], r["z_m"]), (x, z)))
+    assert np.median(far["merchant"]) < np.median(far["dwelling"]), "merchants live round the market"
+    assert "farmhouse" not in far or min(far["farmhouse"]) > np.median(far["dwelling"])
+    corners = [r for r in p.rows if r["type"].startswith("corner")]
+    assert corners, "a corner house where two streets meet"
+    assert not any(r["type"].startswith("warehouse") for r in p.rows), "no warehouse without water"

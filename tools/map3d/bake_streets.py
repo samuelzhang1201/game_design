@@ -38,14 +38,15 @@ def place_of(burg, height_m, lives_on, rules):
 
 
 def types_of(types, place):
-    """The type table as a place builds: each house's and barn's weight by its walls and
+    """The type table as a place builds: each house's shares by its walls and
     roof, and where stone is the rule a stone house one rank of settlement lower."""
     out = {}
     for k, r in types.items():
         r = dict(r)
         if r["role"] == "house":
             wall = {"house_wall_daub": "daub", "house_wall_stone": "stone"}.get(r["wall"], "plain")
-            r["weight"] = float(r["weight"]) * place[wall] * (place["slate"] if r["roof"] == "house_roof_slate" else 1.0)
+            much = place[wall] * (place["slate"] if r["roof"] == "house_roof_slate" else 1.0)
+            r["in"] = {q: w * much for q, w in r.get("in", {}).items()}
             if wall == "stone" and place["stone"] > 1.0:
                 order = bake_houses.GROUP_ORDER
                 r["min_group"] = order[max(order.index(r["min_group"]) - 1, 0)]
@@ -348,6 +349,39 @@ class Plan:
                           "yaw_deg": round(float(yaw) % 360.0, 2), "type": name, "stretch": round(float(stretch), 3),
                           "scale": round(float(scale), 3), "height_scale": round(float(tall), 3)})
 
+    def __quarter(self, x, z, yaw, side, s, d):
+        """What part of the settlement a plot at (x, z) on `side` of street `s`, `d` metres
+        from the market, belongs to: a column of map3d_quarters.csv."""
+        if self.rural:
+            return "village"
+        r = self.rules
+        hx, hz = _turn(-(s.half + 12.0), 0.0, yaw - side * 90.0)
+        vx, vz = self.__cx + (x + hx) / VERTEX_M, self.__cy + (z + hz) / VERTEX_M
+        if not bake_houses._dry(self.__land, vx, vz, self.__vw, self.__vh, r["street_water_m"]) \
+                or not self.ground.clear(x + hx, z + hz, (0.0, 0.0), 0.0, {RIVER: r["street_water_m"]}):
+            return "water"
+        # a corner house has its second front on its left as it looks at the street
+        cx, cz = _turn(-(s.half + 8.0), r["street_corner_m"], yaw - side * 90.0)
+        if s.rank < 2 and any(o is not s and o.rank < 2 and math.dist(p, (x + cx, z + cz)) < o.half + 7.0
+                              for o in self.streets for p in o.points):
+            return "corner"
+        if d < r["street_market_reach"] * self.reach:
+            return "market"
+        return "edge" if d > r["street_edge_from"] * self.reach else "street"
+
+    def __house_for(self, quarter, last, tables):
+        """A type for a plot in `quarter`, seldom the one that stands next to it; where a
+        settlement builds none there, a street's or an edge's."""
+        name = None
+        for q in (quarter, "street", "edge"):
+            for _ in range(3):
+                name = bake_houses._pick(self.rng, self.build, "house", self.group, q, tables)
+                if name is None or name != last:
+                    break
+            if name is not None:
+                break
+        return name
+
     def lay_houses(self):
         """Along the market's sides, then the streets: a plot to a house, from the
         middle outward, wall to wall in the core and with gaps toward the edge;
@@ -376,6 +410,7 @@ class Plan:
         todo.sort(key=lambda c: c[:5])
         tables, count = {}, 0
         edge = {}   # after a gap, a street's side is left free up to here
+        last = {}   # the type set last on a street's side
         for d, x, z, yaw, side, s in todo:
             if count >= self.target:
                 break
@@ -383,7 +418,7 @@ class Plan:
             skip = edge.get((id(s), side))
             if skip and math.hypot(x - skip[0], z - skip[1]) < skip[2]:
                 continue
-            name = bake_houses._pick(self.rng, self.build, "house", self.group, t, r, tables)
+            name = self.__house_for(self.__quarter(x, z, yaw, side, s, d), last.get((id(s), side)), tables)
             if name is None:
                 break
             st = float(self.types[name].get("stretch") or 0.0)
@@ -397,7 +432,8 @@ class Plan:
             gap = r["street_gap_village_m"] if self.rural else 0.35
             if not self.buildable(x + hx, z + hz, (hd, hw), face + turn, {ROAD: 0.3, RIVER: r["house_river_clear_m"], BUILDING: gap, SQUARE: 0.2}):
                 continue
-            tall = 1.12 - 0.3 * t + float(self.rng.uniform(-0.1, 0.1))
+            last[(id(s), side)] = name
+            tall = 1.05 - 0.1 * t + float(self.rng.uniform(-0.05, 0.05))
             self.__add(name, x + hx, z + hz, face + turn, 1.0, float(np.clip(tall, r["house_height_min"], r["house_height_max"])), (hd, hw), stretch)
             count += 1
             if self.rng.random() < (0.55 if self.rural else 0.04 + 0.5 * max(t - 0.45, 0.0)):
@@ -444,7 +480,7 @@ class Plan:
                     far = math.hypot(x - g["x_m"], z - g["z_m"])
                     if math.hypot(x - mx, z - mz) < out or far < free or far > self.rules["street_suburb_m"]:
                         continue
-                    name = bake_houses._pick(self.rng, self.build, "house", "village", 1.0, self.rules, tables)
+                    name = bake_houses._pick(self.rng, self.build, "house", self.group, "edge", tables)
                     hd, hw = bake_houses.half_extents(self.types[name])
                     face = yaw - side * 90.0
                     hx, hz = _turn(-(s.half + hd + 2.0), 0.0, face)
@@ -454,11 +490,11 @@ class Plan:
         return self.rows[first:]
 
     def __shed(self, x, z, face, front):
-        name = "barn" if self.rural and self.rng.random() < 0.22 else "byre"
-        if name not in self.types:
+        name = bake_houses._pick(self.rng, self.types, "barn", self.group, "village" if self.rural else "street")
+        if name is None:
             return
         hd, hw = bake_houses.half_extents(self.types[name])
-        scale = 1.0 if name == "barn" else 0.8
+        scale = 0.8 if name == "byre" else 1.0
         half = (hw * scale, hd * scale)   # its long side down the plot
         for yard in ((26.0, 18.0) if self.rural else (14.0, 8.0)):
             sx, sz = _turn(-(front + yard + half[0]), 0.0, face)

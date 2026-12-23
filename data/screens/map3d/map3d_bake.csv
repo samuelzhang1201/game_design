@@ -85,7 +85,6 @@ house_pad_blend_m,100,"3D bake houses: a settlement's landmark stands on a level
 house_plaza_m,14,"3D bake houses: a settlement is laid out round its LANDMARK's own spot, with an open square this many metres wide on every side of the landmark's walls, and a lane round the square whose frontage houses face the landmark"
 house_height_min,0.7,3D bake houses: the height_scale (independent of the horizontal scale jitter) a house at the rim of the cluster settles to — roughly a squat single-storey cottage against the tallest building's height_m
 house_height_max,1.05,"3D bake houses: the height_scale a house at the cluster's own core reaches — a medieval town is tallest at its centre, so the bias runs house_height_max at d=0 down to house_height_min at r_house itself, jittered per house so neighbours differ. This only reads true because the ring-quota fill (house_edge_rings) actually reaches r_house (a flat fill stops a capital at 220 m of its own 342 m, where the taper barely starts)"
-house_rim_frac,0.6,"3D bake houses: past this share of a settlement's radius a house is drawn with its type's rim_mul (cottages more often at the edge, townhouses less); inside it a type outside the group's min_group may stray in by its stray_weight (a workshop or townhouse in a village's core)"
 house_wall_palettes,4,"3D bake houses: the Houses node's wall_tints are this many palettes of house_wall_palette_size colours (a test asserts the node's array is exactly palettes x size); a settlement wears ONE palette, picked by a hash of its code, so towns differ from each other"
 house_wall_palette_size,4,3D bake houses: colours in one wall palette; see house_wall_palettes
 house_roof_palettes,4,3D bake houses: the Houses node's roof_tints are this many palettes of house_roof_palette_size colours; a settlement's roof palette is hashed apart from its wall palette
@@ -285,6 +284,10 @@ street_gap_village_m,5,3D bake streets: the least gap between two village buildi
 street_market_village_m,34,3D bake streets: the length of a village's market
 street_market_town_m,52,3D bake streets: the length of a town's market
 street_market_city_m,64,3D bake streets: the length of a city's market
+street_market_reach,0.24,"3D bake streets: this share of a town's reach from its market the houses are its market quarter's (map3d_quarters.csv)"
+street_edge_from,0.6,3D bake streets: past this share of its reach a town's houses are its edge's
+street_corner_m,17,"3D bake streets: a plot this near a side street that leaves on its right hand takes a corner house"
+street_water_m,38,"3D bake streets: a town plot this near a river or the sea is the waterside's"
 street_shed_village,0.85,3D bake streets: the share of village houses with a shed in the yard
 street_shed_town,0.35,"3D bake streets: ...and of town houses, off the edge of the town"
 street_houses_min_village,10,3D bake streets: the fewest houses of a village
@@ -312,6 +315,8 @@ street_lives_on_m,2500,"3D bake streets: the manors this near a settlement say w
 house_gap_m,1.0,"3D bake farmsteads: the least clearance kept between two of a farm's buildings"
 house_scale_jitter,0.12,3D bake farmsteads: each building's scale is drawn 1 plus or minus this
 house_road_clear_m,2,"3D bake farmsteads: how far a building's own wall stays off a drawn road's edge"
+farmstead_worn_m,30,"3D bake farmsteads: the trodden earth reaches this far from the middle of a farm's buildings"
+farmstead_max_height_m,1500,"3D bake farmsteads: no farm stands higher than this: above it are summer grazing and rock"
 farmstead_yard_min_m,24,"3D bake farmsteads (bake_farmsteads.py): the least a farmstead's yard measures, either way; its house stands behind it, its barn or byre along one side, a second cottage along the other"
 farmstead_yard_max_m,34,3D bake farmsteads: ...and the most
 farmstead_second_share,0.3,3D bake farmsteads: the share of farmsteads with a second cottage

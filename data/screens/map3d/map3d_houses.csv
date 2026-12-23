@@ -1,49 +1,49 @@
-type,role,weight,footprint_m,width_m,depth_m,height_m,roof,wall,min_group,yaw_offset_deg,notes,landmark_height_scale,seat,stretch,rim_mul,stray_weight,apron
-cottage_a,house,1.0,17.0,17.00,13.06,14.86,house_roof_tile,house_wall,village,0,a one-room tiled stone cottage; the commonest building anywhere,,highest,0.16,1.5,0,1
-cottage_b,house,0.9,18.0,18.00,14.07,16.63,house_roof_tile,house_wall_daub,village,0,a tiled cottage with a lean-to,,highest,0.16,1.5,0,1
-cottage_c,house,0.7,16.0,14.86,16.00,17.12,house_roof_tile,house_wall,village,0,the smallest cottage,,highest,0.14,1.8,0,1
-townhouse_a,house,0.8,18.0,16.80,18.00,28.75,house_roof_tile,house_wall,town,0,a two-storey tiled house with a crow-stepped street gable; only from a town upward,,highest,0.08,0.5,0.1,1
-townhouse_b,house,0.7,19.0,17.59,19.00,23.04,house_roof_tile,house_wall_daub,town,0,a tiled house with a jettied upper floor and an outside stair,,highest,0.1,0.5,0.1,1
-townhouse_c,house,0.5,15.0,15.00,11.18,17.46,house_roof_slate,house_wall_stone,city,0,a tall merchant's house,,highest,0.06,0.4,0,1
-longhouse,house,0.4,30.0,30.00,15.88,13.32,house_roof_tile,house_wall_daub,village,0,a long hall with byre,,highest,0.2,1.3,0,1
-workshop,house,0.35,19.0,19.00,14.19,16.41,house_roof_tile,house_wall_stone,town,0,a workshop with an open front,,highest,0.14,0.6,0.12,1
-barn,barn,1.0,28.0,25.17,28.00,22.32,house_roof_tile_dark,house_wall_daub,village,0,the outlying kind: barns and byres sit in the thinning ring,,highest,0.15,1,0,1
-byre,barn,0.8,17.0,17.00,12.09,9.46,house_roof_slate,house_wall_stone,village,0,an open-fronted byre,,highest,0.15,1,0,1
-merchant_a,house,0.5,24.08,13.00,20.00,27.85,house_roof_tile,house_wall_daub,town,0,"a merchant's house of three storeys: a stone ground floor with an arched gate, timber above, a hoist in the gable",,highest,0,0.3,0,1
-merchant_b,house,0.4,24.46,11.00,20.00,30.33,house_roof_tile,house_wall_daub,city,0,a narrow merchant's house of four storeys with a stepped brick gable,,highest,0,0.3,0,1
-merchant_c,house,0.4,23.97,13.60,20.50,27.55,house_roof_slate,house_wall_stone,city,0,a merchant's house all of stone under slates,,highest,0,0.3,0,1
-dwelling_a,house,1.0,18.11,9.40,17.00,17.24,house_roof_tile,house_wall_daub,town,0,"a low narrow house in a row, its door to one side",,highest,0,0.5,0,1
-dwelling_b,house,1.0,18.71,11.25,17.60,18.28,house_roof_tile,house_wall_daub,town,0,"a house in a row, three bays wide",,highest,0,0.5,0,1
-dwelling_c,house,0.9,17.91,10.30,16.80,20.83,house_roof_tile,house_wall_daub,town,0,a house in a row with a high loft and its window,,highest,0,0.5,0,1
-dwelling_d,house,0.8,18.61,11.90,17.50,21.37,house_roof_tile,house_wall_stone,town,0,a house in a row with a stone ground floor,,highest,0,0.5,0,1
-corner_a,house,0.2,15.93,14.00,14.00,21.45,house_roof_tile,house_wall_daub,town,0,"a corner house with a shop on both streets: its fronts are +z and +x, its -x side joins the row",,highest,0,0.4,0,1
-corner_b,house,0.2,16.85,14.20,14.20,24.45,house_roof_slate,house_wall_daub,city,0,a corner house with an eight-sided turret over the corner of +z and +x,,highest,0,0.4,0,1
-longhouse_b,house,0.4,18.60,18.60,13.00,20.90,house_roof_tile,house_wall_daub,town,0,"a wide house with its eaves to the street, a shop and two dormers",,highest,0,0.4,0,1
-longhouse_c,house,0.4,17.80,17.80,12.80,17.78,house_roof_tile,house_wall_daub,town,0,an old low hall with its eaves to the street and a sagging ridge,,highest,0,0.6,0,1
-farmhouse_a,house,0.9,19.68,19.00,13.00,15.15,house_roof_tile,house_wall_daub,village,0,a long farmhouse: people and cattle under one roof,,highest,0,1.3,0,1
-farmhouse_b,house,0.7,18.28,17.60,12.20,13.68,house_roof_tile,house_wall_stone,village,0,a farmhouse of rubble stone,,highest,0,1.3,0,1
-farmhouse_c,house,0.5,21.79,20.00,21.30,14.50,house_roof_tile,house_wall_daub,village,0,a farmhouse with a wing round its yard,,highest,0,1.3,0,1
-barn_b,barn,0.8,26.68,26.00,16.00,18.25,house_roof_tile_dark,house_wall_daub,village,0,a tall boarded threshing barn with a door on either side,,highest,0,1,0,1
-barn_c,barn,0.6,21.18,20.50,14.20,15.10,house_roof_tile_dark,house_wall_stone,village,0,a small stone barn,,highest,0,1,0,1
-warehouse_a,house,0.1,29.48,14.00,26.00,26.30,house_roof_tile,house_wall_daub,town,0,"a boarded warehouse of three storeys, its loading doors one above the other; for the quay",,highest,0,0.3,0,1
-warehouse_b,house,0.1,28.92,13.20,25.50,30.05,house_roof_slate,house_wall_stone,city,0,a brick warehouse of four storeys; for the quay,,highest,0,0.3,0,1
-bakery,house,0.2,21.73,11.50,19.80,20.70,house_roof_tile,house_wall_daub,town,0,a baker's house: a shop window and a great chimney,,highest,0,0.4,0,1
-inn,house,0.2,20.86,13.10,19.40,21.08,house_roof_tile,house_wall_daub,town,0,an inn: a door in the middle and a bench before it,,highest,0,0.4,0,1
-potter,house,0.2,21.93,11.00,20.00,20.51,house_roof_tile,house_wall_daub,town,0,a potter's shop with the wares on its counter,,highest,0,0.4,0,1
-chapel,landmark,1.0,30.0,18.14,30.00,28.36,house_roof_slate,house_wall_stone,village,0,a village's centre,1.0,highest,,,,1
-church,landmark,1.0,60.0,40.51,60.00,48.83,house_roof_tile,house_wall_stone,fort,0,"a town's and a fort's centre; min_group is fort, not town, because a fort ranks BELOW a town and the landmark is now the highest its group allows",1.0,highest,,,,1
-church_b,landmark,1.0,60.0,38.13,60.00,54.90,house_roof_tile,house_wall_stone,fort,0,a VARIANT of church: the same rank; bake_houses._pick_landmark picks one per settlement by weight,1.0,highest,,,,1
-church_tower,landmark,1.0,88.0,48.00,88.00,92.57,house_roof_slate,house_wall_stone,city,0,a city's centre: the tower is the silhouette that reads at 9 px,1.0,highest,,,,1
-palace,landmark,1.0,110.0,110.00,104.74,96.39,house_roof_tile_dark,house_wall_stone,capital,0,a capital's centre,1.0,highest,,,,1
-palace_b,landmark,1.0,110.0,109.65,110.00,83.88,house_roof_tile_dark,house_wall_stone,capital,0,"a VARIANT of palace: the same rank, picked per capital by weight",1.0,highest,,,,1
-palace_c,landmark,1.0,110.0,109.46,110.00,94.06,house_roof_tile_dark,house_wall_stone,capital,0,"a VARIANT of palace: the same rank, picked per capital by weight",1.0,highest,,,,1
-wall,wall,1.0,24.0,24.00,7.00,16.20,house_roof_slate,house_wall_stone,village,0,"one step of a town wall's line, footprint_m long times its row's stretch, front to the field; bake_houses.fortify lays them round a walled settlement and Map3DWallMasonry builds one wall along them (seat wall: no model of its own)",,wall,,,,0
-wall_tower,wall,1.0,17.0,17.00,17.00,36.00,house_roof_slate,house_wall_stone,village,0,"a round tower at a corner of the wall's line and along its longer sides, built by Map3DWallMasonry like the wall",,wall,,,,0
-wall_gate,wall,1.0,30.0,30.00,14.00,35.00,house_roof_slate,house_wall_stone,village,0,"a gatehouse where a road or a river crosses the wall's line, its passage on the road, built by Map3DWallMasonry like the wall",,wall,,,,0
-pier,pier,1.0,60.0,60.00,15.41,13.17,house_roof_slate,house_wall_stone,village,0,a port's timber pier: bake_houses.harbour runs it out from the shore; the runtime seats its deck at the sea (role pier),,sea,,,,0
-pier_cliff,pier,1.0,140.0,140.00,129.51,62.36,house_roof_slate,house_wall_stone,town,0,"a cliff harbour: its own rock with a zigzag stair to a castle on top and a timber quay at its foot; bake_houses.harbour stands it where a port's shore is a cliff, its rock to the land (-X) and its quay out to sea, the deck at the sea like a pier",,sea,,,,0
-pier_stair,pier,1.0,60.0,60.00,57.10,32.76,house_roof_slate,house_wall_stone,village,0,a cliff-top town's landing: a jetty at the foot of its own rock and a two-flight stair up it to a gate on top; bake_houses.harbour stands it where the cliff is its own height,,sea,,,,0
-fishing_boat,ship,1.0,12.0,12.00,5.59,7.55,house_roof_slate,house_wall_stone,village,0,"a port's moored ship: bake_houses.harbour moors one or two beside its pier by the settlement's rank (map3d_bake.csv ship_*); drawn a quarter under the houses' twice-life scale so a ship never outweighs its town; the runtime floats its origin, the waterline, on the sea and rocks it on the swell (house_surface.gdshader bob); the smallest, any port",,water,,,,0
-cog,ship,1.0,27.0,27.00,16.09,21.95,house_roof_slate,house_wall_stone,town,0,"a merchant cog, from a town's port upward",,water,,,,0
-longship,ship,0.6,30.0,30.00,16.03,19.70,house_roof_slate,house_wall_stone,town,0,"an oared longship, from a town's port upward",,water,,,,0
-carrack,ship,1.0,40.0,40.00,21.89,30.64,house_roof_slate,house_wall_stone,city,0,"a three-masted carrack, only at a city's or a capital's port",,water,,,,0
+type,role,weight,footprint_m,width_m,depth_m,height_m,roof,wall,min_group,yaw_offset_deg,notes,landmark_height_scale,seat,stretch,apron
+cottage_a,house,1.0,17.0,17.00,13.06,14.86,house_roof_tile,house_wall,village,0,a one-room tiled stone cottage; the commonest building anywhere,,highest,0.16,1
+cottage_b,house,0.9,18.0,18.00,14.07,16.63,house_roof_tile,house_wall_daub,village,0,a tiled cottage with a lean-to,,highest,0.16,1
+cottage_c,house,0.7,16.0,14.86,16.00,17.12,house_roof_tile,house_wall,village,0,the smallest cottage,,highest,0.14,1
+townhouse_a,house,0.8,18.0,16.80,18.00,28.75,house_roof_tile,house_wall,town,0,a two-storey tiled house with a crow-stepped street gable; only from a town upward,,highest,0.08,1
+townhouse_b,house,0.7,19.0,17.59,19.00,23.04,house_roof_tile,house_wall_daub,town,0,a tiled house with a jettied upper floor and an outside stair,,highest,0.1,1
+townhouse_c,house,0.5,15.0,15.00,11.18,17.46,house_roof_slate,house_wall_stone,city,0,a tall merchant's house,,highest,0.06,1
+longhouse,house,0.4,30.0,30.00,15.88,13.32,house_roof_tile,house_wall_daub,village,0,a long hall with byre,,highest,0.2,1
+workshop,house,0.35,19.0,19.00,14.19,16.41,house_roof_tile,house_wall_stone,town,0,a workshop with an open front,,highest,0.14,1
+barn,barn,1.0,28.0,25.17,28.00,22.32,house_roof_tile_dark,house_wall_daub,village,0,the outlying kind: barns and byres sit in the thinning ring,,highest,0.15,1
+byre,barn,0.8,17.0,17.00,12.09,9.46,house_roof_slate,house_wall_stone,village,0,an open-fronted byre,,highest,0.15,1
+merchant_a,house,0.5,24.08,13.00,20.00,27.85,house_roof_tile,house_wall_daub,town,0,"a merchant's house of three storeys: a stone ground floor with an arched gate, timber above, a hoist in the gable",,highest,0,1
+merchant_b,house,0.4,24.46,11.00,20.00,30.33,house_roof_tile,house_wall_daub,city,0,a narrow merchant's house of four storeys with a stepped brick gable,,highest,0,1
+merchant_c,house,0.4,23.97,13.60,20.50,27.55,house_roof_slate,house_wall_stone,city,0,a merchant's house all of stone under slates,,highest,0,1
+dwelling_a,house,1.0,18.11,9.40,17.00,17.24,house_roof_tile,house_wall_daub,town,0,"a low narrow house in a row, its door to one side",,highest,0,1
+dwelling_b,house,1.0,18.71,11.25,17.60,18.28,house_roof_tile,house_wall_daub,town,0,"a house in a row, three bays wide",,highest,0,1
+dwelling_c,house,0.9,17.91,10.30,16.80,20.83,house_roof_tile,house_wall_daub,town,0,a house in a row with a high loft and its window,,highest,0,1
+dwelling_d,house,0.8,18.61,11.90,17.50,21.37,house_roof_tile,house_wall_stone,town,0,a house in a row with a stone ground floor,,highest,0,1
+corner_a,house,0.2,15.93,14.00,14.00,21.45,house_roof_tile,house_wall_daub,town,0,"a corner house with a shop on both streets: its fronts are +z and +x, its -x side joins the row",,highest,0,1
+corner_b,house,0.2,16.85,14.20,14.20,24.45,house_roof_slate,house_wall_daub,city,0,a corner house with an eight-sided turret over the corner of +z and +x,,highest,0,1
+longhouse_b,house,0.4,18.60,18.60,13.00,20.90,house_roof_tile,house_wall_daub,town,0,"a wide house with its eaves to the street, a shop and two dormers",,highest,0,1
+longhouse_c,house,0.4,17.80,17.80,12.80,17.78,house_roof_tile,house_wall_daub,town,0,an old low hall with its eaves to the street and a sagging ridge,,highest,0,1
+farmhouse_a,house,0.9,19.68,19.00,13.00,15.15,house_roof_tile,house_wall_daub,village,0,a long farmhouse: people and cattle under one roof,,highest,0,1
+farmhouse_b,house,0.7,18.28,17.60,12.20,13.68,house_roof_tile,house_wall_stone,village,0,a farmhouse of rubble stone,,highest,0,1
+farmhouse_c,house,0.5,21.79,20.00,21.30,14.50,house_roof_tile,house_wall_daub,village,0,a farmhouse with a wing round its yard,,highest,0,1
+barn_b,barn,0.8,26.68,26.00,16.00,18.25,house_roof_tile_dark,house_wall_daub,village,0,a tall boarded threshing barn with a door on either side,,highest,0,1
+barn_c,barn,0.6,21.18,20.50,14.20,15.10,house_roof_tile_dark,house_wall_stone,village,0,a small stone barn,,highest,0,1
+warehouse_a,house,0.1,29.48,14.00,26.00,26.30,house_roof_tile,house_wall_daub,town,0,"a boarded warehouse of three storeys, its loading doors one above the other; for the quay",,highest,0,1
+warehouse_b,house,0.1,28.92,13.20,25.50,30.05,house_roof_slate,house_wall_stone,city,0,a brick warehouse of four storeys; for the quay,,highest,0,1
+bakery,house,0.2,21.73,11.50,19.80,20.70,house_roof_tile,house_wall_daub,town,0,a baker's house: a shop window and a great chimney,,highest,0,1
+inn,house,0.2,20.86,13.10,19.40,21.08,house_roof_tile,house_wall_daub,town,0,an inn: a door in the middle and a bench before it,,highest,0,1
+potter,house,0.2,21.93,11.00,20.00,20.51,house_roof_tile,house_wall_daub,town,0,a potter's shop with the wares on its counter,,highest,0,1
+chapel,landmark,1.0,30.0,18.14,30.00,28.36,house_roof_slate,house_wall_stone,village,0,a village's centre,1.0,highest,,1
+church,landmark,1.0,60.0,40.51,60.00,48.83,house_roof_tile,house_wall_stone,fort,0,"a town's and a fort's centre; min_group is fort, not town, because a fort ranks BELOW a town and the landmark is now the highest its group allows",1.0,highest,,1
+church_b,landmark,1.0,60.0,38.13,60.00,54.90,house_roof_tile,house_wall_stone,fort,0,a VARIANT of church: the same rank; bake_houses._pick_landmark picks one per settlement by weight,1.0,highest,,1
+church_tower,landmark,1.0,88.0,48.00,88.00,92.57,house_roof_slate,house_wall_stone,city,0,a city's centre: the tower is the silhouette that reads at 9 px,1.0,highest,,1
+palace,landmark,1.0,110.0,110.00,104.74,96.39,house_roof_tile_dark,house_wall_stone,capital,0,a capital's centre,1.0,highest,,1
+palace_b,landmark,1.0,110.0,109.65,110.00,83.88,house_roof_tile_dark,house_wall_stone,capital,0,"a VARIANT of palace: the same rank, picked per capital by weight",1.0,highest,,1
+palace_c,landmark,1.0,110.0,109.46,110.00,94.06,house_roof_tile_dark,house_wall_stone,capital,0,"a VARIANT of palace: the same rank, picked per capital by weight",1.0,highest,,1
+wall,wall,1.0,24.0,24.00,7.00,16.20,house_roof_slate,house_wall_stone,village,0,"one step of a town wall's line, footprint_m long times its row's stretch, front to the field; bake_houses.fortify lays them round a walled settlement and Map3DWallMasonry builds one wall along them (seat wall: no model of its own)",,wall,,0
+wall_tower,wall,1.0,17.0,17.00,17.00,36.00,house_roof_slate,house_wall_stone,village,0,"a round tower at a corner of the wall's line and along its longer sides, built by Map3DWallMasonry like the wall",,wall,,0
+wall_gate,wall,1.0,30.0,30.00,14.00,35.00,house_roof_slate,house_wall_stone,village,0,"a gatehouse where a road or a river crosses the wall's line, its passage on the road, built by Map3DWallMasonry like the wall",,wall,,0
+pier,pier,1.0,60.0,60.00,15.41,13.17,house_roof_slate,house_wall_stone,village,0,a port's timber pier: bake_houses.harbour runs it out from the shore; the runtime seats its deck at the sea (role pier),,sea,,0
+pier_cliff,pier,1.0,140.0,140.00,129.51,62.36,house_roof_slate,house_wall_stone,town,0,"a cliff harbour: its own rock with a zigzag stair to a castle on top and a timber quay at its foot; bake_houses.harbour stands it where a port's shore is a cliff, its rock to the land (-X) and its quay out to sea, the deck at the sea like a pier",,sea,,0
+pier_stair,pier,1.0,60.0,60.00,57.10,32.76,house_roof_slate,house_wall_stone,village,0,a cliff-top town's landing: a jetty at the foot of its own rock and a two-flight stair up it to a gate on top; bake_houses.harbour stands it where the cliff is its own height,,sea,,0
+fishing_boat,ship,1.0,12.0,12.00,5.59,7.55,house_roof_slate,house_wall_stone,village,0,"a port's moored ship: bake_houses.harbour moors one or two beside its pier by the settlement's rank (map3d_bake.csv ship_*); drawn a quarter under the houses' twice-life scale so a ship never outweighs its town; the runtime floats its origin, the waterline, on the sea and rocks it on the swell (house_surface.gdshader bob); the smallest, any port",,water,,0
+cog,ship,1.0,27.0,27.00,16.09,21.95,house_roof_slate,house_wall_stone,town,0,"a merchant cog, from a town's port upward",,water,,0
+longship,ship,0.6,30.0,30.00,16.03,19.70,house_roof_slate,house_wall_stone,town,0,"an oared longship, from a town's port upward",,water,,0
+carrack,ship,1.0,40.0,40.00,21.89,30.64,house_roof_slate,house_wall_stone,city,0,"a three-masted carrack, only at a city's or a capital's port",,water,,0
