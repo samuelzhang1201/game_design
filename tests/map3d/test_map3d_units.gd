@@ -74,10 +74,10 @@ func test_a_hidden_piece_stops_animating() -> void:
 	var piece := Fixture.piece(node, [anim])
 	Map3DUnits.show_piece(piece, false)
 	assert_false(node.visible)
-	assert_false(anim.active, "a hidden piece's figures stand still")
+	assert_false(Map3DAnimator.runs(anim), "a hidden piece's figures stand still")
 	Map3DUnits.show_piece(piece, true)
 	assert_true(node.visible)
-	assert_true(anim.active, "shown again, they move again")
+	assert_true(Map3DAnimator.runs(anim), "shown again, they move again")
 	node.free()
 
 
