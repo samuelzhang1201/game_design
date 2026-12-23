@@ -95,6 +95,12 @@ func __fill() -> void:
 	%Current.text = __say("ui.battle.current", {"order": __order_name(String(__battle["action"]))})
 	%Terms.visible = not Msg.is_blank(__battle["agreements"])
 	%Terms.tooltip_text = Words.text(session.kernel.data, session.kernel.state, __battle["agreements"])
+	# an order this battle does not offer (its units' tactics say it) can neither stand chosen nor be pressed
+	var offered: Array = __battle["orders"].map(func(row: Dictionary) -> String: return row["id"])
+	if not __chosen in offered:
+		__chosen = String(offered[0])
+	for made: Button in %Choices.get_children():
+		made.visible = String(made.name) in offered
 	for row: Dictionary in __battle["orders"]:
 		var kind := String(row["id"])
 		var button := __button(kind)

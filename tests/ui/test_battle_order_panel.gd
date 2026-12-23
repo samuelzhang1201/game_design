@@ -61,3 +61,15 @@ func test_an_order_on_the_road_can_be_called_back() -> void:
 	panel.show_battle(__battle([__order("hold"), __order("retreat")], {"warrants": [{"kind": "retreat", "status": "pending", "reserved_gold": 0, "reason": ""}]}))
 	assert_string_contains(panel.get_node("%Riding").text, "courier rides")
 	assert_false(panel.get_node("%Send").disabled, "to hold is an order again while another rides")
+
+
+func test_an_order_the_battle_does_not_offer_is_neither_shown_nor_given() -> void:
+	var panel := __panel()
+	panel.show_battle(__battle([__order("hold"), __order("inspire")]))
+	panel.show_battle(__battle([__order("inspire"), __order("retreat")], {"id": 2}))
+	var shown := panel.get_node("%Choices").get_children().filter(func(b: Button) -> bool: return b.visible)
+	assert_eq(shown.map(func(b: Button) -> String: return String(b.name)), ["inspire", "retreat"])
+	assert_true((shown[0] as Button).button_pressed, "the order whose effects are told is the one pressed")
+	watch_signals(panel)
+	panel.get_node("%Send").pressed.emit()
+	assert_signal_emitted_with_parameters(panel, "order_requested", ["own", 2, "inspire"])
