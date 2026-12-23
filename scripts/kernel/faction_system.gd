@@ -55,6 +55,7 @@ static func join(state: GameState, faction: String, who: String,
 		__push(state, f, who, maxi(0, commitment - f.members[who].commitment), reason)
 	else:
 		__enter(state, f, who, commitment, false, reason)
+	f.left.erase(who)
 	return true
 
 
@@ -72,6 +73,19 @@ static func commit(state: GameState, faction: String, who: String, delta: int, r
 			if by != 0:
 				moved[id] = by
 	return moved
+
+
+## `who` leaves `faction` by the story's word, and is not drawn in again; an event may
+## still bring him back (`join`). False for its leader and for one who is no member.
+static func leave(repo: DataRepository, state: GameState, faction: String, who: String, reason: Variant) -> bool:
+	if not stands(state, faction) or who == String(repo.factions[faction]["leader"]) \
+			or not state.factions[faction].members.has(who):
+		return false
+	var f := state.factions[faction]
+	f.members.erase(who)
+	f.left.append(who)
+	__log(state, f, "leave", who, 0, reason)
+	return true
 
 
 ## Moves one member's commitment within 0..100 and logs what it moved by, if anything.
@@ -232,7 +246,7 @@ static func __draw_in(repo: DataRepository, state: GameState, f: Faction, leader
 	ids.sort()
 	for who: String in ids:
 		var c: Character = state.characters[who]
-		if f.members.has(who) or not c.category in __SETTLED_BY or c.kingdom != realm \
+		if f.members.has(who) or who in f.left or not c.category in __SETTLED_BY or c.kingdom != realm \
 				or int(c.attributes.get("loyalty", 100)) > int(repo.bal("faction_join_max_loyalty")) \
 				or int(c.attributes.get("ambition", 0)) < int(repo.bal("faction_join_min_ambition")) \
 				or not __may_stand(state, who) \

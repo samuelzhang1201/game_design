@@ -104,7 +104,7 @@ func projected_settlements() -> Array:
 		var group := String(repo.burgs[code].get("group", ""))
 		var spec: Dictionary = repo.map3d_settlements[group]
 		if not reach_at_1m.has(group):
-			reach_at_1m[group] = pick_reach_px(code, spec, 1.0)
+			reach_at_1m[group] = pick_reach_px(spec, 1.0)
 		var w := ground.burg_ground(code)
 		var behind := camera.is_position_behind(w)
 		var dist_m := eye.distance_to(w)
@@ -139,12 +139,11 @@ func settlement_rects() -> Array:
 	return out
 
 
-## A settlement's click reach in DESIGN px: its cluster's projected ground
-## radius, never below map3d_pick_px, whether or not its dot is drawn. NOT
+## A settlement's click reach in DESIGN px: the projected ground its kind takes
+## (`spec`, its row of map3d_settlements.csv), never below map3d_pick_px, whether or not its dot is drawn. NOT
 ## settlement_rects()' measure (the dot's on-screen size).
-## `spec` unused, kept for callers holding the row.
-func pick_reach_px(code: String, _spec: Dictionary, dist_m: float) -> float:
-	var world_r := Map3DHouses.footprint_radius_m(repo.burgs.get(code, {}), repo)
+func pick_reach_px(spec: Dictionary, dist_m: float) -> float:
+	var world_r := float(spec["ground_m"])
 	var m_per_px := Map3DGeometry.metres_per_pixel(dist_m, repo.bal("map3d_fov_deg"),
 		maxf(view_size.y, 1.0))
 	return maxf(world_r / maxf(m_per_px, 0.0001), repo.bal("map3d_pick_px"))

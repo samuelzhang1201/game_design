@@ -448,6 +448,7 @@ func test_while_the_summons_rides_the_refusal_names_the_day_it_reopens() -> void
 	var said: Dictionary = sys.validate(req, s)
 	assert_eq(Msg.key_of(said), "order.refused.summons_too_soon")
 	for i in 200:
+		said = sys.validate(req, s)  # weather on the way moves the day; the last ride's is certain
 		CourierSystem.ride_day(data, s)
 		if String(s.houses["Harrow"]["summons"]["answer"]) != "":
 			break
