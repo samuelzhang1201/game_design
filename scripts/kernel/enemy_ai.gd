@@ -32,6 +32,8 @@ const KIND_MANOR := "manor"
 const ROLE_MAIN := "main"
 const ROLE_RAIDER := "raider"
 const ROLE_RESERVE := "reserve"
+## The roles of the second wave, the invasion itself (hosts_in).
+const INVASION := ROLE_MAIN + "|" + ROLE_RESERVE
 
 
 ## Puts `host` (a DataRepository.raid_hosts row) in the field: a foe for each of
@@ -429,23 +431,31 @@ static func should_retreat(repo: DataRepository, state: GameState, host_code: St
 	return ""
 
 
-## Whether the crown has beaten a host of `role`: it left the crown a battle's
-## field (WarBeats' `field_lost_day`), or a column of it gave itself up.
-static func beaten(repo: DataRepository, state: GameState, role: String) -> bool:
+## The hosts whose role is one of `roles` ("main", or several: "main|reserve"), in code order.
+static func hosts_in(repo: DataRepository, state: GameState, roles: String) -> Array[String]:
+	var wanted := roles.split("|")
+	var out: Array[String] = []
 	for h: String in host_codes(state):
-		if role_of(repo, h) == role and ((state.ai_hosts[h] as Dictionary).has("field_lost_day")
-				or regiments_of(state, h).any(func(c: String) -> bool:
-					return bool((state.foes[c] as Dictionary).get("captured", false)))):
+		if role_of(repo, h) in wanted:
+			out.append(h)
+	return out
+
+
+## Whether the crown has beaten a host of `roles`: it left the crown a battle's
+## field (WarBeats' `field_lost_day`), or a column of it gave itself up.
+static func beaten(repo: DataRepository, state: GameState, roles: String) -> bool:
+	for h: String in hosts_in(repo, state, roles):
+		if (state.ai_hosts[h] as Dictionary).has("field_lost_day") or regiments_of(state, h).any(
+				func(c: String) -> bool: return bool((state.foes[c] as Dictionary).get("captured", false))):
 			return true
 	return false
 
 
-## The plunder the hosts of `role` carry, whole gold.
-static func plunder_of(repo: DataRepository, state: GameState, role: String) -> int:
+## The plunder the hosts of `roles` carry, whole gold.
+static func plunder_of(repo: DataRepository, state: GameState, roles: String) -> int:
 	var gold := 0
-	for h: String in host_codes(state):
-		if role_of(repo, h) == role:
-			gold += int((state.ai_hosts[h] as Dictionary).get("plunder", 0))
+	for h: String in hosts_in(repo, state, roles):
+		gold += int((state.ai_hosts[h] as Dictionary).get("plunder", 0))
 	return gold
 
 

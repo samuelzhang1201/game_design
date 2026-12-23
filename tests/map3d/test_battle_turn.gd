@@ -64,7 +64,6 @@ func test_eased_names_its_turns_in_place() -> void:
 	assert_almost_eq(float(after.turn[2]), 0.75, 1e-5)
 	var spot := Map3DBattleWalk.eased(to, 1.0, to, 2.0, 0.25)
 	assert_eq(spot.turn, [1.0, 2.0, 0.25], "on its point it only turns")
-	assert_eq(Map3DBattleWalk.eased(from, 1.0, to, 1.2, 0.5, 0.0, true).turn, [], "a duel's step keeps its facing: no stepped turn")
 	assert_eq(Map3DBattleWalk.eased(from, 0.0, to, 1.0, 1.0).turn, [], "arrived")
 
 

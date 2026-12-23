@@ -44,6 +44,8 @@ extends Node3D
 @export_group("")
 ## The aprons at the houses' feet (World/Aprons), fed every settlement shown; none, no aprons.
 @export var aprons: Map3DLayerAprons
+## The settlements' own streets (World/Streets), fed every settlement shown; none, no streets.
+@export var streets: Map3DLayerStreets
 ## The walled settlements' curtain walls (World/Walls), likewise; none, no walls.
 @export var walls: Map3DLayerWalls
 ## The settlements' fires by night (World/Fires), likewise.
@@ -106,6 +108,7 @@ func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_
 	if not cam.camera_moved.is_connected(_on_camera_moved):
 		cam.camera_moved.connect(_on_camera_moved)
 	if aprons: aprons.bind(ctx, cam, self)
+	if streets: streets.bind(ctx, cam, self)
 	if walls: walls.bind(ctx, self)
 	if fires: fires.bind(ctx, cam, qual, self, walls)
 	if national_flags: national_flags.bind(ctx, cam, game, self)
@@ -152,6 +155,7 @@ func set_preview(on: bool) -> void:
 		_built_at = Vector2.INF
 		Map3DPreview.clear_generated(self)
 		if aprons: aprons.clear()
+		if streets: streets.clear()
 		if walls: walls.clear()
 		if fires: fires.clear()
 		if national_flags: national_flags.clear()
@@ -187,6 +191,7 @@ func build() -> void:
 	_built_at = Vector2.INF
 	_built = true
 	if aprons: aprons.clear()
+	if streets: streets.clear()
 	if walls: walls.clear()
 	if fires: fires.clear()
 	if national_flags: national_flags.clear()
@@ -258,6 +263,7 @@ func refresh(camera_xz: Vector2) -> bool:
 		_transforms[type] = xforms
 		_variants[type] = picks
 	if aprons: aprons.show_burgs(shown, houses, _aabbs)
+	if streets: streets.show_burgs(shown)
 	if walls: walls.show_burgs(shown, near, houses, camera_xz)
 	if fires: fires.show_burgs(shown, houses)
 	if national_flags: national_flags.sync(shown, houses)

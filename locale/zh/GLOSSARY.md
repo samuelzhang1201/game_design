@@ -50,6 +50,7 @@ placeholders and checks are in `docs/design/I18N.md`.
 | preacher | 布道者 | |
 | guild / charter | 行会 / 特许状 | |
 | guildmaster | 行会会长 | |
+| society (what a guild without a charter is) | 会社 | |
 | knight / the knighting | 骑士 / 受封骑士 | |
 | Brotherhood of the Sheaf | 麦束兄弟会 | |
 | great seal | 国玺 | "under the great seal": 加盖国玺 |
@@ -104,6 +105,8 @@ placeholders and checks are in `docs/design/I18N.md`.
 | castle / citadel / walls | 城堡 / 堡垒 / 城墙 | |
 | keep | 主堡 | |
 | market | 市场 | the open square: 集市 |
+| market town / market cross | 集镇 / 集市十字碑 | market day: 集日 |
+| the Guildhall | 行会大厅 | |
 | granary / stores | 粮仓 / 储备 | what a regiment carries: 存粮 |
 | War Room | 军议厅 | |
 | terrain / ground | 地形 / 地势 | ground: where a regiment stands |

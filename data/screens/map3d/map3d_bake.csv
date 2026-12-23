@@ -309,3 +309,16 @@ wall_hull_share,0.8,"3D bake: how far a wall's line is drawn out from the houses
 street_yard_ground,0.8,"3D bake streets: how much of the ground inside a town's wall is yards and trodden earth (1 as beside a house)"
 street_highland_m,450,"3D bake streets: a settlement this high builds as the highlands do (map3d_places.csv); from 0.4 of it where the manors round it live on stone, iron or sheep"
 street_lives_on_m,2500,"3D bake streets: the manors this near a settlement say what it lives on"
+farmstead_yard_min_m,24,"3D bake farmsteads (bake_farmsteads.py): the least a farmstead's yard measures, either way; its house stands behind it, its barn or byre along one side, a second cottage along the other"
+farmstead_yard_max_m,34,3D bake farmsteads: ...and the most
+farmstead_second_share,0.3,3D bake farmsteads: the share of farmsteads with a second cottage
+farmstead_scale,0.9,"3D bake farmsteads: a farm's buildings against a village's core ones, before house_scale_jitter (a village's own rim is at house_edge_scale_min)"
+farmstead_turn_deg,5,"3D bake farmsteads: how far each building may turn off the yard's lines, plus or minus"
+farmstead_road_gap_m,8,3D bake farmsteads: a roadside yard keeps this far from the drawn road's edge
+farmstead_border_m,80,"3D bake farmsteads: the middle of the yard stands this far inside its manor's border, so the farmsteads of two manors never meet and none has to look at another"
+farmstead_settlement_clear_m,150,3D bake farmsteads: its buildings keep this far from every building of a settlement
+farmstead_river_clear_m,30,"3D bake farmsteads: its buildings keep this far from a river's drawn water, where a town's stand on it (house_river_clear_m)"
+farmstead_field_in_m,5,3D bake farmsteads: neither a building's middle nor the yard's stands deeper than this in a field
+farmstead_field_out_m,45,"3D bake farmsteads: a yard within this far of a field's edge belongs to it and opens on it (field_edges.png knows distances to 64 m)"
+farmstead_tries,200,"3D bake farmsteads: how many spots of each kind (by a road, by a field, in the open) are tried, the level ones first, before the manor goes without"
+farmstead_spot_slope,0.1,"3D bake farmsteads: how much steeper (rise over run) than the manor's most level spot another may be and still be taken before it: 0 puts every farm on the flattest ground of its manor"

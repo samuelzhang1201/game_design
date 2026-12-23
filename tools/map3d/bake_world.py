@@ -37,6 +37,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 from packs import default_pack, map3d_dir  # noqa: E402
 import data_index  # noqa: E402
+import bake_farmsteads  # noqa: E402
 import bake_houses  # noqa: E402
 import bake_streets  # noqa: E402
 import landform  # noqa: E402
@@ -926,12 +927,12 @@ def lay_out(towns, spots, reach, jobs, ground, land, height, **rest):
 
 def settle(rules, MAP, has_cell, lives_on, land, height, wet, k, vw, vh, pw, ph, origin, fray_n, rivers, jobs=1):
     """The settlements of the map, laid on the taken ground (taken_ground.py)
-    its roads and `rivers` (rivers.json's) begin: each landmark finds its spot
-    and its terrace is levelled in `height`, then the houses, piers and walls.
-    Returns ([(burg's row, its landmark's vertex x, y)], the rows of
-    houses.csv, the built ground's radius per burg in vertices, the built
-    ground's mask, the mask of the ground under roofs, [(window, weight)] of
-    the plains port_plain cut)."""
+    its roads and `rivers` (rivers.json's) begin: the ground under each is eased
+    in `height`, then its streets, houses and wall are laid and its piers.
+    `lives_on` (pack x, y) -> {chief good: manors round there}. Returns ([(burg's
+    row, its middle's vertex x, y)], the rows of houses.csv, the rows of
+    streets.csv, the vertices from each middle to its last building (0: none),
+    the trodden ground's mask, the taken ground)."""
     def stamp_foot(foot, cx, cy, r):
         reach = r * (1.0 + rules["footprint_edge_noise"]) + 2
         x0, x1 = max(int(cx - reach), 0), min(int(cx + reach) + 1, vw)
@@ -1028,7 +1029,7 @@ def settle(rules, MAP, has_cell, lives_on, land, height, wet, k, vw, vh, pw, ph,
             r["x_m"], r["z_m"] = x + r["x_m"], z + r["z_m"]
         house_rows.extend(rows)
         streets.extend(ways)
-    return middles, house_rows, streets, built_r, foot
+    return middles, house_rows, streets, built_r, foot, ground
 
 
 def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn, t_rock,
@@ -1079,7 +1080,7 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
         return {focus_keys[i]: int(c) for i, c in zip(kinds, n)}
 
     # the settlements first: fields never cover the houses
-    burgs, house_rows, streets, built_r, foot = settle(
+    burgs, house_rows, streets, built_r, foot, ground = settle(
         rules, MAP, has_cell, lives_on, land, height, wet, k, vw, vh, pw, ph, origin, fray_n, rivers, jobs)
     del fray_n
 
@@ -1328,7 +1329,16 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
     tint = tint * (1.0 - foot[..., None]) + blocks * foot[..., None]
     print("bake_world: patchwork %.1f%% of the land sown, %.2f%% built" % (
         100.0 * float(farm[land].mean()), 100.0 * float(foot[land].mean())))
-    return tint, field_map(ftint, fangle), house_rows, streets, settled_map(settled), edge_map(edge_in, edge_id, edge_ang), \
+    emap = edge_map(edge_in)
+    # a farm on every manor that has no settlement, by its road or its fields
+    burg_cells = bake_farmsteads.cells_at(np.where(has_cell, cell_id, -1), k, *np.array([(float(b["x"]) * k, float(b["y"]) * k) for b, *_at in burgs]).T)
+    empty = bake_farmsteads.empty_manors(np.flatnonzero(cell_focus != other).tolist(), burg_cells.tolist())
+    farms = bake_farmsteads.lay(empty, rules, house_types(), land & has_cell[np.minimum((np.arange(vh) / k).astype(int), ph - 1)][:, np.minimum((np.arange(vw) / k).astype(int), pw - 1)],
+                                height, np.where(has_cell, cell_id, -1), k, ground.at(*origin), (emap.astype(np.float32) - EDGE_MAP_ZERO) / EDGE_MAP_PER_M)
+    print("bake_world: %d farmsteads on %d manors without a settlement" % (len({r["burg_code"] for r in farms}), len(empty)))
+    house_rows.extend(dict(r, x_m=r["x_m"] + origin[0], z_m=r["z_m"] + origin[1]) for r in farms)
+    return tint, field_map(ftint, fangle), house_rows, streets, settled_map(settled), emap, \
+        field_marks(edge_in, edge_id, edge_ang), \
         hedge_map(hrank, rules["hedge_line_smooth_m"] / VERTEX_M, rules["hedge_infield_close_m"] / VERTEX_M,
                   rules["hedge_infield_min_km2"] * 1e6 / VERTEX_M ** 2)
 
@@ -1337,31 +1347,30 @@ EDGE_MAP_ZERO = 128    # bake/field_edges.png: the byte of a field's edge...
 EDGE_MAP_PER_M = 2.0   # ...and bytes per metre: inside a field above it, outside below
 
 
-def edge_map(edge_in, edge_id=None, edge_ang=None):
+def edge_map(edge_in):
     """bake/field_edges.png from each vertex's metres to its field's edge
     (-1 outside every field): a SIGNED distance — outside, minus the metres
     to the nearest field — so a bilinear sample runs smooth across a field's
     rim (an unsigned map with a "no field" byte draws the balk along the
-    20 m grid). With `edge_id` (each field's id
-    byte, 0 outside) it is two channels, L the distance and A the id: where a
-    pixel's four vertices belong to two FIELDS the shader parts them by the
-    same distances (Map3DGroundBalk.RIM; without them the edge between two
-    furlongs steps every 20 m). With `edge_ang` too it is
-    RGBA: R the distance, G a sown field's strip direction (1 + 254 x its
-    share of a half turn, 0 unsown: Map3DGroundStrips reads it per vertex, the
-    40 m field map's directions blending into 40 m stairs), B 0, A the id."""
+    20 m grid). L8: it is read between vertices, which field_marks' bytes
+    never are."""
     from scipy import ndimage
     inside = edge_in >= 0.0
     out_m = (ndimage.distance_transform_edt(~inside) - 0.5) * VERTEX_M
     d = np.where(inside, edge_in, -np.maximum(out_m, 0.0))
-    dist = np.clip(np.round(EDGE_MAP_ZERO + d * EDGE_MAP_PER_M), 0, 255).astype(np.uint8)
-    if edge_id is None:
-        return dist
-    ids = np.where(inside, edge_id, 0).astype(np.uint8)
-    if edge_ang is None:
-        return np.stack([dist, ids], axis=-1)
-    angs = np.where(inside, edge_ang, 0).astype(np.uint8)
-    return np.stack([dist, angs, np.zeros_like(dist), ids], axis=-1)
+    return np.clip(np.round(EDGE_MAP_ZERO + d * EDGE_MAP_PER_M), 0, 255).astype(np.uint8)
+
+
+def field_marks(edge_in, edge_id, edge_ang):
+    """bake/field_marks.png, LA8 at the vertices, 0 outside every field. L a
+    sown field's strip direction (1 + 254 x its share of a half turn, 0
+    unsown): Map3DGroundStrips reads it per vertex, the 40 m field map's
+    directions blending into 40 m stairs. A the field's id: where a pixel's
+    four vertices belong to two FIELDS the shader parts them by edge_map's
+    distances (Map3DGroundBalk.RIM; without it the edge between two furlongs
+    steps every 20 m)."""
+    inside = edge_in >= 0.0
+    return np.stack([np.where(inside, edge_ang, 0), np.where(inside, edge_id, 0)], axis=-1).astype(np.uint8)
 
 
 HEDGE_NONE, HEDGE_ARABLE, HEDGE_MEADOW, HEDGE_CROFT = 0, 1, 2, 3
@@ -1792,17 +1801,18 @@ def main(argv=None):
     tw[..., DIRT] += 2.0 * beach * (1.0 - grain)
     tw[..., SAND] += 2.0 * beach * grain
     del grain
-    tint, fmap, house_rows, streets, smap, emap, hmap = sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn,
+    tint, fmap, house_rows, streets, smap, emap, marks, hmap = sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn,
                                t_rock, beach, wet, k, vw, vh, pw, ph, origin, rivers_out, args.jobs)
     # read by Map3DView for the patched terrain shader (Map3DGroundTint):
     # FIELD_MAP_STEP vertices to a texel, from the pack's own corner
     Image.fromarray(fmap, "RGBA").save(os.path.join(OUT, "fields.png"))
     Image.fromarray(smap, "L").save(os.path.join(OUT, "settled.png"))
-    Image.fromarray(emap, "RGBA").save(os.path.join(OUT, "field_edges.png"))
+    Image.fromarray(emap, "L").save(os.path.join(OUT, "field_edges.png"))
+    Image.fromarray(marks, "LA").save(os.path.join(OUT, "field_marks.png"))
     Image.fromarray(hmap, "RGBA").save(os.path.join(OUT, "hedge_lines.png"))
     print("bake_world: %.2f%% of the vertices within 10 m of a hedge line" % (
         100.0 * float((hedge_distance(hmap) < 10.0).mean())))
-    del fmap, smap, emap, hmap
+    del fmap, smap, emap, marks, hmap
     del t_rock, t_cliff, keep, beach
     depth = np.clip(-height / 150.0, 0, 1)
     tw[~land] = 0.0

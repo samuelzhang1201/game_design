@@ -98,25 +98,25 @@
   "tris": 2974
  },
  "palace": {
-  "footing_m": 29.011,
+  "footing_m": 28.92,
   "footprint_m": 110.0,
-  "height_m": 96.388,
-  "source": "tripo",
-  "tris": 60676
+  "height_m": 96.39,
+  "source": "tools/map3d/palaces",
+  "tris": 58882
  },
  "palace_b": {
-  "footing_m": 29.104,
+  "footing_m": 28.993,
   "footprint_m": 110.0,
-  "height_m": 83.876,
-  "source": "tripo",
-  "tris": 60916
+  "height_m": 83.88,
+  "source": "tools/map3d/palaces",
+  "tris": 62550
  },
  "palace_c": {
-  "footing_m": 29.021,
+  "footing_m": 28.988,
   "footprint_m": 110.0,
-  "height_m": 94.057,
-  "source": "tripo",
-  "tris": 60569
+  "height_m": 94.06,
+  "source": "tools/map3d/palaces",
+  "tris": 60314
  },
  "pier": {
   "footing_m": 5.89,

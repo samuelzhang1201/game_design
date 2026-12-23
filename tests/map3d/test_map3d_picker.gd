@@ -339,8 +339,8 @@ func _first_on_ray(piece: Map3DPiece, from: Vector3, dir: Vector3) -> float:
 	return best
 
 
-func test_a_click_on_a_scrum_figure_picks_its_unit() -> void:
-	# the mixed fight: two units' boxes overlap; the soldier under the click names his
+func test_a_click_on_a_fighting_figure_picks_its_unit() -> void:
+	# two units in their fight, their boxes overlapping on screen; the soldier under the click names his
 	var figures := {"A": [Rect2(0, 0, 10, 20), Rect2(40, 0, 10, 20)], "B": [Rect2(20, 0, 10, 20)]}
 	assert_eq(Map3DPicker.figure_at(figures, Vector2(25, 10)), "B", "inside only B's soldier")
 	assert_eq(Map3DPicker.figure_at(figures, Vector2(45, 10)), "A")

@@ -1,10 +1,9 @@
 class_name Map3DDuelBout
 extends RefCounted
 ## A duelling pair's turns (Map3DDuelDriver's bout): each turn's strike and reply
-## (Map3DDuel.turn / cast / timing), the step to the blow's reach walked before
-## its clips start (Map3DDuelMelee.lay), the contact and its hit-stop, the guard
-## after, then the next turn. Static: it works on the pair Map3DDuelDriver keeps;
-## the contacts go into the driver's `impacts`.
+## (Map3DDuel.turn / cast / timing), the contact and its hit-stop, the guard
+## after, then the next turn. Both stand in their places through it. Static: it
+## works on the pair Map3DDuelDriver keeps; the contacts go into the driver's `impacts`.
 
 
 ## Two figures fighting each other, kept by the driver while they do.
@@ -27,13 +26,11 @@ class Turn:
 	var strike := ""  ## the striker's clip
 	var reply := ""  ## the target's; "" when it has none and holds its guard
 	var kind := ""  ## the reply's: BLOCK or HIT
-	var spacing := 0.0  ## how far apart the blow meets (Map3DDuel.spacing)
 	var strike_at := 0.0
 	var reply_at := 0.0
 	var contact_at := 0.0  ## when the blow meets
 	var end := 0.0  ## when the later clip ends
 	var total := 0.0  ## the guard after it included
-	var laid := false  ## its step to the blow's reach is set (Map3DDuelMelee.lay)
 	var swung := false  ## its whoosh is told
 	var struck := false  ## the strike has begun
 	var replied := false  ## the reply has begun
@@ -62,12 +59,12 @@ static func begin(p: Pair, key: String, tune: Dictionary) -> void:
 	var picked := Map3DDuel.turn(key, p.n, (kinds["STRIKE"] as Array).size(), Map3DDuel.reply_count(figs),
 		float(tune["steal"]), float(tune["double"]), float(tune["hit"]))
 	var c := Map3DDuel.cast(figs, picked)
+	if Map3DDuel.strikes_from(c["s"], c["d"]).is_empty():  # his blows do not reach from where he stands: the other's turn
+		picked["striker"] = "b" if is_same(c["s"], figs[0]) else "a"
+		c = Map3DDuel.cast(figs, picked)
 	var s: Map3DDuellist = c["s"]
 	var d: Map3DDuellist = c["d"]
-	var close_h := float(tune["close_h"])
-	var press_h := float(tune.get("press_h", 0.0))
-	var skin_m := float(tune.get("skin_m", 0.0))
-	var strikes: Array = Map3DDuel.strikes_at(s, d, close_h, press_h, skin_m)
+	var strikes := Map3DDuel.strikes_from(s, d)
 	var turn := Turn.new()
 	turn.striker = s
 	turn.target = d
@@ -76,7 +73,6 @@ static func begin(p: Pair, key: String, tune: Dictionary) -> void:
 	turn.strike = String(strikes[int(picked["strike"]) % strikes.size()])
 	turn.reply = "" if replies.is_empty() else String(replies[int(picked["reply_variant"]) % replies.size()])
 	turn.replied = turn.reply == ""  # no reply clip: it holds its guard
-	turn.spacing = Map3DDuel.spacing(s, d, turn.strike, close_h, press_h, skin_m)
 	var timing := Map3DDuel.timing(Map3DDuelPace.length(s.anim, turn.strike), float(Map3DDuel.contact_of(s.art)[turn.strike]),
 		0.0 if turn.replied else Map3DDuelPace.length(d.anim, turn.reply),
 		0.0 if turn.replied else float(Map3DDuel.contact_of(d.art)[turn.reply]))
@@ -88,24 +84,14 @@ static func begin(p: Pair, key: String, tune: Dictionary) -> void:
 	p.current = turn
 
 
-## One frame of a pair's turn: none while a figure steps, each turn's step to its blow's
-## reach (Map3DDuelMelee.lay) walked before its clips start; the codes of the pieces whose
-## figures now step (to be placed again).
+## One frame of a pair's turn; paused, the turn and the hold stand.
 static func advance(p: Pair, key: String, delta: float, running: bool, tune: Dictionary, impacts: Array[Blow],
-		bursts: Map3DImpactBursts, swings: Array[Blow]) -> Array:
+		bursts: Map3DImpactBursts, swings: Array[Blow]) -> void:
 	var anims: Array = p.figs.map(func(f: Map3DDuellist) -> AnimationPlayer: return f.anim)
 	var hold := p.hold
-	var stepping := false
-	for f in p.figs:
-		if is_instance_valid(f.anim) and Map3DDuelPace.pace(f, delta, running, tune):
-			stepping = true
-		elif is_instance_valid(f.anim):
-			f.anim.speed_scale = 1.0 if running else 0.0
-	if not running or stepping:
-		return []  # paused, or still stepping: the turn and the hold stand
-	var stepped := Map3DDuelMelee.lay(p, tune)
-	if not stepped.is_empty():
-		return stepped  # to its blow's reach first
+	Map3DDuelMelee.speed(anims, 1.0 if running else 0.0)
+	if not running:
+		return
 	var use := minf(hold, delta)  # a hit-stop's remainder first: the turn clock stands through it
 	hold -= use
 	p.t += delta - use
@@ -137,9 +123,5 @@ static func advance(p: Pair, key: String, delta: float, running: bool, tune: Dic
 		p.t = t - turn.total
 		p.n += 1
 		begin(p, key, tune)
-		stepped = Map3DDuelMelee.lay(p, tune)
-		if not stepped.is_empty():
-			break  # the next turn's step to its blow's reach first
 	p.hold = hold
 	Map3DDuelMelee.speed(anims, 0.0 if hold > 0.0 else 1.0)
-	return stepped

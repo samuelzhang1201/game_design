@@ -18,9 +18,10 @@ layout(set = 0, binding = 5) uniform sampler2DArray control_maps;
 layout(set = 0, binding = 6) uniform sampler2DArray color_maps;
 layout(set = 0, binding = 7) uniform sampler2DArray albedo;
 layout(set = 0, binding = 8) uniform sampler2D field_edges;
-layout(set = 0, binding = 9) uniform sampler2D wood_map;
-layout(set = 0, binding = 10) uniform sampler2D bare_map;
-layout(set = 0, binding = 11, std430) restrict readonly buffer Params {
+layout(set = 0, binding = 9) uniform sampler2D field_marks;
+layout(set = 0, binding = 10) uniform sampler2D wood_map;
+layout(set = 0, binding = 11) uniform sampler2D bare_map;
+layout(set = 0, binding = 12, std430) restrict readonly buffer Params {
 	vec4 kinds[32];  // by terrain texture: blade height, share covered, corn, dryness
 	vec2 pack_origin;
 	float gap;
@@ -108,10 +109,11 @@ void main() {
 	float blade = kind.x * smoothstep(max(P.min_h, 0.15), max(P.min_h * 1.1, 0.4), kind.x)
 		* step(r4, kind.y * mix(0.35 + 1.3 * smoothstep(0.35, 0.65, wx_noise(p / 11.0 + 5.0)), 1.0, kind.y));
 	float is_corn = smoothstep(0.35, 0.65, kind.z);
-	vec4 fe = texelFetch(field_edges, ivec2(round((p - P.pack_origin) / P.vertex_spacing)), 0);
-	bool sown = fe.r * 255.0 >= 128.0 && fe.g > 0.0;
+	ivec2 fv = ivec2(round((p - P.pack_origin) / P.vertex_spacing));
+	float strip = round(texelFetch(field_marks, fv, 0).r * 255.0);  // its direction, 0 unsown
+	bool sown = texelFetch(field_edges, fv, 0).r * 255.0 >= 128.0 && strip > 0.0;
 	float corn = sown ? is_corn : 0.0;
-	float fa = (round(fe.g * 255.0) - 1.0) / 254.0 * 3.14159265;
+	float fa = (strip - 1.0) / 254.0 * 3.14159265;
 	vec2 along_row = vec2(cos(fa), sin(fa));
 	vec2 across_row = vec2(-along_row.y, along_row.x);
 	if (corn > 0.5) {  // drawn to its row

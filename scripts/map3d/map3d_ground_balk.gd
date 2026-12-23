@@ -15,6 +15,8 @@ extends RefCounted
 const UNIFORMS := """
 // Map3DGroundBalk: bake/field_edges.png, one byte per vertex, the metres to a field's edge.
 uniform highp sampler2D field_edges : filter_linear, repeat_disable;
+// bake/field_marks.png, two bytes per vertex, read by texel: R the strips' direction, A the field's id.
+uniform highp sampler2D field_marks : filter_nearest, repeat_disable;
 uniform float balk = 0.0;
 uniform float balk_m = 6.0;
 uniform float balk_per_m = 2.0;
@@ -33,8 +35,8 @@ uniform float hedge_far_m = 16000.0;
 
 ## The fields' RIM per pixel (without it field edges step
 ## every 20 m): in a cell whose corners belong to more than one ground —
-## a field and the land outside it, or two fields side by side (the edge map's
-## A, each field's id) —
+## a field and the land outside it, or two fields side by side (each field's id,
+## bake/field_marks.png) —
 ## Terrain3D's own accumulate_material runs again with each corner weighted by
 ## how far the pixel lies on that corner's side: for corner k, the corners'
 ## distances to their own edges summed bilinearly, plus for corners of k's
@@ -57,11 +59,12 @@ const RIM := """	vec2 rxz = v_vertex.xz + (uv - UV) * _vertex_spacing;
 		bool r_mixed = false;
 		for (int k = 0; k < 4; k++) {
 			vec2 ip = fma(_region_locations[index[k].z], vec2(_region_size), vec2(index[k].xy)) * _vertex_spacing;
-			vec4 rt = texelFetch(field_edges, ivec2(round((ip - pack_origin) / balk_vertex_m)), 0);
-			float sk = (rt.r * 255.0 - balk_zero) / balk_per_m;
+			ivec2 rt = ivec2(round((ip - pack_origin) / balk_vertex_m));
+			float sk = (texelFetch(field_edges, rt, 0).r * 255.0 - balk_zero) / balk_per_m;
+			vec4 rn = texelFetch(field_marks, rt, 0);
 			rk[k] = abs(sk);
-			rg[k] = sk >= 0.0 ? round(rt.a * 255.0) : 0.0;
-			ra[k] = sk >= 0.0 ? round(rt.g * 255.0) : 0.0;
+			rg[k] = sk >= 0.0 ? round(rn.a * 255.0) : 0.0;
+			ra[k] = sk >= 0.0 ? round(rn.r * 255.0) : 0.0;
 			r_mixed = r_mixed || rg[k] != rg[0];
 		}
 		float wk[4];
@@ -128,24 +131,29 @@ const STAGE := """	if (balk > 0.0) {
 """
 
 
-## Hand the ground `mat` the build's edge map and the look's balks; off
-## without the file.
+## Hand the ground `mat` the build's edge maps and the look's balks; off
+## without the files.
 static func apply(mat: Object, scene_path: String, look: Map3DGroundLook) -> void:
-	var path := Map3DWorldLoader.data_dir(scene_path).path_join("bake/field_edges.png")  # res://, as woods.png
-	var img: Image = Image.load_from_file(path) if FileAccess.file_exists(path) else null
-	if img == null:
+	var bake := Map3DWorldLoader.data_dir(scene_path).path_join("bake")  # res://, as woods.png
+	var img := __image(bake.path_join("field_edges.png"))
+	var marks := __image(bake.path_join("field_marks.png"))
+	if img == null or marks == null:
 		mat.call("set_shader_param", "balk", 0.0)
 		mat.call("set_shader_param", "field_rim", 0.0)
 		return
 	mat.call("set_shader_param", "field_edges", ImageTexture.create_from_image(img))
+	mat.call("set_shader_param", "field_marks", ImageTexture.create_from_image(marks))
 	for key: String in ["balk", "balk_m", "balk_color", "balk_far_m", "field_rim"]:
 		mat.call("set_shader_param", key, look.get(key))
-	var hpath := Map3DWorldLoader.data_dir(scene_path).path_join("bake/hedge_lines.png")
 	# off in the look: the map is never read (an RGBA texture at the vertices)
-	var himg: Image = Image.load_from_file(hpath) if look.hedge > 0.0 and FileAccess.file_exists(hpath) else null
+	var himg := __image(bake.path_join("hedge_lines.png")) if look.hedge > 0.0 else null
 	if himg == null:
 		mat.call("set_shader_param", "hedge", 0.0)
 		return
 	mat.call("set_shader_param", "hedge_lines", ImageTexture.create_from_image(himg))
 	for key: String in ["hedge", "hedge_m", "hedge_color", "hedge_far_m"]:
 		mat.call("set_shader_param", key, look.get(key))
+
+
+static func __image(path: String) -> Image:
+	return Image.load_from_file(path) if FileAccess.file_exists(path) else null

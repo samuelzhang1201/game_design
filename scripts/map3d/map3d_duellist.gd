@@ -11,10 +11,9 @@ var child: Map3DPiece  ## the group's figure
 var anim: AnimationPlayer  ## the figure's player
 var piece: Map3DPiece  ## the battle piece it stands in
 var art: Dictionary = {}  ## its arm's army_art.csv row
-var xz := Vector2.ZERO  ## its stand, world XZ
+var xz := Vector2.ZERO  ## where it stands, world XZ
 var h := 0.0  ## its height as drawn, world metres
-var scrum := -1  ## the battle whose mixed fight it stands in (Map3DDuelScrum.pair); -1 none
-var zone := ""  ## the unit pairing whose zone it fights in, "a|b"; "" none
+var yaw := 0.0  ## the way it faces
 
 
 func _init(p_code := "", p_slot := 0) -> void:

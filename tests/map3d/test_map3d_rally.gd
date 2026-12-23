@@ -109,7 +109,9 @@ func test_a_unit_with_no_man_left_falls() -> void:
 	await get_tree().process_frame
 	for man: Array in men:
 		assert_true(is_instance_valid(man[0]), "the body outlives its piece")
-		assert_string_contains(String((man[1] as AnimationPlayer).current_animation), "DEATH")
+	for i in men.size():  # one after the other
+		assert_string_contains(String((men[i][1] as AnimationPlayer).current_animation), "DEATH")
+		layer._duels.falls.step(b["repo"].bal("map3d_fall_apart_s") + 0.001, true, Map3DDuelDriver.tune_of(b["repo"]))
 
 
 func test_the_commander_leaves_with_his_men() -> void:
