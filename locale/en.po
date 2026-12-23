@@ -2176,6 +2176,33 @@ msgstr "You set his work out on the table between the dishes, and by the time th
 msgid "council.template.event_c0_31tn_tomas.any.0.text"
 msgstr "He speaks well. He always has. He calls Malvern a man who knew the price of a crown, and he stops there for a moment and looks at the box, and several of your lords nod. On the way out of the churchyard you see how many of them are walking beside him."
 
+msgid "council.template.event_c0_39_emperor.any.0.text"
+msgstr "It is four lines long. You hope that he is well, and you ask after the windows. Envoy Kolev reads it before you have sealed it, which she ought not to do, and puts it inside her glove and not in the bag with her queen's papers. She does not promise you anything."
+
+msgid "council.template.event_c0_39_protector.any.0.text"
+msgstr "She folds it into her sleeve. Her queen will be touched, she says. At the door she stops, with her back to you, and says that it is quite true about the windows. Then she goes down to the cart."
+
+msgid "council.template.event_c0_39_silence.any.0.text"
+msgstr "She waits for as long as is polite. Then she bows, a little lower than she needs to, and asks whether she may tell her queen that you read it twice. The cart is out of the gate by noon."
+
+msgid "council.template.event_c0_39c_emperor.any.0.text"
+msgstr "It is four lines long. You hope that he is well, and you ask after the windows. Envoy Kolev reads it before you have sealed it, which she ought not to do, and puts it inside her glove and not in the bag with her queen's papers. She does not promise you anything."
+
+msgid "council.template.event_c0_39c_protector.any.0.text"
+msgstr "She folds it into her sleeve. Her queen will be touched, she says. At the door she stops, with her back to you, and says that it is quite true about the windows. Then she goes down to the cart."
+
+msgid "council.template.event_c0_39c_silence.any.0.text"
+msgstr "She waits for as long as is polite. Then she bows, a little lower than she needs to, and asks whether she may tell her queen that you read it twice. The cart is out of the gate by noon."
+
+msgid "council.template.event_c0_39s_emperor.any.0.text"
+msgstr "It is four lines long. You hope that he is well, and you ask after the windows. Envoy Kolev reads it before you have sealed it, which she ought not to do, and puts it inside her glove and not in the bag with her queen's papers. She does not promise you anything."
+
+msgid "council.template.event_c0_39s_protector.any.0.text"
+msgstr "She folds it into her sleeve. Her queen will be touched, she says. At the door she stops, with her back to you, and says that it is quite true about the windows. Then she goes down to the cart."
+
+msgid "council.template.event_c0_39s_silence.any.0.text"
+msgstr "She waits for as long as is polite. Then she bows, a little lower than she needs to, and asks whether she may tell her queen that you read it twice. The cart is out of the gate by noon."
+
 msgid "council.template.event_ev_01_accept.any.0.text"
 msgstr "You accept them with thanks. Somewhere in the hall, someone decides you are the humble sort."
 
@@ -5844,6 +5871,159 @@ msgstr "home for the funeral and asked to stay"
 
 msgid "data.chapter_choice.c0_31tn.tomas.label"
 msgstr "Ask your brother to say the words"
+
+msgid "data.chapter_choice.c0_39.emperor.effects.1"
+msgstr "a letter with his own name on it"
+
+msgid "data.chapter_choice.c0_39.emperor.effects.2"
+msgstr "her letter answered over her head"
+
+msgid "data.chapter_choice.c0_39.emperor.effects.3"
+msgstr "an anointed emperor written to as one"
+
+msgid "data.chapter_choice.c0_39.emperor.effects.4"
+msgstr "the crown knew which of them was the Emperor"
+
+msgid "data.chapter_choice.c0_39.emperor.effects.5"
+msgstr "called home by her queen"
+
+msgid "data.chapter_choice.c0_39.emperor.label"
+msgstr "Write back to the Emperor, and to nobody else"
+
+msgid "data.chapter_choice.c0_39.protector.effects.1"
+msgstr "greeted as Protector by the first crown she wrote to"
+
+msgid "data.chapter_choice.c0_39.protector.effects.2"
+msgstr "sent home with the answer her queen wanted"
+
+msgid "data.chapter_choice.c0_39.protector.effects.3"
+msgstr "an anointed emperor's keeper wished a mild winter"
+
+msgid "data.chapter_choice.c0_39.protector.effects.4"
+msgstr "the crown bowed to the hand that holds the Emperor"
+
+msgid "data.chapter_choice.c0_39.protector.effects.5"
+msgstr "called home by her queen"
+
+msgid "data.chapter_choice.c0_39.protector.label"
+msgstr "Wish the Emperor good health, and the Protector a mild winter"
+
+msgid "data.chapter_choice.c0_39.silence.effects.1"
+msgstr "her letter left without an answer"
+
+msgid "data.chapter_choice.c0_39.silence.effects.2"
+msgstr "the letter kept, to be read again"
+
+msgid "data.chapter_choice.c0_39.silence.effects.3"
+msgstr "sent home with nothing to carry"
+
+msgid "data.chapter_choice.c0_39.silence.effects.4"
+msgstr "called home by her queen"
+
+msgid "data.chapter_choice.c0_39.silence.label"
+msgstr "There is no answer"
+
+msgid "data.chapter_choice.c0_39c.emperor.effects.1"
+msgstr "a letter with his own name on it"
+
+msgid "data.chapter_choice.c0_39c.emperor.effects.2"
+msgstr "her letter answered over her head"
+
+msgid "data.chapter_choice.c0_39c.emperor.effects.3"
+msgstr "an anointed emperor written to as one"
+
+msgid "data.chapter_choice.c0_39c.emperor.effects.4"
+msgstr "the crown knew which of them was the Emperor"
+
+msgid "data.chapter_choice.c0_39c.emperor.effects.5"
+msgstr "called home by her queen"
+
+msgid "data.chapter_choice.c0_39c.emperor.label"
+msgstr "Write back to the Emperor, and to nobody else"
+
+msgid "data.chapter_choice.c0_39c.protector.effects.1"
+msgstr "greeted as Protector by the first crown she wrote to"
+
+msgid "data.chapter_choice.c0_39c.protector.effects.2"
+msgstr "sent home with the answer her queen wanted"
+
+msgid "data.chapter_choice.c0_39c.protector.effects.3"
+msgstr "an anointed emperor's keeper wished a mild winter"
+
+msgid "data.chapter_choice.c0_39c.protector.effects.4"
+msgstr "the crown bowed to the hand that holds the Emperor"
+
+msgid "data.chapter_choice.c0_39c.protector.effects.5"
+msgstr "called home by her queen"
+
+msgid "data.chapter_choice.c0_39c.protector.label"
+msgstr "Wish the Emperor good health, and the Protector a mild winter"
+
+msgid "data.chapter_choice.c0_39c.silence.effects.1"
+msgstr "her letter left without an answer"
+
+msgid "data.chapter_choice.c0_39c.silence.effects.2"
+msgstr "the letter kept, to be read again"
+
+msgid "data.chapter_choice.c0_39c.silence.effects.3"
+msgstr "sent home with nothing to carry"
+
+msgid "data.chapter_choice.c0_39c.silence.effects.4"
+msgstr "called home by her queen"
+
+msgid "data.chapter_choice.c0_39c.silence.label"
+msgstr "There is no answer"
+
+msgid "data.chapter_choice.c0_39s.emperor.effects.1"
+msgstr "a letter with his own name on it"
+
+msgid "data.chapter_choice.c0_39s.emperor.effects.2"
+msgstr "her letter answered over her head"
+
+msgid "data.chapter_choice.c0_39s.emperor.effects.3"
+msgstr "an anointed emperor written to as one"
+
+msgid "data.chapter_choice.c0_39s.emperor.effects.4"
+msgstr "the crown knew which of them was the Emperor"
+
+msgid "data.chapter_choice.c0_39s.emperor.effects.5"
+msgstr "called home by her queen"
+
+msgid "data.chapter_choice.c0_39s.emperor.label"
+msgstr "Write back to the Emperor, and to nobody else"
+
+msgid "data.chapter_choice.c0_39s.protector.effects.1"
+msgstr "greeted as Protector by the first crown she wrote to"
+
+msgid "data.chapter_choice.c0_39s.protector.effects.2"
+msgstr "sent home with the answer her queen wanted"
+
+msgid "data.chapter_choice.c0_39s.protector.effects.3"
+msgstr "an anointed emperor's keeper wished a mild winter"
+
+msgid "data.chapter_choice.c0_39s.protector.effects.4"
+msgstr "the crown bowed to the hand that holds the Emperor"
+
+msgid "data.chapter_choice.c0_39s.protector.effects.5"
+msgstr "called home by her queen"
+
+msgid "data.chapter_choice.c0_39s.protector.label"
+msgstr "Wish the Emperor good health, and the Protector a mild winter"
+
+msgid "data.chapter_choice.c0_39s.silence.effects.1"
+msgstr "her letter left without an answer"
+
+msgid "data.chapter_choice.c0_39s.silence.effects.2"
+msgstr "the letter kept, to be read again"
+
+msgid "data.chapter_choice.c0_39s.silence.effects.3"
+msgstr "sent home with nothing to carry"
+
+msgid "data.chapter_choice.c0_39s.silence.effects.4"
+msgstr "called home by her queen"
+
+msgid "data.chapter_choice.c0_39s.silence.label"
+msgstr "There is no answer"
 
 msgid "data.chapter_choice.war_01.blame.effects.0"
 msgstr "blamed before the council for the fall of a town"

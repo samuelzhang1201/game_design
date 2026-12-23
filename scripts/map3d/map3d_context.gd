@@ -152,3 +152,16 @@ func houses() -> Dictionary:
 		_houses_loaded = true
 		_houses = Map3DAssetCache.houses(repo.map3d_dir() + "/bake/houses.csv", world)
 	return _houses
+
+
+## The settlements' own streets and markets (Map3DStreets); a build without them is {}.
+func streets() -> Dictionary[String, Array]:
+	return Map3DAssetCache.streets(repo.map3d_dir() + "/bake/streets.csv", burg_xz)
+
+
+## A settlement's place on the ground, world XZ; INF for one not on this map.
+func burg_xz(code: String) -> Vector2:
+	if not repo.burgs.has(code):
+		return Vector2.INF
+	var b: Dictionary = repo.burgs[code]
+	return to_world(Vector2(float(b["x"]), float(b["y"])))

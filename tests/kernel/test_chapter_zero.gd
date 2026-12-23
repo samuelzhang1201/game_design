@@ -32,13 +32,14 @@ const FUNERALS := {"malvern_secret_buried": ["c0_31", "c0_31n"], "nora_told": ["
 	"malvern_shamed": ["c0_31s", "c0_31sn"]}
 const LAMENTS := ["c0_31f", "c0_31g", "c0_31c"]
 const GRAVESIDE := "c0_31q"
+const LETTERS := ["c0_39", "c0_39c", "c0_39s"]
 
 ## What the beats from C0-30 on read of the road that led there. The walk goes on
 ## from C0-30 with these alone: the rest does not tell two paths apart there.
-const ACT_THREE_READS := ["c0_betrothal", "gone:char_lady_ysolde", "gap_fed", "gap_shared", "gap_shut", "sermons_stopped"]
+const ACT_THREE_READS := ["c0_betrothal", "gone:char_lady_ysolde", "gap_fed", "gap_shared", "gap_shut", "sermons_stopped", "c0_smuggling_cut"]
 
-## The last beat built: its answers schedule nothing.
-const LAST := [GRAVESIDE]
+## The last beats built: their answers schedule nothing.
+const LAST := [GRAVESIDE, "c0_39", "c0_39c", "c0_39s"]
 
 ## C0-20's variants by the act close that earns each (§4), and the same with
 ## Ysolde sent north.
@@ -348,7 +349,7 @@ func test_hush_money_cannot_buy_the_bond() -> void:
 const PENDING_INSTALL: Array[String] = ["c0_20j", "c0_20jn", "c0_20c", "c0_20cn", "c0_20i", "c0_20in",
 	"c0_20w", "c0_20wn", "c0_20k", "c0_20kc", "c0_21", "c0_21s", "c0_22",
 	"c0_25", "c0_25g", "c0_25l", "c0_25m", "c0_25u", "c0_26", "c0_26h", "c0_30", "c0_31", "c0_31n",
-	"c0_31t", "c0_31tn", "c0_31s", "c0_31sn", "c0_31f", "c0_31g", "c0_31c", "c0_31q",
+	"c0_31t", "c0_31tn", "c0_31s", "c0_31sn", "c0_31f", "c0_31g", "c0_31c", "c0_31q", "c0_39", "c0_39c", "c0_39s",
 	"war_03w", "war_03h", "war_03r", "war_03ws", "war_03hs", "war_03rs",
 	"war_04l", "war_04s", "war_04b", "war_04p", "war_04tk", "war_04tn", "war_04tm", "war_04t", "war_04q", "war_05"]
 
@@ -718,8 +719,9 @@ const CLOSES := {"c0_13": "c0_end_just", "c0_13k": "c0_end_just", "c0_14": "c0_e
 
 ## The endings close the act and not the chain: each hands over to its own
 ## variant of the New Year's Council in month 13, the muster comes in 14, Nora
-## in 15, the gap in 18, Malvern's death in 24, his funeral and the lament in 25
-## and the Spymaster's word of it in 26. This realm is quiet: no sermons.
+## in 15, the gap in 18, Malvern's death in 24, his funeral and the lament in 25,
+## the Spymaster's word of it in 26 and the north's letter in 33. This realm is
+## quiet: no sermons.
 func test_every_ending_opens_the_next_year() -> void:
 	for ending: String in ENDINGS:
 		for north: bool in [false, true]:
@@ -727,7 +729,7 @@ func test_every_ending_opens_the_next_year() -> void:
 			var s := __council_of(ending, 12, ["c0_betrothal"] if north else [])
 			var sys := EventSystem.new(data)
 			var opened: Array = []
-			for tick: int in [12, 13, 14, 15, 18, 24, 25, 26]:
+			for tick: int in [12, 13, 14, 15, 18, 24, 25, 26, 33]:
 				s.tick = tick
 				if tick > 12:
 					sys.roll(s)
@@ -736,7 +738,7 @@ func test_every_ending_opens_the_next_year() -> void:
 					sys.apply_choice(String((s.pending_event["choices"] as Array)[0]["choice_id"]), s)
 			assert_eq(opened, [[12, ending], [13, String((NEW_YEAR[CLOSES[ending]] as Array)[1 if north else 0])],
 				[14, "c0_21"], [15, NORA], [18, "c0_25u" if CLOSES[ending] == "c0_end_iron" else "c0_25"],
-				[24, DEATH], [25, "c0_31tn" if north else "c0_31t"], [25, "c0_31f"], [26, GRAVESIDE]], said)
+				[24, DEATH], [25, "c0_31tn" if north else "c0_31t"], [25, "c0_31f"], [26, GRAVESIDE], [33, "c0_39"]], said)
 			assert_eq(s.event_state["scheduled"], [], said)
 
 ## Quill's answer opens behind the New Year's Council, in the same month, where
@@ -1031,10 +1033,38 @@ func test_only_a_seated_spymaster_saw_them_at_the_gate() -> void:
 				if not seated:
 					EventEffects.apply("leave_court:spymaster:gone", s, data)
 				EventSystem.new(data).apply_choice(String(c["choice_id"]), s)
-				assert_eq(s.event_state["scheduled"], [{"event_id": GRAVESIDE, "due_tick": 26}] if seated else [],
+				var letter := {"event_id": "c0_39", "due_tick": 33}
+				assert_eq(s.event_state["scheduled"], [{"event_id": GRAVESIDE, "due_tick": 26}, letter] if seated else [letter],
 					"%s/%s, seated %s" % [lament, c["choice_id"], seated])
 	for word: String in ["the Duke", "Princess Nora"]:
 		assert_true(__names(GRAVESIDE, word), word)
+
+## The north's letter comes in month 33 in the text the river road and the war
+## chest earned, and whatever is answered Petra goes home with it.
+func test_the_letter_from_the_north() -> void:
+	for case: Array in [[[], "c0_39"], [["c0_smuggling_cut"], "c0_39c"], [["war_silver_found"], "c0_39s"],
+			[["war_silver_found", "war_chest_kept"], "c0_39s"]]:
+		var flags: Array = case[0]
+		for lament: String in LAMENTS:
+			var s := __council_of(lament, 25, flags)
+			var sys := EventSystem.new(data)
+			sys.apply_choice(String(_choices_of(lament)[0]["choice_id"]), s)
+			assert_has(s.event_state["scheduled"], {"event_id": case[1], "due_tick": 33}, "%s, %s" % [lament, flags])
+	var answers := {"protector": "north_acknowledged", "emperor": "emperor_answered", "silence": "letter_unanswered"}
+	for letter: String in LETTERS:
+		for word: String in ["{empire_realm}", "Protector", "every window"]:
+			assert_true(__names(letter, word), letter + " " + word)
+		for choice: String in answers:
+			var s := __council_of(letter, 33)
+			var before := {}
+			for who: String in ["char_queen_isabeau", "char_emperor"]:
+				before[who] = int(s.characters[who].opinion)
+			EventSystem.new(data).apply_choice(choice, s)
+			assert_has(s.event_state["flags"], answers[choice], letter)
+			assert_true(s.characters["char_envoy_petra"].flags.has(Character.LEFT_COURT), "Petra has gone home")
+			assert_eq(signi(int(s.characters["char_queen_isabeau"].opinion) - int(before["char_queen_isabeau"])),
+				1 if choice == "protector" else -1, choice)
+			assert_eq(int(s.characters["char_emperor"].opinion) > int(before["char_emperor"]), choice == "emperor", choice)
 
 ## The confession names what the plants of §6b named, and gives the Queen her due.
 func test_the_confession_answers_its_plants() -> void:
@@ -1253,7 +1283,7 @@ func _walk(event_id: String, flags: Dictionary, bond_kept: bool, s: GameState,
 						if _holds(String(rule["requires"]), next_flags, passed, s):
 							nexts[String(rule["event_id"])] = true
 							break
-		assert_eq(nexts.size(), 0 if event_id in LAST or event_id in PREACHED else (2 if event_id in GAPS else 1),
+		assert_eq(nexts.size(), 0 if event_id in LAST or event_id in PREACHED else (2 if event_id in GAPS or event_id in LAMENTS else 1),
 			"%s leads to %s" % [answer, nexts.keys()])
 		assert_eq(nexts.has(""), event_id in GAPS, answer + " may bring no sermon")
 		assert_eq(next_flags.has("then:" + DEATH), event_id in GAPS or event_id in PREACHED, answer + " and Malvern's death")
@@ -1269,7 +1299,10 @@ func _walk(event_id: String, flags: Dictionary, bond_kept: bool, s: GameState,
 			for flag: String in ACT_THREE_READS:
 				if next_flags.has(flag):
 					kept[flag] = true
-			closed += _walk(DEATH, kept, bond_kept, s, endings, visited, walked, depth + 1)
+			# the war is over by then, and its silver may have been found where the road was open
+			for silver: bool in ([false] if kept.has("c0_smuggling_cut") else [false, true]):
+				closed += _walk(DEATH, kept.merged({"war_silver_found": true}) if silver else kept,
+					bond_kept, s, endings, visited, walked, depth + 1)
 	assert_gt(offered, 0, event_id + " offers nothing in this state")
 	walked[here] = closed
 	return closed
@@ -1408,6 +1441,11 @@ func __false_after(event_id: String, flags: Dictionary) -> String:
 			return "the crown's stores stood open"
 		if event_id == "c0_31g" and not flags.has("gap_shared"):
 			return "the people carried the gap themselves"
+	if event_id in LETTERS:
+		if (event_id == "c0_39s") != flags.has("war_silver_found"):
+			return "they have both seen the war chest"
+		if (event_id == "c0_39c") != flags.has("c0_smuggling_cut"):
+			return "the king asked about the sickle"
 	return ""
 
 ## What the chapter leaves of the knife that this path denies, or "" (§3.7):

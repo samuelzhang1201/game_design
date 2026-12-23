@@ -2044,6 +2044,33 @@ msgstr "你把他留下的事摆在桌上，就摆在菜盘之间，等到上奶
 msgid "council.template.event_c0_31tn_tomas.any.0.text"
 msgstr "他说得很好。他一向说得很好。他说，Malvern 是一个懂得王冠价钱的人，说到这里他停了一下，看了看那口棺木，你的好几位领主点了点头。走出教堂墓地的时候，你看见有多少人走在他身边。"
 
+msgid "council.template.event_c0_39_emperor.any.0.text"
+msgstr "信只有四行。你希望他一切都好，又问起了那些窗户。你还没有封口，使节 Kolev 就先读了，这是她不该做的；她把信塞进自己的手套里，没有放进装女王文书的袋子。她什么也没有答应你。"
+
+msgid "council.template.event_c0_39_protector.any.0.text"
+msgstr "她把信折好，收进袖子里。她说，她的女王会很感动。走到门口她停下来，背对着你说，窗户的事是真的。然后她下楼上车去了。"
+
+msgid "council.template.event_c0_39_silence.any.0.text"
+msgstr "她等了合乎礼数的那么久，然后行了一礼，比必要的低了一点，问她可不可以告诉她的女王，这封信你读了两遍。不到中午，大车就出了城门。"
+
+msgid "council.template.event_c0_39c_emperor.any.0.text"
+msgstr "信只有四行。你希望他一切都好，又问起了那些窗户。你还没有封口，使节 Kolev 就先读了，这是她不该做的；她把信塞进自己的手套里，没有放进装女王文书的袋子。她什么也没有答应你。"
+
+msgid "council.template.event_c0_39c_protector.any.0.text"
+msgstr "她把信折好，收进袖子里。她说，她的女王会很感动。走到门口她停下来，背对着你说，窗户的事是真的。然后她下楼上车去了。"
+
+msgid "council.template.event_c0_39c_silence.any.0.text"
+msgstr "她等了合乎礼数的那么久，然后行了一礼，比必要的低了一点，问她可不可以告诉她的女王，这封信你读了两遍。不到中午，大车就出了城门。"
+
+msgid "council.template.event_c0_39s_emperor.any.0.text"
+msgstr "信只有四行。你希望他一切都好，又问起了那些窗户。你还没有封口，使节 Kolev 就先读了，这是她不该做的；她把信塞进自己的手套里，没有放进装女王文书的袋子。她什么也没有答应你。"
+
+msgid "council.template.event_c0_39s_protector.any.0.text"
+msgstr "她把信折好，收进袖子里。她说，她的女王会很感动。走到门口她停下来，背对着你说，窗户的事是真的。然后她下楼上车去了。"
+
+msgid "council.template.event_c0_39s_silence.any.0.text"
+msgstr "她等了合乎礼数的那么久，然后行了一礼，比必要的低了一点，问她可不可以告诉她的女王，这封信你读了两遍。不到中午，大车就出了城门。"
+
 msgid "council.template.event_ev_01_accept.any.0.text"
 msgstr "你道谢收下。大厅里某个地方，有人认定你是谦和之人。"
 
@@ -5675,6 +5702,159 @@ msgstr "回来参加葬礼，并受邀留下"
 
 msgid "data.chapter_choice.c0_31tn.tomas.label"
 msgstr "请你的兄长来说几句"
+
+msgid "data.chapter_choice.c0_39.emperor.effects.1"
+msgstr "一封写着他自己名字的信"
+
+msgid "data.chapter_choice.c0_39.emperor.effects.2"
+msgstr "她的信被越过她作了答复"
+
+msgid "data.chapter_choice.c0_39.emperor.effects.3"
+msgstr "受膏的皇帝被当作皇帝来致信"
+
+msgid "data.chapter_choice.c0_39.emperor.effects.4"
+msgstr "王室分得清他们当中谁是皇帝"
+
+msgid "data.chapter_choice.c0_39.emperor.effects.5"
+msgstr "被她的女王召回国"
+
+msgid "data.chapter_choice.c0_39.emperor.label"
+msgstr "只给皇帝回信，不给别人"
+
+msgid "data.chapter_choice.c0_39.protector.effects.1"
+msgstr "她去信的第一个王室就以护国者之名向她致意"
+
+msgid "data.chapter_choice.c0_39.protector.effects.2"
+msgstr "带着她女王想要的回信回国"
+
+msgid "data.chapter_choice.c0_39.protector.effects.3"
+msgstr "祝看管受膏皇帝的人冬日和暖"
+
+msgid "data.chapter_choice.c0_39.protector.effects.4"
+msgstr "王室向攥着皇帝的那只手低了头"
+
+msgid "data.chapter_choice.c0_39.protector.effects.5"
+msgstr "被她的女王召回国"
+
+msgid "data.chapter_choice.c0_39.protector.label"
+msgstr "祝皇帝身体安康，祝护国者冬日和暖"
+
+msgid "data.chapter_choice.c0_39.silence.effects.1"
+msgstr "她的信没有得到答复"
+
+msgid "data.chapter_choice.c0_39.silence.effects.2"
+msgstr "信留了下来，好再读一遍"
+
+msgid "data.chapter_choice.c0_39.silence.effects.3"
+msgstr "两手空空被打发回国"
+
+msgid "data.chapter_choice.c0_39.silence.effects.4"
+msgstr "被她的女王召回国"
+
+msgid "data.chapter_choice.c0_39.silence.label"
+msgstr "没有回信"
+
+msgid "data.chapter_choice.c0_39c.emperor.effects.1"
+msgstr "一封写着他自己名字的信"
+
+msgid "data.chapter_choice.c0_39c.emperor.effects.2"
+msgstr "她的信被越过她作了答复"
+
+msgid "data.chapter_choice.c0_39c.emperor.effects.3"
+msgstr "受膏的皇帝被当作皇帝来致信"
+
+msgid "data.chapter_choice.c0_39c.emperor.effects.4"
+msgstr "王室分得清他们当中谁是皇帝"
+
+msgid "data.chapter_choice.c0_39c.emperor.effects.5"
+msgstr "被她的女王召回国"
+
+msgid "data.chapter_choice.c0_39c.emperor.label"
+msgstr "只给皇帝回信，不给别人"
+
+msgid "data.chapter_choice.c0_39c.protector.effects.1"
+msgstr "她去信的第一个王室就以护国者之名向她致意"
+
+msgid "data.chapter_choice.c0_39c.protector.effects.2"
+msgstr "带着她女王想要的回信回国"
+
+msgid "data.chapter_choice.c0_39c.protector.effects.3"
+msgstr "祝看管受膏皇帝的人冬日和暖"
+
+msgid "data.chapter_choice.c0_39c.protector.effects.4"
+msgstr "王室向攥着皇帝的那只手低了头"
+
+msgid "data.chapter_choice.c0_39c.protector.effects.5"
+msgstr "被她的女王召回国"
+
+msgid "data.chapter_choice.c0_39c.protector.label"
+msgstr "祝皇帝身体安康，祝护国者冬日和暖"
+
+msgid "data.chapter_choice.c0_39c.silence.effects.1"
+msgstr "她的信没有得到答复"
+
+msgid "data.chapter_choice.c0_39c.silence.effects.2"
+msgstr "信留了下来，好再读一遍"
+
+msgid "data.chapter_choice.c0_39c.silence.effects.3"
+msgstr "两手空空被打发回国"
+
+msgid "data.chapter_choice.c0_39c.silence.effects.4"
+msgstr "被她的女王召回国"
+
+msgid "data.chapter_choice.c0_39c.silence.label"
+msgstr "没有回信"
+
+msgid "data.chapter_choice.c0_39s.emperor.effects.1"
+msgstr "一封写着他自己名字的信"
+
+msgid "data.chapter_choice.c0_39s.emperor.effects.2"
+msgstr "她的信被越过她作了答复"
+
+msgid "data.chapter_choice.c0_39s.emperor.effects.3"
+msgstr "受膏的皇帝被当作皇帝来致信"
+
+msgid "data.chapter_choice.c0_39s.emperor.effects.4"
+msgstr "王室分得清他们当中谁是皇帝"
+
+msgid "data.chapter_choice.c0_39s.emperor.effects.5"
+msgstr "被她的女王召回国"
+
+msgid "data.chapter_choice.c0_39s.emperor.label"
+msgstr "只给皇帝回信，不给别人"
+
+msgid "data.chapter_choice.c0_39s.protector.effects.1"
+msgstr "她去信的第一个王室就以护国者之名向她致意"
+
+msgid "data.chapter_choice.c0_39s.protector.effects.2"
+msgstr "带着她女王想要的回信回国"
+
+msgid "data.chapter_choice.c0_39s.protector.effects.3"
+msgstr "祝看管受膏皇帝的人冬日和暖"
+
+msgid "data.chapter_choice.c0_39s.protector.effects.4"
+msgstr "王室向攥着皇帝的那只手低了头"
+
+msgid "data.chapter_choice.c0_39s.protector.effects.5"
+msgstr "被她的女王召回国"
+
+msgid "data.chapter_choice.c0_39s.protector.label"
+msgstr "祝皇帝身体安康，祝护国者冬日和暖"
+
+msgid "data.chapter_choice.c0_39s.silence.effects.1"
+msgstr "她的信没有得到答复"
+
+msgid "data.chapter_choice.c0_39s.silence.effects.2"
+msgstr "信留了下来，好再读一遍"
+
+msgid "data.chapter_choice.c0_39s.silence.effects.3"
+msgstr "两手空空被打发回国"
+
+msgid "data.chapter_choice.c0_39s.silence.effects.4"
+msgstr "被她的女王召回国"
+
+msgid "data.chapter_choice.c0_39s.silence.label"
+msgstr "没有回信"
 
 msgid "data.chapter_choice.war_01.blame.effects.0"
 msgstr "因城镇陷落在议会面前受责"

@@ -1,6 +1,6 @@
 class_name Map3DCampGround
 extends RefCounted
-## What a camp's facilities (Map3DUnitCamps) and a town's fires (Map3DLayerFires) keep off: the houses, the roads and trails, the
+## What a camp's facilities (Map3DUnitCamps) and a town's fires (Map3DLayerFires) keep off: the houses, the roads, trails and streets, the
 ## rivers, the woods and the sea of a built world. Worked out once, on a worker thread (`of` reads
 ## only what never changes in a session), and kept in a grid, so a facility is compared with what
 ## stands near it. View-only.
@@ -22,9 +22,10 @@ class Seeker:
 			var repo := ctx.repo
 			var meta := ctx.meta
 			var houses := ctx.houses().merged(ctx.farms())  # parsed here: the context keeps them
+			var streets := ctx.streets()
 			var sea := Map3DLayerRoads.sea_test(ctx)
 			__job_id = WorkerThreadPool.add_task(func() -> void:
-				job["ground"] = Map3DCampGround.of(repo, meta, houses, sea, road_step), false, "map3d camp ground")
+				job["ground"] = Map3DCampGround.of(repo, meta, houses, sea, road_step, streets), false, "map3d camp ground")
 		elif WorkerThreadPool.is_task_completed(__job_id):
 			finish()
 		return __ground
@@ -54,8 +55,9 @@ var _cells: Dictionary = {}  ## Vector2i -> Array of the obstacles that reach in
 
 
 ## The ground of `repo`'s built world (`meta`), its `houses` (Map3DContext.houses and farms) and its routes
-## sampled every `road_step` metres.
-static func of(repo: DataRepository, meta: Dictionary, houses: Dictionary, sea: Callable, road_step: float) -> Map3DCampGround:
+## sampled every `road_step` metres, and its settlements' `streets` (Map3DContext.streets).
+static func of(repo: DataRepository, meta: Dictionary, houses: Dictionary, sea: Callable, road_step: float,
+		streets: Dictionary[String, Array] = {}) -> Map3DCampGround:
 	var out := Map3DCampGround.new()
 	out.at_sea = sea
 	var woods_path := repo.map3d_dir().path_join("bake/woods.png")
@@ -66,6 +68,13 @@ static func of(repo: DataRepository, meta: Dictionary, houses: Dictionary, sea: 
 			var w := float(row.get("width_m", row.get("footprint_m", 0.0)))
 			var d := float(row.get("depth_m", row.get("footprint_m", 0.0)))
 			out.keep_off(Map3DHouseApron.corners(h, AABB(Vector3(-w * 0.5, 0, -d * 0.5), Vector3(w, 1, d)), 0.0))
+	for list: Array in streets.values():
+		for street: Map3DStreets.Street in list:
+			if street.rank == Map3DStreets.Rank.MARKET:
+				out.keep_off(Map3DStreets.ring(street))
+				continue
+			for i in range(1, street.points.size()):
+				out._keep_off_stretch(street.points[i - 1], street.points[i], street.half)
 	for group: String in ["roads", "trails"]:
 		var half := repo.bal("map3d_road_width_m" if group == "roads" else "map3d_trail_width_m") * 0.5
 		for line: PackedVector2Array in Map3DBorders.route_lines(repo, meta, group, road_step):
