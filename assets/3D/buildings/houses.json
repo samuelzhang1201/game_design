@@ -337,10 +337,10 @@
  },
  "watermill": {
   "footing_m": 18.0,
-  "footprint_m": 17.6,
+  "footprint_m": 17.67,
   "height_m": 18.4,
   "source": "tools/map3d/watermill",
-  "tris": 3160
+  "tris": 3336
  },
  "windmill": {
   "footing_m": 18.0,
