@@ -42,6 +42,9 @@
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/barn_b.tscn" id="barn_b"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/barn_c.tscn" id="barn_c"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/dovecote.tscn" id="dovecote"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/harbour_crane.tscn" id="harbour_crane"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/market_hall.tscn" id="market_hall"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/town_hall.tscn" id="town_hall"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/warehouse_a.tscn" id="warehouse_a"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/warehouse_b.tscn" id="warehouse_b"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/bakery.tscn" id="bakery"]
@@ -76,11 +79,13 @@ art = Dictionary[String, Resource]({
 "farmhouse_b": ExtResource("farmhouse_b"),
 "farmhouse_c": ExtResource("farmhouse_c"),
 "fishing_boat": ExtResource("23_y8vrd"),
+"harbour_crane": ExtResource("harbour_crane"),
 "inn": ExtResource("inn"),
 "longhouse": ExtResource("10_fvx6t"),
 "longhouse_b": ExtResource("longhouse_b"),
 "longhouse_c": ExtResource("longhouse_c"),
 "longship": ExtResource("25_xct51"),
+"market_hall": ExtResource("market_hall"),
 "merchant_a": ExtResource("merchant_a"),
 "merchant_b": ExtResource("merchant_b"),
 "merchant_c": ExtResource("merchant_c"),
@@ -91,6 +96,7 @@ art = Dictionary[String, Resource]({
 "pier_cliff": ExtResource("22_4bnxs"),
 "pier_stair": ExtResource("27_pstr1"),
 "potter": ExtResource("potter"),
+"town_hall": ExtResource("town_hall"),
 "townhouse_a": ExtResource("15_8mcu5"),
 "townhouse_b": ExtResource("16_eiuq2"),
 "townhouse_c": ExtResource("17_q2n5j"),
