@@ -218,3 +218,26 @@ def test_some_villages_have_one_dovecote_and_no_other_place_has():
     got = [len([r for r in plan(burg("v%d" % i, "village", 900), roads=CROSSROADS)[0].rows if r["type"] == "dovecote"]) for i in range(60)]
     assert max(got) == 1 and 4 <= sum(got) <= 24
     assert not [r for r in plan(burg(), roads=CROSSROADS)[0].rows if r["type"] == "dovecote"]
+
+
+@pytest.mark.parametrize("group,people", [("village", 900), ("town", 9000), ("city", 20000), ("capital", 30000)])
+def test_nothing_stands_on_ground_taken_as_a_way(group, people):
+    """A strip taken as rectangles of ROAD (a paved walk) stays free of the market, the halls, the
+    church and every house, and is no road of the town's own."""
+    for i in range(4):
+        ground = taken_ground.TakenGround()
+        ground.add_line(ROAD, CROSSROADS[0], 9.0)
+        strip = [(x, 45.0 + 0.2 * x, (7.0, 6.0), math.degrees(math.atan2(1.0, 0.2)) - 90.0) for x in range(-400, 401, 10)]
+        for x, z, half, yaw in strip:
+            ground.add_rect(ROAD, float(x), z, half, yaw)
+        b = burg("walk%d" % i, group, people)
+        p = bake_streets.place(b, RULES, TYPES, np.ones((N, N), np.float32), np.full((N, N), 50.0, np.float32), K, N, N, ground)
+        assert len(role(p, "house")) > 0.5 * p.target
+        assert all(s.rank for s in p.streets if s.points[0][1] > 40.0 and abs(s.points[-1][0] - s.points[0][0]) > 300.0)
+        taken = [(r["x_m"], r["z_m"], taken_ground.drawn_half(r, TYPES), r["yaw_deg"], r["type"]) for r in role(p, "house", "barn", "landmark")]
+        if p.market:
+            x, z, hd, hw, face = p.market
+            taken.append((x, z, (hd, hw), face, "market"))
+        for x, z, half, yaw, name in taken:
+            for sx, sz, shalf, syaw in strip:
+                assert not taken_ground.rects_too_close(x, z, half, yaw, float(sx), sz, shalf, syaw, 0.0), (b["burg_code"], name, x, z)
