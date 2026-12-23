@@ -2,9 +2,9 @@ class_name ArmyConduct
 extends RefCounted
 ## How the crown's columns conduct themselves on the land: when a unit starts
 ## and stops living off it, the unlawful start's incident (once a unit a
-## month), the grey land's hazard and grievance, and Havoc. Integers only, no
-## RNG, code order; every number a balance key, every legitimacy move carries a
-## reason.
+## month; the crown's name pays once a month, for the men it commands), the
+## grey land's hazard and grievance, and Havoc. Integers only, no RNG, code
+## order; every number a balance key, every legitimacy move carries a reason.
 
 const LAW := "law"
 const DESPERATE := "desperate"
@@ -99,8 +99,10 @@ static func switch(repo: DataRepository, state: GameState, code: String, provinc
 	var kingdom := MapOwnership.owner_of(repo, state, province)
 	if mark_once(repo, state, "incident:" + code):
 		var plain := String((repo.provinces.get(province, {}) as Dictionary).get("label", province))
-		WorldLedger.apply(repo, state, "metrics.legitimacy", -float(repo.bal("forage_incident_legitimacy")),
-			Msg.make("world.reason.plundered_unlawfully", {"regiment": code, "province": province}), "conduct")
+		# the crown answers for the men it commands, once a month however many plunder
+		if HouseLevies.is_kings(repo, state, code) and mark_once(repo, state, "crown_answers"):
+			WorldLedger.apply(repo, state, "metrics.legitimacy", -float(repo.bal("forage_incident_legitimacy")),
+				Msg.make("world.reason.plundered_unlawfully", {"regiment": code, "province": province}), "conduct")
 		out.append({"type": EVENT_UNLAWFUL if kind == Forage.ENEMY else EVENT_INCIDENT,
 			"regiment": code, "province": province, "kingdom": kingdom})
 	if kind == Forage.GREY:
