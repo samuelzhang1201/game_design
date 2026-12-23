@@ -57,6 +57,7 @@ map3d_zoom_max_scale,150,"3D MAP: the most the SCALE BAR may read at the farthes
 map3d_zoom_max_m,150000.0,"3D MAP: the farthest zoom, in metres from the camera to its target"
 map3d_zoom_start_scale,25,"3D MAP: the view opens with the SCALE BAR's full run (map_scale_bar_max_px) spanning this much of the pack's own measure (distance_unit), so the bar reads the 1-2-5 rung under it (20 km); Map3DGeometry.distance_for_bar turns it into a camera distance for the view's height. Framed on the middle of the province the player controls (MapManors.home_province)"
 map3d_bench_close_m,300,"tools/map3d/bench.gd's close framing, metres: the ground's own shading costs most here (issue #644)"
+map3d_bench_play_m,4500,"tools/map3d/bench.gd's framing of ordinary play, metres: a province in view, where a frame costs most on a graphics card"
 map3d_bench_mid_m,24000,"tools/map3d/bench.gd's middle framing and the editor preview's camera distance, metres"
 map3d_zoom_factor,1.15,3D MAP: each wheel notch multiplies or divides the distance by this
 map3d_pinch_zoom_gain,1.6,3D MAP: a trackpad pinch's ratio is bent by this around 1.0 — the 2D map's map_pinch_zoom_gain for the 3D rig
