@@ -23,6 +23,8 @@ river_depth_m,3.0,3D bake: how far the bed lies under the ground it runs through
 river_fill,0.7,3D bake: the water stands this share of the depth over the bed
 river_over_sea_m,0.3,"3D bake: a river's water line never stands lower than this far over the water plane it runs to, so the line keeps falling to the sea without ever dipping under it"
 bank_over_sea_m,1.5,3D bake: a valley's floor beside its river and the shelf a settlement stands on are never cut lower than this far over the water plane
+river_bank_over_m,1.0,"3D bake: the ground beside a river stands at least this far over its water"
+river_bank_rise,0.07,"3D bake: ...and rises to it from the water's edge by this much a metre"
 river_min_drop_m,0.04,"3D bake: the bed falls at least this much per 20 m step, so every river runs downhill to the sea"
 river_wet_m,120.0,3D bake: the wet-soil band beside the water reaches this far
 river_wet_weight,0.4,3D bake: how strongly that band pulls dirt_floor in
@@ -285,6 +287,11 @@ street_gap_village_m,5,3D bake streets: the least gap between two village buildi
 street_market_village_m,34,3D bake streets: the length of a village's market
 street_market_town_m,52,3D bake streets: the length of a town's market
 street_market_city_m,64,3D bake streets: the length of a city's market
+street_market_hall_m,62,"3D bake streets: ...and the least length of a market with a market hall on it, so that the great fire keeps its room"
+street_hall_people,8000,"3D bake streets: a town of this many people or more, and every city and capital, has a building at the head of its market (map3d_quarters.csv's hall)"
+street_square_people,5500,"3D bake streets: ...and from this many one on the market itself (its square)"
+street_square_edge_m,5,3D bake streets: a hall on the market keeps this far from the market's edges
+street_lone_share,0.2,"3D bake streets: the share of villages with one lone building at the edge, a dovecote (map3d_quarters.csv's lone)"
 street_market_reach,0.24,"3D bake streets: this share of a town's reach from its market the houses are its market quarter's (map3d_quarters.csv)"
 street_edge_from,0.6,3D bake streets: past this share of its reach a town's houses are its edge's
 street_corner_m,17,"3D bake streets: a plot this near a side street that leaves on its right hand takes a corner house"
@@ -323,6 +330,7 @@ farmstead_max_height_m,1500,"3D bake farmsteads: no farm stands higher than this
 farmstead_yard_min_m,24,"3D bake farmsteads (bake_farmsteads.py): the least a farmstead's yard measures, either way; its house stands behind it, its barn or byre along one side, a second cottage along the other"
 farmstead_yard_max_m,34,3D bake farmsteads: ...and the most
 farmstead_second_share,0.3,3D bake farmsteads: the share of farmsteads with a second cottage
+farmstead_lone_share,0.2,"3D bake farmsteads: the share of farmsteads with a lone building by the yard, a dovecote (map3d_quarters.csv's lone)"
 farmstead_scale,0.9,"3D bake farmsteads: a farm's buildings against a village's core ones, before house_scale_jitter (a village's own rim is at house_edge_scale_min)"
 farmstead_turn_deg,5,"3D bake farmsteads: how far each building may turn off the yard's lines, plus or minus"
 farmstead_road_gap_m,8,3D bake farmsteads: a roadside yard keeps this far from the drawn road's edge
@@ -333,3 +341,21 @@ farmstead_field_in_m,5,3D bake farmsteads: neither a building's middle nor the y
 farmstead_field_out_m,45,"3D bake farmsteads: a yard within this far of a field's edge belongs to it and opens on it (field_edges.png knows distances to 64 m)"
 farmstead_tries,200,"3D bake farmsteads: how many spots of each kind (by a road, by a field, in the open) are tried, the level ones first, before the manor goes without"
 farmstead_spot_slope,0.1,"3D bake farmsteads: how much steeper (rise over run) than the manor's most level spot another may be and still be taken before it: 0 puts every farm on the flattest ground of its manor"
+quay_reach_m,75,"3D bake quays: a bank is a stone quay where a building of its own side of the wall and the water stands within this of it"
+quay_min_m,60,"3D bake quays: a shorter stretch stays a natural bank"
+quay_gap_m,48,"3D bake quays: a gap between two stretches shorter than this is closed"
+quay_end_m,90,"3D bake quays: a quay goes on at most this far past its last building to reach the end of the town wall"
+quay_river_m,24,"3D bake quays: a river that is never as wide as this has none"
+quay_river_in,0.15,"3D bake quays: a river's quay stands this share of the width in from the edge, for the drawn water fades out there"
+quay_river_in_max_m,6,"3D bake quays: ...but no farther in than this"
+quay_ease_m,10,"3D bake quays: the bank's own small bends are eased over this radius before the wall is drawn along it"
+quay_bend_m,2.5,"3D bake quays: the wall is laid in straight stretches that leave the eased bank by no more than this"
+quay_high_m,4,"3D bake quays: the walk stands this high over the water"
+quay_course_m,0.9,"3D bake quays: the walk's height is a whole number of courses of stone over the sea"
+quay_fall_m,3,"3D bake quays: a walk stays level while the river under it falls no more than this; there it steps down, and a new one begins"
+quay_hang_m,4,"3D bake quays: no quay where the water stands higher than this over the ground behind the bank: the river's height is wrong there"
+quay_ground_m,60,"3D bake quays: the ground behind a walk leaves the walk's height for its own over this distance"
+quay_pier_reach_m,30,"3D bake quays: a pier found within this of a quay's face runs square off that face"
+quay_steps_m,12,"3D bake quays: the length of the flight of steps down to the water"
+quay_steps_every_m,120,"3D bake quays: from one place for steps to the next, no less than this"
+quay_steps_pier_m,45,"3D bake quays: steps keep this far along the quay from the middle of a pier, whose ships lie there"

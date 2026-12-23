@@ -289,7 +289,7 @@ static func town_of(state: GameState, code: String) -> String:
 
 ## The prisoners the militia `code` holds go to the nearest unit of its own realm with fit men at the
 ## town (SiegeSystem.at_town); with none there nobody can guard them, and they are released.
-## PrisonerSystem.holder_defeated's result.
+## PrisonerSystem.holder_defeated's result, with `to`: the unit that took them over, "" for none.
 static func __hand_over(repo: DataRepository, state: GameState, code: String, town: String) -> Dictionary:
 	if int(PrisonerSystem.held_counts(state, code)["total"]) == 0:
 		return {}
@@ -297,7 +297,8 @@ static func __hand_over(repo: DataRepository, state: GameState, code: String, to
 	var beside := (state.regiments.keys() + state.foes.keys()).filter(func(c: String) -> bool:
 		return c != code and town_of(state, c) == "" and ArmySystem.realm_of(repo, c, state) == realm \
 			and PrisonerSystem.live_holder(repo, state, c) and SiegeSystem.at_town(repo, state, c, town))
-	return PrisonerSystem.holder_defeated(repo, state, code, PrisonerSystem.nearest(repo, state, code, beside))
+	var to := PrisonerSystem.nearest(repo, state, code, beside)
+	return PrisonerSystem.holder_defeated(repo, state, code, to).merged({"to": to[0] if not to.is_empty() else ""})
 
 
 ## Every militia unit no siege record lists (its siege is over) and in no
@@ -308,7 +309,8 @@ static func __hand_over(repo: DataRepository, state: GameState, code: String, to
 ## took one off); with no captive of it left (PrisonerSystem holds those), its
 ## entry, roster row, personnel roster, cohorts and seat go. Run at the end of
 ## SiegeSystem.settle_day. Events {kind "militia_stood_down", unit, town,
-## released, day}.
+## released, ours, prisoners, to, day}: `ours`, a militia of the crown in a town
+## it still holds; `to`, the unit its prisoners went to, "" when they were let go.
 static func stand_down(repo: DataRepository, state: GameState) -> Array:
 	var listed := {}
 	for id: String in state.sieges:
@@ -323,8 +325,11 @@ static func stand_down(repo: DataRepository, state: GameState) -> Array:
 	for code: String in codes:
 		var town := town_of(state, code)
 		var ids: Array = UnitRoster.cohort_ids_of(state, code)
-		if __hand_over(repo, state, code, town).has("error"):
+		var handed := __hand_over(repo, state, code, town)
+		if handed.has("error"):
 			continue
+		var ours := ArmySystem.realm_of(repo, code, state) == repo.resolve_realm("player_realm") \
+			and SiegeSystem.holder_of(repo, state, town) == repo.resolve_realm("player_realm")
 		var gone := _release(repo, state, code, code + ":stood_down", Msg.make("army.personnel.militia_stood_down", {"town": town}))
 		if gone.has("error"):
 			continue
@@ -343,5 +348,6 @@ static func stand_down(repo: DataRepository, state: GameState) -> Array:
 		elif released == 0:
 			continue   # ponytail: a husk kept for its captives is swept daily; cheap while militia are few
 		events.append({"kind": "militia_stood_down", "unit": code, "town": town, "released": released,
-			"day": state.absolute_day()})
+			"ours": ours, "prisoners": int(handed.get("transferred", 0)) + int(handed.get("released", 0)),
+			"to": String(handed.get("to", "")), "day": state.absolute_day()})
 	return events

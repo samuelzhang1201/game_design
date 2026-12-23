@@ -368,6 +368,43 @@ def creep(z, share):
     return out
 
 
+def dry_land(height, inland, line, rules):
+    """The low ground lifted over the water, in place: `inland` ground (past the shore's fringe) stands
+    bank_over_sea_m over the sea, and beside a river it rises from the water's edge by river_bank_rise
+    a metre until it is river_bank_over_m over the water. Out from the edge into the bed the same
+    slope runs on, one vertex far, so that the water's edge is a line and not the vertices' stairs.
+    `line`: the rivers' water by vertex (n x 4: x, y in vertices, the water's height, half its width
+    in metres)."""
+    vh, vw = height.shape
+    off, water = np.full(height.size, np.inf, np.float32), np.zeros(height.size, np.float32)
+    reach = 2.0   # vertices past the water's edge
+    # half a vertex apart, so that the nearest point is as good as the line
+    if len(line):
+        mid = 0.5 * (line[1:] + line[:-1])
+        line = np.concatenate([line, mid[np.hypot(*np.diff(line[:, :2], axis=0).T) < 1.5]])
+    ix, iy = np.rint(line[:, 0]).astype(np.int64), np.rint(line[:, 1]).astype(np.int64)
+    wide = line[:, 3] / VERTEX_M + reach
+    near = int(math.ceil(wide.max())) if len(line) else 0
+    for dy in range(-near, near + 1):
+        for dx in range(-near, near + 1):
+            x, y = ix + dx, iy + dy
+            ok = (math.hypot(dx, dy) <= wide) & (x >= 0) & (x < vw) & (y >= 0) & (y < vh)
+            if not ok.any():
+                continue
+            d = (np.hypot(x - line[:, 0], y - line[:, 1]) * VERTEX_M - line[:, 3])[ok]
+            at, own = (y * vw + x)[ok], line[ok, 2]
+            won = d < off[at]
+            at, d, own = at[won], d[won], own[won]
+            order = np.argsort(-d, kind="stable")   # of several at one vertex the nearest is written last
+            off[at[order]], water[at[order]] = d[order], own[order]
+    off, water = off.reshape(vh, vw), water.reshape(vh, vw)
+    by_river = np.isfinite(off)
+    bank = water + np.minimum(off * rules["river_bank_rise"], rules["river_bank_over_m"])
+    sea = np.where(by_river & (off < VERTEX_M), -np.inf, rules["sea_y_m"] + rules["bank_over_sea_m"])
+    floor = np.maximum(np.where(by_river & (off > -VERTEX_M), bank, -np.inf), sea)
+    np.copyto(height, floor.astype(height.dtype), where=inland & (height < floor))
+
+
 def erode(height, land, wet, rules, rough=None):
     """The hills carved by running water: the vertex heights averaged onto an
     erosion_cell_m grid, `rough` (metres, the height's shape: small bumps that keep

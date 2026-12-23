@@ -739,6 +739,32 @@ func test_a_besieging_host_stands_at_the_town_within_days_of_sitting_down() -> v
 			assert_eq(_at(state, code), settled[code], "refreshed host orders preserve its camp")
 
 
+## A host's column that finds its own side's camp where it is bound takes the free slot round that
+## point, in the game's own day: march_day_saved, not march_day.
+func test_a_column_halted_by_its_own_side_camps_round_the_town_it_was_bound_for() -> void:
+	_pace(100)
+	var host := Play.host(repo, "main")
+	var codes: Array = _foe_codes().slice(0, 2)
+	var state := _alone(codes)
+	var town := String(TownStores.realm_towns(repo, state)[0])
+	var centre := Play.town_m(repo, town)
+	state.town_seat.clear()
+	state.ai_hosts = {host: {"mode": EnemyAi.MODE_ADVANCE, "target_kind": EnemyAi.KIND_TOWN, "target_id": town,
+		"think_day": state.absolute_day(), "plunder": 0}}
+	_foe(state, codes[0], centre)
+	_foe(state, codes[1], centre + Vector2i(30000, 0))
+	state.foes[codes[1]]["host"] = host
+	var arm := MapRegiments.regiment_arm(repo, Units.row(repo, codes[1]))
+	var halt := centre + Vector2i(_d(codes[0], codes[1]) + 1, 0)
+	var slot := ArmyGround.free_slot(repo, centre, arm, ArmyGround.held_taken(repo, state, codes[1]), "", false,
+		halt, 1, int(repo.bal("army_spread_reach_m")))
+	assert_ne(slot, halt)
+	EnemyAi.march_host(repo, state, host)
+	Play.day(TickEngine.new(repo), state, true)
+	assert_eq(String(_entry(state, codes[1]).get("halted_by", "")), codes[0], "its own side stopped it")
+	assert_eq(_at(state, codes[1]), slot, "it camps in the free slot round the town, not where it was stopped")
+
+
 func test_a_detour_then_an_enemy_halt_keeps_the_drawn_corners() -> void:
 	_pace(100)
 	var ids := _mine()

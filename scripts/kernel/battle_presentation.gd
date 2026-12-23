@@ -81,6 +81,14 @@ static func unit_phase(repo: DataRepository, state: GameState, battle: Dictionar
 		if code in event.get("att", []) or code in event.get("def", []): return "fight"
 	return "standoff" if journaled else "fight"
 
+## How the battle ended is told once, in the outcome, and in words (BattleReport.end_words) whether
+## or not the report was filed with them.
+static func __word_ending(report: Dictionary) -> void:
+	report["events"] = (report.get("events", []) as Array).filter(func(row: Dictionary) -> bool: return row.get("kind", "") != "end")
+	var outcome: Dictionary = report.get("outcome", {})
+	outcome.merge(BattleReport.end_words(outcome))
+
+
 ## Frozen battle totals and subsequent received transactions have separate histories.
 static func detailed_reports(state: GameState, realm: String) -> Array:
 	var reports := {}
@@ -92,6 +100,7 @@ static func detailed_reports(state: GameState, realm: String) -> Array:
 			var copy := detail.duplicate(true)
 			copy["received_day"] = int(report.get("received_day", 0))
 			copy["settlements"] = []
+			__word_ending(copy)
 			reports[int(detail.battle_id)] = copy
 		for batch: Dictionary in detail.get("prisoners", []):
 			batch_battles[String(batch.id)] = int(detail.battle_id)

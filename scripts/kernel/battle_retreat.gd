@@ -128,7 +128,8 @@ static func at_refuge(state: GameState, code: String) -> bool:
 ## The units that leave today. A withdrawing one keeps its membership until it is actually apart
 ## from the foe or has come to its refuge, where the pursuit stops and it camps. A broken one with
 ## nowhere to run is out of the battle where it stands. `odds`: code -> the odds it fought its
-## round at; one that fought none has no odds to run from.
+## round at; one that fought none has no odds to run from. `broke` marks one that broke here: the
+## day it broke has told so (BattleSystem's `break` event).
 static func exits(repo: DataRepository, state: GameState, b: Dictionary, odds := {}) -> Array:
 	var left: Array = []
 	for side: String in BattleSystem.SIDES:
@@ -164,7 +165,10 @@ static func exits(repo: DataRepository, state: GameState, b: Dictionary, odds :=
 					BattleBreak.let_go(repo, state, code, b[other])
 				BattleLines.release(b, code)
 				BattleReport.leave(state, b, code)
-				left.append({"code": code, "side": side, "why": why})
+				var row := {"code": code, "side": side, "why": why}
+				if broken:
+					row["broke"] = true
+				left.append(row)
 		b[side] = keep
 	return left
 

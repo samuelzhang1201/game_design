@@ -174,6 +174,22 @@ func test_selecting_a_province_shows_its_card_in_the_detail_column() -> void:
 	await wait_until(func() -> bool: return not log_panel.visible, 2.0)   # it slides back off the map
 	assert_false(panel.visible, "clearing the selection closes the column")
 
+## A card's text is thousands of px high for the frames before it has its width. A column sliding
+## just then goes back to the height the scene gives it, so its Close stays on the screen.
+func test_a_card_tall_for_a_moment_mid_slide_leaves_the_column_its_height() -> void:
+	session.run(&"start_campaign", [42])
+	var screen := _screen()
+	await wait_process_frames(2)
+	var column := screen.get_node("%LogPanel") as Control
+	var high := column.size.y
+	screen.detail_panel().show_province(String(session.kernel.data.provinces.keys()[0]))
+	column.custom_minimum_size.y = high + 3000.0
+	await wait_process_frames(3)
+	column.custom_minimum_size.y = 0.0
+	await wait_seconds(0.5)
+	assert_almost_eq(column.size.y, high, 1.0)
+
+
 ## The court's council column (record, order box, suggestions) is
 ## hidden until the player enters it.
 func test_council_column_opens_from_the_handle_and_leaves() -> void:

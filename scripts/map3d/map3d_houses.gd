@@ -84,8 +84,8 @@ static func visible_burgs(houses: Dictionary, burg_pos: Dictionary, camera_xz: V
 
 ## The ground under a house. A
 ## building cannot tilt with the ground as a wargame piece does — walls stand
-## plumb — so it stands on the HIGHEST ground anywhere under its footprint and
-## no part of it is ever under the ground; the downhill side, which that
+## plumb — so it is seated by the HIGHEST ground anywhere under its footprint
+## (seat()); the downhill side, which that
 ## leaves in the air, shows the stone footing every house mesh carries under
 ## its walls (tools/map3d/blender_houses/kit.py FOOT_M), as on a real hillside.
 ## Sampled over an n x n grid (footprint_grid): a crest between the corners would come
@@ -102,15 +102,22 @@ static func ground_under(h: Dictionary, box: AABB, inset: float, samples: int,
 	return Vector3(lo, hi, float(height_at.call(h["at"])))
 
 
-## Where a house stands on ground_under's Vector3(lowest, highest, centre):
-## its highest ground plus `clear` (map3d_house_seat_clear_m: the drawn
+## Where a house stands on ground_under's Vector3(lowest, highest, centre): its
+## highest ground plus `clear` (map3d_house_seat_clear_m: the drawn
 ## Terrain3D surface is triangles between 20 m vertices, the sampled one
-## bilinear, and the two part by centimetres on a slope). No cap: seated any
-## lower, the uphill wall is buried on steep ground; the
-## bake keeps houses off such ground instead (map3d_bake.csv
-## house_max_drop_m). Returns Vector2(lowest, seat).
-static func seat(ground: Vector3, clear: float) -> Vector2:
-	return Vector2(ground.x, ground.y + clear)
+## bilinear, and the two part by centimetres on a slope). With `door`, the ground
+## before its front door, it stands lower, one `step` over that, so that one walks
+## in from the street; the slope behind then covers the foot of its back wall, but
+## never more than `bury` of it. Returns Vector2(lowest, seat).
+static func seat(ground: Vector3, clear: float, door := INF, step := 0.0, bury := 0.0) -> Vector2:
+	var top := ground.y + clear
+	return Vector2(ground.x, clampf(door + step, top - bury, top))
+
+
+## The ground's spot a metre before the middle of a house's front (the mesh's +z), world XZ.
+static func door_xz(h: Dictionary, box: AABB) -> Vector2:
+	var out := Basis(Vector3.UP, deg_to_rad(float(h["yaw_deg"]))) * Vector3(0.0, 0.0, box.end.z * float(h["scale"]) + 1.0)
+	return h["at"] + Vector2(out.x, out.z)
 
 
 ## An n x n grid of world XZ points over a house's footprint (the mesh's own
@@ -208,16 +215,20 @@ static func transform_of(h: Dictionary, height: float) -> Transform3D:
 
 ## Where a row of a type stands, Vector2(lowest, seat), by its table's `seat`
 ## (data/screens/map3d/map3d_houses.csv): "sea" a pier's deck `deck_m` over the sea, "water"
-## a moored ship's waterline on it, and anything else its highest ground (seat()). `box`:
+## a moored ship's waterline on it, and anything else its highest ground (seat()), a house or a
+## church (role house, landmark) with its door at the street. `box`:
 ## the AABB. A "wall" row (has_model) is never seated.
 static func seat_of(h: Dictionary, row: Dictionary, box: AABB, sea_y: float, deck_m: float,
-		inset: float, samples: int, clear: float, height_at: Callable) -> Vector2:
+		inset: float, samples: int, clear: float, height_at: Callable, step := 0.0, bury := 0.0) -> Vector2:
 	match String(row.get("seat", "")):
 		"sea":
 			return Vector2(sea_y, sea_y + deck_m)
 		"water":
 			return Vector2(sea_y, sea_y)
-	return seat(ground_under(h, box, inset, samples, height_at), clear)
+	var ground := ground_under(h, box, inset, samples, height_at)
+	if String(row.get("role", "")) in ["house", "landmark"]:
+		return seat(ground, clear, float(height_at.call(door_xz(h, box))), step, bury)
+	return seat(ground, clear)
 
 
 ## Whether a type's houses are drawn each from its model: not a town's walls, gates and

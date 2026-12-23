@@ -165,6 +165,24 @@ static func spread_foe(repo: DataRepository, state: GameState, code: String, ent
 	entry["facing_deg"] = ArmyRoute.facing_to(slot, aim)
 
 
+## Those of `arrivals` the player has not been told of, each marked told on its regiment
+## (`arrival_told`). A regiment that comes to rest again under the same order, before the same
+## blocker and within `army_arrival_told_m` of where it was reported, has not arrived anew: one that
+## falls back or shuffles forward day by day is reported once.
+static func untold_arrivals(repo: DataRepository, state: GameState, arrivals: Array) -> Array:
+	var reach := int(repo.bal("army_arrival_told_m"))
+	return arrivals.filter(func(code: String) -> bool:
+		var entry: Dictionary = state.regiments[code]
+		var now := {"order_id": int(entry.get("order_id", 0)), "before": String(entry.get("road_blocked_by", entry.get("halted_by", ""))),
+			"x_m": int(entry["x_m"]), "y_m": int(entry["y_m"])}
+		var told: Dictionary = entry.get("arrival_told", {})
+		if not told.is_empty() and told["order_id"] == now["order_id"] and told["before"] == now["before"] \
+				and Units.within(Vector2i(int(told["x_m"]), int(told["y_m"])), Vector2i(now["x_m"], now["y_m"]), reach):
+			return false
+		entry["arrival_told"] = now
+		return true)
+
+
 ## The news bar's line for a regiment that arrived today: its name and where
 ## it now stands. "" for a regiment not the player's realm's — a foreign
 ## column's march is not news. A message.
@@ -177,13 +195,13 @@ static func arrival_headline(repo: DataRepository, state: GameState, code: Strin
 		return Msg.make("news.army.road_blocked", {"regiment": code,
 			"blocker": String(Units.row(repo, blocked, state).get("label", blocked)),
 			"place": Intel.place_label(repo, state, ArmyRoute.position_of(repo, state, reg))})
+	if ArmyAttack.foe_of(state, code) != "":
+		return ""   # its foe may have moved on, and it is sent on in the morning: the attack says itself how it ends
 	var halted_by := String((state.regiments.get(code, {}) as Dictionary).get("halted_by", ""))
 	if halted_by != "":
 		return Msg.make("news.army.halt_short", {"regiment": code,
 			"blocker": String(Units.row(repo, halted_by, state).get("label", halted_by)),
 			"place": Intel.place_label(repo, state, ArmyRoute.position_of(repo, state, reg))})
-	if ArmyAttack.foe_of(state, code) != "":
-		return ""   # its foe may have moved on: the attack says itself how it ends
 	return Msg.make("news.army.arrived", {"regiment": code,
 		"place": Intel.place_label(repo, state, ArmyRoute.position_of(repo, state, reg))})
 
@@ -333,11 +351,8 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 					var halted_by := String(saved.get("halted_by", ""))
 					if BattleSystem.battle_of(state, code).is_empty() and halted_by != "" and not MarchClearance.enemies(blockers, code, halted_by):
 						# The halt made the halt point its destination (halt_before): round that, the column stays
-						# where it is. One going home takes a slot round the home it was bound for, or its host
-						# would queue behind its first columns back, the last of them on the crown's land.
-						var aim := Vector2i(int(saved["dest_x_m"]), int(saved["dest_y_m"]))
-						if BattleRetreat.homeward(state, code):
-							aim = Vector2i(int(saved["halt_aim_m"][0]), int(saved["halt_aim_m"][1]))
+						# where it is. It takes a slot round the point it was bound for.
+						var aim := Vector2i(int(saved["halt_aim_m"][0]), int(saved["halt_aim_m"][1]))
 						spread_foe(repo, state, code, saved, aim, blockers)
 					if command_changed:
 						current["x_m"] = int(saved["x_m"])
