@@ -369,7 +369,7 @@ func _on_free_text_submitted(text: String) -> void:
 			# visible as such.
 			if res.has("reply"):
 				var said := CourtWords.reply(session.kernel.data, session.kernel.state, res["reply"])
-				_log(String(said["speaker"]), String(said["text"]))
+				_log(String(said["speaker"]), Words.text(session.kernel.data, session.kernel.state, said["text"]))
 			for line in res.get("ledger", []):
 				_log("Ledger", Words.text(session.kernel.data, session.kernel.state, line)))
 

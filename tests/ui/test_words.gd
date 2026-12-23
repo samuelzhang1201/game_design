@@ -297,6 +297,21 @@ const CODE_PARAMS := {
 	"ui.war.deploy.supplied_from|town": "the supply town's code",
 	"ui.news.build_milestone|building": "the work's building code",
 	"ui.news.build_milestone|manor": "the manor's cell",
+	"ui.map.army.awaits_orders|regiment": "the regiment's code: the news bar words the line again",
+	"ui.map.army.click_next|regiment": "the regiment's code: the news bar words the line again",
+	"ui.map.army.click_town_to_supply|regiment": "the regiment's code: the news bar words the line again",
+	"ui.map.army.courier_will_ride|regiment": "the regiment's code: the news bar words the line again",
+	"ui.map.army.draft_struck|regiment": "the regiment's code: the news bar words the line again",
+	"ui.map.army.halt_pencilled|regiment": "the regiment's code: the news bar words the line again",
+	"ui.map.army.march_pencilled|regiment": "the regiment's code: the news bar words the line again",
+	"ui.map.army.refused_one|regiment": "the regiment's code: the news bar words the line again",
+	"ui.map.army.waypoints_left_out|regiment": "the regiment's code: the news bar words the line again",
+	"ui.map.army.will_set_out|regiment": "the regiment's code: the news bar words the line again",
+	"ui.news.built|building": "the work's building code",
+	"ui.news.built|manor": "the manor's cell",
+	"ui.news.stands_idle|building": "the idle building's code",
+	"ui.news.stands_idle|manor": "the manor's cell",
+	"ui.shell.waits|character": "the presenter's id",
 	"ui.battle.parley.duel_won|character": "the person's id, the duel's winner",
 	"ui.battle.parley.effect_morale|regiment": "the unit's code, a duel effect's `who`",
 	"ui.battle.parley.effect_opinion|character": "the person's id, a duel effect's `who`",
@@ -605,7 +620,7 @@ func test_campaign_messages_word_their_detail() -> void:
 		"Cannot restore the army's personnel: No saved realm found.")
 	assert_eq(CampaignMessages.text(repo, null, Kernel.Result.CAMPAIGN_INVALID, "a raw reason"),
 		"This reign cannot begin: a raw reason")
-	assert_eq(CampaignMessages.day_stopped(repo, null, Msg.make("campaign.invalid_organization")),
+	assert_eq(Words.text(repo, null, CampaignMessages.day_stopped(Msg.make("campaign.invalid_organization"))),
 		"The day's resolution stopped: invalid organization")
 
 

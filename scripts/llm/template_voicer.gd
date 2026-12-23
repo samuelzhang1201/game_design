@@ -16,12 +16,20 @@ static func _speaker_for_seat(seat: String, state: GameState) -> Dictionary:
 		return {"name": c.display_name, "traits": c.traits}
 	return {"name": Words.say(null, null, "ui.speaker.clerk"), "traits": []}
 
-## A template line for `key` in the current language (data/council/templates.csv,
-## mirrored into the translation table: Words.data_line): a row tinted by one of
-## the speaker's traits when there is one, else a generic row, picked by the
-## tick; its {…} filled from the realm names and `vars`.
+## A template line for `key` in the current language, its {…} filled from the
+## realm names and `vars`: `line`, in words.
 static func line_for(data: DataRepository, key: String, speaker_traits: Array,
 		tick: int, vars: Dictionary = {}) -> String:
+	return Words.text(data, null, line(data, key, speaker_traits, tick, vars))
+
+
+## A template line for `key` (data/council/templates.csv, mirrored into the
+## translation table) as a message with `vars` for its params, so the stage words it
+## again in another language: a row tinted by one of the speaker's traits when
+## there is one, else a generic row, picked by the tick. Words as they stand for a
+## row with no line in the table (a fixture's) and for a missing template.
+static func line(data: DataRepository, key: String, speaker_traits: Array,
+		tick: int, vars: Dictionary = {}) -> Variant:
 	var generic: Array = []
 	var tinted: Array = []
 	for row: Dictionary in data.templates:
@@ -34,12 +42,13 @@ static func line_for(data: DataRepository, key: String, speaker_traits: Array,
 	var pool := tinted if not tinted.is_empty() else generic
 	if pool.is_empty():
 		return "[missing template: %s]" % key
-	# Realm labels ride along with {season}/{year} so a template can name a
-	# kingdom as {raider_realm} rather than spelling this map's name. Caller
-	# vars win, so a beat can still override one.
-	var all_vars := data.realm_vars()
-	all_vars.merge(vars, true)
-	return Words.data_line(data, pool[tick % pool.size()], "text").format(all_vars)
+	# A template names a kingdom as {raider_realm} rather than spelling this
+	# map's name (Words.text fills the slots). Caller vars win, so a beat can
+	# still override one.
+	var said: Variant = DataRepository.authored(pool[tick % pool.size()], "text")
+	if said is String:
+		return String(said).format(Words.args(data, null, vars)).format(data.realm_vars())
+	return Msg.make(String(said["key"]), vars)
 
 static func _line(data: DataRepository, key: String, speaker_traits: Array,
 		tick: int, vars: Dictionary) -> String:

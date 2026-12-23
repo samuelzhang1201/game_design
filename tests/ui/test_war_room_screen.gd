@@ -95,7 +95,7 @@ func test_opening_the_room_withdraws_an_aim_armed_on_the_map() -> void:
 	var map_orders := r.current_screen.find_child("ArmyOrders", true, false) as ArmyOrderMenu
 	var code := String(WarRoom.pieces(session.kernel.data, session.kernel.state)[0]["code"])
 	session.clock.set_speed(0)
-	assert_eq(map_orders.aim_for(code), "", "the aim is armed on a paused clock")
+	assert_eq(map_orders.aim_for(code), Msg.ok(), "the aim is armed on a paused clock")
 	assert_eq(map_orders.aiming(), code)
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
@@ -262,7 +262,7 @@ func test_turning_to_the_board_gives_an_armed_march_up() -> void:
 	var view := screen.view()
 	var code := ""
 	for p: Dictionary in WarRoom.on_sheet(session.kernel.data, session.kernel.state, view.sheet_index(), screen.drawn()):
-		if screen.orders().aim_for(String(p["code"])) == "":
+		if Msg.is_ok(screen.orders().aim_for(String(p["code"]))):
 			code = String(p["code"])
 			break
 	assert_ne(code, "", "a land regiment's march is armed")
