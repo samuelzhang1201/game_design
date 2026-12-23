@@ -192,6 +192,11 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 					else:
 						results.append({"kind": "world", "path": h["path"], "delta": h["delta"],
 							"reason": h["reason"]})
+			"king_rides":
+				# king_rides — the king sets out for his army (KingSystem.ride_to_army)
+				var ride: Variant = KingSystem.ride_to_army(data, state)
+				if not Msg.is_blank(ride):
+					results.append({"kind": "king_rides", "reason": ride})
 			"clear_flag":
 				# clear_flag:<name> — a standing fact has stopped being true
 				# (a prisoner let out of the cells).

@@ -91,13 +91,31 @@ func test_the_chapter_is_all_there() -> void:
 		assert_eq(String(row["trigger"]), "never",
 			id + " must be chained, never sampled by the random roll")
 		assert_eq(String(row["once"]), "1", id + " fires at most once")
-		assert_between(_choices_of(id).size(), 1, 4, id + " choice count")
+		assert_gt(_choices_of(id).size(), 0, id + " can be answered")
+		assert_lte(__most_offered(id), 4, id + " choices offered at once")
 	var ids := _all_ids()
 	for c in data.chapter_event_choices:
 		assert_has(ids, String(c["event_id"]), "%s belongs to a chapter beat" % c["choice_id"])
 	for id: String in ids:
 		assert_true(id.begins_with("c0_") or id.begins_with("war_"),
 			id + " is neither a chain beat nor a war beat")
+
+## The most answers `id` offers at once: over every way its answers' own conditions
+## can stand, a clause and its negation never together.
+func __most_offered(id: String) -> int:
+	var conditions: Array = _choices_of(id).map(func(c: Dictionary) -> String: return String(c["requires"]))
+	var clauses: Array[String] = []
+	for condition: String in conditions:
+		for clause: String in condition.split("&", false):
+			if clause.trim_prefix("!") not in clauses:
+				clauses.append(clause.trim_prefix("!"))
+	var most := 0
+	for world in 1 << clauses.size():
+		most = maxi(most, conditions.filter(func(condition: String) -> bool:
+			return Array(condition.split("&", false)).all(func(clause: String) -> bool:
+				var holds := bool(world >> clauses.find(clause.trim_prefix("!")) & 1)
+				return holds != clause.begins_with("!"))).size())
+	return most
 
 ## The prologue is free of the model (PRD §8, invariant 9): every beat is
 ## authored prose shown verbatim.
@@ -158,7 +176,7 @@ func test_effect_ops_are_known_and_of_the_right_arity() -> void:
 	var arity := {"metric": 3, "gold": 3, "opinion": 4, "schedule": 3, "flag": 2,
 		"promise": 4, "world": 4, "rel": 5, "attribute": 5, "branch": 2, "leave_court": 3, "clear_flag": 2, "hazard": 2,
 		"manor_work": 2, "show_manor": 2, "harvest_works": 2, "decree": 3, "learn": 4,
-		"return_court": 3, "die": 3}
+		"return_court": 3, "die": 3, "king_rides": 1}
 	for c in data.chapter_event_choices:
 		for raw in String(c["effects"]).split(";", false):
 			var op := raw.strip_edges()
@@ -330,7 +348,9 @@ func test_hush_money_cannot_buy_the_bond() -> void:
 const PENDING_INSTALL: Array[String] = ["c0_20j", "c0_20jn", "c0_20c", "c0_20cn", "c0_20i", "c0_20in",
 	"c0_20w", "c0_20wn", "c0_20k", "c0_20kc", "c0_21", "c0_21s", "c0_22",
 	"c0_25", "c0_25g", "c0_25l", "c0_25m", "c0_25u", "c0_26", "c0_26h", "c0_30", "c0_31", "c0_31n",
-	"c0_31t", "c0_31tn", "c0_31s", "c0_31sn", "c0_31f", "c0_31g", "c0_31c", "c0_31q"]
+	"c0_31t", "c0_31tn", "c0_31s", "c0_31sn", "c0_31f", "c0_31g", "c0_31c", "c0_31q",
+	"war_03w", "war_03h", "war_03r", "war_03ws", "war_03hs", "war_03rs",
+	"war_04l", "war_04s", "war_04b", "war_04p", "war_04tk", "war_04tn", "war_04tm", "war_04t", "war_04q", "war_05"]
 
 ## Every beat has an illustration planned, and every plan points at a real
 ## entry of the art prompt library; the render itself is installed, or the

@@ -274,12 +274,15 @@ func test_loss_event_is_scheduled_and_text_names_no_realm() -> void:
 
 
 ## No dead war beat: every war_* row of the chapter table is one DefeatSystem
-## schedules or a variant the foray's branch picks (WarBeats), and every beat
+## schedules or a variant a branch of WarBeats picks, and every beat
 ## they schedule is a war_* row there.
 func test_every_war_beat_is_one_the_engine_schedules() -> void:
 	var war: Array = []
-	var scheduled: Array = DefeatSystem.BEATS + repo.chapter_branches[WarBeats.FORAY_BRANCH].map(
-		func(rule: Dictionary) -> String: return String(rule["event_id"]))
+	var scheduled: Array = DefeatSystem.BEATS.duplicate()
+	for branch: String in WarBeats.BRANCHES:
+		for rule: Dictionary in repo.chapter_branches[branch]:
+			if String(rule["event_id"]) != "":
+				scheduled.append(String(rule["event_id"]))
 	for row: Dictionary in repo.chapter_events:
 		var id := String(row["event_id"])
 		if id.begins_with(DefeatSystem.BEAT_PREFIX):
