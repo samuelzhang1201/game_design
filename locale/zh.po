@@ -10884,6 +10884,9 @@ msgstr "{raider_realm}的人马已在{place}附近越过边境。"
 msgid "letter.battle.host_news_deploying"
 msgstr "{raider_realm}的先头纵队已抵达{place}；大军仍在城前展开。"
 
+msgid "letter.battle.host_news_moves_on"
+msgstr "{raider_realm}的大军在{place}留下守军，又开拔了。"
+
 msgid "letter.battle.host_news_raid"
 msgstr "{raider_realm}的人马在{place}一带四处流窜，见什么烧什么，见什么抢什么。"
 

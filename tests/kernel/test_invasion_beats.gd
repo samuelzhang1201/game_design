@@ -189,6 +189,52 @@ func test_a_town_still_held_is_the_border_lost() -> void:
 	assert_eq(_beat(), "war_04l")
 
 
+## A town the main host took, left to a garrison (EnemyGarrison), and the host gone home from
+## its next one, `also` ("": it took none): the garrison's code.
+func _left_to_a_garrison(town: String, also := "") -> String:
+	repo.balance["ai_target_reach_km"] = 1000.0
+	__taken(town, s.absolute_day() - int(repo.ai_doctrines[EnemyAi.ROLE_MAIN]["hold_days"]))
+	s.ai_hosts[main].merge({"mode": EnemyAi.MODE_HOLD, "target_kind": EnemyAi.KIND_TOWN, "target_id": town}, true)
+	for c: String in EnemyAi.regiments_of(s, main):
+		Play.place(repo, s, c, Play.town_m(repo, town), ArmySystem.ORDER_GARRISON)
+	EnemyAi.think_day(repo, s)
+	var garrison: String = s.occupations[town]["host"]
+	assert_ne(garrison, main, "the town is left to a garrison")
+	if also != "":
+		__taken(also, s.absolute_day())
+	_all_home()
+	return garrison
+
+
+func __taken(town: String, day: int) -> void:
+	s.town_losses.append({"town": town, "host": main, "day": day})
+	s.occupations[town] = {"town": town, "host": main, "occupier": repo.resolve_realm("raider_realm"), "day": day, "cells": {}}
+
+
+## The council does not hear that the war is over while a garrison sits in a town of the crown's.
+func test_a_town_left_to_a_garrison_is_the_border_lost() -> void:
+	_crossed()
+	_left_to_a_garrison(String(TownStores.realm_towns(repo, s)[0]))
+	assert_eq(_beat(), "", "the host is home, its garrison is not")
+	_at_day(_appear(reserve) + int(repo.bal("war_aftermath_days")))
+	assert_eq(_beat(), "war_04l")
+
+
+func test_a_garrisons_town_won_back_is_the_border_burned_once_no_other_is_held() -> void:
+	for held_still: bool in [true, false]:
+		before_each()
+		_crossed()
+		var towns := TownStores.realm_towns(repo, s)
+		var garrison := _left_to_a_garrison(String(towns[0]), String(towns[1]))
+		s.occupations.erase(towns[0])
+		s.ai_hosts[garrison]["mode"] = EnemyAi.MODE_RETREAT
+		for c: String in EnemyAi.regiments_of(s, garrison):
+			Play.place(repo, s, c, EnemyAi.home_m(repo, garrison), ArmySystem.ORDER_STANDBY)
+		if not held_still:
+			s.occupations.erase(towns[1])
+		assert_eq(_beat(), "war_04l" if held_still else "war_04b", "the second town held: %s" % held_still)
+
+
 func test_a_town_that_fell_and_came_back_is_the_border_burned() -> void:
 	_crossed()
 	s.town_losses.append({"town": String(TownStores.realm_towns(repo, s)[0]), "host": main, "day": s.absolute_day()})

@@ -179,7 +179,7 @@ Eleven beats, four state-triggered: about 9–11 in a given playthrough.
 
 ### 4.1 The second wave
 
-The main host and the reserve cross on days 595 and 598 *(tune)*, at the end of month 20, with a border rumour of their own a week before. The date is set by the council: in trial runs with no orders a town falls nine days after the crossing, so the hosts cross just before a council sits and C0-28 opens on the news, not after the loss. They fight by the ordinary rules of `GAME_RULES.md`: they besiege towns, raid manors, hold what they take and go home when beaten or starved. Nothing in the story moves them.
+The main host and the reserve cross on days 595 and 598 *(tune)*, at the end of month 20, with a border rumour of their own a week before. The date is set by the council: in trial runs with no orders a town falls nine days after the crossing, so the hosts cross just before a council sits and C0-28 opens on the news, not after the loss. They fight by the ordinary rules of `GAME_RULES.md`: they besiege towns, raid manors, hold what they take, go on from it after `hold_days` and go home when beaten or starved. Nothing in the story moves them. The main host's `hold_days` is 60 *(tune)*. Left alone it goes on from its first town on day 665, once C0-29's time is up (day 660), has taken two more by month 25 and is beaten off and on its way home in month 28, before the revolt can come (m33). A king who summons the houses wins the first town back before the host moves.
 
 C0-29 reads what happened since they crossed (`war_br_after`). The first row that holds wins, and every answer leaves the row's flag:
 
@@ -191,7 +191,7 @@ C0-29 reads what happened since they crossed (`war_br_after`). The first row tha
 | **They never came on** | `spears_never_came` | the hosts went home with no battle, no siege and no raid (W-04Q) | The hardest outcome and the quietest. The Steward has the cost of it |
 
 - **The time is up** `war_aftermath_days` after the last host crossed (62, *tune*: the last day of month 22), so that C0-29 opens in month 23 whatever the war is doing. In trial runs with no orders the main host takes a town on day 604 and holds it, so a king who does nothing hears *the border lost*.
-- **Every outcome is survivable.** A town still held when C0-29 plays stays held, and can be retaken in Act III; the arc is resolved as *lost*, and the chapter's close says so (whether Act III can carry that beside a revolt is #710).
+- **Every outcome is survivable.** A town still held when C0-29 plays stays held, and can be retaken in Act III; the arc is resolved as *lost*, and the chapter's close says so (§5.3).
 - **Readiness is what the player does on the map**: recruiting, garrisons, works, supply, laws. No order exists only to raise readiness (PRD RD-2).
 - **The reserve is the north's silver.** Where the king closed the river road (`c0_smuggling_cut`) the reserve host does not come. This is how twist 1 makes the second wave weaker, and C0-28 says it: one column short of the muster Quill counted. Tribute paid to {raider_realm} in full for the three months before the reserve's day keeps it home too (`ECONOMY_SYSTEM.md` §7); where the road is already closed, the tribute order says it buys nothing more.
 - The second wave is over, or C0-29 has played, before Malvern dies. If the faction has reached obstruction, Tomas's lords are slow to answer, but their revolt cannot come before Act III.
@@ -217,6 +217,13 @@ C0-29 reads what happened since they crossed (`war_br_after`). The first row tha
 - **From month 33, forced escalation**: a faction standing at obstruction or conspiracy makes its move — C0-34 is forced, so the chapter ends on its climax rather than trailing off.
 - **At month 36, anything unresolved resolves**: a faction at petition or below → arc 1 *marginalized*; arc 2 by its metrics at that moment → *fed* if over its lines, else *suppressed* (written as a crowd quiet because it has to be).
 - **Fairness**: deposition can only come in Act III, and only after the player has seen the petition and the obstruction. The conspiracy can be missed only by a king whose Spymaster's seat is empty or whose Spymaster misses it, without the war chest kept as evidence — the price of that seat (PRD FS-2, COUNCIL_SYSTEM.md §Factions). Nora's defection (twist 3) adds to the faction's power but never by itself deposes the king.
+
+### 5.3 A lost town beside the revolt
+
+A town still held in Act III changes nothing about C0-34: it is forced from month 33 all the same, no terms are offered for the town, and the revolt does not count it. The town is a wound and not a second front, because a garrison never sets out from its town, and in trial runs the hosts have made their last attack by month 28.
+
+- **What the king has.** In trial runs a king who gives no order until month 28 and then fights stands at month 33 with one town still lost, held by 500 to 1,000 men, about 6,000 men of his own, 12,000 to 15,000 of the houses' and 20,000 to 28,000 gold. In none of the runs did he win the last town back, so C0-40 must be able to close on a town that stays lost.
+- **To judge when C0-34 is built**: play this king again. How many of the houses' men go over decides it, and that number does not exist yet. If it is too much, the first thing to try is that the lost town counts against Tomas as well as the king.
 
 ## 6. The cast across the chapter
 

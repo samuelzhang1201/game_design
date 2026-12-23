@@ -336,7 +336,8 @@ static func think(repo: DataRepository, state: GameState, host_code: String) -> 
 
 
 ## Every host's decision of the day: the hosts with targets of their own in
-## code order, then the reserves, so a reserve follows today's main target.
+## code order, one that holds a town deciding whether to go on from it
+## (EnemyGarrison.move_on), then the reserves, so a reserve follows today's main target.
 ## Returns the decisions' events.
 static func think_day(repo: DataRepository, state: GameState) -> Array:
 	var events: Array = []
@@ -344,6 +345,8 @@ static func think_day(repo: DataRepository, state: GameState) -> Array:
 	for h: String in host_codes(state):
 		if role_of(repo, h) == ROLE_RESERVE:
 			reserves.append(h)
+		elif String(state.ai_hosts[h]["mode"]) == MODE_HOLD:
+			EnemyGarrison.move_on(repo, state, h, events)
 		else:
 			events.append_array(think(repo, state, h))
 	for h: String in reserves:
@@ -542,10 +545,11 @@ static func garrison_of(repo: DataRepository, state: GameState, town: String) ->
 
 ## --- inside ------------------------------------------------------------------------
 
-## The host's row of repo.raid_hosts, {} for none.
+## The host's row of repo.raid_hosts, a garrison's its parent's (EnemyGarrison), {} for none.
 static func row_of(repo: DataRepository, host_code: String) -> Dictionary:
+	var parent := EnemyGarrison.parent_of(host_code)
 	for row: Dictionary in repo.raid_hosts:
-		if String(row["host_code"]) == host_code:
+		if String(row["host_code"]) == parent:
 			return row
 	return {}
 

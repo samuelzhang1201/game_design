@@ -11131,6 +11131,9 @@ msgstr "{raider_realm}'s men have crossed the border near {place}."
 msgid "letter.battle.host_news_deploying"
 msgstr "{raider_realm}'s leading columns have reached {place}; the host is still deploying before the town."
 
+msgid "letter.battle.host_news_moves_on"
+msgstr "{raider_realm}'s host has left a garrison in {place} and is on the march again."
+
 msgid "letter.battle.host_news_raid"
 msgstr "{raider_realm}'s men are loose about {place}, burning and taking what they find."
 
