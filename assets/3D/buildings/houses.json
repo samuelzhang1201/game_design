@@ -188,6 +188,20 @@
   "source": "tools/map3d/build_town_houses.py",
   "tris": 2310
  },
+ "keep_round": {
+  "footing_m": 18.0,
+  "footprint_m": 31.46,
+  "height_m": 64.0,
+  "source": "tools/map3d/castle",
+  "tris": 19934
+ },
+ "keep_square": {
+  "footing_m": 18.0,
+  "footprint_m": 29.3,
+  "height_m": 72.0,
+  "source": "tools/map3d/castle",
+  "tris": 21764
+ },
  "longhouse": {
   "footing_m": 27.044,
   "footprint_m": 30.0,
