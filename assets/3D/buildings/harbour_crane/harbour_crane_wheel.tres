@@ -19,3 +19,7 @@ shader_parameter/use_normal = true
 shader_parameter/normal_depth = 1.0
 shader_parameter/roughness = 0.8
 shader_parameter/lamp_share = 0.0
+shader_parameter/turn_deg_s = 14.0
+shader_parameter/turn_back_s = 40.0
+shader_parameter/turn_axle = Vector3(0, 7.6, -4.7)
+shader_parameter/turn_axis = Vector3(1, 0, 0)
