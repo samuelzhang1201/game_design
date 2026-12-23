@@ -67,8 +67,10 @@ func screen_rects() -> Dictionary:
 	return _rects
 
 
+## Nothing is placed while the map is out of the tree (a loaded map handed to a new screen is sized
+## as it enters, before its camera has): activate() places the camera again.
 func refresh() -> void:
-	if ctx == null or cam.camera == null:
+	if ctx == null or cam.camera == null or not cam.camera.is_inside_tree():
 		return
 	_rects = {}
 	var live: Dictionary = {}
