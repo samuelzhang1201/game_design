@@ -167,7 +167,46 @@ static func decision(repo: DataRepository, state: GameState, pending: Dictionary
 		out["options"] = BattleEvents.choices_for(repo, state, record)
 	elif out["kind"] == BattleParley.KIND:
 		__parley_view(repo, state, pending, out)
+	elif out["kind"] == BattleTacticChoice.KIND:
+		__tactics_view(repo, state, out)
 	return out
+
+
+## The choice of tactics for the king: each of his units that has one, with what its commander
+## would do (`pick`) and every tactic of its arm: why it cannot be taken, what it is worth, and
+## which tactics it beats and loses to. `place_pack`: half way from the field to his line, where a
+## camera sees both and his nearer. `hint`: his commander's word on one unit of the foe, {} for
+## none. What the foe has truly chosen is told nowhere here.
+static func __tactics_view(repo: DataRepository, state: GameState, out: Dictionary) -> void:
+	var battle := BattleSystem.battle_by_id(state, int(out["battle_id"]))
+	var mine := BattleTacticChoice.crown_units(repo, state, battle)
+	var line := Vector2.ZERO
+	for code: String in mine:
+		line += Vector2(Units.at_m(repo, state, code)) / mine.size()
+	out["place_pack"] = ArmyRoute.metres_to_pack(repo, Vector2i((line + Vector2(int(battle["place_x_m"]), int(battle["place_y_m"]))) / 2.0))
+	out["units"] = []
+	for code: String in mine:
+		var options := BattleTacticChoice.options(repo, state, battle, code)
+		for option: Dictionary in options:
+			var row: Dictionary = repo.battle_tactics[option["tactic"]]
+			for key: String in ["stance", "attack_permille", "defence_permille", "flanked_permille"]:
+				option[key] = row[key]
+			option.merge(BattleTactics.edges(repo, option["tactic"]))
+		var cell := BattleLines.cell_of(battle, code)
+		out["units"].append({"code": code, "label": String(Units.row(repo, code, state).get("label", code)),
+			"arm": BattleTacticUse.arm_of(repo, state, code), "line": int(cell.get("line", -1)), "file": int(cell.get("file", 0)),
+			"pick": BattleTacticChoice.pick(repo, state, battle, code), "options": options})
+	out["hint"] = hint_view(repo, state, battle.get("hint", {}))
+
+
+## The word of the crown's commander on the foe's tactic, for the panel and the report: his name,
+## the arm he speaks of, the tactic he names and how sure he sounds (0 to 2).
+static func hint_view(repo: DataRepository, state: GameState, hint: Dictionary) -> Dictionary:
+	if hint.is_empty():
+		return {}
+	var man := man_view(repo, state, String(hint["by"]))
+	return {"name": man.get("name", ""), "portrait_id": man.get("portrait_id", ""), "tactic": String(hint["tactic"]),
+		"arm": String(repo.battle_tactics[hint["tactic"]]["arm"]), "sure": int(hint["sure"])}
 
 
 ## The parley's choice for the king: where the lines stand, the enemy's champion when he
@@ -229,6 +268,8 @@ static func order_options(repo: DataRepository, state: GameState, battle: Dictio
 	var out: Array = []
 	var actions := ActionSystem.new(repo)
 	for kind: String in repo.battle_orders:
+		if battle.has("tactics") and kind in ["attack", "hold"] and BattleOrders.kind(battle, side) != "retreat":
+			continue   # each unit's tactic says which; the side's order only turns back a retreat
 		var row: Dictionary = repo.battle_orders[kind]
 		var params := {"regiment": code, "battle_id": int(battle["id"]), "kind": kind,
 			"request_id": "preview:%d:%s" % [int(battle["id"]), kind]}

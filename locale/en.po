@@ -856,6 +856,9 @@ msgstr "The militia breaks up into its town"
 msgid "battle.reason.morale"
 msgstr "The men's morale, and the king's presence if he is near"
 
+msgid "battle.reason.must_attack"
+msgstr "Neither side would come on, so the attackers go forward"
+
 msgid "battle.reason.no_order"
 msgstr "no order"
 
@@ -888,6 +891,9 @@ msgstr "Drawn up and facing the enemy; no fighting yet"
 
 msgid "battle.reason.storming"
 msgstr "storming the {works} of {town} ({items})"
+
+msgid "battle.reason.tactic"
+msgstr "{tactic}, against what it met"
 
 msgid "battle.reason.task_attack_barred"
 msgstr "It holds its ground: the law or the terms agreed forbid an attack"
@@ -955,6 +961,90 @@ msgstr "{title} — {choice}. {reason}"
 
 msgid "battle.stance_next"
 msgstr "{stance_now}, {stance_next} from tomorrow"
+
+msgid "battle.tactic.about.advance"
+msgstr "They press forward in step, and give up some of their guard."
+
+msgid "battle.tactic.about.charge"
+msgstr "A wedge, straight at the front. They need a day to form up again."
+
+msgid "battle.tactic.about.guard_flanks"
+msgstr "The rear ranks turn outward. Horse riding round them meet spears."
+
+msgid "battle.tactic.about.raid_rear"
+msgstr "They ride round an open side and fall on the men behind."
+
+msgid "battle.tactic.about.shoot_at_will"
+msgstr "Spread out, each man shoots when he can."
+
+msgid "battle.tactic.about.strike_flank"
+msgstr "They ride round an open side and strike the flank."
+
+msgid "battle.tactic.about.turtle"
+msgstr "Shield to shield, they are hard to break and strike little. A blow from the side hurts them most."
+
+msgid "battle.tactic.about.volley"
+msgstr "Two long lines loose together. Men coming at them suffer most."
+
+msgid "battle.tactic.foe.advance"
+msgstr "their foot will come straight at us"
+
+msgid "battle.tactic.foe.charge"
+msgstr "their horse will charge us head on"
+
+msgid "battle.tactic.foe.guard_flanks"
+msgstr "their foot will turn men outward to guard their flanks"
+
+msgid "battle.tactic.foe.raid_rear"
+msgstr "their horse will try to ride round behind us"
+
+msgid "battle.tactic.foe.shoot_at_will"
+msgstr "their archers will shoot at will"
+
+msgid "battle.tactic.foe.strike_flank"
+msgstr "their horse will go for our flank"
+
+msgid "battle.tactic.foe.turtle"
+msgstr "their foot will close up behind their shields and wait"
+
+msgid "battle.tactic.foe.volley"
+msgstr "their archers will loose in volleys"
+
+msgid "battle.tactic.name.advance"
+msgstr "Advance"
+
+msgid "battle.tactic.name.charge"
+msgstr "Charge the front"
+
+msgid "battle.tactic.name.guard_flanks"
+msgstr "Guard the flanks"
+
+msgid "battle.tactic.name.raid_rear"
+msgstr "Raid the rear"
+
+msgid "battle.tactic.name.shoot_at_will"
+msgstr "Shoot at will"
+
+msgid "battle.tactic.name.strike_flank"
+msgstr "Strike the flank"
+
+msgid "battle.tactic.name.turtle"
+msgstr "Close up and hold"
+
+msgid "battle.tactic.name.volley"
+msgstr "Volleys"
+
+msgid "battle.tactic.refused.charge_barred"
+msgstr "The law or the terms agreed bar a charge"
+
+msgid "battle.tactic.refused.no_open_side"
+msgstr "The unit they face has men on both sides; there is no way round it"
+
+msgid "battle.tactic.refused.not_yours"
+msgstr "That regiment is not yours to order"
+
+msgid "battle.tactic.refused.other_arm"
+msgstr "That regiment cannot fight that way"
 
 msgid "battle.task.cancel"
 msgstr "Cancel task"
@@ -14160,6 +14250,9 @@ msgstr "The commanding general is no longer available on this battlefield."
 msgid "order.refused.unit_task_general_over_crown"
 msgstr "A general cannot replace a delivered player unit task."
 
+msgid "order.refused.unit_task_leaving"
+msgstr "The unit is already leaving the field."
+
 msgid "order.refused.unit_task_local_commander"
 msgstr "A local commander cannot replace a unit's primary task."
 
@@ -14183,6 +14276,9 @@ msgstr "Pursuit needs an explicit royal task or a received contact plan."
 
 msgid "order.refused.unit_task_routed"
 msgstr "A routed unit cannot resume its battle line."
+
+msgid "order.refused.unit_task_tactic_set"
+msgstr "This regiment fights by its tactic, and that is final. It can still retreat or pursue"
 
 msgid "order.refused.unit_task_target_gone"
 msgstr "The designated enemy can no longer be tasked against."
@@ -14243,6 +14339,9 @@ msgstr "A battle warrant needs a stable request id."
 
 msgid "order.refused.warrant_side_broken"
 msgstr "This side has broken and cannot form its line again."
+
+msgid "order.refused.warrant_tactics_set"
+msgstr "Each regiment already fights by its tactic, and that is final. It can still be told to retreat"
 
 msgid "order.refused.warrant_unknown"
 msgstr "Unknown battle warrant."
@@ -14923,6 +15022,9 @@ msgstr "{Town} tops it up"
 msgid "ui.battle.agreements"
 msgstr "Battlefield agreements\n{agreements}"
 
+msgid "ui.battle.by_tactics"
+msgstr "Each regiment fights by its tactic."
+
 msgid "ui.battle.choice_gold"
 msgstr "{choice} — {gold} gold"
 
@@ -15023,6 +15125,30 @@ msgstr "A courier rides with: {order}."
 
 msgid "ui.battle.strength_unknown"
 msgstr "Strength unknown"
+
+msgid "ui.battle.tactics.hint_0"
+msgstr "{name}: “I may be wrong, but I think {what}.”"
+
+msgid "ui.battle.tactics.hint_1"
+msgstr "{name}: “By the look of them, {what}.”"
+
+msgid "ui.battle.tactics.hint_2"
+msgstr "{name}: “I am sure of it: {what}.”"
+
+msgid "ui.battle.tactics.numbers"
+msgstr "Attack {attack_signed}%, defence {defence_signed}%"
+
+msgid "ui.battle.tactics.pick"
+msgstr "Its commander would choose this"
+
+msgid "ui.battle.tactics.strong"
+msgstr "Beats: {items}"
+
+msgid "ui.battle.tactics.title"
+msgstr "Tactics at {place}"
+
+msgid "ui.battle.tactics.weak"
+msgstr "Loses to: {items}"
 
 msgid "ui.battle.troops"
 msgstr "Troops"
@@ -15777,6 +15903,18 @@ msgstr "We hold the field."
 msgid "ui.report.field_officers"
 msgstr "the field officers"
 
+#. {how} is a tactic of the enemy, as battle.tactic.name
+msgid "ui.report.foe_tactic"
+msgstr "The enemy’s tactic on the field: {how}."
+
+#. {name} is the commander; {how} the enemy tactic he foretold
+msgid "ui.report.hint_right"
+msgstr "{name} read them rightly before the battle: {how}."
+
+#. {name} is the commander; {how} the enemy tactic he foretold
+msgid "ui.report.hint_wrong"
+msgstr "{name} was wrong before the battle: he looked for “{how}”."
+
 #. the battle report panel's own lines (BattleReportPanel; I18N step 22d4)
 msgid "ui.report.item"
 msgstr "{place} — day {day}"
@@ -15843,6 +15981,10 @@ msgstr "Battlefield spoils: {count}."
 
 msgid "ui.report.supplies"
 msgstr "{who} supplies: {before} → {after}."
+
+#. {how} is a tactic, as battle.tactic.name
+msgid "ui.report.tactic"
+msgstr "Tactic: {how}."
 
 msgid "ui.report.the_regiment"
 msgstr "The regiment"
@@ -16169,6 +16311,18 @@ msgstr "The battle"
 
 msgid "ui.scene.panels.battle_report_panel.center.window.body.verdict.text"
 msgstr "We hold the field"
+
+msgid "ui.scene.panels.battle_tactics_panel.window.body.all.allattack.text"
+msgstr "All attack"
+
+msgid "ui.scene.panels.battle_tactics_panel.window.body.all.allhold.text"
+msgstr "All hold"
+
+msgid "ui.scene.panels.battle_tactics_panel.window.body.foot.final.text"
+msgstr "Once the battle begins, no tactic can be changed."
+
+msgid "ui.scene.panels.battle_tactics_panel.window.body.foot.tobattle.text"
+msgstr "To battle"
 
 msgid "ui.scene.panels.character_dossier.audiencelayer.audiencecenter.audiencewindow.audiencecol.audiencebody.portraitside.dossierhead.opinionrow.opinioncaption.text"
 msgstr "Opinion"

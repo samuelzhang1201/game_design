@@ -143,10 +143,14 @@ static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> 
 		var commander: Character = state.characters.get(unit.commander_id) as Character
 		participant["fled"] = __fled(state, battle, String(unit.code))
 		participant["commander"] = commander.display_name if commander != null else Msg.make("battle.report.field_officers")
+		if BattleTacticUse.of(battle, unit.code) != "":
+			participant["tactic"] = BattleTacticUse.of(battle, unit.code)
 		record.participants.append(participant)
 	record.participants.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return String(a.code) < String(b.code) if a.side == b.side else String(a.side) < String(b.side))
 	record["formations"] = battle.get("formations", {}).duplicate(true)
+	if battle.has("hint"):
+		record["hint"] = battle["hint"].duplicate()
 	record["orders"] = []
 	record["equipment"] = []
 	record["supplies"] = []
@@ -209,8 +213,9 @@ static func note(battle: Dictionary, events: Array) -> void:
 		if int(event.get("battle_id", -1)) == int(battle["id"]) and not event in battle.report_events:
 			battle.report_events.append(event.duplicate(true))
 
-## Only this filtered copy may leave kernel truth in a report courier.
-static func for_realm(repo: DataRepository, record: Dictionary, realm: String) -> Dictionary:
+## Only this filtered copy may leave kernel truth in a report courier. `king_there`: `realm`'s king saw
+## the field himself.
+static func for_realm(repo: DataRepository, record: Dictionary, realm: String, king_there := false) -> Dictionary:
 	var out := {}
 	for key: String in ["battle_id", "place", "start_day", "end_day", "duration_days", "rounds", "outcome"]:
 		var value: Variant = record.get(key, {}) if key == "outcome" else record.get(key, "")
@@ -247,6 +252,7 @@ static func for_realm(repo: DataRepository, record: Dictionary, realm: String) -
 			out.events.append({"event_id": row.event_id, "title": StorySource.title_of(repo, String(row.event_id), Msg.make("battle.report.event")), "day": row.get("day", 0), "selected": row.get("selected", ""), "choice": _choice_label(repo, row), "receipt": row.get("receipt", {}).duplicate(true)})
 		elif row.get("kind", "") == "end":
 			out.events.append({"kind": "end", "why": row.get("why", ""), "winner": row.get("winner", "")}.merged(end_words(row)))
+	out.merge(__tactics_seen(record, side, other, king_there))
 	out["prisoners"] = []
 	for row: Dictionary in record.get("prisoners", []):
 		if row.get("holder_code", "") in own_codes or row.get("origin_realm", "") == realm:
@@ -259,6 +265,33 @@ static func for_realm(repo: DataRepository, record: Dictionary, realm: String) -
 	for row: Dictionary in record.get("supplies", []):
 		if row.get("unit_code", "") in own_codes: out.supplies.append(row.duplicate(true))
 	out["family_changes"] = record.get("family_changes", []).duplicate(true)
+	return out
+
+
+## What `side` saw of the foe's tactics, nothing when no round was fought: `foe_tactics`, each once, and
+## the commander's word beside the truth, `hint` `{name, tactic, did}`. A king on the field saw every
+## unit; without him, only those his men met (KnownStrength.met_in_record) are told of.
+static func __tactics_seen(record: Dictionary, side: String, other: String, king_there: bool) -> Dictionary:
+	if int(record.get("rounds", 0)) == 0:
+		return {}
+	var met := KnownStrength.met_in_record(record, other)
+	var used := {}
+	var names := {}
+	for unit: Dictionary in record.get("participants", []):
+		if unit.side == other:
+			if unit.has("tactic") and (king_there or met.has(unit.code)):
+				used[unit.code] = unit.tactic
+		else:
+			names[unit.get("commander_id", "")] = unit.get("commander", "")
+	if used.is_empty():
+		return {}
+	var seen := {}
+	for code: String in used:
+		seen[used[code]] = true
+	var out := {"foe_tactics": seen.keys()}
+	var hint: Dictionary = record.get("hint", {})
+	if used.has(hint.get("unit", "")):
+		out["hint"] = {"name": names.get(hint["by"], Msg.make("battle.report.field_officers")), "tactic": hint["tactic"], "did": used[hint["unit"]]}
 	return out
 
 
