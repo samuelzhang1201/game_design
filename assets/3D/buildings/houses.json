@@ -293,6 +293,13 @@
   "source": "tools/map3d/build_town_houses.py",
   "tris": 2068
  },
+ "shipyard": {
+  "footing_m": 18.0,
+  "footprint_m": 45.1,
+  "height_m": 20.016,
+  "source": "tools/map3d/shipyard",
+  "tris": 6952
+ },
  "town_hall": {
   "footing_m": 18.0,
   "footprint_m": 31.43,
