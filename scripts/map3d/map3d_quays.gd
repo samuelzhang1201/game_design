@@ -19,7 +19,6 @@ const POST_M := 12.0  ## from one mooring post to the next
 const FENDER_M := 6.0
 const WEED := Color(0.42, 0.5, 0.34)
 const TIMBER := Color(0.3, 0.23, 0.17)
-const PAVED := Color(0.86, 0.84, 0.8)
 
 
 class Quay:
@@ -65,7 +64,7 @@ static func arrays(quays: Array, origin: Vector3, dressed: bool) -> Array:
 
 static func __wall(s: Map3DWallMasonry.Surface, quay: Quay, dressed: bool) -> void:
 	var outs := __outs(quay.line)
-	var shades: Array[Color] = [WEED, WEED, Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE, PAVED, Color.WHITE]
+	var shades: Array[Color] = [WEED, WEED, Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE]
 	for i in quay.line.size() - 1:
 		var a := quay.line[i]
 		var b := quay.line[i + 1]

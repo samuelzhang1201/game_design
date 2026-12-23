@@ -47,6 +47,7 @@
 [ext_resource type="Script" path="res://scripts/map3d/map3d_layer_streets.gd" id="52_streets"]
 [ext_resource type="Material" path="res://scenes/map3d/materials/town_street.tres" id="53_street"]
 [ext_resource type="Script" path="res://scripts/map3d/map3d_layer_quays.gd" id="54_quays"]
+[ext_resource type="Material" path="res://scenes/map3d/materials/quay.tres" id="55_quay"]
 
 [sub_resource type="QuadMesh" id="QuadMesh_qhspj"]
 material = ExtResource("24_kme1k")
@@ -126,7 +127,7 @@ earth = ExtResource("53_street")
 
 [node name="Quays" type="Node3D" parent="." unique_id=645220190]
 script = ExtResource("54_quays")
-stone = ExtResource("51_wallashlar")
+stone = ExtResource("55_quay")
 
 [node name="Walls" type="Node3D" parent="." unique_id=645220187]
 script = ExtResource("46_walls")
