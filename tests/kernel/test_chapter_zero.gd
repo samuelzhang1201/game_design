@@ -91,13 +91,31 @@ func test_the_chapter_is_all_there() -> void:
 		assert_eq(String(row["trigger"]), "never",
 			id + " must be chained, never sampled by the random roll")
 		assert_eq(String(row["once"]), "1", id + " fires at most once")
-		assert_between(_choices_of(id).size(), 1, 4, id + " choice count")
+		assert_gt(_choices_of(id).size(), 0, id + " can be answered")
+		assert_lte(__most_offered(id), 4, id + " choices offered at once")
 	var ids := _all_ids()
 	for c in data.chapter_event_choices:
 		assert_has(ids, String(c["event_id"]), "%s belongs to a chapter beat" % c["choice_id"])
 	for id: String in ids:
 		assert_true(id.begins_with("c0_") or id.begins_with("war_"),
 			id + " is neither a chain beat nor a war beat")
+
+## The most answers `id` offers at once: over every way its answers' own conditions
+## can stand, a clause and its negation never together.
+func __most_offered(id: String) -> int:
+	var conditions: Array = _choices_of(id).map(func(c: Dictionary) -> String: return String(c["requires"]))
+	var clauses: Array[String] = []
+	for condition: String in conditions:
+		for clause: String in condition.split("&", false):
+			if clause.trim_prefix("!") not in clauses:
+				clauses.append(clause.trim_prefix("!"))
+	var most := 0
+	for world in 1 << clauses.size():
+		most = maxi(most, conditions.filter(func(condition: String) -> bool:
+			return Array(condition.split("&", false)).all(func(clause: String) -> bool:
+				var holds := bool(world >> clauses.find(clause.trim_prefix("!")) & 1)
+				return holds != clause.begins_with("!"))).size())
+	return most
 
 ## The prologue is free of the model (PRD §8, invariant 9): every beat is
 ## authored prose shown verbatim.
