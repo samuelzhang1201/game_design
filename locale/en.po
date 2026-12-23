@@ -2152,6 +2152,24 @@ msgstr "Nobody stops them. By the end of the month there is a reader in every ma
 msgid "council.template.event_c0_26h_take_readers.any.0.text"
 msgstr "Nineteen people are taken up in a week, in four towns, all of them with their shoes in their hands. The cells were not built for so many. On the next market day the steps are empty, and the whole square stands and looks at them."
 
+msgid "council.template.event_c0_27_ask_her.any.0.text"
+msgstr "I would not sign it, she says at once. She has evidently had the answer ready for some time, and possibly for some years. She folds her family's page in four and puts it into her sleeve, and then she takes off three of her rings and lays them where it was. They will not feed an army, but they will feed it for a week. On the way back across the square she carries the lantern a little higher than she did coming."
+
+msgid "council.template.event_c0_27_guilds.any.0.text"
+msgstr "The weavers lend half of what the Weighhouse would have, in small coin, and count it out in front of you on a trestle in the open market, so that everybody can see who lent it. It takes the whole of a morning. Guildmaster Marden asks for nothing in return. She says that she will think of something. The Queen's page of figures stays where it was, and after a day or two somebody lights a fire with it."
+
+msgid "council.template.event_c0_27_salt.any.0.text"
+msgstr "You sign, and the money is in the chest before breakfast, in bags that have been standing ready tied. By the end of the week a pinch of salt costs what a handful did, and Guildmaster Marden, who has been asked not to mention it, wears a small bag of it round her neck on a ribbon. The Queen thanks you on behalf of her family. She uses exactly those words."
+
+msgid "council.template.event_c0_27w_house.any.0.text"
+msgstr "The money comes over in the morning. It is a very fair sum, and there is a very civil note with it from the head of her family, who has never thought of the crown with anything but affection. The Queen reads the note, and gives it back to you, and goes to change for dinner. She does not say whose, and now you both know that you have not asked."
+
+msgid "council.template.event_c0_27w_husband.any.0.text"
+msgstr "She tears the leaf out of the book, along the stitching, so that it hardly shows. Her family calls in every small debt that it can find by the end of the week, and sends her winter clothes over in a cart. Your brother keeps a chair for her at two more dinners. After that he has the table made shorter."
+
+msgid "council.template.event_c0_27w_secret.any.0.text"
+msgstr "She thinks about it for as long as it takes the lantern to need trimming. Then she writes one more line in the day-book, in the same hand as the others: oats for one horse, until further notice. She asks whether you mean to tell anybody. You say no. That makes two of us, she says, and it is one more than she would have chosen."
+
 msgid "council.template.event_c0_30_bury_it.any.0.text"
 msgstr "You close his eyes, and then the window. The Chaplain asks whether he said anything at the end, and you tell him that he spoke of the crown. It is the truth. You do not sleep that night, or much on the next one."
 
@@ -5769,6 +5787,99 @@ msgstr "an alewife taken up for reading aloud"
 
 msgid "data.chapter_choice.c0_26h.take_readers.label"
 msgstr "Take up everyone who climbs the steps"
+
+msgid "data.chapter_choice.c0_27.ask_her.effects.1"
+msgstr "the Queen's own rings"
+
+msgid "data.chapter_choice.c0_27.ask_her.effects.2"
+msgstr "asked what she would do"
+
+msgid "data.chapter_choice.c0_27.ask_her.effects.3"
+msgstr "the salt kept, and the page put away"
+
+msgid "data.chapter_choice.c0_27.ask_her.effects.4"
+msgstr "the crown went to war in nobody's debt"
+
+msgid "data.chapter_choice.c0_27.ask_her.label"
+msgstr "Ask her what she would do"
+
+msgid "data.chapter_choice.c0_27.guilds.effects.1"
+msgstr "the weavers' chest, opened for the army"
+
+msgid "data.chapter_choice.c0_27.guilds.effects.2"
+msgstr "the crown asked the weavers before the Weighhouse"
+
+msgid "data.chapter_choice.c0_27.guilds.effects.3"
+msgstr "her family's page left on the table"
+
+msgid "data.chapter_choice.c0_27.guilds.effects.4"
+msgstr "the king borrowed in daylight"
+
+msgid "data.chapter_choice.c0_27.guilds.label"
+msgstr "Ask Guildmaster Marden what the weavers would lend"
+
+msgid "data.chapter_choice.c0_27.salt.effects.1"
+msgstr "the Weighhouse's money, against six years of the salt duty"
+
+msgid "data.chapter_choice.c0_27.salt.effects.2"
+msgstr "her family's terms taken as they stood"
+
+msgid "data.chapter_choice.c0_27.salt.effects.3"
+msgstr "the salt sold over her head"
+
+msgid "data.chapter_choice.c0_27.salt.effects.4"
+msgstr "salt is dearer in every market"
+
+msgid "data.chapter_choice.c0_27.salt.effects.5"
+msgstr "a duty of the crown's pledged by lantern light"
+
+msgid "data.chapter_choice.c0_27.salt.label"
+msgstr "Take the money, and let them have the salt"
+
+msgid "data.chapter_choice.c0_27w.house.effects.1"
+msgstr "the Weighhouse's money, and no questions"
+
+msgid "data.chapter_choice.c0_27w.house.effects.2"
+msgstr "the king knew, and took her family's money"
+
+msgid "data.chapter_choice.c0_27w.house.effects.3"
+msgstr "she told him, and he asked what it was worth"
+
+msgid "data.chapter_choice.c0_27w.house.effects.4"
+msgstr "the crown was seen to be bought cheaply"
+
+msgid "data.chapter_choice.c0_27w.house.label"
+msgstr "Let your family lend, and nobody need mention oats"
+
+msgid "data.chapter_choice.c0_27w.husband.effects.1"
+msgstr "she closed the day-book and kept to her husband"
+
+msgid "data.chapter_choice.c0_27w.husband.effects.2"
+msgstr "the Weighhouse called in what it could"
+
+msgid "data.chapter_choice.c0_27w.husband.effects.3"
+msgstr "the king asked her to stay, and not what she had said"
+
+msgid "data.chapter_choice.c0_27w.husband.effects.4"
+msgstr "an empty chair at his table"
+
+msgid "data.chapter_choice.c0_27w.husband.effects.5"
+msgstr "the Queen was seen to cross the square one way"
+
+msgid "data.chapter_choice.c0_27w.husband.label"
+msgstr "Then stay on my side of the square"
+
+msgid "data.chapter_choice.c0_27w.secret.effects.1"
+msgstr "she keeps her chair at his table for the king's sake"
+
+msgid "data.chapter_choice.c0_27w.secret.effects.2"
+msgstr "asked to spy on her own family"
+
+msgid "data.chapter_choice.c0_27w.secret.effects.3"
+msgstr "told that there are things he need not be told"
+
+msgid "data.chapter_choice.c0_27w.secret.label"
+msgstr "Go on dining there, and tell me what is said"
 
 msgid "data.chapter_choice.c0_30.bury_it.effects.2"
 msgstr "he sleeps badly since the old man died"

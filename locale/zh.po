@@ -2020,6 +2020,24 @@ msgstr "没有人拦他们。到了月底，每个集镇上都有了念的人，
 msgid "council.template.event_c0_26h_take_readers.any.0.text"
 msgstr "一个星期之内，四个镇上抓了十九个人，个个手里提着自己的鞋。牢房当初可不是为这么多人造的。到了下一个集日，台阶空着，满广场的人站在那里，望着它。"
 
+msgid "council.template.event_c0_27_ask_her.any.0.text"
+msgstr "我不会签，她立刻说。这个答案她显然已经备了一阵子，说不定备了好些年。她把娘家的那页账折了两折，收进袖子里，又摘下三枚戒指，放在原来放账的地方。这些养不起一支军队，但能养上一个星期。回去穿过广场的时候，她手里的灯比来时提得高了一些。"
+
+msgid "council.template.event_c0_27_guilds.any.0.text"
+msgstr "织工们借出的钱，是 Weighhouse 肯出的一半，全是零钱。他们在集市的露天里支起一张台子，当着你的面一枚一枚点清，好让人人都看见钱是谁借的。整整点了一个上午。Marden 行会长没有要什么回报。她说她会想出来的。王后写的那页账还留在原处，过了一两天，有人拿它引了火。"
+
+msgid "council.template.event_c0_27_salt.any.0.text"
+msgstr "你签了字，早饭之前钱就进了库房，装钱的袋子是早就扎好了口备在那里的。不到一个星期，从前能买一把盐的钱，如今只够买一撮。有人请 Marden 行会长不要提这件事，她就用缎带系了一小袋盐挂在脖子上。王后代表她的娘家向你道谢。她用的就是这几个字。"
+
+msgid "council.template.event_c0_27w_house.any.0.text"
+msgstr "第二天早上钱就送了过来。数目十分公道，还附着一封十分客气的短笺，出自她家的家主之手，说他对王室向来只有爱戴。王后看完短笺，还给了你，然后去换赴宴的衣服。去谁家赴宴，她没有说。你没有问，这一点如今你们两人都清楚。"
+
+msgid "council.template.event_c0_27w_husband.any.0.text"
+msgstr "她沿着装订线把那一页撕了下来，几乎看不出痕迹。不到一个星期，她的娘家把找得到的零碎欠账全都收了回去，又用一辆大车把她过冬的衣服送了过来。你弟弟又为她留了两次座位。后来，他叫人把桌子改短了。"
+
+msgid "council.template.event_c0_27w_secret.any.0.text"
+msgstr "她想了一会儿，直到灯芯该剪了。然后她在日记账上又添了一行，笔迹和别的都一样：马一匹，燕麦照旧，直至另行通知。她问你打算告诉谁。你说谁也不告诉。那就是两个人知道，她说，照她的意思，还多了一个。"
+
 msgid "council.template.event_c0_30_bury_it.any.0.text"
 msgstr "你合上他的眼睛，然后关上窗。神父问他最后有没有说什么，你告诉他，他说起了王室。这是实话。那一夜你没有睡，第二夜也没睡多久。"
 
@@ -5600,6 +5618,99 @@ msgstr "一个酿酒的妇人因为念出声来而被抓"
 
 msgid "data.chapter_choice.c0_26h.take_readers.label"
 msgstr "谁走上那几级台阶，就抓谁"
+
+msgid "data.chapter_choice.c0_27.ask_her.effects.1"
+msgstr "王后自己的戒指"
+
+msgid "data.chapter_choice.c0_27.ask_her.effects.2"
+msgstr "有人问她会怎么做"
+
+msgid "data.chapter_choice.c0_27.ask_her.effects.3"
+msgstr "盐税保住了，那页账也收了起来"
+
+msgid "data.chapter_choice.c0_27.ask_her.effects.4"
+msgstr "王室没有欠谁的债就上了战场"
+
+msgid "data.chapter_choice.c0_27.ask_her.label"
+msgstr "问她，换了是她会怎么做"
+
+msgid "data.chapter_choice.c0_27.guilds.effects.1"
+msgstr "织工们为军队打开了钱柜"
+
+msgid "data.chapter_choice.c0_27.guilds.effects.2"
+msgstr "王室没有找 Weighhouse，而是找了织工"
+
+msgid "data.chapter_choice.c0_27.guilds.effects.3"
+msgstr "把她娘家的那页账留在了桌上"
+
+msgid "data.chapter_choice.c0_27.guilds.effects.4"
+msgstr "国王在光天化日之下借的钱"
+
+msgid "data.chapter_choice.c0_27.guilds.label"
+msgstr "去问 Marden 行会长，织工们肯借多少"
+
+msgid "data.chapter_choice.c0_27.salt.effects.1"
+msgstr "Weighhouse 的钱，以六年盐税作抵"
+
+msgid "data.chapter_choice.c0_27.salt.effects.2"
+msgstr "照原样接受了她娘家的条件"
+
+msgid "data.chapter_choice.c0_27.salt.effects.3"
+msgstr "绕过她把盐税卖了"
+
+msgid "data.chapter_choice.c0_27.salt.effects.4"
+msgstr "各处集市的盐都涨了价"
+
+msgid "data.chapter_choice.c0_27.salt.effects.5"
+msgstr "王室的一项税在灯下押了出去"
+
+msgid "data.chapter_choice.c0_27.salt.label"
+msgstr "收下钱，盐归他们"
+
+msgid "data.chapter_choice.c0_27w.house.effects.1"
+msgstr "Weighhouse 的钱，不问来由"
+
+msgid "data.chapter_choice.c0_27w.house.effects.2"
+msgstr "国王心里明白，还是收了她娘家的钱"
+
+msgid "data.chapter_choice.c0_27w.house.effects.3"
+msgstr "她说了实话，他问的是能值多少钱"
+
+msgid "data.chapter_choice.c0_27w.house.effects.4"
+msgstr "人人都看出王室卖得便宜"
+
+msgid "data.chapter_choice.c0_27w.house.label"
+msgstr "让你娘家出钱，燕麦的事谁也不必再提"
+
+msgid "data.chapter_choice.c0_27w.husband.effects.1"
+msgstr "她合上了账本，留在丈夫这一边"
+
+msgid "data.chapter_choice.c0_27w.husband.effects.2"
+msgstr "Weighhouse 把能收的账都收了回去"
+
+msgid "data.chapter_choice.c0_27w.husband.effects.3"
+msgstr "国王只请她留下，没有追问她说过什么"
+
+msgid "data.chapter_choice.c0_27w.husband.effects.4"
+msgstr "他的饭桌旁空了一把椅子"
+
+msgid "data.chapter_choice.c0_27w.husband.effects.5"
+msgstr "人人都看见王后穿过广场，没有再回去"
+
+msgid "data.chapter_choice.c0_27w.husband.label"
+msgstr "那就留在我这一边"
+
+msgid "data.chapter_choice.c0_27w.secret.effects.1"
+msgstr "她为了国王，才留着他桌旁的那把椅子"
+
+msgid "data.chapter_choice.c0_27w.secret.effects.2"
+msgstr "被要求去探听自己的娘家"
+
+msgid "data.chapter_choice.c0_27w.secret.effects.3"
+msgstr "被告知有些事不必让他知道"
+
+msgid "data.chapter_choice.c0_27w.secret.label"
+msgstr "你照旧去吃饭，把席上的话告诉我"
 
 msgid "data.chapter_choice.c0_30.bury_it.effects.2"
 msgstr "老人死后，他一直睡不好"

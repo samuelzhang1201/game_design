@@ -30,6 +30,7 @@ var told := ""                 # the stage the king has last been told of
 var heard: Dictionary[String, int] = {}   # stage -> the month its beat went before the council
 var over_tick := -1            # the month it ended, -1 while it stands
 var members: Dictionary[String, Member] = {}   # character id -> Member; the leader is one
+var left: Array[String] = []   # who left by the story's word, and is not drawn in again
 ## [{tick, kind, who, delta, reason}]: who joined and left, the king's answers that
 ## moved a member's commitment, the stages, the end. The monthly drift of commitment
 ## is not in it. Saved as "log".
@@ -60,13 +61,14 @@ func clone() -> Faction:
 		m.hidden = members[who].hidden
 		m.joined_tick = members[who].joined_tick
 		f.members[who] = m
+	f.left = left.duplicate()
 	f.history = history.duplicate(true)
 	return f
 
 
 ## A hash of every field, for the kernel's write seal (GameState.fingerprints).
 func fingerprint() -> int:
-	var parts: Array = [stage, stage_tick, told, heard, over_tick, history]
+	var parts: Array = [stage, stage_tick, told, heard, over_tick, left, history]
 	for who: String in members:
 		parts.append_array([who, members[who].commitment, members[who].hidden, members[who].joined_tick])
 	return hash(parts)
@@ -81,7 +83,7 @@ func to_dict() -> Dictionary:
 		brought[at] = heard[at]
 	return {"stage": stage, "stage_tick": GameState.encode_values(stage_tick), "told": told,
 		"heard": GameState.encode_values(brought), "over_tick": GameState.encode_values(over_tick),
-		"members": people, "log": GameState.encode_values(history.duplicate(true))}
+		"members": people, "left": left.duplicate(), "log": GameState.encode_values(history.duplicate(true))}
 
 
 static func from_dict(d: Dictionary) -> Faction:
@@ -95,5 +97,6 @@ static func from_dict(d: Dictionary) -> Faction:
 	f.over_tick = int(GameState.decode_values(d["over_tick"]))
 	for who: String in d["members"]:
 		f.members[who] = Member.from_dict(d["members"][who])
+	f.left.assign(d.get("left", []))   # absent from an earlier save
 	f.history = GameState.decode_values(d["log"])
 	return f
