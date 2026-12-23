@@ -65,11 +65,11 @@ A unit piece is a `Map3DPiece` (`scripts/map3d/map3d_piece.gd`). Its build, a `M
 | `turn` | a stepped turn under way | `Map3DUnitTurn` | |
 | `rally` | its men walking back to their places | `Map3DRally` | |
 | `battle` | a battle block's figures, its shape (`Map3DBlock.Shape`), its clock, its drawn bounds | `Map3DBattleGroups`, with `Map3DFall` | `Map3DBattleGroups.stand_on` |
-| `figure` | a block figure's walk and stand, whether he steps up into a fallen man's place | `Map3DBattleGroups`, with `Map3DFall` | `Map3DBattleGroups.walk_off`, `Map3DBattleGroups.halt` |
+| `figure` | a block figure's walk and stand, whether he steps up into a fallen man's place | `Map3DBattleGroups`, with `Map3DFall` | `Map3DBattleGroups.halt` |
 | `figure` turn and duel cache (`ease`, `pivot`, `posed`; `duels`, `duels_for`) | its stepped turn in place; whether it can duel | `Map3DUnitTurn`; `Map3DDuelDriver` | |
 | `looks` | what its glow, dress and signals were last drawn with | each of `Map3DUnitGlow`, `Map3DUnitDress`, `Map3DBattleSignals`, its own field | |
 
-A figure's walk is a `Map3DPiece.Walk` between two `Stand`s. `Map3DBattleGroups` starts it; the falls hold back the man stepping up by moving its start (`Map3DFall`).
+A figure's walk is a `Map3DPiece.Walk` between two `Stand`s. `Map3DBattleGroups` starts it; the falls hold back the men stepping up by moving its start (`Map3DFall`). In a block on the march nobody is held: they are taken along and stand when it stands.
 
 `tests/map3d/test_map3d_structure.gd` checks the writers above by a source scan; tests build pieces with `tests/map3d/piece_fixture.gd`.
 
