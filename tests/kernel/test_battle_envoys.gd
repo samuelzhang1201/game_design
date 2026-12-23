@@ -90,6 +90,16 @@ func test_no_terms_bring_the_champions_the_same_day_across_a_save() -> void:
 	assert_eq(f.state.battles.size(), 1, "and the battle stands")
 
 
+func test_the_riders_are_shown_to_the_crown_and_to_no_other_realm() -> void:
+	var f := _field(EnemyAi.ROLE_RAIDER)
+	_mind(f, "pay", false)
+	_to_parley(f)
+	var shown := func(realm: String) -> int:
+		return (BattlePresentation.map_snapshot(f.repo, f.state, f.repo.resolve_realm(realm))["envoy_shows"] as Array).size()
+	assert_eq(shown.call("player_realm"), 1, "the king sees them ride out")
+	assert_eq(shown.call("raider_realm"), 0, "and the snapshot of another realm has nothing of it")
+
+
 func test_a_foray_paid_goes_home_loaded_and_the_court_remembers() -> void:
 	var f := _field(EnemyAi.ROLE_RAIDER)
 	_mind(f, "pay", false)
