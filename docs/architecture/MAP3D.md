@@ -58,6 +58,8 @@ The same rule holds inside a part that has grown several jobs.
   - `Map3DDuelFalls` owns the bodies. A body is the figure of the man who fell, taken out of his block (`Map3DFall.step_up`): it lies until its battle is over, is not animated once it lies, and is never saved.
   - Pairing, pace and bout are static: they work on what the driver hands them and keep nothing.
   - What they hand each other is typed. `Map3DDuellist` is one figure in a duel, made afresh each frame. `Map3DDuelPairing.Fight` is two engaged units' front men (the kernel's `BattleEngagement.pairs`), with the men who strike with no foe of their own. `Map3DDuelBout.Pair` lasts as long as two figures fight, with its running `Turn`; a `Blow` is what the sounds hear. `Map3DFall.Body` is a man fallen.
+  - What they are tuned by is typed, read from `balance.csv` once for a repo: `Map3DDuelTune` for the duels and the falls, `Map3DVolleyTune` for the arrow rain. Both hold a `Map3DClipTune`, which says which clip a situation plays and makes a figure's chain of clips (`Map3DClipChain`).
+  - `Map3DVolleys` looses the archers' arrows. A `Map3DArrow` flies, lands, and stands in the ground or in the man it struck, whose bone then carries it (`Map3DArrow.Pin`).
 
 ### A unit piece
 

@@ -12,6 +12,17 @@ extends RefCounted
 
 const SILENT_DB := -80.0
 
+
+## A one-shot of the arrow rain, sounded at a point of the world.
+class PointSound:
+	var kind := ""  ## SHOT a bow, ARROW a landing (GameArt.VOLLEY_SOUNDS)
+	var at := Vector3.ZERO
+
+	func _init(p_kind: String, p_at: Vector3) -> void:
+		kind = p_kind
+		at = p_at
+
+
 ## code -> AudioStreamPlayer3D, a child of that piece's node (freed with it).
 var _players: Dictionary = {}
 var _leaving: Array = []  ## loops of a ground left behind, easing out under the new one
@@ -178,19 +189,17 @@ static func impact_sound_of(kind: String) -> AudioStream:
 	return table.of(kind) as AudioStream if table != null else null
 
 
-## Each frame: the arrow rain's bow shots and landings (Map3DVolleys.sounds,
-## [{kind SHOT|ARROW, at}]) sounded at their world points under `parent`, from
-## GameArt.VOLLEY_SOUNDS at gain_db + map3d_volley_<kind>_db, while fewer than
+## Each frame: the arrow rain's bow shots and landings (Map3DVolleys.sounds)
+## sounded at their world points under `parent`, from GameArt.VOLLEY_SOUNDS at gain_db + map3d_volley_<kind>_db, while fewer than
 ## map3d_volley_sound_voices still ring (a whole volley is a patter, not a wall).
-func play_points(repo: DataRepository, camera: Camera3D, parent: Node3D, events: Array) -> void:
+func play_points(repo: DataRepository, camera: Camera3D, parent: Node3D, events: Array[PointSound]) -> void:
 	_points = _points.filter(func(p: Variant) -> bool: return is_instance_valid(p))
 	var table := GameArt.table(GameArt.VOLLEY_SOUNDS)
-	for e: Dictionary in events:
+	for e in events:
 		if table == null or _points.size() >= int(repo.bal("map3d_volley_sound_voices")):
 			return
-		var kind := String(e.get("kind", ""))
-		var player := _play(repo, camera, parent, table.of(kind) as AudioStream,
-			repo.bal("map3d_volley_%s_db" % kind.to_lower()), "VolleySound", e.get("at"))
+		var player := _play(repo, camera, parent, table.of(e.kind) as AudioStream,
+			repo.bal("map3d_volley_%s_db" % e.kind.to_lower()), "VolleySound", e.at)
 		if player != null:
 			_points.append(player)
 

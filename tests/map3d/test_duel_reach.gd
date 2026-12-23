@@ -10,15 +10,23 @@ const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 const Tip := preload("res://tests/map3d/weapon_tip.gd")
 const ARMS := ["infantry", "axemen", "heavy_infantry", "militia", "archers", "cavalry"]
-const TUNE_DATA := {"steal": 0.15, "double": 0.15, "hit": 0.75, "rest_min": 0.3, "rest_max": 0.9,
-	"chain_lo": 0.1, "chain_hi": 0.2, "open_max": 0.0,
-	"fall_hold": 2.0, "fall_fade": 1.5, "hitstop": 0.12, "near_m": 1000.0, "at_h": 0.6}
-## TUNE_DATA with the game's map3d_animation.csv rows (which clip a step, a halt and a fall play).
-var TUNE: Dictionary = TUNE_DATA.merged({"rows": preload("res://tests/suite_data.gd").repo().map3d_animation})
+var tune := _tune()
 const DT := 0.05
 const LANE := 155.0  ## one battle cell to the next, world metres (BattleCells.pitch_m)
 
 var _body: Dictionary = {}  ## arm -> {height_m, extent, box}: the installed model's rest box, as Map3DBattleGroups measures it
+
+
+static func _tune() -> Map3DDuelTune:
+	var out := Fixture.duel_tune()
+	out.steal = 0.15
+	out.double = 0.15
+	out.hit = 0.75
+	out.rest_min_s = 0.3
+	out.rest_max_s = 0.9
+	out.hitstop_s = 0.12
+	out.impact_at_h = 0.6
+	return out
 
 
 func before_all() -> void:
@@ -219,7 +227,7 @@ func test_drawn_blows_land_in_the_running_fight() -> void:
 		var driver := Map3DDuelDriver.new()
 		var landed := 0
 		for i in 400:
-			driver.run(Fixture.fights(a, b), DT, true, TUNE)
+			driver.run(Fixture.fights(a, b), DT, true, tune)
 			for hit: Map3DDuelBout.Blow in driver.take_impacts():
 				var s := hit.striker
 				var d := hit.struck
