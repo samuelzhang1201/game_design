@@ -871,6 +871,8 @@ func __month_turn(state: GameState, r: TickReport) -> void:
 					c.flags.append("grudge")
 			r.promise_events.append({"character_id": who,
 				"promise_code": String(pr["promise_code"]), "status": "broken"})
+	# After the month's opinions have moved, before the council's matter is chosen.
+	FactionSystem.settle_month(data, state)
 	r.concerns = ConcernScanner.scan(state, data, treasury_income)
 	r.suggestions = suggestions.generate(state, r.concerns)
 	r.event = events.roll(state).duplicate(true)
@@ -975,6 +977,7 @@ func _drift(state: GameState, r: TickReport) -> void:
 		cap += ch.skills["sk_admin"] * capacity_bonus_per_skill
 	else:
 		cap -= data.bal("chancellor_vacancy_penalty")
+	cap += FactionSystem.admin_capacity(data, state)
 	_set_metric(r, m, "admin_capacity", cap, Msg.make("world.month.admin"))
 	# What the crown's finished buildings do each tick: a
 	# chapel's sermons, a hall's order, its walls (the gold and the goods
