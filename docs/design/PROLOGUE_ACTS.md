@@ -179,7 +179,7 @@ Eleven beats, four state-triggered: about 9–11 in a given playthrough.
 
 ### 4.1 The second wave
 
-The main host and the reserve cross on days 595 and 598 *(tune)*, at the end of month 20, with a border rumour of their own a week before. The date is set by the council: in trial runs with no orders a town falls nine days after the crossing, so the hosts cross just before a council sits and C0-28 opens on the news, not after the loss. They fight by the ordinary rules of `GAME_RULES.md`: they besiege towns, raid manors, hold what they take, go on from it after `hold_days` and go home when beaten or starved. Nothing in the story moves them. The main host's `hold_days` is 60 *(tune)*. Left alone it goes on from its first town on day 665, once C0-29's time is up (day 660), has taken two more by month 25 and is beaten off and on its way home in month 28, before the revolt can come (m33). A king who summons the houses wins the first town back before the host moves.
+The main host and the reserve cross on days 595 and 598 *(tune)*, at the end of month 20, with a border rumour of their own a week before. The date is set by the council: in trial runs with no orders a town falls nine days after the crossing, so the hosts cross just before a council sits and C0-28 opens on the news, not after the loss. They fight by the ordinary rules of `GAME_RULES.md`: they besiege towns, raid manors, hold what they take, go on from it after `hold_days` and go home when beaten or starved. Nothing in the story moves them. The main host's `hold_days` is 60 *(tune)*. Left alone it goes on from its first town on day 665, once C0-29's time is up (day 660), has taken two more by month 25, and is beaten before the fourth and on its way home in month 28, before the revolt can come (m33); at 90 days it is still taking towns in month 34. A king who summons the houses wins the first town back before the host moves.
 
 C0-29 reads what happened since they crossed (`war_br_after`). The first row that holds wins, and every answer leaves the row's flag:
 
@@ -222,7 +222,8 @@ C0-29 reads what happened since they crossed (`war_br_after`). The first row tha
 
 A town still held in Act III changes nothing about C0-34: it is forced from month 33 all the same, no terms are offered for the town, and the revolt does not count it. The town is a wound and not a second front, because a garrison never sets out from its town, and in trial runs the hosts have made their last attack by month 28.
 
-- **What the king has.** In trial runs a king who gives no order until month 28 and then fights stands at month 33 with one town still lost, held by 500 to 1,000 men, about 6,000 men of his own, 12,000 to 15,000 of the houses' and 20,000 to 28,000 gold. In none of the runs did he win the last town back, so C0-40 must be able to close on a town that stays lost.
+- **Who gets there.** A king who calls his houses when the host crosses wins the first town back within three weeks and loses no other. Only a king who leaves the war alone reaches Act III with towns lost.
+- **What he has.** In two trial runs a king gave no order until month 28 and then fought for his three lost towns. At month 33 he had won back none in one run and two in the other. The towns still lost held 5,900 and 1,900 of the enemy's men; he had about 6,000 men of his own, 12,000 to 14,000 of the houses' and 23,000 gold. So C0-40 must be able to close on towns that stay lost.
 - **To judge when C0-34 is built**: play this king again. How many of the houses' men go over decides it, and that number does not exist yet. If it is too much, the first thing to try is that the lost town counts against Tomas as well as the king.
 
 ## 6. The cast across the chapter
