@@ -747,8 +747,8 @@ func _ready() -> void:
 	else:
 		session.run(&"start_campaign", [_seed])
 	# the news bar's lines, so a run shows what the player was told
-	session.news_published.connect(func(t: String) -> void:
-		print("news [%s]: %s" % [Words.text(null, null, Calendar.date_of_day(NewsDate.day(session.kernel.state))) if session.kernel.state != null else "", t]))
+	session.news_published.connect(func(said: Dictionary) -> void:
+		print("news [%s]: %s" % [Words.text(null, null, Calendar.date_of_day(NewsDate.day(session.kernel.state))) if session.kernel.state != null else "", Words.text(session.kernel.data, session.kernel.state, said)]))
 	for key: String in _bal:
 		session.kernel.data.balance[key] = _bal[key]
 	if _duel_fate != "":
@@ -1056,13 +1056,14 @@ func _stage_talk(screen: Node) -> void:
 		screen.call("enter_council")
 	if _event != "":
 		var sys := EventSystem.new(session.kernel.data)
-		session.fixture(func(s: GameState) -> void: s.pending_event = {})
-		var ev := sys._fire(_event, session.kernel.state)
+		# the event waits on the table, as its presenter brings it
+		session.fixture(func(s: GameState) -> void:
+			s.pending_event = {}
+			sys._fire(_event, s))
+		var ev := session.kernel.state.pending_event
 		if ev.is_empty():
 			push_error("snapshot_screen: no such event, or every choice gated off: " + _event)
 			return
-		# the event waits on the table, as its presenter brings it
-		session.fixture(func(s: GameState) -> void: s.pending_event = ev.duplicate(true))
 		screen.call("start", [{"kind": "event", "portrait_id": "round_table",
 			"speaker": "council", "event": ev.duplicate(true)}], TickReport.new())
 	elif _speaker != "":
@@ -1099,7 +1100,7 @@ func _minister_beat(id: String) -> Dictionary:
 			% [id, ", ".join(speakers), ", ".join(seats)])
 	var st := session.kernel.state
 	var who := id
-	var texts: Array[String] = []
+	var texts: Array = []
 	var sugs: Array = []
 	if st != null and st.characters.has(id):
 		var pc: Character = st.characters[id]
@@ -1111,11 +1112,11 @@ func _minister_beat(id: String) -> Dictionary:
 			if String(st.council.get(String(sug["seat"]), "")) != id or sugs.size() >= 3:
 				continue
 			sugs.append(sug)
-			texts.append(TemplateVoicer.line_for(session.kernel.data, "pitch_" + String(sug["pitch_key"]),
-				pc.traits, report.tick, {"tradeoff": Words.text(session.kernel.data, st, sug["tradeoff"])}))
+			texts.append(TemplateVoicer.line(session.kernel.data, "pitch_" + String(sug["pitch_key"]),
+				pc.traits, report.tick, {"tradeoff": sug["tradeoff"]}))
 	return {
 		"kind": "minister", "portrait_id": id, "speaker": who,
-		"text": " ".join(texts) if not texts.is_empty() else "Your Grace, the accounts are before you.",
+		"text": texts if not texts.is_empty() else "Your Grace, the accounts are before you.",
 		"suggestions": sugs,
 	}
 
@@ -1498,10 +1499,6 @@ func _print_phases() -> void:
 		if units == null:
 			continue
 		_print_lines(battle, units)
-		for lane: Dictionary in units._duels.scrum_lanes(int(battle["id"])):  # each pairing's zone, world metres
-			var z: Dictionary = lane["zone"]
-			print("  lane %s|%s%s centre=%s pack=%s len=%.1f depth=%.1f men=%d" % [lane["a"], lane["b"], " (turned)" if lane["loose"] else "",
-				(z["centre"] as Vector2).round(), units.ctx.to_pack(z["centre"]), 2.0 * float(z["half_len"]), 2.0 * float(z["half_depth"]), (lane["keys"] as Array).size()])
 
 
 ## Each drawn unit's stands along the battle's axis (world metres from the battle's place, toward
@@ -1537,9 +1534,8 @@ func _print_lines(battle: Dictionary, units: Map3DLayerUnits) -> void:
 			else:
 				near["def"] = maxf(near["def"], hi)
 			var rider := Map3DCommanderRider.of_piece(piece)
-			var back := Map3DDuelScrum.line_back(units.ctx, units.game, battle, code)
-			print("  line %s (%s) stands %.1f..%.1f m along the axis, %.1f m wide; its line %.1f m behind; commander %s" % [code, side, lo, hi, wide,
-				absf(back.dot(axis)), "none" if rider == null else "at %.1f along, %.1f across%s" % [
+			print("  line %s (%s) stands %.1f..%.1f m along the axis, %.1f m wide; commander %s" % [code, side, lo, hi, wide,
+				"none" if rider == null else "at %.1f along, %.1f across%s" % [
 				(Vector2(rider.global_position.x, rider.global_position.z) - place).dot(axis),
 				(Vector2(rider.global_position.x, rider.global_position.z) - place).dot(axis.orthogonal()), " (riding)" if rider.riding() else ""]])
 	if near["att"] != INF and near["def"] != -INF and h > 0.0:

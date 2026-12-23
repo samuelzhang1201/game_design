@@ -1,42 +1,137 @@
 class_name WarBeats
 extends RefCounted
-## The war beat a raiding host leaves behind it (docs/design/PROLOGUE_ACTS.md
-## §3.5): once the host has left the crown's land for good, the chapter branch
-## FORAY_BRANCH (data/story/chapter_branches.csv) reads what it did and puts the
-## beat's variant on the event queue, due at once. A lost town's beat is
-## DefeatSystem's. Once a host. No random number.
+## The war beats the hosts leave behind them, each a branch of
+## data/story/chapter_branches.csv that reads the war as it stands and puts one
+## variant on the event queue, due at once. A lost town's beat is
+## DefeatSystem's. No random number.
+##
+##  FORAY_BRANCH   once a raiding host has left the crown's land for good
+##                 (docs/design/PROLOGUE_ACTS.md §3.5), once a host;
+##  SPEARS_BRANCH  once every host of the invasion (EnemyAi.INVASION) has
+##                 crossed or is kept home, and one has crossed (§4, C0-28);
+##  AFTER_BRANCH   in a later month, once every host that crossed is gone, or
+##                 `war_aftermath_days` after SPEARS_BRANCH if they are not
+##                 (§4.1, C0-29);
+##  CHEST_BRANCH   opened by the answers to AFTER_BRANCH's beats (§6b, twist 1).
 ##
 ## Mind fields (GameState.ai_hosts[h], saved), each absent until it happens:
 ## `field_lost_day` (the last day the host left the crown a battle's field),
-## `beat_day` (the day its beat was scheduled).
+## `field_held_by` (who led the crown's units that kept such a field: the ids of
+## their commanders, and "you" where the king stood by),
+## `came_on_day` (the first day it fought, besieged or raided),
+## `beat_day` (the day its beat was scheduled; the invasion's first is on the
+## first host that crossed), `after_day` (there too, the day of AFTER_BRANCH).
 
 const FORAY_BRANCH := "war_br_foray"
+const SPEARS_BRANCH := "war_br_spears"
+const AFTER_BRANCH := "war_br_after"
+const CHEST_BRANCH := "war_br_chest"
+## Every branch whose beats are the war's.
+const BRANCHES := [FORAY_BRANCH, SPEARS_BRANCH, AFTER_BRANCH, CHEST_BRANCH]
+
+## The modes in which a host has reached what it came for.
+const __AT_WORK := [EnemyAi.MODE_SIEGE, EnemyAi.MODE_RAID, EnemyAi.MODE_HOLD]
 
 
 ## Once a day, after the day's battles (`battle_events`) and raids.
 static func settle_day(repo: DataRepository, state: GameState, battle_events: Array = []) -> void:
-	_note_lost_fields(state, battle_events)
-	for h: String in EnemyAi.host_codes(state):
+	__note_what_they_did(state, battle_events)
+	__note_lost_fields(repo, state, battle_events)
+	for h: String in EnemyAi.hosts_in(repo, state, EnemyAi.ROLE_RAIDER):
 		var mind: Dictionary = state.ai_hosts[h]
-		if EnemyAi.role_of(repo, h) != EnemyAi.ROLE_RAIDER or mind.has("beat_day") or not gone(repo, state, h):
+		if mind.has("beat_day") or not gone(repo, state, h):
 			continue
 		mind["beat_day"] = state.absolute_day()
 		EventEffects.apply("branch:" + FORAY_BRANCH, state, repo)
+	__settle_invasion(repo, state)
+
+
+## The invasion's two beats: the news that it has come, and what it left.
+static func __settle_invasion(repo: DataRepository, state: GameState) -> void:
+	var crossed: Array[String] = []
+	for h: String in EnemyAi.hosts_in(repo, state, EnemyAi.INVASION):
+		var mind: Dictionary = state.ai_hosts[h]
+		if String(mind["mode"]) != EnemyAi.MODE_ASSEMBLE:
+			crossed.append(h)
+		elif not mind.has("kept_home"):
+			return
+	if crossed.is_empty():
+		return
+	var today := state.absolute_day()
+	var first: Dictionary = state.ai_hosts[crossed[0]]
+	if not first.has("beat_day"):
+		first["beat_day"] = today
+		EventEffects.apply("branch:" + SPEARS_BRANCH, state, repo)
+		return
+	# the council hears that they have come before it hears how it ended
+	var told := int(first["beat_day"])
+	if first.has("after_day") or Calendar.absolute_day(state.tick, 1) <= told:
+		return
+	if today >= told + int(repo.bal("war_aftermath_days")) \
+			or crossed.all(func(h: String) -> bool: return gone(repo, state, h)):
+		first["after_day"] = today
+		EventEffects.apply("branch:" + AFTER_BRANCH, state, repo)
+
+
+## Marks the first day a host fought a battle ended today, besieged or raided.
+static func __note_what_they_did(state: GameState, battle_events: Array) -> void:
+	var busy := {}
+	for h: String in state.ai_hosts:
+		if String((state.ai_hosts[h] as Dictionary)["mode"]) in __AT_WORK:
+			busy[h] = true
+	for e: Dictionary in battle_events:
+		if String(e.get("kind", "")) != "end" or int(e.get("rounds", 0)) == 0:
+			continue
+		for side: String in BattleSystem.SIDES:
+			for code: String in e.get(side, []):
+				busy[__host_of(state, code)] = true
+	for h: String in busy:
+		if state.ai_hosts.has(h) and not (state.ai_hosts[h] as Dictionary).has("came_on_day"):
+			state.ai_hosts[h]["came_on_day"] = state.absolute_day()
 
 
 ## Marks every host that lost a battle ended today: a column of it left the
 ## battle, routed or withdrawing, and the other side kept the field (__field_kept_by).
-static func _note_lost_fields(state: GameState, battle_events: Array) -> void:
-	var winners := {}
+static func __note_lost_fields(repo: DataRepository, state: GameState, battle_events: Array) -> void:
+	var ends := {}
 	for e: Dictionary in battle_events:
 		if String(e.get("kind", "")) == "end":
-			winners[int(e["battle_id"])] = __field_kept_by(e)
+			ends[int(e["battle_id"])] = e
 	for e: Dictionary in battle_events:
-		var winner := String(winners.get(int(e.get("battle_id", -1)), ""))
+		var end: Dictionary = ends.get(int(e.get("battle_id", -1)), {})
+		var winner := "" if end.is_empty() else __field_kept_by(end)
 		for l: Dictionary in e.get("left", []):
-			var h := String((state.foes.get(String(l["code"]), {}) as Dictionary).get("host", ""))
-			if winner != "" and String(l.get("side", winner)) != winner and state.ai_hosts.has(h):
-				state.ai_hosts[h]["field_lost_day"] = state.absolute_day()
+			var h := __host_of(state, String(l["code"]))
+			if winner == "" or String(l.get("side", winner)) == winner or not state.ai_hosts.has(h):
+				continue
+			var mind: Dictionary = state.ai_hosts[h]
+			mind["field_lost_day"] = state.absolute_day()
+			var held: Array = mind.get("field_held_by", [])
+			for person: String in __leaders(repo, state, end, winner):
+				if not person in held:
+					held.append(person)
+			mind["field_held_by"] = held
+
+
+## Who led the units of `side` that kept the field of the battle `end` closes:
+## their commanders in code order, and "you" where the king stood by.
+static func __leaders(repo: DataRepository, state: GameState, end: Dictionary, side: String) -> Array[String]:
+	var out: Array[String] = []
+	var left: Array = (end.get("left", []) as Array).map(func(l: Dictionary) -> String: return String(l["code"]))
+	var codes: Array = (end.get(side, []) as Array).duplicate()
+	codes.sort()
+	for code: String in codes:
+		var person := UnitRoster.commander_of(state, code)
+		if not code in left and state.regiments.has(code) and person != "" and not person in out:
+			out.append(person)
+	if KingSystem.attends(repo, state, end):
+		out.append("you")
+	return out
+
+
+## The host the foe's unit `code` marches with, "" for any other unit.
+static func __host_of(state: GameState, code: String) -> String:
+	return String((state.foes.get(code, {}) as Dictionary).get("host", ""))
 
 
 ## The side that kept the field of the battle `end` closes, "" for neither: its winner, or, where the

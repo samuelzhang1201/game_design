@@ -13,7 +13,7 @@ const TREE := ["Viewport", "Viewport/World/WorldSlot", "Viewport/World/CameraRig
 	"Viewport/World/Lines", "Viewport/World/Clouds", "Viewport/World/Clouds/Shadows", "Viewport/World/Markers",
 	"Viewport/World/Houses", "Viewport/World/Couriers",
 	"Display", "Notice", "Hud", "Hud/Labels", "Hud/Landmarks", "Hud/HeatLegend", "Hud/ManorBars",
-	"Hud/Badges", "Hud/Armies", "Hud/Couriers", "Hud/Backdrop", "Hud/ScaleBar", "Hud/Ruler",
+	"Hud/Badges", "Hud/Strength", "Hud/Armies", "Hud/Couriers", "Hud/Backdrop", "Hud/ScaleBar", "Hud/Ruler",
 	"Hud/Compass", "Hud/Needle", "Tooltip"]
 ## What the layers build under the view at load (+ refresh_borders).
 const BUILT := ["Viewport/World/Markers/Selected", "Viewport/World/Markers/Capital", "Viewport/World/Markers/Village",

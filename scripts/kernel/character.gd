@@ -35,6 +35,11 @@ func change_attribute(name: String, delta: int, reason: Variant, tick: int) -> v
 	attributes[name] = clampi(int(attributes.get(name, 50)) + delta, 0, 100)
 	attribute_log.append({"tick": tick, "attribute": name, "delta": delta, "reason": reason})
 
+## Whether the person died of age or illness: their health is gone (EventEffects
+## `die`). One who fell in battle keeps his health; MilitaryRoster.is_dead knows both.
+func is_dead() -> bool:
+	return attributes.has("health") and int(attributes["health"]) <= 0
+
 func to_dict() -> Dictionary:
 	# Route every numeric field through GameState's hex-encoding walkers so
 	# floats survive JSON serialization bit-exactly (Godot 4.7.1 JSON

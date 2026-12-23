@@ -17,7 +17,7 @@ static var path := "user://settings.cfg"
 
 const KINDS: Array[String] = ["music", PAGE, "dev", "language"]
 ## The rows of the Graphics page.
-const GRAPHICS: Array[String] = ["quality", "frame_cap", "fps", "daylight"]
+const GRAPHICS: Array[String] = ["quality", "frame_cap", "fps", "daylight", "fire_shadows"]
 ## The row that opens the page: no setting of its own.
 const PAGE := "graphics"
 ## The sky of the 3D map (Map3DDaylight): with the month, on its own, always day, always night.
@@ -27,7 +27,7 @@ const ON_META := &"on"
 ## The Quit row's kind: a row of the menu, not a setting.
 const QUIT := "quit"
 const BUTTON_NAMES := {"music": "MusicToggle", PAGE: "Graphics", "quality": "GraphicsQuality", "frame_cap": "FrameCap",
-	"fps": "FpsToggle", "daylight": "Daylight", "dev": "DevMode", "language": "Language"}
+	"fps": "FpsToggle", "daylight": "Daylight", "fire_shadows": "FireShadows", "dev": "DevMode", "language": "Language"}
 ## The language the game starts in, the translations' fallback
 ## (project.godot, internationalization/locale/fallback).
 const DEFAULT_LANGUAGE := "en"
@@ -37,6 +37,7 @@ var __music_on := true
 var __dev_mode := false
 var __show_fps := false
 var __daylight := DAYLIGHTS[0]
+var __fire_shadows := true
 var __language := DEFAULT_LANGUAGE
 ## The rows made so far, {button, kind}: each is relabelled when its setting turns.
 var __rows: Array = []
@@ -52,6 +53,7 @@ func load_saved(balance: Dictionary) -> void:
 		__dev_mode = bool(cfg.get_value("game", "dev_mode", false))
 		__show_fps = bool(cfg.get_value("graphics", "show_fps", false))
 		__daylight = String(cfg.get_value("graphics", "daylight", DAYLIGHTS[0]))
+		__fire_shadows = bool(cfg.get_value("graphics", "fire_shadows", true))
 		__language = String(cfg.get_value("game", "language", DEFAULT_LANGUAGE))
 	if not __daylight in DAYLIGHTS:
 		__daylight = DAYLIGHTS[0]
@@ -88,6 +90,10 @@ func frame_cap() -> int:
 ## How the 3D map's sky goes, one of DAYLIGHTS.
 func daylight() -> String:
 	return __daylight
+
+## Whether the fires near the camera throw shadows by night, where the tier has any (Map3DFireShadows).
+func fire_shadows() -> bool:
+	return __fire_shadows
 
 ## The language the player chose: a locale with a translation file loaded.
 func language() -> String:
@@ -131,6 +137,11 @@ func set_show_fps(on: bool) -> void:
 	__remember("graphics", "show_fps", on)
 	__turned("fps")
 
+func set_fire_shadows(on: bool) -> void:
+	__fire_shadows = on
+	__remember("graphics", "fire_shadows", on)
+	__turned("fire_shadows")
+
 ## The next of DAYLIGHTS.
 func cycle_daylight() -> void:
 	__daylight = DAYLIGHTS[(DAYLIGHTS.find(__daylight) + 1) % DAYLIGHTS.size()]
@@ -163,6 +174,8 @@ func label(kind: String) -> String:
 			return Words.say(null, null, "ui.settings.graphics")
 		"daylight":
 			return Words.say(null, null, "ui.settings.daylight", {"way": Words.word("ui.settings.daylight", __daylight)})
+		"fire_shadows":
+			return Words.say(null, null, "ui.settings.fire_shadows_on") if __fire_shadows else Words.say(null, null, "ui.settings.fire_shadows_off")
 		"quality":
 			var s := quality()
 			return Words.say(null, null, "ui.settings.quality", {"tier": Words.word("ui.settings.quality", s) if s != Map3DQuality.AUTO else Words.say(null, null, "ui.settings.auto")})
@@ -185,6 +198,8 @@ func press(kind: String) -> void:
 			graphics_asked.emit()
 		"daylight":
 			cycle_daylight()
+		"fire_shadows":
+			set_fire_shadows(not __fire_shadows)
 		"quality":
 			cycle_quality()
 		"frame_cap":

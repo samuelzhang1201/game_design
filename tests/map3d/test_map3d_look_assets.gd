@@ -101,6 +101,34 @@ func test_a_packs_bitmaps_are_data_and_are_never_recompressed() -> void:
 				path + ": the editor must never re-import a DATA bitmap as VRAM compressed")
 
 
+## The realm tint's masks and the realms' flags are pictures, large and always in memory, so they are
+## held compressed. A mask is one channel and its edge is where the realm's colour is cut, so it is BC4
+## (red alone, Optimized packing): DXT1, which a grey picture gets by itself, is as small and has half
+## the steps in each block. A flag is BC7, for its device's fine lines.
+func test_the_unit_masks_and_the_flags_are_compressed() -> void:
+	var masks: Array[String] = []
+	for unit: String in DirAccess.get_directories_at("res://assets/3D/units"):
+		for file: String in DirAccess.get_files_at("res://assets/3D/units/" + unit):
+			if file.ends_with("_mask.png.import"):
+				masks.append("res://assets/3D/units/%s/%s" % [unit, file])
+	assert_gt(masks.size(), 5, "every unit's mask is looked at")
+	for path: String in masks:
+		var import := ConfigFile.new()
+		import.load(path)
+		assert_eq(import.get_value("params", "compress/mode"), 2, path + ": VRAM compressed")
+		assert_eq(import.get_value("params", "compress/channel_pack"), 1, path + ": one channel packed as one")
+		assert_eq(import.get_value("params", "process/channel_remap/green"), 9, path + ": green is zero, so red is alone")
+		assert_eq(import.get_value("params", "process/channel_remap/blue"), 9, path + ": blue is zero, so red is alone")
+		assert_true(import.get_value("params", "mipmaps/generate"), path + ": the overlay samples it at the map's distance")
+	var flags := load("res://assets/2D/flags/realms/national_flags.tres") as ArtTable
+	for flag: Texture2D in flags.art.values():
+		var import := ConfigFile.new()
+		import.load(flag.resource_path + ".import")
+		assert_eq(import.get_value("params", "compress/mode"), 2, flag.resource_path + ": VRAM compressed")
+		assert_true(import.get_value("params", "compress/high_quality"), flag.resource_path + ": BC7")
+		assert_true(import.get_value("params", "mipmaps/generate"), flag.resource_path)
+
+
 func test_a_views_materials_are_its_own_copies() -> void:
 	session.run(&"start_campaign", [42])
 	var root := Node3D.new()

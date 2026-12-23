@@ -45,6 +45,9 @@ msgstr "The port no longer has a legal water berth."
 msgid "army.assembly.no_camp_space"
 msgstr "There is no legal camp space at the assembly town."
 
+msgid "army.assembly.regiment_destroyed"
+msgstr "Nobody is left of the regiment to receive its recruits."
+
 msgid "army.card.morale_tip"
 msgstr "Morale — {morale} of 100; the ranks are {band}"
 
@@ -167,6 +170,9 @@ msgstr "command of the completed paid assembly"
 msgid "army.personnel.assembly_completed"
 msgstr "completed paid assembly at {town}"
 
+msgid "army.personnel.assembly_ended"
+msgstr "the levy at {town} ended and its men went home"
+
 msgid "army.personnel.assembly_enlisted"
 msgstr "paid military assembly at {town}"
 
@@ -181,6 +187,9 @@ msgstr "Desertion into civilian life: {regiment}"
 
 msgid "army.personnel.forage_harassment"
 msgstr "Foraging harassment: {regiment}"
+
+msgid "army.personnel.got_away"
+msgstr "{character} got away before the arms were given up."
 
 msgid "army.personnel.hazard_wounds"
 msgstr "Hazard wounds: {hazard}"
@@ -1885,6 +1894,315 @@ msgstr "The council stops bringing you things. Malvern sends word that you shoul
 msgid "council.template.event_c0_16p_on.any.0.text"
 msgstr "The judgment waits for the thaw, and the council stops bringing you things. Malvern sends word that you should sleep in the keep this winter."
 
+msgid "council.template.event_c0_20c_as_it_was.any.0.text"
+msgstr "She hears it as she hears everything, without moving her face, and leaves the reckoning on the table for anybody who can read it. The door closes after her very quietly."
+
+msgid "council.template.event_c0_20c_chair.any.0.text"
+msgstr "A page brings a chair and looks to see where, and you show him. The Queen sits down beside the Steward, who is her cousin, and opens the reckoning at the first page. By evening every parlour in the capital has heard about the chair."
+
+msgid "council.template.event_c0_20c_gift.any.0.text"
+msgstr "A pair of hounds goes out to your brother's estates with your good wishes, and a man of Quill's goes with the hounds. He brings back your brother's thanks, and the number of horses in the yard."
+
+msgid "council.template.event_c0_20cn_as_it_was.any.0.text"
+msgstr "She hears it as she hears everything, without moving her face, and leaves the reckoning on the table for anybody who can read it. The door closes after her very quietly."
+
+msgid "council.template.event_c0_20cn_chair.any.0.text"
+msgstr "A page brings a chair and looks to see where, and you show him. The Queen sits down beside the Steward, who is her cousin, and opens the reckoning at the first page. By evening every parlour in the capital has heard about the chair."
+
+msgid "council.template.event_c0_20cn_gift.any.0.text"
+msgstr "A pair of hounds goes out to your brother's estates with your good wishes, and a man of Quill's goes with the hounds. He brings back your brother's thanks, and the number of horses in the yard."
+
+msgid "council.template.event_c0_20i_as_it_was.any.0.text"
+msgstr "She hears it as she hears everything, without moving her face, and leaves the reckoning on the table for anybody who can read it. The door closes after her very quietly."
+
+msgid "council.template.event_c0_20i_bring_home.any.0.text"
+msgstr "The spears come home along the river road in good order, and nobody comes out to see them go. By the next morning, the Marshal says, somebody had swept the road behind them."
+
+msgid "council.template.event_c0_20i_chair.any.0.text"
+msgstr "A page brings a chair and looks to see where, and you show him. The Queen sits down beside the Steward, who is her cousin, and opens the reckoning at the first page. By evening every parlour in the capital has heard about the chair."
+
+msgid "council.template.event_c0_20in_as_it_was.any.0.text"
+msgstr "She hears it as she hears everything, without moving her face, and leaves the reckoning on the table for anybody who can read it. The door closes after her very quietly."
+
+msgid "council.template.event_c0_20in_bring_home.any.0.text"
+msgstr "The spears come home along the river road in good order, and nobody comes out to see them go. By the next morning, the Marshal says, somebody had swept the road behind them."
+
+msgid "council.template.event_c0_20in_chair.any.0.text"
+msgstr "A page brings a chair and looks to see where, and you show him. The Queen sits down beside the Steward, who is her cousin, and opens the reckoning at the first page. By evening every parlour in the capital has heard about the chair."
+
+msgid "council.template.event_c0_20j_as_it_was.any.0.text"
+msgstr "She hears it as she hears everything, without moving her face, and leaves the reckoning on the table for anybody who can read it. The door closes after her very quietly."
+
+msgid "council.template.event_c0_20j_chair.any.0.text"
+msgstr "A page brings a chair and looks to see where, and you show him. The Queen sits down beside the Steward, who is her cousin, and opens the reckoning at the first page. By evening every parlour in the capital has heard about the chair."
+
+msgid "council.template.event_c0_20j_write_son.any.0.text"
+msgstr "You write it yourself, four lines, and no answer comes. A groom in your brother's yard tells Quill's man that the boy has the letter and has not burned it."
+
+msgid "council.template.event_c0_20jn_as_it_was.any.0.text"
+msgstr "She hears it as she hears everything, without moving her face, and leaves the reckoning on the table for anybody who can read it. The door closes after her very quietly."
+
+msgid "council.template.event_c0_20jn_chair.any.0.text"
+msgstr "A page brings a chair and looks to see where, and you show him. The Queen sits down beside the Steward, who is her cousin, and opens the reckoning at the first page. By evening every parlour in the capital has heard about the chair."
+
+msgid "council.template.event_c0_20jn_write_son.any.0.text"
+msgstr "You write it yourself, four lines, and no answer comes. A groom in your brother's yard tells Quill's man that the boy has the letter and has not burned it."
+
+msgid "council.template.event_c0_20k_keep_him.any.0.text"
+msgstr "The sheet goes into the strongbox. In the morning the Chancellor reads you the letters, as he always does, and you find that you are listening to him breathe."
+
+msgid "council.template.event_c0_20k_take_him.any.0.text"
+msgstr "They find him at his desk, and he asks leave to finish the line he is writing, and finishes it. In the morning nobody asks where he is, which tells you how many of them had wondered about him."
+
+msgid "council.template.event_c0_20kc_before_council.any.0.text"
+msgstr "He tells it to the council standing up, in good order, with the dates. When he comes to the end there is a silence, and in it several people discover that they have papers to look at."
+
+msgid "council.template.event_c0_20kc_shut_the_door.any.0.text"
+msgstr "You go back up the stairs with Quill behind you. Two is a good number of people to know a thing, he says, and he does not say which two he means."
+
+msgid "council.template.event_c0_20w_as_it_was.any.0.text"
+msgstr "She hears it as she hears everything, without moving her face, and leaves the reckoning on the table for anybody who can read it. The door closes after her very quietly."
+
+msgid "council.template.event_c0_20w_chair.any.0.text"
+msgstr "A page brings a chair and looks to see where, and you show him. The Queen sits down beside the Steward, who is her cousin, and opens the reckoning at the first page. By evening every parlour in the capital has heard about the chair."
+
+msgid "council.template.event_c0_20w_riders.any.0.text"
+msgstr "It costs four hundred gold and two stable boys. One saddle cloth was Ashvale's and one was Harrow's, Quill says, and he would not have believed it of the pair of them. The third had been burned before his man reached the stable."
+
+msgid "council.template.event_c0_20wn_as_it_was.any.0.text"
+msgstr "She hears it as she hears everything, without moving her face, and leaves the reckoning on the table for anybody who can read it. The door closes after her very quietly."
+
+msgid "council.template.event_c0_20wn_chair.any.0.text"
+msgstr "A page brings a chair and looks to see where, and you show him. The Queen sits down beside the Steward, who is her cousin, and opens the reckoning at the first page. By evening every parlour in the capital has heard about the chair."
+
+msgid "council.template.event_c0_20wn_riders.any.0.text"
+msgstr "It costs four hundred gold and two stable boys. One saddle cloth was Ashvale's and one was Harrow's, Quill says, and he would not have believed it of the pair of them. The third had been burned before his man reached the stable."
+
+msgid "council.template.event_c0_21_articles.any.0.text"
+msgstr "There are three articles. A man does as he is ordered; nobody cries havoc without leave; everybody wears the badge. The clerks copy them until the candles are changed, and the couriers are saddled by first light."
+
+msgid "council.template.event_c0_21_ask_envoy.any.0.text"
+msgstr "Envoy Kolev considers the question as if it were a coin. All silver looks alike once it has been spent, she says, and her queen will be grieved to hear of a neighbour's trouble. She does not ask how many regiments."
+
+msgid "council.template.event_c0_21_drill.any.0.text"
+msgstr "The Marshal has them out in the rain before the week is over. Nine manors write to say that it is ploughing time, and he has the letters answered, all nine, in the same three words."
+
+msgid "council.template.event_c0_21_scouts.any.0.text"
+msgstr "Six men go west with a tinker's cart. They come back by different roads, and their counts agree with Quill's to within a tent. It is all there, and it is being fed."
+
+msgid "council.template.event_c0_21s_articles.any.0.text"
+msgstr "There are three articles. A man does as he is ordered; nobody cries havoc without leave; everybody wears the badge. The clerks copy them until the candles are changed, and the couriers are saddled by first light."
+
+msgid "council.template.event_c0_21s_ask_envoy.any.0.text"
+msgstr "You put the coin in her hand. Envoy Kolev admires it on both sides and gives it back. All silver looks alike once it has been spent, she says, and her queen will be grieved to hear of a neighbour's trouble. She does not ask how many regiments."
+
+msgid "council.template.event_c0_21s_drill.any.0.text"
+msgstr "The Marshal has them out in the rain before the week is over. Nine manors write to say that it is ploughing time, and he has the letters answered, all nine, in the same three words."
+
+msgid "council.template.event_c0_21s_scouts.any.0.text"
+msgstr "Six men go west with a tinker's cart. They come back by different roads, and their counts agree with Quill's to within a tent. It is all there, and it is being fed."
+
+msgid "council.template.event_c0_22_heir.any.0.text"
+msgstr "She sits where you put her, for the whole of a long afternoon, and the court comes and looks at her, and your brother looks longest. That evening she is out at the mustering field in the dark, hitting a post."
+
+msgid "council.template.event_c0_22_ranks.any.0.text"
+msgstr "She bows as an officer bows, and not as a daughter. The Marshal tells you afterwards that it was the right answer. You had not asked him."
+
+msgid "council.template.event_c0_22_west.any.0.text"
+msgstr "When they come, she says after you, to be sure of the words. Lord Edgar, whose march it is, has heard of it before supper. In the morning, before it is light, she is out at the mustering field."
+
+msgid "council.template.event_c0_25_open_stores.any.0.text"
+msgstr "Twelve thousand goes down the river road, and the law rides ahead of it. The Brotherhood's carts meet the crown's in the mill yards, and there is some confusion about who is to thank whom. In the end, the Steward hears, they thanked the drivers."
+
+msgid "council.template.event_c0_25_send_half.any.0.text"
+msgstr "Six thousand is unloaded at Mandfow under the eyes of a small woman with a pen. She writes down what came, and then, after thinking about it, who sent it. It is the first time that the crown has been on the list."
+
+msgid "council.template.event_c0_25_stop_carts.any.0.text"
+msgstr "The carts are stopped at the bridges, and what was in them goes into the crown's stores under guard. A rider goes to every province to put its tables on the ration. No second letter comes."
+
+msgid "council.template.event_c0_25g_open_stores.any.0.text"
+msgstr "Twelve thousand goes down the river road, and the law rides ahead of it. The woman from the Louthton carries her flour bag home as heavy as it came. They are a little put out at the Guildhall, Guildmaster Marden reports. They had been looking forward to being customers."
+
+msgid "council.template.event_c0_25g_sell_autumn.any.0.text"
+msgstr "The Steward counts the money, the woman counts the sacks, and both of them sign. It is the dullest thing that has happened in this room all year. By the end of the week the valley's bread has the crown's corn in it and the guild's mark on the crust."
+
+msgid "council.template.event_c0_25g_take_warehouse.any.0.text"
+msgstr "The crown's officers put a second lock on the guild's warehouse, and a rider goes to every province to put its tables on the ration. The book stays on the Steward's desk. It is still open at the page where the columns stop."
+
+msgid "council.template.event_c0_25l_carry_it.any.0.text"
+msgstr "Twelve thousand goes down the river road, and the law rides ahead of it. The drivers read the names off the cheap paper at every door, and at every door somebody asks whose hand it is."
+
+msgid "council.template.event_c0_25l_keep_list.any.0.text"
+msgstr "A rider goes to every province to put its tables on the ration. The list goes into a drawer in the chancery. On Thursday the Chaplain does not come in to supper."
+
+msgid "council.template.event_c0_25l_let_him_out.any.0.text"
+msgstr "They open the door, and he asks for the list back before he asks for his bread. Six thousand goes down the river road behind a man with no shoes on, who knows every house along it. He did not thank you. The Chaplain thinks that he meant to."
+
+msgid "council.template.event_c0_25m_clear_gate.any.0.text"
+msgstr "The guard clears the gate before light, with rakes. What they have raked up is burned in the ditch, and it burns badly. The clerks write out the harder law the same morning, and the couriers who carry it ride out through the smoke."
+
+msgid "council.template.event_c0_25m_clear_gate_by_law.any.0.text"
+msgstr "The guard clears the gate before light, with rakes. No new law is needed; the one you have covers it. What they have raked up is burned in the ditch, and it burns badly, and the smell of it is in the hall until Sunday."
+
+msgid "council.template.event_c0_25m_open_stores.any.0.text"
+msgstr "Twelve thousand goes down the river road, and the law rides ahead of it. The bread is eaten. In the morning there are as many pairs at the gate as there were the night before, and in the middle of them, on a clean cloth, one loaf."
+
+msgid "council.template.event_c0_25m_pardon.any.0.text"
+msgstr "The pardon goes out under the great seal, and Cassian goes out under the gate. He stops when he sees them. He walks the whole length of the wall with one hand on the stone, and then he asks for carts. By evening six thousand is on the river road, and there is not a shoe left."
+
+msgid "council.template.event_c0_25u_leave_carts.any.0.text"
+msgstr "Six thousand, on forty carts. In the morning they are empty, the oxen have been watered, and on the tailboard of the last cart somebody has left six eggs in a cloth. Quill had a man watching after all. He swears that he never closed his eyes."
+
+msgid "council.template.event_c0_25u_open_cellars.any.0.text"
+msgstr "It takes one night. There are sacks in all eleven, and nobody in any of them. The sacks go up to the crown's stores, and a rider goes to every province to put its tables on the ration. Under the chapel trapdoor the sheaf had been planed off already, neatly, by somebody who knew that you were coming."
+
+msgid "council.template.event_c0_25u_open_stores.any.0.text"
+msgstr "Twelve thousand goes down the river road, and the law rides ahead of it. It is taken in at every door, with thanks and some surprise. Nobody mentions the cellars. The sacks in them have stopped going down, Quill reports, and they have not started going up."
+
+msgid "council.template.event_c0_26_answer_him.any.0.text"
+msgstr "You stand two steps below him, because he was there first. He asks his question and you answer it, and it takes the better part of an hour, and somebody lends you a cup of water. Nobody could say afterwards who had won. They could say that the king came."
+
+msgid "council.template.event_c0_26_arrest.any.0.text"
+msgstr "They take him on the road at dawn, and he holds out his hands for the rope before anybody has thought of it. The next town waits in its square until dark. Then it goes home, and it does not go quietly."
+
+msgid "council.template.event_c0_26_church_bread.any.0.text"
+msgstr "A thousand gold goes out to the parishes, and a decree goes with it. By the next market day there is a table at every church door in the market towns, with bread on it and a priest behind it. People take the bread, and then they go and listen to the sermon. The Chaplain says that it is a beginning."
+
+msgid "council.template.event_c0_26_let_him.any.0.text"
+msgstr "Nobody stops him, and nobody answers him either. By the end of the month they are saying the sermon to one another without him. They have it by heart."
+
+msgid "council.template.event_c0_26h_answer_him.any.0.text"
+msgstr "They bring him to the square in his own clothes, and he blinks at the light. He asks his question and you answer it, two steps below him, and it takes the better part of an hour. When it is over nobody takes him back to the cells, because you have not told them to. He stands there for a while, to be sure of it."
+
+msgid "council.template.event_c0_26h_church_bread.any.0.text"
+msgstr "A thousand gold goes out to the parishes, and a decree goes with it. By the next market day there is a table at every church door in the market towns, with bread on it and a priest behind it. The Chaplain takes a loaf down to the cells himself. He is gone for some time."
+
+msgid "council.template.event_c0_26h_let_them.any.0.text"
+msgstr "Nobody stops them. By the end of the month there is a reader in every market town, and the paper has worn through at the folds, and nobody needs it any longer. They have it by heart."
+
+msgid "council.template.event_c0_26h_take_readers.any.0.text"
+msgstr "Nineteen people are taken up in a week, in four towns, all of them with their shoes in their hands. The cells were not built for so many. On the next market day the steps are empty, and the whole square stands and looks at them."
+
+msgid "council.template.event_c0_30_bury_it.any.0.text"
+msgstr "You close his eyes, and then the window. The Chaplain asks whether he said anything at the end, and you tell him that he spoke of the crown. It is the truth. You do not sleep that night, or much on the next one."
+
+msgid "council.template.event_c0_30_read_it_out.any.0.text"
+msgstr "It is read out before noon, from the step where he once set the crown on your head. Nora stands at the back and does not move. The Queen sits with both hands on the arms of her chair, and learns what she cost. When the herald has finished nobody looks at him, or at either of them. They look at you, and you can see them working out how long a king may go without knowing a thing."
+
+msgid "council.template.event_c0_30_tell_nora.any.0.text"
+msgstr "She hears all of it standing. She asks whether the Queen knew, and you say no, and it is the only time that her face changes. Then she asks whether you did. She believes you, you think. She will come to the funeral, she says. Somebody ought to be there who knows what is being buried."
+
+msgid "council.template.event_c0_31_speak.any.0.text"
+msgstr "You say that he found a prince with no head for figures, and taught him four. It is not much, said aloud, and the old women at the back cry at it. You leave one thing out. Nobody asks you what it is."
+
+msgid "council.template.event_c0_31_supper.any.0.text"
+msgstr "You set his work out on the table between the dishes, and by the time the cheese comes round it has been shared out. The Marshal has the lords' quarrels, the Steward has the letters, and the Chaplain has eleven old servants whom nobody knew that he was keeping. Nobody sits in the chair at your right hand. They have all noticed it."
+
+msgid "council.template.event_c0_31_tomas.any.0.text"
+msgstr "He speaks well. He always has. He calls Malvern a man who knew the price of a crown, and he stops there for a moment and looks at the box, and several of your lords nod. On the way out of the churchyard you see how many of them are walking beside him."
+
+msgid "council.template.event_c0_31c_ask_words.any.0.text"
+msgstr "He could refuse, and you watch him think of it. Then he says them. He does not sing them. There are eight lines, and he says them to your face, in a voice with no tune in it. Nobody cheers. But when you have mounted again they make way for you, and the way is wider than it needs to be."
+
+msgid "council.template.event_c0_31c_clear_street.any.0.text"
+msgstr "It takes the guard a quarter of an hour. The cooper would like to be paid for his block. By Sunday the song has four new verses, and Corvin swears, to anybody who asks, that he did not write one of them."
+
+msgid "council.template.event_c0_31c_ride_on.any.0.text"
+msgstr "They let you through. Nobody calls out, and nobody takes off a hat. When you are as far as the gate the tune begins again behind you, and this time there are words."
+
+msgid "council.template.event_c0_31f_purse.any.0.text"
+msgstr "He catches it in his hat without missing the rhyme. Then, because the whole street has watched him do it, he gives it to the nearest child, who is the only one there with nothing to say."
+
+msgid "council.template.event_c0_31f_table.any.0.text"
+msgstr "He sings it in the hall that night, stores and all, and he watches the lords' end of the table while he does it. Some of them are beating time. Your brother says that it is a pretty tune, and asks who paid for it."
+
+msgid "council.template.event_c0_31g_purse.any.0.text"
+msgstr "He weighs it in his hand. The crown has put in, he tells the street, and somebody had better write it down. It is the best laugh of the day, and he lets it run before he takes up the verse again."
+
+msgid "council.template.event_c0_31g_table.any.0.text"
+msgstr "He sings it in the hall that night, and he leaves nothing out. When he comes to the line about the crown's corn he turns to you, as the street did, and so does the whole table. It is quite a short line."
+
+msgid "council.template.event_c0_31n_speak.any.0.text"
+msgstr "You say that he found a prince with no head for figures, and taught him four. It is not much, said aloud, and the old women at the back cry at it. You leave one thing out. Nobody asks you what it is."
+
+msgid "council.template.event_c0_31n_supper.any.0.text"
+msgstr "You set his work out on the table between the dishes, and by the time the cheese comes round it has been shared out. The Marshal has the lords' quarrels, the Steward has the letters, and the Chaplain has eleven old servants whom nobody knew that he was keeping. Nobody sits in the chair at your right hand. They have all noticed it."
+
+msgid "council.template.event_c0_31n_tomas.any.0.text"
+msgstr "He speaks well. He always has. He calls Malvern a man who knew the price of a crown, and he stops there for a moment and looks at the box, and several of your lords nod. On the way out of the churchyard you see how many of them are walking beside him."
+
+msgid "council.template.event_c0_31q_ask_her.any.0.text"
+msgstr "She tells you at once, and that is worse. He said that he was sorry about her mother. There are not many at court who have ever said it, she tells you. Then she asks you which of the gravediggers it was."
+
+msgid "council.template.event_c0_31q_leave_it.any.0.text"
+msgstr "He bows, and folds the paper, and puts it back inside his coat. He does not put it on the fire. You are meant to notice that, and you do."
+
+msgid "council.template.event_c0_31q_watch.any.0.text"
+msgstr "It is three hundred gold, for a man in the Duke's stables and another wherever the princess happens to be. They send in a paper every week. So far it has been about horses."
+
+msgid "council.template.event_c0_31s_send_home.any.0.text"
+msgstr "They had brought the cart, and they had not expected to be allowed to use it. The young men of his house walk beside it with their hats on. At the bend in the road one of them takes his off, and you cannot tell from there which of you it is for."
+
+msgid "council.template.event_c0_31s_stay.any.0.text"
+msgstr "It takes the better part of an hour. The six men have never been watched at it by a king, and they make a very neat job of it. When you look up the council has gone in, and Nora has not."
+
+msgid "council.template.event_c0_31s_supper.any.0.text"
+msgstr "You set his work out on the table between the dishes, and by the time the cheese comes round it has been shared out. The Marshal has the lords' quarrels, the Steward has the letters, and the Chaplain has eleven old servants whom nobody knew that he was keeping. Nobody sits in the chair at your right hand. They have all noticed it."
+
+msgid "council.template.event_c0_31sn_send_home.any.0.text"
+msgstr "They had brought the cart, and they had not expected to be allowed to use it. The young men of his house walk beside it with their hats on. At the bend in the road one of them takes his off, and you cannot tell from there which of you it is for."
+
+msgid "council.template.event_c0_31sn_stay.any.0.text"
+msgstr "It takes the better part of an hour. The six men have never been watched at it by a king, and they make a very neat job of it. When you look up the council has gone in, and Nora has not."
+
+msgid "council.template.event_c0_31sn_supper.any.0.text"
+msgstr "You set his work out on the table between the dishes, and by the time the cheese comes round it has been shared out. The Marshal has the lords' quarrels, the Steward has the letters, and the Chaplain has eleven old servants whom nobody knew that he was keeping. Nobody sits in the chair at your right hand. They have all noticed it."
+
+msgid "council.template.event_c0_31t_speak.any.0.text"
+msgstr "You say that he found a prince with no head for figures, and taught him four. It is not much, said aloud, and the old women at the back cry at it. You leave one thing out. Nora, beside you, hears you leave it out."
+
+msgid "council.template.event_c0_31t_supper.any.0.text"
+msgstr "You set his work out on the table between the dishes, and by the time the cheese comes round it has been shared out. The Marshal has the lords' quarrels, the Steward has the letters, and the Chaplain has eleven old servants whom nobody knew that he was keeping. Nobody sits in the chair at your right hand. They have all noticed it."
+
+msgid "council.template.event_c0_31t_tomas.any.0.text"
+msgstr "He speaks well. He always has. He calls Malvern a man who knew the price of a crown, and he stops there for a moment and looks at the box, and several of your lords nod. On the way out of the churchyard you see how many of them are walking beside him."
+
+msgid "council.template.event_c0_31tn_speak.any.0.text"
+msgstr "You say that he found a prince with no head for figures, and taught him four. It is not much, said aloud, and the old women at the back cry at it. You leave one thing out. Nora, beside you, hears you leave it out."
+
+msgid "council.template.event_c0_31tn_supper.any.0.text"
+msgstr "You set his work out on the table between the dishes, and by the time the cheese comes round it has been shared out. The Marshal has the lords' quarrels, the Steward has the letters, and the Chaplain has eleven old servants whom nobody knew that he was keeping. Nobody sits in the chair at your right hand. They have all noticed it."
+
+msgid "council.template.event_c0_31tn_tomas.any.0.text"
+msgstr "He speaks well. He always has. He calls Malvern a man who knew the price of a crown, and he stops there for a moment and looks at the box, and several of your lords nod. On the way out of the churchyard you see how many of them are walking beside him."
+
+msgid "council.template.event_c0_39_emperor.any.0.text"
+msgstr "It is four lines long. You hope that he is well, and you ask after the windows. Envoy Kolev reads it before you have sealed it, which she ought not to do, and puts it inside her glove and not in the bag with her queen's papers. She does not promise you anything."
+
+msgid "council.template.event_c0_39_protector.any.0.text"
+msgstr "She folds it into her sleeve. Her queen will be touched, she says. At the door she stops, with her back to you, and says that it is quite true about the windows. Then she goes down to the cart."
+
+msgid "council.template.event_c0_39_silence.any.0.text"
+msgstr "She waits for as long as is polite. Then she bows, a little lower than she needs to, and asks whether she may tell her queen that you read it twice. The cart is out of the gate by noon."
+
+msgid "council.template.event_c0_39c_emperor.any.0.text"
+msgstr "It is four lines long. You hope that he is well, and you ask after the windows. Envoy Kolev reads it before you have sealed it, which she ought not to do, and puts it inside her glove and not in the bag with her queen's papers. She does not promise you anything."
+
+msgid "council.template.event_c0_39c_protector.any.0.text"
+msgstr "She folds it into her sleeve. Her queen will be touched, she says. At the door she stops, with her back to you, and says that it is quite true about the windows. Then she goes down to the cart."
+
+msgid "council.template.event_c0_39c_silence.any.0.text"
+msgstr "She waits for as long as is polite. Then she bows, a little lower than she needs to, and asks whether she may tell her queen that you read it twice. The cart is out of the gate by noon."
+
+msgid "council.template.event_c0_39s_emperor.any.0.text"
+msgstr "It is four lines long. You hope that he is well, and you ask after the windows. Envoy Kolev reads it before you have sealed it, which she ought not to do, and puts it inside her glove and not in the bag with her queen's papers. She does not promise you anything."
+
+msgid "council.template.event_c0_39s_protector.any.0.text"
+msgstr "She folds it into her sleeve. Her queen will be touched, she says. At the door she stops, with her back to you, and says that it is quite true about the windows. Then she goes down to the cart."
+
+msgid "council.template.event_c0_39s_silence.any.0.text"
+msgstr "She waits for as long as is polite. Then she bows, a little lower than she needs to, and asks whether she may tell her queen that you read it twice. The cart is out of the gate by noon."
+
 msgid "council.template.event_ev_01_accept.any.0.text"
 msgstr "You accept them with thanks. Somewhere in the hall, someone decides you are the humble sort."
 
@@ -2187,6 +2505,198 @@ msgstr "By the end of the month there are riders on the border road, two days ou
 
 msgid "council.template.event_war_02t_pay.any.0.text"
 msgstr "The gold goes west in the same week as the order, and the Steward writes the receipts in her own hand. The Marshal sweeps the coins back into the saddlebag and keeps it."
+
+msgid "council.template.event_war_03h_articles.any.0.text"
+msgstr "They are short, because they have to be read out in the rain. A man obeys the captain he can see. Nobody cries Havoc unless he is told to. Everybody wears the badge, so that a frightened man with a bill knows whom not to put it into."
+
+msgid "council.template.event_war_03h_hold.any.0.text"
+msgstr "The council sits until the candles are changed, and sits again in the morning. By the third day the market women have stopped looking up at your window to see whether there is a light in it."
+
+msgid "council.template.event_war_03h_no_quarter.any.0.text"
+msgstr "The articles were already read, so there is only the one line to add. The Chaplain asks you to say it to him again, slowly, as if he might have misheard it. The Marshal writes it down. It will reach their camp about as soon as it reaches yours."
+
+msgid "council.template.event_war_03h_parley.any.0.text"
+msgstr "Envoy Kolev goes west in a closed carriage with a white cloth tied to the whip. The Warchief gives her a good dinner. He will be able to name a price, he tells her, when he has seen what there is in your towns, and he sends her home with an escort and one of your own cheeses."
+
+msgid "council.template.event_war_03h_ride.any.0.text"
+msgstr "You are out of the gate before the council has finished standing up. It is a long time since anybody at court saw you in harness, and one or two of them had plainly forgotten that you own any."
+
+msgid "council.template.event_war_03hs_articles.any.0.text"
+msgstr "They are short, because they have to be read out in the rain. A man obeys the captain he can see. Nobody cries Havoc unless he is told to. Everybody wears the badge, so that a frightened man with a bill knows whom not to put it into."
+
+msgid "council.template.event_war_03hs_hold.any.0.text"
+msgstr "The council sits until the candles are changed, and sits again in the morning. By the third day the market women have stopped looking up at your window to see whether there is a light in it."
+
+msgid "council.template.event_war_03hs_no_quarter.any.0.text"
+msgstr "The articles were already read, so there is only the one line to add. The Chaplain asks you to say it to him again, slowly, as if he might have misheard it. The Marshal writes it down. It will reach their camp about as soon as it reaches yours."
+
+msgid "council.template.event_war_03hs_parley.any.0.text"
+msgstr "Envoy Kolev goes west in a closed carriage with a white cloth tied to the whip. The Warchief gives her a good dinner. He will be able to name a price, he tells her, when he has seen what there is in your towns, and he sends her home with an escort and one of your own cheeses."
+
+msgid "council.template.event_war_03hs_ride.any.0.text"
+msgstr "You are out of the gate before the council has finished standing up. It is a long time since anybody at court saw you in harness, and one or two of them had plainly forgotten that you own any."
+
+msgid "council.template.event_war_03r_articles.any.0.text"
+msgstr "They are short, because they have to be read out in the rain. A man obeys the captain he can see. Nobody cries Havoc unless he is told to. Everybody wears the badge, so that a frightened man with a bill knows whom not to put it into."
+
+msgid "council.template.event_war_03r_hold.any.0.text"
+msgstr "The council sits until the candles are changed, and sits again in the morning. By the third day the market women have stopped looking up at your window to see whether there is a light in it."
+
+msgid "council.template.event_war_03r_no_quarter.any.0.text"
+msgstr "The articles were already read, so there is only the one line to add. The Chaplain asks you to say it to him again, slowly, as if he might have misheard it. The Marshal writes it down. It will reach their camp about as soon as it reaches yours."
+
+msgid "council.template.event_war_03r_parley.any.0.text"
+msgstr "Envoy Kolev goes west in a closed carriage with a white cloth tied to the whip. The Warchief gives her a good dinner. He will be able to name a price, he tells her, when he has seen what there is in your towns, and he sends her home with an escort and one of your own cheeses."
+
+msgid "council.template.event_war_03r_ride.any.0.text"
+msgstr "You are out of the gate before the council has finished standing up. It is a long time since anybody at court saw you in harness, and one or two of them had plainly forgotten that you own any."
+
+msgid "council.template.event_war_03rs_articles.any.0.text"
+msgstr "They are short, because they have to be read out in the rain. A man obeys the captain he can see. Nobody cries Havoc unless he is told to. Everybody wears the badge, so that a frightened man with a bill knows whom not to put it into."
+
+msgid "council.template.event_war_03rs_hold.any.0.text"
+msgstr "The council sits until the candles are changed, and sits again in the morning. By the third day the market women have stopped looking up at your window to see whether there is a light in it."
+
+msgid "council.template.event_war_03rs_no_quarter.any.0.text"
+msgstr "The articles were already read, so there is only the one line to add. The Chaplain asks you to say it to him again, slowly, as if he might have misheard it. The Marshal writes it down. It will reach their camp about as soon as it reaches yours."
+
+msgid "council.template.event_war_03rs_parley.any.0.text"
+msgstr "Envoy Kolev goes west in a closed carriage with a white cloth tied to the whip. The Warchief gives her a good dinner. He will be able to name a price, he tells her, when he has seen what there is in your towns, and he sends her home with an escort and one of your own cheeses."
+
+msgid "council.template.event_war_03rs_ride.any.0.text"
+msgstr "You are out of the gate before the council has finished standing up. It is a long time since anybody at court saw you in harness, and one or two of them had plainly forgotten that you own any."
+
+msgid "council.template.event_war_03w_articles.any.0.text"
+msgstr "They are short, because they have to be read out in the rain. A man obeys the captain he can see. Nobody cries Havoc unless he is told to. Everybody wears the badge, so that a frightened man with a bill knows whom not to put it into."
+
+msgid "council.template.event_war_03w_hold.any.0.text"
+msgstr "The council sits until the candles are changed, and sits again in the morning. By the third day the market women have stopped looking up at your window to see whether there is a light in it."
+
+msgid "council.template.event_war_03w_no_quarter.any.0.text"
+msgstr "The articles were already read, so there is only the one line to add. The Chaplain asks you to say it to him again, slowly, as if he might have misheard it. The Marshal writes it down. It will reach their camp about as soon as it reaches yours."
+
+msgid "council.template.event_war_03w_parley.any.0.text"
+msgstr "Envoy Kolev goes west in a closed carriage with a white cloth tied to the whip. The Warchief gives her a good dinner. He will be able to name a price, he tells her, when he has seen what there is in your towns, and he sends her home with an escort and one of your own cheeses."
+
+msgid "council.template.event_war_03w_ride.any.0.text"
+msgstr "You are out of the gate before the council has finished standing up. It is a long time since anybody at court saw you in harness, and one or two of them had plainly forgotten that you own any."
+
+msgid "council.template.event_war_03ws_articles.any.0.text"
+msgstr "They are short, because they have to be read out in the rain. A man obeys the captain he can see. Nobody cries Havoc unless he is told to. Everybody wears the badge, so that a frightened man with a bill knows whom not to put it into."
+
+msgid "council.template.event_war_03ws_hold.any.0.text"
+msgstr "The council sits until the candles are changed, and sits again in the morning. By the third day the market women have stopped looking up at your window to see whether there is a light in it."
+
+msgid "council.template.event_war_03ws_no_quarter.any.0.text"
+msgstr "The articles were already read, so there is only the one line to add. The Chaplain asks you to say it to him again, slowly, as if he might have misheard it. The Marshal writes it down. It will reach their camp about as soon as it reaches yours."
+
+msgid "council.template.event_war_03ws_parley.any.0.text"
+msgstr "Envoy Kolev goes west in a closed carriage with a white cloth tied to the whip. The Warchief gives her a good dinner. He will be able to name a price, he tells her, when he has seen what there is in your towns, and he sends her home with an escort and one of your own cheeses."
+
+msgid "council.template.event_war_03ws_ride.any.0.text"
+msgstr "You are out of the gate before the council has finished standing up. It is a long time since anybody at court saw you in harness, and one or two of them had plainly forgotten that you own any."
+
+msgid "council.template.event_war_04b_lords.any.0.text"
+msgstr "They thank you, one after another, and each of them means it. On the road home some of them will ride past the villages, and it will not occur to any of them that the villages can count as well."
+
+msgid "council.template.event_war_04b_nobody.any.0.text"
+msgstr "It is the truth, and the Steward has the books open to prove it. Nobody asks to look. The lords gather up their papers with a good deal of care, as people do who expect to need them again."
+
+msgid "council.template.event_war_04b_west.any.0.text"
+msgstr "The oxen go first, because nobody can eat a promise and nobody can plough with one either. Lord Edgar folds up his paper. He says that he can wait. He has always been able to, he says, and he looks along the table to where your brother is sitting."
+
+msgid "council.template.event_war_04l_brother.any.0.text"
+msgstr "He is very good about it. He has the money in a week, and a paper with it, which every lord who paid has signed. He reads you the names. He does not ask for anything. He says that they only wanted you to know who they were."
+
+msgid "council.template.event_war_04l_march.any.0.text"
+msgstr "The Marshal has the list in his sleeve; he had written it before he came in. It is longer than the one he gave you in the autumn, and he does not remark on that."
+
+msgid "council.template.event_war_04l_walls.any.0.text"
+msgstr "Carts of stone go west along the road, and carts of furniture come east along it. They pass each other all winter, and the drivers get to know one another."
+
+msgid "council.template.event_war_04p_lords.any.0.text"
+msgstr "They thank you, one after another, and each of them means it. On the road home some of them will ride past the villages, and it will not occur to any of them that the villages can count as well."
+
+msgid "council.template.event_war_04p_nobody.any.0.text"
+msgstr "It is the truth, and the Steward has the books open to prove it. Nobody asks to look. The lords gather up their papers with a good deal of care, as people do who expect to need them again."
+
+msgid "council.template.event_war_04p_west.any.0.text"
+msgstr "The oxen go first, because nobody can eat a promise and nobody can plough with one either. Lord Edgar folds up his paper. He says that he can wait. He has always been able to, he says, and he looks along the table to where your brother is sitting."
+
+msgid "council.template.event_war_04q_keep_ready.any.0.text"
+msgstr "The Marshal has them building their own huts before you have finished the sentence. Before the month is out there is a chimney on every one, and a street, and somebody has put up a sign for an ale-house."
+
+msgid "council.template.event_war_04q_stand_down.any.0.text"
+msgstr "The horses fetch half of what was paid for them. The dealer is the same man. He is very civil about it."
+
+msgid "council.template.event_war_04q_worth_it.any.0.text"
+msgstr "You say it from the steps, and it goes down about as well as such things do. An old woman near the front calls up that she'd had two sons in the last one. After that nobody laughs."
+
+msgid "council.template.event_war_04s_brother.any.0.text"
+msgstr "He is very good about it. He has the money in a week, and a paper with it, which every lord who paid has signed. He reads you the names. He does not ask for anything. He says that they only wanted you to know who they were."
+
+msgid "council.template.event_war_04s_march.any.0.text"
+msgstr "The Marshal has the list in his sleeve; he had written it before he came in. It is longer than the one he gave you in the autumn, and he does not remark on that."
+
+msgid "council.template.event_war_04s_walls.any.0.text"
+msgstr "Carts of stone go west along the road, and carts of furniture come east along it. They pass each other all winter, and the drivers get to know one another."
+
+msgid "council.template.event_war_04t_end_plunder.any.0.text"
+msgstr "It is cried in the camps at noon, and there is a good deal of digging that night. Some of what goes into the ground was never the enemy's."
+
+msgid "council.template.event_war_04t_feast.any.0.text"
+msgstr "It takes the herald until midnight, because you will not let him leave any of them out. A good many are not there to hear it. Those names he reads at the same pace as the others."
+
+msgid "council.template.event_war_04t_home.any.0.text"
+msgstr "They go in twos and threes, by every road at once, and for a week there is hardly a village without a man in it telling the story wrong."
+
+msgid "council.template.event_war_04t_keep_spoils.any.0.text"
+msgstr "There is a market for it in the camp by evening: boots, mostly, and a surprising number of spoons. The Chaplain walks all the way through it and out at the other side and does not buy anything."
+
+msgid "council.template.event_war_04tk_end_plunder.any.0.text"
+msgstr "It is cried in the camps at noon, and there is a good deal of digging that night. Some of what goes into the ground was never the enemy's."
+
+msgid "council.template.event_war_04tk_feast.any.0.text"
+msgstr "It takes the herald until midnight, because you will not let him leave any of them out. A good many are not there to hear it. Those names he reads at the same pace as the others."
+
+msgid "council.template.event_war_04tk_home.any.0.text"
+msgstr "They go in twos and threes, by every road at once, and for a week there is hardly a village without a man in it telling the story wrong."
+
+msgid "council.template.event_war_04tk_keep_spoils.any.0.text"
+msgstr "There is a market for it in the camp by evening: boots, mostly, and a surprising number of spoons. The Chaplain walks all the way through it and out at the other side and does not buy anything."
+
+msgid "council.template.event_war_04tm_end_plunder.any.0.text"
+msgstr "It is cried in the camps at noon, and there is a good deal of digging that night. Some of what goes into the ground was never the enemy's."
+
+msgid "council.template.event_war_04tm_feast.any.0.text"
+msgstr "It takes the herald until midnight, because you will not let him leave any of them out. A good many are not there to hear it. Those names he reads at the same pace as the others."
+
+msgid "council.template.event_war_04tm_home.any.0.text"
+msgstr "They go in twos and threes, by every road at once, and for a week there is hardly a village without a man in it telling the story wrong."
+
+msgid "council.template.event_war_04tm_keep_spoils.any.0.text"
+msgstr "There is a market for it in the camp by evening: boots, mostly, and a surprising number of spoons. The Chaplain walks all the way through it and out at the other side and does not buy anything."
+
+msgid "council.template.event_war_04tn_end_plunder.any.0.text"
+msgstr "It is cried in the camps at noon, and there is a good deal of digging that night. Some of what goes into the ground was never the enemy's."
+
+msgid "council.template.event_war_04tn_feast.any.0.text"
+msgstr "It takes the herald until midnight, because you will not let him leave any of them out. A good many are not there to hear it. Those names he reads at the same pace as the others."
+
+msgid "council.template.event_war_04tn_home.any.0.text"
+msgstr "They go in twos and threes, by every road at once, and for a week there is hardly a village without a man in it telling the story wrong."
+
+msgid "council.template.event_war_04tn_keep_spoils.any.0.text"
+msgstr "There is a market for it in the camp by evening: boots, mostly, and a surprising number of spoons. The Chaplain walks all the way through it and out at the other side and does not buy anything."
+
+msgid "council.template.event_war_05_keep.any.0.text"
+msgstr "It goes down to the strongroom behind the Steward's oldest accounts, and three people know where it is. Quill asks for ten minutes alone with the bargemen's mark, and a candle. He comes back looking like a man who has been given a present."
+
+msgid "council.template.event_war_05_show.any.0.text"
+msgstr "She looks at the seal for some time. It is a very good copy, she says. She signs for it all the same, in a clear hand, and the chest goes north under her own guard; and everybody who watched it cross the courtyard has understood what it was."
+
+msgid "council.template.event_war_05_spend.any.0.text"
+msgstr "The lid goes back, and it is all new, as she said, and there is a great deal of it. By the end of the week it is in every tavern on the western road. A thing like that cannot be put back in its box, Quill says, and he does not only mean the money."
 
 msgid "council.template.outcome_build_economic.any.0.text"
 msgstr "Surveyors and masons are engaged; work begins."
@@ -4054,6 +4564,1467 @@ msgstr "four figures, and the crown short of all of them"
 msgid "data.chapter_choice.c0_16p.on.label"
 msgstr "The reign goes on"
 
+msgid "data.chapter_choice.c0_20c.as_it_was.effects.0"
+msgstr "left standing at the council"
+
+msgid "data.chapter_choice.c0_20c.as_it_was.effects.1"
+msgstr "the old table kept as it was"
+
+msgid "data.chapter_choice.c0_20c.as_it_was.label"
+msgstr "The table stays as my father left it"
+
+msgid "data.chapter_choice.c0_20c.chair.effects.0"
+msgstr "given a chair at the council"
+
+msgid "data.chapter_choice.c0_20c.chair.effects.1"
+msgstr "her kinswoman given a chair at the council"
+
+msgid "data.chapter_choice.c0_20c.chair.effects.2"
+msgstr "a banker's daughter seated above the lords"
+
+msgid "data.chapter_choice.c0_20c.chair.effects.3"
+msgstr "a chair at the council as well"
+
+msgid "data.chapter_choice.c0_20c.chair.label"
+msgstr "Set a chair for the Queen"
+
+msgid "data.chapter_choice.c0_20c.gift.effects.0"
+msgstr "a New Year's gift for the Duke's estates"
+
+msgid "data.chapter_choice.c0_20c.gift.effects.1"
+msgstr "a gift from the king at the New Year"
+
+msgid "data.chapter_choice.c0_20c.gift.effects.2"
+msgstr "sent to count the Duke's guests"
+
+msgid "data.chapter_choice.c0_20c.gift.label"
+msgstr "Send my brother a New Year's gift, and a man to count his guests"
+
+msgid "data.chapter_choice.c0_20cn.as_it_was.effects.0"
+msgstr "left standing at the council"
+
+msgid "data.chapter_choice.c0_20cn.as_it_was.effects.1"
+msgstr "the old table kept as it was"
+
+msgid "data.chapter_choice.c0_20cn.as_it_was.label"
+msgstr "The table stays as my father left it"
+
+msgid "data.chapter_choice.c0_20cn.chair.effects.0"
+msgstr "given a chair at the council"
+
+msgid "data.chapter_choice.c0_20cn.chair.effects.1"
+msgstr "her kinswoman given a chair at the council"
+
+msgid "data.chapter_choice.c0_20cn.chair.effects.2"
+msgstr "a banker's daughter seated above the lords"
+
+msgid "data.chapter_choice.c0_20cn.chair.effects.3"
+msgstr "a chair at the council as well"
+
+msgid "data.chapter_choice.c0_20cn.chair.label"
+msgstr "Set a chair for the Queen"
+
+msgid "data.chapter_choice.c0_20cn.gift.effects.0"
+msgstr "a New Year's gift for the Duke's estates"
+
+msgid "data.chapter_choice.c0_20cn.gift.effects.1"
+msgstr "a gift from the king at the New Year"
+
+msgid "data.chapter_choice.c0_20cn.gift.effects.2"
+msgstr "sent to count the Duke's guests"
+
+msgid "data.chapter_choice.c0_20cn.gift.label"
+msgstr "Send my brother a New Year's gift, and a man to count his guests"
+
+msgid "data.chapter_choice.c0_20i.as_it_was.effects.0"
+msgstr "left standing at the council"
+
+msgid "data.chapter_choice.c0_20i.as_it_was.effects.1"
+msgstr "the old table kept as it was"
+
+msgid "data.chapter_choice.c0_20i.as_it_was.label"
+msgstr "The table stays as my father left it"
+
+msgid "data.chapter_choice.c0_20i.bring_home.effects.0"
+msgstr "the spears brought home from the valley"
+
+msgid "data.chapter_choice.c0_20i.bring_home.effects.1"
+msgstr "nobody left on the river road to be quiet for"
+
+msgid "data.chapter_choice.c0_20i.bring_home.effects.2"
+msgstr "his column called in from the valley"
+
+msgid "data.chapter_choice.c0_20i.bring_home.label"
+msgstr "Bring the column home from the valley"
+
+msgid "data.chapter_choice.c0_20i.chair.effects.0"
+msgstr "given a chair at the council"
+
+msgid "data.chapter_choice.c0_20i.chair.effects.1"
+msgstr "her kinswoman given a chair at the council"
+
+msgid "data.chapter_choice.c0_20i.chair.effects.2"
+msgstr "a banker's daughter seated above the lords"
+
+msgid "data.chapter_choice.c0_20i.chair.effects.3"
+msgstr "a chair at the council as well"
+
+msgid "data.chapter_choice.c0_20i.chair.label"
+msgstr "Set a chair for the Queen"
+
+msgid "data.chapter_choice.c0_20in.as_it_was.effects.0"
+msgstr "left standing at the council"
+
+msgid "data.chapter_choice.c0_20in.as_it_was.effects.1"
+msgstr "the old table kept as it was"
+
+msgid "data.chapter_choice.c0_20in.as_it_was.label"
+msgstr "The table stays as my father left it"
+
+msgid "data.chapter_choice.c0_20in.bring_home.effects.0"
+msgstr "the spears brought home from the valley"
+
+msgid "data.chapter_choice.c0_20in.bring_home.effects.1"
+msgstr "nobody left on the river road to be quiet for"
+
+msgid "data.chapter_choice.c0_20in.bring_home.effects.2"
+msgstr "his column called in from the valley"
+
+msgid "data.chapter_choice.c0_20in.bring_home.label"
+msgstr "Bring the column home from the valley"
+
+msgid "data.chapter_choice.c0_20in.chair.effects.0"
+msgstr "given a chair at the council"
+
+msgid "data.chapter_choice.c0_20in.chair.effects.1"
+msgstr "her kinswoman given a chair at the council"
+
+msgid "data.chapter_choice.c0_20in.chair.effects.2"
+msgstr "a banker's daughter seated above the lords"
+
+msgid "data.chapter_choice.c0_20in.chair.effects.3"
+msgstr "a chair at the council as well"
+
+msgid "data.chapter_choice.c0_20in.chair.label"
+msgstr "Set a chair for the Queen"
+
+msgid "data.chapter_choice.c0_20j.as_it_was.effects.0"
+msgstr "left standing at the council"
+
+msgid "data.chapter_choice.c0_20j.as_it_was.effects.1"
+msgstr "the old table kept as it was"
+
+msgid "data.chapter_choice.c0_20j.as_it_was.label"
+msgstr "The table stays as my father left it"
+
+msgid "data.chapter_choice.c0_20j.chair.effects.0"
+msgstr "given a chair at the council"
+
+msgid "data.chapter_choice.c0_20j.chair.effects.1"
+msgstr "her kinswoman given a chair at the council"
+
+msgid "data.chapter_choice.c0_20j.chair.effects.2"
+msgstr "a banker's daughter seated above the lords"
+
+msgid "data.chapter_choice.c0_20j.chair.effects.3"
+msgstr "a chair at the council as well"
+
+msgid "data.chapter_choice.c0_20j.chair.label"
+msgstr "Set a chair for the Queen"
+
+msgid "data.chapter_choice.c0_20j.write_son.effects.0"
+msgstr "a civil letter to his son"
+
+msgid "data.chapter_choice.c0_20j.write_son.effects.1"
+msgstr "a kind word to a house the crown had judged"
+
+msgid "data.chapter_choice.c0_20j.write_son.label"
+msgstr "Write to my brother's son"
+
+msgid "data.chapter_choice.c0_20jn.as_it_was.effects.0"
+msgstr "left standing at the council"
+
+msgid "data.chapter_choice.c0_20jn.as_it_was.effects.1"
+msgstr "the old table kept as it was"
+
+msgid "data.chapter_choice.c0_20jn.as_it_was.label"
+msgstr "The table stays as my father left it"
+
+msgid "data.chapter_choice.c0_20jn.chair.effects.0"
+msgstr "given a chair at the council"
+
+msgid "data.chapter_choice.c0_20jn.chair.effects.1"
+msgstr "her kinswoman given a chair at the council"
+
+msgid "data.chapter_choice.c0_20jn.chair.effects.2"
+msgstr "a banker's daughter seated above the lords"
+
+msgid "data.chapter_choice.c0_20jn.chair.effects.3"
+msgstr "a chair at the council as well"
+
+msgid "data.chapter_choice.c0_20jn.chair.label"
+msgstr "Set a chair for the Queen"
+
+msgid "data.chapter_choice.c0_20jn.write_son.effects.0"
+msgstr "a civil letter to his son"
+
+msgid "data.chapter_choice.c0_20jn.write_son.effects.1"
+msgstr "a kind word to a house the crown had judged"
+
+msgid "data.chapter_choice.c0_20jn.write_son.label"
+msgstr "Write to my brother's son"
+
+msgid "data.chapter_choice.c0_20k.keep_him.effects.1"
+msgstr "ten months' work put away in a box"
+
+msgid "data.chapter_choice.c0_20k.keep_him.label"
+msgstr "Lock it away — he keeps his chair"
+
+msgid "data.chapter_choice.c0_20k.take_him.effects.2"
+msgstr "a minister taken on the crown's own proof"
+
+msgid "data.chapter_choice.c0_20k.take_him.effects.3"
+msgstr "the Chancellor taken from his chair"
+
+msgid "data.chapter_choice.c0_20k.take_him.effects.4"
+msgstr "taken from his chair for the knife"
+
+msgid "data.chapter_choice.c0_20k.take_him.effects.6"
+msgstr "taken from his chair for the knife"
+
+msgid "data.chapter_choice.c0_20k.take_him.label"
+msgstr "Take him from his chair tonight"
+
+msgid "data.chapter_choice.c0_20kc.before_council.effects.2"
+msgstr "the hand behind the knife heard in open council"
+
+msgid "data.chapter_choice.c0_20kc.before_council.effects.3"
+msgstr "Aldwin Reeve made to speak before the council"
+
+msgid "data.chapter_choice.c0_20kc.before_council.label"
+msgstr "The council will hear it from his own mouth"
+
+msgid "data.chapter_choice.c0_20kc.shut_the_door.effects.2"
+msgstr "a thing kept between the king and his Spymaster"
+
+msgid "data.chapter_choice.c0_20kc.shut_the_door.label"
+msgstr "I have heard it — shut the door"
+
+msgid "data.chapter_choice.c0_20w.as_it_was.effects.0"
+msgstr "left standing at the council"
+
+msgid "data.chapter_choice.c0_20w.as_it_was.effects.1"
+msgstr "the old table kept as it was"
+
+msgid "data.chapter_choice.c0_20w.as_it_was.label"
+msgstr "The table stays as my father left it"
+
+msgid "data.chapter_choice.c0_20w.chair.effects.0"
+msgstr "given a chair at the council"
+
+msgid "data.chapter_choice.c0_20w.chair.effects.1"
+msgstr "her kinswoman given a chair at the council"
+
+msgid "data.chapter_choice.c0_20w.chair.effects.2"
+msgstr "a banker's daughter seated above the lords"
+
+msgid "data.chapter_choice.c0_20w.chair.effects.3"
+msgstr "a chair at the council as well"
+
+msgid "data.chapter_choice.c0_20w.chair.label"
+msgstr "Set a chair for the Queen"
+
+msgid "data.chapter_choice.c0_20w.riders.effects.0"
+msgstr "questions asked in three stables"
+
+msgid "data.chapter_choice.c0_20w.riders.effects.1"
+msgstr "asked for a name and paid for it"
+
+msgid "data.chapter_choice.c0_20w.riders.label"
+msgstr "Find out whose colours the three riders wore"
+
+msgid "data.chapter_choice.c0_20wn.as_it_was.effects.0"
+msgstr "left standing at the council"
+
+msgid "data.chapter_choice.c0_20wn.as_it_was.effects.1"
+msgstr "the old table kept as it was"
+
+msgid "data.chapter_choice.c0_20wn.as_it_was.label"
+msgstr "The table stays as my father left it"
+
+msgid "data.chapter_choice.c0_20wn.chair.effects.0"
+msgstr "given a chair at the council"
+
+msgid "data.chapter_choice.c0_20wn.chair.effects.1"
+msgstr "her kinswoman given a chair at the council"
+
+msgid "data.chapter_choice.c0_20wn.chair.effects.2"
+msgstr "a banker's daughter seated above the lords"
+
+msgid "data.chapter_choice.c0_20wn.chair.effects.3"
+msgstr "a chair at the council as well"
+
+msgid "data.chapter_choice.c0_20wn.chair.label"
+msgstr "Set a chair for the Queen"
+
+msgid "data.chapter_choice.c0_20wn.riders.effects.0"
+msgstr "questions asked in three stables"
+
+msgid "data.chapter_choice.c0_20wn.riders.effects.1"
+msgstr "asked for a name and paid for it"
+
+msgid "data.chapter_choice.c0_20wn.riders.label"
+msgstr "Find out whose colours the three riders wore"
+
+msgid "data.chapter_choice.c0_21.articles.effects.1"
+msgstr "the host put under articles"
+
+msgid "data.chapter_choice.c0_21.articles.label"
+msgstr "Write the articles of war, and send them to every camp"
+
+msgid "data.chapter_choice.c0_21.ask_envoy.effects.1"
+msgstr "asked at the council table whose silver it was"
+
+msgid "data.chapter_choice.c0_21.ask_envoy.effects.2"
+msgstr "his report read out to an envoy"
+
+msgid "data.chapter_choice.c0_21.ask_envoy.effects.3"
+msgstr "the question put openly"
+
+msgid "data.chapter_choice.c0_21.ask_envoy.label"
+msgstr "Ask Envoy Kolev what her queen knows of it"
+
+msgid "data.chapter_choice.c0_21.drill.effects.1"
+msgstr "straw, bowstrings and boots for the spring drills"
+
+msgid "data.chapter_choice.c0_21.drill.effects.2"
+msgstr "the spring drills"
+
+msgid "data.chapter_choice.c0_21.drill.effects.3"
+msgstr "given his regiments and a spring to drill them in"
+
+msgid "data.chapter_choice.c0_21.drill.effects.4"
+msgstr "men kept at drill in ploughing time"
+
+msgid "data.chapter_choice.c0_21.drill.label"
+msgstr "Drill the regiments, and begin this week"
+
+msgid "data.chapter_choice.c0_21.scouts.effects.1"
+msgstr "scouts sent over the western march"
+
+msgid "data.chapter_choice.c0_21.scouts.effects.2"
+msgstr "his report thought worth counting twice"
+
+msgid "data.chapter_choice.c0_21.scouts.label"
+msgstr "Scouts to the west — I want them counted twice"
+
+msgid "data.chapter_choice.c0_21s.articles.effects.1"
+msgstr "the host put under articles"
+
+msgid "data.chapter_choice.c0_21s.articles.label"
+msgstr "Write the articles of war, and send them to every camp"
+
+msgid "data.chapter_choice.c0_21s.ask_envoy.effects.1"
+msgstr "asked at the council table whose silver it was"
+
+msgid "data.chapter_choice.c0_21s.ask_envoy.effects.2"
+msgstr "his report read out to an envoy"
+
+msgid "data.chapter_choice.c0_21s.ask_envoy.effects.3"
+msgstr "the question put openly"
+
+msgid "data.chapter_choice.c0_21s.ask_envoy.label"
+msgstr "Ask Envoy Kolev what her queen knows of it"
+
+msgid "data.chapter_choice.c0_21s.drill.effects.1"
+msgstr "straw, bowstrings and boots for the spring drills"
+
+msgid "data.chapter_choice.c0_21s.drill.effects.2"
+msgstr "the spring drills"
+
+msgid "data.chapter_choice.c0_21s.drill.effects.3"
+msgstr "given his regiments and a spring to drill them in"
+
+msgid "data.chapter_choice.c0_21s.drill.effects.4"
+msgstr "men kept at drill in ploughing time"
+
+msgid "data.chapter_choice.c0_21s.drill.label"
+msgstr "Drill the regiments, and begin this week"
+
+msgid "data.chapter_choice.c0_21s.scouts.effects.1"
+msgstr "scouts sent over the western march"
+
+msgid "data.chapter_choice.c0_21s.scouts.effects.2"
+msgstr "his report thought worth counting twice"
+
+msgid "data.chapter_choice.c0_21s.scouts.label"
+msgstr "Scouts to the west — I want them counted twice"
+
+msgid "data.chapter_choice.c0_22.heir.effects.1"
+msgstr "the heir seen beside the king"
+
+msgid "data.chapter_choice.c0_22.heir.effects.2"
+msgstr "kept from the war she was trained for"
+
+msgid "data.chapter_choice.c0_22.heir.effects.3"
+msgstr "the heir shown to the whole court"
+
+msgid "data.chapter_choice.c0_22.heir.effects.4"
+msgstr "the late queen's daughter shown to the whole court"
+
+msgid "data.chapter_choice.c0_22.heir.label"
+msgstr "The place beside mine — you are my heir"
+
+msgid "data.chapter_choice.c0_22.ranks.effects.1"
+msgstr "sent back as one captain among the rest"
+
+msgid "data.chapter_choice.c0_22.ranks.effects.2"
+msgstr "no favours asked of his army"
+
+msgid "data.chapter_choice.c0_22.ranks.effects.3"
+msgstr "the heir sent back to the camp"
+
+msgid "data.chapter_choice.c0_22.ranks.label"
+msgstr "The one you have earned — go back to it"
+
+msgid "data.chapter_choice.c0_22.west.effects.1"
+msgstr "trusted with the west"
+
+msgid "data.chapter_choice.c0_22.west.effects.2"
+msgstr "the west promised to his best captain"
+
+msgid "data.chapter_choice.c0_22.west.effects.3"
+msgstr "the west promised to the girl"
+
+msgid "data.chapter_choice.c0_22.west.effects.4"
+msgstr "a girl of nineteen set over the Harrow march"
+
+msgid "data.chapter_choice.c0_22.west.label"
+msgstr "The west — when they come, its regiments are yours"
+
+msgid "data.chapter_choice.c0_25.open_stores.effects.1"
+msgstr "relief grain for the second hungry gap"
+
+msgid "data.chapter_choice.c0_25.open_stores.effects.2"
+msgstr "relief grain for the second hungry gap"
+
+msgid "data.chapter_choice.c0_25.open_stores.effects.3"
+msgstr "relief grain for the second hungry gap"
+
+msgid "data.chapter_choice.c0_25.open_stores.effects.4"
+msgstr "the stores opened unasked"
+
+msgid "data.chapter_choice.c0_25.open_stores.label"
+msgstr "Open the stores, and let them remember who can be asked"
+
+msgid "data.chapter_choice.c0_25.send_half.effects.1"
+msgstr "six thousand sent to the Brotherhood's own list"
+
+msgid "data.chapter_choice.c0_25.send_half.effects.2"
+msgstr "the crown's corn on the Brotherhood's list"
+
+msgid "data.chapter_choice.c0_25.send_half.effects.3"
+msgstr "the crown's corn on the Brotherhood's list"
+
+msgid "data.chapter_choice.c0_25.send_half.effects.4"
+msgstr "put in like any other household"
+
+msgid "data.chapter_choice.c0_25.send_half.effects.5"
+msgstr "the crown feeding a society it had refused"
+
+msgid "data.chapter_choice.c0_25.send_half.effects.6"
+msgstr "a crown on somebody else's list"
+
+msgid "data.chapter_choice.c0_25.send_half.label"
+msgstr "Send six thousand to the widow, and ask for no receipt"
+
+msgid "data.chapter_choice.c0_25.stop_carts.effects.1"
+msgstr "the Brotherhood's carts taken into the stores"
+
+msgid "data.chapter_choice.c0_25.stop_carts.effects.2"
+msgstr "the Brotherhood's carts stopped in the hungry gap"
+
+msgid "data.chapter_choice.c0_25.stop_carts.effects.3"
+msgstr "the Brotherhood's carts stopped in the hungry gap"
+
+msgid "data.chapter_choice.c0_25.stop_carts.effects.4"
+msgstr "the carts stopped at the bridges"
+
+msgid "data.chapter_choice.c0_25.stop_carts.effects.5"
+msgstr "bread taken off the road in the hungry gap"
+
+msgid "data.chapter_choice.c0_25.stop_carts.label"
+msgstr "Nobody gathers grain in this realm but the crown"
+
+msgid "data.chapter_choice.c0_25g.open_stores.effects.1"
+msgstr "relief grain for the second hungry gap"
+
+msgid "data.chapter_choice.c0_25g.open_stores.effects.2"
+msgstr "relief grain for the second hungry gap"
+
+msgid "data.chapter_choice.c0_25g.open_stores.effects.3"
+msgstr "relief grain for the second hungry gap"
+
+msgid "data.chapter_choice.c0_25g.open_stores.effects.4"
+msgstr "the stores opened to strangers as well"
+
+msgid "data.chapter_choice.c0_25g.open_stores.label"
+msgstr "Open the stores, to the valley and to whoever walked there"
+
+msgid "data.chapter_choice.c0_25g.sell_autumn.effects.1"
+msgstr "six thousand sold to the Louthton guild"
+
+msgid "data.chapter_choice.c0_25g.sell_autumn.effects.2"
+msgstr "the guild's money for the crown's corn"
+
+msgid "data.chapter_choice.c0_25g.sell_autumn.effects.3"
+msgstr "the guild carried the valley through the gap"
+
+msgid "data.chapter_choice.c0_25g.sell_autumn.effects.4"
+msgstr "the guild carried the valley through the gap"
+
+msgid "data.chapter_choice.c0_25g.sell_autumn.effects.5"
+msgstr "a guild dealt with as a guild"
+
+msgid "data.chapter_choice.c0_25g.sell_autumn.effects.6"
+msgstr "a sale with two signatures on it"
+
+msgid "data.chapter_choice.c0_25g.sell_autumn.effects.7"
+msgstr "the valley fed without him"
+
+msgid "data.chapter_choice.c0_25g.sell_autumn.label"
+msgstr "Sell it to them, at the autumn's price"
+
+msgid "data.chapter_choice.c0_25g.take_warehouse.effects.1"
+msgstr "the guild's warehouse taken into the stores"
+
+msgid "data.chapter_choice.c0_25g.take_warehouse.effects.2"
+msgstr "the guild's warehouse locked in the hungry gap"
+
+msgid "data.chapter_choice.c0_25g.take_warehouse.effects.3"
+msgstr "the guild's warehouse locked in the hungry gap"
+
+msgid "data.chapter_choice.c0_25g.take_warehouse.effects.4"
+msgstr "a chartered warehouse under the crown's lock"
+
+msgid "data.chapter_choice.c0_25g.take_warehouse.effects.5"
+msgstr "the guild's bread under the crown's lock"
+
+msgid "data.chapter_choice.c0_25g.take_warehouse.label"
+msgstr "The warehouse is the crown's until the harvest"
+
+msgid "data.chapter_choice.c0_25l.carry_it.effects.1"
+msgstr "relief grain for the second hungry gap"
+
+msgid "data.chapter_choice.c0_25l.carry_it.effects.2"
+msgstr "relief grain for the second hungry gap"
+
+msgid "data.chapter_choice.c0_25l.carry_it.effects.3"
+msgstr "relief grain for the second hungry gap"
+
+msgid "data.chapter_choice.c0_25l.carry_it.effects.4"
+msgstr "his list carried to every door on it"
+
+msgid "data.chapter_choice.c0_25l.carry_it.effects.5"
+msgstr "the list he brought up was read"
+
+msgid "data.chapter_choice.c0_25l.carry_it.label"
+msgstr "The crown will carry it. Open the stores, by his list"
+
+msgid "data.chapter_choice.c0_25l.keep_list.effects.1"
+msgstr "the list from the cells put in a drawer"
+
+msgid "data.chapter_choice.c0_25l.keep_list.effects.2"
+msgstr "the list from the cells put in a drawer"
+
+msgid "data.chapter_choice.c0_25l.keep_list.effects.3"
+msgstr "the list he brought up put in a drawer"
+
+msgid "data.chapter_choice.c0_25l.keep_list.effects.4"
+msgstr "the list put in a drawer"
+
+msgid "data.chapter_choice.c0_25l.keep_list.label"
+msgstr "The list stays here, and so does he"
+
+msgid "data.chapter_choice.c0_25l.let_him_out.effects.2"
+msgstr "six thousand sent down with the man who wrote the list"
+
+msgid "data.chapter_choice.c0_25l.let_him_out.effects.3"
+msgstr "Cassian let out to carry his own list"
+
+msgid "data.chapter_choice.c0_25l.let_him_out.effects.4"
+msgstr "Cassian let out to carry his own list"
+
+msgid "data.chapter_choice.c0_25l.let_him_out.effects.5"
+msgstr "let out to carry his own list"
+
+msgid "data.chapter_choice.c0_25l.let_him_out.effects.6"
+msgstr "the cell door opened"
+
+msgid "data.chapter_choice.c0_25l.let_him_out.effects.7"
+msgstr "a prisoner let out because he was needed"
+
+msgid "data.chapter_choice.c0_25l.let_him_out.label"
+msgstr "Let him out, and let him carry it himself"
+
+msgid "data.chapter_choice.c0_25m.clear_gate.effects.1"
+msgstr "the shoes at the gate burned"
+
+msgid "data.chapter_choice.c0_25m.clear_gate.effects.2"
+msgstr "the shoes at the gate burned"
+
+msgid "data.chapter_choice.c0_25m.clear_gate.effects.3"
+msgstr "the shoes at the gate burned"
+
+msgid "data.chapter_choice.c0_25m.clear_gate.effects.4"
+msgstr "the gate cleared"
+
+msgid "data.chapter_choice.c0_25m.clear_gate.label"
+msgstr "Clear the gate, and write a harder law"
+
+msgid "data.chapter_choice.c0_25m.clear_gate_by_law.effects.1"
+msgstr "the shoes at the gate burned under a hard law"
+
+msgid "data.chapter_choice.c0_25m.clear_gate_by_law.effects.2"
+msgstr "the shoes at the gate burned under a hard law"
+
+msgid "data.chapter_choice.c0_25m.clear_gate_by_law.effects.3"
+msgstr "the shoes at the gate burned"
+
+msgid "data.chapter_choice.c0_25m.clear_gate_by_law.effects.4"
+msgstr "the gate cleared"
+
+msgid "data.chapter_choice.c0_25m.clear_gate_by_law.label"
+msgstr "Clear the gate. The law is hard enough"
+
+msgid "data.chapter_choice.c0_25m.open_stores.effects.1"
+msgstr "relief grain for the second hungry gap"
+
+msgid "data.chapter_choice.c0_25m.open_stores.effects.2"
+msgstr "relief grain for the second hungry gap"
+
+msgid "data.chapter_choice.c0_25m.open_stores.effects.3"
+msgstr "relief grain for the second hungry gap"
+
+msgid "data.chapter_choice.c0_25m.open_stores.effects.4"
+msgstr "the gate left as it was"
+
+msgid "data.chapter_choice.c0_25m.open_stores.label"
+msgstr "Open the stores, and leave the shoes where they are"
+
+msgid "data.chapter_choice.c0_25m.pardon.effects.2"
+msgstr "six thousand sent down with a pardoned man"
+
+msgid "data.chapter_choice.c0_25m.pardon.effects.3"
+msgstr "Cassian pardoned"
+
+msgid "data.chapter_choice.c0_25m.pardon.effects.4"
+msgstr "Cassian pardoned"
+
+msgid "data.chapter_choice.c0_25m.pardon.effects.5"
+msgstr "pardoned under the great seal"
+
+msgid "data.chapter_choice.c0_25m.pardon.effects.6"
+msgstr "a pardon he had stopped asking for"
+
+msgid "data.chapter_choice.c0_25m.pardon.effects.7"
+msgstr "a court of the crown's overruled by two hundred pairs of shoes"
+
+msgid "data.chapter_choice.c0_25m.pardon.label"
+msgstr "Pardon him, and let him carry the bread"
+
+msgid "data.chapter_choice.c0_25u.leave_carts.effects.1"
+msgstr "forty carts left by a chapel"
+
+msgid "data.chapter_choice.c0_25u.leave_carts.effects.2"
+msgstr "forty carts left by a chapel"
+
+msgid "data.chapter_choice.c0_25u.leave_carts.effects.3"
+msgstr "forty carts left by a chapel"
+
+msgid "data.chapter_choice.c0_25u.leave_carts.effects.4"
+msgstr "forty carts and nobody watching"
+
+msgid "data.chapter_choice.c0_25u.leave_carts.effects.5"
+msgstr "eleven cellars found and left alone"
+
+msgid "data.chapter_choice.c0_25u.leave_carts.effects.6"
+msgstr "a crown that gives by night"
+
+msgid "data.chapter_choice.c0_25u.leave_carts.label"
+msgstr "Leave forty carts by the chapel, and no guard on them"
+
+msgid "data.chapter_choice.c0_25u.open_cellars.effects.1"
+msgstr "the sacks from eleven cellars"
+
+msgid "data.chapter_choice.c0_25u.open_cellars.effects.2"
+msgstr "eleven cellars emptied in the hungry gap"
+
+msgid "data.chapter_choice.c0_25u.open_cellars.effects.3"
+msgstr "eleven cellars emptied in the hungry gap"
+
+msgid "data.chapter_choice.c0_25u.open_cellars.effects.4"
+msgstr "his eleven cellars opened"
+
+msgid "data.chapter_choice.c0_25u.open_cellars.effects.5"
+msgstr "a chapel floor broken open"
+
+msgid "data.chapter_choice.c0_25u.open_cellars.effects.6"
+msgstr "eleven cellars emptied in the hungry gap"
+
+msgid "data.chapter_choice.c0_25u.open_cellars.label"
+msgstr "Open the cellars, all eleven, in one night"
+
+msgid "data.chapter_choice.c0_25u.open_stores.effects.1"
+msgstr "relief grain for the second hungry gap"
+
+msgid "data.chapter_choice.c0_25u.open_stores.effects.2"
+msgstr "relief grain for the second hungry gap"
+
+msgid "data.chapter_choice.c0_25u.open_stores.effects.3"
+msgstr "relief grain for the second hungry gap"
+
+msgid "data.chapter_choice.c0_25u.open_stores.label"
+msgstr "Open the stores, and ask nothing about the cellars"
+
+msgid "data.chapter_choice.c0_26.answer_him.effects.1"
+msgstr "the king answered at the market cross"
+
+msgid "data.chapter_choice.c0_26.answer_him.effects.2"
+msgstr "the king answered at the market cross"
+
+msgid "data.chapter_choice.c0_26.answer_him.effects.3"
+msgstr "answered sermon for sermon"
+
+msgid "data.chapter_choice.c0_26.answer_him.effects.4"
+msgstr "the king spoke for the crown and the faith both"
+
+msgid "data.chapter_choice.c0_26.answer_him.label"
+msgstr "Go to the market cross, and answer him yourself"
+
+msgid "data.chapter_choice.c0_26.arrest.effects.2"
+msgstr "Cassian taken on the road"
+
+msgid "data.chapter_choice.c0_26.arrest.effects.3"
+msgstr "Cassian taken on the road"
+
+msgid "data.chapter_choice.c0_26.arrest.effects.4"
+msgstr "the crown defends the faith"
+
+msgid "data.chapter_choice.c0_26.arrest.effects.5"
+msgstr "arrested for preaching"
+
+msgid "data.chapter_choice.c0_26.arrest.label"
+msgstr "Arrest him, between one town and the next"
+
+msgid "data.chapter_choice.c0_26.church_bread.effects.1"
+msgstr "bread at the church doors of the market towns"
+
+msgid "data.chapter_choice.c0_26.church_bread.effects.2"
+msgstr "bread at the church doors"
+
+msgid "data.chapter_choice.c0_26.church_bread.effects.3"
+msgstr "bread at the church doors"
+
+msgid "data.chapter_choice.c0_26.church_bread.effects.4"
+msgstr "the Church given bread to answer with"
+
+msgid "data.chapter_choice.c0_26.church_bread.label"
+msgstr "Let the Church answer him with bread"
+
+msgid "data.chapter_choice.c0_26.let_him.effects.1"
+msgstr "a sermon nobody answered"
+
+msgid "data.chapter_choice.c0_26.let_him.effects.2"
+msgstr "a third of his pews and no answer"
+
+msgid "data.chapter_choice.c0_26.let_him.label"
+msgstr "Let him preach"
+
+msgid "data.chapter_choice.c0_26h.answer_him.effects.2"
+msgstr "the king answered at the market cross"
+
+msgid "data.chapter_choice.c0_26h.answer_him.effects.3"
+msgstr "the king answered at the market cross"
+
+msgid "data.chapter_choice.c0_26h.answer_him.effects.4"
+msgstr "answered sermon for sermon"
+
+msgid "data.chapter_choice.c0_26h.answer_him.effects.5"
+msgstr "the cell door opened"
+
+msgid "data.chapter_choice.c0_26h.answer_him.label"
+msgstr "Bring him up, and I will answer him at the market cross"
+
+msgid "data.chapter_choice.c0_26h.church_bread.effects.1"
+msgstr "bread at the church doors of the market towns"
+
+msgid "data.chapter_choice.c0_26h.church_bread.effects.2"
+msgstr "bread at the church doors"
+
+msgid "data.chapter_choice.c0_26h.church_bread.effects.3"
+msgstr "bread at the church doors"
+
+msgid "data.chapter_choice.c0_26h.church_bread.effects.4"
+msgstr "the Church given bread to answer with"
+
+msgid "data.chapter_choice.c0_26h.church_bread.label"
+msgstr "Let the Church answer it with bread"
+
+msgid "data.chapter_choice.c0_26h.let_them.effects.1"
+msgstr "a sermon nobody answered"
+
+msgid "data.chapter_choice.c0_26h.let_them.effects.2"
+msgstr "a third of his pews and no answer"
+
+msgid "data.chapter_choice.c0_26h.let_them.label"
+msgstr "Let them read"
+
+msgid "data.chapter_choice.c0_26h.take_readers.effects.1"
+msgstr "the readers taken up in the market towns"
+
+msgid "data.chapter_choice.c0_26h.take_readers.effects.2"
+msgstr "the readers taken up in the market towns"
+
+msgid "data.chapter_choice.c0_26h.take_readers.effects.3"
+msgstr "the squares cleared"
+
+msgid "data.chapter_choice.c0_26h.take_readers.effects.4"
+msgstr "an alewife taken up for reading aloud"
+
+msgid "data.chapter_choice.c0_26h.take_readers.label"
+msgstr "Take up everyone who climbs the steps"
+
+msgid "data.chapter_choice.c0_30.bury_it.effects.2"
+msgstr "he sleeps badly since the old man died"
+
+msgid "data.chapter_choice.c0_30.bury_it.effects.3"
+msgstr "asked what the old man had said and was told half of it"
+
+msgid "data.chapter_choice.c0_30.bury_it.effects.4"
+msgstr "old age and a long illness"
+
+msgid "data.chapter_choice.c0_30.bury_it.label"
+msgstr "Close the window, and let him take it with him"
+
+msgid "data.chapter_choice.c0_30.read_it_out.effects.10"
+msgstr "her mother's death read out before the whole court"
+
+msgid "data.chapter_choice.c0_30.read_it_out.effects.11"
+msgstr "told before the whole court what her marriage had cost"
+
+msgid "data.chapter_choice.c0_30.read_it_out.effects.12"
+msgstr "the name of his house read out in the hall"
+
+msgid "data.chapter_choice.c0_30.read_it_out.effects.13"
+msgstr "old age and a long illness"
+
+msgid "data.chapter_choice.c0_30.read_it_out.effects.9"
+msgstr "the crown was bought with a queen's death and the hall has heard it"
+
+msgid "data.chapter_choice.c0_30.read_it_out.label"
+msgstr "Have it read out in the hall, and take back his honours"
+
+msgid "data.chapter_choice.c0_30.tell_nora.effects.3"
+msgstr "told the truth by her father himself"
+
+msgid "data.chapter_choice.c0_30.tell_nora.effects.4"
+msgstr "her mother died to pay for his crown"
+
+msgid "data.chapter_choice.c0_30.tell_nora.effects.5"
+msgstr "the Queen never knew what the match was bought with"
+
+msgid "data.chapter_choice.c0_30.tell_nora.effects.6"
+msgstr "old age and a long illness"
+
+msgid "data.chapter_choice.c0_30.tell_nora.label"
+msgstr "Tell Nora, before anybody else can"
+
+msgid "data.chapter_choice.c0_31.speak.effects.0"
+msgstr "the king spoke over the man who crowned him"
+
+msgid "data.chapter_choice.c0_31.speak.effects.1"
+msgstr "the king spoke over the old lord himself"
+
+msgid "data.chapter_choice.c0_31.speak.effects.2"
+msgstr "the man who cost him a crown praised over his grave"
+
+msgid "data.chapter_choice.c0_31.speak.label"
+msgstr "Speak over him yourself"
+
+msgid "data.chapter_choice.c0_31.supper.effects.0"
+msgstr "a funeral supper for the council"
+
+msgid "data.chapter_choice.c0_31.supper.effects.1"
+msgstr "given the lords' quarrels to settle"
+
+msgid "data.chapter_choice.c0_31.supper.effects.2"
+msgstr "given the old man's letters to answer"
+
+msgid "data.chapter_choice.c0_31.supper.effects.3"
+msgstr "given the old man's pensioners to look after"
+
+msgid "data.chapter_choice.c0_31.supper.effects.4"
+msgstr "given the old man's correspondents"
+
+msgid "data.chapter_choice.c0_31.supper.effects.5"
+msgstr "the old man's work shared out and none of it offered to him"
+
+msgid "data.chapter_choice.c0_31.supper.label"
+msgstr "Take the council in to supper, and share out his work"
+
+msgid "data.chapter_choice.c0_31.tomas.effects.0"
+msgstr "asked to speak for the family before the whole court"
+
+msgid "data.chapter_choice.c0_31.tomas.effects.1"
+msgstr "the Duke let speak over the man who kept him from the throne"
+
+msgid "data.chapter_choice.c0_31.tomas.effects.2"
+msgstr "the old lord's rival let speak over him"
+
+msgid "data.chapter_choice.c0_31.tomas.effects.3"
+msgstr "the Duke spoke where the king might have"
+
+msgid "data.chapter_choice.c0_31.tomas.label"
+msgstr "Ask your brother to say the words"
+
+msgid "data.chapter_choice.c0_31c.ask_words.effects.0"
+msgstr "asked for the words by the man they were about"
+
+msgid "data.chapter_choice.c0_31c.ask_words.effects.1"
+msgstr "the king got down and asked for the words"
+
+msgid "data.chapter_choice.c0_31c.ask_words.effects.2"
+msgstr "the king told to his face in the High Street"
+
+msgid "data.chapter_choice.c0_31c.ask_words.effects.3"
+msgstr "the king on foot in a crowd like that one"
+
+msgid "data.chapter_choice.c0_31c.ask_words.label"
+msgstr "Get down, and ask him for the words"
+
+msgid "data.chapter_choice.c0_31c.clear_street.effects.0"
+msgstr "pulled off a cooper's block by the guard"
+
+msgid "data.chapter_choice.c0_31c.clear_street.effects.1"
+msgstr "the street cleared"
+
+msgid "data.chapter_choice.c0_31c.clear_street.effects.2"
+msgstr "the guard cleared a funeral song out of the High Street"
+
+msgid "data.chapter_choice.c0_31c.clear_street.effects.3"
+msgstr "the guard cleared a funeral song out of the High Street"
+
+msgid "data.chapter_choice.c0_31c.clear_street.label"
+msgstr "Clear the street"
+
+msgid "data.chapter_choice.c0_31c.ride_on.effects.0"
+msgstr "the king heard the tune and rode on"
+
+msgid "data.chapter_choice.c0_31c.ride_on.effects.1"
+msgstr "the king rode through the silence"
+
+msgid "data.chapter_choice.c0_31c.ride_on.label"
+msgstr "Ride on, and let them stand"
+
+msgid "data.chapter_choice.c0_31f.purse.effects.0"
+msgstr "a purse for the lament"
+
+msgid "data.chapter_choice.c0_31f.purse.effects.1"
+msgstr "a purse from the king's own hand"
+
+msgid "data.chapter_choice.c0_31f.purse.effects.2"
+msgstr "the king stopped to hear the song"
+
+msgid "data.chapter_choice.c0_31f.purse.label"
+msgstr "Throw him a purse, and ride on"
+
+msgid "data.chapter_choice.c0_31f.table.effects.0"
+msgstr "asked to sing at the king's table"
+
+msgid "data.chapter_choice.c0_31f.table.effects.1"
+msgstr "her bard heard at the king's table"
+
+msgid "data.chapter_choice.c0_31f.table.effects.2"
+msgstr "the street's own song sung in the king's hall"
+
+msgid "data.chapter_choice.c0_31f.table.effects.3"
+msgstr "the open stores sung at him across the table"
+
+msgid "data.chapter_choice.c0_31f.table.label"
+msgstr "Ask him to sing it at your table"
+
+msgid "data.chapter_choice.c0_31g.purse.effects.0"
+msgstr "a purse for the lament"
+
+msgid "data.chapter_choice.c0_31g.purse.effects.1"
+msgstr "a purse from the king's own hand"
+
+msgid "data.chapter_choice.c0_31g.purse.effects.2"
+msgstr "the king stopped to hear the song"
+
+msgid "data.chapter_choice.c0_31g.purse.label"
+msgstr "Throw him a purse, and ride on"
+
+msgid "data.chapter_choice.c0_31g.table.effects.0"
+msgstr "asked to sing at the king's table"
+
+msgid "data.chapter_choice.c0_31g.table.effects.1"
+msgstr "her bard heard at the king's table"
+
+msgid "data.chapter_choice.c0_31g.table.effects.2"
+msgstr "the street's own song sung in the king's hall"
+
+msgid "data.chapter_choice.c0_31g.table.effects.3"
+msgstr "a people that fed itself sung at him across the table"
+
+msgid "data.chapter_choice.c0_31g.table.label"
+msgstr "Ask him to sing it at your table"
+
+msgid "data.chapter_choice.c0_31n.speak.effects.0"
+msgstr "the king spoke over the man who crowned him"
+
+msgid "data.chapter_choice.c0_31n.speak.effects.1"
+msgstr "the king spoke over the old lord himself"
+
+msgid "data.chapter_choice.c0_31n.speak.effects.2"
+msgstr "the man who cost him a crown praised over his grave"
+
+msgid "data.chapter_choice.c0_31n.speak.effects.3"
+msgstr "home for the funeral and asked to stay"
+
+msgid "data.chapter_choice.c0_31n.speak.label"
+msgstr "Speak over him yourself"
+
+msgid "data.chapter_choice.c0_31n.supper.effects.0"
+msgstr "a funeral supper for the council"
+
+msgid "data.chapter_choice.c0_31n.supper.effects.1"
+msgstr "given the lords' quarrels to settle"
+
+msgid "data.chapter_choice.c0_31n.supper.effects.2"
+msgstr "given the old man's letters to answer"
+
+msgid "data.chapter_choice.c0_31n.supper.effects.3"
+msgstr "given the old man's pensioners to look after"
+
+msgid "data.chapter_choice.c0_31n.supper.effects.4"
+msgstr "given the old man's correspondents"
+
+msgid "data.chapter_choice.c0_31n.supper.effects.5"
+msgstr "the old man's work shared out and none of it offered to him"
+
+msgid "data.chapter_choice.c0_31n.supper.effects.6"
+msgstr "home for the funeral and asked to stay"
+
+msgid "data.chapter_choice.c0_31n.supper.label"
+msgstr "Take the council in to supper, and share out his work"
+
+msgid "data.chapter_choice.c0_31n.tomas.effects.0"
+msgstr "asked to speak for the family before the whole court"
+
+msgid "data.chapter_choice.c0_31n.tomas.effects.1"
+msgstr "the Duke let speak over the man who kept him from the throne"
+
+msgid "data.chapter_choice.c0_31n.tomas.effects.2"
+msgstr "the old lord's rival let speak over him"
+
+msgid "data.chapter_choice.c0_31n.tomas.effects.3"
+msgstr "the Duke spoke where the king might have"
+
+msgid "data.chapter_choice.c0_31n.tomas.effects.4"
+msgstr "home for the funeral and asked to stay"
+
+msgid "data.chapter_choice.c0_31n.tomas.label"
+msgstr "Ask your brother to say the words"
+
+msgid "data.chapter_choice.c0_31q.ask_her.effects.0"
+msgstr "her father had her watched at a graveside"
+
+msgid "data.chapter_choice.c0_31q.ask_her.effects.1"
+msgstr "his man given away"
+
+msgid "data.chapter_choice.c0_31q.ask_her.label"
+msgstr "Ask her what he wanted"
+
+msgid "data.chapter_choice.c0_31q.leave_it.effects.0"
+msgstr "a report brought in and put away again"
+
+msgid "data.chapter_choice.c0_31q.leave_it.label"
+msgstr "A man may speak to his niece"
+
+msgid "data.chapter_choice.c0_31q.watch.effects.0"
+msgstr "a watch on the Duke and the princess"
+
+msgid "data.chapter_choice.c0_31q.watch.effects.1"
+msgstr "his instinct backed with gold"
+
+msgid "data.chapter_choice.c0_31q.watch.label"
+msgstr "Have the two of them watched"
+
+msgid "data.chapter_choice.c0_31s.send_home.effects.0"
+msgstr "the old lord given back to his house"
+
+msgid "data.chapter_choice.c0_31s.send_home.effects.1"
+msgstr "he was let go home"
+
+msgid "data.chapter_choice.c0_31s.send_home.effects.2"
+msgstr "a sentence read out in the hall and softened at the gate"
+
+msgid "data.chapter_choice.c0_31s.send_home.label"
+msgstr "Let his own people take him home"
+
+msgid "data.chapter_choice.c0_31s.stay.effects.0"
+msgstr "the king stayed until the grave was filled"
+
+msgid "data.chapter_choice.c0_31s.stay.effects.1"
+msgstr "the king stayed until the grave was filled"
+
+msgid "data.chapter_choice.c0_31s.stay.effects.2"
+msgstr "her father stood by that grave to the end"
+
+msgid "data.chapter_choice.c0_31s.stay.label"
+msgstr "Stay until the grave is filled"
+
+msgid "data.chapter_choice.c0_31s.supper.effects.0"
+msgstr "a funeral supper for the council"
+
+msgid "data.chapter_choice.c0_31s.supper.effects.1"
+msgstr "given the lords' quarrels to settle"
+
+msgid "data.chapter_choice.c0_31s.supper.effects.2"
+msgstr "given the old man's letters to answer"
+
+msgid "data.chapter_choice.c0_31s.supper.effects.3"
+msgstr "given the old man's pensioners to look after"
+
+msgid "data.chapter_choice.c0_31s.supper.effects.4"
+msgstr "given the old man's correspondents"
+
+msgid "data.chapter_choice.c0_31s.supper.effects.5"
+msgstr "the old man's work shared out and none of it offered to him"
+
+msgid "data.chapter_choice.c0_31s.supper.label"
+msgstr "Take the council in to supper, and share out his work"
+
+msgid "data.chapter_choice.c0_31sn.send_home.effects.0"
+msgstr "the old lord given back to his house"
+
+msgid "data.chapter_choice.c0_31sn.send_home.effects.1"
+msgstr "he was let go home"
+
+msgid "data.chapter_choice.c0_31sn.send_home.effects.2"
+msgstr "a sentence read out in the hall and softened at the gate"
+
+msgid "data.chapter_choice.c0_31sn.send_home.effects.3"
+msgstr "home for the funeral and asked to stay"
+
+msgid "data.chapter_choice.c0_31sn.send_home.label"
+msgstr "Let his own people take him home"
+
+msgid "data.chapter_choice.c0_31sn.stay.effects.0"
+msgstr "the king stayed until the grave was filled"
+
+msgid "data.chapter_choice.c0_31sn.stay.effects.1"
+msgstr "the king stayed until the grave was filled"
+
+msgid "data.chapter_choice.c0_31sn.stay.effects.2"
+msgstr "her father stood by that grave to the end"
+
+msgid "data.chapter_choice.c0_31sn.stay.effects.3"
+msgstr "home for the funeral and asked to stay"
+
+msgid "data.chapter_choice.c0_31sn.stay.label"
+msgstr "Stay until the grave is filled"
+
+msgid "data.chapter_choice.c0_31sn.supper.effects.0"
+msgstr "a funeral supper for the council"
+
+msgid "data.chapter_choice.c0_31sn.supper.effects.1"
+msgstr "given the lords' quarrels to settle"
+
+msgid "data.chapter_choice.c0_31sn.supper.effects.2"
+msgstr "given the old man's letters to answer"
+
+msgid "data.chapter_choice.c0_31sn.supper.effects.3"
+msgstr "given the old man's pensioners to look after"
+
+msgid "data.chapter_choice.c0_31sn.supper.effects.4"
+msgstr "given the old man's correspondents"
+
+msgid "data.chapter_choice.c0_31sn.supper.effects.5"
+msgstr "the old man's work shared out and none of it offered to him"
+
+msgid "data.chapter_choice.c0_31sn.supper.effects.6"
+msgstr "home for the funeral and asked to stay"
+
+msgid "data.chapter_choice.c0_31sn.supper.label"
+msgstr "Take the council in to supper, and share out his work"
+
+msgid "data.chapter_choice.c0_31t.speak.effects.0"
+msgstr "the king spoke over the man who crowned him"
+
+msgid "data.chapter_choice.c0_31t.speak.effects.1"
+msgstr "the king spoke over the old lord himself"
+
+msgid "data.chapter_choice.c0_31t.speak.effects.2"
+msgstr "the man who cost him a crown praised over his grave"
+
+msgid "data.chapter_choice.c0_31t.speak.effects.3"
+msgstr "her mother's death left out of the speech"
+
+msgid "data.chapter_choice.c0_31t.speak.label"
+msgstr "Speak over him yourself"
+
+msgid "data.chapter_choice.c0_31t.supper.effects.0"
+msgstr "a funeral supper for the council"
+
+msgid "data.chapter_choice.c0_31t.supper.effects.1"
+msgstr "given the lords' quarrels to settle"
+
+msgid "data.chapter_choice.c0_31t.supper.effects.2"
+msgstr "given the old man's letters to answer"
+
+msgid "data.chapter_choice.c0_31t.supper.effects.3"
+msgstr "given the old man's pensioners to look after"
+
+msgid "data.chapter_choice.c0_31t.supper.effects.4"
+msgstr "given the old man's correspondents"
+
+msgid "data.chapter_choice.c0_31t.supper.effects.5"
+msgstr "the old man's work shared out and none of it offered to him"
+
+msgid "data.chapter_choice.c0_31t.supper.label"
+msgstr "Take the council in to supper, and share out his work"
+
+msgid "data.chapter_choice.c0_31t.tomas.effects.0"
+msgstr "asked to speak for the family before the whole court"
+
+msgid "data.chapter_choice.c0_31t.tomas.effects.1"
+msgstr "the Duke let speak over the man who kept him from the throne"
+
+msgid "data.chapter_choice.c0_31t.tomas.effects.2"
+msgstr "the old lord's rival let speak over him"
+
+msgid "data.chapter_choice.c0_31t.tomas.effects.3"
+msgstr "the Duke spoke where the king might have"
+
+msgid "data.chapter_choice.c0_31t.tomas.label"
+msgstr "Ask your brother to say the words"
+
+msgid "data.chapter_choice.c0_31tn.speak.effects.0"
+msgstr "the king spoke over the man who crowned him"
+
+msgid "data.chapter_choice.c0_31tn.speak.effects.1"
+msgstr "the king spoke over the old lord himself"
+
+msgid "data.chapter_choice.c0_31tn.speak.effects.2"
+msgstr "the man who cost him a crown praised over his grave"
+
+msgid "data.chapter_choice.c0_31tn.speak.effects.3"
+msgstr "her mother's death left out of the speech"
+
+msgid "data.chapter_choice.c0_31tn.speak.effects.4"
+msgstr "home for the funeral and asked to stay"
+
+msgid "data.chapter_choice.c0_31tn.speak.label"
+msgstr "Speak over him yourself"
+
+msgid "data.chapter_choice.c0_31tn.supper.effects.0"
+msgstr "a funeral supper for the council"
+
+msgid "data.chapter_choice.c0_31tn.supper.effects.1"
+msgstr "given the lords' quarrels to settle"
+
+msgid "data.chapter_choice.c0_31tn.supper.effects.2"
+msgstr "given the old man's letters to answer"
+
+msgid "data.chapter_choice.c0_31tn.supper.effects.3"
+msgstr "given the old man's pensioners to look after"
+
+msgid "data.chapter_choice.c0_31tn.supper.effects.4"
+msgstr "given the old man's correspondents"
+
+msgid "data.chapter_choice.c0_31tn.supper.effects.5"
+msgstr "the old man's work shared out and none of it offered to him"
+
+msgid "data.chapter_choice.c0_31tn.supper.effects.6"
+msgstr "home for the funeral and asked to stay"
+
+msgid "data.chapter_choice.c0_31tn.supper.label"
+msgstr "Take the council in to supper, and share out his work"
+
+msgid "data.chapter_choice.c0_31tn.tomas.effects.0"
+msgstr "asked to speak for the family before the whole court"
+
+msgid "data.chapter_choice.c0_31tn.tomas.effects.1"
+msgstr "the Duke let speak over the man who kept him from the throne"
+
+msgid "data.chapter_choice.c0_31tn.tomas.effects.2"
+msgstr "the old lord's rival let speak over him"
+
+msgid "data.chapter_choice.c0_31tn.tomas.effects.3"
+msgstr "the Duke spoke where the king might have"
+
+msgid "data.chapter_choice.c0_31tn.tomas.effects.4"
+msgstr "home for the funeral and asked to stay"
+
+msgid "data.chapter_choice.c0_31tn.tomas.label"
+msgstr "Ask your brother to say the words"
+
+msgid "data.chapter_choice.c0_39.emperor.effects.1"
+msgstr "a letter with his own name on it"
+
+msgid "data.chapter_choice.c0_39.emperor.effects.2"
+msgstr "her letter answered over her head"
+
+msgid "data.chapter_choice.c0_39.emperor.effects.3"
+msgstr "an anointed emperor written to as one"
+
+msgid "data.chapter_choice.c0_39.emperor.effects.4"
+msgstr "the crown knew which of them was the Emperor"
+
+msgid "data.chapter_choice.c0_39.emperor.effects.5"
+msgstr "called home by her queen"
+
+msgid "data.chapter_choice.c0_39.emperor.label"
+msgstr "Write back to the Emperor, and to nobody else"
+
+msgid "data.chapter_choice.c0_39.protector.effects.1"
+msgstr "greeted as Protector by the first crown she wrote to"
+
+msgid "data.chapter_choice.c0_39.protector.effects.2"
+msgstr "sent home with the answer her queen wanted"
+
+msgid "data.chapter_choice.c0_39.protector.effects.3"
+msgstr "an anointed emperor's keeper wished a mild winter"
+
+msgid "data.chapter_choice.c0_39.protector.effects.4"
+msgstr "the crown bowed to the hand that holds the Emperor"
+
+msgid "data.chapter_choice.c0_39.protector.effects.5"
+msgstr "called home by her queen"
+
+msgid "data.chapter_choice.c0_39.protector.label"
+msgstr "Wish the Emperor good health, and the Protector a mild winter"
+
+msgid "data.chapter_choice.c0_39.silence.effects.1"
+msgstr "her letter left without an answer"
+
+msgid "data.chapter_choice.c0_39.silence.effects.2"
+msgstr "the letter kept, to be read again"
+
+msgid "data.chapter_choice.c0_39.silence.effects.3"
+msgstr "sent home with nothing to carry"
+
+msgid "data.chapter_choice.c0_39.silence.effects.4"
+msgstr "called home by her queen"
+
+msgid "data.chapter_choice.c0_39.silence.label"
+msgstr "There is no answer"
+
+msgid "data.chapter_choice.c0_39c.emperor.effects.1"
+msgstr "a letter with his own name on it"
+
+msgid "data.chapter_choice.c0_39c.emperor.effects.2"
+msgstr "her letter answered over her head"
+
+msgid "data.chapter_choice.c0_39c.emperor.effects.3"
+msgstr "an anointed emperor written to as one"
+
+msgid "data.chapter_choice.c0_39c.emperor.effects.4"
+msgstr "the crown knew which of them was the Emperor"
+
+msgid "data.chapter_choice.c0_39c.emperor.effects.5"
+msgstr "called home by her queen"
+
+msgid "data.chapter_choice.c0_39c.emperor.label"
+msgstr "Write back to the Emperor, and to nobody else"
+
+msgid "data.chapter_choice.c0_39c.protector.effects.1"
+msgstr "greeted as Protector by the first crown she wrote to"
+
+msgid "data.chapter_choice.c0_39c.protector.effects.2"
+msgstr "sent home with the answer her queen wanted"
+
+msgid "data.chapter_choice.c0_39c.protector.effects.3"
+msgstr "an anointed emperor's keeper wished a mild winter"
+
+msgid "data.chapter_choice.c0_39c.protector.effects.4"
+msgstr "the crown bowed to the hand that holds the Emperor"
+
+msgid "data.chapter_choice.c0_39c.protector.effects.5"
+msgstr "called home by her queen"
+
+msgid "data.chapter_choice.c0_39c.protector.label"
+msgstr "Wish the Emperor good health, and the Protector a mild winter"
+
+msgid "data.chapter_choice.c0_39c.silence.effects.1"
+msgstr "her letter left without an answer"
+
+msgid "data.chapter_choice.c0_39c.silence.effects.2"
+msgstr "the letter kept, to be read again"
+
+msgid "data.chapter_choice.c0_39c.silence.effects.3"
+msgstr "sent home with nothing to carry"
+
+msgid "data.chapter_choice.c0_39c.silence.effects.4"
+msgstr "called home by her queen"
+
+msgid "data.chapter_choice.c0_39c.silence.label"
+msgstr "There is no answer"
+
+msgid "data.chapter_choice.c0_39s.emperor.effects.1"
+msgstr "a letter with his own name on it"
+
+msgid "data.chapter_choice.c0_39s.emperor.effects.2"
+msgstr "her letter answered over her head"
+
+msgid "data.chapter_choice.c0_39s.emperor.effects.3"
+msgstr "an anointed emperor written to as one"
+
+msgid "data.chapter_choice.c0_39s.emperor.effects.4"
+msgstr "the crown knew which of them was the Emperor"
+
+msgid "data.chapter_choice.c0_39s.emperor.effects.5"
+msgstr "called home by her queen"
+
+msgid "data.chapter_choice.c0_39s.emperor.label"
+msgstr "Write back to the Emperor, and to nobody else"
+
+msgid "data.chapter_choice.c0_39s.protector.effects.1"
+msgstr "greeted as Protector by the first crown she wrote to"
+
+msgid "data.chapter_choice.c0_39s.protector.effects.2"
+msgstr "sent home with the answer her queen wanted"
+
+msgid "data.chapter_choice.c0_39s.protector.effects.3"
+msgstr "an anointed emperor's keeper wished a mild winter"
+
+msgid "data.chapter_choice.c0_39s.protector.effects.4"
+msgstr "the crown bowed to the hand that holds the Emperor"
+
+msgid "data.chapter_choice.c0_39s.protector.effects.5"
+msgstr "called home by her queen"
+
+msgid "data.chapter_choice.c0_39s.protector.label"
+msgstr "Wish the Emperor good health, and the Protector a mild winter"
+
+msgid "data.chapter_choice.c0_39s.silence.effects.1"
+msgstr "her letter left without an answer"
+
+msgid "data.chapter_choice.c0_39s.silence.effects.2"
+msgstr "the letter kept, to be read again"
+
+msgid "data.chapter_choice.c0_39s.silence.effects.3"
+msgstr "sent home with nothing to carry"
+
+msgid "data.chapter_choice.c0_39s.silence.effects.4"
+msgstr "called home by her queen"
+
+msgid "data.chapter_choice.c0_39s.silence.label"
+msgstr "There is no answer"
+
 msgid "data.chapter_choice.war_01.blame.effects.0"
 msgstr "blamed before the council for the fall of a town"
 
@@ -4200,6 +6171,1077 @@ msgstr "gold for the manors and no riders for the road"
 
 msgid "data.chapter_choice.war_02t.pay.label"
 msgstr "Pay the manors what they lost"
+
+msgid "data.chapter_choice.war_03h.articles.effects.1"
+msgstr "the host put under articles before it fought"
+
+msgid "data.chapter_choice.war_03h.articles.label"
+msgstr "I stay — and write the articles of war tonight"
+
+msgid "data.chapter_choice.war_03h.hold.effects.1"
+msgstr "the king in his place while the war came on"
+
+msgid "data.chapter_choice.war_03h.hold.effects.2"
+msgstr "the realm's business kept going through the war"
+
+msgid "data.chapter_choice.war_03h.hold.effects.3"
+msgstr "the army sent to war without its king"
+
+msgid "data.chapter_choice.war_03h.hold.label"
+msgstr "I stay — a council that scatters is worth a town to him"
+
+msgid "data.chapter_choice.war_03h.no_quarter.effects.1"
+msgstr "a hard word for a hard war"
+
+msgid "data.chapter_choice.war_03h.no_quarter.effects.2"
+msgstr "no quarter cried in the king's name"
+
+msgid "data.chapter_choice.war_03h.no_quarter.effects.3"
+msgstr "no quarter cried where her queen could hear it"
+
+msgid "data.chapter_choice.war_03h.no_quarter.label"
+msgstr "I stay — and let it be cried that no quarter is given"
+
+msgid "data.chapter_choice.war_03h.parley.effects.1"
+msgstr "gifts for a warchief's table"
+
+msgid "data.chapter_choice.war_03h.parley.effects.2"
+msgstr "trusted with the crown's word to an enemy"
+
+msgid "data.chapter_choice.war_03h.parley.effects.3"
+msgstr "asked for his price like a king"
+
+msgid "data.chapter_choice.war_03h.parley.effects.4"
+msgstr "an envoy sent before the army"
+
+msgid "data.chapter_choice.war_03h.parley.effects.5"
+msgstr "the crown asked an invader for his price"
+
+msgid "data.chapter_choice.war_03h.parley.label"
+msgstr "Send Envoy Kolev to ask him his price"
+
+msgid "data.chapter_choice.war_03h.ride.effects.2"
+msgstr "the king rode out to meet the war"
+
+msgid "data.chapter_choice.war_03h.ride.effects.3"
+msgstr "the king gone from the capital in a war"
+
+msgid "data.chapter_choice.war_03h.ride.effects.4"
+msgstr "the king with his army"
+
+msgid "data.chapter_choice.war_03h.ride.effects.5"
+msgstr "left in the chair while her father rides"
+
+msgid "data.chapter_choice.war_03h.ride.effects.6"
+msgstr "the king gone to the war"
+
+msgid "data.chapter_choice.war_03h.ride.label"
+msgstr "Saddle mine — I ride to the army"
+
+msgid "data.chapter_choice.war_03hs.articles.effects.1"
+msgstr "the host put under articles before it fought"
+
+msgid "data.chapter_choice.war_03hs.articles.label"
+msgstr "I stay — and write the articles of war tonight"
+
+msgid "data.chapter_choice.war_03hs.hold.effects.1"
+msgstr "the king in his place while the war came on"
+
+msgid "data.chapter_choice.war_03hs.hold.effects.2"
+msgstr "the realm's business kept going through the war"
+
+msgid "data.chapter_choice.war_03hs.hold.effects.3"
+msgstr "the army sent to war without its king"
+
+msgid "data.chapter_choice.war_03hs.hold.label"
+msgstr "I stay — a council that scatters is worth a town to him"
+
+msgid "data.chapter_choice.war_03hs.no_quarter.effects.1"
+msgstr "a hard word for a hard war"
+
+msgid "data.chapter_choice.war_03hs.no_quarter.effects.2"
+msgstr "no quarter cried in the king's name"
+
+msgid "data.chapter_choice.war_03hs.no_quarter.effects.3"
+msgstr "no quarter cried where her queen could hear it"
+
+msgid "data.chapter_choice.war_03hs.no_quarter.label"
+msgstr "I stay — and let it be cried that no quarter is given"
+
+msgid "data.chapter_choice.war_03hs.parley.effects.1"
+msgstr "gifts for a warchief's table"
+
+msgid "data.chapter_choice.war_03hs.parley.effects.2"
+msgstr "trusted with the crown's word to an enemy"
+
+msgid "data.chapter_choice.war_03hs.parley.effects.3"
+msgstr "asked for his price like a king"
+
+msgid "data.chapter_choice.war_03hs.parley.effects.4"
+msgstr "an envoy sent before the army"
+
+msgid "data.chapter_choice.war_03hs.parley.effects.5"
+msgstr "the crown asked an invader for his price"
+
+msgid "data.chapter_choice.war_03hs.parley.label"
+msgstr "Send Envoy Kolev to ask him his price"
+
+msgid "data.chapter_choice.war_03hs.ride.effects.2"
+msgstr "the king rode out to meet the war"
+
+msgid "data.chapter_choice.war_03hs.ride.effects.3"
+msgstr "the king gone from the capital in a war"
+
+msgid "data.chapter_choice.war_03hs.ride.effects.4"
+msgstr "the king with his army"
+
+msgid "data.chapter_choice.war_03hs.ride.effects.5"
+msgstr "left in the chair while her father rides"
+
+msgid "data.chapter_choice.war_03hs.ride.effects.6"
+msgstr "the king gone to the war"
+
+msgid "data.chapter_choice.war_03hs.ride.label"
+msgstr "Saddle mine — I ride to the army"
+
+msgid "data.chapter_choice.war_03r.articles.effects.1"
+msgstr "the host put under articles before it fought"
+
+msgid "data.chapter_choice.war_03r.articles.label"
+msgstr "I stay — and write the articles of war tonight"
+
+msgid "data.chapter_choice.war_03r.hold.effects.1"
+msgstr "the king in his place while the war came on"
+
+msgid "data.chapter_choice.war_03r.hold.effects.2"
+msgstr "the realm's business kept going through the war"
+
+msgid "data.chapter_choice.war_03r.hold.effects.3"
+msgstr "the army sent to war without its king"
+
+msgid "data.chapter_choice.war_03r.hold.label"
+msgstr "I stay — a council that scatters is worth a town to him"
+
+msgid "data.chapter_choice.war_03r.no_quarter.effects.1"
+msgstr "a hard word for a hard war"
+
+msgid "data.chapter_choice.war_03r.no_quarter.effects.2"
+msgstr "no quarter cried in the king's name"
+
+msgid "data.chapter_choice.war_03r.no_quarter.effects.3"
+msgstr "no quarter cried where her queen could hear it"
+
+msgid "data.chapter_choice.war_03r.no_quarter.label"
+msgstr "I stay — and let it be cried that no quarter is given"
+
+msgid "data.chapter_choice.war_03r.parley.effects.1"
+msgstr "gifts for a warchief's table"
+
+msgid "data.chapter_choice.war_03r.parley.effects.2"
+msgstr "trusted with the crown's word to an enemy"
+
+msgid "data.chapter_choice.war_03r.parley.effects.3"
+msgstr "asked for his price like a king"
+
+msgid "data.chapter_choice.war_03r.parley.effects.4"
+msgstr "an envoy sent before the army"
+
+msgid "data.chapter_choice.war_03r.parley.effects.5"
+msgstr "the crown asked an invader for his price"
+
+msgid "data.chapter_choice.war_03r.parley.label"
+msgstr "Send Envoy Kolev to ask him his price"
+
+msgid "data.chapter_choice.war_03r.ride.effects.2"
+msgstr "the king rode out to meet the war"
+
+msgid "data.chapter_choice.war_03r.ride.effects.3"
+msgstr "the king gone from the capital in a war"
+
+msgid "data.chapter_choice.war_03r.ride.effects.4"
+msgstr "the king with his army"
+
+msgid "data.chapter_choice.war_03r.ride.effects.5"
+msgstr "her father in the field with his captains"
+
+msgid "data.chapter_choice.war_03r.ride.effects.6"
+msgstr "the king gone to the war"
+
+msgid "data.chapter_choice.war_03r.ride.label"
+msgstr "Saddle mine — I ride to the army"
+
+msgid "data.chapter_choice.war_03rs.articles.effects.1"
+msgstr "the host put under articles before it fought"
+
+msgid "data.chapter_choice.war_03rs.articles.label"
+msgstr "I stay — and write the articles of war tonight"
+
+msgid "data.chapter_choice.war_03rs.hold.effects.1"
+msgstr "the king in his place while the war came on"
+
+msgid "data.chapter_choice.war_03rs.hold.effects.2"
+msgstr "the realm's business kept going through the war"
+
+msgid "data.chapter_choice.war_03rs.hold.effects.3"
+msgstr "the army sent to war without its king"
+
+msgid "data.chapter_choice.war_03rs.hold.label"
+msgstr "I stay — a council that scatters is worth a town to him"
+
+msgid "data.chapter_choice.war_03rs.no_quarter.effects.1"
+msgstr "a hard word for a hard war"
+
+msgid "data.chapter_choice.war_03rs.no_quarter.effects.2"
+msgstr "no quarter cried in the king's name"
+
+msgid "data.chapter_choice.war_03rs.no_quarter.effects.3"
+msgstr "no quarter cried where her queen could hear it"
+
+msgid "data.chapter_choice.war_03rs.no_quarter.label"
+msgstr "I stay — and let it be cried that no quarter is given"
+
+msgid "data.chapter_choice.war_03rs.parley.effects.1"
+msgstr "gifts for a warchief's table"
+
+msgid "data.chapter_choice.war_03rs.parley.effects.2"
+msgstr "trusted with the crown's word to an enemy"
+
+msgid "data.chapter_choice.war_03rs.parley.effects.3"
+msgstr "asked for his price like a king"
+
+msgid "data.chapter_choice.war_03rs.parley.effects.4"
+msgstr "an envoy sent before the army"
+
+msgid "data.chapter_choice.war_03rs.parley.effects.5"
+msgstr "the crown asked an invader for his price"
+
+msgid "data.chapter_choice.war_03rs.parley.label"
+msgstr "Send Envoy Kolev to ask him his price"
+
+msgid "data.chapter_choice.war_03rs.ride.effects.2"
+msgstr "the king rode out to meet the war"
+
+msgid "data.chapter_choice.war_03rs.ride.effects.3"
+msgstr "the king gone from the capital in a war"
+
+msgid "data.chapter_choice.war_03rs.ride.effects.4"
+msgstr "the king with his army"
+
+msgid "data.chapter_choice.war_03rs.ride.effects.5"
+msgstr "her father in the field with his captains"
+
+msgid "data.chapter_choice.war_03rs.ride.effects.6"
+msgstr "the king gone to the war"
+
+msgid "data.chapter_choice.war_03rs.ride.label"
+msgstr "Saddle mine — I ride to the army"
+
+msgid "data.chapter_choice.war_03w.articles.effects.1"
+msgstr "the host put under articles before it fought"
+
+msgid "data.chapter_choice.war_03w.articles.label"
+msgstr "I stay — and write the articles of war tonight"
+
+msgid "data.chapter_choice.war_03w.hold.effects.1"
+msgstr "the king in his place while the war came on"
+
+msgid "data.chapter_choice.war_03w.hold.effects.2"
+msgstr "the realm's business kept going through the war"
+
+msgid "data.chapter_choice.war_03w.hold.effects.3"
+msgstr "the army sent to war without its king"
+
+msgid "data.chapter_choice.war_03w.hold.label"
+msgstr "I stay — a council that scatters is worth a town to him"
+
+msgid "data.chapter_choice.war_03w.no_quarter.effects.1"
+msgstr "a hard word for a hard war"
+
+msgid "data.chapter_choice.war_03w.no_quarter.effects.2"
+msgstr "no quarter cried in the king's name"
+
+msgid "data.chapter_choice.war_03w.no_quarter.effects.3"
+msgstr "no quarter cried where her queen could hear it"
+
+msgid "data.chapter_choice.war_03w.no_quarter.label"
+msgstr "I stay — and let it be cried that no quarter is given"
+
+msgid "data.chapter_choice.war_03w.parley.effects.1"
+msgstr "gifts for a warchief's table"
+
+msgid "data.chapter_choice.war_03w.parley.effects.2"
+msgstr "trusted with the crown's word to an enemy"
+
+msgid "data.chapter_choice.war_03w.parley.effects.3"
+msgstr "asked for his price like a king"
+
+msgid "data.chapter_choice.war_03w.parley.effects.4"
+msgstr "an envoy sent before the army"
+
+msgid "data.chapter_choice.war_03w.parley.effects.5"
+msgstr "the crown asked an invader for his price"
+
+msgid "data.chapter_choice.war_03w.parley.label"
+msgstr "Send Envoy Kolev to ask him his price"
+
+msgid "data.chapter_choice.war_03w.ride.effects.2"
+msgstr "the king rode out to meet the war"
+
+msgid "data.chapter_choice.war_03w.ride.effects.3"
+msgstr "the king gone from the capital in a war"
+
+msgid "data.chapter_choice.war_03w.ride.effects.4"
+msgstr "the king with his army"
+
+msgid "data.chapter_choice.war_03w.ride.effects.5"
+msgstr "her father in the field and her command left to her"
+
+msgid "data.chapter_choice.war_03w.ride.effects.6"
+msgstr "the king gone to the war"
+
+msgid "data.chapter_choice.war_03w.ride.label"
+msgstr "Saddle mine — I ride to the army"
+
+msgid "data.chapter_choice.war_03ws.articles.effects.1"
+msgstr "the host put under articles before it fought"
+
+msgid "data.chapter_choice.war_03ws.articles.label"
+msgstr "I stay — and write the articles of war tonight"
+
+msgid "data.chapter_choice.war_03ws.hold.effects.1"
+msgstr "the king in his place while the war came on"
+
+msgid "data.chapter_choice.war_03ws.hold.effects.2"
+msgstr "the realm's business kept going through the war"
+
+msgid "data.chapter_choice.war_03ws.hold.effects.3"
+msgstr "the army sent to war without its king"
+
+msgid "data.chapter_choice.war_03ws.hold.label"
+msgstr "I stay — a council that scatters is worth a town to him"
+
+msgid "data.chapter_choice.war_03ws.no_quarter.effects.1"
+msgstr "a hard word for a hard war"
+
+msgid "data.chapter_choice.war_03ws.no_quarter.effects.2"
+msgstr "no quarter cried in the king's name"
+
+msgid "data.chapter_choice.war_03ws.no_quarter.effects.3"
+msgstr "no quarter cried where her queen could hear it"
+
+msgid "data.chapter_choice.war_03ws.no_quarter.label"
+msgstr "I stay — and let it be cried that no quarter is given"
+
+msgid "data.chapter_choice.war_03ws.parley.effects.1"
+msgstr "gifts for a warchief's table"
+
+msgid "data.chapter_choice.war_03ws.parley.effects.2"
+msgstr "trusted with the crown's word to an enemy"
+
+msgid "data.chapter_choice.war_03ws.parley.effects.3"
+msgstr "asked for his price like a king"
+
+msgid "data.chapter_choice.war_03ws.parley.effects.4"
+msgstr "an envoy sent before the army"
+
+msgid "data.chapter_choice.war_03ws.parley.effects.5"
+msgstr "the crown asked an invader for his price"
+
+msgid "data.chapter_choice.war_03ws.parley.label"
+msgstr "Send Envoy Kolev to ask him his price"
+
+msgid "data.chapter_choice.war_03ws.ride.effects.2"
+msgstr "the king rode out to meet the war"
+
+msgid "data.chapter_choice.war_03ws.ride.effects.3"
+msgstr "the king gone from the capital in a war"
+
+msgid "data.chapter_choice.war_03ws.ride.effects.4"
+msgstr "the king with his army"
+
+msgid "data.chapter_choice.war_03ws.ride.effects.5"
+msgstr "her father in the field and her command left to her"
+
+msgid "data.chapter_choice.war_03ws.ride.effects.6"
+msgstr "the king gone to the war"
+
+msgid "data.chapter_choice.war_03ws.ride.label"
+msgstr "Saddle mine — I ride to the army"
+
+msgid "data.chapter_choice.war_04b.lords.effects.1"
+msgstr "the west came home to bare barns"
+
+msgid "data.chapter_choice.war_04b.lords.effects.2"
+msgstr "the bill of the lords who stood in the west"
+
+msgid "data.chapter_choice.war_04b.lords.effects.3"
+msgstr "paid in full for the men he lost"
+
+msgid "data.chapter_choice.war_04b.lords.effects.4"
+msgstr "a bill of the lords' paid without a quarrel"
+
+msgid "data.chapter_choice.war_04b.lords.effects.5"
+msgstr "the lords paid before the villages"
+
+msgid "data.chapter_choice.war_04b.lords.effects.6"
+msgstr "the largest bill paid first"
+
+msgid "data.chapter_choice.war_04b.lords.label"
+msgstr "Pay the lords what they ask"
+
+msgid "data.chapter_choice.war_04b.nobody.effects.1"
+msgstr "the west came home to bare barns"
+
+msgid "data.chapter_choice.war_04b.nobody.effects.2"
+msgstr "nothing from the crown for the burned march"
+
+msgid "data.chapter_choice.war_04b.nobody.effects.3"
+msgstr "the crown sent the war's bill back"
+
+msgid "data.chapter_choice.war_04b.nobody.effects.4"
+msgstr "his bill sent back to him"
+
+msgid "data.chapter_choice.war_04b.nobody.effects.5"
+msgstr "a treasury told the truth about"
+
+msgid "data.chapter_choice.war_04b.nobody.effects.6"
+msgstr "the lords' bill sent back unpaid"
+
+msgid "data.chapter_choice.war_04b.nobody.label"
+msgstr "There is no money — not for anybody"
+
+msgid "data.chapter_choice.war_04b.west.effects.1"
+msgstr "the west came home to bare barns"
+
+msgid "data.chapter_choice.war_04b.west.effects.2"
+msgstr "seed and timber and oxen for the west"
+
+msgid "data.chapter_choice.war_04b.west.effects.3"
+msgstr "the crown mended the west before it paid the lords"
+
+msgid "data.chapter_choice.war_04b.west.effects.4"
+msgstr "roofs on in time for the snow"
+
+msgid "data.chapter_choice.war_04b.west.effects.5"
+msgstr "seed corn bought before anything else"
+
+msgid "data.chapter_choice.war_04b.west.effects.6"
+msgstr "told to wait for what he was owed"
+
+msgid "data.chapter_choice.war_04b.west.effects.7"
+msgstr "the lords left waiting found somebody to listen"
+
+msgid "data.chapter_choice.war_04b.west.label"
+msgstr "Mend the west first — the lords can wait"
+
+msgid "data.chapter_choice.war_04l.brother.effects.1"
+msgstr "the lords' aid came through his hands"
+
+msgid "data.chapter_choice.war_04l.brother.effects.2"
+msgstr "the lords' aid for the war"
+
+msgid "data.chapter_choice.war_04l.brother.effects.3"
+msgstr "asked for help before the whole council"
+
+msgid "data.chapter_choice.war_04l.brother.effects.4"
+msgstr "the war handed to her uncle"
+
+msgid "data.chapter_choice.war_04l.brother.effects.5"
+msgstr "the king borrowed his brother's friends"
+
+msgid "data.chapter_choice.war_04l.brother.label"
+msgstr "Let my brother bring his lords and their men"
+
+msgid "data.chapter_choice.war_04l.march.effects.1"
+msgstr "a war the crown could not finish"
+
+msgid "data.chapter_choice.war_04l.march.effects.2"
+msgstr "men and carts for a winter war"
+
+msgid "data.chapter_choice.war_04l.march.effects.3"
+msgstr "a winter under arms"
+
+msgid "data.chapter_choice.war_04l.march.effects.4"
+msgstr "men kept from home for the winter"
+
+msgid "data.chapter_choice.war_04l.march.effects.5"
+msgstr "given what he asked for"
+
+msgid "data.chapter_choice.war_04l.march.label"
+msgstr "Then we get it back — raise what it takes"
+
+msgid "data.chapter_choice.war_04l.walls.effects.1"
+msgstr "a war the crown could not finish"
+
+msgid "data.chapter_choice.war_04l.walls.effects.2"
+msgstr "masons for the western towns"
+
+msgid "data.chapter_choice.war_04l.walls.effects.3"
+msgstr "walls going up where people could see them"
+
+msgid "data.chapter_choice.war_04l.walls.effects.4"
+msgstr "the crown let the border stand where the enemy left it"
+
+msgid "data.chapter_choice.war_04l.walls.effects.5"
+msgstr "a war the accounts can carry"
+
+msgid "data.chapter_choice.war_04l.walls.effects.6"
+msgstr "told to stand still"
+
+msgid "data.chapter_choice.war_04l.walls.label"
+msgstr "Hold what we have, and mend the walls"
+
+msgid "data.chapter_choice.war_04p.lords.effects.1"
+msgstr "the west came home to bare barns"
+
+msgid "data.chapter_choice.war_04p.lords.effects.2"
+msgstr "the bill of the lords who stood in the west"
+
+msgid "data.chapter_choice.war_04p.lords.effects.3"
+msgstr "paid in full for the men he lost"
+
+msgid "data.chapter_choice.war_04p.lords.effects.4"
+msgstr "a bill of the lords' paid without a quarrel"
+
+msgid "data.chapter_choice.war_04p.lords.effects.5"
+msgstr "the lords paid before the villages"
+
+msgid "data.chapter_choice.war_04p.lords.effects.6"
+msgstr "the largest bill paid first"
+
+msgid "data.chapter_choice.war_04p.lords.label"
+msgstr "Pay the lords what they ask"
+
+msgid "data.chapter_choice.war_04p.nobody.effects.1"
+msgstr "the west came home to bare barns"
+
+msgid "data.chapter_choice.war_04p.nobody.effects.2"
+msgstr "nothing from the crown for the burned march"
+
+msgid "data.chapter_choice.war_04p.nobody.effects.3"
+msgstr "the crown sent the war's bill back"
+
+msgid "data.chapter_choice.war_04p.nobody.effects.4"
+msgstr "his bill sent back to him"
+
+msgid "data.chapter_choice.war_04p.nobody.effects.5"
+msgstr "a treasury told the truth about"
+
+msgid "data.chapter_choice.war_04p.nobody.effects.6"
+msgstr "the lords' bill sent back unpaid"
+
+msgid "data.chapter_choice.war_04p.nobody.label"
+msgstr "There is no money — not for anybody"
+
+msgid "data.chapter_choice.war_04p.west.effects.1"
+msgstr "the west came home to bare barns"
+
+msgid "data.chapter_choice.war_04p.west.effects.2"
+msgstr "seed and timber and oxen for the west"
+
+msgid "data.chapter_choice.war_04p.west.effects.3"
+msgstr "the crown mended the west before it paid the lords"
+
+msgid "data.chapter_choice.war_04p.west.effects.4"
+msgstr "roofs on in time for the snow"
+
+msgid "data.chapter_choice.war_04p.west.effects.5"
+msgstr "seed corn bought before anything else"
+
+msgid "data.chapter_choice.war_04p.west.effects.6"
+msgstr "told to wait for what he was owed"
+
+msgid "data.chapter_choice.war_04p.west.effects.7"
+msgstr "the lords left waiting found somebody to listen"
+
+msgid "data.chapter_choice.war_04p.west.label"
+msgstr "Mend the west first — the lords can wait"
+
+msgid "data.chapter_choice.war_04q.keep_ready.effects.1"
+msgstr "a winter's pay for regiments with no enemy"
+
+msgid "data.chapter_choice.war_04q.keep_ready.effects.2"
+msgstr "a winter under arms"
+
+msgid "data.chapter_choice.war_04q.keep_ready.effects.3"
+msgstr "men kept from home for the winter"
+
+msgid "data.chapter_choice.war_04q.keep_ready.effects.4"
+msgstr "the border road watched all winter"
+
+msgid "data.chapter_choice.war_04q.keep_ready.label"
+msgstr "Keep them under arms until the spring"
+
+msgid "data.chapter_choice.war_04q.stand_down.effects.1"
+msgstr "horses and stores sold back"
+
+msgid "data.chapter_choice.war_04q.stand_down.effects.2"
+msgstr "the regiments stood down"
+
+msgid "data.chapter_choice.war_04q.stand_down.effects.3"
+msgstr "the war's cost clawed back"
+
+msgid "data.chapter_choice.war_04q.stand_down.effects.4"
+msgstr "his army sold off for being ready"
+
+msgid "data.chapter_choice.war_04q.stand_down.label"
+msgstr "Stand them down, and get back what we can"
+
+msgid "data.chapter_choice.war_04q.worth_it.effects.1"
+msgstr "the king stood by the cost of a quiet autumn"
+
+msgid "data.chapter_choice.war_04q.worth_it.effects.2"
+msgstr "thanked for a battle that was not fought"
+
+msgid "data.chapter_choice.war_04q.worth_it.effects.3"
+msgstr "her total waved away"
+
+msgid "data.chapter_choice.war_04q.worth_it.label"
+msgstr "It was worth every coin, and I will say so"
+
+msgid "data.chapter_choice.war_04s.brother.effects.1"
+msgstr "the lords' aid came through his hands"
+
+msgid "data.chapter_choice.war_04s.brother.effects.2"
+msgstr "the lords' aid for the war"
+
+msgid "data.chapter_choice.war_04s.brother.effects.3"
+msgstr "asked for help before the whole council"
+
+msgid "data.chapter_choice.war_04s.brother.effects.4"
+msgstr "the war handed to her uncle"
+
+msgid "data.chapter_choice.war_04s.brother.effects.5"
+msgstr "the king borrowed his brother's friends"
+
+msgid "data.chapter_choice.war_04s.brother.label"
+msgstr "Let my brother bring his lords and their men"
+
+msgid "data.chapter_choice.war_04s.march.effects.1"
+msgstr "a war the crown could not finish"
+
+msgid "data.chapter_choice.war_04s.march.effects.2"
+msgstr "men and carts for a winter war"
+
+msgid "data.chapter_choice.war_04s.march.effects.3"
+msgstr "a winter under arms"
+
+msgid "data.chapter_choice.war_04s.march.effects.4"
+msgstr "men kept from home for the winter"
+
+msgid "data.chapter_choice.war_04s.march.effects.5"
+msgstr "given what he asked for"
+
+msgid "data.chapter_choice.war_04s.march.label"
+msgstr "Then we drive them out — raise what it takes"
+
+msgid "data.chapter_choice.war_04s.walls.effects.1"
+msgstr "a war the crown could not finish"
+
+msgid "data.chapter_choice.war_04s.walls.effects.2"
+msgstr "masons for the western towns"
+
+msgid "data.chapter_choice.war_04s.walls.effects.3"
+msgstr "walls going up where people could see them"
+
+msgid "data.chapter_choice.war_04s.walls.effects.4"
+msgstr "the crown let the border stand where the enemy left it"
+
+msgid "data.chapter_choice.war_04s.walls.effects.5"
+msgstr "a war the accounts can carry"
+
+msgid "data.chapter_choice.war_04s.walls.effects.6"
+msgstr "told to stand still"
+
+msgid "data.chapter_choice.war_04s.walls.label"
+msgstr "Hold what we have, and mend the walls"
+
+msgid "data.chapter_choice.war_04t.end_plunder.effects.1"
+msgstr "they went home and the towns still stood"
+
+msgid "data.chapter_choice.war_04t.end_plunder.effects.2"
+msgstr "a war that ended without him"
+
+msgid "data.chapter_choice.war_04t.end_plunder.effects.3"
+msgstr "the soldiers' licence called in"
+
+msgid "data.chapter_choice.war_04t.end_plunder.effects.4"
+msgstr "the licence to plunder called in"
+
+msgid "data.chapter_choice.war_04t.end_plunder.effects.5"
+msgstr "the men's profit stopped"
+
+msgid "data.chapter_choice.war_04t.end_plunder.label"
+msgstr "The war is over — take back the licence to plunder"
+
+msgid "data.chapter_choice.war_04t.feast.effects.1"
+msgstr "they went home and the towns still stood"
+
+msgid "data.chapter_choice.war_04t.feast.effects.2"
+msgstr "a war that ended without him"
+
+msgid "data.chapter_choice.war_04t.feast.effects.3"
+msgstr "a feast for the regiments that stood"
+
+msgid "data.chapter_choice.war_04t.feast.effects.4"
+msgstr "regiments thanked by name"
+
+msgid "data.chapter_choice.war_04t.feast.effects.5"
+msgstr "common men named at the king's table"
+
+msgid "data.chapter_choice.war_04t.feast.label"
+msgstr "Feast the men who stood there, by name"
+
+msgid "data.chapter_choice.war_04t.home.effects.1"
+msgstr "they went home and the towns still stood"
+
+msgid "data.chapter_choice.war_04t.home.effects.2"
+msgstr "a war that ended without him"
+
+msgid "data.chapter_choice.war_04t.home.effects.3"
+msgstr "the men home for the winter"
+
+msgid "data.chapter_choice.war_04t.home.effects.4"
+msgstr "soldiers off the roads"
+
+msgid "data.chapter_choice.war_04t.home.effects.5"
+msgstr "regiments sent home as soon as they had learned"
+
+msgid "data.chapter_choice.war_04t.home.effects.6"
+msgstr "an army sent home in the hour it won"
+
+msgid "data.chapter_choice.war_04t.home.label"
+msgstr "Send them home for the winter"
+
+msgid "data.chapter_choice.war_04t.keep_spoils.effects.1"
+msgstr "they went home and the towns still stood"
+
+msgid "data.chapter_choice.war_04t.keep_spoils.effects.2"
+msgstr "a war that ended without him"
+
+msgid "data.chapter_choice.war_04t.keep_spoils.effects.3"
+msgstr "the men let keep what they won"
+
+msgid "data.chapter_choice.war_04t.keep_spoils.effects.4"
+msgstr "plunder made lawful"
+
+msgid "data.chapter_choice.war_04t.keep_spoils.label"
+msgstr "What they took from the enemy is theirs — let it be law"
+
+msgid "data.chapter_choice.war_04tk.end_plunder.effects.1"
+msgstr "the king held the field himself"
+
+msgid "data.chapter_choice.war_04tk.end_plunder.effects.2"
+msgstr "he stood on the field that turned them"
+
+msgid "data.chapter_choice.war_04tk.end_plunder.effects.3"
+msgstr "a war that ended without him"
+
+msgid "data.chapter_choice.war_04tk.end_plunder.effects.4"
+msgstr "the soldiers' licence called in"
+
+msgid "data.chapter_choice.war_04tk.end_plunder.effects.5"
+msgstr "the licence to plunder called in"
+
+msgid "data.chapter_choice.war_04tk.end_plunder.effects.6"
+msgstr "the men's profit stopped"
+
+msgid "data.chapter_choice.war_04tk.end_plunder.label"
+msgstr "The war is over — take back the licence to plunder"
+
+msgid "data.chapter_choice.war_04tk.feast.effects.1"
+msgstr "the king held the field himself"
+
+msgid "data.chapter_choice.war_04tk.feast.effects.2"
+msgstr "he stood on the field that turned them"
+
+msgid "data.chapter_choice.war_04tk.feast.effects.3"
+msgstr "a war that ended without him"
+
+msgid "data.chapter_choice.war_04tk.feast.effects.4"
+msgstr "a feast for the regiments that stood"
+
+msgid "data.chapter_choice.war_04tk.feast.effects.5"
+msgstr "regiments thanked by name"
+
+msgid "data.chapter_choice.war_04tk.feast.effects.6"
+msgstr "common men named at the king's table"
+
+msgid "data.chapter_choice.war_04tk.feast.label"
+msgstr "Feast the men who stood there, by name"
+
+msgid "data.chapter_choice.war_04tk.home.effects.1"
+msgstr "the king held the field himself"
+
+msgid "data.chapter_choice.war_04tk.home.effects.2"
+msgstr "he stood on the field that turned them"
+
+msgid "data.chapter_choice.war_04tk.home.effects.3"
+msgstr "a war that ended without him"
+
+msgid "data.chapter_choice.war_04tk.home.effects.4"
+msgstr "the men home for the winter"
+
+msgid "data.chapter_choice.war_04tk.home.effects.5"
+msgstr "soldiers off the roads"
+
+msgid "data.chapter_choice.war_04tk.home.effects.6"
+msgstr "regiments sent home as soon as they had learned"
+
+msgid "data.chapter_choice.war_04tk.home.effects.7"
+msgstr "an army sent home in the hour it won"
+
+msgid "data.chapter_choice.war_04tk.home.label"
+msgstr "Send them home for the winter"
+
+msgid "data.chapter_choice.war_04tk.keep_spoils.effects.1"
+msgstr "the king held the field himself"
+
+msgid "data.chapter_choice.war_04tk.keep_spoils.effects.2"
+msgstr "he stood on the field that turned them"
+
+msgid "data.chapter_choice.war_04tk.keep_spoils.effects.3"
+msgstr "a war that ended without him"
+
+msgid "data.chapter_choice.war_04tk.keep_spoils.effects.4"
+msgstr "the men let keep what they won"
+
+msgid "data.chapter_choice.war_04tk.keep_spoils.effects.5"
+msgstr "plunder made lawful"
+
+msgid "data.chapter_choice.war_04tk.keep_spoils.label"
+msgstr "What they took from the enemy is theirs — let it be law"
+
+msgid "data.chapter_choice.war_04tm.end_plunder.effects.1"
+msgstr "his field, and the king said so"
+
+msgid "data.chapter_choice.war_04tm.end_plunder.effects.2"
+msgstr "he held the field that turned them"
+
+msgid "data.chapter_choice.war_04tm.end_plunder.effects.3"
+msgstr "the crown's army turned the spears"
+
+msgid "data.chapter_choice.war_04tm.end_plunder.effects.4"
+msgstr "a war that ended without him"
+
+msgid "data.chapter_choice.war_04tm.end_plunder.effects.5"
+msgstr "the soldiers' licence called in"
+
+msgid "data.chapter_choice.war_04tm.end_plunder.effects.6"
+msgstr "the licence to plunder called in"
+
+msgid "data.chapter_choice.war_04tm.end_plunder.effects.7"
+msgstr "the men's profit stopped"
+
+msgid "data.chapter_choice.war_04tm.end_plunder.label"
+msgstr "The war is over — take back the licence to plunder"
+
+msgid "data.chapter_choice.war_04tm.feast.effects.1"
+msgstr "his field, and the king said so"
+
+msgid "data.chapter_choice.war_04tm.feast.effects.2"
+msgstr "he held the field that turned them"
+
+msgid "data.chapter_choice.war_04tm.feast.effects.3"
+msgstr "the crown's army turned the spears"
+
+msgid "data.chapter_choice.war_04tm.feast.effects.4"
+msgstr "a war that ended without him"
+
+msgid "data.chapter_choice.war_04tm.feast.effects.5"
+msgstr "a feast for the regiments that stood"
+
+msgid "data.chapter_choice.war_04tm.feast.effects.6"
+msgstr "regiments thanked by name"
+
+msgid "data.chapter_choice.war_04tm.feast.effects.7"
+msgstr "common men named at the king's table"
+
+msgid "data.chapter_choice.war_04tm.feast.label"
+msgstr "Feast the men who stood there, by name"
+
+msgid "data.chapter_choice.war_04tm.home.effects.1"
+msgstr "his field, and the king said so"
+
+msgid "data.chapter_choice.war_04tm.home.effects.2"
+msgstr "he held the field that turned them"
+
+msgid "data.chapter_choice.war_04tm.home.effects.3"
+msgstr "the crown's army turned the spears"
+
+msgid "data.chapter_choice.war_04tm.home.effects.4"
+msgstr "a war that ended without him"
+
+msgid "data.chapter_choice.war_04tm.home.effects.5"
+msgstr "the men home for the winter"
+
+msgid "data.chapter_choice.war_04tm.home.effects.6"
+msgstr "soldiers off the roads"
+
+msgid "data.chapter_choice.war_04tm.home.effects.7"
+msgstr "regiments sent home as soon as they had learned"
+
+msgid "data.chapter_choice.war_04tm.home.effects.8"
+msgstr "an army sent home in the hour it won"
+
+msgid "data.chapter_choice.war_04tm.home.label"
+msgstr "Send them home for the winter"
+
+msgid "data.chapter_choice.war_04tm.keep_spoils.effects.1"
+msgstr "his field, and the king said so"
+
+msgid "data.chapter_choice.war_04tm.keep_spoils.effects.2"
+msgstr "he held the field that turned them"
+
+msgid "data.chapter_choice.war_04tm.keep_spoils.effects.3"
+msgstr "the crown's army turned the spears"
+
+msgid "data.chapter_choice.war_04tm.keep_spoils.effects.4"
+msgstr "a war that ended without him"
+
+msgid "data.chapter_choice.war_04tm.keep_spoils.effects.5"
+msgstr "the men let keep what they won"
+
+msgid "data.chapter_choice.war_04tm.keep_spoils.effects.6"
+msgstr "plunder made lawful"
+
+msgid "data.chapter_choice.war_04tm.keep_spoils.label"
+msgstr "What they took from the enemy is theirs — let it be law"
+
+msgid "data.chapter_choice.war_04tn.end_plunder.effects.1"
+msgstr "her field, and her father said so"
+
+msgid "data.chapter_choice.war_04tn.end_plunder.effects.2"
+msgstr "she held the field that turned them"
+
+msgid "data.chapter_choice.war_04tn.end_plunder.effects.3"
+msgstr "the king's daughter turned the spears"
+
+msgid "data.chapter_choice.war_04tn.end_plunder.effects.4"
+msgstr "a war that ended without him"
+
+msgid "data.chapter_choice.war_04tn.end_plunder.effects.5"
+msgstr "the soldiers' licence called in"
+
+msgid "data.chapter_choice.war_04tn.end_plunder.effects.6"
+msgstr "the licence to plunder called in"
+
+msgid "data.chapter_choice.war_04tn.end_plunder.effects.7"
+msgstr "the men's profit stopped"
+
+msgid "data.chapter_choice.war_04tn.end_plunder.label"
+msgstr "The war is over — take back the licence to plunder"
+
+msgid "data.chapter_choice.war_04tn.feast.effects.1"
+msgstr "her field, and her father said so"
+
+msgid "data.chapter_choice.war_04tn.feast.effects.2"
+msgstr "she held the field that turned them"
+
+msgid "data.chapter_choice.war_04tn.feast.effects.3"
+msgstr "the king's daughter turned the spears"
+
+msgid "data.chapter_choice.war_04tn.feast.effects.4"
+msgstr "a war that ended without him"
+
+msgid "data.chapter_choice.war_04tn.feast.effects.5"
+msgstr "a feast for the regiments that stood"
+
+msgid "data.chapter_choice.war_04tn.feast.effects.6"
+msgstr "regiments thanked by name"
+
+msgid "data.chapter_choice.war_04tn.feast.effects.7"
+msgstr "common men named at the king's table"
+
+msgid "data.chapter_choice.war_04tn.feast.label"
+msgstr "Feast the men who stood there, by name"
+
+msgid "data.chapter_choice.war_04tn.home.effects.1"
+msgstr "her field, and her father said so"
+
+msgid "data.chapter_choice.war_04tn.home.effects.2"
+msgstr "she held the field that turned them"
+
+msgid "data.chapter_choice.war_04tn.home.effects.3"
+msgstr "the king's daughter turned the spears"
+
+msgid "data.chapter_choice.war_04tn.home.effects.4"
+msgstr "a war that ended without him"
+
+msgid "data.chapter_choice.war_04tn.home.effects.5"
+msgstr "the men home for the winter"
+
+msgid "data.chapter_choice.war_04tn.home.effects.6"
+msgstr "soldiers off the roads"
+
+msgid "data.chapter_choice.war_04tn.home.effects.7"
+msgstr "regiments sent home as soon as they had learned"
+
+msgid "data.chapter_choice.war_04tn.home.effects.8"
+msgstr "an army sent home in the hour it won"
+
+msgid "data.chapter_choice.war_04tn.home.label"
+msgstr "Send them home for the winter"
+
+msgid "data.chapter_choice.war_04tn.keep_spoils.effects.1"
+msgstr "her field, and her father said so"
+
+msgid "data.chapter_choice.war_04tn.keep_spoils.effects.2"
+msgstr "she held the field that turned them"
+
+msgid "data.chapter_choice.war_04tn.keep_spoils.effects.3"
+msgstr "the king's daughter turned the spears"
+
+msgid "data.chapter_choice.war_04tn.keep_spoils.effects.4"
+msgstr "a war that ended without him"
+
+msgid "data.chapter_choice.war_04tn.keep_spoils.effects.5"
+msgstr "the men let keep what they won"
+
+msgid "data.chapter_choice.war_04tn.keep_spoils.effects.6"
+msgstr "plunder made lawful"
+
+msgid "data.chapter_choice.war_04tn.keep_spoils.label"
+msgstr "What they took from the enemy is theirs — let it be law"
+
+msgid "data.chapter_choice.war_05.keep.effects.2"
+msgstr "the seal kept whole"
+
+msgid "data.chapter_choice.war_05.keep.effects.3"
+msgstr "a chest of silver she may not count"
+
+msgid "data.chapter_choice.war_05.keep.label"
+msgstr "Lock it up as it is, seal and all"
+
+msgid "data.chapter_choice.war_05.show.effects.1"
+msgstr "asked to sign for her queen's silver"
+
+msgid "data.chapter_choice.war_05.show.effects.2"
+msgstr "her silver sent back to her with a receipt"
+
+msgid "data.chapter_choice.war_05.show.effects.3"
+msgstr "the north's silver shown in the open"
+
+msgid "data.chapter_choice.war_05.show.effects.4"
+msgstr "the whole hand shown at once"
+
+msgid "data.chapter_choice.war_05.show.label"
+msgstr "Carry it to Envoy Kolev, and ask her to sign for it"
+
+msgid "data.chapter_choice.war_05.spend.effects.1"
+msgstr "the enemy's own war chest"
+
+msgid "data.chapter_choice.war_05.spend.effects.2"
+msgstr "an army paid in full"
+
+msgid "data.chapter_choice.war_05.spend.effects.3"
+msgstr "his men paid with the enemy's silver"
+
+msgid "data.chapter_choice.war_05.spend.effects.4"
+msgstr "the best evidence in the kingdom spent on wages"
+
+msgid "data.chapter_choice.war_05.spend.label"
+msgstr "Break the seal, and pay the army with it"
 
 msgid "data.drill.attack.label"
 msgstr "Charge"
@@ -8271,6 +11313,24 @@ msgstr "House {house} — pay the crown owes them"
 msgid "letter.label.left_regiments"
 msgstr "House {house} — regiments going home"
 
+msgid "letter.label.levy_gear"
+msgstr "Gear back in the stores of {town}, in gold"
+
+msgid "letter.label.levy_gear_lost"
+msgstr "The gear"
+
+msgid "letter.label.levy_gold"
+msgstr "Gold paid for the levy, not returned"
+
+msgid "letter.label.levy_home"
+msgstr "Men gone home to {province}"
+
+msgid "letter.label.levy_regiment"
+msgstr "Raised for"
+
+msgid "letter.label.levy_why"
+msgstr "Why it ended"
+
 msgid "letter.label.loan_due_date"
 msgstr "Due"
 
@@ -8429,6 +11489,12 @@ msgstr "Weather"
 
 msgid "letter.label.wounded"
 msgstr "Wounded"
+
+msgid "letter.levy.gear_lost"
+msgstr "lost with {town}"
+
+msgid "letter.levy.regiment"
+msgstr "{regiment}"
 
 msgid "letter.loan.security_manor"
 msgstr "the manor of {manor}"
@@ -8603,6 +11669,9 @@ msgstr "Battle report"
 
 msgid "letter.title.left_unpaid"
 msgstr "House {house} takes its unpaid men home"
+
+msgid "letter.title.levy_ended"
+msgstr "The marshal: the levy at {town} has ended"
 
 msgid "letter.title.loan_defaulted"
 msgstr "{lender}: a loan left unpaid"
@@ -9865,9 +12934,6 @@ msgstr "Choose an eligible commander."
 msgid "order.refused.recruit_commander_busy"
 msgstr "The commander is already serving, assembling, or cannot serve."
 
-msgid "order.refused.recruit_commander_gone"
-msgstr "The supervising commander is no longer fit or in command."
-
 msgid "order.refused.recruit_commander_unqualified"
 msgstr "The commander is not qualified for this realm and arm."
 
@@ -11122,7 +14188,7 @@ msgid "ui.manors.works"
 msgstr "works {work}"
 
 msgid "ui.map.army.awaits_orders"
-msgstr "{who} awaits its orders — click where to send it."
+msgstr "{regiment} awaits its orders — click where to send it."
 
 #. the map's menus and panels: their own lines (MapDetailPanel, the order menus, the march confirmation; I18N step 22d2)
 msgid "ui.map.army.battlefield_orders"
@@ -11132,25 +14198,25 @@ msgid "ui.map.army.click_lit_town"
 msgstr "Click a lit town of the realm."
 
 msgid "ui.map.army.click_next"
-msgstr "{who} — click where the march goes next."
+msgstr "{regiment} — click where the march goes next."
 
 msgid "ui.map.army.click_town_to_supply"
-msgstr "{who} — click a lit town to supply it from."
+msgstr "{regiment} — click a lit town to supply it from."
 
 msgid "ui.map.army.courier_will_ride"
-msgstr "A courier will ride for {who} when time runs."
+msgstr "A courier will ride for {regiment} when time runs."
 
 msgid "ui.map.army.draft_struck"
-msgstr "{who}'s draft is struck out."
+msgstr "{regiment}'s draft is struck out."
 
 msgid "ui.map.army.halt_pencilled"
-msgstr "A halt for {who} is pencilled in."
+msgstr "A halt for {regiment} is pencilled in."
 
 msgid "ui.map.army.march_given_up"
 msgstr "The march is given up."
 
 msgid "ui.map.army.march_pencilled"
-msgstr "{who}'s march is pencilled in."
+msgstr "{regiment}'s march is pencilled in."
 
 msgid "ui.map.army.march_title"
 msgstr "{who} to {place}"
@@ -11168,6 +14234,9 @@ msgstr "No supply point is chosen."
 
 msgid "ui.map.army.order_withdrawn"
 msgstr "The order is withdrawn."
+
+msgid "ui.map.army.refused_one"
+msgstr "{regiment}: {why}"
 
 msgid "ui.map.army.sub_arrives"
 msgid_plural "ui.map.army.sub_arrives"
@@ -11192,11 +14261,11 @@ msgstr[1] "{n} units"
 
 msgid "ui.map.army.waypoints_left_out"
 msgid_plural "ui.map.army.waypoints_left_out"
-msgstr[0] "{who}: {n} waypoint it cannot be sent to left out."
-msgstr[1] "{who}: {n} waypoints it cannot be sent to left out."
+msgstr[0] "{regiment}: {n} waypoint it cannot be sent to left out."
+msgstr[1] "{regiment}: {n} waypoints it cannot be sent to left out."
 
 msgid "ui.map.army.will_set_out"
-msgstr "{who} will set out when time runs."
+msgstr "{regiment} will set out when time runs."
 
 msgid "ui.map.army_group.army_of"
 msgstr "Army of {name}"
@@ -11550,10 +14619,10 @@ msgid "ui.news.build_milestone"
 msgstr "The {building} at {manor} is {pct}% done."
 
 msgid "ui.news.built"
-msgstr "The {what} at {where} is complete."
+msgstr "The {building} at {manor} is complete."
 
 msgid "ui.news.stands_idle"
-msgstr "The {what} at {where} stands {how}."
+msgstr "The {building} at {manor} stands {how}."
 
 msgid "ui.prisoner.accepted"
 msgstr "accepted"
@@ -11675,6 +14744,18 @@ msgstr "Requested noble share: {share}% · commander included in the final share
 
 msgid "ui.recruit.share_final"
 msgstr "Requested noble share: {share}% · actual final share: {final}% (commander included)"
+
+msgid "ui.recruit.status.assembling"
+msgstr "assembling"
+
+msgid "ui.recruit.status.complete"
+msgstr "complete"
+
+msgid "ui.recruit.status.ended"
+msgstr "ended"
+
+msgid "ui.recruit.status.paused"
+msgstr "paused"
 
 msgid "ui.recruit.survivors"
 msgstr "Actual survivors: {people} people · {nobles} nobles ({share}%, commander included)"
@@ -12629,6 +15710,12 @@ msgstr "Dev mode: Off"
 msgid "ui.settings.dev_on"
 msgstr "Dev mode: On"
 
+msgid "ui.settings.fire_shadows_off"
+msgstr "Fire shadows: Off"
+
+msgid "ui.settings.fire_shadows_on"
+msgstr "Fire shadows: On"
+
 msgid "ui.settings.fps_off"
 msgstr "FPS: Off"
 
@@ -12683,7 +15770,7 @@ msgstr "The steward's report for {Season} {month}, Year {year} is in."
 
 #. the shell's own news lines (GameShell; I18N step 22d5)
 msgid "ui.shell.waits"
-msgstr "{name} waits to put a matter before you."
+msgstr "{character} waits to put a matter before you."
 
 msgid "ui.skill.sk_admin"
 msgstr "Admin"
@@ -12850,6 +15937,9 @@ msgid "ui.war.deploy.sealed"
 msgid_plural "ui.war.deploy.sealed"
 msgstr[0] "The council's resolutions are sealed: {n} courier rides."
 msgstr[1] "The council's resolutions are sealed: {n} couriers ride."
+
+msgid "ui.war.deploy.sealed_and_held"
+msgstr "{sealed}{held}"
 
 msgid "ui.war.deploy.supplied_from"
 msgstr ", supplied from {town}"
@@ -13680,6 +16770,9 @@ msgstr "tax pressure and the mood of the villages"
 
 msgid "world.month.walls"
 msgstr "the crown's walls"
+
+msgid "world.reason.levy_gear"
+msgstr "gear of the ended levy at {town}, back in the stores"
 
 msgid "world.reason.military_wages"
 msgstr "Monthly military wages for active fit and wounded personnel"

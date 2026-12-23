@@ -1,6 +1,6 @@
 class_name Map3DSwardBare
 extends RefCounted
-## Where nothing grows up close (Map3DLayerSward): the roads, the trails, the rivers and the
+## Where nothing grows up close (Map3DLayerSward): the roads, the trails, the streets, the rivers and the
 ## houses with their yards, drawn into a small square of the map round the view. A whole-map
 ## picture as sharp as a trail needs would be 60 MB; this is redrawn on a worker thread each time
 ## the view has moved on, and the old one is right until the new one lands.
@@ -35,7 +35,27 @@ func _init(ctx: Map3DContext) -> void:
 				for s in n:
 					var q := pos[i].lerp(pos[i + 1], float(s) / n)
 					__file(Vector2(q.x, q.z), width[i] * 0.5 + repo.bal("map3d_sward_bank_m"))
-	var houses := ctx.houses()
+	var streets := ctx.streets()
+	for code in streets:
+		for street: Map3DStreets.Street in streets[code]:
+			if street.rank == Map3DStreets.Rank.MARKET:
+				var c := Map3DStreets.ring(street)
+				var row := Map3DStreets.Street.new()
+				row.half = STEP_M * 0.5
+				var n := maxi(ceili(c[1].distance_to(c[2]) / STEP_M), 1)
+				for k in n:
+					var t := (k + 0.5) / n
+					row.points = PackedVector2Array([c[0].lerp(c[3], t), c[1].lerp(c[2], t)])
+					for p in Map3DStreets.walk(row, STEP_M):
+						__file(p, row.half)
+				continue
+			for p in Map3DStreets.walk(street, STEP_M * 0.5):
+				__file(p, street.half)
+	for houses: Dictionary in [ctx.houses(), ctx.farms()]:
+		__file_houses(repo, houses)
+
+
+func __file_houses(repo: DataRepository, houses: Dictionary) -> void:
 	for code: String in houses:
 		var paved := Map3DHouseApron.kind_of(String(repo.burgs.get(code, {}).get("group", "")), repo) == "brick"
 		var yard := repo.bal("map3d_sward_yard_paved_m" if paved else "map3d_sward_yard_m")

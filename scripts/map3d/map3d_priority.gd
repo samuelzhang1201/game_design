@@ -2,24 +2,26 @@ class_name Map3DPriority
 extends RefCounted
 ## THE RENDER-PRIORITY TABLE — the one place the see-through layers' draw order is
 ## set; higher draws over lower. A marching unit's scouting fan and the house
-## APRONS under everything, the sea just over them; the river water
+## APRONS under everything, the towns' STREETS, the sea just over them; the river water
 ## under every line; the roads (a bridge over the water, under every border);
 ## the MANORS cell edges; the realm band, the seams, the kingdom border's pale
 ## halo, its ink, the hovered kingdom's outline, the clicked province's gold;
-## then the march's DUST, then the CLOUDS — over the lines, under the settlement rings — then the
+## then the march's DUST and the FLAMES, then the CLOUDS — over the lines, under the settlement rings — then the
 ## rings by tier from RING_BASE up, and the gold selection ring over all.
 const SEA := -1
 const RIVERS := 0
 ## The aprons at the houses' feet (Map3DLayerAprons): its own row below the sea,
 ## so it never ties with the rivers (equal-priority transparents
 ## sort by distance and would flip as the camera moves); under the roads too.
-const APRONS := -2
+const APRONS := -3
+## The settlements' own streets (Map3DLayerStreets): over the aprons, under the sea and the roads.
+const STREETS := -2
 const ROADS := 1
 const MANOR_EDGES := 2
 ## A marching unit's scouting fan (Map3DUnitScout): a faint wash on the ground,
 ## under everything else on the ground (the aprons, the roads, the glow, the
 ## borders, the rings): a faint wash the lines read over; the pieces are opaque.
-const SCOUT_FAN := -3
+const SCOUT_FAN := -4
 ## A selected regiment's glow (Map3DUnitGlow): over the roads it stands on, so a
 ## road never covers it; under the borders and every ring.
 const UNIT_GLOW := 2
@@ -41,6 +43,9 @@ const SELECTION := 8
 ## every see-through pass a figure wears (the tunic's unit_realm_tint*.tres, the shade at its
 ## feet): under one of them it would veil the body and leave the tunic bright.
 const DUST := 9
+## A flame (materials/fire_flame.tres), in the air with the dust: it writes no depth, so whatever
+## see-through is drawn after it, a tunic's colour or a line on the ground, would wipe it out.
+const FLAMES := 9
 const CLOUDS := 10
 ## The lowest ring tier; the tiers (village lowest, capital highest — see
 ## Map3DLayerSettlements.build) and then the selection ring count up from here,

@@ -16,7 +16,7 @@ const COLS := 16  ## slots a row in the textures
 const FORMATS := [RenderingDevice.DATA_FORMAT_R32G32B32A32_SFLOAT, RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT,
 	RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT, RenderingDevice.DATA_FORMAT_R16G16_SFLOAT]
 ## The maps it reads, by binding from 4.
-const MAPS := ["height", "control", "color", "albedo", "field_edges", "wood", "bare"]
+const MAPS := ["height", "control", "color", "albedo", "field_edges", "field_marks", "wood", "bare"]
 const BLEND := ["albedo", "wood", "bare"]  ## read between texels (the rest by texel)
 const COLOURS := ["color", "albedo"]  ## read through their sRGB view where they have one
 const PARAM_FLOATS := ["gap", "min_h", "row_m", "sea_y", "region_size", "region_map_size", "vertex_spacing",
@@ -84,7 +84,7 @@ func lay(tiles: Array) -> void:
 		var name: String = MAPS[i]
 		uniforms.append(__uniform(RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, 4 + i,
 			[_linear if name in BLEND else _nearest, __view(name)]))
-	uniforms.append(__uniform(RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER, 11, [_params]))
+	uniforms.append(__uniform(RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER, 4 + MAPS.size(), [_params]))
 	var set := UniformSetCacheRD.get_cache(_shader, 0, uniforms)
 	var groups := ceili(_rows / 8.0)
 	var push := PackedByteArray()

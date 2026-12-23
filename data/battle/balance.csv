@@ -37,6 +37,9 @@ raid_supply_permille,200,"raids (RaidSystem): the share of a day's take, per mil
 battle_strength_factor_min_permille,0,Minimum combined strength category factor
 battle_strength_factor_max_permille,3000,Maximum combined strength category factor
 battle_break_morale,20,"battles: morale at or under which a unit breaks by itself and flees (BattleBreak.settle)"
+battle_shaken_margin,10,"battles on the map: a unit whose morale is within this many points over battle_break_morale is close to breaking, and its strength bar warns of it (KnownStrength; an own unit's only)"
+battle_unit_full_men,1000,"battles on the map: the men the whole length of a strength bar stands for, the most a unit may hold (KnownStrength, Map3DHudStrength)"
+battle_foe_strength_steps,4,"battles on the map: in how many steps a full unit of the enemy's is reckoned: his strength bar and the men of his block go by the nearest step of the crown's estimate, never less than one while he stands (KnownStrength)"
 battle_context_ranged_permille,800,Ranged exchanges cause this share of tier casualties
 battle_context_shock_permille,1250,Mounted shock causes this share of tier casualties
 battle_context_pursuit_permille,1500,Lawful attack pursuit causes this share of tier casualties

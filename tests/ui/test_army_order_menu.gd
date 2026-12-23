@@ -185,7 +185,7 @@ func test_an_order_on_a_stopped_clock_does_not_start_it() -> void:
 	assert_eq(ArmyRoute.order_of(session.kernel.data, session.kernel.state, code), ArmySystem.ORDER_STANDBY, "the column waits for him")
 	assert_eq(session.clock.speed, 0, "but time stays stopped")
 	assert_signal_emitted_with_parameters(session, "news_published",
-		["A courier will ride for %s when time runs." % String(Units.row(session.kernel.data, code, session.kernel.state)["label"])])
+		[Msg.make("ui.map.army.courier_will_ride", {"regiment": code})])
 
 
 ## Confirm pressed on the march's confirm panel, as a click on it presses it.
@@ -438,7 +438,7 @@ func test_the_confirm_opens_where_the_ground_was_clicked() -> void:
 
 func test_aim_for_arms_a_march_on_a_paused_clock() -> void:
 	var code := _marcher()
-	assert_eq(_menu.aim_for(code), "")
+	assert_eq(_menu.aim_for(code), Msg.ok())
 	assert_eq(_menu.aiming(), code)
 	assert_true(_map.aim.aiming)
 
@@ -447,7 +447,7 @@ func test_aim_for_refuses_while_time_runs_and_arms_nothing() -> void:
 	session.clock.set_speed(1)
 	var why := _menu.aim_for(_marcher())
 	session.clock.set_speed(0)
-	assert_eq(why, Words.say(session.kernel.data, session.kernel.state, "order.route.paused_only.hint"))
+	assert_eq(why, Msg.make("order.route.paused_only.hint"))
 	assert_eq(_menu.aiming(), "")
 
 
@@ -455,7 +455,7 @@ func test_aim_for_then_ground_then_commit_runs_the_march() -> void:
 	var code := _marcher()
 	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
 	var to := _land_near(here + Vector2(8.0, 0.0))
-	assert_eq(_menu.aim_for(code), "")
+	assert_eq(_menu.aim_for(code), Msg.ok())
 	_map.ground_clicked.emit(to, Vector2(-1, -1))
 	assert_eq(_menu.pending(), to)
 	_commit()
@@ -660,7 +660,7 @@ func test_a_town_ahead_is_greyed_and_the_nearest_rear_town_is_pressed() -> void:
 		return
 	var b: Dictionary = session.kernel.data.burgs[ahead]
 	var to := Vector2(float(b["x"]), float(b["y"]))
-	assert_eq(_menu.aim_for(code), "")
+	assert_eq(_menu.aim_for(code), Msg.ok())
 	_map.ground_clicked.emit(to, Vector2(-1, -1))   # the march ends ON the town, which lies on the frontier side of the column
 	var panel := _menu.shown_confirm()
 	assert_not_null(panel)

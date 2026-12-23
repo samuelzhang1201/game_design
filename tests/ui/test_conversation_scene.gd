@@ -120,6 +120,27 @@ func test_an_answer_that_decrees_a_law_says_that_it_rides() -> void:
 	assert_string_contains(c.said_text(), "Six thousand out of the stores")
 	assert_string_contains(c.said_text(), "Grain policy decreed release: %d couriers" % session.kernel.state.couriers.size())
 
+## A long scene is read from its first word; what the answer brought is said
+## under it, and the sheet goes there, so the king sees it without scrolling.
+func test_the_sheet_goes_to_what_the_answer_brought() -> void:
+	session.run(&"start_campaign", [42])
+	var report: TickReport = session.run(&"next_tick")
+	session.fixture(func(st: GameState) -> void:
+		st.event_state["scheduled"] = []
+		st.pending_event = {}
+		session.kernel.engine.events._fire("c0_07", st))
+	var c := _scene_with([{"kind": "event", "portrait_id": "round_table",
+		"speaker": "council", "event": session.kernel.state.pending_event.duplicate(true)}], report)
+	await wait_process_frames(6)
+	var bar := c.speech_scroll().get_v_scroll_bar()
+	assert_gt(bar.max_value, bar.page, "the scene is longer than the sheet")
+	assert_eq(c.speech_scroll().scroll_vertical, 0, "and is read from its first word")
+	c.reply_buttons()[0].pressed.emit()
+	await wait_until(func() -> bool: return "Grain policy" in c.said_text(), 1.0)
+	await wait_process_frames(6)
+	assert_almost_eq(c.speech_scroll().scroll_vertical + bar.page, bar.max_value, 2.0, "the decree's line is in sight")
+
+
 ## An answer to a lender who calls in his loan says what became of it under its
 ## outcome line: here the sum paid.
 func test_an_answer_about_a_loan_says_what_became_of_it() -> void:
@@ -752,3 +773,85 @@ func test_no_dossier_without_a_person() -> void:
 	c.show_person_card(true)
 	assert_false(c.person_card_open(), "no card to open")
 	assert_true(c.dialogue_scroll().visible)
+
+
+## A change of language words the sheet again from its beat: the heading, the options with
+## their costs, the authored speech and the talk box's hint. What the model and the
+## player wrote stays, and the record keeps what has passed as it was heard.
+func test_the_stage_follows_a_change_of_language() -> void:
+	session.run(&"start_campaign", [42])
+	TranslationServer.set_locale("en")
+	var data := session.kernel.data
+	var pitch: Variant = TemplateVoicer.line(data, "pitch_raise_levies", [], 0, {"tradeoff": Msg.make("order.tradeoff.raise_levies")})
+	var greeting: Variant = TemplateVoicer.line(data, "audience_open", [], 0)
+	var sug := {"seat": "marshal", "request": ActionRequest.make("LEVY_RAISE"), "pitch_key": "raise_levies",
+		"tradeoff": Msg.make("order.tradeoff.raise_levies"), "source": "concern"}
+	var c := _scene_with([
+		{"kind": "minister", "portrait_id": "char_steward", "speaker": "The Steward", "text": greeting, "suggestions": []},
+		{"kind": "minister", "portrait_id": "char_marshal", "speaker": "Ser Brandt of Harrow", "text": [pitch], "suggestions": [sug]},
+	], TickReport.new())
+	await wait_process_frames(1)
+	c.continue_button().pressed.emit()
+	await wait_process_frames(2)
+	c._say("You", "How stand the borders?")
+	c._say("Ser Brandt of Harrow", "The border holds, as the model wrote it.")
+	var heard := Words.text(data, session.kernel.state, greeting)
+	var english := Words.text(data, session.kernel.state, pitch)
+	assert_string_contains(c.dialogue_text(), heard)
+	assert_string_contains(c.speech_text(), english)
+	TranslationServer.set_locale("zh")
+	await wait_process_frames(2)
+	var speech := c.speech_text()
+	var record := c.dialogue_text()
+	var option := c.reply_buttons()[0] as Button
+	var shown := {"option": option.text, "cost": c.option_cost(option), "wave": c.continue_button().text,
+		"hint": c.free_text_field().placeholder_text}
+	var want := {"option": Words.text(data, session.kernel.state, TemplateVoicer.line(data, "reply_raise_levies", [], 0)),
+		"wave": Words.say(data, session.kernel.state, "ui.talk.wave_on"), "hint": Words.say(data, session.kernel.state, "ui.talk.to_everyone")}
+	var chinese := Words.text(data, session.kernel.state, pitch)
+	var tradeoff := Words.say(data, session.kernel.state, "order.tradeoff.raise_levies")
+	TranslationServer.set_locale("en")
+	assert_ne(chinese, english)
+	assert_string_contains(speech, chinese)
+	assert_false(speech.contains(english), "the authored line is not said twice")
+	assert_string_contains(speech, "How stand the borders?", "the player's own words stay")
+	assert_string_contains(speech, "The border holds, as the model wrote it.", "the model's line stays as written")
+	assert_string_contains(record, heard, "the record keeps its lines as heard")
+	for part: String in want:
+		assert_eq(shown[part], want[part], part)
+	assert_string_contains(String(shown["cost"]), tradeoff)
+
+
+## An event's title, scene and choices, and the opening narration's page, come from the
+## chosen language's own story documents while they stand on the sheet.
+func test_the_story_on_the_sheet_follows_a_change_of_language() -> void:
+	session.run(&"start_campaign", [42])
+	TranslationServer.set_locale("en")
+	var data := session.kernel.data
+	session.fixture(func(s: GameState) -> void:
+		s.pending_event = {}
+		EventSystem.new(data)._fire("ev_01", s))
+	var c := _scene_with([{"kind": "event", "portrait_id": "round_table", "speaker": "council",
+		"event": session.kernel.state.pending_event.duplicate(true)}], TickReport.new())
+	await wait_process_frames(2)
+	assert_string_contains(c.speech_text(), Words.story_scene(data, "ev_01").left(30))
+	var english_choice := (c.reply_buttons()[0] as Button).text
+	TranslationServer.set_locale("zh")
+	await wait_process_frames(2)
+	var event := [c.sheet_name(), c.speech_text(), (c.reply_buttons()[0] as Button).text]
+	var title := Words.story_title(data, "ev_01")
+	var scene := Words.story_scene(data, "ev_01").left(12)
+	TranslationServer.set_locale("en")
+	c.start(OpeningNarration.beats(data), TickReport.new())
+	await wait_process_frames(2)
+	c._say("You", "Who speaks?")
+	TranslationServer.set_locale("zh")
+	await wait_process_frames(2)
+	var page := c.speech_text()
+	var first := String(OpeningNarration.segments(data)[0]["text"]).left(12)
+	TranslationServer.set_locale("en")
+	assert_eq(event[0], title)
+	assert_string_contains(event[1], scene)
+	assert_ne(event[2], english_choice)
+	assert_string_contains(page, first)
+	assert_string_contains(page, "Who speaks?", "what was said over the page stays")

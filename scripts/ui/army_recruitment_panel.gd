@@ -180,7 +180,7 @@ func refresh_quote() -> void:
 			%Quote.text += "\n" + Words.say(session.kernel.data, session.kernel.state, "ui.recruit.final_unit", {"commoners": int(final["commoners"]), "nobles": int(final["noble_troops"]), "commander": int(final["commander"])})
 	var lines: Array[String] = []
 	for project: Dictionary in session.kernel.state.recruitment_projects.values():
-		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.recruit.project", {"name": _project_name(project), "status": String(project["status"]), "worked": int(project["worked_days"]), "days": int(project["build_days"])}) + ("\n" + Words.text(session.kernel.data, session.kernel.state, project["pause_reason"]) if not Msg.is_ok(project.get("pause_reason", "")) else ""))
+		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.recruit.project", {"name": _project_name(project), "status": Words.word("ui.recruit.status", String(project["status"])), "worked": int(project["worked_days"]), "days": int(project["build_days"])}) + ("\n" + Words.text(session.kernel.data, session.kernel.state, project["pause_reason"]) if not Msg.is_ok(project.get("pause_reason", "")) else ""))
 		if project.has("completion_composition"):
 			var people := 0
 			var nobles := 0
@@ -200,7 +200,7 @@ func confirm() -> void:
 		return
 	var result: Dictionary = await session.ask(&"try_execute", [ActionRequest.make("ARMY_RECRUIT", request())])
 	if bool(result.get("ok", false)):
-		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.recruit.paid", {"gold": UiPalette.format_int(int(_quote["gold"]))}))
+		session.publish_news(Msg.make("ui.recruit.paid", {"gold": UiPalette.format_int(int(_quote["gold"]))}))
 		recruited.emit(result)
 		close()
 	else:

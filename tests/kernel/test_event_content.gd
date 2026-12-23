@@ -54,14 +54,12 @@ func test_effects_and_triggers_parse() -> void:
 			assert_true(head in ["metric", "gold", "opinion", "schedule", "flag", "promise", "law", "world", "loan"],
 				"unknown op '%s' in %s/%s" % [head, c["event_id"], c["choice_id"]])
 
-## The prologue is 36 months, and an event may come in the first month its
-## story leaves empty. Act I's chain holds its autumn (months 7 to 9), so an
-## autumn event comes in month 19 at the earliest (docs/design/PROLOGUE_ACTS.md §2).
-func test_no_event_can_come_twice_in_one_prologue() -> void:
+## The prologue is 36 months. An event of its second or third year does not come again in it;
+## one of its first year, most of which the story holds (docs/design/PROLOGUE_ACTS.md §2), can.
+func test_an_event_of_the_later_prologue_does_not_come_twice() -> void:
 	for row in data.events:
 		if String(row["once"]) != "1":
-			var first := 19 if "season=autumn" in String(row["trigger"]) else 1
-			assert_gt(first + int(row["cooldown_ticks"]), 36, String(row["event_id"]))
+			assert_gt(13 + int(row["cooldown_ticks"]), 36, String(row["event_id"]))
 
 func test_schedule_targets_exist() -> void:
 	for c in data.event_choices:
@@ -72,8 +70,13 @@ func test_schedule_targets_exist() -> void:
 				assert_true(data.events_by_id.has(target),
 					"schedule target %s missing (from %s)" % [target, c["event_id"]])
 
+## Events the prologue tells as a beat of its own: out of the pool, and kept so
+## that a save which stands on one can still be answered.
+const TOLD_BY_THE_CHAPTER := {"ev_10": "c0_26"}
+
 func test_every_event_reachable_or_chained() -> void:
-	# every event is either trigger-reachable or the target of a schedule op
+	# every event is trigger-reachable, the target of a schedule op, or told by
+	# a chapter beat instead
 	var chained := {}
 	for c in data.event_choices:
 		for raw in String(c["effects"]).split(";", false):
@@ -81,6 +84,10 @@ func test_every_event_reachable_or_chained() -> void:
 				chained[raw.strip_edges().split(":")[1]] = true
 	for row in data.events:
 		var trig := String(row["trigger"])
+		if TOLD_BY_THE_CHAPTER.has(row["event_id"]):
+			assert_eq(trig, "never", String(row["event_id"]) + " is the chapter's")
+			assert_true(data.events_by_id.has(TOLD_BY_THE_CHAPTER[row["event_id"]]))
+			continue
 		var ok: bool = trig != "never" or chained.has(String(row["event_id"]))
 		assert_true(ok, String(row["event_id"]) + " unreachable")
 

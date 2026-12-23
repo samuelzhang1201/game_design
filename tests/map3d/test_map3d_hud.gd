@@ -53,7 +53,7 @@ func test_the_hud_is_one_child_per_job_in_paint_order() -> void:
 	for c: Node in v.get_node("Hud").get_children():
 		names.append(String(c.name))
 	# the paint ORDER of the pieces there are today; a new piece may come in anywhere
-	var order := ["Labels", "Landmarks", "HeatLegend", "ManorBars", "Badges", "Armies",
+	var order := ["Labels", "Landmarks", "HeatLegend", "ManorBars", "Badges", "Strength", "Armies",
 		"Couriers", "Backdrop", "ScaleBar", "Ruler", "Compass", "Needle"]
 	var at := -1
 	for piece: String in order:
@@ -71,6 +71,7 @@ func test_the_huds_getters_are_its_pieces() -> void:
 	assert_same(hud.heat_legend(), hud.piece("HeatLegend"))
 	assert_same(hud.manor_bars(), hud.piece("ManorBars"))
 	assert_same(hud.badges(), hud.piece("Badges"))
+	assert_same(hud.strength(), hud.piece("Strength"))
 	assert_same(hud.armies(), hud.piece("Armies"))
 
 

@@ -44,11 +44,15 @@ extends Node3D
 @export_group("")
 ## The aprons at the houses' feet (World/Aprons), fed every settlement shown; none, no aprons.
 @export var aprons: Map3DLayerAprons
+## The settlements' own streets (World/Streets), fed every settlement shown; none, no streets.
+@export var streets: Map3DLayerStreets
 ## The walled settlements' curtain walls (World/Walls), likewise; none, no walls.
 @export var walls: Map3DLayerWalls
 ## The settlements' fires by night (World/Fires), likewise.
 @export var fires: Map3DLayerFires
 @export var national_flags: Map3DCityFlags
+## The farmsteads of the manors with no settlement (World/Farms), drawn in these meshes; none, no farms.
+@export var farms: Map3DLayerFarms
 
 ## Test seam: the baked houses, in place of the build's own houses.csv.
 var houses_override: Dictionary = {}
@@ -106,8 +110,10 @@ func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_
 	if not cam.camera_moved.is_connected(_on_camera_moved):
 		cam.camera_moved.connect(_on_camera_moved)
 	if aprons: aprons.bind(ctx, cam, self)
+	if streets: streets.bind(ctx, cam, self)
 	if walls: walls.bind(ctx, self)
 	if fires: fires.bind(ctx, cam, qual, self, walls)
+	if farms: farms.bind(ctx, cam, self)
 	if national_flags: national_flags.bind(ctx, cam, game, self)
 
 
@@ -152,9 +158,11 @@ func set_preview(on: bool) -> void:
 		_built_at = Vector2.INF
 		Map3DPreview.clear_generated(self)
 		if aprons: aprons.clear()
+		if streets: streets.clear()
 		if walls: walls.clear()
 		if fires: fires.clear()
 		if national_flags: national_flags.clear()
+		if farms: farms.clear()
 	Map3DPreview.sync_viewport(self)
 
 
@@ -187,9 +195,11 @@ func build() -> void:
 	_built_at = Vector2.INF
 	_built = true
 	if aprons: aprons.clear()
+	if streets: streets.clear()
 	if walls: walls.clear()
 	if fires: fires.clear()
 	if national_flags: national_flags.clear()
+	if farms: farms.clear()
 	ctx.houses()
 	_wall_tints = Map3DHouses.tints_of(wall_tints)
 	_roof_tints = Map3DHouses.tints_of(roof_tints)
@@ -258,6 +268,7 @@ func refresh(camera_xz: Vector2) -> bool:
 		_transforms[type] = xforms
 		_variants[type] = picks
 	if aprons: aprons.show_burgs(shown, houses, _aabbs)
+	if streets: streets.show_burgs(shown)
 	if walls: walls.show_burgs(shown, near, houses, camera_xz)
 	if fires: fires.show_burgs(shown, houses)
 	if national_flags: national_flags.sync(shown, houses)
@@ -348,9 +359,23 @@ func _chunk(code: String, type: String, all_rows: Array) -> Dictionary:
 				if not _by_type[code].has(h["type"]):
 					_by_type[code][h["type"]] = []
 				(_by_type[code][h["type"]] as Array).append(h)
-		_chunks[key] = Map3DHouses.pack(_by_type[code].get(type, []), _seat.bind(type), _wall_tints.size(), _roof_tints.size(),
-			_trim_tints.size())
+		_chunks[key] = packed(_by_type[code].get(type, []), type)
 	return _chunks[key]
+
+
+## Houses of one type seated on the ground and packed for a MultiMesh of mesh_of(type) (Map3DHouses.pack).
+func packed(rows: Array, type: String) -> Dictionary:
+	return Map3DHouses.pack(rows, _seat.bind(type), _wall_tints.size(), _roof_tints.size(), _trim_tints.size())
+
+
+## The mesh `type` is drawn in, with the tints and the weather on it; null when it has none.
+func mesh_of(type: String) -> Mesh:
+	return _meshes.get(type)
+
+
+## Each type's box: {type: AABB}.
+func boxes() -> Dictionary:
+	return _aabbs
 
 
 ## Where a house stands, (lowest, seat) — sampled ONCE and kept on its row:

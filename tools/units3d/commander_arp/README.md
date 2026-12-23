@@ -58,7 +58,8 @@ hoof lock, the atlas and the clip keying) changed where the commander differs:
   --python tools/units3d/commander_arp/tunic_mask.py -- ROOT [GARMENTS [SOFT_PX [OUT.png]]]
 ```
 
-writes `ROOT/assets/3D/units/commander/commander_tunic_mask.png` (the atlas's 4096 x 2048, lossless, mipmapped)
+writes `ROOT/assets/3D/units/commander/commander_tunic_mask.png` (the atlas's 4096 x 2048, mipmapped, imported as BC4 like every
+tunic mask: `../README.md`)
 and prints the coverage and the overlay's `tunic_luminance` (0.012: the coat's MEDIAN linear luminance in the
 atlas, not the mean the other arms' masks print — its baked folds are deep, mean 0.021, and on the mean the
 coat drew darker than the same realm's soldiers; it goes into

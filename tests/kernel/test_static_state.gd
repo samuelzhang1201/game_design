@@ -54,7 +54,8 @@ const DATA := [
 const ASSETS := [
 	"map3d/map3d_asset_cache.gd:_scenes", "map3d/map3d_asset_cache.gd:_models",
 	"map3d/map3d_asset_cache.gd:_houses_key", "map3d/map3d_asset_cache.gd:_houses_world",
-	"map3d/map3d_asset_cache.gd:_houses",
+	"map3d/map3d_asset_cache.gd:_houses", "map3d/map3d_asset_cache.gd:_farms",
+	"map3d/map3d_asset_cache.gd:_streets_key", "map3d/map3d_asset_cache.gd:_streets",
 	"map3d/map3d_commander_figure.gd:_cloths", "map3d/map3d_commander_figure.gd:_dyed",
 	"common/draw/map3d_declutter.gd:_spirals", "common/draw/map3d_declutter.gd:_grids",
 	"map3d/map3d_duel.gd:_spacings",
@@ -81,7 +82,7 @@ const SWITCHES := [
 	"kernel/kernel.gd:check_writes",
 	"common/settings/map3d_quality.gd:forced",
 	"map3d/map3d_view.gd:world_override", "map3d/map3d_daylight.gd:_hour", "map3d/map3d_daylight.gd:__lamps",
-	"map3d/map3d_daylight.gd:mode", "map3d/map3d_daylight.gd:__held",
+	"map3d/map3d_fire_shadows.gd:on", "map3d/map3d_daylight.gd:mode", "map3d/map3d_daylight.gd:__held",
 	"common/settings/frame_cap.gd:forced",
 	"ui/game_shell.gd:stepwise_overlays",
 	"common/settings/game_settings.gd:path",

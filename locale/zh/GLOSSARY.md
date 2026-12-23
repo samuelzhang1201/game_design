@@ -44,11 +44,13 @@ placeholders and checks are in `docs/design/I18N.md`.
 | Duke / Lord | 公爵 / 勋爵 | a lord who holds land: 领主 |
 | reeve | 庄头 | a workshop's: 管事 |
 | the chancery | 文书院 | its clerk: 书记官; the clerk who speaks at court: 宫廷书记 |
+| Warchief (Osric's title) | 战争首领 | |
 | envoy / herald | 使节 / 传令官 | not 使者 |
 | courier | 信使 | |
 | preacher | 布道者 | |
 | guild / charter | 行会 / 特许状 | |
 | guildmaster | 行会会长 | |
+| society (what a guild without a charter is) | 会社 | |
 | knight / the knighting | 骑士 / 受封骑士 | |
 | Brotherhood of the Sheaf | 麦束兄弟会 | |
 | great seal | 国玺 | "under the great seal": 加盖国玺 |
@@ -103,6 +105,8 @@ placeholders and checks are in `docs/design/I18N.md`.
 | castle / citadel / walls | 城堡 / 堡垒 / 城墙 | |
 | keep | 主堡 | |
 | market | 市场 | the open square: 集市 |
+| market town / market cross | 集镇 / 集市十字碑 | market day: 集日 |
+| the Guildhall | 行会大厅 | |
 | granary / stores | 粮仓 / 储备 | what a regiment carries: 存粮 |
 | War Room | 军议厅 | |
 | terrain / ground | 地形 / 地势 | ground: where a regiment stands |
@@ -129,6 +133,7 @@ placeholders and checks are in `docs/design/I18N.md`.
 | supplies / supply line / supply point | 补给 / 补给线 / 补给点 | |
 | warrant (battlefield) | 军令 | a supply warrant: 凭令 |
 | raid, raiders | 劫掠, 劫掠者 | |
+| articles of war | 军中条令 | one article: 条 |
 | Havoc | 纵兵劫掠 | the plunder law: 掠夺 |
 | foraging | 就地征粮 | |
 | desertion | 逃亡 | a deserter: 逃兵 |

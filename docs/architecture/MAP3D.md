@@ -36,6 +36,8 @@ The decisions about what to show stay pure functions where a test can call them 
 | DEV MODE | `Map3DGameView.dev` | the view's `set_dev_mode` (it changes which regiments the map reads) |
 | The king's snapshot | `Map3DSelection.snapshot`, `Map3DKing` | the view's `apply_snapshot` |
 
+- **A unit's strength in a battle is `KnownStrength.of`** (the kernel's reading of what the crown knows). The block's figures (`Map3DBattleGroups`) and the bar over it (`Map3DHudStrength`) both draw from it, and nothing else on the map reads a fighting unit's men.
+
 The HUD's pieces read their owners through `Map3DHudSources`, handed to `Map3DHud.bind`.
 
 The same rule holds inside a part that has grown several jobs.
@@ -44,16 +46,16 @@ The same rule holds inside a part that has grown several jobs.
   - `Map3DUnitBuild` owns the pieces, the drawn set and the men leaving a battlefield. It says `piece_ready` and `dropped`.
   - `Map3DUnitWalk` owns where each piece is drawn, its track, its yaws and its day's march. Its `Map3DUnitStands` finds the open ground a unit that marches nowhere is drawn on, by its place in the kernel.
   - `Map3DUnitAction` picks and plays the clips, and owns the halts held to the next footfall.
-  - `Map3DUnitFires` hangs the torches on the figures' bones and lays the campfires, by night only. The Fires layer casts their light, out of the tier's `fire_lights`.
+  - `Map3DUnitFires` hangs the torches in the fists (the bone `army_art.csv` `torch` names) and lays the campfires, by night only. The Fires layer casts their light, out of the tier's `fire_lights`, and `Map3DFireShadows` picks the few that throw shadows.
   - `Map3DDuelShow` plays the champions' duel before a field battle, from the battle snapshot's `duel_shows` rows. It owns its two champions, each a `Map3DPiece` of its own that is no unit's. `Map3DInput` asks it first whether a left click is its (`take_click`).
   - A part changes another's state only through that part's methods, such as `Map3DUnitWalk.put`.
-- **The duel driver** (`Map3DDuelDriver`) owns the pairs and the figures stepping or waiting. Its parts:
-  - `Map3DDuelPairing` says who fights whom each frame.
-  - `Map3DDuelPace` handles a figure's steps and claims.
+- **The duel driver** (`Map3DDuelDriver`) owns the pairs: which front men trade blows. It moves nobody: `Map3DBlock` says where a man of a block stands, a weapon's length from the foe opposite, and `Map3DBattleGroups` puts him there. Its parts:
+  - `Map3DDuelPairing` says who fights whom each frame: a man pairs only with a foe that a blow of one of them reaches from where they stand.
+  - `Map3DDuelPace` claims a figure from its unit's clip, plays its answer and hands it back.
   - `Map3DDuelBout` handles a pair's turns.
-  - `Map3DDuelFalls` owns the bodies and the losses shown.
+  - `Map3DDuelFalls` owns the bodies. A body is the figure of the man who fell, taken out of his block (`Map3DFall.step_up`): it lies until its battle is over, is not animated once it lies, and is never saved.
   - Pairing, pace and bout are static: they work on what the driver hands them and keep nothing.
-  - What they hand each other is typed. `Map3DDuellist` is one figure in a duel, made afresh each frame. `Map3DDuelPairing.Fight` is a battle's duellists, `Map3DDuelPairing.Frame` who fights and who waits. `Map3DDuelBout.Pair` lasts as long as two figures fight, with its running `Turn`; a `Blow` is what the sounds hear. `Map3DFall.Body` is a man fallen.
+  - What they hand each other is typed. `Map3DDuellist` is one figure in a duel, made afresh each frame. `Map3DDuelPairing.Fight` is two engaged units' front men (the kernel's `BattleEngagement.pairs`), with the men who strike with no foe of their own. `Map3DDuelBout.Pair` lasts as long as two figures fight, with its running `Turn`; a `Blow` is what the sounds hear. `Map3DFall.Body` is a man fallen.
 
 ### A unit piece
 
@@ -66,13 +68,12 @@ A unit piece is a `Map3DPiece` (`scripts/map3d/map3d_piece.gd`). Its build, a `M
 | `lag` | each figure's lag, the pace last set, whether its players run | `Map3DUnitRig` | `Map3DUnitRig.drop_pace`, `Map3DUnitRig.run` |
 | `turn` | a stepped turn under way | `Map3DUnitTurn` | |
 | `rally` | its men walking back to their places | `Map3DRally` | |
-| `battle` | a battle block's figures, its clock, its falls, its drawn bounds | `Map3DBattleGroups`, with `Map3DFall` | `Map3DBattleGroups.stand_on`, `Map3DBattleGroups.line_at` |
-| `figure` | a block figure's walk and stand | `Map3DBattleGroups` | `Map3DBattleGroups.walk_off`, `Map3DBattleGroups.halt` |
-| `figure.steps` | a group figure's duel steps | the duel (`Map3DDuelMelee`, `Map3DDuelPace`, `Map3DDuelScrum`, `Map3DDuelDriver`) | `Map3DDuelPace.arrived`, `Map3DDuelPace.walk_up` |
+| `battle` | a battle block's figures, its shape (`Map3DBlock.Shape`), its clock, its drawn bounds | `Map3DBattleGroups`, with `Map3DFall` | `Map3DBattleGroups.stand_on` |
+| `figure` | a block figure's walk and stand, whether he steps up into a fallen man's place | `Map3DBattleGroups`, with `Map3DFall` | `Map3DBattleGroups.halt` |
 | `figure` turn and duel cache (`ease`, `pivot`, `posed`; `duels`, `duels_for`) | its stepped turn in place; whether it can duel | `Map3DUnitTurn`; `Map3DDuelDriver` | |
 | `looks` | what its glow, dress and signals were last drawn with | each of `Map3DUnitGlow`, `Map3DUnitDress`, `Map3DBattleSignals`, its own field | |
 
-A figure's walk is a `Map3DPiece.Walk` between two `Stand`s. `Map3DBattleGroups` starts it; the duel and the falls hold it back by moving its start, and the charge into a fight shortens it (`Map3DDuelPace`, `Map3DDuelFalls`, `Map3DFall`, `Map3DDuelScrum`).
+A figure's walk is a `Map3DPiece.Walk` between two `Stand`s. `Map3DBattleGroups` starts it; the falls hold back the men stepping up by moving its start (`Map3DFall`). In a block on the march nobody is held: they are taken along and stand when it stands. A piece of one figure that enters a battle breaks up into its whole block at once, the front rank where the figure stood, and the block walks to its place as one; the blocks forming up for the same battle at one refresh step off together at the slowest one's pace (`Map3DBattleGroups.set_off_together`), so that none walks through another. A unit on its way out of a battle is a piece of one figure again once it has given up its cell and nobody strikes it, though the battle still lists it: whether a unit is drawn in its battle is `Map3DBattleGroups.sample`'s answer, read off the piece (`Map3DPiece.in_battle`), not the battle's lists.
 
 `tests/map3d/test_map3d_structure.gd` checks the writers above by a source scan; tests build pieces with `tests/map3d/piece_fixture.gd`.
 
@@ -81,7 +82,7 @@ A figure's walk is a `Map3DPiece.Walk` between two `Stand`s. `Map3DBattleGroups`
 A part gets the narrow views it reads, never the whole map. Here is where the context is in that narrowing (#770 step 4):
 
 - **The graphics tier is `Map3DQualityView`.** It carries the row and the line, road and river steps. Only a part whose look or cost follows the tier gets it at `bind` or `build`. When none is given, the part takes high's (today's look). A static helper that needs a step takes the step itself, as a number: `Map3DSupplyLines.world`, `Map3DLayerRivers.arrays_for`, `Map3DLayerRoads.plan_for`, `Map3DUnitCamps.sync`.
-- **The game is `Map3DGameView`.** It holds the live state, the clock's speed, the day's share, the revision and whether the kernel is part-way through a day (`settling`: the units, the couriers and the king end the day on the roads they know, and `Map3DView` steps no other part that draws the state until it is done) (the screen's feed, `Map3DFeed`), plus DEV MODE and what the map may see of the regiments (`regiments`, `fogged`, `ghosts`, `couriers`). Only a part that draws the game gets it at `bind` or `build`. A HUD piece gets it through `Map3DHudSources.game`. A helper that reads the game takes it as an argument right after the context: `Map3DBattleGroups.sample`, `Map3DDuelDriver.gather`, `Map3DDuelScrum.line_back`, `Map3DRouteEdit.control_points`, `Map3DSupplyLines.roads_world` / `lines_world` / `to_piece`, the units layer's parts, `Map3DVolleys`.
+- **The game is `Map3DGameView`.** It holds the live state, the clock's speed, the day's share, the revision and whether the kernel is part-way through a day (`settling`: the units, the couriers and the king end the day on the roads they know, and `Map3DView` steps no other part that draws the state until it is done) (the screen's feed, `Map3DFeed`), plus DEV MODE and what the map may see of the regiments (`regiments`, `fogged`, `ghosts`, `couriers`). Only a part that draws the game gets it at `bind` or `build`. A HUD piece gets it through `Map3DHudSources.game`. A helper that reads the game takes it as an argument right after the context: `Map3DBattleGroups.sample`, `Map3DDuelDriver.gather`, `Map3DRouteEdit.control_points`, `Map3DSupplyLines.roads_world` / `lines_world` / `to_piece`, the units layer's parts, `Map3DVolleys`.
 - **The camera is `Map3DCameraView`.** It holds the Camera3D and the SubViewport, the view's size, the rig's pose (`Map3DCameraRig` writes it and emits `camera_moved`), the pixel scales, and what the camera makes of the ground and the settlements on screen (`project`, `ground_at`, `metres_per_pixel`, `projected_settlements`, `settlement_rects`, `pick_reach_px`). It reads the ground and the tier. The rig's height follows the wide ground (`Map3DWideGround`, the bake's heights averaged over about the camera's distance), not each hill, so the target is only near the middle of the screen: ask `project` or `ground_at` where a place shows. Only a part that projects or follows the camera gets it at `bind` or `build`. A HUD piece gets it through `Map3DHudSources.cam` (its `cam`). A helper that needs it takes it right after the context.
 - **What `Map3DContext` is now: the ground.** It holds the map pack (`repo`, `meta`, `bounds`), the built world and its terrain, the heights and the coordinates (`height_at`, `to_world`, `to_pack`, `ground_of_pack`, `pack_ground`, `cell_ground`, `burg_ground`), the marked settlements, the baked houses, and the water's ripples. It also assembles the three views (`qual`, `game`, `cam`): the view, the feed and the preview fill them through it. A part takes the context for the ground. It never reads the views through the context; it is given the ones it reads.
 

@@ -129,21 +129,22 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				# carries its own delay, so the chapter's calendar lives in
 				# the table and not in every choice that reaches it. Every
 				# table ends in an `always` rule, so a branch cannot
-				# dead-end; a missing table is a loud error, not silence.
+				# dead-end by accident: a rule that names no event opens
+				# nothing, and says so. A missing table is a loud error.
 				var rules: Array = data.chapter_branches.get(p[1], [])
 				if rules.is_empty():
 					push_error("EventEffects: no branch table: " + p[1])
-				var taken := ""
+				var taken := {}
 				for rule: Dictionary in rules:
 					if TriggerDsl.evaluate(String(rule["requires"]), state, data):
-						taken = String(rule["event_id"])
-						state.event_state["scheduled"].append({"event_id": taken,
-							"due_tick": state.tick + int(rule["ticks"])})
+						taken = rule
 						break
-				if taken == "":
+				if taken.is_empty():
 					push_error("EventEffects: branch %s matched no rule" % p[1])
-				else:
-					results.append({"kind": "branch", "branch_id": p[1], "event_id": taken})
+				elif String(taken["event_id"]) != "":
+					state.event_state["scheduled"].append({"event_id": String(taken["event_id"]),
+						"due_tick": state.tick + int(taken["ticks"])})
+					results.append({"kind": "branch", "branch_id": p[1], "event_id": String(taken["event_id"])})
 			"flag":
 				if not p[1] in state.event_state["flags"]:
 					state.event_state["flags"].append(p[1])
@@ -191,11 +192,27 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 					else:
 						results.append({"kind": "world", "path": h["path"], "delta": h["delta"],
 							"reason": h["reason"]})
+			"king_rides":
+				# king_rides — the king sets out for his army (KingSystem.ride_to_army)
+				var ride: Variant = KingSystem.ride_to_army(data, state)
+				if not Msg.is_blank(ride):
+					results.append({"kind": "king_rides", "reason": ride})
 			"clear_flag":
 				# clear_flag:<name> — a standing fact has stopped being true
 				# (a prisoner let out of the cells).
 				(state.event_state["flags"] as Array).erase(p[1])
 				results.append({"kind": "clear_flag", "flag": p[1]})
+			"learn":
+				# learn:<who>:<fact>:<credibility> — a person is told a fact of
+				# the realm (KnowledgeBase). One who already holds it more surely
+				# keeps that.
+				var told := _resolve(p[1], state)
+				if told == "" or not state.knowledge.has(p[2]):
+					push_error("EventEffects: no such person or fact: " + op)
+					continue
+				var sure := maxf(float(p[3]), KnowledgeBase.credibility_of(state, told, p[2]))
+				KnowledgeBase.learn(state, told, p[2], sure)
+				results.append({"kind": "learn", "character_id": told, "fact": p[2], "credibility": sure})
 			"leave_court":
 				# leave_court:<who>:<reason> — a person goes from the court: the
 				# council seat they hold falls vacant and no place of the court
@@ -203,13 +220,29 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				# A person already gone stays gone: no second result.
 				var gone := _resolve(p[1], state)
 				if gone != "" and not Character.LEFT_COURT in state.characters[gone].flags:
-					var c: Character = state.characters[gone]
-					var left: String = c.seat
-					c.flags.append(Character.LEFT_COURT)
-					if String(state.council.get(left, "")) == gone:
-						state.council.erase(left)
-					c.seat = ""
-					results.append({"kind": "leave_court", "character_id": gone, "seat": left, "reason": why})
+					results.append({"kind": "leave_court", "character_id": gone, "seat": __vacate(state, gone), "reason": why})
+			"return_court":
+				# return_court:<who>:<reason> — the way back from `leave_court`: the
+				# court finds the person again. The seat they held stays as it is.
+				# One who never left, or is dead, gives no result.
+				var back := _resolve(p[1], state)
+				if back != "" and Character.LEFT_COURT in state.characters[back].flags and not MilitaryRoster.is_dead(state, back):
+					state.characters[back].flags.erase(Character.LEFT_COURT)
+					results.append({"kind": "return_court", "character_id": back, "reason": why})
+			"die":
+				# die:<who>:<reason> — a death of age or illness, not of battle: the
+				# person goes from the court (as `leave_court`) and their health is
+				# gone. A commander's place in his regiment is a death on its roster,
+				# and the command falls vacant (MilitaryRoster.person_died). No house
+				# holds it against the crown. It happens once.
+				var late := _resolve(p[1], state)
+				if late != "" and not MilitaryRoster.is_dead(state, late):
+					var d: Character = state.characters[late]
+					d.change_attribute("health", -int(d.attributes.get("health", 0)), why, state.tick)
+					var post := MilitaryRoster.person_died(data, state, late, why)
+					if post.has("error"):
+						push_error("EventEffects: %s" % [post["error"]])
+					results.append({"kind": "die", "character_id": late, "seat": __vacate(state, late), "reason": why})
 			"promise":
 				var id2 := _resolve(p[1], state)
 				if id2 != "":
@@ -243,7 +276,7 @@ static func __answer_loan(data: DataRepository, state: GameState, loan: Dictiona
 ## The part of an op that is its reason, by the op's name (tools/data_words.py
 ## mirrors the same part).
 const REASON_AT := {"metric": 3, "gold": 2, "law": 3, "world": 3, "attribute": 4, "opinion": 3,
-	"rel": 4, "leave_court": 2, "harvest_works": 1}
+	"rel": 4, "leave_court": 2, "return_court": 2, "die": 2, "harvest_works": 1}
 
 
 ## Op `n`'s own reason: its line of the table, the text as written when no table
@@ -253,6 +286,19 @@ static func __reason(p: PackedStringArray, line: String, n: int) -> Variant:
 	if p.size() <= at or p[at] == "":
 		return ""
 	return p[at] if line == "" else Msg.make("%s.%d" % [line, n])
+
+
+## Takes `who` off the court (Character.LEFT_COURT) and out of the council; the
+## seat that falls vacant, "" for none.
+static func __vacate(state: GameState, who: String) -> String:
+	var c: Character = state.characters[who]
+	var left := c.seat
+	if not Character.LEFT_COURT in c.flags:
+		c.flags.append(Character.LEFT_COURT)
+	if String(state.council.get(left, "")) == who:
+		state.council.erase(left)
+	c.seat = ""
+	return left
 
 
 static func _resolve(key: String, state: GameState) -> String:
