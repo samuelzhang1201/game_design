@@ -1,7 +1,7 @@
 extends Node
 ## Frame time of the 3D MAP as the player sees it: the
 ## real GameRoot, the court, the 3D tab lit, the clock at 4x — at the near,
-## close (300 m, where the ground fills the view), mid and far zoom with every layer on, then each layer off in turn to price
+## close (300 m, where the ground fills the view), play (4,500 m), mid and far zoom with every layer on, then each layer off in turn to price
 ## it. Vsync off, so the numbers are the real cost. Exits 3 over budget.
 ##
 ## The clock is held short of the month's end (ShellDay.hold_clock_before_
@@ -45,6 +45,10 @@ extends Node
 ##                       ground are priced. --layer houses is not a tab — the
 ##                       house clusters are always on — it only tags the rows and
 ##                       relies on the STOPS loop's own "near" framing (below).
+##   --hour H            hold the map's sky at this hour, 0 to 24 (12 without it; 0 is
+##                       the dead of night, with every fire and window lit). The sky
+##                       turns in two or three minutes, so rows under a turning one
+##                       would not be alike. --days lets it turn unless this is given.
 ##   --pan               measure a MOVING view instead of a still one (below).
 ##   --frame-cap N       run under the menus' frame-rate cap N (FrameCap; default 0,
 ##                       uncapped) to read the GPU's load under it, not a frame's cost.
@@ -96,7 +100,7 @@ extends Node
 const FRAMES := 120
 const WARM := 30
 const BUDGET_MS := 8.0
-const STOPS := [["near", "map3d_zoom_min_m"], ["close", "map3d_bench_close_m"], ["mid", "map3d_bench_mid_m"],
+const STOPS := [["near", "map3d_zoom_min_m"], ["close", "map3d_bench_close_m"], ["play", "map3d_bench_play_m"], ["mid", "map3d_bench_mid_m"],
 	["far", "map3d_zoom_max_m"]]
 ## --pan: screen px of ground moved per frame, and how many frames each way
 ## before it turns back (so 120 frames end roughly where they began).
@@ -105,6 +109,8 @@ const PAN_PERIOD := 15
 ## Kept below Calendar.DAYS_PER_TICK (30), with room to spare — see the
 ## ShellDay.hold_clock_before_month_end note at the top of this file.
 const DAY_CEILING := 25
+## The hour the sky is held at without --hour: the shadows are there and the fires are not.
+const NOON := 12.0
 ## --switch: how many on / off pairs, and the frames timed in each half
 ## (after as many as a marching column takes to raise its whole cloud of dust again at 4x).
 const SWITCHES := 16
@@ -230,6 +236,11 @@ func _ready() -> void:
 		return
 	_view = v
 	_rig = v._rig
+	var hi := args.find("--hour")
+	var hour := float(args[hi + 1]) if hi >= 0 and hi + 1 < args.size() else NOON
+	if hi >= 0 or not args.has("--days"):
+		session.kernel.data.balance["map3d_daylight_turn_s"] = INF
+		Map3DDaylight.set_hour(hour)
 	var bi := args.find("--battle-arm")
 	if bi >= 0 and bi + 1 < args.size():
 		_battle = BattleStage.stage(session, args[bi + 1])
@@ -263,10 +274,11 @@ func _ready() -> void:
 		print("WARNING: tier %s is gated at %s, not %dx%d" % [tier, String(row.get("bench_size", "")), size.x, size.y])
 	RenderingServer.viewport_set_measure_render_time(v._viewport.get_viewport_rid(), true)
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
-	print("renderer %s / %s, window %s, tier %s render_scale %.2f, camera %s" % [RenderingServer.get_current_rendering_method(),
+	print("renderer %s / %s, window %s, tier %s render_scale %.2f, camera %s, sky %s" % [RenderingServer.get_current_rendering_method(),
 		RenderingServer.get_current_rendering_driver_name(), get_window().size, tier,
 		Map3DQuality.num(Map3DQuality.merged(session.kernel.data, tier, overrides), "render_scale", 1.0),
-		"PANNING (per-move CPU priced)" if _pan else "still (per-move CPU NOT priced)"])
+		"PANNING (per-move CPU priced)" if _pan else "still (per-move CPU NOT priced)",
+		"held at %.1f h" % hour if hi >= 0 or not args.has("--days") else "turning"])
 	if args.has("--zoom"):
 		await _measure_zoom()
 		Map3DWorldCache.clear()  # the kept world leaks at exit otherwise
