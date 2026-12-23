@@ -110,12 +110,13 @@ func bars() -> Array[Bar]:
 
 
 ## The middle of `piece`'s block as it is drawn, over the highest of its men's heads, design px: the
-## bar stands clear of the men behind the first. Null with a man of it behind the camera.
+## bar stands clear of the men behind the first, and a lance held up does not lift it. Null with a
+## man of it behind the camera.
 func __over(piece: Map3DPiece) -> Variant:
 	var heads := Rect2()
 	for group in piece.battle.groups:
 		var build := group.figure.build
-		var head := build.node.global_position + Vector3.UP * build.height_m * build.node.global_basis.get_scale().y
+		var head := build.node.global_position + Vector3.UP * build.head_m * build.node.global_basis.get_scale().y
 		if cam.camera.is_position_behind(head):
 			return null
 		var at := cam.camera.unproject_position(head) / cam.viewport_px_scale()

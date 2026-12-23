@@ -91,10 +91,13 @@ func test_a_bar_stands_over_its_block_and_goes_with_the_battle() -> void:
 	var bar := _bar(own)
 	var box: Rect2 = layer.screen_rects()[own]
 	assert_between(bar.at.x + bar.full_px / 2.0, box.position.x, box.end.x)
+	var highest := INF
 	for group in layer.built_piece(own).battle.groups:
 		var man := group.figure.build
-		var head := ctx.cam.camera.unproject_position(man.node.global_position + Vector3.UP * man.height_m * man.node.global_basis.get_scale().y)
+		var head := ctx.cam.camera.unproject_position(man.node.global_position + Vector3.UP * man.head_m * man.node.global_basis.get_scale().y)
 		assert_lt(bar.at.y + hud.height_px / 2.0, head.y / ctx.cam.viewport_px_scale(), "clear of every man's head")
+		highest = minf(highest, head.y / ctx.cam.viewport_px_scale())
+	assert_almost_eq(bar.at.y, highest - hud.above_px, 0.5, "and close over the highest of them")
 	hud.src.mode.symbols = true
 	assert_eq(hud.bars().size(), 0, "none where units are symbols")
 	hud.src.mode.symbols = false
