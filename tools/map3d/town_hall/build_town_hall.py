@@ -20,6 +20,8 @@ import math
 import os
 import sys
 
+import numpy as np
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "palaces"))
 import build_palaces as bp  # noqa: E402
@@ -54,12 +56,41 @@ def arch_head(m, f, middle, half, spring, top, o0, o1):
     m.solid("stone", rings)
 
 
+def voussoirs(m, f, middle, half, spring, o):
+    """The ring of wedge stones round an arch, standing out of the wall. On each stone the ashlar is
+    turned to the ring and laid twice as large, so that its courses run round the arch and a stone
+    is mostly one block. From the second level on it is one plain ring."""
+    wide, out = 0.6, 0.1
+    if not near(0):
+        rings = []
+        for i in range(7):
+            a = math.pi * (1.0 - i / 6)
+            at = lambda r, d: f.p(middle + r * math.cos(a), spring + r * math.sin(a), o + d)
+            rings.append([at(half, -0.1), at(half + wide, -0.1), at(half + wide, out), at(half, out)])
+        m.solid("stone", rings, shade=1.06)
+        return
+    stones = 2 * int(math.pi * (half + wide / 2) / 1.3) + 1          # an odd number: one stone is the key
+    joint = 0.03 / half
+    for k in range(stones):
+        ends = (k * math.pi / stones + joint, (k + 1) * math.pi / stones - joint)
+        at = lambda a, r, d: f.p(middle + r * math.cos(a), spring + r * math.sin(a), o + d)
+        laid = m.out["stone"]["uv"]
+        first = len(laid)
+        m.solid("stone", [[at(a, half, -0.1), at(a, half + wide, -0.1), at(a, half + wide, out), at(a, half, out)] for a in ends], shade=1.06)
+        a = sum(ends) / 2
+        own = np.array(laid[first:])
+        d = (own - own.mean(0)) * 0.5
+        laid[first:] = (own.mean(0) + np.column_stack((d @ (-math.sin(a), -math.cos(a)), d @ (math.cos(a), -math.sin(a))))).tolist()
+
+
 def arcade(m, f, u0, u1, middles, half, spring, top, o0, o1):
     """Piers from the footing and a round arch between each pair, from u0 to u1."""
     edge = u0
     for c in middles:
         f.box(m, edge, c - half, FOOT, top, o0, o1)
         arch_head(m, f, c, half, spring, top, o0, o1)
+        if near(1):
+            voussoirs(m, f, c, half, spring, o1)
         if near(0):                                    # the imposts
             f.box(m, c - half - 0.25, c - half + 0.02, spring - 0.5, spring, o0 - 0.1, o1 + 0.2, shade=1.05)
             f.box(m, c + half - 0.02, c + half + 0.25, spring - 0.5, spring, o0 - 0.1, o1 + 0.2, shade=1.05)
@@ -72,10 +103,11 @@ def pointed(w, tall):
     return [(-w / 2, 0.0)] + [(a, b + tall) for a, b in bp.pointed(w, of(4, 3, 2, 1))] + [(w / 2, 0.0)]
 
 
-def light(m, f, u, sill, w, tall):
-    """One window, made once: a pointed head, one mullion, a sill."""
+def light(m, f, u, sill, w, tall, lamp=None):
+    """One window, made once: a pointed head, one mullion, a sill. It lights by itself, or with the
+    windows that share its `lamp`."""
     outline = pointed(w, tall)
-    m.solid("glass", [[f.p(u + a, sill + b, o) for a, b in outline] for o in (-0.2, 0.06)], shade=hh.lamp(f.p(u, sill, 0.0)))
+    m.solid("glass", [[f.p(u + a, sill + b, o) for a, b in outline] for o in (-0.2, 0.06)], shade=lamp or hh.lamp(f.p(u, sill, 0.0)))
     if near(0):
         bp.sweep(m, f, outline, 0.32, 0.4, u, sill, 1.04)
     if near(1):
@@ -143,14 +175,15 @@ def faces(m):
     arcade(m, front, -L, L, BAYS, ARCH, SPRING, FLOOR, -WALL, 0.0)
     arcade(m, left, LOGGIA, D - WALL, ((LOGGIA + D - WALL) / 2,), 1.8, SPRING, FLOOR, -WALL, 0.0)   # the loggia's open end
     right.box(m, -D + WALL, -LOGGIA, FOOT, FLOOR, -WALL, 0.0)                       # its other end is closed: the stair stands there
+    room = hh.lamp((0.0, SILL, 0.0))                                                # the great room is one room: its windows light together
     for f in (front, back):
         for u in WINDOWS:
-            light(m, f, u, SILL, LIGHT_W, LIGHT_TALL)
+            light(m, f, u, SILL, LIGHT_W, LIGHT_TALL, room)
         if near(1):
             bp.course(m, f, -L, L, COURSE)
             f.box(m, -L - 0.2, L + 0.2, EAVE - 0.9, EAVE, -0.4, 0.75, shade=1.04)   # the cornice under the eave
     for u in (-3.3, 0.0, 3.3):
-        light(m, left, u, SILL, LIGHT_W, LIGHT_TALL)
+        light(m, left, u, SILL, LIGHT_W, LIGHT_TALL, room)
     for f in (left, right):
         if near(1):
             bp.course(m, f, -D, D, COURSE)
