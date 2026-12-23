@@ -256,6 +256,7 @@ func _open_confirm(at: Vector2) -> void:
 		var d := WarDrafts.of(session.kernel.state, _aiming)
 		carry = int(d.get("carry_days", carry))
 	p.set_meta("carry", carry)
+	_lay_places()
 	var plan := _plan()
 	p.show_plan(plan["title"], plan["sub"], plan["rows"], carry if not (plan["rows"] as Array).is_empty() else -1,
 		{}, _add_waypoint_row(), ArmyOrderChecks.route_row(session, "cancel"))
@@ -282,12 +283,27 @@ func _price() -> void:
 	if drafting:
 		_panel.show_commit(ArmyOrderChecks.route_row(session, "commit_draft"))
 		return
-	var plan := ArmyOrderChecks.march_sends(session, _lead_first(), _pending, _pairs(), _panel.chosen_carry(), _supply_choice)
+	var plan := ArmyOrderChecks.march_sends(session, _lead_first(), _pending, _aim.places, _pairs(), _panel.chosen_carry(), _supply_choice)
 	var row := ArmyOrderChecks.route_row(session, ArmyOrderChecks.row_key(session, "commit", _aiming),
 		ArmyOrderChecks.gold_of_sends(session, plan["sends"]))
 	if (plan["sends"] as Array).is_empty():
 		row["why"] = Words.text(session.kernel.data, session.kernel.state, plan["refused"][0][1])
 	_panel.show_commit(row)
+
+
+## Where the marching units will stand at the march's end, side by side (ArmyAbreast): the ones that
+## can take the order, laid out again whenever the end, the way or the units change. The map draws them.
+func _lay_places() -> void:
+	var from := {}
+	for c: String in _marching():
+		if Msg.is_ok(ArmyOrderChecks.refusal(session, drafting, "ARMY_MARCH", c)):
+			from[c] = _pos_of(c)
+	_aim.places = ArmyAbreast.places(session.kernel.data, session.kernel.state, from, _waypoints, _pending)
+
+
+## Where the pending march takes the unit: its own place in the line, else the point itself.
+func _place_of(code: String) -> Vector2:
+	return _aim.places.get(code, _pending)
 
 
 ## The marching units, the one aimed first.
@@ -344,12 +360,12 @@ func _plan() -> Dictionary:
 	var code := _aiming
 	var reg := Units.row(session.kernel.data, code, session.kernel.state)
 	var naval := String(reg.get("is_naval", "0")) == "1"
-	var rows := [] if naval else MarchPlan.carry_rows(session.kernel.data, session.kernel.state, code, _pending, _waypoints)
+	var rows := [] if naval else MarchPlan.carry_rows(session.kernel.data, session.kernel.state, code, _place_of(code), _waypoints)
 	var many := _marching()
 	if many.size() > 1:
 		var per := {}
 		for c: String in many:
-			per[c] = MarchPlan.carry_rows(session.kernel.data, session.kernel.state, c, _pending, _wps_of(c))
+			per[c] = MarchPlan.carry_rows(session.kernel.data, session.kernel.state, c, _place_of(c), _wps_of(c))
 		rows = MarchPlan.group_rows(per)
 	var from := ArmyRoute.position_of(session.kernel.data, session.kernel.state, reg)
 	var metres := 0.0
@@ -502,15 +518,16 @@ func _commit() -> void:
 			session.publish_news(why)
 			return
 		var many := _marching()
-		var dests := {}
+		var ways := {}
 		for c: String in many:
-			dests[c] = _wps_of(c).duplicate()
+			ways[c] = _wps_of(c).duplicate()
+		var places := _aim.places.duplicate()
 		_set_aim("")
 		drafts_planting.emit(many)
 		for c: String in many:
 			var mine := ArmyStores.carry_of(session.kernel.data, Units.record_or_start(session.kernel.data, session.kernel.state, c))
 			var kept: Dictionary = _edit_hold.get(c, {})
-			session.send(&"plant_draft", [c, WarDrafts.MARCH, to, dests[c], carry if carry >= 0 and carry != mine else -1,
+			session.send(&"plant_draft", [c, WarDrafts.MARCH, places.get(c, to), ways[c], carry if carry >= 0 and carry != mine else -1,
 				town if town != String(SupplyLines.line(session.kernel.state, c).get("town", "")) else "", ArmyOrderChecks.rate_of(session, c),
 				kept.get("hold", {}), String(kept.get("front", ""))])
 		_edit_hold = {}
@@ -518,9 +535,8 @@ func _commit() -> void:
 		session.publish_news(Msg.make("ui.map.army.march_pencilled", {"regiment": code}) if many.size() <= 1 \
 			else Msg.make("ui.map.army.marches_pencilled", {"n": many.size()}))
 		return
-	# one destination for the whole selection: each unit its own supply point,
-	# load and march, judged alone
-	var plan := ArmyOrderChecks.march_sends(session, _lead_first(), to, pairs, carry, town)
+	# each unit its own place, supply point, load and march, judged alone
+	var plan := ArmyOrderChecks.march_sends(session, _lead_first(), to, _aim.places, pairs, carry, town)
 	var sends: Array = plan["sends"]
 	var refused: Array = (plan["refused"] as Array).map(func(r: Array) -> Dictionary:
 		return r[1] if r[0] == code else Msg.make("ui.map.army.refused_one", {"regiment": String(r[0]), "why": r[1]}))
@@ -553,6 +569,7 @@ func _add_waypoint() -> void:
 	_waypoints.append(_pending)
 	_pending = Vector2(-1, -1)
 	_aim.dest = Vector2(-1, -1)
+	_aim.places = {}
 	_aim.waypoints = PackedVector2Array(_waypoints)
 	if _panel != null:
 		_panel.hide()
@@ -582,6 +599,7 @@ func _on_route_bent(route: PackedVector2Array) -> void:
 			if c != _aiming:
 				_group_wps[c] = WarOrderSketch.route_for(session.kernel.data, _pos_of(c), path)
 		_push_group()
+	_lay_places()
 	if _panel != null and _panel.visible:
 		var plan := _plan()
 		_panel.refresh(plan["title"], plan["sub"], plan["rows"], _add_waypoint_row())
@@ -731,6 +749,7 @@ func _set_aim(code: String) -> void:
 		_panel.hide()
 	_aim.waypoints = PackedVector2Array()
 	_aim.group = {}
+	_aim.places = {}
 	_aim.dest = Vector2(-1, -1)
 	if _aiming == code:
 		return
@@ -958,7 +977,7 @@ func _group_rows() -> Array:
 	for c: String in _group:
 		var row := {"code": c, "label": ArmyOrderChecks.name_of(session, c), "why": Words.text(session.kernel.data, session.kernel.state, _group_why.get(c, "")), "on": not _group_off.has(c)}
 		if row["why"] == "":
-			for r: Dictionary in MarchPlan.carry_rows(session.kernel.data, session.kernel.state, c, _pending, _wps_of(c)):
+			for r: Dictionary in MarchPlan.carry_rows(session.kernel.data, session.kernel.state, c, _place_of(c), _wps_of(c)):
 				if int(r["days"]) == carry:
 					var arrive := int(r["arrive"])
 					row["line"] = Words.say(session.kernel.data, session.kernel.state, "ui.map.supply_line", {"n": arrive, "units": UiPalette.format_int(int(r["units"]))})
@@ -986,6 +1005,7 @@ func _on_regiment_toggled(code: String, on: bool) -> void:
 		_aim.code = next
 		_aim.waypoints = PackedVector2Array(_waypoints)
 	_push_group()
+	_lay_places()
 	var plan := _plan()
 	_panel.refresh(plan["title"], plan["sub"], plan["rows"], _add_waypoint_row())
 	_panel.show_group(_group_rows())

@@ -5,6 +5,13 @@ extends Map3DHudPiece
 ## measure (map_units_per_metre); ticks on the 1-2-5 step at the target's
 ## scale.
 
+## The points a unit's place is drawn round with.
+const RING_POINTS := 32
+## A march of several, each unit's way and place: the line's width in design px, how strongly the way
+## and the ground of the place are tinted with the realm's colour. Edited on the node.
+@export var way_px := 1.5
+@export_range(0.0, 1.0) var way_opacity := 0.55
+@export_range(0.0, 1.0) var place_opacity := 0.22
 
 var _eta_key := ""
 var _eta := 0
@@ -55,6 +62,7 @@ func _draw_aim() -> void:
 		hit = ctx.ground_of_pack(src.aim.dest)
 	if hit == null:
 		return
+	_draw_places()
 	var repo := ctx.repo
 	var reg := Units.row(repo, code, src.game.state())
 	var b3 := hit as Vector3
@@ -103,6 +111,38 @@ func _draw_aim() -> void:
 		if at != null:
 			draw_circle(at, r, Color(ink, 0.35))
 			draw_arc(at, r, 0.0, TAU, 20, ink, 2.0, true)
+
+
+## Where each unit of a march of several will stand (Map3DAim.places): the ground its block takes, and
+## the way it walks there. The ruler runs to the point they were sent to.
+func _draw_places() -> void:
+	for code: String in src.aim.places:
+		var reg := Units.row(ctx.repo, code, src.game.state())
+		var ink := MapPalette.color_of(ctx.repo, String(reg.get("kingdom_code", "")))
+		var place := src.aim.places[code]
+		_draw_way(code, place, Color(ink, way_opacity))
+		var reach := float(ArmyGround.unit_radius(ctx.repo, reg)) / float(ArmyRoute.metres_per_pack_px(ctx.repo))
+		var ring := PackedVector2Array()
+		for i: int in RING_POINTS:
+			var at: Variant = on_ground(ctx.to_world(place + Vector2.from_angle(TAU * float(i) / float(RING_POINTS)) * reach))
+			if at == null:
+				break
+			ring.append(at)
+		if ring.size() == RING_POINTS:
+			draw_colored_polygon(ring, Color(ink, place_opacity))
+			ring.append(ring[0])
+			draw_polyline(ring, ink, way_px, true)
+
+
+func _draw_way(code: String, place: Vector2, ink: Color) -> void:
+	var points := Map3DRouteEdit.way_points(code, Array(src.aim.waypoints), place, ctx, src.game, src.units)
+	var road := ArmyRoute.curve_px(ctx.repo, points[0], points.slice(1, -1), place)
+	var way := PackedVector2Array()
+	for i: int in range(1, road.size()):
+		var leg := draped(ctx.to_world(road[i - 1]), ctx.to_world(road[i]))
+		way.append_array(leg if way.is_empty() else leg.slice(1))
+	if way.size() > 1:
+		draw_polyline(way, ink, way_px, true)
 
 
 ## The world XZ point `d` world metres along the polyline `world`.

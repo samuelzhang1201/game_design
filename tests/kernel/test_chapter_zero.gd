@@ -177,7 +177,8 @@ func test_effect_ops_are_known_and_of_the_right_arity() -> void:
 	var arity := {"metric": 3, "gold": 3, "opinion": 4, "schedule": 3, "flag": 2,
 		"promise": 4, "world": 4, "rel": 5, "attribute": 5, "branch": 2, "leave_court": 3, "clear_flag": 2, "hazard": 2,
 		"manor_work": 2, "show_manor": 2, "harvest_works": 2, "decree": 3, "learn": 4,
-		"return_court": 3, "die": 3, "king_rides": 1}
+		"return_court": 3, "die": 3, "king_rides": 1,
+		"faction_found": 5, "faction_join": 5, "faction_commit": 5}
 	for c in data.chapter_event_choices:
 		for raw in String(c["effects"]).split(";", false):
 			var op := raw.strip_edges()
@@ -299,6 +300,11 @@ func test_every_beat_is_reachable_from_the_opener() -> void:
 	assert_eq(start, ["c0_01"], "exactly one beat opens the chapter")
 	var seen := {"c0_01": true}
 	var queue: Array = ["c0_01"]
+	# a faction brings its demand by itself, off the chain (FactionSystem)
+	for beat: Dictionary in data.faction_beats:
+		for rule: Dictionary in data.chapter_branches[beat["branch"]]:
+			seen[String(rule["event_id"])] = true
+			queue.append(String(rule["event_id"]))
 	while not queue.is_empty():
 		var id: String = queue.pop_front()
 		for c in _choices_of(id):
@@ -350,6 +356,7 @@ const PENDING_INSTALL: Array[String] = ["c0_20j", "c0_20jn", "c0_20c", "c0_20cn"
 	"c0_20w", "c0_20wn", "c0_20k", "c0_20kc", "c0_21", "c0_21s", "c0_22",
 	"c0_25", "c0_25g", "c0_25l", "c0_25m", "c0_25u", "c0_26", "c0_26h", "c0_30", "c0_31", "c0_31n",
 	"c0_31t", "c0_31tn", "c0_31s", "c0_31sn", "c0_31f", "c0_31g", "c0_31c", "c0_31q", "c0_39", "c0_39c", "c0_39s",
+	"c0_23", "c0_23c", "c0_23p",
 	"war_03w", "war_03h", "war_03r", "war_03ws", "war_03hs", "war_03rs",
 	"war_04l", "war_04s", "war_04b", "war_04p", "war_04tk", "war_04tn", "war_04tm", "war_04t", "war_04q", "war_05"]
 
@@ -1208,7 +1215,7 @@ func test_every_path_is_walked_and_no_scene_is_false() -> void:
 	for id: String in endings:
 		assert_gt(int(endings[id]), 0, id + " is reached by no path")
 	for id: String in _ids():
-		assert_true(visited.has(id), id + " is reached by no path at all")
+		assert_true(visited.has(id) or FactionSystem.is_beat(data, id), id + " is reached by no path at all")
 
 ## What of the king's answers the checks below ask for: the rest of them do not
 ## tell two paths apart. __did refuses a question about any other.

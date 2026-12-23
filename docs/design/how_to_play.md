@@ -68,7 +68,7 @@
 - **Attacking.** With your units selected, right-click an enemy you can see and choose **Attack**. They follow it as it moves and give battle when they reach it. If it is lost from sight, they stop where it was last seen, and their letter says so. In a battle, a regiment's own menu has **Pursue** and **Retreat**, each with its cost.
 - An order rides by courier, and takes effect only when it arrives, unless the king is close by. When he stands at a battle, his whole line there hears him at once.
 - **Supply.** The same menu gives a regiment a **supply point**, a town whose wagons follow it. In the field without one, it eats what it carries, then goes hungry.
-- **Armies.** Select several regiments and their card offers **Form army**. One click then selects them all; each keeps its own march and supply.
+- **Armies.** Select several regiments and their card offers **Form army**. One click then selects them all; each keeps its own march and supply. Sent to one point they line up there side by side; the rings on the map show who will stand where.
 - **The king.** Click him to send him somewhere (pause first), have him follow a regiment, look at him up close, or give a regiment its orders.
 - **The host.** **The Host — all regiments** on any regiment's card lists the whole army, with **Recruit & reinforce**, **Prisoners and agreements** and **Battle reports**.
 - **Battles.** When your men meet the enemy, a notice shows both sides: **Continue**, or **Review deployment** in the WAR ROOM. During the battle, **Battlefield orders…** in the regiment's menu gives its commands. A battle you do not watch is reported when its courier arrives.
