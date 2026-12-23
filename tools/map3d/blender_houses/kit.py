@@ -651,13 +651,37 @@ def side(hw, sign):
 
 
 # -- export ------------------------------------------------------------------------
+def record(type_, foot, width, depth, height, footing, tris, source):
+    """A built type's measured size: its entry of houses.json, and its width, depth and height in
+    data/screens/map3d/map3d_houses.csv."""
+    import csv
+    import io
+    man_path = HOUSES + "houses.json"
+    man = json.load(open(man_path))
+    man[type_] = {"footing_m": round(footing, 3), "footprint_m": foot, "height_m": round(height, 3),
+                  "source": source, "tris": tris}
+    with open(man_path, "w") as f:
+        json.dump(man, f, indent=1, sort_keys=True)
+        f.write("\n")
+    lines = open(ROOT + "/data/screens/map3d/map3d_houses.csv").read().split("\n")
+    head = next(csv.reader([lines[0]]))
+    for i, line in enumerate(lines):
+        if line.startswith(type_ + ","):
+            parts = next(csv.reader([line]))
+            for column, value in (("width_m", width), ("depth_m", depth), ("height_m", height)):
+                parts[head.index(column)] = "%.2f" % value
+            buf = io.StringIO()
+            csv.writer(buf, lineterminator="").writerow(parts)
+            lines[i] = buf.getvalue()
+    open(ROOT + "/data/screens/map3d/map3d_houses.csv", "w").write("\n".join(lines))
+
+
 def export(ob, type_):
     """Scale `ob` so its longer ground span is the type's footprint_m, centre
     it on its own footprint, stand it on z = 0, write
     assets/3D/buildings/<type>/<type>.glb and record its measured size in
     houses.json and data/screens/map3d/map3d_houses.csv."""
     import csv
-    import io
     rows = list(csv.DictReader(open(ROOT + "/data/screens/map3d/map3d_houses.csv")))
     row = next(r for r in rows if r["type"] == type_)
     foot = float(row["footprint_m"])
@@ -686,22 +710,7 @@ def export(ob, type_):
     width, depth, height = (hi.x - lo.x) * s, (hi.y - lo.y) * s, hi.z * s
     tris = sum(len(p.vertices) - 2 for p in exp.data.polygons)
     bpy.data.objects.remove(exp)
-    man_path = HOUSES + "houses.json"
-    man = json.load(open(man_path))
-    man[type_] = {"footing_m": round(-lo.z * s, 3), "footprint_m": foot, "height_m": round(height, 3),
-                  "source": "blender-mcp", "tris": tris}
-    with open(man_path, "w") as f:
-        json.dump(man, f, indent=1, sort_keys=True)
-        f.write("\n")
-    lines = open(ROOT + "/data/screens/map3d/map3d_houses.csv").read().split("\n")
-    for i, line in enumerate(lines):
-        if line.startswith(type_ + ","):
-            parts = next(csv.reader([line]))
-            parts[5:8] = ["%.2f" % width, "%.2f" % depth, "%.2f" % height]
-            buf = io.StringIO()
-            csv.writer(buf, lineterminator="").writerow(parts)
-            lines[i] = buf.getvalue()
-    open(ROOT + "/data/screens/map3d/map3d_houses.csv", "w").write("\n".join(lines))
+    record(type_, foot, width, depth, height, -lo.z * s, tris, "blender-mcp")
     return {"type": type_, "scale": round(s, 3), "w": round(width, 2), "d": round(depth, 2),
             "h": round(height, 2), "tris": tris, "surfaces": len(ob.data.materials)}
 

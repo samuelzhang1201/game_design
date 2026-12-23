@@ -969,6 +969,7 @@ def settle(rules, MAP, has_cell, lives_on, land, height, wet, k, vw, vh, pw, ph,
     del pxi_g, pyi_g
     # each settlement stands on a shelf of eased ground, and there on its streets
     burgs, moved = [], []
+    line = bake_streets.river_line(rivers, origin)
     places = bake_streets.load_places(os.path.join(ROOT, "data", "screens", "map3d", "map3d_places.csv"))
     with open(os.path.join(ROOT, "data", "maps", MAP, "political", "burgs.csv")) as f:
         table = [dict(b) for b in csv.DictReader(f)]
@@ -979,7 +980,7 @@ def settle(rules, MAP, has_cell, lives_on, land, height, wet, k, vw, vh, pw, ph,
             at = bake_houses._height_at(height, float(b["x"]) * k, float(b["y"]) * k, vw, vh)
             b["place"] = places[bake_streets.place_of(b, at, lives_on(float(b["x"]), float(b["y"])), rules)]
             reach = bake_streets.reach_m(b, rules)
-            moved.append(bake_streets.ease_ground(b, rules, land_gate, height, k, 0.9 * reach, wet))
+            moved.append(bake_streets.ease_ground(b, rules, land_gate, height, k, 0.9 * reach, wet, line))
             burgs.append((b, origin[0] + float(b["x"]) * M_PER_PX, origin[1] + float(b["y"]) * M_PER_PX, reach))
     print("bake_world: the ground under the settlements cut or filled by %.0f m at the median, %.0f m at the 90th percentile, %.0f m at most"
           % tuple(np.percentile(moved, [50, 90, 100])))
@@ -1615,7 +1616,7 @@ def main(argv=None):
     wobble = 1.0 + rules["valley_wobble"] * (2.0 * value_noise(lrng, vw, vh, rules["valley_wobble_wave_m"] / VERTEX_M) - 1.0)
     bumps = sum(rules["erosion_rough_m"] / n * (2.0 * value_noise(lrng, vw, vh, rules["erosion_rough_wave_m"] / n / VERTEX_M) - 1.0)
                 for n in (1, 2, 4))
-    rivers_out = []
+    rivers_out, laid = [], []
     gamma = taper_gamma()   # screens/map3d/balance.csv map_river_taper_gamma
     floor = SEA_Y - rules["shore_m"] - rules["river_depth_m"]
     ox_m, oz_m = origin
@@ -1654,6 +1655,15 @@ def main(argv=None):
         # open sea (cov 0) is never dug: the water line still reaches it
         cut = c > 0.0
         landform.valley(height, wet, pts[cut], bed[cut], widths[cut] / VERTEX_M, rules, wobble)
+        laid.append((r, pts, bed, widths, mouth, cut))
+    # no valley leaves another river, or its own upper reach, hanging over it
+    valleys = [(pts[cut], bed[cut], widths[cut] / VERTEX_M) for _r, pts, bed, widths, _m, cut in laid]
+    for _ in range(3):
+        landform.graded(valleys, rules, height)
+        for valley in valleys:
+            landform.valley(height, wet, *valley, rules, wobble)
+    for (r, pts, bed, widths, mouth, cut), valley in zip(laid, valleys):
+        bed[cut] = valley[1]
         # the water never stands under the sea it runs to (river_over_sea_m
         # over it, as over the fringe and at the mouth), so the line keeps falling
         water = np.maximum(bed + rules["river_depth_m"] * rules["river_fill"],
