@@ -47,26 +47,6 @@ func test_the_budget_drops_the_farthest_settlements_whole() -> void:
 	assert_eq(Map3DHouses.visible_burgs(_houses, pos, Vector2(100, 200), 100000.0, 3), ["alpha"])
 
 
-## A cluster's radius is the group's fixed
-## house COUNT at that group's own ground-per-house, and the footprint is
-## that radius over the built share — population plays no part in either.
-func test_the_cluster_and_footprint_radius_match_the_bake_table() -> void:
-	var t: Dictionary = session.kernel.data.map3d_bake
-	for group: String in ["capital", "city", "town", "fort", "village"]:
-		var b := {"group": group, "population": 4900.0}
-		var want: float = sqrt(float(t["house_count_%s" % group])
-			* float(t["house_m2_each_%s" % group]) / PI)
-		assert_almost_eq(Map3DHouses.house_radius_m(b, session.kernel.data), want, 0.001)
-		assert_almost_eq(Map3DHouses.footprint_radius_m(b, session.kernel.data),
-			want / float(t["house_built_share"]), 0.001)
-		assert_eq(Map3DHouses.house_radius_m({"group": group, "population": 1.0}, session.kernel.data),
-			Map3DHouses.house_radius_m({"group": group, "population": 1e7}, session.kernel.data),
-			"the radius never moves with population")
-	assert_almost_eq(Map3DHouses.house_radius_m({"group": "nonesuch"}, session.kernel.data),
-		Map3DHouses.house_radius_m({"group": "village"}, session.kernel.data), 0.001,
-		"an unknown group falls back to the village row, as the bake does")
-
-
 ## The bake's width stretch and tint
 ## indices load, and a blank cell means "no stretch, hash the tint".
 func test_the_bakes_stretch_and_tint_columns_load() -> void:

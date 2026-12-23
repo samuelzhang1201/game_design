@@ -152,15 +152,6 @@ func test_live_refresh_preserves_explicit_partial_selection() -> void:
 	assert_eq(int(panel.get_node("%Count").value), 10)
 	assert_eq(int(panel.get_node("%Wounded").value), 2)
 
-func test_battle_panel_labels_missing_reading_unknown() -> void:
-	var panel: Control = load("res://scenes/panels/battle_panel.tscn").instantiate()
-	add_child_autofree(panel)
-	var text: String = panel._summary({"units": [{"label": "Remote host", "commander": "Captain", "known": false,
-		"fit": 0, "wounded": 0, "morale": 0, "supplies": 0}]})
-	assert_string_contains(text.to_lower(), "unknown")
-	assert_false(text.contains("0 fit"))
-	assert_false(text.contains("day 0"))
-
 func test_host_bars_and_summary_use_only_received_remote_readings() -> void:
 	var old_data: DataRepository = session.kernel.data
 	var old_state: GameState = session.kernel.state

@@ -3,4 +3,4 @@ attack,All-out attack,0,0,0,0,1200,850,250,1000,0,1000
 hold,Hold position,0,0,0,0,1000,1150,0,800,0,1000
 inspire,Reward and inspire,7,8,4,3,1000,1000,0,1000,2,800
 retreat,Organized retreat,0,0,0,0,850,850,0,1000,0,1000
-surrender,Request surrender,0,0,0,0,1000,1000,0,1000,0,1000
+surrender,Offer our surrender,0,0,0,0,1000,1000,0,1000,0,1000
