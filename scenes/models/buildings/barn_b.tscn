@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/3D/buildings/barn_b/barn_b.glb" id="glb"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/roof_barns.tres" id="roof"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/wall_barns.tres" id="wall"]
+
+[node name="BarnB" instance=ExtResource("glb")]
+editor_description = "One house type of the 3D map. Map3DLayerHouses draws every house of this type as ONE MultiMesh of this mesh with these surface materials (house_surface.gdshader, shared by the family, in assets/3D/buildings/town_kit/). The mesh is made by tools/map3d/build_town_houses.py. The Houses node adds its colour variants and the weather to its own copies at run time; its sizes are data/screens/map3d/map3d_houses.csv."
+
+[node name="barn_b_export" parent="." index="0"]
+surface_material_override/0 = ExtResource("roof")
+surface_material_override/1 = ExtResource("wall")

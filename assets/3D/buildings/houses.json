@@ -1,10 +1,31 @@
 {
+ "bakery": {
+  "footing_m": 18.0,
+  "footprint_m": 21.73,
+  "height_m": 20.7,
+  "source": "tools/map3d/build_town_houses.py",
+  "tris": 1586
+ },
  "barn": {
   "footing_m": 25.378,
   "footprint_m": 28.0,
   "height_m": 22.316,
   "source": "tripo",
   "tris": 1265
+ },
+ "barn_b": {
+  "footing_m": 18.0,
+  "footprint_m": 26.68,
+  "height_m": 18.25,
+  "source": "tools/map3d/build_town_houses.py",
+  "tris": 1414
+ },
+ "barn_c": {
+  "footing_m": 18.0,
+  "footprint_m": 21.18,
+  "height_m": 15.1,
+  "source": "tools/map3d/build_town_houses.py",
+  "tris": 1896
  },
  "byre": {
   "footing_m": 18.081,
@@ -55,6 +76,20 @@
   "source": "tripo",
   "tris": 2528
  },
+ "corner_a": {
+  "footing_m": 18.0,
+  "footprint_m": 15.93,
+  "height_m": 21.45,
+  "source": "tools/map3d/build_town_houses.py",
+  "tris": 2488
+ },
+ "corner_b": {
+  "footing_m": 18.0,
+  "footprint_m": 16.85,
+  "height_m": 24.45,
+  "source": "tools/map3d/build_town_houses.py",
+  "tris": 3952
+ },
  "cottage_a": {
   "footing_m": 18.134,
   "footprint_m": 17.0,
@@ -76,12 +111,68 @@
   "source": "tripo",
   "tris": 1272
  },
+ "dwelling_a": {
+  "footing_m": 18.0,
+  "footprint_m": 18.11,
+  "height_m": 17.24,
+  "source": "tools/map3d/build_town_houses.py",
+  "tris": 1450
+ },
+ "dwelling_b": {
+  "footing_m": 18.0,
+  "footprint_m": 18.71,
+  "height_m": 18.28,
+  "source": "tools/map3d/build_town_houses.py",
+  "tris": 1750
+ },
+ "dwelling_c": {
+  "footing_m": 18.0,
+  "footprint_m": 17.91,
+  "height_m": 20.83,
+  "source": "tools/map3d/build_town_houses.py",
+  "tris": 1876
+ },
+ "dwelling_d": {
+  "footing_m": 18.0,
+  "footprint_m": 18.61,
+  "height_m": 21.37,
+  "source": "tools/map3d/build_town_houses.py",
+  "tris": 2038
+ },
+ "farmhouse_a": {
+  "footing_m": 18.0,
+  "footprint_m": 19.68,
+  "height_m": 15.15,
+  "source": "tools/map3d/build_town_houses.py",
+  "tris": 1652
+ },
+ "farmhouse_b": {
+  "footing_m": 18.0,
+  "footprint_m": 18.28,
+  "height_m": 13.68,
+  "source": "tools/map3d/build_town_houses.py",
+  "tris": 1826
+ },
+ "farmhouse_c": {
+  "footing_m": 18.0,
+  "footprint_m": 21.79,
+  "height_m": 14.5,
+  "source": "tools/map3d/build_town_houses.py",
+  "tris": 1929
+ },
  "fishing_boat": {
   "footing_m": 0.595,
   "footprint_m": 12.0,
   "height_m": 7.554,
   "source": "tripo",
   "tris": 1238
+ },
+ "inn": {
+  "footing_m": 18.0,
+  "footprint_m": 20.86,
+  "height_m": 21.08,
+  "source": "tools/map3d/build_town_houses.py",
+  "tris": 2310
  },
  "longhouse": {
   "footing_m": 27.044,
@@ -90,12 +181,47 @@
   "source": "tripo",
   "tris": 1276
  },
+ "longhouse_b": {
+  "footing_m": 18.0,
+  "footprint_m": 18.6,
+  "height_m": 20.9,
+  "source": "tools/map3d/build_town_houses.py",
+  "tris": 2172
+ },
+ "longhouse_c": {
+  "footing_m": 18.0,
+  "footprint_m": 17.8,
+  "height_m": 17.78,
+  "source": "tools/map3d/build_town_houses.py",
+  "tris": 2044
+ },
  "longship": {
   "footing_m": 1.36,
   "footprint_m": 30.0,
   "height_m": 19.702,
   "source": "tripo",
   "tris": 2974
+ },
+ "merchant_a": {
+  "footing_m": 18.0,
+  "footprint_m": 24.08,
+  "height_m": 27.85,
+  "source": "tools/map3d/build_town_houses.py",
+  "tris": 3280
+ },
+ "merchant_b": {
+  "footing_m": 18.0,
+  "footprint_m": 24.46,
+  "height_m": 30.33,
+  "source": "tools/map3d/build_town_houses.py",
+  "tris": 3714
+ },
+ "merchant_c": {
+  "footing_m": 18.0,
+  "footprint_m": 23.97,
+  "height_m": 27.55,
+  "source": "tools/map3d/build_town_houses.py",
+  "tris": 3314
  },
  "palace": {
   "footing_m": 28.92,
@@ -139,6 +265,13 @@
   "source": "tripo",
   "tris": 5977
  },
+ "potter": {
+  "footing_m": 18.0,
+  "footprint_m": 21.93,
+  "height_m": 20.51,
+  "source": "tools/map3d/build_town_houses.py",
+  "tris": 2068
+ },
  "townhouse_a": {
   "footing_m": 18.061,
   "footprint_m": 18.0,
@@ -159,6 +292,20 @@
   "height_m": 17.457,
   "source": "tripo",
   "tris": 2122
+ },
+ "warehouse_a": {
+  "footing_m": 18.0,
+  "footprint_m": 29.48,
+  "height_m": 26.3,
+  "source": "tools/map3d/build_town_houses.py",
+  "tris": 2538
+ },
+ "warehouse_b": {
+  "footing_m": 18.0,
+  "footprint_m": 28.92,
+  "height_m": 30.05,
+  "source": "tools/map3d/build_town_houses.py",
+  "tris": 3684
  },
  "workshop": {
   "footing_m": 17.886,
