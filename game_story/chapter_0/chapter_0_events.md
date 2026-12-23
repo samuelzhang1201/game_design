@@ -478,7 +478,7 @@ Walked exhaustively by `tests/kernel/test_chapter_zero.gd`, four times over — 
 
 ## What the chapter leaves behind
 
-Every flag the chapter sets, and who may read it (`foray_silver_seen` is the war beats': `war_events.md`). The ones the chain reads itself are marked; the rest are the record of what the player did, for Acts II and III, for the random pool (`trigger: flag=...`) and for the endings' own prose.
+Every flag the chapter sets, and who may read it (the war beats' own are below the table). The ones the chain reads itself are marked; the rest are the record of what the player did, for Acts II and III, for the random pool (`trigger: flag=...`) and for the endings' own prose.
 
 | flag | set by | meaning |
 |---|---|---|
@@ -515,3 +515,13 @@ Every flag the chapter sets, and who may read it (`foray_silver_seen` is the war
 | `church_bread` | C0-26 ②, C0-26H ② | the Church was endowed, and gives bread in the market towns |
 | `prophet_debated` / `prophet_grievance` | C0-26 ③④, C0-26H ③④ (and EV-10, in an older save) | the king answered the sermon himself, or nobody answered it |
 | `nora_told` / `malvern_secret_buried` / `malvern_shamed` | C0-30 ①②③ | **the first and the last are read by `c0_br_funeral`** — who learned how Elene O-kala died: Nora from her father, nobody, or the whole court. C0-33 reads the second |
+
+The war beats (`war_events.md`) set these:
+
+| flag | set by | meaning |
+|---|---|---|
+| `foray_silver_seen` | W-02T | **read by the branches to C0-21**: the king saw the new silver in the raiders' saddlebag |
+| `spears_rode` / `spears_home` / `spears_parley` | W-03 (C0-28) | what the king did when the invasion came: rode to the army, stayed with the council, or asked {raider_realm} its price |
+| `border_lost` / `border_burned` / `spears_turned` / `spears_never_came` | W-04 (C0-29) | how the invasion ended, one of the four (`docs/design/PROLOGUE_ACTS.md` §4.1) |
+| `war_silver_found` | W-05 | the raiders' war chest was taken, sealed with the north's sickle |
+| `war_chest_kept` | W-05 ① | it is locked up whole, seal and all: the evidence C0-32 will ask for |

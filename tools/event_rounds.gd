@@ -104,7 +104,7 @@ static func unsaid(effects: String, done: Array) -> Array[String]:
 	for raw: String in effects.split(";", false):
 		var op := raw.strip_edges()
 		var kind := op.get_slice(":", 0)
-		if op == "" or kind in ["branch", "harvest_works", "manor_work", "show_manor"]:
+		if op == "" or kind in ["branch", "harvest_works", "king_rides", "manor_work", "show_manor"]:
 			continue
 		var at := left.find_custom(func(r: Dictionary) -> bool: return r["kind"] == kinds.get(kind, kind))
 		if at < 0:
