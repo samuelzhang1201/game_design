@@ -14702,9 +14702,6 @@ msgstr "A courier rides with: {order}."
 msgid "ui.battle.strength_unknown"
 msgstr "Strength unknown"
 
-msgid "ui.battle.the_field"
-msgstr "the field"
-
 msgid "ui.battle.troops"
 msgstr "Troops"
 

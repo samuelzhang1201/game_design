@@ -379,7 +379,7 @@ func test_an_open_battle_window_follows_a_change_of_language() -> void:
 	battles.prisoner_panel.hide()
 	battles.open_reports()
 	await _follows(battles.report_panel, func() -> void: battles.report_panel.show_view({"detailed_reports": [
-		{"battle_id": 7, "place": Msg.make("ui.battle.the_field"), "duration_days": 3, "outcome": {}}]}))
+		{"battle_id": 7, "place": Msg.make("letter.the_field"), "duration_days": 3, "outcome": {}}]}))
 
 
 ## Opens `window` in English, switches to Chinese, and compares it with one opened in Chinese.

@@ -14206,9 +14206,6 @@ msgstr "信使正送去：{order}。"
 msgid "ui.battle.strength_unknown"
 msgstr "兵力不明"
 
-msgid "ui.battle.the_field"
-msgstr "战场"
-
 msgid "ui.battle.troops"
 msgstr "部队"
 
