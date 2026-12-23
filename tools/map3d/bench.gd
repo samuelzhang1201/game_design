@@ -48,7 +48,7 @@ extends Node
 ##   --hour H            hold the map's sky at this hour, 0 to 24 (12 without it; 0 is
 ##                       the dead of night, with every fire and window lit). The sky
 ##                       turns in two or three minutes, so rows under a turning one
-##                       would not be alike. --days lets it turn unless this is given.
+##                       would not be alike. --days and --load let it turn unless this is given.
 ##   --pan               measure a MOVING view instead of a still one (below).
 ##   --frame-cap N       run under the menus' frame-rate cap N (FrameCap; default 0,
 ##                       uncapped) to read the GPU's load under it, not a frame's cost.
@@ -83,6 +83,16 @@ extends Node
 ##                       carried to another of the player's regiments every CARRY_FRAMES.
 ##                       Prints every frame over STOP_MS and what fell in it, then the
 ##                       counts. Gates nothing, always exits 0.
+##   --load S            price the LOAD instead of a frame: S seconds of a reign are played
+##                       at 4x, then, at the frame cap (60 without --frame-cap), each of
+##                       LOAD_AT_M is held LOAD_S seconds with the clock stopped and at 4x,
+##                       and the row says how much of one core the main thread took (its CPU
+##                       time over the time that passed) and all threads together, and on a
+##                       Mac the instructions a frame ran, which don't change with the
+##                       processor's speed: compare two versions by them. A vsynced
+##                       or capped frame waits for the rest, which a frame's time hides. Reads
+##                       `ps -M` on a Mac and /proc on Linux. Gates nothing, always exits 0.
+##   --sample DIR        with --load on a Mac: `sample` writes each row's call tree to DIR.
 ##
 ## STILL vs PAN. Without --pan the camera stands
 ## still for the whole row, so everything the view cuts once per camera pose —
@@ -129,6 +139,12 @@ const STOP_MS := 50.0
 const DAYS_WARM := 600
 const CARRY_FRAMES := 900
 const CARRY_M := 2500.0
+## --load: the heights (the first has the regiments as figures, the second as symbols), the
+## seconds a row settles and is read, and the speeds.
+const LOAD_AT_M := [1000.0, 4500.0]
+const LOAD_SETTLE_S := 4.0
+const LOAD_S := 12.0
+const LOAD_SPEEDS := [0, 4]
 
 var _root: GameRoot
 var _view: Map3DView
@@ -239,7 +255,7 @@ func _ready() -> void:
 	_rig = v._rig
 	var hi := args.find("--hour")
 	var hour := float(args[hi + 1]) if hi >= 0 and hi + 1 < args.size() else NOON
-	if hi >= 0 or not args.has("--days"):
+	if hi >= 0 or not (args.has("--days") or args.has("--load")):
 		Map3DDaylight.hold(hour)
 	var bi := args.find("--battle-arm")
 	if bi >= 0 and bi + 1 < args.size():
@@ -278,7 +294,7 @@ func _ready() -> void:
 		RenderingServer.get_current_rendering_driver_name(), get_window().size, tier,
 		Map3DQuality.num(Map3DQuality.merged(session.kernel.data, tier, overrides), "render_scale", 1.0),
 		"PANNING (per-move CPU priced)" if _pan else "still (per-move CPU NOT priced)",
-		"held at %.1f h" % hour if hi >= 0 or not args.has("--days") else "turning"])
+		"held at %.1f h" % hour if hi >= 0 or not (args.has("--days") or args.has("--load")) else "turning"])
 	if args.has("--zoom"):
 		await _measure_zoom()
 		Map3DWorldCache.clear()  # the kept world leaks at exit otherwise
@@ -287,6 +303,16 @@ func _ready() -> void:
 	var dy := args.find("--days")
 	if dy >= 0 and dy + 1 < args.size():
 		await _measure_days(int(args[dy + 1]))
+		Map3DWorldCache.clear()  # the kept world leaks at exit otherwise
+		get_tree().quit()
+		return
+	var lo := args.find("--load")
+	if lo >= 0 and lo + 1 < args.size():
+		var into := args.find("--sample")
+		if fi < 0:
+			FrameCap.forced = 60
+			FrameCap.apply(60)
+		await _measure_load(float(args[lo + 1]), args[into + 1] if into >= 0 and into + 1 < args.size() else "")
 		Map3DWorldCache.clear()  # the kept world leaks at exit otherwise
 		get_tree().quit()
 		return
@@ -480,6 +506,84 @@ func _measure_days(days: int) -> void:
 	print("DAYS  %s  %d days, %d frames: median %.1f ms, p99 %.1f ms, slowest %.1f ms; over 33 ms %d, 50 ms %d, 100 ms %d" % [
 		_tier, days, ms.size(), _median(ms), _percentile(ms, 0.99), _percentile(ms, 1.0),
 		over.call(33.0), over.call(50.0), over.call(100.0)])
+
+
+## --load: `played` seconds of a reign at 4x, then a row for each height and speed.
+func _measure_load(played: float, sample_dir: String) -> void:
+	await _play(played, 4, false)
+	print("LOAD  %s, day %d, capped at %d fps" % [_tier, session.kernel.state.absolute_day(), Engine.max_fps])
+	for at: float in LOAD_AT_M:
+		for speed: int in LOAD_SPEEDS:
+			session.clock.set_speed(speed)
+			_view.look_at_home(at)
+			await _play(LOAD_SETTLE_S, speed)
+			if sample_dir != "":
+				OS.create_process("/usr/bin/sample", [str(OS.get_process_id()), str(int(LOAD_S) - 2), "-file",
+					"%s/load_%d_%dx.txt" % [sample_dir, int(at), speed]])
+			var was := _cpu_s()
+			var done := _instructions()
+			var from := Time.get_ticks_usec()
+			var frames := await _play(LOAD_S, speed)
+			var passed := (Time.get_ticks_usec() - from) / 1000000.0
+			var now := _cpu_s()
+			print("LOAD  %5.0f m  %-13s  main thread %5.1f %% of a core, %5.2f ms a frame  all threads %5.1f %%, %5.1f M instructions a frame  %5.1f fps" % [at,
+				"clock stopped" if speed == 0 else "at %dx" % speed, (now.x - was.x) / passed * 100.0, (now.x - was.x) / frames * 1000.0,
+				(now.y - was.y) / passed * 100.0, (_instructions() - done) / 1000000.0 / frames, frames / passed])
+
+
+## Plays `seconds` at `speed`, through whatever asks; the frames that took. A row is `held` short of
+## the month's end, so that no row has a settlement in it that the next one lacks.
+func _play(seconds: float, speed: int, held := true) -> int:
+	var frames := 0
+	var until := Time.get_ticks_usec() + int(seconds * 1000000.0)
+	while Time.get_ticks_usec() < until:
+		if held:
+			_root.day.hold_clock_before_month_end(DAY_CEILING)
+		if session.clock.speed != speed:  # a battle asks: play on
+			var asked: Dictionary = session.kernel.query(&"pending_decision")
+			if not asked.is_empty():
+				session.run(&"resolve_battle_decision", [String(asked["token"]), "continue"])
+			session.clock.set_speed(speed)
+		await get_tree().process_frame
+		frames += 1
+	return frames
+
+
+## CPU seconds this process has used: x its main thread, y all of them.
+func _cpu_s() -> Vector2:
+	if OS.get_name() == "Linux":
+		var pid := OS.get_process_id()
+		return Vector2(_proc_s("/proc/self/task/%d/stat" % pid), _proc_s("/proc/self/stat"))
+	var pid := str(OS.get_process_id())
+	var threads: Array = []
+	OS.execute("ps", ["-M", "-p", pid], threads)
+	var whole: Array = []
+	OS.execute("ps", ["-o", "time=", "-p", pid], whole)
+	return Vector2(_clock_s(String(threads[0]).get_slice("\n", 1)), _clock_s(whole[0]))  # its first thread's row
+
+
+## The processor instructions all threads have run so far; 0 where it cannot be read (not a Mac).
+func _instructions() -> float:
+	if OS.get_name() != "macOS":
+		return 0.0
+	var out: Array = []
+	OS.execute("python3", [ProjectSettings.globalize_path("res://tools/map3d/instructions.py"), str(OS.get_process_id())], out)
+	return String(out[0]).to_float() if not out.is_empty() else 0.0
+
+
+## The times written in `row` as minutes:seconds, added up: `ps -M` gives a thread's system and user time.
+func _clock_s(row: String) -> float:
+	var s := 0.0
+	for word in row.strip_edges().split(" ", false):
+		var parts := word.split(":")
+		if parts.size() == 2 and parts[0].is_valid_int() and parts[1].is_valid_float():
+			s += parts[0].to_float() * 60.0 + parts[1].to_float()
+	return s
+
+
+func _proc_s(path: String) -> float:
+	var fields := FileAccess.get_file_as_string(path).get_slice(") ", 1).split(" ")
+	return (fields[11].to_float() + fields[12].to_float()) / 100.0  # utime and stime, in ticks of 1/100 s
 
 
 ## One frame at each of `distances` over home: what each took and drew.
