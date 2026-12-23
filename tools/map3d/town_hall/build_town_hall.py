@@ -8,26 +8,24 @@ In metres, twice life size like the houses: x to the right, y up, z towards its 
 end, a bell turret on the ridge. Its measures are read off the Tripo model of the same hall. Every
 piece is a closed solid (`Mason.solid`), and the pieces stand in one another.
 
-The file holds the hall four times, each time with less on it: its four levels of detail, as
-surfaces named the way tools/map3d/house_lods_import.gd folds them (hh_roof2_town_hall: the roof of
-level 2). Three kinds of surface, bound in scenes/models/buildings/town_hall.tscn:
+The file holds the hall four times, each time with less on it: its four levels of detail
+(palaces/hand_house.py). Three kinds of surface, bound in scenes/models/buildings/town_hall.tscn:
 
   * wall: the town wall's ashlar, laid by the metre as the mason lays it;
   * roof: the merchants' atlas (assets/3D/buildings/town_kit/), its slates for the roofs and its
-    boards for the doors and the stair's posts, each flat face laid on that rectangle;
+    boards for the doors and the stair's posts;
   * window: the town's glass, by the metre; each window's vertex colour is its own number (`lamp`).
 """
-import json
 import math
 import os
 import sys
 
-import numpy as np
-
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "palaces"))
 import build_palaces as bp  # noqa: E402
+import hand_house as hh  # noqa: E402
 from build_palaces import Face  # noqa: E402
+from hand_house import near, of  # noqa: E402
 
 NAME = "town_hall"
 FOOT = -18.0                 # the footing's bottom, as under the houses
@@ -43,23 +41,6 @@ SILL, LIGHT_W, LIGHT_TALL = 11.1, 2.3, 3.4
 COURSE = 9.0
 STAIR_W, STEPS, LANDING = 5.35, 12, (-5.9, -1.0)      # the stair's width; the landing from z to z
 TURRET = (1.3, 30.6, 36.0)   # its radius, the head of its posts, its tip
-
-ATLAS = 2048.0               # the merchants' atlas, and its rectangles in pixels from its top left
-SLATES = (1035, 1581, 2037, 2037)
-BOARDS = (770, 1022, 1434, 1190)
-SLATE_PX_M, BOARD_PX_M = 45.0, 36.0     # as the houses lay them; a face too large for its rectangle is laid smaller
-EDGE_PX = 6.0                # kept free inside a rectangle, so that no mip bleeds from its neighbour
-
-level = 0                    # the level of detail being built: 0 is the nearest
-
-
-def near(n):
-    """Whether this piece is still on the hall at the level being built."""
-    return level <= n
-
-
-def of(*by_level):
-    return by_level[level]
 
 
 def arch_head(m, f, middle, half, spring, top, o0, o1):
@@ -275,64 +256,17 @@ def town_hall(m):
     stair(m)
 
 
-def on_atlas(o, tile, rect, px_m):
-    """Lay each flat face of a surface on one rectangle of the atlas: the mason's metres along the
-    face and down it, from the rectangle's top left, at `px_m` or as small as the face needs to fit."""
-    if not o["p"]:
-        return
-    p = np.array(o["p"]).reshape(-1, 3, 3)
-    n = np.array(o["n"]).reshape(-1, 3, 3)[:, 0]
-    uv = np.array(o["uv"]).reshape(-1, 3, 2) * tile
-    plane = np.round(np.column_stack((n, (n * p[:, 0]).sum(1))) * (20, 20, 20, 5)).astype(int)
-    wide, high = rect[2] - rect[0] - 2 * EDGE_PX, rect[3] - rect[1] - 2 * EDGE_PX
-    for key in np.unique(plane, axis=0):
-        own = (plane == key).all(1)
-        low = uv[own].min((0, 1))
-        span = np.maximum(uv[own].max((0, 1)) - low, 1e-6)
-        k = min(px_m, wide / span[0], high / span[1])
-        uv[own] = (np.array(rect[:2]) + EDGE_PX + (uv[own] - low) * k) / ATLAS
-    o["uv"] = uv.reshape(-1, 2).tolist()
-
-
 def built(at):
     """The hall at one level: its roof, wall and window surfaces."""
-    global level
-    level = at
     m = bp.Mason()
     town_hall(m)
-    on_atlas(m.out["slate"], bp.TILE_M["slate"], SLATES, SLATE_PX_M)
-    on_atlas(m.out["door"], bp.TILE_M["door"], BOARDS, BOARD_PX_M)
-    roof = {k: m.out["slate"][k] + m.out["door"][k] for k in ("p", "n", "uv", "c")}
-    return {"roof": roof, "wall": m.out["stone"], "window": m.out["glass"]}
+    slates = hh.lay(m.out["slate"], bp.TILE_M["slate"], *hh.MERCHANTS["slate"])
+    boards = hh.lay(m.out["door"], bp.TILE_M["door"], *hh.MERCHANTS["boards"])
+    return {"roof": hh.join(slates, boards), "wall": m.out["stone"], "window": m.out["glass"]}
 
 
 def main():
-    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(bp.OUT, NAME, NAME + ".glb")
-    levels = [built(at) for at in range(4)]
-    points = np.array(sum((o["p"] for o in levels[0].values()), []))
-    low, high = points.min(0), points.max(0)
-    shift = np.array([(low[0] + high[0]) / 2, 0.0, (low[2] + high[2]) / 2])      # the plot's middle is the origin
-    surfaces, tris = {}, []
-    for at, kinds in enumerate(levels):
-        tris.append({kind: len(o["p"]) // 3 for kind, o in kinds.items()})
-        for kind, o in kinds.items():
-            o["p"] = (np.array(o["p"]) - shift).tolist()
-            surfaces["%s%d" % (kind, at)] = o
-    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
-    bp.write_glb(out, NAME, surfaces)
-    size = high - low
-    for at, count in enumerate(tris):
-        print(NAME, "level", at, count, sum(count.values()))
-    print("wide %.2f, deep %.2f, high %.2f, footing %.2f" % (size[0], size[2], high[1], -low[1]))
-    if len(sys.argv) > 1:
-        return
-    manifest = os.path.join(bp.OUT, "houses.json")
-    with open(manifest) as f:
-        houses = json.load(f)
-    houses[NAME] = {"footing_m": round(float(-low[1]), 3), "footprint_m": round(float(max(size[0], size[2])), 2),
-        "height_m": round(float(high[1]), 3), "source": "tools/map3d/town_hall", "tris": sum(tris[0].values())}
-    with open(manifest, "w") as f:
-        f.write(json.dumps(houses, indent=1, sort_keys=True) + "\n")
+    hh.write(NAME, "tools/map3d/town_hall", hh.levels(built), sys.argv[1] if len(sys.argv) > 1 else None)
 
 
 if __name__ == "__main__":

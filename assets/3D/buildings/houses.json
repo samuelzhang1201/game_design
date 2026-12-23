@@ -284,7 +284,7 @@
   "footprint_m": 31.43,
   "height_m": 36.0,
   "source": "tools/map3d/town_hall",
-  "tris": 5712
+  "tris": 5784
  },
  "townhouse_a": {
   "footing_m": 18.061,
