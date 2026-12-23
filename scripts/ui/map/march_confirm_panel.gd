@@ -84,6 +84,11 @@ func refresh(title: String, sub: String, rows: Array, add: Dictionary) -> void:
 	_button(_add, add)
 
 
+## The Commit button's {label, hint, why} (the gold its hint names moves with the choices above it).
+func show_commit(commit: Dictionary) -> void:
+	_button(_confirm, commit)
+
+
 ## The regiments of a march drawn for several: [{code, label, line, short,
 ## why, on}] — `why` greys a refused one (no tick); [] (or one) hides the list.
 func show_group(rows: Array) -> void:
