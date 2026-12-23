@@ -991,15 +991,21 @@ func test_a_beaten_holding_host_still_pays_spoils_and_frees_the_town() -> void:
 	if battle.is_empty():
 		return
 	var battle_id := int(battle["id"])
-	assert_eq(String(battle["routed_side"]), "att")
-	assert_eq(BattleOrders.kind(battle, "att"), "retreat")
 	var strategic := float(s.metrics["strategic"])
-	assert_eq(_of(RaidSystem.settle_day(repo, s, fight), "raid_spoils").size(), 0, "spoils wait for the routed host to leave")
 	var spoils: Array = []
+	assert_eq(_of(RaidSystem.settle_day(repo, s, fight), "raid_spoils").size(), 0, "spoils wait for a beaten column to leave")
+	# Each column that fights breaks; the host is beaten once half of it has.
+	while not battle.has("routed_side") and s.day < Calendar.DAYS_PER_TICK:
+		s.day += 1
+		fight = BattleSystem.settle_day(repo, s)
+		spoils.append_array(_of(RaidSystem.settle_day(repo, s, fight), "raid_spoils"))
+	assert_eq(String(battle.get("routed_side", "")), "att")
+	assert_eq(BattleOrders.kind(battle, "att"), "retreat")
+	var beaten_on := s.absolute_day()
 	var endings: Array = []
 	var liberated: Array = []
 	for n in 12:
-		var absolute := 22 + n
+		var absolute := beaten_on + 1 + n
 		@warning_ignore("integer_division")
 		s.tick = 1 + (absolute - 1) / Calendar.DAYS_PER_TICK
 		s.day = 1 + (absolute - 1) % Calendar.DAYS_PER_TICK
@@ -1016,7 +1022,7 @@ func test_a_beaten_holding_host_still_pays_spoils_and_frees_the_town() -> void:
 	assert_eq(endings.size(), 1, "the original battlefield ends after actual separation")
 	if not endings.is_empty():
 		assert_eq(String(endings[0]["why"]), "rout_attacker", "the saved rout cause survives until separation")
-	assert_eq(spoils.size(), 1, "the beaten host pays spoils exactly once when it leaves combat")
+	assert_eq(spoils.size(), 1, "the beaten host pays spoils exactly once")
 	assert_eq(float(s.metrics["strategic"]), strategic + 300.0, "600 x 500 / 1000")
 	assert_eq(_of(RaidSystem.settle_day(repo, s, fight), "raid_spoils").size(), 0, "replaying the terminal battle cannot pay spoils again")
 	assert_eq(liberated.size(), 1, "the town is freed once when the holding host withdraws")
@@ -1500,3 +1506,21 @@ static func _battle_lines() -> Dictionary:
 		if String(k).begins_with("letter.battle."):
 			out[String(k).trim_prefix("letter.battle.")] = String(table.get_message(k))
 	return out
+
+
+## A unit that fled a battle enters none for battle_disengage_days, a storm no more than any other.
+func test_a_storm_waits_for_those_let_go() -> void:
+	for fled: String in ["columns", "guard"]:
+		var s := SuiteData.campaign(repo, 7)
+		var main := _host("main")
+		var g := String(_town_and_garrison(s)[1])
+		var town := _besiege(s, main, [g])
+		_stocked(s, town)
+		s.regiments[g]["stance"] = "hold"
+		SiegeRecord.ensure_for(repo, s, main)["assault"] = 1
+		for code: String in (EnemyAi.regiments_of(s, main) if fled == "columns" else [g]):
+			BattleBreak.let_go(repo, s, code, [])
+		for n: int in int(repo.bal("battle_disengage_days")) + 1:
+			assert_eq(_of(BattleSystem.settle_day(repo, s), "start"), [], fled)
+			s.day += 1
+		assert_eq(_of(BattleSystem.settle_day(repo, s), "start").size(), 1, "then it is stormed")

@@ -13,13 +13,12 @@ static func reconcile(repo: DataRepository, state: GameState) -> Dictionary:
 	ArmyGroups.reconcile(repo, state)
 	var living_complete := int(state.military_migration.get("living_cap_version", 0)) == 2 \
 		and not bool(state.military_migration.get("organization_pending", false))
-	var group_pending := false
+	var ground_pending := false
 	for battle: Dictionary in state.battles:
 		if not bool(battle.get("ended", false)) and not bool(battle.get("finished", false)) \
-				and (BattleGroups.saved_size(repo, battle) <= 0 or int(battle.get("group_size_version", 0)) != 2 \
-					or int(battle.get("geometry_version", 0)) != 1):
-			group_pending = true
-	if living_complete and not group_pending:
+				and not battle.has("cells_version"):
+			ground_pending = true
+	if living_complete and not ground_pending:
 		return {"status": "complete"}
 	if not state.day_resolution.is_empty():
 		return {"status": "deferred", "reason": Msg.diag("military_reorganization.day_transaction_running")}
@@ -30,12 +29,8 @@ static func reconcile(repo: DataRepository, state: GameState) -> Dictionary:
 		return result
 	for battle: Dictionary in candidate.battles:
 		if bool(battle.get("ended", false)) or bool(battle.get("finished", false)): continue
-		var groups := BattleGroupMigration.migrate_size(repo, candidate, battle)
-		if groups.status == "error": return groups
-		if groups.status == "deferred": result.status = "deferred"
-		var geometry := BattleGroupMigration.migrate_geometry(repo, candidate, battle)
-		if geometry.status == "error": return geometry
-		if geometry.status == "deferred": result.status = "deferred"
+		if BattleCellsMigration.lay_out_old(repo, candidate, battle).status == "deferred":
+			result.status = "deferred"
 	tx.commit(["army_roster", "military_rosters", "military_cohorts", "military_migration",
 		"regiments", "foes", "supply_lines", "recruitment_projects", "battles", "ai_hosts", "war_plans", "unit_prize_gold",
 		"army_groups", "army_group_log"])
@@ -295,8 +290,7 @@ static func _split(repo: DataRepository, state: GameState, code: String, targets
 	for current: Dictionary in state.battles:
 		if bool(current.get("ended", false)) or bool(current.get("finished", false)): continue
 		if not code in current.get("att", []) and not code in current.get("def", []): continue
-		error = _battle(repo, state, current, code, children)
-		if not Msg.is_blank(error): return error
+		_battle(state, current, code, children)
 	for host: Dictionary in state.ai_hosts.values():
 		if host.has("unit_codes"): host.unit_codes = _expanded_codes(host.unit_codes, code, children)
 	for stroke: Dictionary in state.war_plans.get("strokes", {}).values():
@@ -464,54 +458,20 @@ static func _quantities(out: Dictionary, old: Dictionary, weights: Array, index:
 			elif old[key] is int or old[key] is float:
 				out[key] = BattleRounds.apportion(weights, int(old[key]))[index]
 
-static func _battle(repo: DataRepository, state: GameState, battle: Dictionary, code: String, children: Array) -> Variant:
-	var rows: Array = battle.get("groups", {}).get(code, [])
-	var fit := 0
-	for row: Dictionary in rows:
-		if not ArmySplit.is_whole_count(row.get("count", -1)): return Msg.diag("military_reorganization.invalid_saved_battle_group_count", {"detail": code})
-		fit += int(row.count)
-	var expected := 0
-	for child: String in children: expected += Roster.fit(state, child)
-	if fit != expected: return Msg.diag("military_reorganization.saved_battle_groups_disagree_fit", {"detail": code})
-	var row_index := 0
-	var consumed := 0
-	var next_slot := int(Units.record(state, code).get("group_next_slot", 0))
-	for i: int in rows.size():
-		next_slot = maxi(next_slot, int(rows[i].get("slot", i)) + 1)
+## The unit that was split keeps its cell and its record in the battle; its children stand by it,
+## holding, until a cell is empty (BattleDeployment.lay_out).
+static func _battle(state: GameState, battle: Dictionary, code: String, children: Array) -> void:
 	for child: String in children:
-		var groups: Array = []
-		var left := Roster.fit(state, child)
-		while left > 0:
-			if row_index >= rows.size(): return Msg.diag("military_reorganization.saved_battle_groups_exhausted", {"detail": code})
-			var row: Dictionary = rows[row_index]
-			var take := mini(left, int(row.count) - consumed)
-			if take > 0:
-				var fragment := row.duplicate(true)
-				fragment.count = take
-				fragment.slot = int(row.get("slot", row_index))
-				groups.append(fragment)
-				left -= take
-				consumed += take
-			if consumed == int(row.count):
-				row_index += 1
-				consumed = 0
-		battle.get_or_add("groups", {})[child] = groups
-		var entry := Units.record(state, child)
-		if not entry.is_empty(): entry.group_next_slot = next_slot
-		if not battle.get("group_anchor_m", {}).has(child):
-			var at := Units.at_m(repo, state, child)
-			battle.get_or_add("group_anchor_m", {})[child] = [at.x, at.y]
-		if child != code and not entry.is_empty():
-			entry.living_hold_battle = int(battle["id"])
-		if battle.get("group_facing", {}).has(code): battle.group_facing[child] = battle.group_facing[code]
-		if child != code and battle.get("unit_formations", {}).has(code):
+		if child == code:
+			continue
+		Units.record(state, child)["living_hold_battle"] = int(battle["id"])
+		if battle.get("unit_formations", {}).has(code):
 			battle.unit_formations[child] = battle.unit_formations[code].duplicate(true)
-	if int(battle.get("group_size_version", 0)) == 2:
-		battle.group_size_regroup_pending = true
-		battle.erase("geometry_version")
-	for side: String in ["att", "def"]:
-		if battle.has(side): battle[side] = _expanded_codes(battle[side], code, children)
-	return ""
+	for side: String in BattleSystem.SIDES:
+		battle[side] = _expanded_codes(battle[side], code, children)
+		if (battle.get("brought", {}).get(side, []) as Array).has(code):
+			battle["brought"][side] = _expanded_codes(battle["brought"][side], code, children)
+
 
 static func _projects(repo: DataRepository, state: GameState, code: String, children: Array,
 		weights: Array[int], mapping: Dictionary) -> Variant:

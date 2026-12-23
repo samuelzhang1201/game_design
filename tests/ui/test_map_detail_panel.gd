@@ -311,6 +311,8 @@ func test_a_manor_card_shows_its_slots_and_a_build_fills_one() -> void:
 	assert_true(p.card_slots.menu.get_item_text(p.card_slots.menu.selected).ends_with("d"), "the days are on the entry")
 	assert_string_contains(p.card_slots.menu.get_item_tooltip(p.card_slots.menu.selected), String(row["label"]),
 		"the entry says what the building yields")
+	assert_eq(p.card_slots.menu.tooltip_text, p.card_slots.menu.get_item_text(p.card_slots.menu.selected),
+		"the whole entry is in the tooltip where the column cuts it")
 	assert_false(p.card_slots.button.disabled)
 	p.card_slots.button.pressed.emit()
 	await wait_process_frames(1)
@@ -748,3 +750,22 @@ func test_a_province_card_reads_in_sections() -> void:
 	if pop != null:
 		assert_false((pop.get_child(1) as Label).text.contains(")"), "no machine brackets")
 		assert_string_contains((pop.get_child(1) as Label).text, ",", "grouped thousands")
+
+
+## An entry of the build menu names the building, in either language: the verb is the button's.
+func test_a_build_entry_does_not_say_the_verb() -> void:
+	session.run(&"start_campaign", [42])
+	var p := _panel()
+	await wait_process_frames(1)
+	var cell: int = MapManors.manors_of_house(session.kernel.data, session.kernel.state, MapManors.crown(session.kernel.state),
+		session.kernel.data.resolve_realm("player_realm"))[0]
+	var was := TranslationServer.get_locale()
+	for lang: String in ["en", "zh"]:
+		TranslationServer.set_locale(lang)
+		p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "manor", "cell": cell}})
+		await wait_process_frames(1)
+		var verb := Words.say(session.kernel.data, session.kernel.state, "ui.map.build")
+		assert_gt(p.card_slots.menu.item_count, 0)
+		for i in p.card_slots.menu.item_count:
+			assert_false(p.card_slots.menu.get_item_text(i).begins_with(verb), "%s: %s" % [lang, p.card_slots.menu.get_item_text(i)])
+	TranslationServer.set_locale(was)

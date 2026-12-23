@@ -383,7 +383,7 @@ static func clearance_blockers(repo: DataRepository, state: GameState) -> Dictio
 	var moving: Dictionary = {}
 	var maxr := 0
 	var rows: Dictionary = info["rows"]
-	var spread := _deployment_reach(repo, state)
+	var fighting := __battle_ids(state)
 	for k: Variant in keys:
 		var code := String(k)
 		var row: Array = rows.get(code, [])
@@ -406,10 +406,10 @@ static func clearance_blockers(repo: DataRepository, state: GameState) -> Dictio
 		var at: Vector2i = Vector2i(int(st["x_m"]), int(st["y_m"])) if st.has("x_m") \
 			else row[3]
 		var radius := int(row[1])
-		# Its deployed groups are the ground it holds; a retreating column is leaving
-		# that ground, and BattleGroups.motion still keeps its rows off every disc.
-		if spread.has(code) and not bool(st.get("battle_retreat", false)):
-			radius = maxi(radius, _group_reach(repo, spread[code], at, state, code))
+		# In a battle its block is the ground it holds; a retreating column is leaving that ground.
+		if fighting.has(code) and not bool(st.get("battle_retreat", false)):
+			@warning_ignore("integer_division")
+			radius = maxi(radius, BattleCells.cell_m(repo) / 2)
 		rad[code] = radius
 		maxr = maxi(maxr, radius)
 		pos[code] = at
@@ -420,38 +420,19 @@ static func clearance_blockers(repo: DataRepository, state: GameState) -> Dictio
 	for i in codes.size():
 		index[codes[i]] = i
 	return {"codes": codes, "pos": pos, "r": rad, "realm": realm, "side": side, "maxr": maxr, "hostile": {},
-		"moving": moving,
+		"moving": moving, "battle": fighting,
 		"xs": xs, "ys": ys, "rs": rs, "index": index,
 		"player": repo.resolve_realm("player_realm"), "raider": repo.resolve_realm("raider_realm"),
 		"diplomacy": repo.world_table("political", "diplomacy")}
 
 
-## The saved groups of every unit in a live battle, code -> rows.
-static func _deployment_reach(_repo: DataRepository, state: GameState) -> Dictionary:
+## The units in a live battle, code -> its id.
+static func __battle_ids(state: GameState) -> Dictionary:
 	var out: Dictionary = {}
 	for b: Dictionary in state.battles:
-		var groups: Dictionary = b.get("groups", {})
-		for code: Variant in groups:
-			out[String(code)] = groups[code]
+		for code: String in b["att"] + b["def"]:
+			out[code] = int(b["id"])
 	return out
-
-
-## The radius that covers a unit's groups round `anchor`: the farthest group's
-## distance rounded up to whole metres, plus half the group spacing.
-static func _group_reach(repo: DataRepository, rows: Array, anchor: Vector2i, state: GameState, code: String) -> int:
-	var far := 0
-	for g: Dictionary in rows:
-		var dx := int(g["x_m"]) - anchor.x
-		var dy := int(g["y_m"]) - anchor.y
-		var d2 := dx * dx + dy * dy
-		var d := int(sqrt(float(d2)))
-		while d * d < d2:
-			d += 1
-		while d > 0 and (d - 1) * (d - 1) >= d2:
-			d -= 1
-		far = maxi(far, d)
-	@warning_ignore("integer_division")
-	return far + int(BattleGroups.piece(repo, state, code).get("radius_m", 0))
 
 
 ## What never changes about a roster unit: [headcount, clearance radius, kingdom,
@@ -519,6 +500,8 @@ static func enemies(blockers: Dictionary, a: String, b: String) -> bool:
 ## each leg checked against the march grid) or {kind "wait", dist, blocker}
 ## (the metres up to where it must stand) when neither side of it is open.
 ## `seed_names` are the units an earlier pass of the day went round: kept in the clump.
+## A unit withdrawing from a battle is held by nobody of that battle: its foes cut it down
+## (BattleEngagement), they never pin it.
 static func clearance(repo: DataRepository, state: GameState, code: String, entry: Dictionary, here: Vector2i,
 		path: Array, walk: float, blockers: Dictionary, seed_names: Array = []) -> Dictionary:
 	var rs := int((blockers["r"] as Dictionary)[code])
@@ -536,12 +519,13 @@ static func clearance(repo: DataRepository, state: GameState, code: String, entr
 		prev = p
 		if acc > walk:
 			break
-	var near := _near_units(code, blockers, box_lo, box_hi, rs + int(blockers["maxr"]) + 8, rs)
+	var free_of := int((blockers["battle"] as Dictionary).get(code, -1)) if bool(entry.get("battle_retreat", false)) else -1
+	var near := _near_units(code, blockers, box_lo, box_hi, rs + int(blockers["maxr"]) + 8, rs, free_of)
 	var hit := MarchClearance.first_entry(here, path, near["centres"], near["ds"])
 	if hit.is_empty() or float(hit["dist"]) > walk:
 		return {"kind": "free", "path": path}
 	var margin := 3 * (rs + int(blockers["maxr"])) + 8
-	near = _near_units(code, blockers, box_lo, box_hi, margin, rs)
+	near = _near_units(code, blockers, box_lo, box_hi, margin, rs, free_of)
 	var names: Array = near["names"]
 	var centres: Array = near["centres"]
 	var ds: Array = near["ds"]
@@ -597,8 +581,9 @@ static func clearance(repo: DataRepository, state: GameState, code: String, entr
 
 
 ## The units standing in the box round a walk, widened by `margin`: {names,
-## centres, ds} with ds the pair clearance to a mover of radius `rs`.
-static func _near_units(code: String, blockers: Dictionary, lo: Vector2i, hi: Vector2i, margin: int, rs: int) -> Dictionary:
+## centres, ds} with ds the pair clearance to a mover of radius `rs`. Those of battle `free_of` are left out.
+static func _near_units(code: String, blockers: Dictionary, lo: Vector2i, hi: Vector2i, margin: int, rs: int,
+		free_of := -1) -> Dictionary:
 	var names: Array = []
 	var centres: Array = []
 	var ds: Array = []
@@ -616,7 +601,7 @@ static func _near_units(code: String, blockers: Dictionary, lo: Vector2i, hi: Ve
 		if qx < x0 or qx > x1 or qy < y0 or qy > y1:
 			continue
 		var o: String = all_codes[i]
-		if o == code:
+		if o == code or (free_of >= 0 and int((blockers["battle"] as Dictionary).get(o, -1)) == free_of):
 			continue
 		names.append(o)
 		centres.append(Vector2i(qx, qy))

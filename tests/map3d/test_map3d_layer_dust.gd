@@ -60,7 +60,7 @@ func before_each() -> void:
 	_weather = FakeWeather.new()
 	_dust.bind(_ctx, _ctx.cam, _ctx.game, _weather)
 	var ref_m := Map3DGeometry.distance_for_bar(repo, WORLD, repo.bal("map3d_zoom_start_scale"), 450.0)
-	_h = Map3DUnits.height_m(repo, repo.bal("map3d_fov_deg"), 450.0, ref_m)
+	_h = Map3DUnits.height_m(repo, repo.bal("map3d_fov_deg"), 450.0, ref_m) * repo.bal("map3d_piece_size")
 
 
 ## A piece of `n` figures abreast across its way (it walks east), standing about `at`.

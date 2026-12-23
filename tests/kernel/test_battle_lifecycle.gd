@@ -13,11 +13,6 @@ var repo: DataRepository
 
 func before_each() -> void:
 	repo = SuiteData.open_country(SuiteData.repo())
-	# Exact tiers use one front disc: 450 + 450 m radii + 100 m edge = 1000 m contact.
-	repo.balance["battle_group_size"] = 10000
-	for row: Dictionary in repo.unit_footprints.values():
-		row.radius_m = 450
-		row.pitch_m = 1800
 	# Lifecycle fixtures isolate tier/retreat arithmetic; deployment factors have their own hand tests.
 	for formation: Dictionary in repo.battle_formations.values():
 		for key: String in ["attack_permille", "defence_permille", "flank_permille", "missile_permille"]:
@@ -156,8 +151,8 @@ func test_field_contact_starts_one_battle() -> void:
 	assert_eq(int(b["start_day"]), s.absolute_day())
 	assert_eq(int(b["rounds"]), 1, "the first round is fought the day they meet")
 	assert_eq(String(b["town"]), "", "in the open")
-	assert_eq(Vector2i(int(b["place_x_m"]), int(b["place_y_m"])), at + Vector2i(1000, 0),
-		"fought where the defender stands")
+	assert_eq(Vector2i(int(b["place_x_m"]), int(b["place_y_m"])), at + Vector2i(500, 0),
+		"fought on the ground between the two")
 	assert_gt(int(b["id"]), 0)
 	assert_ne(ArmyRoute.order_of(repo, s, p), ArmySystem.ORDER_MARCH, "the column halts to fight")
 	assert_ne(String(s.foes[f]["order"]), ArmySystem.ORDER_MARCH)
@@ -389,7 +384,7 @@ func test_battle_keeps_its_id_beyond_five_rounds_and_rout_until_separation() -> 
 	assert_eq(int(s2.regiments[p].get("disengaging", 0)), 1)
 	assert_eq(String(s2.foes[f]["order"]), ArmySystem.ORDER_GARRISON, "the winner holds the field")
 	var reach := int(repo.bal("battle_contact_km")) * 1000
-	assert_true(BattleGroups.translate(repo, s2, battle, p, Vector2i(-3 * reach, 0)))
+	Play.shift(s2, p, Vector2i(-3 * reach, 0))
 	_next_day(s2)
 	var separated := BattleSystem.settle_day(repo, s2)
 	assert_eq(s2.battles.size(), 0, "actual separation ends the routed battle")
@@ -417,7 +412,7 @@ func test_both_hold_preserves_round_zero_and_rng() -> void:
 		_next_day(s)
 
 
-func test_evade_stance_starts_route_but_stays_exposed_in_contact() -> void:
+func test_evade_stance_starts_its_route_on_contact_and_leaves_once_apart() -> void:
 	var s := _campaign(7)
 	_one_tier(50, 50, 600, 0, 0)
 	assert_true(bool(repo.battle_stances["evade"]["retreats_on_contact"]), "the table says evade leaves at once")
@@ -429,16 +424,19 @@ func test_evade_stance_starts_route_but_stays_exposed_in_contact() -> void:
 	_place(s, q, _spot(s) + Vector2i(0, 1000))
 	_foe(s, f, _spot(s) + Vector2i(1000, 0))
 	s.regiments[p]["stance"] = "evade"
+	var morale := int(s.regiments[p]["morale"])
 	var events := BattleSystem.settle_day(repo, s)
-	assert_gt(People.count(s, p, "wounded"), 0, "it fought the first day's round")
+	assert_eq(People.count(s, p, "wounded"), 0, "nobody chases one unit of a side that stands")
+	assert_eq(int(s.regiments[p]["morale"]), morale - int(repo.bal("battle_retreat_morale_loss")), "the retreat costs it heart")
 	assert_true(_in_battle(s, p), "the route has not yet carried it clear")
 	assert_true(_in_battle(s, q), "its steady neighbour stays")
 	assert_eq(ArmyRoute.order_of(repo, s, p), ArmySystem.ORDER_MARCH)
 	assert_true(bool(s.regiments[p].get("battle_retreat", false)))
-	assert_eq((_kinds(events, "round")[0]["left"] as Array).size(), 0)
+	assert_eq(_kinds(events, "withdrawal").size(), 0, "it has not left yet")
 	_next_day(s)
-	BattleSystem.settle_day(repo, s)
-	assert_true(_in_battle(s, p), "no movement: still exposed the next day")
+	var next := BattleSystem.settle_day(repo, s)
+	assert_true(_in_battle(s, p), "no movement: still in it the next day")
+	assert_eq(_kinds(next, "round")[0]["def"], [q], "its neighbour has come up and fights alone")
 	assert_false(s.regiments[p].has("disengaged_until"))
 
 
@@ -568,7 +566,7 @@ func test_march_away_mid_battle_removes_unit() -> void:
 	assert_eq(left.size(), 0, "still within contact range")
 	# Place it at its route endpoint to isolate the physical exit condition.
 	_next_day(s)
-	assert_true(BattleGroups.translate(repo, s, s.battles[0], mine[0], Vector2i(_spot(s).x - 30_000 - int(s.regiments[mine[0]]["x_m"]), 0)))
+	Play.shift(s, mine[0], Vector2i(_spot(s).x - 30_000 - int(s.regiments[mine[0]]["x_m"]), 0))
 	BattleSystem.settle_day(repo, s)
 	assert_false(_in_battle(s, mine[0]), "physical separation completes withdrawal")
 
@@ -582,7 +580,7 @@ func test_battle_with_one_side_emptied_ends() -> void:
 	_foe(s, f, _spot(s) + Vector2i(1000, 0))
 	BattleSystem.settle_day(repo, s)
 	ArmyRoute.set_march(repo, s, p, ArmyRoute.metres_to_pack(repo, _spot(s) - Vector2i(30_000, 0)))
-	assert_true(BattleGroups.translate(repo, s, s.battles[0], p, Vector2i(_spot(s).x - 30_000 - int(s.regiments[p]["x_m"]), 0)))
+	Play.shift(s, p, Vector2i(_spot(s).x - 30_000 - int(s.regiments[p]["x_m"]), 0))
 	_next_day(s)
 	var events := BattleSystem.settle_day(repo, s)
 	assert_eq(s.battles.size(), 0, "no battle is left with one side")
@@ -635,14 +633,13 @@ func test_battle_state_is_deterministic() -> void:
 	assert_eq(s.foe_next_id, twin.foe_next_id)
 
 
-func test_each_engaged_round_draws_once_and_same_day_retry_is_inert() -> void:
+func test_each_fight_draws_once_and_same_day_retry_is_inert() -> void:
 	var s := _campaign(7)
 	_one_tier(0, 0, 600, 0, 0)
 	_melee(s)
 	var expected := Rng.from_dict(s.rng.to_dict())
-	var draw := expected.randi_range(0, 999)
 	var events := BattleSystem.settle_day(repo, s)
-	assert_eq(_kinds(events, "round")[0]["roll"], draw)
+	_assert_drawn(events, expected)
 	assert_eq(s.rng.to_dict(), expected.to_dict())
 	var saved := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	var before := SaveLoad.state_hash(s)
@@ -652,11 +649,20 @@ func test_each_engaged_round_draws_once_and_same_day_retry_is_inert() -> void:
 	assert_eq(saved.rng.to_dict(), expected.to_dict())
 	_next_day(s)
 	_next_day(saved)
-	draw = expected.randi_range(0, 999)
 	var next_events := BattleSystem.settle_day(repo, s)
-	assert_eq(_kinds(next_events, "round")[0]["roll"], draw)
+	_assert_drawn(next_events, expected)
 	assert_eq(next_events, BattleSystem.settle_day(repo, saved))
 	assert_eq(s.rng.to_dict(), expected.to_dict())
+
+
+## The day's one round took one draw for each of its fights, in their order; `expected` moves along.
+func _assert_drawn(events: Array, expected: Rng) -> void:
+	var rounds := _kinds(events, "round")
+	assert_eq(rounds.size(), 1)
+	assert_gt((rounds[0]["pairs"] as Array).size(), 0)
+	for pair: Dictionary in rounds[0]["pairs"]:
+		assert_eq(pair["roll"], expected.randi_range(0, 999))
+	assert_eq(rounds[0]["roll"], rounds[0]["pairs"][0]["roll"])
 
 
 func _no_floats(v: Variant, where: String) -> void:

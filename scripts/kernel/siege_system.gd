@@ -447,7 +447,7 @@ static func _crown_sieges(repo: DataRepository, state: GameState, battle_events:
 ## crown (DefeatSystem.on_town_lost: treasury, contentment, the council, the
 ## beat; once per loss). Returns the siege_fallen event; `events` gets the
 ## host_mode events, then the defeat's (defeat_town_lost).
-static func capture(repo: DataRepository, state: GameState, host_code: String, events: Array = []) -> Dictionary:
+static func capture(repo: DataRepository, state: GameState, host_code: String, events: Array = [], stormed := false) -> Dictionary:
 	if not state.ai_hosts.has(host_code):
 		return {}
 	var mind: Dictionary = state.ai_hosts[host_code]
@@ -455,7 +455,7 @@ static func capture(repo: DataRepository, state: GameState, host_code: String, e
 	if not active(repo, state, host_code) or String(mind.get("target_kind", "")) != EnemyAi.KIND_TOWN \
 			or not EnemyTargets.target_held(repo, state, EnemyAi.KIND_TOWN, town):
 		return {}
-	if garrison_fit(repo, state, town) == 0 and not _at_gate(repo, state, town, besiegers(repo, state, town)):
+	if garrison_fit(repo, state, town) == 0 and not stormed and not _at_gate(repo, state, town, besiegers(repo, state, town)):
 		return {}
 	return _take(repo, state, town, kingdom_of(repo, state, host_code), repo.resolve_realm("player_realm"),
 		host_label(repo, host_code), host_code, besiegers(repo, state, town), [], events)
@@ -761,9 +761,10 @@ static func _siege_day(repo: DataRepository, state: GameState, lead: String, id:
 	rec["progress"] = progress
 	if garrison_fit(repo, state, town) == 0:
 		# An established siege remains an occupation order when its defenders
-		# depart. A camp in the outer ring has not yet occupied the town.
-		if _at_gate(repo, state, town, hosts, units):
-			_fall(repo, state, lead, id, hosts, events)
+		# depart. A camp in the outer ring has not yet occupied the town; those who
+		# won today's storm have.
+		if bool(a["breach"]) or _at_gate(repo, state, town, hosts, units):
+			_fall(repo, state, lead, id, hosts, events, false, bool(a["breach"]))
 			return
 		rec["assault"] = 0
 		for x: String in hosts:
@@ -813,9 +814,10 @@ static func _siege_day(repo: DataRepository, state: GameState, lead: String, id:
 ## The town falls to the record's besiegers (an AI record's leading host
 ## `lead`, or the crown's record `id`). `yielded`: its garrison yielded to
 ## hunger and is the besiegers' captives (SiegeBlockade.hand_over), so no
-## column needs to stand at the gate; the fall's event carries yielded 1.
+## column needs to stand at the gate; the fall's event carries yielded 1. `stormed`: they won its
+## storm today, which put them inside.
 static func _fall(repo: DataRepository, state: GameState, lead: String, id: String, hosts: Array, events: Array,
-		yielded := false) -> void:
+		yielded := false, stormed := false) -> void:
 	var ev: Dictionary
 	if lead == "":
 		var rec: Dictionary = state.sieges[id]
@@ -827,7 +829,7 @@ static func _fall(repo: DataRepository, state: GameState, lead: String, id: Stri
 			host_label(repo, lead), lead, besiegers(repo, state, town), [], events)
 	else:
 		# the capture reads its host in SIEGE: every host before the town still is
-		ev = capture(repo, state, lead, events)
+		ev = capture(repo, state, lead, events, stormed)
 	if yielded and not ev.is_empty():
 		ev["yielded"] = 1
 	if not ev.is_empty():

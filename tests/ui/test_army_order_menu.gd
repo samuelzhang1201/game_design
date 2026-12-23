@@ -728,3 +728,33 @@ func test_a_march_no_unit_could_make_is_not_offered() -> void:
 	assert_true(confirm.disabled)
 	assert_eq(confirm.tooltip_text, Words.text(session.kernel.data, session.kernel.state,
 		Msg.make("order.refused.fleet_inland", {"regiment": fleet})))
+
+
+## On the campaign map the confirm keeps off the open left column: with the route over the middle of
+## the map it goes to the free side.
+func test_the_confirm_keeps_off_the_open_column() -> void:
+	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
+	add_child_autofree(r)
+	await wait_process_frames(2)
+	r._switch_to(GameShell.State.COURT)
+	var court := r.current_screen as CourtScreen
+	court.enter_court(null)
+	court.set_military_view(true)
+	await wait_seconds(1.0)   # the column slides in
+	var orders := court.find_child("ArmyOrders", true, false) as ArmyOrderMenu
+	var column := court.left_column().get_global_rect()
+	assert_gte(column.position.x, 0.0, "the column is out")
+	var map := court.map_panel().get_global_rect()
+	var p := orders.confirm_panel()
+	p.show()
+	var box := p.get_combined_minimum_size()
+	var from := map.position.x + box.x + 60.0
+	var route := Rect2(from, map.position.y, map.end.x - box.x - 60.0 - from, map.size.y)
+	var blocked: Array[Rect2] = []
+	if orders.blocked_rects.is_valid():
+		blocked.assign(orders.blocked_rects.call())
+	p.place_near(route.get_center(), route, map, blocked)
+	var at := Rect2(p.global_position, box)
+	assert_gt(route.size.x, 0.0, "both sides of the route have room")
+	assert_false(at.intersects(column), "%s over the column %s" % [at, column])
+	assert_false(at.intersects(route), "%s over the route %s" % [at, route])

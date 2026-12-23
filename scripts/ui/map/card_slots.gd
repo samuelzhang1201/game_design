@@ -138,7 +138,9 @@ func add_menu(builds: Array, into: Container) -> void:
 	for i in builds.size():
 		var a: Dictionary = builds[i]
 		var code := String((a["params"] as Dictionary)["building"])
-		var text := String(a["label"]).trim_prefix("BUILD ")
+		var line: Dictionary = host.session.kernel.data.manor_buildings[code]
+		var text := Words.say(host.session.kernel.data, host.session.kernel.state, "ui.map.build_entry",
+			{"building_upper": code, "civil": int(float(line.get("civil_cost", 0))), "days": int(float(line.get("build_days", 0)))})
 		var tex := ResourceIcon.texture_of("bld_" + code)
 		if tex != null:
 			menu.add_icon_item(tex, text, i)
@@ -158,6 +160,7 @@ func add_menu(builds: Array, into: Container) -> void:
 	go.text = UiPalette.command_label(go.text)
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var sync := func(index: int) -> void:
+		menu.tooltip_text = menu.get_item_text(index) if index >= 0 else ""   # whole, where the column cuts it
 		var chosen: Dictionary = menu.get_item_metadata(index) if index >= 0 else {}
 		var err := Words.text(host.session.kernel.data, host.session.kernel.state, chosen.get("error", "")) if not chosen.is_empty() else Words.say(host.session.kernel.data, host.session.kernel.state, "ui.map.nothing_to_build")
 		go.disabled = chosen.is_empty() or err != ""

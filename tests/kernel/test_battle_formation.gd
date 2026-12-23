@@ -3,15 +3,7 @@ const SuiteData := preload("res://tests/suite_data.gd")
 ## Formations are retired in ordinary play — no order is
 ## accepted, no saved deployment adds a combat factor, old records still load.
 
-func test_groups_are_seeded_in_two_ranks_none_on_another() -> void:
-	for figures: int in [1, 2, 9, 10]:
-		var seen := {}
-		for slot: Vector2 in BattleFormation.slots(figures):
-			seen[slot] = true
-			assert_has([0.0, 1.0], slot.y)
-		assert_eq(seen.size(), figures)
-
-func test_distant_opposite_columns_do_not_flank_without_group_contact() -> void:
+func test_foes_far_off_on_either_side_do_not_flank() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.summoned(repo, SuiteData.campaign(repo, 97))
 	var ours := state.regiments.keys()
@@ -25,9 +17,9 @@ func test_distant_opposite_columns_do_not_flank_without_group_contact() -> void:
 	state.foes[foes[0]]["y_m"] = 0
 	state.foes[foes[1]]["x_m"] = 2000
 	state.foes[foes[1]]["y_m"] = 0
-	var battle := {"att": [code], "def": [foes[0], foes[1]], "place_x_m": 0, "place_y_m": 0}
-	BattleGroups.refresh(repo, state, battle)
-	assert_false(BattleFormation.context(repo, state, battle, "att")["flanked"], "opposite distant columns have no actual group contact")
+	var battle := {"att": [code], "def": [foes[0], foes[1]], "place_x_m": 0, "place_y_m": 0, "town": "", "actions": {}}
+	BattleDeployment.lay_out(repo, state, battle)
+	assert_false(BattleFormation.context(repo, state, battle, "att")["flanked"], "nobody has closed yet")
 
 func _unit_fixture() -> Dictionary:
 	var repo := SuiteData.repo()

@@ -6,10 +6,6 @@ const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 
 func _fixture(merge := true) -> Dictionary:
 	var repo := SuiteData.open_country(SuiteData.repo())
-	# Four 40-person discs at square corners: diameter 40; diagonal 114 <= reach 140.
-	for row: Dictionary in repo.unit_footprints.values():
-		row.radius_m = 20
-		row.pitch_m = 80
 	var state := SuiteData.campaign(repo, 9447)
 	state.town_seat.clear()
 	var mine := state.regiments.keys()
@@ -26,7 +22,7 @@ func _fixture(merge := true) -> Dictionary:
 		var e: Dictionary = state.foes.get(code, state.regiments.get(code, {}))
 		e["x_m"] = at[code].x
 		e["y_m"] = at[code].y
-		# Isolate agreement/power-share arithmetic from ranged firing eligibility.
+		# Isolate agreement/power-share arithmetic from ranged fire.
 		for arm: String in repo.world_table("military", "unit_types"):
 			state.army_roster[code][arm] = "0"
 		state.army_roster[code]["infantry"] = "40"
@@ -44,7 +40,7 @@ func _fixture(merge := true) -> Dictionary:
 		BattleFormation.ensure(b)
 		BattleReport.enroll(state, b, String(b["att"][0]), "att")
 		BattleReport.enroll(state, b, String(b["def"][0]), "def")
-		BattleGroups.refresh(repo, state, b)
+		BattleDeployment.lay_out(repo, state, b)
 	if merge:
 		BattleMerge.day(repo, state)
 	return {"repo": repo, "state": state, "p1": p1, "p2": p2, "p3": p3, "f1": f1, "f2": f2}
@@ -78,7 +74,7 @@ func test_protection_survives_the_other_battle_being_the_survivor() -> void:
 
 func test_freeze_records_parties_and_join_appends() -> void:
 	var f := _fixture(false)
-	var b := {"id": 3, "att": [f.f1], "def": [f.p1]}
+	var b := {"id": 3, "att": [f.f1], "def": [f.p1], "place_x_m": 0, "place_y_m": 0, "town": ""}
 	f.state.battles = [b]
 	BattleRules.freeze(f.repo, f.state, b)
 	assert_eq(b.parley.parties, {"att": [f.f1], "def": [f.p1]})
@@ -113,50 +109,66 @@ func _withdrawal_fixture(survivor: int) -> Dictionary:
 		Units.record(f.state, code)["battle_retreat"] = true
 	return f
 
-func _loss(f: Dictionary, unit: String) -> int:
+## `side_unit`'s side runs and the other gives chase, free to by law.
+func _chased(f: Dictionary, side_unit: String) -> void:
 	var b: Dictionary = f.state.battles[0]
-	return int(BattleSystem.combat_context(f.repo, f.state, b, BattleRules.side_of(b, unit), unit).loss_permille)
+	var runs := BattleRules.side_of(b, side_unit)
+	var chases := "def" if runs == "att" else "att"
+	b.actions[chases] = {"kind": "attack"}
+	for code: String in b[chases]:
+		Units.record(f.state, code).erase("battle_retreat")
+		f.state.law_in_force["unit:" + code] = {"battle_tactics": {"value": "unrestricted", "decree_id": 100}}
+	for code: String in b[runs]:
+		Units.record(f.state, code)["battle_retreat"] = true
 
-func test_merged_withdrawal_removes_only_the_bound_opponents_share() -> void:
+
+## Those who strike `unit` as it leaves, sorted.
+func _strikers(f: Dictionary, unit: String) -> Array:
+	var out: Array = []
+	for pair: Dictionary in BattleEngagement.pairs(f.repo, f.state, f.state.battles[0]):
+		assert_eq(pair["kind"], "pursuit")
+		for side: String in BattleSystem.SIDES:
+			if pair[side] == unit:
+				out.append_array(BattlePairs.fighters(pair, "def" if side == "att" else "att"))
+	out.sort()
+	return out
+
+
+func test_merged_withdrawal_bars_only_the_bound_pursuer() -> void:
 	for survivor: int in [1, 2]:
 		var f := _withdrawal_fixture(survivor)
-		var b: Dictionary = f.state.battles[0]
-		var power1 := BattleRounds.side_power(f.repo, f.state, [f.f1], Callable(), false, b[BattleRules.side_of(b, f.p1)])
-		var power2 := BattleRounds.side_power(f.repo, f.state, [f.f2], Callable(), false, b[BattleRules.side_of(b, f.p1)])
-		assert_gt(power1, 0)
-		assert_eq(power1, power2, "equal incoming power gives equal shares")
-		# Withdrawal 600 * unbound half = 300; the unrelated ally keeps all 600.
-		assert_eq(_loss(f, f.p1), 300, "the original agreement suppresses only f1's share")
-		assert_eq(_loss(f, f.p2), 600, "p2 never signed")
+		_chased(f, f.p1)
+		assert_eq(_strikers(f, f.p1), [], "f2 has a nearer foe")
+		assert_eq(_strikers(f, f.p2), [f.f1, f.f2], "p2 never signed")
+		f.state.regiments[f.p2]["x_m"] = 40000
+		assert_eq(_strikers(f, f.p1), [f.f2], "the original agreement bars only f1")
 		var twin := f.duplicate()
 		twin.state = preload("res://tests/fixtures/battle_scenario.gd").roundtrip(f.state)
-		assert_eq(_loss(twin, f.p1), 300, "source parties survive JSON")
-		assert_eq(_loss(twin, f.p2), 600)
+		assert_eq(_strikers(twin, f.p1), [f.f2], "source parties survive JSON")
 		f.state.day += 1
-		assert_eq(_loss(f, f.p1), 600, "expiry restores the full incoming share")
+		assert_eq(_strikers(f, f.p1), [f.f1, f.f2], "expiry lets both follow")
 
 func test_absorbed_withdrawal_protects_both_original_parties_without_spreading() -> void:
 	for survivor: int in [1, 2]:
 		var f := _withdrawal_fixture(survivor)
 		var b: Dictionary = f.state.battles[0]
-		# Remove new opponents from contact, retaining the unrelated withdrawing ally.
+		# Without the unrelated opponent, the unrelated ally still withdraws beside p1.
 		b[BattleRules.side_of(b, f.f2)].erase(f.f2)
-		assert_eq(_loss(f, f.p1), 0, "only the original bound opponent remains")
-		assert_eq(_loss(f, f.p2), 600, "same-side ally cannot inherit protection")
+		_chased(f, f.p1)
+		assert_eq(_strikers(f, f.p1), [], "only the original bound opponent remains")
+		assert_eq(_strikers(f, f.p2), [f.f1], "same-side ally cannot inherit protection")
 		b[BattleRules.side_of(b, f.p2)].erase(f.p2)
-		assert_eq(_loss(f, f.f1), 0, "the agreement protects its other original party too")
+		_chased(f, f.f1)
+		assert_eq(_strikers(f, f.f1), [], "the agreement protects its other original party too")
 
-func test_scoped_withdrawal_rates_freeze_and_replay_without_another_rng_draw() -> void:
+func test_scoped_withdrawal_losses_freeze_and_replay_without_another_rng_draw() -> void:
 	var f := _withdrawal_fixture(2)
 	var b: Dictionary = f.state.battles[0]
 	for code: String in b.att + b.def:
 		var e := Units.record(f.state, code)
 		e.morale = 100
 		e.supplies = 100000
-	for code: String in [f.f1, f.f2]:
-		f.state.foes[code].erase("battle_retreat")
-		f.state.law_in_force["unit:" + code] = {"battle_tactics": {"value": "unrestricted", "decree_id": 100}}
-	b.actions[BattleRules.side_of(b, f.f1)] = {"kind": "attack"}
+	_chased(f, f.p1)
 	f.repo.battle_outcomes.clear()
 	f.repo.battle_outcomes.append({"tier": "fixture", "eff_min": 0, "eff_max": 1000,
 		"attacker_loss_permille": 100, "defender_loss_permille": 100,
@@ -166,9 +178,8 @@ func test_scoped_withdrawal_rates_freeze_and_replay_without_another_rng_draw() -
 	f.state.military_cohorts[cohort].source_population_field = "invalid"
 	var events: Array = []
 	assert_true(BattleSystem.fight(f.repo, f.state, b, events).has("error"))
-	# Pursuit 1500 * unbound half = 750; base 100 *750/1000 =75.
-	assert_eq(int(b.pending_round.tier.unit_loss_permille[f.p1]), 75)
-	assert_eq(int(b.pending_round.tier.unit_loss_permille[f.p2]), 150)
+	assert_false(b.pending_round.tier.unit_loss_permille.has(f.p1), "nobody may follow p1 but f2, who has a nearer foe")
+	assert_eq(int(b.pending_round.tier.unit_loss_permille[f.p2]), 150, "base 100 * pursuit 1500 / 1000")
 	var pending: Dictionary = b.pending_round.duplicate(true)
 	var rng: Dictionary = f.state.rng.to_dict()
 	assert_true(BattleSystem.fight(f.repo, f.state, b, events).has("error"))
@@ -179,28 +190,12 @@ func test_scoped_withdrawal_rates_freeze_and_replay_without_another_rng_draw() -
 	twin.military_cohorts[cohort].source_population_field = origin
 	assert_false(BattleSystem.fight(f.repo, f.state, b, events).has("error"))
 	assert_false(BattleSystem.fight(f.repo, twin, twin.battles[0], events).has("error"))
-	assert_eq(MilitaryRoster.fit(f.state, f.p1), 37, "40 - floor(40 *75/1000)")
+	assert_eq(MilitaryRoster.fit(f.state, f.p1), 40)
 	assert_eq(MilitaryRoster.fit(f.state, f.p2), 34, "40 - floor(40 *150/1000)")
 	assert_eq(SaveLoad.state_hash(twin), SaveLoad.state_hash(f.state))
 	var after := SaveLoad.state_hash(f.state)
 	BattleSystem.fight(f.repo, f.state, b, events)
 	assert_eq(SaveLoad.state_hash(f.state), after, "same-day replay is inert")
-
-func test_withdrawal_protection_uses_power_shares_and_zero_power_is_defined() -> void:
-	var f := _withdrawal_fixture(2)
-	var b: Dictionary = f.state.battles[0]
-	Personnel.replace(f.repo, f.state, f.f1, 80)
-	var own: Array = b[BattleRules.side_of(b, f.p1)]
-	assert_eq(BattleRounds.side_power(f.repo, f.state, [f.f1], Callable(), false, own), 80)
-	assert_eq(BattleRounds.side_power(f.repo, f.state, [f.f2], Callable(), false, own), 40)
-	assert_eq(_loss(f, f.p1), 200, "600 *40/(80 +40) =200")
-	assert_eq(_loss(f, f.p2), 600)
-	Personnel.replace(f.repo, f.state, f.f1, 0)
-	Personnel.replace(f.repo, f.state, f.f2, 0)
-	assert_eq(_loss(f, f.p1), 600, "no power denominator keeps the ordinary withdrawal context")
-	b[BattleRules.side_of(b, f.f2)].erase(f.f2)
-	assert_eq(_loss(f, f.p1), 0, "an entirely bound opposing side remains protected even at zero power")
-
 
 func _surrender_fixture(survivor: int) -> Dictionary:
 	var f := _fixture(false)
