@@ -78,6 +78,21 @@ func reword() -> void:
 		_quiet.text = Words.say(session.kernel.data, session.kernel.state, "ui.ticker.quiet")
 
 
+## The headline with each regiment by its name, the messages inside it too. A town's militia
+## goes off the roster when its siege ends, and a code with no row is worded as it stands.
+func __named(said: Dictionary) -> Dictionary:
+	var out := said.duplicate(true)
+	var params: Dictionary = out["params"]
+	for name: String in params:
+		if name == "regiment":
+			params[name] = String(Units.row(session.kernel.data, String(params[name]), session.kernel.state).get("label", params[name]))
+		elif Msg.is_message(params[name]):
+			params[name] = __named(params[name])
+		elif params[name] is Array:
+			params[name] = (params[name] as Array).map(func(v: Variant) -> Variant: return __named(v) if Msg.is_message(v) else v)
+	return out
+
+
 ## A headline's text and date in the current language, from their messages.
 func __word_entry(entry: Dictionary) -> void:
 	entry["text"] = Words.text(session.kernel.data, session.kernel.state, entry["said"])
@@ -134,7 +149,7 @@ func place_on_table(band: Rect2) -> void:
 func add_item(said: Dictionary) -> void:
 	if Msg.is_ok(said):
 		return
-	var entry := {"said": said, "on": Msg.ok()}
+	var entry := {"said": __named(said), "on": Msg.ok()}
 	if session.kernel.state != null:
 		entry["on"] = Calendar.date_of_day(NewsDate.day(session.kernel.state, session.news_day))
 	__word_entry(entry)

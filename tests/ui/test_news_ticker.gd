@@ -202,3 +202,28 @@ func test_headlines_follow_a_change_of_language() -> void:
 	assert_string_contains(crawl, "As the model wrote it.")
 	assert_eq(at, 40.0, "the line does not jump")
 	assert_has(log_lines, "%s — %s" % [today, chinese])
+
+
+## A town's militia goes off the roster when its siege ends: a headline about it still
+## says its name after a change of language, not its code.
+func test_a_headline_keeps_the_name_of_a_regiment_since_disbanded() -> void:
+	session.run(&"start_campaign", [42])
+	var r := _root()
+	await wait_process_frames(2)
+	r._switch_to(GameShell.State.COURT)
+	r.current_screen.enter_court(null)
+	await wait_process_frames(1)
+	TranslationServer.set_locale("en")
+	session.fixture(func(s: GameState) -> void:
+		var row: Dictionary = (s.army_roster.values()[0] as Dictionary).duplicate(true)
+		row.merge({"regiment_code": "militia_test", "label": "Castleton militia"}, true)
+		s.army_roster["militia_test"] = row)
+	var waits := Msg.make("ui.map.army.awaits_orders", {"regiment": "militia_test"})
+	session.publish_news(Msg.make("ui.map.army.refused_one", {"regiment": "militia_test", "why": waits}))
+	session.fixture(func(s: GameState) -> void: s.army_roster.erase("militia_test"))
+	TranslationServer.set_locale("zh")
+	await wait_process_frames(2)
+	var crawl := r.news_ticker().crawl_label().text
+	TranslationServer.set_locale("en")
+	assert_eq(crawl.count("Castleton militia"), 2, "in the line and in the reason inside it: " + crawl)
+	assert_false(crawl.contains("militia_test"), crawl)
