@@ -22530,10 +22530,10 @@
    "art_id": "K-29",
    "character_id": "char_player_edric_o_kala",
    "review_status": "approved_and_installed",
-   "note": "Redrawn 2026-12-23: Samuel ruled the O-kala family white, so the appearance line's brown complexion became a fair weathered one; Qwen-Image-2512 full (50 steps, CFG 4, no LoRA), two seeds, the closer match to the appearance line picked; full alpha and chip reviewed; then a Qwen-Image-Edit-2511 pass (seed 20261226) from seed 20261224 made him 28 and clean-shaven as the line says",
-   "source": "assets/imagegen/out/cast/K-29_ser-edric-o-kala_c-figure_commanders_fp2_qwenedit_deskfull_s20261226.png",
-   "seed": "20261226",
-   "graph": "Qwen-Image-2512 full, style STYLE_CORE_commanders_fp2.txt, canvas C-FIGURE; Qwen-Image-Edit-2511 full age edit",
+   "note": "Redrawn 2026-12-23: Samuel ruled the O-kala family white, so the appearance line's brown complexion became a fair weathered one; Qwen-Image-2512 full (50 steps, CFG 4, no LoRA), two seeds, the closer match to the appearance line picked; full alpha and chip reviewed; then a Qwen-Image-Edit-2511 pass (seed 20261226) from seed 20261224 made him 28 and clean-shaven as the line says; a second Qwen-Image-Edit-2511 pass (seed 20261228) on that picture gave him a cold, unsmiling expression to fit his scheming, ruthless traits",
+   "source": "assets/imagegen/out/cast/K-29_ser-edric-o-kala_c-figure_commanders_fp2_qwenedit_deskfull_s20261228.png",
+   "seed": "20261228",
+   "graph": "Qwen-Image-2512 full, style STYLE_CORE_commanders_fp2.txt, canvas C-FIGURE; Qwen-Image-Edit-2511 full age edit, then expression edit",
    "tier": "full",
    "installed_path": "assets/2D/portraits/cast/full/char_player_edric_o_kala.png"
   },
@@ -22541,10 +22541,10 @@
    "art_id": "K-29",
    "character_id": "char_player_edric_o_kala",
    "review_status": "approved_and_installed",
-   "note": "Redrawn 2026-12-23: Samuel ruled the O-kala family white, so the appearance line's brown complexion became a fair weathered one; Qwen-Image-2512 full (50 steps, CFG 4, no LoRA), two seeds, the closer match to the appearance line picked; full alpha and chip reviewed; then a Qwen-Image-Edit-2511 pass (seed 20261226) from seed 20261224 made him 28 and clean-shaven as the line says",
-   "source": "assets/imagegen/out/cast/K-29_ser-edric-o-kala_c-figure_commanders_fp2_qwenedit_deskfull_s20261226.png",
-   "seed": "20261226",
-   "graph": "Qwen-Image-2512 full, style STYLE_CORE_commanders_fp2.txt, canvas C-FIGURE; Qwen-Image-Edit-2511 full age edit",
+   "note": "Redrawn 2026-12-23: Samuel ruled the O-kala family white, so the appearance line's brown complexion became a fair weathered one; Qwen-Image-2512 full (50 steps, CFG 4, no LoRA), two seeds, the closer match to the appearance line picked; full alpha and chip reviewed; then a Qwen-Image-Edit-2511 pass (seed 20261226) from seed 20261224 made him 28 and clean-shaven as the line says; a second Qwen-Image-Edit-2511 pass (seed 20261228) on that picture gave him a cold, unsmiling expression to fit his scheming, ruthless traits",
+   "source": "assets/imagegen/out/cast/K-29_ser-edric-o-kala_c-figure_commanders_fp2_qwenedit_deskfull_s20261228.png",
+   "seed": "20261228",
+   "graph": "Qwen-Image-2512 full, style STYLE_CORE_commanders_fp2.txt, canvas C-FIGURE; Qwen-Image-Edit-2511 full age edit, then expression edit",
    "tier": "chip",
    "crop": [
     259,
@@ -22552,7 +22552,7 @@
     337,
     337
    ],
-   "source_full": "assets/imagegen/out/cast/K-29_ser-edric-o-kala_c-figure_commanders_fp2_qwenedit_deskfull_s20261226.png",
+   "source_full": "assets/imagegen/out/cast/K-29_ser-edric-o-kala_c-figure_commanders_fp2_qwenedit_deskfull_s20261228.png",
    "alpha_source": "assets/2D/portraits/cast/full/char_player_edric_o_kala.png",
    "source_size": [
     832,

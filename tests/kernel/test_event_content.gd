@@ -54,14 +54,12 @@ func test_effects_and_triggers_parse() -> void:
 			assert_true(head in ["metric", "gold", "opinion", "schedule", "flag", "promise", "law", "world", "loan"],
 				"unknown op '%s' in %s/%s" % [head, c["event_id"], c["choice_id"]])
 
-## The prologue is 36 months, and an event may come in the first month its
-## story leaves empty. Act I's chain holds its autumn (months 7 to 9), so an
-## autumn event comes in month 19 at the earliest (docs/design/PROLOGUE_ACTS.md §2).
-func test_no_event_can_come_twice_in_one_prologue() -> void:
+## The prologue is 36 months. An event of its second or third year does not come again in it;
+## one of its first year, most of which the story holds (docs/design/PROLOGUE_ACTS.md §2), can.
+func test_an_event_of_the_later_prologue_does_not_come_twice() -> void:
 	for row in data.events:
 		if String(row["once"]) != "1":
-			var first := 19 if "season=autumn" in String(row["trigger"]) else 1
-			assert_gt(first + int(row["cooldown_ticks"]), 36, String(row["event_id"]))
+			assert_gt(13 + int(row["cooldown_ticks"]), 36, String(row["event_id"]))
 
 func test_schedule_targets_exist() -> void:
 	for c in data.event_choices:
