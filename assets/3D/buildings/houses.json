@@ -274,7 +274,7 @@
  },
  "pier_cliff": {
   "footing_m": 9.533,
-  "footprint_m": 140.2,
+  "footprint_m": 140.07,
   "height_m": 62.36,
   "source": "tools/map3d/piers",
   "tris": 11701

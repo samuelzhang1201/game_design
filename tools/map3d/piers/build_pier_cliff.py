@@ -162,7 +162,7 @@ def built(at_):
     quay(yard)
     arm(yard)
     stair(yard)
-    cp.cliff(yard, FOOTLINE, HEADLINE, FOOT, TOP, of(71, 50, 26, 8), of(9, 7, 5, 1), rib=4.2, seed=5, steep=0.62)
+    cp.cliff(yard, FOOTLINE, HEADLINE, FOOT, TOP, of(71, 50, 26, 8), of(9, 7, 5, 1), rib=4.2, seed=8, steep=0.62)
     castle(yard)
     return {"wall": yard.surface()}
 
