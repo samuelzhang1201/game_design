@@ -9,8 +9,11 @@ const ROLES := ["landmark", "house", "barn"]
 const LAID_ROLES := ["wall", "pier", "ship"]
 const GROUPS := ["capital", "city", "fort", "town", "village"]
 ## The runtime reads these of the bake's table too.
-const BAKE_KEYS := ["house_max_drop_m", "house_max_slope", "house_shore_min_m", "house_port_shore_min_m",
+const BAKE_KEYS := ["house_max_drop_m", "ground_max_drop_m", "house_max_slope", "house_shore_min_m", "house_port_shore_min_m",
 	"house_height_min", "house_height_max"]
+## How a type stands (Map3DHouses.seat_of): on its highest ground (also where the row names none), on
+## the sea as a pier or a ship, following the ground as a small thing, or not seated at all as a wall.
+const SEATS := ["", "highest", "sea", "water", "ground", "wall"]
 
 
 func before_all() -> void:
@@ -28,6 +31,7 @@ func test_the_table_loads_and_every_row_is_well_formed() -> void:
 		assert_gt(float(r["footprint_m"]), 0.0, type + " has a footprint")
 		assert_gt(float(r["height_m"]), 0.0, type + " has a height")
 		assert_true(GROUPS.has(String(r["min_group"])), type + " names a settlement group")
+		assert_true(SEATS.has(String(r.get("seat", ""))), type + " names a seat Map3DHouses.seat_of knows")
 		assert_true(session.kernel.data.terrain_palette.has(String(r["roof"])),
 			type + "'s roof colour is in terrain_palette.csv")
 

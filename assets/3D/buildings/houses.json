@@ -35,7 +35,7 @@
   "tris": 5752
  },
  "barrels": {
-  "footing_m": 0.6,
+  "footing_m": 0.3,
   "footprint_m": 5.56,
   "height_m": 2.752,
   "source": "tools/map3d/street",
@@ -133,7 +133,7 @@
   "tris": 1398
  },
  "crates": {
-  "footing_m": 0.36,
+  "footing_m": 0.3,
   "footprint_m": 3.58,
   "height_m": 2.25,
   "source": "tools/map3d/street",
@@ -214,10 +214,10 @@
   "footprint_m": 18.24,
   "height_m": 4.52,
   "source": "tools/map3d/street",
-  "tris": 4996
+  "tris": 3924
  },
  "handcart": {
-  "footing_m": 0.125,
+  "footing_m": 0.304,
   "footprint_m": 5.32,
   "height_m": 2.0,
   "source": "tools/map3d/street",
@@ -231,14 +231,14 @@
   "tris": 2132
  },
  "hay_cart": {
-  "footing_m": 18.0,
-  "footprint_m": 9.6,
+  "footing_m": 0.286,
+  "footprint_m": 9.19,
   "height_m": 4.7,
   "source": "tools/map3d/farm_things",
-  "tris": 676
+  "tris": 664
  },
  "haystack": {
-  "footing_m": 18.0,
+  "footing_m": 0.3,
   "footprint_m": 9.61,
   "height_m": 9.6,
   "source": "tools/map3d/farm_things",
@@ -301,7 +301,7 @@
   "tris": 3464
  },
  "market_cross": {
-  "footing_m": 0.6,
+  "footing_m": 0.3,
   "footprint_m": 6.25,
   "height_m": 11.3,
   "source": "tools/map3d/street",
@@ -385,7 +385,7 @@
   "tris": 2068
  },
  "sacks": {
-  "footing_m": 0.427,
+  "footing_m": 0.309,
   "footprint_m": 4.26,
   "height_m": 1.713,
   "source": "tools/map3d/street",
@@ -406,21 +406,21 @@
   "tris": 2614
  },
  "stall_blue": {
-  "footing_m": 0.611,
+  "footing_m": 0.313,
   "footprint_m": 5.9,
   "height_m": 5.1,
   "source": "tools/map3d/street",
   "tris": 724
  },
  "stall_gold": {
-  "footing_m": 0.611,
+  "footing_m": 0.313,
   "footprint_m": 5.9,
   "height_m": 5.1,
   "source": "tools/map3d/street",
   "tris": 800
  },
  "stall_red": {
-  "footing_m": 0.611,
+  "footing_m": 0.313,
   "footprint_m": 5.9,
   "height_m": 5.1,
   "source": "tools/map3d/street",
@@ -476,7 +476,7 @@
   "tris": 3336
  },
  "well": {
-  "footing_m": 0.6,
+  "footing_m": 0.3,
   "footprint_m": 5.35,
   "height_m": 6.42,
   "source": "tools/map3d/street",
@@ -490,11 +490,11 @@
   "tris": 1636
  },
  "woodpile": {
-  "footing_m": 18.0,
+  "footing_m": 0.3,
   "footprint_m": 6.6,
   "height_m": 4.04,
   "source": "tools/map3d/farm_things",
-  "tris": 356
+  "tris": 344
  },
  "workshop": {
   "footing_m": 17.886,

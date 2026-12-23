@@ -16,9 +16,9 @@ the vertex colour: hay is left white, and everything else is dyed back by as muc
   * hay_cart: a two-wheeled cart loaded with hay, its shafts on the ground, the bed on a prop;
   * woodpile: round logs stacked between four stakes on two bearers, under a board cover.
 
-Each is built four times, with less on it each time (palaces/hand_house.py). Like a house, each
-stands on a footing that reaches under the steepest plot: the rick's base, and a stone pad under
-the cart and the pile, level with their highest ground.
+Each is built four times, with less on it each time (palaces/hand_house.py). Each follows the
+ground (seat `ground` in map3d_houses.csv) and has no footing and no pad: what stands on the ground
+goes FOOT into it, so that nothing floats where the ground falls a little across it.
 """
 import math
 import os
@@ -32,12 +32,11 @@ import build_palaces as bp  # noqa: E402
 import hand_house as hh  # noqa: E402
 from hand_house import TIMBER, Kit, block, hoop, near, of, round_x, timber  # noqa: E402
 
-FOOT = -18.0                  # the bottom of every footing, as under the houses
+FOOT = -0.3                   # between half and the whole of map3d_bake.csv ground_max_drop_m (test_map3d_houses_meshes.gd)
 STRAW = (1.7, 1.7, 1.38)      # farm_things.tres's albedo_color, as written there: the palest oak as straw
 # Timber and stone as their pictures are. The file's colour is sRGB and the shader multiplies in
 # linear light, so what a vertex colour has to undo is the colour's linear value.
 REST = tuple(((v + 0.055) / 1.055) ** -2.4 for v in STRAW)
-EARTH = (1.5, 1.05, 0.62)     # a pad's stone as trodden earth
 
 
 def haystack(k, h):
@@ -75,7 +74,6 @@ def wheels(k, track, r):
 
 def hay_cart(k, h):
     """A two-wheeled cart, its length along z and its shafts towards +z, loaded with hay."""
-    block(k.daub, -2.1, 2.1, FOOT, 0.0, -3.4, 6.2, "stone")
     if near(2):
         block(k.pale, -1.25, 1.25, 1.5, 1.75, -3.0, 3.0)
     load = ((1.2, 2.9, 1.75), (1.85, 3.3, 2.7), (1.7, 3.0, 3.9), (0.9, 1.8, 4.7))
@@ -86,24 +84,23 @@ def hay_cart(k, h):
     h.straw.solid(TIMBER, [ring(*row) for row in load], smooth=True)
     for s in (-1, 1):
         if near(2):
-            timber(k.oak, (s * 1.0, 1.62, 2.9), (s * 0.8, 0.18, 6.0), 0.18, 0.2)                 # a shaft, its end on the ground
+            timber(k.oak, (s * 1.0, 1.62, 2.9), (s * 0.8, FOOT + 0.1, 6.0), 0.18, 0.2)           # a shaft, its end in the ground
             timber(k.oak, (s * 1.7, 3.0, -3.1), (s * 1.7, 3.0, 3.1), 0.14, 0.14)                 # the side's top rail
         if near(1):
             for i in range(of(5, 3)):
                 z = -2.8 + 5.6 * i / (of(5, 3) - 1)
                 timber(k.pale, (s * 1.25, 1.7, z), (s * 1.7, 3.0, z), 0.1, 0.1)
     if near(1):
-        timber(k.oak, (0.0, 1.5, 2.7), (0.0, 0.05, 3.1), 0.14, 0.14)                             # the prop the bed rests on
+        timber(k.oak, (0.0, 1.5, 2.7), (0.0, FOOT + 0.07, 3.1), 0.14, 0.14)                      # the prop the bed rests on
 
 
 def woodpile(k, _h):
     """Round logs along x between four stakes, on two bearers, under a board cover."""
-    block(k.daub, -3.3, 3.3, FOOT, 0.0, -1.45, 1.45, "stone")
     if not near(2):                                                   # from far the logs are one block
-        block(k.oak, -3.1, 3.1, 0.0, 3.4, -1.05, 1.05)
+        block(k.oak, -3.1, 3.1, FOOT, 3.4, -1.05, 1.05)
     else:
         for x in (-2.0, 2.0):
-            block(k.oak, x - 0.15, x + 0.15, 0.0, 0.3, -1.2, 1.2)
+            block(k.oak, x - 0.15, x + 0.15, FOOT, 0.3, -1.2, 1.2)
         for row in range(5):
             places = (-0.74, 0.0, 0.74) if row % 2 == 0 else (-0.37, 0.37)
             for j, z in enumerate(places):
@@ -113,21 +110,19 @@ def woodpile(k, _h):
         if near(1):
             for x in (-2.5, 2.5):
                 for z in (-1.22, 1.22):
-                    timber(k.oak, (x, 0.0, z), (x, 3.75, z), 0.16, 0.16)
+                    timber(k.oak, (x, FOOT, z), (x, 3.75, z), 0.16, 0.16)
     lid = [(-1.4, 3.92), (1.4, 3.55), (1.4, 3.67), (-1.4, 4.04)]
     k.boards.solid(TIMBER, [[(x, y, z) for z, y in lid] for x in (-3.3, 3.3)])
 
 
 def laid(k, at=(0.0, 0.0, 0.0)):
     """A kit's masons as one laid surface, set down at `at`: its stone and timber dyed back to
-    their pictures, and its daub, which is a pad here, to earth."""
+    their pictures."""
     def one(o, rect, rgb, **how):
         o = hh.lay(o, bp.TILE_M["stone" if "stone" in how else TIMBER], *rect, **{n: v for n, v in how.items() if n != "stone"})
         return hh.dyed(dict(o, p=(np.array(o["p"]).reshape(-1, 3) + at).tolist()), rgb)
     kit = hh.MERCHANTS
-    earth = tuple(a * b for a, b in zip(REST, EARTH))
     return hh.join(one(k.rock.out["stone"], kit["stone"][:2], REST, stone=True),
-        one(k.daub.out["stone"], kit["stone"][:2], earth, stone=True),
         one(k.oak.out[TIMBER], kit["beam"], REST, grain=True),
         one(k.pale.out[TIMBER], kit["plank"], REST, grain=True),
         one(k.boards.out[TIMBER], kit["boards"][:2], REST),

@@ -4,8 +4,8 @@
   python3 tools/map3d/street/build_things.py [name ...] [--out folder]
 
 In metres, twice life size like the houses: x to the right, y up, z towards the front, the ground at
-0. Each goes at most FOOT into the ground, enough for a paved, nearly level place (seat `paved` in
-map3d_houses.csv): no footing as under a house. Every thing is one surface on one shared material (yard.py), at most 800
+0. Each follows the ground (seat `ground` in map3d_houses.csv) and has no footing: what stands on the
+ground goes FOOT into it, so that nothing floats where the ground falls a little across it. Every thing is one surface on one shared material (yard.py), at most 800
 triangles near and 100 at the last of its four levels (palaces/hand_house.py).
 
   * well: a stone curb, a tiled roof on two oak posts, a windlass with its crank and bucket;
@@ -23,7 +23,7 @@ from yard import (DARK, HEMP, LINEN, MADDER, OAK, PALE, WEATHERED, WELD, WOAD, Y
 import hand_house as hh
 from hand_house import near, of, timber
 
-FOOT = -0.6
+FOOT = -0.3                   # between half and the whole of map3d_bake.csv ground_max_drop_m (test_map3d_houses_meshes.gd)
 
 
 def well(y):
@@ -184,7 +184,7 @@ def barrels(y):
     for x in (-0.76, 0.76):
         barrel(y, (x, r, -1.0), (0, 0, 1), r, long, n)
     barrel(y, (0.0, r + 1.27, -0.95), (0, 0, 1), r, long, n)
-    barrel(y, (2.25, FOOT + 0.6, 0.35), (0, 1, 0), r, long, n)
+    barrel(y, (2.25, 0.0, 0.35), (0, 1, 0), r, long, n)
     if near(0):
         for z in (-0.5, 0.55):                                             # what they lie on, and the wedges
             box(y.on("beam"), -1.7, 1.7, FOOT, 0.07, z - 0.12, z + 0.12)
@@ -203,7 +203,7 @@ def sack(y, at, lean, size=1.0, dye=HEMP, sides=8, open_=None):
     else:
         profile = [(0.4 * k, 0.0), (0.58 * k, 0.3 * k), (0.52 * k, 0.95 * k), (0.15 * k, 1.3 * k), (0.27 * k, 1.52 * k)]
     if at[1] < 0.1 and near(2):                                            # one that stands goes a little into the ground
-        profile[0] = (profile[0][0], FOOT * 0.5)
+        profile[0] = (profile[0][0], FOOT * 0.6)                         # less than FOOT: it leans, and its rim goes deeper
     turned(y.on("cloth", dye), at, lean, profile, sides, flat=0.8)
     if open_ and near(1):
         turned(y.on("daub", open_), (at[0], at[1] + 1.2 * k, at[2]), (0, 1, 0), [(0.5 * k, 0.0), (0.2 * k, 0.12 * k)], sides, flat=0.8)
@@ -227,7 +227,7 @@ def crate(y, x, h, z, w, d, tall, turn=0.0, lid=True, fill=None, rails=True):
     solid = lambda m, a0, a1, v0, v1, b0, b1, shade=1.0: m.solid("door", [[p(a0, v, b0), p(a1, v, b0), p(a1, v, b1), p(a0, v, b1)] for v in (v0, v1)], shade=shade)
     board, bar = y.on("boards", (1.35, 1.3, 1.2)), y.on("plank", (1.2, 1.15, 1.05))
     w, d = w / 2, d / 2
-    solid(board, -w, w, 0.0 if h else FOOT * 0.6, tall - (0.0 if lid else 0.22), -d, d)
+    solid(board, -w, w, 0.0 if h else FOOT, tall - (0.0 if lid else 0.22), -d, d)
     if near(1):
         for a in (-1, 1):
             for b in (-1, 1):
@@ -271,7 +271,7 @@ def handcart(y):
             box(plank, s * 0.92 - 0.05, s * 0.92 + 0.05, 1.12, 1.85, -1.5, 1.75)
         timber(oak, (s * 0.8, 1.05, -1.7), (s * 0.62, 1.4, 3.6), 0.15, 0.17)
         if near(1):
-            timber(oak, (s * 0.74, 1.15, 1.95), (s * 0.74, FOOT * 0.2, 2.05), 0.13, 0.13)
+            timber(oak, (s * 0.74, 1.15, 1.95), (s * 0.74, FOOT, 2.05), 0.13, 0.13)
             for z in (-1.35, 0.1, 1.6):
                 box(oak, s * 0.98 - 0.05, s * 0.98 + 0.05, 1.0, 2.0, z - 0.07, z + 0.07)
     box(plank, -0.95, 0.95, 1.08, 1.2 if near(2) else 1.8, -1.55, 1.8)

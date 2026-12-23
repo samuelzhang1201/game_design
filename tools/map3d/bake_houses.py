@@ -191,6 +191,13 @@ def _footprint_drop(height, vx, vy, half, yaw_deg, vw, vh):
     return max(ys) - min(ys)
 
 
+def follows_ground(height, vx, vy, half, yaw_deg, vw, vh, rules):
+    """Whether a small thing may stand at vertex (vx, vy): one that follows the ground
+    (map3d_houses.csv seat `ground`) has no footing, so the ground may fall less than
+    rules["ground_max_drop_m"] across its own rectangle."""
+    return _footprint_drop(height, vx, vy, half, yaw_deg, vw, vh) < rules["ground_max_drop_m"]
+
+
 def _dry(land, vx, vy, vw, vh, shore_m):
     """True when every vertex within shore_m of this point is land."""
     rad = max(int(math.ceil(shore_m / VERTEX_M)), 0)
