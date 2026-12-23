@@ -33,7 +33,7 @@ BUILDINGS = os.path.join(ROOT, "assets", "3D", "buildings")
 OUT = os.path.join(ROOT, "tools", "art_kit", "blender", "cc_art_check", "specs.json")
 
 # Triangle ceilings and picture sizes per house type: section 2 of
-# docs/art_team/建筑模型验收标准.md (test_specs.py holds the two together).
+# docs/art_team/建筑模型验收标准.md: change the two together.
 # The footing the export adds is counted in.
 HOUSE_BUDGET = {
     "byre": 3000,
