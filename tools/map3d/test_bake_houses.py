@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 
 import bake_houses
+import taken_ground
 from bake_houses import place, house_count, house_radius_m, footprint_radius_m
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -70,6 +71,17 @@ def flat_world(land_value=1.0):
     land = np.full((VH, VW), land_value, np.float32)
     height = np.zeros((VH, VW), np.float32)
     return foot, land, height
+
+
+def _ways(roads=(), rivers=(), half=9.0):
+    """The taken ground of a toy settlement: `roads` ([points]) of `half`
+    metres either side, `rivers` ([(points, width)]), offsets from its point."""
+    ground = taken_ground.TakenGround()
+    for line in roads:
+        ground.add_line(taken_ground.ROAD, line, half)
+    for line, width in rivers:
+        ground.add_line(taken_ground.RIVER, line, width / 2)
+    return ground
 
 
 def _axes(yaw_deg):
@@ -903,7 +915,7 @@ def test_a_walled_town_is_ringed_outside_its_houses_with_a_gate_on_its_road():
     rows = _toy_town()
     b = dict(burg(), features="walls|plaza")
     road = [[(0.0, 0.0), (600.0, 0.0)]]          # a road leaving due east
-    out = bake_houses.fortify(b, rows, WALL_RULES, WALL_TYPES, land, None, K, VW, VH, road)
+    out = bake_houses.fortify(b, rows, WALL_RULES, WALL_TYPES, land, K, VW, VH, _ways(roads=road))
     kinds = {r["type"] for r in out}
     assert {"wall", "wall_gate", "wall_tower"} <= kinds
     for r in out:
@@ -945,7 +957,7 @@ def _circuit_closes(out, gap=5.0):
 def test_a_wall_is_straight_sides_that_turn_at_towers():
     _, land, _ = flat_world()
     rows = _toy_town()
-    out = bake_houses.fortify(dict(burg(), features="walls"), rows, WALL_RULES, WALL_TYPES, land, None, K, VW, VH, [])
+    out = bake_houses.fortify(dict(burg(), features="walls"), rows, WALL_RULES, WALL_TYPES, land, K, VW, VH)
     ring = [r for r in out if r["type"] != "wall_tower"]
     towers = [r for r in out if r["type"] == "wall_tower"]
     corners = 0
@@ -967,17 +979,17 @@ def test_a_wall_is_straight_sides_that_turn_at_towers():
 def test_a_town_without_walls_gets_none_and_a_walled_shore_town_closes_its_wall_on_the_bank():
     _, land, _ = flat_world()
     rows = _toy_town()
-    assert bake_houses.fortify(burg(), rows, WALL_RULES, WALL_TYPES, land, None, K, VW, VH, []) == []
+    assert bake_houses.fortify(burg(), rows, WALL_RULES, WALL_TYPES, land, K, VW, VH) == []
     sea = land.copy()
     sea[:, : CENTRE_COL - 6] = 0.0                # the sea comes to 120 m west of the centre
     b = dict(burg(), features="walls")
-    out = bake_houses.fortify(b, rows, WALL_RULES, WALL_TYPES, sea, None, K, VW, VH, [])
+    out = bake_houses.fortify(b, rows, WALL_RULES, WALL_TYPES, sea, K, VW, VH)
     assert out and _circuit_closes(out), "the wall closes, along the shore"
     for r in out:
         vx = CENTRE + r["x_m"] / bake_houses.VERTEX_M
         assert vx >= CENTRE_COL - 6, f"{r['type']} stands on the land"
     assert any(r["type"] == "wall_gate" for r in out), "a wall with no road still has a gate"
-    assert _circuit_closes(bake_houses.fortify(b, rows, WALL_RULES, WALL_TYPES, land, None, K, VW, VH, [])), \
+    assert _circuit_closes(bake_houses.fortify(b, rows, WALL_RULES, WALL_TYPES, land, K, VW, VH)), \
         "an inland wall closes too"
 
 
@@ -985,11 +997,10 @@ def test_a_river_through_a_walled_town_takes_a_water_gate():
     """A river through the town: the wall crosses it, once each side, by a
     gate standing on its channel."""
     _, land, _ = flat_world()
-    wet = np.zeros_like(land)
-    wet[CENTRE_COL - 1: CENTRE_COL + 2, :] = 1.0  # a 60 m river running east-west through the centre
+    river = [([(-700.0, 0.0), (700.0, 0.0)], 60.0)]   # 60 m wide, running east-west through the centre
     rows = [r for r in _toy_town() if abs(r["z_m"]) > 35.0 or r["rank"] == 0]
-    out = bake_houses.fortify(dict(burg(), features="walls"), rows, WALL_RULES, WALL_TYPES, land, wet,
-                              K, VW, VH, [])
+    out = bake_houses.fortify(dict(burg(), features="walls"), rows, WALL_RULES, WALL_TYPES, land,
+                              K, VW, VH, _ways(rivers=river))
     assert _circuit_closes(out)
     on_river = [r for r in out if r["type"] == "wall_gate" and abs(r["z_m"]) < 30.0]
     assert len(on_river) == 2, "a water gate where the wall crosses the river, each side of the town"
@@ -1172,7 +1183,7 @@ def test_a_walled_capital_closes_its_wall_with_its_cliff_harbour_below():
     rows = _toy_town()
     b = dict(burg(port=1, group="capital"), features="walls")
     laid = bake_houses.harbour(b, rows, SHIP_RULES, sea, height, K, VW, VH, 5.0, types=SHIP_TYPES)
-    walls = bake_houses.fortify(b, rows, SHIP_RULES, SHIP_TYPES, sea, None, K, VW, VH, [])
+    walls = bake_houses.fortify(b, rows, SHIP_RULES, SHIP_TYPES, sea, K, VW, VH)
     merged = bake_houses.clear_under(rows + walls, laid, SHIP_TYPES, SHIP_RULES)
     assert laid[0]["type"] == "pier_cliff"
     assert merged[0]["type"] == "chapel" and [r["rank"] for r in merged] == list(range(len(merged)))
@@ -1186,7 +1197,7 @@ def test_a_walled_port_opens_a_quay_gate_on_its_pier():
     rows = _toy_town()
     b = dict(burg(port=1), features="walls")
     laid = bake_houses.harbour(b, rows, SHIP_RULES, sea, height, K, VW, VH, 5.0, types=SHIP_TYPES)
-    walls = bake_houses.fortify(b, rows, SHIP_RULES, SHIP_TYPES, sea, None, K, VW, VH, [])
+    walls = bake_houses.fortify(b, rows, SHIP_RULES, SHIP_TYPES, sea, K, VW, VH)
     merged = bake_houses.clear_under(rows + walls, laid, SHIP_TYPES, SHIP_RULES)
     root = bake_houses._pier_root(laid[0], SHIP_TYPES)
     gate = min((r for r in merged if r["type"] in ("wall", "wall_gate")),
@@ -1230,7 +1241,7 @@ def test_a_low_town_keeps_its_timber_pier_and_a_walled_cliff_town_its_quay_gate(
     sea, height = _west_sea(shore_h=40.0)
     b = dict(burg(port=1, group="town"), features="walls")
     laid = bake_houses.harbour(b, rows, SHIP_RULES, sea, height, K, VW, VH, 5.0, types=STAIR_TYPES)
-    walls = bake_houses.fortify(b, rows, SHIP_RULES, STAIR_TYPES, sea, None, K, VW, VH, [])
+    walls = bake_houses.fortify(b, rows, SHIP_RULES, STAIR_TYPES, sea, K, VW, VH)
     merged = bake_houses.clear_under(rows + walls, laid, STAIR_TYPES, SHIP_RULES)
     head = bake_houses._pier_root(laid[0], STAIR_TYPES)
     gate = min((r for r in merged if r["type"] in ("wall", "wall_gate")),
@@ -1640,3 +1651,93 @@ def test_a_pier_head_stands_over_the_games_own_sea_cells():
     px, py = int(math.floor(CENTRE / K + hx / (bake_houses.VERTEX_M * K))), \
         int(math.floor(CENTRE / K + hz / (bake_houses.VERTEX_M * K)))
     assert cells[py, px], "its head stands over a pack pixel with no cell"
+
+
+# -- the taken ground: roads, rivers, the landmark's own walls ---------------------------
+
+ROAD_RULES = dict(WALL_RULES, house_road_clear_m=2, house_river_clear_m=4, house_street_jitter_deg=6,
+                  house_landmark_room_share=0.8, wall_clear_m=6)
+
+
+def _rect(r, types):
+    return r["x_m"], r["z_m"], taken_ground.drawn_half(r, types), r["yaw_deg"]
+
+
+def test_the_houses_give_way_to_a_road_and_line_it():
+    foot, land, height = flat_world()
+    ground = _ways(roads=[[(-700.0, 0.0), (700.0, 0.0)], [(0.0, 0.0), (300.0, 600.0)]])
+    b = burg(group="town")
+    rows = place(b, ROAD_RULES, TYPES, foot, land, height, K, VW, VH, ground=ground)
+    assert len(rows) == house_count(b, ROAD_RULES) + 1, "the town keeps its number of houses"
+    for r in rows:
+        assert ground.clear(*_rect(r, TYPES), {taken_ground.ROAD: 0.0}), f"{r['type']} stands on the road"
+    front = [r for r in rows[1:] if abs(abs(r["z_m"]) - 9.0 - 2.0) < 9.0]
+    assert len(front) >= 6, "the road is a street, houses along it"
+    assert {r["z_m"] > 0 for r in front} == {True, False}, "on both sides"
+
+
+def test_a_landmark_stands_beside_the_crossing_and_faces_the_road():
+    foot, land, height = flat_world()
+    road = [[(-700.0, 0.0), (700.0, 0.0)]]
+    lm = place(burg(), ROAD_RULES, TYPES, foot, land, height, K, VW, VH, ground=_ways(roads=road))[0]
+    assert abs(lm["z_m"]) >= 9.0 + 2.0 + 5.0, "its walls clear the road"
+    assert math.cos(math.radians(lm["yaw_deg"])) * lm["z_m"] < 0.0, "its front to the road"
+
+
+def test_a_landmark_moves_up_to_a_road_that_passes_its_town():
+    foot, land, height = flat_world()
+    back = []
+    for weight in (0.0, 2.0):
+        rules = dict(ROAD_RULES, house_landmark_street_weight=weight)
+        lm = place(burg(), rules, TYPES, foot, land, height, K, VW, VH,
+                   ground=_ways(roads=[[(-700.0, 80.0), (700.0, 80.0)]]))[0]
+        back.append(80.0 - lm["z_m"])
+    assert back[0] == 80.0 and back[1] < 45.0, "beside the road, not off it at the burg's own point: %s" % back
+
+
+def test_no_house_stands_in_a_river_too_narrow_for_a_vertex():
+    foot, land, height = flat_world()
+    ground = _ways(rivers=[([(-700.0, 9.0), (700.0, 11.0)], 8.0)])
+    rows = place(burg(), ROAD_RULES, TYPES, foot, land, height, K, VW, VH, ground=ground)
+    assert len(rows) > 20
+    for r in rows:
+        assert ground.clear(*_rect(r, TYPES), {taken_ground.RIVER: 1.0}), f"{r['type']} stands in the river"
+
+
+def test_a_wall_clears_the_whole_landmark_on_every_bearing():
+    """A big landmark with houses on one side only, the sea close on the other:
+    the wall is held off by all of it, not by its centre."""
+    _, land, _ = flat_world()
+    types = dict(WALL_TYPES, chapel=dict(WALL_TYPES["chapel"], width_m=90.0, depth_m=60.0, footprint_m=90.0))
+    rows = [_toy_town()[0]] + [r for r in _toy_town() if r["x_m"] > 50.0]
+    sea = land.copy()
+    sea[:, : CENTRE_COL - 4] = 0.0   # 80 m west of the centre
+    ground = _ways()
+    for r in rows:
+        taken_ground.add_building(ground, r, types)
+    out = bake_houses.fortify(dict(burg(), features="walls"), rows, dict(ROAD_RULES, wall_min_houses=3), types, sea,
+                              K, VW, VH, ground)
+    assert out
+    for r in out:
+        assert ground.clear(*_rect(r, types), {taken_ground.BUILDING: 0.0}), f"{r['type']} runs through a building"
+
+
+def test_a_gate_stands_astride_its_road_and_no_tower_on_it():
+    _, land, _ = flat_world()
+    ground = _ways(roads=[[(-700.0, 37.0), (700.0, 45.0)]])
+    out = bake_houses.fortify(dict(burg(), features="walls"), _toy_town(), ROAD_RULES, WALL_TYPES, land,
+                              K, VW, VH, ground)
+    assert _circuit_closes(out)
+    off = [abs(r["z_m"] - 41.0 - 4.0 * r["x_m"] / 700.0) for r in out if r["type"] == "wall_gate"]
+    assert len(off) == 2 and max(off) < 8.0, off
+    for r in out:
+        if r["type"] == "wall_tower":
+            assert ground.clear(*_rect(r, WALL_TYPES), {taken_ground.ROAD: 0.0})
+
+
+def test_a_walls_side_is_cut_round_its_gates():
+    got = bake_houses._wall_modules(200.0, [60.0, 70.0, 150.0], 24.0)
+    assert got[0][0] == 0.0 and got[-1][1] == 200.0
+    assert all(abs(a[1] - b[0]) < 1e-9 for a, b in zip(got, got[1:])), "whole, end to end"
+    assert [(round(a), round(b)) for a, b, gate in got if gate] == [(53, 77), (138, 162)]
+    assert bake_houses._wall_modules(20.0, [], 24.0) == [(0.0, 20.0, False)]
