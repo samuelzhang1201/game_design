@@ -54,3 +54,31 @@ func test_every_tier_says_how_many_fires_cast_light() -> void:
 	var tiers: Dictionary = SuiteData.repo().graphics_quality
 	for tier: String in tiers:
 		assert_true(tiers[tier].has("fire_lights"), tier)
+
+
+## Every fire of the nearest settlements has its light; one that would go over the tier's number
+## lies in a single glow instead of being half lit.
+func test_a_settlement_is_lit_whole_or_lies_in_one_glow() -> void:
+	var ctx := Map3DContext.new(SuiteData.repo(), WORLD)
+	ctx.height_fn = __ground
+	var layer := Map3DLayerFires.new()
+	add_child_autofree(layer)
+	layer.bind(ctx, ctx.cam, Map3DQualityView.new(ctx.repo, {"fire_lights": "10"}), null, null)
+	layer.set_process(false)
+	var near := __town(8, ctx.cam.target)
+	var far := __town(8, ctx.cam.target + Vector2(900, 0))
+	layer.__towns = [far, near] as Array[Map3DLayerFires.Town]
+	layer.__seat_lights(1.0)
+	assert_eq(layer.__lit.size(), 9, "eight fires and one glow")
+	assert_gt(layer.__lit[8].at.x, ctx.cam.target.x + 800.0, "the glow is the farther one's")
+	layer.__seat_lights(0.0)
+	assert_eq(layer.__lit.size(), 0, "none by day")
+
+
+func __town(count: int, at: Vector2) -> Map3DLayerFires.Town:
+	var town := Map3DLayerFires.Town.new()
+	for k in count:
+		town.fires.append(Map3DTownFires.Fire.new(Vector3(at.x, 40.0, at.y), 2.8))
+	town.middle = Vector3(at.x, 40.0, at.y)
+	town.size = 100.0
+	return town

@@ -4,22 +4,29 @@ extends Node3D
 ## shows: bonfires on their open ground (Map3DTownFires) and the torches and baskets of their
 ## walls (Map3DLayerWalls). By day the wood lies there; the flames come up with the towns' lamps
 ## at dusk, each in its own time. Every flame is an instance of one MultiMesh in the exported
-## material; the few nearest the view also cast light (graphics_quality.csv `fire_lights`), with
-## no shadows. Never reaches for the session.
+## material. Those of the nearest settlements also cast light, one each, and a settlement beyond
+## them lies in one broad glow (graphics_quality.csv `fire_lights`); no shadows. Never reaches for the session.
 
 @export var flame: ShaderMaterial
 @export var wood: ShaderMaterial
 
 @export_group("Light")
 @export var light_color := Color(1.0, 0.55, 0.2)
-@export var light_energy := 14.0
+@export var light_energy := 24.0
 ## A fire's light reaches this many times its height.
-@export var light_reach := 11.0
+@export var light_reach := 20.0
 ## No light is cast farther than this from what the camera looks at.
-@export var light_view_m := 900.0
+@export var light_view_m := 6000.0
+## A settlement none of whose fires casts a light of its own lies in one broad glow: how bright on
+## its ground, how high over its fires it hangs and how far it reaches, as shares of its size.
+@export var glow_energy := 0.6
+@export var glow_height := 0.3
+@export var glow_reach := 1.5
 
 ## The lights change fires this often, in seconds.
 const RESEAT_S := 0.25
+## How a light falls off: with the distance to this power.
+const FALL := 1.2
 
 var ctx: Map3DContext
 var cam: Map3DCameraView
@@ -35,9 +42,29 @@ var __fires: Array[Map3DTownFires.Fire] = []  ## all that burn in the settlement
 var __flames: MultiMeshInstance3D
 var __logs: MultiMeshInstance3D
 var __lights: Array[OmniLight3D] = []
-var __lit: Array[Map3DTownFires.Fire] = []  ## the fire each light stands on
+var __towns: Array[Town] = []  ## the settlements shown that have fires
+var __lit: Array[Seat] = []  ## where each light stands
 var __wait := 0.0
 var __time := 0.0
+
+
+## A settlement's fires taken together: their middle, and the farthest of them from it.
+class Town:
+	var fires: Array[Map3DTownFires.Fire] = []
+	var middle := Vector3.ZERO
+	var size := 0.0
+
+
+class Seat:
+	var at := Vector3.ZERO
+	var reach := 0.0
+	var energy := 0.0
+
+
+	func _init(p_at: Vector3, p_reach: float, p_energy: float) -> void:
+		at = p_at
+		reach = p_reach
+		energy = p_energy
 
 
 func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_qual: Map3DQualityView, p_houses: Map3DLayerHouses, p_walls: Map3DLayerWalls) -> void:
@@ -66,6 +93,7 @@ func clear() -> void:
 	__open.clear()
 	__shown.clear()
 	__fires.clear()
+	__towns.clear()
 	__lights.clear()
 	__lit.clear()
 	__flames = null
@@ -95,9 +123,8 @@ func _process(delta: float) -> void:
 		__wait = RESEAT_S
 		__seat_lights(lamps)
 	for k in __lit.size():
-		var big := pow(__lit[k].tall / Map3DWallMasonry.TORCH_M, 1.5)
 		var t := __time * 7.0 + k * 13.7
-		__lights[k].light_energy = light_energy * big * lamps * (0.85 + 0.1 * sin(t) + 0.08 * sin(t * 2.3 + 1.0))
+		__lights[k].light_energy = __lit[k].energy * lamps * (0.85 + 0.1 * sin(t) + 0.08 * sin(t * 2.3 + 1.0))
 
 
 func __on_wall_built(_code: String) -> void:
@@ -108,13 +135,24 @@ func __gather() -> void:
 	var ground := ctx.clear_ground.find(ctx, qual.road_step())
 	__stale = ground == null  # the open fires wait for it; the walls' do not
 	__fires.clear()
+	__towns.clear()
 	for code: String in __shown:
 		if ground != null and not __open.has(code):
 			__open[code] = Map3DTownFires.in_the_open(__of.get(code, []), String((ctx.repo.burgs.get(code, {}) as Dictionary).get("group", "")),
 				ctx.repo.map3d_houses, ctx.height_at, ground.clear)
-		__fires.append_array(__open.get(code, []))
+		var town := Town.new()
+		town.fires.assign(__open.get(code, []))
 		if walls != null:
-			__fires.append_array(walls.fires_of(code))
+			town.fires.append_array(walls.fires_of(code))
+		if town.fires.is_empty():
+			continue
+		__fires.append_array(town.fires)
+		__towns.append(town)
+		for f in town.fires:
+			town.middle += f.at / town.fires.size()
+		for f in town.fires:
+			town.size = maxf(town.size, f.at.distance_to(town.middle))
+		town.size = maxf(town.size, 60.0)  # a village's one fire lights its houses
 
 
 func __draw() -> void:
@@ -151,26 +189,34 @@ func __instances(mesh: Mesh, mat: Material, custom: bool) -> MultiMeshInstance3D
 	return node
 
 
-## Stand the lights on the fires nearest what the camera looks at.
+## Stand the lights on the fires nearest what the camera looks at, and a glow over each settlement
+## beyond them; no more of either than the tier allows.
 func __seat_lights(lamps: float) -> void:
 	__lit.clear()
-	if lamps > 0.0 and cam.distance < light_view_m * 2.0:
+	var most := int(Map3DQuality.num(qual.q(), "fire_lights"))
+	if lamps > 0.0 and most > 0:
 		var eye := cam.target
-		for f in __fires:
-			if Vector2(f.at.x, f.at.z).distance_to(eye) < light_view_m:
-				__lit.append(f)
-		__lit.sort_custom(func(a: Map3DTownFires.Fire, b: Map3DTownFires.Fire) -> bool:
-			return Vector2(a.at.x, a.at.z).distance_squared_to(eye) < Vector2(b.at.x, b.at.z).distance_squared_to(eye))
-		__lit.resize(mini(__lit.size(), int(Map3DQuality.num(qual.q(), "fire_lights"))))
+		var far := func(p: Vector3) -> float: return Vector2(p.x, p.z).distance_squared_to(eye)
+		var near: Array[Town] = __towns.filter(func(t: Town) -> bool: return far.call(t.middle) < light_view_m * light_view_m)
+		near.sort_custom(func(a: Town, b: Town) -> bool: return far.call(a.middle) < far.call(b.middle))
+		var glows := 0
+		for town in near:
+			if __lit.size() - glows + town.fires.size() <= most:
+				for f in town.fires:
+					__lit.append(Seat.new(f.at + Vector3.UP * f.tall * 0.8, f.tall * light_reach,
+						light_energy * pow(f.tall / Map3DWallMasonry.TORCH_M, 1.5)))
+			elif glows < most:
+				glows += 1
+				__lit.append(Seat.new(town.middle + Vector3.UP * town.size * glow_height, town.size * glow_reach, glow_energy * pow(town.size, FALL)))
 	while __lights.size() < __lit.size():
 		var light := OmniLight3D.new()
 		light.light_color = light_color
-		light.omni_attenuation = 1.4
+		light.omni_attenuation = FALL
 		light.light_specular = 0.2
 		add_child(light)
 		__lights.append(light)
 	for k in __lights.size():
 		__lights[k].visible = k < __lit.size()
 		if k < __lit.size():
-			__lights[k].position = __lit[k].at + Vector3.UP * __lit[k].tall * 0.6
-			__lights[k].omni_range = __lit[k].tall * light_reach
+			__lights[k].position = __lit[k].at
+			__lights[k].omni_range = __lit[k].reach
