@@ -989,12 +989,15 @@ func _drift(state: GameState, r: TickReport) -> void:
 	if m["grain"] <= 0.0:
 		unrest_delta += data.bal("unrest_famine")
 	_apply(r, m, "unrest", unrest_delta, Msg.make("world.month.tax_pressure"))
-	m["unrest"] = clampf(m["unrest"], 0.0, 100.0)
 	_drift_toward(r, m, "peasant_contentment", data.bal("drift_baseline"), data.bal("contentment_drift"), Msg.make("world.month.life_goes_on"))
 	_drift_toward(r, m, "legitimacy", data.bal("drift_baseline"), data.bal("legitimacy_drift"), Msg.make("world.month.memory_settles"))
 	_drift_toward(r, m, "church_opinion", data.bal("drift_baseline"), data.bal("church_drift"), Msg.make("world.month.sermons_soften"))
 	if m["army_quality"] > data.bal("army_floor"):
 		_apply(r, m, "army_quality", -data.bal("army_decay"), Msg.make("world.month.drills_lapse"))
+	# what the month's orders, laws and events summed to is cut only here, so that they weigh against one another
+	for metric: String in m:
+		if WorldLedger.in_points(data, metric):
+			m[metric] = clampf(m[metric], 0.0, 100.0)
 
 ## `reason` is a sentence, or a message (Msg) — a law's month line is one.
 func _apply(r: TickReport, m: Dictionary, metric: String, delta: float, reason: Variant) -> void:
