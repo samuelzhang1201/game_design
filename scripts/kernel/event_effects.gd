@@ -243,6 +243,24 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 					if post.has("error"):
 						push_error("EventEffects: %s" % [post["error"]])
 					results.append({"kind": "die", "character_id": late, "seat": __vacate(state, late), "reason": why})
+			"faction_found":
+				# faction_found:<faction>:<stage>:<commitment>:<members> — a faction
+				# comes into being (FactionSystem.found). Members are ids joined
+				# by "|", a "?" before one the king does not see; the leader is
+				# its row's. One already founded stays as it is.
+				if FactionSystem.found(data, state, p[1], p[2], int(p[3]), p[4].split("|", false)):
+					results.append({"kind": "faction_found", "faction": p[1]})
+			"faction_join":
+				# faction_join:<faction>:<who>:<commitment>:<reason> — a person
+				# stands with a faction openly
+				if FactionSystem.join(data, state, p[1], _resolve(p[2], state), int(p[3]), why):
+					results.append({"kind": "faction_join", "faction": p[1], "character_id": _resolve(p[2], state), "reason": why})
+			"faction_commit":
+				# faction_commit:<faction>:<who|all>:<delta>:<reason> — how far
+				# its members will go for it. Nothing where it is not founded.
+				for who_moved: String in FactionSystem.commit(state, p[1], p[2], int(p[3]), why):
+					results.append({"kind": "faction_commit", "faction": p[1], "character_id": who_moved,
+						"delta": int(p[3]), "reason": why})
 			"promise":
 				var id2 := _resolve(p[1], state)
 				if id2 != "":
@@ -276,7 +294,8 @@ static func __answer_loan(data: DataRepository, state: GameState, loan: Dictiona
 ## The part of an op that is its reason, by the op's name (tools/data_words.py
 ## mirrors the same part).
 const REASON_AT := {"metric": 3, "gold": 2, "law": 3, "world": 3, "attribute": 4, "opinion": 3,
-	"rel": 4, "leave_court": 2, "return_court": 2, "die": 2, "harvest_works": 1}
+	"rel": 4, "leave_court": 2, "return_court": 2, "die": 2, "harvest_works": 1,
+	"faction_join": 4, "faction_commit": 4}
 
 
 ## Op `n`'s own reason: its line of the table, the text as written when no table

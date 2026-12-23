@@ -279,6 +279,12 @@ var loan_next_id: int = 0
 ## The custom occasions the crown has asked the houses for an aid on this
 ## reign (HouseContract.ask_aid), once each.
 var aids_asked: Array = []
+## The factions founded this reign (FactionSystem): faction_id -> {stage, stage_tick,
+## founded_tick, power (hundredths), cohesion (per mille), told, petition_tick, over_tick,
+## members: {character_id: {commitment, hidden, joined_tick}}, log: [{tick, kind,
+## who, delta, reason}]}. The leader is a member; `told` is the stage the king has
+## been told of; `petition_tick` and `over_tick` are -1 until they happen.
+var factions: Dictionary = {}
 ## The player's regiments (ArmySystem): code ->
 ## {morale, wounded, dead, supplies, training, carry_days, the march fields
 ## x_m / y_m / dest_x_m / dest_y_m / order, the battle stance (a
@@ -527,6 +533,7 @@ func to_dict() -> Dictionary:
 		"loans": encode_values(loans.duplicate(true)),
 		"loan_next_id": loan_next_id,
 		"aids_asked": aids_asked.duplicate(),
+		"factions": encode_values(factions.duplicate(true)),
 		"regiments": encode_values(regiments.duplicate(true)),
 		"foes": encode_values(foes.duplicate(true)),
 		"ai_hosts": encode_values(ai_hosts.duplicate(true)),
@@ -807,6 +814,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.loan_next_id = int(d.get("loan_next_id", 0))
 	# Saves from before the aids carry none: nothing has been asked.
 	s.aids_asked = decode_values(d.get("aids_asked", []))
+	s.factions = decode_values(d.get("factions", {}))
 	s.regiments = decode_values(d.get("regiments", {}))
 	Desertion.count_receipts(s)
 	# Saves from before the raiders carry none of these: no foe in the field.

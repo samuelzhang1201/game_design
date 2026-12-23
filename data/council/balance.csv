@@ -35,3 +35,18 @@ gov_caught_opinion,-12,LEDGER M3: a governor's opinion when an audit catches him
 gov_audited_opinion,-3,LEDGER M3: a governor's opinion when the crown's clerks go through his books
 gov_passed_over_opinion,-8,LEDGER M3: the displaced governor's opinion when his flow is given to another
 gov_new_governor_opinion,4,LEDGER M3: the new governor's opinion when he is given a flow
+faction_commit_step,2,how far a member's commitment to his faction moves in a month toward what he thinks of the king and the leader (FactionSystem.resolve_of)
+faction_join_resolve,60,a person at or above this resolve is drawn into the faction
+faction_join_commitment,40,the commitment a person drawn in begins with
+faction_leave_commitment,25,a member below this leaves; the leader never does
+faction_join_max_loyalty,45,only a person of at most this loyalty is drawn in
+faction_join_min_ambition,45,only a person of at least this ambition is drawn in
+faction_men_per_point,400,a member's house adds a point of weight for so many living men of its regiments
+faction_title_family,3,the weight of a title: a person of the king's family
+faction_title_relative,4,the weight of a title: a person of the king's blood
+faction_title_noble,3,the weight of a title: a lord or lady
+faction_title_council,2,the weight of a title: a minister
+faction_cohesion_member,0.05,cohesion lost for each member after the first
+faction_cohesion_rivals,0.10,cohesion lost for each pair of members who are rivals
+faction_cohesion_spread,0.30,cohesion lost when the members' ideologies span the whole scale on every axis
+faction_cohesion_min,0.30,the least a faction holds together

@@ -28,6 +28,8 @@ council,relationships
 council,roles
 army,commanders
 council,faction_escalation
+council,factions
+council,faction_leverage
 council,policy_actions_court_additions
 council,templates
 economy,manor_buildings
