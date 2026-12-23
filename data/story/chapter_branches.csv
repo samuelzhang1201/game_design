@@ -90,3 +90,6 @@ war_br_after,9,host_came_on=main|reserve,war_04t,0
 war_br_after,10,always,war_04q,0
 war_br_chest,1,host_beaten=main|reserve&!flag=c0_smuggling_cut,war_05,0
 war_br_chest,2,always,,0
+c0_br_letter,1,flag=war_silver_found,c0_39s,8
+c0_br_letter,2,flag=c0_smuggling_cut,c0_39c,8
+c0_br_letter,3,always,c0_39,8
