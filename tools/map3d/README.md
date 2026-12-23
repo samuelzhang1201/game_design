@@ -126,20 +126,19 @@ settlements with no Blender install. They are not part of `build_pack.sh`.
 
 ### The shipped meshes are Tripo 3D generations
 
-Every type is built by `tools/map3d/tripo_houses/` (see its README), which runs inside the
+Every type but the three palaces, which `palaces/build_palaces.py` builds without Blender, is built by `tools/map3d/tripo_houses/` (see its README), which runs inside the
 Blender on the shared kit in `tools/map3d/blender_houses/` (`kit.py`: export, footings, grime;
 `textures.py`: the tinted Poly Haven CC0 textures the footings and slate wear). Every
 `<type>.glb.import` sets `meshes/force_disable_compression=true` (multi-surface meshes; see
 `blender_houses/README.md`). `scale_houses.py` scales a built mesh's vertices to the table's
 `footprint_m` and writes the measured `width_m` / `depth_m` / `height_m` / `tris` back into
 `data/screens/map3d/map3d_houses.csv` and `houses.json`; `census_house_meshes.py` reports holes
-and flipped faces (read-only). `metre_uvs.py` gives the built palaces a second UV set that places every
-face in metres, for a stone laid by the metre (its header says what each value is).
+and flipped faces (read-only).
 
 **No AI 3D for the houses** (2026-09-24): Hunyuan3D was removed over its licence
 (it excludes the EU, the UK and South Korea), with its whole pipeline. ComfyUI's job ends at the IMAGE: `gen_house_refs.py` renders the
 photoreal reference pictures (`assets/imagegen/house_ref_prompts.csv`, on
-`generate.py`'s presets, into `assets/3D/model_wip/comfy-out/buildings/<type>/references/<type>_ref.png`; `cottage_a`'s is the
+`generate.py`'s presets, into `assets/3D/model_wip/comfy-out/buildings/<type>/<type>_ref_<model>.png`, or that folder's `references/` where it has one; `cottage_a`'s is the
 hand-supplied one and is never overwritten without `--force`) that the houses are
 modelled against. A building is SIMPLE REALISM, never toy; roofs are tile or
 slate, never thatch.

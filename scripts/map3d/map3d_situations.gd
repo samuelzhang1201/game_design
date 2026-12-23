@@ -25,7 +25,6 @@ const FIGURE_STEPPING := "figure_stepping"
 const FIGURE_HALTED := "figure_halted"
 ## An archer group's figure (volley) and one an arrow strikes.
 const VOLLEY_LOOSE := "volley_loose"
-const VOLLEY_AIM := "volley_aim"
 const ARROW_STRUCK := "arrow_struck"
 ## A figure taken out of its group.
 const FALLEN := "fallen"
@@ -61,7 +60,7 @@ const FIGURE_RELEASED := "figure_released"
 
 ## The codes every table needs a row for (a stance's row is optional).
 const REQUIRED := [MARCHING, GARRISONED, STANDBY, FIGURE_STEPPING, FIGURE_HALTED,
-	VOLLEY_LOOSE, VOLLEY_AIM, ARROW_STRUCK, FALLEN,
+	VOLLEY_LOOSE, ARROW_STRUCK, FALLEN,
 	KING_RIDING, KING_COMMANDING, KING_OBSERVING, KING_STANDING, COURIER_GALLOPING, COURIER_WAITING,
 	COMMANDER_GALLOP, COMMANDER_WALK, COMMANDER_FIGHTING, COMMANDER_STANDING,
 	RALLY_CLOSING, LEAVING_FIELD, TURN_WALKING_OFF, TURN_SETTLED,
@@ -95,11 +94,6 @@ static func regiment(walking: bool, order: String, stance: String, battle_action
 ## stride), or held, or too slow to show a step.
 static func figure(walking: bool, rate: float) -> String:
 	return FIGURE_STEPPING if walking and absf(rate) >= 0.05 else FIGURE_HALTED
-
-
-## An archer group's figure: loosing while its regiment fires, else aiming.
-static func volley(fires: bool) -> String:
-	return VOLLEY_LOOSE if fires else VOLLEY_AIM
 
 
 ## The king: riding his road, giving an order (`commanding`: his order's clip

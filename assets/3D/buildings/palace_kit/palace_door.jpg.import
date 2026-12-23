@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bat8u5hbdnepg"
-path="res://.godot/imported/palace_b_palace_b_slate.jpg-c33f322a5dbb2f008ccfd636008d933a.ctex"
+uid="uid://bc3hfys06pp7j"
+path="res://.godot/imported/palace_door.jpg-031235a8f6348a3953c72b43cdb35766.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "e0fbd59e6af7cc49a06b7af3535edbab"
 }
 
 [deps]
 
-source_file="res://assets/3D/buildings/palace_b/palace_b_palace_b_slate.jpg"
-dest_files=["res://.godot/imported/palace_b_palace_b_slate.jpg-c33f322a5dbb2f008ccfd636008d933a.ctex"]
+source_file="res://assets/3D/buildings/palace_kit/palace_door.jpg"
+dest_files=["res://.godot/imported/palace_door.jpg-031235a8f6348a3953c72b43cdb35766.ctex"]
 
 [params]
 
@@ -24,7 +21,7 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=2
+compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

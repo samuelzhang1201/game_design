@@ -12,8 +12,8 @@ extends RefCounted
 ## `duel` HIT clips once, at most once per `map3d_volley_hit_cool_s`; then it
 ## is handed back. Such a HITTING arrow flies at the struck figure's chest (`body_h`) and
 ## stays IN him, pinned to his nearest spine bone so it moves and falls with him, `body_stick_s`
-## (at most `body_max` in one man); a man shot down (`pierce`: a fall owed with no duellist while
-## his unit is under fire, Map3DFall.rear_fall) is struck by one as he falls. Losses still come only from the kernel. Each release and each
+## (at most `body_max` in one man); a man shot down (`pierce`: a fall outside a duel while
+## his unit is under fire) is struck by one as he falls. Losses still come only from the kernel. Each release and each
 ## landing is told in `sounds` and heard at its point (Map3DUnitSound.play_points).
 
 var _was: Dictionary = {}  ## figure key -> its clip share last frame
@@ -43,10 +43,9 @@ static func tune_of(repo: DataRepository) -> Dictionary:
 ## `share` -1 when the figure looses nothing now. A unit fires when the KERNEL
 ## says it does (`BattleRanged.fires`, asked once a day): its
 ## standing figures are claimed (the `duel` meta, so the piece's action leaves
-## them be) and loop their ATTACK, each from its hashed phase. A unit whose piece
-## is told to fight (ATTACK) while the kernel has it not firing holds its aim
-## (GARRISON) instead, so a bow never looses without an arrow. Otherwise, or a
-## figure walking, the figure is handed back its piece's action.
+## them be) and loop their ATTACK, each from its hashed phase, so a bow never looses
+## without an arrow. Otherwise, or a figure walking, the figure is handed back its
+## piece's action.
 ## Arrows are drawn only within `near_m` of the camera.
 func shots_of(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, pieces: Dictionary, tune: Dictionary, running: bool) -> Array:
 	var out: Array = []
@@ -62,18 +61,14 @@ func shots_of(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, piec
 		if share_at < 0.0:
 			continue
 		var battle := BattleSystem.battle_of(game.state(), code)
-		if battle.is_empty() or BattlePresentation.unit_phase(ctx.repo, game.state(), battle, code) != "fight":
-			continue
-		var fires := _fires(ctx, game, battle, code, day)
-		if not fires and piece.clip.action != "ATTACK":
-			continue  # neither shooting nor told to fight: its piece's own action
+		if battle.is_empty() or not _fires(ctx, game, battle, code, day):
+			continue  # it does not shoot: its piece's own action
 		var root := piece.build.node
 		var near: bool = root.is_visible_in_tree() and (eye == null or (eye as Vector3).distance_to(root.global_position) <= float(tune["near_m"]))
 		var foe := _targets(pieces, battle["def"] if code in battle["att"] else battle["att"], root.global_position, ctx.repo.army_art,
 			String(Map3DAnimator.row_of(tune.get("rows", {}), Map3DSituations.ARROW_STRUCK).get("action", "")))
-		if fires:
-			for f: Dictionary in foe["figs"]:
-				_under_fire[f["node"]] = true
+		for f: Dictionary in foe["figs"]:
+			_under_fire[f["node"]] = true
 		for group: Map3DPiece.Group in piece.battle.groups:
 			var child := group.figure
 			var anims: Array = child.build.anims
@@ -87,8 +82,7 @@ func shots_of(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, piec
 				continue  # struck: its HIT plays out first
 			if anim.has_meta("fallen") or (anim.has_meta("duel") and not mine) or child.figure.walking:
 				continue  # a body, a duellist, a figure walking in
-			# firing: loose; told to fight but the kernel has it not firing: hold the aim (no empty release)
-			var row := Map3DAnimator.row_of(tune.get("rows", {}), Map3DSituations.volley(fires))
+			var row := Map3DAnimator.row_of(tune.get("rows", {}), Map3DSituations.VOLLEY_LOOSE)
 			var clip := Map3DAnimator.clip_named(anim, String(row.get("action", "")))
 			if row.is_empty() or clip == "":
 				continue
@@ -99,9 +93,9 @@ func shots_of(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, piec
 				Map3DClipChain.stop(anim)
 			if anim.current_animation != clip:
 				Map3DAnimator.play_from(anim, clip, float(row["blend_s"]), Map3DMarchLag.unit("%s|volley" % key))
-			anim.speed_scale = (float(tune["rate"]) if fires else 1.0) if running else 0.0  # a quicker shot, not more arrows
+			anim.speed_scale = float(tune["rate"]) if running else 0.0  # a quicker shot, not more arrows
 			var shot := {"key": key, "share": -1.0, "release": share_at, "targets": foe["at"], "figs": foe["figs"]}
-			if fires and near:
+			if near:
 				var fig := child.build.node
 				var h := child.build.height_m * fig.global_basis.get_scale().y
 				shot["share"] = anim.current_animation_position / maxf(anim.current_animation_length, 0.001)

@@ -139,7 +139,7 @@ static func leave(layer: Node3D, leaving: Array[Leaver], piece: Map3DPiece, code
 		if dead:
 			duels.fall(child, art, {"rows": repo.map3d_animation})
 			continue
-		Map3DBattleGroups.halt(child)  # a duel's step he was on is over
+		Map3DBattleGroups.halt(child)  # the walk he was on is over
 		var man := Leaver.new(node, child.build.anims[0])
 		man.clip = Map3DAnimator.clip_named(man.anim, action)
 		man.rate = hurry

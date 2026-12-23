@@ -28,13 +28,18 @@ static func play_row(repo: DataRepository, code: String, piece: Map3DPiece, acti
 
 
 ## Pick and play `code`'s clip from its situations; `walking` whether it walks
-## its march now, `battle_action` its battle's projected action ("" none).
+## its march now, `battle_action` its battle's projected action ("" none). A battle block stands
+## ready (GARRISON) but for the blows of its front rank and the shots of its bows (Map3DDuelDriver,
+## Map3DVolleys), and for a gun or any other shooter the kernel has firing.
 func sync(ctx: Map3DContext, game: Map3DGameView, code: String, piece: Map3DPiece, walking: bool, battle_action: String) -> void:
 	var st := game.state()
 	var order := ArmyRoute.order_of(ctx.repo, st, code) if st != null else ArmySystem.ORDER_STANDBY
 	var stance := BattleSystem.stance_of(st, code) if st != null else ""
+	if piece.in_battle():
+		battle_action = "ATTACK" if __fires(ctx, game, code) else "GARRISON"
+		stance = ""
 	var picked := Map3DAnimator.pick(ctx.repo.map3d_animation,
-		Map3DSituations.regiment(walking or (piece.in_battle() and piece.battle.easing), order, stance, battle_action),
+		Map3DSituations.regiment(walking or (piece.in_battle() and piece.battle.marching), order, stance, battle_action),
 		piece.build.model)
 	var action := String(picked.get("action", ""))
 	piece.clip.blend_s = float(picked.get("blend_s", 0.0))  # its row's blend (map3d_animation.csv)
@@ -42,3 +47,11 @@ func sync(ctx: Map3DContext, game: Map3DGameView, code: String, piece: Map3DPiec
 		settle.cancel(code, piece)  # marching on: a held halt is dropped
 	elif piece.in_battle() or not settle.holds(ctx.repo, code, piece, action):  # a halt into GARRISON waits for the footfall
 		play(ctx.repo, code, piece, action)  # each figure's clip looked up only on a change
+
+
+## Whether the kernel has `code` shooting today (BattleRanged.fires).
+static func __fires(ctx: Map3DContext, game: Map3DGameView, code: String) -> bool:
+	var st := game.state()
+	var battle := BattleSystem.battle_of(st, code) if st != null else {}
+	return not battle.is_empty() and bool(game.per_revision(StringName("fires|" + code),
+		func() -> bool: return BattleRanged.fires(ctx.repo, st, battle, code)))

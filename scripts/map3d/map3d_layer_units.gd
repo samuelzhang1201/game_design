@@ -1,7 +1,8 @@
 @tool
 class_name Map3DLayerUnits
 extends Node3D
-## Admitted regiments: one animated GLB per configured fit group (at most ten).
+## Admitted regiments: one animated GLB per configured fit group (at most ten);
+## in a battle, the unit's block (Map3DBattleGroups).
 ## Each figure has its own AnimationPlayer; the view hides them in symbol mode.
 ## Fixed miniature world size, facing, seating and hit boxes belong to Map3DUnits.
 ## Uses Map3DContext; never reads the session (a test scans).
@@ -175,6 +176,7 @@ func refresh() -> void:
 	_rects.clear()
 	_unboxed.clear()
 	for code: String in _build.live: _place(code, _build.pieces[code])
+	BattleGroupsView.set_off_together(game.state(), _build.pieces)
 
 
 ## A freed piece: its held halt, its fan, its box and where it stood are forgotten.
@@ -192,14 +194,24 @@ func _forget(code: String, piece: Map3DPiece) -> void:
 func _place(code: String, piece: Map3DPiece) -> void:
 	_resting.erase(code)
 	if piece.in_battle():
-		BattleGroupsView.stand_on(piece, formation_gap, Map3DUnitWalk.target_xz(ctx, game, Units.row(ctx.repo, code, game.state())))
-		BattleGroupsView.place(ctx, cam, piece, _walk.position_of(code), figure_footprint_gap, _selected.has(code))
+		var back := WarFront.facing_vector(piece.battle.lay_deg) * BattleGroupsView.set_back(ctx, cam, piece, _ahead_of(code))
+		BattleGroupsView.stand_on(piece, Map3DUnitWalk.target_xz(ctx, game, Units.row(ctx.repo, code, game.state())) - back)
+		BattleGroupsView.place(ctx, cam, piece, _walk.position_of(code), _selected.has(code))
 		_walk.face_front(code, piece)
 		_box(code, piece)
 		return
 	_walk.seat(ctx, cam, game, code, piece)
 	_box(code, piece)
 	Map3DUnitGlow.place(ctx.repo, ctx.height_at, piece, _selected.has(code), piece.seat.camp_scale)
+
+
+## The piece of the friend whose cell lies before `code`'s in its file; null with none.
+func _ahead_of(code: String) -> Map3DPiece:
+	var battle := BattleSystem.battle_of(game.state(), code)
+	var cell := BattleLines.cell_of(battle, code)
+	if cell.is_empty() or int(cell["line"]) == BattleCells.FRONT:
+		return null
+	return _build.pieces.get(BattleLines.holder(battle, BattleRules.side_of(battle, code), int(cell["line"]) - 1, int(cell["file"])))
 
 
 ## Where a placed piece lies on screen: hidden behind the camera, its clips frozen off the view's
@@ -287,7 +299,7 @@ func step(delta: float) -> bool:
 	_act.settle.step(self, delta)  # held halts drop into their guard on the footfall
 	_sync_scouts()
 	_build.step_leaving(ctx, delta)
-	_sync_battle_signals(); _duels.step(ctx, cam, game, pieces, delta, _place)  # the duels, after the actions are synced
+	_sync_battle_signals(); _duels.step(ctx, cam, game, pieces, delta)  # the duels, after the actions are synced
 	if moved:
 		_moves += 1
 	return moved

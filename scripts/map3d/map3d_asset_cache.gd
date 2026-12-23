@@ -3,7 +3,7 @@ extends RefCounted
 ## What every 3D view loads and none of them changes, kept between views,
 ## as Map3DWorldCache keeps the world: a screen switch frees its
 ## view, and the next one would load it all again — the regiments' and couriers'
-## .glb models (~0.5 s), the house meshes with the palaces' 2K maps (~1.1 s),
+## .glb models (~0.5 s), the house meshes (~1.1 s),
 ## the bake's houses.csv (~0.26 s) and the woods' clumps (Map3DLayerTrees,
 ## ~0.5 s; kept there, by its own inputs) — ~2.4 s a swap, measured.
 ##
