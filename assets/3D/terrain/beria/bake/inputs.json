@@ -39,8 +39,8 @@
   "data/screens/map3d/map3d_houses.csv": "84974de02f8c",
   "data/screens/map3d/map3d_tree_species.csv": "b84b487d9ebe",
   "data/screens/map3d/map3d_trees.csv": "b70d195e3418",
-  "tools/map3d/bake_trees.py": "ffb426e878c4",
-  "tools/map3d/taken_ground.py": "c7cc984810bf"
+  "tools/map3d/bake_trees.py": "e54685bc7993",
+  "tools/map3d/taken_ground.py": "7d877779ee6e"
  },
  "world": {
   "assets/3D/terrain/beria/bake/manor_land.csv": "45159ca45d5d",
@@ -65,8 +65,8 @@
   "data/screens/map3d/map3d_bake.csv ^(?!relief_ao_)": "88bb231a41e4",
   "data/screens/map3d/map3d_fields.csv": "e45bf62a47f7",
   "data/screens/map3d/map3d_houses.csv": "84974de02f8c",
-  "tools/map3d/bake_houses.py": "3cd1e7b9a544",
-  "tools/map3d/bake_world.py": "00a3451c5d84",
-  "tools/map3d/taken_ground.py": "c7cc984810bf"
+  "tools/map3d/bake_houses.py": "4d21b62f18dd",
+  "tools/map3d/bake_world.py": "d1b08794a22a",
+  "tools/map3d/taken_ground.py": "7d877779ee6e"
  }
 }

@@ -56,6 +56,18 @@ def rects_too_close(ax, az, ahalf, ayaw, bx, bz, bhalf, byaw, gap):
     return True
 
 
+def points_too_close(px, pz, bx, bz, bhalf, byaw, gap):
+    """rects_too_close of rectangles with no size, unturned, at arrays of points."""
+    axis = axes(byaw)
+    tx, tz = bx - px, bz - pz
+    g = gap * 0.5
+    out = tx * tx + tz * tz <= (math.hypot(*bhalf) + gap) ** 2   # as clear() asks only what is near
+    for lx, lz in ((0.0, 1.0), (1.0, 0.0)) + axis:
+        rb = sum((h + g) * abs(ux * lx + uz * lz) for h, (ux, uz) in zip(bhalf, axis))
+        out &= np.abs(tx * lx + tz * lz) <= g * (abs(lx) + abs(lz)) + rb
+    return out
+
+
 def _point_segment(px, pz, ax, az, bx, bz):
     """(distance, share along) of a point from a segment."""
     vx, vz = bx - ax, bz - az
@@ -123,6 +135,20 @@ class TakenGround:
         x, z = x + self.__origin[0], z + self.__origin[1]
         self.__add(kind, x, z, math.hypot(*half), ("rect", x, z, tuple(half), yaw_deg))
 
+    def count(self, kind):
+        """How many shapes of `kind` are taken."""
+        return len(self.__shapes.get(kind, []))
+
+    def shapes_from(self, kind, first):
+        """The shapes of `kind` taken since count() was `first`, for add_shapes
+        of the same map in another process."""
+        return self.__shapes.get(kind, [])[first:]
+
+    def add_shapes(self, kind, shapes):
+        """Take what shapes_from gave."""
+        for x, z, reach, shape in shapes:
+            self.__add(kind, x, z, reach, shape)
+
     def __add(self, kind, x, z, reach, shape):
         shapes = self.__shapes.setdefault(kind, [])
         cells = self.__cells.setdefault(kind, {})
@@ -149,6 +175,16 @@ class TakenGround:
                 if (sx - x) ** 2 + (sz - z) ** 2 <= (sr + reach) ** 2:
                     yield shape
 
+    def __around(self, kind, x0, z0, x1, z1, reach):
+        """The shapes of `kind`, as they are kept, that may come within `reach`
+        of a box: by the cells it covers, or all of them where those are more."""
+        shapes, cells = self.__shapes.get(kind, []), self.__cells.get(kind, {})
+        cx0, cz0, cx1, cz1 = (int(math.floor(v / CELL_M)) for v in (x0 - reach, z0 - reach, x1 + reach, z1 + reach))
+        if (cx1 - cx0 + 1) * (cz1 - cz0 + 1) > len(shapes):
+            return shapes
+        return [shapes[i] for i in sorted({i for cz in range(cz0, cz1 + 1) for cx in range(cx0, cx1 + 1)
+                                           for i in cells.get((cx, cz), ())})]
+
     def clear(self, x, z, half, yaw_deg, gaps):
         """Whether a rectangle keeps `gaps` ({kind: metres}) from every taken
         thing of those kinds."""
@@ -161,6 +197,26 @@ class TakenGround:
                 elif rects_too_close(x, z, half, yaw_deg, s[1], s[2], s[3], s[4], gap):
                     return False
         return True
+
+    def open_points(self, points, gaps):
+        """For each of `points` (n x 2) whether it keeps `gaps` from every taken
+        thing: clear() of a rectangle with no size, for many spots at once."""
+        p = np.asarray(points, np.float64).reshape(-1, 2) + self.__origin
+        out = np.ones(len(p), bool)
+        if not len(p):
+            return out
+        lo, hi = p.min(axis=0), p.max(axis=0)
+        (x, z), reach = 0.5 * (lo + hi), 0.5 * math.hypot(*(hi - lo))
+        for kind, gap in gaps.items():
+            for s in self.__near(kind, float(x), float(z), reach + gap):
+                q = p[out]
+                if s[0] == "line":
+                    a, v = np.array(s[1]), np.array(s[2]) - s[1]
+                    t = np.clip(((q - a) @ v) / max(float(v @ v), 1e-12), 0.0, 1.0)
+                    out[out] = np.hypot(*(q - a - t[:, None] * v).T) >= s[3] + gap
+                else:
+                    out[out] = ~points_too_close(q[:, 0], q[:, 1], s[1], s[2], s[3], s[4], gap)
+        return out
 
     def bearing_to_line(self, kind, x, z, reach):
         """The way (degrees, as a yaw) from (x, z) to the nearest edge of a
@@ -240,7 +296,7 @@ class TakenGround:
         key = (cell[:, 1] - lo[1]) * wide + (cell[:, 0] - lo[0])
         order = np.argsort(key, kind="stable")
         key = key[order]
-        for sx, sz, sr, s in self.__shapes.get(kind, []):
+        for sx, sz, sr, s in self.__around(kind, *p.min(axis=0).tolist(), *p.max(axis=0).tolist(), reach):
             r = sr + reach
             x0, x1 = (int(math.floor((sx + g * r) / CELL_M)) - int(lo[0]) for g in (-1, 1))
             z0, z1 = (int(math.floor((sz + g * r) / CELL_M)) - int(lo[1]) for g in (-1, 1))
