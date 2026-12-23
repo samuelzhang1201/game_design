@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the harbour crane of the 3D map by hand, with the mason of the palaces.
 
-  python3 tools/map3d/harbour_crane/build_harbour_crane.py [out.glb] [--whole]
+  python3 tools/map3d/harbour_crane/build_harbour_crane.py [out.glb]
 
 In metres, twice life size like the houses: x along the quay's wall, y up, z towards the water. y 0
 is the quay's walk and z 0 the wall's edge, so the crane stands on any walk; its feet lie within
@@ -26,15 +26,14 @@ It is an open treadwheel crane of the kind the Flemish ports had, built like a p
 Every piece is a closed solid (`Mason.solid`), and the pieces stand in one another. The crane is
 built four times, each time with less on it: its four levels of detail (palaces/hand_house.py).
 
-The file holds two meshes, each four times: `harbour_crane_export`, all that stands, and the node
-`harbour_crane_wheel` at the axle's middle, all that turns. Each is one kind of surface, wall,
-bound in scenes/models/buildings/harbour_crane.tscn to the merchants' atlas
-(assets/3D/buildings/town_kit/) with the trim's tint: its dark oak for the frame, its lighter oak
-for the treads, the roof's boards and the rope, its dark swatch for the iron at the hook, the
-sheave and the axle's ends. Each timber is laid by itself along its grain; no picture is turned over.
-
-`--whole` writes one mesh with the wheels standing in it: to look at the crane where nothing draws
-the second node yet. The game's file is the one without it.
+The file holds one mesh with two kinds of surface, each four times: wall, all that stands, and
+wheel, all that turns about the axle (AXLE, along x); house_surface.gdshader turns it. Both are
+laid on the merchants' atlas (assets/3D/buildings/town_kit/) and bound in
+scenes/models/buildings/harbour_crane.tscn with the trim's tint, the wheel to a material of its
+own: the atlas's dark oak for cage, sills and post; its lighter oak for the jib, the struts, the
+wheels' rims and spokes, the treads, the roof's boards and the rope; its dark swatch for the iron at
+the hook, the sheave and the axle's ends. Each timber is laid by itself along its grain; no picture
+is turned over.
 """
 import math
 import os
@@ -49,7 +48,10 @@ import hand_house as hh  # noqa: E402
 from hand_house import near, of  # noqa: E402
 
 NAME = "harbour_crane"
-OAK, BOARD, ROPE, IRON = "door", "slate", "stone", "glass"     # the mason's surfaces the dark oak, the lighter boards, the rope and the iron are laid on
+# The mason's surfaces the dark oak, the lighter oak, the rope and the iron are laid on. Dark are
+# cage, sills and post; lighter is the timber that stands free in the wind and bleaches first: the
+# jib, the struts, the wheels' rims and spokes, and all boards.
+DARK, PALE, ROPE, IRON = "door", "slate", "stone", "glass"
 MIDDLE = -4.7                 # z of the king post: the middle of the feet
 FOOT = -18.0                  # the king post's foot in the ground, as deep as the houses' footings
 SILL = 8.5                    # a sill's length
@@ -68,7 +70,7 @@ HOOK_Y = 4.4
 RIDGE, EAVE_X = 14.0, 2.0
 
 
-def timber(m, a, b, wide, tall, surface=OAK, taper=1.0):
+def timber(m, a, b, wide, tall, surface=DARK, taper=1.0):
     """A squared timber from a to b, `wide` across and `tall` upright; `taper`: its size at b."""
     a, b = np.array(a, float), np.array(b, float)
     along = (b - a) / np.linalg.norm(b - a)
@@ -81,7 +83,7 @@ def timber(m, a, b, wide, tall, surface=OAK, taper=1.0):
     m.solid(surface, [ring(a, 1.0), ring(b, taper)])
 
 
-def round_x(m, x0, x1, r, sides, surface=OAK, at=(0.0, 0.0, 0.0)):
+def round_x(m, x0, x1, r, sides, surface=DARK, at=(0.0, 0.0, 0.0)):
     """A round piece along x: an axle, a drum, a sheave."""
     ring = lambda x: [(at[0] + x, at[1] + r * math.cos(math.tau * i / sides), at[2] + r * math.sin(math.tau * i / sides)) for i in range(sides)]
     m.solid(surface, [ring(x0), ring(x1)], smooth=True)
@@ -105,7 +107,7 @@ def trestle(m):
     timber(m, (0.0, FOOT, MIDDLE), (0.0, POST_HEAD, MIDDLE), 0.9, 0.9)       # the king post stands deep in the quay
     for dx, dz, reach in ((1, 0, half), (-1, 0, half), (0, 1, half), (0, -1, BACK)):
         foot = (dx * (reach - 0.3), 0.4, MIDDLE + dz * (reach - 0.3))
-        timber(m, foot, (dx * 0.3, 3.3, MIDDLE + dz * 0.3), 0.54, 0.6)
+        timber(m, foot, (dx * 0.3, 3.3, MIDDLE + dz * 0.3), 0.54, 0.6, PALE)
 
 
 def cage(m):
@@ -147,10 +149,10 @@ def roof(m):
     z0, z1 = MIDDLE - CAGE[1] - 0.6, MIDDLE + CAGE[1] + 0.6
     eave = CAGE_Y[1] + 0.25
     if not near(2):                                        # far off: a plain wedge
-        m.solid(BOARD, [[(-EAVE_X, eave, z), (EAVE_X, eave, z), (0.0, RIDGE, z)] for z in (z0, z1)])
+        m.solid(PALE, [[(-EAVE_X, eave, z), (EAVE_X, eave, z), (0.0, RIDGE, z)] for z in (z0, z1)])
         return
     for s in (-1, 1):
-        m.solid(BOARD, [[(0.0, RIDGE, z), (s * EAVE_X, eave, z), (s * EAVE_X, eave - 0.14, z), (0.0, RIDGE - 0.14, z)] for z in (z0, z1)])
+        m.solid(PALE, [[(0.0, RIDGE, z), (s * EAVE_X, eave, z), (s * EAVE_X, eave - 0.14, z), (0.0, RIDGE - 0.14, z)] for z in (z0, z1)])
     if near(1):
         timber(m, (0.0, RIDGE + 0.05, z0 - 0.1), (0.0, RIDGE + 0.05, z1 + 0.1), 0.24, 0.3)     # the ridge piece
         for z in (MIDDLE - CAGE[1], MIDDLE + CAGE[1]):                                           # a pair of rafters in each gable
@@ -166,14 +168,14 @@ def jib(m):
     share = (top - heel[1]) / (tip[1] - heel[1])           # where the legs pass the ties' height
     apart = lambda f: LEGS + (HEAD - LEGS) * f
     for s in (-1, 1):
-        timber(m, heel + (s * LEGS, 0.0, 0.0), tip + (s * HEAD, 0.0, 0.0), 0.6, 0.7, taper=0.8)
+        timber(m, heel + (s * LEGS, 0.0, 0.0), tip + (s * HEAD, 0.0, 0.0), 0.6, 0.7, PALE, taper=0.8)
         x = s * (apart(share) + 0.47)                      # the tie lies along its leg's outer side
         timber(m, (x, top, MIDDLE - CAGE[1] - 0.3), (x, top, heel[2] + (tip[2] - heel[2]) * share + 0.6), 0.3, 0.4)
     if near(2):
         for f in (0.28, 0.5, 0.72):
             at = heel + (tip - heel) * f
-            timber(m, at - (apart(f), 0.0, 0.0), at + (apart(f), 0.0, 0.0), 0.36, 0.3)
-        timber(m, tip + (-HEAD - 0.34, 0.2, 0.0), tip + (HEAD + 0.34, 0.2, 0.0), 0.5, 0.26)      # the head piece over the sheave
+            timber(m, at - (apart(f), 0.0, 0.0), at + (apart(f), 0.0, 0.0), 0.36, 0.3, PALE)
+        timber(m, tip + (-HEAD - 0.34, 0.2, 0.0), tip + (HEAD + 0.34, 0.2, 0.0), 0.5, 0.26, PALE)      # the head piece over the sheave
     if near(1):
         at = heel + (tip - heel) * share
         reach = apart(share) + 0.75
@@ -196,7 +198,7 @@ def rope(m):
     round_x(m, -0.12, 0.12, 0.4, of(10, 8), IRON, SHEAVE)
     if near(0):
         round_x(m, -HEAD - 0.36, HEAD + 0.36, 0.08, 6, IRON, SHEAVE)                             # its pin, through both legs
-    timber(m, (0.0, HOOK_Y + 1.6, hang), (0.0, HOOK_Y + 0.9, hang), 0.34, 0.5, OAK)              # the block
+    timber(m, (0.0, HOOK_Y + 1.6, hang), (0.0, HOOK_Y + 0.9, hang), 0.34, 0.5, DARK)              # the block
     steps = of(6, 4)
     bend = [(0.0, HOOK_Y + 0.55 + 0.32 * math.cos(a), hang + 0.32 * math.sin(a)) for a in (math.pi * 1.5 * i / steps for i in range(steps + 1))]
     for a, b in zip([(0.0, HOOK_Y + 0.9, hang)] + bend, bend):     # the hook, bent round under the block
@@ -217,48 +219,42 @@ def turning(m):
     arms = of(8, 6, 0, 0)
     for s in (-1, 1):
         x0, x1 = s * WHEEL_X - WHEEL_W / 2, s * WHEEL_X + WHEEL_W / 2
-        hoop(m, x0, x1, WHEEL_R - 0.42, WHEEL_R - 0.3, sides, BOARD)            # the boards the men tread
+        hoop(m, x0, x1, WHEEL_R - 0.42, WHEEL_R - 0.3, sides, PALE)            # the boards the men tread
         if near(1):
             for a, b in ((x0, x0 + 0.26), (x1 - 0.26, x1)):                     # the two rims
-                hoop(m, a, b, WHEEL_R - 0.42, WHEEL_R, sides, OAK)
+                hoop(m, a, b, WHEEL_R - 0.42, WHEEL_R, sides, PALE)
         reach = WHEEL_R - 0.36
         for x in of((x0 + 0.13, x1 - 0.13), (x0 + 0.13, x1 - 0.13), (x0 + 0.13, x1 - 0.13), (s * WHEEL_X,)):
             for i in range(arms):                                               # the arms, from the axle to the rim
                 a = math.tau * (i + 0.5) / arms
-                timber(m, (x, 0.2 * math.cos(a), 0.2 * math.sin(a)), (x, reach * math.cos(a), reach * math.sin(a)), 0.2, 0.26)
+                timber(m, (x, 0.2 * math.cos(a), 0.2 * math.sin(a)), (x, reach * math.cos(a), reach * math.sin(a)), 0.2, 0.26, PALE)
             if not near(1):                                                     # far off: one cross of two planks
                 for a in (math.pi * 0.25, math.pi * 0.75):
                     end = np.array((0.0, math.cos(a), math.sin(a))) * (WHEEL_R - 0.6)       # inside the tread, not through it
-                    timber(m, (x, 0.0, 0.0) - end, (x, 0.0, 0.0) + end, 0.3, of(0.3, 0.3, 0.3, 0.4))
+                    timber(m, (x, 0.0, 0.0) - end, (x, 0.0, 0.0) + end, 0.3, of(0.3, 0.3, 0.3, 0.4), PALE)
 
 
 def laid(m):
     """A mason's pieces on the merchants' atlas: each timber by itself, along its grain."""
     kit = hh.MERCHANTS
-    return hh.join(hh.lay(m.out[OAK], bp.TILE_M[OAK], *kit["beam"], grain=True),
-        hh.lay(hh.join(m.out[BOARD], m.out[ROPE]), bp.TILE_M[BOARD], *kit["plank"], grain=True),
+    return hh.join(hh.lay(m.out[DARK], bp.TILE_M[DARK], *kit["beam"], grain=True),
+        hh.lay(m.out[PALE], bp.TILE_M[PALE], *kit["plank"], grain=True),
+        hh.lay(m.out[ROPE], bp.TILE_M[ROPE], *kit["plank"], grain=True),
         hh.lay(m.out[IRON], bp.TILE_M[IRON], *kit["iron"]))
 
 
 def built(at):
-    """The crane at one level: the standing part, and the turning part round the axle's middle."""
+    """The crane at one level: the wall is all that stands, the wheel all that turns."""
     standing, wheels = bp.Mason(), bp.Mason()
     for part in (trestle, cage, roof, jib, rope):
         part(standing)
     turning(wheels)
-    return {"wall": laid(standing)}, {"wall": laid(wheels)}
+    wheel = laid(wheels)
+    return {"wall": laid(standing), "wheel": dict(wheel, p=(np.array(wheel["p"]) + AXLE).tolist())}
 
 
 def main():
-    args = [a for a in sys.argv[1:] if a != "--whole"]
-    both = hh.levels(built)
-    stands, turns = [standing for standing, _ in both], [wheels for _, wheels in both]
-    if "--whole" in sys.argv:
-        there = lambda o: dict(o, p=(np.array(o["p"]) + AXLE).tolist())
-        hh.write(NAME, "tools/map3d/harbour_crane", [{"wall": hh.join(a["wall"], there(b["wall"]))} for a, b in both], args[0], origin=(0.0, 0.0, 0.0))
-        return
-    hh.write(NAME, "tools/map3d/harbour_crane", stands, args[0] if args else None, origin=(0.0, 0.0, 0.0),
-        parts={NAME + "_wheel": (AXLE, turns)})
+    hh.write(NAME, "tools/map3d/harbour_crane", hh.levels(built), sys.argv[1] if len(sys.argv) > 1 else None, origin=(0.0, 0.0, 0.0))
 
 
 if __name__ == "__main__":

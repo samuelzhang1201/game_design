@@ -692,12 +692,11 @@ def palace_c(m):
 PALACES = {"palace": palace, "palace_b": palace_b, "palace_c": palace_c}
 
 
-def write_glb(path, name, surfaces, parts=None):
+def write_glb(path, name, surfaces):
     """One mesh, a primitive a surface, in the order they come in. Corners that are the same in
     everything are written once. A surface may bring its corners' tangents (`t`, four numbers
-    each); one that brings none leaves them to the engine. `parts`: further meshes, each a node
-    of its own beside the first, {node's name: (where it stands, its surfaces)}."""
-    blob, views, accessors, materials = b"", [], [], []
+    each); one that brings none leaves them to the engine."""
+    blob, views, accessors, primitives, materials = b"", [], [], [], []
 
     def add(values, kind, target, component, bounds=False):
         nonlocal blob
@@ -709,32 +708,24 @@ def write_glb(path, name, surfaces, parts=None):
         blob += values.tobytes() + b"\0" * (-values.nbytes % 4)
         return len(accessors) - 1
 
-    def mesh(called, surfaces):
-        primitives = []
-        for surface, o in surfaces.items():
-            parts = [("POSITION", "p", 3, "VEC3"), ("NORMAL", "n", 3, "VEC3"), ("TEXCOORD_0", "uv", 2, "VEC2"), ("COLOR_0", "c", 4, "VEC4")]
-            if "t" in o:
-                parts.append(("TANGENT", "t", 4, "VEC4"))
-            rows = np.hstack([np.asarray(o[k], np.float32).reshape(-1, size) for _, k, size, _ in parts])
-            rows = np.round(rows, 5) + 0.0
-            unique, index = np.unique(rows, axis=0, return_inverse=True)
-            attributes, a = {}, 0
-            for key, _, size, kind in parts:
-                b = a + size
-                attributes[key] = add(np.ascontiguousarray(unique[:, a:b]), kind, 34962, 5126, key == "POSITION")
-                a = b
-            primitives.append({"attributes": attributes, "material": len(materials),
-                "indices": add(index.reshape(-1).astype(np.uint32), "SCALAR", 34963, 5125)})
-            materials.append({"name": "hh_%s_%s" % (surface, called), "doubleSided": True})
-        return {"name": called, "primitives": primitives}
-
-    meshes, nodes = [mesh(name, surfaces)], [{"mesh": 0, "name": name + "_export"}]
-    for called, (at, own) in (parts or {}).items():
-        nodes.append({"mesh": len(meshes), "name": called, "translation": [float(v) for v in at]})
-        meshes.append(mesh(called, own))
+    for surface, o in surfaces.items():
+        parts = [("POSITION", "p", 3, "VEC3"), ("NORMAL", "n", 3, "VEC3"), ("TEXCOORD_0", "uv", 2, "VEC2"), ("COLOR_0", "c", 4, "VEC4")]
+        if "t" in o:
+            parts.append(("TANGENT", "t", 4, "VEC4"))
+        rows = np.hstack([np.asarray(o[k], np.float32).reshape(-1, size) for _, k, size, _ in parts])
+        rows = np.round(rows, 5) + 0.0
+        unique, index = np.unique(rows, axis=0, return_inverse=True)
+        attributes, a = {}, 0
+        for key, _, size, kind in parts:
+            b = a + size
+            attributes[key] = add(np.ascontiguousarray(unique[:, a:b]), kind, 34962, 5126, key == "POSITION")
+            a = b
+        primitives.append({"attributes": attributes, "material": len(materials),
+            "indices": add(index.reshape(-1).astype(np.uint32), "SCALAR", 34963, 5125)})
+        materials.append({"name": "hh_%s_%s" % (surface, name), "doubleSided": True})
     head = {"asset": {"version": "2.0", "generator": "tools/map3d"}, "scene": 0,
-        "scenes": [{"nodes": list(range(len(nodes)))}], "nodes": nodes,
-        "meshes": meshes, "materials": materials,
+        "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0, "name": name + "_export"}],
+        "meshes": [{"name": name, "primitives": primitives}], "materials": materials,
         "accessors": accessors, "bufferViews": views, "buffers": [{"byteLength": len(blob)}]}
     text = json.dumps(head, separators=(",", ":")).encode()
     text += b" " * (-len(text) % 4)

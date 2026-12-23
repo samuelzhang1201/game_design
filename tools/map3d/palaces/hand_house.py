@@ -178,33 +178,22 @@ def lay(o, tile, rect, px_m, repeat=None, grain=False):
         "t": tangents.reshape(-1, 4).tolist()}
 
 
-def write(name, source, built, out=None, origin=None, parts=None):
+def write(name, source, built, out=None, origin=None):
     """Write the house: `built` is, for each level, {kind: surface} with the kinds roof, wall and
-    window. The plot's middle becomes the origin, or `origin` where the house has a point of its
-    own to stand by. `parts`: further meshes that are nodes of their own in the file, for what
-    moves by itself: {node's name: (where it stands, its levels as `built`)}. Without `out` the file
-    is the game's, and the house's entry in houses.json is written with it: its size is the whole
-    house's, its `tris` those of the house's own mesh, the one the map draws for every house."""
-    parts = parts or {}
+    window, and wheel for what turns about an axle. The plot's middle becomes the origin, or
+    `origin` where the house has a point of its own to stand by. Without `out` the file is the
+    game's, and the house's entry in houses.json is written with it."""
     points = np.array(sum((o["p"] for o in built[0].values()), []))
-    for at, own in parts.values():
-        points = np.vstack([points, np.array(sum((o["p"] for o in own[0].values()), [])) + at])
     low, high = points.min(0), points.max(0)
     shift = np.array([(low[0] + high[0]) / 2, 0.0, (low[2] + high[2]) / 2] if origin is None else origin, float)
-    tris = [{} for _ in built]
-
-    def levelled(levels, by):
-        surfaces = {}
-        for at, kinds in enumerate(levels):
-            for kind, o in kinds.items():
-                tris[at][kind] = tris[at].get(kind, 0) + len(o["p"]) // 3
-                surfaces["%s%d" % (kind, at)] = dict(o, p=(np.array(o["p"]) - by).tolist())
-        return surfaces
-
+    surfaces, tris = {}, []
+    for at, kinds in enumerate(built):
+        tris.append({kind: len(o["p"]) // 3 for kind, o in kinds.items()})
+        for kind, o in kinds.items():
+            surfaces["%s%d" % (kind, at)] = dict(o, p=(np.array(o["p"]) - shift).tolist())
     path = out or os.path.join(bp.OUT, name, name + ".glb")
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-    bp.write_glb(path, name, levelled(built, shift),
-        {called: (np.array(at) - shift, levelled(own, 0.0)) for called, (at, own) in parts.items()})
+    bp.write_glb(path, name, surfaces)
     size = high - low
     for at, count in enumerate(tris):
         print(name, "level", at, count, sum(count.values()))
@@ -215,6 +204,6 @@ def write(name, source, built, out=None, origin=None, parts=None):
     with open(manifest) as f:
         houses = json.load(f)
     houses[name] = {"footing_m": round(float(-low[1]), 3) + 0.0, "footprint_m": round(float(max(size[0], size[2])), 2),
-        "height_m": round(float(high[1]), 3), "source": source, "tris": sum(len(o["p"]) // 3 for o in built[0].values())}
+        "height_m": round(float(high[1]), 3), "source": source, "tris": sum(tris[0].values())}
     with open(manifest, "w") as f:
         f.write(json.dumps(houses, indent=1, sort_keys=True) + "\n")
