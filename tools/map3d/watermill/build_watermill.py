@@ -19,7 +19,8 @@ The file holds the mill four times, each time with less on it: its four levels o
 (assets/3D/buildings/town_kit/), bound in scenes/models/buildings/watermill.tscn:
 
   * roof: its red tiles;
-  * wall: its stone for the storey, the stair, the chimney and the pier, its daub between the studs,
+  * wall: its stone for the storey, the stair, the chimney and the pier, its daub between the studs
+    and, as the atlas's palest and smoothest stone, for the worn slabs of the steps and the landing,
     its dark oak for the frame, its lighter oak for the rail, its boards for the door. The wall's
     material is the mill's own: it takes the vertex colour, which is green on the pier (MOSS), and
     it darkens the stone as high as the water wets it;
@@ -59,6 +60,7 @@ WET = (0.55, 0.55, 0.53)      # the vertex colour of oak that runs through the w
 MOSS = (0.76, 0.88, 0.64)     # and of the pier's stone, green where the stream wets it
 STAIR = (-2.6, 5.1)           # the flight along the land wall, from the landing down
 STAIR_W, LAND = 1.7, 0.5      # how far the stair stands out from the wall; its lowest step over the water
+TREAD, NOSE = 0.12, 0.07      # the worn slab of a step: its thickness, and how far it stands over the riser
 TIMBER = "door"               # the mason's surface that timber is laid on
 
 
@@ -86,17 +88,25 @@ def chimney(m):
         block(m, x - half - 0.2, x + half + 0.2, CHIMNEY_TOP - 0.75, CHIMNEY_TOP - 0.3, z - half - 0.2, z + half + 0.2, "stone")
 
 
-def stair(m):
-    """The landing before the door and the flight down along the land wall, stone to the bottom."""
+def stair(m, worn):
+    """The landing before the door and the flight down along the land wall, stone to the bottom.
+    What feet tread on is a slab of its own (`worn`), a little over the riser and the side, so
+    that each step draws its line."""
     z0, z1 = -D - STAIR_W, -D
-    block(m, DOOR_X - 1.3, STAIR[0], FOOT, FLOOR, z0, z1, "stone")
-    if not near(1):                                                   # from far one sloping block
-        m.solid("stone", [[(a, b, z) for a, b in ((STAIR[0], FOOT), (STAIR[1], FOOT), (STAIR[1], LAND), (STAIR[0], FLOOR))] for z in (z0, z1)])
+    block(m, DOOR_X - 1.3, STAIR[0], FOOT, FLOOR - TREAD, z0, z1, "stone")
+    block(worn, DOOR_X - 1.3 - NOSE, STAIR[0] + NOSE, FLOOR - TREAD, FLOOR, z0 - NOSE, z1, "stone")
+    if not near(1):                                                   # from far one sloping block under one worn slab
+        slope = ((STAIR[0], FOOT), (STAIR[1], FOOT), (STAIR[1], LAND - TREAD), (STAIR[0], FLOOR - TREAD))
+        m.solid("stone", [[(a, b, z) for a, b in slope] for z in (z0, z1)])
+        top = ((STAIR[0], FLOOR - TREAD), (STAIR[1], LAND - TREAD), (STAIR[1], LAND), (STAIR[0], FLOOR))
+        worn.solid("stone", [[(a, b, z) for a, b in top] for z in (z0 - NOSE, z1)])
         return
     steps = of(11, 6)
     run, rise = (STAIR[1] - STAIR[0]) / steps, (FLOOR - LAND) / steps
     for i in range(steps):
-        block(m, STAIR[0] + run * i, STAIR[0] + run * (i + 1), FOOT, FLOOR - rise * (i + 1), z0, z1, "stone")
+        x0, x1, y = STAIR[0] + run * i, STAIR[0] + run * (i + 1), FLOOR - rise * (i + 1)
+        block(m, x0, x1, FOOT, y - TREAD, z0, z1, "stone")
+        block(worn, x0, x1 + NOSE, y - TREAD, y, z0 - NOSE, z1, "stone")
 
 
 def rail(m):
@@ -205,9 +215,9 @@ def along_z(o):
 
 def built(at):
     """The mill at one level: its roof, wall and window surfaces, and the wheel."""
-    under, pier, hall, wood, doors, wheel, wet = (bp.Mason() for _ in range(7))
+    under, pier, worn, hall, wood, doors, wheel, wet = (bp.Mason() for _ in range(8))
     stone(under, pier)
-    stair(under)
+    stair(under, worn)
     chimney(under)
     house(hall)
     joinery(wood, doors)
@@ -220,9 +230,10 @@ def built(at):
     daub = hh.lay(hall.out["stone"], bp.TILE_M["stone"], *kit["daub"])
     rock = hh.lay(under.out["stone"], bp.TILE_M["stone"], *kit["stone"])
     mossy = hh.dyed(hh.lay(pier.out["stone"], bp.TILE_M["stone"], *kit["stone"]), MOSS)
+    treads = hh.lay(worn.out["stone"], bp.TILE_M["stone"], *(kit["daub"] if near(1) else kit["daub"][:2]))
     turns = hh.join(hh.lay(wheel.out[TIMBER], bp.TILE_M[TIMBER], *kit["plank"], grain=True),
         hh.dyed(hh.lay(wet.out[TIMBER], bp.TILE_M[TIMBER], *kit["plank"], grain=True), WET))
-    return {"roof": tiles, "wall": hh.join(daub, oak, light_oak, boards, rock, mossy), "window": hall.out["glass"], "wheel": along_z(turns)}
+    return {"roof": tiles, "wall": hh.join(daub, oak, light_oak, boards, rock, mossy, treads), "window": hall.out["glass"], "wheel": along_z(turns)}
 
 
 def main():

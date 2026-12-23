@@ -55,9 +55,11 @@ TAIL = ((4.6, -3.0), (1.0, -11.5))            # the tail pole's ends
 TIMBER, BOARDS = "door", "stone"              # the mason's surfaces timber and the body's boards are laid on
 CLOTH = "stone"               # and, in the sails' own mason, the cloth
 CLOTH_SHARE = 2.0 / 3.0       # how much of the lattice's width the cloth is spread on: the bars' ends show from the front too
-# The sails' material lifts its picture (windmill_wheel.tres, albedo_color), so that the daub's pale
-# plaster is a cloth's off-white; these vertex colours then say how much of that each piece keeps.
-WORN = (0.84, 0.8, 0.7)        # the cloth: a worn off-white, not a clean one
+# No atlas of the town kit has a grey board or a cloth, so the mill's two own materials lift the
+# merchants' atlas: windmill_boards.tres and windmill_wheel.tres have an albedo_color ABOVE 1, on
+# purpose. Set back to 1, the boards are brown again and the cloth is daub. These vertex colours
+# then say how much of the sails' lift each piece keeps.
+WORN = (0.7, 0.67, 0.58)      # the cloth: a worn off-white, dull enough not to outshine a lit window at night
 LATTICE = (0.43, 0.7, 1.0)    # stocks, laths and bars: the lighter oak brought back down, and greyed
 
 
