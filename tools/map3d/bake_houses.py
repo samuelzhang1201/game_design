@@ -1415,7 +1415,7 @@ def _wall_modules(side, crossings, seg_len):
     return out
 
 
-def fortify(burg, rows, rules, types, land, k, vw, vh, ground=None, height=None):
+def fortify(burg, rows, rules, types, land, k, vw, vh, ground=None, height=None, centre=None):
     """A walled settlement's wall as house rows: straight sides that
     turn at their corners (wall_sides of wall_ring), each cut into whole `wall`
     modules of about wall_len_m (`stretch` makes them fit), a `wall_gate`
@@ -1429,12 +1429,13 @@ def fortify(burg, rows, rules, types, land, k, vw, vh, ground=None, height=None)
     down the drop (wall_ring) — so the circuit is whole: no
     module is ever left out. Every row faces OUT
     (yaw puts the module's front, +Z, along its outward normal). `ground` is
-    the taken ground in offsets from the burg's point. [] for a settlement
+    the taken ground in offsets from the burg's point. The ring is drawn round
+    `centre`, the landmark without it. [] for a settlement
     without walls or with too few houses to ring."""
     feats = str(burg.get("features", "")).split("|")
     if "walls" not in feats or len(rows) < int(rules["wall_min_houses"]):
         return []
-    centre = (rows[0]["x_m"], rows[0]["z_m"])
+    centre = centre or (rows[0]["x_m"], rows[0]["z_m"])
     bx, bz = float(burg["x"]) * k, float(burg["y"]) * k
     shore = float(rules["wall_shore_m"])
     ground = ground or taken_ground.TakenGround()
