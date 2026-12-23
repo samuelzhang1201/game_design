@@ -22,7 +22,7 @@ Each province has weather in spells, by season and terrain. It slows couriers an
 
 ## Laws
 
-- Laws (economic, political and military) are decreed by the crown and carried by couriers: one to each province, or for a camp law to each camp and field unit. A place follows the newest decree that has REACHED it; until then it follows the old value. The decreed value is what the realm shows; the value in force is what each place obeys.
+- Laws (economic, political and military) are decreed by the crown and carried by couriers: one to each province, or for a camp law to each camp and field unit. A place follows the newest decree that has REACHED it; until then it follows the old value. A province held by a house that stands in a faction at open obstruction receives the decree and lays it aside (`COUNCIL_SYSTEM.md`, "Factions"). The decreed value is what the realm shows; the value in force is what each place obeys.
 - A decree costs gold and any listed costs, plus a fee per courier, and starts a cooldown. Re-sending to places that were missed costs only the fees.
 - A law's effects are table rows: one-off payments when a province's value changes (shared by population), monthly effects per unit or per army, or flags other systems read (e.g. `plunder`, `quarter`, `ransom`, `desertion_penalty`).
 - An event can impose a law at once everywhere, without couriers.

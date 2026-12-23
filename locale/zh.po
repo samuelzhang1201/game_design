@@ -1927,6 +1927,24 @@ msgstr "你说，草场那件事你早就想了结了。刚才并没有人提过
 msgid "council.template.event_c0_23p_refuse.any.0.text"
 msgstr "没有人争辩。Corina 夫人行了屈膝礼，Edgar 勋爵戴上手套，你弟弟谢你这样耐心地听完。这一次他亲自从垫子上拿起文书，照原来的折痕折好，收进外衣里。他的神情，像是刚拿到了一张收据。"
 
+msgid "council.template.event_c0_24_honours.any.0.text"
+msgstr "原来他们当中有一位，一直想做个什么地方的守护，另一位想要条金链子戴，至于链子底下挂的是什么，倒都不太在意。总管把钱点了出来。不到一个星期，那六十个人找对了桥，大家都说路好走多了。你弟弟为此向你道贺。没有人许过他什么，这一点他也没有提。"
+
+msgid "council.template.event_c0_24_name_it.any.0.text"
+msgstr "你说，那条路上只有一座桥，你弟弟从九岁起，每年秋天都要从上面走一趟。屋里安静极了。他看着你，这一回没有备好什么中听的话，然后他笑了，说他都忘了你记性有多好。桌上的信被收了起来。有两三个人忽然想起家里还有人在等。"
+
+msgid "council.template.event_c0_24_officers.any.0.text"
+msgstr "他们两人一组上路，带着一个书记和一只钱箱，到哪里都受到周到的接待，住的是马厩楼上那一间。晚饭时，他们在厅堂里站着，把你的法令从头到尾念一遍。从那以后，该缴的钱一文不少。跟着送来的还有不少消息，说的是谁和谁一起吃过饭；消息里的那些人，已经不再写漂亮的信了，什么信都不写了。"
+
+msgid "council.template.event_c0_24w_honours.any.0.text"
+msgstr "原来他们当中有一位，一直想做个什么地方的守护，另一位想要条金链子戴，至于链子底下挂的是什么，倒都不太在意。总管把钱点了出来。不到一个星期，那六十个人找对了桥，大家都说路好走多了。你弟弟为此向你道贺。没有人许过他什么，这一点他也没有提。"
+
+msgid "council.template.event_c0_24w_name_it.any.0.text"
+msgstr "你说，那条路上只有一座桥，你弟弟从九岁起，每年秋天都要从上面走一趟。屋里安静极了。他看着你，这一回没有备好什么中听的话，然后他笑了，说他都忘了你记性有多好。桌上的信被收了起来。有两三个人忽然想起家里还有人在等。"
+
+msgid "council.template.event_c0_24w_officers.any.0.text"
+msgstr "他们两人一组上路，带着一个书记和一只钱箱，到哪里都受到周到的接待，住的是马厩楼上那一间。晚饭时，他们在厅堂里站着，把你的法令从头到尾念一遍。从那以后，该缴的钱一文不少。跟着送来的还有不少消息，说的是谁和谁一起吃过饭；消息里的那些人，已经不再写漂亮的信了，什么信都不写了。"
+
 msgid "council.template.event_c0_25_open_stores.any.0.text"
 msgstr "一万二千沿着河边大道运下去，法令走在前头。兄弟会的车和王室的车在磨坊的院子里碰了面，一时弄不清该是谁谢谁。总管听说，最后他们谢了车夫。"
 
@@ -5069,6 +5087,120 @@ msgstr "国王说了不，而且是当面说的"
 
 msgid "data.chapter_choice.c0_23p.refuse.label"
 msgstr "答复是不准"
+
+msgid "data.chapter_choice.c0_24.honours.effects.1"
+msgstr "给贵族们的官职、金链和年金"
+
+msgid "data.chapter_choice.c0_24.honours.effects.2"
+msgstr "国王给他们安排了位子"
+
+msgid "data.chapter_choice.c0_24.honours.effects.3"
+msgstr "给她家安排了一个官职"
+
+msgid "data.chapter_choice.c0_24.honours.effects.4"
+msgstr "给他家安排了一个官职"
+
+msgid "data.chapter_choice.c0_24.honours.effects.5"
+msgstr "两千金币花在了金链上"
+
+msgid "data.chapter_choice.c0_24.honours.effects.6"
+msgstr "不肯出力的贵族反倒得了位子"
+
+msgid "data.chapter_choice.c0_24.honours.label"
+msgstr "问问他们各自想要个什么头衔"
+
+msgid "data.chapter_choice.c0_24.name_it.effects.1"
+msgstr "国王当众说破了他们在做什么"
+
+msgid "data.chapter_choice.c0_24.name_it.effects.2"
+msgstr "国王当着议会点了他的名"
+
+msgid "data.chapter_choice.c0_24.name_it.effects.3"
+msgstr "在议会上被点了名"
+
+msgid "data.chapter_choice.c0_24.name_it.effects.4"
+msgstr "国王说出了人人都知道的事"
+
+msgid "data.chapter_choice.c0_24.name_it.label"
+msgstr "当着所有人的面，对我弟弟说破"
+
+msgid "data.chapter_choice.c0_24.officers.effects.1"
+msgstr "给王室官员配的马匹和书记"
+
+msgid "data.chapter_choice.c0_24.officers.effects.2"
+msgstr "国王的官员坐进了他们的厅堂"
+
+msgid "data.chapter_choice.c0_24.officers.effects.3"
+msgstr "拿到了官员，也得了用他们的准许"
+
+msgid "data.chapter_choice.c0_24.officers.effects.4"
+msgstr "王室的书记坐上了她家的饭桌"
+
+msgid "data.chapter_choice.c0_24.officers.effects.5"
+msgstr "王室的书记坐上了他家的饭桌"
+
+msgid "data.chapter_choice.c0_24.officers.effects.6"
+msgstr "国王的法令在每一座厅堂里都念了出来"
+
+msgid "data.chapter_choice.c0_24.officers.label"
+msgstr "派我自己的官员坐进他们的厅堂"
+
+msgid "data.chapter_choice.c0_24w.honours.effects.1"
+msgstr "给贵族们的官职、金链和年金"
+
+msgid "data.chapter_choice.c0_24w.honours.effects.2"
+msgstr "国王给他们安排了位子"
+
+msgid "data.chapter_choice.c0_24w.honours.effects.3"
+msgstr "给她家安排了一个官职"
+
+msgid "data.chapter_choice.c0_24w.honours.effects.4"
+msgstr "给他家安排了一个官职"
+
+msgid "data.chapter_choice.c0_24w.honours.effects.5"
+msgstr "两千金币花在了金链上"
+
+msgid "data.chapter_choice.c0_24w.honours.effects.6"
+msgstr "不肯出力的贵族反倒得了位子"
+
+msgid "data.chapter_choice.c0_24w.honours.label"
+msgstr "问问他们各自想要个什么头衔"
+
+msgid "data.chapter_choice.c0_24w.name_it.effects.1"
+msgstr "国王当众说破了他们在做什么"
+
+msgid "data.chapter_choice.c0_24w.name_it.effects.2"
+msgstr "国王当着议会点了他的名"
+
+msgid "data.chapter_choice.c0_24w.name_it.effects.3"
+msgstr "在议会上被点了名"
+
+msgid "data.chapter_choice.c0_24w.name_it.effects.4"
+msgstr "国王说出了人人都知道的事"
+
+msgid "data.chapter_choice.c0_24w.name_it.label"
+msgstr "当着所有人的面，对我弟弟说破"
+
+msgid "data.chapter_choice.c0_24w.officers.effects.1"
+msgstr "给王室官员配的马匹和书记"
+
+msgid "data.chapter_choice.c0_24w.officers.effects.2"
+msgstr "国王的官员坐进了他们的厅堂"
+
+msgid "data.chapter_choice.c0_24w.officers.effects.3"
+msgstr "拿到了官员，也得了用他们的准许"
+
+msgid "data.chapter_choice.c0_24w.officers.effects.4"
+msgstr "王室的书记坐上了她家的饭桌"
+
+msgid "data.chapter_choice.c0_24w.officers.effects.5"
+msgstr "王室的书记坐上了他家的饭桌"
+
+msgid "data.chapter_choice.c0_24w.officers.effects.6"
+msgstr "国王的法令在每一座厅堂里都念了出来"
+
+msgid "data.chapter_choice.c0_24w.officers.label"
+msgstr "派我自己的官员坐进他们的厅堂"
 
 msgid "data.chapter_choice.c0_25.open_stores.effects.1"
 msgstr "第二次青黄不接时的赈济粮"
@@ -10434,6 +10566,9 @@ msgstr "{regiment}因{what}损失 {lost} 人。"
 msgid "hazard.trouble_on_the_road"
 msgstr "路上的麻烦"
 
+msgid "house.reason.withheld_for_party"
+msgstr "扣留了 {gold} 金的税，与对抗王室的贵族们同进退"
+
 msgid "ideology.axis.centralism"
 msgstr "中央集权"
 
@@ -10631,6 +10766,13 @@ msgstr "战场行为"
 
 msgid "law.group_discipline"
 msgstr "营中纪律"
+
+msgid "law.laid_aside"
+msgstr "被当地家族搁置"
+
+#. After a number: 2 laid aside. The places whose house laid the decree aside.
+msgid "law.laid_aside_places"
+msgstr "处被搁置"
 
 msgid "law.last_in"
 msgstr "最后一名还需"
@@ -11292,6 +11434,9 @@ msgstr "已知的成员"
 msgid "letter.label.faction_next"
 msgstr "下一步"
 
+msgid "letter.label.faction_obstructs"
+msgstr "{house} 家"
+
 msgid "letter.label.faction_stage"
 msgstr "已发展到"
 
@@ -11396,6 +11541,9 @@ msgstr "斥候"
 
 msgid "letter.label.siege"
 msgstr "围城"
+
+msgid "letter.label.summons_faction"
+msgstr "它所站的那一派"
 
 msgid "letter.label.supplies"
 msgstr "补给"
@@ -11562,11 +11710,17 @@ msgstr "{town}的存粮已空：{regiment}改由{from}供给。"
 msgid "letter.supply.town_low"
 msgstr "{town}只能再供给{regiment} {days_as_days}。"
 
+msgid "letter.text.faction_lays_aside"
+msgstr "扣留 {percent}% 的税，在自家各省搁置你的法令，应召出兵也十分迟缓"
+
 msgid "letter.text.faction_member"
 msgstr "{character}"
 
 msgid "letter.text.faction_next"
 msgstr "若势力继续壮大，最早在{date}发展为{next}"
+
+msgid "letter.text.faction_slow"
+msgstr "应召出兵十分迟缓"
 
 msgid "letter.the_field"
 msgstr "战场"
@@ -12117,6 +12271,9 @@ msgstr "{law_label}法令已在{place}生效。"
 msgid "news.decree.in_force_everywhere"
 msgid_plural "news.decree.in_force_everywhere"
 msgstr[0] "{law_label}法令已在各地生效：{n} 天内送达 {total} 处中的 {reached} 处。"
+
+msgid "news.decree.laid_aside"
+msgstr "{law_label}法令已送达{place}，当地的家族把它搁置了。"
 
 msgid "news.decree.lost"
 msgstr "{law_label}法令有 {count} 名信使失踪。"

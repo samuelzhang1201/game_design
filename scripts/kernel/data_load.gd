@@ -116,11 +116,12 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 			func(a: Dictionary, b: Dictionary) -> bool: return int(a["order"]) < int(b["order"]))
 	if not repo.load_if_present(DataCsv.table_path(dir, "faction_escalation"),
 			["stage", "stage_code", "label", "min_faction_power", "min_ticks_at_stage",
-			"visible_without_spymaster", "admin_capacity", "escalates_to", "deescalates_to"],
+			"visible_without_spymaster", "admin_capacity",
+			"dues_withheld_permille", "summons", "lays_decrees_aside", "escalates_to", "deescalates_to"],
 			func(r): repo.faction_stages[r["stage_code"]] = r):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "factions"),
-			["faction_id", "label", "leader", "stage_cap"],
+			["faction_id", "label", "leader", "stage_cap", "enforced_by"],
 			func(r): repo.factions[r["faction_id"]] = r):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "faction_leverage"), ["faction_id", "requires", "power"],

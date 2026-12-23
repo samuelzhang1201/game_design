@@ -14,8 +14,8 @@ const ACTION := "HOUSE_SUMMON"
 
 ## The house's score for a summons now, its memory moved by `memory_delta`:
 ## {total, parts: [{key, value}]}, the parts in order regard, enemy_realm (an
-## enemy on the realm's land), enemy_house (on the house's own provinces) and
-## owed (the crown owes its men pay).
+## enemy on the realm's land), enemy_house (on the house's own provinces),
+## owed (the crown owes its men pay) and faction (what the faction it stands in asks of it).
 static func score(repo: DataRepository, state: GameState, family: String, memory_delta := 0) -> Dictionary:
 	var foes := HouseContract.foe_provinces(repo, state)
 	var held := HouseContract.provinces_of(repo, state, family)
@@ -29,7 +29,8 @@ static func score(repo: DataRepository, state: GameState, family: String, memory
 		{"key": "enemy_realm", "value": int(repo.bal("summons_enemy_realm")) if not foes.is_empty() else 0},
 		{"key": "enemy_house", "value": int(repo.bal("summons_enemy_house"))
 			if foes.any(func(p: String) -> bool: return p in held) else 0},
-		{"key": "owed", "value": int(repo.bal("summons_owed")) if owed else 0}]
+		{"key": "owed", "value": int(repo.bal("summons_owed")) if owed else 0},
+		{"key": "faction", "value": int((FactionSystem.obstructing(repo, state).get(family, {}) as Dictionary).get("summons", 0))}]
 	var total := 0
 	for p: Dictionary in parts:
 		total += int(p["value"])

@@ -144,7 +144,18 @@ func test_a_stage_is_stood_out_before_the_next() -> void:
 	assert_eq(__party().stage, "petition", "month 15")
 	for i in 12:
 		__month()
-	assert_eq(__party().stage, "petition", "its cap")
+	assert_eq(__party().stage, "obstruction", "its cap")
+
+
+func test_a_faction_waits_until_the_king_has_heard_it() -> void:
+	FactionSystem.found(data, s, PARTY, "petition", 90, [CORINA, EDGAR])
+	s.tick = 30
+	__party().heard.clear()
+	FactionSystem.settle_month(data, s)
+	assert_eq(__party().stage, "petition", "the demand is only now put to him")
+	__month()
+	assert_eq(__party().stage, "obstruction")
+	assert_eq(__party().heard, {"petition": 30, "obstruction": 31} as Dictionary[String, int])
 
 
 func test_a_faction_without_the_power_goes_back() -> void:
@@ -242,3 +253,96 @@ func test_a_faction_is_saved_as_it_stands() -> void:
 	var old := s.to_dict()
 	old.erase("factions")
 	assert_eq(GameState.from_dict(old).factions.size(), 0, "a save from before factions has none")
+
+
+## The faction at obstruction, with Corina in it openly and the Queen not.
+func __obstruct() -> void:
+	FactionSystem.found(data, s, PARTY, "obstruction", 75, [CORINA, "?" + QUEEN])
+
+
+func test_the_houses_of_open_members_obstruct() -> void:
+	FactionSystem.found(data, s, PARTY, "petition", 75, [CORINA])
+	assert_eq(FactionSystem.obstructing(data, s), {}, "a petition keeps nothing back")
+	s.factions.clear()
+	__obstruct()
+	assert_eq(FactionSystem.obstructing(data, s).keys(), ["Ashvale"], "neither the crown's own house nor a hidden member's")
+
+
+func test_a_house_that_obstructs_holds_back_half_its_dues() -> void:
+	s.characters[CORINA].opinion = 50
+	var before: Dictionary = RealmEconomy.purses(data, s)["houses"]
+	assert_eq(before["Ashvale"]["withheld"], 0)
+	__obstruct()
+	var after: Dictionary = RealmEconomy.purses(data, s)["houses"]
+	@warning_ignore("integer_division")
+	assert_eq(after["Ashvale"]["withheld"], int(before["Ashvale"]["dues"]) / 2)
+	assert_true(after["Ashvale"]["for_party"])
+	assert_eq(after["Harrow"], before["Harrow"])
+	HouseContract.ensure(data, s)
+	HouseContract.settle_month(data, s, after)
+	assert_eq((s.houses["Ashvale"]["log"] as Array).back()["reason"]["key"], "house.reason.withheld_for_party")
+
+
+func test_a_house_that_obstructs_answers_a_summons_worse() -> void:
+	var before := int(HouseSummons.score(data, s, "Ashvale")["total"])
+	__obstruct()
+	assert_eq(int(HouseSummons.score(data, s, "Ashvale")["total"]), before - 40)
+	s.event_state["flags"].append("crown_officers")
+	assert_eq(int(HouseSummons.score(data, s, "Ashvale")["total"]), before - 40, "an officer raises no levy")
+
+
+func test_a_house_that_obstructs_lays_a_decree_aside() -> void:
+	__obstruct()
+	s.metrics["treasury"] = 50000.0
+	var hers: Array = HouseContract.provinces_of(data, s, "Ashvale")
+	assert_gt(hers.size(), 0)
+	LawSystem.decree(data, s, "tax_rate", "3")
+	var events := __ride_all()
+	for province: String in hers:
+		assert_eq(LawSystem.value(data, s, "tax_rate", province), "5", "the old tax stands in " + province)
+	assert_eq(LawSystem.value(data, s, "tax_rate", MapManors.home_province(data, s)), "3")
+	var aside := events.filter(func(e: Dictionary) -> bool: return e["type"] == "laid_aside")
+	assert_eq(aside.size(), hers.size())
+	assert_string_contains(Words.text(data, s, CourierSystem.news(data, [aside[0]])[0]), "laid it aside")
+	var untold := LawSystem.untold(data, s, "tax_rate").filter(func(u: Dictionary) -> bool: return u["laid_aside"])
+	assert_eq(untold.size(), hers.size())
+	var told := LawSystem.delivery(data, s, "tax_rate")
+	assert_eq([told["laid_aside"], told["lost"]], [hers.size(), 0], "counted as laid aside, not as lost")
+	s.event_state["flags"].append("crown_officers")
+	LawSystem.decree(data, s, "tax_rate", "3")
+	__ride_all()
+	for province: String in hers:
+		assert_eq(LawSystem.value(data, s, "tax_rate", province), "3", "read out by the crown's officers")
+
+
+func __ride_all() -> Array:
+	var events: Array = []
+	for i in int(data.bal("courier_max_days")) + 2:
+		if s.couriers.is_empty():
+			break
+		events.append_array(CourierSystem.ride_day(data, s))
+	return events
+
+
+func test_obstruction_is_told_in_the_text_the_war_has_earned() -> void:
+	EventEffects.apply("branch:c0_br_obstruction", s, data)
+	assert_eq(s.event_state["scheduled"].back()["event_id"], "c0_24")
+
+
+func test_what_each_answer_to_the_obstruction_does() -> void:
+	var power := {}
+	for choice: String in ["honours", "officers", "name_it"]:
+		var one := s.copy()
+		one.tick = 20
+		one.metrics["treasury"] = 5000.0
+		FactionSystem.found(data, one, PARTY, "obstruction", 60, [CORINA, EDGAR])
+		one.event_state["scheduled"] = [{"event_id": "c0_24", "due_tick": 20}]
+		var events := EventSystem.new(data)
+		events.roll(one)
+		events.apply_choice(choice, one)
+		assert_eq(bool(FactionSystem.obstructing(data, one)["Ashvale"]["lays_decrees_aside"]), choice != "officers", choice)
+		one.tick = 21
+		FactionSystem.settle_month(data, one)
+		power[choice] = FactionSystem.power_of(data, one, PARTY)
+	assert_lt(int(power["honours"]), int(power["name_it"]))
+	assert_lt(int(power["name_it"]), int(power["officers"]))
