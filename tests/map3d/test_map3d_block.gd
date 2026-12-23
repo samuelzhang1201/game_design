@@ -31,12 +31,13 @@ func test_a_block_is_full_at_the_start_whatever_the_headcount_and_loses_a_figure
 func test_a_block_fills_from_its_front_and_each_rank_from_its_middle() -> void:
 	assert_eq(range(12).map(func(slot: int) -> int: return Map3DBlock.rank_of(slot, 4)), [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2])
 	assert_eq(range(4).map(func(slot: int) -> int: return Map3DBlock.file_of(slot, 4)), [1, 2, 0, 3], "the two middle files first")
+	var repo := SuiteData.repo()
 	var shape := Map3DBlock.Shape.new()
 	shape.pitch = Vector2(10, 20)
 	shape.side = 3.0
 	shape.front = 5.0
-	assert_eq(Map3DBlock.spot(shape, 0, 4), Vector2(-2, 5), "half a file left of the middle, on the front")
-	assert_eq(Map3DBlock.spot(shape, 11, 4), Vector2(18, -35), "the rightmost file, two ranks behind")
+	assert_eq(Map3DBlock.spot(shape, Map3DBlock.place_of(repo, "", 0)), Vector2(-2, 5), "half a file left of the middle, on the front")
+	assert_eq(Map3DBlock.spot(shape, Map3DBlock.place_of(repo, "", 11)), Vector2(18, -35), "the rightmost file, two ranks behind")
 
 
 ## The large figure a unit is outside a battle breaks up where it stands: its men are in their files

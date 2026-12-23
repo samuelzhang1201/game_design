@@ -433,6 +433,9 @@ func set_dev_mode(on: bool) -> void:
 		_units.refresh()
 		_hud.refresh()
 
+## The tactics the player weighs in the stand-off, unit -> tactic: its men stand in it; `pointed`, {unit, tactic},
+## lays its places on the ground instead.
+func weigh_tactics(weighed: Dictionary, pointed := {}) -> void: if _loaded: _units.weigh(weighed, pointed)
 func select_armies(codes: Array) -> void: if _loaded: _selection.select_armies(codes)  # an army's card
 func select_object(picked: Dictionary) -> void: if _loaded: _selection.select(picked)  # the Manor Master
 func pick_at(pos: Vector2) -> Dictionary: return _picker.pick_at(pos) if _loaded else {}
@@ -446,9 +449,10 @@ func selected_army() -> String: return _selection.army
 func selected_armies() -> Array: return _selection.armies if _loaded else []
 func clear_selection() -> void: _selection.clear()
 
-func look_at_pack(pack_px: Vector2, at_distance: float = -1.0) -> void:
+func look_at_pack(pack_px: Vector2, at_distance: float = -1.0, aside_px := Vector2.ZERO) -> void:
 	if _loaded:
 		_rig.place(_ctx.to_world(pack_px), at_distance if at_distance > 0.0 else _ctx.cam.distance, _ctx.cam.yaw)
+		_rig.pan_by(aside_px)  # shown that far from the view's middle, clear of a window over it
 
 func look_at_home(at_distance: float) -> void: if _loaded: _rig.place(_ctx.home(), at_distance, _ctx.cam.yaw)
 

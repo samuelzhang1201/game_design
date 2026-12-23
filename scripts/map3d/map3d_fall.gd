@@ -27,13 +27,13 @@ class Body:
 		clip_s = p_clip_s
 
 
-## Thins `standing` (slot -> figure) to `left` slots of `files` a rank: the front men of the files
+## Thins `standing` (slot -> figure) to `left` slots, `files` the file of each slot: the front men of the files
 ## that lose a figure are taken out as the bodies, and each man behind them takes the slot ahead of
 ## him (`step_up`; the body's `walkers`, so they wait until he lies).
-static func step_up(standing: Dictionary, left: int, files: int) -> Array[Map3DPiece]:
+static func step_up(standing: Dictionary, left: int, files: PackedInt32Array) -> Array[Map3DPiece]:
 	var bodies: Array[Map3DPiece] = []
-	for file in files:
-		var slots: Array = standing.keys().filter(func(slot: int) -> bool: return slot % files == file)
+	for file: int in Array(files).max() + 1:
+		var slots: Array = standing.keys().filter(func(slot: int) -> bool: return files[slot] == file)
 		slots.sort()
 		var lost := slots.filter(func(slot: int) -> bool: return slot >= left).size()
 		if lost == 0:

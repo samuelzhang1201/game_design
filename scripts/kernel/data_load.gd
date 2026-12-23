@@ -215,6 +215,12 @@ static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 				"situation": String(r["situation"]), "arm": String(r["arm"]), "action": String(r["action"]),
 				"priority": int(r["priority"]), "blend_s": float(r["blend_s"])})):
 		return false
+	if not repo.load_if_present(DataCsv.table_path("res://data", "tactic_places"),
+			["tactic", "slot", "file", "rank", "across", "back", "turn_deg"],
+			func(r): (repo.tactic_places.get_or_add(String(r["tactic"]), []) as Array).append({
+				"file": int(r["file"]), "rank": int(r["rank"]), "across": float(r["across"]),
+				"back": float(r["back"]), "turn_deg": int(r["turn_deg"])})):
+		return false
 	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_tree_crowns"), ["cell", "kind"],
 			func(r): repo.map3d_tree_crowns.append(r)):
 		return false
