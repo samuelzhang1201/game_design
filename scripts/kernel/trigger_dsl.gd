@@ -30,7 +30,13 @@ static func _clause(c: String, state: GameState, data: DataRepository) -> bool:
 	if c == "host_hungry":
 		return SupplySystem.any_hungry(data, state)
 	if c == "in_debt":
-		return CrownLoans.owed_total(state) > 0
+		# a loan its lender may call in (EV-18): one in default is past that
+		return not CrownLoans.to_call(state).is_empty()
+	if c == "loan_payable":
+		var called := CrownLoans.to_call(state)
+		return not called.is_empty() and Msg.is_ok(CrownLoans.repay_refusal(data, state, called["id"]))
+	if c == "loan_renewable":
+		return CrownLoans.renewable(data, state, CrownLoans.to_call(state))
 	if c.begins_with("season="):
 		return state.season() == c.substr(7)
 	if c.begins_with("year>="):

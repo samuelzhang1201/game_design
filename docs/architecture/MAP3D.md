@@ -32,7 +32,7 @@ The decisions about what to show stay pure functions where a test can call them 
 | The selection (province, settlement, manor, king, regiments), the drag box, what glows | `Map3DSelection` | its click methods (`select_at`, `right_click`, `toggle_at`, `select_box`), called by `Map3DInput`; the view's `select_object`, `select_armies`, `clear_selection` |
 | The order being aimed and the supply pick | `Map3DAim`, one per map view (`Map3DOrderView.aim`) | the order menus; `Map3DRouteEdit` bends the waypoints |
 | Whether the regiments show, symbols or figures, the ground's theme | `Map3DDisplayMode` | the view, from `set_military`, `set_manor_theme` and the camera's distance |
-| The sky's hour (a look with its own pace; no rule reads it) | `Map3DDaylight`, one for every view | its `step` in the view's frame; the title sets it. The light (`Map3DSun`), the sky (`Map3DSky`) and the shader globals `daylight` and `night_lamps` take it from there |
+| The sky's hour (a look with its own pace; no rule reads it) | `Map3DDaylight`, one for every view | its `step` in the view's frame, by the date or on its own (`mode`, the player's choice); the title sets it. The light (`Map3DSun`), the sky (`Map3DSky`) and the shader globals `daylight` and `night_lamps` take it from there |
 | DEV MODE | `Map3DGameView.dev` | the view's `set_dev_mode` (it changes which regiments the map reads) |
 | The king's snapshot | `Map3DSelection.snapshot`, `Map3DKing` | the view's `apply_snapshot` |
 

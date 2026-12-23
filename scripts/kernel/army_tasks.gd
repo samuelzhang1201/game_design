@@ -130,8 +130,17 @@ static func courier_fees(repo: DataRepository, state: GameState, codes: Array) -
 
 ## ---- the saved order: GameState.army_tasks ----
 
+## A line of the task's history, kept only when it says something new of `unit`:
+## a unit that waits says the same every day.
 static func _note(state: GameState, task: Dictionary, revision: int, status: String, unit: String, reason: Variant) -> void:
-	(task["history"] as Array).append({"day": state.absolute_day(), "revision": revision,
+	var history: Array = task["history"]
+	for i: int in range(history.size() - 1, -1, -1):
+		var last: Dictionary = history[i]
+		if last["unit"] == unit:
+			if int(last["revision"]) == revision and last["status"] == status and last["reason"] == reason:
+				return
+			break
+	history.append({"day": state.absolute_day(), "revision": revision,
 		"status": status, "unit": unit, "reason": reason})
 
 
@@ -382,9 +391,8 @@ static func pause_battles(state: GameState) -> Array:
 
 ## Search travel only. Arrival waits for the search executor; it never marks
 ## coverage or claims a search result. Called before route freeze.
-static func step_day(repo: DataRepository, state: GameState) -> Array:
+static func step_day(repo: DataRepository, state: GameState) -> void:
 	pause_battles(state)
-	var out: Array = []
 	var codes: Array = state.regiments.keys()
 	codes.sort()
 	for code: String in codes:
@@ -429,8 +437,6 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 		u["phase"] = phase
 		u["reason"] = reason
 		_note(state, task, revision, phase, code, reason)
-		out.append((task["history"] as Array).back().duplicate(true))
-	return out
 
 
 static func _distance_squared(a: Vector2i, b: Vector2i) -> int:

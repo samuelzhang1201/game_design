@@ -43,21 +43,25 @@ func roll(state: GameState) -> Dictionary:
 	var forced: bool = int(state.event_state["pity"]) > int(data.bal("event_pity_ticks"))
 	if not forced and not state.rng.chance(data.bal("event_base_chance")):
 		return {}
-	var eligible: Array = []
-	var weights: Array = []
-	for row in data.events:
+	var pool := eligible(state)
+	if pool.is_empty():
+		return {}
+	var weights: Array = pool.map(func(row: Dictionary) -> float: return float(row["weight"]))
+	return _fire(String(pool[state.rng.pick_weighted(weights)]["event_id"]), state)
+
+## The ambient events that could fire this month, in the table's order: the
+## trigger holds, the cooldown has run out and a `once` event is unspent.
+func eligible(state: GameState) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for row: Dictionary in data.events:
 		var id := String(row["event_id"])
 		if id in state.event_state["once"]:
 			continue
 		if int(state.event_state["cooldowns"].get(id, -99999)) > state.tick:
 			continue
-		if not TriggerDsl.evaluate(String(row["trigger"]), state, data):
-			continue
-		eligible.append(row)
-		weights.append(float(row["weight"]))
-	if eligible.is_empty():
-		return {}
-	return _fire(String(eligible[state.rng.pick_weighted(weights)]["event_id"]), state)
+		if TriggerDsl.evaluate(String(row["trigger"]), state, data):
+			out.append(row)
+	return out
 
 ## A war beat yields the council's first place to any other due beat.
 static func _yields(event_id: String) -> bool:

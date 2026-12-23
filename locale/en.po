@@ -2039,7 +2039,7 @@ msgid "council.template.event_ev_17_stand.any.0.text"
 msgstr "You stand your ground and take the charge yourself. It is over in a heartbeat, and the Marshal will be telling this story for years."
 
 msgid "council.template.event_ev_18_default.any.0.text"
-msgstr "You default outright. The gold stays in your coffers; the lender's family will not forget it. The Steward puts his head in his hands."
+msgstr "You default outright. The gold stays in your coffers; the lender will not forget it. The Steward puts his head in his hands."
 
 msgid "council.template.event_ev_18_pay.any.0.text"
 msgstr "You pay the debt in full. The treasury groans, but your credit — and your name — stays good."
@@ -4621,7 +4621,7 @@ msgstr "approves the courage"
 msgid "data.event_choice.ev_17.stand.label"
 msgstr "Stand and take it"
 
-msgid "data.event_choice.ev_18.default.effects.0"
+msgid "data.event_choice.ev_18.default.effects.1"
 msgstr "despairs at the ledger"
 
 msgid "data.event_choice.ev_18.default.label"
@@ -4740,6 +4740,9 @@ msgstr "a hard bargain"
 
 msgid "data.event_choice.ev_23.terms.label"
 msgstr "Grant it at a price"
+
+msgid "data.event_choice.ev_24.grain.effects.0"
+msgstr "bread from the crown's own granaries"
 
 msgid "data.event_choice.ev_24.grain.label"
 msgstr "Open the granaries"
@@ -10597,6 +10600,12 @@ msgstr "villages resent the levy"
 msgid "outcome.loan.borrowed"
 msgstr "{gold} gold borrowed from {lender}, {repay} gold owed by {date}"
 
+msgid "outcome.loan.defaulted"
+msgstr "the crown defaults on {gold} gold owed to {lender}"
+
+msgid "outcome.loan.renewed"
+msgstr "new terms from {lender}: {repay} gold owed by {date}"
+
 msgid "outcome.loan.repaid"
 msgstr "{gold} gold repaid to {lender}"
 
@@ -12143,28 +12152,28 @@ msgstr "The town whose wagons follow the march — or click a lit town on the ma
 msgid "ui.scene.panels.march_confirm_panel.body.title.text"
 msgstr "March to Hallow Ford"
 
-msgid "ui.scene.panels.military_panel.armshead.text"
-msgstr "BY ARM"
-
-msgid "ui.scene.panels.military_panel.battlereports.text"
-msgstr "Battle reports"
-
 msgid "ui.scene.panels.military_panel.head.close.tooltip_text"
 msgstr "Close"
 
 msgid "ui.scene.panels.military_panel.head.title.text"
 msgstr "THE HOST"
 
-msgid "ui.scene.panels.military_panel.neighbourshead.text"
+msgid "ui.scene.panels.military_panel.scroll.body.armshead.text"
+msgstr "BY ARM"
+
+msgid "ui.scene.panels.military_panel.scroll.body.battlereports.text"
+msgstr "Battle reports"
+
+msgid "ui.scene.panels.military_panel.scroll.body.neighbourshead.text"
 msgstr "NEIGHBOURS, AS REPORTED"
 
-msgid "ui.scene.panels.military_panel.prisoners.text"
+msgid "ui.scene.panels.military_panel.scroll.body.prisoners.text"
 msgstr "Prisoners and agreements"
 
-msgid "ui.scene.panels.military_panel.recruit.text"
+msgid "ui.scene.panels.military_panel.scroll.body.recruit.text"
 msgstr "Recruit & reinforce"
 
-msgid "ui.scene.panels.military_panel.regimentshead.text"
+msgid "ui.scene.panels.military_panel.scroll.body.regimentshead.text"
 msgstr "REGIMENTS"
 
 msgid "ui.scene.panels.missive_report_popup.center.window.row.col.seal.text"
@@ -12310,6 +12319,15 @@ msgstr "THE COURT RECORD"
 
 msgid "ui.scene.screens.court.sidepanel.svbox.sideheader.text"
 msgstr "THE COUNCIL ADVISES"
+
+msgid "ui.scene.screens.graphics_page.panel.col.back.text"
+msgstr "Back"
+
+msgid "ui.scene.screens.graphics_page.panel.col.back.tooltip_text"
+msgstr "Or press Esc"
+
+msgid "ui.scene.screens.graphics_page.panel.col.title.text"
+msgstr "Graphics"
 
 msgid "ui.scene.screens.info_screen.panel.col.closebutton.text"
 msgstr "Close"
@@ -12587,6 +12605,24 @@ msgstr "Waiting to be heard: {items}"
 msgid "ui.settings.auto"
 msgstr "Auto"
 
+#. how the 3D map's sky goes, day to night
+msgid "ui.settings.daylight"
+msgstr "Day and night: {way}"
+
+msgid "ui.settings.daylight.day"
+msgstr "Always day"
+
+#. one turn a game month
+msgid "ui.settings.daylight.month"
+msgstr "By the month"
+
+msgid "ui.settings.daylight.night"
+msgstr "Always night"
+
+#. it turns at its own pace, apart from the date
+msgid "ui.settings.daylight.own"
+msgstr "On their own"
+
 msgid "ui.settings.dev_off"
 msgstr "Dev mode: Off"
 
@@ -12603,7 +12639,7 @@ msgid "ui.settings.frame_rate"
 msgstr "Frame rate: {fps}"
 
 msgid "ui.settings.graphics"
-msgstr "Graphics: {tier}"
+msgstr "Graphics"
 
 msgid "ui.settings.language"
 msgstr "Language: {name}"
@@ -12617,6 +12653,9 @@ msgstr "Music: Off"
 
 msgid "ui.settings.music_on"
 msgstr "Music: On"
+
+msgid "ui.settings.quality"
+msgstr "Quality: {tier}"
 
 msgid "ui.settings.quality.high"
 msgstr "High"

@@ -45,7 +45,7 @@ const DATA := [
 	"map3d/map3d_world_loader.gd:_packed",
 	"common/theme/ui_palette.gd:__look",
 	"war_room/war_bake.gd:_opened",
-	"war_room/war_room_wall.gd:_pictures", "war_room/war_room_wall.gd:__generation",
+	"war_room/war_pictures.gd:_pictures", "war_room/war_pictures.gd:__generation",
 ]
 
 ## Loaded resources and memos of pure functions of constants: scenes, materials,
@@ -53,8 +53,8 @@ const DATA := [
 ## the view, the files the boot asked for.
 const ASSETS := [
 	"map3d/map3d_asset_cache.gd:_scenes", "map3d/map3d_asset_cache.gd:_models",
-	"map3d/map3d_asset_cache.gd:_houses_key", "map3d/map3d_asset_cache.gd:_houses_pristine",
-	"map3d/map3d_asset_cache.gd:_houses_world", "map3d/map3d_asset_cache.gd:_houses",
+	"map3d/map3d_asset_cache.gd:_houses_key", "map3d/map3d_asset_cache.gd:_houses_world",
+	"map3d/map3d_asset_cache.gd:_houses",
 	"map3d/map3d_commander_figure.gd:_cloths", "map3d/map3d_commander_figure.gd:_dyed",
 	"common/draw/map3d_declutter.gd:_spirals", "common/draw/map3d_declutter.gd:_grids",
 	"map3d/map3d_duel.gd:_spacings",
@@ -81,6 +81,7 @@ const SWITCHES := [
 	"kernel/kernel.gd:check_writes",
 	"common/settings/map3d_quality.gd:forced",
 	"map3d/map3d_view.gd:world_override", "map3d/map3d_daylight.gd:_hour", "map3d/map3d_daylight.gd:__lamps",
+	"map3d/map3d_daylight.gd:mode", "map3d/map3d_daylight.gd:__held",
 	"common/settings/frame_cap.gd:forced",
 	"ui/game_shell.gd:stepwise_overlays",
 	"common/settings/game_settings.gd:path",
@@ -90,7 +91,7 @@ const SWITCHES := [
 ## Counters and warn-once flags: read by tests, benches and the log, never by
 ## the simulation.
 const INSTRUMENTS := [
-	"common/draw/draw_text.gd:heard", "common/draw/draw_text.gd:listening",
+	"common/draw/draw_text.gd:heard", "common/draw/draw_text.gd:listening", "common/draw/draw_text.gd:places",
 	"kernel/map_coords.gd:_warned",
 	"kernel/realm_economy.gd:compute_count",
 	"map3d/map3d_unit_turn.gd:spent",

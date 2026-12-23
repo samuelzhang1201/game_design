@@ -265,7 +265,9 @@ func __home(step: int) -> void:
 	for i in 10:
 		var open := __open_overlays()
 		if __root.state == GameShell.State.MENU:
-			if not open.is_empty():
+			if open.has("GraphicsPage"):
+				__way_out("GraphicsPage")
+			elif not open.is_empty():
 				__fault("over the title: %s" % ", ".join(open))
 			return
 		if open.is_empty():

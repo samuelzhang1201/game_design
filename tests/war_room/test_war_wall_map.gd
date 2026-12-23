@@ -6,13 +6,13 @@ const SuiteData := preload("res://tests/suite_data.gd")
 
 
 func test_the_picture_takes_the_quads_aspect() -> void:
-	var img := WarIndexChart.wall_image(SuiteData.repo(), 256, 2.5)
+	var img := _wall(SuiteData.repo(), 2.5)
 	assert_eq(img.get_width(), 256)
 	assert_eq(img.get_height(), 102, "256 / 2.5, rounded")
 
 
 func test_the_rim_is_darker_than_the_middle() -> void:
-	var img := WarIndexChart.wall_image(SuiteData.repo(), 256, 2.5)
+	var img := _wall(SuiteData.repo(), 2.5)
 	var mid := img.get_pixel(128, 51).get_luminance()
 	for p: Vector2i in [Vector2i(0, 0), Vector2i(128, 0), Vector2i(255, 101), Vector2i(0, 51)]:
 		assert_lt(img.get_pixel(p.x, p.y).get_luminance(), mid, "the rim at %s" % p)
@@ -21,7 +21,7 @@ func test_the_rim_is_darker_than_the_middle() -> void:
 func test_the_rim_fades_out_within_its_reach() -> void:
 	var repo := SuiteData.repo()
 	var reach := int(repo.bal("war_wall_map_rim_px"))
-	var img := WarIndexChart.wall_image(repo, 256, 2.5)
+	var img := _wall(repo, 2.5)
 	var inside := img.get_pixel(128, reach + 12).get_luminance()
 	var rim := img.get_pixel(128, 0).get_luminance()
 	assert_gt(inside, rim, "a pixel past the rim's reach is lighter than the edge")
@@ -41,7 +41,7 @@ func test_the_picture_is_every_pixel_mixed() -> void:
 			map = Vector2i(roundi(float(size.y) * ratio), size.y)
 		var want := _mixed(repo, size)
 		want.blit_rect(_mixed(repo, map), Rect2i(Vector2i.ZERO, map), (size - map) / 2)
-		var img := WarIndexChart.wall_image(repo, 256, aspect)
+		var img := _wall(repo, aspect)
 		img.clear_mipmaps()
 		assert_eq(img.get_size(), size)
 		assert_true(img.get_data() == want.get_data(), "aspect %s: the same bytes" % aspect)
@@ -52,7 +52,7 @@ func test_without_a_relief_bitmap_the_sheet_is_bare_parchment() -> void:
 	repo.relief_path = ""
 	repo.balance["war_wall_map_rim_alpha"] = 0.0
 	repo.balance["war_parchment_mottle"] = 0.0
-	var img := WarIndexChart.wall_image(repo, 256, 2.5)
+	var img := _wall(repo, 2.5)
 	var paper: Color = repo.war_palette["parchment"]
 	for p: Vector2i in [Vector2i(128, 51), Vector2i(60, 40), Vector2i(200, 60)]:
 		assert_eq(img.get_pixelv(p).to_html(false), paper.to_html(false), "no sea and no land at %s" % p)
@@ -114,3 +114,7 @@ func _spread(land: Image, reach: float) -> Image:
 
 func _line(v: int) -> float:
 	return 1.0 - clampf(absf(float(v) - 64.0) / 18.0, 0.0, 1.0)
+
+
+func _wall(repo: DataRepository, aspect: float) -> Image:
+	return WarIndexChart.wall_image(repo, WarRoomTable.relief_of(repo), 256, aspect)
