@@ -4,7 +4,8 @@
     it plainer, from a level on;
   * the pieces they are made of (`block`, `timber`, `round_x`, `hoop`, `light`): timber goes on the
     mason's surface "door" unless another is named;
-  * laying a surface on a rectangle of a town kit atlas (`lay`, `MERCHANTS`);
+  * laying a surface on a rectangle of a town kit atlas (`lay`, `MERCHANTS`), and colouring it
+    (`dyed`);
   * writing the house (`write`): its levels as surfaces named the way
     tools/map3d/house_lods_import.gd folds them (hh_roof2_<type>: the roof of level 2), and its
     entry in assets/3D/buildings/houses.json.
@@ -72,6 +73,12 @@ def lamp(p):
 def join(*surfaces):
     """Several laid surfaces as one."""
     return {k: sum((s[k] for s in surfaces), []) for k in ("p", "n", "uv", "c", "t") if all(k in s for s in surfaces)}
+
+
+def dyed(o, rgb):
+    """A laid surface with its vertex colour multiplied: wet or weathered, where its material
+    takes the vertex colour (house_surface.gdshader, use_vertex_color)."""
+    return dict(o, c=[[c[0] * rgb[0], c[1] * rgb[1], c[2] * rgb[2], c[3]] for c in o["c"]])
 
 
 def block(m, x0, x1, y0, y1, z0, z1, surface="door"):
