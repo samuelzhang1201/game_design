@@ -139,6 +139,47 @@ func test_no_mesh_has_a_hole_you_could_see_through() -> void:
 					% [type, int(result["flipped_faces"])])
 
 
+## A wall's stone lies level to within this, metres.
+const LEVEL_M := 0.001
+## The least of a palace's surface its metres may cover: a rough face seen
+## a little from the side loses a little, never more.
+const METRES_SHARE_MIN := 0.95
+
+
+func test_a_palace_says_where_each_face_stands_in_metres() -> void:
+	## A capital's landmark is too large for one picture, so its second UV
+	## set places every face in metres (tools/map3d/metre_uvs.py): on a wall
+	## UV2.y is minus the height, so a stone laid by it has level courses.
+	var rows: Dictionary = session.kernel.data.map3d_houses
+	for type: String in __modelled():
+		var mesh: Mesh = _meshes[type]
+		if mesh == null or String(rows[type]["min_group"]) != "capital":
+			continue
+		var off_level := 0.0
+		var area := 0.0
+		var laid := 0.0
+		for s in mesh.get_surface_count():
+			var arrays := mesh.surface_get_arrays(s)
+			assert_not_null(arrays[Mesh.ARRAY_TEX_UV2], "%s surface %d carries its metres" % [type, s])
+			if arrays[Mesh.ARRAY_TEX_UV2] == null:
+				continue
+			var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var metres: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+			var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			for i in range(0, indices.size(), 3):
+				var a := indices[i]
+				var b := indices[i + 1]
+				var c := indices[i + 2]
+				var normal := (at[b] - at[a]).cross(at[c] - at[a])
+				area += normal.length() * 0.5
+				laid += absf((metres[b] - metres[a]).cross(metres[c] - metres[a])) * 0.5
+				if normal.length() > 1e-9 and absf(normal.normalized().y) < 0.5:
+					for v: int in [a, b, c]:
+						off_level = maxf(off_level, absf(metres[v].y + at[v].y))
+		assert_lt(off_level, LEVEL_M, "%s's walls lie level: UV2.y is minus the height" % type)
+		assert_gt(laid / maxf(area, 1.0), METRES_SHARE_MIN, "%s's metres cover its surface" % type)
+
+
 func _manifold_check(mesh: Mesh) -> Dictionary:
 	# A directed-edge census over quantized vertex POSITIONS, not indices:
 	# glTF re-export duplicates vertices per face, so position is the only
