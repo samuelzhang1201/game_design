@@ -173,14 +173,13 @@ def _image_roles(mats, want):
 
 
 def _rename(items):
-    """Give each datablock in {block: name} its name for the export; returns
+    """Give each object in {object: name} its name for the export; returns
     what restores every name, the artist's and any it had to move aside."""
     undo = []
     for block, name in items.items():
         if block.name == name:
             continue
-        coll = bpy.data.images if isinstance(block, bpy.types.Image) else bpy.data.objects
-        other = coll.get(name)
+        other = bpy.data.objects.get(name)
         if other is not None and other is not block:
             undo.append((other, other.name))
             other.name = name + "__src"
@@ -192,6 +191,32 @@ def _rename(items):
 def _restore(undo):
     for block, name in reversed(undo):
         block.name = name
+
+
+def _name_images(path, want):
+    """Name the pictures in the written file by what they are for, {role:
+    name} as in _image_roles. The exporter calls a picture after the file it
+    was loaded from, whatever its name is in Blender."""
+    with open(path, "rb") as f:
+        blob = f.read()
+    size = struct.unpack_from("<I", blob, 12)[0]
+    gltf = json.loads(blob[20:20 + size])
+    named = {}
+    for m in gltf.get("materials", []):
+        pbr = m.get("pbrMetallicRoughness", {})
+        for role, tex in (("base", pbr.get("baseColorTexture")), ("normal", m.get("normalTexture")),
+                          ("mr", pbr.get("metallicRoughnessTexture"))):
+            if tex and want.get(role):
+                # a second picture of one role keeps its own name, and _verify tells of it
+                named.setdefault(want[role], gltf["images"][gltf["textures"][tex["index"]]["source"]])
+    for name, image in named.items():
+        image["name"] = name
+    text = json.dumps(gltf, ensure_ascii=False, separators=(",", ":")).encode()
+    text += b" " * (-len(text) % 4)
+    rest = blob[20 + size:]
+    with open(path, "wb") as f:
+        f.write(struct.pack("<4sII", b"glTF", 2, 20 + len(text) + len(rest)))
+        f.write(struct.pack("<I4s", len(text), b"JSON") + text + rest)
 
 
 def _glb_names(path):
@@ -683,7 +708,6 @@ def export_house(props, info, report):
     bpy.context.scene.collection.objects.link(exp)
     mats = [s.material for s in ob.material_slots]
     pairs = _image_roles(mats, _house_image_names(spec))[0] if spec["images"] else {}
-    undo = _rename(pairs)
     try:
         bpy.ops.object.select_all(action="DESELECT")
         exp.select_set(True)
@@ -700,11 +724,12 @@ def export_house(props, info, report):
         report += "\n导出：%s\n尺寸 宽 %.2f m × 深 %.2f m × 高 %.2f m，地基 %.2f m，%d 面\n" % (
             path, w, dpt, info["height_m"], info["footing_m"], info["tris"])
     finally:
-        _restore(undo)
         bpy.data.objects.remove(exp)
         bpy.data.meshes.remove(me)
         if held is not None:
             held.name = obj
+    if spec["images"]:
+        _name_images(path, _house_image_names(spec))
     path, rows = _verify(path, [obj], [obj], sorted(set(pairs.values())))
     report += "\n导出文件里的名字：\n" + _rows_text(rows)
     return path, report, not any(lvl == ERR for lvl, _ in rows)
@@ -737,12 +762,7 @@ def export_unit(props, report):
     renamed = [(o, o.name) for o in [arm] + meshes]
     for o, n in renamed:
         o.name = n + "__src"
-    mats = []
-    for o in meshes:
-        mats += [s.material for s in o.material_slots if s.material and s.material not in mats]
-    pairs, _problems = _image_roles(mats, spec["images"])
-    undo = _rename(pairs)
-    copies = []
+    undo, copies = [], []
     try:
         arm2 = arm.copy()
         undo += _rename({arm2: spec["rig"]})
@@ -792,6 +812,7 @@ def export_unit(props, report):
         path, "、".join(a.name for a in acts), walk.name if walk else "行军", stride,
         "只是人的脚步；炮组的步幅按车轮算，由开发量" if code == "artillery" else
         "填进 data/screens/map3d/ 的 army_art.csv 或 courier_art.csv 的 stride_m")
+    _name_images(path, spec["images"])
     path, rows = _verify(path, [spec["rig"]], spec["meshes"], [v for v in spec["images"].values() if v])
     report += "\n导出文件里的名字：\n" + _rows_text(rows)
     return path, report, not any(lvl == ERR for lvl, _ in rows)
