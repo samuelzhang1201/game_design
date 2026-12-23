@@ -5,7 +5,9 @@ extends RefCounted
 ## sea washed and lined), every war_sheet_deg cell ruled faint, the land's
 ## framed in rubric; a click on a land cell lays its
 ## sheet (after the war marker is tossed onto it). Pure: an Image and a pick
-## (the letters and numbers are Label3Ds, WarRoomWall).
+## (the letters and numbers are Label3Ds, WarRoomWall). The chart and the wall map
+## are painted when the room first opens, from the pack and its balance alone: they
+## show no border and nothing of a campaign, so no conquest makes them stale.
 
 
 static func image(repo: DataRepository, px: int) -> Image:
@@ -54,11 +56,13 @@ static func wall_image(repo: DataRepository, px: int, aspect: float) -> Image:
 	if mh > ch:   # a taller pack: fit its height
 		mh = ch
 		mw = int(round(float(ch) * w / h))
-	var sheet := _parchment(repo, px, ch, paper, age) if mw != px or mh != ch else null
 	var map := _parchment(repo, mw, mh, paper, age)
-	if sheet != null:
+	if mw != px or mh != ch:
 		@warning_ignore("integer_division")
-		sheet.blit_rect(map, Rect2i(Vector2i.ZERO, map.get_size()), Vector2i((px - mw) / 2, (ch - mh) / 2))
+		var at := Vector2i((px - mw) / 2, (ch - mh) / 2)
+		var covered := mh if mw == px else 0   # rows the map hides from edge to edge
+		var sheet := _parchment(repo, px, ch, paper, age, at.y, at.y + covered)
+		sheet.blit_rect(map, Rect2i(Vector2i.ZERO, map.get_size()), at)
 		map = sheet
 	_burn_rim(map, pal["ink"], int(repo.bal("war_wall_map_rim_px")), repo.bal("war_wall_map_rim_alpha"))
 	map.generate_mipmaps()
@@ -83,58 +87,82 @@ static func _burn_rim(img: Image, ink: Color, reach: int, alpha: float) -> void:
 ## the rim, the sea washed in sea ink with two water lines following the
 ## shore, the coast inked — the land read from the pack's relief bitmap at its
 ## waterline. Without the bitmap, the bare parchment.
-static func _parchment(repo: DataRepository, px: int, ih: int, paper: Color, age: Color) -> Image:
+## Most pixels are open land or open sea off the rim, one colour a blotch step: those
+## are looked up, and only the rim and the shore are mixed pixel by pixel.
+## Rows `skip_from` to `skip_to` (excluded) stay blank, for a caller that covers them.
+static func _parchment(repo: DataRepository, px: int, ih: int, paper: Color, age: Color,
+		skip_from := 0, skip_to := 0) -> Image:
 	var pal: Dictionary = repo.war_palette
 	var sea_ink: Color = pal["sea_ink"]
-	var ink: Color = pal["ink"]
+	var coast_ink := (pal["ink"] as Color).darkened(0.3)
+	var lit := paper.lightened(repo.bal("war_chart_land_lift"))
 	var noise := FastNoiseLite.new()
 	noise.seed = 1201
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	noise.fractal_octaves = 4
 	noise.frequency = repo.bal("war_chart_blotch_freq") / float(px)
 	var blotch := noise.get_image(px, ih).get_data()   # L8, normalised
-	var land := PackedByteArray()
-	var near := PackedByteArray()
-	var far := PackedByteArray()
-	var relief := _relief(repo)
-	var sea_byte := repo.bal("elevation_sea_level") * 255.0 / 100.0
-	if relief != null:
-		# the land mask at the bitmap's own size, shrunk to the chart smoothly
-		# (an even, antialiased coast), then blurred at two reaches for the
-		# shore's two water lines
-		var mask := _mask(relief, sea_byte)
-		mask.resize(px, ih, Image.INTERPOLATE_LANCZOS)
-		land = mask.get_data()
-		near = _blurred(mask, repo.bal("war_chart_water_near_px"))
-		far = _blurred(mask, repo.bal("war_chart_water_far_px"))
-	var mottle := repo.bal("war_parchment_mottle")
-	var wash := repo.bal("war_chart_sea_wash")
-	var lift := repo.bal("war_chart_land_lift")
+	# the land mask at the bitmap's own size, shrunk to the chart smoothly
+	# (an even, antialiased coast), then blurred at two reaches for the
+	# shore's two water lines; no bitmap is a sea with no wash
+	var mask := _land_mask(repo)
+	var wash := repo.bal("war_chart_sea_wash") if mask != null else 0.0
+	if mask == null:
+		mask = Image.create(px, ih, false, Image.FORMAT_L8)
+	mask.resize(px, ih, Image.INTERPOLATE_LANCZOS)
+	var land := mask.get_data()
+	var near := _blurred(mask, repo.bal("war_chart_water_near_px"))
+	var far := _blurred(mask, repo.bal("war_chart_water_far_px"))
 	var line_a := repo.bal("war_chart_water_line_alpha")
 	var coast_a := repo.bal("war_chart_coast_alpha")
-	var out := PackedByteArray()
-	out.resize(px * ih * 4)
+	var mottle := repo.bal("war_parchment_mottle")
+	# by blotch step: the bare parchment, and the finished open sea and open land
+	var bare := PackedColorArray()
+	var open_sea := PackedInt32Array()
+	var open_land := PackedInt32Array()
+	# by a blurred mask's value: how strongly a water line runs there, where the mask crosses its middle
+	var line := PackedFloat32Array()
+	for v in 256:
+		var c := paper.lerp(age, smoothstep(0.45, 0.85, float(v) / 255.0) * mottle)
+		bare.append(c)
+		open_sea.append(c.lerp(sea_ink, wash).to_abgr32())
+		open_land.append(c.lerp(lit, 0.6).to_abgr32())
+		line.append(1.0 - clampf(absf(float(v) - 64.0) / 18.0, 0.0, 1.0))
+	var rim_x := _rim_shares(px)
+	var rim_y := _rim_shares(ih)
+	var out := PackedInt32Array()   # RGBA8, a pixel an int
+	out.resize(px * ih)
 	for y in ih:
+		if y >= skip_from and y < skip_to:
+			continue
+		var i := y * px - 1
+		var rim_row := rim_y[y]
 		for x in px:
-			var i := y * px + x
-			var c := paper.lerp(age, smoothstep(0.45, 0.85, float(blotch[i]) / 255.0) * mottle)
-			var edge := maxf(absf(float(x) / float(px) - 0.5), absf(float(y) / float(ih) - 0.5)) * 2.0
-			c = c.lerp(age, smoothstep(0.85, 1.0, edge) * 0.6)
-			if not land.is_empty():
-				var v := float(land[i])
-				var on_land := v / 255.0
-				c = c.lerp(sea_ink, (1.0 - on_land) * wash).lerp(paper.lightened(lift), on_land * 0.6)
-				# the water lines: where each blurred mask crosses its middle, offshore only
-				var n1 := 1.0 - clampf(absf(float(near[i]) - 64.0) / 18.0, 0.0, 1.0)
-				var n2 := 1.0 - clampf(absf(float(far[i]) - 64.0) / 18.0, 0.0, 1.0)
-				c = c.lerp(sea_ink, maxf(n1, n2 * 0.7) * line_a * (1.0 - on_land))
-				var coast := 1.0 - clampf(absf(v - 128.0) / 110.0, 0.0, 1.0)
-				c = c.lerp(ink.darkened(0.3), coast * coast_a)
-			out[i * 4] = int(c.r8)
-			out[i * 4 + 1] = int(c.g8)
-			out[i * 4 + 2] = int(c.b8)
-			out[i * 4 + 3] = 255
-	return Image.create_from_data(px, ih, false, Image.FORMAT_RGBA8, out)
+			i += 1
+			var v := land[i]
+			var rim := maxf(rim_x[x], rim_row)
+			if v == 255:
+				out[i] = open_land[blotch[i]] if rim == 0.0 else bare[blotch[i]].lerp(age, rim).lerp(lit, 0.6).to_abgr32()
+				continue
+			var water := maxf(line[near[i]], line[far[i]] * 0.7)
+			if v == 0 and water == 0.0:
+				out[i] = open_sea[blotch[i]] if rim == 0.0 else bare[blotch[i]].lerp(age, rim).lerp(sea_ink, wash).to_abgr32()
+				continue
+			var on_land := float(v) / 255.0
+			var c := bare[blotch[i]].lerp(age, rim).lerp(sea_ink, (1.0 - on_land) * wash).lerp(lit, on_land * 0.6)
+			c = c.lerp(sea_ink, water * line_a * (1.0 - on_land))   # the water lines, offshore only
+			var coast := 1.0 - clampf(absf(float(v) - 128.0) / 110.0, 0.0, 1.0)
+			out[i] = c.lerp(coast_ink, coast * coast_a).to_abgr32()
+	return Image.create_from_data(px, ih, false, Image.FORMAT_RGBA8, out.to_byte_array())
+
+
+## How far each of `n` pixels across the sheet is aged by the rim: nothing over
+## the middle, rising to its most at both ends.
+static func _rim_shares(n: int) -> PackedFloat64Array:
+	var out := PackedFloat64Array()
+	for i in n:
+		out.append(smoothstep(0.85, 1.0, absf(float(i) / float(n) - 0.5) * 2.0) * 0.6)
+	return out
 
 
 ## The chart's picture with a parchment margin of `margin_px` round the map's
@@ -161,7 +189,9 @@ static func image_with_margin(repo: DataRepository, px: int, margin_px: int) -> 
 	return out
 
 
-static func _relief(repo: DataRepository) -> Image:
+## The pack's land at its relief bitmap's own size: 255 above the waterline, 0
+## at it and below; null without the bitmap.
+static func _land_mask(repo: DataRepository) -> Image:
 	if repo.relief_path.is_empty() or not ResourceLoader.exists(repo.relief_path):
 		return null
 	var tex := load(repo.relief_path) as Texture2D
@@ -172,17 +202,11 @@ static func _relief(repo: DataRepository) -> Image:
 		img.decompress()
 	img.clear_mipmaps()   # get_data() must be the one level the loops index
 	img.convert(Image.FORMAT_L8)
+	# the step between the last byte at the waterline and the first above it, brought
+	# to the middle and stretched past both ends of the scale
+	var step := (floorf(repo.bal("elevation_sea_level") * 255.0 / 100.0) + 0.5) / 255.0
+	img.adjust_bcs(0.5 / step, 100000.0, 1.0)
 	return img
-
-
-## The land mask: 255 above the waterline, 0 below.
-static func _mask(relief: Image, sea_byte: float) -> Image:
-	var src := relief.get_data()
-	var mask := PackedByteArray()
-	mask.resize(src.size())
-	for i in src.size():
-		mask[i] = 255 if float(src[i]) > sea_byte else 0
-	return Image.create_from_data(relief.get_width(), relief.get_height(), false, Image.FORMAT_L8, mask)
 
 
 ## A mask blurred by about `reach` px: shrunk and grown back, so its middle

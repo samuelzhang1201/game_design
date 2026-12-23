@@ -9,7 +9,7 @@ const SIDES := {"n": "↑", "s": "↓", "e": "→", "w": "←"}
 
 ## The wall map's and the chart's pictures, painted once per repository and
 ## shared by every room drawn on it: each is a pixel loop over the whole
-## continent (about 1.5 s the two), and what they show is the repository's
+## continent (about 0.2 s the two), and what they show is the repository's
 ## alone, never a campaign's. [repository id, picture, its sizes] -> ImageTexture.
 static var _pictures: Dictionary = {}
 ## The DataRepository.derived_generation the pictures were painted under.
