@@ -440,6 +440,18 @@ static func intel_and_battle(repo: DataRepository, dir: String) -> bool:
 	if not repo.load_if_present(DataCsv.table_path(dir, "behaviors"), ["task", "label", "legal_action"],
 			func(r): repo.battle_behaviors[String(r["task"])] = r.duplicate()):
 		return false
+	if not repo.load_if_present(DataCsv.table_path(dir, "tactics"),
+			["tactic", "arm", "stance", "attack_permille", "defence_permille", "flanked_permille", "needs_open_side", "rest_days", "bold_lean"],
+			func(r):
+				var row: Dictionary = r.duplicate()
+				for key: String in ["attack_permille", "defence_permille", "flanked_permille", "rest_days", "bold_lean"]:
+					row[key] = int(row[key])
+				row["needs_open_side"] = String(row["needs_open_side"]) == "1"
+				repo.battle_tactics[String(r["tactic"])] = row):
+		return false
+	if not repo.load_if_present(DataCsv.table_path(dir, "tactic_matchups"), ["tactic", "vs_tactic", "attack_permille"],
+			func(r): repo.battle_tactic_matchups.get_or_add(String(r["tactic"]), {})[String(r["vs_tactic"])] = int(r["attack_permille"])):
+		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "battle_events"),
 			["event_id", "trigger", "art_key", "phase", "weight", "chance_permille", "cooldown_days", "threshold"],
 			func(r):

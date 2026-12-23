@@ -185,6 +185,10 @@ var prisoner_terms: Dictionary = {}
 var battle_formations: Dictionary = {}
 var battle_orders: Dictionary = {}
 var battle_behaviors: Dictionary = {}
+## data/battle/tactics.csv: tactic -> its row, in the order they are offered.
+var battle_tactics: Dictionary = {}
+## data/battle/tactic_matchups.csv: tactic -> foe's tactic -> its attack per mille.
+var battle_tactic_matchups: Dictionary = {}
 var battle_events: Dictionary = {}
 var battle_event_choices: Array[Dictionary] = []
 ## data/battle/ai_doctrines.csv: host role -> {greed_permille, caution_permille,

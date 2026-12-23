@@ -131,6 +131,8 @@ battle,duel_fates
 battle,formations
 battle,orders
 battle,behaviors
+battle,tactics
+battle,tactic_matchups
 battle,battle_events
 battle,battle_event_choices
 army,game_arms
