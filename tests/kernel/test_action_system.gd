@@ -401,6 +401,7 @@ func test_building_spends_civil_goods_and_rushing_spends_gold() -> void:
 	assert_eq(int(s.metrics["lord_gold"]), purse - 5 * per_day, "the lord pays the masons")
 	assert_eq(int(s.metrics["treasury"]), t - int(OrderCosts.gold_of(data, "MANOR_RUSH")))
 	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_RUSH", {"manor": cell, "building": "chapel", "days": 1}), s)), "order.refused.rush_no_work")
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_RUSH", {"manor": cell, "days": 1}), s)), "order.refused.rush_no_building")
 
 ## The levy marches on strategic goods: its cost row charges them.
 func test_raising_levies_spends_strategic_goods() -> void:

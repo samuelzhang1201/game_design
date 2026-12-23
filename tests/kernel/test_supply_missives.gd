@@ -108,7 +108,7 @@ func test_a_day_with_events_files_one_letter_and_a_quiet_day_none() -> void:
 	assert_eq(supply.size(), 1)
 	assert_true(s.missives.size() >= before + 1)
 	var facts: Array = supply[0]["facts"]
-	assert_eq(facts.filter(func(f: Dictionary) -> bool: return Words.text(repo, s, f["label"]) == "Empty").size(), 1,
+	assert_eq(facts.filter(func(f: Dictionary) -> bool: return Words.text(repo, s, f["label"]) == "Supplies gone").size(), 1,
 		"the hungry regiment's 'empty' event is in the letter")
 
 func test_the_marshals_report_has_a_row_per_land_regiment_and_resets_the_month() -> void:

@@ -641,7 +641,7 @@ msgid "battle.reason.duel_fate"
 msgstr "{character}阵前单挑落败：{fate}。"
 
 msgid "battle.reason.duel_killed_chosen"
-msgstr "国王命{character}出阵，他因此丧命。"
+msgstr "国王命{character}出阵，{character}因此丧命。"
 
 msgid "battle.reason.duel_lost"
 msgstr "{character}在两军阵前的单挑中落败。"
@@ -5962,13 +5962,13 @@ msgid "data.law_effect.tolerance.edict.dev_renaissance.0.reason"
 msgstr "自由的头脑得以发声"
 
 msgid "data.law_effect.tournaments.on.dev_chivalry.0.reason"
-msgstr "举办比武大会"
+msgstr "骑士在御前比武扬名"
 
 msgid "data.law_effect.truce_days.on.church_opinion.0.reason"
 msgstr "大军遵守上帝的休战"
 
 msgid "data.law_effect.truce_days.on.dev_chivalry.0.reason"
-msgstr "上帝的休战得到遵守"
+msgstr "骑士在圣日收剑入鞘"
 
 msgid "data.law_effect.truce_days.on.pace.0.reason"
 msgstr "圣日不行军"
@@ -7834,7 +7834,7 @@ msgid "letter.battle.duel_fought"
 msgstr "{place}两军阵前，{character}单挑击败了{character_to}；{character_to}{fate}。"
 
 msgid "letter.battle.duel_refused_crown"
-msgstr "在{place}，{character}叫阵求战，王室拒绝了他。"
+msgstr "在{place}，{character}叫阵求战，王室没有应战。"
 
 msgid "letter.battle.duel_refused_foe"
 msgstr "在{place}，{character}拒绝了{character_to}的挑战。"
@@ -7960,10 +7960,10 @@ msgid "letter.label.conduct_forage_havoc"
 msgstr "纵兵劫掠"
 
 msgid "letter.label.conduct_forage_incident"
-msgstr "征粮事端"
+msgstr "境外劫掠"
 
 msgid "letter.label.conduct_forage_unlawful"
-msgstr "违法征粮"
+msgstr "违法劫掠"
 
 msgid "letter.label.conduct_stripped_bare"
 msgstr "搜刮一空"
@@ -8080,13 +8080,13 @@ msgid "letter.label.supply_buy"
 msgstr "购自各家族（金）"
 
 msgid "letter.label.supply_cancelled"
-msgstr "已取消"
+msgstr "补给线已取消"
 
 msgid "letter.label.supply_cut"
-msgstr "被切断"
+msgstr "道路被切断"
 
 msgid "letter.label.supply_empty"
-msgstr "耗尽"
+msgstr "补给耗尽"
 
 msgid "letter.label.supply_fee"
 msgstr "全部补给线的运费"
@@ -8098,16 +8098,16 @@ msgid "letter.label.supply_front_cleared"
 msgstr "前线已通"
 
 msgid "letter.label.supply_low"
-msgstr "不足"
+msgstr "补给不足"
 
 msgid "letter.label.supply_opened"
-msgstr "已开通"
+msgstr "补给线已开通"
 
 msgid "letter.label.supply_order_lost"
 msgstr "命令遗失"
 
 msgid "letter.label.supply_restored"
-msgstr "已恢复"
+msgstr "道路重新畅通"
 
 msgid "letter.label.supply_set_out"
 msgstr "已出发"
@@ -8831,6 +8831,9 @@ msgstr "颁布{law}（{stance}{dev_axis}发展）"
 
 msgid "opinion.reason.drift"
 msgstr "{label}（{stance}{axis}）"
+
+msgid "opinion.reason.family_captured"
+msgstr "{family}家族有 {heads} 名{part}在{place}被俘"
 
 msgid "opinion.reason.family_loss_cadre"
 msgid_plural "opinion.reason.family_loss_cadre"
@@ -13516,6 +13519,9 @@ msgstr "{Lender}没有金可借"
 
 msgid "order.refused.manor_unheld"
 msgstr "{Manor}位于荒野：没有家族持有它，也就无人可卖"
+
+msgid "order.refused.rush_no_building"
+msgstr "请指明要加急{manor}的哪项工程"
 
 msgid "aid.occasion.knight"
 msgstr "王嗣受封骑士"

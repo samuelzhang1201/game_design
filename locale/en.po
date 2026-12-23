@@ -664,7 +664,7 @@ msgid "battle.reason.duel_fate"
 msgstr "{character} fell in single combat: {fate}."
 
 msgid "battle.reason.duel_killed_chosen"
-msgstr "The king chose {character} to ride out, and he died of it."
+msgstr "The king chose {character} to ride out, and {character} died of it."
 
 msgid "battle.reason.duel_lost"
 msgstr "{character} lost the single combat before the lines."
@@ -676,7 +676,7 @@ msgid "battle.reason.duel_refused"
 msgstr "The crown refused the challenge of {character}."
 
 msgid "battle.reason.duel_sent_to_lose"
-msgstr "{character} was sent against a better lance while a better man could have ridden."
+msgstr "{character} was sent against a better lance while a stronger champion could have ridden."
 
 msgid "battle.reason.duel_won"
 msgstr "{character} won the single combat before the lines."
@@ -6147,13 +6147,13 @@ msgid "data.law_effect.tolerance.edict.dev_renaissance.0.reason"
 msgstr "free minds are let to speak"
 
 msgid "data.law_effect.tournaments.on.dev_chivalry.0.reason"
-msgstr "the lists are held"
+msgstr "knights prove themselves before the crown"
 
 msgid "data.law_effect.truce_days.on.church_opinion.0.reason"
 msgstr "the host keeps the truce of God"
 
 msgid "data.law_effect.truce_days.on.dev_chivalry.0.reason"
-msgstr "the truce of God is kept"
+msgstr "knights sheathe their swords on the holy days"
 
 msgid "data.law_effect.truce_days.on.pace.0.reason"
 msgstr "no march on the holy days"
@@ -8081,7 +8081,7 @@ msgid "letter.battle.duel_fought"
 msgstr "Before the lines at {place}, {character} bested {character_to} in single combat; {character_to} was {fate}."
 
 msgid "letter.battle.duel_refused_crown"
-msgstr "At {place}, {character} called for a champion and the crown refused him."
+msgstr "At {place}, {character} called for a champion and the crown sent none."
 
 msgid "letter.battle.duel_refused_foe"
 msgstr "At {place}, {character} declined the challenge of {character_to}."
@@ -8200,22 +8200,22 @@ msgid "letter.label.bought_unheld"
 msgstr "Bought from an unheld town (units)"
 
 msgid "letter.label.conduct_deserting"
-msgstr "Deserting"
+msgstr "Desertion"
 
 msgid "letter.label.conduct_deserting_big"
-msgstr "Deserting Big"
+msgstr "Mass desertion"
 
 msgid "letter.label.conduct_forage_havoc"
-msgstr "Forage Havoc"
+msgstr "Havoc"
 
 msgid "letter.label.conduct_forage_incident"
-msgstr "Forage Incident"
+msgstr "Plunder abroad"
 
 msgid "letter.label.conduct_forage_unlawful"
-msgstr "Forage Unlawful"
+msgstr "Unlawful plunder"
 
 msgid "letter.label.conduct_stripped_bare"
-msgstr "Stripped Bare"
+msgstr "Stripped bare"
 
 msgid "letter.label.contact"
 msgstr "Contact"
@@ -8380,13 +8380,13 @@ msgid "letter.label.supply_buy"
 msgstr "Bought from the houses (gold)"
 
 msgid "letter.label.supply_cancelled"
-msgstr "Cancelled"
+msgstr "Line ended"
 
 msgid "letter.label.supply_cut"
-msgstr "Cut"
+msgstr "Road cut"
 
 msgid "letter.label.supply_empty"
-msgstr "Empty"
+msgstr "Supplies gone"
 
 msgid "letter.label.supply_fee"
 msgstr "Cartage, all lines"
@@ -8398,25 +8398,25 @@ msgid "letter.label.supply_front_cleared"
 msgstr "Front Cleared"
 
 msgid "letter.label.supply_low"
-msgstr "Low"
+msgstr "Supplies low"
 
 msgid "letter.label.supply_opened"
-msgstr "Opened"
+msgstr "Line opened"
 
 msgid "letter.label.supply_order_lost"
-msgstr "Order Lost"
+msgstr "Orders lost"
 
 msgid "letter.label.supply_restored"
-msgstr "Restored"
+msgstr "Road open again"
 
 msgid "letter.label.supply_set_out"
 msgstr "Set Out"
 
 msgid "letter.label.supply_town_dry"
-msgstr "Town Dry"
+msgstr "Town stores empty"
 
 msgid "letter.label.supply_town_low"
-msgstr "Town Low"
+msgstr "Town stores low"
 
 msgid "letter.label.tax_change"
 msgstr "Against last month"
@@ -9212,6 +9212,9 @@ msgstr "decreed {law} ({stance} development towards {dev_axis})"
 
 msgid "opinion.reason.drift"
 msgstr "{label} ({stance}, {axis})"
+
+msgid "opinion.reason.family_captured"
+msgstr "{family} had {heads} {part} taken prisoner at {place}"
 
 msgid "opinion.reason.family_loss_cadre"
 msgid_plural "opinion.reason.family_loss_cadre"
@@ -13728,6 +13731,9 @@ msgstr "{Lender} has no gold to lend"
 
 msgid "order.refused.manor_unheld"
 msgstr "{Manor} lies in the wildlands: no house holds it, so nobody can sell it"
+
+msgid "order.refused.rush_no_building"
+msgstr "Name the work to hurry at {manor}"
 
 msgid "aid.occasion.knight"
 msgstr "the knighting of the heir"

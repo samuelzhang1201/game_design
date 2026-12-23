@@ -95,7 +95,7 @@ static func describe_effects(effects: Array, data: DataRepository) -> Dictionary
 				what = Msg.make("court.effect_what.field", {"field_lower": WorldLedger.label_of(data, String(e.get("path", "")))})
 			_:
 				continue
-		var num := ("%+d" % roundi(delta)) if delta == floorf(delta) else ("%+.1f" % delta)
+		var num := (("%+d" % roundi(delta)) if delta == floorf(delta) else ("%+.1f" % delta)).replace("-", "−")
 		var reason: Variant = e.get("reason", "")
 		parts.append(Msg.make("court.effect", {"what": what, "num": num}) if Msg.is_blank(reason) \
 			else Msg.make("court.effect_reason", {"what": what, "num": num, "reason": reason}))
