@@ -63,14 +63,14 @@ func __fight(repo: DataRepository, att: String, def: String, number: int, arms: 
 	var tactic := {"att": att, "def": def}
 	var men := {"att": MEN, "def": MEN}
 	var morale := {"att": MORALE, "def": MORALE}
-	var rode := {"att": -1, "def": -1}
+	var ready := {"att": 0, "def": 0}
 	var none: Array[String] = []
 	var pair := {"kind": "line", "file": 0, "att": "att", "def": "def", "att_flank": none, "def_flank": none, "att_shots": none, "def_shots": none}
 	for day: int in int(repo.bal("battle_max_rounds")):
 		var acting := {}
 		var powers := {}
 		for side: String in BattleSystem.SIDES:
-			acting[side] = BattleTactics.acts(repo, tactic[side], true, day - rode[side] if rode[side] >= 0 else -1)
+			acting[side] = BattleTactics.acts(repo, tactic[side], true, ready[side], day)
 		for side: String in BattleSystem.SIDES:
 			var other := "def" if side == "att" else "att"
 			powers[side] = men[side] * BattleTactics.strength_permille(repo, tactic[side], tactic[other], acting[side])
@@ -78,7 +78,7 @@ func __fight(repo: DataRepository, att: String, def: String, number: int, arms: 
 			if arms:
 				powers[side] = powers[side] * __arms(repo, tactic[side], tactic[other], side == "att") / 1000
 			if acting[side]:
-				rode[side] = day
+				ready[side] = BattleTactics.ready_after(repo, tactic[side], day)
 		var out := BattlePairs.resolve(repo, pair, powers, rng.randi_range(0, 999))
 		var broken: Array[String] = []
 		for side: String in BattleSystem.SIDES:

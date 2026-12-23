@@ -33,28 +33,46 @@ static func strength_permille(repo: DataRepository, own: String, foe: String, ac
 	return int(row["attack_permille"]) * against * int(row["defence_permille"]) / 1000000
 
 
+## The tactics that `own` clearly beats (`strong`) and clearly loses to (`weak`) between even units:
+## those its odds stand at least `battle_tactic_edge_permille` above or below even against.
+static func edges(repo: DataRepository, own: String) -> Dictionary:
+	var out := {"strong": [], "weak": []}
+	var edge := int(repo.bal("battle_tactic_edge_permille"))
+	for foe: String in repo.battle_tactics:
+		var odds := BattleRounds.odds_permille(strength_permille(repo, own, foe), strength_permille(repo, foe, own))
+		if odds >= 500 + edge:
+			out["strong"].append(foe)
+		elif odds <= 500 - edge:
+			out["weak"].append(foe)
+	return out
+
+
 ## Per mille of its strength a unit under `own` keeps while another strikes its flank or rear.
 static func flanked_permille(repo: DataRepository, own: String) -> int:
 	return int(repo.bal("battle_flanked_permille")) if own == "" else int(repo.battle_tactics[own]["flanked_permille"])
 
 
-## Whether a unit under `tactic` acts on it today: `open_side` says a foe's cell beside it is
-## empty, `days_since` counts the days since its last ride (-1: it has not ridden).
-static func acts(repo: DataRepository, tactic: String, open_side: bool, days_since: int) -> bool:
+## Whether a unit under `tactic` acts on it on `today`. Only horse ever wait: for the `ready_day` they
+## may ride again (BattleCharge.ready_day), and for an `open_side` where the tactic needs one.
+static func acts(repo: DataRepository, tactic: String, open_side: bool, ready_day: int, today: int) -> bool:
 	if tactic == "":
 		return false
 	var row: Dictionary = repo.battle_tactics[tactic]
-	return (open_side or not row["needs_open_side"]) and (days_since < 0 or days_since > int(row["rest_days"]))
+	return row["arm"] != HORSE or ((open_side or not row["needs_open_side"]) and today >= ready_day)
 
 
-## The tactic the commander of a unit of `arm` picks of himself, "" for an arm with none: the best
-## odds on average over all that the `foe_arms` he faces might do, moved by his `boldness` and by
-## his unit's `stance` (attack or hold). Equal ones go to the first offered.
-static func choose(repo: DataRepository, arm: String, foe_arms: Array[String], boldness: int, stance: String,
-		open_side: bool) -> String:
+## The first day a unit may ride again that rode under `tactic` on `day`.
+static func ready_after(repo: DataRepository, tactic: String, day: int) -> int:
+	return day + 1 + int(repo.battle_tactics[tactic]["rest_days"])
+
+
+## The tactic a commander picks of himself among those `offered`, "" for none: the best odds on
+## average over all that the `foe_arms` he faces might do, moved by his `boldness` and by his unit's
+## `stance` (attack or hold). Equal ones go to the first offered.
+static func choose(repo: DataRepository, offered: Array[String], foe_arms: Array[String], boldness: int, stance: String) -> String:
 	var best := ""
 	var best_score := 0
-	for tactic: String in of_arm(repo, arm, open_side):
+	for tactic: String in offered:
 		var row: Dictionary = repo.battle_tactics[tactic]
 		var score := __mean_odds(repo, tactic, foe_arms) + (boldness - 50) * int(row["bold_lean"])
 		if row["stance"] == stance:

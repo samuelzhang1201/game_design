@@ -262,12 +262,13 @@ static func __plan_round(repo: DataRepository, state: GameState, b: Dictionary, 
 	var costs: Array = []
 	var charged: Array = []
 	var fit := {}
+	var flanked := BattleTacticUse.flanked(repo, b)
 	for side: String in SIDES:
 		for code: String in b[side]:
 			actions[code] = BattleRounds.unit_action(repo, state, b, code)
 			fit[code] = ArmySystem.fit_count(repo, state, code)
 	for pair: Dictionary in pairs:
-		var row := BattlePairs.resolve(repo, pair, BattleEngagement.powers(repo, state, b, pair), state.rng.randi_range(0, 999))
+		var row := BattlePairs.resolve(repo, pair, BattleEngagement.powers(repo, state, b, pair), state.rng.randi_range(0, 999), flanked)
 		resolved.append(row)
 		tier["wounded_share_permille"] = int(row["wounded_share_permille"])
 		for code: String in BattlePairs.members(pair):
@@ -325,7 +326,7 @@ static func __finish_round(repo: DataRepository, state: GameState, b: Dictionary
 		if action["kind"] == "attack" and action["task_id"] != "":
 			b.get("reserves", {}).erase(code)
 	for code: String in pending.get("charged", []):
-		BattleCharge.spent(state, code, int(pending["day"]))
+		BattleCharge.spent(repo, state, code, int(pending["day"]))
 	for pair: Dictionary in pending.get("pairs", []):
 		BattleTaskSystem.note_flank(state, pair)
 	b["rounds"] = n
